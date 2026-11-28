@@ -1471,6 +1471,15 @@
     };
     if (PF.perf) go(); else if (PF.queue.length < 20) PF.queue.push(go);
   }
+  /* a page change in the game (game/edictum.html, page_switch): from the click in the menu to the first frame drawn
+     after it, by page and by the size of the nation (fixed words only). A large nation's took 0.3-1.1 s on a laptop
+     (28 Nov 2026); this tells what they take on players' phones. At most 30 a visit. */
+  var PAGE_SIZES = { small: 1, medium: 1, large: 1 };
+  E.pageTrace = function (page, start, ms, size) {
+    if (PF.pages >= 30 || typeof page !== 'string' || !/^[a-z][a-z0-9-]{0,30}$/.test(page) || !(ms >= 0 && ms < 60000) || !(start >= 0)) return;
+    PF.pages = (PF.pages || 0) + 1;
+    perfTrace('page_switch', start, ms, {}, { page: page, size: PAGE_SIZES[size] ? size : 'small' });
+  };
 
   /* ───────── start-up ───────── */
   function goOffline(why, err) {
