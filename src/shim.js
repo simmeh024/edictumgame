@@ -763,7 +763,10 @@
     /* landing parties: landing({d, c, at, cn}) tells player d of a hostile landing; abandon({d, c}) seals a landing on
        the coast of a nation not played for 14 days (functions/index.js) */
     landing: function (d) { return A.frozen ? hang() : call('referee', Object.assign({}, isObj(d) ? d : {}, { op: 'landing' })); },
-    abandon: function (d) { return A.frozen ? hang() : call('referee', Object.assign({}, isObj(d) ? d : {}, { op: 'abandon' })); }
+    abandon: function (d) { return A.frozen ? hang() : call('referee', Object.assign({}, isObj(d) ? d : {}, { op: 'abandon' })); },
+    /* people of the place: fc({k, ...}) frees, courts, buys, votes on, claims or raises a free city or settlement
+       (functions/free-cities.js) */
+    fc: function (d) { return A.frozen ? hang() : call('referee', Object.assign({}, isObj(d) ? d : {}, { op: 'fc' })); }
   });
   var civicApi = Object.freeze({ request: function(data) { return call('civic', data); } });
   /* the shop (functions/shop.js, through the accounts callable): request({step, …}); checkout({txn, env, token, theme,

@@ -13,7 +13,7 @@ const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8
 const referee = readFileSync(new URL('../functions/index.js', import.meta.url), 'utf8');
 const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.ok(i >= 0 && j > i, `source has ${a} … ${b}`); return src.slice(i, j); };
 const SEC = cut('/* ───────── the General Staff (28 November 2026) ─────────', "/* ───────── the General Staff's edicts");
-const EDI = cut("/* ───────── the General Staff's edicts", '\nif(hot&&typeof hot.snapshot');
+const EDI = cut("/* ───────── the General Staff's edicts", '\n/* ───────── people of the place (28 November 2026)');
 const CONQ = cut('function conqCap(n,now){', '\n/* clicks and tips go to what is drawn on top');
 const DAY = 864e5, H = 36e5, NOW = 1_800_000_000_000;
 const J = v => JSON.parse(JSON.stringify(v));
@@ -175,7 +175,8 @@ test('honours, two edicts after every other, and the Help page', () => {
   for (const is of c.ISSUES) { assert.equal(is.o.length, 3);assert.ok(is.fo === 1 && is.nbx === false && typeof is.req === 'function'); }
   assert.equal(c.ISSUES[0].req({}), false);assert.equal(c.ISSUES[0].req({ gsp: [{ a: 1, l: 1 }] }), true);assert.equal(c.ISSUES[1].req({ gsp: [{ a: 1, l: 1 }] }), false);
   const pushes = [...src.matchAll(/ISSUES\.push\(/g)].map(m => m.index);
-  assert.equal(pushes[pushes.length - 1], src.indexOf('for(const is of GS_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of GS_ISSUES){is.fo=1;'.length, 'the last edicts added');
+  /* the last edicts added but one: the edicts about places (place-people.test.mjs) came after them */
+  assert.equal(pushes[pushes.length - 2], src.indexOf('for(const is of GS_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of GS_ISSUES){is.fo=1;'.length, 'the last edicts added but one');
   assert.match(readFileSync(new URL('../scripts/split-content.mjs', import.meta.url), 'utf8'), /'GS_ISSUES'/);
   assert.match(src, /a General Staff raises that to 21, and High Command to 26\.<\/p>/);
   assert.match(src, /At 25 million people a <b>General Staff<\/b>/);

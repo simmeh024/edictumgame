@@ -39,6 +39,10 @@
      sieges/{a}_{d}_{t}     {reg, a, d, c, t, st: 'on'|'fell', an, dn, df, cn, ft?, foes?, m?}: a siege by a of d's capital
                             (an, dn the names, df d's founding, cn its capital's name; m, once it fell, what the nation
                             was, for its monument: functions/war-rules.js, memorial), read by every game of the region
+   Since 28 November 2026 a battle that takes a player's hex also takes its people (game/edictum.html, "people of the
+   place"): pp, the people the attacker's game counted there, held to what the defender's record allows
+   (functions/people-rules.js, ppHeld) and sealed as s3 over "edictum-people-1|<uid>|<c>|<t>|<d>|<pp, four decimals>".
+   referee({op: 'fc', k, ...}): free cities and settlements (functions/free-cities.js).
    The seals: ECDSA P-256 with SHA-256 (64 bytes, base64url) over "edictum-battle-1|<uid>|<c>|<t>|<w>" (s) and
    "edictum-battle-2|<uid>|<c>|<t>|<w>|<d>" (s2). The first names no defender, so the odds held to one nation's army
    could be spent on another's hex; since SEAL2_AT (game/edictum.html) a conquest counts only with s2, and only
@@ -65,6 +69,8 @@ import { rcPactUntil } from './recruit-rules.js';
 import { warWord } from './letters.js';
 import { warOf, shielded, num, SIEGE_MS, SIEGE_MAX, milReady, milMs, memorial, successor, builtKeys, spyGifts, conqCapOf, raidOf, CONQ_SLACK } from './war-rules.js';
 import { wacForget } from './council.js';
+import { ppHeld, ppText } from './people-rules.js';
+import { freeCity } from './free-cities.js';
 
 initializeApp();
 const db = getFirestore();
@@ -247,7 +253,10 @@ async function battle(uid, data) {
     tx.set(armyRef, { r: rd.r - 1, at: rd.r >= rd.max ? now : rd.at + rd.g * rd.ms, n: (prev.n || 0) + 1, w: (prev.w || 0) + (win ? 1 : 0), last: now, ...(gf.gt ? { gt: gf.gt } : {}) });
     /* q: a battle won that took land (not a raid), for the day's count above */
     const took = win && (npc || !raidOf(mine, uid, recs[d], d, now));
-    tx.set(logRef, { d, c, p: data.p, pe, cap, roll, win, t: now, ...(w ? { ally: w } : {}), ...(took ? { q: 1 } : {}) });
+    /* people of the place (functions/people-rules.js): the people living on a player's hex go with it, as many as the
+       attacker's game counted and the defender's record allows, sealed so every game subtracts the same */
+    if (took && !npc && typeof data.pp === 'number') { const pp = ppHeld(recs[d], c, data.pp, now, !!sg); if (pp > 0) { out.pp = pp; out.s3 = sign(ppText(uid, c, now, d, pp)); } }
+    tx.set(logRef, { d, c, p: data.p, pe, cap, roll, win, t: now, ...(out.pp ? { pp: out.pp } : {}), ...(w ? { ally: w } : {}), ...(took ? { q: 1 } : {}) });
     return out;
   });
 }
@@ -383,5 +392,7 @@ export const referee = onCall({ region: REGION, maxInstances: 20, cpu: 1, memory
   if (data.op === 'forget') { pace([['rf:' + uid, 3, 1 / 60]]); return forget(uid); }
   if (data.op === 'landing') { pace([['rl:' + uid, 6, 1 / 600]]); return landing(uid, data); }
   if (data.op === 'abandon') { pace([['ra:' + uid, 10, 1 / 60]]); return abandon(uid, data); }
+  /* free cities and settlements (functions/free-cities.js) */
+  if (data.op === 'fc') { pace([['rc:' + uid, 20, 1 / 30]]); return freeCity(db, uid, data, { record, regOf: s => s.get('reg') || 'meridian' }); }
   throw new HttpsError('invalid-argument', 'Unknown request.');
 });

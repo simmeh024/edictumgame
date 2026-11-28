@@ -240,6 +240,13 @@ export function indicators(id, rec, now, ctx) {
       const p = num(e.p, 0), t = num(e.t, 0), u = num(e.u, 0), lo = Math.max(at, t), hi = Math.min(now, u);
       if (p > 0 && u > t && hi > lo) pop += p * (hi - lo) / (u - t);
     }
+    /* ppr: people taken in, or given, counted into the census a little at a time (the game's ppRampIn, "people of the
+       place"), the same way */
+    for (const e of Array.isArray(rec.ppr) ? rec.ppr.slice(0, 16) : []) {
+      if (!isObj(e)) continue;
+      const p = num(e.p, 0), t = num(e.t, 0), u = num(e.u, 0), lo = Math.max(at, t), hi = Math.min(now, u);
+      if (p > 0 && u > t && hi > lo) pop += p * (hi - lo) / (u - t);
+    }
   }
   const wb = npc ? 0 : clamp(num(rec.wb, 0), 0, 1e4), prod = prodAt(rec, s, now, npc), gpc = incomeW(s.wealth + wb) * prosper * prod, out = gpc * pop * 1e6;
   /* growth: output now against output about a week ago (at least a day back), per day, in percent */
