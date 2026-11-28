@@ -57,6 +57,12 @@ const t=traces(B),start=t.find(x=>x.name==='game_start'),save=t.find(x=>x.name==
 check('start-up is recorded in steps, as a first visit of a guest',start&&['script_ms','config_ms','firebase_ms','sign_in_ms','account_ms'].every(k=>k in (start.counters||{}))&&start.custom_attributes?.account==='guest'&&start.custom_attributes?.visit==='first'&&start.duration_us>0,JSON.stringify(start));
 check('the first read of the nation is recorded',load&&load.custom_attributes?.found==='no',JSON.stringify(load));
 check('saves are recorded with their result',save&&save.custom_attributes?.result==='saved'&&save.duration_us>0,JSON.stringify(save));
+// a page chosen in the menu (page_switch): from the click to the first frame drawn after it, with the page and the
+// nation's size in fixed words, nothing else
+await B.evaluate(()=>document.querySelector('nav button[data-act="go"][data-v="region"]').click());
+await until(()=>traces(B).some(x=>x.name==='page_switch'&&x.custom_attributes?.page==='region'),30000,500);
+const sw=traces(B).find(x=>x.name==='page_switch'&&x.custom_attributes?.page==='region');
+check('a page change is recorded with its page and the nation’s size',sw&&sw.custom_attributes?.page==='region'&&sw.custom_attributes?.size==='small'&&Object.keys(sw.custom_attributes).length===2&&sw.duration_us>0,JSON.stringify(sw));
 // the speed script sends what it recorded in batches, one every ten seconds, so the two downloads above can land in
 // different batches: wait for both before looking at their addresses
 await until(()=>{const u=requests(B);return u.some(x=>x.includes('cdn.discordapp.com'))&&u.some(x=>x.startsWith('https://firestore.googleapis.com/'));},30000,500);

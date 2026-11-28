@@ -632,11 +632,13 @@ supplies a measurement ID on the emulators).
 **Speed statistics.** Firebase Performance Monitoring, with the same answer (`src/shim.js`, "speed
 statistics"). Only after **Allow** does the shim load `/assets/perf.<hash>.js` (the SDK's compat build
 from `node_modules`, about 40 KB, after start-up has finished); it then reports the page load (first and
-largest contentful paint, layout shift, interaction delay), each download's time and three of the
+largest contentful paint, layout shift, interaction delay), each download's time and four of the
 game's own traces: `game_start` (from the first byte to playing, with `script_ms`, `wait_ms`,
 `config_ms`, `firebase_ms`, `sign_in_ms` and `account_ms`, and whether the player is a `guest` or
 `linked` on a `first` or `returning` visit), `nation_load` (the first read of the player's own nation)
-and `nation_save` (each save, with its `result`: `saved`, `conflict` or `failed`). The SDK reports the
+and `nation_save` (each save, with its `result`: `saved`, `conflict` or `failed`), and `page_switch` (a page
+chosen in the menu, from the click to the first frame drawn after it, with its `page` and the nation's `size`:
+`small`, `medium` or `large` by claimed land; at most 30 a visit, none while the tab is hidden). The SDK reports the
 address of the page and of every download, so `build.py` edits two of its lines (`PERF_EDITS`; a newer
 Firebase that changes them stops the build): the page's address loses its `#hash` (`#visit/<id>`), and
 download addresses go through `src/perf-url.js`, which keeps only the host of other sites and turns
@@ -1241,7 +1243,7 @@ Optional: without it the site never asks (see Visit statistics). `edictum-b30de`
 
 Nothing to switch on: the dashboard is in the Firebase console under **Performance**, and fills once
 players who allowed visit statistics have played on a deployed build (the first numbers can take up to
-a day). Custom traces are `game_start`, `nation_load` and `nation_save` (see Speed statistics).
+a day). Custom traces are `game_start`, `nation_load`, `nation_save` and `page_switch` (see Speed statistics).
 
 1. If the **Browser key** (Google Cloud console → **APIs & Services** → **Credentials**) has API
    restrictions, add **Firebase Installations API** and **Firebase Remote Config API** to them. Without
