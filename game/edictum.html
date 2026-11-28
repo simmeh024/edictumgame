@@ -23014,7 +23014,9 @@ function npcBudget(s){
 }
 
 /* ───────── helpers ───────── */
-const esc = v => String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* asked thousands of times for every page drawn: most text has nothing to escape, and goes back as it is (28 Nov 2026).
+   One line, whole in itself: tests take it from here as it is */
+const esc = v => {const s=String(v==null?'':v);return /[&<>"']/.test(s)?s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])):s;};
 const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
 const clone = o => JSON.parse(JSON.stringify(o));
 const cap1 = s => s ? s.charAt(0).toUpperCase()+s.slice(1) : s;
@@ -36551,9 +36553,13 @@ asmMemberAt=function(n,T){
   const id=n._civicId||(n===S.nation||n.name===S.nation?.name?S.uid:Object.keys(S.world||{}).find(k=>S.world[k]===n));
   const r=data.recs.find(r=>r.id===id);return !!(r&&r.n.civicAt&&T>=r.n.civicAt&&asmLegacyMemberAt(Object.assign({},n,{founded:r.n.founded,asm:r.n.asm}),T));
 };
+/* Once a pass (passGet): the Region page's happenings ask for every member once for each nation (HAP_SOURCES), and so
+   do the Delegate, the banner and the names, and each copy takes every field of every record, the player's own too. On
+   a large nation in a region of 76 that was more than half of drawing the Region or Nation page (28 Nov 2026: Region
+   about 1 s on a laptop). The list is the pass's, so it goes out as a copy; its records are only read. */
 asmRecs=function(){
   if(!S.civic||S.civic.reg!==REG.id)return [];
-  return S.civic.recs.map(r=>({id:r.id,me:r.id===S.uid,n:Object.assign({},r.id===S.uid?S.nation:S.world&&S.world[r.id]||{},r.n,{_civicId:r.id})}));
+  const civ=S.civic;return passGet('asmRecs',civ,()=>civ.recs.map(r=>({id:r.id,me:r.id===S.uid,n:Object.assign({},r.id===S.uid?S.nation:S.world&&S.world[r.id]||{},r.n,{_civicId:r.id})}))).slice();
 };
 asmLocks=function(){return new Map((S.civic&&S.civic.reg===REG.id?S.civic.locks:[]).map(L=>[L.c,L]));};
 asmPickFor=function(c,recs,L){return L.get(c)||null;};
@@ -52243,8 +52249,12 @@ function navShut(){
   return NAVU.shut;
 }
 function navShutSave(){try{const a=[...navShut()];if(a.length)localStorage.setItem('statehood.navShut',JSON.stringify(a));else localStorage.removeItem('statehood.navShut');}catch(e){}}
-/* every page once, in its group: the table's order first, then anything it does not know, in NAV order */
-function navGroups(){
+/* every page once, in its group: the table's order first, then anything it does not know, in NAV order. Worked out
+   once a pass (passGet): the menu, the tab bar and the page's own links each ask while a page is drawn (28 Nov 2026: a
+   tenth of a page change on a large nation). Each asker gets its own copy of the groups, as the wrappers below and
+   their callers filter them. */
+function navGroups(){return passGet('navGroups','',navGroupsMade).map(g=>({...g,items:g.items.slice()}));}
+function navGroupsMade(){
   const lab=Object.create(null),order=[],soc=navSoc();
   for(const [k,l] of NAV)if(!(k in lab)){lab[k]=l;order.push(k);}
   for(const k of EXT_PAGES)if(typeof k==='string'&&k&&!(k in lab)){lab[k]=NAV_LABELS[k]||(soc&&soc.id===k&&soc.name)||k.charAt(0).toUpperCase()+k.slice(1);order.push(k);}
@@ -52255,6 +52265,21 @@ function navGroups(){
   for(const v of order)if(!put.has(v)){by[gOf[v]||'other'].items.push([v,lab[v]]);put.add(v);}
   return navLayout(out).filter(g=>g.items.length);
 }
+/* How long a page change takes on players' devices (Firebase Performance, page_switch; src/shim.js, pageTrace): from
+   the click on a page in the menu to the first frame drawn after it, by page and by the nation's size (its claimed
+   land). On a large nation a page change took 0.3-1.1 s of drawing on a laptop (28 Nov 2026). Not while the tab is
+   hidden, whose frames wait; the shim keeps at most 30 a visit. */
+document.addEventListener('click',e=>{
+  const b=e.target&&e.target.closest?e.target.closest('[data-act="go"][data-v]'):null,E=window.__edictum;
+  if(!b||document.hidden||!E||typeof E.pageTrace!=='function')return;
+  const v=String(b.dataset.v||''),t0=performance.now();
+  if(v===S.view)return;
+  requestAnimationFrame(()=>setTimeout(()=>{
+    if(document.hidden)return;
+    const n=S.nation,c=n&&Array.isArray(n.claims)?n.claims.length:0;
+    try{E.pageTrace(v,t0,performance.now()-t0,c<300?'small':c<1500?'medium':'large');}catch(err){}
+  },0));
+},true);
 /* ───────── the player's own menu (Settings › Navigation) ─────────
    n.nav is saved with the nation and kept through normalize (navNorm). Every part is optional:
      s  'l' labels only, or 'i' icons only (a narrow rail on wide screens); absent: icons and labels
