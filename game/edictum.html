@@ -24192,7 +24192,7 @@ async function attack(){
   {const why=wrAttackWhy(en);if(why){S.warMsg=why;S.mapTarget=null;updateMapPanel();redrawMaps();toast(why);return;}}
   const raid=wrRaidOn(en),capHit=!!T.isCap[cell];let fell=false;
   /* people of the place: the people living on the hex, as many as the referee lets go with it */
-  let ppAsk=0,ppGot=0,ppS3=null;try{if(!raid)ppAsk=ppWantAt(T,cell,bi);}catch(e){ppAsk=0;}
+  let ppAsk=0,ppGot=0,ppS3=null,ppMsg='';try{if(!raid)ppAsk=ppWantAt(T,cell,bi);}catch(e){ppAsk=0;}
   let win,t=now,seal=null,seal2=null,pe=od.p,w=aw&&!aw.direct&&aw.defending?aw.defending:'',roll=null,mvDoc=null;
   if(S.db){
     /* the die tumbles in the panel while the referee answers, so the wait is the roll and not a line of text */
@@ -24237,12 +24237,14 @@ async function attack(){
   else if(win){const e=w?{c:cell,t,w,d:en.id}:{c:cell,t,d:en.id};if(seal)e.s=seal;if(seal2)e.s2=seal2;if(typeof refSig(e)==='string')REF.ok.set(refK(myId(),e),true);
     if(ppGot>0){e.pp=ppGot;if(ppS3){e.s3=ppS3;try{PPSV.ok.set(ppSealK(myId(),e),true);}catch(err){}}}n.gw={...(n.gw||{}),[en.id]:clamp(((n.gw||{})[en.id]||0)-3,-GW_MAX,GW_MAX)};n.conq.push(e);n.log.unshift({t:now,k:'conq',a:en.id,b:en.n.name,fx:landName(cell),c:cell});
     const gv=wgForPick(T,cell,bi);
-    if(!gv&&ppGot>0)try{ppRampAdd(n,ppGot,now,'q',cell,en.id);ppAnchorTaken(n,T,cell,ppGot,now);msgs.push(`Its ${cpFmt(ppGot)} people are yours now; your census counts them in over the next ${fmtDur(Math.max(0,ppRampEnd(n,now)-now))}.`);}catch(err){}
+    if(!gv&&ppGot>0)try{ppRampAdd(n,ppGot,now,'q',cell,en.id);ppAnchorTaken(n,T,cell,ppGot,now);ppMsg=`Its ${cpFmt(ppGot)} people are yours now; your census counts them in over the next ${fmtDur(Math.max(0,ppRampEnd(n,now)-now))}.`;}catch(err){}
     if(gv){n.bx=(n.bx||[]).concat({c:cell,t:t+1,to:gv.id,fr:myId(),wr:1,...(ppGot>0?{pp:ppGot}:{})});n.log.unshift({t:now,k:'hand',a:gv.id,b:gv.n.name,fx:landName(cell),c:cell});msgs.push(`Victory. Your forces took a hex ${placePhrase(cell)} from ${en.n.name} and handed it to ${gv.n.name}.`);}
     else if(fell&&mvDoc){n.log.unshift({t:now+1,k:'ctake',a:en.id,b:en.n.name,fx:en.n.capital||''});msgs.push(`Victory. ${en.n.capital||'Their capital'} has fallen, but the government of ${en.n.name} got out in time and has moved to ${mvDoc.nn||'another city'}. The war goes on: lay siege to its new capital to finish it. Decide the fate of ${en.n.capital||'the city you took'} on your desk.`);}
     else if(fell){n.log.unshift({t:now+1,k:'csack',a:en.id,b:en.n.name,fx:en.n.capital||''});msgs.push(`Victory. ${en.n.capital||'Their capital'} has fallen, and with it ${en.n.name}. Its land taken in war is yours to keep.`);}
     else msgs.push(`Victory. Your forces took a hex ${placePhrase(cell)} from ${en.n.name}.`);}
   else msgs.push(`${en.n.name} held the line. Your attack was repelled.`);
+  /* people of the place: after the word of the victory, which the report and the toast lead with */
+  if(ppMsg)msgs.push(ppMsg);
   if(pe<od.p-0.005)msgs.push(`The referee put your chance at ${Math.round(pe*100)}%, not ${Math.round(od.p*100)}%: it goes by both armies as last saved.`);
   const counters=[bi];for(const id of alliesOf(en.id)){const j=T.byId[id];if(j!==undefined&&T.list[j].npc&&atWar(id,myId()))counters.push(j);}
   let struck=0;

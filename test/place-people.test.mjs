@@ -109,11 +109,12 @@ test('the referee holds the people of a hex to the defender’s record, and seal
 });
 
 test('an attack asks for the people and keeps the sealed figure; land handed over carries its own', () => {
-  assert.match(src, /let ppAsk=0,ppGot=0,ppS3=null;try\{if\(!raid\)ppAsk=ppWantAt\(T,cell,bi\);\}/);
+  assert.match(src, /let ppAsk=0,ppGot=0,ppS3=null,ppMsg='';try\{if\(!raid\)ppAsk=ppWantAt\(T,cell,bi\);\}/);
   assert.match(src, /\.\.\.\(ppAsk>0&&!en\.npc\?\{pp:ppAsk\}:\{\}\)/, 'sent with the battle');
   assert.match(src, /if\(en\.npc\)ppGot=ppAsk;else if\(typeof res\.pp==='number'&&res\.pp>0&&typeof res\.s3==='string'\)\{ppGot=res\.pp;ppS3=res\.s3;\}/);
   assert.match(src, /if\(ppGot>0\)\{e\.pp=ppGot;if\(ppS3\)\{e\.s3=ppS3;/);
   assert.match(src, /if\(!gv&&ppGot>0\)try\{ppRampAdd\(n,ppGot,now,'q',cell,en\.id\);/, 'counted in, unless handed straight to an ally');
+  assert.ok(src.indexOf('if(ppMsg)msgs.push(ppMsg);')>src.indexOf('held the line. Your attack was repelled.`);'), 'the report still leads with the victory');
   assert.match(src, /to:gv\.id,fr:myId\(\),wr:1,\.\.\.\(ppGot>0\?\{pp:ppGot\}:\{\}\)/);
   assert.match(SEC, /if\(e\.fr===me&&e\.to!==me\)\{const p=ppN\(ppHex\(T,e\.c\)\);if\(p>0\)\{e\.pp=p;gone\+=p;\}\}/, 'every new hand-over, whoever wrote it in');
   assert.match(SEC, /if\(!ppSealed\(src,e\)\)continue;/, 'a player loses only sealed people');
