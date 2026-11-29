@@ -14888,7 +14888,50 @@ const FREQS = [[30,'Every 30 minutes'],[60,'Every hour'],[240,'Every 4 hours'],[
    minutes after founding rather than a whole slot later; the clock then keeps the nation's own pace (found) */
 const EDICT_FIRST=10;
 function freqLabel(m){return (FREQS.find(x=>x[0]===m)||FREQS.find(x=>x[0]===FREQ_DEF))[1];}
-const NAME_IDEAS = ['Corvania','Halveth','Estmoor','Tirrasol','Quellan','Ardenvale','Mirozia','Sobrenna','Kestria','Varrowind','Belcaro','Ostravel','Lunmark','Dravenhal','Norvellia','Pallinor','Cassivane','Eldermoor'];
+const NAME_IDEAS = ['Corvania','Halveth','Estmoor','Tirrasol','Quellan','Ardenvale','Mirozia','Sobrenna','Kestria','Varrowind','Belcaro','Ostravel','Lunmark','Dravenhal','Norvellia','Pallinor','Cassivane','Eldermoor',
+  /* five hundred more for Quick Found (29 November 2026): each passes nameOk, none is a computer nation's */
+  'Abravia','Adorana','Aeloria','Akhandar','Alastra','Albavel','Alcandera','Alcarra','Aldermere','Aldgard','Aldoria','Almadora',
+  'Altessa','Alvareda','Alvoria','Amarelle','Amaruk','Amberhold','Amberlind','Ambervale','Amberwick','Ancorra','Andalora','Antoria',
+  'Anvelia','Anzara','Aquilera','Aravelle','Arcadine','Arentia','Armedia','Arvenia','Arvoria','Ascaria','Ashara','Ashendale',
+  'Ashenholm','Askelund','Astrella','Aurelion','Auremont','Avelora','Azhara','Azmira','Azurine','Balmira','Barrenza','Barrowdale',
+  'Baskarra','Bastreva','Belcora','Belgarova','Bellacor','Bellanza','Bellhaven','Belmarine','Belmora','Belsorra','Benavora','Berenza',
+  'Blackfen','Blackmere','Blackwold','Brackenhold','Brackwater','Branoria','Brendholm','Briarhold','Briarmere','Brisandor','Cadrella','Calanthe',
+  'Calderra','Caldoria','Calvaren','Camarine','Candlemere','Candrella','Caravesse','Carrowmere','Carvela','Cascaren','Castelmire','Casteria',
+  'Castrevo','Cavaldia','Celvaria','Ceravina','Cinderhold','Cindravel','Cirandel','Clarossa','Coralind','Corandel','Corbelund','Cordavella',
+  'Cordessa','Corvaine','Corvantis','Cosmara','Cragmere','Crestavel','Crowhallow','Czernova','Dalmark','Dalmorra','Damarine','Darkhollow',
+  'Delmara','Delmarre','Delvaria','Demorra','Dhalmora','Dobrena','Doravel','Dovehallow','Dravoska','Drevanka','Dulcaria','Dunhallow',
+  'Dunmarrow','Dunmere','Duskara','Eastmere','Eastwold','Egelsund','Elandria','Elderhallow','Eldheim','Eldvik','Elessia','Elmarant',
+  'Elmaris','Elstara','Elvanor','Elvenstad','Emberdale','Emberlay','Emberra','Endara','Eravon','Erevanta','Esharra','Eskaria',
+  'Eskeholm','Esmeria','Esteval','Estorra','Evandria','Fabrena','Faerholm','Fairhallow','Fallowmere','Falmara','Faravel','Farrowdale',
+  'Felvara','Fenhallow','Fenwold','Ferrania','Fjallmark','Fjellstad','Fjordheim','Foxmere','Frostholm','Fuentara','Galavia','Galdera',
+  'Galdessa','Galewick','Galmaris','Galvarra','Gardheim','Garessa','Gelvik','Gemora','Ghazira','Gildenhall','Gilmara','Gilvara',
+  'Glenhallow','Glenmarra','Gloravia','Gotheim','Gravenholt','Graymere','Greenhallow','Grundvik','Gullholm','Gullmere','Halcira','Haldvik',
+  'Hallowdale','Halsteda','Halvena','Harrowdel','Harrowmere','Harthaven','Heatherhold','Heronmere','Hesperine','Hjalmark','Hollowdale','Hollowmere',
+  'Ilandra','Ilmaren','Ilmeria','Ilvanta','Imaran','Iravella','Ironvale','Iscarre','Ishandar','Isholm','Isolara','Istravel',
+  'Ivorhold','Ivoria','Jarvik','Jessandra','Jessavel','Jhanavar','Junivera','Kaldessar','Kaldmark','Kalinova','Kalmaris','Karavelle',
+  'Karthene','Kavalon','Kazimova','Keldoria','Kesharra','Kestrelmere','Ketilmark','Khamira','Kjellheim','Kjellmark','Korsava','Korvessa',
+  'Krasnova','Lakemere','Lanterra','Larkdale','Larkhaven','Lazarine','Leontara','Lesnara','Lindavar','Liranda','Lisandria','Lodmark',
+  'Lodvik','Lorenzara','Lorrenhal','Lowhallow','Lucavia','Ludmirova','Lumessa','Lunaria','Lundgard','Maldovar','Mallowmere','Malvoria',
+  'Marazin','Marbessa','Marcadia','Mardholm','Marenza','Marigal','Marovel','Marrowhold','Marrowind','Meadowmere','Mereval','Merewold',
+  'Merrovia','Milorava','Miravel','Mirendal','Mistmere','Moldheim','Montavera','Monterra','Morozka','Morvayne','Nadirra','Nalvora',
+  'Nantessa','Nerandis','Nerisca','Nerovale','Nervada','Netherhold','Nevalis','Newhallow','Nimbara','Norgard','Norhaven','Norvelund',
+  'Novareth','Oakenrest','Oakhallow','Oakmere','Obrenza','Olumbara','Olvendar','Oravant','Oravelle','Orlandis','Orsteda','Orvanta',
+  'Osterholm','Ostervik','Ostheim','Ostmarra','Palmora','Palomera','Pavonia','Pelagrova','Pelinova','Pellanor','Pellavin','Pendrell',
+  'Peravell','Pikehold','Pinecrest','Pinehallow','Pinemere','Pirandel','Portavel','Qadira','Qualessa','Quenara','Querandis','Quillanor',
+  'Quirena','Radomira','Rahimbar','Rainmere','Ravella','Ravendale','Ravenhold','Ravenmark','Ravensund','Redhallow','Redmantle','Redwold',
+  'Renvara','Rhovanor','Ridgemere','Rimgard','Rioval','Riovera','Riverhold','Rodanka','Romaris','Rosavel','Rosmerra','Rowanmere',
+  'Ruskeheim','Ruvellis','Sablemere','Sabrenza','Sahradin','Saldrava','Saltara','Salvemont','Samarind','Sandoria','Sandravel','Santavera',
+  'Santessa','Saxmark','Sedgemere','Selmora','Selvara','Serafine','Seravella','Sevarine','Severova','Shalehold','Sharadan','Sidorra',
+  'Silfarheim','Silvanor','Silverdal','Silverhold','Skaldheim','Skalund','Skarholm','Soldarra','Solenza','Solmarra','Solvaria','Sorvella',
+  'Sparrowdale','Starmere','Stavena','Stillmere','Stonehallow','Stormere','Sundmark','Svaldmark','Svetara','Taharra','Tallowhold','Tallowmere',
+  'Tamazir','Tamberlin','Taravelle','Tarnesca','Tarsevine','Tarvenay','Tazmira','Tenebra','Terrisca','Tesserine','Thalmora','Thistlemere',
+  'Thorvale','Timberhold','Tindheim','Tirandel','Tirvena','Tomaska','Toravia','Tormark','Torrevela','Torvik','Tromheim','Ulfagard',
+  'Ulmarin','Ulmerra','Ulvara','Ulvasund','Umaris','Umberlan','Underhallow','Ushara','Valcara','Valdessa','Valoria','Valterra',
+  'Vandoris','Vantessa','Varenholm','Vargheim','Varholm','Velaria','Velesna','Velikova','Vellora','Velmoria','Verandine','Verasca',
+  'Verdalis','Vesmara','Vesperal','Vestmark','Vidorra','Vikmark','Vinterholm','Vintessa','Viravel','Volgarra','Wealdmere','Wendmere',
+  'Westerdale','Westerhold','Westmara','Whitmere','Wickhallow','Wildermere','Wildmere','Willowmere','Wintermark','Woldmere','Wolvenmere','Wrenhallow',
+  'Xandria','Xeravel','Yaroska','Yarrowdel','Yewmere','Zafiran','Zahrandel','Zalesna','Zamorell','Zandoris','Zandravel','Zanzarra',
+  'Zarenza','Zefarine','Zelenova','Zeloria','Zelvora','Zenovia','Zorenka','Zvenara'];
 
 const PATTERNS = {'tri-h':['Horizontal tricolour',3],'tri-v':['Vertical tricolour',3],'bi-h':['Horizontal bicolour',2],'bi-v':['Vertical bicolour',2],'cross':['Nordic cross',3],'canton':['Canton',3],'chevron':['Chevron',3],'diag':['Diagonal',2],'saltire':['Saltire',3],'border':['Bordure',2],'quarters':['Quarterly',2],'stripes':['Stripes',2],'pale':['Central band',2],'centre':['Centred cross',2],'band':['Diagonal band',3],'plain':['Plain field',1]};
 const EMBLEMS = {none:'No emblem',star:'Star',disc:'Disc',sun:'Sun',crescent:'Crescent',diamond:'Lozenge',crown:'Crown',tree:'Tree',mountain:'Mountain',anchor:'Anchor',cog:'Cog',heart:'Heart'};
@@ -30813,22 +30856,58 @@ function loyaltyNote(n){
   return `<p class="hint loy-note">Loyalty: Devoted from 70, Steady from 45, Restless from 20, Plotting below. A plotting minister’s skill counts half, and every ${RESIGN_SLOT/3600e3} hours there is a one-in-five chance they resign. Edicts and sackings move loyalty; Loyal and Honest ministers never sink that low.</p>${low.length?`<p class="war-msg">${list(low.map(pf=>`<b>${esc(cab[pf].nm)}</b> (${PF[pf][2]})`))} ${low.length===1?'is':'are'} plotting and may resign.</p>`:''}`;
 }
 
-/* Names for a new nation, and what its people are called */
+/* Names for a new nation, and what its people are called. Quick Found (29 November 2026): seven times in ten a name from
+   NAME_IDEAS, otherwise one built in a style of its own (NAME_STYLES: a start, sometimes a middle, an ending), so a press of
+   Regenerate can turn up a Latin-sounding republic, a Nordic holm, an English dale, a Slavic, Iberian or desert name. Every
+   name passes nameOk: five to eleven letters, no three consonants together but the easy pairs (nd, st, th…), no doubled
+   consonant but ll, nn, rr and ss, no three vowels together, no v before a consonant, no stutter (arar, eshesh). Before then the doubled-consonant
+   test also caught "oo", so Estmoor and Eldermoor never came up. */
 const NAME_PARTS={a:['Ar','Bel','Cor','Dar','El','Est','Fal','Gal','Hal','Is','Kes','Lun','Mar','Nor','Os','Pal','Quel','Ros','Sel','Tir','Val','Ves','Al','Bran','Cal','Dor','Hel','Mor','Tor','Ver','Sor','Lis','Gar','Thal','Wen'],b:['','','','an','en','in','ar','er','or','al','el','ov','am','ev','iv','ad'],c:['ia','ania','avia','oria','ova','ara','enna','alia','ica','mark','moor','vale','dal','heim','burg','land','ford','stan','und','mere','hold','wick']};
+const NAME_STYLES=[
+  {k:'latin',w:3,s:['Al','Am','Ar','Ast','Bal','Bel','Cal','Cas','Cor','Dal','Del','Dor','El','Es','Fal','Fer','Gal','Gil','Hal','Il','Is','Lan','Lor','Lu','Mal','Mar','Mir','Mon','Nal','Ner','Or','Pal','Quel','Rav','Rom','Sal','San','Ser','Sol','Tar','Tes','Tor','Val','Vel','Ver','Vin','Zar','Zel'],
+   m:['','','','a','e','i','o','an','en','ar','er','or','av','ev'],e:['ia','oria','aria','ara','ora','essa','ella','enza','ina','ine','ira','anda','anta','era','is','aris','avel','andel','ena','ane','antis','ossa','ura','eth']},
+  {k:'nordic',w:2,s:['Ald','Ask','Dal','Eld','Esk','Fjall','Gard','Hald','Hjal','Is','Jar','Kald','Kjell','Lod','Mard','Nor','Ost','Rim','Rusk','Skal','Skar','Sund','Svald','Tind','Torm','Ulf','Varg','Vest','Hel','Ger','Sig','Bryn'],
+   m:['','','','e','a','en','er','ar'],e:['heim','holm','mark','vik','gard','lund','stad','sund','dal','berg','land','by','strand']},
+  {k:'english',w:2,s:['Ash','Amber','Barrow','Black','Bracken','Briar','Candle','Cinder','Crag','Crow','Dun','Dove','East','Elder','Ember','Fallow','Farrow','Fen','Fox','Glen','Gray','Green','Gull','Hallow','Harrow','Heron','Ivor','Lark','Low','Mallow','Marrow','Meadow','Mist','Oak','Pine','Rain','Raven','Red','Ridge','Rowan','Sable','Sedge','Shale','Silver','Sparrow','Star','Still','Stone','Tallow','Thistle','Timber','Under','Weald','Wend','West','Wild','Willow','Wolven','Yew','Wren'],
+   m:[''],e:['mere','dale','hold','hallow','wold','haven','wick','fen','mark','holt','ford','field','gate','moor','well','ton','combe','crest']},
+  {k:'slavic',w:1,s:['Bel','Bor','Czer','Dra','Dre','Gor','Kal','Kaz','Kras','Les','Lud','Mil','Mor','Nov','Pel','Rad','Rod','Sev','Stav','Svet','Tar','Tom','Vel','Vol','Yar','Zal','Zel','Zor','Zven'],
+   m:['','a','o','i','e','en','in','ar','ov'],e:['ova','ava','ina','ena','ka','ska','anka','enka','ira','esna','ara','ana','ograd','ovar','ania']},
+  {k:'iberian',w:1,s:['Al','Alc','Alm','And','Bar','Bel','Car','Cas','Cord','Est','Fuen','Gal','Lor','Mar','Mont','Nav','Ner','Pal','Per','Port','Rio','Sant','Ser','Sol','Tor','Val','Ver','Zam'],
+   m:['','a','e','o','av','er','en'],e:['ada','era','ela','ella','ora','oza','anza','enza','al','ena','ana','asca','ira','illa','eda','aro']},
+  {k:'desert',w:1,s:['Akh','Am','Az','Bask','Dhal','Esh','Ghaz','Ish','Jhan','Kald','Kham','Kesh','Mar','Nad','Qad','Rah','Sah','Sam','Shar','Tah','Tam','Taz','Ush','Zaf','Zahr','Zanz'],
+   m:['','','a','i','ar','an','ir'],e:['ara','ira','ar','an','in','andar','arra','ur','ah','azir','arind','abad','esh']},
+  {k:'classic',w:1}
+];
+const NAME_W=NAME_STYLES.reduce((s,x)=>s+x.w,0);
+/* the rules every name meets (see above) */
+function nameOk(nm){
+  return !(nm.length<5||nm.length>11||/[^aeiou]{3}/i.test(nm.replace(/(nd|rk|rg|ld|st|nt|rd|th|ck|ll|nn|rr)/gi,'x'))||/([bcdfghjkmpqtvwxyz])\1/i.test(nm)||/[aeiou]{3}/i.test(nm)||/v[^aeiou]/i.test(nm)||/([a-z]{2,3})\1/i.test(nm));
+}
+/* one name built in a style: k picks it (by its weight when none is given) */
+function nameStyled(k,rand){
+  const R=rand||Math.random,pk=a=>a[Math.floor(R()*a.length)];
+  let st=k?NAME_STYLES.find(x=>x.k===k):null;if(!st){let x=R()*NAME_W;for(const y of NAME_STYLES){x-=y.w;if(x<0){st=y;break;}}st=st||NAME_STYLES[0];}
+  const join=(a,b)=>/[aeiou]$/i.test(a)&&/^[aeiou]/i.test(b)?a.slice(0,-1)+b:a+b;
+  let nm;
+  if(st.k==='classic'){const P=NAME_PARTS;nm=join(pk(P.a)+pk(P.b),pk(P.c));}
+  else nm=join(join(pk(st.s),pk(st.m)),pk(st.e));
+  nm=nm.replace(/(.)\1\1/gi,'$1$1');
+  return nm.charAt(0).toUpperCase()+nm.slice(1).toLowerCase();
+}
 function nameIdea(cur){
   const taken=new Set();try{for(const x of allNations())taken.add(x.n.name.toLowerCase());}catch(e){}
+  try{for(const x of NPC_NATIONS)taken.add(String(x.name).toLowerCase());}catch(e){}
   if(cur)taken.add(String(cur).toLowerCase());
-  for(let k=0;k<60;k++){
-    let nm;
-    if(Math.random()<0.3)nm=NAME_IDEAS[Math.floor(Math.random()*NAME_IDEAS.length)];
-    else{const P=NAME_PARTS,pk=a=>a[Math.floor(Math.random()*a.length)];let r=pk(P.a)+pk(P.b);const c=pk(P.c);
-      if(/[aeiou]$/i.test(r)&&/^[aeiou]/i.test(c))r=r.slice(0,-1);
-      nm=(r+c).replace(/(.)\1\1/gi,'$1$1');nm=nm.charAt(0).toUpperCase()+nm.slice(1).toLowerCase();}
-    if(nm.length<5||nm.length>11||/[^aeiou]{3}/i.test(nm.replace(/(nd|rk|rg|ld|st|nt|rd|th|ck|ll|nn|rr)/gi,'x'))||/([b-df-hj-km-qtv-z])\1/i.test(nm)||/v[^aeiou]/i.test(nm)||taken.has(nm.toLowerCase()))continue;
+  for(let k=0;k<80;k++){
+    const nm=Math.random()<0.7?NAME_IDEAS[Math.floor(Math.random()*NAME_IDEAS.length)]:nameStyled();
+    if(!nameOk(nm)||taken.has(nm.toLowerCase()))continue;
     return nm;
   }
   return NAME_IDEAS.find(x=>!taken.has(x.toLowerCase()))||NAME_IDEAS[0];
 }
+/* Regenerate draws a type of state too, unless the visitor picked one (ptAuto false): the common ones more often */
+const PT_DRAW=[['Republic',6],['Kingdom',4],['Commonwealth',2],['Federation',2],['Grand Duchy',1.5],['Principality',1.5],['Free Land',1],['Empire',1],['Democratic Republic',1],['People’s Republic',1],['Most Serene Republic',1],['Dominion',1],['Confederacy',1],['Sultanate',1],['Queendom',1],['Holy Empire',0.5],['United States',0.5],['Protectorate',0.5],['Theocracy',0.5],['Borough',0.5],['Colony',0.5]];
+function ptDraw(cur,rand){const R=rand||Math.random,L=PT_DRAW.filter(p=>p[0]!==cur&&PRETITLES.includes(p[0])),W=L.reduce((s,p)=>s+p[1],0);let x=R()*W;for(const p of L){x-=p[1];if(x<0)return p[0];}return L[0]?L[0][0]:'Republic';}
 
 /* clicks for the pieces above */
 document.addEventListener('click',e=>{
@@ -63069,6 +63148,7 @@ function hmRegen(){
   const d=S.draft;if(!d)return;
   d.fs=1+Math.floor(Math.random()*2147483646);
   if(!hmLockedN(d)){d.name=nameIdea(d.name);d.nmAuto=true;d.lockN=undefined;if(!d.demonymTouched)d.demonym=demonymOf(d.name);}
+  if(d.ptAuto!==false)d.pretitle=ptDraw(d.pretitle);
   if(!d.lockF){const cur=JSON.stringify(d.flag);if(!d.fa||cur===d.fa){d.flag=clone(DEF_FLAG);d.fa='';}}
   d.answers=d.answers.map(()=>Math.floor(Math.random()*3));
   HM.regen=(HM.regen||0)+1;HM.spin=Date.now();
@@ -64092,6 +64172,7 @@ document.addEventListener('input',e=>{
     S.draft[field]=el.value;
     if(field==='name'){S.foundErr='';S.draft.nmAuto=false;if(!S.draft.demonymTouched){S.draft.demonym=demonymOf(el.value);const dm=document.getElementById('d-demonym');if(dm)dm.value=S.draft.demonym;}}
     if(field==='demonym')S.draft.demonymTouched=true;
+    if(field==='pretitle')S.draft.ptAuto=false;
     if(el.tagName==='SELECT')updatePreview();else updatePreviewSoon();
   }else if(scope==='s'&&S.settings){
     if(field==='ptsel'){if(el.value==='__custom'){S.settings.ptCustom=true;if(PRETITLES.includes(S.settings.pretitle))S.settings.pretitle='';render();const c=document.getElementById('s-pretitle');if(c)c.focus();}else{S.settings.ptCustom=false;S.settings.pretitle=el.value;render();}return;}
@@ -94950,7 +95031,9 @@ function ldConnect(){if(hmQuiet())return;
     const m=new Map();for(const d of qs.docs){try{const D=ldNorm(d.id,d.data()||{});if(D)m.set(d.id,D);}catch(e){}}
     LD.docs=m;LD.rev++;LD.ready=true;LD.err='';ldIdx=null;NVX.ver++;
     setTimeout(()=>{try{ldStep();}catch(e){}},0);
-    if(['diplomacy','visit','stats'].includes(S.view)&&!alTyping())quietRender();else if(S.view==='map'){redrawMaps();updateMapPanel();}
+    /* the map key's Land for sale switch is drawn with the page: when land comes up for sale (or the last of it goes) after
+       the map page was drawn, draw the page again so the switch is there (land-e2e, 29 Nov 2026); otherwise only the map */
+    if(['diplomacy','visit','stats'].includes(S.view)&&!alTyping())quietRender();else if(S.view==='map'){if((ldIndex().size>0)!==!!LD.saleShown&&!alTyping())quietRender();else{redrawMaps();updateMapPanel();}}
   },e=>{LD.err=(e&&e.message)||'unavailable';LD.ready=true;});}catch(e){LD.ready=true;}
 }
 connect=(f=>async function(){const r=await f.apply(this,arguments);try{ldConnect();}catch(e){}return r;})(connect);
@@ -95369,7 +95452,7 @@ MAP_TIP.unshift(ctx=>{
   if(!mapOpt('mp-landsale',true))return null;const L=ldIndex().get(ctx.cell);if(!L)return null;const now=Date.now();
   return L.map(D=>{const top=D.bids[D.bids.length-1];return D.k==='auction'?`At auction (${ldNm(D,'a')}): ${top?'top bid '+fmt0(top.v):'reserve '+fmt0(D.res)} ${resName(D.cur)}, closes in ${fmtDur(D.end-now)}`:`For sale by ${ldNm(D,'a')}: ${ldHexWords(D.ga.length)} for ${ldPayWords(D.pb)}`;}).join(' · ');
 });
-MAP_CONTROLS.push(()=>ldIndex().size?`<label class="mig-tog mfx-tog"><input type="checkbox" data-mp-opt="landsale"${mapOpt('mp-landsale',true)?' checked':''}> Land for sale</label>`:'');
+MAP_CONTROLS.push(()=>{const on=ldIndex().size>0;LD.saleShown=on;return on?`<label class="mig-tog mfx-tog"><input type="checkbox" data-mp-opt="landsale"${mapOpt('mp-landsale',true)?' checked':''}> Land for sale</label>`:'';});
 MAP_LEGEND.push(()=>ldIndex().size&&mapOpt('mp-landsale',true)?'<span class="lg ld-key">Gold hatching and a flag: land for sale or at auction</span>':'');
 MAP_LAYERS.push({stage:'over',kinds:['main','visit'],draw:M=>{
   const {g,s}=M,inV=c=>MAP.cx[c]>=M.x0-HEX_W&&MAP.cx[c]<=M.x1+HEX_W&&MAP.cy[c]>=M.y0-HEX_W&&MAP.cy[c]<=M.y1+HEX_W;
