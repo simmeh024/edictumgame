@@ -164,7 +164,8 @@ test('the colonial edicts: nine, never drawn at random, the last added; each com
 });
 
 test('a landing on an abandoned coast is taken without a war, and only from the nation the referee sealed it against',()=>{
-  const at=code.indexOf("if(e.w==='~abandoned'){if(e.d!==vid)continue;}");
+  /* dormant decay (29 Nov 2026) takes a neglected nation's hex the same way, sealed as '~fade' */
+  const at=code.indexOf("if(e.w==='~abandoned'||e.w==='~fade'){if(e.d!==vid)continue;}");
   assert.ok(at>code.indexOf('function territory(')&&at<code.indexOf('function landMoved(')||at>0,'territory() takes it');
   assert.match(code,/else if\(!warCovers\(e\.src,vid,e\.t\)&&!\(e\.w&&\(warCovers\(e\.src,e\.w,e\.t\)\|\|warCovers\(e\.w,vid,e\.t\)\)\)\)continue;/,'every other conquest still needs its war');
   /* the referee seals it with the same marker */

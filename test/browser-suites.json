@@ -1096,6 +1096,14 @@
   "group": 2
  },
  {
+  "suite": "dormant",
+  "name": "Fading nations: lapsed land, take-overs, breakaway cities",
+  "script": "test:dormant",
+  "functions": true,
+  "fx": false,
+  "group": 5
+ },
+ {
   "suite": "release-hold",
   "name": "Land a trip needed stays: no release for its credits",
   "script": "test:release-hold",

@@ -4199,6 +4199,26 @@ button.fp-cell-in:hover{border-color:var(--ink-3);background:var(--sheet-2);--fp
 .pv .pv-fr.dorm-fr{display:grid}
 @media (max-width:920px){.dorm-card .pv .flag-frame,.dorm-visit .pv .flag-frame{max-width:240px}}
 @media (max-width:860px){.dorm-grid{grid-template-columns:minmax(0,1fr);gap:32px;padding-top:28px}.dorm-card{position:static;max-width:420px}.dorm-visit{grid-template-columns:minmax(0,1fr)}.dorm-visit .pv{max-width:420px}}
+/* dormant decay (29 November 2026): fading nations */
+.fade-back{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-top:8px}
+.fade-back .card{padding:20px}
+.fade-back .card p{color:var(--ink-2);max-width:60ch}
+.fade-list{margin:10px 0 14px;padding-left:18px;display:grid;gap:6px;color:var(--ink-2)}
+.fade-mp{margin-top:12px;padding-top:12px;border-top:1px solid var(--rule)}
+.fade-mp .mp-dl{margin-top:8px}
+.fade-note{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0 10px;padding:10px 12px;border:1px solid var(--rule);border-left:3px solid var(--stamp);background:var(--sheet-2);border-radius:3px;font-size:14px;color:var(--ink-2)}
+.chip.fade-quiet{background:var(--sheet-2);color:var(--ink-2)}
+.chip.fade-neglect{background:var(--stamp-soft);color:var(--stamp)}
+.chip.fade-unrest{background:var(--stamp);color:var(--stamp-ink)}
+.chip.fade-dormant{background:var(--ink);color:var(--sheet)}
+.fade-office .fade-rows{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
+.fade-office .fade-rows li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding-top:10px;border-top:1px solid var(--rule)}
+.fade-office .fade-rows li:first-child{border-top:0;padding-top:0}
+.fade-office .fade-rn{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+.fade-office .fade-rows .hint{grid-column:1;margin:0}
+.fade-office .fade-rows .btn{grid-column:2;grid-row:1 / span 2}
+.fade-fcf{max-width:120px;margin:4px 0 8px}
+@media (max-width:560px){.fade-office .fade-rows li{grid-template-columns:minmax(0,1fr)}.fade-office .fade-rows .btn{grid-column:1;grid-row:auto;justify-self:start}}
 /* the Regional Assembly (Round 9, A) */
 .asm-del{position:relative;display:grid;grid-template-columns:132px minmax(0,1fr);gap:22px;align-items:start;padding:24px;background:var(--sheet);border:1px solid var(--rule);border-radius:4px;outline:1px solid var(--rule);outline-offset:-7px}
 .asm-del.none{grid-template-columns:minmax(0,1fr);background:transparent;border-style:dashed;outline:0}
@@ -23792,6 +23812,8 @@ function capWrong(list,ev){
     const pend=[];
     for(const e of es){
       const y=by.get(e.src);if(!y||y===x||y.npc||!Array.isArray(y.n.claims)||!(e.t<since)||!inReach(y,e.c))continue;
+      /* a claim that lapsed before this capital stood (dormant decay) holds nothing */
+      {const L=typeof TERR_LAP!=='undefined'&&TERR_LAP?TERR_LAP.get(e.c):null;if(L&&L.id===e.src&&L.t<=since)continue;}
       const t=raceKnown(e.src,raceCK(e),e.t,y.n);
       if(t!=null&&t<since){out.set(x.id,y);pend.length=0;break;}
       if(t==null&&raceOpen(e.src,raceCK(e),e.t))pend.push(e.src+':'+e.c);
@@ -23994,6 +24016,15 @@ function passGet(q,k,make){
 }
 function passForget(){if(PASS.m)PASS.m.clear();}
 const terrCache=new Map();
+var TERR_LAP=null,FADE_LAPM={sig:null,v:null};
+/* the land fading nations have let lapse (dormant decay: fadePlan), worked out again only when a lapse moves on */
+function fadeLapFor(list,now){
+  let sig='';const hits=[];
+  for(const x of list){if(x.npc||x.hid||x.id==='draft')continue;const p=fadePlan(x.n,x.cap,now);if(p&&p.k>0){hits.push([x,p]);sig+=x.id+':'+p.k+':'+p.z+':'+p.M+'.';}}
+  if(!hits.length)return null;if(sig===FADE_LAPM.sig&&FADE_LAPM.v)return FADE_LAPM.v;
+  const FP=new Map(),lap=new Map();for(const [x,p] of hits){FP.set(x.id,p);for(let j=0;j<p.k;j++)lap.set(p.cells[j],{id:x.id,t:p.at(j)});}
+  FADE_LAPM={sig,v:{FP,lap}};return FADE_LAPM.v;
+}
 function territory(extra){
   syncReclaims();
   const now=Date.now(),list=[];
@@ -24008,11 +24039,15 @@ function territory(extra){
   if(FL.length)for(let i=list.length-1;i>=0;i--){const x=list[i];if(!x.npc&&!x.hid&&wrFellOf(x.id,x.n,FL))list.splice(i,1);}
   for(const x of list){x.cm=!x.npc&&(x.id==='draft'||Array.isArray(x.n.claims));x.budget=x.cm?CORE_HEXES:x.npc?npcLand(x.pop):budgetOf(x.pop);x.w=x.npc?npcWeight(x.pop):weightOf(x.pop);x.col=nationColor(x.n);}
   const ev=collectConquests(TERR_AT);
+  /* dormant decay: the outer land a fading nation has let lapse (fadePlan), hex → {id, t: when it lapsed} */
+  let FL0=null;if(TERR_AT==null)try{FL0=fadeLapFor(list,now);}catch(e){FL0=null;}
+  const FP=FL0?FL0.FP:new Map(),lap=FL0?FL0.lap:new Map();
+  TERR_LAP=lap;
   /* a capital on another nation's earlier claim does not stand: that nation is off the map until it settles again */
   const wrong=capWrong(list,ev);
   if(wrong.size)for(let i=list.length-1;i>=0;i--)if(wrong.has(list[i].id))list.splice(i,1);
   const csig=list.map(x=>x.npc||!Array.isArray(x.n.cities)?'':x.n.cities.map(c=>c.c).join('.')).join(',');
-  const key=list.map(x=>x.id+'@'+x.cap+'#'+x.budget+'~'+x.w.toFixed(2)+x.col+(x.me?'*':'')+(x.cm?'c':'')+(x.n.grc&&x.n.grc.t?'g'+x.n.grc.t:'')+(x.n.shd?'s'+x.n.shd:'')).join('|')+'|'+ev.sig+'|'+csig+(FL.length?'|F'+FL.map(f=>f.id).join('.'):'')+(TERR_AT==null?'':'@'+TERR_AT)+(wrong.size?'|w'+[...wrong.keys()].join('.'):'')+(wrong.pend&&wrong.pend.size?'|p'+[...wrong.pend].join('.'):'')+(typeof fcSig==='function'?'|'+fcSig():'');
+  const key=list.map(x=>x.id+'@'+x.cap+'#'+x.budget+'~'+x.w.toFixed(2)+x.col+(x.me?'*':'')+(x.cm?'c':'')+(x.n.grc&&x.n.grc.t?'g'+x.n.grc.t:'')+(x.n.shd?'s'+x.n.shd:'')).join('|')+'|'+ev.sig+'|'+csig+(FL.length?'|F'+FL.map(f=>f.id).join('.'):'')+(TERR_AT==null?'':'@'+TERR_AT)+(wrong.size?'|w'+[...wrong.keys()].join('.'):'')+(wrong.pend&&wrong.pend.size?'|p'+[...wrong.pend].join('.'):'')+(typeof fcSig==='function'?'|'+fcSig():'')+(FP.size?'|L'+[...FP].map(([id,p])=>id+':'+p.k).join('.'):'');
   const TC=TERR_AT==null?terrCache:atlasCache,hit=TC.get(key);
   if(hit){hit.list.forEach((x,i)=>{x.n=list[i].n;x.pop=list[i].pop;});return hit;}
   const N=MAP.N,L=list.length,byId=Object.fromEntries(list.map((x,i)=>[x.id,i]));
@@ -24023,8 +24058,14 @@ function territory(extra){
   /* claims are held from the moment they are made, before any core grows, so a later core or a
      growing computer nation cannot take them; a claim under the claimer's own later city still counts */
   const used=new Int32Array(L),how=new Map(),nat=new Map();
+  /* hexes taken over from a neglected nation (dormant decay, w '~fade'): the earliest take-over of each, so that a claim
+     made on it afterwards does not count, and the taker keeps it when its old holder's claim lapses */
+  const fadeTk=new Map();for(const e of ev.list)if(e.w==='~fade'&&!e.claim&&!e.npc&&!e.bx){const v=fadeTk.get(e.c);if(!v||e.t<v.t)fadeTk.set(e.c,{t:e.t,o:e.o});}
   for(const e of ev.list){
     if(!e.claim)continue;const oi=byId[e.o];if(oi===undefined||!list[oi].cm)continue;
+    if(fadeTk.size){const F=fadeTk.get(e.c);if(F&&F.o!==e.o&&e.t>F.t)continue;}
+    /* a lapsed hex: its fading nation's claim holds it no more, and a claim made on it before it lapsed never counts */
+    {const L=lap.size?lap.get(e.c):null;if(L&&(L.id===e.o||e.t<L.t-6e4))continue;}
     /* a claim under a capital that stands only until the claim's server time is read (capWrong's pend) holds no land
        yet, but keeps its credit until that time says the capital came first */
     if(isCap[e.c]&&wrong.pend&&wrong.pend.has(e.src+':'+e.c)&&claimLand(e.c))used[oi]++;
@@ -24047,6 +24088,8 @@ function territory(extra){
     if(e.claim||spoilEv.has(e))continue;
     if(!(e.c>=0&&e.c<N)||isCap[e.c]||MAP.T[e.c]<2)continue;
     const oi=byId[e.o];if(oi===undefined)continue;
+    /* a fading nation's own conquest of a hex that has lapsed: the hex goes back to whoever held it before */
+    if(lap.size&&!e.bx&&!e.npc){const L=lap.get(e.c);if(L&&L.id===e.o)continue;}
     const cur=over.has(e.c)?over.get(e.c):base.owner[e.c];
     if(e.bx){const fi=byId[e.fr];if(fi===undefined||cur!==fi||!(e.fr===e.src||(e.o===e.src&&NPC_SET.has(e.fr))))continue;over.set(e.c,oi);moved=true;
       /* a hex taken in war and handed to another nation (wr, warGive) stays land taken in war: still counted as lost by
@@ -24056,12 +24099,13 @@ function territory(extra){
        says (F.a took F.c from F.d at F.ft), also when the land around it is nobody's once the capital has gone */
     {const F=cur<0&&!e.npc?MV.get(e.c):null;if(F&&F.a===e.src&&F.d===e.d&&Math.abs(e.t-F.ft)<=1000){over.set(e.c,oi);how.set(e.c,2);tk[e.c]=e.t;const di=byId[F.d];if(di!==undefined)nat.set(e.c,di);moved=true;continue;}}
     if(e.npc){const si=byId[e.src];if(si===undefined||cur!==si)continue;}
+    else if(e.t>=FIX_EPOCH&&cur<0&&e.w==='~fade'&&fadeTk.size&&fadeTk.get(e.c)&&fadeTk.get(e.c).t===e.t){/* its old holder let it lapse since: the taker's still */}
     else if(e.t>=FIX_EPOCH){
       if(cur<0||cur===oi||(list[cur].n.founded||0)>e.t)continue;
       const vid=list[cur].id;if(S.db&&e.t>=SEAL2_AT&&e.d!==vid)continue;/* the seal's defender held the hex */
       /* a landing on a coast its nation had left unplayed (landing parties: the referee sealed it as w '~abandoned'
          only after checking the time of that nation's last save) is taken without a war, from that nation alone */
-      if(e.w==='~abandoned'){if(e.d!==vid)continue;}
+      if(e.w==='~abandoned'||e.w==='~fade'){if(e.d!==vid)continue;}
       else if(!warCovers(e.src,vid,e.t)&&!(e.w&&(warCovers(e.src,e.w,e.t)||warCovers(e.w,vid,e.t))))continue;
       /* nothing is taken from a nation in its grace after coming back, or in the days after it rose again (wrShielded) */
       if(wrShielded(list[cur].n,e.t))continue;
@@ -24077,7 +24121,7 @@ function territory(extra){
   for(let c=0;c<N;c++){const o=owner[c];if(o>=0){sx[o]+=MAP.cx[c];sy[o]+=MAP.cy[c];}}
   const label=list.map(x=>x.cap),bd=list.map(()=>Infinity);
   for(let c=0;c<N;c++){const o=owner[c];if(o<0)continue;const d=(MAP.cx[c]-sx[o]/count[o])**2+(MAP.cy[c]-sy[o]/count[o])**2;if(d<bd[o]){bd[o]=d;label[o]=c;}}
-  const res={list,owner,count,grown:fin.grown,occ,lost,isCap,label,byId,claimUsed:used,orig,wrong,tk,spoil,falls:FL};
+  const res={list,owner,count,grown:fin.grown,occ,lost,isCap,label,byId,claimUsed:used,orig,wrong,tk,spoil,falls:FL,fade:{plans:FP,lap}};
   /* free cities belong to no nation; an annexed one to its new holder (people of the place, near the end) */
   if(typeof fcApplyT==='function')try{fcApplyT(res);}catch(e){}
   if(TC.size>(TERR_AT==null?8:400))TC.delete(TC.keys().next().value);
@@ -24340,7 +24384,7 @@ async function attack(){
     if(!res||!res.ok){
       const why=res&&res.why;
       if(why==='ready'){const n=clone(S.nation),ms=readyMs(n);n.ready=0;n.readyAt=Date.now()+clamp(Number(res.next)||ms,0,ms)-ms;commit(n);}
-      S.warMsg=why==='cap'?`The referee counts ${Number(res.cap)||16} hexes taken in the last 24 hours. Your army must hold its gains before it advances again.`:why==='coming_soon'?COMING_SOON:why==='maintenance'?MAINTENANCE:why==='ready'?'Your army is not ready: the referee counts no readiness left. It returns as usual.':why==='banned'?'This account is banned, so its army cannot fight.':why==='hidden'?(iAmHidden()?HID_WAR:`The moderators have hidden ${en.n.name} while they look into a report, so the battle was not fought.`):why==='rcpact'?'The referee refused the battle: the recruits’ pact binds the two of you for a month after one recruited the other.':why==='pact'?'The referee refused the battle: a pact binds the two sides. It must be ended or broken first.':why==='nation'?'Your nation has not reached the region yet. Try again in a moment.':why==='gone'?`${en.n.name} is no longer a nation of this region, so the battle was not fought.`:'The battle was not fought: the referee could not be reached. Try again in a moment.';
+      S.warMsg=why==='cap'?`The referee counts ${Number(res.cap)||16} hexes taken in the last 24 hours. Your army must hold its gains before it advances again.`:why==='fade'?`Nobody has given an order in ${en.n.name} for ${FADE.neglect} days or more, so there is nobody to fight: its war is over. Hexes beside your land can be taken over without one.`:why==='coming_soon'?COMING_SOON:why==='maintenance'?MAINTENANCE:why==='ready'?'Your army is not ready: the referee counts no readiness left. It returns as usual.':why==='banned'?'This account is banned, so its army cannot fight.':why==='hidden'?(iAmHidden()?HID_WAR:`The moderators have hidden ${en.n.name} while they look into a report, so the battle was not fought.`):why==='rcpact'?'The referee refused the battle: the recruits’ pact binds the two of you for a month after one recruited the other.':why==='pact'?'The referee refused the battle: a pact binds the two sides. It must be ended or broken first.':why==='nation'?'Your nation has not reached the region yet. Try again in a moment.':why==='gone'?`${en.n.name} is no longer a nation of this region, so the battle was not fought.`:'The battle was not fought: the referee could not be reached. Try again in a moment.';
       S.mapTarget=null;updateMapPanel();redrawMaps();return;
     }
     win=!!res.win;fell=!!(win&&capHit&&res.fell);if(fell&&res.doc&&typeof res.doc.ni==='string'&&res.doc.ni)mvDoc=res.doc;if(res.doc&&res.id)wrPut(res.id,res.doc);t=Number(res.t)||Date.now();roll=typeof res.roll==='number'?res.roll:null;seal=typeof res.s==='string'?res.s:null;seal2=typeof res.s2==='string'?res.s2:null;pe=typeof res.p==='number'?res.p:od.p;if(typeof res.w==='string')w=res.w;now=Date.now();
@@ -35050,7 +35094,7 @@ function sumActive(reg,since){
 }
 function regStatsSoon(maxAge){
   if(S.mode==='local'||!S.db||typeof S.db.count!=='function'||RSTAT.busy||Date.now()-RSTAT.at<(maxAge||3e5))return;
-  RSTAT.busy=true;const since=Date.now()-DORM_MS;
+  RSTAT.busy=true;const since=dormSince(Date.now());
   Promise.all(REGIONS.map(R=>sumActive(R.id,since).then(n=>[R.id,n]))).then(rs=>{
     for(const [id,n] of rs)if(n!=null)RSTAT.n[id]=n;
     RSTAT.at=Date.now();RSTAT.busy=false;
@@ -35061,7 +35105,7 @@ function regStatsSoon(maxAge){
 function regNamesSoon(id){
   if(!id||id===REG.id||S.mode==='local'||!S.db||Date.now()-(RSTAT.nat[id]||0)<3e5)return;
   RSTAT.nat[id]=Date.now();
-  const since=Date.now()-DORM_MS,Q=S.db.collection('summaries').where('reg','==',id);
+  const since=dormSince(Date.now()),Q=S.db.collection('summaries').where('reg','==',id);
   Promise.all([Q.where('t','>',since).where('t','<=',Date.now()+DAY).orderBy('t','desc').limit(100).get(),(()=>{try{return Q.where('t','<=',since).where('e','>',since).limit(20).get().catch(()=>({docs:[]}));}catch(e){return {docs:[]};}})()]).then(([qs,qh])=>{
     RSTAT.names[id]=qs.docs.concat(qh.docs).map(d=>d.data()).filter(x=>x&&x.name).sort((a,b)=>(Number(b.pop)||0)-(Number(a.pop)||0)).map(x=>({name:String(x.name).slice(0,40)}));
     if(S.view==='world')render();
@@ -35251,19 +35295,54 @@ function foundRegionBox(){
    - Nothing is ever deleted. There is no “found a new nation instead”: the clues grow until the name is
      found. Malformed or missing updatedAt counts as active. One dated more than a day ahead (the rules no longer take
    one) counts from the server's time of its last save (_ts), so it falls dormant like any other. */
-const DORMANT_DAYS=250,DORM_MS=DORMANT_DAYS*DAY,DORM_KEEP=12,DORM_LS='statehood.wake.v1';
+/* Dormant decay (29 November 2026): a nation now fades in stages before it sleeps, and sleeps after 100 days, not 250
+   (functions/fade-rules.js has the same numbers, and the server's side; test/dormant-decay.test.mjs holds them equal).
+   Quiet after 14 days, Neglected after 30 (its countryside lapses), Unrest after 50 (its cities break away), Dormant
+   after 100, or 30 for a nation played on fewer than 3 days. The clock began on FADE.epoch for everyone: a nation idle
+   before then counts from that day, and the old 250 days still apply where they come sooner. An admin may hold the
+   clock (fadeHold/{uid}: FH.u). The rest of it is in "dormant decay" near the end of the script. */
+const FADE={epoch:(typeof window!=='undefined'&&Number(window.EDICTUM_FADE_EPOCH))||Date.UTC(2026,10,30),quiet:14,neglect:30,unrest:50,dormant:100,old:250,driveBy:30,played:3,
+  warn:[21,45,90],rate:0.015,ring:2,revoltGap:5,shift:15,dibs:2,reclaim:7,gw:30,revoltMax:12,settleMax:12};
+const DORMANT_DAYS=FADE.dormant,DORM_MS=DORMANT_DAYS*DAY,DORM_KEEP=12,DORM_LS='statehood.wake.v1';
 const DORM={w:{},all:{},waking:false,boot:Date.now(),tries:null,msg:'',draft:'',help:false,rs:0,letters:0,offered:false};
+/* the admins' holds on the clock: uid → until (fadeHold, read by everyone) */
+var FH={u:{},reg:'',unsub:null,ready:false};
 /* the last activity: updatedAt, or for one dated more than a day ahead the server's time of its last save; 0 when
    it is missing or malformed */
 function dormLast(n){const t=n&&n.updatedAt;if(!(typeof t==='number'&&isFinite(t)&&t>0))return 0;return t<Date.now()+DAY?t:n._ts>0&&n._ts<Date.now()+DAY?n._ts:0;}
-function isDormant(n,now){if(!n||n.npc)return false;const t=dormLast(n),at=now||Date.now();return t>0&&at-t-awayIn(n,t,at)>DORM_MS;}
-function dozeAt(n){const t=dormLast(n);return t+DORM_MS+awayIn(n,t,Infinity);}
+/* the fade clock (functions/fade-rules.js fadeClock): seen, base (seen, or the epoch if later), real days since seen,
+   d days on the clock, drive (played on fewer than 3 days), dz when it falls dormant, held, at(days) */
+const fadeMemo=new WeakMap();
+const FADE_ID=new WeakMap();
+function fadeHoldOf(n){try{const id=n===S.nation?S.uid:FADE_ID.get(n)||n._civicId;if(id&&FH.u[id])return FH.u[id];}catch(e){}return 0;}
+function fadeClock(n,now){
+  if(!n||n.npc)return null;const l=dormLast(n);if(!(l>0))return null;now=now||Date.now();
+  const h=fadeHoldOf(n),k=Math.floor(now/6e4),m=fadeMemo.get(n);if(m&&m.k===k&&m.h===h)return m.v;
+  const seen=h>l?Math.min(now,h):l,base=Math.max(seen,FADE.epoch);
+  const real=(now-seen-awayIn(n,seen,now))/DAY,d=Math.max(0,(now-base-awayIn(n,base,now))/DAY);
+  const fd=+n.founded||0,drive=fd>0&&l-fd<FADE.played*DAY&&!(Array.isArray(n.dorm)&&n.dorm.length);
+  const at=days=>base+days*DAY+awayIn(n,base,Infinity);
+  const dz=Math.min(seen+FADE.old*DAY+awayIn(n,seen,Infinity),at(drive?FADE.driveBy:FADE.dormant));
+  const v={seen,base,real,d,drive,dz,held:h>now,at};fadeMemo.set(n,{k,h,v});return v;
+}
+/* 'active', 'quiet', 'neglect', 'unrest' or 'dormant' */
+function fadeStage(n,now){const c=fadeClock(n,now);now=now||Date.now();if(!c||c.held)return 'active';if(now>=c.dz)return 'dormant';if(c.d>=FADE.unrest)return 'unrest';if(c.d>=FADE.neglect)return 'neglect';if(c.real>=FADE.quiet)return 'quiet';return 'active';}
+function isDormant(n,now){if(!n||n.npc)return false;const c=fadeClock(n,now);return !!c&&!c.held&&(now||Date.now())>=c.dz;}
+function dozeAt(n){const c=fadeClock(n);return c?c.dz:Infinity;}
+/* the summary time before which a nation counts as dormant (for counts from summaries; holds and drive-by nations
+   are left to the records) */
+function dormSince(now){return now>=FADE.epoch+FADE.dormant*DAY?now-FADE.dormant*DAY:now-FADE.old*DAY;}
+/* a World page summary {t, e (holiday end), f (founded)} of a nation that sleeps: the same rule from what a summary holds */
+function fadeSumAsleep(a,id,now){
+  if(id&&FH.u[id]>now)return false;let seen=Math.max(+a.t||0,+a.e||0);const h=id?+FH.u[id]||0:0;if(h>seen)seen=h;const base=Math.max(seen,FADE.epoch),f=+a.f||0;
+  const drive=f>0&&(+a.t||0)-f<FADE.played*DAY;return now>=Math.min(seen+FADE.old*DAY,base+(drive?FADE.driveBy:FADE.dormant)*DAY);
+}
 /* the shared snapshot: sleepers leave this region's records and the World page's summary (an entry whose full
    record is still awake stays, as a holiday does not count towards sleeping) */
 function dormSift(w,all,merge){
   const now=Date.now(),dw=merge?Object.assign({},DORM.w):{},da=merge?Object.assign({},DORM.all):{};let k=0;
   if(w)for(const id of Object.keys(w))if(isDormant(w[id],now)){dw[id]=w[id];delete w[id];k++;}
-  if(all)for(const id of Object.keys(all)){const a=all[id],t=a&&a.t;if(typeof t==='number'&&isFinite(t)&&t>0&&t<now+DAY&&now-t>DORM_MS&&!(w&&w[id])){da[id]=a;delete all[id];k++;}}
+  if(all)for(const id of Object.keys(all)){const a=all[id],t=a&&a.t;if(typeof t==='number'&&isFinite(t)&&t>0&&t<now+DAY&&fadeSumAsleep(a,id,now)&&!(w&&w[id])){da[id]=a;delete all[id];k++;}}
   DORM.w=dw;DORM.all=da;return k;
 }
 /* a record can doze off between snapshots: look again once a minute */
@@ -35481,7 +35560,7 @@ NOTIF_SOURCES.push((n,now)=>{
   for(const {id,n:d} of dormList()){
     const t=dozeAt(d);if(t<since||t>now)continue;
     const war=dormWarLive(n,d,id,me),ally=n.allyOf===id||d.allyOf===me,deal=(n.deals||[]).some(x=>x.w===id)||(d.deals||[]).some(x=>x.w===me);
-    out.push({t,k:war?'peace':'dorm',kl:'Land office',go:war?'map':'region',txt:`${d.name} has fallen silent after ${DORMANT_DAYS} days without a word, and its land lies open.${war?' Your war with it ends quietly: there is nobody left to fight.':ally?' Your alliance with it goes quiet too.':deal?' Your trade deal with it lapses.':''}`});
+    out.push({t,k:war?'peace':'dorm',kl:'Land office',go:war?'map':'region',txt:`${d.name} has fallen silent after ${Math.max(1,Math.floor((t-dormLast(d))/DAY))} days without a word, and its land lies open.${war?' Your war with it ends quietly: there is nobody left to fight.':ally?' Your alliance with it goes quiet too.':deal?' Your trade deal with it lapses.':''}`});
   }
   return out;
 });
@@ -55960,7 +56039,7 @@ function normalizeBase(d){
   return {v:1,_rev:Number.isSafeInteger(d._rev)&&d._rev>=0?d._rev:0,_dirty:!!d._dirty,name,pretitle:str(d.pretitle,40)||'Republic',motto:str(d.motto,80),capital:str(d.capital,40)||'the capital',leader:str(d.leader,40)||'Leader',
     currency:str(d.currency,30)||'crown',animal:str(d.animal,30)||'otter',demonym:str(d.demonym,40)||demonymOf(name),flag,founded:num(d.founded,now),capAt:num(d.capAt,0)||undefined,
     s,budget,policies,pop:clamp(num(d.pop,5),0.1,1e9),popAt:num(d.popAt,now),answered,inbox,issueClock:num(d.issueClock,now),issueSeq:num(d.issueSeq,0),
-    freq:FREQS.some(x=>x[0]===d.freq)?d.freq:FREQ_DEF,log,seed:str(d.seed,40)||'1',updatedAt:num(d.updatedAt,0),loc:validLoc(d.loc),wars,peace,conq,cv:MAP_VER,ready:Number.isInteger(d.ready)?clamp(d.ready,0,MAX_READY):READY_BASE,readyAt:num(d.readyAt,now),alli,allyOf:str(d.allyOf,60),spy,intel,deals,dealNo,trFav,trX,gm:clamp(num(d.gm,1),0.5,1.6),cities:normCities(d),cab:normCab(d,str(d.seed,40)||'1',num(d.founded,now)),cabSeq:Math.max(7,Math.floor(num(d.cabSeq,7))),cabAt:num(d.cabAt,0),la:clamp(num(d.la,45+hash((str(d.seed,40)||'1')+':la')%14),20,110),lt:num(d.lt,num(d.founded,now)),games:normGames(d),lore:d.lore&&typeof d.lore==='object'?Object.fromEntries(LORE.map(([k])=>[k,typeof d.lore[k]==='string'?d.lore[k].slice(0,2000):'']).filter(([,v])=>v.trim())):{},hist:Array.isArray(d.hist)?d.hist.filter(h=>h&&typeof h.t==='number'&&typeof h.p==='number'&&Array.isArray(h.s)&&h.s.length===STAT_KEYS.length).slice(-90).map(h=>({t:h.t,p:h.p,s:h.s.map(v=>clamp(num(v,50),0,100))})):[],claims:Array.isArray(d.claims)?(d.cv===undefined||d.cv===MAP_VER?d.claims.filter(e=>e&&Number.isInteger(e.c)&&e.c>=0&&e.c<MAP.N&&typeof e.t==='number'&&isFinite(e.t)).slice(-CLAIM_MAX).map(e=>({c:e.c,t:e.t})):[]):undefined,autoLand:!!d.autoLand,mileAck:Number.isInteger(d.mileAck)?clamp(d.mileAck,0,MILESTONES.length):undefined,seen:num(d.seen,0),dm:Array.isArray(d.dm)?d.dm.filter(m=>m&&typeof m.w==='string'&&typeof m.x==='string'&&(m.x.trim()||dmImageOK(m.img))).slice(-400).map(dmNorm):[],seenDm:d.seenDm&&typeof d.seenDm==='object'?Object.fromEntries(Object.entries(d.seenDm).filter(([k,v])=>k.length<=90&&typeof v==='number'&&isFinite(v)).slice(-300)):{},stock:Object.fromEntries(RES.map(r=>[r,clamp(num(d.stock&&d.stock[r],START_STOCK[r]),0,whLoadCap(d)+xsOf(d))])),stockAt:num(d.stockAt,now),
+    freq:FREQS.some(x=>x[0]===d.freq)?d.freq:FREQ_DEF,log,seed:str(d.seed,40)||'1',updatedAt:num(d.updatedAt,0),loc:validLoc(d.loc),wars,peace,conq,cv:MAP_VER,ready:Number.isInteger(d.ready)?clamp(d.ready,0,MAX_READY):READY_BASE,readyAt:num(d.readyAt,now),alli,allyOf:str(d.allyOf,60),spy,intel,deals,dealNo,trFav,trX,gm:clamp(num(d.gm,1),0.5,1.6),cities:normCities(d),cab:normCab(d,str(d.seed,40)||'1',num(d.founded,now)),cabSeq:Math.max(7,Math.floor(num(d.cabSeq,7))),cabAt:num(d.cabAt,0),la:clamp(num(d.la,45+hash((str(d.seed,40)||'1')+':la')%14),20,110),lt:num(d.lt,num(d.founded,now)),games:normGames(d),lore:d.lore&&typeof d.lore==='object'?Object.fromEntries(LORE.map(([k])=>[k,typeof d.lore[k]==='string'?d.lore[k].slice(0,2000):'']).filter(([,v])=>v.trim())):{},hist:Array.isArray(d.hist)?d.hist.filter(h=>h&&typeof h.t==='number'&&typeof h.p==='number'&&Array.isArray(h.s)&&h.s.length===STAT_KEYS.length).slice(-90).map(h=>({t:h.t,p:h.p,s:h.s.map(v=>clamp(num(v,50),0,100))})):[],claims:Array.isArray(d.claims)?(d.cv===undefined||d.cv===MAP_VER?d.claims.filter(e=>e&&Number.isInteger(e.c)&&e.c>=0&&e.c<MAP.N&&typeof e.t==='number'&&isFinite(e.t)).slice(-CLAIM_MAX).map(e=>typeof e.lp==='string'&&e.lp&&e.lp.length<=128?{c:e.c,t:e.t,lp:e.lp}:{c:e.c,t:e.t}):[]):undefined,autoLand:!!d.autoLand,mileAck:Number.isInteger(d.mileAck)?clamp(d.mileAck,0,MILESTONES.length):undefined,seen:num(d.seen,0),dm:Array.isArray(d.dm)?d.dm.filter(m=>m&&typeof m.w==='string'&&typeof m.x==='string'&&(m.x.trim()||dmImageOK(m.img))).slice(-400).map(dmNorm):[],seenDm:d.seenDm&&typeof d.seenDm==='object'?Object.fromEntries(Object.entries(d.seenDm).filter(([k,v])=>k.length<=90&&typeof v==='number'&&isFinite(v)).slice(-300)):{},stock:Object.fromEntries(RES.map(r=>[r,clamp(num(d.stock&&d.stock[r],START_STOCK[r]),0,whLoadCap(d)+xsOf(d))])),stockAt:num(d.stockAt,now),
     ruler:str(d.ruler,40).trim(),lang:str(d.lang,30).trim(),faith:str(d.faith,50).trim(),beliefOutlook:beliefValue(BELIEF_OUTLOOK,d.beliefOutlook),beliefGov:beliefValue(BELIEF_GOV,d.beliefGov),beliefWords:str(d.beliefWords,160).trim(),beliefOccasion:str(d.beliefOccasion,60).trim(),sport:str(d.sport,30).trim(),dish:str(d.dish,40).trim(),anthem:str(d.anthem,60).trim(),about:str(d.about,280).trim(),mapc:safeColor(d.mapc,''),topics};
 }
 /* observing another region (OBS), this browser's copy is neither read (its cells belong to another map) nor written */
@@ -60272,11 +60351,11 @@ async function connect(){
     let ahead=false;
     for(const d of regQS.docs){const raw=d.data()||{};if(raw.reg!==REG.id)continue;if(hidden(d.id)){if(d.id===S.uid)mineHere=true;
         if(mapAhead(raw)){ahead=true;continue;}
-        const x=NX[d.id],n=normalize(x&&x.d?nxJoin(raw,x.d):raw);if(n){auditNation(n,raw,d.id,Date.now(),false);if(!isDormant(n))hw[d.id]=n;}continue;}
+        const x=NX[d.id],n=normalize(x&&x.d?nxJoin(raw,x.d):raw);if(n){FADE_ID.set(n,d.id);auditNation(n,raw,d.id,Date.now(),false);if(!isDormant(n))hw[d.id]=n;}continue;}
       all[d.id]={reg:REG.id,name:String(raw.name||'').slice(0,40),pop:Number(raw.pop)||0,t:Number(raw.updatedAt)||0};spKeep(all[d.id],raw);
       if(d.id===S.uid)mineHere=true;
       if(mapAhead(raw)){if(d.id===S.uid&&!OBS&&!PV)mapStaleStop();else ahead=true;continue;}
-      const x=NX[d.id],n=normalize(x&&x.d?nxJoin(raw,x.d):raw);if(n){auditNation(n,raw,d.id,Date.now());w[d.id]=n;}}
+      const x=NX[d.id],n=normalize(x&&x.d?nxJoin(raw,x.d):raw);if(n){FADE_ID.set(n,d.id);auditNation(n,raw,d.id,Date.now());w[d.id]=n;}}
     if(ahead&&!mapStale&&window.__edictum&&typeof window.__edictum.checkVersion==='function')window.__edictum.checkVersion();
     /* this record left the region from another device: follow it there */
     if(!OBS&&!PV&&hadMine&&!mineHere&&S.nation&&!S.moving)db.doc('nations/'+uid).get().then(s=>{const raw=s.exists?s.data():null;
@@ -63394,7 +63473,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act="hm-t
 function hmBake(raws,hidden){
   const hid=new Set(Array.isArray(hidden)?hidden:[]),w={},hw={};
   for(const id of Object.keys(raws||{})){const raw=raws[id];if(!raw||typeof raw!=='object'||(raw.reg||'meridian')!==REG.id)continue;
-    let n=null;try{n=normalize(raw);}catch(e){n=null;}if(!n||isDormant(n))continue;(hid.has(id)?hw:w)[id]=n;}
+    let n=null;try{n=normalize(raw);}catch(e){n=null;}if(n)FADE_ID.set(n,id);if(!n||isDormant(n))continue;(hid.has(id)?hw:w)[id]=n;}
   S.mode='world';S.uid='';S.nation=null;S.world=w;S.worldAll={};HIDN.w=hw;passForget();
   const T=territory(),N=MAP.N,idx=new Map(),ns=[];
   const keep=new Set();for(let i=0;i<N;i++)if(T.owner[i]>=0)keep.add(T.owner[i]);
@@ -64766,7 +64845,7 @@ function admShell(v,body){
         ${group('Today',tab('admin-triage','Needs attention',triCount()))}
         ${(!S.isOwner||modPreview())?group('Moderation',tab('admin-reports','Reports',ADM.d&&ADM.d.reports&&ADM.d.reports.length)+tab('admin-chat','Region chats')+tab('admin-ambnotes','Ambassadors&rsquo; notes',abnWaiting())+tab('admin-council','World Assembly Council')):`${group('World',tab('admin','Overview')+tab('admin-stats','Statistics')+tab('admin-shop','Shop statistics')+tab('admin-letters','Letter statistics')+tab('admin-survey','Player survey')+tab('admin-feed','Live feed')+tab('admin-players','Player search')+tab('admin-online','Online players',ADMX.online&&ADMX.online.players.length)+tab('admin-alliances','Alliances')+tab('admin-watch','Watchlist &amp; alerts',AW.unseen)+tab('admin-regions','Region control'))}
         ${group('Moderation',tab('admin-reports','Reports',ADM.d&&ADM.d.reports&&ADM.d.reports.length)+tab('admin-chat','Region chats')+tab('admin-sus','Suspicious',AUDIT.size)+tab('admin-hidden','Hidden nations')+tab('admin-bans','Banned players'))}
-        ${group('Support',tab('admin-help','Help queries',n)+tab('admin-bugs','Bug reports',BGA.n)+tab('admin-ambnotes','Ambassadors&rsquo; notes',abnWaiting())+tab('admin-gone','Recently dissolved'))}
+        ${group('Support',tab('admin-help','Help queries',n)+tab('admin-bugs','Bug reports',BGA.n)+tab('admin-ambnotes','Ambassadors&rsquo; notes',abnWaiting())+tab('admin-gone','Recently dissolved')+tab('admin-fading','Fading nations'))}
         ${group('Game content',tab('admin-edicts','All edicts')+tab('admin-news','Development news')+tab('admin-board','Community boards')+tab('admin-flagc','Flag competition',window.fcaRep||0)+tab('admin-council','World Assembly Council',wcaWaiting())+tab('admin-notes','Banknote design guide')+tab('admin-balance','Balance'))}
         ${group('Operations',tab('admin-health','Save health')+tab('admin-audit','Admin audit log'))}`}
       </nav>
@@ -93395,7 +93474,7 @@ function alCharterHTML(A){
     <div class="row"><button class="btn" type="submit"${alBusy('alEdit')}>${f.ty!==D.ty&&players>1?'Save, and put the type to a vote':'Save the charter'}</button><button type="button" class="btn ghost" data-act="dp-ed-reset">Undo changes</button></div></form>`;
 }
 const AL_LOG={found:e=>`${e.b?esc(e.b):'A nation'} founded ${esc(e.x||'the alliance')}.`,join:e=>`${esc(e.b||nameOf(e.a))} joined.`,admit:e=>`${esc(e.b||nameOf(e.a))} was admitted.`,npc:e=>`${esc(e.b||nameOf(e.a))} (a computer nation) joined.`,
-  leave:e=>e.x==='gone'?`${esc(e.b||nameOf(e.a))} is no more, and left the alliance.`:`${esc(e.b||nameOf(e.a))} left.`,remove:e=>`${esc(nameOf(e.x))} removed ${esc(e.b||nameOf(e.a))}.`,npcleft:e=>`${esc(e.b||nameOf(e.a))} walked out: its values had drifted from the leader’s.`,
+  leave:e=>e.x==='gone'?`${esc(e.b||nameOf(e.a))} is no more, and left the alliance.`:e.x==='quiet'?`${esc(e.b||nameOf(e.a))} has not been heard from in ${FADE.neglect} days, and left the alliance.`:`${esc(e.b||nameOf(e.a))} left.`,remove:e=>`${esc(nameOf(e.x))} removed ${esc(e.b||nameOf(e.a))}.`,npcleft:e=>`${esc(e.b||nameOf(e.a))} walked out: its values had drifted from the leader’s.`,
   leader:e=>`${esc(nameOf(e.a))} became the leader${e.x==='away'?', the last leader having been away for a week':e.x==='left'?', the last leader having left':e.x==='gone'?', the last leader’s nation being gone':''}.`,
   role:e=>`${esc(nameOf(e.a))} ${e.x==='o'?'became an officer':'is no longer an officer'}.`,edit:e=>`${esc(nameOf(e.a))} revised the charter.`,type:e=>`${esc(nameOf(e.a))} made it a ${esc((AL_TYPES[e.x]||{n:'new kind of alliance'}).n.toLowerCase())}.`,
   donate:e=>`${esc(e.b||nameOf(e.a))} gave ${esc(e.x)} to the treasury.`,build:e=>{const [k,l]=String(e.x).split(':');return `${esc(nameOf(e.a))} built ${esc(AL_PJ[k]?AL_PJ[k][0]:k)}${+l>1?' to level '+esc(l):''}.`;},
@@ -106677,7 +106756,7 @@ function wrRewrite(n,id,idx){
 function wrWorldSync(){
   if(S.mode!=='world'||!S.world)return;
   const w=S.world,idx=wrLostIdx(w);let out=null;
-  for(const id of Object.keys(w)){const v=wrRewrite(w[id],id,idx);if(v!==w[id]){if(!out)out=Object.assign({},w);out[id]=v;}}
+  for(const id of Object.keys(w)){const v=wrRewrite(w[id],id,idx);if(v!==w[id]){try{FADE_ID.set(v,id);}catch(e){}if(!out)out=Object.assign({},w);out[id]=v;}}
   if(out){S.world=out;passForget();}
 }
 dormSift=(f=>function(w){
@@ -113774,7 +113853,7 @@ function lndPath(h,c,reach){
 
 /* ── where a landing party may go ── */
 /* a nation not played for LND_RULES.away (its last save, less any holiday it declared): its coast takes a peaceful landing */
-function lndAway(n,now){if(!n||n.npc)return false;const t=dormLast(n);if(!(t>0))return false;now=now||Date.now();let a=0;try{a=awayIn(n,t,now)||0;}catch(e){}if(n.away&&n.away.b>now)return false;return now-t-a>=LND_RULES.away;}
+function lndAway(n,now){if(!n||n.npc)return false;const t=dormLast(n);if(!(t>0))return false;now=now||Date.now();if(fadeHoldOf(n)>now)return false;let a=0;try{a=awayIn(n,t,now)||0;}catch(e){}if(n.away&&n.away.b>now)return false;return now-t-a>=LND_RULES.away;}
 /* a Shore Battery of nation j within LND_RULES.bat of a hex */
 function lndBattery(T,j,cell){try{return cityState(T).all.find(ct=>ct.hi===j&&ct.active&&ct.done.includes('shorebat')&&hexDist(ct.c,cell)<=LND_RULES.bat)||null;}catch(e){return null;}}
 /* the war in which nation x may be landed on: one of conquest this nation is in, not offering peace */
@@ -116151,14 +116230,14 @@ MAP_LAYERS.push({stage:'top',kinds:['main','visit'],draw:M=>{
     const r=clamp(3+hw*0.16,4,9);g.beginPath();g.arc(px,py,r,0,Math.PI*2);
     if(x.st==='free'){g.fillStyle=col.sheet;g.fill();g.lineWidth=2;g.strokeStyle=col.ink;g.stroke();g.beginPath();g.arc(px,py,r*0.45,0,Math.PI*2);g.fillStyle=col.stamp;g.fill();}
     else{g.setLineDash([2.5,2]);g.lineWidth=1.6;g.strokeStyle=col.ink;g.stroke();g.setLineDash([]);}
-    if(hw>=9){g.font=`600 ${clamp(8.5+hw*0.05,9,11.5).toFixed(1)}px ${MAP_FONT}`;g.textAlign='center';g.textBaseline='alphabetic';mfxLabel(g,(x.st==='free'?'Free city of ':'')+x.nm,px,py+r+12,col,2.4);}
+    if(hw>=9){g.font=`600 ${clamp(8.5+hw*0.05,9,11.5).toFixed(1)}px ${MAP_FONT}`;g.textAlign='center';g.textBaseline='alphabetic';mfxLabel(g,(x.st==='free'?(x.ti?x.ti+' ':'Free city of '):'')+x.nm,px,py+r+12,col,2.4);}
   }
 }});
 MAP_PANEL.push(ctx=>{
   const c=ctx.cell;if(c==null||S.mode!=='world')return '';const x=fcAt(c);if(!x)return '';const now=Date.now(),me=myId(),p=fcPop(x,now);
   let T=null;try{T=territory();}catch(e){}const near=T?fcNear(T,c):Infinity,gw=Math.round(num0(x.gw[me]));
-  const head=x.st==='settle'?`<p class="eyebrow">Settlement</p><h3 class="mp-h">${esc(x.nm)}</h3><p class="muted">${cpFmt(p)} people, left behind when ${esc(x.fn||'its nation')} was dissolved. Claim this hex and they are yours, with all they remember. Left unclaimed for a week, it rises as a free city${x.t+FC_RISE_MS>now?` (${fmtDate(x.t+FC_RISE_MS)})`:''}.</p>`
-    :`<p class="eyebrow">Free city</p><h3 class="mp-h">${esc(x.nm)}</h3><p class="muted">${cpFmt(p)} people, a city of no nation${x.k==='break'&&x.from?` since it left ${esc(nameOf(x.from))}`:''}. Founded by ${esc(x.fn||'a former nation')}${x.n0&&x.n0!==x.nm?` as ${esc(x.n0)}`:''}.</p>`;
+  const head=x.st==='settle'?`<p class="eyebrow">Settlement</p><h3 class="mp-h">${esc(x.nm)}</h3><p class="muted">${cpFmt(p)} people, left behind when ${esc(x.fn||'its nation')} ${x.sl?'fell silent for good':'was dissolved'}. Claim this hex and they are yours, with all they remember. Left unclaimed for a week, it rises as a free city${x.t+FC_RISE_MS>now?` (${fmtDate(x.t+FC_RISE_MS)})`:''}.</p>`
+    :`<p class="eyebrow">Free city</p>${x.fl?`<div class="flag-frame fade-fcf">${flagSVG(x.fl,'Flag of the '+(x.ti?x.ti+' ':'')+x.nm)}</div>`:''}<h3 class="mp-h">${esc(x.ti?x.ti+' '+x.nm:x.nm)}</h3><p class="muted">${cpFmt(p)} people, a city of no nation${(x.k==='break'||x.k==='revolt')&&x.from?` since it ${x.k==='revolt'?'broke away from':'left'} ${esc(nameOf(x.from))}`:''}. Founded by ${esc(x.fn||'a former nation')}${x.n0&&x.n0!==x.nm?` as ${esc(x.n0)}`:''}.</p>`;
   if(x.st==='settle'||OBS||!S.nation)return `<div class="pp-fc">${head}</div>`;
   const pr=fcPrice(x,now),dis=k=>FC.busy||near>PP_NEAR?' disabled':'',tr=(S.nation.fct||{})[x.id]||0;
   const rows=[`<div><dt>Your goodwill</dt><dd>${gw} of 100</dd></div>`,`<div><dt>Nearest land of yours</dt><dd>${near===Infinity?'none':near+' hexes'}</dd></div>`];
@@ -116340,6 +116419,479 @@ prvCard=(f=>function(n,N,p){
 })(prvCard);
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.PP=()=>({PP_AT,PP_K,PP_TAU,PP_DAYCAP,PP_FLOOR,ppRampIn,ppRampLeft,ppRampAdd,ppLose,ppFold,ppIncoming,ppPendOf,ppView,ppPlaces,ppCity,ppHex,ppWantAt,ppRootsOf,ppLoyalty,ppLostOf,ppPick,ppBreakAway,FC,fcNorm,fcApplyT,fcPop,fcJoin,fcPrice,PP_ISSUES,ppSealText});}catch(e){}
 function ppNpcBase(n,now){return ppPopRaw(n,now);}
+
+/* ───────── dormant decay (29 November 2026) ─────────
+   A nation its founder stops playing now fades in stages (FADE, fadeClock and fadeStage in the dormant section; the
+   server's side in functions/fade-rules.js):
+   - Quiet (14 days): its coasts take peaceful landings, as before (landing parties).
+   - Neglected (30 days): its countryside lapses, FADE.rate of it a day, outermost province first and the farthest hexes
+     first (fadePlan); territory() lets go of each lapsed claim and conquest (TERR_LAP), so the hex is no man's land.
+     For FADE.dibs days after a hex lapses only nations whose land touches the fading nation may claim it (fadeDibs);
+     every second hex of no man's land a nation claims costs nothing (a claim carries lp, the nation it lapsed from:
+     claimsUsed), and brings some of the people who lived there. A hex it still holds may be taken over without a war,
+     beside your own land, for a land credit (the referee's 'abandon' with k 'fade', sealed as w '~fade'), within the
+     daily conquest cap. Its wars end (pairWar), its deals lapse and nobody may declare a new war on it; the alliances'
+     daily tally lets it go (functions/alliances.js).
+   - Unrest (50 days, up to 15 sooner or later by its happiness and civil rights at the last save): a city breaks away
+     every 5 days, smallest and farthest first, as a free city with a title and flag of its own (the referee's fc
+     'revolt', asked by the first game in the region to see one is due); the capital never does.
+   - Dormant (100 days, 30 for a nation played on fewer than 3 days): as before, it leaves the map; what is left of its
+     cities stays behind as settlements (fc 'sleep').
+   A founder who comes back before 100 days keeps whatever has not lapsed (fadeBack, on the first save): the lapsed
+   claims and conquests and the cities that broke away leave the record, the people who went with them are counted
+   out, and the "While you were away" page says what happened. For FADE.reclaim days its own lapsed hexes that are still
+   free cost half (as no man's land does), and the breakaway cities start with FADE.gw goodwill towards it.
+   Founders are warned by post at 21, 45 and 90 days (jobs/mail), and admins may hold the clock (Admin › Fading). */
+const FADE_PP=0.5,FADE_PP_MAX=0.25,FADE_H=600,FADE_KEEP=3,FADE_ST={active:'Active',quiet:'Quiet',neglect:'Neglected',unrest:'Unrest',dormant:'Dormant'};
+const FADE_UI={busy:false,msg:'',show:false,back:null,adm:null,admBusy:false,admErr:'',admAsk:'',admNote:'',admDays:14};
+
+/* ── the order a nation's outer land lapses in: by province, outermost first, then the farthest hexes ── */
+const fadeOrderMemo=new WeakMap();
+function fadeOrder(n,cap){
+  let m=fadeOrderMemo.get(n);if(m&&m.cap===cap)return m;
+  const cities=new Set((Array.isArray(n.cities)?n.cities:[]).map(x=>x&&x.c)),seen=new Set(),cells=[];
+  const add=c=>{if(!Number.isInteger(c)||c<0||c>=MAP.N||c===cap||cities.has(c)||seen.has(c)||hexDist(c,cap)<=FADE.ring)return;seen.add(c);cells.push(c);};
+  for(const e of Array.isArray(n.claims)?n.claims:[])if(e)add(e.c);
+  for(const e of Array.isArray(n.conq)?n.conq:[])if(e&&!e.n)add(e.c);
+  const P=n.prov&&n.prov.on&&Array.isArray(n.prov.l)?n.prov.l.filter(p=>p&&p.s>=0):[],X=(n.prov&&n.prov.x)||{},pv=new Map(),pd=new Map();
+  if(P.length>1){for(const p of P)pd.set(p.id,hexDist(p.s,cap));
+    for(const c of cells){let p=X[c]!=null?P.find(q=>q.id===X[c]):null;if(!p){let bd=Infinity;for(const q of P){const d=hexDist(c,q.s);if(d<bd){bd=d;p=q;}}}if(p)pv.set(c,p);}}
+  const rk=c=>{const p=pv.get(c);return p?pd.get(p.id):0;},pid=c=>{const p=pv.get(c);return p?p.id:0;},dist=new Map(cells.map(c=>[c,hexDist(c,cap)]));
+  cells.sort((a,b)=>(rk(b)-rk(a))||(pid(a)-pid(b))||(dist.get(b)-dist.get(a))||(a-b));
+  m={cap,cells,pv};fadeOrderMemo.set(n,m);return m;
+}
+/* a Neglected nation's plan: its outer land in order (cells), how many have lapsed (k), pd a day from z, at(j) when the
+   j-th lapsed, next when the next one does (0 when none is left); null for a nation that is not Neglected */
+function fadePlan(n,cap,now){
+  if(!n||n.npc||!(cap>=0))return null;now=now||Date.now();
+  const c=fadeClock(n,now);if(!c||c.held||c.d<FADE.neglect||now>=c.dz)return null;
+  const m=fadeOrder(n,cap),M=m.cells.length;if(!M)return null;
+  const pd=Math.max(1,Math.ceil(M*FADE.rate)),z=c.at(FADE.neglect),k=Math.min(M,pd*(Math.floor(c.d-FADE.neglect)+1));
+  return {c,cells:m.cells,pv:m.pv,M,pd,z,k,at:j=>z+Math.floor(j/pd)*DAY,next:k<M?z+Math.floor(k/pd)*DAY:0};
+}
+/* the whole map's lapsed land that nobody has claimed yet, by the nation it lapsed from */
+function fadeOpen(T){
+  return passGet('fadeOpen',T,()=>{const m=new Map();if(!T||!T.fade)return m;for(const [c,L] of T.fade.lap)if(T.owner[c]===-1){const a=m.get(L.id);if(a)a.push(c);else m.set(L.id,[c]);}return m;});
+}
+
+/* ── first pick for the neighbours ── */
+const fadeNbMemo=new WeakMap();
+/* the nations whose land touches nation id's land, or the land it let lapse */
+function fadeNbrs(T,id){
+  let m=fadeNbMemo.get(T);if(!m)fadeNbMemo.set(T,m=new Map());if(m.has(id))return m.get(id);
+  const i=T.byId[id],out=new Set();
+  if(i!==undefined){const touch=c=>{for(let d=0;d<6;d++){const nb=MAP.nbr[c*6+d];if(nb<0)continue;const o=T.owner[nb];if(o>=0&&o!==i)out.add(o);}};
+    for(let c=0;c<MAP.N;c++)if(T.owner[c]===i)touch(c);
+    if(T.fade)for(const [c,L] of T.fade.lap)if(L.id===id)touch(c);}
+  m.set(id,out);return out;
+}
+/* the lapse that keeps this player off hex c for now (another nation's neighbours have first pick), or null */
+function fadeDibs(T,c,now){
+  const L=T&&T.fade&&T.fade.lap.size?T.fade.lap.get(c):null;if(!L)return null;now=now||Date.now();
+  if(now-L.t>=FADE.dibs*DAY)return null;const mi=T.byId[myId()];if(mi===undefined||T.list[mi].id===L.id)return null;
+  return fadeNbrs(T,L.id).has(mi)?null:L;
+}
+claimOk=(f=>function(T,c){if(!f.apply(this,arguments))return false;try{return !fadeDibs(T,c);}catch(e){return true;}})(claimOk);
+
+/* ── no man's land at half price ── */
+/* the nation free hex c lapsed from, or '' */
+function fadeNmlOf(T,c){const L=T&&T.fade&&T.fade.lap.size?T.fade.lap.get(c):null;return L&&T.owner[c]===-1?L.id:'';}
+/* reclamation: the hexes this nation let lapse, for FADE.reclaim days after it came back */
+function fadeReclaim(n,now){
+  const e=Array.isArray(n&&n.fade)&&n.fade.length?n.fade[n.fade.length-1]:null;now=now||Date.now();
+  if(!e||!Array.isArray(e.h)||!e.h.length||now<e.b||now-e.b>FADE.reclaim*DAY)return null;return {e,set:new Set(e.h),until:e.b+FADE.reclaim*DAY};
+}
+/* the nation a claim on free hex c now would be marked with (lp): the one it lapsed from, or this one reclaiming */
+function fadeNmlFor(T,c,now){const id=fadeNmlOf(T,c);if(id)return id;if(!T||T.owner[c]!==-1)return '';const r=fadeReclaim(S.nation,now);return r&&r.set.has(c)?myId():'';}
+/* a claim marked lp is believed when the record of the nation it lapsed from says so (its plan, its past fades, or
+   its sleep), or when that record is gone */
+function fadeLpOk(e,id,n){
+  const src=e&&e.lp;if(!src||typeof src!=='string')return false;
+  const inFade=r=>(Array.isArray(r&&r.fade)?r.fade:[]).some(x=>x&&Array.isArray(x.h)&&x.h.includes(e.c)&&e.t>=(+x.z||+x.a||0)-6e4);
+  if(src===id)return (Array.isArray(n.fade)?n.fade:[]).some(x=>x&&Array.isArray(x.h)&&x.h.includes(e.c)&&e.t>=x.b-6e4&&e.t<=x.b+FADE.reclaim*DAY);
+  const r=src===myId()?S.nation:(docOf(src)||DORM.w[src]||hidDoc(src));if(!r)return true;
+  if(inFade(r))return true;
+  if(DORM.w[src])return (Array.isArray(r.claims)?r.claims:[]).some(q=>q&&q.c===e.c)||(Array.isArray(r.conq)?r.conq:[]).some(q=>q&&q.c===e.c);
+  const cap=cellOf(r.loc),p=cap>=0?fadePlan(r,cap):null;if(!p)return false;
+  const j=p.cells.indexOf(e.c);return j>=0&&j<p.k&&p.at(j)<=e.t+6e4;
+}
+function fadeHalfOf(n,T,i){if(!n||!Array.isArray(n.claims)||!T.list[i])return 0;const id=T.list[i].id;let k=0;for(const e of n.claims)if(e&&e.lp&&T.owner[e.c]===i&&fadeLpOk(e,id,n))k++;return k;}
+/* a hex taken over from a neglected nation costs a land credit, as a claim does */
+function fadeTakeOf(n,T,i){if(!n||!Array.isArray(n.conq))return 0;let k=0;for(const e of n.conq)if(e&&e.w==='~fade'&&T.owner[e.c]===i)k++;return k;}
+claimsUsed=(f=>function(n,T,i){const u=f.apply(this,arguments);try{return Math.max(0,u-Math.floor(fadeHalfOf(n,T,i)/2))+fadeTakeOf(n,T,i);}catch(e){return u;}})(claimsUsed);
+/* a claim that takes no man's land costs less; one the neighbours have first pick of says why it waits */
+mpClaimSequence=(f=>function(T,input){
+  const r=f.apply(this,arguments);
+  try{const now=Date.now();
+    for(const b of r.blocked)if(b&&b.c!=null){const L=fadeDibs(T,b.c,now);if(L)b.why=`Neighbours of ${nameOf(L.id)} have the first pick of this hex until ${awayWhen(L.t+FADE.dibs*DAY)}.`;}
+    const k=r.cells.filter(c=>fadeNmlFor(T,c,now)).length;
+    if(k){const mi=T.byId[myId()],v0=mi===undefined?0:fadeHalfOf(S.nation,T,mi);r.half=k;r.cost=Math.max(0,r.cost-(Math.floor((v0+k)/2)-Math.floor(v0/2)));}
+  }catch(e){}
+  return r;
+})(mpClaimSequence);
+/* each new claim on no man's land carries the nation it lapsed from, and some of the people who lived there come too */
+COMMIT_HOOKS.push((n,old,now)=>{
+  if(!n||n.npc||S.mode!=='world'||OBS||PV||!Array.isArray(n.claims))return [];
+  const was=new Set((Array.isArray(old&&old.claims)?old.claims:[]).map(e=>e&&e.c)),fresh=n.claims.filter(e=>e&&!was.has(e.c)&&!e.lp);if(!fresh.length)return [];
+  let T;try{T=territory();}catch(e){return [];}
+  const by=new Map(),me=myId();
+  for(const e of fresh){const id=fadeNmlFor(T,e.c,now);if(!id)continue;e.lp=id;if(id!==me){const a=by.get(id);if(a)a.push(e.c);else by.set(id,[e.c]);}}
+  let got=0;
+  for(const [id,cs] of by){const x=findNation(id);if(!x)continue;const p=fadePlan(x.n,cellOf(x.n.loc),now),per=Math.min(FADE_PP_MAX,FADE_PP*popNow(x.n,now)/Math.max(CORE_HEXES,(p?p.M:0)+CORE_HEXES));
+    for(const c of cs){const q=ppN(per);if(q>0&&ppRampAdd(n,q,now,'nml',c,id))got+=q;}}
+  return got>=0.001?[`${cpFmt(got)} people who stayed on the land you claimed are counted in, a little each day.`]:[];
+});
+
+/* ── taking over a hex a neglected nation still holds ── */
+const FADE_WHY={active:'That nation has been heard from: its land is its own again.',fade:'That nation has been heard from: its land is its own again.',hidden:'That nation is hidden while the moderators look into a report.',
+  gone:'That nation is no longer in this region.',banned:'Your account is banned.',coming_soon:'This region is not open yet.',maintenance:'This region is closed for maintenance.',nation:'Found your nation first.'};
+function fadeToday(n,now){return (Array.isArray(n&&n.conq)?n.conq:[]).filter(e=>e&&!e.n&&e.t>now-DAY).length;}
+function fadeTakeWhy(T,c,now){
+  now=now||Date.now();const o=T.owner[c];if(o<0)return 'Nobody holds this hex.';
+  const x=T.list[o],mi=T.byId[myId()];if(mi===undefined||!S.nation)return 'Settle on the map first.';if(o===mi||x.npc||x.hid)return 'Only a neglected nation’s land can be taken over.';
+  const k=fadeClock(x.n,now);if(!k||k.held||k.d<FADE.neglect||now>=k.dz)return `${x.n.name} has not been neglected long enough: its land can be taken over after ${FADE.neglect} days without a word.`;
+  if(T.isCap[c]||hexDist(c,x.cap)<=FADE.ring)return `The heartland round ${x.n.capital||'its capital'} holds out to the end.`;
+  if(cityState(T).byCell.get(c))return 'A city does not change hands this way: left alone long enough, it breaks away on its own.';
+  let joins=false;for(let d=0;d<6&&!joins;d++){const nb=MAP.nbr[c*6+d];if(nb>=0&&T.owner[nb]===mi)joins=true;}
+  if(!joins)return 'Only a hex beside your own land can be taken over.';
+  if(landCredits(S.nation)<1)return 'Taking over a hex costs a land credit, and you have none to spare.';
+  const cap=typeof gsCapAt==='function'?gsCapAt(S.nation,now):16;if(fadeToday(S.nation,now)>=cap)return `You have taken ${cap} hexes in the last 24 hours, the most the referee allows. Try again later.`;
+  return '';
+}
+async function fadeTake(c){
+  if(!S.nation||OBS||PV||S.mode!=='world'||FADE_UI.busy)return;
+  let T;try{T=territory();}catch(e){return;}const why=fadeTakeWhy(T,c);if(why){FADE_UI.msg=why;updateMapPanel();return;}
+  const x=T.list[T.owner[c]];FADE_UI.busy=true;FADE_UI.msg='';updateMapPanel();
+  let res={ok:true,t:Date.now()};
+  if(S.db){try{const api=await window.claude.use('referee');res=api&&api.abandon?await api.abandon({d:x.id,c,k:'fade'}):{ok:false,why:'none'};}catch(e){res={ok:false,why:(e&&e.code)||'unavailable'};}}
+  FADE_UI.busy=false;
+  if(!res||!res.ok){FADE_UI.msg=FADE_WHY[res&&res.why]||'The referee could not be asked just now. Try again in a moment.';updateMapPanel();return;}
+  if(!S.nation)return;
+  const e={c,t:Number(res.t)||Date.now(),d:x.id,w:'~fade'};if(typeof res.s==='string')e.s=res.s;if(typeof res.s2==='string')e.s2=res.s2;
+  if(typeof refSig(e)==='string')REF.ok.set(refK(myId(),e),true);
+  const n=clone(S.nation);n.conq=dedupeConq((n.conq||[]).concat(e));
+  n.log.unshift({t:e.t,k:'fadetk',a:x.id,b:x.n.name,fx:landName(c),c});n.log=n.log.slice(0,60);
+  commit(n);FADE_UI.msg='';
+  toast(`Settlers from ${S.nation.name} have moved the fences ${placePhrase(c)}. The hex is yours, and ${x.n.name} is in no state to object.`);
+  redrawMaps();updateMapPanel();
+}
+
+/* ── cities break away, and settlements stay behind ── */
+function fadeShift(n){const s=n&&n.s||{},h=Number.isFinite(+s.happy)?+s.happy:50,c=Number.isFinite(+s.civil)?+s.civil:50;return Math.round(clamp((h-50+c-50)/100,-1,1)*FADE.shift);}
+/* when its first city breaks away, and how many should have by now (functions/fade-rules.js revoltsDue) */
+function fadeRevoltAt(n,k){return k?k.at(FADE.unrest+fadeShift(n)):0;}
+function fadeRevoltsDue(n,k,now){if(!k||k.held||now>=k.dz)return 0;const start=FADE.unrest+fadeShift(n);if(k.d<start)return 0;return Math.min(FADE.revoltMax,Math.floor((k.d-start)/FADE.revoltGap)+1);}
+function fadeRevolted(id,k){const out=[];try{for(const x of FC.docs.values())if(x.from===id&&x.k==='revolt'&&(!k||x.t>=k.base))out.push(x);}catch(e){}return out.sort((a,b)=>a.t-b.t);}
+/* the next city to go: the smallest, then the farthest from the capital */
+function fadeNextCity(T,x){
+  const i=T.byId[x.id];if(i===undefined)return null;
+  const L=cityState(T).all.filter(ct=>ct.active&&ct.hi===i&&ct.fid===x.id&&!ct.cap&&!fcFreeAt(ct.c));
+  L.sort((a,b)=>(a.population||0)-(b.population||0)||hexDist(b.c,x.cap)-hexDist(a.c,x.cap)||a.c-b.c);return L[0]||null;
+}
+let fadeTickAt=0;
+async function fadeTick(){
+  const now=Date.now();if(!S.db||OBS||PV||S.mode!=='world'||!FC.ready||FC.busy||now-fadeTickAt<4*60000)return;fadeTickAt=now;
+  let T;try{T=territory();}catch(e){return;}
+  for(const x of T.list){
+    if(x.npc||x.hid||x.me)continue;const k=fadeClock(x.n,now);const due=fadeRevoltsDue(x.n,k,now);if(!due||fadeRevolted(x.id,k).length>=due)continue;
+    const ct=fadeNextCity(T,x);if(!ct)continue;let O={n0:ct.nm,f:x.id,fn:x.n.name};try{O=ppOrigin(ct,T);}catch(e){}
+    const r=await fcAsk('revolt',{d:x.id,c:ct.c,nm:String(ct.nm||'').slice(0,30),n0:O.n0,f:O.f,fn:O.fn,pp:ppN(ct.population||0)});
+    if(r&&r.ok){try{passForget();redrawMaps();}catch(e){}}return;
+  }
+  for(const {id,n} of dormList()){
+    const z=dozeAt(n);if(!(z<=now)||now-z>60*DAY||!(Array.isArray(n.cities)&&n.cities.length||cellOf(n.loc)>=0))continue;
+    let done=false;for(const x of FC.docs.values())if(x.from===id&&x.k==='left'&&x.t>=z-DAY){done=true;break;}if(done)continue;
+    await fcAsk('sleep',{d:id});return;
+  }
+}
+/* the free cities' records keep a breakaway's kind, title, flag, and a settlement left by a sleeper */
+fcNorm=(f=>function(id,d){
+  const x=f.apply(this,arguments);if(!x||!d)return x;
+  if(d.k==='revolt')x.k='revolt';
+  if(typeof d.ti==='string'&&d.ti.trim())x.ti=d.ti.trim().slice(0,30);
+  if(d.fl&&typeof d.fl==='object'&&!Array.isArray(d.fl))try{x.fl=flagNorm(d.fl);}catch(e){}
+  if(d.sl===1)x.sl=1;
+  return x;
+})(fcNorm);
+connect=(f=>async function(){const r=await f.apply(this,arguments);try{fadeHoldConnect();}catch(e){}return r;})(connect);
+tick=(f=>function(){const r=f.apply(this,arguments);try{if(S.mode==='world'){setTimeout(fadeTick,0);if(S.nation&&S.nation.fadeP)setTimeout(fadeBackDue,0);}}catch(e){}return r;})(tick);
+/* the admins' holds on the clock, for this region */
+function fadeHoldConnect(){
+  if(!S.db||S.mode!=='world'&&!(OBS&&S.obsOn))return;const reg=REG.id;if(FH.reg===reg&&FH.unsub)return;
+  if(FH.unsub)try{FH.unsub();}catch(e){}FH.reg=reg;
+  try{FH.unsub=S.db.collection('fadeHold').where('reg','==',reg).onSnapshot(qs=>{const u={};for(const d of qs.docs){const v=d.data()||{};if(Number.isFinite(+v.u))u[d.id]=+v.u;}FH.u=u;FH.ready=true;try{passForget();}catch(e){}},()=>{FH.ready=true;});}catch(e){FH.ready=true;}
+}
+
+/* ── coming back before the long sleep ── */
+/* the founder's first save after 30 days or more: what lapsed leaves the record (and the cities that broke away), the
+   people who went with them are counted out, and the time is kept (n.fade) for the reclamation week and the page */
+function fadeBack(n,prev,now){
+  now=now||Date.now();const k=fadeClock(prev,now);if(!k||k.held||k.d<FADE.neglect||now>=k.dz)return;
+  const cap=cellOf(prev.loc),p=cap>=0?fadePlan(prev,cap,now):null,lost=p?p.cells.slice(0,p.k):[],L=new Set(lost);
+  if(L.size){n.claims=(n.claims||[]).filter(e=>!(e&&L.has(e.c)));n.conq=(n.conq||[]).filter(e=>!e||e.n||!L.has(e.c));}
+  const gone=fadeRevolted(myId(),k),g=new Set(gone.map(x=>x.c));
+  if(g.size){n.cities=(Array.isArray(n.cities)?n.cities:[]).filter(x=>!(x&&g.has(x.c)));for(const key of ['prt','ppa','pbr'])if(n[key]&&typeof n[key]==='object'){const o={...n[key]};for(const c of g)delete o[c];n[key]=o;}}
+  /* the wars, deals and alliance it had: they ended while it was silent */
+  for(const id of Object.keys(n.wars||{})){const w=n.wars[id];if(w&&w.t)n.wh=(n.wh||[]).concat({w:id,a:w.t,b:Math.min(now,(n.peace&&n.peace[id]>w.t)?n.peace[id]:k.at(FADE.neglect))}).slice(-40);}
+  n.wars={};n.peace={};delete n.pterm;n.deals=[];if(n.allyOf){n.allyOf='';n.alLeft=now;}
+  let pp=0;const P=Math.max(0.1,+prev.pop||0.1);
+  if(lost.length)pp+=P*FADE_PP*lost.length/Math.max(CORE_HEXES,(p?p.M:0)+CORE_HEXES);
+  for(const x of gone)pp+=num0(x.pop);
+  const cut=pp>0?ppLose(n,ppN(pp),now):0;
+  n.fade=(Array.isArray(n.fade)?n.fade:[]).concat({a:Math.round(k.seen),b:now,z:p?Math.round(p.z):0,pd:p?p.pd:1,h:lost.slice(0,FADE_H),r:gone.length,p:ppN(cut),d:Math.floor(k.real)}).slice(-FADE_KEEP);
+  n.log=Array.isArray(n.log)?n.log:[];n.log.unshift({t:now,k:'fadeback',a:String(Math.floor(k.real)),b:String(lost.length),fx:String(gone.length)});n.log=n.log.slice(0,60);
+  FADE_UI.back={t:now};setTimeout(()=>{if(S.nation&&!OBS)go('fadeback');},600);
+}
+/* the first save after coming back marks when the nation had last been heard from (n.fadeP {a, b}); what it lost is
+   worked out a moment later (fadeBackDue), once the free cities and the admins' holds have been read */
+commit=(f=>function(n){
+  try{if(n&&!n.npc&&!n.fadeP&&!DORM.waking&&!OBS&&!PV&&S.mode==='world'&&S.nation&&n!==S.nation){const now=Date.now(),k=fadeClock(S.nation,now);
+    if(k&&!k.held&&k.d>=FADE.neglect&&now<k.dz)n.fadeP={a:Math.round(dormLast(S.nation)),b:now};}}catch(e){console.warn('fade back',e);}
+  return f.apply(this,arguments);
+})(commit);
+function fadeBackDue(){
+  const n0=S.nation;if(!n0||!n0.fadeP||OBS||PV||S.mode!=='world'||FADE_UI.backing)return;
+  if(S.db&&(!FH.ready||!FC.ready))return;
+  FADE_UI.backing=true;
+  try{const P=n0.fadeP,prev={...n0,updatedAt:P.a};delete prev.fadeP;FADE_ID.set(prev,S.uid);
+    const n=clone(n0);delete n.fadeP;fadeBack(n,prev,P.b);commit(n);}
+  catch(e){console.warn('fade back',e);}finally{FADE_UI.backing=false;}
+}
+/* waking after the long sleep: the land it held is remembered, so claims made on it stay half price */
+dormWake=(f=>function(){
+  const n0=S.nation;let h=[];try{const cap=cellOf(n0&&n0.loc),seen=new Set();if(cap>=0)for(const e of (n0.claims||[]).concat((n0.conq||[]).filter(e=>e&&!e.n)))if(e&&!seen.has(e.c)&&e.c!==cap){seen.add(e.c);h.push(e.c);}}catch(e){h=[];}
+  const ok=f.apply(this,arguments);
+  try{if(ok&&S.nation&&h.length){const n=clone(S.nation),last=n.dorm&&n.dorm[n.dorm.length-1];n.fade=(Array.isArray(n.fade)?n.fade:[]).concat({a:last?last.a:Date.now(),b:Date.now(),z:last?last.a:0,pd:1,h:h.slice(0,FADE_H),r:0,p:0,s:1}).slice(-FADE_KEEP);commit(n);}}catch(e){}
+  return ok;
+})(dormWake);
+NORM_HOOKS.push((n,d)=>{const P=d&&d.fadeP;if(P&&typeof P==='object'&&+P.a>0&&+P.b>=+P.a&&+P.b<=Date.now()+6e4)n.fadeP={a:Math.round(+P.a),b:Math.round(+P.b)};});
+/* what a record keeps of its fades: when it went quiet (a) and came back (b), its lapsed hexes in order (h), from z at pd a day */
+NORM_HOOKS.push((n,d)=>{
+  if(!Array.isArray(d&&d.fade))return;const lim=Date.now()+6e4,out=[];
+  for(const e of d.fade.slice(-FADE_KEEP*2)){if(!e||typeof e!=='object')continue;const a=+e.a,b=+e.b;if(!(a>0&&b>=a&&b<=lim))continue;
+    const o={a:Math.round(a),b:Math.round(b),z:Math.max(0,Math.round(+e.z||0)),pd:clamp(Math.round(+e.pd||1),1,1e4),h:(Array.isArray(e.h)?e.h:[]).filter(c=>Number.isInteger(c)&&c>=0&&c<MAP.N).slice(0,FADE_H),r:clamp(Math.round(+e.r||0),0,99),p:Math.max(0,+e.p||0),d:clamp(Math.round(+e.d||0),0,1e4)};
+    if(e.s===1)o.s=1;out.push(o);}
+  if(out.length)n.fade=out.slice(-FADE_KEEP);
+});
+/* a war declared before a nation came back is not its war any more, as after a long sleep */
+wakeFence=(f=>function(n){let t=f.apply(this,arguments);if(n&&Array.isArray(n.fade))for(const e of n.fade)if(e&&e.b>t)t=e.b;return t;})(wakeFence);
+
+/* ── the page that says what happened ── */
+function fadeBackView(){
+  const n=S.nation,e=n&&Array.isArray(n.fade)&&n.fade.length?n.fade[n.fade.length-1]:null;
+  if(!e)return `<div class="empty"><p class="empty-h">Nothing to report</p><p>Your nation has not been away.</p></div>`;
+  let T=null;try{T=territory();}catch(err){}const now=Date.now(),mi=T?T.byId[myId()]:undefined,days=e.d||Math.floor((e.b-e.a)/DAY);
+  const by=new Map();let free=0,mine=0;
+  if(T)for(const c of e.h){const o=T.owner[c];if(o<0){free++;continue;}if(o===mi){mine++;continue;}const id=T.list[o].id;by.set(id,(by.get(id)||0)+1);}
+  const R=fadeReclaim(n,now),holders=[...by].sort((a,b)=>b[1]-a[1]);
+  const land=e.h.length?`<p>${e.h.length===1?'One hex':e.h.length.toLocaleString('en-US')+' hexes'} of countryside went back to the wild while nobody was minding ${esc(n.name)}, outermost first.</p>
+    <ul class="fade-list">${holders.slice(0,8).map(([id,k])=>`<li><b>${esc(nameOf(id))}</b> holds ${k===1?'one':k}.</li>`).join('')}${holders.length>8?`<li>${holders.length-8} more nations hold the rest.</li>`:''}${mine?`<li>You hold ${mine===1?'one':mine} again.</li>`:''}${free?`<li><b>${free===1?'One is':free+' are'} still free.</b>${R?` Until ${esc(awayWhen(R.until))} every second one you claim back costs nothing.`:''}</li>`:''}</ul>`
+    :`<p>Your land held: nothing lapsed.</p>`;
+  const cities=fadeRevolted(myId(),{base:e.a}).filter(x=>x.t<=e.b+DAY);
+  const cs=cities.length?`<ul class="fade-list">${cities.map(x=>`<li><b>${esc((x.ti?x.ti+' ':'')+x.nm)}</b>: ${x.st==='free'?`a free city since ${esc(fmtDate(x.t))}. It remembers you kindly enough to talk: send envoys and it may come back.`:x.st==='annexed'?`it has joined ${esc(nameOf(x.by))}.`:'gone its own way.'}</li>`).join('')}</ul>`:`<p>Every city stayed loyal.</p>`;
+  return `<header class="vh"><p class="eyebrow">While you were away</p><h1>Welcome back, ${esc(fullName(n))}</h1>
+    <p>${days.toLocaleString('en-US')} ${days===1?'day':'days'} passed without a word from you. Your people, laws, cabinet and treasury are as you left them; the borders are not.</p></header>
+    <div class="fade-back">
+      <section class="card"><h2 class="h3">The land</h2>${land}<div class="row"><button class="btn ghost" data-act="fade-show">Show on the map</button></div></section>
+      <section class="card"><h2 class="h3">The cities</h2>${cs}</section>
+      <section class="card"><h2 class="h3">The people and the ties</h2><p>${e.p>=0.001?`${cpFmt(e.p)} people left with the land and the cities.`:'Hardly anyone left.'} Your wars ended quietly, your trade deals lapsed, and your alliances went on without you.</p></section>
+    </div>`;
+}
+VIEWS_EXT.fadeback=()=>fadeBackView();
+mainView=(f=>function(v,now){if(S.view==='fadeback')return extView('fadeback',now);return f.apply(this,arguments);})(mainView);
+document.addEventListener('click',e=>{
+  const el=e.target.closest&&e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;
+  if(a==='fade-show'){FADE_UI.show=true;go('map');setTimeout(redrawMaps,50);return;}
+  if(a==='fade-take'){e.preventDefault();fadeTake(+el.dataset.c);return;}
+  if(a==='fade-hide'){FADE_UI.show=false;redrawMaps();updateMapPanel();return;}
+});
+logLine=(f=>function(l,n){
+  if(l&&l.k==='fadeback')return `${n&&n.name||'The nation'} was heard from again after ${l.a} days, having lost ${l.b==='0'?'no land':l.b==='1'?'a hex':l.b+' hexes'}${l.fx&&l.fx!=='0'?` and ${l.fx==='1'?'a city':l.fx+' cities'}`:''}.`;
+  if(l&&l.k==='fadetk')return `${n&&n.name||'The nation'} took over a hex on ${l.fx||'the border'} from ${l.b||'a neglected nation'}.`;
+  return f.apply(this,arguments);
+})(logLine);
+Object.assign(ST_LOG,{fadeback:['world','Back after {a} days'],fadetk:['world','Took over a hex from {b}']});
+
+/* ── the ties that end at 30 days, and no new wars ── */
+pairWar=(f=>function(a,b){
+  const r=f.apply(this,arguments);if(!r||!r.war)return r;
+  try{for(const id of [a,b]){if(NPC_SET.has(id))continue;const d=docOf(id);const k=d&&fadeClock(d);if(k&&!k.held&&k.d>=FADE.neglect){const t=k.at(FADE.neglect);if(t>r.since)return {war:false,peaceAt:t,truceUntil:t,fade:id};}}}catch(e){}
+  return r;
+})(pairWar);
+/* each viewer's next save ends its own ties with a neglected nation */
+COMMIT_HOOKS.push((n,old,now)=>{
+  if(!n||n.npc||!n.name||S.mode==='local')return [];
+  const out=[];
+  for(const x of allNations()){
+    if(x.npc||x.me)continue;const k=fadeClock(x.n,now);if(!k||k.held||k.d<FADE.neglect||now>=k.dz)continue;const id=x.id,nm=x.n.name,t=k.at(FADE.neglect);
+    if(n.wars&&n.wars[id]){const w=n.wars[id];if(w&&w.t&&w.t<t){out.push(`The war with ${nm} has ended quietly: nobody there has given an order in ${FADE.neglect} days.`);
+      if(!(n.wh||[]).some(h=>h.w===id&&h.a===w.t))n.wh=(n.wh||[]).concat({w:id,a:w.t,b:(n.peace&&n.peace[id]>w.t)?n.peace[id]:Math.min(now,t)}).slice(-40);
+      n.wars={...n.wars};delete n.wars[id];if(n.peace&&n.peace[id]){n.peace={...n.peace};delete n.peace[id];}}}
+    if(Array.isArray(n.deals)&&n.deals.some(d=>d&&d.w===id)){n.deals=n.deals.filter(d=>!(d&&d.w===id));out.push(`Your trade deal with ${nm} has lapsed: its customs house has stopped answering.`);}
+    if(n.allyOf===id){n.allyOf='';n.alLeft=now;out.push(`${nm}, which led your alliance, has gone quiet, and the alliance with it.`);}
+  }
+  return out;
+});
+declareWar=(f=>function(id){
+  try{const x=findNation(id);if(x&&!x.npc&&!x.me){const k=fadeClock(x.n);if(k&&!k.held&&k.d>=FADE.neglect&&Date.now()<k.dz){toast(`${x.n.name} has not been heard from in ${Math.floor(k.real)} days. There is nobody there to fight: its land is coming free on its own, and the hexes beside yours can be taken over without a war.`);return;}}}catch(e){}
+  return f.apply(this,arguments);
+})(declareWar);
+
+/* ── on the map ── */
+function fadeMix(a,b,w){const p=s=>{const m=/^#([0-9a-f]{6})$/i.exec(String(s||''));return m?parseInt(m[1],16):null;},x=p(a),y=p(b);if(x==null||y==null)return null;
+  const ch=(v,s)=>(v>>s)&255,mix=s=>Math.round(ch(x,s)*(1-w)+ch(y,s)*w);return '#'+((mix(16)<<16)|(mix(8)<<8)|mix(0)).toString(16).padStart(6,'0');}
+const FADE_W={quiet:0.22,neglect:0.42,unrest:0.58};
+MAP_TERR_COL.push((T,o,kind)=>{const x=T.list[o];if(!x||x.npc||x.hid||kind==='atlas')return null;const w=FADE_W[fadeStage(x.n)];return w?fadeMix(x.col,'#a39f95',w):null;});
+/* no man's land: the lapsed hexes nobody has claimed, hatched; those still the neighbours' first pick more densely */
+MAP_LAYERS.push({stage:'land',kinds:['main','visit'],draw:M=>{
+  const T=M.T;if(!T||!T.fade||!T.fade.lap.size)return;const g=M.g,now=Date.now(),cells=[],dibs=[];
+  for(const [c,L] of T.fade.lap){if(T.owner[c]!==-1)continue;if(MAP.cx[c]<M.x0-HEX_W||MAP.cx[c]>M.x1+HEX_W||MAP.cy[c]<M.y0-HEX_W||MAP.cy[c]>M.y1+HEX_W)continue;(now-L.t<FADE.dibs*DAY?dibs:cells).push(c);}
+  const hatch=(L,gap,color,alpha)=>{if(!L.length)return;g.save();g.beginPath();for(const c of L)hexPath(g,c,HEX_R-0.4);g.clip();g.globalAlpha=alpha;g.strokeStyle=color;g.lineWidth=1.1/M.s;g.beginPath();
+    const x0=M.x0-20,x1=M.x1+20,y0=M.y0-20,y1=M.y1+20;for(let s=x0-(y1-y0);s<x1;s+=gap){g.moveTo(s,y1);g.lineTo(s+(y1-y0),y0);}g.stroke();g.restore();};
+  hatch(cells,4.2,M.col.ink,0.34);hatch(dibs,2.8,M.col.stamp,0.5);
+}});
+/* what came back to you: your lapsed hexes still free, outlined (from the "While you were away" page, or while the
+   reclamation week lasts and the map is in plan mode) */
+MAP_LAYERS.push({stage:'over',kinds:['main'],draw:M=>{
+  const R=fadeReclaim(S.nation);if(!R||!(FADE_UI.show||S.mpMode==='plan'))return;const T=M.T,g=M.g;
+  g.strokeStyle=M.col.accent;g.lineWidth=2/M.s;g.setLineDash([2/M.s,2.5/M.s]);g.beginPath();for(const c of R.set)if(T.owner[c]===-1)hexPath(g,c,HEX_R-1.2);g.stroke();g.setLineDash([]);
+}});
+/* "last seen" under the names of fading nations */
+MAP_LAYERS.push({stage:'top',kinds:['main','visit'],draw:M=>{
+  const T=M.T,hw=M.s*HEX_W;if(!T||hw<5||hw>60)return;const g=M.g,now=Date.now();
+  for(let o=0;o<T.list.length;o++){const x=T.list[o];if(x.npc||x.hid||!T.count[o])continue;const st=fadeStage(x.n,now);if(st==='active'||st==='dormant')continue;
+    const k=fadeClock(x.n,now),[px,py]=M.scr(T.label[o]);if(M.off(px,py))continue;
+    g.font=`italic 600 ${clamp(9+hw*0.04,9.5,11.5).toFixed(1)}px ${MAP_FONT}`;g.textAlign='center';g.textBaseline='alphabetic';
+    mfxLabel(g,`${FADE_ST[st]} · last seen ${Math.floor(k.real)} days ago`,px,py+22,M.col,2.2);}
+}});
+MAP_TIP.push(ctx=>{
+  if(ctx.cell==null||S.mode!=='world')return null;let T;try{T=territory();}catch(e){return null;}const c=ctx.cell,o=T.owner[c];
+  if(o<0){const id=fadeNmlOf(T,c);return id?`No man’s land: ${nameOf(id)} let it go.`:null;}
+  const x=T.list[o];if(!x||x.npc||x.hid)return null;const st=fadeStage(x.n);if(st==='active'||st==='dormant')return null;
+  return `${FADE_ST[st]}: last seen ${Math.floor(fadeClock(x.n).real)} days ago.`;
+});
+/* the side panel: a fading nation's hex, or no man's land */
+MAP_PANEL.push(ctx=>{
+  const c=ctx.cell;if(c==null||S.mode!=='world')return '';let T;try{T=territory();}catch(e){return '';}const now=Date.now(),o=T.owner[c];
+  const msg=FADE_UI.msg?`<p class="hint" role="status">${esc(FADE_UI.msg)}</p>`:'';
+  if(o<0){
+    const L=T.fade&&T.fade.lap.get(c);
+    if(!L){const R=fadeReclaim(S.nation,now);return R&&R.set.has(c)?`<div class="fade-mp"><p class="eyebrow">Your land, back for the taking</p><p class="hint">It lapsed while you were away. Until ${esc(awayWhen(R.until))} every second hex of it you claim back costs nothing.</p></div>`:'';}
+    const nm=nameOf(L.id),dibs=now-L.t<FADE.dibs*DAY,mine=fadeDibs(T,c,now);
+    return `<div class="fade-mp"><p class="eyebrow">No man’s land</p><p class="hint">${esc(nm)} let this hex go on ${esc(fmtDate(L.t))}. ${dibs?(mine?`Its neighbours have the first pick until ${esc(awayWhen(L.t+FADE.dibs*DAY))}; then anyone may claim it.`:`As its neighbour you have the first pick until ${esc(awayWhen(L.t+FADE.dibs*DAY))}.`):'Anyone may claim it.'} Every second hex of no man’s land you claim costs nothing, and some of the people who lived on it come with it.</p></div>`;
+  }
+  const x=T.list[o];if(!x||x.npc||x.hid||x.me)return '';const k=fadeClock(x.n,now),st=fadeStage(x.n,now);if(st==='active'||st==='dormant')return '';
+  const p=fadePlan(x.n,x.cap,now),rows=[`<div><dt>Last seen</dt><dd>${Math.floor(k.real)} days ago</dd></div>`];
+  if(st==='quiet')rows.push(`<div><dt>Neglected from</dt><dd>${esc(fmtDate(k.at(FADE.neglect)))}</dd></div>`);
+  if(p){rows.push(`<div><dt>Land lapsed</dt><dd>${p.k} of ${p.M} hexes</dd></div>`);if(p.next)rows.push(`<div><dt>Next lapses</dt><dd>${esc(awayWhen(p.next))}</dd></div>`);}
+  const ra=fadeRevoltAt(x.n,k),gone=fadeRevolted(x.id,k).length;if(st!=='quiet')rows.push(`<div><dt>Cities broken away</dt><dd>${gone}${now<ra?` (unrest from ${esc(fmtDate(ra))})`:''}</dd></div>`);
+  rows.push(`<div><dt>Sleeps from</dt><dd>${esc(fmtDate(k.dz))}</dd></div>`);
+  let act='';
+  if(!OBS&&S.nation&&st!=='quiet'){const why=fadeTakeWhy(T,c,now);act=`<div class="row" style="margin-top:8px"><button class="btn ghost sm" data-act="fade-take" data-c="${c}"${why||FADE_UI.busy?' disabled':''}>${FADE_UI.busy?'Asking the referee…':'Take over this hex (1 land credit)'}</button></div>${why?`<p class="hint">${esc(why)}</p>`:''}`;}
+  return `<div class="fade-mp"><p class="eyebrow">${esc(FADE_ST[st])} nation</p><p class="hint">${st==='quiet'?`${esc(x.n.name)} has gone quiet. Its coasts are open to peaceful landings.`:`Nobody has given an order in ${esc(x.n.name)} for ${Math.floor(k.real)} days. Its outer land lapses a little every day, and hexes beside your land can be taken over without a war.`}</p><dl class="mp-dl">${rows.join('')}</dl>${act}${msg}</div>`;
+});
+
+/* ── the Land office, on the Region page ── */
+function fadeOfficeCard(all,now){
+  let T;try{T=territory();}catch(e){return '';}const open=fadeOpen(T),mi=T.byId[myId()],rows=[];
+  for(const x of T.list){if(x.npc||x.hid||x.me)continue;const st=fadeStage(x.n,now);if(st==='active'||st==='dormant')continue;
+    const k=fadeClock(x.n,now),p=fadePlan(x.n,x.cap,now),free=(open.get(x.id)||[]).length,nb=mi!==undefined&&fadeNbrs(T,x.id).has(mi);
+    rows.push({x,st,k,p,free,nb});}
+  if(!rows.length)return '';rows.sort((a,b)=>b.k.real-a.k.real);
+  return `<section class="rgn-card fade-office" aria-labelledby="fade-office-h"><p class="eyebrow">Land office</p><h2 class="h3" id="fade-office-h">${rows.length===1?'One nation is fading':rows.length+' nations are fading'}</h2><p class="hint">Nations nobody has played for a while. After ${FADE.neglect} days their outer land lapses, a little every day: neighbours have the first pick for ${FADE.dibs} days, and every second hex costs nothing.</p>
+    <ul class="fade-rows">${rows.slice(0,8).map(r=>`<li><span class="fade-rn"><button class="linkish" data-act="visit" data-id="${esc(r.x.id)}">${esc(r.x.n.name)}</button><span class="chip fade-${r.st}">${esc(FADE_ST[r.st])}</span>${r.nb?'<span class="chip">Neighbour</span>':''}</span>
+      <span class="hint">Last seen ${Math.floor(r.k.real)} days ago${r.p?` · ${r.free} ${r.free===1?'hex':'hexes'} free now${r.p.next?` · more from ${esc(awayWhen(r.p.next))}`:''}`:` · lapses from ${esc(fmtDate(r.k.at(FADE.neglect)))}`}</span>
+      <button class="btn ghost small-btn" data-act="map-open" data-id="${esc(r.x.id)}">Show on the map</button></li>`).join('')}</ul></section>`;
+}
+rgnOverview=(f=>function(all,now){const h=f.apply(this,arguments);try{const c=fadeOfficeCard(all,now||Date.now());if(c&&typeof h==='string'){const at=h.lastIndexOf('</div>');return at>0?h.slice(0,at)+c+h.slice(at):h+c;}}catch(e){}return h;})(rgnOverview);
+/* a fading nation's own page says so */
+hnLine=(f=>function(x,now){
+  const h=f.apply(this,arguments);try{if(!x||x.me||x.npc)return h;now=now||Date.now();const st=fadeStage(x.n,now);if(st==='active'||st==='dormant')return h;const k=fadeClock(x.n,now);
+    return `<p class="fade-note"><span class="chip fade-${st}">${esc(FADE_ST[st])}</span> Last heard from ${Math.floor(k.real)} days ago.${st==='quiet'?' Its coasts take peaceful landings.':' Its outer land is lapsing, and hexes beside yours can be taken over without a war.'}</p>`+h;}catch(e){return h;}
+})(hnLine);
+/* the Nation page's long sleeps list the shorter absences too */
+NATION_SECTIONS.push(x=>{
+  const n=x&&x.n,L=Array.isArray(n&&n.fade)?n.fade.filter(e=>!e.s):[];if(!L.length)return '';
+  return `<section class="section dorm-past"><h2 class="h2">Times away</h2><ul class="haps">${L.slice().reverse().map(e=>`<li><span class="hap-t">${esc(fmtDate(e.b))}</span><span>Back after ${(e.d||Math.floor((e.b-e.a)/DAY)).toLocaleString('en-US')} days, having lost ${e.h.length===1?'a hex':e.h.length+' hexes'}${e.r?` and ${e.r===1?'a city':e.r+' cities'}`:''}.${x.me?` <button class="linkish" data-act="go" data-v="fadeback">What happened</button>`:''}</span></li>`).join('')}</ul></section>`;
+});
+
+/* ── the bell, the happenings and the Daily Dispatch ── */
+NOTIF_SOURCES.push((n,now)=>{
+  if(!n||n.npc||S.mode!=='world')return [];let T;try{T=territory();}catch(e){return [];}const mi=T.byId[myId()];if(mi===undefined)return [];
+  const out=[],since=Math.max(now-14*DAY,n.founded||0,n.mvAt||0);
+  for(const x of T.list){if(x.npc||x.hid||x.me)continue;const k=fadeClock(x.n,now);if(!k||k.held)continue;const t=k.at(FADE.neglect);if(t<since||t>now||now>=k.dz)continue;if(!fadeNbrs(T,x.id).has(mi))continue;
+    out.push({t,k:'land',kl:'Land office',go:'map',txt:`${x.n.name} has not been heard from in ${FADE.neglect} days. Its outer land has started to lapse: as its neighbour you have the first pick of each hex for ${FADE.dibs} days, and the hexes beside yours can be taken over without a war.`});}
+  for(const d of fadeRevoltDocs()){if(d.t<since||d.t>now)continue;let near=Infinity;try{near=fcNear(T,d.c);}catch(e){}if(near>PP_NEAR)continue;
+    out.push({t:d.t,k:'land',kl:'Foreign office',go:'map',txt:`${d.ti?d.ti+' ':''}${d.nm} has broken away from ${d.fn||nameOf(d.from)}, whose government has not been heard from in months. It is a free city now: envoys may win it over.`});}
+  return out;
+});
+function fadeRevoltDocs(){const out=[];try{for(const x of FC.docs.values())if(x.k==='revolt')out.push(x);}catch(e){}return out;}
+HAP_SOURCES.push((x,now)=>{
+  const out=[];for(const d of fadeRevoltDocs())if(d.from===x.id&&d.t<=now)out.push({t:d.t,txt:`${esc((d.ti?d.ti+' ':'')+d.nm)} broke away from ${nationLink(x.id,x.n.name,x.me)} and is a free city.`});
+  for(const l of x.n.log||[])if(l.k==='fadetk'&&l.t<=now)out.push({t:l.t,txt:`${nationLink(x.id,x.n.name,x.me)} took over a hex on ${esc(l.fx||'the border')} from ${esc(l.b||'a neglected nation')}, without a shot fired.`});
+  return out;
+});
+const FADE_DSP_N=[nm=>`Fences sag in ${nm} as nobody signs anything`,nm=>`${nm} stops answering its post`,nm=>`Grass grows on the border posts of ${nm}`],
+  FADE_DSP_P=[(p,nm)=>`${p} stops paying taxes to ${nm}`,(p,nm)=>`Nobody in ${p} remembers who governs from ${nm}`,(p,nm)=>`${p} drifts away from ${nm}`],
+  FADE_DSP_R=[(t,nm)=>`${t} declared: a city tires of waiting for ${nm}`,(t,nm)=>`Bunting and a new flag: ${t} leaves ${nm}`,(t,nm)=>`${t} is born as ${nm} sleeps on`];
+DISPATCH_SOURCES.push(ctx=>{
+  if(!ctx||(ctx.reg&&ctx.reg!==REG.id)||S.mode!=='world')return [];const out=[],inW=t=>t>=ctx.from&&t<ctx.to;
+  for(const x of allNations()){if(x.npc)continue;const k=fadeClock(x.n,ctx.to);if(!k||k.held)continue;const nm=x.n.name,t=k.at(FADE.neglect);
+    if(inW(t)&&t<k.dz)out.push({t,sec:'society',h:FADE_DSP_N[hash(x.id+':fade:'+t)%FADE_DSP_N.length](nm),b:`${nm} has not been heard from in ${FADE.neglect} days. Its outer land has begun to lapse, a little every day, and the neighbours have been seen measuring.`,who:[x.id],w:4,k:'fade:n:'+x.id+':'+t});
+    const p=fadePlan(x.n,cellOf(x.n.loc),ctx.to);if(!p||!p.pv.size)continue;const seen=new Set();
+    for(let j=0;j<p.k;j++){const q=p.pv.get(p.cells[j]);if(!q||seen.has(q.id))continue;seen.add(q.id);const at=p.at(j);if(!inW(at))continue;
+      out.push({t:at,sec:'politics',h:FADE_DSP_P[hash(x.id+':'+q.id)%FADE_DSP_P.length](q.nm||'A province',nm),b:`With no word from its government for ${Math.floor((at-k.seen)/DAY)} days, ${q.nm||'a province'} has begun to go its own way, starting with its farthest hexes.`,who:[x.id],w:4,k:'fade:p:'+x.id+':'+q.id+':'+Math.floor(k.base/DAY)});}
+  }
+  for(const d of fadeRevoltDocs()){if(!inW(d.t))continue;const nm=d.fn||nameOf(d.from),ti=(d.ti?d.ti+' ':'')+d.nm;
+    out.push({t:d.t,sec:'world',h:FADE_DSP_R[hash(d.id)%FADE_DSP_R.length](ti,nm),b:`${d.nm} has declared itself the ${ti}, its people tired of waiting for a government that stopped writing. ${nm} could not be reached for comment.`,who:[d.from].filter(Boolean),w:6,k:'fade:r:'+d.id});}
+  return out;
+});
+HELP_EXT.push({k:'fading',t:'Fading nations',body:()=>`<p>A nation nobody plays fades in stages. The clock runs from its founder’s last visit, and a holiday stops it.</p>
+  <ul><li><b>Quiet</b>, after ${FADE.quiet} days: its coasts take peaceful landings.</li>
+  <li><b>Neglected</b>, after ${FADE.neglect} days: its outer land lapses a little every day, its farthest province first. A lapsed hex is no man’s land: for ${FADE.dibs} days only the nations whose land touches the fading nation may claim it, then anyone. Every second hex of no man’s land you claim costs nothing, and some of the people who lived there come with it. A hex it still holds, beside your land, can be taken over without a war for a land credit, within the daily limit. Its wars end, its trade deals lapse, it leaves its alliances, and nobody may declare war on it.</li>
+  <li><b>Unrest</b>, after ${FADE.unrest} days (up to ${FADE.shift} days later for a happy nation with civil rights, or sooner for a harsh one): a city breaks away every ${FADE.revoltGap} days, the smallest first, and becomes a free city with a name and flag of its own. The capital never does.</li>
+  <li><b>Dormant</b>, after ${FADE.dormant} days (${FADE.driveBy} for a nation played on fewer than ${FADE.played} days): it leaves the map, and its cities stay behind as settlements anyone may claim.</li></ul>
+  <p>A founder who comes back before then keeps everything that has not lapsed, and finds a page saying what happened. For ${FADE.reclaim} days every second hex of its own lapsed land it claims back costs nothing, and its old cities remember it kindly. Founders who take letters by post are written to at ${list(FADE.warn.map(String))} days.</p>`});
+
+/* ── Admin portal › Fading nations: every region's, and a hold on the clock ── */
+ADM_ICONS['admin-fading']=NAV_SVG('<path d="M10 3.5v6.5l3.6 2.2"/><circle cx="10" cy="10" r="7"/><path d="M3 17l2-2M17 17l-2-2" opacity=".6"/>');
+async function fadeAdmLoad(){
+  if(FADE_UI.admBusy)return;FADE_UI.admBusy=true;FADE_UI.admErr='';if(S.view==='admin-fading')render();
+  try{FADE_UI.adm=await adminRequest({op:'fading'});}catch(e){FADE_UI.admErr=e.message||'The list could not be fetched.';}
+  FADE_UI.admBusy=false;if(S.view==='admin-fading')render();
+}
+function fadeAdmView(){
+  const D=FADE_UI.adm,now=Date.now();if(!D&&!FADE_UI.admBusy&&!FADE_UI.admErr)setTimeout(fadeAdmLoad,0);
+  const head=`<p class="eyebrow">Admin portal</p><h1 class="display">Fading nations</h1>
+    <p class="lede">Nations whose founders have not saved for ${FADE.warn[0]} days or more, oldest first: Quiet after ${FADE.quiet} days, Neglected after ${FADE.neglect} (land lapses), Unrest after about ${FADE.unrest} (cities break away), Dormant after ${FADE.dormant}. A hold stops the clock until the day you choose, for a founder who wrote in (in hospital, say): the nation counts as seen until then.</p>
+    <div class="row"><button type="button" class="btn ghost small" data-act="fadm-reload"${FADE_UI.admBusy?' disabled':''}>${FADE_UI.admBusy?'Fetching…':'Fetch again'}</button>${D?`<span class="hint">Checked ${esc(adminTime(D.at))}</span>`:''}</div>`;
+  const rows=D?D.rows:[];
+  const act=r=>{if(FADE_UI.admAsk!==r.uid)return `${r.hold>now?`<button type="button" class="btn ghost small" data-act="fadm-free" data-id="${esc(r.uid)}">Release</button>`:''}<button type="button" class="btn ghost small" data-act="fadm-ask" data-id="${esc(r.uid)}">${r.hold>now?'Change hold…':'Hold the clock…'}</button>`;
+    return `<div class="adm-ask"><label class="admh-lbl" for="fadm-days">Hold for</label><select class="input" id="fadm-days">${[7,14,30,60,90].map(d=>`<option value="${d}"${d===FADE_UI.admDays?' selected':''}>${d} days</option>`).join('')}</select>
+      <label class="admh-lbl" for="fadm-note">Why, for the audit log</label><input class="input" id="fadm-note" maxlength="300" value="${esc(FADE_UI.admNote)}" placeholder="e.g. The founder wrote in: in hospital until January" autocomplete="off">
+      <div class="row"><button type="button" class="btn small" data-act="fadm-yes" data-id="${esc(r.uid)}">Hold ${esc(r.name||'it')}</button><button type="button" class="btn ghost small" data-act="fadm-no">Cancel</button></div></div>`;};
+  const body=FADE_UI.admErr?`<p class="err" role="alert">${esc(FADE_UI.admErr)}</p>`:!D?'<p class="hint">Fetching the list…</p>':!rows.length?'<p class="hint">No nation has gone unplayed that long.</p>'
+    :`<div class="tbl-wrap"><table class="tbl fadm-t"><thead><tr><th>Nation</th><th>Region</th><th>Last save</th><th>Stage</th><th>Sleeps from</th><th>Hold</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${rows.map(r=>`<tr>
+      <td><b>${esc(r.name||'Unnamed')}</b>${r.drive?'<br><span class="hint">Played on fewer than 3 days</span>':''}</td><td>${esc(regName(r.reg))}</td><td>${esc(adminTime(r.t))}<br><span class="hint">${Math.floor(r.real)} days</span></td>
+      <td><span class="chip fade-${esc(r.stage)}">${esc(FADE_ST[r.stage]||r.stage)}</span></td><td>${esc(fmtDate(r.dz))}</td><td>${r.hold>now?esc('Until '+fmtDate(r.hold)):'—'}</td>
+      <td>${act(r)} <button type="button" class="linkish small" data-act="admin-inspect" data-id="${esc(r.uid)}">Inspect</button></td></tr>`).join('')}</tbody></table></div>`;
+  return admShell('admin-fading',head+body);
+}
+document.addEventListener('click',async e=>{
+  const el=e.target.closest&&e.target.closest('[data-act]');if(!el||!S.isOwner)return;const a=el.dataset.act,id=el.dataset.id||'';if(!/^fadm-/.test(a))return;
+  if(a==='fadm-reload'){fadeAdmLoad();return;}
+  if(a==='fadm-ask'){FADE_UI.admAsk=id;FADE_UI.admNote='';render();const f=document.getElementById('fadm-note');if(f)f.focus();return;}
+  if(a==='fadm-no'){FADE_UI.admAsk='';render();return;}
+  if(a==='fadm-yes'||a==='fadm-free'){const r=FADE_UI.adm&&FADE_UI.adm.rows.find(x=>x.uid===id),days=a==='fadm-yes'?FADE_UI.admDays:0;
+    try{await adminRequest({op:'fadeHold',uid:id,days,reason:(FADE_UI.admNote||'').trim()||(days?'Clock held by an admin':'Hold released')});FADE_UI.admAsk='';toast(days?`${r&&r.name||'The nation'} counts as seen for ${days} days.`:`The hold on ${r&&r.name||'the nation'} is released.`);fadeAdmLoad();}
+    catch(err){toast(err.message||'That did not work.');}}
+});
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='fadm-note')FADE_UI.admNote=e.target.value.slice(0,300);});
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='fadm-days')FADE_UI.admDays=clamp(+e.target.value||14,1,365);});
+ADM_VIEWS.push('admin-fading');
+shell=(f=>function(){if(S.view==='admin-fading'&&S.isOwner)return fadeAdmView();return f.apply(this,arguments);})(shell);
+go=(f=>function(v){if(v==='admin-fading'&&S.view!=='admin-fading')Object.assign(FADE_UI,{adm:null,admErr:'',admAsk:''});return f.apply(this,arguments);})(go);
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.FADE=()=>({FADE,FH,fadeClock,fadeStage,fadePlan,fadeOrder,fadeDibs,fadeNbrs,fadeNmlFor,fadeLpOk,fadeHalfOf,fadeTakeWhy,fadeRevoltsDue,fadeShift,fadeNextCity,fadeBack,fadeBackDue,fadeReclaim,fadeTick,fadeTake,tickNow:()=>{fadeTickAt=0;return fadeTick();},fc:()=>[...FC.docs.values()],hexDist,writeClaims:(...a)=>writeClaims(...a),landCredits:n=>landCredits(n),declareWar:id=>declareWar(id),commit:n=>commit(n),dormSince,isDormant,dozeAt,UI:FADE_UI});}catch(e){}
 
 if(hot&&typeof hot.snapshot==='function'){try{hot.snapshot(()=>({view:S.view,openIssue:S.openIssue,result:S.result,visit:S.visit,censusKey:S.censusKey,settings:S.settings,draft:S.draft,mapViews:S.mapViews,mapSel:S.mapSel,mapPick:S.mapPick}));}catch(e){}}
 if(hot&&typeof hot.ready==='function')hot.ready(start);else start((hot&&hot.data)||{});

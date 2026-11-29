@@ -11,6 +11,8 @@
 //     way leaves the rest for the next run without sending anyone the same news twice. Each post counts the letters
 //     that carried it in devnewsStat/<post>.m, for the admin portal's list.
 //  3. one reminder when a nation has not been visited for AWAY_DAYS (mailAccounts/<uid>.away remembers it).
+//  5. dormant decay: a warning when a nation has gone unvisited for 21, 45 and 90 days (functions/fade-rules.js, warnDue),
+//     to those who keep the away letters on; mailAccounts/<uid>.fw remembers '<last save>:<days>'.
 //  4. the flag competition: while judging is open, an entrant that has not scored the flags it must hears once when
 //     judging opens and once in its last day (mailAccounts/<uid>.fc remembers '<month>:open' or '<month>:last').
 //
@@ -25,7 +27,8 @@
 // the run stops there and fails: what was sent stays recorded, so nothing is sent twice, and what was not is sent next time.
 import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
-import { mailConfig, send, digestLetter, newsLetter, awayLetter, fcLetter, fcWanted, PING_KIND, AWAY_DAYS } from '../../functions/mail-core.js';
+import { mailConfig, send, digestLetter, newsLetter, awayLetter, fcLetter, fadeLetter, fcWanted, PING_KIND, AWAY_DAYS } from '../../functions/mail-core.js';
+import { FADE, fadeClock, warnDue } from '../../functions/fade-rules.js';
 import { fcId, fcTimes, fcPhase, fcDuty } from '../../functions/flagcomp-core.js';
 
 const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
@@ -92,6 +95,19 @@ for (const [uid, a] of acc) {
   if (!t || now - t < AWAY_DAYS * DAY || (a.away || 0) > t) continue;
   add(awayLetter(cfg, { to: a.e, nation: s.name, days: Math.floor((now - t) / DAY), tok: a.tok }), uid, { away: now });
   report.away++;
+}
+
+// 5. dormant decay: the founder of a fading nation, at 21, 45 and 90 days (only the latest due, once each)
+report.fade = 0;
+for (const [uid, a] of acc) {
+  if (!a.p || !a.p.away) continue;
+  const s = await summary(uid), t = s ? Number(s.t) || 0 : 0;if (!t || now - t < FADE.warn[0] * DAY) continue;
+  const h = await db.doc('fadeHold/' + uid).get(), e = Number(s.e) || 0;
+  const c = fadeClock({ founded: Number(s.f) || 0, ...(e > t ? { away: { a: t, b: e } } : {}) }, t, h.exists ? Number(h.get('u')) || 0 : 0, now), w = warnDue(c, now);
+  if (!w || a.fw === t + ':' + w) continue;
+  const at = w === 21 ? c.at(FADE.neglect) : w === 45 ? c.at(FADE.unrest) : c.dz;
+  const letter = fadeLetter(cfg, { to: a.e, nation: s.name, days: Math.floor(c.real), stage: w, at, tok: a.tok });
+  if (letter) { add(letter, uid, { fw: t + ':' + w }); report.fade++; }
 }
 
 // 4. the flag competition: entrants still short of their share of scoring, when judging opens and on its last day

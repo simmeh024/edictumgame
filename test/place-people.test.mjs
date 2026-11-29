@@ -130,7 +130,8 @@ test('the map: a free city is nobody’s hex, an annexed one its new holder’s 
   r = res();r.tk[2] = 60;g.fcApplyT(r);assert.equal(r.owner[2], 1, 'taken since it joined');
   r = res();r.isCap[1] = 1;g.fcApplyT(r);assert.equal(r.owner[1], 0, 'never a capital');
   g.TERR_AT = 3;r = res();g.fcApplyT(r);assert.equal(r.owner[1], 0, 'the atlas, before it was free');
-  assert.ok(src.includes("+(typeof fcSig==='function'?'|'+fcSig():'');\n  const TC=TERR_AT==null?terrCache:atlasCache"), 'the map is drawn again when they change');
+  /* the land fading nations let lapse joins the key after it (dormant decay, 29 Nov 2026) */
+  assert.ok(src.includes("+(typeof fcSig==='function'?'|'+fcSig():'')+(FP.size?'|L'+[...FP].map(([id,p])=>id+':'+p.k).join('.'):'');\n  const TC=TERR_AT==null?terrCache:atlasCache"), 'the map is drawn again when they change');
   assert.ok(src.includes("if(typeof fcApplyT==='function')try{fcApplyT(res);}catch(e){}"));
   assert.ok(src.includes("const claimLand=c=>c>=0&&(MAP.T[c]>=2||isLake(c))&&!(typeof fcFreeAt==='function'&&fcFreeAt(c));"), 'and nobody may claim one');
   assert.ok(src.includes("pop:x.npc&&typeof ppNpcBase==='function'?ppNpcBase(x.n,now):popNow(x.n,now)"), 'a computer nation’s land does not shrink with the people it loses');
@@ -213,7 +214,7 @@ test('free cities grow slowly, and the odds of a referendum follow goodwill', ()
 test('wired through: the rules, the shim, the referee, the currency job', () => {
   assert.match(rules, /match \/freeCities\/\{fid\} \{ allow read: if true; \}/);
   assert.match(shim, /fc: function \(d\) \{ return A\.frozen \? hang\(\) : call\('referee', Object\.assign\(\{\}, isObj\(d\) \? d : \{\}, \{ op: 'fc' \}\)\); \}/);
-  assert.match(ref, /if \(data\.op === 'fc'\) \{ pace\(\[\['rc:' \+ uid, 20, 1 \/ 30\]\]\); return freeCity\(db, uid, data, \{ record, regOf: s => s\.get\('reg'\) \|\| 'meridian' \}\); \}/);
+  assert.match(ref, /if \(data\.op === 'fc'\) \{\s*pace\(\[\['rc:' \+ uid, 20, 1 \/ 30\]\]\);\s*const r = await freeCity\(db, uid, data, \{ record, regOf: s => s\.get\('reg'\) \|\| 'meridian' \}\);/);
   assert.match(job, /for \(const e of Array\.isArray\(rec\.ppr\) \? rec\.ppr\.slice\(0, 16\) : \[\]\)/, 'the server counts the census in as the game does');
 });
 test('edicts about places: unique, answered with effects the section handles, and only when they apply', () => {

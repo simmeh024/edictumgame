@@ -66,11 +66,12 @@ import { pace, ipRule } from './pace.js';
 import { trId, trLive, trVoid, trReadyMs, TR_FX, TR_RECORD } from './treaty-rules.js';
 import { alRelLive } from './alliance-rules.js';
 import { rcPactUntil } from './recruit-rules.js';
-import { warWord } from './letters.js';
+import { warWord, fadeWord } from './letters.js';
 import { warOf, shielded, num, SIEGE_MS, SIEGE_MAX, milReady, milMs, memorial, successor, builtKeys, spyGifts, conqCapOf, raidOf, CONQ_SLACK } from './war-rules.js';
 import { wacForget } from './council.js';
 import { ppHeld, ppText } from './people-rules.js';
 import { freeCity } from './free-cities.js';
+import { FADE, fadeClock } from './fade-rules.js';
 
 initializeApp();
 const db = getFirestore();
@@ -159,7 +160,7 @@ async function battle(uid, data) {
     if (ban.exists) return { ok: false, why: 'banned' };
     if (!me.exists) return { ok: false, why: 'nation' };
     /* a nation a moderator has hidden (mod/<uid> hidden) keeps its land and fights nobody, either way, until it is shown again */
-    const [modMe, modFoe] = await tx.getAll(db.doc('mod/' + uid), db.doc('mod/' + (npc ? uid : d)));
+    const [modMe, modFoe, holdFoe] = await tx.getAll(db.doc('mod/' + uid), db.doc('mod/' + (npc ? uid : d)), db.doc('fadeHold/' + (npc ? uid : d)));
     if (modMe.get('hidden') === true || (!npc && modFoe.get('hidden') === true)) return { ok: false, why: 'hidden' };
     const foe = npc ? null : rest.shift(), mine = record(me), now = Date.now();
     /* the defender is a nation of the attacker's own region: one of its computer nations, or a player whose nation
@@ -171,6 +172,8 @@ async function battle(uid, data) {
     const availability = regions.length ? await tx.getAll(...regions.map(r => db.doc('regionStatus/' + r))) : [];
     const unavailable = availability.find(r => regionClosed(r, r.id));
     if (unavailable) return { ok: false, why: !unavailable.exists || unavailable.get('mode') === 'coming_soon' ? 'coming_soon' : 'maintenance' };
+    /* nobody fights a nation that has not been played for FADE.neglect days (dormant decay): its wars are over */
+    if (!npc && fadeOff(foe, holdFoe, now)) return { ok: false, why: 'fade' };
     await eligibility(tx, who, { linked: false });
     if (!npc && !who.registered && !(foe?.exists && record(foe).wars?.[uid]))
       refuse('registration_required', 'A Registered Nation is required for offensive wars against players.');
@@ -268,7 +271,7 @@ async function siege(uid, data) {
   if (!isId(d) || d === uid || d.startsWith('npc-') || !Number.isInteger(c) || c < 0 || c > 1e6)
     throw new HttpsError('invalid-argument', 'A siege needs a nation and its capital.');
   const r = await db.runTransaction(async tx => {
-    const [me, foe, ban, modMe, modFoe] = await tx.getAll(db.doc('nations/' + uid), db.doc('nations/' + d), db.doc('bans/' + uid), db.doc('mod/' + uid), db.doc('mod/' + d));
+    const [me, foe, ban, modMe, modFoe, holdFoe] = await tx.getAll(db.doc('nations/' + uid), db.doc('nations/' + d), db.doc('bans/' + uid), db.doc('mod/' + uid), db.doc('mod/' + d), db.doc('fadeHold/' + d));
     /* every siege of d, by anyone: a fall that ended it, the capitals it moved to since, and this nation's own siege */
     const q = await tx.get(db.collection('sieges').where('d', '==', d));
     if (ban.exists) return { ok: false, why: 'banned' };
@@ -278,6 +281,7 @@ async function siege(uid, data) {
     if (!foe.exists || (foe.get('reg') || 'meridian') !== myReg) return { ok: false, why: 'gone' };
     const rs = await tx.get(db.doc('regionStatus/' + myReg));
     if (regionClosed(rs, myReg)) return { ok: false, why: !rs.exists || rs.get('mode') === 'coming_soon' ? 'coming_soon' : 'maintenance' };
+    if (fadeOff(foe, holdFoe, Date.now())) return { ok: false, why: 'fade' };
     await eligibility(tx, who, { linked: false });
     const mine = record(me), them = record(foe), now = Date.now(), w = warOf(mine, uid, them, d, now);
     if (!who.registered && !them.wars?.[uid]) refuse('registration_required', 'A Registered Nation is required for offensive wars against players.');
@@ -309,8 +313,13 @@ async function siege(uid, data) {
    24 hours away. A peaceful landing may come ashore on the coast of a nation not played for LND_AWAY: 'abandon'
    checks the time of its last save and seals the hex as a conquest with w LND_AB, which the game's map accepts
    without a war (the server knows no map: the game checks that d held the hex, as it does for every sealed conquest) */
-const LND_NOTICE_MIN = 12 * 3600000 - 120000, LND_NOTICE_MAX = 24 * 3600000 + 120000, LND_AWAY = 14 * 86400000, LND_AB = '~abandoned';
+const LND_NOTICE_MIN = 12 * 3600000 - 120000, LND_NOTICE_MAX = 24 * 3600000 + 120000, LND_AWAY = 14 * 86400000, LND_AB = '~abandoned', LND_FADE = '~fade';
 const lndLastSave = s => { const ts = s.get('ts'); return ts && typeof ts.toMillis === 'function' ? ts.toMillis() : s.updateTime ? s.updateTime.toMillis() : Date.now(); };
+/* dormant decay (functions/fade-rules.js): the fade clock of a nation from its saved record, the server's time of its last
+   save and an admin's hold (fadeHold/{uid} {u}); fadeOff when it has been Neglected (30 days) and is not yet asleep */
+const holdOf = h => (h && h.exists ? num(h.get('u')) : 0);
+function fadeOf(snap, hold, now) { return snap && snap.exists ? fadeClock(record(snap), lndLastSave(snap), holdOf(hold), now) : null; }
+function fadeOff(snap, hold, now) { const c = fadeOf(snap, hold, now); return !!c && !c.held && c.d >= FADE.neglect && now < c.dz; }
 async function lndPair(uid, d) {
   const [me, foe, ban, modMe, modFoe] = await db.getAll(db.doc('nations/' + uid), db.doc('nations/' + d), db.doc('bans/' + uid), db.doc('mod/' + uid), db.doc('mod/' + d));
   if (ban.exists) return { why: 'banned' };
@@ -329,6 +338,7 @@ async function landing(uid, data) {
     throw new HttpsError('invalid-argument', 'A landing needs a nation, a hex and a time.');
   const P = await lndPair(uid, d);
   if (P.why) return { ok: false, why: P.why };
+  if (fadeOff(P.foe, await db.doc('fadeHold/' + d).get(), Date.now())) return { ok: false, why: 'fade' };
   await db.runTransaction(tx => eligibility(tx, who, { linked: false }));
   const mine = record(P.me), them = record(P.foe), now = Date.now(), w = warOf(mine, uid, them, d, now);
   if (!who.registered && !them.wars?.[uid]) refuse('registration_required', 'A Registered Nation is required for offensive wars against players.');
@@ -347,14 +357,21 @@ async function abandon(uid, data) {
   const P = await lndPair(uid, d);
   if (P.why) return { ok: false, why: P.why };
   await db.runTransaction(tx => eligibility(tx, who, { linked: false }));
-  const now = Date.now(), last = lndLastSave(P.foe);
-  if (now - last < LND_AWAY) return { ok: false, why: 'active', next: last + LND_AWAY - now };
+  const now = Date.now(), last = lndLastSave(P.foe), hold = await db.doc('fadeHold/' + d).get();
+  /* k 'fade': a hex of a nation Neglected for FADE.neglect days, taken over beside the taker's land (dormant decay); the
+     game checks the hex and the land beside it, as it checks every sealed conquest */
+  const fade = data.k === 'fade', w = fade ? LND_FADE : LND_AB, F = fadeOf(P.foe, hold, now);
+  if (F && F.held) return { ok: false, why: 'active' };
+  if (fade ? !F || F.d < FADE.neglect || now >= F.dz : now - last < LND_AWAY) return { ok: false, why: 'active', ...(fade ? {} : { next: last + LND_AWAY - now }) };
   const sign = text => crypto.sign('sha256', Buffer.from(text), { key, dsaEncoding: 'ieee-p1363' }).toString('base64url');
-  return { ok: true, t: now, w: LND_AB, d, s: sign(sealText(uid, c, now, LND_AB)), s2: sign(sealText2(uid, c, now, LND_AB, d)) };
+  if (fade) try { await fadeWord(db, d, { title: 'The neighbours are moving your fences', body: `Settlers from ${str(record(P.me).name, 60) || 'next door'} have taken over land on your border while nobody was minding it. One visit stops it.` }, 20 * 3600000); } catch (e) { /* the page says it anyway */ }
+  return { ok: true, t: now, w, d, s: sign(sealText(uid, c, now, w)), s2: sign(sealText2(uid, c, now, w, d)) };
 }
 
 async function forget(uid) {
   if ((await db.doc('nations/' + uid).get()).exists) return { ok: false, why: 'nation' };
+  /* dormant decay: a hold on its clock and the time it was last told, for a nation that is gone */
+  await Promise.all(['fadeHold/', 'fadeNote/'].map(c => db.doc(c + uid).delete().catch(() => {})));
   const ref = db.doc('armies/' + uid);
   await db.recursiveDelete(ref);
   const account = await db.doc('accountIdentity/' + uid).get();
@@ -393,6 +410,12 @@ export const referee = onCall({ region: REGION, maxInstances: 20, cpu: 1, memory
   if (data.op === 'landing') { pace([['rl:' + uid, 6, 1 / 600]]); return landing(uid, data); }
   if (data.op === 'abandon') { pace([['ra:' + uid, 10, 1 / 60]]); return abandon(uid, data); }
   /* free cities and settlements (functions/free-cities.js) */
-  if (data.op === 'fc') { pace([['rc:' + uid, 20, 1 / 30]]); return freeCity(db, uid, data, { record, regOf: s => s.get('reg') || 'meridian' }); }
+  if (data.op === 'fc') {
+    pace([['rc:' + uid, 20, 1 / 30]]);
+    const r = await freeCity(db, uid, data, { record, regOf: s => s.get('reg') || 'meridian' });
+    /* a city of a fading nation broke away: its founder hears of it (dormant decay) */
+    if (data.k === 'revolt' && r && r.ok && r.doc && r.doc.from) try { await fadeWord(db, r.doc.from, { title: `${r.doc.nm} has broken away`, body: `With no word from its government for weeks, ${r.doc.nm} has declared itself the ${r.doc.ti} ${r.doc.nm}. Come back before more cities follow.` }); } catch (e) { /* the game shows it anyway */ }
+    return r;
+  }
   throw new HttpsError('invalid-argument', 'Unknown request.');
 });
