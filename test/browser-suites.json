@@ -1102,5 +1102,13 @@
   "functions": false,
   "fx": false,
   "group": 3
+ },
+ {
+  "suite": "neighbours",
+  "name": "Neighbours: welcome baskets, newcomers' questions, civic honours",
+  "script": "test:neighbours",
+  "functions": true,
+  "fx": false,
+  "group": 7
  }
 ]
