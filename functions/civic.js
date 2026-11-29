@@ -383,6 +383,9 @@ async function renamed(db, who) {
   });
 }
 
+/* a nation's holiday (n.away {a, b}, game/edictum.html holiday mode): a member on holiday abstains when nothing else
+   votes for its seat (asmSeatVote) */
+const awayOf = n => { const w = n && n.away; return w && Number.isFinite(w.a) && Number.isFinite(w.b) && w.b > w.a ? { away: { a: w.a, b: w.b } } : {}; };
 /* one nation's Assembly record. valid: a Registered Nation that is not banned, hidden or removed */
 function civicRecord(reg, saved, account, actor, valid, hidden) {
   const generation = saved.createTime.toMillis(), born = account.get('nationGeneration') === generation ? account.get('nationAt') : generation;
@@ -391,7 +394,7 @@ function civicRecord(reg, saved, account, actor, valid, hidden) {
   // Never import political decisions from a legacy, player-writable JSON record. lastSave, the server's time of its
   // last save, tells an absent member (game/edictum.html asmAbsentAt). hal, the nation's gifts to the region's Hall of
   // Edicts, only tells the engine whether the hall is open (one more resolution in the rulebook, asmBookMax)
-  return { id: saved.id, n: { name: saved.get('name'), reg, founded: born, s: savedStats(n), flag: n.flag || {}, civicAffinity: cabinetAffinity(n), gw: n.gw || {}, civicAt: valid ? born + DAY : 0, lastSave, asm: a, ...(n.hal && typeof n.hal === 'object' ? { hal: n.hal } : {}) }, generation, hidden };
+  return { id: saved.id, n: { name: saved.get('name'), reg, founded: born, s: savedStats(n), flag: n.flag || {}, civicAffinity: cabinetAffinity(n), gw: n.gw || {}, civicAt: valid ? born + DAY : 0, lastSave, asm: a, ...(n.hal && typeof n.hal === 'object' ? { hal: n.hal } : {}), ...awayOf(n) }, generation, hidden };
 }
 
 /* the region's records as stored: every nation in it (dormant ones too: their endorsements and the computer
@@ -428,7 +431,7 @@ async function regionState(tx, db, reg, now) {
    Book of Resolutions (book: asmBook/{c}); the cycle locked now opens its debate on the Community Board (debate) */
 function regionDue(reg, root, records, locks, now, haalesh) {
   const engine = assemblyEngine(reg, records, locks, haalesh), c = engine.cycle(now);
-  const pending = [], book = [];
+  const pending = [], book = [], ident = {};
   let debate = null;
   const close = (L, eng) => {
     const at = eng.t0(L.c + 1) - 1, D = eng.delegate(records, at).D, V = eng.tally(L, L.c, records, at, D);
@@ -436,6 +439,8 @@ function regionDue(reg, root, records, locks, now, haalesh) {
     const step = eng.bookStep(eng.book(L.c), L);
     L.bk = step.bk; if (step.bx.length) L.bx = step.bx; else delete L.bx;
     book.push([root.collection('asmBook').doc(String(L.c)), bookEntry(L, V, D)]);
+    const id = L.ok ? identityOf(L, eng) : null;
+    if (id) Object.assign(ident, id);
   };
   // Cut over at the current cycle; only protected cycles can become binding results.
   for (const L of locks.filter(L => L.c < c && !L.f).sort((a, b) => a.c - b.c)) {
@@ -452,28 +457,50 @@ function regionDue(reg, root, records, locks, now, haalesh) {
       locks.push(L);pending.push([root.collection('cycles').doc(String(next)),L]);
     }
   }
-  return { pending, book, debate, c, engine: assemblyEngine(reg, records, locks, haalesh) };
+  return { pending, book, debate, c, ident: Object.keys(ident).length ? ident : null, engine: assemblyEngine(reg, records, locks, haalesh) };
+}
+
+/* A passed decision for the region (Assembly round three, 29 Nov 2026) sets part of its identity:
+   regionIdentity/<region> {mo: {x, c, by, bn, t}, fl: {id, nm, flag, c, by, bn, t}, dy: {m, d, ti, c, by, bn, t}}, public to
+   read, written only here. The banner keeps the flag as it was when the count closed. */
+export function identityOf(L, eng) {
+  const C = eng.cats[L.cat], rd = C && C.rd, at = eng.t0(L.c + 1), who = { c: L.c, by: text(L.by, 128), bn: text(L.bn, 40), t: at };
+  if (rd === 'mo') { const x = text(L.ti, 60); return x ? { mo: { x, ...who } } : null; }
+  if (rd === 'fl') {
+    const t = typeof L.bf === 'string' ? eng.target(L.bf) : null;
+    const flag = t && t.n && t.n.flag && typeof t.n.flag === 'object' ? JSON.parse(JSON.stringify(t.n.flag)) : null;
+    return t && flag ? { fl: { id: L.bf, nm: text(t.n.name || L.bfn, 40), flag, ...who } } : null;
+  }
+  if (rd === 'dy') { const m = L.dy && L.dy.m, d = L.dy && L.dy.d; return Number.isInteger(m) && Number.isInteger(d) ? { dy: { m, d, ti: text(L.ti, 60), ...who } } : null; }
+  return null;
 }
 
 /* A finished cycle in the Book of Resolutions (assemblyRegions/{reg}/asmBook/{c}): the resolution and its count, with
    how each player member voted (vm), the reasons they gave (vx), the computer nations' votes (nv), the player members
-   at the close (vu: also how an account's deletion finds its votes, functions/index.js) and the Delegate's weight (dl) */
+   at the close (vu: also how an account's deletion finds its votes, functions/index.js), the Delegate's weight (dl) and
+   how a seat whose member did not vote itself was counted (vb: 'p' lent, 's' standing instruction, 'h' on holiday) */
 function bookEntry(L, V, D) {
-  const vm = {}, vx = {}, nv = {}, vu = [];
+  const vm = {}, vx = {}, nv = {}, vu = [], vb = {};
   for (const r of V.rows) {
     if (r.npc) { if (r.v !== null) nv[r.id] = r.v; continue; }
     vu.push(r.id);
     if (!r.t) continue;
-    vm[r.id] = r.v; if (r.x) vx[r.id] = r.x;
+    vm[r.id] = r.v; if (r.x) vx[r.id] = r.x; if (r.vb) vb[r.id] = r.vb;
   }
   const { bk, ...rest } = L;
-  return { ...rest, vm, vx, nv, vu, ...(D ? { dl: { id: D.id, w: V.rows.find(r => r.id === D.id)?.w || 1 } } : {}) };
+  return { ...rest, vm, vx, nv, vu, ...(Object.keys(vb).length ? { vb } : {}), ...(D ? { dl: { id: D.id, w: V.rows.find(r => r.id === D.id)?.w || 1 } } : {}) };
 }
 
 /* The debate of the resolution at the vote: a topic on its region's Community Board, opened by the Assembly's clerk
    (functions/board.js; as: it shows as the Assembly, not as a nation or the Edictum team). Its id follows from the
    cycle, so the lock names it (dt) and a second try writes the same topic. */
 export const debateId = c => 'AsmDebate' + String(c).padStart(11, '0');
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const DECIDE = {
+  regmotto: L => `It would make “${L.ti}” the region’s motto.`,
+  regbanner: L => `It would make the flag of ${L.bfn || 'a nation of the region'} the region’s banner.`,
+  regday: L => L.dy && MONTHS[L.dy.m - 1] ? `It would make ${L.dy.d} ${MONTHS[L.dy.m - 1]} the region’s day, a holiday in every member nation.` : ''
+};
 function debateTopic(reg, L, t1, now) {
   const R = DATA.regions.find(r => r.id === reg), name = 'The ' + (R ? R.name : reg) + ' Assembly';
   const when = new Date(t1).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -481,7 +508,8 @@ function debateTopic(reg, L, t1, now) {
   const first = L.w === 'n' ? `No member tabled a proposal in time, so ${L.bn} has put one of its own to the vote: “${L.ti}”.` : `${L.bn} has put “${L.ti}” to the vote${how}.`;
   const tn = L.tn || 'a nation of the region';
   const named = !L.tg ? '' : L.cat === 'condemn' ? `It would condemn ${tn} for a week, and ${tn} may answer it here. A condemnation passes only with two votes for every one against.` : `It would commend ${tn} for a week.`;
-  const x = [first, L.rp ? `It would repeal “${L.rt || 'a resolution in force'}” and lift its effects from every member.` : '', named, L.tx ? `“${L.tx}”` : '',
+  const rd = DECIDE[L.cat] ? DECIDE[L.cat](L) : '';
+  const x = [first, L.rp ? `It would repeal “${L.rt || 'a resolution in force'}” and lift its effects from every member.` : '', named, rd, L.tx ? `“${L.tx}”` : '',
     `The count closes at 00:00 UTC on ${when}. Cast your vote on the Assembly page, and make your case here.`].filter(Boolean).join('\n\n');
   return { a: 'assembly', nm: name, rg: reg, as: true, rl: 'Clerk of the Assembly', ti: text(`Resolution No. ${L.c + 1}: ${L.ti}`, 120), x, tg: 'assembly', t: now, la: now, rc: 0 };
 }
@@ -691,6 +719,8 @@ async function assemblyTx(db, who, d, systemNow, fresh) {
         category = repeal.cat; strength = repeal.g ? 1 : 0;
       }
       if (ti.length < 4 || body.length < 10 || !own(ctx.engine.cats, category) || ctx.engine.cats[category].story || ![0,1].includes(strength)) throw new HttpsError('invalid-argument', 'Choose a category, title and proposal text.');
+      /* a decision for the region: its motto (the title), its banner (a nation of the region whose flag it flies) or its day */
+      const rd = repeal ? '' : ctx.engine.cats[category].rd || '';
       const current = a.p && queued(ctx.engine.key(who.uid, a.p));
       if (d.edit) {
         if (!current) refuse('proposal_locked', 'This proposal can no longer be edited.');
@@ -705,7 +735,18 @@ async function assemblyTx(db, who, d, systemNow, fresh) {
           if (why) refuse('invalid_target', why);
           named = { tg: target, tn: text(ctx.engine.target(target).n.name, 40) }; strength = 0;
         }
-        a.p = { t: now, ti, tx: body, c: category, g: strength, ...(repeal ? { rp: repeal.k, rt: text(repeal.ti, 60) } : {}), ...(named || {}) };
+        let decided = null;
+        if (rd === 'fl') {
+          const target = typeof d.banner === 'string' ? d.banner : '', t = target ? ctx.engine.target(target) : null;
+          if (!t || !t.n || !t.n.flag) refuse('invalid_target', 'Choose a nation of the region whose flag the region should fly.');
+          decided = { bf: target, bfn: text(t.n.name, 40) };
+        } else if (rd === 'dy') {
+          const m = d.month, day = d.day;
+          if (!Number.isInteger(m) || !Number.isInteger(day) || m < 1 || m > 12 || day < 1 || new Date(Date.UTC(2027, m - 1, day)).getUTCMonth() !== m - 1) throw new HttpsError('invalid-argument', 'Choose a day of the year for the region.');
+          decided = { dy: { m, d: day } };
+        }
+        if (rd) strength = 0;
+        a.p = { t: now, ti, tx: body, c: category, g: strength, ...(repeal ? { rp: repeal.k, rt: text(repeal.ti, 60) } : {}), ...(named || {}), ...(decided || {}) };
       }
     } else if (op === 'withdraw') {
       if (!a.p || st.cur?.k === ctx.engine.key(who.uid, a.p)) refuse('proposal_locked', 'A proposal at the vote cannot be withdrawn.');
@@ -722,6 +763,38 @@ async function assemblyTx(db, who, d, systemNow, fresh) {
         entries.push({ [key]: target, t: now });
       } else if (d.on === false && active) active.w = now;
       a[field] = entries.filter(x => !x.w || now - x.w < 4 * DAY);
+    } else if (op === 'endorseMany') {
+      /* endorse several members at once (the Members tab: an alliance's members, or neighbours): the same rules as one at a
+         time, skipping any that cannot be endorsed now; at most the active limit in all */
+      const ids = Array.isArray(d.targets) ? [...new Set(d.targets.filter(x => typeof x === 'string' && x && x.length <= 128))].slice(0, 24) : [];
+      if (!ids.length) throw new HttpsError('invalid-argument', 'Choose the members to endorse.');
+      const entries = a.e || [];
+      let added = 0;
+      for (const target of ids) {
+        if (target === who.uid || entries.some(x => x.i === target && !x.w)) continue;
+        const valid = ctx.records.find(r => r.id === target && r.n.civicAt && r.n.civicAt <= now && (!r.n.asm.o || r.n.asm.j > r.n.asm.o));
+        if (!valid || entries.some(x => x.i === target && now - x.w < DAY)) continue;
+        if (entries.filter(x => !x.w).length >= 24) break;
+        entries.push({ i: target, t: now }); added++;
+      }
+      if (!added) refuse('invalid_target', 'Every one of them is endorsed already, or cannot be endorsed just now.');
+      a.e = entries.filter(x => !x.w || now - x.w < 4 * DAY);
+    } else if (op === 'standing') {
+      /* standing instructions: how the seat votes, by subject, when the member has not voted itself (asmSeatVote) */
+      const si = d.si && typeof d.si === 'object' && !Array.isArray(d.si) ? d.si : null;
+      if (!si) throw new HttpsError('invalid-argument', 'Choose how your seat should vote.');
+      const out = {};
+      for (const [k, v] of Object.entries(si)) { if (!own(ctx.engine.cats, k) || ctx.engine.cats[k].story) continue; if ([1, 0, -1].includes(v)) out[k] = v; }
+      if (Object.keys(out).length) { a.si = out; a.sit = now; } else { delete a.si; delete a.sit; }
+    } else if (op === 'proxy') {
+      /* lending the vote: the seat votes as another player member does, when the member has not voted itself */
+      const target = typeof d.target === 'string' ? d.target : '';
+      if (!target) delete a.px;
+      else {
+        const valid = target !== who.uid && ctx.records.find(r => r.id === target && r.n.civicAt && r.n.civicAt <= now && (!r.n.asm.o || r.n.asm.j > r.n.asm.o));
+        if (!valid) refuse('invalid_target', 'Choose another member of the Assembly to follow.');
+        a.px = { u: target, t: now };
+      }
     } else if (op === 'agenda' || op === 'message' || op === 'paper') {
       if (st.D?.id !== who.uid) refuse('delegate_required', 'Only the current Delegate can do that.');
       if (op === 'paper') paper = await paperName(tx, db, reg, who, mine, d, now);
@@ -761,6 +834,7 @@ async function assemblyTx(db, who, d, systemNow, fresh) {
     const cbMeta = ctx.debate || replyOnBoard || exileOutcome?.replyOnBoard ? await tx.get(db.doc('cb/' + reg)) : null;
     for (const [ref, L] of ctx.pending) tx.set(ref, L);
     for (const [ref, entry] of ctx.book) tx.set(ref, entry);
+    if (ctx.ident) tx.set(db.doc('regionIdentity/' + reg), { ...ctx.ident, at: now }, { merge: true });
     if (ctx.debate) {
       tx.set(db.doc('cb/' + reg + '/posts/' + ctx.debate.dt), debateTopic(reg, ctx.debate, ctx.engine.t0(ctx.debate.c + 1), now));
     }
@@ -931,7 +1005,7 @@ async function newsUpvote(db, who, d) {
 
 /* what civic answers: anything else is refused before it reads a thing. An Assembly action reads every nation of the
    region in its transaction (only a Registered Nation a day old gets that far), so it is paced more closely (functions/pace.js) */
-const ASSEMBLY_ACTS = new Set(['vote', 'propose', 'withdraw', 'endorse', 'support', 'agenda', 'message', 'paper', 'resign', 'rejoin', 'sway']);
+const ASSEMBLY_ACTS = new Set(['vote', 'propose', 'withdraw', 'endorse', 'endorseMany', 'standing', 'proxy', 'support', 'agenda', 'message', 'paper', 'resign', 'rejoin', 'sway']);
 const CIVIC_OPS = new Set(['authorizeSave', 'save', 'carryKey', 'newsComment', 'newsModerate', 'newsReact', 'newsVote', 'newsClick', 'newsUpvote', 'renamed',
   'cbTopic', 'cbReply', 'cbEdit', 'cbDelete', 'cbMod', 'cbPost', 'cbFollow', 'cbReact', 'cbSig', 'topic', 'topicReact', 'state', 'book', 'online', 'chatDelegates', 'xmClock', ...ASSEMBLY_ACTS]);
 

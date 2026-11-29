@@ -104,6 +104,39 @@ test('Proposals, endorsements and Delegate privileges use the same protected ide
   const docs=await db.collection('assemblyRegions/frostmarch/proposals').where('uid','==',a.uid).get();assert.equal(docs.size,1);assert.equal(docs.docs[0].get('status'),'withdrawn');
 });
 
+test('Assembly round three: standing instructions, a lent vote, endorsing at once, decisions for the region and the identity a count sets',async()=>{
+  const reg='mistral',a=await player(true,true,reg),b=await player(true,true,reg),c=await player(true,true,reg);
+  for(const p of [a,b,c])await age(p,10*DAY);
+  let out=await civic(a,{op:'standing',si:{env:1,trade:-1,bogus:1,exilepetition:1,regmotto:0,arms:7}});
+  assert.deepEqual(out.own.si,{env:1,trade:-1,regmotto:0});assert.ok(out.own.sit>0);
+  out=await civic(a,{op:'standing',si:{}});assert.equal(out.own.si,undefined);
+  await assert.rejects(civic(a,{op:'standing',si:[1]}));
+  await rejects(civic(a,{op:'proxy',target:a.uid}),'invalid_target');
+  await rejects(civic(a,{op:'proxy',target:'nobody'}),'invalid_target');
+  out=await civic(a,{op:'proxy',target:b.uid});assert.equal(out.own.px.u,b.uid);
+  const st=await civic(b,{op:'state'});
+  if(st.cur){await civic(b,{op:'vote',cycle:st.c,key:st.cur.k,vote:-1});const v=await civic(a,{op:'state'}),r=v.V.rows.find(x=>x.id===a.uid);assert.equal(r.v,-1);assert.equal(r.vb,'p');assert.equal(r.pf,b.uid);}
+  out=await civic(a,{op:'proxy',target:''});assert.equal(out.own.px,undefined);
+  out=await civic(c,{op:'endorseMany',targets:[a.uid,b.uid,c.uid,'nobody',a.uid]});
+  assert.deepEqual(out.own.e.filter(e=>!e.w).map(e=>e.i).sort(),[a.uid,b.uid].sort());
+  await rejects(civic(c,{op:'endorseMany',targets:[a.uid]}),'invalid_target');
+  await assert.rejects(civic(c,{op:'endorseMany',targets:[]}));
+  await rejects(civic(a,{op:'propose',title:'Under One Banner',body:'One flag for the region.',category:'regbanner',strength:1,banner:'nobody'}),'invalid_target');
+  await assert.rejects(civic(a,{op:'propose',title:'Founders Day',body:'A day for the region.',category:'regday',strength:0,month:2,day:30}));
+  out=await civic(a,{op:'propose',title:'Founders Day',body:'A day for the region.',category:'regday',strength:1,month:3,day:21});
+  assert.deepEqual(out.own.p.dy,{m:3,d:21});assert.equal(out.own.p.g,0,'a decision for the region has no strength');
+  out=await civic(b,{op:'propose',title:'Under One Banner',body:'One flag for the region.',category:'regbanner',strength:0,banner:a.uid});
+  assert.equal(out.own.p.bf,a.uid);assert.equal(out.own.p.bfn,a.uid);
+  /* a motto passed in the last cycle: the three members voted for it; the callable closes the count and sets the motto */
+  const root=db.doc('assemblyRegions/'+reg),prev=st.c-1,t0=st.t0-3*DAY,L={c:prev,k:'motto-test',ti:'Steady as the Hills',tx:'A motto for the region.',cat:'regmotto',g:0,by:a.uid,bn:'A',w:'s',lt:t0+1000};
+  await db.doc(root.path+'/cycles/'+prev).set(L);
+  for(const p of [a,b,c]){const ref=db.doc(root.path+'/actors/'+p.uid),rec=(await ref.get()).get('record');await ref.update({record:{...rec,v:[...(rec.v||[]),{c:prev,k:L.k,v:1,t:t0+DAY}]}});}
+  await root.set({rev:st.c+5000},{merge:true});
+  const closed=await civic(a,{op:'state'}),fin=closed.locks.find(x=>x.k==='motto-test');assert.ok(fin.f);assert.equal(fin.ok,1);
+  const id=(await db.doc('regionIdentity/'+reg).get()).data();assert.equal(id.mo.x,'Steady as the Hills');assert.equal(id.mo.c,prev);assert.equal(id.mo.by,a.uid);
+  const book=(await db.doc(root.path+'/asmBook/'+prev).get()).data();assert.deepEqual(book.bk,undefined);assert.equal(book.vm[a.uid],1);
+});
+
 test('Bans, moderation and disabled regions block sensitive actions at the backend',async()=>{
   const r=await player(true,true);
   await db.doc('mod/'+r.uid).set({hidden:true});const observer=await player();assert.ok(!(await civic(observer,{op:'state'})).recs.some(x=>x.id===r.uid));assert.equal((await civic(r,{op:'state'})).account.eligible,false);await rejects(civic(r,proposal),'moderated');
