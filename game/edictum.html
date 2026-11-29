@@ -4249,6 +4249,41 @@ button.fp-cell-in:hover{border-color:var(--ink-3);background:var(--sheet-2);--fp
 .asm-fxbox{margin:18px 0 0;padding:12px 14px;background:var(--sheet-2);border:1px solid var(--rule);border-radius:3px}
 .asm-fxbox .lbl{display:block;margin-bottom:8px}
 .asm-fxbox .hint{margin-top:8px}
+.asm-you{margin:12px 0 0;padding:12px 14px;border:1px dashed var(--rule-2);border-radius:3px}
+.asm-you .lbl{display:block;margin-bottom:6px}
+.asm-you-l{list-style:none;margin:0 0 4px;padding:0;display:grid;gap:4px}
+.asm-you-l li{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:baseline}
+.asm-you-l .up{color:var(--up);font:600 12px/1 var(--f-mono)}.asm-you-l .down{color:var(--down);font:600 12px/1 var(--f-mono)}
+.asm-adv{margin:12px 0 0;padding:12px 14px;background:var(--sheet-2);border-left:3px solid var(--accent);border-radius:3px}
+.asm-adv p{margin:0 0 6px}.asm-adv-q{font-style:italic}
+.asm-cases{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px}
+.asm-case-l{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}
+.asm-case-l li{display:flex;gap:8px;align-items:flex-start}
+.asm-vb{display:block;font-size:12px}
+.asm-seatl{margin-top:8px}
+.asm-strip{margin:0 0 12px;padding:10px 12px;border:1px solid var(--rule-2);border-radius:3px;background:var(--sheet)}
+.asm-strip-t{margin:0 0 8px}
+.asm-strip-b{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.notif-pop .asm-strip{margin:8px 12px}
+.asm-rbox .asm-strip{margin:12px 0 0}
+.asm-sr-b{margin-top:16px}
+.asm-si-l{list-style:none;margin:6px 0 12px;padding:0;display:grid;gap:6px 28px;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr))}
+.asm-si-l li{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between}
+.asm-si-seg .seg-b{padding:4px 8px;font-size:13px}
+.asm-bulk{margin:10px 0 12px;align-items:center;flex-wrap:wrap}
+.asm-sug{margin:14px 0 0}
+.asm-sug-l{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:10px}
+.asm-sug-l li{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;padding:10px 12px;border:1px solid var(--rule);border-radius:3px}
+.asm-sug-l p{margin:0 0 4px}
+.asm-total{margin:10px 0 14px;padding:10px 12px;background:var(--sheet-2);border-radius:3px}
+.asm-id{display:flex;gap:14px;align-items:center;margin:10px 0 0}
+.asm-id-flag{margin:0}.asm-id-flag svg{width:72px;height:auto;display:block;border:1px solid var(--rule)}
+.asm-id-mo{font-style:italic;font-size:1.1em;margin:0 0 4px}
+.asm-id-fl{display:flex;flex-direction:column;gap:4px}
+.asm-id-t p{margin:0 0 4px}
+.asm-rdfx .asm-id-flag{margin-bottom:8px}
+.asm-dy .name-row input{max-width:6em}
+@media (max-width:600px){.asm-cases{grid-template-columns:1fr}.asm-id{flex-direction:column;align-items:flex-start}.asm-sug-l li{flex-direction:column}}
 .asm-fx{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
 .asm-fx li{font:500 12.5px/1.25 var(--f-mono);padding:5px 8px;border:1px solid var(--rule-2);border-radius:3px;color:var(--ink-2);background:var(--sheet)}
 .asm-fx li.up{color:var(--up);border-color:var(--up)}
@@ -25223,7 +25258,7 @@ function npcVerdict(id,g,r){
   const spare=E.sup[r[0]][j]-E.dem[r[0]][j];
   if(spare<r[1]-1e-9)return {ok:false,why:spare<0.05?`${nm} has no ${resName(r[0])} to spare.`:`${nm} can spare only ${fmtAmt(spare)} ${resName(r[0])} a day.`};
   if(E.ratio[g[0]][j]>1.3)return {ok:false,why:`${nm} already has more ${resName(g[0])} than it needs.`};
-  const want=Math.ceil(r[1]*E.price[r[0]]*0.9/E.price[g[0]]*cuTradeQuote(myId(),id).factor*(typeof asmMarkTrade==='function'?asmMarkTrade(myId()):1)*(typeof famDeal==='function'?famDeal(S.nation,id):1)*2)/2;
+  const want=Math.ceil(r[1]*E.price[r[0]]*0.9/E.price[g[0]]*cuTradeQuote(myId(),id).factor*(typeof asmMarkTrade==='function'?asmMarkTrade(myId()):1)*(typeof asmBoonTrade==='function'?asmBoonTrade(myId()):1)*(typeof famDeal==='function'?famDeal(S.nation,id):1)*2)/2;
   if(g[1]<want-1e-9)return {ok:false,why:`${nm} wants at least ${fmtAmt(want)} ${resName(g[0])} a day for that.`};
   return {ok:true,why:`${nm} would accept this deal.`};
 }
@@ -25391,7 +25426,7 @@ const TR_DAY=864e5,TR_ENDS=[[0,'No end date'],[7,'7 days'],[30,'30 days']];
 const TR_X_COST=40,TR_X_MAX=2,TR_X_DAYS=7;
 function trXSlots(n,now){now=now||Date.now();return ((n&&n.trX)||[]).filter(t=>Number.isFinite(t)&&t>now);}
 function trEndsIn(e){const d=Math.max(0,Math.ceil((e-Date.now())/TR_DAY));return d<=1?'ends within a day':`ends in ${d} days`;}
-function npcWant(id,g,r){const E=economy();return Math.ceil(r[1]*E.price[r[0]]*0.9/E.price[g[0]]*cuTradeQuote(myId(),id).factor*(typeof asmMarkTrade==='function'?asmMarkTrade(myId()):1)*(typeof famDeal==='function'?famDeal(S.nation,id):1)*2)/2;}
+function npcWant(id,g,r){const E=economy();return Math.ceil(r[1]*E.price[r[0]]*0.9/E.price[g[0]]*cuTradeQuote(myId(),id).factor*(typeof asmMarkTrade==='function'?asmMarkTrade(myId()):1)*(typeof asmBoonTrade==='function'?asmBoonTrade(myId()):1)*(typeof famDeal==='function'?famDeal(S.nation,id):1)*2)/2;}
 function rentSlot(){
   const n=clone(S.nation),now=Date.now(),st=stockNow(n,now),x=trXSlots(n,now);
   if(x.length>=TR_X_MAX){S.tradeMsg=`You already rent ${TR_X_MAX} extra slots.`;render();return;}
@@ -28096,7 +28131,7 @@ function notifPanel(now){
   if(!S.notifOpen)return '';
   const {pin,ev}=notifItems(now),prev=S.notifPrev||0;
   const row=(x,pinned)=>`<li class="nt-item${pinned?' pin':''}${(pinned?!!(S.notifPin&&S.notifPin.has(pinSig(x))):x.t>prev&&!x.read)?' new':''}"><button class="nt" data-act="nt-go" data-v="${x.go}" data-peer="${esc(x.peer||'')}"${x.dl?` data-dl="${esc(x.dl)}"`:''}${x.cb?` data-cb="${esc(x.cb)}"`:''}${x.rc?` data-rc="${esc(x.rc)}"`:''}${x.fk?` data-fk="${esc(x.fk)}"`:''}${x.nw?` data-nw="${esc(x.nw)}"`:''}${x.cx?` data-cx="${esc(x.cx)}" data-cxt="${esc(x.tab||'')}" data-cxa="${esc(x.at||'')}"`:''}><span class="nt-k">${NOTIF_K[x.k]||x.kl||'Notice'}${pinned?'':' · '+rel(x.t)}</span><span class="nt-x">${esc(x.txt)}</span></button>${rewardLinksHTML(x.links)}</li>`;
-  return `<div class="notif-pop" role="dialog" aria-label="Notifications"><div class="np-h"><b>Notifications</b><button class="linkish small" data-act="notif">Close</button></div>
+  return `<div class="notif-pop" role="dialog" aria-label="Notifications"><div class="np-h"><b>Notifications</b><button class="linkish small" data-act="notif">Close</button></div>${asmStrip('bell',now)}
     ${pin.length?`<ul class="nts">${pin.map(x=>row(x,true)).join('')}</ul>`:''}
     ${ev.length?`<ul class="nts">${ev.map(x=>row(x,false)).join('')}</ul>`:(pin.length?'':'<p class="hint np-empty">Nothing yet. Wars, trade, messages, matters in your cities, milestones and finished buildings will appear here.</p>')}
   </div>`;
@@ -31057,7 +31092,7 @@ function tallyScan(n,old,now){
   /* the Regional Assembly: sessions on record, the player's own motions passed, terms as Delegate */
   {const hs=h=>h.r+'|'+h.c,oh=sigs(old&&old.asm&&old.asm.h,hs),me=myId();
    for(const h of (n.asm&&n.asm.h)||[]){if(oh.has(hs(h)))continue;bump('asm:res',h.f);if(h.ok&&h.by===me)bump('asm:mine',h.f);
-     if(h.mv!==undefined){bump('asm:vote',h.f);if(h.mx)bump('asm:why',h.f);if(h.ok&&h.mv===-1)bump('asm:opp',h.f);}if(h.ok&&h.rp&&h.by===me)bump('asm:rep',h.f);
+     if(h.mv!==undefined&&!h.mb){bump('asm:vote',h.f);if(h.mx)bump('asm:why',h.f);if(h.ok&&h.mv===-1)bump('asm:opp',h.f);}if(h.ok&&h.rp&&h.by===me)bump('asm:rep',h.f);
      if(h.ok&&h.tg&&asmTg(h.cat)){const c=asmTg(h.cat)==='c';if(h.tg===me)bump(c?'asm:lau':'asm:cen',h.f);if(h.by===me)bump(c?'asm:prs':'asm:reb',h.f);}}
    const ds=d=>d.t+'|'+d.r,od=sigs(old&&old.asm&&old.asm.d,ds);for(const d of (n.asm&&n.asm.d)||[])if(d.on&&!od.has(ds(d)))bump('asm:del',d.t);}
   /* decisions, by topic */
@@ -35852,8 +35887,20 @@ const ASM_CATS={
      in the rulebook; a passed one marks the nation named for a week (asmMarks) */
   commend:{n:'A commendation',m:{},s:{},tg:'c'},
   condemn:{n:'A condemnation',m:{},s:{},tg:'x'},
-  exilepetition:{n:'Recognition of a government in exile',m:{},s:{},story:1}
+  exilepetition:{n:'Recognition of a government in exile',m:{},s:{},story:1},
+  /* three decisions for the region itself (rd; Assembly round three, 29 Nov 2026): its motto (the title is the motto),
+     its banner (bf: the nation of the region whose flag it flies) and its day (dy: {m, d}). Like a commendation, no effect
+     on the members and never in the rulebook; a passed one sets the region's identity (functions/civic.js,
+     regionIdentity/<region>) */
+  regmotto:{n:'A region motto',m:{},s:{},rd:'mo'},
+  regbanner:{n:'A region banner',m:{},s:{},rd:'fl'},
+  regday:{n:'A region day',m:{},s:{},rd:'dy'}
 };
+const asmRd=cat=>{const C=ASM_CATS[cat];return C&&C.rd||'';};
+/* a region day as words: 12 April */
+const ASM_MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const asmDyOk=dy=>!!(dy&&Number.isInteger(dy.m)&&Number.isInteger(dy.d)&&dy.m>=1&&dy.m<=12&&dy.d>=1&&new Date(Date.UTC(2027,dy.m-1,dy.d)).getUTCMonth()===dy.m-1);
+const asmDyWords=dy=>asmDyOk(dy)?dy.d+' '+ASM_MONTHS[dy.m-1]:'';
 for(const k of Object.keys(ASM_CATS))if(ASM_CATS[k].p&&!POLICIES[ASM_CATS[k].p])delete ASM_CATS[k].p;
 /* what a computer nation tables when no member has proposed anything */
 const ASM_RES=[
@@ -36028,14 +36075,37 @@ function asmNpcScore(x,R,c){
      neighbours well enough (affinity about 75), so a commendation of one leans for and a condemnation against */
   if(C.tg){if(R.tg===x.id)return C.tg==='c'?9:-9;const t=asmNpcOf(R.tg)||(S.world&&S.world[R.tg]);if(!t||!t.s)return 0;
     let a=70;try{a=affinity(src,t);}catch(err){a=70;}return C.tg==='c'?(a-70)/8:(62-a)/8;}
+  /* a decision for the region: by how much this one likes the nation behind it (the banner's nation, or the proposer) */
+  if(C.rd){const id=C.rd==='fl'?R.bf:R.by;if(id===x.id)return 9;const t=asmNpcOf(id)||(S.world&&S.world[id]);if(!t||!t.s)return 0;
+    let a=70;try{a=affinity(src,t);}catch(err){a=70;}return (a-66)/8;}
   for(const k of Object.keys(e)){if(k==='b'||!(k in src.s))continue;const w=(src.s[k]-50)/50;sc+=e[k]*(k==='tax'?w*0.5:w);}
   if(R.g&&C.p){const pl=B?B.pol:Object.keys(x.policies||{});if(pl.includes(C.p))sc+=1.5;else if(conflictsOf(C.p).some(q=>pl.includes(q)))sc-=2.5;}
   /* a repeal takes away what its resolution gave: a nation that liked the one dislikes the other */
   return R.rp?-sc:sc;
 }
+/* now and then (one cycle in ASM_NPC_RD) a computer nation tables a decision for the region instead: a motto or a day */
+const ASM_NPC_RD=9;
+const ASM_RD_RES=[
+  {c:'regmotto',ti:'Steady as the Hills',tx:'A motto for the whole region, to be carved over every town hall door and quietly ignored by every committee.'},
+  {c:'regmotto',ti:'Many Flags, One Weather',tx:'Whatever divides us, it rains on all of us equally. Let the motto say so.'},
+  {c:'regmotto',ti:'We Meet Halfway',tx:'A motto for a region that argues about everything and agrees, eventually, over soup.'},
+  {c:'regmotto',ti:'Neighbours First',tx:'Before treaties, before tariffs, before the Games: the people next door.'},
+  {c:'regmotto',ti:'Patience, Then Progress',tx:'The Assembly takes three days over everything. The motto should be honest about it.'},
+  {c:'regday',ti:'Founders’ Day',dy:{m:3,d:21},tx:'One day a year when every nation of the region remembers the surveyors who first drew its borders, and forgives them.'},
+  {c:'regday',ti:'The Day of Open Doors',dy:{m:6,d:14},tx:'Embassies, town halls and the better kitchens open to every neighbour for a day.'},
+  {c:'regday',ti:'Harvest Accord Day',dy:{m:9,d:23},tx:'A shared holiday at the end of the harvest, with a regional pie contest the Assembly will regret.'},
+  {c:'regday',ti:'Lantern Night',dy:{m:12,d:1},tx:'On the first night of December every member lights a lantern in its capital, and the region looks lovely from the moon.'}
+];
+function asmNpcRd(c){
+  if(!NPC_NATIONS.length||hash(REG.id+':asmrd:'+c)%ASM_NPC_RD)return null;
+  const R=ASM_RD_RES[hash(REG.id+':asmrdk:'+c)%ASM_RD_RES.length],pool=NPC_NATIONS.filter(x=>!(x.founded&&x.founded>asmT0(c)));if(!pool.length)return null;
+  const by=pool[hash(REG.id+':asmrdby:'+c)%pool.length];
+  return Object.assign({c,k:'npc~'+REG.id+'~'+c,ti:R.ti,tx:R.tx,cat:R.c,g:0,by:by.id,bn:by.name,w:'n',lt:0},R.dy?{dy:{m:R.dy.m,d:R.dy.d}}:{});
+}
 function asmNpcRes(c,recs){
   const L=ASM_RES.length;if(!L||!NPC_NATIONS.length)return null;
   const lau=asmNpcLaud(c,recs);if(lau)return lau;
+  const rd=asmNpcRd(c);if(rd)return rd;
   const b=Math.floor(c/L),R=ASM_RES[asmPerm(L,hash(REG.id+':asmres:'+b))[c-b*L]];
   let by=NPC_NATIONS[0],bs=-Infinity;for(const x of NPC_NATIONS){if(x.founded&&x.founded>asmT0(c))continue;const s=asmNpcScore(x,R,c);if(s>bs){bs=s;by=x;}}
   return {c,k:'npc~'+REG.id+'~'+c,ti:R.ti,tx:R.tx,cat:R.c,g:R.g,by:by.id,bn:by.name,w:'n',lt:0};
@@ -36050,7 +36120,8 @@ function asmPickRaw(c,recs,ex){
     /* nor one naming a nation it may no longer name: gone from the region, or already wearing that mark */
     if(asmTg(p.c)&&asmTgWhy(p.tg,asmTg(p.c),recs,t0,r.id,asmLocks(recs)))continue;
     cands.push({r,p,k});}
-  const res=(x,w)=>Object.assign({c,k:x.k,ti:x.p.ti,tx:x.p.tx,cat:x.p.c,g:x.p.g,by:x.r.id,bn:x.r.n.name,w,lt:0},x.p.rp?{rp:x.p.rp,rt:x.p.rt||''}:{},x.p.tg?{tg:x.p.tg,tn:x.p.tn||''}:{});
+  const res=(x,w)=>Object.assign({c,k:x.k,ti:x.p.ti,tx:x.p.tx,cat:x.p.c,g:x.p.g,by:x.r.id,bn:x.r.n.name,w,lt:0},x.p.rp?{rp:x.p.rp,rt:x.p.rt||''}:{},x.p.tg?{tg:x.p.tg,tn:x.p.tn||''}:{},
+    x.p.bf&&asmRd(x.p.c)==='fl'?{bf:x.p.bf,bfn:x.p.bfn||''}:{},asmRd(x.p.c)==='dy'&&asmDyOk(x.p.dy)?{dy:{m:x.p.dy.m,d:x.p.dy.d}}:{});
   if(!cands.length)return asmNpcRes(c,recs);
   const D=asmDel(recs,t0),ag=D&&asmA(D.r.n)&&asmA(D.r.n).a;
   if(ag&&ag.c===c&&ag.t<t0){const hit=cands.find(x=>x.k===ag.k);if(hit)return res(hit,'d');}
@@ -36088,10 +36159,34 @@ function asmSwayPick(L,c,T,v){
   return NPC_NATIONS.filter(x=>x.id!==L.by).map(x=>({x,nv:asmNpcVote(x,L,c)})).filter(o=>o.nv.t>T&&o.nv.v!==v)
     .sort((a,b)=>v*(b.nv.sc-a.nv.sc)||(a.x.id<b.x.id?-1:1)).slice(0,2).map(o=>o.x.id);
 }
+/* ── a seat that votes without its member (Assembly round three, 29 Nov 2026) ──
+   A member's own vote always wins. Failing that, a member that lends its vote (asm.px {u, t}) votes as the member it
+   follows voted (that member's own vote, else its standing instruction; never further along, so lending cannot go round
+   in a circle); failing that, its own standing instruction on the subject (asm.si {cat: 1|0|-1}, set at asm.sit; a
+   repeal turns it round: for a subject is against its repeal); failing that, a member on holiday (n.away) abstains.
+   vb on a row: 'p' lent, 's' standing instruction, 'h' holiday; pf: the member followed. Kept by the server like votes
+   (functions/civic.js, standing and proxy), so every viewer counts the same */
+const ASM_SI_KEYS=()=>Object.keys(ASM_CATS).filter(k=>!ASM_CATS[k].story);
+function asmSiOf(a,L){const si=a&&a.si;if(!si||typeof si!=='object'||!L)return null;const C=ASM_CATS[L.cat];if(!C||C.story)return null;const v=si[L.cat];if(![1,0,-1].includes(v))return null;return L.rp?(v?-v:0):v;}
+function asmOwnVote(a,L,c,T){const t0=asmT0(c),t1=asmT0(c+1);return a&&Array.isArray(a.v)?a.v.find(x=>x.c===c&&x.k===L.k&&x.t>=t0&&x.t<t1&&x.t<=T)||null:null;}
+function asmSiVote(a,L,c,T){const v=asmSiOf(a,L);if(v===null)return null;const t=Math.max(asmT0(c),Number(a.sit)||0);return t<=T&&t<asmT0(c+1)?{v,t}:null;}
+const asmAwayAt=(n,T)=>{const w=n&&n.away;return !!(w&&typeof w.a==='number'&&typeof w.b==='number'&&T>=w.a&&T<w.b);};
+function asmSeatVote(r,L,c,recs,T){
+  const a=asmA(r.n),t0=asmT0(c),t1=asmT0(c+1),Tm=Math.min(T,t1-1),own=asmOwnVote(a,L,c,T);
+  if(own)return {v:own.v,t:own.t,x:own.x,vb:''};
+  const px=a&&a.px;
+  if(px&&typeof px.u==='string'&&px.u!==r.id){const f=recs.find(x=>x.id===px.u);
+    if(f&&asmMemberAt(f.n,Tm)){const fa=asmA(f.n),fv=asmOwnVote(fa,L,c,T)||asmSiVote(fa,L,c,T);
+      if(fv){const t=Math.max(fv.t,Number(px.t)||0);if(t<=T&&t<t1)return {v:fv.v,t,vb:'p',pf:f.id};}}}
+  const sv=asmSiVote(a,L,c,T);if(sv)return {v:sv.v,t:sv.t,vb:'s'};
+  if(asmAwayAt(r.n,Tm))return {v:0,t:Math.max(t0,r.n.away.a),vb:'h'};
+  return null;
+}
 function asmTally(L,c,recs,T,D){
   const t0=asmT0(c),t1=asmT0(c+1),Tm=Math.min(T,t1-1),rows=[],sw=asmSways(recs,L,c);let y=0,no=0,shown=0;
-  for(const r of recs){if(!asmMemberAt(r.n,Tm))continue;const a=asmA(r.n),v=a&&a.v?a.v.find(x=>x.c===c&&x.k===L.k&&x.t>=t0&&x.t<t1&&x.t<=T):null;
+  for(const r of recs){if(!asmMemberAt(r.n,Tm))continue;const v=asmSeatVote(r,L,c,recs,T);
     const del=!!(D&&D.id===r.id),w=del?asmDW(D.k):1,row={id:r.id,n:r.n,me:!!r.me,v:v?v.v:0,t:v?v.t:0,w,del};if(v&&v.x)row.x=asmClean(v.x,ASM_WHY);
+    if(v&&v.vb){row.vb=v.vb;if(v.pf)row.pf=v.pf;}
     rows.push(row);if(v){if(v.v>0)y+=w;else if(v.v<0)no+=w;}}
   for(const x of NPC_NATIONS){if(x.founded&&x.founded>t0)continue;let nv=asmNpcVote(x,L,c);const s=sw.get(x.id);if(s&&s.t<nv.t)nv={...nv,v:s.v};const on=nv.t<=T;if(on)shown++;rows.push({id:x.id,n:x,npc:true,v:on?nv.v:null,t:nv.t,w:ASM_NPC_W,...(s&&s.ex&&s.t<nv.t?{sw:s.by}:{})});if(on){if(nv.v>0)y+=ASM_NPC_W;else if(nv.v<0)no+=ASM_NPC_W;}}
   y=Math.round(y*100)/100;no=Math.round(no*100)/100;
@@ -36107,7 +36202,7 @@ function asmBookMax(c){let p=false;try{p=!!asmBookPlus(c);}catch(e){p=false;}ret
    takes its resolution out (r). A finished cycle's lock keeps the book as it left it (bk) and what went (bx). */
 function asmBookStep(bk,L){
   let b=Array.isArray(bk)?bk.slice():[];const bx=[];
-  if(!L||!L.f||!L.ok||!L.k||asmTg(L.cat)||ASM_CATS[L.cat]?.story)return {bk:b,bx};
+  if(!L||!L.f||!L.ok||!L.k||asmTg(L.cat)||asmRd(L.cat)||ASM_CATS[L.cat]?.story)return {bk:b,bx};
   if(L.rp){const i=b.findIndex(e=>e.k===L.rp);if(i>=0){bx.push({k:b[i].k,ti:b[i].ti,w:'r'});b.splice(i,1);}return {bk:b,bx};}
   for(const e of b)if(e.cat===L.cat)bx.push({k:e.k,ti:e.ti,w:'s'});
   b=b.filter(e=>e.cat!==L.cat);
@@ -36195,12 +36290,13 @@ function asmPrune(a,now,c){
   if(a.a&&a.a.c<c)delete a.a;
   for(const k of ['e','s','v','f'])if(Array.isArray(a[k])&&!a[k].length)delete a[k];
 }
-const asmLockOf=(L,now)=>Object.assign({c:L.c,k:L.k,ti:L.ti,tx:L.tx,cat:L.cat,g:L.g?1:0,by:L.by,bn:L.bn,w:L.w,lt:L.lt||now},L.rp?{rp:L.rp,rt:L.rt||''}:{},L.tg?{tg:L.tg,tn:L.tn||''}:{},L.dt?{dt:L.dt}:{});
+const asmLockOf=(L,now)=>Object.assign({c:L.c,k:L.k,ti:L.ti,tx:L.tx,cat:L.cat,g:L.g?1:0,by:L.by,bn:L.bn,w:L.w,lt:L.lt||now},L.rp?{rp:L.rp,rt:L.rt||''}:{},L.tg?{tg:L.tg,tn:L.tn||''}:{},L.bf?{bf:L.bf,bfn:L.bfn||''}:{},L.dy?{dy:{m:L.dy.m,d:L.dy.d}}:{},L.dt?{dt:L.dt}:{});
 /* what a member reads once a resolution is decided */
 function asmResultText(h,n,bound){
   const t=`“${h.ti}”`,sc=`${asmVotes(h.ok?h.y:h.n)} to ${asmW(h.ok?h.n:h.y)}`;
   if(h.cat==='exilepetition')return h.ok?`The Assembly passed ${t}, ${sc}. The server grants Free Haalesh its seven-hex homeland. The rulebook and members’ laws stay as they were.`:`The Assembly rejected ${t}, ${sc}. No nation is created and no borders change.`;
   if(h.tg&&asmTg(h.cat))return asmMarkResult(h,n);
+  if(asmRd(h.cat))return h.ok?`The Assembly passed ${t}, ${sc}: ${asmRdWhat(h)}.`:`The Assembly rejected ${t}, ${sc}. The region stays as it was.`;
   if(!h.ok)return `The Assembly rejected ${t}, ${sc}. Nothing changes.`;
   if(h.rp)return `The Assembly passed ${t}, ${sc}: “${h.rt||'the resolution'}” leaves the rulebook${h.m?`, and what it asked of ${n.name} is lifted`:''}.`;
   if(!h.m)return `The Assembly passed ${t}, ${sc}. ${n.name} is not a member, so it is not bound.`;
@@ -36262,11 +36358,12 @@ COMMIT_HOOKS.push((n,old,now)=>{
   for(let c=from;c<st.c;c++){
     if(asmT0(c+1)<=arr||a.h.some(h=>h.r===REG.id&&h.c===c))continue;
     const O=asmFinal(c,st.recs,st.L);if(!O)continue;
-    const mem=asmMemberAt(n,asmT0(c+1)-1),mv=mem?(a.v||[]).find(v=>v.c===c&&v.k===O.k):null;
+    const mem=asmMemberAt(n,asmT0(c+1)-1),mv=mem?asmHookVote(a,O,c,st):null;
     const e={c,r:REG.id,k:O.k,ti:O.ti,tx:O.tx||'',cat:O.cat,g:O.g?1:0,by:O.by,bn:O.bn,w:O.w||'n',lt:O.lt||now,y:O.y,n:O.n,ok:O.ok?1:0,f:O.f||now,at:now,m:mem?1:0};
     if(O.rp){e.rp=O.rp;if(O.rt)e.rt=asmClean(O.rt,ASM_TI);}
     if(O.tg&&asmTg(O.cat)){e.tg=O.tg;e.tn=asmClean(O.tn,40);}
-    if(mv&&[-1,0,1].includes(mv.v)){e.mv=mv.v;if(mv.x)e.mx=1;}
+    if(asmRd(O.cat)){if(O.bf){e.bf=O.bf;e.bfn=asmClean(O.bfn,40);}if(asmDyOk(O.dy))e.dy={m:O.dy.m,d:O.dy.d};}
+    if(mv&&[-1,0,1].includes(mv.v)){e.mv=mv.v;if(mv.x&&!mv.vb)e.mx=1;if(mv.vb)e.mb=mv.vb;}
     asmCount(a,c,mem,!!mv);
     a.h.push(e);a.h.sort((x,y)=>x.c-y.c);rec.push(e);
   }
@@ -36318,6 +36415,7 @@ NORM_HOOKS.push((n,d)=>{
     const o={c:x.c,k:x.k,ti,tx:asmClean(x.tx,ASM_TX),cat:x.cat,g:x.g?1:0,by:asmIdOk(x.by)?x.by:'',bn:asmClean(x.bn,40),w:['d','s','n'].includes(x.w)?x.w:'n',lt:tm(x.lt)?x.lt:0};
     if(asmKeyOk(x.rp)){o.rp=x.rp;const rt=asmClean(x.rt,ASM_TI);if(rt)o.rt=rt;}
     if(asmTg(o.cat)&&asmIdOk(x.tg)){o.tg=x.tg;o.tn=asmClean(x.tn,40);}
+    if(asmRd(o.cat)){if(asmIdOk(x.bf)){o.bf=x.bf;o.bfn=asmClean(x.bfn,40);}if(asmDyOk(x.dy))o.dy={m:x.dy.m,d:x.dy.d};}
     if(typeof x.dt==='string'&&/^[A-Za-z0-9]{20}$/.test(x.dt))o.dt=x.dt;
     if(needLt&&(o.lt<asmT0(o.c)||o.lt>=asmT0(o.c+1)))return null;if(!o.by)return null;return o;};
   const o={};
@@ -36325,7 +36423,7 @@ NORM_HOOKS.push((n,d)=>{
     Object.assign(r,{r:h.r,y:num(h.y,0,1000),n:num(h.n,0,1000),ok:h.ok?1:0,f:h.f,at:tm(h.at)?h.at:h.f,m:h.m?1:0});
     if(typeof h.pn==='string'&&/^(law|had|x:[A-Za-z]{1,40})$/.test(h.pn))r.pn=h.pn;if(!r.tx)delete r.tx;
     /* the nation's own vote (mv), whether it gave a reason (mx) and the census before and after (dx [stat, from, to]) */
-    if([-1,0,1].includes(h.mv))r.mv=h.mv;if(h.mx)r.mx=1;
+    if([-1,0,1].includes(h.mv))r.mv=h.mv;if(h.mx)r.mx=1;if(['p','s','h'].includes(h.mb))r.mb=h.mb;
     if(Array.isArray(h.dx)){const dx=h.dx.filter(x=>Array.isArray(x)&&STATS[x[0]]&&typeof x[1]==='number'&&typeof x[2]==='number').slice(0,8).map(x=>[x[0],num(x[1],0,100),num(x[2],0,100)]);if(dx.length)r.dx=dx;}
     if(asmKeyOk(h.k)){if(!tm(h.lt))r.lt=r.f;}else{delete r.k;delete r.lt;delete r.w;}return r;}).filter(Boolean).slice(-ASM_HMAX);
   if(tm(a.st))o.st=a.st;
@@ -36362,11 +36460,13 @@ function asmEndorse(id,on){return civicAction({op:'endorse',target:id,on});}
 function asmSupport(k,on){return civicAction({op:'support',key:k,on});}
 /* a vote, with the reason typed beside it (sent each time, so the reason can change with the vote) */
 function asmVote(v){
-  const st=asmState(),el=document.getElementById('asm-why'),why=asmClean(el?el.value:(S.asmWhy||''),ASM_WHY);
-  return civicAction({op:'vote',vote:v,cycle:st.c,key:st.cur&&st.cur.k,why}).then(ok=>{if(ok){S.asmWhy=null;render();}return ok;});
+  const st=asmState(),el=document.getElementById('asm-why'),mine=st.V&&st.V.rows.find(r=>r.me),why=asmClean(el?el.value:S.asmWhy!=null?S.asmWhy:(mine&&!mine.vb&&mine.x)||'',ASM_WHY);
+  return civicAction({op:'vote',vote:v,cycle:st.c,key:st.cur&&st.cur.k,why}).then(ok=>{if(ok){S.asmWhy=null;render();}else if(S.view!=='assembly'&&S.asmMsg)toast(S.asmMsg);return ok;});
 }
 function asmDraftProblem(d){
   if(!d.rp&&!ASM_CATS[d.cat])return 'Choose a category.';
+  if(!d.rp&&!S.asmEdit&&asmRd(d.cat)==='fl'&&!d.bf)return 'Choose the nation whose flag the region should fly.';
+  if(!d.rp&&!S.asmEdit&&asmRd(d.cat)==='dy'&&!asmDyOk({m:+d.dm,d:+d.dd}))return 'Choose a day of the year: a day and a month.';
   if(!d.rp&&asmTg(d.cat)&&!S.asmEdit){if(!d.tg)return 'Choose the nation the resolution names.';const st=asmState(),why=asmTgWhy(d.tg,asmTg(d.cat),st.recs,Date.now(),myId(),st.L);if(why)return why;}
   const ti=asmClean(d.ti,ASM_TI),tx=asmClean(d.tx,ASM_TX);
   if(ti.length<4)return 'Give the proposal a title of at least four characters.';
@@ -36375,8 +36475,8 @@ function asmDraftProblem(d){
 }
 function asmSubmit(){
   const d=S.asmDraft||{},problem=asmDraftProblem(d);if(problem){S.asmErr=problem;render();return;}
-  const mk=!d.rp&&asmTg(d.cat);
-  return civicAction(Object.assign({op:'propose',title:d.ti,body:d.tx,category:d.cat,strength:d.g&&!mk?1:0,edit:!!S.asmEdit},d.rp&&!S.asmEdit?{repeal:d.rp}:{},mk&&!S.asmEdit?{target:d.tg}:{})).then(ok=>{if(ok){S.asmDraft=null;S.asmEdit=false;S.asmErr='';render();}});
+  const mk=!d.rp&&asmTg(d.cat),rd=!d.rp&&asmRd(d.cat);
+  return civicAction(Object.assign({op:'propose',title:d.ti,body:d.tx,category:d.cat,strength:d.g&&!mk&&!rd?1:0,edit:!!S.asmEdit},d.rp&&!S.asmEdit?{repeal:d.rp}:{},mk&&!S.asmEdit?{target:d.tg}:{},rd==='fl'&&!S.asmEdit?{banner:d.bf}:{},rd==='dy'&&!S.asmEdit?{month:+d.dm,day:+d.dd}:{})).then(ok=>{if(ok){S.asmDraft=null;S.asmEdit=false;S.asmErr='';render();}});
 }
 function asmWithdraw(){return civicAction({op:'withdraw'});}
 function asmAgenda(k){return civicAction({op:'agenda',key:k});}
@@ -36391,15 +36491,29 @@ document.addEventListener('click',e=>{
   if(act==='asm-sup'){asmSupport(el.dataset.k,true);return;}
   if(act==='asm-unsup'){asmSupport(el.dataset.k,false);return;}
   if(act==='asm-vote'){asmVote(+el.dataset.v||0);return;}
+  if(act==='asm-vote-adv'){asmVote(+el.dataset.v||0);return;}
+  if(act==='asm-end-many'){const ids=String(el.dataset.ids||'').split(',').filter(Boolean);if(ids.length)civicAction({op:'endorseMany',targets:ids});return;}
+  if(act==='asm-si'){const d=asmSiDraft(),k=el.dataset.k,v=el.dataset.v;if(!ASM_CATS[k])return;if(v==='')delete d[k];else d[k]=+v;render();asmRefocus(`[data-act="asm-si"][data-k="${k}"][data-v="${v}"]`);return;}
+  if(act==='asm-si-adv'){const d=asmSiDraft();for(const k of ASM_SI_KEYS()){const v=asmAdviceCat(S.nation,k);if(v!==null)d[k]=v;}render();asmRefocus('[data-act="asm-si-save"]');return;}
+  if(act==='asm-si-clear'){S.asmSi={};render();asmRefocus('[data-act="asm-si-save"]');return;}
+  if(act==='asm-si-save'){const si=Object.assign({},asmSiDraft());civicAction({op:'standing',si}).then(ok=>{if(ok){S.asmSi=null;render();}});return;}
+  if(act==='asm-px-save'){const sel=document.getElementById('asm-px');civicAction({op:'proxy',target:sel?sel.value:''});return;}
+  if(act==='asm-sug'){const k=el.dataset.k,g=+el.dataset.g?1:0;if(!ASM_CATS[k])return;const pool=ASM_RES.filter(r=>r.c===k&&(r.g?1:0)===g),R=pool[0]||ASM_RES.find(r=>r.c===k);S.asmEdit=false;S.asmDraft={cat:k,g,ti:R?R.ti:'',tx:R?R.tx:''};S.asmErr='';render();asmRefocus('#asm-ti');return;}
   if(act==='asm-pick'){asmAgenda(el.dataset.k);return;}
   if(act==='asm-g'){S.asmDraft=Object.assign(asmDraftNow(),{g:+el.dataset.g?1:0});asmPreview();return;}
+  if(act==='asm-idea'&&asmRd(asmDraftNow().cat)){const d=asmDraftNow(),rd=asmRd(d.cat);
+    if(rd==='fl'){const r=d.bf&&asmRecs().find(x=>x.id===d.bf);if(!r){S.asmErr='Choose the nation first, then borrow an idea.';render();return;}
+      const i=(ASM_RD_FL.findIndex(x=>asmClean(x[0].split('{N}').join(r.n.name),ASM_TI)===d.ti)+1)%ASM_RD_FL.length,put=x=>x.split('{N}').join(r.n.name);
+      Object.assign(d,{ti:asmClean(put(ASM_RD_FL[i][0]),ASM_TI),tx:asmClean(put(ASM_RD_FL[i][1]),ASM_TX),g:0});S.asmErr='';render();return;}
+    const pool=ASM_RD_RES.filter(r=>r.c===d.cat),i=(pool.findIndex(r=>r.ti===d.ti)+1)%Math.max(1,pool.length),R=pool[i];
+    if(R)Object.assign(d,{ti:R.ti,tx:R.tx,g:0},R.dy?{dm:R.dy.m,dd:R.dy.d}:{});S.asmErr='';render();return;}
   if(act==='asm-idea'&&asmTg(asmDraftNow().cat)){const d=asmDraftNow(),m=asmTg(d.cat),st=asmState(),t=d.tg&&asmTgRec(d.tg,st.recs);
     if(!t){S.asmErr='Choose the nation first, then borrow an idea.';render();return;}
     const pool=ASM_MK_IDEAS[m],i=(pool.findIndex(r=>asmClean(r[0].split('{N}').join(t.n.name),ASM_TI)===d.ti)+1)%pool.length,put=x=>x.split('{N}').join(t.n.name);
     Object.assign(d,{ti:asmClean(put(pool[i][0]),ASM_TI),tx:asmClean(put(pool[i][1]),ASM_TX),g:0});S.asmErr='';render();return;}
   if(act==='asm-idea'){const d=asmDraftNow(),pool=ASM_RES.filter(r=>r.c===d.cat),i=(pool.findIndex(r=>r.ti===d.ti)+1)%Math.max(1,pool.length),R=pool[i]||ASM_RES[0];S.asmDraft=Object.assign(d,{ti:R.ti,tx:R.tx,g:R.g});S.asmErr='';render();return;}
   if(act==='asm-withdraw'){asmWithdraw();return;}
-  if(act==='asm-edit'){const m=asmQueue(asmState()).mine;if(m){S.asmEdit=true;S.asmDraft=Object.assign({cat:m.p.c,g:m.p.g,ti:m.p.ti,tx:m.p.tx},m.p.rp?{rp:m.p.rp,rt:m.p.rt||''}:{},m.p.tg?{tg:m.p.tg,tn:m.p.tn||''}:{});S.asmErr='';render();asmRefocus('#asm-ti');}return;}
+  if(act==='asm-edit'){const m=asmQueue(asmState()).mine;if(m){S.asmEdit=true;S.asmDraft=Object.assign({cat:m.p.c,g:m.p.g,ti:m.p.ti,tx:m.p.tx},m.p.rp?{rp:m.p.rp,rt:m.p.rt||''}:{},m.p.tg?{tg:m.p.tg,tn:m.p.tn||''}:{},m.p.bf?{bf:m.p.bf,bfn:m.p.bfn||''}:{},m.p.dy?{dm:m.p.dy.m,dd:m.p.dy.d}:{});S.asmErr='';render();asmRefocus('#asm-ti');}return;}
   /* the reason beside a vote already cast: the same vote again, with the new reason */
   if(act==='asm-why-save'){const st=asmState(),m=st.V&&st.V.rows.find(r=>r.me);if(m&&m.t)asmVote(m.v);return;}
   /* the repeal of a resolution in the rulebook: a draft on the Proposals tab, its title begun */
@@ -36420,9 +36534,9 @@ document.addEventListener('click',e=>{
 });
 function asmDraftNow(){if(!S.asmDraft)S.asmDraft={cat:'env',g:0,ti:'',tx:''};return S.asmDraft;}
 function asmPreview(){
-  const d=asmDraftNow(),pv=document.getElementById('asm-fx-prev');if(pv)pv.innerHTML=asmTg(d.cat)?asmMarkPrev(d):asmFxList(d.cat,d.g);
+  const d=asmDraftNow(),pv=document.getElementById('asm-fx-prev');if(pv)pv.innerHTML=asmRd(d.cat)?asmRdFx(asmRdDraftL(d)):asmTg(d.cat)?asmMarkPrev(d):asmFxList(d.cat,d.g);
   /* a resolution on a subject the rulebook already covers would replace the one in force */
-  const rp=document.getElementById('asm-fx-rep');if(rp){const st=asmState(),on=!asmTg(d.cat)&&asmBookAt(st.c,st.L).some(e=>e.cat===d.cat);rp.hidden=!on;rp.textContent=on?'The rulebook already holds a resolution on this subject: this one would replace it.':'';}
+  const rp=document.getElementById('asm-fx-rep');if(rp){const st=asmState(),on=!asmTg(d.cat)&&!asmRd(d.cat)&&asmBookAt(st.c,st.L).some(e=>e.cat===d.cat);rp.hidden=!on;rp.textContent=on?'The rulebook already holds a resolution on this subject: this one would replace it.':'';}
   document.querySelectorAll('[data-act="asm-g"]').forEach(b=>{const on=+b.dataset.g===(d.g?1:0);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');});
 }
 document.addEventListener('input',e=>{
@@ -36430,11 +36544,11 @@ document.addEventListener('input',e=>{
   if(f==='msg'){S.asmMsgDraft=el.value;return;}
   if(f==='ox'){S.asmOx=el.value;return;}
   if(f==='why'){S.asmWhy=el.value;const b=document.querySelector('[data-act="asm-why-save"]');if(b){const st=asmState(),m=st.V&&st.V.rows.find(r=>r.me);b.disabled=asmClean(el.value,ASM_WHY)===((m&&m.x)||'');}return;}
-  const d=asmDraftNow(),was=asmTg(d.cat);d[f]=el.value;S.asmErr='';
+  const d=asmDraftNow(),was=asmTg(d.cat)+'|'+asmRd(d.cat);d[f]=el.value;S.asmErr='';
   if(f==='tx'){const c=document.getElementById('asm-tx-n');if(c)c.textContent=el.value.length+' / '+ASM_TX;}
   /* to or from a resolution naming a nation, the form changes its fields */
-  if(f==='cat'){if(asmTg(d.cat)!==was){delete d.tg;delete d.tn;if(asmTg(d.cat))d.g=0;render();asmRefocus('#asm-cat');}else asmPreview();}
-  if(f==='tg')asmPreview();
+  if(f==='cat'){if(asmTg(d.cat)+'|'+asmRd(d.cat)!==was){delete d.tg;delete d.tn;delete d.bf;delete d.bfn;if(asmTg(d.cat)||asmRd(d.cat))d.g=0;render();asmRefocus('#asm-cat');}else asmPreview();}
+  if(f==='tg'||f==='bf'||f==='dm'||f==='dd'||(f==='ti'&&asmRd(d.cat)))asmPreview();
 });
 document.addEventListener('submit',e=>{
   const id=e.target&&e.target.id;if(id!=='asm-form'&&id!=='asm-msg-form')return;e.preventDefault();
@@ -36533,22 +36647,22 @@ function asmVoteCard(st,now){
   const mine=V.rows.find(r=>r.me),cast=!!(mine&&mine.t),tot=V.y+V.n,py=tot?V.y/tot*100:0;
   const vb=(v,l)=>`<button class="seg-b${cast&&mine.v===v?' on':''}" data-act="asm-vote" data-v="${v}" aria-pressed="${cast&&mine.v===v?'true':'false'}"${mem?'':' disabled'}>${l}</button>`;
   /* a player who abstained has a vote on record (t); one who has not voted has none */
-  const vw=r=>r.v===null?'<span class="chip">Undeclared</span>':r.v>0?'<span class="chip ok">For</span>':r.v<0?'<span class="chip war">Against</span>':r.npc||r.t?'<span class="chip">Abstains</span>':'<span class="chip">Not yet</span>';
+  const vw=r=>vw0(r)+(r.vb?`<span class="asm-vb hint">${esc(asmVbWords(r,st))}</span>`:''),vw0=r=>r.v===null?'<span class="chip">Undeclared</span>':r.v>0?'<span class="chip ok">For</span>':r.v<0?'<span class="chip war">Against</span>':r.npc||r.t?'<span class="chip">Abstains</span>':'<span class="chip">Not yet</span>';
   const pl=V.rows.filter(r=>!r.npc),np=V.rows.filter(r=>r.npc),away=id=>{const o=st.DD.info.get(id);return !!(o&&o.ab);};
-  const mk=asmTg(L.cat),fx=L.cat==='exilepetition'?'<div class="asm-fxbox"><p class="lbl">If it passes</p><p>Free Haalesh becomes a small computer-run nation on seven unclaimed hexes, with its capital at Refuge. No existing nation loses land. Haalesh’s government will swear revenge.</p><p class="hint">A simple majority passes; a tie fails. Rejection creates no nation and changes no borders. The server settles the result when the count closes.</p></div>':mk?asmMarkFx(mk,L.tg,`If it passes, ${esc(L.tn||'the nation named')}`):L.rp?`<div class="asm-fxbox"><p class="lbl">If it passes, “${esc(L.rt||'the resolution')}” leaves the rulebook, and every member loses what it gave</p>${asmUndoList(L.cat,L.g)}<p class="hint">A law it made stays on the books.</p></div>`
+  const mk=asmTg(L.cat),fx=asmRd(L.cat)?asmRdFx(L):L.cat==='exilepetition'?'<div class="asm-fxbox"><p class="lbl">If it passes</p><p>Free Haalesh becomes a small computer-run nation on seven unclaimed hexes, with its capital at Refuge. No existing nation loses land. Haalesh’s government will swear revenge.</p><p class="hint">A simple majority passes; a tie fails. Rejection creates no nation and changes no borders. The server settles the result when the count closes.</p></div>':mk?asmMarkFx(mk,L.tg,`If it passes, ${esc(L.tn||'the nation named')}`):L.rp?`<div class="asm-fxbox"><p class="lbl">If it passes, “${esc(L.rt||'the resolution')}” leaves the rulebook, and every member loses what it gave</p>${asmUndoList(L.cat,L.g)}<p class="hint">A law it made stays on the books.</p></div>`
     :`<div class="asm-fxbox"><p class="lbl">If it passes, it enters the rulebook, and every member</p>${asmFxList(L.cat,L.g)}${L.g&&ASM_CATS[L.cat].p?'<p class="hint">The law is skipped in a nation whose own laws contradict it.</p>':''}</div>`;
   const had=(mine&&mine.x)||'',why=S.asmWhy!=null?S.asmWhy:had;
   const reason=mem?`<div class="asm-why-f"><label class="lbl" for="asm-why">Your reason <span class="asm-opt">optional, shown beside your vote</span></label><div class="name-row"><input class="input" id="asm-why" data-asm="why" maxlength="${ASM_WHY}" value="${esc(why)}" placeholder="For the ducks, who cannot vote for themselves." autocomplete="off">${cast?`<button class="btn ghost" type="button" data-act="asm-why-save"${why===had?' disabled':''}>Save reason</button>`:''}</div>${cast?'':'<p class="hint">It goes with your vote when you choose For, Against or Abstain.</p>'}</div>`:'';
-  return `<section class="asm-vote paper"><p class="form-code">At the vote · Resolution No. ${asmNo(st.c)} · ${L.rp?'Repeal':mk?ASM_MK[mk].n:esc(ASM_CATS[L.cat].n)}${L.rp||mk||ASM_CATS[L.cat].story?'':' · '+asmG(L.g)}</p>
+  return `<section class="asm-vote paper"><p class="form-code">At the vote · Resolution No. ${asmNo(st.c)} · ${L.rp?'Repeal':mk?ASM_MK[mk].n:esc(ASM_CATS[L.cat].n)}${L.rp||mk||ASM_CATS[L.cat].story||asmRd(L.cat)?'':' · '+asmG(L.g)}</p>
     <h2 class="asm-res-t">${esc(L.ti)}</h2><p class="asm-by">Proposed by ${asmWho(L.by,L.bn)}. ${asmWhy(L)}</p>
     ${mk?`<p class="asm-tgl asm-mkb ${mk}">${asmMarkIcon(mk)}<span>${mk==='c'?'Commends':'Condemns'} ${asmFlag((asmTgRec(L.tg,st.recs)||{}).n)}${asmWho(L.tg,L.tn)}${L.tg===myId()?' <span class="chip you">You</span>':''}</span></p>`:''}
     ${L.tx?`<p class="asm-tx">${esc(L.tx)}</p>`:''}${L.dt?asmDebateLink(L.dt):''}
-    ${fx}
+    ${fx}${asmForYou(L,st,now)}${asmAdviceHTML(L,mem)}
     <div class="asm-tally"><div class="asm-tn"><span class="asm-y"><b class="num">${asmW(V.y)}</b> for</span><span class="asm-n"><b class="num">${asmW(V.n)}</b> against</span><span class="asm-left">Closes in <b data-live="asmclose" data-t="${st.t1}">${esc(fmtWait(st.t1-now))}</b></span></div>
       <div class="asm-bar" role="img" aria-label="${asmW(V.y)} for, ${asmW(V.n)} against">${tot?`<i class="y" style="width:${py.toFixed(1)}%"></i><i class="n" style="width:${(100-py).toFixed(1)}%"></i>`:''}</div>
       <p class="hint">${tot?(V.ok?'Passing as things stand.':V.y===V.n?'Tied: a tie fails.':mk==='x'&&V.y>V.n?'Short as things stand: a condemnation needs two votes for every one against.':'Failing as things stand.'):'No votes yet.'} The count closes at ${esc(fmtTime(st.t1))} on ${esc(fmtDate(st.t1))}.</p>
-      ${asmChamber(st)}</div>
-    <div class="asm-my"><span class="lbl">${mem?'Your vote':'Members only'}</span><div class="seg" role="group" aria-label="Your vote">${vb(1,'For')}${vb(-1,'Against')}${vb(0,'Abstain')}</div>${mine&&mine.del?`<span class="hint">As Delegate your vote counts ${asmW(mine.w)} times.</span>`:''}</div>${reason}${accountActionHint('vote',true)}
+      ${asmChamber(st)}</div>${asmCases(st)}
+    <div class="asm-my"><span class="lbl">${mem?'Your vote':'Members only'}</span><div class="seg" role="group" aria-label="Your vote">${vb(1,'For')}${vb(-1,'Against')}${vb(0,'Abstain')}</div>${mine&&mine.del?`<span class="hint">As Delegate your vote counts ${asmW(mine.w)} times.</span>`:''}</div>${reason}${accountActionHint('vote',true)}${asmSeatLine(st,mem)}
     <div class="asm-voters"><div><p class="lbl-h">Players</p><ul class="asm-vl">${pl.map(r=>`<li>${asmFlag(r.n)}<span class="asm-vn">${r.me?'<b>'+esc(r.n.name)+'</b>':nationLink(r.id,r.n.name,false)}${shopBadge(r.n,1)}${r.del?' <span class="chip">Delegate</span>':''}${away(r.id)?' <span class="chip">Absent</span>':''}${r.x&&(r.t||r.v)?`<q class="asm-vx">${esc(r.x)}</q>`:''}</span>${vw(r)}<span class="asm-vw num">×${asmW(r.w)}</span></li>`).join('')||'<li class="hint">No player members.</li>'}</ul></div>
       <div><p class="lbl-h">Computer nations</p><ul class="asm-vl">${np.map(r=>`<li>${asmFlag(r.n)}<span class="asm-vn">${nationLink(r.id,r.n.name,false)}</span>${vw(r)}<span class="asm-vw num">×⅓</span></li>`).join('')}</ul><p class="hint">Each votes by its character at a time of its own during the three days.</p></div></div>
   </section>`;
@@ -36561,9 +36675,9 @@ function asmCeremony(st){
   const n=S.nation,h=(((n&&n.asm&&n.asm.h)||[]).filter(x=>x.r===REG.id)).pop();
   if(!h||!h.m||h.c<st.c-2||asmCerSeen()>=h.c)return '';
   const L=st.L.get(h.c),gone=((L&&L.bx)||[]),tot=h.y+h.n,py=tot?h.y/tot*100:0;
-  const my=h.mv===undefined?(h.m?'You did not vote in this count.':`${esc(n.name)} had no seat in this count.`):`You voted ${h.mv>0?'for':h.mv<0?'against':'to abstain'}${h.mv&&(h.mv>0)===!!h.ok?', and your side carried the day':h.mv?', and lost the count':''}.`;
+  const my=h.mv===undefined?(h.m?'You did not vote in this count.':`${esc(n.name)} had no seat in this count.`):h.mb?`Your seat ${h.mv>0?'voted for':h.mv<0?'voted against':'abstained'} ${h.mb==='p'?'as the member it follows voted':h.mb==='s'?'by your standing instruction':'while you were on holiday'}.`:`You voted ${h.mv>0?'for':h.mv<0?'against':'to abstain'}${h.mv&&(h.mv>0)===!!h.ok?', and your side carried the day':h.mv?', and lost the count':''}.`;
   const why={r:'repealed',s:'replaced',o:'retired as the oldest'};
-  const mk=h.tg&&asmTg(h.cat),book=h.cat==='exilepetition'?(h.ok?'<li>The request for Free Haalesh passed. The server grants its seven-hex homeland.</li><li>The rulebook stays as it was.</li>':'<li>The request failed. No nation is created and no borders change.</li>'):mk?(h.ok?`<li>${esc(h.tn||'The nation named')} is ${ASM_MK[mk].verb} until ${esc(fmtDate(asmT0(h.c+1)+ASM_MARK))}.</li>`:`<li>${esc(h.tn||'The nation named')} is not ${ASM_MK[mk].verb}.</li>`)+'<li>The rulebook stays as it was.</li>':h.ok?(h.rp?`<li>“${esc(h.rt||'The resolution')}” leaves the rulebook.</li>`:`<li>“${esc(h.ti)}” enters the rulebook.</li>`)+gone.filter(g=>g.w!=='r').map(g=>`<li>“${esc(g.ti||'A resolution')}” leaves it, ${why[g.w]||'retired'}.</li>`).join(''):'<li>The rulebook stays as it was.</li>';
+  const mk=h.tg&&asmTg(h.cat),book=asmRd(h.cat)?(h.ok?`<li>${cap1(asmRdWhatH(h))}.</li>`:'<li>The region stays as it was.</li>')+'<li>The rulebook stays as it was.</li>':h.cat==='exilepetition'?(h.ok?'<li>The request for Free Haalesh passed. The server grants its seven-hex homeland.</li><li>The rulebook stays as it was.</li>':'<li>The request failed. No nation is created and no borders change.</li>'):mk?(h.ok?`<li>${esc(h.tn||'The nation named')} is ${ASM_MK[mk].verb} until ${esc(fmtDate(asmT0(h.c+1)+ASM_MARK))}.</li>`:`<li>${esc(h.tn||'The nation named')} is not ${ASM_MK[mk].verb}.</li>`)+'<li>The rulebook stays as it was.</li>':h.ok?(h.rp?`<li>“${esc(h.rt||'The resolution')}” leaves the rulebook.</li>`:`<li>“${esc(h.ti)}” enters the rulebook.</li>`)+gone.filter(g=>g.w!=='r').map(g=>`<li>“${esc(g.ti||'A resolution')}” leaves it, ${why[g.w]||'retired'}.</li>`).join(''):'<li>The rulebook stays as it was.</li>';
   const dx=(h.dx||[]).filter(x=>STATS[x[0]]).map(([k,a,b])=>`<li><span>${esc(STATS[k].n)}</span><b class="num">${asmF1(a)} → ${asmF1(b)}</b><span class="${b>a?'up':'down'}">${b>a?'+':'−'}${asmF1(Math.abs(b-a))}</span></li>`).join('');
   const anim=ASMX.cerAnim!==h.c;ASMX.cerAnim=h.c;
   return `<section class="asm-cer${h.ok?' ok':' no'}${anim?' anim':''}" aria-labelledby="asm-cer-h">
@@ -36581,7 +36695,7 @@ function asmCeremony(st){
 function asmScheduledCard(L,first){return `<article class="paper asm-scheduled"><p class="form-code">${first?'Next scheduled vote':'Later scheduled vote'} · Resolution No. ${asmNo(L.c)}</p><h3 class="asm-res-t">${esc(L.ti)}</h3><p class="asm-by">Proposed by ${asmWho(L.by,L.bn)}.</p><p class="hint">Opens ${esc(fmtDate(asmT0(L.c)))}, ${esc(fmtTime(asmT0(L.c)))}. Closes ${esc(fmtDate(asmT0(L.c+1)))}, ${esc(fmtTime(asmT0(L.c+1)))}. Vote on the Assembly page once it opens.</p><p class="asm-tx">${esc(L.tx||'')}</p>${L.dt?asmDebateLink(L.dt):''}</article>`;}
 function asmQueueSec(st,now){
   const Q=asmQueue(st),n=S.nation,me=myId(),mem=asmMemberAt(n,now),isD=!!(st.D&&st.D.id===me),a=asmA(n)||{},scheduled=st.L.get(st.c+1),upcoming=[...st.L.values()].filter(L=>L.c>st.c&&!L.f).sort((a,b)=>a.c-b.c);
-  const fxw=x=>asmTg(x.p.c)?`Names ${esc(x.p.tn||'a nation')}: ${esc(asmMarkWords(asmTg(x.p.c),!!asmNpcOf(x.p.tg)))}.`:x.p.rp?`Repeals “${esc(x.p.rt||'a resolution')}”: ${esc(asmUndoItems(x.p.c,x.p.g).map(i=>i.t).join(', '))}.`:esc(cap1(asmFxWords(x.p.c,x.p.g)))+'.';
+  const fxw=x=>asmRd(x.p.c)?esc(cap1(asmRdWhat(Object.assign({},x.p,{cat:x.p.c}))))+'.':asmTg(x.p.c)?`Names ${esc(x.p.tn||'a nation')}: ${esc(asmMarkWords(asmTg(x.p.c),!!asmNpcOf(x.p.tg)))}.`:x.p.rp?`Repeals “${esc(x.p.rt||'a resolution')}”: ${esc(asmUndoItems(x.p.c,x.p.g).map(i=>i.t).join(', '))}.`:esc(cap1(asmFxWords(x.p.c,x.p.g)))+'.';
   const row=(x,i)=>{const sup=x.sup.includes(me),own=x.r.me,next=i===0&&!scheduled;
     return `<li class="asm-p${next?' next':''}"><div class="asm-p-h">${asmKindChips(x.p)}${next?`<span class="chip ok">${x.k===Q.pick?'Delegate’s choice':'Next to the vote'}</span>`:''}${x.k===Q.pick&&!next?'<span class="chip ok">Delegate’s choice</span>':''}</div>
       <p class="asm-p-t">${esc(x.p.ti)}</p>${x.p.tx?`<p class="asm-p-x">${esc(x.p.tx)}</p>`:''}
@@ -36598,7 +36712,7 @@ function asmQueueSec(st,now){
   const canDraft=mem&&(!m||!['queue','vote','moot'].includes(m.status)||S.asmEdit);
   return `<section class="section asm-qs"><h2 class="h2">Proposals</h2><p class="muted">${lead} A proposal waits for at most three cycles. To repeal a resolution in force, open it in the Rulebook; to commend or condemn a nation, choose that kind of resolution below.</p>
     ${upcoming.map((L,i)=>asmScheduledCard(L,i===0)).join('')}
-    ${Q.q.length?`<ul class="asm-q">${Q.q.map(row).join('')}</ul>`:''}${own}${canDraft?asmDraftForm(a,now,st):!mem?(accountActionHint('proposal',true)||'<p class="hint" style="margin-top:12px">Rejoin the Assembly to table and support proposals.</p>'):''}</section>`;
+    ${Q.q.length?`<ul class="asm-q">${Q.q.map(row).join('')}</ul>`:''}${own}${canDraft&&!S.asmEdit&&!(S.asmDraft&&(S.asmDraft.ti||S.asmDraft.rp))?asmSuggestHTML(st):''}${canDraft?asmDraftForm(a,now,st):!mem?(accountActionHint('proposal',true)||'<p class="hint" style="margin-top:12px">Rejoin the Assembly to table and support proposals.</p>'):''}</section>`;
 }
 function asmDraftForm(a,now,st){
   const d=asmDraftNow(),ed=!!S.asmEdit,wait=!ed&&a.pw&&now-a.pw<ASM_REDRAFT?a.pw+ASM_REDRAFT-now:0;
@@ -36616,11 +36730,11 @@ function asmDraftForm(a,now,st){
   }
   const mk=asmTg(d.cat),catOpt=k=>`<option value="${k}"${k===d.cat?' selected':''}>${esc(ASM_CATS[k].n)}</option>`,ks=Object.keys(ASM_CATS).filter(k=>!ASM_CATS[k].story&&(k===d.cat||typeof rsAsmOk!=='function'||rsAsmOk(S.nation,k)));
   return `<form id="asm-form" class="asm-form" novalidate><p class="lbl-h">${ed?'Edit your proposal':'Table a proposal'}</p>
-    <div class="fields"><div class="field"><label for="asm-cat">Category</label><select class="input" id="asm-cat" data-asm="cat"${ed?' disabled':''}><optgroup label="A law for every member">${ks.filter(k=>!asmTg(k)).map(catOpt).join('')}</optgroup><optgroup label="Name one nation">${ks.filter(k=>asmTg(k)).map(catOpt).join('')}</optgroup></select></div>
-      ${mk?`<div class="field"><label for="asm-tg">${mk==='c'?'The nation to commend':'The nation to condemn'}</label><select class="input" id="asm-tg" data-asm="tg"${ed?' disabled':''}>${asmTgOptions(d,st,now)}</select></div>`:`<div class="field"><span class="flabel" id="asm-g-l">Strength</span><div class="seg" role="group" aria-labelledby="asm-g-l">${[0,1].map(g=>`<button type="button" class="seg-b${(d.g?1:0)===g?' on':''}" data-act="asm-g" data-g="${g}" aria-pressed="${(d.g?1:0)===g}"${ed?' disabled':''}>${asmG(g)}</button>`).join('')}</div></div>`}
-      <div class="field full"><label for="asm-ti">Title</label><input class="input" id="asm-ti" data-asm="ti" maxlength="${ASM_TI}" value="${esc(d.ti)}" placeholder="${mk==='c'?'A Vote of Thanks':mk==='x'?'A Strongly Worded Letter':'The Polite Chimney Accord'}" autocomplete="off"></div>
-      <div class="field full"><label for="asm-tx">${mk?'Why':'What it does'}</label><textarea class="input" id="asm-tx" data-asm="tx" maxlength="${ASM_TX}" rows="3" placeholder="${mk==='c'?'For keeping the peace, paying its dues and lending us its snowploughs.':mk==='x'?'For annexing a lighthouse on the grounds that it looked lonely.':'Factory chimneys may emit only clean, well-mannered smoke.'}">${esc(d.tx)}</textarea><span class="hint" id="asm-tx-n">${String(d.tx||'').length} / ${ASM_TX}</span></div></div>
-    ${mk?`<div class="asm-fxbox asm-mkfx ${mk}"><p class="lbl">If it passes, the nation named</p><div id="asm-fx-prev">${asmMarkPrev(d)}</div></div>`:`<div class="asm-fxbox"><p class="lbl">${ed?'Its effects stay as they are':'If it passes, it enters the rulebook, and every member'}</p><div id="asm-fx-prev">${asmFxList(d.cat,d.g)}</div>${asmBookAt(st.c,st.L).some(e=>e.cat===d.cat)?`<p class="hint" id="asm-fx-rep">The rulebook already holds a resolution on this subject: this one would replace it.</p>`:'<p class="hint" id="asm-fx-rep" hidden></p>'}</div>`}
+    <div class="fields"><div class="field"><label for="asm-cat">Category</label><select class="input" id="asm-cat" data-asm="cat"${ed?' disabled':''}><optgroup label="A law for every member">${ks.filter(k=>!asmTg(k)&&!asmRd(k)).map(catOpt).join('')}</optgroup><optgroup label="Name one nation">${ks.filter(k=>asmTg(k)).map(catOpt).join('')}</optgroup><optgroup label="Decide for the region">${ks.filter(k=>asmRd(k)).map(catOpt).join('')}</optgroup></select></div>
+      ${asmRd(d.cat)?asmRdFields(d,st,now):mk?`<div class="field"><label for="asm-tg">${mk==='c'?'The nation to commend':'The nation to condemn'}</label><select class="input" id="asm-tg" data-asm="tg"${ed?' disabled':''}>${asmTgOptions(d,st,now)}</select></div>`:`<div class="field"><span class="flabel" id="asm-g-l">Strength</span><div class="seg" role="group" aria-labelledby="asm-g-l">${[0,1].map(g=>`<button type="button" class="seg-b${(d.g?1:0)===g?' on':''}" data-act="asm-g" data-g="${g}" aria-pressed="${(d.g?1:0)===g}"${ed?' disabled':''}>${asmG(g)}</button>`).join('')}</div></div>`}
+      <div class="field full"><label for="asm-ti">${asmRd(d.cat)==='mo'?'The motto':'Title'}</label><input class="input" id="asm-ti" data-asm="ti" maxlength="${ASM_TI}" value="${esc(d.ti)}" placeholder="${asmRd(d.cat)==='mo'?'Steady as the Hills':asmRd(d.cat)==='dy'?'Founders’ Day':asmRd(d.cat)==='fl'?'Under One Banner':mk==='c'?'A Vote of Thanks':mk==='x'?'A Strongly Worded Letter':'The Polite Chimney Accord'}" autocomplete="off"></div>
+      <div class="field full"><label for="asm-tx">${mk||asmRd(d.cat)?'Why':'What it does'}</label><textarea class="input" id="asm-tx" data-asm="tx" maxlength="${ASM_TX}" rows="3" placeholder="${mk==='c'?'For keeping the peace, paying its dues and lending us its snowploughs.':mk==='x'?'For annexing a lighthouse on the grounds that it looked lonely.':'Factory chimneys may emit only clean, well-mannered smoke.'}">${esc(d.tx)}</textarea><span class="hint" id="asm-tx-n">${String(d.tx||'').length} / ${ASM_TX}</span></div></div>
+    ${asmRd(d.cat)?`<div id="asm-fx-prev">${asmRdFx(asmRdDraftL(d))}</div>`:mk?`<div class="asm-fxbox asm-mkfx ${mk}"><p class="lbl">If it passes, the nation named</p><div id="asm-fx-prev">${asmMarkPrev(d)}</div></div>`:`<div class="asm-fxbox"><p class="lbl">${ed?'Its effects stay as they are':'If it passes, it enters the rulebook, and every member'}</p><div id="asm-fx-prev">${asmFxList(d.cat,d.g)}</div>${asmBookAt(st.c,st.L).some(e=>e.cat===d.cat)?`<p class="hint" id="asm-fx-rep">The rulebook already holds a resolution on this subject: this one would replace it.</p>`:'<p class="hint" id="asm-fx-rep" hidden></p>'}</div>`}
     ${S.asmErr?`<p class="err" role="alert">${esc(S.asmErr)}</p>`:''}
     <div class="row">${ed?`<button class="btn" type="submit">Save the wording</button><button type="button" class="btn ghost" data-act="asm-edit-no">Cancel</button>`:`<button class="btn" type="submit">Table the proposal</button><button type="button" class="linkish small" data-act="asm-idea">Borrow an idea</button>`}</div></form>`;
 }
@@ -36633,7 +36747,7 @@ function asmEndSec(st,now){
   const npc=st.DD.npc.map(b=>`<li>${asmFlag(b.x)}<span>${nationLink(b.x.id,b.x.name,false)} ${b.r?`backs <b>${esc(b.r.n.name)}</b> <span class="hint">(affinity ${b.a})</span>`:`<span class="hint">backs nobody${b.best?`: closest is ${esc(b.best.n.name)}, at ${b.a}`:''}</span>`}</span></li>`).join('');
   const out=st.recs.filter(r=>!asmMemberAt(r.n,now)&&now>=asmArr(r.n));
   return `<section class="section asm-es"><h2 class="h2">Endorsements</h2>${accountActionHint('leadership',true)}<p class="muted">Endorse as many members as you like. The player member with the most endorsements is Delegate; a tie goes to whoever reached that count first. The Delegate’s vote counts 1 plus its endorsements, up to ${asmDW(ASM_DCAP)}. A member not seen for ${Math.round(ASM_ABSENT/DAY)} days keeps its seat and its vote, but its endorsements stop counting and it cannot hold the chair.</p>
-    <ul class="mems asm-ends">${rows||'<li class="mem hint">No player members.</li>'}</ul>
+    ${asmEndBulk(st,now)}<ul class="mems asm-ends">${rows||'<li class="mem hint">No player members.</li>'}</ul>
     ${out.length?`<p class="hint" style="margin-top:10px">Outside the Assembly: ${esc(list(out.map(r=>r.n.name)))}.</p>`:''}
     <h3 class="lbl-h" style="margin-top:22px">Computer nations</h3><ul class="asm-npcb">${npc}</ul><p class="hint">Each backs the player member it likes best, once its affinity reaches ${ASM_AFF}. Shared values, a friendly cabinet and goodwill all raise it. They back only members who are present.</p></section>`;
 }
@@ -36646,14 +36760,14 @@ function asmBookSec(st,now,bk){
     return `<li class="asm-p asm-bk"><div class="asm-p-h"><span class="chip">${esc(C?C.n:e.cat)}</span><span class="chip">${asmG(e.g)}</span>${R.length?`<span class="chip war">${R.some(x=>x.status==='vote')?'Repeal at the vote':'Repeal proposed'}</span>`:''}</div>
       <p class="asm-p-t">${esc(e.ti)}</p>${e.tx?`<p class="asm-p-x">${esc(e.tx)}</p>`:''}
       <p class="hint">Resolution No. ${asmNo(e.c)} · in force since ${esc(fmtDate(asmT0(e.c+1)))} · proposed by ${asmWho(e.by,e.bn)}</p>
-      <p class="hint asm-p-fx">Every member: ${esc(asmFxWords(e.cat,e.g))}.</p>
+      <p class="hint asm-p-fx">Every member: ${esc(asmFxWords(e.cat,e.g))}.</p>${ASM_BOON[e.cat]?`<p class="hint asm-p-fx">Members’ perk while it is in force: ${esc(asmBoonWords(e.cat,e.g))} (${esc(ASM_BOON[e.cat][3])}).</p>`:''}
       ${mine?`<p class="hint">${esc(n.name)} has followed it since ${esc(fmtDate(mine.t))}.</p>`:''}
       ${mem&&!busy&&!R.some(x=>x.r.me)?`<div class="row"><button class="btn ghost small-btn" data-act="asm-repeal" data-k="${esc(e.k)}">Propose its repeal</button></div>`:''}</li>`;}).join('');
   const why={r:'repealed by',s:'replaced by',o:'retired when this passed:'};
   const gone=[...st.L.values()].filter(L=>L.f&&L.c<st.c&&Array.isArray(L.bx)&&L.bx.length).sort((a,b)=>b.c-a.c).flatMap(L=>L.bx.map(g=>({g,L}))).slice(0,6)
     .map(({g,L})=>`<li><span class="when">No. ${asmNo(L.c)}<br>${esc(fmtDate(asmT0(L.c+1)))}</span><span>“${esc(g.ti||'A resolution')}” left the rulebook, ${why[g.w]||'retired:'} “${esc(L.ti)}”.</span></li>`).join('');
   return `<section class="section"><h2 class="h2">In force</h2><p class="muted">${bk.length?`${bk.length} of at most ${asmBookMax(st.c)} resolutions are in force.`:'Nothing is in force yet: the next resolution to pass enters the rulebook.'} A passed resolution binds every member while it stays in the book. A newer one on the same subject replaces it; when a ${ordinal(asmBookMax(st.c)+1)} passes, the oldest retires; a passed repeal takes it out. Whatever leaves the book is lifted from every member, though a law it made stays on the books. A nation that takes its seat follows the whole book; one that resigns, none of it.</p>
-    ${rows?`<ul class="asm-q asm-bks">${rows}</ul>`:''}</section>
+    ${asmBookTotalHTML(bk)}${rows?`<ul class="asm-q asm-bks">${rows}</ul>`:''}</section>
     ${gone?`<section class="section"><h2 class="h2">Left the rulebook lately</h2><ul class="legis">${gone}</ul></section>`:''}`;
 }
 /* the Book of Resolutions (civic op 'book'): fetched a page at a time, again once a new cycle has begun */
@@ -36757,6 +36871,7 @@ function asmMarkResult(h,n){
 function asmKindText(x){const cat=x.cat||x.c,C=ASM_CATS[cat];if(!C)return '';return C.tg?`${C.n} of ${x.tn||'a nation'}`:`${C.n}, ${asmG(x.g).toLowerCase()}`;}
 function asmKindChips(x){const cat=x.cat||x.c,m=asmTg(cat);
   if(x.rp)return '<span class="chip war">Repeal</span>';
+  if(asmRd(cat))return `<span class="chip asm-rdc">For the region</span><span class="chip">${esc(ASM_CATS[cat].n)}</span>`;
   if(m)return `<span class="chip asm-mkc ${m}">${ASM_MK[m].n}</span><span class="chip">${esc(x.tn||'a nation')}</span>`;
   return `<span class="chip">${esc(ASM_CATS[cat]?ASM_CATS[cat].n:cat)}</span><span class="chip">${asmG(x.g)}</span>`;}
 /* the laurel and the censure's seal, drawn */
@@ -36800,8 +36915,286 @@ function asmRules(){
     <li>Each player member votes with 1. The Delegate votes with 1 plus its endorsements, up to ${asmDW(ASM_DCAP)} in all. Each computer nation casts a third of a vote, so three players voting together outweigh all of them.</li>
     <li>More votes for than against passes it; a tie fails. Abstaining counts as attending, but not for either side.</li>
     <li>A commendation or a condemnation names one nation of the region, and never enters the rulebook. Passed, it marks that nation for ${Math.round(ASM_MARK/DAY)} days: a laurel gives its cities +${ASM_MK.c.mood} mood and better terms from computer nations; a censure gives them ${ASM_MK.x.mood} mood and worse terms. A condemnation needs two votes for every one against, and cannot name a nation in its first fortnight or one not seen for a fortnight.</li>
+    <li>If you have not voted, your seat can still vote: as the member you lend your vote to, by your standing instruction on the subject, or, on holiday, by abstaining. Set these on the Members tab.</li>
     <li>A passed resolution enters the rulebook, which holds ${asmBookMax(asmCyc(Date.now()))}, and binds every member while it is there. Mild ones move two or three census figures by 1 or 2; strong ones move three or four figures by up to 4, nudge a budget line, and may make a law.</li></ul></div></details>`;
 }
+/* ───────── Assembly round three (29 Nov 2026): a lighter seat ─────────
+   Players found the Assembly a chore. Now: a vote from the Nation page, the bell and the Region page (asmStrip); standing
+   instructions, lending the vote and holiday mode, so a seat can vote without its member (asm.si, asm.px, n.away: counted
+   by asmSeatVote in the engine); endorsing an alliance or the neighbours at once; on the vote card what it means for this
+   nation (asmForYou), its minister's advice (asmAdvice) and the best reasons each way (asmCases); suggested proposals
+   (asmSuggest); perks for members while a resolution is in the rulebook (ASM_BOON); decisions for the region itself
+   (motto, banner, day: regionIdentity/<region>, asmIdent); and what the whole rulebook gives a member (asmBookTotalHTML). */
+
+/* the minister each subject belongs to (PORTFOLIOS) */
+const ASM_PF={env:'wrk',trade:'fin',rights:'int',tax:'fin',sci:'hea',decency:'cul',borders:'for',arms:'def',animals:'wrk',digital:'int',ai:'hea',social:'cul',culture:'cul',holiday:'cul',metric:'hea',health:'hea',healthcoop:'hea',sciex:'hea',standards:'fin',natcon:'wrk',resfund:'fin',nuclear:'def',armsctl:'def',commend:'for',condemn:'for',regmotto:'cul',regbanner:'cul',regday:'cul'};
+
+/* perks every member has while a resolution is in the rulebook: [kind, mild, strong, what brings it]. m: mood in each of
+   its cities; t: computer nations ask that share less in trade; r: research credits come that share faster. In all at
+   most ASM_BOON_CAP of each */
+const ASM_BOON={
+  env:['m',1,2,'cleaner air'],trade:['t',0.03,0.05,'open markets'],rights:['m',1,2,'citizens who feel free'],tax:['t',0.02,0.04,'no race to the bottom'],
+  sci:['r',0.03,0.05,'shared laboratories'],decency:['m',1,2,'quieter streets'],borders:['t',0.02,0.04,'easier crossings'],arms:['m',1,2,'a peace dividend'],
+  animals:['m',1,2,'happier hens'],digital:['r',0.02,0.04,'open data'],ai:['r',0.02,0.04,'careful machines'],social:['m',1,2,'kinder feeds'],
+  culture:['m',1,2,'full theatres'],holiday:['m',1,2,'a day off'],metric:['r',0.02,0.04,'one set of units'],health:['m',1,2,'healthier people'],
+  healthcoop:['r',0.02,0.04,'shared clinics'],sciex:['r',0.03,0.05,'visiting scholars'],standards:['t',0.03,0.05,'one set of rules'],natcon:['m',1,2,'protected wild places'],
+  resfund:['r',0.03,0.05,'a common fund'],nuclear:['r',0.02,0.04,'safe reactors'],armsctl:['m',1,2,'fewer guns']
+};
+const ASM_BOON_CAP={m:4,t:0.1,r:0.1};
+const asmBoonVal=(cat,g)=>{const B=ASM_BOON[cat];return B?(g?B[2]:B[1]):0;};
+function asmBoonWords(cat,g){const B=ASM_BOON[cat];if(!B)return '';const v=asmBoonVal(cat,g);
+  return B[0]==='m'?`+${v} mood in every city`:B[0]==='t'?`computer nations ask ${Math.round(v*100)}% less in trade`:`research ${Math.round(v*100)}% faster`;}
+/* the perks of a whole rulebook (bk), capped */
+function asmBoonSum(bk){
+  const o={m:0,t:0,r:0,parts:[]};
+  for(const e of bk||[]){const B=ASM_BOON[e.cat];if(!B)continue;const v=asmBoonVal(e.cat,e.g);o[B[0]]+=v;o.parts.push({e,k:B[0],v,w:asmBoonWords(e.cat,e.g),why:B[3]});}
+  o.m=Math.min(ASM_BOON_CAP.m,o.m);o.t=Math.min(ASM_BOON_CAP.t,Math.round(o.t*1000)/1000);o.r=Math.min(ASM_BOON_CAP.r,Math.round(o.r*1000)/1000);
+  return o;
+}
+function asmBoonSumWords(o){const w=[];if(o.m)w.push(`+${o.m} mood in every city`);if(o.t)w.push(`computer nations ask ${Math.round(o.t*100)}% less in trade`);if(o.r)w.push(`research ${Math.round(o.r*100)}% faster`);return w;}
+/* the perks a nation of this region has now: a player member's, from the rulebook in force (kept on the memoised state) */
+function asmBoons(id,now){
+  try{
+    now=now||Date.now();if(!id||!S.civic||S.civic.reg!==REG.id)return null;
+    const st=asmState(now),r=st.recs.find(x=>x.id===id);if(!r||!asmMemberAt(r.n,now))return null;
+    if(!st._bn)st._bn=asmBoonSum(asmBookAt(st.c,st.L));
+    return st._bn;
+  }catch(e){return null;}
+}
+function asmBoonMood(id,now){const b=asmBoons(id,now);return b?b.m:0;}
+function asmBoonTrade(id){const b=asmBoons(id);return b&&b.t?1-b.t:1;}
+function asmBoonRs(id){const b=asmBoons(id);return b?b.r:0;}
+
+/* ── the region's identity: its motto, banner and day as its Assembly voted them (functions/civic.js identityOf) ── */
+const ASM_IDENT={reg:'',at:0,v:null,busy:false},ASM_DAY_MOOD=2;
+function asmIdentLoad(force){
+  if(!S.db||S.mode!=='world'||!REG||!REG.id)return;const reg=REG.id;
+  if(ASM_IDENT.busy||(!force&&ASM_IDENT.reg===reg&&Date.now()-ASM_IDENT.at<600e3))return;
+  ASM_IDENT.busy=true;
+  const done=v=>{ASM_IDENT.busy=false;const was=JSON.stringify(ASM_IDENT.reg===reg?ASM_IDENT.v:null);ASM_IDENT.reg=reg;ASM_IDENT.at=Date.now();if(v!==undefined)ASM_IDENT.v=v;
+    if(v!==undefined&&was!==JSON.stringify(v)&&['region','assembly'].includes(S.view))quietRender();};
+  try{S.db.doc('regionIdentity/'+reg).get().then(s=>done(s&&s.exists?s.data()||{}:{}),()=>done(undefined));}catch(e){ASM_IDENT.busy=false;}
+}
+/* the identity now: the stored one, with any decision passed since on top (the locks the game already has) */
+function asmIdent(now){
+  asmIdentLoad();
+  const o=Object.assign({},ASM_IDENT.reg===REG.id&&ASM_IDENT.v||{});
+  try{const st=asmState(now);for(const L of [...st.L.values()].sort((a,b)=>a.c-b.c)){if(!L.f||!L.ok)continue;const rd=asmRd(L.cat);if(!rd)continue;
+    const cur=o[rd];if(cur&&cur.c>=L.c)continue;const who={c:L.c,by:L.by,bn:L.bn,t:asmT0(L.c+1)};
+    if(rd==='mo')o.mo=Object.assign({x:L.ti},who);
+    else if(rd==='dy'&&asmDyOk(L.dy))o.dy=Object.assign({m:L.dy.m,d:L.dy.d,ti:L.ti},who);
+    else if(rd==='fl'){const r=st.recs.find(x=>x.id===L.bf);if(r&&r.n.flag)o.fl=Object.assign({id:L.bf,nm:r.n.name,flag:r.n.flag},who);}}}catch(e){}
+  return o;
+}
+let asmDayMemo={k:'',v:false};
+/* is today (UTC) the region's day */
+function asmDayToday(now){
+  now=now||Date.now();const k=REG.id+':'+Math.floor(now/60000)+':'+(ASM_IDENT.at||0);if(asmDayMemo.k===k)return asmDayMemo.v;
+  let v=false;try{const dy=asmIdent(now).dy,d=new Date(now);v=!!(dy&&d.getUTCMonth()+1===dy.m&&d.getUTCDate()===dy.d);}catch(e){}
+  asmDayMemo={k,v};return v;
+}
+function asmDayMood(id,now){if(!asmDayToday(now))return 0;try{const st=asmState(now),r=st.recs.find(x=>x.id===id);return r&&asmMemberAt(r.n,now)?ASM_DAY_MOOD:0;}catch(e){return 0;}}
+/* the identity as a card: on the Region page and the Assembly's Rulebook tab */
+function asmIdentHTML(now,full){
+  const I=asmIdent(now),bits=[];
+  if(I.fl&&I.fl.flag)bits.push(`<div class="asm-id-fl"><span class="asm-id-flag">${flagSVG(I.fl.flag,'The banner of '+REG.name)}</span><span class="hint">The banner: the flag of ${esc(I.fl.nm||'a member')}</span></div>`);
+  const txt=[];
+  if(I.mo&&I.mo.x)txt.push(`<p class="asm-id-mo">“${esc(I.mo.x)}”</p>`);
+  if(I.dy&&asmDyOk(I.dy))txt.push(`<p class="hint">${asmDayToday(now)?`<b>Today is ${esc(I.dy.ti||'the region’s day')}</b>: every member’s cities have +${ASM_DAY_MOOD} mood.`:`The region’s day: ${esc(I.dy.ti||'a holiday')}, ${esc(asmDyWords(I.dy))}${full?`. On it, every member’s cities have +${ASM_DAY_MOOD} mood`:''}.`}</p>`);
+  if(!bits.length&&!txt.length)return full?`<p class="hint asm-id-none">The region has no motto, banner or day yet. Any member can propose one: choose “Decide for the region” when tabling a proposal.</p>`:'';
+  return `<div class="asm-id">${bits.join('')}<div class="asm-id-t">${txt.join('')}${full?'<p class="hint">Chosen by the Assembly; any member can propose a change.</p>':''}</div></div>`;
+}
+
+/* ── what a resolution means for this nation ── */
+/* the census move a figure would make: the easing applyEffects uses, worked out without changing the nation */
+function asmEase(k,cur,v){if(v>0&&(k==='tax'||k==='weird'))v*=0.6;const room=v>0?100-cur:cur;let f=Math.min(v>0?1.3:1,room/45);if(k==='wealth'&&v>0)f=Math.max(0.4,f);return clamp(cur+v*f,0,100);}
+const asmPolName=k=>POLICIES[k]?POLICIES[k][0]:k;
+function asmForYou(L,st,now){
+  const n=S.nation;if(!n||!L||!n.s)return '';const cat=L.cat,C=ASM_CATS[cat];if(!C||C.story)return '';
+  const mem=asmMemberAt(n,now),me=myId(),rows=[],notes=[];
+  if(C.tg){
+    if(L.tg===me)notes.push(C.tg==='c'?`It names ${esc(n.name)}. Passed, your cities gain +${ASM_MK.c.mood} mood and computer nations ask ${asmPct(ASM_MK.c.trade)}% less of you, for ${Math.round(ASM_MARK/DAY)} days.`:`It names ${esc(n.name)}. Passed, your cities lose ${Math.abs(ASM_MK.x.mood)} mood and computer nations ask ${asmPct(ASM_MK.x.trade)}% more of you, for ${Math.round(ASM_MARK/DAY)} days.`);
+    else notes.push(`It asks nothing of ${esc(n.name)}.`);
+  }else if(C.rd){
+    notes.push(`It asks nothing of ${esc(n.name)}. ${C.rd==='dy'?`On the region’s day, every member’s cities have +${ASM_DAY_MOOD} mood.`:'It changes how the region presents itself, on the Region page and here.'}`);
+  }else if(L.rp){
+    const f=((n.asm&&n.asm.f)||[]).find(x=>x.k===L.rp&&x.r===REG.id);
+    if(f&&f.ds){for(const k of Object.keys(f.ds))if(STATS[k]&&typeof n.s[k]==='number')rows.push([k,n.s[k],clamp(n.s[k]-f.ds[k],0,100)]);}
+    else if(mem){const e=asmFx(cat,L.g);for(const k of Object.keys(e))if(k!=='b'&&STATS[k]&&typeof n.s[k]==='number')rows.push([k,n.s[k],asmEase(k,n.s[k],-e[k])]);}
+    if(ASM_BOON[cat])notes.push(`Every member loses its perk: ${asmBoonWords(cat,L.g)}.`);
+    notes.push('A law it made stays on the books.');
+  }else{
+    const e=asmFx(cat,L.g);for(const k of Object.keys(e))if(k!=='b'&&STATS[k]&&typeof n.s[k]==='number')rows.push([k,n.s[k],asmEase(k,n.s[k],e[k])]);
+    if(L.g&&C.p&&POLICIES[C.p]){const P=asmPolName(C.p),cl=conflictsOf(C.p).filter(q=>pol(n)[q]);
+      notes.push(pol(n)[C.p]?`${esc(n.name)} already has ${esc(P)}.`:cl.length?`Your ${esc(list(cl.map(asmPolName)))} contradicts ${esc(P)}, so that law would be skipped.`:`It brings in ${esc(P)}.`);}
+    if(ASM_BOON[cat])notes.push(`While it is in the rulebook, every member has ${asmBoonWords(cat,L.g)} (${ASM_BOON[cat][3]}).`);
+    const old=asmBookAt(st.c,st.L).find(x=>x.cat===cat);if(old)notes.push(`It would replace “${esc(old.ti)}”, which ${mem?'you follow':'members follow'} now.`);
+  }
+  return `<div class="asm-you"><p class="lbl">For ${esc(n.name)}${mem?'':', if it held a seat'}</p>${rows.length?`<ul class="asm-you-l">${rows.map(([k,a,b])=>`<li><span>${esc(STATS[k].n)}</span><b class="num">${asmF1(a)} → ${asmF1(b)}</b><span class="${b>a?'up':b<a?'down':''}">${b>a?'+':b<a?'−':'±'}${asmF1(Math.abs(b-a))}</span></li>`).join('')}</ul>`:''}${notes.map(x=>`<p class="hint">${x}</p>`).join('')}</div>`;
+}
+
+/* ── the cabinet's advice: the minister for the subject says how to vote, and why. The same leaning as a computer
+   nation's (asmNpcScore): a nation likes what pushes its strong figures further, and a law it has or that clashes with
+   its own; a perk adds a little; a repeal turns it round. {v, sc, why, who, role} ── */
+function asmAdvice(n,L){
+  if(!n||!L||!n.s)return null;const cat=L.cat,C=ASM_CATS[cat];if(!C||C.story)return null;
+  const pf=ASM_PF[cat]||'for',m=(cabOf(n)||{})[pf],who=m&&m.nm?m.nm:'',role=PF[pf]?PF[pf][2]:'Minister',me=myId();
+  const rec=id=>asmNpcOf(id)||(S.world&&S.world[id])||null,nm=id=>{const t=rec(id);return t&&t.name||'them';};
+  const aff=id=>{const t=rec(id);if(!t||!t.s)return null;try{return affinity({id:me,s:n.s},t);}catch(e){return null;}};
+  let sc=0,why='';
+  if(C.tg){
+    if(L.tg===me){sc=C.tg==='c'?9:-9;why=C.tg==='c'?'It honours us. Accept graciously.':'It is aimed at us. We vote against it, loudly.';}
+    else{const a=aff(L.tg);if(a===null)why='We know too little of them to say.';else{sc=C.tg==='c'?(a-62)/8:(58-a)/8;why=a>=70?`We get on well with ${nm(L.tg)} (affinity ${a}).`:a<=50?`We have little love for ${nm(L.tg)} (affinity ${a}).`:`We have no strong feelings about ${nm(L.tg)} (affinity ${a}).`;}}
+  }else if(C.rd){
+    const id=C.rd==='fl'?L.bf:L.by;
+    if(id===me){sc=9;why=C.rd==='fl'?'Our own flag over the whole region. Vote for it.':'It is our own proposal.';}
+    else{const a=aff(id);if(a===null)why='A matter of taste, and the taste is yours.';else{sc=(a-62)/8;why=a>=70?`A matter of taste, but we get on well with ${nm(id)}.`:a<=50?`A matter of taste, and ${nm(id)} is no friend of ours.`:'A matter of taste. Vote as you like.';}}
+  }else{
+    const e=asmFx(cat,L.g),terms=[];
+    for(const k of Object.keys(e)){if(k==='b'||typeof n.s[k]!=='number'||!STATS[k])continue;const w=(n.s[k]-50)/50,t=e[k]*(k==='tax'?w*0.5:w);sc+=t;terms.push({k,v:e[k],w,t});}
+    let law=0,lawWhy='';
+    if(L.g&&C.p&&POLICIES[C.p]){const P=asmPolName(C.p),cl=conflictsOf(C.p).filter(q=>pol(n)[q]);if(pol(n)[C.p]){law=1.5;lawWhy=`We already have ${P}, so the law costs us nothing.`;}else if(cl.length){law=-2.5;lawWhy=`Its law, ${P}, clashes with our ${asmPolName(cl[0])}.`;}}
+    sc+=law+(ASM_BOON[cat]?0.4:0);
+    terms.sort((a,b)=>Math.abs(b.t)-Math.abs(a.t));const T=terms[0];
+    const fig=T?`${STATS[T.k].n.toLowerCase()} (${Math.round(n.s[T.k])})`:'';
+    const tw=!T?'':T.v>0&&T.w>=0?`it raises our ${fig}, one of our strengths`:T.v>0?`it pushes our ${fig}, which we have never much cared for`:T.w>=0?`it costs us ${fig}, one of our strengths`:`it lowers our ${fig}, which matters little to us`;
+    why=Math.abs(law)>(T?Math.abs(T.t):0)?lawWhy:tw?(L.rp?`Repealing it undoes what it did: ${tw}.`:cap1(tw)+'.'):'';
+    if(L.rp)sc=-sc;
+  }
+  sc=Math.round(sc*100)/100;const v=sc>=0.6?1:sc<=-0.6?-1:0;
+  if(!v&&!C.rd&&!C.tg)why='On balance it makes little difference to us.'+(why?' '+why:'');
+  return {v,sc,why,who,role};
+}
+function asmAdviceHTML(L,mem){
+  const A=asmAdvice(S.nation,L);if(!A)return '';
+  const word=A.v>0?'For':A.v<0?'Against':'Abstain';
+  return `<div class="asm-adv"><p><span class="lbl">Your cabinet advises</span> <b>${word}</b></p><p class="asm-adv-q">${A.who?esc(A.who)+', ':''}${esc(A.role)}: “${esc(A.why)}”</p>${mem?`<button type="button" class="btn ghost small-btn" data-act="asm-vote-adv" data-v="${A.v}">Vote as advised (${word.toLowerCase()})</button>`:''}</div>`;
+}
+/* advice on a subject in general (mild and strong together), for standing instructions; null for a resolution naming a
+   nation or deciding for the region, which depends on who is named */
+function asmAdviceCat(n,k){const C=ASM_CATS[k];if(!C||C.tg||C.rd||C.story)return null;const a=asmAdvice(n,{cat:k,g:0}),b=asmAdvice(n,{cat:k,g:1});if(!a||!b)return null;const s=a.sc+b.sc;return s>=1.2?1:s<=-1.2?-1:0;}
+
+/* ── the best reasons each way, from the votes cast with one: the Delegate's first, then by weight, then the earliest ── */
+function asmCases(st){
+  const V=st.V;if(!V)return '';
+  const pick=s=>V.rows.filter(r=>!r.npc&&r.x&&!r.vb&&r.t&&Math.sign(r.v)===s).sort((a,b)=>(b.del?1:0)-(a.del?1:0)||b.w-a.w||a.t-b.t).slice(0,2);
+  const y=pick(1),no=pick(-1);if(!y.length&&!no.length)return '';
+  const li=r=>`<li>${asmFlag(r.n)}<span><q>${esc(r.x)}</q> <span class="hint">${r.me?'You':esc(r.n.name)}${r.del?' · Delegate':''}</span></span></li>`;
+  const col=(h,a)=>`<div><p class="lbl-h">${h}</p>${a.length?`<ul class="asm-case-l">${a.map(li).join('')}</ul>`:'<p class="hint">No reasons given yet.</p>'}</div>`;
+  return `<div class="asm-cases">${col('The case for',y)}${col('The case against',no)}</div>`;
+}
+
+/* how a seat voted without its member, in words */
+function asmVbWords(r,st){
+  if(!r||!r.vb)return '';
+  if(r.vb==='p'){const f=st.recs.find(x=>x.id===r.pf);return 'as '+(f?f.n.name:'the member it follows')+' votes';}
+  return r.vb==='s'?'by standing instruction':'while on holiday';
+}
+function asmSeatWords(r,st){const v=r.v>0?'votes for':r.v<0?'votes against':'abstains';return `${v} ${asmVbWords(r,st)}`;}
+
+/* ── a vote from anywhere: the Nation page (only while this seat has no vote yet), the bell and the Region page ── */
+function asmStrip(where,now){
+  try{
+    now=now||Date.now();const n=S.nation;if(!n||OBS||S.mode!=='world'||!S.civic||S.civic.reg!==REG.id||!S.civic.account.eligible)return '';
+    if(!asmMemberAt(n,now))return '';const st=asmState(now),L=st.cur;if(!L||now>=st.t1)return '';
+    const mine=st.V&&st.V.rows.find(r=>r.me),cast=!!(mine&&mine.t&&!mine.vb);
+    if(where==='home'&&mine&&mine.t)return '';
+    const b=(v,l)=>`<button type="button" class="seg-b${cast&&mine.v===v?' on':''}" data-act="asm-vote" data-v="${v}" aria-pressed="${cast&&mine.v===v?'true':'false'}">${l}</button>`;
+    const state=cast?`You voted ${mine.v>0?'for':mine.v<0?'against':'to abstain'}.`:mine&&mine.vb?`Your seat ${esc(asmSeatWords(mine,st))}.`:'You have not voted yet.';
+    return `<div class="asm-strip asm-strip-${where}" role="group" aria-label="The Assembly vote"><p class="asm-strip-t"><span class="lbl">At the vote</span> <button type="button" class="linkish" data-act="asm-tab" data-v="vote">“${esc(L.ti)}”</button> <span class="hint">${asmW(st.V.y)} for, ${asmW(st.V.n)} against · closes in <span data-live="asmclose" data-t="${st.t1}">${esc(fmtWait(st.t1-now))}</span></span></p><div class="asm-strip-b"><div class="seg" role="group" aria-label="Your vote">${b(1,'For')}${b(-1,'Against')}${b(0,'Abstain')}</div><span class="hint">${state}</span></div></div>`;
+  }catch(e){return '';}
+}
+
+/* ── endorsing an alliance or the neighbours at once (op endorseMany): members not endorsed yet, nor withdrawn within a day ── */
+function asmEndBulk(st,now){
+  const n=S.nation,me=myId();if(!n||!asmMemberAt(n,now))return '';
+  const a=asmA(n)||{},act=new Set((a.e||[]).filter(e=>!e.w).map(e=>e.i)),cool=new Set((a.e||[]).filter(e=>e.w&&now-e.w<DAY).map(e=>e.i));
+  const ok=id=>{if(id===me||act.has(id)||cool.has(id))return false;const r=st.recs.find(x=>x.id===id);return !!(r&&asmMemberAt(r.n,now));};
+  let al=[];try{for(const A of alliancesOf(me))if(A&&Array.isArray(A.members)&&A.members.includes(me))al.push(...A.members);}catch(e){}
+  al=[...new Set(al)].filter(ok);
+  let nb=[];try{const P=cellOf(n.loc)>=0?geoProfile(me):null;nb=P&&P.nb?[...new Set(P.nb.map(x=>x.id))].filter(ok):[];}catch(e){}
+  if(!al.length&&!nb.length)return '';
+  return `<div class="row asm-bulk">${al.length?`<button type="button" class="btn ghost small-btn" data-act="asm-end-many" data-ids="${esc(al.join(','))}">Endorse my alliance (${al.length})</button>`:''}${nb.length?`<button type="button" class="btn ghost small-btn" data-act="asm-end-many" data-ids="${esc(nb.join(','))}">Endorse my neighbours (${nb.length})</button>`:''}<span class="hint">Only members you do not endorse yet.</span></div>`;
+}
+
+/* ── when the member does not vote: lending the vote and standing instructions (ops proxy and standing) ── */
+function asmSiDraft(){if(!S.asmSi){const a=asmA(S.nation)||{};S.asmSi=Object.assign({},a.si||{});}return S.asmSi;}
+const asmSiSig=o=>JSON.stringify(Object.keys(o||{}).filter(k=>[1,0,-1].includes(o[k])).sort().map(k=>[k,o[k]]));
+function asmSeatRules(st,now){
+  const n=S.nation;if(!n||!S.civic||S.civic.reg!==REG.id||!S.civic.account.eligible||!asmMemberAt(n,now))return '';
+  const a=asmA(n)||{},me=myId(),si=asmSiDraft(),dirty=asmSiSig(si)!==asmSiSig(a.si),set=Object.keys(a.si||{}).filter(k=>[1,0,-1].includes(a.si[k])).length;
+  const others=st.recs.filter(r=>r.id!==me&&asmMemberAt(r.n,now)).sort((x,y)=>String(x.n.name).localeCompare(String(y.n.name)));
+  const px=a.px&&a.px.u,pxr=px&&st.recs.find(r=>r.id===px),pxOk=!!(pxr&&asmMemberAt(pxr.n,now));
+  const seg=k=>{const v=si[k],b=(x,l)=>{const on=x===''?![1,0,-1].includes(v):v===x;return `<button type="button" class="seg-b${on?' on':''}" data-act="asm-si" data-k="${k}" data-v="${x}" aria-pressed="${on}">${l}</button>`;};
+    return `<li><span class="asm-si-n">${esc(ASM_CATS[k].n)}</span><div class="seg asm-si-seg" role="group" aria-label="${esc(ASM_CATS[k].n)}">${b(1,'For')}${b(-1,'Against')}${b(0,'Abstain')}${b('','Ask me')}</div></li>`;};
+  const ks=ASM_SI_KEYS(),grp=(h,list)=>list.length?`<p class="lbl-h">${h}</p><ul class="asm-si-l">${list.map(seg).join('')}</ul>`:'';
+  const away=typeof awayOn==='function'&&awayOn(n,now),w=away&&typeof awayOf==='function'?awayOf(n):null;
+  return `<section class="section asm-sr" id="asm-sr" aria-labelledby="asm-sr-h"><h2 class="h2" id="asm-sr-h">When you do not vote</h2>
+    <p class="muted">Your own vote always counts first, and you can cast or change it until the close. Otherwise your seat votes as you set here: votes cast this way show as such, count for your attendance, and are public like your votes.</p>
+    <div class="asm-sr-b"><h3 class="lbl-h">Lend your vote</h3>
+      <div class="name-row"><select class="input" id="asm-px" aria-label="The member your seat follows"><option value="">Nobody</option>${others.map(r=>`<option value="${esc(r.id)}"${r.id===px?' selected':''}>${esc(r.n.name)}</option>`).join('')}</select><button type="button" class="btn ghost" data-act="asm-px-save">Save</button></div>
+      <p class="hint">${pxOk?`Your seat follows <b>${esc(pxr.n.name)}</b>: when you have not voted, it votes as they do, by their own vote or their standing instruction.`:px?'The member your seat followed no longer holds a seat, so it follows nobody now.':'Your seat follows nobody.'} If they do not vote, your own standing instructions apply.</p></div>
+    <div class="asm-sr-b"><h3 class="lbl-h">Standing instructions${set?` <span class="asmx-n">${set}</span>`:''}</h3>
+      <p class="hint">By subject. A repeal counts the other way: if your seat is for a subject, it votes against repealing it.</p>
+      ${grp('Laws for every member',ks.filter(k=>!asmTg(k)&&!asmRd(k)))}${grp('Naming a nation',ks.filter(k=>asmTg(k)))}${grp('Decisions for the region',ks.filter(k=>asmRd(k)))}
+      <div class="row"><button type="button" class="btn" data-act="asm-si-save"${dirty?'':' disabled'}>Save instructions</button><button type="button" class="btn ghost" data-act="asm-si-adv">As my cabinet advises</button><button type="button" class="linkish small" data-act="asm-si-clear">Ask me every time</button></div></div>
+    <div class="asm-sr-b"><h3 class="lbl-h">On holiday</h3><p class="hint">${away?`Holiday mode is on until ${esc(awayWhen(w.b))}. `:''}While holiday mode is on, a seat with nothing else to go on abstains, so your attendance holds and nothing is missed.</p></div>
+  </section>`;
+}
+/* the line on the vote card: what the seat does if the member does not vote */
+function asmSeatLine(st,mem){
+  if(!mem)return '';const mine=st.V&&st.V.rows.find(r=>r.me);
+  if(mine&&mine.t&&!mine.vb)return '';
+  if(mine&&mine.vb)return `<p class="hint asm-seatl">Your seat ${esc(asmSeatWords(mine,st))}. Vote yourself to change it. <button type="button" class="linkish small" data-act="asm-tab" data-v="mem">Change how your seat votes</button></p>`;
+  return `<p class="hint asm-seatl">If you do not vote, your seat casts no vote. <button type="button" class="linkish small" data-act="asm-tab" data-v="mem">Set standing instructions or lend your vote</button></p>`;
+}
+
+/* ── suggested proposals: subjects the cabinet favours that neither the rulebook nor the queue holds ── */
+function asmSuggest(st){
+  const n=S.nation;if(!n||!n.s)return [];
+  const bk=asmBookAt(st.c,st.L),Q=asmQueue(st),taken=new Set([...bk.map(e=>e.cat),...Q.q.map(x=>x.p.c)]),best=new Map();
+  for(const k of Object.keys(ASM_CATS)){const C=ASM_CATS[k];if(C.story||C.tg||C.rd||taken.has(k))continue;if(typeof rsAsmOk==='function'&&!rsAsmOk(n,k))continue;
+    for(const g of [0,1]){const A=asmAdvice(n,{cat:k,g,by:myId()});if(A&&A.v>0){const b=best.get(k);if(!b||A.sc>b.A.sc)best.set(k,{k,g,A});}}}
+  return [...best.values()].sort((a,b)=>b.A.sc-a.A.sc).slice(0,3);
+}
+function asmSuggestHTML(st){
+  const L=asmSuggest(st);if(!L.length)return '';
+  return `<div class="asm-sug"><p class="lbl-h">Suggested for you</p><ul class="asm-sug-l">${L.map(o=>`<li><div><p><b>${esc(ASM_CATS[o.k].n)}</b> <span class="chip">${asmG(o.g)}</span></p><p class="hint">${esc(cap1(asmFxWords(o.k,o.g)))}${ASM_BOON[o.k]?`; members get ${esc(asmBoonWords(o.k,o.g))}`:''}.</p><p class="hint asm-adv-q">${o.A.who?esc(o.A.who)+': ':''}“${esc(o.A.why)}”</p></div><button type="button" class="btn ghost small-btn" data-act="asm-sug" data-k="${o.k}" data-g="${o.g}">Draft it</button></li>`).join('')}</ul></div>`;
+}
+
+/* ── the rulebook as a whole: what it gives every member, in census figures and perks ── */
+function asmBookTotalHTML(bk,who){
+  if(!bk||!bk.length)return '';const t={};
+  for(const e of bk){const fx=asmFx(e.cat,e.g);for(const k of Object.keys(fx))if(k!=='b'&&STATS[k])t[k]=(t[k]||0)+fx[k];}
+  const parts=Object.keys(t).filter(k=>t[k]).sort((a,b)=>Math.abs(t[b])-Math.abs(t[a])||asmCmp(a,b)).map(k=>`${STATS[k].n} ${t[k]>0?'+':'−'}${Math.abs(t[k])}`),boon=asmBoonSumWords(asmBoonSum(bk));
+  if(!parts.length&&!boon.length)return '';
+  return `<p class="asm-total"><b>The rulebook as a whole</b> gives ${who||'every member'}: ${esc(parts.join(', ')||'no census changes')}${boon.length?`, and ${esc(list(boon))}`:''}.</p>`;
+}
+
+/* ── decisions for the region (motto, banner, day): what passing one does, in words (plain text; asmRdWhatH for a page) ── */
+function asmRdWhat(L){const rd=asmRd(L&&L.cat);if(rd==='mo')return `“${L.ti}” becomes the region’s motto`;if(rd==='fl')return `the flag of ${L.bfn||'a nation of the region'} becomes the region’s banner`;if(rd==='dy')return `${asmDyWords(L.dy)||'a day of the year'} becomes the region’s day, “${L.ti}”`;return '';}
+const asmRdWhatH=L=>esc(asmRdWhat(L));
+function asmRdFx(L,lead){
+  const rd=asmRd(L.cat),r=rd==='fl'&&L.bf?asmRecs().find(x=>x.id===L.bf):null;
+  return `<div class="asm-fxbox asm-rdfx"><p class="lbl">${lead||'If it passes'}</p>${r&&r.n.flag?`<p class="asm-id-flag">${flagSVG(r.n.flag,'Flag of '+r.n.name)}</p>`:''}<p>${cap1(asmRdWhatH(L))}.${rd==='dy'?` Each year on that day, every member’s cities have +${ASM_DAY_MOOD} mood.`:''}</p><p class="hint">It asks nothing else of the members and never enters the rulebook. A later decision of the same kind replaces it.</p></div>`;
+}
+/* the draft as a resolution, for the preview */
+function asmRdDraftL(d){const r=d.bf?asmRecs().find(x=>x.id===d.bf):null;return {cat:d.cat,ti:asmClean(d.ti,ASM_TI)||'…',bf:d.bf||'',bfn:r?r.n.name:d.bfn||'',dy:{m:+d.dm||0,d:+d.dd||0}};}
+/* the draft's own fields: the banner's nation, or the day */
+function asmRdFields(d,st,now){
+  const rd=asmRd(d.cat),ed=!!S.asmEdit;
+  if(rd==='fl'){const mem=st.recs.filter(r=>asmMemberAt(r.n,now)&&r.n.flag).sort((x,y)=>String(x.n.name).localeCompare(String(y.n.name)));
+    return `<div class="field"><label for="asm-bf">The nation whose flag the region flies</label><select class="input" id="asm-bf" data-asm="bf"${ed?' disabled':''}><option value="">Choose a member…</option>${mem.map(r=>`<option value="${esc(r.id)}"${r.id===d.bf?' selected':''}>${esc(r.n.name)}${r.me?' (you)':''}</option>`).join('')}</select></div>`;}
+  if(rd==='dy')return `<div class="field asm-dy"><span class="flabel" id="asm-dy-l">The day</span><div class="name-row" role="group" aria-labelledby="asm-dy-l"><input class="input" id="asm-dd" data-asm="dd" type="number" min="1" max="31" inputmode="numeric" value="${esc(String(d.dd||''))}" placeholder="21" aria-label="Day of the month"${ed?' disabled':''}><select class="input" id="asm-dm" data-asm="dm" aria-label="Month"${ed?' disabled':''}><option value="">Month…</option>${ASM_MONTHS.map((m,i)=>`<option value="${i+1}"${+d.dm===i+1?' selected':''}>${m}</option>`).join('')}</select></div></div>`;
+  return `<div class="field"><span class="flabel">A motto</span><p class="hint">The title is the motto: up to ${ASM_TI} characters.</p></div>`;
+}
+/* ready-made banner proposals ({N}: the nation named) */
+const ASM_RD_FL=[['Under One Banner','Let the whole region fly the flag of {N} at its borders, its Games and its Assembly. It is the handsomest flag we have, and {N} has promised to share.'],
+  ['The Flag of {N} for All','One flag for the region, so the maps stop looking like a quilt. {N}’s will do nicely.']];
+/* the rulebook's total on a nation page, for a member of this region */
+function asmRecTotal(x){try{const now=Date.now(),st=asmState(now),r=st.recs.find(y=>y.id===x.id);if(!r||!asmMemberAt(r.n,now))return '';return asmBookTotalHTML(asmBookAt(st.c,st.L),x.me?'you':esc(x.n.name));}catch(e){return '';}}
+/* a past count's own vote: the member's own, else how its seat voted without it (vb) */
+function asmHookVote(a,O,c,st){const own=(a.v||[]).find(v=>v.c===c&&v.k===O.k);if(own)return own;const r=st.recs.find(x=>x.me);if(!r)return null;const sv=asmSeatVote(r,O,c,st.recs,asmT0(c+1)-1);return sv&&sv.vb?{v:sv.v,vb:sv.vb}:null;}
 function asmView(now){
   now=now||Date.now();const n=S.nation;if(!n)return '';
   const st=asmState(now);asmDrawn=st.sig;
@@ -36810,7 +37203,7 @@ function asmView(now){
   const badge={vote:owe?'<span class="gv-dot" title="You have not voted yet"></span>':'',prop:Q.q.length?`<span class="asmx-n">${Q.q.length}</span>`:'',book:`<span class="asmx-n">${bk.length}</span>`};
   const out=!mem&&S.civic&&S.civic.reg===REG.id&&S.civic.account.eligible?`<p class="info asm-out">${esc(n.name)} has no seat in the Assembly. <button class="linkish" data-act="asm-tab" data-v="mem">Rejoin on the Members tab</button></p>`:'';
   const panes={vote:()=>asmCeremony(st)+out+asmVoteCard(st,now)+asmRules(),
-    prop:()=>asmQueueSec(st,now),mem:()=>asmSeat(st,now)+asmEndSec(st,now),book:()=>asmBookSec(st,now,bk)+asmMarksSec(st,now),rec:()=>asmRecSec(st,now)};
+    prop:()=>asmQueueSec(st,now),mem:()=>asmSeat(st,now)+asmSeatRules(st,now)+asmEndSec(st,now),book:()=>asmBookSec(st,now,bk)+asmMarksSec(st,now)+`<section class="section asm-ids"><h2 class="h2">The region</h2>${asmIdentHTML(now,true)}</section>`,rec:()=>asmRecSec(st,now)};
   return `<header class="vh"><p class="eyebrow">Regional Assembly</p><h1>The ${esc(REG.name)} Assembly</h1><p>Every nation in ${REGION} has a seat: ${pl===1?'one run by a player':pl+' run by players'} and ${np} by the computer. A resolution comes to the vote every three days; once passed, it enters the rulebook and binds every member. The member with the most endorsements is Delegate.</p></header>
   ${S.asmMsg?`<p class="war-msg" role="status">${esc(S.asmMsg)}</p>`:''}
   ${asmDelBanner(st,now)}
@@ -36927,7 +37320,7 @@ function asmRegionBox(now){
     if(!S.nation)return '';const st=asmState(now),D=st.D,L=st.cur,a=D&&asmA(D.r.n),msg=a&&a.m?a.m.x:'';
     return `<section class="asm-rbox"><div class="asm-rb-h"><p class="eyebrow">The ${esc(REG.name)} Assembly</p><button class="linkish small" data-act="go" data-v="assembly">Open the Assembly</button></div>
       <p>${D?`${asmFlag(D.r.n)} Delegate: ${nationLink(D.id,D.r.n.name,D.r.me)}${shopBadge(D.r.n,1)}, with ${D.k} ${D.k===1?'endorsement':'endorsements'}.`:'No Delegate: the chair stands empty.'}${L?` At the vote: “${esc(L.ti)}”, ${asmW(st.V.y)} for and ${asmW(st.V.n)} against, closing in <span data-live="asmclose" data-t="${st.t1}">${esc(fmtWait(st.t1-now))}</span>.`:''}</p>
-      ${msg?`<blockquote class="asm-msg"><span class="lbl">From the Delegate</span> “${esc(msg)}”</blockquote>`:''}</section>`;
+      ${msg?`<blockquote class="asm-msg"><span class="lbl">From the Delegate</span> “${esc(msg)}”</blockquote>`:''}${asmIdentHTML(now,false)}${asmStrip('region',now)}</section>`;
   }catch(e){return '';}
 }
 /* A nation's terms as Delegate, as n.asm.d holds them ([{t, r, on}]). Only a nation's own browser keeps n.asm.d (it is in
@@ -36960,7 +37353,7 @@ function asmNationLine(x,now){
 /* a nation's voting record on its page, from the Book of Resolutions (asmArcLoad fetches it once a cycle) */
 function asmRecLine(x){
   if(!x||!x.n||x.n.npc)return '';try{asmArcLoad();}catch(e){}
-  const A=ASMX.arc;return A.reg===REG.id?asmRecordHTML(x.id,A.list,x.n.name,!!x.me):'';
+  const A=ASMX.arc;return (A.reg===REG.id?asmRecordHTML(x.id,A.list,x.n.name,!!x.me):'')+asmRecTotal(x);
 }
 NATION_SECTIONS.unshift((x,now)=>{
   if(!x||!x.n||x.n.npc)return '';
@@ -37033,6 +37426,7 @@ DISPATCH_SOURCES.push(ctx=>{
       const mk=O.tg&&asmTg(O.cat);
       if(mk&&O.ok){const P=nm(O.tg)||O.tn||'a nation',npc=!!asmNpcOf(O.tg);out.push({t:te,sec:'politics',h:asmHl(mk==='c'?'lau':'cen',k,{P}),b:`The ${R} Assembly has ${ASM_MK[mk].verb} ${P}, by ${A} ${A==='1'?'vote':'votes'} to ${B}, on a motion by ${by}: “${T}”. ${npc?`A computer nation, ${P} wears the ${ASM_MK[mk].w} for ${Math.round(ASM_MARK/DAY)} days, and that is all.`:mk==='c'?`For ${Math.round(ASM_MARK/DAY)} days its cities are in fine spirits, and computer nations ask ${asmPct(ASM_MK.c.trade)}% less of it in trade.`:`For ${Math.round(ASM_MARK/DAY)} days its cities sulk, and computer nations ask ${asmPct(ASM_MK.x.trade)}% more of it in trade.`}`,who:pid(O.tg).concat(pid(O.by)),w:mk==='x'?7:6,k});}
       else if(mk){const P=nm(O.tg)||O.tn||'a nation';out.push({t:te,sec:'politics',h:asmHl(kind,k,{T,A,B,V}),b:`The ${R} Assembly declined to ${mk==='c'?'commend':'condemn'} ${P}: “${T}”, proposed by ${by}, drew ${asmW(O.y)} ${O.y===1?'vote':'votes'} for and ${asmW(O.n)} against${mk==='x'&&O.y>O.n?', short of the two-to-one a condemnation needs':''}.`,who:pid(O.tg).concat(pid(O.by)),w:kind==='close'?7:5,k});}
+      else if(asmRd(O.cat))out.push({t:te,sec:'politics',h:asmHl(kind,k,{T,A,B,V}),b:O.ok?`The ${R} Assembly has decided, by ${A} ${A==='1'?'vote':'votes'} to ${B} on a motion by ${by}: ${asmRdWhat(O)}.`:`The ${R} Assembly turned down “${T}”, proposed by ${by}, by ${A} ${A==='1'?'vote':'votes'} to ${B}. The region stays as it was.`,who:pid(O.by),w:kind==='close'?7:5,k});
       else if(O.ok&&O.rp){const RT=O.rt||'a resolution';out.push({t:te,sec:'politics',h:asmHl('rep',k,{T:RT,A,B}),b:`The ${R} Assembly voted to repeal “${RT}”, by ${A} ${A==='1'?'vote':'votes'} to ${B}, on a motion by ${by}. It leaves the rulebook, and what it asked of every member is lifted.`,who:pid(O.by),w:6,k});}
       else out.push({t:te,sec:'politics',h:asmHl(kind,k,{T,A,B,V}),b:O.ok?`The ${R} Assembly passed “${T}”, proposed by ${by}, by ${A} ${A==='1'?'vote':'votes'} to ${B}. It enters the rulebook, and every member nation follows it: ${fx}.`:`The ${R} Assembly rejected “${T}”, proposed by ${by}, by ${A} ${A==='1'?'vote':'votes'} to ${B}. Nothing changes, and ${by} is said to be taking it well.`,who:pid(O.by),w:kind==='close'?8:kind==='land'?5:6,k});}}
     const tt=asmT0(c)+120000;
@@ -37056,7 +37450,11 @@ HELP_EXT.push({k:'assembly',t:'The Regional Assembly',body:n=>`<p>Every region h
   <p><b>The count.</b> Each player member votes with 1, the Delegate with 1 plus its endorsements (up to ${asmDW(ASM_DCAP)} in all), and each computer nation with a third of a vote, by its character. More for than against passes; a tie fails. The result card on the vote tab shows how it went and what changed in your nation; the Book of Resolutions on the Records tab keeps every count, with how each member voted, and your attendance.</p>
   <p><b>Endorsements and the Delegate.</b> Endorse as many members as you like, and withdraw whenever you wish; after withdrawing you can endorse the same nation again after a day. Each computer nation backs the player member it likes best once its affinity reaches ${ASM_AFF}: shared values, your cabinet and goodwill all count. The member with the most endorsements is Delegate; a tie goes to whoever reached that count first. The Delegate chooses which proposal goes next, names the region’s newspaper and may post a message of up to ${ASM_MSG} characters, changed at most once an hour.</p>
   <p><b>Commendations and condemnations.</b> Two kinds of resolution name one nation of the region instead of asking something of every member. They never enter the rulebook. A passed commendation crowns the nation named with the Assembly’s laurel for ${Math.round(ASM_MARK/DAY)} days: +${ASM_MK.c.mood} mood in each of its cities, and computer nations ask ${asmPct(ASM_MK.c.trade)}% less of it in trade. A passed condemnation puts it under the Assembly’s censure for as long: ${ASM_MK.x.mood} mood in each of its cities, and computer nations ask ${asmPct(ASM_MK.x.trade)}% more. A condemnation needs two votes for every one against, cannot name a nation in its first fortnight or one not seen for a fortnight, and its debate is open to the nation named. No nation can be named again for a mark it already wears. Computer nations vote by how much they like the nation named, and now and then one proposes to commend the member it admires most. A computer nation can be named too: it wears the mark, and that is all.</p>
-  <p><b>Absent members.</b> A nation not saved for ${Math.round(ASM_ABSENT/DAY)} days keeps its seat and its vote, but its endorsements stop counting, no computer nation backs it and it cannot hold the chair: the next in line becomes Delegate until it returns.</p>
+  <p><b>Decisions for the region.</b> Three kinds of resolution decide something for the region itself: its motto (the title is the motto), its banner (the flag of a member nation) and its day. They never enter the rulebook and ask nothing of the members; on the region’s day each year, every member’s cities have +${ASM_DAY_MOOD} mood. Now and then a computer nation tables one. The Region page and the Rulebook tab show what the region has chosen.
+  <b>Perks.</b> While a resolution is in the rulebook, every member also has its perk: more mood in each city, better prices from computer nations, or faster research, more for a strong resolution than a mild one, and at most +${ASM_BOON_CAP.m} mood, ${Math.round(ASM_BOON_CAP.t*100)}% off and ${Math.round(ASM_BOON_CAP.r*100)}% faster in all. The Rulebook tab shows what the whole book gives a member.
+  <b>When you do not vote.</b> Your own vote always counts first. Otherwise your seat can vote for you: lend your vote to another member and it votes as they do (their own vote or their standing instruction); set standing instructions by subject (a repeal counts the other way); and while holiday mode is on, a seat with nothing else to go on abstains. Such votes are marked in the count and count for your attendance, but not for the voting achievements. Set them on the Members tab.
+  <b>Help in deciding.</b> The vote card shows what a resolution would change in your nation, what your minister for the subject advises (with a button to vote that way) and the best reasons given each way. The Proposals tab suggests subjects your cabinet favours. You can also vote from the Nation page, the bell and the Region page, and endorse your alliance or your neighbours in one go.
+  <b>Absent members.</b> A nation not saved for ${Math.round(ASM_ABSENT/DAY)} days keeps its seat and its vote, but its endorsements stop counting, no computer nation backs it and it cannot hold the chair: the next in line becomes Delegate until it returns.</p>
   <p><b>Resigning.</b> A nation outside the Assembly has no say and no obligations: nothing in the rulebook binds it. It can rejoin ${fmtWait(ASM_REJOIN)} after resigning. Moving to another region leaves your endorsements, votes and proposal behind, and the old region’s rulebook is lifted; your record of past resolutions goes with you.</p>`});
 
 /* ───────── Round 9 (C): covert operations and scandals ───────── */
@@ -48017,7 +48415,7 @@ function fkGuide(C){
       if(best){const K=flKindOf(best.s);out.push({k:'fleet',p:3,bank:'gFleet',ex:{KA:K.a,KAc:fkCap(K.a),PLACE:placePhrase(best.s.c),D:String(best.P.d)},go:{act:'fl-map',k:best.s.key,l:'Show on the map'},start:best.s.b,key:best.s.key});}}}catch(e){}
   }
   try{const old=(syncInbox(n,now).inbox||[]).filter(e=>now-e.at>DAY).sort((a,b)=>a.at-b.at)[0];if(old){const is=ISSUE_BY_ID[old.id];if(is)out.push({k:'issue',p:5,bank:'gIssue',ex:{T:fkTitle(is,n)},go:{act:'open',id:old.id,l:'Read the edict'},start:old.at+DAY,key:old.id});}}catch(e){}
-  try{const st=asmState(now);if(st&&st.cur&&asmMemberAt(n,now)&&st.t1-now<12*FK_HR){const a=asmA(n),voted=a&&a.v&&a.v.some(v=>v.c===st.c&&v.k===st.cur.k);if(!voted)out.push({k:'asm',p:4,bank:'gAsm',ex:{AT:st.cur.ti,WHEN:fmtDur(st.t1-now)},go:{act:'go',v:'assembly',l:'The Assembly'},start:st.t1-12*FK_HR});}}catch(e){}
+  try{const st=asmState(now);if(st&&st.cur&&asmMemberAt(n,now)&&st.t1-now<12*FK_HR){const mine=st.V&&st.V.rows.find(r=>r.me),voted=!!(mine&&mine.t);if(!voted)out.push({k:'asm',p:4,bank:'gAsm',ex:{AT:st.cur.ti,WHEN:fmtDur(st.t1-now)},go:{act:'go',v:'assembly',l:'The Assembly'},start:st.t1-12*FK_HR});}}catch(e){}
   out.sort((a,b)=>b.p-a.p||(a.k<b.k?-1:1));
   for(const g of out.slice(0,2)){
     const tl=['g','e','b','s'].find(q=>fkBankHas(g.bank,q))||'',c=fkWho(C,(FKW[g.bank].some(s=>s.startsWith('*|'))?'':tl),'gd:'+g.k+':'+slot,now);if(!c)continue;
@@ -60923,7 +61321,7 @@ function nationView(v,now){
    (navSoft draws them again on their own when a timer changes what they count) */
 function nationNotes(n,cnt,now){
   return `${cnt&&!pgGuided(n)?`<button class="notice" data-act="go" data-v="issues"><span class="notice-k">${esc(chamberOf(n).house)}</span><span>${cnt===1?'One edict awaits':cnt+' edicts await'} ${esc(chamberOf(n).notice)}.</span><span class="notice-go">Open edicts →</span></button>`:''}
-  ${crsNotice(n,now)}${ldrNotice(n,now)}${awayNotice(n,now)}${pgGuided(n)?'':landNotice()}${warNotice()}${allianceNotice()}${tradeNotice()}`;
+  ${asmStrip('home',now)}${crsNotice(n,now)}${ldrNotice(n,now)}${awayNotice(n,now)}${pgGuided(n)?'':landNotice()}${warNotice()}${allianceNotice()}${tradeNotice()}`;
 }
 /* ───────── the Senate's forms: Roman numerals, years and the laurel ───────── */
 /* Roman numerals for edicts and motions (1 to 3999; anything else stays in Arabic figures) */
@@ -81408,7 +81806,7 @@ nationNotes=(f=>function(n,cnt,now){
   if(cnt)items.push({v:'issues',k:chamberOf(n).house,t:`${cnt===1?'One edict awaits':cnt+' edicts await'} ${chamberOf(n).notice}.`,b:'Open edicts',s:`${cnt} ${cnt===1?'edict':'edicts'} to decide`});
   if(cr)items.push({v:'map',k:'Land office',t:`You have ${cr} land ${cr===1?'credit':'credits'} to spend. Choose where ${n.name} grows next.`,b:'Open the map',s:`${cr} land ${cr===1?'credit':'credits'} to spend`});
   /* the other notices (holiday, war, alliances, trade) are rare and urgent, and keep their own banners */
-  const rest=`${crsNotice(n,now)}${ldrNotice(n,now)}${awayNotice(n,now)}${warNotice()}${allianceNotice()}${tradeNotice()}`;
+  const rest=`${asmStrip('home',now)}${crsNotice(n,now)}${ldrNotice(n,now)}${awayNotice(n,now)}${warNotice()}${allianceNotice()}${tradeNotice()}`;
   if(!items.length)return rest;const [a,...more]=items;
   return `<section class="nx-card" aria-label="Waiting for you"><button class="notice nx-main" data-act="go" data-v="${a.v}"><span class="notice-k">${esc(a.k)}</span><span>${esc(a.t)}</span><span class="notice-go">${esc(a.b)} →</span></button>${more.length?`<p class="nx-more"><span class="lbl">Also waiting</span>${more.map(x=>`<button type="button" class="chip-btn" data-act="go" data-v="${x.v}">${esc(x.s)}</button>`).join('')}</p>`:''}</section>${rest}`;
 })(nationNotes);
@@ -83369,6 +83767,7 @@ function cxMood(ct,now){
   if(cxRoadAt(ct.fn,ct.c,now,ct.tT))add(5,'A road to the rest of the nation');
   let R=null;try{R=cxRipples(ct,now);for(const r of R.list)add(r.d,r);if(R.soft)add(R.soft,'Several answers at once: past ±10 they count half');}catch(e){R=null;}
   {const d=asmMarkMood(ct.fid,now);if(d)add(d,d>0?'The Assembly’s laurel':'The Assembly’s censure');}
+  try{const d=asmBoonMood(ct.fid,now);if(d)add(d,'The Assembly’s rulebook');const e=asmDayMood(ct.fid,now);if(e)add(e,'The region’s day');}catch(e){}
   return {v:clamp(Math.round(v),0,100),parts,fx:R?R.fx:{out:0,bld:0,def:0}};
 }
 function cxBand(v){return CX_BANDS.find(b=>v>=b[0]);}
@@ -91281,7 +91680,7 @@ mapBox=(f=>function(kind){const h=f.apply(this,arguments),n=S.nation;if(kind!=='
 
 /* the browser tests' window into the game: test/lib.mjs sets EDICTUM_PROBE before the page loads (a
    player's own browser can reach all of this anyway) */
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE({RPATCH,SC:()=>scProbe(),EMX:()=>emProbe(),REPX:()=>repProbe(),CUX:()=>cuShowProbe(),BT:()=>({economy,collectDeals,trOpenTaker,TR_OPEN,cbEmbedOf,cbOfferTerms}),WR3:()=>({CQ_ISSUES,cqFall,cqFalls,cqPairs,cqFallOf,cqAct,wrSackFix,MON_FIRST,monSites,monCard,monInfo,monIsFirst,monNorm,monRisen,cqDue,cqTake,cityFounded,cqBuildings,openMapAt,WAR3_ISSUES,wr3WarsSection,wr3BattleCard,wr3MapData,wr3Econ,wr3Close,wr3VetDue,wr3WindToggle,wr3MunOn,wr3Reserve,wr3Factors,wr3On,wr3DieSpin,warOfficeView,woTargets,thrHTML,warsSection,warFigs,warRow,warRank,allyWars,wwState,wwCard,wwLevers,wwCeil,wwFight,wwFightBtn,WW_OR_TOP,WW_OR_MS}),WR2:()=>({wrFallenCard,WR,WAR_GOALS,WAR2_ISSUES,wrSiege,wrSiegesOn,wrFallsAt,myFall,wrSiegeWhy,wrCapExposed,wrUnrest,wrWarsOf,wrPopFx,wrTribute,wrForts,wrFortify,wrSurrender,wrSiegeStart,wrRise,wrCarry,wrEdictDue,wrSafe,wrNotice,territory,frontier,economy,warControls,targetPanel,armyBlock,warNotice,warWith,pairWar,nationView,rgnOverview,hxCard}),HELPX:()=>({HLP,HELP_CH,HELP_SUM,HELP_FOR,WIKI,WIKI_PAGE,wikiHref,wikiSearch,GLOSS,helpFind,helpIndex,helpSecList,helpForYou,helpChapters,rgcCmd,rgcCardOf,rgcCardHTML,admhHs,admhHsCount}),MTP:()=>({MTP,MTP_PAD,TBMP_SCALE,redrawMaps,mapScale,viewOf}),CSITE:()=>({citySites,siteSpots,siteCity,siteGains,siteLand,siteValue,citySpotProblem,cityProblem,territory,cityState,mpCityPopulations}),SCR:()=>({scrOf,scrClean,scrDef,scrFamOf,scrEdParse,scrGlyphs,scrLay,scrChars,scrSVG,scrLine,scrCard,scrCharterSVG,scrFmt,scrFor,dmRich,dmPlain,scrDmWith,SCR_FAM,SCR_ABC,SCS}),BDX:()=>bdProbe(),LDX:()=>ldProbe(),FLY:()=>({flagSVG,fgSplit,fgFused,FS,fsColours,fsPaint,fsCheck,fgCantonWH,czArmsSVG,CZ_SHIELDS,czShOk,czShHow,czCleanArms}),RD:()=>rdProbe(),JV:()=>jvProbe(),M100P:()=>({M100,M100_N,M100_MC,M100_MCN,m100Bits,m100Got,m100In,m100Due,m100Count,m100Show,m100Open,ctgMcOk,nationColor,czShOk,czShieldPath,unlocksOf,czPatSVG,xsMax}),M200P:()=>({M200,M200_N,M200_MC,M200_MCN,M200_U,m200Bits,m200Got,m200In,m200Due,m200Count,m200Show,m200Open,ctgMcOk,nationColor,czShOk,czShieldPath,unlocksOf,czPatSVG,czStampArt,czFrameArt,czCharge,czFramed,flagSVG,xsMax,ACH_BY_ID,achEarnedIds}),MRN:()=>({MR,mrMap,mrHeld,mrSync,mrAt,mrOf,mrName,mrIn,mrRename,mrReset,mrNameProblem,mrTaken,mrPanel,mrLabels,mrSnowOf,MR_MIN,MRN_MAX,placePhrase,territory,MAP,HEX_W,updateMapPanel,logLine,dspEdition,dspNoOf,SITES,siteDefault,siteName,RV:()=>RV}),WTN:()=>({WN,wbMap,wnKind,wnWaters,wnSync,wnAt,wnRename,wnReset,wnNameProblem,wnTaken,wnPanel,wnLabels,lakeMap,isLake,cellAt,WN_REACH,WTN_MAX,REG,RV,rvData,hexDist,territory,MAP,HEX_W,updateMapPanel,logLine}),RVN:()=>({RV,rvData,rvSync,rvKey,rvHeld,rvStretch,rvMost,rvEdgeHolder,rvAt,rvNameAt,rvLabelAt,rvParts,rvRename,rvReset,rvNameProblem,rvTidy,rvLabel,rvnPanel,logLine,RVN_MAX,RVN_LEN,updateMapPanel,hexDist,HEX_W,REG}),CP2:()=>({BLD_ICO,bldIco,bldLead,cxDefTotal,cxOrder,qjBuilding,BUILDINGS}),PRVC:()=>({cxPrvOf,cxPrvSeatTrial,cxOvwCols,prvSeat,prvMine,prvOfCell,prvSetAut,prvAppoint,PRV}),NPX:()=>({fbTrend,fbYesterday,heroLead,heroOpen,opOf,OPEN_TO,hnOf,hnFill,hnLine,nbSection,ppWho,ppWhoHTML,ppHash,ppCarried,economy,territory,bordersOf,fillDeal,findNation,clsHide,MAP,hexDist,STAT_KEYS,popNow,myId}),PT:()=>ptProbe(),LTH:()=>lthProbe(),DAM:()=>damProbe(),CHAT:()=>({RGC,RGW,RGF,RGA,tab:rgcTab(),count:rgcCount(),region:rgcUnread(),world:rgwUnread(),named:rgwNamedUnread(),fr:rgwUnread(RGF),frNamed:rgwNamedUnread(RGF),frOn:rgfOn(),amb:rgwUnread(RGA),ambOn:rgaOn(),tabs:rgcTabs().map(x=>x[0]),hidden:document.hidden}),UXP2:()=>({edictDesk,edictStep,edictOpen,fill,ISSUE_BY_ID,ACH,keysOpen,dmOthers,dmPickList,stGroups,stTabLast,navRecent,vhData,VH_KEY,VH_AFTER,QJ_DO,qjItems:q=>navQjItems(q),NAV_REC_KEY,ST_KEY}),HID:()=>({HIDN,hidMask,iAmHidden,frontier,mapPanel,warControls}),WG:()=>({wgTakers,wgForField,wgForPick,warGiveHex,warGive,occupiedFrom,attack,offerPeace,declareWar,collectConquests,dedupeConq}),WAKE:()=>({dormFresh,dormQuiet,dormWelcome,moveTo,RSTAT,REGIONS,REG,regDisabled}),HMB:()=>({RCTRL,hmBake,hmAutoFlag,fxDraw,capHolder,FX_DEF,DEF_FLAG,hmRle,hmLiveNorm,hmMapNorm,hmSel,hmRegions,hmBlocked,hmEngaged:()=>hmEngaged,HM,REG,MAP}),LAND:()=>({landWait,capLift,capWrong,capNote,raceKnown,RACE,worldHeardAt:()=>worldHeardAt,landQ:()=>S.landQ,landQueued,fdSites:(n,T)=>fdSites(n,T)}),BG:{gain:bldGain,html:bldGainHtml},IB:()=>({spyGiftRule,spyGiftUnseen,SPY_GIFT_GAP,agRoster,agPick,agStatus,heatOf,cvRoll,cvKey,cvBlock,cvOdds,buLv,buGap,buAll,BU,BU_KEYS,BU2,BU2_KEYS,buLine,bu2Lv,bb,bu2Cost,bu2Hours,bu2Why,buCredits,buHoldK,agRestMs,cvSwayOdds,ibTurnChance,mhChance,landEarned,ibFile,ibWanted,ibChatter,HEAT_MAX,DD_TASKS,DD_LEG,findNation,allNations,cvProtected}),VL:()=>({VL_SECS,VL_DEF,CLS,CLS_OPS,CLS_READ,vlOrder,clsOf,clsRaw,clsMax,clsSeen,clsHide,clsRead,vlSave,findNation}),IFC:()=>({plan:ifcPlan,works:ifcWorks,line:ifcLine,tab:ifcTab}),DS:()=>dsProbe(),FS:()=>({mapAt:(c,z)=>centerMain(c,NEAR_Z*(z||1.6)),isCoastal,hexDist,CX_LV,spots:fsSpots,at:fsAt,near:fsNear,harbour:fsHarbour,whales:fsWhales,says:fsSays,siteSea,cityState,territory,bldGain,bldGainHtml,inspectFacts,economy,FS_FISH_R,FS_WHALE_R,FS_FISH_FOOD,FS_WHALE_TOUR,FS_HB_GOODS,help:()=>HELP_EXT.find(h=>h.k==='deepsea')}),XP:()=>({BUILDINGS,XU,XU_KEYS,XU_TOTAL,LOST_KINDS,LOST_ORDER,XU2,XU2_KEYS,LOST2_KINDS,LOST2_ORDER,xuLine,xu2Lv,xb,xu2Cost,xu2Hours,xu2Why,xu2Start,xuCredits,xuMapsLv,xuFlK,xuFindK,xuParty,xuTimeK,xuReach,xuCostK,xuCurio,flSoon,landEarned,xuLv,xuWhy,xuHave,xuStart,xuCost,xuGear,xpSeen,expFree,xpTeamOpen,nationBuilt,expBackTeam,SITES,SITE_KINDS,expPlan,expOdds,expRuns,expRange,flRange,flAlive,flPlan,flDebug,flNow,discoveries,sendExpedition,hearReport,xpRoute,xpRivals,xpRivalText,xpFinds,flOdds,territory}),SVC:()=>({SVC,SVC_N,SVC_V,SVC_NEED,svcPlan,svcOpen,svcDig,svcShort,svcRoll,svcAmt,svcDayOf,svcRoom,svcNext}),FLC:()=>({FLC,FLC_RULES,FLC_CAT,flcId,flcTimes,flcPhase,flcPrev,flcView,flcLoad,flcChamp,flcTodo,flcClaims,flcLand,flcStreak,flcAllDone,flcSeen,flcDuty,flcDeskOn,flcDraftPush,FCA}),LK:{lakeMap,isLake,claimLand,lakeShore,fillHeld,LAKE_MAX,LAKE_A,freeCell,claimFrontier,blockPlan,autoPlan,terrCount,placePhrase,claimWhy,swapCheck,inspectPanel,writeClaims,landCredits:n=>landCredits(n)},PST:()=>({PST,PST_LOOKS,PST_SHAPES,PST_SIZES,pstBar,pstKm,pstView,pstBox,pstPlace,pstKeyOf,pstRender,pstShow,pstHide,pstLocked,pstOffered,pstSizeOffered,pstPrintK,pstSealId,pstPhys,pstCrc}),DIG:()=>({DIG_SETS,DIG_FIRST,DIG_POOL,DIG_SITES,DIG_LEN,DIG_EVENTS,DIG_SCH,digSet,digHeld,digDone,digRew,digCredits,digOrder,digActive,digRetired,digOpenedAt,digPlan,digSend,digOpen,digChoose,digMod,digEvent,digPity,digGround,digInvites,digJoin,digJointOn,digGiftsIn,digTake,digGiveSpare,digSellSpare,digHire,digRegionFinds,digFirsts,landEarned:n=>landEarned(n),REG,REGIONS,COL_BY_ID}),MW:()=>({mwOf,mwLeft,mwDue,mwPoints,mwVisitors,mwTakings,mwExhibit,mwExhibitItems,mwRanking,mwWorn,mwSlots,mwOnShow,COL_BY_ID,COL_ITEMS,DIG_SETS,MW_FLOORS}),GM:()=>({gamesResults,edOf,b1Now,gevWhy,baseScores,entryOf,medalsIn,gamesRecords,gamesCeremony,unlocksOf,myId,formOf,GAME_EVENTS,clone,commit}),GM2:()=>({GAMES_V2,GTAC,TRAIN_PTS,TRAIN_MAX,BOY_GW,edOf,edStart,entryOf,gamesHost,gamesBids,edEvents,edDrawn,gmSwapOf,gmMascOf,gmChatLines,gmChatLine,gmTrCost,gevWhy,formOf,gamesResults,dspBuild,dspNoOf,c3MyBid,gcerSeen,stockNow,stockCap,canFeature,myId,clone,commit}),GB:()=>({IRON_DEP,IRON_DEP_YIELD,CELL_RES,MAP_T:MAP.T,mapAt:c=>{centerMain(c,NEAR_Z*1.6);},stockRates,stockNow,stockCap,gbQuote,gbWhy,BUILDINGS,MILESTONES,DEMAND,GB,GB_MIN,FOOD_SPOIL,FOOD_EAT,FOOD_TIERS,FOOD_LAND,foodTier,TIMBER_BURN,foodGrowth,economy}),LH:()=>({paused:lcPaused,stored:lcStored,credits:n=>landCredits(n),msg:lcPauseMsg}),DSP:()=>({dspShown,dspRegShown,dspRegs,dspPic,dspLocator,dspHtDefs,pressLoad,dspCbLoad,dspCanFreeze,dspEdition,dspBuild,dspPack,dspThaw,dspView,dspFreeze,dspFetchPaper,dspPaperState,dspFrozen,dspTitle,dspScopesFor,dspAdsFor,dspBoxed,dspPoOf,dspBuryOk,dspNoOf,dspStartOf,PRESS,PAPERS,DSP_CB,DSP_AD_CATS,DSP_KEEP,DSP_BACK,pressClean,MD_COST}),ASMX:()=>({ASMX,ASMX_TABS,asmBookAt,asmState,asmArcLoad,REG}),RGNX:()=>({RGN,RGN_PAGE,notifItems,ONL,onlRefresh}),ALX:()=>({AL,alFx,alCalls,alNorm,alLevel,alPlaces,AL_RULES,AL_TYPES,politics,alMine,alRoleOf,alCan,alWaitCount,dpView,alTick,maxDeals,seatsOf,alliancesOf,alMineAll,alClashes,alFest,alWornOf,alGuardsOf,alSeatsFor,allianceOf,AL_TY_UI,alStripHTML,alArmsSVG,alArmsAuto,alPzKeys,alMoCheck,alOpenPage,alWeekData,alLvOpens}),TYX:()=>({TY,TY_RULES,TY_K,tyOf,tyList,tyWarBlock,tyIncoming,affinity,alPactLive,alRelationsHTML,econOf,armyPower,armyRaw,attackMult,readyMs,drWords,drNote,drBroken,relationCard}),LTR:()=>({LT,dmThreads,dmx,dmTrim,dmFlush,dmUnread,npcIdea,npcIdeaNow,npcDealFor,npcAsk,npcReply,npcVerdict,npcTradeTalk,dealSlots,maxDeals,OFFICES,PUSH,DM_NOTES,markThreadRead}),GV:()=>({parl:gvParl,seats:gvSeatCount,md:mdNow,mdCost,MD_CAP,brief:gvBriefState,BRIEF:GV_BRIEF,aph:gvAph,ldr:gvLdr,recent:gvRecent,polTopic:gvPolTopic,tab:()=>GV.tab}),S,MAP,achRankCredits,achTierCredits,RC:()=>({gift:rcGift,stock:stockNow,land:rcLand,credits:landCredits,poll:rcPoll,claim:rcClaim,pending:rcPending,section:rcSection,state:RC,step:rcStepCheck,head:rcHead,sponsoring:rcSponsoring,qr:qrMatrix,card:rcCardDraw,invCap:rcInvCap,free:rcFreeLand,STEPS:RC_STEPS,UNL:RC_UNLOCKS,link:rcLink,amts:rcAmts,amtText:rcAmtText,pact:rcPactUntil,quiet:rcQuiet,moments:rcMoments,momentOf:rcMomentOf,moDraw:rcMoDraw,ev:rcEv,evRead:rcEvRead,dev:rcDev,devNote:rcDevNote,noteLoad:rcNoteLoad,welcome:rcWelcomeText,traded:rcTraded,mult:rcMult,landAmt:rcLandAmt,GRAND:RC_GRAND,SHARE:RC_SHARE,GUNL:RC_GUNLOCKS,gcount:rcGCount,ulArt:rcUlArt,newUnl:rcNewUnl}),TUTL:{lists:TUT_LISTS,state:tutState,cur:tutCur,credits:tutCredits,pend:tutPend,card:n=>tutCard(n),phase:n=>tutPhase(n),picks:(n,ph)=>tutPicks(n,ph),group:(n,k)=>tutGroup(n,tutL(k)),hid:n=>tutHid(n)},locOf,clone,territory,SPX:{AT:SPX_AT,AGAIN:SPX_AGAIN,ID:SPX_ID,TEAM:SPX_TEAM,open:spOpen,due:spPreDue,pre:spPre,at:spPreAt,vet:mcVet,tourDue:spTourDue},MC:{STORY:MC_STORY,IDS:MC_IDS,TITLES:MC_TITLES,MS:MC_MS,TEAMS:MC_TEAMS,MD:MC_MD,AT:MC_AT,GATE:MC_GATE,ODDS:MC_ODDS,GUAR:MC_GUAR,SEC:MC_SEC,of:mcOf,norm:mcNorm,ctx:mcCtx,letter:mcLetter,outcome:mcOutcome,variant:mcVariant,reveal:mcReveal,ready:mcReady,next:mcNext,roll:mcRoll,done:mcDone,doneAt:mcDoneAt,has:mcHas,slots:mcSlots,active:mcActive,start:mcStart,found:mcFound,fund:mcFund,spend:mcSpend,mdState:mcMdState,sites:mcSites,siteSecs:mcSiteSecs,crew:mcCrew,manifest:mcManifest,cond:mcCond,hours:mcHours,
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE({RPATCH,SC:()=>scProbe(),EMX:()=>emProbe(),REPX:()=>repProbe(),CUX:()=>cuShowProbe(),BT:()=>({economy,collectDeals,trOpenTaker,TR_OPEN,cbEmbedOf,cbOfferTerms}),WR3:()=>({CQ_ISSUES,cqFall,cqFalls,cqPairs,cqFallOf,cqAct,wrSackFix,MON_FIRST,monSites,monCard,monInfo,monIsFirst,monNorm,monRisen,cqDue,cqTake,cityFounded,cqBuildings,openMapAt,WAR3_ISSUES,wr3WarsSection,wr3BattleCard,wr3MapData,wr3Econ,wr3Close,wr3VetDue,wr3WindToggle,wr3MunOn,wr3Reserve,wr3Factors,wr3On,wr3DieSpin,warOfficeView,woTargets,thrHTML,warsSection,warFigs,warRow,warRank,allyWars,wwState,wwCard,wwLevers,wwCeil,wwFight,wwFightBtn,WW_OR_TOP,WW_OR_MS}),WR2:()=>({wrFallenCard,WR,WAR_GOALS,WAR2_ISSUES,wrSiege,wrSiegesOn,wrFallsAt,myFall,wrSiegeWhy,wrCapExposed,wrUnrest,wrWarsOf,wrPopFx,wrTribute,wrForts,wrFortify,wrSurrender,wrSiegeStart,wrRise,wrCarry,wrEdictDue,wrSafe,wrNotice,territory,frontier,economy,warControls,targetPanel,armyBlock,warNotice,warWith,pairWar,nationView,rgnOverview,hxCard}),HELPX:()=>({HLP,HELP_CH,HELP_SUM,HELP_FOR,WIKI,WIKI_PAGE,wikiHref,wikiSearch,GLOSS,helpFind,helpIndex,helpSecList,helpForYou,helpChapters,rgcCmd,rgcCardOf,rgcCardHTML,admhHs,admhHsCount}),MTP:()=>({MTP,MTP_PAD,TBMP_SCALE,redrawMaps,mapScale,viewOf}),CSITE:()=>({citySites,siteSpots,siteCity,siteGains,siteLand,siteValue,citySpotProblem,cityProblem,territory,cityState,mpCityPopulations}),SCR:()=>({scrOf,scrClean,scrDef,scrFamOf,scrEdParse,scrGlyphs,scrLay,scrChars,scrSVG,scrLine,scrCard,scrCharterSVG,scrFmt,scrFor,dmRich,dmPlain,scrDmWith,SCR_FAM,SCR_ABC,SCS}),BDX:()=>bdProbe(),LDX:()=>ldProbe(),FLY:()=>({flagSVG,fgSplit,fgFused,FS,fsColours,fsPaint,fsCheck,fgCantonWH,czArmsSVG,CZ_SHIELDS,czShOk,czShHow,czCleanArms}),RD:()=>rdProbe(),JV:()=>jvProbe(),M100P:()=>({M100,M100_N,M100_MC,M100_MCN,m100Bits,m100Got,m100In,m100Due,m100Count,m100Show,m100Open,ctgMcOk,nationColor,czShOk,czShieldPath,unlocksOf,czPatSVG,xsMax}),M200P:()=>({M200,M200_N,M200_MC,M200_MCN,M200_U,m200Bits,m200Got,m200In,m200Due,m200Count,m200Show,m200Open,ctgMcOk,nationColor,czShOk,czShieldPath,unlocksOf,czPatSVG,czStampArt,czFrameArt,czCharge,czFramed,flagSVG,xsMax,ACH_BY_ID,achEarnedIds}),MRN:()=>({MR,mrMap,mrHeld,mrSync,mrAt,mrOf,mrName,mrIn,mrRename,mrReset,mrNameProblem,mrTaken,mrPanel,mrLabels,mrSnowOf,MR_MIN,MRN_MAX,placePhrase,territory,MAP,HEX_W,updateMapPanel,logLine,dspEdition,dspNoOf,SITES,siteDefault,siteName,RV:()=>RV}),WTN:()=>({WN,wbMap,wnKind,wnWaters,wnSync,wnAt,wnRename,wnReset,wnNameProblem,wnTaken,wnPanel,wnLabels,lakeMap,isLake,cellAt,WN_REACH,WTN_MAX,REG,RV,rvData,hexDist,territory,MAP,HEX_W,updateMapPanel,logLine}),RVN:()=>({RV,rvData,rvSync,rvKey,rvHeld,rvStretch,rvMost,rvEdgeHolder,rvAt,rvNameAt,rvLabelAt,rvParts,rvRename,rvReset,rvNameProblem,rvTidy,rvLabel,rvnPanel,logLine,RVN_MAX,RVN_LEN,updateMapPanel,hexDist,HEX_W,REG}),CP2:()=>({BLD_ICO,bldIco,bldLead,cxDefTotal,cxOrder,qjBuilding,BUILDINGS}),PRVC:()=>({cxPrvOf,cxPrvSeatTrial,cxOvwCols,prvSeat,prvMine,prvOfCell,prvSetAut,prvAppoint,PRV}),NPX:()=>({fbTrend,fbYesterday,heroLead,heroOpen,opOf,OPEN_TO,hnOf,hnFill,hnLine,nbSection,ppWho,ppWhoHTML,ppHash,ppCarried,economy,territory,bordersOf,fillDeal,findNation,clsHide,MAP,hexDist,STAT_KEYS,popNow,myId}),PT:()=>ptProbe(),LTH:()=>lthProbe(),DAM:()=>damProbe(),CHAT:()=>({RGC,RGW,RGF,RGA,tab:rgcTab(),count:rgcCount(),region:rgcUnread(),world:rgwUnread(),named:rgwNamedUnread(),fr:rgwUnread(RGF),frNamed:rgwNamedUnread(RGF),frOn:rgfOn(),amb:rgwUnread(RGA),ambOn:rgaOn(),tabs:rgcTabs().map(x=>x[0]),hidden:document.hidden}),UXP2:()=>({edictDesk,edictStep,edictOpen,fill,ISSUE_BY_ID,ACH,keysOpen,dmOthers,dmPickList,stGroups,stTabLast,navRecent,vhData,VH_KEY,VH_AFTER,QJ_DO,qjItems:q=>navQjItems(q),NAV_REC_KEY,ST_KEY}),HID:()=>({HIDN,hidMask,iAmHidden,frontier,mapPanel,warControls}),WG:()=>({wgTakers,wgForField,wgForPick,warGiveHex,warGive,occupiedFrom,attack,offerPeace,declareWar,collectConquests,dedupeConq}),WAKE:()=>({dormFresh,dormQuiet,dormWelcome,moveTo,RSTAT,REGIONS,REG,regDisabled}),HMB:()=>({RCTRL,hmBake,hmAutoFlag,fxDraw,capHolder,FX_DEF,DEF_FLAG,hmRle,hmLiveNorm,hmMapNorm,hmSel,hmRegions,hmBlocked,hmEngaged:()=>hmEngaged,HM,REG,MAP}),LAND:()=>({landWait,capLift,capWrong,capNote,raceKnown,RACE,worldHeardAt:()=>worldHeardAt,landQ:()=>S.landQ,landQueued,fdSites:(n,T)=>fdSites(n,T)}),BG:{gain:bldGain,html:bldGainHtml},IB:()=>({spyGiftRule,spyGiftUnseen,SPY_GIFT_GAP,agRoster,agPick,agStatus,heatOf,cvRoll,cvKey,cvBlock,cvOdds,buLv,buGap,buAll,BU,BU_KEYS,BU2,BU2_KEYS,buLine,bu2Lv,bb,bu2Cost,bu2Hours,bu2Why,buCredits,buHoldK,agRestMs,cvSwayOdds,ibTurnChance,mhChance,landEarned,ibFile,ibWanted,ibChatter,HEAT_MAX,DD_TASKS,DD_LEG,findNation,allNations,cvProtected}),VL:()=>({VL_SECS,VL_DEF,CLS,CLS_OPS,CLS_READ,vlOrder,clsOf,clsRaw,clsMax,clsSeen,clsHide,clsRead,vlSave,findNation}),IFC:()=>({plan:ifcPlan,works:ifcWorks,line:ifcLine,tab:ifcTab}),DS:()=>dsProbe(),FS:()=>({mapAt:(c,z)=>centerMain(c,NEAR_Z*(z||1.6)),isCoastal,hexDist,CX_LV,spots:fsSpots,at:fsAt,near:fsNear,harbour:fsHarbour,whales:fsWhales,says:fsSays,siteSea,cityState,territory,bldGain,bldGainHtml,inspectFacts,economy,FS_FISH_R,FS_WHALE_R,FS_FISH_FOOD,FS_WHALE_TOUR,FS_HB_GOODS,help:()=>HELP_EXT.find(h=>h.k==='deepsea')}),XP:()=>({BUILDINGS,XU,XU_KEYS,XU_TOTAL,LOST_KINDS,LOST_ORDER,XU2,XU2_KEYS,LOST2_KINDS,LOST2_ORDER,xuLine,xu2Lv,xb,xu2Cost,xu2Hours,xu2Why,xu2Start,xuCredits,xuMapsLv,xuFlK,xuFindK,xuParty,xuTimeK,xuReach,xuCostK,xuCurio,flSoon,landEarned,xuLv,xuWhy,xuHave,xuStart,xuCost,xuGear,xpSeen,expFree,xpTeamOpen,nationBuilt,expBackTeam,SITES,SITE_KINDS,expPlan,expOdds,expRuns,expRange,flRange,flAlive,flPlan,flDebug,flNow,discoveries,sendExpedition,hearReport,xpRoute,xpRivals,xpRivalText,xpFinds,flOdds,territory}),SVC:()=>({SVC,SVC_N,SVC_V,SVC_NEED,svcPlan,svcOpen,svcDig,svcShort,svcRoll,svcAmt,svcDayOf,svcRoom,svcNext}),FLC:()=>({FLC,FLC_RULES,FLC_CAT,flcId,flcTimes,flcPhase,flcPrev,flcView,flcLoad,flcChamp,flcTodo,flcClaims,flcLand,flcStreak,flcAllDone,flcSeen,flcDuty,flcDeskOn,flcDraftPush,FCA}),LK:{lakeMap,isLake,claimLand,lakeShore,fillHeld,LAKE_MAX,LAKE_A,freeCell,claimFrontier,blockPlan,autoPlan,terrCount,placePhrase,claimWhy,swapCheck,inspectPanel,writeClaims,landCredits:n=>landCredits(n)},PST:()=>({PST,PST_LOOKS,PST_SHAPES,PST_SIZES,pstBar,pstKm,pstView,pstBox,pstPlace,pstKeyOf,pstRender,pstShow,pstHide,pstLocked,pstOffered,pstSizeOffered,pstPrintK,pstSealId,pstPhys,pstCrc}),DIG:()=>({DIG_SETS,DIG_FIRST,DIG_POOL,DIG_SITES,DIG_LEN,DIG_EVENTS,DIG_SCH,digSet,digHeld,digDone,digRew,digCredits,digOrder,digActive,digRetired,digOpenedAt,digPlan,digSend,digOpen,digChoose,digMod,digEvent,digPity,digGround,digInvites,digJoin,digJointOn,digGiftsIn,digTake,digGiveSpare,digSellSpare,digHire,digRegionFinds,digFirsts,landEarned:n=>landEarned(n),REG,REGIONS,COL_BY_ID}),MW:()=>({mwOf,mwLeft,mwDue,mwPoints,mwVisitors,mwTakings,mwExhibit,mwExhibitItems,mwRanking,mwWorn,mwSlots,mwOnShow,COL_BY_ID,COL_ITEMS,DIG_SETS,MW_FLOORS}),GM:()=>({gamesResults,edOf,b1Now,gevWhy,baseScores,entryOf,medalsIn,gamesRecords,gamesCeremony,unlocksOf,myId,formOf,GAME_EVENTS,clone,commit}),GM2:()=>({GAMES_V2,GTAC,TRAIN_PTS,TRAIN_MAX,BOY_GW,edOf,edStart,entryOf,gamesHost,gamesBids,edEvents,edDrawn,gmSwapOf,gmMascOf,gmChatLines,gmChatLine,gmTrCost,gevWhy,formOf,gamesResults,dspBuild,dspNoOf,c3MyBid,gcerSeen,stockNow,stockCap,canFeature,myId,clone,commit}),GB:()=>({IRON_DEP,IRON_DEP_YIELD,CELL_RES,MAP_T:MAP.T,mapAt:c=>{centerMain(c,NEAR_Z*1.6);},stockRates,stockNow,stockCap,gbQuote,gbWhy,BUILDINGS,MILESTONES,DEMAND,GB,GB_MIN,FOOD_SPOIL,FOOD_EAT,FOOD_TIERS,FOOD_LAND,foodTier,TIMBER_BURN,foodGrowth,economy}),LH:()=>({paused:lcPaused,stored:lcStored,credits:n=>landCredits(n),msg:lcPauseMsg}),DSP:()=>({dspShown,dspRegShown,dspRegs,dspPic,dspLocator,dspHtDefs,pressLoad,dspCbLoad,dspCanFreeze,dspEdition,dspBuild,dspPack,dspThaw,dspView,dspFreeze,dspFetchPaper,dspPaperState,dspFrozen,dspTitle,dspScopesFor,dspAdsFor,dspBoxed,dspPoOf,dspBuryOk,dspNoOf,dspStartOf,PRESS,PAPERS,DSP_CB,DSP_AD_CATS,DSP_KEEP,DSP_BACK,pressClean,MD_COST}),ASMX:()=>({ASMX,ASMX_TABS,asmBookAt,asmState,asmArcLoad,REG}),ASM3:()=>({asmAdvice,asmForYou,asmBoons,asmIdent,asmIdentLoad,asmStrip,asmSuggest,asmSeatVote,ASM_IDENT}),RGNX:()=>({RGN,RGN_PAGE,notifItems,ONL,onlRefresh}),ALX:()=>({AL,alFx,alCalls,alNorm,alLevel,alPlaces,AL_RULES,AL_TYPES,politics,alMine,alRoleOf,alCan,alWaitCount,dpView,alTick,maxDeals,seatsOf,alliancesOf,alMineAll,alClashes,alFest,alWornOf,alGuardsOf,alSeatsFor,allianceOf,AL_TY_UI,alStripHTML,alArmsSVG,alArmsAuto,alPzKeys,alMoCheck,alOpenPage,alWeekData,alLvOpens}),TYX:()=>({TY,TY_RULES,TY_K,tyOf,tyList,tyWarBlock,tyIncoming,affinity,alPactLive,alRelationsHTML,econOf,armyPower,armyRaw,attackMult,readyMs,drWords,drNote,drBroken,relationCard}),LTR:()=>({LT,dmThreads,dmx,dmTrim,dmFlush,dmUnread,npcIdea,npcIdeaNow,npcDealFor,npcAsk,npcReply,npcVerdict,npcTradeTalk,dealSlots,maxDeals,OFFICES,PUSH,DM_NOTES,markThreadRead}),GV:()=>({parl:gvParl,seats:gvSeatCount,md:mdNow,mdCost,MD_CAP,brief:gvBriefState,BRIEF:GV_BRIEF,aph:gvAph,ldr:gvLdr,recent:gvRecent,polTopic:gvPolTopic,tab:()=>GV.tab}),S,MAP,achRankCredits,achTierCredits,RC:()=>({gift:rcGift,stock:stockNow,land:rcLand,credits:landCredits,poll:rcPoll,claim:rcClaim,pending:rcPending,section:rcSection,state:RC,step:rcStepCheck,head:rcHead,sponsoring:rcSponsoring,qr:qrMatrix,card:rcCardDraw,invCap:rcInvCap,free:rcFreeLand,STEPS:RC_STEPS,UNL:RC_UNLOCKS,link:rcLink,amts:rcAmts,amtText:rcAmtText,pact:rcPactUntil,quiet:rcQuiet,moments:rcMoments,momentOf:rcMomentOf,moDraw:rcMoDraw,ev:rcEv,evRead:rcEvRead,dev:rcDev,devNote:rcDevNote,noteLoad:rcNoteLoad,welcome:rcWelcomeText,traded:rcTraded,mult:rcMult,landAmt:rcLandAmt,GRAND:RC_GRAND,SHARE:RC_SHARE,GUNL:RC_GUNLOCKS,gcount:rcGCount,ulArt:rcUlArt,newUnl:rcNewUnl}),TUTL:{lists:TUT_LISTS,state:tutState,cur:tutCur,credits:tutCredits,pend:tutPend,card:n=>tutCard(n),phase:n=>tutPhase(n),picks:(n,ph)=>tutPicks(n,ph),group:(n,k)=>tutGroup(n,tutL(k)),hid:n=>tutHid(n)},locOf,clone,territory,SPX:{AT:SPX_AT,AGAIN:SPX_AGAIN,ID:SPX_ID,TEAM:SPX_TEAM,open:spOpen,due:spPreDue,pre:spPre,at:spPreAt,vet:mcVet,tourDue:spTourDue},MC:{STORY:MC_STORY,IDS:MC_IDS,TITLES:MC_TITLES,MS:MC_MS,TEAMS:MC_TEAMS,MD:MC_MD,AT:MC_AT,GATE:MC_GATE,ODDS:MC_ODDS,GUAR:MC_GUAR,SEC:MC_SEC,of:mcOf,norm:mcNorm,ctx:mcCtx,letter:mcLetter,outcome:mcOutcome,variant:mcVariant,reveal:mcReveal,ready:mcReady,next:mcNext,roll:mcRoll,done:mcDone,doneAt:mcDoneAt,has:mcHas,slots:mcSlots,active:mcActive,start:mcStart,found:mcFound,fund:mcFund,spend:mcSpend,mdState:mcMdState,sites:mcSites,siteSecs:mcSiteSecs,crew:mcCrew,manifest:mcManifest,cond:mcCond,hours:mcHours,
   SV:MC_SV,XS:MC_XS,QUEUE:MC_QUEUE,DISH:MC_DISH,FINDS:MC_FINDS,CHART_MS:MC_CHART_MS,repSecs:mcRepSecs,repKind:mcRepKind,fold:mcFold,lane:mcLane,dish:mcDish,
   finds:mcFinds,findAt:mcFindAt,bits:mcBitsList,charted:mcCharted,chartedNow:mcChartedNow,unqueue:mcUnqueue,dishBuild:mcDishBuild,bringHome:mcBringHome,
   secSite:mcSecSite,prefOk:mcPrefOk,prefTile:mcPrefTile,setPref:mcSetPref,startProblem:mcStartProblem,wfKey:mcWfKey,osKey:mcOsKey},WS:{STORY:WS_STORY,IDS:WS_IDS,AT:WS_AT,ACT1:WS_ACT1,KEEP:WS_KEEP,FACTS:WS_FACTS,ctx:wsCtx,letter:wsLetter,outcome:wsOutcome,variant:wsVariant,norm:wsNorm,due:wsDue,land:wsLand,cond:wsCond,real:wsReal,mask:wsMask,ansN:wsAnsN},syncInbox:(n,t)=>syncInbox(n,t),normalize:d=>normalize(d),commit:n=>commit(n),answer:(id,o)=>answer(id,o),dismiss:id=>dismiss(id),NEWS:{nwClean,nwUnread,nwIndex,NW,NWE,NTF,NWR,bell:now=>notifItems(now||Date.now())},BUGS:{BG,BGA,bgEnv,bgEnvText,bgEnvRows,bgWhereLabel},TIER:()=>({BTIER,bEff,bTier,bTierNext,bTierLine,tierQuote,tierProblem,cxTier,cxTrMap,tierSettle,tierReady,cxGoldNow,cxUpQuote,cxUpList,cxUps,mktSlots,mktSlotsOf,maxDeals,bldAggOf}),CX:{upgradable:cxUpgradable,mood:cxMood,def:cxDefAt,band:cxBand,events:CX_EVENTS,nationEvents:CX_NATION_EVENTS,next:cxEvNext,wait:cxEvWait,ripples:cxRipples,nwWait:cxNwWait,traits:CX_TRAITS,cityState,UG:CX_UG,LV:CX_LV,ups:cxUps,upMap:cxUpMap,extras:cxBldExtras,quote:cxUpQuote},NB:{works:nbWorks,boost:NB_BOOST,issues:NB_ISSUES,cfPct:cuCfPct,counterfeit:cuCounterfeit,hours:bHours,agg:bldAggOf,top:bldTop,effects:bldEffects,fill,buildProblem,myCityStates,ISSUES,ISSUE_BY_ID,FD_ID},frontier,battle,armyPower,allNations,myId,readiness,saveLocal,render,commit,updateMapPanel,REF,refK,AUDIT,PG:{sign:()=>pgFinishCharter(),pgAvailable,pgEligible,pgNorm,pgMerge,pgPulse,saveSoon,npcVerdict,keys:PG_KEYS},WH:{stockCap,stockNow,bCost,whQuote,whHasOwn,whExtras,whLevel,cityProblem,foundCity,claimAuto,edicts:{racking:ISSUE_BY_ID['warehouse-racking'],archives:ISSUE_BY_ID['warehouse-archives']}},UX:{UXP,uxCapture,uxKey,uxVisit,uxUnlockInfo,unlockTarget,unlockShow,unlockFresh,unlockQueue,ULK,UNLOCKS,unlocksOf,toast:m=>toast(m)},FD:{flagNorm,prvFlagNorm,flagSVG},CU:{draft:()=>CU.d,setDraft:d=>{CU.d=d;},cuDraft,dirty:czCuDirty,rebase:cuDraftRebase,coinBackSVG:cuCoinBackSVG,noteSVG:cuNoteSVG,backSVG:cuNoteBackSVG,coinSVG:cuCoinSVG,guide:cuGuideHTML,cuOf,beastKey:cuBeastKey,land:cuLand,denInk:cuDenInk},MD:{cityState,cpPop,stockRates,stockNow,claimFrontier,blockPlan,claimableBlocks,BLOCKS:()=>BLOCKS,landCredits,mpHarbourFrontier,mpClaimSequence,mpRoutePreview,centerMain,mapScale,viewOf,drawMap,sfKey,pickProblem,mpSeaReach,ringCells,cpUrban},RK:{ACH,ACH_TIER,ACH_RANKS,ACH_RANKS_V1,ID_BD,achVal,achCtx,achEvalNew,achState,stockRates:n=>stockRates(n),achPoints,achRank,achRankOf,idBdIndex,cabOf,achRankCredits,landEarned:n=>landEarned(n),earnedAt:(n,p)=>earnedAt(n,p),popNow:n=>popNow(n),nextCreditPop:n=>nextCreditPop(n)},WND:{land:n=>wndLand(n),unlocks:n=>[...unlocksOf(n)],rewarded:n=>wndRewarded(n),KEEP:WND_KEEP,art:{pat:p=>czPatSVG(p,1),framed:czFramed,emblem:czEmblemSVG,arms:czArmsSVG,arms0:czDefaultArms,pin:pnSVG,stamp:czStampArt}},SL:{seaLinks,seaIsles,prvPieces,prvCheck,prvMoveHex,prvMoveIsle,prvMerge,prvNatWith,prvState,prvSwitch,swapCheck,swapFromWhy,swapWait,claimWhy,mpHarbourReach,mpHarbours,landPatches,PRV},SHOP:{SHOP,IDS:SHOP_IDS,flagNorm:(f,n)=>flagNorm(f,n),flagSVG:(f,l)=>flagSVG(f,l),mapTip:id=>{const T=mapTerr('main'),i=T.list.findIndex(x=>x.id===id);if(i<0)return '';const cell=Array.prototype.indexOf.call(T.owner,i);return MAP_TIP.map(h=>{try{return h({kind:'main',cell,cv:null,x:0,y:0});}catch(e){return '';}}).filter(x=>typeof x==='string').join(' | ');},cap:t=>edictCapAt(t),runs:()=>VIP_RUNS,setRuns:r=>{VIP_RUNS=r;},held:()=>S.nation?shopHeld(S.nation):[],cz:n=>cz(n),fin:shopFin,PRE,CHR,chrFlush,certSVG:shopCertSVG,KEEP:EDICT_KEEP}});}catch(e){}
@@ -108884,6 +109283,7 @@ function rsIntl(n,now){
   }catch(e){}
   try{const k=tyResearchN(id);if(k)parts.push([`${k} research ${k===1?'treaty':'treaties'} in force`,0.03*Math.min(3,k)]);}catch(e){}
   if(pol(n).researchFund)parts.push(['the Assembly’s research fund',0.05]);
+  try{const b=id===myId()?asmBoonRs(id):0;if(b)parts.push(['the Assembly’s rulebook',b]);}catch(e){}
   const v=Math.min(RS_RULES.intlMax,parts.reduce((s,p)=>s+p[1],0));return {v:Math.round(v*1000)/1000,parts};
 }
 function rsDom(n,now){const p=rsOf(n),parts=[];if(p&&p.rp>now)parts.push(['the national science report',0.1]);const v=Math.min(RS_RULES.domMax,parts.reduce((s,x)=>s+x[1],0));return {v,parts};}
