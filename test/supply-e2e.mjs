@@ -63,13 +63,16 @@ await A.screenshot({ path: path.join(OUT, 'supply-dialog.png') });
 /* a save can also complete an achievement rank that was due, which pays 15 iron and 15 goods a rank (RANK_GIFT): read the
    rank on either side as well */
 const rank = p => p.evaluate(() => { const n = G.S.nation; return G.RK.achRankOf(n, G.RK.achPoints(n)).i; });
-const aPre = await stock(A), r0 = await rank(A);
+/* a sender the computer nations have put in the Delegate's chair is paid its stipend in goods on its first save of the
+   day (game/edictum.html, the Delegate's perks), which can be this one: read whether today's was paid on either side */
+const stipend = p => p.evaluate(() => { const D = window.EDICTUM_PROBE.DLG(), n = G.S.nation; return { paid: (n.dlp || []).includes(D.dlDay(Date.now())), pay: D.dlPayNow() }; });
+const aPre = await stock(A), r0 = await rank(A), s0 = await stipend(A);
 await A.click('#sc-send');
-const a1 = await stock(A), up = (await rank(A)) - r0, gift = { iron: 15 * up, goods: 15 * up };
+const a1 = await stock(A), up = (await rank(A)) - r0, s1 = await stipend(A), stipendPaid = !s0.paid && s1.paid ? s0.pay : 0, gift = { iron: 15 * up, goods: 15 * up + stipendPaid };
 check('sending closes the dialog and says it is on its way', await until(() => A.evaluate(() => !document.getElementById('sc-dlg')), 30000) && await toastHas(A, /on its way to Receivia|is packed/));
 check('the server files it, with the message', await until(async () => (await docs()).some(d => d.f === uidA && d.to === uidB && d.q === total && d.m === 'Welcome to the region, neighbour!'), 30000), JSON.stringify(await docs()));
 check('the sender’s record marks it filed, without the message', await until(() => A.evaluate(() => (G.S.nation.scx || []).length === 1 && G.S.nation.scx[0].k === 1 && !JSON.stringify(G.S.nation.scx).includes('neighbour')), 20000));
-check('the materials left the sender’s stockpile', Object.entries(give).every(([k, v]) => { const d = aPre[k] - a1[k] + (gift[k] || 0); return d >= v - 1 && d <= v + 1; }), JSON.stringify([aPre, a1, give, { ranksUp: up }]));
+check('the materials left the sender’s stockpile', Object.entries(give).every(([k, v]) => { const d = aPre[k] - a1[k] + (gift[k] || 0); return d >= v - 1 && d <= v + 1; }), JSON.stringify([aPre, a1, give, { ranksUp: up, stipend: stipendPaid }]));
 check('Special Delivery is earned', await until(() => A.evaluate(() => !!(G.S.nation.ach && G.S.nation.ach['dip-sc1'])), 20000));
 
 // the recipient

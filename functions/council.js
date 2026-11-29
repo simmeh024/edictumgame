@@ -118,9 +118,10 @@ const noted = new Map();
 export const resetCouncil = () => noted.clear();
 export async function wacNote(db, regions, reg, D) {
   if (!regions.has(reg)) return null;
-  const id = D && D.id ? D.id : '', was = noted.get(reg), now = Date.now();
-  if (was && was.id === id && now - was.t < WAC_NOTE_MS) return null;
-  noted.set(reg, { id, t: now });
+  /* the seat and the Delegate's Envoy (env: game/edictum.html asmCabinetAt), who speaks at the Council without a vote */
+  const id = D && D.id ? D.id : '', key = id + '|' + (D && D.env && D.env.id ? D.env.id : ''), was = noted.get(reg), now = Date.now();
+  if (was && was.key === key && now - was.t < WAC_NOTE_MS) return null;
+  noted.set(reg, { key, t: now });
   try { return await wacRefresh(db, regions, { [reg]: D && D.id ? D : null }); }
   catch (e) { noted.delete(reg); console.warn('council: the seat of', reg, 'was not noted:', e.message); return null; }
 }
@@ -140,8 +141,8 @@ export async function wacRefresh(db, regions, live = {}) {
     for (const reg of regions) {
       const was = S.seats[reg] || null, got = reg in live ? live[reg] : was;
       if (got && got.id) {
-        const keep = was && was.id === got.id;
-        seats[reg] = { id: got.id, nm: line(got.nm, 80) || (keep ? was.nm : '') || 'A nation', t: keep ? was.t : now, k: Number(got.k) || 0 };
+        const keep = was && was.id === got.id, env = got.env && got.env.id && got.env.id !== got.id ? { id: got.env.id, nm: line(got.env.nm, 80) || 'A nation' } : null;
+        seats[reg] = { id: got.id, nm: line(got.nm, 80) || (keep ? was.nm : '') || 'A nation', t: keep ? was.t : now, k: Number(got.k) || 0, ...(env ? { env } : {}) };
         if (!keep) { came.push([reg, seats[reg]]); if (was) gone.push([reg, was]); }
       } else if (was) gone.push([reg, was]);
     }
@@ -152,10 +153,12 @@ export async function wacRefresh(db, regions, live = {}) {
     for (const reg of Object.keys(live)) if (regions.has(reg)) known.add(reg);
     S.kn = [...known].sort();
     S.sh = S.sh.slice(0, WAC_KEEP.sh);
-    // an account holds a seat (the Council chat's rule): one record per holder, gone with the seat
-    const had = new Set(Object.values(S.seats).map(x => x && x.id).filter(Boolean)), has = new Set(Object.values(seats).map(x => x.id));
-    for (const id of had) if (!has.has(id)) tx.delete(db.doc('councilSeats/' + id));
-    for (const [reg, x] of Object.entries(seats)) if (!S.seats[reg] || S.seats[reg].id !== x.id) tx.set(db.doc('councilSeats/' + x.id), { reg, t: x.t });
+    // an account holds a seat (the Council chat's rule): one record per holder, gone with the seat; a region's Envoy has
+    // one too (env), so it talks in the Council chat, gone when the Delegate drops it or the seat changes hands
+    const holders = m => { const o = new Map(); for (const [reg, x] of Object.entries(m || {})) { if (!x || !x.id) continue; o.set(x.id, { reg, t: x.t }); if (x.env && x.env.id && !o.has(x.env.id)) o.set(x.env.id, { reg, t: x.t, env: 1 }); } return o; };
+    const had = holders(S.seats), has = holders(seats);
+    for (const id of had.keys()) if (!has.has(id)) tx.delete(db.doc('councilSeats/' + id));
+    for (const [id, v] of has) { const w = had.get(id); if (!w || w.reg !== v.reg || !!w.env !== !!v.env || w.t !== v.t) tx.set(db.doc('councilSeats/' + id), v); }
     S.seats = seats;
     // the votes closed since: counted in order, each one's ballots published
     due.forEach((m, i) => {
@@ -181,11 +184,13 @@ export async function wacRefresh(db, regions, live = {}) {
 }
 
 /* ── who is asking: a sitting Delegate (their region's seat, asked of the engine afresh), or staff to read ── */
-async function seatOf(db, who, eligibility, delegateOf) {
+async function seatOf(db, who, eligibility, delegateOf, envoyOk = false) {
   const e = await db.runTransaction(tx => eligibility(tx, who, { linked: true }), { readOnly: true });
   const reg = e.n.reg || e.saved.get('reg') || '', D = reg ? await delegateOf(reg) : null;
-  if (!D || D.id !== who.uid) refuse('wac_seat', 'Only a sitting Delegate has a seat at the World Assembly Council.');
-  return { reg, nm: line(D.nm, 80) || line(e.saved.get('name'), 80) || 'A nation', e, live: { [reg]: D } };
+  if (D && D.id === who.uid) return { reg, nm: line(D.nm, 80) || line(e.saved.get('name'), 80) || 'A nation', e, live: { [reg]: D } };
+  /* the Delegate's Envoy speaks for the region (statements, matters, replies, reactions), never votes or tables motions */
+  if (envoyOk && D && D.env && D.env.id === who.uid) return { reg, nm: line(D.env.nm, 80) || line(e.saved.get('name'), 80) || 'A nation', e, live: { [reg]: D }, envoy: true };
+  refuse('wac_seat', envoyOk ? 'Only a sitting Delegate, or its Envoy, speaks at the World Assembly Council.' : 'Only a sitting Delegate has a seat at the World Assembly Council.');
 }
 /* the seats as they stand, with the caller's own region read afresh */
 const fresh = (db, ctx, me) => wacRefresh(db, ctx.regions, me ? me.live : {});
@@ -198,7 +203,7 @@ function pace(P, k, now) {
 /* a motion as the page shows it */
 const motionOut = (id, x) => ({ id, k: x.k, ti: x.ti, x: x.x || '', o: x.o || [], cat: x.cat || '', by: x.by, bn: x.bn, reg: x.reg, t: x.t, u: x.u, v: x.v || {}, st: x.st,
   ...(x.f ? { f: x.f } : {}), ...(x.ad ? { ad: x.ad } : {}), ...(x.cl ? { cl: 1 } : {}) });
-const agendaOut = (id, x) => ({ id, ti: x.ti, x: x.x || '', a: x.a, an: x.an, ar: x.ar, t: x.t, la: x.la, pin: x.pin ? 1 : 0, cl: x.cl ? 1 : 0, r: x.r || [], rx: x.rx || {}, ...(x.mo ? { mo: 1 } : {}) });
+const agendaOut = (id, x) => ({ id, ti: x.ti, x: x.x || '', a: x.a, an: x.an, ar: x.ar, t: x.t, la: x.la, pin: x.pin ? 1 : 0, cl: x.cl ? 1 : 0, r: x.r || [], rx: x.rx || {}, ...(x.mo ? { mo: 1 } : {}), ...(x.ae ? { ae: 1 } : {}) });
 
 /* open motions past their time fail (the passed ones were settled when the deciding vote came in) */
 async function motionsDue(db, now) {
@@ -213,13 +218,13 @@ async function wacState(db, who, ctx) {
   const now = Date.now();
   /* staff read the page without a seat; a member of staff who is also a Delegate sits like any other */
   let mine = null;
-  try { mine = await seatOf(db, who, ctx.eligibility, ctx.delegateOf); } catch (e) { if (!(who.admin || who.mod)) throw e; }
+  try { mine = await seatOf(db, who, ctx.eligibility, ctx.delegateOf, true); } catch (e) { if (!(who.admin || who.mod)) throw e; }
   const S = await fresh(db, ctx, mine), W = wacWindow(now), open = await motionsDue(db, now);
   const [vs, done, agenda, flags] = await Promise.all([db.doc('councilVotes/' + W.m).get(),
     db.collection('councilMotions').orderBy('t', 'desc').limit(40).get(), db.collection('councilAgenda').orderBy('la', 'desc').limit(40).get(),
     ctx.flagsOf ? ctx.flagsOf(Object.values(S.seats).map(x => x.id)).catch(() => ({})) : {}]);
   const V = vs.exists ? vs.data() : {}, b = V.b || {}, st = V.st || {}, reg = mine ? mine.reg : '';
-  return { now, win: W, first: WAC_FIRST, me: { reg, seat: !!mine, chair: !!(mine && S.ch && S.ch.reg === reg), staff: !mine },
+  return { now, win: W, first: WAC_FIRST, me: { reg, seat: !!mine && !mine.envoy, envoy: !!(mine && mine.envoy), chair: !!(mine && !mine.envoy && S.ch && S.ch.reg === reg), staff: !mine },
     seats: Object.entries(S.seats).map(([r, x]) => ({ reg: r, ...x, fl: flags[x.id] || null })), ch: S.ch, term: S.term, rank: S.rank,
     vote: { m: W.m, on: W.on, mine: reg && b[reg] && b[reg].v ? { v: b[reg].v, t: b[reg].t, nm: b[reg].nm } : null,
       cast: Object.values(b).filter(x => x && x.v).length, who: Object.entries(b).filter(([, x]) => x && x.v).map(([r]) => r), st: Object.fromEntries(Object.entries(st).filter(([, x]) => x && x.x).map(([r, x]) => [r, { x: x.x, nm: x.nm, t: x.t }])) },
@@ -243,8 +248,8 @@ async function wacVote(db, who, d, ctx) {
 }
 /* the seat's line on the ballot, for the vote now open or the next one */
 async function wacStatement(db, who, d, ctx) {
-  const me = await seatOf(db, who, ctx.eligibility, ctx.delegateOf), W = wacWindow(Date.now()), x = line(d.x, WAC_TEXT.st);
-  await db.doc('councilVotes/' + W.m).set({ m: W.m, st: { [me.reg]: x ? { x, id: who.uid, nm: me.nm, t: Date.now() } : FieldValue.delete() } }, { merge: true });
+  const me = await seatOf(db, who, ctx.eligibility, ctx.delegateOf, true), W = wacWindow(Date.now()), x = line(d.x, WAC_TEXT.st);
+  await db.doc('councilVotes/' + W.m).set({ m: W.m, st: { [me.reg]: x ? { x, id: who.uid, nm: me.nm, t: Date.now(), ...(me.envoy ? { ae: 1 } : {}) } : FieldValue.delete() } }, { merge: true });
   return { ok: true, m: W.m, x };
 }
 /* the chair's address: once an hour; empty takes it down */
@@ -262,20 +267,20 @@ async function wacAddress(db, who, d, ctx) {
 
 /* the agenda */
 async function wacPost(db, who, d, ctx) {
-  const me = await seatOf(db, who, ctx.eligibility, ctx.delegateOf), ti = line(d.ti, WAC_TEXT.agTi), x = para(d.x, WAC_TEXT.agX), now = Date.now();
+  const me = await seatOf(db, who, ctx.eligibility, ctx.delegateOf, true), ti = line(d.ti, WAC_TEXT.agTi), x = para(d.x, WAC_TEXT.agX), now = Date.now();
   if (ti.length < 4) throw new HttpsError('invalid-argument', 'Give the matter a title of at least 4 characters.');
   if (!x) throw new HttpsError('invalid-argument', 'Say what the matter is.');
   return db.runTransaction(async tx => {
     const pr = db.doc('councilPace/' + who.uid), P = (await tx.get(pr)).data() || {}, p = pace(P, 'p', now), ref = db.collection('councilAgenda').doc();
     tx.set(pr, { p }, { merge: true });
-    tx.create(ref, { ti, x, a: who.uid, an: me.nm, ar: me.reg, t: now, la: now, pin: 0, cl: 0, r: [], rx: {} });
+    tx.create(ref, { ti, x, a: who.uid, an: me.nm, ar: me.reg, t: now, la: now, pin: 0, cl: 0, r: [], rx: {}, ...(me.envoy ? { ae: 1 } : {}) });
     return { ok: true, id: ref.id };
   });
 }
 async function wacReply(db, who, d, ctx) {
   const id = id20(d.id), x = para(d.x, WAC_TEXT.agR), now = Date.now();
   if (!id || !x) throw new HttpsError('invalid-argument', 'Write a reply first.');
-  const me = await seatOf(db, who, ctx.eligibility, ctx.delegateOf);
+  const me = await seatOf(db, who, ctx.eligibility, ctx.delegateOf, true);
   return db.runTransaction(async tx => {
     const ref = db.doc('councilAgenda/' + id), pr = db.doc('councilPace/' + who.uid), [s, ps] = await tx.getAll(ref, pr);
     if (!s.exists) refuse('wac_gone', 'That matter is no longer on the agenda.');
@@ -284,7 +289,7 @@ async function wacReply(db, who, d, ctx) {
     if (r.length >= 60) refuse('wac_full', 'That matter has all the replies it can hold. Put a new one on the agenda.');
     const P = ps.data() || {}, rp = pace(P, 'r', now), k = Math.random().toString(36).slice(2, 10);
     tx.set(pr, { r: rp }, { merge: true });
-    tx.update(ref, { r: r.concat({ k, a: who.uid, an: me.nm, ar: me.reg, x, t: now }), la: now });
+    tx.update(ref, { r: r.concat({ k, a: who.uid, an: me.nm, ar: me.reg, x, t: now, ...(me.envoy ? { ae: 1 } : {}) }), la: now });
     return { ok: true, k };
   });
 }
@@ -306,10 +311,10 @@ async function wacPin(db, who, d, ctx) {
 async function wacClose(db, who, d, ctx) {
   const id = id20(d.id), on = d.on !== false;
   if (!id) throw new HttpsError('invalid-argument', 'Choose a matter.');
-  const me = await seatOf(db, who, ctx.eligibility, ctx.delegateOf);
+  const me = await seatOf(db, who, ctx.eligibility, ctx.delegateOf, true);
   await fresh(db, ctx, me);
   return db.runTransaction(async tx => {
-    const S = stateOf(await tx.get(stateRef(db))), ref = db.doc('councilAgenda/' + id), s = await tx.get(ref), chair = !!(S.ch && S.ch.reg === me.reg);
+    const S = stateOf(await tx.get(stateRef(db))), ref = db.doc('councilAgenda/' + id), s = await tx.get(ref), chair = !me.envoy && !!(S.ch && S.ch.reg === me.reg);
     if (!s.exists) refuse('wac_gone', 'That matter is no longer on the agenda.');
     if (!chair && !(on && s.get('a') === who.uid)) refuse('wac_chair', on ? 'Only the chair or the seat that raised it can close a matter.' : 'Only the chair can open a closed matter again.');
     tx.update(ref, { cl: on ? 1 : 0, ...(on ? { pin: 0 } : {}), la: Date.now() });
@@ -319,7 +324,7 @@ async function wacClose(db, who, d, ctx) {
 async function wacReact(db, who, d, ctx) {
   const id = id20(d.id), k = WAC_REACT.includes(d.k) ? d.k : '';
   if (!id || !k) throw new HttpsError('invalid-argument', 'Choose a matter and a reaction.');
-  await seatOf(db, who, ctx.eligibility, ctx.delegateOf);
+  await seatOf(db, who, ctx.eligibility, ctx.delegateOf, true);
   return db.runTransaction(async tx => {
     const ref = db.doc('councilAgenda/' + id), s = await tx.get(ref);
     if (!s.exists) refuse('wac_gone', 'That matter is no longer on the agenda.');
@@ -404,7 +409,8 @@ async function wacWithdraw(db, who, d, ctx) {
   });
 }
 
-/* ctx: {regions (Set), delegateOf(reg) → {id, nm, k} | null (the region's Delegate now), eligibility, flagsOf(ids) → {id: flag}} */
+/* ctx: {regions (Set), delegateOf(reg) → {id, nm, k, env: {id, nm} | null} | null (the region's Delegate now and its Envoy),
+   eligibility, flagsOf(ids) → {id: flag}} */
 export function council(db, who, d, ctx) {
   switch (d.op) {
     case 'wacState': return wacState(db, who, ctx);
