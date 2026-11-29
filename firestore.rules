@@ -528,6 +528,8 @@ service cloud.firestore {
     match /rsLic/{lid} { allow read: if request.auth != null && request.auth.uid in resource.data.p; }
     // war, round two: sieges and falls, written by the referee only (functions/index.js)
     match /sieges/{sid} { allow read: if true; }
+    // free cities and settlements (functions/free-cities.js): read by every game, written only by the referee
+    match /freeCities/{fid} { allow read: if true; }
     // border agreements between two to four nations (functions/borders.js): written only by the server, read by
     // everyone, as every game draws the region's agreed lines and spheres
     match /borders/{bid} { allow read: if true; }

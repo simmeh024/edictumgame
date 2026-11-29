@@ -4833,6 +4833,7 @@ button.fp-cell-in:hover{border-color:var(--ink-3);background:var(--sheet-2);--fp
   --lens-wealth-1:#b8debe;--lens-wealth-2:#8ac596;--lens-wealth-3:#62aa72;--lens-wealth-4:#418d55;--lens-wealth-5:#2a6f3e;
   --lens-mil-1:#f8c5bc;--lens-mil-2:#e89f92;--lens-mil-3:#d27c6e;--lens-mil-4:#b45e50;--lens-mil-5:#91453a;
   --lens-grow-1:#f2c3d8;--lens-grow-2:#e19dbc;--lens-grow-3:#c97aa0;--lens-grow-4:#ac5c84;--lens-grow-5:#8a4467;
+  --lens-ppl-1:#cfe5e3;--lens-ppl-2:#a3cfcb;--lens-ppl-3:#76b3ae;--lens-ppl-4:#4d948f;--lens-ppl-5:#2c7570;
   --lens-endo-1:#c7d0fb;--lens-endo-2:#a3b0ee;--lens-endo-3:#8391da;--lens-endo-4:#6773be;--lens-endo-5:#4e599a;
   --lens-rel-1:#b25d25;--lens-rel-2:#e99d67;--lens-rel-3:#dad9d5;--lens-rel-4:#c0a1e4;--lens-rel-5:#835bae;
   --lens-na:#dad9d6;
@@ -4842,6 +4843,7 @@ button.fp-cell-in:hover{border-color:var(--ink-3);background:var(--sheet-2);--fp
   --lens-wealth-1:#426449;--lens-wealth-2:#51825b;--lens-wealth-3:#63a070;--lens-wealth-4:#79be87;--lens-wealth-5:#98daa5;
   --lens-mil-1:#794e47;--lens-mil-2:#9e6258;--lens-mil-3:#c2796c;--lens-mil-4:#e59183;--lens-mil-5:#ffafa1;
   --lens-grow-1:#754d60;--lens-grow-2:#98617b;--lens-grow-3:#bb7797;--lens-grow-4:#dd8fb4;--lens-grow-5:#f9add0;
+  --lens-ppl-1:#3d605d;--lens-ppl-2:#4c7e7a;--lens-ppl-3:#5f9d98;--lens-ppl-4:#78bcb6;--lens-ppl-5:#98dad4;
   --lens-endo-1:#51587d;--lens-endo-2:#6771a4;--lens-endo-3:#7e8ac9;--lens-endo-4:#97a5ed;--lens-endo-5:#b4c3ff;
   --lens-rel-1:#ec9c63;--lens-rel-2:#af6e45;--lens-rel-3:#51504c;--lens-rel-4:#8d72ac;--lens-rel-5:#c0a1e4;
   --lens-na:#484845;
@@ -4851,6 +4853,7 @@ button.fp-cell-in:hover{border-color:var(--ink-3);background:var(--sheet-2);--fp
   --lens-wealth-1:#426449;--lens-wealth-2:#51825b;--lens-wealth-3:#63a070;--lens-wealth-4:#79be87;--lens-wealth-5:#98daa5;
   --lens-mil-1:#794e47;--lens-mil-2:#9e6258;--lens-mil-3:#c2796c;--lens-mil-4:#e59183;--lens-mil-5:#ffafa1;
   --lens-grow-1:#754d60;--lens-grow-2:#98617b;--lens-grow-3:#bb7797;--lens-grow-4:#dd8fb4;--lens-grow-5:#f9add0;
+  --lens-ppl-1:#3d605d;--lens-ppl-2:#4c7e7a;--lens-ppl-3:#5f9d98;--lens-ppl-4:#78bcb6;--lens-ppl-5:#98dad4;
   --lens-endo-1:#51587d;--lens-endo-2:#6771a4;--lens-endo-3:#7e8ac9;--lens-endo-4:#97a5ed;--lens-endo-5:#b4c3ff;
   --lens-rel-1:#ec9c63;--lens-rel-2:#af6e45;--lens-rel-3:#51504c;--lens-rel-4:#8d72ac;--lens-rel-5:#c0a1e4;
   --lens-na:#484845;
@@ -23587,7 +23590,8 @@ function auditNation(n,raw,id,now,keep){
   if(ts){const lim=ts+10*60e3,late=a=>Array.isArray(a)&&a.some(e=>e&&e.t>lim);
     if(late(n.claims)||late(n.conq)||late(n.disc)){why.push('It has land, conquests or discoveries dated after the save that carries them.');for(const k of ['claims','conq','disc'])if(Array.isArray(n[k]))n[k]=n[k].filter(e=>!(e&&e.t>lim));}}
   const age=Math.max(0,((ts||now)-(n.founded||now))/DAY);
-  if(n.pop>5*Math.pow(1.35,age)+3*age+1)why.push(`${fmtPop(n.pop)} people is more than a nation ${Math.floor(age)} days old can have grown.`);
+  /* people taken in by conquest or deals (ppg, people of the place) come on top of what a nation can have grown */
+  if(n.pop>5*Math.pow(1.35,age)+3*age+1+(typeof ppAllow==='function'?ppAllow(n):0))why.push(`${fmtPop(n.pop)} people is more than a nation ${Math.floor(age)} days old can have grown.`);
   if(Array.isArray(n.conq)&&S.db){
     const un=n.conq.filter(e=>e&&!e.n&&e.t>=REF_EPOCH&&typeof refSig(e)!=='string'),fk=n.conq.filter(e=>e&&!e.n&&typeof refSig(e)==='string'&&REF.ok.get(refK(id,e))===false);
     if(un.length){why.push(refWhy(un.length,false));n.conq=n.conq.filter(e=>!un.includes(e));}
@@ -23860,7 +23864,7 @@ const terrCache=new Map();
 function territory(extra){
   syncReclaims();
   const now=Date.now(),list=[];
-  for(const x of allNations()){if(extra&&x.me)continue;if(TERR_AT!=null&&!x.npc&&(x.n.founded||0)>TERR_AT)continue;const cap=cellOf(x.n.loc);if(cap<0)continue;list.push({id:x.id,n:x.n,cap,pop:popNow(x.n,now),me:!!x.me,npc:!!x.npc});}
+  for(const x of allNations()){if(extra&&x.me)continue;if(TERR_AT!=null&&!x.npc&&(x.n.founded||0)>TERR_AT)continue;const cap=cellOf(x.n.loc);if(cap<0)continue;list.push({id:x.id,n:x.n,cap,pop:x.npc&&typeof ppNpcBase==='function'?ppNpcBase(x.n,now):popNow(x.n,now),me:!!x.me,npc:!!x.npc});}
   if(S.mode!=='local')for(const id of Object.keys(HIDN.w)){if(id===S.uid)continue;const n=hidMask(HIDN.w[id]);if(TERR_AT!=null&&(n.founded||0)>TERR_AT)continue;const cap=cellOf(n.loc);if(cap<0)continue;list.push({id,n,cap,pop:popNow(n,now),me:false,hid:true});}
   if(extra){const cap=cellOf(extra.loc);if(cap>=0)list.push({id:extra.id,n:extra.n,cap,pop:extra.pop,me:true});}
   list.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
@@ -23875,7 +23879,7 @@ function territory(extra){
   const wrong=capWrong(list,ev);
   if(wrong.size)for(let i=list.length-1;i>=0;i--)if(wrong.has(list[i].id))list.splice(i,1);
   const csig=list.map(x=>x.npc||!Array.isArray(x.n.cities)?'':x.n.cities.map(c=>c.c).join('.')).join(',');
-  const key=list.map(x=>x.id+'@'+x.cap+'#'+x.budget+'~'+x.w.toFixed(2)+x.col+(x.me?'*':'')+(x.cm?'c':'')+(x.n.grc&&x.n.grc.t?'g'+x.n.grc.t:'')+(x.n.shd?'s'+x.n.shd:'')).join('|')+'|'+ev.sig+'|'+csig+(FL.length?'|F'+FL.map(f=>f.id).join('.'):'')+(TERR_AT==null?'':'@'+TERR_AT)+(wrong.size?'|w'+[...wrong.keys()].join('.'):'')+(wrong.pend&&wrong.pend.size?'|p'+[...wrong.pend].join('.'):'');
+  const key=list.map(x=>x.id+'@'+x.cap+'#'+x.budget+'~'+x.w.toFixed(2)+x.col+(x.me?'*':'')+(x.cm?'c':'')+(x.n.grc&&x.n.grc.t?'g'+x.n.grc.t:'')+(x.n.shd?'s'+x.n.shd:'')).join('|')+'|'+ev.sig+'|'+csig+(FL.length?'|F'+FL.map(f=>f.id).join('.'):'')+(TERR_AT==null?'':'@'+TERR_AT)+(wrong.size?'|w'+[...wrong.keys()].join('.'):'')+(wrong.pend&&wrong.pend.size?'|p'+[...wrong.pend].join('.'):'')+(typeof fcSig==='function'?'|'+fcSig():'');
   const TC=TERR_AT==null?terrCache:atlasCache,hit=TC.get(key);
   if(hit){hit.list.forEach((x,i)=>{x.n=list[i].n;x.pop=list[i].pop;});return hit;}
   const N=MAP.N,L=list.length,byId=Object.fromEntries(list.map((x,i)=>[x.id,i]));
@@ -23941,6 +23945,8 @@ function territory(extra){
   const label=list.map(x=>x.cap),bd=list.map(()=>Infinity);
   for(let c=0;c<N;c++){const o=owner[c];if(o<0)continue;const d=(MAP.cx[c]-sx[o]/count[o])**2+(MAP.cy[c]-sy[o]/count[o])**2;if(d<bd[o]){bd[o]=d;label[o]=c;}}
   const res={list,owner,count,grown:fin.grown,occ,lost,isCap,label,byId,claimUsed:used,orig,wrong,tk,spoil,falls:FL};
+  /* free cities belong to no nation; an annexed one to its new holder (people of the place, near the end) */
+  if(typeof fcApplyT==='function')try{fcApplyT(res);}catch(e){}
   if(TC.size>(TERR_AT==null?8:400))TC.delete(TC.keys().next().value);
   TC.set(key,res);
   return res;
@@ -24185,11 +24191,13 @@ async function attack(){
   /* war, round two: a border war's limit; a raid takes no land; a capital under siege is taken in the final assault */
   {const why=wrAttackWhy(en);if(why){S.warMsg=why;S.mapTarget=null;updateMapPanel();redrawMaps();toast(why);return;}}
   const raid=wrRaidOn(en),capHit=!!T.isCap[cell];let fell=false;
+  /* people of the place: the people living on the hex, as many as the referee lets go with it */
+  let ppAsk=0,ppGot=0,ppS3=null,ppMsg='';try{if(!raid)ppAsk=ppWantAt(T,cell,bi);}catch(e){ppAsk=0;}
   let win,t=now,seal=null,seal2=null,pe=od.p,w=aw&&!aw.direct&&aw.defending?aw.defending:'',roll=null,mvDoc=null;
   if(S.db){
     /* the die tumbles in the panel while the referee answers, so the wait is the roll and not a line of text */
     S.attacking=true;S.warMsg='';updateMapPanel();wr3DieSpin();
-    const ask=async()=>{try{const api=await window.claude.use('referee');return api?await api.battle({d:en.id,c:cell,p:od.p,w,h:od.attHelp.map(h=>h.id),...(capHit?{cap:1,occ:wrOccIds(T,en.id)}:{})}):{ok:false,why:'none'};}catch(e){return {ok:false,why:(e&&e.code)||'unavailable'};}};
+    const ask=async()=>{try{const api=await window.claude.use('referee');return api?await api.battle({d:en.id,c:cell,p:od.p,w,h:od.attHelp.map(h=>h.id),...(capHit?{cap:1,occ:wrOccIds(T,en.id)}:{}),...(ppAsk>0&&!en.npc?{pp:ppAsk}:{})}):{ok:false,why:'none'};}catch(e){return {ok:false,why:(e&&e.code)||'unavailable'};}};
     let res=await ask();
     /* a master spy's gift the referee has not credited: its report was still waiting to be saved (or landed just after the
        referee read the record). Send the save, and ask once more */
@@ -24203,7 +24211,10 @@ async function attack(){
       S.mapTarget=null;updateMapPanel();redrawMaps();return;
     }
     win=!!res.win;fell=!!(win&&capHit&&res.fell);if(fell&&res.doc&&typeof res.doc.ni==='string'&&res.doc.ni)mvDoc=res.doc;if(res.doc&&res.id)wrPut(res.id,res.doc);t=Number(res.t)||Date.now();roll=typeof res.roll==='number'?res.roll:null;seal=typeof res.s==='string'?res.s:null;seal2=typeof res.s2==='string'?res.s2:null;pe=typeof res.p==='number'?res.p:od.p;if(typeof res.w==='string')w=res.w;now=Date.now();
+    /* the figure the referee sealed, exactly (a computer nation's: the game's own count) */
+    if(en.npc)ppGot=ppAsk;else if(typeof res.pp==='number'&&res.pp>0&&typeof res.s3==='string'){ppGot=res.pp;ppS3=res.s3;}
   }else{roll=Math.random();win=roll<od.p;}
+  if(!S.db)ppGot=ppAsk;
   const n=clone(S.nation),msgs=[];
   spendReady(n,now);
   applyEffects(n,{wealth:-0.3,happy:-0.4,mil:win?0.3:-0.2});
@@ -24223,13 +24234,17 @@ async function attack(){
     n.log.unshift({t:now,k:'raid',a:en.id,b:en.n.name,fx:landName(cell),c:cell});
     msgs.push(`Victory. Your raiders struck ${placePhrase(cell)} and came home with ${list(Object.entries(L).map(([r,v])=>v+' '+r))}. The hex yields nothing for ${en.n.name} for a day.`);
   }
-  else if(win){const e=w?{c:cell,t,w,d:en.id}:{c:cell,t,d:en.id};if(seal)e.s=seal;if(seal2)e.s2=seal2;if(typeof refSig(e)==='string')REF.ok.set(refK(myId(),e),true);n.gw={...(n.gw||{}),[en.id]:clamp(((n.gw||{})[en.id]||0)-3,-GW_MAX,GW_MAX)};n.conq.push(e);n.log.unshift({t:now,k:'conq',a:en.id,b:en.n.name,fx:landName(cell),c:cell});
+  else if(win){const e=w?{c:cell,t,w,d:en.id}:{c:cell,t,d:en.id};if(seal)e.s=seal;if(seal2)e.s2=seal2;if(typeof refSig(e)==='string')REF.ok.set(refK(myId(),e),true);
+    if(ppGot>0){e.pp=ppGot;if(ppS3){e.s3=ppS3;try{PPSV.ok.set(ppSealK(myId(),e),true);}catch(err){}}}n.gw={...(n.gw||{}),[en.id]:clamp(((n.gw||{})[en.id]||0)-3,-GW_MAX,GW_MAX)};n.conq.push(e);n.log.unshift({t:now,k:'conq',a:en.id,b:en.n.name,fx:landName(cell),c:cell});
     const gv=wgForPick(T,cell,bi);
-    if(gv){n.bx=(n.bx||[]).concat({c:cell,t:t+1,to:gv.id,fr:myId(),wr:1});n.log.unshift({t:now,k:'hand',a:gv.id,b:gv.n.name,fx:landName(cell),c:cell});msgs.push(`Victory. Your forces took a hex ${placePhrase(cell)} from ${en.n.name} and handed it to ${gv.n.name}.`);}
+    if(!gv&&ppGot>0)try{ppRampAdd(n,ppGot,now,'q',cell,en.id);ppAnchorTaken(n,T,cell,ppGot,now);ppMsg=`Its ${cpFmt(ppGot)} people are yours now; your census counts them in over the next ${fmtDur(Math.max(0,ppRampEnd(n,now)-now))}.`;}catch(err){}
+    if(gv){n.bx=(n.bx||[]).concat({c:cell,t:t+1,to:gv.id,fr:myId(),wr:1,...(ppGot>0?{pp:ppGot}:{})});n.log.unshift({t:now,k:'hand',a:gv.id,b:gv.n.name,fx:landName(cell),c:cell});msgs.push(`Victory. Your forces took a hex ${placePhrase(cell)} from ${en.n.name} and handed it to ${gv.n.name}.`);}
     else if(fell&&mvDoc){n.log.unshift({t:now+1,k:'ctake',a:en.id,b:en.n.name,fx:en.n.capital||''});msgs.push(`Victory. ${en.n.capital||'Their capital'} has fallen, but the government of ${en.n.name} got out in time and has moved to ${mvDoc.nn||'another city'}. The war goes on: lay siege to its new capital to finish it. Decide the fate of ${en.n.capital||'the city you took'} on your desk.`);}
     else if(fell){n.log.unshift({t:now+1,k:'csack',a:en.id,b:en.n.name,fx:en.n.capital||''});msgs.push(`Victory. ${en.n.capital||'Their capital'} has fallen, and with it ${en.n.name}. Its land taken in war is yours to keep.`);}
     else msgs.push(`Victory. Your forces took a hex ${placePhrase(cell)} from ${en.n.name}.`);}
   else msgs.push(`${en.n.name} held the line. Your attack was repelled.`);
+  /* people of the place: after the word of the victory, which the report and the toast lead with */
+  if(ppMsg)msgs.push(ppMsg);
   if(pe<od.p-0.005)msgs.push(`The referee put your chance at ${Math.round(pe*100)}%, not ${Math.round(od.p*100)}%: it goes by both armies as last saved.`);
   const counters=[bi];for(const id of alliesOf(en.id)){const j=T.byId[id];if(j!==undefined&&T.list[j].npc&&atWar(id,myId()))counters.push(j);}
   let struck=0;
@@ -28211,7 +28226,7 @@ function lakeMap(){
 }
 /* a hex of a lake (still water: a reclaimed one is land again), and a hex a claim may take: land or lake */
 const isLake=c=>c>=0&&MAP.T[c]<2&&(LAKE||lakeMap())[c]===1;
-const claimLand=c=>c>=0&&(MAP.T[c]>=2||isLake(c));
+const claimLand=c=>c>=0&&(MAP.T[c]>=2||isLake(c))&&!(typeof fcFreeAt==='function'&&fcFreeAt(c));
 /* the land a lake lies in: the landmass of the nearest shore */
 function lakeShore(c){
   const seen=new Set([c]),q=[c];
@@ -114824,6 +114839,717 @@ const GS_ISSUES=[
  {t:'“Share it,” says Culture Minister {CUL}. “Generals on the first floor, teapots on the ground floor, and a café for both.”',e:{culture:1,tour:1,weird:2},fx:'{N}’s High Command shares the old summer palace with a museum of teapots, and the café is very popular'}]}
 ];
 for(const is of GS_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;}
+
+/* ───────── people of the place (28 November 2026) ─────────
+   The owner asked for "a population tied to a territory or city, rather than to a state", and picked all 24 ideas.
+   A nation's people now live somewhere. Its population is still one figure that grows towards its ceiling (popNow), but
+   every city holds its own share of it and keeps it when the city changes hands, and the countryside holds the rest.
+
+   The place (ideas 1, 3, 4, 24). A city's people follow its natural share of its holder (cpState: its land, yields,
+   buildings, coast, river and age, which is also its room under the nation's ceiling), except where something has
+   moved them: a city taken in war, a siege, an edict. Such a city carries an anchor in its holder's record
+   (ppa[cell] = [people, at, holder's people then]) and drifts back towards its natural share as people move between the
+   holder's places, PP_HALF days to close half the gap (internal migration, idea 16). The countryside takes up the
+   difference. The share living in towns and cities moves the same way (ppu = [share, at]): when it rises, people leave
+   the countryside for the cities over days instead of at once (idea 4). With no anchor and no ppu, which is every
+   record before this, every figure is what it was (idea 24).
+
+   People that change nations (idea 2). A hex taken in battle takes its people: the attacker's game counts them
+   (ppWantAt), the referee holds the figure to the defender's record and seals it (functions/people-rules.js, s3 on the
+   conquest), and the conquest carries it (conq[].pp). The defender loses them at once; every game subtracts the same
+   sealed figure from its record as read (ppView), and its own page folds it into the record at its next save (ppf, the
+   keys folded). Land handed over (bx: deals, border swaps, cessions, a city given back, a hand-over in war) carries its
+   people too (bx[].pp, worked out by the giver's save), and so do people sent without land (ppx: refugees from a razed or
+   sacked city, settlers turned out, the foreign-born expelled). The server lets a population grow only so fast between
+   saves, so people coming in are counted into the census over hours (ppr: {p, t, u}, like the Military Hospital's
+   mhr); a city's figure shows them all at once. No nation loses more than PP_DAYCAP of its people a day this way, nor
+   falls below PP_FLOOR million (idea 23).
+
+   Roots and loyalty (ideas 5-8, 12). A city's holder keeps what it knows of where its people came from (prt[cell]:
+   f the nation that founded it, n0 its first name, h the nations that held it, fb the share born elsewhere as of ft,
+   and the marks of what was done to it: sk sacked, rn renamed, ch a charter, cd a crackdown, gr a garrison, hm home
+   again). The foreign-born share fades over PP_TAU days. Loyalty follows from it, and counts in the city's mood (its
+   output, its defence); a city below PP_BREAK_AT for PP_BREAK_MS breaks away as a free city. Every city a nation founded
+   and lost is a lost land: its people abroad count on its census, and its armies fight 10% harder to take one back.
+
+   War (9-11). While a capital is besieged its people flee to the rest of the nation, PP_FLEE at most, and the attack
+   panel says how many people live on the hex. The captured-city edicts move people: a city razed sends most of its
+   people home as refugees, one sacked a quarter, one resettled half.
+
+   Free cities and settlements (13-15; functions/free-cities.js): a city that broke away, or one its holder let go,
+   is a free city, a small state of its own on the map that nobody holds; a dissolved nation leaves its cities behind as
+   settlements, and whoever claims one inherits its people; one left a week rises as a free city. Nations court free
+   cities with envoys, trade with them, buy them or win them in a referendum.
+
+   Seen (19-22): a People lens with every hex's people, a census on every city, the region's great cities on the
+   Statistics page, and edicts about places. */
+const PP_AT=Date.UTC(2026,10,28,12),PP_HALF=12,PP_K=Math.LN2/PP_HALF,PP_TAU=14,PP_RAMP=0.12,PP_RAMP_ABS=1.2,PP_RAMP_MIN=3600000,
+  PP_DAYCAP=0.2,PP_FLOOR=0.5,PP_FLEE=0.3,PP_CAPMIN=0.4,PP_RURAL_MIN=0.15,PP_HOME_MS=14*DAY,PP_SACK_MS=30*DAY,PP_REN_MS=30*DAY,PP_CRACK_MS=10*DAY,
+  PP_GAR_MS=14*DAY,PP_BREAK_AT=15,PP_BREAK_MS=3*DAY,PP_UNREST_AT=25,PP_LOST_ATT=1.1,PP_NEAR=4,PP_ANCHOR_MAX=40;
+const ppN=v=>Math.round(Math.max(0,+v||0)*1e4)/1e4;
+/* a city taken with its people: they live there, whatever its natural share of its new nation (ppa) */
+function ppAnchorTaken(n,T,c,p,now){try{if(!(p>0)||!cityState(T).byCell.get(c))return;n.ppa={...(n.ppa||{}),[c]:[ppN(p),now,ppN(popNow(n,now)+ppRampLeft(n,now))]};}catch(e){}}
+let PP_RAW=0;
+/* the population before this section: popNow with every wrapper before it (the Military Hospital's people coming home) */
+const ppPopRaw=popNow;
+
+/* ── the census: people coming in, counted a little at a time ── */
+function ppRampIn(n,now){const L=n&&Array.isArray(n.ppr)?n.ppr:null;if(!L)return 0;const a=+n.popAt||now;let s=0;for(const e of L){if(!e||!(e.u>e.t))continue;const lo=Math.max(a,e.t),hi=Math.min(now,e.u);if(hi>lo)s+=e.p*(hi-lo)/(e.u-e.t);}return s;}
+/* people already the nation's who are not in its census yet */
+function ppRampLeft(n,now){const L=n&&Array.isArray(n.ppr)?n.ppr:null;if(!L)return 0;const a=+n.popAt||now;let s=0;for(const e of L){if(!e||!(e.u>e.t)||e.u<=now)continue;const lo=Math.max(now,a,e.t);s+=e.p*(e.u-lo)/(e.u-e.t);}return s;}
+function ppRampEnd(n,now){let u=0;for(const e of Array.isArray(n&&n.ppr)?n.ppr:[])if(e&&e.u>now)u=Math.max(u,e.u);return u;}
+const ppRampDur=(P,p)=>Math.max(PP_RAMP_MIN,p/(PP_RAMP*Math.max(1,P)+PP_RAMP_ABS)*DAY);
+/* p more people for n, counted in from now (after any still being counted); k what brought them, c the hex, f from whom */
+function ppRampAdd(n,p,now,k,c,f){
+  p=ppN(p);if(!(p>0)||!n)return null;const at=+n.popAt||now;const L=(Array.isArray(n.ppr)?n.ppr:[]).filter(e=>e&&e.u>at);
+  const start=Math.max(now,...L.map(e=>e.u)),e={p,t:start,u:Math.round(start+ppRampDur(Math.max(0.1,+n.pop||0.1),p)),k:String(k||'').slice(0,4)};
+  if(Number.isInteger(c))e.c=c;if(typeof f==='string'&&f)e.f=f.slice(0,128);
+  L.push(e);while(L.length>16){const a=L.shift(),b=L.shift();L.unshift({p:ppN(a.p+b.p),t:a.t,u:b.u,k:b.k});}
+  n.ppr=L;n.ppg=ppN(num0(n.ppg)+p);return e;
+}
+/* people leaving n at once, held to a fifth of its people in any day and never below PP_FLOOR million: what left */
+function ppLose(n,p,now){
+  p=ppN(p);if(!(p>0)||!n)return 0;const L=(Array.isArray(n.ppl)?n.ppl:[]).filter(x=>Array.isArray(x)&&now-x[0]<DAY);
+  const P=Math.max(0.1,+n.pop||0.1),recent=L.reduce((s,x)=>s+num0(x[1]),0),cap=Math.max(0,PP_DAYCAP*(P+recent)-recent),cut=ppN(Math.min(p,cap,Math.max(0,P-PP_FLOOR)));
+  if(cut>0){n.pop=Math.max(0.1,P-cut);L.push([now,cut]);}n.ppl=L.slice(-40);return cut;
+}
+/* what a record may hold above the age bound of fair play: the people it took in (auditNation) */
+function ppAllow(n){return Math.max(0,num0(n&&n.ppg));}
+popNow=(f=>function(n,now){
+  if(!n)return f.apply(this,arguments);
+  if(n.npc){const v=f.apply(this,arguments);if(PP_RAW||S.mode!=='world')return v;let d=0;try{d=ppNpcDelta(n.id);}catch(e){}return d?Math.max(0.25*v,v+d):v;}
+  let X=null;try{X=ppView(n);}catch(e){X=null;}
+  const r=X||n,t=now||Date.now();const v=f.call(this,r,t);if(!r.ppr)return v;try{return v+ppRampIn(r,t);}catch(e){return v;}
+})(popNow);
+growth=(f=>function(n){const g=f.apply(this,arguments);if(!n||n.npc||!Array.isArray(n.ppr))return g;const now=Date.now();let s=0;for(const e of n.ppr)if(e&&now>=e.t&&now<e.u)s+=e.p/((e.u-e.t)/DAY);return g+s;})(growth);
+
+/* ── the referee's seal on the people of a conquest ── */
+const PPSV={ok:new Map(),want:new Map(),busy:false,rev:0};
+const ppSealText=(src,e)=>['edictum-people-1',src,e.c,e.t,e.d,(Math.round(num0(e.pp)*1e4)/1e4).toFixed(4)].join('|');
+const ppSealK=(src,e)=>src+'|'+e.c+'|'+e.t+'|'+e.pp;
+/* a conquest's people as sealed: true while not yet checked (as sealed() does), false once the check failed or with no seal */
+function ppSealed(src,e){
+  if(!S.db)return true;if(typeof e.s3!=='string')return false;
+  const k=ppSealK(src,e),v=PPSV.ok.get(k);if(v===undefined&&!PPSV.want.has(k)){PPSV.want.set(k,{src,e});if(!PPSV.busy){PPSV.busy=true;setTimeout(ppCheck,40);}}
+  return v!==false;
+}
+async function ppCheck(){
+  const items=[...PPSV.want].slice(0,200);for(const [k] of items)PPSV.want.delete(k);let bad=false,later=false;
+  try{
+    if(!(window.crypto&&crypto.subtle))for(const [k] of items)PPSV.ok.set(k,true);
+    else{const key=await refKey();if(!key){later=true;for(const [k,v] of items)PPSV.want.set(k,v);}
+      else await Promise.all(items.map(async([k,{src,e}])=>{let ok=false;try{ok=!!(await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,unb64(e.s3),new TextEncoder().encode(ppSealText(src,e))));}catch(err){ok=false;}PPSV.ok.set(k,ok);if(!ok)bad=true;}));}
+  }catch(e){}
+  PPSV.busy=false;if(bad){PPSV.rev++;try{passForget();redrawMaps();}catch(e){}}
+  if(later)setTimeout(()=>{if(!PPSV.busy&&PPSV.want.size){PPSV.busy=true;ppCheck();}},REF.key===null?60000:15000);
+  else if(PPSV.want.size){PPSV.busy=true;setTimeout(ppCheck,40);}
+}
+
+/* ── who owes whom: every transfer in the region's records ──
+   v: for each player, what other records say it lost or gained ({key, t, p (− lost, + gained), k, c, by}), in time order;
+   npc: for each computer nation, the people it gained (+) or lost (−) in all. The records that carry them: a conquest
+   (conq[]: pp, sealed for a player's loss), land handed over (bx[]: pp, written by the giver), people sent (ppx[]). */
+let ppIdx=null;
+function ppIncoming(){
+  const st=[S.nation,S.world,HIDN.w,recRev,PPSV.rev,S.mode,S.uid];if(ppIdx&&sameStamp(ppIdx.st,st))return ppIdx;
+  const v=new Map(),npc=new Map(),add=(id,x)=>{let L=v.get(id);if(!L)v.set(id,L=[]);L.push(x);},nd=(id,d)=>npc.set(id,(npc.get(id)||0)+d),recs=[];
+  if(S.nation&&S.uid&&!OBS)recs.push([myId(),S.nation]);
+  if(S.mode!=='local'){for(const id of Object.keys(S.world||{}))if(id!==S.uid||OBS)recs.push([id,S.world[id]]);for(const id of Object.keys(HIDN.w||{}))if(!(S.world||{})[id]&&id!==S.uid)recs.push([id,HIDN.w[id]]);}
+  for(const [src,n] of recs){
+    if(!n||n.npc)continue;
+    for(const e of Array.isArray(n.conq)?n.conq:[]){
+      if(!e||!(e.pp>0)||!(e.t>=PP_AT))continue;
+      if(e.n){if(NPC_SET.has(e.n))nd(e.n,e.pp);continue;}
+      if(typeof e.d!=='string'||e.d===src)continue;
+      if(NPC_SET.has(e.d)){nd(e.d,-e.pp);continue;}
+      if(!ppSealed(src,e))continue;
+      add(e.d,{key:'q|'+src+'|'+e.c+'|'+e.t,t:e.t,p:-e.pp,k:'q',c:e.c,by:src});
+    }
+    for(const e of Array.isArray(n.bx)?n.bx:[]){
+      if(!e||!(e.pp>0)||!(e.t>=PP_AT)||typeof e.to!=='string')continue;
+      if(e.fr===src&&e.to!==src){if(NPC_SET.has(e.to))nd(e.to,e.pp);else add(e.to,{key:'b|'+src+'|'+e.c+'|'+e.t,t:e.t,p:e.pp,k:'b',c:e.c,by:src});}
+      else if(e.to===src&&NPC_SET.has(e.fr))nd(e.fr,-e.pp);
+    }
+    for(const e of Array.isArray(n.ppx)?n.ppx:[]){
+      if(!e||!(e.p>0)||!(e.t>=PP_AT)||typeof e.to!=='string'||e.to===src)continue;
+      if(NPC_SET.has(e.to))nd(e.to,e.p);else add(e.to,{key:'x|'+src+'|'+(Number.isInteger(e.c)?e.c:-1)+'|'+e.t,t:e.t,p:e.p,k:String(e.k||'x'),c:e.c,by:src});
+    }
+  }
+  for(const L of v.values())L.sort((a,b)=>a.t-b.t||(a.key<b.key?-1:a.key>b.key?1:0));
+  ppIdx={st,v,npc,views:new WeakMap()};
+  /* every other player's record as it stands with what it has not folded in yet */
+  for(const [id,n] of recs){if(id===myId()&&!OBS)continue;const P=ppPendOf(id,n,ppIdx);if(P.length)try{ppIdx.views.set(n,ppFold({...n},P,0).n);}catch(e){}}
+  return ppIdx;
+}
+function ppPendOf(id,n,I){const L=(I||ppIncoming()).v.get(id);if(!L||!n)return [];const f=new Set(Array.isArray(n.ppf)?n.ppf:[]),w=+n.ppw||PP_AT;return L.filter(e=>e.t>w&&!f.has(e.key));}
+function ppView(n){if(!n||n.npc||S.mode!=='world'||n===S.nation)return null;const I=ppIncoming();return I.views.get(n)||null;}
+function ppNpcDelta(id){if(S.mode!=='world')return 0;return ppIncoming().npc.get(id)||0;}
+/* fold transfers into record n (changed in place): each at its own time, or now (own save: now > 0); {n, lost, got} */
+function ppFold(n,P,now){
+  let lost=0,got=0;const keys=[];
+  for(const e of P){
+    const tr=now||Math.max(+n.popAt||0,e.t);
+    if(!now){n.pop=Math.max(0.1,ppPopRaw(n,tr)+ppRampIn(n,tr));n.popAt=tr;if(Array.isArray(n.ppr))n.ppr=n.ppr.filter(x=>x&&x.u>tr);}
+    if(e.p<0)lost+=ppLose(n,-e.p,tr);else{const r=ppRampAdd(n,e.p,tr,e.k,e.c,e.by);if(r)got+=r.p;}
+    keys.push(e.key);
+  }
+  if(keys.length){const L=(Array.isArray(n.ppf)?n.ppf:[]).concat(keys);let w=+n.ppw||PP_AT;
+    if(L.length>300){const drop=L.splice(0,L.length-300);for(const k of drop){const t=+k.slice(k.lastIndexOf('|')+1);if(t>w)w=t;}}
+    n.ppf=L;n.ppw=w;}
+  return {n,lost,got};
+}
+
+/* ── the places: every city's people, and the countryside's ── */
+/* the share of a holder's people in towns and cities, as it drifts towards its natural share (ppu: [share, at]) */
+function ppUrbanAt(n,target,now){const u=n&&Array.isArray(n.ppu)?n.ppu:null;if(!u||!(u[0]>0)||!(u[1]>0))return target;return target+(u[0]-target)*Math.exp(-PP_K*Math.max(0,now-u[1])/DAY);}
+/* the share of capital x's people that has fled a siege of it: PP_FLEE at most, a day after the siege began */
+function ppFleeOf(id,now){
+  let f=0;try{for(const s of WR.docs.values())if(s.st==='on'&&s.d===id&&now-s.t<=SIEGE_MAX&&now>=s.t)f=Math.max(f,PP_FLEE*Math.min(1,(now-s.t)/SIEGE_MS));}catch(e){}
+  return f;
+}
+let ppSM={M:null,b:-1,k:null,v:null};
+function ppPlaces(T){
+  const M=cpState(T),b=Math.floor(Date.now()/60000),I=ppIncoming(),k=[I,WR.rev,FC.rev];
+  if(ppSM.v&&ppSM.M===M&&ppSM.b===b&&ppSM.k.every((x,i)=>x===k[i]))return ppSM.v;
+  const now=b*60000,city=new Map(),hold=new Map(),groups=new Map();
+  for(const ct of M.v.all){const e=M.by.get(cpKey(ct));if(!e)continue;let g=groups.get(e.hi);if(!g)groups.set(e.hi,g=[]);g.push([ct,e]);}
+  for(const [hi,list] of groups){
+    const x=M.T.list[hi];if(!x)continue;
+    const base=Math.max(0,(x.npc?x.pop+(PP_RAW?0:ppNpcDelta(x.id)):x.pop)||0),left=x.npc?0:ppRampLeft(x.n,now),P=base+left;
+    const nat=M.nat.get(hi),ut=nat?nat.urban/100:0,uf=x.npc||!ut?1:clamp(ppUrbanAt(x.n,ut,now)/ut,0.8,1.25);
+    const A=x.npc?null:(x.n.ppa||null),flee=x.npc?0:ppFleeOf(x.id,now),rows=[];let sumT=0,sumP=0;
+    for(const [ct,e] of list){
+      const tg=e.sh*P*uf;let p=tg;const a=A&&A[ct.c];
+      if(Array.isArray(a)&&a[0]>=0&&a[1]>0){const Pa=Math.max(0.1,+a[2]||P),d=Math.max(0,now-a[1])/DAY;p=tg+(a[0]*P/Pa-tg)*Math.exp(-PP_K*d);}
+      if(e.cap){if(flee>0)p*=1-flee;p=Math.max(p,PP_CAPMIN*tg);}
+      rows.push([ct,tg,Math.max(0,p),e.cap]);sumT+=tg;sumP+=Math.max(0,p);
+    }
+    const rT=Math.max(0,P-sumT),rMin=PP_RURAL_MIN*rT;
+    if(P-sumP<rMin&&sumP>sumT){const k2=Math.max(0,(P-rMin-sumT)/(sumP-sumT));sumP=0;for(const r of rows){r[2]=r[1]+(r[2]-r[1])*k2;sumP+=r[2];}}
+    for(const [ct,tg,p,cap] of rows)city.set(cpKey(ct),{p,tg,hi,cap,room:x.npc?tg:tg/Math.max(1e-6,base+left)*Math.max(base+left,num0(x.n.pk))});
+    hold.set(hi,{P,base,left,rural:Math.max(0,P-sumP),rT,ut,ua:ut*uf,flee});
+  }
+  ppSM={M,b,k,v:{city,hold}};return ppSM.v;
+}
+/* a city's people, and its holder's, every place reads them here */
+function ppCity(ct,T){try{const v=ppPlaces(T).city.get(cpKey(ct));return v||null;}catch(e){return null;}}
+cpPop=(f=>function(ct,T){if(S.mode==='world'||S.mode==='local'){const v=ct?ppCity(ct,T):null;if(v)return v.p;}return f.apply(this,arguments);})(cpPop);
+cpCapPop=(f=>function(x){try{const M=cpState(),v=ppPlaces(M.T).city.get(x.id+':'+x.cap);if(v)return v.p;}catch(e){}return f.apply(this,arguments);})(cpCapPop);
+cpAlmanac=(f=>function(A){
+  try{const T=territory(),i=T.byId[A.x.id];if(i===undefined)return f.apply(this,arguments);const M=cpState(T),Z=ppPlaces(T),out=[];
+    for(const ct of M.v.all){const v=Z.city.get(cpKey(ct));if(!v||v.hi!==i)continue;out.push([v.cap?(A.n.capital||ct.nm)+' (capital)':ct.nm,v.p]);}
+    return out.length?out.sort((a,b)=>b[1]-a[1]):null;}catch(e){return f.apply(this,arguments);}
+})(cpAlmanac);
+cpSummary=(f=>function(T,n){
+  try{const i=T.byId[myId()],Z=ppPlaces(T),h=Z.hold.get(i);if(!h)return f.apply(this,arguments);let c=0;for(const v of Z.city.values())if(v.hi===i)c+=v.p;
+    const P=h.P,sh=P>0?c/P:0;
+    return `<p class="hint cp-sum">Your cities are home to <b>${cpFmt(c)}</b> of your ${cpFmt(P)} people (${Math.round(sh*100)}%); the other ${cpFmt(Math.max(0,P-c))} live in the countryside. Each city’s building blocks grow with its own population, and its people stay with it when it changes hands.</p>`;
+  }catch(e){return f.apply(this,arguments);}
+})(cpSummary);
+/* the weight of each hex of a holder's countryside, memoised per territory */
+let ppWM={T:null,W:null};
+function ppHexW(T){if(ppWM.T===T)return ppWM.W;const W=new Float64Array(T.list.length);for(let c=0;c<MAP.N;c++){const o=T.owner[c];if(o>=0)W[o]+=prvCellW(c);}ppWM={T,W};return W;}
+/* the people living on hex c now (millions): a city's own, or its share of the countryside */
+function ppHex(T,c){
+  const o=T.owner[c];if(!(o>=0))return 0;const Z=ppPlaces(T),CS=cityState(T),ct=CS.byCell.get(c);
+  if(ct&&ct.hi===o){const v=Z.city.get(cpKey(ct));if(v)return v.p;}
+  const h=Z.hold.get(o),W=ppHexW(T)[o];let rural;
+  if(h)rural=h.rural;else{const x=T.list[o];rural=Math.max(0,(x&&x.pop)||0)*(1-cpUrban(x&&x.n,1,x&&x.id)/100);}
+  return W>0?rural*prvCellW(c)/W:0;
+}
+/* what an attack on hex c of the nation at index bi would ask the referee for: the people there, within what that
+   nation may still lose today */
+function ppWantAt(T,c,bi){
+  const x=T.list[bi];if(!x)return 0;let p=ppHex(T,c);if(!(p>0))return 0;
+  if(!x.npc){const now=Date.now(),L=(Array.isArray(x.n.ppl)?x.n.ppl:[]).filter(q=>Array.isArray(q)&&now-q[0]<DAY);let recent=L.reduce((s,q)=>s+num0(q[1]),0);
+    for(const e of ppPendOf(x.id,x.n))if(e.p<0&&now-e.t<DAY)recent+=-e.p;
+    const P=Math.max(0.1,x.pop||0.1);p=Math.min(p,Math.max(0,PP_DAYCAP*(P+recent)-recent),Math.max(0,P-PP_FLOOR));}
+  return ppN(p);
+}
+
+/* ── roots and loyalty ── */
+/* what the holder knows of a city's people: {E (its prt entry), f (the nation that founded it), home, foreign (the share
+   born elsewhere, now), t0, x (the holder)}; null for a city nobody holds */
+function ppRootsOf(ct,T,now){
+  T=T||ct.tT;if(!T)return null;const o=T.owner[ct.c],x=o>=0?T.list[o]:null;if(!x)return null;now=now||Date.now();
+  const E=!x.npc&&x.n&&x.n.prt&&typeof x.n.prt==='object'?x.n.prt[ct.c]||null:null;
+  const f=(E&&typeof E.f==='string'&&E.f)||(ct.rec&&typeof ct.rec.cf==='string'&&ct.rec.cf)||ct.fid,home=f===x.id;
+  const t0=(E&&+E.ft)||(T.tk&&T.tk[ct.c])||(ct.rec&&ct.rec.cf&&+ct.rec.t)||0;
+  const fb=home?0:E&&typeof E.fb==='number'?clamp(E.fb,0,1):1,foreign=home?0:fb*Math.exp(-Math.max(0,now-t0)/DAY/PP_TAU);
+  return {E,f,home,foreign,t0,x,o};
+}
+/* a conquered city's loyalty to its holder, 0-100, with what makes it up; null for a city that never changed hands */
+function ppLoyalty(ct,T,now){
+  now=now||Date.now();const R=ppRootsOf(ct,T,now);if(!R)return null;const E=R.E||{};
+  if(R.home&&!(E.hm>0))return null;
+  let v=100;const parts=[],add=(d,t)=>{d=Math.round(d);if(d){v+=d;parts.push([d,t]);}};
+  if(!R.home){
+    const pc=Math.round(R.foreign*100);if(pc)add(-55*R.foreign,`${pc}% of its people were born under ${nameOf(R.f)}`);
+    T=T||ct.tT;if(T&&T.occ&&T.occ[ct.c]&&ct.fid!==R.x.id&&!(E.sk>0))add(-10,'Under occupation, its fate undecided');
+  }
+  if(E.sk>0&&now-E.sk<PP_SACK_MS)add(-25*(1-(now-E.sk)/PP_SACK_MS),'Sacked by its conquerors');
+  if(E.rn>0&&now-E.rn<PP_REN_MS)add(-15,'Renamed by its conquerors');
+  if(E.ch>0)add(20,'A charter of its own');
+  if(E.cd>0&&now-E.cd<PP_CRACK_MS)add(15,'Soldiers on every corner');else if(E.cd>0&&now-E.cd<3*PP_CRACK_MS)add(-5,'Resentment after the crackdown');
+  if(E.gr>0&&now-E.gr<PP_GAR_MS)add(10,'A garrison keeps order');
+  const home=R.home&&E.hm>0&&now-E.hm<PP_HOME_MS;
+  return {v:clamp(Math.round(v),0,100),parts,R,home};
+}
+/* loyalty counts in a city's mood: below 100 it costs up to 40 points; a city home again is glad of it */
+cxMood=(f=>function(ct,now){
+  const m=f.apply(this,arguments);if(!ct||ct.npc||!ct.tT)return m;
+  try{const L=ppLoyalty(ct,ct.tT,now);if(!L)return m;let d=0;const parts=m.parts.slice();
+    if(L.v<100){d=-Math.round((100-L.v)*0.4);parts.push([d,`Loyalty ${L.v} of 100`]);}
+    if(L.home){d+=10;parts.push([10,'Home again under its own flag']);}
+    if(!d)return m;return {...m,v:clamp(Math.round(m.v+d),0,100),parts};}catch(e){return m;}
+})(cxMood);
+/* a charter: the city keeps a tenth of what it makes for itself */
+cxMoodOn=(f=>function(ct,now){f.apply(this,arguments);try{const R=ct&&!ct.npc&&ct.tT?ppRootsOf(ct,ct.tT,now):null;if(R&&R.E&&R.E.ch>0)ct.mk=(ct.mk||1)*0.9;}catch(e){}})(cxMoodOn);
+/* the nation that founded city ct, and its name as founded */
+function ppOrigin(ct,T){const R=ppRootsOf(ct,T);const f=R?R.f:ct.fid,E=R&&R.E;return {f,fn:(E&&E.fn)||nameOf(f),n0:(E&&E.n0)||ct.nm};}
+/* a lost land: a city nation id founded that another holds now; its armies fight harder to take one back */
+BATTLE_MODS.push((T,cell,ai,bi)=>{
+  try{const A=T.list[ai];if(!A||A.npc||bi<0)return null;const ct=cityState(T).byCell.get(cell);if(!ct||ct.hi!==bi)return null;
+    const R=ppRootsOf(ct,T);if(!R||R.f!==A.id)return null;
+    return {att:PP_LOST_ATT,note:`${ct.nm} was ${A.me?'your':'their'} own city: its people rise to meet ${A.me?'your':'their'} army, +${Math.round((PP_LOST_ATT-1)*100)}%.`};}catch(e){return null;}
+});
+/* the region's cities nation id founded and lost, and its people living in them under another flag */
+function ppLostOf(id,T){
+  T=T||territory();const out=[];let abroad=0;const now=Date.now();
+  for(const ct of cityState(T).all){if(!ct.active||ct.hi<0)continue;const R=ppRootsOf(ct,T,now);if(!R||R.f!==id||R.home)continue;const p=cpPop(ct,T);abroad+=p*R.foreign;out.push({ct,R,p,their:p*R.foreign,by:R.x});}
+  return {list:out.sort((a,b)=>b.p-a.p),abroad};
+}
+
+/* ── what the record keeps ── */
+const ppIdOk=v=>typeof v==='string'&&/^[\w-]{1,128}$/.test(v);
+NORM_HOOKS.push((n,d)=>{
+  const T=v=>Number.isFinite(+v)&&+v>0?+v:0,P=v=>Number.isFinite(+v)&&+v>0?ppN(Math.min(+v,1e9)):0;
+  if(Array.isArray(d.ppr)){const L=d.ppr.filter(e=>e&&P(e.p)>0&&T(e.t)&&T(e.u)>T(e.t)).slice(-16).map(e=>({p:P(e.p),t:T(e.t),u:T(e.u),k:String(e.k||'').slice(0,4),...(Number.isInteger(e.c)&&e.c>=0?{c:e.c}:{}),...(ppIdOk(e.f)?{f:e.f}:{})}));if(L.length)n.ppr=L;}
+  if(P(d.ppg))n.ppg=P(d.ppg);
+  if(Array.isArray(d.ppl)){const L=d.ppl.filter(x=>Array.isArray(x)&&T(x[0])&&P(x[1])>0).slice(-40).map(x=>[T(x[0]),P(x[1])]);if(L.length)n.ppl=L;}
+  if(Array.isArray(d.ppf)){const L=d.ppf.filter(k=>typeof k==='string'&&k.length<=200).slice(-300);if(L.length)n.ppf=L;}
+  if(T(d.ppw))n.ppw=T(d.ppw);
+  if(Array.isArray(d.ppx)){const L=d.ppx.filter(e=>e&&ppIdOk(e.to)&&P(e.p)>0&&T(e.t)).slice(-60).map(e=>({to:e.to,p:P(e.p),t:T(e.t),k:String(e.k||'x').slice(0,8),...(Number.isInteger(e.c)&&e.c>=0?{c:e.c}:{})}));if(L.length)n.ppx=L;}
+  if(Array.isArray(d.ppu)&&+d.ppu[0]>0&&+d.ppu[0]<=1&&T(d.ppu[1]))n.ppu=[+(+d.ppu[0]).toFixed(5),T(d.ppu[1])];
+  if(d.ppa&&typeof d.ppa==='object'&&!Array.isArray(d.ppa)){const o={};let k=0;for(const [c,a] of Object.entries(d.ppa)){if(k>=PP_ANCHOR_MAX)break;if(!/^\d{1,7}$/.test(c)||!Array.isArray(a)||!(+a[0]>=0)||!T(a[1]))continue;o[c]=[ppN(a[0]),T(a[1]),P(a[2])||0.1];k++;}if(k)n.ppa=o;}
+  if(d.prt&&typeof d.prt==='object'&&!Array.isArray(d.prt)){const o={};let k=0;
+    for(const [c,e] of Object.entries(d.prt)){if(k>=60)break;if(!/^\d{1,7}$/.test(c)||!e||typeof e!=='object')continue;const x={};
+      if(ppIdOk(e.f))x.f=e.f;if(typeof e.fn==='string')x.fn=e.fn.slice(0,40);if(typeof e.n0==='string')x.n0=e.n0.slice(0,30);
+      if(Array.isArray(e.h))x.h=e.h.filter(h=>Array.isArray(h)&&ppIdOk(h[0])).slice(-6).map(h=>[h[0],String(h[1]||'').slice(0,40),T(h[2])]);
+      if(typeof e.fb==='number'&&e.fb>=0&&e.fb<=1)x.fb=+e.fb.toFixed(3);
+      for(const q of ['ft','sk','rn','ch','cd','gr','hm','bk'])if(T(e[q]))x[q]=T(e[q]);
+      if(Object.keys(x).length){o[c]=x;k++;}}
+    if(k)n.prt=o;}
+  if(d.pbr&&typeof d.pbr==='object'&&!Array.isArray(d.pbr)){const o={};for(const [c,t] of Object.entries(d.pbr).slice(0,40))if(/^\d{1,7}$/.test(c)&&T(t))o[c]=T(t);if(Object.keys(o).length)n.pbr=o;}
+  if(Array.isArray(d.ppd)){const L=d.ppd.filter(k=>typeof k==='string'&&k.length<=80).slice(-60);if(L.length)n.ppd=L;}
+  if(d.fct&&typeof d.fct==='object'&&!Array.isArray(d.fct)){const o={};for(const [k,t] of Object.entries(d.fct).slice(0,40))if(typeof k==='string'&&k.length<=160&&T(t))o[k]=T(t);if(Object.keys(o).length)n.fct=o;}
+});
+
+/* ── this nation's own saves ── */
+const PP_BRK_TRY=new Map();
+const ppKeyOf=e=>e.c+'|'+e.t+'|'+(e.to||e.n||e.d||'');
+/* a city's roots as this nation writes them when it takes one: where its people came from, and who held it */
+function ppTakeRoots(n,T,c,from,now){
+  const ct=cityState(T).byCell.get(c);if(!ct)return null;const me=myId(),R=ppRootsOf(ct,T,now),E=R&&R.E||{};
+  const f=R?R.f:ct.fid,prev=from||(R&&R.x?R.x.id:'');const h=(Array.isArray(E.h)?E.h:[]).concat(prev&&prev!==me?[[prev,nameOf(prev),(T.tk&&T.tk[c])||+E.ft||0]]:[]).slice(-6);
+  const o={f,fn:E.fn||nameOf(f),n0:E.n0||ct.nm,h};
+  if(f===me){o.hm=now;}else{o.fb=1;o.ft=now;}
+  n.prt={...(n.prt||{}),[c]:o};return {ct,home:f===me,o};
+}
+COMMIT_HOOKS.push((n,old,now)=>{
+  if(!n||n.npc||S.mode!=='world'||OBS||PV)return [];
+  const out=[];let T=null;try{T=territory();}catch(e){return [];}const me=myId(),mi=T.byId[me];
+  now=now||Date.now();
+  /* what others' records say this nation lost or gained, folded in */
+  try{const P=ppPendOf(me,n);if(P.length){const r=ppFold(n,P,now);
+    for(const e of P){if(e.p>0&&e.k==='b'&&Number.isInteger(e.c)){const ct=cityState(T).byCell.get(e.c);if(ct){ppAnchorTaken(n,T,e.c,e.p,now);const R=ppRootsOf(ct,T,now);if(R&&R.f===me){n.prt={...(n.prt||{}),[e.c]:{...(n.prt&&n.prt[e.c]||{}),f:me,hm:now,n0:(R.E&&R.E.n0)||ct.nm}};out.push(`${ct.nm} is home: it is a city of ${n.name} again.`);}}}}
+    if(r.got>0.0005)out.push(`${cpFmt(r.got)} people are coming under your flag; they are counted into your census over the next ${fmtDur(Math.max(0,ppRampEnd(n,now)-now))}.`);}}catch(e){console.warn('people folded',e);}
+  /* land handed over carries its people: each new hand-over from this nation, and each hex taken from a computer nation */
+  try{const was=new Set((Array.isArray(old&&old.bx)?old.bx:[]).map(ppKeyOf));let gone=0;
+    for(const e of Array.isArray(n.bx)?n.bx:[]){if(!e||was.has(ppKeyOf(e))||e.pp>0||!(e.t>=PP_AT))continue;
+      if(e.fr===me&&e.to!==me){const p=ppN(ppHex(T,e.c));if(p>0){e.pp=p;gone+=p;}}
+      else if(e.to===me&&NPC_SET.has(e.fr)){const p=ppN(ppHex(T,e.c));if(p>0){e.pp=p;ppRampAdd(n,p,now,'b',e.c,e.fr);}}}
+    if(gone>0)ppLose(n,gone,now);
+    /* a hex a computer nation struck back and took: its people go with it */
+    const wq=new Set((Array.isArray(old&&old.conq)?old.conq:[]).map(ppKeyOf));let lost=0;
+    for(const e of Array.isArray(n.conq)?n.conq:[]){if(!e||wq.has(ppKeyOf(e))||!(e.t>=PP_AT))continue;
+      if(e.n&&!(e.pp>0)&&T.owner[e.c]===mi){const p=ppN(ppHex(T,e.c));const cut=p>0?ppLose(n,p,now):0;if(cut>0){e.pp=cut;lost+=cut;}}
+      else if(!e.n&&Number.isInteger(e.c)){const r=ppTakeRoots(n,T,e.c,e.d,now);if(r&&r.home)out.push(`${r.ct.nm} is home: its people greet ${n.name}'s army in the streets.`);}}
+  }catch(e){console.warn('people moved',e);}
+  /* the share in towns and cities drifts: what it is now, kept when its natural share has moved */
+  try{const nat=cpState(T).nat.get(mi);if(nat){const ut=nat.urban/100,u=Array.isArray(n.ppu)?n.ppu:null,ua=ppUrbanAt(n,ut,now);
+    if(!u)n.ppu=[+ut.toFixed(5),now];else if(Math.abs(ua-ut)<0.002)n.ppu=[+ut.toFixed(5),now];else if(now-u[1]>3600000)n.ppu=[+ua.toFixed(5),now];}}catch(e){}
+  /* anchors that have closed their gap, or point at a city no longer held, go */
+  try{if(n.ppa){const Z=ppPlaces(T),o={};for(const [c,a] of Object.entries(n.ppa)){if(now-a[1]<600000){o[c]=a;continue;}const ct=cityState(T).byCell.get(+c);const v=ct&&ct.hi===mi?Z.city.get(cpKey(ct)):null;if(!v)continue;if(Math.abs(v.p-v.tg)<0.02*Math.max(v.tg,0.01))continue;o[c]=a;}
+    if(Object.keys(o).length)n.ppa=o;else delete n.ppa;}}catch(e){}
+  /* renamed a city taken from another nation: its people take it badly */
+  try{const oc=new Map(cityList(old||{}).map(c=>[c.id,cityLabel(old,c)]));for(const c of cityList(n)){const was=oc.get(c.id);if(was===undefined||was===cityLabel(n,c))continue;
+    const ct=cityState(T).byCell.get(c.c);if(!ct||ct.hi!==mi)continue;const R=ppRootsOf(ct,T,now);if(!R||R.home)continue;n.prt={...(n.prt||{}),[c.c]:{...(R.E||{f:R.f,n0:was}),rn:now}};}}catch(e){}
+  /* a city that will not be held: below PP_BREAK_AT, it counts the days */
+  try{const br={...(n.pbr||{})};for(const ct of cityState(T).all){if(!ct.active||ct.hi!==mi)continue;const L=ppLoyalty(ct,T,now);const k=String(ct.c);
+      if(L&&L.v<PP_BREAK_AT&&!(L.R.E&&L.R.E.ch>0)){if(!br[k])br[k]=now;else if(now-br[k]>=PP_BREAK_MS&&!(now-(PP_BRK_TRY.get(ct.c)||0)<600000)){PP_BRK_TRY.set(ct.c,now);setTimeout(()=>ppBreakAway(ct.c,'break'),300);}}else delete br[k];}
+    if(Object.keys(br).length)n.pbr=br;else delete n.pbr;}catch(e){}
+  return out;
+});
+/* the people's figure folded in as soon as the world says so, not at the next save */
+function ppSync(){
+  if(!S.nation||OBS||PV||S.mode!=='world'||!WR.ready||S.moving)return;
+  let P=[];try{P=ppPendOf(myId(),S.nation);}catch(e){return;}if(!P.length)return;
+  commit(clone(S.nation));
+}
+dormSift=(f=>function(){const k=f.apply(this,arguments);try{if(S.mode==='world')setTimeout(ppSync,50);}catch(e){}return k;})(dormSift);
+
+/* ── captured cities: what each fate does to their people ── */
+applyEffects=(f=>function(n,e){
+  if(!(e&&n&&!n.npc&&CC_NOW&&CC_NOW.C&&('ccc' in e||'ccr' in e||'ccs' in e)))return f.apply(this,arguments);
+  const C=CC_NOW.C,how=e.ccr?'raze':e.ccs?'sack':e.ccc==='new'?'new':e.ccc?'keep':'';let p=0,T=null;
+  try{T=territory();p=ppHex(T,C.c);}catch(err){}
+  const r=f.apply(this,arguments);
+  try{const now=Date.now(),send=(q,k)=>{q=ppN(q);if(!(q>0))return;const cut=ppLose(n,q,now);if(cut>0)n.ppx=(Array.isArray(n.ppx)?n.ppx:[]).concat({to:C.fid,p:ppN(cut),t:now,k,c:C.c}).slice(-60);};
+    const P=Math.max(0.1,+n.pop||0.1),E0=n.prt&&n.prt[C.c]||{f:C.fid,fn:C.fn,n0:C.nm,fb:1,ft:now};
+    if(how==='raze'&&p>0){const cut=ppLose(n,p,now);const q=ppN(cut*0.6);if(q>0)n.ppx=(Array.isArray(n.ppx)?n.ppx:[]).concat({to:C.fid,p:q,t:now,k:'raze',c:C.c}).slice(-60);if(n.prt){const o={...n.prt};delete o[C.c];n.prt=o;}if(n.ppa){const o={...n.ppa};delete o[C.c];n.ppa=o;}}
+    else if(how==='sack'&&p>0){send(p*0.25,'sack');n.ppa={...(n.ppa||{}),[C.c]:[ppN(p*0.75),now,ppN(P)]};n.prt={...(n.prt||{}),[C.c]:{...E0,sk:now}};}
+    else if(how==='new'&&p>0){send(p*0.5,'road');n.ppa={...(n.ppa||{}),[C.c]:[ppN(p*0.5),now,ppN(P)]};n.prt={...(n.prt||{}),[C.c]:{...E0,fb:0.4,ft:now,rn:now}};}
+    else if(how==='keep')n.prt={...(n.prt||{}),[C.c]:E0};
+  }catch(err){console.warn('captured city people',err);}
+  return r;
+})(applyEffects);
+
+/* ── a city goes its own way: a free city ── */
+async function ppBreakAway(c,why){
+  if(!S.nation||!S.db||OBS||PV||S.mode!=='world'||FC.busy)return false;
+  let T,ct;try{T=territory();ct=cityState(T).byCell.get(c);}catch(e){return false;}const mi=T.byId[myId()];if(!ct||ct.hi!==mi||ct.cap)return false;
+  const p=ppHex(T,c),O=ppOrigin(ct,T);FC.busy='free';
+  let r=null;try{const api=await window.claude.use('referee');r=api&&api.fc?await api.fc({k:'free',c,nm:ct.nm,n0:O.n0,f:O.f,fn:O.fn,pp:ppN(p)}):null;}catch(e){r=null;}
+  FC.busy='';if(!r||!r.ok||!S.nation)return false;
+  if(r.doc&&r.id)fcPut(r.id,r.doc);
+  const n=clone(S.nation),now=Date.now();ppLose(n,p,now);
+  if(Array.isArray(n.cities))n.cities=n.cities.filter(x=>x.c!==c);
+  for(const k of ['prt','ppa','pbr'])if(n[k]&&n[k][c]!==undefined){const o={...n[k]};delete o[c];n[k]=o;}
+  n.log=(Array.isArray(n.log)?n.log:[]);n.log.unshift({t:now,k:why==='let'?'pplet':'ppbreak',a:ct.nm,c});n.log=n.log.slice(0,60);
+  commit(n);toast(why==='let'?`${ct.nm} is a free city now, with your blessing.`:`${ct.nm} has broken away: it is a free city now, and its ${cpFmt(p)} people with it.`);
+  return true;
+}
+logLine=(f=>function(l,n){
+  if(l&&l.k==='ppbreak')return `${l.a||'A city'} broke away from ${n&&n.name||'the nation'} and is a free city.`;
+  if(l&&l.k==='pplet')return `${n&&n.name||'The nation'} let ${l.a||'a city'} go: it is a free city.`;
+  if(l&&l.k==='ppjoin')return `${l.a||'A free city'} joined ${n&&n.name||'the nation'}${l.fx?' '+l.fx:''}.`;
+  if(l&&l.k==='ppsettle')return `${n&&n.name||'The nation'} settled ${l.a||'a settlement'} and took in its people.`;
+  return f.apply(this,arguments);
+})(logLine);
+Object.assign(ST_LOG,{ppbreak:['war','{a} broke away as a free city'],pplet:['war','Let {a} go as a free city'],ppjoin:['world','{a} joined the nation'],ppsettle:['world','Settled {a}']});
+
+/* ── free cities and settlements (functions/free-cities.js) ── */
+const FC={docs:new Map(),rev:0,reg:'',unsub:null,ready:false,busy:'',msg:'',free:new Set(),sig:''};
+const FC_COURT=10,FC_COURT_MS=20*3600000,FC_BUY=40,FC_VOTE=60,FC_VOTE_MS=3*DAY,FC_RISE_MS=7*DAY,FC_TRADE_MS=20*3600000,FC_HARSH_MS=30*DAY;
+function fcNorm(id,d){
+  if(!d||!Number.isInteger(d.c)||d.c<0||typeof d.reg!=='string')return null;
+  const st=['free','settle','settled','annexed'].includes(d.st)?d.st:'free',o={};for(const k of ['gw','gt','rf'])if(d[k]&&typeof d[k]==='object')for(const [u,v] of Object.entries(d[k]))if(ppIdOk(u)&&Number.isFinite(+v))(o[k]=o[k]||{})[u]=+v;
+  return {id,reg:d.reg,c:d.c,nm:String(d.nm||'A free city').slice(0,30),n0:String(d.n0||d.nm||'').slice(0,30),f:ppIdOk(d.f)?d.f:'',fn:String(d.fn||'').slice(0,40),
+    pop:Math.max(0,+d.pop||0),at:+d.at||0,t:+d.t||0,k:d.k==='left'?'left':'break',st,by:ppIdOk(d.by)?d.by:'',bt:+d.bt||0,gw:o.gw||{},gt:o.gt||{},rf:o.rf||{},from:ppIdOk(d.from)?d.from:''};
+}
+function fcIndex(){const free=new Set();let h=FC.docs.size;for(const x of FC.docs.values()){if(x.st==='free')free.add(x.c);h=Math.imul(h^hash(x.c+':'+x.st+':'+x.by+':'+x.t),16777619);}FC.free=free;FC.sig='fc'+(h>>>0);}
+function fcPut(id,d){const x=fcNorm(id,d);if(!x)return;FC.docs=new Map(FC.docs);FC.docs.set(id,x);fcIndex();FC.rev++;try{passForget();}catch(e){}}
+function fcConnect(){
+  if(typeof hmQuiet==='function'&&hmQuiet())return;
+  if(!S.db||S.mode!=='world'&&!(OBS&&S.obsOn))return;
+  const reg=REG.id;if(FC.reg===reg&&FC.unsub)return;
+  if(FC.unsub)try{FC.unsub();}catch(e){}
+  FC.reg=reg;FC.ready=false;
+  try{FC.unsub=S.db.collection('freeCities').where('reg','==',reg).onSnapshot(qs=>{
+    const m=new Map();for(const d of qs.docs){try{const x=fcNorm(d.id,d.data()||{});if(x)m.set(d.id,x);}catch(e){}}
+    FC.docs=m;fcIndex();FC.rev++;FC.ready=true;
+    try{passForget();if(S.view==='map'){updateMapPanel();redrawMaps();}else if(!alTyping())quietRender();}catch(e){}
+    setTimeout(fcTick,2000);
+  },e=>{FC.ready=true;});}catch(e){FC.ready=true;}
+}
+connect=(f=>async function(){const r=await f.apply(this,arguments);try{fcConnect();}catch(e){}return r;})(connect);
+/* territory(): the hex of a free city is nobody's; an annexed city's is its new holder's until that nation's own record
+   names the city (or someone took the hex since) */
+function fcSig(){try{return FC.sig||'';}catch(e){return '';}}
+function fcFreeAt(c){try{return FC.free.has(c);}catch(e){return false;}}
+function fcApplyT(res){
+  let docs;try{docs=FC.docs;}catch(e){return;}if(!docs||!docs.size)return;
+  for(const x of docs.values()){
+    const c=x.c;if(!(c>=0&&c<MAP.N)||res.isCap[c])continue;
+    if(TERR_AT!=null&&x.t>TERR_AT)continue;
+    if(x.st==='free'||(x.st==='annexed'&&TERR_AT!=null&&x.bt>TERR_AT)){const o=res.owner[c];if(o>=0){res.owner[c]=-1;res.count[o]--;}continue;}
+    if(x.st==='annexed'){const i=res.byId[x.by];if(i===undefined)continue;const o=res.owner[c];if(o===i)continue;
+      if(res.tk&&res.tk[c]>x.bt)continue;
+      if(o>=0)res.count[o]--;res.owner[c]=i;res.count[i]++;}
+  }
+}
+/* a free city's people now: 1% more a day, half again at most (functions/free-cities.js fcPop) */
+function fcPop(x,now){return ppN(x.pop*Math.min(1.5,1+0.01*Math.max(0,(now||Date.now())-x.at)/DAY));}
+function fcAt(c){for(const x of FC.docs.values())if(x.c===c&&(x.st==='free'||x.st==='settle'))return x;return null;}
+/* how near this nation's land comes to hex c */
+function fcNear(T,c){const mi=T.byId[myId()];if(mi===undefined)return Infinity;let best=Infinity;for(let i=0;i<MAP.N;i++)if(T.owner[i]===mi){const d=hexDist(i,c);if(d<best)best=d;}return best;}
+const fcHarshMe=n=>(Array.isArray(n&&n.log)?n.log:[]).some(l=>l&&(l.k==='czraze'||l.k==='cloot')&&Date.now()-(+l.t||0)<FC_HARSH_MS);
+function fcPrice(x,now){const p=fcPop(x,now);return {goods:Math.min(1500,Math.round(60+40*p)),iron:Math.min(600,Math.round(20+10*p))};}
+/* the free city's own product, from its hex: what it sells for goods */
+function fcGood(c){let best='food',v=-1;for(const r of ['food','timber','iron','oil']){const y=(CELL_RES[r]&&CELL_RES[r][c])||0;if(y>v){v=y;best=r;}}return best;}
+function fcPay(n,cost,now){const st=stockNow(n,now);for(const [r,v] of Object.entries(cost))if(num0(st[r])<v)return `You need ${v} ${r} (you have ${Math.floor(num0(st[r]))}).`;for(const [r,v] of Object.entries(cost))st[r]=num0(st[r])-v;n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;return '';}
+/* a city joins this nation: kept as a captured city would be, its people counted in */
+function fcJoin(n,x,how,now){
+  const p=fcPop(x,now);n.cities=(Array.isArray(n.cities)?n.cities:cityList(n)).slice();
+  if(!n.cities.some(c=>c.c===x.c)&&n.cities.filter(c=>c.cq).length<CQ_MAX)n.cities.push({id:'f'+now.toString(36),c:x.c,nm:x.nm,t:now,b:[],cq:(how==='settle'?'a settlement':'a free city'),cf:x.f||'free',cfi:''});
+  ppRampAdd(n,p,now,how==='settle'?'s':'f',x.c,x.f||'');n.ppa={...(n.ppa||{}),[x.c]:[ppN(p),now,ppN(popNow(n,now)+ppRampLeft(n,now))]};
+  n.prt={...(n.prt||{}),[x.c]:{f:x.f||'free',fn:x.fn||'a former nation',n0:x.n0||x.nm,h:x.from&&x.from!==myId()?[[x.from,nameOf(x.from),x.t]]:[],fb:how==='settle'?1:x.f===myId()?0:0.6,ft:now,...(x.f===myId()?{hm:now}:{})}};
+  n.log=Array.isArray(n.log)?n.log:[];n.log.unshift({t:now,k:how==='settle'?'ppsettle':'ppjoin',a:x.nm,c:x.c,fx:how==='vote'?'by a referendum':how==='buy'?'for a price':''});n.log=n.log.slice(0,60);
+  return p;
+}
+async function fcAsk(k,data){
+  if(!S.db||FC.busy)return null;FC.busy=k;FC.msg='';try{updateMapPanel();}catch(e){}
+  let r=null;try{const api=await window.claude.use('referee');r=api&&api.fc?await api.fc({k,...data}):null;}catch(e){r={ok:false,why:(e&&e.code)||'unavailable'};}
+  FC.busy='';if(r&&r.doc&&(r.id||data.id))fcPut(r.id||data.id,r.doc);return r;
+}
+const FC_WHY={soon:'Not yet: try again later.',goodwill:'Not enough goodwill there yet.',harsh:'A nation that razed or sacked a city in the last month is not welcome.',held:'The referee does not see that land in your record yet. Save, and try again.',gone:'That city is no longer there.',free:'It is a free city already.',annexed:'It has joined another nation.',settled:'Someone has settled it already.',nation:'Found a nation first.',unavailable:'The referee could not be reached.'};
+const fcWhy=r=>(r&&FC_WHY[r.why])||'The referee said no.';
+async function fcAct(k,id){
+  const x=FC.docs.get(id);if(!x||!S.nation)return;const now=Date.now();let T;try{T=territory();}catch(e){return;}
+  if(k!=='claim'&&fcNear(T,x.c)>PP_NEAR){FC.msg=`Your land must come within ${PP_NEAR} hexes of ${x.nm}.`;updateMapPanel();return;}
+  if(k==='trade'){const n=clone(S.nation),last=(n.fct||{})[id]||0;if(now-last<FC_TRADE_MS){FC.msg=`${x.nm} trades with you again in ${fmtDur(last+FC_TRADE_MS-now)}.`;updateMapPanel();return;}
+    if(num0((x.gw||{})[myId()])<FC_COURT){FC.msg=`${x.nm} trades only with nations it knows: send envoys first.`;updateMapPanel();return;}
+    const g=fcGood(x.c),why=fcPay(n,{goods:30},now);if(why){FC.msg=why;updateMapPanel();return;}
+    const st=stockNow(n,now);st[g]=stockLimit(n,g,num0(st[g])+40);n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;n.fct={...(n.fct||{}),[id]:now};
+    commit(n);FC.msg=`${x.nm} sold you 40 ${g} for 30 goods.`;updateMapPanel();return;}
+  if(k==='court'){const n=clone(S.nation),why=fcPay(n,{goods:30,food:20},now);if(why){FC.msg=why;updateMapPanel();return;}
+    const r=await fcAsk('court',{id});if(!r||!r.ok){FC.msg=fcWhy(r);updateMapPanel();return;}
+    const m=clone(S.nation);fcPay(m,{goods:30,food:20},Date.now());commit(m);FC.msg=`Your envoys were received in ${x.nm}. Goodwill: ${Math.round(num0((r.doc.gw||{})[myId()]))} of 100.`;updateMapPanel();return;}
+  if(k==='buy'){const pr=fcPrice(x,now),n=clone(S.nation),why=fcPay(n,pr,now);if(why){FC.msg=why;updateMapPanel();return;}
+    const r=await fcAsk('buy',{id});if(!r||!r.ok){FC.msg=fcWhy(r);updateMapPanel();return;}
+    const m=clone(S.nation),t=Date.now();fcPay(m,pr,t);const p=fcJoin(m,{...x,...fcNorm(id,r.doc)},'buy',t);commit(m);toast(`${x.nm} has joined ${m.name}, and its ${cpFmt(p)} people with it.`);FC.msg='';updateMapPanel();redrawMaps();return;}
+  if(k==='vote'){const r=await fcAsk('vote',{id});if(!r||!r.ok){FC.msg=fcWhy(r);updateMapPanel();return;}
+    if(!r.win){FC.msg=`The people of ${x.nm} voted to stay free (${Math.round((1-(r.roll||0))*100)}% against). Your goodwill there fell, and a new vote may be held in three days.`;updateMapPanel();return;}
+    const m=clone(S.nation),t=Date.now();const p=fcJoin(m,{...x,...fcNorm(id,r.doc)},'vote',t);commit(m);toast(`${x.nm} voted to join ${m.name}: its ${cpFmt(p)} people are yours.`);FC.msg='';updateMapPanel();redrawMaps();return;}
+  if(k==='claim')return fcClaimNow(id);
+}
+async function fcClaimNow(id){
+  const x=FC.docs.get(id);if(!x||x.st!=='settle'||!S.nation)return;
+  const r=await fcAsk('claim',{id});if(!r||!r.ok){if(r&&r.why!=='held')FC.msg=fcWhy(r);return;}
+  const m=clone(S.nation),t=Date.now();const p=fcJoin(m,{...x,...fcNorm(id,r.doc)},'settle',t);commit(m);toast(`You settled ${x.nm}: its ${cpFmt(p)} people are yours, though they remember ${x.fn||'the nation that left them'}.`);
+}
+/* a claim on a settlement's hex inherits it */
+COMMIT_HOOKS.push((n,old)=>{
+  if(!n||n.npc||S.mode!=='world'||OBS||PV||!FC.docs.size)return [];
+  const was=new Set((Array.isArray(old&&old.claims)?old.claims:[]).map(e=>e&&e.c));
+  for(const e of Array.isArray(n.claims)?n.claims:[])if(e&&!was.has(e.c)){const x=fcAt(e.c);if(x&&x.st==='settle')setTimeout(()=>fcClaimNow(x.id),1500);}
+  return [];
+});
+/* a settlement left a week rises as a free city: the first game to notice asks */
+let fcTickAt=0;
+async function fcTick(){
+  const now=Date.now();if(!S.db||OBS||PV||S.mode!=='world'||now-fcTickAt<10*60000||FC.busy)return;fcTickAt=now;let T;try{T=territory();}catch(e){return;}
+  for(const x of FC.docs.values())if(x.st==='settle'&&now-x.t>=FC_RISE_MS&&T.owner[x.c]<0){await fcAsk('rise',{id:x.id});break;}
+}
+/* a nation dissolved leaves its cities behind as settlements */
+dissolve=(f=>async function(){
+  try{if(S.mode==='world'&&S.db&&S.nation&&!OBS&&!PV&&!myFall()){const T=territory(),mi=T.byId[myId()];if(mi!==undefined){
+    const cs=[];for(const ct of cityState(T).all)if(ct.active&&ct.hi===mi&&ct.fid===myId())cs.push({c:ct.c,nm:String(ct.nm||'').slice(0,30),p:ppN(cpPop(ct,T))});
+    const share=cs.reduce((s,q)=>s+q.p,0),P=T.list[mi].pop||0;
+    /* the countryside's people go with the cities they lived around */
+    if(cs.length&&share>0&&P>share)for(const q of cs)q.p=ppN(q.p*P/share*0.6);
+    if(cs.length){const api=await window.claude.use('referee');if(api&&api.fc)await Promise.race([api.fc({k:'leave',cs:cs.slice(0,12)}),new Promise(r=>setTimeout(r,4000))]);}}}}catch(e){}
+  return f.apply(this,arguments);
+})(dissolve);
+
+/* on the map: free cities and settlements */
+MAP_LAYERS.push({stage:'top',kinds:['main','visit'],draw:M=>{
+  if(!FC.docs.size)return;const g=M.g,hw=M.s*HEX_W,col=M.col;
+  for(const x of FC.docs.values()){
+    if(x.st!=='free'&&x.st!=='settle')continue;const [px,py]=M.scr(x.c);if(M.off(px,py))continue;
+    const r=clamp(3+hw*0.16,4,9);g.beginPath();g.arc(px,py,r,0,Math.PI*2);
+    if(x.st==='free'){g.fillStyle=col.sheet;g.fill();g.lineWidth=2;g.strokeStyle=col.ink;g.stroke();g.beginPath();g.arc(px,py,r*0.45,0,Math.PI*2);g.fillStyle=col.stamp;g.fill();}
+    else{g.setLineDash([2.5,2]);g.lineWidth=1.6;g.strokeStyle=col.ink;g.stroke();g.setLineDash([]);}
+    if(hw>=9){g.font=`600 ${clamp(8.5+hw*0.05,9,11.5).toFixed(1)}px ${MAP_FONT}`;g.textAlign='center';g.textBaseline='alphabetic';mfxLabel(g,(x.st==='free'?'Free city of ':'')+x.nm,px,py+r+12,col,2.4);}
+  }
+}});
+MAP_PANEL.push(ctx=>{
+  const c=ctx.cell;if(c==null||S.mode!=='world')return '';const x=fcAt(c);if(!x)return '';const now=Date.now(),me=myId(),p=fcPop(x,now);
+  let T=null;try{T=territory();}catch(e){}const near=T?fcNear(T,c):Infinity,gw=Math.round(num0(x.gw[me]));
+  const head=x.st==='settle'?`<p class="eyebrow">Settlement</p><h3 class="mp-h">${esc(x.nm)}</h3><p class="muted">${cpFmt(p)} people, left behind when ${esc(x.fn||'its nation')} was dissolved. Claim this hex and they are yours, with all they remember. Left unclaimed for a week, it rises as a free city${x.t+FC_RISE_MS>now?` (${fmtDate(x.t+FC_RISE_MS)})`:''}.</p>`
+    :`<p class="eyebrow">Free city</p><h3 class="mp-h">${esc(x.nm)}</h3><p class="muted">${cpFmt(p)} people, a city of no nation${x.k==='break'&&x.from?` since it left ${esc(nameOf(x.from))}`:''}. Founded by ${esc(x.fn||'a former nation')}${x.n0&&x.n0!==x.nm?` as ${esc(x.n0)}`:''}.</p>`;
+  if(x.st==='settle'||OBS||!S.nation)return `<div class="pp-fc">${head}</div>`;
+  const pr=fcPrice(x,now),dis=k=>FC.busy||near>PP_NEAR?' disabled':'',tr=(S.nation.fct||{})[x.id]||0;
+  const rows=[`<div><dt>Your goodwill</dt><dd>${gw} of 100</dd></div>`,`<div><dt>Nearest land of yours</dt><dd>${near===Infinity?'none':near+' hexes'}</dd></div>`];
+  return `<div class="pp-fc">${head}<dl class="mp-dl">${rows.join('')}</dl>
+    <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px">
+      <button class="btn ghost sm" data-act="fc-court" data-id="${esc(x.id)}"${dis()}>Send envoys (30 goods, 20 food)</button>
+      <button class="btn ghost sm" data-act="fc-trade" data-id="${esc(x.id)}"${dis()||gw<FC_COURT||now-tr<FC_TRADE_MS?' disabled':''}>Buy 40 ${fcGood(c)} for 30 goods</button>
+      <button class="btn ghost sm" data-act="fc-buy" data-id="${esc(x.id)}"${dis()||gw<FC_BUY?' disabled':''}>Buy its allegiance (${pr.goods} goods, ${pr.iron} iron)</button>
+      <button class="btn ghost sm" data-act="fc-vote" data-id="${esc(x.id)}"${dis()||gw<FC_VOTE?' disabled':''}>Hold a referendum</button></div>
+    <p class="hint">${near>PP_NEAR?`Your land must come within ${PP_NEAR} hexes to deal with it. `:''}Envoys raise your goodwill by ${FC_COURT}, once a day. With ${FC_COURT} it trades with you, with ${FC_BUY} it can be bought, with ${FC_VOTE} its people may vote to join you. Nobody may take a free city by force${fcHarshMe(S.nation)?', and none will join a nation that razed or sacked a city this month':''}.</p>
+    ${FC.msg?`<p class="hint" role="status">${esc(FC.msg)}</p>`:''}</div>`;
+});
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;
+  if(a==='fc-court'||a==='fc-trade'||a==='fc-buy'||a==='fc-vote'){e.preventDefault();fcAct(a.slice(3),el.dataset.id);}
+});
+
+/* ── edicts about places (idea 22): after every edict before them, so no number moves ── */
+/* the city an edict about places is about: {c, nm, from (the nation its people came from)} or null */
+function ppPick(id,n){
+  if(!n||S.mode!=='world')return null;let T;try{T=territory();}catch(e){return null;}const mi=T.byId[myId()];if(mi===undefined)return null;const now=Date.now(),CS=cityState(T);
+  const mine=CS.all.filter(ct=>ct.active&&ct.hi===mi),pick=(L,k)=>{let b=null,bv=-Infinity;for(const q of L){const v=k(q);if(v!=null&&v>bv){bv=v;b=q;}}return b;},C=ct=>ct?{c:ct.c,nm:ct.nm,from:ppOrigin(ct,T).fn}:null;
+  if(id==='pp-unrest'){return C(pick(mine,ct=>{const L=ppLoyalty(ct,T,now);return L&&!L.R.home?100-L.v:null;}));}
+  if(id==='pp-expel'){return C(pick(mine,ct=>{const R=ppRootsOf(ct,T,now);return R&&!R.home&&R.foreign>=0.3?R.foreign:null;}));}
+  if(id==='pp-home'){return C(pick(mine,ct=>{const R=ppRootsOf(ct,T,now);return R&&R.home&&R.E&&R.E.hm>0?R.E.hm:null;}));}
+  if(id==='pp-frontier'){const Z=ppPlaces(T);return C(pick(mine.filter(ct=>!ct.cap),ct=>{const v=Z.city.get(cpKey(ct));return v&&v.room>0?1-v.p/v.room:null;}));}
+  if(id==='pp-census'){return C(pick(mine,ct=>cpPop(ct,T)));}
+  if(id==='pp-diaspora'){const L=ppLostOf(myId(),T).list;return L.length?{c:L[0].ct.c,nm:L[0].ct.nm,from:L[0].by.n.name}:null;}
+  return null;
+}
+let PP_NOW=null;
+const PP_ISSUES=[
+{id:'pp-unrest',c:'world',t:'Unrest in {PCITY}',q:'The people of {PCITY} have not forgotten that they were a city of {PFROM}. There are slogans on the town hall, a strike at the docks and a petition with more signatures than the city has adults. The prefect writes that if nothing is done the city will simply stop obeying us.',o:[
+ {t:'“Give them a charter,” says Interior Minister {INT}. “Their own council, their own taxes. A tenth of what they make stays in the city, and the city stays with us.”',e:{civil:1,pol:1,ppCharter:1},fx:'{PCITY} was given a charter of its own, and its council met for the first time'},
+ {t:'“Soldiers on every corner,” says Defence Minister {DEF}. “Order first. Hearts later, if at all.”',e:{mil:1,civil:-2,safety:1,ppCrack:1},fx:'troops patrol the streets of {PCITY}, and the slogans have been painted over'},
+ {t:'“A garrison, and grain for the market,” says Welfare Minister {HEA}. “Fed and guarded people do not riot.”',e:{happy:-1,dmst:{food:-25,iron:-15},ppGarrison:1},fx:'a garrison and a grain convoy arrived in {PCITY}, and the market reopened'},
+ {t:'“Let them go,” says Foreign Minister {FOR}. “A city that will not be ours can be its own. Better a friendly neighbour than a sullen province.”',e:{happy:1,pol:1,ppFree:1},fx:'{PCITY} was let go, and is a free city now'}]},
+{id:'pp-home',c:'world',t:'{PCITY} Comes Home',q:'{PCITY} is a city of {N} again. The old flag is back over the town hall, though someone has to find out who kept it hidden in an attic all this time, and why it smells of onions.',o:[
+ {t:'“A parade from the station to the square,” says the {L}. “Every street, every band, every veteran who can still walk.”',e:{happy:2,culture:1,econ:-1,ppHome:'parade'},fx:'{PCITY} welcomed {N} home with a parade, and the flag that smelled of onions led it'},
+ {t:'“Rebuild what the war broke,” says Finance Minister {FIN}. “Houses first. People will come back to a city with roofs.”',e:{econ:-1,dmst:{goods:-30,timber:-30},ppHome:'rebuild'},fx:'{PCITY} is rebuilding, and families who fled the war are coming back'},
+ {t:'“Quietly,” says Interior Minister {INT}. “Some of its people were happy under the other flag. No need to rub it in.”',e:{pol:1,civil:1,ppHome:'quiet'},fx:'{PCITY} came home quietly, and nobody was made to feel unwelcome'}]},
+{id:'pp-expel',c:'world',t:'The Foreign-Born of {PCITY}',q:'Half the people of {PCITY} were born under {PFROM}, and the other half have started to mind. The prefect asks for a policy before the arguments at the bakery turn into something worse.',o:[
+ {t:'“Put them on trains to {PFROM},” says the {L}. “It is their country. Let them go and live in it.”',e:{civil:-3,happy:-1,mil:1,ppExpel:1},fx:'trains left {PCITY} for {PFROM}, full of people who had lived there all their lives'},
+ {t:'“Schools, language classes and a citizenship oath,” says Health and Education Minister {HEA}. “In a generation nobody will remember where their grandparents were born.”',e:{edu:1,civil:1,econ:-1,ppIntegrate:1},fx:'evening classes in {PCITY} are full, and the first citizens of {N} born under {PFROM} have taken the oath'},
+ {t:'“Leave them be,” says Culture Minister {CUL}. “A city of two peoples has two cuisines. That is not a problem, that is a restaurant guide.”',e:{culture:1,civil:1},fx:'{PCITY} has become famous for its two cuisines'}]},
+{id:'pp-frontier',c:'gov',t:'Settlers for {PCITY}',q:'{PCITY} has room for more people than live there. The Ministry of the Interior suggests encouraging families from {CAP}, where the waiting list for a flat is now longer than the list of flats.',o:[
+ {t:'“Offer them land and a year without taxes,” says Finance Minister {FIN}. “People will go anywhere for a year without taxes.”',e:{econ:-1,happy:1,dmst:{goods:-40},ppResettle:0.08},fx:'families from {CAP} took up the offer of land in {PCITY}'},
+ {t:'“Move the civil service there,” says Interior Minister {INT}. “Where the offices go, the people follow.”',e:{pol:-1,civil:-1,ppResettle:0.05},fx:'two ministries moved from {CAP} to {PCITY}, and their staff went with them, grumbling'},
+ {t:'“People live where they like,” says the {L}. “We are not a removals company.”',e:{civil:1},fx:'nobody was asked to move to {PCITY}'}]},
+{id:'pp-diaspora',c:'world',t:'Our People in {PCITY}',q:'{PCITY} was a city of {N}, and many of its people still think of themselves as ours, whatever flag {PFROM} flies over the town hall. Their associations have written to ask what their old country means to do for them.',o:[
+ {t:'“Tell them we are coming back for them,” says Defence Minister {DEF}. “And tell {PFROM} the same.”',e:{mil:2,pol:-1,happy:1},fx:'{N} has promised the people of {PCITY} that it will come back for them'},
+ {t:'“Fund a cultural centre in the old square,” says Culture Minister {CUL}. “Songs, books and a library card. Patience is cheaper than war.”',e:{culture:2,econ:-1,dmst:{goods:-25}},fx:'a cultural centre of {N} opened in {PCITY}, and its library is always full'},
+ {t:'“They live in {PFROM} now,” says Foreign Minister {FOR}. “Let them get on with it.”',e:{pol:1,happy:-1},fx:'{N} told the people of {PCITY} that their future lies with {PFROM}'}]},
+{id:'pp-census',c:'gov',t:'The Great Census',q:'The statistics office wants to count every person in {N}, street by street, village by village. It believes {PCITY} is the largest city, but admits it has never actually checked.',o:[
+ {t:'“Count everyone,” says Interior Minister {INT}. “You cannot govern what you have not counted.”',e:{sci:1,edu:1,econ:-1},fx:'the great census of {N} counted every person, and {PCITY} was indeed the largest city'},
+ {t:'“Count the cities, estimate the countryside,” says Finance Minister {FIN}. “Nobody in the hills fills in forms anyway.”',e:{econ:1,civil:-1},fx:'the census of {N} counted its cities and guessed the rest'},
+ {t:'“Ask everyone to count themselves and post the result,” says the {L}.',e:{weird:2,happy:1},fx:'{N}’s census arrived by post, and claims eleven people named after the {L}'}]}];
+const PP_SET=new Set(PP_ISSUES.map(i=>i.id));
+for(const is of PP_ISSUES){ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;
+  if(is.id==='pp-unrest'||is.id==='pp-home')is.fo=1;
+  else{is.nr=true;is.req=n=>{try{return !!ppPick(is.id,n)&&(is.id!=='pp-census'||cityList(n).length>=3)&&(is.id!=='pp-frontier'||cityList(n).length>=2)&&(is.id!=='pp-diaspora'||ppLostOf(myId()).abroad>=0.01*Math.max(0.1,popNow(n)));}catch(e){return false;}};ISSUES_RANDOM.push(is);}}
+/* the two that come when they are due: unrest in a city below PP_UNREST_AT, and a city come home */
+syncInbox=(f=>function(n,now){
+  const m=f.apply(this,arguments);if(OBS||!m||m.npc||!Array.isArray(m.inbox)||S.mode!=='world'||deskN(m.inbox)>=EDICT_KEEP)return m;
+  const due=[];try{const has=id=>m.inbox.some(x=>x&&x.id===id),recent=id=>(m.answered||[]).some(a=>a&&a.id===id&&now-(+a.t||0)<5*DAY),done=new Set(Array.isArray(m.ppd)?m.ppd:[]);
+    if(!has('pp-unrest')&&!recent('pp-unrest')){const C=ppPick('pp-unrest',m);if(C){let T=territory();const ct=cityState(T).byCell.get(C.c),L=ct?ppLoyalty(ct,T,now):null;if(L&&L.v<PP_UNREST_AT)due.push({id:'pp-unrest',at:now});}}
+    if(!has('pp-home')){const C=ppPick('pp-home',m);if(C){const R=m.prt&&m.prt[C.c];if(R&&R.hm>0&&now-R.hm<3*DAY&&!done.has('home:'+C.c+':'+R.hm))due.push({id:'pp-home',at:now,ppk:'home:'+C.c+':'+R.hm});}}
+  }catch(e){console.warn('edicts about places',e);}
+  if(!due.length)return m;const out=m===n?clone(m):m;
+  for(const x of due){if(deskN(out.inbox)>=EDICT_KEEP)break;const k=x.ppk;delete x.ppk;out.inbox.push(x);if(k)out.ppd=(Array.isArray(out.ppd)?out.ppd:[]).concat(k).slice(-60);}
+  return out;
+})(syncInbox);
+fill=(f=>function(s,n,x){
+  if(typeof s==='string'&&(s.includes('{PCITY}')||s.includes('{PFROM}'))){const N=n||S.nation;let C=PP_NOW&&PP_NOW.C;if(!C)try{C=x&&PP_SET.has(x.id)?ppPick(x.id,N):null;}catch(e){C=null;}
+    s=s.split('{PCITY}').join((C&&C.nm)||'the city').split('{PFROM}').join((C&&C.from)||'its old country');}
+  return f.apply(this,[s,...[].slice.call(arguments,1)]);
+})(fill);
+function ppAct(id){if(!PP_SET.has(id)||!S.nation)return null;try{return {id,C:ppPick(id,S.nation)};}catch(e){return null;}}
+answer=(f=>function(id){const a=ppAct(id);if(!a)return f.apply(this,arguments);const was=PP_NOW;PP_NOW=a;try{return f.apply(this,arguments);}finally{PP_NOW=was;}})(answer);
+dismiss=(f=>function(id){const a=ppAct(id);if(!a)return f.apply(this,arguments);const was=PP_NOW;PP_NOW=a;try{return f.apply(this,arguments);}finally{PP_NOW=was;}})(dismiss);
+applyEffects=(f=>function(n,e){
+  const K=['ppCharter','ppCrack','ppGarrison','ppFree','ppExpel','ppIntegrate','ppResettle','ppHome'];
+  if(!(e&&n&&!n.npc&&K.some(k=>k in e)))return f.apply(this,arguments);
+  e=Object.assign({},e);const C=PP_NOW&&PP_NOW.C,now=Date.now();
+  try{if(C){let T=territory();const ct=cityState(T).byCell.get(C.c),R=ct?ppRootsOf(ct,T,now):null,E={...(R&&R.E||{f:R?R.f:'',n0:C.nm,fb:1,ft:(T.tk&&T.tk[C.c])||now})},p=ct?cpPop(ct,T):0,P=Math.max(0.1,+n.pop||0.1);
+    const put=o=>{n.prt={...(n.prt||{}),[C.c]:o};};
+    if(e.ppCharter)put({...E,ch:now});
+    if(e.ppCrack)put({...E,cd:now});
+    if(e.ppGarrison)put({...E,gr:now});
+    if(e.ppIntegrate){const f0=R?R.foreign:1;put({...E,fb:+(f0*0.5).toFixed(3),ft:now});}
+    if(e.ppExpel&&R&&!R.home&&p>0){const q=p*R.foreign,cut=ppLose(n,q,now);if(cut>0&&R.f&&ppIdOk(R.f)&&R.f!=='free')n.ppx=(Array.isArray(n.ppx)?n.ppx:[]).concat({to:R.f,p:ppN(cut*0.8),t:now,k:'expel',c:C.c}).slice(-60);
+      n.ppa={...(n.ppa||{}),[C.c]:[ppN(Math.max(0,p-cut)),now,ppN(P-cut)]};put({...E,fb:0,ft:now,cd:now});}
+    if(e.ppResettle&&ct){const mi=T.byId[myId()],cap=cityState(T).all.find(q=>q.active&&q.hi===mi&&q.cap);if(cap&&cap.c!==C.c){const cp=cpPop(cap,T),q=ppN(cp*clamp(+e.ppResettle||0,0,0.1));
+      n.ppa={...(n.ppa||{}),[cap.c]:[ppN(cp-q),now,ppN(P)],[C.c]:[ppN(p+q),now,ppN(P)]};}}
+    if(e.ppHome==='rebuild'&&ct&&p>0)n.ppa={...(n.ppa||{}),[C.c]:[ppN(p*1.1),now,ppN(P)]};
+    if(e.ppFree)setTimeout(()=>ppBreakAway(C.c,'let'),400);
+  }}catch(err){console.warn('edict about a place',err);}
+  for(const k of K)delete e[k];
+  return f.call(this,n,e);
+})(applyEffects);
+
+/* ── seen: a city's census, the inspector, the attack panel, the People lens, the great cities, the census page ── */
+const ppPct=v=>Math.round(clamp(v,0,1)*100)+'%';
+/* how many times a city's hex changed hands that its holder knows of */
+const ppHands=R=>R&&R.E&&Array.isArray(R.E.h)?R.E.h.length:0;
+function ppCensusHTML(ct,T,now){
+  const v=ppCity(ct,T);if(!v)return '';const R=ppRootsOf(ct,T,now),L=ppLoyalty(ct,T,now),O=ppOrigin(ct,T),x=T.list[v.hi],rows=[];
+  const flow=v.p-v.tg,day=Math.abs(flow)*(1-Math.exp(-PP_K));
+  rows.push(['People',cpFmt(v.p)]);
+  rows.push(['Room under the nation’s ceiling',`about ${cpFmt(v.room)}`]);
+  if(day>=0.0005)rows.push([flow>0?'Moving out a day':'Moving in a day',`about ${cpFmt(day)}${flow>0?', to the rest of the nation':', from the rest of the nation'}`]);
+  if(v.cap){const f=ppFleeOf(x.id,now);if(f>0.005)rows.push(['Fled the siege',ppPct(f)+' of its people, to the rest of the nation']);}
+  if(R&&!R.home){rows.push(['Founded by',esc(O.fn)+(O.n0&&O.n0!==ct.nm?`, as ${esc(O.n0)}`:'')]);rows.push(['Born elsewhere',ppPct(R.foreign)+' of its people']);}
+  else if(O.n0&&O.n0!==ct.nm)rows.push(['Formerly',esc(O.n0)]);
+  if(ppHands(R))rows.push(['Changed hands',`${ppHands(R)} ${ppHands(R)===1?'time':'times'} (${R.E.h.map(h=>esc(h[1]||nameOf(h[0]))).join(', ')})`]);
+  if(L)rows.push(['Loyalty',`<b>${L.v}</b> of 100`]);
+  const parts=L&&L.parts.length?`<ul class="cx-parts">${L.parts.map(([d,t])=>`<li><span class="cx-mp-t">${esc(t)}</span><b>${d>0?'+':'−'}${Math.abs(d)}</b></li>`).join('')}</ul>`:'';
+  const br=S.nation&&S.nation.pbr&&S.nation.pbr[ct.c],warn=br&&x.me?`<p class="hint" role="alert">${esc(ct.nm)} has been close to breaking away since ${fmtDate(br)}. Unless something is done, it goes its own way on ${fmtDate(br+PP_BREAK_MS)}.</p>`:'';
+  return `<section class="cx-sec pp-census"><h4 class="lbl-h">Census</h4><dl class="mp-dl">${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>${parts}${warn}
+    <p class="hint">A city’s people stay with it when it changes hands. They drift towards its natural share of the nation, its room, by half the gap every ${PP_HALF} days.</p></section>`;
+}
+cxPeople=(f=>function(ct,T){const h=f.apply(this,arguments);try{const c=ppCensusHTML(ct,T,Date.now());return c?c+h:h;}catch(e){return h;}})(cxPeople);
+cpRows=(f=>function(ct,T,row){
+  let h=f.apply(this,arguments);try{if(!ct.active)return h;const R=ppRootsOf(ct,T),L=ppLoyalty(ct,T);
+    if(R&&!R.home){const O=ppOrigin(ct,T);h+=row('Founded by',esc(O.fn)+(O.n0&&O.n0!==ct.nm?` (as ${esc(O.n0)})`:''))+row('Born elsewhere',ppPct(R.foreign));}
+    if(L)h+=row('Loyalty',`${L.v} of 100`);}catch(e){}return h;
+})(cpRows);
+targetPanel=(f=>function(T,cell,reach){
+  const h=f.apply(this,arguments);try{const bi=T.owner[cell],p=ppWantAt(T,cell,bi),here=ppHex(T,cell);if(!(here>0))return h;
+    const x=T.list[bi],ct=cityState(T).byCell.get(cell),flee=ct&&ct.cap?ppFleeOf(x.id,Date.now()):0;
+    const row=`<div><dt>People living here</dt><dd>${cpFmt(here)}</dd></div>`;
+    const note=`<p class="hint pp-target">${p>0?`Taking it brings ${cpFmt(p)} people under your flag${p<here-0.0005?` (all ${esc(x.n.name)} may lose today)`:''}; they are counted into your census over the next hours.`:`${esc(x.n.name)} has lost all the people it may lose today: the land would come empty.`}${flee>0.005?` A ${ppPct(flee)} share of the capital has fled the siege.`:''}</p>`;
+    return h.replace('<dl class="mp-dl"><div><dt>Your attacking force</dt>',`${note}<dl class="mp-dl">${row}<div><dt>Your attacking force</dt>`);}catch(e){return h;}
+})(targetPanel);
+/* the People lens: every hex shaded by how many people live on it */
+LENSES.push(['ppl','People']);
+LENS_INFO.ppl={n:'People',lo:'fewest',hi:'most',f:v=>cpFmt(v)};
+lensFill=(f=>function(T,o,kind){if(lensKey()==='ppl'&&lensOn(kind)&&lensPal)return lensPal.na;return f.apply(this,arguments);})(lensFill);
+lensLine=(f=>function(T,id){if(lensKey()!=='ppl')return f.apply(this,arguments);const i=T.byId[id],x=T.list[i];if(!x)return '';return `People: ${fmtPop(x.pop||0)}`;})(lensLine);
+MAP_LAYERS.push({stage:'land',kinds:['main','visit'],draw:M=>{
+  if(lensKey()!=='ppl'||!lensPal||!lensPal.ppl)return;const T=M.T,by=[[],[],[],[],[]];
+  for(const [o,cells] of M.byO)for(const c of cells){const p=ppHex(T,c);if(!(p>0))continue;const k=p<0.05?0:p<0.2?1:p<0.8?2:p<3?3:4;by[k].push(c);}
+  M.g.globalAlpha=0.88;by.forEach((cells,k)=>{if(cells.length)fillHeld(M.g,cells,lensPal.ppl[k],HEX_R+0.5);});M.g.globalAlpha=1;
+}});
+MAP_LEGEND.push(()=>lensKey()==='ppl'?'<span class="lg">People on a hex: under 50,000 · 200,000 · 800,000 · 3 million · more</span>':'');
+/* Statistics › Great cities: the region's biggest cities, whoever holds them */
+{const i=STAT_TABS.findIndex(t=>t[0]==='migration');STAT_TABS.splice(i<0?STAT_TABS.length:i+1,0,['cities','Great cities']);
+  try{const g=ST_GROUPS.find(g=>g[0]==='ppl');if(g&&!g[2].includes('cities'))g[2].splice(Math.max(0,g[2].indexOf('migration')+1),0,'cities');}catch(e){}}
+function ppGreat(){
+  let T;try{T=territory();}catch(e){return '<p class="hint">The map is not ready yet.</p>';}const now=Date.now(),rows=[];
+  for(const ct of cityState(T).all){if(!ct.active||ct.hi<0)continue;const v=ppCity(ct,T);if(!v)continue;const R=ppRootsOf(ct,T,now),O=ppOrigin(ct,T);rows.push({ct,p:v.p,by:T.list[ct.hi],O,R});}
+  for(const x of FC.docs.values())if(x.st==='free')rows.push({free:x,p:fcPop(x,now)});
+  rows.sort((a,b)=>b.p-a.p);
+  const body=rows.slice(0,40).map((r,k)=>r.free?`<tr><td>${k+1}</td><td><b>${esc(r.free.nm)}</b></td><td>${cpFmt(r.p)}</td><td>A free city</td><td>${esc(r.free.fn||'')}</td><td></td></tr>`
+    :`<tr${r.by.me?' class="me"':''}><td>${k+1}</td><td><b>${esc(r.ct.nm)}</b>${r.ct.cap?' <span class="pill">capital</span>':''}${r.O.n0&&r.O.n0!==r.ct.nm?`<br><span class="hint">formerly ${esc(r.O.n0)}</span>`:''}</td><td>${cpFmt(r.p)}</td><td>${esc(r.by.n.name)}</td><td>${r.R&&!r.R.home?esc(r.O.fn):''}</td><td>${ppHands(r.R)||''}</td></tr>`).join('');
+  return `<section class="card"><h3>Great cities</h3><p class="hint">The largest cities of the region by their own people, whoever holds them now. A city keeps its people when it changes hands.</p>
+    <div class="tbl-wrap"><table class="tbl pp-great"><thead><tr><th>#</th><th>City</th><th>People</th><th>Held by</th><th>Founded by</th><th>Changed hands</th></tr></thead><tbody>${body||'<tr><td colspan="6">No cities yet.</td></tr>'}</tbody></table></div></section>`;
+}
+/* Statistics › Population: cities and countryside, people on the move, people abroad, lost lands */
+function ppPopSec(x){
+  if(S.mode!=='world')return '';let T;try{T=territory();}catch(e){return '';}const i=T.byId[x.id];if(i===undefined)return '';const now=Date.now(),Z=ppPlaces(T),h=Z.hold.get(i);if(!h)return '';
+  const tiles=[['Living in towns and cities',ppPct(h.P>0?(h.P-h.rural)/h.P:0)],['Its natural share now',ppPct(h.ut)]];
+  if(h.left>0.0005)tiles.push(['Still being counted in',cpFmt(h.left)]);
+  const drift=(h.ua-h.ut)*h.P*(1-Math.exp(-PP_K));if(Math.abs(drift)>=0.0005)tiles.push([drift<0?'Moving to the cities a day':'Moving to the countryside a day',cpFmt(Math.abs(drift))]);
+  let moving=0;for(const v of Z.city.values())if(v.hi===i)moving+=Math.abs(v.p-v.tg)*(1-Math.exp(-PP_K))/2;if(moving>=0.0005)tiles.push(['Moving between its places a day',cpFmt(moving)]);
+  const lost=ppLostOf(x.id,T);if(lost.abroad>=0.0005)tiles.push(['Its people abroad',cpFmt(lost.abroad)]);
+  const lands=lost.list.length?`<h4 class="lbl-h">Lost lands</h4><ul class="pp-lost">${lost.list.map(q=>`<li><b>${esc(q.ct.nm)}</b>, held by ${esc(q.by.n.name)}: ${cpFmt(q.p)} people, ${ppPct(q.R.foreign)} still of ${esc(x.n.name)}</li>`).join('')}</ul><p class="hint">${x.me?'Your':'Its'} armies fight ${Math.round((PP_LOST_ATT-1)*100)}% harder to take one back, and a city that comes home is glad of it.</p>`:'';
+  return `<section class="card pp-pop"><h3>Where the people live</h3><div class="sb-tiles">${tiles.map(([k,v])=>`<div class="sb-tile"><span class="sb-tl">${k}</span><b>${v}</b></div>`).join('')}</div>${lands}</section>`;
+}
+fpStats=(f=>function(tab,body,x,A){
+  if(tab==='cities')return ppGreat();
+  const h=f.apply(this,arguments);if(tab==='population'&&typeof h==='string')try{return h+ppPopSec(x);}catch(e){}return h;
+})(fpStats);
+/* the province card: its towns and its countryside */
+prvCard=(f=>function(n,N,p){
+  const h=f.apply(this,arguments);try{if(!p||p.dorm||!(p.pop>0))return h;const u=p.cpop/p.pop;
+    const line=`<p class="hint pp-prv">${ppPct(u)} of its ${cpFmt(p.pop)} people live in its towns and cities, ${cpFmt(Math.max(0,p.pop-p.cpop))} in the countryside.</p>`;
+    const at=h.lastIndexOf('</article>');return at>0?h.slice(0,at)+line+h.slice(at):h;}catch(e){return h;}
+})(prvCard);
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.PP=()=>({PP_AT,PP_K,PP_TAU,PP_DAYCAP,PP_FLOOR,ppRampIn,ppRampLeft,ppRampAdd,ppLose,ppFold,ppIncoming,ppPendOf,ppView,ppPlaces,ppCity,ppHex,ppWantAt,ppRootsOf,ppLoyalty,ppLostOf,ppPick,ppBreakAway,FC,fcNorm,fcApplyT,fcPop,fcJoin,fcPrice,PP_ISSUES,ppSealText});}catch(e){}
+function ppNpcBase(n,now){return ppPopRaw(n,now);}
 
 if(hot&&typeof hot.snapshot==='function'){try{hot.snapshot(()=>({view:S.view,openIssue:S.openIssue,result:S.result,visit:S.visit,censusKey:S.censusKey,settings:S.settings,draft:S.draft,mapViews:S.mapViews,mapSel:S.mapSel,mapPick:S.mapPick}));}catch(e){}}
 if(hot&&typeof hot.ready==='function')hot.ready(start);else start((hot&&hot.data)||{});
