@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 const GAME = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
 const DAY = 864e5, NOW = Date.UTC(2026, 10, 29, 12);
 const cut = (from, to) => { const a = GAME.indexOf(from), b = GAME.indexOf(to, a); assert.ok(a > 0 && b > a, `the game still has ${from}`); return GAME.slice(a, b); };
-const SEC = cut('/* ───────── neighbours (29 November 2026)', '\nif(hot&&typeof hot.snapshot');
+const SEC = cut('/* ───────── neighbours (29 November 2026)', "/* the browser tests' window into it (EDICTUM_PROBE.NB) */");
 const J = v => JSON.parse(JSON.stringify(v));
 
 function load(nations, me = 'me') {
