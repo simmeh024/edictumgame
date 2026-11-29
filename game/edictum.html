@@ -7247,6 +7247,24 @@ svg.cu-note.cu-note-v{width:28%!important;min-width:56px;height:auto!important;m
 .sup-in{display:block;width:100%;box-sizing:border-box;resize:vertical}
 .sup-t .row{margin-top:8px;gap:8px}
 .sup-foot{margin:8px 0 0;font-size:13.5px;color:var(--ink-2)}
+/* an email's attachments in a conversation, and the "emailed" mark on the team's replies */
+.sup-att{margin:4px 0 0;font-size:12.5px;color:var(--ink-2);overflow-wrap:anywhere}
+.sup-att a{color:var(--accent)}
+.chip.sup-em{padding:1px 5px;font-size:11px}
+/* the admin portal's Inbox: email to support@ and privacy@ */
+.admi-st{margin:0 0 14px;padding:10px 12px;border:1px solid var(--rule);border-left:3px solid var(--accent);border-radius:4px;background:var(--sheet);font-size:13.5px}
+.admi-st.off{border-left-color:var(--bad,#b3261e)}
+.admi-st p{margin:0 0 4px}.admi-st p:last-child{margin:0}
+.admi-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.admi-tabs button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.admi-subj{display:block;margin:2px 0 0;font-size:15px;color:var(--ink);overflow-wrap:anywhere}
+.admi-from{font-size:13px;color:var(--ink-2);overflow-wrap:anywhere}
+.chip.admi-priv{border-color:#7a4fb5;color:#7a4fb5}
+.chip.admi-late{border-color:var(--bad,#b3261e);color:var(--bad,#b3261e)}
+.chip.admi-sp{border-color:#c98a1a;color:#a06a0c}
+.admi-mail{display:flex;gap:6px;align-items:center;margin:6px 0 0;font-size:13px;color:var(--ink-2)}
+.admi-blk{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px;font-size:13px}
+.admi-in{display:block;width:100%;box-sizing:border-box;resize:vertical}
 .sup-foot .linkish{font-weight:500;color:var(--ink-2)}
 .admh-when{margin:0 0 8px}
 .admh-keys{margin:4px 0 0;font-size:12px}
@@ -64829,7 +64847,7 @@ function tick(){
 const ADM={at:0,busy:false,err:'',d:null,act:'',ask:null};
 const ADM_PAGES=['admin','admin-regions','admin-reports','admin-hidden','admin-bans'];
 const ADM_EXTRA=['admin-players','admin-online','admin-alliances','admin-health','admin-audit'];
-const ADM_VIEWS=ADM_PAGES.concat('admin-notes','admin-help','admin-sus','admin-edicts','admin-stats','admin-shop','admin-triage','admin-balance','admin-ambnotes',ADM_EXTRA);
+const ADM_VIEWS=ADM_PAGES.concat('admin-notes','admin-help','admin-inbox','admin-sus','admin-edicts','admin-stats','admin-shop','admin-triage','admin-balance','admin-ambnotes',ADM_EXTRA);
 const REPORT_WHY={name:'Offensive name, motto or flag',content:'Offensive content',harassment:'Harassment or bullying',spam:'Spam or advertising',cheating:'Cheating',other:'Something else'};
 /* what a moderator decided about this player: a hidden nation's owner is told once per visit (the nation
    stays theirs to play); a removed nation leaves this browser too */
@@ -64850,7 +64868,7 @@ function modRemoved(m){
 }
 let banTold=false;
 function banNotice(){if(banTold)return;banTold=true;setTimeout(()=>toast(`This account is banned from Edictum${S.banned&&S.banned.note?': '+S.banned.note:''}. If you think this is a mistake, create a support ticket on the Help page or write to ${CONTACT}.`),0);}
-const CONTACT='p.slettenaar@gmail.com';
+const CONTACT='support@edictumgame.com';
 /* The Edictum Discord server (27 Nov 2026): a small pill under the region chat's buttons (rgcDock), a button in the
    Help page's Support box (supportBox) and one in every section's "Still stuck?" panel (helpStuckHTML). Each opens
    the invite in a new tab. The mark is Discord's own, in its blue-violet (.dc-ic); the words keep the game's colours. */
@@ -65314,6 +65332,8 @@ const ADM_ICONS={
   'admin-bans':NAV_SVG('<circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/>'),
   'admin-ambnotes':NAV_SVG('<circle cx="12" cy="12" r="8.5"/><ellipse cx="12" cy="12" rx="3.6" ry="8.5"/><path d="M3.5 12h17"/>'),
   'admin-help':NAV_SVG('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/><path d="m6 6 3.5 3.5M14.5 14.5 18 18M18 6l-3.5 3.5M9.5 14.5 6 18"/>'),
+  /* email to support@ and privacy@: an envelope */
+  'admin-inbox':NAV_SVG('<rect x="3" y="5.5" width="18" height="13" rx="1.5"/><path d="m3.5 6.5 8.5 7 8.5-7"/>'),
   'admin-bugs':NAV_ICONS.bugs,
   'admin-edicts':NAV_ICONS.issues,
   'admin-news':NAV_ICONS.devnews,
@@ -65332,7 +65352,7 @@ function admShell(v,body){
         ${group('Today',tab('admin-triage','Needs attention',triCount()))}
         ${(!S.isOwner||modPreview())?group('Moderation',tab('admin-reports','Reports',ADM.d&&ADM.d.reports&&ADM.d.reports.length)+tab('admin-chat','Region chats')+tab('admin-ambnotes','Ambassadors&rsquo; notes',abnWaiting())+tab('admin-council','World Assembly Council')):`${group('World',tab('admin','Overview')+tab('admin-stats','Statistics')+tab('admin-shop','Shop statistics')+tab('admin-letters','Letter statistics')+tab('admin-survey','Player survey')+tab('admin-feed','Live feed')+tab('admin-players','Player search')+tab('admin-online','Online players',ADMX.online&&ADMX.online.players.length)+tab('admin-alliances','Alliances')+tab('admin-watch','Watchlist &amp; alerts',AW.unseen)+tab('admin-regions','Region control'))}
         ${group('Moderation',tab('admin-reports','Reports',ADM.d&&ADM.d.reports&&ADM.d.reports.length)+tab('admin-chat','Region chats')+tab('admin-sus','Suspicious',AUDIT.size)+tab('admin-hidden','Hidden nations')+tab('admin-bans','Banned players'))}
-        ${group('Support',tab('admin-help','Help queries',n)+tab('admin-bugs','Bug reports',BGA.n)+tab('admin-ambnotes','Ambassadors&rsquo; notes',abnWaiting())+tab('admin-gone','Recently dissolved')+tab('admin-fading','Fading nations'))}
+        ${group('Support',tab('admin-inbox','Inbox',admiNeeds(ADMH.d))+tab('admin-help','Help queries',n)+tab('admin-bugs','Bug reports',BGA.n)+tab('admin-ambnotes','Ambassadors&rsquo; notes',abnWaiting())+tab('admin-gone','Recently dissolved')+tab('admin-fading','Fading nations'))}
         ${group('Game content',tab('admin-edicts','All edicts')+tab('admin-news','Development news')+tab('admin-board','Community boards')+tab('admin-flagc','Flag competition',window.fcaRep||0)+tab('admin-council','World Assembly Council',wcaWaiting())+tab('admin-notes','Banknote design guide')+tab('admin-balance','Balance'))}
         ${group('Operations',tab('admin-health','Save health')+tab('admin-audit','Admin audit log'))}`}
       </nav>
@@ -65344,8 +65364,8 @@ function admShell(v,body){
 }
 ADM_MOBILE.addEventListener('change',()=>{admMenuOpen=false;const m=document.getElementById('adm-menu');if(!m)return;if(m.open)m.close();m.setAttribute('role',ADM_MOBILE.matches?'dialog':'complementary');if(!ADM_MOBILE.matches)m.show();});
 render=(f=>function(){const r=f.apply(this,arguments);if(admMenuOpen&&ADM_MOBILE.matches)admShowMenu();return r;})(render);
-shell=(f=>function(){if(ADM_PAGES.includes(S.view)&&portalOk(S.view))return adminView(S.view);if(ADM_EXTRA.includes(S.view)&&S.isOwner)return adminExtraView(S.view);if(S.view==='admin-help'&&S.isOwner)return adminHelpView();if(S.view==='admin-sus'&&S.isOwner)return adminSusView();if(S.view==='admin-edicts'&&S.isOwner)return adminEdictsView();if(S.view==='admin-stats'&&S.isOwner)return adminStatsView();if(S.view==='admin-notes'&&S.isOwner)return admShell('admin-notes',cuGuideHTML());if(S.view==='admin-shop'&&S.isOwner)return adminShopView();if(regBlocked())return maintenanceView();return f.apply(this,arguments);})(shell);
-go=(f=>function(v){if(v!==S.view){admMenuOpen=false;if(ADM_EXTRA.includes(v))ADMX.loaded[v]=false;}if(ADM_PAGES.includes(v)&&S.view!==v){if(!ADM_VIEWS.includes(S.view))ADM.seen=0;ADM.act='';ADM.ask=null;}if(v==='admin-help'&&S.view!=='admin-help'){ADMH.seen=0;ADMH.act='';ADMH.ask=null;}if(v==='help'&&S.view!=='help')supReset();return f.apply(this,arguments);})(go);
+shell=(f=>function(){if(ADM_PAGES.includes(S.view)&&portalOk(S.view))return adminView(S.view);if(ADM_EXTRA.includes(S.view)&&S.isOwner)return adminExtraView(S.view);if(S.view==='admin-help'&&S.isOwner)return adminHelpView();if(S.view==='admin-inbox'&&S.isOwner)return adminInboxView();if(S.view==='admin-sus'&&S.isOwner)return adminSusView();if(S.view==='admin-edicts'&&S.isOwner)return adminEdictsView();if(S.view==='admin-stats'&&S.isOwner)return adminStatsView();if(S.view==='admin-notes'&&S.isOwner)return admShell('admin-notes',cuGuideHTML());if(S.view==='admin-shop'&&S.isOwner)return adminShopView();if(regBlocked())return maintenanceView();return f.apply(this,arguments);})(shell);
+go=(f=>function(v){if(v!==S.view){admMenuOpen=false;if(ADM_EXTRA.includes(v))ADMX.loaded[v]=false;}if(ADM_PAGES.includes(v)&&S.view!==v){if(!ADM_VIEWS.includes(S.view))ADM.seen=0;ADM.act='';ADM.ask=null;}if(v==='admin-help'&&S.view!=='admin-help'){ADMH.seen=0;ADMH.act='';ADMH.ask=null;}if(v==='admin-inbox'&&S.view!=='admin-inbox'){ADMH.seen=0;ADMI.act='';ADMI.ask=null;ADMI.st=null;}if(v==='help'&&S.view!=='help')supReset();return f.apply(this,arguments);})(go);
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;
   if(a==='admin-open'){e.preventDefault();go(S.isOwner?'admin':'admin-reports');return;}
@@ -66740,7 +66760,7 @@ document.addEventListener('keydown',e=>{
 
 /* ── what needs attention: every queue in the portal as one list, oldest first ── */
 const TRI={at:0,busy:false};
-const TRI_SRC={report:['Report','admin-reports'],ambnote:['Ambassador’s note','admin-ambnotes'],help:['Help query','admin-help'],bug:['Bug report','admin-bugs'],alert:['Alert','admin-watch'],sus:['Suspicious','admin-sus']};
+const TRI_SRC={report:['Report','admin-reports'],ambnote:['Ambassador’s note','admin-ambnotes'],help:['Help query','admin-help'],mail:['Email','admin-inbox'],privacy:['Privacy request','admin-inbox'],bug:['Bug report','admin-bugs'],alert:['Alert','admin-watch'],sus:['Suspicious','admin-sus']};
 function triLoad(force){
   TRI.busy=true;
   admLoad(force);
@@ -66758,6 +66778,7 @@ function triRows(){
     ti:nt.name||(ABN_KIND[nt.kind]||'A note from an ambassador'),x:`${ABN_KIND[nt.kind]||'Note'} · from ${nt.nm||'an ambassador'} · ${String(nt.x||'').slice(0,120)}`});
   if(S.isOwner&&!modPreview()){
     for(const t of ((ADMH.d&&ADMH.d.open)||[]).filter(t=>t.w!=='p'))out.push({k:'help',id:t.id,t:t.lt||t.t||now,ti:t.topic||t.tp||'A help query',x:t.nm||t.name||''});
+    for(const t of admiWaiting(ADMH.d))out.push({k:t.box==='privacy'?'privacy':'mail',id:t.id,t:t.lt||t.t||now,ti:t.subj||'(no subject)',x:(t.name?t.name+' · ':'')+t.email});
     for(const b of (BGA.list||[]).filter(b=>b.st==='new'))out.push({k:'bug',id:b.id,t:b.t||now,ti:b.ti||'A bug report',x:b.nm||b.name||''});
     for(const a of ((AW.a&&AW.a.alerts)||[]).filter(a=>!a.seen))out.push({k:'alert',id:a.id,t:a.t||now,ti:a.ti||'An alert',x:a.x||''});
   }
@@ -66778,7 +66799,7 @@ function adminTriageView(){
     <div class="row"><button class="btn small" data-act="adm-tri-open" data-k="${esc(r.k)}">Open ${esc(String((TRI_SRC[r.k]||['it'])[0]).toLowerCase())}</button>${r.k==='report'?`<button class="btn ghost small" data-act="admin-inspect" data-id="${esc(r.id)}">Inspect player</button>`:''}</div></li>`;
   return admShell('admin-triage',`
     <p class="eyebrow">Admin portal</p><h1 class="display">Needs attention</h1>
-    <p class="lede">Everything waiting on the staff in one list, the longest-waiting first: reports${S.isOwner&&!modPreview()?', help queries, bug reports and alerts':''}. A row older than a day is marked.</p>
+    <p class="lede">Everything waiting on the staff in one list, the longest-waiting first: reports${S.isOwner&&!modPreview()?', help queries, emails to support@ and privacy@, bug reports and alerts':''}. A row older than a day is marked.</p>
     ${rows.length?admKeysHint('triage'):''}
     ${!rows.length&&waiting?admSkel(5):''}
     ${rows.length?`<ul class="adm-tri">${rows.map(row).join('')}</ul>`:waiting?'':'<p class="hint">Nothing is waiting. The queues are empty.</p>'}
@@ -67420,9 +67441,13 @@ function supRedraw(focus){
    (a time) is marked new; on the admin page, `keep` messages show and the earlier ones fold away */
 function supThread(t,me,since,keep){
   const L=t.msgs||[],cut=keep&&L.length>keep+1?L.length-keep:0;
-  const who=x=>me==='p'?(x.a==='p'?'You':'The Edictum team'):(x.a==='p'?esc(t.name||'The player'):'The team');
+  const who=x=>me==='p'?(x.a==='p'?'You':'The Edictum team'):(x.a==='p'?esc(t.name||t.email||'The player'):'The team');
+  /* an email's attachments (functions/mail-in.js): the admin fetches download links from Resend, the player sees names */
+  const att=x=>{if(!x.att||!x.att.length)return '';const got=me==='s'&&x.eid&&ADMI.att[x.eid];
+    const kb=s=>s?` (${s<1024?s+' B':s<1048576?Math.round(s/1024)+' KB':(s/1048576).toFixed(1)+' MB'})`:'';
+    return `<p class="sup-att">📎 ${got&&Array.isArray(got)?got.map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">${esc(f.n)}</a>${esc(kb(f.s))}`).join(', '):x.att.map(a=>esc(a.n)+esc(kb(a.s))).join(', ')}${me==='s'&&x.eid&&!(got&&Array.isArray(got))?` <button type="button" class="linkish" data-act="admi-att" data-id="${esc(t.id)}" data-eid="${esc(x.eid)}"${got==='busy'?' disabled':''}>${got==='busy'?'Fetching…':typeof got==='string'?esc(got)+' Try again':'Get download links'}</button>`:''}</p>`;};
   const one=x=>{const fresh=since&&x.a!==me&&x.t>since;
-    return `<li class="sup-m ${x.a==='s'?'sup-team':'sup-pl'}${fresh?' sup-new':''}"><p class="sup-who"><b>${who(x)}</b> · <time>${esc(rel(x.t))}</time>${fresh?' <span class="chip sup-new-c">New</span>':''}</p><p class="sup-x">${esc(x.x)}</p></li>`;};
+    return `<li class="sup-m ${x.a==='s'?'sup-team':'sup-pl'}${fresh?' sup-new':''}"><p class="sup-who"><b>${who(x)}</b> · <time>${esc(rel(x.t))}</time>${fresh?' <span class="chip sup-new-c">New</span>':''}${me==='s'&&x.a==='s'&&x.em?' <span class="chip sup-em" title="This reply was also sent by email">Emailed</span>':''}${me==='s'&&x.a==='p'&&x.eid&&!t.src?' <span class="chip sup-em" title="The player answered by email">By email</span>':''}${me==='s'&&x.sp?' <span class="chip admi-sp" title="The sender’s domain did not vouch for this email">Suspect</span>':''}</p><p class="sup-x">${esc(x.x)}</p>${x.cut?'<p class="hint">The email was longer; the rest was cut.</p>':''}${att(x)}</li>`;};
   return (cut?`<details class="sup-more"><summary>${cut} earlier ${cut===1?'message':'messages'}</summary><ol class="sup-th">${L.slice(0,cut).map(one).join('')}</ol></details>`:'')
     +`<ol class="sup-th">${L.slice(cut).map(one).join('')}</ol>`;
 }
@@ -67486,12 +67511,13 @@ function supRefresh(){
 
 /* the admin portal's Help queries page: the tickets waiting for the team, oldest wait first, each with a box for the
    reply (kept in ADMH.dr while the page redraws); those waiting for the player; and the latest closed ones */
-const ADMH={busy:false,err:'',d:null,act:'',ask:null,dr:{},seen:0,busyId:''};
+const ADMH={busy:false,err:'',d:null,act:'',ask:null,dr:{},em:{},seen:0,busyId:''};
 function admhNeeds(d){return d?d.open.filter(t=>t.w!=='p').length:0;}
 function admhLoad(){
   if(ADMH.busy)return;ADMH.busy=true;ADMH.err='';
-  supApi().then(a=>{if(!a)throw new Error('offline');return a.list();}).then(d=>{ADMH.d=d;ADMH.busy=false;if(ADM.d)ADM.d.help=admhNeeds(d);if(S.view==='admin-help')render();},
-    ()=>{ADMH.busy=false;ADMH.err='The help queries could not be loaded. Try again in a moment.';if(S.view==='admin-help')render();});
+  const mine=()=>S.view==='admin-help'||S.view==='admin-inbox';
+  supApi().then(a=>{if(!a)throw new Error('offline');return a.list();}).then(d=>{ADMH.d=d;ADMH.busy=false;if(ADM.d)ADM.d.help=admhNeeds(d);if(mine())render();},
+    ()=>{ADMH.busy=false;ADMH.err='The help queries could not be loaded. Try again in a moment.';if(mine())render();});
 }
 function adminHelpView(){
   const now0=Date.now();if(now0-ADMH.seen>1e4)admhLoad();ADMH.seen=now0;
@@ -67523,14 +67549,13 @@ function admhLine(t){
   return `<p class="hint admh-when">Opened ${esc(rel(t.t))} · ${n} ${n===1?'message':'messages'}${n>1?` · last from ${last.a==='p'?'the player':'the team'} ${esc(rel(last.t))}`:''}${t.st==='open'&&t.pc>=SUP_IN_A_ROW?' · the player can write no more until you reply':''}</p>`;
 }
 function admhOpen(t){
-  const id=esc(t.id),busy=ADMH.busyId===t.id,dis=busy?' disabled':'',dr=ADMH.dr[t.id]||'',last=[...t.msgs].reverse().find(x=>x.a==='s');
-  const body=dr.trim()||(last?last.x:'');
+  const id=esc(t.id),busy=ADMH.busyId===t.id,dis=busy?' disabled':'',dr=ADMH.dr[t.id]||'';
   return `<li class="adm-rep admh-t" id="admh-t-${id}"><p class="adm-rep-h"><span class="chip">${esc(SUP_TOPIC[t.topic]||'Support')}</span>${admhHs(t)} ${admhWho(t)}</p>
     ${admhLine(t)}
     ${supThread(t,'s',0,6)}
-    ${t.email?`<p class="hint">Would like replies by email too: <a href="mailto:${esc(t.email)}?subject=${encodeURIComponent('Your Edictum support ticket')}${body?'&amp;body='+encodeURIComponent(body.slice(0,1500)):''}">${esc(t.email)}</a>${body?' (the link fills in '+(dr.trim()?'your draft':'your last reply')+')':''}</p>`:''}
     <label class="admh-lbl" for="admh-r-${id}">Your reply (the player reads it on their Help page and can write back)</label>
-    <textarea class="input admh-in" id="admh-r-${id}" data-id="${id}" rows="4" maxlength="2000"${dis}>${esc(dr)}</textarea>
+    <textarea class="input admh-in" id="admh-r-${id}" data-id="${id}" rows="4" maxlength="4000"${dis}>${esc(dr)}</textarea>
+    ${t.email?`<label class="admi-mail"><input type="checkbox" class="admh-em" data-id="${id}"${ADMH.em[t.id]===false?'':' checked'}${dis}> Also email the reply to <b>${esc(t.email)}</b>, from ${esc(SUP_BOX.support)} (the player asked for answers by email too; an answer by email joins this ticket)</label>`:''}
     <div class="row"><button class="btn small" data-act="admh-reply" data-id="${id}"${dis}>${busy?'Sending…':'Send reply'}</button><button class="btn ghost small" data-act="admh-answer" data-id="${id}"${dis}>Send and close</button><button class="btn ghost small" data-act="admh-close" data-id="${id}"${dis}>Close without reply</button><button class="btn ghost small adm-danger" data-act="admh-del" data-id="${id}"${dis}>Delete</button></div>
     <p class="hint admh-keys">Ctrl+Enter sends the reply and keeps the ticket open.</p>
     ${ADMH.ask===t.id?`<div class="adm-ask"><p>Delete this ticket for good? The player no longer sees it either. Meant for spam.</p><div class="row"><button class="btn danger small" data-act="admh-del-yes" data-id="${id}">Yes, delete</button><button class="btn ghost small" data-act="admh-ask-no">Cancel</button></div></div>`:''}</li>`;
@@ -67549,9 +67574,11 @@ async function admhAct(a,id){
   if(a==='admh-del'){ADMH.ask=id;ADMH.act='';render();return;}
   if((a==='admh-reply'||a==='admh-answer')&&!r){ADMH.act='Write a reply first, or close the ticket without one.';render();const b=document.getElementById('admh-r-'+id);if(b)b.focus();return;}
   ADMH.busyId=id;render();
+  const em=document.querySelector(`.admh-em[data-id="${CSS.escape(id)}"]`);if(em)ADMH.em[id]=em.checked;
+  const mail=ADMH.em[id]!==false,t=((ADMH.d&&ADMH.d.open)||[]).find(x=>x.id===id),by=t&&t.email&&mail?' It was emailed to '+t.email+' too.':'';
   try{
-    if(a==='admh-reply'){await api.answer(id,r,true);delete ADMH.dr[id];ADMH.act='Your reply was sent. The ticket stays open, waiting for the player.';}
-    else if(a==='admh-answer'){await api.answer(id,r);delete ADMH.dr[id];ADMH.act='Your reply was sent and the ticket closed.';}
+    if(a==='admh-reply'){await api.answer(id,r,true,mail);delete ADMH.dr[id];ADMH.act='Your reply was sent. The ticket stays open, waiting for the player.'+by;}
+    else if(a==='admh-answer'){await api.answer(id,r,false,mail);delete ADMH.dr[id];ADMH.act='Your reply was sent and the ticket closed.'+by;}
     else if(a==='admh-close'){await api.answer(id,'');delete ADMH.dr[id];ADMH.act='The ticket was closed without a reply.';}
     else if(a==='admh-reopen'){await api.reopen(id);ADMH.act='The ticket is open again, under To answer.';}
     else if(a==='admh-del-yes'){await api.remove(id);delete ADMH.dr[id];ADMH.act='The ticket was deleted.';}
@@ -67580,6 +67607,131 @@ document.addEventListener('click',e=>{
   if(a==='admh-refresh'){admhLoad();render();return;}
   if(a==='admh-ask-no'){ADMH.ask=null;render();return;}
   if(/^admh-(reply|answer|close|reopen|del|del-yes)$/.test(a)){if(S.isOwner)admhAct(a,id);return;}
+});
+
+/* ───────── the admin portal's Inbox: email to support@ and privacy@ (functions/mail-in.js) ─────────
+   Each email opens a ticket in support/ (src 'mail', no player). Send reply emails the answer from the address the
+   sender wrote to, with the ticket's reference in the subject, and their answer by email joins the same ticket. A
+   privacy request shows when it is due (20 business days, as the privacy notice promises). The tickets come with the
+   Help queries' (ADMH.d.mail); whether mail comes in at all, with the week's counts, from admin op mailIn. */
+const SUP_BOX={support:'support@edictumgame.com',privacy:'privacy@edictumgame.com'};
+const ADMI={act:'',ask:null,dr:{},busyId:'',tab:'all',st:null,stBusy:false,att:{}};
+function admiWaiting(d){return ((d&&d.mail)||[]).filter(t=>t.st==='open'&&t.w!=='p');}
+function admiNeeds(d){return admiWaiting(d).length;}
+function admiStLoad(){
+  if(ADMI.stBusy)return;ADMI.stBusy=true;
+  supApi().then(a=>{if(!a)throw new Error('offline');return a.inbox();}).then(st=>{ADMI.st=st||{};ADMI.stBusy=false;if(S.view==='admin-inbox')render();},
+    e=>{ADMI.st={err:(e&&e.message)||'unknown error'};ADMI.stBusy=false;if(S.view==='admin-inbox')render();});
+}
+const admiDate=t=>new Date(t).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+const ADMI_WHY={auto:'automatic replies',bulk:'newsletters and mailing lists',bounce:'bounces',loop:'from edictumgame.com itself',other:'to other addresses',blocked:'from blocked senders',limit:'over the daily limits',from:'without a sender'};
+function admiStatus(){
+  const st=ADMI.st;if(!st)return ADMI.stBusy?'<p class="hint">Checking whether mail comes in…</p>':'';
+  if(st.err)return `<div class="admi-st off"><p>Whether mail comes in could not be checked: ${esc(st.err)}</p></div>`;
+  const days=st.days||[],sum=k=>days.reduce((s,x)=>s+(+x[k]||0),0),last=Math.max(0,...days.map(x=>+x.last||0));
+  const drops=Object.keys(ADMI_WHY).map(k=>[k,sum('dr_'+k)]).filter(x=>x[1]),n=sum('n'),th=sum('th');
+  return `<div class="admi-st${st.on?'':' off'}">
+    ${st.on?`<p><b>Receiving mail.</b> ${last?`The last email came ${esc(rel(last))}.`:'No email has come in yet.'} The last 7 days: ${n} new ${n===1?'ticket':'tickets'}, ${th} ${th===1?'answer':'answers'} to tickets${drops.length?`; not filed: ${drops.map(([k,c])=>`${c} ${ADMI_WHY[k]}`).join(', ')}`:''}.</p>`
+      :`<p><b>Not receiving mail yet.</b> ${!st.key&&!st.secret?'The Resend key and the webhook’s signing secret are not set.':!st.key?'The Resend key (full access) is not set.':'The webhook’s signing secret is not set.'} The owner sets it up once (docs/mail.md, Support inbox); until then, email to these addresses does not reach the game. Replies from here are sent either way.</p>`}
+    ${(st.blocked||[]).length?`<details><summary>Blocked senders (${st.blocked.length})</summary><ul class="admi-blk">${st.blocked.map(b=>`<li>${esc(b.e)} · blocked ${esc(rel(b.t))} <button type="button" class="linkish" data-act="admi-unblock" data-e="${esc(b.e)}">Unblock</button></li>`).join('')}</ul></details>`:''}
+  </div>`;
+}
+function admiHead(t){
+  const due=t.box==='privacy'&&t.st==='open'&&t.due,late=due&&Date.now()>t.due;
+  return `<p class="adm-rep-h"><span class="chip${t.box==='privacy'?' admi-priv':''}">${t.box==='privacy'?'Privacy request':'Support'}</span>${due?` <span class="chip${late?' admi-late':''}" title="The privacy notice promises an answer within 20 business days">${late?'Overdue since':'Answer by'} ${esc(admiDate(t.due))}</span>`:''}${t.sp?' <span class="chip admi-sp" title="The sender’s domain did not vouch for this email (SPF, DKIM, DMARC): it may be forged or spam">Suspect</span>':''}${t.prev?' <span class="chip" title="An answer to a ticket that was closed too long ago, or full">Follow-up</span>':''}
+    <b class="admi-subj">${esc(t.subj||'(no subject)')}</b>
+    <span class="admi-from">From ${t.name?esc(t.name)+' ':''}&lt;${esc(t.email)}&gt;${t.pu?` · the player of <button type="button" class="linkish" data-act="admin-inspect" data-id="${esc(t.pu)}">${esc(t.pn||'a nation')}</button>`:''} · to ${esc(SUP_BOX[t.box])}${t.ref?` · #${esc(t.ref)}`:''}</span></p>`;
+}
+function admiLine(t){
+  const last=t.msgs[t.msgs.length-1],n=t.msgs.length;
+  return `<p class="hint admh-when">Received ${esc(rel(t.t))} · ${n} ${n===1?'message':'messages'}${n>1?` · last from ${last.a==='p'?'the sender':'the team'} ${esc(rel(last.t))}`:''}${t.st==='closed'&&t.ct?` · closed ${esc(rel(t.ct))}`:''}</p>`;
+}
+function admiOpen(t){
+  const id=esc(t.id),busy=ADMI.busyId===t.id,dis=busy?' disabled':'',dr=ADMI.dr[t.id]||'';
+  return `<li class="adm-rep admh-t admi-t" id="admi-t-${id}">${admiHead(t)}
+    ${admiLine(t)}
+    ${supThread(t,'s',0,6)}
+    <label class="admh-lbl" for="admi-r-${id}">Your reply, emailed to ${esc(t.email)} from ${esc(SUP_BOX[t.box])}</label>
+    <textarea class="input admi-in" id="admi-r-${id}" data-id="${id}" rows="5" maxlength="4000"${dis}>${esc(dr)}</textarea>
+    <div class="row"><button class="btn small" data-act="admi-reply" data-id="${id}"${dis}>${busy?'Sending…':'Send reply'}</button><button class="btn ghost small" data-act="admi-answer" data-id="${id}"${dis}>Send and close</button><button class="btn ghost small" data-act="admi-close" data-id="${id}"${dis}>Close without reply</button><button class="btn ghost small adm-danger" data-act="admi-del" data-id="${id}"${dis}>Delete</button></div>
+    <p class="hint admh-keys">Ctrl+Enter sends the reply and keeps the ticket open. The email is signed “The Edictum team”, quotes their last message, and carries #${esc(t.ref||'…')} in the subject, so their answer finds this ticket.</p>
+    ${ADMI.ask===t.id?`<div class="adm-ask"><p>Delete this email for good? Meant for spam. Nothing is sent to the sender.</p><div class="row"><button class="btn danger small" data-act="admi-del-yes" data-id="${id}">Delete</button><button class="btn danger small" data-act="admi-block-yes" data-id="${id}">Delete and block ${esc(t.email)}</button><button class="btn ghost small" data-act="admi-ask-no">Cancel</button></div></div>`:''}</li>`;
+}
+function admiClosed(t){
+  const id=esc(t.id),busy=ADMI.busyId===t.id,n=t.msgs.length;
+  return `<li class="adm-rep admh-t admi-t" id="admi-t-${id}">${admiHead(t)}${admiLine(t)}
+    <details class="sup-more"><summary>The conversation (${n} ${n===1?'message':'messages'})${t.msgs.some(x=>x.a==='s')?'':' · no written reply'}</summary>${supThread(t,'s',0,0)}</details>
+    <div class="row"><button class="btn ghost small" data-act="admi-reopen" data-id="${id}"${busy?' disabled':''}>${busy?'Reopening…':'Reopen'}</button></div></li>`;
+}
+function adminInboxView(){
+  const now0=Date.now();if(now0-ADMH.seen>1e4)admhLoad();ADMH.seen=now0;
+  if(!ADMI.st&&!ADMI.stBusy)setTimeout(admiStLoad,0);
+  const d=ADMH.d,L=(d&&d.mail)||[],tab=ADMI.tab,f=t=>tab==='all'||t.box===tab;
+  const need=L.filter(t=>t.st==='open'&&t.w!=='p'&&f(t)).sort((a,b)=>(a.box==='privacy'&&a.due?a.due:Infinity)-(b.box==='privacy'&&b.due?b.due:Infinity)||a.lt-b.lt);
+  const wait=L.filter(t=>t.st==='open'&&t.w==='p'&&f(t)).sort((a,b)=>b.lt-a.lt);
+  const done=L.filter(t=>t.st==='closed'&&f(t)).sort((a,b)=>b.ct-a.ct).slice(0,30);
+  const cnt=k=>L.filter(t=>t.st==='open'&&t.w!=='p'&&(k==='all'||t.box===k)).length;
+  const tb=(k,l)=>`<button type="button" class="btn ghost small" data-act="admi-tab" data-v="${k}" aria-pressed="${tab===k}">${l}${cnt(k)?` <span class="chip">${cnt(k)}</span>`:''}</button>`;
+  return admShell('admin-inbox',`
+    <p class="eyebrow">Admin portal</p><h1 class="display">Inbox</h1>
+    <p class="lede">Email to <b>${SUP_BOX.support}</b> and <b>${SUP_BOX.privacy}</b>. Each new email opens a ticket here. <b>Send reply</b> emails your answer to the sender, from the address they wrote to, and keeps the ticket open; their answer by email joins the same ticket. <b>Send and close</b> ends it. Tickets players create in the game are under <a href="#admin-help" data-act="adm-tab" data-v="admin-help">Help queries</a>. <button type="button" class="linkish" data-act="admi-refresh"${ADMH.busy?' disabled':''}>${ADMH.busy?'Loading…':'Load again'}</button></p>
+    ${admiStatus()}
+    ${ADMH.err?`<p class="err">${esc(ADMH.err)}</p>`:''}
+    ${ADMI.act?`<p class="hint" role="status">${esc(ADMI.act)}</p>`:''}
+    <div class="admi-tabs" role="group" aria-label="Which address">${tb('all','Both addresses')}${tb('support','support@')}${tb('privacy','privacy@')}</div>
+    ${!d?`<p class="hint">${ADMH.busy?'Loading the inbox…':''}</p>`:`
+    <h2 class="h2">To answer${need.length?` <span class="chip">${need.length}</span>`:''}</h2>
+    ${!need.length?'<p class="hint">Nothing waiting. A new email, or an answer to one of your replies, appears here. Privacy requests come first, the soonest due on top.</p>':`<ul class="adm-reps">${need.map(admiOpen).join('')}</ul>`}
+    <h2 class="h2">Waiting for the sender${wait.length?` <span class="chip">${wait.length}</span>`:''}</h2>
+    ${!wait.length?'<p class="hint">None. Emails you have replied to without closing wait here until the sender answers.</p>':`<ul class="adm-reps">${wait.map(admiOpen).join('')}</ul>`}
+    <h2 class="h2">Recently closed</h2>
+    ${!done.length?'<p class="hint">None yet.</p>':`<ul class="adm-reps">${done.map(admiClosed).join('')}</ul>`}
+    <p class="hint">Closed tickets are deleted 90 days after they were closed. An answer by email within 14 days of closing opens the ticket again; a later one starts a new ticket that names the old one.</p>`}
+  `);
+}
+async function admiAct(a,id){
+  const api=await supApi();if(!api||ADMI.busyId)return;
+  const box=document.getElementById('admi-r-'+id);if(box)ADMI.dr[id]=box.value;
+  ADMI.ask=null;
+  const r=(ADMI.dr[id]||'').trim(),t=((ADMH.d&&ADMH.d.mail)||[]).find(x=>x.id===id),to=t?t.email:'the sender';
+  if(a==='admi-del'){ADMI.ask=id;ADMI.act='';render();return;}
+  if((a==='admi-reply'||a==='admi-answer')&&!r){ADMI.act='Write a reply first, or close the ticket without one.';render();const b=document.getElementById('admi-r-'+id);if(b)b.focus();return;}
+  ADMI.busyId=id;render();
+  try{
+    if(a==='admi-reply'){await api.answer(id,r,true);delete ADMI.dr[id];ADMI.act=`Your reply was emailed to ${to}. The ticket stays open, waiting for their answer.`;}
+    else if(a==='admi-answer'){await api.answer(id,r);delete ADMI.dr[id];ADMI.act=`Your reply was emailed to ${to}, and the ticket closed.`;}
+    else if(a==='admi-close'){await api.answer(id,'');delete ADMI.dr[id];ADMI.act='The ticket was closed without a reply. Nothing was emailed.';}
+    else if(a==='admi-reopen'){await api.reopen(id);ADMI.act='The ticket is open again, under To answer.';}
+    else if(a==='admi-del-yes'||a==='admi-block-yes'){const bl=a==='admi-block-yes';await api.remove(id,bl);delete ADMI.dr[id];ADMI.act=bl?`The email was deleted, and later mail from ${to} will not be filed.`:'The email was deleted.';if(bl)ADMI.st=null;}
+  }catch(e){ADMI.act='That did not work: '+((e&&e.message)||(e&&e.code)||'unknown error');}
+  ADMI.busyId='';admhLoad();render();
+}
+async function admiAtt(id,eid){
+  const api=await supApi();if(!api||!eid||ADMI.att[eid]==='busy')return;
+  ADMI.att[eid]='busy';render();
+  try{const r=await api.attachments(id,eid);ADMI.att[eid]=(r&&r.files)||[];setTimeout(()=>{delete ADMI.att[eid];},50*60000);}   // Resend's links last an hour
+  catch(e){ADMI.att[eid]=((e&&e.message)||'The links could not be fetched.')+'.';}
+  render();
+}
+async function admiUnblock(e){
+  const api=await supApi();if(!api||!e)return;
+  try{await api.unblock(e);ADMI.act=`${e} can write to support again.`;}catch(x){ADMI.act='That did not work: '+((x&&x.message)||'unknown error');}
+  ADMI.st=null;render();
+}
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('admi-in')&&t.dataset.id)ADMI.dr[t.dataset.id]=t.value;});
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('admh-em')&&t.dataset.id)ADMH.em[t.dataset.id]=t.checked;});
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||!(e.ctrlKey||e.metaKey))return;const t=e.target;
+  if(t&&t.classList&&t.classList.contains('admi-in')&&t.dataset.id&&S.isOwner){e.preventDefault();admiAct('admi-reply',t.dataset.id);}
+});
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,id=el.dataset.id;
+  if(a==='admi-tab'){ADMI.tab=['all','support','privacy'].includes(el.dataset.v)?el.dataset.v:'all';render();return;}
+  if(a==='admi-refresh'){ADMI.st=null;admhLoad();render();return;}
+  if(a==='admi-ask-no'){ADMI.ask=null;render();return;}
+  if(a==='admi-att'){if(S.isOwner)admiAtt(id,el.dataset.eid);return;}
+  if(a==='admi-unblock'){if(S.isOwner)admiUnblock(el.dataset.e);return;}
+  if(/^admi-(reply|answer|close|reopen|del|del-yes|block-yes)$/.test(a)){if(S.isOwner)admiAct(a,id);return;}
 });
 
 /* ───────── the passport ─────────
@@ -82201,7 +82353,7 @@ achDef('odd','odd-stk365','x','Unbroken','Keep up a presence streak of 365 days.
 
 /* ───────── first steps: easy Bronze achievements that walk a new player through the game ─────────
    Pages count the first time the player opens them (tally view:<page>, one save each, then never again). */
-const FS_SKIP=new Set(['visit','admin','admin-help','admin-stats','admin-shop','admin-online','admin-alliances']);
+const FS_SKIP=new Set(['visit','admin','admin-help','admin-inbox','admin-stats','admin-shop','admin-online','admin-alliances']);
 /* the first visit to a page is remembered here and written with the nation's next ordinary save (a save of its own would
    redraw the page just as it opens, and wipe what the player starts typing) */
 const FS_PEND=new Set();

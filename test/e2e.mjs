@@ -383,6 +383,43 @@ await N.click('#sup-box [data-act="sup-close"]');
 check('the player closes it themself', await until(async () => { const f = await tkf(); return f.st.stringValue === 'closed' && f.rby.stringValue === uidN; }) && await until(async () => /You closed this ticket/.test(await text(N, '#sup-box'))));
 await A.click('[data-act="admh-refresh"]');
 check('the admin sees who closed it', await until(async () => /by the player/.test(await text(A, '.adm'))));
+check('the player’s ticket was emailed the team’s replies, from support@, with its reference', await until(async () => {
+  const l = (await restListAdmin('mailOutbox')).filter(d => d.fields.to && d.fields.to.stringValue === 'nettleton@example.com');
+  return l.length >= 2 && l.every(d => d.fields.from.stringValue === 'Edictum Support <support@edictumgame.com>' && /^Your Edictum support ticket \[#[A-HJ-NP-Z2-9]{6}\]$/.test(d.fields.subject.stringValue));
+}));
+
+/* ── 5b3. the Inbox: email to support@ and privacy@ (functions/mail-in.js files it; test/mail-in-flow.test.mjs) ── */
+const mailT = { src: 's:mail', box: 's:privacy', email: 's:ana@example.org', name: 's:Ana López', subj: 's:Delete my data', topic: 's:privacy', x: 's:Please delete my nation and everything about me.',
+  st: 's:open', ref: 's:K7Q2MX', eid: 's:e2e-mail-1', due: 'i:' + (Date.now() + 20 * 864e5) };
+const fsVal = v => v.startsWith('s:') ? { stringValue: v.slice(2) } : { integerValue: v.slice(2) };
+await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/support/me2email1`, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' },
+  body: JSON.stringify({ fields: { ...Object.fromEntries(Object.entries(mailT).map(([k, v]) => [k, fsVal(v)])), t: { timestampValue: new Date().toISOString() }, lt: { timestampValue: new Date().toISOString() },
+    mids: { arrayValue: { values: [{ stringValue: '<ana.1@mail.example>' }] } } } }) });
+await A.click('[data-act="admh-refresh"]');
+check('the admin portal has an Inbox under Support, counting the email to answer', await until(async () => /Inbox 1/.test(await text(A, '.adm-nav'))));
+check('Help queries does not list emails', !/Delete my data/.test(await text(A, '.adm-main')));
+await A.click('.adm-nav [data-v="admin-inbox"]');
+const ibx = await until(async () => { const t = await text(A, '.adm-main'); return /Delete my data/.test(t) ? t : ''; }, 15000);
+check('the Inbox lists the email as a privacy request with its sender, due date and reference', !!ibx && /#admin-inbox$/.test(A.url()) && /Privacy request/.test(ibx) && /Answer by/.test(ibx)
+  && /Ana López <ana@example\.org>/.test(ibx) && /to privacy@edictumgame\.com/.test(ibx) && /#K7Q2MX/.test(ibx) && /Please delete my nation/.test(ibx), ibx ? ibx.slice(0, 300) : (await text(A, '.adm')).slice(0, 300));
+check('and says whether mail comes in', await until(async () => /Not receiving mail yet|Receiving mail/.test(await text(A, '.admi-st'))));
+await A.click('[data-act="admi-tab"][data-v="support"]');
+check('the support@ filter hides it', await until(async () => !/Delete my data/.test(await text(A, '.adm-main'))));
+await A.click('[data-act="admi-tab"][data-v="privacy"]');
+await until(async () => /Delete my data/.test(await text(A, '.adm-main')));
+await A.click('[data-act="admi-reply"]');
+check('an empty email reply is refused', await until(async () => /Write a reply first/.test(await text(A, '.adm-main'))));
+await A.fill('.admi-in', 'Which nation is yours? We will delete it within the week.');
+await A.click('[data-act="admi-reply"]');
+check('Send reply emails it from privacy@, threaded on the sender’s message, and keeps the ticket open', await until(async () => {
+  const l = (await restListAdmin('mailOutbox')).find(d => d.fields.to && d.fields.to.stringValue === 'ana@example.org');
+  return !!l && l.fields.from.stringValue === 'Edictum Privacy <privacy@edictumgame.com>' && l.fields.subject.stringValue === 'Re: Delete my data [#K7Q2MX]'
+    && /Which nation is yours/.test(l.fields.text.stringValue) && /> Please delete my nation/.test(l.fields.text.stringValue);
+}) && await until(async () => /emailed to ana@example\.org/.test(await text(A, '.adm-main')) && /Waiting for the sender 1/.test(await text(A, '.adm-main'))));
+check('the sent reply is marked Emailed', /Emailed/.test(await text(A, '.admi-t')));
+await A.click('[data-act="admi-del"]');
+await A.click('[data-act="admi-del-yes"]');
+check('Delete removes the email', await until(async () => !(await restListAdmin('support')).some(d => d.id === 'me2email1')) && await until(async () => /The email was deleted/.test(await text(A, '.adm-main'))));
 await A.click('[data-act="adm-tab"][data-v="admin"]');
 check('the Overview tab leads back, counting no help queries to answer', await until(async () => /help queries to answer/.test(await text(A, '.adm-kpis')) && !!(await A.$('.adm-nav [data-v="admin"][aria-current="page"]'))));
 await A.click('[data-act="admin-close"]');
@@ -416,12 +453,13 @@ check('the player is told', await until(async () => /have been deleted/.test(awa
 const leftQ = async () => [(await restGet('nations/' + uidQ)).status !== 404 && 'nation', (await restGet('nationx/' + uidQ)).status !== 404 && 'private half', (await restGet('summaries/' + uidQ)).status !== 404 && 'summary', (await restList('boards/meridian/posts')).some(p => p.fields.a.stringValue === uidQ) && 'posts'].filter(Boolean);
 check('the nation, its summary and its posts are gone', await until(async () => !(await leftQ()).length), 'still there: ' + (await leftQ()).join(', '));
 check('and so is the account', !(await accountExists(uidQ)));
-check('and the player’s support tickets', !(await restListAdmin('support')).some(t => t.fields.by.stringValue === uidQ) && !(await restListAdmin('slimits')).some(t => t.id === uidQ));
+check('and the player’s support tickets', !(await restListAdmin('support')).some(t => t.fields.by && t.fields.by.stringValue === uidQ) && !(await restListAdmin('slimits')).some(t => t.id === uidQ));
 
 /* ── 5d. the privacy notice and the terms ──────────────────────────────── */
 for (const [path, h] of [['/privacy', 'Privacy notice'], ['/privacidad', 'Aviso de privacidad'], ['/terms', 'Terms of use'], ['/terminos', 'Términos de uso']]) {
   const r = await fetch(BASE + path), t = await r.text();
-  check(`${path} is served`, r.status === 200 && t.includes('<h1>' + h + '</h1>') && t.includes('p.slettenaar@gmail.com'));
+  check(`${path} is served, with the team's addresses`, r.status === 200 && t.includes('<h1>' + h + '</h1>') && t.includes('support@edictumgame.com')
+    && (!/priv/.test(path) || t.includes('mailto:privacy@edictumgame.com')) && !t.includes('gmail.com'));
 }
 for (const [from, to] of [['/privacy', '/privacidad'], ['/privacidad', '/privacy'], ['/terms', '/terminos'], ['/terminos', '/terms']]) {
   const t = await (await fetch(BASE + from)).text();

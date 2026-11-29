@@ -66,6 +66,27 @@ export async function send(db, letters, cfg) {
   return sent;
 }
 
+/* one email with its own sender and headers (a support reply, functions/mail-in.js): {from, to, subject, html, text,
+   reply_to?, headers?} → {id}, Resend's id for it. `idem` makes a retry of the same reply send it only once (Resend
+   keeps the key a day). In the emulators, as send() does, it lands in mailOutbox. */
+export async function sendOne(db, l, idem = '', cfg) {
+  cfg = cfg || await mailConfig(db);
+  if (!cfg.key) {
+    if (!emulated()) throw Object.assign(new Error('Mail is not set up for this game yet.'), { code: 'mail_off' });
+    const ref = db.collection('mailOutbox').doc();
+    await ref.set({ ...l, ...(idem ? { idem } : {}), t: Date.now() });
+    return { id: 'outbox-' + ref.id };
+  }
+  const r = await fetch('https://api.resend.com/emails', {
+    method: 'POST', headers: { authorization: 'Bearer ' + cfg.key, 'content-type': 'application/json', ...(idem ? { 'Idempotency-Key': idem } : {}) },
+    body: JSON.stringify({ from: l.from || cfg.from, to: [l.to], subject: l.subject, html: l.html, text: l.text,
+      ...(l.reply_to ? { reply_to: l.reply_to } : {}), ...(l.headers ? { headers: l.headers } : {}) })
+  });
+  if (!r.ok) throw Object.assign(new Error('Resend refused the email: HTTP ' + r.status + ' ' + (await r.text()).slice(0, 300)), { code: 'mail_failed' });
+  const b = await r.json().catch(() => ({}));
+  return { id: String(b && b.id || '') };
+}
+
 /* ───────── the letters themselves, in the Herald's voice ─────────
    Mail clients strip scripts, SVG and most CSS, so the letters are tables with inline styles, and the icons are
    emoji (they render everywhere, with no images to block). Each kind has a tone: a colour band, an icon. */

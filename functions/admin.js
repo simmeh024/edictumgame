@@ -20,6 +20,7 @@ import { fcForget } from './flagcomp.js';
 import { shopSummary, founderGiftSummary, grantSummary, parseEcb, ECB_URL } from './shop-stats.js';
 import { gatherMore, moreSummary, buyerTiming } from './stats-more.js';
 import { supportAdmin } from './support.js';
+import { supportMail, supportBlock, mailInAdmin, mailAttachments } from './mail-in.js';
 import { goneList, goneRestore } from './gone.js';
 import { banOver } from './bans.js';
 import { balanceOf } from './balance.js';
@@ -630,8 +631,15 @@ async function mutate(db, actor, data) {
       if (!REGIONS.has(target)) throw new HttpsError('invalid-argument', 'Choose a region.');
       await db.doc('press/' + target).set({ nm: '', mo: '', by: FieldValue.delete(), bn: FieldValue.delete(), t: now }, { merge: true });
     }
-    // a reply keeps the ticket open (the player's turn); an answer closes it (functions/support.js)
-    if (action.startsWith('support_')) await supportAdmin(db, actor, action, target, data.reply);
+    // a reply keeps the ticket open (the player's turn); an answer closes it (functions/support.js). An emailed ticket's
+    // reply, and one to a player who gave an address (unless mail is false), is emailed first (functions/mail-in.js);
+    // deleting with block stops the sender's later mail
+    if (action.startsWith('support_')) {
+      const said = action === 'support_reply' || action === 'support_answer';
+      if (action === 'support_delete' && data.block === true) await supportBlock(db, actor, target);
+      const sent = said ? await supportMail(db, target, data.reply, data.mail !== false) : null;
+      await supportAdmin(db, actor, action, target, data.reply, sent);
+    }
     if (text(data.report)) await db.doc('reports/' + id(data.report)).delete();
     await db.collection('adminAudit').add({ ...common, name, outcome: 'completed', at: FieldValue.serverTimestamp() });
     directoryAt = 0;
@@ -830,6 +838,9 @@ export const adminConsole = onCall({ region: 'europe-west1', maxInstances: 5, me
   if (d.op === 'once') return onceAdmin(db, actor, id(d.uid), d);
   if (d.op === 'feed') return feedOp(db, d);
   if (d.op === 'watch') return watchOp(db, actor, d);
+  // the Inbox page: email to support@ and privacy@ (functions/mail-in.js)
+  if (d.op === 'mailIn') return mailInAdmin(db, actor, d);
+  if (d.op === 'mailAtt') return mailAttachments(db, d);
   if (d.op === 'alerts') return alertsOp(db, actor, d);
   // Recently dissolved, and putting one back (functions/gone.js)
   if (d.op === 'gone') return goneList(db);
