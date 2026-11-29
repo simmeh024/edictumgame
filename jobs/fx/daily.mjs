@@ -11,8 +11,8 @@
 //                  prestige) for the changes and milestones. lock is a lease against two runs at once.
 //   fxh/<nation>   {reg, t, d: {'YYYY-MM-DD': [value, prestige]}}: a currency's whole history, one entry a
 //                  day, merged in (no read needed). Charts read one of these per currency shown.
-// Per region and day: 2 + (player nations) reads, plus one for each nation new to the region (its history, if
-// any), and 2 + (currencies) writes. Exchange rates between pairs are
+// Per region and day: 2 + (player nations) reads, the region's sieges (a fallen nation is valued as it stood at its
+// fall), plus one for each nation new to the region (its history, if any), and 2 + (currencies) writes. Exchange rates between pairs are
 // never stored: V(A)/V(B) on demand.
 //
 // Safe to run more than once: a region already done today is skipped (a day is never stepped twice, so the
@@ -50,6 +50,34 @@ async function regionRecords(db, reg, now) {
     recs.set(d.id, rec);
   }
   return recs;
+}
+
+/* falls (war, round two: sieges/ the referee keeps): a nation whose last capital fell gains nothing until it rises again
+   (the game's "a fallen nation stands still"), so its currency is valued as it stood at the fall. A fall that only moved
+   the capital (ni) does not count; a nation founded again since is a new one (df, or founded after the fall) */
+async function fallsOf(db, reg) {
+  const out = new Map();
+  try {
+    const qs = await db.collection('sieges').where('reg', '==', reg).get();
+    for (const d of qs.docs) {
+      const x = d.data() || {}, ft = Number(x.ft);
+      if (x.st !== 'fell' || !(ft > 0) || typeof x.d !== 'string' || (typeof x.ni === 'string' && x.ni)) continue;
+      if (!out.has(x.d)) out.set(x.d, []);
+      out.get(x.d).push({ ft, df: Number(x.df) || 0 });
+    }
+  } catch (e) { /* no falls read: every nation as it stands */ }
+  return out;
+}
+export function fellAt(falls, id, rec) {
+  const f = founded(rec);
+  for (const F of (falls && falls.get(id)) || []) if (F.df ? F.df === f : f <= F.ft) return F.ft;
+  return 0;
+}
+/* the record as it stood at its fall: a record saved since counts no more people than its history did then */
+export function atFall(rec, ft) {
+  if (!(Number(rec.popAt) > ft) || !Array.isArray(rec.hist)) return rec;
+  let p = Infinity; for (const h of rec.hist) if (h && Number(h.t) <= ft && Number(h.p) > 0) p = Number(h.p);
+  return p < Number(rec.pop) ? Object.assign({}, rec, { pop: p }) : rec;
 }
 
 /* moderation: removed nations are left out; hidden ones are valued but marked, so only their owner sees them. removed is
@@ -120,7 +148,11 @@ export async function runRegion(db, region, { now, day, world, mod, runId }) {
   const forged = counterfeitsOf(new Map([...region.npcs.map(x => [x.id, x]), ...recs]), now, region.id);
   const nations = [];
   for (const x of region.npcs) nations.push({ id: x.id, I: indicators(x.id, x, now, { npc: true, npcPop: world.npcPop, npcEpoch: world.npcEpoch, trade: trade.get(x.id), wars: wars.get(x.id), counterfeit: forged.get(x.id) }) });
-  for (const [id, rec] of recs) nations.push({ id, I: indicators(id, rec, now, { trade: trade.get(id), wars: wars.get(id), counterfeit: forged.get(id) }) });
+  const falls = await fallsOf(db, region.id);
+  for (const [id, rec] of recs) {
+    const ft = fellAt(falls, id, rec), at = ft && ft < now ? ft : now;
+    nations.push({ id, I: indicators(id, at < now ? atFall(rec, ft) : rec, at, { trade: trade.get(id), wars: wars.get(id), counterfeit: forged.get(id) }) });
+  }
   const prior = Object.assign(await seeded(db, [...recs.keys()].filter(id => !prevKept[id]), day, since), prevKept);
   const { state, pub, events } = stepRegion(nations, prior, day);
   /* milestones: kept on each currency (its last few) and for the region (the last thirty) */

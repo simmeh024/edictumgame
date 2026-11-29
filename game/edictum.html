@@ -1875,6 +1875,9 @@ html.map-full-open,html.map-full-open body{overflow:hidden}
 .wr-fall{max-width:760px;margin:0 auto;padding:24px 0}.wr-fall-h{font-size:clamp(1.8rem,5vw,2.6rem);margin:4px 0 12px}.wr-fall-lead{font-size:1.08rem}
 .wr-fall-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin:16px 0}
 .wr-fall-opt{padding:16px;border:1px solid var(--rule);border-radius:4px}.wr-fall-opt h2{margin:0 0 8px}.wr-fall-ul{margin:0 0 14px;padding-left:20px}.wr-fall-ul li{margin:3px 0}
+/* a fallen nation (a fallen nation stands still): the mark on every link to its page */
+.wr-fl-visit .dorm-visit-t p+p{margin-top:12px}
+[data-fl]::after{content:attr(data-fl);display:inline-block;margin-left:.45em;padding:1px 5px;border:1px solid var(--stamp);border-radius:3px;color:var(--stamp);font:600 .64rem/1.25 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;vertical-align:.15em;text-decoration:none;white-space:nowrap}
 .city-strike{color:var(--down);font-weight:600}
 .wr3-br{margin:0 0 16px;padding:12px 14px;border:1px solid var(--down);border-radius:4px;background:var(--down-soft)}.wr3-br.won{border-color:var(--accent);background:var(--sheet-2)}.wr3-br h2{margin:2px 0 6px}.wr3-br-f ul{margin:6px 0 0;padding-left:18px}.wr3-br-f li{margin:2px 0}
 .wr3-wars .eyebrow{margin-top:12px}.wr3-cur,.wr3-reps,.wr3-old,.wr3-mem{list-style:none;margin:6px 0 0;padding:0}.wr3-cur li,.wr3-old li,.wr3-mem li{padding:4px 0;border-top:1px solid var(--rule)}
@@ -30783,7 +30786,7 @@ function helpBody(n){
       <h3 class="help-h3">Attacking</h3>
       <p>Select an enemy hex outlined in red on the map. You can strike hexes next to your land or your allies’ land, or up to 3 hexes beyond across unclaimed land or shallow sea, losing 15% of your strength for each hex crossed and 25% more by sea unless you have a Blue-Water Navy. A capital can only be taken at the end of a siege. The panel shows your chance, between 5% and 95%: hills and mountains, fortresses, walls, defence policies and the hexes around the target all count, and spies can tip it. A computer nation may strike back at once. Your army may take 16 hexes in any 24 hours (land taken in a hostile landing counts twice); a General Staff raises that to 21, and High Command to 26.</p>
       <h3 class="help-h3">Sieges and the fall of a nation</h3>
-      <p>In a war of conquest, an enemy capital can be besieged once it is all the land its nation has left, or once every hex around it is held by you or your allies. The besieged player is told at once, by post as well if they take war letters. After ${hrs(SIEGE_MS)} your army may make the final assault, until ${hrs(SIEGE_MAX)} after the siege began; the capital’s last defenders make it ${Math.round((CAP_DEF-1)*100)}% harder to take. If it falls and the nation has another city, its government moves to the biggest (the one with the most finished buildings) and the war goes on: the attacker must lay siege to the new capital. Only when the last capital falls does the nation fall with it: it leaves the map, the land its enemies took stays theirs, and the rest lies open. Its player can rise again in the same region, with 3 bonus land credits, a quarter of its materials and ${SHIELD_MS/DAY} days in which nobody may attack it, or start anew in another region. Either way they keep their achievements, portrait, flag, coat of arms, currency, script and history. The conqueror decides the fallen capital’s fate in an edict: take it over as a city of its own (a captured city never counts against the cities a nation may found), raze it, plunder it, set it free or leave it in ruins. Any other city of a player’s nation on land you take in war brings an edict too: keep it as a captured city, raze it, sack it and hold it under occupation, or give it back.</p>
+      <p>In a war of conquest, an enemy capital can be besieged once it is all the land its nation has left, or once every hex around it is held by you or your allies. The besieged player is told at once, by post as well if they take war letters. After ${hrs(SIEGE_MS)} your army may make the final assault, until ${hrs(SIEGE_MAX)} after the siege began; the capital’s last defenders make it ${Math.round((CAP_DEF-1)*100)}% harder to take. If it falls and the nation has another city, its government moves to the biggest (the one with the most finished buildings) and the war goes on: the attacker must lay siege to the new capital. Only when the last capital falls does the nation fall with it: it leaves the map, the land its enemies took stays theirs, and the rest lies open. A fallen nation gains nothing more: its people, economy and stores stand as they were on the day it fell, it gets no edicts, and it is marked Fallen wherever its name appears. Its player can rise again in the same region, with 3 bonus land credits, a quarter of its materials and ${SHIELD_MS/DAY} days in which nobody may attack it, or start anew in another region. Either way they keep their achievements, portrait, flag, coat of arms, currency, script and history. The conqueror decides the fallen capital’s fate in an edict: take it over as a city of its own (a captured city never counts against the cities a nation may found), raze it, plunder it, set it free or leave it in ruins. Any other city of a player’s nation on land you take in war brings an edict too: keep it as a captured city, raze it, sack it and hold it under occupation, or give it back.</p>
       <p>A nation under siege may surrender instead: the war ends on current lines, it pays ${Math.round(TRIB_SHARE*100)}% of its spare materials to the besieger for ${TRIB_MS/DAY} days, and a truce holds for ${SURR_TRUCE/DAY} days.</p>
       <h3 class="help-h3">Defending</h3>
       <p>The defender can act too. Spend a point of readiness to fortify one of your hexes for ${hrs(FORT_MS)} (${Math.round((FORT_DEF-1)*100)}% harder to take, ${FORT_MAX} at a time). Your troops fight ${Math.round((RALLY-1)*100)}% harder to win back a hex lost within the day, and a city rises ${Math.round((LIBERATE-1)*100)}% stronger to free itself from an occupier. If enemies took your land while you were away for more than ${hrs(GRACE_AWAY)}, your people rally when you come back: nobody may attack you for ${GRACE_MS/DAY} days, at most once every ${GRACE_GAP/DAY} days. The grace ends if your army attacks land that was never yours.</p>
@@ -117113,6 +117116,102 @@ for(const [k,v] of Object.entries({'Add to the welcome basket':'Ajouter au panie
   'Thank them in the chat':'Les remercier dans le chat','Neighbours and newcomers':'Voisins et nouveaux venus'}))if(!(k in FR_UI))FR_UI[k]=v;
 /* the browser tests' window into it (EDICTUM_PROBE.NB) */
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.NB=()=>({WLB_AMT,WLB_MAX,WLB_DAY,WLB_DAYS,WLB_GIVER,WLB_STAY,WLB_KINDS,WLB_MSG,WLB_P,wlbFor,wlbWhy,wlbDue,wlbGive,unlocksOf:n=>unlocksOf(n),QA_AGE,QA_WAIT,qaCan,qaTick,chOf:id=>{const x=findNation(id);return x?{chp:x.n.chp,r:chRank(chOfX(x)).i,me:!!x.me}:null},qaView:()=>({reg:RGC.reg,me:myId(),q:!!RGC.q,list:RGC.list.filter(m=>m.q).map(m=>({id:m.id,t:m.t,qn:m.qn,up:m.up,a:m.a,x:m.x}))}),CH_SRC,CH_RANKS,CH_TITLES,chParts,chPoints,chOfX,chRank});}catch(e){}
+/* ───────── a fallen nation stands still (29 November 2026) ─────────
+   A player asked why nations destroyed in war went on gaining people and growing richer with no land at all. Every figure
+   the game works out from the time gone by kept running from the record as last saved: the population (popNow, growth),
+   Productivity and Density (gcDays) and the materials (stockNow). The map left the fallen nation out (territory), but the
+   Census, the Region page and its own page went on growing it as if nothing had happened. The owner: a fallen nation
+   should look fallen, and gain nothing until it rises again.
+   - wrFrozenOf(n): the fall that ended a record's nation (wrFellOf: its last capital), the record known by its id
+     (FADE_ID, set as the region's records are read) or, for this player's own record and the copies a save makes, by its
+     founding. A nation that rises again is a new founding, which the fall no longer matches, so it grows from then on.
+   - The clock of every such figure stops at the fall (F.ft): popNow, gcDays and stockNow are asked about the moment it
+     fell, not now, and growth and totalGrowth are nil. A record its player saved after the fall stays as it was saved,
+     and counts no more people than its history did at the fall (wrFzHistPop).
+   - Every link to its page (data-act="visit") carries data-fl, drawn as a Fallen mark (CSS; Tombée in French), and its
+     page tells of the fall (wrFallenVisit) instead of describing a living nation.
+   - Its player's own game brings no new edicts, and the pages where a nation grows (WR_FZ_VIEWS) show the fall screen.
+   - jobs/fx/daily.mjs values its currency as it stood at the fall (fellAt). */
+const WR_FZ=new WeakMap(),WR_FZ_VIEWS=['issues','cities','diplomacy','war','trade','government','games','explore'];
+/* the region's records by object: a record rewritten as it was read (the capital moves: wrRewrite in dormSift) carries no
+   FADE_ID of its own */
+let wrFzRev={w:null,h:null,m:new WeakMap()};
+function wrFzWorldId(n){
+  if(wrFzRev.w!==S.world||wrFzRev.h!==HIDN.w){const m=new WeakMap();for(const L of [HIDN.w,S.world])for(const id of Object.keys(L||{}))if(L[id]&&typeof L[id]==='object')m.set(L[id],id);wrFzRev={w:S.world,h:HIDN.w,m};}
+  return wrFzRev.m.get(n)||null;
+}
+function wrFzId(n){
+  const id=FADE_ID.get(n)||wrFzWorldId(n);if(id)return id;
+  const me=S.nation;if(me&&!OBS&&(n===me||(+n.founded||0)===(+me.founded||0)&&n.name===me.name))return myId();
+  return typeof n._civicId==='string'&&n._civicId?n._civicId:null;
+}
+function wrFrozenOf(n){
+  if(!n||typeof n!=='object'||n.npc||!WR.docs||!WR.docs.size)return null;
+  /* kept while the falls, the player and the region's records stay as they are: a record is read (and rewritten) before
+     it takes its place among them */
+  const c=WR_FZ.get(n);if(c&&c.r===WR.rev&&c.u===S.uid&&c.w===S.world&&c.h===HIDN.w)return c.F;
+  let F=null;try{const FL=wrEndsAt(null);if(FL.length){const id=wrFzId(n);if(id)F=wrFellOf(id,n,FL);}}catch(e){F=null;}
+  WR_FZ.set(n,{r:WR.rev,u:S.uid,w:S.world,h:HIDN.w,F});return F;
+}
+/* the moment a record's figures are worked out at: now, or its fall */
+function wrFzAt(n,now){const t=now||Date.now(),F=n&&!n.npc?wrFrozenOf(n):null;return F&&F.ft<t?F.ft:t;}
+/* a record saved after its fall (by a game from before this, or before the region's falls had arrived) counts no more
+   people than its history did at the fall (recordHistory: every 3 hours) */
+function wrFzHistPop(n,F){if(!(+n.popAt>F.ft)||!Array.isArray(n.hist))return Infinity;let p=Infinity;for(const h of n.hist)if(h&&+h.t<=F.ft&&+h.p>0)p=+h.p;return p;}
+popNow=(f=>function(n,now){
+  if(!n||n.npc)return f.apply(this,arguments);const F=wrFrozenOf(n);if(!F)return f.apply(this,arguments);
+  return Math.max(0.1,Math.min(f.call(this,n,wrFzAt(n,now)),wrFzHistPop(n,F)));
+})(popNow);
+growth=(f=>function(n){return n&&!n.npc&&wrFrozenOf(n)?0:f.apply(this,arguments);})(growth);
+totalGrowth=(f=>function(n){return n&&!n.npc&&wrFrozenOf(n)?0:f.apply(this,arguments);})(totalGrowth);
+gcDays=(f=>function(n,now){if(!n||n.npc||!wrFrozenOf(n))return f.apply(this,arguments);return f.call(this,n,wrFzAt(n,now));})(gcDays);
+stockNow=(f=>function(n,now){
+  if(!n||n.npc||!wrFrozenOf(n))return f.apply(this,arguments);
+  const t=now||Date.now(),at=+n.stockAt||t;return f.call(this,n,Math.max(Math.min(at,t),wrFzAt(n,t)));
+})(stockNow);
+/* its player: no new edicts, and the fall screen where the nation would grow */
+function wrFzMine(n){return !!n&&!OBS&&!PV&&!!wrFrozenOf(n)&&wrFzId(n)===myId();}
+syncInbox=(f=>function(n,now){if(n&&Array.isArray(n.inbox)&&wrFzMine(n))return n;return f.apply(this,arguments);})(syncInbox);
+mainView=(f=>function(v,now){
+  if(WR_FZ_VIEWS.includes(S.view)&&!OBS&&!PV){const F=myFall();if(F)try{return wrFallenView(F);}catch(e){console.warn('fallen',e);}}
+  return f.apply(this,arguments);
+})(mainView);
+/* ── the Fallen mark: every link to a fallen nation's page, wherever it is drawn ── */
+let wrFlMemo={w:null,r:-1,u:null,me:null,ids:new Set()};
+function wrFlIds(){
+  const M=wrFlMemo;if(M.w===S.world&&M.r===WR.rev&&M.u===S.uid&&M.me===S.nation)return M.ids;
+  const ids=new Set();
+  try{if(WR.docs&&WR.docs.size&&wrEndsAt(null).length){for(const id of Object.keys(S.world||{}))if(wrFrozenOf(S.world[id]))ids.add(id);if(S.nation&&!OBS&&myFall())ids.add(myId());}}catch(e){}
+  wrFlMemo={w:S.world,r:WR.rev,u:S.uid,me:S.nation,ids};return ids;
+}
+function wrFlMark(h){
+  if(typeof h!=='string')return h;const ids=wrFlIds();if(!ids.size)return h;
+  const w=uiLang()==='fr'?'Tombée':'Fallen';
+  return h.replace(/data-act="visit" data-id="([^"]+)"(?! data-fl)/g,(m,id)=>ids.has(id)?m+' data-fl="'+w+'"':m);
+}
+shell=(f=>function(){const h=f.apply(this,arguments);try{return wrFlMark(h);}catch(e){return h;}})(shell);
+rgnListHTML=(f=>function(){const h=f.apply(this,arguments);try{return wrFlMark(h);}catch(e){return h;}})(rgnListHTML);
+/* ── its page: the fall, and the figures as they stood that day ── */
+function wrFallenVisit(x,F,now){
+  const n=x.n,cap=F.cn||n.capital||'its capital',P=popNow(n,now);
+  const by=F.a&&findNation(F.a)?nationLink(F.a,nameOf(F.a),F.a===myId()&&!OBS):esc(F.an||'its enemy');
+  const acts=[S.mode==='world'&&S.nation&&!OBS?`<button class="btn ghost" data-act="dm-open" data-id="${esc(x.id)}">Leave a letter</button>`:'',OBS&&obsStaff()?`<button class="btn ghost" data-act="admin-inspect" data-id="${esc(x.id)}">Inspect player</button>`:''].filter(Boolean);
+  return `<button class="back" data-act="go" data-v="region">← ${REGION}</button>
+  <header class="vh wr-fl-head"><p class="eyebrow">Fallen nation</p><h1>${esc(n.name)}</h1><p>On ${esc(fmtDate(F.ft))}${esc(relDays(F.ft))}, the army of ${by} broke through the walls of ${esc(cap)}, and the government of ${esc(fullName(n))} fell. Its land has left the map of ${esc(REGION)}: what its enemies took stays theirs, and the rest lies open.</p></header>
+  <div class="dorm-visit wr-fl-visit"><div class="pv"><canvas class="guill" data-seed="${hash(String(n.seed||'1')+':fell')%9973}" data-cx="1.02" data-cy=".97" data-alpha=".3" aria-hidden="true"></canvas><div class="pv-in">
+    <span class="dorm-stamp" aria-hidden="true">Fallen</span><div class="flag-frame">${flagSVG(n.flag,'Flag of '+n.name)}</div>
+    <dl class="pv-fr dorm-fr"><div><dt>Founded</dt><dd>${esc(fmtDate(n.founded))}</dd></div><div><dt>Fell</dt><dd>${esc(fmtDate(F.ft))}</dd></div><div><dt>Last capital</dt><dd>${esc(cap)}</dd></div><div><dt>Population at the fall</dt><dd>${esc(fmtPop(P))}</dd></div></dl>
+  </div></div>
+  <div class="dorm-visit-t"><p>Nothing grows in a fallen nation. Its people, its economy and its stores stand as they were on the day it fell, and it holds no land, so it has no place in the region’s affairs.</p><p>Its leader may raise it again, here or in another region. Then it starts afresh, and grows again from that day.</p>${acts.length?`<div class="row" style="margin-top:16px">${acts.join('')}</div>`:''}</div></div>`;
+}
+visitView=(f=>function(now){
+  const x=findNation(S.visit),F=x&&!x.npc&&!x.me?wrFrozenOf(x.n):null;
+  if(F)try{return wrFallenVisit(x,F,now||Date.now());}catch(e){console.warn('fallen visit',e);}
+  return f.apply(this,arguments);
+})(visitView);
+/* the browser tests' window into it (EDICTUM_PROBE.WFZ) */
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.WFZ=()=>({WR_FZ_VIEWS,wrFrozenOf,wrFzId,wrFzWorldId,wrFzAt,wrFzHistPop,wrFzMine,wrFlIds,wrFlMark,wrFallenVisit,popNow,stockNow,growth,totalGrowth,gcDays,pdNow,syncInbox,mainView,visitView,rgnListHTML,findNation,allNations});}catch(e){}
+
 /* ───────── dormant decay (29 November 2026) ─────────
    A nation its founder stops playing now fades in stages (FADE, fadeClock and fadeStage in the dormant section; the
    server's side in functions/fade-rules.js):
