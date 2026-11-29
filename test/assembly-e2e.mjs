@@ -152,6 +152,59 @@ check('a condemnation at the vote names its nation and needs two votes to one', 
 await shot(A, 'condemn-vote');
 check('and the bell tells Brackwater', await until(() => B.evaluate(() => { const b = G.NEWS.bell(Date.now()); return [...b.pin, ...b.ev].some(x => /whether to condemn Brackwater/.test(x.txt)); }), 15000));
 
+/* ── 6b. Assembly round three: help on the vote card, a vote from the Region page and the bell, the seat when its member
+   does not vote, a decision for the region in the form, the region's identity, and the rulebook's total with its perk ── */
+check('the vote card says what it means for this nation', await until(async () => /For Aldmere/.test(await text(A, '#asmx-p-vote .asm-you')) && /asks nothing of Aldmere/.test(await text(A, '#asmx-p-vote .asm-you'))));
+check('and what the cabinet advises, with a button to vote that way', /Your cabinet advises/.test(await text(A, '#asmx-p-vote .asm-adv')) && !!await A.$('#asmx-p-vote [data-act="asm-vote-adv"]'));
+check('the best reasons each way stand under the count', await until(async () => /The case for/.test(await text(A, '#asmx-p-vote .asm-cases')) && /For the geese as well/.test(await text(A, '#asmx-p-vote .asm-cases'))));
+await shot(A, 'r3-vote-help');
+await nav(B, 'assembly'); await B.click('#asmx-tab-vote');
+check('Brackwater’s card says the condemnation names it', await until(async () => /It names Brackwater/.test(await text(B, '#asmx-p-vote .asm-you')), 15000));
+check('and its minister advises against', await until(async () => /Against/.test(await text(B, '#asmx-p-vote .asm-adv b'))));
+await nav(B, 'region');
+check('the Region page has the vote, Brackwater’s abstention pressed', await until(async () => (await B.getAttribute('.asm-strip-region [data-act="asm-vote"][data-v="0"]', 'aria-pressed').catch(() => '')) === 'true', 15000));
+await shot(B, 'r3-region-strip');
+await B.click('.asm-strip-region [data-act="asm-vote"][data-v="-1"]');
+check('a vote cast there counts', await until(() => B.evaluate(() => { const st = G.ASMX().asmState(); return !!G.S.civic?.own.v.some(v => v.c === st.c && v.v === -1); }), 15000));
+check('and the bell offers the same vote', await B.evaluate(() => { G.S.notifOpen = true; G.render(); const ok = !!document.querySelector('.notif-pop .asm-strip [data-act="asm-vote"][data-v="-1"][aria-pressed="true"]'); G.S.notifOpen = false; G.render(); return ok; }));
+await nav(A, 'nation');
+check('the Nation page asks only while the seat has no vote', !await A.$('.asm-strip-home'));
+/* the seat when its member does not vote */
+await nav(B, 'assembly'); await B.click('#asmx-tab-mem'); await B.waitForSelector('#asm-sr');
+await B.click('#asm-sr [data-act="asm-si"][data-k="env"][data-v="1"]');
+await B.click('#asm-sr [data-act="asm-si"][data-k="condemn"][data-v="-1"]');
+await B.click('#asm-sr [data-act="asm-si-save"]');
+check('standing instructions are kept by the server', await until(() => B.evaluate(() => G.S.civic?.own.si?.env === 1 && G.S.civic.own.si.condemn === -1), 15000));
+await B.selectOption('#asm-px', ua); await B.click('#asm-sr [data-act="asm-px-save"]');
+check('a vote lent to Aldmere', await until(() => B.evaluate(id => G.S.civic?.own.px?.u === id, ua), 15000));
+check('the panel says whom the seat follows', await until(async () => /Your seat follows\s*Aldmere/.test(await text(B, '#asm-sr'))));
+await shot(B, 'r3-seat');
+/* a decision for the region, from the form (Brackwater's commendation is cleared away first) */
+{ const ref = root.collection('actors').doc(ub), rec = (await ref.get()).get('record'); delete rec.p; await ref.update({ record: rec }); }
+await root.set({ at: Date.now() }, { merge: true }); await refresh(B);
+await B.click('#asmx-tab-prop');
+await until(() => shown(B, '#asm-cat'), 15000);
+await B.selectOption('#asm-cat', 'regday');
+check('a region day asks for the day and a month, not a strength', await until(() => shown(B, '#asm-dd')) && await shown(B, '#asm-dm') && !await B.$('#asm-form [data-act="asm-g"]'));
+await B.fill('#asm-dd', '21'); await B.selectOption('#asm-dm', '3');
+await B.fill('#asm-ti', 'Founders’ Day'); await B.fill('#asm-tx', 'A day for the whole region, with pie.');
+check('the box says what it would decide', await until(async () => /21 March becomes the region’s day/.test(await text(B, '#asm-fx-prev'))));
+await B.click('#asm-form button[type="submit"]');
+check('the day is tabled for the region', await until(() => B.evaluate(() => G.S.civic?.own.p?.c === 'regday' && G.S.civic.own.p.dy?.m === 3 && G.S.civic.own.p.dy?.d === 21), 15000));
+check('it waits in the queue as a decision for the region', await until(async () => /For the region/.test(await text(B, '#asmx-p-prop .asm-q')) && /21 March becomes the region’s day/.test(await text(B, '#asmx-p-prop .asm-q'))));
+await shot(B, 'r3-region-day');
+/* the region's identity as the server keeps it */
+await db.doc('regionIdentity/' + reg).set({ mo: { x: 'Steady as the Hills', c: c - 3, by: ub, bn: 'Brackwater', t: t0 - 6 * DAY } });
+await A.evaluate(() => G.ASM3().asmIdentLoad(true));
+await nav(A, 'region');
+check('the Region page shows the motto the Assembly chose', await until(async () => /Steady as the Hills/.test(await text(A, '.asm-rbox')), 15000));
+/* the rulebook's total, and the perk of the resolution in force in each city */
+await nav(A, 'assembly'); await A.click('#asmx-tab-book');
+check('the Rulebook gives what the whole book gives a member, perks too', await until(async () => /The rulebook as a whole/.test(await text(A, '#asmx-p-book .asm-total')) && /mood in every city/.test(await text(A, '#asmx-p-book .asm-total'))));
+check('and the region’s motto under “The region”', /Steady as the Hills/.test(await text(A, '#asmx-p-book .asm-ids')));
+check('the hens’ perk: +1 mood in each of Aldmere’s cities', await until(() => A.evaluate(() => { const cs = G.CX.cityState(G.territory()), mine = cs.all.filter(ct => ct.fid === G.S.uid && !ct.npc); return mine.length > 0 && mine.every(ct => G.CX.mood(ct, Date.now()).parts.some(([d, t]) => d === 1 && /rulebook/.test(t))); })));
+await shot(A, 'r3-book');
+
 /* ── 7. the debate topic on the Community Board ── */
 await nav(A, 'assembly'); await A.click('#asmx-tab-vote');
 await A.click('#asmx-p-vote .asm-deb a');
