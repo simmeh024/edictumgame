@@ -14,7 +14,8 @@ const source=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8'
 const code=source.slice(source.indexOf('<script>')+8,source.lastIndexOf('</script>'));
 const cut=(a,b)=>{const i=code.indexOf(a);assert.ok(i>=0,'found '+a.slice(0,40));const j=code.indexOf(b,i+a.length);assert.ok(j>i,'found the end of '+a.slice(0,40));return code.slice(i,j);};
 const CORE=cut('/* Dormant decay (29 November 2026): a nation now fades','function dormSift(');
-const SEC=cut('/* ───────── dormant decay (29 November 2026)','\nif(hot&&typeof hot.snapshot');
+/* to its own probe, its last line: later sections (party names) come after it */
+const SEC=cut('/* ───────── dormant decay (29 November 2026)',"if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.FADE=");
 const AWAY=cut('function awayOf(n){','/* the moment d of edict time after t');
 const EPOCH=SFADE.epoch,J=v=>JSON.parse(JSON.stringify(v));
 
