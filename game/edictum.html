@@ -95031,7 +95031,9 @@ function ldConnect(){if(hmQuiet())return;
     const m=new Map();for(const d of qs.docs){try{const D=ldNorm(d.id,d.data()||{});if(D)m.set(d.id,D);}catch(e){}}
     LD.docs=m;LD.rev++;LD.ready=true;LD.err='';ldIdx=null;NVX.ver++;
     setTimeout(()=>{try{ldStep();}catch(e){}},0);
-    if(['diplomacy','visit','stats'].includes(S.view)&&!alTyping())quietRender();else if(S.view==='map'){redrawMaps();updateMapPanel();}
+    /* the map key's Land for sale switch is drawn with the page: when land comes up for sale (or the last of it goes) after
+       the map page was drawn, draw the page again so the switch is there (land-e2e, 29 Nov 2026); otherwise only the map */
+    if(['diplomacy','visit','stats'].includes(S.view)&&!alTyping())quietRender();else if(S.view==='map'){if((ldIndex().size>0)!==!!LD.saleShown&&!alTyping())quietRender();else{redrawMaps();updateMapPanel();}}
   },e=>{LD.err=(e&&e.message)||'unavailable';LD.ready=true;});}catch(e){LD.ready=true;}
 }
 connect=(f=>async function(){const r=await f.apply(this,arguments);try{ldConnect();}catch(e){}return r;})(connect);
@@ -95450,7 +95452,7 @@ MAP_TIP.unshift(ctx=>{
   if(!mapOpt('mp-landsale',true))return null;const L=ldIndex().get(ctx.cell);if(!L)return null;const now=Date.now();
   return L.map(D=>{const top=D.bids[D.bids.length-1];return D.k==='auction'?`At auction (${ldNm(D,'a')}): ${top?'top bid '+fmt0(top.v):'reserve '+fmt0(D.res)} ${resName(D.cur)}, closes in ${fmtDur(D.end-now)}`:`For sale by ${ldNm(D,'a')}: ${ldHexWords(D.ga.length)} for ${ldPayWords(D.pb)}`;}).join(' · ');
 });
-MAP_CONTROLS.push(()=>ldIndex().size?`<label class="mig-tog mfx-tog"><input type="checkbox" data-mp-opt="landsale"${mapOpt('mp-landsale',true)?' checked':''}> Land for sale</label>`:'');
+MAP_CONTROLS.push(()=>{const on=ldIndex().size>0;LD.saleShown=on;return on?`<label class="mig-tog mfx-tog"><input type="checkbox" data-mp-opt="landsale"${mapOpt('mp-landsale',true)?' checked':''}> Land for sale</label>`:'';});
 MAP_LEGEND.push(()=>ldIndex().size&&mapOpt('mp-landsale',true)?'<span class="lg ld-key">Gold hatching and a flag: land for sale or at auction</span>':'');
 MAP_LAYERS.push({stage:'over',kinds:['main','visit'],draw:M=>{
   const {g,s}=M,inV=c=>MAP.cx[c]>=M.x0-HEX_W&&MAP.cx[c]<=M.x1+HEX_W&&MAP.cy[c]>=M.y0-HEX_W&&MAP.cy[c]<=M.y1+HEX_W;
