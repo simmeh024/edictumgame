@@ -824,6 +824,14 @@
   "group": 2
  },
  {
+  "suite": "sea-tunnel",
+  "name": "Sea tunnels, alone and together",
+  "script": "test:sea-tunnel",
+  "functions": true,
+  "fx": false,
+  "group": 8
+ },
+ {
   "suite": "ventures",
   "name": "Joint ventures between neighbours",
   "script": "test:ventures",

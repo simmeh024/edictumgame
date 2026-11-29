@@ -14925,7 +14925,50 @@ const FREQS = [[30,'Every 30 minutes'],[60,'Every hour'],[240,'Every 4 hours'],[
    minutes after founding rather than a whole slot later; the clock then keeps the nation's own pace (found) */
 const EDICT_FIRST=10;
 function freqLabel(m){return (FREQS.find(x=>x[0]===m)||FREQS.find(x=>x[0]===FREQ_DEF))[1];}
-const NAME_IDEAS = ['Corvania','Halveth','Estmoor','Tirrasol','Quellan','Ardenvale','Mirozia','Sobrenna','Kestria','Varrowind','Belcaro','Ostravel','Lunmark','Dravenhal','Norvellia','Pallinor','Cassivane','Eldermoor'];
+const NAME_IDEAS = ['Corvania','Halveth','Estmoor','Tirrasol','Quellan','Ardenvale','Mirozia','Sobrenna','Kestria','Varrowind','Belcaro','Ostravel','Lunmark','Dravenhal','Norvellia','Pallinor','Cassivane','Eldermoor',
+  /* five hundred more for Quick Found (29 November 2026): each passes nameOk, none is a computer nation's */
+  'Abravia','Adorana','Aeloria','Akhandar','Alastra','Albavel','Alcandera','Alcarra','Aldermere','Aldgard','Aldoria','Almadora',
+  'Altessa','Alvareda','Alvoria','Amarelle','Amaruk','Amberhold','Amberlind','Ambervale','Amberwick','Ancorra','Andalora','Antoria',
+  'Anvelia','Anzara','Aquilera','Aravelle','Arcadine','Arentia','Armedia','Arvenia','Arvoria','Ascaria','Ashara','Ashendale',
+  'Ashenholm','Askelund','Astrella','Aurelion','Auremont','Avelora','Azhara','Azmira','Azurine','Balmira','Barrenza','Barrowdale',
+  'Baskarra','Bastreva','Belcora','Belgarova','Bellacor','Bellanza','Bellhaven','Belmarine','Belmora','Belsorra','Benavora','Berenza',
+  'Blackfen','Blackmere','Blackwold','Brackenhold','Brackwater','Branoria','Brendholm','Briarhold','Briarmere','Brisandor','Cadrella','Calanthe',
+  'Calderra','Caldoria','Calvaren','Camarine','Candlemere','Candrella','Caravesse','Carrowmere','Carvela','Cascaren','Castelmire','Casteria',
+  'Castrevo','Cavaldia','Celvaria','Ceravina','Cinderhold','Cindravel','Cirandel','Clarossa','Coralind','Corandel','Corbelund','Cordavella',
+  'Cordessa','Corvaine','Corvantis','Cosmara','Cragmere','Crestavel','Crowhallow','Czernova','Dalmark','Dalmorra','Damarine','Darkhollow',
+  'Delmara','Delmarre','Delvaria','Demorra','Dhalmora','Dobrena','Doravel','Dovehallow','Dravoska','Drevanka','Dulcaria','Dunhallow',
+  'Dunmarrow','Dunmere','Duskara','Eastmere','Eastwold','Egelsund','Elandria','Elderhallow','Eldheim','Eldvik','Elessia','Elmarant',
+  'Elmaris','Elstara','Elvanor','Elvenstad','Emberdale','Emberlay','Emberra','Endara','Eravon','Erevanta','Esharra','Eskaria',
+  'Eskeholm','Esmeria','Esteval','Estorra','Evandria','Fabrena','Faerholm','Fairhallow','Fallowmere','Falmara','Faravel','Farrowdale',
+  'Felvara','Fenhallow','Fenwold','Ferrania','Fjallmark','Fjellstad','Fjordheim','Foxmere','Frostholm','Fuentara','Galavia','Galdera',
+  'Galdessa','Galewick','Galmaris','Galvarra','Gardheim','Garessa','Gelvik','Gemora','Ghazira','Gildenhall','Gilmara','Gilvara',
+  'Glenhallow','Glenmarra','Gloravia','Gotheim','Gravenholt','Graymere','Greenhallow','Grundvik','Gullholm','Gullmere','Halcira','Haldvik',
+  'Hallowdale','Halsteda','Halvena','Harrowdel','Harrowmere','Harthaven','Heatherhold','Heronmere','Hesperine','Hjalmark','Hollowdale','Hollowmere',
+  'Ilandra','Ilmaren','Ilmeria','Ilvanta','Imaran','Iravella','Ironvale','Iscarre','Ishandar','Isholm','Isolara','Istravel',
+  'Ivorhold','Ivoria','Jarvik','Jessandra','Jessavel','Jhanavar','Junivera','Kaldessar','Kaldmark','Kalinova','Kalmaris','Karavelle',
+  'Karthene','Kavalon','Kazimova','Keldoria','Kesharra','Kestrelmere','Ketilmark','Khamira','Kjellheim','Kjellmark','Korsava','Korvessa',
+  'Krasnova','Lakemere','Lanterra','Larkdale','Larkhaven','Lazarine','Leontara','Lesnara','Lindavar','Liranda','Lisandria','Lodmark',
+  'Lodvik','Lorenzara','Lorrenhal','Lowhallow','Lucavia','Ludmirova','Lumessa','Lunaria','Lundgard','Maldovar','Mallowmere','Malvoria',
+  'Marazin','Marbessa','Marcadia','Mardholm','Marenza','Marigal','Marovel','Marrowhold','Marrowind','Meadowmere','Mereval','Merewold',
+  'Merrovia','Milorava','Miravel','Mirendal','Mistmere','Moldheim','Montavera','Monterra','Morozka','Morvayne','Nadirra','Nalvora',
+  'Nantessa','Nerandis','Nerisca','Nerovale','Nervada','Netherhold','Nevalis','Newhallow','Nimbara','Norgard','Norhaven','Norvelund',
+  'Novareth','Oakenrest','Oakhallow','Oakmere','Obrenza','Olumbara','Olvendar','Oravant','Oravelle','Orlandis','Orsteda','Orvanta',
+  'Osterholm','Ostervik','Ostheim','Ostmarra','Palmora','Palomera','Pavonia','Pelagrova','Pelinova','Pellanor','Pellavin','Pendrell',
+  'Peravell','Pikehold','Pinecrest','Pinehallow','Pinemere','Pirandel','Portavel','Qadira','Qualessa','Quenara','Querandis','Quillanor',
+  'Quirena','Radomira','Rahimbar','Rainmere','Ravella','Ravendale','Ravenhold','Ravenmark','Ravensund','Redhallow','Redmantle','Redwold',
+  'Renvara','Rhovanor','Ridgemere','Rimgard','Rioval','Riovera','Riverhold','Rodanka','Romaris','Rosavel','Rosmerra','Rowanmere',
+  'Ruskeheim','Ruvellis','Sablemere','Sabrenza','Sahradin','Saldrava','Saltara','Salvemont','Samarind','Sandoria','Sandravel','Santavera',
+  'Santessa','Saxmark','Sedgemere','Selmora','Selvara','Serafine','Seravella','Sevarine','Severova','Shalehold','Sharadan','Sidorra',
+  'Silfarheim','Silvanor','Silverdal','Silverhold','Skaldheim','Skalund','Skarholm','Soldarra','Solenza','Solmarra','Solvaria','Sorvella',
+  'Sparrowdale','Starmere','Stavena','Stillmere','Stonehallow','Stormere','Sundmark','Svaldmark','Svetara','Taharra','Tallowhold','Tallowmere',
+  'Tamazir','Tamberlin','Taravelle','Tarnesca','Tarsevine','Tarvenay','Tazmira','Tenebra','Terrisca','Tesserine','Thalmora','Thistlemere',
+  'Thorvale','Timberhold','Tindheim','Tirandel','Tirvena','Tomaska','Toravia','Tormark','Torrevela','Torvik','Tromheim','Ulfagard',
+  'Ulmarin','Ulmerra','Ulvara','Ulvasund','Umaris','Umberlan','Underhallow','Ushara','Valcara','Valdessa','Valoria','Valterra',
+  'Vandoris','Vantessa','Varenholm','Vargheim','Varholm','Velaria','Velesna','Velikova','Vellora','Velmoria','Verandine','Verasca',
+  'Verdalis','Vesmara','Vesperal','Vestmark','Vidorra','Vikmark','Vinterholm','Vintessa','Viravel','Volgarra','Wealdmere','Wendmere',
+  'Westerdale','Westerhold','Westmara','Whitmere','Wickhallow','Wildermere','Wildmere','Willowmere','Wintermark','Woldmere','Wolvenmere','Wrenhallow',
+  'Xandria','Xeravel','Yaroska','Yarrowdel','Yewmere','Zafiran','Zahrandel','Zalesna','Zamorell','Zandoris','Zandravel','Zanzarra',
+  'Zarenza','Zefarine','Zelenova','Zeloria','Zelvora','Zenovia','Zorenka','Zvenara'];
 
 const PATTERNS = {'tri-h':['Horizontal tricolour',3],'tri-v':['Vertical tricolour',3],'bi-h':['Horizontal bicolour',2],'bi-v':['Vertical bicolour',2],'cross':['Nordic cross',3],'canton':['Canton',3],'chevron':['Chevron',3],'diag':['Diagonal',2],'saltire':['Saltire',3],'border':['Bordure',2],'quarters':['Quarterly',2],'stripes':['Stripes',2],'pale':['Central band',2],'centre':['Centred cross',2],'band':['Diagonal band',3],'plain':['Plain field',1]};
 const EMBLEMS = {none:'No emblem',star:'Star',disc:'Disc',sun:'Sun',crescent:'Crescent',diamond:'Lozenge',crown:'Crown',tree:'Tree',mountain:'Mountain',anchor:'Anchor',cog:'Cog',heart:'Heart'};
@@ -24133,9 +24176,9 @@ const TY={docs:new Map(),rev:0,reg:'',unsub:null,ready:false,err:'',busy:'',msg:
 /* joint ventures between two neighbours: the server's rules (functions/venture-rules.js; test/ventures.test.mjs checks that
    they match), and the region's ventures as the server keeps them (ventures/, functions/ventures.js), kept up to date by
    jvConnect ("joint ventures", near the end). rev counts snapshots, so the cities and the economy look again */
-const JV_RULES={kinds:['road','rail','bridge'],cost:{road:{iron:120,goods:20,food:250},rail:{goods:50,iron:80,timber:400},bridge:{timber:120,iron:60}},
-  hours:{road:6,rail:12,bridge:4},max:5,answer:2*86400000,notice:3*86400000,keep:60*86400000,old:86400000,npcMin:45,leaveGw:10,path:16,
-  fx:{road:{city:0.04,flow:0.05},rail:{city:0.08,flow:0.05},bridge:{toll:{goods:8,timber:4}}}};
+const JV_RULES={kinds:['road','rail','bridge','tunnel'],cost:{road:{iron:120,goods:20,food:250},rail:{goods:50,iron:80,timber:400},bridge:{timber:120,iron:60},tunnel:{iron:380,goods:250,oil:120,timber:200}},
+  hours:{road:6,rail:12,bridge:4,tunnel:48},max:5,answer:2*86400000,notice:3*86400000,keep:60*86400000,old:86400000,npcMin:45,leaveGw:10,path:16,tunnel:10,
+  fx:{road:{city:0.04,flow:0.05},rail:{city:0.08,flow:0.05},bridge:{toll:{goods:8,timber:4}},tunnel:{city:0.12,flow:0.08,toll:{goods:20,iron:8}}}};
 const JV={docs:new Map(),rev:0,reg:'',unsub:null,ready:false,err:'',busy:'',msg:'',to:'',k:'road',end:'',ask:{},tries:{},tick:''};
 function politics(){
   const docs=[];if(S.nation)docs.push([myId(),S.nation]);
@@ -30850,22 +30893,58 @@ function loyaltyNote(n){
   return `<p class="hint loy-note">Loyalty: Devoted from 70, Steady from 45, Restless from 20, Plotting below. A plotting minister’s skill counts half, and every ${RESIGN_SLOT/3600e3} hours there is a one-in-five chance they resign. Edicts and sackings move loyalty; Loyal and Honest ministers never sink that low.</p>${low.length?`<p class="war-msg">${list(low.map(pf=>`<b>${esc(cab[pf].nm)}</b> (${PF[pf][2]})`))} ${low.length===1?'is':'are'} plotting and may resign.</p>`:''}`;
 }
 
-/* Names for a new nation, and what its people are called */
+/* Names for a new nation, and what its people are called. Quick Found (29 November 2026): seven times in ten a name from
+   NAME_IDEAS, otherwise one built in a style of its own (NAME_STYLES: a start, sometimes a middle, an ending), so a press of
+   Regenerate can turn up a Latin-sounding republic, a Nordic holm, an English dale, a Slavic, Iberian or desert name. Every
+   name passes nameOk: five to eleven letters, no three consonants together but the easy pairs (nd, st, th…), no doubled
+   consonant but ll, nn, rr and ss, no three vowels together, no v before a consonant, no stutter (arar, eshesh). Before then the doubled-consonant
+   test also caught "oo", so Estmoor and Eldermoor never came up. */
 const NAME_PARTS={a:['Ar','Bel','Cor','Dar','El','Est','Fal','Gal','Hal','Is','Kes','Lun','Mar','Nor','Os','Pal','Quel','Ros','Sel','Tir','Val','Ves','Al','Bran','Cal','Dor','Hel','Mor','Tor','Ver','Sor','Lis','Gar','Thal','Wen'],b:['','','','an','en','in','ar','er','or','al','el','ov','am','ev','iv','ad'],c:['ia','ania','avia','oria','ova','ara','enna','alia','ica','mark','moor','vale','dal','heim','burg','land','ford','stan','und','mere','hold','wick']};
+const NAME_STYLES=[
+  {k:'latin',w:3,s:['Al','Am','Ar','Ast','Bal','Bel','Cal','Cas','Cor','Dal','Del','Dor','El','Es','Fal','Fer','Gal','Gil','Hal','Il','Is','Lan','Lor','Lu','Mal','Mar','Mir','Mon','Nal','Ner','Or','Pal','Quel','Rav','Rom','Sal','San','Ser','Sol','Tar','Tes','Tor','Val','Vel','Ver','Vin','Zar','Zel'],
+   m:['','','','a','e','i','o','an','en','ar','er','or','av','ev'],e:['ia','oria','aria','ara','ora','essa','ella','enza','ina','ine','ira','anda','anta','era','is','aris','avel','andel','ena','ane','antis','ossa','ura','eth']},
+  {k:'nordic',w:2,s:['Ald','Ask','Dal','Eld','Esk','Fjall','Gard','Hald','Hjal','Is','Jar','Kald','Kjell','Lod','Mard','Nor','Ost','Rim','Rusk','Skal','Skar','Sund','Svald','Tind','Torm','Ulf','Varg','Vest','Hel','Ger','Sig','Bryn'],
+   m:['','','','e','a','en','er','ar'],e:['heim','holm','mark','vik','gard','lund','stad','sund','dal','berg','land','by','strand']},
+  {k:'english',w:2,s:['Ash','Amber','Barrow','Black','Bracken','Briar','Candle','Cinder','Crag','Crow','Dun','Dove','East','Elder','Ember','Fallow','Farrow','Fen','Fox','Glen','Gray','Green','Gull','Hallow','Harrow','Heron','Ivor','Lark','Low','Mallow','Marrow','Meadow','Mist','Oak','Pine','Rain','Raven','Red','Ridge','Rowan','Sable','Sedge','Shale','Silver','Sparrow','Star','Still','Stone','Tallow','Thistle','Timber','Under','Weald','Wend','West','Wild','Willow','Wolven','Yew','Wren'],
+   m:[''],e:['mere','dale','hold','hallow','wold','haven','wick','fen','mark','holt','ford','field','gate','moor','well','ton','combe','crest']},
+  {k:'slavic',w:1,s:['Bel','Bor','Czer','Dra','Dre','Gor','Kal','Kaz','Kras','Les','Lud','Mil','Mor','Nov','Pel','Rad','Rod','Sev','Stav','Svet','Tar','Tom','Vel','Vol','Yar','Zal','Zel','Zor','Zven'],
+   m:['','a','o','i','e','en','in','ar','ov'],e:['ova','ava','ina','ena','ka','ska','anka','enka','ira','esna','ara','ana','ograd','ovar','ania']},
+  {k:'iberian',w:1,s:['Al','Alc','Alm','And','Bar','Bel','Car','Cas','Cord','Est','Fuen','Gal','Lor','Mar','Mont','Nav','Ner','Pal','Per','Port','Rio','Sant','Ser','Sol','Tor','Val','Ver','Zam'],
+   m:['','a','e','o','av','er','en'],e:['ada','era','ela','ella','ora','oza','anza','enza','al','ena','ana','asca','ira','illa','eda','aro']},
+  {k:'desert',w:1,s:['Akh','Am','Az','Bask','Dhal','Esh','Ghaz','Ish','Jhan','Kald','Kham','Kesh','Mar','Nad','Qad','Rah','Sah','Sam','Shar','Tah','Tam','Taz','Ush','Zaf','Zahr','Zanz'],
+   m:['','','a','i','ar','an','ir'],e:['ara','ira','ar','an','in','andar','arra','ur','ah','azir','arind','abad','esh']},
+  {k:'classic',w:1}
+];
+const NAME_W=NAME_STYLES.reduce((s,x)=>s+x.w,0);
+/* the rules every name meets (see above) */
+function nameOk(nm){
+  return !(nm.length<5||nm.length>11||/[^aeiou]{3}/i.test(nm.replace(/(nd|rk|rg|ld|st|nt|rd|th|ck|ll|nn|rr)/gi,'x'))||/([bcdfghjkmpqtvwxyz])\1/i.test(nm)||/[aeiou]{3}/i.test(nm)||/v[^aeiou]/i.test(nm)||/([a-z]{2,3})\1/i.test(nm));
+}
+/* one name built in a style: k picks it (by its weight when none is given) */
+function nameStyled(k,rand){
+  const R=rand||Math.random,pk=a=>a[Math.floor(R()*a.length)];
+  let st=k?NAME_STYLES.find(x=>x.k===k):null;if(!st){let x=R()*NAME_W;for(const y of NAME_STYLES){x-=y.w;if(x<0){st=y;break;}}st=st||NAME_STYLES[0];}
+  const join=(a,b)=>/[aeiou]$/i.test(a)&&/^[aeiou]/i.test(b)?a.slice(0,-1)+b:a+b;
+  let nm;
+  if(st.k==='classic'){const P=NAME_PARTS;nm=join(pk(P.a)+pk(P.b),pk(P.c));}
+  else nm=join(join(pk(st.s),pk(st.m)),pk(st.e));
+  nm=nm.replace(/(.)\1\1/gi,'$1$1');
+  return nm.charAt(0).toUpperCase()+nm.slice(1).toLowerCase();
+}
 function nameIdea(cur){
   const taken=new Set();try{for(const x of allNations())taken.add(x.n.name.toLowerCase());}catch(e){}
+  try{for(const x of NPC_NATIONS)taken.add(String(x.name).toLowerCase());}catch(e){}
   if(cur)taken.add(String(cur).toLowerCase());
-  for(let k=0;k<60;k++){
-    let nm;
-    if(Math.random()<0.3)nm=NAME_IDEAS[Math.floor(Math.random()*NAME_IDEAS.length)];
-    else{const P=NAME_PARTS,pk=a=>a[Math.floor(Math.random()*a.length)];let r=pk(P.a)+pk(P.b);const c=pk(P.c);
-      if(/[aeiou]$/i.test(r)&&/^[aeiou]/i.test(c))r=r.slice(0,-1);
-      nm=(r+c).replace(/(.)\1\1/gi,'$1$1');nm=nm.charAt(0).toUpperCase()+nm.slice(1).toLowerCase();}
-    if(nm.length<5||nm.length>11||/[^aeiou]{3}/i.test(nm.replace(/(nd|rk|rg|ld|st|nt|rd|th|ck|ll|nn|rr)/gi,'x'))||/([b-df-hj-km-qtv-z])\1/i.test(nm)||/v[^aeiou]/i.test(nm)||taken.has(nm.toLowerCase()))continue;
+  for(let k=0;k<80;k++){
+    const nm=Math.random()<0.7?NAME_IDEAS[Math.floor(Math.random()*NAME_IDEAS.length)]:nameStyled();
+    if(!nameOk(nm)||taken.has(nm.toLowerCase()))continue;
     return nm;
   }
   return NAME_IDEAS.find(x=>!taken.has(x.toLowerCase()))||NAME_IDEAS[0];
 }
+/* Regenerate draws a type of state too, unless the visitor picked one (ptAuto false): the common ones more often */
+const PT_DRAW=[['Republic',6],['Kingdom',4],['Commonwealth',2],['Federation',2],['Grand Duchy',1.5],['Principality',1.5],['Free Land',1],['Empire',1],['Democratic Republic',1],['People’s Republic',1],['Most Serene Republic',1],['Dominion',1],['Confederacy',1],['Sultanate',1],['Queendom',1],['Holy Empire',0.5],['United States',0.5],['Protectorate',0.5],['Theocracy',0.5],['Borough',0.5],['Colony',0.5]];
+function ptDraw(cur,rand){const R=rand||Math.random,L=PT_DRAW.filter(p=>p[0]!==cur&&PRETITLES.includes(p[0])),W=L.reduce((s,p)=>s+p[1],0);let x=R()*W;for(const p of L){x-=p[1];if(x<0)return p[0];}return L[0]?L[0][0]:'Republic';}
 
 /* clicks for the pieces above */
 document.addEventListener('click',e=>{
@@ -52838,7 +52917,8 @@ const SEA_LINK=12,SEA_NEAR=2,SEA_MEMO=new WeakMap();
 function seaShips(T,i,now){
   const x=T.list[i],out=[];if(!x||x.npc||!Array.isArray(x.n.infra))return out;
   const hb=c=>cityList(x.n).some(ct=>ct.c===c&&(ct.b||[]).some(b=>b.k==='harbour'&&b.d<=now));
-  for(const r of x.n.infra)if(r&&r.k==='sea'&&r.reg===REG.id&&r.d<=now&&T.owner[r.a]===i&&T.owner[r.b]===i&&MAP.T[r.a]>=2&&MAP.T[r.b]>=2&&hb(r.a))out.push([r.a,r.b]);
+  /* a finished sea tunnel joins its two shores as a shipping connection does, harbour or not */
+  for(const r of x.n.infra)if(r&&(r.k==='sea'||r.k==='tunnel')&&r.reg===REG.id&&r.d<=now&&T.owner[r.a]===i&&T.owner[r.b]===i&&MAP.T[r.a]>=2&&MAP.T[r.b]>=2&&(r.k==='tunnel'||hb(r.a)))out.push([r.a,r.b]);
   return out;
 }
 function seaMemo(T,i){let m=SEA_MEMO.get(T);if(!m)SEA_MEMO.set(T,m=new Map());let e=m.get(i);if(!e)m.set(i,e={});return e;}
@@ -53459,7 +53539,7 @@ function prvView(now){
     <p class="hint prv-sum">${live.length} ${esc(live.length===1?t1:t2)}, ${esc(cpFmt(N.pop))} people in all: each ${esc(t1)} counts the people of its cities and its share of the countryside, by hexes and what they yield, so together they add up to the nation.</p></section>
   <section class="section prv-how"><h2 class="h2">How ${esc(t2)} work</h2>
     <p><b>Borders.</b> A ${esc(t1)} holds the hexes nearest its seat through your own land. Move single hexes across a border, found a new ${esc(t1)} on any hex, move a seat, or merge two that touch. A merger moves no border: the ${esc(t1)} that remains keeps the other’s seat as an old seat (a small dot while editing) until you remove it from its panel. You may have one ${esc(t1)} for every ${PRV_PER} hexes, up to ${PRV_MAXL}, and each keeps at least ${PRV_MIN} hexes (an island of one hex may be a ${esc(t1)} on its own). A move that would cut a ${esc(t1)} in two is refused: they stay in one piece. Land you gain joins the nearest one; land you lose leaves. If a seat falls in war, it moves to the nearest hex you still hold.</p>
-    <p><b>Across the sea.</b> A strait of up to ${SEA_LINK} sea hexes does not cut a ${esc(t1)}, and neither does a finished shipping connection between two of your cities: hexes on either side count as touching, so you can move them across and merge the ${esc(t2)} on both shores. Whole islands are free to belong to any ${esc(t1)}, however far away: use <b>Move islands</b> while editing to move one in a single step.</p>
+    <p><b>Across the sea.</b> A strait of up to ${SEA_LINK} sea hexes does not cut a ${esc(t1)}, and neither does a finished shipping connection between two of your cities or a sea tunnel of yours: hexes on either side count as touching, so you can move them across and merge the ${esc(t2)} on both shores. Whole islands are free to belong to any ${esc(t1)}, however far away: use <b>Move islands</b> while editing to move one in a single step.</p>
     <p><b>Governors.</b> Each has two traits. A trait works in proportion to its ${esc(t1)}’s share of your people, so a governor of a third of the nation has a third of the full effect (a Farmer’s food comes from the ${esc(t1)}’s own land). Replacing a governor in office costs the others 4 loyalty. Loyalty drifts towards a level set by autonomy, the governor’s traits, national happiness and whether the ${esc(t1)} is richer than average. Below 25 a governor is disloyal: their traits count half, and the bell will tell you.</p>
     <p><b>Councils</b> are optional: a Treasurer adds revenue, a Constable fights crime, a Planner speeds building, each by their skill. Dismissing one costs the governor 3 loyalty.</p>
     <p><b>Autonomy</b> runs from Centralised to Home Rule. Each step adds local happiness and civil rights and makes the governor more loyal, but costs economy and building speed. Raising it pleases the governor; lowering it costs 8 loyalty a step.</p>
@@ -62333,7 +62413,7 @@ function rgnPeekHTML(x,now){
   if(!x.me&&!OBS&&S.nation){
     if(S.mode==='world')acts.push(`<button type="button" class="btn ghost sm" data-act="dm-open" data-id="${esc(x.id)}">Send a letter</button>`);
     acts.push(`<button type="button" class="btn ghost sm" data-act="trade-go" data-id="${esc(x.id)}">Propose a trade</button>`);
-    if(S.mode==='world'){try{const T=territory();if(jvNeighbours(T).some(y=>y.id===x.id))acts.push(`<button type="button" class="btn ghost sm" data-act="jv-go" data-id="${esc(x.id)}">Propose a joint venture</button>`);}catch(e){}}
+    if(S.mode==='world'){try{const T=territory();if(jvPartners(T).some(y=>y.id===x.id))acts.push(`<button type="button" class="btn ghost sm" data-act="jv-go" data-id="${esc(x.id)}">Propose a joint venture</button>`);}catch(e){}}
     if(L){try{const a=asmA(S.nation),on=!!(a&&a.e&&a.e.some(e=>e.i===x.id&&!e.w));
       if(asmMemberAt(S.nation,now)&&L.mem)acts.push(on?`<button type="button" class="btn sm" data-act="asm-unend" data-id="${esc(x.id)}" aria-pressed="true">Endorsed · withdraw</button>`:`<button type="button" class="btn ghost sm" data-act="asm-end" data-id="${esc(x.id)}" aria-pressed="false">Endorse for Delegate</button>`);}catch(e){}}
   }
@@ -63110,6 +63190,7 @@ function hmRegen(){
   const d=S.draft;if(!d)return;
   d.fs=1+Math.floor(Math.random()*2147483646);
   if(!hmLockedN(d)){d.name=nameIdea(d.name);d.nmAuto=true;d.lockN=undefined;if(!d.demonymTouched)d.demonym=demonymOf(d.name);}
+  if(d.ptAuto!==false)d.pretitle=ptDraw(d.pretitle);
   if(!d.lockF){const cur=JSON.stringify(d.flag);if(!d.fa||cur===d.fa){d.flag=clone(DEF_FLAG);d.fa='';}}
   d.answers=d.answers.map(()=>Math.floor(Math.random()*3));
   HM.regen=(HM.regen||0)+1;HM.spin=Date.now();
@@ -64133,6 +64214,7 @@ document.addEventListener('input',e=>{
     S.draft[field]=el.value;
     if(field==='name'){S.foundErr='';S.draft.nmAuto=false;if(!S.draft.demonymTouched){S.draft.demonym=demonymOf(el.value);const dm=document.getElementById('d-demonym');if(dm)dm.value=S.draft.demonym;}}
     if(field==='demonym')S.draft.demonymTouched=true;
+    if(field==='pretitle')S.draft.ptAuto=false;
     if(el.tagName==='SELECT')updatePreview();else updatePreviewSoon();
   }else if(scope==='s'&&S.settings){
     if(field==='ptsel'){if(el.value==='__custom'){S.settings.ptCustom=true;if(PRETITLES.includes(S.settings.pretitle))S.settings.pretitle='';render();const c=document.getElementById('s-pretitle');if(c)c.focus();}else{S.settings.ptCustom=false;S.settings.pretitle=el.value;render();}return;}
@@ -68079,9 +68161,15 @@ ppViewOpen=(f=>function(id){const r=f.apply(this,arguments);nxWant(id);return r;
 
 /* ───────── map development: city reach, transport and private expansion plans ───────── */
 const MP_CITY_GROW=2,MP_CITY_MAX=3,MP_SEA_REACH=14,MP_PLAN_MAX=48,MP_NET_MAX=120;
-const MP_TYPES={road:{n:'Road',cost:{timber:2,goods:1},mins:15,bonus:0.04},rail:{n:'Railway',cost:{timber:2,iron:3,goods:2},mins:30,bonus:0.10},sea:{n:'Shipping connection',cost:{timber:3,goods:2,oil:1},mins:20,bonus:0.06},bridge:{n:'Bridge',cost:{iron:18,timber:14,goods:10},mins:180,bonus:0.08}};
+const MP_TYPES={road:{n:'Road',cost:{timber:2,goods:1},mins:15,bonus:0.04},rail:{n:'Railway',cost:{timber:2,iron:3,goods:2},mins:30,bonus:0.10},sea:{n:'Shipping connection',cost:{timber:3,goods:2,oil:1},mins:20,bonus:0.06},bridge:{n:'Bridge',cost:{iron:18,timber:14,goods:10},mins:180,bonus:0.08},tunnel:{n:'Sea tunnel',cost:{iron:50,goods:30,oil:15,timber:20},mins:360,bonus:0.12}};
 /* Bridges connect owned land up to MP_BRIDGE steps apart, across land or water. */
-const MP_BRIDGE=3,MP_SHIP_REACH=10,MP_WET=k=>k==='sea'||k==='bridge';
+const MP_BRIDGE=3,MP_SHIP_REACH=10,MP_WET=k=>k==='sea'||k==='bridge'||k==='tunnel';
+/* sea tunnels (29 November 2026, the owner's): bored under at most MP_TUNNEL hexes of water, and nothing but water, between
+   two hexes of the nation's own land, at a high price a hex. As with a bridge, neither end needs a city, a city at either
+   end counts as on it (mpLiveCells gives its two ends), and it works while the nation holds both ends: what happens on the
+   water above does not matter. A longer one, built with another nation, is a joint venture (JV_RULES.tunnel). */
+const MP_TUNNEL=6,MP_HEXEND=k=>k==='bridge'||k==='tunnel';
+const mpWetBy=c=>{for(let d=0;d<6;d++){const v=MAP.nbr[c*6+d];if(v>=0&&MAP.T[v]<2)return true;}return false;};
 /* railways (2026-11-22, the owner's food, timber and iron sinks): a railway's sleepers cost timber as well as its iron
    rails, an old road can be relaid as a railway for MP_RAIL_UP a hex (its roadbed is already paid for), and every hex
    of working track takes MP_RAIL_IRON iron a day to keep up (building upkeep, shown on a line of its own) */
@@ -68116,6 +68204,16 @@ function mpBridgePath(T,hi,a,b){
   for(let i=0;i<q.length;i++){const [c,dist]=q[i];if(dist>=MP_BRIDGE)continue;
     for(let d=0;d<6;d++){const v=MAP.nbr[c*6+d];if(v<0||prev.has(v)||(MAP.T[v]>=2&&T.owner[v]!==hi))continue;prev.set(v,c);
       if(v===b){const path=[v];while(path[0]!==a)path.unshift(prev.get(path[0]));return path;}q.push([v,dist+1]);}}
+  return null;
+}
+/* Shortest sea tunnel between two owned land hexes: under water the whole way, at least one hex of it and MP_TUNNEL at most. */
+function mpTunnelPath(T,hi,a,b){
+  if(!mpCell(a)||!mpCell(b)||a===b||hexDist(a,b)>MP_TUNNEL+1||MAP.T[a]<2||MAP.T[b]<2||T.owner[a]!==hi||T.owner[b]!==hi)return null;
+  const prev=new Map([[a,-1]]),q=[[a,0]];
+  for(let i=0;i<q.length;i++){const [c,wet]=q[i];
+    for(let d=0;d<6;d++){const v=MAP.nbr[c*6+d];if(v<0||prev.has(v))continue;
+      if(v===b){if(!wet)continue;prev.set(v,c);const path=[v];while(path[0]!==a)path.unshift(prev.get(path[0]));return path;}
+      if(MAP.T[v]>=2||wet>=MP_TUNNEL)continue;prev.set(v,c);q.push([v,wet+1]);}}
   return null;
 }
 const MP_SEA_CACHE=new Map();
@@ -68162,7 +68260,7 @@ function mpClaimSequence(T,input){
   }return {cells,blocked,cost:cells.length};
 }
 function mpRouteShape(r){
-  if(!r||!Object.hasOwn(MP_TYPES,r.k)||typeof r.id!=='string'||r.id.length>60||!mpCell(r.a)||!mpCell(r.b)||r.a===r.b||!Array.isArray(r.path)||r.path.length<2||r.path.length>(r.k==='sea'?MP_SEA_REACH+1:r.k==='bridge'?MP_BRIDGE+1:65))return null;
+  if(!r||!Object.hasOwn(MP_TYPES,r.k)||typeof r.id!=='string'||r.id.length>60||!mpCell(r.a)||!mpCell(r.b)||r.a===r.b||!Array.isArray(r.path)||r.path.length<2||r.path.length>(r.k==='sea'?MP_SEA_REACH+1:r.k==='bridge'?MP_BRIDGE+1:r.k==='tunnel'?MP_TUNNEL+2:65)||(r.k==='tunnel'&&r.path.length<3))return null;
   if(r.path[0]!==r.a||r.path.at(-1)!==r.b||!r.path.every(mpCell)||new Set(r.path).size!==r.path.length||r.path.some((c,i)=>i&&!mpAdjacent(r.path[i-1],c)))return null;
   if(!Number.isFinite(r.t)||r.t<=0||!Number.isFinite(r.d)||r.d<r.t+(r.path.length-1)*MP_TYPES[r.k].mins*60000||r.d-r.t>7*DAY||!REG_BY_ID[r.reg])return null;
   return {id:r.id,k:r.k,a:r.a,b:r.b,path:r.path.slice(),t:r.t,d:r.d,reg:r.reg};
@@ -68170,9 +68268,10 @@ function mpRouteShape(r){
 function mpRouteStatus(r,T,hi,byCell,now=Date.now()){
   if(!r||hi===undefined)return 'Unavailable';const own=T.list[hi],a=byCell.get(r.a);
   if(r.reg!==REG.id||r.reg!==own.n.reg)return 'In another region';
-  if(r.k!=='bridge'&&(!a||!a.active||a.hi!==hi))return 'Origin city lost';
+  if(!MP_HEXEND(r.k)&&(!a||!a.active||a.hi!==hi))return 'Origin city lost';
   if(r.k==='rail'&&!a.done.includes('rail'))return 'Needs its railway station';
   if(r.k==='sea'&&!a.done.includes('harbour'))return 'Needs its harbour';
+  if(r.k==='tunnel'){const ok=c=>MAP.T[c]>=2&&T.owner[c]===hi;return !ok(r.a)||!ok(r.b)?'Connection cut':r.d>now?'Under construction':'Active';}
   if(r.k==='bridge'){if(r.path.some((c,i)=>i>0&&i<r.path.length-1?MAP.T[c]>=2&&T.owner[c]!==hi:MAP.T[c]<2||T.owner[c]!==hi))return 'Connection cut';return r.d>now?'Under construction':'Active';}
   if(r.path.some((c,i)=>r.k==='sea'&&i>0&&i<r.path.length-1?MAP.T[c]>=2:MAP.T[c]<2||T.owner[c]!==hi))return r.k!=='sea'&&mpLiveCells(r,T,hi).length>1?(r.d>now?'Under construction':'Partly cut'):'Connection cut';
   return r.d>now?'Under construction':'Active';
@@ -68182,6 +68281,7 @@ function mpRouteStatus(r,T,hi,byCell,now=Date.now()){
 function mpLiveCells(r,T,hi){
   const P=r&&Array.isArray(r.path)?r.path:[],ok=c=>MAP.T[c]>=2&&T.owner[c]===hi;
   if(r.k==='bridge')return P.length&&P.every((c,i)=>i===0||i===P.length-1?ok(c):MAP.T[c]<2||T.owner[c]===hi)?[P[0],P[P.length-1]]:[];
+  if(r.k==='tunnel')return P.length>2&&ok(P[0])&&ok(P[P.length-1])?[P[0],P[P.length-1]]:[];
   if(r.k==='sea')return P.length&&P.every((c,i)=>i===0||i===P.length-1?ok(c):MAP.T[c]<2)?[P[0],P[P.length-1]]:[];
   let i=0;while(i<P.length&&ok(P[i]))i++;if(i===P.length)return P.slice();
   let j=P.length;while(j>i&&ok(P[j-1]))j--;
@@ -68210,13 +68310,14 @@ function mpNetworkBonuses(T,all,agg,now){
 function mpRoutePreview(T,k,a,b){
   const hi=T.byId[myId()],ct=cityState(T).byCell.get(a),type=MP_TYPES[k];
   if(!type||hi===undefined)return {why:'Choose a valid connection.'};
-  if(k==='bridge'?( !mpCell(a)||T.owner[a]!==hi||MAP.T[a]<2):(!ct||!ct.active||ct.hi!==hi))return {why:k==='bridge'?'Choose an origin on land you hold.':'Choose one of your cities as the origin.'};
+  if(MP_HEXEND(k)?( !mpCell(a)||T.owner[a]!==hi||MAP.T[a]<2):(!ct||!ct.active||ct.hi!==hi))return {why:MP_HEXEND(k)?'Choose an origin on land you hold.':'Choose one of your cities as the origin.'};
   if(!mpCell(b)||T.owner[b]!==hi||MAP.T[b]<2)return {why:'Choose a destination on land you hold.'};
   if(k==='rail'&&!ct.done.includes('rail'))return {why:'Complete a Railway Station in the origin city first.'};
   if(k==='sea'&&!ct.done.includes('harbour'))return {why:'Complete a coastal Harbour in the origin city first.'};
   if(k==='bridge'&&hexDist(a,b)>MP_BRIDGE)return {why:`A bridge can reach at most ${MP_BRIDGE} hexes away.`};
-  const path=k==='sea'?mpSeaReach(a,MP_SHIP_REACH).get(b):k==='bridge'?mpBridgePath(T,hi,a,b):mpLandPath(T,hi,a,b);
-  if(!path)return {why:k==='bridge'?'No bridge route connects these hexes within 3 steps.':k==='sea'?'No water route reaches that coast within 10 steps.':'No route through your own land connects these locations (maximum 64 steps).'};
+  if(k==='tunnel'&&hexDist(a,b)>MP_TUNNEL+1)return {why:`A sea tunnel runs under at most ${MP_TUNNEL} hexes of water, so it reaches at most ${MP_TUNNEL+1} hexes away.`};
+  const path=k==='sea'?mpSeaReach(a,MP_SHIP_REACH).get(b):k==='bridge'?mpBridgePath(T,hi,a,b):k==='tunnel'?mpTunnelPath(T,hi,a,b):mpLandPath(T,hi,a,b);
+  if(!path)return {why:k==='tunnel'?`No sea tunnel joins these hexes: it must run under water the whole way, ${MP_TUNNEL} hexes of it at most.`:k==='bridge'?'No bridge route connects these hexes within 3 steps.':k==='sea'?'No water route reaches that coast within 10 steps.':'No route through your own land connects these locations (maximum 64 steps).'};
   if((S.nation.infra||[]).some(r=>r.k===k&&((r.a===a&&r.b===b)||(r.a===b&&r.b===a))))return {why:'That connection already exists.'};
   const steps=path.length-1,cost=Object.fromEntries(Object.entries(type.cost).map(([r,v])=>[r,v*steps]));
   return {path,cost,ms:steps*type.mins*60000,steps,ct,type};
@@ -68251,10 +68352,10 @@ function mpPlanHTML(T){
 function mpTransportHTML(T){
   const hi=T.byId[myId()],CS=cityState(T),cities=CS.all.filter(c=>c.active&&c.hi===hi),kind=S.mpKind||'road';
   const preview=S.mpFrom!=null&&S.mpTo!=null?mpRoutePreview(T,kind,S.mpFrom,S.mpTo):null,stock=stockNow(S.nation,Date.now());
-  const origins=kind==='bridge'?[...T.owner.keys()].filter(c=>T.owner[c]===hi&&MAP.T[c]>=2):cities.map(c=>c.c);
-  const destinations=S.mpFrom==null?[]:[...T.owner.keys()].filter(c=>T.owner[c]===hi&&MAP.T[c]>=2&&c!==S.mpFrom).sort((a,b)=>hexDist(S.mpFrom,a)-hexDist(S.mpFrom,b)||a-b);
-  const rows=(S.nation.infra||[]).map(r=>{const status=mpRouteStatus(r,T,hi,CS.byCell),ct=CS.byCell.get(r.a),dest=CS.byCell.get(r.b);return `<li><div><b>${esc(MP_TYPES[r.k]?.n||'Connection')}</b><span>${esc(ct?.nm||(r.k==='bridge'?terrName(r.a):'Former city'))} → ${esc(dest?.nm||terrName(r.b))}</span><span class="hint">${esc(status)}${status==='Under construction'?' · '+fmtDur(r.d-Date.now())+' left':''}</span>${typeof mpRailUpHTML==='function'?mpRailUpHTML(r,status,T,CS,stock):''}</div>${S.mpRemove===r.id?`<span><span class="hint">Remove without refund?</span><button class="btn danger small-btn" data-act="mp-net-remove-confirm" data-id="${esc(r.id)}">Remove connection</button><button class="linkish small" data-act="mp-net-keep">Keep</button></span>`:`<button class="linkish small" data-act="mp-net-remove" data-id="${esc(r.id)}" aria-label="Remove this connection">Remove</button>`}</li>`;}).join('');
-  return `<section class="mp-tool"><h2 class="mp-h">Transport networks</h2>${c3Strip(S.nation,Date.now(),{compact:true,need:preview&&!preview.why?preview.cost:null})}<p>Choose an origin and destination on land you hold. Bridges can cross land or water for up to three steps; other connections start at a city. Roads and railways follow your land; shipping crosses water from a harbour.</p><label class="lbl" for="mp-net-kind">Connection</label><select class="input" id="mp-net-kind">${Object.entries(MP_TYPES).map(([k,t])=>`<option value="${k}"${k===kind?' selected':''}>${t.n}</option>`).join('')}</select><label class="lbl" for="mp-net-from">Origin</label><select class="input" id="mp-net-from"><option value="">Select an origin…</option>${origins.map(c=>`<option value="${c}"${c===S.mpFrom?' selected':''}>${esc(CS.byCell.get(c)?.nm||terrName(c))}</option>`).join('')}</select>${S.mpFrom!=null?`<label class="lbl" for="mp-net-to">Destination</label><select class="input" id="mp-net-to"><option value="">Select on the map or choose here…</option>${destinations.map(c=>{const city=CS.byCell.get(c);return `<option value="${c}"${c===S.mpTo?' selected':''}>${esc(city?.nm||terrName(c))} · ${hexDist(S.mpFrom,c)} hexes ${esc(compass(S.mpFrom,c))}</option>`;}).join('')}</select>`:''}<p class="hint">${S.mpFrom==null?kind==='bridge'?'Or select an owned origin hex directly on the map.':'Or select your origin city directly on the map.':S.mpTo==null?'Now select an owned destination hex.':'Select a different destination on the map to adjust the route.'}</p>${preview?(preview.why?`<p class="err">${esc(preview.why)}</p>`:`<dl class="mp-dl"><div><dt>Route</dt><dd>${preview.steps} steps</dd></div><div><dt>Materials</dt><dd>${esc(costText(preview.cost))}</dd></div><div><dt>Construction</dt><dd>${fmtDur(preview.ms)}</dd></div><div><dt>Local production</dt><dd>+${Math.round(preview.type.bonus*100)}% once complete</dd></div>${kind==='rail'?`<div><dt>Upkeep</dt><dd>${fmtAmt(MP_RAIL_IRON*preview.path.length)} iron a day</dd></div>`:''}</dl>${uxCostRequirements(preview.cost,stock)}<button class="btn" data-act="mp-net-build"${lacking(preview.cost,stock).length?' disabled':''}>Build connection</button>${lacking(preview.cost,stock).length?`<p class="err">Need ${esc(list(lacking(preview.cost,stock)))}.</p>`:''}`):''}<p class="hint">Each connected city's local resource output gains 4% by road, 10% by railway, or 6% by ship, including worked land and completed production buildings. Only its best connection counts. Supply adds 2% army strength per connected city, capped at 6%. A railway needs its origin's completed Railway Station, and every hex of working track takes ${fmtAmt(MP_RAIL_IRON)} iron a day to keep up; a road from a city with a station can be relaid as a railway. Shipping needs a completed Harbour and a water route of at most 10 steps. Connections stop working if cut or their required building is lost. Removing one gives no material refund.</p><ul class="mp-net-list">${rows||'<li>No connections built yet.</li>'}</ul></section>`;
+  const origins=MP_HEXEND(kind)?[...T.owner.keys()].filter(c=>T.owner[c]===hi&&MAP.T[c]>=2&&(kind!=='tunnel'||mpWetBy(c))):cities.map(c=>c.c);
+  const destinations=S.mpFrom==null?[]:[...T.owner.keys()].filter(c=>T.owner[c]===hi&&MAP.T[c]>=2&&c!==S.mpFrom&&(kind!=='tunnel'||(hexDist(S.mpFrom,c)<=MP_TUNNEL+1&&mpWetBy(c)))).sort((a,b)=>hexDist(S.mpFrom,a)-hexDist(S.mpFrom,b)||a-b);
+  const rows=(S.nation.infra||[]).map(r=>{const status=mpRouteStatus(r,T,hi,CS.byCell),ct=CS.byCell.get(r.a),dest=CS.byCell.get(r.b);return `<li><div><b>${esc(MP_TYPES[r.k]?.n||'Connection')}</b><span>${esc(ct?.nm||(MP_HEXEND(r.k)?terrName(r.a):'Former city'))} → ${esc(dest?.nm||terrName(r.b))}</span><span class="hint">${esc(status)}${status==='Under construction'?' · '+fmtDur(r.d-Date.now())+' left':''}</span>${typeof mpRailUpHTML==='function'?mpRailUpHTML(r,status,T,CS,stock):''}</div>${S.mpRemove===r.id?`<span><span class="hint">Remove without refund?</span><button class="btn danger small-btn" data-act="mp-net-remove-confirm" data-id="${esc(r.id)}">Remove connection</button><button class="linkish small" data-act="mp-net-keep">Keep</button></span>`:`<button class="linkish small" data-act="mp-net-remove" data-id="${esc(r.id)}" aria-label="Remove this connection">Remove</button>`}</li>`;}).join('');
+  return `<section class="mp-tool"><h2 class="mp-h">Transport networks</h2>${c3Strip(S.nation,Date.now(),{compact:true,need:preview&&!preview.why?preview.cost:null})}<p>Choose an origin and destination on land you hold. Bridges can cross land or water for up to three steps, and sea tunnels run under up to ${MP_TUNNEL} hexes of water; other connections start at a city. Roads and railways follow your land; shipping crosses water from a harbour.</p><label class="lbl" for="mp-net-kind">Connection</label><select class="input" id="mp-net-kind">${Object.entries(MP_TYPES).map(([k,t])=>`<option value="${k}"${k===kind?' selected':''}>${t.n}</option>`).join('')}</select><label class="lbl" for="mp-net-from">Origin</label><select class="input" id="mp-net-from"><option value="">Select an origin…</option>${origins.map(c=>`<option value="${c}"${c===S.mpFrom?' selected':''}>${esc(CS.byCell.get(c)?.nm||terrName(c))}</option>`).join('')}</select>${S.mpFrom!=null?`<label class="lbl" for="mp-net-to">Destination</label><select class="input" id="mp-net-to"><option value="">Select on the map or choose here…</option>${destinations.map(c=>{const city=CS.byCell.get(c);return `<option value="${c}"${c===S.mpTo?' selected':''}>${esc(city?.nm||terrName(c))} · ${hexDist(S.mpFrom,c)} hexes ${esc(compass(S.mpFrom,c))}</option>`;}).join('')}</select>`:''}<p class="hint">${S.mpFrom==null?MP_HEXEND(kind)?'Or select an owned origin hex directly on the map.':'Or select your origin city directly on the map.':S.mpTo==null?'Now select an owned destination hex.':'Select a different destination on the map to adjust the route.'}</p>${preview?(preview.why?`<p class="err">${esc(preview.why)}</p>`:`<dl class="mp-dl"><div><dt>Route</dt><dd>${preview.steps} steps</dd></div><div><dt>Materials</dt><dd>${esc(costText(preview.cost))}</dd></div><div><dt>Construction</dt><dd>${fmtDur(preview.ms)}</dd></div><div><dt>Local production</dt><dd>+${Math.round(preview.type.bonus*100)}% once complete</dd></div>${kind==='rail'?`<div><dt>Upkeep</dt><dd>${fmtAmt(MP_RAIL_IRON*preview.path.length)} iron a day</dd></div>`:''}</dl>${uxCostRequirements(preview.cost,stock)}<button class="btn" data-act="mp-net-build"${lacking(preview.cost,stock).length?' disabled':''}>Build connection</button>${lacking(preview.cost,stock).length?`<p class="err">Need ${esc(list(lacking(preview.cost,stock)))}.</p>`:''}`):''}<p class="hint">Each connected city's local resource output gains 4% by road, 10% by railway, 6% by ship, 8% by bridge or 12% by sea tunnel, including worked land and completed production buildings. Only its best connection counts. Supply adds 2% army strength per connected city, capped at 6%. A railway needs its origin's completed Railway Station, and every hex of working track takes ${fmtAmt(MP_RAIL_IRON)} iron a day to keep up; a road from a city with a station can be relaid as a railway. Shipping needs a completed Harbour and a water route of at most 10 steps. A sea tunnel joins two hexes of your land under at most ${MP_TUNNEL} hexes of water, and costs a great deal for every hex it runs. Connections stop working if cut or their required building is lost. Removing one gives no material refund.</p><ul class="mp-net-list">${rows||'<li>No connections built yet.</li>'}</ul></section>`;
 }
 MAP_PANEL_TOP.unshift(()=>{
   if(!S.nation||cellOf(S.nation.loc)<0)return '';const T=territory();
@@ -68270,10 +68371,10 @@ MAP_PANEL.push(ctx=>{if(ctx.cell==null)return '';const T=territory(),ct=cityStat
 function mpRoutesHereHTML(cell,T){
   if(!mapOpt('mp-networks',true))return '';const CS=cityState(T),rows=[];
   T.list.forEach((x,hi)=>{if(x.npc)return;for(const raw of (Array.isArray(x.n.infra)?x.n.infra:[]).slice(0,MP_NET_MAX)){const r=mpRouteShape(raw);if(!r||r.reg!==REG.id||!r.path.includes(cell))continue;
-    if(MP_WET(r.k)&&cell!==r.a&&cell!==r.b)continue;
+    const under=r.k==='tunnel'&&cell!==r.a&&cell!==r.b;if(MP_WET(r.k)&&cell!==r.a&&cell!==r.b&&!under)continue;
     const st=mpRouteStatus(r,T,hi,CS.byCell),live=(st==='Active'||st==='Partly cut')&&mpLiveCells(r,T,hi).includes(cell),A=CS.byCell.get(r.a),B=CS.byCell.get(r.b),end=cell===r.a||cell===r.b;
     const name=c=>{const o=CS.byCell.get(c);return o?o.nm:terrName(c);},ct=CS.byCell.get(cell),mine=x.id===myId();
-    const what=!live?(st==='Under construction'?'not finished yet':st==='Partly cut'?'cut off from both ends here':'not working: '+st.toLowerCase()):ct&&ct.hi===hi?`${end?'':'passes through, so '}${esc(ct.nm)} counts as on it`:r.k==='sea'?'':`this hex yields ${Math.round(MP_HEX_K*100)}% more`;
+    const what=under?(st==='Active'?'it runs beneath the water here':st==='Under construction'?'not finished yet':'not working: '+st.toLowerCase()):!live?(st==='Under construction'?'not finished yet':st==='Partly cut'?'cut off from both ends here':'not working: '+st.toLowerCase()):ct&&ct.hi===hi?`${end?'':'passes through, so '}${esc(ct.nm)} counts as on it`:MP_WET(r.k)?'':`this hex yields ${Math.round(MP_HEX_K*100)}% more`;
     rows.push(`<li><b>${esc((MP_TYPES[r.k]&&MP_TYPES[r.k].n)||'Connection')}</b> ${esc(name(r.a))} → ${esc(name(r.b))}${mine?'':` <span class="hint">(${esc(x.n.name||'another nation')})</span>`} · ${esc(st)}${what?` · <span class="hint">${what}</span>`:''}</li>`);}});
   return rows.length?`<section class="mp-routes-here"><h3 class="h2">On this hex</h3><ul class="cx-parts">${rows.join('')}</ul>${rows.length?'<p class="hint">A hex under a connection cannot be released until the connection is removed.</p>':''}</section>`:'';
 }
@@ -68282,7 +68383,7 @@ MAP_CLICK.unshift(ctx=>{
   if(ctx.kind!=='main'||!S.nation||!S.mpMode||!mpCell(ctx.cell))return false;
   if(S.mpMode==='plan'){mpPlanClick(ctx.cell);return true;}
   if(S.mpMode==='transport'){const T=territory(),hi=T.byId[myId()],ct=cityState(T).byCell.get(ctx.cell);S.mpMsg='';
-    if(S.mpFrom==null){if((S.mpKind||'road')==='bridge'?(T.owner[ctx.cell]!==hi||MAP.T[ctx.cell]<2):(!ct||!ct.active||ct.hi!==hi)){S.mpMsg=(S.mpKind==='bridge'?'Select an owned land hex as the origin.':'Select one of your cities as the origin.');return true;}S.mpFrom=ctx.cell;}else S.mpTo=ctx.cell;return true;}
+    if(S.mpFrom==null){if(MP_HEXEND(S.mpKind||'road')?(T.owner[ctx.cell]!==hi||MAP.T[ctx.cell]<2):(!ct||!ct.active||ct.hi!==hi)){S.mpMsg=(MP_HEXEND(S.mpKind)?'Select an owned land hex as the origin.':'Select one of your cities as the origin.');return true;}S.mpFrom=ctx.cell;}else S.mpTo=ctx.cell;return true;}
   return false;
 });
 /* ───────── time-zone overlay: earned with the Keeper of the Hours achievement ───────── */
@@ -68299,7 +68400,7 @@ MAP_LAYERS.push({stage:'screen',kinds:['main','visit'],draw:M=>{
       g.fillStyle=dk?'rgba(230,236,255,.75)':'rgba(20,40,90,.7)';g.fillText(lb,x+bw/2,6);}}
 }});
 MAP_CONTROLS.push(()=>`<label class="mig-tog mfx-tog"><input type="checkbox" data-mp-opt="landscape"${mapOpt('mp-landscape',true)?' checked':''}> Policy landscapes</label>${pgAvailable(S.nation,'map')?`<label class="mig-tog mfx-tog"><input type="checkbox" data-mp-opt="networks"${mapOpt('mp-networks',true)?' checked':''}> Transport networks</label>`:''}<label class="mig-tog mfx-tog"><input type="checkbox" data-mp-opt="influence"${mapOpt('mp-influence',false)?' checked':''}> City production areas</label>`);
-MAP_LEGEND.push(()=>pgAvailable(S.nation,'map')?'<span class="lg mp-key">Dotted shores: land your harbours reach ·Numbered hexes: expansion plan · Solid lines: roads · Double lines: rail · Dotted lines: shipping · Dashed lines: construction · Red lines: cut connection</span>':'');
+MAP_LEGEND.push(()=>pgAvailable(S.nation,'map')?'<span class="lg mp-key">Dotted shores: land your harbours reach ·Numbered hexes: expansion plan · Solid lines: roads · Double lines: rail · Dotted lines: shipping · Faint bands with round ends: sea tunnels · Dashed lines: construction · Red lines: cut connection</span>':'');
 function mpForestGlyphVisible(n,c){return !n.policies?.clearFelling||hash('fell:'+c)%4===0;}
 function mpLandscape(n,c,industrial=false){
   const p=n.policies||{},out=[];if(BIOME[c]===2||PAINT_COL[paintOf(c)]==='forest'){
@@ -68316,9 +68417,13 @@ MAP_LAYERS.push({stage:'land',kinds:['main','visit'],draw:M=>{
     if(a.includes('industrial development')&&hash('industry:'+c)%3===0){g.fillStyle=M.col.ink;g.globalAlpha=0.22;g.beginPath();g.ellipse(x,y-3,4,2,0,0,Math.PI*2);g.fill();}
   }}
 }});
+/* a finished sea tunnel: a faint band under the water, a dashed bore along it, and a portal at each end */
+function mpTunnelDraw(M,P,stroke){const {g,s}=M;g.save();g.globalAlpha=0.45;stroke(P,M.col.ink,[],4.2);g.globalAlpha=1;stroke(P,M.col.sheet,[3,3],1.3);
+  for(const c of [P[0],P[P.length-1]]){g.beginPath();g.arc(MAP.cx[c],MAP.cy[c],2.6/s,0,Math.PI*2);g.fillStyle=M.col.ink;g.fill();g.lineWidth=1/s;g.strokeStyle=M.col.sheet;g.stroke();}g.restore();}
 MAP_LAYERS.push({stage:'over',kinds:['main','visit'],draw:M=>{
   const {g,T,s}=M,mi=T.byId[myId()],CS=cityState(T),stroke=(path,color,dash,width=1.8)=>{g.beginPath();path.forEach((c,i)=>i?g.lineTo(MAP.cx[c],MAP.cy[c]):g.moveTo(MAP.cx[c],MAP.cy[c]));g.strokeStyle=color;g.lineWidth=width/s;g.setLineDash(dash.map(v=>v/s));g.stroke();g.setLineDash([]);};
   if(mapOpt('mp-networks',true))T.list.forEach((x,hi)=>{for(const raw of (x.n.infra||[]).slice(0,MP_NET_MAX)){const r=mpRouteShape(raw);if(!r||r.reg!==REG.id)continue;const status=mpRouteStatus(r,T,hi,CS.byCell),cut=!['Active','Under construction'].includes(status);const color=cut?M.col.down:status==='Under construction'?M.col.stamp:r.k==='sea'?M.col.accent:M.col.ink;
+    if(r.k==='tunnel'&&status==='Active'){mpTunnelDraw(M,r.path,stroke);continue;}
     stroke(r.path,color,cut||status==='Under construction'?[4,4]:r.k==='sea'?[2,4]:[],r.k==='rail'||r.k==='bridge'?(r.k==='bridge'?4.4:3.6):1.8);if((r.k==='rail'||r.k==='bridge')&&!cut)stroke(r.path,M.col.sheet,r.k==='bridge'?[1,3]:[],r.k==='bridge'?1.6:1);
     /* a partly cut route: the stretches still joined to an end are drawn whole over the dashed red line */
     if(status==='Partly cut'){const live=new Set(mpLiveCells(r,T,hi));let run=[];for(const c of r.path.concat(-1)){if(live.has(c)){run.push(c);continue;}if(run.length>1){stroke(run,M.col.ink,[],r.k==='rail'?3.6:1.8);if(r.k==='rail')stroke(run,M.col.sheet,[],1);}run=[];}}}});
@@ -68461,7 +68566,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if
   if(a==='mp-load'){S.mpDraft=S.nation.mapPlan?.reg===REG.id?S.nation.mapPlan.cells.slice():[];S.mpMsg='Saved plan loaded.';updateMapPanel();redrawMaps();}
   if(a==='mp-save')mpSavePlan();if(a==='mp-apply')mpApplyPlan();if(a==='mp-net-build')mpBuildRoute();if(a==='mp-net-remove'){S.mpRemove=el.dataset.id;updateMapPanel();}if(a==='mp-net-keep'){S.mpRemove=null;updateMapPanel();}if(a==='mp-net-remove-confirm'){mpRemoveRoute(el.dataset.id);S.mpRemove=null;}
 });
-HELP_EXT.push({k:'map-development',t:'City influence, transport and island annexation',body:n=>`<p>Cities keep a two-hex production area and grow to three hexes at two million city residents. Each owned hex is worked by its nearest city once, even where areas overlap. City population uses its original catchment so expanding production cannot inflate its own population.</p><p>Use <b>Plan expansion</b> on the Map to select up to 48 connected hexes, preview their base yields and save a private plan across devices without spending credits. <b>Claim plan</b> rechecks ownership, reach and the full remaining credit cost before claiming anything. Harbour annexation requires a completed, held coastal Harbour and a water-only route of at most 16 hexes (20 with the Blue-Water Navy law) to a free shore: on another island, or across a bay or fjord on your own landmass. You claim individual free hexes at one land credit each, then may expand over connected land from there. Shipping connections cross at most 10 hexes. Other nations' territory, protected capital areas and the claim reach limit (68 hexes from the capital, or within reach of a city) remain protected.</p><p>Transport connects your cities and resource hexes. Roads cost 2 timber and 1 goods per step and take 15 minutes per step. Railways cost 3 iron and 2 goods per step and take 30 minutes, requiring a completed Railway Station at the origin. Shipping costs 3 timber, 2 goods and 1 oil per step and takes 20 minutes, requiring a Harbour and a water route of at most 10 steps. Land routes have at most 64 steps; a nation keeps at most ${MP_NET_MAX} routes. Active connections add 4%, 10% or 6% to each connected city's worked land and completed production output, using only its best connection. Military supply adds 2% per connected city, capped at 6%. A cut route or lost required building suspends those bonuses. Routes are tied to their region; moving regions leaves them behind. Removing a route returns no materials.</p><p>Policy landscapes show protected groves, cleared woodland, renewable-energy markers and industrial development. They illustrate existing policy effects, without changing terrain or granting extra resources. The landscape layer is shown in Political view; you can turn it off in the map legend.</p>`});
+HELP_EXT.push({k:'map-development',t:'City influence, transport and island annexation',body:n=>`<p>Cities keep a two-hex production area and grow to three hexes at two million city residents. Each owned hex is worked by its nearest city once, even where areas overlap. City population uses its original catchment so expanding production cannot inflate its own population.</p><p>Use <b>Plan expansion</b> on the Map to select up to 48 connected hexes, preview their base yields and save a private plan across devices without spending credits. <b>Claim plan</b> rechecks ownership, reach and the full remaining credit cost before claiming anything. Harbour annexation requires a completed, held coastal Harbour and a water-only route of at most 16 hexes (20 with the Blue-Water Navy law) to a free shore: on another island, or across a bay or fjord on your own landmass. You claim individual free hexes at one land credit each, then may expand over connected land from there. Shipping connections cross at most 10 hexes. Other nations' territory, protected capital areas and the claim reach limit (68 hexes from the capital, or within reach of a city) remain protected.</p><p>Transport connects your cities and resource hexes. Roads cost 2 timber and 1 goods per step and take 15 minutes per step. Railways cost 3 iron and 2 goods per step and take 30 minutes, requiring a completed Railway Station at the origin. Shipping costs 3 timber, 2 goods and 1 oil per step and takes 20 minutes, requiring a Harbour and a water route of at most 10 steps. A sea tunnel costs ${costText(MP_TYPES.tunnel.cost)} per step and takes ${MP_TYPES.tunnel.mins/60} hours a step: it joins two hexes of your land under at most ${MP_TUNNEL} hexes of water, needs no city at either end, and works while you hold both ends; a longer one, under up to ${JV_RULES.tunnel} hexes, can be built with another nation as a joint venture. Land routes have at most 64 steps; a nation keeps at most ${MP_NET_MAX} routes. Active connections add 4%, 10%, 6%, 8% or 12% (road, railway, shipping, bridge, sea tunnel) to each connected city's worked land and completed production output, using only its best connection. Military supply adds 2% per connected city, capped at 6%. A cut route or lost required building suspends those bonuses. Routes are tied to their region; moving regions leaves them behind. Removing a route returns no materials.</p><p>Policy landscapes show protected groves, cleared woodland, renewable-energy markers and industrial development. They illustrate existing policy effects, without changing terrain or granting extra resources. The landscape layer is shown in Political view; you can turn it off in the map legend.</p>`});
 
 HELP_EXT.push({k:'flag-layers',t:'Designing a layered flag',body:()=>'<p>Open the <b>Flag Studio</b> (Customise › Flag, or the Studios row at the top of Customise; the founding page has the basic designer) and add layers over your design: up to '+FGL_MAX+' emblems, stripes, borders, discs, triangles and corners. Each has its own colour, position, size and rotation, and can be turned, flipped, mirrored, repeated, made see-through or locked. The layer list runs from front to back; use Bring forward or Send backward to change the stack.</p><p>Drag a shape directly on the flag, or use its numeric controls, alignment buttons and one-percent movement buttons. A selected canvas also accepts arrow keys, with Shift for five-percent steps. Dragging snaps to a five-percent grid unless you turn snapping off. Dashed outlines mark the selection and the crosshair marks the flag centre. Undo reverses an entire drag or colour adjustment in one step. National flag edits take effect when you Save changes; Discard changes restores your saved design. The same designer is available for province flags, which save as you edit.</p>'});
 
@@ -81708,9 +81813,10 @@ achDef('bld','wh-t3','s','Stacked to the Rafters','Raise a Warehouse to its thir
 achDef('bld','wh-max','g','The Great Depot','Raise a Warehouse to its final tier.',1,x=>achYes(aWh(x).some(e=>whLevel(e.b,x.now)>=WH_BONUS.length-1)),{fm:'bool'});
 /* roads and transport */
 achDef('land','tr-1','b','All Roads','Build your first road.',1,x=>aInfra(x,'road'));
-achDef('land','tr-10','s','Road Network','Have 10 roads, rail lines or bridges finished.',10,x=>aInfra(x)-aInfra(x,'sea'));
+achDef('land','tr-10','s','Road Network','Have 10 roads, rail lines, bridges or sea tunnels finished.',10,x=>aInfra(x)-aInfra(x,'sea'));
 achDef('land','tr-rail','g','Iron Horse','Finish a rail line.',1,x=>aInfra(x,'rail'));
 achDef('land','tr-bridge','s','Mind the Gap','Finish a bridge.',1,x=>aInfra(x,'bridge'));
+achDef('land','tr-tunnel','g','Light at the End','Finish a sea tunnel.',1,x=>aInfra(x,'tunnel'));
 achDef('land','tr-all','g','Every Road Leads Home','Have at least four cities, every one of them on a road.',1,x=>{const C=aMyCities(x);return achYes(C.length>=4&&C.every(ct=>cxRoadAt(ct.fn,ct.c,x.now,ct.tT)));},{fm:'bool'});
 /* mayors and city mood */
 achDef('land','my-1','b','Chain of Office','Appoint a mayor.',1,aMayors);
@@ -83590,7 +83696,7 @@ function cxBuildRoad(a,b,k='road'){
   const st=stockNow(n,now),miss=lacking(p.cost,st);if(miss.length){S.cityMsg='You need '+list(miss)+' more.';render();return;}
   const next=clone(n);cxPay(next,st,p.cost,now);
   next.infra=(next.infra||[]).concat({id:'net-'+now.toString(36)+'-'+(n.infra||[]).length,k,a,b,path:p.path,t:now,d:now+p.ms,reg:REG.id});
-  commit(next);saveSoon();S.cityMsg='';render();toast(`${k==='bridge'?'Bridge':'Road'} building has started. It will be finished in ${fmtDur(p.ms)}.`);
+  commit(next);saveSoon();S.cityMsg='';render();toast(`${k==='tunnel'?'Boring the sea tunnel':k==='bridge'?'Bridge building':'Road building'} has started. It will be finished in ${fmtDur(p.ms)}.`);
 }
 function cxQueueUp(cid,k){
   const now=Date.now(),n=ensureCities(clone(S.nation)),c=n.cities.find(x=>x.id===cid);if(!c)return;
@@ -83731,7 +83837,7 @@ function cxRoads(ct,T,n,st,ok){
   const linked=new Set(routes.map(r=>r.a===ct.c?r.b:r.a));
   const can=pgAvailable(n,'map'),held=CS.all.filter(o=>o!==ct&&o.active&&o.hi===hi),others=held.filter(o=>!linked.has(o.c));
   const offers=!ok?'':!can?'<p class="hint">Roads open once your nation holds three claimed hexes.</p>':others.length?`<ul class="cx-roads">${others.map(o=>{const p=mpRoutePreview(T,'road',ct.c,o.c),miss=p.why?[]:lacking(p.cost,st);return `<li><span><b>To ${esc(o.nm)}</b> <span class="hint">${p.why?esc(p.why):`${p.steps} ${p.steps===1?'hex':'hexes'} · ${esc(costText(p.cost))} · ${fmtDur(p.ms)}`}</span>${miss.length?dlShortHTML(p.cost,st):''}</span>${p.why?'':`<button class="btn small-btn${miss.length?' ghost':''}" data-act="cx-road" data-a="${ct.c}" data-b="${o.c}"${miss.length?` disabled title="You need ${esc(list(miss))} more"`:''}>Build road</button>`}</li>`;}).join('')}</ul>`:held.length?'<p class="hint">Every other city you hold is already connected to this one.</p>':`<p class="hint">${esc(ct.nm)} is your only city for now. Once you hold a second one, you can build a road to it from here.</p>`;
-  return `<section class="cx-sec" id="cx-roads"><h4 class="lbl-h">Roads</h4><p class="hint">A city on a finished road, at either end or anywhere along it, builds 10% faster, its people are happier (+5 mood), and its land produces more. Road hexes that no city works yield 10% more. If part of a road is lost, the stretches still joined to a city keep working. Railways and sea lanes are built on the map, under Transport networks.</p>${rows?`<ul class="cx-parts">${rows}</ul>`:''}${offers}</section>${cxBridges(ct,T,n,st,ok,held)}`;
+  return `<section class="cx-sec" id="cx-roads"><h4 class="lbl-h">Roads</h4><p class="hint">A city on a finished road, at either end or anywhere along it, builds 10% faster, its people are happier (+5 mood), and its land produces more. Road hexes that no city works yield 10% more. If part of a road is lost, the stretches still joined to a city keep working. Railways and sea lanes are built on the map, under Transport networks.</p>${rows?`<ul class="cx-parts">${rows}</ul>`:''}${offers}</section>${cxBridges(ct,T,n,st,ok,held)}${cxTunnels(ct,T,n,st,ok,held)}`;
 }
 /* bridges to the cities across the water, at most MP_BRIDGE hexes away */
 function cxBridges(ct,T,n,st,ok,held){
@@ -83739,7 +83845,15 @@ function cxBridges(ct,T,n,st,ok,held){
   const has=new Set((n.infra||[]).filter(r=>r&&r.k==='bridge'&&(r.a===ct.c||r.b===ct.c)).map(r=>r.a===ct.c?r.b:r.a));
   const near=held.filter(o=>!has.has(o.c)&&hexDist(ct.c,o.c)<=MP_BRIDGE).map(o=>[o,mpRoutePreview(T,'bridge',ct.c,o.c)]).filter(([,p])=>!p.why);
   const t=MP_TYPES.bridge;
-  return `<section class="cx-sec cx-bridges"><h4 class="lbl-h">Bridges</h4><p class="hint">A bridge spans water to another of your cities at most ${MP_BRIDGE} hexes away. It is costly (${esc(costText(t.cost))} for every hex it spans) and slow to build (${t.mins/60} hours a hex), but both cities gain +${Math.round(t.bonus*100)}% on their land, the best of any connection, and count as on a road. A bridge works only while you hold both cities and every land hex it touches.</p>${near.length?`<ul class="cx-roads">${near.map(([o,p])=>{const miss=lacking(p.cost,st);return `<li><span><b>To ${esc(o.nm)}</b> <span class="hint">${p.steps} ${p.steps===1?'hex':'hexes'} · ${esc(costText(p.cost))} · ${fmtDur(p.ms)}</span>${miss.length?dlShortHTML(p.cost,st):''}</span><button class="btn small-btn${miss.length?' ghost':''}" data-act="cx-road" data-k="bridge" data-a="${ct.c}" data-b="${o.c}"${miss.length?` disabled title="You need ${esc(list(miss))} more"`:''}>Build bridge</button></li>`;}).join('')}</ul>`:`<p class="hint">No city of yours lies across the water within ${MP_BRIDGE} hexes${has.size?' that is not bridged already':''}.</p>`}</section>`;
+  return `<section class="cx-sec cx-bridges"><h4 class="lbl-h">Bridges</h4><p class="hint">A bridge spans water to another of your cities at most ${MP_BRIDGE} hexes away. It is costly (${esc(costText(t.cost))} for every hex it spans) and slow to build (${t.mins/60} hours a hex), but both cities gain +${Math.round(t.bonus*100)}% on their land and count as on a road. A bridge works only while you hold both cities and every land hex it touches.</p>${near.length?`<ul class="cx-roads">${near.map(([o,p])=>{const miss=lacking(p.cost,st);return `<li><span><b>To ${esc(o.nm)}</b> <span class="hint">${p.steps} ${p.steps===1?'hex':'hexes'} · ${esc(costText(p.cost))} · ${fmtDur(p.ms)}</span>${miss.length?dlShortHTML(p.cost,st):''}</span><button class="btn small-btn${miss.length?' ghost':''}" data-act="cx-road" data-k="bridge" data-a="${ct.c}" data-b="${o.c}"${miss.length?` disabled title="You need ${esc(list(miss))} more"`:''}>Build bridge</button></li>`;}).join('')}</ul>`:`<p class="hint">No city of yours lies across the water within ${MP_BRIDGE} hexes${has.size?' that is not bridged already':''}.</p>`}</section>`;
+}
+/* sea tunnels to the cities across the water, under at most MP_TUNNEL hexes of it */
+function cxTunnels(ct,T,n,st,ok,held){
+  if(!ok||!pgAvailable(n,'map')||!mpWetBy(ct.c))return '';
+  const has=new Set((n.infra||[]).filter(r=>r&&r.k==='tunnel'&&(r.a===ct.c||r.b===ct.c)).map(r=>r.a===ct.c?r.b:r.a));
+  const near=held.filter(o=>!has.has(o.c)&&hexDist(ct.c,o.c)<=MP_TUNNEL+1).map(o=>[o,mpRoutePreview(T,'tunnel',ct.c,o.c)]).filter(([,p])=>!p.why);
+  const t=MP_TYPES.tunnel;
+  return `<section class="cx-sec cx-tunnels"><h4 class="lbl-h">Sea tunnels</h4><p class="hint">A sea tunnel runs under the water to another of your cities, under at most ${MP_TUNNEL} hexes of it. It is very costly (${esc(costText(t.cost))} for every hex it runs) and slow to bore (${t.mins/60} hours a hex), but both cities gain +${Math.round(t.bonus*100)}% on their land, the best of any connection, and count as on a road. It works while you hold the land at both ends. A longer one, under up to ${JV_RULES.tunnel} hexes, can be built with another nation as a joint venture, on the Diplomacy page.</p>${near.length?`<ul class="cx-roads">${near.map(([o,p])=>{const miss=lacking(p.cost,st);return `<li><span><b>To ${esc(o.nm)}</b> <span class="hint">${p.steps-1} ${p.steps===2?'hex':'hexes'} under water · ${esc(costText(p.cost))} · ${fmtDur(p.ms)}</span>${miss.length?dlShortHTML(p.cost,st):''}</span><button class="btn small-btn${miss.length?' ghost':''}" data-act="cx-road" data-k="tunnel" data-a="${ct.c}" data-b="${o.c}"${miss.length?` disabled title="You need ${esc(list(miss))} more"`:''}>Bore sea tunnel</button></li>`;}).join('')}</ul>`:`<p class="hint">No city of yours lies across the water within ${MP_TUNNEL} hexes of it${has.size?' that is not joined by a tunnel already':''}.</p>`}</section>`;
 }
 function cityCard(ct,T,n,st,now){
   const mine=ct.fid===myId(),holder=ct.hi>=0?T.list[ct.hi]:null,taken=mine&&!!holder&&holder.id!==myId(),occupied=mine&&(!ct.active||taken),ok=mine&&ct.active&&!taken;
@@ -83846,7 +83960,7 @@ document.addEventListener('click',e=>{
   if(a==='cx-fire'){cxDismiss(id);return;}
   if(a==='cx-ev'){cxAnswer(id,+el.dataset.a,+el.dataset.i,el.dataset.k);return;}
   if(a==='cx-nw'){cxNwAnswer(+el.dataset.a,+el.dataset.i,el.dataset.k);return;}
-  if(a==='cx-road'){cxBuildRoad(+el.dataset.a,+el.dataset.b,el.dataset.k==='bridge'?'bridge':'road');return;}
+  if(a==='cx-road'){cxBuildRoad(+el.dataset.a,+el.dataset.b,MP_HEXEND(el.dataset.k)?el.dataset.k:'road');return;}
   if(a==='cx-qup'){cxQueueUp(id,el.dataset.k);return;}
   if(a==='cx-cr'){cxCrestEdit(id,el.dataset.f,el.dataset.v);return;}
 });
@@ -94991,7 +95105,9 @@ function ldConnect(){if(hmQuiet())return;
     const m=new Map();for(const d of qs.docs){try{const D=ldNorm(d.id,d.data()||{});if(D)m.set(d.id,D);}catch(e){}}
     LD.docs=m;LD.rev++;LD.ready=true;LD.err='';ldIdx=null;NVX.ver++;
     setTimeout(()=>{try{ldStep();}catch(e){}},0);
-    if(['diplomacy','visit','stats'].includes(S.view)&&!alTyping())quietRender();else if(S.view==='map'){redrawMaps();updateMapPanel();}
+    /* the map key's Land for sale switch is drawn with the page: when land comes up for sale (or the last of it goes) after
+       the map page was drawn, draw the page again so the switch is there (land-e2e, 29 Nov 2026); otherwise only the map */
+    if(['diplomacy','visit','stats'].includes(S.view)&&!alTyping())quietRender();else if(S.view==='map'){if((ldIndex().size>0)!==!!LD.saleShown&&!alTyping())quietRender();else{redrawMaps();updateMapPanel();}}
   },e=>{LD.err=(e&&e.message)||'unavailable';LD.ready=true;});}catch(e){LD.ready=true;}
 }
 connect=(f=>async function(){const r=await f.apply(this,arguments);try{ldConnect();}catch(e){}return r;})(connect);
@@ -95410,7 +95526,7 @@ MAP_TIP.unshift(ctx=>{
   if(!mapOpt('mp-landsale',true))return null;const L=ldIndex().get(ctx.cell);if(!L)return null;const now=Date.now();
   return L.map(D=>{const top=D.bids[D.bids.length-1];return D.k==='auction'?`At auction (${ldNm(D,'a')}): ${top?'top bid '+fmt0(top.v):'reserve '+fmt0(D.res)} ${resName(D.cur)}, closes in ${fmtDur(D.end-now)}`:`For sale by ${ldNm(D,'a')}: ${ldHexWords(D.ga.length)} for ${ldPayWords(D.pb)}`;}).join(' · ');
 });
-MAP_CONTROLS.push(()=>ldIndex().size?`<label class="mig-tog mfx-tog"><input type="checkbox" data-mp-opt="landsale"${mapOpt('mp-landsale',true)?' checked':''}> Land for sale</label>`:'');
+MAP_CONTROLS.push(()=>{const on=ldIndex().size>0;LD.saleShown=on;return on?`<label class="mig-tog mfx-tog"><input type="checkbox" data-mp-opt="landsale"${mapOpt('mp-landsale',true)?' checked':''}> Land for sale</label>`:'';});
 MAP_LEGEND.push(()=>ldIndex().size&&mapOpt('mp-landsale',true)?'<span class="lg ld-key">Gold hatching and a flag: land for sale or at auction</span>':'');
 MAP_LAYERS.push({stage:'over',kinds:['main','visit'],draw:M=>{
   const {g,s}=M,inV=c=>MAP.cx[c]>=M.x0-HEX_W&&MAP.cx[c]<=M.x1+HEX_W&&MAP.cy[c]>=M.y0-HEX_W&&MAP.cy[c]<=M.y1+HEX_W;
@@ -95595,13 +95711,20 @@ achDef('dip','dip-ldpaid','b','On Credit','Pay off land bought in instalments.',
    at peace, and its route still runs between them (jvWhole): a share more output in each end city and deals between the
    two flowing a little more, or a bridge's tolls a day. Ending one takes notice and costs goodwill with the other. The
    helpers the cities and the economy call are function declarations, as those run before this part of the script. */
-const JV_K={road:['Border road','Road'],rail:['Border railway','Railway'],bridge:['Toll bridge','Toll bridge']};
+/* the sea tunnel (29 November 2026, the owner's): bored under at most JV_RULES.tunnel hexes of water from a shore of the
+   proposer to one of the other's, so the two need not share a border (jvPartners: those that do, and those whose land lies
+   that close across the water). It is dearer than any tunnel a nation bores alone (MP_TYPES.tunnel, MP_TUNNEL), and gives
+   both sides tolls a day, a share more output in a city at either end, and deals between them flowing a share more. Only
+   the land at its two ends has to stay theirs (jvWhole). */
+const JV_K={road:['Border road','Road'],rail:['Border railway','Railway'],bridge:['Toll bridge','Toll bridge'],tunnel:['Sea tunnel','Sea tunnel']};
 const JV_ID=/^[a-z0-9]{6,16}$/,JV_DOC=/^[\w-]{1,128}_[a-z0-9]{6,16}$/,JV_GRACE=10*60e3;
 /* the server's refusals that are final: the half paid comes back */
 const JV_BACK=new Set(['registration_required','moderated','banned','jv_old','jv_bad','jv_target','jv_war','jv_max','jv_max_them','jv_exists','jv_npc','jv_gone']);
-function jvGives(k){const F=JV_RULES.fx[k];
-  if(k==='bridge')return `${list(Object.entries(F.toll).map(([r,v])=>`+${v} ${resName(r)}`))} a day for each side, from the tolls`;
-  return `+${Math.round(F.city*100)}% output in the city at each end, and deals between the two nations flow ${Math.round(F.flow*100)}% more`;}
+function jvGives(k){const F=JV_RULES.fx[k]||{},L=[];
+  if(F.toll){const t=list(Object.entries(F.toll).map(([r,v])=>`+${v} ${resName(r)}`));L.push(F.city||F.flow?`${t} a day for each side in tolls`:`${t} a day for each side, from the tolls`);}
+  if(F.city)L.push(F.toll?`+${Math.round(F.city*100)}% output in a city at either end`:`+${Math.round(F.city*100)}% output in the city at each end`);
+  if(F.flow)L.push(`deals between the two nations flow ${Math.round(F.flow*100)}% more`);
+  return L.length>1?L.slice(0,-1).join(', ')+', and '+L[L.length-1]:L.join('');}
 function jvCostHTML(k){const c=JV_RULES.cost[k];return RES.filter(r=>c[r]).map(r=>`<span class="sc-it">${resIco(r)}<b>${fmt0(c[r])}</b> ${esc(resName(r))}</span>`).join('');}
 function jvNorm(id,d){
   const n=v=>typeof v==='number'&&isFinite(v)?v:0,s=v=>typeof v==='string'?v.slice(0,128):'',c=v=>Number.isInteger(v)&&v>=0&&v<1e7;
@@ -95632,8 +95755,10 @@ function jvAdj(a,b){for(let d=0;d<6;d++)if(MAP.nbr[a*6+d]===b)return true;return
 function jvWhole(V,T,all){
   const ia=T.byId[V.a],ib=T.byId[V.b];if(ia===undefined||ib===undefined)return false;
   const P=V.path;if(T.owner[P[0]]!==ia||T.owner[P[P.length-1]]!==ib)return false;
-  for(let i=0;i<P.length;i++){const o=T.owner[P[i]];if(o!==ia&&o!==ib)return false;if(i&&!jvAdj(P[i-1],P[i]))return false;}
-  if(V.k==='bridge')return true;
+  /* a sea tunnel runs under the water: only the land at its two ends has to be theirs */
+  const under=V.k==='tunnel';
+  for(let i=0;i<P.length;i++){if(i&&!jvAdj(P[i-1],P[i]))return false;if(under&&i&&i<P.length-1)continue;const o=T.owner[P[i]];if(o!==ia&&o!==ib)return false;}
+  if(V.k==='bridge'||under)return true;
   const L=all||cityState(T).all,city=(c,hi)=>L.some(ct=>ct.c===c&&ct.active&&ct.hi===hi);
   return city(V.ca,ia)&&city(V.cb,ib);
 }
@@ -95648,10 +95773,10 @@ function jvState(V,T,now,all){
   try{if(atWar(V.a,V.b))return 'paused';}catch(e){}
   return jvWhole(V,T,all)?'open':'cut';
 }
-/* deals between a and b flow more while a road or railway between them is open (the best one counts) */
+/* deals between a and b flow more while a road, railway or sea tunnel between them is open (the best one counts) */
 function jvFlow(a,b,T){
   if(!JV.docs.size||a===b)return 1;const now=Date.now();let f=0;
-  for(const V of JV.docs.values()){if(V.k==='bridge'||!V.p.includes(a)||!V.p.includes(b))continue;try{if(jvState(V,T,now)==='open')f=Math.max(f,JV_RULES.fx[V.k].flow);}catch(e){}}
+  for(const V of JV.docs.values()){if(!(JV_RULES.fx[V.k]||{}).flow||!V.p.includes(a)||!V.p.includes(b))continue;try{if(jvState(V,T,now)==='open')f=Math.max(f,JV_RULES.fx[V.k].flow);}catch(e){}}
   return 1+f;
 }
 /* each open venture's share more output in its two end cities, and a bridge's tolls, for the players' nations */
@@ -95662,8 +95787,8 @@ function jvCityFx(T,all,agg,now){
     if(jvState(V,T,now,all)!=='open')continue;
     for(const [hi,cell] of [[T.byId[V.a],V.ca],[T.byId[V.b],V.cb]]){
       const x=T.list[hi],a=agg[hi];if(!x||x.npc||!a)continue;
-      if(V.k==='bridge'){for(const [r,v] of Object.entries(JV_RULES.fx.bridge.toll))a.add[r]=(a.add[r]||0)+v;continue;}
-      const ct=all.find(c=>c.c===cell&&c.active&&c.hi===hi);if(!ct)continue;const k=JV_RULES.fx[V.k].city;
+      const F=JV_RULES.fx[V.k]||{};if(F.toll)for(const [r,v] of Object.entries(F.toll))a.add[r]=(a.add[r]||0)+v;if(!F.city)continue;
+      const ct=all.find(c=>c.c===cell&&c.active&&c.hi===hi);if(!ct)continue;const k=F.city;
       for(const res of RES){const Y=CELL_RES[res];let v=Y?ct.dist.reduce((s,c)=>s+Y[c],0):0;
         for(const p in RES_POL)if(x.n.policies?.[p]&&RES_POL[p][res])v*=RES_POL[p][res];
         v=Math.max(0,v+(ct.buildOutput?.[res]||0));if(v)a.add[res]=(a.add[res]||0)+v*k;}
@@ -95672,8 +95797,12 @@ function jvCityFx(T,all,agg,now){
 }
 mpNetworkBonuses=(f=>function(T,all,agg,now){f.apply(this,arguments);try{jvCityFx(T,all,agg,now);}catch(e){}})(mpNetworkBonuses);
 
-/* the venture's name: the two cities it joins, or the river a bridge crosses */
+/* the venture's name: the two cities it joins, the river a bridge crosses, or the two shores (a city, or its land) a sea
+   tunnel joins */
 function jvName(V){
+  if(V.k==='tunnel'){let all=[];try{all=cityState(territory()).all;}catch(e){}
+    const nm=c=>{const o=all.find(x=>x.c===c);if(o)return o.nm;const k=MAP.comp[c],L=k>=0?MAP.comps[k]:null;return L&&L.name?L.name:'';},A=nm(V.ca),B=nm(V.cb);
+    return A&&B&&A!==B?`the ${A}–${B} sea tunnel`:A||B?`the sea tunnel off ${A||B}`:'the sea tunnel';}
   if(V.k==='bridge'){let r='';try{if(rvData())for(let d=0;d<6;d++)if(MAP.nbr[V.ca*6+d]===V.cb){const id=RV.E6[V.ca*6+d]-1;if(id>=0)r=rvLabelAt(RV.list[id],V.ca);}}catch(e){}return r?`the toll bridge over ${r}`:'the toll bridge';}
   let all=[];try{all=cityState(territory()).all;}catch(e){}
   const nm=c=>{const o=all.find(x=>x.c===c);return o?o.nm:cap1(terrName(c)||'border');};
@@ -95682,6 +95811,7 @@ function jvName(V){
 /* the best route for a kind between this nation (index i) and j: {ca, cb, path} or {why} */
 function jvSite(T,k,i,j){
   const me=T.list[i],them=T.list[j];if(!me||!them)return {why:'Choose a neighbour.'};
+  if(k==='tunnel')return jvTunnelSite(T,i,j);
   if(k==='bridge'){
     if(!rvData())return {why:'The rivers are still being drawn. Try again in a moment.'};
     let best=null,bd=1e9;
@@ -95713,6 +95843,50 @@ function jvNeighbours(T){
   for(const j of bordersOf(T,i)){const x=T.list[j];if(!x||x.id===myId())continue;let w=false;try{w=warWith(x.id).war;}catch(e){}if(!w)out.push(x);}
   return out.sort((a,b)=>a.n.name.localeCompare(b.n.name));
 }
+/* the nations (indexes) whose land lies within JV_RULES.tunnel hexes of water of this one's (i), for a sea tunnel */
+const JV_SEA=new WeakMap();
+function jvSeaReach(T,i){
+  let m=JV_SEA.get(T);if(!m)JV_SEA.set(T,m=new Map());if(m.has(i))return m.get(i);
+  const out=new Set(),seen=new Set(),R=JV_RULES.tunnel;let fr=[];
+  for(let c=0;c<MAP.N;c++){if(T.owner[c]!==i||MAP.T[c]<2)continue;for(let d=0;d<6;d++){const v=MAP.nbr[c*6+d];if(v>=0&&MAP.T[v]<2&&!seen.has(v)){seen.add(v);fr.push(v);}}}
+  for(let w=1;w<=R&&fr.length;w++){const nx=[];
+    for(const c of fr)for(let d=0;d<6;d++){const v=MAP.nbr[c*6+d];if(v<0)continue;
+      if(MAP.T[v]>=2){const o=T.owner[v];if(o>=0&&o!==i)out.add(o);continue;}
+      if(w<R&&!seen.has(v)){seen.add(v);nx.push(v);}}
+    fr=nx;}
+  m.set(i,out);return out;
+}
+/* the nations a joint venture can be proposed to: those it shares a border with, and those a sea tunnel reaches, at peace */
+function jvPartners(T){
+  const i=T.byId[myId()];if(i===undefined)return [];const by=new Map(jvNeighbours(T).map(x=>[x.id,x]));
+  for(const j of jvSeaReach(T,i)){const x=T.list[j];if(!x||x.id===myId()||by.has(x.id))continue;let w=false;try{w=warWith(x.id).war;}catch(e){}if(!w)by.set(x.id,x);}
+  return [...by.values()].sort((a,b)=>a.n.name.localeCompare(b.n.name));
+}
+/* a sea tunnel's route from this nation (i) to j: the shortest crossing under water, 1 to JV_RULES.tunnel hexes of it, from
+   a shore of i's to land of j's; of the shortest, one with a city at an end first, then the one nearest i's capital */
+const JV_TS=new WeakMap();
+function jvTunnelSite(T,i,j){
+  let m=JV_TS.get(T);if(!m)JV_TS.set(T,m=new Map());const key=i+'|'+j;if(m.has(key))return m.get(key);
+  const me=T.list[i],them=T.list[j],R=JV_RULES.tunnel;let all=[],out=null;try{all=cityState(T).all;}catch(e){}
+  const city=new Set(all.filter(c=>c.active&&(c.hi===i||c.hi===j)).map(c=>c.c)),cap=Number.isInteger(me.cap)?me.cap:-1,far=c=>cap>=0?hexDist(c,cap):0;
+  const src=[];for(let c=0;c<MAP.N;c++)if(T.owner[c]===i&&MAP.T[c]>=2&&mpWetBy(c))src.push(c);
+  src.sort((a,b)=>(city.has(b)-city.has(a))||(far(a)-far(b))||a-b);
+  const prev=new Map();let fr=[];
+  for(const c of src)for(let d=0;d<6;d++){const v=MAP.nbr[c*6+d];if(v>=0&&MAP.T[v]<2&&!prev.has(v)){prev.set(v,c);fr.push(v);}}
+  for(let w=1;w<=R&&fr.length&&!out;w++){const nx=[],hits=[];
+    for(const c of fr)for(let d=0;d<6;d++){const v=MAP.nbr[c*6+d];if(v<0)continue;
+      if(MAP.T[v]>=2){if(T.owner[v]===j)hits.push([c,v]);continue;}
+      if(w<R&&!prev.has(v)){prev.set(v,c);nx.push(v);}}
+    if(hits.length){const route=([c,v])=>{const p=[v];for(let x=c;;x=prev.get(x)){p.unshift(x);if(MAP.T[x]>=2)break;}return p;};
+      const score=p=>(city.has(p[0])?1:0)+(city.has(p[p.length-1])?1:0);
+      const ps=hits.map(route).sort((a,b)=>score(b)-score(a)||far(a[0])-far(b[0])||a[0]-b[0]||a[a.length-1]-b[b.length-1]);
+      out={ca:ps[0][0],cb:ps[0][ps[0].length-1],path:ps[0]};}
+    fr=nx;}
+  if(!out)out={why:src.length?`No shore of ${them.n.name} lies within ${R} hexes of water of yours.`:'A sea tunnel starts on a shore of yours, and you hold no coast.'};
+  m.set(key,out);return out;
+}
+/* the kind proposed to `to`: the one chosen, but always a sea tunnel to a nation across the water (no shared border) */
+function jvKindFor(T,to){return to&&!jvNeighbours(T).some(x=>x.id===to)?'tunnel':JV_RULES.kinds.includes(JV.k)?JV.k:'road';}
 function jvEntries(n){return Array.isArray(n&&n.jvp)?n.jvp:[];}
 const jvKey=e=>e.w==='a'?myId()+'_'+e.id:e.v;
 /* why this nation cannot propose a k to id now, or '' (site: the route found) */
@@ -95804,7 +95978,7 @@ function jvToast(e,r){
 /* proposing: the half is packed, saved, then filed */
 async function jvPropose(){
   const n=S.nation;if(!n||JV.busy||JV.tick)return;
-  const T=territory(),now=Date.now(),to=JV.to,k=JV_RULES.kinds.includes(JV.k)?JV.k:'road',i=T.byId[myId()],j=T.byId[to];
+  const T=territory(),now=Date.now(),to=JV.to,k=jvKindFor(T,to),i=T.byId[myId()],j=T.byId[to];
   const site=i!==undefined&&j!==undefined?jvSite(T,k,i,j):{why:'Choose a neighbour.'},why=jvWhyNot(to,k,T,now,site);
   if(why){JV.msg=why;render();return;}
   const id=(Date.now().toString(36)+Math.random().toString(36).slice(2,8)).slice(-12),x=T.list[j];
@@ -95859,7 +96033,7 @@ function jvStatusLine(V,T,now){
   const st=jvState(V,T,now);
   if(st==='building')return `Being built: ready ${fmtTime(V.d)}${new Date(V.d).toDateString()!==new Date(now).toDateString()?' on '+fmtDate(V.d):''}.`;
   if(st==='paused')return 'Closed while the two nations are at war. It opens again at peace.';
-  if(st==='cut')return V.k==='bridge'?'Cut: a bank of the bridge has changed hands.':'Cut: a hex on its route, or a city at one end, has changed hands.';
+  if(st==='cut')return V.k==='bridge'?'Cut: a bank of the bridge has changed hands.':V.k==='tunnel'?'Cut: the land at one end of the tunnel has changed hands.':'Cut: a hex on its route, or a city at one end, has changed hands.';
   if(st==='open')return V.st==='ending'?`Open until ${fmtDate(V.end)}: ${jvGives(V.k)}.`:`Open: ${jvGives(V.k)}.`;
   return '';
 }
@@ -95880,18 +96054,19 @@ function jvTab(now){
   const mine=`<section class="section"><h2 class="h2">Your joint ventures</h2>${live.length?`<ul class="dpt-l">${live.map(V=>{const o=jvOther(V,me),s=jvState(V,T,now),c=JV_ST[V.st==='ending'&&s==='open'?'ending':s]||['',''];
       if(JV.end===V.id)return `<li class="dpt-i dpt-brk"><p><b>End ${esc(jvName(V))} with ${esc(nameOf(o))}?</b> It stays open for ${JV_RULES.notice/DAY} more days, then closes for good. Neither half comes back, and you lose ${JV_RULES.leaveGw} goodwill with ${esc(nameOf(o))}.</p><button type="button" class="btn danger sm" data-act="jv-end" data-id="${esc(V.id)}"${busy}>End it</button><button type="button" class="btn ghost sm" data-act="jv-end-no">Keep it</button></li>`;
       return row(o,kind(V)+(c[0]?` <span class="chip ${c[1]}">${esc(c[0])}</span>`:''),V.st==='ending'?'':`<button type="button" class="btn ghost sm" data-act="jv-end-ask" data-id="${esc(V.id)}">End with ${JV_RULES.notice/DAY} days’ notice…</button>`,esc(jvStatusLine(V,T,now))+(V.st==='ending'?` ${esc(nameOf(V.by))} ended it: it closes on ${esc(fmtDate(V.end))}.`:''));}).join('')}</ul>`:'<p class="muted">You have no joint venture yet.</p>'}</section>`;
-  const nbs=jvNeighbours(T),to=nbs.some(x=>x.id===JV.to)?JV.to:'',k=JV_RULES.kinds.includes(JV.k)?JV.k:'road',i=T.byId[me];
+  const nbs=jvPartners(T),bord=new Set(jvNeighbours(T).map(x=>x.id)),to=nbs.some(x=>x.id===JV.to)?JV.to:'',sea=!!to&&!bord.has(to),k=jvKindFor(T,to),i=T.byId[me];
   const site=to&&i!==undefined?jvSite(T,k,i,T.byId[to]):null,why=to?jvWhyNot(to,k,T,now,site):'';
   let where='';if(site&&!site.why){const nm=c=>{const o=cityState(T).all.find(x=>x.c===c);return o?o.nm:terrName(c);};
-    where=k==='bridge'?`Over the river ${esc(placePhrase(site.ca))}, between your bank and theirs.`:`From ${esc(nm(site.ca))} to ${esc(nm(site.cb))} in ${esc(nameOf(to))}: ${site.path.length-1} ${site.path.length===2?'hex':'hexes'}.`;}
+    const shore=c=>cityState(T).all.some(x=>x.c===c)?nm(c):'the shore '+placePhrase(c);
+    where=k==='tunnel'?`Under ${site.path.length-2} ${site.path.length===3?'hex':'hexes'} of water, from ${esc(shore(site.ca))} to ${esc(shore(site.cb))} in ${esc(nameOf(to))}.`:k==='bridge'?`Over the river ${esc(placePhrase(site.ca))}, between your bank and theirs.`:`From ${esc(nm(site.ca))} to ${esc(nm(site.cb))} in ${esc(nameOf(to))}: ${site.path.length-1} ${site.path.length===2?'hex':'hexes'}.`;}
   const form=`<section class="section dpt-new"><h2 class="h2">Propose a joint venture</h2><div class="dpt-form">
-    <label class="field"><span class="cz-flab">With a neighbour</span><select class="input" id="jv-to"><option value="">Choose a nation you share a border with…</option>${nbs.map(x=>`<option value="${esc(x.id)}"${x.id===to?' selected':''}>${esc(x.n.name)}${x.npc?' (computer)':''}</option>`).join('')}</select></label>
-    ${nbs.length?'':'<p class="hint">You share a border with no nation at peace with you yet.</p>'}
-    <fieldset class="dpt-kinds"><legend class="cz-flab">What to build</legend>${JV_RULES.kinds.map(q=>`<label class="dpt-kind${q===k?' on':''}"><input type="radio" name="jv-k" value="${q}"${q===k?' checked':''}><b>${esc(JV_K[q][0])}</b><span class="hint">Each side pays <span class="jv-cost">${jvCostHTML(q)}</span>. Built in ${JV_RULES.hours[q]} hours. Gives both: ${esc(jvGives(q))}.${q==='rail'?' Needs a completed Railway Station in the city at each end.':q==='bridge'?' Needs a river along your border.':''}</span></label>`).join('')}</fieldset>
+    <label class="field"><span class="cz-flab">With a neighbour</span><select class="input" id="jv-to"><option value="">Choose a neighbour, by land or across the water…</option>${nbs.map(x=>`<option value="${esc(x.id)}"${x.id===to?' selected':''}>${esc(x.n.name)}${x.npc?' (computer)':''}${bord.has(x.id)?'':' · across the water'}</option>`).join('')}</select></label>
+    ${nbs.length?'':`<p class="hint">No nation at peace with you shares a border with you, or lies within ${JV_RULES.tunnel} hexes across the water, yet.</p>`}
+    <fieldset class="dpt-kinds"><legend class="cz-flab">What to build</legend>${JV_RULES.kinds.map(q=>`<label class="dpt-kind${q===k?' on':''}"><input type="radio" name="jv-k" value="${q}"${q===k?' checked':''}${sea&&q!=='tunnel'?' disabled':''}><b>${esc(JV_K[q][0])}</b><span class="hint">Each side pays <span class="jv-cost">${jvCostHTML(q)}</span>. Built in ${JV_RULES.hours[q]} hours. Gives both: ${esc(jvGives(q))}.${q==='rail'?' Needs a completed Railway Station in the city at each end.':q==='bridge'?' Needs a river along your border.':q==='tunnel'?` Runs under at most ${JV_RULES.tunnel} hexes of water, from a shore of yours to one of theirs: you need not share a border.`:''}${sea&&q!=='tunnel'?' Needs a shared border.':''}</span></label>`).join('')}</fieldset>
     ${where?`<p class="jv-site">${where}</p>`:''}${why?`<p class="hint dpt-note">${esc(why)}</p>`:to&&findNation(to)&&!findNation(to).npc?`<p class="hint dpt-note">${esc(nameOf(to))} has ${JV_RULES.answer/DAY} days to accept. Your half is held until then, and comes back if they decline.</p>`:''}
     <div class="row"><button type="button" class="btn" data-act="jv-offer"${!to||why||busy?' disabled':''}>Propose and pay my half</button><span class="hint">You take part in ${jvHeld(me,now)} of ${JV_RULES.max}.</span></div></div></section>`;
   const how=`<section class="section"><h3 class="lbl-h">How joint ventures work</h3><ul class="dpt-how">${JV_RULES.kinds.map(q=>`<li><b>${esc(JV_K[q][0])}.</b> ${esc(cap1(jvGives(q)))}.</li>`).join('')}</ul>
-    <p class="hint">Both nations pay the same half. A player has ${JV_RULES.answer/DAY} days to accept; a computer nation answers at once, by its affinity with you (it needs ${JV_RULES.npcMin}). A venture closes while the two are at war and opens again at peace, and gives nothing while a hex on its route has changed hands. Either side may end one with ${JV_RULES.notice/DAY} days’ notice, at a cost of ${JV_RULES.leaveGw} goodwill. A nation takes part in at most ${JV_RULES.max}.</p></section>`;
+    <p class="hint">Both nations pay the same half. A player has ${JV_RULES.answer/DAY} days to accept; a computer nation answers at once, by its affinity with you (it needs ${JV_RULES.npcMin}). A venture closes while the two are at war and opens again at peace, and gives nothing while a hex on its route (for a sea tunnel, the land at either end) has changed hands. Either side may end one with ${JV_RULES.notice/DAY} days’ notice, at a cost of ${JV_RULES.leaveGw} goodwill. A nation takes part in at most ${JV_RULES.max}.</p></section>`;
   return `${msg}${offers}${mine}${form}${how}`;
 }
 function jvIncoming(now){const me=myId();return jvList(me).filter(V=>jvWaiting(V,now||Date.now())&&V.b===me);}
@@ -95907,6 +96082,11 @@ MAP_LAYERS.push({stage:'over',kinds:['main','visit'],draw:M=>{
       if(st==='open'){g.fillStyle=M.col.sheet;g.fillRect(-L/2,-W,L,2*W);}
       g.strokeStyle=col;g.lineWidth=Math.max(0.6,1.3/s);g.setLineDash(dash);g.strokeRect(-L/2,-W,L,2*W);g.setLineDash([]);
       g.beginPath();g.moveTo(0,-W-1.4);g.lineTo(0,W+1.4);g.strokeStyle=st==='open'?M.col.stamp:col;g.lineWidth=Math.max(0.8,1.8/s);g.stroke();g.restore();continue;}
+    if(V.k==='tunnel'){g.save();g.beginPath();P.forEach((c,i)=>i?g.lineTo(MAP.cx[c],MAP.cy[c]):g.moveTo(MAP.cx[c],MAP.cy[c]));
+      g.globalAlpha=st==='open'?0.45:1;g.strokeStyle=col;g.lineWidth=4.2/s;g.setLineDash(dash);g.stroke();g.globalAlpha=1;
+      if(st==='open'){g.strokeStyle=M.col.accent;g.lineWidth=1.3/s;g.setLineDash([3/s,3/s]);g.stroke();}g.setLineDash([]);
+      for(const c of [P[0],P[P.length-1]]){g.beginPath();g.arc(MAP.cx[c],MAP.cy[c],2.6/s,0,Math.PI*2);g.fillStyle=col;g.fill();g.lineWidth=1/s;g.strokeStyle=M.col.sheet;g.stroke();}
+      g.restore();continue;}
     g.beginPath();P.forEach((c,i)=>i?g.lineTo(MAP.cx[c],MAP.cy[c]):g.moveTo(MAP.cx[c],MAP.cy[c]));
     g.strokeStyle=col;g.lineWidth=(V.k==='rail'?3.6:2.6)/s;g.setLineDash(dash);g.stroke();
     if(st==='open'){g.strokeStyle=M.col.accent;g.lineWidth=(V.k==='rail'?1.4:1)/s;g.setLineDash(V.k==='rail'?[2/s,2/s]:[]);g.stroke();}
@@ -95921,7 +96101,7 @@ MAP_PANEL.push(ctx=>{
   for(const V of JV.docs.values()){if(!V.path.includes(c))continue;const st=jvState(V,T,now);if(!['building','open','paused','cut'].includes(st))continue;
     rows.push(`<li><b>${esc(cap1(jvName(V)))}</b>, built by ${esc(nameOf(V.a))} and ${esc(nameOf(V.b))} · <span class="hint">${esc(jvStatusLine(V,T,now))}</span></li>`);}
   let ask='';const o=T.owner[c],x=o>=0?T.list[o]:null;
-  if(x&&x.id!==myId()&&!OBS&&jvNeighbours(T).some(y=>y.id===x.id))ask=`<p><button type="button" class="btn ghost sm" data-act="jv-go" data-id="${esc(x.id)}">Propose a joint venture with ${esc(x.n.name)}</button></p>`;
+  if(x&&x.id!==myId()&&!OBS&&jvPartners(T).some(y=>y.id===x.id))ask=`<p><button type="button" class="btn ghost sm" data-act="jv-go" data-id="${esc(x.id)}">Propose a joint venture with ${esc(x.n.name)}</button></p>`;
   return rows.length||ask?`<section class="jv-here">${rows.length?`<h3 class="h2">Joint ventures</h3><ul class="cx-parts">${rows.join('')}</ul>`:''}${ask}</section>`:'';
 });
 
@@ -95937,7 +96117,7 @@ DISPATCH_SOURCES.push(ctx=>{
   if(!ctx||(ctx.reg&&ctx.reg!==REG.id)||!JV.docs.size)return [];const out=[];
   for(const V of JV.docs.values()){if(!V.d||V.d<ctx.from||V.d>=ctx.to||!(V.st==='active'||V.st==='ending')||jvVoid(V))continue;
     const A=nameOf(V.a),B=nameOf(V.b),nm=jvName(V);
-    out.push({t:V.d,sec:'business',h:`${A} and ${B} open ${nm}`,b:V.k==='bridge'?`The first carts paid their tolls at dawn. Both treasuries say the money will go on roads; both say the other side’s carts are slower.`:`Ribbons were cut at both ends, then again at the border, where a seal now marks the spot. ${V.k==='rail'?'The first train was late, in both directions.':'The first traveller asked for directions.'}`,who:[V.a,V.b],w:5,k:'jv:'+V.id});}
+    out.push({t:V.d,sec:'business',h:`${A} and ${B} open ${nm}`,b:V.k==='tunnel'?`The first train came out of the dark on the far shore to applause from both sides. Each side’s engineers say they dug the longer half.`:V.k==='bridge'?`The first carts paid their tolls at dawn. Both treasuries say the money will go on roads; both say the other side’s carts are slower.`:`Ribbons were cut at both ends, then again at the border, where a seal now marks the spot. ${V.k==='rail'?'The first train was late, in both directions.':'The first traveller asked for directions.'}`,who:[V.a,V.b],w:5,k:'jv:'+V.id});}
   return out;
 });
 
@@ -95945,7 +96125,7 @@ DISPATCH_SOURCES.push(ctx=>{
 document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('[data-act^="jv-"]');if(!el||!S.nation)return;
   const a=el.dataset.act,id=el.dataset.id||'';
-  if(a==='jv-go'){JV.to=id;JV.msg='';AL.tab='ventures';if(S.view!=='diplomacy')go('diplomacy');else render();return;}
+  if(a==='jv-go'){JV.to=id;JV.msg='';try{if(jvKindFor(territory(),id)==='tunnel')JV.k='tunnel';}catch(e){}AL.tab='ventures';if(S.view!=='diplomacy')go('diplomacy');else render();return;}
   if(a==='jv-offer'){jvPropose();return;}
   if(a==='jv-yes'){jvAccept(id);return;}
   if(a==='jv-no'){jvAct('jvAnswer',{vid:id,yes:false},()=>toast('You declined the joint venture.'));return;}
@@ -95954,16 +96134,17 @@ document.addEventListener('click',e=>{
   if(a==='jv-end-no'){JV.end='';render();return;}
   if(a==='jv-end'){JV.end='';jvAct('jvEnd',{vid:id},r=>{if(r.other){const n=clone(S.nation);n._jvg=r.other;commit(n);}if(r.end)toast(`It closes on ${fmtDate(r.end)}.`);});return;}
 });
-document.addEventListener('change',e=>{const t=e.target;if(!t)return;if(t.id==='jv-to'){JV.to=t.value;JV.msg='';render();}else if(t.name==='jv-k'){JV.k=t.value;JV.msg='';render();}});
+document.addEventListener('change',e=>{const t=e.target;if(!t)return;if(t.id==='jv-to'){JV.to=t.value;JV.msg='';try{if(jvKindFor(territory(),JV.to)==='tunnel')JV.k='tunnel';}catch(e){}render();}else if(t.name==='jv-k'){JV.k=t.value;JV.msg='';render();}});
 
 /* the browser tests' window (EDICTUM_PROBE, JV) */
-function jvProbe(){return {cityState,hexDist,bordersOf,findNation,JV,JV_RULES,jvSite,jvWhole,jvState,jvFlow,jvName,jvNeighbours,jvEntries,jvTick,jvWhyNot,jvIncoming,jvList,jvGives};}
+function jvProbe(){return {cityState,hexDist,bordersOf,findNation,JV,JV_RULES,jvKindFor,jvPartners,jvSeaReach,jvTunnelSite,jvSite,jvWhole,jvState,jvFlow,jvName,jvNeighbours,jvEntries,jvTick,jvWhyNot,jvIncoming,jvList,jvGives};}
 achDef('dip','dip-jv1','b','Common Ground','Take part in your first joint venture with a neighbour.',1,x=>aT(x,'jvj'),{mp:1});
 achDef('dip','dip-jv5','s','Joint Stock','Take part in five joint ventures.',5,x=>aT(x,'jvj'),{mp:1});
-achDef('dip','dip-jvall','s','Roads, Rails and Tolls','Build a border road, a border railway and a toll bridge with your neighbours.',3,x=>JV_RULES.kinds.filter(k=>aT(x,'jvk:'+k)>0).length,{mp:1});
+achDef('dip','dip-jvall','s','Roads, Rails and Tolls','Build a border road, a border railway and a toll bridge with your neighbours.',3,x=>['road','rail','bridge'].filter(k=>aT(x,'jvk:'+k)>0).length,{mp:1});
 achDef('dip','dip-jvpl','g','Neighbourly Works','Take part in three joint ventures with other players.',3,x=>aT(x,'jvpl'),{mp:1});
+achDef('dip','dip-jvtun','g','Under the Strait','Build a sea tunnel with another nation.',1,x=>aT(x,'jvk:tunnel'),{mp:1});
 
-HELP_EXT.push({k:'ventures',t:'Joint ventures',body:()=>`<p>A joint venture is something two neighbouring nations build together on their border, each paying the same half. On the Diplomacy page’s <b>Ventures</b> tab, choose a nation you share a border with and what to build; the game finds the route.</p>
+HELP_EXT.push({k:'ventures',t:'Joint ventures',body:()=>`<p>A joint venture is something two neighbouring nations build together on their border, or under the sea between them, each paying the same half. On the Diplomacy page’s <b>Ventures</b> tab, choose a nation you share a border with (or, for a sea tunnel, one whose shore lies within ${JV_RULES.tunnel} hexes of water of yours) and what to build; the game finds the route.</p>
   <ul>${JV_RULES.kinds.map(k=>`<li><b>${esc(JV_K[k][0])}</b>: each side pays ${RES.filter(r=>JV_RULES.cost[k][r]).map(r=>fmt0(JV_RULES.cost[k][r])+' '+resName(r)).join(', ')}; built in ${JV_RULES.hours[k]} hours; ${esc(jvGives(k))}.</li>`).join('')}</ul>
   <p>Your half leaves your stockpile when you propose. Another player has ${JV_RULES.answer/DAY} days to accept and pay theirs; if they decline, or do not answer, yours comes back. A computer nation answers at once, by its affinity with you (it needs ${JV_RULES.npcMin}).</p>
   <p>A venture closes while the two nations are at war and opens again at peace. It gives nothing while a hex on its route, or a city at either end, belongs to someone else. Either side may end it with ${JV_RULES.notice/DAY} days’ notice, which costs ${JV_RULES.leaveGw} goodwill with the other; neither half comes back. A nation takes part in at most ${JV_RULES.max} at once, and builds one of each kind with the same neighbour. Joint ventures need a Registered Nation (a linked sign-in).</p>`});

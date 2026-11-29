@@ -129,3 +129,10 @@ test('a typed bid is kept through a redraw, and forgotten once it is placed', ()
   assert.ok(html.includes("document.addEventListener('input',e=>{const f=e.target;if(f&&f.id&&f.id.startsWith('ld-bid-'))(LD.typed||(LD.typed={}))[f.id.slice(7)]=f.value;});"), 'each keystroke kept');
   assert.match(html, /if\(LD\.typed\)delete LD\.typed\[id\];\n {2}toast\(`You bid /, 'a placed bid clears it');
 });
+
+test('the map key gains its Land for sale switch when land comes up for sale after the map page was drawn', () => {
+  /* land-e2e (29 Nov 2026): an auction opened, the map page drawn before this page's copy of the market had it, and the
+     snapshot only redrew the map, so the switch never came */
+  assert.ok(html.includes("MAP_CONTROLS.push(()=>{const on=ldIndex().size>0;LD.saleShown=on;return on?"), 'the page remembers whether it drew the switch');
+  assert.ok(html.includes("else if(S.view==='map'){if((ldIndex().size>0)!==!!LD.saleShown&&!alTyping())quietRender();else{redrawMaps();updateMapPanel();}}"), 'and draws itself again when that changes');
+});
