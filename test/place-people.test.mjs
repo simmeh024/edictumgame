@@ -26,7 +26,7 @@ function fn(name) {
   return src.slice(at + 1, i + 1);
 }
 const DAY = 864e5, H = 3600000;
-const SEC = cut('/* ───────── people of the place (28 November 2026)', "if(hot&&typeof hot.snapshot==='function')");
+const SEC = cut('/* ───────── people of the place (28 November 2026)', '/* ───────── people of the place, made clear (29 November 2026)');
 
 /* the census and the losses, as the game keeps them: popNow stands still here, so only what this section adds moves */
 function game(extra = {}) {

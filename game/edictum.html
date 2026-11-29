@@ -11893,6 +11893,62 @@ svg:hover .cu-sheen,.cu-tilting .cu-sheen{opacity:.62}
 .fg-tkt.open{cursor:default}.fg-tkt:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .fg-paid{margin:2px 0 8px;font-weight:600;color:var(--accent-hi)}
 /* cux:end */
+/* neighbours: welcome baskets, newcomers' questions, civic honours */
+.rgc-sb{display:flex;flex-wrap:wrap;gap:6px}
+.rgc-wlbl{margin:5px 0 1px 31px;font-size:12.5px;color:var(--ink-2)}
+.wlb-ask p{margin:0 0 6px}.wlb-ask .wlb-ml{display:block;margin:2px 0 3px;font-size:12.5px}.wlb-ask select{max-width:100%}
+.wlb-kinds{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin:6px 0 8px}
+.wlb-k{display:grid;gap:2px;text-align:left;padding:7px 9px;border:1px solid var(--rule);border-radius:6px;background:var(--sheet);color:inherit;cursor:pointer;font:inherit}
+.wlb-k b{font-size:13px;font-weight:600}.wlb-k .hint{font-size:11.5px}
+.wlb-k[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-soft)}
+.wlb-k:disabled{opacity:.55;cursor:not-allowed}.wlb-k:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wlb-ask .row{margin-top:8px}
+.rgn-nw li.rgn-wlbp{display:block;padding:8px 0 10px}
+.rgc-l.rgc-nq{border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 7%,transparent);padding-left:8px}
+.rgc-nqh{display:flex;align-items:center;gap:6px;margin:2px 0 3px;font:600 11px/1.2 'IBM Plex Mono',monospace;letter-spacing:.04em;text-transform:uppercase;color:var(--accent-hi)}
+.rgc-nqh svg,.rgc-nqab svg{width:14px;height:14px;flex:none}
+.rgc-nqb{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:5px 0 2px}
+.rgc-nqs{font-size:12px;color:var(--ink-2)}.rgc-nqs.ok{color:var(--accent-hi);font-weight:600}
+.rgc-nqa{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:0 0 6px}
+.rgc-nqab{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--rule);border-radius:999px;background:var(--sheet);color:inherit;font:inherit;font-size:12.5px;cursor:pointer}
+.rgc-nqab[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+.rgc-nqab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.rgc-nqa .hint{font-size:11.5px}
+@media (max-width:600px){html.rgc-on.rgc-nqa-on .toast{bottom:calc(86px + var(--rgc-nqa,36px) + env(safe-area-inset-bottom,0px))}}
+@media (min-width:601px){html.rgc-on.rgc-full.rgc-nqa-on .toast{bottom:calc(86px + var(--rgc-nqa,36px) + env(safe-area-inset-bottom,0px))}}
+.ch-mk{display:inline-flex;width:16px;height:16px;vertical-align:-3px;flex:none}.ch-mk svg{width:100%;height:100%}.ch-mk.lg{width:52px;height:52px}
+.ch-t1{color:#a8673a}.ch-t2{color:#8a939e}.ch-t3{color:#c09a22}svg.ch-none{opacity:.35}
+.ch-panel{margin:0 0 22px;padding:16px 18px;border:1px solid var(--rule);border-radius:8px;background:var(--sheet-2)}
+.ch-top{display:flex;gap:14px;align-items:center}.ch-hd{flex:1;min-width:0}.ch-hd .h3{margin:2px 0}.ch-hd .bar{display:block;margin-top:6px}
+.ch-why{margin:10px 0 0;font-size:13.5px;color:var(--ink-2)}
+.ch-src{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:2px;font-size:13px}
+.ch-src li{display:grid;grid-template-columns:1fr auto 3.2em;gap:10px;align-items:baseline;border-bottom:1px dotted var(--rule);padding:4px 0}
+.ch-src li b{text-align:right}.ch-src .hint{font-size:11.5px}
+.ch-ladder{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.ch-ladder li{display:flex;align-items:center;gap:6px;padding:4px 9px;border:1px solid var(--rule);border-radius:999px;font-size:12px;opacity:.6}
+.ch-ladder li.on{opacity:1}.ch-ladder li.cur{border-color:var(--accent);font-weight:600}
+.ch-sum{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:13.5px}
+.ch-tbl td .ch-mk{margin-right:4px}
+@media (max-width:640px){.ch-src li{grid-template-columns:1fr auto 2.6em}.ch-mk.lg{width:40px;height:40px}}
+/* people of the place, made clear (29 November 2026) */
+.pp-loy{margin-left:6px;font-size:11px}
+.pp-loy-row{margin:4px 0 0}
+.pp-opt{margin:6px 0 8px}
+.pp-home-banner{margin:0 0 12px;padding:8px 12px;border-radius:8px;background:color-mix(in srgb,var(--up) 14%,transparent);border:1px solid color-mix(in srgb,var(--up) 40%,transparent);color:var(--ink)}
+.pp-atk{margin-top:12px}
+.pp-bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line,rgba(127,127,127,.2));margin:6px 0 10px}
+.pp-seg{display:block;flex:none;height:14px;min-height:14px}
+.pp-seg-cities{background:var(--accent)}
+.pp-seg-rural{background:color-mix(in srgb,var(--accent) 45%,var(--sheet,#fff))}
+.pp-seg-count{background:repeating-linear-gradient(45deg,var(--up) 0 4px,color-mix(in srgb,var(--up) 45%,transparent) 4px 8px)}
+.pp-seg-abroad{background:var(--stamp)}
+.pp-where-l{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px}
+.pp-sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.pp-lost{margin:8px 0 0;padding-left:18px}
+.pp-lost li{margin:4px 0}
+.pp-lg-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:linear-gradient(90deg,var(--up) 0 33%,#c8952a 33% 66%,var(--down) 66%);margin-right:6px;vertical-align:-1px}
+.pp-lens-key{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
+.pp-lens-key i{display:inline-block;width:14px;height:10px;border-radius:2px}
 </style>
 
 <div id="app"></div>
@@ -24414,7 +24470,7 @@ async function attack(){
   else if(win){const e=w?{c:cell,t,w,d:en.id}:{c:cell,t,d:en.id};if(seal)e.s=seal;if(seal2)e.s2=seal2;if(typeof refSig(e)==='string')REF.ok.set(refK(myId(),e),true);
     if(ppGot>0){e.pp=ppGot;if(ppS3){e.s3=ppS3;try{PPSV.ok.set(ppSealK(myId(),e),true);}catch(err){}}}n.gw={...(n.gw||{}),[en.id]:clamp(((n.gw||{})[en.id]||0)-3,-GW_MAX,GW_MAX)};n.conq.push(e);n.log.unshift({t:now,k:'conq',a:en.id,b:en.n.name,fx:landName(cell),c:cell});
     const gv=wgForPick(T,cell,bi);
-    if(!gv&&ppGot>0)try{ppRampAdd(n,ppGot,now,'q',cell,en.id);ppAnchorTaken(n,T,cell,ppGot,now);ppMsg=`Its ${cpFmt(ppGot)} people are yours now; your census counts them in over the next ${fmtDur(Math.max(0,ppRampEnd(n,now)-now))}.`;}catch(err){}
+    if(!gv&&ppGot>0)try{ppRampAdd(n,ppGot,now,'q',cell,en.id);ppAnchorTaken(n,T,cell,ppGot,now);ppcWarAdd(n,en.id,'pg',ppGot);n.log.unshift({t:now+2,k:'ppin',a:landName(cell),b:en.n.name,fx:cpFmt(ppGot),c:cell});ppMsg=`Its ${cpFmt(ppGot)} people are yours now; your census counts them in over the next ${fmtDur(Math.max(0,ppRampEnd(n,now)-now))}.`;}catch(err){}
     if(gv){n.bx=(n.bx||[]).concat({c:cell,t:t+1,to:gv.id,fr:myId(),wr:1,...(ppGot>0?{pp:ppGot}:{})});n.log.unshift({t:now,k:'hand',a:gv.id,b:gv.n.name,fx:landName(cell),c:cell});msgs.push(`Victory. Your forces took a hex ${placePhrase(cell)} from ${en.n.name} and handed it to ${gv.n.name}.`);}
     else if(fell&&mvDoc){n.log.unshift({t:now+1,k:'ctake',a:en.id,b:en.n.name,fx:en.n.capital||''});msgs.push(`Victory. ${en.n.capital||'Their capital'} has fallen, but the government of ${en.n.name} got out in time and has moved to ${mvDoc.nn||'another city'}. The war goes on: lay siege to its new capital to finish it. Decide the fate of ${en.n.capital||'the city you took'} on your desk.`);}
     else if(fell){n.log.unshift({t:now+1,k:'csack',a:en.id,b:en.n.name,fx:en.n.capital||''});msgs.push(`Victory. ${en.n.capital||'Their capital'} has fallen, and with it ${en.n.name}. Its land taken in war is yours to keep.`);}
@@ -62522,9 +62578,13 @@ function rgnNewcomersCard(all,now){
   const L=all.filter(x=>!x.me&&rgnIsNew(x,now)).sort((a,b)=>(b.n.founded||0)-(a.n.founded||0)),can=S.mode==='world'&&!!S.nation&&!OBS;
   let th=null;if(can&&L.length){try{th=dmThreads(now);}catch(e){th=null;}}
   const rows=L.slice(0,RGN_NEW_SHOW).map(x=>{const sent=!!th&&(th.get(x.id)||[]).some(m=>m.mine);
-    return `<li><span class="mflag">${flagSVG(x.n.flag,'Flag of '+x.n.name)}</span><span class="rgn-nw-n">${nationLink(x.id,x.n.name,false)}<span class="hint">Founded ${rel(x.n.founded)}</span></span>${can?(sent?'<span class="chip ok">Letter sent</span>':`<button type="button" class="btn ghost sm" data-act="rgn-welcome" data-id="${esc(x.id)}">Send a welcome</button>`):''}</li>`;}).join('');
-  return `<section class="rgn-card rgn-new" aria-labelledby="rgn-nw-h"><p class="eyebrow">Newcomers</p><h2 class="h3" id="rgn-nw-h">New this week</h2>
-    ${rows?`<ul class="rgn-nw">${rows}</ul>${L.length>RGN_NEW_SHOW?`<button type="button" class="linkish small" data-act="rgn-filter" data-v="new">All ${L.length} new nations</button>`:''}${can?'<p class="hint">A letter from a neighbour helps a new player find their feet.</p>':''}`:`<p class="muted">No new nation has joined ${esc(REGION)} this week.</p>`}</section>`;
+    /* the welcome basket (neighbours): how full it is, and a parcel from a nation that may add one */
+    let wlbN=0,wlbOk=false;if(can)try{wlbN=wlbFor(x.id,now).length;wlbOk=!wlbWhy(x.id,now);}catch(e){}
+    const pick=wlbOk&&WLB_P.in==='rgn'&&WLB_P.to===x.id;
+    return `<li><span class="mflag">${flagSVG(x.n.flag,'Flag of '+x.n.name)}</span><span class="rgn-nw-n">${nationLink(x.id,x.n.name,false)}<span class="hint">Founded ${rel(x.n.founded)}${wlbN?` · basket ${wlbN} of ${WLB_MAX}`:''}</span></span>${can?(sent?'<span class="chip ok">Letter sent</span>':`<button type="button" class="btn ghost sm" data-act="rgn-welcome" data-id="${esc(x.id)}">Send a welcome</button>`):''}${wlbOk&&!pick?`<button type="button" class="btn ghost sm" data-act="wlb-open" data-id="${esc(x.id)}">Add to the basket</button>`:''}</li>${pick?`<li class="rgn-wlbp">${wlbPicker(x.id,x.n.name,'rgn')}</li>`:''}`;}).join('');
+  let mineCard='';try{mineCard=wlbMineCard(now);}catch(e){}
+  return `${mineCard}<section class="rgn-card rgn-new" aria-labelledby="rgn-nw-h"><p class="eyebrow">Newcomers</p><h2 class="h3" id="rgn-nw-h">New this week</h2>
+    ${rows?`<ul class="rgn-nw">${rows}</ul>${L.length>RGN_NEW_SHOW?`<button type="button" class="linkish small" data-act="rgn-filter" data-v="new">All ${L.length} new nations</button>`:''}${can?'<p class="hint">A letter from a neighbour, or a parcel in their welcome basket, helps a new player find their feet.</p>':''}`:`<p class="muted">No new nation has joined ${esc(REGION)} this week.</p>`}</section>`;
 }
 function rgnOverview(all,now){
   return `${asmRegionBox(now)}<div class="rgn-cards">${wkRegionCard(all,now)}${rgnNewcomersCard(all,now)}${rgnInviteCard()}${typeof famCard==='function'?famCard(now,'rgn'):''}${rgnStatueCard()}${rgnLeadersCard(all,now)}${rgnWarsCard(all)}</div>`;
@@ -98625,6 +98685,10 @@ function rgcLineOf(d,w){
   return {id:d.id,a:String(v.a||''),nm:String(v.nm||'A nation').slice(0,80),x:String(v.x||'').slice(0,RGC_TEXT),t:Number(v.t)||0,st:v.st==='admin'||v.st==='mod'?v.st:'',tm:v.tm===true,wn:typeof v.wn==='string'?v.wn.slice(0,80):'',sys:!w&&v.sys==='found'?'found':!w&&v.sys==='all'&&v.tm===true?'all':'',
     r:r?{id:r.id,a:String(r.a||''),nm:String(r.nm||'A nation').slice(0,80),x:String(r.x||'').slice(0,90),tm:r.tm===true,im:r.im===true}:null,im:rgcImOf(v.im),
     cd:rgcCardOf(v.cd),mn:v.mn&&typeof v.mn==='object'&&!Array.isArray(v.mn)?v.mn:null,rv:v.rv&&typeof v.rv==='object'&&!Array.isArray(v.rv)?v.rv:null,
+    /* a newcomer's question (functions/regionchat.js, rcPost q): its answers, the first to answer, when it went up to
+       the world chat, and (a copy there) the region's line it came from */
+    ...(v.q===true?{q:true,qn:Math.max(0,Number(v.qn)|0),qb:v.qb&&typeof v.qb==='object'&&typeof v.qb.nm==='string'?{a:String(v.qb.a||''),nm:v.qb.nm.slice(0,80)}:null,up:Number(v.up)||0,
+      qr:v.qr&&typeof v.qr==='object'&&typeof v.qr.reg==='string'?{reg:v.qr.reg.slice(0,40),id:String(v.qr.id||'').slice(0,40)}:null}:{}),
     ...(w?{w:true,ch:typeof w==='string'?w:'world',rg:typeof v.rg==='string'?v.rg.slice(0,40):'',fl:typeof v.fl==='string'&&v.fl.length<=4000?v.fl:'',rk:Number.isInteger(v.rk)&&v.rk>=0?v.rk:-1,rkn:Number.isInteger(v.rkn)&&v.rkn>=0?v.rkn:0,
       al:v.al&&typeof v.al==='object'&&typeof v.al.n==='string'&&v.al.n?{n:v.al.n.slice(0,40),c:typeof v.al.c==='string'?v.al.c:''}:null,fd:v.fd===true}:{})};
 }
@@ -98789,6 +98853,7 @@ function rgcHead(){
 const rgcDay=t=>{const d=new Date(t);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate();};
 function rgcDayWords(t){const now=Date.now();if(rgcDay(t)===rgcDay(now))return 'Today';if(rgcDay(t)===rgcDay(now-DAY))return 'Yesterday';return fmtDate(t);}
 function rgcAsk(m,nm,mine){
+  if(RGC.ask.k==='wlb')return `<div class="rgc-ask">${wlbPicker(m.a,nm,'rgc')}</div>`;
   if(RGC.ask.k==='mute'){const q=RGC.ask,i=esc(m.id);
     return `<div class="rgc-ask rgc-mute" role="group" aria-label="Silence ${esc(nm)}"><p>Silence <b>${esc(nm)}</b> in every region’s chat? It can still read along, and sees the reason. The audit log keeps it.</p>
       <label for="rgc-mh-${i}">For</label><select class="input" id="rgc-mh-${i}" data-rgc="mute-h" data-id="${i}">${ACX_HOURS.map(([h,l])=>`<option value="${h}"${q.hours===h?' selected':''}>${l}</option>`).join('')}</select>
@@ -98873,7 +98938,11 @@ function rgcSysLine(m,by,me,mod){
   const done=mine?RGC.list.some(after)||RGC.pend.length>0
     :RGC.list.some(l=>after(l)&&(!!(l.mn&&l.mn[m.a])||l.x.toLowerCase().includes(low)))||RGC.pend.some(p=>p.x.toLowerCase().includes(low));
   const can=!OBS&&!rgcWrite()&&!!RGC.reg&&!done&&Date.now()-m.t<7*DAY;
-  const btn=can?`<div class="rgc-sb"><button type="button" class="btn ghost small rgc-wel" data-rgc="${mine?'hello':'welcome'}" data-id="${esc(m.a)}" data-nm="${esc(nm)}">${mine?'Say hello':'Welcome'}</button></div>`:'';
+  /* the welcome basket (neighbours, below): a parcel from a nation that may add one, and what is in it already */
+  let wlbL=[],wlbOk=false;try{const t=Date.now();wlbL=wlbFor(m.a,t);wlbOk=!OBS&&!mine&&!!RGC.reg&&!wlbWhy(m.a,t);}catch(e){}
+  const btns=(can?`<button type="button" class="btn ghost small rgc-wel" data-rgc="${mine?'hello':'welcome'}" data-id="${esc(m.a)}" data-nm="${esc(nm)}">${mine?'Say hello':'Welcome'}</button>`:'')
+    +(wlbOk?`<button type="button" class="btn ghost small rgc-wlb" data-rgc="wlb" data-id="${i}" data-to="${esc(m.a)}">Add to the welcome basket</button>`:'');
+  const btn=(btns?`<div class="rgc-sb">${btns}</div>`:'')+(wlbL.length?`<p class="rgc-wlbl">${mine?'Your welcome basket':'In the welcome basket'}: ${wlbL.map(g=>`${esc(g.k)} from ${esc(g.nm)}`).join(', ')}.</p>`:'');
   const open=RGC.menu===m.id,myRx=m.rv&&m.rv[me]||'';
   const items=(!OBS?`<div class="rgc-rxp" role="group" aria-label="React">${RGC_RX.map(([k,e,l])=>`<button type="button" role="menuitem" data-rgc="react" data-id="${i}" data-k="${k}" aria-pressed="${myRx===k}" aria-label="${esc(l)}" title="${esc(l)}">${e}</button>`).join('')}</div>`:'')
     +(!mine&&!OBS?`<button type="button" role="menuitem" data-rgc="report" data-id="${i}">Report to the moderators</button>`:'')
@@ -99047,11 +99116,14 @@ async function rgcSend(){
   const x=ta.value.replace(/\s+/g,' ').trim();if(!x&&!P)return;
   const cmd=!P?rgcCmd(x):null;if(cmd&&cmd.err){RGC.msg=cmd.err;rgcFoot();return;}
   const cd=cmd?cmd.cd:null;
-  const p={x:x.slice(0,RGC_TEXT),t:Date.now(),top:C.top,id:'',...(P?{im:{s:P.th,w:P.w,h:P.h}}:{}),...(cd?{cd:{...cd,nm:cd.k==='nation'?(allNations().find(o=>o.id===cd.id||(o.me&&cd.id===S.uid))||{n:{name:''}}).n.name:''}}:{})},reg=wd?C.reg:RGC.reg,reo=C.re,re=reo&&reo.id||'',mn=rgcMnIds(p.x);
+  /* a newcomer's question (neighbours, below): words alone, in the region's chat, not an answer */
+  const ask=!!RGC.q&&!wd&&!(C.re&&C.re.id)&&!P&&!cmd&&qaCan();
+  const p={x:x.slice(0,RGC_TEXT),t:Date.now(),top:C.top,id:'',...(ask?{q:true}:{}),...(P?{im:{s:P.th,w:P.w,h:P.h}}:{}),...(cd?{cd:{...cd,nm:cd.k==='nation'?(allNations().find(o=>o.id===cd.id||(o.me&&cd.id===S.uid))||{n:{name:''}}).n.name:''}}:{})},reg=wd?C.reg:RGC.reg,reo=C.re,re=reo&&reo.id||'',mn=rgcMnIds(p.x);
   RGC.busy=true;RGC.msg='';C.pend.push(p);ta.value='';C.draft='';C.re=null;RGC.pic=null;RGC.picErr='';rgcMnShow(ta);rgcGrow(ta);RGC.stick=true;rgcPaint();
   try{
-    const r=await rgcCivic({op:'rcPost',reg,x:p.x,...(re?{re}:{}),...(mn.length?{mn}:{}),...(P?{pic:rgcPicOut(P)}:{}),...(cd?{cd}:{}),...(wd?{rk:rgwRank(),rkn:RK_MARK_VER}:{})});
+    const r=await rgcCivic({op:'rcPost',reg,x:p.x,...(ask?{q:true}:{}),...(re?{re}:{}),...(mn.length?{mn}:{}),...(P?{pic:rgcPicOut(P)}:{}),...(cd?{cd}:{}),...(wd?{rk:rgwRank(),rkn:RK_MARK_VER}:{})});
     p.id=typeof r.id==='string'?r.id:'';achPend('rch');if(re)achPend('rchr');if(mn.length)achPend('mnt');
+    if(ask){RGC.q=false;achPend('qask');setTimeout(qaTick,QA_WAIT+5000);}if(r.qa===true)achPend('qans');if(!wd&&mn.length)qaWelc(mn);if(ask||r.qa===true)qaKeep();
     if(r.guest===true&&Array.isArray(r.gt))RGC.gt=r.gt.map(Number).filter(t=>t>0).slice(-RGC_GUEST);
     if(!p.id||C.list.some(m=>m.id===p.id))C.pend=C.pend.filter(q=>q!==p);
     if(!OBS&&!wd)tutMark('h');
@@ -115953,17 +116025,17 @@ function ppView(n){if(!n||n.npc||S.mode!=='world'||n===S.nation)return null;cons
 function ppNpcDelta(id){if(S.mode!=='world')return 0;return ppIncoming().npc.get(id)||0;}
 /* fold transfers into record n (changed in place): each at its own time, or now (own save: now > 0); {n, lost, got} */
 function ppFold(n,P,now){
-  let lost=0,got=0;const keys=[];
+  let lost=0,got=0;const keys=[],items=[];
   for(const e of P){
     const tr=now||Math.max(+n.popAt||0,e.t);
     if(!now){n.pop=Math.max(0.1,ppPopRaw(n,tr)+ppRampIn(n,tr));n.popAt=tr;if(Array.isArray(n.ppr))n.ppr=n.ppr.filter(x=>x&&x.u>tr);}
-    if(e.p<0)lost+=ppLose(n,-e.p,tr);else{const r=ppRampAdd(n,e.p,tr,e.k,e.c,e.by);if(r)got+=r.p;}
+    if(e.p<0){const cut=ppLose(n,-e.p,tr);lost+=cut;items.push({e,cut});}else{const r=ppRampAdd(n,e.p,tr,e.k,e.c,e.by);if(r)got+=r.p;items.push({e,got:r?r.p:0});}
     keys.push(e.key);
   }
   if(keys.length){const L=(Array.isArray(n.ppf)?n.ppf:[]).concat(keys);let w=+n.ppw||PP_AT;
     if(L.length>300){const drop=L.splice(0,L.length-300);for(const k of drop){const t=+k.slice(k.lastIndexOf('|')+1);if(t>w)w=t;}}
     n.ppf=L;n.ppw=w;}
-  return {n,lost,got};
+  return {n,lost,got,items};
 }
 
 /* ── the places: every city's people, and the countryside's ── */
@@ -116129,7 +116201,8 @@ COMMIT_HOOKS.push((n,old,now)=>{
   now=now||Date.now();
   /* what others' records say this nation lost or gained, folded in */
   try{const P=ppPendOf(me,n);if(P.length){const r=ppFold(n,P,now);
-    for(const e of P){if(e.p>0&&e.k==='b'&&Number.isInteger(e.c)){const ct=cityState(T).byCell.get(e.c);if(ct){ppAnchorTaken(n,T,e.c,e.p,now);const R=ppRootsOf(ct,T,now);if(R&&R.f===me){n.prt={...(n.prt||{}),[e.c]:{...(n.prt&&n.prt[e.c]||{}),f:me,hm:now,n0:(R.E&&R.E.n0)||ct.nm}};out.push(`${ct.nm} is home: it is a city of ${n.name} again.`);}}}}
+    try{ppcLogMoves(n,r.items,now);for(const it of r.items)if(it.cut>0&&it.e.k==='q')ppcWarAdd(n,it.e.by,'pl',it.cut);}catch(err){}
+    for(const e of P){if(e.p>0&&e.k==='b'&&Number.isInteger(e.c)){const ct=cityState(T).byCell.get(e.c);if(ct){ppAnchorTaken(n,T,e.c,e.p,now);const R=ppRootsOf(ct,T,now);if(R&&R.f===me){n.prt={...(n.prt||{}),[e.c]:{...(n.prt&&n.prt[e.c]||{}),f:me,hm:now,n0:(R.E&&R.E.n0)||ct.nm}};n.log.unshift({t:now,k:'pphome',a:ct.nm,c:e.c});out.push(`${ct.nm} is home: it is a city of ${n.name} again.`);}}}}
     if(r.got>0.0005)out.push(`${cpFmt(r.got)} people are coming under your flag; they are counted into your census over the next ${fmtDur(Math.max(0,ppRampEnd(n,now)-now))}.`);}}catch(e){console.warn('people folded',e);}
   /* land handed over carries its people: each new hand-over from this nation, and each hex taken from a computer nation */
   try{const was=new Set((Array.isArray(old&&old.bx)?old.bx:[]).map(ppKeyOf));let gone=0;
@@ -116141,7 +116214,7 @@ COMMIT_HOOKS.push((n,old,now)=>{
     const wq=new Set((Array.isArray(old&&old.conq)?old.conq:[]).map(ppKeyOf));let lost=0;
     for(const e of Array.isArray(n.conq)?n.conq:[]){if(!e||wq.has(ppKeyOf(e))||!(e.t>=PP_AT))continue;
       if(e.n&&!(e.pp>0)&&T.owner[e.c]===mi){const p=ppN(ppHex(T,e.c));const cut=p>0?ppLose(n,p,now):0;if(cut>0){e.pp=cut;lost+=cut;}}
-      else if(!e.n&&Number.isInteger(e.c)){const r=ppTakeRoots(n,T,e.c,e.d,now);if(r&&r.home)out.push(`${r.ct.nm} is home: its people greet ${n.name}'s army in the streets.`);}}
+      else if(!e.n&&Number.isInteger(e.c)){const r=ppTakeRoots(n,T,e.c,e.d,now);if(r&&r.home){n.log.unshift({t:now,k:'pphome',a:r.ct.nm,c:e.c});}if(r&&r.home)out.push(`${r.ct.nm} is home: its people greet ${n.name}'s army in the streets.`);}}
   }catch(e){console.warn('people moved',e);}
   /* the share in towns and cities drifts: what it is now, kept when its natural share has moved */
   try{const nat=cpState(T).nat.get(mi);if(nat){const ut=nat.urban/100,u=Array.isArray(n.ppu)?n.ppu:null,ua=ppUrbanAt(n,ut,now);
@@ -116204,7 +116277,7 @@ logLine=(f=>function(l,n){
   if(l&&l.k==='ppsettle')return `${n&&n.name||'The nation'} settled ${l.a||'a settlement'} and took in its people.`;
   return f.apply(this,arguments);
 })(logLine);
-Object.assign(ST_LOG,{ppbreak:['war','{a} broke away as a free city'],pplet:['war','Let {a} go as a free city'],ppjoin:['world','{a} joined the nation'],ppsettle:['world','Settled {a}']});
+Object.assign(ST_LOG,{ppbreak:['war','{a} broke away as a free city'],pplet:['war','Let {a} go as a free city'],ppjoin:['land','{a} joined the nation'],ppsettle:['land','Settled {a}']});
 
 /* ── free cities and settlements (functions/free-cities.js) ── */
 const FC={docs:new Map(),rev:0,reg:'',unsub:null,ready:false,busy:'',msg:'',free:new Set(),sig:''};
@@ -116518,6 +116591,519 @@ prvCard=(f=>function(n,N,p){
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.PP=()=>({PP_AT,PP_K,PP_TAU,PP_DAYCAP,PP_FLOOR,ppRampIn,ppRampLeft,ppRampAdd,ppLose,ppFold,ppIncoming,ppPendOf,ppView,ppPlaces,ppCity,ppHex,ppWantAt,ppRootsOf,ppLoyalty,ppLostOf,ppPick,ppBreakAway,FC,fcNorm,fcApplyT,fcPop,fcJoin,fcPrice,PP_ISSUES,ppSealText});}catch(e){}
 function ppNpcBase(n,now){return ppPopRaw(n,now);}
 
+/* ───────── people of the place, made clear (29 November 2026) ─────────
+   The owner picked 1-5, 7, 9, 12, 13, 17, 19 and 20 of twenty ideas to make "people of the place" clearer to players:
+   the bell tells of people moving; the war reports count them; the captured-city edicts and the edicts about places say
+   what each answer does to a city's people; a city come home says so on its card; the population figure shows the
+   people still being counted in; the Nation page shows where the people live and the lands they lost; every captured
+   city wears its loyalty in the list, on its card and on the map; the attack panel says what taking a hex would bring;
+   How to play explains it; the People lens has a key in numbers and a figure under the pointer; and the Dispatch
+   tells of exoduses, breakaways, referendums and homecomings. */
+const PPC_GOOD=70,PPC_POOR=40;
+/* a loyalty as a word and a class: steady, uneasy, restive */
+function ppcBand(v){return v>=PPC_GOOD?['steady','Steady','ok','up']:v>=PPC_POOR?['uneasy','Uneasy','warn','warn']:['restive','Restive','war','down'];}
+function ppcBadge(L){if(!L)return '';if(L.home)return '<span class="chip ok pp-loy" title="Home again under its own flag">Home again</span>';const b=ppcBand(L.v);return `<span class="chip ${b[2]} pp-loy pp-loy-${b[0]}" title="Loyalty ${L.v} of 100: ${b[1].toLowerCase()}">Loyalty ${L.v}</span>`;}
+/* how far its people still have to be counted in: {left, done (0-1), end} or null */
+function ppcCounting(n,now){
+  now=now||Date.now();const L=(Array.isArray(n&&n.ppr)?n.ppr:[]).filter(e=>e&&e.u>now);if(!L.length)return null;
+  const tot=L.reduce((s,e)=>s+e.p,0),left=ppRampLeft(n,now);return {left,tot,done:tot>0?clamp(1-left/tot,0,1):1,end:Math.max(...L.map(e=>e.u))};
+}
+
+/* ── 2. war reports count the people ── */
+NORM_HOOKS.push((n,d)=>{
+  const P=v=>Number.isFinite(+v)&&+v>0?ppN(Math.min(+v,1e9)):0;
+  if(n.wst&&d.wst&&typeof d.wst==='object')for(const k of Object.keys(n.wst)){const w=d.wst[k];if(!w)continue;if(P(w.pg))n.wst[k].pg=P(w.pg);if(P(w.pl))n.wst[k].pl=P(w.pl);}
+  if(Array.isArray(n.wrp)&&Array.isArray(d.wrp))for(const r of n.wrp){const x=d.wrp.find(y=>y&&y.id===r.id&&y.t0===r.t0);if(!x)continue;if(P(x.pg))r.pg=P(x.pg);if(P(x.pl))r.pl=P(x.pl);}
+});
+/* the people a war brought in (pg) or cost by conquest (pl), counted in the war's tally */
+function ppcWarAdd(n,id,k,p){try{if(!(p>0)||!id)return;const w=warWith(id);if(!w||!w.since)return;const s=wr3Stat(n,id,w.since);s[k]=ppN((s[k]||0)+p);}catch(e){}}
+wr3Close=(f=>function(n,id,s){const r=f.apply(this,arguments);try{if(r&&s){if(s.pg>0)r.pg=s.pg;if(s.pl>0)r.pl=s.pl;}}catch(e){}return r;})(wr3Close);
+wr3ReportHTML=(f=>function(r){
+  const h=f.apply(this,arguments);if(!r||!(r.pg>0||r.pl>0))return h;
+  return h.replace('<dl class="wr3-dl">',`<dl class="wr3-dl"><div><dt>People taken in</dt><dd>${r.pg>0?'+'+esc(cpFmt(r.pg)):'none'}${r.pl>0?` · lost with land ${esc(cpFmt(r.pl))}`:''}</dd></div>`);
+})(wr3ReportHTML);
+/* the war's end, said with its people (after the report's own word, wr3's hook, which comes before this one) */
+COMMIT_HOOKS.push((n,old)=>{
+  const was=new Set((Array.isArray(old&&old.wrp)?old.wrp:[]).map(r=>r.id+'|'+r.t0)),out=[];
+  for(const r of Array.isArray(n&&n.wrp)?n.wrp:[])if(!was.has(r.id+'|'+r.t0)&&(r.pg>0||r.pl>0))out.push(`In the war with ${r.nm}, ${r.pg>0?`${cpFmt(r.pg)} people came under your flag`:''}${r.pg>0&&r.pl>0?' and ':''}${r.pl>0?`${cpFmt(r.pl)} people were lost with the land taken from you`:''}.`);
+  return out;
+});
+
+/* ── 3. what each answer does to a city's people ── */
+function ppcOptNote(o,n,x){
+  const e=o&&o.e;if(!e||!x)return '';const ks=Object.keys(e);
+  if(CC_SET.has(x.id)){
+    const C=ccCityOf(n,x);let p=0;try{if(C)p=ppHex(territory(),C.c);}catch(err){}const P=p>0?cpFmt(p):'its',from=(C&&C.fn)||'its old nation';
+    if(e.ccr)return `Its ${P} people: about 60% flee home to ${from} as refugees, the rest are scattered.`;
+    if(e.ccs)return `About a quarter of its ${P} people flee home to ${from}; the city is sacked, loyalty −25 for a month.`;
+    if(e.ccc==='new')return `About half of its ${P} people walk home to ${from}; settlers move in, and the new name costs loyalty for a month.`;
+    if(e.ccc)return `Its ${P} people stay and become yours, born under ${from}; loyalty starts near 35 and rises as they settle in.`;
+    if(e.ccf)return `Its ${P} people go home with the city to ${from}.`;
+    return '';
+  }
+  if(!PP_SET.has(x.id))return '';
+  const C=(PP_NOW&&PP_NOW.C)||(()=>{try{return ppPick(x.id,n);}catch(err){return null;}})();let p=0,R=null;
+  try{const T=territory(),ct=C?cityState(T).byCell.get(C.c):null;if(ct){p=cpPop(ct,T);R=ppRootsOf(ct,T);}}catch(err){}
+  const nm=(C&&C.nm)||'the city';
+  if(ks.includes('ppCharter'))return `${nm}: loyalty +20 for good; the city keeps a tenth of what it makes.`;
+  if(ks.includes('ppCrack'))return `${nm}: loyalty +15 for 10 days, then −5 for 20 more.`;
+  if(ks.includes('ppGarrison'))return `${nm}: loyalty +10 for 14 days.`;
+  if(ks.includes('ppFree'))return `${nm} becomes a free city, and its ${p>0?cpFmt(p):''} people leave your census.`;
+  if(ks.includes('ppExpel'))return R&&!R.home?`About ${cpFmt(p*R.foreign)} people born elsewhere leave ${nm}; 80% of them reach ${nameOf(R.f)}.`:'';
+  if(ks.includes('ppIntegrate'))return `Half of ${nm}’s people born elsewhere count as yours at once.`;
+  if(ks.includes('ppResettle'))return `About ${Math.round(clamp(+e.ppResettle||0,0,0.1)*100)}% of your capital’s people move to ${nm}.`;
+  if(e.ppHome==='rebuild')return `${nm} grows by about a tenth as families who fled come back.`;
+  if(e.ppHome)return `${nm} is glad to be home whichever you choose: +10 mood for 14 days.`;
+  return '';
+}
+gmbOdds=(f=>function(o,n,x){const h=f.apply(this,arguments);try{const t=ppcOptNote(o,n||S.nation,x);if(t)return h+`<p class="hint pp-opt">${esc(t)}</p>`;}catch(e){}return h;})(gmbOdds);
+
+/* ── 4 and 9. a city come home, and loyalty on every captured city ── */
+cxPeople=(f=>function(ct,T){
+  const h=f.apply(this,arguments);try{const L=ppLoyalty(ct,T,Date.now());if(L&&L.home&&L.R.E&&L.R.E.hm>0)return `<p class="pp-home-banner" role="status">${esc(ct.nm)} is home again, a city of ${esc(L.R.x.n.name)} since ${esc(fmtDate(L.R.E.hm))}. Its people are glad of it: +10 mood until ${esc(fmtDate(L.R.E.hm+PP_HOME_MS))}.</p>`+h;}catch(e){}return h;
+})(cxPeople);
+cxItem=(f=>function(ct,T){const h=f.apply(this,arguments);try{if(!ct.active)return h;const b=ppcBadge(ppLoyalty(ct,T,Date.now()));return b?h.replace('</b>','</b>'+b):h;}catch(e){return h;}})(cxItem);
+cpCardPop=(f=>function(ct,T){const h=f.apply(this,arguments);try{if(!ct.active)return h;const b=ppcBadge(ppLoyalty(ct,T,Date.now()));return b?h+`<p class="pp-loy-row">${b}</p>`:h;}catch(e){return h;}})(cpCardPop);
+/* on the map: a dot beside each captured city, in the colour of its loyalty */
+MAP_LAYERS.push({stage:'top',kinds:['main','visit'],draw:M=>{
+  const hw=M.s*HEX_W;if(hw<7)return;let CS;try{CS=cityState(M.T);}catch(e){return;}const g=M.g,now=Date.now(),cs=getComputedStyle(document.documentElement),col={up:cs.getPropertyValue('--up').trim()||'#1b7843',warn:'#c8952a',down:cs.getPropertyValue('--down').trim()||'#b3302a'};
+  for(const ct of CS.all){if(!ct.active||ct.npc)continue;const L=ppLoyalty(ct,M.T,now);if(!L)continue;const [px,py]=M.scr(ct.c);if(M.off(px,py))continue;
+    const r=clamp(2.2+hw*0.07,2.5,4.5),x=px+r*2.6,y=py-r*2.6;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle=L.home?col.up:col[ppcBand(L.v)[3]];g.fill();g.lineWidth=1.2;g.strokeStyle=M.col.sheet;g.stroke();}
+}});
+MAP_LEGEND.push(()=>'<span class="lg"><i class="pp-lg-dot"></i>A captured city’s loyalty: green steady, amber uneasy, red restive</span>');
+
+/* ── 12. the attack panel: what taking the hex would bring ── */
+function ppcCapLeft(x,now){
+  if(!x||x.npc)return Infinity;now=now||Date.now();const L=(Array.isArray(x.n.ppl)?x.n.ppl:[]).filter(q=>Array.isArray(q)&&now-q[0]<DAY);let recent=L.reduce((s,q)=>s+num0(q[1]),0);
+  for(const e of ppPendOf(x.id,x.n))if(e.p<0&&now-e.t<DAY)recent+=-e.p;const P=Math.max(0.1,x.pop||0.1);return Math.max(0,Math.min(PP_DAYCAP*(P+recent)-recent,P-PP_FLOOR));
+}
+function ppcAttackCard(T,cell){
+  const bi=T.owner[cell],x=T.list[bi];if(!x||!S.nation)return '';const here=ppHex(T,cell);if(!(here>0))return '';
+  const now=Date.now(),p=ppWantAt(T,cell,bi),ct=cityState(T).byCell.get(cell),rows=[];
+  rows.push(['People living here',cpFmt(here)]);
+  rows.push(['Yours if you take it',p>0?cpFmt(p):'none: '+esc(x.n.name)+' may lose no more today']);
+  if(p>0&&ct&&ct.hi===bi){const O=ppOrigin(ct,T);if(O.f===myId())rows.push(['Its people','your own: it would come home, loyalty 100']);else{rows.push(['Born elsewhere','all of them, at first']);rows.push(['Loyalty to start','about 35, rising as they settle in']);}}
+  if(p>0){const start=Math.max(now,ppRampEnd(S.nation,now)),end=start+ppRampDur(Math.max(0.1,popNow(S.nation,now)),p);rows.push(['Counted into your census',`by ${fmtTime(end)}${end-now>DAY?` on ${fmtDate(end)}`:''}`]);}
+  if(!x.npc){const cap=ppcCapLeft(x,now);if(isFinite(cap))rows.push([`${esc(x.n.name)} may still lose today`,cpFmt(cap)]);}
+  if(ct&&ct.cap){const f=ppFleeOf(x.id,now);if(f>0.005)rows.push(['Fled the siege',ppPct(f)+' of the capital']);}
+  return `<div class="pp-atk"><p class="eyebrow">People</p><dl class="mp-dl">${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></div>`;
+}
+targetPanel=(f=>function(T,cell,reach){
+  let h=f.apply(this,arguments);try{
+    /* the people line the first version added (people of the place) gives way to the card */
+    h=h.replace(/<p class="hint pp-target">[\s\S]*?<\/p>/,'').replace('<div><dt>People living here</dt><dd>'+cpFmt(ppHex(T,cell))+'</dd></div>','');
+    const card=ppcAttackCard(T,cell);if(card)h=h.replace('<div class="wr3-br-f"',card+'<div class="wr3-br-f"');if(card&&!h.includes('pp-atk'))h+=card;
+  }catch(e){}return h;
+})(targetPanel);
+
+/* ── 13. lost lands, on the Nation page and on the map ── */
+function ppcLostSection(x){
+  if(!x||x.npc||S.mode!=='world')return '';let L;try{L=ppLostOf(x.id);}catch(e){return '';}if(!L.list.length)return '';
+  return `<section class="st-card pp-lost-card" id="pp-lost" aria-labelledby="pp-lost-h"><h3 class="st-h" id="pp-lost-h">Lost lands</h3>
+    <p class="hint">Cities ${esc(x.n.name)} founded that another nation holds now. ${cpFmt(L.abroad)} of your people live in them under another flag. Your armies fight ${Math.round((PP_LOST_ATT-1)*100)}% harder to take one back, and a city that comes home is glad of it.</p>
+    <ul class="pp-lost">${L.list.map(q=>`<li><b>${esc(q.ct.nm)}</b>, held by ${esc(q.by.n.name)}: ${cpFmt(q.p)} people, ${ppPct(q.R.foreign)} still of ${esc(x.n.name)} <button type="button" class="btn ghost sm" data-act="pp-show" data-c="${q.ct.c}">Show on the map</button></li>`).join('')}</ul></section>`;
+}
+MAP_LAYERS.push({stage:'over',kinds:['main'],draw:M=>{
+  if(S.mode!=='world'||!S.nation)return;let L;try{L=ppLostOf(myId(),M.T);}catch(e){return;}if(!L.list.length)return;const g=M.g;
+  g.setLineDash([3/M.s,2.4/M.s]);g.lineWidth=2.2/M.s;g.strokeStyle=M.col.stamp;
+  for(const q of L.list){g.beginPath();hexPath(g,q.ct.c,HEX_R-0.8);g.stroke();}g.setLineDash([]);
+}});
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act="pp-show"]');if(!el)return;e.preventDefault();const c=+el.dataset.c;if(!Number.isInteger(c))return;try{S.mapSel=null;S.mapInspect=c;go('map');setTimeout(()=>{try{centerMain(c);updateMapPanel();redrawMaps();}catch(err){}},60);}catch(err){}});
+
+/* ── 7 and 5. where the people live, and the people still being counted in ── */
+function ppcWhereSection(x){
+  if(!x||x.npc||(S.mode!=='world'&&S.mode!=='local'))return '';let T,Z;try{T=territory();Z=ppPlaces(T);}catch(e){return '';}const i=T.byId[x.id],h=i===undefined?null:Z.hold.get(i);if(!h)return '';
+  const now=Date.now();let cities=0,nc=0;for(const v of Z.city.values())if(v.hi===i){cities+=v.p;nc++;}
+  const rural=Math.max(0,h.P-cities-h.left),abroad=(()=>{try{return ppLostOf(x.id,T).abroad;}catch(e){return 0;}})(),tot=cities+rural+h.left+abroad||1;
+  const seg=[['cities','In its '+nc+' '+(nc===1?'city':'cities'),cities],['rural','In the countryside',rural],['count','Still being counted in',h.left],['abroad','Abroad, in lost lands',abroad]].filter(s=>s[2]>0.0005);
+  const C=ppcCounting(x.n,now);
+  return `<section class="st-card pp-where" id="pp-where" aria-labelledby="pp-where-h"><h3 class="st-h" id="pp-where-h">Where your people live</h3>
+    <div class="pp-bar" role="img" aria-label="${esc(seg.map(s=>s[1]+': '+cpFmt(s[2])).join('; '))}">${seg.map(s=>`<i class="pp-seg pp-seg-${s[0]}" style="width:${(s[2]/tot*100).toFixed(2)}%"></i>`).join('')}</div>
+    <ul class="pp-where-l">${seg.map(s=>`<li><i class="pp-sw pp-seg-${s[0]}" aria-hidden="true"></i>${s[1]}: <b>${cpFmt(s[2])}</b></li>`).join('')}</ul>
+    ${C?`<p class="hint">${cpFmt(C.left)} people taken in are still being counted into your census, all of them by ${esc(fmtTime(C.end))}${C.end-now>DAY?` on ${esc(fmtDate(C.end))}`:''}. The server lets a nation's count grow only so fast between saves.</p>`:''}</section>`;
+}
+NATION_SECTIONS.push((x)=>{try{return ppcWhereSection(x)+ppcLostSection(x);}catch(e){return '';}});
+
+/* ── 19. the People lens: a key in numbers, and the people under the pointer ── */
+const PPC_LENS_STEPS=[0.05,0.2,0.8,3];
+function ppcLensKey(){
+  const P=(typeof lensPal!=='undefined'&&lensPal&&lensPal.ppl)||null;if(!P)return 'People on a hex';
+  const lab=['under 50,000','50,000 to 200,000','200,000 to 800,000','800,000 to 3 million','over 3 million'];
+  return `<span class="pp-lens-key">People on a hex: ${P.map((c,k)=>`<i style="background:${esc(c)}" title="${lab[k]}"></i>${lab[k]}`).join(' ')}</span>`;
+}
+{const k=MAP_LEGEND.findIndex(f=>String(f).includes('People on a hex: under 50,000')),nf=()=>lensKey()==='ppl'?`<span class="lg">${ppcLensKey()}</span>`:'';if(k>=0)MAP_LEGEND[k]=nf;else MAP_LEGEND.push(nf);}
+MAP_TIP.push(ctx=>{
+  if(ctx.kind==='mini'||ctx.kind==='atlas'||!(ctx.cell>=0&&ctx.cell<MAP.N)||lensKey()!=='ppl')return null;
+  try{const T=mapTerr(ctx.kind),o=T.owner[ctx.cell];if(!(o>=0))return null;const p=ppHex(T,ctx.cell);if(!(p>0))return null;const ct=cityState(T).byCell.get(ctx.cell);
+    return ct&&ct.hi===o?`${ct.nm}: ${cpFmt(p)} people`:`About ${cpFmt(p)} people live here`;}catch(e){return null;}
+});
+
+/* ── 1. the bell tells of people moving: lines in the nation's own record (log), read by the bell (NOTIF_K) ── */
+const PPC_KIND={q:'with land taken in war',b:'with land handed over',raze:'as refugees from a razed city',sack:'as refugees from a sacked city',road:'turned out of a captured city',expel:'expelled from a city'};
+function ppcLogMoves(n,items,now){
+  if(!n||!Array.isArray(items)||!items.length)return;n.log=Array.isArray(n.log)?n.log:[];
+  for(const it of items){const e=it.e;if(!e)continue;
+    if(it.cut>0)n.log.unshift({t:now,k:'pplost',a:e.by||'',b:nameOf(e.by),c:Number.isInteger(e.c)?e.c:undefined,fx:cpFmt(it.cut)});
+    else if(it.got>0)n.log.unshift({t:now,k:'ppgot',a:e.by||'',b:nameOf(e.by),c:Number.isInteger(e.c)?e.c:undefined,fx:cpFmt(it.got)+'|'+String(e.k||'')});}
+  n.log=n.log.slice(0,60);
+}
+logLine=(f=>function(l,n){
+  if(l&&l.k==='pplost')return `${l.fx||'Some'} people left ${n&&n.name||'the nation'} with land ${l.b||'another nation'} took${l.c!=null?' '+placePhrase(l.c):''}.`;
+  if(l&&l.k==='ppgot'){const [amt,kd]=String(l.fx||'').split('|');return `${amt||'Some'} people came to ${n&&n.name||'the nation'} from ${l.b||'another nation'}${PPC_KIND[kd]&&kd!=='q'?', '+PPC_KIND[kd]:''}; they are counted into the census over the next hours.`;}
+  if(l&&l.k==='ppin')return `${l.fx||'Its'} people came under ${n&&n.name||'the nation'}’s flag with ${l.a||'land'} taken from ${l.b||'the enemy'}.`;
+  if(l&&l.k==='pphome')return `${l.a||'A city'} is home again, a city of ${n&&n.name||'the nation'}.`;
+  return f.apply(this,arguments);
+})(logLine);
+Object.assign(ST_LOG,{pplost:['war','{fx} people left with land {b} took'],ppgot:['land','People came from {b}'],ppin:['war','{fx} people came with {a}, taken from {b}'],pphome:['land','{a} is home again']});
+Object.assign(NOTIF_K,{pplost:'Census office',ppgot:'Census office',ppin:'Census office',pphome:'Census office',ppbreak:'Census office',pplet:'Census office',ppjoin:'Census office',ppsettle:'Census office'});
+
+/* the bell: these lines of the nation's own record, as notices of the Census office (counted, and mutable in Settings) */
+const PPC_BELL=['pplost','ppgot','ppin','pphome','ppbreak','pplet','ppjoin','ppsettle'];
+NOTIF_SOURCES.push(n=>(n.log||[]).filter(l=>PPC_BELL.includes(l.k)).slice(0,8).map(l=>({t:l.t,k:l.k,kl:'Census office',txt:logLine(l,n,myId()),go:l.k==='pplost'||l.k==='ppin'?'map':'cities',...(Number.isInteger(l.c)?{dl:'hex:'+l.c}:{})})));
+try{for(const k of PPC_BELL)BELL_ACT.add(k);}catch(e){}
+{const g=['census','Census office: people moving',PPC_BELL];try{if(!NTF_GROUPS.some(x=>x[0]==='census'))NTF_GROUPS.push(g);}catch(e){}}
+
+/* ── 5. the population figure: the people still being counted in, beside it ── */
+factbook=(f=>function(n){
+  const h=f.apply(this,arguments);try{if(!n||n.npc||n!==S.nation)return h;const C=ppcCounting(n,Date.now());if(!C||!(C.left>=0.0005))return h;
+    const r=`<div><dt>Being counted in</dt><dd>+${esc(cpFmt(C.left))} by ${esc(fmtTime(C.end))} <span class="bar pp-cbar" aria-hidden="true"><i style="width:${(C.done*100).toFixed(1)}%"></i></span></dd></div>`;
+    return h.replace(/(<div><dt>Population<\/dt><dd>[\s\S]*?<\/dd><\/div>)/,'$1'+r);}catch(e){return h;}
+})(factbook);
+
+/* ── 17. How to play: People of the place ── */
+HELP_EXT.push({k:'people',t:'People of the place',body:()=>`<p>Your people live somewhere: in your cities, or in the countryside around them. When land changes hands, the people living on it go with it.</p>
+<ul><li><b>A city’s people stay with it.</b> Take a city in war and its people become yours; lose one and they leave your count at once. A city whose people do not match its natural share of your nation (its <i>room</i>) drifts back towards it, by half the gap every ${PP_HALF} days, as people move between your places.</li>
+<li><b>Counted in over hours.</b> People who come to you are counted into your census a little at a time, at most about a tenth of your nation a day; the Nation page shows how many are still to come, and by when.</li>
+<li><b>Limits.</b> No nation loses more than ${Math.round(PP_DAYCAP*100)}% of its people a day this way, or falls below half a million. While a capital is besieged, up to ${Math.round(PP_FLEE*100)}% of its people flee to the rest of the nation.</li>
+<li><b>Roots and loyalty.</b> A captured city remembers who founded it. Its people born elsewhere count as yours over a few weeks, and its loyalty, shown beside its name, counts in its mood. Sacking or renaming it costs loyalty; a charter, a garrison or time win it back. A city below ${PP_BREAK_AT} for three days breaks away as a free city.</li>
+<li><b>Lost lands.</b> The cities you founded and lost are listed on your Nation page, and your armies fight ${Math.round((PP_LOST_ATT-1)*100)}% harder to take one back. A city that comes home is glad of it.</li>
+<li><b>Free cities and settlements.</b> A free city belongs to no nation: court it with envoys, trade with it, buy it, or win it in a referendum. A dissolved nation leaves its cities as settlements; claim the hex and their people are yours.</li></ul>
+<p>The attack panel says how many people live on a hex and what taking it would bring; the People lens on the map shades every hex by its people, and Statistics › People › Great cities ranks the region’s cities.</p>`});
+{const c=HELP_CH.find(x=>x[0]==='land');if(c&&!c[2].includes('people')){const i=c[2].indexOf('pop');c[2].splice(i<0?c[2].length:i+1,0,'people');}}
+HELP_SUM.people='Cities keep their people when they change hands; captured cities have roots and loyalty; free cities belong to no nation.';
+
+/* ── 20. the Dispatch: breakaways, free cities joining, settlements, homecomings, and a capital emptying under siege ── */
+Object.assign(DSP_LOG,{
+  ppbreak:{sec:'world',w:7,kick:'Free cities',go:'map',h:['{A1} breaks away from {N}','{A1} declares itself a free city','{N} loses {A1}'],b:'The city of {A1} no longer answers to {N}. Its council has raised a flag of its own and declared {A1} a free city, belonging to no nation.'},
+  pplet:{sec:'world',w:6,kick:'Free cities',go:'map',h:['{N} lets {A1} go','{A1} goes its own way, with {N}’s blessing'],b:'{N} has let {A1} go. The city is free now, and its neighbours are already sending envoys.'},
+  ppjoin:{sec:'world',w:6,kick:'Free cities',go:'map',h:['{A1} joins {N}','The free city of {A1} is free no more'],b:'{A1}, until now a free city, has joined {N} {FX}. Its people are counted into the census of {N} over the coming hours.'},
+  ppsettle:{sec:'society',w:5,kick:'Settlers',go:'map',h:['{N} settles {A1}','New life in old {A1}'],b:'Settlers from {N} have moved into {A1}, left behind when its nation was dissolved. The people who stayed are wary of the new flag.'},
+  pphome:{sec:'front',w:7,kick:'Homecoming',go:'map',h:['{A1} comes home to {N}','Bells ring in {A1}','{N} welcomes {A1} home'],b:'{A1} is a city of {N} again. The old flag is back over the town hall, and people who fled are coming home.'}
+});
+DISPATCH_SOURCES.push(ctx=>{
+  const out=[];let docs;try{docs=[...WR.docs.values()];}catch(e){return out;}
+  for(const s of docs){if(s.st!=='on'||!(s.t>=ctx.from&&s.t<=ctx.to+SIEGE_MS)||ctx.now-s.t<SIEGE_MS/3)continue;
+    const f=Math.round(PP_FLEE*Math.min(1,(ctx.now-s.t)/SIEGE_MS)*100);if(f<5)continue;
+    out.push({t:Math.min(ctx.to,s.t+SIEGE_MS/3),sec:'world',h:`Exodus from ${s.cn||'the capital'} as the siege tightens`,b:`With the army of ${s.an||'the enemy'} at the gates, about ${f}% of the people of ${s.cn||'the capital'} have left for the rest of ${s.dn||'their nation'}, on foot, by cart and by anything that floats.`,who:[s.d,s.a],w:6,k:'ppx:'+s.id});}
+  return out;
+});
+
+/* ───────── neighbours (29 November 2026): welcome baskets, newcomers' questions and civic honours ─────────
+   Three things that keep a region a place where people look after each other, as it grows.
+   Welcome baskets: a nation of the region at least WLB_GIVER old adds a parcel (WLB_AMT of timber, iron, goods or oil
+   from its own stock, with a set phrase) to the basket of a nation in its first WLB_DAYS, from the newcomer's welcome
+   line in the chat or the Region page's Newcomers card. The giver keeps what it gave (n.wlg [{to, k, m, t, s?}], shared,
+   so the newcomer reads it as it reads diplomatic gifts); the newcomer's game takes in the parcels of the first WLB_MAX
+   givers, once each (n.wlr [{f, k, m, t}]), and says who sent them. Nothing new is made: what a newcomer gets, a
+   neighbour gave, so a basket is no way to make stock with second accounts. A giver fills WLB_DAY baskets a day, one for
+   any newcomer; s marks a parcel whose newcomer was still playing WLB_STAY later (counted once, for civic honours).
+   Questions: a nation in its first QA_AGE may send a line as a question to the region (functions/regionchat.js, rcPost
+   q). It stands out, with Answer on it, and counts its answers (qn, qb the first to answer); one unanswered for QA_WAIT
+   goes up to the World chat (rcAskUp: the asker's game asks, the region's other games a little later).
+   Civic honours: points for helping others (CH_SRC: baskets given and newcomers who stayed, questions answered,
+   newcomers greeted, gifts, wonder phases, peace, trade deals, allies admitted, recruits, Assembly laurels, dig finds
+   given), each source capped, the ranks CH_RANKS, a title at three of them. The nation's own game counts them from its
+   tallies (private) and keeps the total in n.chp (shared, and never lower than before), so others see the rank: beside
+   its name in the chat, on its pages and in the region's civic table. They make no nation stronger. */
+const WLB_AMT=20,WLB_MAX=5,WLB_DAY=3,WLB_DAYS=7*DAY,WLB_GIVER=3*DAY,WLB_STAY=5*DAY,WLB_KEEP=40,WLB_GOT=10;
+const WLB_KINDS={timber:'Timber for the first houses',iron:'Iron for the first tools',goods:'Goods for the market stalls',oil:'Oil for the lamps'};
+const WLB_MSG=['Welcome, neighbour!','Ask us anything in the chat.','From one nation of the region to another.','May your harvests be long and your edicts short.','We were new once too. Good luck!'];
+const wlbSent=n=>Array.isArray(n&&n.wlg)?n.wlg:[];
+const wlbGot=n=>Array.isArray(n&&n.wlr)?n.wlr:[];
+const wlbNew=(x,now)=>!!x&&!x.npc&&!!x.n&&(x.n.founded||0)>now-WLB_DAYS;
+const wlbDay=t=>new Date(t).toISOString().slice(0,10);
+/* the parcels for nation id, as its neighbours' records hold them: the first WLB_MAX givers, each old enough when it gave,
+   each parcel given in the newcomer's first week (a day's grace for a late save) */
+function wlbFor(id,now){
+  const x=findNation(id);if(!x||x.npc||!x.n)return [];
+  const f0=x.n.founded||0,out=[];if(!f0)return out;
+  for(const y of allNations()){
+    if(!y||y.npc||!y.n||y.id===id)continue;const yf=y.n.founded||0;if(!yf)continue;
+    for(const g of wlbSent(y.n))if(g&&g.to===id&&WLB_KINDS[g.k]&&g.t>=f0&&g.t<=f0+WLB_DAYS+DAY&&g.t<=now+DAY&&yf<=g.t-WLB_GIVER){out.push({f:y.id,nm:y.n.name,k:g.k,m:g.m,t:g.t});break;}
+  }
+  return out.sort((a,b)=>a.t-b.t).slice(0,WLB_MAX);
+}
+/* why this player cannot add to the basket of nation `to` now ('' when it can); n: its own record */
+function wlbWhy(to,now,n){
+  n=n||S.nation;now=now||Date.now();
+  if(!n||n.npc||S.mode!=='world'||OBS||PV)return 'Welcome baskets are filled by the nations of a region.';
+  const x=findNation(to);if(!x||x.npc||!x.n||x.me||to===myId())return 'Choose another nation.';
+  if(!wlbNew(x,now))return `${x.n.name} is no longer new to the region.`;
+  const f=n.founded||0;if(!(f>0&&f<=now-WLB_GIVER))return `Nations a few days old fill the baskets: yours can from ${fmtDate((f||now)+WLB_GIVER)}.`;
+  if(wlbSent(n).some(g=>g&&g.to===to))return `You have already added to ${x.n.name}’s basket.`;
+  if(wlbSent(n).filter(g=>g&&wlbDay(g.t)===wlbDay(now)).length>=WLB_DAY)return `You have filled ${WLB_DAY} baskets today. More tomorrow.`;
+  if(wlbFor(to,now).length>=WLB_MAX)return `${x.n.name}’s basket is full: ${WLB_MAX} neighbours have added to it.`;
+  return '';
+}
+const wlbShort=(n,k,now)=>{try{return num0(stockNow(n,now)[k])<WLB_AMT;}catch(e){return true;}};
+/* the chooser's state: for whom, which parcel, which note, and where it is open (the chat's line or the Region page) */
+const WLB_P={to:'',r:'',m:0,in:''};
+function wlbGive(to,k,m){
+  const now=Date.now(),why=wlbWhy(to,now);if(why){toast(why);return false;}
+  if(!WLB_KINDS[k]||!(Number.isInteger(m)&&m>=0&&m<WLB_MSG.length))return false;
+  if(wlbShort(S.nation,k,now)){toast(`You need ${WLB_AMT} ${k} to give, and have less.`);return false;}
+  const n=clone(S.nation);n._wlb={to,k,m};commit(n);render();try{rgcPaint();}catch(e){}
+  return true;
+}
+/* the gift, paid inside the commit as other gifts are: out of the giver's stock, into its record */
+COMMIT_HOOKS.push((n,old,now)=>{
+  if(!n)return [];const q=n._wlb;delete n._wlb;if(!q||n.npc)return [];
+  const why=wlbWhy(q.to,now,n);if(why)return [why];
+  const st=stockNow(n,now);if(num0(st[q.k])<WLB_AMT)return [`You need ${WLB_AMT} ${q.k} to give, and have less.`];
+  const x=findNation(q.to),nm=x&&x.n?x.n.name:'the newcomer';
+  st[q.k]=num0(st[q.k])-WLB_AMT;n.stock=roundStock(st);n.stockAt=now;
+  n.wlg=wlbSent(n).filter(g=>g&&now-g.t<60*DAY).concat({to:q.to,k:q.k,m:q.m,t:now}).slice(-WLB_KEEP);
+  n.gw={...(n.gw||{})};try{n.gw[q.to]=alGiftGw(n.gw[q.to],q.to);}catch(e){}
+  gbBump(n,'wlg',1,now);
+  n.log=n.log||[];n.log.unshift({t:now,k:'wlgive',a:q.to,b:nm,fx:q.k});n.log=n.log.slice(0,60);
+  return [`${WLB_KINDS[q.k]} is in ${nm}’s welcome basket. They will see it came from you.`];
+});
+/* the newcomer's side: parcels not yet taken in */
+function wlbDue(n,now){
+  if(!n||n.npc||S.mode!=='world'||OBS||PV)return [];const me=myId();if(!me||!((n.founded||0)>now-WLB_DAYS-2*DAY))return [];
+  const had=new Set(wlbGot(n).map(g=>g.f));if(had.size>=WLB_MAX)return [];
+  return wlbFor(me,now).filter(g=>!had.has(g.f)).slice(0,WLB_MAX-had.size);
+}
+COMMIT_HOOKS.push((n,old,now)=>{
+  if(!n||n.npc)return [];let due;try{due=wlbDue(n,now);}catch(e){return [];}if(!due.length)return [];
+  const st=stockNow(n,now);
+  for(const g of due)st[g.k]=stockLimit(n,g.k,num0(st[g.k])+WLB_AMT,st[g.k]);
+  n.stock=roundStock(st);n.stockAt=now;
+  n.wlr=wlbGot(n).concat(due.map(g=>({f:g.f,k:g.k,m:g.m,t:g.t}))).slice(-WLB_GOT);
+  n.gw={...(n.gw||{})};for(const g of due)try{n.gw[g.f]=alGiftGw(n.gw[g.f],g.f);}catch(e){}
+  gbBump(n,'wlget',due.length,now);
+  n.log=n.log||[];for(const g of due)n.log.unshift({t:now,k:'wlget',a:g.f,b:g.nm,fx:g.k});n.log=n.log.slice(0,60);
+  return due.map(g=>`${g.nm} put ${WLB_AMT} ${g.k} in your welcome basket: “${WLB_MSG[g.m]||WLB_MSG[0]}”`);
+});
+/* a parcel whose newcomer still plays WLB_STAY on is counted once for the giver's civic honours */
+COMMIT_HOOKS.push((n,old,now)=>{
+  if(!n||n.npc||S.mode!=='world'||!Array.isArray(n.wlg)||!n.wlg.some(g=>g&&!g.s&&now-g.t>=WLB_STAY))return [];
+  let k=0;n.wlg=n.wlg.map(g=>{if(!g||g.s||now-g.t<WLB_STAY)return g;let x=null;try{x=findNation(g.to);}catch(e){}
+    if(!x||x.npc||!x.n||!(dormLast(x.n)>=g.t+WLB_STAY))return g;k++;return {...g,s:1};});
+  if(k)gbBump(n,'wls',k,now);return [];
+});
+/* a newcomer's game looks for new parcels now and then, so they arrive without waiting for another save */
+setInterval(()=>{try{const n=S.nation,now=Date.now();if(!n||document.hidden||!wlbDue(n,now).length)return;commit(clone(n));render();try{rgcPaint();}catch(e){}}catch(e){}},45000);
+NORM_HOOKS.push((n,d)=>{
+  const id=v=>typeof v==='string'&&v.length>0&&v.length<=200,tm=v=>typeof v==='number'&&isFinite(v)&&v>0,mi=v=>Number.isInteger(v)&&v>=0&&v<WLB_MSG.length;
+  if(Array.isArray(d.wlg)){const a=d.wlg.filter(g=>g&&id(g.to)&&WLB_KINDS[g.k]&&mi(g.m)&&tm(g.t)).slice(-WLB_KEEP).map(g=>Object.assign({to:g.to,k:g.k,m:g.m,t:g.t},g.s?{s:1}:{}));if(a.length)n.wlg=a;}
+  if(Array.isArray(d.wlr)){const a=d.wlr.filter(g=>g&&id(g.f)&&WLB_KINDS[g.k]&&mi(g.m)&&tm(g.t)).slice(-WLB_GOT).map(g=>({f:g.f,k:g.k,m:g.m,t:g.t}));if(a.length)n.wlr=a;}
+  if(Number.isInteger(d.chp)&&d.chp>0&&d.chp<=1e6)n.chp=d.chp;
+});
+/* the chooser: four parcels, a note, and the button */
+function wlbPicker(to,nm,where){
+  const now=Date.now(),q=WLB_P,ok=q.to===to&&q.in===where;
+  return `<div class="wlb-ask" role="group" aria-label="A parcel for ${esc(nm)}"><p>Add a parcel to <b>${esc(nm)}</b>’s welcome basket: ${WLB_AMT} of one thing, from your own stock.</p>
+    <div class="wlb-kinds" role="group" aria-label="What to give">${Object.entries(WLB_KINDS).map(([k,l])=>{const low=wlbShort(S.nation,k,now);
+      return `<button type="button" class="wlb-k" data-wlb="k" data-k="${k}" aria-pressed="${ok&&q.r===k}"${low?' disabled':''}><b>${esc(l)}</b><span class="hint">${WLB_AMT} ${k}${low?' · you have too little':''}</span></button>`;}).join('')}</div>
+    <label class="wlb-ml" for="wlb-m-${where}">With a note</label><select class="input" id="wlb-m-${where}" data-wlbm="1">${WLB_MSG.map((t,j)=>`<option value="${j}"${ok&&q.m===j?' selected':''}>${esc(t)}</option>`).join('')}</select>
+    <div class="row"><button type="button" class="btn small solid" data-wlb="go"${ok&&q.r?'':' disabled'}>Add it to the basket</button><button type="button" class="btn ghost small" data-wlb="no">Cancel</button></div></div>`;
+}
+const wlbRepaint=()=>{if(WLB_P.in==='rgc'){try{rgcPaint();}catch(e){}}else render();};
+function wlbClose(){const was=WLB_P.in;Object.assign(WLB_P,{to:'',r:'',m:0,in:''});if(was==='rgc'){if(RGC.ask&&RGC.ask.k==='wlb')RGC.ask=null;try{rgcPaint();}catch(e){}}else render();}
+document.addEventListener('click',e=>{
+  const t=e.target,el=t.closest&&t.closest('[data-wlb],[data-rgc="wlb"],[data-act="wlb-open"],[data-act="wlb-thanks"]');if(!el)return;
+  if(el.dataset.rgc==='wlb'){const to=el.dataset.to||'',why=wlbWhy(to);if(why){toast(why);return;}
+    Object.assign(WLB_P,{to,r:'',m:0,in:'rgc'});RGC.menu='';RGC.ask={k:'wlb',id:el.dataset.id||''};rgcPaint();
+    const b=document.querySelector('#rgc-list .wlb-k:not(:disabled)');if(b)b.focus({preventScroll:true});return;}
+  if(el.dataset.act==='wlb-open'){const to=el.dataset.id||'',why=wlbWhy(to);if(why){toast(why);return;}
+    Object.assign(WLB_P,{to,r:'',m:0,in:'rgn'});render();const b=document.querySelector('.rgn-wlbp .wlb-k:not(:disabled)');if(b)b.focus({preventScroll:true});return;}
+  if(el.dataset.act==='wlb-thanks'){const L=wlbGot(S.nation).map(g=>{const x=findNation(g.f);return x?x.n.name:'';}).filter(Boolean);
+    if(!rgcOn()){toast('The region chat needs a connection to the region.');return;}
+    RGC.draft=`Thank you for the welcome basket, ${L.map(nm=>'@'+nm).join(', ')}!`;RGC.foot='';RGC.stick=true;RGC.tab='region';rgcOpen(true);if(RGC.tab!=='region')rgcSetTab('region');
+    const f=document.getElementById('rgc-x');if(f){f.value=RGC.draft;f.focus();}return;}
+  const a=el.dataset.wlb;
+  if(a==='k'){WLB_P.r=el.dataset.k||'';wlbRepaint();const b=document.querySelector(`.wlb-k[data-k="${CSS.escape(WLB_P.r)}"]`);if(b)b.focus({preventScroll:true});}
+  else if(a==='no')wlbClose();
+  else if(a==='go'){if(wlbGive(WLB_P.to,WLB_P.r,WLB_P.m))wlbClose();}
+});
+document.addEventListener('change',e=>{const el=e.target;if(el&&el.matches&&el.matches('[data-wlbm]'))WLB_P.m=Math.max(0,Math.min(WLB_MSG.length-1,parseInt(el.value,10)||0));});
+/* the newcomer's own card on the Region page: who filled the basket, and a line of thanks */
+function wlbMineCard(now){
+  const n=S.nation;if(!n||n.npc||OBS||S.mode!=='world'||!((n.founded||0)>now-WLB_DAYS-2*DAY))return '';
+  const got=wlbGot(n);
+  const rows=got.map(g=>{const x=findNation(g.f);return `<li><span class="mflag">${x?flagSVG(x.n.flag,'Flag of '+x.n.name):''}</span><span class="rgn-nw-n">${x?nationLink(x.id,x.n.name,false):'A former neighbour'}<span class="hint">${WLB_AMT} ${esc(g.k)} · “${esc(WLB_MSG[g.m]||WLB_MSG[0])}”</span></span></li>`;}).join('');
+  return `<section class="rgn-card rgn-wlb" aria-labelledby="rgn-wlb-h"><p class="eyebrow">Welcome basket</p><h2 class="h3" id="rgn-wlb-h">${got.length?`From ${got.length} ${got.length===1?'neighbour':'neighbours'}`:'Your welcome basket'}</h2>
+    ${rows?`<ul class="rgn-nw">${rows}</ul><button type="button" class="btn ghost sm" data-act="wlb-thanks">Thank them in the chat</button>`:`<p class="muted">In your first week, nations of ${esc(REGION)} can put a parcel in your basket. Say hello in the region chat: neighbours who know you are there are the ones who give.</p>`}</section>`;
+}
+
+/* ── newcomers' questions ── */
+const QA_AGE=7*DAY,QA_WAIT=15*60000,QA_LATE=3*60000,QA_MAX=DAY,QA_TRIED=new Map(),QA_TOLD=new Set();
+const QA_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.4 9.3a2.7 2.7 0 1 1 3.7 2.5c-.7.3-1.1.9-1.1 1.6v.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="17" r="1.15" fill="currentColor"/></svg>';
+/* may this player send a question: a nation in its first week, writing in its region */
+function qaCan(){const n=S.nation;return !!n&&!n.npc&&!OBS&&!PV&&S.mode==='world'&&(n.founded||0)>Date.now()-QA_AGE&&!rgcWrite();}
+/* the toggle above the writing box, on the Region tab, while the player may ask */
+function qaFoot(){
+  const f=RGC.dock&&RGC.dock.querySelector('#rgc-foot');if(!f)return;const form=f.querySelector('#rgc-form'),ta=f.querySelector('#rgc-x');let bar=f.querySelector('#rgc-nqa');
+  const on=rgcTab()==='region'&&!!form&&qaCan()&&!RGC.re;
+  const root=document.documentElement;
+  if(!on){if(bar)bar.remove();root.classList.remove('rgc-nqa-on');RGC.q=false;if(ta&&ta.dataset.qph){ta.placeholder=ta.dataset.qph;delete ta.dataset.qph;}return;}
+  if(!bar){bar=document.createElement('div');bar.id='rgc-nqa';bar.className='rgc-nqa';form.parentNode.insertBefore(bar,form);}
+  const k=RGC.q?'1':'0';
+  if(bar.dataset.k!==k){bar.dataset.k=k;bar.innerHTML=`<button type="button" class="rgc-nqab" data-rgc="qa" aria-pressed="${!!RGC.q}">${QA_SVG}<span>${RGC.q?'Asking the region':'Ask the region'}</span></button><span class="hint">${RGC.q?'Your line goes out as a question that stands out. With no answer in 15 minutes, it goes to the World chat too.':'New here? Send your line as a question.'}</span>`;}
+  if(ta){if(RGC.q){if(!ta.dataset.qph)ta.dataset.qph=ta.placeholder;ta.placeholder='Ask the region a question…';}else if(ta.dataset.qph){ta.placeholder=ta.dataset.qph;delete ta.dataset.qph;}}
+  /* the bar makes the writing box taller: a notice over the drawer (full screen, or a phone) stands that much higher */
+  root.classList.add('rgc-nqa-on');const hh=bar.offsetHeight;if(hh>0)root.style.setProperty('--rgc-nqa',(hh+6)+'px');
+}
+rgcFoot=(f=>function(){f.apply(this,arguments);try{qaFoot();}catch(e){}})(rgcFoot);
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-rgc="qa"]');if(!el)return;RGC.q=!RGC.q;qaFoot();const t=document.getElementById('rgc-x');if(t)t.focus({preventScroll:true});});
+/* a question line: marked, with its answers counted and Answer on it */
+rgcLine=(f=>function(m,run,by,me,mod,memo){
+  if(!m||!m.q||m.sys||m.tm||m.ally)return f.apply(this,arguments);
+  let h=f.call(this,m,false,by,me,mod,memo);
+  try{
+    const mine=m.a===me,wd=!!m.w,R=wd&&m.qr&&REG_BY_ID[m.qr.reg]?REG_BY_ID[m.qr.reg]:null;
+    const chip=`<p class="rgc-nqh">${QA_SVG}<span>${R?`A newcomer’s question, from ${esc(R.name)}`:mine?'Your question to the region':'A newcomer’s question'}</span></p>`;
+    const st=m.qn>0?`<span class="rgc-nqs ok">${m.qb&&m.qb.nm?`Answered by ${esc(m.qb.nm)}${m.qn>1?` and ${m.qn-1} more`:''}`:`${m.qn} ${m.qn===1?'answer':'answers'}`}</span>`
+      :m.up&&!wd?'<span class="rgc-nqs">No answer here yet, so it is in the World chat too</span>':'<span class="rgc-nqs">Waiting for an answer</span>';
+    const can=!mine&&!OBS&&!rgcWrite();
+    const bar=`<div class="rgc-nqb">${st}${can?`<button type="button" class="btn ghost small" data-rgc="reply" data-id="${esc(m.id)}">Answer</button>`:''}</div>`;
+    h=h.replace('<li class="rgc-l','<li class="rgc-l rgc-nq');
+    const i=h.indexOf('<p class="rgc-lh">');if(i>=0)h=h.slice(0,i)+chip+h.slice(i);
+    const j=h.lastIndexOf('</li>');if(j>0)h=h.slice(0,j)+bar+h.slice(j);
+  }catch(e){}
+  return h;
+})(rgcLine);
+/* a question no one has answered goes up to the World chat: the asker's game asks once the wait is over, the region's
+   other games a little later (each at its own moment), in case the asker has gone; each asks once in five minutes */
+function qaTick(){
+  try{
+    if(!RGC.reg||OBS||PV||!S.nation||S.mode!=='world')return;const me=myId(),now=Date.now();
+    for(const m of RGC.list){
+      if(!m.q||m.qn>0||m.up)continue;const age=now-m.t,tried=QA_TRIED.get(m.id)||0;
+      if(age<QA_WAIT||age>QA_MAX||now-tried<5*60000)continue;
+      if(m.a!==me&&age<QA_WAIT+QA_LATE+hash(m.id+':'+me)%60000)continue;
+      QA_TRIED.set(m.id,now);
+      rgcCivic({op:'rcAskUp',id:m.id}).then(r=>{if(r&&r.id&&m.a===me)toast('No one had answered your question yet, so it has gone to the World chat as well. You will hear when someone answers.');},()=>{});
+      break;
+    }
+  }catch(e){}
+}
+setInterval(qaTick,30000);
+/* a newcomer's question that arrives while the player is not reading the region chat: a notice, once */
+function qaNote(fresh){
+  if(OBS||!S.nation||RGC.open&&!document.hidden&&rgcTab()==='region')return;
+  const me=myId(),now=Date.now(),q=fresh.filter(m=>m.q&&m.a!==me&&!m.qn&&now-m.t<10*60000&&!QA_TOLD.has(m.id));if(!q.length)return;
+  for(const m of q)QA_TOLD.add(m.id);const m=q[q.length-1];
+  toast({m:`A newcomer asks the region: “${String(m.x).slice(0,120)}” Open the chat to answer.`,k:'qa'});
+}
+rgcCastNote=(f=>function(fresh){f.apply(this,arguments);try{qaNote(fresh);}catch(e){}})(rgcCastNote);
+/* what the chat counts for civic honours is kept at once, not at the next thing the player does */
+const qaKeep=()=>setTimeout(()=>{try{if(S.nation&&!S.nation.npc&&!OBS&&!PV)commit(clone(S.nation));}catch(e){}},50);
+/* greeting newcomers in the chat: counted once for each, on this device */
+function qaWelc(mn){
+  try{const me=myId(),k='edictum.welc.'+me;let L=[];try{L=JSON.parse(localStorage.getItem(k)||'[]');if(!Array.isArray(L))L=[];}catch(e){L=[];}
+    const now=Date.now(),hit=mn.filter(id=>id!==me&&!L.includes(id)&&RGC.list.some(l=>l.sys==='found'&&l.a===id&&now-l.t<WLB_DAYS));
+    if(!hit.length)return;for(const id of hit)achPend('welc');qaKeep();try{localStorage.setItem(k,JSON.stringify(L.concat(hit).slice(-200)));}catch(e){}}catch(e){}
+}
+
+/* ── civic honours ── */
+const CH_SRC=[
+  ['wlg','Welcome baskets filled',5,40,n=>tallyOf(n,'wlg')],
+  ['wls','Newcomers you welcomed who stayed',5,40,n=>tallyOf(n,'wls')],
+  ['qans','Newcomers’ questions answered',4,50,n=>tallyOf(n,'qans')],
+  ['welc','Newcomers greeted in the chat',2,50,n=>tallyOf(n,'welc')],
+  ['gft','Diplomatic gifts sent',1,60,n=>tallyOf(n,'gft')],
+  ['gfr','Gifts answered with thanks',1,60,n=>tallyOf(n,'gfr')],
+  ['wndr','Wonder phases you helped finish',3,60,n=>tallyOf(n,'log:wndr')],
+  ['damr','Shares in the Great Dam',2,20,n=>tallyOf(n,'log:damr')],
+  ['peace','Peace made',3,20,n=>tallyOf(n,'log:peace')],
+  ['trade','Trade deals signed',1,40,n=>tallyOf(n,'log:trade')],
+  ['ally','Nations admitted to your alliance',2,25,n=>tallyOf(n,'log:aladmit')],
+  ['rc','Players recruited',8,25,n=>rcCount(n)],
+  ['lau','Commended by the Assembly',10,10,n=>tallyOf(n,'asm:lau')],
+  ['dig','Dig finds given and digs shared',2,25,n=>{const c=(n&&n.dgc)||{};return num0(c.g)+num0(c.j);}]];
+const CH_RANKS=[['Resident',0,'Every nation starts here. Help a neighbour and it shows.'],['Citizen',10,'Known in the region for more than its borders.'],
+  ['Good Neighbour',40,'The kind of nation a newcomer is glad to find next door.'],['Trusted Neighbour',100,'Others in the region count on it.'],
+  ['Benefactor',220,'It gives more than it takes, and the region knows it.'],['Patron of the Region',400,'Few nations have done as much for those around them.'],
+  ['Pillar of the Region',700,'The region would not be the same without it.']];
+const CH_TITLES={2:'t-goodneighbour',4:'t-benefactor',6:'t-pillar'};
+Object.assign(UNLOCKS,{'t-goodneighbour':{k:'title',n:'the Good Neighbour',src:'civic'},'t-benefactor':{k:'title',n:'the Benefactor',src:'civic'},'t-pillar':{k:'title',n:'the Pillar of the Region',src:'civic'}});
+function chParts(n){return CH_SRC.map(([k,l,p,cap,f])=>{let c=0;try{c=Math.max(0,Math.floor(num0(f(n))));}catch(e){}return {k,l,p,cap,c,pts:Math.min(c,cap)*p};});}
+function chPoints(n){if(!n||n.npc)return 0;return chParts(n).reduce((s,q)=>s+q.pts,0);}
+/* a nation's points: its own live, another's as its record keeps them */
+const chOfX=x=>!x||x.npc||!x.n?0:x.me||x.n===S.nation?Math.max(chPoints(x.n),x.n.chp|0):Math.max(0,x.n.chp|0);
+function chRank(p){let i=0;for(let j=0;j<CH_RANKS.length;j++)if(p>=CH_RANKS[j][1])i=j;const R=CH_RANKS[i],N=CH_RANKS[i+1]||null;
+  return {i,name:R[0],blurb:R[2],at:R[1],next:N?{name:N[0],at:N[1]}:null,pct:N?Math.max(0,Math.min(100,(p-R[1])/(N[1]-R[1])*100)):100};}
+const chTier=i=>i>=5?3:i>=3?2:1;
+const CH_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.2 20.6C6.7 19.8 3.6 16 3.6 11.4c0-1.6.4-3.1 1.1-4.4M12.8 20.6c4.5-.8 7.6-4.6 7.6-9.2 0-1.6-.4-3.1-1.1-4.4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><g fill="currentColor"><ellipse cx="4.9" cy="8.3" rx="1" ry="2" transform="rotate(-18 4.9 8.3)"/><ellipse cx="4.4" cy="12.6" rx="1" ry="2" transform="rotate(-40 4.4 12.6)"/><ellipse cx="6.4" cy="16.6" rx="1" ry="2" transform="rotate(-62 6.4 16.6)"/><ellipse cx="9.4" cy="19.4" rx="1" ry="2" transform="rotate(-80 9.4 19.4)"/><ellipse cx="19.1" cy="8.3" rx="1" ry="2" transform="rotate(18 19.1 8.3)"/><ellipse cx="19.6" cy="12.6" rx="1" ry="2" transform="rotate(40 19.6 12.6)"/><ellipse cx="17.6" cy="16.6" rx="1" ry="2" transform="rotate(62 17.6 16.6)"/><ellipse cx="14.6" cy="19.4" rx="1" ry="2" transform="rotate(80 14.6 19.4)"/><circle cx="12" cy="20.8" r="1.2"/></g></svg>';
+const chMarkHTML=(i,big)=>i>0?`<i class="ch-mk ch-t${chTier(i)}${big?' lg':''}" role="img" aria-label="Civic honours: ${esc(CH_RANKS[i][0])}" title="Civic honours: ${esc(CH_RANKS[i][0])}">${CH_SVG}</i>`:'';
+/* the nation's own game keeps its total in its record, never lower; a new rank is told and noted in the log */
+COMMIT_HOOKS.push((n,old,now)=>{
+  if(!n||n.npc||!n.name)return [];
+  const p=chPoints(n),was=n.chp|0;if(p<=was)return [];
+  n.chp=p;const a=chRank(was).i,b=chRank(p).i;if(b<=a)return [];
+  n.log=n.log||[];n.log.unshift({t:now,k:'civic',a:String(b)});n.log=n.log.slice(0,60);
+  return [`Civic honours: you are now ${b===1?'a Citizen':'a '+CH_RANKS[b][0]} of ${REGION}. See Achievements › Civic honours.`];
+});
+UNLOCK_SOURCES.push({earned:n=>{if(!n||n.npc)return [];const r=chRank(Math.max(n.chp|0,n.tly?chPoints(n):0)).i;return Object.entries(CH_TITLES).filter(([i])=>r>=+i).map(([,id])=>id);},
+  how:id=>{const e=Object.entries(CH_TITLES).find(([,u])=>u===id);return e?`Reach ${CH_RANKS[+e[0]][0]} in civic honours (${CH_RANKS[+e[0]][1]} points): welcome newcomers, answer their questions, give, make peace and build with the region.`:null;}});
+/* beside a name in the region chat, from Good Neighbour up */
+rgcBadges=(f=>function(x,memo){const had=!!memo&&memo.has(x.id);let h=f.apply(this,arguments);if(had)return h;
+  try{const i=chRank(chOfX(x)).i;if(i>=2){h+=chMarkHTML(i);if(memo)memo.set(x.id,h);}}catch(e){}return h;})(rgcBadges);
+/* a neighbour's new rank draws its lines in the chat again, as a new prestige rank does (rgcPaint keeps the signature) */
+rgcWhoSig=(f=>function(){let h=f.apply(this,arguments);
+  try{const by=new Map(allNations().map(x=>[x.id,x])),seen=new Set();for(const m of rgcCh().list){if(m.tm||seen.has(m.a))continue;seen.add(m.a);const x=by.get(m.a);if(x&&!x.npc)h+=';'+m.a+'~'+chRank(chOfX(x)).i;}}catch(e){}return h;})(rgcWhoSig);
+/* on the Nation page and other players' pages, under the honours */
+achSummary=(f=>function(x,me){const h=f.apply(this,arguments);
+  try{if(!x||!x.n||x.n.npc)return h;const p=chOfX(x.me||x.n===S.nation?{...x,me:true,n:S.nation}:x),R=chRank(p);if(p<=0&&!x.me&&x.n!==S.nation)return h;
+    return h+`<p class="ch-sum">${chMarkHTML(R.i)||CH_SVG.replace('<svg','<svg class="ch-mk ch-none"')}<span>Civic honours: <b>${esc(R.name)}</b> · ${fmt0(p)} ${p===1?'point':'points'}</span></p>`;}catch(e){return h;}})(achSummary);
+/* the Achievements page: a panel after the prestige, and the region's civic table after the prestige table */
+function chPanel(x){
+  const me=!!x.me,p=chOfX(x),R=chRank(p),parts=me?chParts(S.nation):[];
+  const src=me?`<ul class="ch-src">${parts.map(q=>`<li><span>${esc(q.l)}<span class="hint"> · ${q.p} ${q.p===1?'point':'points'} each${q.c>q.cap?`, the first ${q.cap} count`:''}</span></span><span class="num">${fmt0(q.c)}</span><b class="num">${fmt0(q.pts)}</b></li>`).join('')}</ul>`:'';
+  return `<section class="ch-panel" id="ach-civic" aria-labelledby="ch-h"><div class="ch-top"><span class="ch-crest">${chMarkHTML(Math.max(1,R.i),true)}</span><div class="ch-hd"><p class="eyebrow">Civic honours</p><h2 class="h3" id="ch-h">${esc(R.name)}</h2>
+    <p class="hint"><b class="num">${fmt0(p)}</b> civic ${p===1?'point':'points'}${R.next?` · ${fmt0(R.next.at-p)} to ${esc(R.next.name)}`:' · the top of the ladder'}</p>${R.next?`<span class="bar"><i style="width:${R.pct.toFixed(1)}%"></i></span>`:''}</div></div>
+    <p class="ch-why">${me?'Points for helping others: filling newcomers’ welcome baskets, answering their questions, greeting them, gifts, wonders built together, peace, trade and allies. They make no nation stronger; they show who the region can count on.':`${esc(R.blurb)}`}</p>
+    ${src}<ol class="ch-ladder" aria-label="The ranks">${CH_RANKS.map((r,i)=>`<li class="${i<=R.i?'on':''}${i===R.i?' cur':''}"${i===R.i?' aria-current="true"':''}>${chMarkHTML(i)}<span>${esc(r[0])}</span><span class="hint num">${fmt0(r[1])}</span>${CH_TITLES[i]?`<span class="hint">· title ${esc(UNLOCKS[CH_TITLES[i]].n)}</span>`:''}</li>`).join('')}</ol></section>`;
+}
+function chTable(id){
+  const L=allNations().filter(x=>x&&!x.npc&&x.n&&!isDormant(x.n)).map(x=>({x,p:chOfX(x)})).filter(r=>r.p>0).sort((a,b)=>b.p-a.p||String(a.x.n.name).localeCompare(String(b.x.n.name))).slice(0,15);
+  return `<section class="section ch-tsec"><h2 class="h2">Civic table</h2><p class="muted" style="margin-bottom:14px">The nations of ${esc(REGION)} the others count on most, by civic honours.</p>
+    ${L.length?`<div class="tbl-wrap"><table class="tbl ch-tbl"><thead><tr><th>#</th><th>Nation</th><th>Rank</th><th class="num">Points</th></tr></thead><tbody>${L.map((r,k)=>`<tr${r.x.me||r.x.id===id?' class="me"':''}><td>${k+1}</td><td>${nationLink(r.x.id,r.x.n.name,!!r.x.me)}</td><td>${chMarkHTML(chRank(r.p).i)} ${esc(chRank(r.p).name)}</td><td class="num">${fmt0(r.p)}</td></tr>`).join('')}</tbody></table></div>`
+      :'<p class="hint">No nation has earned civic honours here yet. Fill a newcomer’s welcome basket to be the first.</p>'}</section>`;
+}
+VIEWS_EXT.achievements=(f=>function(now){
+  const h=f.apply(this,arguments);if(!h||!S.nation)return h;
+  try{let x={id:myId(),n:S.nation,me:true};if(S.achFor&&S.achFor!==myId()){const y=findNation(S.achFor);if(y&&!y.npc)x=y;}
+    const at=h.indexOf('<div class="ach-strips">'),panel=chPanel(x);
+    return (at>0?h.slice(0,at)+panel+h.slice(at):h+panel)+chTable(x.id);}catch(e){return h;}
+})(VIEWS_EXT.achievements);
+/* achievements for all three */
+achDef('soc','soc-wb1','b','A Basket at the Door','Add a parcel to a newcomer’s welcome basket.',1,x=>aTP(x,'wlg'),{fm:'bool'});
+achDef('soc','soc-wb10','s','Welcome Committee','Add to the welcome baskets of 10 newcomers.',10,x=>aTP(x,'wlg'));
+achDef('soc','soc-wb25','g','Never a Stranger','Add to the welcome baskets of 25 newcomers.',25,x=>aTP(x,'wlg'));
+achDef('soc','soc-wbget','b','Open Arms','Receive a parcel in your welcome basket from a neighbour.',1,x=>aTP(x,'wlget'),{fm:'bool'});
+achDef('soc','soc-qask','b','No Silly Questions','Ask your region a question in your first week.',1,x=>aTP(x,'qask'),{fm:'bool'});
+achDef('soc','soc-qans','b','Show Them the Ropes','Answer a newcomer’s question in the chat.',1,x=>aTP(x,'qans'),{fm:'bool'});
+achDef('soc','soc-qans25','s','The Region’s Helpline','Answer 25 questions from newcomers.',25,x=>aTP(x,'qans'));
+achDef('soc','soc-ch2','b','Next Door to Everyone','Reach Good Neighbour in civic honours.',1,x=>achYes(chRank(chOfX(x)).i>=2),{fm:'bool'});
+achDef('soc','soc-ch4','s','Benefactor of the Region','Reach Benefactor in civic honours.',1,x=>achYes(chRank(chOfX(x)).i>=4),{fm:'bool'});
+achDef('soc','soc-ch6','g','Pillar of the Region','Reach Pillar of the Region, the top of civic honours.',1,x=>achYes(chRank(chOfX(x)).i>=6),{fm:'bool'});
+/* the bell, and the portal's statistics */
+NOTIF_SOURCES.push(n=>(n.log||[]).filter(l=>l.k==='wlget').map(l=>({t:l.t,k:'wlget',kl:'Welcome basket',txt:`${l.b||'A neighbour'} put ${WLB_AMT} ${WLB_KINDS[l.fx]?l.fx:'of something'} in your welcome basket.`,go:'region'})));
+NOTIF_SOURCES.push(n=>(n.log||[]).filter(l=>l.k==='civic'&&CH_RANKS[+l.a]).map(l=>({t:l.t,k:'civic',kl:'Civic honours',txt:`You are now ${+l.a===1?'a Citizen':'a '+CH_RANKS[+l.a][0]} of the region in civic honours.`,go:'achievements'})));
+if(typeof ST_LOG==='object')Object.assign(ST_LOG,{wlgive:['dip','Filled the welcome basket of {b}'],wlget:['dip','Was given a welcome parcel by {b}'],civic:['other','Rose in civic honours']});
+if(typeof ST_LAST==='object')Object.assign(ST_LAST,{wlgive:'Filled a welcome basket',wlget:'Was given a welcome parcel',civic:'Rose in civic honours'});
+HELP_EXT.push({k:'neighbours',t:'Neighbours and newcomers',body:n=>`<p><b>Welcome baskets.</b> When a nation is founded, the region chat welcomes it. In its first week, any nation of the region that is at least three days old can add a parcel to its <b>welcome basket</b>: ${WLB_AMT} timber, iron, goods or oil from its own stock, with a short note. Use <b>Add to the welcome basket</b> on the welcome line in the chat, or on the Region page’s Newcomers card. A basket holds parcels from ${WLB_MAX} neighbours; each nation fills up to ${WLB_DAY} baskets a day.</p>
+  <p><b>Ask the region.</b> In your first week, the button above the region chat’s writing box sends your line as a <b>question</b>. It stands out for everyone, with an Answer button. If no one answers within 15 minutes, it goes to the World chat too, where the Ambassadors keep an eye out.</p>
+  <p><b>Civic honours.</b> Helping others earns civic points: welcome baskets (and more when the newcomer stays), questions answered, newcomers greeted, gifts, wonder phases, peace, trade deals, allies admitted, recruits and Assembly commendations. They rise through ${CH_RANKS.length} ranks, from ${CH_RANKS[0][0]} to ${CH_RANKS[CH_RANKS.length-1][0]}, with a title at ${list(Object.keys(CH_TITLES).map(i=>CH_RANKS[+i][0]))}. From Good Neighbour up, a small wreath stands beside your name in the chat. Civic honours make no nation stronger: Achievements › Civic honours shows where your points come from, and the region’s civic table.</p>`});
+for(const [k,v] of Object.entries({'Add to the welcome basket':'Ajouter au panier de bienvenue','Add to the basket':'Ajouter au panier','Add it to the basket':'L’ajouter au panier','With a note':'Avec un mot',
+  'Ask the region':'Demander à la région','Asking the region':'Question à la région','Waiting for an answer':'En attente d’une réponse','A newcomer’s question':'Question d’un nouveau venu',
+  'Your question to the region':'Votre question à la région','Civic honours':'Honneurs civiques','Civic table':'Tableau civique','Welcome basket':'Panier de bienvenue','Your welcome basket':'Votre panier de bienvenue',
+  'Thank them in the chat':'Les remercier dans le chat','Neighbours and newcomers':'Voisins et nouveaux venus'}))if(!(k in FR_UI))FR_UI[k]=v;
+/* the browser tests' window into it (EDICTUM_PROBE.NB) */
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.NB=()=>({WLB_AMT,WLB_MAX,WLB_DAY,WLB_DAYS,WLB_GIVER,WLB_STAY,WLB_KINDS,WLB_MSG,WLB_P,wlbFor,wlbWhy,wlbDue,wlbGive,unlocksOf:n=>unlocksOf(n),QA_AGE,QA_WAIT,qaCan,qaTick,chOf:id=>{const x=findNation(id);return x?{chp:x.n.chp,r:chRank(chOfX(x)).i,me:!!x.me}:null},qaView:()=>({reg:RGC.reg,me:myId(),q:!!RGC.q,list:RGC.list.filter(m=>m.q).map(m=>({id:m.id,t:m.t,qn:m.qn,up:m.up,a:m.a,x:m.x}))}),CH_SRC,CH_RANKS,CH_TITLES,chParts,chPoints,chOfX,chRank});}catch(e){}
 /* ───────── dormant decay (29 November 2026) ─────────
    A nation its founder stops playing now fades in stages (FADE, fadeClock and fadeStage in the dormant section; the
    server's side in functions/fade-rules.js):

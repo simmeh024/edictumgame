@@ -1407,6 +1407,60 @@ test('Region chat welcome: a nation founded in the last hour is welcomed once in
   const b=await player();await db.doc('bans/'+b.uid).set({t:Date.now()});await rejects(civic(b,{op:'rcHello'}),'banned');
 });
 
+test('Region chat questions: a nation in its first week asks the region, three a day; an answer counts on it; one unanswered for 15 minutes goes up to the world chat once, with a pointer for the ambassadors',async()=>{
+  const n=await player(),v=await player(true,true),w=await player(true,true),far=await player(true,true,'frostmarch');
+  const nap=()=>new Promise(r=>setTimeout(r,1700)),L=async(reg,id)=>(await db.doc(`rchat/${reg}/chat/${id}`).get()).data();
+  // a question: the line is marked, and says so
+  const q1=await civic(n,{op:'rcPost',q:true,x:'How do I found a second city?'});
+  assert.equal(q1.q,true);
+  let q=await L('meridian',q1.id);assert.equal(q.q,true);assert.equal(q.qn,undefined);assert.equal(q.a,n.uid);
+  // words alone, in the region's chat: never an answer, a card or a world line
+  await assert.rejects(civic(n,{op:'rcPost',q:true,re:q1.id,x:'Anyone?'}),e=>e.status==='INVALID_ARGUMENT');
+  await assert.rejects(civic(n,{op:'rcPost',q:true,reg:'world',x:'Hello world?'}),e=>e.status==='INVALID_ARGUMENT');
+  // only in a nation's first week
+  await age(v,8*DAY);await rejects(civic(v,{op:'rcPost',q:true,x:'Am I still new?'}),'rc_ask_old');
+  // three a day
+  await nap();await civic(n,{op:'rcPost',q:true,x:'Where do I see my land credits?'});
+  await nap();await civic(n,{op:'rcPost',q:true,x:'What does the Assembly do?'});
+  await nap();await rejects(civic(n,{op:'rcPost',q:true,x:'And one more question?'}),'rc_ask_day');
+  // an answer by another nation counts on the question, the first one named; the asker's own words do not
+  const a1=await civic(v,{op:'rcPost',re:q1.id,x:'Claim land next to your capital first.'});
+  assert.equal(a1.qa,true);
+  await nap();await civic(n,{op:'rcPost',re:q1.id,x:'Thank you!'});
+  q=await L('meridian',q1.id);assert.equal(q.qn,1);assert.deepEqual(q.qb,{a:v.uid,nm:v.uid});
+  await civic(w,{op:'rcPost',re:q1.id,x:'And look at Region › Sites.'});
+  q=await L('meridian',q1.id);assert.equal(q.qn,2);assert.deepEqual(q.qb,{a:v.uid,nm:v.uid},'the first to answer stays');
+  // going up: too early, then answered, then a fresh one unanswered for 15 minutes goes, once
+  const late=await player();const q3=await civic(late,{op:'rcPost',q:true,x:'Is there a guide for war?'});
+  assert.deepEqual(await civic(v,{op:'rcAskUp',id:q3.id}).then(r=>({ok:r.ok,skip:r.skip})),{ok:true,skip:'early'});
+  assert.deepEqual(await civic(v,{op:'rcAskUp',id:q1.id}),{ok:true,skip:'answered'});
+  await db.doc('rchat/meridian/chat/'+q3.id).update({t:Date.now()-16*60000});
+  const up=await civic(v,{op:'rcAskUp',id:q3.id});
+  assert.equal(up.ok,true);assert.ok(up.id);assert.equal(up.reg,'meridian');
+  const wl=await L('world',up.id);
+  assert.equal(wl.a,late.uid);assert.equal(wl.q,true);assert.equal(wl.x,'Is there a guide for war?');assert.equal(wl.rg,'meridian');assert.deepEqual(wl.qr,{reg:'meridian',id:q3.id});
+  q=await L('meridian',q3.id);assert.ok(q.up>0);assert.equal(q.uw,up.id);
+  assert.deepEqual(await civic(late,{op:'rcAskUp',id:q3.id}),{ok:true,skip:'done',w:up.id});
+  assert.equal((await db.collection('rchat/world/chat').where('a','==',late.uid).get()).size,1,'once');
+  const amb=(await db.collection('rchat/amb/chat').where('a','==',late.uid).get()).docs.map(d=>d.data());
+  assert.equal(amb.length,1);assert.equal(amb[0].tm,true);assert.match(amb[0].x,/^A newcomer’s question in #Meridian Reach has had no answer for 15 minutes/);
+  // an answer in the world chat counts there and on the region's line
+  const a2=await civic(far,{op:'rcPost',reg:'world',re:up.id,x:'Read the Help page’s War chapter.'});
+  assert.equal(a2.qa,true);
+  assert.equal((await L('world',up.id)).qn,1);q=await L('meridian',q3.id);assert.equal(q.qn,1);assert.deepEqual(q.qb,{a:far.uid,nm:far.uid});
+  // another region's nation cannot send this region's question up; an old one stays where it is
+  assert.deepEqual(await civic(far,{op:'rcAskUp',id:q1.id}),{ok:true,skip:'gone'});
+  const old=await player();const q4=await civic(old,{op:'rcPost',q:true,x:'Anyone awake?'});
+  await db.doc('rchat/meridian/chat/'+q4.id).update({t:Date.now()-25*3600000});
+  assert.deepEqual(await civic(v,{op:'rcAskUp',id:q4.id}),{ok:true,skip:'old'});
+  // a silenced asker's question stays where it is
+  const s=await player();const q5=await civic(s,{op:'rcPost',q:true,x:'Why is food short?'});
+  await db.doc('rchat/meridian/chat/'+q5.id).update({t:Date.now()-16*60000});
+  await db.doc('rcMute/'+s.uid).set({until:Date.now()+3600000,why:'spam',by:'x',t:Date.now()});
+  assert.deepEqual(await civic(v,{op:'rcAskUp',id:q5.id}),{ok:true,skip:'silenced'});
+  await assert.rejects(civic(v,{op:'rcAskUp',id:'bad'}),e=>e.status==='INVALID_ARGUMENT');
+});
+
 test('Region chat guests: a guest writes too, ten lines in any hour, told how many are left; a sign-in lifts it',async()=>{
   const g=await player(),r=await player(true),now=Date.now();
   const first=await civic(g,{op:'rcPost',x:'Hello from a guest'});
