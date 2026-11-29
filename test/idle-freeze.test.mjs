@@ -13,7 +13,7 @@ import vm from 'node:vm';
 
 const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
 const cut = (src, from, to) => { const a = src.indexOf(from), b = src.indexOf(to, a + from.length); assert.ok(a >= 0 && b > a, from); return src.slice(a, b + to.length); };
-const MOOD = cut(html, 'let asmMoodMemo={c:null,n:null,w:null,m:-1,st:null};', 'function asmBoonMood(id,now){const b=asmBoons(id,now);return b?b.m:0;}');
+const MOOD = cut(html, 'let asmMoodMemo={c:null,n:null,w:null,m:-1,st:null,mem:new Map()};', 'function asmBoonMood(id,now){const b=asmBoons(id,now);return b?b.m:0;}');
 const DAY = (html.match(/\nfunction asmDayMood\(id,now\)\{[^\n]*/) || [''])[0];
 const CP = cut(html, 'let cpM={T:null,v:null,b:-1,t:-1e9,docs:[],by:new Map(),nat:new Map()};', 'cpM={T,v:CS,b,t:performance.now(),docs,by,nat};return cpM;\n}');
 const PASS = cut(html, 'const PASS={d:0,m:null,n:null,w:null,h:null};', 'function passForget(){if(PASS.m)PASS.m.clear();}');
@@ -21,8 +21,8 @@ const IDLE = (html.match(/\nfunction fkIdle\(f\)\{[^\n]*/) || [''])[0];
 
 function assembly() {
   const recs = Array.from({ length: 76 }, (_, i) => ({ id: 'p' + i, n: { civicAt: 1 } }));
-  const ctx = vm.createContext({ S: { civic: { reg: 'r1', c: 7, L: new Map() }, nation: {}, world: {} }, REG: { id: 'r1' }, Map, Date, Math, built: 0, today: false,
-    asmMemberAt: n => n.civicAt > 0, asmBookAt: () => [{ cat: 'natcon', g: false }], asmBoonSum: () => ({ m: 1, t: 0, r: 0, parts: [] }), asmDayToday: () => ctx.today });
+  const ctx = vm.createContext({ S: { civic: { reg: 'r1', c: 7, L: new Map() }, nation: {}, world: {} }, REG: { id: 'r1' }, Map, Date, Math, built: 0, asked: 0, today: false,
+    asmMemberAt: n => (ctx.asked++, n.civicAt > 0), asmBookAt: () => [{ cat: 'natcon', g: false }], asmBoonSum: () => ({ m: 1, t: 0, r: 0, parts: [] }), asmDayToday: () => ctx.today });
   ctx.asmState = now => { ctx.built++; return { c: 7, L: new Map(), now, recs: recs.map(r => ({ id: r.id, n: { ...r.n } })) }; };
   vm.runInContext(MOOD + '\nconst ASM_DAY_MOOD=2;' + DAY, ctx);
   return ctx;
@@ -34,6 +34,7 @@ test('every city\'s rulebook and region\'s-day mood share one Assembly state whi
   let m = 0, d = 0;
   for (let i = 0; i < 1500; i++) { m += c.asmBoonMood('p' + (i % 76), now + i); d += c.asmDayMood('p' + (i % 76), now + i); }
   assert.equal(c.built, 1, 'built once for 1,500 cities, not 3,000 times');
+  assert.equal(c.asked, 76, 'membership worked out once for each nation, not for each of its cities');
   assert.equal(m, 1500); assert.equal(d, 3000);
   assert.equal(c.asmBoonMood('stranger', now), 0); assert.equal(c.asmDayMood('stranger', now), 0);
   c.S.civic = { ...c.S.civic }; c.asmBoonMood('p1', now); assert.equal(c.built, 2, 'a new civic record: built again');
@@ -82,7 +83,7 @@ test('the Flock\'s idle work runs inside one pass, and the pass ends with it', (
 
 test('the city moods ask through the shared state, and cpState draws the region only after its reuse checks', () => {
   assert.match(html, /function asmBoons\(id,now\)\{\n  try\{\n    now=now\|\|Date\.now\(\);if\(!id\|\|!S\.civic\|\|S\.civic\.reg!==REG\.id\)return null;\n    const st=asmMoodState\(now\)/);
-  assert.match(DAY, /asmMoodState\(now\)/); assert.doesNotMatch(DAY, /asmState\(/);
+  assert.match(DAY, /asmMoodMember\(id,now\)/); assert.doesNotMatch(DAY, /asmState\(|asmMemberAt\(/);
   const body = CP.slice(CP.indexOf('function cpState(T){'));
   assert.ok(body.indexOf('cityState(T)') > body.indexOf('docs.every('), 'cityState after the reuse checks');
 });

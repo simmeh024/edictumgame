@@ -36959,17 +36959,24 @@ function asmBoonSumWords(o){const w=[];if(o.m)w.push(`+${o.m} mood in every city
    for these records and this minute, as the laurels are (asmMarksNow). Built again for each city (asmState copies every
    member) it froze the game for minutes on 29 Nov 2026: outside a page's pass the Flock teaser weighs each of a nation's
    cities by its people, and each weighing drew every city of the region again */
-let asmMoodMemo={c:null,n:null,w:null,m:-1,st:null};
+let asmMoodMemo={c:null,n:null,w:null,m:-1,st:null,mem:new Map()};
 function asmMoodState(now){
   const M=asmMoodMemo,mm=Math.floor(now/60000);
   if(M.st&&M.c===S.civic&&M.n===S.nation&&M.w===S.world&&M.m===mm)return M.st;
-  const st=asmState(now);asmMoodMemo={c:S.civic,n:S.nation,w:S.world,m:mm,st};return st;
+  const st=asmState(now);asmMoodMemo={c:S.civic,n:S.nation,w:S.world,m:mm,st,mem:new Map()};return st;
+}
+/* is nation id a member now, as the city moods read it: worked out once a minute for each nation, not for each of its
+   cities (asmMemberAt copies the record; the game's tick draws every city of the region outside a pass, for the stores) */
+function asmMoodMember(id,now){
+  const st=asmMoodState(now),mem=asmMoodMemo.mem;let v=mem.get(id);
+  if(v===undefined){const r=st.recs.find(x=>x.id===id);v=!!(r&&asmMemberAt(r.n,now));mem.set(id,v);}
+  return v;
 }
 /* the perks a nation of this region has now: a player member's, from the rulebook in force (kept on the memoised state) */
 function asmBoons(id,now){
   try{
     now=now||Date.now();if(!id||!S.civic||S.civic.reg!==REG.id)return null;
-    const st=asmMoodState(now),r=st.recs.find(x=>x.id===id);if(!r||!asmMemberAt(r.n,now))return null;
+    const st=asmMoodState(now);if(!asmMoodMember(id,now))return null;
     if(!st._bn)st._bn=asmBoonSum(asmBookAt(st.c,st.L));
     return st._bn;
   }catch(e){return null;}
@@ -37006,7 +37013,7 @@ function asmDayToday(now){
   let v=false;try{const dy=asmIdent(now).dy,d=new Date(now);v=!!(dy&&d.getUTCMonth()+1===dy.m&&d.getUTCDate()===dy.d);}catch(e){}
   asmDayMemo={k,v};return v;
 }
-function asmDayMood(id,now){now=now||Date.now();if(!asmDayToday(now))return 0;try{const st=asmMoodState(now),r=st.recs.find(x=>x.id===id);return r&&asmMemberAt(r.n,now)?ASM_DAY_MOOD:0;}catch(e){return 0;}}
+function asmDayMood(id,now){now=now||Date.now();if(!asmDayToday(now))return 0;try{return asmMoodMember(id,now)?ASM_DAY_MOOD:0;}catch(e){return 0;}}
 /* the identity as a card: on the Region page and the Assembly's Rulebook tab */
 function asmIdentHTML(now,full){
   const I=asmIdent(now),bits=[];
