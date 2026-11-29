@@ -3,12 +3,16 @@ import DATA from './civic-data.json' with {type:'json'};
 import {assemblyNPCs} from './exile-npc.js';
 function hash(str){let h=2166136261>>>0;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
 function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
-export function assemblyEngine(region,records,protectedLocks=[],haalesh=null){
+export function assemblyEngine(region,records,protectedLocks=[],haalesh=null,OPTS={}){
 const DAY=86400000,GAMES_EPOCH=Date.UTC(2026,0,5),REG={id:region},NPC_NATIONS=assemblyNPCs(region,haalesh).map(x=>({...x,npc:true,policies:Object.fromEntries(x.pol.map(p=>[p,1]))}))||[],NPC_BASE=Object.fromEntries(NPC_NATIONS.map(x=>[x.id,x])),npcAt=(id,t)=>{const n=NPC_NATIONS.find(x=>x.id===id);return n&&region==='cloudspine'&&haalesh?.v===1&&Number.isFinite(haalesh.t)&&t>=haalesh.t&&DATA.dhaluun?.id===id?{...n,s:{...n.s,...DATA.dhaluun.s}}:n;},npcRev=0;
 const S={mode:'server',uid:'',nation:null,world:Object.fromEntries(records.map(r=>[r.id,r.n]))},myId=()=>'',clone=x=>structuredClone(x),conflictsOf=k=>DATA.conflicts.flatMap(([a,b])=>a===k?[b]:b===k?[a]:[]);
 const affinity=(a,b)=>Math.round(Math.max(0,Math.min(100,100-(['civil','econ','pol'].reduce((v,k)=>v+Math.abs((a.s[k]??50)-(b.s[k]??50)),0)/3)+(b.civicAffinity||0)+Math.max(-20,Math.min(20,Number(b.gw?.[a.id])||0)))));
 const ASM_EPOCH=GAMES_EPOCH,ASM_P=3*DAY,ASM_NPC_W=1/3,ASM_AFF=78,ASM_REJOIN=3*DAY,ASM_LAPSE=3,ASM_BACK=6,ASM_TOMB=4*DAY,ASM_REEND=DAY,ASM_MSG_GAP=3600e3,ASM_REDRAFT=6*3600e3,ASM_HMAX=10,ASM_HTX=4,ASM_EMAX=24,ASM_SMAX=12,ASM_TI=60,ASM_TX=280,ASM_MSG=100,ASM_OX=100,ASM_ABSENT=14*DAY,ASM_DCAP=4,ASM_BOOK=5,ASM_WHY=100;
 const asmCyc=t=>Math.floor((t-ASM_EPOCH)/ASM_P),asmT0=c=>ASM_EPOCH+c*ASM_P,asmNo=c=>c+1;
+/* the Delegate's powers (29 Nov 2026): the chair changes hands only on a lead of ASM_DGAP endorsements; a veto once in
+   ASM_VETO cycles; an emergency session of ASM_EM_LEN once in ASM_EM_GAP, closing before the cycle does; a Delegate
+   unseen for ASM_AWAY lets the Vice-Delegate stand in */
+const ASM_DGAP=2,ASM_VETO=4,ASM_EM_LEN=DAY,ASM_EM_GAP=7*DAY,ASM_AWAY=3*DAY;
 /* sixteen kinds of resolution; m: mild, s: strong (p: a law the strong version makes, unless a member's own laws contradict it) */
 const ASM_CATS={
   env:{n:'Environmental standards',m:{env:2,econ:-1},s:{env:4,econ:-2,health:1,b:{env:1}},p:'plasticBagBan'},
@@ -199,8 +203,16 @@ function asmDelegateAt(recs,T){
   for(const o of info.values()){o.by.sort(asmCmp);o.np.sort(asmCmp);}
   let best=null;
   for(const o of info.values()){if(!o.k||o.ab)continue;if(!best||o.k>best.k||(o.k===best.k&&(o.reach<best.reach||(o.reach===best.reach&&((o.r.n.founded||0)<(best.r.n.founded||0)||((o.r.n.founded||0)===(best.r.n.founded||0)&&asmCmp(o.r.id,best.r.id)<0))))))best=o;}
-  return {D:best?{id:best.r.id,r:best.r,k:best.k,by:best.by,np:best.np}:null,info,npc};
+  /* the sitting Delegate keeps the chair on a tie or a lead of one: another member takes it with ASM_DGAP endorsements
+     more. Sitting: the last Delegate the region's list had noted by T (asmIncAt) */
+  const inc=asmIncAt(T),io=inc?info.get(inc):null;
+  if(best&&io&&io!==best&&io.k>0&&!io.ab&&best.k<io.k+ASM_DGAP)best=io;
+  return {D:best?{id:best.r.id,r:best.r,k:best.k,by:best.by,np:best.np,...(io&&best===io?{inc:1}:{})}:null,info,npc};
 }
+/* the region's Delegates one after another (dh: [{u, t}], functions/civic.js delegateNext); the server's engine has the
+   list (tools/build-civic.mjs), the game's reads the Assembly's answer (S.civic.dh, set below) */
+const asmDh=()=>Array.isArray(OPTS.dh)?OPTS.dh:[];
+function asmIncAt(T){let u='';try{for(const x of asmDh()||[])if(x&&typeof x.u==='string'&&x.t<=T)u=x.u;}catch(e){u='';}return u;}
 const asmDel=(recs,T)=>asmDelegateAt(recs,T).D;
 /* support for a proposal at time T, from members other than its author */
 function asmSupAt(recs,k,author,T){
@@ -229,9 +241,9 @@ function asmNpcRes(c,recs){
 }
 /* the resolution that goes to the vote in cycle c, computed from the records as they stood at its start */
 function asmPickRaw(c,recs,ex){
-  const t0=asmT0(c),cands=[];let bk=null;
+  const t0=asmT0(c),cands=[],emk=asmEmKeys(recs);let bk=null;
   for(const r of recs){const a=asmA(r.n),p=a&&a.p;if(!p||p.t>=t0)continue;const cp=asmCyc(p.t);if(cp<c-ASM_LAPSE||cp>=c||!asmMemberAt(r.n,t0))continue;
-    const k=asmPKey(r.id,p);if(ex.has(k))continue;
+    const k=asmPKey(r.id,p);if(ex.has(k)||emk.has(k))continue;
     /* a repeal whose resolution has already left the rulebook has nothing left to do */
     if(p.rp){if(!bk)bk=asmBookAt(c,asmLocks(recs));if(!bk.some(e=>e.k===p.rp))continue;}
     /* nor one naming a nation it may no longer name: gone from the region, or already wearing that mark */
@@ -255,9 +267,11 @@ function asmPickFor(c,recs,L){
 }
 /* the count. Players vote with 1, the Delegate with 1 + endorsements (up to ASM_DCAP), computer nations with a third each */
 function asmNpcVote(x,L,c){
-  const r=rng(hash(x.id+':asmv:'+L.k)),at=asmT0(c)+3600e3+Math.floor(r()*ASM_P*0.8);
-  if(L.by===x.id)return {v:1,t:asmT0(c)+600e3,sc:9};
-  if(L.tg===x.id&&asmTg(L.cat)){const v=asmTg(L.cat)==='c'?1:-1;return {v,t:asmT0(c)+600e3,sc:9*v};}
+  /* an emergency session (et0 to et1) is voted on within its own day */
+  const a0=L.et0>0?L.et0:asmT0(c),span=L.et0>0&&L.et1>L.et0?L.et1-L.et0:ASM_P;
+  const r=rng(hash(x.id+':asmv:'+L.k)),at=a0+3600e3+Math.floor(r()*span*0.8);
+  if(L.by===x.id)return {v:1,t:a0+600e3,sc:9};
+  if(L.tg===x.id&&asmTg(L.cat)){const v=asmTg(L.cat)==='c'?1:-1;return {v,t:a0+600e3,sc:9*v};}
   const sc=asmNpcScore(x,L,c)+(r()*2-1)*0.8;
   return {v:sc>=0.6?1:sc<=-0.6?-1:0,t:at,sc};
 }
@@ -278,9 +292,55 @@ function asmTally(L,c,recs,T,D){
     rows.push(row);if(v){if(v.v>0)y+=w;else if(v.v<0)no+=w;}}
   for(const x of NPC_NATIONS){if(x.founded&&x.founded>t0)continue;let nv=asmNpcVote(x,L,c);const s=sw.get(x.id);if(s&&s.t<nv.t)nv={...nv,v:s.v};const on=nv.t<=T;if(on)shown++;rows.push({id:x.id,n:x,npc:true,v:on?nv.v:null,t:nv.t,w:ASM_NPC_W,...(s&&s.ex&&s.t<nv.t?{sw:s.by}:{})});if(on){if(nv.v>0)y+=ASM_NPC_W;else if(nv.v<0)no+=ASM_NPC_W;}}
   y=Math.round(y*100)/100;no=Math.round(no*100)/100;
-  /* a condemnation needs two votes for every one against */
-  return {rows,y,n:no,ok:asmTg(L.cat)==='x'?y>no&&y>=2*no:y>no,shown};
+  /* a condemnation, and a resolution the Delegate has vetoed, needs two votes for every one against. On a tie the
+     Delegate's vote decides: For carries it (the casting vote) */
+  const vt=asmVetoOf(recs,L,c),two=asmTg(L.cat)==='x'||!!vt,dr=D?rows.find(r=>r.id===D.id):null;
+  const cast=!two&&y>0&&Math.abs(y-no)<1e-9&&!!(dr&&dr.t&&dr.v>0);
+  return {rows,y,n:no,ok:two?y>no&&y>=2*no:y>no||cast,shown,...(vt?{vt:vt.by}:{}),...(cast?{cv:D.id}:{})};
 }
+/* the Delegate's veto of the resolution L at the vote (asm.vt {c, k, t} on its record, kept by the server, which lets only
+   the Delegate cast one, once in ASM_VETO cycles) */
+function asmVetoOf(recs,L,c){for(const r of recs||[]){const a=asmA(r.n),v=a&&a.vt;if(v&&v.c===c&&v.k===L.k)return {by:r.id,t:v.t};}return null;}
+/* ── emergency sessions: once in ASM_EM_GAP the Delegate puts a queued proposal to a vote of ASM_EM_LEN beside the
+   cycle's own (asm.em on its record, kept by the server, which makes it close before the cycle does). It is counted like
+   any other vote; what it passes enters the rulebook when the cycle closes, just before the cycle's own resolution
+   (asmBookStep reads the finished one from L.em) ── */
+function asmEmOf(c,recs){
+  let best=null,by='';
+  for(const r of recs||[]){const a=asmA(r.n),e=a&&a.em;if(!e||e.c!==c||!asmKeyOk(e.k)||!(e.t1>e.t0)||!ASM_CATS[e.cat])continue;
+    if(best&&(e.t0>best.et0||(e.t0===best.et0&&asmCmp(r.id,by)>0)))continue;by=r.id;
+    best=Object.assign({c,k:e.k,ti:asmClean(e.ti,ASM_TI),tx:asmClean(e.tx,ASM_TX),cat:e.cat,g:e.g?1:0,by:e.by,bn:asmClean(e.bn,40),w:'e',lt:e.t0,et0:e.t0,et1:e.t1,cd:r.id},e.rp?{rp:e.rp,rt:asmClean(e.rt,ASM_TI)}:{});}
+  return best;
+}
+function asmEmTally(E,c,recs,T,D){return asmTally(E,c,recs,Math.min(T,E.et1-1),D);}
+/* the keys put to an emergency vote, which the cycle's own pick passes over */
+function asmEmKeys(recs){const s=new Set();for(const r of recs||[]){const a=asmA(r.n),e=a&&a.em;if(e&&asmKeyOk(e.k))s.add(e.k);}return s;}
+/* ── the Delegate's order of the day: once a cycle, one boost for every member (asm.od {c, o, t} on the record of the
+   Delegate or the Vice-Delegate standing in; the earliest of a cycle stands) ── */
+/* the orders of the day: what each gives every member for the rest of the cycle (game: asmOrderEcon, asmOrderMood,
+   asmOrderTrade below the engine) */
+const ASM_ORDERS={
+  markets:{n:'Open the markets',d:'Income +3% for every member',prosper:0.03},
+  harvest:{n:'Bring in the harvest',d:'Population growth +2% for every member',growth:0.02},
+  festival:{n:'A regional holiday',d:'City mood +3 in every member’s cities',mood:3},
+  envoys:{n:'Trade envoys abroad',d:'Computer nations trade on 5% better terms with every member',trade:0.95},
+  muster:{n:'Stand to arms',d:'Army strength +3% for every member',army:0.03}
+};
+function asmOrderAt(recs,T){
+  const c=asmCyc(T);let best=null;
+  for(const r of recs||[]){const a=asmA(r.n),o=a&&a.od;if(!o||o.c!==c||typeof o.o!=='string'||!(o.t<=T))continue;if(!best||o.t<best.t||(o.t===best.t&&asmCmp(r.id,best.by)<0))best={c,o:o.o,t:o.t,by:r.id};}
+  return best;
+}
+/* ── the regional cabinet: the posts the Delegate fills (asm.cb {v, e, h} on its record): Vice-Delegate, Envoy and
+   Herald. A post holds while its holder is a member present, and lapses with the Delegate who filled it ── */
+const ASM_POSTS={v:'Vice-Delegate',e:'Envoy',h:'Herald'};
+function asmCabinetAt(recs,T,D){
+  const out={v:'',e:'',h:''};if(!D)return out;const a=asmA(D.r.n),cb=a&&a.cb;if(!cb||typeof cb!=='object')return out;const used=new Set([D.id]);
+  for(const p of Object.keys(ASM_POSTS)){const id=cb[p];if(typeof id!=='string'||used.has(id))continue;const r=(recs||[]).find(x=>x.id===id);if(!r||!asmMemberAt(r.n,T)||asmAbsentAt(r.n,T))continue;out[p]=id;used.add(id);}
+  return out;
+}
+/* away: a Delegate the server has not seen save for ASM_AWAY; the Vice-Delegate then uses its powers at home */
+const asmDelAway=(D,T)=>!!(D&&D.r&&D.r.n&&D.r.n.lastSave>0&&T-D.r.n.lastSave>=ASM_AWAY);
 /* how many resolutions the rulebook holds when cycle c closes: ASM_BOOK, and one more in a region whose Hall of Edicts had
    opened by then (asmBookPlus, set by the hall; tools/build-civic.mjs gives the server's engine its own, from the hall's records) */
 /* hall-core */
@@ -342,13 +402,19 @@ function asmBookMax(c){let p=false;try{p=!!asmBookPlus(c);}catch(e){p=false;}ret
    takes its resolution out (r). A finished cycle's lock keeps the book as it left it (bk) and what went (bx). */
 function asmBookStep(bk,L){
   let b=Array.isArray(bk)?bk.slice():[];const bx=[];
-  if(!L||!L.f||!L.ok||!L.k||asmTg(L.cat)||ASM_CATS[L.cat]?.story)return {bk:b,bx};
-  if(L.rp){const i=b.findIndex(e=>e.k===L.rp);if(i>=0){bx.push({k:b[i].k,ti:b[i].ti,w:'r'});b.splice(i,1);}return {bk:b,bx};}
+  if(!L||!L.f)return {bk:b,bx};
+  /* what the cycle's emergency session passed goes in first (L.em, kept on the lock when the cycle closes) */
+  for(const E of Array.isArray(L.em)?L.em:[])b=asmBookOne(b,E,L.c,bx);
+  return {bk:asmBookOne(b,L,L.c,bx),bx};
+}
+function asmBookOne(b,L,c,bx){
+  if(!L||!L.ok||!L.k||asmTg(L.cat)||ASM_CATS[L.cat]?.story)return b;
+  if(L.rp){const i=b.findIndex(e=>e.k===L.rp);if(i>=0){bx.push({k:b[i].k,ti:b[i].ti,w:'r'});b.splice(i,1);}return b;}
   for(const e of b)if(e.cat===L.cat)bx.push({k:e.k,ti:e.ti,w:'s'});
   b=b.filter(e=>e.cat!==L.cat);
-  b.push({k:L.k,c:L.c,ti:L.ti,tx:L.tx||'',cat:L.cat,g:L.g?1:0,by:L.by,bn:L.bn||''});
-  while(b.length>asmBookMax(L.c)){const e=b.shift();bx.push({k:e.k,ti:e.ti,w:'o'});}
-  return {bk:b,bx};
+  b.push({k:L.k,c,ti:L.ti,tx:L.tx||'',cat:L.cat,g:L.g?1:0,by:L.by,bn:L.bn||''});
+  while(b.length>asmBookMax(c)){const e=b.shift();bx.push({k:e.k,ti:e.ti,w:'o'});}
+  return b;
 }
 /* the book in force during cycle c (as cycle c-1 left it): the latest finished lock that keeps one, and the cycles
    finished after it folded in. Before any lock kept one, the book starts from the outcomes the locks still hold. */
@@ -370,10 +436,11 @@ function asmState(now,me){
   const k=base+'|'+Math.floor(now/60000);
   if(mine&&asmMemo.k===k)return asmMemo.v;
   const L=asmLocks(recs),cur=asmPickFor(c,recs,L),DD=asmDelegateAt(recs,now),D=DD.D,V=cur?asmTally(cur,c,recs,now,D):null;
-  const v={c,t0:asmT0(c),t1:asmT0(c+1),now,recs,L,cur,locked:L.has(c),D,DD,V,sig:hash(base)+':'+(V?V.shown:0)};
+  const E=asmEmOf(c,recs),EV=E?asmEmTally(E,c,recs,now,now<E.et1?D:asmDel(recs,E.et1-1)):null;
+  const v={c,t0:asmT0(c),t1:asmT0(c+1),now,recs,L,cur,locked:L.has(c),D,DD,V,E,EV,od:asmOrderAt(recs,now),cab:asmCabinetAt(recs,now,D),away:asmDelAway(D,now),sig:hash(base)+':'+(V?V.shown:0)+':'+(EV?EV.shown:0)};
   if(mine)asmMemo={k,v};
   return v;
 }
 
-return {state:now=>asmState(now),pick:(c,exclude)=>asmPickRaw(c,records,exclude),tally:asmTally,swayPick:asmSwayPick,delegate:asmDelegateAt,key:asmPKey,cycle:asmCyc,t0:asmT0,cats:ASM_CATS,book:c=>asmBookAt(c,asmLocks()),bookStep:asmBookStep,absent:asmAbsentAt,weight:asmDW,marks:T=>asmMarks(asmLocks(),T),named:(id,m,T,by)=>asmTgWhy(id,m,records,T,by,asmLocks()),target:id=>asmTgRec(id,records),mark:asmTg};
+return {state:now=>asmState(now),pick:(c,exclude)=>asmPickRaw(c,records,exclude),tally:asmTally,swayPick:asmSwayPick,delegate:asmDelegateAt,key:asmPKey,cycle:asmCyc,t0:asmT0,cats:ASM_CATS,book:c=>asmBookAt(c,asmLocks()),bookStep:asmBookStep,absent:asmAbsentAt,weight:asmDW,marks:T=>asmMarks(asmLocks(),T),named:(id,m,T,by)=>asmTgWhy(id,m,records,T,by,asmLocks()),target:id=>asmTgRec(id,records),mark:asmTg,emergency:c=>asmEmOf(c,records),emTally:asmEmTally,emKeys:()=>asmEmKeys(records),order:T=>asmOrderAt(records,T),cabinet:(T,D)=>asmCabinetAt(records,T,D),away:asmDelAway,posts:ASM_POSTS,orders:ASM_ORDERS,veto:(L,c)=>asmVetoOf(records,L,c)};
 }

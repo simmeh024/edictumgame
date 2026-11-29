@@ -104,6 +104,44 @@ test('Proposals, endorsements and Delegate privileges use the same protected ide
   const docs=await db.collection('assemblyRegions/frostmarch/proposals').where('uid','==',a.uid).get();assert.equal(docs.size,1);assert.equal(docs.docs[0].get('status'),'withdrawn');
 });
 
+test('The Delegate’s powers: the order of the day, the cabinet, the veto and an emergency session, each checked at the backend',async()=>{
+  const reg='longvalley',P=await Promise.all([0,1,2].map(()=>player(true,true,reg)));
+  /* everybody endorses the first; the chair is whoever the count gives it to (computer nations back the lowest id) */
+  await civic(P[1],{op:'endorse',target:P[0].uid,on:true});const st0=await civic(P[2],{op:'endorse',target:P[0].uid,on:true});
+  assert.ok(st0.D);const lead=P.find(p=>p.uid===st0.D.id),rest=P.filter(p=>p!==lead),[h,o]=rest;
+  /* the order of the day: the Delegate's alone, once a cycle */
+  await rejects(civic(h,{op:'order',order:'markets'}),'delegate_required');
+  await assert.rejects(civic(lead,{op:'order',order:'free-money'}));
+  const od=await civic(lead,{op:'order',order:'markets'});assert.equal(od.od.o,'markets');assert.equal(od.od.by,lead.uid);
+  await rejects(civic(lead,{op:'order',order:'muster'}),'order_given');
+  /* the cabinet: a Herald posts the message into the Delegate's record, but sets no agenda; it may give up the post */
+  await rejects(civic(h,{op:'cabinet',post:'h',target:o.uid}),'delegate_required');
+  const cb=await civic(lead,{op:'cabinet',post:'h',target:h.uid});assert.equal(cb.cab.h,h.uid);
+  await rejects(civic(lead,{op:'cabinet',post:'e',target:h.uid}),'post_taken');
+  await civic(h,{op:'message',message:'A word from the Herald'});
+  const rec=(await db.doc(`assemblyRegions/${reg}/actors/${lead.uid}`).get()).get('record');assert.equal(rec.m.x,'A word from the Herald');assert.equal(rec.m.by,h.uid);assert.equal(rec.m.bp,'h');
+  await rejects(civic(h,{op:'agenda',key:'nothing~0'}),'delegate_required');
+  const q=await civic(h,{op:'quitpost'});assert.equal(q.cab.h,'');
+  await rejects(civic(h,{op:'quitpost'}),'no_post');
+  /* the veto: on the resolution at the vote, once; a member cannot */
+  const st=await civic(o,{op:'state'});
+  if(st.cur&&st.cur.by!==lead.uid&&Date.now()<st.t1){
+    await rejects(civic(o,{op:'veto',key:st.cur.k,cycle:st.c}),'delegate_required');
+    const v=await civic(lead,{op:'veto',key:st.cur.k,cycle:st.c});assert.equal(v.V.vt,lead.uid);
+    await rejects(civic(lead,{op:'veto',key:st.cur.k,cycle:st.c}),'veto_done');
+  }
+  /* an emergency session on a waiting proposal: the Delegate's, once a week, a day long, closing before the cycle */
+  const mine=await civic(o,{...proposal,title:'An urgent resolution'}),key=o.uid+'~'+Math.round(mine.own.p.t).toString(36);
+  await rejects(civic(o,{op:'emergency',key}),'delegate_required');
+  if(st.t1-Date.now()>86400000+60000){
+    const em=await civic(lead,{op:'emergency',key});assert.equal(em.E.k,key);assert.equal(em.E.et1-em.E.et0,86400000);assert.equal(em.E.cd,lead.uid);
+    await rejects(civic(lead,{op:'emergency',key}),'invalid_target');
+    const ev=await civic(o,{op:'vote',cycle:em.c,key,vote:1});assert.ok(ev.EV.y>=1);
+    assert.equal((await db.doc(`assemblyRegions/${reg}/cycles/${em.c}/votes/${o.uid}`).get()).exists,false,'an emergency vote does not overwrite the cycle vote record');
+    await rejects(civic(o,{op:'withdraw'}),'proposal_locked');
+  }else await rejects(civic(lead,{op:'emergency',key}),'em_late');
+});
+
 test('Bans, moderation and disabled regions block sensitive actions at the backend',async()=>{
   const r=await player(true,true);
   await db.doc('mod/'+r.uid).set({hidden:true});const observer=await player();assert.ok(!(await civic(observer,{op:'state'})).recs.some(x=>x.id===r.uid));assert.equal((await civic(r,{op:'state'})).account.eligible,false);await rejects(civic(r,proposal),'moderated');

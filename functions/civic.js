@@ -420,19 +420,26 @@ async function regionRecords(tx, db, reg) {
 
 async function regionState(tx, db, reg, now) {
   const base = await regionRecords(tx, db, reg);
-  return { ...base, ...regionDue(reg, base.root, base.records, base.locks, now, base.haalesh) };
+  return { ...base, dh: base.meta.get('dh'), ...regionDue(reg, base.root, base.records, base.locks, now, base.haalesh, base.meta.get('dh')) };
 }
 
 /* what the Assembly owes at `now`: cycles past their close to finalise and cycles to lock, as writes (pending),
    also added to locks. Cycles close in order, each keeping the rulebook as it leaves it (bk, bx) and its page in the
    Book of Resolutions (book: asmBook/{c}); the cycle locked now opens its debate on the Community Board (debate) */
-function regionDue(reg, root, records, locks, now, haalesh) {
-  const engine = assemblyEngine(reg, records, locks, haalesh), c = engine.cycle(now);
+function regionDue(reg, root, records, locks, now, haalesh, dh) {
+  const opts = { dh: Array.isArray(dh) ? dh : [] }, engine = assemblyEngine(reg, records, locks, haalesh, opts), c = engine.cycle(now);
   const pending = [], book = [];
   let debate = null;
   const close = (L, eng) => {
     const at = eng.t0(L.c + 1) - 1, D = eng.delegate(records, at).D, V = eng.tally(L, L.c, records, at, D);
-    Object.assign(L, { y: V.y, n: V.n, ok: V.ok ? 1 : 0, f: now, r: reg });
+    /* the cycle's emergency session, closed a day after the Delegate called it: kept on the lock, so what it passed
+       enters the rulebook with the cycle (game/edictum.html asmBookStep) */
+    const E = eng.emergency(L.c);
+    if (E) {
+      const ED = eng.delegate(records, E.et1 - 1).D, EV = eng.emTally(E, L.c, records, E.et1 - 1, ED);
+      L.em = [{ ...E, y: EV.y, n: EV.n, ok: EV.ok ? 1 : 0, f: now, ...(EV.vt ? { ve: EV.vt } : {}), ...(EV.cv ? { cv: EV.cv } : {}) }];
+    }
+    Object.assign(L, { y: V.y, n: V.n, ok: V.ok ? 1 : 0, f: now, r: reg, ...(V.vt ? { ve: V.vt } : {}), ...(V.cv ? { cv: V.cv } : {}) });
     const step = eng.bookStep(eng.book(L.c), L);
     L.bk = step.bk; if (step.bx.length) L.bx = step.bx; else delete L.bx;
     book.push([root.collection('asmBook').doc(String(L.c)), bookEntry(L, V, D)]);
@@ -444,7 +451,7 @@ function regionDue(reg, root, records, locks, now, haalesh) {
   }
   const last = locks.length ? Math.max(...locks.map(L=>L.c)) : c-1;
   for(let next=Math.max(last+1,c-6);next<=c;next++){
-    const currentEngine=assemblyEngine(reg,records,locks,haalesh),L=currentEngine.pick(next,new Set(locks.map(x=>x.k)));
+    const currentEngine=assemblyEngine(reg,records,locks,haalesh,opts),L=currentEngine.pick(next,new Set(locks.map(x=>x.k)));
     if(L){
       L.lt=now;
       if(next<c)close(L,currentEngine);
@@ -452,7 +459,7 @@ function regionDue(reg, root, records, locks, now, haalesh) {
       locks.push(L);pending.push([root.collection('cycles').doc(String(next)),L]);
     }
   }
-  return { pending, book, debate, c, engine: assemblyEngine(reg, records, locks, haalesh) };
+  return { pending, book, debate, c, engine: assemblyEngine(reg, records, locks, haalesh, opts) };
 }
 
 /* A finished cycle in the Book of Resolutions (assemblyRegions/{reg}/asmBook/{c}): the resolution and its count, with
@@ -506,8 +513,11 @@ function output(ctx, uid, now, e) {
   // the rulebook travels with the latest finished cycle only: the game folds the rest in as the server does
   const lastF = ctx.locks.reduce((m, L) => L.f && L.c > m ? L.c : m, -Infinity);
   const locks = ctx.locks.map(L => { if (L.c === lastF || !L.bk) return L; const { bk, ...rest } = L; return rest; });
+  /* the emergency session of the cycle and its count, the order of the day, the cabinet and whether the Delegate is away
+     (game/edictum.html asmEmOf, asmOrderAt, asmCabinetAt, asmDelAway) */
   return { c: st.c, t0: st.t0, t1: st.t1, now, reg: e.n.reg, cur: st.cur, D: simpleD(st.D),
     recs: ctx.records.filter(r=>!r.hidden||r.id===uid), locks, V: st.V ? { ...st.V, rows: st.V.rows.map(({ n, ...row }) => row) } : null,
+    E: st.E || null, EV: st.EV ? { ...st.EV, rows: st.EV.rows.map(({ n, ...row }) => row) } : null, od: st.od || null, cab: st.cab, away: st.away ? 1 : 0,
     info: [...st.DD.info].map(([id, v]) => [id, { k: v.k, by: v.by, np: v.np, reach: v.reach, ...(v.ab ? { ab: 1 } : {}) }]),
     npc: st.DD.npc.map(b => ({ id: b.x.id, player: b.r?.id || '', a: b.a })),
     account: { kind: e.kind, readyAt: e.readyAt, eligible: e.kind === 'registered' && now >= e.readyAt && !e.moderated, reason: e.moderated ? 'moderated' : '' },
@@ -537,10 +547,10 @@ function regionBase(db, reg, key) {
    kept region view as the Assembly page's (one read of its root within the minute) */
 async function councilDelegate(db, reg) {
   const meta = await db.doc('assemblyRegions/' + reg).get(), base = await regionBase(db, reg, rootKey(meta));
-  const D = assemblyEngine(reg, base.records, base.locks, base.haalesh).delegate(base.records, Date.now()).D;
+  const now = Date.now(), eng = assemblyEngine(reg, base.records, base.locks, base.haalesh, { dh: meta.get('dh') || [] }), D = eng.delegate(base.records, now).D;
   if (!D) return null;
-  const r = base.records.find(x => x.id === D.id);
-  return { id: D.id, nm: r ? text(r.n.name, 80) : '', k: D.k || 0 };
+  const r = base.records.find(x => x.id === D.id), ev = eng.cabinet(now, D).e, er = ev && base.records.find(x => x.id === ev);
+  return { id: D.id, nm: r ? text(r.n.name, 80) : '', k: D.k || 0, env: er ? { id: er.id, nm: text(er.n.name, 80) } : null };
 }
 /* the seats' flags, for the Council's page: read from their saved nations, kept ten minutes in this instance */
 const flagMemo = new Map();
@@ -568,7 +578,7 @@ async function regionView(db, who, waited) {
   const mine = civicRecord(reg, e.saved, e.account, base.actors.get(uid), who.registered && !e.moderated, !!e.mod.get('hidden'));
   const records = base.records.filter(r => r.id !== uid), at = records.findIndex(r => r.id > uid);
   records.splice(at < 0 ? records.length : at, 0, mine);  // in the query's order, by document id
-  const locks = base.locks.map(L => ({ ...L })), due = regionDue(reg, base.root, records, locks, now, base.haalesh);
+  const locks = base.locks.map(L => ({ ...L })), due = regionDue(reg, base.root, records, locks, now, base.haalesh, meta.get('dh'));
   const chair = delegateNext(meta.get('dh'), due.engine.state(now).D?.id || '', now);
   if (!due.pending.length && !chair) return output({ records, locks, engine: due.engine, dh: meta.get('dh') }, uid, now, e);
   // a cycle to close or lock: one transaction per region at a time here, and the rest read what it wrote
@@ -593,7 +603,7 @@ async function observeView(db, who, reg) {
   await mayObserve(db, who);
   const now = Date.now(), meta = await db.doc('assemblyRegions/' + reg).get();
   const base = await regionBase(db, reg, rootKey(meta));
-  const records = base.records.slice(), locks = base.locks.map(L => ({ ...L })), due = regionDue(reg, base.root, records, locks, now, base.haalesh);
+  const records = base.records.slice(), locks = base.locks.map(L => ({ ...L })), due = regionDue(reg, base.root, records, locks, now, base.haalesh, meta.get('dh'));
   return output({ records, locks, engine: due.engine, dh: meta.get('dh') }, '', now, { n: { reg }, kind: 'observer', readyAt: 0, moderated: false });
 }
 
@@ -641,8 +651,8 @@ async function assembly(db, who, d) {
 async function noteSeat(db, out) {
   try {
     if (!out || !regions.has(out.reg)) return;
-    const D = out.D, r = D && (out.recs || []).find(x => x.id === D.id);
-    await wacNote(db, regions, out.reg, D && D.id ? { id: D.id, nm: r ? text(r.n.name, 80) : '', k: D.k || 0 } : null);
+    const D = out.D, r = D && (out.recs || []).find(x => x.id === D.id), ev = out.cab && out.cab.e, er = ev && (out.recs || []).find(x => x.id === ev);
+    await wacNote(db, regions, out.reg, D && D.id ? { id: D.id, nm: r ? text(r.n.name, 80) : '', k: D.k || 0, env: er ? { id: er.id, nm: text(er.n.name, 80) } : null } : null);
   } catch (e) { console.warn('council: seat not noted', e.message); }
 }
 
@@ -675,12 +685,24 @@ async function assemblyTx(db, who, d, systemNow, fresh) {
     const st = ctx.engine.state(now), a = mine ? structuredClone(mine.n.asm) : {r:reg,e:[],s:[],v:[]}, previousProposal = a.p, op = d.op;
     if (action && a.o && (!a.j || a.j <= a.o) && op !== 'rejoin') refuse('resigned', 'Rejoin the Assembly before taking political actions.');
     const queue = ctx.records.filter(r => r.n.asm.p).map(r => ({ r, p: r.n.asm.p, k: ctx.engine.key(r.id, r.n.asm.p) }));
-    const queued = k => queue.find(x => x.k === k && ctx.engine.cycle(x.p.t) >= ctx.c - 2 && !ctx.locks.some(L => L.k === k));
+    const emKeys = ctx.engine.emKeys();
+    const queued = k => queue.find(x => x.k === k && ctx.engine.cycle(x.p.t) >= ctx.c - 2 && !ctx.locks.some(L => L.k === k) && !emKeys.has(k));
+    /* the Delegate and its cabinet (game/edictum.html asmCabinetAt): the Vice-Delegate uses the Delegate's powers at home
+       while the Delegate is away (no save for three days), the Herald speaks for it (the message and the paper). What
+       they set that the Delegate's record holds (the agenda, the message) goes in the Delegate's record (dRec) */
+    const isD = !!st.D && st.D.id === who.uid, cab = ctx.engine.cabinet(now, st.D), away = ctx.engine.away(st.D, now);
+    const standIn = !isD && !!st.D && cab.v === who.uid && away, herald = !isD && !!st.D && cab.h === who.uid;
+    const dMine = st.D && ctx.records.find(r => r.id === st.D.id);
+    let dRec = null;
+    const delegateRecord = () => { if (isD) return a; if (!dRec) dRec = structuredClone(dMine.n.asm); return dRec; };
+    const E = st.E, atVote = k => (st.cur && st.cur.k === k && now < st.t1) ? st.cur : (E && E.k === k && now < E.et1) ? E : null;
     if (op === 'vote') {
-      if (![-1,0,1].includes(d.vote) || d.cycle !== ctx.c || d.key !== st.cur?.k) refuse('vote_closed', 'This vote has closed or changed. Refresh the Assembly.');
+      /* the cycle's resolution, or its emergency session while that is open */
+      const L = d.cycle === ctx.c ? atVote(d.key) : null;
+      if (![-1,0,1].includes(d.vote) || !L) refuse('vote_closed', 'This vote has closed or changed. Refresh the Assembly.');
       /* the reason a member gives for its vote, shown beside it (up to 100 characters) */
       const why = text(d.why, 100);
-      a.v = [...(a.v || []).filter(v => v.c >= ctx.c - 3 && v.c !== ctx.c), { c: ctx.c, k: st.cur.k, v: d.vote, t: now, ...(why ? { x: why } : {}) }];
+      a.v = [...(a.v || []).filter(v => v.c >= ctx.c - 3 && !(v.c === ctx.c && v.k === L.k)), { c: ctx.c, k: L.k, v: d.vote, t: now, ...(why ? { x: why } : {}) }];
     } else if (op === 'propose') {
       const ti = text(d.title, 60), body = text(d.body, 280);
       /* a repeal names a resolution in the rulebook, and takes its category and strength from it */
@@ -708,7 +730,7 @@ async function assemblyTx(db, who, d, systemNow, fresh) {
         a.p = { t: now, ti, tx: body, c: category, g: strength, ...(repeal ? { rp: repeal.k, rt: text(repeal.ti, 60) } : {}), ...(named || {}) };
       }
     } else if (op === 'withdraw') {
-      if (!a.p || st.cur?.k === ctx.engine.key(who.uid, a.p)) refuse('proposal_locked', 'A proposal at the vote cannot be withdrawn.');
+      if (!a.p || st.cur?.k === ctx.engine.key(who.uid, a.p) || (E && E.k === ctx.engine.key(who.uid, a.p) && now < E.et1)) refuse('proposal_locked', 'A proposal at the vote cannot be withdrawn.');
       a.pw = now; delete a.p;
     } else if (op === 'endorse' || op === 'support') {
       const endorse = op === 'endorse', key = endorse ? 'i' : 'k', target = endorse ? d.target : d.key;
@@ -723,18 +745,70 @@ async function assemblyTx(db, who, d, systemNow, fresh) {
       } else if (d.on === false && active) active.w = now;
       a[field] = entries.filter(x => !x.w || now - x.w < 4 * DAY);
     } else if (op === 'agenda' || op === 'message' || op === 'paper') {
-      if (st.D?.id !== who.uid) refuse('delegate_required', 'Only the current Delegate can do that.');
+      const may = isD || standIn || (herald && op !== 'agenda');
+      if (!may) refuse('delegate_required', op === 'agenda' ? 'Only the current Delegate, or its Vice-Delegate while it is away, can do that.' : 'Only the current Delegate, its Herald, or its Vice-Delegate while it is away, can do that.');
       if (op === 'paper') paper = await paperName(tx, db, reg, who, mine, d, now);
       else if (op === 'agenda') {
         if (ctx.locks.some(L => L.c === ctx.c + 1)) refuse('agenda_scheduled', 'The next vote is already scheduled. These proposals remain queued for later cycles.');
         if (!queued(d.key)) refuse('invalid_target', 'Choose a queued proposal.');
-        if (a.a?.k === d.key && a.a.c === ctx.c + 1) delete a.a;
-        else a.a = { c: ctx.c + 1, k: d.key, t: now };
+        const dr = delegateRecord();
+        if (dr.a?.k === d.key && dr.a.c === ctx.c + 1) delete dr.a;
+        else dr.a = { c: ctx.c + 1, k: d.key, t: now, ...(isD ? {} : { by: who.uid }) };
       } else {
-        const x = text(d.message, 100);
-        if (a.m && now - a.m.t < 3600000 && a.m.x !== x) refuse('message_cooldown', 'The Delegate can change the message once an hour.');
-        a.m = { x, t: now };
+        const x = text(d.message, 100), dr = delegateRecord();
+        if (dr.m && now - dr.m.t < 3600000 && dr.m.x !== x) refuse('message_cooldown', 'The Delegate’s message can change once an hour.');
+        dr.m = { x, t: now, ...(isD ? {} : { by: who.uid, bp: standIn ? 'v' : 'h' }) };
       }
+    } else if (op === 'veto') {
+      /* the Delegate's veto: the resolution at the vote (or at the emergency vote) then passes only with two votes for
+         every one against (game/edictum.html asmTally). Once in four cycles; not on its own proposal */
+      if (!isD) refuse('delegate_required', 'Only the current Delegate can veto.');
+      const L = d.cycle === ctx.c ? atVote(d.key) : null;
+      if (!L) refuse('vote_closed', 'This vote has closed or changed. Refresh the Assembly.');
+      if (L.by === who.uid) refuse('veto_own', 'The Delegate cannot veto its own proposal.');
+      if (ctx.engine.cats[L.cat]?.story) refuse('veto_story', 'This vote cannot be vetoed.');
+      if (ctx.engine.veto(L, ctx.c)) refuse('veto_done', 'This resolution has been vetoed already.');
+      if (a.vt && Number.isInteger(a.vt.c) && ctx.c - a.vt.c < VETO_GAP) refuse('veto_cooldown', 'The Delegate may veto once in four votes. The next veto is ready from Resolution No. ' + (a.vt.c + VETO_GAP + 1) + '.');
+      a.vt = { c: ctx.c, k: L.k, t: now };
+    } else if (op === 'emergency') {
+      /* an emergency session: a queued proposal goes to a vote of one day beside the cycle's own, once a week in the region,
+         closing before the cycle does (game/edictum.html asmEmOf; regionDue keeps its count on the cycle's lock) */
+      if (!isD) refuse('delegate_required', 'Only the current Delegate can call an emergency session.');
+      const x = queued(d.key);
+      if (!x) refuse('invalid_target', 'Choose a queued proposal.');
+      if (ctx.engine.mark(x.p.c) || ctx.engine.cats[x.p.c]?.rd || ctx.engine.cats[x.p.c]?.story) refuse('em_kind', 'An emergency session takes resolutions and repeals only: commendations, condemnations and region decisions wait for an ordinary vote.');
+      const last = ctx.records.reduce((m, r) => Math.max(m, Number(r.n.asm?.em?.t0) || 0), 0);
+      if (now - last < 7 * DAY) refuse('em_cooldown', 'The Assembly may hold one emergency session a week. The next can be called after ' + new Date(last + 7 * DAY).toUTCString().slice(5, 22) + ' UTC.');
+      if (now + DAY > st.t1) refuse('em_late', 'An emergency session lasts a day and must close before this vote does. Call it earlier in the next cycle.');
+      a.em = { c: ctx.c, k: x.k, t0: now, t1: now + DAY, ti: text(x.p.ti, 60), tx: text(x.p.tx, 280), cat: x.p.c, g: x.p.g ? 1 : 0, by: x.r.id, bn: text(x.r.n.name, 40), ...(x.p.rp ? { rp: x.p.rp, rt: text(x.p.rt, 60) } : {}) };
+    } else if (op === 'order') {
+      /* the order of the day: one boost for every member for the rest of the cycle (game/edictum.html ASM_ORDERS), once a
+         cycle in the region, by the Delegate or its Vice-Delegate standing in */
+      if (!isD && !standIn) refuse('delegate_required', 'Only the current Delegate, or its Vice-Delegate while it is away, can give the order of the day.');
+      if (!own(ctx.engine.orders, d.order)) throw new HttpsError('invalid-argument', 'Choose an order from the list.');
+      if (ctx.engine.order(now)) refuse('order_given', 'The order of the day has been given for this cycle. The next can be given when the next vote opens.');
+      a.od = { c: ctx.c, o: d.order, t: now };
+    } else if (op === 'cabinet') {
+      /* the Delegate fills (or empties) a post of its cabinet: a member present, one post each, a post changed at most once
+         in six hours */
+      if (!isD) refuse('delegate_required', 'Only the current Delegate can appoint its cabinet.');
+      const post = d.post, target = typeof d.target === 'string' ? d.target : '';
+      if (!own(ctx.engine.posts, post)) throw new HttpsError('invalid-argument', 'Choose a post.');
+      const cb = a.cb && typeof a.cb === 'object' ? { ...a.cb } : {};
+      if (target) {
+        const r = ctx.records.find(x => x.id === target);
+        if (!r || target === who.uid || r.hidden || !r.n.civicAt || r.n.civicAt > now || (r.n.asm?.o && !(r.n.asm.j > r.n.asm.o)) || ctx.engine.absent(r.n, now)) refuse('invalid_target', 'Appoint a member of the Assembly who has been seen this fortnight.');
+        if (Object.keys(ctx.engine.posts).some(p => p !== post && cb[p] === target)) refuse('post_taken', 'That member already holds another post.');
+        if (cb[post] && cb[post] !== target && now - (Number(cb[post + 't']) || 0) < 6 * 3600000) refuse('post_cooldown', 'A post can change hands once every six hours.');
+      }
+      if (target) { cb[post] = target; cb[post + 't'] = now; } else { delete cb[post]; delete cb[post + 't']; }
+      a.cb = cb;
+    } else if (op === 'quitpost') {
+      /* a member gives up its post: it leaves the Delegate's record */
+      const post = Object.keys(ctx.engine.posts).find(p => cab[p] === who.uid);
+      if (!post) refuse('no_post', 'You hold no post in the Delegate’s cabinet.');
+      const dr = delegateRecord(), cb = { ...(dr.cb || {}) };
+      delete cb[post]; delete cb[post + 't']; dr.cb = cb;
     } else if (op === 'sway') {
       /* a member's agents lean on up to two computer nations that have not voted yet (the Intelligence page). The roll is
          made here: 45% to succeed, plus the agent's bonus (at most 14); 40% to be exposed, less diplomatic cover (at most 10).
@@ -774,18 +848,23 @@ async function assemblyTx(db, who, d, systemNow, fresh) {
       tx.set(db.doc('worldEvents/' + DH_ASM_EVENT), { respondedAt: now, passed: !!closingMotion.ok }, { merge: true });
       tx.create(db.doc('adminAudit/' + DH_ASM_EVENT + '-reply'), { action: 'dhaluun_condemnation_reply', actor: 'assembly', outcome: 'completed', at: FieldValue.serverTimestamp(), cycle: closingMotion.c, passed: !!closingMotion.ok });
     }
-    if(exileOutcome){writeExileOutcome(tx,db,ctx,exileOutcome,now);ctx.engine=assemblyEngine(reg,ctx.records,ctx.locks,ctx.haalesh);}
+    if(exileOutcome){writeExileOutcome(tx,db,ctx,exileOutcome,now);ctx.engine=assemblyEngine(reg,ctx.records,ctx.locks,ctx.haalesh,{dh:ctx.dh||[]});}
     if (cbMeta) tx.set(cbMeta.ref, cbCounted(cbMeta, now, { n: ctx.debate ? 1 : 0, r: (replyOnBoard ? 1 : 0)+(exileOutcome?.replyOnBoard ? 1 : 0) }));
     if (paper) tx.set(paper.ref, paper.doc, { merge: true });
+    if (action && dRec && dMine) {
+      dMine.n.asm = dRec;
+      tx.set(ctx.root.collection('actors').doc(dMine.id), { generation: dMine.generation, record: dRec, at: now });
+    }
     if (action) {
       mine.n.asm = a;
       tx.set(ctx.root.collection('actors').doc(who.uid), { generation: e.generation, record: a, at: now });
-      if (op === 'vote') { const v = a.v[a.v.length - 1]; tx.set(ctx.root.collection('cycles').doc(String(ctx.c)).collection('votes').doc(who.uid), { uid: who.uid, cycle: ctx.c, key: st.cur.k, value: d.vote, at: now, ...(v.x ? { why: v.x } : {}) }); }
+      /* the cycle's own count keeps a vote record a member (cycles/<c>/votes); an emergency vote stays in the member's record */
+      if (op === 'vote' && st.cur && a.v[a.v.length - 1].k === st.cur.k) { const v = a.v[a.v.length - 1]; tx.set(ctx.root.collection('cycles').doc(String(ctx.c)).collection('votes').doc(who.uid), { uid: who.uid, cycle: ctx.c, key: st.cur.k, value: d.vote, at: now, ...(v.x ? { why: v.x } : {}) }); }
       if (op === 'propose' || op === 'withdraw') {
         const p = a.p || previousProposal;
         if (p) tx.set(ctx.root.collection('proposals').doc(ctx.engine.key(who.uid,p)), { uid: who.uid, ...p, status: op === 'withdraw' ? 'withdrawn' : 'queued', at: now });
       }
-      ctx.engine = assemblyEngine(reg, ctx.records, ctx.locks, ctx.haalesh);
+      ctx.engine = assemblyEngine(reg, ctx.records, ctx.locks, ctx.haalesh, { dh: ctx.dh || [] });
     }
     // Avoid a write on every read when nothing changed; boundary creation still owns a revision.
     const D = ctx.engine.state(now).D, dh = delegateNext(ctx.meta.get('dh'), D?.id || '', now), writes = action || ctx.pending.length || exileOutcome || dh;
@@ -931,7 +1010,8 @@ async function newsUpvote(db, who, d) {
 
 /* what civic answers: anything else is refused before it reads a thing. An Assembly action reads every nation of the
    region in its transaction (only a Registered Nation a day old gets that far), so it is paced more closely (functions/pace.js) */
-const ASSEMBLY_ACTS = new Set(['vote', 'propose', 'withdraw', 'endorse', 'support', 'agenda', 'message', 'paper', 'resign', 'rejoin', 'sway']);
+const ASSEMBLY_ACTS = new Set(['vote', 'propose', 'withdraw', 'endorse', 'support', 'agenda', 'message', 'paper', 'resign', 'rejoin', 'sway', 'veto', 'emergency', 'order', 'cabinet', 'quitpost']);
+const VETO_GAP = 4;
 const CIVIC_OPS = new Set(['authorizeSave', 'save', 'carryKey', 'newsComment', 'newsModerate', 'newsReact', 'newsVote', 'newsClick', 'newsUpvote', 'renamed',
   'cbTopic', 'cbReply', 'cbEdit', 'cbDelete', 'cbMod', 'cbPost', 'cbFollow', 'cbReact', 'cbSig', 'topic', 'topicReact', 'state', 'book', 'online', 'chatDelegates', 'xmClock', ...ASSEMBLY_ACTS]);
 
@@ -996,7 +1076,7 @@ export const civic = onCall({ region: 'europe-west1', maxInstances: 10, cpu: 1, 
     return chatDelegates(db, d.ids, regions, async reg => {
       const now = Date.now(), meta = await db.doc('assemblyRegions/' + reg).get();
       const base = await regionBase(db, reg, rootKey(meta));
-      return assemblyEngine(reg, base.records, base.locks, base.haalesh).delegate(base.records, now).D?.id || '';
+      return assemblyEngine(reg, base.records, base.locks, base.haalesh, { dh: meta.get('dh') || [] }).delegate(base.records, now).D?.id || '';
     });
   }
   if (d.op === 'authorizeSave') return permit(db, who, d);

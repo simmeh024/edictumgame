@@ -4339,7 +4339,7 @@ button.fp-cell-in:hover{border-color:var(--ink-3);background:var(--sheet-2);--fp
 .asmx-tab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .asmx-n{font:500 12px/1 var(--f-mono);color:var(--ink-3)}
 .asmx-pane{display:none}
-.asmx[data-tab="vote"]>#asmx-p-vote,.asmx[data-tab="prop"]>#asmx-p-prop,.asmx[data-tab="mem"]>#asmx-p-mem,.asmx[data-tab="book"]>#asmx-p-book,.asmx[data-tab="rec"]>#asmx-p-rec{display:block}
+.asmx[data-tab="vote"]>#asmx-p-vote,.asmx[data-tab="chair"]>#asmx-p-chair,.asmx[data-tab="prop"]>#asmx-p-prop,.asmx[data-tab="mem"]>#asmx-p-mem,.asmx[data-tab="book"]>#asmx-p-book,.asmx[data-tab="rec"]>#asmx-p-rec{display:block}
 .asmx-pane>.section:first-child,.asmx-pane>.asm-vote:first-child,.asmx-pane>.asm-seat:first-child{margin-top:0}
 .asm-out{margin-bottom:18px}
 .asm-why-f{margin-top:14px;max-width:620px;display:flex;flex-direction:column;gap:6px}
@@ -4420,6 +4420,56 @@ button.fp-cell-in:hover{border-color:var(--ink-3);background:var(--sheet-2);--fp
   .asm-nsec.del .eyebrow,.asm-visit.del .eyebrow{padding-right:96px}
 }
 @media (prefers-reduced-motion:reduce){.asm-bar i{transition:none}}
+
+/* the Delegate's powers (29 Nov 2026): the chair tab, the veto, emergency sessions, region decisions */
+.asm-od{padding:14px 16px;background:var(--sheet);border:1px solid var(--rule);border-radius:4px}
+.asm-od.on{border-left:4px solid var(--stamp)}
+.asm-od-n{font-family:var(--f-display);font-size:22px;line-height:1.2;margin:2px 0 4px}
+.asm-od-l{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.asm-od-b{display:flex;flex-direction:column;gap:3px;width:100%;height:100%;text-align:left;padding:10px 12px;background:var(--sheet-2);border:1px solid var(--rule);border-radius:4px;color:var(--ink);font:inherit;cursor:pointer}
+.asm-od-b:hover,.asm-od-b:focus-visible{border-color:var(--stamp)}
+.asm-od-b span{font-size:13.5px;color:var(--ink-2)}
+.asm-od-line{margin:10px 0 0;font-size:14px}
+.asm-od-line .lbl{margin-right:4px}
+.asm-veto{margin:14px 0 0;padding:8px 12px;border:2px solid var(--stamp);border-radius:3px;color:var(--stamp);font-size:14.5px}
+.asm-veto b{text-transform:uppercase;letter-spacing:.06em;font-size:13px}
+.asm-veto-h{margin:12px 0 0}
+.asm-veto-ask{margin-top:12px}
+.asm-em{border-left:4px solid var(--stamp)}
+.asm-em-ask{flex-basis:100%;margin-top:8px}
+.asm-pow-l{display:grid;grid-template-columns:minmax(120px,170px) minmax(0,1fr);gap:8px 16px;margin:10px 0 0}
+.asm-pow-l dt{font-weight:600}
+.asm-pow-l dd{margin:0;color:var(--ink-2)}
+.asm-cab-l{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+.asm-cab-r{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,300px);gap:14px;align-items:start;padding:12px 14px;background:var(--sheet);border:1px solid var(--rule);border-radius:4px}
+.asm-cab-t{font:700 12px/1.2 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--stamp);margin:0 0 4px}
+.asm-cab-h{margin:0 0 4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.asm-cab-h .mflag{width:28px}
+.asm-cab-f select{min-width:0;flex:1}
+.asm-msg-by{margin:4px 0 0}
+.asm-h-em{display:inline-block;margin-top:2px}
+/* the letter of appointment */
+.dl-letter .dwb-lede{font-size:16px}
+.dl-pws{list-style:none;margin:12px 0 16px;padding:0;display:grid;gap:8px}
+.dl-pw{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--rule)}
+.dl-pw p{margin:2px 0 0;font-size:14px;color:var(--ink-2)}
+.dl-pw .btn{flex:none}
+.dl-gets{margin:6px 0 12px;padding-left:20px;font-size:14.5px}
+.dl-gets li{margin:4px 0}
+/* the Delegate's sash across the banner's flag */
+.hero.del-sash [data-vt="hero-flag"]{position:relative;overflow:hidden}
+.hero.del-sash [data-vt="hero-flag"]::after{content:"";position:absolute;left:-30%;top:44%;width:160%;height:13%;background:linear-gradient(180deg,var(--wac-gold,#c49a3a),#9a7426);box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 2px 6px rgba(0,0,0,.25);transform:rotate(-24deg);pointer-events:none}
+/* the Hall of Delegates and the Delegate Watch */
+.dl-hall-l{list-style:none;margin:12px 0;padding:0;display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.dl-hall-l li{display:flex;gap:8px;align-items:baseline;padding:8px 10px;background:var(--sheet);border:1px solid var(--rule);border-radius:4px}
+.dl-hall-l li>b{flex:none}
+.dl-watch li{margin-bottom:6px}
+@media (max-width:640px){
+  .asm-cab-r{grid-template-columns:1fr}
+  .asm-pow-l{grid-template-columns:1fr;gap:2px}
+  .asm-pow-l dd{margin-bottom:8px}
+  .dl-pw{flex-wrap:wrap}
+}
 
 /* Round 9 (C): the Intelligence page */
 .cv-card .lbl-h{margin-bottom:8px}
@@ -35821,6 +35871,10 @@ function issHelp(){
    - computer nations vote by their character and back the player they like best. */
 const ASM_EPOCH=GAMES_EPOCH,ASM_P=3*DAY,ASM_NPC_W=1/3,ASM_AFF=78,ASM_REJOIN=3*DAY,ASM_LAPSE=3,ASM_BACK=6,ASM_TOMB=4*DAY,ASM_REEND=DAY,ASM_MSG_GAP=3600e3,ASM_REDRAFT=6*3600e3,ASM_HMAX=10,ASM_HTX=4,ASM_EMAX=24,ASM_SMAX=12,ASM_TI=60,ASM_TX=280,ASM_MSG=100,ASM_OX=100,ASM_ABSENT=14*DAY,ASM_DCAP=4,ASM_BOOK=5,ASM_WHY=100;
 const asmCyc=t=>Math.floor((t-ASM_EPOCH)/ASM_P),asmT0=c=>ASM_EPOCH+c*ASM_P,asmNo=c=>c+1;
+/* the Delegate's powers (29 Nov 2026): the chair changes hands only on a lead of ASM_DGAP endorsements; a veto once in
+   ASM_VETO cycles; an emergency session of ASM_EM_LEN once in ASM_EM_GAP, closing before the cycle does; a Delegate
+   unseen for ASM_AWAY lets the Vice-Delegate stand in */
+const ASM_DGAP=2,ASM_VETO=4,ASM_EM_LEN=DAY,ASM_EM_GAP=7*DAY,ASM_AWAY=3*DAY;
 /* sixteen kinds of resolution; m: mild, s: strong (p: a law the strong version makes, unless a member's own laws contradict it) */
 const ASM_CATS={
   env:{n:'Environmental standards',m:{env:2,econ:-1},s:{env:4,econ:-2,health:1,b:{env:1}},p:'plasticBagBan'},
@@ -36012,8 +36066,16 @@ function asmDelegateAt(recs,T){
   for(const o of info.values()){o.by.sort(asmCmp);o.np.sort(asmCmp);}
   let best=null;
   for(const o of info.values()){if(!o.k||o.ab)continue;if(!best||o.k>best.k||(o.k===best.k&&(o.reach<best.reach||(o.reach===best.reach&&((o.r.n.founded||0)<(best.r.n.founded||0)||((o.r.n.founded||0)===(best.r.n.founded||0)&&asmCmp(o.r.id,best.r.id)<0))))))best=o;}
-  return {D:best?{id:best.r.id,r:best.r,k:best.k,by:best.by,np:best.np}:null,info,npc};
+  /* the sitting Delegate keeps the chair on a tie or a lead of one: another member takes it with ASM_DGAP endorsements
+     more. Sitting: the last Delegate the region's list had noted by T (asmIncAt) */
+  const inc=asmIncAt(T),io=inc?info.get(inc):null;
+  if(best&&io&&io!==best&&io.k>0&&!io.ab&&best.k<io.k+ASM_DGAP)best=io;
+  return {D:best?{id:best.r.id,r:best.r,k:best.k,by:best.by,np:best.np,...(io&&best===io?{inc:1}:{})}:null,info,npc};
 }
+/* the region's Delegates one after another (dh: [{u, t}], functions/civic.js delegateNext); the server's engine has the
+   list (tools/build-civic.mjs), the game's reads the Assembly's answer (S.civic.dh, set below) */
+let asmDh=()=>[];
+function asmIncAt(T){let u='';try{for(const x of asmDh()||[])if(x&&typeof x.u==='string'&&x.t<=T)u=x.u;}catch(e){u='';}return u;}
 const asmDel=(recs,T)=>asmDelegateAt(recs,T).D;
 /* support for a proposal at time T, from members other than its author */
 function asmSupAt(recs,k,author,T){
@@ -36042,9 +36104,9 @@ function asmNpcRes(c,recs){
 }
 /* the resolution that goes to the vote in cycle c, computed from the records as they stood at its start */
 function asmPickRaw(c,recs,ex){
-  const t0=asmT0(c),cands=[];let bk=null;
+  const t0=asmT0(c),cands=[],emk=asmEmKeys(recs);let bk=null;
   for(const r of recs){const a=asmA(r.n),p=a&&a.p;if(!p||p.t>=t0)continue;const cp=asmCyc(p.t);if(cp<c-ASM_LAPSE||cp>=c||!asmMemberAt(r.n,t0))continue;
-    const k=asmPKey(r.id,p);if(ex.has(k))continue;
+    const k=asmPKey(r.id,p);if(ex.has(k)||emk.has(k))continue;
     /* a repeal whose resolution has already left the rulebook has nothing left to do */
     if(p.rp){if(!bk)bk=asmBookAt(c,asmLocks(recs));if(!bk.some(e=>e.k===p.rp))continue;}
     /* nor one naming a nation it may no longer name: gone from the region, or already wearing that mark */
@@ -36072,9 +36134,11 @@ function asmPickFor(c,recs,L){
 }
 /* the count. Players vote with 1, the Delegate with 1 + endorsements (up to ASM_DCAP), computer nations with a third each */
 function asmNpcVote(x,L,c){
-  const r=rng(hash(x.id+':asmv:'+L.k)),at=asmT0(c)+3600e3+Math.floor(r()*ASM_P*0.8);
-  if(L.by===x.id)return {v:1,t:asmT0(c)+600e3,sc:9};
-  if(L.tg===x.id&&asmTg(L.cat)){const v=asmTg(L.cat)==='c'?1:-1;return {v,t:asmT0(c)+600e3,sc:9*v};}
+  /* an emergency session (et0 to et1) is voted on within its own day */
+  const a0=L.et0>0?L.et0:asmT0(c),span=L.et0>0&&L.et1>L.et0?L.et1-L.et0:ASM_P;
+  const r=rng(hash(x.id+':asmv:'+L.k)),at=a0+3600e3+Math.floor(r()*span*0.8);
+  if(L.by===x.id)return {v:1,t:a0+600e3,sc:9};
+  if(L.tg===x.id&&asmTg(L.cat)){const v=asmTg(L.cat)==='c'?1:-1;return {v,t:a0+600e3,sc:9*v};}
   const sc=asmNpcScore(x,L,c)+(r()*2-1)*0.8;
   return {v:sc>=0.6?1:sc<=-0.6?-1:0,t:at,sc};
 }
@@ -36095,9 +36159,55 @@ function asmTally(L,c,recs,T,D){
     rows.push(row);if(v){if(v.v>0)y+=w;else if(v.v<0)no+=w;}}
   for(const x of NPC_NATIONS){if(x.founded&&x.founded>t0)continue;let nv=asmNpcVote(x,L,c);const s=sw.get(x.id);if(s&&s.t<nv.t)nv={...nv,v:s.v};const on=nv.t<=T;if(on)shown++;rows.push({id:x.id,n:x,npc:true,v:on?nv.v:null,t:nv.t,w:ASM_NPC_W,...(s&&s.ex&&s.t<nv.t?{sw:s.by}:{})});if(on){if(nv.v>0)y+=ASM_NPC_W;else if(nv.v<0)no+=ASM_NPC_W;}}
   y=Math.round(y*100)/100;no=Math.round(no*100)/100;
-  /* a condemnation needs two votes for every one against */
-  return {rows,y,n:no,ok:asmTg(L.cat)==='x'?y>no&&y>=2*no:y>no,shown};
+  /* a condemnation, and a resolution the Delegate has vetoed, needs two votes for every one against. On a tie the
+     Delegate's vote decides: For carries it (the casting vote) */
+  const vt=asmVetoOf(recs,L,c),two=asmTg(L.cat)==='x'||!!vt,dr=D?rows.find(r=>r.id===D.id):null;
+  const cast=!two&&y>0&&Math.abs(y-no)<1e-9&&!!(dr&&dr.t&&dr.v>0);
+  return {rows,y,n:no,ok:two?y>no&&y>=2*no:y>no||cast,shown,...(vt?{vt:vt.by}:{}),...(cast?{cv:D.id}:{})};
 }
+/* the Delegate's veto of the resolution L at the vote (asm.vt {c, k, t} on its record, kept by the server, which lets only
+   the Delegate cast one, once in ASM_VETO cycles) */
+function asmVetoOf(recs,L,c){for(const r of recs||[]){const a=asmA(r.n),v=a&&a.vt;if(v&&v.c===c&&v.k===L.k)return {by:r.id,t:v.t};}return null;}
+/* ── emergency sessions: once in ASM_EM_GAP the Delegate puts a queued proposal to a vote of ASM_EM_LEN beside the
+   cycle's own (asm.em on its record, kept by the server, which makes it close before the cycle does). It is counted like
+   any other vote; what it passes enters the rulebook when the cycle closes, just before the cycle's own resolution
+   (asmBookStep reads the finished one from L.em) ── */
+function asmEmOf(c,recs){
+  let best=null,by='';
+  for(const r of recs||[]){const a=asmA(r.n),e=a&&a.em;if(!e||e.c!==c||!asmKeyOk(e.k)||!(e.t1>e.t0)||!ASM_CATS[e.cat])continue;
+    if(best&&(e.t0>best.et0||(e.t0===best.et0&&asmCmp(r.id,by)>0)))continue;by=r.id;
+    best=Object.assign({c,k:e.k,ti:asmClean(e.ti,ASM_TI),tx:asmClean(e.tx,ASM_TX),cat:e.cat,g:e.g?1:0,by:e.by,bn:asmClean(e.bn,40),w:'e',lt:e.t0,et0:e.t0,et1:e.t1,cd:r.id},e.rp?{rp:e.rp,rt:asmClean(e.rt,ASM_TI)}:{});}
+  return best;
+}
+function asmEmTally(E,c,recs,T,D){return asmTally(E,c,recs,Math.min(T,E.et1-1),D);}
+/* the keys put to an emergency vote, which the cycle's own pick passes over */
+function asmEmKeys(recs){const s=new Set();for(const r of recs||[]){const a=asmA(r.n),e=a&&a.em;if(e&&asmKeyOk(e.k))s.add(e.k);}return s;}
+/* ── the Delegate's order of the day: once a cycle, one boost for every member (asm.od {c, o, t} on the record of the
+   Delegate or the Vice-Delegate standing in; the earliest of a cycle stands) ── */
+/* the orders of the day: what each gives every member for the rest of the cycle (game: asmOrderEcon, asmOrderMood,
+   asmOrderTrade below the engine) */
+const ASM_ORDERS={
+  markets:{n:'Open the markets',d:'Income +3% for every member',prosper:0.03},
+  harvest:{n:'Bring in the harvest',d:'Population growth +2% for every member',growth:0.02},
+  festival:{n:'A regional holiday',d:'City mood +3 in every member’s cities',mood:3},
+  envoys:{n:'Trade envoys abroad',d:'Computer nations trade on 5% better terms with every member',trade:0.95},
+  muster:{n:'Stand to arms',d:'Army strength +3% for every member',army:0.03}
+};
+function asmOrderAt(recs,T){
+  const c=asmCyc(T);let best=null;
+  for(const r of recs||[]){const a=asmA(r.n),o=a&&a.od;if(!o||o.c!==c||typeof o.o!=='string'||!(o.t<=T))continue;if(!best||o.t<best.t||(o.t===best.t&&asmCmp(r.id,best.by)<0))best={c,o:o.o,t:o.t,by:r.id};}
+  return best;
+}
+/* ── the regional cabinet: the posts the Delegate fills (asm.cb {v, e, h} on its record): Vice-Delegate, Envoy and
+   Herald. A post holds while its holder is a member present, and lapses with the Delegate who filled it ── */
+const ASM_POSTS={v:'Vice-Delegate',e:'Envoy',h:'Herald'};
+function asmCabinetAt(recs,T,D){
+  const out={v:'',e:'',h:''};if(!D)return out;const a=asmA(D.r.n),cb=a&&a.cb;if(!cb||typeof cb!=='object')return out;const used=new Set([D.id]);
+  for(const p of Object.keys(ASM_POSTS)){const id=cb[p];if(typeof id!=='string'||used.has(id))continue;const r=(recs||[]).find(x=>x.id===id);if(!r||!asmMemberAt(r.n,T)||asmAbsentAt(r.n,T))continue;out[p]=id;used.add(id);}
+  return out;
+}
+/* away: a Delegate the server has not seen save for ASM_AWAY; the Vice-Delegate then uses its powers at home */
+const asmDelAway=(D,T)=>!!(D&&D.r&&D.r.n&&D.r.n.lastSave>0&&T-D.r.n.lastSave>=ASM_AWAY);
 /* how many resolutions the rulebook holds when cycle c closes: ASM_BOOK, and one more in a region whose Hall of Edicts had
    opened by then (asmBookPlus, set by the hall; tools/build-civic.mjs gives the server's engine its own, from the hall's records) */
 let asmBookPlus=c=>false;
@@ -36107,13 +36217,19 @@ function asmBookMax(c){let p=false;try{p=!!asmBookPlus(c);}catch(e){p=false;}ret
    takes its resolution out (r). A finished cycle's lock keeps the book as it left it (bk) and what went (bx). */
 function asmBookStep(bk,L){
   let b=Array.isArray(bk)?bk.slice():[];const bx=[];
-  if(!L||!L.f||!L.ok||!L.k||asmTg(L.cat)||ASM_CATS[L.cat]?.story)return {bk:b,bx};
-  if(L.rp){const i=b.findIndex(e=>e.k===L.rp);if(i>=0){bx.push({k:b[i].k,ti:b[i].ti,w:'r'});b.splice(i,1);}return {bk:b,bx};}
+  if(!L||!L.f)return {bk:b,bx};
+  /* what the cycle's emergency session passed goes in first (L.em, kept on the lock when the cycle closes) */
+  for(const E of Array.isArray(L.em)?L.em:[])b=asmBookOne(b,E,L.c,bx);
+  return {bk:asmBookOne(b,L,L.c,bx),bx};
+}
+function asmBookOne(b,L,c,bx){
+  if(!L||!L.ok||!L.k||asmTg(L.cat)||ASM_CATS[L.cat]?.story)return b;
+  if(L.rp){const i=b.findIndex(e=>e.k===L.rp);if(i>=0){bx.push({k:b[i].k,ti:b[i].ti,w:'r'});b.splice(i,1);}return b;}
   for(const e of b)if(e.cat===L.cat)bx.push({k:e.k,ti:e.ti,w:'s'});
   b=b.filter(e=>e.cat!==L.cat);
-  b.push({k:L.k,c:L.c,ti:L.ti,tx:L.tx||'',cat:L.cat,g:L.g?1:0,by:L.by,bn:L.bn||''});
-  while(b.length>asmBookMax(L.c)){const e=b.shift();bx.push({k:e.k,ti:e.ti,w:'o'});}
-  return {bk:b,bx};
+  b.push({k:L.k,c,ti:L.ti,tx:L.tx||'',cat:L.cat,g:L.g?1:0,by:L.by,bn:L.bn||''});
+  while(b.length>asmBookMax(c)){const e=b.shift();bx.push({k:e.k,ti:e.ti,w:'o'});}
+  return b;
 }
 /* the book in force during cycle c (as cycle c-1 left it): the latest finished lock that keeps one, and the cycles
    finished after it folded in. Before any lock kept one, the book starts from the outcomes the locks still hold. */
@@ -36142,17 +36258,18 @@ function asmState(now,me){
   const k=base+'|'+Math.floor(now/60000);
   if(mine&&asmMemo.k===k)return asmMemo.v;
   const L=asmLocks(recs),cur=asmPickFor(c,recs,L),DD=asmDelegateAt(recs,now),D=DD.D,V=cur?asmTally(cur,c,recs,now,D):null;
-  const v={c,t0:asmT0(c),t1:asmT0(c+1),now,recs,L,cur,locked:L.has(c),D,DD,V,sig:hash(base)+':'+(V?V.shown:0)};
+  const E=asmEmOf(c,recs),EV=E?asmEmTally(E,c,recs,now,now<E.et1?D:asmDel(recs,E.et1-1)):null;
+  const v={c,t0:asmT0(c),t1:asmT0(c+1),now,recs,L,cur,locked:L.has(c),D,DD,V,E,EV,od:asmOrderAt(recs,now),cab:asmCabinetAt(recs,now,D),away:asmDelAway(D,now),sig:hash(base)+':'+(V?V.shown:0)+':'+(EV?EV.shown:0)};
   if(mine)asmMemo={k,v};
   return v;
 }
 /* proposals waiting for the next vote, and the state of each */
 function asmQueue(st){
-  const {c,recs,L,cur,D,now}=st,done=new Set();for(const [cc,x] of L)if(cc<c)done.add(x.k);
+  const {c,recs,L,cur,D,now}=st,done=new Set(),E=st.E,emk=asmEmKeys(recs);for(const [cc,x] of L)if(cc<c)done.add(x.k);
   const all=[],bk=asmBookAt(c,L);
   for(const r of recs){const a=asmA(r.n),p=a&&a.p;if(!p)continue;const k=asmPKey(r.id,p),cp=asmCyc(p.t);
-    /* moot: a repeal whose resolution has left the rulebook (asmPickRaw passes it over) */
-    const status=cur&&cur.k===k?'vote':done.has(k)?'done':cp<c+1-ASM_LAPSE?'lapsed':!asmMemberAt(r.n,now)?'out':p.rp&&!bk.some(e=>e.k===p.rp)?'moot':asmTg(p.c)&&asmTgWhy(p.tg,asmTg(p.c),recs,now,r.id,st.L)?'moot':'queue';
+    /* moot: a repeal whose resolution has left the rulebook (asmPickRaw passes it over); em: at an emergency vote */
+    const status=cur&&cur.k===k?'vote':E&&E.k===k&&now<E.et1?'em':done.has(k)||emk.has(k)?'done':cp<c+1-ASM_LAPSE?'lapsed':!asmMemberAt(r.n,now)?'out':p.rp&&!bk.some(e=>e.k===p.rp)?'moot':asmTg(p.c)&&asmTgWhy(p.tg,asmTg(p.c),recs,now,r.id,st.L)?'moot':'queue';
     all.push({r,p,k,cp,status,sup:asmSupAt(recs,k,r.id,now+1)});}
   const ag=D&&asmA(D.r.n)&&asmA(D.r.n).a,pick=ag&&ag.c===c+1&&all.some(x=>x.k===ag.k&&x.status==='queue')?ag.k:'';
   const q=all.filter(x=>x.status==='queue').sort((a,b)=>(b.k===pick)-(a.k===pick)||b.sup.length-a.sup.length||a.p.t-b.p.t||asmCmp(a.r.id,b.r.id));
@@ -36283,7 +36400,7 @@ COMMIT_HOOKS.push((n,old,now)=>{
   if(!fresh)for(const e of rec)out.push(asmResultText(e,n,e.ok&&!e.rp&&e.m?a.f.some(f=>f.k===e.k):undefined));
   out.push(...notes);
   const isD=!!(st.D&&st.D.id===me),ld=a.d.filter(x=>x.r===REG.id).pop();
-  if(isD&&!(ld&&ld.on)){a.d.push({t:now,r:REG.id,on:1});if(!fresh)out.push(`${n.name} is now the Delegate of the ${REGION} Assembly, with ${st.D.k} ${st.D.k===1?'endorsement':'endorsements'}. Its vote counts ${asmDW(st.D.k)} times, it chooses which proposal goes to the vote next, and it may address the region.`);}
+  if(isD&&!(ld&&ld.on)){a.d.push({t:now,r:REG.id,on:1});if(!fresh)out.push(`${n.name} is now the Delegate of the ${REGION} Assembly, with ${st.D.k} ${st.D.k===1?'endorsement':'endorsements'}. Its vote counts ${asmDW(st.D.k)} times and breaks ties, it chooses which proposal goes to the vote next, gives the order of the day, may veto and call emergency sessions, and appoints a cabinet. Your letter of appointment has the details.`);}
   else if(!isD&&ld&&ld.on){a.d.push({t:now,r:REG.id,on:0});out.push(`${n.name} is no longer the Delegate of the ${REGION} Assembly. ${st.D?`${st.D.r.n.name} has the chair.`:'The chair stands empty.'}`);}
   asmPrune(a,now,st.c);
   return out.slice(-3);
@@ -36347,8 +36464,13 @@ NORM_HOOKS.push((n,d)=>{
     if(Array.isArray(a.v)){const now=Date.now(),c0=asmCyc(now);const v=a.v.filter(x=>x&&int(x.c)&&x.c>=c0-6&&x.c<=c0+1&&asmKeyOk(x.k)&&[-1,0,1].includes(x.v)&&tm(x.t)&&x.t>=asmT0(x.c)&&x.t<asmT0(x.c+1)).slice(-5).map(x=>{const r={c:x.c,k:x.k,v:x.v,t:x.t},w=asmClean(x.x,ASM_WHY);if(w)r.x=w;return r;});if(v.length)o.v=v;}
     const p=a.p;if(p&&typeof p==='object'&&tm(p.t)&&ASM_CATS[p.c]){const ti=asmClean(p.ti,ASM_TI);if(ti){o.p={t:p.t,c:p.c,g:p.g?1:0,ti,tx:asmClean(p.tx,ASM_TX)};if(tm(p.ed))o.p.ed=p.ed;if(asmKeyOk(p.rp)){o.p.rp=p.rp;const rt=asmClean(p.rt,ASM_TI);if(rt)o.p.rt=rt;}if(asmTg(p.c)&&asmIdOk(p.tg)){o.p.tg=p.tg;o.p.tn=asmClean(p.tn,40);}}}
     if(tm(a.pw))o.pw=a.pw;
-    if(a.a&&typeof a.a==='object'&&int(a.a.c)&&asmKeyOk(a.a.k)&&tm(a.a.t))o.a={c:a.a.c,k:a.a.k,t:a.a.t};
-    if(a.m&&typeof a.m==='object'&&tm(a.m.t)){const x=asmClean(a.m.x,ASM_MSG);if(x)o.m={x,t:a.m.t};}
+    if(a.a&&typeof a.a==='object'&&int(a.a.c)&&asmKeyOk(a.a.k)&&tm(a.a.t))o.a=Object.assign({c:a.a.c,k:a.a.k,t:a.a.t},asmIdOk(a.a.by)?{by:a.a.by}:{});
+    if(a.m&&typeof a.m==='object'&&tm(a.m.t)){const x=asmClean(a.m.x,ASM_MSG);if(x)o.m=Object.assign({x,t:a.m.t},asmIdOk(a.m.by)?{by:a.m.by,bp:a.m.bp==='v'?'v':'h'}:{});}
+    /* the Delegate's powers (the server keeps them; functions/civic.js): its veto, emergency session, order and cabinet */
+    if(a.vt&&typeof a.vt==='object'&&int(a.vt.c)&&asmKeyOk(a.vt.k)&&tm(a.vt.t))o.vt={c:a.vt.c,k:a.vt.k,t:a.vt.t};
+    if(a.od&&typeof a.od==='object'&&int(a.od.c)&&ASM_ORDERS[a.od.o]&&tm(a.od.t))o.od={c:a.od.c,o:a.od.o,t:a.od.t};
+    if(a.em&&typeof a.em==='object'&&int(a.em.c)&&asmKeyOk(a.em.k)&&tm(a.em.t0)&&tm(a.em.t1)&&ASM_CATS[a.em.cat])o.em=Object.assign({c:a.em.c,k:a.em.k,t0:a.em.t0,t1:a.em.t1,ti:asmClean(a.em.ti,ASM_TI),tx:asmClean(a.em.tx,ASM_TX),cat:a.em.cat,g:a.em.g?1:0,by:asmIdOk(a.em.by)?a.em.by:'',bn:asmClean(a.em.bn,40)},asmKeyOk(a.em.rp)?{rp:a.em.rp,rt:asmClean(a.em.rt,ASM_TI)}:{});
+    if(a.cb&&typeof a.cb==='object'){const cb={};for(const q of Object.keys(ASM_POSTS))if(asmIdOk(a.cb[q])){cb[q]=a.cb[q];if(tm(a.cb[q+'t']))cb[q+'t']=a.cb[q+'t'];}if(Object.keys(cb).length)o.cb=cb;}
     const cur=res(a.cur,true);if(cur)o.cur=cur;
   }
   n.asm=o;
@@ -36446,7 +36568,7 @@ document.addEventListener('submit',e=>{
    As on Government and Region, every pane is drawn and .asmx[data-tab] shows one, so switching a tab redraws nothing.
    The tabs' wiring (the address #assembly/<tab>, jumps, the tutorial) is at the end of the script. ASMX.arc holds the
    pages of the Book of Resolutions the server has sent (civic op 'book'), ASMX.rc the reply counts of the debates. */
-const ASMX_TABS=[['vote','The vote'],['prop','Proposals'],['mem','Members'],['book','Rulebook'],['rec','Records']];
+const ASMX_TABS=[['vote','The vote'],['chair','The chair'],['prop','Proposals'],['mem','Members'],['book','Rulebook'],['rec','Records']];
 const ASMX={tab:'vote',rc:{},rcAt:{},arc:{list:[],more:false,busy:false,err:'',c:-1,reg:'',next:null}};
 const LS_ASM_CER='edictum.asmCer';
 function asmFxList(cat,g){const it=asmFxItems(cat,g);return it.length?`<ul class="asm-fx">${it.map(x=>`<li class="${x.law?'law':x.b?'bud':x.up?'up':'down'}">${esc(x.t)}</li>`).join('')}</ul>`:'';}
@@ -36469,12 +36591,13 @@ function asmDelBanner(st,now){
   const D=st.D,me=myId();
   if(!D)return `<section class="asm-del none"><div class="asm-del-b"><p class="eyebrow">Delegate of the Assembly</p><h2 class="asm-del-n">The chair stands empty</h2><p class="muted">No member present has a single endorsement. Endorse a member you trust, or win over a computer nation: each backs the player it likes best once its affinity reaches ${ASM_AFF}.</p>${asmAbsentNote(st)}</div></section>`;
   const n=D.r.n,a=asmA(n),msg=a&&a.m?a.m.x:'',mine=D.id===me,since=asmTermsOf(n,D.id).filter(x=>x.r===REG.id&&!x.f).pop();
-  const form=mine?`<form id="asm-msg-form" class="asm-msg-form" novalidate><label class="lbl" for="asm-msg">Your message to the region</label><div class="name-row"><input class="input" id="asm-msg" data-asm="msg" maxlength="${ASM_MSG}" placeholder="A word from the chair…" value="${esc(S.asmMsgDraft!=null?S.asmMsgDraft:msg)}" autocomplete="off"><button class="btn" type="submit">Post</button></div><p class="hint">Up to ${ASM_MSG} characters, shown here and on the Region page. You can change it once an hour.${msg?' <button type="button" class="linkish small" data-act="asm-msg-clear">Take it down</button>':''}</p></form>`:'';
+  const mby=a&&a.m&&a.m.by?`<p class="hint asm-msg-by">Posted by ${a.m.bp==='v'?'the Vice-Delegate':'the Herald'}, ${asmWho(a.m.by,asmNm(a.m.by))}.</p>`:'';
+  const form=asmMayVoice(st)?`<form id="asm-msg-form" class="asm-msg-form" novalidate><label class="lbl" for="asm-msg">Your message to the region</label><div class="name-row"><input class="input" id="asm-msg" data-asm="msg" maxlength="${ASM_MSG}" placeholder="A word from the chair…" value="${esc(S.asmMsgDraft!=null?S.asmMsgDraft:msg)}" autocomplete="off"><button class="btn" type="submit">Post</button></div><p class="hint">${mine?'':`As ${asmStandIn(st)?'Vice-Delegate':'Herald'} you post it for the Delegate. `}Up to ${ASM_MSG} characters, shown here and on the Region page. It can change once an hour.${msg?' <button type="button" class="linkish small" data-act="asm-msg-clear">Take it down</button>':''}</p></form>`:'';
   return `<section class="asm-del${mine?' mine':''}"><span class="asm-seal" aria-hidden="true">Delegate</span>
     <div class="asm-del-flag">${flagSVG(n.flag,'Flag of '+n.name)}</div>
     <div class="asm-del-b"><p class="eyebrow">Delegate of the ${esc(REG.name)} Assembly</p><h2 class="asm-del-n">${mine?esc(n.name):nationLink(D.id,n.name,false)}${shopBadge(n,1)}${mine?' <span class="chip you">You</span>':''}</h2>
       <p class="muted">${D.k} ${D.k===1?'endorsement':'endorsements'}${D.by.length&&D.np.length?`: ${D.by.length} from ${D.by.length===1?'a player':'players'}, ${D.np.length} from computer nations`:D.np.length?`, all from computer nations`:''}. Votes with the weight of ${asmDW(D.k)}${D.k>ASM_DCAP?` (endorsements beyond ${ASM_DCAP} add no weight)`:''}${since&&since.on?` · in the chair since ${esc(fmtDate(since.t))}`:''}.</p>
-      ${msg?`<blockquote class="asm-msg">“${esc(msg)}”</blockquote>`:''}${asmAbsentNote(st)}${form}</div></section>`;
+      ${msg?`<blockquote class="asm-msg">“${esc(msg)}”</blockquote>${mby}`:''}${asmAbsentNote(st)}${form}</div></section>`;
 }
 function asmSeat(st,now){
   if(!S.civic||S.civic.reg!==REG.id||!S.civic.account.eligible)return '';
@@ -36543,12 +36666,12 @@ function asmVoteCard(st,now){
     <h2 class="asm-res-t">${esc(L.ti)}</h2><p class="asm-by">Proposed by ${asmWho(L.by,L.bn)}. ${asmWhy(L)}</p>
     ${mk?`<p class="asm-tgl asm-mkb ${mk}">${asmMarkIcon(mk)}<span>${mk==='c'?'Commends':'Condemns'} ${asmFlag((asmTgRec(L.tg,st.recs)||{}).n)}${asmWho(L.tg,L.tn)}${L.tg===myId()?' <span class="chip you">You</span>':''}</span></p>`:''}
     ${L.tx?`<p class="asm-tx">${esc(L.tx)}</p>`:''}${L.dt?asmDebateLink(L.dt):''}
-    ${fx}
+    ${V.vt?asmVetoNote():''}${fx}
     <div class="asm-tally"><div class="asm-tn"><span class="asm-y"><b class="num">${asmW(V.y)}</b> for</span><span class="asm-n"><b class="num">${asmW(V.n)}</b> against</span><span class="asm-left">Closes in <b data-live="asmclose" data-t="${st.t1}">${esc(fmtWait(st.t1-now))}</b></span></div>
       <div class="asm-bar" role="img" aria-label="${asmW(V.y)} for, ${asmW(V.n)} against">${tot?`<i class="y" style="width:${py.toFixed(1)}%"></i><i class="n" style="width:${(100-py).toFixed(1)}%"></i>`:''}</div>
-      <p class="hint">${tot?(V.ok?'Passing as things stand.':V.y===V.n?'Tied: a tie fails.':mk==='x'&&V.y>V.n?'Short as things stand: a condemnation needs two votes for every one against.':'Failing as things stand.'):'No votes yet.'} The count closes at ${esc(fmtTime(st.t1))} on ${esc(fmtDate(st.t1))}.</p>
+      <p class="hint">${asmTallyWords(V,true,mk)} The count closes at ${esc(fmtTime(st.t1))} on ${esc(fmtDate(st.t1))}.</p>
       ${asmChamber(st)}</div>
-    <div class="asm-my"><span class="lbl">${mem?'Your vote':'Members only'}</span><div class="seg" role="group" aria-label="Your vote">${vb(1,'For')}${vb(-1,'Against')}${vb(0,'Abstain')}</div>${mine&&mine.del?`<span class="hint">As Delegate your vote counts ${asmW(mine.w)} times.</span>`:''}</div>${reason}${accountActionHint('vote',true)}
+    <div class="asm-my"><span class="lbl">${mem?'Your vote':'Members only'}</span><div class="seg" role="group" aria-label="Your vote">${vb(1,'For')}${vb(-1,'Against')}${vb(0,'Abstain')}</div>${mine&&mine.del?`<span class="hint">As Delegate your vote counts ${asmW(mine.w)} times, and on a tie it decides.</span>`:''}</div>${reason}${asmVetoButton(st,L,V,now)}${accountActionHint('vote',true)}
     <div class="asm-voters"><div><p class="lbl-h">Players</p><ul class="asm-vl">${pl.map(r=>`<li>${asmFlag(r.n)}<span class="asm-vn">${r.me?'<b>'+esc(r.n.name)+'</b>':nationLink(r.id,r.n.name,false)}${shopBadge(r.n,1)}${r.del?' <span class="chip">Delegate</span>':''}${away(r.id)?' <span class="chip">Absent</span>':''}${r.x&&(r.t||r.v)?`<q class="asm-vx">${esc(r.x)}</q>`:''}</span>${vw(r)}<span class="asm-vw num">×${asmW(r.w)}</span></li>`).join('')||'<li class="hint">No player members.</li>'}</ul></div>
       <div><p class="lbl-h">Computer nations</p><ul class="asm-vl">${np.map(r=>`<li>${asmFlag(r.n)}<span class="asm-vn">${nationLink(r.id,r.n.name,false)}</span>${vw(r)}<span class="asm-vw num">×⅓</span></li>`).join('')}</ul><p class="hint">Each votes by its character at a time of its own during the three days.</p></div></div>
   </section>`;
@@ -36580,22 +36703,23 @@ function asmCeremony(st){
 }
 function asmScheduledCard(L,first){return `<article class="paper asm-scheduled"><p class="form-code">${first?'Next scheduled vote':'Later scheduled vote'} · Resolution No. ${asmNo(L.c)}</p><h3 class="asm-res-t">${esc(L.ti)}</h3><p class="asm-by">Proposed by ${asmWho(L.by,L.bn)}.</p><p class="hint">Opens ${esc(fmtDate(asmT0(L.c)))}, ${esc(fmtTime(asmT0(L.c)))}. Closes ${esc(fmtDate(asmT0(L.c+1)))}, ${esc(fmtTime(asmT0(L.c+1)))}. Vote on the Assembly page once it opens.</p><p class="asm-tx">${esc(L.tx||'')}</p>${L.dt?asmDebateLink(L.dt):''}</article>`;}
 function asmQueueSec(st,now){
-  const Q=asmQueue(st),n=S.nation,me=myId(),mem=asmMemberAt(n,now),isD=!!(st.D&&st.D.id===me),a=asmA(n)||{},scheduled=st.L.get(st.c+1),upcoming=[...st.L.values()].filter(L=>L.c>st.c&&!L.f).sort((a,b)=>a.c-b.c);
+  const Q=asmQueue(st),n=S.nation,me=myId(),mem=asmMemberAt(n,now),isD=!!(st.D&&st.D.id===me)||asmStandIn(st),a=asmA(n)||{},scheduled=st.L.get(st.c+1),upcoming=[...st.L.values()].filter(L=>L.c>st.c&&!L.f).sort((a,b)=>a.c-b.c);
   const fxw=x=>asmTg(x.p.c)?`Names ${esc(x.p.tn||'a nation')}: ${esc(asmMarkWords(asmTg(x.p.c),!!asmNpcOf(x.p.tg)))}.`:x.p.rp?`Repeals “${esc(x.p.rt||'a resolution')}”: ${esc(asmUndoItems(x.p.c,x.p.g).map(i=>i.t).join(', '))}.`:esc(cap1(asmFxWords(x.p.c,x.p.g)))+'.';
   const row=(x,i)=>{const sup=x.sup.includes(me),own=x.r.me,next=i===0&&!scheduled;
     return `<li class="asm-p${next?' next':''}"><div class="asm-p-h">${asmKindChips(x.p)}${next?`<span class="chip ok">${x.k===Q.pick?'Delegate’s choice':'Next to the vote'}</span>`:''}${x.k===Q.pick&&!next?'<span class="chip ok">Delegate’s choice</span>':''}</div>
       <p class="asm-p-t">${esc(x.p.ti)}</p>${x.p.tx?`<p class="asm-p-x">${esc(x.p.tx)}</p>`:''}
       <p class="hint">Proposed by ${own?'you':nationLink(x.r.id,x.r.n.name,false)+shopBadge(x.r.n,1)} · ${x.sup.length} ${x.sup.length===1?'supporter':'supporters'} · if not chosen, lapses after Resolution No. ${asmNo(x.cp+ASM_LAPSE)}</p>
       <p class="hint asm-p-fx">${fxw(x)}</p>
-      <div class="row">${own?`<button class="btn ghost small-btn" data-act="asm-edit">Edit wording</button><button class="btn ghost small-btn" data-act="asm-withdraw">Withdraw</button>`:mem?(sup?`<button class="btn small-btn" data-act="asm-unsup" data-k="${esc(x.k)}" aria-pressed="true">Supported · withdraw</button>`:`<button class="btn ghost small-btn" data-act="asm-sup" data-k="${esc(x.k)}" aria-pressed="false">Support</button>`):''}${isD&&!scheduled?`<button class="btn ghost small-btn" data-act="asm-pick" data-k="${esc(x.k)}" aria-pressed="${x.k===Q.pick}">${x.k===Q.pick?'Your choice · undo':'Choose for the next vote'}</button>`:''}</div></li>`;};
+      <div class="row">${own?`<button class="btn ghost small-btn" data-act="asm-edit">Edit wording</button><button class="btn ghost small-btn" data-act="asm-withdraw">Withdraw</button>`:mem?(sup?`<button class="btn small-btn" data-act="asm-unsup" data-k="${esc(x.k)}" aria-pressed="true">Supported · withdraw</button>`:`<button class="btn ghost small-btn" data-act="asm-sup" data-k="${esc(x.k)}" aria-pressed="false">Support</button>`):''}${isD&&!scheduled?`<button class="btn ghost small-btn" data-act="asm-pick" data-k="${esc(x.k)}" aria-pressed="${x.k===Q.pick}">${x.k===Q.pick?'Your choice · undo':'Choose for the next vote'}</button>`:''}${asmEmButton(st,x,now)}</div></li>`;};
   const nextNpc=asmNpcRes(st.c+1),laud=NPC_NATIONS.length&&!(hash(REG.id+':asmlaud:'+(st.c+1))%ASM_NPC_LAUD);
   const lead=scheduled?'The next vote is scheduled below. Player proposals remain in the queue for later cycles.':Q.q.length?(Q.pick?`The Delegate has chosen what goes next.`:`Unless the Delegate chooses, the proposal with the most support goes next.`):`Nothing is waiting. Unless a member tables a proposal before the cycle ends, ${esc(nextNpc?nextNpc.bn:'a computer nation')} will table “${esc(nextNpc?nextNpc.ti:'something')}”${laud?`, or a computer nation will propose to commend the member it admires most`:''}.`;
   const m=Q.mine;let own='';
   if(m&&m.status==='vote')own=`<p class="info">Your proposal “${esc(m.p.ti)}” is at the vote now. It can no longer be edited or withdrawn.</p>`;
+  else if(m&&m.status==='em')own=`<p class="info">Your proposal “${esc(m.p.ti)}” is before an emergency session of the Assembly. It can no longer be edited or withdrawn.</p>`;
   else if(m&&m.status==='moot'&&asmTg(m.p.c))own=`<p class="info">Your proposal naming ${esc(m.p.tn||'a nation')} cannot go to the vote: ${esc(asmTgWhy(m.p.tg,asmTg(m.p.c),st.recs,now,myId(),st.L))} <button class="linkish small" data-act="asm-withdraw">Clear it away</button></p>`;
   else if(m&&m.status==='moot')own=`<p class="info">Your repeal of “${esc(m.p.rt||'a resolution')}” has nothing left to do: that resolution has already left the rulebook. <button class="linkish small" data-act="asm-withdraw">Clear it away</button></p>`;
   else if(m&&(m.status==='lapsed'||m.status==='done'))own=`<p class="info">${m.status==='lapsed'?`Your proposal “${esc(m.p.ti)}” waited three cycles without reaching the vote, and has lapsed.`:`Your proposal “${esc(m.p.ti)}” has been voted on.`} You can table a new one. <button class="linkish small" data-act="asm-withdraw">Clear it away</button></p>`;
-  const canDraft=mem&&(!m||!['queue','vote','moot'].includes(m.status)||S.asmEdit);
+  const canDraft=mem&&(!m||!['queue','vote','moot','em'].includes(m.status)||S.asmEdit);
   return `<section class="section asm-qs"><h2 class="h2">Proposals</h2><p class="muted">${lead} A proposal waits for at most three cycles. To repeal a resolution in force, open it in the Rulebook; to commend or condemn a nation, choose that kind of resolution below.</p>
     ${upcoming.map((L,i)=>asmScheduledCard(L,i===0)).join('')}
     ${Q.q.length?`<ul class="asm-q">${Q.q.map(row).join('')}</ul>`:''}${own}${canDraft?asmDraftForm(a,now,st):!mem?(accountActionHint('proposal',true)||'<p class="hint" style="margin-top:12px">Rejoin the Assembly to table and support proposals.</p>'):''}</section>`;
@@ -36629,10 +36753,10 @@ function asmEndSec(st,now){
   const nm=id=>{if(NPC_BY_ID[id])return NPC_BY_ID[id].name;const r=st.recs.find(x=>x.id===id);return r?r.n.name:'?';};
   const rows=[...info.values()].filter(o=>o.r).sort((x,y)=>(x.ab?1:0)-(y.ab?1:0)||y.k-x.k||x.reach-y.reach||asmCmp(x.r.id,y.r.id)).map(o=>{const x=o.r,isD=st.D&&st.D.id===x.id,on=act.has(x.id);
     const by=[...o.by,...o.np].map(nm);
-    return `<li class="mem${x.me?' me':''}${o.ab?' asm-ab':''}">${asmFlag(x.n)}<span class="mem-n">${nationLink(x.id,x.n.name,x.me)}${shopBadge(x.n,1)}${x.me?'<span class="chip you">You</span>':''}${isD?'<span class="chip ok">Delegate</span>':''}${o.ab?'<span class="chip">Absent</span>':''}<span class="mem-s">${by.length?'Endorsed by '+esc(list(by)):'No endorsements yet'}${o.ab?` · not seen for ${Math.round(ASM_ABSENT/DAY)} days: its endorsements do not count, and it cannot hold the chair`:''}</span></span><span class="mem-v">${o.k}</span><span class="mem-b">${!x.me&&mem?(on?`<button class="btn small-btn" data-act="asm-unend" data-id="${esc(x.id)}" aria-pressed="true">Endorsed · withdraw</button>`:`<button class="btn ghost small-btn" data-act="asm-end" data-id="${esc(x.id)}" aria-pressed="false">Endorse</button>`):''}</span></li>`;}).join('');
+    return `<li class="mem${x.me?' me':''}${o.ab?' asm-ab':''}">${asmFlag(x.n)}<span class="mem-n">${nationLink(x.id,x.n.name,x.me)}${shopBadge(x.n,1)}${x.me?'<span class="chip you">You</span>':''}${isD?'<span class="chip ok">Delegate</span>':''}${(()=>{const c=st.cab||{},p=Object.keys(ASM_POSTS).find(q=>c[q]===x.id);return p?`<span class="chip">${ASM_POSTS[p]}</span>`:'';})()}${o.ab?'<span class="chip">Absent</span>':''}<span class="mem-s">${by.length?'Endorsed by '+esc(list(by)):'No endorsements yet'}${o.ab?` · not seen for ${Math.round(ASM_ABSENT/DAY)} days: its endorsements do not count, and it cannot hold the chair`:''}</span></span><span class="mem-v">${o.k}</span><span class="mem-b">${!x.me&&mem?(on?`<button class="btn small-btn" data-act="asm-unend" data-id="${esc(x.id)}" aria-pressed="true">Endorsed · withdraw</button>`:`<button class="btn ghost small-btn" data-act="asm-end" data-id="${esc(x.id)}" aria-pressed="false">Endorse</button>`):''}</span></li>`;}).join('');
   const npc=st.DD.npc.map(b=>`<li>${asmFlag(b.x)}<span>${nationLink(b.x.id,b.x.name,false)} ${b.r?`backs <b>${esc(b.r.n.name)}</b> <span class="hint">(affinity ${b.a})</span>`:`<span class="hint">backs nobody${b.best?`: closest is ${esc(b.best.n.name)}, at ${b.a}`:''}</span>`}</span></li>`).join('');
   const out=st.recs.filter(r=>!asmMemberAt(r.n,now)&&now>=asmArr(r.n));
-  return `<section class="section asm-es"><h2 class="h2">Endorsements</h2>${accountActionHint('leadership',true)}<p class="muted">Endorse as many members as you like. The player member with the most endorsements is Delegate; a tie goes to whoever reached that count first. The Delegate’s vote counts 1 plus its endorsements, up to ${asmDW(ASM_DCAP)}. A member not seen for ${Math.round(ASM_ABSENT/DAY)} days keeps its seat and its vote, but its endorsements stop counting and it cannot hold the chair.</p>
+  return `<section class="section asm-es"><h2 class="h2">Endorsements</h2>${accountActionHint('leadership',true)}<p class="muted">Endorse as many members as you like. The player member with the most endorsements is Delegate; a tie goes to whoever reached that count first. Once in the chair, a Delegate keeps it until another member has ${ASM_DGAP} endorsements more. The Delegate’s vote counts 1 plus its endorsements, up to ${asmDW(ASM_DCAP)}. A member not seen for ${Math.round(ASM_ABSENT/DAY)} days keeps its seat and its vote, but its endorsements stop counting and it cannot hold the chair.</p>
     <ul class="mems asm-ends">${rows||'<li class="mem hint">No player members.</li>'}</ul>
     ${out.length?`<p class="hint" style="margin-top:10px">Outside the Assembly: ${esc(list(out.map(r=>r.n.name)))}.</p>`:''}
     <h3 class="lbl-h" style="margin-top:22px">Computer nations</h3><ul class="asm-npcb">${npc}</ul><p class="hint">Each backs the player member it likes best, once its affinity reaches ${ASM_AFF}. Shared values, a friendly cabinet and goodwill all raise it. They back only members who are present.</p></section>`;
@@ -36699,7 +36823,7 @@ function asmRecSec(st,now){
   const list=[...byC.values()].sort((a,b)=>b.c-a.c),mineH=new Map(((n&&n.asm&&n.asm.h)||[]).filter(h=>h.r===REG.id).map(h=>[h.c,h]));
   const you=h=>{const v=h.vm&&me in h.vm?h.vm[me]:mineH.has(h.c)?mineH.get(h.c).mv:undefined,my=mineH.get(h.c);
     return v!==undefined?`You voted ${v>0?'for':v<0?'against':'to abstain'}.`:my?(my.m?'You did not vote.':`${esc(n.name)} had no seat.`):'';};
-  const rows=list.map(h=>{const y=you(h),C=ASM_CATS[h.cat];return `<li><span class="when">No. ${asmNo(h.c)}<br>${esc(fmtDate(asmT0(h.c+1)))}</span><span><b class="asm-h-t">${esc(h.ti)}</b> <span class="pill ${h.ok?'up':'down'}">${h.ok?'Passed':'Failed'}</span>${h.rp?' <span class="chip war">Repeal</span>':''}<br><span class="hint">${asmW(h.y)} for, ${asmW(h.n)} against · ${h.rp?`repeal of “${esc(h.rt||'a resolution')}”`:C?esc(asmKindText(h)):''} · proposed by ${asmWho(h.by,h.bn)}</span>${y?`<br><span class="hint">${y}</span>`:''}${asmVotersHTML(st,h)}</span></li>`;}).join('');
+  const rows=list.map(h=>{const y=you(h),C=ASM_CATS[h.cat];return `<li><span class="when">No. ${asmNo(h.c)}<br>${esc(fmtDate(asmT0(h.c+1)))}</span><span><b class="asm-h-t">${esc(h.ti)}</b> <span class="pill ${h.ok?'up':'down'}">${h.ok?'Passed':'Failed'}</span>${h.rp?' <span class="chip war">Repeal</span>':''}${h.ve?' <span class="chip war">Vetoed</span>':''}${h.cv?' <span class="chip">Casting vote</span>':''}<br><span class="hint">${asmW(h.y)} for, ${asmW(h.n)} against · ${h.rp?`repeal of “${esc(h.rt||'a resolution')}”`:C?esc(asmKindText(h)):''} · proposed by ${asmWho(h.by,h.bn)}</span>${y?`<br><span class="hint">${y}</span>`:''}${(Array.isArray(h.em)?h.em:[]).map(E=>`<br><span class="hint asm-h-em">Emergency session: “${esc(E.ti)}” ${E.ok?'passed':'failed'}, ${asmW(E.y)} for, ${asmW(E.n)} against${E.ve?', vetoed':''}${E.cv?', on the casting vote':''}.</span>`).join('')}${asmVotersHTML(st,h)}</span></li>`;}).join('');
   const tail=A.busy?'<p class="hint">Opening the Book…</p>':A.err?`<p class="err">${esc(A.err)} <button class="linkish small" data-act="asm-arc-retry">Try again</button></p>`:A.more?`<p><button class="btn ghost small" data-act="asm-arc-more">Older resolutions</button></p>`:'';
   return `<section class="section"><h2 class="h2">Your attendance</h2>
     <div class="figs asm-figs"><div class="fig"><span class="lbl">Counts in a row</span><span class="fig-v num">${fmt0(vs.s||0)}</span><span class="hint">${vs.s?'Votes in every count since your last miss':'Vote in the next count to start a run'}</span></div><div class="fig"><span class="lbl">Best run</span><span class="fig-v num">${fmt0(vs.b||0)}</span></div><div class="fig"><span class="lbl">Votes cast</span><span class="fig-v num">${fmt0(vs.n||0)}</span><span class="hint">${vs.n?'An abstention is a vote cast':'Counted from the next count to close'}</span></div></div>
@@ -36798,7 +36922,8 @@ function asmRules(){
   return `<details class="asm-rules-d"><summary>How the count works</summary><div class="info asm-rules"><ul>
     <li>A resolution comes to the vote every three days, at 00:00 UTC, and the count closes three days later. A vote cast after the close does not count; until then you can change it, and the reason you give with it.</li>
     <li>Each player member votes with 1. The Delegate votes with 1 plus its endorsements, up to ${asmDW(ASM_DCAP)} in all. Each computer nation casts a third of a vote, so three players voting together outweigh all of them.</li>
-    <li>More votes for than against passes it; a tie fails. Abstaining counts as attending, but not for either side.</li>
+    <li>More votes for than against passes it. On a tie the Delegate’s vote decides: if it voted For, the resolution passes (the casting vote); otherwise a tie fails. Abstaining counts as attending, but not for either side.</li>
+    <li>Once in ${ASM_VETO} votes the Delegate may veto the resolution at the vote: it then passes only with two votes for every one against. Once a week the Delegate may also call an emergency session, a vote of one day on a waiting proposal; what it passes enters the rulebook when the cycle closes.</li>
     <li>A commendation or a condemnation names one nation of the region, and never enters the rulebook. Passed, it marks that nation for ${Math.round(ASM_MARK/DAY)} days: a laurel gives its cities +${ASM_MK.c.mood} mood and better terms from computer nations; a censure gives them ${ASM_MK.x.mood} mood and worse terms. A condemnation needs two votes for every one against, and cannot name a nation in its first fortnight or one not seen for a fortnight.</li>
     <li>A passed resolution enters the rulebook, which holds ${asmBookMax(asmCyc(Date.now()))}, and binds every member while it is there. Mild ones move two or three census figures by 1 or 2; strong ones move three or four figures by up to 4, nudge a budget line, and may make a law.</li></ul></div></details>`;
 }
@@ -36807,11 +36932,12 @@ function asmView(now){
   const st=asmState(now);asmDrawn=st.sig;
   const pl=st.recs.length,np=NPC_NATIONS.length,t=ASMX.tab,me=myId(),bk=asmBookAt(st.c,st.L),Q=asmQueue(st),mem=asmMemberAt(n,now);
   const mine=st.V&&st.V.rows.find(r=>r.me),owe=mem&&st.cur&&!(mine&&mine.t);
-  const badge={vote:owe?'<span class="gv-dot" title="You have not voted yet"></span>':'',prop:Q.q.length?`<span class="asmx-n">${Q.q.length}</span>`:'',book:`<span class="asmx-n">${bk.length}</span>`};
+  const emOwe=mem&&st.E&&now<st.E.et1&&!(st.EV&&st.EV.rows.some(r=>r.me&&r.t));
+  const badge={vote:owe||emOwe?'<span class="gv-dot" title="You have not voted yet"></span>':'',chair:(asmMeD(st)||asmStandIn(st))&&!asmOrderCur(st)?'<span class="gv-dot" title="No order of the day yet"></span>':'',prop:Q.q.length?`<span class="asmx-n">${Q.q.length}</span>`:'',book:`<span class="asmx-n">${bk.length}</span>`};
   const out=!mem&&S.civic&&S.civic.reg===REG.id&&S.civic.account.eligible?`<p class="info asm-out">${esc(n.name)} has no seat in the Assembly. <button class="linkish" data-act="asm-tab" data-v="mem">Rejoin on the Members tab</button></p>`:'';
-  const panes={vote:()=>asmCeremony(st)+out+asmVoteCard(st,now)+asmRules(),
+  const panes={vote:()=>asmCeremony(st)+out+asmEmCard(st,now)+asmVoteCard(st,now)+asmRules(),chair:()=>asmChairSec(st,now),
     prop:()=>asmQueueSec(st,now),mem:()=>asmSeat(st,now)+asmEndSec(st,now),book:()=>asmBookSec(st,now,bk)+asmMarksSec(st,now),rec:()=>asmRecSec(st,now)};
-  return `<header class="vh"><p class="eyebrow">Regional Assembly</p><h1>The ${esc(REG.name)} Assembly</h1><p>Every nation in ${REGION} has a seat: ${pl===1?'one run by a player':pl+' run by players'} and ${np} by the computer. A resolution comes to the vote every three days; once passed, it enters the rulebook and binds every member. The member with the most endorsements is Delegate.</p></header>
+  return `<header class="vh"><p class="eyebrow">Regional Assembly</p><h1>The ${esc(REG.name)} Assembly</h1><p>Every nation in ${REGION} has a seat: ${pl===1?'one run by a player':pl+' run by players'} and ${np} by the computer. A resolution comes to the vote every three days; once passed, it enters the rulebook and binds every member. The member with the most endorsements is Delegate, and keeps the chair until another has ${ASM_DGAP} more.</p></header>
   ${S.asmMsg?`<p class="war-msg" role="status">${esc(S.asmMsg)}</p>`:''}
   ${asmDelBanner(st,now)}
   <div class="asmx" id="asmx" data-tab="${t}">
@@ -36819,11 +36945,138 @@ function asmView(now){
     ${ASMX_TABS.map(([k])=>`<div class="asmx-pane" id="asmx-p-${k}" data-asmx="${k}" role="tabpanel" aria-labelledby="asmx-tab-${k}">${panes[k]()}</div>`).join('')}
   </div>`;
 }
+/* ───────── the Delegate's powers (29 Nov 2026) ─────────
+   The chair tab: the order of the day (asm.od), the cabinet (asm.cb: Vice-Delegate, Envoy, Herald), the veto (asm.vt),
+   emergency sessions (asm.em) and region decisions (ASM_CATS rd: a motto or a flag for the region, kept on press/<reg> as
+   rm and rf). The server keeps each in the record of whoever used it and checks who may (functions/civic.js); every
+   player of the region receives them with the Assembly (S.civic: od, cab, away, E, EV) */
+const asmMeD=st=>!!(st&&st.D&&st.D.id===myId());
+const asmMyPost=st=>{const c=(st&&st.cab)||{},me=myId();for(const p of Object.keys(ASM_POSTS))if(c[p]&&c[p]===me)return p;return '';};
+const asmStandIn=st=>!!(st&&st.D&&!asmMeD(st)&&st.away&&st.cab&&st.cab.v===myId());
+const asmMayVoice=st=>asmMeD(st)||asmStandIn(st)||(!!(st&&st.D)&&asmMyPost(st)==='h');
+/* a member's political record as the server keeps it (the game's own copy of its record may lag behind) */
+function asmPol(id){const r=S.civic&&S.civic.reg===REG.id&&(S.civic.recs||[]).find(x=>x.id===id);return (r&&r.n&&r.n.asm)||{};}
+function asmNm(id){if(!id)return '';const r=asmRecs().find(x=>x.id===id);if(r)return r.n.name;return NPC_BY_ID[id]?NPC_BY_ID[id].name:'a former member';}
+const ASM_POST_DO={v:'Stands in while the Delegate is away (unseen for three days): sets the agenda, gives the order of the day, posts the message and names the paper.',e:'Speaks for the region at the World Assembly Council: statements, matters, replies and the Council chat. Only the Delegate votes there.',h:'Speaks for the Delegate at home: posts the message to the region and names the newspaper.'};
+/* the veto: once in ASM_VETO votes, from the Delegate's own record */
+function asmVetoReady(st){const vt=asmPol(myId()).vt;if(!vt||!Number.isInteger(vt.c))return {ok:true};const from=vt.c+ASM_VETO;return {ok:st.c>=from,from};}
+function asmEmLast(st){let t=0;for(const r of st.recs){const e=asmPol(r.id).em;if(e&&e.t0>t)t=e.t0;}return t;}
+function asmEmReady(st,now){
+  const last=asmEmLast(st),next=last?last+ASM_EM_GAP:0;
+  if(next>now)return {ok:false,why:`The Assembly may hold one emergency session a week: the next can be called from ${fmtDate(next)}, ${fmtTime(next)}.`};
+  if(now+ASM_EM_LEN>st.t1)return {ok:false,why:`An emergency session lasts a day and must close before this vote does: call one once the next vote opens, ${fmtDate(st.t1)}, ${fmtTime(st.t1)}.`};
+  return {ok:true};
+}
+/* how a count stands, in words (V: a tally; open: still counting; mk: the mark a resolution naming a nation carries) */
+function asmTallyWords(V,open,mk){
+  const tot=V.y+V.n;if(!tot)return open?'No votes yet.':'Nobody voted.';
+  if(V.cv)return open?'Tied, and carried on the Delegate’s casting vote as things stand.':'Tied, and carried on the Delegate’s casting vote.';
+  if(V.ok)return open?'Passing as things stand.':'Passed.';
+  if(Math.abs(V.y-V.n)<1e-9)return mk==='x'||V.vt?'Tied: a tie fails.':'Tied: the Delegate’s vote decides, and it has not voted For.';
+  if(V.vt&&V.y>V.n)return 'Short as things stand: a vetoed resolution needs two votes for every one against.';
+  if(mk==='x'&&V.y>V.n)return 'Short as things stand: a condemnation needs two votes for every one against.';
+  return open?'Failing as things stand.':'Failed.';
+}
+function asmVetoNote(){return '<p class="asm-veto"><b>Vetoed by the Delegate.</b> It passes only with two votes for every one against.</p>';}
+function asmVetoButton(st,L,V,now){
+  if(!asmMeD(st)||!L||!V||L.by===myId()||(ASM_CATS[L.cat]&&ASM_CATS[L.cat].story)||V.vt)return '';
+  const r=asmVetoReady(st);
+  if(!r.ok)return `<p class="hint asm-veto-h">Your veto is used: the next is ready from Resolution No. ${asmNo(r.from)}.</p>`;
+  if(S.asmVetoAsk===L.k)return `<div class="asm-veto-ask war-box"><p><b>Veto “${esc(L.ti)}”?</b> It will pass only with two votes for every one against. You may veto once in ${ASM_VETO} votes, and a veto cannot be taken back.</p><div class="row"><button class="btn danger solid" data-act="asm-veto" data-k="${esc(L.k)}">Veto it</button><button class="btn ghost" data-act="asm-veto-no">Keep my veto</button></div></div>`;
+  return `<p class="asm-veto-h"><button class="btn ghost small-btn" data-act="asm-veto-ask" data-k="${esc(L.k)}">Veto this resolution…</button> <span class="hint">Once in ${ASM_VETO} votes: it then needs two votes for every one against.</span></p>`;
+}
+/* the cycle's emergency session, on the vote tab: open for a day, then its result until the cycle closes */
+function asmEmCard(st,now){
+  const E=st.E,V=st.EV;if(!E||!V)return '';const open=now<E.et1,mem=asmMemberAt(S.nation,now);
+  const mine=V.rows.find(r=>r.me),cast=!!(mine&&mine.t),tot=V.y+V.n,py=tot?V.y/tot*100:0;
+  const vb=(v,l)=>`<button class="seg-b${cast&&mine.v===v?' on':''}" data-act="asm-em-vote" data-v="${v}" aria-pressed="${cast&&mine.v===v?'true':'false'}"${mem&&open?'':' disabled'}>${l}</button>`;
+  const fx=E.rp?`“${esc(E.rt||'the resolution')}” leaves the rulebook`:`it enters the rulebook (${esc(asmFxWords(E.cat,E.g))})`;
+  return `<section class="asm-vote asm-em paper"><p class="form-code">Emergency session · called by ${asmWho(E.cd,asmNm(E.cd))} · ${E.rp?'Repeal':esc(ASM_CATS[E.cat]?ASM_CATS[E.cat].n:E.cat)+' · '+asmG(E.g)}</p>
+    <h2 class="asm-res-t">${esc(E.ti)}</h2><p class="asm-by">Proposed by ${asmWho(E.by,E.bn)}.</p>${E.tx?`<p class="asm-tx">${esc(E.tx)}</p>`:''}
+    ${V.vt?asmVetoNote():''}
+    <div class="asm-fxbox"><p class="lbl">If it passes, ${fx} when this cycle closes, ${esc(fmtDate(st.t1))}</p></div>
+    <div class="asm-tally"><div class="asm-tn"><span class="asm-y"><b class="num">${asmW(V.y)}</b> for</span><span class="asm-n"><b class="num">${asmW(V.n)}</b> against</span><span class="asm-left">${open?`Closes in <b data-live="asmclose" data-t="${E.et1}">${esc(fmtWait(E.et1-now))}</b>`:`Closed ${esc(fmtDate(E.et1))}, ${esc(fmtTime(E.et1))}`}</span></div>
+      <div class="asm-bar" role="img" aria-label="${asmW(V.y)} for, ${asmW(V.n)} against">${tot?`<i class="y" style="width:${py.toFixed(1)}%"></i><i class="n" style="width:${(100-py).toFixed(1)}%"></i>`:''}</div>
+      <p class="hint">${asmTallyWords(V,open,'')} ${open?`The session closes at ${esc(fmtTime(E.et1))} on ${esc(fmtDate(E.et1))}, a day after it was called.`:''}</p></div>
+    ${open?`<div class="asm-my"><span class="lbl">${mem?'Your vote':'Members only'}</span><div class="seg" role="group" aria-label="Your vote in the emergency session">${vb(1,'For')}${vb(-1,'Against')}${vb(0,'Abstain')}</div></div>${asmVetoButton(st,E,V,now)}`:''}
+  </section>`;
+}
+/* the emergency session, offered on a waiting proposal (the Delegate's, once a week) */
+function asmEmButton(st,x,now){
+  if(!asmMeD(st)||x.status!=='queue'||asmTg(x.p.c)||(ASM_CATS[x.p.c]&&ASM_CATS[x.p.c].rd))return '';
+  if(!asmEmReady(st,now).ok)return '';
+  if(S.asmEmAsk===x.k)return `<div class="asm-em-ask info"><p><b>Call an emergency session on “${esc(x.p.ti)}”?</b> It goes to a vote of one day now, beside the cycle’s own. If it passes, it enters the rulebook when this cycle closes. The Assembly may hold one a week.</p><div class="row"><button class="btn" data-act="asm-em" data-k="${esc(x.k)}">Call the session</button><button class="btn ghost" data-act="asm-em-no">Not now</button></div></div>`;
+  return `<button class="btn ghost small-btn" data-act="asm-em-ask" data-k="${esc(x.k)}">Call an emergency session…</button>`;
+}
+/* ── the order of the day ── */
+function asmOrderCur(st){return st&&st.od&&ASM_ORDERS[st.od.o]&&st.od.c===st.c?st.od:null;}
+function asmOrderBox(st,now){
+  const od=asmOrderCur(st),may=asmMeD(st)||asmStandIn(st);
+  if(od){const O=ASM_ORDERS[od.o];return `<div class="asm-od on"><p class="lbl">By order of the Delegate · until ${esc(fmtDate(st.t1))}, ${esc(fmtTime(st.t1))}</p><p class="asm-od-n">${esc(O.n)}</p><p>${esc(O.d)}.</p><p class="hint">Given by ${asmWho(od.by,asmNm(od.by))} on ${esc(fmtDate(od.t))}. The next order can be given when the next vote opens.</p></div>`;}
+  if(!may)return `<div class="asm-od"><p class="lbl">Order of the day</p><p class="hint">${st.D?`${esc(asmNm(st.D.id))} has given no order this cycle. The Delegate gives one a cycle: a boost for every member until the vote closes.`:'The chair stands empty, so nobody gives the order of the day.'}</p></div>`;
+  const ask=S.asmOdAsk&&ASM_ORDERS[S.asmOdAsk]?S.asmOdAsk:'';
+  if(ask){const O=ASM_ORDERS[ask];return `<div class="asm-od pick"><p class="lbl">Give the order of the day?</p><p class="asm-od-n">${esc(O.n)}</p><p>${esc(O.d)}, until the vote closes on ${esc(fmtDate(st.t1))}, ${esc(fmtTime(st.t1))}. Once given, it stands for the rest of the cycle.</p><div class="row"><button class="btn" data-act="asm-order" data-k="${ask}">Give the order</button><button class="btn ghost" data-act="asm-order-no">Not this one</button></div></div>`;}
+  return `<div class="asm-od pick"><p class="lbl">Give the order of the day</p><p class="hint">${asmStandIn(st)?'The Delegate is away, so you give it as Vice-Delegate. ':''}One order a cycle: a boost for every member until the vote closes on ${esc(fmtDate(st.t1))}, ${esc(fmtTime(st.t1))}.</p><ul class="asm-od-l">${Object.entries(ASM_ORDERS).map(([k,O])=>`<li><button type="button" class="asm-od-b" data-act="asm-order-ask" data-k="${k}"><b>${esc(O.n)}</b><span>${esc(O.d)}</span></button></li>`).join('')}</ul></div>`;
+}
+/* the order in force for a nation of the region (a member of the Assembly), or null */
+function asmMemId(id,T){const r=S.civic&&S.civic.reg===REG.id&&(S.civic.recs||[]).find(x=>x.id===id);if(!r||!r.n||!r.n.civicAt||T<r.n.civicAt)return false;const a=r.n.asm||{};return !a.o||T<a.o||!!(a.j&&a.j>a.o&&T>=a.j);}
+function asmOrderFor(id,now){
+  now=now||Date.now();const c=S.civic&&S.civic.reg===REG.id?S.civic:null,od=c&&c.od;
+  if(!od||!ASM_ORDERS[od.o]||od.c!==asmCyc(now)||!id||!asmMemId(id,now))return null;
+  return Object.assign({k:od.o,by:od.by,t:od.t},ASM_ORDERS[od.o]);
+}
+/* what it does: income, growth and army (the economy), city mood, and computer nations' terms of trade */
+economy=(f=>function(){const v=f.apply(this,arguments);if(v&&!v._od){v._od=true;try{const now=Date.now();v.T.list.forEach((x,i)=>{const e=v.eff[i];if(!e||x.npc)return;const o=asmOrderFor(x.id,now);if(!o)return;
+  if(o.prosper)e.prosper*=1+o.prosper;if(o.army)e.army*=1+o.army;if(o.growth)e.growth=clamp(e.growth*(1+o.growth),0.5,1.6);});}catch(e){}}return v;})(economy);
+function asmOrderMood(id,now){const o=asmOrderFor(id,now);return o&&o.mood?o.mood:0;}
+asmMarkTrade=(f=>function(id,now){const k=f.apply(this,arguments),o=asmOrderFor(id,now);return o&&o.trade?k*o.trade:k;})(asmMarkTrade);
+/* ── the cabinet ── */
+function asmCabinetBox(st,now){
+  const isD=asmMeD(st),cab=st.cab||{},mine=asmMyPost(st),info=st.DD.info;
+  const cands=st.recs.filter(r=>(!st.D||r.id!==st.D.id)&&asmMemberAt(r.n,now)&&!(info.get(r.id)||{}).ab).sort((a,b)=>String(a.n.name).localeCompare(String(b.n.name)));
+  const rows=Object.entries(ASM_POSTS).map(([p,title])=>{const id=cab[p]||'',r=id&&st.recs.find(x=>x.id===id);
+    const pick=isD?`<div class="name-row asm-cab-f"><label class="u-sr" for="asm-post-${p}">${esc(title)}</label><select class="input" id="asm-post-${p}"><option value="">Nobody</option>${cands.filter(x=>x.id===id||!Object.keys(ASM_POSTS).some(q=>cab[q]===x.id)).map(x=>`<option value="${esc(x.id)}"${x.id===id?' selected':''}>${esc(x.n.name)}</option>`).join('')}</select><button class="btn ghost small-btn" type="button" data-act="asm-appoint" data-p="${p}">${id?'Change':'Appoint'}</button></div>`:'';
+    return `<li class="asm-cab-r"><div class="asm-cab-b"><p class="asm-cab-t">${esc(title)}</p><p class="asm-cab-h">${id?`${asmFlag(r&&r.n)}${asmWho(id,asmNm(id))}${id===myId()?' <span class="chip you">You</span>':''}`:'<span class="hint">Empty</span>'}</p><p class="hint">${esc(ASM_POST_DO[p])}</p>${mine===p?`<button class="linkish small" data-act="asm-quitpost">Give up the post</button>`:''}</div>${pick}</li>`;}).join('');
+  const away=st.away&&st.D?` <b>${esc(asmNm(st.D.id))} has not been seen for three days</b>${cab.v?', so its Vice-Delegate stands in.':', and has no Vice-Delegate to stand in.'}`:'';
+  return `<section class="section asm-cab"><h2 class="h2">The Delegate’s cabinet</h2><p class="muted">${isD?'Fill up to three posts with members you trust. A post changes hands at most once in six hours, and every post lapses when you lose the chair.':st.D?`${esc(asmNm(st.D.id))} fills up to three posts. They lapse when the chair changes hands.`:'The chair stands empty, so nobody holds a post.'}${away}</p><ul class="asm-cab-l">${rows}</ul></section>`;
+}
+/* ── the powers, in brief, and what the chair brings (asmChairPerks, filled in below) ── */
+let asmChairPerks=(st,now)=>[];
+function asmPowersBox(st,now){
+  if(!st.D)return '';const isD=asmMeD(st),v=asmVetoReady(st),e=asmEmReady(st,now),E=st.E;
+  const items=[
+    ['Casting vote',`On a tie, ${isD?'your':'the Delegate’s'} vote decides: For carries the resolution.`],
+    ['Veto',isD?(st.V&&st.V.vt?'You have vetoed the resolution at the vote.':v.ok?'Ready. On the vote card, a veto makes the resolution pass only with two votes for every one against.':`Used. The next veto is ready from Resolution No. ${asmNo(v.from)}.`):`Once in ${ASM_VETO} votes the Delegate may veto the resolution at the vote: it then passes only with two votes for every one against.`],
+    ['Emergency session',E&&now<E.et1?`In session until ${esc(fmtDate(E.et1))}, ${esc(fmtTime(E.et1))}: “${esc(E.ti)}”.`:isD?(e.ok?'Ready. On the Proposals tab, put a waiting proposal to a vote of one day.':esc(e.why)):'Once a week the Delegate may put a waiting proposal to a vote of one day, beside the cycle’s own.'],
+    ['The agenda',`${isD?'You choose':'The Delegate chooses'} which waiting proposal goes to the vote next.`],
+    ['A steady chair',`The chair changes hands only when another member has ${ASM_DGAP} endorsements more than ${isD?'you':'the Delegate'}.`],
+    ...asmChairPerks(st,now)];
+  return `<section class="section asm-pow"><h2 class="h2">${isD?'Your powers':'The Delegate’s powers'}</h2><dl class="asm-pow-l">${items.map(([k,x])=>`<dt>${k}</dt><dd>${x}</dd>`).join('')}</dl>${isD?'<p><button class="linkish small" data-act="asm-letter">Read your letter of appointment again</button></p>':''}</section>`;
+}
+function asmChairSec(st,now){
+  return `<section class="section asm-ods"><h2 class="h2">The order of the day</h2>${asmOrderBox(st,now)}</section>${asmPowersBox(st,now)}${asmCabinetBox(st,now)}`;
+}
+document.addEventListener('click',e=>{
+  const el=e.target.closest&&e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;if(!a||a.slice(0,4)!=='asm-')return;
+  if(a==='asm-order-ask'){S.asmOdAsk=el.dataset.k;render();return;}
+  if(a==='asm-order-no'){S.asmOdAsk=null;render();return;}
+  if(a==='asm-order'){civicAction({op:'order',order:el.dataset.k}).then(ok=>{if(ok){S.asmOdAsk=null;toast('The order of the day is given.');render();}});return;}
+  if(a==='asm-appoint'){const p=el.dataset.p,s=document.getElementById('asm-post-'+p);civicAction({op:'cabinet',post:p,target:s?s.value:''});return;}
+  if(a==='asm-quitpost'){civicAction({op:'quitpost'});return;}
+  if(a==='asm-veto-ask'){S.asmVetoAsk=el.dataset.k;render();return;}
+  if(a==='asm-veto-no'){S.asmVetoAsk=null;render();return;}
+  if(a==='asm-veto'){const st=asmState();civicAction({op:'veto',key:el.dataset.k,cycle:st.c}).then(ok=>{if(ok){S.asmVetoAsk=null;render();}});return;}
+  if(a==='asm-em-ask'){S.asmEmAsk=el.dataset.k;render();return;}
+  if(a==='asm-em-no'){S.asmEmAsk=null;render();return;}
+  if(a==='asm-em'){civicAction({op:'emergency',key:el.dataset.k}).then(ok=>{if(ok){S.asmEmAsk=null;ASMX.tab='vote';render();asmxSetTab('vote');}});return;}
+  if(a==='asm-em-vote'){const st=asmState();if(!st.E)return;civicAction({op:'vote',vote:+el.dataset.v||0,cycle:st.c,key:st.E.k});return;}
+  if(a==='asm-letter'){asmLetter(true);return;}
+});
 VIEWS_EXT.assembly=now=>asmView(now);
 
 /* Authoritative political records. Public nation JSON is never a source of votes or results. */
 let civicApi=null,civicLoading=false,civicAgain=false,civicEpoch=0,civicAt=0,civicBusy=false;
-const civicSignature=a=>JSON.stringify([a.reg,a.c,a.cur,a.locks,a.D,a.V,a.info,a.npc,a.recs,a.account]);
+const civicSignature=a=>JSON.stringify([a.reg,a.c,a.cur,a.locks,a.D,a.V,a.info,a.npc,a.recs,a.account,a.E,a.EV,a.od,a.cab,a.away,a.dh]);
 const civicLocal=a=>Object.fromEntries(['h','d','st','cur','f','fv','vs'].filter(k=>a&&k in a).map(k=>[k,a[k]]));
 /* How often the game asks again (civicDue): every 30 seconds on the Assembly page and every 10 minutes elsewhere
    (a banner's seat and the Delegate's stamp, the bell's notes and what an account may do change seldom, and
@@ -36891,9 +37144,12 @@ asmState=function(now){
   const find=id=>recs.find(r=>r.id===id),D=a&&a.D?Object.assign({},a.D,{r:find(a.D.id)}):null;
   const info=new Map((a?a.info:[]).map(([id,v])=>[id,Object.assign({},v,{r:find(id),ab:!!v.ab})]));
   const npc=(a?a.npc:[]).map(b=>({x:NPC_NATIONS.find(n=>n.id===b.id),r:find(b.player)||null,a:b.a})).filter(b=>b.x);
-  const V=a&&a.V?Object.assign({},a.V,{rows:a.V.rows.map(row=>Object.assign({},row,{n:row.npc?NPC_NATIONS.find(n=>n.id===row.id):find(row.id)?.n,me:row.id===S.uid}))}):null;
-  return {c,t0:a?a.t0:asmT0(c),t1:a?a.t1:asmT0(c+1),now,recs,L,cur:a?a.cur:null,locked:!!a,D,DD:{D,info,npc},V,sig:a?String(hash(civicSignature(a))):'connecting'};
+  const rowsOf=X=>X?Object.assign({},X,{rows:X.rows.map(row=>Object.assign({},row,{n:row.npc?NPC_NATIONS.find(n=>n.id===row.id):find(row.id)?.n,me:row.id===S.uid}))}):null;
+  const V=rowsOf(a&&a.V),EV=rowsOf(a&&a.EV),cab=Object.assign({v:'',e:'',h:''},a&&a.cab||{});
+  return {c,t0:a?a.t0:asmT0(c),t1:a?a.t1:asmT0(c+1),now,recs,L,cur:a?a.cur:null,locked:!!a,D,DD:{D,info,npc},V,E:a&&a.E||null,EV,od:a&&a.od||null,cab,away:!!(a&&a.away),sig:a?String(hash(civicSignature(a))):'connecting'};
 };
+/* the sitting Delegate, from the Assembly's list of the region's Delegates (asmIncAt) */
+asmDh=()=>S.civic&&S.civic.reg===REG.id&&Array.isArray(S.civic.dh)?S.civic.dh:[];
 /* max as the local version takes it: none asked (Past resolutions) is the usual ASM_HMAX, not none at all */
 asmHistory=function(st,max){return [...st.L.values()].filter(L=>L.f&&L.c<st.c).sort((a,b)=>b.c-a.c).slice(0,max>0?max|0:ASM_HMAX);};
 /* due only for what the save hook above would record: the same window of cycles (the last ASM_BACK, closed after
@@ -36927,7 +37183,7 @@ function asmRegionBox(now){
     if(!S.nation)return '';const st=asmState(now),D=st.D,L=st.cur,a=D&&asmA(D.r.n),msg=a&&a.m?a.m.x:'';
     return `<section class="asm-rbox"><div class="asm-rb-h"><p class="eyebrow">The ${esc(REG.name)} Assembly</p><button class="linkish small" data-act="go" data-v="assembly">Open the Assembly</button></div>
       <p>${D?`${asmFlag(D.r.n)} Delegate: ${nationLink(D.id,D.r.n.name,D.r.me)}${shopBadge(D.r.n,1)}, with ${D.k} ${D.k===1?'endorsement':'endorsements'}.`:'No Delegate: the chair stands empty.'}${L?` At the vote: “${esc(L.ti)}”, ${asmW(st.V.y)} for and ${asmW(st.V.n)} against, closing in <span data-live="asmclose" data-t="${st.t1}">${esc(fmtWait(st.t1-now))}</span>.`:''}</p>
-      ${msg?`<blockquote class="asm-msg"><span class="lbl">From the Delegate</span> “${esc(msg)}”</blockquote>`:''}</section>`;
+      ${msg?`<blockquote class="asm-msg"><span class="lbl">From the Delegate</span> “${esc(msg)}”</blockquote>`:''}${(()=>{const od=asmOrderCur(st);return od?`<p class="asm-od-line"><span class="lbl">By order of the Delegate</span> <b>${esc(ASM_ORDERS[od.o].n)}</b>: ${esc(ASM_ORDERS[od.o].d.charAt(0).toLowerCase()+ASM_ORDERS[od.o].d.slice(1))}, until ${esc(fmtDate(st.t1))}.</p>`:'';})()}</section>`;
   }catch(e){return '';}
 }
 /* A nation's terms as Delegate, as n.asm.d holds them ([{t, r, on}]). Only a nation's own browser keeps n.asm.d (it is in
@@ -39135,7 +39391,7 @@ function dspView(now){
       <div class="row"><button class="btn" type="submit"${myLive.length>=DSP_AD_MAX?' disabled':''}>Place it for ${esc(costText(DSP_AD_COST))}</button><button type="button" class="btn ghost" data-act="dsp-adclose">Cancel</button><span class="hint"><span id="dsp-ad-n">${draft.length}</span>/${DSP_AD_LEN} characters · runs 3 days · ${myLive.length} of ${DSP_AD_MAX} running</span></div>
     </form>`;
   /* the features: a column on a wide screen, tabs on a phone */
-  const F=E.figs,side=S.dspSide&&['view','riddle','forge','wx','figs','stars','fix'].includes(S.dspSide)?S.dspSide:'view',scopes=away?E.scopes:dspScopesFor(E);
+  const F=E.figs,side=S.dspSide&&['view','riddle','forge','dw','wx','figs','stars','fix'].includes(S.dspSide)?S.dspSide:'view',scopes=away?E.scopes:dspScopesFor(E);
   const box=(k,h,id,inner)=>`<section class="dsp-box${narrow&&k===side?' on':''}" id="dsp-p-${k}" aria-labelledby="${id}"${narrow?` role="tabpanel"`:''}><h2 class="dsp-sh" id="${id}">${h}</h2>${inner}</section>`;
   const boxes=[['view','Our view',box('view','Our view','dsp-vw-h',`<h3 class="dsp-vh">${esc(E.view.h)}</h3><p>${esc(E.view.x)}</p>`)],
     ['wx','Weather',box('wx','Weather'+(E.wx.season?' · '+esc(E.wx.season):''),'dsp-wx-h',`<ul class="dsp-list">${E.wx.map(w=>`<li><b>${esc(w.p)}:</b> ${esc(w.c)}. <span class="dsp-deg">${w.d}°</span></li>`).join('')}</ul>`)],
@@ -39146,6 +39402,8 @@ function dspView(now){
   if(E.live&&!away){let rh='';try{rh=rdBox(now);}catch(e){}if(rh)boxes.splice(1,0,['riddle','Riddle',box('riddle','Riddle of the week','dsp-rd-h',rh)]);}
   /* spot the forgery (29 November 2026): each reader's own puzzle, in the reader's own region's live paper */
   if(E.live&&!away){let fh='';try{fh=cuFgBox(now);}catch(e){}if(fh)boxes.splice(boxes.findIndex(b=>b[0]==='riddle')+1||1,0,['forge','Forgery',box('forge','Spot the forgery','dsp-fg-h',fh)]);}
+  /* the Delegate Watch (29 November 2026): what the chair did lately, in the reader's own region's live paper */
+  if(E.live&&!away){let dw='';try{dw=typeof dlWatchHTML==='function'?dlWatchHTML(now):'';}catch(e){}if(dw)boxes.splice(1,0,['dw','Delegate',box('dw','Delegate Watch','dsp-dw-h',dw)]);}
   if(E.fix)boxes.push(['fix','Corrections',box('fix','Corrections','dsp-fx-h',`<p class="dsp-small">${esc(E.fix)}</p>`)]);
   const tabs=narrow?`<div class="dsp-tabs" role="tablist" aria-label="Features">${boxes.map(([k,l])=>`<button type="button" role="tab" class="dsp-tab${k===side?' on':''}" id="dsp-t-${k}" data-act="dsp-side" data-k="${k}" aria-selected="${k===side}" aria-controls="dsp-p-${k}" tabindex="${k===side?0:-1}">${esc(l)}</button>`).join('')}</div>`:'';
   /* sections: all open on a wide screen; on a phone each folds, the first open unless the reader chose */
@@ -83369,6 +83627,7 @@ function cxMood(ct,now){
   if(cxRoadAt(ct.fn,ct.c,now,ct.tT))add(5,'A road to the rest of the nation');
   let R=null;try{R=cxRipples(ct,now);for(const r of R.list)add(r.d,r);if(R.soft)add(R.soft,'Several answers at once: past ±10 they count half');}catch(e){R=null;}
   {const d=asmMarkMood(ct.fid,now);if(d)add(d,d>0?'The Assembly’s laurel':'The Assembly’s censure');}
+  {const d=typeof asmOrderMood==='function'?asmOrderMood(ct.fid,now):0;if(d)add(d,'The Delegate’s order of the day');}
   return {v:clamp(Math.round(v),0,100),parts,fx:R?R.fx:{out:0,bld:0,def:0}};
 }
 function cxBand(v){return CX_BANDS.find(b=>v>=b[0]);}
@@ -98728,7 +98987,7 @@ function rgfOn(){return rgcOn()&&rgfWant(S.nation);}
 function rgaMay(){if(PV)return false;if(S.isOwner||S.isMod)return true;const me=myId();return !!me&&(S.ambs instanceof Set?S.ambs.has(me):!!S.isAmb);}
 function rgaOn(){return rgcOn()&&rgaMay();}
 /* the Council tab: a seat at the World Assembly Council (wacSeatReg, from its public record) or staff */
-function rgkMay(){if(PV)return false;if(S.isOwner||S.isMod)return true;try{return !!wacSeatReg();}catch(e){return false;}}
+function rgkMay(){if(PV)return false;if(S.isOwner||S.isMod)return true;try{return !!wacSeatReg()||!!(typeof wacEnvoyReg==='function'&&wacEnvoyReg());}catch(e){return false;}}
 function rgkOn(){return rgcOn()&&rgkMay();}
 const rgsOn=C=>C===RGF?rgfOn():C===RGA?rgaOn():C===RGK?rgkOn():rgwOn();
 function rgwConnect(C){
@@ -114651,7 +114910,10 @@ function wacWin(now){let m=wacMonthOf(now);if(now>=wacCloseAt(m))m=wacNextM(m);i
 function wacMonthName(m){const [y,mo]=wacYM(m);try{return new Date(Date.UTC(y,mo,15)).toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'});}catch(e){return m;}}
 function wacUTC(t){try{return new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'long',timeZone:'UTC'})+' at 00:00 UTC';}catch(e){return fmtDate(t);}}
 /* ── who sits ── */
-function wacSeated(){try{return S.mode==='world'&&!OBS&&!PV&&!!S.nation&&!!S.uid&&delegate(S.nation);}catch(e){return false;}}
+function wacSeated(){try{return S.mode==='world'&&!OBS&&!PV&&!!S.nation&&!!S.uid&&(delegate(S.nation)||wacEnvoy());}catch(e){return false;}}
+/* the region's Envoy, as the Assembly has it (the Delegate's cabinet, S.civic.cab): speaks at the Council, never votes */
+function wacEnvoy(){try{return !!S.civic&&S.civic.reg===REG.id&&!!S.civic.cab&&S.civic.cab.e===myId()&&!!S.civic.D&&S.civic.D.id!==myId();}catch(e){return false;}}
+function wacEnvoyReg(id){const me=id||myId();if(!me||me==='me')return '';for(const [r,x] of Object.entries(wacSeats()))if(x&&x.env&&x.env.id===me)return r;return '';}
 /* an admin has the Council in the game as well, seat or not (observing a region too, never in a role preview): to read it
    as the Delegates see it, without a ballot or a vote unless they hold a seat themselves */
 function wacAdmin(){try{return !!S.isOwner&&!PV&&!!S.uid&&S.mode!=='local';}catch(e){return false;}}
@@ -114682,7 +114944,7 @@ async function wacLoad(){
   if(WAC.busy||!S.uid||S.mode==='local'||!(wacSeated()||wacAdmin()))return;WAC.busy=true;
   try{civicApi=civicApi||await window.claude.use('civic');const st=await civicApi.request({op:'wacState'});
     WAC.st=st;WAC.err='';
-    wacPubSet(Object.assign({},WAC.pub||{},{seats:Object.fromEntries((st.seats||[]).map(x=>[x.reg,{id:x.id,nm:x.nm,t:x.t,k:x.k}])),ch:st.ch,term:st.term,rank:st.rank,msg:st.msg,hist:st.hist,chairs:st.chairs,sh:st.sh,res:st.res,ideas:st.ideas}));}
+    wacPubSet(Object.assign({},WAC.pub||{},{seats:Object.fromEntries((st.seats||[]).map(x=>[x.reg,Object.assign({id:x.id,nm:x.nm,t:x.t,k:x.k},x.env&&x.env.id?{env:{id:x.env.id,nm:x.env.nm}}:{})])),ch:st.ch,term:st.term,rank:st.rank,msg:st.msg,hist:st.hist,chairs:st.chairs,sh:st.sh,res:st.res,ideas:st.ideas}));}
   catch(e){WAC.err=e&&e.message||'The Council could not be reached.';}
   finally{WAC.at=Date.now();WAC.busy=false;if(S.view==='council'&&!wacTyping())render();}
 }
@@ -114721,7 +114983,7 @@ function wacNeed(n){return Math.max(2,Math.floor(n/2)+1);}
 function wacView(now){
   const st=WAC.st,seated=wacSeated();
   if(!seated&&!wacAdmin()&&!(st&&st.me&&st.me.staff))return `<header class="vh"><p class="eyebrow">World Assembly Council</p><h1>The World Assembly Council</h1><p>Every region’s Delegate holds a seat at the Council, where the regions talk over the matters between them.</p></header>
-    <section class="section wac-box"><p>Only a sitting Delegate has a seat. Become your region’s Delegate in the <button class="linkish" data-act="go" data-v="assembly">Regional Assembly</button> to take it.</p></section>`;
+    <section class="section wac-box"><p>Only a sitting Delegate has a seat, and its Envoy speaks beside it. Become your region’s Delegate in the <button class="linkish" data-act="go" data-v="assembly">Regional Assembly</button> to take it.</p></section>`;
   if(!st){if(!WAC.busy&&!WAC.err)setTimeout(wacLoad,0);
     return `<header class="vh"><p class="eyebrow">World Assembly Council</p><h1>The World Assembly Council</h1></header>${WAC.err?`<p class="err" role="alert">${esc(WAC.err)}</p><p><button class="btn ghost small" data-act="wac-reload">Try again</button></p>`:'<p class="hint">Taking your seat…</p>'}`;}
   if(!WAC_TABS.some(t=>t[0]===WAC.tab))WAC.tab='chamber';
@@ -114733,7 +114995,7 @@ function wacView(now){
   try{body=WAC.tab==='vote'?wacVoteHTML(st,now):WAC.tab==='agenda'?wacAgendaHTML(st,now):WAC.tab==='motions'?wacMotionsHTML(st,now):WAC.tab==='records'?wacRecordsHTML(st,now):wacChamberHTML(st,now);}
   catch(e){console.warn('council',e);body='<p class="hint">This part of the Council could not be drawn.</p>';}
   return `<header class="vh"><p class="eyebrow">World Assembly Council</p><h1>The World Assembly Council</h1>
-    <p>Every region’s Delegate holds its region’s seat. ${n===1?'One seat is':n+' of '+REGIONS.length+' seats are'} filled.${me.seat?` You sit for ${esc(wacRegName(me.reg))}${me.chair?', and you chair the Council':''}.`:me.staff?' You are reading as the Edictum team: you have no seat, so no ballot and no vote.':''}${S.isOwner&&!PV?' <button class="linkish" data-act="go" data-v="admin-council">Open it in the admin portal</button>':''}</p></header>
+    <p>Every region’s Delegate holds its region’s seat. ${n===1?'One seat is':n+' of '+REGIONS.length+' seats are'} filled.${me.seat?` You sit for ${esc(wacRegName(me.reg))}${me.chair?', and you chair the Council':''}.`:me.envoy?` You are ${esc(wacRegName(me.reg))}’s Envoy: you speak for the region in statements, matters, replies and the Council chat, and its Delegate votes.`:me.staff?' You are reading as the Edictum team: you have no seat, so no ballot and no vote.':''}${S.isOwner&&!PV?' <button class="linkish" data-act="go" data-v="admin-council">Open it in the admin portal</button>':''}</p></header>
     ${WAC.err?`<p class="err" role="alert">${esc(WAC.err)}</p>`:''}
     <div class="wac" id="wac"><div class="gv-tabs" role="tablist" aria-label="World Assembly Council">${tabs}</div><div class="wac-pane" role="tabpanel" aria-labelledby="wac-tab-${WAC.tab}">${body}</div></div>`;
 }
@@ -114913,24 +115175,24 @@ function wacHistHTML(H){
 }
 /* the agenda */
 function wacReplyHTML(r,it,st){
-  return `<li class="wac-r${r.cl?' cut':''}"><p class="wac-r-h"><span class="wac-dot" style="--rc:${wacCol(r.ar)}" aria-hidden="true"></span><b>${esc(r.an||'A nation')}</b> <span class="hint">${esc(wacRegName(r.ar))} · ${esc(rel(r.t))}</span></p>${r.cl?'<p class="hint">Removed by a moderator.</p>':`<p>${esc(r.x).replace(/\n/g,'<br>')}</p>`}</li>`;
+  return `<li class="wac-r${r.cl?' cut':''}"><p class="wac-r-h"><span class="wac-dot" style="--rc:${wacCol(r.ar)}" aria-hidden="true"></span><b>${esc(r.an||'A nation')}</b>${r.ae?' <span class="chip">Envoy</span>':''} <span class="hint">${esc(wacRegName(r.ar))} · ${esc(rel(r.t))}</span></p>${r.cl?'<p class="hint">Removed by a moderator.</p>':`<p>${esc(r.x).replace(/\n/g,'<br>')}</p>`}</li>`;
 }
 function wacItemHTML(it,st,now){
   const me=st.me||{},chair=!!me.chair,mine=it.a===S.uid,rx=it.rx||{},myRx=rx[S.uid]||'',cnt=k=>Object.values(rx).filter(v=>v===k).length,R=it.r||[];
-  const tools=me.seat?`<div class="row wac-tools">${WAC_RX.map(([k,e,l])=>`<button type="button" class="btn ghost small wac-rx${myRx===k?' on':''}" data-act="wac-react" data-id="${esc(it.id)}" data-v="${k}" aria-pressed="${myRx===k}" title="${l}" aria-label="${l}: ${cnt(k)}">${e} ${cnt(k)}</button>`).join('')}
+  const tools=me.seat||me.envoy?`<div class="row wac-tools">${WAC_RX.map(([k,e,l])=>`<button type="button" class="btn ghost small wac-rx${myRx===k?' on':''}" data-act="wac-react" data-id="${esc(it.id)}" data-v="${k}" aria-pressed="${myRx===k}" title="${l}" aria-label="${l}: ${cnt(k)}">${e} ${cnt(k)}</button>`).join('')}
     ${chair&&!it.cl?`<button type="button" class="btn ghost small" data-act="wac-pin" data-id="${esc(it.id)}" data-v="${it.pin?'off':'on'}">${it.pin?'Unpin':'Pin'}</button>`:''}
     ${(chair||mine)&&!it.cl?`<button type="button" class="btn ghost small" data-act="wac-close" data-id="${esc(it.id)}" data-v="on">Close</button>`:''}${chair&&it.cl&&!it.mo?`<button type="button" class="btn ghost small" data-act="wac-close" data-id="${esc(it.id)}" data-v="off">Open again</button>`:''}</div>`
     :`<p class="hint">${WAC_RX.map(([k,e])=>`${e} ${cnt(k)}`).join(' · ')}</p>`;
   const more=R.length>4?`<details class="wac-more"><summary>${R.length-3} earlier replies</summary><ul class="wac-rs">${R.slice(0,-3).map(r=>wacReplyHTML(r,it,st)).join('')}</ul></details>`:'';
   const shown=R.length>4?R.slice(-3):R;
-  const reply=me.seat&&!it.cl?`<form class="wac-form wac-reply" data-wacf="r-${esc(it.id)}"><label class="u-sr" for="wac-r-${esc(it.id)}">Reply</label><textarea class="input" id="wac-r-${esc(it.id)}" rows="2" maxlength="600" placeholder="Reply for ${esc(wacRegName(me.reg))}">${esc(WAC.f['r-'+it.id]||'')}</textarea><div class="row"><button class="btn small" data-act="wac-reply" data-id="${esc(it.id)}"${WAC.act?' disabled':''}>Reply</button></div></form>`:'';
+  const reply=(me.seat||me.envoy)&&!it.cl?`<form class="wac-form wac-reply" data-wacf="r-${esc(it.id)}"><label class="u-sr" for="wac-r-${esc(it.id)}">Reply</label><textarea class="input" id="wac-r-${esc(it.id)}" rows="2" maxlength="600" placeholder="Reply for ${esc(wacRegName(me.reg))}">${esc(WAC.f['r-'+it.id]||'')}</textarea><div class="row"><button class="btn small" data-act="wac-reply" data-id="${esc(it.id)}"${WAC.act?' disabled':''}>Reply</button></div></form>`:'';
   return `<article class="wac-item${it.pin?' pin':''}${it.cl?' shut':''}" id="wac-a-${esc(it.id)}"><header><p class="wac-item-k">${it.pin?'<span class="chip ok">Pinned by the chair</span> ':''}${it.cl?'<span class="chip">Closed</span> ':''}</p>
-    <h3 class="wac-item-t">${esc(it.ti)}</h3><p class="hint"><span class="wac-dot" style="--rc:${wacCol(it.ar)}" aria-hidden="true"></span> ${esc(it.an||'A nation')} of ${esc(wacRegName(it.ar))} · ${esc(rel(it.t))}${R.length?` · ${R.length} ${R.length===1?'reply':'replies'}`:''}</p></header>
+    <h3 class="wac-item-t">${esc(it.ti)}</h3><p class="hint"><span class="wac-dot" style="--rc:${wacCol(it.ar)}" aria-hidden="true"></span> ${esc(it.an||'A nation')}${it.ae?', Envoy':''} of ${esc(wacRegName(it.ar))} · ${esc(rel(it.t))}${R.length?` · ${R.length} ${R.length===1?'reply':'replies'}`:''}</p></header>
     ${it.mo?'<p class="hint">Removed by a moderator.</p>':`<p class="wac-item-x">${esc(it.x).replace(/\n/g,'<br>')}</p>`}${tools}${R.length?`${more}<ul class="wac-rs">${shown.map(r=>wacReplyHTML(r,it,st)).join('')}</ul>`:''}${reply}</article>`;
 }
 function wacAgendaHTML(st,now){
   const me=st.me||{},L=(st.agenda||[]).slice().sort((a,b)=>(b.pin-a.pin)||(a.cl-b.cl)||b.la-a.la);
-  const form=me.seat?`<section class="section wac-box"><h2 class="h2">Raise a matter</h2><p class="hint">A matter between the regions: a border, a war, a trade rule, a festival. Every seat reads it and can reply. The chair pins up to ${WAC_PINS}.</p>
+  const form=me.seat||me.envoy?`<section class="section wac-box"><h2 class="h2">Raise a matter</h2><p class="hint">A matter between the regions: a border, a war, a trade rule, a festival. Every seat reads it and can reply. The chair pins up to ${WAC_PINS}.</p>
     <form class="wac-form" data-wacf="ag"><label class="lbl" for="wac-ag-ti">Title</label><input class="input" id="wac-ag-ti" maxlength="80" value="${esc(WAC.f.agTi||'')}">
     <label class="lbl" for="wac-ag-x">The matter</label><textarea class="input" id="wac-ag-x" rows="4" maxlength="1000">${esc(WAC.f.agX||'')}</textarea>
     <div class="row"><button class="btn small" data-act="wac-post"${WAC.act?' disabled':''}>Put it on the agenda</button><span class="hint">Four a day for each seat.</span></div></form></section>`:'';
@@ -115735,6 +115997,149 @@ try{if(mprGet('fold',false))document.documentElement.classList.add('mpr-fold');}
 function mprSideTop(){return `<div class="mpr-sidetop">${mprGoBox()}<button type="button" class="mpr-fold-b" data-act="mpr-fold" data-v="1" aria-label="Fold the panel away" title="Fold the panel away: the map takes its place"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 17 5-5-5-5"/><path d="m13 17 5-5-5-5"/></svg></button></div>`;}
 function mprUnfold(){return `<div class="mpr-unfold"><button type="button" class="mpr-unf-b" data-act="mpr-fold" data-v="0" title="Show the details panel"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg>Details</button><button type="button" class="mpr-unf-s" data-act="mpr-find" aria-label="Go to a place" title="Go to a place (/)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button></div>`;}
 
+/* ───────── what the Delegate's chair brings (29 Nov 2026): a letter of appointment, a daily stipend, the Delegate's
+   Residence, diplomatic weight, honours (a sash on the banner, Delegate Emeritus, the Hall of Delegates) and the
+   Dispatch's Delegate Watch. The chair is the Assembly's (S.civic.D, the server's); the nation keeps its own terms in
+   n.dlh [{t, r, e}] (start, region, end) for the Residence and the title, and the days it was paid in n.dlp ───────── */
+const DL_PAY_MAX=150,DL_EMERITUS=15*DAY,DL_RES_LV=[1,3,6],DL_EMB=0.8,DL_TREATY=5;
+const asmIamDel=()=>{try{return S.mode==='world'&&!OBS&&!PV&&!!S.civic&&S.civic.reg===REG.id&&!!S.civic.D&&S.civic.D.id===myId();}catch(e){return false;}};
+/* the stipend: goods once a UTC day in the chair, 30 and 10 an endorsement and 2 a player member, at most DL_PAY_MAX */
+function dlPayNow(){const c=S.civic;if(!c||!c.D)return 0;const k=Math.min(8,c.D.k||0),m=(c.recs||[]).length;return Math.min(DL_PAY_MAX,30+10*k+2*m);}
+const dlDay=t=>Math.floor(t/DAY);
+const dlTerms=n=>Array.isArray(n&&n.dlh)?n.dlh:[];
+/* a full term: DL_EMERITUS in the chair in one go */
+const dlFull=(n,now)=>dlTerms(n).some(x=>((x.e||now)-x.t)>=DL_EMERITUS);
+function dlResLevel(n){const k=dlTerms(n).length;return k>=DL_RES_LV[2]?3:k>=DL_RES_LV[1]?2:k>=DL_RES_LV[0]?1:0;}
+/* the start of the term in hand: the last time the Assembly's list of Delegates put this nation in the chair */
+function dlTermStart(){const dh=S.civic&&Array.isArray(S.civic.dh)?S.civic.dh:[],me=myId();const L=dh[dh.length-1];return L&&L.u===me?(L.f?0:L.t):0;}
+NORM_HOOKS.push((n,d)=>{
+  const tm=v=>typeof v==='number'&&isFinite(v)&&v>0;
+  if(d&&Array.isArray(d.dlh)){const a=d.dlh.filter(x=>x&&tm(x.t)&&typeof x.r==='string'&&REG_BY_ID[x.r]).slice(-60).map(x=>Object.assign({t:x.t,r:x.r},tm(x.e)&&x.e>=x.t?{e:x.e}:{}));if(a.length)n.dlh=a;}
+  if(d&&Array.isArray(d.dlp)){const a=[...new Set(d.dlp.filter(v=>Number.isInteger(v)&&v>0))].sort((x,y)=>x-y).slice(-40);if(a.length)n.dlp=a;}
+});
+/* on each save: the term opened or closed, the stipend for today, the Residence's later levels */
+COMMIT_HOOKS.push((n,old,now)=>{
+  const out=[];if(!n||n.npc||!n.name||OBS||PV||S.mode!=='world'||!S.civic||S.civic.reg!==REG.id||n!==S.nation&&n.name!==S.nation?.name)return out;
+  try{
+    const me=myId(),isD=!!(S.civic.D&&S.civic.D.id===me),H=dlTerms(n).slice(),last=H[H.length-1],open=last&&!last.e?last:null;
+    if(isD){const t0=dlTermStart()||now;if(!open||open.r!==REG.id){if(open)open.e=now;H.push({t:t0,r:REG.id});}}
+    else if(open)open.e=now;
+    if(H.length)n.dlh=H.slice(-60);
+    /* the stipend */
+    const day=dlDay(now),paid=Array.isArray(n.dlp)?n.dlp:[];
+    if(isD&&!paid.includes(day)){const g=dlPayNow();if(g>0){const st=stockNow(n,now),was=num0(st.goods);st.goods=stockLimit(n,'goods',was+g,st.goods);n.stock=roundStock(st);n.stockAt=now;
+      const got=Math.round(num0(st.goods)-was);n.dlp=paid.concat(day).slice(-40);out.push(got>0?`The Assembly pays its Delegate’s stipend: ${fmt0(got)} goods today.`:`The Assembly’s stipend for today came to nothing: your storehouses for goods are full.`);}}
+    /* the Residence: a level more after three terms and after six, culture and tourism once each */
+    if(typeof nationBuilt==='function'&&nationBuilt(n,'residence')){const L=dlResLevel(n);n.bonce=Array.isArray(n.bonce)?n.bonce:[];
+      for(let l=2;l<=L;l++){const key='dres:'+l;if(n.bonce.includes(key))continue;applyEffects(n,{culture:2,tour:2});n.bonce=n.bonce.concat(key).slice(-200);out.push(`The Delegate’s Residence is now level ${['','I','II','III'][l]}: culture +2, tourism +2.`);}}
+  }catch(e){}
+  return out;
+});
+/* ── the letter of appointment: once a term, as this nation takes the chair ── */
+const DL_SEEN='edictum.delappt.';
+function asmLetterHTML(){
+  const n=S.nation,c=S.civic||{},D=c.D||{},w=asmDW(D.k||0),pay=dlPayNow(),R=REG.name;
+  const row=(t,x,act,v,l)=>`<li class="dl-pw"><div><b>${t}</b><p>${x}</p></div>${act?`<button class="btn ghost small-btn" data-act="${act}" data-v="${v||''}">${l}</button>`:''}</li>`;
+  return `<div class="dwb-in dl-letter"><p class="eyebrow">Office of the Clerk · the ${esc(R)} Assembly</p>
+    <h2 id="dl-h" tabindex="-1">Letter of appointment</h2>
+    <p class="dwb-lede">To the government of ${esc(n.name)}: with ${D.k||0} ${D.k===1?'endorsement':'endorsements'}, the members of the ${esc(R)} Assembly have placed you in the Delegate’s chair. These are your powers, and what the chair brings.</p>
+    <ul class="dl-pws">
+      ${row('Your vote and the casting vote',`Your vote counts ${w} times, and on a tie it decides.`,'asm-tab','vote','The vote')}
+      ${row('The agenda','You choose which waiting proposal goes to the vote next.','asm-tab','prop','Proposals')}
+      ${row('The order of the day','Once a cycle, a boost for every member until the vote closes.','asm-tab','chair','Give an order')}
+      ${row('The veto',`Once in ${ASM_VETO} votes: a resolution you veto passes only with two votes for every one against.`,'asm-tab','vote','The vote')}
+      ${row('Emergency sessions','Once a week, put a waiting proposal to a vote of one day.','asm-tab','prop','Proposals')}
+      ${row('Your cabinet','A Vice-Delegate who stands in while you are away, an Envoy for the World Assembly Council, a Herald for the message and the paper.','asm-tab','chair','Appoint')}
+      ${row('The region’s newspaper','Give it a name and a motto.','go','dispatch','The Dispatch')}
+      ${row('A seat at the Council','You sit for the region at the World Assembly Council.','go','council','The Council')}
+    </ul>
+    <p class="lbl">What the chair brings</p>
+    <ul class="dl-gets"><li>A stipend of ${fmt0(pay)} goods a day from the Assembly’s purse, while you hold the chair.</li><li>The Delegate’s Residence, which you may build in any city: culture and tourism, and a level more after ${DL_RES_LV[1]} terms and after ${DL_RES_LV[2]}. It stays yours when the chair passes on.</li><li>Diplomatic weight: embassies cost ${Math.round((1-DL_EMB)*100)}% less to build, their goodwill grows faster, and computer nations need ${DL_TREATY} less affinity to sign a treaty with you.</li><li>A sash on your banner, and after ${Math.round(DL_EMERITUS/DAY)} days in the chair in one go, the title Delegate Emeritus for good.</li></ul>
+    <p class="hint">The chair is yours until another member has ${ASM_DGAP} endorsements more than you. The Delegate Watch in the paper reports on what you do with it.</p>
+    <div class="row"><button class="btn" data-act="dl-close">To work</button></div></div>`;
+}
+let asmLetterT=0;
+function asmLetter(force){
+  if(!asmIamDel())return false;
+  const key=DL_SEEN+myId()+'.'+REG.id+'.'+(dlTermStart()||'x');
+  if(!force){let seen='';try{seen=localStorage.getItem(key)||'';}catch(e){}if(seen)return false;}
+  clearTimeout(asmLetterT);
+  if([...document.querySelectorAll('dialog[open]')].some(d=>d.id!=='dl-appt')){asmLetterT=setTimeout(()=>asmLetter(force),1500);return false;}
+  try{localStorage.setItem(key,String(Date.now()));}catch(e){}
+  let d=document.getElementById('dl-appt');if(d)d.remove();
+  d=document.createElement('dialog');if(typeof d.showModal!=='function')return false;
+  d.id='dl-appt';d.className='dwb';d.setAttribute('aria-labelledby','dl-h');d.innerHTML=asmLetterHTML();
+  document.body.appendChild(d);d.addEventListener('close',()=>d.remove(),{once:true});
+  d.addEventListener('click',ev=>{if(ev.target===d)d.close();const b=ev.target.closest&&ev.target.closest('[data-act]');if(b&&b.dataset.act!=='dl-close')setTimeout(()=>{try{d.close();}catch(e){}},0);});
+  d.showModal();try{d.querySelector('#dl-h').focus({preventScroll:true});}catch(err){}
+  return true;
+}
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="dl-close"]');if(!el)return;const d=document.getElementById('dl-appt');if(d)d.close();});
+/* the Assembly's answer, once installed: the letter when the chair is newly this nation's */
+civicInstall=(f=>function(value){const ok=f.apply(this,arguments);if(ok)setTimeout(()=>{try{asmLetter(false);}catch(e){}},1200);return ok;})(civicInstall);
+/* ── the Delegate's Residence ── */
+Object.assign(BUILDINGS,{
+  residence:{n:'Delegate’s Residence',c:'soc',one:1,icon:'residence',mood:2,once:{culture:2,tour:2},
+    d:'The house of a nation that has held the Delegate’s chair. Culture +2 and tourism +2 when built; level II after three terms in the chair and level III after six add culture +2 and tourism +2 each. The city’s mood +2. Only a nation that has been Delegate may build it, and it stays when the chair passes on. One per nation.',
+    q:'Portraits of every past Delegate line the stairs, and a few of the frames are still waiting for a face.',cost:{timber:80,iron:20,goods:60},h:10}
+});
+BLD_ICO.residence='<path d="M3.5 20.5h17"/><path d="M5 20.5V10l7-5 7 5v10.5"/><path d="M10 20.5v-5h4v5"/><path d="M8 11.5h1.5M14.5 11.5H16"/><path d="M12 5V2.5l2.5 1L12 4.5"/>';
+bldProblemX=(f=>function(n,ct,key){if(key==='residence'&&!dlTerms(n).length&&!asmIamDel()&&!(ct&&(ct.done||[]).includes(key)))return {k:'lock',t:'Only a nation that has held the Delegate’s chair may build it. Win the endorsements of the Regional Assembly.'};return f.apply(this,arguments);})(bldProblemX);
+/* ── diplomatic weight while in the chair: embassies cheaper and quicker to warm, computer nations readier to sign ── */
+emStage=(f=>function(m){const B=f.apply(this,arguments);if(B&&B.m&&asmIamDel())B.m=Object.fromEntries(Object.entries(B.m).map(([k,v])=>[k,typeof v==='number'?Math.ceil(v*DL_EMB):v]));return B;})(emStage);
+emDrift=(f=>function(m,cur,L,recip,now){return f.call(this,m,cur,L,recip||asmIamDel(),now);})(emDrift);
+repNeedOf=(f=>function(id){return f.apply(this,arguments)-(id===myId()&&asmIamDel()?DL_TREATY:0);})(repNeedOf);
+repNeedNote=(f=>function(id){const t=f.apply(this,arguments);return id===myId()&&asmIamDel()?t+` (${DL_TREATY} less while you hold the Delegate’s chair)`:t;})(repNeedNote);
+/* ── honours: the sash on the banner, Delegate Emeritus, and the chair's perks on the chair tab ── */
+hero=(f=>function(n,opt){const h=f.apply(this,arguments);try{const id=(opt&&opt.id)||(n===S.nation?myId():'');if(id&&!n.npc&&heroDelegate(Date.now())===id)return h.replace('class="hero id-sec','class="hero id-sec del-sash');}catch(e){}return h;})(hero);
+UNLOCKS['t-emeritus']={k:'title',n:'Delegate Emeritus',src:'asm'};
+UNLOCK_SOURCES.push({earned:n=>{try{return n&&!n.npc&&dlFull(n,Date.now())?['t-emeritus']:[];}catch(e){return [];}},
+  how:id=>id==='t-emeritus'?`Hold the Delegate’s chair of your Regional Assembly for ${Math.round(DL_EMERITUS/DAY)} days in one go.`:null});
+asmChairPerks=(st,now)=>{
+  if(!asmMeD(st))return [];const n=S.nation,paid=Array.isArray(n.dlp)&&n.dlp.includes(dlDay(now)),L=dlResLevel(n),built=typeof nationBuilt==='function'&&nationBuilt(n,'residence');
+  const open=dlTerms(n).filter(x=>!x.e).pop(),held=open?now-open.t:0,full=dlFull(n,now);
+  return [['Stipend',`${fmt0(dlPayNow())} goods a day${paid?', paid today':''}, from the Assembly’s purse.`],
+    ['Residence',built?`Built, level ${['','I','II','III'][Math.max(1,L)]}${L<3?`: level ${['','I','II','III'][L+1]} after ${DL_RES_LV[L]} terms in the chair`:''}.`:`Yours to build in any city, on the Cities page.`],
+    ['Diplomacy',`Embassies cost ${Math.round((1-DL_EMB)*100)}% less and warm faster; computer nations need ${DL_TREATY} less affinity to sign a treaty.`],
+    ['Honours',full?'Delegate Emeritus: the title is yours for good.':`Delegate Emeritus after ${Math.round(DL_EMERITUS/DAY)} days in the chair in one go${held?`: ${Math.floor(held/DAY)} so far`:''}.`]];
+};
+/* ── the Hall of Delegates, on the World page: each region's Delegate now, and the chairs that changed hands lately
+   (the World Assembly Council's public record, council/state) ── */
+function dlHallHTML(){
+  try{if(typeof wacSeats!=='function')return '';const seats=wacSeats(),P=WAC.pub||{},now=Date.now();
+    const rows=REGIONS.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(R=>{const x=seats[R.id];return `<li><span class="wac-dot" style="--rc:${wacCol(R.id)}" aria-hidden="true"></span><b>${esc(R.name)}</b><span>${x&&x.id?`${esc(x.nm||'A nation')} <span class="hint">· in the chair ${x.t?Math.max(0,Math.floor((now-x.t)/DAY))+' days':''}${x.env&&x.env.nm?` · Envoy ${esc(x.env.nm)}`:''}</span>`:'<span class="hint">The chair stands empty</span>'}</span></li>`;}).join('');
+    const sh=(Array.isArray(P.sh)?P.sh:[]).slice(0,8).map(e=>`<li><span class="when">${esc(fmtDate(e.t))}</span><span>${e.id?`${esc(e.nm||'A nation')} took the chair of ${esc(wacRegName(e.reg))}${e.pn?` from ${esc(e.pn)}`:''}`:`${esc(e.pn||'A nation')} left the chair of ${esc(wacRegName(e.reg))}`}.</span></li>`).join('');
+    return `<section class="section dl-hall"><h2 class="h2">The Hall of Delegates</h2><p class="muted">Every region’s Delegate holds its Assembly’s chair and its seat at the World Assembly Council.</p><ul class="dl-hall-l">${rows}</ul>${sh?`<h3 class="lbl-h">Lately</h3><ul class="legis">${sh}</ul>`:''}</section>`;
+  }catch(e){return '';}
+}
+{const base=VIEWS_EXT.world;VIEWS_EXT.world=function(now){const h=base.apply(this,arguments);return typeof h==='string'?h+dlHallHTML():h;};}
+/* ── the Dispatch's Delegate Watch: what the chair did lately, in the reader's own region's live paper ── */
+function dlWatchHTML(now){
+  const st=asmState(now);if(!st||!st.D)return '<p class="dsp-small">The chair stands empty, so there is nobody to watch.</p>';
+  const D=st.D,nm=esc(asmNm(D.id)),a=asmPol(D.id),items=[],dh=S.civic&&Array.isArray(S.civic.dh)?S.civic.dh:[],L=dh[dh.length-1];
+  if(L&&L.u===D.id&&!L.f)items.push(`${nm} has held the chair for ${Math.max(0,Math.floor((now-L.t)/DAY))} days, with ${D.k} ${D.k===1?'endorsement':'endorsements'}.`);
+  else items.push(`${nm} holds the chair, with ${D.k} ${D.k===1?'endorsement':'endorsements'}.`);
+  const od=asmOrderCur(st);items.push(od?`Order of the day: <b>${esc(ASM_ORDERS[od.o].n)}</b>.`:'No order of the day yet this cycle.');
+  if(st.cur&&st.V){const r=st.V.rows.find(x=>x.id===D.id);items.push(r&&r.t?`On “${esc(st.cur.ti)}”, the Delegate votes ${r.v>0?'for':r.v<0?'against':'to abstain'}${r.x?`: “${esc(r.x)}”`:''}.`:`The Delegate has not yet voted on “${esc(st.cur.ti)}”.`);
+    if(st.V.vt)items.push('The Delegate has vetoed it: it needs two votes for every one against.');}
+  if(st.E)items.push(`Emergency session${now<st.E.et1?' sitting':' held'} on “${esc(st.E.ti)}”${st.EV?`: ${asmW(st.EV.y)} for, ${asmW(st.EV.n)} against`:''}.`);
+  if(a.a&&a.a.c===st.c+1){const q=asmQueue(st).all.find(x=>x.k===a.a.k);if(q)items.push(`Chosen for the next vote: “${esc(q.p.ti)}”.`);}
+  const lastF=[...st.L.values()].filter(x=>x.f&&x.c<st.c).sort((x,y)=>y.c-x.c)[0];
+  if(lastF){const bits=[];if(lastF.w==='d')bits.push('the Delegate’s own choice');if(lastF.cv)bits.push('carried on the casting vote');if(lastF.ve)bits.push('vetoed');items.push(`Last count: “${esc(lastF.ti)}” ${lastF.ok?'passed':'failed'}${bits.length?', '+bits.join(', '):''}.`);}
+  const cab=st.cab||{},posts=Object.keys(ASM_POSTS).filter(p=>cab[p]).map(p=>`${ASM_POSTS[p]} ${esc(asmNm(cab[p]))}`);items.push(posts.length?`The cabinet: ${posts.join(', ')}.`:'No cabinet appointed.');
+  try{const H=WAC.pub&&Array.isArray(WAC.pub.hist)?WAC.pub.hist[0]:null,b=H&&H.b&&H.b[REG.id];if(b)items.push(`At the Council’s last vote for the chair, the region’s seat backed ${esc(wacRegName(b))}.`);}catch(e){}
+  if(a.m&&a.m.x)items.push(`The word from the chair: “${esc(a.m.x)}”`);
+  return `<ul class="dsp-list dl-watch">${items.map(x=>`<li>${x}</li>`).join('')}</ul><p class="dsp-small"><button class="linkish" data-act="asm-tab" data-v="chair">The chair, in the Assembly →</button></p>`;
+}
+HELP_EXT.push({k:'delegate',t:'The Delegate of the Assembly',body:()=>`<p>The player member of the Regional Assembly with the most endorsements is its <b>Delegate</b>, and keeps the chair until another member has ${ASM_DGAP} endorsements more.</p>
+  <ul><li><b>The vote.</b> The Delegate votes with 1 plus its endorsements, up to ${asmDW(ASM_DCAP)}, and on a tie its vote decides: For carries the resolution.</li>
+  <li><b>The agenda.</b> It chooses which waiting proposal goes to the vote next.</li>
+  <li><b>The order of the day.</b> Once a cycle it gives every member one boost until the vote closes: ${esc(list(Object.values(ASM_ORDERS).map(o=>o.n.toLowerCase())))}.</li>
+  <li><b>The veto.</b> Once in ${ASM_VETO} votes, a resolution it vetoes passes only with two votes for every one against.</li>
+  <li><b>Emergency sessions.</b> Once a week it may put a waiting proposal to a vote of one day; what passes enters the rulebook when the cycle closes.</li>
+  <li><b>The cabinet.</b> A Vice-Delegate stands in while the Delegate is away for three days; an Envoy speaks for the region at the World Assembly Council; a Herald posts the message and names the paper.</li>
+</ul>
+  <p>The chair brings a stipend of up to ${DL_PAY_MAX} goods a day, the Delegate’s Residence (culture and tourism, more after ${DL_RES_LV[1]} and ${DL_RES_LV[2]} terms), cheaper embassies, readier computer nations, a sash on the banner and, after ${Math.round(DL_EMERITUS/DAY)} days in the chair in one go, the title Delegate Emeritus. The Dispatch’s Delegate Watch reports on what the chair does.</p>`});
 /* Keep the moderator preview in moderator pages even when a URL names an admin-only page. */
 shell=(f=>function(){if(modPreview()&&typeof S.view==='string'&&S.view.startsWith('admin')&&!MOD_VIEWS.includes(S.view))return admShell('admin-reports','<p class="hint">Choose a moderator page from the menu.</p>');return f.apply(this,arguments);})(shell);
 
