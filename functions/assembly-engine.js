@@ -40,8 +40,20 @@ const ASM_CATS={
      in the rulebook; a passed one marks the nation named for a week (asmMarks) */
   commend:{n:'A commendation',m:{},s:{},tg:'c'},
   condemn:{n:'A condemnation',m:{},s:{},tg:'x'},
-  exilepetition:{n:'Recognition of a government in exile',m:{},s:{},story:1}
+  exilepetition:{n:'Recognition of a government in exile',m:{},s:{},story:1},
+  /* three decisions for the region itself (rd; Assembly round three, 29 Nov 2026): its motto (the title is the motto),
+     its banner (bf: the nation of the region whose flag it flies) and its day (dy: {m, d}). Like a commendation, no effect
+     on the members and never in the rulebook; a passed one sets the region's identity (functions/civic.js,
+     regionIdentity/<region>) */
+  regmotto:{n:'A region motto',m:{},s:{},rd:'mo'},
+  regbanner:{n:'A region banner',m:{},s:{},rd:'fl'},
+  regday:{n:'A region day',m:{},s:{},rd:'dy'}
 };
+const asmRd=cat=>{const C=ASM_CATS[cat];return C&&C.rd||'';};
+/* a region day as words: 12 April */
+const ASM_MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const asmDyOk=dy=>!!(dy&&Number.isInteger(dy.m)&&Number.isInteger(dy.d)&&dy.m>=1&&dy.m<=12&&dy.d>=1&&new Date(Date.UTC(2027,dy.m-1,dy.d)).getUTCMonth()===dy.m-1);
+const asmDyWords=dy=>asmDyOk(dy)?dy.d+' '+ASM_MONTHS[dy.m-1]:'';
 /* what a computer nation tables when no member has proposed anything */
 const ASM_RES=[
   {c:'env',g:0,ti:'The Polite Chimney Accord',tx:'Factory chimneys across the region may emit only clean, well-mannered smoke, and must apologise when the wind changes.'},
@@ -215,14 +227,37 @@ function asmNpcScore(x,R,c){
      neighbours well enough (affinity about 75), so a commendation of one leans for and a condemnation against */
   if(C.tg){if(R.tg===x.id)return C.tg==='c'?9:-9;const t=asmNpcOf(R.tg)||(S.world&&S.world[R.tg]);if(!t||!t.s)return 0;
     let a=70;try{a=affinity(src,t);}catch(err){a=70;}return C.tg==='c'?(a-70)/8:(62-a)/8;}
+  /* a decision for the region: by how much this one likes the nation behind it (the banner's nation, or the proposer) */
+  if(C.rd){const id=C.rd==='fl'?R.bf:R.by;if(id===x.id)return 9;const t=asmNpcOf(id)||(S.world&&S.world[id]);if(!t||!t.s)return 0;
+    let a=70;try{a=affinity(src,t);}catch(err){a=70;}return (a-66)/8;}
   for(const k of Object.keys(e)){if(k==='b'||!(k in src.s))continue;const w=(src.s[k]-50)/50;sc+=e[k]*(k==='tax'?w*0.5:w);}
   if(R.g&&C.p){const pl=B?B.pol:Object.keys(x.policies||{});if(pl.includes(C.p))sc+=1.5;else if(conflictsOf(C.p).some(q=>pl.includes(q)))sc-=2.5;}
   /* a repeal takes away what its resolution gave: a nation that liked the one dislikes the other */
   return R.rp?-sc:sc;
 }
+/* now and then (one cycle in ASM_NPC_RD) a computer nation tables a decision for the region instead: a motto or a day */
+const ASM_NPC_RD=9;
+const ASM_RD_RES=[
+  {c:'regmotto',ti:'Steady as the Hills',tx:'A motto for the whole region, to be carved over every town hall door and quietly ignored by every committee.'},
+  {c:'regmotto',ti:'Many Flags, One Weather',tx:'Whatever divides us, it rains on all of us equally. Let the motto say so.'},
+  {c:'regmotto',ti:'We Meet Halfway',tx:'A motto for a region that argues about everything and agrees, eventually, over soup.'},
+  {c:'regmotto',ti:'Neighbours First',tx:'Before treaties, before tariffs, before the Games: the people next door.'},
+  {c:'regmotto',ti:'Patience, Then Progress',tx:'The Assembly takes three days over everything. The motto should be honest about it.'},
+  {c:'regday',ti:'Founders’ Day',dy:{m:3,d:21},tx:'One day a year when every nation of the region remembers the surveyors who first drew its borders, and forgives them.'},
+  {c:'regday',ti:'The Day of Open Doors',dy:{m:6,d:14},tx:'Embassies, town halls and the better kitchens open to every neighbour for a day.'},
+  {c:'regday',ti:'Harvest Accord Day',dy:{m:9,d:23},tx:'A shared holiday at the end of the harvest, with a regional pie contest the Assembly will regret.'},
+  {c:'regday',ti:'Lantern Night',dy:{m:12,d:1},tx:'On the first night of December every member lights a lantern in its capital, and the region looks lovely from the moon.'}
+];
+function asmNpcRd(c){
+  if(!NPC_NATIONS.length||hash(REG.id+':asmrd:'+c)%ASM_NPC_RD)return null;
+  const R=ASM_RD_RES[hash(REG.id+':asmrdk:'+c)%ASM_RD_RES.length],pool=NPC_NATIONS.filter(x=>!(x.founded&&x.founded>asmT0(c)));if(!pool.length)return null;
+  const by=pool[hash(REG.id+':asmrdby:'+c)%pool.length];
+  return Object.assign({c,k:'npc~'+REG.id+'~'+c,ti:R.ti,tx:R.tx,cat:R.c,g:0,by:by.id,bn:by.name,w:'n',lt:0},R.dy?{dy:{m:R.dy.m,d:R.dy.d}}:{});
+}
 function asmNpcRes(c,recs){
   const L=ASM_RES.length;if(!L||!NPC_NATIONS.length)return null;
   const lau=asmNpcLaud(c,recs);if(lau)return lau;
+  const rd=asmNpcRd(c);if(rd)return rd;
   const b=Math.floor(c/L),R=ASM_RES[asmPerm(L,hash(REG.id+':asmres:'+b))[c-b*L]];
   let by=NPC_NATIONS[0],bs=-Infinity;for(const x of NPC_NATIONS){if(x.founded&&x.founded>asmT0(c))continue;const s=asmNpcScore(x,R,c);if(s>bs){bs=s;by=x;}}
   return {c,k:'npc~'+REG.id+'~'+c,ti:R.ti,tx:R.tx,cat:R.c,g:R.g,by:by.id,bn:by.name,w:'n',lt:0};
@@ -237,7 +272,8 @@ function asmPickRaw(c,recs,ex){
     /* nor one naming a nation it may no longer name: gone from the region, or already wearing that mark */
     if(asmTg(p.c)&&asmTgWhy(p.tg,asmTg(p.c),recs,t0,r.id,asmLocks(recs)))continue;
     cands.push({r,p,k});}
-  const res=(x,w)=>Object.assign({c,k:x.k,ti:x.p.ti,tx:x.p.tx,cat:x.p.c,g:x.p.g,by:x.r.id,bn:x.r.n.name,w,lt:0},x.p.rp?{rp:x.p.rp,rt:x.p.rt||''}:{},x.p.tg?{tg:x.p.tg,tn:x.p.tn||''}:{});
+  const res=(x,w)=>Object.assign({c,k:x.k,ti:x.p.ti,tx:x.p.tx,cat:x.p.c,g:x.p.g,by:x.r.id,bn:x.r.n.name,w,lt:0},x.p.rp?{rp:x.p.rp,rt:x.p.rt||''}:{},x.p.tg?{tg:x.p.tg,tn:x.p.tn||''}:{},
+    x.p.bf&&asmRd(x.p.c)==='fl'?{bf:x.p.bf,bfn:x.p.bfn||''}:{},asmRd(x.p.c)==='dy'&&asmDyOk(x.p.dy)?{dy:{m:x.p.dy.m,d:x.p.dy.d}}:{});
   if(!cands.length)return asmNpcRes(c,recs);
   const D=asmDel(recs,t0),ag=D&&asmA(D.r.n)&&asmA(D.r.n).a;
   if(ag&&ag.c===c&&ag.t<t0){const hit=cands.find(x=>x.k===ag.k);if(hit)return res(hit,'d');}
@@ -271,10 +307,34 @@ function asmSwayPick(L,c,T,v){
   return NPC_NATIONS.filter(x=>x.id!==L.by).map(x=>({x,nv:asmNpcVote(x,L,c)})).filter(o=>o.nv.t>T&&o.nv.v!==v)
     .sort((a,b)=>v*(b.nv.sc-a.nv.sc)||(a.x.id<b.x.id?-1:1)).slice(0,2).map(o=>o.x.id);
 }
+/* ── a seat that votes without its member (Assembly round three, 29 Nov 2026) ──
+   A member's own vote always wins. Failing that, a member that lends its vote (asm.px {u, t}) votes as the member it
+   follows voted (that member's own vote, else its standing instruction; never further along, so lending cannot go round
+   in a circle); failing that, its own standing instruction on the subject (asm.si {cat: 1|0|-1}, set at asm.sit; a
+   repeal turns it round: for a subject is against its repeal); failing that, a member on holiday (n.away) abstains.
+   vb on a row: 'p' lent, 's' standing instruction, 'h' holiday; pf: the member followed. Kept by the server like votes
+   (functions/civic.js, standing and proxy), so every viewer counts the same */
+const ASM_SI_KEYS=()=>Object.keys(ASM_CATS).filter(k=>!ASM_CATS[k].story);
+function asmSiOf(a,L){const si=a&&a.si;if(!si||typeof si!=='object'||!L)return null;const C=ASM_CATS[L.cat];if(!C||C.story)return null;const v=si[L.cat];if(![1,0,-1].includes(v))return null;return L.rp?(v?-v:0):v;}
+function asmOwnVote(a,L,c,T){const t0=asmT0(c),t1=asmT0(c+1);return a&&Array.isArray(a.v)?a.v.find(x=>x.c===c&&x.k===L.k&&x.t>=t0&&x.t<t1&&x.t<=T)||null:null;}
+function asmSiVote(a,L,c,T){const v=asmSiOf(a,L);if(v===null)return null;const t=Math.max(asmT0(c),Number(a.sit)||0);return t<=T&&t<asmT0(c+1)?{v,t}:null;}
+const asmAwayAt=(n,T)=>{const w=n&&n.away;return !!(w&&typeof w.a==='number'&&typeof w.b==='number'&&T>=w.a&&T<w.b);};
+function asmSeatVote(r,L,c,recs,T){
+  const a=asmA(r.n),t0=asmT0(c),t1=asmT0(c+1),Tm=Math.min(T,t1-1),own=asmOwnVote(a,L,c,T);
+  if(own)return {v:own.v,t:own.t,x:own.x,vb:''};
+  const px=a&&a.px;
+  if(px&&typeof px.u==='string'&&px.u!==r.id){const f=recs.find(x=>x.id===px.u);
+    if(f&&asmMemberAt(f.n,Tm)){const fa=asmA(f.n),fv=asmOwnVote(fa,L,c,T)||asmSiVote(fa,L,c,T);
+      if(fv){const t=Math.max(fv.t,Number(px.t)||0);if(t<=T&&t<t1)return {v:fv.v,t,vb:'p',pf:f.id};}}}
+  const sv=asmSiVote(a,L,c,T);if(sv)return {v:sv.v,t:sv.t,vb:'s'};
+  if(asmAwayAt(r.n,Tm))return {v:0,t:Math.max(t0,r.n.away.a),vb:'h'};
+  return null;
+}
 function asmTally(L,c,recs,T,D){
   const t0=asmT0(c),t1=asmT0(c+1),Tm=Math.min(T,t1-1),rows=[],sw=asmSways(recs,L,c);let y=0,no=0,shown=0;
-  for(const r of recs){if(!asmMemberAt(r.n,Tm))continue;const a=asmA(r.n),v=a&&a.v?a.v.find(x=>x.c===c&&x.k===L.k&&x.t>=t0&&x.t<t1&&x.t<=T):null;
+  for(const r of recs){if(!asmMemberAt(r.n,Tm))continue;const v=asmSeatVote(r,L,c,recs,T);
     const del=!!(D&&D.id===r.id),w=del?asmDW(D.k):1,row={id:r.id,n:r.n,me:!!r.me,v:v?v.v:0,t:v?v.t:0,w,del};if(v&&v.x)row.x=asmClean(v.x,ASM_WHY);
+    if(v&&v.vb){row.vb=v.vb;if(v.pf)row.pf=v.pf;}
     rows.push(row);if(v){if(v.v>0)y+=w;else if(v.v<0)no+=w;}}
   for(const x of NPC_NATIONS){if(x.founded&&x.founded>t0)continue;let nv=asmNpcVote(x,L,c);const s=sw.get(x.id);if(s&&s.t<nv.t)nv={...nv,v:s.v};const on=nv.t<=T;if(on)shown++;rows.push({id:x.id,n:x,npc:true,v:on?nv.v:null,t:nv.t,w:ASM_NPC_W,...(s&&s.ex&&s.t<nv.t?{sw:s.by}:{})});if(on){if(nv.v>0)y+=ASM_NPC_W;else if(nv.v<0)no+=ASM_NPC_W;}}
   y=Math.round(y*100)/100;no=Math.round(no*100)/100;
@@ -342,7 +402,7 @@ function asmBookMax(c){let p=false;try{p=!!asmBookPlus(c);}catch(e){p=false;}ret
    takes its resolution out (r). A finished cycle's lock keeps the book as it left it (bk) and what went (bx). */
 function asmBookStep(bk,L){
   let b=Array.isArray(bk)?bk.slice():[];const bx=[];
-  if(!L||!L.f||!L.ok||!L.k||asmTg(L.cat)||ASM_CATS[L.cat]?.story)return {bk:b,bx};
+  if(!L||!L.f||!L.ok||!L.k||asmTg(L.cat)||asmRd(L.cat)||ASM_CATS[L.cat]?.story)return {bk:b,bx};
   if(L.rp){const i=b.findIndex(e=>e.k===L.rp);if(i>=0){bx.push({k:b[i].k,ti:b[i].ti,w:'r'});b.splice(i,1);}return {bk:b,bx};}
   for(const e of b)if(e.cat===L.cat)bx.push({k:e.k,ti:e.ti,w:'s'});
   b=b.filter(e=>e.cat!==L.cat);

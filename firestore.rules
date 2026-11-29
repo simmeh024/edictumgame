@@ -626,6 +626,12 @@ service cloud.firestore {
       allow read: if true;
       allow write: if false;
     }
+    // regionIdentity/{region}: the motto, banner and day its Assembly voted for (functions/civic.js, identityOf); every
+    // visitor reads it, only the server writes it.
+    match /regionIdentity/{reg} {
+      allow read: if true;
+      allow write: if false;
+    }
     // papers/{region}_{edition}: an edition as it went to press, so it reads the same however the records change
     // later. The game works an edition out from the records; the first player of that region to read it at least an
     // hour after it closed files it, once, within a week. Nobody changes one; a moderator deletes one to have it

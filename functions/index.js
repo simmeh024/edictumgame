@@ -385,7 +385,7 @@ async function forget(uid) {
   const writer = db.bulkWriter();
   DATA.regions.forEach(r => writer.delete(db.doc('assemblyRegions/' + r.id + '/actors/' + uid)));
   proposals.docs.concat(votes.docs).forEach(s => writer.delete(s.ref));
-  for (const q of books) for (const s of q.docs) writer.update(s.ref, new FieldPath('vm', uid), FieldValue.delete(), new FieldPath('vx', uid), FieldValue.delete(), 'vu', FieldValue.arrayRemove(uid));
+  for (const q of books) for (const s of q.docs) writer.update(s.ref, new FieldPath('vm', uid), FieldValue.delete(), new FieldPath('vx', uid), FieldValue.delete(), new FieldPath('vb', uid), FieldValue.delete(), 'vu', FieldValue.arrayRemove(uid));
   await writer.close();
   /* the World Assembly Council (functions/council.js): its seat record, its pacing, its name on the agenda */
   await wacForget(db, uid);
