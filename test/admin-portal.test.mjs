@@ -38,7 +38,7 @@ vm.runInContext([
   grab(/const admRepThing=[^\n]*\n/, 'admRepThing'),
   grab(/const admDaysWord=[^\n]*\n/, 'admDaysWord'),
   grab(/const admReportWhy=[^\n]*\n/, 'admReportWhy'),
-  fn('admReports'), fn('admCases'), fn('triRows'),
+  fn('admReports'), fn('admCases'), fn('triRows'), fn('admiWaiting'),
   'this.admReports=admReports;this.admCases=admCases;this.triRows=triRows;this.admDaysWord=admDaysWord;this.admReportWhy=admReportWhy;this.S=S;this.ADM=ADM;this.ADMH=ADMH;this.BGA=BGA;this.AW=AW;this.ADMR=ADMR;this.ABN=ABN;',
 ].join('\n'), ctx);
 const { admReports, admCases, triRows, admDaysWord, admReportWhy } = ctx;
@@ -92,14 +92,18 @@ test('a moderator sees the actions that are theirs, and not the rest', () => {
 
 test('Needs attention gathers every queue, the longest waiting first', () => {
   ctx.ADM.d = { reports: [ticket('r1', 'u1', 2 * 3600000)] };
-  ctx.ADMH.d = { open: [{ id: 't1', topic: 'I cannot sign in', w: 's', lt: now - 5 * 3600000 }, { id: 't2', topic: 'waiting on the player', w: 'p', lt: now - 9 * 3600000 }] };
+  ctx.ADMH.d = { open: [{ id: 't1', topic: 'I cannot sign in', w: 's', lt: now - 5 * 3600000 }, { id: 't2', topic: 'waiting on the player', w: 'p', lt: now - 9 * 3600000 }],
+    /* email to support@ and privacy@ (the Inbox): only what waits on the team */
+    mail: [{ id: 'm1', box: 'privacy', subj: 'Delete my data', name: 'Ana', email: 'ana@example.org', st: 'open', lt: now - 6 * 3600000 },
+      { id: 'm2', box: 'support', subj: 'answered', email: 'bo@example.org', st: 'open', w: 'p', lt: now - 8 * 3600000 }, { id: 'm3', box: 'support', subj: 'done', email: 'cy@example.org', st: 'closed', lt: now - 30 * 3600000 }] };
   ctx.BGA.list = [{ id: 'b1', ti: 'The map will not draw', st: 'new', t: now - 3600000 }, { id: 'b2', ti: 'old news', st: 'fixed', t: now - 99 * 3600000 }];
   ctx.AW.a = { alerts: [{ id: 'a1', ti: 'A nation grew tenfold', x: 'Aldara', t: now - 4 * 3600000, seen: false }, { id: 'a2', ti: 'seen already', t: now - 50 * 3600000, seen: true }] };
   ctx.ABN.d = { waiting: [{ id: 'n1', kind: 'threat', nm: 'Envoyland', name: 'Tallowmere', target: 'u9', x: 'a threat in a letter', t: now - 7 * 3600000 }],
     recent: [{ id: 'n0', kind: 'broken', nm: 'Envoyland', name: 'Wyke', x: 'handled', t: now - 90 * 3600000, state: 'done' }] };
   const rows = triRows();
-  assert.equal(rows.map(r => r.k).join(' '), 'ambnote help alert report bug', 'oldest first, and only what is still waiting');
-  assert.equal(rows.length, 5, 'a ticket waiting on the player, a fixed bug, a seen alert and a handled note are not waiting on the staff');
+  assert.equal(rows.map(r => r.k).join(' '), 'ambnote privacy help alert report bug', 'oldest first, and only what is still waiting');
+  assert.equal(rows[1].ti, 'Delete my data'); assert.match(rows[1].x, /Ana · ana@example.org/, 'an email shows its subject and sender');
+  assert.equal(rows.length, 6, 'a ticket or email waiting on the player, a closed email, a fixed bug, a seen alert and a handled note are not waiting on the staff');
   assert.match(rows[0].x, /Threat . from Envoyland/, 'a note says what kind it is and which ambassador sent it');
 });
 
