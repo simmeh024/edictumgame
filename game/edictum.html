@@ -116438,6 +116438,9 @@ const dlFull=(n,now)=>dlTerms(n).some(x=>((x.e||now)-x.t)>=DL_EMERITUS);
 function dlResLevel(n){const k=dlTerms(n).length;return k>=DL_RES_LV[2]?3:k>=DL_RES_LV[1]?2:k>=DL_RES_LV[0]?1:0;}
 /* the start of the term in hand: the last time the Assembly's list of Delegates put this nation in the chair */
 function dlTermStart(){const dh=S.civic&&Array.isArray(S.civic.dh)?S.civic.dh:[],me=myId();const L=dh[dh.length-1];return L&&L.u===me?(L.f?0:L.t):0;}
+/* the browser tests' window into the Delegate's perks (EDICTUM_PROBE.DLG): a test player the computer nations put in the
+   chair is paid the stipend on its first save of a day and has cheaper embassies, and a test that counts either must know */
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.DLG=()=>({asmIamDel,dlPayNow,dlDay,DL_EMB});}catch(e){}
 NORM_HOOKS.push((n,d)=>{
   const tm=v=>typeof v==='number'&&isFinite(v)&&v>0;
   if(d&&Array.isArray(d.dlh)){const a=d.dlh.filter(x=>x&&tm(x.t)&&typeof x.r==='string'&&REG_BY_ID[x.r]).slice(-60).map(x=>Object.assign({t:x.t,r:x.r},tm(x.e)&&x.e>=x.t?{e:x.e}:{}));if(a.length)n.dlh=a;}
