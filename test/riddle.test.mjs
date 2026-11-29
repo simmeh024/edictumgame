@@ -50,7 +50,7 @@ test('every region gets riddles with exactly one answer, counted from a computer
 });
 
 test('the Dispatch prints it, the map panel takes a guess, and the first ten earn the Sharp-Eyed', () => {
-  assert.match(html, /\['view','riddle','wx','figs','stars','fix'\]\.includes\(S\.dspSide\)/);
+  assert.match(html, /\['view','riddle','forge','wx','figs','stars','fix'\]\.includes\(S\.dspSide\)/);
   assert.match(html, /boxes\.splice\(1,0,\['riddle','Riddle',box\('riddle','Riddle of the week'/);
   assert.match(html, /'t-sharp':\{k:'title',n:'the Sharp-Eyed',src:'ach'\}/);
   assert.match(html, /achDef\('press','rdl-top','s','Sharp-Eyed',[^\n]+u:'t-sharp'/);
