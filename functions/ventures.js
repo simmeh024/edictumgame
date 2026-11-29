@@ -4,7 +4,7 @@ import { eligibility, refuse, nationJSON } from './eligibility.js';
 import { NPC, npcAffinity } from './alliances.js';
 import { JV_KINDS, JV_HOURS, JV_MAX, JV_ANSWER, JV_NOTICE, JV_KEEP, JV_OLD, JV_NPC_MIN, JV_ID, JV_DOC, jvLive, jvWaiting, jvHolds, jvVoid, jvRoute } from './venture-rules.js';
 
-/* Joint ventures between two neighbouring nations, written only here (civic ops jv*; functions/venture-rules.js holds the
+/* Joint ventures between two neighbouring nations (by land, or across the water for a sea tunnel), written only here (civic ops jv*; functions/venture-rules.js holds the
    data's shape and the rules). A Registered Nation proposes one to a nation of its region: a player accepts or declines
    it within two days, and a computer nation answers at once by its affinity. Each side's half is taken by its own save
    and listed in its record (jvp), where this reads it: jvOffer files what the proposer's saved record holds, and jvAnswer
@@ -19,7 +19,7 @@ const nameOf = n => (n && typeof n.name === 'string' && n.name.slice(0, 80)) || 
 const paid = n => Array.isArray(n && n.jvp) ? n.jvp.filter(x => x && typeof x === 'object') : [];
 /* at war: a war declared later than any peace either side made (the record keeps both, for players and computer nations) */
 const atWar = (rec, id) => { const w = Number(rec?.wars?.[id]?.t) || 0, p = Number(rec?.peace?.[id]) || 0; return w > 0 && w > p; };
-export const JV_WORD = { road: 'border road', rail: 'border railway', bridge: 'toll bridge' };
+export const JV_WORD = { road: 'border road', rail: 'border railway', bridge: 'toll bridge', tunnel: 'sea tunnel' };
 
 /* every venture a nation is party to, read in the transaction */
 async function partyTo(tx, db, id) {

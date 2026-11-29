@@ -224,6 +224,34 @@ test('a bridge crosses land or water between owned hexes at most three steps apa
  assert.ok(ctx.types.bridge.cost.iron>=15&&ctx.types.bridge.mins>=120);
 });
 
+test('a sea tunnel runs under at most six hexes of water between owned land, and works while both ends are held',()=>{
+ const {ctx,world,cell}=fixture();ctx.hexDist=ctx.hexDist||((a,b)=>{const W=24,aq=a%W,ar=(a-aq)/W,bq=b%W,br=(b-bq)/W,dq=aq-bq,dr=ar-br;return (Math.abs(dq)+Math.abs(dr)+Math.abs(dq+dr))/2;});
+ ctx.cityState=()=>({byCell:new Map()});
+ const a=cell(4,4),b=cell(11,4),T=ctx.MAP.T;
+ assert.equal(ctx.mpTunnelPath(world,0,a,b),null,'no water between them, no tunnel');
+ for(let q=5;q<=10;q++)for(let r=0;r<9;r++){T[cell(q,r)]=0;world.owner[cell(q,r)]=-1;}
+ const p=ctx.mpTunnelPath(world,0,a,b);assert.deepEqual([p[0],p.at(-1),p.length],[a,b,8],'six hexes under water');
+ assert.ok(p.slice(1,-1).every(c=>T[c]<2),'under water the whole way');
+ const pv=ctx.mpRoutePreview(world,'tunnel',a,b);assert.equal(pv.steps,7,'neither end needs a city');
+ assert.deepEqual({...pv.cost},Object.fromEntries(Object.entries(ctx.types.tunnel.cost).map(([r,v])=>[r,v*7])));
+ assert.ok(ctx.types.tunnel.cost.iron>ctx.types.bridge.cost.iron*2&&ctx.types.tunnel.mins>ctx.types.bridge.mins,'very expensive, and slow');
+ assert.ok(ctx.types.tunnel.bonus>ctx.types.rail.bonus,'the best of any connection');
+ /* seven hexes of water is too far, and a tunnel does not surface half way */
+ const b7=cell(12,4);for(let r=0;r<9;r++){T[cell(11,r)]=0;world.owner[cell(11,r)]=-1;}
+ assert.equal(ctx.mpTunnelPath(world,0,a,b7),null);assert.match(ctx.mpRoutePreview(world,'tunnel',a,b7).why,/at most 6 hexes of water/);
+ for(let r=0;r<9;r++){T[cell(11,r)]=2;world.owner[cell(11,r)]=0;}
+ for(let r=0;r<9;r++){T[cell(8,r)]=2;world.owner[cell(8,r)]=0;}
+ assert.equal(ctx.mpTunnelPath(world,0,a,b),null,'a tunnel does not surface half way');
+ assert.match(ctx.mpRoutePreview(world,'tunnel',a,b).why,/under water the whole way/);
+ for(let r=0;r<9;r++){T[cell(8,r)]=0;world.owner[cell(8,r)]=-1;}
+ const r={...route(ctx,p,'tunnel'),t:NOW-3*DAY};r.d=r.t+(p.length-1)*ctx.types.tunnel.mins*60000;assert.ok(ctx.mpRouteShape(r));
+ assert.equal(ctx.mpRouteShape({...r,path:[a,cell(5,4),cell(6,4),cell(7,4),cell(8,4),cell(9,4),cell(10,4),cell(11,4),cell(12,4)],b:cell(12,4)}),null,'longer than six under water');
+ assert.equal(ctx.mpRouteShape({...r,path:[a,cell(5,4)],b:cell(5,4),d:r.t+ctx.types.tunnel.mins*60000}),null,'a tunnel crosses some water');
+ const byCell=new Map();assert.equal(ctx.mpRouteStatus(r,world,0,byCell),'Active');assert.deepEqual([...ctx.mpLiveCells(r,world,0)],[a,b]);
+ T[cell(7,4)]=2;world.owner[cell(7,4)]=1;assert.equal(ctx.mpRouteStatus(r,world,0,byCell),'Active','what rises over it does not matter');
+ world.owner[b]=1;assert.equal(ctx.mpRouteStatus(r,world,0,byCell),'Connection cut');assert.deepEqual([...ctx.mpLiveCells(r,world,0)],[]);
+});
+
 test('shipping connections reach ten steps while harbour expansion keeps its longer reach',()=>{
  const {ctx,world,cell}=fixture(),a=cell(1,4),ten=cell(11,4),eleven=cell(12,4);ctx.MAP.T.fill(0);for(const c of [a,ten,eleven])ctx.MAP.T[c]=2;
  const port=city(a,{done:['harbour']});ctx.cityState=()=>({byCell:new Map([[a,port]])});
