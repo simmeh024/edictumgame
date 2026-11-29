@@ -206,6 +206,21 @@ test('an address that belongs to a player names their nation', async () => {
   const t = await ticket(r.id); assert.equal(t.pu, pl.uid); assert.equal(t.pn, 'Republic of Mail');
 });
 
+test('without a key of its own the inbox reads mail with the Letters by post key', async () => {
+  await db.doc('authConfig/mailIn').set({ secret: SECRET, api: base });
+  await db.doc('authConfig/mail').set({ key: KEY });   // the stand-in knows this key; nothing is sent in this test
+  try {
+    const r = await deliver(email({ from: 'shared@example.org', text: 'Read with the other key' }));
+    assert.equal(r.how, 'new');
+    const st = await call(admin, { op: 'mailIn' });
+    assert.equal(st.on, true); assert.equal(st.shared, true);
+  } finally {
+    await db.doc('authConfig/mail').delete();
+    await db.doc('authConfig/mailIn').set({ key: KEY, secret: SECRET, api: base });
+  }
+  assert.equal((await call(admin, { op: 'mailIn' })).shared, false);
+});
+
 test('without the set-up the webhook says so, and nobody but an admin reaches the inbox', async () => {
   const pl = await account(null);
   await assert.rejects(call(pl, { op: 'mailIn' }), e => e.status === 'PERMISSION_DENIED');

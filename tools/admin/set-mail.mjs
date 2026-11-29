@@ -14,10 +14,11 @@
 //   GOOGLE_APPLICATION_CREDENTIALS=... node set-mail.mjs --inbound
 //   GOOGLE_APPLICATION_CREDENTIALS=... node set-mail.mjs --inbound --off
 //
-// asks for a Resend API key with Full access (reading received mail needs it; or RESEND_INBOUND_KEY) and the webhook's
-// signing secret, whsec_… (or RESEND_WEBHOOK_SECRET), and keeps both at authConfig/mailIn.
+// asks for the webhook's signing secret, whsec_… (or RESEND_WEBHOOK_SECRET), and a Resend API key with Full access
+// (reading received mail needs it; or RESEND_INBOUND_KEY). Enter, or RESEND_INBOUND_KEY='', reads mail with the Letters
+// by post key instead, which works when that key has Full access. Both are kept at authConfig/mailIn.
 import { initializeApp, applicationDefault } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
+import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { createInterface } from 'node:readline/promises';
 import { Writable } from 'node:stream';
 
@@ -44,12 +45,16 @@ try {
   if (inbound) {
     const ref = db.doc('authConfig/mailIn');
     if (off) { await ref.delete(); console.log('The support inbox is switched off: email to support@ and privacy@ is no longer filed. Tickets already filed stay.'); process.exit(0); }
-    const key = (process.env.RESEND_INBOUND_KEY || '').trim() || await hidden('Resend API key with Full access (not shown): ');
-    if (!/^re_[\w-]{10,}$/.test(key)) { console.error('That does not look like a Resend API key (it starts with re_).'); process.exit(2); }
     const whsec = (process.env.RESEND_WEBHOOK_SECRET || '').trim() || await hidden('The webhook\'s signing secret, whsec_… (not shown): ');
     if (!/^whsec_[A-Za-z0-9+/=]{16,}$/.test(whsec)) { console.error('That does not look like a webhook signing secret (it starts with whsec_).'); process.exit(2); }
-    await db.doc('authConfig/mailIn').set({ key, secret: whsec, at: Date.now() }, { merge: true });
-    console.log('The support inbox is set up. Email to support@ and privacy@ now opens tickets on the admin portal\'s Inbox page.');
+    /* a key of its own only when the Letters by post key has sending access alone: Enter keeps using that one */
+    const key = process.env.RESEND_INBOUND_KEY !== undefined ? process.env.RESEND_INBOUND_KEY.trim()
+      : await hidden('A Resend API key with Full access, or Enter to use the Letters by post key (not shown): ');
+    if (key && !/^re_[\w-]{10,}$/.test(key)) { console.error('That does not look like a Resend API key (it starts with re_).'); process.exit(2); }
+    const out = await db.doc('authConfig/mail').get();
+    if (!key && !(out.exists && out.get('key'))) { console.error('Letters by post have no key yet either: give a Resend API key with Full access.'); process.exit(2); }
+    await db.doc('authConfig/mailIn').set({ secret: whsec, key: key || FieldValue.delete(), at: Date.now() }, { merge: true });
+    console.log('The support inbox is set up' + (key ? '' : ', reading mail with the Letters by post key (it needs Full access)') + '. Email to support@ and privacy@ now opens tickets on the admin portal\'s Inbox page.');
     process.exit(0);
   }
   const ref = db.doc('authConfig/mail');

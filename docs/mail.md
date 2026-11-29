@@ -88,20 +88,25 @@ sender, blocked senders), `mailInDay/<date>` (the day's counts).
      `support@<id>.resend.app` and `privacy` to `privacy@<id>.resend.app`.
 2. **Webhook.** Resend › Webhooks › Add endpoint: URL `https://edictumgame.com/hooks/mail-in`, event
    `email.received`. Open it and copy the **signing secret** (`whsec_…`).
-3. **API key.** Resend › API Keys › Create: permission **Full access** (reading received mail needs it; the sending
-   key from step 3 above cannot), name it e.g. "Edictum inbox".
-4. **Save both** (never in the repo):
+3. **API key.** Reading received mail needs a key with **Full access**. edictumgame.com's Letters by post key already
+   has it, so the inbox uses that one unless it gets a key of its own. Only if that key has *Sending access* alone:
+   Resend › API Keys › Create, permission Full access, e.g. "Edictum inbox".
+4. **Save the secret** (and the key, if it has one; never in the repo):
 
    ```bash
    cd tools/admin && npm ci
    GOOGLE_APPLICATION_CREDENTIALS=/path/outside/the/repo/key.json node set-mail.mjs --inbound
    ```
 
-   `--inbound --off` switches it off again (filed tickets stay).
+   It asks for the signing secret, then for a key: press Enter to use the Letters by post key. `--inbound --off`
+   switches it off again (filed tickets stay).
+
+Done for edictumgame.com on 29 November 2026 (way A: Namecheap Custom MX `@` → `receive-euw1.forge.rmta.net`,
+priority 9; webhook created), all but step 4.
 5. **Try it**: write to support@edictumgame.com from another address. Within a minute the Inbox page says
    *Receiving mail* and lists it. Reply from there and check the answer arrives, then answer that email.
 
-Until steps 2–4 are done, the Inbox page says *Not receiving mail yet*; replies to players' tickets are emailed
+Until step 4 is done, the Inbox page says *Not receiving mail yet*, and mail waits at Resend; replies to players' tickets are emailed
 either way (they use the sending key from Letters by post). Every received email counts toward Resend's monthly quota.
 
 ## Tests

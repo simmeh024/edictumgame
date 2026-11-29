@@ -21,9 +21,10 @@
    bounces and mailing lists, senders an admin blocked (mailIn/b_<sha256 of the address> {e, t, by}), more than
    PER_SENDER new tickets a day from one address (mailIn/s_<sha256> {d, n}) or PER_DAY from everyone.
 
-   authConfig/mailIn {key, secret, api?}: a Resend API key with full access (reading received mail needs it; the
-   sending key in authConfig/mail cannot) and the webhook's signing secret (whsec_…), set with
-   tools/admin/set-mail.mjs --inbound. `api` replaces Resend's address in the emulators only (the tests' stand-in). */
+   authConfig/mailIn {secret, key?, api?}: the webhook's signing secret (whsec_…) and, if the Letters by post key in
+   authConfig/mail has only sending access, a Resend API key with full access (reading received mail needs it), set
+   with tools/admin/set-mail.mjs --inbound. `api` replaces Resend's address in the emulators only (the tests'
+   stand-in). */
 import crypto from 'node:crypto';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
@@ -177,12 +178,16 @@ export function privacyDue(t, days = MAIL_IN.PRIVACY_DAYS) {
 const dayKey = t => new Date(t).toISOString().slice(0, 10);
 
 /* ───────── Resend ───────── */
+/* the inbound key, or else the Letters by post key (authConfig/mail), which also reads received mail when it has full
+   access, as edictumgame.com's does */
 export async function mailInConfig(db) {
-  const s = await db.doc('authConfig/mailIn').get();
-  return { key: s.exists ? s.get('key') || '' : '', secret: s.exists ? s.get('secret') || '' : '', api: emulated() && s.exists && s.get('api') || 'https://api.resend.com' };
+  const [s, out] = await db.getAll(db.doc('authConfig/mailIn'), db.doc('authConfig/mail'));
+  const own = s.exists ? s.get('key') || '' : '';
+  return { key: own || (out.exists ? out.get('key') || '' : ''), shared: !own, secret: s.exists ? s.get('secret') || '' : '',
+    api: emulated() && s.exists && s.get('api') || 'https://api.resend.com' };
 }
 async function resend(cfg, path) {
-  if (!cfg.key) throw Object.assign(new Error('Receiving mail is not set up: authConfig/mailIn has no API key.'), { code: 'mail_in_off' });
+  if (!cfg.key) throw Object.assign(new Error('Receiving mail is not set up: there is no Resend API key in authConfig/mailIn or authConfig/mail.'), { code: 'mail_in_off' });
   const r = await fetch(cfg.api + path, { headers: { authorization: 'Bearer ' + cfg.key } });
   if (!r.ok) throw Object.assign(new Error('Resend answered HTTP ' + r.status + ' for ' + path.split('?')[0] + ': ' + (await r.text()).slice(0, 200)), { code: 'mail_in_api', status: r.status });
   const b = await r.json();
@@ -359,7 +364,7 @@ export async function mailInAdmin(db, actor, d) {
   const refs = Array.from({ length: 7 }, (_, i) => db.doc('mailInDay/' + dayKey(now - i * DAY)));
   for (const s of await db.getAll(...refs)) if (s.exists) days.push({ d: s.id, ...Object.fromEntries(Object.entries(s.data()).filter(([, v]) => typeof v === 'number')) });
   const bq = await db.collection('mailIn').where('e', '>', '').limit(100).get();
-  return { on: !!(cfg.key && cfg.secret), key: !!cfg.key, secret: !!cfg.secret, days,
+  return { on: !!(cfg.key && cfg.secret), key: !!cfg.key, shared: !!cfg.key && cfg.shared, secret: !!cfg.secret, days,
     blocked: bq.docs.filter(x => x.id.startsWith('b_')).map(x => ({ e: x.get('e'), t: +x.get('t') || 0 })).sort((a, b) => b.t - a.t) };
 }
 
