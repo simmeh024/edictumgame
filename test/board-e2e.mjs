@@ -20,13 +20,19 @@ const go = (p, v) => p.evaluate(v => document.querySelector(`.nav [data-v="${v}"
 check('the Community Board sits under News and people', /Community Board/.test(await text(B, '.side .nav-grp[data-g="news"] .nav-g')));
 await go(B, 'community');
 await B.waitForSelector('.cb-reg');
-const regs = await B.$$eval('.cb-reg:not([data-reg="chancery"]):not([data-reg="latest"])', l => l.map(s => ({ reg: s.dataset.reg, mine: s.classList.contains('mine'), open: s.querySelector('.cb-reg-tg').getAttribute('aria-expanded') === 'true' })));
+const regs = await B.$$eval('.cb-reg:not([data-reg="chancery"]):not([data-reg="latest"]):not([data-reg="general"])', l => l.map(s => ({ reg: s.dataset.reg, mine: s.classList.contains('mine'), open: s.querySelector('.cb-reg-tg').getAttribute('aria-expanded') === 'true' })));
 const home = await B.evaluate(() => G.S.nation.reg);
 check('Latest on every board comes first', await B.$eval('.cb-reg', s => s.dataset.reg) === 'latest');
 check('then the own region, highlighted and open', regs[0].reg === home && regs[0].mine && regs[0].open, JSON.stringify(regs[0]));
 check('any other board with topics is collapsed', regs.slice(1).every(r => !r.mine && !r.open), JSON.stringify(regs));
+// General discussion (2026-11-29): one board that is no region's, right under the own region and open to begin with
+const order = await B.$$eval('.cb-regs > .cb-reg', l => l.map(s => s.dataset.reg));
+check('General discussion comes right after the own region', order[0] === home && order[1] === 'general', JSON.stringify(order));
+check('it is open to begin with, says what it is for and that it is every region’s', await until(async () => await B.$eval('[data-act="cb-tg"][data-reg="general"]', b => b.getAttribute('aria-expanded')) === 'true'
+  && /every region/i.test(await text(B, '.cb-reg[data-reg="general"] .cb-reg-h')) && /belongs to all of Edictum/.test(await text(B, '.cb-reg[data-reg="general"]'))));
 const empties = await B.$$eval('#cb-goreg option', l => l.map(o => o.value));
 check('the boards with no topics wait behind a picker', empties.length > 3 && !empties.includes(home), empties.length);
+check('General discussion is not in the picker of empty regions', !empties.includes('general'));
 // a board with no player's topics: empty, or holding only the debate the Assembly opened for its resolution at the vote
 check('an empty board says so, or holds only the Assembly’s debate', await until(async () => { const t = await text(B, '.cb-reg.mine'); return /No topics yet/.test(t) || ((await B.$$('.cb-reg.mine .cb-row-m')).length === 1 && /Resolution No\. \d+/.test(t)); }));
 
@@ -104,7 +110,7 @@ check('the board counts are back to nothing', await until(async () => /0 topics/
 await A.click('.side-who .adm-pill'); await A.click('.adm-nav [data-v="admin-board"]');
 await A.waitForSelector('#cba-f');
 const picked = await A.$$eval('[name="cba-reg"]', l => l.filter(i => i.checked).map(i => i.value));
-check('every open region is chosen to begin with', picked.includes(home) && picked.includes(far) && picked.length >= 2, picked.join());
+check('every open region and General discussion are chosen to begin with', picked.includes(home) && picked.includes(far) && picked.includes('general') && picked.length >= 3, picked.join());
 check('players never see the portal page', !(await B.$('.adm-nav [data-v="admin-board"]')));
 await A.click('[data-act="cba-pick"][data-v="none"]');
 check('choosing no board leaves nothing to post', await A.$eval('#cba-go', b => b.disabled && /Choose a board/.test(b.textContent)));
@@ -292,4 +298,42 @@ check('the refused reply keeps its words and its picture', await B.$eval('#cb-r-
 await B.click('[data-act="cb-pic-no"][data-for="cb-r-x"]'); await unpace(uidB);
 await clickPast(B, '#cb-rf button[type="submit"]');
 check('without the picture the words post', await until(async () => /One picture too many today\./.test(await text(B, '.cb-reps'))), await toasts(B));
+
+// ── General discussion: any Registered Nation opens a topic there, every nation reads and answers it, staff move topics
+// to it and from it ──
+await unpace(uidB); await unpace(uidC);
+await go(C, 'community'); if (await C.$('[data-act="cb-back"]')) await C.click('[data-act="cb-back"]');
+await C.waitForSelector('[data-act="cb-new"][data-reg="general"]'); await C.click('[data-act="cb-new"][data-reg="general"]');
+check('General discussion’s New topic button chooses it', await C.$eval('#cb-f-reg', s => s.value) === 'general');
+check('the form offers it first', await C.$eval('#cb-f-reg', s => s.options[0].value === 'general' && /General discussion/.test(s.options[0].textContent)));
+await C.fill('#cb-f-ti', 'Hello from every corner'); await C.fill('#cb-f-x', 'Where is everyone from?'); await clickPast(C, '#cb-nf button[type="submit"]');
+check('the topic is posted on General discussion and opens', await until(async () => /Hello from every corner/.test(await text(C, '.cb-post .cb-ti')) && /General discussion/.test(await text(C, '.cb-back')) && /^#community\/general\/[A-Za-z0-9]{20}$/.test(await C.evaluate(() => location.hash))), await C.evaluate(() => location.hash));
+const genT = await C.evaluate(() => location.hash.split('/').pop());
+await go(B, 'community'); if (await B.$('[data-act="cb-back"]')) await B.click('[data-act="cb-back"]');
+await B.waitForSelector('.cb-reg[data-reg="general"]');
+if (await B.$eval('[data-act="cb-tg"][data-reg="general"]', b => b.getAttribute('aria-expanded')) !== 'true') await B.click('[data-act="cb-tg"][data-reg="general"]');
+check('another nation finds it on General discussion', await until(async () => /Hello from every corner/.test(await text(B, '.cb-reg[data-reg="general"]'))));
+check('the board counts it', /1 topic/.test(await text(B, '.cb-reg[data-reg="general"] .cb-reg-c')));
+check('Latest on every board lists it under General discussion', await until(async () => /General discussion[\s\S]*Readerland|Hello from every corner[\s\S]*General discussion/.test(await text(B, '.cb-lt'))), (await text(B, '.cb-lt')).slice(0, 300));
+await B.click(`.cb-reg[data-reg="general"] [data-act="cb-topic"][data-t="${genT}"]`);
+await B.waitForSelector('#cb-r-x'); await B.fill('#cb-r-x', 'From the far north.'); await clickPast(B, '#cb-rf button[type="submit"]');
+check('a reply there reaches the author', await until(async () => /From the far north\./.test(await text(C, '.cb-reps'))));
+// the guest reads it too
+await go(G, 'community'); await G.waitForSelector('.cb-reg[data-reg="general"]');
+if (await G.$eval('[data-act="cb-tg"][data-reg="general"]', b => b.getAttribute('aria-expanded')) !== 'true') await G.click('[data-act="cb-tg"][data-reg="general"]');
+check('a guest reads General discussion', await until(async () => /Hello from every corner/.test(await text(G, '.cb-reg[data-reg="general"]'))));
+// the admin moves it to a region's board, and back
+await go(A, 'community'); if (await A.$('[data-act="cb-back"]')) await A.click('[data-act="cb-back"]');
+await A.waitForSelector('.cb-reg[data-reg="general"]');
+if (await A.$eval('[data-act="cb-tg"][data-reg="general"]', b => b.getAttribute('aria-expanded')) !== 'true') await A.click('[data-act="cb-tg"][data-reg="general"]');
+await until(async () => !!(await A.$(`.cb-reg[data-reg="general"] [data-act="cb-topic"][data-t="${genT}"]`)));
+await A.click(`.cb-reg[data-reg="general"] [data-act="cb-topic"][data-t="${genT}"]`);
+await A.waitForSelector('.cb-post [data-act="cb-move"]'); await A.click('.cb-post [data-act="cb-move"]');
+check('Move… offers the regions, not the board it is on', await A.$$eval('#cb-move-to option', l => !l.some(o => o.value === 'general') && l.length > 3));
+await A.selectOption('#cb-move-to', far); await A.click('[data-act="cb-move-yes"]');
+check('the topic moves to the region with its reply', await until(async () => A.evaluate(f => location.hash.startsWith('#community/' + f + '/'), far)) && await until(async () => /From the far north\./.test(await text(A, '.cb-reps'))));
+await A.waitForSelector('.cb-post [data-act="cb-move"]'); await A.click('.cb-post [data-act="cb-move"]');
+check('from a region, Move… offers General discussion first', await A.$eval('#cb-move-to', s => s.options[0].value === 'general'));
+await A.selectOption('#cb-move-to', 'general'); await A.click('[data-act="cb-move-yes"]');
+check('and it moves back to General discussion', await until(async () => A.evaluate(() => location.hash.startsWith('#community/general/'))) && await until(async () => /General discussion/.test(await text(A, '.cb-back'))));
 await finish();

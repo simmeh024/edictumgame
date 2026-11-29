@@ -76,6 +76,13 @@ function picOut(tx, db, who, P, id, reg, tid, now) {
    same test for reading it. */
 export const CB_CHANCERY = 'chancery';
 export const chanceryOk = (shop, now = Date.now()) => !!(shop && shop.exists && (shop.get('owns.founder') || (shop.get('vip.until') || 0) > now));
+/* General discussion: one more board that is no region's, for anything that belongs to all of Edictum (asked
+   2026-11-29). Open to everyone, read and written as a region's board is; an admin may post to it from the portal
+   with the regions, and staff may move a topic to it or from it. firestore.rules needs nothing: only the Chancery
+   is closed. */
+export const CB_GENERAL = 'general';
+/* a board's id: a region's, or one of the boards that are no region's */
+export const cbBoardId = (regions, r) => typeof r === 'string' && (regions.has(r) || r === CB_CHANCERY || r === CB_GENERAL);
 async function gate(db, who, reg) {
   if (reg !== CB_CHANCERY || who.admin || who.mod) return;
   if (!chanceryOk(await db.doc('shop/' + who.uid).get())) refuse('cb_chancery', 'The Chancery board is for Chancery Club members and Founding Supporters.');
@@ -102,8 +109,8 @@ function notifyMentions(tx, db, mn, me, reg, tid, rid, ti, x, now) {
     { by: me.a, nm: me.nm, reg, tid, ...(rid ? { rid } : {}), ti: line(ti, CB_TITLE), x: line(x, 160), t: now });
 }
 function where(regions, d) {
-  const reg = typeof d.reg === 'string' && (regions.has(d.reg) || d.reg === CB_CHANCERY) ? d.reg : '';
-  if (!reg) throw new HttpsError('invalid-argument', 'Choose a region.');
+  const reg = cbBoardId(regions, d.reg) ? d.reg : '';
+  if (!reg) throw new HttpsError('invalid-argument', 'Choose a board.');
   return reg;
 }
 /* the author as readers see them, from the saved nation and the server's own records. Beside it, not stored on the
@@ -282,7 +289,7 @@ export async function cbReply(db, who, d, regions) {
    two writes a board and the audit entry, far below Firestore's 500. */
 export async function cbPost(db, who, d, regions) {
   if (!who.admin) throw new HttpsError('permission-denied', 'Only admins can post to several boards at once.');
-  const regs = [...new Set(Array.isArray(d.regs) ? d.regs.filter(r => typeof r === 'string' && regions.has(r)) : [])];
+  const regs = [...new Set(Array.isArray(d.regs) ? d.regs.filter(r => typeof r === 'string' && (regions.has(r) || r === CB_GENERAL)) : [])];
   const ti = line(d.ti, CB_TITLE), x = body(d.x, CB_TEXT), tg = CB_TAGS.includes(d.tg) ? d.tg : 'general';
   if (!regs.length) throw new HttpsError('invalid-argument', 'Choose at least one board.');
   if (ti.length < 3) throw new HttpsError('invalid-argument', 'Give the topic a title of at least three characters.');
@@ -410,10 +417,10 @@ export async function cbMod(db, who, d, regions) {
   });
 }
 
-/* a topic, with its replies, to another region's board under the same ids */
+/* a topic, with its replies, to another region's board, or to General discussion, under the same ids */
 async function cbMove(db, who, reg, tid, d, regions, reason) {
-  const to = typeof d.to === 'string' && regions.has(d.to) && d.to !== reg ? d.to : '';
-  if (!to) throw new HttpsError('invalid-argument', 'Choose another region.');
+  const to = typeof d.to === 'string' && (regions.has(d.to) || d.to === CB_GENERAL) && d.to !== reg ? d.to : '';
+  if (!to) throw new HttpsError('invalid-argument', 'Choose another board.');
   const from = db.doc('cb/' + reg + '/posts/' + tid), dest = db.doc('cb/' + to + '/posts/' + tid), p = await from.get();
   if (!p.exists) refuse('cb_missing', 'This topic is no longer there.');
   const replies = await from.collection('posts').get();

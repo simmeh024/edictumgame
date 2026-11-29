@@ -55,7 +55,7 @@ const fi = n => lt.findIndex(x => x.t.endsWith('Far topic ' + n));
 check('newest first, ten to begin with, each naming its board', lt.length === 10 && fi(1) >= 0 && fi(1) < fi(2) && fi(2) < fi(3) && lt.every(x => x.s.length > 0) && !!(await B.$('.cb-lt .cb-row-rg')), JSON.stringify(lt.map(x => x.t.slice(0, 24))));
 check('More topics shows more', (await B.click('[data-act="cb-lt-more"]'), await until(async () => (await rows(B, '.cb-lt')).length > 10)));
 const secs = await B.$$eval('.cb-regs > .cb-reg', l => l.map(s => s.dataset.reg));
-check('the own region, then the Chancery, then only the boards with topics', secs[0] === home && secs.includes(far) && secs.length <= 4, JSON.stringify(secs));
+check('the own region, then General discussion and the Chancery, then only the boards with topics', secs[0] === home && secs[1] === 'general' && secs.includes(far) && secs.length <= 5, JSON.stringify(secs));
 const empties = await B.$$eval('#cb-goreg option', l => l.map(o => o.value));
 check('the empty boards wait behind a picker', empties.length > 3 && !empties.includes(home) && !empties.includes(far), empties.length);
 await B.selectOption('#cb-goreg', empties[0]); await B.click('[data-act="cb-goreg"]');

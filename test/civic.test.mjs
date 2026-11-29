@@ -317,6 +317,26 @@ test('Community Board: staff pin, lock, hide, move and delete from inside the bo
   assert.deepEqual(new Set(log.docs.map(x=>x.get('action'))),new Set(['board_pin','board_lock','board_hide','board_unhide','board_move','board_delete']));
 });
 
+test('Community Board: General discussion, no region\'s board, takes every nation\'s topics; admins post and move topics there',async()=>{
+  const a=await player(true),b=await player(true,false,'frostmarch'),staff=await player(true);await auth.setCustomUserClaims(staff.uid,{admin:true});
+  const was=(await db.doc('cb/general').get()).data()||{};
+  const t=await civic(a,{op:'cbTopic',reg:'general',ti:'Hello everyone',x:'Where are you all from?'});
+  const topic=(await db.doc('cb/general/posts/'+t.id).get()).data();assert.equal(topic.a,a.uid);assert.equal(topic.rg,'meridian');
+  await civic(b,{op:'cbReply',reg:'general',topic:t.id,x:'Frostmarch.'});
+  assert.equal((await db.doc('cb/general/posts/'+t.id).get()).get('rc'),1);
+  const meta=(await db.doc('cb/general').get()).data();assert.equal(meta.n,(was.n||0)+1);assert.equal(meta.r,(was.r||0)+1);
+  // staff move a topic from it to a region's board and back, replies and all
+  assert.equal((await civic(staff,{op:'cbMod',act:'move',reg:'general',topic:t.id,to:'wildwood'})).reg,'wildwood');
+  assert.equal((await db.doc('cb/general/posts/'+t.id).get()).exists,false);
+  assert.equal((await civic(staff,{op:'cbMod',act:'move',reg:'wildwood',topic:t.id,to:'general'})).reg,'general');
+  assert.equal((await db.doc('cb/general/posts/'+t.id).get()).get('rc'),1);
+  // the portal's topic on several boards may include it
+  const res=await civic(staff,{op:'cbPost',regs:['general','meridian'],ti:'For everyone',x:'Hello',as:'team'});
+  assert.deepEqual(Object.keys(res.ids).sort(),['general','meridian']);
+  assert.equal((await db.doc('cb/general/posts/'+res.ids.general).get()).get('of'),true);
+  await assert.rejects(civic(a,{op:'cbTopic',reg:'generals',ti:'Nowhere',x:'x'}),e=>e.status==='INVALID_ARGUMENT');
+});
+
 test('Community Board: an admin posts one topic on several boards as the Edictum team, which any admin may edit',async()=>{
   const r=await player(true),staff=await player(true),other=await player(true),bare=await sign('signUp',{});
   await Promise.all([staff,other,bare].map(p=>auth.setCustomUserClaims(p.uid,{admin:true})));
