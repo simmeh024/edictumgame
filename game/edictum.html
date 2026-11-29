@@ -36952,11 +36952,21 @@ function asmBoonSum(bk){
   return o;
 }
 function asmBoonSumWords(o){const w=[];if(o.m)w.push(`+${o.m} mood in every city`);if(o.t)w.push(`computer nations ask ${Math.round(o.t*100)}% less in trade`);if(o.r)w.push(`research ${Math.round(o.r*100)}% faster`);return w;}
+/* the Assembly as the city moods read it (the rulebook, the region's day): every city asks, so the state is built once
+   for these records and this minute, as the laurels are (asmMarksNow). Built again for each city (asmState copies every
+   member) it froze the game for minutes on 29 Nov 2026: outside a page's pass the Flock teaser weighs each of a nation's
+   cities by its people, and each weighing drew every city of the region again */
+let asmMoodMemo={c:null,n:null,w:null,m:-1,st:null};
+function asmMoodState(now){
+  const M=asmMoodMemo,mm=Math.floor(now/60000);
+  if(M.st&&M.c===S.civic&&M.n===S.nation&&M.w===S.world&&M.m===mm)return M.st;
+  const st=asmState(now);asmMoodMemo={c:S.civic,n:S.nation,w:S.world,m:mm,st};return st;
+}
 /* the perks a nation of this region has now: a player member's, from the rulebook in force (kept on the memoised state) */
 function asmBoons(id,now){
   try{
     now=now||Date.now();if(!id||!S.civic||S.civic.reg!==REG.id)return null;
-    const st=asmState(now),r=st.recs.find(x=>x.id===id);if(!r||!asmMemberAt(r.n,now))return null;
+    const st=asmMoodState(now),r=st.recs.find(x=>x.id===id);if(!r||!asmMemberAt(r.n,now))return null;
     if(!st._bn)st._bn=asmBoonSum(asmBookAt(st.c,st.L));
     return st._bn;
   }catch(e){return null;}
@@ -36993,7 +37003,7 @@ function asmDayToday(now){
   let v=false;try{const dy=asmIdent(now).dy,d=new Date(now);v=!!(dy&&d.getUTCMonth()+1===dy.m&&d.getUTCDate()===dy.d);}catch(e){}
   asmDayMemo={k,v};return v;
 }
-function asmDayMood(id,now){if(!asmDayToday(now))return 0;try{const st=asmState(now),r=st.recs.find(x=>x.id===id);return r&&asmMemberAt(r.n,now)?ASM_DAY_MOOD:0;}catch(e){return 0;}}
+function asmDayMood(id,now){now=now||Date.now();if(!asmDayToday(now))return 0;try{const st=asmMoodState(now),r=st.recs.find(x=>x.id===id);return r&&asmMemberAt(r.n,now)?ASM_DAY_MOOD:0;}catch(e){return 0;}}
 /* the identity as a card: on the Region page and the Assembly's Rulebook tab */
 function asmIdentHTML(now,full){
   const I=asmIdent(now),bits=[];
@@ -47445,11 +47455,16 @@ const cpKey=ct=>ct.fid+':'+ct.c;
 /* the main territory for calls that pass none, reused while the records are unchanged (for 40 ms at most) */
 let cpTC={t:-1e9,T:null,n:null,w:null};
 function cpTerr(){const t=performance.now();if(!cpTC.T||cpTC.n!==S.nation||cpTC.w!==S.world||t-cpTC.t>40)cpTC={t,T:territory(),n:S.nation,w:S.world};return cpTC.T;}
+/* The same territory, minute and records keep the shares as they are, without drawing every city of the region again
+   (cityState): outside a page's pass (an idle moment, a timer) each call drew them afresh, so a loop over a nation's
+   cities (the Flock teaser's weights, fkCityW) drew the region once per city, minutes on a large nation (29 Nov 2026).
+   The 40 ms count from the end of the work, not its start */
 function cpState(T){
   T=T||cpTerr();const t=performance.now();
   if(cpM.T===T&&t-cpM.t<40)return cpM;
-  const CS=cityState(T),b=Math.floor(Date.now()/60000),docs=T.list.map(x=>x.n);
-  if(cpM.T===T&&cpM.v===CS&&cpM.b===b&&cpM.docs.length===docs.length&&docs.every((d,i)=>d===cpM.docs[i])){cpM.t=t;return cpM;}
+  const b=Math.floor(Date.now()/60000),docs=T.list.map(x=>x.n);
+  if(cpM.T===T&&cpM.b===b&&cpM.docs.length===docs.length&&docs.every((d,i)=>d===cpM.docs[i])){cpM.t=performance.now();return cpM;}
+  const CS=cityState(T);
   const now=b*60000,by=new Map(),nat=new Map(),groups=new Map();
   for(const ct of CS.all){if(!ct.active||!(ct.hi>=0))continue;let g=groups.get(ct.hi);if(!g)groups.set(ct.hi,g=[]);g.push(ct);}
   for(const [hi,list] of groups){
@@ -47461,7 +47476,7 @@ function cpState(T){
     for(const q of ws)by.set(cpKey(q.ct),{sh:urb*q.w/tot,hi,cap:q===own});
     nat.set(hi,{urban:urb*100,cities:list.length,cap:own?urb*own.w/tot:null});
   }
-  cpM={T,v:CS,b,t,docs,by,nat};return cpM;
+  cpM={T,v:CS,b,t:performance.now(),docs,by,nat};return cpM;
 }
 /* a city's population in millions (0 for a city that lies empty) */
 function cpPop(ct,T){const M=cpState(T),e=ct&&M.by.get(cpKey(ct));if(!e)return 0;const x=M.T.list[e.hi];return x&&isFinite(x.pop)?e.sh*x.pop:0;}
@@ -48845,7 +48860,8 @@ NOTIF_SOURCES.push((n,now)=>{
     const t=p.t+30*FK_MIN;if(t>now)continue;out.push({t,k:'flock',kl:'Flock',txt:`You’re trending: ${p.tags[0]}. ${fkK(M.l)} likes on a peep by ${p.a.nm}.`,go:'flock'});}
   return out.slice(-2);
 });
-function fkIdle(f){if(window.requestIdleCallback)requestIdleCallback(f,{timeout:3000});else setTimeout(f,600);}
+/* in one pass (passRun), as a page is drawn: the feed asks the same questions of every city and nation many times over */
+function fkIdle(f){const g=()=>passRun(f,null,[]);if(window.requestIdleCallback)requestIdleCallback(g,{timeout:3000});else setTimeout(g,600);}
 function fkBellRefresh(){if(S.notifOpen||typeof bellButton!=='function')return;document.querySelectorAll('.bell').forEach(b=>{try{b.outerHTML=bellButton(Date.now());}catch(e){}});}
 /* ── the Nation page: what people are saying (filled in when the browser is idle, never at page load) ── */
 function fkTeaserHTML(now){
