@@ -154,6 +154,27 @@ check('a monument stands on Vesad’s old capital', await until(() => A.evaluate
 
 /* C's player sees the fall, and rises again */
 check('C sees the fallen screen', await until(async () => /Vesad has fallen/.test(plain(await C.evaluate(() => G.WR2().nationView()))), 20000));
+/* a fallen nation stands still (29 Nov 2026): to A it gains nothing from its fall on, its name is marked Fallen where it
+   links to its page, and its page tells of the fall; C's own game sends it no edicts and shows the fall screen on the
+   pages where a nation would grow */
+const still = await until(() => A.evaluate(id => { const W = window.EDICTUM_PROBE.WFZ(), x = W.findNation(id); if (!x || !W.wrFrozenOf(x.n)) return null; const t = Date.now(), L = t + 30 * 864e5;
+  return { p0: W.popNow(x.n, t), p1: W.popNow(x.n, L), s0: W.stockNow(x.n, t).food, s1: W.stockNow(x.n, L).food, d0: W.gcDays(x.n, t), d1: W.gcDays(x.n, L), g: W.growth(x.n), tg: W.totalGrowth(x.n) }; }, uc), 20000);
+check('A: Vesad stands still from its fall: people, materials, Productivity, growth', !!still && still.p0 === still.p1 && still.s0 === still.s1 && still.d0 === still.d1 && still.g === 0 && still.tg === 0, still);
+check('A: while Axetere grows on', await A.evaluate(id => { const W = window.EDICTUM_PROBE.WFZ(), n = G.S.nation, t = Date.now(); return !W.wrFrozenOf(n) && W.popNow(n, t + 30 * 864e5) > W.popNow(n, t); }));
+await A.evaluate(() => { const b = document.querySelector('[data-ed="recovery-saved"]'); if (b) b.click(); G.S.view = 'census'; G.render(); });
+check('A: the Census marks Vesad Fallen', await until(() => A.evaluate(id => !!document.querySelector(`[data-act="visit"][data-id="${id}"][data-fl]`), uc), 15000));
+check('and only Vesad', await A.evaluate(id => [...document.querySelectorAll('[data-fl]')].every(e => e.dataset.id === id), uc));
+await A.locator('#board').screenshot({ path: OUT + '/war-fall-census-mark.png' }).catch(() => A.screenshot({ path: OUT + '/war-fall-census-mark.png' }).catch(() => {}));
+check('drawn as a Fallen tag', await A.evaluate(id => { const e = document.querySelector(`[data-act="visit"][data-id="${id}"][data-fl]`); return !!e && getComputedStyle(e, '::after').content === '"Fallen"'; }, uc));
+await A.evaluate(id => { G.S.visit = id; G.S.view = 'visit'; G.render(); }, uc);
+const fallenPage = await until(async () => { const t = await A.evaluate(() => (document.querySelector('.wr-fl-visit') && document.querySelector('main, #app').textContent) || ''); return /Fallen nation/.test(t) ? plain(t) : null; }, 15000);
+check('A: Vesad’s page tells of its fall', !!fallenPage && /Fallen nation\s*Vesad/.test(fallenPage) && /broke through the walls/.test(fallenPage) && /Population at the fall/.test(fallenPage) && /Nothing grows in a fallen nation/.test(fallenPage), fallenPage);
+await A.screenshot({ path: OUT + '/war-fall-fallen-visit.png', fullPage: true }).catch(() => {});
+await A.evaluate(() => { G.S.view = 'nation'; G.render(); });
+check('C: no new edicts while fallen', await C.evaluate(() => { const W = window.EDICTUM_PROBE.WFZ(), n = G.S.nation; return W.wrFzMine(n) && W.syncInbox(n, Date.now() + 3 * 864e5).inbox.length === n.inbox.length; }));
+await C.evaluate(() => { G.S.view = 'issues'; G.render(); });
+check('C: the Edicts page shows the fall screen', await until(() => C.evaluate(() => !!document.querySelector('.wr-fall') && /Vesad has fallen/.test(document.querySelector('.wr-fall').textContent)), 10000));
+await C.evaluate(() => { G.S.view = 'nation'; });
 await C.evaluate(() => G.render());
 await C.waitForSelector('.wr-fall', { timeout: 10000 });
 await C.screenshot({ path: OUT + '/war-fall-fallen.png', fullPage: true }).catch(() => {});
@@ -178,6 +199,7 @@ check('Ashes and Embers', await until(() => C.evaluate(() => !!(G.S.nation.ach |
 check('saved so', await until(async () => { const d = await nationDoc(uc); return d?.rec?.fel?.nm === 'Vesad' && d.rec.shd > Date.now(); }, 15000));
 check('A may not declare war on it this week', await until(async () => /has risen again from its fall/.test(await box(A, uc)), 20000), await box(A, uc));
 await A.screenshot({ path: OUT + '/war-fall-a.png' }).catch(() => {});
+check('A: risen again, Vesad grows again and loses its Fallen mark', await until(() => A.evaluate(id => { const W = window.EDICTUM_PROBE.WFZ(), x = W.findNation(id); return !!x && !W.wrFrozenOf(x.n) && !W.wrFlIds().has(id); }, uc), 15000));
 
 /* ── the capital moves, and captured cities (24 Nov 2026) ──
    D has three cities: its capital, Brill (two buildings) and Corve (one). A takes Corve in battle and keeps it in the
