@@ -1056,6 +1056,14 @@
   "group": 5
  },
  {
+  "suite": "currency-showcase",
+  "name": "Banknotes round four: series, sign, paper, secret, gallery, album, forgeries",
+  "script": "test:currency-showcase",
+  "functions": false,
+  "fx": false,
+  "group": 6
+ },
+ {
   "suite": "sacking-edicts",
   "name": "Sacking edicts",
   "script": "test:sacking-edicts",
