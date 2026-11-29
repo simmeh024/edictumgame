@@ -114,6 +114,16 @@ export async function warWord(db, to, kind, { by, nation, capital, at, nn }) {
   } catch (e) { mailed = 0; }
   return { pushed, mailed };
 }
+/* dormant decay (functions/fade-rules.js): the founder of a fading nation is told when a city breaks away, or when the
+   neighbours take over its land (then at most once every gap ms: fadeNote/{uid} {t}, server-only) */
+export async function fadeWord(db, to, { title, body, tag }, gap = 0) {
+  if (gap) {
+    const ref = db.doc('fadeNote/' + to), now = Date.now();
+    const go = await db.runTransaction(async tx => { const s = await tx.get(ref); if (s.exists && now - (Number(s.get('t')) || 0) < gap) return false; tx.set(ref, { t: now }); return true; });
+    if (!go) return 0;
+  }
+  try { return await pushTo(db, to, { title: String(title).slice(0, 120), body: String(body).slice(0, 300), tag: tag || 'fade-' + to, url: '/#map' }); } catch (e) { return 0; }
+}
 /* an important development news post, told by notification (see the top of this file) */
 const NEWS_SUBS = 3000, NEWS_AT_ONCE = 12;
 async function newsPush(db, uid, d, now) {

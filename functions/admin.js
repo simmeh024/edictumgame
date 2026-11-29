@@ -29,6 +29,7 @@ import { onceAdmin, onceStatus } from './once.js';
 import { recruitHeld, recruitRule, recruitNoteClear, rcEventSet, recruitInfo } from './recruit.js';
 import { councilAdmin, WAC_ADMIN_OPS } from './council.js';
 import { surveyAdmin } from './survey.js';
+import { FADE, DAY, fadeClock, fadeStage } from './fade-rules.js';
 import DATA from './civic-data.json' with { type: 'json' };
 
 /* every region, from the same list the save permit checks (civic-data.json): a list of its own here missed Terra */
@@ -207,6 +208,35 @@ async function landCredits(db, actor, data) {
     });
     await event.create({ ...common, outcome: 'completed', at: FieldValue.serverTimestamp() });
     return { lcg: g };
+  } catch (e) {
+    await event.create({ ...common, outcome: 'failed', error: text(e.code || 'unknown', 64), at: FieldValue.serverTimestamp() });
+    throw e;
+  }
+}
+/* dormant decay (functions/fade-rules.js): every region's nations unplayed for FADE.warn[0] days or more, from their
+   summaries (t the last save, e a holiday's end, f the founding), with the stage each has reached and any hold */
+async function fadingList(db) {
+  const now = Date.now(), qs = await db.collection('summaries').where('t', '<=', now - FADE.warn[0] * DAY).where('t', '>', now - FADE.old * DAY).orderBy('t', 'asc').limit(400).get();
+  const ids = qs.docs.map(d => d.id), holds = ids.length ? await db.getAll(...ids.map(id => db.doc('fadeHold/' + id))) : [];
+  const rows = qs.docs.map((d, i) => {
+    const x = d.data() || {}, t = Number(x.t) || 0, e = Number(x.e) || 0, hold = holds[i] && holds[i].exists ? Number(holds[i].get('u')) || 0 : 0;
+    const c = fadeClock({ founded: Number(x.f) || 0, ...(e > t ? { away: { a: t, b: e } } : {}) }, t, hold, now);
+    return c ? { uid: d.id, name: text(x.name, 80), reg: text(x.reg, 40), pop: Number(x.pop) || 0, t, real: c.real, d: c.d, dz: c.dz, drive: c.drive, hold, stage: fadeStage(c, now) } : null;
+  }).filter(Boolean);
+  return { at: now, rows };
+}
+/* a hold on a nation's fade clock (fadeHold/{uid} {u, reg, name, note, by, t}, read by every game): it counts as seen
+   until u. days 0 releases it. */
+async function fadeHoldSet(db, actor, data) {
+  const target = id(data.uid), days = Number.isInteger(data.days) ? data.days : -1, reason = text(data.reason, 300) || 'Admin console action';
+  if (!target || days < 0 || days > 365) throw new HttpsError('invalid-argument', 'Hold for 1 to 365 days, or 0 to release.');
+  const nat = await db.doc('nations/' + target).get(), name = text(nat.get('name'), 80), event = db.collection('adminAudit').doc(), now = Date.now();
+  const common = { actor, action: days ? 'fade_hold' : 'fade_release', target, reason: days ? `${days} days: ${reason}` : reason, ...(name ? { name } : {}), operation: event.id };
+  try {
+    if (days) await db.doc('fadeHold/' + target).set({ u: now + days * DAY, reg: text(nat.get('reg'), 40) || 'meridian', name, note: reason, by: actor, t: now });
+    else await db.doc('fadeHold/' + target).delete();
+    await event.create({ ...common, outcome: 'completed', at: FieldValue.serverTimestamp() });
+    return { ok: true, u: days ? now + days * DAY : 0 };
   } catch (e) {
     await event.create({ ...common, outcome: 'failed', error: text(e.code || 'unknown', 64), at: FieldValue.serverTimestamp() });
     throw e;
@@ -767,6 +797,8 @@ export const adminConsole = onCall({ region: 'europe-west1', maxInstances: 5, me
   if (d.op === 'search') return players(db, d);
   if (d.op === 'player') { const uid = id(d.uid), [p, lcg, rc] = await Promise.all([player(db, uid), grantsOf(db, uid), recruitInfo(db, uid).catch(() => null)]); return { ...p, lcg, rc }; }
   if (d.op === 'landCredits') return landCredits(db, actor, d);
+  if (d.op === 'fading') return fadingList(db);
+  if (d.op === 'fadeHold') return fadeHoldSet(db, actor, d);
   // recruiting (functions/recruit.js): claims held for a check, a recruiter's note, a double-rewards weekend
   if (d.op === 'recruitHeld') return recruitHeld(db);
   if (d.op === 'recruitRule') return recruitRule(db, actor, d);

@@ -13,7 +13,9 @@
 // latest log entry it has seen per nation and the events it has gathered.
 import { nationText } from './nationtext.js';
 
-export const HOME_V = 1, DAY = 864e5, WEEK = 7 * DAY, EV_KEEP = 7 * DAY, EV_MAX = 40, DORM_MS = 250 * DAY;
+export const HOME_V = 1, DAY = 864e5, WEEK = 7 * DAY, EV_KEEP = 7 * DAY, EV_MAX = 40;
+/* a nation sleeps after 100 days now (dormant decay, functions/fade-rules.js), counted from FADE.epoch for those idle then */
+import { dormSince } from './fade-rules.js';
 /* the kinds of a record's log entry the front page tells of, and the words beside the nation's name (x) */
 const ALLY = l => str(l.b, 60);
 export const LOG_PUBLIC = {
@@ -128,7 +130,7 @@ export async function runHome(db, { now = Date.now(), regions, dry = false, Time
   let maxTs = sinceTs;
   const changed = nat.docs.map(d => { const ts = d.get('ts'); const ms = ts && ts.toMillis ? ts.toMillis() : 0; if (ms > maxTs) maxTs = ms; return { uid: d.id, rec: recordOf(d) }; });
   const state = absorb(state0, changed, now);
-  /* the counts: the summaries saved within DORM_MS (dormant ones excepted, as the game counts a region's room) and those
+  /* the counts: the summaries saved since dormSince (dormant ones excepted, as the game counts a region's room) and those
      of the past day, per region; a summary dated more than a day ahead is not counted, as the game does */
   const cnt = async query => (await query.count().get()).data().count;
   const [all, day, week] = await Promise.all([
@@ -139,7 +141,8 @@ export async function runHome(db, { now = Date.now(), regions, dry = false, Time
   const regs = {};
   const perReg = await Promise.all(regions.map(async R => {
     const Q = sumCol.where('reg', '==', R.id);
-    const [a, h] = await Promise.all([cnt(Q.where('t', '>', now - DORM_MS).where('t', '<=', now + DAY)), cnt(Q.where('t', '<=', now - DORM_MS).where('e', '>', now - DORM_MS)).catch(() => 0)]);
+    const since = dormSince(now);
+    const [a, h] = await Promise.all([cnt(Q.where('t', '>', since).where('t', '<=', now + DAY)), cnt(Q.where('t', '<=', since).where('e', '>', since)).catch(() => 0)]);
     return [R.id, a + h];
   }));
   for (const [id, n] of perReg) if (n > 0) regs[id] = { n, a: 0, w: 0 };

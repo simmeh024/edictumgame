@@ -11,7 +11,8 @@
      war    wars declared on them, hexes seized, peace made
      dip    diplomacy: trade deals, alliances, matters raised, border hexes ceded
      news   new development news from the Edictum team
-     away   one reminder when their nation has gone unvisited for AWAY_DAYS
+     away   one reminder when their nation has gone unvisited for AWAY_DAYS, and a warning as it fades (dormant decay,
+            functions/fade-rules.js): at 21 days, at 45 and at 90 (fadeLetter)
      fc     the flag competition: an entrant who has not yet scored the flags it must, when judging opens and on its
             last day. An account saved before this kind existed has no fc: it counts as chosen unless every other
             kind is off (fcWanted), which is how a "stop these letters" left it. */
@@ -289,4 +290,25 @@ export function awayLetter(cfg, { to, nation, days, tok }) {
   return { to, subject: title, unsub: `${cfg.site}/mail?t=${tok}`,
     html: page(cfg, { tone: 'away', icon: '&#x1F56F;&#xFE0F;', kicker: 'A gentle reminder', title, lead: `${days} days without a visit`, body, cta: { href: cfg.site, label: 'Take your seat again' }, foot: footFor(cfg, tok) }),
     text: `${title}\n\nIt has been ${days} days since your last visit. ${cfg.site}\nStop these letters: ${cfg.site}/mail?t=${tok}` };
+}
+/* dormant decay: the founder of a nation fading away, at FADE.warn days (jobs/mail/run.mjs) */
+export function fadeLetter(cfg, { to, nation, days, stage, at, tok }) {
+  const nm = nation || 'your nation', when = at ? new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) : '';
+  const W = {
+    21: { title: `The fences of ${nm} are starting to sag`, lead: `${days} days without a word`, kicker: 'A word of warning',
+      items: [['&#x1F5FA;&#xFE0F;', `From ${when || 'the thirtieth day'}, its outer land starts to go back to the wild, a little every day, and the neighbours may help themselves.`], ['&#x1F3DB;&#xFE0F;', 'Your people, laws and treasury are safe for now.']] },
+    45: { title: `${nm} is losing its borders`, lead: `${days} days without a word`, kicker: 'Your land is lapsing',
+      items: [['&#x1F3DA;&#xFE0F;', 'Its farthest hexes have been lapsing for two weeks, and the neighbours are claiming them.'], ['&#x1F3F4;', `From ${when || 'about the fiftieth day'}, its cities will start to break away and go their own way.`]] },
+    90: { title: `${nm} is about to fall silent for good`, lead: `${days} days without a word`, kicker: 'Last call',
+      items: [['&#x1F4A4;', `On ${when || 'the hundredth day'} it goes dormant: it leaves the map, and its cities are left behind for others to settle.`], ['&#x1F511;', 'One visit before then keeps everything that is still yours.']] }
+  }[stage] || null;
+  if (!W) return null;
+  const body = p(`It has been <b>${days} days</b> since anyone sat at the desk of ${esc(nm)}.`) + rows('away', W.items.map(([ic, x]) => [ic, esc(x)]))
+    + p('<span style="font-size:15px;color:#5d6f6b">The Herald writes at 21, 45 and 90 days, and not again once you have been back.</span>');
+  return { to, subject: W.title, unsub: `${cfg.site}/mail?t=${tok}`,
+    html: page(cfg, { tone: 'away', icon: '&#x231B;', kicker: W.kicker, title: W.title, lead: W.lead, body, cta: { href: cfg.site, label: 'Take your seat again' }, foot: footFor(cfg, tok) }),
+    text: `${W.title}
+
+It has been ${days} days since your last visit. ${W.items.map(x => x[1]).join(' ')} ${cfg.site}
+Stop these letters: ${cfg.site}/mail?t=${tok}` };
 }

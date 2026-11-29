@@ -1,0 +1,107 @@
+# Fading nations (dormant decay)
+
+Built 29 November 2026 from the owner's request: "dormant countries should be brought down to 100 days instead of 250
+and slowly lose land, population should revolt and other nations could take over these lands without war". The owner
+picked all 23 ideas. The code is in `game/edictum.html` (the numbers and the clock in the dormant section, "Round 9 (E):
+dormant nations"; the rest in "dormant decay", the last section before the start, and a few lines in `territory()`),
+`functions/fade-rules.js` (the same numbers and clock for the server), the referee (`functions/index.js`),
+`functions/free-cities.js`, `functions/alliances.js`, `functions/admin.js`, `functions/home.js` and the mail job
+(`jobs/mail/run.mjs`, `functions/mail-core.js`). It is tested in `test/dormant-decay.test.mjs` (in `test:fx`) and
+`test/dormant-decay-e2e.mjs` (`test:dormant`, browser group 5).
+
+## The clock
+
+A nation's clock runs from its last save: the record's `updatedAt` in the game, the server's `ts` on the server. A
+holiday (`n.away`) does not count, and an admin's hold (`fadeHold/{uid}.u`) counts as being seen until it ends.
+
+| Stage | When | What happens |
+| --- | --- | --- |
+| Quiet | 14 days | Its coasts take peaceful landings (landing parties, as before). |
+| Neglected | 30 days | Its outer land lapses. Neighbours may take over its border hexes without a war. Its wars end, its trade deals lapse, it leaves its alliances, and nobody may declare war on it. |
+| Unrest | 50 days, ±15 | A city breaks away every 5 days. A happy nation with civil rights holds out up to 15 days longer, a harsh one up to 15 days less. |
+| Dormant | 100 days (30 for a nation played on fewer than 3 days) | It leaves the map, as before, and its cities stay behind as settlements. |
+
+**Soft start.** The clock began on `FADE.epoch`, 30 November 2026, for everyone. A nation already idle then counts from
+that day, so nothing was lost overnight when the rules came in. The old 250 days still apply where they come sooner.
+The first land therefore lapses on 30 December 2026, and the first nation sleeps under the new rule on 10 March 2027.
+The browser test moves the epoch back with `EDICTUM_FADE_EPOCH` (server) and `window.EDICTUM_FADE_EPOCH` (pages).
+
+"Played on fewer than 3 days" means the last save came within 3 days of the founding, and the nation never slept and
+woke before.
+
+## The land
+
+**What lapses.** `fadePlan` lists the nation's claims and its own conquests. It leaves out the capital, the two rings
+round it and its cities. Hexes go province by province, the province whose seat is farthest from the capital first.
+Within a province (or without provinces) the farthest hexes go first. From day 30, `max(1, ceil(1.5% of them))` lapse
+each day, so all of them are gone by about day 97. Every viewer works this out from the same record and clock. Nothing
+is written for the sleeper.
+
+**`territory()`.** Every territory call takes the lapsed hexes from `fadeLapFor`, which is memoised by each fading
+nation's count. A fading nation's own claim on a lapsed hex holds nothing. Its own conquest of one is skipped, so the
+hex goes back to whoever held it before. Another nation's claim on a lapsed hex counts only if it was made after the
+hex lapsed (`TERR_LAP`, which `capWrong` reads too). The key includes each fading nation's count.
+
+**First pick.** For 2 days after a hex lapses, only nations whose land touches the fading nation (its land or what it
+let lapse) may claim it (`fadeDibs`, a `claimOk` wrapper). The claim sequence says why a hex waits.
+
+**Half price.** A new claim on no man's land gets `lp`, the nation it lapsed from (a commit hook). In `claimsUsed`,
+every second claim held with a valid `lp` costs nothing. `fadeLpOk` believes an `lp` when that nation's plan, its past
+fades (`n.fade[].h`) or its sleep bears it out, or when its record is gone. The same hook adds some of the people who
+lived there (half the countryside's share per hex, at most 0.25 million) through the people ramp (`ppRampAdd`, kind `nml`).
+
+**Taking over.** A hex the neglected nation still holds can be taken over without a war. It must be beside your land,
+outside its heartland (2 hexes round the capital) and not a city. It costs a land credit (`fadeTakeOf` in `claimsUsed`)
+and counts against the daily conquest cap. The referee's `abandon` with `k: 'fade'` checks the clock and seals the hex
+as `w: '~fade'`. `territory()` takes that from the sealed defender without a war, as it takes `~abandoned`. The taker
+keeps the hex after its old holder lets the claim lapse or drops it on coming back, and nobody else's later claim on
+it counts (`fadeTk`). The sleeper gets a push notification at most every 20 hours (`fadeNote/{uid}`).
+
+## Cities and people
+
+**Revolts.** The first game in the region to see one is due asks the referee: `fc` with `k: 'revolt'`. The server
+counts the nation's revolts since its clock's base and checks that the next is due (`revoltsDue`). It never lets the
+capital go (the record's first city). It writes a free city with `k: 'revolt'`, a title (`ti`, such as "Free Republic
+of"), its old nation's flag with the colours turned round (`fl`), and 30 goodwill towards that nation. The sleeper is
+told by push. The game picks the smallest city first, then the farthest.
+
+**Settlements.** At the long sleep, `fc` with `k: 'sleep'` leaves the capital and up to 12 cities as settlements
+(`sl: 1`). Between them they hold 40% of the nation's people.
+
+## Coming back
+
+The first save after 30 days or more marks the return (`n.fadeP {a, b}`). Once the free cities and the holds have been
+read, `fadeBackDue` works out what happened as of the return:
+
+- lapsed claims and conquests leave the record, and so do the cities that broke away;
+- wars move to `wh`, and deals and a legacy alliance end;
+- the people who left go (`ppLose`, held to a fifth a day);
+- `n.fade` keeps `{a, b, z, pd, h, r, p, d}`.
+
+The game then opens the "While you were away" page (`fadeback`). For 7 days every second hex of its own lapsed land
+that it claims back costs nothing. Waking from the long sleep also writes an `n.fade` entry (`s: 1`), so claims others
+made on its old land stay half price. A war declared before a return no longer counts (`wakeFence`).
+
+## Everyone else
+
+- The map fades a fading nation's colour and puts "Neglected · last seen N days ago" under its name. No man's land is
+  hatched, more densely while neighbours have first pick. A returning nation's land that is still free is outlined.
+- The side panel explains a fading nation's hex (lapsed so far, next lapse, revolts, when it sleeps) and offers the
+  take-over. The hover tip names the stage.
+- The Region page's Land office lists fading nations, with the free hexes and the next lapse.
+- A fading nation's page says so. Your Nation page lists your times away.
+- The bell tells neighbours when a nation turns Neglected, and nearby players when a city breaks away. The Daily
+  Dispatch reports Neglected nations, provinces drifting away and breakaway cities. The Region's happenings list
+  revolts and take-overs.
+- The alliances' daily tally lets go of a member neglected for 30 days (`x: 'quiet'`). A leader away for 7 days
+  already handed over.
+- Battles, sieges and hostile landings against a neglected nation are refused (`why: 'fade'`).
+
+## Warnings, holds, counts
+
+- **Mail** (`jobs/mail/run.mjs` step 5, kind `away`): at 21, 45 and 90 days, only the latest due, once per absence
+  (`mailAccounts/<uid>.fw`).
+- **Admin › Fading nations** (`adminConsole` `fading`, `fadeHold`): every region's nations idle 21 days or more, with
+  stage and sleep date. A hold for 7 to 90 days, or a release, goes in the audit log.
+- **Counts of a region's active nations** (the game's `RSTAT`, `functions/home.js`) use `dormSince(now)`: 100 days once
+  the soft start is over, 250 before.

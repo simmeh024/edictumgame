@@ -530,6 +530,9 @@ service cloud.firestore {
     match /sieges/{sid} { allow read: if true; }
     // free cities and settlements (functions/free-cities.js): read by every game, written only by the referee
     match /freeCities/{fid} { allow read: if true; }
+    // holds on a nation's fade clock (dormant decay, functions/admin.js fadeHoldSet): written only by the server, read by
+    // every game, which counts a held nation as seen until u
+    match /fadeHold/{uid} { allow read: if true; }
     // border agreements between two to four nations (functions/borders.js): written only by the server, read by
     // everyone, as every game draws the region's agreed lines and spheres
     match /borders/{bid} { allow read: if true; }

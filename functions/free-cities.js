@@ -20,8 +20,13 @@
      k 'vote'  {id}: a referendum on joining, with goodwill of FC_VOTE or more; lost, it costs FC_VOTE_LOSS goodwill and
                may not be held again for FC_VOTE_MS
      k 'rise'  {id}: a settlement left unclaimed for FC_RISE_MS rises as a free city
+     k 'revolt' {d, c, nm, n0, f, fn, pp}: a city of nation d, unplayed long enough (functions/fade-rules.js), breaks away:
+               any nation of its region may ask, once the next one is due; the capital (the record's first city) never
+               does. It gets a title (ti), a flag from its old nation's (fl) and FADE.gw goodwill towards that nation.
+     k 'sleep' {d}: nation d has fallen dormant: its cities (the capital among them) stay behind as settlements (sl 1)
    → {ok: true, doc, ...} or {ok: false, why} */
 import { popOf, ppRound } from './people-rules.js';
+import { FADE, DAY as FADE_DAY, fadeClock, revoltsDue, revoltTitle, revoltFlag } from './fade-rules.js';
 
 export const FC_COURT = 10, FC_COURT_MS = 20 * 3600000, FC_BUY = 40, FC_VOTE = 60, FC_VOTE_MS = 3 * 86400000, FC_VOTE_LOSS = 25;
 export const FC_RISE_MS = 7 * 86400000, FC_LEAVE_MAX = 12, FC_HARSH_MS = 30 * 86400000, FC_GROW = 0.01, FC_GROW_MAX = 1.5;
@@ -75,6 +80,7 @@ export async function freeCity(db, uid, data, { record, regOf, now = Date.now(),
       return { ok: true, n };
     });
   }
+  if (k === 'revolt' || k === 'sleep') return fadeCity(db, uid, data, reg, now, record, regOf);
   if (!['claim', 'court', 'buy', 'vote', 'rise'].includes(k) || typeof data.id !== 'string' || data.id.length > 160) return { ok: false, why: 'request' };
   const ref = db.doc('freeCities/' + data.id);
   return db.runTransaction(async tx => {
@@ -118,5 +124,52 @@ export async function freeCity(db, uid, data, { record, regOf, now = Date.now(),
       : { ...d, gw: { ...gw, [uid]: Math.max(0, g - FC_VOTE_LOSS) }, rf: { ...(d.rf || {}), [uid]: now } };
     tx.set(ref, doc);
     return { ok: true, win, roll: Math.round(roll * 1e4) / 1e4, doc, ...(win ? { pop: doc.pop } : {}) };
+  });
+}
+
+/* dormant decay: a city of a fading nation breaks away, or a sleeper's cities stay behind */
+const lastSave = s => { const ts = s.get('ts'); return ts && typeof ts.toMillis === 'function' ? ts.toMillis() : s.updateTime ? s.updateTime.toMillis() : 0; };
+async function fadeCity(db, uid, data, reg, now, record, regOf) {
+  const d = data.d;
+  if (!isId(d) || d === uid || d.startsWith('npc-')) return { ok: false, why: 'request' };
+  const [foe, mod, hold] = await db.getAll(db.doc('nations/' + d), db.doc('mod/' + d), db.doc('fadeHold/' + d));
+  if (!foe.exists || regOf(foe) !== reg) return { ok: false, why: 'gone' };
+  if (mod.exists && mod.get('hidden') === true) return { ok: false, why: 'hidden' };
+  const rec = record(foe), F = fadeClock(rec, lastSave(foe), hold.exists ? num(hold.get('u')) : 0, now);
+  if (!F || F.held) return { ok: false, why: 'active' };
+  /* a saved record keeps its capital as its first city (the game's normCities) */
+  const cities = (Array.isArray(rec.cities) ? rec.cities : []).filter(x => x && Number.isInteger(x.c) && x.c >= 0 && x.c <= 1e6), cap = cities.length ? cities[0].c : -1;
+  const prior = (await db.collection('freeCities').where('from', '==', d).get()).docs;
+  if (data.k === 'revolt') {
+    const c = data.c, due = revoltsDue(F, rec, now);
+    if (!Number.isInteger(c) || c === cap) return { ok: false, why: 'hex' };
+    const ct = cities.find(x => x.c === c);if (!ct) return { ok: false, why: 'held' };
+    if (!due || prior.filter(s => s.get('k') === 'revolt' && num(s.get('t')) >= F.base).length >= due) return { ok: false, why: 'soon' };
+    const ref = db.doc('freeCities/' + fcId(reg, c));
+    return db.runTransaction(async tx => {
+      const s = await tx.get(ref);
+      if (s.exists && ['free', 'settle'].includes(s.get('st'))) return { ok: false, why: 'free' };
+      const nm = str(ct.nm, 30).trim() || str(data.nm, 30).trim() || 'A city';
+      const doc = { reg, c, nm, n0: str(data.n0, 30) || nm, f: isId(data.f) ? data.f : d, fn: str(data.fn) || str(rec.name), pop: ppRound(Math.min(Math.max(0, num(data.pp)), 0.4 * popOf(rec, now))),
+        at: now, t: now, k: 'revolt', st: 'free', by: '', bt: 0, gw: { [d]: FADE.gw }, gt: {}, rf: {}, from: d, ti: revoltTitle(d + ':' + c) };
+      const fl = revoltFlag(rec.flag);if (fl) doc.fl = fl;
+      tx.set(ref, doc);
+      return { ok: true, id: ref.id, doc };
+    });
+  }
+  if (now < F.dz) return { ok: false, why: 'soon', next: F.dz - now };
+  if (prior.some(s => s.get('k') === 'left' && num(s.get('t')) >= F.dz - FADE_DAY)) return { ok: true, n: 0 };
+  const cs = cities.slice(0, FADE.settleMax);if (!cs.length) return { ok: true, n: 0 };
+  const w = cs.map(x => x.c === cap ? 2 : 1), sum = w.reduce((a, b) => a + b, 0), P = 0.4 * popOf(rec, now);
+  const refs = cs.map(x => db.doc('freeCities/' + fcId(reg, x.c)));
+  return db.runTransaction(async tx => {
+    const ss = await tx.getAll(...refs);let n = 0;
+    cs.forEach((x, i) => {
+      if (ss[i].exists && ['free', 'settle', 'annexed'].includes(ss[i].get('st'))) return;
+      const nm = str(x.nm, 30).trim() || (x.c === cap ? str(rec.capital, 30) : '') || 'A settlement';
+      tx.set(refs[i], { reg, c: x.c, nm, n0: nm, f: d, fn: str(rec.name), pop: ppRound(P * w[i] / sum), at: now, t: now, k: 'left', st: 'settle', by: '', bt: 0, gw: {}, gt: {}, rf: {}, from: d, sl: 1 });
+      n++;
+    });
+    return { ok: true, n };
   });
 }
