@@ -63,7 +63,13 @@ import DATA from './civic-data.json' with { type: 'json' };
    The Council chat (RC_WAC, rchat/wac/chat/{id}; 2026-11-27) is a fourth, closed one, for the World Assembly Council
    (functions/council.js): the Delegates holding a seat (a councilSeats/{uid} record, which the Council writes and takes
    away with the seat) and staff write, react and read there; a mention names only one of them.
-   Together they are RC_SHARED, the chats that are no one region's. */
+   Together they are RC_SHARED, the chats that are no one region's.
+   A nation in its first week may ask the region a question (rcPost q: true, 2026-11-29): the line is marked q, at most
+   RC_ASK_DAY a day (rcPace q). An answer to it (a line answering it, by anyone but the asker) counts on the question
+   (qn, and qb {a, nm} the first to answer). A question still unanswered after RC_ASK_WAIT goes up to the world chat
+   (rcAskUp, which the asker's game asks for, or any game of the region a little later): a copy there under the asker's
+   name, marked q with qr {reg, id} (an answer there counts on both), and a pointer in the ambassadors' chat; the region's
+   line keeps up (when) and uw (the world line's id). */
 /* RC_RANKS bounds the rank index a game may send with a line, a rank card or a nation card: a sanity bound, not the
    ladder's length, and well clear of it (the ladder was 72 ranks on 14 November 2026 and 103 on the 25th, so the top
    index is 102). A card above the bound is refused outright, so this must stay ahead of every ladder the game ships. */
@@ -96,7 +102,9 @@ const line = (x, max) => typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f
 /* the same words, however they are spaced or capitalised, for the repeat check */
 const sameKey = x => line(x, RC_TEXT).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
-export const RC_OPS = ['rcPost', 'rcDelete', 'rcMute', 'rcUnmute', 'rcReact', 'rcHello', 'rcCast', 'rcUncast'];
+export const RC_OPS = ['rcPost', 'rcDelete', 'rcMute', 'rcUnmute', 'rcReact', 'rcHello', 'rcCast', 'rcUncast', 'rcAskUp'];
+/* questions from nations in their first week (see the header) */
+export const RC_ASK_AGE = 7 * 86400000, RC_ASK_DAY = 3, RC_ASK_WAIT = 15 * 60000, RC_ASK_UP_MAX = 86400000;
 export const RC_MN = 5, RC_REACT = ['hear', 'ha', 'bravo', 'shame', 'fire', 'love', 'wow', 'hmm', 'sad', 'angry', 'hundred', 'thanks', 'eyes', 'salute'], RC_RV_MAX = 300;
 export const isRegionChatOp = op => RC_OPS.includes(op);
 /* how long a silence lasts, in hours: 0 is until lifted (kept as a far-off until, with perm) */
@@ -206,6 +214,9 @@ async function rcPost(db, who, d, regions) {
   const pic = d.pic != null ? rcPicIn(d.pic) : null;
   const cd = d.cd != null ? rcCardIn(d.cd) : null;
   if (cd && pic) throw new HttpsError('invalid-argument', 'A card goes on its own line.');
+  /* a question to the region: words alone, in the region's own chat, never an answer itself */
+  const isQ = d.q === true;
+  if (isQ && (team || world || pic || cd || d.re)) throw new HttpsError('invalid-argument', 'A question to the region is a line of words of its own, in the region chat.');
   if (!x && !pic) throw new HttpsError('invalid-argument', 'Write something first.');
   if (team) staffOnly(who);
   if (world) ambOnly(shared, who);
@@ -240,6 +251,10 @@ async function rcPost(db, who, d, regions) {
     /* the same words again, or the same picture with the same words (each shared chat's on their own) */
     const h = hash(sameKey(x) + (pic ? '#' + pic.im.s.length + pic.im.s.slice(-48) : '')), last = world ? wLast : recent.length ? recent[recent.length - 1] : 0;
     if (ps.exists && ps.get(ph) === h && now - last < RC_SAME) refuse('rc_same', 'You just wrote that.');
+    /* a question: from a nation in its first week, RC_ASK_DAY a day */
+    const asked0 = isQ ? (Array.isArray(ps.exists ? ps.get('q') : null) ? ps.get('q') : []).map(Number).filter(t => t > now - 86400000 && t <= now) : [];
+    if (isQ && now - e.born > RC_ASK_AGE) refuse('rc_ask_old', 'Questions to the region are for nations in their first week. Ask in the chat as anyone would.');
+    if (isQ && asked0.length >= RC_ASK_DAY) refuse('rc_ask_day', `You have asked the region ${RC_ASK_DAY} questions today. Ask in the chat as anyone would, or ask again tomorrow.`);
     /* a nation card: the nation is there, in this region (any, in the world chat), and goes under its saved name */
     if (cd && cd.k === 'nation') {
       const ns = await tx.get(db.doc('nations/' + cd.id)), nm = ns.exists ? line(ns.get('name'), 80) : '';
@@ -253,11 +268,21 @@ async function rcPost(db, who, d, regions) {
     }
     /* the line answered: in the same chat, still there */
     let r = null;
+    /* an answer to a newcomer's question counts on it (and on the region's line, for one that went up to the world chat) */
+    const qUp = [];
     if (re) {
       const rs = await tx.get(db.doc('rchat/' + reg + '/chat/' + re));
       if (!rs.exists) refuse('rc_gone', 'That line is no longer in the chat.');
       r = { id: re, a: line(rs.get('a'), 128), nm: rs.get('tm') === true ? 'Edictum team' : line(rs.get('nm'), 80) || 'A nation', x: line(rs.get('x'), 90),
         ...(rs.get('tm') === true ? { tm: true } : {}), ...(rs.get('im') ? { im: true } : {}) };
+      if (rs.get('q') === true && r.a !== who.uid) {
+        qUp.push([rs.ref, !rs.get('qb')]);
+        const qr = rs.get('qr'), qid = qr && typeof qr === 'object' ? id20(qr.id) : '';
+        if (world && qid && typeof qr.reg === 'string' && regions.has(qr.reg)) {
+          const os = await tx.get(db.doc('rchat/' + qr.reg + '/chat/' + qid));
+          if (os.exists && os.get('q') === true) qUp.push([os.ref, !os.get('qb')]);
+        }
+      }
     }
     /* the nations mentioned: of this region (of any, in the world chat), named after an @, not blocking the writer; and
        the author answered. In the ambassadors' chat, only those who read it: an ambassador or a member of staff */
@@ -285,14 +310,15 @@ async function rcPost(db, who, d, regions) {
       marks = { rg: home, ...(flag && flag.length <= 4000 ? { fl: flag } : {}), ...(rk != null ? { rk, ...rkVer(d) } : {}), ...(an ? { al: { n: an, ...(col ? { c: col } : {}), ...(tg ? { t: tg } : {}), ...(ty ? { y: ty } : {}) } } : {}),
         ...(shop.exists && shop.get('owns.founder') ? { fd: true } : {}) };
     }
-    tx.set(pace, { p: recent.concat(now).slice(-RC_HOUR), ...(world ? { [pw]: now, [ph]: h } : { h }) }, { merge: true });
+    tx.set(pace, { p: recent.concat(now).slice(-RC_HOUR), ...(world ? { [pw]: now, [ph]: h } : { h }), ...(isQ ? { q: asked0.concat(now).slice(-RC_ASK_DAY) } : {}) }, { merge: true });
     const exp = Timestamp.fromMillis(now + RC_KEEP);
-    tx.create(ref, { a: who.uid, nm: me, x, t: now, exp, ...marks,
+    for (const [qref, first] of qUp) tx.update(qref, { qn: FieldValue.increment(1), ...(first ? { qb: { a: who.uid, nm: me } } : {}) });
+    tx.create(ref, { a: who.uid, nm: me, x, t: now, exp, ...marks, ...(isQ ? { q: true } : {}),
       ...(who.admin ? { st: 'admin' } : who.mod ? { st: 'mod' } : {}), ...(team ? { tm: true, ...(wn ? { wn } : {}) } : {}), ...(r ? { r } : {}), ...(Object.keys(mn).length ? { mn } : {}), ...(pic ? { im: pic.im } : {}), ...(cd ? { cd } : {}) });
     if (pic) tx.create(db.doc('rcimg/' + reg + '/chat/' + ref.id), { a: who.uid, d: pic.d, k: pic.kind, t: now, exp });
     for (const [u, rp] of toTell) tx.create(db.collection('mentions/' + u + '/m').doc(), { k: 'chat', by: who.uid, nm: me, reg, rc: ref.id, x: line(x, 160) || '📷 A picture', t: now, ...(rp ? { rp: true } : {}) });
     tell = [...toTell].map(([u, rp]) => ({ u, rp, nm: me }));
-    return { ok: true, id: ref.id, reg, t: now, ...(Object.keys(mn).length ? { mn } : {}), ...(guest ? { guest: true, left: Math.max(0, RC_GUEST_HOUR - recent.length - 1), gt: recent.concat(now).slice(-RC_GUEST_HOUR) } : {}) };
+    return { ok: true, id: ref.id, reg, t: now, ...(isQ ? { q: true } : {}), ...(qUp.length ? { qa: true } : {}), ...(Object.keys(mn).length ? { mn } : {}), ...(guest ? { guest: true, left: Math.max(0, RC_GUEST_HOUR - recent.length - 1), gt: recent.concat(now).slice(-RC_GUEST_HOUR) } : {}) };
   });
   /* a push notification for those not in the game; never holds the line up */
   if (tell.length) await Promise.all(tell.map(t => pushChatMention(db, t.u, who.uid, t.nm, t.rp, shared).catch(() => 0)));
@@ -427,6 +453,37 @@ async function rcHello(db, who, d, regions) {
   });
 }
 
+/* a newcomer's question no one has answered in RC_ASK_WAIT goes up to the world chat: any nation of its region may ask
+   for it (the asker's game does, and the others' a little later, in case the asker has gone); the first does it, the
+   rest are told it is done. Not for a question answered, gone, older than RC_ASK_UP_MAX, or whose asker is silenced */
+export const rcAskText = (reg, x) => `A newcomer’s question in #${(REG_NAME.get(reg) || reg).replace(/^The /, '')} has had no answer for 15 minutes, so it is in the World chat now: “${line(x, 160)}”`;
+async function rcAskUp(db, who, d, regions) {
+  const id = id20(d.id);
+  if (!id) throw new HttpsError('invalid-argument', 'Choose a question.');
+  return db.runTransaction(async tx => {
+    const e = await eligibility(tx, who, { linked: false }), now = Date.now();
+    const reg = e.n.reg || e.saved.get('reg') || '';
+    if (!regions.has(reg)) refuse('rc_region', 'Your nation has no region to talk in.');
+    const ref = db.doc('rchat/' + reg + '/chat/' + id), s = await tx.get(ref);
+    if (!s.exists || s.get('q') !== true) return { ok: true, skip: 'gone' };
+    if (s.get('up')) return { ok: true, skip: 'done', w: line(s.get('uw'), 40) };
+    if (Number(s.get('qn')) > 0) return { ok: true, skip: 'answered' };
+    const t = Number(s.get('t')) || 0;
+    if (now - t < RC_ASK_WAIT) return { ok: true, skip: 'early', wait: t + RC_ASK_WAIT - now };
+    if (now - t > RC_ASK_UP_MAX) return { ok: true, skip: 'old' };
+    const a = uidOf(s.get('a'));
+    if (!a) return { ok: true, skip: 'gone' };
+    const [ns, ms] = await tx.getAll(db.doc('nations/' + a), db.doc('rcMute/' + a));
+    if (rcSilence(ms.exists ? ms.data() : null, now)) return { ok: true, skip: 'silenced' };
+    const flag = ns.exists && ns.get('flag') && typeof ns.get('flag') === 'object' ? JSON.stringify(ns.get('flag')) : '';
+    const exp = Timestamp.fromMillis(now + RC_KEEP), x = line(s.get('x'), RC_TEXT), nm = line(s.get('nm'), 80) || 'A nation', w = db.collection('rchat/' + RC_WORLD + '/chat').doc();
+    tx.create(w, { a, nm, x, t: now, exp, rg: reg, ...(flag && flag.length <= 4000 ? { fl: flag } : {}), q: true, qr: { reg, id } });
+    tx.update(ref, { up: now, uw: w.id });
+    tx.create(db.collection('rchat/' + RC_AMB + '/chat').doc(), { a, nm: 'Edictum team', x: rcAskText(reg, x), t: now, exp, tm: true });
+    return { ok: true, id: w.id, reg };
+  });
+}
+
 /* a system message to every region: one line in each region's chat (open, coming soon or closed for maintenance), all
    with the same id. Admins only. Paced like the admin's own lines (rcPace), so a second click on Send, the same words
    within RC_SAME, is refused rather than sent twice. The audit log keeps the words and how many regions had it */
@@ -467,7 +524,7 @@ async function rcUncast(db, who, d, regions) {
   return { ok: true, removed: lines.length };
 }
 
-const OPS = { rcPost, rcDelete, rcMute, rcUnmute, rcReact, rcHello, rcCast, rcUncast };
+const OPS = { rcPost, rcDelete, rcMute, rcUnmute, rcReact, rcHello, rcCast, rcUncast, rcAskUp };
 export async function regionChat(db, who, d, regions) {
   return OPS[d.op](db, await withSeat(db, who, d), d, regions);
 }

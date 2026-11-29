@@ -953,7 +953,7 @@ export const civic = onCall({ region: 'europe-west1', maxInstances: 10, cpu: 1, 
     // a page of the Book of Resolutions: ten at once, then one every five seconds
     ...(op === 'book' ? [['cbk:' + uid, 10, 1 / 5]] : []),
     // a line in the region chat: the transaction paces it exactly (regionchat.js); this only stops a flood before it reads
-    ...(isRegionChatOp(op) ? [['rc:' + uid, 15, 1]] : []), ...(op === 'rcReact' ? [['rcr:' + uid, 20, 1 / 2]] : []),
+    ...(isRegionChatOp(op) ? [['rc:' + uid, 15, 1]] : []), ...(op === 'rcReact' ? [['rcr:' + uid, 20, 1 / 2]] : []), ...(op === 'rcAskUp' ? [['rcq:' + uid, 8, 1 / 20]] : []),
     // the Ambassador's Desk (ambassador.js): the round is read on every page and kept a minute, the rest are a few
     // presses an hour, so ten at once and then one every two seconds is far more than a person can use
     ...(isAmbOp(op) ? [['ab:' + uid, 10, 1 / 2]] : []),
