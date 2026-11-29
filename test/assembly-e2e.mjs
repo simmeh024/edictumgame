@@ -33,7 +33,7 @@ for (const p of [A, B]) { await p.reload(); await ready(p); await p.waitForSelec
 
 /* ── 1. the tabs, the vote and the chamber ── */
 await nav(A, 'assembly'); await A.waitForSelector('#asmx');
-check('the Assembly page has five tabs', JSON.stringify(await A.$$eval('.asmx-tab', b => b.map(x => x.childNodes[0].textContent.trim()))) === JSON.stringify(['The vote', 'Proposals', 'Members', 'Rulebook', 'Records']));
+check('the Assembly page has six tabs', JSON.stringify(await A.$$eval('.asmx-tab', b => b.map(x => x.childNodes[0].textContent.trim()))) === JSON.stringify(['The vote', 'The chair', 'Proposals', 'Members', 'Rulebook', 'Records']));
 check('it opens on the vote, one pane at a time', await tab(A) === 'vote' && await until(() => shown(A, '#asmx-p-vote .asm-vote')) && !await shown(A, '#asmx-p-prop .asm-qs'));
 check('the vote tab has a dot while this member has not voted', !!await A.$('#asmx-tab-vote .gv-dot'));
 check('the chamber draws a seat for every member of the count', await until(async () => { const n = await A.$$eval('#asmx-p-vote .asm-ch circle', x => x.length); return n > 0 && n === await A.evaluate(() => G.S.civic.V.rows.length); }));
@@ -226,6 +226,20 @@ if(chair===ua||chair===ub){
   check('the current Delegate wears the seat in the real chat, through the protected callable',await until(()=>A.locator(`#rgc-list [data-chat-delegate="${chair}"] .chat-delegate`).first().isVisible().catch(()=>false),20000));
   await shot(A,'delegate-chat-seat');
   await A.click('#rgc-dock [data-rgc="close"]');
+  /* ── 8a. the Delegate's powers: the letter of appointment, the order of the day, the cabinet (29 Nov 2026) ── */
+  const other=chair===ua?B:A,oid=chair===ua?ub:ua;
+  check('the new Delegate has had its letter of appointment',await until(()=>speaker.evaluate(()=>Object.keys(localStorage).some(k=>k.startsWith('edictum.delappt.'))),20000));
+  await nav(speaker,'assembly');await speaker.click('#asmx-tab-chair');
+  check('the chair tab offers the Delegate the orders of the day',await until(async()=>(await speaker.$$('#asmx-p-chair [data-act="asm-order-ask"]')).length===5));
+  await speaker.click('#asmx-p-chair [data-act="asm-order-ask"][data-k="markets"]');await speaker.click('#asmx-p-chair [data-act="asm-order"]');
+  check('the order is given, for every member until the vote closes',await until(()=>speaker.evaluate(()=>G.S.civic?.od?.o==='markets'))&&await until(async()=>/By order of the Delegate/.test(await text(speaker,'#asmx-p-chair'))));
+  await speaker.selectOption('#asm-post-h',oid);await speaker.click('#asmx-p-chair [data-act="asm-appoint"][data-p="h"]');
+  check('the Delegate appoints a Herald',await until(()=>speaker.evaluate(id=>G.S.civic?.cab?.h===id,oid)));
+  await shot(speaker,'chair');
+  await refresh(other);await nav(other,'region');
+  check('every member sees the order on the Region page',await until(async()=>/By order of the Delegate/.test(await text(other,'.main')),20000));
+  await nav(other,'assembly');await other.click('#asmx-tab-chair');
+  check('and the Herald may give up its post',await until(()=>shown(other,'#asmx-p-chair [data-act="asm-quitpost"]')));
 }
 await B.ctx.close();
 await db.doc('nations/' + ub).update({ ts: Timestamp.fromMillis(Date.now() - 20 * DAY) });

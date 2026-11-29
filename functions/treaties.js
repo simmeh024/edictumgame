@@ -3,6 +3,7 @@ import { eligibility, refuse, nationJSON } from './eligibility.js';
 import { NPC, npcAffinity, warWithNpc } from './alliances.js';
 import { TR_KINDS, TR_MAX, TR_NOTICE, TR_RECORD, TR_REOFFER, TR_NPC_MIN, trId, trLive, trVoid } from './treaty-rules.js';
 import { REP_NAME, REP_NEED, repOf } from './reputation-rules.js';
+const DEL_NEED = 5;
 import { RS_N, RS_LIC, rsLicFee, rsKnows, rsOpenLab } from './research-rules.js';
 
 /* Treaties between two nations, written only here (civic ops tr*): a non-aggression pact, a trade agreement, a
@@ -67,8 +68,11 @@ async function trOffer(db, who, d) {
       if (brokeLately(mine, who.uid, now)) refuse('tr_breaker', `${npc.name} signs nothing with a nation that broke a treaty in the last ${TR_RECORD / 86400000} days.`);
       /* its reputation (functions/reputation-rules.js) moves what a computer nation asks: less of a nation in good
          standing, more of a warmonger */
-      const af = npcAffinity(id, e.n), rep = repOf(e.n, mine.map(x => x.T), who.uid, now), need = TR_NPC_MIN[k] + (REP_NEED[rep] || 0);
-      if (af < need) refuse('tr_npc', `${npc.name} declined: its affinity with you is ${af}, and a ${TR_NAME[k]} needs ${need}${REP_NEED[rep] ? ` of a nation known as ${REP_NAME[rep]}` : ''}.`);
+      /* the region's Delegate (the last of its Assembly's Delegates, functions/civic.js delegateNext) needs DEL_NEED less:
+         the chair's diplomatic weight (game/edictum.html DL_TREATY) */
+      const dh = (await tx.get(db.doc('assemblyRegions/' + reg))).get('dh'), last = Array.isArray(dh) ? dh[dh.length - 1] : null, del = !!(last && last.u === who.uid);
+      const af = npcAffinity(id, e.n), rep = repOf(e.n, mine.map(x => x.T), who.uid, now), need = TR_NPC_MIN[k] + (REP_NEED[rep] || 0) - (del ? DEL_NEED : 0);
+      if (af < need) refuse('tr_npc', `${npc.name} declined: its affinity with you is ${af}, and a ${TR_NAME[k]} needs ${need}${REP_NEED[rep] ? ` of a nation known as ${REP_NAME[rep]}` : ''}${del ? `, ${DEL_NEED} less for the Delegate of the Assembly` : ''}.`);
       full(mine, who.uid, k, now, tid);
       tx.set(ref, { ...base, a: who.uid, b: id, st: 'active', t: now, at: now, npc: true });
       out = { ok: true, tid, signed: true };

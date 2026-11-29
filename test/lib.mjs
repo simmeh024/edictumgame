@@ -78,6 +78,8 @@ export async function player(tag, opts = {}) {
   });
   p.ctx = ctx; p.tag = tag;
   if(!opts.recovery)await p.addLocatorHandler(p.locator('[data-ed="recovery-saved"]'),async locator=>{await locator.click();});
+  /* a new Delegate's letter of appointment (game/edictum.html asmLetter) opens once a term over whatever is on screen */
+  await p.addLocatorHandler(p.locator('#dl-appt [data-act="dl-close"]'),async locator=>{await locator.click();});
   return p;
 }
 export async function open(p, url = BASE + '/') {

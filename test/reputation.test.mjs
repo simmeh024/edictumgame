@@ -69,7 +69,7 @@ test('any record: the game and the server agree',()=>{
 
 test('computer nations weigh it: the server asks the reputation’s affinity, and the Treaties tab forecasts the same',()=>{
   assert.match(server,/import \{ REP_NAME, REP_NEED, repOf \} from '\.\/reputation-rules\.js';/);
-  assert.match(server,/rep = repOf\(e\.n, mine\.map\(x => x\.T\), who\.uid, now\), need = TR_NPC_MIN\[k\] \+ \(REP_NEED\[rep\] \|\| 0\);\s*\n\s*if \(af < need\) refuse\('tr_npc'/);
+  assert.match(server,/rep = repOf\(e\.n, mine\.map\(x => x\.T\), who\.uid, now\), need = TR_NPC_MIN\[k\] \+ \(REP_NEED\[rep\] \|\| 0\) - \(del \? DEL_NEED : 0\);\s*\n\s*if \(af < need\) refuse\('tr_npc'/);
   assert.match(source,/need=TY_RULES\.npcMin\[k\]\+repNeedOf\(me\);/);
   assert.equal(R.REP_NEED.war,10);assert.equal(R.REP_NEED.iso,0,'keeping to itself never makes a first treaty dearer');
   for(const k of ['peace','ally','keeper','generous','connected'])assert.equal(R.REP_NEED[k],-5,k);
