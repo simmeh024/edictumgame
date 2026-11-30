@@ -252,13 +252,15 @@ await A.selectOption('#em-to', ub); await A.click('[data-act="em-open"]');
 check('the outpost is being set up, stage 1 of 3', await until(async () => /Outpost in Bramblemoor/.test(await text(A, '#dp-p-embassies')) && /stage 1 of 3/.test(await text(A, '#dp-p-embassies'))));
 await A.evaluate(() => { const n = G.clone(G.S.nation); n.stock = { food: 400, timber: 400, iron: 400, oil: 400, goods: 400 }; n.stockAt = Date.now(); n._stockSet = true; G.commit(n); G.render(); });
 for (const r of ['food', 'goods']) await A.click(`#dp-p-embassies [data-act="em-give"][data-r="${r}"][data-v="max"]`);
-check('the stage delivered, its works begin and the stock pays', await until(() => A.evaluate(ub => { const m = G.S.nation.ems[ub]; return !!m.u && m.g.food === 15 && m.g.goods === 20 && G.S.nation.stock.food <= 385.5; }, ub)));
+/* the first stage asks 15 food and 20 goods, a fifth less of each from a player in the Delegate's chair (emStage) */
+check('the stage delivered, its works begin and the stock pays', await until(() => A.evaluate(ub => { const m = G.S.nation.ems[ub], B = G.EMX().emStage(m), del = window.EDICTUM_PROBE.DLG().asmIamDel(), f = del ? 12 : 15, g = del ? 16 : 20; return !!m.u && B.m.food === f && B.m.goods === g && m.g.food === f && m.g.goods === g && G.S.nation.stock.food <= 400 - f + 0.5; }, ub)), JSON.stringify(await A.evaluate(ub => { const m = G.S.nation.ems[ub]; return { m, need: G.EMX().emStage(m)?.m, del: window.EDICTUM_PROBE.DLG().asmIamDel(), food: G.S.nation.stock.food }; }, ub)));
 await A.evaluate(ub => { const n = G.clone(G.S.nation), now = Date.now(); n.ems[ub] = { ...n.ems[ub], s: 2, g: { food: 30, goods: 25 }, u: now - 1000, us: now - 4 * 36e5 }; G.commit(n); }, ub);
 check('the last stage finishes by itself and the outpost opens', await until(() => A.evaluate(ub => G.S.nation.ems[ub].l === 1 && G.S.nation.emh === 1, ub), 15000) && await until(async () => /OPEN|Open/.test(await text(A, '#dp-p-embassies .em-card'))));
 check('A Flag Abroad comes in the same save that opens the outpost', await A.evaluate(ub => { const n = G.S.nation; return n.ems[ub].l === 1 && !!(n.ach && n.ach['dip-emb1']); }, ub));
 await A.evaluate(ub => { const n = G.clone(G.S.nation); n.gw = { ...(n.gw || {}), [ub]: 0 }; n.ems[ub] = { ...n.ems[ub], dt: Date.now() - 2 * 864e5 - 60e3 }; G.commit(n); }, ub);
 await A.evaluate(() => { G.commit(G.clone(G.S.nation)); });
-check('two days at an outpost: +2 goodwill, with its reason', await until(() => A.evaluate(ub => (G.S.nation.gw || {})[ub] === 2 && (G.S.nation.gwl || []).some(e => e.i === ub && e.d === 2 && /Your outpost in Bramblemoor/.test(e.w)), ub)));
+/* an outpost warms by 1 a day, by 2 for a player in the Delegate's chair (as if the host kept a mission too: emDrift) */
+check('two days at an outpost: +2 goodwill, with its reason', await until(() => A.evaluate(ub => { const d = window.EDICTUM_PROBE.DLG().asmIamDel() ? 4 : 2; return (G.S.nation.gw || {})[ub] === d && (G.S.nation.gwl || []).some(e => e.i === ub && e.d === d && /Your outpost in Bramblemoor/.test(e.w)); }, ub)));
 check('the Relations tab marks the mission', await until(async () => { await A.click('#dp-tab-relations'); return /Outpost/.test(await text(A, '.dp-rels')); }));
 await nav(B, 'diplomacy'); await B.click('#dp-tab-embassies');
 check('the host sees the foreign mission', await until(async () => { await B.click('#dp-tab-embassies'); return /Foreign missions in Bramblemoor/.test(await text(B, '#dp-p-embassies')) && /Concordia/.test(await text(B, '.em-host')); }, 20000));

@@ -15,22 +15,26 @@
                                                        last REOPEN_DAYS opens again
      accounts({op: 'support', step: 'close', id})    → {ok: true}: the player says they need nothing more
    The team's half is functions/admin.js (moderate: support_reply, support_answer, support_close, support_reopen,
-   support_delete), each in the audit log. */
+   support_delete), each in the audit log.
+
+   Email (functions/mail-in.js): mail to support@ and privacy@ opens a ticket of its own (src 'mail', no player). The
+   team's reply to it, and to a player's ticket that gave an address, is emailed too (that message has em: 1), and an
+   answer by email joins the same ticket. */
 import { HttpsError } from 'firebase-functions/v2/https';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { refuse } from './eligibility.js';
 
 const DAY = 86400000;
-export const SUPPORT = Object.freeze({ MAX_MSGS: 40, IN_A_ROW: 3, REOPEN_DAYS: 14, KEEP_DAYS: 90, LEN: 2000 });
+export const SUPPORT = Object.freeze({ MAX_MSGS: 40, IN_A_ROW: 3, REOPEN_DAYS: 14, KEEP_DAYS: 90, LEN: 2000, TEAM_LEN: 4000 });
 
 /* what someone wrote: line breaks kept (as \n), other control characters dropped */
-export const supportText = v => typeof v === 'string'
-  ? v.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').replace(/\n{4,}/g, '\n\n\n').trim().slice(0, SUPPORT.LEN) : '';
+export const supportText = (v, max = SUPPORT.LEN) => typeof v === 'string'
+  ? v.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').replace(/\n{4,}/g, '\n\n\n').trim().slice(0, max) : '';
 const ticketId = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v) ? v : '';
-const msOf = v => v && typeof v.toMillis === 'function' ? v.toMillis() : Number(v) || 0;
-const thread = s => Array.isArray(s.get('m')) ? s.get('m') : [];
+export const msOf = v => v && typeof v.toMillis === 'function' ? v.toMillis() : Number(v) || 0;
+export const thread = s => Array.isArray(s.get('m')) ? s.get('m') : [];
 const closing = (who, now) => ({ st: 'closed', ct: FieldValue.serverTimestamp(), rby: who, exp: Timestamp.fromMillis(now + SUPPORT.KEEP_DAYS * DAY), w: FieldValue.delete() });
-const opening = () => ({ st: 'open', ct: FieldValue.delete(), rby: FieldValue.delete(), exp: FieldValue.delete() });
+export const opening = () => ({ st: 'open', ct: FieldValue.delete(), rby: FieldValue.delete(), exp: FieldValue.delete() });
 
 export async function supportStep(db, uid, d) {
   const id = ticketId(d.id);
@@ -57,11 +61,13 @@ export async function supportStep(db, uid, d) {
   });
 }
 
-/* the team's half, from functions/admin.js inside its audit record; `reply` is already trimmed text */
-export async function supportAdmin(db, actor, action, target, reply) {
+/* the team's half, from functions/admin.js inside its audit record; `reply` is already trimmed text. `sent`: the reply
+   was emailed first (functions/mail-in.js, supportMail), with {ref}, the ticket's reference in the subject line, new
+   when the ticket had none */
+export async function supportAdmin(db, actor, action, target, reply, sent = null) {
   const ref = db.doc('support/' + target), now = Date.now();
   if (action === 'support_delete') { await ref.delete(); return; }
-  reply = supportText(reply);
+  reply = supportText(reply, SUPPORT.TEAM_LEN);
   await db.runTransaction(async tx => {
     const s = await tx.get(ref);
     if (!s.exists) throw new HttpsError('failed-precondition', 'This ticket was deleted.');
@@ -74,7 +80,8 @@ export async function supportAdmin(db, actor, action, target, reply) {
     if (!open) throw new HttpsError('failed-precondition', 'This ticket is already closed or removed.');
     if ((action === 'support_reply' || action === 'support_answer') && !reply) throw new HttpsError('invalid-argument', 'Write an answer first.');
     if (reply && m.length >= SUPPORT.MAX_MSGS) throw new HttpsError('failed-precondition', 'This ticket has as many replies as it can hold. Close it; the player can create a new one.');
-    const said = reply ? { m: [...m, { a: 's', x: reply, t: now, by: actor }], pc: 0, lt: FieldValue.serverTimestamp() } : {};
+    const said = reply ? { m: [...m, { a: 's', x: reply, t: now, by: actor, ...(sent ? { em: 1 } : {}) }], pc: 0, lt: FieldValue.serverTimestamp(),
+      ...(sent && sent.ref && !s.get('ref') ? { ref: sent.ref } : {}) } : {};
     if (action === 'support_reply') tx.update(ref, { ...said, w: 'p' });
     else tx.update(ref, { ...said, ...closing(actor, now) });
   });

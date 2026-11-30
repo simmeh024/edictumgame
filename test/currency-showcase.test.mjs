@@ -149,7 +149,7 @@ test('a guess is kept once a day; a right one pays its share, never past a quart
   assert.equal(X.cuFgStreak(s, NOW), 3);assert.equal(X.cuFgStreak({ cuFh: [{ d: X.cuFgDay(NOW - DAY), ok: 1 }] }, NOW), 1, 'before today’s guess, yesterday’s run still stands');
 });
 test('the Dispatch prints the box beside the riddle, and the museum has the two halls', () => {
-  assert.match(GAME, /\['view','riddle','forge','wx','figs','stars','fix'\]\.includes\(S\.dspSide\)/);
+  assert.match(GAME, /\['view','riddle','forge','dw','wx','figs','stars','fix'\]\.includes\(S\.dspSide\)/);
   assert.match(GAME, /fh=cuFgBox\(now\);\}catch\(e\)\{\}if\(fh\)boxes\.splice\(boxes\.findIndex\(b=>b\[0\]==='riddle'\)\+1\|\|1,0,\['forge','Forgery'/);
   assert.match(GAME, /MU_HALLS\.splice\(MU_HALLS\.length-1,0,\['money','Currency gallery'\],\['album','Banknote album'\]\);/);
   assert.match(GAME, /GF_KINDS\.chq=\['A cheque','a cheque on the Bank of \{N\}'\];/);
