@@ -112,6 +112,14 @@
   "group": 3
  },
  {
+  "suite": "colloquium",
+  "name": "Colloquium Conditorum, the developer AMA",
+  "script": "test:colloquium",
+  "functions": true,
+  "fx": false,
+  "group": 10
+ },
+ {
   "suite": "region-chat",
   "name": "Region chat",
   "script": "test:region-chat",

@@ -2,6 +2,7 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import { FieldValue, FieldPath } from 'firebase-admin/firestore';
 import { eligibility, refuse } from './eligibility.js';
 import { rcPicIn } from './regionchat.js';
+import { CB_COLLOQ, ccGate, ccDropped } from './colloquium.js';
 
 /* The Community Board: one board per region, read by everyone, written only here (civic ops cb*), so every post
    carries what the server knows rather than what a browser claims.
@@ -81,8 +82,14 @@ export const chanceryOk = (shop, now = Date.now()) => !!(shop && shop.exists && 
    with the regions, and staff may move a topic to it or from it. firestore.rules needs nothing: only the Chancery
    is closed. */
 export const CB_GENERAL = 'general';
+/* Colloquium Conditorum (functions/colloquium.js, 2026-11-30): the developer's AMA is one more board that is no
+   region's. Its topics are the questions of every session (each carries its session, cs), its replies the discussion
+   under them. Open to every nation, a guest's too (linked: false), but only while the session is open (ccGate):
+   questions, replies, edits and reactions are refused once it concludes, except staff's. It is never moved to or from. */
+export { CB_COLLOQ };
+const ELIG_CC = { linked: false };
 /* a board's id: a region's, or one of the boards that are no region's */
-export const cbBoardId = (regions, r) => typeof r === 'string' && (regions.has(r) || r === CB_CHANCERY || r === CB_GENERAL);
+export const cbBoardId = (regions, r) => typeof r === 'string' && (regions.has(r) || r === CB_CHANCERY || r === CB_GENERAL || r === CB_COLLOQ);
 async function gate(db, who, reg) {
   if (reg !== CB_CHANCERY || who.admin || who.mod) return;
   if (!chanceryOk(await db.doc('shop/' + who.uid).get())) refuse('cb_chancery', 'The Chancery board is for Chancery Club members and Founding Supporters.');
@@ -138,8 +145,8 @@ export const TEAM_OK = { nation: false, hidden: true, linked: false, allowClosed
 export const asTeam = (who, d) => who.admin && d.as === 'team';
 /* the team's signature: the name and role the admin chose, the staff mark */
 export function teamMark(d) { const rl = line(d.rl, 60); return { nm: line(d.nm, 80) || 'Edictum team', st: 'admin', of: true, ...(rl ? { rl } : {}) }; }
-async function signer(tx, db, who, d) {
-  if (!asTeam(who, d)) return author(tx, db, who, await eligibility(tx, who));
+async function signer(tx, db, who, d, opts = {}) {
+  if (!asTeam(who, d)) return author(tx, db, who, await eligibility(tx, who, opts));
   await eligibility(tx, who, TEAM_OK);
   return { a: who.uid, rg: '', ...teamMark(d) };
 }
@@ -228,13 +235,15 @@ export async function cbTopic(db, who, d, regions) {
   await gate(db, who, reg);
   if (ti.length < 3) throw new HttpsError('invalid-argument', 'Give the topic a title of at least three characters.');
   if (!x) throw new HttpsError('invalid-argument', 'Write something first.');
-  const back = asTeam(who, d) ? 0 : await backCount(db, who.uid);
+  const back = asTeam(who, d) ? 0 : await backCount(db, who.uid), cc = reg === CB_COLLOQ;
   return db.runTransaction(async tx => {
-    const me = await signer(tx, db, who, d), metaRef = db.doc('cb/' + reg), [meta, u] = await tx.getAll(metaRef, userRef(db, who.uid));
+    const me = await signer(tx, db, who, d, cc ? ELIG_CC : {}), metaRef = db.doc('cb/' + reg), [meta, u] = await tx.getAll(metaRef, userRef(db, who.uid));
     const now = Date.now(), ref = db.collection('cb/' + reg + '/posts').doc(), mark = await paced(tx, db, who, true, now);
     const mn = await mentioned(tx, db, who, d, reg, ti + ' ' + x), P = await picIn(tx, db, who, d, now);
+    const C = cc ? await ccGate(tx, db, who, 'ask', d, null) : null;
     mark();
-    tx.create(ref, { ...me, ti, x, tg, t: now, la: now, rc: 0, ...(Object.keys(mn).length ? { mn } : {}), ...(me.of ? {} : armsIn(d, x)), ...(P ? picOut(tx, db, who, P, ref.id, reg, ref.id, now) : {}) });
+    tx.create(ref, { ...me, ti, x, tg: cc ? 'general' : tg, t: now, la: now, rc: 0, ...(C ? C.fields : {}), ...(Object.keys(mn).length ? { mn } : {}), ...(me.of ? {} : armsIn(d, x)), ...(P ? picOut(tx, db, who, P, ref.id, reg, ref.id, now) : {}) });
+    if (C) C.done(me, now);
     notifyMentions(tx, db, mn, me, reg, ref.id, '', ti, x, now);
     tx.set(metaRef, counted(meta, now, { n: 1 }));
     // the author follows their topic
@@ -253,16 +262,18 @@ export async function cbReply(db, who, d, regions) {
   // a quote: the topic itself, or another reply under it (the page shows that post's words as they are now)
   const q = d.q ? id20(d.q) : '';
   if (d.q && !q) throw new HttpsError('invalid-argument', 'Choose the post to quote.');
-  const back = asTeam(who, d) ? 0 : await backCount(db, who.uid);
+  const back = asTeam(who, d) ? 0 : await backCount(db, who.uid), cc = reg === CB_COLLOQ;
   return db.runTransaction(async tx => {
-    const me = await signer(tx, db, who, d), metaRef = db.doc('cb/' + reg), topicRef = db.doc('cb/' + reg + '/posts/' + tid);
+    const me = await signer(tx, db, who, d, cc ? ELIG_CC : {}), metaRef = db.doc('cb/' + reg), topicRef = db.doc('cb/' + reg + '/posts/' + tid);
     const [meta, topic, subs, u, qp] = await tx.getAll(metaRef, topicRef, subsRef(db, tid), userRef(db, who.uid), ...(q && q !== tid ? [topicRef.collection('posts').doc(q)] : []));
     if (!topic.exists || topic.get('hd')) refuse('cb_missing', 'This topic is no longer there.');
     if (topic.get('lk') && !who.admin && !who.mod) refuse('cb_locked', 'This topic is locked: it takes no more replies.');
     if (qp && (!qp.exists || qp.get('hd'))) refuse('cb_quote_missing', 'The post you quoted is no longer there.');
     const now = Date.now(), ref = topicRef.collection('posts').doc(), mark = await paced(tx, db, who, false, now);
     const mn = await mentioned(tx, db, who, d, reg, x), P = await picIn(tx, db, who, d, now);
+    const C = cc ? await ccGate(tx, db, who, 'reply', d, topic) : null;
     mark();
+    if (C) C.done(me, now);
     tx.create(ref, { ...me, x, t: now, ...(q ? { q } : {}), ...(Object.keys(mn).length ? { mn } : {}), ...(me.of ? {} : armsIn(d, x)), ...(P ? picOut(tx, db, who, P, ref.id, reg, tid, now) : {}) });
     notifyMentions(tx, db, mn, me, reg, tid, ref.id, topic.get('ti'), x, now);
     /* lr: who replied last, shown in the lists (game/edictum.html cbRow) */
@@ -317,9 +328,10 @@ export async function cbEdit(db, who, d, regions) {
   if (!x || (!rid && ti.length < 3)) throw new HttpsError('invalid-argument', 'A post needs its text, and a topic its title.');
   return db.runTransaction(async tx => {
     const ref = db.doc('cb/' + reg + '/posts/' + tid + (rid ? '/posts/' + rid : '')), p = await tx.get(ref);
-    const team = p.get('of') === true && who.admin;
+    const team = p.get('of') === true && who.admin, cc = reg === CB_COLLOQ;
     if (p.exists && p.get('a') !== who.uid && !team) throw new HttpsError('permission-denied', 'You can only edit your own posts.');
-    await eligibility(tx, who, team ? TEAM_OK : {});
+    await eligibility(tx, who, team ? TEAM_OK : cc ? ELIG_CC : {});
+    if (cc && p.exists) await ccGate(tx, db, who, 'edit', d, rid ? await tx.get(db.doc('cb/' + reg + '/posts/' + tid)) : p);
     if (!p.exists || p.get('hd')) refuse('cb_missing', 'This post is no longer there.');
     const am = p.get('of') ? {} : armsIn(d, x);
     tx.update(ref, { x, ...(rid ? {} : { ti, ...(CB_TAGS.includes(d.tg) ? { tg: d.tg } : {}) }), ...am, ed: Date.now() });
@@ -353,6 +365,7 @@ export async function cbDelete(db, who, d, regions) {
   if (!p.exists) return { ok: true };
   const staff = who.admin || who.mod;
   if (p.get('a') !== who.uid && !staff) throw new HttpsError('permission-denied', 'You can only delete your own posts.');
+  if (reg === CB_COLLOQ && !staff) await db.runTransaction(async tx => ccGate(tx, db, who, 'delete', d, rid ? await tx.get(db.doc('cb/' + reg + '/posts/' + tid)) : p), { readOnly: true });
   const replies = rid ? 0 : p.get('rc') || 0;
   const tally = rid ? new Map() : await dropTopic(db, ref);
   if (!p.get('of') && !p.get('as')) tally.set(p.get('a'), (tally.get(p.get('a')) || 0) + 1);
@@ -365,6 +378,9 @@ export async function cbDelete(db, who, d, regions) {
   });
   await uncount(db, tally);
   if (!rid) await dropSubs(db, tid);
+  /* a question gone takes its counts and votes from its session; a reply gone, one reply */
+  if (reg === CB_COLLOQ && !rid) await ccDropped(db, tid, p.data());
+  if (reg === CB_COLLOQ && rid) { const t = await db.doc('cb/' + reg + '/posts/' + tid).get(); if (t.exists && t.get('cs')) await db.doc('colloquium/' + t.get('cs')).update({ r: FieldValue.increment(-1) }).catch(() => {}); }
   if (p.get('a') !== who.uid) {
     const b = db.batch();
     audit(b, db, who, 'board_delete', { target: line(p.get('a'), 128), name: line(p.get('nm'), 80), reg, topic: tid, ...(rid ? { reply: rid } : {}),
@@ -384,6 +400,7 @@ export async function cbMod(db, who, d, regions) {
   const acts = rid ? ['hide', 'unhide', 'nosig'] : ['pin', 'unpin', 'lock', 'unlock', 'hide', 'unhide', 'move', 'nosig'];
   if (!acts.includes(act)) throw new HttpsError('invalid-argument', 'Unknown moderation action.');
   if (['pin', 'unpin', 'move'].includes(act) && !who.admin) throw new HttpsError('permission-denied', 'Only admins can pin or move topics.');
+  if (act === 'move' && reg === CB_COLLOQ) throw new HttpsError('invalid-argument', 'Questions of the Colloquium stay in the Colloquium.');
   const topicRef = db.doc('cb/' + reg + '/posts/' + tid), ref = rid ? topicRef.collection('posts').doc(rid) : topicRef;
   if (act === 'move') return cbMove(db, who, reg, tid, d, regions, reason);
   return db.runTransaction(async tx => {
@@ -479,6 +496,7 @@ export async function cbReact(db, who, d, regions) {
     await eligibility(tx, who, { linked: false });
     const ref = db.doc('cb/' + reg + '/posts/' + tid + (rid ? '/posts/' + rid : '')), kRef = db.doc('cbRx/' + who.uid), [p, k] = await tx.getAll(ref, kRef);
     if (!p.exists || p.get('hd')) refuse('cb_missing', 'This post is no longer there.');
+    if (reg === CB_COLLOQ) await ccGate(tx, db, who, 'react', d, rid ? await tx.get(db.doc('cb/' + reg + '/posts/' + tid)) : p);
     const rv = p.get('rv') && typeof p.get('rv') === 'object' ? p.get('rv') : {}, had = rv[who.uid] || '', pick = had === kind ? '' : kind;
     if (pick && !had && Object.keys(rv).length >= CB_RV_MAX) refuse('cb_rx_full', 'This post has all the reactions it can hold.');
     tx.update(ref, new FieldPath('rv', who.uid), pick || FieldValue.delete());

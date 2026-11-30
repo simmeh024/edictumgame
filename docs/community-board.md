@@ -6,6 +6,11 @@ Supporters), then the other boards that have topics, collapsed; the empty boards
 Nations open topics and reply on any board; guests read, follow and react. Everything is written by the server (civic
 ops `cb*` in `functions/board.js`); the page only reads.
 
+**Colloquium Conditorum**, the developer's AMA, is one more board (`cb/colloquium`), with its own page under News and
+people and its own section at the top of the Community Board: each question is a topic and the discussion under it
+replies, written by the same ops, with sessions, votes and official responses on top. See
+[colloquium.md](colloquium.md).
+
 The Region page's **Board** tab shows the same board: the region's topics first, then its **Quick messages** (the
 short-message board, `boards/{reg}`, up to 400 characters, unchanged), so each region has one place to talk.
 
