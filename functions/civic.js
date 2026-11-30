@@ -29,6 +29,7 @@ import { venture, isVentureOp } from './ventures.js';
 import { riddle, isRiddleOp } from './riddles.js';
 import { xmSettle, xmNowMs } from './xmas-rules.js';
 import { rsSettle } from './research-rules.js';
+import { bqSettle, bqCapAt, bqWaitingCount, BQ_BASE } from './build-rules.js';
 
 const regions = new Set(DATA.regions.map(r => r.id));
 const statKeys = Object.keys(DATA.regions[0].npcs[0].s);
@@ -113,14 +114,15 @@ async function saveInput(db, who, d) {
 async function permit(db, who, d) {
   const { p, n } = await saveInput(db, who, d);
   return db.runTransaction(async tx => {
-    const { e, result, sk, xmKept, rsKept, founded, pvp } = await settleSave(tx, db, who, d, p, n);
+    const { e, result, sk, xmKept, rsKept, bqKept, founded, pvp } = await settleSave(tx, db, who, d, p, n);
     const ref = db.collection('nationPermits/' + who.uid + '/requests').doc();
     /* the text deflated as well (z): a client that asks (zip) saves that instead of j, and the rules compare it with
        this permit's z; a build from before saves j as it always did */
     const z = deflateNation(result.j);
     tx.create(ref, { ...result, z, sk, exp: Timestamp.fromMillis(Date.now() + 120000), authGeneration: who.generation, sensitive: !!(founded || pvp.length), nationGeneration: e.generation });
-    if (d.zip === 1) { const { j, ...rest } = result; return { ...rest, z: z.toString('base64'), sk, permit: ref.id, xm: xmKept, rs: rsKept }; }
-    return { ...result, sk, permit: ref.id, xm: xmKept, rs: rsKept };
+    const bq = bqKept && bqKept.ok === false ? { bq: bqKept } : {};
+    if (d.zip === 1) { const { j, ...rest } = result; return { ...rest, z: z.toString('base64'), sk, permit: ref.id, xm: xmKept, rs: rsKept, ...bq }; }
+    return { ...result, sk, permit: ref.id, xm: xmKept, rs: rsKept, ...bq };
   });
 }
 
@@ -165,6 +167,17 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
   const now = Date.now();
   /* the National Research Programme (functions/research-rules.js): research held to the rules and this clock */
   const rsKept = rsSettle(n, before, now, e.saved.exists && e.saved.get('ts')?.toMillis ? e.saved.get('ts').toMillis() : 0);
+  /* the construction queue (functions/build-rules.js): its room and its works' times, by this clock. The Club's runs are
+     read only when more than the base room's works wait */
+  let bqKept = { ok: true };
+  if (e.saved.exists) {
+    let cap = BQ_BASE;
+    if (bqWaitingCount(n, now) > BQ_BASE) { const shop = await read('shop/' + who.uid); cap = bqCapAt(shop.exists ? shop.get('vip') : null, now); }
+    /* a record these rules cannot read is saved as it came: the queue's checks never stand between a player and a save */
+    const was = JSON.stringify({ c: n.cities, s: n.stock });
+    try { bqKept = bqSettle(n, before, now, e.saved.get('ts')?.toMillis ? e.saved.get('ts').toMillis() : 0, cap); }
+    catch (x) { console.error('build-rules', who.uid, x && x.message); const w = JSON.parse(was); n.cities = w.c; if (w.s === undefined) delete n.stock; else n.stock = w.s; bqKept = { ok: true }; }
+  }
   let most = Infinity, pop = p.pop, carry = null;
   if (!e.saved.exists) {
     const c = await createCap(tx, db, who, e, p, d.from, carryHash(d.fk), now);
@@ -193,7 +206,7 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
     if (m && !m.i && isId(m.w) && m.w !== who.uid && !npcIds.has(m.w) && !/^(npc|office)-/.test(m.w) && typeof m.x === 'string' && m.x.trim() && Number.isSafeInteger(m.t) && m.t > 0)
       tx.set(db.doc('letters/' + who.uid + '~' + m.w + '~' + m.t), { by: who.uid, to: m.w, x: m.x.slice(0, 500), t: m.t, ts: FieldValue.serverTimestamp(), exp: Timestamp.fromMillis(now + 365 * DAY) });
   const result = { j: JSON.stringify(n), reg: p.reg, name: p.name, pop, army: p.army, cl: p.cl, updatedAt: p.updatedAt, rev: follows + 1 };
-  return { e, extra, before, result, sk: raceKeys(n, before), xmKept, rsKept, founded, pvp, most, now };
+  return { e, extra, before, result, sk: raceKeys(n, before), xmKept, rsKept, bqKept, founded, pvp, most, now };
 }
 
 /* ── the save in one trip (src/shim.js, saveNation) ──
@@ -325,7 +338,7 @@ export async function serverSave(db, whoP, uid, d) {
       else if (step === 'delete') tx.delete(refs.s);
     }
     /* up: this server takes the lighter upload (deflated text, fingerprints of unchanged halves) */
-    return { rev: result.rev, pop: result.pop, xm: s.xmKept, rs: s.rsKept, sv: 1, up: 1 };
+    return { rev: result.rev, pop: result.pop, xm: s.xmKept, rs: s.rsKept, ...(s.bqKept && s.bqKept.ok === false ? { bq: s.bqKept } : {}), sv: 1, up: 1 };
   });
 }
 
