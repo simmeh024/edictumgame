@@ -12449,6 +12449,8 @@ svg:hover .cu-sheen,.cu-tilting .cu-sheen{opacity:.62}
 .badge.cc-live,.badge.cc-soon{min-width:0;height:20px;padding:0 7px;border-radius:3px;font:700 9.5px/1 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
 .badge.cc-live{background:var(--cc-gold);color:var(--sheet)}
 .badge.cc-soon{background:var(--cc-gold-soft);color:var(--cc-gold);box-shadow:inset 0 0 0 1px var(--cc-gold-line)}
+/* on a phone's More sheet the mark sits small in the tile's corner, clear of the icon */
+.more-b .badge.cc-live,.more-b .badge.cc-soon{top:4px;right:4px;height:15px;padding:0 4px;border-radius:2px;font-size:8px;letter-spacing:.06em}
 .nav-btn:has(.cc-live):not(.on),.more-b:has(.cc-live):not(.on){box-shadow:inset 3px 0 0 var(--cc-gold);background:linear-gradient(90deg,var(--cc-gold-soft),transparent)}
 .nav-btn:has(.cc-live) .nav-ic,.more-b:has(.cc-live) .nav-ic{color:var(--cc-gold)}
 /* the bell */
