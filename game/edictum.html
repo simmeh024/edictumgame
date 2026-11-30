@@ -61317,7 +61317,13 @@ async function connect(){
     if(mapAhead(rawMe)){mapStaleStop();return;}
     if(rawMe&&typeof rawMe.reg==='string'&&REG_BY_ID[rawMe.reg]&&rawMe.reg!==REG.id&&(!S.nation||saveRev(rawMe)>saveRev(S.nation)||(saveRev(rawMe)===saveRev(S.nation)&&(rawMe.updatedAt||0)>=(S.nation.updatedAt||0)))){if(S.nation)keepUnsaved(S.nation);regionReload(rawMe);return;}
     const remote=rawMe?normalize(rawMe):null;
-    if(remote&&(!S.nation||savedAfter(remote,S.nation)||saveRev(remote)===saveRev(S.nation)&&!S.nation._dirty&&remote.updatedAt>=S.nation.updatedAt)){
+    /* the record is this page's own save (sentLog), or a save of this page is still on its way: then it is not another
+       device's. A first read that comes after a save whose answer was lost (CI, PR #649 on 30 Nov 2026: the read came
+       18 s late, after the founding's first save had landed) took it for one, set the settled nation aside and loaded
+       the record from before it settled. The page keeps its copy and the save settles it, as when the read comes first:
+       the save lands (writeRemote, landed), or a later one is refused and replayed onto it (rebaseActs) */
+    const ownRead=!!(remote&&S.nation&&(remoteBusy||sentLog.some(x=>x.t===remote.updatedAt)));
+    if(remote&&!ownRead&&(!S.nation||savedAfter(remote,S.nation)||saveRev(remote)===saveRev(S.nation)&&!S.nation._dirty&&remote.updatedAt>=S.nation.updatedAt)){
       if(S.nation&&S.nation._dirty){keepUnsaved(S.nation);toast('Another device saved your nation while you were away. The latest save has been loaded. Your unsaved copy is in your account menu.');}
       S.nation=remote;saveLocal(remote);}
     else if(S.nation&&S.mode==='world'){carried=!!S.nation._dirty;queueRemote();}
