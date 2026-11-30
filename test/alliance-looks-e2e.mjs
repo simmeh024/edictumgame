@@ -24,12 +24,22 @@ async function grow(p, uid, pop) {
 }
 const tabTo = async (p, ty) => { await p.click(`.al-tyt [data-act="dp-alty"][data-v="${ty}"]`); await until(async () => (await p.evaluate(() => G.ALX().AL.ty)) === ty, 4000); };
 const subTo = async (p, v) => { await p.click(`.al-subs [data-act="dp-sub"][data-v="${v}"]`); await sleep(200); };
+/* up to three tries: a redraw between filling the form and sending it (a feed's news, the alliance tick) can lose the
+   name, and on a busy CI runner the first defence pact was once never founded (PR #649, 30 Nov 2026). A pact already
+   standing is not founded twice, and what the page said after a try that failed is logged, so a refusal shows. */
 async function foundAl(p, ty, name, acc) {
-  await tabTo(p, ty);
-  await p.fill('#al-f-name', name);
-  if (acc) await p.click(`[data-act="dp-acc"][data-pre="f"][data-v="${acc}"]`);
-  await p.click('#al-form button[type="submit"]');
-  return until(async () => /Your /.test(await text(p, '.al-head')) && (await text(p, '.al-head')).includes(name), 15000);
+  const founded = async () => /Your /.test(await text(p, '.al-head')) && (await text(p, '.al-head')).includes(name);
+  for (let i = 0; i < 3; i++) {
+    if (await p.evaluate(ty => !!G.ALX().seatsOf(G.myId())[ty], ty).catch(() => false)) return until(founded, 15000);
+    await tabTo(p, ty);
+    await p.fill('#al-f-name', name);
+    if (acc) await p.click(`[data-act="dp-acc"][data-pre="f"][data-v="${acc}"]`);
+    if ((await p.inputValue('#al-f-name').catch(() => '')) !== name) await p.fill('#al-f-name', name);
+    await p.click('#al-form button[type="submit"]');
+    if (await until(founded, 15000)) return true;
+    console.log(`foundAl: try ${i + 1} at ${name} not founded`, JSON.stringify(await p.evaluate(() => ({ msg: G.ALX().AL.msg, ty: G.ALX().AL.ty, head: (document.querySelector('.al-head') || {}).textContent || '' })).catch(e => String(e))));
+  }
+  return false;
 }
 const mine = (p, ty) => p.evaluate(ty => { const A = G.ALX().seatsOf(G.myId())[ty]; return A ? A.id : ''; }, ty);
 const moText = p => text(p, '#al-mo');
