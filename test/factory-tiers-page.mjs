@@ -96,8 +96,9 @@ try {
   check('the price is paid at the start', ['timber', 'iron', 'oil', 'goods'].every(k => before[k] - st[k] === Q.cost[k]), JSON.stringify({ before, st, Q }));
   r = await row();
   check('the row says it is retooling, keeps working, and can be stopped', /Retooling as a Steelworks, tier II: .+ left\. It keeps working meanwhile\. Stop/.test(r), r);
-  const busy = await page.evaluate(() => document.querySelector('.bld [data-k="farm"][data-act="cx-up"]')?.disabled ?? null);
-  check('the city’s other upgrades wait while it retools', busy === true, String(busy));
+  /* the construction queue (30 Nov 2026): no upgrade starts while the crew retools, but one can be queued behind it */
+  const busy = await page.evaluate(() => { const up = document.querySelector('.bld [data-k="farm"][data-act="cx-up"]'), q = document.querySelector('.bld [data-k="farm"][data-act="bq-up-add"]'); return (!up || up.disabled) && !!q && /to the queue/.test(q.textContent); });
+  check('the city’s other upgrades wait while it retools, and can join the queue', busy === true, String(busy));
   const plan = await page.evaluate(() => { const p = window.__game.IFC().plan(window.__game.S.nation); return p ? p.works.map(w => w.t + ':' + w.k) : null; });
   check('the income forecast lists the retool', (plan || []).includes('tier:factory'), JSON.stringify(plan));
   /* Stop asks first, saying what is lost; Stop work goes ahead */

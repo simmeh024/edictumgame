@@ -35,6 +35,7 @@ const server = http.createServer(async (req, res) => {
   if ((m = /^\/subscriptions\/(sub_\w+)$/.exec(u.pathname))) {
     const s = P.subs.get(m[1]);if (!s) return send(404, { error: { code: 'not_found' } });
     if (req.method === 'PATCH' && b && 'scheduled_change' in b) { s.scheduled_change = b.scheduled_change; s.updated_at = new Date().toISOString(); }
+    if (req.method === 'PATCH' && b && 'next_billed_at' in b) { if (P.refuseNext) return send(400, { error: { code: 'invalid_field' } }); s.next_billed_at = b.next_billed_at; s.updated_at = new Date().toISOString(); }
     return send(200, { data: s });
   }
   if ((m = /^\/subscriptions\/(sub_\w+)\/cancel$/.exec(u.pathname)) && req.method === 'POST') {
@@ -761,4 +762,88 @@ test('the founders’ thank-you gift: a founder chooses one pack, once, while th
   const late = await founder();
   await config({ skew: FOUNDER_GIFT.until + H - Date.now() });
   try { await rejects(call(late, { step: 'fgift', p: 'cbpack' }), 'fgift_ended'); } finally { await config(); }
+});
+
+/* One Month at the Chancery (functions/shop.js founderDays, founderUse): the Founder's Package's thirty days of the Club */
+async function adminAccount() {
+  const email = `fdadmin-${crypto.randomUUID()}@example.test`, password = 'test-only-password';
+  const u = await auth.createUser({ email, password, emailVerified: true });
+  await auth.setCustomUserClaims(u.uid, { admin: true });
+  return sign('signInWithPassword', { email, password });
+}
+async function adminCall(p, data) {
+  const r = await fetch(`http://${FN}/${PROJECT}/europe-west1/adminConsole`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + p.token }, body: JSON.stringify({ data }) });
+  const b = await r.json(); if (b.error) throw Object.assign(new Error(b.error.message), { status: b.error.status, code: b.error.details?.code }); return b.result;
+}
+test('One Month at the Chancery: nothing until an admin switches it on, then every founder gets thirty days once, whatever Paddle repeats', async () => {
+  await db.doc('shopMeta/fdays').delete();
+  const founder = async () => { const p = await player(), c = await call(p, { step: 'checkout', product: 'founder' }), t = pay(c.txn); await hook('transaction.completed', t); return { p, t }; };
+  const early = await founder();
+  let s = await shop(early.p.uid);
+  assert.ok(s.owns.founder); assert.equal(s.fd, undefined, 'nothing before the gift is switched on'); assert.ok(!s.vip);
+  /* the dry run lists who would get them, and gives nothing */
+  const admin = await adminAccount();
+  await assert.rejects(adminCall(early.p, { op: 'founderDays', mode: 'run' }), e => e.status === 'PERMISSION_DENIED', 'an admin’s alone');
+  const dry = await adminCall(admin, { op: 'founderDays', mode: 'dry' });
+  assert.equal(dry.on, false); assert.equal(dry.days, 30);
+  const row = dry.rows.find(r => r.uid === early.p.uid);
+  assert.ok(row && row.owns && !row.fd && !row.renews, JSON.stringify(row)); assert.ok(dry.sum.pending >= 1);
+  assert.equal((await db.doc('shopPrize/' + early.p.uid).get()).get('fd'), undefined, 'a dry run gives nothing');
+  assert.equal((await db.doc('shopMeta/fdays').get()).exists, false);
+  /* the run switches it on and settles the founder: thirty days from now, marked as from before the gift (the letter) */
+  const run = await adminCall(admin, { op: 'founderDays', mode: 'run', max: 100 });
+  assert.equal(run.on, true); assert.ok(run.ran >= 1);
+  s = await shop(early.p.uid);
+  assert.ok(s.fd && s.fd.r === 1 && s.fd.bank === 0, JSON.stringify(s.fd));
+  assert.equal(s.vip.plan, 'founder'); assert.equal(s.vip.renews, 0);
+  assert.ok(Math.abs(s.vip.until - s.fd.at - 30 * DAY) < 2000, 'thirty days');
+  const fd1 = (await db.doc('shopPrize/' + early.p.uid).get()).get('fd');
+  assert.equal((await db.doc('shopFd/' + early.p.uid).get()).get('ok'), true, 'the outcome is recorded');
+  /* a second run, Paddle's notification sent again and the player checking back: given once */
+  const again = await adminCall(admin, { op: 'founderDays', mode: 'run', max: 100 });
+  assert.equal(again.rows.find(r => r.uid === early.p.uid).fd, fd1);
+  await hook('transaction.completed', early.t);
+  await call(early.p, { step: 'refresh' });
+  assert.equal((await db.doc('shopPrize/' + early.p.uid).get()).get('fd'), fd1, 'one grant per founder');
+  assert.ok(Math.abs((await shop(early.p.uid)).vip.until - fd1 - 30 * DAY) < 2000, 'still thirty days, not sixty');
+  /* a founder who buys now gets them with the purchase, without the letter */
+  const late = await founder();
+  s = await shop(late.p.uid);
+  assert.ok(s.fd && !s.fd.r && s.vip && s.vip.plan === 'founder', JSON.stringify(s.fd));
+  assert.ok((await db.collection('adminAudit').where('action', '==', 'founder_days').get()).docs.length >= 2, 'each run is in the audit log');
+  /* the package refunded: the days go with it */
+  const fx = (await db.collection('shopTx').where('uid', '==', late.p.uid).where('product', '==', 'founder').get()).docs[0].id;
+  await hook('adjustment.created', { id: rid('adj'), action: 'refund', type: 'full', transaction_id: fx, status: 'approved', items: [] });
+  const gone = await until(async () => { const x = await shop(late.p.uid); return !x.owns?.founder && x; });
+  assert.ok(gone && !gone.vip && !gone.fd, 'no package, no days');
+});
+test('One Month at the Chancery for a member whose subscription renews: banked, never paid twice; moving the next payment uses them, once', async () => {
+  await db.doc('shopMeta/fdays').set({ on: true, at: Date.now() - DAY });
+  const p = await player(), t0 = Date.now() - H, m1 = t0 + 30 * DAY, sub = rid('sub');
+  const v = await call(p, { step: 'checkout', product: 'vip' });
+  await hook('transaction.completed', pay(v.txn, { sub, period: { s: t0, e: m1 } }));
+  await hook('subscription.created', P.subs.get(sub));
+  const f = await call(p, { step: 'checkout', product: 'founder' });
+  await hook('transaction.completed', pay(f.txn));
+  let s = await shop(p.uid);
+  assert.equal(s.fd.bank, 30, 'banked'); assert.equal(s.vip.until, m1, 'the paid month as it was'); assert.equal(s.vip.renews, m1);
+  /* Paddle refuses to move the payment: nothing changes, and it can be asked again */
+  P.refuseNext = true;
+  try { await rejects(call(p, { step: 'fduse' }), 'shop_unavailable'); } finally { P.refuseNext = false; }
+  assert.equal((await db.doc('shopPrize/' + p.uid).get()).get('fdu'), undefined);
+  assert.equal((await shop(p.uid)).fd.bank, 30);
+  /* moved: the next payment thirty days later, nothing charged for the days between */
+  const r = await call(p, { step: 'fduse' });
+  assert.equal(r.from, m1); assert.equal(r.to, m1 + 30 * DAY);
+  const patch = P.calls.filter(x => x.m === 'PATCH' && x.p === '/subscriptions/' + sub && x.b && x.b.next_billed_at).at(-1);
+  assert.equal(patch.b.proration_billing_mode, 'do_not_bill'); assert.equal(Date.parse(patch.b.next_billed_at), m1 + 30 * DAY);
+  assert.deepEqual(Object.keys(patch.b).sort(), ['next_billed_at', 'proration_billing_mode'], 'nothing else about the subscription');
+  s = await shop(p.uid);
+  assert.equal(s.vip.until, m1 + 30 * DAY); assert.equal(s.fd.used, 1); assert.equal(s.fd.bank, 0);
+  await rejects(call(p, { step: 'fduse' }), 'fd_none');
+  /* Paddle's own word about the new date changes nothing more */
+  await hook('subscription.updated', P.subs.get(sub));
+  assert.equal((await shop(p.uid)).vip.until, m1 + 30 * DAY);
+  /* a non-founder has nothing to use */
+  await rejects(call(await player(), { step: 'fduse' }), 'fd_none');
 });

@@ -1142,5 +1142,13 @@
   "functions": true,
   "fx": false,
   "group": 7
+ },
+ {
+  "suite": "build-queue",
+  "name": "Construction queue: room, Club, refunds, order, offline, founders' letter",
+  "script": "test:build-queue",
+  "functions": false,
+  "fx": false,
+  "group": 9
  }
 ]
