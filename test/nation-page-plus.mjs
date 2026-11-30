@@ -140,10 +140,10 @@ try {
   /* Neighbours: another player next door */
   const cell = await addNeighbour(page, { vl: { p: ['al', 'dm'] } });
   check('a second player is placed where its land touches yours', cell >= 0, cell);
-  await d.go('nation'); await sleep(300);
+  await d.go('nation/land'); await sleep(300);
   const nb = () => S(page, () => { const s = document.querySelector('.nb-sec'); return s ? { rows: [...s.querySelectorAll('.nb-row')].map(r => r.querySelector('.nb-n button').textContent + '|' + [...r.querySelectorAll('.nb-c .chip')].map(c => c.textContent).join('+') + '|' + ((r.querySelector('.nb-gw') || {}).textContent || '') + '|' + r.querySelector('.nb-n .hint').textContent), prev: (s.previousElementSibling && s.previousElementSibling.querySelector('h2') || {}).textContent } : null; });
   const nb0 = await nb();
-  check('your page: Neighbours, just after Territory, names the nation next door at peace and the length of the border', !!nb0 && /^Territory/.test(nb0.prev) && nb0.rows.length === 1 && /^Orvelle\|At peace\|\|\d+ hexe?s? on the border$/.test(nb0.rows[0]), nb0);
+  check('your page: Neighbours, first on the Land tab, names the nation next door at peace and the length of the border', !!nb0 && !nb0.prev && nb0.rows.length === 1 && /^Orvelle\|At peace\|\|\d+ hexe?s? on the border$/.test(nb0.rows[0]), nb0);
   await d.edit(n => { n.gw = { p2: 12 }; }); await sleep(300);
   check('with your record of goodwill with them', /\|Warm \(\+12\)\|/.test((await nb()).rows[0]), await nb());
   await d.act('visit', { id: 'p2' }); await until(() => S(page, () => window.__game.S.view === 'visit' && window.__game.S.visit === 'p2' && !!document.querySelector('.vs-page')));
@@ -189,7 +189,7 @@ try {
     G.S.world.p4 = Object.assign(G.clone(base), { name: 'Thessaly', pph: [h] });
     G.S.world.p5 = Object.assign(G.clone(base), { name: 'Umbria', ppr: [['zzzzz', Math.floor(now / 6e4)]] });
   });
-  await d.go('nation'); await sleep(300);
+  await d.go('nation/honours'); await sleep(300);
   const who = await S(page, () => { const p = document.querySelector('.pp-sec .pp-who'); return p ? { t: p.textContent.replace(/\s+/g, ' '), ids: [...p.querySelectorAll('[data-act="visit"]')].map(b => b.dataset.id) } : null; });
   check('your Passport section: carried by three nations, and this week only Orvelle collected it', !!who && /carried by 3 nations/.test(who.t) && /This week Orvelle collected it\./.test(who.t) && who.ids.join() === 'p2', who);
   await shot(page, 'own');
@@ -202,7 +202,7 @@ try {
   const kept = await S(page, () => ({ vl: window.__game.S.nation.vl, ppr: window.__game.S.nation.ppr }));
   check('after a reload Open to keeps only known labels, once each, in their order', JSON.stringify(kept.vl) === JSON.stringify({ p: ['trd', 'war'] }), kept.vl);
   check('and the stamp times keep only recent ones the record really holds', Array.isArray(kept.ppr) && kept.ppr.every(e => typeof e[0] === 'string' && /^[0-9a-z]{1,5}$/.test(e[0]) && e[1] * 6e4 > Date.now() - 8 * 864e5), kept.ppr);
-  await d.go('nation');
+  await d.go('nation/honours');
   check('in local mode (no other players) the stamp line is left out', await S(page, () => !document.querySelector('.pp-who')));
   await d.ctx.close();
 

@@ -8720,6 +8720,17 @@ span.nw-tag{cursor:default}
 /* the African Kingdoms Pack: the card's stripe, Red Ochre and Savanna Gold, the Adinkrahene stamp, the drawer */
 .shop-cd[data-p="afripack"]{background:linear-gradient(90deg,#a8432a 0 5px,transparent 5px),var(--sheet)}
 .shop-cd[data-p="beastpack"]{background:linear-gradient(90deg,#2f5d3a 0 5px,transparent 5px),var(--sheet)}
+/* the Bestiary Pack, grown. Bestiary Folio: vellum between two bands of green scales, a double green rule and a gilt line, the name in a
+   scribe's red; Here Be Dragons on edicts; the Griffin Seal's green wax */
+.hero.cd-bestiary{--sheet:#f2ead3;--sheet-2:#e9dec2;--ink:#2a2116;--ink-2:#4a3d2a;--ink-3:#6b5c44;--rule:#d8c7a0;--rule-2:#2f5d3a;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10'%3E%3Cpath d='M0 0a5 5 0 0 0 10 0a5 5 0 0 0 10 0' fill='none' stroke='%232f5d3a' stroke-width='1.3' stroke-opacity='.75'/%3E%3C/svg%3E") repeat-x 0 6px/26px 13px,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10'%3E%3Cpath d='M0 10a5 5 0 0 1 10 0a5 5 0 0 1 10 0' fill='none' stroke='%232f5d3a' stroke-width='1.3' stroke-opacity='.75'/%3E%3C/svg%3E") repeat-x 0 calc(100% - 6px)/26px 13px,linear-gradient(170deg,#f5eedb,#e6d8b6);
+  border:6px double #2f5d3a;outline-color:#a1782a}
+.hero.cd-bestiary .hero-name{font-family:Cinzel,var(--f-display);letter-spacing:.03em;color:#7d1d1d;font-size:max(22px,min(clamp(30px,5vw,50px),calc(100cqi / (var(--lw,8) * .72))))}
+.hero.cd-bestiary .hero-pre{font:600 12px/1.3 Cinzel,Georgia,serif;letter-spacing:.22em;text-transform:uppercase;color:#2f5d3a}
+.hero.cd-bestiary .czp,.hero.cd-bestiary .id-guill{opacity:.16;color:#2f5d3a}
+.shop-cm.cd-bestiary{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10'%3E%3Cpath d='M0 0a5 5 0 0 0 10 0a5 5 0 0 0 10 0' fill='none' stroke='%232f5d3a' stroke-width='1.3' stroke-opacity='.75'/%3E%3C/svg%3E") repeat-x 0 2px/14px 7px,linear-gradient(170deg,#f5eedb,#e6d8b6);color:#2a2116;border:3px double #2f5d3a}.shop-cm.cd-bestiary b{font-family:Cinzel,serif;color:#7d1d1d}
+.cz-s-dragons svg{width:150px}.stamp.cz-s-dragons{top:16px;right:22px;--fx-ink:#2f5d3a}
+.dm-wax.ls-e-griffin{background:radial-gradient(circle at 35% 30%,#3f7d4f,#173a24)}.dm-wax.ls-e-griffin svg{width:21px;height:21px}
 :root[data-accent="ochre"]{--accent:#a8432a;--accent-hi:#8a3520;--accent-ink:#fff6f1;--accent-soft:#f5e1d8;--guill:#a8432a}
 @media (prefers-color-scheme: dark){:root[data-accent="ochre"]:not([data-theme="light"]){--accent:#e48a6c;--accent-hi:#eba287;--accent-ink:#2a0f06;--accent-soft:#3a1d14;--guill:#e48a6c}}
 :root[data-accent="ochre"][data-theme="dark"]{--accent:#e48a6c;--accent-hi:#eba287;--accent-ink:#2a0f06;--accent-soft:#3a1d14;--guill:#e48a6c}
@@ -8730,7 +8741,7 @@ span.nw-tag{cursor:default}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .cz-asw[data-a="ochre"]{background:#e48a6c}:root:not([data-theme="light"]) .cz-asw[data-a="savanna"]{background:#e0b65a}}
 :root[data-theme="dark"] .cz-asw[data-a="ochre"]{background:#e48a6c}:root[data-theme="dark"] .cz-asw[data-a="savanna"]{background:#e0b65a}
 .cz-s-adinkra svg{width:150px}.stamp.cz-s-adinkra{top:16px;right:22px;--fx-ink:#7a3b12}
-.shop-af-pats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.shop-af-pats figure{margin:0;text-align:center;font-size:13px}.shop-af-pats .czp{display:block;width:100%;height:84px;border:1px solid var(--rule);border-radius:6px;color:var(--ink-2)}
+.shop-af-pats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.shop-af-pats figure{margin:0;text-align:center;font-size:13px}.shop-af-pats .czp{position:relative;inset:auto;display:block;width:100%;height:84px;border:1px solid var(--rule);border-radius:6px;color:var(--ink-2)}
 .shop-af-accs{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}.shop-af-accs span{display:inline-flex;align-items:center;gap:6px;font-size:13px}.shop-af-accs i{width:22px;height:22px;border-radius:50%;display:inline-block}
 .shop-maya-art{display:flex;align-items:center;justify-content:center;gap:6px}.shop-maya-art .cv-med{width:84px;height:84px}
 /* a pack's portrait pieces in its drawer, on the player's own head of government */
@@ -9617,6 +9628,9 @@ span.nw-tag{cursor:default}
 @media (max-width:640px){.figs.gv-figs3{grid-template-columns:1fr}}
 @media (max-width:600px){.gv-figs .fig{padding:12px 14px}.gv-figs .fig-v{font-size:20px}.gv-fv-s{font-size:16px}}
 @media (max-width:600px){.gv-tab,.rgn-tab{padding:0 11px;font-size:14px}.gv-tabs,.rgn-tabs{margin-inline:-6px}}
+/* the Nation page's tabs (nvTabBar): the Government page's looks; a red dot on War while one is on */
+.nv-tabs{margin-top:0}
+.nv-war-dot{background:var(--down)}
 /* notes, the two-column overview */
 .gv-notes{list-style:none;margin:-14px 0 30px;padding:0;display:grid;gap:8px}
 .gv-notes li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;padding:11px 14px;border:1px solid var(--rule);border-left:3px solid var(--stamp);border-radius:4px;background:var(--sheet)}
@@ -24776,12 +24790,19 @@ const JV_RULES={kinds:['road','rail','bridge','tunnel'],cost:{road:{iron:120,goo
   hours:{road:6,rail:12,bridge:4,tunnel:48},max:5,answer:2*86400000,notice:3*86400000,keep:60*86400000,old:86400000,npcMin:45,leaveGw:10,path:16,tunnel:10,
   fx:{road:{city:0.04,flow:0.05},rail:{city:0.08,flow:0.05},bridge:{toll:{goods:8,timber:4}},tunnel:{city:0.12,flow:0.08,toll:{goods:20,iron:8}}}};
 const JV={docs:new Map(),rev:0,reg:'',unsub:null,ready:false,err:'',busy:'',msg:'',to:'',k:'road',end:'',ask:{},tries:{},tick:''};
+/* the records politics() was last worked out from, as objects and revisions (Nation page speed, 30 Nov 2026): while they
+   are all the same, so is its answer, without building its key from every nation's record again. An economy asks it
+   thousands of times (the blockade's war checks: every deal against every nation with a navy), and the key alone took
+   a fifth of the 10-second clock's pause in a region of 76 nations. polMemo.k='' (or a new polMemo) still forgets it. */
+function polFast(){return [S.nation,S.world,S.mode==='local'?null:AL.docs,AL.rev,TY.rev,JV.rev,npcRev,S.mode,S.nation?S.nation.updatedAt:0];}
+function polSame(f){if(!f)return false;const g=polFast();for(let i=0;i<g.length;i++)if(f[i]!==g[i])return false;return true;}
 function politics(){
+  if(polMemo.v&&polMemo.k&&polSame(polMemo.f))return polMemo.v;
   const docs=[];if(S.nation)docs.push([myId(),S.nation]);
   if(S.mode!=='local')for(const id of Object.keys(S.world))if(id!==S.uid)docs.push([id,S.world[id]]);
   const srv=S.mode==='local'?null:AL.docs;
   const k=npcRev+'#'+(srv?AL.rev:'-')+'#'+TY.rev+'#'+JV.rev+'#'+docs.map(([id,d])=>id+':'+(d.updatedAt||0)).join('|');
-  if(polMemo.k===k&&polMemo.v)return polMemo.v;
+  if(polMemo.k===k&&polMemo.v){polMemo.f=polFast();return polMemo.v;}
   const al=new Map(),of=new Map(),byDoc=new Map(docs),claims=[];
   /* seat: each nation's alliances, one of each type (AL_TY_KEYS); of: its defence pact (or a computer alliance, or one
      from before), whose members fight beside it; wait: the alliances it belongs to whose type it already holds in
@@ -24825,7 +24846,7 @@ function politics(){
     c.A.members.push(c.id);sit(c.id,ty,c.A);if(ty==='def')of.set(c.id,c.A);
   }
   for(const A of al.values())if(!A.npc&&!A.srv)for(const m of A.members)if(!of.has(m)){of.set(m,A);if(!(seat.get(m)||{}).def)sit(m,'def',A);}
-  return (polMemo={k,v:{al,of,seat,wait}}).v;
+  return (polMemo={k,v:{al,of,seat,wait},f:polFast()}).v;
 }
 /* a nation's defence pact: the alliance that fights beside it (its allies in every war sum) */
 function allianceOf(id){return politics().of.get(id)||null;}
@@ -26199,7 +26220,12 @@ function cityEpochKey(now){
   let h=0;
   for(const x of allNations()){h=ldrMix(h,x);if(!x.npc&&Array.isArray(x.n.czr))h=Math.imul(h^(x.n.czr.length+7919),16777619);if(x.npc||!Array.isArray(x.n.cities))continue;for(const c of x.n.cities){h=Math.imul(h^hash(x.id+':'+c.c+':'+cityLabel(x.n,c)),16777619);for(const b of c.b)h=Math.imul(h^hash(b.k+(b.d<=now?'+':'-')),16777619);}}
   h=Math.imul(h^Math.floor(now/60000),16777619);
-  for(const x of allNations()){h=Math.imul(h^hash(String(x.n.updatedAt||0)+':'+Math.floor(popNow(x.n,now)*1000)+':'+(x.n.infra||[]).map(r=>r.id+(r.d<=now?'+':'-')).join(',')),16777619);}
+  /* each nation's people as at the start of the minute (Nation page speed, 30 Nov 2026): counted to the thousand at
+     this very moment, a growing nation changed the key on every 10-second clock, and the region's whole economy and
+     every city were worked out again each time (most of the clock's pause). The cities count their people by the
+     minute already (mpCityPopulations), and the minute is in the key above. */
+  const m0=Math.floor(now/60000)*60000;
+  for(const x of allNations()){h=Math.imul(h^hash(String(x.n.updatedAt||0)+':'+Math.floor(popNow(x.n,m0)*1000)+':'+(x.n.infra||[]).map(r=>r.id+(r.d<=now?'+':'-')).join(',')),16777619);}
   return String(h>>>0);
 }
 let cityMemo={T:null,k:'',v:null};
@@ -32398,12 +32424,12 @@ function colShowcase(x,vis){
   const n=x.n,own=colOwned(n),pins=(n.colPin||[]).filter(id=>own[id]&&COL_BY_ID[id]).map(id=>COL_BY_ID[id]);
   return pins.length?`<div class="mu-cases mu-cases-sc">${pins.map(a=>`<div class="col-case own r-${a.r} col-static"><span class="col-glass">${colGlyph(a,false)}</span><span class="col-plq"><span class="col-nm">${esc(colName(a,n))}</span>${colRarChip(a)}</span><span class="col-sc-l">${esc(colFill(a.l,n))}</span></div>`).join('')}</div>`:'';
 }
-NATION_SECTIONS.push((x,now)=>{
+NATION_SECTIONS.push(nvTag('honours',(x,now)=>{
   const n=x.n;if(!n)return '';colBackfill();
   const k=collCount(n),sc=colShowcase(x,false);
   return `<section class="section mu-sc"><div class="mu-sc-h"><h2 class="h2">From the museum</h2><button class="btn ghost" data-act="go" data-v="museum">Visit the Museum of Progress</button></div>
     ${sc||`<p class="hint">${k?`${esc(muName(n))} holds ${k} of ${collTotal()} artefacts. Open one in the Collection and pin it to show it here.`:'The Museum of Progress collects artefacts as the nation makes history. Pin up to three to show them here.'}</p>`}</section>`;
-});
+}));
 vsAdd('mu',(x,now)=>{
   const n=x&&x.n;if(!n)return '';
   const k=collCount(n),sc=x.npc?'':colShowcase(x,true);
@@ -33058,6 +33084,15 @@ function achState(x){
   const pts=achPoints(n);
   return {rows,pts,rank:achRankOf(n,pts),earned:rows.filter(q=>q.on).length,pending:!!dry};
 }
+/* kept for each record while it, the region's records, the Assembly's, the player's own, the achievements' goals and
+   the minute stay (Nation page speed, 30 Nov 2026): the Nation page's Honours asked for every achievement in the game on
+   every draw. Callers sort and filter copies, never the rows themselves. */
+function achGoalSig(){let g=ACH.length;for(let i=0;i<ACH.length;i++)g=(g*31+Math.round((+ACH[i].g||0)*1000))%2147483647;return g;}
+achState=(f=>{const M=new WeakMap();return function(x){
+  const n=x&&x.n;if(!n||typeof n!=='object')return f.apply(this,arguments);
+  const k=String(x.id||'')+'|'+(x.me?1:0)+'|'+Math.floor(Date.now()/60000)+'|'+(n.updatedAt||0)+'|'+achGoalSig(),m=M.get(n);
+  if(m&&m.k===k&&m.w===S.world&&m.c===S.civic&&m.s===S.nation)return m.v;
+  const v=f.apply(this,arguments);M.set(n,{k,w:S.world,c:S.civic,s:S.nation,v});return v;};})(achState);
 function achRarity(){
   const pl=allNations().filter(y=>!y.npc),cnt={};
   for(const y of pl)for(const id of achEarnedIds(y.n))cnt[id]=(cnt[id]||0)+1;
@@ -33179,10 +33214,10 @@ function achSummary(x,me){
   return `<div class="ach-sum"><div class="ach-sum-n"><p class="eyebrow">Prestige</p><p class="ach-pp"><span class="ach-big num">${fmt0(st.pts)}</span><span class="ach-rank">${esc(rk.name)}</span></p><p class="hint">${st.earned} of ${st.rows.length} achievements${rk.next?` · ${fmt0(rk.next.at-st.pts)} to ${esc(rk.next.name)}`:''}</p></div>
     ${recent.length?`<ul class="ach-recent">${recent.map(item).join('')}</ul>`:`<p class="hint ach-recent">${me?'Nothing on the register yet. Decide an edict and see what follows.':'Nothing on the register yet.'}</p>`}</div>`;
 }
-NATION_SECTIONS.push((x,now)=>{
+NATION_SECTIONS.push(nvTag('honours',(x,now)=>{
   if(!x||!x.n||x.n.npc)return '';
   return `<section class="section ach-nsec"><h2 class="h2">Honours</h2>${achSummary(x,true)}<div style="margin-top:14px"><button class="btn ghost" data-act="go" data-v="achievements">All achievements</button></div></section>`;
-});
+}));
 vsAdd('ach',(x,now)=>{
   if(!x||x.npc||!x.n||x.me)return '';
   return `<section class="ach-vis"><div class="rel-h"><p class="eyebrow">Honours</p><button class="linkish small" data-act="ach-visit" data-id="${esc(x.id)}">See all their achievements</button></div>${achSummary(x,false)}</section>`;
@@ -35229,7 +35264,7 @@ function fpSection(x,mine){
     <p class="hint">Twenty census scores as petals, from 0 at the centre to 100 at the rim. The faint ring marks 50. Hover over or tap a petal for its score.</p>${fpKeys(false)}
     <div class="row fp-sec-a"><button class="btn ghost" data-act="fp-replay" data-id="${esc(x.id)}">${x.npc?'Fingerprint and map':'Replay its history'}</button>${mine?`<button class="btn ghost" data-act="go" data-v="census">Compare in the Census</button>`:S.nation&&!OBS?`<button class="btn ghost" data-act="fp-cmp" data-id="${esc(x.id)}">Compare with yours</button>`:''}</div></div></div></section>`;
 }
-NATION_SECTIONS.push((x,now)=>fpSection(x,true));
+NATION_SECTIONS.push(nvTag('overview',(x,now)=>fpSection(x,true)));
 vsAdd('fp',(x,now)=>fpSection(x,false));
 /* ── the Region table: a small glyph beside each nation's category ── */
 function fpRowGlyph(x){return x&&x.n&&x.n.s&&window.innerWidth>=1300?`<span class="fp-row" aria-hidden="true">${fingerprintSVG(x.n,{size:30,tips:false})}</span>`:'';}
@@ -36213,7 +36248,7 @@ function dormPast(n){
   const d=Array.isArray(n&&n.dorm)?n.dorm:[];if(!d.length)return '';
   return `<section class="section dorm-past"><h2 class="h2">Long sleeps</h2><ul class="haps">${d.slice().reverse().map(e=>`<li><span class="hap-t">${esc(fmtDate(e.b))}</span><span>Woke after ${Math.floor((e.b-e.a)/DAY).toLocaleString('en-US')} days of silence, having last been heard from on ${esc(fmtDate(e.a))}.</span></li>`).join('')}</ul></section>`;
 }
-NATION_SECTIONS.push(x=>dormPast(x&&x.n));
+NATION_SECTIONS.push(nvTag('people',x=>dormPast(x&&x.n)));
 vsAdd('dorm',x=>dormPast(x&&x.n));
 /* the Daily Dispatch */
 const DORM_DOZE=[nm=>`${nm} falls silent; neighbours eye the fences`,nm=>`No word from ${nm}, and none expected`,nm=>`${nm} goes quiet. Very quiet.`,nm=>`Land agents circle as ${nm} sleeps`];
@@ -38090,11 +38125,11 @@ function asmRecLine(x){
   if(!x||!x.n||x.n.npc)return '';try{asmArcLoad();}catch(e){}
   const A=ASMX.arc;return (A.reg===REG.id?asmRecordHTML(x.id,A.list,x.n.name,!!x.me):'')+asmRecTotal(x);
 }
-NATION_SECTIONS.unshift((x,now)=>{
+NATION_SECTIONS.unshift(nvTag('laws',(x,now)=>{
   if(!x||!x.n||x.n.npc)return '';
   const L=asmNationLine(x,now),h=asmHonours(x.n,L.isD,x.id);
   return `<section class="asm-nsec${L.isD?' del':''}">${L.isD?'<span class="asm-seal sm" aria-hidden="true">Delegate</span>':''}<p class="eyebrow">Regional Assembly</p><p class="asm-line">${L.line}</p>${h?`<p class="hint">${h}</p>`:''}${asmMarkHTML(x.id,now)}${asmRecLine(x)}<button class="linkish small" data-act="go" data-v="assembly">Open the Assembly</button></section>`;
-});
+}));
 vsAdd('asm',(x,now)=>{
   if(!x||!x.n||x.me||!S.nation)return '';
   const st=asmState(now),me=myId();
@@ -40479,12 +40514,12 @@ NOTIF_SOURCES.push((n,now)=>{
   const t=mine.length?Math.min(...mine.map(s=>s.t)):dspStartOf(today);
   return [{t:Math.max(t,dspStartOf(today)),k:'dispatch',kl:dspTitleShort(),txt:mine.length?`Today’s ${dspTitleShort()} is out. ${mine.length===1?'One story mentions':mine.length+' stories mention'} ${n.name}.`:`Today’s ${dspTitleShort()} is out, with ${E.real} ${E.real===1?'story':'stories'} from ${REG.the}.`,go:'dispatch',read:seen>=today}];
 });
-NATION_SECTIONS.push((x,now)=>{
+NATION_SECTIONS.push(nvTag('overview',(x,now)=>{
   const today=dspNoOf(now);let hit=null;
   for(const no of [today,today-1]){const s=dspAbout(dspEdition(no,now),x.id).sort((a,b)=>b.t-a.t||b.r-a.r)[0];if(s){hit={s,no};break;}}
   if(!hit)return '';
   return `<section class="section dsp-tz" aria-labelledby="dsp-tz-h"><div class="dsp-tz-in"><p class="eyebrow">In the news · ${esc(dspTitle())}, ${hit.no===today?'today':'yesterday'}</p><h2 class="dsp-tz-h" id="dsp-tz-h">${esc(hit.s.h)}</h2><button class="btn ghost" data-act="dsp-open" data-no="${hit.no}">Read the ${esc(dspTitleShort())}</button></div></section>`;
-});
+}));
 HELP_EXT.push({k:'dispatch',t:'The Daily Dispatch',body:n=>`<p>${esc(cap1(REG.the))} has a newspaper. A new edition comes out every day at midnight UTC and covers that day: the edicts players decide, wars, peace, alliances, trade, cities, discoveries, the Games, museum finds and honours, the laws the computer nations pass, and news from the Assembly and the intelligence services. Each player’s first ${DSP_PER} decisions of the day make the paper.</p>
   <p>Every reader in the region gets the same paper. Today’s edition fills in as the day goes on. An hour after an edition closes, the first reader to open the paper files it in the archive, and from then on everyone reads that copy; back issues stay on file for ${DSP_KEEP} days. The arrows at the top of the page go round the newspapers of the other regions, read from their archives: the newest edition on file, or the date you pick. The bar under the masthead jumps to each part of the paper, and “You” to each story about your nation; the address of a past edition (#dispatch/ and its number) opens that edition. Stories about your nation carry a “You” marker, and the bell tells you once a day when the paper mentions you, or when you have not read it for two days.</p>
   <p><b>Your press office.</b> Once a day it can lean on the editor about one story in today’s paper that mentions your nation: push it up the paper for ${MD_COST.dspPush||2} mandate, or try to bury it for ${MD_COST.dspBury||3} mandate and ${DSP_BURY_CORRUPT} points of corruption. The editor buries a story at the back of the paper about two times in three; otherwise the paper prints, on the front page, that you asked.</p>
@@ -45260,11 +45295,11 @@ HELP_EXT.push({k:'space',t:'Space: the Moon and Mars',body:n=>{const m=spLunarAt
   <p><b>No war in space.</b> The Outer Space Treaty forbids it. Competition is for the best ground: maria, ice, canyons and prestige.</p>`;}});
 function spLine(x,now){const n=x.n;if(!n||!n.sp)return [];const out=[];for(const id of ['moon','mars']){const B=SPB[id],col=spColony(B,n.sp[id],n.sp.tf);if(!col)continue;const W=spWorld(B),C=W.byId[x.me?myId():x.id];if(C&&C.done&&!C.ok)continue;const t=C?C.held.length:col.cells.length;
   out.push(`<p class="sp-line"><span class="chip">${id==='moon'?'Lunar colony':'Mars colony'}</span> ${esc(spPeople(spPop(col,now)))} on ${t===1?'one tile':t+' tiles'}${col.nm?`, ${esc(col.nm)}`:''} <button class="linkish small" data-act="sp-visit-show" data-b="${id}" data-id="${esc(x.me?myId():x.id)}">Show on the map</button></p>`);}return out;}
-NATION_SECTIONS.push((x,now)=>{const n=x&&x.n;if(!n||n.npc)return '';const L=spLine(x,now);
+NATION_SECTIONS.push(nvTag('land',(x,now)=>{const n=x&&x.n;if(!n||n.npc)return '';const L=spLine(x,now);
   if(L.length)return `<section class="section sp-sec"><h2 class="h2">In space</h2>${L.join('')}</section>`;
   if(spAccess(n,'moon',now))return `<section class="section sp-sec"><h2 class="h2">In space</h2><p class="sp-line"><span class="chip">The Moon</span> The Lunar Colony is ready. <button class="linkish small" data-act="go" data-v="space">Choose a landing site</button></p></section>`;
   const m=spLunarAt();if(m&&spOpen(n,now)&&popNow(n,now)>=m.p*0.2)return`<section class="section sp-sec"><h2 class="h2">In space</h2><p class="sp-line"><span class="chip">The Moon</span> ${Math.min(99.9,popNow(n,now)/m.p*100).toFixed(1)}% of the way to the Lunar Colony. <button class="linkish small" data-act="go" data-v="space">See what it takes</button></p></section>`;
-  return '';});
+  return '';}));
 vsAdd('sp',(x,now)=>{if(!x||x.npc||!x.n||!x.n.sp)return '';const L=spLine(x,now);return L.length?`<section class="sp-visit"><p class="eyebrow">In space</p>${L.join('')}</section>`:'';});
 /* honours */
 const spMileHit=(n,id,i)=>!!(n&&n.sp&&n.sp[id]&&n.sp[id].ml&&n.sp[id].ml[i]);
@@ -46444,7 +46479,7 @@ function btLine(x,now){
   let W=null;try{W=btWorld(now);}catch(e){}const a=W&&W.byId[id];const st=a?btNow(W,a,now):{cl:[],out:[],dr:0},sx=btStAt(b,now);
   return `<p class="sp-line"><span class="chip">Belt station</span> on ${esc(btName(sx,W))} · ${st.cl.length===1?'1 claim':st.cl.length+' claims'} · ${st.out.length===1?'1 ship':st.out.length+' ships'} out${st.dr?` · ${st.dr} robot ${st.dr===1?'miner':'miners'}`:''} · ${btCount(b.rd)} of ${BT_RS.length} researched${a&&a.strikes.length?` · ${a.strikes.length===1?'one platinum strike':a.strikes.length+' platinum strikes'}`:''} <button class="linkish small" data-act="bt-goto" data-x="${sx}">Show on the map</button></p>`;
 }
-NATION_SECTIONS.push((x,now)=>{const L=btLine(x,now);return L?`<section class="section sp-sec bt-sec"><h2 class="h2">In the belt</h2>${L}</section>`:'';});
+NATION_SECTIONS.push(nvTag('land',(x,now)=>{const L=btLine(x,now);return L?`<section class="section sp-sec bt-sec"><h2 class="h2">In the belt</h2>${L}</section>`:'';}));
 vsAdd('sp',(x,now)=>{if(!x||x.npc||!x.n||!x.n.belt)return '';const L=btLine(x,now);return L?`<section class="sp-visit bt-visit"><p class="eyebrow">In the belt</p>${L}</section>`:'';});
 /* honours */
 const btWho=x=>{try{const W=btWorld(x.now);return W.byId[x.me?myId():x.id]||null;}catch(e){return null;}};
@@ -47083,7 +47118,7 @@ function flFadeHTML(id,n,t,mine){
     ${rows?`<ul class="fl-bars">${rows}</ul>`:''}${capped.length?`<p class="hint">At a cap: ${esc(list(capped.map(k=>flFxText(k,FL_CAP[k]))))}.</p>`:''}
     ${s0?`<p class="hint">A party is on its way to ${esc(flKindOf(s0).a)}, arriving in ${fmtDur(out.a-t)}.</p>`:''}${mine?'<p style="margin-top:10px"><button class="linkish small" data-act="go" data-v="explore">Fleeting finds on the Expeditions page →</button></p>':''}</section>`;
 }
-NATION_SECTIONS.push((x,now)=>x&&x.me?flFadeHTML(myId(),S.nation,flNow(),true):'');
+NATION_SECTIONS.push(nvTag('overview',(x,now)=>x&&x.me?flFadeHTML(myId(),S.nation,flNow(),true):''));
 vsAdd('fl',(x,now)=>{if(!x||x.npc||!x.n)return '';const tot=flTotals(flBonusList(x.id,x.n,flNow())),k=Object.keys(tot);if(!k.length)return '';
   return `<section class="fl-visit"><p class="eyebrow">Fading bonuses</p><p>${esc(list(k.map(q=>flFxText(q,tot[q]))))}, from fleeting finds.</p></section>`;});
 /* the bars drain while the page is open */
@@ -49599,11 +49634,11 @@ function fkTeaserHTML(now){
   const top=posts.filter(p=>p.t<=now&&now-p.t<DAY&&p.kind!=='guide').sort((a,b)=>fkMetrics(b).l-fkMetrics(a).l||b.t-a.t).slice(0,2);
   return top.length?`<div class="fk-feed fk-teaser-feed">${top.map(p=>fkCard(p,now,{teaser:true})).join('')}</div>`:'<p class="hint">Nobody has peeped yet. Give it a minute.</p>';
 }
-NATION_SECTIONS.push((x,now)=>{
+NATION_SECTIONS.push(nvTag('people',(x,now)=>{
   if(!x||!x.me||!x.n||!x.n.name)return '';now=fkNow();const body=fkTeaserHTML(now);
   if(!body)fkIdle(()=>{try{fkOwn(true);const el=document.getElementById('fk-teaser-body');if(el)el.innerHTML=fkTeaserHTML(fkNow());}catch(e){}});
   return `<section class="section fk-teaser">${FK_SPRITE}<div class="fk-teaser-h"><h2 class="h2">What people are saying</h2><button class="linkish" data-act="go" data-v="flock">Open Flock →</button></div><div id="fk-teaser-body">${body||'<p class="hint">Listening in…</p>'}</div></section>`;
-});
+}));
 /* ── How to play ── */
 HELP_EXT.push({k:'flock',t:'Flock',body:n=>`<p><b>Flock</b> is the platform most citizens use, and the page of that name is its timeline. Citizens, your ministers, your own head of government, the national ${esc(n&&n.animal?n.animal:'animal')}’s fan club and the Daily Dispatch post about what is really happening: the edicts you decide, the stats that move, the buildings that open in your cities, the weather over them, wars, trade, the Assembly, fleeting finds and space. Nobody talks about a building your city does not have.</p>
 <p><b>Who posts.</b> Every nation has thirty citizens of its own, with names in the flavour of its region and language, homes in its real cities, jobs and temperaments: grumblers, boosters, wits, experts, a conspiracy uncle, a gossip and a local reporter. The first seven post the most, so you will get to know them. Ministers post as themselves, and only while they hold office.</p>
@@ -55088,7 +55123,7 @@ const PRV_NAV=Object.defineProperty(['provinces','Provinces'],1,{get(){try{retur
 navGroups=(f=>function(){const g=f.apply(this,arguments);let on=false;try{on=prvOnRec(S.nation);}catch(e){}if(on)return g;for(const x of g)x.items=x.items.filter(it=>it[0]!=='provinces');return g.filter(x=>x.items.length);})(navGroups);
 extView=(f=>function(v){let h=f.apply(this,arguments);if(v==='customise')try{h=prvCzInject(h);}catch(e){}return h;})(extView);
 go=(f=>function(v){S.cxSeat=null;if(v!=='provinces')PRV.ui.edit=false;PRV.fd=null;PRV.ui.msg='';PRV.ui.pick='';PRV.ui.cur=-1;return f.apply(this,arguments);})(go);
-NATION_SECTIONS.push((x,now)=>prvNationSec(x,now));
+NATION_SECTIONS.push(nvTag('land',(x,now)=>prvNationSec(x,now)));
 vsAdd('prv',(x,now)=>prvVisitSec(x,now));
 factbook=(f=>function(n){const h=f.apply(this,arguments);let r='';try{r=prvFactRow(n);}catch(e){}return r?h.replace(/(<div><dt>Cities<\/dt><dd>[\s\S]*?<\/dd><\/div>)/,'$1'+r):h;})(factbook);
 
@@ -55233,6 +55268,8 @@ const FG_PAT=Object.assign(Object.create(null),{
   'embattled':(a,b,c,d,R)=>[R(0,0,300,200,a)+`<path d="${FG_G.batt}" fill="${b}"/><path d="M128,200V150A22,22 0 0 1 172,150V200Z" fill="${c}"/>`,150,42,.5],
   'peaks':(a,b,c,d,R)=>[R(0,0,300,200,a)+`<polygon points="${FG_G.peaks}" fill="${b}"/><path d="${FG_G.snow}" fill="${c}"/>`,64,48,.55],
   /* the Founder's Package: a dawn rising over the land, and a charter's bordure with rosettes at its corners */
+  /* the Bestiary Pack's Serpent: it winds across the field from the hoist, its head at the fly (fgSerpent) */
+  'serpent':(a,b,c,d,R)=>{const G=fgSerpent();return [R(0,0,300,200,a)+`<path d="${G.body}" fill="${b}"/><g fill="${b}">${G.head}</g><circle cx="${G.eye[0].toFixed(1)}" cy="${G.eye[1].toFixed(1)}" r="3" fill="${c}"/><path d="${G.tongue}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/>`,62,52,.5];},
   'fdawn':(a,b,c,d,R)=>[R(0,0,300,200,a)+`<path d="${FG_G.dawn}" fill="${b}"/><circle cx="150" cy="156" r="62" fill="${b}"/>`+R(0,156,300,44,c),150,128,.5],
   'fcharter':(a,b,c,d,R)=>[R(0,0,300,200,b)+R(24,24,252,152,a)+`<rect x="34" y="34" width="232" height="132" fill="none" stroke="${c}" stroke-width="3"/>`+[[12,12],[288,12],[12,188],[288,188]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="8" fill="${c}"/><circle cx="${x}" cy="${y}" r="3.2" fill="${b}"/>`).join(''),150,100,.75],
   /* the edict “Patriotic Pattern”: army camouflage in the nation's own colours (fgCamo, the same patches on every flag) */
@@ -55253,11 +55290,11 @@ Object.assign(PATTERNS,{'tri-w':['Wide-centre triband',3],'pall':['Pall',3],'hoi
   'gyronny':['Gyronny',2],'lozenge':['Lozenge',3],'pile':['Pile',2],'wave2':['Twin waves',3],'chev3':['Triple chevron',3],
   'embattled':['Embattled',3],'peaks':['Three peaks',3],
   'bendy':['Bendy',2],'dancetty':['Dancetty fess',3],'orle':['Orle',2],'hsun':['Hoist sun',3],'compony':['Bordure compony',3],
-  'fdawn':['Founder’s Dawn',3],'fcharter':['Charter Bordure',3],'camo':['Camouflage',3]});
+  'serpent':['Serpent',3],'fdawn':['Founder’s Dawn',3],'fcharter':['Charter Bordure',3],'camo':['Camouflage',3]});
 const FG_C4P=new Set(['pall','quart-cross']);
 /* the colour under the emblem (index into c, -1 where two meet), for Surprise me */
 const FG_UNDER={'tri-h':1,'tri-v':1,'bi-h':-1,'bi-v':-1,cross:2,canton:2,chevron:2,diag:-1,saltire:2,border:0,quarters:-1,stripes:0,pale:1,centre:1,band:1,plain:0,
-  'tri-w':1,pall:0,hoist:1,'hoist-s':2,str7:1,str5t:2,checky:-1,sunburst:2,wavy:0,serrated:1,'bord-canton':2,'quart-cross':0,diag3:1,chief:0,'saltire-b':1,'disc-band':2,'str-canton':2,'per-saltire':-1,gyronny:-1,lozenge:2,pile:1,wave2:0,chev3:0,embattled:0,peaks:0,bendy:0,dancetty:1,orle:0,hsun:0,compony:0,fdawn:1,fcharter:0,camo:0};
+  'tri-w':1,pall:0,hoist:1,'hoist-s':2,str7:1,str5t:2,checky:-1,sunburst:2,wavy:0,serrated:1,'bord-canton':2,'quart-cross':0,diag3:1,chief:0,'saltire-b':1,'disc-band':2,'str-canton':2,'per-saltire':-1,gyronny:-1,lozenge:2,pile:1,wave2:0,chev3:0,embattled:0,peaks:0,bendy:0,dancetty:1,orle:0,hsun:0,compony:0,serpent:0,fdawn:1,fcharter:0,camo:0};
 /* the new emblems, drawn in a 100 × 100 box round the origin */
 const FG_EMB=Object.create(null);
 (()=>{
@@ -55300,7 +55337,7 @@ Object.assign(UNLOCKS,{'fp-sunburst':{k:'fpat',n:'Sunburst',src:'ach'},'fp-check
   'fp-embattled':{k:'fpat',n:'Embattled',src:'ach'},'fp-peaks':{k:'fpat',n:'Three peaks',src:'ach'},
   'fp-hsun':{k:'fpat',n:'Hoist sun',src:'ach'},'fp-compony':{k:'fpat',n:'Bordure compony',src:'ach'},
   'e-eye':{k:'emblem',n:'Eye',src:'set'},'e-bolt':{k:'emblem',n:'Lightning bolt',src:'set'},'e-wreath':{k:'emblem',n:'Laurel wreath',src:'ach'}});
-const FG_PU={sunburst:'fp-sunburst',checky:'fp-checky',wavy:'fp-wavy',gyronny:'fp-gyronny',lozenge:'fp-lozenge',embattled:'fp-embattled',peaks:'fp-peaks',hsun:'fp-hsun',compony:'fp-compony',fdawn:'fp-fdawn',fcharter:'fp-fcharter',camo:'fp-camo'},FG_PFB={hsun:'hoist',compony:'border',sunburst:'plain',checky:'quarters',wavy:'tri-h',gyronny:'quarters',lozenge:'centre',embattled:'bi-h',peaks:'bi-h',fdawn:'chief',fcharter:'border',camo:'tri-h'};
+const FG_PU={sunburst:'fp-sunburst',checky:'fp-checky',wavy:'fp-wavy',gyronny:'fp-gyronny',lozenge:'fp-lozenge',embattled:'fp-embattled',peaks:'fp-peaks',hsun:'fp-hsun',compony:'fp-compony',serpent:'fp-serpent',fdawn:'fp-fdawn',fcharter:'fp-fcharter',camo:'fp-camo'},FG_PFB={hsun:'hoist',compony:'border',sunburst:'plain',checky:'quarters',wavy:'tri-h',gyronny:'quarters',lozenge:'centre',embattled:'bi-h',peaks:'bi-h',serpent:'tri-h',fdawn:'chief',fcharter:'border',camo:'tri-h'};
 /* emblems only a founder may fly: anyone else's flag shows none (the shop's ids, vouched for by the server's finery/) */
 const FG_EU=new Set(['e-keystone','e-rosette','e-nowl','e-aquila','e-kraken','e-tulip','e-sankofa']);
 /* the Community Board's achievements: a visit, then visits on five different days (tally cbvisit; cbday is the last day counted) */
@@ -59858,7 +59895,7 @@ function fsLk(id,inner,nm){return `<span data-ux-unlock="${esc(id)}" class="tile
 /* the patterns, grouped and named (round four: 44 of them in one unlabelled grid were hard to find) */
 const FS_PGRP=[['Stripes and bands',['tri-h','tri-v','tri-w','bi-h','bi-v','stripes','str7','str5t','pale','chief','wavy','wave2','dancetty','band','diag','diag3','bendy','disc-band']],
   ['Crosses',['cross','centre','saltire','saltire-b','quart-cross','per-saltire','pall']],['Triangles and chevrons',['chevron','hoist','hoist-s','serrated','pile','chev3','lozenge']],
-  ['Quarters and cantons',['quarters','canton','str-canton','bord-canton','checky','gyronny']],['Borders and more',['border','orle','compony','plain','sunburst','hsun','embattled','peaks','fdawn','fcharter','camo']]];
+  ['Quarters and cantons',['quarters','canton','str-canton','bord-canton','checky','gyronny']],['Borders and more',['border','orle','compony','plain','sunburst','hsun','embattled','peaks','serpent','fdawn','fcharter','camo']]];
 function fsPatTiles(f){
   const held=new Set(fgPatKeys(f)),grp=FS_PGRP.map(([h,ks])=>[h,ks.filter(k=>PATTERNS[k])]),rest=Object.keys(PATTERNS).filter(k=>!grp.some(g=>g[1].includes(k)));if(rest.length)grp[grp.length-1][1].push(...rest);
   const tile=p=>{const nm=PATTERNS[p][0],art=flagSVG({p,c:f.c,e:'none',c4:f.c4},'')+`<span class="fs-tn">${esc(nm)}</span>`;
@@ -60983,12 +61020,14 @@ function scrCard(x){
     return `<div class="scr-card" id="scr-card"><h3 class="scr-h">${me?'Our script':'The script of '+esc(n.name)}</h3>
       <p class="scr-row">${scrLine(n,n.name,{sp,cls:'scr-big',v:1})}<span class="scr-pl">${esc(n.name)}</span></p>
       ${n.motto?`<p class="scr-row">${scrLine(n,n.motto,{sp,v:1})}<span class="scr-pl">“${esc(n.motto)}”</span></p>`:''}
-      <details class="scr-keyd"${S.scrKey?' open':''}><summary>${me?'The key to our letters':'The key to their letters'}</summary>${scrKey(sp)}</details>
+      <details class="scr-keyd"${S.scrKey?' open':''}><summary>${me?'The key to our letters':'The key to their letters'}</summary>${S.scrKey?scrKey(sp):''}</details>
       <p class="hint scr-fam">${esc(scrFamLine(sp))}. ${me?(n.scr?'Designed in the Script Studio.':'Drawn from your nation’s seed: make it yours in the Script Studio.'):'Each nation writes in letters of its own.'}</p>
       ${me?`<div class="row scr-acts"><button type="button" class="btn ghost small" data-scs="open">Design in the Script Studio</button><button type="button" class="btn ghost small" data-scs="open" data-v="charter">Charter card</button></div>`:''}</div>`;
   }catch(e){return '';}
 }
-document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.classList&&d.classList.contains('scr-keyd'))S.scrKey=d.open;},true);
+/* the key (36 letters, each a drawing) is drawn only once it is opened (Nation page speed, 30 Nov 2026): folded, it was
+   drawn on every draw of the page for nobody to see */
+document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.classList&&d.classList.contains('scr-keyd')){S.scrKey=d.open;if(d.open&&!d.querySelector('.scr-k'))render();}},true);
 /* under the nation's name at the top of its page */
 function scrHero(n){const sp=scrFor(n,'title');return sp?`<p class="hero-scr">${scrLine(n,n.name,{sp,label:n.name+', in its own script'})}</p>`:'';}
 /* the motto on a banknote, where it would be printed (x, foot, height, width, the note's ink) */
@@ -61348,7 +61387,7 @@ EXT_PAGES.push('exchange');NAV_LABELS.exchange='Exchange Bureau';
 (()=>{const g=NAV_GROUPS.find(x=>x.k==='abroad');if(g&&!g.v.includes('exchange'))g.v.splice(g.v.indexOf('trade')+1||g.v.length,0,'exchange');})();
 NAV_WORDS.exchange='currency money rates foreign exchange prestige bank finance banknote coin';
 VIEWS_EXT.exchange=now=>cuView(now);
-NATION_SECTIONS.push((x,now)=>cuSection(x,true));
+NATION_SECTIONS.push(nvTag('honours',(x,now)=>cuSection(x,true)));
 vsAdd('cu',(x,now)=>cuSection(x,false));
 NORM_HOOKS.push((n,d)=>{const c=cuClean(d&&d.cur);if(c)n.cur=c;else delete n.cur;const e=Number(d&&d.cuEv);if(Number.isInteger(e)&&e>0&&e<1e6)n.cuEv=e;
   /* n.cuF: the Face Value edict's answer ({o, t}); n.cuS: the past series of notes, one per leader before this one */
@@ -62129,20 +62168,56 @@ function legislation(n){
   const items=n.answered.filter(a=>a.o>=0&&a.fx).slice(-8).reverse();
   return `<section class="section"><h2 class="h2">${n.npc&&!(n.laws&&n.laws.length)?'Notable laws':'Recent legislation'}</h2>${items.length?`<ul class="legis">${items.map(a=>`<li><span class="when">${n.npc&&!a.t?'Standing law':fmtDate(a.t)}</span><span>${esc(cap1(a.fx))}.</span></li>`).join('')}</ul>`:`<div class="empty"><p class="empty-h">No legislation yet</p>${n===S.nation?'<p>Rule on an edict and the outcome is recorded here.</p><div class="empty-act"><button class="btn ghost" data-act="go" data-v="issues">Open your edicts</button></div>':`<p>${esc(n.name)} has not ruled on an edict yet.</p>`}</div>`}</section>`;
 }
-function nationView(v,now){
-  const n=S.nation,cnt=v.inbox.length;
-  return `<div class="nv-notes">${nationNotes(n,cnt,now)}</div>
+/* ───────── the Nation page in tabs (Nation page speed and tabs, 30 Nov 2026) ─────────
+   The page had grown to 17,000 px and 25 sections (half a megabyte of markup, 3,000 drawn shapes), all of it built on
+   every click and every redraw. Six tabs now, and only the open one is built:
+   Overview  what waits, What's next, the nation's card, its freedoms, the overview and factbook, its territory and
+             map, the news about it, its fading bonuses and its fingerprint (the territory's map stays here: drawn once
+             the page has settled, it gets the World map's pictures ready, so the World map opens with one drawing);
+   Land      neighbours, cities, states, space and the belt;
+   People    growth and the milestones, what people are saying, where they live and the land lost, times away;
+   Laws      recent legislation, the Assembly and the World Assembly Council;
+   Honours   honours, the museum, statues, the passport and the currency;
+   War       the wars, once there has been one (no tab before).
+   Each section other features add says its tab (nvTag on its NATION_SECTIONS hook; one that says none is the
+   Overview's). What wrappers of nationView draw above it (the founding card and the like) shows on every tab. The tab
+   is in the address (#nation/land), kept while the game is open, and a jump to a section on another tab (the bell,
+   What's next, a tutorial step, a link) opens that tab first (nvFind). */
+const NV_TABS=[['overview','Overview'],['land','Land'],['people','People'],['laws','Laws'],['honours','Honours'],['war','War']];
+const NV={tab:'overview'};
+function nvTag(t,f){f.nvt=t;return f;}
+/* has this nation a war to show (wr3WarsSection draws nothing without one): at war, a war's report or past wars, a
+   memorial, veterans */
+function nvWarShown(x){try{const n=x.n;return wrWarsOf(x.id).length>0||(Array.isArray(n.wrp)&&n.wrp.length>0)||(Array.isArray(n.wh)&&n.wh.length>0)||(Array.isArray(n.mem)&&n.mem.length>0)||!!n.vet;}catch(e){return false;}}
+function nvTabs(x){return NV_TABS.filter(([k])=>k!=='war'||nvWarShown(x));}
+/* one tab's sections */
+function nvBody(T,v,now){
+  const n=S.nation,id=S.uid||'me',x={id,n,me:true};let h='';
+  if(T==='overview')h=`<div class="nv-notes">${nationNotes(n,v.inbox.length,now)}</div>
   ${firstStepsCard(n)}${hero(n)}
   ${freedoms(n.s)}
   <div class="nation-grid">
-    <article class="overview"><h2 class="h2">Overview</h2>${describe(n).map(p=>`<p>${p}</p>`).join('')}${scrCard({id:S.uid||'me',n,me:true})}</article>
-    ${vlFactbook({id:S.uid||'me',n,me:true},factbook(n,now,true,S.uid||'me'),now)}
+    <article class="overview"><h2 class="h2">Overview</h2>${describe(n).map(p=>`<p>${p}</p>`).join('')}${scrCard(x)}</article>
+    ${vlFactbook(x,factbook(n,now,true,id),now)}
   </div>
-  ${territorySection(S.uid||'me',n)}
-  ${nbSection({id:S.uid||'me',n,me:true},now)}
-  ${citiesSection(S.uid||'me',n)}
-  ${growthSection(n)}
-  ${legislation(n)}${runHooks(NATION_SECTIONS,{id:S.uid||'me',n,me:true},now).join('')}`;
+  ${territorySection(id,n)}`;
+  else if(T==='land')h=nbSection(x,now)+citiesSection(id,n);
+  else if(T==='people')h=growthSection(n);
+  else if(T==='laws')h=legislation(n);
+  return h+runHooks(NATION_SECTIONS.filter(f=>(f.nvt||'overview')===T),x,now).join('');
+}
+function nvTabBar(T,x,notes){
+  const tabs=nvTabs(x);let war=false;try{war=wrWarsOf(x.id).length>0;}catch(e){}
+  const dot={overview:T!=='overview'&&String(notes||'').trim()?'<i class="gv-dot" aria-hidden="true"></i><span class="u-sr">, something is waiting</span>':'',war:war?'<i class="gv-dot nv-war-dot" aria-hidden="true"></i><span class="u-sr">, at war</span>':''};
+  return `<div class="gv-tabs nv-tabs" id="nv-tabs" role="tablist" aria-label="Your nation" data-tab="${T}">${tabs.map(([k,l])=>`<button type="button" role="tab" id="nv-tab-${k}" class="gv-tab nv-tab${k===T?' on':''}" data-act="nv-tab" data-v="${k}" aria-selected="${k===T}" tabindex="${k===T?0:-1}">${l}${dot[k]||''}</button>`).join('')}</div>`;
+}
+/* the sections stay children of the page's column, as before (its folds, content-visibility and the scroll memory look
+   for them there) */
+function nationView(v,now){
+  const n=S.nation,x={id:S.uid||'me',n,me:true};
+  if(!nvTabs(x).some(([k])=>k===NV.tab)){NV.tab='overview';setTimeout(nvHash,0);}
+  const T=NV.tab,notes=T==='overview'?'':nationNotes(n,v.inbox.length,now);
+  return nvTabBar(T,x,notes)+nvBody(T,v,now);
 }
 /* the notices at the top of the Nation page: what waits, holiday mode, land to claim, war, alliances, trade
    (navSoft draws them again on their own when a timer changes what they count) */
@@ -69434,12 +69509,12 @@ VIEWS_EXT.passport=now=>{
     <div class="pp-tabs">${tabs}</div>
     ${t==='design'?ppDesignHTML(n):t==='arrange'?ppArrangeHTML(n):ppBookHTML(me,PP,'p')}`;
 };
-NATION_SECTIONS.push((x,now)=>{
+NATION_SECTIONS.push(nvTag('honours',(x,now)=>{
   const n=x&&x.n;if(!n||n!==S.nation)return '';const d=ppDesign(n),st=ppStats(n);
   return `<section class="section pp-sec"><div class="pp-sec-in"><button type="button" class="pp-sec-cv" data-act="go" data-v="passport" aria-label="Open your passport">${ppCoverSVG(n,d.c)}</button><div><h2 class="h2">Passport</h2>
     <p class="hint">${st.n?`${st.n} of ${PP_MAX} stamps, from ${st.reg===1?'one region':st.reg+' regions'}.`:'No stamps yet. Open another nation’s page to collect its entry stamp.'} Design its cover and pages, and the stamp other nations collect from you.</p>${ppWhoHTML(now)}
     <div class="row"><button type="button" class="btn ghost" data-act="go" data-v="passport">Open your passport</button><button type="button" class="btn ghost" data-act="pp-design">Design it</button></div></div></div></section>`;
-});
+}));
 vsAdd('pp',(x,now)=>{
   const n=x&&x.n;if(!n||x.me)return '';const d=ppDesign(n),mine=S.nation&&S.nation.pp&&S.nation.pp.v&&S.nation.pp.v[x.id],bk=ppBook(x),k=Object.keys(bk.v).length;
   let where='';if(mine){const p=S.nation.pp.p||[];for(let i=0;i<p.length;i++)if(p[i].includes(x.id))where=` on page ${roman(i+1)}`;}
@@ -80443,6 +80518,8 @@ const SHOP_NONE=new Set();
      through its twin, an emblem for the flag; drawn with the thirty new charges (FG5_ART) */
   for(const [id,k,n] of [['c-dragon','charge','Dragon'],['e-dragon','emblem','Dragon'],['c-griffin','charge','Griffin'],['e-griffin','emblem','Griffin'],['c-unicorn','charge','Unicorn'],['e-unicorn','emblem','Unicorn'],
     ['c-pegasus','charge','Pegasus'],['e-pegasus','emblem','Pegasus'],['c-seahorse','charge','Sea-horse'],['e-seahorse','emblem','Sea-horse']])add(id,k,n,'beastpack');
+  /* the Bestiary Pack, grown (30 November 2026): fifteen more pieces (drawn in “the Bestiary Pack, grown”, near the end) */
+  for(const [id,k,n] of [['c-cockatrice','charge','Cockatrice'],['e-cockatrice','emblem','Cockatrice'],['c-hydra','charge','Hydra'],['e-hydra','emblem','Hydra'],['c-salamander','charge','Salamander'],['e-salamander','emblem','Salamander'],['sh-wyvern','shield','Wyvern shield'],['p-scales','pattern','Dragon Scales'],['p-feathers','pattern','Griffin Feathers'],['fp-serpent','fpat','Serpent'],['f-ouroboros','frame','Ouroboros'],['s-dragons','stamp','Here Be Dragons'],['pn-hoard','pin','Dragon’s Hoard'],['te-scales','territory','Dragon Scale'],['cd-bestiary','card','Bestiary Folio'],['lp-i-bestiary','paper','Illuminated Bestiary'],['ls-e-griffin','seal','Griffin Seal'],['t-dragontamer','title','the Dragon-Tamer']])add(id,k,n,'beastpack');
   /* the Winter Pack (on sale from 1 December until the end of 30 December 2026, UTC): twenty pieces of deep winter, one or
      more for every part of Customise that takes pieces (drawn in the Winter Pack's own section, after Christmas) */
   for(const [id,k,n] of [['t-evergreen','title','the Evergreen'],['e-reindeer','emblem','Reindeer'],['fp-aurora','fpat','Northern Lights'],['sh-icicle','shield','Icicle shield'],['c-reindeer','charge','Reindeer'],
@@ -81172,7 +81249,7 @@ czShow=(f=>function(id){const u=czU(id);
    the map leads with "How it looks on <nation>": the player's own land round the capital as it is now, then in each hex
    background of the pack (the one chosen first), each to be tried on the map itself (CTG.try). Closing it returns to
    the map where it was, the focus on the piece it was opened from. */
-const MLK={id:''},MLK_TE=['te-hatch','te-stipple','te-wash','te-grid','te-fret','te-gilt','te-snow'];
+const MLK={id:''},MLK_TE=['te-hatch','te-stipple','te-wash','te-grid','te-scales','te-fret','te-gilt','te-snow'];
 const mlkPack=p=>(SHOP_FROM[p]||'the Shop').replace(/^the /,'');
 /* the colour the player chose for the map, by name, while they may wear it ('' while it comes from the flag) */
 function mlkMcName(n){const c=safeColor(n&&n.mapc,'');if(!c||nationColor(n)!==c)return '';return MAP_COLORS[c]||(tutMapcOf(c)||{}).mapcN||(CTG_MC[c]||[])[1]||mcGiftName(c)||'';}
@@ -81338,6 +81415,7 @@ function ctgLandSVG(n,o){
   else if(te==='te-wash')f=S2(edge,col,R*1.6,' stroke-opacity=".3" stroke-linecap="round" stroke-linejoin="round"')+S2(edge,col,R*0.75,' stroke-opacity=".5" stroke-linecap="round" stroke-linejoin="round"');
   else if(te==='te-grid'){const sp=HEX_W;let d='';for(let x=Math.floor(x0/sp)*sp;x<=x1;x+=sp)d+=`M${q(x)},${q(y0)}V${q(y1)}`;for(let y=Math.floor(y0/sp)*sp;y<=y1;y+=sp)d+=`M${q(x0)},${q(y)}H${q(x1)}`;f=S2(d,ink,0.6*u,' stroke-opacity=".4"');}
   else if(te==='te-fret'){let d='';own.forEach((c,i)=>{const m=i%2?-1:1;d+='M'+CTG_FRET.map(([a,v])=>q(c.x+a*m*R)+','+q(c.y+v*R)).join('L');});f=S2(d,ink,Math.max(0.8*u,R*0.1),' stroke-opacity=".55" stroke-linejoin="miter"');}
+  else if(te==='te-scales'){let d='';const r=R*.36;own.forEach(c=>{for(const [a,v] of BST_SCALE){const cx=c.x+a*R,cy=c.y+v*R;d+=`M${q(cx-r)},${q(cy)}a${q(r)},${q(r)} 0 0 0 ${q(2*r)},0`;}});f=S2(d,ink,Math.max(0.7*u,R*0.08),' stroke-opacity=".5"');}
   else if(te==='te-gilt'){let d='';for(let x=x0-H;x<x1;x+=R*.42)d+=`M${q(x)},${q(y1)}L${q(x+H)},${q(y0)}`;f=S2(d,'rgba(150,112,36,.5)',0.7*u);}
   else if(te==='te-lights'){let w='',gl='',sn='';own.forEach((c,i)=>{const wx=c.x+(i%2?.16:-.16)*R,wy=c.y+((i%3)-1)*.12*R;gl+=`M${q(wx-R*.66)},${q(wy)}a${q(R*.66)},${q(R*.66)} 0 1 0 ${q(R*1.32)},0a${q(R*.66)},${q(R*.66)} 0 1 0 ${q(-R*1.32)},0`;w+=`M${q(wx-R*.19)},${q(wy-R*.24)}h${q(R*.38)}v${q(R*.48)}h${q(-R*.38)}Z`;for(const [a,b,r] of [[-.5,.42,.08],[.46,-.5,.07],[.52,.46,.06]])sn+=`M${q(c.x+a*R-r*R)},${q(c.y+b*R)}a${q(r*R)},${q(r*R)} 0 1 0 ${q(2*r*R)},0a${q(r*R)},${q(r*R)} 0 1 0 ${q(-2*r*R)},0`;});f=`<path d="${ownD}" fill="#0b1629" fill-opacity=".26"/><path d="${gl}" fill="#f6c945" fill-opacity=".24"/><path d="${w}" fill="#f6c945" stroke="#7a5200" stroke-width="${q(Math.max(.3*u,R*.05))}"/><path d="${sn}" fill="#fff" fill-opacity=".9"/>`;}
   else if(te==='te-snow'){/* the Winter Pack's Fresh Snowfall: two drifts in every hex, a shadow under each, and flakes */
@@ -81875,8 +81953,8 @@ function shopCards(n,t){
       art:()=>shopWpArt(n),price:'winterpack',per:'once',own:wOwn,sell:wOpen,lbls:[...(wOpen&&!wOwn?[['end',d<=1?'Last day':'Ends in '+d+' d'],['','20 pieces']]:[]),...(shopGiftFrom('winterpack')?[['','A gift']]:[])]});}}
   if(shopSells('afripack')||shopOwns('afripack'))out.push({p:'afripack',sec:'cosmetic',tags:['cosmetic','gift'],name:'African Kingdoms Pack',pitch:'Fifteen pieces from the old kingdoms of Africa: kente and mud cloth, the Great Zimbabwe shield, the mosque of Djenné by your capital, the Sankofa, the baobab, cowrie and Timbuktu banknotes, and a gele, a beaded collar and a Benin bronze ring for your portraits.',
     art:()=>shopAfArt(n),price:'afripack',per:'once',own:shopOwns('afripack'),sell:shopSells('afripack'),lbls:[['','15 pieces'],...(shopGiftFrom('afripack')?[['','A gift']]:[])]});
-  if(shopSells('beastpack')||shopOwns('beastpack'))out.push({p:'beastpack',sec:'cosmetic',tags:['cosmetic','gift'],name:'Bestiary Pack',pitch:'Five beasts of heraldry for your arms and your flag: the Dragon, the Griffin, the Unicorn, the Pegasus and the Sea-horse, each a charge and an emblem.',
-    art:()=>shopBeastArt(n),price:'beastpack',per:'once',own:shopOwns('beastpack'),sell:shopSells('beastpack'),lbls:[['','5 beasts'],...(shopGiftFrom('beastpack')?[['','A gift']]:[])]});
+  if(shopSells('beastpack')||shopOwns('beastpack'))out.push({p:'beastpack',sec:'cosmetic',tags:['cosmetic','gift'],name:'Bestiary Pack',pitch:'Twenty pieces from the old books of beasts: eight beasts for your arms and flag, the Wyvern shield, the Serpent flag in an Ouroboros frame, dragon scales and griffin feathers, a dragon on its hoard beside your capital, Here Be Dragons on your edicts, and an illuminated folio, paper and seal.',
+    art:()=>shopBeastArt(n),price:'beastpack',per:'once',own:shopOwns('beastpack'),sell:shopSells('beastpack'),lbls:[['','20 pieces'],...(shopGiftFrom('beastpack')?[['','A gift']]:[])]});
   if(shopSells('mayapack')||shopOwns('mayapack'))out.push({p:'mayapack',sec:'cosmetic',tags:['cosmetic','gift'],name:'Mayan Pack',pitch:'Jade, quetzal feathers and the jaguar for the portraits of your government: three headdresses, two hairstyles, three kinds of dress, ear spools and a nose bead, a stepped-fret ring and a jade ink. With a stepped fret for your land, a stela card and Dots and Bars banknotes.',
     art:()=>shopMayaArt(n),price:'mayapack',per:'once',own:shopOwns('mayapack'),sell:shopSells('mayapack'),lbls:[['','15 pieces'],...(shopGiftFrom('mayapack')?[['','A gift']]:[])]});
   if(shopSells('embpack')||shopOwns('embpack'))out.push({p:'embpack',sec:'cosmetic',tags:['cosmetic','gift'],name:'Embassy Stationery',pitch:'Letters as an embassy sends them: a diplomatic cable, treaty parchment and a consular folio, three wax seals, two signatures, postage stamps, “the Plenipotentiary”, and a court coat and flag lapel pin for your portraits.',
@@ -94717,6 +94795,8 @@ const LP_X={
   'lp-i-cable':{n:'Diplomatic Cable',bg:'#e9edf1',ink:'#1b2430',bd:'#8a97a8',acc:'#a4161a',g:'CONFIDENTIAL',ff:'"IBM Plex Mono","Courier New",monospace',pat:'linear-gradient(#a4161a,#a4161a),'+LP_LINES('rgba(27,36,48,.07)'),ps:'100% 4px,100% 100%',pr:'no-repeat,repeat'},
   'lp-i-treaty':{n:'Treaty Parchment',bg:'#f3e7c9',ink:'#2b1f10',bd:'#b9975a',acc:'#8a1c1c',g:'§',bw:'2px',ff:'"IM Fell English",Georgia,serif',sh:'inset 0 0 18px rgba(120,80,30,.2)',pat:'linear-gradient(90deg,transparent 0 9px,#8a1c1c 9px 13px,transparent 13px)',pl:'26px'},
   'lp-i-consular':{n:'Consular Folio',bg:'#e7f0ea',ink:'#16302a',bd:'#7fa894',acc:'#1f5f4e',g:'❖',bw:'2px',sh:'inset 0 0 0 3px #e7f0ea,inset 0 0 0 4px #7fa894',pat:'repeating-radial-gradient(circle at 0 0,transparent 0 7px,rgba(31,95,78,.09) 7px 8px),repeating-radial-gradient(circle at 100% 100%,transparent 0 7px,rgba(31,95,78,.09) 7px 8px)'},
+  /* the Bestiary Pack's: vellum, a green and gold rule down the margin and faint scales over the page */
+  'lp-i-bestiary':{n:'Illuminated Bestiary',bg:'#f4ecd6',ink:'#2a2116',bd:'#a1782a',acc:'#7d1d1d',g:'❦',bw:'2px',ff:'"IM Fell English",Georgia,serif',sh:'inset 0 0 16px rgba(120,90,30,.18)',pat:'linear-gradient(90deg,transparent 0 8px,#2f5d3a 8px 11px,transparent 11px 13px,#a1782a 13px 14px,transparent 14px),'+'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 20 10\'%3E%3Cpath d=\'M0 0a5 5 0 0 0 10 0a5 5 0 0 0 10 0M-5 5a5 5 0 0 0 10 0a5 5 0 0 0 10 0a5 5 0 0 0 10 0\' fill=\'none\' stroke=\'%232f5d3a\' stroke-opacity=\'.12\' stroke-width=\'.8\'/%3E%3C/svg%3E")',ps:'100% 100%,24px 12px',pr:'no-repeat,repeat',pl:'26px'},
   'lp-a-isles':{n:'Sea Chart',bg:'#e9f2f7',ink:'#16324a',bd:'#9bbad0',acc:'#1f5f8b',g:'✵',pat:LP_GRID}
 };
 /* the 27 classifications, in CATS order: [paper's name, bg, ink, border, accent, ornament, extras] */
@@ -108520,7 +108600,7 @@ function wr3WarsSection(x,mine){
     ${rep.length?`<p class="eyebrow">War reports</p><ul class="wr3-reps">${rep.map(r=>wr3ReportHTML(r,mine)).join('')}</ul>`:''}
     ${old.length?`<p class="eyebrow">Earlier wars</p><ul class="wr3-old">${old.map(w=>`<li>With ${esc(nameOf(w.w))}, ${esc(fmtDate(w.a))} to ${esc(fmtDate(w.b))}</li>`).join('')}</ul>`:''}</section>`;
 }
-NATION_SECTIONS.push((x,now)=>{try{return wr3WarsSection(x,true);}catch(e){return '';}});
+NATION_SECTIONS.push(nvTag('war',(x,now)=>{try{return wr3WarsSection(x,true);}catch(e){return '';}}));
 vsAdd('war',(x,now)=>{try{return wr3WarsSection(x,false);}catch(e){return '';}});
 
 /* ── the army block: war industry ── */
@@ -110070,7 +110150,7 @@ function staShow(x,now,own){
   const n=x&&x.n;if(!n||x.npc)return '';const L=staList(n),up=L.filter(s=>s.d<=now);if(!up.length)return '';
   return `<section class="section sta-show"><h2 class="h2">Statues of ${esc(n.capital||'the capital')}</h2><ul class="sta-row">${up.map((s,i)=>staFig(s,n,now,i,false)).join('')}</ul>${own?'<p class="hint">Raise more on the Cities page, in your capital’s Statues tab.</p>':''}</section>`;
 }
-NATION_SECTIONS.push((x,now)=>famBadge(x,now)+staShow(x,now,true));
+NATION_SECTIONS.push(nvTag('honours',(x,now)=>famBadge(x,now)+staShow(x,now,true)));
 vsAdd('sta',(x,now)=>famBadge(x,now)+staShow(x,now,false));
 HAP_SOURCES.push((x,now)=>{const n=x&&x.n;if(!n||n.npc)return [];const nm=nationLink(x.id,n.name,x.me);
   return staList(n).filter(s=>s.d<=now).map(s=>({t:s.d,txt:`${nm} unveiled ${esc(staName(s,n))}, in ${esc(STA_FIN[s.f].n.toLowerCase())}, in ${esc(n.capital||'its capital')}.`}));});
@@ -117591,13 +117671,13 @@ regionView=(f=>function(){const h=f.apply(this,arguments);try{if(typeof h!=='str
 
 /* ── the Nation page: a seat and the terms in the chair ── */
 function wacTerms(n){return (n&&n.wac&&Array.isArray(n.wac.c)?n.wac.c:[]).filter(m=>typeof m==='string');}
-NATION_SECTIONS.push((x,now)=>{
+NATION_SECTIONS.push(nvTag('laws',(x,now)=>{
   if(!x||!x.n||x.n.npc)return '';const reg=wacSeatReg(x.id||(x.me?myId():'')),chair=reg&&reg===wacChairReg(),terms=wacTerms(x.n),w=x.n.wac||{};
   if(!reg&&!w.s)return '';
   const line=reg?`Holds ${esc(wacRegName(reg))}’s seat at the World Assembly Council${chair?', and chairs it':''}.`:`Has sat at the World Assembly Council${w.r?' for '+esc(wacRegName(w.r)):''}.`;
   const hon=terms.length?`Chair of the Council for ${terms.length===1?'one term':terms.length+' terms'}: ${esc(list(terms.map(wacMonthName)))}.`:w.s?`First took a seat on ${esc(fmtDate(w.s))}.`:'';
   return `<section class="asm-nsec wac-nsec${chair?' del':''}">${chair?`<span class="asm-seal sm wac-sealc" aria-hidden="true">Chair</span>`:''}<p class="eyebrow">World Assembly Council</p><p class="asm-line">${line}</p>${hon?`<p class="hint">${hon}</p>`:''}${x.me&&reg?'<button class="linkish small" data-act="go" data-v="council">Open the Council</button>':''}</section>`;
-});
+}));
 
 /* ── the passport's Observations page: the seat and the terms in the chair, as an official endorsement ── */
 ppObsSVG=(f=>function(n,d){const h=f.apply(this,arguments);try{
@@ -119388,7 +119468,7 @@ function ppcWhereSection(x){
     <ul class="pp-where-l">${seg.map(s=>`<li><i class="pp-sw pp-seg-${s[0]}" aria-hidden="true"></i>${s[1]}: <b>${cpFmt(s[2])}</b></li>`).join('')}</ul>
     ${C?`<p class="hint">${cpFmt(C.left)} people taken in are still being counted into your census, all of them by ${esc(fmtTime(C.end))}${C.end-now>DAY?` on ${esc(fmtDate(C.end))}`:''}. The server lets a nation's count grow only so fast between saves.</p>`:''}</section>`;
 }
-NATION_SECTIONS.push((x)=>{try{return ppcWhereSection(x)+ppcLostSection(x);}catch(e){return '';}});
+NATION_SECTIONS.push(nvTag('people',(x)=>{try{return ppcWhereSection(x)+ppcLostSection(x);}catch(e){return '';}}));
 
 /* ── 19. the People lens: a key in numbers, and the people under the pointer ── */
 const PPC_LENS_STEPS=[0.05,0.2,0.8,3];
@@ -119890,16 +119970,33 @@ czCharge=(f=>function(k,c,d,flat){const a=FG5_ART[k];if(!a)return f.apply(this,a
 czEmblemSVG=(f=>function(e,x,y,r,col){const k=typeof e==='string'&&e.startsWith('e-')?e.slice(2):'';if(!FG5_ART[k])return f.apply(this,arguments);
   const s=r/40;return `<g transform="translate(${(x-50*s).toFixed(2)},${(y-50*s).toFixed(2)}) scale(${s.toFixed(4)})">${czCharge(k,col,'rgba(0,0,0,.28)',1)}</g>`;})(czEmblemSVG);
 /* the Bestiary Pack in the Shop: the player's own arms and flag with each beast */
-function shopBeastArms(n,c){const a=Object.assign({s:'heater',d:'plain',t:['vert','or'],c:'',ct:'or',m:0,on:1},cz(n).a||{});return czArmsSVG({...a,d:'plain',t:['vert','or'],c,ct:'or'});}
+function shopBeastArms(n,c){const a=Object.assign({s:'heater',d:'plain',t:['vert','or'],c:'',ct:'or',m:0,on:1},cz(n).a||{});return czArmsSVG({...a,s:'wyvern',d:'plain',t:['vert','or'],c,ct:'or'});}
 function shopBeastArt(n){try{return `<span class="shop-bf-art mini">${shopBeastArms(n,'c-dragon')}</span>`;}catch(e){return '';}}
-function shopBeastWorn(n,c){const fl=n.flag||{},on=new Set([...(fglNorm(fl.layers)||[]).map(l=>l.e),fl.e,fl.ce]);return SHOP_IDS.beastpack.filter(id=>(c.a&&(c.a.c===id||c.a.c2===id))||on.has(id));}
+function shopBeastWorn(n,c){const fl=n.flag||{},on=new Set([...(fglNorm(fl.layers)||[]).map(l=>l.e),fl.e,fl.ce]),v=Object.values(c);
+  return SHOP_IDS.beastpack.filter(id=>(c.a&&(c.a.c===id||c.a.c2===id||CZ_SH_SHOP[c.a.s]===id))||on.has(id)||v.includes(id)||(id==='fp-serpent'&&fl.p==='serpent'));}
+/* the pack in the Shop: the eight beasts on the Wyvern shield, the Serpent flag in its Ouroboros frame, the card with its
+   banner and epithet, the other banner, the stamp, the hoard beside the capital, the land in Dragon Scale, and a letter */
 function shopBeastPack(n){
-  const own=shopOwns('beastpack'),B=[['dragon','Dragon','segreant, wings raised and tail knotted'],['griffin','Griffin','an eagle before and a lion behind'],['unicorn','Unicorn','rampant, with its horn and tufted tail'],['pegasus','Pegasus','the winged horse, rampant'],['seahorse','Sea-horse','a horse before and a fish behind']];
-  let figs='';try{figs=B.map(([k,nm])=>`<figure>${shopBeastArms(n,'c-'+k)}<figcaption>${esc(nm)}</figcaption></figure>`).join('')+`<figure>${flagSVG(Object.assign({},n.flag||{},{e:'e-griffin'}),'')}<figcaption>The Griffin on your flag</figcaption></figure>`;}catch(e){}
-  return `<section class="shop-item shop-beastpack" aria-labelledby="shop-bst-h"><div class="shop-head"><div><p class="eyebrow">Permanent · one payment · five beasts</p><h2 class="h2" id="shop-bst-h">Bestiary Pack</h2></div><p class="shop-price" id="shop-beastpack-price">${shopWas('beastpack')}${esc(shopPrice('beastpack'))}<span>once</span>${shopLocalTag('beastpack')}</p></div>
-    <p>Five beasts from the old books of heraldry, each a charge for your arms (and your cities’ crests) and an emblem for your flag, in the hand of the other charges.</p>
-    <div class="shop-or-grid">${figs}</div>
-    <ul class="shop-list">${B.map(([,a,b])=>`<li><b>${esc(a)}</b>: ${esc(b)}.</li>`).join('')}</ul>
+  const own=shopOwns('beastpack'),B=[['dragon','Dragon'],['griffin','Griffin'],['unicorn','Unicorn'],['pegasus','Pegasus'],['seahorse','Sea-horse'],['cockatrice','Cockatrice'],['hydra','Hydra'],['salamander','Salamander']];
+  const fig=(h,c,cls)=>`<figure${cls?` class="${cls}"`:''}>${h}<figcaption>${esc(c)}</figcaption></figure>`,T=f=>{try{return f();}catch(e){return '';}};
+  const arms=B.map(([k,nm])=>fig(T(()=>shopBeastArms(n,'c-'+k)),nm)).join(''),flag=T(()=>czFramed('f-ouroboros',flagSVG(Object.assign({},n.flag||{},{p:'serpent',e:'e-hydra'}),'')));
+  const card=T(()=>`<div class="shop-pv-hero" inert>${hero(shopPv(n,{cd:'cd-bestiary',p:'p-scales',t:'t-dragontamer'}))}</div>`),feath=T(()=>czPatSVG('p-feathers',hash(n.name||'')%9973)),scales=T(()=>czPatSVG('p-scales',hash(n.name||'')%9973));
+  const stamp=T(()=>czStampArt('s-dragons',n)),pin=`<svg viewBox="44 4 42 46" class="shop-or-pin">${SHOP_PIN['pn-hoard']}</svg>`,land=T(()=>ctgLandSVG(n,{big:1,te:'te-scales'}));
+  const letter=T(()=>shopEmbLetter(n,'lp-i-bestiary','ls-e-griffin','','',`To the Keeper of Beasts. A hydra was seen at dawn on the eastern road. It has been counted twice and found to have five heads both times. We await instruction, and a longer ladder.`));
+  const items=[['Dragon','segreant, wings raised and tail knotted'],['Griffin','an eagle before and a lion behind'],['Unicorn','rampant, with its horn and tufted tail'],['Pegasus','the winged horse, rampant'],['Sea-horse','a horse before and a fish behind'],
+    ['Cockatrice','a cock’s head and legs, a dragon’s wings, a serpent’s tail'],['Hydra','one body, five heads'],['Salamander','a lizard in flames'],
+    ['Wyvern shield','a shield whose chief rises in two wings'],['Serpent','a flag pattern: a serpent winding across the field to its head at the fly'],['Ouroboros','a frame for your flag: a serpent all the way round, taking its own tail'],
+    ['Dragon Scales','overlapping scales for your banner'],['Griffin Feathers','griffin feathers laid herringbone, for your banner'],['Here Be Dragons','a stamp on every edict you sign, as old maps marked the unknown'],
+    ['Dragon’s Hoard','a green dragon curled on a heap of gold beside your capital on the map'],['Dragon Scale','scales over your land on the map, as every neighbour sees it'],
+    ['Bestiary Folio','a card of vellum between bands of green scales, the name in a scribe’s red'],['Illuminated Bestiary','letter paper with a green and gold rule and faint scales'],['Griffin Seal','the Griffin in gold on green wax'],['“the Dragon-Tamer”','an epithet after your nation’s name']];
+  return `<section class="shop-item shop-beastpack" aria-labelledby="shop-bst-h"><div class="shop-head"><div><p class="eyebrow">Permanent · one payment · twenty pieces</p><h2 class="h2" id="shop-bst-h">Bestiary Pack</h2></div><p class="shop-price" id="shop-beastpack-price">${shopWas('beastpack')}${esc(shopPrice('beastpack'))}<span>once</span>${shopLocalTag('beastpack')}</p></div>
+    <p>From the old books of beasts: eight creatures of heraldry for your arms (and your cities’ crests) and your flag, and twelve pieces that carry them everywhere else, from your edicts and letters to your land on the map. Wear all of it or a piece at a time.</p>
+    <div class="shop-pv-box"><p class="shop-pv-l">The eight beasts, on the Wyvern shield</p><div class="shop-or-grid">${arms}</div></div>
+    <div class="shop-or-grid">${fig(flag,'The Serpent flag in the Ouroboros frame, with the Hydra')}${fig(stamp,'Here Be Dragons','shop-or-st')}${fig(pin,'The Dragon’s Hoard beside your capital')}${fig(land,'Your land in Dragon Scale')}</div>
+    <div class="shop-pv-box"><p class="shop-pv-l">Your card: the Bestiary Folio, with Dragon Scales and “the Dragon-Tamer”</p>${card}</div>
+    <div class="shop-pv-box"><p class="shop-pv-l">Your banner, in Dragon Scales or Griffin Feathers</p><div class="shop-af-pats">${fig(scales,'Dragon Scales')}${fig(feath,'Griffin Feathers')}</div></div>
+    <div class="shop-pv-box"><p class="shop-pv-l">Your letters, on Illuminated Bestiary under the Griffin Seal</p><div class="emb-letters">${letter}</div></div>
+    <ul class="shop-list">${items.map(([a,b])=>`<li><b>${esc(a)}</b>: ${esc(b)}.</li>`).join('')}</ul>
     ${own?shopOwned('beastpack'):`<div class="row shop-row">${shopCta('beastpack','Buy the Bestiary Pack · '+shopPay('beastpack'))}</div>`}${shopGiftHTML('beastpack')}
   </section>`;
 }
@@ -120127,6 +120224,109 @@ Object.assign(FG_EMB,ICN_FG);
 emblemSVG=(f=>function(e,x,y,r,col){if(!ICN_TO_CHARGE.includes(e))return f.apply(this,arguments);const s=r/40;
   return `<g transform="translate(${(x-50*s).toFixed(2)},${(y-50*s).toFixed(2)}) scale(${s.toFixed(4)})">${czCharge(e,col,'rgba(0,0,0,.28)',1)}</g>`;})(emblemSVG);
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.ICN={ICN_ART,ICN_FG,ICN_TO_CHARGE};}catch(e){}
+
+/* ═════════ the Bestiary Pack, grown (30 November 2026) ═════════
+   Fifteen more pieces for the pack, each in its own place: three more beasts for the arms and the flag (the Cockatrice,
+   the Hydra, the Salamander), the Wyvern shield, two banner patterns (Dragon Scales, Griffin Feathers), the Serpent flag
+   pattern, the Ouroboros flag frame, the Here Be Dragons stamp on every edict, the Dragon's Hoard beside the capital,
+   Dragon Scale over the land on the map, the Bestiary Folio card, Illuminated Bestiary letter paper sealed with the
+   Griffin Seal, and the epithet "the Dragon-Tamer". The pieces are registered with the shop's others (beastpack); the
+   paper is in LP_X, the card's look in the stylesheet, and the Serpent in the flag's own tables (before fdawn). */
+const BST_ART={
+  /* the cockatrice: a cock's head, comb and legs, a dragon's wings and a serpent's tail */
+  cockatrice:(S,L,D)=>S([['M52,46L57,12L67,23L75,8L82,27L93,23L80,48Z',0],['M66,64C82,66 92,78 86,88C80,96 66,94 68,84',5],['M68,84L58,80L62,92Z',0],
+      [czEll(55,58,15,12,-15),0],['M46,54Q38,42 40,30',8],[czCirc(40,25,8),0],['M33,23L24,26L33,29Z',0],['M35,18L37,9L41,15L45,8L48,17Z',0],[czEll(35,33,2.8,4.6,0),0],
+      ['M50,68L48,86',3.4],['M60,68L62,86',3.4]],
+    D(39,23,1.4)+L('M42,88H54M56,88H68',2)+L('M58,18L62,44M67,24L68,46M75,12L73,46',1)+L('M48,60Q56,64 64,60',1)),
+  /* the hydra: one squat body and five necks, each with its own head */
+  hydra:(S,L,D)=>{const heads=[[16,30,-35],[32,17,-70],[51,11,0],[70,17,70],[86,30,35]];
+    return S([['M74,68C88,66 95,78 88,88',4.5],[czEll(52,68,23,13,0),0],['M38,76L35,90',6],['M64,76L68,90',6],[czEll(34,92,5,2.6,0),0],[czEll(69,92,5,2.6,0),0],
+      ['M40,60Q26,48 18,34',5],['M45,57Q38,38 33,22',5],['M51,56Q51,34 51,16',5],['M57,57Q64,38 69,22',5],['M62,60Q76,48 84,34',5],
+      ...heads.map(([x,y,r])=>[czEll(x,y,r?6.4:4.4,r?4.2:6.2,r),0])],
+      heads.map(([x,y])=>D(x,y,1.1)).join('')+L('M36,70Q52,76 68,70',1.1));},
+  /* the salamander in flames, as the heralds draw it: a lizard over a row of fire */
+  salamander:(S,L,D)=>S([['M12,93C12,82 20,79 18,69C26,75 28,83 32,71C36,81 41,77 42,64C48,76 53,80 57,67C61,78 66,74 69,63C73,75 79,78 79,68C87,76 89,85 87,93Z',0],
+      ['M38,46L33,38L28,38',3],['M60,45L66,37L72,37',3],[czEll(50,50,25,7.5,-6),0],[czEll(21,47,9.5,6,-12),0],['M73,47C86,44 93,34 88,25C86,22 82,23 84,27',4.2],
+      ['M33,54L27,63L21,63',3.6],['M64,52L71,61L77,61',3.6]],
+    D(17,45,1.4)+D(40,48,1.7)+D(50,47,1.7)+D(60,49,1.7)+L('M30,90Q34,82 32,76M50,90Q54,82 52,74M70,90Q73,82 70,72',1.1))
+};
+const BST_NAMES={cockatrice:'Cockatrice',hydra:'Hydra',salamander:'Salamander'};
+Object.assign(CZ_CHB,{cockatrice:'a cockatrice',hydra:'a hydra',salamander:'a salamander in flames'});
+for(const k of Object.keys(BST_ART)){const id='e-'+k;EMBLEMS[id]=BST_NAMES[k];if(!CZ_EMBS.includes(id))CZ_EMBS.push(id);FG_EU.add(id);}
+czCharge=(f=>function(k,c,d,flat){const a=BST_ART[k];if(!a)return f.apply(this,arguments);
+  const L=(p,w)=>`<path d="${p}" fill="none" stroke="${d}" stroke-width="${w||1.5}" stroke-linecap="round" stroke-linejoin="round"/>`,D=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${d}"/>`;
+  return a((parts,det)=>czSil(parts,c,d,flat)+(det||''),L,D);})(czCharge);
+czEmblemSVG=(f=>function(e,x,y,r,col){const k=typeof e==='string'&&e.startsWith('e-')?e.slice(2):'';if(!BST_ART[k])return f.apply(this,arguments);
+  const s=r/40;return `<g transform="translate(${(x-50*s).toFixed(2)},${(y-50*s).toFixed(2)}) scale(${s.toFixed(4)})">${czCharge(k,col,'rgba(0,0,0,.28)',1)}</g>`;})(czEmblemSVG);
+/* the Wyvern shield: its chief scalloped like a pair of spread wings, rising to a peak */
+CZ_SHIELDS.wyvern='Wyvern';CZ_SH_SHOP.wyvern='sh-wyvern';
+czShieldPath=(f=>function(s){return s==='wyvern'?'M6,32Q8,16 20,10Q19,19 27,19Q26,10 36,7Q35,16 43,16Q44,8 50,3Q56,8 57,16Q65,16 64,7Q74,10 73,19Q81,19 80,10Q92,16 94,32V62C94,90 74,107 50,117C26,107 6,90 6,62Z':f.apply(this,arguments);})(czShieldPath);
+/* the two banner patterns: overlapping scales in rows, and griffin feathers laid herringbone */
+czPatSVG=(f=>function(p,seed,mini){
+  if(p==='p-scales'){let o='',i='';for(let r=0;r<15;r++){const y=r*24-6,dx=r%2?20:0;for(let x=-40+dx;x<1040;x+=40){o+=`M${x},${y}a20,20 0 0 0 40,0`;i+=`M${x+9},${y}a11,11 0 0 0 22,0`;}}
+    return `<svg class="czp${mini?' mini':''}" viewBox="0 0 1000 320" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><path d="${o}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-opacity=".55"/><path d="${i}" fill="none" stroke="currentColor" stroke-width="1.2" stroke-opacity=".28"/></svg>`;}
+  if(p==='p-feathers'){let b='';for(let c=0,x=30;x<1030;c++,x+=56)for(let y=-10+(c%2)*22;y<340;y+=44){const a=c%2?28:-28;
+      b+=`<g transform="translate(${x} ${y}) rotate(${a})"><path d="M0,-24C9,-12 9,10 0,24C-9,10 -9,-12 0,-24Z" fill-opacity=".3"/><path d="M0,-22V28M0,-8L6,-14M0,0L-6,-6M0,8L6,2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-opacity=".6"/></g>`;}
+    return `<svg class="czp${mini?' mini':''}" viewBox="0 0 1000 320" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><g fill="currentColor">${b}</g></svg>`;}
+  return f.apply(this,arguments);
+})(czPatSVG);
+/* the Serpent flag pattern: a serpent winds across the field from the hoist, its head at the fly (FG_PAT.serpent) */
+let fgSerpG=null;
+function fgSerpent(){if(fgSerpG)return fgSerpG;const q=v=>v.toFixed(1),Y=x=>100+42*Math.sin((x-30)*2*Math.PI/170),dY=x=>42*2*Math.PI/170*Math.cos((x-30)*2*Math.PI/170);
+  const up=[],dn=[];for(let x=18;x<=248;x+=5){const w=3+11*Math.min(1,(x-18)/110),n=Math.hypot(1,dY(x)),nx=-dY(x)/n,ny=1/n;up.push(q(x+nx*w)+','+q(Y(x)+ny*w));dn.push(q(x-nx*w)+','+q(Y(x)-ny*w));}
+  const hx=262,hy=Y(248)+dY(248)*14,a=Math.atan(dY(248))*180/Math.PI;
+  fgSerpG={body:'M'+up.join('L')+'L'+dn.reverse().join('L')+'Z',head:`<ellipse cx="${q(hx)}" cy="${q(hy)}" rx="20" ry="14" transform="rotate(${q(a)} ${q(hx)} ${q(hy)})"/>`,
+    eye:[hx+8*Math.cos((a-38)*Math.PI/180),hy+8*Math.sin((a-38)*Math.PI/180)],tongue:(()=>{const t=a*Math.PI/180,bx=hx+19*Math.cos(t),by=hy+19*Math.sin(t),ex=bx+12*Math.cos(t),ey=by+12*Math.sin(t);
+      return `M${q(bx)},${q(by)}L${q(ex)},${q(ey)}M${q(ex)},${q(ey)}l${q(6*Math.cos(t-.5))},${q(6*Math.sin(t-.5))}M${q(ex)},${q(ey)}l${q(6*Math.cos(t+.5))},${q(6*Math.sin(t+.5))}`;})()};
+  return fgSerpG;}
+/* the Ouroboros frame: a serpent all the way round the flag, its head at the upper hoist taking its own tail */
+CZ_FR['f-ouroboros']=[18,18,264];
+czFrameArt=(f=>function(fr,H,id){
+  if(fr!=='f-ouroboros')return f.apply(this,arguments);
+  const q=v=>(+v).toFixed(2),body=`M30,9H281Q291,9 291,19V${q(H-19)}Q291,${q(H-9)} 281,${q(H-9)}H19Q9,${q(H-9)} 9,${q(H-19)}V30`;
+  return [`<rect width="300" height="${q(H)}" fill="#163522"/><path d="${body}" fill="none" stroke="#1b2a14" stroke-width="14.5" stroke-linecap="round"/><path d="${body}" fill="none" stroke="#5f8f3a" stroke-width="12" stroke-linecap="round"/>`+
+    `<path d="${body}" fill="none" stroke="#3f6a26" stroke-width="7" stroke-dasharray="3 4.5"/><path d="${body}" fill="none" stroke="#c9d98a" stroke-width="1" stroke-opacity=".7" transform="translate(0 2.2)"/>`,
+    `<path d="M9,30L9,22L12,26Z" fill="#5f8f3a"/><g transform="translate(19 15) rotate(35)"><ellipse rx="13" ry="9" fill="#5f8f3a" stroke="#1b2a14" stroke-width="1.3"/><path d="M8,-2L15,0L8,2Z" fill="#a4161a"/><circle cx="2" cy="-3.6" r="2" fill="#f4d35e"/><circle cx="2.4" cy="-3.6" r=".9" fill="#1b2a14"/></g>`];
+})(czFrameArt);
+/* the Here Be Dragons stamp: an old map's cartouche, a dragon and the warning in two languages */
+czStampArt=(f=>function(s,n){
+  if(s!=='s-dragons')return f.apply(this,arguments);
+  return `<svg viewBox="0 0 176 96" aria-hidden="true"><g transform="rotate(-3 88 48)"><g fill="none" stroke="#2f5d3a"><ellipse cx="88" cy="48" rx="84" ry="44" stroke-width="3"/><ellipse cx="88" cy="48" rx="77" ry="37" stroke-width="1" stroke-dasharray="3 2.5"/></g>`+
+    `<g transform="translate(14 22) scale(.52)">${czCharge('dragon','#2f5d3a','rgba(255,255,255,.55)',1)}</g><g fill="#2f5d3a"><text x="114" y="42" text-anchor="middle" class="cz-st-big" font-size="12" letter-spacing="1.2">HERE BE</text>`+
+    `<text x="114" y="59" text-anchor="middle" class="cz-st-big" font-size="16" letter-spacing="1.5">DRAGONS</text><text x="114" y="73" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="9">hic sunt dracones</text></g></g></svg>`;
+})(czStampArt);
+/* the Dragon's Hoard beside the capital: a green dragon curled on a heap of gold, drawn on the map from the Shop's own
+   drawing (a picture made once, BST_PIN), lower right of the capital and moved clear of its name as the other markers are */
+SHOP_PIN['pn-hoard']=`<ellipse cx="64" cy="45" rx="17" ry="4.5" fill="#b8861f" stroke="currentColor" stroke-width="1.1"/><path d="M48,44Q52,34 64,33Q76,34 80,44Z" fill="#e2b33c" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/>`+
+  `<g fill="#f3d36b" stroke="currentColor" stroke-width=".7"><ellipse cx="55" cy="41" rx="3.2" ry="1.4"/><ellipse cx="66" cy="37" rx="3.2" ry="1.4"/><ellipse cx="73" cy="42" rx="3.2" ry="1.4"/><ellipse cx="60" cy="38" rx="2.6" ry="1.1"/></g>`+
+  `<g transform="translate(51 8) scale(.27)">${czCharge('dragon','#3f7d3a','#1a2f18',0)}</g>`;
+let BST_PIN=null;
+function bstPinImg(){if(BST_PIN)return BST_PIN.ok?BST_PIN.img:null;const img=new Image();BST_PIN={img,ok:false};img.onload=()=>{BST_PIN.ok=true;try{redrawMaps();}catch(e){}};
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="44 4 42 46" width="168" height="184" color="#1d2a2a">${SHOP_PIN['pn-hoard']}</svg>`);return null;}
+MAP_LAYERS.push({stage:'top',kinds:['main','visit'],draw:M=>{
+  const g=M.g,T=M.T,u=clamp(0.85+0.1*M.s,0.9,1.5),boxes=M.boxes||[];
+  T.list.forEach((x,i)=>{if(!T.count[i]||x.npc)return;let pin='';try{pin=cz(x.n).pn;}catch(e){}if(pin!=='pn-hoard')return;const img=bstPinImg();if(!img)return;
+    const [px,py]=M.scr(x.cap);if(M.off(px,py))return;const bx=px+12*u;let by=py+9*u,top=by-18*u;
+    for(let k=0;k<4&&boxes.some(q=>q.x<bx+16*u&&bx-3<q.x+q.w&&q.y<by&&top-3<q.y+q.h);k++){by+=6;top+=6;}
+    const k=0.56*u;g.drawImage(img,bx+(44-48)*k,by+(4-46)*k,42*k,46*k);});
+}});
+/* Dragon Scale over the land: three overlapping scales in every hex, the same in every hex (and in the Shop's picture,
+   ctgLandSVG) */
+const BST_SCALE=[[-.34,.1],[.34,.1],[0,-.32]];/* te-scales is in the MLK_TE list itself (test/map-look.test.mjs reads it) */
+ctgFinish=(f=>function(g,M,o,cells,te,col){
+  if(te!=='te-scales')return f.apply(this,arguments);
+  if(M.draft||M.s*HEX_W<7)return;
+  const R=HEX_R,s=M.s,ink=ctgMix(col,ctgDark(M.col.sheet)?0.55:-0.5);g.beginPath();for(const i of cells)hexFill(g,i,R+0.4);g.clip();
+  g.beginPath();for(const i of cells){const x=MAP.cx[i],y=MAP.cy[i];for(const [u,v] of BST_SCALE){const cx=x+u*R,cy=y+v*R,r=R*.36;g.moveTo(cx+r,cy);g.arc(cx,cy,r,0,Math.PI);}}
+  g.globalAlpha=0.5;g.strokeStyle=ink;g.lineWidth=Math.max(0.7/s,R*0.08);g.stroke();g.globalAlpha=1;
+})(ctgFinish);
+/* the Griffin Seal on letters: the Griffin in gold on green wax */
+dmWaxN=(f=>function(n,ls){if(ls!=='ls-e-griffin'||!n)return f.apply(this,arguments);
+  return `<span class="dm-wax ls-e-griffin" aria-hidden="true"><svg viewBox="0 0 100 100">${czCharge('griffin','#ecc95e','rgba(0,0,0,.35)',1)}</svg></span>`;})(dmWaxN);
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.BST={BST_ART,BST_NAMES,fgSerpent,shopPack:()=>shopBeastPack(S.nation),charge:(k,c,d,fl)=>czCharge(k,c||'#e8b730',d||'#5a3a00',fl),
+  flag:p=>flagSVG(Object.assign({},S.nation.flag,p),''),framed:(fr,p)=>czFramed(fr,flagSVG(Object.assign({},S.nation.flag,p||{}),'')),stamp:s=>czStampArt(s,S.nation),pat:p=>czPatSVG(p,7),
+  land:te=>ctgLandSVG(S.nation,{big:1,te}),letter:(lp,ls,x)=>shopEmbLetter(S.nation,lp,ls,'','',x),hero:o=>hero(shopPv(S.nation,o)),arms:(s,c)=>czArmsSVG({...(cz(S.nation).a||czDefaultArms(S.nation)),s,c,d:'plain',t:['vert','or'],ct:'or'}),
+  pin:()=>`<svg viewBox="44 4 42 46" width="84" height="92">${SHOP_PIN['pn-hoard']}</svg>`,cz:()=>cz(S.nation),mine:()=>[...czMine()].filter(id=>SHOP_IDS.beastpack.includes(id)),ids:()=>SHOP_IDS.beastpack.slice()};}catch(e){}
 
 /* ───────── income tax, round two (29 November 2026) ─────────
    A player asked how income tax could stand at 80% with the nation still standing, and said the decree was too small and
@@ -121033,10 +121233,10 @@ hnLine=(f=>function(x,now){
     return `<p class="fade-note"><span class="chip fade-${st}">${esc(FADE_ST[st])}</span> Last heard from ${Math.floor(k.real)} days ago.${st==='quiet'?' Its coasts take peaceful landings.':' Its outer land is lapsing, and hexes beside yours can be taken over without a war.'}</p>`+h;}catch(e){return h;}
 })(hnLine);
 /* the Nation page's long sleeps list the shorter absences too */
-NATION_SECTIONS.push(x=>{
+NATION_SECTIONS.push(nvTag('people',x=>{
   const n=x&&x.n,L=Array.isArray(n&&n.fade)?n.fade.filter(e=>!e.s):[];if(!L.length)return '';
   return `<section class="section dorm-past"><h2 class="h2">Times away</h2><ul class="haps">${L.slice().reverse().map(e=>`<li><span class="hap-t">${esc(fmtDate(e.b))}</span><span>Back after ${(e.d||Math.floor((e.b-e.a)/DAY)).toLocaleString('en-US')} days, having lost ${e.h.length===1?'a hex':e.h.length+' hexes'}${e.r?` and ${e.r===1?'a city':e.r+' cities'}`:''}.${x.me?` <button class="linkish" data-act="go" data-v="fadeback">What happened</button>`:''}</span></li>`).join('')}</ul></section>`;
-});
+}));
 
 /* ── the bell, the happenings and the Daily Dispatch ── */
 NOTIF_SOURCES.push((n,now)=>{
@@ -121876,6 +122076,121 @@ helpPage=(f=>function(n,body,secs){
 })(helpPage);
 for(const [k,v] of Object.entries({'Needs you':'À faire','Nothing needs you':'Rien à faire','Idle builders':'Bâtisseurs inactifs','Empty blocks':'Blocs vides','No mayor':'Sans maire','Queue full':'File pleine','Found a city':'Fonder une ville','Your cities':'Vos villes','Cards':'Cartes','Table':'Tableau','All':'Toutes','Upgrades':'Améliorations','Tiles':'Tuiles','List':'Liste','Build…':'Construire…','Best here':'Le mieux ici','Sort':'Trier','By kind':'Par type','Quickest':'Le plus rapide','Cheapest':'Le moins cher','More':'Plus','Let the councils decide':'Laisser décider les conseils','Not now':'Pas maintenant','What they give you':'Ce qu’ils vous apportent','Makes a day':'Produit par jour','Matter':'Affaire','None waiting':'Aucune en attente','Upgrade crew':'Équipe des améliorations','Masons':'Maçons','Builders':'Bâtisseurs','Retools':'Rééquipements','City':'Ville','All cities':'Toutes les villes','Cheapest first':'Le moins cher d’abord','Quickest first':'Le plus rapide d’abord','Lowest colour first':'Couleur la plus basse d’abord','By city':'Par ville','Only what I can afford':'Seulement ce que je peux payer','← All cities':'← Toutes les villes'}))if(typeof FR_UI==='object'&&!(k in FR_UI))FR_UI[k]=v;
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.CXV=()=>({CXV_KEY,CXV_TABS,cxvInit,cxvLand,cxvSave,cxvPrefs,cxUpRows,cxUpPage,cxUpBulk,cxUpFill,cxQNext,cxTile,cxGlance,cxBestHere,cxCouncilAll,cxNeedsLine,cxQLine,cxStockSlim,cxCostIco,cxGainSum,cxPaceK,cxPaceOf,cxPaceAt,cxPaceClean,cxPaceWords,CX_PACE_N});}catch(e){}
+/* ───────── the desk, caught up once (Nation page speed, 30 Nov 2026) ─────────
+   syncInbox brings the desk up to now: it copies the nation and draws each edict due since its clock, asking every
+   edict in the game whether it may come. Nothing kept the answer, so a page asked for it three times as it was drawn
+   (the page, the crisis notice, the menu's counts) and the 10-second clock once more: on a nation with ten edicts
+   waiting that was two thirds of a click on Nation, and much of the pause every 10 seconds. The answer is kept for each
+   record while nothing that decides it moves: the record itself (the same object, clock, draws, desk, answers and
+   chain), the region's records, the Assembly's, the hidden nations, the alliances, treaties and ventures, the computer
+   nations, the edict slot, the paid months and the minute (so what the wrappers add at their own times comes at most a
+   minute late). A desk that ran full restarts its clock at the moment asked, as it did.
+   What is kept is only what catching up changed (the desk, its clock and draw count, and whatever else a wrapper set),
+   found by comparing the answer with the record; every answer after the first is the record as it is now with those
+   laid over it. The record also changes in place: a save that lands stamps its revision on it (_rev, _dirty), and the
+   Assembly keeps its local copy there. A whole answer kept from before carried the old revision, so the next save went
+   out against it, was refused, and what it held was lost (CI, 30 Nov 2026). This wraps every other wrapper, so it sits
+   here at the end. */
+const SI_KEEP=new WeakMap(),SI_GONE={};
+/* what catching up changed: each top-level field that differs from the record's ({k: value}, SI_GONE: taken out) */
+function siDelta(n,v){
+  const d={};
+  for(const k of new Set([...Object.keys(n),...Object.keys(v)])){
+    const a=n[k],b=v[k];if(a===b)continue;
+    if(!(k in v)){d[k]=SI_GONE;continue;}
+    if(a&&b&&typeof a==='object'&&typeof b==='object'&&JSON.stringify(a)===JSON.stringify(b))continue;
+    d[k]=b;
+  }
+  return d;
+}
+/* the kept answer for the record as it is now: the record itself when nothing came, else a copy with the changes */
+function siApply(n,m,now){
+  if(m.same)return n;
+  const r=Object.assign({},n);
+  for(const k of Object.keys(m.d)){const x=m.d[k];if(x===SI_GONE)delete r[k];else r[k]=x&&typeof x==='object'?clone(x):x;}
+  if(m.full)r.issueClock=now;
+  return r;
+}
+function siSig(n,now){
+  const f=n.freq*60000,k=f>0?Math.floor((now-n.issueClock-awayIn(n,n.issueClock,now))/f):0;
+  return Math.floor(now/60000)+'|'+k+'|'+n.issueClock+'|'+n.issueSeq+'|'+n.inbox.length+'|'+(Array.isArray(n.answered)?n.answered.length:0)+'|'+(Array.isArray(n.chain)?n.chain.length:0)+'|'+n.freq+'|'+(awayOn(n,now)?1:0)+'|'+(n.updatedAt||0)+'|'+VIP_RUNS.length+'|'+S.mode+'|'+AL.rev+'|'+TY.rev+'|'+JV.rev+'|'+npcRev;
+}
+syncInbox=(f=>function(n,now){
+  if(!n||typeof n!=='object'||!Array.isArray(n.inbox)||typeof now!=='number'||!isFinite(now))return f.apply(this,arguments);
+  let sig;try{sig=siSig(n,now);}catch(e){return f.apply(this,arguments);}
+  const w=S.world,c=S.civic,h=passHid(),m=SI_KEEP.get(n);
+  if(m&&m.sig===sig&&m.w===w&&m.c===c&&m.h===h)return siApply(n,m,now);
+  const v=f.call(this,n,now);
+  if(v&&typeof v==='object')try{const same=v===n;SI_KEEP.set(n,{sig,w,c,h,same,d:same?null:siDelta(n,v),full:!same&&v.issueClock===now});}catch(e){SI_KEEP.delete(n);}
+  return v;
+})(syncInbox);
+/* the 10-second clock in one pass (as a page's drawing is): its checks ask the same questions (the territory, who is at
+   war with whom, the economy) over and over, and outside a pass nothing was kept between them */
+tick=(f=>function(){return passRun(f,this,arguments);})(tick);
+
+/* ── the Nation page's tabs at work (see NV_TABS) ── */
+function nvHash(){if(S.view!=='nation')return;const h='#nation'+(NV.tab==='overview'?'':'/'+NV.tab);try{if(location.hash!==h)history.replaceState(history.state,'',h);}catch(e){}}
+/* the tab whose sections hold what sel finds (the open tab first), built aside, or null */
+function nvTabOf(sel){
+  const n=S.nation;if(!n||typeof sel!=='string'||!sel)return null;const now=Date.now();let v=n;try{v=syncInbox(n,now);}catch(e){}
+  const x={id:S.uid||'me',n,me:true},keys=nvTabs(x).map(t=>t[0]).sort((a,b)=>(b===NV.tab)-(a===NV.tab));
+  for(const k of keys){let h='';try{h=nvBody(k,v,now);}catch(e){continue;}if(!h)continue;
+    const t=document.createElement('template');t.innerHTML=h;let hit=null;try{hit=t.content.querySelector(sel);}catch(e){return null;}if(hit)return k;}
+  return null;
+}
+/* the Nation page open on another tab when what sel finds is there; true when the tab changed */
+function nvFind(sel){
+  if(S.view!=='nation'||!S.nation||!document.getElementById('nv-tabs'))return false;
+  try{if(document.querySelector(sel))return false;}catch(e){return false;}
+  const k=nvTabOf(sel);if(!k||k===NV.tab)return false;NV.tab=k;render();nvHash();return true;
+}
+function nvSetTab(t,focus){
+  if(!S.nation||S.view!=='nation'||!NV_TABS.some(x=>x[0]===t))return;
+  const w0=document.getElementById('nv-tabs');if(w0&&!w0.querySelector(`.nv-tab[data-v="${t}"]`))return;
+  if(t!==NV.tab){NV.tab=t;render();nvHash();}
+  const w=document.getElementById('nv-tabs');
+  if(w){const y=w.getBoundingClientRect().top+window.scrollY-(navNarrow()?70:24);if(window.scrollY>y)window.scrollTo({top:Math.max(0,y),left:0,behavior:'instant'});
+    const b=document.getElementById('nv-tab-'+t);if(b&&w.scrollWidth>w.clientWidth+1)w.scrollLeft=Math.max(0,b.offsetLeft-(w.clientWidth-b.offsetWidth)/2);}
+  if(focus){const b=document.getElementById('nv-tab-'+t);if(b)try{b.focus({preventScroll:true});}catch(e){}}
+}
+VIEW_HASH_FN.nation=()=>'nation'+(NV.tab==='overview'?'':'/'+NV.tab);
+/* #nation/land and the like open that tab; plain #nation the Overview */
+uxHashView=(f=>function(h){if(h==='nation')NV.tab='overview';const m=/^nation\/(\w+)$/.exec(h||'');if(m&&NV_TABS.some(t=>t[0]===m[1])){NV.tab=m[1];return 'nation';}return f.apply(this,arguments);})(uxHashView);
+/* a jump to something on another tab (the bell, What's next, a link) opens that tab first */
+uxJump=(f=>function(target){if(typeof target==='string')try{nvFind(target);}catch(e){}return f.apply(this,arguments);})(uxJump);
+/* a tutorial step that points at a section of the Nation page opens its tab */
+tutGo=(f=>function(v,b,to){if(v==='nation'&&to&&S.nation&&!document.getElementById(to)){let k=null;try{k=nvTabOf('#'+(window.CSS&&CSS.escape?CSS.escape(to):to));}catch(e){}if(k)NV.tab=k;}return f.apply(this,arguments);})(tutGo);
+/* the tabs are the page's index: no "Jump to section" above them */
+uxPrimarySections=(f=>function(rows,view){return view==='nation'&&document.getElementById('nv-tabs')?[]:f.apply(this,arguments);})(uxPrimarySections);
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="nv-tab"]');if(!el||!S.nation)return;nvSetTab(el.dataset.v,true);});
+/* the arrow keys, Home and End along the tabs (before the Government page's keys, which share the tabs' looks) */
+document.addEventListener('keydown',e=>{
+  const t=e.target;if(!t||!t.classList||!t.classList.contains('nv-tab'))return;
+  const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d&&e.key!=='Home'&&e.key!=='End')return;e.preventDefault();e.stopImmediatePropagation();
+  const L=[...document.querySelectorAll('#nv-tabs .nv-tab')].map(b=>b.dataset.v),i=L.indexOf(t.dataset.v),j=e.key==='Home'?0:e.key==='End'?L.length-1:(i+d+L.length)%L.length;nvSetTab(L[j],true);
+},true);
+for(const [k,v] of Object.entries({'Laws':'Lois','War':'Guerre',', something is waiting':', quelque chose vous attend',', at war':', en guerre'}))if(!(k in FR_UI))FR_UI[k]=v;
+
+/* ── a drawing drawn the same again keeps its markup (Nation page speed, 30 Nov 2026) ──
+   A drawing's ids carry serial numbers (they tie its gradients, masks and clips together), so every draw of the page
+   made the card's seal and foil, the fingerprint and the passport's cover "different", and the page's patch threw them
+   away and put new copies in (repainted, the shine started again) whenever anything else on the page had changed.
+   Compared without those numbers, a drawing that came out the same as last time now comes back as last time's very
+   markup, which the patch keeps. Only inside a page's drawing (a pass), and each slot once per drawing: a second copy in
+   the same pass keeps its own numbers, so no id is on the page twice. */
+const SAME_DRAW=new Map(),SAME_RE=/\b(ids|idf|fp|cz[afps]|crt|shl|wd|pp[a-z]{1,2}|cu[bcn]|fg[a-z]|cm|ptm|pth)\d+/g;
+function sameDraw(slot,h){
+  if(typeof h!=='string'||!h||!PASS.m)return h;
+  const used=passGet('sameDraw','',()=>new Set());if(used.has(slot))return h;used.add(slot);
+  const k=h.replace(SAME_RE,'$1'),m=SAME_DRAW.get(slot);if(m&&m.k===k)return m.h;
+  SAME_DRAW.delete(slot);SAME_DRAW.set(slot,{k,h});if(SAME_DRAW.size>120)SAME_DRAW.delete(SAME_DRAW.keys().next().value);
+  return h;
+}
+const sameNm=n=>String((n&&(n.name||n.seed))||'');
+idFoil=(f=>function(n){return sameDraw('foil|'+sameNm(n),f.apply(this,arguments));})(idFoil);
+fingerprintSVG=(f=>function(n,o){o=o||{};return sameDraw('fp|'+sameNm(n)+'|'+(o.size||160)+'|'+(o.labels?1:0)+(o.tips===false?0:1)+(o.from?'a':''),f.apply(this,arguments));})(fingerprintSVG);
+ppCoverSVG=(f=>function(n,d,o){let k='';try{k=JSON.stringify([d,o||null]);}catch(e){return f.apply(this,arguments);}return sameDraw('ppc|'+sameNm(n)+'|'+k,f.apply(this,arguments));})(ppCoverSVG);
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.NSP={SI_KEEP,siSig,polFast,polSame,cityEpochKey:t=>cityEpochKey(t),NV,NV_TABS,nvBody,nvTabs,nvTabOf,nvFind,nvSetTab,sameDraw,SAME_DRAW};}catch(e){}
 
 if(hot&&typeof hot.snapshot==='function'){try{hot.snapshot(()=>({view:S.view,openIssue:S.openIssue,result:S.result,visit:S.visit,censusKey:S.censusKey,settings:S.settings,draft:S.draft,mapViews:S.mapViews,mapSel:S.mapSel,mapPick:S.mapPick}));}catch(e){}}
 if(hot&&typeof hot.ready==='function')hot.ready(start);else start((hot&&hot.data)||{});

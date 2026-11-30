@@ -123,7 +123,7 @@ test('the battle report, the Wars section, the referee\'s dice, the record', () 
   assert.match(a, /wr3Count\(n,en,win,raid\);/);assert.match(a, /S\.wrBattle=\{t:now,cell,where:placePhrase\(cell\),fn:en\.n\.name,win,fell,raid:raid&&win,roll,p:pe,pc:od\.p,/);
   assert.match(readFileSync(new URL('../functions/index.js', import.meta.url), 'utf8'), /roll: Math\.round\(roll \* 1e4\) \/ 1e4 \};/, 'the referee says its dice');
   assert.match(src, /\{k:'war',t:'Wars',d:'Wars fought, their reports, and war memorials'\},\r?\n {2}\{k:'dorm',/, 'a section of the page others see, before the long sleeps');
-  assert.match(SEC, /vsAdd\('war',/);assert.match(SEC, /NATION_SECTIONS\.push\(\(x,now\)=>\{try\{return wr3WarsSection\(x,true\);/);
+  assert.match(SEC, /vsAdd\('war',/);assert.match(SEC, /NATION_SECTIONS\.push\(nvTag\('war',\(x,now\)=>\{try\{return wr3WarsSection\(x,true\);/);
   const hook = cut('NORM_HOOKS.push((n,d)=>{\n  const ok=v=>typeof v===\'number\'&&isFinite(v)&&v>=0,s=(v,k)', '\n/* ── war industry');
   const ctx = vm.createContext({ NORM_HOOKS: [], RES, Math, DAY, VET_MS: 30 * DAY, WR3_KEEP: 20 });vm.runInContext(hook, ctx);
   const n = {}, now = Date.now();
