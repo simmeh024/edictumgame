@@ -31,7 +31,7 @@ test('every piece is registered with the other packs’ pieces, of its kind, fro
   const parts = { Epithet: ['title'], Flag: ['emblem', 'fpat'], Arms: ['shield', 'charge'], Portraits: ['portrait'], Banner: ['frame', 'pattern', 'pin'], Decrees: ['stamp'],
     Finery: ['card', 'territory', 'boundary'], Stationery: ['paper', 'seal', 'postmark'], Passport: ['ppshape'], Currency: ['cunote'], Colour: ['accent'] };
   for (const [part, ks] of Object.entries(parts)) assert.ok(Object.values(KINDS).some(k => ks.includes(k)), part);
-  for (const w of ["winterpack:[]};", "if(shopOwns('winterpack'))out.push(...SHOP_IDS.winterpack);", "'afripack','winterpack'];", "winterpack:'Winter Pack',founder:", "winterpack:'the Winter Pack',founder:", "if(p==='winterpack')return shopWpPack(n,t);", "p==='winterpack'?shopWpWorn(n,c):"])
+  for (const w of ["winterpack:[]};", "if(shopOwns('winterpack'))out.push(...SHOP_IDS.winterpack);", "'afripack','beastpack','winterpack'];", "winterpack:'Winter Pack',founder:", "winterpack:'the Winter Pack',founder:", "if(p==='winterpack')return shopWpPack(n,t);", "p==='winterpack'?shopWpWorn(n,c):"])
     assert.ok(src.includes(w), w);
 });
 

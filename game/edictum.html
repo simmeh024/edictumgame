@@ -6995,6 +6995,25 @@ svg.cu-note.cu-note-v{width:28%!important;min-width:56px;height:auto!important;m
 .fs-flag .cst-ov{width:100%;height:100%}.fs-see{width:min(520px,92%)}.fs-see svg{width:100%;height:auto;display:block;border-radius:8px}
 .fs-cmp{position:absolute;right:10px;bottom:10px;width:150px}.fs-cmp svg{width:100%;height:auto}
 .fs-use svg{width:84px!important;height:auto}.fs-var svg.fs-vsvg{width:60px;height:40px;display:block}
+/* Flag Studio, round five: what the flag means (the Studio's Meaning tab and the nation page), the share sizes */
+.fs-mean{display:grid;grid-template-columns:1fr;gap:4px;margin-top:10px}
+.fs-mn-i+.fs-mn-l{margin-top:8px}
+.fs-mn-l{display:flex;align-items:center;gap:8px;font-size:13px;min-width:0}
+.fs-mn-l span{min-width:0}
+.fs-mn-i{width:100%;min-width:0;font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--rule);border-radius:6px;background:var(--sheet);color:var(--ink)}
+.fgm-sw{display:inline-block;flex:none;width:16px;height:16px;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);vertical-align:-3px}
+.fgm-all{background:conic-gradient(#c8102e 0 25%,#f2c230 0 50%,#1c4d9e 0 75%,#fff 0)}
+.fgm-ic{flex:none;width:18px;height:18px;color:var(--ink);vertical-align:-4px}
+.fgm{margin-top:10px}
+.fgm-b{font:inherit;font-size:13px;color:var(--ink-2);background:none;border:0;padding:2px 0;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.fgm-b::after{content:' ▾'}
+.fgm.open .fgm-b::after{content:' ▴'}
+.fgm-ed{margin-left:10px}
+.fgm-l{display:none;list-style:none;margin:6px 0 0;padding:10px 12px;gap:6px;max-width:520px;background:var(--sheet);border:1px solid var(--rule);border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.08);font-size:14px;line-height:1.4}
+.fgm-l li{display:flex;gap:8px;align-items:baseline}
+.fgm-l li b{flex:none}
+.fgm.open .fgm-l,.fgm:hover .fgm-l,.hero-in:has([data-vt="hero-flag"]:hover) .fgm-l{display:grid}
+.fs-xs{flex-wrap:wrap}
 .fs-vfig{margin:0;display:grid;grid-template-columns:96px 1fr;gap:10px;align-items:center}.fs-vbig{width:96px;height:64px;display:block;box-shadow:0 1px 4px rgba(0,0,0,.2)}
 /* Flag Studio round four */
 .fs-more{display:contents}.fs-morebtn{display:none}
@@ -8696,6 +8715,7 @@ span.nw-tag{cursor:default}
 .shop-cd[data-p="mayapack"]{background:linear-gradient(90deg,#1f6f5c 0 5px,transparent 5px),var(--sheet)}
 /* the African Kingdoms Pack: the card's stripe, Red Ochre and Savanna Gold, the Adinkrahene stamp, the drawer */
 .shop-cd[data-p="afripack"]{background:linear-gradient(90deg,#a8432a 0 5px,transparent 5px),var(--sheet)}
+.shop-cd[data-p="beastpack"]{background:linear-gradient(90deg,#2f5d3a 0 5px,transparent 5px),var(--sheet)}
 :root[data-accent="ochre"]{--accent:#a8432a;--accent-hi:#8a3520;--accent-ink:#fff6f1;--accent-soft:#f5e1d8;--guill:#a8432a}
 @media (prefers-color-scheme: dark){:root[data-accent="ochre"]:not([data-theme="light"]){--accent:#e48a6c;--accent-hi:#eba287;--accent-ink:#2a0f06;--accent-soft:#3a1d14;--guill:#e48a6c}}
 :root[data-accent="ochre"][data-theme="dark"]{--accent:#e48a6c;--accent-hi:#eba287;--accent-ink:#2a0f06;--accent-soft:#3a1d14;--guill:#e48a6c}
@@ -40856,9 +40876,12 @@ function rvVisible(G,tier,x0,y0,x1,y1,pad){
     last={c:B.c,b:B.b,p:B.p,own:false};out.push(last);}
   return out;
 }
+/* the page's own maps take the theme's river colours; a poster's look brings its own palette, with no river colours in
+   it, so it takes the defaults for its own lightness (an Atlas poster drawn in the dark theme drew its rivers with the
+   dark theme's #0f2c33 banks) */
 function rvCols(col){
   const k=col.sea+'|'+col.land+'|'+col.ink;if(rvColV&&rvColK===k)return rvColV;
-  const cs=getComputedStyle(document.documentElement),C=(v,d)=>cs.getPropertyValue(v).trim()||d,dk=rlfDark(col);
+  const cs=getComputedStyle(document.documentElement),own=cs.getPropertyValue('--sea').trim()===String(col.sea||'').trim(),C=(v,d)=>(own&&cs.getPropertyValue(v).trim())||d,dk=rlfDark(col);
   rvColV={w:C('--river',dk?'#2c5f6b':'#8dbccd'),b:C('--river-bank',dk?'#0f2c33':'#6f98a6'),f:C('--river-far',dk?'#5ba1ae':'#5089a2'),i:C('--river-ink',dk?'#8cc4cf':'#2f6577'),hi:dk?'rgba(150,215,225,.5)':'rgba(255,255,255,.75)',dk};rvColK=k;return rvColV;
 }
 /* level of detail: main rivers only when the whole region shows, rivers from mid zoom, streams close up */
@@ -55259,6 +55282,11 @@ function fgOpt(fl){
   if(typeof fl.tx==='string'){const t=fl.tx.replace(/[<>"`\\{}]/g,'').replace(/\s+/g,' ').trim().slice(0,30);if(t){o.tx=t;if(['top','bottom','centre','band'].includes(fl.tp))o.tp=fl.tp;const tc=safeColor(fl.tc,'');if(tc)o.tc=tc;if(['sans','script','mono'].includes(fl.tf))o.tf=fl.tf;}}
   if(['woven','seams','silk'].includes(fl.fb))o.fb=fl.fb;
   if(typeof fl.rx==='string'){const rx=fl.rx.replace(/[<>"`\\{}]/g,'').trim().slice(0,40);if(rx)o.rx=rx;}
+  /* Flag Studio, round five: what the flag means (mn), a line of words for each part, keyed by its colour (#RRGGBB), an
+     emblem's id, or _ for the flag as a whole; at most twelve lines of 80 characters (FG_MN_MAX, FG_MN_LEN) */
+  if(fl.mn&&typeof fl.mn==='object'&&!Array.isArray(fl.mn)){const m={};let k=0;for(const [p,v] of Object.entries(fl.mn)){if(k>=12)break;if(typeof v!=='string')continue;
+    const key=/^#[0-9a-f]{6}$/i.test(p)?p.toUpperCase():p==='_'||(p!=='none'&&czHas(EMBLEMS,p))?p:'',t=v.replace(/[<>"`\\{}]/g,'').replace(/\s+/g,' ').trim().slice(0,80);
+    if(key&&t&&!m[key]){m[key]=t;k++;}}if(k)o.mn=m;}
   const layers=fglNorm(fl.layers);if(layers.length)o.layers=layers;
   return o;
 }
@@ -59456,12 +59484,20 @@ function fsCheck(f){
   if(f.tx)out.push({t:'Words are hard to read from afar',fx:'words',fl:'Remove them'});
   const tiny=f.e!=='none'&&(f.es==='s'||(f.esc||1)<.6||(f.ea&&(f.ek||6)>12));out.push(tiny?{t:'The emblem is lost at 16 pixels',fx:'tiny',fl:'Make it bigger'}:{ok:1,t:'Reads at 16 pixels'});
   const A=FS.alike;if(A&&A.k===fsAlikeKey(f))out.push({t:`Looks a lot like the flag of ${A.nm}`,fx:'alike',fl:FS.cmpN&&FS.cmpN.id===A.id?'Stop comparing':'Compare'});
+  if(fsMeanAsk(true))out.push({t:'Nobody knows yet what your colours stand for',fx:'mean',fl:'Say what they mean'});
   return out;
 }
 /* ── the flag in the world, and its variants ── */
-function fsVariants(f,n){const svg=x=>flagSVG(x,'');const naval=`<svg viewBox="0 0 300 200"><rect width="300" height="200" fill="#F4F4F0"/><svg width="140" height="100" viewBox="0 0 300 200" preserveAspectRatio="xMidYMid slice">${svg(f).replace(/^<svg[^>]*>|<\/svg>$/g,'')}</svg><path d="M140 100H300M150 0V200" stroke="${f.c[0]}" stroke-width="10" opacity=".85"/></svg>`;
-  const war=flagSVG(Object.assign({},f,{pr:'swt',bd:f.bd||'edge'}),''),std=`<svg viewBox="0 0 200 200"><rect width="200" height="200" fill="${f.c[2]}"/><rect x="8" y="8" width="184" height="184" fill="none" stroke="${safeColor(f.ec,'#F2C230')}" stroke-width="5"/>${(()=>{const A=cuArmsOf(n);return A?cuNest(czArmsSVG(A),62,48,76,92):emblemSVG(f.e==='none'?'star':f.e,100,100,52,safeColor(f.ec,'#F2C230'));})()}</svg>`;
-  return [['civil','Civil ensign','Flown by citizens and merchant ships: the national flag itself.',svg(f)],['naval','Naval ensign','The navy’s: the flag in the canton of a white ensign, crossed in the field colour.',naval],['war','War flag','The army’s: the flag as a swallowtail, edged.',war],['std','Leader’s standard','Flown where the leader is: the arms on the third colour, square.',std]];}
+/* one variant of a flag as an SVG: the naval ensign, the war flag or the leader's standard (the civil ensign is the flag
+   itself); the Studio shows all four, and the map flies them (Flag Studio, round five) */
+function fgVariantSVG(f,n,k){
+  if(k==='naval')return `<svg viewBox="0 0 300 200"><rect width="300" height="200" fill="#F4F4F0"/><svg width="140" height="100" viewBox="0 0 300 200" preserveAspectRatio="xMidYMid slice">${flagSVG(f,'').replace(/^<svg[^>]*>|<\/svg>$/g,'')}</svg><path d="M140 100H300M150 0V200" stroke="${f.c[0]}" stroke-width="10" opacity=".85"/></svg>`;
+  if(k==='war')return flagSVG(Object.assign({},f,{pr:'swt',bd:f.bd||'edge'}),'');
+  if(k==='std')return `<svg viewBox="0 0 200 200"><rect width="200" height="200" fill="${f.c[2]}"/><rect x="8" y="8" width="184" height="184" fill="none" stroke="${safeColor(f.ec,'#F2C230')}" stroke-width="5"/>${(()=>{const A=cuArmsOf(n);return A?cuNest(czArmsSVG(A),62,48,76,92):emblemSVG(f.e==='none'?'star':f.e,100,100,52,safeColor(f.ec,'#F2C230'));})()}</svg>`;
+  return flagSVG(f,'');
+}
+function fsVariants(f,n){const v=k=>fgVariantSVG(f,n,k);
+  return [['civil','Civil ensign','Flown by citizens and merchant ships: the national flag itself.',v('civil')],['naval','Naval ensign','The navy’s: the flag in the canton of a white ensign, crossed in the field colour. It flies over your Harbours on the map, and on your ships.',v('naval')],['war','War flag','The army’s: the flag as a swallowtail, edged. It flies over your capital on the map while you are at war, at your sieges and on land you have just taken.',v('war')],['std','Leader’s standard','Flown where the leader is: the arms on the third colour, square. It flies over your capital on the map while you are online.',v('std')]];}
 function fsUses(f){const b=flagSVG(f,'').replace(/^<svg[^>]*>|<\/svg>$/g,''),vb=(flagSVG(f,'').match(/viewBox="([^"]+)"/)||[0,'0 0 300 200'])[1],sub=(x,y,w,h)=>`<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${vb}" preserveAspectRatio="xMidYMid slice">${b}</svg>`;
   return {pole:`<svg viewBox="0 0 120 100"><rect x="6" y="2" width="3" height="98" fill="#8A8F94"/><circle cx="7.5" cy="2.5" r="2.5" fill="#C9961A"/>${sub(9,4,66,44)}</svg>`,
     building:`<svg viewBox="0 0 120 100"><rect width="120" height="100" fill="#D9CDB8"/><path d="M10 100V40H110V100" fill="#C7B89D"/>${[20,40,60,80,100].map(x=>`<rect x="${x-6}" y="52" width="12" height="20" fill="#5A6B73"/>`).join('')}<path d="M30 20L60 6L90 20Z" fill="#B3A386"/><rect x="58" y="0" width="2" height="22" fill="#666"/>${sub(60,1,26,17)}</svg>`,
@@ -59561,7 +59597,7 @@ function fsStage(n,f){
   <div class="cst-hist" aria-label="History"><span class="hint">History</span>${FS.hist.length?FS.hist.map((h,i)=>`<button type="button" class="cst-b" data-fst="jump" data-i="${i}">${esc(h.l)}</button>`).join(''):'<span class="hint">Your changes will be listed here; click one to go back to before it.</span>'}</div>${FS.keys?fsKeysHTML():''}`;
 }
 function fsFilm(n,f){const U=fsUses(f);return `<span class="cst-film-l">In use</span>${Object.entries(FS_SEE).map(([k,l])=>`<button type="button" class="cst-card fs-use${FS.see===k?' on':''}" data-fst="see" data-v="${k}" aria-pressed="${FS.see===k}">${U[k]}<span>${esc(l)}</span></button>`).join('')}<span class="cst-film-l">Variants</span>${fsVariants(f,n).map(([k,l,,s])=>`<button type="button" class="cst-card fs-var" data-fst="tab" data-v="var">${s.replace('<svg','<svg class="fs-vsvg"')}<span>${esc(l)}</span></button>`).join('')}`;}
-const FS_TABS={style:'Style',stripes:'Stripes',colour:'Colour',charges:'Charges',words:'Words',var:'Variants',hist:'Versions',share:'Share'};
+const FS_TABS={style:'Style',stripes:'Stripes',colour:'Colour',charges:'Charges',words:'Words',mean:'Meaning',var:'Variants',hist:'Versions',share:'Share'};
 function fsSeg(lab,f,opts,cur){return `<div class="cst-row"><span class="cst-lab">${lab}</span><div class="cst-seg">${opts.map(([v,l,locked,how])=>`<button type="button" class="cst-b${String(cur)===String(v)?' on':''}${locked?' lk':''}" data-fst="${locked?'locked':'set'}" data-f="${f}" data-v="${esc(String(v))}" aria-pressed="${String(cur)===String(v)}"${locked?` title="${esc(how||'')}"`:''}>${locked?CZ_LOCK:''}${esc(l)}</button>`).join('')}</div></div>`;}
 function fsLk(id,inner,nm){return `<span data-ux-unlock="${esc(id)}" class="tile cz-tl" role="img" aria-label="${esc(nm)}, locked. ${esc(unlockHow(id))}" title="${esc(nm)}: ${esc(unlockHow(id))}">${inner}${CZ_LOCK}</span>`;}
 /* the patterns, grouped and named (round four: 44 of them in one unlabelled grid were hard to find) */
@@ -59619,10 +59655,12 @@ function fsRight(n,f){
   else if(tab==='hist'){const H=Array.isArray(n.fgH)?n.fgH:[],V=Array.isArray(n.fgV)?n.fgV:[];b=`<div class="cst-row"><span class="cst-lab">Saved versions <span class="fs-opt">${V.length} / ${FSV_MAX}</span></span><button type="button" class="cst-b cst-pri" id="fs-vsave" data-fst="vsave">Save this as a version</button>${V.length>=FSV_MAX?'<span class="hint">The oldest makes room for it.</span>':''}</div>
     ${V.length?`<div class="fs-hist fs-vers">${V.map((v,i)=>`<figure class="fs-hfig fs-vf${FS.cmp===i?' on':''}">${flagSVG(flagNorm(v.f,n),v.nm)}<figcaption><b>${esc(v.nm)}</b>${v.t?' · '+esc(fmtDate(v.t)):''}<br><button type="button" class="linkish small" data-fst="vload" data-v="${i}">Open</button> · <button type="button" class="linkish small" data-fst="vcmp" data-v="${i}" aria-pressed="${FS.cmp===i}">${FS.cmp===i?'Stop comparing':'Compare'}</button> · <button type="button" class="linkish small" data-fst="vdel" data-v="${i}" aria-label="Delete ${esc(v.nm)}">Delete</button></figcaption></figure>`).join('')}</div>`:'<p class="hint">Keep up to six designs to come back to, or to compare beside the flag.</p>'}
     <div class="cst-ph">Flown before</div><p class="hint">Every flag your nation has flown before this one. Open one to fly it again (Save flag keeps it).</p>${H.length?`<div class="fs-hist">${H.slice().reverse().map((h,i)=>{const j=H.length-1-i;return `<figure class="fs-hfig">${flagSVG(flagNorm(h.f,n),'')}<figcaption>${esc(h.a?fmtDate(h.a):'From the founding')} – ${esc(fmtDate(h.b))}<br><button type="button" class="cst-b cst-out" data-fst="hload" data-v="${j}">Open this flag</button></figcaption></figure>`;}).join('')}</div>`:'<p class="hint">Your nation has flown only this flag so far.</p>'}`;}
+  else if(tab==='mean')b=fsMeanHTML(f,n);
   else if(tab==='var')b=`<p class="hint">Each variant comes from your flag and follows it when you change it.</p>${fsVariants(f,n).map(([k,l,d,s])=>`<figure class="fs-vfig">${s.replace('<svg','<svg class="fs-vbig"')}<figcaption><b>${esc(l)}</b><br><span class="hint">${esc(d)}</span></figcaption></figure>`).join('')}`;
   else b=`<div class="cst-row"><span class="cst-lab">The flag competition</span><button type="button" class="cst-b cst-pri" data-fst="comp">Use this design in the competition</button><span class="hint">It becomes your entry’s draft on the Flag Competition page, where you enter it. Judging is blind, so it must differ from the flag your nation flies.</span></div>
     <div class="cst-row"><span class="cst-lab">One look</span><button type="button" class="cst-b cst-out" data-fst="look">Give the banknotes and coins this flag’s colours</button><span class="hint">The notes take the first two colours, and the coins carry the flag.</span></div>
-    <div class="cst-row"><span class="cst-lab">Export</span><div class="cst-seg"><button type="button" class="cst-b cst-out" data-fst="svg">SVG</button><button type="button" class="cst-b cst-out" data-fst="png">PNG</button></div></div>`;
+    <div class="cst-row"><span class="cst-lab">Export</span><div class="cst-seg"><button type="button" class="cst-b cst-out" data-fst="svg">SVG</button><button type="button" class="cst-b cst-out" data-fst="png">PNG</button></div></div>
+    ${fsShareRow()}`;
   if(FS.guide>=0)return fsGuideHTML(n,f);
   return `<div class="cst-tabs" role="tablist">${Object.entries(FS_TABS).map(([k,l])=>`<button type="button" role="tab" class="cst-tab${k===tab?' on':''}" data-fst="tab" data-v="${k}" aria-selected="${k===tab}">${l}</button>`).join('')}</div><div class="cst-tp">${fsGuideOffer(n)}${b}</div>`;
 }
@@ -59683,7 +59721,7 @@ function fsLook(){
   const n=fsN(),f=S.czFlag,m=clone(n),cur=Object.assign({},m.cur||{});cur.note=Object.assign({},cur.note,{c1:safeColor(f.c[0],'#1D6A5C'),c2:safeColor(f.c[1],'#6A3DB3')});cur.coin=Object.assign({},cur.coin,{emb:'flag'});
   const cl=cuClean(cur);if(cl)m.cur=cl;commit(m);toast('Your banknotes now print in the flag’s first two colours, and the coins carry the flag.');
 }
-function fsComp(){const n=fsN();if(typeof flcDraft!=='function'){toast('The flag competition is not open here.');return;}flcDraft();FLC.draft=flagNorm(clone(S.czFlag),n);flcKeep();
+function fsComp(){const n=fsN();if(typeof flcDraft!=='function'){toast('The flag competition is not open here.');return;}flcDraft();FLC.draft=flagNorm(clone(S.czFlag),n);delete FLC.draft.mn;flcKeep();
   if(flcCanon(FLC.draft)===flcCanon(n.flag))toast('The competition draft is your flying flag. Change something before you enter: judging is blind.');else toast('This design is your competition draft. Enter it on the Flag Competition page.');}
 /* where a dragged part snaps: its centre, or a layer's edges, to the flag's centre, thirds, quarters, canton and
    edges, and to the other layers' centres and edges (flag units) */
@@ -59764,7 +59802,7 @@ document.addEventListener('click',e=>{
     case 'see':FS.see=v;fsPaint('stage');break;
     case 'tab':FS.tab=v;FS.guide=-1;fsPaint();break;
     case 'save':if(czFlagSave()){S.czFlag=clone(S.nation.flag);S.czFlagBase=JSON.stringify(S.nation.flag);FS.hist=[];FS.fut=[];if(FS.guide>=0)fsGuideDone();fsPaint();}break;
-    case 'svg':fsExport('svg');break;case 'png':fsExport('png');break;
+    case 'svg':fsExport('svg');break;case 'png':fsExport('png');break;case 'xs':fsShareSize(v);break;
     case 'surprise':fsSurprise();break;case 'slock':FS.locks[v]=!FS.locks[v];fsPaint();break;
     case 'comp':fsComp();break;case 'look':fsLook();break;
     case 'pick':if(/^l\d+$/.test(k))fsPickLayer(fsLI(k),e.shiftKey||e.ctrlKey||e.metaKey);else{FS.sel=k;FS.multi.clear();}fsPaint();break;case 'lock':FS.lock[k]=!FS.lock[k];fsPaint();break;
@@ -59823,6 +59861,8 @@ document.addEventListener('input',e=>{
       else if(t.dataset.fstSw){f.sw=Array.isArray(f.sw)&&f.sw.length===n?f.sw:Array(n).fill(1);f.sw[i]=+t.value;}
       else{f.scs=Array.isArray(f.scs)&&f.scs.length===n?f.scs:Array.from({length:n},(_,j)=>j%2?f.c[1]:f.c[0]);f.scs[i]=String(t.value).toUpperCase();}});
     fsPaint('stage');return;}
+  if(t.dataset&&t.dataset.fstMn){const key=t.dataset.fstMn,x=String(t.value).replace(/[<>"`\\{}]/g,'').slice(0,80);
+    fsDo('What the flag means',f=>{const m=Object.assign({},f.mn||{});if(x.trim())m[key]=x;else delete m[key];if(Object.keys(m).length)f.mn=m;else delete f.mn;});return;}
   if(t.dataset&&t.dataset.fstTxt==='tx'){const had=!!S.czFlag.tx;fsDo('Words on the flag',f=>{const x=String(t.value).trim();if(x)f.tx=x;else{for(const q of ['tx','tp','tc','tf'])delete f[q];}});
     if(had!==!!S.czFlag.tx){const pos=t.selectionStart;fsPaint();const x=document.getElementById('fs-t-tx');if(x){x.focus();try{x.setSelectionRange(pos,pos);}catch(e){}}}else fsPaint('stage');return;}
   if(t.dataset&&t.dataset.fstEvery){const from=t.dataset.fstEvery,to=String(t.value).toUpperCase();if(from===to)return;fsDo('Changed a colour everywhere',f=>fsSwap(f,from,to));t.dataset.fstEvery=to;FS.pickC=to;fsPaint('stage');return;}
@@ -59874,10 +59914,12 @@ function fsSwap(f,from,to){
   f.c=f.c.map(r);for(const k of ['ec','cn','cec','bdc','tc','c4'])if(f[k])f[k]=r(f[k]);
   if(Array.isArray(f.scs))f.scs=f.scs.map(r);if(Array.isArray(f.q4))f.q4=f.q4.map(r);
   for(const l of f.layers||[])l.c=r(l.c);
+  if(f.mn&&f.mn[A]){if(!f.mn[B])f.mn[B]=f.mn[A];delete f.mn[A];}
 }
 /* the check's one-click fixes */
 function fsFix(v){
   const f=S.czFlag;if(!f)return;
+  if(v==='mean'){FS.tab='mean';FS.guide=-1;fsMeanAsk(false);fsPaint();return;}
   if(v==='alike'){const A=FS.alike;if(!A)return;FS.cmpN=FS.cmpN&&FS.cmpN.id===A.id?null:{id:A.id,nm:'The flag of '+A.nm,f:A.f};FS.cmp=-1;fsPaint('stage');return;}
   const lab={merge:'Merged two colours',contrast:'Set the colours apart',emb:'An emblem colour that shows',tinct:'Darkened the second colour',words:'Removed the words',tiny:'A bigger emblem'}[v];if(!lab)return;
   fsDo(lab,g=>{
@@ -66022,7 +66064,7 @@ ${adminCards(p)}
     <h3 class="help-h3">Moderation</h3>${adminModActions(p)}</section>`;
 }
 /* the player page at a glance, and its panels (functions/admin.js, overview()) */
-const ADM_PRODUCT={winterpack:'Winter Pack',founder:'Founder’s Package',idpack:'Identity Card Pack',vip:'Chancery Club, monthly',vipyear:'Chancery Club, yearly',giftvip:'Gifted Club month',bfpack:'Black Friday Pack',orpack:'Old Republic Pack',sailpack:'Age of Sail Pack',cbpack:'Central Bank Pack',tulippack:'Tulip Mania Pack',cartopack:'Cartographer’s Pack',embpack:'Embassy Stationery',mayapack:'Mayan Pack',afripack:'African Kingdoms Pack'};
+const ADM_PRODUCT={winterpack:'Winter Pack',founder:'Founder’s Package',idpack:'Identity Card Pack',vip:'Chancery Club, monthly',vipyear:'Chancery Club, yearly',giftvip:'Gifted Club month',bfpack:'Black Friday Pack',orpack:'Old Republic Pack',sailpack:'Age of Sail Pack',cbpack:'Central Bank Pack',tulippack:'Tulip Mania Pack',cartopack:'Cartographer’s Pack',embpack:'Embassy Stationery',mayapack:'Mayan Pack',afripack:'African Kingdoms Pack',beastpack:'Bestiary Pack'};
 /* a transaction's product, or a basket's products */
 const admProd=t=>Array.isArray(t.products)&&t.products.length>1?'Basket: '+t.products.map(k=>ADM_PRODUCT[k]||k).join(' + '):ADM_PRODUCT[t.product]||t.product;
 const admEdict=id=>{try{return (ISSUE_BY_ID[id]||{}).t||id;}catch(e){return id;}};
@@ -80127,6 +80169,10 @@ const SHOP_NONE=new Set();
   for(const [id,k,n] of [['p-kente','pattern','Kente'],['p-mudcloth','pattern','Mud Cloth'],['a-ochre','accent','Red Ochre'],['a-savanna','accent','Savanna Gold'],['sh-zimbabwe','shield','Great Zimbabwe shield'],
     ['pn-djenne','pin','Great Mosque of Djenné'],['e-sankofa','emblem','Sankofa'],['c-baobab','charge','Baobab'],['c-goldweight','charge','Gold Weight'],['s-adinkra','stamp','Adinkrahene'],
     ['cn-manuscript','cunote','Timbuktu Manuscript'],['cn-cowrie','cunote','Cowrie Shells'],['rp-plaque','portrait','Benin bronze ring'],['rp-beadcollar','portrait','Beaded collar'],['rp-gele','portrait','Gele']])add(id,k,n,'afripack');
+  /* the Bestiary Pack (Flag Studio round five, 29 November 2026): five beasts of heraldry, each a charge for the arms and,
+     through its twin, an emblem for the flag; drawn with the thirty new charges (FG5_ART) */
+  for(const [id,k,n] of [['c-dragon','charge','Dragon'],['e-dragon','emblem','Dragon'],['c-griffin','charge','Griffin'],['e-griffin','emblem','Griffin'],['c-unicorn','charge','Unicorn'],['e-unicorn','emblem','Unicorn'],
+    ['c-pegasus','charge','Pegasus'],['e-pegasus','emblem','Pegasus'],['c-seahorse','charge','Sea-horse'],['e-seahorse','emblem','Sea-horse']])add(id,k,n,'beastpack');
   /* the Winter Pack (on sale from 1 December until the end of 30 December 2026, UTC): twenty pieces of deep winter, one or
      more for every part of Customise that takes pieces (drawn in the Winter Pack's own section, after Christmas) */
   for(const [id,k,n] of [['t-evergreen','title','the Evergreen'],['e-reindeer','emblem','Reindeer'],['fp-aurora','fpat','Northern Lights'],['sh-icicle','shield','Icicle shield'],['c-reindeer','charge','Reindeer'],
@@ -80153,7 +80199,7 @@ const SHOP_NONE=new Set();
 /* the new places a cosmetic can go: a badge beside the name, the card's design, the passport's inscription, the land */
 Object.assign(CZ_KIND,{bg:'badge',cd:'card',ins:'inscription',te:'territory',tb:'boundary'});
 Object.assign(CZ_DEF,{bg:'',cd:'',ins:'',te:'',tb:''});
-const SHOP_IDS={founder:[],idpack:[],vip:[],bfpack:[],orpack:[],sailpack:[],cbpack:[],tulippack:[],cartopack:[],embpack:[],mayapack:[],afripack:[],winterpack:[]};
+const SHOP_IDS={founder:[],idpack:[],vip:[],bfpack:[],orpack:[],sailpack:[],cbpack:[],tulippack:[],cartopack:[],embpack:[],mayapack:[],afripack:[],beastpack:[],winterpack:[]};
 EMBLEMS['e-nowl']='Night Owl';if(!CZ_EMBS.includes('e-nowl'))CZ_EMBS.push('e-nowl');EMBLEMS['e-aquila']='Aquila';if(!CZ_EMBS.includes('e-aquila'))CZ_EMBS.push('e-aquila');EMBLEMS['e-kraken']='Kraken';if(!CZ_EMBS.includes('e-kraken'))CZ_EMBS.push('e-kraken');EMBLEMS['e-tulip']='Flamed Tulip';if(!CZ_EMBS.includes('e-tulip'))CZ_EMBS.push('e-tulip');EMBLEMS['e-sankofa']='Sankofa';if(!CZ_EMBS.includes('e-sankofa'))CZ_EMBS.push('e-sankofa');CZ_CHB.baobab='a baobab tree';CZ_CHB.goldweight='an Akan gold weight';
 for(const id of Object.getOwnPropertyNames(UNLOCKS)){const u=UNLOCKS[id];if(u&&SHOP_IDS[u.src])SHOP_IDS[u.src].push(id);}
 const shopIs=id=>!!(UNLOCKS[id]&&SHOP_IDS[UNLOCKS[id].src]);
@@ -80223,7 +80269,7 @@ function shopMember(t){const v=shopVip();return !!v&&(t==null?shopNow():t)<v.unt
 function shopHeld(n){
   const d=SHOP.doc;
   if(!d){const u=n&&n.cz&&Array.isArray(n.cz.u)?n.cz.u:[];return u.filter(shopIs);}
-  const out=[];if(shopOwns('founder'))out.push(...SHOP_IDS.founder,...SHOP_IDS.idpack);if(shopOwns('idpack'))out.push(...SHOP_IDS.idpack);if(shopOwns('bfpack'))out.push(...SHOP_IDS.bfpack);if(shopOwns('orpack'))out.push(...SHOP_IDS.orpack);if(shopOwns('sailpack'))out.push(...SHOP_IDS.sailpack);if(shopOwns('cbpack'))out.push(...SHOP_IDS.cbpack);if(shopOwns('tulippack'))out.push(...SHOP_IDS.tulippack);if(shopOwns('cartopack'))out.push(...SHOP_IDS.cartopack);if(shopOwns('embpack'))out.push(...SHOP_IDS.embpack);if(shopOwns('mayapack'))out.push(...SHOP_IDS.mayapack);if(shopOwns('afripack'))out.push(...SHOP_IDS.afripack);if(shopOwns('winterpack'))out.push(...SHOP_IDS.winterpack);
+  const out=[];if(shopOwns('founder'))out.push(...SHOP_IDS.founder,...SHOP_IDS.idpack);if(shopOwns('idpack'))out.push(...SHOP_IDS.idpack);if(shopOwns('bfpack'))out.push(...SHOP_IDS.bfpack);if(shopOwns('orpack'))out.push(...SHOP_IDS.orpack);if(shopOwns('sailpack'))out.push(...SHOP_IDS.sailpack);if(shopOwns('cbpack'))out.push(...SHOP_IDS.cbpack);if(shopOwns('tulippack'))out.push(...SHOP_IDS.tulippack);if(shopOwns('cartopack'))out.push(...SHOP_IDS.cartopack);if(shopOwns('embpack'))out.push(...SHOP_IDS.embpack);if(shopOwns('mayapack'))out.push(...SHOP_IDS.mayapack);if(shopOwns('afripack'))out.push(...SHOP_IDS.afripack);if(shopOwns('beastpack'))out.push(...SHOP_IDS.beastpack);if(shopOwns('winterpack'))out.push(...SHOP_IDS.winterpack);
   for(const k of Object.values(d.picks||{}))if(SHOP_IDS.vip.includes(k))out.push(k);
   return out;
 }
@@ -80232,7 +80278,7 @@ const shopMine=n=>!!n&&!n.npc&&(n===S.nation||!!(S.nation&&n.seed!=null&&n.seed=
 UNLOCK_SOURCES.push({earned:n=>shopMine(n)?shopHeld(n):[],
   how:id=>{const u=UNLOCKS[id];if(!u||!SHOP_IDS[u.src])return '';
     return u.src==='founder'?(shopNow()<shopUntil()?'Part of the Founder’s Package in the Shop.':'Came with the Founder’s Package, which is no longer on sale.')
-      :u.src==='idpack'?'Part of the Nation Identity Card Pack in the Shop.':u.src==='orpack'?'Part of the Old Republic Pack in the Shop.':u.src==='sailpack'?'Part of the Age of Sail Pack in the Shop.':u.src==='tulippack'?'Part of the Tulip Mania Pack in the Shop.':u.src==='cartopack'?'Part of the Cartographer’s Pack in the Shop.':u.src==='embpack'?'Part of Embassy Stationery in the Shop.':u.src==='mayapack'?'Part of the Mayan Pack in the Shop.':u.src==='afripack'?'Part of the African Kingdoms Pack in the Shop.':u.src==='winterpack'?(shopNow()<shopWpFrom()?'Part of the Winter Pack in the Shop, on sale from 1 December.':shopNow()<shopWpUntil()?'Part of the Winter Pack in the Shop, until 30 December.':'Came with the Winter Pack, which is no longer on sale.'):u.src==='cbpack'?'Part of the Central Bank Pack in the Shop.':u.src==='bfpack'?(shopNow()<shopBfUntil()?'Part of the Black Friday Pack in the Shop, until 30 November.':'Came with the Black Friday Pack, which is no longer on sale.'):'A monthly pick for members of the Chancery Club, in the Shop.';}});
+      :u.src==='idpack'?'Part of the Nation Identity Card Pack in the Shop.':u.src==='orpack'?'Part of the Old Republic Pack in the Shop.':u.src==='sailpack'?'Part of the Age of Sail Pack in the Shop.':u.src==='tulippack'?'Part of the Tulip Mania Pack in the Shop.':u.src==='cartopack'?'Part of the Cartographer’s Pack in the Shop.':u.src==='embpack'?'Part of Embassy Stationery in the Shop.':u.src==='mayapack'?'Part of the Mayan Pack in the Shop.':u.src==='afripack'?'Part of the African Kingdoms Pack in the Shop.':u.src==='winterpack'?(shopNow()<shopWpFrom()?'Part of the Winter Pack in the Shop, on sale from 1 December.':shopNow()<shopWpUntil()?'Part of the Winter Pack in the Shop, until 30 December.':'Came with the Winter Pack, which is no longer on sale.'):u.src==='beastpack'?'Part of the Bestiary Pack in the Shop.':u.src==='cbpack'?'Part of the Central Bank Pack in the Shop.':u.src==='bfpack'?(shopNow()<shopBfUntil()?'Part of the Black Friday Pack in the Shop, until 30 November.':'Came with the Black Friday Pack, which is no longer on sale.'):'A monthly pick for members of the Chancery Club, in the Shop.';}});
 function shopFin(uid){return SHOP.fin.get(uid)||SHOP_NONE;}
 /* another player's nation shows a shop cosmetic only on the server's list; a preview on the Shop page shows them all */
 czHolds=(f=>function(n,id,raw){
@@ -80386,7 +80432,7 @@ async function shopBuy(p,to){
   }catch(e){SHOP.open=null;SHOP.err=shopErr(e);}
   finally{SHOP.busy='';render();}
 }
-const SHOP_PRODUCTS=['founder','idpack','vip','vipyear','giftvip','bfpack','orpack','sailpack','cbpack','tulippack','cartopack','embpack','mayapack','afripack','winterpack'];
+const SHOP_PRODUCTS=['founder','idpack','vip','vipyear','giftvip','bfpack','orpack','sailpack','cbpack','tulippack','cartopack','embpack','mayapack','afripack','beastpack','winterpack'];
 /* an optional product (the Club yearly, a month of it as a gift) is offered once the server has its price */
 function shopSells(p){const c=SHOP.cfg;return !!(c&&c.on&&c.prices&&c.prices[p])&&shopWin(p);}
 /* a product's sale window, the catalogue's from and until (UTC, by the server's clock): the Winter Pack from 1 December
@@ -81263,7 +81309,7 @@ function shopBagSec(n,t){
     <p class="hint">Gifts and the Chancery Club are bought on their own.</p>
   </section>`;
 }
-function shopWorn(p){const n=S.nation;if(!n)return '';const c=cz(n),on=p==='winterpack'?shopWpWorn(n,c):p==='afripack'?shopAfWorn(n,c):p==='mayapack'?shopMayaWorn(n,c):p==='embpack'?shopEmbWorn(n,c):p==='cartopack'?shopCtgWorn(n,c):p==='tulippack'?shopTlWorn(n,c):p==='cbpack'?shopCbWorn(n,c):p==='sailpack'?[c.a&&c.a.s==='rope'?'sh-rope':'',c.a&&c.a.c==='c-kraken'?'c-kraken':'',n.flag&&n.flag.e==='e-kraken'?'e-kraken':'',...SHOP_IDS.sailpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='bfpack'?[c.a&&c.a.s==='midnight'?'sh-midnight':'',c.a&&c.a.c==='c-nowl'?'c-nowl':'',n.flag&&n.flag.e==='e-nowl'?'e-nowl':'',...SHOP_IDS.bfpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='orpack'?[c.a&&c.a.s==='scutum'?'sh-scutum':'',c.a&&c.a.c==='c-aquila'?'c-aquila':'',n.flag&&n.flag.e==='e-aquila'?'e-aquila':'',...SHOP_IDS.orpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='bfpack'?[c.a&&c.a.s==='midnight'?'sh-midnight':'',c.a&&c.a.c==='c-nowl'?'c-nowl':'',n.flag&&n.flag.e==='e-nowl'?'e-nowl':''].filter(Boolean):SHOP_IDS[p].filter(id=>Object.values(c).includes(id));
+function shopWorn(p){const n=S.nation;if(!n)return '';const c=cz(n),on=p==='winterpack'?shopWpWorn(n,c):p==='beastpack'?shopBeastWorn(n,c):p==='afripack'?shopAfWorn(n,c):p==='mayapack'?shopMayaWorn(n,c):p==='embpack'?shopEmbWorn(n,c):p==='cartopack'?shopCtgWorn(n,c):p==='tulippack'?shopTlWorn(n,c):p==='cbpack'?shopCbWorn(n,c):p==='sailpack'?[c.a&&c.a.s==='rope'?'sh-rope':'',c.a&&c.a.c==='c-kraken'?'c-kraken':'',n.flag&&n.flag.e==='e-kraken'?'e-kraken':'',...SHOP_IDS.sailpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='bfpack'?[c.a&&c.a.s==='midnight'?'sh-midnight':'',c.a&&c.a.c==='c-nowl'?'c-nowl':'',n.flag&&n.flag.e==='e-nowl'?'e-nowl':'',...SHOP_IDS.bfpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='orpack'?[c.a&&c.a.s==='scutum'?'sh-scutum':'',c.a&&c.a.c==='c-aquila'?'c-aquila':'',n.flag&&n.flag.e==='e-aquila'?'e-aquila':'',...SHOP_IDS.orpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='bfpack'?[c.a&&c.a.s==='midnight'?'sh-midnight':'',c.a&&c.a.c==='c-nowl'?'c-nowl':'',n.flag&&n.flag.e==='e-nowl'?'e-nowl':''].filter(Boolean):SHOP_IDS[p].filter(id=>Object.values(c).includes(id));
   if(p!=='mayapack'&&SHOP_IDS[p]){const pw=shopPtWorn(n).filter(id=>SHOP_IDS[p].includes(id)&&!on.includes(id));on.push(...pw);}
   const onCd=on.filter(id=>UNLOCKS[id].k==='card');
   return p==='idpack'?(onCd.length?` You are using the ${esc(UNLOCKS[onCd[0]].n)} card.`:' Not in use: you have the classic card.'):on.length?` You are wearing ${on.length===SHOP_IDS[p].length?'all '+on.length:on.length+' of '+SHOP_IDS[p].length} pieces.`:' None of it is in use yet.';}
@@ -81435,6 +81481,8 @@ function shopCards(n,t){
       art:()=>shopWpArt(n),price:'winterpack',per:'once',own:wOwn,sell:wOpen,lbls:[...(wOpen&&!wOwn?[['end',d<=1?'Last day':'Ends in '+d+' d'],['','20 pieces']]:[]),...(shopGiftFrom('winterpack')?[['','A gift']]:[])]});}}
   if(shopSells('afripack')||shopOwns('afripack'))out.push({p:'afripack',sec:'cosmetic',tags:['cosmetic','gift'],name:'African Kingdoms Pack',pitch:'Fifteen pieces from the old kingdoms of Africa: kente and mud cloth, the Great Zimbabwe shield, the mosque of Djenné by your capital, the Sankofa, the baobab, cowrie and Timbuktu banknotes, and a gele, a beaded collar and a Benin bronze ring for your portraits.',
     art:()=>shopAfArt(n),price:'afripack',per:'once',own:shopOwns('afripack'),sell:shopSells('afripack'),lbls:[['','15 pieces'],...(shopGiftFrom('afripack')?[['','A gift']]:[])]});
+  if(shopSells('beastpack')||shopOwns('beastpack'))out.push({p:'beastpack',sec:'cosmetic',tags:['cosmetic','gift'],name:'Bestiary Pack',pitch:'Five beasts of heraldry for your arms and your flag: the Dragon, the Griffin, the Unicorn, the Pegasus and the Sea-horse, each a charge and an emblem.',
+    art:()=>shopBeastArt(n),price:'beastpack',per:'once',own:shopOwns('beastpack'),sell:shopSells('beastpack'),lbls:[['','5 beasts'],...(shopGiftFrom('beastpack')?[['','A gift']]:[])]});
   if(shopSells('mayapack')||shopOwns('mayapack'))out.push({p:'mayapack',sec:'cosmetic',tags:['cosmetic','gift'],name:'Mayan Pack',pitch:'Jade, quetzal feathers and the jaguar for the portraits of your government: three headdresses, two hairstyles, three kinds of dress, ear spools and a nose bead, a stepped-fret ring and a jade ink. With a stepped fret for your land, a stela card and Dots and Bars banknotes.',
     art:()=>shopMayaArt(n),price:'mayapack',per:'once',own:shopOwns('mayapack'),sell:shopSells('mayapack'),lbls:[['','15 pieces'],...(shopGiftFrom('mayapack')?[['','A gift']]:[])]});
   if(shopSells('embpack')||shopOwns('embpack'))out.push({p:'embpack',sec:'cosmetic',tags:['cosmetic','gift'],name:'Embassy Stationery',pitch:'Letters as an embassy sends them: a diplomatic cable, treaty parchment and a consular folio, three wax seals, two signatures, postage stamps, “the Plenipotentiary”, and a court coat and flag lapel pin for your portraits.',
@@ -81714,7 +81762,7 @@ function shopCbPack(n){
     ${own?shopOwned('cbpack'):`<div class="row shop-row">${shopCta('cbpack','Buy the Central Bank Pack · '+shopPay('cbpack'))}</div>`}${shopGiftHTML('cbpack')}
   </section>`;
 }
-function shopDrawerBody(p,n,t){if(p==='bag')return shopBagSec(n,t);if(p==='winterpack')return shopWpPack(n,t);if(p==='afripack')return shopAfPack(n);if(p==='mayapack')return shopMayaPack(n);if(p==='embpack')return shopEmbPack(n);if(p==='cartopack')return shopCtgPack(n);if(p==='tulippack')return shopTlPack(n);if(p==='cbpack')return shopCbPack(n);if(p==='sailpack')return shopSailPack(n);if(p==='orpack')return shopOrPack(n);return p==='vip'?shopVipSec(n,t):p==='founder'?shopFounder(n,t):p==='idpack'?shopIdPack(n):p==='giftvip'?shopGiftVip(n):p==='bfpack'?shopBfPack(n,t):'';}
+function shopDrawerBody(p,n,t){if(p==='bag')return shopBagSec(n,t);if(p==='winterpack')return shopWpPack(n,t);if(p==='beastpack')return shopBeastPack(n);if(p==='afripack')return shopAfPack(n);if(p==='mayapack')return shopMayaPack(n);if(p==='embpack')return shopEmbPack(n);if(p==='cartopack')return shopCtgPack(n);if(p==='tulippack')return shopTlPack(n);if(p==='cbpack')return shopCbPack(n);if(p==='sailpack')return shopSailPack(n);if(p==='orpack')return shopOrPack(n);return p==='vip'?shopVipSec(n,t):p==='founder'?shopFounder(n,t):p==='idpack'?shopIdPack(n):p==='giftvip'?shopGiftVip(n):p==='bfpack'?shopBfPack(n,t):'';}
 /* the Black Friday Pack: until the catalogue's date (the end of 30 November 2026, UTC) */
 function shopBfUntil(){const c=shopCat(),v=c&&c.products&&c.products.bfpack&&Date.parse(c.products.bfpack.until);return isFinite(v)?v:Date.UTC(2026,11,1);}
 function shopBfArts(n){const a=Object.assign({s:'heater',d:'plain',t:['sable','or'],c:'',ct:'or',m:0,on:1},cz(n).a||{});return {arms:czArmsSVG({...a,s:'midnight',c:'c-nowl',t:[a.t&&a.t[0]||'sable','or'],ct:'or'}),flag:flagSVG(Object.assign({},n.flag||{},{e:'e-nowl'}),'')};}
@@ -81983,7 +82031,7 @@ function shopFineryHTML(n){
 
 /* ── trying finery on in Customise: the Shop's pieces appear among the locked ones, and a click shows one on the
    player's own nation, on this page only and saved nowhere, until it is taken off or the page is left ── */
-const SHOP_FROM={winterpack:'the Winter Pack',founder:'the Founder’s Package',idpack:'the Nation Identity Card Pack',vip:'The Chancery Club’s collection',bfpack:'the Black Friday Pack',orpack:'the Old Republic Pack',sailpack:'the Age of Sail Pack',tulippack:'the Tulip Mania Pack',cbpack:'the Central Bank Pack',cartopack:'the Cartographer’s Pack',embpack:'Embassy Stationery',mayapack:'the Mayan Pack',afripack:'the African Kingdoms Pack'};
+const SHOP_FROM={winterpack:'the Winter Pack',founder:'the Founder’s Package',idpack:'the Nation Identity Card Pack',vip:'The Chancery Club’s collection',bfpack:'the Black Friday Pack',orpack:'the Old Republic Pack',sailpack:'the Age of Sail Pack',tulippack:'the Tulip Mania Pack',cbpack:'the Central Bank Pack',cartopack:'the Cartographer’s Pack',embpack:'Embassy Stationery',mayapack:'the Mayan Pack',afripack:'the African Kingdoms Pack',beastpack:'the Bestiary Pack'};
 czTile=(f=>function(k,id,cur,ok,isNew,inner,label,cls){
   if(ok||!shopIs(id)||!CZ_KIND[k])return f.apply(this,arguments);
   const on=!!(SHOP.tryOn&&SHOP.tryOn.id===id);
@@ -92385,7 +92433,7 @@ mapBox=(f=>function(kind){const h=f.apply(this,arguments),n=S.nation;if(kind!=='
 
 /* the browser tests' window into the game: test/lib.mjs sets EDICTUM_PROBE before the page loads (a
    player's own browser can reach all of this anyway) */
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE({RPATCH,SC:()=>scProbe(),EMX:()=>emProbe(),REPX:()=>repProbe(),CUX:()=>cuShowProbe(),BT:()=>({economy,collectDeals,trOpenTaker,TR_OPEN,cbEmbedOf,cbOfferTerms}),WR3:()=>({CQ_ISSUES,cqFall,cqFalls,cqPairs,cqFallOf,cqAct,wrSackFix,MON_FIRST,monSites,monCard,monInfo,monIsFirst,monNorm,monRisen,cqDue,cqTake,cityFounded,cqBuildings,openMapAt,WAR3_ISSUES,wr3WarsSection,wr3BattleCard,wr3MapData,wr3Econ,wr3Close,wr3VetDue,wr3WindToggle,wr3MunOn,wr3Reserve,wr3Factors,wr3On,wr3DieSpin,warOfficeView,woTargets,thrHTML,warsSection,warFigs,warRow,warRank,allyWars,wwState,wwCard,wwLevers,wwCeil,wwFight,wwFightBtn,WW_OR_TOP,WW_OR_MS}),WR2:()=>({wrFallenCard,WR,WAR_GOALS,WAR2_ISSUES,wrSiege,wrSiegesOn,wrFallsAt,myFall,wrSiegeWhy,wrCapExposed,wrUnrest,wrWarsOf,wrPopFx,wrTribute,wrForts,wrFortify,wrSurrender,wrSiegeStart,wrRise,wrCarry,wrEdictDue,wrSafe,wrNotice,territory,frontier,economy,warControls,targetPanel,armyBlock,warNotice,warWith,pairWar,nationView,rgnOverview,hxCard}),HELPX:()=>({HLP,HELP_CH,HELP_SUM,HELP_FOR,WIKI,WIKI_PAGE,wikiHref,wikiSearch,GLOSS,helpFind,helpIndex,helpSecList,helpForYou,helpChapters,rgcCmd,rgcCardOf,rgcCardHTML,admhHs,admhHsCount}),MTP:()=>({MTP,MTP_PAD,TBMP_SCALE,redrawMaps,mapScale,viewOf}),CSITE:()=>({citySites,siteSpots,siteCity,siteGains,siteLand,siteValue,citySpotProblem,cityProblem,territory,cityState,mpCityPopulations}),SCR:()=>({scrOf,scrClean,scrDef,scrFamOf,scrEdParse,scrGlyphs,scrLay,scrChars,scrSVG,scrLine,scrCard,scrCharterSVG,scrFmt,scrFor,dmRich,dmPlain,scrDmWith,SCR_FAM,SCR_ABC,SCS}),BDX:()=>bdProbe(),LDX:()=>ldProbe(),FLY:()=>({flagSVG,fgSplit,fgFused,FS,fsColours,fsPaint,fsCheck,fgCantonWH,czArmsSVG,CZ_SHIELDS,czShOk,czShHow,czCleanArms}),RD:()=>rdProbe(),JV:()=>jvProbe(),M100P:()=>({M100,M100_N,M100_MC,M100_MCN,m100Bits,m100Got,m100In,m100Due,m100Count,m100Show,m100Open,ctgMcOk,nationColor,czShOk,czShieldPath,unlocksOf,czPatSVG,xsMax}),M200P:()=>({M200,M200_N,M200_MC,M200_MCN,M200_U,m200Bits,m200Got,m200In,m200Due,m200Count,m200Show,m200Open,ctgMcOk,nationColor,czShOk,czShieldPath,unlocksOf,czPatSVG,czStampArt,czFrameArt,czCharge,czFramed,flagSVG,xsMax,ACH_BY_ID,achEarnedIds}),MRN:()=>({MR,mrMap,mrHeld,mrSync,mrAt,mrOf,mrName,mrIn,mrRename,mrReset,mrNameProblem,mrTaken,mrPanel,mrLabels,mrSnowOf,MR_MIN,MRN_MAX,placePhrase,territory,MAP,HEX_W,updateMapPanel,logLine,dspEdition,dspNoOf,SITES,siteDefault,siteName,RV:()=>RV}),WTN:()=>({WN,wbMap,wnKind,wnWaters,wnSync,wnAt,wnRename,wnReset,wnNameProblem,wnTaken,wnPanel,wnLabels,lakeMap,isLake,cellAt,WN_REACH,WTN_MAX,REG,RV,rvData,hexDist,territory,MAP,HEX_W,updateMapPanel,logLine}),RVN:()=>({RV,rvData,rvSync,rvKey,rvHeld,rvStretch,rvMost,rvEdgeHolder,rvAt,rvNameAt,rvLabelAt,rvParts,rvRename,rvReset,rvNameProblem,rvTidy,rvLabel,rvnPanel,logLine,RVN_MAX,RVN_LEN,updateMapPanel,hexDist,HEX_W,REG}),CP2:()=>({BLD_ICO,bldIco,bldLead,cxDefTotal,cxOrder,qjBuilding,BUILDINGS}),PRVC:()=>({cxPrvOf,cxPrvSeatTrial,cxOvwCols,prvSeat,prvMine,prvOfCell,prvSetAut,prvAppoint,PRV}),NPX:()=>({fbTrend,fbYesterday,heroLead,heroOpen,opOf,OPEN_TO,hnOf,hnFill,hnLine,nbSection,ppWho,ppWhoHTML,ppHash,ppCarried,economy,territory,bordersOf,fillDeal,findNation,clsHide,MAP,hexDist,STAT_KEYS,popNow,myId}),PT:()=>ptProbe(),LTH:()=>lthProbe(),DAM:()=>damProbe(),CHAT:()=>({RGC,RGW,RGF,RGA,tab:rgcTab(),count:rgcCount(),region:rgcUnread(),world:rgwUnread(),named:rgwNamedUnread(),fr:rgwUnread(RGF),frNamed:rgwNamedUnread(RGF),frOn:rgfOn(),amb:rgwUnread(RGA),ambOn:rgaOn(),tabs:rgcTabs().map(x=>x[0]),hidden:document.hidden}),UXP2:()=>({edictDesk,edictStep,edictOpen,fill,ISSUE_BY_ID,ACH,keysOpen,dmOthers,dmPickList,stGroups,stTabLast,navRecent,vhData,VH_KEY,VH_AFTER,QJ_DO,qjItems:q=>navQjItems(q),NAV_REC_KEY,ST_KEY}),HID:()=>({HIDN,hidMask,iAmHidden,frontier,mapPanel,warControls}),WG:()=>({wgTakers,wgForField,wgForPick,warGiveHex,warGive,occupiedFrom,attack,offerPeace,declareWar,collectConquests,dedupeConq}),WAKE:()=>({dormFresh,dormQuiet,dormWelcome,moveTo,RSTAT,REGIONS,REG,regDisabled}),HMB:()=>({RCTRL,hmBake,hmAutoFlag,fxDraw,capHolder,FX_DEF,DEF_FLAG,hmRle,hmLiveNorm,hmMapNorm,hmSel,hmRegions,hmBlocked,hmEngaged:()=>hmEngaged,HM,REG,MAP}),LAND:()=>({landWait,capLift,capWrong,capNote,raceKnown,RACE,worldHeardAt:()=>worldHeardAt,landQ:()=>S.landQ,landQueued,fdSites:(n,T)=>fdSites(n,T)}),BG:{gain:bldGain,html:bldGainHtml},IB:()=>({spyGiftRule,spyGiftUnseen,SPY_GIFT_GAP,agRoster,agPick,agStatus,heatOf,cvRoll,cvKey,cvBlock,cvOdds,buLv,buGap,buAll,BU,BU_KEYS,BU2,BU2_KEYS,buLine,bu2Lv,bb,bu2Cost,bu2Hours,bu2Why,buCredits,buHoldK,agRestMs,cvSwayOdds,ibTurnChance,mhChance,landEarned,ibFile,ibWanted,ibChatter,HEAT_MAX,DD_TASKS,DD_LEG,findNation,allNations,cvProtected}),VL:()=>({VL_SECS,VL_DEF,CLS,CLS_OPS,CLS_READ,vlOrder,clsOf,clsRaw,clsMax,clsSeen,clsHide,clsRead,vlSave,findNation}),IFC:()=>({plan:ifcPlan,works:ifcWorks,line:ifcLine,tab:ifcTab}),DS:()=>dsProbe(),FS:()=>({mapAt:(c,z)=>centerMain(c,NEAR_Z*(z||1.6)),isCoastal,hexDist,CX_LV,spots:fsSpots,at:fsAt,near:fsNear,harbour:fsHarbour,whales:fsWhales,says:fsSays,siteSea,cityState,territory,bldGain,bldGainHtml,inspectFacts,economy,FS_FISH_R,FS_WHALE_R,FS_FISH_FOOD,FS_WHALE_TOUR,FS_HB_GOODS,help:()=>HELP_EXT.find(h=>h.k==='deepsea')}),XP:()=>({BUILDINGS,XU,XU_KEYS,XU_TOTAL,LOST_KINDS,LOST_ORDER,XU2,XU2_KEYS,LOST2_KINDS,LOST2_ORDER,xuLine,xu2Lv,xb,xu2Cost,xu2Hours,xu2Why,xu2Start,xuCredits,xuMapsLv,xuFlK,xuFindK,xuParty,xuTimeK,xuReach,xuCostK,xuCurio,flSoon,landEarned,xuLv,xuWhy,xuHave,xuStart,xuCost,xuGear,xpSeen,expFree,xpTeamOpen,nationBuilt,expBackTeam,SITES,SITE_KINDS,expPlan,expOdds,expRuns,expRange,flRange,flAlive,flPlan,flDebug,flNow,discoveries,sendExpedition,hearReport,xpRoute,xpRivals,xpRivalText,xpFinds,flOdds,territory}),SVC:()=>({SVC,SVC_N,SVC_V,SVC_NEED,svcPlan,svcOpen,svcDig,svcShort,svcRoll,svcAmt,svcDayOf,svcRoom,svcNext}),FLC:()=>({FLC,FLC_RULES,FLC_CAT,flcId,flcTimes,flcPhase,flcPrev,flcView,flcLoad,flcChamp,flcTodo,flcClaims,flcLand,flcStreak,flcAllDone,flcSeen,flcDuty,flcDeskOn,flcDraftPush,FCA}),LK:{lakeMap,isLake,claimLand,lakeShore,fillHeld,LAKE_MAX,LAKE_A,freeCell,claimFrontier,blockPlan,autoPlan,terrCount,placePhrase,claimWhy,swapCheck,inspectPanel,writeClaims,landCredits:n=>landCredits(n)},PST:()=>({PST,PST_LOOKS,PST_SHAPES,PST_SIZES,pstBar,pstKm,pstView,pstBox,pstPlace,pstKeyOf,pstRender,pstShow,pstHide,pstLocked,pstOffered,pstSizeOffered,pstPrintK,pstSealId,pstPhys,pstCrc}),DIG:()=>({DIG_SETS,DIG_FIRST,DIG_POOL,DIG_SITES,DIG_LEN,DIG_EVENTS,DIG_SCH,digSet,digHeld,digDone,digRew,digCredits,digOrder,digActive,digRetired,digOpenedAt,digPlan,digSend,digOpen,digChoose,digMod,digEvent,digPity,digGround,digInvites,digJoin,digJointOn,digGiftsIn,digTake,digGiveSpare,digSellSpare,digHire,digRegionFinds,digFirsts,landEarned:n=>landEarned(n),REG,REGIONS,COL_BY_ID}),MW:()=>({mwOf,mwLeft,mwDue,mwPoints,mwVisitors,mwTakings,mwExhibit,mwExhibitItems,mwRanking,mwWorn,mwSlots,mwOnShow,COL_BY_ID,COL_ITEMS,DIG_SETS,MW_FLOORS}),GM:()=>({gamesResults,edOf,b1Now,gevWhy,baseScores,entryOf,medalsIn,gamesRecords,gamesCeremony,unlocksOf,myId,formOf,GAME_EVENTS,clone,commit}),GM2:()=>({GAMES_V2,GTAC,TRAIN_PTS,TRAIN_MAX,BOY_GW,edOf,edStart,entryOf,gamesHost,gamesBids,edEvents,edDrawn,gmSwapOf,gmMascOf,gmChatLines,gmChatLine,gmTrCost,gevWhy,formOf,gamesResults,dspBuild,dspNoOf,c3MyBid,gcerSeen,stockNow,stockCap,canFeature,myId,clone,commit}),GB:()=>({IRON_DEP,IRON_DEP_YIELD,CELL_RES,MAP_T:MAP.T,mapAt:c=>{centerMain(c,NEAR_Z*1.6);},stockRates,stockNow,stockCap,gbQuote,gbWhy,BUILDINGS,MILESTONES,DEMAND,GB,GB_MIN,FOOD_SPOIL,FOOD_EAT,FOOD_TIERS,FOOD_LAND,foodTier,TIMBER_BURN,foodGrowth,economy}),LH:()=>({paused:lcPaused,stored:lcStored,credits:n=>landCredits(n),msg:lcPauseMsg}),DSP:()=>({dspShown,dspRegShown,dspRegs,dspPic,dspLocator,dspHtDefs,pressLoad,dspCbLoad,dspCanFreeze,dspEdition,dspBuild,dspPack,dspThaw,dspView,dspFreeze,dspFetchPaper,dspPaperState,dspFrozen,dspTitle,dspScopesFor,dspAdsFor,dspBoxed,dspPoOf,dspBuryOk,dspNoOf,dspStartOf,PRESS,PAPERS,DSP_CB,DSP_AD_CATS,DSP_KEEP,DSP_BACK,pressClean,MD_COST}),ASMX:()=>({ASMX,ASMX_TABS,asmBookAt,asmState,asmArcLoad,REG}),ASM3:()=>({asmAdvice,asmForYou,asmBoons,asmIdent,asmIdentLoad,asmStrip,asmSuggest,asmSeatVote,ASM_IDENT}),RGNX:()=>({RGN,RGN_PAGE,notifItems,ONL,onlRefresh}),ALX:()=>({AL,alFx,alCalls,alNorm,alLevel,alPlaces,AL_RULES,AL_TYPES,politics,alMine,alRoleOf,alCan,alWaitCount,dpView,alTick,maxDeals,seatsOf,alliancesOf,alMineAll,alClashes,alFest,alWornOf,alGuardsOf,alSeatsFor,allianceOf,AL_TY_UI,alStripHTML,alArmsSVG,alArmsAuto,alPzKeys,alMoCheck,alOpenPage,alWeekData,alLvOpens}),TYX:()=>({TY,TY_RULES,TY_K,tyOf,tyList,tyWarBlock,tyIncoming,affinity,alPactLive,alRelationsHTML,econOf,armyPower,armyRaw,attackMult,readyMs,drWords,drNote,drBroken,relationCard}),LTR:()=>({LT,dmThreads,dmx,dmTrim,dmFlush,dmUnread,npcIdea,npcIdeaNow,npcDealFor,npcAsk,npcReply,npcVerdict,npcTradeTalk,dealSlots,maxDeals,OFFICES,PUSH,DM_NOTES,markThreadRead}),GV:()=>({parl:gvParl,seats:gvSeatCount,md:mdNow,mdCost,MD_CAP,brief:gvBriefState,BRIEF:GV_BRIEF,aph:gvAph,ldr:gvLdr,recent:gvRecent,polTopic:gvPolTopic,tab:()=>GV.tab}),S,MAP,achRankCredits,achTierCredits,RC:()=>({gift:rcGift,stock:stockNow,land:rcLand,credits:landCredits,poll:rcPoll,claim:rcClaim,pending:rcPending,section:rcSection,state:RC,step:rcStepCheck,head:rcHead,sponsoring:rcSponsoring,qr:qrMatrix,card:rcCardDraw,invCap:rcInvCap,free:rcFreeLand,STEPS:RC_STEPS,UNL:RC_UNLOCKS,link:rcLink,amts:rcAmts,amtText:rcAmtText,pact:rcPactUntil,quiet:rcQuiet,moments:rcMoments,momentOf:rcMomentOf,moDraw:rcMoDraw,ev:rcEv,evRead:rcEvRead,dev:rcDev,devNote:rcDevNote,noteLoad:rcNoteLoad,welcome:rcWelcomeText,traded:rcTraded,mult:rcMult,landAmt:rcLandAmt,GRAND:RC_GRAND,SHARE:RC_SHARE,GUNL:RC_GUNLOCKS,gcount:rcGCount,ulArt:rcUlArt,newUnl:rcNewUnl}),TUTL:{lists:TUT_LISTS,state:tutState,cur:tutCur,credits:tutCredits,pend:tutPend,card:n=>tutCard(n),phase:n=>tutPhase(n),picks:(n,ph)=>tutPicks(n,ph),group:(n,k)=>tutGroup(n,tutL(k)),hid:n=>tutHid(n)},locOf,clone,territory,SPX:{AT:SPX_AT,AGAIN:SPX_AGAIN,ID:SPX_ID,TEAM:SPX_TEAM,open:spOpen,due:spPreDue,pre:spPre,at:spPreAt,vet:mcVet,tourDue:spTourDue},MC:{STORY:MC_STORY,IDS:MC_IDS,TITLES:MC_TITLES,MS:MC_MS,TEAMS:MC_TEAMS,MD:MC_MD,AT:MC_AT,GATE:MC_GATE,ODDS:MC_ODDS,GUAR:MC_GUAR,SEC:MC_SEC,of:mcOf,norm:mcNorm,ctx:mcCtx,letter:mcLetter,outcome:mcOutcome,variant:mcVariant,reveal:mcReveal,ready:mcReady,next:mcNext,roll:mcRoll,done:mcDone,doneAt:mcDoneAt,has:mcHas,slots:mcSlots,active:mcActive,start:mcStart,found:mcFound,fund:mcFund,spend:mcSpend,mdState:mcMdState,sites:mcSites,siteSecs:mcSiteSecs,crew:mcCrew,manifest:mcManifest,cond:mcCond,hours:mcHours,
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE({RPATCH,SC:()=>scProbe(),EMX:()=>emProbe(),REPX:()=>repProbe(),CUX:()=>cuShowProbe(),BT:()=>({economy,collectDeals,trOpenTaker,TR_OPEN,cbEmbedOf,cbOfferTerms}),WR3:()=>({CQ_ISSUES,cqFall,cqFalls,cqPairs,cqFallOf,cqAct,wrSackFix,MON_FIRST,monSites,monCard,monInfo,monIsFirst,monNorm,monRisen,cqDue,cqTake,cityFounded,cqBuildings,openMapAt,WAR3_ISSUES,wr3WarsSection,wr3BattleCard,wr3MapData,wr3Econ,wr3Close,wr3VetDue,wr3WindToggle,wr3MunOn,wr3Reserve,wr3Factors,wr3On,wr3DieSpin,warOfficeView,woTargets,thrHTML,warsSection,warFigs,warRow,warRank,allyWars,wwState,wwCard,wwLevers,wwCeil,wwFight,wwFightBtn,WW_OR_TOP,WW_OR_MS}),WR2:()=>({wrFallenCard,WR,WAR_GOALS,WAR2_ISSUES,wrSiege,wrSiegesOn,wrFallsAt,myFall,wrSiegeWhy,wrCapExposed,wrUnrest,wrWarsOf,wrPopFx,wrTribute,wrForts,wrFortify,wrSurrender,wrSiegeStart,wrRise,wrCarry,wrEdictDue,wrSafe,wrNotice,territory,frontier,economy,warControls,targetPanel,armyBlock,warNotice,warWith,pairWar,nationView,rgnOverview,hxCard}),HELPX:()=>({HLP,HELP_CH,HELP_SUM,HELP_FOR,WIKI,WIKI_PAGE,wikiHref,wikiSearch,GLOSS,helpFind,helpIndex,helpSecList,helpForYou,helpChapters,rgcCmd,rgcCardOf,rgcCardHTML,admhHs,admhHsCount}),MTP:()=>({MTP,MTP_PAD,TBMP_SCALE,redrawMaps,mapScale,viewOf}),CSITE:()=>({citySites,siteSpots,siteCity,siteGains,siteLand,siteValue,citySpotProblem,cityProblem,territory,cityState,mpCityPopulations}),SCR:()=>({scrOf,scrClean,scrDef,scrFamOf,scrEdParse,scrGlyphs,scrLay,scrChars,scrSVG,scrLine,scrCard,scrCharterSVG,scrFmt,scrFor,dmRich,dmPlain,scrDmWith,SCR_FAM,SCR_ABC,SCS}),BDX:()=>bdProbe(),LDX:()=>ldProbe(),FLY:()=>({flagSVG,fgSplit,fgFused,FS,fsColours,fsPaint,fsCheck,fgCantonWH,czArmsSVG,CZ_SHIELDS,czShOk,czShHow,czCleanArms}),RD:()=>rdProbe(),JV:()=>jvProbe(),M100P:()=>({M100,M100_N,M100_MC,M100_MCN,m100Bits,m100Got,m100In,m100Due,m100Count,m100Show,m100Open,ctgMcOk,nationColor,czShOk,czShieldPath,unlocksOf,czPatSVG,xsMax}),M200P:()=>({M200,M200_N,M200_MC,M200_MCN,M200_U,m200Bits,m200Got,m200In,m200Due,m200Count,m200Show,m200Open,ctgMcOk,nationColor,czShOk,czShieldPath,unlocksOf,czPatSVG,czStampArt,czFrameArt,czCharge,czFramed,flagSVG,xsMax,ACH_BY_ID,achEarnedIds}),MRN:()=>({MR,mrMap,mrHeld,mrSync,mrAt,mrOf,mrName,mrIn,mrRename,mrReset,mrNameProblem,mrTaken,mrPanel,mrLabels,mrSnowOf,MR_MIN,MRN_MAX,placePhrase,territory,MAP,HEX_W,updateMapPanel,logLine,dspEdition,dspNoOf,SITES,siteDefault,siteName,RV:()=>RV}),WTN:()=>({WN,wbMap,wnKind,wnWaters,wnSync,wnAt,wnRename,wnReset,wnNameProblem,wnTaken,wnPanel,wnLabels,lakeMap,isLake,cellAt,WN_REACH,WTN_MAX,REG,RV,rvData,hexDist,territory,MAP,HEX_W,updateMapPanel,logLine}),RVN:()=>({RV,rvCols,rvData,rvSync,rvKey,rvHeld,rvStretch,rvMost,rvEdgeHolder,rvAt,rvNameAt,rvLabelAt,rvParts,rvRename,rvReset,rvNameProblem,rvTidy,rvLabel,rvnPanel,logLine,RVN_MAX,RVN_LEN,updateMapPanel,hexDist,HEX_W,REG}),CP2:()=>({BLD_ICO,bldIco,bldLead,cxDefTotal,cxOrder,qjBuilding,BUILDINGS}),PRVC:()=>({cxPrvOf,cxPrvSeatTrial,cxOvwCols,prvSeat,prvMine,prvOfCell,prvSetAut,prvAppoint,PRV}),NPX:()=>({fbTrend,fbYesterday,heroLead,heroOpen,opOf,OPEN_TO,hnOf,hnFill,hnLine,nbSection,ppWho,ppWhoHTML,ppHash,ppCarried,economy,territory,bordersOf,fillDeal,findNation,clsHide,MAP,hexDist,STAT_KEYS,popNow,myId}),PT:()=>ptProbe(),LTH:()=>lthProbe(),DAM:()=>damProbe(),CHAT:()=>({RGC,RGW,RGF,RGA,tab:rgcTab(),count:rgcCount(),region:rgcUnread(),world:rgwUnread(),named:rgwNamedUnread(),fr:rgwUnread(RGF),frNamed:rgwNamedUnread(RGF),frOn:rgfOn(),amb:rgwUnread(RGA),ambOn:rgaOn(),tabs:rgcTabs().map(x=>x[0]),hidden:document.hidden}),UXP2:()=>({edictDesk,edictStep,edictOpen,fill,ISSUE_BY_ID,ACH,keysOpen,dmOthers,dmPickList,stGroups,stTabLast,navRecent,vhData,VH_KEY,VH_AFTER,QJ_DO,qjItems:q=>navQjItems(q),NAV_REC_KEY,ST_KEY}),HID:()=>({HIDN,hidMask,iAmHidden,frontier,mapPanel,warControls}),WG:()=>({wgTakers,wgForField,wgForPick,warGiveHex,warGive,occupiedFrom,attack,offerPeace,declareWar,collectConquests,dedupeConq}),WAKE:()=>({dormFresh,dormQuiet,dormWelcome,moveTo,RSTAT,REGIONS,REG,regDisabled}),HMB:()=>({RCTRL,hmBake,hmAutoFlag,fxDraw,capHolder,FX_DEF,DEF_FLAG,hmRle,hmLiveNorm,hmMapNorm,hmSel,hmRegions,hmBlocked,hmEngaged:()=>hmEngaged,HM,REG,MAP}),LAND:()=>({landWait,capLift,capWrong,capNote,raceKnown,RACE,worldHeardAt:()=>worldHeardAt,landQ:()=>S.landQ,landQueued,fdSites:(n,T)=>fdSites(n,T)}),BG:{gain:bldGain,html:bldGainHtml},IB:()=>({spyGiftRule,spyGiftUnseen,SPY_GIFT_GAP,agRoster,agPick,agStatus,heatOf,cvRoll,cvKey,cvBlock,cvOdds,buLv,buGap,buAll,BU,BU_KEYS,BU2,BU2_KEYS,buLine,bu2Lv,bb,bu2Cost,bu2Hours,bu2Why,buCredits,buHoldK,agRestMs,cvSwayOdds,ibTurnChance,mhChance,landEarned,ibFile,ibWanted,ibChatter,HEAT_MAX,DD_TASKS,DD_LEG,findNation,allNations,cvProtected}),VL:()=>({VL_SECS,VL_DEF,CLS,CLS_OPS,CLS_READ,vlOrder,clsOf,clsRaw,clsMax,clsSeen,clsHide,clsRead,vlSave,findNation}),IFC:()=>({plan:ifcPlan,works:ifcWorks,line:ifcLine,tab:ifcTab}),DS:()=>dsProbe(),FS:()=>({mapAt:(c,z)=>centerMain(c,NEAR_Z*(z||1.6)),isCoastal,hexDist,CX_LV,spots:fsSpots,at:fsAt,near:fsNear,harbour:fsHarbour,whales:fsWhales,says:fsSays,siteSea,cityState,territory,bldGain,bldGainHtml,inspectFacts,economy,FS_FISH_R,FS_WHALE_R,FS_FISH_FOOD,FS_WHALE_TOUR,FS_HB_GOODS,help:()=>HELP_EXT.find(h=>h.k==='deepsea')}),XP:()=>({BUILDINGS,XU,XU_KEYS,XU_TOTAL,LOST_KINDS,LOST_ORDER,XU2,XU2_KEYS,LOST2_KINDS,LOST2_ORDER,xuLine,xu2Lv,xb,xu2Cost,xu2Hours,xu2Why,xu2Start,xuCredits,xuMapsLv,xuFlK,xuFindK,xuParty,xuTimeK,xuReach,xuCostK,xuCurio,flSoon,landEarned,xuLv,xuWhy,xuHave,xuStart,xuCost,xuGear,xpSeen,expFree,xpTeamOpen,nationBuilt,expBackTeam,SITES,SITE_KINDS,expPlan,expOdds,expRuns,expRange,flRange,flAlive,flPlan,flDebug,flNow,discoveries,sendExpedition,hearReport,xpRoute,xpRivals,xpRivalText,xpFinds,flOdds,territory}),SVC:()=>({SVC,SVC_N,SVC_V,SVC_NEED,svcPlan,svcOpen,svcDig,svcShort,svcRoll,svcAmt,svcDayOf,svcRoom,svcNext}),FLC:()=>({FLC,FLC_RULES,FLC_CAT,flcId,flcTimes,flcPhase,flcPrev,flcView,flcLoad,flcChamp,flcTodo,flcClaims,flcLand,flcStreak,flcAllDone,flcSeen,flcDuty,flcDeskOn,flcDraftPush,FCA}),LK:{lakeMap,isLake,claimLand,lakeShore,fillHeld,LAKE_MAX,LAKE_A,freeCell,claimFrontier,blockPlan,autoPlan,terrCount,placePhrase,claimWhy,swapCheck,inspectPanel,writeClaims,landCredits:n=>landCredits(n)},PST:()=>({PST,PST_LOOKS,PST_SHAPES,PST_SIZES,pstBar,pstKm,pstView,pstBox,pstPlace,pstKeyOf,pstRender,pstShow,pstHide,pstLocked,pstOffered,pstSizeOffered,pstPrintK,pstSealId,pstPhys,pstCrc}),DIG:()=>({DIG_SETS,DIG_FIRST,DIG_POOL,DIG_SITES,DIG_LEN,DIG_EVENTS,DIG_SCH,digSet,digHeld,digDone,digRew,digCredits,digOrder,digActive,digRetired,digOpenedAt,digPlan,digSend,digOpen,digChoose,digMod,digEvent,digPity,digGround,digInvites,digJoin,digJointOn,digGiftsIn,digTake,digGiveSpare,digSellSpare,digHire,digRegionFinds,digFirsts,landEarned:n=>landEarned(n),REG,REGIONS,COL_BY_ID}),MW:()=>({mwOf,mwLeft,mwDue,mwPoints,mwVisitors,mwTakings,mwExhibit,mwExhibitItems,mwRanking,mwWorn,mwSlots,mwOnShow,COL_BY_ID,COL_ITEMS,DIG_SETS,MW_FLOORS}),GM:()=>({gamesResults,edOf,b1Now,gevWhy,baseScores,entryOf,medalsIn,gamesRecords,gamesCeremony,unlocksOf,myId,formOf,GAME_EVENTS,clone,commit}),GM2:()=>({GAMES_V2,GTAC,TRAIN_PTS,TRAIN_MAX,BOY_GW,edOf,edStart,entryOf,gamesHost,gamesBids,edEvents,edDrawn,gmSwapOf,gmMascOf,gmChatLines,gmChatLine,gmTrCost,gevWhy,formOf,gamesResults,dspBuild,dspNoOf,c3MyBid,gcerSeen,stockNow,stockCap,canFeature,myId,clone,commit}),GB:()=>({IRON_DEP,IRON_DEP_YIELD,CELL_RES,MAP_T:MAP.T,mapAt:c=>{centerMain(c,NEAR_Z*1.6);},stockRates,stockNow,stockCap,gbQuote,gbWhy,BUILDINGS,MILESTONES,DEMAND,GB,GB_MIN,FOOD_SPOIL,FOOD_EAT,FOOD_TIERS,FOOD_LAND,foodTier,TIMBER_BURN,foodGrowth,economy}),LH:()=>({paused:lcPaused,stored:lcStored,credits:n=>landCredits(n),msg:lcPauseMsg}),DSP:()=>({dspShown,dspRegShown,dspRegs,dspPic,dspLocator,dspHtDefs,pressLoad,dspCbLoad,dspCanFreeze,dspEdition,dspBuild,dspPack,dspThaw,dspView,dspFreeze,dspFetchPaper,dspPaperState,dspFrozen,dspTitle,dspScopesFor,dspAdsFor,dspBoxed,dspPoOf,dspBuryOk,dspNoOf,dspStartOf,PRESS,PAPERS,DSP_CB,DSP_AD_CATS,DSP_KEEP,DSP_BACK,pressClean,MD_COST}),ASMX:()=>({ASMX,ASMX_TABS,asmBookAt,asmState,asmArcLoad,REG}),ASM3:()=>({asmAdvice,asmForYou,asmBoons,asmIdent,asmIdentLoad,asmStrip,asmSuggest,asmSeatVote,ASM_IDENT}),RGNX:()=>({RGN,RGN_PAGE,notifItems,ONL,onlRefresh}),ALX:()=>({AL,alFx,alCalls,alNorm,alLevel,alPlaces,AL_RULES,AL_TYPES,politics,alMine,alRoleOf,alCan,alWaitCount,dpView,alTick,maxDeals,seatsOf,alliancesOf,alMineAll,alClashes,alFest,alWornOf,alGuardsOf,alSeatsFor,allianceOf,AL_TY_UI,alStripHTML,alArmsSVG,alArmsAuto,alPzKeys,alMoCheck,alOpenPage,alWeekData,alLvOpens}),TYX:()=>({TY,TY_RULES,TY_K,tyOf,tyList,tyWarBlock,tyIncoming,affinity,alPactLive,alRelationsHTML,econOf,armyPower,armyRaw,attackMult,readyMs,drWords,drNote,drBroken,relationCard}),LTR:()=>({LT,dmThreads,dmx,dmTrim,dmFlush,dmUnread,npcIdea,npcIdeaNow,npcDealFor,npcAsk,npcReply,npcVerdict,npcTradeTalk,dealSlots,maxDeals,OFFICES,PUSH,DM_NOTES,markThreadRead}),GV:()=>({parl:gvParl,seats:gvSeatCount,md:mdNow,mdCost,MD_CAP,brief:gvBriefState,BRIEF:GV_BRIEF,aph:gvAph,ldr:gvLdr,recent:gvRecent,polTopic:gvPolTopic,tab:()=>GV.tab}),S,MAP,achRankCredits,achTierCredits,RC:()=>({gift:rcGift,stock:stockNow,land:rcLand,credits:landCredits,poll:rcPoll,claim:rcClaim,pending:rcPending,section:rcSection,state:RC,step:rcStepCheck,head:rcHead,sponsoring:rcSponsoring,qr:qrMatrix,card:rcCardDraw,invCap:rcInvCap,free:rcFreeLand,STEPS:RC_STEPS,UNL:RC_UNLOCKS,link:rcLink,amts:rcAmts,amtText:rcAmtText,pact:rcPactUntil,quiet:rcQuiet,moments:rcMoments,momentOf:rcMomentOf,moDraw:rcMoDraw,ev:rcEv,evRead:rcEvRead,dev:rcDev,devNote:rcDevNote,noteLoad:rcNoteLoad,welcome:rcWelcomeText,traded:rcTraded,mult:rcMult,landAmt:rcLandAmt,GRAND:RC_GRAND,SHARE:RC_SHARE,GUNL:RC_GUNLOCKS,gcount:rcGCount,ulArt:rcUlArt,newUnl:rcNewUnl}),TUTL:{lists:TUT_LISTS,state:tutState,cur:tutCur,credits:tutCredits,pend:tutPend,card:n=>tutCard(n),phase:n=>tutPhase(n),picks:(n,ph)=>tutPicks(n,ph),group:(n,k)=>tutGroup(n,tutL(k)),hid:n=>tutHid(n)},locOf,clone,territory,SPX:{AT:SPX_AT,AGAIN:SPX_AGAIN,ID:SPX_ID,TEAM:SPX_TEAM,open:spOpen,due:spPreDue,pre:spPre,at:spPreAt,vet:mcVet,tourDue:spTourDue},MC:{STORY:MC_STORY,IDS:MC_IDS,TITLES:MC_TITLES,MS:MC_MS,TEAMS:MC_TEAMS,MD:MC_MD,AT:MC_AT,GATE:MC_GATE,ODDS:MC_ODDS,GUAR:MC_GUAR,SEC:MC_SEC,of:mcOf,norm:mcNorm,ctx:mcCtx,letter:mcLetter,outcome:mcOutcome,variant:mcVariant,reveal:mcReveal,ready:mcReady,next:mcNext,roll:mcRoll,done:mcDone,doneAt:mcDoneAt,has:mcHas,slots:mcSlots,active:mcActive,start:mcStart,found:mcFound,fund:mcFund,spend:mcSpend,mdState:mcMdState,sites:mcSites,siteSecs:mcSiteSecs,crew:mcCrew,manifest:mcManifest,cond:mcCond,hours:mcHours,
   SV:MC_SV,XS:MC_XS,QUEUE:MC_QUEUE,DISH:MC_DISH,FINDS:MC_FINDS,CHART_MS:MC_CHART_MS,repSecs:mcRepSecs,repKind:mcRepKind,fold:mcFold,lane:mcLane,dish:mcDish,
   finds:mcFinds,findAt:mcFindAt,bits:mcBitsList,charted:mcCharted,chartedNow:mcChartedNow,unqueue:mcUnqueue,dishBuild:mcDishBuild,bringHome:mcBringHome,
   secSite:mcSecSite,prefOk:mcPrefOk,prefTile:mcPrefTile,setPref:mcSetPref,startProblem:mcStartProblem,wfKey:mcWfKey,osKey:mcOsKey},WS:{STORY:WS_STORY,IDS:WS_IDS,AT:WS_AT,ACT1:WS_ACT1,KEEP:WS_KEEP,FACTS:WS_FACTS,ctx:wsCtx,letter:wsLetter,outcome:wsOutcome,variant:wsVariant,norm:wsNorm,due:wsDue,land:wsLand,cond:wsCond,real:wsReal,mask:wsMask,ansN:wsAnsN},syncInbox:(n,t)=>syncInbox(n,t),normalize:d=>normalize(d),commit:n=>commit(n),answer:(id,o)=>answer(id,o),dismiss:id=>dismiss(id),NEWS:{nwClean,nwUnread,nwIndex,NW,NWE,NTF,NWR,bell:now=>notifItems(now||Date.now())},BUGS:{BG,BGA,bgEnv,bgEnvText,bgEnvRows,bgWhereLabel},TIER:()=>({BTIER,bEff,bTier,bTierNext,bTierLine,tierQuote,tierProblem,cxTier,cxTrMap,tierSettle,tierReady,cxGoldNow,cxUpQuote,cxUpList,cxUps,mktSlots,mktSlotsOf,maxDeals,bldAggOf}),CX:{upgradable:cxUpgradable,mood:cxMood,def:cxDefAt,band:cxBand,events:CX_EVENTS,nationEvents:CX_NATION_EVENTS,next:cxEvNext,wait:cxEvWait,ripples:cxRipples,nwWait:cxNwWait,traits:CX_TRAITS,cityState,UG:CX_UG,LV:CX_LV,ups:cxUps,upMap:cxUpMap,extras:cxBldExtras,quote:cxUpQuote},NB:{works:nbWorks,boost:NB_BOOST,issues:NB_ISSUES,cfPct:cuCfPct,counterfeit:cuCounterfeit,hours:bHours,agg:bldAggOf,top:bldTop,effects:bldEffects,fill,buildProblem,myCityStates,ISSUES,ISSUE_BY_ID,FD_ID},frontier,battle,armyPower,allNations,myId,readiness,saveLocal,render,commit,updateMapPanel,REF,refK,AUDIT,PG:{sign:()=>pgFinishCharter(),pgAvailable,pgEligible,pgNorm,pgMerge,pgPulse,saveSoon,npcVerdict,keys:PG_KEYS},WH:{stockCap,stockNow,bCost,whQuote,whHasOwn,whExtras,whLevel,cityProblem,foundCity,claimAuto,edicts:{racking:ISSUE_BY_ID['warehouse-racking'],archives:ISSUE_BY_ID['warehouse-archives']}},UX:{UXP,uxCapture,uxKey,uxVisit,uxUnlockInfo,unlockTarget,unlockShow,unlockFresh,unlockQueue,ULK,UNLOCKS,unlocksOf,toast:m=>toast(m)},FD:{flagNorm,prvFlagNorm,flagSVG},CU:{draft:()=>CU.d,setDraft:d=>{CU.d=d;},cuDraft,dirty:czCuDirty,rebase:cuDraftRebase,coinBackSVG:cuCoinBackSVG,noteSVG:cuNoteSVG,backSVG:cuNoteBackSVG,coinSVG:cuCoinSVG,guide:cuGuideHTML,cuOf,beastKey:cuBeastKey,land:cuLand,denInk:cuDenInk},MD:{cityState,cpPop,stockRates,stockNow,claimFrontier,blockPlan,claimableBlocks,BLOCKS:()=>BLOCKS,landCredits,mpHarbourFrontier,mpClaimSequence,mpRoutePreview,centerMain,mapScale,viewOf,drawMap,sfKey,pickProblem,mpSeaReach,ringCells,cpUrban},RK:{ACH,ACH_TIER,ACH_RANKS,ACH_RANKS_V1,ID_BD,achVal,achCtx,achEvalNew,achState,stockRates:n=>stockRates(n),achPoints,achRank,achRankOf,idBdIndex,cabOf,achRankCredits,landEarned:n=>landEarned(n),earnedAt:(n,p)=>earnedAt(n,p),popNow:n=>popNow(n),nextCreditPop:n=>nextCreditPop(n)},WND:{land:n=>wndLand(n),unlocks:n=>[...unlocksOf(n)],rewarded:n=>wndRewarded(n),KEEP:WND_KEEP,art:{pat:p=>czPatSVG(p,1),framed:czFramed,emblem:czEmblemSVG,arms:czArmsSVG,arms0:czDefaultArms,pin:pnSVG,stamp:czStampArt}},SL:{seaLinks,seaIsles,prvPieces,prvCheck,prvMoveHex,prvMoveIsle,prvMerge,prvNatWith,prvState,prvSwitch,swapCheck,swapFromWhy,swapWait,claimWhy,mpHarbourReach,mpHarbours,landPatches,PRV},SHOP:{SHOP,IDS:SHOP_IDS,flagNorm:(f,n)=>flagNorm(f,n),flagSVG:(f,l)=>flagSVG(f,l),mapTip:id=>{const T=mapTerr('main'),i=T.list.findIndex(x=>x.id===id);if(i<0)return '';const cell=Array.prototype.indexOf.call(T.owner,i);return MAP_TIP.map(h=>{try{return h({kind:'main',cell,cv:null,x:0,y:0});}catch(e){return '';}}).filter(x=>typeof x==='string').join(' | ');},cap:t=>edictCapAt(t),runs:()=>VIP_RUNS,setRuns:r=>{VIP_RUNS=r;},held:()=>S.nation?shopHeld(S.nation):[],cz:n=>cz(n),fin:shopFin,PRE,CHR,chrFlush,certSVG:shopCertSVG,KEEP:EDICT_KEEP}});}catch(e){}
@@ -99041,7 +99089,7 @@ const flcCur=()=>flcId(flcNow());
 const FLC_SAY=['registration_required','nation_too_young','moderated','banned','nation_required','region_disabled','fc_closed','fc_not_judging','fc_own','fc_gone','fc_reports','permission-denied','invalid-argument'];
 function flcErr(e,what){toast(e&&FLC_SAY.includes(e.code)&&e.message?e.message:`${what} did not go through. Try again in a moment.`);}
 const flcFlag=fl=>{try{const o=typeof fl==='string'?JSON.parse(fl):fl;return o&&typeof o==='object'?flagNorm(o):null;}catch(e){return null;}};
-const flcCanon=f=>JSON.stringify(fgCanon(Object.assign({},clone(f))));
+const flcCanon=f=>{const g=fgCanon(Object.assign({},clone(f)));delete g.mn;return JSON.stringify(g);};
 const flcSeenKey=id=>'edictum.flc.seen.'+myId()+'.'+id;
 function flcRevealed(id){try{return localStorage.getItem(flcSeenKey(id))==='1';}catch(e){return false;}}
 function flcReveal(id){try{localStorage.setItem(flcSeenKey(id),'1');}catch(e){}}
@@ -99158,7 +99206,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)flcDraftFlu
 FLAG_SCOPES.fc={get:()=>FLC.draft,live:f=>{const el=document.getElementById('fc-prev');if(el)el.innerHTML=flagSVG(f,'Your entry');flcKeep();}};
 async function flcEnter(){
   const n=S.nation,f=FLC.draft;if(!n||!f||FLC.busy)return;
-  const e=flagNorm(clone(f),n);
+  const e=flagNorm(clone(f),n);delete e.mn;
   if(flcCanon(e)!==flcCanon(f)){FLC.draft=e;flcKeep();toast('That design used parts your nation has not unlocked. They have been taken out: have another look, then enter it.');render();return;}
   if(flcCanon(e)===flcCanon(n.flag)){toast('That is your national flag, which your neighbours would know at once. Change the design: the judges must not know whose it is.');return;}
   FLC.busy='enter';render();
@@ -116064,7 +116112,7 @@ MAP_LAYERS.push({stage:'top',kinds:['main','visit'],draw:M=>{
     const lane=(h,c,hostile)=>{const P=lndPath(h,c);if(!P||P.length<2)return null;g.save();g.setLineDash([5,4]);g.lineWidth=1.6;g.globalAlpha=hostile?0.95:0.7;g.strokeStyle=hostile?'#d0392b':(M.col&&M.col.ink)||'#2a3540';g.beginPath();P.forEach((c2,k)=>{const [px,py]=M.scr(c2);if(k)g.lineTo(px,py);else g.moveTo(px,py);});g.stroke();g.restore();return P;};
     if(x.me||mapOpt('colonies-all',true)!==false)for(const C of cs){if(M.T.owner[C.c]!==i)continue;if(x.me)lane(C.h,C.c,false);const [px,py]=M.scr(C.c);if(!M.off(px,py))lndPennant(g,px,py,z*0.7,col);}
     for(const v of V){if(v.st!=='sea')continue;const P=lane(v.h,v.c,v.k==='h');if(!P)continue;
-      const f=clamp((now-v.s)/Math.max(1,v.a-v.s),0,1),k=Math.min(P.length-1,Math.floor(f*(P.length-1)));const [px,py]=M.scr(P[k]);if(!M.off(px,py))lndShip(g,px,py,z*0.8,col,v.k==='h');}
+      const f=clamp((now-v.s)/Math.max(1,v.a-v.s),0,1),k=Math.min(P.length-1,Math.floor(f*(P.length-1)));const [px,py]=M.scr(P[k]);if(!M.off(px,py)){lndShip(g,px,py,z*0.8,col,v.k==='h');fvShip(g,px,py,z*0.8,x.n,v.k==='h');}}
   });
 }});
 
@@ -118858,6 +118906,311 @@ for(const [k,v] of Object.entries({'Add to the welcome basket':'Ajouter au panie
   'Thank them in the chat':'Les remercier dans le chat','Neighbours and newcomers':'Voisins et nouveaux venus'}))if(!(k in FR_UI))FR_UI[k]=v;
 /* the browser tests' window into it (EDICTUM_PROBE.NB) */
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.NB=()=>({WLB_AMT,WLB_MAX,WLB_DAY,WLB_DAYS,WLB_GIVER,WLB_STAY,WLB_KINDS,WLB_MSG,WLB_P,wlbFor,wlbWhy,wlbDue,wlbGive,unlocksOf:n=>unlocksOf(n),QA_AGE,QA_WAIT,qaCan,qaTick,chOf:id=>{const x=findNation(id);return x?{chp:x.n.chp,r:chRank(chOfX(x)).i,me:!!x.me}:null},qaView:()=>({reg:RGC.reg,me:myId(),q:!!RGC.q,list:RGC.list.filter(m=>m.q).map(m=>({id:m.id,t:m.t,qn:m.qn,up:m.up,a:m.a,x:m.x}))}),CH_SRC,CH_RANKS,CH_TITLES,chParts,chPoints,chOfX,chRank});}catch(e){}
+/* ═════════ Flag Studio, round five (29 November 2026) ═════════
+   21 thirty new charges for the arms, the same thirty as emblems for the flag; 4 what the flag means; 20 the flag in the
+   sizes people share; 1 the naval ensign, the war flag and the leader's standard fly on the map. */
+/* ── 21. thirty charges: animals, beasts of heraldry, tools, plants and the sky ──
+   Drawn as the others are (czCharge): a silhouette in a 100 × 100 box (parts: [path, stroke width or 0 for a fill,
+   extra attributes]) with darker detail lines, so they sit beside the old charges on a shield and read as a flat
+   emblem on a flag (czEmblemSVG). Each takes S (the silhouette), L (a detail line) and D (a detail dot). */
+const FG5_ART=(()=>{
+  const MX='transform="matrix(-1 0 0 1 100 0)"';
+  /* a horse rearing to dexter, shared by the horse, the unicorn and the pegasus */
+  const horse=[[czEll(58,58,22,13,38),0],['M37,54C33,44 32,34 35,25L49,19C53,30 55,40 55,49Z',0],['M46,17C39,13 30,17 24,25L14,36Q13,41 18,42L27,40Q35,36 41,33Z',0],[czCirc(38,27,8.5),0],
+    ['M40,15L42,4L46,16Z',0],['M45,17L49,7L50,19Z',0],['M47,14Q57,25 56,45',4.5],
+    ['M42,50L30,48L23,40',6],['M46,58L36,64L30,58',6],['M65,68L62,81L67,92',6.5],['M74,63L79,78L83,90',6.5],[czEll(22,39,3.6,2.4,-40),0],[czEll(29,57,3.6,2.4,-30),0],[czEll(68,92,4.4,2.6,0),0],[czEll(84,90,4.4,2.6,0),0]];
+  const horseDet=(L,D)=>D(34,24,1.5)+D(18,37.5,1.1)+L('M25,39Q30,35 33,30',1)+L('M50,22Q56,32 55,44',1.1)+L('M50,52Q58,60 66,62',1);
+  return {
+    horse:(S,L,D)=>S([...horse,['M77,52C90,52 93,68 86,82',5]],horseDet(L,D)+L('M80,58Q86,66 84,76',1)),
+    wolf:(S,L,D)=>S([[czEll(63,72,17,14,0),0],['M36,75Q32,52 40,38L58,38Q66,56 68,75Z',0],[czEll(45,32,11.5,10,0),0],['M37,33L25,14Q26,9 31,10L51,26Z',0],['M47,25L58,14L58,31Z',0],
+      ['M42,70V91',6.5],['M51,72V91',6.5],[czEll(41,92,4.6,2.6,0),0],[czEll(52,92,4.6,2.6,0),0],['M74,84C88,88 97,79 93,63C91,72 85,77 74,76Z',0]],
+      D(44,27,1.6)+D(26.5,12,1.2)+L('M31,25L37,30',1)+L('M38,44L41,48L44,44L47,48L50,44',1.1)+L('M56,46Q62,56 60,66',1)+L('M62,60Q72,64 74,76',1)+L('M80,82Q88,80 91,70',1)),
+    bear:(S,L,D)=>S([[czEll(57,53,28,17,0),0],['M42,42Q56,26 74,34L80,46Z',0],[czEll(25,51,12.5,10.5,0),0],[czEll(13,55,7.5,5.5,-8),0],[czCirc(23,40,4.6),0],[czCirc(32,41.5,4.2),0],
+      ['M31,58H43V87H31Z',0],['M47,62H56V85H47Z',0],['M67,62H76V85H67Z',0],['M78,56H89V87H78Z',0]],
+      D(23,47,1.6)+D(7,53.5,1.7)+L('M10,58Q14,60 18,58',1)+L('M31,83H43M47,81H56M67,81H76M78,83H89',1)+L('M44,44Q56,36 70,40M62,56Q72,58 78,64',1)+L('M30,62Q34,66 40,66',1)),
+    bull:(S,L,D)=>{const h=['M38,32C24,35 13,27 15,9',6.5];return S([h,[h[0],h[1],MX],[czEll(29,40,9,4.2,22),0],[czEll(71,40,9,4.2,-22),0],['M37,30Q50,23 63,30Q67,52 59,70Q50,79 41,70Q33,52 37,30Z',0],[czEll(50,72,11,8,0),0]],
+      D(43,45,1.9)+D(57,45,1.9)+D(46,73,1.7)+D(54,73,1.7)+L('M44,30Q47,36 50,31Q53,36 56,30',1.1)+L('M50,50V62',1));},
+    swan:(S,L,D)=>S([[czEll(58,66,28,12,0),0],['M48,62C50,40 68,32 92,38C84,46 78,54 72,64Z',0],['M38,64C26,52 24,36 31,27C35,21 30,15 24,19',6.5],[czEll(25,19,6.5,4.6,0),0],['M19,18L9,22L19,23Z',0]],
+      D(26,17.5,1.2)+L('M58,48Q66,44 80,42M60,56Q70,52 82,50',1)+L('M10,84Q20,80 30,84T50,84T70,84T90,84',1.4)+L('M44,72Q60,76 78,70',1)),
+    tortoise:(S,L,D)=>S([['M22,64Q26,30 56,28Q86,30 90,64Z',0],[czEll(15,58,9,5.5,-12),0],['M20,58H28V64H20Z',0],[czEll(31,69,6,9,12),0],[czEll(48,70,6,8,0),0],[czEll(66,70,6,8,0),0],[czEll(82,68,6,8,-12),0],['M88,61L97,65L88,66Z',0]],
+      D(11,56,1.3)+L('M22,64H90',1.4)+L('M41,44L48,36H64L71,44L64,54H48Z',1.2)+L('M41,44L30,54M71,44L82,54M48,54L44,64M64,54L68,64M48,36L42,31M64,36L70,31',1.1)),
+    cockerel:(S,L,D)=>S([[czEll(56,58,20,16,-10),0],['M44,52Q36,40 38,28L50,26Q54,40 56,48Z',0],[czCirc(43,26,7.5),0],['M36,21L37,11L42,18L46,8L49,17L53,12L51,23Z',0],['M36,25L27,28L36,31Z',0],[czEll(38,35,2.6,4.5,0),0],
+      ['M70,50C78,30 92,28 95,42',5.5],['M72,56C86,46 97,52 93,66',5.5],['M70,62C84,64 88,76 80,85',5],['M52,72L50,89',3.2],['M60,72L63,89',3.2]],
+      D(42,24.5,1.3)+L('M44,89H54M58,89H68',2.2)+L('M48,56Q56,62 66,58M50,64Q58,68 66,64',1)),
+    hare:(S,L,D)=>S([[czEll(56,58,24,13,-12),0],[czEll(30,48,10.5,7.5,-15),0],[czEll(40,28,4.2,15,-28),0],[czEll(47,30,3.6,13,-12),0],
+      ['M66,62Q84,68 93,84L80,85Q72,74 60,70Z',0],['M38,60L26,72L18,72',4.5],['M44,64L36,78L28,79',4.5],[czCirc(80,50,5.5),0]],
+      D(27,45,1.5)+L('M20,50L17,51',1)+L('M40,20Q41,28 37,36',1)+L('M60,52Q70,56 76,64',1)),
+    dragon:(S,L,D)=>S([['M54,48L60,12L70,24L80,9L84,30L95,28L82,50Z',0],[czEll(55,61,17,12,-30),0],['M44,54Q35,42 30,29',8],[czEll(26,25,10,5.8,-20),0],['M20,25L8,22L18,30Z',0],['M30,21L37,12',2.4],['M26,20L29,11',2.2],
+      ['M46,66L38,78L30,76',5],['M63,69L67,84L58,90',6],['M44,57L32,60L27,53',4],['M68,66C84,74 92,88 77,93C70,94 66,89 72,86',5],['M73,86L63,83L67,94Z',0]],
+      D(27,22.5,1.3)+L('M60,18L64,44M70,24L70,46M80,12L76,46',1)+L('M40,48L36,44M37,42L33,38M34,36L31,32',1.2)+L('M48,60Q56,66 64,64',1)),
+    griffin:(S,L,D)=>S([['M54,46L58,10L68,20L76,8L80,26L91,24L78,46Z',0],[czEll(57,60,16,14,-25),0],['M42,50Q38,38 38,30L48,28Q50,40 52,46Z',0],[czCirc(38,26,8.5),0],['M30,23L20,28L24,33L31,31Z',0],['M42,18L46,9L48,20Z',0],
+      ['M44,48L31,44L24,36',5],['M46,56L32,62L25,57',5],['M61,70Q57,82 61,92',7],['M71,66Q81,76 79,90',7],['M71,60C87,56 91,40 85,32',3],[czEll(84,29,4,6.5,30),0]],
+      D(36,23.5,1.4)+L('M24,36L20,33M24,36L21,39M25,57L21,55M25,57L22,60',1.4)+L('M60,16L62,42M68,20L68,44M76,12L74,44',1)+L('M56,92H66M74,90H84',1.2)),
+    unicorn:(S,L,D)=>S([...horse,['M35,19L18,2L39,15Z',0],['M21,41L17,50L26,42Z',0],['M77,52C90,50 94,62 90,72',3],[czEll(89,76,4,6,10),0]],
+      horseDet(L,D)+L("M23,5L26,8M27,9L30,12",1)),
+    phoenix:(S,L,D)=>{const w='M46,40C30,36 14,24 8,8C22,14 30,18 36,22C28,12 26,6 28,2C38,12 44,24 48,34Z';
+      return S([[w,0],[w,0,MX],[czEll(50,48,8.5,16,0),0],[czCirc(50,27,6.5),0],['M48,30L50,38L52,30Z',0],['M47,21L44,13M50,20V11M53,21L56,13',2],
+        ['M46,62C42,70 44,78 40,84',3.5],['M54,62C58,70 56,78 60,84',3.5],['M50,63V80',3.5],['M26,96C27,84 36,83 35,72C43,79 45,86 50,74C55,86 57,79 65,72C64,83 73,84 74,96Z',0]],
+      D(48,26,1.2)+D(52,26,1.2)+L('M20,12Q32,22 42,32M30,6Q38,18 44,28',1)+`<g ${MX}>${L('M20,12Q32,22 42,32M30,6Q38,18 44,28',1)}</g>`+L('M38,92Q44,84 50,90Q56,84 62,92',1.2));},
+    pegasus:(S,L,D)=>S([...horse,['M77,52C90,52 93,68 86,82',5],['M50,46C50,26 62,12 84,8C78,16 82,20 76,26C84,26 88,30 80,36C86,38 84,44 76,46Z',0]],
+      horseDet(L,D)+L('M56,40Q64,26 78,16M58,44Q68,34 80,30',1)),
+    seahorse:(S,L,D)=>S([['M44,50C64,48 85,60 81,79C78,92 60,95 56,85C64,87 70,83 70,77C70,66 58,62 46,64Z',0],['M57,85L44,92L52,78Z',0],[czEll(46,50,12,14,20),0],['M42,44L33,22L45,17L55,40Z',0],[czEll(32,20,11.5,6,-52),0],['M39,11L42,2L45,12Z',0],
+      ['M40,56L28,62L23,56',5],['M44,62L34,72L28,69',5],['M23,56L17,52L19,60Z',0],['M28,69L21,67L24,75Z',0],['M46,14Q56,22 58,38',4]],
+      D(33,16,1.3)+L('M26,26L24,28',1)+L('M54,60Q66,64 70,74M50,66Q60,70 62,78',1)+L('M60,24L66,22M58,30L64,30',1.2)),
+    anvil:(S,L)=>S([['M12,30H70Q86,30 93,23Q91,40 72,44H64V58H72V64H28V58H36V44H30Q16,40 12,30Z',0],['M22,64H78L84,77H16Z',0]],L('M16,34H70M36,44H64M30,70H70',1.1)),
+    plough:(S,L,D)=>S([['M8,36L72,58',5],['M64,56L86,22',4],['M72,58L95,30',4],['M56,54L80,60L76,76L52,70Z',0],['M38,46L42,74',3.5],[czCirc(20,62,11),0]],
+      D(20,62,2.4)+L(czCirc(20,62,7.5),1)+L('M20,51V73M9,62H31',1)+L('M58,62L76,66',1)),
+    pickaxe:(S,L)=>S([['M30,90L64,32',6.5],['M26,30Q54,6 90,20L88,28Q58,16 33,36Z',0],['M58,30L70,26L72,38L62,40Z',0]],L('M36,78L40,72M42,68L46,62',1.2)+L('M34,28Q56,14 84,22',1)),
+    lyre:(S,L)=>S([['M33,84Q21,60 26,42Q29,26 17,16',7],['M67,84Q79,60 74,42Q71,26 83,16',7],['M20,30H80',5],[czEll(50,84,20,8,0),0],['M42,30V82',1.8],['M50,30V82',1.8],['M58,30V82',1.8]],
+      L('M33,84H67',1.1)+L('M24,30h4M72,30h4',1.4)),
+    cartwheel:(S,L,D)=>{let sp=[];for(let i=0;i<8;i++){const a=i*Math.PI/4,x=v=>(50+v*Math.cos(a)).toFixed(1),y=v=>(50+v*Math.sin(a)).toFixed(1);sp.push([`M${x(8)},${y(8)}L${x(34)},${y(34)}`,4.5]);}
+      return S([[czCirc(50,50,41)+czCirc(50,50,32),0,'fill-rule="evenodd"'],...sp,[czCirc(50,50,10),0]],L(czCirc(50,50,36.5),1)+D(50,50,3));},
+    bow:(S,L)=>S([['M36,6C76,24 76,76 36,94',6],['M36,6L22,50L36,94',1.8],['M22,50H90',3.4],['M96,50L82,42V58Z',0],['M24,50L14,42M24,50L14,58M30,50L20,42M30,50L20,58',2.6]],L('M44,14Q60,30 62,50',1)),
+    lotus:(S,L)=>{const p1='M50,74Q30,64 22,34Q42,44 50,74Z',p2='M50,76Q20,74 7,54Q30,52 50,76Z';
+      return S([[p2,0],[p2,0,MX],[p1,0],[p1,0,MX],['M50,20Q63,40 50,76Q37,40 50,20Z',0],['M16,82Q50,92 84,82Q50,86 16,82Z',0]],
+        L('M50,30V70',1)+L('M28,42Q38,54 48,70',1)+`<g ${MX}>${L('M28,42Q38,54 48,70',1)}</g>`);},
+    palm:(S,L,D)=>{const f1='M52,36Q30,18 8,32Q30,28 52,40Z',f2='M52,36Q36,40 22,62Q38,46 54,40Z',f3='M52,36Q46,18 30,8Q44,20 50,38Z';
+      return S([['M53,94Q45,66 52,38',7],[f1,0],[f1,0,'transform="matrix(-1 0 0 1 104 0)"'],[f2,0],[f2,0,'transform="matrix(-1 0 0 1 104 0)"'],[f3,0],[f3,0,'transform="matrix(-1 0 0 1 104 0)"'],[czCirc(46,44,4),0],[czCirc(56,45,4),0],['M28,94H78V97H28Z',0]],
+        L('M49,56H54M48,66H53M48,76H53M49,86H54',1.1)+L('M14,32Q32,30 48,38',1)+`<g transform="matrix(-1 0 0 1 104 0)">${L('M14,32Q32,30 48,38',1)}</g>`);},
+    thistle:(S,L)=>{const lf='M50,76L28,62L35,70L22,71L38,80Z';return S([['M35,42L33,17L41,31L44,10L50,29L56,10L59,31L67,17L65,42Z',0],[czEll(50,50,14,12,0),0],['M50,60V95',4],[lf,0],[lf,0,MX]],
+      L('M40,44L60,58M60,44L40,58M38,52L50,62M62,52L50,62M42,40L58,40',1)+L('M50,76L33,66',1)+`<g ${MX}>${L('M50,76L33,66',1)}</g>`);},
+    olive:(S,L)=>{const B=t=>[(1-t)*(1-t)*18+2*t*(1-t)*46+t*t*78,(1-t)*(1-t)*92+2*t*(1-t)*64+t*t*16],q=v=>+v.toFixed(1);
+      /* leaves along the stem, turned up and out: [where on the stem, which way it leans] */
+      const lv=[[.16,-25],[.3,75],[.46,-25],[.62,75],[.78,-25],[.9,70]].map(([t,r])=>{const [x,y]=B(t),a=r*Math.PI/180;return [q(x+10*Math.sin(a)),q(y-10*Math.cos(a)),r];}).concat([[82,10,35]]);
+      const ol=[.24,.55,.84].map(t=>{const [x,y]=B(t);return [q(x+7),q(y+5)];});
+      return S([['M18,92Q46,64 78,16',3],...lv.map(([x,y,r])=>[czEll(x,y,4.2,10.5,r),0]),...ol.map(([x,y])=>[czEll(x,y,3.6,5,20),0])],
+        lv.map(([x,y,r])=>{const a=r*Math.PI/180,dx=q(8*Math.sin(a)),dy=q(8*Math.cos(a));return L(`M${q(x-dx)},${q(y+dy)}L${q(x+dx)},${q(y-dy)}`,.8);}).join(''));},
+    cactus:(S,L)=>S([['M42,92V22Q42,12 50,12Q58,12 58,22V92Z',0],['M42,60H32Q23,60 23,51V34Q23,28 28.5,28Q34,28 34,34V48H42Z',0],['M58,48H67V30Q67,24 72.5,24Q78,24 78,30V49Q78,57 70,57H58Z',0],['M24,92H76V97H24Z',0]],
+      L('M50,18V90M46,22V90M54,22V90',.9)+L('M28.5,34V52M72.5,30V50',.9)),
+    comet:(S,L,D)=>S([['M58,22Q30,40 8,80Q36,56 63,43Z',0],['M66,44Q46,64 22,93Q50,72 72,47Z',0],['M54,32Q26,58 16,90Q38,62 62,40Z',0],[czCirc(68,32,13),0],[czStarPts(84,74,4,9,2.6,-90),0],[czStarPts(30,20,4,7,2,-90),0]],
+      L(czCirc(68,32,8),1)+L('M44,48L30,64M52,50L40,66',1)),
+    planet:(S,L,D)=>S([[czCirc(50,50,23),0],[czEll(50,50,45,11,-20)+czEll(50,50,39,7,-20),0,'fill-rule="evenodd"'],[czCirc(82,22,3),0],[czCirc(16,80,2.4),0]],
+      L('M32,40Q50,34 70,38M30,52Q50,46 72,50',1)+L('M8.5,64.5Q50,52 91.5,35.5',1.4)),
+    cloud:(S,L)=>{const drop=(x,y)=>[`M${x},${y}Q${x-4.5},${y+8} ${x},${y+11}Q${x+4.5},${y+8} ${x},${y}Z`,0];
+      return S([[czCirc(34,44,14),0],[czCirc(54,34,18),0],[czCirc(71,45,13),0],['M24,44H82Q90,44 90,51Q90,58 82,58H22Q14,58 14,51Q14,44 24,44Z',0],drop(30,66),drop(50,70),drop(70,66),drop(40,82),drop(60,84)],
+        L('M24,50Q40,54 56,50',1)+L('M46,24Q54,20 62,24',1));},
+    rainbow:(S,L)=>S([['M12,74A38,38 0 0 1 88,74',6.5],['M23,74A27,27 0 0 1 77,74',6.5],['M34,74A16,16 0 0 1 66,74',6.5],[czCirc(14,78,8),0],[czCirc(25,80,6.5),0],[czCirc(86,78,8),0],[czCirc(75,80,6.5),0],['M6,80H94V87H6Z',0]],
+      L('M10,84H32M68,84H90',1)),
+    dipper:(S,L)=>{const P=[[10,34],[26,32],[40,40],[54,50],[58,72],[84,74],[88,52]];
+      return S([[`M${P.map(p=>p.join(',')).join('L')}L${P[3].join(',')}`,1.8],...P.map(([x,y],i)=>[czStarPts(x,y,5,i===6?9:7.5,i===6?3.8:3.1,-90),0]),[czStarPts(80,14,5,6,2.4,-90),0]],L('M88,52L82,18',.9));}
+  };
+})();
+const FG5_NAMES={horse:'Horse',wolf:'Wolf',bear:'Bear',bull:'Bull',swan:'Swan',tortoise:'Tortoise',cockerel:'Cockerel',hare:'Hare',
+  dragon:'Dragon',griffin:'Griffin',unicorn:'Unicorn',phoenix:'Phoenix',pegasus:'Pegasus',seahorse:'Sea-horse',
+  anvil:'Anvil',plough:'Plough',pickaxe:'Pickaxe',lyre:'Lyre',cartwheel:'Cartwheel',bow:'Bow and arrow',
+  lotus:'Lotus',palm:'Palm',thistle:'Thistle',olive:'Olive branch',cactus:'Cactus',
+  comet:'Comet',planet:'Ringed planet',cloud:'Rain cloud',rainbow:'Rainbow',dipper:'Seven Stars'};
+/* who may use them: fifteen are free; ten come with an achievement (one achievement gives the charge and, through tw,
+   the emblem); the five beasts of heraldry are the Bestiary Pack's (registered with the shop's other pieces) */
+const FG5_FREE=['horse','wolf','bear','bull','swan','tortoise','cockerel','hare','lotus','palm','thistle','olive','cactus','comet','rainbow'];
+const FG5_ACH={pickaxe:'bld-lode',anvil:'eco-iron10',plough:'bld-granary',cartwheel:'tr-10',bow:'war-hold',lyre:'dip-fest',planet:'mc-rover',cloud:'sp-te4',dipper:'desk-compass',phoenix:'war-phoenix'};
+const FG5_SHOP=['dragon','griffin','unicorn','pegasus','seahorse'];
+Object.assign(CZ_CHB,{horse:'a horse rampant',wolf:'a wolf sejant, howling',bear:'a bear passant',bull:'a bull’s head caboshed',swan:'a swan naiant',tortoise:'a tortoise',cockerel:'a cockerel',hare:'a hare courant',
+  dragon:'a dragon segreant',griffin:'a griffin segreant',unicorn:'a unicorn rampant',phoenix:'a phoenix rising from flames',pegasus:'a pegasus rampant',seahorse:'a sea-horse',
+  anvil:'an anvil',plough:'a plough',pickaxe:'a pickaxe',lyre:'a lyre',cartwheel:'a cartwheel',bow:'a bow and arrow',lotus:'a lotus flower',palm:'a palm tree',thistle:'a thistle slipped',olive:'an olive branch',cactus:'a cactus',
+  comet:'a comet',planet:'a ringed planet',cloud:'a rain cloud',rainbow:'a rainbow',dipper:'seven stars in the form of the Plough'});
+for(const k of FG5_FREE){UNLOCKS['c-'+k]={k:'charge',n:FG5_NAMES[k],src:'free'};UNLOCKS['e-'+k]={k:'emblem',n:FG5_NAMES[k],src:'free'};}
+for(const k of Object.keys(FG5_ACH)){UNLOCKS['c-'+k]={k:'charge',n:FG5_NAMES[k],src:'ach',tw:'e-'+k};UNLOCKS['e-'+k]={k:'emblem',n:FG5_NAMES[k],src:'ach'};}
+for(const [k,a] of Object.entries(FG5_ACH)){const A=ACH_BY_ID[a];if(A&&!A.u){A.u='c-'+k;ACH_BY_U['c-'+k]=A;ACH_BY_U['e-'+k]=A;}}
+for(const k of Object.keys(FG5_NAMES)){const id='e-'+k;EMBLEMS[id]=FG5_NAMES[k];if(!CZ_EMBS.includes(id))CZ_EMBS.push(id);}
+/* emblems earned elsewhere that never joined the list (the tutorial's Lantern and Signpost, the Raised arm, the Ballot
+   box were added after CZ_EMBS was read into EMBLEMS), so the flag half of what they promise could not be flown */
+for(const id of Object.getOwnPropertyNames(UNLOCKS)){const u=UNLOCKS[id];if(!u||u.k!=='emblem'||EMBLEMS[id]||SHOP_IDS[u.src])continue;let ok=false;try{ok=/<(path|circle|rect|ellipse|polygon)/.test(czEmblemSVG(id,50,50,40,'#000'));}catch(e){}if(ok){EMBLEMS[id]=u.n;if(!CZ_EMBS.includes(id))CZ_EMBS.push(id);}}
+/* the Bestiary Pack's emblems fly only on the flags of nations that hold them, as the founders' do (FG_EU) */
+for(const k of FG5_SHOP)FG_EU.add('e-'+k);
+for(const k of FG5_SHOP)for(const id of ['c-'+k,'e-'+k])if(UNLOCKS[id]&&!SHOP_IDS.beastpack.includes(id))SHOP_IDS.beastpack.push(id);
+czCharge=(f=>function(k,c,d,flat){const a=FG5_ART[k];if(!a)return f.apply(this,arguments);
+  const L=(p,w)=>`<path d="${p}" fill="none" stroke="${d}" stroke-width="${w||1.5}" stroke-linecap="round" stroke-linejoin="round"/>`,D=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${d}"/>`;
+  return a((parts,det)=>czSil(parts,c,d,flat)+(det||''),L,D);})(czCharge);
+czEmblemSVG=(f=>function(e,x,y,r,col){const k=typeof e==='string'&&e.startsWith('e-')?e.slice(2):'';if(!FG5_ART[k])return f.apply(this,arguments);
+  const s=r/40;return `<g transform="translate(${(x-50*s).toFixed(2)},${(y-50*s).toFixed(2)}) scale(${s.toFixed(4)})">${czCharge(k,col,'rgba(0,0,0,.28)',1)}</g>`;})(czEmblemSVG);
+/* the Bestiary Pack in the Shop: the player's own arms and flag with each beast */
+function shopBeastArms(n,c){const a=Object.assign({s:'heater',d:'plain',t:['vert','or'],c:'',ct:'or',m:0,on:1},cz(n).a||{});return czArmsSVG({...a,d:'plain',t:['vert','or'],c,ct:'or'});}
+function shopBeastArt(n){try{return `<span class="shop-bf-art mini">${shopBeastArms(n,'c-dragon')}</span>`;}catch(e){return '';}}
+function shopBeastWorn(n,c){const fl=n.flag||{},on=new Set([...(fglNorm(fl.layers)||[]).map(l=>l.e),fl.e,fl.ce]);return SHOP_IDS.beastpack.filter(id=>(c.a&&(c.a.c===id||c.a.c2===id))||on.has(id));}
+function shopBeastPack(n){
+  const own=shopOwns('beastpack'),B=[['dragon','Dragon','segreant, wings raised and tail knotted'],['griffin','Griffin','an eagle before and a lion behind'],['unicorn','Unicorn','rampant, with its horn and tufted tail'],['pegasus','Pegasus','the winged horse, rampant'],['seahorse','Sea-horse','a horse before and a fish behind']];
+  let figs='';try{figs=B.map(([k,nm])=>`<figure>${shopBeastArms(n,'c-'+k)}<figcaption>${esc(nm)}</figcaption></figure>`).join('')+`<figure>${flagSVG(Object.assign({},n.flag||{},{e:'e-griffin'}),'')}<figcaption>The Griffin on your flag</figcaption></figure>`;}catch(e){}
+  return `<section class="shop-item shop-beastpack" aria-labelledby="shop-bst-h"><div class="shop-head"><div><p class="eyebrow">Permanent · one payment · five beasts</p><h2 class="h2" id="shop-bst-h">Bestiary Pack</h2></div><p class="shop-price" id="shop-beastpack-price">${shopWas('beastpack')}${esc(shopPrice('beastpack'))}<span>once</span>${shopLocalTag('beastpack')}</p></div>
+    <p>Five beasts from the old books of heraldry, each a charge for your arms (and your cities’ crests) and an emblem for your flag, in the hand of the other charges.</p>
+    <div class="shop-or-grid">${figs}</div>
+    <ul class="shop-list">${B.map(([,a,b])=>`<li><b>${esc(a)}</b>: ${esc(b)}.</li>`).join('')}</ul>
+    ${own?shopOwned('beastpack'):`<div class="row shop-row">${shopCta('beastpack','Buy the Bestiary Pack · '+shopPay('beastpack'))}</div>`}${shopGiftHTML('beastpack')}
+  </section>`;
+}
+
+/* ── 4. what the flag means ──
+   A line of words for each part of the flag (n.flag.mn, kept by fgOpt): each colour, each emblem, and the flag as a
+   whole. The Studio's Meaning tab writes them; the nation page shows them beside the flag, opened by hovering over the
+   flag or with the button (a tap on a phone). Saved versions and the flags flown before keep their own words. The flag
+   competition never sees them: judging is blind. */
+const FG_MN_MAX=12,FG_MN_LEN=80,FS_MN_PH=['the sea that feeds us','the blood of the founders','our fields of wheat','peace with our neighbours','the snow on the passes','the gold under the hills'];
+function fgMeanParts(f){
+  if(!f||!Array.isArray(f.c))return [];
+  const out=fsColours(f).map(x=>{const nm=String(fgColName(x.c)||'');return {k:x.c,t:'c',nm:nm.charAt(0).toUpperCase()+nm.slice(1),w:x.w};}),em=new Set();
+  if(f.e&&f.e!=='none'&&!f.ar)em.add(f.e);if(f.cn&&f.ce&&f.ce!=='none')em.add(f.ce);for(const l of f.layers||[])if(l.k==='emblem'&&!l.hd&&l.e)em.add(l.e);
+  for(const e of em)if(EMBLEMS[e])out.push({k:e,t:'e',nm:EMBLEMS[e]});
+  return out.slice(0,FG_MN_MAX-1).concat({k:'_',t:'_',nm:'The flag as a whole'});
+}
+function fgMeanList(f){const m=f&&f.mn;if(!m||typeof m!=='object')return [];return fgMeanParts(f).filter(p=>typeof m[p.k]==='string'&&m[p.k].trim()).map(p=>({...p,txt:m[p.k].trim()}));}
+const fgMeanIcon=e=>`<svg class="fgm-ic" viewBox="0 0 100 100" aria-hidden="true">${emblemSVG(e,50,50,42,'currentColor')}</svg>`;
+const fgMeanMark=p=>p.t==='c'?`<i class="fgm-sw" style="background:${p.k}" aria-hidden="true"></i>`:p.t==='e'?fgMeanIcon(p.k):'<i class="fgm-sw fgm-all" aria-hidden="true"></i>';
+function fgMeanHero(n){
+  const L=fgMeanList(n.flag),mine=n===S.nation&&S.view==='nation'&&!OBS&&!PV;
+  if(!L.length)return mine?`<p class="fgm fgm-none"><button type="button" class="linkish small" data-act="fgm-edit">Say what your flag means</button></p>`:'';
+  return `<div class="fgm"><button type="button" class="fgm-b" data-act="fgm" aria-expanded="false">What the flag means</button>${mine?'<button type="button" class="linkish small fgm-ed" data-act="fgm-edit">Change</button>':''}<ul class="fgm-l">${L.map(p=>`<li>${fgMeanMark(p)}<b>${esc(p.nm)}</b><span>${esc(p.txt)}</span></li>`).join('')}</ul></div>`;
+}
+hero=(f=>function(n){const h=f.apply(this,arguments);if(typeof h!=='string'||!n)return h;let m='';try{m=fgMeanHero(n);}catch(e){m='';}return m?h.replace('<div class="hero-cat">',()=>m+'<div class="hero-cat">'):h;})(hero);
+/* the check asks once: until the Meaning tab has been opened on this device, or the flag means something */
+function fsMeanAsk(check){
+  const k='edictum.fsmean.'+myId();
+  if(!check){try{localStorage.setItem(k,'1');}catch(e){}return false;}
+  const f=S.czFlag;if(!f||(f.mn&&Object.keys(f.mn).length))return false;try{return !localStorage.getItem(k);}catch(e){return false;}
+}
+function fsMeanHTML(f,n){
+  fsMeanAsk(false);const P=fgMeanParts(f),m=f.mn||{};
+  return `<p class="hint">Say what each part of your flag stands for. Visitors read it beside your flag on your nation page, and each saved version keeps its own words.</p>
+    <div class="fs-mean">${P.map((p,i)=>{const id='fs-mn-'+i,sub=p.t==='c'?(p.w||[]).join(', '):p.t==='e'?'emblem':'';
+      return `<label class="fs-mn-l" for="${id}">${fgMeanMark(p)}<span><b>${esc(p.nm)}</b>${sub?`<span class="hint"> · ${esc(sub)}</span>`:''}</span></label><input type="text" class="fs-mn-i" id="${id}" data-fst-mn="${esc(p.k)}" maxlength="${FG_MN_LEN}" value="${esc(m[p.k]||'')}" placeholder="${esc(p.t==='_'?'Our flag in a few words':'For example: '+FS_MN_PH[i%FS_MN_PH.length])}" autocomplete="off">`;}).join('')}</div>`;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('[data-act="fgm"],[data-act="fgm-edit"]');if(!b)return;
+  if(b.dataset.act==='fgm'){const w=b.closest('.fgm');if(w){const o=!w.classList.contains('open');w.classList.toggle('open',o);b.setAttribute('aria-expanded',String(o));}return;}
+  if(!S.nation||OBS)return;e.preventDefault();fsOpen();FS.tab='mean';FS.guide=-1;fsMeanAsk(false);fsPaint();
+});
+
+/* ── 20. the flag in the sizes people share ──
+   Beside the SVG and PNG: a round avatar (Discord crops it round itself; the corners are left clear), a phone wallpaper,
+   a profile banner (the flag across it, the name on the right, clear of an avatar at the lower left) and an emoji set
+   of three sizes in a zip. The wallpaper and the banner carry edictumgame.com small in a corner; the avatar and the
+   emoji are too small for it. Each is drawn from the design in the Studio, as Export is. */
+const FS_SIZES=[['avatar','Discord avatar','512 × 512, round','avatar'],['wall','Phone wallpaper','1080 × 2340','wallpaper'],['banner','Profile banner','1500 × 500','banner'],['emoji','Emoji set','16, 32 and 64 pixels, in a zip','emoji']];
+function fsShareRow(){return `<div class="cst-row"><span class="cst-lab">Share sizes</span><div class="cst-seg fs-xs">${FS_SIZES.map(([k,l,d])=>`<button type="button" class="cst-b cst-out" data-fst="xs" data-v="${k}" title="${esc(d)}">${esc(l)}</button>`).join('')}</div><span class="hint">Made to fit where people share them. The wallpaper and the banner carry edictumgame.com small in a corner.</span></div>`;}
+/* the flag as a picture W × H (its viewBox sliced to fill it, so a square crops the middle) */
+function fsSvgImg(svg,W,H){return new Promise((ok,no)=>{const s=svg.replace('<svg ',`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" `),u=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'})),img=new Image();
+  img.onload=()=>{URL.revokeObjectURL(u);ok(img);};img.onerror=()=>{URL.revokeObjectURL(u);no(new Error('svg'));};img.src=u;});}
+const fsVB=svg=>(svg.match(/viewBox="[\d.-]+ [\d.-]+ ([\d.]+) ([\d.]+)"/)||[0,300,200]).slice(1).map(Number);
+const fsFont=k=>{try{return getComputedStyle(document.documentElement).getPropertyValue(k).trim()||'serif';}catch(e){return 'serif';}};
+function fsShade(h,k){const v=safeColor(h,'#333333'),c=[1,3,5].map(i=>Math.round(parseInt(v.slice(i,i+2),16)*k));return `rgb(${c.join(',')})`;}
+/* text that fits: the largest size from px down to min that keeps it within w */
+function fsFit(g,txt,font,px,min,w){let s=px;for(;s>min;s-=2){g.font=font.replace('#',s+'px');if(g.measureText(txt).width<=w)break;}g.font=font.replace('#',s+'px');return s;}
+async function fsSizeCanvas(k,f,n){
+  const svg=flagSVG(f,'Flag of '+n.name),[vw,vh]=fsVB(svg),ar=vw/vh,cv=document.createElement('canvas'),g=cv.getContext('2d'),disp=fsFont('--f-display'),body=fsFont('--f-body'),mark='edictumgame.com';
+  const pre='The '+(n.pretitle||'Nation')+' of',name=String(n.name||''),motto=n.motto?'“'+n.motto+'”':'';
+  if(k==='avatar'){cv.width=cv.height=512;const img=await fsSvgImg(svg,512,512);g.save();g.beginPath();g.arc(256,256,256,0,Math.PI*2);g.clip();g.drawImage(img,0,0,512,512);g.restore();return cv;}
+  if(k==='wall'){const W=1080,H=2340;cv.width=W;cv.height=H;const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,fsShade(f.c[0],.42));gr.addColorStop(1,fsShade(f.c[0],.16));g.fillStyle=gr;g.fillRect(0,0,W,H);
+    const fw=ar>=1?820:Math.round(600*ar),fh=Math.round(fw/ar),img=await fsSvgImg(svg,fw,fh),fx=(W-fw)/2,fy=Math.round(H*0.42-fh/2);
+    g.save();g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=40;g.shadowOffsetY=16;g.drawImage(img,fx,fy,fw,fh);g.restore();
+    g.textAlign='center';g.fillStyle='rgba(255,255,255,.78)';fsFit(g,pre,`italic # ${body}`,40,24,W-160);g.fillText(pre,W/2,fy+fh+110);
+    g.fillStyle='#fff';fsFit(g,name,`700 # ${disp}`,110,40,W-120);g.fillText(name,W/2,fy+fh+225);
+    if(motto){g.fillStyle='rgba(255,255,255,.82)';fsFit(g,motto,`italic # ${disp}`,46,24,W-160);g.fillText(motto,W/2,fy+fh+305);}
+    g.fillStyle='rgba(255,255,255,.55)';g.font=`600 30px ${body}`;g.fillText(mark,W/2,H-110);return cv;}
+  if(k==='banner'){const W=1500,H=500;cv.width=W;cv.height=H;const gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,fsShade(f.c[0],.38));gr.addColorStop(1,fsShade(f.c[0],.14));g.fillStyle=gr;g.fillRect(0,0,W,H);
+    /* the whole flag on the left, the name on the right */
+    const fh=ar>=1.6?Math.round(560/ar):340,fw=Math.round(fh*ar),img=await fsSvgImg(svg,fw,fh);
+    g.save();g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=26;g.shadowOffsetY=10;g.drawImage(img,90,Math.round((H-fh)/2),fw,fh);g.restore();
+    const tw=W-fw-90-140;g.textAlign='right';g.fillStyle='rgba(255,255,255,.85)';fsFit(g,pre,`italic # ${body}`,30,18,tw);g.fillText(pre,W-70,motto?190:215);
+    g.fillStyle='#fff';fsFit(g,name,`700 # ${disp}`,84,32,tw);g.fillText(name,W-70,motto?275:300);
+    if(motto){g.fillStyle='rgba(255,255,255,.85)';fsFit(g,motto,`italic # ${disp}`,32,18,tw);g.fillText(motto,W-70,330);}
+    g.fillStyle='rgba(255,255,255,.6)';g.font=`600 20px ${body}`;g.fillText(mark,W-40,H-28);return cv;}
+  /* an emoji: the whole flag in a square, rounded a little, with a fine edge so a white flag reads on white */
+  const s=+k,w=ar>=1?s:Math.round(s*ar),h=ar>=1?Math.round(s/ar):s,img=await fsSvgImg(svg,w*2,h*2),x=(s-w)/2,y=(s-h)/2,r=Math.max(1,s*0.08);cv.width=cv.height=s;
+  g.save();g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r):g.rect(x,y,w,h);g.clip();g.drawImage(img,x,y,w,h);g.restore();
+  if(s>=32){g.beginPath();g.roundRect?g.roundRect(x+.5,y+.5,w-1,h-1,r):g.rect(x+.5,y+.5,w-1,h-1);g.strokeStyle='rgba(0,0,0,.3)';g.lineWidth=1;g.stroke();}return cv;
+}
+/* files packed in a ZIP without compression (stored), as the survey's workbook is (svCrc) */
+function fsZip(files){
+  const enc=new TextEncoder(),parts=[],dir=[];let off=0;const u16=v=>[v&255,(v>>>8)&255],u32=v=>[v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255];
+  const now=new Date(),dt=((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate(),tm=(now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1);
+  for(const [name,data] of files){const nb=enc.encode(name),crc=svCrc(data);
+    const head=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(0),...u16(tm),...u16(dt),...u32(crc),...u32(data.length),...u32(data.length),...u16(nb.length),...u16(0)]);
+    parts.push(head,nb,data);dir.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(tm),...u16(dt),...u32(crc),...u32(data.length),...u32(data.length),...u16(nb.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),nb);
+    off+=head.length+nb.length+data.length;}
+  let size=0;for(const x of dir)size+=x.length;
+  return new Blob([...parts,...dir,new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(size),...u32(off),...u16(0)])],{type:'application/zip'});
+}
+const fsPng=cv=>new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(new Error('png')),'image/png'));
+async function fsShareSize(k){
+  const f=S.czFlag,n=fsN(),it=FS_SIZES.find(x=>x[0]===k);if(!f||!n||!it||FS.xsBusy)return;FS.xsBusy=true;
+  const base=String(n.name||'flag').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'flag';
+  try{
+    if(k==='emoji'){const files=[];for(const s of [16,32,64]){const b=await fsPng(await fsSizeCanvas(String(s),f,n));files.push([`${base}-flag-${s}.png`,new Uint8Array(await b.arrayBuffer())]);}
+      cstDown(fsZip(files),base+'-flag-emoji.zip');toast('The emoji set is saved: three sizes in a zip.');}
+    else{cstDown(await fsPng(await fsSizeCanvas(k,f,n)),`${base}-flag-${it[3]}.png`);toast(`The ${it[1].toLowerCase()} is saved.`);}
+  }catch(e){toast('The picture could not be made in this browser. Export SVG instead.');}
+  finally{FS.xsBusy=false;}
+}
+
+/* ── 1. the variants fly on the map ──
+   Close enough in (a city wide on the screen): the naval ensign over every city with a finished Harbour and at the
+   masthead of a landing party's ship (the war flag when it lands on someone else's shore); the war flag over the
+   capital of a nation at war, at each siege (the besieger's) and on land taken in war in the last day (the taker's,
+   thinned out so a front carries a few); the leader's standard over the capital while its player is online (the
+   region's presence, ONL, asked for at most every five minutes while a map is drawn). Each variant is drawn once into a
+   picture (fvImg, kept by the flag's object and by its drawing) and the map waits for none of them: a flag not ready is
+   left out, and the map is drawn again when it is. The map key's Flags switch turns them all off. */
+const FV_W=new WeakMap(),FV_IMG=new Map(),FV_MAX=200,FV_T={on:false,war:false};/* FV_T: the browser tests' stand-ins for presence and war */let fvRT=0,fvOnlAt=0,fvWarMemo={k:'',v:new Set()};
+const fvOn=()=>mapOpt('mp-flags',true)!==false;
+MAP_CONTROLS.push(()=>S.nation?`<label class="mig-tog mfx-tog" title="Naval ensigns over Harbours, war flags at war, and the leader’s standard over the capital of each player who is online"><input type="checkbox" data-mp-opt="flags"${fvOn()?' checked':''}> Flags</label>`:'');
+function fvRedraw(){if(fvRT)return;fvRT=setTimeout(()=>{fvRT=0;try{redrawMaps();}catch(e){}},150);}
+function fvImg(n,k){
+  const fl=n&&n.flag;if(!fl||typeof fl!=='object')return null;let w=FV_W.get(fl);if(!w){w={};FV_W.set(fl,w);}
+  if(w[k]===undefined){let svg='';try{svg=fgVariantSVG(fl,n,k);}catch(e){svg='';}
+    if(!svg){w[k]=null;return null;}
+    const key=k+'|'+hash(svg)+'|'+svg.length;let e=FV_IMG.get(key);
+    if(!e){const [vw,vh]=fsVB(svg),W=k==='std'?64:96,H=Math.round(W*vh/vw);e={img:new Image(),ok:false,ar:vw/vh};FV_IMG.set(key,e);if(FV_IMG.size>FV_MAX)FV_IMG.delete(FV_IMG.keys().next().value);
+      e.img.onload=()=>{e.ok=true;fvRedraw();};e.img.onerror=()=>{e.bad=true;};
+      e.img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace('<svg ',`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" `));}
+    w[k]=e;}
+  const e=w[k];return e&&e.ok?e:null;
+}
+/* a flag on its pole: the foot of the pole at x, y; the flag h high, flying to the right from the top of the pole; moved
+   down clear of the names already lettered (boxes), as the capital's markers are, and its own room added to them */
+function fvFly(g,e,x,y,h,col,boxes){const w=h*e.ar;let top=y-h*1.9;
+  if(boxes){for(let k=0;k<5&&boxes.some(q=>q.x<x+w+2&&x-2<q.x+q.w&&q.y<y&&top-2<q.y+q.h);k++){y+=5;top+=5;}boxes.push({x:x-2,y:top-2,w:w+4,h:y-top+4});}
+  g.save();g.lineCap='round';g.strokeStyle=col.sheet;g.lineWidth=3.4;g.beginPath();g.moveTo(x,y);g.lineTo(x,top-1);g.stroke();
+  g.strokeStyle=col.ink;g.lineWidth=1.2;g.beginPath();g.moveTo(x,y);g.lineTo(x,top-1);g.stroke();
+  g.shadowColor='rgba(0,0,0,.4)';g.shadowBlur=2;g.shadowOffsetY=0.8;g.imageSmoothingQuality='high';g.drawImage(e.img,x+0.6,top,w,h);g.restore();
+  g.beginPath();g.arc(x,top-1,1.5,0,Math.PI*2);g.fillStyle=col.ink;g.fill();}
+function fvAtWar(id){
+  if(S.mode!=='world'||!WR||!WR.docs)return false;const k=WR.rev+'|'+Math.floor(Date.now()/60000);
+  if(fvWarMemo.k!==k){const v=new Set();for(const x of WR.docs.values())if(x&&x.st==='on'){v.add(x.a);v.add(x.d);}fvWarMemo={k,v};}
+  return fvWarMemo.v.has(id);
+}
+function fvOnl(){const t=Date.now();if(t-fvOnlAt<300000||S.mode!=='world')return;fvOnlAt=t;try{Promise.resolve(onlRefresh()).then(fvRedraw,()=>{});}catch(e){}}
+/* the masthead of a landing party's ship (drawn by lndShip, r its size) */
+function fvShip(g,x,y,r,n,hostile){try{if(!fvOn())return;const e=fvImg(n,hostile?'war':'naval');if(!e)return;const h=Math.max(4,r*0.6);
+  g.save();g.strokeStyle='#2a2a2a';g.lineWidth=1;g.beginPath();g.moveTo(x,y-r*1.3);g.lineTo(x,y-r*1.3-h*1.2);g.stroke();g.restore();
+  g.save();g.shadowColor='rgba(0,0,0,.4)';g.shadowBlur=1.5;g.drawImage(e.img,x+0.5,y-r*1.3-h*1.2,h*e.ar,h);g.restore();}catch(err){}}
+MAP_LAYERS.push({stage:'top',kinds:['main','visit'],draw:M=>{
+  if(!fvOn()||!M.T||!S.nation)return;const T=M.T,z=M.s*HEX_W;if(z<7)return;
+  const g=M.g,col=M.col,now=Date.now(),u=clamp(0.85+0.1*M.s,0.9,1.5),h=Math.round(8*u),B=M.boxes||[];fvOnl();FV_T.drawn=[];
+  /* the capitals: the war flag while the nation is at war, or else the standard while its player is online */
+  T.list.forEach((x,i)=>{if(!T.count[i]||x.npc||!x.n)return;const war=FV_T.war||fvAtWar(x.id);if(!war&&!FV_T.on&&!onlSeen(x,now))return;
+    const [px,py]=M.scr(x.cap);if(M.off(px,py))return;const e=fvImg(x.n,war?'war':'std');if(!e)return;
+    fvFly(g,e,px-9*u-h*e.ar,py+12*u,h,col,B);FV_T.drawn.push((war?'war':'std')+':'+x.id);});
+  /* sieges: the besieger's war flag on the ring round the capital */
+  if(S.mode==='world'&&WR&&WR.docs)for(const w of WR.docs.values()){if(!w||w.st!=='on')continue;let s=null;try{s=wrSiege(w.a,w.d,now);}catch(err){}if(s!==w)continue;
+    const di=T.byId[w.d],ai=T.byId[w.a];if(di===undefined||ai===undefined)continue;const [px,py]=M.scr(T.list[di].cap);if(M.off(px,py))continue;
+    const e=fvImg(T.list[ai].n,'war');if(!e)continue;const R=Math.max(18,M.s*HEX_R*1.6);fvFly(g,e,px+R*0.71,py-R*0.71+h,h,col,B);FV_T.drawn.push('siege:'+w.a);}
+  if(z<12)return;
+  /* land taken in war in the last day: the taker's war flag, a few to a front */
+  if(T.tk&&wr3On()){const D=wr3MapData(T),put=[];for(const c of D.fought){if(put.length>=24)break;if(put.some(q=>hexDist(q,c)<3))continue;const o=T.owner[c],x=T.list[o];if(!x||x.npc)continue;
+    const [px,py]=M.scr(c);if(M.off(px,py))continue;const e=fvImg(x.n,'war');if(!e)continue;put.push(c);fvFly(g,e,px,py+2*u,h*0.8,col,B);FV_T.drawn.push('taken:'+x.id);}}
+  if(z<16)return;
+  /* Harbours: the naval ensign over each city that has one (the capital flies its standard or war flag instead) */
+  let k=0;for(const x of T.list){if(x.npc||!x.n||k>=80)continue;for(const ct of cityList(x.n)){if(k>=80)break;if(ct.c===x.cap||!(ct.b||[]).some(b=>b.k==='harbour'&&b.d<=now))continue;
+    const [px,py]=M.scr(ct.c);if(M.off(px,py))continue;const e=fvImg(x.n,'naval');if(!e)break;k++;fvFly(g,e,px+5*u,py-4*u,h*0.75,col,B);FV_T.drawn.push('naval:'+x.id);}}
+}});
+
+/* in French (FR_UI) */
+for(const [k,v] of Object.entries({'Meaning':'Signification','What the flag means':'Ce que dit le drapeau','Say what your flag means':'Dites ce que signifie votre drapeau','Change':'Modifier',
+  'The flag as a whole':'Le drapeau tout entier','Our flag in a few words':'Notre drapeau en quelques mots','Nobody knows yet what your colours stand for':'Personne ne sait encore ce que disent vos couleurs','Say what they mean':'Dites ce qu’elles signifient',
+  'Say what each part of your flag stands for. Visitors read it beside your flag on your nation page, and each saved version keeps its own words.':'Dites ce que représente chaque partie de votre drapeau. Les visiteurs le lisent à côté de votre drapeau sur la page de votre nation, et chaque version enregistrée garde ses propres mots.',
+  'Share sizes':'Formats de partage','Discord avatar':'Avatar Discord','Phone wallpaper':'Fond d’écran de téléphone','Profile banner':'Bannière de profil','Emoji set':'Jeu d’émojis',
+  'Made to fit where people share them. The wallpaper and the banner carry edictumgame.com small in a corner.':'Faits pour les endroits où l’on partage. Le fond d’écran et la bannière portent edictumgame.com en petit dans un coin.',
+  'Flags':'Drapeaux','Bestiary Pack':'Pack Bestiaire'}))if(!(k in FR_UI))FR_UI[k]=v;
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.FG5={FG5_ART,FG5_NAMES,FG5_FREE,FG5_ACH,FG5_SHOP,fgVariantSVG,fgMeanParts,fgMeanList,fgMeanHero,fsSizeCanvas,fsZip,fsShareSize,fvImg,fvAtWar,fvOn,FV_T,emblems:()=>({...EMBLEMS}),drawEmb:id=>czEmblemSVG(id,50,50,40,'#000'),lostEmblems:()=>Object.getOwnPropertyNames(UNLOCKS).filter(id=>UNLOCKS[id]&&UNLOCKS[id].k==='emblem'&&!EMBLEMS[id]),unlock:id=>UNLOCKS[id]||null,ach:id=>{const A=ACH_BY_ID[id];return A?{u:A.u,n:A.n}:null;},achBy:u=>{const A=ACH_BY_U[u];return A?A.id:null;},blazon:k=>CZ_CHB[k],charge:(k,c,d,fl)=>czCharge(k,c||'#e8b730',d||'#5a3a00',fl),shopIds:()=>SHOP_IDS.beastpack.slice(),shopBeastPack:()=>shopBeastPack(S.nation),fgOpt};}catch(e){}
 /* ───────── income tax, round two (29 November 2026) ─────────
    A player asked how income tax could stand at 80% with the nation still standing, and said the decree was too small and
    too slow to keep up. Edicts raise tax about seven times as often as they cut it, and tax on its own touches only growth
@@ -119371,6 +119724,7 @@ visitView=(f=>function(now){
 })(visitView);
 /* the browser tests' window into it (EDICTUM_PROBE.WFZ) */
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.WFZ=()=>({WR_FZ_VIEWS,wrFrozenOf,wrFzId,wrFzWorldId,wrFzAt,wrFzHistPop,wrFzMine,wrFlIds,wrFlMark,wrFallenVisit,popNow,stockNow,growth,totalGrowth,gcDays,pdNow,syncInbox,mainView,visitView,rgnListHTML,findNation,allNations});}catch(e){}
+
 
 /* ───────── dormant decay (29 November 2026) ─────────
    A nation its founder stops playing now fades in stages (FADE, fadeClock and fadeStage in the dormant section; the

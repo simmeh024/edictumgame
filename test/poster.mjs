@@ -150,6 +150,10 @@ try {
   await d.page.evaluate(() => localStorage.removeItem('statehood.poster'));
   await d.page.click('.map-ctrl [data-act="poster-open"]');
   const light = c => !!c && c.every(v => v > 110);
+  /* its rivers too: the poster's palette, not the dark theme's (where a river crossed the sample, it failed now and then) */
+  const rc = await d.page.evaluate(() => { const R = window.__game.RVN(), cs = getComputedStyle(document.documentElement), C = k => cs.getPropertyValue(k).trim();
+    return { atlas: R.rvCols({ sea: '#b3cfd8', land: '#f3efd5', ink: '#12292a' }).b, page: R.rvCols({ sea: C('--sea'), land: C('--land'), ink: C('--ink') }).b, theme: C('--river-bank') }; });
+  check('dark theme: the Atlas poster draws its rivers in light colours, the page’s map in the theme’s', rc.atlas === '#6f98a6' && rc.page === rc.theme && rc.theme === '#0f2c33', rc);
   check('dark theme: the Atlas poster keeps its light paper and its light map', !!(await drawn(d.page)) && near(await pixel(d.page, 8, 8), [248, 251, 249]) && light(await pixel(d.page, 40, 172)) && light(await pixel(d.page, 560, 594)), [await pixel(d.page, 8, 8), await pixel(d.page, 40, 172), await pixel(d.page, 560, 594)]);
   await d.page.click('[data-act="pst-look"][data-v="night"]');
   check('dark theme: Night is the dark one', !!(await drawn(d.page)) && near(await pixel(d.page, 8, 8), [15, 28, 34]) && !light(await pixel(d.page, 40, 172)));
