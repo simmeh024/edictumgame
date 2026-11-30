@@ -130,7 +130,8 @@ check('the sections the page finds (its folds) are the same as when every sectio
 /* scrolled down without passing the sections above (so the browser never laid them out), then away and back */
 const H = await G(() => document.documentElement.scrollHeight);
 const at = async () => G(() => { const e = document.elementFromPoint(195, 420); const s = e && e.closest('.main .wrap>*'); return s ? [...s.parentElement.children].indexOf(s) + ':' + Math.round(s.getBoundingClientRect().top) : null; });
-await G(() => window.scrollTo(0, 4200)); await sleep(500);
+/* well down the page, not at its foot (the Nation page's Overview tab is shorter than the whole page was) */
+await G(() => window.scrollTo(0, Math.min(4200, Math.round((document.documentElement.scrollHeight - innerHeight) * 0.6)))); await sleep(500);
 const here = await at(), yHere = await G(() => Math.round(window.scrollY));
 await go('issues'); await go('nation'); await sleep(600);
 const back = await at(), yBack = await G(() => Math.round(window.scrollY));
