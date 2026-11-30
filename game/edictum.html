@@ -11568,6 +11568,10 @@ span.rs-card{cursor:default}
 .lnd-threat{margin:10px 0;padding:10px 12px;border:1px solid var(--down);border-radius:8px;background:var(--sheet)}
 .lnd-digs{flex-wrap:wrap;gap:6px;margin:6px 0}
 .lnd-pn{margin-top:12px;padding-top:10px;border-top:1px solid var(--rule)}
+.lnd-gw{color:var(--ink-3)}
+.lnd-rt-b{display:inline-block;margin-top:2px;font-size:12.5px}
+.lnd-wn{margin:8px 0;padding:8px 10px;border-left:3px solid var(--down);background:var(--sheet);font-size:13.5px;line-height:1.45}
+.lnd-blk p:last-child{font-size:13.5px;line-height:1.45}
 .edict-lnd{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;font-size:11.5px;font-weight:650;background:#d9e8f0;color:#1d4a63}
 .lg-lnd{display:inline-block;width:16px;height:10px;margin-right:5px;vertical-align:-1px}
 .lg-lnd-lane{border-top:2px dashed currentColor;opacity:.7;height:0;margin-top:4px}
@@ -114888,7 +114892,10 @@ const LND_RULES={
   far:[[40,0.7],[16,0.85]],
   hReach:30,hMin:12*HOUR_MS,hMax:24*HOUR_MS,hWin:DAY,hHex:2,hDef:1.5,hCost:{timber:40,food:40,goods:30,iron:30,oil:20},
   bdf:[{n:'Stakes and trenches',m:1.3,cost:{timber:40,goods:20}},{n:'Guns on the shore',m:1.6,cost:{timber:60,goods:30,iron:40,oil:20}},{n:'A full shore battery',m:2,cost:{timber:80,goods:50,iron:90,oil:50}}],
-  bat:6,away:14*DAY,keep:12
+  bat:6,away:14*DAY,keep:12,
+  /* a colony's type changed (lndRetype): at most once in gap, for a price by its size; a new Garrison's troops take wait
+     to arrive before the army attacks from it */
+  re:{wait:DAY,gap:7*DAY,g:{iron:[30,0.1],oil:[15,0.05]},s:{food:[25,0.1],goods:[10,0.05]},t:{goods:[20,0.1],timber:[10,0.05]}}
 };
 const LND_AB='~abandoned',LND_TY={t:'Trading Post',s:'Settlement',g:'Garrison'};
 const LND_TY_D={t:`goods +${Math.round(LND_RULES.post.goods*100)}% at home; never a base for an attack`,s:`its hexes grow ${Math.round(LND_RULES.set.food*100)}% more food, and it costs a quarter less to keep`,g:'the only colony your army attacks from; it also costs iron and oil'};
@@ -114912,11 +114919,13 @@ function lndCleanV(e){
   return o;
 }
 /* a colony: id (its voyage's), the landing hex c, landed t, type ty, harbour h, sea distance d, name nm; sh: short of
-   food or goods since; rl: hexes it has lost for it; pv: its province was tried; hs: won in a hostile landing */
+   food or goods since; rl: hexes it has lost for it; pv: its province was tried; hs: won in a hostile landing; rt: when
+   its type was last changed; gw: a Garrison made so at rt, whose troops arrive then */
 function lndCleanC(e){
   if(!e||typeof e!=='object'||typeof e.id!=='string'||!/^[\w-]{1,24}$/.test(e.id)||!lndCell(e.c)||!(e.t>0))return null;
   const o={id:e.id,c:e.c,t:e.t,ty:LND_TY[e.ty]?e.ty:'t',h:lndCell(e.h)?e.h:e.c,d:clamp(Math.round(+e.d)||1,1,LND_RULES.max+5),nm:lndStr(e.nm,30)};
   if(e.sh>0)o.sh=e.sh;if(Number.isInteger(e.rl)&&e.rl>0)o.rl=Math.min(e.rl,999);if(e.pv===1)o.pv=1;if(e.hs===1)o.hs=1;
+  if(Number.isFinite(e.rt)&&e.rt>=e.t){o.rt=e.rt;if(o.ty==='g'&&Number.isFinite(e.gw)&&e.gw>=e.rt&&e.gw-e.rt<=LND_RULES.re.wait+60000)o.gw=e.gw;}
   return o;
 }
 NORM_HOOKS.push((n,d)=>{
@@ -114929,18 +114938,22 @@ NORM_HOOKS.push((n,d)=>{
 });
 function lndBump(n,k){try{dsBump(n,k);}catch(e){}}
 
-/* ── where a colony is: the nation's own land joined to its landing hex, apart from the land joined to the capital ── */
+/* ── where a colony is: the nation's own land joined to its landing hex, apart from the land joined to the capital. A
+   patch of land that holds a colony's own landing hex is that colony's, though an older colony landed within
+   LND_RULES.colReach of it (30 November 2026: a Garrison beachhead near a Trading Post went down as the Trading Post's
+   land, "lost", and the army could not attack from it) ── */
 let lndGeoMemo=new WeakMap();
 function lndGeo(T,i){
   const x=T&&T.list[i],n=x&&x.n,cs=lndCols(n);if(!cs.length)return null;
   let m=lndGeoMemo.get(T);if(!m){m=new Map();lndGeoMemo.set(T,m);}
-  const key=i+'|'+cs.map(C=>C.id+C.c+C.ty).join(',');const hit=m.get(i);if(hit&&hit.key===key)return hit.v;
+  const key=i+'|'+cs.map(C=>C.id+C.c+C.ty+(C.rt||'')+(C.gw||'')).join(',');const hit=m.get(i);if(hit&&hit.key===key)return hit.v;
   const P=landPatches(T,i),home=P.get(x.cap),cols=[],byCell=new Map();
   const cities=(x.npc?[]:cityList(n)).filter(c=>c&&lndCell(c.c));
+  const own=new Map();cs.forEach((C,k)=>{if(T.owner[C.c]!==i)return;const p=P.get(C.c);if(p!==undefined&&p!==home&&!own.has(p))own.set(p,k);});
   cs.forEach((C,k)=>{
     const ps=new Set();for(const [c] of ringCells(C.c,LND_RULES.colReach))if(T.owner[c]===i){const p=P.get(c);if(p!==undefined)ps.add(p);}
     const joined=home!==undefined&&ps.has(home);if(joined)ps.clear();
-    const cells=[];if(ps.size)for(const [c,p] of P)if(ps.has(p)&&!byCell.has(c)){cells.push(c);byCell.set(c,k);}
+    const cells=[];if(ps.size)for(const [c,p] of P)if(ps.has(p)&&!byCell.has(c)&&(!own.has(p)||own.get(p)===k)){cells.push(c);byCell.set(c,k);}
     const set=new Set(cells),city=cities.find(ct=>set.has(ct.c))||null;
     cols.push({col:C,k,cells,joined,city,lost:!joined&&!cells.length});
   });
@@ -115272,20 +115285,119 @@ function lndSourceCol(T,i,cell,G){
   for(const [c,d] of ringCells(cell,4)){if(T.owner[c]!==i)continue;const k=G.byCell.get(c);if(k===undefined){home=true;break;}if(d<bd){bd=d;best=G.cols[k];}}
   return home?null:best;
 }
-let lndFrMemo={r:null,k:'',v:null};
+/* a colony the army attacks from: a Garrison whose troops have come (one made a Garrison waits LND_RULES.re.wait) */
+function lndBase(C,now){return !!C&&C.ty==='g'&&!(C.gw>(now||Date.now()));}
+/* lndFrBl: the enemy hexes the last frontier() of T left out because they lie in reach of a colony the army does not
+   attack from, each with that colony (the war panels say why: lndColBlock) */
+let lndFrMemo={r:null,k:'',v:null,bl:null},lndFrBl={T:null,bl:new Map()};
 frontier=(f=>function(T){
-  const res=f.apply(this,arguments);
+  const res=f.apply(this,arguments);lndFrBl={T,bl:new Map()};
   try{const n=S.nation;if(!n||(!lndCols(n).length&&!lndList(n).length))return res;
     const mi=T.byId[myId()];if(mi===undefined)return res;const now=Date.now(),vs=lndActiveH(n,now),G=lndCols(n).length?lndGeo(T,mi):null;
-    const blocks=G&&lndActive(G).some(K=>K.col.ty!=='g');if(!vs.length&&!blocks)return res;
-    const k=vs.map(v=>v.id).join(',')+'|'+(G?G.cols.map(K=>K.col.ty+K.cells.length).join(','):'')+'|'+Math.floor(now/60000);
-    if(lndFrMemo.r===res&&lndFrMemo.k===k)return lndFrMemo.v;
-    const out=new Map(res);
-    if(blocks)for(const c of res.keys()){if(res.get(c).cap)continue;const K=lndSourceCol(T,mi,c,G);if(K&&K.col.ty!=='g')out.delete(c);}
-    for(const v of vs)for(const c of v.cl){const o=T.owner[c];if(o<0||o===mi||T.isCap[c]||!T.list[o]||T.list[o].id!==v.w)continue;out.set(c,{gap:0,amph:true,ld:v.id});}
-    lndFrMemo={r:res,k,v:out};return out;
+    const blocks=G&&lndActive(G).some(K=>!lndBase(K.col,now));if(!vs.length&&!blocks)return res;
+    const k=vs.map(v=>v.id).join(',')+'|'+(G?G.cols.map(K=>K.col.ty+(lndBase(K.col,now)?'+':'')+K.cells.length).join(','):'')+'|'+Math.floor(now/60000);
+    if(lndFrMemo.r===res&&lndFrMemo.k===k){lndFrBl={T,bl:lndFrMemo.bl};return lndFrMemo.v;}
+    const out=new Map(res),bl=new Map();
+    if(blocks)for(const c of res.keys()){if(res.get(c).cap)continue;const K=lndSourceCol(T,mi,c,G);if(K&&!lndBase(K.col,now)){out.delete(c);bl.set(c,K);}}
+    for(const v of vs)for(const c of v.cl){const o=T.owner[c];if(o<0||o===mi||T.isCap[c]||!T.list[o]||T.list[o].id!==v.w)continue;out.set(c,{gap:0,amph:true,ld:v.id});bl.delete(c);}
+    lndFrMemo={r:res,k,v:out,bl};lndFrBl={T,bl};return out;
   }catch(e){return res;}
 })(frontier);
+/* nation id's hexes the army would reach but for a colony it does not attack from: {cells, cols} (the colonies, those
+   nearest first), or null */
+function lndColBlock(T,id){
+  try{frontier(T);}catch(e){return null;}
+  const bi=T.byId[id];if(lndFrBl.T!==T||!lndFrBl.bl.size||bi===undefined)return null;
+  const cells=[],cols=[];for(const [c,K] of lndFrBl.bl)if(T.owner[c]===bi){cells.push(c);if(!cols.includes(K))cols.push(K);}
+  return cells.length?{cells,cols}:null;
+}
+/* before a war on id: the colonies the army could reach its land from, when every one of them is a colony it does not
+   attack from and no homeland or Garrison land lies as near ({cols}), or null (the frontier's hop is three hexes;
+   four here, as lndSourceCol looks) */
+function lndWarPreview(T,id){
+  const mi=T.byId[myId()],ei=T.byId[id];if(mi===undefined||ei===undefined)return null;
+  const G=lndGeo(T,mi),now=Date.now();if(!G||!lndActive(G).some(K=>!lndBase(K.col,now)))return null;
+  const cols=[];
+  for(let c=0;c<MAP.N;c++){if(T.owner[c]!==ei||T.isCap[c])continue;
+    let near=false;for(const [v] of ringCells(c,4))if(T.owner[v]===mi){near=true;break;}if(!near)continue;
+    const K=lndSourceCol(T,mi,c,G);if(!K||lndBase(K.col,now))return null;if(!cols.includes(K))cols.push(K);}
+  return cols.length?{cells:[],cols}:null;
+}
+/* why the army cannot attack nation nm from a colony, as HTML with the way out: make the colony a Garrison */
+function lndBlockHTML(b,nm,verb){
+  const C=b.cols[0].col,now=Date.now(),cn=esc(C.nm||'a colony'),more=b.cols.length>1?` (and ${b.cols.length===2?'another colony':(b.cols.length-1)+' other colonies'} besides)`:'';
+  if(C.ty==='g'&&C.gw>now)return `Your land beside ${esc(nm)} is ${cn}${more}, a new Garrison: its troops arrive ${esc(fmtTime(C.gw)+dayTail(C.gw,now))}, and from then your army can attack from it.`;
+  const way=lndRtNext(C)>now?`${cn} changed its type ${esc(fmtTime(C.rt))}; a colony changes it at most once a week, so it can be made a Garrison from ${esc(fmtTime(lndRtNext(C))+dayTail(lndRtNext(C),now))}.`:`Make ${cn} a Garrison and its troops can attack from ${Math.round(LND_RULES.re.wait/HOUR_MS)} hours later. <button type="button" class="linkish" data-act="lnd-rt" data-id="${esc(C.id)}" data-ty="g">Make it a Garrison</button>`;
+  return `Your land beside ${esc(nm)} is ${cn}${more}, a ${esc(LND_TY[C.ty])} colony, and your army attacks only from the homeland or a Garrison colony: ${verb||'none of their hexes are within reach from there'}. ${way}`;
+}
+/* the war's panels say so where a colony is the reason no hex is in reach: the nation's war box (also before a war is
+   declared), the army's note, and an enemy hex chosen on the map */
+warControls=(f=>function(x){
+  let h=f.apply(this,arguments);
+  try{if(!x||x.me||!S.nation||!h)return h;const T=territory();
+    if(h.includes(OUT_OF_REACH)){const b=lndColBlock(T,x.id);if(b)h=h.replace(OUT_OF_REACH,lndBlockHTML(b,x.n.name));}
+    else if(S.confirmWar===x.id&&h.includes('data-act="war-declare"')){const b=lndWarPreview(T,x.id);
+      if(b)h=h.replace(/<div class="row"><button class="btn danger solid" data-act="war-declare"/,m=>`<p class="lnd-wn">${lndBlockHTML(b,x.n.name,'declared now, the war could not reach their land from there')}</p>`+m);}
+  }catch(e){}
+  return h;
+})(warControls);
+armyBlock=(f=>function(T,mi){
+  let h=f.apply(this,arguments);
+  try{if(h&&h.includes(OUT_OF_REACH))for(const x of enemies()){const b=lndColBlock(T,x.id);if(b){h=h.replace(OUT_OF_REACH,lndBlockHTML(b,x.n.name));break;}}}catch(e){}
+  return h;
+})(armyBlock);
+MAP_PANEL.push(ctx=>{
+  if(ctx.cell==null||ctx.cell<0||!S.nation)return '';
+  try{const T=territory(),o=T.owner[ctx.cell];if(o<0||o===T.byId[myId()])return '';frontier(T);const K=lndFrBl.T===T&&lndFrBl.bl.get(ctx.cell);if(!K)return '';
+    return `<div class="lnd-pn lnd-blk"><p class="eyebrow">Not from a ${esc(LND_TY[K.col.ty]||'colony')}</p><p>${lndBlockHTML({cols:[K]},T.list[o].n.name,'this hex cannot be attacked from there')}</p></div>`;}catch(e){return '';}
+});
+
+/* ── a colony's type changed: at most once a week, for a price by its size. Made a Garrison, its troops take a day to
+   come before the army attacks from it; it pays a Garrison's iron and oil from the start ── */
+function lndRtNext(C){return C&&C.rt>0?C.rt+LND_RULES.re.gap:0;}
+function lndRtCost(K,ty){const R=LND_RULES.re[ty],o={};if(!R)return o;const h=K.cells.length;for(const [r,[a,b]] of Object.entries(R))o[r]=Math.round(a+b*h);return o;}
+/* why colony K cannot be made a ty now, or '' */
+function lndRtWhy(K,ty,now){
+  if(!K||K.joined||K.lost)return 'That colony is no longer a colony.';
+  if(!LND_TY[ty])return 'Choose a kind of colony.';if(ty===K.col.ty)return `${K.col.nm||'The colony'} is a ${LND_TY[ty]} already.`;
+  const nx=lndRtNext(K.col);if(nx>now)return `${K.col.nm||'The colony'} changed its type ${fmtTime(K.col.rt)}; a colony changes it at most once a week, so next from ${fmtTime(nx)}${dayTail(nx,now)}.`;
+  return '';
+}
+function lndRetype(id,ty){
+  if(!S.nation||OBS||S.lndBusy)return;const now=Date.now(),T=territory(),mi=T.byId[myId()];if(mi===undefined)return;
+  const G=lndGeo(T,mi),K=G&&G.cols.find(K=>K.col.id===id),why=lndRtWhy(K,ty,now);
+  if(why){S.lndMsg=why;updateMapPanel();toast(why);return;}
+  const C=K.col,nm=C.nm||'The colony',cost=lndRtCost(K,ty),st=stockNow(S.nation,now),miss=lacking(cost,st);
+  if(miss.length){S.lndMsg=`Making ${nm} a ${LND_TY[ty]} costs ${costText(cost)}. You need ${list(miss)} more.`;updateMapPanel();toast(S.lndMsg);return;}
+  const n=clone(S.nation);for(const r of RES)st[r]-=cost[r]||0;n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
+  n.cln=lndCols(n).map(x=>{if(x.id!==id)return x;const y={...x,ty,rt:now};delete y.gw;if(ty==='g')y.gw=now+LND_RULES.re.wait;return y;});
+  n.log.unshift({t:now,k:'lndrt',a:lndStr(nm,30),b:ty,fx:landName(C.c),c:C.c});n.log=n.log.slice(0,60);
+  S.lndRt=null;S.lndMsg='';commit(n);render();
+  toast(ty==='g'?`${nm} is a Garrison now. Its troops arrive ${fmtTime(now+LND_RULES.re.wait)}${dayTail(now+LND_RULES.re.wait,now)}; from then your army can attack from it.`:`${nm} is a ${LND_TY[ty]} now.`);
+}
+/* the form, in the Landing parties tool, for the colony S.lndRt */
+function lndRtForm(G,now){
+  const K=G&&G.cols.find(K=>K.col.id===S.lndRt);if(!K||K.joined||K.lost){S.lndRt=null;return '';}
+  const C=K.col,cn=esc(C.nm||'This colony'),nx=lndRtNext(C),upT=o=>Object.entries(o).filter(([,v])=>v>=0.05).map(([r,v])=>fmt1(v)+' '+r).join(', ');
+  let body;
+  if(nx>now)body=`<p>${cn} changed its type ${esc(fmtTime(C.rt))}. A colony changes its type at most once a week: again from ${esc(fmtTime(nx)+dayTail(nx,now))}.</p><div class="row"><button type="button" class="linkish" data-act="lnd-rt-x">Close</button></div>`;
+  else{const tys=Object.keys(LND_TY).filter(k=>k!==C.ty),ty=tys.includes(S.lndRtTy)?S.lndRtTy:tys.includes('g')?'g':tys[0];
+    const cost=lndRtCost(K,ty),then=lndUpkeepOf({...K,col:{...C,ty}}),at=now+LND_RULES.re.wait;
+    body=`<fieldset class="lnd-tys"><legend>Make it</legend>${tys.map(k=>`<label class="lnd-ty"><input type="radio" name="lnd-rt-ty" data-lndrt value="${k}"${k===ty?' checked':''}> <b>${esc(LND_TY[k])}</b> <span class="hint">${esc(LND_TY_D[k])}</span></label>`).join('')}</fieldset>
+      <ul class="lnd-facts"><li>Costs ${esc(costText(cost))}.</li><li>Keeping it then costs ${esc(upT(then))} a day (${esc(upT(lndUpkeepOf(K)))} now).</li>${ty==='g'?`<li>Its troops take ${Math.round(LND_RULES.re.wait/HOUR_MS)} hours to arrive: your army can attack from ${cn} from ${esc(fmtTime(at)+dayTail(at,now))}.</li>`:C.ty==='g'?`<li>Your army will no longer attack from ${cn}.</li>`:''}<li>A colony changes its type at most once a week.</li></ul>
+      <div class="row"><button type="button" class="btn" data-act="lnd-rt-go" data-id="${esc(C.id)}" data-ty="${ty}"${S.lndBusy?' disabled':''}>Make it a ${esc(LND_TY[ty])}</button><button type="button" class="linkish" data-act="lnd-rt-x">Cancel</button></div>`;}
+  return `<div class="lnd-plan lnd-rt" id="lnd-rt"><p class="eyebrow">Change a colony’s type</p><p><b>${cn}</b>, ${K.cells.length} ${K.cells.length===1?'hex':'hexes'}, is a ${esc(LND_TY[C.ty])}: ${esc(LND_TY_D[C.ty])}.</p>${body}</div>`;
+}
+/* open that form: the Map, its Landing parties tool, the colony in view */
+function lndRtOpen(id,ty){
+  const C=lndCols(S.nation).find(x=>x.id===id);if(!C)return;
+  S.lndRt=id;S.lndRtTy=LND_TY[ty]?ty:'';S.lndSel=null;S.lndMsg='';S.mapTarget=null;S.mpMode='land';S.mprView='';S.mprTab='hex';
+  try{mprSet('mode','land');mprSet('view','');}catch(e){}
+  try{centerMain(C.c,NEAR_Z);}catch(e){}
+  if(S.view==='map')render();else go('map');
+  try{mapxSheet(true);}catch(e){}
+  try{requestAnimationFrame(()=>{const el=document.getElementById('lnd-rt');if(el&&el.scrollIntoView)el.scrollIntoView({block:'nearest'});});}catch(e){}
+}
 /* the hostile landing (of nation A's) that an attack on cell belongs to */
 function lndLandingAt(A,B,cell,now){return lndList(A&&A.n).find(v=>v.k==='h'&&v.st==='sea'&&v.w===B.id&&v.cl.includes(cell)&&now>=v.a&&now<v.a+LND_RULES.hWin)||null;}
 function lndBdfLv(n,id){const b=n&&n.bdf&&n.bdf[id];return b&&Date.now()-b.t<5*DAY?clamp(b.lv|0,0,LND_RULES.bdf.length):0;}
@@ -115351,7 +115463,7 @@ function lndThreatCard(t,now){
     <div class="row"><button type="button" class="linkish" data-act="lnd-see" data-c="${v.c}">Show it on the map</button></div></div>`;
 }
 NOTIF_SOURCES.push((n,now)=>{try{return lndThreats(now).map(({x,v})=>({t:v.s,k:'lndh',kl:'War office',txt:`${x.n.name} is sending a landing party to your coast ${placePhrase(v.c)}: it comes ashore ${v.a>now?'in '+fmtDur(v.a-now):'now'}. Dig in on the beaches.`,go:'map'}));}catch(e){return [];}});
-Object.assign(NOTIF_K,{lndh:'War office',lnds:'Colonies',lndp:'Colonies',lndw:'War office',lndf:'War office',lndb:'War office',lndr:'War office',lndt:'Colonies',lndx:'Colonies',lndsh:'Colonies',lndbd:'War office'});
+Object.assign(NOTIF_K,{lndh:'War office',lnds:'Colonies',lndp:'Colonies',lndw:'War office',lndf:'War office',lndb:'War office',lndr:'War office',lndt:'Colonies',lndx:'Colonies',lndsh:'Colonies',lndbd:'War office',lndrt:'Colonies'});
 warNotice=(f=>function(){
   let pre='';try{const now=Date.now(),th=lndThreats(now);if(th.length){const t=th[0];pre=`<div class="notice war lnd-n" role="alert"><p><b>${t.v.a>now?'A landing is coming.':'A landing is ashore.'}</b> ${esc(t.x.n.name)} ${t.v.a>now?`lands ${esc(placePhrase(t.v.c))} in ${esc(fmtDur(t.v.a-now))}`:`has troops on your beaches ${esc(placePhrase(t.v.c))}`}. <button type="button" class="linkish" data-act="lnd-see" data-c="${t.v.c}">Dig in on the beaches</button></p></div>`;}}catch(e){}
   return pre+f.apply(this,arguments);
@@ -115369,7 +115481,9 @@ function lndColRow(K,now){
   const C=K.col,o=lndUpkeepOf(K),up=Object.entries(o).filter(([,v])=>v>=0.05).map(([r,v])=>fmt1(v)+' '+r).join(', ');
   const st=K.joined?'joined to the homeland':K.lost?'lost':`${K.cells.length} ${K.cells.length===1?'hex':'hexes'}${K.city?`, with ${esc(cityLabel(S.nation,K.city))}`:', no city yet'}`;
   const warn=C.sh&&!K.joined&&!K.lost?`<span class="lnd-warn">Short of food or goods since ${esc(fmtTime(C.sh))}: ${now-C.sh<LND_RULES.short?`the colony starts to shrink in ${esc(fmtDur(C.sh+LND_RULES.short-now))}`:'it loses a hex a day'}.</span>`:'';
-  return `<li class="lnd-col"><button type="button" class="linkish" data-act="lnd-see" data-c="${C.c}"><b>${esc(C.nm||'A colony')}</b></button> · ${esc(LND_TY[C.ty])} · ${st}<br><span class="hint">${esc(landName(C.c))}, ${C.d} hexes by sea${!K.joined&&!K.lost?` · keeps ${esc(up)} a day`:''}</span>${warn}</li>`;
+  const gw=C.ty==='g'&&C.gw>now?` <span class="lnd-gw">(troops arrive ${esc(fmtTime(C.gw)+dayTail(C.gw,now))})</span>`:'';
+  const rt=!K.joined&&!K.lost&&!OBS?` <button type="button" class="linkish lnd-rt-b" data-act="lnd-rt" data-id="${esc(C.id)}">Change its type</button>`:'';
+  return `<li class="lnd-col"><button type="button" class="linkish" data-act="lnd-see" data-c="${C.c}"><b>${esc(C.nm||'A colony')}</b></button> · ${esc(LND_TY[C.ty])}${gw} · ${st}<br><span class="hint">${esc(landName(C.c))}, ${C.d} hexes by sea${!K.joined&&!K.lost?` · keeps ${esc(up)} a day`:''}</span>${rt}${warn}</li>`;
 }
 function lndVoyRow(v,now){
   const to=v.k==='h'?`a landing on ${esc(v.wn||'the enemy')} ${esc(placePhrase(v.c))}`:`${esc(v.nm||'a colony')}, ${esc(placePhrase(v.c))}${v.ab?' (an abandoned coast)':''}`;
@@ -115386,6 +115500,7 @@ function lndPanelHTML(T){
   else h+=`<p class="hint">${who.isle?'Your capital stands on an island':who.boxed?'Your nation has hardly any free land left to claim':'Your nation is large'}: it may plant colonies across the sea.</p>`;
   const cs=G?G.cols.filter(K=>!K.lost||now-K.col.t<14*DAY):[];
   if(cs.length)h+=`<ul class="lnd-list">${cs.map(K=>lndColRow(K,now)).join('')}</ul>`;
+  if(S.lndRt)h+=lndRtForm(G,now);
   if(sea.length)h+=`<ul class="lnd-list">${sea.map(v=>lndVoyRow(v,now)).join('')}</ul>`;
   if(S.lndMsg)h+=`<div class="mp-alert" role="alert"><p>${esc(S.lndMsg)}</p><button class="linkish" data-act="lnd-msg-x" aria-label="Dismiss">×</button></div>`;
   const c=S.lndSel;
@@ -115414,7 +115529,9 @@ MAP_PANEL_TOP.push(()=>{if(!S.nation)return '';try{const now=Date.now();return l
 MAP_PANEL.push(ctx=>{
   if(ctx.cell==null)return '';try{const T=territory(),o=T.owner[ctx.cell];if(o<0)return '';const x=T.list[o];if(!lndCols(x.n).length)return '';
     const G=lndGeo(T,o),k=G&&G.byCell.get(ctx.cell);if(k===undefined)return '';const K=G.cols[k];
-    return `<div class="lnd-pn"><p class="eyebrow">A colony</p><p><b>${esc(K.col.nm||'A colony')}</b>, ${esc(LND_TY[K.col.ty])} of ${esc(x.n.name)}: ${K.cells.length} ${K.cells.length===1?'hex':'hexes'}, ${K.col.d} hexes across the sea from home.</p></div>`;}catch(e){return '';}
+    const now=Date.now(),gw=K.col.ty==='g'&&K.col.gw>now?` Its garrison’s troops arrive ${esc(fmtTime(K.col.gw)+dayTail(K.col.gw,now))}.`:'';
+    const rt=x.me&&!OBS?`<div class="row"><button type="button" class="linkish" data-act="lnd-rt" data-id="${esc(K.col.id)}">Change its type</button></div>`:'';
+    return `<div class="lnd-pn"><p class="eyebrow">A colony</p><p><b>${esc(K.col.nm||'A colony')}</b>, ${esc(LND_TY[K.col.ty])} of ${esc(x.n.name)}: ${K.cells.length} ${K.cells.length===1?'hex':'hexes'}, ${K.col.d} hexes across the sea from home.${gw}</p>${rt}</div>`;}catch(e){return '';}
 });
 MAP_CLICK.push(ctx=>{
   if(S.mpMode!=='land'||ctx.kind!=='main'||ctx.cell==null||ctx.cell<0)return false;
@@ -115456,11 +115573,15 @@ document.addEventListener('click',e=>{
   if(a==='lnd-cancel'){S.lndSel=null;S.lndMsg='';updateMapPanel();redrawMaps();return;}
   if(a==='lnd-msg-x'){S.lndMsg='';updateMapPanel();return;}
   if(a==='lnd-dig'){lndDigIn(b.dataset.id,+b.dataset.lv);return;}
+  if(a==='lnd-rt'){e.preventDefault();lndRtOpen(b.dataset.id,b.dataset.ty);return;}
+  if(a==='lnd-rt-go'){lndRetype(b.dataset.id,b.dataset.ty);return;}
+  if(a==='lnd-rt-x'){S.lndRt=null;S.lndMsg='';updateMapPanel();return;}
   if(a==='lnd-see'){const c=+b.dataset.c;if(lndCell(c)){try{centerMain(c,NEAR_Z);}catch(err){}S.mapCell=c;}go('map');return;}
 });
 document.addEventListener('change',e=>{const el=e.target;if(!el||!el.dataset)return;
   if('lndmap' in el.dataset){setMapOpt('colonies',!!el.checked);return;}
-  if('lndty' in el.dataset&&LND_TY[el.value]){S.lndTy=el.value;updateMapPanel();}});
+  if('lndty' in el.dataset&&LND_TY[el.value]){S.lndTy=el.value;updateMapPanel();}
+  if('lndrt' in el.dataset&&LND_TY[el.value]){S.lndRtTy=el.value;updateMapPanel();}});
 document.addEventListener('input',e=>{const el=e.target;if(el&&el.dataset&&'lndNm' in el.dataset)S.lndNm=el.value;});
 /* each tick: the boats, the colonies' stores and the beaches; at most every few seconds */
 tick=(f=>function(){
@@ -115553,6 +115674,7 @@ logLine=(f=>function(l,n,id){
       case 'lndb':return `The landing party for ${fx} turned back when the war with ${b} ended.`;
       case 'lndr':return `A landing from ${b} at ${fx} was driven back into the sea.`;
       case 'lndbd':return `Beach defences went up at ${fx} against a landing from ${b}.`;
+      case 'lndrt':return `${a||'A colony'} became a ${esc(ty.toLowerCase())}.`;
       case 'lndsh':return `${a||'A colony'} ran short of food or goods.`;
       case 'lndx':return `${a||'A colony'} lost ${l.b==='1'?'a hex':b+' hexes'} for want of food and goods.`;}}
   return f.apply(this,arguments);
@@ -115571,7 +115693,7 @@ achDef('war','lnd-held','s','Repelled a Landing','See a hostile landing on your 
 
 /* ── How to play ── */
 HELP_EXT.push({k:'landing',t:'Landing parties and colonies',body:n=>`<p>A nation that cannot grow over land (its capital on an island of up to ${LND_RULES.isle.toLocaleString('en-US')} hexes, or fewer than ${LND_RULES.box} free hexes left to claim) or a large one (${LND_RULES.big} hexes or more) can send a <b>landing party</b> across the sea from a finished Harbour, with the Map's <b>Landing parties</b> tool. A Harbour's boats sail ${LND_RULES.reach} hexes of open water, ${LND_RULES.ug} more for each upgrade (${LND_RULES.t2} for a Grand Port), ${LND_RULES.navy} more with a navy and a few more with sea-going research, up to ${LND_RULES.max}. They sail ${LND_RULES.minPer} minutes a hex and claim up to ${LND_RULES.beach} hexes of free coast when they land, a land credit each.</p>
-<p>A <b>colony</b> claims onward within ${LND_RULES.colReach} hexes of where it landed, and from any city you found there. Each colony that grows a city opens the next, up to ${LND_RULES.slots}. Choose its kind when it sails: a <b>Trading Post</b> (${LND_TY_D.t}), a <b>Settlement</b> (${LND_TY_D.s}) or a <b>Garrison</b> (${LND_TY_D.g}). Every colony costs food and goods a day, more the larger and the further away it is; a nation out of food or goods for three days starts to lose its colonies' outer hexes, one a day. An attack from a colony is ${Math.round((1-LND_RULES.far[1][1])*100)}% weaker beyond ${LND_RULES.far[1][0]} hexes of sea, ${Math.round((1-LND_RULES.far[0][1])*100)}% beyond ${LND_RULES.far[0][0]}.</p>
+<p>A <b>colony</b> claims onward within ${LND_RULES.colReach} hexes of where it landed, and from any city you found there. Each colony that grows a city opens the next, up to ${LND_RULES.slots}. Choose its kind when it sails: a <b>Trading Post</b> (${LND_TY_D.t}), a <b>Settlement</b> (${LND_TY_D.s}) or a <b>Garrison</b> (${LND_TY_D.g}). A colony may change its kind once a week, for materials by its size (<b>Change its type</b>, in the Landing parties tool); a new Garrison’s troops take ${Math.round(LND_RULES.re.wait/HOUR_MS)} hours to arrive before your army attacks from it. Every colony costs food and goods a day, more the larger and the further away it is; a nation out of food or goods for three days starts to lose its colonies' outer hexes, one a day. An attack from a colony is ${Math.round((1-LND_RULES.far[1][1])*100)}% weaker beyond ${LND_RULES.far[1][0]} hexes of sea, ${Math.round((1-LND_RULES.far[0][1])*100)}% beyond ${LND_RULES.far[0][0]}.</p>
 <p>A coast whose nation has not been played for ${Math.round(LND_RULES.away/DAY)} days takes a peaceful landing too. In a war of conquest a <b>hostile landing</b> sails up to ${LND_RULES.hReach} hexes for an enemy coast. The enemy is warned at once and the boats land 12 to 24 hours later, with a day to take up to ${LND_RULES.hHex} hexes; the defenders hold the beaches ${Math.round((LND_RULES.hDef-1)*100)}% the stronger, more behind beach defences, and land taken counts twice towards the 16 hexes a day. A <b>Shore Battery</b> keeps hostile landings ${LND_RULES.bat} hexes off its city's coast.</p>
 <p>Harbours also claim free shores across the water: up to 16 hexes, 20 with the Blue-Water Navy law.</p>`});
 
@@ -115585,7 +115707,7 @@ stDeep=(f=>function(M){return f.apply(this,arguments)+stLanding(M);})(stDeep);
 
 /* the browser tests' window into landings (EDICTUM_PROBE.lnd) */
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.lnd={RULES:LND_RULES,TY:LND_TY,ISSUES:LND_ISSUES,AB:LND_AB,geo:(T,i)=>lndGeo(T,i),who:(T,i)=>lndWho(T,i),harbours:n=>lndHarbours(n),targets:T=>lndTargets(T),plan:(T,c,ty)=>lndPlan(T,c,ty),
-  send:c=>lndSend(c),tick:now=>lndTick(now||Date.now()),threats:now=>lndThreats(now),digIn:(id,lv)=>lndDigIn(id,lv),due:(n,now)=>lndDue(n,now||Date.now()),blocked:T=>lndBlocked(T),reserved:n=>lndReserved(n),
+  send:c=>lndSend(c),tick:now=>lndTick(now||Date.now()),threats:now=>lndThreats(now),digIn:(id,lv)=>lndDigIn(id,lv),colBlock:(T,id)=>lndColBlock(T,id),warPreview:(T,id)=>lndWarPreview(T,id),base:(C,now)=>lndBase(C,now),sourceCol:(T,i,c)=>lndSourceCol(T,i,c,lndGeo(T,i)),warControls:x=>warControls(x),due:(n,now)=>lndDue(n,now||Date.now()),blocked:T=>lndBlocked(T),reserved:n=>lndReserved(n),
   upkeep:K=>lndUpkeepOf(K),far:d=>lndFar(d),econ:()=>{const E=economy();return E.lnd;},battery:(T,j,c)=>lndBattery(T,j,c),away:(n,now)=>lndAway(n,now),path:(h,c)=>lndPath(h,c),
   seaTo:(H,c)=>lndSeaTo(H,c),whyNot:(T,c)=>lndWhyNot(T,c),stLanding,war:id=>warWith(id),frontier:T=>frontier(T),battle:(T,c,a,b,r)=>battle(T,c,a,b,r),conqCap:(n,now)=>conqCap(n,now),attack:()=>attack(),landCredits:n=>landCredits(n),fill:(t,n,x)=>fill(t,n,x),state:()=>({sel:S.lndSel,ty:S.lndTy,msg:S.lndMsg,busy:!!S.lndBusy,LND})};}catch(e){}
 
@@ -116486,7 +116608,9 @@ function mprNation(){
   const cols=G?G.cols.filter(K=>!K.lost):[];
   const colCard=K=>{const C=K.col;let up='';try{const o=lndUpkeepOf(K);up=Object.entries(o).filter(([,v])=>v>=0.05).map(([r,v])=>fmt1(v)+' '+r).join(', ');}catch(e){}
     const warn=C.sh&&!K.joined?`<p class="mpr-warn">Short of food or goods: ${now-C.sh<LND_RULES.short?'it starts to shrink in '+esc(fmtDur(C.sh+LND_RULES.short-now)):'it loses a hex a day'}.</p>`:'';
-    return `<div class="mpr-col${warn?' short':''}"><div class="mpr-col-h"><b>${esc(C.nm||'A colony')}</b><button type="button" class="linkish" data-act="mpr-goto" data-c="${C.c}">Go there</button></div><p class="hint">${esc(LND_TY[C.ty]||'Colony')} · ${K.joined?'joined to the homeland':K.cells.length+' '+(K.cells.length===1?'hex':'hexes')+(K.city?' · with '+esc(cityLabel(n,K.city)):'')} · ${C.d} hexes by sea</p>${up&&!K.joined?`<p class="hint">Keeps ${esc(up)} a day</p>`:''}${warn}</div>`;};
+    const gw=C.ty==='g'&&C.gw>now&&!K.joined?` (troops arrive ${esc(fmtTime(C.gw)+dayTail(C.gw,now))})`:'';
+    const rt=!K.joined&&!OBS?`<button type="button" class="linkish" data-act="lnd-rt" data-id="${esc(C.id)}">Change its type</button>`:'';
+    return `<div class="mpr-col${warn?' short':''}"><div class="mpr-col-h"><b>${esc(C.nm||'A colony')}</b><button type="button" class="linkish" data-act="mpr-goto" data-c="${C.c}">Go there</button></div><p class="hint">${esc(LND_TY[C.ty]||'Colony')}${gw} · ${K.joined?'joined to the homeland':K.cells.length+' '+(K.cells.length===1?'hex':'hexes')+(K.city?' · with '+esc(cityLabel(n,K.city)):'')} · ${C.d} hexes by sea</p>${up&&!K.joined?`<p class="hint">Keeps ${esc(up)} a day</p>`:''}${rt}${warn}</div>`;};
   const navy=(()=>{try{return lndNavy(n);}catch(e){return false;}})();
   return `<div class="mpr-stats"><div><span>Hexes</span><b>${T.count[mi]||0}</b></div><div><span>Land credits</span><b>${cr}</b></div><div><span>Cities</span><b>${cities}</b></div><div><span>Colonies</span><b>${act.length} of ${slots}</b></div></div>
     ${cols.length?`<p class="mpr-lbl">Colonies</p>${cols.map(colCard).join('')}`:H.length?`<p class="hint">No colonies yet. Landings (key 5) shows the coasts your boats reach.</p>`:''}
