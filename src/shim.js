@@ -226,6 +226,9 @@
   NX_KEYS.nrx = 1;
   /* the mark that the seen edicts' numbers were put right after the Great Dam moved them (game/edictum.html, issRenumber) */
   NX_KEYS.isv = 1;
+  /* the parties ever given a name of the player's own, for the achievement (game/edictum.html, "party names"); the
+     names themselves (pty) and their history (ptyH) stay shared, since visitors see the parliament and the Museum */
+  NX_KEYS.ptyE = 1;
   /* fields this build's game kept without knowing them (a newer build's: game/edictum.html, normalize, d._fk) go to the
      private half, so a newer build's private field never turns public by way of an older tab; _fk itself is not saved */
   function splitNation(d) {
