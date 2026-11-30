@@ -8720,6 +8720,17 @@ span.nw-tag{cursor:default}
 /* the African Kingdoms Pack: the card's stripe, Red Ochre and Savanna Gold, the Adinkrahene stamp, the drawer */
 .shop-cd[data-p="afripack"]{background:linear-gradient(90deg,#a8432a 0 5px,transparent 5px),var(--sheet)}
 .shop-cd[data-p="beastpack"]{background:linear-gradient(90deg,#2f5d3a 0 5px,transparent 5px),var(--sheet)}
+/* the Bestiary Pack, grown. Bestiary Folio: vellum between two bands of green scales, a double green rule and a gilt line, the name in a
+   scribe's red; Here Be Dragons on edicts; the Griffin Seal's green wax */
+.hero.cd-bestiary{--sheet:#f2ead3;--sheet-2:#e9dec2;--ink:#2a2116;--ink-2:#4a3d2a;--ink-3:#6b5c44;--rule:#d8c7a0;--rule-2:#2f5d3a;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10'%3E%3Cpath d='M0 0a5 5 0 0 0 10 0a5 5 0 0 0 10 0' fill='none' stroke='%232f5d3a' stroke-width='1.3' stroke-opacity='.75'/%3E%3C/svg%3E") repeat-x 0 6px/26px 13px,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10'%3E%3Cpath d='M0 10a5 5 0 0 1 10 0a5 5 0 0 1 10 0' fill='none' stroke='%232f5d3a' stroke-width='1.3' stroke-opacity='.75'/%3E%3C/svg%3E") repeat-x 0 calc(100% - 6px)/26px 13px,linear-gradient(170deg,#f5eedb,#e6d8b6);
+  border:6px double #2f5d3a;outline-color:#a1782a}
+.hero.cd-bestiary .hero-name{font-family:Cinzel,var(--f-display);letter-spacing:.03em;color:#7d1d1d;font-size:max(22px,min(clamp(30px,5vw,50px),calc(100cqi / (var(--lw,8) * .72))))}
+.hero.cd-bestiary .hero-pre{font:600 12px/1.3 Cinzel,Georgia,serif;letter-spacing:.22em;text-transform:uppercase;color:#2f5d3a}
+.hero.cd-bestiary .czp,.hero.cd-bestiary .id-guill{opacity:.16;color:#2f5d3a}
+.shop-cm.cd-bestiary{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10'%3E%3Cpath d='M0 0a5 5 0 0 0 10 0a5 5 0 0 0 10 0' fill='none' stroke='%232f5d3a' stroke-width='1.3' stroke-opacity='.75'/%3E%3C/svg%3E") repeat-x 0 2px/14px 7px,linear-gradient(170deg,#f5eedb,#e6d8b6);color:#2a2116;border:3px double #2f5d3a}.shop-cm.cd-bestiary b{font-family:Cinzel,serif;color:#7d1d1d}
+.cz-s-dragons svg{width:150px}.stamp.cz-s-dragons{top:16px;right:22px;--fx-ink:#2f5d3a}
+.dm-wax.ls-e-griffin{background:radial-gradient(circle at 35% 30%,#3f7d4f,#173a24)}.dm-wax.ls-e-griffin svg{width:21px;height:21px}
 :root[data-accent="ochre"]{--accent:#a8432a;--accent-hi:#8a3520;--accent-ink:#fff6f1;--accent-soft:#f5e1d8;--guill:#a8432a}
 @media (prefers-color-scheme: dark){:root[data-accent="ochre"]:not([data-theme="light"]){--accent:#e48a6c;--accent-hi:#eba287;--accent-ink:#2a0f06;--accent-soft:#3a1d14;--guill:#e48a6c}}
 :root[data-accent="ochre"][data-theme="dark"]{--accent:#e48a6c;--accent-hi:#eba287;--accent-ink:#2a0f06;--accent-soft:#3a1d14;--guill:#e48a6c}
@@ -8730,7 +8741,7 @@ span.nw-tag{cursor:default}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .cz-asw[data-a="ochre"]{background:#e48a6c}:root:not([data-theme="light"]) .cz-asw[data-a="savanna"]{background:#e0b65a}}
 :root[data-theme="dark"] .cz-asw[data-a="ochre"]{background:#e48a6c}:root[data-theme="dark"] .cz-asw[data-a="savanna"]{background:#e0b65a}
 .cz-s-adinkra svg{width:150px}.stamp.cz-s-adinkra{top:16px;right:22px;--fx-ink:#7a3b12}
-.shop-af-pats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.shop-af-pats figure{margin:0;text-align:center;font-size:13px}.shop-af-pats .czp{display:block;width:100%;height:84px;border:1px solid var(--rule);border-radius:6px;color:var(--ink-2)}
+.shop-af-pats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.shop-af-pats figure{margin:0;text-align:center;font-size:13px}.shop-af-pats .czp{position:relative;inset:auto;display:block;width:100%;height:84px;border:1px solid var(--rule);border-radius:6px;color:var(--ink-2)}
 .shop-af-accs{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}.shop-af-accs span{display:inline-flex;align-items:center;gap:6px;font-size:13px}.shop-af-accs i{width:22px;height:22px;border-radius:50%;display:inline-block}
 .shop-maya-art{display:flex;align-items:center;justify-content:center;gap:6px}.shop-maya-art .cv-med{width:84px;height:84px}
 /* a pack's portrait pieces in its drawer, on the player's own head of government */
@@ -55045,6 +55056,8 @@ const FG_PAT=Object.assign(Object.create(null),{
   'embattled':(a,b,c,d,R)=>[R(0,0,300,200,a)+`<path d="${FG_G.batt}" fill="${b}"/><path d="M128,200V150A22,22 0 0 1 172,150V200Z" fill="${c}"/>`,150,42,.5],
   'peaks':(a,b,c,d,R)=>[R(0,0,300,200,a)+`<polygon points="${FG_G.peaks}" fill="${b}"/><path d="${FG_G.snow}" fill="${c}"/>`,64,48,.55],
   /* the Founder's Package: a dawn rising over the land, and a charter's bordure with rosettes at its corners */
+  /* the Bestiary Pack's Serpent: it winds across the field from the hoist, its head at the fly (fgSerpent) */
+  'serpent':(a,b,c,d,R)=>{const G=fgSerpent();return [R(0,0,300,200,a)+`<path d="${G.body}" fill="${b}"/><g fill="${b}">${G.head}</g><circle cx="${G.eye[0].toFixed(1)}" cy="${G.eye[1].toFixed(1)}" r="3" fill="${c}"/><path d="${G.tongue}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/>`,62,52,.5];},
   'fdawn':(a,b,c,d,R)=>[R(0,0,300,200,a)+`<path d="${FG_G.dawn}" fill="${b}"/><circle cx="150" cy="156" r="62" fill="${b}"/>`+R(0,156,300,44,c),150,128,.5],
   'fcharter':(a,b,c,d,R)=>[R(0,0,300,200,b)+R(24,24,252,152,a)+`<rect x="34" y="34" width="232" height="132" fill="none" stroke="${c}" stroke-width="3"/>`+[[12,12],[288,12],[12,188],[288,188]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="8" fill="${c}"/><circle cx="${x}" cy="${y}" r="3.2" fill="${b}"/>`).join(''),150,100,.75],
   /* the edict “Patriotic Pattern”: army camouflage in the nation's own colours (fgCamo, the same patches on every flag) */
@@ -55065,11 +55078,11 @@ Object.assign(PATTERNS,{'tri-w':['Wide-centre triband',3],'pall':['Pall',3],'hoi
   'gyronny':['Gyronny',2],'lozenge':['Lozenge',3],'pile':['Pile',2],'wave2':['Twin waves',3],'chev3':['Triple chevron',3],
   'embattled':['Embattled',3],'peaks':['Three peaks',3],
   'bendy':['Bendy',2],'dancetty':['Dancetty fess',3],'orle':['Orle',2],'hsun':['Hoist sun',3],'compony':['Bordure compony',3],
-  'fdawn':['Founder’s Dawn',3],'fcharter':['Charter Bordure',3],'camo':['Camouflage',3]});
+  'serpent':['Serpent',3],'fdawn':['Founder’s Dawn',3],'fcharter':['Charter Bordure',3],'camo':['Camouflage',3]});
 const FG_C4P=new Set(['pall','quart-cross']);
 /* the colour under the emblem (index into c, -1 where two meet), for Surprise me */
 const FG_UNDER={'tri-h':1,'tri-v':1,'bi-h':-1,'bi-v':-1,cross:2,canton:2,chevron:2,diag:-1,saltire:2,border:0,quarters:-1,stripes:0,pale:1,centre:1,band:1,plain:0,
-  'tri-w':1,pall:0,hoist:1,'hoist-s':2,str7:1,str5t:2,checky:-1,sunburst:2,wavy:0,serrated:1,'bord-canton':2,'quart-cross':0,diag3:1,chief:0,'saltire-b':1,'disc-band':2,'str-canton':2,'per-saltire':-1,gyronny:-1,lozenge:2,pile:1,wave2:0,chev3:0,embattled:0,peaks:0,bendy:0,dancetty:1,orle:0,hsun:0,compony:0,fdawn:1,fcharter:0,camo:0};
+  'tri-w':1,pall:0,hoist:1,'hoist-s':2,str7:1,str5t:2,checky:-1,sunburst:2,wavy:0,serrated:1,'bord-canton':2,'quart-cross':0,diag3:1,chief:0,'saltire-b':1,'disc-band':2,'str-canton':2,'per-saltire':-1,gyronny:-1,lozenge:2,pile:1,wave2:0,chev3:0,embattled:0,peaks:0,bendy:0,dancetty:1,orle:0,hsun:0,compony:0,serpent:0,fdawn:1,fcharter:0,camo:0};
 /* the new emblems, drawn in a 100 × 100 box round the origin */
 const FG_EMB=Object.create(null);
 (()=>{
@@ -55112,7 +55125,7 @@ Object.assign(UNLOCKS,{'fp-sunburst':{k:'fpat',n:'Sunburst',src:'ach'},'fp-check
   'fp-embattled':{k:'fpat',n:'Embattled',src:'ach'},'fp-peaks':{k:'fpat',n:'Three peaks',src:'ach'},
   'fp-hsun':{k:'fpat',n:'Hoist sun',src:'ach'},'fp-compony':{k:'fpat',n:'Bordure compony',src:'ach'},
   'e-eye':{k:'emblem',n:'Eye',src:'set'},'e-bolt':{k:'emblem',n:'Lightning bolt',src:'set'},'e-wreath':{k:'emblem',n:'Laurel wreath',src:'ach'}});
-const FG_PU={sunburst:'fp-sunburst',checky:'fp-checky',wavy:'fp-wavy',gyronny:'fp-gyronny',lozenge:'fp-lozenge',embattled:'fp-embattled',peaks:'fp-peaks',hsun:'fp-hsun',compony:'fp-compony',fdawn:'fp-fdawn',fcharter:'fp-fcharter',camo:'fp-camo'},FG_PFB={hsun:'hoist',compony:'border',sunburst:'plain',checky:'quarters',wavy:'tri-h',gyronny:'quarters',lozenge:'centre',embattled:'bi-h',peaks:'bi-h',fdawn:'chief',fcharter:'border',camo:'tri-h'};
+const FG_PU={sunburst:'fp-sunburst',checky:'fp-checky',wavy:'fp-wavy',gyronny:'fp-gyronny',lozenge:'fp-lozenge',embattled:'fp-embattled',peaks:'fp-peaks',hsun:'fp-hsun',compony:'fp-compony',serpent:'fp-serpent',fdawn:'fp-fdawn',fcharter:'fp-fcharter',camo:'fp-camo'},FG_PFB={hsun:'hoist',compony:'border',sunburst:'plain',checky:'quarters',wavy:'tri-h',gyronny:'quarters',lozenge:'centre',embattled:'bi-h',peaks:'bi-h',serpent:'tri-h',fdawn:'chief',fcharter:'border',camo:'tri-h'};
 /* emblems only a founder may fly: anyone else's flag shows none (the shop's ids, vouched for by the server's finery/) */
 const FG_EU=new Set(['e-keystone','e-rosette','e-nowl','e-aquila','e-kraken','e-tulip','e-sankofa']);
 /* the Community Board's achievements: a visit, then visits on five different days (tally cbvisit; cbday is the last day counted) */
@@ -59670,7 +59683,7 @@ function fsLk(id,inner,nm){return `<span data-ux-unlock="${esc(id)}" class="tile
 /* the patterns, grouped and named (round four: 44 of them in one unlabelled grid were hard to find) */
 const FS_PGRP=[['Stripes and bands',['tri-h','tri-v','tri-w','bi-h','bi-v','stripes','str7','str5t','pale','chief','wavy','wave2','dancetty','band','diag','diag3','bendy','disc-band']],
   ['Crosses',['cross','centre','saltire','saltire-b','quart-cross','per-saltire','pall']],['Triangles and chevrons',['chevron','hoist','hoist-s','serrated','pile','chev3','lozenge']],
-  ['Quarters and cantons',['quarters','canton','str-canton','bord-canton','checky','gyronny']],['Borders and more',['border','orle','compony','plain','sunburst','hsun','embattled','peaks','fdawn','fcharter','camo']]];
+  ['Quarters and cantons',['quarters','canton','str-canton','bord-canton','checky','gyronny']],['Borders and more',['border','orle','compony','plain','sunburst','hsun','embattled','peaks','serpent','fdawn','fcharter','camo']]];
 function fsPatTiles(f){
   const held=new Set(fgPatKeys(f)),grp=FS_PGRP.map(([h,ks])=>[h,ks.filter(k=>PATTERNS[k])]),rest=Object.keys(PATTERNS).filter(k=>!grp.some(g=>g[1].includes(k)));if(rest.length)grp[grp.length-1][1].push(...rest);
   const tile=p=>{const nm=PATTERNS[p][0],art=flagSVG({p,c:f.c,e:'none',c4:f.c4},'')+`<span class="fs-tn">${esc(nm)}</span>`;
@@ -80253,6 +80266,8 @@ const SHOP_NONE=new Set();
      through its twin, an emblem for the flag; drawn with the thirty new charges (FG5_ART) */
   for(const [id,k,n] of [['c-dragon','charge','Dragon'],['e-dragon','emblem','Dragon'],['c-griffin','charge','Griffin'],['e-griffin','emblem','Griffin'],['c-unicorn','charge','Unicorn'],['e-unicorn','emblem','Unicorn'],
     ['c-pegasus','charge','Pegasus'],['e-pegasus','emblem','Pegasus'],['c-seahorse','charge','Sea-horse'],['e-seahorse','emblem','Sea-horse']])add(id,k,n,'beastpack');
+  /* the Bestiary Pack, grown (30 November 2026): fifteen more pieces (drawn in “the Bestiary Pack, grown”, near the end) */
+  for(const [id,k,n] of [['c-cockatrice','charge','Cockatrice'],['e-cockatrice','emblem','Cockatrice'],['c-hydra','charge','Hydra'],['e-hydra','emblem','Hydra'],['c-salamander','charge','Salamander'],['e-salamander','emblem','Salamander'],['sh-wyvern','shield','Wyvern shield'],['p-scales','pattern','Dragon Scales'],['p-feathers','pattern','Griffin Feathers'],['fp-serpent','fpat','Serpent'],['f-ouroboros','frame','Ouroboros'],['s-dragons','stamp','Here Be Dragons'],['pn-hoard','pin','Dragon’s Hoard'],['te-scales','territory','Dragon Scale'],['cd-bestiary','card','Bestiary Folio'],['lp-i-bestiary','paper','Illuminated Bestiary'],['ls-e-griffin','seal','Griffin Seal'],['t-dragontamer','title','the Dragon-Tamer']])add(id,k,n,'beastpack');
   /* the Winter Pack (on sale from 1 December until the end of 30 December 2026, UTC): twenty pieces of deep winter, one or
      more for every part of Customise that takes pieces (drawn in the Winter Pack's own section, after Christmas) */
   for(const [id,k,n] of [['t-evergreen','title','the Evergreen'],['e-reindeer','emblem','Reindeer'],['fp-aurora','fpat','Northern Lights'],['sh-icicle','shield','Icicle shield'],['c-reindeer','charge','Reindeer'],
@@ -80982,7 +80997,7 @@ czShow=(f=>function(id){const u=czU(id);
    the map leads with "How it looks on <nation>": the player's own land round the capital as it is now, then in each hex
    background of the pack (the one chosen first), each to be tried on the map itself (CTG.try). Closing it returns to
    the map where it was, the focus on the piece it was opened from. */
-const MLK={id:''},MLK_TE=['te-hatch','te-stipple','te-wash','te-grid','te-fret','te-gilt','te-snow'];
+const MLK={id:''},MLK_TE=['te-hatch','te-stipple','te-wash','te-grid','te-scales','te-fret','te-gilt','te-snow'];
 const mlkPack=p=>(SHOP_FROM[p]||'the Shop').replace(/^the /,'');
 /* the colour the player chose for the map, by name, while they may wear it ('' while it comes from the flag) */
 function mlkMcName(n){const c=safeColor(n&&n.mapc,'');if(!c||nationColor(n)!==c)return '';return MAP_COLORS[c]||(tutMapcOf(c)||{}).mapcN||(CTG_MC[c]||[])[1]||mcGiftName(c)||'';}
@@ -81148,6 +81163,7 @@ function ctgLandSVG(n,o){
   else if(te==='te-wash')f=S2(edge,col,R*1.6,' stroke-opacity=".3" stroke-linecap="round" stroke-linejoin="round"')+S2(edge,col,R*0.75,' stroke-opacity=".5" stroke-linecap="round" stroke-linejoin="round"');
   else if(te==='te-grid'){const sp=HEX_W;let d='';for(let x=Math.floor(x0/sp)*sp;x<=x1;x+=sp)d+=`M${q(x)},${q(y0)}V${q(y1)}`;for(let y=Math.floor(y0/sp)*sp;y<=y1;y+=sp)d+=`M${q(x0)},${q(y)}H${q(x1)}`;f=S2(d,ink,0.6*u,' stroke-opacity=".4"');}
   else if(te==='te-fret'){let d='';own.forEach((c,i)=>{const m=i%2?-1:1;d+='M'+CTG_FRET.map(([a,v])=>q(c.x+a*m*R)+','+q(c.y+v*R)).join('L');});f=S2(d,ink,Math.max(0.8*u,R*0.1),' stroke-opacity=".55" stroke-linejoin="miter"');}
+  else if(te==='te-scales'){let d='';const r=R*.36;own.forEach(c=>{for(const [a,v] of BST_SCALE){const cx=c.x+a*R,cy=c.y+v*R;d+=`M${q(cx-r)},${q(cy)}a${q(r)},${q(r)} 0 0 0 ${q(2*r)},0`;}});f=S2(d,ink,Math.max(0.7*u,R*0.08),' stroke-opacity=".5"');}
   else if(te==='te-gilt'){let d='';for(let x=x0-H;x<x1;x+=R*.42)d+=`M${q(x)},${q(y1)}L${q(x+H)},${q(y0)}`;f=S2(d,'rgba(150,112,36,.5)',0.7*u);}
   else if(te==='te-lights'){let w='',gl='',sn='';own.forEach((c,i)=>{const wx=c.x+(i%2?.16:-.16)*R,wy=c.y+((i%3)-1)*.12*R;gl+=`M${q(wx-R*.66)},${q(wy)}a${q(R*.66)},${q(R*.66)} 0 1 0 ${q(R*1.32)},0a${q(R*.66)},${q(R*.66)} 0 1 0 ${q(-R*1.32)},0`;w+=`M${q(wx-R*.19)},${q(wy-R*.24)}h${q(R*.38)}v${q(R*.48)}h${q(-R*.38)}Z`;for(const [a,b,r] of [[-.5,.42,.08],[.46,-.5,.07],[.52,.46,.06]])sn+=`M${q(c.x+a*R-r*R)},${q(c.y+b*R)}a${q(r*R)},${q(r*R)} 0 1 0 ${q(2*r*R)},0a${q(r*R)},${q(r*R)} 0 1 0 ${q(-2*r*R)},0`;});f=`<path d="${ownD}" fill="#0b1629" fill-opacity=".26"/><path d="${gl}" fill="#f6c945" fill-opacity=".24"/><path d="${w}" fill="#f6c945" stroke="#7a5200" stroke-width="${q(Math.max(.3*u,R*.05))}"/><path d="${sn}" fill="#fff" fill-opacity=".9"/>`;}
   else if(te==='te-snow'){/* the Winter Pack's Fresh Snowfall: two drifts in every hex, a shadow under each, and flakes */
@@ -81685,8 +81701,8 @@ function shopCards(n,t){
       art:()=>shopWpArt(n),price:'winterpack',per:'once',own:wOwn,sell:wOpen,lbls:[...(wOpen&&!wOwn?[['end',d<=1?'Last day':'Ends in '+d+' d'],['','20 pieces']]:[]),...(shopGiftFrom('winterpack')?[['','A gift']]:[])]});}}
   if(shopSells('afripack')||shopOwns('afripack'))out.push({p:'afripack',sec:'cosmetic',tags:['cosmetic','gift'],name:'African Kingdoms Pack',pitch:'Fifteen pieces from the old kingdoms of Africa: kente and mud cloth, the Great Zimbabwe shield, the mosque of Djenné by your capital, the Sankofa, the baobab, cowrie and Timbuktu banknotes, and a gele, a beaded collar and a Benin bronze ring for your portraits.',
     art:()=>shopAfArt(n),price:'afripack',per:'once',own:shopOwns('afripack'),sell:shopSells('afripack'),lbls:[['','15 pieces'],...(shopGiftFrom('afripack')?[['','A gift']]:[])]});
-  if(shopSells('beastpack')||shopOwns('beastpack'))out.push({p:'beastpack',sec:'cosmetic',tags:['cosmetic','gift'],name:'Bestiary Pack',pitch:'Five beasts of heraldry for your arms and your flag: the Dragon, the Griffin, the Unicorn, the Pegasus and the Sea-horse, each a charge and an emblem.',
-    art:()=>shopBeastArt(n),price:'beastpack',per:'once',own:shopOwns('beastpack'),sell:shopSells('beastpack'),lbls:[['','5 beasts'],...(shopGiftFrom('beastpack')?[['','A gift']]:[])]});
+  if(shopSells('beastpack')||shopOwns('beastpack'))out.push({p:'beastpack',sec:'cosmetic',tags:['cosmetic','gift'],name:'Bestiary Pack',pitch:'Twenty pieces from the old books of beasts: eight beasts for your arms and flag, the Wyvern shield, the Serpent flag in an Ouroboros frame, dragon scales and griffin feathers, a dragon on its hoard beside your capital, Here Be Dragons on your edicts, and an illuminated folio, paper and seal.',
+    art:()=>shopBeastArt(n),price:'beastpack',per:'once',own:shopOwns('beastpack'),sell:shopSells('beastpack'),lbls:[['','20 pieces'],...(shopGiftFrom('beastpack')?[['','A gift']]:[])]});
   if(shopSells('mayapack')||shopOwns('mayapack'))out.push({p:'mayapack',sec:'cosmetic',tags:['cosmetic','gift'],name:'Mayan Pack',pitch:'Jade, quetzal feathers and the jaguar for the portraits of your government: three headdresses, two hairstyles, three kinds of dress, ear spools and a nose bead, a stepped-fret ring and a jade ink. With a stepped fret for your land, a stela card and Dots and Bars banknotes.',
     art:()=>shopMayaArt(n),price:'mayapack',per:'once',own:shopOwns('mayapack'),sell:shopSells('mayapack'),lbls:[['','15 pieces'],...(shopGiftFrom('mayapack')?[['','A gift']]:[])]});
   if(shopSells('embpack')||shopOwns('embpack'))out.push({p:'embpack',sec:'cosmetic',tags:['cosmetic','gift'],name:'Embassy Stationery',pitch:'Letters as an embassy sends them: a diplomatic cable, treaty parchment and a consular folio, three wax seals, two signatures, postage stamps, “the Plenipotentiary”, and a court coat and flag lapel pin for your portraits.',
@@ -94501,6 +94517,8 @@ const LP_X={
   'lp-i-cable':{n:'Diplomatic Cable',bg:'#e9edf1',ink:'#1b2430',bd:'#8a97a8',acc:'#a4161a',g:'CONFIDENTIAL',ff:'"IBM Plex Mono","Courier New",monospace',pat:'linear-gradient(#a4161a,#a4161a),'+LP_LINES('rgba(27,36,48,.07)'),ps:'100% 4px,100% 100%',pr:'no-repeat,repeat'},
   'lp-i-treaty':{n:'Treaty Parchment',bg:'#f3e7c9',ink:'#2b1f10',bd:'#b9975a',acc:'#8a1c1c',g:'§',bw:'2px',ff:'"IM Fell English",Georgia,serif',sh:'inset 0 0 18px rgba(120,80,30,.2)',pat:'linear-gradient(90deg,transparent 0 9px,#8a1c1c 9px 13px,transparent 13px)',pl:'26px'},
   'lp-i-consular':{n:'Consular Folio',bg:'#e7f0ea',ink:'#16302a',bd:'#7fa894',acc:'#1f5f4e',g:'❖',bw:'2px',sh:'inset 0 0 0 3px #e7f0ea,inset 0 0 0 4px #7fa894',pat:'repeating-radial-gradient(circle at 0 0,transparent 0 7px,rgba(31,95,78,.09) 7px 8px),repeating-radial-gradient(circle at 100% 100%,transparent 0 7px,rgba(31,95,78,.09) 7px 8px)'},
+  /* the Bestiary Pack's: vellum, a green and gold rule down the margin and faint scales over the page */
+  'lp-i-bestiary':{n:'Illuminated Bestiary',bg:'#f4ecd6',ink:'#2a2116',bd:'#a1782a',acc:'#7d1d1d',g:'❦',bw:'2px',ff:'"IM Fell English",Georgia,serif',sh:'inset 0 0 16px rgba(120,90,30,.18)',pat:'linear-gradient(90deg,transparent 0 8px,#2f5d3a 8px 11px,transparent 11px 13px,#a1782a 13px 14px,transparent 14px),'+'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 20 10\'%3E%3Cpath d=\'M0 0a5 5 0 0 0 10 0a5 5 0 0 0 10 0M-5 5a5 5 0 0 0 10 0a5 5 0 0 0 10 0a5 5 0 0 0 10 0\' fill=\'none\' stroke=\'%232f5d3a\' stroke-opacity=\'.12\' stroke-width=\'.8\'/%3E%3C/svg%3E")',ps:'100% 100%,24px 12px',pr:'no-repeat,repeat',pl:'26px'},
   'lp-a-isles':{n:'Sea Chart',bg:'#e9f2f7',ink:'#16324a',bd:'#9bbad0',acc:'#1f5f8b',g:'✵',pat:LP_GRID}
 };
 /* the 27 classifications, in CATS order: [paper's name, bg, ink, border, accent, ornament, extras] */
@@ -119674,16 +119692,33 @@ czCharge=(f=>function(k,c,d,flat){const a=FG5_ART[k];if(!a)return f.apply(this,a
 czEmblemSVG=(f=>function(e,x,y,r,col){const k=typeof e==='string'&&e.startsWith('e-')?e.slice(2):'';if(!FG5_ART[k])return f.apply(this,arguments);
   const s=r/40;return `<g transform="translate(${(x-50*s).toFixed(2)},${(y-50*s).toFixed(2)}) scale(${s.toFixed(4)})">${czCharge(k,col,'rgba(0,0,0,.28)',1)}</g>`;})(czEmblemSVG);
 /* the Bestiary Pack in the Shop: the player's own arms and flag with each beast */
-function shopBeastArms(n,c){const a=Object.assign({s:'heater',d:'plain',t:['vert','or'],c:'',ct:'or',m:0,on:1},cz(n).a||{});return czArmsSVG({...a,d:'plain',t:['vert','or'],c,ct:'or'});}
+function shopBeastArms(n,c){const a=Object.assign({s:'heater',d:'plain',t:['vert','or'],c:'',ct:'or',m:0,on:1},cz(n).a||{});return czArmsSVG({...a,s:'wyvern',d:'plain',t:['vert','or'],c,ct:'or'});}
 function shopBeastArt(n){try{return `<span class="shop-bf-art mini">${shopBeastArms(n,'c-dragon')}</span>`;}catch(e){return '';}}
-function shopBeastWorn(n,c){const fl=n.flag||{},on=new Set([...(fglNorm(fl.layers)||[]).map(l=>l.e),fl.e,fl.ce]);return SHOP_IDS.beastpack.filter(id=>(c.a&&(c.a.c===id||c.a.c2===id))||on.has(id));}
+function shopBeastWorn(n,c){const fl=n.flag||{},on=new Set([...(fglNorm(fl.layers)||[]).map(l=>l.e),fl.e,fl.ce]),v=Object.values(c);
+  return SHOP_IDS.beastpack.filter(id=>(c.a&&(c.a.c===id||c.a.c2===id||CZ_SH_SHOP[c.a.s]===id))||on.has(id)||v.includes(id)||(id==='fp-serpent'&&fl.p==='serpent'));}
+/* the pack in the Shop: the eight beasts on the Wyvern shield, the Serpent flag in its Ouroboros frame, the card with its
+   banner and epithet, the other banner, the stamp, the hoard beside the capital, the land in Dragon Scale, and a letter */
 function shopBeastPack(n){
-  const own=shopOwns('beastpack'),B=[['dragon','Dragon','segreant, wings raised and tail knotted'],['griffin','Griffin','an eagle before and a lion behind'],['unicorn','Unicorn','rampant, with its horn and tufted tail'],['pegasus','Pegasus','the winged horse, rampant'],['seahorse','Sea-horse','a horse before and a fish behind']];
-  let figs='';try{figs=B.map(([k,nm])=>`<figure>${shopBeastArms(n,'c-'+k)}<figcaption>${esc(nm)}</figcaption></figure>`).join('')+`<figure>${flagSVG(Object.assign({},n.flag||{},{e:'e-griffin'}),'')}<figcaption>The Griffin on your flag</figcaption></figure>`;}catch(e){}
-  return `<section class="shop-item shop-beastpack" aria-labelledby="shop-bst-h"><div class="shop-head"><div><p class="eyebrow">Permanent · one payment · five beasts</p><h2 class="h2" id="shop-bst-h">Bestiary Pack</h2></div><p class="shop-price" id="shop-beastpack-price">${shopWas('beastpack')}${esc(shopPrice('beastpack'))}<span>once</span>${shopLocalTag('beastpack')}</p></div>
-    <p>Five beasts from the old books of heraldry, each a charge for your arms (and your cities’ crests) and an emblem for your flag, in the hand of the other charges.</p>
-    <div class="shop-or-grid">${figs}</div>
-    <ul class="shop-list">${B.map(([,a,b])=>`<li><b>${esc(a)}</b>: ${esc(b)}.</li>`).join('')}</ul>
+  const own=shopOwns('beastpack'),B=[['dragon','Dragon'],['griffin','Griffin'],['unicorn','Unicorn'],['pegasus','Pegasus'],['seahorse','Sea-horse'],['cockatrice','Cockatrice'],['hydra','Hydra'],['salamander','Salamander']];
+  const fig=(h,c,cls)=>`<figure${cls?` class="${cls}"`:''}>${h}<figcaption>${esc(c)}</figcaption></figure>`,T=f=>{try{return f();}catch(e){return '';}};
+  const arms=B.map(([k,nm])=>fig(T(()=>shopBeastArms(n,'c-'+k)),nm)).join(''),flag=T(()=>czFramed('f-ouroboros',flagSVG(Object.assign({},n.flag||{},{p:'serpent',e:'e-hydra'}),'')));
+  const card=T(()=>`<div class="shop-pv-hero" inert>${hero(shopPv(n,{cd:'cd-bestiary',p:'p-scales',t:'t-dragontamer'}))}</div>`),feath=T(()=>czPatSVG('p-feathers',hash(n.name||'')%9973)),scales=T(()=>czPatSVG('p-scales',hash(n.name||'')%9973));
+  const stamp=T(()=>czStampArt('s-dragons',n)),pin=`<svg viewBox="44 4 42 46" class="shop-or-pin">${SHOP_PIN['pn-hoard']}</svg>`,land=T(()=>ctgLandSVG(n,{big:1,te:'te-scales'}));
+  const letter=T(()=>shopEmbLetter(n,'lp-i-bestiary','ls-e-griffin','','',`To the Keeper of Beasts. A hydra was seen at dawn on the eastern road. It has been counted twice and found to have five heads both times. We await instruction, and a longer ladder.`));
+  const items=[['Dragon','segreant, wings raised and tail knotted'],['Griffin','an eagle before and a lion behind'],['Unicorn','rampant, with its horn and tufted tail'],['Pegasus','the winged horse, rampant'],['Sea-horse','a horse before and a fish behind'],
+    ['Cockatrice','a cock’s head and legs, a dragon’s wings, a serpent’s tail'],['Hydra','one body, five heads'],['Salamander','a lizard in flames'],
+    ['Wyvern shield','a shield whose chief rises in two wings'],['Serpent','a flag pattern: a serpent winding across the field to its head at the fly'],['Ouroboros','a frame for your flag: a serpent all the way round, taking its own tail'],
+    ['Dragon Scales','overlapping scales for your banner'],['Griffin Feathers','griffin feathers laid herringbone, for your banner'],['Here Be Dragons','a stamp on every edict you sign, as old maps marked the unknown'],
+    ['Dragon’s Hoard','a green dragon curled on a heap of gold beside your capital on the map'],['Dragon Scale','scales over your land on the map, as every neighbour sees it'],
+    ['Bestiary Folio','a card of vellum between bands of green scales, the name in a scribe’s red'],['Illuminated Bestiary','letter paper with a green and gold rule and faint scales'],['Griffin Seal','the Griffin in gold on green wax'],['“the Dragon-Tamer”','an epithet after your nation’s name']];
+  return `<section class="shop-item shop-beastpack" aria-labelledby="shop-bst-h"><div class="shop-head"><div><p class="eyebrow">Permanent · one payment · twenty pieces</p><h2 class="h2" id="shop-bst-h">Bestiary Pack</h2></div><p class="shop-price" id="shop-beastpack-price">${shopWas('beastpack')}${esc(shopPrice('beastpack'))}<span>once</span>${shopLocalTag('beastpack')}</p></div>
+    <p>From the old books of beasts: eight creatures of heraldry for your arms (and your cities’ crests) and your flag, and twelve pieces that carry them everywhere else, from your edicts and letters to your land on the map. Wear all of it or a piece at a time.</p>
+    <div class="shop-pv-box"><p class="shop-pv-l">The eight beasts, on the Wyvern shield</p><div class="shop-or-grid">${arms}</div></div>
+    <div class="shop-or-grid">${fig(flag,'The Serpent flag in the Ouroboros frame, with the Hydra')}${fig(stamp,'Here Be Dragons','shop-or-st')}${fig(pin,'The Dragon’s Hoard beside your capital')}${fig(land,'Your land in Dragon Scale')}</div>
+    <div class="shop-pv-box"><p class="shop-pv-l">Your card: the Bestiary Folio, with Dragon Scales and “the Dragon-Tamer”</p>${card}</div>
+    <div class="shop-pv-box"><p class="shop-pv-l">Your banner, in Dragon Scales or Griffin Feathers</p><div class="shop-af-pats">${fig(scales,'Dragon Scales')}${fig(feath,'Griffin Feathers')}</div></div>
+    <div class="shop-pv-box"><p class="shop-pv-l">Your letters, on Illuminated Bestiary under the Griffin Seal</p><div class="emb-letters">${letter}</div></div>
+    <ul class="shop-list">${items.map(([a,b])=>`<li><b>${esc(a)}</b>: ${esc(b)}.</li>`).join('')}</ul>
     ${own?shopOwned('beastpack'):`<div class="row shop-row">${shopCta('beastpack','Buy the Bestiary Pack · '+shopPay('beastpack'))}</div>`}${shopGiftHTML('beastpack')}
   </section>`;
 }
@@ -119911,6 +119946,109 @@ Object.assign(FG_EMB,ICN_FG);
 emblemSVG=(f=>function(e,x,y,r,col){if(!ICN_TO_CHARGE.includes(e))return f.apply(this,arguments);const s=r/40;
   return `<g transform="translate(${(x-50*s).toFixed(2)},${(y-50*s).toFixed(2)}) scale(${s.toFixed(4)})">${czCharge(e,col,'rgba(0,0,0,.28)',1)}</g>`;})(emblemSVG);
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.ICN={ICN_ART,ICN_FG,ICN_TO_CHARGE};}catch(e){}
+
+/* ═════════ the Bestiary Pack, grown (30 November 2026) ═════════
+   Fifteen more pieces for the pack, each in its own place: three more beasts for the arms and the flag (the Cockatrice,
+   the Hydra, the Salamander), the Wyvern shield, two banner patterns (Dragon Scales, Griffin Feathers), the Serpent flag
+   pattern, the Ouroboros flag frame, the Here Be Dragons stamp on every edict, the Dragon's Hoard beside the capital,
+   Dragon Scale over the land on the map, the Bestiary Folio card, Illuminated Bestiary letter paper sealed with the
+   Griffin Seal, and the epithet "the Dragon-Tamer". The pieces are registered with the shop's others (beastpack); the
+   paper is in LP_X, the card's look in the stylesheet, and the Serpent in the flag's own tables (before fdawn). */
+const BST_ART={
+  /* the cockatrice: a cock's head, comb and legs, a dragon's wings and a serpent's tail */
+  cockatrice:(S,L,D)=>S([['M52,46L57,12L67,23L75,8L82,27L93,23L80,48Z',0],['M66,64C82,66 92,78 86,88C80,96 66,94 68,84',5],['M68,84L58,80L62,92Z',0],
+      [czEll(55,58,15,12,-15),0],['M46,54Q38,42 40,30',8],[czCirc(40,25,8),0],['M33,23L24,26L33,29Z',0],['M35,18L37,9L41,15L45,8L48,17Z',0],[czEll(35,33,2.8,4.6,0),0],
+      ['M50,68L48,86',3.4],['M60,68L62,86',3.4]],
+    D(39,23,1.4)+L('M42,88H54M56,88H68',2)+L('M58,18L62,44M67,24L68,46M75,12L73,46',1)+L('M48,60Q56,64 64,60',1)),
+  /* the hydra: one squat body and five necks, each with its own head */
+  hydra:(S,L,D)=>{const heads=[[16,30,-35],[32,17,-70],[51,11,0],[70,17,70],[86,30,35]];
+    return S([['M74,68C88,66 95,78 88,88',4.5],[czEll(52,68,23,13,0),0],['M38,76L35,90',6],['M64,76L68,90',6],[czEll(34,92,5,2.6,0),0],[czEll(69,92,5,2.6,0),0],
+      ['M40,60Q26,48 18,34',5],['M45,57Q38,38 33,22',5],['M51,56Q51,34 51,16',5],['M57,57Q64,38 69,22',5],['M62,60Q76,48 84,34',5],
+      ...heads.map(([x,y,r])=>[czEll(x,y,r?6.4:4.4,r?4.2:6.2,r),0])],
+      heads.map(([x,y])=>D(x,y,1.1)).join('')+L('M36,70Q52,76 68,70',1.1));},
+  /* the salamander in flames, as the heralds draw it: a lizard over a row of fire */
+  salamander:(S,L,D)=>S([['M12,93C12,82 20,79 18,69C26,75 28,83 32,71C36,81 41,77 42,64C48,76 53,80 57,67C61,78 66,74 69,63C73,75 79,78 79,68C87,76 89,85 87,93Z',0],
+      ['M38,46L33,38L28,38',3],['M60,45L66,37L72,37',3],[czEll(50,50,25,7.5,-6),0],[czEll(21,47,9.5,6,-12),0],['M73,47C86,44 93,34 88,25C86,22 82,23 84,27',4.2],
+      ['M33,54L27,63L21,63',3.6],['M64,52L71,61L77,61',3.6]],
+    D(17,45,1.4)+D(40,48,1.7)+D(50,47,1.7)+D(60,49,1.7)+L('M30,90Q34,82 32,76M50,90Q54,82 52,74M70,90Q73,82 70,72',1.1))
+};
+const BST_NAMES={cockatrice:'Cockatrice',hydra:'Hydra',salamander:'Salamander'};
+Object.assign(CZ_CHB,{cockatrice:'a cockatrice',hydra:'a hydra',salamander:'a salamander in flames'});
+for(const k of Object.keys(BST_ART)){const id='e-'+k;EMBLEMS[id]=BST_NAMES[k];if(!CZ_EMBS.includes(id))CZ_EMBS.push(id);FG_EU.add(id);}
+czCharge=(f=>function(k,c,d,flat){const a=BST_ART[k];if(!a)return f.apply(this,arguments);
+  const L=(p,w)=>`<path d="${p}" fill="none" stroke="${d}" stroke-width="${w||1.5}" stroke-linecap="round" stroke-linejoin="round"/>`,D=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${d}"/>`;
+  return a((parts,det)=>czSil(parts,c,d,flat)+(det||''),L,D);})(czCharge);
+czEmblemSVG=(f=>function(e,x,y,r,col){const k=typeof e==='string'&&e.startsWith('e-')?e.slice(2):'';if(!BST_ART[k])return f.apply(this,arguments);
+  const s=r/40;return `<g transform="translate(${(x-50*s).toFixed(2)},${(y-50*s).toFixed(2)}) scale(${s.toFixed(4)})">${czCharge(k,col,'rgba(0,0,0,.28)',1)}</g>`;})(czEmblemSVG);
+/* the Wyvern shield: its chief scalloped like a pair of spread wings, rising to a peak */
+CZ_SHIELDS.wyvern='Wyvern';CZ_SH_SHOP.wyvern='sh-wyvern';
+czShieldPath=(f=>function(s){return s==='wyvern'?'M6,32Q8,16 20,10Q19,19 27,19Q26,10 36,7Q35,16 43,16Q44,8 50,3Q56,8 57,16Q65,16 64,7Q74,10 73,19Q81,19 80,10Q92,16 94,32V62C94,90 74,107 50,117C26,107 6,90 6,62Z':f.apply(this,arguments);})(czShieldPath);
+/* the two banner patterns: overlapping scales in rows, and griffin feathers laid herringbone */
+czPatSVG=(f=>function(p,seed,mini){
+  if(p==='p-scales'){let o='',i='';for(let r=0;r<15;r++){const y=r*24-6,dx=r%2?20:0;for(let x=-40+dx;x<1040;x+=40){o+=`M${x},${y}a20,20 0 0 0 40,0`;i+=`M${x+9},${y}a11,11 0 0 0 22,0`;}}
+    return `<svg class="czp${mini?' mini':''}" viewBox="0 0 1000 320" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><path d="${o}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-opacity=".55"/><path d="${i}" fill="none" stroke="currentColor" stroke-width="1.2" stroke-opacity=".28"/></svg>`;}
+  if(p==='p-feathers'){let b='';for(let c=0,x=30;x<1030;c++,x+=56)for(let y=-10+(c%2)*22;y<340;y+=44){const a=c%2?28:-28;
+      b+=`<g transform="translate(${x} ${y}) rotate(${a})"><path d="M0,-24C9,-12 9,10 0,24C-9,10 -9,-12 0,-24Z" fill-opacity=".3"/><path d="M0,-22V28M0,-8L6,-14M0,0L-6,-6M0,8L6,2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-opacity=".6"/></g>`;}
+    return `<svg class="czp${mini?' mini':''}" viewBox="0 0 1000 320" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><g fill="currentColor">${b}</g></svg>`;}
+  return f.apply(this,arguments);
+})(czPatSVG);
+/* the Serpent flag pattern: a serpent winds across the field from the hoist, its head at the fly (FG_PAT.serpent) */
+let fgSerpG=null;
+function fgSerpent(){if(fgSerpG)return fgSerpG;const q=v=>v.toFixed(1),Y=x=>100+42*Math.sin((x-30)*2*Math.PI/170),dY=x=>42*2*Math.PI/170*Math.cos((x-30)*2*Math.PI/170);
+  const up=[],dn=[];for(let x=18;x<=248;x+=5){const w=3+11*Math.min(1,(x-18)/110),n=Math.hypot(1,dY(x)),nx=-dY(x)/n,ny=1/n;up.push(q(x+nx*w)+','+q(Y(x)+ny*w));dn.push(q(x-nx*w)+','+q(Y(x)-ny*w));}
+  const hx=262,hy=Y(248)+dY(248)*14,a=Math.atan(dY(248))*180/Math.PI;
+  fgSerpG={body:'M'+up.join('L')+'L'+dn.reverse().join('L')+'Z',head:`<ellipse cx="${q(hx)}" cy="${q(hy)}" rx="20" ry="14" transform="rotate(${q(a)} ${q(hx)} ${q(hy)})"/>`,
+    eye:[hx+8*Math.cos((a-38)*Math.PI/180),hy+8*Math.sin((a-38)*Math.PI/180)],tongue:(()=>{const t=a*Math.PI/180,bx=hx+19*Math.cos(t),by=hy+19*Math.sin(t),ex=bx+12*Math.cos(t),ey=by+12*Math.sin(t);
+      return `M${q(bx)},${q(by)}L${q(ex)},${q(ey)}M${q(ex)},${q(ey)}l${q(6*Math.cos(t-.5))},${q(6*Math.sin(t-.5))}M${q(ex)},${q(ey)}l${q(6*Math.cos(t+.5))},${q(6*Math.sin(t+.5))}`;})()};
+  return fgSerpG;}
+/* the Ouroboros frame: a serpent all the way round the flag, its head at the upper hoist taking its own tail */
+CZ_FR['f-ouroboros']=[18,18,264];
+czFrameArt=(f=>function(fr,H,id){
+  if(fr!=='f-ouroboros')return f.apply(this,arguments);
+  const q=v=>(+v).toFixed(2),body=`M30,9H281Q291,9 291,19V${q(H-19)}Q291,${q(H-9)} 281,${q(H-9)}H19Q9,${q(H-9)} 9,${q(H-19)}V30`;
+  return [`<rect width="300" height="${q(H)}" fill="#163522"/><path d="${body}" fill="none" stroke="#1b2a14" stroke-width="14.5" stroke-linecap="round"/><path d="${body}" fill="none" stroke="#5f8f3a" stroke-width="12" stroke-linecap="round"/>`+
+    `<path d="${body}" fill="none" stroke="#3f6a26" stroke-width="7" stroke-dasharray="3 4.5"/><path d="${body}" fill="none" stroke="#c9d98a" stroke-width="1" stroke-opacity=".7" transform="translate(0 2.2)"/>`,
+    `<path d="M9,30L9,22L12,26Z" fill="#5f8f3a"/><g transform="translate(19 15) rotate(35)"><ellipse rx="13" ry="9" fill="#5f8f3a" stroke="#1b2a14" stroke-width="1.3"/><path d="M8,-2L15,0L8,2Z" fill="#a4161a"/><circle cx="2" cy="-3.6" r="2" fill="#f4d35e"/><circle cx="2.4" cy="-3.6" r=".9" fill="#1b2a14"/></g>`];
+})(czFrameArt);
+/* the Here Be Dragons stamp: an old map's cartouche, a dragon and the warning in two languages */
+czStampArt=(f=>function(s,n){
+  if(s!=='s-dragons')return f.apply(this,arguments);
+  return `<svg viewBox="0 0 176 96" aria-hidden="true"><g transform="rotate(-3 88 48)"><g fill="none" stroke="#2f5d3a"><ellipse cx="88" cy="48" rx="84" ry="44" stroke-width="3"/><ellipse cx="88" cy="48" rx="77" ry="37" stroke-width="1" stroke-dasharray="3 2.5"/></g>`+
+    `<g transform="translate(14 22) scale(.52)">${czCharge('dragon','#2f5d3a','rgba(255,255,255,.55)',1)}</g><g fill="#2f5d3a"><text x="114" y="42" text-anchor="middle" class="cz-st-big" font-size="12" letter-spacing="1.2">HERE BE</text>`+
+    `<text x="114" y="59" text-anchor="middle" class="cz-st-big" font-size="16" letter-spacing="1.5">DRAGONS</text><text x="114" y="73" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="9">hic sunt dracones</text></g></g></svg>`;
+})(czStampArt);
+/* the Dragon's Hoard beside the capital: a green dragon curled on a heap of gold, drawn on the map from the Shop's own
+   drawing (a picture made once, BST_PIN), lower right of the capital and moved clear of its name as the other markers are */
+SHOP_PIN['pn-hoard']=`<ellipse cx="64" cy="45" rx="17" ry="4.5" fill="#b8861f" stroke="currentColor" stroke-width="1.1"/><path d="M48,44Q52,34 64,33Q76,34 80,44Z" fill="#e2b33c" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/>`+
+  `<g fill="#f3d36b" stroke="currentColor" stroke-width=".7"><ellipse cx="55" cy="41" rx="3.2" ry="1.4"/><ellipse cx="66" cy="37" rx="3.2" ry="1.4"/><ellipse cx="73" cy="42" rx="3.2" ry="1.4"/><ellipse cx="60" cy="38" rx="2.6" ry="1.1"/></g>`+
+  `<g transform="translate(51 8) scale(.27)">${czCharge('dragon','#3f7d3a','#1a2f18',0)}</g>`;
+let BST_PIN=null;
+function bstPinImg(){if(BST_PIN)return BST_PIN.ok?BST_PIN.img:null;const img=new Image();BST_PIN={img,ok:false};img.onload=()=>{BST_PIN.ok=true;try{redrawMaps();}catch(e){}};
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="44 4 42 46" width="168" height="184" color="#1d2a2a">${SHOP_PIN['pn-hoard']}</svg>`);return null;}
+MAP_LAYERS.push({stage:'top',kinds:['main','visit'],draw:M=>{
+  const g=M.g,T=M.T,u=clamp(0.85+0.1*M.s,0.9,1.5),boxes=M.boxes||[];
+  T.list.forEach((x,i)=>{if(!T.count[i]||x.npc)return;let pin='';try{pin=cz(x.n).pn;}catch(e){}if(pin!=='pn-hoard')return;const img=bstPinImg();if(!img)return;
+    const [px,py]=M.scr(x.cap);if(M.off(px,py))return;const bx=px+12*u;let by=py+9*u,top=by-18*u;
+    for(let k=0;k<4&&boxes.some(q=>q.x<bx+16*u&&bx-3<q.x+q.w&&q.y<by&&top-3<q.y+q.h);k++){by+=6;top+=6;}
+    const k=0.56*u;g.drawImage(img,bx+(44-48)*k,by+(4-46)*k,42*k,46*k);});
+}});
+/* Dragon Scale over the land: three overlapping scales in every hex, the same in every hex (and in the Shop's picture,
+   ctgLandSVG) */
+const BST_SCALE=[[-.34,.1],[.34,.1],[0,-.32]];/* te-scales is in the MLK_TE list itself (test/map-look.test.mjs reads it) */
+ctgFinish=(f=>function(g,M,o,cells,te,col){
+  if(te!=='te-scales')return f.apply(this,arguments);
+  if(M.draft||M.s*HEX_W<7)return;
+  const R=HEX_R,s=M.s,ink=ctgMix(col,ctgDark(M.col.sheet)?0.55:-0.5);g.beginPath();for(const i of cells)hexFill(g,i,R+0.4);g.clip();
+  g.beginPath();for(const i of cells){const x=MAP.cx[i],y=MAP.cy[i];for(const [u,v] of BST_SCALE){const cx=x+u*R,cy=y+v*R,r=R*.36;g.moveTo(cx+r,cy);g.arc(cx,cy,r,0,Math.PI);}}
+  g.globalAlpha=0.5;g.strokeStyle=ink;g.lineWidth=Math.max(0.7/s,R*0.08);g.stroke();g.globalAlpha=1;
+})(ctgFinish);
+/* the Griffin Seal on letters: the Griffin in gold on green wax */
+dmWaxN=(f=>function(n,ls){if(ls!=='ls-e-griffin'||!n)return f.apply(this,arguments);
+  return `<span class="dm-wax ls-e-griffin" aria-hidden="true"><svg viewBox="0 0 100 100">${czCharge('griffin','#ecc95e','rgba(0,0,0,.35)',1)}</svg></span>`;})(dmWaxN);
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.BST={BST_ART,BST_NAMES,fgSerpent,shopPack:()=>shopBeastPack(S.nation),charge:(k,c,d,fl)=>czCharge(k,c||'#e8b730',d||'#5a3a00',fl),
+  flag:p=>flagSVG(Object.assign({},S.nation.flag,p),''),framed:(fr,p)=>czFramed(fr,flagSVG(Object.assign({},S.nation.flag,p||{}),'')),stamp:s=>czStampArt(s,S.nation),pat:p=>czPatSVG(p,7),
+  land:te=>ctgLandSVG(S.nation,{big:1,te}),letter:(lp,ls,x)=>shopEmbLetter(S.nation,lp,ls,'','',x),hero:o=>hero(shopPv(S.nation,o)),arms:(s,c)=>czArmsSVG({...(cz(S.nation).a||czDefaultArms(S.nation)),s,c,d:'plain',t:['vert','or'],ct:'or'}),
+  pin:()=>`<svg viewBox="44 4 42 46" width="84" height="92">${SHOP_PIN['pn-hoard']}</svg>`,cz:()=>cz(S.nation),mine:()=>[...czMine()].filter(id=>SHOP_IDS.beastpack.includes(id)),ids:()=>SHOP_IDS.beastpack.slice()};}catch(e){}
 
 /* ───────── income tax, round two (29 November 2026) ─────────
    A player asked how income tax could stand at 80% with the nation still standing, and said the decree was too small and
