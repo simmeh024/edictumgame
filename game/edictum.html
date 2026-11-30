@@ -32885,12 +32885,13 @@ function achState(x){
   const pts=achPoints(n);
   return {rows,pts,rank:achRankOf(n,pts),earned:rows.filter(q=>q.on).length,pending:!!dry};
 }
-/* kept for each record while it, the region's records, the Assembly's, the player's own and the minute stay (Nation page
-   speed, 30 Nov 2026): the Nation page's Honours asked for every achievement in the game on every draw. Callers sort and
-   filter copies, never the rows themselves. */
+/* kept for each record while it, the region's records, the Assembly's, the player's own, the achievements' goals and
+   the minute stay (Nation page speed, 30 Nov 2026): the Nation page's Honours asked for every achievement in the game on
+   every draw. Callers sort and filter copies, never the rows themselves. */
+function achGoalSig(){let g=ACH.length;for(let i=0;i<ACH.length;i++)g=(g*31+Math.round((+ACH[i].g||0)*1000))%2147483647;return g;}
 achState=(f=>{const M=new WeakMap();return function(x){
   const n=x&&x.n;if(!n||typeof n!=='object')return f.apply(this,arguments);
-  const k=String(x.id||'')+'|'+(x.me?1:0)+'|'+Math.floor(Date.now()/60000)+'|'+(n.updatedAt||0),m=M.get(n);
+  const k=String(x.id||'')+'|'+(x.me?1:0)+'|'+Math.floor(Date.now()/60000)+'|'+(n.updatedAt||0)+'|'+achGoalSig(),m=M.get(n);
   if(m&&m.k===k&&m.w===S.world&&m.c===S.civic&&m.s===S.nation)return m.v;
   const v=f.apply(this,arguments);M.set(n,{k,w:S.world,c:S.civic,s:S.nation,v});return v;};})(achState);
 function achRarity(){
@@ -121365,9 +121366,33 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.PTY=()=>({P
    record while nothing that decides it moves: the record itself (the same object, clock, draws, desk, answers and
    chain), the region's records, the Assembly's, the hidden nations, the alliances, treaties and ventures, the computer
    nations, the edict slot, the paid months and the minute (so what the wrappers add at their own times comes at most a
-   minute late). A desk that ran full restarts its clock at the moment asked, as it did. This wraps every other
-   wrapper, so it sits here at the end; callers never change what it returns (a save copies it first). */
-const SI_KEEP=new WeakMap();
+   minute late). A desk that ran full restarts its clock at the moment asked, as it did.
+   What is kept is only what catching up changed (the desk, its clock and draw count, and whatever else a wrapper set),
+   found by comparing the answer with the record; every answer after the first is the record as it is now with those
+   laid over it. The record also changes in place: a save that lands stamps its revision on it (_rev, _dirty), and the
+   Assembly keeps its local copy there. A whole answer kept from before carried the old revision, so the next save went
+   out against it, was refused, and what it held was lost (CI, 30 Nov 2026). This wraps every other wrapper, so it sits
+   here at the end. */
+const SI_KEEP=new WeakMap(),SI_GONE={};
+/* what catching up changed: each top-level field that differs from the record's ({k: value}, SI_GONE: taken out) */
+function siDelta(n,v){
+  const d={};
+  for(const k of new Set([...Object.keys(n),...Object.keys(v)])){
+    const a=n[k],b=v[k];if(a===b)continue;
+    if(!(k in v)){d[k]=SI_GONE;continue;}
+    if(a&&b&&typeof a==='object'&&typeof b==='object'&&JSON.stringify(a)===JSON.stringify(b))continue;
+    d[k]=b;
+  }
+  return d;
+}
+/* the kept answer for the record as it is now: the record itself when nothing came, else a copy with the changes */
+function siApply(n,m,now){
+  if(m.same)return n;
+  const r=Object.assign({},n);
+  for(const k of Object.keys(m.d)){const x=m.d[k];if(x===SI_GONE)delete r[k];else r[k]=x&&typeof x==='object'?clone(x):x;}
+  if(m.full)r.issueClock=now;
+  return r;
+}
 function siSig(n,now){
   const f=n.freq*60000,k=f>0?Math.floor((now-n.issueClock-awayIn(n,n.issueClock,now))/f):0;
   return Math.floor(now/60000)+'|'+k+'|'+n.issueClock+'|'+n.issueSeq+'|'+n.inbox.length+'|'+(Array.isArray(n.answered)?n.answered.length:0)+'|'+(Array.isArray(n.chain)?n.chain.length:0)+'|'+n.freq+'|'+(awayOn(n,now)?1:0)+'|'+(n.updatedAt||0)+'|'+VIP_RUNS.length+'|'+S.mode+'|'+AL.rev+'|'+TY.rev+'|'+JV.rev+'|'+npcRev;
@@ -121376,9 +121401,9 @@ syncInbox=(f=>function(n,now){
   if(!n||typeof n!=='object'||!Array.isArray(n.inbox)||typeof now!=='number'||!isFinite(now))return f.apply(this,arguments);
   let sig;try{sig=siSig(n,now);}catch(e){return f.apply(this,arguments);}
   const w=S.world,c=S.civic,h=passHid(),m=SI_KEEP.get(n);
-  if(m&&m.sig===sig&&m.w===w&&m.c===c&&m.h===h)return m.full&&m.v.issueClock!==now?Object.assign({},m.v,{issueClock:now}):m.v;
+  if(m&&m.sig===sig&&m.w===w&&m.c===c&&m.h===h)return siApply(n,m,now);
   const v=f.call(this,n,now);
-  if(v&&typeof v==='object')SI_KEEP.set(n,{sig,w,c,h,v,full:v!==n&&v.issueClock===now});
+  if(v&&typeof v==='object')try{const same=v===n;SI_KEEP.set(n,{sig,w,c,h,same,d:same?null:siDelta(n,v),full:!same&&v.issueClock===now});}catch(e){SI_KEEP.delete(n);}
   return v;
 })(syncInbox);
 /* the 10-second clock in one pass (as a page's drawing is): its checks ask the same questions (the territory, who is at

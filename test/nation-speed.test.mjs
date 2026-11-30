@@ -16,15 +16,16 @@ import vm from 'node:vm';
 const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
 const cut = (src, from, to) => { const a = src.indexOf(from), b = src.indexOf(to, a + from.length); assert.ok(a >= 0 && b > a, from); return src.slice(a, b + to.length); };
 const line = re => { const m = html.match(re); assert.ok(m, String(re)); return m[0]; };
-const SI = cut(html, 'const SI_KEEP=new WeakMap();', '})(syncInbox);');
+const SI = cut(html, 'const SI_KEEP=new WeakMap(),SI_GONE={};', '})(syncInbox);');
 const POL = cut(html, 'function polFast(){', 'function politics(){\n  if(polMemo.v&&polMemo.k&&polSame(polMemo.f))return polMemo.v;');
 const EPOCH = cut(html, 'function cityEpochKey(now){', '  return String(h>>>0);\n}');
-const ACH = cut(html, 'achState=(f=>{const M=new WeakMap();', '})(achState);');
+const ACH = cut(html, 'function achGoalSig(){', '})(achState);');
 const NV = cut(html, "const NV_TABS=[['overview','Overview']", '  return nvTabBar(T,x,notes)+nvBody(T,v,now);\n}');
 
 const MIN = 60000, FREQ = 30;
 function desk(over = {}) {
-  const ctx = { S: { world: {}, civic: {}, mode: 'world' }, VIP_RUNS: [], drawn: 0, Object, Math, isFinite, Array, String, AL: { rev: 0 }, TY: { rev: 0 }, JV: { rev: 0 }, npcRev: 0,
+  const ctx = { S: { world: {}, civic: {}, mode: 'world' }, VIP_RUNS: [], drawn: 0, Object, Math, isFinite, Array, String, Set, JSON, AL: { rev: 0 }, TY: { rev: 0 }, JV: { rev: 0 }, npcRev: 0,
+    clone: o => JSON.parse(JSON.stringify(o)),
     passHid: () => ctx.HID, HID: {}, awayIn: () => 0, awayOn: () => false, ...over };
   /* the desk as the game draws it: a copy with an edict for each slot due, at most five; full, its clock restarts now */
   ctx.syncInbox = (n, now) => {
@@ -43,8 +44,20 @@ test('the desk is caught up once while nothing that decides it moves: three asks
   const c = desk(), n = nation();
   const a = c.syncInbox(n, T0), b = c.syncInbox(n, T0 + 5), d = c.syncInbox(n, T0 + 9000);
   assert.equal(c.drawn, 1, 'drawn once');
-  assert.equal(a, b); assert.equal(b, d); assert.equal(a.inbox.length, 2, 'two edicts due');
+  assert.equal(a.inbox.length, 2, 'two edicts due');
+  assert.equal(JSON.stringify(b), JSON.stringify(a), 'the same answer'); assert.equal(JSON.stringify(d), JSON.stringify(a));
+  assert.notEqual(b, a, 'each a copy of its own'); b.inbox.push({ id: 'mine' }); assert.equal(c.syncInbox(n, T0 + 10).inbox.length, 2, 'what one caller does to its copy reaches no other');
   assert.equal(n.inbox.length, 0, 'the record itself is left as it was');
+});
+
+test('what the record holds now shows in a kept answer: a save’s revision stamped on it in place, the Assembly’s copy', () => {
+  const c = desk(), n = nation({ _rev: 3, _dirty: true, asm: { v: 1 } });
+  const a = c.syncInbox(n, T0); assert.equal(a._rev, 3);
+  n._rev = 4; n._dirty = false; n.asm = { v: 2 };
+  const b = c.syncInbox(n, T0 + 1000); assert.equal(c.drawn, 1, 'still kept');
+  assert.equal(b._rev, 4, 'the revision the save left'); assert.equal(b._dirty, false); assert.deepEqual(b.asm, { v: 2 });
+  assert.deepEqual(b.inbox, a.inbox, 'with the desk as it was caught up'); assert.equal(b.issueSeq, a.issueSeq); assert.equal(b.issueClock, a.issueClock);
+  delete n.asm; assert.equal('asm' in c.syncInbox(n, T0 + 2000), false, 'a field taken off the record is off the answer');
 });
 
 test('the desk is drawn again when anything that decides it moves', () => {
@@ -75,7 +88,7 @@ test('a full desk restarts its clock at the moment asked, as before, from the ke
   const c = desk(), n = nation({ issueClock: T0 - 9 * FREQ * MIN, inbox: [1, 2, 3, 4].map(i => ({ id: 'o' + i, at: i })) });
   const a = c.syncInbox(n, T0); assert.equal(a.issueClock, T0); assert.equal(a.inbox.length, 5);
   const b = c.syncInbox(n, T0 + 20000); assert.equal(c.drawn, 1, 'kept');
-  assert.equal(b.issueClock, T0 + 20000, 'the clock restarts at this moment'); assert.equal(b.inbox, a.inbox, 'the same desk');
+  assert.equal(b.issueClock, T0 + 20000, 'the clock restarts at this moment'); assert.deepEqual(b.inbox, a.inbox, 'the same desk');
   assert.equal(a.issueClock, T0, 'the kept answer is not changed');
 });
 
@@ -86,7 +99,7 @@ test('anything odd is passed straight through', () => {
 });
 
 test('it wraps every other wrapper (it comes after the last), and the 10-second clock runs in one pass', () => {
-  const at = html.indexOf('const SI_KEEP=new WeakMap();'), after = html.slice(at);
+  const at = html.indexOf('const SI_KEEP=new WeakMap(),SI_GONE={};'), after = html.slice(at);
   assert.ok(!/\nsyncInbox=\(f=>/.test(after.slice(after.indexOf('})(syncInbox);') + 14)), 'no syncInbox wrapper after it');
   assert.ok(html.lastIndexOf('\nsyncInbox=(f=>') < at || html.lastIndexOf('\nsyncInbox=(f=>') === at + SI.indexOf('\nsyncInbox=(f=>'));
   assert.match(after, /\ntick=\(f=>function\(\)\{return passRun\(f,this,arguments\);\}\)\(tick\);/);
@@ -123,7 +136,7 @@ test('the economy’s key counts each nation’s people as at the start of the m
 });
 
 test('Honours keeps a nation’s standing while its record, the region, the Assembly, your own and the minute stay', () => {
-  const ctx = { S: { world: {}, civic: {}, nation: {} }, Date, Math, String, made: 0, WeakMap };
+  const ctx = { S: { world: {}, civic: {}, nation: {} }, Date, Math, String, made: 0, WeakMap, ACH: [{ g: 3 }, { g: 10 }] };
   ctx.achState = x => { ctx.made++; return { rows: [], x }; };
   vm.createContext(ctx); vm.runInContext(ACH, ctx);
   const n = { updatedAt: 1 }, x = { id: 'me', n, me: true };
@@ -134,6 +147,8 @@ test('Honours keeps a nation’s standing while its record, the region, the Asse
   ctx.S.nation = {}; ctx.achState(x); assert.equal(ctx.made, 5, 'your own record (what you hold yourself)');
   n.updatedAt = 2; ctx.achState(x); assert.equal(ctx.made, 6, 'saved in place');
   ctx.achState({ id: 'me', n: null }); assert.equal(ctx.made, 7, 'no record: passed through');
+  ctx.achState(x); assert.equal(ctx.made, 7);
+  ctx.ACH[1].g = 1; ctx.achState(x); assert.equal(ctx.made, 8, 'an achievement’s goal changed');
   assert.equal(a.x, x);
 });
 
