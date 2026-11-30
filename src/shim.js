@@ -199,7 +199,7 @@
   ['asmLocal', 'onb', 'mapPlan', 'inbox', 'chain', 'issueClock', 'issueSeq', 'freq', 'topics', 'iseen', 'isd', 'bonce', 'dec', 'shDone', 'seen',
     'bellSeen', 'mileAck', 'tut', 'autoLand', 'rpAt', 'rsk', 'mlk', 'lcb', 'whLc', 'lcgT', 'xph', 'lcfx', 'mvl', 'regs', 'mvN', 'mvFrom',
     'mvCap', 'discArc', 'wck', 'drAt', 'alNpc', 'spy', 'intel', 'cvIn', 'cvEx', 'cvJ', 'mh', 'ifl', 'cuJournal', 'exp', 'exp2', 'mgc', 'mgAt', 'cabSeq', 'cabAt',
-    'la', 'lt', 'peak', 'tly', 'tlf', 'tlx', 'colPin', 'colNm', 'lore', 'geo', 'flS', 'ppx', 'nws', 'cuS', 'ws', 'svc', 'atl',
+    'la', 'lt', 'peak', 'tly', 'tlf', 'tlx', 'colPin', 'colNm', 'lore', 'geo', 'flS', 'ppx', 'nws', 'ccs', 'cuS', 'ws', 'svc', 'atl',
     'bqs', 'bqn', 'mdt', 'pso', 'rpl', 'brf', 'aph', 'ldr', 'txd', 'txl', 'txc', 'txk', 'txb', 'txn', 'crt', 'crz', 'crl', 'crd', 'gmb', 'skp', 'dlp', 'gwl', 'mc'].forEach(function (k) { NX_KEYS[k] = 1; });
   /* The own half: what nobody but the player may read, not even on opening the nation's pages: the letters (dm),
      which reach the nations they are written to as letters/ documents (lettersApi) */

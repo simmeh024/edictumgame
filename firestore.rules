@@ -474,6 +474,28 @@ service cloud.firestore {
         }
       }
     }
+    // Colloquium Conditorum, the developer's AMA (functions/colloquium.js): its questions and discussion are the
+    // Community Board's cb/colloquium, above. Everything here is written only by the server. A session is public from
+    // its announcement (pub); a draft only admins read. colloquiumMeta/now, the newest public session in brief, is
+    // what every game listens to, a visitor's too. The counters are staff's; a player reads only their own votes, and
+    // ccPart/ (each player's record in a session) is the server's alone.
+    match /colloquium/{n} {
+      allow read: if resource.data.get('pub', false) == true || isAdmin();
+      allow write: if false;
+    }
+    match /colloquiumMeta/{doc} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /colloquiumStat/{n} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    match /ccVotes/{id} {
+      allow read: if signedIn() && resource.data.u == request.auth.uid;
+      allow write: if false;
+    }
+    match /ccPart/{id} { allow read, write: if false; }
     // what a hidden board post said, kept for the admins who may show it again
     match /cbHidden/{id} {
       allow read: if isAdmin();

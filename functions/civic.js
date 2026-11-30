@@ -27,6 +27,7 @@ import { supply, isSupplyOp } from './supply.js';
 import { land, isLandOp } from './land.js';
 import { venture, isVentureOp } from './ventures.js';
 import { riddle, isRiddleOp } from './riddles.js';
+import { colloquium, isColloquiumOp } from './colloquium.js';
 import { xmSettle, xmNowMs } from './xmas-rules.js';
 import { rsSettle } from './research-rules.js';
 import { bqSettle, bqCapAt, bqWaitingCount, BQ_BASE } from './build-rules.js';
@@ -1107,7 +1108,7 @@ const CIVIC_OPS = new Set(['authorizeSave', 'save', 'carryKey', 'newsComment', '
 export const civic = onCall({ region: 'europe-west1', maxInstances: 10, cpu: 1, memory: '512MiB', concurrency: 80, timeoutSeconds: 60 }, async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const d = req.data && typeof req.data === 'object' ? req.data : {}, uid = req.auth.uid, op = typeof d.op === 'string' ? d.op : '';
-  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isFlagOp(op) && !isRegionChatOp(op) && !isAmbOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isRiddleOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
+  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isFlagOp(op) && !isRegionChatOp(op) && !isAmbOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isRiddleOp(op) && !isColloquiumOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
   // a nation saves at most once a second (firestore.rules), so 30 at once and one a second is more than any game sends
   // a reaction rewrites a message every reader of the region's board listens to: 20 at once, then one every 4 seconds
   pace([['c:' + uid, 30, 1], ...ipRule(req, 'ci', 300, 15), ...(ASSEMBLY_ACTS.has(op) ? [['ca:' + uid, 20, 1 / 3]] : []), ...(op === 'topicReact' || op === 'cbReact' || op === 'newsUpvote' ? [['cr:' + uid, 20, 1 / 4]] : []),
@@ -1139,6 +1140,9 @@ export const civic = onCall({ region: 'europe-west1', maxInstances: 10, cpu: 1, 
     // a guess at the riddle of the week (riddles.js): three count a week (a hex guessed again, or a solved riddle, is
     // answered without counting), so ten at once and then one every five seconds
     ...(isRiddleOp(op) ? [['rd:' + uid, 10, 1 / 5]] : []),
+    // Colloquium Conditorum (colloquium.js): a vote, a reading or a visit counted, a nudge when a session's time passes,
+    // and the developer's few presses: twenty at once, then one every three seconds
+    ...(isColloquiumOp(op) ? [['cc:' + uid, 20, 1 / 3]] : []),
     // who of a region is online (presence.js): the Region page asks every two minutes; six at once, then one in 20 s
     ...(op === 'online' ? [['con:' + uid, 6, 1 / 20]] : []),
     // the Christmas calendar's clock: asked when the page opens, then every half hour at most
@@ -1197,6 +1201,7 @@ export const civic = onCall({ region: 'europe-west1', maxInstances: 10, cpu: 1, 
   if (isLandOp(d.op)) return land(db, who, d);
   if (isVentureOp(d.op)) return venture(db, who, d);
   if (isRiddleOp(d.op)) return riddle(db, who, d);
+  if (isColloquiumOp(d.op)) return colloquium(db, who, d, regions);
   /* a message on a region's board: a nation on its own region's, or an admin, as the Edictum team (board.js teamMark),
      on any region's (from its region page, observing it or not), unpaced. With re, it replies to a message on the same
      board that is not itself a reply (board.js rmbParent) */

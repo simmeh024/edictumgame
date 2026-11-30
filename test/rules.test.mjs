@@ -1493,3 +1493,52 @@ test('a staff grant of land credits is read by its player alone and written by n
   await assertFails(anon().doc('lcGrant/alice').get());
   for (const db of [as('alice'), as('bob'), as('mod', { admin: true })]) await assertFails(db.doc('lcGrant/alice').set({ g: [{ id: 'y', k: 20, t: 2, why: 'mine' }] }));
 });
+
+test('Colloquium Conditorum: drafts are the admins’, public sessions and the notice everyone’s, votes their own, nothing written from a browser', async () => {
+  await env.withSecurityRulesDisabled(async ctx => {
+    const d = ctx.firestore();
+    await d.doc('colloquium/1').set({ n: 1, st: 'open', pub: true, ti: 'The First Dialogue', op: 1, cl: 2, q: 1 });
+    await d.doc('colloquium/2').set({ n: 2, st: 'draft', pub: false, ti: 'A draft', op: 0, cl: 0 });
+    await d.doc('colloquiumMeta/now').set({ n: 1, st: 'open', op: 1, cl: 2, ev: { k: 'open', id: 'ccsys0001openxxxxxxx', t: 1 } });
+    await d.doc('colloquiumStat/1').set({ rd: 3, chat: 1 });
+    await d.doc('ccVotes/q1~alice').set({ u: 'alice', q: 'q1', cs: 1, t: 1 });
+    await d.doc('ccVotes/q1~bob').set({ u: 'bob', q: 'q1', cs: 1, t: 1 });
+    await d.doc('ccPart/1~alice').set({ u: 'alice', cs: 1, p: 1 });
+    await d.doc('cb/colloquium/posts/q1').set({ a: 'bob', nm: 'Bobland', ti: 'Mars?', x: 'When?', t: 1, la: 1, rc: 0, cs: 1, vc: 1, qs: 'await' });
+    await d.doc('rchat/meridian/chat/ccsys0001openxxxxxxx').set({ a: 'system', nm: 'SYSTEM', sys: 'cc', x: 'Open', t: 1, cc: { n: 1, k: 'open' } });
+  });
+  /* a visitor, signed in or not, reads the proceedings and the notice */
+  for (const db of [anon(), as('alice')]) {
+    await assertSucceeds(db.doc('colloquium/1').get());
+    await assertSucceeds(db.collection('colloquium').where('pub', '==', true).get());
+    await assertSucceeds(db.doc('colloquiumMeta/now').get());
+    await assertSucceeds(db.collection('cb/colloquium/posts').where('cs', '==', 1).limit(500).get());
+    await assertFails(db.doc('colloquium/2').get());
+    await assertFails(db.collection('colloquium').get());
+    await assertFails(db.doc('colloquiumStat/1').get());
+    await assertFails(db.doc('ccPart/1~alice').get());
+  }
+  await assertSucceeds(as('mod', { admin: true }).doc('colloquium/2').get());
+  await assertSucceeds(as('mod', { admin: true }).collection('colloquium').orderBy('n', 'desc').limit(60).get());
+  await assertSucceeds(as('mod', { admin: true }).doc('colloquiumStat/1').get());
+  /* a player reads their own votes only */
+  await assertSucceeds(as('alice').collection('ccVotes').where('u', '==', 'alice').where('cs', '==', 1).get());
+  await assertSucceeds(as('alice').doc('ccVotes/q1~alice').get());
+  await assertFails(as('alice').doc('ccVotes/q1~bob').get());
+  await assertFails(anon().collection('ccVotes').where('u', '==', 'alice').get());
+  /* nobody writes any of it from a browser, an admin neither: sessions, notice, votes, questions, proclamations */
+  for (const db of [as('alice'), as('mod', { admin: true })]) {
+    await assertFails(db.doc('colloquium/1').update({ st: 'closed' }));
+    await assertFails(db.doc('colloquium/3').set({ n: 3, st: 'open', pub: true }));
+    await assertFails(db.doc('colloquiumMeta/now').set({ n: 9, st: 'open' }));
+    await assertFails(db.doc('colloquiumStat/1').set({ rd: 99 }));
+    await assertFails(db.doc('ccVotes/q1~alice').delete());
+    await assertFails(db.doc('ccVotes/q2~alice').set({ u: 'alice', q: 'q2', cs: 1, t: 1 }));
+    await assertFails(db.doc('ccPart/1~alice').set({ p: 0 }));
+    await assertFails(db.doc('cb/colloquium/posts/q2').set({ a: 'alice', ti: 'Mine', x: 'Forged', t: 1, la: 1, rc: 0, cs: 1, vc: 99, qs: 'answered', an: { x: 'Yes' } }));
+    await assertFails(db.doc('cb/colloquium/posts/q1').update({ vc: 99 }));
+    await assertFails(db.doc('cb/colloquium/posts/q1').update({ an: { x: 'Forged response', nm: 'Pascal' } }));
+    await assertFails(db.doc('rchat/meridian/chat/ccsys0001openxxxxxxx').set({ a: 'system', nm: 'SYSTEM', sys: 'cc', x: 'Forged', t: 2 }));
+    await assertFails(db.doc('rchat/meridian/chat/forgedproclamation01').set({ a: 'system', nm: 'SYSTEM', sys: 'cc', x: 'Forged', t: 2, cc: { n: 1, k: 'open' } }));
+  }
+});

@@ -53,6 +53,12 @@ or an email address if they like), and **Firestore** holds the shared world.
   and their page clears it once the right is gone.
 - `space/<uid>`: `{reg, name, t, j, ts}`, the nation's Moon, Mars and asteroid belt data, only for
   nations that have any. Those are shared by every region, so every player reads them.
+- `colloquium/<n>`, `colloquiumMeta/now`, `colloquiumStat/<n>`, `ccVotes/<question>~<uid>`, `ccPart/<n>~<uid>`:
+  Colloquium Conditorum, the developer's AMA. Its sessions (public from their announcement), the brief of the newest
+  one that every game listens to (the menu's AMA OPEN mark, the bell's proclamation), the admins' counters, each
+  player's support for a question (theirs alone) and the server's record of who took part. Its questions and
+  discussion are the Community Board's `cb/colloquium`. All written by the server (`functions/colloquium.js`); see
+  [docs/colloquium.md](docs/colloquium.md).
 - `boards/<region>/posts/<id>`: `{a: <author uid>, t, x}`, one post on a region's message board;
   `limits/<uid>` `{p}` paces each player's posting.
 - `reports/<id>`: a player's report of another player's post or nation (a ticket in the admin
