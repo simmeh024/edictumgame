@@ -118572,9 +118572,9 @@ const FG5_ART=(()=>{
     wolf:(S,L,D)=>S([[czEll(63,72,17,14,0),0],['M36,75Q32,52 40,38L58,38Q66,56 68,75Z',0],[czEll(45,32,11.5,10,0),0],['M37,33L25,14Q26,9 31,10L51,26Z',0],['M47,25L58,14L58,31Z',0],
       ['M42,70V91',6.5],['M51,72V91',6.5],[czEll(41,92,4.6,2.6,0),0],[czEll(52,92,4.6,2.6,0),0],['M74,84C88,88 97,79 93,63C91,72 85,77 74,76Z',0]],
       D(44,27,1.6)+D(26.5,12,1.2)+L('M31,25L37,30',1)+L('M38,44L41,48L44,44L47,48L50,44',1.1)+L('M56,46Q62,56 60,66',1)+L('M62,60Q72,64 74,76',1)+L('M80,82Q88,80 91,70',1)),
-    bear:(S,L,D)=>S([[czEll(57,53,28,17,0),0],['M42,42Q56,26 74,34L80,46Z',0],[czEll(25,51,12.5,10.5,0),0],[czEll(13,55,7.5,5.5,-8),0],[czCirc(23,40,4.6),0],[czCirc(32,41.5,4.2),0],
-      ['M31,58H43V87H31Z',0],['M47,62H56V85H47Z',0],['M67,62H76V85H67Z',0],['M78,56H89V87H78Z',0]],
-      D(23,47,1.6)+D(7,53.5,1.7)+L('M10,58Q14,60 18,58',1)+L('M31,83H43M47,81H56M67,81H76M78,83H89',1)+L('M44,44Q56,36 70,40M62,56Q72,58 78,64',1)+L('M30,62Q34,66 40,66',1)),
+    bear:(S,L,D)=>S([[czEll(56,50,29,16,0),0],['M40,40Q55,26 74,33L80,46Z',0],[czEll(25,50,12.5,10.5,0),0],[czEll(13,54,7.5,5.5,-8),0],[czCirc(23,39,4.6),0],[czCirc(32,40.5,4.2),0],
+        ['M34,58L32,84',11],['M48,62L49,83',10],['M68,62L67,83',10],['M80,56L84,84',11],[czEll(30,87,7,3.6,0),0],[czEll(48,86,6.5,3.4,0),0],[czEll(66,86,6.5,3.4,0),0],[czEll(85,87,7,3.6,0),0],[czEll(86,46,3,2.4,20),0]],
+      D(23,46,1.6)+D(7,52.5,1.7)+L('M10,57Q14,59 18,57',1)+L('M44,42Q56,34 70,38',1)+L('M30,62Q34,66 40,64',1)),
     bull:(S,L,D)=>{const h=['M38,32C24,35 13,27 15,9',6.5];return S([h,[h[0],h[1],MX],[czEll(29,40,9,4.2,22),0],[czEll(71,40,9,4.2,-22),0],['M37,30Q50,23 63,30Q67,52 59,70Q50,79 41,70Q33,52 37,30Z',0],[czEll(50,72,11,8,0),0]],
       D(43,45,1.9)+D(57,45,1.9)+D(46,73,1.7)+D(54,73,1.7)+L('M44,30Q47,36 50,31Q53,36 56,30',1.1)+L('M50,50V62',1));},
     swan:(S,L,D)=>S([[czEll(58,66,28,12,0),0],['M48,62C50,40 68,32 92,38C84,46 78,54 72,64Z',0],['M38,64C26,52 24,36 31,27C35,21 30,15 24,19',6.5],[czEll(25,19,6.5,4.6,0),0],['M19,18L9,22L19,23Z',0]],
@@ -118605,8 +118605,9 @@ const FG5_ART=(()=>{
       ['M40,56L28,62L23,56',5],['M44,62L34,72L28,69',5],['M23,56L17,52L19,60Z',0],['M28,69L21,67L24,75Z',0],['M46,14Q56,22 58,38',4]],
       D(33,16,1.3)+L('M26,26L24,28',1)+L('M54,60Q66,64 70,74M50,66Q60,70 62,78',1)+L('M60,24L66,22M58,30L64,30',1.2)),
     anvil:(S,L)=>S([['M12,30H70Q86,30 93,23Q91,40 72,44H64V58H72V64H28V58H36V44H30Q16,40 12,30Z',0],['M22,64H78L84,77H16Z',0]],L('M16,34H70M36,44H64M30,70H70',1.1)),
-    plough:(S,L,D)=>S([['M8,36L72,58',5],['M64,56L86,22',4],['M72,58L95,30',4],['M56,54L80,60L76,76L52,70Z',0],['M38,46L42,74',3.5],[czCirc(20,62,11),0]],
-      D(20,62,2.4)+L(czCirc(20,62,7.5),1)+L('M20,51V73M9,62H31',1)+L('M58,62L76,66',1)),
+    plough:(S,L,D)=>S([['M14,52L70,44',5],['M62,45L86,13',4.5],['M70,45L95,20',4.5],['M76,30L84,30',3],['M58,46L61,66',5],['M40,48L44,70',3],
+        ['M34,76C46,66 60,62 74,62L76,71C62,73 48,76 34,76Z',0],['M34,76L22,77L36,70Z',0],[czCirc(16,66,11)+czCirc(16,66,7),0,'fill-rule="evenodd"'],[czCirc(16,66,2.6),0],['M16,58V52',4]],
+      L('M16,59V73M9.9,62.5L22.1,69.5M9.9,69.5L22.1,62.5',1.4)),
     pickaxe:(S,L)=>S([['M30,90L64,32',6.5],['M26,30Q54,6 90,20L88,28Q58,16 33,36Z',0],['M58,30L70,26L72,38L62,40Z',0]],L('M36,78L40,72M42,68L46,62',1.2)+L('M34,28Q56,14 84,22',1)),
     lyre:(S,L)=>S([['M33,84Q21,60 26,42Q29,26 17,16',7],['M67,84Q79,60 74,42Q71,26 83,16',7],['M20,30H80',5],[czEll(50,84,20,8,0),0],['M42,30V82',1.8],['M50,30V82',1.8],['M58,30V82',1.8]],
       L('M33,84H67',1.1)+L('M24,30h4M72,30h4',1.4)),
@@ -118638,8 +118639,8 @@ const FG5_ART=(()=>{
         L('M24,50Q40,54 56,50',1)+L('M46,24Q54,20 62,24',1));},
     rainbow:(S,L)=>S([['M12,74A38,38 0 0 1 88,74',6.5],['M23,74A27,27 0 0 1 77,74',6.5],['M34,74A16,16 0 0 1 66,74',6.5],[czCirc(14,78,8),0],[czCirc(25,80,6.5),0],[czCirc(86,78,8),0],[czCirc(75,80,6.5),0],['M6,80H94V87H6Z',0]],
       L('M10,84H32M68,84H90',1)),
-    dipper:(S,L)=>{const P=[[10,34],[26,32],[40,40],[54,50],[58,72],[84,74],[88,52]];
-      return S([[`M${P.map(p=>p.join(',')).join('L')}L${P[3].join(',')}`,1.8],...P.map(([x,y],i)=>[czStarPts(x,y,5,i===6?9:7.5,i===6?3.8:3.1,-90),0]),[czStarPts(80,14,5,6,2.4,-90),0]],L('M88,52L82,18',.9));}
+    dipper:(S,L)=>{const P=[[10,36],[26,33],[40,41],[54,51],[58,73],[84,75],[88,53]];
+      return S([[`M${P.map(p=>p.join(',')).join('L')}L${P[3].join(',')}`,2.6],...P.map(([x,y],i)=>[czStarPts(x,y,5,i===6?10.5:9,i===6?4.4:3.7,-90),0]),[czStarPts(81,15,5,7,2.8,-90),0]],L('M88,53L82,20',1));}
   };
 })();
 const FG5_NAMES={horse:'Horse',wolf:'Wolf',bear:'Bear',bull:'Bull',swan:'Swan',tortoise:'Tortoise',cockerel:'Cockerel',hare:'Hare',
@@ -118857,7 +118858,59 @@ for(const [k,v] of Object.entries({'Meaning':'Signification','What the flag mean
   'Share sizes':'Formats de partage','Discord avatar':'Avatar Discord','Phone wallpaper':'Fond d’écran de téléphone','Profile banner':'Bannière de profil','Emoji set':'Jeu d’émojis',
   'Made to fit where people share them. The wallpaper and the banner carry edictumgame.com small in a corner.':'Faits pour les endroits où l’on partage. Le fond d’écran et la bannière portent edictumgame.com en petit dans un coin.',
   'Flags':'Drapeaux','Bestiary Pack':'Pack Bestiaire'}))if(!(k in FR_UI))FR_UI[k]=v;
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.FG5={FG5_ART,FG5_NAMES,FG5_FREE,FG5_ACH,FG5_SHOP,fgVariantSVG,fgMeanParts,fgMeanList,fgMeanHero,fsSizeCanvas,fsZip,fsShareSize,fvImg,fvAtWar,fvOn,FV_T,emblems:()=>({...EMBLEMS}),drawEmb:id=>czEmblemSVG(id,50,50,40,'#000'),lostEmblems:()=>Object.getOwnPropertyNames(UNLOCKS).filter(id=>UNLOCKS[id]&&UNLOCKS[id].k==='emblem'&&!EMBLEMS[id]),unlock:id=>UNLOCKS[id]||null,ach:id=>{const A=ACH_BY_ID[id];return A?{u:A.u,n:A.n}:null;},achBy:u=>{const A=ACH_BY_U[u];return A?A.id:null;},blazon:k=>CZ_CHB[k],charge:(k,c,d,fl)=>czCharge(k,c||'#e8b730',d||'#5a3a00',fl),shopIds:()=>SHOP_IDS.beastpack.slice(),shopBeastPack:()=>shopBeastPack(S.nation),fgOpt};}catch(e){}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.FG5={FG5_ART,FG5_NAMES,FG5_FREE,FG5_ACH,FG5_SHOP,fgVariantSVG,fgMeanParts,fgMeanList,fgMeanHero,fsSizeCanvas,fsZip,fsShareSize,fvImg,fvAtWar,fvOn,FV_T,emblems:()=>({...EMBLEMS}),drawEmb:id=>czEmblemSVG(id,50,50,40,'#000'),lostEmblems:()=>Object.getOwnPropertyNames(UNLOCKS).filter(id=>UNLOCKS[id]&&UNLOCKS[id].k==='emblem'&&!EMBLEMS[id]),unlock:id=>UNLOCKS[id]||null,ach:id=>{const A=ACH_BY_ID[id];return A?{u:A.u,n:A.n}:null;},achBy:u=>{const A=ACH_BY_U[u];return A?A.id:null;},blazon:k=>CZ_CHB[k],charge:(k,c,d,fl)=>czCharge(k,c||'#e8b730',d||'#5a3a00',fl),shopIds:()=>SHOP_IDS.beastpack.slice(),shopBeastPack:()=>shopBeastPack(S.nation),fgOpt,emblemSVG:(...a)=>emblemSVG(...a),icons:()=>({emb:Object.entries(EMBLEMS).filter(([k])=>k!=='none').map(([k,n])=>({k,n,src:(UNLOCKS[k]||{}).src||'base',fg:FG_EMB[k]!==undefined})),ch:Object.getOwnPropertyNames(UNLOCKS).filter(id=>UNLOCKS[id]&&UNLOCKS[id].k==='charge').map(id=>({k:id,n:UNLOCKS[id].n,src:UNLOCKS[id].src}))})};}catch(e){}
+/* ═════════ the icon pass (30 November 2026) ═════════
+   Every flag emblem and arms charge drawn side by side, at full size and at 16 pixels; seventeen that read poorly are
+   redrawn (the owner took all seventeen from the comparison page). Three are round five's own and changed in FG5_ART
+   (the plough, the bear, the seven stars). Here: drawings that read as something else (the raised arm, clasped hands,
+   axe, hammer, fleur-de-lis, open door), emblems that turned grey on a flag under too many thin lines (the sealed
+   letter, the milestone, the charted Moon), the base flag crown, and four flag-only emblems that were small or thin
+   beside their arms charge and now take its drawing (lion, fish, key, wheat sheaf). Only drawings change: every flag
+   and coat of arms that uses them shows the new one, nobody's choice is touched, and no shop piece is redrawn. */
+const ICN_ART={
+  /* the statue's raised arm: a cubit arm erect from a cuff, the fist round a rolled edict held aslant (it read as a T) */
+  arm:(S,L,D)=>S([['M20,47L84,17',9],[czCirc(19,48,6.5),0],[czCirc(85,16,6.5),0],
+      ['M38,95L41,78H61L64,95Z',0],['M42,80L44,52H60L60,80Z',0],['M40,56C37,44 38,33 45,29C50,26 62,26 66,30C70,34 69,44 66,56Z',0]],
+    L('M45,32V48M52,30V47M59,31V47',1.3)+L('M41,49Q52,54 64,47',1.5)+L('M40,82H62',1.2)+L('M19,48m-3,0a3,3 0 1 0 6,0M85,16m-3,0a3,3 0 1 0 6,0',1)),
+  /* two hands conjoined: two cuffed sleeves meeting in a handshake (they read as sheets of paper) */
+  hands:(S,L,D)=>{const MX='transform="matrix(-1 0 0 1 100 0)"',sl=[['M3,40H22V66H3Z',0],['M20,37H29V69H20Z',0]];
+    return S([...sl,...sl.map(([p])=>[p,0,MX]),['M28,44C40,36 60,36 72,44V64C60,72 40,72 28,64Z',0],['M42,44C44,32 54,30 58,38L56,46Z',0]],
+      L('M50,46C55,50 55,60 50,64M57,46C62,50 62,60 57,64M64,47C67,51 67,59 64,62',1.3)+L('M42,44C46,40 52,40 56,46',1.3)+L('M24,38V68M76,38V68',1.1));},
+  /* an axe erect: a bearded blade with a curved edge and a short poll, on a long haft (it read as the letter P) */
+  axe:(S,L,D)=>S([['M46,8H54V93Q54,97 50,97Q46,97 46,93Z',0],['M53,14C64,12 76,8 88,4C96,22 96,46 86,66C76,57 64,45 53,41Z',0],['M47,17H38Q33,24 38,33H47Z',0]],
+    L('M83,11C89,28 89,47 81,60',1.3)+L('M46,72H54M46,78H54M46,84H54',1.1)+L('M53,14V41',1.1)),
+  /* a smith's hammer, a little aslant: a flared head and a turned handle (it was a plain block on a stick) */
+  hammer:(S,L,D)=>`<g transform="rotate(-24 50 54)">${S([['M18,12H30L33,17H67L70,12H82V36H70L67,31H33L30,36H18Z',0],['M45,33H55V90Q55,95 50,95Q45,95 45,90Z',0]],
+    L('M30,17V31M70,17V31',1.2)+L('M45,72H55M45,78H55M45,84H55',1.1)+L('M45,40H55',1.1))}</g>`,
+  /* a fleur-de-lis as the heralds draw it: a tall middle petal, side petals curling down, a band and three feet (it leaned) */
+  fleur:(S,L,D)=>{const MX='transform="matrix(-1 0 0 1 100 0)"',side='M45,51C33,52 21,46 16,36C11,26 16,16 25,16C32,16 35,23 31,29C30,23 24,22 22,27C20,34 30,42 45,43Z',foot='M42,60C36,64 30,72 31,84C38,80 43,72 46,60Z';
+    return S([['M50,4C61,17 64,34 56,53H44C36,34 39,17 50,4Z',0],[side,0],[side,0,MX],['M27,51H73Q75,51 75,53V58Q75,60 73,60H27Q25,60 25,58V53Q25,51 27,51Z',0],[foot,0],[foot,0,MX],['M45,60H55L53,72Q50,80 47,72Z',0]],
+      L('M50,14V50',1.2)+L('M27,55.5H73',1.1));},
+  /* an open door: a solid arched frame and the leaf swung open toward us (it was a thin outline) */
+  door:(S,L,D)=>S([['M30,92V44A20,20 0 0 1 70,44V92',11],['M44,8H56L54,20H46Z',0],['M36,46L6,32V97L36,91Z',0],['M4,92H92V99H4Z',0],['M48,92L54,72H62L70,92Z',0]],
+    D(13,66,2.4)+L('M12,40V90',1.2)+L('M20,44V88',1.2)),
+  /* a sealed letter: the flap only, and the seal a solid star of wax (the cross-folds greyed it on a flag) */
+  letter:(S,L,D,c,d)=>S([['M8,24H92V80H8Z',0]],L('M8,24L50,54L92,24',2)+`<path d="${czStarPts(50,57,12,13,10.8,-90)}" fill="${d}"/><path d="${czCirc(50,57,6)}" fill="${c}"/>`),
+  /* a Roman milestone: the column on its plinth with one carved line (its lettering greyed it on a flag) */
+  milestone:(S,L,D)=>S([['M37,76V27C37,18.5 42.5,13 50,13C57.5,13 63,18.5 63,27V76Z',0],['M33,74H67V82H33Z',0],['M27,81H73V92H27Z',0]],
+    L('M37,28H63',1.4)+L('M43,44H57M45,52H55',2)+L('M33,82H67',1.2)),
+  /* the charted Moon: craters as solid marks and one meridian (the full grid greyed it on a flag) */
+  moonchart:(S,L,D)=>S([['M50,14A36,36 0 1 1 49.99,14Z',0]],
+    L('M50,14C34,26 34,74 50,86',1.4)+L('M14,50H86',1.2)+D(66,62,7)+D(36,38,5)+D(60,30,3.2)+D(32,66,2.6)),
+};
+/* the base crown, in the 100 box round the origin: a jewelled band and three points with pearls (it was a bare zigzag) */
+const ICN_FG={crown:'<path fill-rule="evenodd" d="M-42,26V-6L-24,10L-12,-22L0,4L12,-22L24,10L42,-6V26Z M-30,14m-4,0a4,4 0 1 0 8,0a4,4 0 1 0 -8,0 M0,14m-4.5,0a4.5,4.5 0 1 0 9,0a4.5,4.5 0 1 0 -9,0 M30,14m-4,0a4,4 0 1 0 8,0a4,4 0 1 0 -8,0"/><circle cx="-42" cy="-10" r="6"/><circle cx="-12" cy="-27" r="6"/><circle cx="12" cy="-27" r="6"/><circle cx="42" cy="-10" r="6"/><path d="M-42,30H42V38H-42Z"/>'};
+/* flag emblems that take the arms charge's drawing (larger, and in the hand of the other emblems) */
+const ICN_TO_CHARGE=['lion','fish','key','sheaf'];
+czCharge=(f=>function(k,c,d,flat){const a=ICN_ART[k];if(!a)return f.apply(this,arguments);
+  const L=(p,w)=>`<path d="${p}" fill="none" stroke="${d}" stroke-width="${w||1.5}" stroke-linecap="round" stroke-linejoin="round"/>`,D=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${d}"/>`;
+  return a((parts,det)=>czSil(parts,c,d,flat)+(det||''),L,D,c,d);})(czCharge);
+Object.assign(FG_EMB,ICN_FG);
+/* drawn as the e- emblems are, the charge scaled to r/40 round the point */
+emblemSVG=(f=>function(e,x,y,r,col){if(!ICN_TO_CHARGE.includes(e))return f.apply(this,arguments);const s=r/40;
+  return `<g transform="translate(${(x-50*s).toFixed(2)},${(y-50*s).toFixed(2)}) scale(${s.toFixed(4)})">${czCharge(e,col,'rgba(0,0,0,.28)',1)}</g>`;})(emblemSVG);
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.ICN={ICN_ART,ICN_FG,ICN_TO_CHARGE};}catch(e){}
+
 /* ───────── income tax, round two (29 November 2026) ─────────
    A player asked how income tax could stand at 80% with the nation still standing, and said the decree was too small and
    too slow to keep up. Edicts raise tax about seven times as often as they cut it, and tax on its own touches only growth
