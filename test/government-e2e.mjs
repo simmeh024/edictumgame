@@ -1,6 +1,7 @@
 // The Government page in six tabs (emulators): Overview with the leader's record, approval explained and the mandate;
 // a parliament whose seats follow the population and the edicts; the budget beside the region with an emergency shift
-// and a tax decree;
+// and a tax decree; what income tax does, where it came from, a spending cut, a tax ceiling, funding an edict without
+// new taxes (income tax, round two);
 // the laws by topic with where each came from, repeal and restore paid for from the mandate; the daily cabinet briefing
 // and a quiet word with a restless minister; the private half keeps the new fields; visitors see another cabinet.
 import { check, finish, sleep, until, player, open, found, nav, text, localNation, errors, clearEmulators, ready, nationDoc, regionTab } from './lib.mjs';
@@ -146,20 +147,22 @@ check('a restless minister can be reassured, for 2 mandate', /Reassure\s*2/.test
 await A.click(`.gv-calm[data-pf="${pf}"]`);
 check('loyalty +15, the mandate −2', await A.evaluate(pf => G.S.nation.cab[pf].lo, pf) === 45 && Math.abs((await A.evaluate(() => G.GV().md(G.S.nation))) - 8) < 0.05 && /quiet word/.test(await text(A, '.cv-cab>.war-msg')));
 
-// the tax decree: three points either way, once a week, for 3 mandate; every department moves by the same part
-await A.evaluate(() => { const n = G.clone(G.S.nation); n.s.tax = 40; G.commit(n); G.render(); });
+// the tax decree: below 40% a cut takes three points, every 3 days; a rise three, once a week; 3 mandate (with a Finance
+// Minister who neither helps nor hinders: skill 3, loyalty 50); every department moves by the same part
+await A.evaluate(() => { const n = G.clone(G.S.nation); n.s.tax = 36; n.cab.fin.sk = 3; n.cab.fin.lo = 50; n.cab.fin.tr = []; G.commit(n); G.render(); });
 await A.click('#gv-tab-budget');
 const tx = () => text(A, '#gv-tax');
-check('the tax decree previews both ways', await shown(A, '#gv-tax') && /Tax cut from 40\.0% to 37\.0%/.test(await tx()) && /Tax rise from 40\.0% to 43\.0%/.test(await tx()), await tx());
-check('every department moves by the same part, with the side effects named', /every department −7\.5%/.test(await tx()) && /every department \+7\.5%/.test(await tx()) && /Economic Freedom \+1, Income Equality −1/.test(await tx()) && /Income Equality \+1, Economic Freedom −1, Happiness −1/.test(await tx()), await tx());
+check('the tax decree previews both ways', await shown(A, '#gv-tax') && /Tax cut from 36\.0% to 33\.0%/.test(await tx()) && /Tax rise from 36\.0% to 39\.0%/.test(await tx()), await tx());
+check('every department moves by the same part, with the side effects named', /every department −8\.3%/.test(await tx()) && /every department \+8\.3%/.test(await tx()) && /Economic Freedom \+1, Income Equality −1/.test(await tx()) && /Income Equality \+1, Economic Freedom −1, Happiness −1/.test(await tx()), await tx());
 const txBtns = await A.$$eval('[data-act="gv-tax"]', b => b.map(x => [x.disabled, x.textContent.replace(/\s+/g, ' ').trim()]));
 check('both buttons ready, for 3 mandate', JSON.stringify(txBtns) === JSON.stringify([[false, 'Cut by decree 3'], [false, 'Raise by decree 3']]), JSON.stringify(txBtns) + ' mandate ' + await A.evaluate(() => G.GV().md(G.S.nation)));
+check('the Finance Minister’s line says what they do for tax decrees', /Finance Minister .+ \(skill 3 of 5, loyalty 50\): no help with tax decrees\./.test(await text(A, '.tx-fin')), await text(A, '.tx-fin'));
 const shares0 = await A.evaluate(() => JSON.stringify(G.S.nation.budget));
 await A.click('[data-act="gv-tax"][data-v="-1"]');
-check('a cut: income tax 40% → 37%, the shares untouched, 3 mandate spent', await A.evaluate(() => Math.abs(G.S.nation.s.tax - 37) < 0.01) && await A.evaluate(() => JSON.stringify(G.S.nation.budget)) === shares0
-  && Math.abs((await A.evaluate(() => G.GV().md(G.S.nation))) - 5) < 0.05 && /By decree, income tax is cut from 40\.0% to 37\.0%\. Every department gets 7\.5% less\./.test(await text(A, '#gv-tax .war-msg')), await tx());
-check('in the record as a decree, for the paper and the happenings', await A.evaluate(() => { const l = G.S.nation.log[0]; return l.k === 'tax' && l.a === 'cut' && l.b === '37' && l.fx === '3' && Array.isArray(G.S.nation.txd) && G.S.nation.txd[1] === -1; }));
-check('and the next must wait a week, either way', (await A.$$eval('[data-act="gv-tax"]', b => b.map(x => x.disabled))).join() === 'true,true' && /One tax decree a week: the next in 6 days/.test(await tx()), await tx());
+check('a cut: income tax 36% → 33%, the shares untouched, 3 mandate spent', await A.evaluate(() => Math.abs(G.S.nation.s.tax - 33) < 0.01) && await A.evaluate(() => JSON.stringify(G.S.nation.budget)) === shares0
+  && Math.abs((await A.evaluate(() => G.GV().md(G.S.nation))) - 5) < 0.05 && /By decree, income tax is cut from 36\.0% to 33\.0%\. Every department gets 8\.3% less\./.test(await text(A, '#gv-tax .war-msg')), await tx());
+check('in the record as a decree, for the paper and the happenings', await A.evaluate(() => { const l = G.S.nation.log[0]; return l.k === 'tax' && l.a === 'cut' && l.b === '33' && l.fx === '3' && Array.isArray(G.S.nation.txd) && G.S.nation.txd[1] === -1 && G.S.nation.txk && G.S.nation.txk.c > 0; }));
+check('the next cut waits 3 days; a rise does not wait for it', (await A.$$eval('[data-act="gv-tax"]', b => b.map(x => x.disabled))).join() === 'true,false' && /One tax cut every 3 days while income tax is 50% or less: the next in 2 days/.test(await tx()), await tx());
 check('the mandate card lists it, on the Budget tab', await A.evaluate(() => [...document.querySelectorAll('.gv-md-c li')].some(li => /Cut or raise income tax/.test(li.textContent) && /Budget/.test(li.textContent) && /3$/.test(li.textContent.trim()))));
 
 // what is saved: the new fields stay in the private half
@@ -167,6 +170,79 @@ await A.evaluate(() => G.PG.saveSoon());
 check('mandate, briefing, origins and the record are saved privately', await until(async () => { const d = await nationDoc(uid); return d && d.rec.mdt && d.rec.brf && d.rec.pso && d.rec.ldr && d.rec.aph && d.rec.txd && !('mdt' in d.shared) && !('brf' in d.shared) && !('pso' in d.shared) && !('txd' in d.shared); }, 15000));
 await A.reload(); await ready(A); await A.waitForSelector('.layout');
 check('and survive a reload', await A.evaluate(() => { const n = G.S.nation; return !!(n.mdt && n.brf && n.ldr && n.ldr.d === 4 && n.aph.length >= 1 && n.txd && n.txd[1] === -1); }));
+
+// income tax, round two (29 Nov 2026): what tax does, where it came from, a spending cut, a ceiling, an edict's tax
+// mark and funding it without new taxes, the Finance Minister, the lines, the links
+await nav(A, 'government'); await A.click('#gv-tab-budget');
+const txw = () => text(A, '#gv-txw');
+check('the Budget tab opens with what income tax does', await shown(A, '#gv-txw') && /What your income tax does/.test(await txw()) && /33\.0%/.test(await txw()), await txw());
+check('a gauge with the lines, the rate marked on it', await A.$$eval('.tx-g-m', m => m.map(x => x.textContent).join()) === '20,35,45,50,70' && /33%/.test(await text(A, '.tx-g-you')));
+check('what it does at 33%: growth not slowed, migrants not put off, services funded, the mandate faster',
+  (await A.$$('.tx-e')).length === 8 && /Population growth\s*not slowed/.test(await txw()) && /Migrants\s*not put off/.test(await txw()) && /Public services\s*fully funded/.test(await txw())
+  && /Mandate\s*refills 25% faster/.test(await txw()) && /Happiness, approval, income and output\s*not affected/.test(await txw()), await txw());
+/* the policy edict answered above may have moved tax too: it is listed under Edicts, by name; setting the rate by hand
+   here is not an edict, so it falls under everything else */
+check('the ledger lists the decree', /Tax decrees \(1\)\s*−3\.0/.test(await text(A, '#gv-txl')) && /→ 33\.0%/.test(await text(A, '#gv-txl')), await text(A, '#gv-txl'));
+
+// a spending cut: five points of the budget from defence, and income tax by the same part
+await A.evaluate(() => { const n = G.clone(G.S.nation); n.mdt = { v: 10, t: Date.now() }; G.commit(n); G.render(); });
+await A.selectOption('#gv-txs-k', 'defence');
+check('the spending cut previews the department and the tax', /Defence .*% → .*% of the budget; income tax 33\.0% → 3[12]\.\d%/.test(await text(A, '#gv-txs .gv-shift-pv')) && /Militarism −1/.test(await text(A, '#gv-txs .gv-shift-pv')), await text(A, '#gv-txs .gv-shift-pv'));
+const spend0 = await A.evaluate(() => { const n = G.S.nation, t = Object.values(n.budget).reduce((a, b) => a + b, 0); return { tax: n.s.tax, health: n.s.tax * n.budget.health / t }; });
+await A.click('[data-act="gv-txs"]');
+const spend1 = await A.evaluate(() => { const n = G.S.nation, t = Object.values(n.budget).reduce((a, b) => a + b, 0); return { tax: n.s.tax, health: n.s.tax * n.budget.health / t, log: n.log[0] }; });
+/* five points of the budget, or all Defence has left (the emergency shift above took five from it) */
+const cutPts = parseFloat(String(spend1.log && spend1.log.fx));
+check('tax falls by the points’ part, and Healthcare keeps its money', cutPts > 0 && cutPts <= 5 && Math.abs(spend1.tax - spend0.tax * (1 - cutPts / 100)) < 0.02 && Math.abs(spend1.health - spend0.health) < 0.01 && spend1.log.k === 'tax' && spend1.log.a === 'scut' && /\|defence$/.test(spend1.log.fx), JSON.stringify([spend0, spend1]));
+check('the ledger lists the spending cut', /Spending cuts \(1\)/.test(await text(A, '#gv-txl')), await text(A, '#gv-txl'));
+
+// the ceiling: 30%, for 3 mandate; it holds back an edict's rise
+await A.selectOption('#gv-txc-v', '30'); await A.click('[data-act="gv-txc"]');
+check('a 30% ceiling is in force', await A.evaluate(() => G.S.nation.txc && G.S.nation.txc.v === 30) && /In force: 30%/.test(await text(A, '#gv-txc')) && /may not rise above 30%/.test(await text(A, '#gv-txc .war-msg')), await text(A, '#gv-txc'));
+const rise = await A.evaluate(() => { const I = G.NB.ISSUE_BY_ID; for (const id of Object.keys(I)) { const is = I[id]; if (!is || !Array.isArray(is.o) || is.req || is.crs || id.startsWith('fd-') || id.startsWith('ws-')) continue; const o = is.o.findIndex(x => x && x.e && x.e.tax >= 2 && !x.g && !x.e.p); if (o >= 0) return { id, o }; } return null; });
+check('an edict that raises tax exists', !!rise);
+const openRise = async () => { await nav(A, 'issues'); await A.evaluate(({ id }) => { const n = G.clone(G.S.nation); if (!n.inbox.some(x => x.id === id)) n.inbox.push({ id, at: Date.now() }); G.commit(n); G.S.result = null; G.S.openIssue = id; G.render(); }, rise); await A.waitForSelector('.paper.edict .opts'); };
+await A.evaluate(() => { const n = G.clone(G.S.nation); n.s.tax = 29.5; G.commit(n); });
+await openRise();
+check('its motion is marked as raising tax', /Tax ▲/.test(await text(A, `.opts>.opt:nth-child(${rise.o + 1}) .tx-mk`)), await text(A, `.opts>.opt:nth-child(${rise.o + 1})`));
+await A.evaluate(({ id, o }) => G.answer(id, o), rise);
+check('the ceiling holds it at 30%', await A.evaluate(() => Math.abs(G.S.nation.s.tax - 30) < 0.01), String(await A.evaluate(() => G.S.nation.s.tax)));
+await nav(A, 'government'); await A.click('#gv-tab-budget');
+check('and the ledger says how much it kept out', /kept out by your ceiling/.test(await text(A, '#gv-txl')), await text(A, '#gv-txl'));
+
+// lifted (free), a motion that raises tax can be funded without new taxes, for 1 mandate
+await A.click('[data-act="gv-txc-off"]');
+check('the ceiling is lifted, at no cost', await A.evaluate(() => !(G.S.nation.txc && G.S.nation.txc.v)) && /lifted/.test(await text(A, '#gv-txc .war-msg')));
+await A.evaluate(() => { const n = G.clone(G.S.nation); n.mdt = { v: 10, t: Date.now() }; G.commit(n); });
+await openRise();
+await A.click(`[data-act="tx-free"][data-o="${rise.o}"]`);
+check('the motion offers to fund it without new taxes, and the choice shows', await A.$eval(`[data-act="tx-free"][data-o="${rise.o}"]`, b => b.getAttribute('aria-pressed')) === 'true' && /Fund it without new taxes\s*1/.test(await text(A, `[data-act="tx-free"][data-o="${rise.o}"]`)));
+const free0 = await A.evaluate(() => ({ tax: G.S.nation.s.tax, md: G.GV().md(G.S.nation) }));
+await A.evaluate(({ id, o }) => G.answer(id, o), rise);
+const free1 = await A.evaluate(() => ({ tax: G.S.nation.s.tax, md: G.GV().md(G.S.nation), txb: G.S.nation.txb }));
+check('funded: tax stays, 1 mandate spent, public debt rises instead', Math.abs(free1.tax - free0.tax) < 0.01 && Math.abs(free0.md - free1.md - 1) < 0.05 && Array.isArray(free1.txb) && free1.txb[0] > 0, JSON.stringify([free0, free1]));
+check('and the result page says so', /Funded without new taxes: income tax stayed where it was/.test(await text(A, 'main')), await text(A, 'main'));
+
+// a skilled, loyal Finance Minister: cuts a point further, decrees a mandate cheaper
+await A.evaluate(() => { const n = G.clone(G.S.nation); n.cab.fin.sk = 4; n.cab.fin.lo = 70; n.s.tax = 62; n.txk = {}; delete n.txd; G.commit(n); G.S.result = null; G.render(); });
+await nav(A, 'government'); await A.click('#gv-tab-budget');
+check('with a skilled, loyal Finance Minister a cut from 62% takes 9 points, for 2 mandate', /Tax cut from 62\.0% to 53\.0%/.test(await tx()) && /Cut by decree\s*2/.test(await text(A, '[data-act="gv-tax"][data-v="-1"]'))
+  && /tax cuts by decree go 1 point further and tax decrees cost 1 mandate less/.test(await text(A, '.tx-fin')), await tx());
+
+// the lines: passing 70% goes in the record, for the bell; above 50% a cut never waits
+await A.evaluate(() => { const n = G.clone(G.S.nation); n.s.tax = 80; G.commit(n); G.render(); });
+check('passing 70% is noted in the record, for the bell', await until(() => A.evaluate(() => G.S.nation.log.some(l => l.k === 'txline' && l.a === '70' && l.b === 'up')), 5000));
+await A.click('[data-act="gv-tax"][data-v="-1"]');
+check('above 50% the next cut is ready at once', await A.evaluate(() => Math.abs(G.S.nation.s.tax - 71) < 0.05) && /Tax cut from 71\.0% to 62\.0%/.test(await tx()) && !await A.$eval('[data-act="gv-tax"][data-v="-1"]', b => b.disabled), await tx());
+
+// the links: the Overview's figure, and How to play
+await A.click('#gv-tab-overview');
+await A.click('#gv-p-overview .gv-figs [data-dl="tax"]');
+check('the Overview’s tax figure opens what it does', await until(async () => await tab(A) === 'budget' && await shown(A, '#gv-txw'), 5000));
+await A.click('#gv-txw [data-dl="sel:help:#hh-tax"]');
+check('and How to play has a section on income tax', await until(() => shown(A, '#hh-tax'), 8000) && /Income tax/.test(await text(A, '#hh-tax')));
+await A.evaluate(() => G.PG.saveSoon());
+check('the ledger, the ceiling’s week, the clocks, the debt and the line are saved privately', await until(async () => { const d = await nationDoc(uid); return d && d.rec.txl && d.rec.txc && d.rec.txk && d.rec.txb && Number.isInteger(d.rec.txn) && !['txl', 'txc', 'txk', 'txb', 'txn'].some(k => k in d.shared); }, 15000));
 
 // visitors see another nation's cabinet: offices and names, never loyalty
 await nav(A, 'region'); await regionTab(A); await A.click('.tbl [data-act="visit"]'); await A.waitForSelector('.gv-pub');

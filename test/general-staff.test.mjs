@@ -175,9 +175,9 @@ test('honours, two edicts after every other, and the Help page', () => {
   for (const is of c.ISSUES) { assert.equal(is.o.length, 3);assert.ok(is.fo === 1 && is.nbx === false && typeof is.req === 'function'); }
   assert.equal(c.ISSUES[0].req({}), false);assert.equal(c.ISSUES[0].req({ gsp: [{ a: 1, l: 1 }] }), true);assert.equal(c.ISSUES[1].req({ gsp: [{ a: 1, l: 1 }] }), false);
   const pushes = [...src.matchAll(/ISSUES\.push\(/g)].map(m => m.index);
-  /* the last edicts added but two: the edicts about places (place-people.test.mjs) and the rebrand edict of the party
-     names (party-names.test.mjs) came after them */
-  assert.equal(pushes[pushes.length - 3], src.indexOf('for(const is of GS_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of GS_ISSUES){is.fo=1;'.length, 'the last edicts added but two');
+  /* the last edicts added but three: the edicts about places (place-people.test.mjs), the tax revolts (tax-tools.test.mjs)
+     and the rebrand edict of the party names (party-names.test.mjs) came after them */
+  assert.equal(pushes[pushes.length - 4], src.indexOf('for(const is of GS_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of GS_ISSUES){is.fo=1;'.length, 'the last edicts added but three');
   assert.match(readFileSync(new URL('../scripts/split-content.mjs', import.meta.url), 'utf8'), /'GS_ISSUES'/);
   assert.match(src, /a General Staff raises that to 21, and High Command to 26\.<\/p>/);
   assert.match(src, /At 25 million people a <b>General Staff<\/b>/);
