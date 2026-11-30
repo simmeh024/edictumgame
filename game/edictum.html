@@ -25827,7 +25827,7 @@ function npcCities(id){
 }
 function cityEpochKey(now){
   let h=0;
-  for(const x of allNations()){h=ldrMix(h,x);if(x.npc||!Array.isArray(x.n.cities))continue;for(const c of x.n.cities){h=Math.imul(h^hash(x.id+':'+c.c+':'+cityLabel(x.n,c)),16777619);for(const b of c.b)h=Math.imul(h^hash(b.k+(b.d<=now?'+':'-')),16777619);}}
+  for(const x of allNations()){h=ldrMix(h,x);if(!x.npc&&Array.isArray(x.n.czr))h=Math.imul(h^(x.n.czr.length+7919),16777619);if(x.npc||!Array.isArray(x.n.cities))continue;for(const c of x.n.cities){h=Math.imul(h^hash(x.id+':'+c.c+':'+cityLabel(x.n,c)),16777619);for(const b of c.b)h=Math.imul(h^hash(b.k+(b.d<=now?'+':'-')),16777619);}}
   h=Math.imul(h^Math.floor(now/60000),16777619);
   for(const x of allNations()){h=Math.imul(h^hash(String(x.n.updatedAt||0)+':'+Math.floor(popNow(x.n,now)*1000)+':'+(x.n.infra||[]).map(r=>r.id+(r.d<=now?'+':'-')).join(',')),16777619);}
   return String(h>>>0);
@@ -25839,7 +25839,7 @@ function cityState(T){
   if(cityMemo.v&&cityMemo.T===T&&cityMemo.k===k)return cityMemo.v;
   const all=[];
   for(const x of T.list){
-    if(x.npc){for(const c of npcCities(x.id))all.push({id:c.id,c:c.c,nm:c.nm,cap:!!c.cap,fid:x.id,fn:x.n,npc:true,done:c.b.slice(),prog:[]});continue;}
+    if(x.npc){for(const c of npcCities(x.id)){if(typeof npcGone==='function'&&npcGone(x.id,c))continue;all.push({id:c.id,c:c.c,nm:c.nm,cap:!!c.cap,fid:x.id,fn:x.n,npc:true,done:c.b.slice(),prog:[]});}continue;}
     for(const c of cityList(x.n)){
       const done=[],prog=[];for(const b of c.b||[]){if(!BUILDINGS[b.k])continue;if(b.d<=now)done.push(b.k);else prog.push(b);}
       const ct={id:c.id,c:c.c,nm:cityLabel(x.n,c),cap:c.c===x.cap,fid:x.id,fn:x.n,npc:false,done,prog,rec:c,ug:cxUpMap(c,now),tr:cxTrMap(c,now),el:elMap(c,now)};Object.defineProperty(ct,'tT',{value:T});cxMoodOn(ct,now);all.push(ct);
@@ -30944,7 +30944,7 @@ function helpBody(n){
       <h3 class="help-h3">Attacking</h3>
       <p>Select an enemy hex outlined in red on the map. You can strike hexes next to your land or your allies’ land, or up to 3 hexes beyond across unclaimed land or shallow sea, losing 15% of your strength for each hex crossed and 25% more by sea unless you have a Blue-Water Navy. A capital can only be taken at the end of a siege. The panel shows your chance, between 5% and 95%: hills and mountains, fortresses, walls, defence policies and the hexes around the target all count, and spies can tip it. A computer nation may strike back at once. Your army may take 16 hexes in any 24 hours (land taken in a hostile landing counts twice); a General Staff raises that to 21, and High Command to 26.</p>
       <h3 class="help-h3">Sieges and the fall of a nation</h3>
-      <p>In a war of conquest, an enemy capital can be besieged once it is all the land its nation has left, or once every hex around it is held by you or your allies. The besieged player is told at once, by post as well if they take war letters. After ${hrs(SIEGE_MS)} your army may make the final assault, until ${hrs(SIEGE_MAX)} after the siege began; the capital’s last defenders make it ${Math.round((CAP_DEF-1)*100)}% harder to take. If it falls and the nation has another city, its government moves to the biggest (the one with the most finished buildings) and the war goes on: the attacker must lay siege to the new capital. Only when the last capital falls does the nation fall with it: it leaves the map, the land its enemies took stays theirs, and the rest lies open. A fallen nation gains nothing more: its people, economy and stores stand as they were on the day it fell, it gets no edicts, and it is marked Fallen wherever its name appears. Its player can rise again in the same region, with 3 bonus land credits, a quarter of its materials and ${SHIELD_MS/DAY} days in which nobody may attack it, or start anew in another region. Either way they keep their achievements, portrait, flag, coat of arms, currency, script and history. The conqueror decides the fallen capital’s fate in an edict: take it over as a city of its own (a captured city never counts against the cities a nation may found), raze it, plunder it, set it free or leave it in ruins. Any other city of a player’s nation on land you take in war brings an edict too: keep it as a captured city, raze it, sack it and hold it under occupation, or give it back.</p>
+      <p>In a war of conquest, an enemy capital can be besieged once it is all the land its nation has left, or once every hex around it is held by you or your allies. The besieged player is told at once, by post as well if they take war letters. After ${hrs(SIEGE_MS)} your army may make the final assault, until ${hrs(SIEGE_MAX)} after the siege began; the capital’s last defenders make it ${Math.round((CAP_DEF-1)*100)}% harder to take. If it falls and the nation has another city, its government moves to the biggest (the one with the most finished buildings) and the war goes on: the attacker must lay siege to the new capital. Only when the last capital falls does the nation fall with it: it leaves the map, the land its enemies took stays theirs, and the rest lies open. A fallen nation gains nothing more: its people, economy and stores stand as they were on the day it fell, it gets no edicts, and it is marked Fallen wherever its name appears. Its player can rise again in the same region, with 3 bonus land credits, a quarter of its materials and ${SHIELD_MS/DAY} days in which nobody may attack it, or start anew in another region. Either way they keep their achievements, portrait, flag, coat of arms, currency, script and history. The conqueror decides the fallen capital’s fate in an edict: every such edict offers to take it over as a city of its own (a captured city never counts against the cities a nation may found) or to raze it, and each also offers one or two other fates of its own, such as plundering it, setting it free or leaving it in ruins. Any other city on land you take in war, a computer nation’s too, brings an edict the moment you take it: keep it as a captured city, raze it, sack it and hold it under occupation, or give it back. Until you decide, it stays under your occupation. If its nation falls before you decide, the edict still waits for you, but nobody is left to hold a sacked city for, so it is left in ruins, and a city you give back becomes a free city. A computer nation’s capital can never be taken.</p>
       <p>A nation under siege may surrender instead: the war ends on current lines, it pays ${Math.round(TRIB_SHARE*100)}% of its spare materials to the besieger for ${TRIB_MS/DAY} days, and a truce holds for ${SURR_TRUCE/DAY} days.</p>
       <h3 class="help-h3">Defending</h3>
       <p>The defender can act too. Spend a point of readiness to fortify one of your hexes for ${hrs(FORT_MS)} (${Math.round((FORT_DEF-1)*100)}% harder to take, ${FORT_MAX} at a time). Your troops fight ${Math.round((RALLY-1)*100)}% harder to win back a hex lost within the day, and a city rises ${Math.round((LIBERATE-1)*100)}% stronger to free itself from an occupier. If enemies took your land while you were away for more than ${hrs(GRACE_AWAY)}, your people rally when you come back: nobody may attack you for ${GRACE_MS/DAY} days, at most once every ${GRACE_GAP/DAY} days. The grace ends if your army attacks land that was never yours.</p>
@@ -41928,7 +41928,7 @@ function trPorts(T){
   let v=trPortMemo.get(T);if(v&&v.k===RECL.sig)return v;
   const L=T.list.length,sig=new Uint32Array(L),harb=new Set(),hk=b=>b==='harbour'||(b&&b.k==='harbour');
   T.list.forEach((x,i)=>{
-    const cs=x.npc?npcCities(x.id):cityList(x.n);
+    const cs=x.npc?npcCities(x.id).filter(c=>!(typeof npcGone==='function'&&npcGone(x.id,c))):cityList(x.n);
     for(const c of cs)if((c.b||[]).some(hk)&&T.owner[c.c]===i&&isCoastal(c.c)){harb.add(c.c);sig[i]=Math.imul(sig[i]^(c.c+65536),16777619)>>>0;}
   });
   const cnt=new Int32Array(L);for(const c of trCoast()){const o=T.owner[c];if(o>=0){sig[o]=Math.imul(sig[o]^c,16777619)>>>0;cnt[o]++;}}
@@ -69292,7 +69292,7 @@ function mpSeaReach(a,reach=MP_SEA_REACH){
 }
 function mpHarbours(T){
   const hi=T.byId[myId()],now=Date.now(),out=[];if(hi===undefined)return out;
-  for(const x of T.list)for(const c of x.npc?npcCities(x.id):cityList(x.n)){
+  for(const x of T.list)for(const c of x.npc?npcCities(x.id).filter(c=>!(typeof npcGone==='function'&&npcGone(x.id,c))):cityList(x.n)){
     if(T.owner[c.c]!==hi||!(x.id===myId()||T.occ?.[c.c]===1)||!isCoastal(c.c))continue;
     const done=x.npc?(c.b||[]).includes('harbour'):(c.b||[]).some(b=>b.k==='harbour'&&b.d<=now);
     if(done)out.push({c:c.c,id:c.id,nm:cityLabel(x.n,c)});
@@ -107464,16 +107464,20 @@ const WAR3_ISSUES=[
  {t:'“The best memorial is a peace that lasts,” says Foreign Minister {FOR}. “Spend the money on the living, and on making sure we never need another.”',e:{happy:-1,wealth:1,mil:-1},fx:'{N} built no memorial, and spent the money on the living'}]}];
 /* the capital taken: fifteen edicts, one for each capital this nation takes (cqDue); {FALLCAP} the capital, {FALLEN} its
    nation. cqc takes it over as a city of this nation ('keep' its name, 'new' named after our capital), cqb keeps its
-   finished buildings, cqr razes it; gwall moves goodwill with every other player nation of the region */
+   finished buildings, cqr razes it; gwall moves goodwill with every other player nation of the region. Each offers both
+   to take it over and to raze it (30 November 2026: a player looked for the raze the guide promised and found none, as
+   only two of the fifteen had one; the others gained it as a fourth answer, so the answers given keep their numbers) */
 const CQ_ISSUES=[
 {id:'cq-keys',c:'world',t:'The Keys to {FALLCAP}',q:'The last mayor of {FALLCAP} walked out through the broken gates this morning, alone, carrying the keys of the city on a velvet cushion. He has asked to hand them to whoever now speaks for {N}.',o:[
  {t:'“Take the keys, and the city with them,” says Defence Minister {DEF}. “Raise our flag over the town hall. {FALLCAP} is a city of {N} now, buildings and all.”',e:{mil:2,culture:1,cqc:'keep',cqb:1},fx:'{FALLCAP} is a city of {N}, and its town hall flies our flag'},
  {t:'“Give the keys back,” says Foreign Minister {FOR}. “Let them govern themselves under our protection. The whole region is watching how we treat the defeated.”',e:{gwall:5,pol:2,happy:1},fx:'the keys of {FALLCAP} were handed back to its people, and the region took note'},
- {t:'“Keep the keys, empty the treasury, and go home,” says Finance Minister {FIN}. “A city costs money. A treasury pays.”',e:{wealth:2,corrupt:2,gwall:-3,dmst:{goods:80,iron:30}},fx:'the treasury of {FALLCAP} was carried off to {CAP}, and the city left to fend for itself'}]},
+ {t:'“Keep the keys, empty the treasury, and go home,” says Finance Minister {FIN}. “A city costs money. A treasury pays.”',e:{wealth:2,corrupt:2,gwall:-3,dmst:{goods:80,iron:30}},fx:'the treasury of {FALLCAP} was carried off to {CAP}, and the city left to fend for itself'},
+ {t:'“Take the keys, then burn the gates they open,” says the {L}. “{FALLEN} will never have a capital to come home to.”',e:{mil:2,happy:-1,gwall:-5,cqr:1},fx:'{FALLCAP} was razed, and its keys hang in the war museum of {CAP}'}]},
 {id:'cq-name',c:'culture',t:'A New Name for {FALLCAP}?',q:'The sign painters of {CAP} want to know what to paint on the road signs. {FALLCAP} was the capital of {FALLEN} for as long as anyone can remember. Now it is ours.',o:[
  {t:'“Leave the old name,” says Culture Minister {CUL}. “People have called it {FALLCAP} for centuries. Changing a name changes nothing that matters.”',e:{culture:2,happy:1,cqc:'keep',cqb:1},fx:'{FALLCAP} kept its old name, and became a city of {N}'},
  {t:'“Name it after our own capital,” says the {L}. “New {CAP}. Every map in the region will know whose city it is.”',e:{mil:1,civil:-2,cqc:'new',cqb:1},fx:'{FALLCAP} is now New {CAP}, a city of {N}'},
- {t:'“No name at all,” says Defence Minister {DEF}. “Leave the ruins standing, nameless. Let them speak for themselves.”',e:{mil:1,culture:-1},fx:'the ruins of {FALLCAP} were left nameless, as a warning'}]},
+ {t:'“No name at all,” says Defence Minister {DEF}. “Leave the ruins standing, nameless. Let them speak for themselves.”',e:{mil:1,culture:-1},fx:'the ruins of {FALLCAP} were left nameless, as a warning'},
+ {t:'“Strike it off the maps,” says Defence Minister {DEF}. “Raze it, plough the streets, and let the name go with it.”',e:{mil:2,culture:-2,gwall:-5,cqr:1},fx:'{FALLCAP} was razed and struck off every map of {N}'}]},
 {id:'cq-fire',c:'world',t:'{FALLCAP} Is Burning',q:'Fires broke out across {FALLCAP} in the night after the assault. Nobody knows who started them. The fire brigade of {CAP} is ready to go, and so is the army, which has other ideas.',o:[
  {t:'“Put the fires out and save what we can,” says Interior Minister {INT}. “Every building that stands tomorrow is a building we will not have to build.”',e:{happy:1,safety:1,cqc:'keep',cqb:1,dmst:{timber:-40,goods:-20}},fx:'the fire brigade saved {FALLCAP}, which is now a city of {N}'},
  {t:'“Let it burn,” says Defence Minister {DEF}. “It was their capital, not ours. Nothing will ever rise from those ashes to threaten us again.”',e:{mil:2,happy:-1,env:-2,gwall:-5,cqr:1},fx:'{FALLCAP} burned to the ground, and {N} let it'},
@@ -107481,23 +107485,28 @@ const CQ_ISSUES=[
 {id:'cq-refugees',c:'society',t:'The Road Out of {FALLCAP}',q:'Thousands of people are leaving {FALLCAP} on foot, with handcarts and prams, heading for the border. The border guards of {N} have telephoned {CAP} to ask what they should do.',o:[
  {t:'“Turn them round, gently, and let them go home,” says Welfare Minister {HEA}. “{FALLCAP} is ours now, and so are they. A city needs its people.”',e:{equal:1,happy:-1,cqc:'keep',cqb:1},fx:'the people of {FALLCAP} went home to a city of {N}'},
  {t:'“Open the border,” says Foreign Minister {FOR}. “They have lost their country. They should not lose their lives as well.”',e:{equal:2,happy:1,gwall:3},fx:'{N} opened its border to the refugees of {FALLCAP}, and left the city empty'},
- {t:'“Close the roads,” says Interior Minister {INT}. “They are not our problem. We did not invite them.”',e:{safety:2,mil:1,equal:-3,gwall:-4},fx:'the roads out of {FALLCAP} were closed, and the city left to the ruins'}]},
+ {t:'“Close the roads,” says Interior Minister {INT}. “They are not our problem. We did not invite them.”',e:{safety:2,mil:1,equal:-3,gwall:-4},fx:'the roads out of {FALLCAP} were closed, and the city left to the ruins'},
+ {t:'“Let them go, and pull the empty city down behind them,” says Defence Minister {DEF}. “Nobody comes back to a heap of stones.”',e:{mil:1,culture:-2,gwall:-5,cqr:1},fx:'{FALLCAP} was pulled down once its people had gone'}]},
 {id:'cq-garrison',c:'world',t:'A Garrison for {FALLCAP}',q:'The army is holding {FALLCAP}, but it cannot hold it for ever. General staff want to know how many soldiers to leave behind, and who should be in charge once the shooting has stopped.',o:[
  {t:'“A full garrison and a military governor,” says Defence Minister {DEF}. “The city is ours, and it will stay ours.”',e:{mil:2,civil:-2,cqc:'keep',cqb:1},fx:'{FALLCAP} is a city of {N} under a military governor'},
  {t:'“A token force, and a civilian mayor,” says Interior Minister {INT}. “Soldiers on every corner make enemies. A good mayor makes citizens.”',e:{happy:1,civil:1,cqc:'keep'},fx:'{FALLCAP} became a city of {N} with a civilian mayor, its old buildings torn down and begun again'},
- {t:'“No garrison,” says Finance Minister {FIN}. “We have the land. The ruins can stay ruins.”',e:{mil:-1,gwall:2},fx:'the army withdrew from {FALLCAP}, and left it in ruins'}]},
+ {t:'“No garrison,” says Finance Minister {FIN}. “We have the land. The ruins can stay ruins.”',e:{mil:-1,gwall:2},fx:'the army withdrew from {FALLCAP}, and left it in ruins'},
+ {t:'“No garrison, and no city to garrison,” says the {L}. “Level it, and march the army home over the rubble.”',e:{mil:2,happy:-1,gwall:-5,cqr:1},fx:'the army levelled {FALLCAP} on its way home'}]},
 {id:'cq-treasures',c:'culture',t:'The Treasures of {FALLCAP}',q:'In the cellars of the old palace of {FALLEN}, soldiers have found crates of paintings, crowns, tapestries and a stuffed bear wearing a sash. A curator from {CAP} is on the next train.',o:[
  {t:'“Bring everything to our national museum,” says Culture Minister {CUL}. “Our people paid for this war. Let them see what it won.”',e:{culture:4,tour:2,gwall:-3,dmst:{goods:40}},fx:'the treasures of {FALLCAP} hang in the national museum of {N}, the bear included'},
  {t:'“Leave them where they belong,” says the curator, Imogen Thale. “Keep the city, and keep its treasures in it. A museum in {FALLCAP} will bring visitors from all over the region.”',e:{culture:2,tour:1,cqc:'keep',cqb:1},fx:'{FALLCAP} became a city of {N}, its treasures still in its palace'},
- {t:'“Sell them abroad,” says Finance Minister {FIN}. “Paintings do not win wars. Money does.”',e:{wealth:2,econ:1,culture:-2,dmst:{goods:100}},fx:'the treasures of {FALLCAP} were sold at auction abroad'}]},
+ {t:'“Sell them abroad,” says Finance Minister {FIN}. “Paintings do not win wars. Money does.”',e:{wealth:2,econ:1,culture:-2,dmst:{goods:100}},fx:'the treasures of {FALLCAP} were sold at auction abroad'},
+ {t:'“Take the treasures, then raze the palace that kept them,” says Defence Minister {DEF}. “A palace is a place to plot a return.”',e:{mil:2,culture:1,gwall:-6,cqr:1,dmst:{goods:20}},fx:'the treasures of {FALLCAP} went to {CAP}, and the city was razed behind them'}]},
 {id:'cq-statue',c:'culture',t:'The Statue in the Square',q:'A bronze statue of the founder of {FALLEN} still stands in the main square of {FALLCAP}, one arm raised towards the horizon. Somebody has hung a sign round its neck that says “LOST”.',o:[
  {t:'“Pull it down, and put up one of our own,” says the {L}. “New statue, new city, new name. New {CAP}.”',e:{mil:1,pol:-1,cqc:'new',cqb:1},fx:'the founder of {FALLEN} came down, and New {CAP} put up a statue of its own'},
  {t:'“Leave it standing,” says Culture Minister {CUL}. “Let the city remember who built it. Remembering is not the same as regretting.”',e:{culture:2,gwall:2,cqc:'keep',cqb:1},fx:'the founder of {FALLEN} still stands in the square of {FALLCAP}, now a city of {N}'},
- {t:'“Melt it down,” says Defence Minister {DEF}. “That is two tonnes of good bronze. The foundries need it.”',e:{mil:2,culture:-2,dmst:{iron:40}},fx:'the statue of the founder of {FALLEN} was melted down, and the city left in ruins'}]},
+ {t:'“Melt it down,” says Defence Minister {DEF}. “That is two tonnes of good bronze. The foundries need it.”',e:{mil:2,culture:-2,dmst:{iron:40}},fx:'the statue of the founder of {FALLEN} was melted down, and the city left in ruins'},
+ {t:'“Pull the statue down, and the city after it,” says the {L}. “Leave {FALLEN} nothing to raise its arm towards.”',e:{mil:2,culture:-2,gwall:-5,cqr:1},fx:'the founder of {FALLEN} came down, and {FALLCAP} after him'}]},
 {id:'cq-council',c:'gov',t:'The City Council of {FALLCAP}',q:'The city council of {FALLCAP} met this morning, as it has every Monday for two hundred years, and voted to ask whether it may go on meeting. The motion passed eleven to nil, with one abstention.',o:[
  {t:'“Let the council go on, under our governor,” says Interior Minister {INT}. “They know where the drains are. We do not.”',e:{pol:2,civil:1,cqc:'keep',cqb:1},fx:'the council of {FALLCAP} still meets on Mondays, now as a city of {N}'},
  {t:'“Dissolve it,” says Defence Minister {DEF}. “Our officials will run the city. One government is enough.”',e:{civil:-3,corrupt:1,cqc:'keep',cqb:1},fx:'the council of {FALLCAP} was dissolved, and officials from {CAP} run the city'},
- {t:'“Let them run a free city, if they swear never to arm,” says Foreign Minister {FOR}. “We keep the land around it. They keep their Mondays.”',e:{gwall:5,happy:1},fx:'{FALLCAP} was left to its council, unarmed, and the land around it kept by {N}'}]},
+ {t:'“Let them run a free city, if they swear never to arm,” says Foreign Minister {FOR}. “We keep the land around it. They keep their Mondays.”',e:{gwall:5,happy:1},fx:'{FALLCAP} was left to its council, unarmed, and the land around it kept by {N}'},
+ {t:'“Dissolve the council, and the city with it,” says Defence Minister {DEF}. “No council, no city, no more Mondays.”',e:{mil:2,civil:-2,gwall:-5,cqr:1},fx:'{FALLCAP} was razed, and its council met for the last time on a heap of stones'}]},
 {id:'cq-salt',c:'world',t:'Salt the Earth?',q:'A group of senior officers has written to the newspapers demanding that {FALLCAP} be razed to the ground, so that {FALLEN} can never rise there again. The letter has eighty signatures and one very large signature at the bottom.',o:[
  {t:'“They are right. Raze it,” says Defence Minister {DEF}. “Every stone. And bring home anything worth carrying.”',e:{mil:3,happy:-2,gwall:-8,cqr:1,dmst:{iron:30,timber:30}},fx:'{FALLCAP} was razed to the ground, stone by stone'},
  {t:'“Rebuild it as our own,” says Public Works Minister {WRK}. “Clear the rubble, lay new streets. A city of {N} from the foundations up.”',e:{culture:1,econ:1,cqc:'keep',dmst:{timber:-60}},fx:'{FALLCAP} was cleared and rebuilt from the foundations as a city of {N}'},
@@ -107505,27 +107514,33 @@ const CQ_ISSUES=[
 {id:'cq-trade',c:'econ',t:'Merchants at the Gates',q:'The war is barely over and the merchants have already arrived. Traders from all over the region are camped outside {FALLCAP} with wagons of cloth, grain and tinned peaches, waiting to see who will let them in.',o:[
  {t:'“Make it a free port under our flag,” says Finance Minister {FIN}. “Low duties, open gates. In five years {FALLCAP} will pay for the whole war.”',e:{econ:3,wealth:1,cqc:'keep',cqb:1},fx:'{FALLCAP} is a free port of {N}, and the merchants are inside the gates'},
  {t:'“Sell them trading licences,” says a Treasury official, opening a fresh ledger. “One per wagon. Cash only.”',e:{corrupt:2,dmst:{goods:60},cqc:'keep'},fx:'{FALLCAP} became a city of {N}, and every wagon at its gates paid for a licence'},
- {t:'“Keep them out until the wounds have healed,” says Defence Minister {DEF}. “A city full of strangers is a city full of spies.”',e:{mil:1,econ:-1,safety:1},fx:'the gates of {FALLCAP} stayed shut, and the city in ruins'}]},
+ {t:'“Keep them out until the wounds have healed,” says Defence Minister {DEF}. “A city full of strangers is a city full of spies.”',e:{mil:1,econ:-1,safety:1},fx:'the gates of {FALLCAP} stayed shut, and the city in ruins'},
+ {t:'“Turn the merchants away and raze the walls,” says Defence Minister {DEF}. “No market, no city, no spies.”',e:{mil:2,econ:-1,gwall:-5,cqr:1},fx:'{FALLCAP} was razed, and the merchants went home with their tinned peaches'}]},
 {id:'cq-faith',c:'society',t:'The Cathedral of {FALLCAP}',q:'The great cathedral of {FALLCAP} came through the siege with nothing worse than a cracked window. Its bishop has asked to see the {L}, in person, and has made it clear that he will wait as long as it takes.',o:[
  {t:'“Protect it, and keep the city with it,” says Culture Minister {CUL}. “Nothing wins hearts like a conqueror who leaves the bells alone.”',e:{relig:3,happy:1,cqc:'keep',cqb:1},fx:'the cathedral of {FALLCAP} still rings its bells, now in a city of {N}'},
  {t:'“It will be our cathedral now,” says the {L}. “Our clergy, our hymns, our name over the door. New {CAP}.”',e:{relig:2,civil:-3,cqc:'new',cqb:1},fx:'the cathedral of {FALLCAP} sings the hymns of {N}, in a city now called New {CAP}'},
- {t:'“Take it down for its stone,” says Public Works Minister {WRK}. “The finest stone in the region, and we need a new bridge.”',e:{relig:-3,econ:1,dmst:{timber:40,iron:20}},fx:'the cathedral of {FALLCAP} was taken down for its stone'}]},
+ {t:'“Take it down for its stone,” says Public Works Minister {WRK}. “The finest stone in the region, and we need a new bridge.”',e:{relig:-3,econ:1,dmst:{timber:40,iron:20}},fx:'the cathedral of {FALLCAP} was taken down for its stone'},
+ {t:'“Raze it all, cathedral and city,” says the {L}. “Their saints did not save them. Leave nothing standing to pray in.”',e:{mil:2,relig:-3,gwall:-6,cqr:1},fx:'{FALLCAP} was razed, cathedral and all'}]},
 {id:'cq-school',c:'welfare',t:'The University of {FALLCAP}',q:'The University of {FALLCAP} is the oldest in the region. Its professors are still in their offices, its students are still in the library, and its rector has sent {N} a very polite letter asking whether term will start on time.',o:[
  {t:'“Keep it open, and the city with it,” says Education Minister Bartholomew Quist. “A university is worth ten fortresses.”',e:{edu:3,sci:2,cqc:'keep',cqb:1},fx:'term started on time at the University of {FALLCAP}, now a city of {N}'},
  {t:'“Bring the professors to {CAP},” says Science Minister Ottoline Vash. “The best minds of {FALLEN} can teach our students now.”',e:{edu:2,sci:3,gwall:-2},fx:'the professors of {FALLCAP} teach in {CAP} now, and the old university stands empty in the ruins'},
- {t:'“Close it,” says Interior Minister {INT}. “Their teaching made them our enemies. Keep the city, and teach it our way.”',e:{civil:-3,edu:-2,mil:1,cqc:'keep'},fx:'the University of {FALLCAP} was closed, and the city rebuilt as one of {N}'}]},
+ {t:'“Close it,” says Interior Minister {INT}. “Their teaching made them our enemies. Keep the city, and teach it our way.”',e:{civil:-3,edu:-2,mil:1,cqc:'keep'},fx:'the University of {FALLCAP} was closed, and the city rebuilt as one of {N}'},
+ {t:'“Raze it, books and all,” says Defence Minister {DEF}. “Their schools taught them to fight us. Let them start again somewhere else.”',e:{mil:2,edu:-1,culture:-2,gwall:-6,cqr:1},fx:'{FALLCAP} was razed, its old university with it'}]},
 {id:'cq-prisoners',c:'rights',t:'The Prisoners of {FALLCAP}',q:'Some four thousand soldiers of {FALLEN} laid down their arms when {FALLCAP} fell. They are sitting in a football stadium on the edge of the city, eating rations from {N} and asking what happens next.',o:[
  {t:'“Send them home to rebuild their city, as our citizens,” says Welfare Minister {HEA}. “Soldiers with a city to rebuild have no time to fight.”',e:{happy:1,equal:1,cqc:'keep',cqb:1},fx:'the soldiers of {FALLEN} went home to rebuild {FALLCAP} as a city of {N}'},
  {t:'“Put them to work on our roads,” says Public Works Minister {WRK}. “Two years of honest labour, then they may go.”',e:{econ:2,equal:-2,crime:1,dmst:{goods:30}},fx:'the prisoners of {FALLCAP} are building roads for {N}'},
- {t:'“Exchange them with what is left of their government in exile,” says Foreign Minister {FOR}. “It costs us nothing, and the region will remember it.”',e:{gwall:4,pol:2},fx:'the prisoners of {FALLCAP} were exchanged with the government of {FALLEN} in exile'}]},
+ {t:'“Exchange them with what is left of their government in exile,” says Foreign Minister {FOR}. “It costs us nothing, and the region will remember it.”',e:{gwall:4,pol:2},fx:'the prisoners of {FALLCAP} were exchanged with the government of {FALLEN} in exile'},
+ {t:'“Raze the city before the gates are opened,” says the {L}. “Let them go home, and find no home to go to.”',e:{mil:2,equal:-1,gwall:-6,cqr:1},fx:'the prisoners of {FALLCAP} were set free to find their city razed'}]},
 {id:'cq-holiday',c:'culture',t:'The Day {FALLCAP} Fell',q:'A member of parliament has proposed that the day {FALLCAP} fell become a national holiday in {N}, with parades, fireworks and a day off work. The bill has more supporters than the parliament has seats.',o:[
  {t:'“A holiday of victory, and {FALLCAP} a city of ours to celebrate it in,” says the {L}.',e:{happy:2,mil:1,gwall:-2,cqc:'keep',cqb:1},fx:'the day {FALLCAP} fell is a national holiday in {N}, celebrated in the city itself'},
  {t:'“A day of reconciliation instead,” says Foreign Minister {FOR}. “Both peoples in one city, remembering together.”',e:{gwall:4,happy:1,culture:1,cqc:'keep'},fx:'the day {FALLCAP} fell is a day of reconciliation in {N}, and in the city rebuilt together'},
- {t:'“No holiday,” says Interior Minister {INT}. “War is nothing to celebrate, and the ruins are reminder enough.”',e:{pol:1},fx:'{N} declared no holiday, and left the ruins of {FALLCAP} as they stand'}]},
+ {t:'“No holiday,” says Interior Minister {INT}. “War is nothing to celebrate, and the ruins are reminder enough.”',e:{pol:1},fx:'{N} declared no holiday, and left the ruins of {FALLCAP} as they stand'},
+ {t:'“A holiday of victory, with a bonfire to match,” says Defence Minister {DEF}. “Raze {FALLCAP}, and let the fireworks light the rubble.”',e:{mil:2,happy:1,gwall:-6,cqr:1},fx:'the day {FALLCAP} fell is a national holiday in {N}, and the city was razed for the first one'}]},
 {id:'cq-settlers',c:'society',t:'Settlers for {FALLCAP}',q:'Hundreds of families from {N} have written to the government asking for houses in {FALLCAP}. Rents there are low, the views are excellent, and the previous owners are not expected back.',o:[
  {t:'“Send the settlers, and make it our own city from scratch,” says Welfare Minister {HEA}. “New {CAP}, built by our families.”',e:{happy:1,cqc:'new',dmst:{food:-40,goods:-20}},fx:'settlers from {N} moved into {FALLCAP}, rebuilt as New {CAP}'},
  {t:'“Let the old inhabitants keep their homes, under our flag,” says Interior Minister {INT}. “Settlers would only start a second war.”',e:{equal:2,cqc:'keep',cqb:1},fx:'the people of {FALLCAP} kept their homes in what is now a city of {N}'},
- {t:'“Leave it empty,” says Environment Minister Wren Holloway. “Let the forest take it back. The land is enough.”',e:{env:2},fx:'{FALLCAP} was left empty, and the forest is taking it back'}]}];
+ {t:'“Leave it empty,” says Environment Minister Wren Holloway. “Let the forest take it back. The land is enough.”',e:{env:2},fx:'{FALLCAP} was left empty, and the forest is taking it back'},
+ {t:'“No settlers and no city,” says Defence Minister {DEF}. “Raze it to the ground, and keep the land for the army.”',e:{mil:2,happy:-1,gwall:-5,cqr:1},fx:'{FALLCAP} was razed to the ground, and the land kept for the army'}]}];
 WAR3_ISSUES.splice(WAR3_ISSUES.length,0,...CQ_ISSUES);
 for(const is of WAR3_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;}
 /* the war these edicts are about: the latest report after n.vck, with battles fought ({WARFOE} is its enemy) */
@@ -107684,6 +107699,7 @@ applyEffects=(f=>function(n,e){
     if(e.gwall)cqGoodwill(n,e.gwall);
     if(F){
       if(e.cqc){const why=cqTake(n,F,e.cqc,!!e.cqb,now);if(why)setTimeout(()=>toast(why),50);}
+      if(e.cqr&&!e.cqc){n.log=Array.isArray(n.log)?n.log:[];n.log.unshift({t:now,k:'czraze',a:F.cn||'the fallen capital',b:F.dn||'the fallen nation',...(Number.isInteger(F.c)?{c:F.c}:{})});n.log=n.log.slice(0,60);}
       const L=Array.isArray(n.cqd)?n.cqd:[];if(!L.includes(F.id))n.cqd=L.concat(F.id).slice(-20);
     }
     delete e.cqc;delete e.cqb;delete e.cqr;delete e.gwall;
@@ -107848,8 +107864,11 @@ MAP_LEGEND.push(()=>{
    saves it so (wrMoveSync), with a line in its record. With the assault the attacker sends the cities it sees held by
    another nation (wrOccIds), which cannot be the new capital, and decides the fate of the capital it took in the
    capital-taken edicts, as before (cqFalls: F.a; cqBuildings: F.cb). Only a nation with no city left falls.
-   Captured cities. A city of another player's nation on land this nation holds as taken in war (T.occ) brings an edict
-   about its fate (CC_ISSUES, one for each city, arriving when its hex was taken, stable as the capital-taken ones are):
+   Captured cities. A city of another nation on land this nation holds as taken in war (T.occ) brings an edict about its
+   fate (CC_ISSUES, one for each city, arriving when its hex was taken, stable as the capital-taken ones are). Since
+   30 November 2026 a computer nation's city does too (the owner: "it was against a npc, can you allow cities to be
+   taken over but capitals not?"; a computer nation's capital can never be besieged, so never taken), and a city whose
+   nation fell before its fate was decided still waits on the taker's desk (the cities of a fallen nation, below):
    keep it as a captured city of this nation (ccc 'keep' or 'new', ccb its finished buildings; it counts for nothing
    against the cities a nation may found, as a captured capital does), raze it (ccr), sack it and hold it under
    occupation as before (ccs), or give it back (ccf: the hex handed to its nation). What is decided, or vetoed, goes in
@@ -107952,7 +107971,7 @@ logLine=(f=>function(l,n,id){
   if(l&&l.k==='clost')return `${l.b||'The enemy'} took over ${l.a||'a city'} as a city of its own.`;
   if(l&&l.k==='crazed')return `${l.b||'The enemy'} razed ${l.a||'a city'}.`;
   if(l&&l.k==='czraze')return `${n&&n.name||'The nation'} razed ${l.a||'a city'}, taken from ${l.b}.`;
-  if(l&&l.k==='cloot')return `${n&&n.name||'The nation'} sacked ${l.a||'a city'} of ${l.b}, and holds it.`;
+  if(l&&l.k==='cloot')return `${n&&n.name||'The nation'} sacked ${l.a||'a city'} of ${l.b}, and ${l.fx==='ruins'?'left it in ruins':'holds it'}.`;
   if(l&&l.k==='cfree')return `${n&&n.name||'The nation'} gave ${l.a||'a city'} back to ${l.b}.`;
   return f.apply(this,arguments);})(logLine);
 Object.assign(ST_LOG,{ctake:['war','Took {fx}, the capital of {b}; its government fled'],cfled:['war','Lost the capital {a} to {b}; the government moved to {fx}'],clost:['war','{b} took over {a}'],
@@ -108003,18 +108022,49 @@ const CC_ISSUES=[
  {t:'“Bring them home, and leave the beer to the locals,” says Welfare Minister {HEA}. “The city goes back to {CFROM}.”',e:{happy:2,gwall:2,ccf:1},fx:'our soldiers came home from {CCITY}, which is a city of {CFROM} again'}]}];
 /* numbered after every other edict: the loop at the very end of the script ("captured cities: their edicts") */
 const CC_SET=new Set(CC_ISSUES.map(i=>i.id)),CC_LOOT=3;
-/* the captured cities this nation holds whose fate it has not decided, oldest first: cities of other players' nations
-   on land it holds as taken in war, each with the moment its hex was taken (its edict's arrival) */
+/* the captured cities this nation holds whose fate it has not decided, oldest first: cities of other nations (players'
+   and computer nations', never a capital) on land it holds as taken in war, each with the moment its hex was taken (its
+   edict's arrival); npc marks a computer nation's */
 function ccOpen(n){
   if(!n||S.mode!=='world'||OBS)return [];
   let T,CS;try{T=territory();CS=cityState(T);}catch(e){return [];}const mi=T.byId[myId()];if(mi===undefined)return [];
   const done=new Set(Array.isArray(n.ccd)?n.ccd:[]),out=[];
   for(const ct of CS.all){
-    if(ct.npc||ct.fid===T.list[mi].id||ct.hi!==mi||ct.cap||!T.occ[ct.c])continue;
+    if(ct.fid===T.list[mi].id||ct.hi!==mi||ct.cap||!T.occ[ct.c])continue;
     const key=ct.fid+':'+ct.id,at=Math.floor((T.tk&&T.tk[ct.c])||0);if(done.has(key)||!at)continue;
-    out.push({key,c:ct.c,fid:ct.fid,id:ct.id,nm:ct.nm,fn:(ct.fn&&ct.fn.name)||nameOf(ct.fid),at});
+    out.push({key,c:ct.c,fid:ct.fid,id:ct.id,nm:ct.nm,fn:(ct.fn&&ct.fn.name)||nameOf(ct.fid),at,...(ct.npc?{npc:1}:{})});
   }
+  for(const C of ccFallenOpen(n,T,mi,done))if(!out.some(o=>o.key===C.key))out.push(C);
   return out.sort((a,b)=>a.at-b.at);
+}
+/* The cities of a fallen nation. A nation whose last capital fell leaves the map (territory), and the land taken from it
+   before the fall stays with whoever took it as its own (T.spoil), so its cities there were no longer anyone's: one whose
+   fate was not yet decided vanished, edict and all. They wait on the taker's desk now (fl), while the fallen record still
+   holds them (not founded again since: F.df), each arriving when this nation took its hex (ccTakenAt), or at the fall.
+   Kept or razed, the city leaves the fallen record as every page reads it (wrRewrite); sacked, it is plundered and left
+   in ruins (nobody is left to hold it for); given back, it goes free (ccFreeFallen). */
+function ccFallenOpen(n,T,mi,done){
+  const out=[];if(!T||!T.spoil||!Array.isArray(T.falls))return out;
+  for(const F of T.falls){
+    if(!F||typeof F.d!=='string'||F.d===myId())continue;
+    const D=docOf(F.d);if(!D||D.npc||(F.df&&(+D.founded||0)!==F.df))continue;const cap=cellOf(D.loc);
+    for(const c of cityList(D)){
+      if(!c||typeof c.id!=='string'||!c.id||c.c===F.c||c.c===cap||T.owner[c.c]!==mi||T.spoil.get(c.c)!==F.d)continue;
+      const key=F.d+':'+c.id,at=ccTakenAt(n,c.c,F.d)||Math.floor(+F.ft||0);if(done.has(key)||!at)continue;
+      out.push({key,c:c.c,fid:F.d,id:c.id,nm:cityLabel(D,c),fn:String(F.dn||D.name||nameOf(F.d)),at,fl:1});
+    }
+  }
+  return out;
+}
+/* when this nation took hex c from nation d (its latest conquest of it), or 0 */
+function ccTakenAt(n,c,d){let t=0;for(const q of Array.isArray(n&&n.conq)?n.conq:[])if(q&&!q.n&&q.c===c&&q.d===d&&+q.t>t)t=+q.t;return Math.floor(t);}
+/* a computer nation's city a player took over (cities[].cf) or razed (n.czr) in war is gone from that nation's list
+   (cityState, the map, the harbours); seen at a moment in the past (TERR_AT), only once it was */
+function npcGone(id,c){
+  try{
+    if(S.mode!=='world'||!c||!NPC_SET.has(id))return false;const L=wrLostIdx(S.world).get(id);if(!L||!L.length)return false;
+    const at=TERR_AT;return L.some(e=>(e.id?e.id===c.id:e.c===c.c)&&(at==null||e.t<=at));
+  }catch(e){return false;}
 }
 /* the captured-city edicts on the desk, each with the city it is about (or null) */
 function ccPairs(n,L){
@@ -108066,8 +108116,10 @@ function ccTake(n,C,how,keepB,now){
   if(n.cities.filter(c=>c.cq).length>=CQ_MAX)return `${n.name} holds the most captured cities it can (${CQ_MAX}).`;
   let nm=how==='new'?('New '+(n.capital||'Capital')).slice(0,30):String(C.nm||'Captured city').slice(0,30);
   if(n.cities.some(c=>cityLabel(n,c).toLowerCase()===nm.toLowerCase()))nm=(nm+' II').slice(0,30);
-  const D=docOf(C.fid),src=D?cityList(D).find(c=>c.id===C.id||c.c===C.c):null;
-  const b=keepB&&src?(src.b||[]).filter(x=>x&&BUILDINGS[x.k]&&!BUILDINGS[x.k].w&&+x.d<=now).slice(0,CITY_SLOTS).map(x=>({k:x.k,s:now,d:now})):[];
+  /* what stood in it: a player's city as its nation's record has it (finished ones), a computer nation's as drawn */
+  const D=C.npc?null:docOf(C.fid),src=D?cityList(D).find(c=>c.id===C.id||c.c===C.c):null;
+  const built=C.npc?((npcCities(C.fid).find(c=>c.id===C.id)||{}).b||[]).map(k=>({k,d:0})):src?(src.b||[]):[];
+  const b=keepB?built.filter(x=>x&&BUILDINGS[x.k]&&!BUILDINGS[x.k].w&&+x.d<=now).slice(0,CITY_SLOTS).map(x=>({k:x.k,s:now,d:now})):[];
   n.cities.push({id:'q'+now.toString(36),c:C.c,nm,t:now,b,cq:String(C.fn||'').slice(0,40)||'another nation',cf:C.fid,cfi:String(C.id||'').slice(0,16)});
   n.log.unshift({t:now,k:'city',a:nm,fx:landName(C.c)});n.log=n.log.slice(0,60);
   return '';
@@ -108081,8 +108133,12 @@ applyEffects=(f=>function(n,e){
       if(e.ccr){n.czr=(Array.isArray(n.czr)?n.czr:[]).concat({c:C.c,d:C.fid,id:String(C.id||'').slice(0,16),t:now,nm:String(C.nm||'').slice(0,30)}).slice(-60);
         n.log.unshift({t:now,k:'czraze',a:C.nm,b:C.fn,c:C.c});}
       if(e.ccs){const L=wrLoot(C.c),st=stockNow(n,now);for(const r in L)st[r]=stockLimit(n,r,num0(st[r])+L[r]*CC_LOOT);n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
-        n.gw={...(n.gw||{}),[C.fid]:clamp(((n.gw||{})[C.fid]||0)-3,-GW_MAX,GW_MAX)};n.log.unshift({t:now,k:'cloot',a:C.nm,b:C.fn,c:C.c});}
-      if(e.ccf){n.bx=(Array.isArray(n.bx)?n.bx:[]).concat({c:C.c,t:now,to:C.fid,fr:me});
+        /* its nation has fallen: nobody is left to hold it for, so it is left in ruins */
+        if(C.fl){n.czr=(Array.isArray(n.czr)?n.czr:[]).concat({c:C.c,d:C.fid,id:String(C.id||'').slice(0,16),t:now,nm:String(C.nm||'').slice(0,30)}).slice(-60);n.log.unshift({t:now,k:'cloot',a:C.nm,b:C.fn,c:C.c,fx:'ruins'});}
+        else{n.gw={...(n.gw||{}),[C.fid]:clamp(((n.gw||{})[C.fid]||0)-3,-GW_MAX,GW_MAX)};n.log.unshift({t:now,k:'cloot',a:C.nm,b:C.fn,c:C.c});}}
+      /* its nation has fallen: there is no one to give it back to, so it goes free */
+      if(e.ccf&&C.fl)setTimeout(()=>ccFreeFallen(C),60);
+      else if(e.ccf){n.bx=(Array.isArray(n.bx)?n.bx:[]).concat({c:C.c,t:now,to:C.fid,fr:me});
         n.gw={...(n.gw||{}),[C.fid]:clamp(((n.gw||{})[C.fid]||0)+8,-GW_MAX,GW_MAX)};n.log.unshift({t:now,k:'cfree',a:C.nm,b:C.fn,c:C.c});}
       const L=Array.isArray(n.ccd)?n.ccd:[];if(!L.includes(C.key))n.ccd=L.concat(C.key).slice(-60);
       n.log=n.log.slice(0,60);
@@ -108091,6 +108147,24 @@ applyEffects=(f=>function(n,e){
   }
   return f.call(this,n,e);
 })(applyEffects);
+/* "give it back" to a nation that fell: the city goes free instead, as a city its holder lets go does (functions/
+   free-cities.js, k 'free'). If the referee cannot make it so, its fate waits on the desk again. */
+async function ccFreeFallen(C){
+  if(!C||!S.nation||OBS||PV||S.mode!=='world')return false;
+  const again=()=>{if(!S.nation)return false;const n=clone(S.nation);n.ccd=(Array.isArray(n.ccd)?n.ccd:[]).filter(k=>k!==C.key);commit(n);
+    toast(`${C.nm||'The city'} could not be set free just now. Its fate waits on your desk again.`);return false;};
+  let T;try{T=territory();}catch(e){return again();}
+  const mi=T.byId[myId()];if(mi===undefined||T.owner[C.c]!==mi)return false;
+  if(!S.db||(typeof FC!=='undefined'&&FC.busy))return again();
+  const p=ppHex(T,C.c);FC.busy='free';let r=null;
+  try{const api=await window.claude.use('referee');r=api&&api.fc?await api.fc({k:'free',c:C.c,nm:C.nm,n0:C.nm,f:C.fid,fn:C.fn,pp:ppN(p)}):null;}catch(e){r=null;}
+  FC.busy='';if(!S.nation)return false;if(!r||!r.ok)return again();
+  if(r.doc&&r.id)fcPut(r.id,r.doc);
+  const n=clone(S.nation),now=Date.now();ppLose(n,p,now);
+  for(const k of ['prt','ppa','pbr'])if(n[k]&&n[k][C.c]!==undefined){const o={...n[k]};delete o[C.c];n[k]=o;}
+  n.log=Array.isArray(n.log)?n.log:[];n.log.unshift({t:now,k:'pplet',a:C.nm,c:C.c});n.log=n.log.slice(0,60);
+  commit(n);toast(`${C.nm} is a free city now: ${C.fn} has fallen, so its people govern themselves.`);return true;
+}
 /* the city on the map, when its fate waits on this nation's desk: a way to the edict */
 MAP_PANEL.push(ctx=>{
   const c=ctx.cell;if(c==null||S.mode!=='world'||!S.nation||OBS)return '';
@@ -108098,7 +108172,7 @@ MAP_PANEL.push(ctx=>{
     return `<div class="row"><button type="button" class="btn ghost sm" data-act="open" data-id="${esc(x.id)}" data-at="${x.at}">Decide the fate of ${esc(C.nm||'the city')} →</button></div>`;}catch(e){}
   return '';
 });
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.CMV=()=>({wrMovesOf,wrLostIdx,wrRewrite,wrWorldSync,wrMoveSync,wrOccIds,wrNextCap,wrFallWords,wrEndsAt,CC_ISSUES,ccOpen,ccPairs,ccCityOf,ccDue,ccTake,ccFrom,WR_RW});}catch(e){}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.CMV=()=>({wrMovesOf,wrLostIdx,wrRewrite,wrWorldSync,wrMoveSync,wrOccIds,wrNextCap,wrFallWords,wrEndsAt,CC_ISSUES,ccOpen,ccFallenOpen,ccTakenAt,npcGone,ccFreeFallen,ccPairs,ccCityOf,ccDue,ccTake,ccFrom,WR_RW});}catch(e){}
 /* ───────── land credits from the staff (24 November 2026) ─────────
    The owner: "refund Tela 3 land credits" (Tela tyhate spent three re-claiming land a bug had freed when Thalarara fell;
    PR #553). There was no way to give a player land credits, and a nation's bonus credits (n.lcb) live in the private half
@@ -117375,7 +117449,7 @@ applyEffects=(f=>function(n,e){
   try{const now=Date.now(),send=(q,k)=>{q=ppN(q);if(!(q>0))return;const cut=ppLose(n,q,now);if(cut>0)n.ppx=(Array.isArray(n.ppx)?n.ppx:[]).concat({to:C.fid,p:ppN(cut),t:now,k,c:C.c}).slice(-60);};
     const P=Math.max(0.1,+n.pop||0.1),E0=n.prt&&n.prt[C.c]||{f:C.fid,fn:C.fn,n0:C.nm,fb:1,ft:now};
     if(how==='raze'&&p>0){const cut=ppLose(n,p,now);const q=ppN(cut*0.6);if(q>0)n.ppx=(Array.isArray(n.ppx)?n.ppx:[]).concat({to:C.fid,p:q,t:now,k:'raze',c:C.c}).slice(-60);if(n.prt){const o={...n.prt};delete o[C.c];n.prt=o;}if(n.ppa){const o={...n.ppa};delete o[C.c];n.ppa=o;}}
-    else if(how==='sack'&&p>0){send(p*0.25,'sack');n.ppa={...(n.ppa||{}),[C.c]:[ppN(p*0.75),now,ppN(P)]};n.prt={...(n.prt||{}),[C.c]:{...E0,sk:now}};}
+    else if(how==='sack'&&p>0){send(p*0.25,'sack');if(!C.fl){n.ppa={...(n.ppa||{}),[C.c]:[ppN(p*0.75),now,ppN(P)]};n.prt={...(n.prt||{}),[C.c]:{...E0,sk:now}};}}
     else if(how==='new'&&p>0){send(p*0.5,'road');n.ppa={...(n.ppa||{}),[C.c]:[ppN(p*0.5),now,ppN(P)]};n.prt={...(n.prt||{}),[C.c]:{...E0,fb:0.4,ft:now,rn:now}};}
     else if(how==='keep')n.prt={...(n.prt||{}),[C.c]:E0};
   }catch(err){console.warn('captured city people',err);}
@@ -117761,11 +117835,12 @@ function ppcOptNote(o,n,x){
   const e=o&&o.e;if(!e||!x)return '';const ks=Object.keys(e);
   if(CC_SET.has(x.id)){
     const C=ccCityOf(n,x);let p=0;try{if(C)p=ppHex(territory(),C.c);}catch(err){}const P=p>0?cpFmt(p):'its',from=(C&&C.fn)||'its old nation';
-    if(e.ccr)return `Its ${P} people: about 60% flee home to ${from} as refugees, the rest are scattered.`;
-    if(e.ccs)return `About a quarter of its ${P} people flee home to ${from}; the city is sacked, loyalty −25 for a month.`;
-    if(e.ccc==='new')return `About half of its ${P} people walk home to ${from}; settlers move in, and the new name costs loyalty for a month.`;
+    const fl=!!(C&&C.fl),home=fl?'abroad':'home to '+from;
+    if(e.ccr)return `Its ${P} people: about 60% flee ${home} as refugees, the rest are scattered.`;
+    if(e.ccs)return fl?`${from} has fallen, so nobody is left to hold the city for: it is plundered and left in ruins, and about a quarter of its ${P} people flee.`:`About a quarter of its ${P} people flee home to ${from}; the city is sacked, loyalty −25 for a month.`;
+    if(e.ccc==='new')return `About half of its ${P} people walk ${home}; settlers move in, and the new name costs loyalty for a month.`;
     if(e.ccc)return `Its ${P} people stay and become yours, born under ${from}; loyalty starts near 35 and rises as they settle in.`;
-    if(e.ccf)return `Its ${P} people go home with the city to ${from}.`;
+    if(e.ccf)return fl?`${from} has fallen, so there is no one to give it back to: it becomes a free city, with its ${P} people.`:`Its ${P} people go home with the city to ${from}.`;
     return '';
   }
   if(!PP_SET.has(x.id))return '';
