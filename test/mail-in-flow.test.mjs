@@ -20,13 +20,18 @@ const SECRET = 'whsec_' + crypto.randomBytes(24).toString('base64'), KEY = 're_t
 const HOOK = `http://${FN}/${PROJECT}/europe-west1/paddle/hooks/mail-in`;
 
 /* ── the stand-in for Resend's API: received emails by id, and their attachments ── */
-const R = { mail: new Map(), calls: [] };
+const R = { mail: new Map(), calls: [], hookSecret: '' };
 let base = '';
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x'), send = (code, data) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(data)); };
   R.calls.push({ m: req.method, p: u.pathname, auth: req.headers.authorization });
   if (req.headers.authorization !== 'Bearer ' + KEY) return send(401, { message: 'bad key' });
   let m;
+  /* the account's webhooks: the list leaves the secret out, the webhook itself has it */
+  if (u.pathname === '/webhooks') return send(200, { object: 'list', has_more: false, data: [
+    { id: 'wh_other', endpoint: 'https://example.com/elsewhere', status: 'enabled', events: ['email.sent'] },
+    { id: 'wh_mail', endpoint: 'https://edictumgame.com/hooks/mail-in', status: 'enabled', events: ['email.received'] }] });
+  if (u.pathname === '/webhooks/wh_mail') return send(200, { object: 'webhook', id: 'wh_mail', endpoint: 'https://edictumgame.com/hooks/mail-in', status: 'enabled', events: ['email.received'], signing_secret: R.hookSecret });
   if ((m = /^\/emails\/receiving\/([\w-]+)\/attachments$/.exec(u.pathname))) {
     const e = R.mail.get(m[1]); if (!e) return send(404, { message: 'not found' });
     return send(200, { object: 'list', has_more: false, data: (e.attachments || []).map(a => ({ ...a, size: 1234, download_url: base + '/dl/' + a.id, expires_at: new Date(Date.now() + 36e5).toISOString() })) });
@@ -219,6 +224,25 @@ test('without a key of its own the inbox reads mail with the Letters by post key
     await db.doc('authConfig/mailIn').set({ key: KEY, secret: SECRET, api: base });
   }
   assert.equal((await call(admin, { op: 'mailIn' })).shared, false);
+});
+
+test('with nothing saved, the full-access key reads the webhook’s secret from Resend itself', async () => {
+  R.hookSecret = SECRET;
+  await db.doc('authConfig/mailIn').set({ api: base });   // no key, no secret: only the stand-in's address
+  await db.doc('authConfig/mail').set({ key: KEY });
+  try {
+    const r = await deliver(email({ from: 'nothing-saved@example.org', text: 'Signed with the secret Resend holds' }));
+    assert.equal(r.status, 200); assert.equal(r.how, 'new');
+    assert.ok(R.calls.some(c => c.p === '/webhooks/wh_mail' && c.auth === 'Bearer ' + KEY), 'the secret came from the webhook itself');
+    const asked = () => R.calls.filter(c => c.p.startsWith('/webhooks')).length, before0 = asked();
+    for (let i = 0; i < 3; i++) assert.equal((await deliver(email({ from: 'forger@example.org', text: 'x' }), { secret: 'whsec_' + crypto.randomBytes(24).toString('base64') })).status, 401);
+    assert.equal(asked(), before0, 'forged requests do not make the game ask Resend again and again');
+    const st = await call(admin, { op: 'mailIn' });
+    assert.equal(st.on, true); assert.equal(st.secret, true); assert.equal(st.shared, true);
+  } finally {
+    await db.doc('authConfig/mail').delete();
+    await db.doc('authConfig/mailIn').set({ key: KEY, secret: SECRET, api: base });
+  }
 });
 
 test('without the set-up the webhook says so, and nobody but an admin reaches the inbox', async () => {
