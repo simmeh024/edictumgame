@@ -122230,7 +122230,7 @@ document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.id==='cxf-q'&&!
 document.addEventListener('click',e=>{if(!S.cxfOpen||S.view!=='cities')return;const t=e.target;if(t&&t.closest&&t.closest('#cxf'))return;S.cxfOpen=false;cxfPaint();});
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='cxf-q'&&!S.cxfOpen)S.cxfOpen=true;},true);
 /* the name bar and the list stay below the game's own bar where that bar sticks at the top (a narrow window) */
-function cxTopSet(){const m=document.getElementById('main'),sd=document.querySelector('.side');if(!m)return;const v=S.view==='cities'&&typeof navNarrow==='function'&&navNarrow()&&sd&&getComputedStyle(sd).position==='sticky'?sd.offsetHeight:0;if(m.style.getPropertyValue('--cx-top')!==v+'px')m.style.setProperty('--cx-top',v+'px');}
+function cxTopSet(){const m=document.getElementById('main');if(!m)return;if(S.view!=='cities'){if(m.style.getPropertyValue('--cx-top'))m.style.removeProperty('--cx-top');return;}const sd=document.querySelector('.side'),v=typeof navNarrow==='function'&&navNarrow()&&sd&&getComputedStyle(sd).position==='sticky'?sd.offsetHeight:0;if(m.style.getPropertyValue('--cx-top')!==v+'px')m.style.setProperty('--cx-top',v+'px');}
 render=(f=>function(){const r=f.apply(this,arguments);try{cxTopSet();}catch(e){}return r;})(render);
 {let t=0;window.addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(()=>{try{cxTopSet();}catch(e){}},120);});}
 /* the game's search over a drawer: the drawer gives way (it is modal, and the search is drawn beneath it) */
