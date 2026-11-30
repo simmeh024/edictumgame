@@ -1,0 +1,248 @@
+// The Cities page, redesigned (game/edictum.html, "the Cities page, redesigned", 30 November 2026), driven in a browser:
+// every city as cards with one "Needs you" line, a slim stockpile and the construction queue folded to one line; one
+// city with its list beside it, its scene, a name bar that stays with a switcher and four tabs, a strip at a glance and
+// its buildings as tiles; a building's panel and the plans in drawers (Best here first, sorted as asked); the Upgrades
+// page behind the gold ↑ block (one by one, chosen together, or the cheapest in each city); "Let the councils decide
+// all"; the keys; the view kept across a reload; and the phone. The owner asked for it with nineteen cities in mind.
+//   python3 build.py
+//   node test/cities-redesign-page.mjs
+// It serves public/ itself, so the game runs in its local mode (no emulators), and drives the nation through the test
+// probe. Screenshots go to test/out/.
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url))), PUB = path.join(ROOT, 'public');
+const OUT = process.env.TEST_OUT || path.join(ROOT, 'test', 'out');
+if (!fs.existsSync(path.join(PUB, 'index.html'))) throw new Error('build the site first: python3 build.py');
+fs.mkdirSync(OUT, { recursive: true });
+
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json' };
+const server = http.createServer((q, r) => {
+  let f = path.join(PUB, decodeURIComponent(new URL(q.url, 'http://x').pathname));
+  if (!f.startsWith(PUB)) { r.writeHead(403).end(); return; }
+  if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html');
+  if (!fs.existsSync(f)) { r.writeHead(404).end(); return; }
+  r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
+});
+await new Promise(res => server.listen(0, '127.0.0.1', res));
+const BASE = `http://127.0.0.1:${server.address().port}/`;
+
+const pw = await import(process.env.PLAYWRIGHT_MODULE ? pathToFileURL(process.env.PLAYWRIGHT_MODULE).href : 'playwright');
+const browser = await pw.chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+const page = await ctx.newPage(), errors = [];
+page.on('pageerror', e => errors.push(e.message));
+await page.addInitScript(() => { window.EDICTUM_PROBE = g => { window.__game = g; }; });
+await page.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '.toast{display:none!important}'; document.head.appendChild(st); }); });
+
+let failed = 0;
+const check = (name, ok, info) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${ok || info === undefined ? '' : ' :: ' + info}`); if (!ok) failed++; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function until(f, ms = 6000) { const t = Date.now(); for (;;) { let v; try { v = await f(); } catch (e) { v = false; } if (v || Date.now() - t > ms) return v; await sleep(150); } }
+const edit = fn => page.evaluate(src => { const G = window.__game, n = G.clone(G.S.nation); (0, eval)('(' + src + ')')(n, Date.now(), G); G.commit(n); G.render(); }, fn.toString());
+const go = async v => { await page.evaluate(v => { location.hash = '#' + v; }, v); await until(() => page.evaluate(v => window.__game.S.view === v, v)); await sleep(300); };
+const txt = sel => page.evaluate(sel => { const e = document.querySelector(sel); return e ? e.textContent.replace(/\s+/g, ' ').trim() : null; }, sel);
+const S = () => page.evaluate(() => { const s = window.__game.S; return { v: s.cxvNow, sel: s.cxSel, tab: s.cxTab, open: s.cityOpen, bp: s.cxBp }; });
+const nat = () => page.evaluate(() => window.__game.S.nation);
+const D = 864e5, H = 36e5;
+
+try {
+  await page.goto(BASE);
+  await page.fill('#d-name', 'Tilemark');
+  await page.click('#found-btn');
+  await page.waitForFunction(() => window.__game && window.__game.S.nation && window.__game.S.view);
+  await edit(n => { delete n.onb; });
+  await go('nation');
+  await page.click('text=Settle by the sea'); await until(() => page.evaluate(() => (window.__game.S.nation.cities || []).length > 0), 8000);
+  const recov = await page.$('[data-ed="recovery-saved"]'); if (recov) await recov.click().catch(() => {});
+
+  /* seven cities on land around the capital: buildings at several colours, one going up, a Market Hall at gold */
+  await edit((n, now, G) => {
+    const M = G.MAP, cap = n.cities[0].c, T = G.XP().territory(), mi = T.list.findIndex(x => x.me), d = 864e5, dist = new Map([[cap, 0]]), q = [cap];
+    while (q.length) { const c = q.shift(), k = dist.get(c); if (k >= 9) continue; for (let i = 0; i < 6; i++) { const nb = M.nbr[c * 6 + i]; if (nb < 0 || dist.has(nb) || M.T[nb] < 2) continue; if (T.owner[nb] >= 0 && T.owner[nb] !== mi) continue; dist.set(nb, k + 1); q.push(nb); } }
+    const have = new Set((n.claims || []).map(e => e.c));
+    n.claims = (n.claims || []).concat([...dist.keys()].filter(c => !have.has(c) && c !== cap).map((c, i) => ({ c, t: now - d + i })));
+    const picks = []; for (const [c, k] of [...dist.entries()].sort((x, y) => y[1] - x[1])) { if (k < 3) continue; if (picks.every(p => { let s = new Set([p]), f = [p]; for (let j = 0; j < 3; j++) { const nx = []; for (const y of f) for (let i = 0; i < 6; i++) { const nb = M.nbr[y * 6 + i]; if (nb >= 0 && !s.has(nb)) { s.add(nb); nx.push(nb); } } f = nx; } return !s.has(c); })) picks.push(c); if (picks.length >= 6) break; }
+    const nm = ['Fenwick', 'Ashmere', 'Brightwater', 'Saltmere', 'Kestrel Ford', 'Hollowgate'];
+    n.cities[0].b = [{ k: 'farm', s: now - 9 * d, d: now - 8 * d, a: 1, ug: 3 }, { k: 'sawmill', s: now - 9 * d, d: now - 8 * d, a: 1, ug: 1 }, { k: 'market', s: now - 9 * d, d: now - 8 * d, a: 1, ug: 5 }, { k: 'harbour', s: now - 3600e3, d: now + 5 * 3600e3, a: 1 }];
+    picks.forEach((c, i) => n.cities.push({ id: 'c' + (i + 1), c, nm: nm[i], t: now - 6 * d, b: [{ k: 'farm', s: now - 5 * d, d: now - 4 * d, a: 1, ug: i % 5 }].concat(i % 2 ? [{ k: 'sawmill', s: now - 5 * d, d: now - 4 * d, a: 1 }] : []) }));
+    n.cities[1].my = { nm: 'Juno Wendlecott', tr: 'steward', t: now - 3 * d };
+    n.pop = Math.max(n.pop || 0, 80); n.popAt = now; n.stock = { food: 390, timber: 390, iron: 390, oil: 390, goods: 390 }; n.stockAt = now; n._stockSet = true;
+  });
+  await go('cities');
+  const N = (await nat()).cities.length;
+  check('the test nation holds several cities', N >= 5, N);
+
+  /* every city: one line of what needs you, a slim stockpile, the queue folded, the totals and the cards */
+  check('Cities opens on every city', (await S()).v === 'all' && /All cities/.test(await txt('.cx-vh .eyebrow')));
+  check('one "Needs you" line, with idle builders, empty blocks and cities with no mayor', /Needs you/.test(await txt('.cx-needs')) && await page.locator('.cx-needs [data-act="cx-cf"][data-v="idle"]').count() === 1 && await page.locator('.cx-needs [data-act="cx-cf"][data-v="mayor"]').count() === 1, await txt('.cx-needs'));
+  check('the stockpile is one slim line of five, each opening where it comes from', await page.locator('.cx-ss .cx-ss-r[data-act="res-bd"]').count() === 5);
+  check('the construction queue is folded to one line', /Construction Queue · 0 \/ 5/.test(await txt('.cx-ql-b') || '') && await page.locator('#bq').count() === 0, await txt('.cx-ql-b'));
+  await page.click('.cx-ql-b'); await sleep(300);
+  check('and opens on a click, its button saying so', await page.locator('.cx-ql #bq').count() === 1 && (await page.getAttribute('.cx-ql-b', 'aria-expanded')) === 'true');
+  await page.click('.cx-ql-b'); await sleep(300);
+  check('the totals: buildings, upgrades fitted and what buildings make a day', /buildings/.test(await txt('.cx-tots')) && /upgrades fitted/.test(await txt('.cx-tots')) && /food a day from buildings/.test(await txt('.cx-tots')), await txt('.cx-tots'));
+  const cards = await page.locator('.cx-cards .cx-card:not(.cx-card-add)').count();
+  check('a card for every city, each with its scene, its blocks and its three crews', cards === N && await page.locator('.cx-card canvas[data-cx-sky]').count() === N && await page.locator('.cx-card .cx-crews .cx-crew').count() === 3 * N, `${cards} of ${N}`);
+  check('the scenes on the cards are drawn', await until(() => page.evaluate(() => [...document.querySelectorAll('.cx-card canvas[data-cx-sky]')].every(c => c.width > 50))));
+  await page.click('.cx-needs [data-act="cx-cf"][data-v="mayor"]'); await sleep(300);
+  const noMy = await page.locator('.cx-cards .cx-card:not(.cx-card-add)').count();
+  check('a chip filters the cards: no mayor leaves out the city that has one', noMy === N - 1 && (await page.getAttribute('.cx-needs [data-act="cx-cf"][data-v="mayor"]', 'aria-pressed')) === 'true', noMy);
+  await page.click('.cx-filt [data-act="cx-cf"][data-v="all"]'); await sleep(200);
+  await page.selectOption('#cx-csort', 'name'); await sleep(300);
+  const byName = await page.evaluate(() => [...document.querySelectorAll('.cx-card:not(.cx-card-add) .cx-card-t b')].map(b => b.textContent));
+  check('and sorts them, here by name', byName.join('|') === byName.slice().sort((a, b) => a.localeCompare(b)).join('|'), byName.join(', '));
+  await page.click('[data-act="cx-cards"][data-v="table"]'); await sleep(300);
+  check('Table shows every city in a sortable table', await page.locator('#cx-ovw tbody tr').count() === N);
+  await page.click('[data-act="cx-cards"][data-v="cards"]'); await sleep(200);
+  await page.screenshot({ path: path.join(OUT, 'cities-redesign-overview.png'), fullPage: true });
+  const overH = await page.evaluate(() => document.documentElement.scrollHeight);
+  check('every city fits on a short page', overH < 2600, overH);
+
+  /* one city: its scene, the name bar that stays, the switcher, four tabs, the glance, the tiles */
+  const cid = (await nat()).cities[0].id;
+  await page.click(`.cx-card[data-id="${cid}"]`); await sleep(400);
+  check('a card opens its city', (await S()).v === 'city' && (await S()).sel === cid && await page.locator(`#city-${cid}.cx-detail`).count() === 1);
+  check('the city keeps the game’s own scene, drawn full width', await until(() => page.evaluate(id => { const c = document.querySelector(`#city-${id} .cx-sky canvas`); return !!c && c.width > 300; }, cid)));
+  check('four tabs: Buildings, People, Defence, More', (await page.locator(`#city-${cid} .cx-tabs .stab`).allTextContents()).map(t => t.replace(/\d|!/g, '').trim()).join() === 'Buildings,People,Defence,More');
+  check('the list of cities sits beside it, with a way back to all of them', await page.locator('.cx-v-city .cx-list .cx-item:not(.cx-add)').count() === N && await page.locator('.cx-rh [data-act="cx-view"][data-v="all"]').isVisible());
+  check('the glance: what it makes, its blocks, its three crews and its matter', /Makes a day/i.test(await txt(`#city-${cid} .cx-gl`)) && /Builders/.test(await txt(`#city-${cid} .cx-gl`)) && /Upgrade crew/.test(await txt(`#city-${cid} .cx-gl`)) && /Masons/.test(await txt(`#city-${cid} .cx-gl`)));
+  check('its buildings are tiles: the farm at blue offers purple', await page.locator(`#bld-${cid}-farm.cx-tile .ugb i.on`).count() === 3 && /Next: purple/.test(await txt(`#bld-${cid}-farm .cx-ts`)) && await page.locator(`#bld-${cid}-farm [data-act="cx-up"]`).count() === 1);
+  check('the harbour going up shows its time', /Going up/.test(await txt(`#bld-${cid}-harbour`) || ''));
+  check('the Market Hall at gold says so', /All five upgrades/.test(await txt(`#bld-${cid}-market .cx-ts`) || ''), await txt(`#bld-${cid}-market .cx-ts`));
+  await page.evaluate(() => window.scrollTo(0, 700)); await sleep(300);
+  const bar = await page.evaluate(id => { const b = document.querySelector(`#city-${id} .cx-bar`), r = b.getBoundingClientRect(); return { top: Math.round(r.top), pos: getComputedStyle(b).position }; }, cid);
+  check('scrolling down, the name bar and tabs stay at the top', bar.pos === 'sticky' && bar.top >= -1 && bar.top <= 2, JSON.stringify(bar));
+  await page.evaluate(() => window.scrollTo(0, 0)); await sleep(200);
+  await page.screenshot({ path: path.join(OUT, 'cities-redesign-city.png') });
+
+  /* the tile's one action: the upgrade starts from the tile */
+  const sum = st => Object.values(st).reduce((x, y) => x + y, 0), tb0 = sum((await nat()).stock);
+  await page.click(`#bld-${cid}-sawmill [data-act="cx-up"]`); await sleep(400);
+  const saw = (await nat()).cities[0].b.find(b => b.k === 'sawmill');
+  check('↑ Upgrade on a tile starts that upgrade', !!saw.uu && saw.uu.u === 2 && sum((await nat()).stock) < tb0, JSON.stringify(saw.uu));
+  check('and the farm’s tile now offers the queue instead', await page.locator(`#bld-${cid}-farm [data-act="bq-up-add"]`).count() === 1 && /\+ Queue/.test(await txt(`#bld-${cid}-farm .cx-ta`)));
+
+  /* a building's panel and the plans, in drawers */
+  await page.click(`#bld-${cid}-farm [data-act="cx-bp"]`); await sleep(300);
+  check('a tile opens its building’s panel: the row with its upgrades, Details and ⋯', await page.locator(`#cx-drw.cx-drw-bp #bp-${cid}-farm`).count() === 1 && await page.locator(`#cx-drw [data-act="cx-menu"][data-k="farm"]`).count() === 1 && await page.locator('#cx-drw details.bld-more').count() === 1);
+  await page.click('#cx-drw .cx-drw-x'); await sleep(250);
+  check('× closes it, the focus back on the tile', await page.locator('#cx-drw').count() === 0 && await page.evaluate(() => document.activeElement?.dataset.act === 'cx-bp'));
+  await page.click('#cx-build-b'); await sleep(300);
+  check('Build… opens the plans in a drawer, focused on its title', await page.locator('#cx-drw.cx-drw-pick .cat-wrap').count() === 1 && await page.evaluate(() => document.activeElement?.id === 'cx-drw-h'));
+  const best = await page.evaluate(() => [...document.querySelectorAll('.cx-best-l li')].map(li => li.querySelector('b').textContent));
+  check('Best here comes first: up to three that make the most here, with their cost and time', best.length >= 1 && best.length <= 3 && await page.locator('.cx-best [data-act="cx-best"]').count() === best.length, JSON.stringify(best));
+  await page.selectOption('#cx-ps', 'time'); await sleep(300);
+  const times = await page.evaluate(() => [...document.querySelectorAll('#cat-ready ~ .opts .opt-t')].map(e => parseFloat(e.textContent)));
+  check('the plans sort as asked, here the quickest first', times.length > 2 && times.every((t, i) => i === 0 || t >= times[i - 1] - 1e-9), times.slice(0, 6).join(', '));
+  await page.selectOption('#cx-ps', ''); await sleep(200);
+  await page.screenshot({ path: path.join(OUT, 'cities-redesign-plans.png') });
+  const b0 = (await nat()).cities[0].b.length;
+  await page.click('.cx-best [data-act="cx-best"]'); await sleep(400);
+  check('Build from Best here orders it', (await nat()).cities[0].b.length === b0 + 1);
+  await page.keyboard.press('Escape'); await sleep(250);
+  check('Escape closes the plans, the focus back on Build…', await page.locator('#cx-drw').count() === 0 && await page.evaluate(() => document.activeElement?.id === 'cx-build-b'));
+
+  /* the keys */
+  await page.keyboard.press('2'); await sleep(250);
+  check('2 opens People', (await S()).tab === 'ppl');
+  await page.keyboard.press(']'); await sleep(300);
+  const s1 = await S();
+  check('] opens the next city, on the same tab', s1.sel !== cid && s1.tab === 'ppl', JSON.stringify(s1));
+  await page.keyboard.press('['); await sleep(300);
+  check('[ goes back', (await S()).sel === cid);
+  await page.keyboard.press('1'); await sleep(200);
+  await page.keyboard.press('b'); await sleep(300);
+  check('B opens the plans', (await S()).open === cid);
+  await page.keyboard.press('Escape'); await sleep(200);
+  await page.keyboard.press('f'); await sleep(300);
+  check('F goes to the search in the head, which opens under it', await page.evaluate(() => document.activeElement?.id === 'cxf-q') && !(await page.locator('#cxf-pop').getAttribute('hidden') !== null));
+  await page.keyboard.type('farm'); await sleep(400);
+  check('the search lists every farm', await page.locator('#cxf-out .cxf-r').count() === N, await page.locator('#cxf-out .cxf-r').count());
+  await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await sleep(250);
+  check('Escape clears it, then closes it', await page.evaluate(() => !window.__game.S.cxQ && !window.__game.S.cxfOpen) && (await page.locator('#cxf-pop').getAttribute('hidden')) !== null);
+  await page.evaluate(() => document.activeElement && document.activeElement.blur());
+
+  /* the ↑ block: every city's upgrades on one page */
+  const badge = await txt('.cx-upb-n');
+  check('the gold ↑ block on the right of the search counts the upgrades that can start now', /^\d+$/.test(badge || '') && +badge > 0, badge);
+  await page.keyboard.press('u'); await sleep(400);
+  check('U opens the Upgrades page', (await S()).v === 'up' && await page.locator('.cx-up .cx-ur').count() > 3 && (await page.getAttribute('.cx-upb', 'aria-pressed')) === 'true');
+  check('a retool is listed for the Market Hall at gold', await page.locator('.cx-ur:has([data-act="tier-pick"][data-k="market"])').count() + await page.locator('.cx-ur .tier-b').count() >= 1);
+  check('the sawmill being upgraded waits its turn: its next is to be queued', /Queue green|Queue/.test(await txt(`.cx-ur:has([data-id="${cid}"][data-k="sawmill"])`) || ''), await txt(`.cx-ur:has([data-id="${cid}"][data-k="sawmill"])`));
+  await page.selectOption('#cx-uc', 'c1'); await sleep(300);
+  const onlyC1 = await page.evaluate(() => [...document.querySelectorAll('.cx-ur [data-act="cx-bpgo"]')].map(b => b.dataset.id));
+  check('the city filter shows one city’s', onlyC1.length >= 1 && onlyC1.every(id => id === 'c1'), onlyC1.join(','));
+  await page.selectOption('#cx-uc', 'all'); await sleep(200);
+  await page.selectOption('#cx-us', 'city'); await sleep(300);
+  check('By city groups them under each city', await page.locator('.cx-ul .cx-ug').count() >= 3);
+  await page.screenshot({ path: path.join(OUT, 'cities-redesign-upgrades.png'), fullPage: true });
+  /* two chosen, ordered together */
+  const pick = await page.evaluate(() => [...document.querySelectorAll('.cx-ur-x:not([disabled])')].slice(0, 2).map(x => x.dataset.id));
+  for (const id of pick) await page.click(`.cx-ur-x[data-id="${id}"]`);
+  await sleep(200);
+  check('choosing two names them on the button with their cost', /\(2\)/.test(await txt('[data-act="cx-up-go"]')) && await page.locator('.cx-uroom .cx-cost').count() === 1);
+  const before = JSON.stringify((await nat()).cities.map(c => c.b.map(b => [b.k, b.uu ? b.uu.u : 0, (b.uq || []).length])));
+  await page.click('[data-act="cx-up-go"]'); await sleep(500);
+  const after = JSON.stringify((await nat()).cities.map(c => c.b.map(b => [b.k, b.uu ? b.uu.u : 0, (b.uq || []).length])));
+  check('Upgrade or queue the chosen changes the cities’ records', before !== after, pick.join(', '));
+  const ordered = await page.evaluate(ids => ids.map(id => { const [c, k] = id.split(':'), b = window.__game.S.nation.cities.find(x => x.id === c).b.find(x => x.k === k); return !!(b.uu && b.uu.d > Date.now() || (b.uq || []).length); }), pick);
+  check('each of the two is under way or waiting', ordered.every(Boolean), JSON.stringify(ordered));
+  const w0 = await page.evaluate(() => window.EDICTUM_PROBE.BQ().bqWaiting(window.__game.S.nation, Date.now()).length);
+  await page.click('[data-act="cx-up-fill"]'); await sleep(600);
+  const w1 = await page.evaluate(() => window.EDICTUM_PROBE.BQ().bqWaiting(window.__game.S.nation, Date.now()).length);
+  check('Fill the queue orders the cheapest in each city, never past the ledger’s room', w1 >= w0 && w1 <= 5, `${w0} → ${w1}`);
+  await page.click('.cx-up [data-act="cx-view"][data-v="all"]'); await sleep(300);
+  check('← All cities goes back', (await S()).v === 'all');
+
+  /* matters: the councils decide all, after asking */
+  await edit((n, now) => { for (const c of n.cities) { c.ne = now - 3600e3; c.en = 1; } });
+  await sleep(300);
+  check('the matters waiting show on the Needs-you line', /Matters?\s*\d+/.test(await txt('.cx-needs') || ''), await txt('.cx-needs'));
+  await page.click('.cx-needs [data-act="cx-mt"]'); await sleep(300);
+  check('which opens them', await page.evaluate(() => document.getElementById('cx-inbox')?.open === true));
+  await page.click('[data-act="cx-council"]'); await sleep(250);
+  check('Let the councils decide all asks first, saying what it does', /costs nothing/.test(await txt('.cx-council') || '') && await page.evaluate(() => document.activeElement?.dataset.act === 'cx-council-yes'));
+  await page.click('[data-act="cx-council-no"]'); await sleep(200);
+  check('Not now leaves them waiting', await page.locator('[data-act="cx-council"]').count() === 1);
+  await page.click('[data-act="cx-council"]'); await sleep(200); await page.click('[data-act="cx-council-yes"]'); await sleep(500);
+  const decided = await page.evaluate(() => window.__game.S.nation.cities.reduce((k, c) => k + (c.ch || []).filter(e => e.w === 1 && e.t > Date.now() - 60000).length, 0));
+  check('the councils answer them all, written down as theirs', decided >= 1 && await page.locator('#cx-inbox').count() === 0, decided);
+
+  /* matters at a pace: seven cities stretch each city's gap by 7/5 from now */
+  const cxp = (await nat()).cxp;
+  check('with more than five cities, the save writes down the slower pace', Array.isArray(cxp) && cxp.length === 1 && Math.abs(cxp[0].k - N / 5) < 0.01, JSON.stringify(cxp));
+
+  /* the view, the city and the tab come back after a reload */
+  await page.click(`.cx-card[data-id="c1"]`); await sleep(300);
+  await page.click('.cx-tabs [data-act="cx-tab"][data-k="def"]'); await sleep(300);
+  await page.reload(); await page.waitForFunction(() => window.__game && window.__game.S.nation && window.__game.S.view);
+  await go('cities');
+  const back = await S();
+  check('a reload opens the same city on the same tab', back.v === 'city' && back.sel === 'c1' && back.tab === 'def', JSON.stringify(back));
+
+  /* a link from elsewhere to one building lands on its tile */
+  await page.evaluate(() => { const S = window.__game.S; S.cxv = 'all'; window.__game.render(); });
+  await go('nation');
+  await page.evaluate(id => { const d = document.createElement('div'); d.innerHTML = `<button data-act="go" data-v="cities" data-dl="bld:${id}:farm">Open</button>`; document.querySelector('#main').prepend(d); d.querySelector('button').click(); }, cid); await sleep(800);
+  check('a link to a building opens its city, on its tile, lit', (await S()).v === 'city' && (await S()).sel === cid && await until(() => page.evaluate(id => document.getElementById('bld-' + id + '-farm')?.classList.contains('ca-flash'), cid), 3000));
+
+  /* the phone: the switcher, the sheets, nothing sideways */
+  await page.setViewportSize({ width: 390, height: 844 }); await sleep(500);
+  check('on a phone the list of cities gives way to the switcher', !(await page.locator('.cx-list').isVisible()) && await page.locator('#cx-sw-s').isVisible());
+  check('the tiles sit two to a row', await page.evaluate(() => getComputedStyle(document.querySelector('.cx-tiles')).gridTemplateColumns.split(' ').length === 2));
+  await page.click(`#bld-${cid}-farm [data-act="cx-bp"]`); await sleep(300);
+  check('a building’s panel is a sheet from the bottom', await page.evaluate(() => { const d = document.getElementById('cx-drw'), r = d && d.getBoundingClientRect(); return !!r && Math.abs(r.bottom - innerHeight) < 2 && r.top > 40; }));
+  await page.keyboard.press('Escape'); await sleep(200);
+  check('without the page scrolling sideways', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+  await page.click('.cx-upb'); await sleep(300);
+  check('the Upgrades page fits a phone too', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1) && await page.locator('.cx-ur').count() > 0);
+  await page.screenshot({ path: path.join(OUT, 'cities-redesign-phone.png'), fullPage: true });
+
+  check('no page errors', errors.length === 0, JSON.stringify(errors.slice(0, 3)));
+} catch (e) { console.log('FAIL', e.stack || e.message); failed++; await page.screenshot({ path: path.join(OUT, 'cities-redesign-error.png'), fullPage: true }).catch(() => {}); }
+await browser.close(); server.close();
+console.log(failed ? `${failed} failed` : 'all passed');
+process.exit(failed ? 1 : 0);

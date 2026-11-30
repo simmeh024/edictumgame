@@ -254,3 +254,40 @@ test('the cards carry the arrival and the matter, and an answer a building opens
   assert.match(source,/if\(a==='cx-ev'\)\{cxAnswer\(id,\+el\.dataset\.a,\+el\.dataset\.i,el\.dataset\.k\);return;\}/);
   assert.match(source,/if\(a==='cx-nw'\)\{cxNwAnswer\(\+el\.dataset\.a,\+el\.dataset\.i,el\.dataset\.k\);return;\}/);
 });
+
+/* matters at a pace (30 November 2026, the owner with nineteen cities: "the list of actions can become quite long and a
+   chore"): past five cities each city's gap stretches by cities/5, from the moment a save writes it down, so the nation
+   hears of two or three a day; nothing worked out before that moment moves */
+test('matters at a pace: the save writes it down once the cities pass five, and only when it changes',()=>{
+  const c=load({Date:{now:()=>NOW,UTC:Date.UTC}}),hook=c.COMMIT_HOOKS[1];
+  const recs=k=>Array.from({length:k},(_,i)=>({id:'c'+i,ne:NOW-10*DAY+i*HOUR,en:i}));
+  const five=nation(recs(5)),m5=JSON.parse(JSON.stringify(five));hook(m5,five,NOW);
+  assert.equal(m5.cxp,undefined,'five cities: the pace of before, nothing written');
+  const many=nation(recs(19)),m=JSON.parse(JSON.stringify(many));hook(m,many,NOW);
+  assert.deepEqual(JSON.parse(JSON.stringify(m.cxp)),[{t:NOW,k:3.8}],'nineteen cities: 19/5');
+  hook(m,m,NOW+HOUR);assert.equal(m.cxp.length,1,'the same number of cities writes nothing more');
+  m.cities.push({id:'c19',c:0,nm:'',t:NOW,b:[]});hook(m,m,NOW+2*HOUR);
+  assert.deepEqual(JSON.parse(JSON.stringify(m.cxp)),[{t:NOW,k:3.8},{t:NOW+2*HOUR,k:4}],'a twentieth city: a second entry, from its own moment');
+  const n0={};c.NORM_HOOKS.forEach(f=>f(n0,{cxp:[{t:5,k:2},{t:3,k:9},{t:7,k:99},{t:'x',k:1},null]}));
+  assert.deepEqual(JSON.parse(JSON.stringify(n0.cxp)),[{t:5,k:2},{t:7,k:20}],'cleaned: in order, k held between 1 and 20');
+});
+test('matters at a pace: arrivals before the entry stay where they were, those after come k times further apart',()=>{
+  const c=load({Date:{now:()=>NOW,UTC:Date.UTC}}),g=c.G;
+  const n=nation(Array.from({length:19},(_,i)=>({id:'c'+i,ne:NOW-10*DAY+i*HOUR,en:i}))),P=[{t:NOW,k:3.8}];
+  const rec=n.cities[0],base=g.cxArr('c0',rec,NOW+90*DAY).map(x=>x.a),slow=g.cxArr('c0',JSON.parse(JSON.stringify(rec)),NOW+90*DAY,P).map(x=>x.a);
+  const i=base.findIndex(a=>a>=NOW);
+  assert.deepEqual(slow.slice(0,i+1),base.slice(0,i+1),'everything up to the first arrival after the entry is unchanged');
+  const gaps=slow.slice(i+1).map((a,j)=>a-slow[i+j]);
+  assert(gaps.length>=3&&gaps.every(d=>d>=3.8*DAY-1&&d<=3*3.8*DAY+1),'later gaps are 3.8 times one to three days: '+gaps.map(d=>(d/DAY).toFixed(1)).join(', '));
+  /* the whole nation over three weeks: about two or three a day, not nine */
+  const per=(pace)=>{let k=0;for(const r of n.cities)k+=g.cxArr(r.id,JSON.parse(JSON.stringify(r)),NOW+26*DAY,pace).filter(x=>x.a>=NOW+5*DAY).length;return k/21;};
+  const before=per(null),after=per(P);
+  assert(before>7&&after>=1.5&&after<=3.5,`about ${before.toFixed(1)} a day before, ${after.toFixed(1)} with the pace`);
+  assert.equal(g.cxNextAt('c0',rec,NOW+DAY,P)>0,true,'a sequel still finds the next arrival, however far apart they come');
+});
+test('matters at a pace: the councils may decide every waiting matter at once, each with the free answer',()=>{
+  assert.match(source,/function cxCouncilAll\(\)\{/);
+  assert.match(source,/const e=cxCouncil\(fid\+':'\+ct\.id,w\.ev,w\.a,Math\.max\(0,now-w\.a\)\);if\(!e\)continue;c\.ch=\[e\]\.concat\(cxChOf\(c\)/,'a council answer written now, as the council would after two days');
+  assert.match(source,/const e=cxCouncil\(fid\+':nw',w\.ev,w\.a,Math\.max\(0,now-w\.a\)\);if\(!e\)continue;n\.wch=/,'the nation’s own matter too');
+  assert.match(source,/data-act="cx-council-yes">Let the councils decide<\/button>/,'asked first');
+});

@@ -35,6 +35,9 @@ const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
 const page = await ctx.newPage(), errors = [];
 page.on('pageerror', e => errors.push(e.message));
 await page.addInitScript(() => { window.EDICTUM_PROBE = g => { window.__game = g; }; });
+/* the Cities page as this test reads it: one city's page, its buildings as rows (the redesign of 30 November 2026
+   opens on every city as cards, with tiles; test/cities-redesign-page.mjs covers those) */
+await page.addInitScript(() => { try { if (!sessionStorage.getItem('t.cx')) { sessionStorage.setItem('t.cx', '1'); localStorage.setItem('edictum.cx', JSON.stringify({ v: 'city', bv: 'list', q: 1 })); } } catch (e) {} });
 /* a clock the test can move on: the game reads Date.now everywhere */
 await page.addInitScript(() => { const real = Date.now.bind(Date); window.__dt = 0; Date.now = () => real() + window.__dt; });
 await page.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '.toast{display:none!important}'; document.head.appendChild(st); }); });
@@ -49,7 +52,7 @@ const txt = sel => page.evaluate(sel => { const e = document.querySelector(sel);
 const stock = () => page.evaluate(() => { const G = window.__game, st = G.WH.stockNow(G.S.nation, Date.now()); return Object.fromEntries(Object.entries(st).map(([k, v]) => [k, Math.round(v * 100) / 100])); });
 const waiting = () => page.evaluate(() => { const B = window.EDICTUM_PROBE.BQ(); return B.bqWaiting(window.__game.S.nation, Date.now()).map(w => w.id); });
 const works = () => page.evaluate(() => { const B = window.EDICTUM_PROBE.BQ(); return B.bqWorks(window.__game.S.nation, Date.now()).map(w => ({ id: w.id, w: w.w, s: w.s, d: w.d, wait: w.wait, p: w.p })); });
-const tab = (cid, t) => page.evaluate(([cid, t]) => { const S = window.__game.S; S.cxSel = cid; if (t === 'build') S.cityOpen = cid; else { S.cityOpen = null; S.cxTab = t; } window.__game.render(); }, [cid, t]);
+const tab = (cid, t) => page.evaluate(([cid, t]) => { const S = window.__game.S; S.cxSel = cid; S.cxv = 'city'; if (t === 'build') S.cityOpen = cid; else { S.cityOpen = null; S.cxTab = t; } window.__game.render(); }, [cid, t]);
 const sum = ps => ps.reduce((a, p) => { for (const [k, v] of Object.entries(p || {})) a[k] = (a[k] || 0) + v; return a; }, {});
 const D = 864e5, H = 36e5;
 

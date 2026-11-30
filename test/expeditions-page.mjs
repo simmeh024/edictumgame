@@ -226,6 +226,8 @@ try {
   await shot(op, 'desktop-outfitters', false);
   /* the Cities page says what a building opens */
   await o.go('cities');
+  /* the buildings as rows (the Cities redesign of 30 November 2026 shows tiles; each row's Details has the line) */
+  await S(op, () => { const s = window.__game.S; s.cxv = 'city'; s.cxBv = 'list'; s.cityOpen = null; s.cxBp = null; window.__game.render(); return true; });
   check('Cities: a building says what it opens at the outfitters', await S(op, () => [...document.querySelectorAll('.xp-bnote')].some(e => /For explorers: opens .* at the outfitters/.test(e.textContent))));
   check('outfitters: no script errors', o.errors.length === 0, o.errors);
   await o.ctx.close();

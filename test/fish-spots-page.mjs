@@ -138,6 +138,8 @@ try {
   /* the Cities page shows the Harbour's line */
   await setHarbour(d, { ug: 4 });
   await d.go('cities'); await sleep(500);
+  /* the buildings as rows (the Cities redesign of 30 November 2026 shows tiles; the row's Details has the line) */
+  await S(page, () => { const s = window.__game.S; s.cxv = 'city'; s.cxBv = 'list'; s.cityOpen = null; s.cxBp = null; window.__game.render(); return true; }); await sleep(300);
   const row = await S(page, () => { const li = [...document.querySelectorAll('li.bld')].find(l => /Harbour/.test(l.textContent)); return li ? li.textContent.replace(/\s+/g, ' ') : ''; });
   check('the Cities page\'s Harbour details name the fishing ground and the purple goods', /fishing ground/.test(row) && /\+3 goods for its purple block/.test(row), row.slice(0, 400));
   await S(page, () => { const li = [...document.querySelectorAll('li.bld')].find(l => /Harbour/.test(l.textContent)); const det = li && li.querySelector('details'); if (det) { det.open = true; li.scrollIntoView({ block: 'center' }); } });

@@ -10,6 +10,8 @@ const stock=()=>A.evaluate(()=>G.WH.stockNow(G.S.nation,Date.now()));
 const fill=async()=>A.evaluate(()=>{const n=G.clone(G.S.nation),v=G.WH.stockCap(n)-10;n.stock=Object.fromEntries(['food','timber','iron','oil','goods'].map(r=>[r,v]));n.stockAt=Date.now();n._stockSet=true;G.commit(n);G.render();});
 const completeBase=async id=>A.evaluate(id=>{const n=G.clone(G.S.nation),b=n.cities.find(c=>c.id===id).b.find(b=>b.k==='warehouse');b.s=Date.now()-21*864e5;b.d=Date.now()-20*864e5;delete b.a;G.commit(n);G.render();},id);
 check('warehouse edicts are ineligible before construction',await A.evaluate(()=>Object.values(G.WH.edicts).every(e=>!e.req(G.S.nation))));
+/* the Cities page as this test reads it: one city's page with its buildings as rows (the redesign of 30 November 2026) */
+await A.evaluate(()=>{try{localStorage.setItem('edictum.cx',JSON.stringify({v:'city',bv:'list'}));}catch(e){}});
 await nav(A,'cities');await A.click(`[data-act="ct-open"][data-id="${cid}"]`);
 const quoted=await A.evaluate(()=>G.WH.bCost(G.S.nation,'warehouse')),before=await stock(),lc0=(await localNation(A)).tut?.lc||[];
 await A.click(`[data-act="ct-build"][data-id="${cid}"][data-k="warehouse"]`);
@@ -24,14 +26,14 @@ await completeBase(cid);await saved();check('a completed Warehouse adds 400 to a
 check('both new edicts become eligible after completion',await A.evaluate(()=>Object.values(G.WH.edicts).every(e=>e.req(G.S.nation))));
 await fill();await saved();await A.reload();await A.waitForSelector('.layout');
 check('stock above the old 400 cap survives saving and reload',(await localNation(A)).stock.iron>700&&await cap()===800);
-await nav(A,'cities');let quote=await A.evaluate(()=>G.WH.whQuote(G.S.nation,1)),s0=await stock();
+await nav(A,'cities');if(await A.locator('#cx-drw').count())await A.click('#cx-drw .cx-drw-x');let quote=await A.evaluate(()=>G.WH.whQuote(G.S.nation,1)),s0=await stock();
 await A.click(`[data-act="wh-upgrade"][data-id="${cid}"]`);let s1=await stock();
 check('the first upgrade charges double the base material cost',Object.entries(quote.cost).every(([r,v])=>Math.abs(s0[r]-s1[r]-v)<.3));
 check('capacity stays at the old tier while upgrading',await cap()===800&&(await record(cid)).wu?.l===1);
 if(await A.locator(`[data-act="ct-open"][data-id="${cid}"]`).getAttribute('aria-expanded')!=='true')await A.click(`[data-act="ct-open"][data-id="${cid}"]`);
 check('the city cannot run other construction during its upgrade',await A.locator(`#city-${cid} [data-act="ct-build"]`).count()>0&&await A.locator(`#city-${cid} [data-act="ct-build"]:not([disabled])`).count()===0);
 /* Cancel asks first (it loses half the materials); Stop work goes ahead */
-await A.click(`[data-act="wh-cancel"][data-id="${cid}"]`);await A.click('.stop-ask [data-stop-ok="1"]');const cancelled=await stock();
+if(await A.locator('#cx-drw').count())await A.click('#cx-drw .cx-drw-x');await A.click(`[data-act="wh-cancel"][data-id="${cid}"]`);await A.click('.stop-ask [data-stop-ok="1"]');const cancelled=await stock();
 check('cancelling preserves the old Warehouse and refunds half the paid materials',!(await record(cid)).wu&&await cap()===800&&Object.entries(quote.cost).every(([r,v])=>Math.abs(cancelled[r]-s1[r]-Math.floor(v/2))<.3));
 let creditBaseline;
 for(let tier=1;tier<=4;tier++){
@@ -61,7 +63,7 @@ if(!await until(()=>A.evaluate(()=>G.S.nation.pop>=30&&G.S.nation.lcb>=30),15000
 await until(()=>A.evaluate(()=>G.LAND().landWait()===''),15000);
 const second=await A.evaluate(()=>{for(let j=0;j<20;j++){const T=G.territory(),mi=T.byId[G.myId()];for(let c=0;c<G.MAP.N;c++)if(T.owner[c]===mi&&!G.WH.cityProblem(c,T)){G.WH.foundCity(c,'Depotford');return G.S.nation.cities.at(-1).id;}G.WH.claimAuto(true);}return null;});
 if(!second)throw Error('No legal second-city site');await nav(A,'cities');
-await A.click(`[data-act="ct-build"][data-id="${second}"][data-k="warehouse"]`);await completeBase(second);
+await A.click(`[data-act="ct-build"][data-id="${second}"][data-k="warehouse"]`);await completeBase(second);if(await A.locator('#cx-drw').count())await A.click('#cx-drw .cx-drw-x');
 check('Warehouses in separate cities stack their capacity',await cap()===8200);
 await A.evaluate(()=>{const n=G.clone(G.S.nation);n.stock=Object.fromEntries(['food','timber','iron','oil','goods'].map(r=>[r,8100]));n.stockAt=Date.now();n._stockSet=true;G.commit(n);G.render();});
 await A.click(`[data-act="cx-menu"][data-id="${second}"][data-k="warehouse"]`);await A.click(`[data-act="ct-demo-ask"][data-id="${second}"][data-k="warehouse"]`);await A.click(`[data-act="ct-demolish"][data-id="${second}"][data-k="warehouse"]`);
@@ -74,7 +76,7 @@ for(const [id,expected] of [['warehouse-racking',8000],['warehouse-archives',780
  await A.click(`[data-act="answer"][data-id="${id}"][data-o="0"]`);
  check(`${id} changes storage by exactly 200 through a real edict choice`,await until(async()=>await cap()===expected,10000));
 }
-C=await player('warehouse phone final',{vp:{width:390,height:844},storageState:await A.ctx.storageState({indexedDB:true})});await open(C);await C.waitForSelector('.layout');await nav(C,'cities');await C.evaluate(()=>{document.querySelector('#toast')?.style.setProperty('visibility','hidden');document.querySelector('.wh-summary').scrollIntoView();window.scrollBy(0,-165);});await C.screenshot({path:OUT+'/warehouses-390.png'});
+C=await player('warehouse phone final',{vp:{width:390,height:844},storageState:await A.ctx.storageState({indexedDB:true})});await open(C);await C.waitForSelector('.layout');await nav(C,'cities');await C.evaluate(()=>{G.S.cxv='all';G.S.cityOpen=null;G.S.cxBp=null;G.render();const d=document.querySelector('.cx-tot details.cx-more');if(d)d.open=true;document.querySelector('#toast')?.style.setProperty('visibility','hidden');document.querySelector('.wh-summary').scrollIntoView();window.scrollBy(0,-165);});await C.screenshot({path:OUT+'/warehouses-390.png'});
 check('the warehouse interface fits a phone',await C.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
-await nav(A,'cities');await until(async()=>{await A.locator('.wh-upgrade').first().scrollIntoViewIfNeeded();return true;});await A.evaluate(()=>document.querySelector('#toast')?.style.setProperty('visibility','hidden'));await A.screenshot({path:OUT+'/warehouses-1280.png'});
+await nav(A,'cities');if(await A.locator('#cx-drw').count())await A.click('#cx-drw .cx-drw-x');await until(async()=>{await A.locator('.wh-upgrade').first().scrollIntoViewIfNeeded();return true;});await A.evaluate(()=>document.querySelector('#toast')?.style.setProperty('visibility','hidden'));await A.screenshot({path:OUT+'/warehouses-1280.png'});
 check('no page errors',errors.length===0,errors.join('; '));await finish();

@@ -94,7 +94,7 @@ check('the map draws it without an error', !errors.length, JSON.stringify(errors
 /* the city page's Defence & roads lists sea tunnels */
 await A.evaluate(() => { G.S.mpMode = ''; G.render(); });
 await nav(A, 'cities');
-const cid = await A.evaluate(() => G.S.nation.cities[0].id);
+const cid = await A.evaluate(() => { const id = G.S.nation.cities[0].id; G.S.cxv = 'city'; G.S.cxSel = id; G.render(); return id; });
 await A.click(`#city-${cid} [data-act="cx-tab"][data-k="def"]`); await sleep(250);
 const def = await text(A, `#city-${cid} .cx-body`);
 check('the city page explains sea tunnels and lists this one', /Sea tunnels/.test(def) && /under at most 6 hexes/.test(def) && /Sea tunnel to/.test(def), def.slice(-900));

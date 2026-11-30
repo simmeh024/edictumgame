@@ -32,6 +32,9 @@ const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
 const page = await ctx.newPage(), errors = [];
 page.on('pageerror', e => errors.push(e.message));
 await page.addInitScript(() => { window.EDICTUM_PROBE = g => { window.__game = g; }; });
+/* the Cities page as this test reads it: one city's page, its buildings as rows (the redesign of 30 November 2026
+   opens on every city as cards, with tiles; test/cities-redesign-page.mjs covers those) */
+await page.addInitScript(() => { try { if (!sessionStorage.getItem('t.cx')) { sessionStorage.setItem('t.cx', '1'); localStorage.setItem('edictum.cx', JSON.stringify({ v: 'city', bv: 'list' })); } } catch (e) {} });
 await page.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '.toast{display:none!important}'; document.head.appendChild(st); }); });
 
 let failed = 0;
@@ -80,7 +83,7 @@ try {
 
   /* provinces off: the Cities page says nothing of them */
   await go('cities');
-  check('with provinces off, a city card has no province chip', await page.locator('.city-tags .cx-prv').count() === 0);
+  check('with provinces off, a city card has no province chip', await page.locator('.cx-bar-s .cx-prv').count() === 0);
   check('with provinces off, the overview has no province column', await page.locator('#cx-ovw th.cx-ov-prv').count() === 0 && !(await page.evaluate(() => window.__game.PRVC().cxOvwCols().some(c => c[0] === 'prv'))));
 
   /* provinces on: one division per city */
@@ -94,12 +97,14 @@ try {
   await go('cities');
   await page.click(`.cx-list [data-act="cx-sel"][data-id="${capId}"]`); await sleep(300);
   const capP = await where(capId);
-  check('the capital’s card names it the seat of its province', (await txt('.city-tags .cx-prv')) === 'Seat of ' + capP.nm, await txt('.city-tags .cx-prv'));
-  check('the chip shows that province’s flag or arms', await page.locator('.city-tags .cx-prv .cx-prv-f svg').count() === 1);
+  check('the capital’s card names it the seat of its province', (await txt('.cx-bar-s .cx-prv')) === 'Seat of ' + capP.nm, await txt('.cx-bar-s .cx-prv'));
+  check('the chip shows that province’s flag or arms', await page.locator('.cx-bar-s .cx-prv .cx-prv-f svg').count() === 1);
   check('the capital, already a seat, offers no seat move', await page.locator('#cx-seat-b').count() === 0);
 
   await page.click('.cx-list [data-act="cx-sel"][data-id="c1"]'); await sleep(300);
-  check('Fenwick’s card names its province without calling it the seat', (await txt('.city-tags .cx-prv')) === 'Province: ' + f0.nm, await txt('.city-tags .cx-prv'));
+  check('Fenwick’s card names its province without calling it the seat', (await txt('.cx-bar-s .cx-prv')) === 'Province: ' + f0.nm, await txt('.cx-bar-s .cx-prv'));
+  await page.click('.cx-rh [data-act="cx-view"][data-v="all"]'); await sleep(300);
+  await page.click('[data-act="cx-cards"][data-v="table"]'); await sleep(300);
   check('the overview has a Province column', (await txt('#cx-ovw th.cx-ov-prv')) === 'Province', await txt('#cx-ovw th.cx-ov-prv'));
   const cells = await page.evaluate(() => [...document.querySelectorAll('#cx-ovw tbody tr')].map(r => ({ city: r.querySelector('.cx-ov-go b').textContent, prv: r.querySelector('.cx-ov-prv').textContent.trim() })));
   const seats = (await Promise.all([capId, 'c1', 'c2'].map(where))).filter(w => w && w.seat === w.c).length;
@@ -107,6 +112,9 @@ try {
   await page.click('#cx-ovw [data-act="cx-sort"][data-k="prv"]'); await sleep(300);
   const sorted = await page.evaluate(() => [...document.querySelectorAll('#cx-ovw tbody .cx-ov-pl')].map(b => b.textContent));
   check('the Province column sorts A to Z first', sorted.length === 3 && sorted.join('|') === sorted.slice().sort((a, b) => a.localeCompare(b)).join('|'), sorted.join(', '));
+  /* back to Fenwick, whose More tab keeps the seat */
+  await page.click('#cx-ovw [data-act="cx-sel"][data-id="c1"]'); await sleep(300);
+  await page.click('.cx-tabs [data-act="cx-tab"][data-k="more"]'); await sleep(300);
 
   /* make Fenwick the seat: a word first, then the move */
   check('Fenwick offers to become the seat of its province', /^Make it the seat of /.test(await txt('#cx-seat-b') || ''), await txt('#cx-seat-b'));
@@ -120,12 +128,12 @@ try {
   await page.click('#cx-seat-b'); await sleep(200); await page.click('#cx-seat-go'); await sleep(400);
   const f1 = await where('c1');
   check('Move the seat puts the seat on Fenwick', f1 && f1.seat === f1.c && f1.id === f0.id, JSON.stringify(f1));
-  check('a line says so, and the card now names Fenwick the seat', /^Fenwick is now the seat of /.test(await txt('#cx-seat-msg') || '') && (await txt('.city-tags .cx-prv')) === 'Seat of ' + f0.nm && await page.locator('#cx-seat-b').count() === 0, await txt('#cx-seat-msg'));
+  check('a line says so, and the card now names Fenwick the seat', /^Fenwick is now the seat of /.test(await txt('#cx-seat-msg') || '') && (await txt('.cx-bar-s .cx-prv')) === 'Seat of ' + f0.nm && await page.locator('#cx-seat-b').count() === 0, await txt('#cx-seat-msg'));
   await page.click(`.cx-list [data-act="cx-sel"][data-id="${capId}"]`); await sleep(300);
   check('the line goes when another city is opened', await page.locator('#cx-seat-msg').count() === 0);
 
   /* the chip opens the province */
-  await page.click('.city-tags .cx-prv'); await until(() => page.evaluate(() => window.__game.S.view === 'provinces'));
+  await page.click('.cx-bar-s .cx-prv'); await until(() => page.evaluate(() => window.__game.S.view === 'provinces'));
   check('the chip opens the provinces page on that province', await page.evaluate(id => window.__game.PRVC().PRV.ui.sel === id, capP.id) && (await txt('#prv-side-h')) === capP.nm, await txt('#prv-side-h'));
   /* which of the three cities stand in a division, by the game's own reckoning (the map differs from run to run) */
   const inProv = async id => { const out = []; for (const c of [capId, 'c1', 'c2']) { const w = await where(c); if (w && w.id === id) out.push({ c, seat: w.seat === w.c }); } return out; };
@@ -157,13 +165,17 @@ try {
   /* the division's own word follows: States */
   await edit(n => { n.prov.term = 's'; }); await sleep(300);
   await page.click('.cx-list [data-act="cx-sel"][data-id="c1"]'); await sleep(300);
-  const f2 = await where('c1');
-  check('with States, the chip and the column say State', (await txt('.city-tags .cx-prv')) === (f2.seat === f2.c ? 'Seat of ' : 'State: ') + f2.nm && /^State/.test(await txt('#cx-ovw th.cx-ov-prv') || ''), await txt('.city-tags .cx-prv') + ' / ' + await txt('#cx-ovw th.cx-ov-prv'));
+  const f2 = await where('c1'), chip2 = await txt('.cx-bar-s .cx-prv');
+  await page.click('.cx-rh [data-act="cx-view"][data-v="all"]'); await sleep(300);
+  const col2 = await txt('#cx-ovw th.cx-ov-prv');
+  check('with States, the chip and the column say State', chip2 === (f2.seat === f2.c ? 'Seat of ' : 'State: ') + f2.nm && /^State/.test(col2 || ''), chip2 + ' / ' + col2);
+  await page.click('#cx-ovw [data-act="cx-sel"][data-id="c1"]'); await sleep(300);
   await page.click('.cx-list [data-act="cx-sel"][data-id="c2"]'); await sleep(200);
   await page.evaluate(() => { window.__cid = 'c2'; }); await seatOff('c2'); await sleep(300);
-  check('a city that is not the seat reads "State: …"', /^State: /.test(await txt('.city-tags .cx-prv') || ''), await txt('.city-tags .cx-prv'));
+  check('a city that is not the seat reads "State: …"', /^State: /.test(await txt('.cx-bar-s .cx-prv') || ''), await txt('.cx-bar-s .cx-prv'));
 
-  /* phones: nothing spills sideways */
+  /* phones: nothing spills sideways (the seat waits on the More tab) */
+  await page.click('.cx-tabs [data-act="cx-tab"][data-k="more"]'); await sleep(300);
   await page.setViewportSize({ width: 375, height: 800 }); await sleep(400);
   await page.click('#cx-seat-b').catch(() => {}); await sleep(300);
   const wide = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -190,7 +202,7 @@ try {
 
   /* provinces off again: the Cities page forgets them */
   await page.evaluate(() => window.__game.SL.prvSwitch(false)); await go('cities');
-  check('switched off again, chip and column go', await page.locator('.city-tags .cx-prv').count() === 0 && await page.locator('#cx-ovw th.cx-ov-prv').count() === 0);
+  check('switched off again, chip and column go', await page.locator('.cx-bar-s .cx-prv').count() === 0 && await page.locator('#cx-ovw th.cx-ov-prv').count() === 0);
 
   check('no page errors', errors.length === 0, errors.join(' | '));
 } catch (e) {

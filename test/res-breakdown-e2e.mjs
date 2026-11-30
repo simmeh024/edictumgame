@@ -8,7 +8,7 @@ const A = await player('Breakdown-A', { vp: { width: 1280, height: 1000 } });
 await open(A);
 await found(A, 'Ledgeria');
 await settle(A);
-for (const [v, sel] of [['cities', '.cx-stk[data-r="food"]'], ['trade', '.stk-i[data-r="goods"]']]) {
+for (const [v, sel] of [['cities', '.cx-ss-r[data-r="food"]'], ['trade', '.stk-i[data-r="goods"]']]) {
   await nav(A, v);await sleep(400);
   const has = await A.$(sel);check(`the ${v} page's ${sel} is a button`, !!has);if (!has) continue;
   await A.screenshot({ path: path.join(OUT, `res-bar-${v}.png`), clip: await (await A.$(sel)).evaluate(e => { const r = e.parentElement.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; }) });

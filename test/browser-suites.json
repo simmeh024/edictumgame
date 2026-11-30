@@ -1158,5 +1158,13 @@
   "functions": false,
   "fx": false,
   "group": 9
+ },
+ {
+  "suite": "cities-redesign",
+  "name": "The Cities page, redesigned: cards, tiles, drawers, Upgrades",
+  "script": "test:cities-redesign",
+  "functions": false,
+  "fx": false,
+  "group": 10
  }
 ]

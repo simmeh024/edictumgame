@@ -12308,6 +12308,191 @@ svg:hover .cu-sheen,.cu-tilting .cu-sheen{opacity:.62}
 .pp-lg-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:linear-gradient(90deg,var(--up) 0 33%,#c8952a 33% 66%,var(--down) 66%);margin-right:6px;vertical-align:-1px}
 .pp-lens-key{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
 .pp-lens-key i{display:inline-block;width:14px;height:10px;border-radius:2px}
+/* ── the Cities page, redesigned (30 November 2026): the head with the search and the ↑ block; the overview's lines,
+   totals and cards; one city's name bar, glance, tiles and drawers; the Upgrades page; and the phone ── */
+.cx-vh{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:end;margin-bottom:14px}
+.cx-vh-t{min-width:0}.cx-vh h1{margin-bottom:2px}
+.cx-tools{display:flex;gap:8px;align-items:center;justify-self:end}
+.vh .cx-lede{grid-column:1/-1;margin:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.vh .cx-tip{grid-column:1/-1;max-width:72ch}
+.cx-tip{margin:4px 0 8px;padding:8px 12px;border-left:3px solid var(--accent);border-radius:0 4px 4px 0;background:var(--sheet);font-size:13.5px;color:var(--ink-2)}
+.cx-i{display:inline-grid;place-items:center;flex:none;width:22px;height:22px;padding:0;border:1px solid var(--rule-2);border-radius:50%;background:var(--sheet);color:var(--ink-2);font:italic 650 12.5px/1 var(--f-display);cursor:pointer;vertical-align:1px}
+.cx-i:hover{border-color:var(--ink-3)}.cx-i[aria-expanded="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.cx-tools .cxf{position:relative;margin:0;padding:0;border:0;background:none;width:min(340px,46vw)}
+.cx-tools .cxf-in{height:40px}
+.cxf-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:40;width:min(600px,calc(100vw - 32px));max-height:min(70vh,620px);overflow:auto;overscroll-behavior:contain;padding:4px 14px 12px;border:1px solid var(--rule);border-radius:6px;background:var(--sheet);box-shadow:var(--shadow)}
+.cxf-pop[hidden]{display:none}
+.cx-upb{position:relative;flex:none;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:6px;background:none;cursor:pointer}
+.cx-upb svg{width:40px;height:40px;display:block}.cx-upb-sq{fill:var(--ug)}
+.cx-upb:hover .cx-upb-sq{filter:brightness(1.07)}.cx-upb[aria-pressed="true"]{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--ug)}
+.cx-upb-n{position:absolute;top:-6px;right:-7px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--stamp);color:#fff;font:700 11px/19px var(--f-body);text-align:center;box-shadow:0 0 0 2px var(--paper)}
+/* needs you, the stockpile, the queue line */
+.cx-needs{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 10px}
+.cx-needs .lbl-h{margin:0 4px 0 0}
+.cx-need{min-height:36px}.cx-need b{margin-left:3px;font-variant-numeric:tabular-nums}
+.cx-need.on,.cx-need[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.cx-ss{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:0 0 10px;padding:6px 8px;border:1px solid var(--rule);border-radius:4px;background:var(--sheet)}
+.cx-ss-r{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:3px 8px;border:1px solid transparent;border-radius:3px;background:none;color:var(--ink);font:inherit;cursor:pointer}
+.cx-ss-r:hover{border-color:var(--rule-2)}
+.cx-ss-r b{font-family:var(--f-display);font-weight:600;font-size:15.5px;font-variant-numeric:tabular-nums}
+.cx-ss-r small{font-size:11.5px;color:var(--ink-3)}.cx-ss-r.full small{color:var(--stamp);font-weight:650}
+.cx-ss-c{margin-left:auto;font-size:12px}
+.cx-ql{margin:0 0 14px;border:1px solid var(--rule);border-left:3px solid var(--accent);border-radius:4px;background:var(--sheet)}
+.cx-ql-b{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;width:100%;min-height:44px;padding:9px 12px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.cx-ql-h{font-family:var(--f-display);font-weight:650;font-size:16px}
+.cx-ql-m{font-size:13px;color:var(--ink-2)}
+.cx-ql-o{margin-left:auto;font-weight:600;font-size:13px;text-decoration:underline;text-decoration-color:var(--rule-2);text-underline-offset:3px}
+.cx-ql .bq{margin:0;border:0;border-top:1px solid var(--rule);border-radius:0 0 4px 0}
+.cx-ql .bq-h{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.cx-cost,.cx-gain{display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px 8px;vertical-align:middle}
+.cx-ci{display:inline-flex;align-items:center;gap:2px;font-variant-numeric:tabular-nums;font-size:12.5px;white-space:nowrap}
+.cx-ci .r-ic{margin-right:0}.cx-ci.short{color:var(--down);font-weight:650}
+.cx-council{margin:10px 0;padding:10px 12px;border:1px solid var(--stamp);border-radius:4px;background:var(--stamp-soft)}
+.cx-council p{margin:0 0 8px}.cx-council-b{align-items:center;gap:8px 14px;margin:8px 0 10px}
+/* the overview: totals and cards */
+.cx-sec-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 14px;margin:18px 0 8px}
+.cx-sec-h .h2{margin:0}
+.cx-tots{display:flex;flex-wrap:wrap;gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:4px;overflow:hidden}
+.cx-tots>div{flex:1 1 130px;display:flex;flex-direction:column;gap:2px;padding:9px 12px;background:var(--sheet)}
+.cx-tots b{display:inline-flex;align-items:center;gap:4px;font-family:var(--f-display);font-weight:650;font-size:20px;font-variant-numeric:tabular-nums}
+.cx-tots span{font-size:12px;color:var(--ink-3)}
+.cx-tot .cx-more{margin:8px 0 0}
+.cx-filt{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.cx-seg{display:inline-flex;border:1px solid var(--rule-2);border-radius:4px;overflow:hidden}
+.cx-seg button{min-height:34px;padding:5px 11px;border:0;border-left:1px solid var(--rule-2);background:var(--sheet);color:var(--ink-2);font:inherit;font-size:13px;cursor:pointer}
+.cx-seg button:first-child{border-left:0}
+.cx-seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.cx-sel-s{width:auto;min-height:34px;padding:5px 8px;font-size:13px}
+.cx-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.cx-card{position:relative;display:flex;flex-direction:column;gap:5px;min-width:0;padding:0 12px 10px;border:1px solid var(--rule);border-radius:4px;background:var(--sheet);color:var(--ink);font:inherit;text-align:left;cursor:pointer;overflow:hidden}
+.cx-card:hover{border-color:var(--ink-3)}.cx-card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cx-card.occ{border-color:var(--down)}
+.cx-card-sky{display:block;height:56px;margin:0 -12px 2px;border-bottom:1px solid var(--rule);background:var(--sheet-2);overflow:hidden}
+.cx-card-n{position:absolute;top:6px;right:6px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--stamp);color:#fff;font:700 12px/22px var(--f-body);text-align:center}
+.cx-card-t{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}.cx-card-t b{font-family:var(--f-display);font-size:17px;font-weight:650}
+.cx-card-s{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:12.5px;color:var(--ink-2)}
+.cx-crews{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:12px;color:var(--ink-3)}
+.cx-crew{display:inline-flex;align-items:center;gap:5px}
+.cx-cd{display:inline-block;flex:none;width:8px;height:8px;border-radius:50%;border:1px solid var(--rule-2);background:transparent;vertical-align:0}
+.cx-cd.busy{background:var(--up);border-color:var(--up)}.cx-cd.idle{background:var(--stamp);border-color:var(--stamp)}
+.cx-card-add{justify-content:center;align-items:center;min-height:150px;padding:12px;border-style:dashed;background:none;text-align:center}
+.cx-card-add b{font-family:var(--f-display);font-size:17px}
+.cx-keys{margin-top:16px}
+.cx-keys kbd,.cx-up kbd{padding:0 5px;border:1px solid var(--rule-2);border-bottom-width:2px;border-radius:3px;font:500 11.5px/1.5 var(--f-mono);background:var(--sheet)}
+/* one city: the list beside it, the name bar, the glance strip, the tiles */
+@media (min-width:861px){.cx-v-city .cx-list{top:calc(var(--cx-top,0px) + 8px);max-height:calc(100vh - var(--cx-top,0px) - 16px);max-height:calc(100dvh - var(--cx-top,0px) - 16px)}}
+.cx-rh{position:sticky;top:-4px;z-index:2;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 8px;padding:6px 4px 6px;margin:-4px -4px 0;background:var(--paper)}
+.cx-rh .hint{font-size:12px}
+.cx-bar{position:sticky;top:var(--cx-top,0px);z-index:5;margin:0 -22px 12px;padding:10px 22px 0;background:var(--sheet);border-bottom:1px solid var(--rule)}
+.cx-bar .city-h{margin-bottom:6px;align-items:center}
+.cx-bar .cc-h{width:34px;margin-top:2px}
+.cx-bar .city-n{margin:0}
+.cx-bar .city-pop{display:none}
+.cx-bar-s{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;margin:2px 0 0;font-size:13px;color:var(--ink-2)}
+.cx-bar-s .chip{margin:0}
+.cx-bar .cx-tabs{margin:0;border-bottom:0}
+.cx-tabrow{display:flex;align-items:center;gap:10px}.cx-tabrow .cx-tabs{flex:1;min-width:0}.cx-tabrow #cx-build-b{flex:none;margin-bottom:4px}
+.cx-bar .cx-tabs .stab{min-height:42px}
+.cx-k{display:inline-block;margin-left:6px;padding:0 4px;border:1px solid var(--rule-2);border-radius:3px;font:500 10px/1.4 var(--f-mono);color:var(--ink-3);vertical-align:1px}
+@media (hover:none){.cx-k{display:none}}
+.cx-sw{display:flex;align-items:center;gap:6px;flex:none}
+.cx-sw .cx-pg{display:grid;place-items:center;width:38px;height:36px;padding:0;border:1px solid var(--rule);border-radius:4px;background:var(--sheet);color:var(--ink);font-size:20px;line-height:1;cursor:pointer}
+.cx-sw .cx-pg:hover{border-color:var(--ink-3)}
+.cx-sw-s{width:auto;max-width:210px;min-height:36px;padding:5px 8px;font-size:14px}
+.cx-gl{display:flex;flex-wrap:wrap;gap:1px;margin:0 0 14px;background:var(--rule);border:1px solid var(--rule);border-radius:4px;overflow:hidden}
+.cx-gl>div{flex:1 1 150px;min-width:0;padding:7px 10px;background:var(--sheet)}
+.cx-gl-l{margin:0 0 3px;font:500 10.5px/1.2 var(--f-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3)}
+.cx-gl-v{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:0;font-size:13px;line-height:1.35}
+.cx-gl-v .cx-blks{display:inline-flex}
+.cx-gl-e{padding:1px 6px;font-size:11.5px;border-color:var(--stamp);color:var(--stamp)}
+.cx-btools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 10px}
+.cx-btools>.hint{display:inline-flex;align-items:center;gap:6px;margin:0 auto 0 0}
+.cx-tiles{list-style:none;margin:0 0 12px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:8px}
+.cx-tile{position:relative;display:flex;flex-direction:column;min-width:0;border:1px solid var(--rule);border-radius:4px;background:var(--sheet)}
+.cx-tile:hover{border-color:var(--ink-3)}
+.cx-tile.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.cx-tile.wip,.cx-tile.up{border-style:dashed}
+.cx-tile.q{opacity:.85;border-style:dotted}
+.cx-tl{display:flex;flex-direction:column;align-items:stretch;gap:4px;flex:1;min-width:0;padding:9px 10px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;border-radius:4px}
+.cx-tl:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.cx-th{display:flex;align-items:center;gap:7px;min-width:0}.cx-th b{font-weight:650;font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+.cx-th .tier-b{margin-left:0}
+.cx-tl .ugb{margin:0}
+.cx-tg{font-size:12.5px;color:var(--ink-2);min-height:18px}
+.cx-td{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cx-ts{font-size:12px;color:var(--ink-3);display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px}
+.cx-tbar{height:4px}
+.cx-ta{align-self:flex-start;margin:0 10px 9px;padding:4px 9px;min-height:30px;border:1px solid var(--rule-2);border-radius:3px;background:var(--sheet);color:var(--ink);font:600 12.5px/1.2 var(--f-body);cursor:pointer}
+.cx-ta:hover:not([disabled]){border-color:var(--ink)}.cx-ta[disabled]{opacity:.5;cursor:not-allowed}
+.cx-ta .ugb-dot{margin-right:5px}
+.cx-tile-e{border-style:dashed;background:none}
+.cx-tile-e .cx-tl{align-items:center;justify-content:center;min-height:86px;color:var(--ink-2);font-weight:600}
+.cx-tile-e span.cx-tl{cursor:default;color:var(--ink-3);font-weight:400;font-size:13px}
+.cx-plus{font:300 26px/1 var(--f-display);color:var(--accent)}
+.cx-blkd{margin:12px 0 0;font-size:14px}.cx-blkd>summary{cursor:pointer;color:var(--ink-2);min-height:32px;padding:4px 0}
+.cx-blkd[open]>summary{margin-bottom:8px}
+.cx-detail .cx-foot{margin-top:14px}
+.cx-mtools{margin:0 0 12px}
+.cx-facts{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.cx-msec{margin-top:18px}
+/* drawers: the building's panel and the plans */
+.cx-scrim{position:fixed;inset:0;z-index:80;background:rgba(10,12,14,.32)}
+.cx-drw{position:fixed;top:0;right:0;bottom:0;z-index:81;display:flex;flex-direction:column;width:min(460px,100vw);background:var(--sheet);border-left:1px solid var(--rule);box-shadow:var(--shadow)}
+.cx-drw-pick{width:min(760px,100vw)}
+.cx-drw-hd{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;padding:12px 14px 10px 18px;border-bottom:1px solid var(--rule)}
+.cx-drw-t{display:flex;align-items:center;gap:8px;margin:0;font-family:var(--f-display);font-size:20px;font-weight:650;outline:none}
+.cx-drw-hd .hint{margin:0}
+.cx-drw-x{margin-left:auto;width:40px;height:40px;border:1px solid var(--rule);border-radius:4px;background:var(--sheet);color:var(--ink);font-size:22px;line-height:1;cursor:pointer}
+.cx-drw-msg{margin:10px 18px 0}
+.cx-drw-b{flex:1;overflow:auto;overscroll-behavior:contain;padding:12px 18px 24px}
+.cx-drw .cx-cats{background:var(--sheet)}
+.cx-bp-l{margin:0}.cx-bp-l>li.bld{border-top:0;padding-top:0}
+.cx-bp-l .bld-more{margin-top:8px}
+.cx-best{margin:0 0 14px;padding:10px 12px;border:1px solid var(--accent);border-radius:4px;background:var(--accent-soft)}
+.cx-best .lbl-h{margin:0 0 6px}
+.cx-best-l{list-style:none;margin:0;padding:0}
+.cx-best-l li{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--rule)}
+.cx-best-l li:first-child{border-top:0}
+.cx-best-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.cx-best-m .hint{margin:0;font-size:12.5px}
+.cx-psort{display:flex;align-items:center;gap:8px;margin:0 0 4px;font-size:13px;color:var(--ink-2)}
+.cx-drw .opts{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+/* compact plans: what each makes here, its cost and what it needs; the long description waits in Help */
+.cx-drw .opt-d:not(.opt-gain),.cx-drw .opt .xp-bnote,.cx-drw .opt-q{display:none}
+/* the Upgrades page */
+.cx-up-l{margin:0 0 10px}
+.cx-ubar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 10px;font-size:13px}
+.cx-uroom{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 10px;padding:8px 12px;border:1px solid var(--rule);border-radius:4px;background:var(--sheet);font-size:13px}
+.cx-ul{list-style:none;margin:0;padding:0;border:1px solid var(--rule);border-radius:4px;background:var(--sheet)}
+.cx-ur{display:grid;grid-template-columns:22px auto minmax(0,1fr) auto;align-items:center;gap:6px 10px;padding:9px 12px;border-top:1px solid var(--rule)}
+.cx-ur:first-child{border-top:0}.cx-ur.off .cx-ur-m{opacity:.8}
+.cx-ur-x{width:18px;height:18px}
+.cx-ur-m{min-width:0;display:flex;flex-direction:column;gap:3px}
+.cx-ur-h{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}.cx-ur-h b{font-weight:650}.cx-ur-h .ugb{margin:0}
+.cx-up-c{font-size:12.5px;color:var(--ink-2)}
+.cx-ur-s{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;font-size:12.5px;color:var(--ink-2)}
+.cx-ur-crew{color:var(--ink-3)}.cx-ur-why{color:var(--down)}
+.cx-ur-t{display:block}.cx-ur-t .cx-lv{margin-top:2px}
+.cx-ur-a{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.cx-ug{display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--rule);background:var(--sheet-2);font-size:13px}
+.cx-ug:first-child{border-top:0}.cx-ug .hint{margin:0}
+.cx-ur-none{grid-template-columns:1fr}
+/* a narrow window: the switcher instead of the list; a phone: the drawers as sheets, one card a row */
+@media (max-width:860px){.cx-v-city .cx-list{display:none}.cx-bar{margin:0 -14px 12px;padding:8px 14px 0}}
+@media (max-width:760px){
+  .cx-vh{grid-template-columns:1fr}
+  .cx-tools{justify-self:stretch}.cx-tools .cxf{flex:1;width:auto}
+  .cxf-pop{right:auto;left:0;width:calc(100vw - 24px)}
+  .cx-bar .city-h{flex-direction:column;align-items:stretch;gap:8px}
+  .cx-sw{width:100%}.cx-sw-s{flex:1;max-width:none}
+  .cx-ss-c{display:none}.cx-ss-r small{display:none}.cx-ss{gap:2px;justify-content:space-between}
+  .cx-ql-r{display:none}
+  .cx-cards{grid-template-columns:1fr}
+  .cx-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cx-drw,.cx-drw-pick{top:auto;left:0;width:100%;max-height:88vh;max-height:88dvh;border-left:0;border-top:1px solid var(--rule);border-radius:12px 12px 0 0}
+  .cx-ur{grid-template-columns:22px minmax(0,1fr)}.cx-ur>.b-ic{display:none}.cx-ur-a{grid-column:1/-1;justify-content:flex-start}
+  .cx-gl>div{flex-basis:40%}
+  .cx-tile-e .cx-tl{min-height:56px}
+}
 /* ───────── Colloquium Conditorum: the developer's AMA (30 November 2026) ─────────
    Gold for the institution, the dark teal of the Chancery for its proclamations; Cinzel for the Latin headings. */
 :root{--cc-gold:#8a6512;--cc-gold-hi:#a97c17;--cc-gold-soft:#f7efd9;--cc-gold-line:#c9a24a;--cc-teal:#0f302c;--cc-teal-2:#143b36;--cc-on-teal:#eaf3f0;--cc-on-teal-2:#b9cfc9;--cc-gold-on-teal:#e1bd62}
@@ -26603,6 +26788,8 @@ function catalog(ct,n,st){
     const p=buildProblem(n,ct,k,st),city=p&&(p.k==='room'||p.k==='busy'||p.k==='occ'),here=ct.done.includes(k)||ct.prog.some(b=>b.k===k);
     G[here||p&&p.k==='have'?'have':!p||city?(lacking(bCost(n,k),st).length?'cost':'ready'):p.k==='cost'?'cost':'later'].push([k,p]);
   }
+  if(S.cxPs){const T0=ct.tT||territory(),sc=k=>{if(S.cxPs==='time')return qbMs(n,k)?qbMs(n,k)/36e5:cxHours(n,ct,k);if(S.cxPs==='cost')return Object.values(bCost(n,k)).reduce((a,v)=>a+v,0);let v=0;try{const g=bldGain(ct,k,T0);if(g&&!g.dorm)for(const q of g.res||[])if(q.v>0)v+=q.v;}catch(e){}return -v;};
+    for(const L of [G.ready,G.cost])L.sort((x,y)=>sc(x[0])-sc(y[0]));}
   const card=([k,p])=>{
     const B=BUILDINGS[k],blocked=full||qfull||!!p,bc=bCost(n,k);
     const cost=p?.k==='have'?esc(costText(bc)):uxCostRequirements(bc,st);
@@ -26634,11 +26821,12 @@ function foundCityForm(T,st){
 }
 function citiesView(){
   const n=S.nation,now=Date.now();
-  const head=`<header class="vh"><p class="eyebrow">Ministry of Works</p><h1>Cities</h1><p>Found cities on your land and put up buildings in them. Buildings raise your output, army, growth and culture. They keep working for whoever holds the city, so guard them well, and take your enemies’ cities to put theirs to work for you.</p></header>`;
-  if(cellOf(n.loc)<0)return head+`<div class="empty"><p class="empty-h">No cities yet</p><p>Settle ${esc(n.name)} on the map. Your capital becomes your first city.</p><div style="margin-top:14px"><button class="btn" data-act="go" data-v="map">Choose a location</button></div></div>`;
+  if(cellOf(n.loc)<0)return cxHead('','')+`<div class="empty"><p class="empty-h">No cities yet</p><p>Settle ${esc(n.name)} on the map. Your capital becomes your first city.</p><div style="margin-top:14px"><button class="btn" data-act="go" data-v="map">Choose a location</button></div></div>`;
   const {T,CS,mine,held}=myCityStates(),mi=T.byId[myId()],a=CS.agg[mi],st=stockNow(n,now);
   const msg=S.cityMsg?`<p class="war-msg">${esc(S.cityMsg)}</p>`:'';
-  return `${head}${msg}${cxPage(T,CS,mine,held,a,n,st,now)}`;
+  const page=cxPage(T,CS,mine,held,a,n,st,now),all=cpSorted(mine,T).concat(cpSorted(held,T)),v=S.cxvNow,cur=v==='city'?all.find(c=>c.id===S.cxSel):null;
+  const sub=v==='up'?'Upgrades':v==='city'?(S.cxSel==='new'?'A new city':cur?cur.nm:''):all.length>1?'All cities':'';
+  return `${cxHead(sub,`${cxFindHTML(T,all,now)}${cxUpBlock(cxUpRows(n,now))}`)}${msg}${page}`;
 }
 /* compact list for nation and visit pages */
 function citiesSection(id,n){
@@ -53689,7 +53877,7 @@ function tutGo(v,b,to){
 /* Name your first city: the Cities page, with the capital open and its rename form ready */
 function tutCityGo(){
   const n=S.nation,c=n&&tutCapCity(n);if(!c){go('issues');return;}
-  go('cities');S.cityOpen=c.id;S.c3Ren=c.id;S.c3RenVal='';S.c3RenErr='';render();
+  go('cities');S.cxSel=c.id;S.cityOpen=null;S.cxBp=null;S.cxv='city';S.cxTab='more';S.c3Ren=c.id;S.c3RenVal='';S.c3RenErr='';render();
   let k=0;const f=()=>{const i=document.getElementById('c3-ren');if(!i){if(++k<12)setTimeout(f,50);return;}i.scrollIntoView({block:'center',behavior:mfxRM()?'auto':'smooth'});try{i.focus({preventScroll:true});i.select();}catch(e){}};
   setTimeout(f,30);
 }
@@ -70258,7 +70446,7 @@ function uxPrepare(rewardJump){
   if(UXP.intent?.view===S.view)Object.assign(S,UXP.intent.fields);UXP.intent=null;
   if(S.view==='cities'&&S.cityOpen&&!cityList(S.nation).some(c=>c.id===S.cityOpen))S.cityOpen=null;
   if(S.view==='map'&&S.mapCell!=null&&(!Number.isInteger(S.mapCell)||S.mapCell<0||S.mapCell>=MAP.N))S.mapCell=null;
-  const explicit=UXP.pending;if(explicit?.view===S.view){explicit.setup?.();UXP.pending=null;}
+  const explicit=UXP.pending;if(explicit?.view===S.view){explicit.setup?.();UXP.pending=null;if(S.view==='cities'&&typeof cxvLand==='function')cxvLand(explicit.target);}
   return {route:uxKey(),entry,y:explicit?0:saved?.y||0,explicit,h:explicit?null:saved?.h||null};
 }
 /* A page put back where the reader had it: a return to it, Back, or a page drawn afresh while scrolled, as under a
@@ -70305,7 +70493,9 @@ function uxJump(target){
   for(let p=el;p&&p!==document.body;p=p.parentElement){if(p.tagName==='DETAILS'){p.open=true;UXP.data.folds[uxDetailKey(p)]=false;nativeChanged=true;}if(p.classList?.contains('ux-folded'))uxFold(p,false);if(p.classList?.contains('help-sec')&&!p.classList.contains('hs-open'))helpOpenSec(p.dataset.k);}if(nativeChanged)uxPersist();
   /* Entrance animations translate the column and its cards. Scroll to their layout position so
      the target stays below the sticky navigation after those cosmetic translations finish. */
-  cvOpen(el);const y=uxJumpY(el);window.scrollTo({top:y,left:0,behavior:'instant'});
+  const dw=el.closest&&el.closest('.cx-drw-b');
+  if(dw){const bar=dw.querySelector('.cx-cats'),off=(bar&&!bar.contains(el)?bar.getBoundingClientRect().height:0)+12;dw.scrollTop+=el.getBoundingClientRect().top-dw.getBoundingClientRect().top-off;}
+  else{cvOpen(el);const y=uxJumpY(el);window.scrollTo({top:y,left:0,behavior:'instant'});}
   if(!/^(INPUT|SELECT|BUTTON|A)$/.test(el.tagName))el.setAttribute('tabindex','-1');el.focus({preventScroll:true});uxHold(el,typeof target==='string'?target:'');return true;
 }
 /* A target inside a section not laid out yet (content-visibility: a 600 px placeholder) used to move after the jump:
@@ -70356,7 +70546,7 @@ const uxQjGoBase=navQjGo;
 navQjGo=function(v){
   navQjClose(false);if(v?.startsWith('nation:')){const id=v.slice(7);if(findNation(id))uxVisit(id);return;}
   if(v?.startsWith('city:')){const c=cityState(territory()).byCell.get(+v.slice(5));if(!c)return;
-    if(c.fid===myId())uxOpen('cities',()=>{S.cityOpen=c.id;},'#'+CSS.escape('city-'+c.id));else uxOpen('map',()=>{centerMain(c.c,NEAR_Z);S.mapCell=c.c;S.mapSel=null;},'[data-map="main"]');return;}
+    if(c.fid===myId())uxOpen('cities',()=>{S.cxSel=c.id;S.cityOpen=c.id;S.cxBp=null;},'#'+CSS.escape('city-'+c.id));else uxOpen('map',()=>{centerMain(c.c,NEAR_Z);S.mapCell=c.c;S.mapSel=null;},'[data-map="main"]');return;}
   const item=UX_SETTINGS.find(x=>x.v===v);if(item){uxOpen(item.view,item.setup,item.target);return;}uxQjGoBase(v);
 };
 function uxSearchButton(){return `<button type="button" class="ux-search-button" data-act="nav-qj-open" aria-label="Search game" title="Search game (Ctrl/Cmd + K)">${NAV_SVG('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',19)}</button>`;}
@@ -85152,21 +85342,36 @@ function cxShuf(key,L){
   o=L.slice();const r=rng(hash(key));for(let i=o.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[o[i],o[j]]=[o[j],o[i]];}
   if(CX_SHUF.size>5000)CX_SHUF.clear();CX_SHUF.set(k,o);return o;
 }
+/* ── matters at a pace (owner, 30 November 2026: "I have 19 cities, so the list of actions can become quite long and a
+   chore") ──
+   Each city's gap between matters (one to three days) is stretched by k = cities/5 once a nation has more than five,
+   so the nation as a whole hears of about two or three a day however many cities it has. k is kept with the nation as
+   a history, n.cxp [{t, k}], one entry each time the number of cities changes it, written by the save: an arrival's
+   gap uses the k of its own moment, so every arrival already worked out (past ones and those planned) stays where it
+   was, for the player and for anyone visiting. Before the first entry k is 1: the pace of before. */
+const CX_PACE_N=5,CX_PACE_MAX=24;
+function cxPaceK(fn){return Math.round(Math.max(1,cityList(fn).length/CX_PACE_N)*100)/100;}
+function cxPaceClean(L){if(!Array.isArray(L))return null;const o=[];for(const x of L){if(!x||!Number.isFinite(x.t)||!Number.isFinite(x.k))continue;const k=Math.round(clamp(x.k,1,20)*100)/100;if(o.length&&x.t<=o[o.length-1].t)continue;o.push({t:x.t,k});}return o.length?o.slice(-CX_PACE_MAX):null;}
+function cxPaceOf(fn){return fn&&Array.isArray(fn.cxp)&&fn.cxp.length?fn.cxp:null;}
+function cxPaceAt(P,a){let k=1;if(P)for(const x of P){if(x.t<=a)k=x.k;else break;}return k;}
+const cxPaceMax=P=>P?Math.max(1,...P.map(x=>x.k)):1;
+NORM_HOOKS.push((n,d)=>{const P=cxPaceClean(d&&d.cxp);if(P)n.cxp=P;});
 /* a city's arrivals, from its anchor on: [{a, p}] up to (not including) `to`, kept with the record */
 /* the gap after an arrival, one to three days, from the city and the arrival: numbers only, as a dormant city's clock may
    step through a hundred arrivals to reach today */
 function cxMix(h,a){h=Math.imul(h^(a%4294967296),2654435761);h=Math.imul(h^Math.floor(a/4294967296),2246822519);h^=h>>>15;h=Math.imul(h,2246822519);h^=h>>>13;return h>>>0;}
 const CX_ARR=new WeakMap();
-function cxArr(id,rec,to){
-  const a0=cxEvAt({id,rec}),p0=cxEvN(rec),obj=rec&&typeof rec==='object';
+function cxArr(id,rec,to,pace){
+  const a0=cxEvAt({id,rec}),p0=cxEvN(rec),obj=rec&&typeof rec==='object',ps=pace?pace.map(x=>x.t+':'+x.k).join(','):'';
   let m=obj?CX_ARR.get(rec):null;
-  if(!m||m.a0!==a0||m.p0!==p0||m.id!==id){m={id,a0,p0,L:[],na:a0,np:p0,h:hash(id+':gap')};if(obj)CX_ARR.set(rec,m);}
-  let g=0;while(m.na<to&&g++<4000){m.L.push({a:m.na,p:m.np});m.na+=DAY+cxMix(m.h,m.na)%(2*DAY);m.np++;}
+  if(!m||m.a0!==a0||m.p0!==p0||m.id!==id||m.ps!==ps){m={id,a0,p0,ps,L:[],na:a0,np:p0,h:hash(id+':gap')};if(obj)CX_ARR.set(rec,m);}
+  /* each gap at the nation's pace of its own moment (cxPaceAt: 1 before any was written down) */
+  let g=0;while(m.na<to&&g++<4000){m.L.push({a:m.na,p:m.np});const gap=DAY+cxMix(m.h,m.na)%(2*DAY);m.na+=pace?Math.round(gap*cxPaceAt(pace,m.na)):gap;m.np++;}
   /* only those before `to`: the list may already reach further for an earlier caller */
   let hi=m.L.length;while(hi>0&&m.L[hi-1].a>=to)hi--;return hi===m.L.length?m.L:m.L.slice(0,hi);
 }
 /* the first arrival at or after t that no sequel is waiting for */
-function cxNextAt(id,rec,t){const sq=cxSqOf(rec);for(const x of cxArr(id,rec,t+8*DAY))if(x.a>=t&&!sq.some(s=>s.a===x.a))return x.a;return 0;}
+function cxNextAt(id,rec,t,pace){const sq=cxSqOf(rec);for(const x of cxArr(id,rec,t+8*DAY*cxPaceMax(pace),pace))if(x.a>=t&&!sq.some(s=>s.a===x.a))return x.a;return 0;}
 /* where a city stands (the coast, the hills, the capital), for the matters that come only there; from the map, so the
    same for everyone */
 let CX_TAG_MAP=null;const CX_TAGS=new Map();
@@ -85204,7 +85409,7 @@ function cxPickBlock(fid,fn,b){
   let M=CX_PICK.get(fn);if(!M){M=new Map();CX_PICK.set(fn,M);}
   let R=M.get(b);if(R)return R;R=new Map();
   const s=b*CX_BLK,from=s-CX_EV_WAIT,to=s+CX_BLK,ev=[];
-  cityList(fn).forEach((c,i)=>{if(!c||typeof c.id!=='string')return;for(const x of cxArr(c.id,c,to))if(x.a>=from)ev.push({c,i,a:x.a,p:x.p});});
+  const pace=cxPaceOf(fn);cityList(fn).forEach((c,i)=>{if(!c||typeof c.id!=='string')return;for(const x of cxArr(c.id,c,to,pace))if(x.a>=from)ev.push({c,i,a:x.a,p:x.p});});
   ev.sort((x,y)=>x.a-y.a||x.i-y.i);
   const recent=[];
   for(const e of ev){
@@ -85245,7 +85450,7 @@ function cxMemo(obj,key,f){if(!obj||typeof obj!=='object')return f();let m=CX_ME
 function cxEvState(fid,fn,c,now){
   return cxMemo(c,'s|'+fid+'|'+Math.floor(now/60000),()=>{
     const id=c.id,ch=cxChOf(c),have=new Set(ch.map(e=>e.a)),wait=[],dec=[];
-    for(const x of cxArr(id,c,now+1)){
+    for(const x of cxArr(id,c,now+1,cxPaceOf(fn))){
       if(x.a<now-CX_LOOK||x.a>now||have.has(x.a))continue;
       const k=cxPick(fid,fn,id,x.a),ev=k&&CX_BY.get(k);if(!ev)continue;
       if(now<x.a+CX_EV_WAIT)wait.push({a:x.a,k,ev,due:x.a+CX_EV_WAIT});
@@ -85336,7 +85541,7 @@ function cxAnswer(cid,a,i,k){
   n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;if(o.s)applyEffects(n,o.s);
   const e={a:w.a,k:w.k,o:i,t:now,v:clamp((R.m||0)+(q?1:0),-12,12)};if(q)e.q=1;if(won!==null)e.g=won?1:0;
   c.ch=[e].concat(cxChOf(c).filter(x=>x.a!==w.a)).slice(0,CX_CH_MAX);
-  if(R.n&&CX_BY.has(R.n)){const at=cxNextAt(cid,c,now+DAY);if(at)c.sq=cxSqOf(c).filter(s=>s.a>now-14*DAY).concat({k:R.n,a:at}).slice(-3);}
+  if(R.n&&CX_BY.has(R.n)){const at=cxNextAt(cid,c,now+DAY,cxPaceOf(n));if(at)c.sq=cxSqOf(c).filter(s=>s.a>now-14*DAY).concat({k:R.n,a:at}).slice(-3);}
   if(won!==null)n.log=[{t:now,k:'cxm',a:String(cityLabel(n,c)).slice(0,60),b:String(o.l).slice(0,60),fx:cxFill(w.ev.t,{nm:cityLabel(n,c)}).slice(0,240),c:won?1:0}].concat(n.log||[]).slice(0,60);
   commit(n);S.cityMsg='';render();toast(R.r+(q?' Answered within a day: mood +1.':''));
 }
@@ -85364,7 +85569,7 @@ COMMIT_HOOKS.push((n,old,now)=>{
       if(fresh.length){c.ch=fresh.concat(ch).sort((x,y)=>y.t-x.t).slice(0,CX_CH_MAX);for(const e of fresh)if(e.t>now-CX_RIP_HOLD-CX_RIP_FADE)told.push([cityLabel(n,c),e,CX_BY.get(e.k)]);}
       if(c.mb&&!(c.mb.u>now))delete c.mb;
       const sq=cxSqOf(c).filter(s=>s.a>now-14*DAY);if(sq.length)c.sq=sq;else delete c.sq;
-      const a0=cxEvAt({id:c.id,rec:c});if(a0<now-14*DAY){let last=null;for(const x of cxArr(c.id,c,now-14*DAY))last=x;if(last&&last.a>a0){c.ne=last.a;c.en=last.p;}}
+      const a0=cxEvAt({id:c.id,rec:c});if(a0<now-14*DAY){let last=null;for(const x of cxArr(c.id,c,now-14*DAY,cxPaceOf(n)))last=x;if(last&&last.a>a0){c.ne=last.a;c.en=last.p;}}
       CX_MEMO.delete(c);
     }catch(e){}
   }
@@ -85378,9 +85583,15 @@ COMMIT_HOOKS.push((n,old,now)=>{
   else if(told.length>1)out.push(`While you were away, councils decided ${told.length} matters for you. Each city’s People tab has its chronicle.`);
   return out;
 });
+/* the save writes the matters' pace down when the number of cities changes it (cxPaceK, above) */
+COMMIT_HOOKS.push((n,old,now)=>{
+  if(!n||n.npc||typeof OBS!=='undefined'&&OBS||!Array.isArray(n.cities))return [];
+  const k=cxPaceK(n),P=cxPaceOf(n),last=P?P[P.length-1].k:1;if(Math.abs(k-last)<0.005)return [];
+  n.cxp=(P||[]).filter(x=>x.t<now).concat({t:now,k}).slice(-CX_PACE_MAX);return [];
+});
 /* ── matters on the page: a matter's card (on the city's People tab, and in the inbox at the top of the Cities page),
    what answers do besides mood, the mood ahead, the chronicle, and the latest answers for whoever looks at the city ── */
-function cxEvNext(ct,now){for(const x of cxArr(ct.id,ct.rec,now+4*DAY))if(x.a>now)return x.a;return now+DAY;}
+function cxEvNext(ct,now){const P=cxPaceOf(ct.fn);for(const x of cxArr(ct.id,ct.rec,now+4*DAY*cxPaceMax(P),P))if(x.a>now)return x.a;return now+DAY;}
 function cxEvCard(ct,w,st,now,o){
   o=o||{};const ev=w.ev,nw=!!w.nw,co=cxCouncilOpt(ev),quick=now<w.a+CX_QUICK;
   const btn=([op,i],j)=>{const miss=op.c?lacking(cxCost(op),st):[];return `<div class="cx-ev-o"><button class="btn${j?' ghost':''}" data-act="${nw?'cx-nw':'cx-ev'}"${nw?'':` data-id="${esc(ct.id)}"`} data-a="${w.a}" data-i="${i}" data-k="${esc(ev.k)}"${miss.length?' disabled':''}>${esc(op.l)}</button><span class="hint">${op.b&&BUILDINGS[op.b]?`<span class="chip cx-ev-b">Because of its ${esc(BUILDINGS[op.b].n)}</span> `:''}${esc(cxOptHint(op,nw))}${miss.length?` · you need ${esc(list(miss))} more`:''}</span></div>`;};
@@ -85416,11 +85627,11 @@ function cxLately(ct,now){
 /* every matter waiting, the nation's and each city's, the one to be decided soonest first; a city's matters are left
    out here while its own People tab is open below */
 function cxInbox(T,mine,n,st,now){
-  const items=[],here=!S.cityOpen&&S.cxTab==='ppl'?S.cxSel:null;
+  const items=[],here=S.cxvNow==='city'&&!S.cityOpen&&S.cxTab==='ppl'?S.cxSel:null;
   for(const ct of mine){if(!cxOk(ct,T)||ct.id===here)continue;for(const w of cxEvWait(ct,now))items.push([ct,w]);}
   const nw=cxNwWait(n,now);if(!items.length&&!nw.length)return '';
   items.sort((x,y)=>x[1].due-y[1].due);const k=items.length+nw.length;
-  return `<details class="cx-inbox" id="cx-inbox"${S.cxInboxOpen?' open':''}><summary>${k===1?'A matter waits':k+' matters wait'} for your answer</summary><p class="hint">A matter left for two days is decided for you. An answer’s mood holds for a day, then fades over two; answers add up.</p>${nw.map(w=>cxEvCard(null,w,st,now,{inbox:1,id:'cx-nw'})).join('')}${items.map(([ct,w])=>cxEvCard(ct,w,st,now,{inbox:1})).join('')}</details>`;
+  return `<details class="cx-inbox" id="cx-inbox"${S.cxInboxOpen?' open':''}><summary>${k===1?'A matter waits':k+' matters wait'} for your answer</summary><p class="hint">A matter left for two days is decided for you. An answer’s mood holds for a day, then fades over two; answers add up.</p>${typeof cxCouncilBits==='function'?cxCouncilBits(T,mine,n,now):''}${nw.map(w=>cxEvCard(null,w,st,now,{inbox:1,id:'cx-nw'})).join('')}${items.map(([ct,w])=>cxEvCard(ct,w,st,now,{inbox:1})).join('')}</details>`;
 }
 /* folded until opened (owner, 28 Nov); kept as the player left it while the page stays open */
 document.addEventListener('toggle',e=>{const t=e.target;if(t&&t.id==='cx-inbox')S.cxInboxOpen=t.open;},true);
@@ -85952,23 +86163,27 @@ function cxBlks(ct,n,up){
   return h;
 }
 function cxPage(T,CS,mine,held,a,n,st,now){
+  cxvInit();
   const mi=T.byId[myId()],lim=maxCities(T,mi),have=cityList(n).filter(c=>!c.cq).length,room=have<lim&&have<MAX_CITIES,canFound=room&&nvxCitySite(T,mi);
   const own=cpSorted(mine,T),cap=cpSorted(held,T),all=own.concat(cap);
-  let sel=S.cityOpen||S.cxSel;if(sel!=='new'&&!all.some(c=>c.id===sel))sel=all[0]?all[0].id:'new';S.cxSel=sel;
-  const cur=all.find(c=>c.id===sel),fx=bldEffects(a),ub=all.reduce((s,ct)=>s+Object.values(ct.ug||{}).reduce((t,v)=>t+v,0)+Object.values(ct.tr||{}).reduce((t,v)=>t+(v.t-1)*5,0),0);
-  const detail=sel==='new'||!cur?`<section class="city cx-new" id="cx-new"><p class="eyebrow">Ministry of Works</p><h3 class="city-n">Found a new city</h3>${foundCityForm(T,st)}</section>`:cityCard(cur,T,n,st,now);
-  const listHtml=`${own.map(ct=>cxItem(ct,T,now,ct.id===sel)).join('')}${cap.length?`<p class="lbl-h cx-list-h">Captured</p>${cap.map(ct=>cxItem(ct,T,now,ct.id===sel)).join('')}`:''}<button class="cx-item cx-add${sel==='new'?' on':''}" data-act="cx-sel" data-id="new" aria-current="${sel==='new'?'true':'false'}"><span class="cx-it-h"><b>+ Found a city</b></span><span class="cx-it-s">${canFound?`${lim-have} more allowed`:have>=MAX_CITIES?'Every city founded':room?'No free site: grow your land':cityBonusHint(n)?'After your first building':nextCityWhen(n,myArea(T,mi),true)?`Next at ${nextCityWhen(n,myArea(T,mi),true)}`:'No room for another'}</span></button>`;
-  return `${cxInbox(T,mine,n,st,now)}${cxTodo(T,mine,now,canFound)}${cxStock(n,now)}${typeof bqPanel==='function'?bqPanel(n,now):''}
-  <details class="cx-more"><summary>${(()=>{const oq=own.filter(ct=>ct.rec&&ct.rec.cq).length,f=own.length-oq,q=oq+cap.length;return `${f} ${f===1?'city':'cities'} of ${lim} allowed${q?` · ${q} captured`:''}`;})()} · ${a.dev} ${a.dev===1?'building':'buildings'}${ub?` · ${ub} ${ub===1?'upgrade':'upgrades'}`:''}${a.wonders.length?' · '+esc(list(a.wonders)):''} · what they give you</summary>
-    <p class="fig-s-big">${fx.length?esc(fx.join('; ')).replace(/^./,c=>c.toUpperCase())+'.':'Nothing yet. Start with a sawmill or farm.'}</p>${cpSummary(T,n)}${whSummary(n,now)}
-    <p class="hint">Whatever your nation produces beyond what it needs collects in the stockpile every day, up to ${stockCap(n)} of each. Buildings are paid for from it. Short of something? Build a sawmill, mine or factory, or trade for it.</p></details>
-  ${cxOverview(T,all,sel,now)}<div class="cx-wrap"><nav class="cx-list" aria-label="Your cities">${listHtml}</nav><div class="cx-main" id="cx-main">${detail}</div></div>`;
+  let sel=S.cityOpen||S.cxSel;if(sel!=='new'&&!all.some(c=>c.id===sel))sel=all[0]?all[0].id:'new';S.cxSel=sel;S.cxTab=cxvTab(S.cxTab);
+  let v=S.cxv==='up'||S.cxv==='city'?S.cxv:'all';if(S.cityOpen||S.cxBp)v='city';if(v==='all'&&all.length<2)v='city';S.cxvNow=v;
+  const stock=cxStockSlim(n,now),ql=cxQLine(n,now);
+  if(v==='up')return `${stock}${ql}${cxUpPage(T,all,n,st,now)}`;
+  if(v==='city'){
+    const cur=all.find(c=>c.id===sel);
+    const detail=sel==='new'||!cur?`<section class="city cx-new" id="cx-new"><p class="eyebrow">Ministry of Works</p><h3 class="city-n">Found a new city</h3>${foundCityForm(T,st)}</section>`:cityCard(cur,T,n,st,now);
+    const head=all.length>1?`<div class="cx-rh"><button type="button" class="linkish small" data-act="cx-view" data-v="all">← All cities</button><span class="hint">${all.length} cities</span></div>`:'';
+    const listHtml=`${head}${own.map(ct=>cxItem(ct,T,now,ct.id===sel)).join('')}${cap.length?`<p class="lbl-h cx-list-h">Captured</p>${cap.map(ct=>cxItem(ct,T,now,ct.id===sel)).join('')}`:''}<button class="cx-item cx-add${sel==='new'?' on':''}" data-act="cx-sel" data-id="new" aria-current="${sel==='new'?'true':'false'}"><span class="cx-it-h"><b>+ Found a city</b></span><span class="cx-it-s">${canFound?`${lim-have} more allowed`:have>=MAX_CITIES?'Every city founded':room?'No free site: grow your land':cityBonusHint(n)?'After your first building':nextCityWhen(n,myArea(T,mi),true)?`Next at ${nextCityWhen(n,myArea(T,mi),true)}`:'No room for another'}</span></button>`;
+    return `${all.length<2?cxInbox(T,mine,n,st,now):''}${stock}${ql}<div class="cx-wrap cx-v-city"><nav class="cx-list" aria-label="Your cities">${listHtml}</nav><div class="cx-main" id="cx-main">${detail}</div></div>${all.length<2?cxTotHTML(T,all,own,n,now,a,lim):''}`;
+  }
+  return `${cxNeedsLine(T,mine,n,now,canFound,true)}${stock}${ql}${cxInbox(T,mine,n,st,now)}${cxOverviewPage(T,all,own,n,st,now,a,lim,have,canFound,room,mine)}`;
 }
 function cxPeople(ct,T,n,st,now,ok){
   const m=cxMood(ct,now),band=cxBand(m.v),W=ok?cxEvWait(ct,now):[],my=cxCityExtras(ct.rec).my;
   const mood=`<section class="cx-sec cx-mood"><h4 class="lbl-h">Mood</h4><div class="cx-mood-g">${cxGauge(m.v)}<div><p class="cx-mood-v"><b>${m.v}</b> of 100 ${ct.strike?'<span class="pill down">On strike</span>':`<span class="pill ${band[3]}">${band[1]}</span>`}</p><p class="hint">${ct.strike?`The city has stopped work over the war: its buildings produce nothing until its mood climbs back to ${STRIKE_AT}.`:band[4]}</p></div></div>
     <ul class="cx-parts cx-mparts"><li><span class="cx-mp-t">Every city starts at</span><span class="cx-mp-bar" aria-hidden="true"></span><b>55</b></li>${cxMoodParts(m.parts)}</ul>${cxFxLine(ct,now)}${cxForecast(ct,now,m.v)}</section>`;
-  const matter=!ok?'':W.length?W.map((w,i)=>cxEvCard(ct,w,st,now,{id:i?'':'cx-matter'})).join(''):`<section class="cx-sec"><h4 class="lbl-h">Matters</h4><p class="hint">${esc(ct.nm)} brings you a matter about every two days. One left for two days is decided by the city council. The next one comes ${c3When(cxEvNext(ct,now))}.</p></section>`;
+  const matter=!ok?'':W.length?W.map((w,i)=>cxEvCard(ct,w,st,now,{id:i?'':'cx-matter'})).join(''):`<section class="cx-sec"><h4 class="lbl-h">Matters</h4><p class="hint">${esc(ct.nm)} brings you a matter ${cxPaceAt(cxPaceOf(ct.fn),now)>1?`about every ${Math.round(2*cxPaceAt(cxPaceOf(ct.fn),now))} days, slower with ${cityList(ct.fn).length} cities`:'about every two days'}. One left for two days is decided by the city council. The next one comes ${c3When(cxEvNext(ct,now))}.</p></section>`;
   let mayor;
   if(my){const fire=S.cxFire===ct.id,L=CX_LETTERS[my.tr],lead=({Thriving:'The city is in fine spirits.',Content:'The city is calm.',Uneasy:'There is grumbling in the market.',Restless:'I will be frank: the people are unhappy.'})[band[1]];
     const wk=Math.floor(now/(7*DAY));
@@ -86021,31 +86236,32 @@ function cxTunnels(ct,T,n,st,ok,held){
 }
 function cityCard(ct,T,n,st,now){
   const mine=ct.fid===myId(),holder=ct.hi>=0?T.list[ct.hi]:null,taken=mine&&!!holder&&holder.id!==myId(),occupied=mine&&(!ct.active||taken),ok=mine&&ct.active&&!taken;
-  const tabs=[['b','Buildings']].concat(ok?[['build','Build'],['ppl','People'],['def','Defence & roads']]:[]).concat(ct.rec&&ct.fn?[['cr','Crest']]:[]).concat(ok&&ct.cap&&typeof staPane==='function'?[['sta','Statues']]:[]);
-  const open=S.cityOpen===ct.id&&ok;let tab=open?'build':S.cxTab||'b';if(tab==='build'||!tabs.some(t=>t[0]===tab))tab='b';if(open)tab='build';
-  const facts=ct.active?siteFacts(ct.c,T,ct.hi):[];
+  const tabs=[['b','Buildings']].concat(ok?[['ppl','People'],['def','Defence']]:[]).concat([['more','More']]);
+  let tab=cxvTab(S.cxTab);if(!tabs.some(t=>t[0]===tab))tab='b';
   const slots=slotsOf(ct),used=ct.done.length+ct.prog.length,band=ct.mood!=null&&ct.active?cxBand(ct.mood):null,my=ct.rec&&cxCityExtras(ct.rec).my,ev=ok&&cxEvDue(ct,now);
-  const tabBtn=([k,l])=>k==='build'?`<button class="stab${tab===k?' on':''}" role="tab" aria-selected="${tab===k}" data-act="ct-open" data-id="${esc(ct.id)}" aria-expanded="${open}">Build</button>`:`<button class="stab${tab===k?' on':''}" role="tab" aria-selected="${tab===k}" data-act="cx-tab" data-k="${k}">${l}${k==='ppl'&&ev?' <span class="cx-dot" aria-label="A matter waits">!</span>':''}</button>`;
+  const all=cxOrder(),i=all.findIndex(c=>c.id===ct.id&&c.fid===ct.fid),nb=d=>all[((i<0?0:i)+d+all.length)%all.length];
+  const tabBtn=([k,l],j)=>`<button class="stab${tab===k?' on':''}" role="tab" aria-selected="${tab===k}" data-act="cx-tab" data-k="${k}">${l}${k==='ppl'&&ev?' <span class="cx-dot" aria-label="A matter waits">!</span>':''}<span class="cx-k" aria-hidden="true">${j+1}</span></button>`;
+  const sw=all.length>1?`<div class="cx-sw"><button type="button" class="cx-pg" data-act="cx-step" data-d="-1" aria-label="The city before: ${esc(nb(-1).nm)}" title="The city before ([)">‹</button><label class="u-sr" for="cx-sw-s">Open a city</label><select class="input cx-sw-s" id="cx-sw-s" data-act="cx-sw">${all.map(c=>`<option value="${esc(c.id)}"${c.id===ct.id?' selected':''}>${esc(c.nm)}${c.fid===myId()&&cxEvDue(c,now)?' •':''}</option>`).join('')}</select><button type="button" class="cx-pg" data-act="cx-step" data-d="1" aria-label="The city after: ${esc(nb(1).nm)}" title="The city after (])">›</button></div>`:'';
+  const bar=`<div class="cx-bar"><div class="city-h"><div class="cc-head">${ct.rec&&ct.fn?ccSVG(ct,'cc-h'):''}<div><p class="eyebrow">${ct.cap?'Capital':'City'} · ${esc(cap1(placePhrase(ct.c).replace(/^in the |^on /,'')))}</p><h3 class="city-n">${esc(ct.nm)}</h3>${cpCardPop(ct,T)}<p class="cx-bar-s">${ct.active&&cpPop(ct,T)>0?`<span><b>${cpFmt(cpPop(ct,T))}</b> people</span>`:''}${band?`<span class="cx-mood-t ${band[3]}" title="Mood ${ct.mood} of 100">${band[1]} · ${ct.mood}</span>`:''}${my?`<span>Mayor ${esc(my.nm)}</span>`:''}${cxPrvChip(ct)}${!mine?`<span>From ${esc(ct.fn.name)}</span>`:''}</p></div></div>${sw}</div><div class="cx-tabrow"><div class="stabs cx-tabs" role="tablist" aria-label="${esc(ct.nm)}">${tabs.map(tabBtn).join('')}</div>${ok?`<button type="button" class="btn small-btn" id="cx-build-b" data-act="ct-open" data-id="${esc(ct.id)}" aria-haspopup="dialog" aria-expanded="${S.cityOpen===ct.id}" title="Build in ${esc(ct.nm)} (B)">Build…</button>`:''}</div></div>`;
   let body;
-  const rowsOf=()=>ct.done.map(k=>bldRow(ct,k,ok,now)).join('')+ct.prog.map(b=>bldRow(ct,b,ok,now)).join('')+(ct.active?blkFreeRow(slots-used):'');
-  if(tab==='build')body=`<details class="cx-have"${ct.done.length+ct.prog.length?' open':''}><summary>In ${esc(ct.nm)} now: ${used} of ${slots} blocks in use</summary><ul class="blds">${rowsOf()}</ul></details>${catalog(ct,n,st)}`;
-  else if(tab==='ppl')body=cxPeople(ct,T,n,st,now,ok);
+  if(tab==='ppl')body=cxPeople(ct,T,n,st,now,ok);
   else if(tab==='def')body=cxDefence(ct,T,n,st,now,ok);
-  else if(tab==='cr')body=cxCrest(ct,ok&&mine);
-  else if(tab==='sta')body=staPane(ct,n,now);
+  else if(tab==='more')body=cxMoreTab(ct,T,n,now,ok,mine);
   else{
-    const rows=rowsOf();
-    const end=ct.prog.reduce((m,b)=>Math.max(m,b.d),0);
-    body=`${blkCard(ct,T,used,slots)}<ul class="blds">${rows}</ul>${ok&&ct.done.some(cxUpgradable)?cxUgLegend():''}${cxReachLine(ct,n)}${cxLately(ct,now)}${end>now?`<p class="hint cx-qend">The builders are busy until ${c3Until(end)}${ct.prog.length>1?`, with ${ct.prog.length-1} more waiting in the queue`:''}.</p>`:''}${ok&&slots>used&&!ct.prog.length?`<div class="row cx-gobuild"><button class="btn" data-act="cx-go" data-id="${esc(ct.id)}" data-tab="build">Choose a building…</button></div>`:''}${mpInfluenceHTML(ct,T)}`;
+    const end=ct.prog.reduce((m,b)=>Math.max(m,b.d),0),asList=S.cxBv==='list',free=Math.max(0,slots-used);
+    const can=ok?cxUpRows(n,now).filter(r=>r.kind==='up'&&r.ct.id===ct.id&&!r.why).length:0;
+    const tools=`<div class="cx-btools"><span class="hint">${ct.done.length} ${ct.done.length===1?'building':'buildings'}${ct.prog.length?` · ${ct.prog.length} going up or queued`:''}${ok&&ct.done.some(cxUpgradable)?' '+cxTipBtn('ug','About upgrades'):''}</span><span class="cx-seg" role="group" aria-label="Show the buildings as">${[['tiles','Tiles'],['list','List']].map(([k,l])=>`<button type="button" data-act="cx-bv" data-v="${k}" aria-pressed="${(asList?'list':'tiles')===k}">${l}</button>`).join('')}</span>${ok?`<button type="button" class="btn ghost small-btn" data-act="cx-qnext" data-id="${esc(ct.id)}"${can?'':' disabled'}>Queue next upgrades${can?` (${can})`:''}</button>`:''}</div>${cxTipOn('ug')?cxUgLegend():''}`;
+    const empty=ct.active?Array.from({length:Math.min(free,CXV_EMPTY_MAX)},()=>ok?`<li class="cx-tile cx-tile-e"><button type="button" class="cx-tl" data-act="cx-pick" data-id="${esc(ct.id)}" aria-haspopup="dialog"><span class="cx-plus" aria-hidden="true">+</span>Build</button></li>`:'<li class="cx-tile cx-tile-e"><span class="cx-tl">Empty block</span></li>').join('')+(free>CXV_EMPTY_MAX?`<li class="cx-tile cx-tile-e">${ok?`<button type="button" class="cx-tl" data-act="cx-pick" data-id="${esc(ct.id)}" aria-haspopup="dialog">and ${free-CXV_EMPTY_MAX} more empty</button>`:`<span class="cx-tl">and ${free-CXV_EMPTY_MAX} more empty</span>`}</li>`:''):'';
+    const blds=asList?`<ul class="blds">${ct.done.map(k=>bldRow(ct,k,ok,now)).join('')}${ct.prog.map(b=>bldRow(ct,b,ok,now)).join('')}${ct.active?blkFreeRow(free):''}</ul>`
+      :`<ul class="cx-tiles">${ct.done.map(k=>cxTile(ct,k,null,ok,now,st,T)).join('')}${ct.prog.map(b=>cxTile(ct,b.k,b,ok,now,st,T)).join('')}${empty}</ul>`;
+    body=`${tools}${blds}${cxLately(ct,now)}${end>now?`<p class="hint cx-qend">The builders are busy until ${c3Until(end)}${ct.prog.length>1?`, with ${ct.prog.length-1} more waiting in the queue`:''}.</p>`:''}<details class="cx-blkd"><summary>Blocks: ${used} of ${slots} in use, and where more come from</summary>${blkCard(ct,T,used,slots)}</details><div class="row cx-foot"><button class="btn ghost small-btn" data-act="ct-map" data-c="${ct.c}">Show on the map</button></div>`;
   }
-  return `<article class="city cx-detail" id="city-${esc(ct.id)}">${cxSkyHTML(ct)}
-    <div class="city-h"><div class="cc-head">${ct.rec&&ct.fn?ccSVG(ct,'cc-h'):''}<div><p class="eyebrow">${ct.cap?'Capital':'City'} · ${esc(cap1(placePhrase(ct.c).replace(/^in the |^on /,'')))}</p><h3 class="city-n">${esc(ct.nm)}</h3>${cpCardPop(ct,T)}</div></div>
-      <div class="city-tags">${ct.rec?blkTiChip(ct.rec):''}${band?`<span class="chip cx-mood-t ${band[3]}" title="Mood ${ct.mood} of 100">${band[1]}</span>`:''}${my?`<span class="chip">Mayor ${esc(my.nm)}</span>`:''}${cxPrvChip(ct)}${facts.map(f=>`<span class="chip">${esc(f)}</span>`).join('')}${!mine?`<span class="chip">From ${esc(ct.fn.name)}</span>`:''}</div></div>${cxPager(ct)}
+  const drw=ok&&S.cityOpen===ct.id?cxPickHTML(ct,n,st,T):S.cxBp?cxBpHTML(ct,T,ok,now):'';
+  return `<article class="city cx-detail" id="city-${esc(ct.id)}">${cxSkyHTML(ct)}${bar}
     ${occupied?`<p class="err">Occupied by ${esc(holder?holder.n.name:'an enemy')}. Its buildings now work for them. Win it back to restore them.</p>`:''}
     ${!mine&&ct.active?`<p class="muted">Captured from ${esc(ct.fn.name)}. Its buildings work for you, but only its founder can build here.</p>`:''}
-    ${tabs.length>1?`<div class="stabs cx-tabs" role="tablist" aria-label="${esc(ct.nm)}">${tabs.map(tabBtn).join('')}</div>`:''}
-    <div class="cx-body">${body}</div>
-    <div class="row cx-foot"><button class="btn ghost" data-act="ct-map" data-c="${ct.c}">Show on the map</button>${cxPrvSeatBtn(ct,ok)}${c3Tools(ct,ok)}</div>${cxPrvSeatPanel(ct,ok)}${c3Panel(ct,ok)}
+    ${cxGlance(ct,T,ok,now)}
+    <div class="cx-body">${body}</div>${drw}
   </article>`;
 }
 /* ── city crests: each city's own small coat of arms (record field cr: {s,d,t,c,ct}). Without one, a city shows its
@@ -86106,9 +86322,9 @@ const CX_GO_AT={ev:'#cx-matter',my:'#cx-mayor',blk:'.cat-wrap'};
 function cxShow(at){if(!at&&!mapxNarrow())return;requestAnimationFrame(()=>{const m=(at&&document.querySelector('#cx-main '+at))||document.getElementById('cx-main');if(!m)return;m.scrollIntoView({block:'start',behavior:mfxRM()?'auto':'smooth'});if(at&&m.id!=='cx-main'){if(!m.hasAttribute('tabindex'))m.setAttribute('tabindex','-1');try{m.focus({preventScroll:true});}catch{}}});}
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,id=el.dataset.id;
-  if(a==='cx-sel'){S.cxSel=id;S.cityOpen=null;S.cxTab='b';S.cityMsg='';S.confirmDemo=null;S.c3Ren=null;S.c3Ab=null;render();cxShow();return;}
-  if(a==='cx-go'){S.cxSel=id;S.cityMsg='';S.cityOpen=el.dataset.tab==='build'?id:null;S.cxTab=el.dataset.tab==='build'||el.dataset.tab==='new'?'b':el.dataset.tab;render();cxShow(CX_GO_AT[el.dataset.k]);return;}
-  if(a==='cx-tab'){S.cxTab=el.dataset.k;S.cityOpen=null;S.cityMsg='';render();return;}
+  if(a==='cx-sel'){const was=S.cxvNow;S.cxSel=id;S.cityOpen=null;S.cxTab=cxvTab(S.cxTab);S.cxv='city';S.cxBp=null;S.cxRailC=1;S.cityMsg='';S.confirmDemo=null;S.c3Ren=null;S.c3Ab=null;cxvSave();render();if(was!=='city')cxvTop();else cxShow();cxRailCenter();return;}
+  if(a==='cx-go'){S.cxSel=id;S.cityMsg='';S.cxv='city';S.cxBp=null;S.cxRailC=1;S.cityOpen=el.dataset.tab==='build'?id:null;S.cxTab=el.dataset.tab==='build'||el.dataset.tab==='new'?'b':cxvTab(el.dataset.tab);cxvSave();render();cxShow(CX_GO_AT[el.dataset.k]);cxRailCenter();return;}
+  if(a==='cx-tab'){S.cxTab=cxvTab(el.dataset.k);S.cityOpen=null;S.cxBp=null;S.cityMsg='';cxvSave();render();return;}
   if(a==='cx-cat'){S.cxCat=el.dataset.k;render();return;}
   if(a==='cx-afford'){S.cxAfford=!!el.checked;render();return;}
   if(a==='cx-up'){cxUpgrade(id,el.dataset.k);return;}
@@ -113999,19 +114215,19 @@ function cxfBarHTML(){
 function cxFindHTML(T,all,now){
   const n=S.nation;
   if(!n||n.npc||OBS||!all||all.length<2)return '';
-  const q=S.cxQ||'',set=!!(q||S.cxF);
-  return `<section class="cxf" id="cxf" aria-labelledby="cxf-h"><h2 class="lbl-h" id="cxf-h">Find a building</h2>
-    <div class="cxf-q" role="search"><svg class="cxf-i" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false"><circle cx="7" cy="7" r="4.8"/><path d="m10.6 10.6 3.6 3.6"/></svg><input class="input cxf-in" id="cxf-q" type="search" value="${esc(q)}" placeholder="A building, a city or a colour" aria-label="Find a building in any of your cities" autocomplete="off" spellcheck="false" enterkeyhint="search" maxlength="${CXF_QLEN}"><button type="button" class="linkish small cxf-x" id="cxf-clr" data-act="cxf-clear"${set?'':' hidden'}>Clear</button></div>
-    <div class="cxf-f" id="cxf-bar" role="group" aria-label="Narrow what is listed">${cxfBarHTML()}</div>
-    <div id="cxf-out">${cxfOut(T,all,now)}</div></section>`;
+  const q=S.cxQ||'',set=!!(q||S.cxF),open=!!S.cxfOpen;
+  return `<div class="cxf" id="cxf" role="search" aria-labelledby="cxf-h"><h2 class="u-sr" id="cxf-h">Find a building</h2>
+    <div class="cxf-q"><svg class="cxf-i" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false"><circle cx="7" cy="7" r="4.8"/><path d="m10.6 10.6 3.6 3.6"/></svg><input class="input cxf-in" id="cxf-q" type="search" value="${esc(q)}" placeholder="Find a building, city or colour (F)" aria-label="Find a building in any of your cities" aria-controls="cxf-pop" aria-expanded="${open}" autocomplete="off" spellcheck="false" enterkeyhint="search" maxlength="${CXF_QLEN}"><button type="button" class="linkish small cxf-x" id="cxf-clr" data-act="cxf-clear"${set?'':' hidden'}>Clear</button></div>
+    <div class="cxf-pop" id="cxf-pop"${open?'':' hidden'}><div class="cxf-f" id="cxf-bar" role="group" aria-label="Narrow what is listed">${cxfBarHTML()}</div><div id="cxf-out">${open?cxfOut(T,all,now):''}</div></div></div>`;
 }
 /* the list is repainted on its own so the field keeps the cursor while you type */
 function cxfPaint(){
   const out=document.getElementById('cxf-out');
   if(!out||S.view!=='cities'){render();return;}
-  let T;try{T=territory();}catch(e){render();return;}
-  const {mine,held}=myCityStates(),all=cpSorted(mine,T).concat(cpSorted(held,T));
-  out.innerHTML=cxfOut(T,all,Date.now());
+  const pop=document.getElementById('cxf-pop'),qi=document.getElementById('cxf-q');if(pop)pop.hidden=!S.cxfOpen;if(qi)qi.setAttribute('aria-expanded',String(!!S.cxfOpen));
+  if(S.cxfOpen){let T;try{T=territory();}catch(e){render();return;}
+    const {mine,held}=myCityStates(),all=cpSorted(mine,T).concat(cpSorted(held,T));
+    out.innerHTML=cxfOut(T,all,Date.now());}
   const bar=document.getElementById('cxf-bar');
   if(bar)for(const b of bar.querySelectorAll('[data-act="cxf-f"]')){const on=b.dataset.k===(S.cxF||'');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);}
   const x=document.getElementById('cxf-clr');if(x)x.hidden=!(S.cxQ||S.cxF);
@@ -114026,6 +114242,7 @@ function cxfGo(id,k,gap){
 document.addEventListener('input',e=>{const t=e.target;if(!t||t.id!=='cxf-q')return;S.cxQ=String(t.value||'').slice(0,CXF_QLEN);cxfPaint();});
 document.addEventListener('keydown',e=>{const t=e.target;if(!t||t.id!=='cxf-q')return;
   if(e.key==='Escape'&&t.value){e.preventDefault();S.cxQ='';t.value='';cxfPaint();}
+  else if(e.key==='Escape'){e.preventDefault();S.cxfOpen=false;cxfPaint();try{t.blur();}catch(x){}}
   else if(e.key==='Enter')e.preventDefault();});
 document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('[data-act="cxf-f"],[data-act="cxf-go"],[data-act="cxf-up"],[data-act="cxf-clear"]');
@@ -114038,14 +114255,13 @@ document.addEventListener('click',e=>{
   const k=el.dataset.k;S.cxF=S.cxF===k?'':k;cxfPaint();
   requestAnimationFrame(()=>{const b=document.querySelector(`[data-act="cxf-f"][data-k="${k}"]`);if(b)try{b.focus({preventScroll:true});}catch(err){}});
 });
-/* above every city at a glance, which answers the other half of the question */
-cxOverview=(f=>function(T,all,sel,now){return cxFindHTML(T,all,now)+f.apply(this,arguments);})(cxOverview);
+/* (the search sits in the Cities page's head since the redesign of 30 November 2026: citiesView) */
 /* Help > Cities and buildings: a word on the search, before the link to the page */
 helpPage=(f=>function(n,body,secs){
   try{
     if(body&&typeof body.cities==='string'&&!/cxf-help/.test(body.cities))
       body.cities=body.cities.replace(/<p class="help-go">/,
-        `<p class="cxf-help"><b>Finding one building among many.</b> Once you hold two cities, the Cities page opens with a search over every building in all of them. Type a building, a city, an upgrade colour or a word like <b>behind</b>, or use a chip, and every match is listed with how far it has come and what it is waiting for. Where its next upgrade could be started, an <b>Upgrade</b> button beside it starts that one, at the same price and under the same rule as the city's own Buildings tab, and <b>Open</b> takes you to the building there for anything else. A building is <b>behind</b> when it stands below the level most of your cities keep that kind at, and a city that lacks what two or more of your others have is listed too. Nothing here puts up a new building, and nothing is spent until you press Upgrade.</p><p class="help-go">`);
+        `<p class="cxf-help"><b>Finding one building among many.</b> Once you hold two cities, the search in the head of the Cities page (or the key <b>F</b>) looks through every building in all of them. Type a building, a city, an upgrade colour or a word like <b>behind</b>, or use a chip, and every match is listed with how far it has come and what it is waiting for. Where its next upgrade could be started, an <b>Upgrade</b> button beside it starts that one, at the same price and under the same rule as the city's own Buildings tab, and <b>Open</b> takes you to the building there for anything else. A building is <b>behind</b> when it stands below the level most of your cities keep that kind at, and a city that lacks what two or more of your others have is listed too. Nothing here puts up a new building, and nothing is spent until you press Upgrade.</p><p class="help-go">`);
   }catch(e){}
   return f.apply(this,arguments);
 })(helpPage);
@@ -121675,6 +121891,372 @@ function ptyMuHTML(x){
 achDef('gov','gov-parties','p','Name Them All','Give all seven of your parties names of your own.',PTY_KEYS.length,x=>Array.isArray(x.n&&x.n.ptyE)?x.n.ptyE.filter(k=>PTY_KEYS.includes(k)).length:0);
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.PTY=()=>({PTY_KEYS,PTY_ALL,PTY_SETS,PTY_COLS,PTY_UI,ptyName,ptyDefault,ptyShort,ptyLeader,ptyCol,ptyFill,ptyProblem,ptyNextAt,ptyRename,ptyRbPick,ptyGovOpp,ptyFillText,ptySave,ptyStyleUse,ptyResetAll});}catch(e){}
 
+/* ───────── the Cities page, redesigned (30 November 2026) ─────────
+   The owner found the page long, and a chore with nineteen cities ("make it better and easier to use"): 26 ideas, all
+   picked, built from the clickable mockup. Three views under one head (S.cxv):
+   · 'all', every city: one "Needs you" line, a slim stockpile, the construction queue folded to one line, the matters
+     waiting (with "Let the councils decide all"), the totals, and the cities as cards with their scenes (or the table),
+     sorted and filtered. With one city there is nothing to choose between, and the city's own page opens instead.
+   · 'city', one city: the list of cities beside it scrolls on its own; the city's scene stays full size above its name
+     bar, which stays at the top with a switcher and four tabs (Buildings, People, Defence, More); a strip at a glance;
+     the buildings as tiles in their upgrade colours, empty blocks as "+ Build"; a tile opens the building's panel and
+     Build… the plans, each in a drawer (a sheet on a phone), the plans with the best three for the city first.
+   · 'up', every building of every city that can take its next upgrade or a retool, on one page: the gold ↑ block on
+     the right of the search opens it (U), its badge counts the upgrades that can start now.
+   The search over every building (cxFindHTML) sits in the head and opens under the field. Only what is open is drawn.
+   Keys: F find, U upgrades, [ and ] the city before and after, B build, 1 to 4 the tabs, Esc closes a drawer. The view,
+   the city, the tab and the cards' order are kept in this browser (edictum.cx). Matters come slower with many cities
+   (cxPace, below). */
+const CXV_KEY='edictum.cx',CXV_TABS=[['b','Buildings'],['ppl','People'],['def','Defence'],['more','More']],CXV_EMPTY_MAX=3;
+function cxvPrefs(){try{const o=JSON.parse(localStorage.getItem(CXV_KEY)||'{}');return o&&typeof o==='object'?o:{};}catch(e){return {};}}
+function cxvSave(){try{localStorage.setItem(CXV_KEY,JSON.stringify({v:S.cxv,sel:S.cxSel,tab:S.cxTab,bv:S.cxBv,cards:S.cxCards,sort:S.cxCsort,f:S.cxCf,q:S.bqOpen?1:0}));}catch(e){}}
+function cxvInit(){
+  if(S.cxvInit)return;S.cxvInit=1;const p=cxvPrefs();
+  if(!S.cxv)S.cxv=['all','city','up'].includes(p.v)?p.v:'all';
+  if(!S.cxvLanded){if(typeof p.sel==='string'&&!S.cityOpen)S.cxSel=p.sel;if(CXV_TABS.some(t=>t[0]===p.tab))S.cxTab=p.tab;}
+  if(!S.cxBv)S.cxBv=p.bv==='list'?'list':'tiles';if(!S.cxCards)S.cxCards=p.cards==='table'?'table':'cards';
+  if(!S.cxCsort)S.cxCsort=['need','pop','mood','blocks','name'].includes(p.sort)?p.sort:'need';if(!S.cxCf)S.cxCf=['all','need','idle','empty','mayor'].includes(p.f)?p.f:'all';
+  if(S.bqOpen==null)S.bqOpen=p.q===1;
+}
+/* a landing from elsewhere (a link, the search, a notice) on one city's building, plan, roads, walls or form opens
+   that city's page; a retool's lines open in its building's panel */
+function cxvLand(t){
+  S.cxvLanded=1;cxvInit();S.cxfOpen=false;if(typeof t!=='string')return;
+  if(/^#(bld-|bk-|tier-|city-|cx-new|cx-roads|cx-matter|cx-mayor|cx-seat)|\.cat-wrap|\.cx-def/.test(t)){S.cxv='city';S.cxRailC=1;S.cxBp=null;}
+  if(S.tierPick&&/^#tier-/.test(t)&&S.cxBv!=='list')S.cxBp=S.tierPick;
+  if(S.cxTab==='cr'||S.cxTab==='sta')S.cxTab='more';
+  if(/^#bq/.test(t))S.bqOpen=true;
+  if(t==='#cx-nw'||t==='#cx-inbox'){S.cxv='all';S.cxInboxOpen=true;}
+}
+const cxvTab=t=>t==='cr'||t==='sta'?'more':CXV_TABS.some(x=>x[0]===t)?t:'b';
+/* the city before or after keeps the tab; a drawer closes */
+cxStep=(f=>function(d){S.cxBp=null;S.cxRailC=1;const r=f.apply(this,arguments);cxvSave();cxRailCenter();return r;})(cxStep);
+/* the open city in view in the list beside it, once it changes (the list keeps its own place otherwise) */
+function cxRailCenter(){requestAnimationFrame(()=>{const L=document.querySelector('.cx-v-city .cx-list');if(!L||L.scrollHeight<=L.clientHeight+2){S.cxRailC=0;return;}
+  const on=L.querySelector('.cx-item[aria-current="true"]');S.cxRailC=0;if(!on)return;const r=on.getBoundingClientRect(),lr=L.getBoundingClientRect(),hd=L.querySelector('.cx-rh'),top=lr.top+(hd?hd.offsetHeight:0);
+  if(r.top<top-1||r.bottom>lr.bottom+1)L.scrollTop+=r.top-lr.top-L.clientHeight/2+r.height/2;});}
+function cxvTop(){requestAnimationFrame(()=>{const h=document.querySelector('.vh.cx-vh');if(h&&h.getBoundingClientRect().top<0)window.scrollTo({top:Math.max(0,h.getBoundingClientRect().top+window.scrollY-8),behavior:'instant'});});}
+/* ⓘ: the long words wait behind a small button */
+function cxTipBtn(k,lab){return `<button type="button" class="cx-i" data-act="cx-tip" data-k="${k}" aria-expanded="${!!(S.cxTips&&S.cxTips[k])}" aria-label="${esc(lab)}" title="${esc(lab)}">i</button>`;}
+const cxTipOn=k=>!!(S.cxTips&&S.cxTips[k]);
+/* costs and gains as small icons with the figure; the words for a screen reader */
+function cxCostIco(cost,st){
+  const L=RES.filter(r=>cost&&cost[r]>0);if(!L.length)return '';
+  return `<span class="cx-cost"><span class="u-sr">${esc(costText(cost))}</span>${L.map(r=>{const s=st&&st[r]+1e-6<cost[r];return `<span class="cx-ci${s?' short':''}" aria-hidden="true" title="${esc(Math.round(cost[r])+' '+resName(r))}${s?', more than you have':''}">${resIco(r,'s')}${Math.round(cost[r])}</span>`;}).join('')}</span>`;
+}
+function cxGainSum(ct,T){const o={};for(const k of ct.done||[]){let g=null;try{g=bldGain(ct,k,T);}catch(e){}if(g&&!g.dorm)for(const q of g.res||[])if(q.v>0)o[q.r]=(o[q.r]||0)+q.v;}return o;}
+function cxGainIco(o,lead){const L=RES.filter(r=>o&&o[r]>0.05);if(!L.length)return '';
+  return `<span class="cx-gain"><span class="u-sr">${esc(lead||'')}${esc(L.map(r=>'+'+fmtAmt(o[r])+' '+resName(r)).join(', '))}</span>${L.map(r=>`<span class="cx-ci" aria-hidden="true">${resIco(r,'s')}+${fmtAmt(o[r])}</span>`).join('')}</span>`;}
+
+/* ── the head: the search and the ↑ block ── */
+function cxUpBlock(rows){
+  const k=rows.filter(r=>r.kind==='up'&&!r.why&&!r.busy).length,on=S.cxv==='up';
+  return `<button type="button" class="cx-upb ugb-gold" data-act="cx-view" data-v="${on?'all':'up'}" aria-pressed="${on}" title="Upgrades in every city (U)" aria-label="Upgrades in every city${k?`: ${k} can start now`:''}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect class="cx-upb-sq" x="2" y="2" width="20" height="20" rx="3"/><path d="M12 17.5V7M7.2 11.6 12 6.8l4.8 4.8" fill="none" stroke="#1b1404" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>${k?`<span class="cx-upb-n" aria-hidden="true">${k>99?'99+':k}</span>`:''}</button>`;
+}
+function cxHead(sub,tools){
+  const more='Buildings raise your output, army, growth and culture. They keep working for whoever holds the city, so guard them well, and take your enemies’ cities to put theirs to work for you.';
+  return `<header class="vh cx-vh"><div class="cx-vh-t"><p class="eyebrow">Ministry of Works${sub?' · '+esc(sub):''}</p><h1>Cities</h1></div>${tools?`<div class="cx-tools">${tools}</div>`:''}<p class="cx-lede">Found cities on your land and put up buildings in them. ${cxTipBtn('lede','More about cities')}</p>${cxTipOn('lede')?`<p class="cx-tip">${more}</p>`:''}</header>`;
+}
+
+/* ── the overview's lines: needs you, the stockpile, the queue ── */
+function cxNeedsLine(T,mine,n,now,canFound,cards){
+  let ev=0,idle=0,empty=0,may=0;
+  for(const ct of mine){if(!cxOk(ct,T))continue;ev+=cxEvWait(ct,now).length;const b=blkOf(ct,T),u=blkUsed(ct);if(u<b.n){empty+=b.n-u;if(!ct.prog.length)idle++;}if(ct.rec&&!cxCityExtras(ct.rec).my)may++;}
+  ev+=cxNwWait(n,now).length;
+  const W=bqWaiting(n,now).length,cap=bqCap(now),pill=(on,act,v,t,k)=>`<button type="button" class="chip-btn cx-need${on?' on':''}" data-act="${act}"${v?` data-v="${v}"`:''} aria-pressed="${on}">${t} <b>${k}</b></button>`;
+  const L=[ev?pill(S.cxInboxOpen,'cx-mt','',ev===1?'Matter':'Matters',ev):'',
+    idle?pill(cards&&S.cxCf==='idle','cx-cf','idle','Idle builders',idle):'',
+    empty?pill(cards&&S.cxCf==='empty','cx-cf','empty','Empty blocks',empty):'',
+    may?pill(cards&&S.cxCf==='mayor','cx-cf','mayor','No mayor',may):'',
+    W>=cap?pill(S.bqOpen,'cx-ql','','Queue full',`${W}/${cap}`):'',
+    canFound?`<button type="button" class="chip-btn cx-need" data-act="cx-sel" data-id="new">Found a city <b>+</b></button>`:''].filter(Boolean);
+  return `<div class="cx-needs" role="group" aria-labelledby="cx-needs-h"><span class="lbl-h" id="cx-needs-h">${L.length?'Needs you':'Nothing needs you'}</span>${L.join('')||'<span class="hint">Every crew is busy and every matter answered.</span>'}</div>`;
+}
+function cxStockSlim(n,now){
+  const st=stockNow(n,now),rt=stockRates(n),cap=stockCap(n);
+  return `<div class="cx-ss" role="group" aria-label="Stockpile">${RES.map(r=>{const full=st[r]>=cap;return `<button type="button" class="cx-ss-r stk-${r}${full?' full':''}" data-act="res-bd" data-r="${r}" aria-haspopup="dialog" title="${esc(RES_INFO[r][0])}: ${fmtStock(st[r])} of ${cap}. See where it comes from">${resIco(r,'s')}<span class="u-sr">${esc(RES_INFO[r][0])} </span><b data-live="stock" data-r="${r}">${fmtStock(st[r])}</b><small>${full?'full':rt[r]>0.05?'+'+fmtAmt(rt[r])+'/day':'not growing'}</small></button>`;}).join('')}<span class="cx-ss-c hint">of ${cap} each</span></div>`;
+}
+function cxQLine(n,now){
+  if(typeof bqPanel!=='function')return '';
+  const W=bqWorks(n,now),act=bqActiveOf(n,now),wait=W.filter(w=>w.wait),cap=bqCap(now),open=!!S.bqOpen,res=wait.reduce((a,w)=>bqCostAdd(a,w.p),{});
+  const next=act.reduce((m,w)=>w.d>now&&(!m||w.d<m)?w.d:m,0);
+  return `<div class="cx-ql${open?' open':''}"><button type="button" class="cx-ql-b" data-act="cx-ql" aria-expanded="${open}"><span class="cx-ql-h">Construction Queue · <span class="bq-n${wait.length>=cap?' full':''}">${wait.length} / ${cap}</span></span><span class="cx-ql-m">${act.length?`${act.length} ${act.length===1?'work':'works'} under way`:'No crew at work'}${next?` · next done ${esc(c3When(next))}`:''}</span>${wait.length?`<span class="cx-ql-m cx-ql-r">holds ${cxCostIco(res)}</span>`:''}<span class="cx-ql-o" aria-hidden="true">${open?'Close':'Open'}</span></button>${open?bqPanel(n,now):''}</div>`;
+}
+/* the matters waiting, and the councils that may decide them all at once */
+function cxCouncilBits(T,mine,n,now){
+  let k=cxNwWait(n,now).length;for(const ct of mine)if(cxOk(ct,T))k+=cxEvWait(ct,now).length;if(!k)return '';
+  if(S.cxCouncilAsk)return `<div class="cx-council" role="group" aria-label="Let the councils decide?"><p>Each council gives its matter the answer that costs nothing and needs no building, as it would after two days. ${k===1?'The matter is':'All '+k+' matters are'} settled now, for good.</p><div class="row"><button type="button" class="btn small-btn" data-act="cx-council-yes">Let the councils decide</button><button type="button" class="linkish small" data-act="cx-council-no">Not now</button></div></div>`;
+  return `<div class="row cx-council-b"><button type="button" class="btn ghost small-btn" data-act="cx-council">Let the councils decide all (${k})</button><span class="hint">${esc(cxPaceWords(n))}</span></div>`;
+}
+function cxCouncilAll(){
+  const n0=S.nation;if(!n0||OBS)return;const now=Date.now(),fid=myId(),{T,mine}=myCityStates(),n=ensureCities(clone(n0));let k=0;
+  for(const ct of mine){if(!cxOk(ct,T))continue;const c=n.cities.find(x=>x.id===ct.id);if(!c)continue;
+    for(const w of cxEvWait(ct,now)){const e=cxCouncil(fid+':'+ct.id,w.ev,w.a,Math.max(0,now-w.a));if(!e)continue;c.ch=[e].concat(cxChOf(c).filter(x=>x.a!==w.a)).slice(0,CX_CH_MAX);k++;}}
+  for(const w of cxNwWait(n0,now)){const e=cxCouncil(fid+':nw',w.ev,w.a,Math.max(0,now-w.a));if(!e)continue;n.wch=[e].concat(cxChClean(n.wch,4).filter(x=>x.a!==w.a)).slice(0,4);k++;}
+  S.cxCouncilAsk=false;if(!k){S.cityMsg='No council could decide: every matter waiting asks for something only you can give.';render();return;}
+  commit(n);S.cityMsg='';render();toast(`The councils decided ${k===1?'the matter':k+' matters'}, each with the answer that costs nothing. Each city’s People tab keeps its chronicle.`);
+}
+
+/* ── the overview: totals and the cities as cards ── */
+function cxNeedsOf(r){const o=[];if(r.ev)o.push('a matter');if(r.idle)o.push('idle builders');if(r.ct.fid===myId()&&!r.occ&&r.ct.rec&&!r.my)o.push('no mayor');return o;}
+function cxCrews(ct,T,now){
+  const mine=ct.fid===myId(),ok=mine&&cxOk(ct,T),b=blkOf(ct,T),u=blkUsed(ct),cur=ct.prog.find(x=>x.s<=now&&x.d>now),q=ct.prog.filter(x=>x.s>now).length,up=ok?cxUpNow(ct,now):null,e=ok&&ct.rec?cxCityExtras(ct.rec,now):{},wu=e.wu&&e.wu.d>now?e.wu:null;
+  return [['b','Builders',cur?'busy':u<b.n&&ok?'idle':'',cur?`${BUILDINGS[cur.k].n} · ${fmtDur(cur.d-now)} left${q?`, ${q} waiting`:''}`:ok&&u<b.n?'Idle, with room to build':'Free'],
+    ['u','Upgrade crew',up?'busy':'',up?`${BUILDINGS[up.k].n} · ${up.w} · ${fmtDur(Math.max(0,up.d-now))} left`:'Free'],
+    ['w','Masons',wu?'busy':'',wu?`Walls level ${wu.l} · ${fmtDur(wu.d-now)} left`:'Free']];
+}
+function cxCardHTML(r,T,now){
+  const ct=r.ct,nd=cxNeedsOf(r),cr=cxCrews(ct,T,now);
+  return `<button type="button" class="cx-card${r.occ?' occ':''}" data-act="cx-sel" data-id="${esc(ct.id)}" aria-label="${esc(ct.nm)}${nd.length?': '+esc(list(nd)):''}"><span class="cx-sky cx-card-sky" aria-hidden="true"><canvas class="cx-sky-cv" data-cx-sky="${esc(ct.fid+'|'+ct.id)}" width="1" height="1"></canvas></span>${nd.length?`<span class="cx-card-n" title="${esc(cap1(list(nd)))}" aria-hidden="true">${nd.length}</span>`:''}
+    <span class="cx-card-t">${ct.rec&&ct.fn?ccSVG(ct,'cc-s'):''}<b>${esc(ct.nm)}</b>${ct.cap?'<span class="chip">Capital</span>':''}${ct.rec&&ct.rec.cq?'<span class="chip">Captured</span>':''}${r.occ?'<span class="chip war">Occupied</span>':''}</span>
+    <span class="cx-card-s">${r.pop?`<span>${cpFmt(r.pop)} people</span>`:''}${r.band?`<span class="cx-mood-t ${r.band[3]}">${r.band[1]}</span>`:''}<span>${r.u}/${r.n} blocks</span></span>
+    ${r.n&&ct.active?`<span class="cx-blks" aria-hidden="true">${cxBlks(ct,r.n,r.up)}</span>`:''}
+    <span class="cx-crews">${cr.map(([k,l,s,t])=>`<span class="cx-crew" title="${esc(l)}: ${esc(t)}"><i class="cx-cd${s?' '+s:''}" aria-hidden="true"></i>${esc(l.split(' ')[0])}</span>`).join('')}</span></button>`;
+}
+function cxTotHTML(T,all,own,n,now,a,lim){
+  const fx=bldEffects(a),ub=all.reduce((s,ct)=>s+Object.values(ct.ug||{}).reduce((t,v)=>t+v,0)+Object.values(ct.tr||{}).reduce((t,v)=>t+(v.t-1)*5,0),0),pop=all.reduce((s,ct)=>s+(ct.active?cpPop(ct,T):0),0);
+  const out={};for(const ct of all)if(cxOk(ct,T)){const g=cxGainSum(ct,T);for(const r in g)out[r]=(out[r]||0)+g[r];}
+  const oq=own.filter(ct=>ct.rec&&ct.rec.cq).length,founded=own.length-oq,q=oq+(all.length-own.length);
+  const tot=`<section class="cx-tot" aria-labelledby="cx-tot-h"><div class="cx-sec-h"><h2 class="h2" id="cx-tot-h">${all.length} ${all.length===1?'city':'cities'}</h2><span class="hint">${founded} of ${lim} allowed${q?` · ${q} captured`:''}${pop?` · ${cpFmt(pop)} people`:''}</span></div>
+    <div class="cx-tots"><div><b>${a.dev}</b><span>${a.dev===1?'building':'buildings'}</span></div><div><b>${ub}</b><span>${ub===1?'upgrade':'upgrades'} fitted</span></div>${RES.filter(r=>out[r]>0.05).map(r=>`<div><b>${resIco(r,'s')}+${fmtAmt(out[r])}</b><span>${esc(resName(r))} a day from buildings</span></div>`).join('')}${a.wonders.length?`<div><b>${a.wonders.length}</b><span>${a.wonders.length===1?'wonder':'wonders'}</span></div>`:''}</div>
+    <details class="cx-more"><summary>What they give you</summary><p class="fig-s-big">${fx.length?esc(fx.join('; ')).replace(/^./,c=>c.toUpperCase())+'.':'Nothing yet. Start with a sawmill or farm.'}</p>${cpSummary(T,n)}${whSummary(n,now)}
+    <p class="hint">Whatever your nation produces beyond what it needs collects in the stockpile every day, up to ${stockCap(n)} of each. Buildings are paid for from it. Short of something? Build a sawmill, mine or factory, or trade for it.</p></details></section>`;
+  return tot;
+}
+function cxOverviewPage(T,all,own,n,st,now,a,lim,have,canFound,room,mine){
+  const tot=cxTotHTML(T,all,own,n,now,a,lim);
+  let rows=all.map(ct=>cxOvwRow(ct,T,now));const f=S.cxCf||'all';
+  if(f==='need')rows=rows.filter(r=>cxNeedsOf(r).length);else if(f==='idle')rows=rows.filter(r=>r.idle);else if(f==='empty')rows=rows.filter(r=>!r.occ&&r.u<r.n);else if(f==='mayor')rows=rows.filter(r=>r.ct.fid===myId()&&!r.occ&&r.ct.rec&&!r.my);
+  const by={need:(x,y)=>cxNeedsOf(y).length-cxNeedsOf(x).length||y.pop-x.pop,pop:(x,y)=>y.pop-x.pop,mood:(x,y)=>(x.band?x.ct.mood:999)-(y.band?y.ct.mood:999),blocks:(x,y)=>(y.n-y.u)-(x.n-x.u),name:(x,y)=>x.nm.localeCompare(y.nm)}[S.cxCsort]||null;if(by)rows.sort(by);
+  const fl=[['all','All'],['need','Needs you'],['idle','Idle builders'],['empty','Empty blocks'],['mayor','No mayor']].filter(([k])=>k==='all'||k==='need'||k===f);
+  const sortSel=`<label class="u-sr" for="cx-csort">Sort the cities</label><select class="input cx-sel-s" id="cx-csort" data-act="cx-csort">${[['need','Needs you first'],['pop','Population'],['mood','Mood, lowest first'],['blocks','Most empty blocks'],['name','Name']].map(([k,l])=>`<option value="${k}"${S.cxCsort===k?' selected':''}>${l}</option>`).join('')}</select>`;
+  const seg=`<span class="cx-seg" role="group" aria-label="Show the cities as">${[['cards','Cards'],['table','Table']].map(([k,l])=>`<button type="button" data-act="cx-cards" data-v="${k}" aria-pressed="${S.cxCards===k}">${l}</button>`).join('')}</span>`;
+  const add=`<button type="button" class="cx-card cx-card-add" data-act="cx-sel" data-id="new"><b>+ Found a city</b><span class="hint">${canFound?`${lim-have} more allowed`:have>=MAX_CITIES?'Every city founded':room?'No free site: grow your land':cityBonusHint(n)?'After your first building':nextCityWhen(n,myArea(T,T.byId[myId()]),true)?`Next at ${esc(nextCityWhen(n,myArea(T,T.byId[myId()]),true))}`:'No room for another'}</span></button>`;
+  const body=S.cxCards==='table'?cxOverview(T,all,S.cxSel,now):`<div class="cx-cards">${rows.map(r=>cxCardHTML(r,T,now)).join('')||`<p class="hint">No city matches. <button type="button" class="linkish small" data-act="cx-cf" data-v="all">Show all</button></p>`}${f==='all'?add:''}</div>`;
+  return `${tot}<section class="cx-cl" aria-labelledby="cx-cl-h"><div class="cx-sec-h"><h2 class="h2" id="cx-cl-h">Your cities</h2><div class="cx-filt">${S.cxCards==='table'?'':`<span class="cx-seg" role="group" aria-label="Show">${fl.map(([k,l])=>`<button type="button" data-act="cx-cf" data-v="${k}" aria-pressed="${f===k}">${l}</button>`).join('')}</span>${sortSel}`}${seg}</div></div>${body}</section>
+    <p class="hint cx-keys">Keys: <kbd>F</kbd> find · <kbd>U</kbd> upgrades · on a city <kbd>[</kbd> <kbd>]</kbd> the city before and after · <kbd>B</kbd> build · <kbd>1</kbd>–<kbd>4</kbd> the tabs · <kbd>?</kbd> every key</p>`;
+}
+
+/* ── the Upgrades page: every building of every city that can take its next upgrade or a retool ── */
+const CXU={n:null,t:0,rows:null};
+function cxUpRows(n,now){
+  if(CXU.n===n&&CXU.t===Math.floor(now/30000)&&CXU.rows)return CXU.rows;
+  const rows=[];let T;try{T=territory();}catch(e){return [];}
+  const {mine}=myCityStates(),own=cpSorted(mine,T),st=stockNow(n,now);
+  own.forEach((ct,ci)=>{if(!cxOk(ct,T)||!ct.rec)return;const busy=!!cxUpBusy(ct.rec,now);
+    for(const k of ct.done){if(!cxUpgradable(k))continue;const b=ct.rec.b.find(x=>x.k===k);if(!b||!(b.d<=now))continue;const e=cxBldExtras(b,now),g=cxUps(b,now),tq=cxTier(b,now);
+      if(e.tu&&e.tu.d>now)continue;
+      const P=bqUpPlan(n,ct,ct.rec,k,now,1);
+      if(P.top<CX_UG_MAX&&P.blocks.length){const x=P.blocks[0];rows.push({id:ct.id+':'+k,kind:'up',ct,ci,k,b,e,g,tq,u:x.u,cost:x.p,h:x.h,wait:x.s>now,busy:busy||x.s>now,s:x.s,why:P.why||'',short:!!P.short,full:!!P.full,left:CX_UG_MAX-P.top,top:P.top,tot:Object.values(x.p||{}).reduce((s,v)=>s+v,0)});}
+      else if(g>=CX_UG_MAX&&bTierNext(k,tq.t)&&P.top>=CX_UG_MAX){const to=bTierNext(k,tq.t),q=tierQuote(n,ct,k,to),p=tierProblem(n,ct,k,st,now);rows.push({id:ct.id+':'+k+':t',kind:'tier',ct,ci,k,b,e,g,tq,to,cost:q.cost,h:q.hours,busy,why:p||'',short:!!(p&&/^You need/.test(p)),tot:Object.values(q.cost||{}).reduce((s,v)=>s+v,0)});}
+    }});
+  CXU.n=n;CXU.t=Math.floor(now/30000);CXU.rows=rows;return rows;
+}
+function cxUpRowHTML(r,n,st,now,room){
+  const B=BUILDINGS[r.k],BN=r.tq.t>=2?bEff(r.k,r.tq.t,r.tq.ln):B,ct=r.ct,sel=!!(S.cxUpSel&&S.cxUpSel[r.id]),wip=r.e.uu&&r.e.uu.d>now?r.e.uu.u:0;
+  let act='',more='';
+  if(r.kind==='tier'){more=tierBits(ct,r.k,r.b,r.e,now);}
+  else{const U=CX_UG[r.u-1];
+    act=`<button type="button" class="btn small-btn${r.short?' ghost':''}" data-act="${r.wait?'bq-up-add':'cx-up'}" data-id="${esc(ct.id)}" data-k="${r.k}" data-n="1"${r.why?' disabled':''} title="${esc(r.why||'')}"><i class="ugb-dot ugb-${U.c}" aria-hidden="true"></i>${r.wait?`Queue ${U.c}`:`Upgrade to ${U.c}`}</button>${r.left>1?`<button type="button" class="btn ghost small-btn" data-act="bq-up-add" data-id="${esc(ct.id)}" data-k="${r.k}" data-n="${r.left}"${r.short||room<r.left-(r.wait?0:1)?' disabled':''}>Up to gold (${r.left})</button>`:''}`;
+  }
+  const what=r.kind==='tier'?`<span class="tier-b">Tier ${TIER_ROMAN[r.to]}</span>`:`<span class="cx-up-c"><i class="ugb-dot ugb-${CX_UG[r.u-1].c}" aria-hidden="true"></i>${CX_UG[r.u-1].c}, ${r.u} of ${CX_UG_MAX}</span>`;
+  const crew=r.busy?(r.kind==='up'&&r.wait?`Upgrade crew busy: starts ${esc(c3When(r.s))}`:'Upgrade crew busy'):'Upgrade crew free';
+  return `<li class="cx-ur${r.busy?' busy':''}${r.why?' off':''}">${r.kind==='up'?`<input type="checkbox" class="cx-ur-x" data-act="cx-upsel" data-id="${esc(r.id)}"${sel?' checked':''}${r.why?' disabled':''} aria-label="Choose the ${esc(BN.n)} in ${esc(ct.nm)}">`:'<span></span>'}${bldIco(r.k,'b-ic-s')}
+    <span class="cx-ur-m"><span class="cx-ur-h"><b>${esc(BN.n)}</b>${r.tq.t>=2?tierBadge(r.k,r.tq):''}${cxUgBar(r.g,wip)}${what}</span>
+      <span class="cx-ur-s"><button type="button" class="linkish small" data-act="cx-bpgo" data-id="${esc(ct.id)}" data-k="${r.k}">${esc(ct.nm)}</button>${cxCostIco(r.cost,st)}<span>${r.h} h</span>${r.kind==='up'?`<span>${r.k==='granary'?esc(granaryLine(r.u).replace(/ instead of .*/,'')):nbUgLine(r.k,r.u)?esc(nbUgLine(r.k,r.u,n.policies)):`+${Math.round(CX_UG[r.u-1].fx*100)}% of its base effect`}</span>`:''}<span class="cx-ur-crew">${crew}</span>${r.why&&!r.short?`<span class="cx-ur-why">${esc(r.why.split('. ')[0])}.</span>`:''}</span>${more?`<span class="cx-ur-t">${more}</span>`:''}</span>
+    <span class="cx-ur-a">${act}</span></li>`;
+}
+function cxUpPage(T,all,n,st,now){
+  const R0=cxUpRows(n,now),W=bqWaiting(n,now).length,cap=bqCap(now),room=Math.max(0,cap-W),F=S.cxUpF||(S.cxUpF={c:'all',k:'all',a:false,s:'cheap'});
+  let R=R0.slice();if(F.c!=='all')R=R.filter(r=>r.ct.id===F.c);if(F.k!=='all')R=R.filter(r=>r.kind===F.k);if(F.a)R=R.filter(r=>!r.short);
+  const by={cheap:(a,b)=>a.tot-b.tot,quick:(a,b)=>a.h-b.h,colour:(a,b)=>(a.u||9)-(b.u||9)||a.tot-b.tot,city:(a,b)=>a.ci-b.ci||a.tot-b.tot}[F.s]||((a,b)=>a.tot-b.tot);R.sort(by);
+  const sel=R.filter(r=>r.kind==='up'&&S.cxUpSel&&S.cxUpSel[r.id]&&!r.why),selCost=sel.reduce((a,r)=>bqCostAdd(a,r.cost),{}),cities=[...new Map(R0.map(r=>[r.ct.id,r.ct])).values()];
+  let body='';
+  if(F.s==='city'&&F.c==='all'){let last='';for(const r of R){if(r.ct.id!==last){last=r.ct.id;body+=`<li class="cx-ug" role="presentation">${r.ct.rec&&r.ct.fn?ccSVG(r.ct,'cc-s'):''}<b>${esc(r.ct.nm)}</b><span class="hint">upgrade crew ${r.ct.rec&&cxUpBusy(r.ct.rec,now)?'busy':'free'}</span></li>`;}body+=cxUpRowHTML(r,n,st,now,room);}}
+  else body=R.map(r=>cxUpRowHTML(r,n,st,now,room)).join('');
+  const club=bqClub(now),fillN=new Set(R0.filter(r=>r.kind==='up'&&!r.why).map(r=>r.ct.id)).size;
+  return `<section class="cx-up" aria-labelledby="cx-up-h"><div class="cx-sec-h"><h2 class="h2" id="cx-up-h">Upgrades</h2><button type="button" class="linkish small" data-act="cx-view" data-v="all">← All cities</button></div>
+    <p class="hint cx-up-l">Every building that can take its next upgrade or a retool, in all your cities. A city fits one upgrade at a time; more wait in the construction queue, paid for when ordered. ${cxTipBtn('ug','About upgrades')}</p>${cxTipOn('ug')?cxUgLegend():''}
+    <div class="cx-ubar" role="group" aria-label="Show"><label for="cx-uc">City</label><select class="input cx-sel-s" id="cx-uc" data-act="cx-uf" data-f="c"><option value="all">All cities</option>${cities.map(c=>`<option value="${esc(c.id)}"${F.c===c.id?' selected':''}>${esc(c.nm)}</option>`).join('')}</select>
+      <span class="cx-seg" role="group" aria-label="Kind">${[['all','All'],['up','Upgrades'],['tier','Retools']].map(([k,l])=>`<button type="button" data-act="cx-uf" data-f="k" data-v="${k}" aria-pressed="${F.k===k}">${l}</button>`).join('')}</span>
+      <label for="cx-us">Sort</label><select class="input cx-sel-s" id="cx-us" data-act="cx-uf" data-f="s">${[['cheap','Cheapest first'],['quick','Quickest first'],['colour','Lowest colour first'],['city','By city']].map(([k,l])=>`<option value="${k}"${F.s===k?' selected':''}>${l}</option>`).join('')}</select>
+      <label class="cx-afford"><input type="checkbox" data-act="cx-uf" data-f="a"${F.a?' checked':''}> Only what I can afford</label></div>
+    <div class="cx-uroom"><span>Construction Queue: <b class="bq-n${W>=cap?' full':''}">${W} / ${cap}</b> · ${room?`room for ${room}`:'full'}</span>
+      <button type="button" class="btn small-btn" data-act="cx-up-go"${sel.length?'':' disabled'}>Upgrade or queue the chosen (${sel.length})</button>${sel.length?cxCostIco(selCost,st):''}
+      <button type="button" class="btn ghost small-btn" data-act="cx-up-fill"${fillN?'':' disabled'}>Fill the queue: the cheapest in each city</button>
+      ${!room&&!club?`<span class="hint">The Chancery’s construction ledger is full. Chancery Club members may schedule up to eight tasks ahead.</span>`:''}</div>
+    <ul class="cx-ul" aria-label="Upgrades and retools">${body||`<li class="cx-ur cx-ur-none"><span class="hint">${R0.length?'Nothing to show with these choices.':'No building can take an upgrade now: build an upgradable building, or wait for one to finish.'}</span></li>`}</ul>
+    <p class="hint">${R.length} of ${R0.length} shown · <kbd>U</kbd> opens this page from anywhere on Cities</p></section>`;
+}
+/* several upgrades at once, one by one through the queue, then one word for all of them */
+function cxUpBulk(L,why){
+  if(!L.length)return;let ok=0,first='';S.cxQuiet=1;
+  try{for(const x of L){const n0=S.nation;bqUpQueue(x.id,x.k,1);if(S.nation!==n0)ok++;else{if(!first)first=S.cityMsg||'';break;}}}finally{S.cxQuiet=0;}
+  S.cxUpSel={};S.cityMsg='';CXU.rows=null;render();
+  toastFirst(ok?`${ok===1?'One upgrade':ok+' upgrades'} ${why||'ordered'}: those whose crew was free begin now, the rest wait in the construction queue.${ok<L.length?` ${L.length-ok} could not: ${first||'the queue is full'}`:''}`:first||'Nothing could be ordered.');
+}
+toast=(f=>function(){if(S.cxQuiet)return;return f.apply(this,arguments);})(toast);
+function cxUpFill(){
+  const n=S.nation,now=Date.now(),R=cxUpRows(n,now).filter(r=>r.kind==='up'&&!r.why).sort((a,b)=>a.tot-b.tot),seen=new Set(),L=[];
+  for(const r of R){if(seen.has(r.ct.id))continue;seen.add(r.ct.id);L.push({id:r.ct.id,k:r.k});}
+  cxUpBulk(L,'ordered, the cheapest in each city');
+}
+function cxQNext(cid){
+  const n=S.nation,now=Date.now(),L=cxUpRows(n,now).filter(r=>r.kind==='up'&&r.ct.id===cid&&!r.why).sort((a,b)=>a.tot-b.tot).map(r=>({id:cid,k:r.k}));
+  cxUpBulk(L,'ordered in this city');
+}
+
+/* ── one city ── */
+function cxGlance(ct,T,ok,now){
+  const b=blkOf(ct,T),u=blkUsed(ct),g=ok?cxGainSum(ct,T):{},cr=cxCrews(ct,T,now),ev=ok&&cxEvDue(ct,now),up=ok?cxUpNow(ct,now):null;
+  return `<div class="cx-gl" role="group" aria-label="${esc(ct.nm)} at a glance">
+    <div><p class="cx-gl-l">Makes a day</p><p class="cx-gl-v">${cxGainIco(g)||'<span class="hint">Nothing yet</span>'}</p></div>
+    <div><p class="cx-gl-l">Blocks · ${u} of ${b.n}</p><p class="cx-gl-v"><span class="cx-blks" aria-hidden="true">${cxBlks(ct,b.n,up)}</span>${u<b.n&&ct.active?` <span class="chip cx-gl-e">${b.n-u} empty</span>`:''}</p></div>
+    ${ok?cr.map(([k,l,s,t])=>`<div><p class="cx-gl-l">${esc(l)}</p><p class="cx-gl-v"><i class="cx-cd${s?' '+s:''}" aria-hidden="true"></i>${esc(t)}</p></div>`).join(''):''}
+    ${ok?`<div><p class="cx-gl-l">Matter</p><p class="cx-gl-v">${ev?'<button type="button" class="linkish" data-act="cx-tab" data-k="ppl">One waits for you</button>':'<span class="hint">None waiting</span>'}</p></div>`:''}</div>`;
+}
+/* a building as a tile: its colour bar, what it makes here, how it stands, and its one action */
+function cxTile(ct,k,b,ok,now,st,T){
+  const B=BUILDINGS[k],id='bld-'+ct.id+'-'+k,on=S.cxBp===ct.id+':'+k,open=`data-act="cx-bp" data-id="${esc(ct.id)}" data-k="${k}" aria-haspopup="dialog" aria-expanded="${on}"`;
+  if(b&&b.d>now){const q=b.s>now,pct=q?0:clamp((now-b.s)/Math.max(1,b.d-b.s)*100,0,100);
+    return `<li class="cx-tile ${q?'q':'wip'}${on?' on':''}" id="${id}"><button type="button" class="cx-tl" ${open}><span class="cx-th">${bldIco(k,'b-ic-s')}<b>${esc(B.n)}</b></span><span class="cx-ts">${q?`Queued · starts ${esc(c3When(b.s))}`:`Going up · <span data-live="build" data-d="${b.d}">${fmtDur(b.d-now)}</span> left`}</span>${q?'':`<span class="bar cx-tbar"><i data-live="buildbar" data-s="${b.s}" data-d="${b.d}" style="width:${pct.toFixed(1)}%"></i></span>`}</button></li>`;}
+  const rec=ct.rec&&(ct.rec.b||[]).find(x=>x.k===k),e=rec?cxBldExtras(rec,now):{},upg=cxUpgradable(k)&&!ct.npc&&!!rec,g=upg?cxUps(rec,now):0,tq=rec?cxTier(rec,now):{t:1,ln:''},BN=tq.t>=2?bEff(k,tq.t,tq.ln):B;
+  const wip=e.uu&&e.uu.d>now?e.uu.u:0,tu=e.tu&&e.tu.d>now?e.tu:null;let gain='';try{const G=bldGain(ct,k,T);if(G&&!G.dorm){const o={};for(const q of G.res||[])if(q.v>0)o[q.r]=(o[q.r]||0)+q.v;gain=cxGainIco(o,'Makes ');}}catch(err){}
+  let stt='',act='';
+  if(tu)stt=`Retooling · <span data-live="build" data-d="${tu.d}">${fmtDur(tu.d-now)}</span> left`;
+  else if(wip)stt=`Fitting ${CX_UG[wip-1].c} · <span data-live="build" data-d="${e.uu.d}">${fmtDur(e.uu.d-now)}</span>${e.uq&&e.uq.length?` · then ${e.uq.length} more`:''}`;
+  else if(upg&&g>=CX_UG_MAX)stt=bTierNext(k,tq.t)?'All five upgrades · ready to retool':'All five upgrades';
+  else if(upg){const P=bqUpPlan(S.nation,ct,ct.rec,k,now,1);
+    if(P.top>=CX_UG_MAX)stt=`${e.uq&&e.uq.length?e.uq.length+' queued, ':''}up to gold`;
+    else{const x=P.blocks[0],U=CX_UG[P.top];stt=`Next: ${U.c} ${x?cxCostIco(x.p,st):''}`;
+      if(ok&&x){const q=x.s>now,lab=q?`Queue ${U.c}`:`Upgrade to ${U.c}`,say=`${lab}: the ${BN.n} in ${ct.nm}, ${costText(x.p)}, ${x.h} h${P.why?'. '+P.why:''}`;
+        act=`<button type="button" class="cx-ta" data-act="${q?'bq-up-add':'cx-up'}" data-id="${esc(ct.id)}" data-k="${k}" data-n="1"${P.why?' disabled':''} title="${esc(say)}" aria-label="${esc(say)}"><i class="ugb-dot ugb-${U.c}" aria-hidden="true"></i>${q?'+ Queue':'↑ Upgrade'}</button>`;}}}
+  else if(k==='warehouse'&&typeof whRecord==='function'){const wr=whRecord(ct);
+    if(wr&&!(wr.d>now)){const lv=whLevel(wr,now),u=whBusy(ct,now),q=lv<4?whQuote(S.nation,lv+1):null;
+      stt=u?`Tier ${u.l+1} going up · <span data-live="build" data-d="${u.d}">${fmtDur(u.d-now)}</span>`:`Tier ${lv+1} · +${WH_BONUS[lv]} storage of each`;
+      if(ok&&!u&&q){const why=whUpgradeProblem(S.nation,ct,st,now),say=`Tier ${lv+2}: ${costText(q.cost)}, ${q.hours} h${why?'. '+why:''}`;act=`<button type="button" class="cx-ta" data-act="wh-upgrade" data-id="${esc(ct.id)}"${why?' disabled':''} title="${esc(say)}" aria-label="${esc(say)}">↑ Tier ${lv+2}</button>`;}}}
+  else stt=B.w?'A wonder':'Takes no upgrades';
+  if(!gain)gain=`<span class="cx-td">${esc(String(BN.d||'').replace(/\.\s.*$/,'.'))}</span>`;
+  return `<li class="cx-tile${on?' on':''}${wip||tu?' up':''}" id="${id}"><button type="button" class="cx-tl" ${open}><span class="cx-th">${bldIco(k,'b-ic-s')}<b>${esc(BN.n)}</b>${tq.t>=2?tierBadge(k,tq):''}</span>${upg?cxUgBar(g,wip):''}<span class="cx-tg">${gain}</span><span class="cx-ts">${stt}</span></button>${act}</li>`;
+}
+/* a drawer: the building's panel, or the plans; a sheet from the bottom on a phone */
+function cxDrawer(kind,head,sub,body){
+  return `<div class="cx-scrim" data-act="cx-drw-x" aria-hidden="true"></div><aside class="cx-drw cx-drw-${kind}" id="cx-drw" role="dialog" aria-modal="true" aria-labelledby="cx-drw-h"><div class="cx-drw-hd"><h3 class="cx-drw-t" id="cx-drw-h" tabindex="-1">${head}</h3>${sub?`<span class="hint">${sub}</span>`:''}<button type="button" class="cx-drw-x" data-act="cx-drw-x" aria-label="Close">×</button></div>${S.cityMsg?`<p class="war-msg cx-drw-msg" role="alert">${esc(S.cityMsg)}</p>`:''}<div class="cx-drw-b">${body}</div></aside>`;
+}
+function cxBpHTML(ct,T,ok,now){
+  const [cid,k]=(S.cxBp||'').split(':');if(cid!==ct.id||!BUILDINGS[k])return '';const pb=ct.prog.find(x=>x.k===k);if(!pb&&!ct.done.includes(k)){S.cxBp=null;return '';}
+  const tq=ct.tr&&ct.tr[k],BN=tq?bEff(k,tq.t,tq.ln):BUILDINGS[k];
+  const row=bldRow(ct,pb||k,ok,now).replace(`id="bld-${esc(ct.id)}-${k}"`,`id="bp-${esc(ct.id)}-${k}"`);
+  return cxDrawer('bp',`${bldIco(k,'b-ic-s')}${esc(BN.n)}`,esc(ct.nm),`<ul class="blds cx-bp-l">${row}</ul>`);
+}
+/* the best three for this city: ready, affordable, and the most they would make here */
+function cxBestHere(ct,n,st,T){
+  const out=[],now=Date.now(),full=ct.done.length+ct.prog.length>=slotsOf(ct),busy=ct.prog.length>0;if(full||busy&&bqWaiting(n,now).length>=bqCap(now))return '';
+  for(const [cat] of BLD_CATS)for(const k of bldCatKeys(cat,n,ct)){if(out.some(o=>o.k===k)||ct.done.includes(k)||ct.prog.some(b=>b.k===k))continue;const p=buildProblem(n,ct,k,st);if(p&&p.k!=='busy')continue;if(lacking(bCost(n,k),st).length)continue;
+    let v=0,G=null;try{G=bldGain(ct,k,T);}catch(e){}if(G&&!G.dorm)for(const q of G.res||[])if(q.v>0)v+=q.v;out.push({k,v,G});}
+  out.sort((a,b)=>b.v-a.v);const L=out.filter(o=>o.v>0).slice(0,3);if(!L.length)return '';
+  return `<section class="cx-best" aria-labelledby="cx-best-h"><h4 class="lbl-h" id="cx-best-h">Best here</h4><ul class="cx-best-l">${L.map(o=>{const B=BUILDINGS[o.k],gi={};for(const q of o.G.res||[])if(q.v>0)gi[q.r]=(gi[q.r]||0)+q.v;
+    return `<li>${bldIco(o.k,'b-ic-s')}<span class="cx-best-m"><b>${esc(B.n)}</b><span class="hint">${cxGainIco(gi,'Would make ')} a day here · ${cxCostIco(bCost(n,o.k),st)} · ${qbMs(n,o.k)?esc(fmtDur(qbMs(n,o.k))):cxHours(n,ct,o.k)+' h'}</span></span><button type="button" class="btn small-btn" data-act="cx-best" data-id="${esc(ct.id)}" data-k="${o.k}">${ct.prog.some(b=>b.s<=Date.now()&&b.d>Date.now())?'Add to queue':'Build'}</button></li>`;}).join('')}</ul></section>`;
+}
+function cxPickHTML(ct,n,st,T){
+  const free=Math.max(0,slotsOf(ct)-ct.done.length-ct.prog.length);
+  const sort=`<div class="cx-psort"><label for="cx-ps">Sort</label><select class="input cx-sel-s" id="cx-ps" data-act="cx-ps"><option value=""${!S.cxPs?' selected':''}>By kind</option><option value="gain"${S.cxPs==='gain'?' selected':''}>What it makes here</option><option value="time"${S.cxPs==='time'?' selected':''}>Quickest</option><option value="cost"${S.cxPs==='cost'?' selected':''}>Cheapest</option></select></div>`;
+  return cxDrawer('pick',`Build in ${esc(ct.nm)}`,free?`${free===1?'one empty block':free+' empty blocks'}`:'every block in use',`${cxBestHere(ct,n,st,T)}${sort}${catalog(ct,n,st)}`);
+}
+function cxMoreTab(ct,T,n,now,ok,mine){
+  const facts=ct.active?siteFacts(ct.c,T,ct.hi):[];
+  const tools=`<div class="row cx-foot cx-mtools"><button class="btn ghost" data-act="ct-map" data-c="${ct.c}">Show on the map</button>${cxPrvSeatBtn(ct,ok)}${c3Tools(ct,ok)}</div>${cxPrvSeatPanel(ct,ok)}${c3Panel(ct,ok)}`;
+  return `${tools}${facts.length||ct.rec?`<p class="city-tags cx-facts">${ct.rec?blkTiChip(ct.rec):''}${cxPrvChip(ct)}${facts.map(f=>`<span class="chip">${esc(f)}</span>`).join('')}</p>`:''}${ct.active?mpInfluenceHTML(ct,T):''}${cxReachLine(ct,n)}
+    ${ct.rec&&ct.fn?`<section class="cx-sec cx-msec"><h4 class="lbl-h">Crest</h4>${cxCrest(ct,ok&&mine)}</section>`:''}${ok&&ct.cap&&typeof staPane==='function'?`<section class="cx-sec cx-msec"><h4 class="lbl-h">Statues</h4>${staPane(ct,n,now)}</section>`:''}`;
+}
+/* one more word for the matters' pace, on the People tab and beside the councils' button */
+function cxPaceWords(fn){const k=cxPaceAt(cxPaceOf(fn),Date.now());return k<=1?'Each city brings a matter every one to three days.':`With ${cityList(fn).length} cities, each brings a matter about every ${Math.round(2*k)} days, so you hear of two or three a day.`;}
+
+/* the clicks */
+document.addEventListener('click',e=>{
+  const el=e.target.closest&&e.target.closest('[data-act]');if(!el||S.view!=='cities')return;const a=el.dataset.act,id=el.dataset.id;
+  if(a==='cx-view'){const v=el.dataset.v;S.cxv=v==='up'||v==='city'?v:'all';S.cityOpen=null;S.cxBp=null;S.tierPick=null;S.cityMsg='';cxvSave();render();cxvTop();if(S.cxv==='city')cxRailCenter();return;}
+  if(a==='cx-tip'){const k=el.dataset.k;S.cxTips=Object.assign({},S.cxTips,{[k]:!cxTipOn(k)});render();requestAnimationFrame(()=>{const b=document.querySelector(`[data-act="cx-tip"][data-k="${k}"]`);if(b)try{b.focus({preventScroll:true});}catch(x){}});return;}
+  if(a==='cx-bp'){const key=id+':'+el.dataset.k;S.cxBp=S.cxBp===key?null:key;S.cityOpen=null;S.cxMenu=null;S.confirmDemo=null;S.cityMsg='';S.cxRet=`[data-act="cx-bp"][data-id="${CSS.escape(id)}"][data-k="${CSS.escape(el.dataset.k)}"]`;render();cxDrwFocus();return;}
+  if(a==='cx-bpgo'){S.cxv='city';S.cxSel=id;S.cxTab='b';S.cityOpen=null;S.cxBp=id+':'+el.dataset.k;S.cxRailC=1;S.cxRet=null;cxvSave();render();cxvTop();cxRailCenter();cxDrwFocus();return;}
+  if(a==='cx-drw-x'){cxDrwClose();return;}
+  if(a==='cx-best'){startBuild(id,el.dataset.k);return;}
+  if(a==='cx-pick'){S.cityOpen=id;S.cxBp=null;S.cxMenu=null;S.cityMsg='';S.confirmDemo=null;S.cxRet=`[data-act="cx-pick"][data-id="${CSS.escape(id)}"]`;render();cxDrwFocus();return;}
+  if(a==='cx-ql'){S.bqOpen=!S.bqOpen;cxvSave();render();if(S.bqOpen)requestAnimationFrame(()=>{const b=document.querySelector('.cx-ql-b');if(b)try{b.focus({preventScroll:true});}catch(x){}});return;}
+  if(a==='cx-mt'){S.cxInboxOpen=!S.cxInboxOpen;render();if(S.cxInboxOpen)requestAnimationFrame(()=>{const d=document.getElementById('cx-inbox');if(d)d.scrollIntoView({block:'start',behavior:mfxRM()?'auto':'smooth'});});return;}
+  if(a==='cx-cf'){const v=el.dataset.v;S.cxCf=S.cxCf===v&&v!=='all'?'all':v;S.cxCards='cards';cxvSave();render();return;}
+  if(a==='cx-cards'){S.cxCards=el.dataset.v==='table'?'table':'cards';cxvSave();render();return;}
+  if(a==='cx-bv'){S.cxBv=el.dataset.v==='list'?'list':'tiles';S.cxBp=null;cxvSave();render();return;}
+  if(a==='cx-council'){S.cxCouncilAsk=true;render();requestAnimationFrame(()=>{const b=document.querySelector('[data-act="cx-council-yes"]');if(b)try{b.focus({preventScroll:true});}catch(x){}});return;}
+  if(a==='cx-council-no'){S.cxCouncilAsk=false;render();return;}
+  if(a==='cx-council-yes'){cxCouncilAll();return;}
+  if(a==='cx-uf'&&el.dataset.f==='k'){S.cxUpF=Object.assign({},S.cxUpF,{k:el.dataset.v});render();return;}
+  if(a==='cx-uf'&&el.dataset.f==='a'){S.cxUpF=Object.assign({},S.cxUpF,{a:!!el.checked});render();return;}
+  if(a==='cx-upsel'){S.cxUpSel=Object.assign({},S.cxUpSel,{[id]:!!el.checked});render();return;}
+  if(a==='cx-up-go'){const R=cxUpRows(S.nation,Date.now()).filter(r=>r.kind==='up'&&S.cxUpSel&&S.cxUpSel[r.id]&&!r.why).sort((x,y)=>x.tot-y.tot);cxUpBulk(R.map(r=>({id:r.ct.id,k:r.k})),'ordered');return;}
+  if(a==='cx-up-fill'){cxUpFill();return;}
+  if(a==='cx-qnext'){cxQNext(id);return;}
+});
+/* before the page's own handlers: the plans close the building's panel, and the opener is remembered for Esc */
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="ct-open"]');if(!el||S.view!=='cities')return;S.cxBp=null;S.cxRet=el.id?'#'+CSS.escape(el.id):`[data-act="ct-open"][data-id="${CSS.escape(el.dataset.id||'')}"]`;if(S.cityOpen!==el.dataset.id)cxDrwFocus();},true);
+document.addEventListener('change',e=>{const t=e.target;if(!t||S.view!=='cities'||!t.dataset)return;const a=t.dataset.act;
+  if(a==='cx-csort'){S.cxCsort=t.value;cxvSave();render();return;}
+  if(a==='cx-ps'){S.cxPs=t.value;render();return;}
+  if(a==='cx-sw'){const v=t.value;if(!v)return;S.cxSel=v;S.cityOpen=null;S.cxBp=null;S.cityMsg='';S.confirmDemo=null;S.c3Ren=null;S.c3Ab=null;S.cxRailC=1;cxvSave();render();cxRailCenter();requestAnimationFrame(()=>{const s=document.getElementById('cx-sw-s');if(s)try{s.focus({preventScroll:true});}catch(x){}});return;}
+  if(a==='cx-uf'&&(t.dataset.f==='c'||t.dataset.f==='s')){S.cxUpF=Object.assign({},S.cxUpF,{[t.dataset.f]:t.value});render();return;}
+});
+function cxDrwFocus(){requestAnimationFrame(()=>{const h=document.getElementById('cx-drw-h');if(h)try{h.focus({preventScroll:true});}catch(e){}});}
+function cxDrwClose(){
+  const ret=S.cxRet;S.cxBp=null;S.cityOpen=null;S.cxMenu=null;S.tierPick=null;S.cityMsg='';S.cxRet=null;render();
+  if(ret)requestAnimationFrame(()=>{let b=null;try{b=document.querySelector(ret);}catch(e){}if(b)try{b.focus({preventScroll:true});}catch(e){}});
+}
+/* the keys (cities only): F find, U upgrades, [ ] the city before and after, B build, 1-4 the tabs, Esc closes */
+document.addEventListener('keydown',e=>{
+  if(!S.nation||S.view!=='cities')return;
+  if(e.key==='Escape'&&(S.cxBp||S.cityOpen)&&!e.defaultPrevented&&!document.querySelector('.bld-mx-p,.qj-modal')){const t=e.target;if(t&&t.closest&&t.closest('#cx-drw input,#cx-drw textarea')&&t.value)return;e.preventDefault();cxDrwClose();return;}
+  if(e.key==='Escape'&&S.cxfOpen&&!(S.cxQ||S.cxF)){S.cxfOpen=false;cxfPaint();return;}
+  if(!edKeysFree(e)||e.shiftKey&&e.key!=='?')return;
+  const k=e.key.length===1?e.key.toLowerCase():e.key,v=S.cxvNow||S.cxv;
+  if(k==='f'){const i=document.getElementById('cxf-q');if(i){e.preventDefault();S.cxfOpen=true;try{i.focus();}catch(x){}cxfPaint();}return;}
+  if(k==='u'){e.preventDefault();S.cxv=v==='up'?'all':'up';S.cityOpen=null;S.cxBp=null;cxvSave();render();cxvTop();return;}
+  if(v!=='city')return;
+  if(k==='['||k===']'){e.preventDefault();cxStep(k===']'?1:-1);return;}
+  if(k==='b'){const b=document.getElementById('cx-build-b');if(b){e.preventDefault();b.click();}return;}
+  if(/^[1-4]$/.test(k)){const t=document.querySelector(`.cx-tabs [data-act="cx-tab"][data-k="${CXV_TABS[+k-1][0]}"]`);if(t){e.preventDefault();t.click();}return;}
+});
+/* the search opens under the field while it is in use, and closes on a click elsewhere */
+document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.id==='cxf-q'&&!S.cxfOpen){S.cxfOpen=true;cxfPaint();}});
+document.addEventListener('click',e=>{if(!S.cxfOpen||S.view!=='cities')return;const t=e.target;if(t&&t.closest&&t.closest('#cxf'))return;S.cxfOpen=false;cxfPaint();});
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='cxf-q'&&!S.cxfOpen)S.cxfOpen=true;},true);
+/* the name bar and the list stay below the game's own bar where that bar sticks at the top (a narrow window) */
+function cxTopSet(){const m=document.getElementById('main'),sd=document.querySelector('.side');if(!m)return;const v=S.view==='cities'&&typeof navNarrow==='function'&&navNarrow()&&sd&&getComputedStyle(sd).position==='sticky'?sd.offsetHeight:0;if(m.style.getPropertyValue('--cx-top')!==v+'px')m.style.setProperty('--cx-top',v+'px');}
+render=(f=>function(){const r=f.apply(this,arguments);try{cxTopSet();}catch(e){}return r;})(render);
+{let t=0;window.addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(()=>{try{cxTopSet();}catch(e){}},120);});}
+/* the game's search over a drawer: the drawer gives way (it is modal, and the search is drawn beneath it) */
+navQjOpen=(f=>function(){if(S.view==='cities'&&(S.cxBp||S.cityOpen)&&document.getElementById('cx-drw')){S.cxBp=null;S.cityOpen=null;S.cxMenu=null;render();}return f.apply(this,arguments);})(navQjOpen);
+/* the scenes on the cards are drawn once each, and again only when the card's size, the theme or the city changes */
+cxSkyDraw=(f=>function(cv,ct,T){
+  const w=cv.parentElement;if(!w)return;const sig=[w.clientWidth,w.clientHeight,getComputedStyle(document.documentElement).getPropertyValue('--sheet').trim(),ct.done.length,ct.prog.length,ct.active?1:0,Math.floor(Date.now()/600000)].join('|');
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  if(cv.closest('.cx-card')&&cv.dataset.sig===sig&&cv.width===Math.round(w.clientWidth*dpr))return;
+  const r=f.apply(this,arguments);cv.dataset.sig=sig;return r;
+})(cxSkyDraw);
+/* every key in one list: the Cities page's own */
+keysHTML=(f=>function(){const h=f.apply(this,arguments),K=s=>`<kbd>${s}</kbd>`,row=(k,t)=>`<tr><th scope="row">${k}</th><td>${t}</td></tr>`;
+  return h.replace('<table class="keys-t"><caption>A map',`<table class="keys-t"><caption>The Cities page</caption><tbody>${row(K('F'),'Find a building, a city or a colour')}${row(K('U'),'Upgrades in every city')}${row(K('[')+' '+K(']'),'The city before or after')}${row(K('B'),'Build in the open city')}${row(K('1')+'–'+K('4'),'Buildings, People, Defence, More')}${row(K('Esc'),'Close a building’s panel or the plans')}</tbody></table><table class="keys-t"><caption>A map`);})(keysHTML);
+
+
+/* Help > Cities and buildings: the page's three views, the keys, and the matters' pace */
+helpPage=(f=>function(n,body,secs){
+  try{
+    if(body&&typeof body.cities==='string'&&!/cx-help-v/.test(body.cities))
+      body.cities=body.cities.replace(/<p class="help-go">/,
+        `<p class="cx-help-v"><b>The Cities page.</b> With two or more cities it opens on <b>All cities</b>: one line of what needs you (matters, idle builders, empty blocks, cities with no mayor), the stockpile, the construction queue folded to one line, and your cities as cards, to sort and filter or to see as a table. A card opens its city: the list of cities stays beside it, the name bar and its four tabs (Buildings, People, Defence, More) stay at the top, and the buildings are tiles in their upgrade colours. A tile's button starts its next upgrade, or queues it while the city's upgrade crew is busy; the tile itself opens the building's panel with everything else. <b>Build…</b> opens the plans, the best three for the city first. The gold <b>↑</b> block beside the search opens <b>Upgrades</b>: every building in every city that can take its next upgrade or a retool, to start one by one, choose several at once, or fill the queue with the cheapest in each city. Keys: <b>F</b> find, <b>U</b> upgrades, <b>[</b> and <b>]</b> the city before and after, <b>B</b> build, <b>1</b> to <b>4</b> the tabs, <b>Esc</b> closes a panel. The page remembers the city and tab you had open.</p><p class="cx-help-m"><b>Matters with many cities.</b> A city brings a matter every one to three days. Past five cities each city's matters come further apart, in step with how many cities you hold, so a nation hears of about two or three a day however large it grows. <b>Let the councils decide all</b>, on the matters waiting, gives each the answer that costs nothing, as its council would after two days.</p><p class="help-go">`);
+  }catch(e){}
+  return f.apply(this,arguments);
+})(helpPage);
+for(const [k,v] of Object.entries({'Needs you':'À faire','Nothing needs you':'Rien à faire','Idle builders':'Bâtisseurs inactifs','Empty blocks':'Blocs vides','No mayor':'Sans maire','Queue full':'File pleine','Found a city':'Fonder une ville','Your cities':'Vos villes','Cards':'Cartes','Table':'Tableau','All':'Toutes','Upgrades':'Améliorations','Tiles':'Tuiles','List':'Liste','Build…':'Construire…','Best here':'Le mieux ici','Sort':'Trier','By kind':'Par type','Quickest':'Le plus rapide','Cheapest':'Le moins cher','More':'Plus','Let the councils decide':'Laisser décider les conseils','Not now':'Pas maintenant','What they give you':'Ce qu’ils vous apportent','Makes a day':'Produit par jour','Matter':'Affaire','None waiting':'Aucune en attente','Upgrade crew':'Équipe des améliorations','Masons':'Maçons','Builders':'Bâtisseurs','Retools':'Rééquipements','City':'Ville','All cities':'Toutes les villes','Cheapest first':'Le moins cher d’abord','Quickest first':'Le plus rapide d’abord','Lowest colour first':'Couleur la plus basse d’abord','By city':'Par ville','Only what I can afford':'Seulement ce que je peux payer','← All cities':'← Toutes les villes'}))if(typeof FR_UI==='object'&&!(k in FR_UI))FR_UI[k]=v;
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.CXV=()=>({CXV_KEY,CXV_TABS,cxvInit,cxvLand,cxvSave,cxvPrefs,cxUpRows,cxUpPage,cxUpBulk,cxUpFill,cxQNext,cxTile,cxGlance,cxBestHere,cxCouncilAll,cxNeedsLine,cxQLine,cxStockSlim,cxCostIco,cxGainSum,cxPaceK,cxPaceOf,cxPaceAt,cxPaceClean,cxPaceWords,CX_PACE_N});}catch(e){}
 /* ───────── the desk, caught up once (Nation page speed, 30 Nov 2026) ─────────
    syncInbox brings the desk up to now: it copies the nation and draws each edict due since its clock, asking every
    edict in the game whether it may come. Nothing kept the answer, so a page asked for it three times as it was drawn

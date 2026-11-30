@@ -16,13 +16,13 @@ const city=()=>A.evaluate(id=>{const T=G.territory();return G.CX.cityState(T).al
 await set(()=>{const c=n.cities[0];c.b=[{k:'farm',s:t-2*864e5,d:t-864e5,a:1}];n.stock={food:390,timber:390,iron:390,oil:390,goods:390};n.stockAt=t;});
 await nav(A,'cities');
 check('the page lists the cities beside one open city',await A.locator('.cx-list .cx-item').count()>=2&&await A.locator(`#city-${cid}.cx-detail`).count()===1);
-check('the stockpile is one slim row',await A.locator('.cx-stock .cx-stk').count()===5);
-check('the city opens in five tabs',await A.locator(`#city-${cid} .cx-tabs .stab`).count()===5);
+check('the stockpile is one slim row',await A.locator('.cx-ss .cx-ss-r').count()===5);
+check('the city opens in four tabs',(await A.locator(`#city-${cid} .cx-tabs .stab`).allTextContents()).map(t=>t.replace(/\d|!/g,'').trim()).join()==='Buildings,People,Defence,More');
 
 /* the city's crest: its own coat of arms, saved in the city's record, shown in the header, the list and the map panel */
 check('a city shows a default crest in its header and the list',await A.locator(`#city-${cid} .cc-h svg`).count()===1&&await A.locator('.cx-list .cc-s svg').count()>=1);
-await A.click(`#city-${cid} .cx-tabs .stab:has-text("Crest")`);
-check('the Crest tab offers shields, divisions and tinctures',await A.locator('#cc-d-quarterly').count()===1&&await A.locator('#cc-t0-gules').count()===1);
+await A.click(`#city-${cid} .cx-tabs [data-act="cx-tab"][data-k="more"]`);
+check('the More tab’s crest offers shields, divisions and tinctures',await A.locator('#cc-d-quarterly').count()===1&&await A.locator('#cc-t0-gules').count()===1);
 check('without a crest of its own the record has no cr',!(await rec()).cr);
 await A.click('#cc-d-quarterly');await A.click('#cc-t0-gules');await A.click('#cc-t1-or');
 const cr=(await rec()).cr;
@@ -35,8 +35,10 @@ check('Back to the default removes the crest',!(await rec()).cr);
 await A.click('#cc-d-pale');
 await A.screenshot({path:OUT+'/city-crest.png',fullPage:false});
 await saved();
-await A.click(`#city-${cid} .cx-tabs .stab:has-text("Buildings")`);
-check('what needs the player is listed',/no mayor/.test(await text(A,'.cx-todo')));
+await A.click(`#city-${cid} .cx-tabs [data-act="cx-tab"][data-k="b"]`);
+check('the city at a glance: what it makes, its blocks and its crews',/Makes a day/i.test(await text(A,`#city-${cid} .cx-gl`))&&/Builders/.test(await text(A,`#city-${cid} .cx-gl`)));
+check('its farm is a tile with its one action',await A.locator(`#bld-${cid}-farm.cx-tile [data-act="cx-up"]`).count()===1);
+await A.click('[data-act="cx-bv"][data-v="list"]');
 await A.screenshot({path:OUT+'/cities-plus-desktop.png',fullPage:true});
 
 /* building upgrades: five coloured blocks, grey to gold */
@@ -109,6 +111,7 @@ await A.click('[data-act="cx-cat"][data-k="soc"]');
 check('a category filter shows only that category',await A.locator(`#city-${cid} .opt .bld-tag`).count()>0&&(await A.locator(`#city-${cid} .opt .bld-tag`).allTextContents()).every(t=>t==='Society'));
 await A.click('[data-act="cx-cat"][data-k="all"]');
 await A.click(`[data-act="ct-build"][data-k="sawmill"]`);await A.click(`[data-act="ct-build"][data-k="market"]`);await A.click(`[data-act="ct-build"][data-k="theatre"]`);
+await A.keyboard.press('Escape');await sleep(200);
 await A.click(`#city-${cid} [data-act="cx-tab"][data-k="b"]`);
 check('the queue offers to move a waiting building up',await A.locator(`[data-act="cx-qup"][data-k="theatre"]`).count()===1);
 await A.click(`[data-act="cx-qup"][data-k="theatre"]`);
@@ -125,7 +128,7 @@ check('and so does a reload',!!c1.my&&c1.wl===1&&c1.b.find(b=>b.k==='farm').ug==
 
 /* the phone */
 const P=await player('cities phone',{vp:{width:390,height:844}});await open(P);await found(P,'Pocketia');await nav(P,'cities');
-check('on a phone the list becomes a row of tabs',await P.evaluate(()=>getComputedStyle(document.querySelector('.cx-list')).flexDirection==='row'));
+check('on a phone the list of cities gives way to the city itself',await P.evaluate(()=>getComputedStyle(document.querySelector('.cx-list')).display==='none'&&!!document.querySelector('.cx-bar .cx-tabs')));
 check('without the page scrolling sideways',await P.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
 await P.screenshot({path:OUT+'/cities-plus-phone.png',fullPage:true});
 await finish();

@@ -45,7 +45,7 @@ async function until(f, ms = 6000) { const t = Date.now(); for (;;) { let v; try
 const edit = fn => page.evaluate(src => { const G = window.__game, n = G.clone(G.S.nation); (0, eval)('(' + src + ')')(n, Date.now(), G); G.commit(n); G.render(); }, fn.toString());
 const go = async v => { await page.evaluate(v => { location.hash = '#' + v; }, v); await until(() => page.evaluate(v => window.__game.S.view === v, v)); await sleep(300); };
 const txt = sel => page.evaluate(sel => { const e = document.querySelector(sel); return e ? e.textContent.replace(/\s+/g, ' ').trim() : null; }, sel);
-const tab = async k => { await page.click(k === 'build' ? '.cx-tabs [data-act="ct-open"]' : `.cx-tabs [data-act="cx-tab"][data-k="${k}"]`); await sleep(300); };
+const tab = async k => { await page.click(k === 'build' ? '#cx-build-b' : `.cx-tabs [data-act="cx-tab"][data-k="${k}"]`); await sleep(300); };
 const D = 864e5;
 
 try {
@@ -93,7 +93,19 @@ try {
   check('the city card opens with a skyline drawn on a canvas', !!sky && sky.w > 100 && sky.colours > 8, JSON.stringify(sky));
   check('the skyline is decoration only', await page.evaluate(() => document.querySelector('.cx-sky').getAttribute('aria-hidden') === 'true'));
 
-  /* the building rows */
+  /* the tiles (the redesign of 30 November 2026): each building in its colours with its one action; a tile opens its
+     panel in a drawer, Escape closes it and the focus goes back to the tile; empty blocks are "+ Build" */
+  const tile = `#bld-${cid}-farm.cx-tile`;
+  check('a building is a tile with its upgrade colours and its one action', await page.locator(`${tile} .ugb i.on`).count() === 2 && await page.locator(`${tile} [data-act="cx-up"]`).count() === 1 && /Next: blue/.test(await txt(`${tile} .cx-ts`)), await txt(tile));
+  check('the harbour going up is a tile with its bar', await page.locator(`#bld-${cid}-harbour.cx-tile.wip .cx-tbar i[data-live="buildbar"]`).count() === 1);
+  check('the empty blocks are "+ Build" tiles that open the plans', await page.locator(`#city-${cid} .cx-tile-e [data-act="cx-pick"]`).count() >= 1);
+  await page.click(`${tile} [data-act="cx-bp"]`); await sleep(300);
+  check('a tile opens the building’s panel in a drawer, focused', await page.locator(`#cx-drw #bp-${cid}-farm [data-act="cx-up"]`).isVisible() && await page.evaluate(() => document.activeElement?.id === 'cx-drw-h'));
+  await page.keyboard.press('Escape'); await sleep(250);
+  check('Escape closes the panel and goes back to the tile', await page.locator('#cx-drw').count() === 0 && await page.evaluate(() => document.activeElement?.dataset.act === 'cx-bp'));
+  await page.click('[data-act="cx-bv"][data-v="list"]'); await sleep(300);
+
+  /* the building rows (the List view) */
   const farm = `#city-${cid} .blds li.bld:has([data-act="cx-menu"][data-k="farm"])`;
   check('a building row has an icon, its kind and its gain a day first', await page.locator(`${farm} .b-ic svg`).count() === 1 && /^Production$/.test(await txt(`${farm} .bld-tag`)) && /^\+[\d.]+ food a day/.test(await txt(`${farm} .bld-lead`)), await txt(`${farm} .bld-lead`));
   check('the rest of what it does waits under Details', await page.locator(`${farm} details.bld-more`).count() === 1 && !(await page.locator(`${farm} details.bld-more`).evaluate(d => d.open)) && /Here: \+[\d.]+ food a day \(/.test(await txt(`${farm} .bld-mb`)));
@@ -110,9 +122,11 @@ try {
   await page.click('[data-act="ct-demo-no"]');
   check('Keep leaves the farm standing', await page.evaluate(() => window.__game.S.nation.cities[0].b.some(b => b.k === 'farm')));
   await page.screenshot({ path: path.join(OUT, 'city-page-buildings.png'), fullPage: true });
+  await page.click('[data-act="cx-bv"][data-v="tiles"]'); await sleep(300);
 
-  /* the Build tab */
+  /* the plans, in a drawer */
   await tab('build');
+  check('Build… opens the plans in a drawer', await page.locator('#cx-drw.cx-drw-pick .cat-wrap').isVisible());
   check('the Build tab groups the plans: ready, short, coming later, built already', await page.locator('#cat-ready').count() + await page.locator('#cat-cost').count() >= 1 && await page.locator('details#cat-later').count() === 1 && await page.locator('details#cat-have').count() === 1);
   check('coming later and built already start folded', await page.evaluate(() => !document.querySelector('#cat-later').open && !document.querySelector('#cat-have').open));
   check('what is built here is filed under built already', await page.locator('#cat-have [data-act="ct-build"][data-k="farm"]').count() === 1 && /Built here/.test(await txt('#cat-have #bk-farm')));
@@ -126,6 +140,8 @@ try {
   await page.evaluate(k => window.__game.CP2().qjBuilding(k), lk); await until(() => page.evaluate(() => window.__game.S.view === 'cities'));
   check('a jump from search to a locked building opens Coming later on it', await until(() => page.evaluate(k => { const e = document.getElementById('bk-' + k); return !!e && e.closest('details').open && e.getBoundingClientRect().height > 0; }, lk)), lk);
   await page.screenshot({ path: path.join(OUT, 'city-page-build.png'), fullPage: true });
+  await page.keyboard.press('Escape'); await sleep(250);
+  check('Escape closes the plans', await page.locator('#cx-drw').count() === 0);
 
   /* two more cities on land around the capital */
   await edit((n, now, G) => {
@@ -143,8 +159,12 @@ try {
   check('the test nation now holds three cities', names.length === 3, JSON.stringify(names));
 
   /* every city at a glance */
-  check('with two or more cities the page shows them all at a glance', await page.locator('#cx-ovw table tbody tr').count() === 3);
-  check('an idle city is marked in the list and the table', await page.locator('.cx-list .cx-item.idle').count() >= 1 && /Builders idle/.test(await txt('.cx-list .cx-item.idle')) && await page.locator('#cx-ovw tr.idle').count() >= 1);
+  check('an idle city is marked in the list beside the city', await page.locator('.cx-list .cx-item.idle').count() >= 1 && /Builders idle/.test(await txt('.cx-list .cx-item.idle')));
+  await page.click('.cx-rh [data-act="cx-view"][data-v="all"]'); await sleep(300);
+  check('with two or more cities, All cities shows them as cards with their scenes', await page.locator('.cx-cards .cx-card:not(.cx-card-add)').count() === 3 && await page.locator('.cx-card canvas[data-cx-sky]').count() === 3);
+  await page.click('[data-act="cx-cards"][data-v="table"]'); await sleep(300);
+  check('and as a table, one click away', await page.locator('#cx-ovw table tbody tr').count() === 3);
+  check('an idle city is marked in the table', await page.locator('#cx-ovw tr.idle').count() >= 1);
   await page.click('[data-act="cx-sort"][data-k="pop"]');
   const pops = await page.evaluate(() => [...document.querySelectorAll('#cx-ovw tbody tr')].map(r => r.querySelector('.cx-ov-go b').textContent));
   check('sorting by people puts the largest first', pops[0] === names[0] && await page.locator('th[aria-sort="descending"] [data-k="pop"]').count() === 1, JSON.stringify(pops));
@@ -159,10 +179,15 @@ try {
     return it && { n: it.querySelectorAll('.cx-blks i.upg').length, ring: b ? b.firstElementChild.className : '', line: (it.querySelector('.cx-it-up') || {}).textContent, bar: !!it.querySelector('.cx-it-ubar i[data-live="buildbar"]'), st: [...it.querySelectorAll('.cx-it-b:not(.cx-it-up)')].map(e => e.textContent).join(' ') }; });
   check('an upgrade under way marks its block in the list, in the colour being fitted', !!upCard && upCard.n === 1 && upCard.ring === 'ugb-blue', JSON.stringify(upCard));
   check('and the card says which building, which upgrade and how long', !!upCard && /^Farm Estates · blue upgrade · 1 h (29|30) min$/.test((upCard.line || '').replace(/\s+/g, ' ').trim()) && upCard.bar && !/Every block in use/.test(upCard.st), JSON.stringify(upCard));
+  check('the glance strip names the upgrade crew’s work', /Farm Estates · blue upgrade/.test(await txt('#city-c1 .cx-gl') || ''), await txt('#city-c1 .cx-gl'));
+  await page.click('.cx-rh [data-act="cx-view"][data-v="all"]'); await sleep(300);
   const upRow = await txt('#cx-ovw tr:has([data-id="c1"]) .cx-ov-bld');
   check('the table of cities says it too', /Farm Estates · blue upgrade · 1 h (29|30) min/.test(upRow || '') && await page.locator('#cx-ovw tr:has([data-id="c1"]) .cx-blks i.upg').count() === 1, upRow);
   await page.screenshot({ path: path.join(OUT, 'city-page-upgrade.png') });
   await edit(n => { delete n.cities.find(c => c.id === 'c1').b[0].uu; });
+  await page.click('[data-act="cx-cards"][data-v="cards"]'); await sleep(200);
+  await page.click('.cx-card[data-act="cx-sel"][data-id="c1"]'); await sleep(300);
+  check('a card opens its city', await page.evaluate(() => window.__game.S.cxSel === 'c1' && window.__game.S.cxvNow === 'city') && await page.locator('#city-c1.cx-detail').count() === 1);
 
   /* People: the gauge, the reasons as bars, the mayor's face and letter, the candidates' faces */
   await tab('ppl');
@@ -181,12 +206,16 @@ try {
 
   /* the phone: the pager, a swipe, no sideways scroll, the compact stockpile */
   await page.setViewportSize({ width: 390, height: 844 }); await sleep(500);
-  await page.click(`.cx-list [data-act="cx-sel"][data-id="${cid}"]`); await sleep(300);
-  check('on a phone the card has a pager', await page.locator('.cx-pager').isVisible() && /1 of 3/.test(await txt('.cx-pg-n')));
-  await tab('build');
-  await page.click('[data-act="cx-step"][data-d="1"]'); await sleep(300);
-  const s1 = await page.evaluate(() => ({ sel: window.__game.S.cxSel, open: window.__game.S.cityOpen }));
-  check('the pager moves to the next city and keeps the Build tab', s1.sel === ids[1] && s1.open === s1.sel, JSON.stringify({ s1, ids }));
+  check('on a phone the list gives way to a switcher with every city', !(await page.locator('.cx-list').isVisible()) && await page.locator('#cx-sw-s').isVisible() && await page.locator('#cx-sw-s option').count() === 3);
+  await page.selectOption('#cx-sw-s', cid); await sleep(300);
+  check('choosing a city in the switcher opens it', await page.evaluate(id => window.__game.S.cxSel === id, cid));
+  await tab('def');
+  await page.click('.cx-sw [data-act="cx-step"][data-d="1"]'); await sleep(300);
+  const s1 = await page.evaluate(() => ({ sel: window.__game.S.cxSel, tab: window.__game.S.cxTab }));
+  check('› moves to the next city and keeps the tab', s1.sel === ids[1] && s1.tab === 'def', JSON.stringify({ s1, ids }));
+  await tab('b'); await tab('build');
+  check('on a phone the plans are a sheet from the bottom', await page.evaluate(() => { const d = document.getElementById('cx-drw'), r = d && d.getBoundingClientRect(); return !!r && Math.abs(r.bottom - innerHeight) < 2 && r.left === 0 && Math.abs(r.width - document.documentElement.clientWidth) < 2; }));
+  await page.keyboard.press('Escape'); await sleep(250);
   const swipe = (x0, x1) => page.evaluate(([x0, x1]) => { const el = document.querySelector('#cx-main .city-h'), r = el.getBoundingClientRect(), y = r.top + 10;
     const t = x => new Touch({ identifier: 1, target: el, clientX: x, clientY: y }); el.dispatchEvent(new TouchEvent('touchstart', { touches: [t(x0)], changedTouches: [t(x0)], bubbles: true })); el.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: [t(x1)], bubbles: true })); }, [x0, x1]);
   await swipe(300, 120); await sleep(300);
@@ -195,7 +224,7 @@ try {
   await swipe(120, 300); await sleep(300);
   check('and one to the right goes back', await page.evaluate(() => window.__game.S.cxSel) === s1.sel);
   check('without the page scrolling sideways', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
-  check('the stockpile is five compact tiles, names hidden', await page.locator('.cx-stock .cx-stk').count() === 5 && await page.evaluate(() => getComputedStyle(document.querySelector('.cx-stk-n')).display === 'none'));
+  check('the stockpile is one slim line of five, the rates hidden', await page.locator('.cx-ss .cx-ss-r').count() === 5 && await page.evaluate(() => getComputedStyle(document.querySelector('.cx-ss-r small')).display === 'none'));
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: path.join(OUT, 'city-page-phone.png'), fullPage: true });
 
@@ -205,9 +234,10 @@ try {
     const free = (n.claims || []).map(e => e.c).filter(c => !used.has(c)).slice(0, 12);
     free.forEach((c, i) => n.cities.push({ id: 'm' + i, c, nm: 'Manyford ' + (i + 1), t: now - 2 * d, b: [] })); });
   await sleep(500);
-  await page.click(`.cx-list [data-act="cx-sel"][data-id="${cid}"]`); await sleep(300); await tab('build');
-  /* down the long Build tab, where the list is pinned beside the card */
-  await page.evaluate(() => window.scrollTo(0, document.querySelector('.cx-wrap').getBoundingClientRect().top + scrollY + 600)); await sleep(300);
+  await page.click(`.cx-list [data-act="cx-sel"][data-id="${cid}"]`); await sleep(300); await tab('ppl');
+  /* down the People tab in a low window, where the list is pinned beside the card */
+  await page.setViewportSize({ width: 1280, height: 640 }); await sleep(300);
+  await page.evaluate(() => window.scrollTo(0, document.querySelector('.cx-wrap').getBoundingClientRect().top + scrollY + 120)); await sleep(300);
   const lst = () => page.evaluate(() => { const l = document.querySelector('.cx-list'), r = l.getBoundingClientRect(), last = l.lastElementChild.getBoundingClientRect();
     return { n: l.querySelectorAll('.cx-item:not(.cx-add)').length, ov: getComputedStyle(l).overflowY, sh: l.scrollHeight, ch: l.clientHeight, top: l.scrollTop, rt: r.top, bottom: r.bottom, lastIn: last.top >= r.top - 1 && last.bottom <= r.bottom + 1, vh: innerHeight, y: scrollY,
       squeezed: [...l.querySelectorAll('.cx-item')].filter(e => e.scrollHeight > e.clientHeight + 1).length }; });
