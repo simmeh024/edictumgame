@@ -62,12 +62,12 @@ test('each piece is drawn and put in its place', () => {
   for (const w of ["CZ_SHIELDS.icicle='Icicle';CZ_SH_SHOP.icicle='sh-icicle';", "czShieldPath=(f=>function(s){return s==='icicle'?WP_ICE:", "if(k!=='reindeer')return f.apply(this,arguments);",
     "if(e!=='e-reindeer')return f.apply(this,arguments);", "FG_EU.add('e-reindeer');", "FG_PAT.aurora=", "PATTERNS.aurora=['Northern Lights',3];FG_PU.aurora='fp-aurora';",
     "CZ_FR['f-hoarfrost']=[16,16,268];", "if(fr!=='f-hoarfrost')return", "if(p!=='p-fairisle')return", "SHOP_PIN['pn-icepalace']=", "if(pin!=='pn-icepalace')return;",
-    "if(s!=='s-thaw')return", "CTG_TE.push('te-snow');MLK_TE.push('te-snow');", "if(te!=='te-snow')return", "CTG_TB.push('tb-sledge');", "if(tb!=='tb-sledge')return",
+    "if(s!=='s-thaw')return", "CTG_TE.push('te-snow');", "if(te!=='te-snow')return", "CTG_TB.push('tb-sledge');", "if(tb!=='tb-sledge')return",
     "LP_X['lp-i-frost']=", "if(ls!=='ls-w-crystal'||!n)return", "LS_HEX['ls-w-crystal']=", "if(lm!=='lm-sleigh')return", "CU_PATS.crystal='Ice Crystals';CU_LOCK.pat.crystal='cn-crystal';",
     "if(pat!=='crystal')return", "PT_SHOP.w27='rp-ushanka';PT_SHOP.x19='rp-scarf';", "if(L.w!==27&&L.x!==19)return f.apply(this,arguments);"])
     assert.ok(sec.includes(w), w);
   for (const w of ["case 'ps-snowglobe':outline=", "else if(te==='te-snow'){", "else if(tb==='tb-sledge')b+=", '.hero.cd-frozenlake{', '.shop-cm.cd-frozenlake{', ':root[data-accent="glacier"]{',
-    '.cz-asw[data-a="glacier"]{', '.stamp.cz-s-thaw{', '.dm-wax.ls-w-crystal{', '.shop-cd[data-p="winterpack"]{', "s==='icicle'?unlockHow('sh-icicle'):"])
+    '.cz-asw[data-a="glacier"]{', '.stamp.cz-s-thaw{', '.dm-wax.ls-w-crystal{', '.shop-cd[data-p="winterpack"]{', "'te-fret','te-gilt','te-snow'];", "s==='icicle'?unlockHow('sh-icicle'):"])
     assert.ok(src.includes(w), w);
   /* the portraits' new rows: the hat after the Paper Crown (26), the scarf after Freckles (18) */
   assert.ok(sec.includes("PT_ROW_BY.w[2].length===27)PT_ROW_BY.w[2].push('Ushanka');") && sec.includes("PT_ROW_BY.x[2].length===19)PT_ROW_BY.x[2].push('Knitted scarf');"));

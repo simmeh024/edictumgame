@@ -80777,7 +80777,7 @@ czShow=(f=>function(id){const u=czU(id);
    the map leads with "How it looks on <nation>": the player's own land round the capital as it is now, then in each hex
    background of the pack (the one chosen first), each to be tried on the map itself (CTG.try). Closing it returns to
    the map where it was, the focus on the piece it was opened from. */
-const MLK={id:''},MLK_TE=['te-hatch','te-stipple','te-wash','te-grid','te-fret','te-gilt'];
+const MLK={id:''},MLK_TE=['te-hatch','te-stipple','te-wash','te-grid','te-fret','te-gilt','te-snow'];
 const mlkPack=p=>(SHOP_FROM[p]||'the Shop').replace(/^the /,'');
 /* the colour the player chose for the map, by name, while they may wear it ('' while it comes from the flag) */
 function mlkMcName(n){const c=safeColor(n&&n.mapc,'');if(!c||nationColor(n)!==c)return '';return MAP_COLORS[c]||(tutMapcOf(c)||{}).mapcN||(CTG_MC[c]||[])[1]||mcGiftName(c)||'';}
@@ -105308,7 +105308,7 @@ czStampArt=(f=>function(s,n){
 /* ── Fresh Snowfall, the land on the map: the land a little paler, two drifts lying in every hex (the same two in the
    same hex every time, a shadow under each), and flakes when the map is close ── */
 const WP_SNOW=[[[-.3,-.28,.46,.24],[.34,.3,.32,.17]],[[.22,-.34,.42,.22],[-.32,.26,.36,.19]],[[-.05,-.05,.5,.26],[.4,.42,.22,.12]]],WP_FLAKE=[[-.55,.05],[.5,-.1],[-.1,.52],[.15,-.58],[.58,.48],[-.48,-.5]];
-CTG_TE.push('te-snow');MLK_TE.push('te-snow');
+CTG_TE.push('te-snow');
 ctgFinish=(f=>function(g,M,o,cells,te,col){
   if(te!=='te-snow')return f.apply(this,arguments);
   const R=HEX_R;g.beginPath();for(const i of cells)hexFill(g,i,R+0.4);g.clip();
