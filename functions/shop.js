@@ -73,6 +73,9 @@ import { MAIL_IN_PATH, mailInHook } from './mail-in.js';
 import { CATALOGUE, PRODUCTS, CLUB, GIFTABLE, GRANTABLE, REQUIRED, FOUNDER_CUTOFF, FOUNDER_DAYS, RENEWING, FOUNDER_GIFT, CLUB_IDS, SEALS, BASKET, BASKET_MAX, BASKETABLE, clubReleased, sealHeld, sealBest, SEAL_V, saleKey, saleDiscount, verifySignature, txFacts, txUnits, subFacts, adjFacts, entitlement, pickPeriod } from './shop-core.js';
 /* the version of what each product grants (the catalogue's grantsV): an account settled under an older one is settled again */
 const P0until = p => { const u = CATALOGUE.products[p] && CATALOGUE.products[p].until; const t = u ? Date.parse(u) : NaN; return isFinite(t) ? t : 0; };
+/* a product sold from a day on (the catalogue's from, as the Winter Pack from 1 December): no checkout opens before it */
+const P0from = p => { const u = CATALOGUE.products[p] && CATALOGUE.products[p].from; const t = u ? Date.parse(u) : NaN; return isFinite(t) ? t : 0; };
+const fromDay = p => new Date(P0from(p)).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 /* the gifts and takings back of packs that the player's letters keep (shopGrant n, shop agl) */
 const GRANT_NOTES = 20;
 const grantNotes = v => (Array.isArray(v) ? v : []).filter(x => x && GRANTABLE.includes(x.p) && Number(x.t) > 0).map(x => ({ p: x.p, on: x.on === true, t: Number(x.t) })).slice(-GRANT_NOTES);
@@ -369,6 +372,7 @@ async function checkout(cfg, who, d) {
   if (to && !GIFTABLE.includes(product)) throw new HttpsError('invalid-argument', 'That cannot be given as a gift.');
   /* a product sold for a while (the catalogue's until), as the Black Friday Pack: no checkout opens after its end */
   if (product !== 'founder' && P0until(product) && clock(cfg) >= P0until(product)) refuse('sale_ended', `${CATALOGUE.products[product].name} is no longer on sale.`);
+  if (P0from(product) && clock(cfg) < P0from(product)) refuse('not_yet', `${CATALOGUE.products[product].name} goes on sale on ${fromDay(product)}.`);
   if (product === 'founder' && clock(cfg) >= FOUNDER_CUTOFF) refuse('sale_ended', 'The Founder’s Package is no longer on sale. The sale ended on 1 February 2027 at 23:59:59 UTC.');
   await db.runTransaction(tx => eligibility(tx, who));
   if (to) await giftCheck(uid, to, product, clock(cfg));
@@ -420,6 +424,7 @@ async function basket(cfg, who, d) {
     if (!BASKETABLE.includes(p)) refuse('basket_alone', `${name(p)} is bought on its own, not in a basket.`);
     if (!cfg.prices[p]) refuse('not_on_sale', `${name(p)} is not on sale yet. Take it out of your basket.`);
     if (p !== 'founder' && P0until(p) && now >= P0until(p)) refuse('sale_ended', `${name(p)} is no longer on sale. Take it out of your basket.`);
+    if (P0from(p) && now < P0from(p)) refuse('not_yet', `${name(p)} goes on sale on ${fromDay(p)}. Take it out of your basket.`);
     if (p === 'founder' && now >= FOUNDER_CUTOFF) refuse('sale_ended', 'The Founder’s Package is no longer on sale. The sale ended on 1 February 2027 at 23:59:59 UTC.');
   }
   /* the Founder's Package includes the Card Pack: both in one basket would pay for the card pack twice */

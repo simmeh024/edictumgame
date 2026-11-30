@@ -8741,6 +8741,41 @@ span.nw-tag{cursor:default}
 .shop-maya-pt{display:flex;flex-wrap:wrap;gap:12px 18px;justify-content:center;align-items:flex-end}.shop-maya-pt figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:13px;max-width:150px}
 .shop-maya-pt .cv-med{width:116px;height:116px}.shop-maya-pt figure.big .cv-med{width:164px;height:164px}
 .shop-maya-land .ctg-land{width:100%;max-width:420px;height:auto;display:block;margin:0 auto}
+/* the Winter Pack (1–30 December 2026): night blue and frost for its card and drawer; the Frozen Lake card (its scene is
+   --wp-lake, set by the game), Glacier Blue, the Until the Thaw stamp, the Ice Crystal seal and the Sleigh Post stamp */
+.shop-cd[data-p="winterpack"]{background:radial-gradient(120% 80% at 85% 0%,#28507a 0,transparent 60%),linear-gradient(165deg,#13294a,#08142a);color:#eaf3f8;border-color:#9fc7dc;box-shadow:inset 0 0 0 3px #0a1830,inset 0 0 0 4px rgba(159,199,220,.55)}
+.shop-cd[data-p="winterpack"] .shop-cd-p,.shop-cd[data-p="winterpack"] .shop-cd-own{color:#cfe0ea}.shop-cd[data-p="winterpack"] .shop-cd-v{background:#0f2440}
+.shop-cd[data-p="winterpack"] .shop-tag{background:#0b1d36;color:#dcedf6;border-color:#9fc7dc}.shop-cd[data-p="winterpack"] .shop-heart{color:#cfe0ea}
+.shop-winterpack{position:relative;overflow:hidden;background:radial-gradient(110% 60% at 85% 0%,#28507a 0,transparent 60%),linear-gradient(165deg,#13294a,#08142a);color:#eaf3f8;border-color:#9fc7dc}
+.shop-winterpack .eyebrow,.shop-winterpack .shop-price span{color:#9fd2ea}.shop-winterpack .linkish,.shop-winterpack .shop-gift p,.shop-winterpack .shop-owned,.shop-winterpack .shop-price,.shop-winterpack .shop-deadline{color:#cfe9f6}
+.shop-winterpack .eyebrow{padding-right:70px}.shop-winterpack .hint,.shop-winterpack .shop-list{color:#cfe0ea}
+.shop-wp-band{position:absolute;top:14px;right:-38px;transform:rotate(35deg);margin:0;padding:3px 44px;background:#dcedf6;color:#13294a;font:700 11px/1.3 var(--f-mono);letter-spacing:.2em;text-transform:uppercase}
+.shop-wp-box{background:rgba(220,237,246,.06);border-color:rgba(159,199,220,.4)}.shop-wp-box .shop-pv-l,.shop-winterpack .shop-pt .shop-pv-l,.shop-winterpack .shop-pt figcaption{color:#cfe0ea}
+.shop-winterpack .shop-pt{background:rgba(220,237,246,.06);border-color:rgba(159,199,220,.4)}
+.shop-wp-pv{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px;margin:14px 0;padding:14px;border:1px dashed rgba(159,199,220,.55);border-radius:6px}
+.shop-wp-pv figure{margin:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;text-align:center;font-size:13px;color:#cfe0ea;min-width:0}
+.shop-wp-pv figure.wide{grid-column:span 2}.shop-wp-pv>figure>svg{display:block;height:110px;width:auto;max-width:100%}.shop-wp-pv .shop-or-pin{color:#e3eef5}
+.shop-wp-fr{display:block;width:min(230px,100%)}.shop-wp-paper{display:block;background:#f3efe4;border-radius:6px;padding:6px 8px;color:#2c6f96}.shop-wp-paper svg{display:block;height:62px;width:auto}
+.shop-winterpack .btn.ghost{color:#eaf3f8;border-color:#9fc7dc;background:transparent}.shop-winterpack .btn.ghost:hover{background:rgba(220,237,246,.1)}
+.shop-wp-land{display:block;background:#eef3f6;border-radius:6px;padding:4px;--sheet:#eef3f6;--land:#e6ddc6;--sea:#c9dbe7;--ink:#1d2b39}.shop-wp-land svg{height:104px}
+.shop-wp-pv .cz-asw{width:44px;height:44px}
+.shop-wp-two{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center}.shop-wp-pat{display:block;position:relative;height:110px;border:1px solid rgba(159,199,220,.4);border-radius:6px;background:#0f2440;overflow:hidden}
+.shop-wp-pat .czp{color:#dcedf6;opacity:.9;-webkit-mask-image:none;mask-image:none}
+.shop-winterpack .emb-letters .bub{color:var(--lp-ink)}
+@media (max-width:560px){.shop-wp-two{grid-template-columns:1fr}.shop-wp-pv figure.wide{grid-column:auto}}
+.hero.cd-frozenlake{--sheet:#0f2238;--sheet-2:#16304c;--ink:#eef5fa;--ink-2:#cfe0ec;--ink-3:#a7bfd0;--rule:#2a4866;--rule-2:#9fc7dc;--accent:#9fd2ea;--accent-soft:#16304c;
+  background:var(--wp-lake,none) center bottom/100% auto no-repeat,radial-gradient(circle at 80% 16%,#f4f5ec 0 13px,rgba(244,245,236,.22) 14px,transparent 46px),linear-gradient(180deg,#0a1830,#173455 58%,#3e6889);border-color:#c9dfeb;outline:1px solid rgba(201,223,235,.6);outline-offset:-8px}
+.hero.cd-frozenlake .hero-name{color:#f3f8fb;font-family:'IM Fell English',var(--f-display)}.hero.cd-frozenlake .hero-pre{font:600 12px/1.3 var(--f-mono);letter-spacing:.2em;text-transform:uppercase;color:#9fd2ea}
+.hero.cd-frozenlake .czp,.hero.cd-frozenlake .id-guill{opacity:.14;color:#cfe0ec}
+.shop-cm.cd-frozenlake{background:var(--wp-lake,none) center bottom/100% auto no-repeat,radial-gradient(circle at 82% 20%,#f4f5ec 0 5px,transparent 6px),linear-gradient(180deg,#0a1830,#173455 58%,#3e6889);color:#eef5fa;border-color:#c9dfeb}.shop-cm.cd-frozenlake b{color:#f3f8fb;font-family:'IM Fell English',Georgia,serif}
+:root[data-accent="glacier"]{--accent:#2a7ea8;--accent-hi:#226a8e;--accent-ink:#ffffff;--accent-soft:#dceef7;--guill:#2a7ea8}
+@media (prefers-color-scheme: dark){:root[data-accent="glacier"]:not([data-theme="light"]){--accent:#8acbe8;--accent-hi:#a6d9ef;--accent-ink:#08202d;--accent-soft:#16303f;--guill:#8acbe8}}
+:root[data-accent="glacier"][data-theme="dark"]{--accent:#8acbe8;--accent-hi:#a6d9ef;--accent-ink:#08202d;--accent-soft:#16303f;--guill:#8acbe8}
+.cz-asw[data-a="glacier"]{background:#2a7ea8}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .cz-asw[data-a="glacier"]{background:#8acbe8}}
+:root[data-theme="dark"] .cz-asw[data-a="glacier"]{background:#8acbe8}
+.cz-s-thaw svg{width:150px}.stamp.cz-s-thaw{top:16px;right:22px;--fx-ink:#2c6f96}
+.dm-wax.ls-w-crystal{background:radial-gradient(circle at 35% 30%,#e3f1f9,#9cc6de 55%,#5a8fb2)}.dm-wax.ls-w-crystal svg{width:20px;height:20px}
 /* Embassy Stationery: the seals, the signatures, the postage stamp, the Shop's sample letters */
 .dm-wax.ls-e-ribbon{background:radial-gradient(circle at 35% 30%,#d3454b,#8e1b22)}
 .dm-wax.ls-e-ribbon::before,.dm-wax.ls-e-ribbon::after{content:'';position:absolute;top:24px;width:7px;height:13px;background:#1f3f7a;clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%)}
@@ -33018,7 +33053,7 @@ const CZ_SH_CITY={mural:5};
 const CZ_SH_GIFT={royal:50,triumph:100,twin:200};
 const czShGot=(n,s)=>CZ_SH_GIFT[s]===200?m200Got(n):CZ_SH_GIFT[s]===100?m100Got(n):n.m50===1;
 const czShOk=(n,s)=>CZ_SH_SHOP[s]?(!!n&&(czMine().has(CZ_SH_SHOP[s])||!!(cz(n).a&&cz(n).a.s===s))):CZ_SH_GIFT[s]?!!n&&(czShGot(n,s)||!!(cz(n).a&&cz(n).a.s===s)):!CZ_SH_CITY[s]||(!!n&&((n.cities||[]).length>=CZ_SH_CITY[s]||!!(cz(n).a&&cz(n).a.s===s)));
-const czShHow=s=>s==='snowcap'||(CZ_SH_SHOP[s]&&UNLOCKS[CZ_SH_SHOP[s]]&&UNLOCKS[CZ_SH_SHOP[s]].src==='ach')?unlockHow(CZ_SH_SHOP[s]):s==='midnight'?'Part of the Black Friday Pack in the Shop.':s==='scutum'?'Part of the Old Republic Pack in the Shop.':s==='rope'?'Part of the Age of Sail Pack in the Shop.':s==='gable'?'Part of the Tulip Mania Pack in the Shop.':s==='zimbabwe'?'Part of the African Kingdoms Pack in the Shop.':CZ_SH_GIFT[s]?`The ${CZ_SHIELDS[s]} shield was a gift to the nations that were here when Edictum reached ${CZ_SH_GIFT[s]===200?'200 nations':CZ_SH_GIFT[s]===100?'100 nations':'50 players'}.`:`Found ${CZ_SH_CITY[s]===5?'five':CZ_SH_CITY[s]} cities to use the ${CZ_SHIELDS[s]} shield.`;
+const czShHow=s=>s==='snowcap'||(CZ_SH_SHOP[s]&&UNLOCKS[CZ_SH_SHOP[s]]&&UNLOCKS[CZ_SH_SHOP[s]].src==='ach')?unlockHow(CZ_SH_SHOP[s]):s==='midnight'?'Part of the Black Friday Pack in the Shop.':s==='scutum'?'Part of the Old Republic Pack in the Shop.':s==='rope'?'Part of the Age of Sail Pack in the Shop.':s==='gable'?'Part of the Tulip Mania Pack in the Shop.':s==='zimbabwe'?'Part of the African Kingdoms Pack in the Shop.':s==='icicle'?unlockHow('sh-icicle'):CZ_SH_GIFT[s]?`The ${CZ_SHIELDS[s]} shield was a gift to the nations that were here when Edictum reached ${CZ_SH_GIFT[s]===200?'200 nations':CZ_SH_GIFT[s]===100?'100 nations':'50 players'}.`:`Found ${CZ_SH_CITY[s]===5?'five':CZ_SH_CITY[s]} cities to use the ${CZ_SHIELDS[s]} shield.`;
 const CZ_TINCT={or:['Or','#E2B13C'],argent:['Argent','#F2F1EA'],gules:['Gules','#C0282D'],azure:['Azure','#2457A6'],vert:['Vert','#23804A'],purpure:['Purpure','#743A8E'],rose:['Rose','#E07AAA'],tenne:['Tenné','#D0671F'],celeste:['Celeste','#6FA8DC'],murrey:['Murrey','#8A2846'],cendree:['Cendrée','#9EA3A8'],brunatre:['Brunâtre','#7A4A28'],carnation:['Carnation','#EDB68F'],sable:['Sable','#1E1E1E'],
   lime:['Lime','#7CC93A'],turq:['Turquoise','#1FA6A0'],nuit:['Night blue','#17224D'],gilt:['Shining gold','#E6B640'],plat:['Platinum','#C3CCD6'],
   /* the colour the physicists found (the edict “Somewhere Past Green”): painted with a slow shimmer (czPgDef) */
@@ -61374,7 +61409,13 @@ async function connect(){
     if(mapAhead(rawMe)){mapStaleStop();return;}
     if(rawMe&&typeof rawMe.reg==='string'&&REG_BY_ID[rawMe.reg]&&rawMe.reg!==REG.id&&(!S.nation||saveRev(rawMe)>saveRev(S.nation)||(saveRev(rawMe)===saveRev(S.nation)&&(rawMe.updatedAt||0)>=(S.nation.updatedAt||0)))){if(S.nation)keepUnsaved(S.nation);regionReload(rawMe);return;}
     const remote=rawMe?normalize(rawMe):null;
-    if(remote&&(!S.nation||savedAfter(remote,S.nation)||saveRev(remote)===saveRev(S.nation)&&!S.nation._dirty&&remote.updatedAt>=S.nation.updatedAt)){
+    /* the record is this page's own save (sentLog), or a save of this page is still on its way: then it is not another
+       device's. A first read that comes after a save whose answer was lost (CI, PR #649 on 30 Nov 2026: the read came
+       18 s late, after the founding's first save had landed) took it for one, set the settled nation aside and loaded
+       the record from before it settled. The page keeps its copy and the save settles it, as when the read comes first:
+       the save lands (writeRemote, landed), or a later one is refused and replayed onto it (rebaseActs) */
+    const ownRead=!!(remote&&S.nation&&(remoteBusy||sentLog.some(x=>x.t===remote.updatedAt)));
+    if(remote&&!ownRead&&(!S.nation||savedAfter(remote,S.nation)||saveRev(remote)===saveRev(S.nation)&&!S.nation._dirty&&remote.updatedAt>=S.nation.updatedAt)){
       if(S.nation&&S.nation._dirty){keepUnsaved(S.nation);toast('Another device saved your nation while you were away. The latest save has been loaded. Your unsaved copy is in your account menu.');}
       S.nation=remote;saveLocal(remote);}
     else if(S.nation&&S.mode==='world'){carried=!!S.nation._dirty;queueRemote();}
@@ -66158,7 +66199,7 @@ ${adminCards(p)}
     <h3 class="help-h3">Moderation</h3>${adminModActions(p)}</section>`;
 }
 /* the player page at a glance, and its panels (functions/admin.js, overview()) */
-const ADM_PRODUCT={founder:'Founder’s Package',idpack:'Identity Card Pack',vip:'Chancery Club, monthly',vipyear:'Chancery Club, yearly',giftvip:'Gifted Club month',bfpack:'Black Friday Pack',orpack:'Old Republic Pack',sailpack:'Age of Sail Pack',cbpack:'Central Bank Pack',tulippack:'Tulip Mania Pack',cartopack:'Cartographer’s Pack',embpack:'Embassy Stationery',mayapack:'Mayan Pack',afripack:'African Kingdoms Pack',beastpack:'Bestiary Pack'};
+const ADM_PRODUCT={winterpack:'Winter Pack',founder:'Founder’s Package',idpack:'Identity Card Pack',vip:'Chancery Club, monthly',vipyear:'Chancery Club, yearly',giftvip:'Gifted Club month',bfpack:'Black Friday Pack',orpack:'Old Republic Pack',sailpack:'Age of Sail Pack',cbpack:'Central Bank Pack',tulippack:'Tulip Mania Pack',cartopack:'Cartographer’s Pack',embpack:'Embassy Stationery',mayapack:'Mayan Pack',afripack:'African Kingdoms Pack',beastpack:'Bestiary Pack'};
 /* a transaction's product, or a basket's products */
 const admProd=t=>Array.isArray(t.products)&&t.products.length>1?'Basket: '+t.products.map(k=>ADM_PRODUCT[k]||k).join(' + '):ADM_PRODUCT[t.product]||t.product;
 const admEdict=id=>{try{return (ISSUE_BY_ID[id]||{}).t||id;}catch(e){return id;}};
@@ -68709,6 +68750,8 @@ function ppStampBody(s,t,id,dark){
     case 'ps-post':outline=ppPerf(5,5,117,61,7,2.2);inner='M8.6,8.6H113.4V57.4H8.6Z';extra='<path d="M12,11H110V56H12Z" fill="none" stroke-width=".9"/>';break;
     case 'ps-laurel':outline=czCirc(cx,cy,28);inner=czCirc(cx,cy,25);arc=true;ar=20;extra=ppLaurel(cx,cy);break;
     case 'ps-wings':outline=czCirc(cx,cy,28);inner=czCirc(cx,cy,25);arc=true;ar=20;extra=ppWings(cx,cy);break;
+    /* the Winter Pack's: a snow globe on its stand, snow falling inside the glass */
+    case 'ps-snowglobe':outline=czCirc(cx,cy-1,28)+'M44,57L40,65H82L78,57';inner=czCirc(cx,cy-1,24.5);arc=true;ar=20;extra='<path d="M40,61H82" fill="none" stroke-width=".9"/><g stroke="none"><circle cx="46" cy="18" r=".9"/><circle cx="76" cy="16" r=".9"/><circle cx="41" cy="30" r=".8"/><circle cx="81" cy="29" r=".8"/></g>';break;
     case 'ps-bauble':outline=czCirc(cx,cy+1,30);inner=czCirc(cx,cy+1,26);arc=true;ar=21;extra='<path d="M55,1.6H67V4.6H55Z" fill="none" stroke-width="1.3"/><path d="M58.6,1.6Q61,-1.2 63.4,1.6" fill="none" stroke-width=".9"/>';break;
     default:outline=czCirc(cx,cy,31);inner=czCirc(cx,cy,25.5);arc=true;
   }
@@ -80271,6 +80314,12 @@ const SHOP_NONE=new Set();
      through its twin, an emblem for the flag; drawn with the thirty new charges (FG5_ART) */
   for(const [id,k,n] of [['c-dragon','charge','Dragon'],['e-dragon','emblem','Dragon'],['c-griffin','charge','Griffin'],['e-griffin','emblem','Griffin'],['c-unicorn','charge','Unicorn'],['e-unicorn','emblem','Unicorn'],
     ['c-pegasus','charge','Pegasus'],['e-pegasus','emblem','Pegasus'],['c-seahorse','charge','Sea-horse'],['e-seahorse','emblem','Sea-horse']])add(id,k,n,'beastpack');
+  /* the Winter Pack (on sale from 1 December until the end of 30 December 2026, UTC): twenty pieces of deep winter, one or
+     more for every part of Customise that takes pieces (drawn in the Winter Pack's own section, after Christmas) */
+  for(const [id,k,n] of [['t-evergreen','title','the Evergreen'],['e-reindeer','emblem','Reindeer'],['fp-aurora','fpat','Northern Lights'],['sh-icicle','shield','Icicle shield'],['c-reindeer','charge','Reindeer'],
+    ['rp-ushanka','portrait','Ushanka'],['rp-scarf','portrait','Knitted scarf'],['f-hoarfrost','frame','Hoarfrost'],['p-fairisle','pattern','Fair Isle Knit'],['pn-icepalace','pin','Ice Palace'],
+    ['s-thaw','stamp','Until the Thaw'],['cd-frozenlake','card','Frozen Lake'],['te-snow','territory','Fresh Snowfall'],['tb-sledge','boundary','Sledge Tracks'],['lp-i-frost','paper','Frosted Window'],
+    ['ls-w-crystal','seal','Ice Crystal'],['lm-sleigh','postmark','Sleigh Post'],['ps-snowglobe','ppshape','Snow Globe'],['cn-crystal','cunote','Ice Crystals'],['a-glacier','accent','Glacier Blue']])add(id,k,n,'winterpack');
   /* two portrait pieces in every other pack (14 November 2026): PT_SHOP says which part each is. The Identity Card Pack's
      two also come with the Founder's Package, as the rest of that pack does */
   for(const [p,list] of [['founder',[['rp-keystone','portrait','Keystone ring'],['rp-rosette','portrait','Founder’s rosette']]],['idpack',[['rp-microprint','portrait','Microprint ring'],['rp-holo','portrait','Hologram ink']]],
@@ -80291,7 +80340,7 @@ const SHOP_NONE=new Set();
 /* the new places a cosmetic can go: a badge beside the name, the card's design, the passport's inscription, the land */
 Object.assign(CZ_KIND,{bg:'badge',cd:'card',ins:'inscription',te:'territory',tb:'boundary'});
 Object.assign(CZ_DEF,{bg:'',cd:'',ins:'',te:'',tb:''});
-const SHOP_IDS={founder:[],idpack:[],vip:[],bfpack:[],orpack:[],sailpack:[],cbpack:[],tulippack:[],cartopack:[],embpack:[],mayapack:[],afripack:[],beastpack:[]};
+const SHOP_IDS={founder:[],idpack:[],vip:[],bfpack:[],orpack:[],sailpack:[],cbpack:[],tulippack:[],cartopack:[],embpack:[],mayapack:[],afripack:[],beastpack:[],winterpack:[]};
 EMBLEMS['e-nowl']='Night Owl';if(!CZ_EMBS.includes('e-nowl'))CZ_EMBS.push('e-nowl');EMBLEMS['e-aquila']='Aquila';if(!CZ_EMBS.includes('e-aquila'))CZ_EMBS.push('e-aquila');EMBLEMS['e-kraken']='Kraken';if(!CZ_EMBS.includes('e-kraken'))CZ_EMBS.push('e-kraken');EMBLEMS['e-tulip']='Flamed Tulip';if(!CZ_EMBS.includes('e-tulip'))CZ_EMBS.push('e-tulip');EMBLEMS['e-sankofa']='Sankofa';if(!CZ_EMBS.includes('e-sankofa'))CZ_EMBS.push('e-sankofa');CZ_CHB.baobab='a baobab tree';CZ_CHB.goldweight='an Akan gold weight';
 for(const id of Object.getOwnPropertyNames(UNLOCKS)){const u=UNLOCKS[id];if(u&&SHOP_IDS[u.src])SHOP_IDS[u.src].push(id);}
 const shopIs=id=>!!(UNLOCKS[id]&&SHOP_IDS[UNLOCKS[id].src]);
@@ -80361,7 +80410,7 @@ function shopMember(t){const v=shopVip();return !!v&&(t==null?shopNow():t)<v.unt
 function shopHeld(n){
   const d=SHOP.doc;
   if(!d){const u=n&&n.cz&&Array.isArray(n.cz.u)?n.cz.u:[];return u.filter(shopIs);}
-  const out=[];if(shopOwns('founder'))out.push(...SHOP_IDS.founder,...SHOP_IDS.idpack);if(shopOwns('idpack'))out.push(...SHOP_IDS.idpack);if(shopOwns('bfpack'))out.push(...SHOP_IDS.bfpack);if(shopOwns('orpack'))out.push(...SHOP_IDS.orpack);if(shopOwns('sailpack'))out.push(...SHOP_IDS.sailpack);if(shopOwns('cbpack'))out.push(...SHOP_IDS.cbpack);if(shopOwns('tulippack'))out.push(...SHOP_IDS.tulippack);if(shopOwns('cartopack'))out.push(...SHOP_IDS.cartopack);if(shopOwns('embpack'))out.push(...SHOP_IDS.embpack);if(shopOwns('mayapack'))out.push(...SHOP_IDS.mayapack);if(shopOwns('afripack'))out.push(...SHOP_IDS.afripack);if(shopOwns('beastpack'))out.push(...SHOP_IDS.beastpack);
+  const out=[];if(shopOwns('founder'))out.push(...SHOP_IDS.founder,...SHOP_IDS.idpack);if(shopOwns('idpack'))out.push(...SHOP_IDS.idpack);if(shopOwns('bfpack'))out.push(...SHOP_IDS.bfpack);if(shopOwns('orpack'))out.push(...SHOP_IDS.orpack);if(shopOwns('sailpack'))out.push(...SHOP_IDS.sailpack);if(shopOwns('cbpack'))out.push(...SHOP_IDS.cbpack);if(shopOwns('tulippack'))out.push(...SHOP_IDS.tulippack);if(shopOwns('cartopack'))out.push(...SHOP_IDS.cartopack);if(shopOwns('embpack'))out.push(...SHOP_IDS.embpack);if(shopOwns('mayapack'))out.push(...SHOP_IDS.mayapack);if(shopOwns('afripack'))out.push(...SHOP_IDS.afripack);if(shopOwns('beastpack'))out.push(...SHOP_IDS.beastpack);if(shopOwns('winterpack'))out.push(...SHOP_IDS.winterpack);
   for(const k of Object.values(d.picks||{}))if(SHOP_IDS.vip.includes(k))out.push(k);
   return out;
 }
@@ -80370,7 +80419,7 @@ const shopMine=n=>!!n&&!n.npc&&(n===S.nation||!!(S.nation&&n.seed!=null&&n.seed=
 UNLOCK_SOURCES.push({earned:n=>shopMine(n)?shopHeld(n):[],
   how:id=>{const u=UNLOCKS[id];if(!u||!SHOP_IDS[u.src])return '';
     return u.src==='founder'?(shopNow()<shopUntil()?'Part of the Founder’s Package in the Shop.':'Came with the Founder’s Package, which is no longer on sale.')
-      :u.src==='idpack'?'Part of the Nation Identity Card Pack in the Shop.':u.src==='orpack'?'Part of the Old Republic Pack in the Shop.':u.src==='sailpack'?'Part of the Age of Sail Pack in the Shop.':u.src==='tulippack'?'Part of the Tulip Mania Pack in the Shop.':u.src==='cartopack'?'Part of the Cartographer’s Pack in the Shop.':u.src==='embpack'?'Part of Embassy Stationery in the Shop.':u.src==='mayapack'?'Part of the Mayan Pack in the Shop.':u.src==='afripack'?'Part of the African Kingdoms Pack in the Shop.':u.src==='beastpack'?'Part of the Bestiary Pack in the Shop.':u.src==='cbpack'?'Part of the Central Bank Pack in the Shop.':u.src==='bfpack'?(shopNow()<shopBfUntil()?'Part of the Black Friday Pack in the Shop, until 30 November.':'Came with the Black Friday Pack, which is no longer on sale.'):'A monthly pick for members of the Chancery Club, in the Shop.';}});
+      :u.src==='idpack'?'Part of the Nation Identity Card Pack in the Shop.':u.src==='orpack'?'Part of the Old Republic Pack in the Shop.':u.src==='sailpack'?'Part of the Age of Sail Pack in the Shop.':u.src==='tulippack'?'Part of the Tulip Mania Pack in the Shop.':u.src==='cartopack'?'Part of the Cartographer’s Pack in the Shop.':u.src==='embpack'?'Part of Embassy Stationery in the Shop.':u.src==='mayapack'?'Part of the Mayan Pack in the Shop.':u.src==='afripack'?'Part of the African Kingdoms Pack in the Shop.':u.src==='winterpack'?(shopNow()<shopWpFrom()?'Part of the Winter Pack in the Shop, on sale from 1 December.':shopNow()<shopWpUntil()?'Part of the Winter Pack in the Shop, until 30 December.':'Came with the Winter Pack, which is no longer on sale.'):u.src==='beastpack'?'Part of the Bestiary Pack in the Shop.':u.src==='cbpack'?'Part of the Central Bank Pack in the Shop.':u.src==='bfpack'?(shopNow()<shopBfUntil()?'Part of the Black Friday Pack in the Shop, until 30 November.':'Came with the Black Friday Pack, which is no longer on sale.'):'A monthly pick for members of the Chancery Club, in the Shop.';}});
 function shopFin(uid){return SHOP.fin.get(uid)||SHOP_NONE;}
 /* another player's nation shows a shop cosmetic only on the server's list; a preview on the Shop page shows them all */
 czHolds=(f=>function(n,id,raw){
@@ -80524,9 +80573,15 @@ async function shopBuy(p,to){
   }catch(e){SHOP.open=null;SHOP.err=shopErr(e);}
   finally{SHOP.busy='';render();}
 }
-const SHOP_PRODUCTS=['founder','idpack','vip','vipyear','giftvip','bfpack','orpack','sailpack','cbpack','tulippack','cartopack','embpack','mayapack','afripack','beastpack'];
+const SHOP_PRODUCTS=['founder','idpack','vip','vipyear','giftvip','bfpack','orpack','sailpack','cbpack','tulippack','cartopack','embpack','mayapack','afripack','beastpack','winterpack'];
 /* an optional product (the Club yearly, a month of it as a gift) is offered once the server has its price */
-function shopSells(p){const c=SHOP.cfg;return !!(c&&c.on&&c.prices&&c.prices[p]);}
+function shopSells(p){const c=SHOP.cfg;return !!(c&&c.on&&c.prices&&c.prices[p])&&shopWin(p);}
+/* a product's sale window, the catalogue's from and until (UTC, by the server's clock): the Winter Pack from 1 December
+   until the end of 30 December, the Black Friday Pack until the end of 30 November. The Founder's Package keeps its own
+   rule (shopUntil, its two hours' grace) */
+function shopWin(p,t){const c=shopCat(),P=c&&c.products&&c.products[p];if(!P||p==='founder')return true;const now=t==null?shopNow():t,f=Date.parse(P.from),u=Date.parse(P.until);return !(isFinite(f)&&now<f)&&!(isFinite(u)&&now>=u);}
+function shopWpFrom(){const c=shopCat(),v=c&&c.products&&c.products.winterpack&&Date.parse(c.products.winterpack.from);return isFinite(v)?v:Date.UTC(2026,11,1);}
+function shopWpUntil(){const c=shopCat(),v=c&&c.products&&c.products.winterpack&&Date.parse(c.products.winterpack.until);return isFinite(v)?v:Date.UTC(2026,11,31);}
 const shopClub=p=>p==='vip'||p==='vipyear';
 const SHOP_WHAT={founder:'the Founder’s Package',idpack:'the Nation Identity Card Pack',giftvip:'a month of The Chancery Club'};
 /* the nation a purchase came from as a gift, if it did */
@@ -80988,7 +81043,7 @@ czShow=(f=>function(id){const u=czU(id);
    the map leads with "How it looks on <nation>": the player's own land round the capital as it is now, then in each hex
    background of the pack (the one chosen first), each to be tried on the map itself (CTG.try). Closing it returns to
    the map where it was, the focus on the piece it was opened from. */
-const MLK={id:''},MLK_TE=['te-hatch','te-stipple','te-wash','te-grid','te-fret','te-gilt'];
+const MLK={id:''},MLK_TE=['te-hatch','te-stipple','te-wash','te-grid','te-fret','te-gilt','te-snow'];
 const mlkPack=p=>(SHOP_FROM[p]||'the Shop').replace(/^the /,'');
 /* the colour the player chose for the map, by name, while they may wear it ('' while it comes from the flag) */
 function mlkMcName(n){const c=safeColor(n&&n.mapc,'');if(!c||nationColor(n)!==c)return '';return MAP_COLORS[c]||(tutMapcOf(c)||{}).mapcN||(CTG_MC[c]||[])[1]||mcGiftName(c)||'';}
@@ -81156,6 +81211,10 @@ function ctgLandSVG(n,o){
   else if(te==='te-fret'){let d='';own.forEach((c,i)=>{const m=i%2?-1:1;d+='M'+CTG_FRET.map(([a,v])=>q(c.x+a*m*R)+','+q(c.y+v*R)).join('L');});f=S2(d,ink,Math.max(0.8*u,R*0.1),' stroke-opacity=".55" stroke-linejoin="miter"');}
   else if(te==='te-gilt'){let d='';for(let x=x0-H;x<x1;x+=R*.42)d+=`M${q(x)},${q(y1)}L${q(x+H)},${q(y0)}`;f=S2(d,'rgba(150,112,36,.5)',0.7*u);}
   else if(te==='te-lights'){let w='',gl='',sn='';own.forEach((c,i)=>{const wx=c.x+(i%2?.16:-.16)*R,wy=c.y+((i%3)-1)*.12*R;gl+=`M${q(wx-R*.66)},${q(wy)}a${q(R*.66)},${q(R*.66)} 0 1 0 ${q(R*1.32)},0a${q(R*.66)},${q(R*.66)} 0 1 0 ${q(-R*1.32)},0`;w+=`M${q(wx-R*.19)},${q(wy-R*.24)}h${q(R*.38)}v${q(R*.48)}h${q(-R*.38)}Z`;for(const [a,b,r] of [[-.5,.42,.08],[.46,-.5,.07],[.52,.46,.06]])sn+=`M${q(c.x+a*R-r*R)},${q(c.y+b*R)}a${q(r*R)},${q(r*R)} 0 1 0 ${q(2*r*R)},0a${q(r*R)},${q(r*R)} 0 1 0 ${q(-2*r*R)},0`;});f=`<path d="${ownD}" fill="#0b1629" fill-opacity=".26"/><path d="${gl}" fill="#f6c945" fill-opacity=".24"/><path d="${w}" fill="#f6c945" stroke="#7a5200" stroke-width="${q(Math.max(.3*u,R*.05))}"/><path d="${sn}" fill="#fff" fill-opacity=".9"/>`;}
+  else if(te==='te-snow'){/* the Winter Pack's Fresh Snowfall: two drifts in every hex, a shadow under each, and flakes */
+    let sn='',sh='',fl='';const E=(x,y,rx,ry)=>`M${q(x-rx)},${q(y)}a${q(rx)},${q(ry)} 0 1 0 ${q(2*rx)},0a${q(rx)},${q(ry)} 0 1 0 ${q(-2*rx)},0`;
+    own.forEach((c,i)=>{for(const [a,v,rx,ry] of WP_SNOW[i%3]){sn+=E(c.x+a*R,c.y+v*R,rx*R,ry*R);sh+=E(c.x+a*R,c.y+v*R+R*.07,rx*R,ry*R);}for(const [a,v] of WP_FLAKE)fl+=E(c.x+a*R,c.y+v*R,R*.05,R*.05);});
+    f=`<path d="${ownD}" fill="#fff" fill-opacity=".2"/><path d="${sh}" fill="${ctgMix(col,-0.55)}" fill-opacity=".3"/><path d="${sn}" fill="#f6fafd" fill-opacity=".92"/><path d="${fl}" fill="#fff"/>`;}
   if(f)b+=`<defs><clipPath id="${id}"><path d="${ownD}"/></clipPath></defs><g clip-path="url(#${id})">${f}</g>`;
   /* the line round it */
   const rnd=' stroke-linecap="round" stroke-linejoin="round"';
@@ -81163,6 +81222,7 @@ function ctgLandSVG(n,o){
   else if(tb==='tb-survey')b+=S2(edge,'var(--sheet)',3.4*u,rnd+' stroke-opacity=".8"')+S2(edge,line,1.9*u,` stroke-linecap="round" stroke-dasharray="${q(R*.68)} ${q(R*.16)} 0.01 ${q(R*.16)}" stroke-dashoffset="${q(R*.34)}"`);
   else if(tb==='tb-pearl')b+=S2(edge,'var(--sheet)',3.4*u,rnd+' stroke-opacity=".8"')+S2(edge,ctgMix(col,-0.4),u,rnd)+S2(edge,ctgMix(col,-0.62),Math.max(R*.32,3.4*u),` stroke-linecap="round" stroke-dasharray="0.01 ${q(R/3)}"`)+S2(edge,ctgMix(col,0.85),Math.max(R*.2,2.1*u),` stroke-linecap="round" stroke-dasharray="0.01 ${q(R/3)}"`);
   else if(tb==='tb-fairy')b+=S2(edge,'var(--sheet)',3.4*u,rnd+' stroke-opacity=".8"')+S2(edge,'#2b2f3a',Math.max(R*.1,1.1*u),rnd)+['#f6c945','#e0564b','#6cc47a'].map((cl,j)=>S2(edge,cl,Math.max(R*.34,3*u),` stroke-linecap="round" stroke-dasharray="0.01 ${q(R)}" stroke-dashoffset="${q(-j*R/3)}"`)).join('');
+  else if(tb==='tb-sledge')b+=S2(edge,'var(--sheet)',5.4*u,rnd+' stroke-opacity=".8"')+S2(edge,line,Math.max(R*.4,4.2*u),rnd)+S2(edge,'#f4f8fb',Math.max(R*.26,2.6*u),rnd)+S2(edge,line,Math.max(R*.1,1.4*u),` stroke-linecap="round" stroke-dasharray="0.01 ${q(R*.34)}"`);
   else if(tb==='tb-ribbon')b+=`<defs><clipPath id="${id}r"><path d="${ownD}"/></clipPath></defs><g clip-path="url(#${id}r)">${S2(edge,ctgMix(col,-0.45),R*.8)}${S2(edge,'var(--sheet)',R*.62)}${S2(edge,col,R*.48)}</g>`+S2(edge,line,1.6*u,rnd);
   else b+=S2(edge,col,1.4*u,rnd);
   /* the capital, at the middle of the player's own land */
@@ -81390,7 +81450,7 @@ function shopBagSec(n,t){
     <p class="hint">Gifts and the Chancery Club are bought on their own.</p>
   </section>`;
 }
-function shopWorn(p){const n=S.nation;if(!n)return '';const c=cz(n),on=p==='beastpack'?shopBeastWorn(n,c):p==='afripack'?shopAfWorn(n,c):p==='mayapack'?shopMayaWorn(n,c):p==='embpack'?shopEmbWorn(n,c):p==='cartopack'?shopCtgWorn(n,c):p==='tulippack'?shopTlWorn(n,c):p==='cbpack'?shopCbWorn(n,c):p==='sailpack'?[c.a&&c.a.s==='rope'?'sh-rope':'',c.a&&c.a.c==='c-kraken'?'c-kraken':'',n.flag&&n.flag.e==='e-kraken'?'e-kraken':'',...SHOP_IDS.sailpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='bfpack'?[c.a&&c.a.s==='midnight'?'sh-midnight':'',c.a&&c.a.c==='c-nowl'?'c-nowl':'',n.flag&&n.flag.e==='e-nowl'?'e-nowl':'',...SHOP_IDS.bfpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='orpack'?[c.a&&c.a.s==='scutum'?'sh-scutum':'',c.a&&c.a.c==='c-aquila'?'c-aquila':'',n.flag&&n.flag.e==='e-aquila'?'e-aquila':'',...SHOP_IDS.orpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='bfpack'?[c.a&&c.a.s==='midnight'?'sh-midnight':'',c.a&&c.a.c==='c-nowl'?'c-nowl':'',n.flag&&n.flag.e==='e-nowl'?'e-nowl':''].filter(Boolean):SHOP_IDS[p].filter(id=>Object.values(c).includes(id));
+function shopWorn(p){const n=S.nation;if(!n)return '';const c=cz(n),on=p==='winterpack'?shopWpWorn(n,c):p==='beastpack'?shopBeastWorn(n,c):p==='afripack'?shopAfWorn(n,c):p==='mayapack'?shopMayaWorn(n,c):p==='embpack'?shopEmbWorn(n,c):p==='cartopack'?shopCtgWorn(n,c):p==='tulippack'?shopTlWorn(n,c):p==='cbpack'?shopCbWorn(n,c):p==='sailpack'?[c.a&&c.a.s==='rope'?'sh-rope':'',c.a&&c.a.c==='c-kraken'?'c-kraken':'',n.flag&&n.flag.e==='e-kraken'?'e-kraken':'',...SHOP_IDS.sailpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='bfpack'?[c.a&&c.a.s==='midnight'?'sh-midnight':'',c.a&&c.a.c==='c-nowl'?'c-nowl':'',n.flag&&n.flag.e==='e-nowl'?'e-nowl':'',...SHOP_IDS.bfpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='orpack'?[c.a&&c.a.s==='scutum'?'sh-scutum':'',c.a&&c.a.c==='c-aquila'?'c-aquila':'',n.flag&&n.flag.e==='e-aquila'?'e-aquila':'',...SHOP_IDS.orpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='bfpack'?[c.a&&c.a.s==='midnight'?'sh-midnight':'',c.a&&c.a.c==='c-nowl'?'c-nowl':'',n.flag&&n.flag.e==='e-nowl'?'e-nowl':''].filter(Boolean):SHOP_IDS[p].filter(id=>Object.values(c).includes(id));
   if(p!=='mayapack'&&SHOP_IDS[p]){const pw=shopPtWorn(n).filter(id=>SHOP_IDS[p].includes(id)&&!on.includes(id));on.push(...pw);}
   const onCd=on.filter(id=>UNLOCKS[id].k==='card');
   return p==='idpack'?(onCd.length?` You are using the ${esc(UNLOCKS[onCd[0]].n)} card.`:' Not in use: you have the classic card.'):on.length?` You are wearing ${on.length===SHOP_IDS[p].length?'all '+on.length:on.length+' of '+SHOP_IDS[p].length} pieces.`:' None of it is in use yet.';}
@@ -81679,6 +81739,11 @@ function shopCards(n,t){
   {const bu=shopBfUntil(),bOpen=t<bu&&shopSells('bfpack'),bOwn=shopOwns('bfpack');if(bOpen||bOwn){const d=Math.max(0,Math.ceil((bu-t)/DAY));
     out.push({p:'bfpack',sec:'limited',tags:['limited','cosmetic','gift'],name:'Black Friday Pack',pitch:'Twelve pieces of midnight sale: the Midnight Tag shield, the Night Owl, a black-and-gold card, SOLD stamp, receipt, a nightcap and a price tag for your portraits, and more. Only until 30 November.',
       art:()=>shopBfArt(n,true),price:'bfpack',per:'once',own:bOwn,sell:bOpen,lbls:[...(bOpen&&!bOwn?[['end',d<=1?'Last day':'Ends in '+d+' d'],['','Black Friday']]:[]),...(shopGiftFrom('bfpack')?[['','A gift']]:[])]});}}
+  /* the Winter Pack: on the Limited shelf from 1 December until the end of 30 December (shopSells keeps to the window), and
+     for good once owned */
+  {const wu=shopWpUntil(),wOpen=shopSells('winterpack'),wOwn=shopOwns('winterpack');if(wOpen||wOwn){const d=Math.max(0,Math.ceil((wu-t)/DAY));
+    out.push({p:'winterpack',sec:'limited',tags:['limited','cosmetic','gift'],name:'Winter Pack',pitch:'Twenty pieces of deep winter: the Reindeer for your arms and flag, the Icicle shield, the Northern Lights, an ushanka and a knitted scarf for your portraits, an Ice Palace beside the capital, fresh snow on your land and more. Only until 30 December.',
+      art:()=>shopWpArt(n),price:'winterpack',per:'once',own:wOwn,sell:wOpen,lbls:[...(wOpen&&!wOwn?[['end',d<=1?'Last day':'Ends in '+d+' d'],['','20 pieces']]:[]),...(shopGiftFrom('winterpack')?[['','A gift']]:[])]});}}
   if(shopSells('afripack')||shopOwns('afripack'))out.push({p:'afripack',sec:'cosmetic',tags:['cosmetic','gift'],name:'African Kingdoms Pack',pitch:'Fifteen pieces from the old kingdoms of Africa: kente and mud cloth, the Great Zimbabwe shield, the mosque of Djenné by your capital, the Sankofa, the baobab, cowrie and Timbuktu banknotes, and a gele, a beaded collar and a Benin bronze ring for your portraits.',
     art:()=>shopAfArt(n),price:'afripack',per:'once',own:shopOwns('afripack'),sell:shopSells('afripack'),lbls:[['','15 pieces'],...(shopGiftFrom('afripack')?[['','A gift']]:[])]});
   if(shopSells('beastpack')||shopOwns('beastpack'))out.push({p:'beastpack',sec:'cosmetic',tags:['cosmetic','gift'],name:'Bestiary Pack',pitch:'Five beasts of heraldry for your arms and your flag: the Dragon, the Griffin, the Unicorn, the Pegasus and the Sea-horse, each a charge and an emblem.',
@@ -81962,7 +82027,7 @@ function shopCbPack(n){
     ${own?shopOwned('cbpack'):`<div class="row shop-row">${shopCta('cbpack','Buy the Central Bank Pack · '+shopPay('cbpack'))}</div>`}${shopGiftHTML('cbpack')}
   </section>`;
 }
-function shopDrawerBody(p,n,t){if(p==='bag')return shopBagSec(n,t);if(p==='beastpack')return shopBeastPack(n);if(p==='afripack')return shopAfPack(n);if(p==='mayapack')return shopMayaPack(n);if(p==='embpack')return shopEmbPack(n);if(p==='cartopack')return shopCtgPack(n);if(p==='tulippack')return shopTlPack(n);if(p==='cbpack')return shopCbPack(n);if(p==='sailpack')return shopSailPack(n);if(p==='orpack')return shopOrPack(n);return p==='vip'?shopVipSec(n,t):p==='founder'?shopFounder(n,t):p==='idpack'?shopIdPack(n):p==='giftvip'?shopGiftVip(n):p==='bfpack'?shopBfPack(n,t):'';}
+function shopDrawerBody(p,n,t){if(p==='bag')return shopBagSec(n,t);if(p==='winterpack')return shopWpPack(n,t);if(p==='beastpack')return shopBeastPack(n);if(p==='afripack')return shopAfPack(n);if(p==='mayapack')return shopMayaPack(n);if(p==='embpack')return shopEmbPack(n);if(p==='cartopack')return shopCtgPack(n);if(p==='tulippack')return shopTlPack(n);if(p==='cbpack')return shopCbPack(n);if(p==='sailpack')return shopSailPack(n);if(p==='orpack')return shopOrPack(n);return p==='vip'?shopVipSec(n,t):p==='founder'?shopFounder(n,t):p==='idpack'?shopIdPack(n):p==='giftvip'?shopGiftVip(n):p==='bfpack'?shopBfPack(n,t):'';}
 /* the Black Friday Pack: until the catalogue's date (the end of 30 November 2026, UTC) */
 function shopBfUntil(){const c=shopCat(),v=c&&c.products&&c.products.bfpack&&Date.parse(c.products.bfpack.until);return isFinite(v)?v:Date.UTC(2026,11,1);}
 function shopBfArts(n){const a=Object.assign({s:'heater',d:'plain',t:['sable','or'],c:'',ct:'or',m:0,on:1},cz(n).a||{});return {arms:czArmsSVG({...a,s:'midnight',c:'c-nowl',t:[a.t&&a.t[0]||'sable','or'],ct:'or'}),flag:flagSVG(Object.assign({},n.flag||{},{e:'e-nowl'}),'')};}
@@ -82231,7 +82296,7 @@ function shopFineryHTML(n){
 
 /* ── trying finery on in Customise: the Shop's pieces appear among the locked ones, and a click shows one on the
    player's own nation, on this page only and saved nowhere, until it is taken off or the page is left ── */
-const SHOP_FROM={founder:'the Founder’s Package',idpack:'the Nation Identity Card Pack',vip:'The Chancery Club’s collection',bfpack:'the Black Friday Pack',orpack:'the Old Republic Pack',sailpack:'the Age of Sail Pack',tulippack:'the Tulip Mania Pack',cbpack:'the Central Bank Pack',cartopack:'the Cartographer’s Pack',embpack:'Embassy Stationery',mayapack:'the Mayan Pack',afripack:'the African Kingdoms Pack',beastpack:'the Bestiary Pack'};
+const SHOP_FROM={winterpack:'the Winter Pack',founder:'the Founder’s Package',idpack:'the Nation Identity Card Pack',vip:'The Chancery Club’s collection',bfpack:'the Black Friday Pack',orpack:'the Old Republic Pack',sailpack:'the Age of Sail Pack',tulippack:'the Tulip Mania Pack',cbpack:'the Central Bank Pack',cartopack:'the Cartographer’s Pack',embpack:'Embassy Stationery',mayapack:'the Mayan Pack',afripack:'the African Kingdoms Pack',beastpack:'the Bestiary Pack'};
 czTile=(f=>function(k,id,cur,ok,isNew,inner,label,cls){
   if(ok||!shopIs(id)||!CZ_KIND[k])return f.apply(this,arguments);
   const on=!!(SHOP.tryOn&&SHOP.tryOn.id===id);
@@ -102904,7 +102969,7 @@ const PT_SHOP={h20:'rp-crest',h21:'rp-jadetail',w11:'rp-quetzal',w12:'rp-jaguar'
 const PT_SHOP_BY=Object.fromEntries(Object.entries(PT_SHOP).map(([k,v])=>[v,k]));
 /* the pack a Shop piece comes in, its name, and whether it is on sale now (the Identity Card Pack's pieces also come with
    the Founder's Package; the Black Friday Pack and the Founder's Package sell until their dates) */
-const PT_PACK_N={founder:'Founder’s Package',idpack:'Identity Card Pack',bfpack:'Black Friday Pack',orpack:'Old Republic Pack',sailpack:'Age of Sail Pack',cbpack:'Central Bank Pack',tulippack:'Tulip Mania Pack',cartopack:'Cartographer’s Pack',embpack:'Embassy Stationery',mayapack:'Mayan Pack',afripack:'African Kingdoms Pack'};
+const PT_PACK_N={winterpack:'Winter Pack',founder:'Founder’s Package',idpack:'Identity Card Pack',bfpack:'Black Friday Pack',orpack:'Old Republic Pack',sailpack:'Age of Sail Pack',cbpack:'Central Bank Pack',tulippack:'Tulip Mania Pack',cartopack:'Cartographer’s Pack',embpack:'Embassy Stationery',mayapack:'Mayan Pack',afripack:'African Kingdoms Pack'};
 const ptPackOf=id=>{const u=PT_SHOP[id]&&UNLOCKS[PT_SHOP[id]];return (u&&u.src)||'';};
 const ptPackFrom=p=>(typeof SHOP_FROM==='object'&&SHOP_FROM[p])||('the '+(PT_PACK_N[p]||'Shop'));
 function ptPackSells(p){if(typeof shopSells!=='function'||!p)return false;if(p==='bfpack')return shopSells(p)&&shopNow()<shopBfUntil();if(p==='founder')return shopSells(p)&&shopNow()<shopUntil();
@@ -105922,6 +105987,300 @@ shopFineryHTML=(f=>function(n){
 COMMIT_HOOKS.push((n,prev)=>{try{if(n&&prev&&xmUnlocks(n).length!==xmUnlocks(prev).length)czVer++;}catch(e){}});
 /* the browser tests' window into the calendar (test/xmas.mjs sets EDICTUM_PROBE before the page loads) */
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.xm={XMS,XMC,XMP,XM_EV,xmNow,xmRec,xmCount,xmUnlocks,xmLand,xmPhase,xmArrived,landCredits:n=>landCredits(n),czMine:()=>czMine()};}catch(e){}
+
+/* ───────── the Winter Pack: twenty pieces of deep winter, on sale 1–30 December 2026 ─────────
+   The owner asked (30 November 2026) for a Winter pack of twenty premium pieces, at least one in every part of Customise
+   that takes pieces, for €1.99, on sale from 1 December until 30 December. The catalogue's from and until (UTC) bound
+   the sale: the server refuses a checkout outside them, and shopSells (shopWin) keeps the card and its links away.
+   Its UNLOCKS entries sit with the other packs' (src 'winterpack'). Here each piece is drawn and put in its place:
+     the arms    sh-icicle, a heater shield whose lower curve hangs with nine icicles, each with a glint; c-reindeer, a
+                 reindeer's head seen from the front, antlers spread
+     the flag    e-reindeer (the same head) and fp-aurora, the Northern Lights: two curtains of light in the flag's own
+                 second and third colours, with fine rays and a few stars
+     portraits   rp-ushanka (headwear 27: a fur hat, its flaps down over the ears; the free Fur hat is the astrakhan one)
+                 and rp-scarf (detail 19: a striped knitted scarf)
+     the banner  f-hoarfrost (a pale ice frame, rime feathers creeping in from the corners), p-fairisle (a knitting chart,
+                 stitch by stitch: crosses, a chain of Vs and a band of snowflakes) and pn-icepalace beside the capital
+     decrees     s-thaw, "Until the Thaw" in frost-blue ink
+     finery      cd-frozenlake (a winter night on the card), te-snow (snow lying in drifts on every hex) and tb-sledge (the
+                 border as a sledge's two runners, hoof prints between them)
+     letters     lp-i-frost (Frosted Window paper), ls-w-crystal (pale blue wax pressed with a crystal), lm-sleigh (the
+                 Sleigh Post stamp)
+     passport    ps-snowglobe, the entry stamp as a snow globe on its stand
+     money       cn-crystal, Ice Crystals engraved over fine waves
+     colour      a-glacier, Glacier Blue; and the epithet t-evergreen, "the Evergreen"
+   None of it repeats a Christmas piece of Willow Street. */
+const WP_Q=v=>(Math.round(v*10)/10).toString();
+/* a six-armed ice crystal round cx,cy (radius R), two pairs of side shoots on each arm, and a small hexagon at its heart */
+function wpCrystal(cx,cy,R,hex){let d='';
+  for(let i=0;i<6;i++){const a=Math.PI/3*i-Math.PI/2,c=Math.cos(a),s=Math.sin(a);d+=`M${WP_Q(cx)},${WP_Q(cy)}L${WP_Q(cx+c*R)},${WP_Q(cy+s*R)}`;
+    for(const [t,l] of [[.45,.32],[.7,.22]]){const bx=cx+c*R*t,by=cy+s*R*t;for(const k of [-1,1]){const b=a+k*Math.PI/3;d+=`M${WP_Q(bx)},${WP_Q(by)}L${WP_Q(bx+Math.cos(b)*R*l)},${WP_Q(by+Math.sin(b)*R*l)}`;}}}
+  if(hex){for(let i=0;i<6;i++){const a=Math.PI/3*i-Math.PI/2;d+=(i?'L':'M')+WP_Q(cx+Math.cos(a)*R*.22)+','+WP_Q(cy+Math.sin(a)*R*.22);}d+='Z';}
+  return d;}
+/* a feather of frost: a stem with side shoots, and shoots on the shoots (r: the seeded random numbers, so it is the same
+   every time) */
+function wpFern(r,x,y,a,len,depth,k,nb){
+  const ex=x+Math.cos(a)*len,ey=y+Math.sin(a)*len;let d=`M${WP_Q(x)},${WP_Q(y)}L${WP_Q(ex)},${WP_Q(ey)}`;
+  if(depth>0){const n=depth>1?nb:Math.max(2,nb-2);for(let i=1;i<=n;i++){const t=i/(n+1),bx=x+Math.cos(a)*len*t,by=y+Math.sin(a)*len*t,bl=len*(k*(1-t)+.05)*(.75+r()*.5);
+    for(const s of [-1,1])d+=wpFern(r,bx,by,a+s*(.8+r()*.3),bl,depth-1,k,nb);}}
+  return d;}
+
+/* ── the Icicle shield: the heater's outline down to its lower curve, which hangs with nine icicles, the longest at the
+   point; each icicle catches a glint of light, drawn over the shield's outline ── */
+const WP_ICE_V=[[92,66],[85,80],[75,90],[62,97],[55,100],[45,100],[38,97],[25,90],[15,80],[8,66]];
+const WP_ICE_T=[[88.5,88],[80,100],[68.5,108],[58.5,109],[50,117],[41.5,109],[31.5,108],[20,100],[11.5,88]];
+const WP_ICE=(()=>{let d='M6,6H94V56C94,60 93,63 92,66';WP_ICE_T.forEach((T,i)=>{const V=WP_ICE_V[i],W=WP_ICE_V[i+1];
+  d+=`C${WP_Q(V[0]+(T[0]-V[0])*.1)},${WP_Q(V[1]+(T[1]-V[1])*.55)} ${WP_Q(T[0]+(V[0]-T[0])*.12)},${WP_Q(T[1]-(T[1]-V[1])*.3)} ${T[0]},${T[1]}`
+   +`C${WP_Q(T[0]+(W[0]-T[0])*.12)},${WP_Q(T[1]-(T[1]-W[1])*.3)} ${WP_Q(W[0]+(T[0]-W[0])*.1)},${WP_Q(W[1]+(T[1]-W[1])*.55)} ${W[0]},${W[1]}`;});
+  return d+'C7,63 6,60 6,56Z';})();
+const WP_GLINT=`<path d="${WP_ICE_T.map(([x,y],i)=>{const top=Math.max(WP_ICE_V[i][1],WP_ICE_V[i+1][1]);return `M${WP_Q(x-1.3)},${WP_Q(top+(y-top)*.15)}L${WP_Q(x-.4)},${WP_Q(y-3)}`;}).join('')}" fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round" stroke-opacity=".72"/>`;
+CZ_SHIELDS.icicle='Icicle';CZ_SH_SHOP.icicle='sh-icicle';
+czShieldPath=(f=>function(s){return s==='icicle'?WP_ICE:f.apply(this,arguments);})(czShieldPath);
+czArmsSVG=(f=>function(a,o){const h=f.apply(this,arguments);if(!a||a.s!=='icicle')return h;return h.replace(/(<path d="[^"]*" class="cz-ol"[^>]*\/>)/,m=>m+WP_GLINT);})(czArmsSVG);
+
+/* ── the Reindeer: its head from the front (caboshed, as heraldry says), the antlers spread wide, each beam with four
+   tines; a charge for the arms and, through czEmblemSVG, an emblem for the flag ── */
+const WP_RD_BEAM='M44,58C36,51 28,45 25,34C22,24 24,14 29,6',WP_RD_TINES='M34,50C33,44 34,38 38,32M26.5,39.5C21,37.5 16,35 11,30M24,28.5C19,25.5 15.5,21 13.5,15M25.5,18C28.5,15 31.5,13 35.5,12';
+czCharge=(f=>function(k,c,d,flat){
+  if(k!=='reindeer')return f.apply(this,arguments);
+  const MX='transform="matrix(-1 0 0 1 100 0)"',L=(p,w)=>`<path d="${p}" fill="none" stroke="${d}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`,ear='M41,64C34,58.5 25,58.5 18,62.5C24,69.5 33,70.5 41,67.5Z';
+  return czSil([[WP_RD_BEAM,4.6],[WP_RD_TINES,3],[WP_RD_BEAM,4.6,MX],[WP_RD_TINES,3,MX],[ear,0],[ear,0,MX],['M50,110C44,110 41,105 40,98L37,72C36,64 42,59 50,59C58,59 64,64 63,72L60,98C59,105 56,110 50,110Z',0]],c,d,flat)
+    +`<ellipse cx="43.6" cy="76" rx="2.1" ry="2.7" fill="${d}"/><ellipse cx="56.4" cy="76" rx="2.1" ry="2.7" fill="${d}"/><path d="M44.6,103C44.6,99.4 55.4,99.4 55.4,103C55.4,107 44.6,107 44.6,103Z" fill="${d}"/>`
+    +L('M37,64.5C31.5,62.5 26.5,62.5 22.5,63.5M63,64.5C68.5,62.5 73.5,62.5 77.5,63.5',1.1)+L('M46.5,65L50,69L53.5,65M50,82V94',1.1);
+})(czCharge);
+CZ_CHB.reindeer='a reindeer’s head';
+EMBLEMS['e-reindeer']='Reindeer';if(!CZ_EMBS.includes('e-reindeer'))CZ_EMBS.push('e-reindeer');FG_EU.add('e-reindeer');
+czEmblemSVG=(f=>function(e,x,y,r,col){if(e!=='e-reindeer')return f.apply(this,arguments);
+  const s=r/42;return `<g transform="translate(${(x-50*s).toFixed(2)},${(y-58*s).toFixed(2)}) scale(${s.toFixed(4)})">${czCharge('reindeer',col,'rgba(0,0,0,.28)',1)}</g>`;})(czEmblemSVG);
+
+/* ── the Northern Lights, a flag pattern: the field, a few stars, and two curtains of light, each a band that is
+   brightest at its top edge and fades below, with fine rays cut through it in the field's colour ── */
+const WP_AU={C1:'M0,64C40,32 86,80 142,50S240,20 300,46V124C250,98 200,134 146,110S46,92 0,126Z',C2:'M0,34C56,10 112,50 172,28S262,6 300,20V70C256,52 216,84 166,64S62,52 0,84Z',
+  st:[[18,14],[46,8],[70,22],[104,12],[131,30],[160,9],[196,18],[221,6],[248,26],[276,12],[292,30],[12,40],[88,38],[232,40]]};
+FG_PAT.aurora=(a,b,c,d,R)=>{const id='fga'+(++czSeq),c2=c||b;
+  return [R(0,0,300,200,a)+`<defs><linearGradient id="${id}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${b}" stop-opacity="0"/><stop offset=".22" stop-color="${b}" stop-opacity=".95"/><stop offset="1" stop-color="${b}" stop-opacity="0"/></linearGradient>`
+    +`<linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c2}" stop-opacity="0"/><stop offset=".3" stop-color="${c2}" stop-opacity=".4"/><stop offset="1" stop-color="${c2}" stop-opacity="0"/></linearGradient>`
+    +`<pattern id="${id}r" width="7" height="200" patternUnits="userSpaceOnUse"><rect width="2.4" height="200" fill="${a}" fill-opacity=".4"/></pattern></defs>`
+    +`<g fill="${c2}">${WP_AU.st.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${i%3?.9:1.4}" fill-opacity="${i%2?.55:.85}"/>`).join('')}</g>`
+    +`<path d="${WP_AU.C2}" fill="url(#${id}b)"/><path d="${WP_AU.C2}" fill="url(#${id}r)"/><path d="${WP_AU.C1}" fill="url(#${id}a)"/><path d="${WP_AU.C1}" fill="url(#${id}r)"/>`,150,150,.5];};
+PATTERNS.aurora=['Northern Lights',3];FG_PU.aurora='fp-aurora';FG_PFB.aurora='plain';FG_UNDER.aurora=0;
+
+/* ── Hoarfrost, a frame round the flag: pale ice, a white rule at the flag's edge, and feathers of rime growing in from
+   the four corners, over the flag a little, as frost does on a window ── */
+CZ_FR['f-hoarfrost']=[16,16,268];
+const WP_FR=new Map();
+czFrameArt=(f=>function(fr,H,id){
+  if(fr!=='f-hoarfrost')return f.apply(this,arguments);
+  const q=v=>(+v).toFixed(2);let o=WP_FR.get(H);
+  if(!o){const r=rng(11);let fe='',sp='';
+    for(const [cx,cy,rot] of [[0,0,0],[300,0,Math.PI/2],[300,H,Math.PI],[0,H,-Math.PI/2]])for(const [da,L] of [[.07,44],[.42,30],[.79,38],[1.15,30],[1.5,44]]){const a=rot+da;fe+=wpFern(r,cx+Math.cos(a)*2,cy+Math.sin(a)*2,a,L+r()*10,2,.34,4);}
+    for(let i=0;i<22;i++){const t=r(),side=Math.floor(r()*4),x=side===0||side===2?t*300:side===1?292+r()*4:4+r()*4,y=side===1||side===3?t*H:side===0?4+r()*4:H-8+r()*4;sp+=`M${WP_Q(x-2.2)},${WP_Q(y)}H${WP_Q(x+2.2)}M${WP_Q(x)},${WP_Q(y-2.2)}V${WP_Q(y+2.2)}`;}
+    o={fe,sp};WP_FR.set(H,o);}
+  return [`<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eef7fb"/><stop offset=".45" stop-color="#bcd9ea"/><stop offset=".7" stop-color="#e3f0f7"/><stop offset="1" stop-color="#a9cde2"/></linearGradient></defs><rect width="300" height="${q(H)}" fill="url(#${id})"/>`,
+    `<rect x="15.2" y="15.2" width="269.6" height="${q(H-30.4)}" fill="none" stroke="#fff" stroke-width="1.6"/><rect x="1" y="1" width="298" height="${q(H-2)}" fill="none" stroke="#7fa9c1" stroke-width="1.3"/>`
+    +`<path d="${o.fe}" fill="none" stroke="#5f8fae" stroke-width="1.7" stroke-linecap="round" stroke-opacity=".5"/><path d="${o.fe}" fill="none" stroke="#fff" stroke-width=".8" stroke-linecap="round"/><path d="${o.sp}" stroke="#fff" stroke-width=".9" stroke-linecap="round"/>`];
+})(czFrameArt);
+
+/* ── Fair Isle Knit, a banner pattern: a knitting chart of 63 × 23 stitches. Every stitch is the V of a knitted loop;
+   the fabric is faint and the chart's stitches solid, by a mask of the chart's runs over one tile of stitches. Bands,
+   top to bottom: dots, small crosses, a chain of Vs, eight-armed snowflakes with a diamond between, crosses, dots ── */
+const WP_KNIT=(()=>{const W=16,H=14,cols=63,rows=23;
+  const flake=(()=>{const g=[...Array(11)].map(()=>Array(11).fill(0)),on=(x,y)=>{if(Math.abs(x)<=5&&Math.abs(y)<=5)g[y+5][x+5]=1;};on(0,0);
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){for(let k=1;k<=5;k++)on(k*dx,k*dy);if(dx&&dy){on(4*dx,3*dy);on(3*dx,4*dy);}else{on(4*dx+dy,4*dy+dx);on(4*dx-dy,4*dy-dx);}}
+    return g;})();
+  const on=(c,r)=>{if(r===0||r===22)return c%4===0;if(r===1||r===3||r===21)return c%4===2;if(r===2)return c%4!==0;
+    if(r>=5&&r<=7)return Math.abs((c%6)-3)===7-r;
+    if(r>=9&&r<=19){const u=(c+3)%16,rr=r-9;if(u<=10)return !!flake[rr][u];const m=Math.abs(u-13)+Math.abs(rr-5);return m===2||m===0;}
+    return false;};
+  let mask='';for(let r=0;r<rows;r++){let c=0;while(c<cols){if(!on(c,r)){c++;continue;}let e=c;while(e+1<cols&&on(e+1,r))e++;mask+=`M${c*W},${r*H}h${(e-c+1)*W}v${H}h${-(e-c+1)*W}Z`;c=e+1;}}
+  return {mask,st:'M.6,.6Q4.5,1.4 8,5.6Q11.5,1.4 15.4,.6L15.4,5.4Q11,8.6 8,13.6Q5,8.6 .6,5.4Z'};})();
+czPatSVG=(f=>function(p,seed,mini){
+  if(p!=='p-fairisle')return f.apply(this,arguments);
+  const id='czp'+(++czSeq);
+  return `<svg class="czp${mini?' mini':''}" viewBox="0 0 1000 320" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><defs><pattern id="${id}" width="16" height="14" patternUnits="userSpaceOnUse"><path d="${WP_KNIT.st}" fill="currentColor"/></pattern><mask id="${id}m"><path d="${WP_KNIT.mask}" fill="#fff"/></mask></defs><rect width="1000" height="322" fill="url(#${id})" fill-opacity=".16"/><rect width="1000" height="322" fill="url(#${id})" mask="url(#${id}m)"/></svg>`;
+})(czPatSVG);
+
+/* ── the Ice Palace beside the capital: three towers of ice blocks, a crenellated wall, a gate, and a blue pennant on the
+   keep. In the Shop as SVG (the capital marker's box, its foot at y 46), on the map drawn from the same paths ── */
+const WP_PAL=[['M52.5,46V35H55V33.4H57V35H63V33.4H65V35H67.5V46Z','#c2e0f0'],['M46,46V30H53V46Z','#d6ecf7'],['M45,30L49.5,20.5L54,30Z','#eef8fd'],['M67,46V30H74V46Z','#d6ecf7'],
+  ['M66,30L70.5,20.5L75,30Z','#eef8fd'],['M56,46V24H64V46Z','#e1f1f9'],['M55,24C55,19.5 60,17.5 60,12.5C60,17.5 65,19.5 65,24Z','#f4fbfe'],['M58,46V41.4C58,39.4 62,39.4 62,41.4V46Z','#4d7fa1']];
+SHOP_PIN['pn-icepalace']=WP_PAL.map(([d,c])=>`<path d="${d}" fill="${c}" stroke="currentColor" stroke-width=".9" stroke-linejoin="round"/>`).join('')
+  +'<path d="M60,12.5V8.2" stroke="currentColor" stroke-width=".8"/><path d="M60,8.2L64.6,9.6L60,11Z" fill="#2a7ea8"/>'
+  +'<path d="M46.4,38H52.6M46.4,42H52.6M67.4,38H73.6M67.4,42H73.6M56.4,30H63.6M56.4,35H63.6M49.5,34V38M70.5,34V38M60,30V35" stroke="#8fbdd8" stroke-width=".55"/><path d="M47.2,31V45M57.2,25V45M68.2,31V45" stroke="#fff" stroke-width=".8" stroke-opacity=".9"/>';
+let WP_PALP=null;
+MAP_LAYERS.push({stage:'top',kinds:['main','visit'],draw:M=>{
+  const g=M.g,T=M.T,u=clamp(0.85+0.1*M.s,0.9,1.5),boxes=M.boxes||[];
+  T.list.forEach((x,i)=>{if(!T.count[i]||x.npc)return;let pin='';try{pin=cz(x.n).pn;}catch(e){}if(pin!=='pn-icepalace')return;
+    const [px,py]=M.scr(x.cap);if(M.off(px,py))return;const bx=px+12*u;let by=py+9*u,top=by-18*u;
+    for(let k=0;k<4&&boxes.some(q=>q.x<bx+16*u&&bx-3<q.x+q.w&&q.y<by&&top-3<q.y+q.h);k++){by+=6;top+=6;}
+    if(!WP_PALP)WP_PALP={parts:WP_PAL.map(([d,c])=>[new Path2D(d),c]),flag:new Path2D('M60,8.2L64.6,9.6L60,11Z')};
+    const k=0.52*u;g.save();g.translate(bx-44*k,by-46*k);g.scale(k,k);g.lineJoin='round';
+    g.strokeStyle=M.col.sheet;g.lineWidth=3.6;for(const [p] of WP_PALP.parts)g.stroke(p);
+    for(const [p,c] of WP_PALP.parts){g.fillStyle=c;g.fill(p);}
+    g.strokeStyle=M.col.ink;g.lineWidth=1;for(const [p] of WP_PALP.parts)g.stroke(p);
+    g.beginPath();g.moveTo(60,12.5);g.lineTo(60,8.2);g.lineWidth=.8;g.stroke();g.fillStyle='#2a7ea8';g.fill(WP_PALP.flag);g.restore();});
+}});
+
+/* ── Until the Thaw, the stamp on every decree: frost-blue ink in a double frame, a snowflake either side ── */
+czStampArt=(f=>function(s,n){
+  if(s!=='s-thaw')return f.apply(this,arguments);
+  return `<svg viewBox="0 0 176 96" aria-hidden="true"><g transform="rotate(-5 88 48)"><g fill="none" stroke="#2c6f96"><rect x="4" y="4" width="168" height="88" rx="10" stroke-width="3"/><rect x="10" y="10" width="156" height="76" rx="6" stroke-width="1.1"/>
+<path d="${wpCrystal(30,62,10,true)+wpCrystal(146,62,10,true)}" stroke-width="1.5" stroke-linecap="round"/></g>
+<g fill="#2c6f96" text-anchor="middle"><text x="88" y="27" font-family="'IBM Plex Mono',monospace" font-weight="600" font-size="8.4" letter-spacing="2.2">ENACTED BY DECREE</text><text x="88" y="50" class="cz-st-big" font-size="15" letter-spacing="1.5">UNTIL THE</text><text x="88" y="77" class="cz-st-big" font-size="25" letter-spacing="3">THAW</text></g></g></svg>`;
+})(czStampArt);
+
+/* ── the Frozen Lake card: its night sky and moon are CSS; the scene along its foot (spruce, the frozen lake with
+   skaters' tracks, snow) is one SVG, set here as --wp-lake ── */
+{const r=rng(31);let pines='',fl='';
+  const tree=(x,y,s,c)=>`<path transform='translate(${WP_Q(x)} ${WP_Q(y)}) scale(${s})' d='M0,-45L-7.5,-31H-3.5L-11.5,-18.5H-6L-15.5,-4.5H15.5L6,-18.5H11.5L3.5,-31H7.5Z' fill='${c}'/><path transform='translate(${WP_Q(x)} ${WP_Q(y)}) scale(${s})' d='M-7.5,-31Q-5.5,-33.4 -3.5,-31M3.5,-31Q5.5,-33.4 7.5,-31M-11.5,-18.5Q-8.8,-21.4 -6,-18.5M6,-18.5Q8.8,-21.4 11.5,-18.5M-15.5,-4.5Q-11,-8 -6,-4.5M6,-4.5Q11,-8 15.5,-4.5' fill='none' stroke='#dbe8f1' stroke-width='1.7' stroke-linecap='round'/>`;
+  for(const [x,s] of [[18,1.3],[44,1],[68,1.2],[92,.8],[622,1.4],[596,1.05],[570,1.25],[546,.85],[524,.7]])pines+=tree(x,96+s*4,s,'#0b1b2e');
+  for(const [x,s] of [[150,.5],[176,.42],[470,.46],[444,.4],[300,.38],[330,.44]])pines+=tree(x,88,s,'#1a3552');
+  for(let i=0;i<46;i++)fl+=`<circle cx='${WP_Q(r()*640)}' cy='${WP_Q(r()*160)}' r='${WP_Q(.6+r()*1.3)}' fill='#fff' fill-opacity='${WP_Q(.35+r()*.45)}'/>`;
+  const svg=`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 160' preserveAspectRatio='xMidYMax slice'><path d='M0,84C80,62 160,78 240,68S420,58 500,74S600,64 640,72V160H0Z' fill='#1c3b58'/>${pines}`
+    +`<path d='M0,104C120,94 520,94 640,106V132C520,140 120,140 0,130Z' fill='#3b6687'/><path d='M150,118C220,106 300,108 296,116S220,128 250,122S380,108 440,116M290,126C340,134 420,130 430,122' fill='none' stroke='#cfe2ee' stroke-width='.9' stroke-opacity='.8'/>`
+    +`<path d='M0,128C100,122 200,136 320,130S520,120 640,130V160H0Z' fill='#5d84a1'/><path d='M40,142Q90,136 140,142M380,138Q450,130 520,138' fill='none' stroke='#8fb0c6' stroke-width='2' stroke-linecap='round'/>${fl}</svg>`;
+  try{const el=document.createElement('style');el.id='wp-lake';el.textContent=`:root{--wp-lake:url("data:image/svg+xml,${encodeURIComponent(svg)}")}`;document.head.appendChild(el);}catch(e){}}
+
+/* ── Fresh Snowfall, the land on the map: the land a little paler, two drifts lying in every hex (the same two in the
+   same hex every time, a shadow under each), and flakes when the map is close ── */
+const WP_SNOW=[[[-.3,-.28,.46,.24],[.34,.3,.32,.17]],[[.22,-.34,.42,.22],[-.32,.26,.36,.19]],[[-.05,-.05,.5,.26],[.4,.42,.22,.12]]],WP_FLAKE=[[-.55,.05],[.5,-.1],[-.1,.52],[.15,-.58],[.58,.48],[-.48,-.5]];
+CTG_TE.push('te-snow');
+ctgFinish=(f=>function(g,M,o,cells,te,col){
+  if(te!=='te-snow')return f.apply(this,arguments);
+  const R=HEX_R;g.beginPath();for(const i of cells)hexFill(g,i,R+0.4);g.clip();
+  g.globalAlpha=0.2;g.fillStyle='#ffffff';g.beginPath();for(const i of cells)hexFill(g,i,R+0.4);g.fill();
+  if(M.draft||M.s*HEX_W<7){g.globalAlpha=1;return;}
+  for(const pass of [0,1]){g.beginPath();for(const i of cells){const x=MAP.cx[i],y=MAP.cy[i];for(const [u,v,rx,ry] of WP_SNOW[i%3]){const cx=x+u*R,cy=y+v*R+(pass?0:R*.07);g.moveTo(cx+rx*R,cy);g.ellipse(cx,cy,rx*R,ry*R,0,0,Math.PI*2);}}
+    g.globalAlpha=pass?0.92:0.3;g.fillStyle=pass?'#f6fafd':ctgMix(col,-0.55);g.fill();}
+  if(M.s*HEX_W>=11){const r=Math.max(.4/M.s,R*.05);g.beginPath();for(const i of cells){const x=MAP.cx[i],y=MAP.cy[i];for(const [u,v] of WP_FLAKE){g.moveTo(x+u*R+r,y+v*R);g.arc(x+u*R,y+v*R,r,0,Math.PI*2);}}g.globalAlpha=.95;g.fillStyle='#ffffff';g.fill();}
+  g.globalAlpha=1;
+})(ctgFinish);
+/* ── Sledge Tracks, the border on the map: a sledge's two runners through the snow (a dark band with a white one inside
+   it) and the reindeer's hoof prints between them ── */
+CTG_TB.push('tb-sledge');
+ctgBorder=(f=>function(g,M,o,cells,tb,col,mine){
+  if(tb!=='tb-sledge')return f.apply(this,arguments);
+  const s=M.s,T=M.T,R=HEX_R,line=ctgMix(col,ctgDark(M.col.sheet)?0.6:-0.58);
+  g.lineJoin='round';g.beginPath();edgeList(g,cells,(i,j)=>j<0||T.owner[j]!==o);g.lineCap='round';
+  g.strokeStyle=M.col.sheet;g.globalAlpha=0.8;g.lineWidth=Math.max(R*.5,(mine?6.4:5.4)/s);g.stroke();g.globalAlpha=1;
+  g.strokeStyle=line;g.lineWidth=Math.max(R*.4,(mine?5:4.2)/s);g.stroke();
+  g.strokeStyle='#f4f8fb';g.lineWidth=Math.max(R*.26,(mine?3:2.6)/s);g.stroke();
+  g.setLineDash([0.001,R*.34]);g.strokeStyle=line;g.lineWidth=Math.max(R*.1,1.4/s);g.stroke();g.setLineDash([]);
+})(ctgBorder);
+
+/* ── Frosted Window letter paper: blue-white, frost growing in from the top left and the bottom right (two SVG layers,
+   each kept to its corner by its own preserveAspectRatio), a snowflake over the letter ── */
+function wpFrostURI(par,cx,cy,rot){const r=rng(41+cx);let d='';for(let k=0;k<5;k++){const a=rot+.12+k*(Math.PI/2-.24)/4;d+=wpFern(r,cx,cy,a,(k===2?70:48)+r()*14,2,.36,4);}
+  return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' preserveAspectRatio='${par} meet'><path d='${d}' fill='none' stroke='#8fb8cf' stroke-width='2' stroke-linecap='round' stroke-opacity='.45'/><path d='${d}' fill='none' stroke='#ffffff' stroke-width='.9' stroke-linecap='round'/></svg>`);}
+LP_X['lp-i-frost']={n:'Frosted Window',bg:'#f1f7fb',ink:'#1c2e3f',bd:'#a6c6da',acc:'#2b6a8f',g:'❄',ff:'Georgia,serif',
+  pat:`url("${wpFrostURI('xMinYMin',0,0,0)}"),url("${wpFrostURI('xMaxYMax',200,200,Math.PI)}"),linear-gradient(180deg,rgba(43,106,143,.06),transparent 45%)`,ps:'100% 100%,100% 100%,auto',pr:'no-repeat,no-repeat,no-repeat'};
+{const v=LP_X['lp-i-frost'];try{const el=document.createElement('style');el.id='lp-papers-wp';el.textContent=`.lp-i-frost{--lp-bg:${v.bg};--lp-ink:${v.ink};--lp-bd:${v.bd};--lp-acc:${v.acc};--lp-pat:${v.pat};--lp-ps:${v.ps};--lp-pr:${v.pr};--lp-ff:${v.ff}}`;document.head.appendChild(el);}catch(e){}}
+/* ── the Ice Crystal seal: pale blue wax (CSS), the crystal pressed into it ── */
+dmWaxN=(f=>function(n,ls){if(ls!=='ls-w-crystal'||!n)return f.apply(this,arguments);
+  return `<span class="dm-wax ls-w-crystal" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${wpCrystal(12,12,8.6,true)}" fill="none" stroke="#2f6386" stroke-width="1.3" stroke-linecap="round"/></svg></span>`;})(dmWaxN);
+if(typeof LS_HEX==='object'&&LS_HEX)LS_HEX['ls-w-crystal']='#6FA3C4';
+/* ── the Sleigh Post stamp: the flag stamp's perforations and postmark, with the mail sledge by moonlight inside ── */
+const WP_SLEIGH=(()=>{const deer='<g fill="#14253a"><ellipse cx="0" cy="0" rx="15" ry="7.4"/><path d="M10,-3C14,-8 16,-14 19,-18L24,-16C22,-11 18,-4 14,1Z"/><path d="M18,-19C21,-21 26,-20 29,-17C29,-15 27,-14 24,-14C22,-14 20,-15 18,-16Z"/></g><path d="M-9,4L-13,17M-5,5L-2,17M8,4L5,17M12,3L17,15M-15,-2L-19,-5" stroke="#14253a" stroke-width="2.6" stroke-linecap="round"/><path d="M19,-19C17,-26 14,-30 9,-34M16,-26L20,-32M13,-30L13,-37M20,-21C21,-25 24,-27 27,-27M22,-23L25,-30" fill="none" stroke="#14253a" stroke-width="1.7" stroke-linecap="round"/>';
+  const sled='<path d="M-2,-2L0,-14H22L26,-6L28,2Z" fill="#b3343a" stroke="#6e1a1f" stroke-width=".8"/><path d="M-6,5H28C33,5 34,-1 30,-3" fill="none" stroke="#14253a" stroke-width="1.6" stroke-linecap="round"/><path d="M4,3V-1M22,3V-1" stroke="#14253a" stroke-width="1.2"/><rect x="2" y="-22" width="9" height="10" rx="1.5" fill="#d9c9a4" stroke="#6b5a3a" stroke-width=".7"/><circle cx="17" cy="-19" r="2.6" fill="#14253a"/><path d="M15,-16.6L19.4,-16.6L20,-12H14.4Z" fill="#14253a"/>';
+  return `<svg viewBox="0 0 60 40" aria-hidden="true"><rect width="60" height="40" fill="#1d3b60"/><rect y="14" width="60" height="26" fill="#2c5379"/><circle cx="48" cy="9" r="4.2" fill="#f4f5ec"/><g fill="#fff"><circle cx="8" cy="6" r=".5"/><circle cx="20" cy="4" r=".4"/><circle cx="31" cy="9" r=".5"/><circle cx="38" cy="3" r=".4"/></g>`
+    +`<path d="M0,26C14,20 26,24 38,19S54,18 60,21V40H0Z" fill="#cfe0ec"/><path d="M0,31C18,26 36,32 60,27V40H0Z" fill="#f2f7fa"/><g transform="translate(40 24.5) rotate(-8) scale(.42)">${deer}</g><path d="M25,29.5L35,26.4" stroke="#14253a" stroke-width=".5"/><g transform="translate(12 31) rotate(-8) scale(.42)">${sled}</g></svg>`;})();
+dmStampN=(f=>function(n,lm,t){
+  if(lm!=='lm-sleigh')return f.apply(this,arguments);
+  return f.call(this,n,'lm-flag',t).replace('dm-pm lm-flag','dm-pm lm-sleigh').replace(/<span class="dm-pm-in">[\s\S]*?<small>POSTAGE<\/small><\/span>/,()=>`<span class="dm-pm-in">${WP_SLEIGH}<small>SLEIGH POST</small></span>`);})(dmStampN);
+/* ── Ice Crystals, a banknote engraving: crystals in staggered rows over fine waves ── */
+CU_PATS.crystal='Ice Crystals';CU_LOCK.pat.crystal='cn-crystal';
+cuPattern=(f=>function(pat,id,ink,n){
+  if(pat!=='crystal')return f.apply(this,arguments);
+  return `<pattern id="${id}" width="40" height="34" patternUnits="userSpaceOnUse"><path d="M0 8q5 -2.4 10 0t10 0t10 0t10 0M0 25q5 -2.4 10 0t10 0t10 0t10 0" fill="none" stroke="${ink}" stroke-width=".25" stroke-opacity=".7"/><path d="${wpCrystal(10,9,7,true)+wpCrystal(30,26,7,true)}" fill="none" stroke="${ink}" stroke-width=".45" stroke-linecap="round"/></pattern>`;
+})(cuPattern);
+/* ── Glacier Blue (CSS), kept on this device like every colour: read again now that it is known ── */
+try{if(JSON.parse(localStorage.getItem(CZ_DKEY)||'{}').acc==='a-glacier')CZ.disp.acc='a-glacier';}catch(e){}
+
+/* ── the portraits: the Ushanka (headwear 27) and the Knitted scarf (detail 19), drawn over the bust as it would be
+   without them, in the engraving's own ink with paper-coloured lines ── */
+if(PT_ROW_BY.w&&Array.isArray(PT_ROW_BY.w[2])&&PT_ROW_BY.w[2].length===27)PT_ROW_BY.w[2].push('Ushanka');
+if(PT_ROW_BY.x&&Array.isArray(PT_ROW_BY.x[2])&&PT_ROW_BY.x[2].length===19)PT_ROW_BY.x[2].push('Knitted scarf');
+PT_HAT_S[27]=.92;PT_SHOP.w27='rp-ushanka';PT_SHOP.x19='rp-scarf';PT_SHOP_BY['rp-ushanka']='w27';PT_SHOP_BY['rp-scarf']='x19';
+const WP_USH=(()=>{
+  const sil='M35.2,47C34,42 34.2,36 35.4,31C36.6,24 41,18.5 48.6,16.6C55.4,15 61.2,18.4 63,25C64.2,29 64.4,32.4 63.8,35.6L56.6,36.4C55.6,36.6 54.8,37.4 54.6,38.6L54.2,52C54,55.6 51.6,57.6 48.6,57.6C45.6,57.6 43.4,55.6 43.2,52.4L42.8,40C41.4,40.4 39.6,41.4 38.8,43.4C38.2,45.2 37,47.2 35.2,47Z';
+  const brim='M35.3,30.6C44,27.4 54,25.4 63.1,24.8C64.2,28.6 64.4,32.4 63.8,35.6L56.6,36.4C50,36.9 43,38.4 36.4,41C35.2,37.6 34.9,34 35.3,30.6Z';
+  const flap='M42.8,38.6L54.6,37.2L54.2,52C54,55.6 51.6,57.6 48.6,57.6C45.6,57.6 43.4,55.6 43.2,52.4Z';
+  const R=rng(hash('ushanka'));let cr='',br='',fl='';
+  const tuft=(x0,x1,y0,y1,n,inP)=>{let o='';for(let i=0;i<n;i++){const x=x0+R()*(x1-x0),y=y0+R()*(y1-y0);if(inP&&!inP(x,y))continue;const a=-Math.PI/2+(R()-.5)*1.6;o+=`M${WP_Q(x)} ${WP_Q(y)}l${WP_Q(Math.cos(a)*1.5)} ${WP_Q(Math.sin(a)*1.5)}`;}return o;};
+  cr=tuft(38,61,18.5,28.5,60,(x,y)=>y>17+Math.abs(x-49)*.35);
+  br=tuft(36.4,63,27.5,38,70,(x,y)=>y>30.6-(x-35)*.21&&y<40.6-(x-36)*.17);
+  fl=tuft(43.8,53.6,39.5,56,30,(x,y)=>y<56-Math.abs(x-48.6)*.6);
+  return `<path class="k" d="${sil}"/>`+ptL(sil,.8,.85)+ptL(cr,.42,.62)
+    +`<path class="F" d="${brim}"/><path class="n" d="${br}" fill="none" stroke-width=".42" stroke-opacity=".75"/><path class="n" d="${brim}" fill="none" stroke-width=".55"/>`
+    +`<path class="k" d="${flap}"/>`+ptL(fl,.42,.62)+ptL(flap,.6,.85)
+    +ptL('M48.6,57.8C48.2,60.6 49.6,62.6 48.8,65.4',.55,.85)+`<path class="k" d="${ptC(60.4,30.8,1.5)}"/>`+ptL(ptC(60.4,30.8,1.5),.4,.8);})();
+const WP_SCARF=(()=>{
+  const band='M38.6,62.4C44,64.6 51,64.4 57.4,62.2L58.6,70.6C51.6,73.4 44,73.4 37.6,70.4Z',end='M53.6,69.8L58.6,70L60.8,86L54.8,87.2Z';
+  let v='';for(let x=40;x<=56;x+=2.6)for(const y of [65.4,68.6])v+=`M${WP_Q(x)} ${WP_Q(y)}l.7 .9l.7 -.9`;for(let y=74;y<=84;y+=3.2)v+=`M${WP_Q(55.6+(y-70)*.12)} ${WP_Q(y)}l.7 .9l.7 -.9M${WP_Q(57.8+(y-70)*.12)} ${WP_Q(y)}l.7 .9l.7 -.9`;
+  return `<path class="F" d="${band}"/><path class="F" d="${end}"/>`
+    +`<path class="k" d="M38.2,65.6C44,67.8 51,67.6 57.8,65.4L58.1,67.4C51.2,69.6 44,69.8 38,67.6ZM54.4,75.6L59.2,75.2L59.5,77.6L54.7,78ZM55.1,81.4L60,81L60.3,83.3L55.4,83.8Z"/>`
+    +`<path class="n" d="${band}${end}" fill="none" stroke-width=".6"/><path class="n" d="${v}" fill="none" stroke-width=".35" stroke-opacity=".7"/>`
+    +`<path class="n" d="M55.4,87.2L55,90.2M57,87L56.8,90M58.6,86.6L58.7,89.6M60.2,86.2L60.5,89.2" fill="none" stroke-width=".5"/>`;})();
+ptBust=(f=>function(seed,look,old){
+  const L=look||{};if(L.w!==27&&L.x!==19)return f.apply(this,arguments);
+  const o=f.call(this,seed,{...L,w:L.w===27?0:L.w,x:L.x===19?0:L.x},old),add=(L.x===19?WP_SCARF:'')+(L.w===27?WP_USH:'');
+  return {...o,lay:o.lay+add,list:[...o.list,add],s:L.w===27?.92:o.s};
+})(ptBust);
+
+/* ── the passport's Snow Globe entry stamp is a case of ppStampBody's; the land and border in the Shop and Customise
+   are branches of ctgLandSVG ── */
+
+/* ── the Winter Pack in the Shop: the card (sec limited, while on sale or owned) and its drawer ── */
+function shopWpArms(n,c){const a=Object.assign({s:'heater',d:'plain',t:['azure','argent'],c:'',ct:'argent',m:0,on:1},cz(n).a||{});return czArmsSVG({...a,s:'icicle',c:c||'c-reindeer',t:['azure','argent'],ct:'argent',d:'plain'});}
+function shopWpFlag(n,frame){const s=flagSVG(Object.assign({},n.flag||{},{p:'aurora',e:'e-reindeer'}),'');return frame?czFramed('f-hoarfrost',s):s;}
+function shopWpArt(n){try{return `<span class="shop-bf-art mini">${shopWpArms(n)}</span>`;}catch(e){return '';}}
+/* what of the pack the nation wears: the shield, charge, emblem, flag pattern and banknotes, its Customise slots, and the
+   two portrait pieces */
+function shopWpWorn(n,c){let k={};try{k=cuOf(n);}catch(e){}const N=k.note||{},f=n.flag||{};
+  return [...new Set([c.a&&c.a.s==='icicle'?'sh-icicle':'',c.a&&c.a.c==='c-reindeer'?'c-reindeer':'',f.e==='e-reindeer'?'e-reindeer':'',f.p==='aurora'?'fp-aurora':'',N.pat==='crystal'?'cn-crystal':'',
+    ...SHOP_IDS.winterpack.filter(id=>Object.values(c).includes(id)),...shopPtWorn(n).filter(id=>SHOP_IDS.winterpack.includes(id))].filter(Boolean))];}
+const WP_ITEMS=[['“the Evergreen”','an epithet after your nation’s name'],['Reindeer','a reindeer’s head as an emblem on your flag'],['Northern Lights','a flag pattern of curtains of light, in your flag’s own colours'],
+  ['Icicle shield','a shield whose lower edge has frozen into nine icicles'],['Reindeer','the same head as a charge on your arms (and your cities’ crests)'],['Ushanka','a fur hat with its flaps down over the ears, for any portrait in your government'],
+  ['Knitted scarf','a striped wool scarf wound round the neck'],['Hoarfrost','an ice frame for your flag, rime creeping in from its corners'],['Fair Isle Knit','a banner pattern knitted stitch by stitch, with a band of snowflakes'],
+  ['Ice Palace','towers of ice beside your capital on the map'],['Until the Thaw','a frost-blue stamp on every edict you sign'],['Frozen Lake','a winter night on your nation card'],
+  ['Fresh Snowfall','snow lying on your land on the map'],['Sledge Tracks','your border on the map drawn as a sledge’s runners'],['Frosted Window','letter paper with frost in its corners'],
+  ['Ice Crystal','pale blue wax pressed with an ice crystal'],['Sleigh Post','a postage stamp of the mail sledge by moonlight'],['Snow Globe','the entry stamp your visitors get in their passports'],
+  ['Ice Crystals','a banknote engraving of six-armed crystals'],['Glacier Blue','an accent colour, the blue of deep glacier ice']];
+function shopWpPack(n,t){
+  const from=shopWpFrom(),until=shopWpUntil(),soon=t<from,open=t>=from&&t<until,own=shopOwns('winterpack'),left=until-t,d=Math.floor(left/DAY),h=Math.floor(left%DAY/36e5),nm=n.name,cap=n.capital||'the capital',seed=hash(nm||'')%9973;
+  const fig=(x,c,cls)=>x?`<figure${cls?` class="${cls}"`:''}>${x}<figcaption>${esc(c)}</figcaption></figure>`:'';
+  let arms='',arms2='',flag='',card='',land='',stamp='',note='',pat='',pass='',letter='';
+  try{arms=shopWpArms(n);arms2=czArmsSVG({s:'heater',d:'plain',t:['or','sable'],c:'c-reindeer',ct:'sable',m:0,on:1});flag=shopWpFlag(n,true);stamp=czStampArt('s-thaw',n);}catch(e){}
+  try{card=`<div class="shop-pv-hero" inert>${hero(shopPv(n,{cd:'cd-frozenlake',p:'p-fairisle',t:'t-evergreen'}))}</div>`;}catch(e){}
+  try{land=ctgLandSVG(n,{big:1,te:'te-snow',tb:'tb-sledge'});}catch(e){}
+  try{note=cuNoteSVG(n,shopCbCur(n,{pat:'crystal'},{}),{cls:'shop-cb-n1',label:'A banknote in the Ice Crystals engraving'});}catch(e){}
+  try{pat=czPatSVG('p-fairisle',seed);}catch(e){}
+  try{pass=`<svg viewBox="0 0 122 66" class="shop-wp-ps" aria-hidden="true">${ppStampBody({sh:'ps-snowglobe',bd:'pb-single',ink:'pi-blue',ic:'',t1:nm,t2:'ADMITTED',nm},t,'wpps'+(++czSeq),false)}</svg>`;}catch(e){}
+  try{letter=shopEmbLetter(n,'lp-i-frost','ls-w-crystal','lg-name','lm-sleigh',`From ${cap}, where the river froze early and the ferries wait for spring: until the thaw, our sledges will carry your grain across the ice.`);}catch(e){}
+  const pin=`<svg viewBox="40 6 40 44" class="shop-or-pin" aria-hidden="true">${SHOP_PIN['pn-icepalace']}</svg>`;
+  return `<section class="shop-item shop-winterpack" aria-labelledby="shop-wp-h"><p class="shop-wp-band" aria-hidden="true">Winter</p>
+    <div class="shop-head"><div><p class="eyebrow">Permanent · one payment · twenty pieces · ${open?'only until 30 December':soon?'on sale from 1 December':'no longer on sale'}</p><h2 class="h2" id="shop-wp-h">Winter Pack</h2></div><p class="shop-price" id="shop-winterpack-price">${shopWas('winterpack')}${esc(shopPrice('winterpack'))}<span>once</span>${shopLocalTag('winterpack')}</p></div>
+    <p>Twenty pieces of deep winter, one for every part of ${esc(nm)}: the flag and the arms, the portraits, the banner and the decrees, the card and the map, the letters, the passport, the money and the colour of the game itself. All yours for good.</p>
+    <div class="shop-pv-box shop-wp-box"><p class="shop-pv-l">Your card, in Frozen Lake with the Fair Isle banner and “the Evergreen”</p>${card}</div>
+    <div class="shop-wp-pv" aria-label="Preview on ${esc(nm)}">${fig(arms,'Icicle shield, with the Reindeer')}${fig(arms2,'The Reindeer, on any shield')}${fig(flag?`<span class="shop-wp-fr">${flag}</span>`:'','Northern Lights and the Reindeer, in the Hoarfrost frame','wide')}
+      ${fig(stamp?`<span class="shop-wp-paper">${stamp}</span>`:'','Until the Thaw')}${fig(pin,'Ice Palace on the map')}${fig(land?`<span class="shop-wp-land">${land}</span>`:'','Fresh Snowfall and Sledge Tracks','wide')}
+      ${fig(pass?`<span class="shop-wp-paper">${pass}</span>`:'','Snow Globe entry stamp')}${fig('<span class="cz-asw" data-a="glacier"></span>','Glacier Blue')}</div>
+    <div class="shop-pv-box shop-wp-box"><p class="shop-pv-l">Your letters on Frosted Window, sealed in Ice Crystal and stamped by Sleigh Post</p><div class="emb-letters">${letter}</div></div>
+    <div class="shop-pv-box shop-wp-box"><p class="shop-pv-l">Your banner knitted in Fair Isle, and the ${esc((()=>{try{return cuOf(n).nm;}catch(e){return 'currency';}})())} engraved in Ice Crystals</p><div class="shop-wp-two"><span class="shop-wp-pat">${pat}</span>${note}</div></div>
+    ${shopPtSec(n,'winterpack')}
+    <ul class="shop-list">${WP_ITEMS.map(([a,b])=>`<li><b>${esc(a)}</b>: ${esc(b)}.</li>`).join('')}</ul>
+    <p class="shop-deadline">${open?`On sale until <time datetime="2026-12-30T23:59:59Z">30 December 2026, 23:59 UTC</time>. ${left<2*DAY?`<b>${d?d+' day'+(d===1?'':'s')+' and ':''}${h} hour${h===1?'':'s'} left.</b>`:`${d} days left.`}`:soon?'On sale from <time datetime="2026-12-01T00:00:00Z">1 December 2026, 00:00 UTC</time> until 30 December.':'The sale has ended. Yours stays yours.'}</p>
+    ${own?shopOwned('winterpack'):open?`<div class="row shop-row">${shopCta('winterpack','Buy the Winter Pack · '+shopPay('winterpack'))}</div>`:''}${open?shopGiftHTML('winterpack'):''}
+  </section>`;
+}
+/* the browser check's window into the pack (test/winter-pack.mjs sets EDICTUM_PROBE before the page loads); each a call to
+   the binding as it is when called, so wrappers made later are included */
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.wp={arms:a=>czArmsSVG(a),flag:f=>flagSVG(f,''),framed:(fr,h)=>czFramed(fr,h),pat:(p,s)=>czPatSVG(p,s),pin:(id,n)=>pnSVG(id,n),stamp:(id,n)=>czStampArt(id,n),
+  land:(n,o)=>ctgLandSVG(n,o),card:(n,cd)=>shopCardMini(n,cd),wax:(n,ls)=>dmWaxN(n,ls),post:(n,lm,t)=>dmStampN(n,lm,t),pass:(s,t)=>ppStampBody(s,t,'wpt'+(++czSeq),false),
+  note:(n,pat)=>cuNoteSVG(n,shopCbCur(n,{pat},{}),{cls:'shop-cb-n1',label:'Ice Crystals'}),med:(n,look)=>cvMed({seed:ptLeadSeed(n),look,cls:'cv-med-l'}),
+  letter:(n,x)=>shopEmbLetter(n,'lp-i-frost','ls-w-crystal','lg-name','lm-sleigh',x),drawer:(n,t)=>shopWpPack(n,t),cards:(n,t)=>shopCards(n,t),worn:n=>shopWpWorn(n,cz(n)),cz:n=>cz(n),
+  defArms:n=>czDefaultArms(n),shop:()=>SHOP,enumShop:()=>{shopEnum();czVer++;},
+  names:()=>({w:PT_ROW_BY.w[2][27],x:PT_ROW_BY.x[2][19],sh:CZ_SHIELDS.icicle,pat:PATTERNS.aurora&&PATTERNS.aurora[0],cu:CU_PATS.crystal,emb:EMBLEMS['e-reindeer']})};}catch(e){}
 
 /* ───────── artificial islands: three edicts that raise an island from the sea (20 November 2026) ─────────
    The owner asked for three edicts that sprout an artificial island of 4 to 5 hexes and claim it automatically, no more
