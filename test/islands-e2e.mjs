@@ -3,7 +3,7 @@
 // credit. Played here through the desk itself, all three, on a nation settled on a coast.
 // Run with: npm run test:islands, or against a static build of public/ with BROWSER_ONLY=1 BASE_URL=http://127.0.0.1:<port>
 import { player, open, found, check, finish, sleep, until, nav, text, OUT } from './lib.mjs';
-const p = await player('isle', { vp: { width: 1280, height: 900 }, inject: !process.env.BROWSER_ONLY });
+const p = await player('isle', { vp: { width: 1280, height: 900 }, inject: !process.env.BROWSER_ONLY, recovery: true });
 const errors = [];
 p.on('pageerror', e => errors.push(String(e && e.message || e)));
 await open(p);
@@ -11,6 +11,9 @@ await p.waitForSelector('#d-name');
 await p.fill('#d-name', 'Dredgeland');
 await p.click('#found-btn');
 await p.waitForSelector('.layout', { timeout: 15000 });
+/* the guest's recovery code opens a few seconds after founding: put away before the map, so it cannot land in the
+   middle of the Settle click (on CI it did, and the click waited out its 30 s; 30 Nov 2026) */
+if (!process.env.BROWSER_ONLY) { await p.waitForSelector('#ed-recovery-code', { timeout: 25000 }); await p.click('[data-ed="recovery-saved"]'); }
 await sleep(500);
 const I = () => 'window.EDICTUM_PROBE.isl';
 

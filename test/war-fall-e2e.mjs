@@ -90,7 +90,7 @@ check('the region remembers the fall', /Fallen nations Vesad fell to Axetere/.te
 check('A’s war report on C: its capital fell, a victory', await until(async () => { await A.evaluate(() => G.commit(G.clone(G.S.nation))); return A.evaluate(id => (G.S.nation.wrp || []).some(r => r.id === id && r.how === 'fell-them' && r.res === 'won' && r.a === 5), uc); }, 20000), JSON.stringify(await A.evaluate(() => ({ me: G.S.uid, falls: G.WR2().wrFallsAt(null).map(f => ({ d: f.d, a: f.a, ft: f.ft })), wrp: G.S.nation.wrp, log: G.S.nation.log.slice(0, 8).map(l => l.k + ':' + l.t) }))));
 const wars = plain(await A.evaluate(() => { const x = G.allNations().find(y => y.me); return G.WR3().wr3WarsSection(x, true); }));
 check('the Wars section on A’s page lists both reports', /War reports/.test(wars) && /Conquest with Vesad Victory/.test(wars) && /Conquest with Bevton Victory/.test(wars) && /Their capital fell/.test(wars) && /They surrendered/.test(wars), wars);
-await A.evaluate(() => { location.hash = '#nation'; });await A.waitForSelector('#wr3-wars', { timeout: 10000 }).catch(() => {});
+await A.evaluate(() => { location.hash = '#nation/war'; });await A.waitForSelector('#wr3-wars', { timeout: 10000 }).catch(() => {});
 await A.evaluate(() => { const el = document.getElementById('wr3-wars'); if (el) el.scrollIntoView({ block: 'start' }); });await sleep(400);
 await A.locator('#wr3-wars').screenshot({ path: OUT + '/war-fall-wars.png' }).catch(() => {});
 check('its veterans come home: the Coming Home edict lands on the desk', await until(() => A.evaluate(() => (G.syncInbox(G.S.nation, Date.now()).inbox || []).some(x => x.id === 'wr-home')), 20000), await A.evaluate(() => G.syncInbox(G.S.nation, Date.now()).inbox.map(x => x.id)));

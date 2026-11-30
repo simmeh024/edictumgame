@@ -10,8 +10,8 @@ const result=(p,v)=>p.locator(`.qj-o[data-v="${v}"]`);
 const A=await player('navigation desktop',{recovery:true}),uid=await open(A);await found(A,'FindersUnion');
 await A.waitForSelector('#ed-recovery-code',{timeout:25000});await A.click('[data-ed="recovery-saved"]');await view(A,'nation');
 check('desktop search is one labelled icon beside the notification bell',await A.locator('.brand-actions .bell + .ux-search-button').isVisible()&&await A.locator('.ux-search-button').count()===1&&(await A.locator('.ux-search-button').textContent()).trim()===''&&await A.locator('.ux-search-button').getAttribute('aria-label')==='Search game');
-check('nation section links contain only the five main destinations',JSON.stringify(await A.locator('.ux-section-links button').allTextContents())===JSON.stringify(['Overview','Factbook','Territory','Cities','Recent legislation']));
-check('desktop section links need no horizontal scrollbar',await A.locator('.ux-section-links').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+check('the Nation page’s tabs are its index: no section links above them',await A.locator('.ux-section-links').count()===0&&JSON.stringify(await A.locator('#nv-tabs .nv-tab').allTextContents())===JSON.stringify(['Overview','Land','People','Laws','Honours']));
+check('desktop: the Nation page’s tabs need no horizontal scrollbar',await A.locator('#nv-tabs').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
 await A.evaluate(()=>document.documentElement.setAttribute('data-theme','dark'));await A.screenshot({path:OUT+'/navigation-compact-1280.png'});await A.evaluate(()=>document.documentElement.removeAttribute('data-theme'));
 await search(A,'money');check('player words find the currency designer',await result(A,'focus:currency').count()===1);await result(A,'focus:currency').click();await view(A,'customise');
 check('a specific search result opens and focuses its designer',await A.evaluate(()=>document.activeElement?.id==='cz-sec-c')&&!await A.locator('#cz-sec-c').evaluate(e=>e.classList.contains('ux-folded')),await A.evaluate(()=>JSON.stringify({focus:document.activeElement?.id,route:G.UX.UXP.route,y:window.scrollY,top:document.getElementById('cz-sec-c').getBoundingClientRect().top})));
@@ -80,8 +80,8 @@ await search(C,'flag layers',true);await result(C,'focus:flag').click();await vi
 check('a second search lands there again',await C.locator('#cz-sec-e [data-fst="open"]').isVisible());
 await move(C,'customise');check('on a phone Customise opens on the list of sections, in their groups',await C.locator('#cz-go-s').isVisible()&&await C.locator('.cz-rail').isVisible()&&await shownSecs(C)===''&&await C.evaluate(()=>location.hash)==='#customise');
 await C.click('#cz-go-s');check('and a section opens alone, with the way back',await shownSecs(C)==='cz-sec-s'&&await C.locator('.cz-back').isVisible()&&!await C.locator('.cz-rail').isVisible());
-await move(C,'nation');const legis=C.locator('section.ux-foldable').filter({has:C.locator('h2.ux-section-heading').filter({hasText:'Recent legislation'})}).first();await legis.locator('.ux-fold-toggle').click();const legisId=await legis.locator('h2.ux-section-heading').getAttribute('id');await C.selectOption('#ux-section-select',legisId);
-check('the phone section menu reveals and focuses its destination',!await legis.evaluate(e=>e.classList.contains('ux-folded'))&&await until(()=>C.evaluate(id=>document.activeElement?.id===id,legisId),3000));
+await move(C,'nation');await C.click('#nv-tab-laws');
+check('on a phone the Nation page’s tabs take the place of its section menu: Laws holds Recent legislation',await until(()=>C.evaluate(()=>[...document.querySelectorAll('#main h2')].some(h=>/Recent legislation/.test(h.textContent))),3000)&&!await C.$('#ux-section-select')&&await C.locator('#nv-tab-laws[aria-selected="true"]').isVisible());
 /* Settings has tabs of its own instead of the section menu */
 await move(C,'settings');check('Settings has no section menu or fold controls',!await C.$('#ux-section-select')&&!await C.$('.ux-fold-toggle'));
 await C.click('#sg-tab-nation');await C.fill('#s-lang','Finderlish');await C.keyboard.press('Control+k');await C.waitForSelector('#qj-in');await C.keyboard.press('Escape');

@@ -115,6 +115,8 @@ check('the bank’s stamp and wax carry the drawn sign in Customise', await unti
 
 /* ── the secret, under the UV lamp of the up-close view ── */
 await go('nation');
+/* the currency is on the Nation page's Honours tab (Nation page speed, 30 Nov 2026) */
+await page.click('#nv-tab-honours'); await until(() => page.evaluate(() => !!document.querySelector('[data-act="cu-view"]')));
 await page.evaluate(() => document.querySelector('[data-act="cu-view"]').click());
 await until(() => page.evaluate(() => !!document.querySelector('#cu-view[open]')));
 await page.click('#cu-view [data-cuv-uv]');
