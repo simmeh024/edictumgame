@@ -122232,6 +122232,8 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='cxf-q'&&!S.
 function cxTopSet(){const m=document.getElementById('main'),sd=document.querySelector('.side');if(!m)return;const v=S.view==='cities'&&typeof navNarrow==='function'&&navNarrow()&&sd&&getComputedStyle(sd).position==='sticky'?sd.offsetHeight:0;if(m.style.getPropertyValue('--cx-top')!==v+'px')m.style.setProperty('--cx-top',v+'px');}
 render=(f=>function(){const r=f.apply(this,arguments);try{cxTopSet();}catch(e){}return r;})(render);
 {let t=0;window.addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(()=>{try{cxTopSet();}catch(e){}},120);});}
+/* the game's search over a drawer: the drawer gives way (it is modal, and the search is drawn beneath it) */
+navQjOpen=(f=>function(){if(S.view==='cities'&&(S.cxBp||S.cityOpen)&&document.getElementById('cx-drw')){S.cxBp=null;S.cityOpen=null;S.cxMenu=null;render();}return f.apply(this,arguments);})(navQjOpen);
 /* the scenes on the cards are drawn once each, and again only when the card's size, the theme or the city changes */
 cxSkyDraw=(f=>function(cv,ct,T){
   const w=cv.parentElement;if(!w)return;const sig=[w.clientWidth,w.clientHeight,getComputedStyle(document.documentElement).getPropertyValue('--sheet').trim(),ct.done.length,ct.prog.length,ct.active?1:0,Math.floor(Date.now()/600000)].join('|');

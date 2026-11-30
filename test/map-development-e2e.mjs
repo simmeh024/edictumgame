@@ -50,6 +50,7 @@ check('growing the city expands its real production catchment to three hexes',la
 check('production buildings really use the newly worked land',large.food>small.food);
 check('overlapping production districts never double-count a hex',large.unique===large.total);
 await A.evaluate(()=>{G.commit(G.clone(G.S.nation));G.render();});await saved();await nav(A,'cities');
+await A.evaluate(()=>{G.S.cxv='city';G.S.cxTab='more';G.S.cityOpen=null;G.S.cxBp=null;G.render();});
 check('city cards explain their population-based production reach',/3-hex reach/.test(await text(A,'.mp-influence')));
 await nav(A,'map');
 check('map tools expose expansion, transport and optional visual layers (with the Flags switch of Flag Studio round five)',await A.locator('.mp-map-toolbar').count()===1&&await A.locator('[data-mp-opt]').count()===5&&await A.locator('[data-mp-opt="flags"]').count()===1);
