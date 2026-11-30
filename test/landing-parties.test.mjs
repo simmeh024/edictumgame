@@ -2,7 +2,8 @@
 // records as the game keeps them, a colony's land, reach and upkeep, the harbour's landing reach, the hostile landing's
 // count against the sixteen hexes a day, the beach defences' prices, the colonial edicts (the last added) and when they
 // come, the map's acceptance of a landing on an abandoned coast, the referee's two new requests and the war letter,
-// and the admins' figures (functions/stats-more.js).
+// the admins' figures (functions/stats-more.js), and (30 November 2026) a colony's type changed, a new Garrison's
+// troops on their way, and the war panels saying when a colony is why no hex is in reach.
 // Run with: npm run test:fx
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
@@ -16,6 +17,7 @@ const code=source.slice(source.indexOf('<script>')+8,source.lastIndexOf('</scrip
 /* the section runs to the next section (a later one follows it now) or the end of the script's sections */
 const SEC=(()=>{const a=code.indexOf('/* ───────── landing parties and colonies (27 November 2026)'),n=code.indexOf('/* ───────── ',a+20),m=code.indexOf('/* Keep the moderator preview',a),b=n>a&&(m<0||n<m)?n:m;assert.ok(a>0&&b>a,'the section');return code.slice(a,b);})();
 const J=v=>JSON.parse(JSON.stringify(v));
+const OUT='None of their hexes are within reach yet. Your army can strike up to 3 hexes beyond your border or your allies’ borders, and your border moves outward each time you spend land credits on the map.';
 const DAY=864e5,NOW=Date.UTC(2026,10,27,12);
 
 /* the section run on a small hex grid (axial: W columns, H rows), with the rest of the game stubbed */
@@ -36,9 +38,11 @@ function load(over={}){
     ISSUES:[],ISSUE_BY_ID:{},fill:(t)=>t,syncInbox:n=>n,edictTopicBadge:()=>'',logLine:()=>'',ST_LOG:{},DSP_LOG:{},ACH:[],achDef(...a){ctx.ACH.push(a);},aT:()=>0,HELP_EXT:[],stDeep:()=>'',window:{},
     S:{nation:null},myId:()=>'me',dsHarbours:()=>[],dsDock:()=>false,pol:n=>(n&&n.policies)||{},rsKnows:(n,id)=>!!(n&&n.techs&&n.techs.includes(id)),cityState:()=>({all:[],byCell:new Map()}),
     issLast:n=>new Map((n.seen||[]).map(id=>[id,1])),deskN:a=>a.length,EDICT_KEEP:10,clone:v=>JSON.parse(JSON.stringify(v)),OBS:false,territory:()=>null,
+    OUT_OF_REACH:OUT,warControls:x=>`<div class="war-box"><p>You declared this war. ${OUT} They can strike back whenever they play.</p></div>`,armyBlock:()=>`<p class="mp-note">At war. ${OUT}</p>`,enemies:()=>[],
+    fmtTime:t=>'at '+t,dayTail:()=>'',HOUR_MS:3600e3,updateMapPanel:()=>{},
     ...over};
   ctx.globalThis=ctx;vm.createContext(ctx);
-  vm.runInContext(SEC.replace(/^const /gm,'var ').replace(/^let /gm,'var ')+'\nthis.X={LND_RULES,LND_TY,LND_AB,LND_ISSUES,lndCleanV,lndCleanC,lndGeo,lndActive,lndSlots,lndFar,lndCost,lndUpkeepOf,lndBdfCost,lndHarbours,lndDue,lndReserved,lndSourceCol,lndLandingAt,lndBdfLv,lndAway,lndThreats,lndThreatCard,lndDigIn};',ctx);
+  vm.runInContext(SEC.replace(/^const /gm,'var ').replace(/^let /gm,'var ')+'\nthis.X={LND_RULES,LND_TY,LND_AB,LND_ISSUES,lndCleanV,lndCleanC,lndGeo,lndActive,lndSlots,lndFar,lndCost,lndUpkeepOf,lndBdfCost,lndHarbours,lndDue,lndReserved,lndSourceCol,lndLandingAt,lndBdfLv,lndAway,lndThreats,lndThreatCard,lndDigIn,lndBase,lndColBlock,lndWarPreview,lndBlockHTML,lndRtNext,lndRtCost,lndRtWhy,lndRetype,lndRtForm};',ctx);
   return {ctx,X:ctx.X,W,N,cell:(q,r)=>r*W+q};
 }
 
@@ -145,13 +149,14 @@ test('the colonial edicts: nine, never drawn at random, the last added; each com
     assert.ok(!/\{(COLONY|COAST|LFOE)\}/.test(is.t),is.id+': no placeholder in the title');}
   const pushes=[...code.matchAll(/ISSUES\.push\(/g)].map(m=>m.index);
   /* the last edicts added but four: the World Assembly Council's (council.test.mjs), the General Staff's
-     (general-staff.test.mjs), the edicts about places (place-people.test.mjs) and the tax revolts (tax-tools.test.mjs)
-     came after them */
-  assert.equal(pushes[pushes.length-5],code.indexOf('for(const is of LND_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of LND_ISSUES){is.fo=1;'.length,'added after every older edict');
-  assert.equal(pushes[pushes.length-4],code.indexOf('for(const is of WAC_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of WAC_ISSUES){is.fo=1;'.length,'then the Council’s');
-  assert.equal(pushes[pushes.length-3],code.indexOf('for(const is of GS_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of GS_ISSUES){is.fo=1;'.length,'then the General Staff’s');
-  assert.equal(pushes[pushes.length-2],code.indexOf('for(const is of PP_ISSUES){ISSUES.push(is)')+'for(const is of PP_ISSUES){'.length,'then the edicts about places');
-  assert.equal(pushes[pushes.length-1],code.indexOf('for(const is of TX_CRS){ISSUES.push(is)')+'for(const is of TX_CRS){'.length,'then only the tax revolts');
+     (general-staff.test.mjs), the edicts about places (place-people.test.mjs), the tax revolts (tax-tools.test.mjs)
+     and the party names' rebrand edict (party-names.test.mjs) came after them */
+  assert.equal(pushes[pushes.length-6],code.indexOf('for(const is of LND_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of LND_ISSUES){is.fo=1;'.length,'added after every older edict');
+  assert.equal(pushes[pushes.length-5],code.indexOf('for(const is of WAC_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of WAC_ISSUES){is.fo=1;'.length,'then the Council’s');
+  assert.equal(pushes[pushes.length-4],code.indexOf('for(const is of GS_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of GS_ISSUES){is.fo=1;'.length,'then the General Staff’s');
+  assert.equal(pushes[pushes.length-3],code.indexOf('for(const is of PP_ISSUES){ISSUES.push(is)')+'for(const is of PP_ISSUES){'.length,'then the edicts about places');
+  assert.equal(pushes[pushes.length-2],code.indexOf('for(const is of TX_CRS){ISSUES.push(is)')+'for(const is of TX_CRS){'.length,'then the tax revolts');
+  assert.equal(pushes[pushes.length-1],code.indexOf('for(const is of PTY_ISSUES){ISSUES.push(is)')+'for(const is of PTY_ISSUES){'.length,'then only the party names’ rebrand edict');
   assert.match(readFileSync(new URL('../scripts/split-content.mjs',import.meta.url),'utf8'),/'LND_ISSUES'/);
   const pinned=readFileSync(new URL('./edict-order.txt',import.meta.url),'utf8').trim().split(/\r?\n/);
   assert.deepEqual(pinned.slice(-23,-14),J(L.map(x=>x.id)),'pinned in edict-order.txt, before the Council’s twelve and the General Staff’s two');
@@ -219,4 +224,116 @@ test('the defender: a landing on its way, on the map\'s panel, and beach defence
   for(const r of Object.keys(B[2].cost))assert.equal(saved.stock[r],before[r]-(B[2].cost[r]-(B[1].cost[r]||0)),'level three for the difference: '+r);
   assert.match(X.lndThreatCard(th[0],NOW),/as ready as they can be/);assert.equal(X.lndBdfLv(saved,'h9'),3);
   X.lndDigIn('h8',1);assert.equal(saved.bdf.h8,undefined,'never against a landing on someone else');
+});
+
+/* 30 November 2026: Valdor, its capital on an island and nearly all its land one Settlement colony, was at war with the
+   neighbour inside that colony and could attack none of its hexes, told only that none were "within reach" */
+function colonyWar(over={}){
+  const saved=[],toasts=[];let T=null;
+  const L=load({territory:()=>T,stockNow:n=>({...n.stock}),lacking:(c,st)=>Object.keys(c).filter(r=>(st[r]||0)<c[r]),costText:c=>Object.entries(c).map(([r,v])=>v+' '+r).join(', '),
+    list:a=>a.join(' and '),roundStock:st=>st,commit:n=>{saved.push(n);L.ctx.S.nation=n;T.list[0].n=n;},render:()=>{},toast:t=>toasts.push(t),landName:()=>'The Mill Country',fmt1:v=>v.toFixed(1),...over});
+  const {cell,N}=L,owner=new Int16Array(N).fill(-1),cap=cell(2,5),col=cell(20,5);
+  for(const c of [cap,cell(3,5),cell(2,6)])owner[c]=0;
+  for(let q=18;q<=24;q++)for(let r=3;r<=7;r++)owner[cell(q,r)]=0;
+  /* the neighbour: two hexes inside the colony's land, its capital one more */
+  const foeCap=cell(26,5);for(const c of [cell(25,5),cell(25,4),foeCap])owner[c]=1;
+  const n={name:'Valdor',stock:{food:900,timber:900,iron:900,oil:900,goods:900},log:[],cities:[],cln:[{id:'l1',c:col,t:NOW-4*DAY,ty:'s',h:cap,d:20,nm:'East Landings'}]};
+  const foe={id:'foe',n:{name:'Bronncin'},cap:foeCap};
+  /* the war's frontier before the colonies have their say: the neighbour's two hexes, beside the colony */
+  T={list:[{id:'me',me:true,n,cap},foe],owner,byId:{me:0,foe:1},count:[38,3],isCap:{[cap]:1,[foeCap]:1},_fr:new Map([[cell(25,5),{gap:0}],[cell(25,4),{gap:0}]])};
+  L.ctx.S.nation=n;L.ctx.enemies=()=>[foe];
+  return {...L,T:()=>T,saved,toasts,foe,cells:[cell(25,5),cell(25,4)],col,cap};
+}
+
+test('a colony that is no Garrison is no base for an attack: the frontier leaves its reach out, and the war panels say why',()=>{
+  const W=colonyWar(),{X,ctx}=W,T=W.T();
+  const fr=ctx.frontier(T);assert.equal(fr.size,0,'neither hex: they lie in reach of the Settlement only');
+  const b=X.lndColBlock(T,'foe');assert.deepEqual(J(b.cells).sort(),J(W.cells).sort());assert.equal(b.cols[0].col.id,'l1');
+  const box=ctx.warControls({id:'foe',n:{name:'Bronncin'}});
+  assert.ok(!box.includes(OUT),'not the bare "none within reach"');
+  assert.match(box,/Your land beside Bronncin is East Landings, a Settlement colony, and your army attacks only from the homeland or a Garrison colony/);
+  assert.match(box,/data-act="lnd-rt" data-id="l1" data-ty="g">Make it a Garrison</);
+  assert.match(ctx.armyBlock(T,0),/East Landings, a Settlement colony/,'and the army\'s note');
+  const hex=ctx.MAP_PANEL.map(f=>f({cell:W.cells[0]})).join('');assert.match(hex,/Not from a Settlement/);assert.match(hex,/this hex cannot be attacked from there/);
+  assert.equal(ctx.MAP_PANEL.map(f=>f({cell:W.cap})).filter(h=>/Not from a/.test(h)).length,0,'nothing on a hex of its own');
+  /* a nation it reaches from the homeland is none of this */
+  assert.equal(X.lndColBlock(T,'me'),null);
+  const T2={...T,_fr:new Map()};ctx.frontier(T2);assert.equal(X.lndColBlock(T2,'foe'),null,'nothing left out, nothing to say');
+  assert.ok(ctx.warControls({id:'foe',n:{name:'Bronncin'}}).includes('East Landings'),'a frontier of its own each time');
+});
+
+test('a colony changes its type once a week, for materials by its size; a new Garrison\'s troops take a day, then the army attacks from it',()=>{
+  const W=colonyWar(),{X,ctx}=W,T=W.T(),R=X.LND_RULES.re;
+  assert.equal(R.wait,DAY);assert.equal(R.gap,7*DAY);
+  const K=()=>X.lndGeo(W.T(),0).cols[0];
+  assert.equal(K().cells.length,35);
+  assert.deepEqual(J(X.lndRtCost(K(),'g')),{iron:Math.round(30+0.1*35),oil:Math.round(15+0.05*35)},'iron and oil by its size');
+  assert.deepEqual(Object.keys(X.lndRtCost(K(),'s')).sort(),['food','goods']);assert.deepEqual(Object.keys(X.lndRtCost(K(),'t')).sort(),['goods','timber']);
+  assert.match(X.lndRtWhy(K(),'s',NOW),/is a Settlement already/);assert.equal(X.lndRtWhy(K(),'g',NOW),'');
+  /* the form: the other two kinds, a Garrison chosen first, what it costs, what it keeps, when the troops come */
+  ctx.S.lndRt='l1';const form=X.lndRtForm(X.lndGeo(T,0),NOW);
+  assert.match(form,/data-lndrt value="t"/);assert.match(form,/data-lndrt value="g" checked/);assert.ok(!/data-lndrt value="s"/.test(form));
+  assert.match(form,/Its troops take 24 hours to arrive/);assert.match(form,/data-act="lnd-rt-go" data-id="l1" data-ty="g"/);assert.match(form,/iron/);
+  /* made a Garrison: paid, dated, its troops a day away; still no base until they come */
+  X.lndRetype('l1','g');
+  const n=W.saved.at(-1),C=n.cln[0];assert.ok(n,'saved');
+  assert.equal(C.ty,'g');assert.equal(C.rt,NOW);assert.equal(C.gw,NOW+DAY);
+  assert.equal(n.stock.iron,900-Math.round(30+0.1*35));assert.equal(n.stock.oil,900-Math.round(15+0.05*35));assert.equal(n.stock.food,900,'nothing else');
+  assert.equal(n.log[0].k,'lndrt');assert.equal(n.log[0].b,'g');assert.match(W.toasts.at(-1),/East Landings is a Garrison now\. Its troops arrive at /);
+  assert.ok(!X.lndBase(C,NOW)&&!X.lndBase(C,NOW+DAY-1)&&X.lndBase(C,NOW+DAY),'a base once the troops have come');
+  assert.equal(ctx.frontier(W.T()).size,0,'not yet');
+  assert.match(ctx.warControls({id:'foe',n:{name:'Bronncin'}}),/a new Garrison: its troops arrive at /);
+  assert.ok(X.lndUpkeepOf(K()).iron>0,'a Garrison\'s iron and oil from the start');
+  /* once a week */
+  assert.match(X.lndRtWhy(K(),'s',NOW+3*DAY),/at most once a week/);X.lndRetype('l1','s');assert.equal(W.saved.length,1,'refused');
+  assert.match(ctx.S.lndMsg,/at most once a week/);
+  ctx.S.lndRt='l1';assert.match(X.lndRtForm(X.lndGeo(W.T(),0),NOW+DAY),/again from at /);
+  /* the troops arrive: the neighbour's hexes are in reach */
+  const n2=ctx.clone(n);n2.cln[0].gw=NOW-1;W.T().list[0].n=n2;ctx.S.nation=n2;
+  const fr=ctx.frontier(W.T());assert.deepEqual([...fr.keys()].sort(),J(W.cells).sort());assert.equal(X.lndColBlock(W.T(),'foe'),null);
+  assert.ok(ctx.warControls({id:'foe',n:{name:'Bronncin'}}).includes(OUT),'the war box as before (no rewrite where nothing is left out)');
+  /* the record keeps both times, bounded */
+  assert.deepEqual(J(X.lndCleanC(C)),J(C));
+  const bad=X.lndCleanC({...C,gw:C.rt+3*DAY});assert.equal(bad.gw,undefined,'troops never more than a day away');
+  assert.equal(X.lndCleanC({...C,ty:'s'}).gw,undefined,'only a Garrison waits for troops');
+  assert.equal(X.lndCleanC({...C,rt:C.t-1}).rt,undefined,'never changed before it landed');
+});
+
+test('short of materials, or a colony no longer apart, it keeps its type',()=>{
+  const W=colonyWar({stockNow:()=>({food:0,timber:0,iron:5,oil:0,goods:0})}),{X,ctx}=W;
+  X.lndRetype('l1','g');assert.equal(W.saved.length,0);assert.match(ctx.S.lndMsg,/costs .*iron.*You need iron and oil more/);
+  const W2=colonyWar(),T=W2.T();for(let q=3;q<=18;q++)T.owner[W2.cell(q,5)]=0;
+  assert.match(W2.X.lndRtWhy(W2.X.lndGeo(T,0).cols[0],'g',NOW),/no longer a colony/,'grown into the homeland');
+});
+
+test('before a war: the declaration warns when only a colony that is no base reaches the nation',()=>{
+  const W=colonyWar(),{X,ctx}=W,T=W.T();
+  assert.equal(X.lndWarPreview(T,'foe').cols[0].col.id,'l1');
+  /* the section's wrapper over the game's confirm box */
+  const L=load({territory:()=>T,warControls:()=>'<div class="war-box"><p class="war-k">Declare war on Bronncin?</p><p>Your army can then attack.</p><div class="row"><button class="btn danger solid" data-act="war-declare" data-id="foe">Declare war</button></div></div>'});
+  L.ctx.S.nation=T.list[0].n;L.ctx.S.confirmWar='foe';
+  const box=L.ctx.warControls({id:'foe',n:{name:'Bronncin'}});
+  assert.match(box,/<p class="lnd-wn">Your land beside Bronncin is East Landings, a Settlement colony[^<]*declared now, the war could not reach their land from there/);
+  assert.ok(box.indexOf('lnd-wn')<box.indexOf('data-act="war-declare"'),'above the button');
+  /* homeland land as near: no warning */
+  const T2={...T,owner:T.owner.slice()};T2.owner[W.cell(29,5)]=0;/* nine hexes from where the colony landed: not the colony's */
+  assert.equal(X.lndWarPreview(T2,'foe'),null,'the homeland reaches it too');
+  /* a Garrison whose troops have come: no warning either */
+  const n=ctx.clone(T.list[0].n);n.cln[0].ty='g';T.list[0].n=n;ctx.S.nation=n;assert.equal(X.lndWarPreview(T,'foe'),null);
+});
+
+test('a beachhead near an older colony is its own: a Garrison there is a base, not land of the Trading Post',()=>{
+  const {X,ctx,cell,N}=load(),owner=new Int16Array(N).fill(-1),cap=cell(2,5);
+  for(const c of [cap,cell(3,5)])owner[c]=0;
+  for(const c of [cell(20,5),cell(21,5)])owner[c]=0;
+  owner[cell(25,5)]=0;owner[cell(26,5)]=1;owner[cell(27,5)]=1;
+  const n={cln:[{id:'l1',c:cell(20,5),t:NOW-9*DAY,ty:'t',h:cap,d:17,nm:'Corrow Landing'},{id:'h2',c:cell(25,5),t:NOW-DAY,ty:'g',h:cap,d:15,nm:'Beachhead',hs:1}],cities:[]};
+  const T={list:[{id:'me',me:true,n,cap},{id:'foe',n:{name:'Bevmark'},cap:cell(27,5)}],owner,byId:{me:0,foe:1},count:[5,2],isCap:{[cap]:1,[cell(27,5)]:1},_fr:new Map([[cell(26,5),{gap:0}]])};
+  const G=X.lndGeo(T,0);
+  assert.deepEqual(J(G.cols.map(K=>[K.col.id,K.cells.length,K.lost])),[['l1',2,false],['h2',1,false]],'five hexes apart, each keeps its own');
+  ctx.S.nation=n;
+  assert.ok(ctx.frontier(T).has(cell(26,5)),'the army attacks from the beachhead');assert.equal(X.lndColBlock(T,'foe'),null);
+  /* the same land, joined into one patch: one colony, the older's, as before */
+  const T2={...T,owner:owner.slice()};for(let q=22;q<=24;q++)T2.owner[cell(q,5)]=0;
+  assert.deepEqual(J(X.lndGeo(T2,0).cols.map(K=>[K.col.id,K.cells.length,K.lost])),[['l1',6,false],['h2',0,true]]);
 });
