@@ -34,6 +34,9 @@ const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
 const page = await ctx.newPage(), errors = [];
 page.on('pageerror', e => errors.push(e.message));
 await page.addInitScript(() => { window.EDICTUM_PROBE = g => { window.__game = g; }; });
+/* the Cities page as this test reads it: one city's page, its buildings as rows (the redesign of 30 November 2026
+   opens on every city as cards, with tiles; test/cities-redesign-page.mjs covers those) */
+await page.addInitScript(() => { try { if (!sessionStorage.getItem('t.cx')) { sessionStorage.setItem('t.cx', '1'); localStorage.setItem('edictum.cx', JSON.stringify({ v: 'city', bv: 'list' })); } } catch (e) {} });
 
 let failed = 0;
 const check = (name, ok, info) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${ok || info === undefined ? '' : ' :: ' + info}`); if (!ok) failed++; };
@@ -124,14 +127,14 @@ try {
   /* 3, 4. short of materials: the Upgrade, the road and the outfitters say by how much, with Trade for */
   await edit((n, now) => { n.stock = { food: 0, timber: 0, iron: 0, oil: 0, goods: 0 }; n.stockAt = now; n._stockSet = true; n.xu = {}; delete n.xuw; });
   await open('#cities');
-  await page.evaluate(id => { window.__game.S.cxSel = id; window.__game.S.cityOpen = null; window.__game.S.cxTab = 'b'; window.__game.render(); }, cap); await sleep(300);
+  await page.evaluate(id => { window.__game.S.cxSel = id; window.__game.S.cxv = 'city'; window.__game.S.cityOpen = null; window.__game.S.cxTab = 'b'; window.__game.render(); }, cap); await sleep(300);
   const short = await page.evaluate(id => { const r = document.getElementById('bld-' + id + '-farm'), s = r && r.querySelector('.ux-short'); return s ? [s.textContent, [...s.querySelectorAll('[data-act="ux-resource"]')].map(b => b.dataset.r + ':' + b.dataset.need)] : null; }, cap);
   check('a greyed-out Upgrade says what is short', !!short && /^Short of \d+ \w+/.test(short[0]) && short[1].length > 0, JSON.stringify(short));
   await page.screenshot({ path: path.join(OUT, 'works-done-short.png') });
   await page.click(`#bld-${cap}-farm .ux-short [data-act="ux-resource"]`);
   check('Trade for opens the Trade page on that resource', await until(() => page.evaluate(() => window.__game.S.view === 'trade' && !!document.querySelector('.ux-resource-notice'))));
   await open('#cities');
-  await page.evaluate(id => { window.__game.S.cxSel = id; window.__game.S.cxTab = 'def'; window.__game.render(); }, cap); await sleep(300);
+  await page.evaluate(id => { window.__game.S.cxSel = id; window.__game.S.cxv = 'city'; window.__game.S.cxTab = 'def'; window.__game.render(); }, cap); await sleep(300);
   check('so does the walls’ next level', await page.evaluate(id => !!document.querySelector('#city-' + id + ' .cx-def .ux-short [data-act="ux-resource"]'), cap));
   await open('#explore');
   await page.evaluate(() => { const x = document.getElementById('xu'); if (x) x.open = true; });

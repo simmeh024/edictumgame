@@ -33,6 +33,9 @@ const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
 const page = await ctx.newPage(), errors = [];
 page.on('pageerror', e => errors.push(e.message));
 await page.addInitScript(() => { window.EDICTUM_PROBE = g => { window.__game = Object.assign(window.__game || {}, g); }; });
+/* the Cities page as this test reads it: one city's page, its buildings as rows (the redesign of 30 November 2026
+   opens on every city as cards, with tiles; test/cities-redesign-page.mjs covers those) */
+await page.addInitScript(() => { try { if (!sessionStorage.getItem('t.cx')) { sessionStorage.setItem('t.cx', '1'); localStorage.setItem('edictum.cx', JSON.stringify({ v: 'city' })); } } catch (e) {} });
 await page.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '.toast{display:none!important}'; document.head.appendChild(st); }); });
 
 let failed = 0;
@@ -121,7 +124,7 @@ try {
   check('any free hex ranks among those where a city could stand', /Ranks\s*(The best|\d+(st|nd|rd|th) best) of the \d+ hexes/.test(po) && !/Suggested site/.test(po), po?.match(/Ranks[^.]*/)?.[0]);
   /* a chosen site that is not one of the three (the page remembers its own choice when you come back to it) shows as a
      card of its own, selected, so the form never founds a city on a hex it does not show */
-  await go('cities'); await page.click('[data-act="cx-sel"][data-id="new"]').catch(() => {}); await sleep(300);
+  await go('cities'); if (await page.locator('#cx-drw').count()) { await page.click('#cx-drw .cx-drw-x'); await sleep(200); } await page.click('[data-act="cx-sel"][data-id="new"]').catch(() => {}); await sleep(300);
   await page.evaluate(c => { const G = window.__game; G.S.citySite = c; G.render(); }, other); await sleep(300);
   const own = await page.evaluate(() => { const w = [...document.querySelectorAll('#city-form .site-w')]; const last = w[w.length - 1]; return { n: w.length, own: !!last?.querySelector('.site-k-own'), on: last?.querySelector('.site')?.classList.contains('on'), c: +last?.querySelector('.site')?.dataset.c }; });
   check('a chosen site that is not suggested is a fourth card, selected', own.n === 4 && own.own && own.on && own.c === other, JSON.stringify(own));
@@ -149,7 +152,7 @@ try {
   check('a big nation’s new city is predicted to start with the three-hex reach', P3 && P3.r === 3, JSON.stringify(P3 && { r: P3.r, pop: P3.pop }));
   if (P3) {
     await page.evaluate(c => { const G = window.__game; G.S.citySite = c; G.S.cityName = 'Bigsite'; G.render(); }, S1[0]);
-    await go('cities'); await page.click('[data-act="cx-sel"][data-id="new"]').catch(() => {}); await sleep(300);
+    await go('cities'); if (await page.locator('#cx-drw').count()) { await page.click('#cx-drw .cx-drw-x'); await sleep(200); } await page.click('[data-act="cx-sel"][data-id="new"]').catch(() => {}); await sleep(300);
     await page.click(`#city-form .site[data-c="${S1[0]}"]`); await sleep(200);
     await page.fill('#city-name', 'Bigsite'); await page.click('#city-form button[type="submit"]');
     await until(() => page.evaluate(c => (window.__game.S.nation.cities || []).some(x => x.c === c), S1[0]));

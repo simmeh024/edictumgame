@@ -33,6 +33,9 @@ const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
 const page = await ctx.newPage(), errors = [];
 page.on('pageerror', e => errors.push(e.message));
 await page.addInitScript(() => { window.EDICTUM_PROBE = g => { window.__game = g; }; });
+/* the Cities page as this test reads it: one city's page, its buildings as rows (the redesign of 30 November 2026
+   opens on every city as cards, with tiles; test/cities-redesign-page.mjs covers those) */
+await page.addInitScript(() => { try { if (!sessionStorage.getItem('t.cx')) { sessionStorage.setItem('t.cx', '1'); localStorage.setItem('edictum.cx', JSON.stringify({ v: 'city', bv: 'list' })); } } catch (e) {} });
 await page.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '.toast{display:none!important}'; document.head.appendChild(st); }); });
 
 let failed = 0;

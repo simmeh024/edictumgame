@@ -1,0 +1,66 @@
+# The Cities page (redesigned 30 November 2026)
+
+The owner found the Cities page long, and a chore with nineteen cities. Measured before the redesign, with four cities
+in local mode: the page was 3,460 px tall on a desktop and the open city started 1,500 px down; the Build tab made it
+10,300 px. The same "what the builders do" showed four times. All 26 ideas from the review were picked, with a clickable
+mockup first, plus slower city matters.
+
+The code is in `game/edictum.html`, section "the Cities page, redesigned". `citiesView`, `cxPage` and `cityCard` were
+rewritten in place; the rest is new.
+
+## Three views (`S.cxv`)
+
+- **All cities** (`all`): one "Needs you" line (matters, idle builders, empty blocks, no mayor, a full queue, a city to
+  found), a slim stockpile, the construction queue folded to one line (`cxQLine`, opening `bqPanel`), the matters inbox
+  with "Let the councils decide all", the totals (`cxTotHTML`) and the cities as cards (`cxCardHTML`: the game's own
+  scene, blocks, three crews, a badge for what needs you). The cards sort and filter; Table shows the old sortable table
+  (`cxOverview`). A nation with one city has nothing to choose between, so it opens on its city (with the totals and
+  the inbox under it).
+- **One city** (`city`): the list of cities beside it (`cxItem`, scrolling on its own, keeping its place, bringing the
+  open city into view); the city's scene full size (`cxSkyHTML`); a sticky name bar with a switcher (‹ select ›), four
+  tabs (Buildings, People, Defence, More) and Build…; a strip at a glance (`cxGlance`); the buildings as tiles
+  (`cxTile`) or as the old rows (List). A tile shows its upgrade colours, what it makes here and its one action (start
+  the next upgrade, or queue it while the crew is busy). The tile opens the building's panel (`cxBpHTML`, a drawer with
+  the old row: upgrades, Details, ⋯). Build… and the empty "+ Build" tiles open the plans (`cxPickHTML`: Best here,
+  then the catalogue, sorted by kind, gain, time or cost). More holds the map, seat, rename, abandon, production area,
+  crest and statues.
+- **Upgrades** (`up`): the gold ↑ block on the right of the search opens it (key U). Every building of every city that
+  can take its next upgrade or a retool (`cxUpRows`), with filters (city, kind, affordable) and sorting. Rows start an
+  upgrade (`cx-up`), queue one (`bq-up-add`), queue up to gold, or open a retool's lines (`tierBits`). "Upgrade or
+  queue the chosen" and "Fill the queue: the cheapest in each city" go through `bqUpQueue` one by one (`cxUpBulk`),
+  with one message for all.
+
+The search over every building (`cxFindHTML`) sits in the head and opens under the field (key F). Only what is open is
+drawn: the search results, a drawer, the queue panel and the active tab.
+
+## Landings, memory, keys
+
+- A landing from elsewhere (links, the search, the bell) on a building, plan, roads, walls, matter or the found form
+  opens the city's view (`cxvLand`, called from `uxPrepare`). A jump into a drawer scrolls the drawer (`uxJump`). A
+  visit that is not a landing opens with no drawer.
+- The view, city, tab, tiles or list, cards or table, card order and filter, and whether the queue is open are kept in
+  this browser (`localStorage['edictum.cx']`).
+- Keys on the page: F find, U upgrades, [ and ] the city before and after, B build, 1 to 4 the tabs, Esc closes a
+  drawer. They are listed under ? as well.
+- On a phone (≤ 760 px) the list gives way to the switcher (≤ 860 px), drawers are sheets from the bottom, tiles sit two
+  to a row and cards one.
+
+## Matters at a pace
+
+Each city's gap between matters (one to three days) is multiplied by `k = cities / 5` once a nation holds more than
+five, so a nation hears of about two or three a day however many cities it has. `k` is kept on the nation as a
+history, `n.cxp = [{t, k}]`, one entry each time the number of cities changes it. The save writes it (a COMMIT_HOOK);
+`NORM_HOOKS` cleans it. An arrival's gap uses the `k` of its own moment (`cxPaceAt`), so every arrival already worked out
+stays where it was, for the player and for visitors. Before the first entry `k` is 1, the old pace. Every caller of
+`cxArr` passes the history (`cxPaceOf(fn)`).
+
+"Let the councils decide all" (`cxCouncilAll`) asks first. It then writes each waiting matter's council answer (the
+free answer that does least, as after two days) into the city's chronicle, and the nation's own matter too, in one save.
+
+## Tests
+
+- `test/cities-redesign-page.mjs` (`npm run test:cities-redesign`, CI group 10): the three views, tiles, drawers, keys,
+  Upgrades (one, chosen, fill), councils, pace, reload memory, a link landing, the phone.
+- `test/city-matters.test.mjs`: the pace history, stable arrivals, about two or three a day.
+- Older page tests set `edictum.cx` to `{ v: 'city', bv: 'list' }` once per session where they read rows
+  (build-queue, works-done, factory tiers, military buildings, provinces, city sites).

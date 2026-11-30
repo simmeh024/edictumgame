@@ -32,6 +32,9 @@ const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
 const page = await ctx.newPage(), errors = [];
 page.on('pageerror', e => errors.push(e.message));
 await page.addInitScript(() => { window.EDICTUM_PROBE = g => { if (g && g.S) window.__game = g; }; });
+/* the Cities page as this test reads it: one city's page, its buildings as rows (the redesign of 30 November 2026
+   opens on every city as cards, with tiles; test/cities-redesign-page.mjs covers those) */
+await page.addInitScript(() => { try { if (!sessionStorage.getItem('t.cx')) { sessionStorage.setItem('t.cx', '1'); localStorage.setItem('edictum.cx', JSON.stringify({ v: 'city', bv: 'list' })); } } catch (e) {} });
 await page.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '.toast{display:none!important}'; document.head.appendChild(st); }); });
 
 let failed = 0;
@@ -41,7 +44,7 @@ async function until(f, ms = 6000) { const t = Date.now(); for (;;) { let v; try
 const edit = fn => page.evaluate(src => { const G = window.__game, n = G.clone(G.S.nation); (0, eval)('(' + src + ')')(n, Date.now(), G); G.commit(n); G.render(); }, fn.toString());
 const go = async v => { await page.evaluate(v => { location.hash = '#' + v; }, v); await until(() => page.evaluate(v => window.__game.S.view === v, v)); await sleep(300); };
 const txt = sel => page.evaluate(sel => { const e = document.querySelector(sel); return e ? e.textContent.replace(/\s+/g, ' ').trim() : null; }, sel);
-const tab = async k => { await page.click(k === 'build' ? '.cx-tabs [data-act="ct-open"]' : `.cx-tabs [data-act="cx-tab"][data-k="${k}"]`); await sleep(300); };
+const tab = async k => { await page.click(k === 'build' ? '#cx-build-b' : `.cx-tabs [data-act="cx-tab"][data-k="${k}"]`); await sleep(300); };
 const mil = (name, ...a) => page.evaluate(([name, a]) => window.EDICTUM_PROBE.mil[name](window.__game.S.nation, ...a), [name, a]);
 const KEYS = ['drillyard', 'armoury', 'dockyard', 'milhosp'], MIN = 60000;
 
@@ -95,6 +98,8 @@ try {
 
   /* the rows: icons, and what each does here */
   await go('nation'); await go('cities');
+  /* a return keeps the plans open, as it kept the Build tab: close them first */
+  if (await page.locator('#cx-drw').count()) { await page.click('#cx-drw .cx-drw-x'); await sleep(200); }
   await page.click(`.cx-list [data-act="cx-sel"][data-id="${cid}"]`); await sleep(300);
   await tab('b');
   const rows = await page.evaluate(([cid, keys]) => keys.map(k => { const li = document.querySelector(`#city-${cid} .blds li.bld:has([data-k="${k}"])`); if (!li) return { k, row: false }; const d = li.querySelector('details.bld-more'); if (d) d.open = true; return { k, row: true, ico: !!li.querySelector('.b-ic svg'), t: li.textContent.replace(/\s+/g, ' ').trim() }; }), [cid, KEYS]);

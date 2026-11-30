@@ -94,7 +94,7 @@ try {
 
   await home(); await page.evaluate(() => window.scrollTo(0, 400));
   await click(cid, '');
-  check('idle builders open the city’s Build tab', await page.evaluate(id => window.__game.S.cityOpen === id && document.querySelector('.cx-tabs .stab.on')?.textContent === 'Build', cid));
+  check('idle builders open the city’s plans', await page.evaluate(id => window.__game.S.cityOpen === id && !!document.querySelector('#cx-drw.cx-drw-pick .cat-wrap'), cid));
   check('with the city on screen, lit up and focused', await landed(`#city-${cid}`) === IN, await landed(`#city-${cid}`));
 
   await home();
