@@ -153,7 +153,8 @@ function desk(cities, n, extra = {}) {
   const T = { byId: { me: 0, v: 1 }, list: [{ id: 'me' }, { id: 'v' }], occ: new Uint8Array(100), tk: new Float64Array(100), owner: new Int16Array(100).fill(-1) };
   for (const c of cities) { T.owner[c.c] = c.hi;if (c.occ) { T.occ[c.c] = 1;T.tk[c.c] = c.tk; } }
   const ctx = vm.createContext({ S, OBS: '', PV: null, DAY, Map, Set, WeakMap, Math, Object, Array, JSON, String, Number, console, window: {}, myId: () => 'me', territory: () => T,
-    cityState: () => ({ all: cities.map(c => ({ id: c.id, c: c.c, nm: c.nm, fid: c.fid, fn: { name: c.fid === 'v' ? 'Vesad' : 'Axe' }, hi: c.hi, cap: !!c.cap, npc: !!c.npc })) }),
+    cityState: () => ({ all: cities.map(c => ({ id: c.id, c: c.c, nm: c.nm, fid: c.fid, fn: { name: c.fid === 'v' ? 'Vesad' : c.npc ? 'Ostmark' : 'Axe' }, hi: c.hi, cap: !!c.cap, npc: !!c.npc })) }),
+    npcCities: id => (id === 'npc-x' ? [{ id: 'cap', c: 14, b: ['farm'], cap: true }, { id: 'n', c: 13, b: ['farm', 'colossus', 'mill'] }] : []), NPC_SET: new Set(['npc-x']), TERR_AT: null, sealed: () => true,
     hash: s => [...s].reduce((a, ch) => a + ch.charCodeAt(0), 0), deskN: l => l.length, EDICT_KEEP: 10, nameOf: id => id, clone: o => JSON.parse(JSON.stringify(o)),
     dormSift: () => 0, NORM_HOOKS: [], ST_LOG: {}, NOTIF_K: {}, logLine: () => '', syncInbox: n => n, fill: s => s, answer() {}, dismiss() {}, applyEffects: (n, e) => { n.fx = e; return n; },
     MAP_PANEL: [], COMMIT_HOOKS: [], wrFallsAt: () => [], cityList: n => n.cities || [], cityLabel: (n, c) => c.nm, CQ_MAX: 10, CITY_SLOTS: 4, BUILDINGS: { farm: {}, mill: {}, colossus: { w: 1 } },
@@ -163,15 +164,62 @@ function desk(cities, n, extra = {}) {
   vm.runInContext(vars(SEC), ctx);return ctx;
 }
 const CITIES = [{ id: 'c1', c: 45, nm: 'Brill', fid: 'v', hi: 0, occ: 1, tk: 4000 }, { id: 'c2', c: 77, nm: 'Corve', fid: 'v', hi: 0, occ: 1, tk: 3000 },
-  { id: 'cap', c: 11, nm: 'Adler', fid: 'v', hi: 1, cap: 1 }, { id: 'h', c: 12, nm: 'Home', fid: 'me', hi: 0 }, { id: 'n', c: 13, nm: 'Npc', fid: 'npc-x', hi: 0, occ: 1, tk: 1, npc: 1 }];
+  { id: 'cap', c: 11, nm: 'Adler', fid: 'v', hi: 1, cap: 1 }, { id: 'h', c: 12, nm: 'Home', fid: 'me', hi: 0 }, { id: 'n', c: 13, nm: 'Npc', fid: 'npc-x', hi: 0, occ: 1, tk: 1, npc: 1 },
+  { id: 'cap', c: 14, nm: 'Ostburg', fid: 'npc-x', hi: 0, occ: 1, tk: 2, npc: 1, cap: 1 }];
 test('one edict for each city taken in war, arriving when its hex was taken, until its fate is decided', () => {
   const n = { name: 'Axe', capital: 'Axeburg', inbox: [], answered: [], cities: [], log: [] }, G = desk(CITIES, n);
-  assert.deepEqual(J(G.ccOpen(n).map(C => [C.key, C.nm, C.fn, C.at])), [['v:c2', 'Corve', 'Vesad', 3000], ['v:c1', 'Brill', 'Vesad', 4000]], 'cities of other players on land taken in war, oldest first');
-  const due = G.ccDue(n, 10000);assert.equal(due.length, 2);assert.deepEqual(J(due.map(x => x.at)), [3000, 4000], 'each at the moment its hex was taken');
-  assert.notEqual(due[0].id, due[1].id, 'a different edict for each');
+  assert.deepEqual(J(G.ccOpen(n).map(C => [C.key, C.nm, C.fn, C.at])), [['npc-x:n', 'Npc', 'Ostmark', 1], ['v:c2', 'Corve', 'Vesad', 3000], ['v:c1', 'Brill', 'Vesad', 4000]],
+    'cities of other nations on land taken in war, a computer nation’s too (30 Nov 2026), oldest first; never a capital');
+  assert.equal(G.ccOpen(n)[0].npc, 1, 'a computer nation’s marked');assert.ok(!G.ccOpen(n)[1].npc);
+  const due = G.ccDue(n, 10000);assert.equal(due.length, 3);assert.deepEqual(J(due.map(x => x.at)), [1, 3000, 4000], 'each at the moment its hex was taken');
+  assert.equal(new Set(due.map(x => x.id)).size, 3, 'a different edict for each');
   n.inbox = due;assert.deepEqual(J(G.ccDue(n, 10000)), [], 'on the desk: nothing more due');
-  assert.equal(G.ccCityOf(n, due[1]).nm, 'Brill', 'each edict knows its city by its arrival');
-  n.ccd = ['v:c2'];assert.deepEqual(J(G.ccOpen(n).map(C => C.key)), ['v:c1'], 'decided: no edict again');
+  assert.equal(G.ccCityOf(n, due[2]).nm, 'Brill', 'each edict knows its city by its arrival');
+  n.ccd = ['v:c2', 'npc-x:n'];assert.deepEqual(J(G.ccOpen(n).map(C => C.key)), ['v:c1'], 'decided: no edict again');
+});
+test('a computer nation’s city: kept with what it drew, and gone from that nation’s list once kept or razed', () => {
+  const G = desk(CITIES, null), C = G.ccOpen({ ccd: [] }).find(C => C.key === 'npc-x:n'), x = { name: 'Axe', capital: 'Axeburg', cities: [], log: [], conq: [{ c: 13, t: 1, d: 'npc-x' }] };
+  vm.runInContext('CC_NOW=__C;', Object.assign(G, { __C: { id: 'cc-gates', C } }));try { G.applyEffects(x, { ccc: 'keep', ccb: 1 }); } finally { vm.runInContext('CC_NOW=null;', G); }
+  const k = x.cities.find(c => c.c === 13);assert.ok(k);assert.equal(k.cq, 'Ostmark');assert.equal(k.cf, 'npc-x');assert.equal(k.cfi, 'n');
+  assert.deepEqual(J(k.b.map(b => b.k)), ['farm', 'mill'], 'what the computer nation drew in it, no wonder');
+  /* the computer nation's list as every page reads it */
+  assert.equal(G.npcGone('npc-x', { id: 'n', c: 13 }), false, 'nobody has taken it over yet');
+  G.S.nation = x;assert.equal(G.npcGone('npc-x', { id: 'n', c: 13 }), true, 'kept: gone from its list');assert.equal(G.npcGone('npc-x', { id: 'cap', c: 14 }), false, 'its other cities stand');
+  vm.runInContext('TERR_AT=0;', G);assert.equal(G.npcGone('npc-x', { id: 'n', c: 13 }), false, 'the map of a moment before still has it');vm.runInContext('TERR_AT=null;', G);
+  G.S.nation = { ...x, cities: [], czr: [{ c: 13, d: 'npc-x', id: 'n', t: 5 }] };assert.equal(G.npcGone('npc-x', { id: 'n', c: 13 }), true, 'razed: gone too');
+  G.S.nation = { ...x, conq: [] };assert.equal(G.npcGone('npc-x', { id: 'n', c: 13 }), false, 'only a city its taker took in war');
+  assert.equal(G.npcGone('v', { id: 'c1', c: 45 }), false, 'a player’s cities leave their record another way (wrRewrite)');
+  /* the game skips it everywhere it lists a computer nation's cities */
+  assert.match(src, /if\(x\.npc\)\{for\(const c of npcCities\(x\.id\)\)\{if\(typeof npcGone==='function'&&npcGone\(x\.id,c\)\)continue;all\.push\(/, 'cityState');
+  assert.equal(src.split("npcCities(x.id).filter(c=>!(typeof npcGone==='function'&&npcGone(x.id,c)))").length, 3, 'the harbours and the trade ports');
+  assert.match(src, /if\(!x\.npc&&Array\.isArray\(x\.n\.czr\)\)h=Math\.imul\(h\^\(x\.n\.czr\.length\+7919\),16777619\);/, 'the cities are read again when one is razed');
+  assert.match(src, /if\(x\.npc\)return 'Computer nations’ capitals cannot be besieged\.';/, 'a computer nation’s capital is never taken');
+});
+test('a nation that fell before the fate of its cities was decided: they still wait on the taker’s desk', () => {
+  const D = { name: 'Vesad', founded: 77, loc: 'L11', cities: [{ id: 'cap', c: 11, nm: 'Adler' }, { id: 'c1', c: 45, nm: 'Brill', b: [{ k: 'farm', d: 1 }] }, { id: 'c3', c: 46, nm: 'Dunn' }, { id: 'c4', c: 47, nm: 'Elm' }] };
+  const fall = { id: 'f1', d: 'v', a: 'me', c: 11, ft: 9000, dn: 'Vesad', df: 77 };
+  const G = desk([{ id: 'h', c: 12, nm: 'Home', fid: 'me', hi: 0 }], null, { docOf: id => (id === 'v' ? D : null), cellOf: l => +String(l).slice(1) });
+  const T = G.territory();T.falls = [fall];T.spoil = new Map([[45, 'v'], [46, 'v'], [47, 'z']]);T.owner[45] = 0;T.owner[46] = 0;T.owner[47] = 0;T.owner[11] = 0;
+  const n = { name: 'Axe', inbox: [], answered: [], cities: [], log: [], conq: [{ c: 45, t: 3000, d: 'v' }, { c: 45, t: 2000, d: 'v' }, { c: 46, t: 4000, d: 'w' }] };
+  assert.deepEqual(J(G.ccOpen(n).map(C => [C.key, C.nm, C.fn, C.at, C.fl])), [['v:c1', 'Brill', 'Vesad', 3000, 1], ['v:c3', 'Dunn', 'Vesad', 9000, 1]],
+    'its cities on land taken from it, not its capital nor one another fall left; when this nation took the hex, or at the fall');
+  assert.equal(G.ccDue(n, 10000).length, 2, 'an edict for each');
+  T.owner[46] = 1;assert.deepEqual(J(G.ccOpen(n).map(C => C.key)), ['v:c1'], 'only on land this nation holds');
+  D.founded = 78;assert.deepEqual(J(G.ccOpen(n)), [], 'founded again since: those cities are gone with the old record');D.founded = 77;
+  assert.deepEqual(J(G.ccOpen({ ...n, ccd: ['v:c1'] })), [], 'decided: no edict again');
+  /* the answers */
+  let timer = null;G.setTimeout = f => { timer = f; };
+  const C = G.ccOpen(n)[0], ans = e => { const x = { ...J(n), stock: { food: 5, goods: 5 }, gw: {} };vm.runInContext('CC_NOW=__C;', Object.assign(G, { __C: { id: 'cc-gates', C } }));try { G.applyEffects(x, e); } finally { vm.runInContext('CC_NOW=null;', G); }return x; };
+  let x = ans({ ccc: 'keep', ccb: 1 });assert.deepEqual(J(x.cities.map(c => [c.c, c.nm, c.cf, c.cfi, c.b.map(b => b.k)])), [[45, 'Brill', 'v', 'c1', ['farm']]], 'kept, with its buildings');
+  x = ans({ ccr: 1 });assert.deepEqual(J(x.czr.map(z => [z.c, z.d, z.id])), [[45, 'v', 'c1']]);assert.equal(x.log[0].k, 'czraze');
+  x = ans({ ccs: 1 });assert.deepEqual(J(x.stock), { food: 35, goods: 35 }, 'plundered');assert.deepEqual(J(x.czr.map(z => [z.c, z.d, z.id])), [[45, 'v', 'c1']], 'and left in ruins');
+  assert.deepEqual(J([x.log[0].k, x.log[0].fx]), ['cloot', 'ruins']);assert.deepEqual(J(x.gw), {}, 'no goodwill with a nation that is gone');
+  x = ans({ gwall: 3, ccf: 1 });assert.equal(x.bx, undefined, 'no hand-over to a nation that is gone');assert.equal(typeof timer, 'function', 'it goes free instead');assert.deepEqual(J(x.ccd), ['v:c1']);
+  assert.match(cut('async function ccFreeFallen(C){', '\n/* the city on the map'), /api\.fc\(\{k:'free',c:C\.c,nm:C\.nm,n0:C\.nm,f:C\.fid,fn:C\.fn,pp:ppN\(p\)\}\)/, 'a free city, as one let go');
+  assert.match(cut('async function ccFreeFallen(C){', '\n/* the city on the map'), /n\.ccd=\(Array\.isArray\(n\.ccd\)\?n\.ccd:\[\]\)\.filter\(k=>k!==C\.key\)/, 'not made so: its fate waits on the desk again');
+  /* the record says so, and the edict's answers tell what becomes of the people */
+  assert.match(src, /if\(l&&l\.k==='cloot'\)return `\$\{n&&n\.name\|\|'The nation'\} sacked \$\{l\.a\|\|'a city'\} of \$\{l\.b\}, and \$\{l\.fx==='ruins'\?'left it in ruins':'holds it'\}\.`;/);
+  assert.match(src, /if\(e\.ccf\)return fl\?`\$\{from\} has fallen, so there is no one to give it back to: it becomes a free city/);
 });
 test('keep, raze, sack or give back: what each answer does', () => {
   const n = () => ({ name: 'Axe', capital: 'Axeburg', inbox: [], answered: [], cities: [{ id: 'h', c: 12, nm: 'Home', t: 1, b: [] }], log: [], stock: { food: 5, goods: 5 }, gw: {} });
