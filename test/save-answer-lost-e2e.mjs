@@ -20,13 +20,13 @@ async function scenario(mode) {
   /* the page's first read waits a moment (connect asks for a fresh token first, user.isOwner): founding comes before it,
      as it did on CI, where the functions start cold */
   let tokens = 0;
-  await A.route(/:9099\/securetoken\.googleapis\.com\//, async route => { if (!tokens++) await sleep(3000); return route.continue(); });
+  await A.route(/:\d+\/securetoken\.googleapis\.com\//, async route => { if (!tokens++) await sleep(3000); return route.continue(); });
 
   /* what the nation's first save carries: the nation before it settled. The server's save is held until the nation is
      settled, then sent on to the emulator, which writes it; its answer never comes back (a connection that dropped) */
   let firstSave = null, lost = 0, heldFor = 0;
   const sids = [];
-  await A.route(/:5001\/.*\/civic$/, async route => {
+  await A.route(/:\d+\/.*\/civic$/, async route => {
     let d = {};
     try { d = JSON.parse(route.request().postData() || '{}').data || {}; } catch (e) {}
     if (d.op === (server ? 'save' : 'authorizeSave') && !firstSave) firstSave = { unsettled: /"loc":null/.test(String(d.record && d.record.j)), rev: d.rev };
@@ -41,7 +41,7 @@ async function scenario(mode) {
     return route.abort('connectionreset');
   });
   /* the game's own transaction: its commit held until the nation is settled, committed, its answer lost */
-  if (!server) await A.route(/:8080\/.*documents:commit/, async route => {
+  if (!server) await A.route(/:\d+\/.*documents:commit/, async route => {
     const body = route.request().postData() || '';
     if (lost || !/\/documents\/nations\//.test(body) || !/"update"/.test(body)) return route.continue();
     lost++; const t0 = Date.now();

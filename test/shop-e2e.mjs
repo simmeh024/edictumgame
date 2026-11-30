@@ -23,7 +23,7 @@ const { initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
 initializeApp({ projectId: PROJECT });
 const db = getFirestore(), SECRET = 'pdl_ntfset_e2e', H = 36e5, DAY = 864e5;
-const PRICES = { founder: 'pri_founder0000001', idpack: 'pri_idpack00000001', vip: 'pri_vip00000000001', vipyear: 'pri_vipyear0000001', giftvip: 'pri_giftvip0000001', bfpack: 'pri_bfpack00000001', orpack: 'pri_orpack00000001', sailpack: 'pri_sailpack000001', cbpack: 'pri_cbpack00000001', tulippack: 'pri_tulippack00001', cartopack: 'pri_cartopack0001', embpack: 'pri_embpack000001', mayapack: 'pri_mayapack00001', afripack: 'pri_afripack00001' };
+const PRICES = { founder: 'pri_founder0000001', idpack: 'pri_idpack00000001', vip: 'pri_vip00000000001', vipyear: 'pri_vipyear0000001', giftvip: 'pri_giftvip0000001', bfpack: 'pri_bfpack00000001', orpack: 'pri_orpack00000001', sailpack: 'pri_sailpack000001', cbpack: 'pri_cbpack00000001', tulippack: 'pri_tulippack00001', cartopack: 'pri_cartopack0001', embpack: 'pri_embpack000001', mayapack: 'pri_mayapack00001', afripack: 'pri_afripack00001', winterpack: 'pri_winterpack0001' };
 const rid = p => p + '_' + crypto.randomBytes(13).toString('hex');
 
 /* ── Paddle, played by this test ── */
@@ -109,13 +109,25 @@ await go(A, 'shop');
 check('the Chancery Club leads the page, before the cards', await A.evaluate(() => { const c = document.querySelector('.shop-club'), g = document.querySelector('.shop-grid'); return !!c && !!g && !!(c.compareDocumentPosition(g) & Node.DOCUMENT_POSITION_FOLLOWING); }));
 check('the items sit in a grid of cards, two to a row on a desktop', await A.evaluate(() => { const g = document.querySelector('.shop-grid'); return !!g && getComputedStyle(g).gridTemplateColumns.split(' ').length >= 2 && document.querySelectorAll('.shop-cd').length >= 2; }));
 await A.evaluate(() => scrollTo(0, 0));await A.screenshot({ path: path.join(OUT, 'shop-front.png'), fullPage: true });
-/* the Black Friday Pack: a limited card, and a drawer previewing the shield and the owl on the player's own arms and flag */
-check('the Black Friday Pack is on sale, with its end date', /Black Friday Pack/.test(await txt(A, '.shop-cd[data-p="bfpack"]')) && /Ends in|Last day/.test(await txt(A, '.shop-cd[data-p="bfpack"]')));
-/* (shot retries: the local prices can redraw the card mid-shot) */
-await shot(A, '.shop-cd[data-p="bfpack"]', 'shop-bf-card.png');
-await openDr(A, 'bfpack');
-check('its drawer previews the Midnight Tag shield and the Night Owl', (await A.evaluate(() => document.querySelectorAll('.shop-bf-pv svg').length)) >= 4 && (await A.evaluate(() => document.querySelectorAll('.shop-bfpack .lp-i-receipt').length)) === 1 && (await A.evaluate(() => document.querySelectorAll('.shop-bf-cardpv .hero').length)) === 1 && /Bargain-Hunter/.test(await txt(A, '.shop-bfpack')) && /€1\.99|1\.99/.test(await txt(A, '#shop-bfpack-price')) && /30 November/.test(await txt(A, '.shop-bfpack')));
-await shot(A, '.shop-dr .shop-bfpack', 'shop-bf-drawer.png');
+/* the limited packs, each only while it sells (by today's date): the Black Friday Pack until the end of 30 November, a
+   drawer previewing the shield and the owl on the player's own arms and flag; the Winter Pack from 1 to 30 December */
+const BF_ON = Date.now() < Date.parse(CATALOGUE.products.bfpack.until), WP = CATALOGUE.products.winterpack, WP_ON = Date.now() >= Date.parse(WP.from) && Date.now() < Date.parse(WP.until);
+if (BF_ON) {
+  check('the Black Friday Pack is on sale, with its end date', /Black Friday Pack/.test(await txt(A, '.shop-cd[data-p="bfpack"]')) && /Ends in|Last day/.test(await txt(A, '.shop-cd[data-p="bfpack"]')));
+  /* (shot retries: the local prices can redraw the card mid-shot) */
+  await shot(A, '.shop-cd[data-p="bfpack"]', 'shop-bf-card.png');
+  await openDr(A, 'bfpack');
+  check('its drawer previews the Midnight Tag shield and the Night Owl', (await A.evaluate(() => document.querySelectorAll('.shop-bf-pv svg').length)) >= 4 && (await A.evaluate(() => document.querySelectorAll('.shop-bfpack .lp-i-receipt').length)) === 1 && (await A.evaluate(() => document.querySelectorAll('.shop-bf-cardpv .hero').length)) === 1 && /Bargain-Hunter/.test(await txt(A, '.shop-bfpack')) && /€1\.99|1\.99/.test(await txt(A, '#shop-bfpack-price')) && /30 November/.test(await txt(A, '.shop-bfpack')));
+  await shot(A, '.shop-dr .shop-bfpack', 'shop-bf-drawer.png');
+} else check('the Black Friday Pack has left the shelf', !(await A.$('.shop-cd[data-p="bfpack"]')));
+if (WP_ON) {
+  check('the Winter Pack is on sale, with its end date', /Winter Pack/.test(await txt(A, '.shop-cd[data-p="winterpack"]')) && /Ends in|Last day/.test(await txt(A, '.shop-cd[data-p="winterpack"]')));
+  await shot(A, '.shop-cd[data-p="winterpack"]', 'shop-wp-card.png');
+  await openDr(A, 'winterpack');
+  check('its drawer previews the pieces on the player’s own nation and lists all twenty', (await A.evaluate(() => document.querySelectorAll('.shop-wp-pv figure').length)) >= 8 && (await A.evaluate(() => document.querySelectorAll('.shop-winterpack .shop-list li').length)) === 20
+    && (await A.evaluate(() => document.querySelectorAll('.shop-winterpack .hero.cd-frozenlake').length)) === 1 && /€1\.99|1\.99/.test(await txt(A, '#shop-winterpack-price')) && /30 December/.test(await txt(A, '.shop-winterpack .shop-deadline')));
+  await shot(A, '.shop-dr .shop-winterpack', 'shop-wp-drawer.png');
+} else check('the Winter Pack is on the shelf only from 1 to 30 December', !(await A.$('.shop-cd[data-p="winterpack"]')));
 /* the Old Republic Pack: a card, and a drawer previewing all twelve pieces on the player's own nation */
 check('the Old Republic Pack is on sale', /Old Republic Pack/.test(await txt(A, '.shop-cd[data-p="orpack"]')));
 await openDr(A, 'orpack');
@@ -151,7 +163,7 @@ check('its drawer shows both banners, two notes, the shield with each charge, th
 await shot(A, '.shop-dr .shop-afripack', 'shop-afri-drawer.png');
 /* every other pack: its two portrait pieces on the player's own head of government (the Founder's Package with the card
    pack's two), in its list too; the Microprint ring with the nation's name, the flag lapel pin with its flag */
-{ const want = { bfpack: 2, orpack: 2, sailpack: 2, cbpack: 2, tulippack: 2, cartopack: 2, embpack: 2, idpack: 2, founder: 4 }, got = {};
+{ const want = { ...(BF_ON ? { bfpack: 2 } : {}), ...(WP_ON ? { winterpack: 2 } : {}), orpack: 2, sailpack: 2, cbpack: 2, tulippack: 2, cartopack: 2, embpack: 2, idpack: 2, founder: 4 }, got = {};
   for (const p of Object.keys(want)) { await openDr(A, p); got[p] = await A.evaluate(p => ({ meds: document.querySelectorAll(`.shop-dr .shop-${p} .shop-pt-row .cv-med`).length, try: !!document.querySelector(`.shop-dr #shop-pt-try-${p}[data-act="pt-edit"]`),
     mp: !!document.querySelector(`.shop-dr .shop-${p} .shop-pt-row .cv-rg7 .pt-mp textPath`), pin: !!document.querySelector(`.shop-dr .shop-${p} .shop-pt-row .cv-bw image`), holo: !!document.querySelector(`.shop-dr .shop-${p} .shop-pt-row .cv-med.pt-holo`) }), p);
     if (p === 'cartopack') await shot(A, '.shop-dr .shop-cartopack .shop-pt', 'shop-pt-carto.png'); }
@@ -462,8 +474,8 @@ await openDr(A, 'idpack');await A.screenshot({ path: path.join(OUT, 'shop-phone-
 check('the drawer is a bottom sheet on a phone, with no sideways scrolling', await A.evaluate(() => { const d = document.querySelector('.shop-dr').getBoundingClientRect(); return d.bottom >= innerHeight - 1 && d.top > 0 && document.documentElement.scrollWidth <= innerWidth + 1; }));
 /* the basket's bar on a phone: above the tab bar, no sideways scrolling */
 await A.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));await sleep(300);
-if (Date.now() < Date.parse(CATALOGUE.products.bfpack.until)) {
-  await click(A, '.shop-cd [data-act="shop-bag"][data-p="bfpack"]');
+if (BF_ON || WP_ON) {
+  await click(A, `.shop-cd [data-act="shop-bag"][data-p="${BF_ON ? 'bfpack' : 'winterpack'}"]`);
   check('on a phone the basket’s bar sits above the tab bar, with no sideways scrolling', await A.evaluate(() => { const b = document.querySelector('.shop-bagbar'), t = document.querySelector('.tabbar'); if (!b) return false; const r = b.getBoundingClientRect();
     return r.right <= innerWidth + 1 && r.left >= 0 && (!t || getComputedStyle(t).display === 'none' || r.bottom <= t.getBoundingClientRect().top + 1) && document.documentElement.scrollWidth <= innerWidth + 1; }));
   await shot(A, '.shop-bagbar', 'shop-phone-basket-bar.png');

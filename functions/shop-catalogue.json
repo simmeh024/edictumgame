@@ -17,6 +17,7 @@
       "amount": 999,
       "until": "2027-02-02T00:00:00Z",
       "graceMinutes": 120,
+      "clubDays": 30,
       "grants": [
         "bg-founder",
         "p-firsted",
@@ -76,6 +77,7 @@
       "club": true,
       "amount": 499,
       "edicts": 10,
+      "queue": 8,
       "presets": 5,
       "chronicleMonths": 12,
       "collection": [
@@ -397,6 +399,37 @@
         "lp-i-bestiary",
         "ls-e-griffin",
         "t-dragontamer"
+      ],
+      "giftable": true,
+      "optional": true
+    },
+    "winterpack": {
+      "name": "Winter Pack",
+      "kind": "once",
+      "amount": 199,
+      "from": "2026-12-01T00:00:00Z",
+      "until": "2026-12-31T00:00:00Z",
+      "grants": [
+        "t-evergreen",
+        "e-reindeer",
+        "fp-aurora",
+        "sh-icicle",
+        "c-reindeer",
+        "rp-ushanka",
+        "rp-scarf",
+        "f-hoarfrost",
+        "p-fairisle",
+        "pn-icepalace",
+        "s-thaw",
+        "cd-frozenlake",
+        "te-snow",
+        "tb-sledge",
+        "lp-i-frost",
+        "ls-w-crystal",
+        "lm-sleigh",
+        "ps-snowglobe",
+        "cn-crystal",
+        "a-glacier"
       ],
       "giftable": true,
       "optional": true
