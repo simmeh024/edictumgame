@@ -39,7 +39,7 @@ function load(now,over={}){
     claimOk:()=>true,claimsUsed:(n,T,i)=>T.claimUsed[i],mpClaimSequence:(T,cells)=>({cells:cells.slice(),blocked:[],cost:cells.length}),
     COMMIT_HOOKS:[],NORM_HOOKS:[],fcNorm:(id,d)=>({id,...d}),connect:async()=>{},tick:stub,commit:n=>{ctx.saved=n;},dormWake:()=>true,wakeFence:()=>0,
     VIEWS_EXT:{},mainView:()=>'',extView:()=>'',document:{addEventListener:stub},logLine:()=>'',ST_LOG:{},pairWar:()=>({war:false}),declareWar:stub,
-    MAP_TERR_COL:[],MAP_LAYERS:[],MAP_TIP:[],MAP_PANEL:[],rgnOverview:()=>'',hnLine:()=>'',NATION_SECTIONS:[],NOTIF_SOURCES:[],HAP_SOURCES:[],DISPATCH_SOURCES:[],HELP_EXT:[],
+    MAP_TERR_COL:[],MAP_LAYERS:[],MAP_TIP:[],MAP_PANEL:[],rgnOverview:()=>'',hnLine:()=>'',NATION_SECTIONS:[],nvTag:(t,f)=>f,NOTIF_SOURCES:[],HAP_SOURCES:[],DISPATCH_SOURCES:[],HELP_EXT:[],
     ADM_ICONS:{},NAV_SVG:()=>'',ADM_VIEWS:[],shell:()=>'',window:{},allNations:()=>[],nationLink:()=>'',ppOrigin:()=>({}),dormList:()=>[],dozeAt:()=>Infinity,
     NPC_SET:new Set(),MAP_FONT:'x',HEX_W:17,HEX_R:10,...over};
   ctx.globalThis=ctx;vm.createContext(ctx);

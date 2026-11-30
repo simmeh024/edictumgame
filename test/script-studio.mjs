@@ -64,9 +64,10 @@ check('a new nation writes in the script its seed gives it, nothing stored', cor
 await page.evaluate(() => { location.hash = '#nation'; });
 await until(() => page.evaluate(() => window.__game.S.view === 'nation'));
 const card = await until(() => page.evaluate(() => { const c = document.querySelector('.overview #scr-card'); return c && { h: c.querySelector('.scr-h').textContent, lines: c.querySelectorAll('.scr-row .scr-l').length, keys: c.querySelectorAll('.scr-k').length, studio: !!c.querySelector('[data-scs="open"]'), label: c.querySelector('.scr-l').getAttribute('aria-label') }; }));
-check('the nation page shows “Our script” under the Overview: the name and the motto, and the key', card && card.h === 'Our script' && card.lines === 2 && card.keys === 36 && card.studio && card.label === 'Scriptmark', JSON.stringify(card));
+check('the nation page shows “Our script” under the Overview: the name and the motto, and the key (folded, not drawn yet)', card && card.h === 'Our script' && card.lines === 2 && card.keys === 0 && card.studio && card.label === 'Scriptmark', JSON.stringify(card));
 check('the name is not under the title until the nation turns it on', await page.evaluate(() => !document.querySelector('.hero .hero-scr')));
 await page.evaluate(() => { document.querySelector('#scr-card .scr-keyd').open = true; document.getElementById('scr-card').scrollIntoView(); });
+check('opened, the key draws its 36 letters', await until(() => page.evaluate(() => document.querySelectorAll('#scr-card .scr-k').length === 36)));
 await page.screenshot({ path: path.join(OUT, 'script-nation-card.png') });
 
 // another nation's page: their script, no Studio
@@ -226,7 +227,10 @@ check('Escape closes it', await until(() => page.evaluate(() => document.getElem
 await until(() => page.evaluate(() => !!document.querySelector('.hero .hero-scr')));
 const seen = await page.evaluate(() => ({ title: document.querySelector('.hero .hero-scr .scr-l')?.getAttribute('aria-label'), ink: getComputedStyle(document.querySelector('#scr-card .scr-l')).color, note: !!document.querySelector('svg.cu-note .scr-in') }));
 check('the name is written under the title, in oxblood', seen.title === 'Scriptmark, in its own script' && seen.ink === 'rgb(122, 31, 31)', JSON.stringify(seen));
-check('the banknote on the nation page has its motto in the script', seen.note);
+await page.evaluate(() => { location.hash = '#nation/honours'; });
+check('the banknote on the nation page (its Honours tab) has its motto in the script', await until(() => page.evaluate(() => !!document.querySelector('svg.cu-note .scr-in'))));
+await page.evaluate(() => { location.hash = '#nation'; });
+await until(() => page.evaluate(() => !!document.querySelector('#scr-card .scr-k svg')));
 check('the nation page sets the name and motto in columns, the title under the name keeps a line', await page.evaluate(() => document.querySelectorAll('#scr-card .scr-row .scr-l.scr-v').length === 2 && !document.querySelector('.hero .hero-scr .scr-v')));
 check('the key on the nation page has the sign drawn by hand', await page.evaluate(() => { const X = window.__game.SCR(), sp = X.scrOf(window.__game.S.nation); const t = document.createElement('div'); t.innerHTML = X.scrSVG(sp, 'A', { label: '' }); return X.scrFamOf(sp, 'A') === 'own' && document.querySelector('#scr-card .scr-k svg').outerHTML === t.firstElementChild.outerHTML; }));
 await page.evaluate(() => scrollTo(0, 0));

@@ -9628,6 +9628,9 @@ span.nw-tag{cursor:default}
 @media (max-width:640px){.figs.gv-figs3{grid-template-columns:1fr}}
 @media (max-width:600px){.gv-figs .fig{padding:12px 14px}.gv-figs .fig-v{font-size:20px}.gv-fv-s{font-size:16px}}
 @media (max-width:600px){.gv-tab,.rgn-tab{padding:0 11px;font-size:14px}.gv-tabs,.rgn-tabs{margin-inline:-6px}}
+/* the Nation page's tabs (nvTabBar): the Government page's looks; a red dot on War while one is on */
+.nv-tabs{margin-top:0}
+.nv-war-dot{background:var(--down)}
 /* notes, the two-column overview */
 .gv-notes{list-style:none;margin:-14px 0 30px;padding:0;display:grid;gap:8px}
 .gv-notes li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;padding:11px 14px;border:1px solid var(--rule);border-left:3px solid var(--stamp);border-radius:4px;background:var(--sheet)}
@@ -24602,12 +24605,19 @@ const JV_RULES={kinds:['road','rail','bridge','tunnel'],cost:{road:{iron:120,goo
   hours:{road:6,rail:12,bridge:4,tunnel:48},max:5,answer:2*86400000,notice:3*86400000,keep:60*86400000,old:86400000,npcMin:45,leaveGw:10,path:16,tunnel:10,
   fx:{road:{city:0.04,flow:0.05},rail:{city:0.08,flow:0.05},bridge:{toll:{goods:8,timber:4}},tunnel:{city:0.12,flow:0.08,toll:{goods:20,iron:8}}}};
 const JV={docs:new Map(),rev:0,reg:'',unsub:null,ready:false,err:'',busy:'',msg:'',to:'',k:'road',end:'',ask:{},tries:{},tick:''};
+/* the records politics() was last worked out from, as objects and revisions (Nation page speed, 30 Nov 2026): while they
+   are all the same, so is its answer, without building its key from every nation's record again. An economy asks it
+   thousands of times (the blockade's war checks: every deal against every nation with a navy), and the key alone took
+   a fifth of the 10-second clock's pause in a region of 76 nations. polMemo.k='' (or a new polMemo) still forgets it. */
+function polFast(){return [S.nation,S.world,S.mode==='local'?null:AL.docs,AL.rev,TY.rev,JV.rev,npcRev,S.mode,S.nation?S.nation.updatedAt:0];}
+function polSame(f){if(!f)return false;const g=polFast();for(let i=0;i<g.length;i++)if(f[i]!==g[i])return false;return true;}
 function politics(){
+  if(polMemo.v&&polMemo.k&&polSame(polMemo.f))return polMemo.v;
   const docs=[];if(S.nation)docs.push([myId(),S.nation]);
   if(S.mode!=='local')for(const id of Object.keys(S.world))if(id!==S.uid)docs.push([id,S.world[id]]);
   const srv=S.mode==='local'?null:AL.docs;
   const k=npcRev+'#'+(srv?AL.rev:'-')+'#'+TY.rev+'#'+JV.rev+'#'+docs.map(([id,d])=>id+':'+(d.updatedAt||0)).join('|');
-  if(polMemo.k===k&&polMemo.v)return polMemo.v;
+  if(polMemo.k===k&&polMemo.v){polMemo.f=polFast();return polMemo.v;}
   const al=new Map(),of=new Map(),byDoc=new Map(docs),claims=[];
   /* seat: each nation's alliances, one of each type (AL_TY_KEYS); of: its defence pact (or a computer alliance, or one
      from before), whose members fight beside it; wait: the alliances it belongs to whose type it already holds in
@@ -24651,7 +24661,7 @@ function politics(){
     c.A.members.push(c.id);sit(c.id,ty,c.A);if(ty==='def')of.set(c.id,c.A);
   }
   for(const A of al.values())if(!A.npc&&!A.srv)for(const m of A.members)if(!of.has(m)){of.set(m,A);if(!(seat.get(m)||{}).def)sit(m,'def',A);}
-  return (polMemo={k,v:{al,of,seat,wait}}).v;
+  return (polMemo={k,v:{al,of,seat,wait},f:polFast()}).v;
 }
 /* a nation's defence pact: the alliance that fights beside it (its allies in every war sum) */
 function allianceOf(id){return politics().of.get(id)||null;}
@@ -26025,7 +26035,12 @@ function cityEpochKey(now){
   let h=0;
   for(const x of allNations()){h=ldrMix(h,x);if(!x.npc&&Array.isArray(x.n.czr))h=Math.imul(h^(x.n.czr.length+7919),16777619);if(x.npc||!Array.isArray(x.n.cities))continue;for(const c of x.n.cities){h=Math.imul(h^hash(x.id+':'+c.c+':'+cityLabel(x.n,c)),16777619);for(const b of c.b)h=Math.imul(h^hash(b.k+(b.d<=now?'+':'-')),16777619);}}
   h=Math.imul(h^Math.floor(now/60000),16777619);
-  for(const x of allNations()){h=Math.imul(h^hash(String(x.n.updatedAt||0)+':'+Math.floor(popNow(x.n,now)*1000)+':'+(x.n.infra||[]).map(r=>r.id+(r.d<=now?'+':'-')).join(',')),16777619);}
+  /* each nation's people as at the start of the minute (Nation page speed, 30 Nov 2026): counted to the thousand at
+     this very moment, a growing nation changed the key on every 10-second clock, and the region's whole economy and
+     every city were worked out again each time (most of the clock's pause). The cities count their people by the
+     minute already (mpCityPopulations), and the minute is in the key above. */
+  const m0=Math.floor(now/60000)*60000;
+  for(const x of allNations()){h=Math.imul(h^hash(String(x.n.updatedAt||0)+':'+Math.floor(popNow(x.n,m0)*1000)+':'+(x.n.infra||[]).map(r=>r.id+(r.d<=now?'+':'-')).join(',')),16777619);}
   return String(h>>>0);
 }
 let cityMemo={T:null,k:'',v:null};
@@ -32221,12 +32236,12 @@ function colShowcase(x,vis){
   const n=x.n,own=colOwned(n),pins=(n.colPin||[]).filter(id=>own[id]&&COL_BY_ID[id]).map(id=>COL_BY_ID[id]);
   return pins.length?`<div class="mu-cases mu-cases-sc">${pins.map(a=>`<div class="col-case own r-${a.r} col-static"><span class="col-glass">${colGlyph(a,false)}</span><span class="col-plq"><span class="col-nm">${esc(colName(a,n))}</span>${colRarChip(a)}</span><span class="col-sc-l">${esc(colFill(a.l,n))}</span></div>`).join('')}</div>`:'';
 }
-NATION_SECTIONS.push((x,now)=>{
+NATION_SECTIONS.push(nvTag('honours',(x,now)=>{
   const n=x.n;if(!n)return '';colBackfill();
   const k=collCount(n),sc=colShowcase(x,false);
   return `<section class="section mu-sc"><div class="mu-sc-h"><h2 class="h2">From the museum</h2><button class="btn ghost" data-act="go" data-v="museum">Visit the Museum of Progress</button></div>
     ${sc||`<p class="hint">${k?`${esc(muName(n))} holds ${k} of ${collTotal()} artefacts. Open one in the Collection and pin it to show it here.`:'The Museum of Progress collects artefacts as the nation makes history. Pin up to three to show them here.'}</p>`}</section>`;
-});
+}));
 vsAdd('mu',(x,now)=>{
   const n=x&&x.n;if(!n)return '';
   const k=collCount(n),sc=x.npc?'':colShowcase(x,true);
@@ -32881,6 +32896,15 @@ function achState(x){
   const pts=achPoints(n);
   return {rows,pts,rank:achRankOf(n,pts),earned:rows.filter(q=>q.on).length,pending:!!dry};
 }
+/* kept for each record while it, the region's records, the Assembly's, the player's own, the achievements' goals and
+   the minute stay (Nation page speed, 30 Nov 2026): the Nation page's Honours asked for every achievement in the game on
+   every draw. Callers sort and filter copies, never the rows themselves. */
+function achGoalSig(){let g=ACH.length;for(let i=0;i<ACH.length;i++)g=(g*31+Math.round((+ACH[i].g||0)*1000))%2147483647;return g;}
+achState=(f=>{const M=new WeakMap();return function(x){
+  const n=x&&x.n;if(!n||typeof n!=='object')return f.apply(this,arguments);
+  const k=String(x.id||'')+'|'+(x.me?1:0)+'|'+Math.floor(Date.now()/60000)+'|'+(n.updatedAt||0)+'|'+achGoalSig(),m=M.get(n);
+  if(m&&m.k===k&&m.w===S.world&&m.c===S.civic&&m.s===S.nation)return m.v;
+  const v=f.apply(this,arguments);M.set(n,{k,w:S.world,c:S.civic,s:S.nation,v});return v;};})(achState);
 function achRarity(){
   const pl=allNations().filter(y=>!y.npc),cnt={};
   for(const y of pl)for(const id of achEarnedIds(y.n))cnt[id]=(cnt[id]||0)+1;
@@ -33002,10 +33026,10 @@ function achSummary(x,me){
   return `<div class="ach-sum"><div class="ach-sum-n"><p class="eyebrow">Prestige</p><p class="ach-pp"><span class="ach-big num">${fmt0(st.pts)}</span><span class="ach-rank">${esc(rk.name)}</span></p><p class="hint">${st.earned} of ${st.rows.length} achievements${rk.next?` · ${fmt0(rk.next.at-st.pts)} to ${esc(rk.next.name)}`:''}</p></div>
     ${recent.length?`<ul class="ach-recent">${recent.map(item).join('')}</ul>`:`<p class="hint ach-recent">${me?'Nothing on the register yet. Decide an edict and see what follows.':'Nothing on the register yet.'}</p>`}</div>`;
 }
-NATION_SECTIONS.push((x,now)=>{
+NATION_SECTIONS.push(nvTag('honours',(x,now)=>{
   if(!x||!x.n||x.n.npc)return '';
   return `<section class="section ach-nsec"><h2 class="h2">Honours</h2>${achSummary(x,true)}<div style="margin-top:14px"><button class="btn ghost" data-act="go" data-v="achievements">All achievements</button></div></section>`;
-});
+}));
 vsAdd('ach',(x,now)=>{
   if(!x||x.npc||!x.n||x.me)return '';
   return `<section class="ach-vis"><div class="rel-h"><p class="eyebrow">Honours</p><button class="linkish small" data-act="ach-visit" data-id="${esc(x.id)}">See all their achievements</button></div>${achSummary(x,false)}</section>`;
@@ -35052,7 +35076,7 @@ function fpSection(x,mine){
     <p class="hint">Twenty census scores as petals, from 0 at the centre to 100 at the rim. The faint ring marks 50. Hover over or tap a petal for its score.</p>${fpKeys(false)}
     <div class="row fp-sec-a"><button class="btn ghost" data-act="fp-replay" data-id="${esc(x.id)}">${x.npc?'Fingerprint and map':'Replay its history'}</button>${mine?`<button class="btn ghost" data-act="go" data-v="census">Compare in the Census</button>`:S.nation&&!OBS?`<button class="btn ghost" data-act="fp-cmp" data-id="${esc(x.id)}">Compare with yours</button>`:''}</div></div></div></section>`;
 }
-NATION_SECTIONS.push((x,now)=>fpSection(x,true));
+NATION_SECTIONS.push(nvTag('overview',(x,now)=>fpSection(x,true)));
 vsAdd('fp',(x,now)=>fpSection(x,false));
 /* ── the Region table: a small glyph beside each nation's category ── */
 function fpRowGlyph(x){return x&&x.n&&x.n.s&&window.innerWidth>=1300?`<span class="fp-row" aria-hidden="true">${fingerprintSVG(x.n,{size:30,tips:false})}</span>`:'';}
@@ -36036,7 +36060,7 @@ function dormPast(n){
   const d=Array.isArray(n&&n.dorm)?n.dorm:[];if(!d.length)return '';
   return `<section class="section dorm-past"><h2 class="h2">Long sleeps</h2><ul class="haps">${d.slice().reverse().map(e=>`<li><span class="hap-t">${esc(fmtDate(e.b))}</span><span>Woke after ${Math.floor((e.b-e.a)/DAY).toLocaleString('en-US')} days of silence, having last been heard from on ${esc(fmtDate(e.a))}.</span></li>`).join('')}</ul></section>`;
 }
-NATION_SECTIONS.push(x=>dormPast(x&&x.n));
+NATION_SECTIONS.push(nvTag('people',x=>dormPast(x&&x.n)));
 vsAdd('dorm',x=>dormPast(x&&x.n));
 /* the Daily Dispatch */
 const DORM_DOZE=[nm=>`${nm} falls silent; neighbours eye the fences`,nm=>`No word from ${nm}, and none expected`,nm=>`${nm} goes quiet. Very quiet.`,nm=>`Land agents circle as ${nm} sleeps`];
@@ -37913,11 +37937,11 @@ function asmRecLine(x){
   if(!x||!x.n||x.n.npc)return '';try{asmArcLoad();}catch(e){}
   const A=ASMX.arc;return (A.reg===REG.id?asmRecordHTML(x.id,A.list,x.n.name,!!x.me):'')+asmRecTotal(x);
 }
-NATION_SECTIONS.unshift((x,now)=>{
+NATION_SECTIONS.unshift(nvTag('laws',(x,now)=>{
   if(!x||!x.n||x.n.npc)return '';
   const L=asmNationLine(x,now),h=asmHonours(x.n,L.isD,x.id);
   return `<section class="asm-nsec${L.isD?' del':''}">${L.isD?'<span class="asm-seal sm" aria-hidden="true">Delegate</span>':''}<p class="eyebrow">Regional Assembly</p><p class="asm-line">${L.line}</p>${h?`<p class="hint">${h}</p>`:''}${asmMarkHTML(x.id,now)}${asmRecLine(x)}<button class="linkish small" data-act="go" data-v="assembly">Open the Assembly</button></section>`;
-});
+}));
 vsAdd('asm',(x,now)=>{
   if(!x||!x.n||x.me||!S.nation)return '';
   const st=asmState(now),me=myId();
@@ -40302,12 +40326,12 @@ NOTIF_SOURCES.push((n,now)=>{
   const t=mine.length?Math.min(...mine.map(s=>s.t)):dspStartOf(today);
   return [{t:Math.max(t,dspStartOf(today)),k:'dispatch',kl:dspTitleShort(),txt:mine.length?`Today’s ${dspTitleShort()} is out. ${mine.length===1?'One story mentions':mine.length+' stories mention'} ${n.name}.`:`Today’s ${dspTitleShort()} is out, with ${E.real} ${E.real===1?'story':'stories'} from ${REG.the}.`,go:'dispatch',read:seen>=today}];
 });
-NATION_SECTIONS.push((x,now)=>{
+NATION_SECTIONS.push(nvTag('overview',(x,now)=>{
   const today=dspNoOf(now);let hit=null;
   for(const no of [today,today-1]){const s=dspAbout(dspEdition(no,now),x.id).sort((a,b)=>b.t-a.t||b.r-a.r)[0];if(s){hit={s,no};break;}}
   if(!hit)return '';
   return `<section class="section dsp-tz" aria-labelledby="dsp-tz-h"><div class="dsp-tz-in"><p class="eyebrow">In the news · ${esc(dspTitle())}, ${hit.no===today?'today':'yesterday'}</p><h2 class="dsp-tz-h" id="dsp-tz-h">${esc(hit.s.h)}</h2><button class="btn ghost" data-act="dsp-open" data-no="${hit.no}">Read the ${esc(dspTitleShort())}</button></div></section>`;
-});
+}));
 HELP_EXT.push({k:'dispatch',t:'The Daily Dispatch',body:n=>`<p>${esc(cap1(REG.the))} has a newspaper. A new edition comes out every day at midnight UTC and covers that day: the edicts players decide, wars, peace, alliances, trade, cities, discoveries, the Games, museum finds and honours, the laws the computer nations pass, and news from the Assembly and the intelligence services. Each player’s first ${DSP_PER} decisions of the day make the paper.</p>
   <p>Every reader in the region gets the same paper. Today’s edition fills in as the day goes on. An hour after an edition closes, the first reader to open the paper files it in the archive, and from then on everyone reads that copy; back issues stay on file for ${DSP_KEEP} days. The arrows at the top of the page go round the newspapers of the other regions, read from their archives: the newest edition on file, or the date you pick. The bar under the masthead jumps to each part of the paper, and “You” to each story about your nation; the address of a past edition (#dispatch/ and its number) opens that edition. Stories about your nation carry a “You” marker, and the bell tells you once a day when the paper mentions you, or when you have not read it for two days.</p>
   <p><b>Your press office.</b> Once a day it can lean on the editor about one story in today’s paper that mentions your nation: push it up the paper for ${MD_COST.dspPush||2} mandate, or try to bury it for ${MD_COST.dspBury||3} mandate and ${DSP_BURY_CORRUPT} points of corruption. The editor buries a story at the back of the paper about two times in three; otherwise the paper prints, on the front page, that you asked.</p>
@@ -45083,11 +45107,11 @@ HELP_EXT.push({k:'space',t:'Space: the Moon and Mars',body:n=>{const m=spLunarAt
   <p><b>No war in space.</b> The Outer Space Treaty forbids it. Competition is for the best ground: maria, ice, canyons and prestige.</p>`;}});
 function spLine(x,now){const n=x.n;if(!n||!n.sp)return [];const out=[];for(const id of ['moon','mars']){const B=SPB[id],col=spColony(B,n.sp[id],n.sp.tf);if(!col)continue;const W=spWorld(B),C=W.byId[x.me?myId():x.id];if(C&&C.done&&!C.ok)continue;const t=C?C.held.length:col.cells.length;
   out.push(`<p class="sp-line"><span class="chip">${id==='moon'?'Lunar colony':'Mars colony'}</span> ${esc(spPeople(spPop(col,now)))} on ${t===1?'one tile':t+' tiles'}${col.nm?`, ${esc(col.nm)}`:''} <button class="linkish small" data-act="sp-visit-show" data-b="${id}" data-id="${esc(x.me?myId():x.id)}">Show on the map</button></p>`);}return out;}
-NATION_SECTIONS.push((x,now)=>{const n=x&&x.n;if(!n||n.npc)return '';const L=spLine(x,now);
+NATION_SECTIONS.push(nvTag('land',(x,now)=>{const n=x&&x.n;if(!n||n.npc)return '';const L=spLine(x,now);
   if(L.length)return `<section class="section sp-sec"><h2 class="h2">In space</h2>${L.join('')}</section>`;
   if(spAccess(n,'moon',now))return `<section class="section sp-sec"><h2 class="h2">In space</h2><p class="sp-line"><span class="chip">The Moon</span> The Lunar Colony is ready. <button class="linkish small" data-act="go" data-v="space">Choose a landing site</button></p></section>`;
   const m=spLunarAt();if(m&&spOpen(n,now)&&popNow(n,now)>=m.p*0.2)return`<section class="section sp-sec"><h2 class="h2">In space</h2><p class="sp-line"><span class="chip">The Moon</span> ${Math.min(99.9,popNow(n,now)/m.p*100).toFixed(1)}% of the way to the Lunar Colony. <button class="linkish small" data-act="go" data-v="space">See what it takes</button></p></section>`;
-  return '';});
+  return '';}));
 vsAdd('sp',(x,now)=>{if(!x||x.npc||!x.n||!x.n.sp)return '';const L=spLine(x,now);return L.length?`<section class="sp-visit"><p class="eyebrow">In space</p>${L.join('')}</section>`:'';});
 /* honours */
 const spMileHit=(n,id,i)=>!!(n&&n.sp&&n.sp[id]&&n.sp[id].ml&&n.sp[id].ml[i]);
@@ -46267,7 +46291,7 @@ function btLine(x,now){
   let W=null;try{W=btWorld(now);}catch(e){}const a=W&&W.byId[id];const st=a?btNow(W,a,now):{cl:[],out:[],dr:0},sx=btStAt(b,now);
   return `<p class="sp-line"><span class="chip">Belt station</span> on ${esc(btName(sx,W))} · ${st.cl.length===1?'1 claim':st.cl.length+' claims'} · ${st.out.length===1?'1 ship':st.out.length+' ships'} out${st.dr?` · ${st.dr} robot ${st.dr===1?'miner':'miners'}`:''} · ${btCount(b.rd)} of ${BT_RS.length} researched${a&&a.strikes.length?` · ${a.strikes.length===1?'one platinum strike':a.strikes.length+' platinum strikes'}`:''} <button class="linkish small" data-act="bt-goto" data-x="${sx}">Show on the map</button></p>`;
 }
-NATION_SECTIONS.push((x,now)=>{const L=btLine(x,now);return L?`<section class="section sp-sec bt-sec"><h2 class="h2">In the belt</h2>${L}</section>`:'';});
+NATION_SECTIONS.push(nvTag('land',(x,now)=>{const L=btLine(x,now);return L?`<section class="section sp-sec bt-sec"><h2 class="h2">In the belt</h2>${L}</section>`:'';}));
 vsAdd('sp',(x,now)=>{if(!x||x.npc||!x.n||!x.n.belt)return '';const L=btLine(x,now);return L?`<section class="sp-visit bt-visit"><p class="eyebrow">In the belt</p>${L}</section>`:'';});
 /* honours */
 const btWho=x=>{try{const W=btWorld(x.now);return W.byId[x.me?myId():x.id]||null;}catch(e){return null;}};
@@ -46906,7 +46930,7 @@ function flFadeHTML(id,n,t,mine){
     ${rows?`<ul class="fl-bars">${rows}</ul>`:''}${capped.length?`<p class="hint">At a cap: ${esc(list(capped.map(k=>flFxText(k,FL_CAP[k]))))}.</p>`:''}
     ${s0?`<p class="hint">A party is on its way to ${esc(flKindOf(s0).a)}, arriving in ${fmtDur(out.a-t)}.</p>`:''}${mine?'<p style="margin-top:10px"><button class="linkish small" data-act="go" data-v="explore">Fleeting finds on the Expeditions page →</button></p>':''}</section>`;
 }
-NATION_SECTIONS.push((x,now)=>x&&x.me?flFadeHTML(myId(),S.nation,flNow(),true):'');
+NATION_SECTIONS.push(nvTag('overview',(x,now)=>x&&x.me?flFadeHTML(myId(),S.nation,flNow(),true):''));
 vsAdd('fl',(x,now)=>{if(!x||x.npc||!x.n)return '';const tot=flTotals(flBonusList(x.id,x.n,flNow())),k=Object.keys(tot);if(!k.length)return '';
   return `<section class="fl-visit"><p class="eyebrow">Fading bonuses</p><p>${esc(list(k.map(q=>flFxText(q,tot[q]))))}, from fleeting finds.</p></section>`;});
 /* the bars drain while the page is open */
@@ -49422,11 +49446,11 @@ function fkTeaserHTML(now){
   const top=posts.filter(p=>p.t<=now&&now-p.t<DAY&&p.kind!=='guide').sort((a,b)=>fkMetrics(b).l-fkMetrics(a).l||b.t-a.t).slice(0,2);
   return top.length?`<div class="fk-feed fk-teaser-feed">${top.map(p=>fkCard(p,now,{teaser:true})).join('')}</div>`:'<p class="hint">Nobody has peeped yet. Give it a minute.</p>';
 }
-NATION_SECTIONS.push((x,now)=>{
+NATION_SECTIONS.push(nvTag('people',(x,now)=>{
   if(!x||!x.me||!x.n||!x.n.name)return '';now=fkNow();const body=fkTeaserHTML(now);
   if(!body)fkIdle(()=>{try{fkOwn(true);const el=document.getElementById('fk-teaser-body');if(el)el.innerHTML=fkTeaserHTML(fkNow());}catch(e){}});
   return `<section class="section fk-teaser">${FK_SPRITE}<div class="fk-teaser-h"><h2 class="h2">What people are saying</h2><button class="linkish" data-act="go" data-v="flock">Open Flock →</button></div><div id="fk-teaser-body">${body||'<p class="hint">Listening in…</p>'}</div></section>`;
-});
+}));
 /* ── How to play ── */
 HELP_EXT.push({k:'flock',t:'Flock',body:n=>`<p><b>Flock</b> is the platform most citizens use, and the page of that name is its timeline. Citizens, your ministers, your own head of government, the national ${esc(n&&n.animal?n.animal:'animal')}’s fan club and the Daily Dispatch post about what is really happening: the edicts you decide, the stats that move, the buildings that open in your cities, the weather over them, wars, trade, the Assembly, fleeting finds and space. Nobody talks about a building your city does not have.</p>
 <p><b>Who posts.</b> Every nation has thirty citizens of its own, with names in the flavour of its region and language, homes in its real cities, jobs and temperaments: grumblers, boosters, wits, experts, a conspiracy uncle, a gossip and a local reporter. The first seven post the most, so you will get to know them. Ministers post as themselves, and only while they hold office.</p>
@@ -54911,7 +54935,7 @@ const PRV_NAV=Object.defineProperty(['provinces','Provinces'],1,{get(){try{retur
 navGroups=(f=>function(){const g=f.apply(this,arguments);let on=false;try{on=prvOnRec(S.nation);}catch(e){}if(on)return g;for(const x of g)x.items=x.items.filter(it=>it[0]!=='provinces');return g.filter(x=>x.items.length);})(navGroups);
 extView=(f=>function(v){let h=f.apply(this,arguments);if(v==='customise')try{h=prvCzInject(h);}catch(e){}return h;})(extView);
 go=(f=>function(v){S.cxSeat=null;if(v!=='provinces')PRV.ui.edit=false;PRV.fd=null;PRV.ui.msg='';PRV.ui.pick='';PRV.ui.cur=-1;return f.apply(this,arguments);})(go);
-NATION_SECTIONS.push((x,now)=>prvNationSec(x,now));
+NATION_SECTIONS.push(nvTag('land',(x,now)=>prvNationSec(x,now)));
 vsAdd('prv',(x,now)=>prvVisitSec(x,now));
 factbook=(f=>function(n){const h=f.apply(this,arguments);let r='';try{r=prvFactRow(n);}catch(e){}return r?h.replace(/(<div><dt>Cities<\/dt><dd>[\s\S]*?<\/dd><\/div>)/,'$1'+r):h;})(factbook);
 
@@ -60808,12 +60832,14 @@ function scrCard(x){
     return `<div class="scr-card" id="scr-card"><h3 class="scr-h">${me?'Our script':'The script of '+esc(n.name)}</h3>
       <p class="scr-row">${scrLine(n,n.name,{sp,cls:'scr-big',v:1})}<span class="scr-pl">${esc(n.name)}</span></p>
       ${n.motto?`<p class="scr-row">${scrLine(n,n.motto,{sp,v:1})}<span class="scr-pl">“${esc(n.motto)}”</span></p>`:''}
-      <details class="scr-keyd"${S.scrKey?' open':''}><summary>${me?'The key to our letters':'The key to their letters'}</summary>${scrKey(sp)}</details>
+      <details class="scr-keyd"${S.scrKey?' open':''}><summary>${me?'The key to our letters':'The key to their letters'}</summary>${S.scrKey?scrKey(sp):''}</details>
       <p class="hint scr-fam">${esc(scrFamLine(sp))}. ${me?(n.scr?'Designed in the Script Studio.':'Drawn from your nation’s seed: make it yours in the Script Studio.'):'Each nation writes in letters of its own.'}</p>
       ${me?`<div class="row scr-acts"><button type="button" class="btn ghost small" data-scs="open">Design in the Script Studio</button><button type="button" class="btn ghost small" data-scs="open" data-v="charter">Charter card</button></div>`:''}</div>`;
   }catch(e){return '';}
 }
-document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.classList&&d.classList.contains('scr-keyd'))S.scrKey=d.open;},true);
+/* the key (36 letters, each a drawing) is drawn only once it is opened (Nation page speed, 30 Nov 2026): folded, it was
+   drawn on every draw of the page for nobody to see */
+document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.classList&&d.classList.contains('scr-keyd')){S.scrKey=d.open;if(d.open&&!d.querySelector('.scr-k'))render();}},true);
 /* under the nation's name at the top of its page */
 function scrHero(n){const sp=scrFor(n,'title');return sp?`<p class="hero-scr">${scrLine(n,n.name,{sp,label:n.name+', in its own script'})}</p>`:'';}
 /* the motto on a banknote, where it would be printed (x, foot, height, width, the note's ink) */
@@ -61173,7 +61199,7 @@ EXT_PAGES.push('exchange');NAV_LABELS.exchange='Exchange Bureau';
 (()=>{const g=NAV_GROUPS.find(x=>x.k==='abroad');if(g&&!g.v.includes('exchange'))g.v.splice(g.v.indexOf('trade')+1||g.v.length,0,'exchange');})();
 NAV_WORDS.exchange='currency money rates foreign exchange prestige bank finance banknote coin';
 VIEWS_EXT.exchange=now=>cuView(now);
-NATION_SECTIONS.push((x,now)=>cuSection(x,true));
+NATION_SECTIONS.push(nvTag('honours',(x,now)=>cuSection(x,true)));
 vsAdd('cu',(x,now)=>cuSection(x,false));
 NORM_HOOKS.push((n,d)=>{const c=cuClean(d&&d.cur);if(c)n.cur=c;else delete n.cur;const e=Number(d&&d.cuEv);if(Number.isInteger(e)&&e>0&&e<1e6)n.cuEv=e;
   /* n.cuF: the Face Value edict's answer ({o, t}); n.cuS: the past series of notes, one per leader before this one */
@@ -61954,20 +61980,56 @@ function legislation(n){
   const items=n.answered.filter(a=>a.o>=0&&a.fx).slice(-8).reverse();
   return `<section class="section"><h2 class="h2">${n.npc&&!(n.laws&&n.laws.length)?'Notable laws':'Recent legislation'}</h2>${items.length?`<ul class="legis">${items.map(a=>`<li><span class="when">${n.npc&&!a.t?'Standing law':fmtDate(a.t)}</span><span>${esc(cap1(a.fx))}.</span></li>`).join('')}</ul>`:`<div class="empty"><p class="empty-h">No legislation yet</p>${n===S.nation?'<p>Rule on an edict and the outcome is recorded here.</p><div class="empty-act"><button class="btn ghost" data-act="go" data-v="issues">Open your edicts</button></div>':`<p>${esc(n.name)} has not ruled on an edict yet.</p>`}</div>`}</section>`;
 }
-function nationView(v,now){
-  const n=S.nation,cnt=v.inbox.length;
-  return `<div class="nv-notes">${nationNotes(n,cnt,now)}</div>
+/* ───────── the Nation page in tabs (Nation page speed and tabs, 30 Nov 2026) ─────────
+   The page had grown to 17,000 px and 25 sections (half a megabyte of markup, 3,000 drawn shapes), all of it built on
+   every click and every redraw. Six tabs now, and only the open one is built:
+   Overview  what waits, What's next, the nation's card, its freedoms, the overview and factbook, its territory and
+             map, the news about it, its fading bonuses and its fingerprint (the territory's map stays here: drawn once
+             the page has settled, it gets the World map's pictures ready, so the World map opens with one drawing);
+   Land      neighbours, cities, states, space and the belt;
+   People    growth and the milestones, what people are saying, where they live and the land lost, times away;
+   Laws      recent legislation, the Assembly and the World Assembly Council;
+   Honours   honours, the museum, statues, the passport and the currency;
+   War       the wars, once there has been one (no tab before).
+   Each section other features add says its tab (nvTag on its NATION_SECTIONS hook; one that says none is the
+   Overview's). What wrappers of nationView draw above it (the founding card and the like) shows on every tab. The tab
+   is in the address (#nation/land), kept while the game is open, and a jump to a section on another tab (the bell,
+   What's next, a tutorial step, a link) opens that tab first (nvFind). */
+const NV_TABS=[['overview','Overview'],['land','Land'],['people','People'],['laws','Laws'],['honours','Honours'],['war','War']];
+const NV={tab:'overview'};
+function nvTag(t,f){f.nvt=t;return f;}
+/* has this nation a war to show (wr3WarsSection draws nothing without one): at war, a war's report or past wars, a
+   memorial, veterans */
+function nvWarShown(x){try{const n=x.n;return wrWarsOf(x.id).length>0||(Array.isArray(n.wrp)&&n.wrp.length>0)||(Array.isArray(n.wh)&&n.wh.length>0)||(Array.isArray(n.mem)&&n.mem.length>0)||!!n.vet;}catch(e){return false;}}
+function nvTabs(x){return NV_TABS.filter(([k])=>k!=='war'||nvWarShown(x));}
+/* one tab's sections */
+function nvBody(T,v,now){
+  const n=S.nation,id=S.uid||'me',x={id,n,me:true};let h='';
+  if(T==='overview')h=`<div class="nv-notes">${nationNotes(n,v.inbox.length,now)}</div>
   ${firstStepsCard(n)}${hero(n)}
   ${freedoms(n.s)}
   <div class="nation-grid">
-    <article class="overview"><h2 class="h2">Overview</h2>${describe(n).map(p=>`<p>${p}</p>`).join('')}${scrCard({id:S.uid||'me',n,me:true})}</article>
-    ${vlFactbook({id:S.uid||'me',n,me:true},factbook(n,now,true,S.uid||'me'),now)}
+    <article class="overview"><h2 class="h2">Overview</h2>${describe(n).map(p=>`<p>${p}</p>`).join('')}${scrCard(x)}</article>
+    ${vlFactbook(x,factbook(n,now,true,id),now)}
   </div>
-  ${territorySection(S.uid||'me',n)}
-  ${nbSection({id:S.uid||'me',n,me:true},now)}
-  ${citiesSection(S.uid||'me',n)}
-  ${growthSection(n)}
-  ${legislation(n)}${runHooks(NATION_SECTIONS,{id:S.uid||'me',n,me:true},now).join('')}`;
+  ${territorySection(id,n)}`;
+  else if(T==='land')h=nbSection(x,now)+citiesSection(id,n);
+  else if(T==='people')h=growthSection(n);
+  else if(T==='laws')h=legislation(n);
+  return h+runHooks(NATION_SECTIONS.filter(f=>(f.nvt||'overview')===T),x,now).join('');
+}
+function nvTabBar(T,x,notes){
+  const tabs=nvTabs(x);let war=false;try{war=wrWarsOf(x.id).length>0;}catch(e){}
+  const dot={overview:T!=='overview'&&String(notes||'').trim()?'<i class="gv-dot" aria-hidden="true"></i><span class="u-sr">, something is waiting</span>':'',war:war?'<i class="gv-dot nv-war-dot" aria-hidden="true"></i><span class="u-sr">, at war</span>':''};
+  return `<div class="gv-tabs nv-tabs" id="nv-tabs" role="tablist" aria-label="Your nation" data-tab="${T}">${tabs.map(([k,l])=>`<button type="button" role="tab" id="nv-tab-${k}" class="gv-tab nv-tab${k===T?' on':''}" data-act="nv-tab" data-v="${k}" aria-selected="${k===T}" tabindex="${k===T?0:-1}">${l}${dot[k]||''}</button>`).join('')}</div>`;
+}
+/* the sections stay children of the page's column, as before (its folds, content-visibility and the scroll memory look
+   for them there) */
+function nationView(v,now){
+  const n=S.nation,x={id:S.uid||'me',n,me:true};
+  if(!nvTabs(x).some(([k])=>k===NV.tab)){NV.tab='overview';setTimeout(nvHash,0);}
+  const T=NV.tab,notes=T==='overview'?'':nationNotes(n,v.inbox.length,now);
+  return nvTabBar(T,x,notes)+nvBody(T,v,now);
 }
 /* the notices at the top of the Nation page: what waits, holiday mode, land to claim, war, alliances, trade
    (navSoft draws them again on their own when a timer changes what they count) */
@@ -69259,12 +69321,12 @@ VIEWS_EXT.passport=now=>{
     <div class="pp-tabs">${tabs}</div>
     ${t==='design'?ppDesignHTML(n):t==='arrange'?ppArrangeHTML(n):ppBookHTML(me,PP,'p')}`;
 };
-NATION_SECTIONS.push((x,now)=>{
+NATION_SECTIONS.push(nvTag('honours',(x,now)=>{
   const n=x&&x.n;if(!n||n!==S.nation)return '';const d=ppDesign(n),st=ppStats(n);
   return `<section class="section pp-sec"><div class="pp-sec-in"><button type="button" class="pp-sec-cv" data-act="go" data-v="passport" aria-label="Open your passport">${ppCoverSVG(n,d.c)}</button><div><h2 class="h2">Passport</h2>
     <p class="hint">${st.n?`${st.n} of ${PP_MAX} stamps, from ${st.reg===1?'one region':st.reg+' regions'}.`:'No stamps yet. Open another nation’s page to collect its entry stamp.'} Design its cover and pages, and the stamp other nations collect from you.</p>${ppWhoHTML(now)}
     <div class="row"><button type="button" class="btn ghost" data-act="go" data-v="passport">Open your passport</button><button type="button" class="btn ghost" data-act="pp-design">Design it</button></div></div></div></section>`;
-});
+}));
 vsAdd('pp',(x,now)=>{
   const n=x&&x.n;if(!n||x.me)return '';const d=ppDesign(n),mine=S.nation&&S.nation.pp&&S.nation.pp.v&&S.nation.pp.v[x.id],bk=ppBook(x),k=Object.keys(bk.v).length;
   let where='';if(mine){const p=S.nation.pp.p||[];for(let i=0;i<p.length;i++)if(p[i].includes(x.id))where=` on page ${roman(i+1)}`;}
@@ -108322,7 +108384,7 @@ function wr3WarsSection(x,mine){
     ${rep.length?`<p class="eyebrow">War reports</p><ul class="wr3-reps">${rep.map(r=>wr3ReportHTML(r,mine)).join('')}</ul>`:''}
     ${old.length?`<p class="eyebrow">Earlier wars</p><ul class="wr3-old">${old.map(w=>`<li>With ${esc(nameOf(w.w))}, ${esc(fmtDate(w.a))} to ${esc(fmtDate(w.b))}</li>`).join('')}</ul>`:''}</section>`;
 }
-NATION_SECTIONS.push((x,now)=>{try{return wr3WarsSection(x,true);}catch(e){return '';}});
+NATION_SECTIONS.push(nvTag('war',(x,now)=>{try{return wr3WarsSection(x,true);}catch(e){return '';}}));
 vsAdd('war',(x,now)=>{try{return wr3WarsSection(x,false);}catch(e){return '';}});
 
 /* ── the army block: war industry ── */
@@ -109872,7 +109934,7 @@ function staShow(x,now,own){
   const n=x&&x.n;if(!n||x.npc)return '';const L=staList(n),up=L.filter(s=>s.d<=now);if(!up.length)return '';
   return `<section class="section sta-show"><h2 class="h2">Statues of ${esc(n.capital||'the capital')}</h2><ul class="sta-row">${up.map((s,i)=>staFig(s,n,now,i,false)).join('')}</ul>${own?'<p class="hint">Raise more on the Cities page, in your capital’s Statues tab.</p>':''}</section>`;
 }
-NATION_SECTIONS.push((x,now)=>famBadge(x,now)+staShow(x,now,true));
+NATION_SECTIONS.push(nvTag('honours',(x,now)=>famBadge(x,now)+staShow(x,now,true)));
 vsAdd('sta',(x,now)=>famBadge(x,now)+staShow(x,now,false));
 HAP_SOURCES.push((x,now)=>{const n=x&&x.n;if(!n||n.npc)return [];const nm=nationLink(x.id,n.name,x.me);
   return staList(n).filter(s=>s.d<=now).map(s=>({t:s.d,txt:`${nm} unveiled ${esc(staName(s,n))}, in ${esc(STA_FIN[s.f].n.toLowerCase())}, in ${esc(n.capital||'its capital')}.`}));});
@@ -117393,13 +117455,13 @@ regionView=(f=>function(){const h=f.apply(this,arguments);try{if(typeof h!=='str
 
 /* ── the Nation page: a seat and the terms in the chair ── */
 function wacTerms(n){return (n&&n.wac&&Array.isArray(n.wac.c)?n.wac.c:[]).filter(m=>typeof m==='string');}
-NATION_SECTIONS.push((x,now)=>{
+NATION_SECTIONS.push(nvTag('laws',(x,now)=>{
   if(!x||!x.n||x.n.npc)return '';const reg=wacSeatReg(x.id||(x.me?myId():'')),chair=reg&&reg===wacChairReg(),terms=wacTerms(x.n),w=x.n.wac||{};
   if(!reg&&!w.s)return '';
   const line=reg?`Holds ${esc(wacRegName(reg))}’s seat at the World Assembly Council${chair?', and chairs it':''}.`:`Has sat at the World Assembly Council${w.r?' for '+esc(wacRegName(w.r)):''}.`;
   const hon=terms.length?`Chair of the Council for ${terms.length===1?'one term':terms.length+' terms'}: ${esc(list(terms.map(wacMonthName)))}.`:w.s?`First took a seat on ${esc(fmtDate(w.s))}.`:'';
   return `<section class="asm-nsec wac-nsec${chair?' del':''}">${chair?`<span class="asm-seal sm wac-sealc" aria-hidden="true">Chair</span>`:''}<p class="eyebrow">World Assembly Council</p><p class="asm-line">${line}</p>${hon?`<p class="hint">${hon}</p>`:''}${x.me&&reg?'<button class="linkish small" data-act="go" data-v="council">Open the Council</button>':''}</section>`;
-});
+}));
 
 /* ── the passport's Observations page: the seat and the terms in the chair, as an official endorsement ── */
 ppObsSVG=(f=>function(n,d){const h=f.apply(this,arguments);try{
@@ -119190,7 +119252,7 @@ function ppcWhereSection(x){
     <ul class="pp-where-l">${seg.map(s=>`<li><i class="pp-sw pp-seg-${s[0]}" aria-hidden="true"></i>${s[1]}: <b>${cpFmt(s[2])}</b></li>`).join('')}</ul>
     ${C?`<p class="hint">${cpFmt(C.left)} people taken in are still being counted into your census, all of them by ${esc(fmtTime(C.end))}${C.end-now>DAY?` on ${esc(fmtDate(C.end))}`:''}. The server lets a nation's count grow only so fast between saves.</p>`:''}</section>`;
 }
-NATION_SECTIONS.push((x)=>{try{return ppcWhereSection(x)+ppcLostSection(x);}catch(e){return '';}});
+NATION_SECTIONS.push(nvTag('people',(x)=>{try{return ppcWhereSection(x)+ppcLostSection(x);}catch(e){return '';}}));
 
 /* ── 19. the People lens: a key in numbers, and the people under the pointer ── */
 const PPC_LENS_STEPS=[0.05,0.2,0.8,3];
@@ -120955,10 +121017,10 @@ hnLine=(f=>function(x,now){
     return `<p class="fade-note"><span class="chip fade-${st}">${esc(FADE_ST[st])}</span> Last heard from ${Math.floor(k.real)} days ago.${st==='quiet'?' Its coasts take peaceful landings.':' Its outer land is lapsing, and hexes beside yours can be taken over without a war.'}</p>`+h;}catch(e){return h;}
 })(hnLine);
 /* the Nation page's long sleeps list the shorter absences too */
-NATION_SECTIONS.push(x=>{
+NATION_SECTIONS.push(nvTag('people',x=>{
   const n=x&&x.n,L=Array.isArray(n&&n.fade)?n.fade.filter(e=>!e.s):[];if(!L.length)return '';
   return `<section class="section dorm-past"><h2 class="h2">Times away</h2><ul class="haps">${L.slice().reverse().map(e=>`<li><span class="hap-t">${esc(fmtDate(e.b))}</span><span>Back after ${(e.d||Math.floor((e.b-e.a)/DAY)).toLocaleString('en-US')} days, having lost ${e.h.length===1?'a hex':e.h.length+' hexes'}${e.r?` and ${e.r===1?'a city':e.r+' cities'}`:''}.${x.me?` <button class="linkish" data-act="go" data-v="fadeback">What happened</button>`:''}</span></li>`).join('')}</ul></section>`;
-});
+}));
 
 /* ── the bell, the happenings and the Daily Dispatch ── */
 NOTIF_SOURCES.push((n,now)=>{
@@ -121433,6 +121495,122 @@ function ptyMuHTML(x){
 /* idea 23: a name of your own for all seven */
 achDef('gov','gov-parties','p','Name Them All','Give all seven of your parties names of your own.',PTY_KEYS.length,x=>Array.isArray(x.n&&x.n.ptyE)?x.n.ptyE.filter(k=>PTY_KEYS.includes(k)).length:0);
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.PTY=()=>({PTY_KEYS,PTY_ALL,PTY_SETS,PTY_COLS,PTY_UI,ptyName,ptyDefault,ptyShort,ptyLeader,ptyCol,ptyFill,ptyProblem,ptyNextAt,ptyRename,ptyRbPick,ptyGovOpp,ptyFillText,ptySave,ptyStyleUse,ptyResetAll});}catch(e){}
+
+/* ───────── the desk, caught up once (Nation page speed, 30 Nov 2026) ─────────
+   syncInbox brings the desk up to now: it copies the nation and draws each edict due since its clock, asking every
+   edict in the game whether it may come. Nothing kept the answer, so a page asked for it three times as it was drawn
+   (the page, the crisis notice, the menu's counts) and the 10-second clock once more: on a nation with ten edicts
+   waiting that was two thirds of a click on Nation, and much of the pause every 10 seconds. The answer is kept for each
+   record while nothing that decides it moves: the record itself (the same object, clock, draws, desk, answers and
+   chain), the region's records, the Assembly's, the hidden nations, the alliances, treaties and ventures, the computer
+   nations, the edict slot, the paid months and the minute (so what the wrappers add at their own times comes at most a
+   minute late). A desk that ran full restarts its clock at the moment asked, as it did.
+   What is kept is only what catching up changed (the desk, its clock and draw count, and whatever else a wrapper set),
+   found by comparing the answer with the record; every answer after the first is the record as it is now with those
+   laid over it. The record also changes in place: a save that lands stamps its revision on it (_rev, _dirty), and the
+   Assembly keeps its local copy there. A whole answer kept from before carried the old revision, so the next save went
+   out against it, was refused, and what it held was lost (CI, 30 Nov 2026). This wraps every other wrapper, so it sits
+   here at the end. */
+const SI_KEEP=new WeakMap(),SI_GONE={};
+/* what catching up changed: each top-level field that differs from the record's ({k: value}, SI_GONE: taken out) */
+function siDelta(n,v){
+  const d={};
+  for(const k of new Set([...Object.keys(n),...Object.keys(v)])){
+    const a=n[k],b=v[k];if(a===b)continue;
+    if(!(k in v)){d[k]=SI_GONE;continue;}
+    if(a&&b&&typeof a==='object'&&typeof b==='object'&&JSON.stringify(a)===JSON.stringify(b))continue;
+    d[k]=b;
+  }
+  return d;
+}
+/* the kept answer for the record as it is now: the record itself when nothing came, else a copy with the changes */
+function siApply(n,m,now){
+  if(m.same)return n;
+  const r=Object.assign({},n);
+  for(const k of Object.keys(m.d)){const x=m.d[k];if(x===SI_GONE)delete r[k];else r[k]=x&&typeof x==='object'?clone(x):x;}
+  if(m.full)r.issueClock=now;
+  return r;
+}
+function siSig(n,now){
+  const f=n.freq*60000,k=f>0?Math.floor((now-n.issueClock-awayIn(n,n.issueClock,now))/f):0;
+  return Math.floor(now/60000)+'|'+k+'|'+n.issueClock+'|'+n.issueSeq+'|'+n.inbox.length+'|'+(Array.isArray(n.answered)?n.answered.length:0)+'|'+(Array.isArray(n.chain)?n.chain.length:0)+'|'+n.freq+'|'+(awayOn(n,now)?1:0)+'|'+(n.updatedAt||0)+'|'+VIP_RUNS.length+'|'+S.mode+'|'+AL.rev+'|'+TY.rev+'|'+JV.rev+'|'+npcRev;
+}
+syncInbox=(f=>function(n,now){
+  if(!n||typeof n!=='object'||!Array.isArray(n.inbox)||typeof now!=='number'||!isFinite(now))return f.apply(this,arguments);
+  let sig;try{sig=siSig(n,now);}catch(e){return f.apply(this,arguments);}
+  const w=S.world,c=S.civic,h=passHid(),m=SI_KEEP.get(n);
+  if(m&&m.sig===sig&&m.w===w&&m.c===c&&m.h===h)return siApply(n,m,now);
+  const v=f.call(this,n,now);
+  if(v&&typeof v==='object')try{const same=v===n;SI_KEEP.set(n,{sig,w,c,h,same,d:same?null:siDelta(n,v),full:!same&&v.issueClock===now});}catch(e){SI_KEEP.delete(n);}
+  return v;
+})(syncInbox);
+/* the 10-second clock in one pass (as a page's drawing is): its checks ask the same questions (the territory, who is at
+   war with whom, the economy) over and over, and outside a pass nothing was kept between them */
+tick=(f=>function(){return passRun(f,this,arguments);})(tick);
+
+/* ── the Nation page's tabs at work (see NV_TABS) ── */
+function nvHash(){if(S.view!=='nation')return;const h='#nation'+(NV.tab==='overview'?'':'/'+NV.tab);try{if(location.hash!==h)history.replaceState(history.state,'',h);}catch(e){}}
+/* the tab whose sections hold what sel finds (the open tab first), built aside, or null */
+function nvTabOf(sel){
+  const n=S.nation;if(!n||typeof sel!=='string'||!sel)return null;const now=Date.now();let v=n;try{v=syncInbox(n,now);}catch(e){}
+  const x={id:S.uid||'me',n,me:true},keys=nvTabs(x).map(t=>t[0]).sort((a,b)=>(b===NV.tab)-(a===NV.tab));
+  for(const k of keys){let h='';try{h=nvBody(k,v,now);}catch(e){continue;}if(!h)continue;
+    const t=document.createElement('template');t.innerHTML=h;let hit=null;try{hit=t.content.querySelector(sel);}catch(e){return null;}if(hit)return k;}
+  return null;
+}
+/* the Nation page open on another tab when what sel finds is there; true when the tab changed */
+function nvFind(sel){
+  if(S.view!=='nation'||!S.nation||!document.getElementById('nv-tabs'))return false;
+  try{if(document.querySelector(sel))return false;}catch(e){return false;}
+  const k=nvTabOf(sel);if(!k||k===NV.tab)return false;NV.tab=k;render();nvHash();return true;
+}
+function nvSetTab(t,focus){
+  if(!S.nation||S.view!=='nation'||!NV_TABS.some(x=>x[0]===t))return;
+  const w0=document.getElementById('nv-tabs');if(w0&&!w0.querySelector(`.nv-tab[data-v="${t}"]`))return;
+  if(t!==NV.tab){NV.tab=t;render();nvHash();}
+  const w=document.getElementById('nv-tabs');
+  if(w){const y=w.getBoundingClientRect().top+window.scrollY-(navNarrow()?70:24);if(window.scrollY>y)window.scrollTo({top:Math.max(0,y),left:0,behavior:'instant'});
+    const b=document.getElementById('nv-tab-'+t);if(b&&w.scrollWidth>w.clientWidth+1)w.scrollLeft=Math.max(0,b.offsetLeft-(w.clientWidth-b.offsetWidth)/2);}
+  if(focus){const b=document.getElementById('nv-tab-'+t);if(b)try{b.focus({preventScroll:true});}catch(e){}}
+}
+VIEW_HASH_FN.nation=()=>'nation'+(NV.tab==='overview'?'':'/'+NV.tab);
+/* #nation/land and the like open that tab; plain #nation the Overview */
+uxHashView=(f=>function(h){if(h==='nation')NV.tab='overview';const m=/^nation\/(\w+)$/.exec(h||'');if(m&&NV_TABS.some(t=>t[0]===m[1])){NV.tab=m[1];return 'nation';}return f.apply(this,arguments);})(uxHashView);
+/* a jump to something on another tab (the bell, What's next, a link) opens that tab first */
+uxJump=(f=>function(target){if(typeof target==='string')try{nvFind(target);}catch(e){}return f.apply(this,arguments);})(uxJump);
+/* a tutorial step that points at a section of the Nation page opens its tab */
+tutGo=(f=>function(v,b,to){if(v==='nation'&&to&&S.nation&&!document.getElementById(to)){let k=null;try{k=nvTabOf('#'+(window.CSS&&CSS.escape?CSS.escape(to):to));}catch(e){}if(k)NV.tab=k;}return f.apply(this,arguments);})(tutGo);
+/* the tabs are the page's index: no "Jump to section" above them */
+uxPrimarySections=(f=>function(rows,view){return view==='nation'&&document.getElementById('nv-tabs')?[]:f.apply(this,arguments);})(uxPrimarySections);
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="nv-tab"]');if(!el||!S.nation)return;nvSetTab(el.dataset.v,true);});
+/* the arrow keys, Home and End along the tabs (before the Government page's keys, which share the tabs' looks) */
+document.addEventListener('keydown',e=>{
+  const t=e.target;if(!t||!t.classList||!t.classList.contains('nv-tab'))return;
+  const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d&&e.key!=='Home'&&e.key!=='End')return;e.preventDefault();e.stopImmediatePropagation();
+  const L=[...document.querySelectorAll('#nv-tabs .nv-tab')].map(b=>b.dataset.v),i=L.indexOf(t.dataset.v),j=e.key==='Home'?0:e.key==='End'?L.length-1:(i+d+L.length)%L.length;nvSetTab(L[j],true);
+},true);
+for(const [k,v] of Object.entries({'Laws':'Lois','War':'Guerre',', something is waiting':', quelque chose vous attend',', at war':', en guerre'}))if(!(k in FR_UI))FR_UI[k]=v;
+
+/* ── a drawing drawn the same again keeps its markup (Nation page speed, 30 Nov 2026) ──
+   A drawing's ids carry serial numbers (they tie its gradients, masks and clips together), so every draw of the page
+   made the card's seal and foil, the fingerprint and the passport's cover "different", and the page's patch threw them
+   away and put new copies in (repainted, the shine started again) whenever anything else on the page had changed.
+   Compared without those numbers, a drawing that came out the same as last time now comes back as last time's very
+   markup, which the patch keeps. Only inside a page's drawing (a pass), and each slot once per drawing: a second copy in
+   the same pass keeps its own numbers, so no id is on the page twice. */
+const SAME_DRAW=new Map(),SAME_RE=/\b(ids|idf|fp|cz[afps]|crt|shl|wd|pp[a-z]{1,2}|cu[bcn]|fg[a-z]|cm|ptm|pth)\d+/g;
+function sameDraw(slot,h){
+  if(typeof h!=='string'||!h||!PASS.m)return h;
+  const used=passGet('sameDraw','',()=>new Set());if(used.has(slot))return h;used.add(slot);
+  const k=h.replace(SAME_RE,'$1'),m=SAME_DRAW.get(slot);if(m&&m.k===k)return m.h;
+  SAME_DRAW.delete(slot);SAME_DRAW.set(slot,{k,h});if(SAME_DRAW.size>120)SAME_DRAW.delete(SAME_DRAW.keys().next().value);
+  return h;
+}
+const sameNm=n=>String((n&&(n.name||n.seed))||'');
+idFoil=(f=>function(n){return sameDraw('foil|'+sameNm(n),f.apply(this,arguments));})(idFoil);
+fingerprintSVG=(f=>function(n,o){o=o||{};return sameDraw('fp|'+sameNm(n)+'|'+(o.size||160)+'|'+(o.labels?1:0)+(o.tips===false?0:1)+(o.from?'a':''),f.apply(this,arguments));})(fingerprintSVG);
+ppCoverSVG=(f=>function(n,d,o){let k='';try{k=JSON.stringify([d,o||null]);}catch(e){return f.apply(this,arguments);}return sameDraw('ppc|'+sameNm(n)+'|'+k,f.apply(this,arguments));})(ppCoverSVG);
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.NSP={SI_KEEP,siSig,polFast,polSame,cityEpochKey:t=>cityEpochKey(t),NV,NV_TABS,nvBody,nvTabs,nvTabOf,nvFind,nvSetTab,sameDraw,SAME_DRAW};}catch(e){}
 
 if(hot&&typeof hot.snapshot==='function'){try{hot.snapshot(()=>({view:S.view,openIssue:S.openIssue,result:S.result,visit:S.visit,censusKey:S.censusKey,settings:S.settings,draft:S.draft,mapViews:S.mapViews,mapSel:S.mapSel,mapPick:S.mapPick}));}catch(e){}}
 if(hot&&typeof hot.ready==='function')hot.ready(start);else start((hot&&hot.data)||{});
