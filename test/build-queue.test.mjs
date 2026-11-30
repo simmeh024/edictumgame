@@ -165,7 +165,7 @@ test('the works as the server reads them', () => {
 
 test('statistics: who queues, how much, Club and standard, done and taken out, held materials and odd queues', () => {
   const a = { cities: [{ b: [{ k: 'farm', s: NOW + H, d: NOW + 3 * H, p: { timber: 10 } }, { k: 'mine', s: NOW - H, d: NOW + H, uq: [{ u: 1, s: NOW + 2 * H, d: NOW + 3 * H, p: { iron: 4 } }] }], wq: [{ l: 1, s: NOW + 40 * DAY, d: NOW + 41 * DAY }] }], bqs: { a: 9, d: 5, c: 1, i: 1, m: 4, k: 8 } };
-  const r = rowQueue(a, NOW).bq;
+  const r = rowQueue(a, NOW).queue;
   assert.deepEqual({ w: r.w, r: r.r, a: r.a, d: r.d, c: r.c, i: r.i, m: r.m, k: r.k, st: r.st }, { w: 3, r: 1, a: 9, d: 5, c: 1, i: 1, m: 4, k: 8, st: 1 });
   assert.deepEqual(r.h, { timber: 10, iron: 4 });
   assert.deepEqual(rowQueue({ cities: [] }, NOW), {}, 'a nation that never queued adds nothing');
