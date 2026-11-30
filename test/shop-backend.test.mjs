@@ -14,7 +14,7 @@ const { getAuth } = require('firebase-admin/auth');
 const PROJECT = process.env.GCLOUD_PROJECT || 'demo-edictum', AUTH = process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099', FN = process.env.FUNCTIONS_EMULATOR_HOST || '127.0.0.1:5001';
 initializeApp({ projectId: PROJECT });
 const db = getFirestore(), auth = getAuth(), DAY = 864e5, H = 36e5, SECRET = 'pdl_ntfset_test_secret';
-const PRICES = { founder: 'pri_founder0000001', idpack: 'pri_idpack00000001', vip: 'pri_vip00000000001', vipyear: 'pri_vipyear0000001', giftvip: 'pri_giftvip0000001', bfpack: 'pri_bfpack00000001', orpack: 'pri_orpack00000001', sailpack: 'pri_sailpack000001', cbpack: 'pri_cbpack00000001', tulippack: 'pri_tulippack00001', cartopack: 'pri_cartopack0001', embpack: 'pri_embpack000001', mayapack: 'pri_mayapack00001', afripack: 'pri_afripack00001' };
+const PRICES = { founder: 'pri_founder0000001', idpack: 'pri_idpack00000001', vip: 'pri_vip00000000001', vipyear: 'pri_vipyear0000001', giftvip: 'pri_giftvip0000001', bfpack: 'pri_bfpack00000001', orpack: 'pri_orpack00000001', sailpack: 'pri_sailpack000001', cbpack: 'pri_cbpack00000001', tulippack: 'pri_tulippack00001', cartopack: 'pri_cartopack0001', embpack: 'pri_embpack000001', mayapack: 'pri_mayapack00001', afripack: 'pri_afripack00001', winterpack: 'pri_winterpack0001' };
 const rid = p => p + '_' + crypto.randomBytes(13).toString('hex');
 
 /* ── the stand-in for Paddle ── */
@@ -500,14 +500,40 @@ test('founders are numbered by when they paid, kept on the Founders’ Wall, and
 
 test('the Black Friday Pack: €1.99, its three pieces held, gifts allowed, and no checkout after 30 November', async () => {
   assert.equal(CATALOGUE.products.bfpack.amount, 199);
-  const p = await player(), c = await call(p, { step: 'checkout', product: 'bfpack' });
-  await hook('transaction.completed', pay(c.txn));
-  const f = (await finery(p.uid)).c;
-  for (const id of ['sh-midnight', 'c-nowl', 'e-nowl', 'cd-midnight', 's-sold', 'p-barcode', 'pn-tag', 'lp-i-receipt', 't-bargain', 'a-midgold']) assert.ok(f.includes(id), id + ' is held');
-  await rejects(call(p, { step: 'checkout', product: 'bfpack' }), 'owned');
-  /* after the end of 30 November, by the server's clock */
-  await config({ skew: Date.parse(CATALOGUE.products.bfpack.until) + 3600e3 - Date.now() });
-  try { const q = await player(); await rejects(call(q, { step: 'checkout', product: 'bfpack' }), 'sale_ended'); } finally { await config(); }
+  const until = Date.parse(CATALOGUE.products.bfpack.until);
+  /* bought by the server's clock two hours before its end, whatever the day the test runs */
+  await config({ skew: until - 2 * H - Date.now() });
+  try {
+    const p = await player(), c = await call(p, { step: 'checkout', product: 'bfpack' });
+    await hook('transaction.completed', pay(c.txn));
+    const f = (await finery(p.uid)).c;
+    for (const id of ['sh-midnight', 'c-nowl', 'e-nowl', 'cd-midnight', 's-sold', 'p-barcode', 'pn-tag', 'lp-i-receipt', 't-bargain', 'a-midgold']) assert.ok(f.includes(id), id + ' is held');
+    await rejects(call(p, { step: 'checkout', product: 'bfpack' }), 'owned');
+    /* after the end of 30 November, by the server's clock */
+    await config({ skew: until + 3600e3 - Date.now() });
+    const q = await player(); await rejects(call(q, { step: 'checkout', product: 'bfpack' }), 'sale_ended');
+  } finally { await config(); }
+});
+
+test('the Winter Pack: €1.99 and its twenty pieces held, sold only from 1 December until the end of 30 December, alone or in a basket', async () => {
+  const W = CATALOGUE.products.winterpack, from = Date.parse(W.from), until = Date.parse(W.until);
+  assert.equal(W.amount, 199); assert.equal(W.grants.length, 20); assert.ok(W.giftable);
+  try {
+    await config({ skew: from - H - Date.now() });
+    const a = await player();
+    await rejects(call(a, { step: 'checkout', product: 'winterpack' }), 'not_yet');
+    await rejects(call(a, { step: 'checkout', products: ['winterpack', 'orpack'] }), 'not_yet');
+    await config({ skew: from + H - Date.now() });
+    const p = await player(), c = await call(p, { step: 'checkout', product: 'winterpack' });
+    await hook('transaction.completed', pay(c.txn));
+    const f = (await finery(p.uid)).c;
+    for (const id of W.grants) assert.ok(f.includes(id), id + ' is held');
+    await rejects(call(p, { step: 'checkout', product: 'winterpack' }), 'owned');
+    await config({ skew: until - H - Date.now() });
+    const q = await player(); assert.ok((await call(q, { step: 'checkout', product: 'winterpack' })).txn, 'the last hour of 30 December');
+    await config({ skew: until + H - Date.now() });
+    const r = await player(); await rejects(call(r, { step: 'checkout', product: 'winterpack' }), 'sale_ended');
+  } finally { await config(); }
 });
 
 test('the Old Republic Pack: €2.99 and all ten of its pieces held', async () => {

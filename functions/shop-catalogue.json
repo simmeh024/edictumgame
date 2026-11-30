@@ -363,6 +363,37 @@
       ],
       "giftable": true,
       "optional": true
+    },
+    "winterpack": {
+      "name": "Winter Pack",
+      "kind": "once",
+      "amount": 199,
+      "from": "2026-12-01T00:00:00Z",
+      "until": "2026-12-31T00:00:00Z",
+      "grants": [
+        "t-evergreen",
+        "e-reindeer",
+        "fp-aurora",
+        "sh-icicle",
+        "c-reindeer",
+        "rp-ushanka",
+        "rp-scarf",
+        "f-hoarfrost",
+        "p-fairisle",
+        "pn-icepalace",
+        "s-thaw",
+        "cd-frozenlake",
+        "te-snow",
+        "tb-sledge",
+        "lp-i-frost",
+        "ls-w-crystal",
+        "lm-sleigh",
+        "ps-snowglobe",
+        "cn-crystal",
+        "a-glacier"
+      ],
+      "giftable": true,
+      "optional": true
     }
   }
 }

@@ -912,6 +912,14 @@
   "group": 5
  },
  {
+  "suite": "winter-pack",
+  "name": "Winter Pack",
+  "script": "test:winter-pack",
+  "functions": false,
+  "fx": false,
+  "group": 4
+ },
+ {
   "suite": "xmas",
   "name": "Christmas on Willow Street",
   "script": "test:xmas",
