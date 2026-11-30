@@ -5,7 +5,8 @@
     "trailingSlash": false,
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "rewrites": [
-      { "source": "/join/**", "function": { "functionId": "paddle", "region": "europe-west1" } }
+      { "source": "/join/**", "function": { "functionId": "paddle", "region": "europe-west1" } },
+      { "source": "/hooks/mail-in", "function": { "functionId": "paddle", "region": "europe-west1" } }
     ],
     "headers": [
       {

@@ -7316,6 +7316,25 @@ svg.cu-note.cu-note-v{width:28%!important;min-width:56px;height:auto!important;m
 .sup-in{display:block;width:100%;box-sizing:border-box;resize:vertical}
 .sup-t .row{margin-top:8px;gap:8px}
 .sup-foot{margin:8px 0 0;font-size:13.5px;color:var(--ink-2)}
+/* an email's attachments in a conversation, and the "emailed" mark on the team's replies */
+.sup-att{margin:4px 0 0;font-size:12.5px;color:var(--ink-2);overflow-wrap:anywhere}
+.sup-att a{color:var(--accent)}
+.chip.sup-em{padding:1px 5px;font-size:11px}
+/* the admin portal's Inbox: email to support@ and privacy@ */
+.admi-st{margin:0 0 14px;padding:10px 12px;border:1px solid var(--rule);border-left:3px solid var(--accent);border-radius:4px;background:var(--sheet);font-size:13.5px}
+.admi-st.off{border-left-color:var(--bad,#b3261e)}
+.admi-st p{margin:0 0 4px}.admi-st p:last-child{margin:0}
+.admi-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.admi-tabs button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.admi-tabs button[aria-pressed="true"] .chip{color:inherit;border-color:currentColor;background:transparent}
+.admi-subj{display:block;margin:2px 0 0;font-size:15px;color:var(--ink);overflow-wrap:anywhere}
+.admi-from{font-size:13px;color:var(--ink-2);overflow-wrap:anywhere}
+.chip.admi-priv{border-color:#7a4fb5;color:#7a4fb5}
+.chip.admi-late{border-color:var(--bad,#b3261e);color:var(--bad,#b3261e)}
+.chip.admi-sp{border-color:#c98a1a;color:#a06a0c}
+.admi-mail{display:flex;gap:6px;align-items:center;margin:6px 0 0;font-size:13px;color:var(--ink-2)}
+.admi-blk{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px;font-size:13px}
+.admi-in{display:block;width:100%;box-sizing:border-box;resize:vertical}
 .sup-foot .linkish{font-weight:500;color:var(--ink-2)}
 .admh-when{margin:0 0 8px}
 .admh-keys{margin:4px 0 0;font-size:12px}
@@ -9606,6 +9625,57 @@ button[disabled] .gv-cost{opacity:.6}
 .gv-tax-pv{margin:0;font-size:14.5px}
 .gv-tax-pv b{margin-right:4px}
 @media (max-width:560px){.gv-tax-w{grid-template-columns:1fr}.gv-tax-w .btn{justify-self:start}}
+/* income tax, round two: the gauge, what tax does, the ledger, the marks on a motion */
+.gv-tax-wt{display:block;margin-top:4px;color:var(--ink-3);font-size:13px}
+.tx-lead{max-width:760px;font-size:15px}
+.tx-g{margin:26px 0 6px;max-width:760px}
+.tx-g-bar{position:relative;height:14px;border-radius:7px;background:var(--sheet-2);border:1px solid var(--rule)}
+.tx-gb{position:absolute;top:0;bottom:0}
+.tx-gb0{background:color-mix(in srgb,var(--down) 22%,transparent);border-radius:7px 0 0 7px}
+.tx-gb1{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.tx-gb2{background:color-mix(in srgb,var(--accent) 20%,transparent)}
+.tx-gb3{background:color-mix(in srgb,var(--accent) 34%,transparent)}
+.tx-gb4{background:color-mix(in srgb,var(--down) 30%,transparent);border-radius:0 7px 7px 0}
+.tx-g-sw{position:absolute;top:-4px;bottom:-4px;border:2px solid var(--up);border-radius:5px;pointer-events:none}
+.tx-g-m{position:absolute;top:-3px;bottom:-3px;width:1px;margin-left:-.5px;background:var(--ink-3)}
+.tx-g-m span{position:absolute;top:21px;left:50%;transform:translateX(-50%);font:500 11px/1 var(--f-mono);color:var(--ink-3)}
+.tx-g-cap{position:absolute;top:-7px;bottom:-7px;width:3px;margin-left:-1.5px;background:var(--stamp);border-radius:2px}
+.tx-g-you{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--ink);border:3px solid var(--sheet);box-shadow:0 0 0 1px var(--ink)}
+.tx-g-you span{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);font:600 13px/1 var(--f-mono);color:var(--ink);white-space:nowrap}
+.tx-g-key{list-style:none;margin:28px 0 14px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:4px 18px;max-width:760px;font-size:13px;color:var(--ink-2)}
+.tx-g-key b{display:inline-block;min-width:54px;font:600 12.5px/1.4 var(--f-mono);color:var(--ink)}
+.tx-g-key .tx-k-sw b{color:var(--up)}.tx-g-key .tx-k-cap b{color:var(--stamp)}
+.tx-es{list-style:none;margin:6px 0 12px;padding:0;max-width:760px}
+.tx-e{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:2px 16px;padding:9px 0;border-top:1px solid var(--rule);font-size:14px}
+.tx-e-l{font-weight:600}
+.tx-e-s{font-weight:600}
+.tx-e.tx-ok .tx-e-s{color:var(--up)}.tx-e.tx-dn .tx-e-s{color:var(--down)}.tx-e.tx-warn .tx-e-s{color:var(--stamp)}
+.tx-e-w{grid-column:2;color:var(--ink-2);font-size:13.5px}
+@media (max-width:560px){.tx-e{grid-template-columns:1fr}.tx-e-w{grid-column:1}}
+.tx-mk{display:inline-block;padding:1px 7px;border-radius:9px;font:600 12px/1.5 var(--f-mono);border:1px solid currentColor;white-space:nowrap}
+.tx-mk.up{color:var(--down)}.tx-mk.dn{color:var(--up)}.tx-mk.held{color:var(--ink-3);text-decoration:line-through}
+.tx-opt{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0 8px}
+.tx-free{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border:1px dashed var(--rule-2);border-radius:14px;background:none;color:var(--ink-2);font:inherit;font-size:12.5px;cursor:pointer}
+.tx-free:hover:not(:disabled){border-color:var(--ink-3);color:var(--ink)}
+.tx-free.on{border-style:solid;border-color:var(--up);color:var(--up);background:color-mix(in srgb,var(--up) 8%,transparent)}
+.tx-free:disabled{opacity:.55;cursor:not-allowed}
+.tx-fin{max-width:760px;margin:8px 0;font-size:14px}
+.tx-fin .hint{display:block;margin-top:2px}
+.tx-c-now{font-size:14.5px}
+.tx-l-sum{font-size:15px}
+.tx-lr{list-style:none;margin:8px 0;padding:0;max-width:760px}
+.tx-lr li{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 70px;gap:12px;align-items:center;padding:7px 0;border-top:1px solid var(--rule);font-size:14px}
+.tx-lr-l small{color:var(--ink-3)}
+.tx-lr-b{height:8px;background:var(--sheet-2);border-radius:4px;overflow:hidden}
+.tx-lr-b i{display:block;height:100%;border-radius:4px}
+.tx-lr-b i.up{background:var(--down)}.tx-lr-b i.dn{background:var(--up)}
+.tx-lr-v{text-align:right;font:600 14px/1 var(--f-mono)}
+.tx-lr-v.up,.tx-top b.up{color:var(--down)}.tx-lr-v.dn,.tx-top b.dn{color:var(--up)}
+.tx-kept{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px;color:var(--ink-2)}
+.tx-top{list-style:none;margin:0 0 10px;padding:0;max-width:760px}
+.tx-top li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--rule);font-size:14px}
+.tx-top b{font:600 14px/1.3 var(--f-mono)}
+@media (max-width:560px){.tx-lr li{grid-template-columns:minmax(0,1fr) 60px}.tx-lr-b{display:none}}
 /* the briefing */
 .gv-bf{padding:18px 20px;border:1px solid var(--rule);border-top:3px solid var(--pc,var(--accent));border-radius:4px;background:var(--sheet)}
 .gv-bf-h{display:flex;align-items:center;gap:14px;margin-bottom:10px}
@@ -23432,6 +23502,9 @@ function applyEffects(n,e){
        Beyond the top (growth without a ceiling): at 100 a rise in Prosperity carries on past the bar (n.wb), and a fall
        takes from what lies beyond first. In every good figure, the part of a move in the good direction that the easing
        or the end of the scale swallowed goes into Productivity instead (PD_OVER a point). */
+    /* income tax rises on a player's own record: the Treasury and the ceiling keep part or all of them out (txRiseOf,
+       income tax round two); the rise itself is worked out as below */
+    if(k==='tax'&&v>0&&n.s&&!n.npc&&n.name&&typeof txRiseOf==='function'){const r=txRiseOf(n,v);n.s.tax=clamp((+n.s.tax||0)+r,0,100);continue;}
     if(k in n.s){
       if(v>0&&(k==='tax'||k==='weird'))v*=0.6;
       const pl=!n.npc,want=Math.abs(v);let past=0;
@@ -28264,7 +28337,7 @@ function climateOf(cell){
 }
 /* figures the Statistics page and the currency job (jobs/fx/engine.mjs) share; test/fx.test.mjs checks they agree */
 function inflOf(s,p){return clamp(1.2+Math.abs(s.econ-55)*0.05+s.corrupt*0.03-(p.priceCaps?0.6:0)+(p.cashless?-0.3:0),0.2,25);}
-function debtOf(n,s,p){return clamp(25+s.tax*0.35-s.wealth*0.25+s.corrupt*0.4-(p.oilFund?15:0)+bpOf(n,'welfare')*0.8,2,240);}
+function debtOf(n,s,p){return clamp(25+s.tax*0.35-s.wealth*0.25+s.corrupt*0.4-(p.oilFund?15:0)+bpOf(n,'welfare')*0.8+(typeof txDebt==='function'?txDebt(n,Date.now()):0),2,240);}
 function creditOf(debt,s){return ['AAA','AA','A','BBB','BB','B','CCC'][clamp(Math.floor((debt*0.5+s.corrupt*0.6+(100-s.econ)*0.2)/22),0,6)];}
 function unempOf(s,p){return clamp(2+(100-s.econ)*0.06+(100-s.wealth)*0.05+(p.minimumWage?0.8:0)-(s.tax>70?1:0),1,30);}
 function lawOf(s){return clamp((100-s.corrupt)*0.6+s.safety*0.25+s.pol*0.15,0,100);}
@@ -29968,7 +30041,7 @@ function budgetChanges(a,b){
 const DRIFT_TO={tax:35,weird:30,corrupt:35};
 function driftTick(n,now){
   const at=typeof n.drAt==='number'?n.drAt:now,dt=Math.max(0,now-at)/DAY;n.drAt=now;if(!(dt>0))return;
-  const f=1-Math.pow(0.985,dt);for(const k of Object.keys(DRIFT_TO))if(typeof n.s[k]==='number')n.s[k]=n.s[k]+(DRIFT_TO[k]-n.s[k])*f;
+  const f=1-Math.pow(0.985,dt);for(const k of Object.keys(DRIFT_TO))if(typeof n.s[k]==='number')n.s[k]=k==='tax'&&typeof txDriftAt==='function'?txDriftAt(n,n.s[k],dt):n.s[k]+(DRIFT_TO[k]-n.s[k])*f;
 }
 const RETIRE_MIN=78,RETIRE_LEADER=80;
 function retireTick(n,now){
@@ -50013,6 +50086,49 @@ const FR_UI={
 "Emblem colour":"Couleur de l’emblème",
 "Emergency budget":"Budget d’urgence",
 "Tax decree":"Décret fiscal",
+"What your income tax does":"Ce que fait votre impôt sur le revenu",
+"Where your income tax came from":"D’où vient votre impôt sur le revenu",
+"Spending cut":"Coupe dans les dépenses",
+"Tax ceiling":"Plafond fiscal",
+"Fund it without new taxes":"Financer sans nouvel impôt",
+"what it does":"ce qu’il fait",
+"Public services":"Services publics",
+"Tax-relief edicts":"Édits d’allègement fiscal",
+"Tax revolt":"Révolte fiscale",
+"Exchequer":"Grand Trésor",
+"Audit Office":"Cour des comptes",
+"State Bank":"Banque d’État",
+"Happiness, approval, income and output":"Bonheur, approbation, revenu et production",
+"not slowed":"pas ralentie",
+"put off":"découragés",
+"not put off":"pas découragés",
+"fully funded":"pleinement financés",
+"underfunded":"sous-financés",
+"normal refill":"recharge normale",
+"refills 25% faster":"se recharge 25 % plus vite",
+"can break out":"peut éclater",
+"no risk":"aucun risque",
+"none built":"aucun construit",
+"not affected":"pas affectés",
+"all of them can come":"tous peuvent venir",
+"some can come":"certains peuvent venir",
+"none come":"aucun ne vient",
+"Set the ceiling":"Fixer le plafond",
+"Change the ceiling":"Changer le plafond",
+"Lift the ceiling":"Lever le plafond",
+"The largest":"Les plus importants",
+"Cabinet briefings":"Points du cabinet",
+"Tax decrees":"Décrets fiscaux",
+"Spending cuts":"Coupes dans les dépenses",
+"More in How to play":"Plus dans Comment jouer",
+"Tax ▲":"Impôt ▲",
+"Tax ▼":"Impôt ▼",
+"Tax ▲ if it fails":"Impôt ▲ en cas d’échec",
+"Tax ▼ if it fails":"Impôt ▼ en cas d’échec",
+"Ceiling":"Plafond",
+"No ceiling: edicts may raise income tax as far as they go.":"Aucun plafond : les édits peuvent relever l’impôt sur le revenu aussi loin qu’ils le veulent.",
+"See where it came from":"Voir d’où il vient",
+"What your income tax does, and how to bring it down":"Ce que fait votre impôt sur le revenu, et comment le baisser",
 "Cut or raise income tax":"Baisser ou relever l’impôt sur le revenu",
 "Cut by decree":"Baisser par décret",
 "Raise by decree":"Relever par décret",
@@ -51554,8 +51670,21 @@ const FR_UI={
 ["Every nation’s {n} census scores drawn the same way, ordered by how closely they resemble {x}. Likeness is 100 minus the average gap between two nations’ scores. Select a nation to compare it with yours.","Les {n} scores du recensement de chaque nation, dessinés de la même façon et classés selon leur ressemblance avec {x}. La ressemblance vaut 100 moins l’écart moyen entre les scores de deux nations. Choisissez une nation pour la comparer à la vôtre."],
 ["Grows each day with Education ({n1}), Science ({n2}) and Economic Freedom ({n3}): raise them to speed it up. Any rise a good figure cannot hold at the top goes into Productivity as well.","Croît chaque jour avec l’Éducation ({n1}), la Science ({n2}) et la Liberté économique ({n3}) : augmentez-les pour l’accélérer. Toute hausse qu’un bon indicateur ne peut garder au sommet va aussi à la Productivité."],
 ["Move {n1} points of spending from one department to another by decree, without waiting for an edict. It costs {n2} mandate, and the two departments’ own scores move by one.","Transférez {n1} points de dépenses d’un ministère à un autre par décret, sans attendre d’édit. Cela coûte {n2} de mandat, et les scores propres aux deux ministères bougent d’un point."],
-["Cut or raise income tax by {n1} points by decree, once a week. It costs {n2} mandate. Every department keeps its share of the budget, so each one’s money changes by the same part. Income tax is now {n3}%, and eases back toward {n4}% over the weeks after any change.", "Baissez ou relevez l’impôt sur le revenu de {n1} points par décret, une fois par semaine. Cela coûte {n2} de mandat. Chaque ministère garde sa part du budget, si bien que l’argent de chacun change dans la même proportion. L’impôt sur le revenu est aujourd’hui de {n3} %, et revient peu à peu vers {n4} % dans les semaines qui suivent tout changement."],
-["One tax decree a week: the next in {t}.", "Un décret fiscal par semaine : le prochain dans {t}."],
+["Cut or raise income tax by decree, for {n1} mandate. A cut takes 3 points below 40%, 5 from 40% to 60% and 8 above 60%: one every 3 days, or as often as your mandate allows while income tax is above {n2}%. A rise takes {n3} points, once a week.", "Baissez ou relevez l’impôt sur le revenu par décret, pour {n1} de mandat. Une baisse retire 3 points sous 40 %, 5 de 40 % à 60 % et 8 au-delà de 60 % : une tous les 3 jours, ou aussi souvent que votre mandat le permet tant que l’impôt dépasse {n2} %. Une hausse ajoute {n3} points, une fois par semaine."],
+["Every department keeps its share of the budget, so each one’s money changes by the same part. Income tax is now {n1}%, and eases back toward {n2}% over the weeks after any change, twice as fast above {n3}%.", "Chaque ministère garde sa part du budget, donc l’argent de chacun change dans la même proportion. L’impôt sur le revenu est désormais à {n1} %, et revient vers {n2} % dans les semaines qui suivent chaque changement, deux fois plus vite au-delà de {n3} %."],
+["Income tax is at your {n}% ceiling: lift the ceiling to raise it further.", "L’impôt sur le revenu est à votre plafond de {n} % : levez le plafond pour l’augmenter davantage."],
+["Income tax is at your {n}% ceiling: lift the ceiling to raise it further. Nothing changes and no mandate is spent.", "L’impôt sur le revenu est à votre plafond de {n} % : levez le plafond pour l’augmenter davantage. Rien ne change et aucun mandat n’est dépensé."],
+["Income tax has passed {n1}%: population growth now slows ({n2}% at {n3}%), and tax eases back twice as fast.", "L’impôt sur le revenu a dépassé {n1} % : la croissance de la population ralentit désormais ({n2} % à {n3} %), et l’impôt revient deux fois plus vite."],
+["Income tax is back under {n}%: population growth is no longer slowed by it.", "L’impôt sur le revenu est repassé sous {n} % : il ne ralentit plus la croissance de la population."],
+["Income tax has passed {n}%: a tax revolt can now break out.", "L’impôt sur le revenu a dépassé {n} % : une révolte fiscale peut désormais éclater."],
+["Income tax is back under {n}%: no more risk of a tax revolt.", "L’impôt sur le revenu est repassé sous {n} % : plus de risque de révolte fiscale."],
+["Income tax has passed {n}%: migrants now find it a reason to stay away.", "L’impôt sur le revenu a dépassé {n} % : les migrants y voient désormais une raison de rester à l’écart."],
+["Income tax is back under {n}%: it no longer puts migrants off.", "L’impôt sur le revenu est repassé sous {n} % : il ne décourage plus les migrants."],
+["Tax ▲ · held at your {n}% ceiling", "Impôt ▲ · retenu par votre plafond de {n} %"],
+["{n}% slower", "{n} % plus lente"],
+["tax rises {n}% smaller", "hausses d’impôt {n} % plus faibles"],
+["One tax rise a week: the next in {t}.", "Une hausse d’impôt par semaine : la prochaine dans {t}."],
+["One tax cut every 3 days while income tax is {n}% or less: the next in {t}.", "Une baisse d’impôt tous les 3 jours tant que l’impôt sur le revenu est à {n} % ou moins : la prochaine dans {t}."],
 ["Income tax is at {n}% or less: a decree can cut it no further, only an edict can.", "L’impôt sur le revenu est à {n} % ou moins : un décret ne peut pas le baisser davantage, seul un édit le peut."],
 ["Income tax is at {n}% or more: a decree can raise it no further, only an edict can.", "L’impôt sur le revenu est à {n} % ou plus : un décret ne peut pas le relever davantage, seul un édit le peut."],
 ["Income tax is at {n}% or less: a decree can cut it no further, only an edict can. Nothing changes and no mandate is spent.", "L’impôt sur le revenu est à {n} % ou moins : un décret ne peut pas le baisser davantage, seul un édit le peut. Rien ne change et aucun mandat n’est dépensé."],
@@ -61577,7 +61706,7 @@ function factbook(n,now,live,id){
     ['Trade deals',go(String(dealsOf(id).filter(d=>!d.sus).length),'data-act="go" data-v="trade" title="Open Trade"')],
     ['Average income',go(fmt0(avgIncome(n,id))+' '+esc(plural(n.currency)),'data-act="st-open" data-id="'+esc(id)+'" data-k="economy" title="Economy statistics"')+tr('inc')],
     ['Economic output',go(fmtBig(gdp(n,now))+' '+esc(plural(n.currency)),'data-act="st-open" data-id="'+esc(id)+'" data-k="economy" title="Economy statistics"')+tr('gdp')],
-    ['Income tax',go(Math.round(n.s.tax)+'%','data-act="st-open" data-id="'+esc(id)+'" data-k="budget" title="Budget and flows"')+tr('tax')],
+    ['Income tax',go(Math.round(n.s.tax)+'%','data-act="go" data-v="government" data-dl="tax" title="What your income tax does, and how to bring it down"')+tr('tax')],
     ['Largest industry',esc(industry(n))],
     ['Growth',go(growthText(n),'data-act="st-open" data-id="'+esc(id)+'" data-k="population" title="Population statistics"')]
   ];
@@ -61795,7 +61924,7 @@ function issueView(v){
     <p class="issue-q">${esc(fill(is.q,n,x))}</p>
     ${LAUREL}
     <h2 class="lbl-h">${esc(chamberOf(n).speeches)}</h2>
-    <ol class="opts">${is.o.map((o,i)=>`<li class="opt"><span class="opt-n" aria-hidden="true">${roman(i+1)}</span><div class="opt-b"><p>${esc(fill(o.t,n,x))}</p>${gmbOdds(o,n,x)}${x.cr&&i===crsCabOpt(is)?crsCabMark(n,is):''}<button class="btn" data-act="answer" data-id="${id}" data-o="${i}">${esc(chamberOf(n).vote)} ${roman(i+1)}</button></div></li>`).join('')}</ol>
+    <ol class="opts">${is.o.map((o,i)=>`<li class="opt"><span class="opt-n" aria-hidden="true">${roman(i+1)}</span><div class="opt-b"><p>${esc(fill(o.t,n,x))}</p>${txOptMarks(n,o,id,i,x)}${gmbOdds(o,n,x)}${x.cr&&i===crsCabOpt(is)?crsCabMark(n,is):''}<button class="btn" data-act="answer" data-id="${id}" data-o="${i}">${esc(chamberOf(n).vote)} ${roman(i+1)}</button></div></li>`).join('')}</ol>
     ${x.cr?crsFoot(n,is,id):`<div class="issue-foot"><button class="btn ghost" data-act="dismiss" data-id="${id}" aria-label="Veto: dismiss this edict without a vote">Veto</button><span class="hint">${cvDismissHint(id)}</span></div>`}
   </article>`;
 }
@@ -61997,7 +62126,7 @@ function resultView(){
 const GV_TABS=[['overview','Overview'],['cabinet','Cabinet'],['parliament','Parliament'],['budget','Budget'],['laws','Laws']];
 const GV={tab:'overview'};
 /* where a jump lands, for targets drawn before the page is (search, tutorial, links from other pages) */
-const GV_ID_TAB={'cv-h':'cabinet','gv-brief':'cabinet','ldr-gov':'cabinet','gov-pols':'laws','gv-recent':'laws','gv-shift':'budget','gv-tax':'budget','gv-bud':'budget','gv-pl-h':'parliament','gv-md':'overview'};
+const GV_ID_TAB={'cv-h':'cabinet','gv-brief':'cabinet','ldr-gov':'cabinet','gov-pols':'laws','gv-recent':'laws','gv-shift':'budget','gv-tax':'budget','gv-txw':'budget','gv-txs':'budget','gv-txc':'budget','gv-txl':'budget','gv-bud':'budget','gv-pl-h':'parliament','gv-md':'overview'};
 function gvTabOfSel(sel){
   const s=String(sel||'').trim().split(/[\s>]/)[0].replace(/^[#.]/,'');
   const m=/^gv-p-(\w+)$/.exec(s)||/^gv-tab-(\w+)$/.exec(s);
@@ -62005,15 +62134,15 @@ function gvTabOfSel(sel){
 }
 
 /* ── the mandate: standing to act without an edict, refilled by approval, spent on decrees ── */
-const MD_CAP=10,MD_COST={repeal:3,restore:4,budget:3,tax:3,calm:2},MD_RESTORE_MS=7*DAY,GV_SHIFT=5;
-const MD_WHAT={repeal:['Repeal a policy','laws'],restore:['Restore a policy repealed this week','laws'],budget:['Shift the budget','budget'],tax:['Cut or raise income tax','budget'],calm:['Reassure a restless minister','cabinet']};
-function mdRate(n){return govApproval(n.s)/20;}
+const MD_CAP=10,MD_COST={repeal:3,restore:4,budget:3,tax:3,calm:2,txs:3,txc:3,txf:1},MD_RESTORE_MS=7*DAY,GV_SHIFT=5;
+const MD_WHAT={repeal:['Repeal a policy','laws'],restore:['Restore a policy repealed this week','laws'],budget:['Shift the budget','budget'],tax:['Cut or raise income tax','budget'],calm:['Reassure a restless minister','cabinet'],txs:['Cut a department’s spending','budget'],txc:['Set a tax ceiling','budget'],txf:['Fund an edict without new taxes','budget']};
+function mdRate(n){return govApproval(n.s)/20*(typeof txSweet==='function'&&txSweet(n)?TX_SWEET_MD:1);}
 function mdNow(n,now){
   const m=n&&n.mdt;if(!m||typeof m.v!=='number'||typeof m.t!=='number')return MD_CAP;
   return clamp(m.v+mdRate(n)*Math.max(0,(now||Date.now())-m.t)/DAY,0,MD_CAP);
 }
 function mdOne(n){return !!pol(n).noElections;}
-function mdCost(n,k){const p=pol(n);return Math.max(1,MD_COST[k]+(p.upperHouse?1:0)+(p.proportionalRep?1:0)-(mdOne(n)?1:0));}
+function mdCost(n,k){const p=pol(n);return Math.max(1,MD_COST[k]+(p.upperHouse?1:0)+(p.proportionalRep?1:0)-(mdOne(n)?1:0)-((k==='tax'||k==='txs')&&typeof txDisc==='function'?txDisc(n):0));}
 function mdOk(n,k,now){return mdNow(n,now)+1e-9>=mdCost(n,k);}
 function mdWait(n,k,now){const need=mdCost(n,k)-mdNow(n,now);return need<=1e-9?0:need/Math.max(0.05,mdRate(n))*DAY;}
 const mdFmt=v=>{const x=Math.floor(v*10+1e-6)/10;return x%1?x.toFixed(1):String(x);};
@@ -62142,37 +62271,48 @@ function gvShift(){
   S.gvBudMsg=`By decree, ${gvBudName(from)} gives ${plan.pts} points of the budget to ${gvBudName(to)}${plan.part?', all it can take':''}: now ${pctS(plan.fromB)} and ${pctS(plan.toB)}.${Object.keys(plan.e).length?' '+gvFxText(plan.e)+'.':''}`;
   render();toast(`Emergency budget: ${gvBudName(to)} up, ${gvBudName(from)} down.`);
 }
-/* The tax decree: income tax cut or raised by GV_TAX points, once a week, for mandate. Spending is output times the rate
-   and each department keeps its share, so every department's money moves by the same part: one with no share stays at
-   nothing, and none is pushed past its cap (the cap is on shares, which do not move). A decree keeps the rate between
-   GV_TAX_LO and GV_TAX_HI (edicts may still go further), and the rate eases back toward DRIFT_TO.tax afterwards, as it
-   does after any change. A cut frees the economy a little and widens incomes; a rise does the opposite, and is unpopular. */
+/* The tax decree: income tax cut or raised by decree, for mandate. Spending is output times the rate and each department
+   keeps its share, so every department's money moves by the same part: one with no share stays at nothing, and none is
+   pushed past its cap (the cap is on shares, which do not move). A decree keeps the rate between GV_TAX_LO and GV_TAX_HI
+   (edicts may still go further) and under the nation's own ceiling (txCapOf), and the rate eases back toward
+   DRIFT_TO.tax afterwards, as it does after any change. A cut frees the economy a little and widens incomes; a rise does
+   the opposite, and is unpopular. Since 29 Nov 2026 (income tax, round two) a cut goes further the higher the rate
+   (txCutSize: 3, 5 or 8 points) and may come every 3 days, or whenever the mandate allows above 50%; a rise is GV_TAX
+   points, once a week (GV_TAX_GAP). */
 const GV_TAX=3,GV_TAX_LO=5,GV_TAX_HI=75,GV_TAX_GAP=7*DAY,GV_TAX_FX={'-1':{econ:1,equal:-1},'1':{equal:1,econ:-1,happy:-1}};
-/* the rate as it stands now: the last save's, with the drift since (driftTick) */
-function gvTaxNow(n,now){const t=+n.s.tax||0,at=typeof n.drAt==='number'?n.drAt:now,dt=Math.max(0,now-at)/DAY;return t+(DRIFT_TO.tax-t)*(1-Math.pow(0.985,dt));}
-/* how long until the next tax decree, in ms (0: now) */
-function gvTaxWait(n,now){const t=Array.isArray(n.txd)?n.txd[0]:0;return typeof t==='number'&&t>0?Math.max(0,t+GV_TAX_GAP-now):0;}
-/* what a decree would do: dir -1 cuts, 1 raises. {stop} when the rate is already at the decree's floor or ceiling. */
+/* the rate as it stands now: the last save's, with the easing back since (driftTick) */
+function gvTaxNow(n,now){const t=+n.s.tax||0,at=typeof n.drAt==='number'?n.drAt:now,dt=Math.max(0,now-at)/DAY;return txDriftAt(n,t,dt);}
+/* how long until the next decree that way, in ms (0: now): a cut every 3 days (none to wait above 50%), a rise a week */
+function gvTaxWait(n,now,dir){
+  const k=txClocks(n);
+  if(dir<0)return gvTaxNow(n,now)>TX_GROW?0:k.c?Math.max(0,k.c+TX_CUT_GAP-now):0;
+  return k.r?Math.max(0,k.r+GV_TAX_GAP-now):0;
+}
+/* what a decree would do: dir -1 cuts, 1 raises. {stop} when the rate is already at the decree's floor or ceiling, with
+   cap when it is the nation's own ceiling that stops a rise. */
 function gvTaxPlan(n,dir,now){
   if(dir!==1&&dir!==-1||!n||!n.s)return null;
-  const t0=gvTaxNow(n,now),room=dir<0?t0-GV_TAX_LO:GV_TAX_HI-t0;
-  if(room<GV_SHIFT_MIN)return {stop:true,dir,t0};
-  const d=Math.min(GV_TAX,room),t1=Math.round((t0+dir*d)*1000)/1000;
-  return {dir,t0,t1,d:Math.round(d*10)/10,part:d<GV_TAX-1e-6,f:t0>0.05?t1/t0:null,e:GV_TAX_FX[dir]};
+  const t0=gvTaxNow(n,now),c=dir>0?txCapOf(n):null,hi=c!=null?Math.min(GV_TAX_HI,c):GV_TAX_HI,room=dir<0?t0-GV_TAX_LO:hi-t0;
+  if(room<GV_SHIFT_MIN)return {stop:true,dir,t0,cap:c!=null&&c<GV_TAX_HI&&t0<GV_TAX_HI?c:null};
+  const size=dir<0?txCutSize(n,t0):GV_TAX,d=Math.min(size,room),t1=Math.round((t0+dir*d)*1000)/1000;
+  return {dir,t0,t1,d:Math.round(d*10)/10,size,part:d<size-1e-6,f:t0>0.05?t1/t0:null,e:GV_TAX_FX[dir]};
 }
-const gvTaxStopText=dir=>dir<0?`Income tax is at ${GV_TAX_LO}% or less: a decree can cut it no further, only an edict can. Nothing changes and no mandate is spent.`
+const gvTaxStopText=(dir,cap)=>dir<0?`Income tax is at ${GV_TAX_LO}% or less: a decree can cut it no further, only an edict can. Nothing changes and no mandate is spent.`
+  :cap!=null?`Income tax is at your ${cap}% ceiling: lift the ceiling to raise it further. Nothing changes and no mandate is spent.`
   :`Income tax is at ${GV_TAX_HI}% or more: a decree can raise it no further, only an edict can. Nothing changes and no mandate is spent.`;
-const gvTaxWaitText=(n,now)=>`One tax decree a week: the next in ${fmtWait(gvTaxWait(n,now))}.`;
+const gvTaxWaitText=(n,now,dir)=>dir<0?`One tax cut every 3 days while income tax is ${TX_GROW}% or less: the next in ${fmtWait(gvTaxWait(n,now,-1))}.`
+  :`One tax rise a week: the next in ${fmtWait(gvTaxWait(n,now,1))}.`;
 /* every department's money, before and after, as one part (−6.7%) */
 const gvTaxPart=p=>p.f==null?'':`${p.f<1?'−':'+'}${pctS(Math.abs(p.f-1)*100)}`;
 function gvTax(dir){
   const now=Date.now(),n0=S.nation;if(!n0)return;
   const plan=gvTaxPlan(n0,dir,now);if(!plan)return;S.gvTaxFx=null;
-  if(plan.stop){S.gvTaxMsg=gvTaxStopText(dir);render();return;}
-  if(gvTaxWait(n0,now)>0){S.gvTaxMsg=gvTaxWaitText(n0,now);render();return;}
+  if(plan.stop){S.gvTaxMsg=gvTaxStopText(dir,plan.cap);render();return;}
+  if(gvTaxWait(n0,now,dir)>0){S.gvTaxMsg=gvTaxWaitText(n0,now,dir);render();return;}
   if(!mdOk(n0,'tax',now)){S.gvTaxMsg=mdShort(n0,'tax',now);render();return;}
   /* the drift up to now first, so commit's drift does not run on from the new rate over time that had already passed */
-  const n=clone(n0);driftTick(n,now);gvDecree(n);mdSpend(n,'tax',now);n.s.tax=plan.t1;applyEffects(n,plan.e);n.txd=[now,dir];
+  const n=clone(n0);driftTick(n,now);gvDecree(n);mdSpend(n,'tax',now);n.s.tax=plan.t1;applyEffects(n,plan.e);n.txd=[now,dir];n.txk=Object.assign(txClocks(n0),dir<0?{c:now}:{r:now});
+  txNote(n,now,'d',plan.t1-plan.t0,dir<0?'cut':'raise');
   /* in the record for everyone to see (the newspaper and the region's happenings): which way, the new rate, the points */
   n.log=[{t:now,k:'tax',a:dir<0?'cut':'raise',b:String(Math.round(plan.t1*10)/10),fx:String(plan.d)}].concat(n.log||[]).slice(0,60);
   GV_SRC='d';commit(n);
@@ -62668,7 +62808,7 @@ function gvBriefAnswer(j){
   const now=Date.now(),n0=S.nation;if(!n0)return;const st=gvBriefState(n0,now);if(st.done)return;const o=st.it.o[j];if(!o)return;
   const q=bfQuote(n0,o),short=bfShort(n0,q,now);if(short){S.gvBriefMsg={d:st.d,j,txt:short};render();return;}
   const n=clone(n0),cab0=cabOf(n0),s0={...n0.s},md0=mdNow(n0,now),e=Object.assign({},o.e),md=e.md||0;delete e.md;
-  applyEffects(n,e);if(md)mdGain(n,md,now);n.brf={d:st.d,i:st.it.id,a:j};try{gbBump(n,'brf',1,now);}catch(e){}
+  const tx0=typeof txStart==='function'?txStart(n):0;applyEffects(n,e);if(typeof txTake==='function')txTake(n,now,'b',tx0,st.it.id);if(md)mdGain(n,md,now);n.brf={d:st.d,i:st.it.id,a:j};try{gbBump(n,'brf',1,now);}catch(e){}
   const mat=[];
   if(Object.keys(q.st).length){
     const sk=stockNow(n0,now);
@@ -62882,6 +63022,7 @@ function mdCard(n,now){
     <div class="gv-md-row">${mdMeter(v)}<b class="gv-md-v">${mdFmt(v)} <small>of ${MD_CAP}</small></b></div>
     <p class="hint">${full?`Full. It refills at ${mdFmt(r)} a day at ${Math.round(govApproval(n.s))}% approval, so a full mandate wastes the refill.`:`+${mdFmt(r)} a day at ${Math.round(govApproval(n.s))}% approval: full in ${fmtDur((MD_CAP-v)/Math.max(0.05,r)*DAY)}.`}</p>
     <ul class="gv-md-c">${Object.keys(MD_COST).map(k=>`<li><span>${MD_WHAT[k][0]}</span><button type="button" class="linkish small" data-act="gv-tab" data-v="${MD_WHAT[k][1]}">${GV_TABS.find(t=>t[0]===MD_WHAT[k][1])[1]}</button><b>${mdCost(n,k)}</b></li>`).join('')}</ul>
+    ${typeof txSweet==='function'&&txSweet(n)?`<p class="hint">Income tax between ${TX_SWEET[0]}% and ${TX_SWEET[1]}%: your mandate refills 25% faster.</p>`:''}
     ${more.length?`<p class="hint">Every decree costs 1 more under ${list(more)}: there are more people to persuade.</p>`:''}${mdOne(n)?'<p class="hint">With elections suspended, decrees cost 1 less, but each one also costs a point of political freedom.</p>':''}
   </section>`;
 }
@@ -62894,7 +63035,7 @@ function gvOverview(n,now){
   const P=gvParl(n,now);
   return `<div class="figs gv-figs">
     <div class="fig"><span class="lbl">Government spending</span><span class="fig-v">${fmtBig(spend)}</span><span class="fig-s">${cur} a year</span></div>
-    <div class="fig"><span class="lbl">Income tax</span><span class="fig-v">${Math.round(n.s.tax)}%</span><span class="fig-s">average rate</span></div>
+    <div class="fig"><span class="lbl">Income tax</span><span class="fig-v">${Math.round(n.s.tax)}%</span><span class="fig-s">${txGo('what it does')}</span></div>
     <div class="fig"><span class="lbl">Approval</span><span class="fig-v">${appr}%</span><span class="fig-s">${dw==null?'of voters back the government':dw?`<span class="${dw>0?'up':'dn'}">${dw>0?'▲':'▼'} ${Math.abs(dw)}</span> in a week`:'level over the week'}</span></div>
     <div class="fig"><span class="lbl">Mandate</span><span class="fig-v">${mdFmt(v)} <small class="fig-s">of ${MD_CAP}</small></span>${mdMeter(v,'gv-md-sm')}</div>
   </div>
@@ -62972,19 +63113,21 @@ function gvBudget(n,now){
 }
 /* the tax decree (gvTax): both ways side by side, each with what it would do */
 function gvTaxSection(n,now,g,b,cur){
-  const c=mdCost(n,'tax'),ok=mdOk(n,'tax',now),wait=gvTaxWait(n,now),t0=gvTaxNow(n,now),none=b.filter(x=>x.pct<0.05);
+  const c=mdCost(n,'tax'),ok=mdOk(n,'tax',now),t0=gvTaxNow(n,now),none=b.filter(x=>x.pct<0.05);
   /* each part of a row is a text of its own, so the French swap can match it (a whole row would never match a pattern) */
-  const way=dir=>{const p=gvTaxPlan(n,dir,now),lbl=dir<0?'Cut':'Raise',hd=dir<0?'Tax cut':'Tax rise';
-    if(!p||p.stop)return `<li class="gv-tax-w"><p class="gv-tax-pv"><b>${hd}</b> <span>${esc(gvTaxStopText(dir).replace(/ Nothing changes.*$/,''))}</span></p><button type="button" class="btn" data-act="gv-tax" data-v="${dir}" disabled>${lbl} by decree ${gvCost(c)}</button></li>`;
+  const way=dir=>{const p=gvTaxPlan(n,dir,now),wait=gvTaxWait(n,now,dir),lbl=dir<0?'Cut':'Raise',hd=dir<0?'Tax cut':'Tax rise';
+    if(!p||p.stop)return `<li class="gv-tax-w"><p class="gv-tax-pv"><b>${hd}</b> <span>${esc(gvTaxStopText(dir,p&&p.cap).replace(/ Nothing changes.*$/,''))}</span></p><button type="button" class="btn" data-act="gv-tax" data-v="${dir}" disabled>${lbl} by decree ${gvCost(c)}</button></li>`;
     const pt=gvTaxPart(p);
-    return `<li class="gv-tax-w"><p class="gv-tax-pv"><b>${hd}</b> <span>from ${pctS(p.t0)} to ${pctS(p.t1)}</span>${p.part?` <span>(${p.d} points: as far as a decree goes)</span>`:''}. <span>Spending ${fmtBig(g*p.t0/100)} → ${fmtBig(g*p.t1/100)} ${cur} a year${pt?`, every department ${pt}`:''}.</span> ${gvFxHtml(p.e)}.</p>
+    return `<li class="gv-tax-w"><p class="gv-tax-pv"><b>${hd}</b> <span>from ${pctS(p.t0)} to ${pctS(p.t1)}</span>${p.part?` <span>(${p.d} points: as far as a decree goes)</span>`:''}. <span>Spending ${fmtBig(g*p.t0/100)} → ${fmtBig(g*p.t1/100)} ${cur} a year${pt?`, every department ${pt}`:''}.</span> ${gvFxHtml(p.e)}.${wait?` <span class="gv-tax-wt">${esc(gvTaxWaitText(n,now,dir))}</span>`:''}</p>
       <button type="button" class="btn" data-act="gv-tax" data-v="${dir}"${ok&&!wait?'':' disabled'}>${lbl} by decree ${gvCost(c)}</button></li>`;};
   return `<section class="section gv-tax" id="gv-tax" aria-labelledby="gv-tax-h"><h2 class="h2" id="gv-tax-h">Tax decree</h2>
-    <p class="hint">Cut or raise income tax by ${GV_TAX} points by decree, once a week. It costs ${c} mandate. Every department keeps its share of the budget, so each one’s money changes by the same part. Income tax is now ${pctS(t0)}, and eases back toward ${DRIFT_TO.tax}% over the weeks after any change.</p>
+    <p class="hint">Cut or raise income tax by decree, for ${c} mandate. A cut takes 3 points below 40%, 5 from 40% to 60% and 8 above 60%: one every 3 days, or as often as your mandate allows while income tax is above ${TX_GROW}%. A rise takes ${GV_TAX} points, once a week.</p>
+    <p class="hint">Every department keeps its share of the budget, so each one’s money changes by the same part. Income tax is now ${pctS(t0)}, and eases back toward ${DRIFT_TO.tax}% over the weeks after any change, twice as fast above ${TX_GROW}%.</p>
+    ${txFinLine(n)}
     ${S.gvTaxMsg?`<p class="war-msg" role="status"><span>${esc(S.gvTaxMsg)}</span>${S.gvTaxFx?' '+gvFxHtml(S.gvTaxFx)+'.':''}</p>`:''}
     <ul class="gv-tax-l" aria-live="polite">${way(-1)}${way(1)}</ul>
     ${none.length?`<p class="hint">${list(none.map(x=>esc(x.name)))} ${none.length===1?'has':'have'} no share, so ${none.length===1?'it stays':'they stay'} at nothing either way.</p>`:''}
-    ${wait?`<p class="hint">${esc(gvTaxWaitText(n,now))}</p>`:ok?'':`<p class="hint">${esc(mdShort(n,'tax',now))}</p>`}
+    ${ok?'':`<p class="hint">${esc(mdShort(n,'tax',now))}</p>`}
   </section>`;
 }
 /* the policies in force, by the topic of the edicts that enact them */
@@ -64797,12 +64940,17 @@ function answer(id,o,how){
   const wasFull=deskN(n.inbox)>=edictCapAt(now);
   /* economic output a year before the edict, for the result page */
   let outBefore=0;try{const g=gdp(S.nation,now,myId());if(g>0&&isFinite(g))outBefore=g;}catch(e){}
-  n.pop=popNow(n,now);n.popAt=now;
+  n.pop=popNow(n,now);n.popAt=now;if(n.name&&!n.npc)driftTick(n,now);
   const before={...n.s},budBefore=budgetSorted(n),leaderBefore=n.leader,polBefore={...n.policies},preBefore=n.pretitle,catBefore=classify(n.s),cabBefore=clone(cabOf(n)),rulerBefore=n.ruler;
   const fx=fill(opt.fx,n,ent),prior={id,t:now,title:fill(is.t,n,ent),fx};
   /* Productivity and Prosperity beyond 100 before the edict (growth without a ceiling), for the result page */
   gcAdvance(n,now);const pdB=prodOf(n,now),wbB=wbOf(n),incB=incomeW(wealthW(n))*pdB;
-  applyEffects(n,opt.e);
+  /* income tax (round two, 29 Nov 2026): what the Treasury and the ceiling keep out of a rise, and a rise funded
+     without new taxes for mandate (txFree), all in the ledger (txTake) */
+  const tx0=typeof txStart==='function'?txStart(n):0;let txF=0,eff=opt.e;
+  if(o>=0&&!cab&&eff&&+eff.tax>0&&typeof txFreeOn==='function'&&txFreeOn(id,o)&&mdOk(n,'txf',now)){const r=txRiseOf(n,+eff.tax,true);if(r>=0.005){eff=Object.assign({},eff);delete eff.tax;txF=r;mdSpend(n,'txf',now);txBorrow(n,r,now);}}
+  applyEffects(n,eff);
+  const txStop=typeof txTake==='function'?txTake(n,now,ent.cr?'c':'e',tx0,id,txF):null;S.txFree=null;
   const geoNotes=geoAfter(n,opt,ent,now,prior);
   const cabNotes=[];if(n.leader!==leaderBefore)cabNotes.push(`your head of government is now styled ${n.leader}`);if(n.ruler!==rulerBefore)cabNotes.push(`${n.leader} ${n.ruler} now leads ${n.name}`);
   const loy=[];for(const pf of PF_KEYS){const a=cabBefore[pf],b=cabOf(n)[pf];if(a&&b&&a.nm!==b.nm)cabNotes.push(`${b.nm} is the new ${PF[pf][2]}`);else if(a&&b&&Math.abs(a.lo-b.lo)>=1)loy.push([pf,a.lo,b.lo]);}
@@ -64822,7 +64970,7 @@ function answer(id,o,how){
      that grew meanwhile */
   const pdA=prodOf(n,now),wbA=wbOf(n),incA=incomeW(wealthW(n))*pdA,out=outBefore&&incB>0&&Math.abs(incA/incB-1)>=0.0005?{a:outBefore,b:outBefore*incA/incB}:null;
   const gc={pa:pdB,pb:pdA,wa:wbB,wb:wbA};
-  S.result={id,o,fx,t:now,before,after:{...n.s},catBefore,catAfter,out,gc,gm:gm?{p:opt0.g.p,w:fill(opt0.g.w,n,ent),l:fill(opt0.g.l,n,ent),ok:gm.ok,roll:gm.roll,need:gm.need}:null,crs:ent.cr?{cab,by:crsSigner(n,is)}:null,
+  S.result={id,o,fx,t:now,before,tx:txStop,after:{...n.s},catBefore,catAfter,out,gc,gm:gm?{p:opt0.g.p,w:fill(opt0.g.w,n,ent),l:fill(opt0.g.l,n,ent),ok:gm.ok,roll:gm.roll,need:gm.need}:null,crs:ent.cr?{cab,by:crsSigner(n,is)}:null,
     cab:cabNotes,geo:geoNotes,ctx:ent.nb?{nb:ent.nb,nbn:ent.nbn}:null,enacted:Object.keys(n.policies).filter(k=>!polBefore[k]),repealed:Object.keys(polBefore).filter(k=>!n.policies[k]),pre:preBefore!==n.pretitle,bud:budgetChanges(budBefore,budgetSorted(n))};
   S.openIssue=null;render();window.scrollTo(0,0);
 }
@@ -65126,7 +65274,7 @@ function tick(){
 const ADM={at:0,busy:false,err:'',d:null,act:'',ask:null};
 const ADM_PAGES=['admin','admin-regions','admin-reports','admin-hidden','admin-bans'];
 const ADM_EXTRA=['admin-players','admin-online','admin-alliances','admin-health','admin-audit'];
-const ADM_VIEWS=ADM_PAGES.concat('admin-notes','admin-help','admin-sus','admin-edicts','admin-stats','admin-shop','admin-triage','admin-balance','admin-ambnotes',ADM_EXTRA);
+const ADM_VIEWS=ADM_PAGES.concat('admin-notes','admin-help','admin-inbox','admin-sus','admin-edicts','admin-stats','admin-shop','admin-triage','admin-balance','admin-ambnotes',ADM_EXTRA);
 const REPORT_WHY={name:'Offensive name, motto or flag',content:'Offensive content',harassment:'Harassment or bullying',spam:'Spam or advertising',cheating:'Cheating',other:'Something else'};
 /* what a moderator decided about this player: a hidden nation's owner is told once per visit (the nation
    stays theirs to play); a removed nation leaves this browser too */
@@ -65147,7 +65295,7 @@ function modRemoved(m){
 }
 let banTold=false;
 function banNotice(){if(banTold)return;banTold=true;setTimeout(()=>toast(`This account is banned from Edictum${S.banned&&S.banned.note?': '+S.banned.note:''}. If you think this is a mistake, create a support ticket on the Help page or write to ${CONTACT}.`),0);}
-const CONTACT='p.slettenaar@gmail.com';
+const CONTACT='support@edictumgame.com';
 /* The Edictum Discord server (27 Nov 2026): a small pill under the region chat's buttons (rgcDock), a button in the
    Help page's Support box (supportBox) and one in every section's "Still stuck?" panel (helpStuckHTML). Each opens
    the invite in a new tab. The mark is Discord's own, in its blue-violet (.dc-ic); the words keep the game's colours. */
@@ -65611,6 +65759,8 @@ const ADM_ICONS={
   'admin-bans':NAV_SVG('<circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/>'),
   'admin-ambnotes':NAV_SVG('<circle cx="12" cy="12" r="8.5"/><ellipse cx="12" cy="12" rx="3.6" ry="8.5"/><path d="M3.5 12h17"/>'),
   'admin-help':NAV_SVG('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/><path d="m6 6 3.5 3.5M14.5 14.5 18 18M18 6l-3.5 3.5M9.5 14.5 6 18"/>'),
+  /* email to support@ and privacy@: an envelope */
+  'admin-inbox':NAV_SVG('<rect x="3" y="5.5" width="18" height="13" rx="1.5"/><path d="m3.5 6.5 8.5 7 8.5-7"/>'),
   'admin-bugs':NAV_ICONS.bugs,
   'admin-edicts':NAV_ICONS.issues,
   'admin-news':NAV_ICONS.devnews,
@@ -65629,7 +65779,7 @@ function admShell(v,body){
         ${group('Today',tab('admin-triage','Needs attention',triCount()))}
         ${(!S.isOwner||modPreview())?group('Moderation',tab('admin-reports','Reports',ADM.d&&ADM.d.reports&&ADM.d.reports.length)+tab('admin-chat','Region chats')+tab('admin-ambnotes','Ambassadors&rsquo; notes',abnWaiting())+tab('admin-council','World Assembly Council')):`${group('World',tab('admin','Overview')+tab('admin-stats','Statistics')+tab('admin-shop','Shop statistics')+tab('admin-letters','Letter statistics')+tab('admin-survey','Player survey')+tab('admin-feed','Live feed')+tab('admin-players','Player search')+tab('admin-online','Online players',ADMX.online&&ADMX.online.players.length)+tab('admin-alliances','Alliances')+tab('admin-watch','Watchlist &amp; alerts',AW.unseen)+tab('admin-regions','Region control'))}
         ${group('Moderation',tab('admin-reports','Reports',ADM.d&&ADM.d.reports&&ADM.d.reports.length)+tab('admin-chat','Region chats')+tab('admin-sus','Suspicious',AUDIT.size)+tab('admin-hidden','Hidden nations')+tab('admin-bans','Banned players'))}
-        ${group('Support',tab('admin-help','Help queries',n)+tab('admin-bugs','Bug reports',BGA.n)+tab('admin-ambnotes','Ambassadors&rsquo; notes',abnWaiting())+tab('admin-gone','Recently dissolved')+tab('admin-fading','Fading nations'))}
+        ${group('Support',tab('admin-inbox','Inbox',admiNeeds(ADMH.d))+tab('admin-help','Help queries',n)+tab('admin-bugs','Bug reports',BGA.n)+tab('admin-ambnotes','Ambassadors&rsquo; notes',abnWaiting())+tab('admin-gone','Recently dissolved')+tab('admin-fading','Fading nations'))}
         ${group('Game content',tab('admin-edicts','All edicts')+tab('admin-news','Development news')+tab('admin-board','Community boards')+tab('admin-flagc','Flag competition',window.fcaRep||0)+tab('admin-council','World Assembly Council',wcaWaiting())+tab('admin-notes','Banknote design guide')+tab('admin-balance','Balance'))}
         ${group('Operations',tab('admin-health','Save health')+tab('admin-audit','Admin audit log'))}`}
       </nav>
@@ -65641,8 +65791,8 @@ function admShell(v,body){
 }
 ADM_MOBILE.addEventListener('change',()=>{admMenuOpen=false;const m=document.getElementById('adm-menu');if(!m)return;if(m.open)m.close();m.setAttribute('role',ADM_MOBILE.matches?'dialog':'complementary');if(!ADM_MOBILE.matches)m.show();});
 render=(f=>function(){const r=f.apply(this,arguments);if(admMenuOpen&&ADM_MOBILE.matches)admShowMenu();return r;})(render);
-shell=(f=>function(){if(ADM_PAGES.includes(S.view)&&portalOk(S.view))return adminView(S.view);if(ADM_EXTRA.includes(S.view)&&S.isOwner)return adminExtraView(S.view);if(S.view==='admin-help'&&S.isOwner)return adminHelpView();if(S.view==='admin-sus'&&S.isOwner)return adminSusView();if(S.view==='admin-edicts'&&S.isOwner)return adminEdictsView();if(S.view==='admin-stats'&&S.isOwner)return adminStatsView();if(S.view==='admin-notes'&&S.isOwner)return admShell('admin-notes',cuGuideHTML());if(S.view==='admin-shop'&&S.isOwner)return adminShopView();if(regBlocked())return maintenanceView();return f.apply(this,arguments);})(shell);
-go=(f=>function(v){if(v!==S.view){admMenuOpen=false;if(ADM_EXTRA.includes(v))ADMX.loaded[v]=false;}if(ADM_PAGES.includes(v)&&S.view!==v){if(!ADM_VIEWS.includes(S.view))ADM.seen=0;ADM.act='';ADM.ask=null;}if(v==='admin-help'&&S.view!=='admin-help'){ADMH.seen=0;ADMH.act='';ADMH.ask=null;}if(v==='help'&&S.view!=='help')supReset();return f.apply(this,arguments);})(go);
+shell=(f=>function(){if(ADM_PAGES.includes(S.view)&&portalOk(S.view))return adminView(S.view);if(ADM_EXTRA.includes(S.view)&&S.isOwner)return adminExtraView(S.view);if(S.view==='admin-help'&&S.isOwner)return adminHelpView();if(S.view==='admin-inbox'&&S.isOwner)return adminInboxView();if(S.view==='admin-sus'&&S.isOwner)return adminSusView();if(S.view==='admin-edicts'&&S.isOwner)return adminEdictsView();if(S.view==='admin-stats'&&S.isOwner)return adminStatsView();if(S.view==='admin-notes'&&S.isOwner)return admShell('admin-notes',cuGuideHTML());if(S.view==='admin-shop'&&S.isOwner)return adminShopView();if(regBlocked())return maintenanceView();return f.apply(this,arguments);})(shell);
+go=(f=>function(v){if(v!==S.view){admMenuOpen=false;if(ADM_EXTRA.includes(v))ADMX.loaded[v]=false;}if(ADM_PAGES.includes(v)&&S.view!==v){if(!ADM_VIEWS.includes(S.view))ADM.seen=0;ADM.act='';ADM.ask=null;}if(v==='admin-help'&&S.view!=='admin-help'){ADMH.seen=0;ADMH.act='';ADMH.ask=null;}if(v==='admin-inbox'&&S.view!=='admin-inbox'){ADMH.seen=0;ADMI.act='';ADMI.ask=null;ADMI.st=null;}if(v==='help'&&S.view!=='help')supReset();return f.apply(this,arguments);})(go);
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;
   if(a==='admin-open'){e.preventDefault();go(S.isOwner?'admin':'admin-reports');return;}
@@ -67037,7 +67187,7 @@ document.addEventListener('keydown',e=>{
 
 /* ── what needs attention: every queue in the portal as one list, oldest first ── */
 const TRI={at:0,busy:false};
-const TRI_SRC={report:['Report','admin-reports'],ambnote:['Ambassador’s note','admin-ambnotes'],help:['Help query','admin-help'],bug:['Bug report','admin-bugs'],alert:['Alert','admin-watch'],sus:['Suspicious','admin-sus']};
+const TRI_SRC={report:['Report','admin-reports'],ambnote:['Ambassador’s note','admin-ambnotes'],help:['Help query','admin-help'],mail:['Email','admin-inbox'],privacy:['Privacy request','admin-inbox'],bug:['Bug report','admin-bugs'],alert:['Alert','admin-watch'],sus:['Suspicious','admin-sus']};
 function triLoad(force){
   TRI.busy=true;
   admLoad(force);
@@ -67055,6 +67205,7 @@ function triRows(){
     ti:nt.name||(ABN_KIND[nt.kind]||'A note from an ambassador'),x:`${ABN_KIND[nt.kind]||'Note'} · from ${nt.nm||'an ambassador'} · ${String(nt.x||'').slice(0,120)}`});
   if(S.isOwner&&!modPreview()){
     for(const t of ((ADMH.d&&ADMH.d.open)||[]).filter(t=>t.w!=='p'))out.push({k:'help',id:t.id,t:t.lt||t.t||now,ti:t.topic||t.tp||'A help query',x:t.nm||t.name||''});
+    for(const t of admiWaiting(ADMH.d))out.push({k:t.box==='privacy'?'privacy':'mail',id:t.id,t:t.lt||t.t||now,ti:t.subj||'(no subject)',x:(t.name?t.name+' · ':'')+t.email});
     for(const b of (BGA.list||[]).filter(b=>b.st==='new'))out.push({k:'bug',id:b.id,t:b.t||now,ti:b.ti||'A bug report',x:b.nm||b.name||''});
     for(const a of ((AW.a&&AW.a.alerts)||[]).filter(a=>!a.seen))out.push({k:'alert',id:a.id,t:a.t||now,ti:a.ti||'An alert',x:a.x||''});
   }
@@ -67075,7 +67226,7 @@ function adminTriageView(){
     <div class="row"><button class="btn small" data-act="adm-tri-open" data-k="${esc(r.k)}">Open ${esc(String((TRI_SRC[r.k]||['it'])[0]).toLowerCase())}</button>${r.k==='report'?`<button class="btn ghost small" data-act="admin-inspect" data-id="${esc(r.id)}">Inspect player</button>`:''}</div></li>`;
   return admShell('admin-triage',`
     <p class="eyebrow">Admin portal</p><h1 class="display">Needs attention</h1>
-    <p class="lede">Everything waiting on the staff in one list, the longest-waiting first: reports${S.isOwner&&!modPreview()?', help queries, bug reports and alerts':''}. A row older than a day is marked.</p>
+    <p class="lede">Everything waiting on the staff in one list, the longest-waiting first: reports${S.isOwner&&!modPreview()?', help queries, emails to support@ and privacy@, bug reports and alerts':''}. A row older than a day is marked.</p>
     ${rows.length?admKeysHint('triage'):''}
     ${!rows.length&&waiting?admSkel(5):''}
     ${rows.length?`<ul class="adm-tri">${rows.map(row).join('')}</ul>`:waiting?'':'<p class="hint">Nothing is waiting. The queues are empty.</p>'}
@@ -67717,9 +67868,13 @@ function supRedraw(focus){
    (a time) is marked new; on the admin page, `keep` messages show and the earlier ones fold away */
 function supThread(t,me,since,keep){
   const L=t.msgs||[],cut=keep&&L.length>keep+1?L.length-keep:0;
-  const who=x=>me==='p'?(x.a==='p'?'You':'The Edictum team'):(x.a==='p'?esc(t.name||'The player'):'The team');
+  const who=x=>me==='p'?(x.a==='p'?'You':'The Edictum team'):(x.a==='p'?esc(t.name||t.email||'The player'):'The team');
+  /* an email's attachments (functions/mail-in.js): the admin fetches download links from Resend, the player sees names */
+  const att=x=>{if(!x.att||!x.att.length)return '';const got=me==='s'&&x.eid&&ADMI.att[x.eid];
+    const kb=s=>s?` (${s<1024?s+' B':s<1048576?Math.round(s/1024)+' KB':(s/1048576).toFixed(1)+' MB'})`:'';
+    return `<p class="sup-att">📎 ${got&&Array.isArray(got)?got.map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">${esc(f.n)}</a>${esc(kb(f.s))}`).join(', '):x.att.map(a=>esc(a.n)+esc(kb(a.s))).join(', ')}${me==='s'&&x.eid&&!(got&&Array.isArray(got))?` <button type="button" class="linkish" data-act="admi-att" data-id="${esc(t.id)}" data-eid="${esc(x.eid)}"${got==='busy'?' disabled':''}>${got==='busy'?'Fetching…':typeof got==='string'?esc(got)+' Try again':'Get download links'}</button>`:''}</p>`;};
   const one=x=>{const fresh=since&&x.a!==me&&x.t>since;
-    return `<li class="sup-m ${x.a==='s'?'sup-team':'sup-pl'}${fresh?' sup-new':''}"><p class="sup-who"><b>${who(x)}</b> · <time>${esc(rel(x.t))}</time>${fresh?' <span class="chip sup-new-c">New</span>':''}</p><p class="sup-x">${esc(x.x)}</p></li>`;};
+    return `<li class="sup-m ${x.a==='s'?'sup-team':'sup-pl'}${fresh?' sup-new':''}"><p class="sup-who"><b>${who(x)}</b> · <time>${esc(rel(x.t))}</time>${fresh?' <span class="chip sup-new-c">New</span>':''}${me==='s'&&x.a==='s'&&x.em?' <span class="chip sup-em" title="This reply was also sent by email">Emailed</span>':''}${me==='s'&&x.a==='p'&&x.eid&&!t.src?' <span class="chip sup-em" title="The player answered by email">By email</span>':''}${me==='s'&&x.sp?' <span class="chip admi-sp" title="The sender’s domain did not vouch for this email">Suspect</span>':''}</p><p class="sup-x">${esc(x.x)}</p>${x.cut?'<p class="hint">The email was longer; the rest was cut.</p>':''}${att(x)}</li>`;};
   return (cut?`<details class="sup-more"><summary>${cut} earlier ${cut===1?'message':'messages'}</summary><ol class="sup-th">${L.slice(0,cut).map(one).join('')}</ol></details>`:'')
     +`<ol class="sup-th">${L.slice(cut).map(one).join('')}</ol>`;
 }
@@ -67783,12 +67938,13 @@ function supRefresh(){
 
 /* the admin portal's Help queries page: the tickets waiting for the team, oldest wait first, each with a box for the
    reply (kept in ADMH.dr while the page redraws); those waiting for the player; and the latest closed ones */
-const ADMH={busy:false,err:'',d:null,act:'',ask:null,dr:{},seen:0,busyId:''};
+const ADMH={busy:false,err:'',d:null,act:'',ask:null,dr:{},em:{},seen:0,busyId:''};
 function admhNeeds(d){return d?d.open.filter(t=>t.w!=='p').length:0;}
 function admhLoad(){
   if(ADMH.busy)return;ADMH.busy=true;ADMH.err='';
-  supApi().then(a=>{if(!a)throw new Error('offline');return a.list();}).then(d=>{ADMH.d=d;ADMH.busy=false;if(ADM.d)ADM.d.help=admhNeeds(d);if(S.view==='admin-help')render();},
-    ()=>{ADMH.busy=false;ADMH.err='The help queries could not be loaded. Try again in a moment.';if(S.view==='admin-help')render();});
+  const mine=()=>S.view==='admin-help'||S.view==='admin-inbox';
+  supApi().then(a=>{if(!a)throw new Error('offline');return a.list();}).then(d=>{ADMH.d=d;ADMH.busy=false;if(ADM.d)ADM.d.help=admhNeeds(d);if(mine())render();},
+    ()=>{ADMH.busy=false;ADMH.err='The help queries could not be loaded. Try again in a moment.';if(mine())render();});
 }
 function adminHelpView(){
   const now0=Date.now();if(now0-ADMH.seen>1e4)admhLoad();ADMH.seen=now0;
@@ -67820,14 +67976,13 @@ function admhLine(t){
   return `<p class="hint admh-when">Opened ${esc(rel(t.t))} · ${n} ${n===1?'message':'messages'}${n>1?` · last from ${last.a==='p'?'the player':'the team'} ${esc(rel(last.t))}`:''}${t.st==='open'&&t.pc>=SUP_IN_A_ROW?' · the player can write no more until you reply':''}</p>`;
 }
 function admhOpen(t){
-  const id=esc(t.id),busy=ADMH.busyId===t.id,dis=busy?' disabled':'',dr=ADMH.dr[t.id]||'',last=[...t.msgs].reverse().find(x=>x.a==='s');
-  const body=dr.trim()||(last?last.x:'');
+  const id=esc(t.id),busy=ADMH.busyId===t.id,dis=busy?' disabled':'',dr=ADMH.dr[t.id]||'';
   return `<li class="adm-rep admh-t" id="admh-t-${id}"><p class="adm-rep-h"><span class="chip">${esc(SUP_TOPIC[t.topic]||'Support')}</span>${admhHs(t)} ${admhWho(t)}</p>
     ${admhLine(t)}
     ${supThread(t,'s',0,6)}
-    ${t.email?`<p class="hint">Would like replies by email too: <a href="mailto:${esc(t.email)}?subject=${encodeURIComponent('Your Edictum support ticket')}${body?'&amp;body='+encodeURIComponent(body.slice(0,1500)):''}">${esc(t.email)}</a>${body?' (the link fills in '+(dr.trim()?'your draft':'your last reply')+')':''}</p>`:''}
     <label class="admh-lbl" for="admh-r-${id}">Your reply (the player reads it on their Help page and can write back)</label>
-    <textarea class="input admh-in" id="admh-r-${id}" data-id="${id}" rows="4" maxlength="2000"${dis}>${esc(dr)}</textarea>
+    <textarea class="input admh-in" id="admh-r-${id}" data-id="${id}" rows="4" maxlength="4000"${dis}>${esc(dr)}</textarea>
+    ${t.email?`<label class="admi-mail"><input type="checkbox" class="admh-em" data-id="${id}"${ADMH.em[t.id]===false?'':' checked'}${dis}> Also email the reply to <b>${esc(t.email)}</b>, from ${esc(SUP_BOX.support)} (the player asked for answers by email too; an answer by email joins this ticket)</label>`:''}
     <div class="row"><button class="btn small" data-act="admh-reply" data-id="${id}"${dis}>${busy?'Sending…':'Send reply'}</button><button class="btn ghost small" data-act="admh-answer" data-id="${id}"${dis}>Send and close</button><button class="btn ghost small" data-act="admh-close" data-id="${id}"${dis}>Close without reply</button><button class="btn ghost small adm-danger" data-act="admh-del" data-id="${id}"${dis}>Delete</button></div>
     <p class="hint admh-keys">Ctrl+Enter sends the reply and keeps the ticket open.</p>
     ${ADMH.ask===t.id?`<div class="adm-ask"><p>Delete this ticket for good? The player no longer sees it either. Meant for spam.</p><div class="row"><button class="btn danger small" data-act="admh-del-yes" data-id="${id}">Yes, delete</button><button class="btn ghost small" data-act="admh-ask-no">Cancel</button></div></div>`:''}</li>`;
@@ -67846,9 +68001,11 @@ async function admhAct(a,id){
   if(a==='admh-del'){ADMH.ask=id;ADMH.act='';render();return;}
   if((a==='admh-reply'||a==='admh-answer')&&!r){ADMH.act='Write a reply first, or close the ticket without one.';render();const b=document.getElementById('admh-r-'+id);if(b)b.focus();return;}
   ADMH.busyId=id;render();
+  const em=document.querySelector(`.admh-em[data-id="${CSS.escape(id)}"]`);if(em)ADMH.em[id]=em.checked;
+  const mail=ADMH.em[id]!==false,t=((ADMH.d&&ADMH.d.open)||[]).find(x=>x.id===id),by=t&&t.email&&mail?' It was emailed to '+t.email+' too.':'';
   try{
-    if(a==='admh-reply'){await api.answer(id,r,true);delete ADMH.dr[id];ADMH.act='Your reply was sent. The ticket stays open, waiting for the player.';}
-    else if(a==='admh-answer'){await api.answer(id,r);delete ADMH.dr[id];ADMH.act='Your reply was sent and the ticket closed.';}
+    if(a==='admh-reply'){await api.answer(id,r,true,mail);delete ADMH.dr[id];ADMH.act='Your reply was sent. The ticket stays open, waiting for the player.'+by;}
+    else if(a==='admh-answer'){await api.answer(id,r,false,mail);delete ADMH.dr[id];ADMH.act='Your reply was sent and the ticket closed.'+by;}
     else if(a==='admh-close'){await api.answer(id,'');delete ADMH.dr[id];ADMH.act='The ticket was closed without a reply.';}
     else if(a==='admh-reopen'){await api.reopen(id);ADMH.act='The ticket is open again, under To answer.';}
     else if(a==='admh-del-yes'){await api.remove(id);delete ADMH.dr[id];ADMH.act='The ticket was deleted.';}
@@ -67877,6 +68034,131 @@ document.addEventListener('click',e=>{
   if(a==='admh-refresh'){admhLoad();render();return;}
   if(a==='admh-ask-no'){ADMH.ask=null;render();return;}
   if(/^admh-(reply|answer|close|reopen|del|del-yes)$/.test(a)){if(S.isOwner)admhAct(a,id);return;}
+});
+
+/* ───────── the admin portal's Inbox: email to support@ and privacy@ (functions/mail-in.js) ─────────
+   Each email opens a ticket in support/ (src 'mail', no player). Send reply emails the answer from the address the
+   sender wrote to, with the ticket's reference in the subject, and their answer by email joins the same ticket. A
+   privacy request shows when it is due (20 business days, as the privacy notice promises). The tickets come with the
+   Help queries' (ADMH.d.mail); whether mail comes in at all, with the week's counts, from admin op mailIn. */
+const SUP_BOX={support:'support@edictumgame.com',privacy:'privacy@edictumgame.com'};
+const ADMI={act:'',ask:null,dr:{},busyId:'',tab:'all',st:null,stBusy:false,att:{}};
+function admiWaiting(d){return ((d&&d.mail)||[]).filter(t=>t.st==='open'&&t.w!=='p');}
+function admiNeeds(d){return admiWaiting(d).length;}
+function admiStLoad(){
+  if(ADMI.stBusy)return;ADMI.stBusy=true;
+  supApi().then(a=>{if(!a)throw new Error('offline');return a.inbox();}).then(st=>{ADMI.st=st||{};ADMI.stBusy=false;if(S.view==='admin-inbox')render();},
+    e=>{ADMI.st={err:(e&&e.message)||'unknown error'};ADMI.stBusy=false;if(S.view==='admin-inbox')render();});
+}
+const admiDate=t=>new Date(t).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+const ADMI_WHY={auto:'automatic replies',bulk:'newsletters and mailing lists',bounce:'bounces',loop:'from edictumgame.com itself',other:'to other addresses',blocked:'from blocked senders',limit:'over the daily limits',from:'without a sender'};
+function admiStatus(){
+  const st=ADMI.st;if(!st)return ADMI.stBusy?'<p class="hint">Checking whether mail comes in…</p>':'';
+  if(st.err)return `<div class="admi-st off"><p>Whether mail comes in could not be checked: ${esc(st.err)}</p></div>`;
+  const days=st.days||[],sum=k=>days.reduce((s,x)=>s+(+x[k]||0),0),last=Math.max(0,...days.map(x=>+x.last||0));
+  const drops=Object.keys(ADMI_WHY).map(k=>[k,sum('dr_'+k)]).filter(x=>x[1]),n=sum('n'),th=sum('th');
+  return `<div class="admi-st${st.on?'':' off'}">
+    ${st.on?`<p><b>Receiving mail.</b> ${last?`The last email came ${esc(rel(last))}.`:'No email has come in yet.'} The last 7 days: ${n} new ${n===1?'ticket':'tickets'}, ${th} ${th===1?'answer':'answers'} to tickets${drops.length?`; not filed: ${drops.map(([k,c])=>`${c} ${ADMI_WHY[k]}`).join(', ')}`:''}.${st.shared?' It reads mail with the Letters by post key.':''}</p>`
+      :`<p><b>Not receiving mail yet.</b> ${!st.key&&!st.secret?'The Resend key and the webhook’s signing secret are not set.':!st.key?'The Resend key (full access) is not set.':'The webhook’s signing secret is not set, and Resend has no enabled webhook for /hooks/mail-in that this key can read.'} The owner sets it up once (docs/mail.md, Support inbox); until then, email to these addresses does not reach the game. Replies from here are sent either way.</p>`}
+    ${(st.blocked||[]).length?`<details><summary>Blocked senders (${st.blocked.length})</summary><ul class="admi-blk">${st.blocked.map(b=>`<li>${esc(b.e)} · blocked ${esc(rel(b.t))} <button type="button" class="linkish" data-act="admi-unblock" data-e="${esc(b.e)}">Unblock</button></li>`).join('')}</ul></details>`:''}
+  </div>`;
+}
+function admiHead(t){
+  const due=t.box==='privacy'&&t.st==='open'&&t.due,late=due&&Date.now()>t.due;
+  return `<p class="adm-rep-h"><span class="chip${t.box==='privacy'?' admi-priv':''}">${t.box==='privacy'?'Privacy request':'Support'}</span>${due?` <span class="chip${late?' admi-late':''}" title="The privacy notice promises an answer within 20 business days">${late?'Overdue since':'Answer by'} ${esc(admiDate(t.due))}</span>`:''}${t.sp?' <span class="chip admi-sp" title="The sender’s domain did not vouch for this email (SPF, DKIM, DMARC): it may be forged or spam">Suspect</span>':''}${t.prev?' <span class="chip" title="An answer to a ticket that was closed too long ago, or full">Follow-up</span>':''}
+    <b class="admi-subj">${esc(t.subj||'(no subject)')}</b>
+    <span class="admi-from">From ${t.name?esc(t.name)+' ':''}&lt;${esc(t.email)}&gt;${t.pu?` · the player of <button type="button" class="linkish" data-act="admin-inspect" data-id="${esc(t.pu)}">${esc(t.pn||'a nation')}</button>`:''} · to ${esc(SUP_BOX[t.box])}${t.ref?` · #${esc(t.ref)}`:''}</span></p>`;
+}
+function admiLine(t){
+  const last=t.msgs[t.msgs.length-1],n=t.msgs.length;
+  return `<p class="hint admh-when">Received ${esc(rel(t.t))} · ${n} ${n===1?'message':'messages'}${n>1?` · last from ${last.a==='p'?'the sender':'the team'} ${esc(rel(last.t))}`:''}${t.st==='closed'&&t.ct?` · closed ${esc(rel(t.ct))}`:''}</p>`;
+}
+function admiOpen(t){
+  const id=esc(t.id),busy=ADMI.busyId===t.id,dis=busy?' disabled':'',dr=ADMI.dr[t.id]||'';
+  return `<li class="adm-rep admh-t admi-t" id="admi-t-${id}">${admiHead(t)}
+    ${admiLine(t)}
+    ${supThread(t,'s',0,6)}
+    <label class="admh-lbl" for="admi-r-${id}">Your reply, emailed to ${esc(t.email)} from ${esc(SUP_BOX[t.box])}</label>
+    <textarea class="input admi-in" id="admi-r-${id}" data-id="${id}" rows="5" maxlength="4000"${dis}>${esc(dr)}</textarea>
+    <div class="row"><button class="btn small" data-act="admi-reply" data-id="${id}"${dis}>${busy?'Sending…':'Send reply'}</button><button class="btn ghost small" data-act="admi-answer" data-id="${id}"${dis}>Send and close</button><button class="btn ghost small" data-act="admi-close" data-id="${id}"${dis}>Close without reply</button><button class="btn ghost small adm-danger" data-act="admi-del" data-id="${id}"${dis}>Delete</button></div>
+    <p class="hint admh-keys">Ctrl+Enter sends the reply and keeps the ticket open. The email is signed “The Edictum team”, quotes their last message, and carries #${esc(t.ref||'…')} in the subject, so their answer finds this ticket.</p>
+    ${ADMI.ask===t.id?`<div class="adm-ask"><p>Delete this email for good? Meant for spam. Nothing is sent to the sender.</p><div class="row"><button class="btn danger small" data-act="admi-del-yes" data-id="${id}">Delete</button><button class="btn danger small" data-act="admi-block-yes" data-id="${id}">Delete and block ${esc(t.email)}</button><button class="btn ghost small" data-act="admi-ask-no">Cancel</button></div></div>`:''}</li>`;
+}
+function admiClosed(t){
+  const id=esc(t.id),busy=ADMI.busyId===t.id,n=t.msgs.length;
+  return `<li class="adm-rep admh-t admi-t" id="admi-t-${id}">${admiHead(t)}${admiLine(t)}
+    <details class="sup-more"><summary>The conversation (${n} ${n===1?'message':'messages'})${t.msgs.some(x=>x.a==='s')?'':' · no written reply'}</summary>${supThread(t,'s',0,0)}</details>
+    <div class="row"><button class="btn ghost small" data-act="admi-reopen" data-id="${id}"${busy?' disabled':''}>${busy?'Reopening…':'Reopen'}</button></div></li>`;
+}
+function adminInboxView(){
+  const now0=Date.now();if(now0-ADMH.seen>1e4)admhLoad();ADMH.seen=now0;
+  if(!ADMI.st&&!ADMI.stBusy)setTimeout(admiStLoad,0);
+  const d=ADMH.d,L=(d&&d.mail)||[],tab=ADMI.tab,f=t=>tab==='all'||t.box===tab;
+  const need=L.filter(t=>t.st==='open'&&t.w!=='p'&&f(t)).sort((a,b)=>(a.box==='privacy'&&a.due?a.due:Infinity)-(b.box==='privacy'&&b.due?b.due:Infinity)||a.lt-b.lt);
+  const wait=L.filter(t=>t.st==='open'&&t.w==='p'&&f(t)).sort((a,b)=>b.lt-a.lt);
+  const done=L.filter(t=>t.st==='closed'&&f(t)).sort((a,b)=>b.ct-a.ct).slice(0,30);
+  const cnt=k=>L.filter(t=>t.st==='open'&&t.w!=='p'&&(k==='all'||t.box===k)).length;
+  const tb=(k,l)=>`<button type="button" class="btn ghost small" data-act="admi-tab" data-v="${k}" aria-pressed="${tab===k}">${l}${cnt(k)?` <span class="chip">${cnt(k)}</span>`:''}</button>`;
+  return admShell('admin-inbox',`
+    <p class="eyebrow">Admin portal</p><h1 class="display">Inbox</h1>
+    <p class="lede">Email to <b>${SUP_BOX.support}</b> and <b>${SUP_BOX.privacy}</b>. Each new email opens a ticket here. <b>Send reply</b> emails your answer to the sender, from the address they wrote to, and keeps the ticket open; their answer by email joins the same ticket. <b>Send and close</b> ends it. Tickets players create in the game are under <a href="#admin-help" data-act="adm-tab" data-v="admin-help">Help queries</a>. <button type="button" class="linkish" data-act="admi-refresh"${ADMH.busy?' disabled':''}>${ADMH.busy?'Loading…':'Load again'}</button></p>
+    ${admiStatus()}
+    ${ADMH.err?`<p class="err">${esc(ADMH.err)}</p>`:''}
+    ${ADMI.act?`<p class="hint" role="status">${esc(ADMI.act)}</p>`:''}
+    <div class="admi-tabs" role="group" aria-label="Which address">${tb('all','Both addresses')}${tb('support','support@')}${tb('privacy','privacy@')}</div>
+    ${!d?`<p class="hint">${ADMH.busy?'Loading the inbox…':''}</p>`:`
+    <h2 class="h2">To answer${need.length?` <span class="chip">${need.length}</span>`:''}</h2>
+    ${!need.length?'<p class="hint">Nothing waiting. A new email, or an answer to one of your replies, appears here. Privacy requests come first, the soonest due on top.</p>':`<ul class="adm-reps">${need.map(admiOpen).join('')}</ul>`}
+    <h2 class="h2">Waiting for the sender${wait.length?` <span class="chip">${wait.length}</span>`:''}</h2>
+    ${!wait.length?'<p class="hint">None. Emails you have replied to without closing wait here until the sender answers.</p>':`<ul class="adm-reps">${wait.map(admiOpen).join('')}</ul>`}
+    <h2 class="h2">Recently closed</h2>
+    ${!done.length?'<p class="hint">None yet.</p>':`<ul class="adm-reps">${done.map(admiClosed).join('')}</ul>`}
+    <p class="hint">Closed tickets are deleted 90 days after they were closed. An answer by email within 14 days of closing opens the ticket again; a later one starts a new ticket that names the old one.</p>`}
+  `);
+}
+async function admiAct(a,id){
+  const api=await supApi();if(!api||ADMI.busyId)return;
+  const box=document.getElementById('admi-r-'+id);if(box)ADMI.dr[id]=box.value;
+  ADMI.ask=null;
+  const r=(ADMI.dr[id]||'').trim(),t=((ADMH.d&&ADMH.d.mail)||[]).find(x=>x.id===id),to=t?t.email:'the sender';
+  if(a==='admi-del'){ADMI.ask=id;ADMI.act='';render();return;}
+  if((a==='admi-reply'||a==='admi-answer')&&!r){ADMI.act='Write a reply first, or close the ticket without one.';render();const b=document.getElementById('admi-r-'+id);if(b)b.focus();return;}
+  ADMI.busyId=id;render();
+  try{
+    if(a==='admi-reply'){await api.answer(id,r,true);delete ADMI.dr[id];ADMI.act=`Your reply was emailed to ${to}. The ticket stays open, waiting for their answer.`;}
+    else if(a==='admi-answer'){await api.answer(id,r);delete ADMI.dr[id];ADMI.act=`Your reply was emailed to ${to}, and the ticket closed.`;}
+    else if(a==='admi-close'){await api.answer(id,'');delete ADMI.dr[id];ADMI.act='The ticket was closed without a reply. Nothing was emailed.';}
+    else if(a==='admi-reopen'){await api.reopen(id);ADMI.act='The ticket is open again, under To answer.';}
+    else if(a==='admi-del-yes'||a==='admi-block-yes'){const bl=a==='admi-block-yes';await api.remove(id,bl);delete ADMI.dr[id];ADMI.act=bl?`The email was deleted, and later mail from ${to} will not be filed.`:'The email was deleted.';if(bl)ADMI.st=null;}
+  }catch(e){ADMI.act='That did not work: '+((e&&e.message)||(e&&e.code)||'unknown error');}
+  ADMI.busyId='';admhLoad();render();
+}
+async function admiAtt(id,eid){
+  const api=await supApi();if(!api||!eid||ADMI.att[eid]==='busy')return;
+  ADMI.att[eid]='busy';render();
+  try{const r=await api.attachments(id,eid);ADMI.att[eid]=(r&&r.files)||[];setTimeout(()=>{delete ADMI.att[eid];},50*60000);}   // Resend's links last an hour
+  catch(e){ADMI.att[eid]=((e&&e.message)||'The links could not be fetched.')+'.';}
+  render();
+}
+async function admiUnblock(e){
+  const api=await supApi();if(!api||!e)return;
+  try{await api.unblock(e);ADMI.act=`${e} can write to support again.`;}catch(x){ADMI.act='That did not work: '+((x&&x.message)||'unknown error');}
+  ADMI.st=null;render();
+}
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('admi-in')&&t.dataset.id)ADMI.dr[t.dataset.id]=t.value;});
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('admh-em')&&t.dataset.id)ADMH.em[t.dataset.id]=t.checked;});
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||!(e.ctrlKey||e.metaKey))return;const t=e.target;
+  if(t&&t.classList&&t.classList.contains('admi-in')&&t.dataset.id&&S.isOwner){e.preventDefault();admiAct('admi-reply',t.dataset.id);}
+});
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,id=el.dataset.id;
+  if(a==='admi-tab'){ADMI.tab=['all','support','privacy'].includes(el.dataset.v)?el.dataset.v:'all';render();return;}
+  if(a==='admi-refresh'){ADMI.st=null;admhLoad();render();return;}
+  if(a==='admi-ask-no'){ADMI.ask=null;render();return;}
+  if(a==='admi-att'){if(S.isOwner)admiAtt(id,el.dataset.eid);return;}
+  if(a==='admi-unblock'){if(S.isOwner)admiUnblock(el.dataset.e);return;}
+  if(/^admi-(reply|answer|close|reopen|del|del-yes|block-yes)$/.test(a)){if(S.isOwner)admiAct(a,id);return;}
 });
 
 /* ───────── the passport ─────────
@@ -82504,7 +82786,7 @@ achDef('odd','odd-stk365','x','Unbroken','Keep up a presence streak of 365 days.
 
 /* ───────── first steps: easy Bronze achievements that walk a new player through the game ─────────
    Pages count the first time the player opens them (tally view:<page>, one save each, then never again). */
-const FS_SKIP=new Set(['visit','admin','admin-help','admin-stats','admin-shop','admin-online','admin-alliances']);
+const FS_SKIP=new Set(['visit','admin','admin-help','admin-inbox','admin-stats','admin-shop','admin-online','admin-alliances']);
 /* the first visit to a page is remembered here and written with the nation's next ordinary save (a save of its own would
    redraw the page just as it opens, and wipe what the player starts typing) */
 const FS_PEND=new Set();
@@ -82806,7 +83088,7 @@ function sbBudget(x,A){
     const reach=c=>Array.isArray(c.done)&&c.done.includes('cannery')?CAN_FOOD*(c.ug&&c.ug.cannery?CX_LV[c.ug.cannery]:1)*(c.mk||1):0,rAll=ag.can||0;
     const mine=CS.all.filter(c=>c.hi===i&&c.active).map(c=>{const nc=(n.cities||[]).find(q=>q.c===c.c),o={...(c.buildOutput||{})},k=cg>0&&rAll>0?reach(c)/rAll:0;if(k>0)o.goods=(o.goods||0)+cg*k;const sum=RES.reduce((s,r)=>s+(o[r]||0),0);return {nm:nc?cityLabel(n,nc):landName(c.c),sum,o,b:(c.done||[]).length};}).sort((p,q)=>q.sum-p.sum);
     cities=mine.length?`<ol class="sb-cities">${mine.map(c=>`<li><b>${esc(c.nm)}</b><span class="hint">${c.b} ${c.b===1?'building':'buildings'}</span><span>${c.sum>0?esc(RES.filter(r=>c.o[r]>0.05).map(r=>fmtAmt(c.o[r])+' '+resName(r)).join(', '))+' a day':'Nothing from buildings yet'}</span></li>`).join('')}</ol>`:'<p class="hint">No cities yet.</p>';}
-  return `<div class="st-grid">${stCard('The money',`<div class="st-tiles sb-money"><div class="fig"><span class="lbl">Output a year</span><span class="fig-v st-v">${esc(fmtBig(g))}</span><span class="fig-s">${esc(cur)}</span></div><div class="fig"><span class="lbl">Taken in tax</span><span class="fig-v st-v">${Math.round((n.s&&n.s.tax)||0)}%</span><span class="fig-s">${esc(fmtBig(spend))} ${esc(cur)}</span></div></div>
+  return `<div class="st-grid">${stCard('The money',`<div class="st-tiles sb-money"><div class="fig"><span class="lbl">Output a year</span><span class="fig-v st-v">${esc(fmtBig(g))}</span><span class="fig-s">${esc(cur)}</span></div><div class="fig"><span class="lbl">Taken in tax</span><span class="fig-v st-v">${Math.round((n.s&&n.s.tax)||0)}%</span><span class="fig-s">${esc(fmtBig(spend))} ${esc(cur)}</span></div></div>${x.id===myId()&&!OBS?`<p class="hint">${txGo('What your income tax does, and how to bring it down')}</p>`:''}
       <p class="sb-sub">Where it goes</p>${hbars(b.map(q=>[q.name,q.pct/max*100,fmtBig(spend*q.pct/100)+' · '+pctS(q.pct)]))}`,true)}
     ${stCard('Resources, in and out',res||'<p class="hint">This nation is not on the map yet.</p>',true)}
     ${stCard('Cities by what their buildings make',cities||'<p class="hint">This nation is not on the map yet.</p>')}
@@ -89842,7 +90124,7 @@ function crsSign(n,x,now){
   n.inbox=n.inbox.filter(y=>!(y.id===x.id&&y.at===x.at));
   const is=ISSUE_BY_ID[x.id];if(!is)return null;
   const o=crsCabOpt(is),opt=is.o[o],t=Math.min(now,crsDeadline(n,x)),fx=fill(opt.fx,n,x),cat=classify(n.s);
-  n.pop=popNow(n,now);n.popAt=now;applyEffects(n,opt.e);
+  n.pop=popNow(n,now);n.popAt=now;const tx0=typeof txStart==='function'?txStart(n):0;applyEffects(n,opt.e);if(typeof txTake==='function')txTake(n,t,'c',tx0,x.id);
   n.answered.push({id:x.id,o,t,fx,c:1});n.answered=n.answered.slice(-80);markSeen(n,x.id);
   const cat2=classify(n.s);if(cat2!==cat&&Array.isArray(n.log)){n.log.unshift({t,k:'cat',a:cat,b:cat2});n.log=n.log.slice(0,60);}
   n.crl=[{id:x.id,at:x.at,t,o}].concat(Array.isArray(n.crl)?n.crl:[]).slice(0,6);
@@ -101662,6 +101944,8 @@ function edwForecast(R,n){
     const hr=unHappyRate(n,Number.isFinite(J.c)&&K?J.c:J.b)*30;if(Math.abs(hr)>=0.1)L.push(`At that level, unemployment ${hr>0?'lifts':'lowers'} Happiness by about ${Math.abs(hr).toFixed(1)} a month.`);
   }
   if(R.after&&R.before&&R.after.tax-R.before.tax>=0.5)L.push(`Income tax eases back toward ${DRIFT_TO.tax}% over the coming weeks.`);
+  if(R.tx){const tc=R.tx;if(tc.f>=0.05)L.push(`Funded without new taxes: income tax stayed where it was instead of rising ${fmt1(tc.f)} points, and public debt rose instead.`);
+    if(tc.t>=0.05)L.push(`Your Treasury kept ${fmt1(tc.t)} points of this tax rise out.`);if(tc.c>=0.05)L.push(`Your tax ceiling kept ${fmt1(tc.c)} points of it out.`);}
   if(!L.length)return '';
   const who=optWho(fill(opt.t,n,R.ctx));
   return `<section class="edw-fc" aria-label="What to expect"><p class="edw-fc-h">${who?`<b>${esc(cap1(who))}</b> expects:`:'Your advisers expect:'}</p><ul>${L.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></section>`;
@@ -118297,6 +118581,423 @@ for(const [k,v] of Object.entries({'Meaning':'Signification','What the flag mean
   'Made to fit where people share them. The wallpaper and the banner carry edictumgame.com small in a corner.':'Faits pour les endroits où l’on partage. Le fond d’écran et la bannière portent edictumgame.com en petit dans un coin.',
   'Flags':'Drapeaux','Bestiary Pack':'Pack Bestiaire'}))if(!(k in FR_UI))FR_UI[k]=v;
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.FG5={FG5_ART,FG5_NAMES,FG5_FREE,FG5_ACH,FG5_SHOP,fgVariantSVG,fgMeanParts,fgMeanList,fgMeanHero,fsSizeCanvas,fsZip,fsShareSize,fvImg,fvAtWar,fvOn,FV_T,emblems:()=>({...EMBLEMS}),drawEmb:id=>czEmblemSVG(id,50,50,40,'#000'),lostEmblems:()=>Object.getOwnPropertyNames(UNLOCKS).filter(id=>UNLOCKS[id]&&UNLOCKS[id].k==='emblem'&&!EMBLEMS[id]),unlock:id=>UNLOCKS[id]||null,ach:id=>{const A=ACH_BY_ID[id];return A?{u:A.u,n:A.n}:null;},achBy:u=>{const A=ACH_BY_U[u];return A?A.id:null;},blazon:k=>CZ_CHB[k],charge:(k,c,d,fl)=>czCharge(k,c||'#e8b730',d||'#5a3a00',fl),shopIds:()=>SHOP_IDS.beastpack.slice(),shopBeastPack:()=>shopBeastPack(S.nation),fgOpt};}catch(e){}
+/* ───────── income tax, round two (29 November 2026) ─────────
+   A player asked how income tax could stand at 80% with the nation still standing, and said the decree was too small and
+   too slow to keep up. Edicts raise tax about seven times as often as they cut it, and tax on its own touches only growth
+   (above 50%) and migration (above 45%). The owner picked: 1 a card of what tax does, 2 a gauge, 3 a ledger of where it
+   came from, 4 a tax mark on edict motions, 7 links and a Help section, 8 notices at the lines, 9 bigger cuts at high
+   rates, 10 cuts more often than rises, 11 a tax ceiling, 12 "fund it without new taxes", 13 a spending cut, 16 the
+   Finance Minister, 17 the Treasury, 18 a tax revolt crisis above 70%, 19 faster easing above 50%, 23 a faster mandate
+   between 20% and 45%.
+   - The decree (gvTaxPlan): a cut takes 3 points below 40%, 5 from 40% to 60% and 8 above (txCutSize), one more with a
+     Finance Minister of skill 4 or more (txFin); one cut every 3 days, as often as the mandate allows while tax is above
+     50%; a rise 3 points, once a week. The clocks: n.txk {c cut, r rise, s spending cut} (n.txd stays as before).
+   - A spending cut (txSpendPlan): up to 5 points of the budget from one department (as the emergency budget moves), and income tax falls by the same
+     part, so every other department keeps its money. Its own score moves by one, as the emergency budget's does.
+   - The ceiling (n.txc {v,t}): from 20% to 75%, 3 mandate, changed once a week, lifted any time. Edicts, crises and
+     briefings cannot take tax past it, and easing back toward 35% from below stops there (txDriftAt). It does not cut.
+   - Tax rises on a player's record go through txRiseOf (applyEffects): the Treasury keeps 30% of each out (40% at gold,
+     50% as the Exchequer, 60% at gold II), then the ceiling the rest past it. What they kept out goes in the ledger.
+   - "Fund it without new taxes" on a motion that raises tax: 1 mandate, the rise stays out, and public debt rises (n.txb).
+   - The ledger (n.txl): [t, kind, points, id, rate after, {c,t,f} kept out], the last 30 days and 80 lines. Easing back
+     and anything unlisted is what is left between the lines (txLedger).
+   - Notices (n.txn, the band the last one was for): crossing 45%, 50% or 70% either way, with half a point of slack down.
+   All private (NX keys txl, txc, txk, txb, txn). ── */
+const TX_GROW=50,TX_MIG=45,TX_FUND=20,TX_REVOLT=70,TX_SWEET=[20,45],TX_SWEET_MD=1.25,TX_LINES=[45,50,70];
+const TX_CUT_GAP=3*DAY,TX_CAP_GAP=7*DAY,TX_CAP_MIN=20,TX_CAP_MAX=75,TX_S_PTS=5,TX_FREE_DEBT=4,TX_LEDGER_DAYS=30,TX_LEDGER_MAX=80,TX_REVOLT_DAYS=10;
+const TX_TRS='treasury',TX_TRS_F=[0.3,0.5],TX_TRS_UG=0.02;
+/* what applyEffects kept out of the last rises: txStart clears it and gives the rate before, txTake reads it into the
+   ledger after (with f, a rise funded without new taxes) and gives what was kept out */
+var TXS={c:0,t:0};
+function txStart(n){TXS.c=0;TXS.t=0;return +(n&&n.s&&n.s.tax)||0;}
+function txTake(n,now,k,tx0,id,f){const x={c:TXS.c,t:TXS.t,f:f||0};TXS.c=0;TXS.t=0;txNote(n,now,k,(+n.s.tax||0)-tx0,id,x);return x;}
+
+/* ── the rate and how it eases back ── */
+/* the rate after dt days of easing back toward DRIFT_TO.tax: 1.5% of the gap a day, 3% while above 50% */
+function txDriftCalc(t,dt){
+  const T=DRIFT_TO.tax,H=50,qf=0.97,qs=0.985;if(!(dt>0)||!isFinite(t))return t;
+  if(t>H&&H>T){const need=Math.log((H-T)/(t-T))/Math.log(qf);if(dt<=need)return T+(t-T)*Math.pow(qf,dt);t=H;dt-=need;}
+  return t+(T-t)*(1-Math.pow(qs,dt));
+}
+/* … never up past the nation's ceiling: easing back toward 35% from below stops there */
+function txDriftAt(n,t,dt){const r=txDriftCalc(t,dt),c=txCapOf(n);return c!=null&&r>t&&r>c?Math.max(t,c):r;}
+function txCapOf(n){const c=n&&n.txc;return c&&typeof c.v==='number'&&c.v>=TX_CAP_MIN&&c.v<=TX_CAP_MAX?c.v:null;}
+function txCapWait(n,now){const c=n&&n.txc;return c&&typeof c.v==='number'&&typeof c.t==='number'?Math.max(0,c.t+TX_CAP_GAP-now):0;}
+function txSweet(n){const t=+(n&&n.s&&n.s.tax);return t>=TX_SWEET[0]&&t<=TX_SWEET[1];}
+const txGovSize=t=>t>62?'enormous':t>44?'large':t>24?'moderately sized':t>=6?'lean':'skeletal';
+
+/* ── what keeps a rise out: the Treasury, the ceiling ── */
+/* the best finished Treasury in the cities the nation holds: {f part of a rise kept out, l tier, u upgrades, ln line} */
+function txTreasury(n,now){
+  const o={f:0,l:0,u:0,ln:''};if(!n||n.npc||typeof cityList!=='function')return o;now=now||Date.now();
+  let T=null,i;if(S.nation&&(n===S.nation||n.founded===S.nation.founded&&n.seed===S.nation.seed))try{T=territory();i=T.byId[myId()];}catch(e){T=null;}
+  try{for(const c of cityList(n))for(const b of c.b||[]){
+    if(!b||b.k!==TX_TRS||!(b.d<=now))continue;if(T&&(i===undefined||T.owner[c.c]!==i))continue;
+    const t=cxTier(b,now),l=t.t>=2?2:1,u=cxUps(b,now),f=TX_TRS_F[l-1]+TX_TRS_UG*u;
+    if(f>o.f){o.f=f;o.l=l;o.u=u;o.ln=l>=2?bTierLineKey(TX_TRS,2,t.ln):'';}}}catch(e){}
+  return o;
+}
+/* a tax rise of v (an edict's own number) as applyEffects makes it: scaled by 0.6 and eased near the top, then the
+   Treasury's part and anything past the ceiling kept out. dry: only work it out */
+function txRiseRaw(cur,v){return v*0.6*Math.min(1.3,(100-cur)/45);}
+function txRiseOf(n,v,dry){
+  const cur=+n.s.tax||0,r0=Math.max(0,txRiseRaw(cur,v)),tr=txTreasury(n).f,r1=r0*(1-tr),c=txCapOf(n),r2=c==null?r1:Math.min(r1,Math.max(0,c-cur));
+  if(!dry){TXS.t+=r0-r1;TXS.c+=r1-r2;}
+  return r2;
+}
+
+/* ── the Finance Minister and what decrees cost ── */
+function txFin(n){
+  const m=n&&!n.npc&&n.s?cabOf(n).fin:null;if(!m)return {m:null,x:0,pts:0,md:0};
+  const x=(m.sk-3)*minMult(m);return {m,x,pts:x>=1?1:0,md:m.lo>=60?1:0};
+}
+/* mandate off a tax decree (a cut, a rise, a spending cut): the Finance Minister's loyalty and the Audit Office */
+function txDisc(n){let d=0;try{d+=txFin(n).md;const t=txTreasury(n);if(t.l>=2&&t.ln==='audit')d++;}catch(e){}return d;}
+/* how far a cut goes from rate t0 */
+function txCutSize(n,t0){return (t0>60?8:t0>=40?5:3)+txFin(n).pts;}
+/* the clocks of the last decrees, from n.txk, or the old n.txd */
+function txClocks(n){
+  const k=n&&n.txk&&typeof n.txk==='object'?n.txk:{},num=v=>typeof v==='number'&&v>0?v:0,o={c:num(k.c),r:num(k.r),s:num(k.s)},d=n&&n.txd;
+  if(Array.isArray(d)&&num(d[0])){if(d[1]<0)o.c=Math.max(o.c,d[0]);if(d[1]>0)o.r=Math.max(o.r,d[0]);}
+  return o;
+}
+function txSpendWait(n,now){const k=txClocks(n);if(gvTaxNow(n,now)>TX_GROW)return 0;return k.s?Math.max(0,k.s+TX_CUT_GAP-now):0;}
+
+/* ── the ledger ── */
+function txList(n){const L=n&&n.txl;return Array.isArray(L)?L:[];}
+function txNote(n,now,k,d,id,x){
+  if(!n||n.npc||!n.s)return;
+  const stop=!!x&&['c','t','f'].some(q=>x[q]>=0.005);if(!(Math.abs(d)>=0.005)&&!stop)return;
+  const e=[now,k,Math.round(d*100)/100,String(id||'').slice(0,40),Math.round((+n.s.tax||0)*100)/100];
+  if(stop){const o={};for(const q of ['c','t','f'])if(x[q]>=0.005)o[q]=Math.round(x[q]*100)/100;e.push(o);}
+  n.txl=txList(n).filter(r=>r[0]>now-TX_LEDGER_DAYS*DAY).concat([e]).slice(-TX_LEDGER_MAX);
+}
+/* the last 30 days: where the rate stood at the first line, each kind's points, what was kept out, and what easing back
+   and anything unlisted did between the lines (other) */
+function txLedger(n,now){
+  const L=txList(n).filter(r=>r[0]>now-TX_LEDGER_DAYS*DAY),cur=gvTaxNow(n,now),src={},stop={c:0,t:0,f:0},by=new Map();
+  if(!L.length)return {L,cur,src,stop,other:0,from:null,t0:null,top:[]};
+  let other=0,prev=null;
+  for(const r of L){const before=r[4]-r[2];if(prev!=null)other+=before-prev;prev=r[4];
+    const s=src[r[1]]||(src[r[1]]={d:0,n:0});s.d+=r[2];if(Math.abs(r[2])>=0.005)s.n++;
+    if(r[5])for(const q of ['c','t','f'])stop[q]+=+r[5][q]||0;
+    if((r[1]==='e'||r[1]==='c'||r[1]==='b')&&r[3]){const key=r[1]+':'+r[3],g=by.get(key)||{k:r[1],id:r[3],d:0,n:0};g.d+=r[2];g.n++;by.set(key,g);}}
+  other+=cur-prev;
+  const top=[...by.values()].filter(g=>Math.abs(g.d)>=0.05).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,6);
+  return {L,cur,src,stop,other,from:L[0][4]-L[0][2],t0:L[0][0],top};
+}
+
+/* ── fund it without new taxes: public debt instead ── */
+function txDebt(n,now){const b=n&&n.txb;if(!Array.isArray(b)||!(b[0]>0))return 0;return b[0]*Math.pow(0.985,Math.max(0,(now||Date.now())-b[1])/DAY);}
+function txBorrow(n,r,now){n.txb=[Math.round(Math.min(200,txDebt(n,now)+r*TX_FREE_DEBT)*100)/100,now];}
+function txFreeOn(id,o){const f=S.txFree;return !!f&&f.id===id&&Array.isArray(f.o)&&f.o.includes(o);}
+
+/* ── the spending cut ── */
+function txSpendPlan(n,k,now){
+  if(!n||!BUDGET.some(b=>b[0]===k))return null;
+  const base=Object.assign({},n.budget);normBudget(base);
+  const tot=BUDGET.reduce((a,[q])=>a+(base[q]||0),0)||1,share=(base[k]||0)/tot*100,t0=gvTaxNow(n,now);
+  if(share<GV_SHIFT_MIN)return {none:true,k,share,t0};
+  if(t0-GV_TAX_LO<GV_SHIFT_MIN)return {floor:true,k,share,t0};
+  let pts=Math.min(TX_S_PTS,share);
+  if(t0*(1-pts/100)<GV_TAX_LO)pts=Math.max(0,(1-GV_TAX_LO/t0)*100);
+  if(pts<GV_SHIFT_MIN)return {floor:true,k,share,t0};
+  const b=Object.assign({},base);b[k]=Math.max(0,Math.round(((b[k]||0)-tot*pts/100)*1000)/1000);normBudget(b);
+  const t2=BUDGET.reduce((a,[q])=>a+(b[q]||0),0)||1,t1=Math.round(t0*(1-pts/100)*1000)/1000,e={},st=GV_BUD_STAT[k];
+  if(st)e[st[0]]=-st[1];
+  const trim=BUDGET.filter(([q])=>q!==k&&(b[q]||0)<(base[q]||0)-1e-6).map(([q])=>q);
+  return {k,b,t0,t1,pts:Math.round(pts*10)/10,part:pts<TX_S_PTS-1e-6,shareA:share,shareB:(b[k]||0)/t2*100,e,trim};
+}
+function gvTxs(k){
+  const now=Date.now(),n0=S.nation;if(!n0)return;S.gvTxsFx=null;
+  const p=txSpendPlan(n0,k,now);
+  if(!p){S.gvTxsMsg='Choose a department.';render();return;}
+  if(p.none){S.gvTxsMsg=`${gvBudName(k)} has no spending to cut. Nothing changes and no mandate is spent.`;render();return;}
+  if(p.floor){S.gvTxsMsg=`Income tax is at ${GV_TAX_LO}% or less: a decree can cut it no further. Nothing changes and no mandate is spent.`;render();return;}
+  const w=txSpendWait(n0,now);if(w>0){S.gvTxsMsg=`One spending cut every 3 days while income tax is ${TX_GROW}% or less: the next in ${fmtWait(w)}.`;render();return;}
+  if(!mdOk(n0,'txs',now)){S.gvTxsMsg=mdShort(n0,'txs',now);render();return;}
+  const n=clone(n0);driftTick(n,now);gvDecree(n);mdSpend(n,'txs',now);n.budget=p.b;n.s.tax=p.t1;applyEffects(n,p.e);n.txk=Object.assign(txClocks(n0),{s:now});
+  txNote(n,now,'s',p.t1-p.t0,k);
+  n.log=[{t:now,k:'tax',a:'scut',b:String(Math.round(p.t1*10)/10),fx:p.pts+'|'+k}].concat(n.log||[]).slice(0,60);
+  GV_SRC='d';commit(n);
+  S.gvTxsMsg=`By decree, ${gvBudName(k)} gives up ${p.pts} points of the budget${p.part?', all it had':''}, and income tax falls from ${pctS(p.t0)} to ${pctS(p.t1)}. The other departments keep what they had.`;S.gvTxsFx=p.e;
+  render();toast(`${gvBudName(k)} spending cut: income tax now ${pctS(p.t1)}.`);
+}
+
+/* ── the ceiling ── */
+function gvTxCap(v){
+  const now=Date.now(),n0=S.nation;if(!n0)return;const c0=txCapOf(n0);
+  if(!v){if(c0==null)return;const n=clone(n0);n.txc={t:n0.txc.t};n.log=[{t:now,k:'tax',a:'uncap',b:String(c0)}].concat(n.log||[]).slice(0,60);commit(n);
+    S.gvTxcMsg=`The ${c0}% ceiling is lifted. Edicts may raise income tax again.`;render();toast('Tax ceiling lifted.');return;}
+  v=Math.round(clamp(+v||0,TX_CAP_MIN,TX_CAP_MAX)/5)*5;
+  if(c0===v){S.gvTxcMsg=`The ceiling is already ${v}%.`;render();return;}
+  const w=txCapWait(n0,now);if(w>0){S.gvTxcMsg=`The ceiling can be changed once a week: the next change in ${fmtWait(w)}. Lifting it is free, at any time.`;render();return;}
+  if(!mdOk(n0,'txc',now)){S.gvTxcMsg=mdShort(n0,'txc',now);render();return;}
+  const n=clone(n0);gvDecree(n);mdSpend(n,'txc',now);n.txc={v,t:now};
+  n.log=[{t:now,k:'tax',a:'cap',b:String(v)}].concat(n.log||[]).slice(0,60);GV_SRC='d';commit(n);
+  const t=gvTaxNow(S.nation,now);
+  S.gvTxcMsg=`Income tax may not rise above ${v}% now.${t>v?` It stands at ${pctS(t)}: the ceiling does not cut it, but it can only fall from here.`:''}`;
+  render();toast(`Tax ceiling set at ${v}%.`);
+}
+
+/* ── the page: the gauge, what tax does, the decrees, the ceiling, the ledger ── */
+const txGo=(label,cls)=>`<button type="button" class="${cls||'linkish small'}" data-act="go" data-v="government" data-dl="tax">${label}</button>`;
+function txGauge(n,now){
+  const t=gvTaxNow(n,now),c=txCapOf(n),pos=v=>clamp(v,0,100).toFixed(1)+'%';
+  const bands=[[0,6],[6,24],[24,44],[44,62],[62,100]].map(([a,b],i)=>`<i class="tx-gb tx-gb${i}" style="left:${a}%;width:${b-a}%"></i>`).join('');
+  const marks=[TX_FUND,DRIFT_TO.tax,TX_MIG,TX_GROW,TX_REVOLT];
+  const key=[[`${TX_SWEET[0]}–${TX_SWEET[1]}%`,'your mandate refills 25% faster','sw'],[`${TX_FUND}%`,'public services fully funded from here up',''],[`${DRIFT_TO.tax}%`,'where income tax eases back to',''],
+    [`${TX_MIG}%`,'above it, migrants are put off',''],[`${TX_GROW}%`,'above it, population growth slows, and tax eases back twice as fast',''],[`${TX_REVOLT}%`,'above it, a tax revolt can break out','']];
+  if(c!=null)key.push([`${c}%`,'your ceiling','cap']);
+  return `<div class="tx-g" role="img" aria-label="${esc(`Income tax ${pctS(t)}, on a scale from 0 to 100%`)}">
+      <div class="tx-g-bar">${bands}<i class="tx-g-sw" style="left:${TX_SWEET[0]}%;width:${TX_SWEET[1]-TX_SWEET[0]}%"></i>${marks.map(v=>`<b class="tx-g-m" style="left:${v}%"><span>${v}</span></b>`).join('')}${c!=null?`<b class="tx-g-cap" style="left:${c}%"></b>`:''}<span class="tx-g-you" style="left:${pos(t)}"><span>${Math.round(t)}%</span></span></div>
+    </div>
+    <ul class="tx-g-key">${key.map(([v,l,cl])=>`<li${cl?` class="tx-k-${cl}"`:''}><b>${esc(v)}</b> <span>${esc(l)}</span></li>`).join('')}</ul>`;
+}
+/* what income tax does at the rate it stands at: [label, state, ok|dn|warn, why] */
+function txEffects(n,now){
+  const t=gvTaxNow(n,now),N=n.name,out=[],gr=Math.max(0,t-TX_GROW)/150,mg=0.15*Math.max(0,t-TX_MIG),tr=txTreasury(n,now);
+  out.push(['Population growth',t>TX_GROW?`${Math.round(gr*100)}% slower`:'not slowed',t>TX_GROW?'dn':'ok',t>TX_GROW?`Above ${TX_GROW}%, each point of income tax slows growth a little: a third slower at 100%.`:`Only income tax above ${TX_GROW}% slows growth.`]);
+  out.push(['Migrants',t>TX_MIG?'put off':'not put off',t>TX_MIG?'dn':'ok',t>TX_MIG?`Above ${TX_MIG}%, tax counts against ${N} with people choosing where to live: at ${pctS(t)} it weighs as much as ${Math.max(1,Math.round(mg/0.18))} points of Happiness.`:`Only income tax above ${TX_MIG}% puts migrants off.`]);
+  out.push(['Public services',t>=TX_FUND?'fully funded':'underfunded',t>=TX_FUND?'ok':'dn',t>=TX_FUND?`From ${TX_FUND}% up the state can pay for everything it does. More tax gives every department more money, not better scores.`:`Below ${TX_FUND}%, Statistics count fewer doctors, police officers and teachers.`]);
+  out.push(['Mandate',txSweet(n)?'refills 25% faster':'normal refill',txSweet(n)?'ok':'',`Between ${TX_SWEET[0]}% and ${TX_SWEET[1]}%, your mandate refills 25% faster.`]);
+  out.push(['Tax-relief edicts',t>=45?'all of them can come':t>=30?'some can come':'none come',t>=30?'ok':'',`Edicts offering to cut tax come once it reaches 30%, and more of them from 45%.${t>=TX_GROW?' Above 50%, your Finance Minister also brings one a week.':''}`]);
+  out.push(['Tax revolt',t>=TX_REVOLT?'can break out':'no risk',t>=TX_REVOLT?'warn':'ok',`Above ${TX_REVOLT}%, a tax revolt can reach your desk as a crisis.`]);
+  out.push(['Treasury',tr.f>0?`tax rises ${Math.round(tr.f*100)}% smaller`:'none built',tr.f>0?'ok':'',tr.f>0?`Your ${tr.l>=2?'Exchequer':'Treasury'} keeps ${Math.round(tr.f*100)}% of every tax rise from edicts, crises and briefings out.`:'A Treasury (it needs a Market Hall) makes tax rises from edicts, crises and briefings 30% smaller.']);
+  out.push(['Happiness, approval, income and output','not affected','ok',`The state spends all it takes in: a higher rate gives your departments more to spend, and takes nothing from your people’s income, happiness or approval. That is why a nation can live with 80%.`]);
+  return out;
+}
+function txExplainSec(n,now){
+  const t=gvTaxNow(n,now),g=gdp(n,now),cur=esc(plural(n.currency)),people=Math.max(1,popNow(n,now)*1e6);
+  const rows=txEffects(n,now).map(([l,s,c,w])=>`<li class="tx-e${c?' tx-'+c:''}"><span class="tx-e-l">${esc(l)}</span><b class="tx-e-s">${esc(s)}</b><span class="tx-e-w">${esc(w)}</span></li>`).join('');
+  return `<section class="section tx-w" id="gv-txw" aria-labelledby="gv-txw-h"><h2 class="h2" id="gv-txw-h">What your income tax does</h2>
+    <p class="tx-lead">Income tax is the share of ${esc(n.name)}’s output the state takes in and spends: <b>${esc(pctS(t))}</b>, or ${esc(fmtBig(g*t/100))} ${cur} a year (${esc(fmt0(g*t/100/people))} ${cur} a citizen). The budget below decides how it is shared out; the rate decides how much there is to share. ${/^[aeiou]/.test(txGovSize(t))?'An':'A'} ${esc(txGovSize(t))} government.</p>
+    ${txGauge(n,now)}
+    <ul class="tx-es">${rows}</ul>
+    <p class="hint">Most edicts that spend on something add a point or two of tax, and far fewer take it away: motions that move tax are marked <span class="tx-mk up">Tax ▲</span> or <span class="tx-mk dn">Tax ▼</span>. On its own, tax eases back toward ${DRIFT_TO.tax}%, twice as fast above ${TX_GROW}%.</p>
+    <p class="row"><button type="button" class="linkish small" data-act="go" data-v="government" data-dl="tax:gv-txl">See where it came from</button><button type="button" class="linkish small" data-act="go" data-v="help" data-dl="sel:help:#hh-tax">More in How to play</button></p>
+  </section>`;
+}
+const TX_KIND={e:'Edicts',c:'Crises',b:'Cabinet briefings',d:'Tax decrees',s:'Spending cuts'};
+function txLedgerName(n,g){
+  if(g.k==='b'){const it=GV_BRIEF.concat(TX_BRIEF).find(x=>x.id===g.id);return it?`Briefing from the ${PF[it.pf][2]}`:'A cabinet briefing';}
+  const is=ISSUE_BY_ID[g.id];return is?fill(is.t,n,{}):'An edict';
+}
+function txLedgerSec(n,now){
+  const R=txLedger(n,now),sg=v=>{const r=Math.round(v*10)/10;return (r>0?'+':r<0?'−':'')+fmt1(Math.abs(r));};
+  const head=`<section class="section tx-l" id="gv-txl" aria-labelledby="gv-txl-h"><h2 class="h2" id="gv-txl-h">Where your income tax came from</h2>`;
+  if(!R.L.length)return head+`<p class="hint">Nothing has moved your income tax since this ledger began. Edicts, crises, briefings and decrees that change it are listed here for ${TX_LEDGER_DAYS} days.</p></section>`;
+  const rows=Object.keys(TX_KIND).filter(k=>R.src[k]&&(R.src[k].n||Math.abs(R.src[k].d)>=0.05)).map(k=>[TX_KIND[k],R.src[k].d,R.src[k].n]);
+  rows.push([`Easing back toward ${DRIFT_TO.tax}%, and everything else`,R.other,0]);
+  const max=Math.max(0.5,...rows.map(r=>Math.abs(r[1])));
+  const kept=[[R.stop.c,'kept out by your ceiling'],[R.stop.t,'kept out by your Treasury'],[R.stop.f,'kept out by funding edicts without new taxes']].filter(x=>x[0]>=0.05);
+  return head+`<p class="tx-l-sum">Since ${esc(fmtDate(R.t0))}: <b>${esc(pctS(R.from))}</b> → <b>${esc(pctS(R.cur))}</b>, ${esc(sg(R.cur-R.from))} points.</p>
+    <ul class="tx-lr">${rows.map(([l,d,c])=>`<li><span class="tx-lr-l">${esc(l)}${c?` <small>(${c})</small>`:''}</span><span class="tx-lr-b" aria-hidden="true"><i class="${d>0?'up':'dn'}" style="width:${(Math.abs(d)/max*100).toFixed(1)}%"></i></span><b class="tx-lr-v ${d>0.004?'up':d<-0.004?'dn':''}">${esc(sg(d))}</b></li>`).join('')}</ul>
+    ${kept.length?`<p class="tx-kept">${kept.map(([v,l])=>`<span>${esc(fmt1(v))} points ${esc(l)}</span>`).join('')}</p>`:''}
+    ${R.top.length?`<h3 class="gv-th">The largest</h3><ul class="tx-top">${R.top.map(g=>`<li><span>${esc(txLedgerName(n,g))}${g.n>1?` <small>×${g.n}</small>`:''}</span><b class="${g.d>0?'up':'dn'}">${esc(sg(g.d))}</b></li>`).join('')}</ul>`:''}
+    <p class="hint">The last ${TX_LEDGER_DAYS} days, up to ${TX_LEDGER_MAX} changes. Tax rises go up on the rate, cuts down; the rest is the rate easing back toward ${DRIFT_TO.tax}% between them, and anything else that moved it.</p>
+  </section>`;
+}
+function txFinLine(n){
+  const f=txFin(n),m=f.m;if(!m)return '';
+  const bits=[f.pts?'tax cuts by decree go 1 point further':'',f.md?'tax decrees cost 1 mandate less':''].filter(Boolean);
+  return `<p class="tx-fin">Finance Minister <b>${esc(m.nm)}</b> (skill ${m.sk} of 5, loyalty ${m.lo}): ${bits.length?esc(list(bits))+'.':'no help with tax decrees.'} <span class="hint">A Finance Minister with skill 4 or more makes cuts go 1 point further; with loyalty 60 or more, tax decrees cost 1 mandate less.</span></p>`;
+}
+function txSpendSec(n,now){
+  const b=budgetSorted(n),k=BUDGET.some(x=>x[0]===S.gvTxsK)?S.gvTxsK:b[0].k;S.gvTxsK=k;
+  const p=txSpendPlan(n,k,now),c=mdCost(n,'txs'),ok=mdOk(n,'txs',now),w=txSpendWait(n,now);
+  const opts=BUDGET.slice().sort((p1,q)=>p1[1].localeCompare(q[1])).map(([q,l])=>`<option value="${q}"${q===k?' selected':''}>${esc(l)}</option>`).join('');
+  const pv=!p?'':p.none?`${gvBudName(k)} has no spending to cut.`:p.floor?`Income tax is at ${GV_TAX_LO}% or less: a decree can cut it no further.`
+    :`${gvBudName(k)} ${pctS(p.shareA)} → ${pctS(p.shareB)} of the budget; income tax ${pctS(p.t0)} → ${pctS(p.t1)}.${p.part?` It has only ${p.pts} points to give.`:''}${Object.keys(p.e).length?' '+gvFxText(p.e)+'.':''}${p.trim.length?` ${list(p.trim.map(gvBudName))} is trimmed to keep within its cap.`:''}`;
+  return `<section class="section tx-s" id="gv-txs" aria-labelledby="gv-txs-h"><h2 class="h2" id="gv-txs-h">Spending cut</h2>
+    <p class="hint">Take up to ${TX_S_PTS} points of the budget from one department, and income tax falls by the same part, so every other department keeps its money. It costs ${c} mandate, and the department’s own score moves by one. One every 3 days, or as often as your mandate allows while income tax is above ${TX_GROW}%.</p>
+    ${S.gvTxsMsg?`<p class="war-msg" role="status"><span>${esc(S.gvTxsMsg)}</span>${S.gvTxsFx&&Object.keys(S.gvTxsFx).length?' '+gvFxHtml(S.gvTxsFx)+'.':''}</p>`:''}
+    <div class="gv-shift-row"><label class="lbl" for="gv-txs-k">Cut<select class="input" id="gv-txs-k">${opts}</select></label></div>
+    <p class="gv-shift-pv" aria-live="polite">${esc(pv)}</p>
+    <div class="row"><button type="button" class="btn" data-act="gv-txs"${ok&&!w&&p&&!p.none&&!p.floor?'':' disabled'}>Cut by decree ${gvCost(c)}</button>${w?`<span class="hint">${esc(`The next in ${fmtWait(w)}.`)}</span>`:ok?'':`<span class="hint">${esc(mdShort(n,'txs',now))}</span>`}</div>
+  </section>`;
+}
+function txCapSec(n,now){
+  const c0=txCapOf(n),t=gvTaxNow(n,now),c=mdCost(n,'txc'),ok=mdOk(n,'txc',now),w=txCapWait(n,now);
+  const pick=Number.isFinite(+S.gvTxcV)&&+S.gvTxcV>=TX_CAP_MIN?+S.gvTxcV:c0!=null?c0:Math.max(TX_CAP_MIN,Math.min(TX_CAP_MAX,40));S.gvTxcV=pick;
+  const opts=[];for(let v=TX_CAP_MIN;v<=TX_CAP_MAX;v+=5)opts.push(`<option value="${v}"${v===pick?' selected':''}>${v}%</option>`);
+  return `<section class="section tx-c" id="gv-txc" aria-labelledby="gv-txc-h"><h2 class="h2" id="gv-txc-h">Tax ceiling</h2>
+    <p class="hint">A law that income tax may not rise above a rate you choose, from ${TX_CAP_MIN}% to ${TX_CAP_MAX}%. Edicts, crises and briefings cannot take it past the ceiling, and it no longer eases up past it. It does not cut tax that is already higher: that has to come down first. Setting or changing it costs ${c} mandate, once a week; lifting it is free.</p>
+    <p class="tx-c-now">${c0!=null?`In force: <b>${c0}%</b>.${t>c0+0.05?` Income tax stands at ${esc(pctS(t))}, so for now it can only fall.`:''}`:'No ceiling: edicts may raise income tax as far as they go.'}</p>
+    ${S.gvTxcMsg?`<p class="war-msg" role="status">${esc(S.gvTxcMsg)}</p>`:''}
+    <div class="gv-shift-row"><label class="lbl" for="gv-txc-v">Ceiling<select class="input" id="gv-txc-v">${opts.join('')}</select></label></div>
+    <div class="row"><button type="button" class="btn" data-act="gv-txc"${ok&&!w&&pick!==c0?'':' disabled'}>${c0!=null?'Change the ceiling':'Set the ceiling'} ${gvCost(c)}</button>${c0!=null?'<button type="button" class="btn ghost" data-act="gv-txc-off">Lift the ceiling</button>':''}${w?`<span class="hint">${esc(`The next change in ${fmtWait(w)}.`)}</span>`:ok?'':`<span class="hint">${esc(mdShort(n,'txc',now))}</span>`}</div>
+  </section>`;
+}
+document.addEventListener('click',e=>{
+  const el=e.target.closest&&e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;
+  if(a==='gv-txs'){gvTxs(S.gvTxsK);return;}
+  if(a==='gv-txc'){gvTxCap(S.gvTxcV);return;}
+  if(a==='gv-txc-off'){gvTxCap(0);return;}
+  if(a==='tx-free'){const id=el.dataset.id,o=+el.dataset.o;if(!id||!Number.isInteger(o))return;const f=S.txFree&&S.txFree.id===id?S.txFree:{id,o:[]};
+    f.o=f.o.includes(o)?f.o.filter(x=>x!==o):f.o.concat(o);S.txFree=f;render();
+    const b=document.querySelector(`[data-act="tx-free"][data-id="${CSS.escape(id)}"][data-o="${o}"]`);if(b)b.focus({preventScroll:true});return;}
+});
+document.addEventListener('change',e=>{
+  const t=e.target;if(!t||!t.id)return;
+  if(t.id==='gv-txs-k'){S.gvTxsK=t.value;S.gvTxsMsg='';S.gvTxsFx=null;render();document.getElementById('gv-txs-k')?.focus({preventScroll:true});}
+  else if(t.id==='gv-txc-v'){S.gvTxcV=+t.value;S.gvTxcMsg='';render();document.getElementById('gv-txc-v')?.focus({preventScroll:true});}
+});
+/* the Budget tab: the tax first, then the decrees, then where it came from, then the budget as before */
+gvBudget=(f=>function(n,now){
+  const h=f.apply(this,arguments);let add='';
+  try{add=txExplainSec(n,now);}catch(e){console.warn('txExplainSec',e);}
+  const i=h.indexOf('<section class="section" id="gv-bud"');if(i<0||!add)return h;
+  let tail='';try{tail=txSpendSec(n,now)+txCapSec(n,now)+txLedgerSec(n,now);}catch(e){console.warn('tx sections',e);}
+  return h.slice(0,i)+add+h.slice(i).replace(/(<section class="section gv-tax"[\s\S]*?<\/section>)/,'$1'+tail);
+})(gvBudget);
+
+/* ── on an edict: the tax mark, and funding a rise without new taxes ── */
+function txOptMarks(n,o,id,i,x){
+  if(!n||!n.s||!o||!o.e||n.npc)return '';
+  const v=+o.e.tax||0,g=o.g&&o.g.e?+o.g.e.tax||0:0,s=v||g;if(!s)return '';
+  const up=s>0,c=txCapOf(n),t=+n.s.tax||0,held=up&&v>0&&c!=null&&t>=c-0.005;
+  const lbl=`Tax ${up?'▲':'▼'}${!v&&g?' if it fails':''}${held?` · held at your ${c}% ceiling`:''}`;
+  const title=up?(held?`This motion would raise income tax, but your ${c}% ceiling keeps the rise out.`:'This motion raises income tax.'):'This motion cuts income tax.';
+  let free='';
+  if(v>0&&!held){const r=txRiseOf(n,v,true);
+    if(r>=0.05){const on=txFreeOn(id,i),cost=mdCost(n,'txf'),ok=mdOk(n,'txf');
+      free=`<button type="button" class="tx-free${on?' on':''}" data-act="tx-free" data-id="${esc(id)}" data-o="${i}" aria-pressed="${on?'true':'false'}"${ok||on?'':' disabled'} title="${esc(ok?`Keep the rise of about ${fmt1(r)} points out for ${cost} mandate: public debt rises instead.`:mdShort(n,'txf'))}">${on?'<span aria-hidden="true">✓</span> ':''}<span>Fund it without new taxes</span> ${gvCost(cost)}</button>`;}}
+  return `<p class="tx-opt"><span class="tx-mk ${up?'up':'dn'}${held?' held':''}" title="${esc(title)}">${esc(lbl)}</span>${free}</p>`;
+}
+
+/* ── the bell, the record, the paper ── */
+function txBand(t){let b=0;for(const e of TX_LINES)if(t>=e)b++;return b;}
+function txLineText(line,up,t){
+  if(line===TX_GROW)return up?`Income tax has passed ${TX_GROW}%: population growth now slows (${Math.round(Math.max(0,t-TX_GROW)/150*100)}% at ${pctS(t)}), and tax eases back twice as fast.`:`Income tax is back under ${TX_GROW}%: population growth is no longer slowed by it.`;
+  if(line===TX_REVOLT)return up?`Income tax has passed ${TX_REVOLT}%: a tax revolt can now break out.`:`Income tax is back under ${TX_REVOLT}%: no more risk of a tax revolt.`;
+  return up?`Income tax has passed ${TX_MIG}%: migrants now find it a reason to stay away.`:`Income tax is back under ${TX_MIG}%: it no longer puts migrants off.`;
+}
+COMMIT_HOOKS.push((n,old,now)=>{
+  if(!n||n.npc||!n.name||!n.s||OBS)return [];
+  const t=+n.s.tax||0,b0=Number.isInteger(n.txn)&&n.txn>=0&&n.txn<=TX_LINES.length?n.txn:null;
+  let b=txBand(t);if(b0!=null&&b<b0)b=Math.min(b0,txBand(t+0.5));
+  if(b0==null){n.txn=b;return [];}
+  if(b===b0)return [];
+  n.txn=b;const up=b>b0,line=up?TX_LINES[b-1]:TX_LINES[b];
+  n.log=[{t:now,k:'txline',a:String(line),b:up?'up':'down'}].concat(n.log||[]).slice(0,60);
+  return [txLineText(line,up,t)];
+});
+NOTIF_SOURCES.push(n=>(n.log||[]).filter(l=>l.k==='txline').slice(0,4).map(l=>({t:l.t,k:'txline',kl:'Treasury',txt:txLineText(+l.a,l.b==='up',+(n.s&&n.s.tax)||0),go:'government',dl:'tax'})));
+try{BELL_ACT.add('txline');}catch(e){}
+{const g=['tax','Treasury: income tax passing 45%, 50% or 70%',['txline']];try{if(!NTF_GROUPS.some(x=>x[0]==='tax'))NTF_GROUPS.push(g);}catch(e){}}
+logLine=(f=>function(l,n,id){
+  if(l&&l.k==='txline')return `Income tax ${l.b==='up'?'passed':'fell back under'} ${esc(String(l.a))}%.`;
+  if(l&&l.k==='tax'){const to=isFinite(+l.b)&&l.b!==''?pctS(+l.b):'';
+    if(l.a==='scut'){const [pts,k]=String(l.fx||'').split('|');let d='a department';try{d=gvBudName(k);}catch(e){}return `${d} spending was cut by decree${to?`, and income tax fell to ${to}`:''}.`;}
+    if(l.a==='cap')return `Income tax was capped at ${esc(String(l.b))}%.`;
+    if(l.a==='uncap')return `The ${esc(String(l.b))}% tax ceiling was lifted.`;
+    if(l.a==='cut'||l.a==='raise')return `Income tax was ${l.a==='cut'?'cut':'raised'} by decree${to?`, to ${to}`:''}.`;}
+  return f.apply(this,arguments);
+})(logLine);
+HAP_SOURCES.push((x,now)=>(x.n.log||[]).filter(l=>l.k==='tax'&&l.t>=(x.n.mvAt||0)&&(l.a==='scut'||l.a==='cap')).map(l=>({t:l.t,txt:l.a==='cap'?`${nationLink(x.id,x.n.name,x.me)} capped income tax at ${esc(String(l.b))}%.`
+  :`${nationLink(x.id,x.n.name,x.me)} cut ${(()=>{try{return esc(gvBudName(String(l.fx||'').split('|')[1]).toLowerCase());}catch(e){return 'a department’s';}})()} spending by decree${isFinite(+l.b)&&l.b!==''?`, and income tax to ${esc(pctS(+l.b))}`:''}.`})));
+DISPATCH_SOURCES.push(ctx=>{
+  if(!ctx||ctx.reg!==REG.id)return [];
+  const out=[],inW=t=>typeof t==='number'&&t>=ctx.from&&t<ctx.to&&t<=ctx.now;
+  for(const x of allNations()){if(x.npc||!x.n||!x.n.name)continue;const n=x.n,mv=n.mvAt||0,N=dspClean(n.name,40);
+    for(const l of n.log||[]){if(!l||l.k!=='tax'||!inW(l.t)||l.t<mv||(l.a!=='scut'&&l.a!=='cap'))continue;const k='tx:'+x.id+':'+l.t+':'+l.a;
+      if(l.a==='cap')out.push({k,t:l.t,sec:'business',kick:'Taxes',h:`${N} caps income tax at ${dspClean(l.b,4)}%`,b:`${N} has passed a law that income tax may not rise above ${dspClean(l.b,4)}%. Department heads have been asked to “find savings”; one has already found a sofa.`,who:[x.id],w:4,go:'government'});
+      else{const [pts,dk]=String(l.fx||'').split('|');let D='a department';try{D=gvBudName(dk);}catch(e){}
+        out.push({k,t:l.t,sec:'business',kick:'Taxes',h:`${N} cuts ${dspClean(D,30).toLowerCase()} spending`,b:`By decree, ${N} has taken ${dspClean(pts,5)||'some'} points of its budget from ${dspClean(D,30).toLowerCase()} and cut income tax${isFinite(+l.b)&&l.b!==''?` to ${pctS(+l.b)}`:''} to match. The rest of the government keeps its money, and is keeping its head down.`,who:[x.id],w:4,go:'government'});}}}
+  return out;
+});
+/* a link to the tax card from anywhere (the bell, the Nation page, Statistics): data-dl="tax", or tax:<element id> */
+dlPlan=(f=>function(spec){
+  if(typeof spec==='string'&&(spec==='tax'||spec.startsWith('tax:'))){if(!S.nation||S.nation.npc||OBS)return null;const id=spec.slice(4).replace(/[^\w-]/g,'')||'gv-txw';
+    return {view:'government',setup:()=>{GV.tab='budget';},target:'#'+id};}
+  return f.apply(this,arguments);
+})(dlPlan);
+
+/* ── the record: kept on load ── */
+NORM_HOOKS.push((n,d)=>{
+  const num=v=>typeof v==='number'&&isFinite(v),now=Date.now();
+  if(Array.isArray(d.txl)){const a=d.txl.filter(r=>Array.isArray(r)&&num(r[0])&&r[0]<=now+DAY&&typeof r[1]==='string'&&r[1].length===1&&'ecbds'.includes(r[1])&&num(r[2])&&Math.abs(r[2])<=100&&typeof r[3]==='string'&&r[3].length<=40&&num(r[4])&&r[4]>=0&&r[4]<=100)
+    .map(r=>{const e=[r[0],r[1],r[2],r[3],r[4]],x=r[5];if(x&&typeof x==='object'&&!Array.isArray(x)){const o={};for(const q of ['c','t','f'])if(num(x[q])&&x[q]>0&&x[q]<=100)o[q]=x[q];if(Object.keys(o).length)e.push(o);}return e;}).slice(-TX_LEDGER_MAX);
+    if(a.length)n.txl=a;}
+  if(d.txc&&typeof d.txc==='object'&&num(d.txc.t)){const c={t:Math.min(d.txc.t,now+DAY)};if(num(d.txc.v)&&d.txc.v>=TX_CAP_MIN&&d.txc.v<=TX_CAP_MAX)c.v=Math.round(d.txc.v);n.txc=c;}
+  if(d.txk&&typeof d.txk==='object'){const k={};for(const q of ['c','r','s'])if(num(d.txk[q])&&d.txk[q]>0)k[q]=Math.min(d.txk[q],now+DAY);if(Object.keys(k).length)n.txk=k;}
+  if(Array.isArray(d.txb)&&num(d.txb[0])&&num(d.txb[1])&&d.txb[0]>0)n.txb=[Math.min(d.txb[0],200),Math.min(d.txb[1],now+DAY)];
+  if(Number.isInteger(d.txn)&&d.txn>=0&&d.txn<=TX_LINES.length)n.txn=d.txn;
+});
+
+/* ── the Finance Minister's tax briefing: above 50%, once a week, on a day of the nation's own ── */
+const TX_BRIEF=[
+{id:'fin-tax-list',pf:'fin',q:'{FIN} arrives with a list headed “Things We Could Stop Paying For”. It runs to nine pages, starts with the Ministry of Moderate Weather and ends with a grant for a bridge that was never built. Cutting all of it, says {FIN}, would take a real slice off income tax.',o:[
+  {t:'Cut the whole list',e:{tax:-6,equal:-1,happy:-1,cab:{fin:4}},r:'Income tax falls six points. The Ministry of Moderate Weather holds a farewell party, in light drizzle.'},
+  {t:'Cut the first three pages',e:{tax:-3,health:-1,cab:{fin:2}},r:'Income tax falls three points. Nobody misses pages one to three, although a hospital car park now closes at six.'},
+  {t:'Keep paying for all of it',e:{md:1,cab:{fin:-3}},r:'The list goes back into {FIN}’s briefcase, a little more creased than before.'}]},
+{id:'fin-tax-freeze',pf:'fin',q:'{FIN} proposes a hiring freeze: no civil servant who retires is replaced for a year. The unions call it “death by retirement party”. The Treasury says it would bring income tax down.',o:[
+  {t:'Freeze every ministry',e:{tax:-5,corrupt:-1,safety:-1,cab:{fin:3,all:-1}},r:'Income tax falls five points. The retirement parties grow longer, and nobody turns the lights off afterwards.'},
+  {t:'Freeze head office only',e:{tax:-2,corrupt:-1,cab:{fin:1,int:-2}},r:'Income tax falls two points. Head office now runs on one receptionist and a very determined kettle.'},
+  {t:'Hire as usual',e:{happy:1,cab:{fin:-4}},r:'Every desk is filled again by Friday. {FIN} sends the cabinet a chart, in red.'}]},
+{id:'fin-tax-sell',pf:'fin',q:'A shipping group has offered to buy the state’s half of {N}’s national airline. {FIN} says the money would pay for a cut in income tax for years. The pilots have threatened to fly only to places they like.',o:[
+  {t:'Sell it all',e:{tax:-6,econ:2,tour:-2,cab:{fin:3}},r:'Income tax falls six points. The airline’s new owners repaint the planes grey and drop the in-flight biscuit.'},
+  {t:'Sell a quarter',e:{tax:-3,econ:1,tour:-1,cab:{fin:1}},r:'Income tax falls three points, and the state keeps a seat on the board, by the window.'},
+  {t:'Keep the airline',e:{tour:1,md:1,cab:{fin:-3}},r:'The national airline stays national, biscuit and all.'}]}
+];
+function txBriefFor(n,now,d){
+  if(!n||n.npc||!n.s||gvTaxNow(n,now)<TX_GROW)return null;
+  const no=bfDayNo(d),h=hash(String(n.seed||'1')+':txbf')%7;if((no+h)%7!==0)return null;
+  return TX_BRIEF[Math.floor(no/7)%TX_BRIEF.length];
+}
+gvBriefToday=(f=>function(n,now){const t=f.apply(this,arguments);try{const it=txBriefFor(n,now,t.d);if(it)return {d:t.d,pf:it.pf,it};}catch(e){}return t;})(gvBriefToday);
+gvBriefState=(f=>function(n,now){const st=f.apply(this,arguments);try{const b=n&&n.brf;if(b&&b.d===st.d){const it=TX_BRIEF.find(x=>x.id===b.i);if(it)return {d:st.d,pf:it.pf,it,done:true,a:b.a};}}catch(e){}return st;})(gvBriefState);
+
+/* ── the Treasury ── */
+Object.assign(BUILDINGS,{
+  treasury:{n:'Treasury',c:'soc',one:1,ugx:1,icon:'treasury',needB:['market'],
+    d:`Tax rises from edicts, crises and briefings are ${Math.round(TX_TRS_F[0]*100)}% smaller, up to ${Math.round((TX_TRS_F[0]+TX_TRS_UG*5)*100)}% with all five upgrades. Retooled to the Exchequer: ${Math.round(TX_TRS_F[1]*100)}%. Uses 1 goods a day. Needs a Market Hall. One per nation.`,
+    q:'Ledgers to the ceiling, a vault nobody has opened since the coronation, and a clerk who adds up in three currencies at once.',cost:{timber:25,goods:20,iron:5},h:6,up:{goods:1}}
+});
+BTIER.treasury={2:{n:'Exchequer',cost:{timber:120,goods:120,iron:30},h:24,ug:2,uh:1.5,lines:{
+  audit:{n:'Audit Office',s:'tax rises 50% smaller, rising to 60% at gold II, and every tax decree 1 mandate cheaper',d:'Tax rises from edicts, crises and briefings are 50% smaller, and tax decrees cost 1 mandate less. Uses 2 goods a day.',up:{goods:2}},
+  bank:{n:'State Bank',s:'tax rises 50% smaller, rising to 60% at gold II, and your economy +2%, rising to +4%',d:'Tax rises from edicts, crises and briefings are 50% smaller. Your economy +2%. Uses 2 goods a day.',prosper:0.02,up:{goods:2}}}}};
+{const m=MILESTONES.find(m=>m.p===6);if(m)m.b=(m.b||[]).concat(TX_TRS);}
+Object.assign(DC_GLYPH,{
+  treasury:{w:5,h:3.5,f:(q,x)=>{q.box('face',x,4.4,2.1,{flat:1});q.poly('roof',[[x-0.2,-2.1],[x+2.2,-3.3],[x+4.6,-2.1]],{ol:1});
+    for(const cx of [0.45,1.35,2.75,3.65])q.rect('cut',x+cx,-1.7,0.3,1.7);q.rect('back',x+1.9,-1.2,0.6,1.2,{ol:1});}}
+});
+BLD_ICO.treasury='<path d="M3.5 20.5h17"/><path d="M4 9.5 12 4.5l8 5Z"/><path d="M5 12h14"/><path d="M6.5 20.5V12M17.5 20.5V12"/><circle cx="12" cy="16" r="2.6"/><path d="M12 14.6v2.8"/>';
+
+/* ── the tax revolt: a crisis above 70%, at most every 10 days (after every edict before it, so no number moves) ── */
+const TX_CRS=[
+{id:'crs-tax-march',c:'econ',crs:1,cb:1,cbm:'FIN',req:n=>n.s.tax>=70,t:'The Taxpayers’ March',q:'Income tax in {N} has passed seventy percent, and this morning forty thousand taxpayers marched on {CAP} carrying their payslips, which they have pinned to the railings of the Treasury in a long, rustling wall. The march’s organiser, a retired bus driver named Agnieszka Thornbury-Osei, says nobody goes home until taxes come down. Several marchers have brought tents.',o:[
+ {t:'“Cut income tax by ten points, today,” says Finance Minister {FIN}. “They are right, and the Treasury knows it. The departments will have to tighten their belts.”',e:{tax:-10,happy:3,equal:-2,health:-1,edu:-1},fx:'income tax in {N} was cut by ten points after forty thousand taxpayers marched on {CAP}'},
+ {t:'“Four points now, and a commission on the rest,” says Interior Minister {INT}. “Enough to send them home, not enough to empty the hospitals.”',e:{tax:-4,happy:1,corrupt:1},fx:'{N} cut income tax by four points and set up a commission on the rest, and the marchers went home'},
+ {t:'“Not one point,” says Treasury Secretary Bartholomew Quayle. “Taxes pay for everything they enjoy. The railings will survive.”',e:{happy:-3,safety:-2,crime:2,pol:-1},fx:'the government of {N} refused to cut taxes, and the payslips are still pinned to the Treasury railings'}]},
+{id:'crs-tax-strike',c:'econ',crs:1,cb:1,cbm:'FIN',req:n=>n.s.tax>=70,t:'Nobody Has Paid Since Monday',q:'Shopkeepers in eleven towns across {N} have stopped collecting tax, and their customers have stopped paying it. The strike began in a bakery, spread to the hardware shops and has now reached the Chamber of Commerce, which has voted to “pay what we owe in a biscuit tin, once taxes are fair”. The Revenue says the tin is not legal tender.',o:[
+ {t:'“Ten points off income tax, at once,” says Finance Minister {FIN}. “A strike we cannot win is a strike we should end.”',e:{tax:-10,econ:2,equal:-2,health:-1},fx:'{N} cut income tax by ten points, and the biscuit tins went back on the shelves'},
+ {t:'“Five points off, and no fines for anyone who pays by Friday,” says Interior Minister {INT}.',e:{tax:-5,corrupt:1,safety:-1},fx:'{N} cut income tax by five points and forgave a week of unpaid tax, and the shops reopened their tills'},
+ {t:'“Send the inspectors door to door,” says Revenue director Philippa Dunstable-Okoro. “The law is the law, biscuits or no biscuits.”',e:{civil:-2,happy:-3,safety:-1,pol:-1},fx:'tax inspectors went door to door in eleven towns of {N}, and came back with a great many biscuit tins'}]}
+];
+for(const is of TX_CRS){ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;}
+CRS_ISSUES.splice(CRS_ISSUES.length,0,...TX_CRS);
+/* above 70%, a revolt comes before any other crisis, unless one was dealt with in the last ten days */
+crsPick=(f=>function(m,s){
+  try{if(m&&m.s&&+m.s.tax>=TX_REVOLT){const on=new Set((m.inbox||[]).map(x=>x.id)),last=issLast(m),today=issDay(s);
+    const c=TX_CRS.filter(i=>!on.has(i.id)&&regionIssueOk(i)&&safeReq(i,m));
+    const recent=TX_CRS.some(i=>{const L=last.get(i.id);return L&&today-L.d<TX_REVOLT_DAYS;});
+    if(c.length&&!recent)return c[Math.floor(rng(hash(String(m.seed||m.name||'')+':txr:'+s))()*c.length)].id;}}catch(e){}
+  return f.apply(this,arguments);
+})(crsPick);
+
+/* ── How to play ── */
+HELP_EXT.push({k:'tax',t:'Income tax',body:()=>`<p>Income tax is the share of your nation’s output that the state takes in and spends. Your budget decides how it is shared out between the departments; the rate decides how much there is to share. Government › Budget shows it on a gauge, with what it does at the rate you have.</p>
+<ul><li><b>What it does.</b> Above ${TX_GROW}%, population growth slows (a third slower at 100%). Above ${TX_MIG}%, migrants are put off. Below ${TX_FUND}%, public services are underfunded: Statistics count fewer doctors, police officers and teachers. Between ${TX_SWEET[0]}% and ${TX_SWEET[1]}%, your mandate refills 25% faster. Above ${TX_REVOLT}%, a tax revolt can break out as a crisis. Income tax does not touch happiness, approval, income or output: the state spends all it takes in. That is why a nation can live with 80%.</li>
+<li><b>Why it rises.</b> Most edict motions that spend on something add a point or two of tax, and far fewer take it away. Motions that move it are marked Tax ▲ or Tax ▼. Government › Budget lists where your tax came from over the last ${TX_LEDGER_DAYS} days.</li>
+<li><b>Easing back.</b> On its own, income tax eases back toward ${DRIFT_TO.tax}% after every change: 1.5% of the gap a day, 3% while it is above ${TX_GROW}%.</li>
+<li><b>Bringing it down.</b> A tax cut by decree takes 3 points below 40%, 5 from 40% to 60% and 8 above 60%: one every 3 days, or as often as your mandate allows while tax is above ${TX_GROW}%. A spending cut takes up to ${TX_S_PTS} points of the budget from one department, and the tax with it. Edicts offering cuts come from 30% and 45%, and above ${TX_GROW}% your Finance Minister brings one a week.</li>
+<li><b>Keeping it down.</b> A tax ceiling (${TX_CAP_MIN}% to ${TX_CAP_MAX}%, changed once a week) stops edicts, crises and briefings raising tax past it. On a motion that would raise tax, <i>Fund it without new taxes</i> keeps the rise out for 1 mandate, and public debt rises instead. A Treasury (it needs a Market Hall) makes tax rises ${Math.round(TX_TRS_F[0]*100)}% smaller, ${Math.round((TX_TRS_F[0]+TX_TRS_UG*5)*100)}% at gold and ${Math.round(TX_TRS_F[1]*100)}% as the Exchequer.</li>
+<li><b>Your Finance Minister.</b> With skill 4 or more, tax cuts by decree go 1 point further; with loyalty 60 or more, tax decrees cost 1 mandate less.</li></ul>`});
+{const c=HELP_CH.find(x=>x[0]==='rule');if(c&&!c[2].includes('tax')){const i=c[2].indexOf('cab');c[2].splice(i<0?c[2].length:i+1,0,'tax');}}
+HELP_SUM.tax='What income tax does, why it rises, and every way to bring it down and keep it down.';
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.tax={txDriftCalc,txDriftAt,txCapOf,txRiseOf,txTreasury,txFin,txDisc,txCutSize,txClocks,txSpendPlan,txSpendWait,txLedger,txNote,txDebt,txBand,txBriefFor,TX_BRIEF,TX_CRS,TXS:()=>TXS};}catch(e){}
 
 /* ───────── a fallen nation stands still (29 November 2026) ─────────
    A player asked why nations destroyed in war went on gaining people and growing richer with no land at all. Every figure

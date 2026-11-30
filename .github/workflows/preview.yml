@@ -69,7 +69,7 @@ jobs:
         run: npm run test:flagcomp
       - name: Admin operations, region controls and the statistics job
         run: npm run test:admin
-      - name: The shop's server against a stand-in for Paddle
+      - name: The shop's server against a stand-in for Paddle, and the support inbox against one for Resend
         run: npm run test:shop-backend
 
   # Suites reset their data, so they never share an emulator: each starts its own, one after another.

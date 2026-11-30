@@ -18,7 +18,9 @@ rules_version = '2';
 //   rlimits/{uid}            {r}: the time of the player's last report, which paces reporting
 //   support/{id}             a player's support ticket, {by, topic, x, t, st, name?, reg?, email?}: the player
 //                            creates it; the conversation after that {m, w, pc, lt} and closing it {ct, rby, exp}
-//                            are written only by functions/support.js (an older answer may be in reply)
+//                            are written only by functions/support.js (an older answer may be in reply). An email to
+//                            support@ or privacy@ is a ticket too, {src: 'mail', box, email, subj, …} with no `by`,
+//                            written only by functions/mail-in.js, so only admins read it
 //   slimits/{uid}            {s}: the time of the player's last support ticket, which paces them
 //   bugs/{id}                a player's bug report, {by, ti, x, where, often, env, t, st, name?, reg?, img?}, and
 //                            an admin's verdict {st, note, ut, uby}; bugImg/{id} its screenshot, blimits/{uid} {b}
@@ -278,6 +280,9 @@ service cloud.firestore {
     match /mailIp/{id} { allow read, write: if false; }
     match /mailOutbox/{id} { allow read, write: if false; }
     match /mailState/{id} { allow read, write: if false; }
+    // email to support@ and privacy@ (functions/mail-in.js): pacing per sender, blocked senders, each day's counts
+    match /mailIn/{id} { allow read, write: if false; }
+    match /mailInDay/{id} { allow read, write: if false; }
     // a ping: something a player did to another nation of its region (src/shim.js, mail.ping), which jobs/mail may
     // turn into a letter for that nation's player if they asked for it. Write-only, and it carries no text of the
     // player's own: nm is the sender's nation name as saved. One document per sender, nation and kind

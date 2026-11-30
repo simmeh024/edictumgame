@@ -200,7 +200,7 @@
     'bellSeen', 'mileAck', 'tut', 'autoLand', 'rpAt', 'rsk', 'mlk', 'lcb', 'whLc', 'lcgT', 'xph', 'lcfx', 'mvl', 'regs', 'mvN', 'mvFrom',
     'mvCap', 'discArc', 'wck', 'drAt', 'alNpc', 'spy', 'intel', 'cvIn', 'cvEx', 'cvJ', 'mh', 'ifl', 'cuJournal', 'exp', 'exp2', 'mgc', 'mgAt', 'cabSeq', 'cabAt',
     'la', 'lt', 'peak', 'tly', 'tlf', 'tlx', 'colPin', 'colNm', 'lore', 'geo', 'flS', 'ppx', 'nws', 'cuS', 'ws', 'svc', 'atl',
-    'mdt', 'pso', 'rpl', 'brf', 'aph', 'ldr', 'txd', 'crt', 'crz', 'crl', 'crd', 'gmb', 'skp', 'dlp', 'gwl', 'mc'].forEach(function (k) { NX_KEYS[k] = 1; });
+    'mdt', 'pso', 'rpl', 'brf', 'aph', 'ldr', 'txd', 'txl', 'txc', 'txk', 'txb', 'txn', 'crt', 'crz', 'crl', 'crd', 'gmb', 'skp', 'dlp', 'gwl', 'mc'].forEach(function (k) { NX_KEYS[k] = 1; });
   /* The own half: what nobody but the player may read, not even on opening the nation's pages: the letters (dm),
      which reach the nations they are written to as letters/ documents (lettersApi) */
   /* … and what only the player needs to know about them: which conversations they have read (seenDm) and their
@@ -672,20 +672,41 @@
      A ticket is a conversation (functions/support.js): the player's first message, then m, the replies of both
      sides. The game gets msgs, all of them oldest first; w, whose turn it is while it is open ('p' the player,
      's' the team); news, the time of the team's latest word (a reply, or closing it); and closedBy. */
+  /* an email's attachments as the ticket names them (functions/mail-in.js): {i, n, ct?, s?}; Resend keeps the files */
+  function attOf(v) {
+    return (Array.isArray(v) ? v : []).slice(0, 10).map(function (a) { return isObj(a) ? { i: str(a.i, 80), n: str(a.n, 120) || 'attachment', ct: str(a.ct, 80), s: num(a.s) } : null; }).filter(Boolean);
+  }
   function ticketOf(s) {
     var d = s.data({ serverTimestamps: 'estimate' }) || {}, by = str(d.by, 128), t = millis(d.t), ct = millis(d.ct), rby = str(d.rby, 128);
-    var st = d.st === 'closed' ? 'closed' : 'open', first = str(d.x, 2000);
+    var st = d.st === 'closed' ? 'closed' : 'open', first = str(d.x, 8000), mail = d.src === 'mail';
     var m = (Array.isArray(d.m) ? d.m : []).slice(0, 60).map(function (x) {
-      return isObj(x) && typeof x.x === 'string' && x.x ? { a: x.a === 's' ? 's' : 'p', x: str(x.x, 2000), t: num(x.t) } : null;
+      if (!isObj(x) || typeof x.x !== 'string' || !x.x) return null;
+      var o = { a: x.a === 's' ? 's' : 'p', x: str(x.x, 8000), t: num(x.t) };
+      if (x.em) o.em = true;               // the team's reply went by email too
+      if (x.eid) o.eid = str(x.eid, 80);   // an answer that came by email
+      if (x.att) o.att = attOf(x.att);
+      if (x.cut) o.cut = true;
+      if (x.sp) o.sp = true;
+      return o;
     }).filter(Boolean);
     /* a ticket answered before replies existed keeps the team's answer in reply */
     if (typeof d.reply === 'string' && d.reply && !m.some(function (x) { return x.a === 's'; })) m.push({ a: 's', x: str(d.reply, 2000), t: ct || t });
     var closedBy = st === 'closed' ? (rby && rby === by ? 'player' : 'team') : '', news = 0;
     m.forEach(function (x) { if (x.a === 's') news = Math.max(news, x.t); });
     if (closedBy === 'team') news = Math.max(news, ct);
-    return { id: s.id, by: by, topic: str(d.topic, 20), x: first, t: t, st: st, name: str(d.name, 160), reg: str(d.reg, 40), email: str(d.email, 200), hs: str(d.hs, 40),
-      ct: ct, closedBy: closedBy, msgs: [{ a: 'p', x: first, t: t }].concat(m), replies: m.length, w: st === 'open' ? (d.w === 'p' ? 'p' : 's') : '',
-      pc: num(d.pc), lt: millis(d.lt) || (m.length ? m[m.length - 1].t : t), news: news, reopen: st === 'closed' && ct > 0 && Date.now() - ct < SUP_REOPEN };
+    var one = { a: 'p', x: first, t: t };
+    if (mail) { one.eid = str(d.eid, 80); if (d.att) one.att = attOf(d.att); if (d.cut) one.cut = true; }
+    var o = { id: s.id, by: by, topic: str(d.topic, 20), x: first, t: t, st: st, name: str(d.name, 160), reg: str(d.reg, 40), email: str(d.email, 200), hs: str(d.hs, 40),
+      ct: ct, closedBy: closedBy, msgs: [one].concat(m), replies: m.length, w: st === 'open' ? (d.w === 'p' ? 'p' : 's') : '',
+      pc: num(d.pc), lt: millis(d.lt) || (m.length ? m[m.length - 1].t : t), news: news, reopen: st === 'closed' && ct > 0 && Date.now() - ct < SUP_REOPEN, ref: str(d.ref, 8) };
+    /* an email to support@ or privacy@ (functions/mail-in.js): which box, the subject, the player the address belongs
+       to when the game knows one, when a privacy request is due, and the sender's domain's verdict */
+    if (mail) {
+      o.src = 'mail'; o.box = d.box === 'privacy' ? 'privacy' : 'support'; o.subj = str(d.subj, 200); o.pu = str(d.pu, 128); o.pn = str(d.pn, 80);
+      o.due = num(d.due); o.sp = d.sp === true; o.prev = str(d.prev, 80);
+      o.au = isObj(d.au) ? { spf: str(d.au.spf, 20), dkim: str(d.au.dkim, 20), dmarc: str(d.au.dmarc, 20) } : null;
+    }
+    return o;
   }
   /* keep looking for the team's words while a ticket is open, or closed recently enough to open again */
   function supportWatch(list) {
@@ -920,20 +941,30 @@
     },
     close: function (id) { return call('accounts', { op: 'support', step: 'close', id: str(id, 64) }); },
     unread: function () { return num(Number(L.get(LS_SUP_NEW))); },
+    /* the players' tickets (open, and the latest closed) for Help queries, and every emailed ticket for the Inbox */
     list: function () {
-      var c = A.fs.collection('support');
-      return Promise.all([c.where('st', '==', 'open').limit(300).get(), c.orderBy('ct', 'desc').limit(30).get()]).then(function (r) {
-        return { open: r[0].docs.map(ticketOf), closed: r[1].docs.map(ticketOf).filter(function (t) { return t.st === 'closed'; }) };
+      var c = A.fs.collection('support'), game = function (t) { return t.src !== 'mail'; };
+      return Promise.all([c.where('st', '==', 'open').limit(300).get(), c.orderBy('ct', 'desc').limit(40).get(), c.where('src', '==', 'mail').limit(400).get()]).then(function (r) {
+        return { open: r[0].docs.map(ticketOf).filter(game), closed: r[1].docs.map(ticketOf).filter(function (t) { return t.st === 'closed' && game(t); }).slice(0, 30),
+          mail: r[2].docs.map(ticketOf) };
       }, function (e) { throw mapError(e); });
     },
-    /* keepOpen: a reply that leaves the ticket open, the player's turn; otherwise the answer closes it (none: closes it without one) */
-    answer: function (id, reply, keepOpen) {
+    /* keepOpen: a reply that leaves the ticket open, the player's turn; otherwise the answer closes it (none: closes it
+       without one). An emailed ticket's reply goes back by email; so does one to a player who gave an address, unless
+       mail is false */
+    answer: function (id, reply, keepOpen, mail) {
       var said = !!(reply && String(reply).trim());
-      return adminApi.request({ op: 'moderate', action: keepOpen ? 'support_reply' : said ? 'support_answer' : 'support_close', target: id, reply: reply || '',
+      return adminApi.request({ op: 'moderate', action: keepOpen ? 'support_reply' : said ? 'support_answer' : 'support_close', target: id, reply: reply || '', mail: mail !== false,
         reason: keepOpen ? 'Replied to support ticket' : said ? 'Answered and closed support ticket' : 'Closed support ticket without an answer' });
     },
     reopen: function (id) { return adminApi.request({ op: 'moderate', action: 'support_reopen', target: id, reason: 'Reopened support ticket' }); },
-    remove: function (id) { return adminApi.request({ op: 'moderate', action: 'support_delete', target: id, reason: 'Deleted support spam' }); }
+    /* block: an emailed ticket's sender, whose later mail is then not filed */
+    remove: function (id, block) { return adminApi.request({ op: 'moderate', action: 'support_delete', target: id, block: block === true, reason: block ? 'Deleted support spam and blocked the sender' : 'Deleted support spam' }); },
+    /* fresh download links for an email's attachments, from Resend */
+    attachments: function (id, eid) { return adminApi.request({ op: 'mailAtt', id: str(id, 64), eid: str(eid, 80) }); },
+    /* the Inbox's state: whether mail comes in, the week's counts, blocked senders; unblock(e) */
+    inbox: function () { return adminApi.request({ op: 'mailIn' }); },
+    unblock: function (e) { return adminApi.request({ op: 'mailIn', action: 'unblock', e: str(e, 200) }); }
   });
   /* Letters by post (functions/mail.js): the game's Settings card reads and changes the player's address with
      request({step, ...}); ping(to, k, nm) tells the mail job that this nation did k to nation `to` (firestore.rules,

@@ -50,11 +50,76 @@ codes expire after 30 minutes.
 Until step 4 is done the Settings card says letters are not set up when someone asks for a code, and the job
 reports "skipped".
 
+## Support inbox: support@ and privacy@ (29 November 2026)
+
+Email to **support@edictumgame.com** and **privacy@edictumgame.com** becomes a support ticket on the admin portal's
+**Inbox** page (Support › Inbox). The team replies there; the reply is emailed to the sender from the address they
+wrote to ("Edictum Support" or "Edictum Privacy"), with the ticket's reference in the subject (`[#K7Q2MX]`), and their
+answer by email joins the same ticket. These addresses replace the owner's personal address on the privacy notice,
+the terms, the refund and price pages, and in the game.
+
+- A privacy request shows the date it must be answered by: 20 business days, as the privacy notice promises.
+- A player's own ticket (Help page) that gave an address now gets the team's replies by email too, from support@
+  (Help queries has a tick box to leave one out), and the player's answer by email joins it.
+- Not filed, only counted on the Inbox page: mail to other addresses (herald@ …), automatic replies, bounces and
+  mailing lists, blocked senders (Delete › Delete and block), more than 5 new tickets a day from one address or 150
+  from everyone. Mail the sender's domain does not vouch for (DMARC fail) is filed but marked Suspect.
+- Attachments stay at Resend (30 days on the free plan); **Get download links** on a message fetches them.
+- Closed tickets go after 90 days, like every support ticket. An answer within 14 days of closing reopens it.
+
+How it works: Resend receives the mail and calls `POST https://edictumgame.com/hooks/mail-in` (a signed webhook);
+Firebase Hosting sends that path to the `paddle` function, the project's one public HTTP function, which passes it to
+`functions/mail-in.js`. That fetches the email from Resend's API and files it in `support/m<email id>`
+(`src: 'mail'`, no player, so only admins read it). `functions/admin.js` emails replies (`supportMail`) before
+`functions/support.js` records them. Firestore (server only): `authConfig/mailIn {key, secret}`, `mailIn/` (pacing per
+sender, blocked senders), `mailInDay/<date>` (the day's counts).
+
+### Owner setup (once; the deploy with this change must be live first)
+
+1. **Let Resend receive mail for the domain.** In Resend, Domains › edictumgame.com, switch on receiving; it shows an
+   MX record. Pick one of two ways:
+   - **A. Resend takes all mail for edictumgame.com** (simplest, recommended unless you use other @edictumgame.com
+     addresses). At Namecheap, Domain List › edictumgame.com › Advanced DNS › Mail Settings: change *Email
+     Forwarding* to *Custom MX* and add the record Resend shows (host `@`, its value, its priority). Namecheap's
+     forwarding of every @edictumgame.com address then stops, and the `v=spf1 include:spf.efwd.registrar-servers.com`
+     TXT record can go. Resend's record must be the domain's only (or lowest-priority) MX.
+   - **B. Keep Namecheap's forwarding** for other addresses. In Resend, Emails › Receiving › ⋯ › Receiving address
+     shows your `<id>.resend.app` address. At Namecheap, Advanced DNS › Redirect Email, forward `support` to
+     `support@<id>.resend.app` and `privacy` to `privacy@<id>.resend.app`.
+2. **Webhook.** Resend › Webhooks › Add endpoint: URL `https://edictumgame.com/hooks/mail-in`, event
+   `email.received`. Its **signing secret** (`whsec_…`) is needed only for step 4.
+3. **API key.** Reading received mail needs a key with **Full access**. edictumgame.com's Letters by post key already
+   has it, so the inbox uses that one unless it gets a key of its own. Only if that key has *Sending access* alone:
+   Resend › API Keys › Create, permission Full access, e.g. "Edictum inbox".
+4. **Save the secret** (and the key, if it has one; never in the repo):
+
+   ```bash
+   cd tools/admin && npm ci
+   GOOGLE_APPLICATION_CREDENTIALS=/path/outside/the/repo/key.json node set-mail.mjs --inbound
+   ```
+
+   It asks for the signing secret, then for a key: press Enter to use the Letters by post key. `--inbound --off`
+   switches it off again (filed tickets stay).
+
+Step 4 is needed only when the Letters by post key has sending access alone: with a full-access key the game reads
+the webhook's signing secret from Resend itself (`GET /webhooks/{id}`, for the enabled webhook ending in
+`/hooks/mail-in`), so nothing is copied by hand. A secret saved with step 4 wins over it.
+
+Done for edictumgame.com on 29 November 2026: way A (Namecheap Custom MX `@` → `receive-euw1.forge.rmta.net`,
+priority 9), the webhook, and the Letters by post key has full access, so step 4 is not needed.
+5. **Try it**: write to support@edictumgame.com from another address. Within a minute the Inbox page says
+   *Receiving mail* and lists it. Reply from there and check the answer arrives, then answer that email.
+
+Until step 4 is done, the Inbox page says *Not receiving mail yet*, and mail waits at Resend; replies to players' tickets are emailed
+either way (they use the sending key from Letters by post). Every received email counts toward Resend's monthly quota.
+
 ## Tests
 
 ```bash
 npm run test:mail        # callable + job against the emulators
 npm run test:mail-e2e    # the Settings card and a ping, in the browser
+node --test test/mail-in.test.mjs   # support inbox: signatures, parsing, threading, the reply (in npm run test:fx)
+npm run test:shop-backend           # ends with test/mail-in-flow.test.mjs: webhook → ticket → reply → answer, against a stand-in for Resend
 ```
 
 ## Costs
