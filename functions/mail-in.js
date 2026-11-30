@@ -21,10 +21,10 @@
    bounces and mailing lists, senders an admin blocked (mailIn/b_<sha256 of the address> {e, t, by}), more than
    PER_SENDER new tickets a day from one address (mailIn/s_<sha256> {d, n}) or PER_DAY from everyone.
 
-   authConfig/mailIn {secret, key?, api?}: the webhook's signing secret (whsec_…) and, if the Letters by post key in
-   authConfig/mail has only sending access, a Resend API key with full access (reading received mail needs it), set
-   with tools/admin/set-mail.mjs --inbound. `api` replaces Resend's address in the emulators only (the tests'
-   stand-in). */
+   Nothing needs setting when the Letters by post key (authConfig/mail) has full access, as edictumgame.com's does: it
+   reads the received mail, and the webhook's signing secret comes from Resend's API (hookSecret). Otherwise
+   authConfig/mailIn {key?, secret?, api?} holds a full-access key and/or the secret (whsec_…), set with
+   tools/admin/set-mail.mjs --inbound. `api` replaces Resend's address in the emulators only (the tests' stand-in). */
 import crypto from 'node:crypto';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
@@ -188,12 +188,38 @@ export async function mailInConfig(db) {
 }
 async function resend(cfg, path) {
   if (!cfg.key) throw Object.assign(new Error('Receiving mail is not set up: there is no Resend API key in authConfig/mailIn or authConfig/mail.'), { code: 'mail_in_off' });
-  const r = await fetch(cfg.api + path, { headers: { authorization: 'Bearer ' + cfg.key } });
+  const r = await fetch(cfg.api + path, { headers: { authorization: 'Bearer ' + cfg.key, 'user-agent': 'edictum-game' } });   // Resend refuses calls without a User-Agent
   if (!r.ok) throw Object.assign(new Error('Resend answered HTTP ' + r.status + ' for ' + path.split('?')[0] + ': ' + (await r.text()).slice(0, 200)), { code: 'mail_in_api', status: r.status });
   const b = await r.json();
   return b && b.object !== 'email' && b.data && !Array.isArray(b.data) ? b.data : b;
 }
 export const receivedEmail = (cfg, id) => resend(cfg, '/emails/receiving/' + encodeURIComponent(id));
+
+/* the webhook's signing secret, when none is saved in authConfig/mailIn: read from Resend with the full-access key
+   (GET /webhooks, then GET /webhooks/{id}, whose signing_secret only the account's own keys see), for the enabled
+   webhook whose address ends in /hooks/mail-in. Kept in memory for 10 minutes; `fresh` asks again (a secret made new
+   in Resend), at most once a minute, so unsigned requests cannot make the game call Resend over and over. */
+const HOOK = { s: '', at: 0 };
+export async function hookSecret(cfg, fresh = false) {
+  if (!cfg.key) return '';
+  const now = Date.now();
+  if (HOOK.at && now - HOOK.at < (fresh ? 60000 : 10 * 60000)) return HOOK.s;
+  HOOK.at = now;
+  try {
+    const list = await resend(cfg, '/webhooks?limit=100');
+    const w = (Array.isArray(list.data) ? list.data : []).find(x => x && x.status !== 'disabled' && /\/hooks\/mail-in\/?$/.test(String(x.endpoint || '')));
+    HOOK.s = w ? String((await resend(cfg, '/webhooks/' + encodeURIComponent(w.id))).signing_secret || '') : '';
+  } catch (e) { console.error('mail-in: could not read the webhook secret from Resend: ' + (e && e.message)); }
+  return HOOK.s;
+}
+/* the secret to check a request with: the saved one, or Resend's */
+async function signedBy(cfg, h, raw) {
+  if (cfg.secret) return svixVerify(cfg.secret, h, raw);
+  const s = await hookSecret(cfg);
+  if (s && svixVerify(s, h, raw)) return true;
+  const s2 = await hookSecret(cfg, true);
+  return !!s2 && s2 !== s && svixVerify(s2, h, raw);
+}
 
 /* ───────── filing an email ───────── */
 const same = (d, from) => String(d.get('email') || '').toLowerCase() === from;
@@ -284,9 +310,9 @@ export async function fileEmail(db, em, now = Date.now()) {
    again later (a filed email is never filed twice: its ticket is named after it). */
 export async function mailInHook(req, res) {
   const db = getFirestore(), cfg = await mailInConfig(db);
-  if (!cfg.secret) { res.status(503).send('Receiving mail is not set up.'); return; }
+  if (!cfg.key) { res.status(503).send('Receiving mail is not set up.'); return; }
   const raw = req.rawBody || Buffer.from('');
-  if (!svixVerify(cfg.secret, { id: req.get('svix-id'), ts: req.get('svix-timestamp'), sig: req.get('svix-signature') }, raw)) { res.status(401).send(''); return; }
+  if (!(await signedBy(cfg, { id: req.get('svix-id'), ts: req.get('svix-timestamp'), sig: req.get('svix-signature') }, raw))) { res.status(401).send(''); return; }
   let ev;
   try { ev = JSON.parse(raw.toString('utf8')); } catch { res.status(400).send(''); return; }
   const d = ev && ev.data && typeof ev.data === 'object' ? ev.data : {};
@@ -364,7 +390,8 @@ export async function mailInAdmin(db, actor, d) {
   const refs = Array.from({ length: 7 }, (_, i) => db.doc('mailInDay/' + dayKey(now - i * DAY)));
   for (const s of await db.getAll(...refs)) if (s.exists) days.push({ d: s.id, ...Object.fromEntries(Object.entries(s.data()).filter(([, v]) => typeof v === 'number')) });
   const bq = await db.collection('mailIn').where('e', '>', '').limit(100).get();
-  return { on: !!(cfg.key && cfg.secret), key: !!cfg.key, shared: !!cfg.key && cfg.shared, secret: !!cfg.secret, days,
+  const secret = !!cfg.secret || !!(await hookSecret(cfg));
+  return { on: !!cfg.key && secret, key: !!cfg.key, shared: !!cfg.key && cfg.shared, secret, days,
     blocked: bq.docs.filter(x => x.id.startsWith('b_')).map(x => ({ e: x.get('e'), t: +x.get('t') || 0 })).sort((a, b) => b.t - a.t) };
 }
 

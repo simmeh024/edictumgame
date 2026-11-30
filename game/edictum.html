@@ -67891,7 +67891,7 @@ function admiStatus(){
   const drops=Object.keys(ADMI_WHY).map(k=>[k,sum('dr_'+k)]).filter(x=>x[1]),n=sum('n'),th=sum('th');
   return `<div class="admi-st${st.on?'':' off'}">
     ${st.on?`<p><b>Receiving mail.</b> ${last?`The last email came ${esc(rel(last))}.`:'No email has come in yet.'} The last 7 days: ${n} new ${n===1?'ticket':'tickets'}, ${th} ${th===1?'answer':'answers'} to tickets${drops.length?`; not filed: ${drops.map(([k,c])=>`${c} ${ADMI_WHY[k]}`).join(', ')}`:''}.${st.shared?' It reads mail with the Letters by post key.':''}</p>`
-      :`<p><b>Not receiving mail yet.</b> ${!st.key&&!st.secret?'The Resend key and the webhook’s signing secret are not set.':!st.key?'The Resend key (full access) is not set.':'The webhook’s signing secret is not set.'} The owner sets it up once (docs/mail.md, Support inbox); until then, email to these addresses does not reach the game. Replies from here are sent either way.</p>`}
+      :`<p><b>Not receiving mail yet.</b> ${!st.key&&!st.secret?'The Resend key and the webhook’s signing secret are not set.':!st.key?'The Resend key (full access) is not set.':'The webhook’s signing secret is not set, and Resend has no enabled webhook for /hooks/mail-in that this key can read.'} The owner sets it up once (docs/mail.md, Support inbox); until then, email to these addresses does not reach the game. Replies from here are sent either way.</p>`}
     ${(st.blocked||[]).length?`<details><summary>Blocked senders (${st.blocked.length})</summary><ul class="admi-blk">${st.blocked.map(b=>`<li>${esc(b.e)} · blocked ${esc(rel(b.t))} <button type="button" class="linkish" data-act="admi-unblock" data-e="${esc(b.e)}">Unblock</button></li>`).join('')}</ul></details>`:''}
   </div>`;
 }

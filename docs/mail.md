@@ -87,7 +87,7 @@ sender, blocked senders), `mailInDay/<date>` (the day's counts).
      shows your `<id>.resend.app` address. At Namecheap, Advanced DNS › Redirect Email, forward `support` to
      `support@<id>.resend.app` and `privacy` to `privacy@<id>.resend.app`.
 2. **Webhook.** Resend › Webhooks › Add endpoint: URL `https://edictumgame.com/hooks/mail-in`, event
-   `email.received`. Open it and copy the **signing secret** (`whsec_…`).
+   `email.received`. Its **signing secret** (`whsec_…`) is needed only for step 4.
 3. **API key.** Reading received mail needs a key with **Full access**. edictumgame.com's Letters by post key already
    has it, so the inbox uses that one unless it gets a key of its own. Only if that key has *Sending access* alone:
    Resend › API Keys › Create, permission Full access, e.g. "Edictum inbox".
@@ -101,8 +101,12 @@ sender, blocked senders), `mailInDay/<date>` (the day's counts).
    It asks for the signing secret, then for a key: press Enter to use the Letters by post key. `--inbound --off`
    switches it off again (filed tickets stay).
 
-Done for edictumgame.com on 29 November 2026 (way A: Namecheap Custom MX `@` → `receive-euw1.forge.rmta.net`,
-priority 9; webhook created), all but step 4.
+Step 4 is needed only when the Letters by post key has sending access alone: with a full-access key the game reads
+the webhook's signing secret from Resend itself (`GET /webhooks/{id}`, for the enabled webhook ending in
+`/hooks/mail-in`), so nothing is copied by hand. A secret saved with step 4 wins over it.
+
+Done for edictumgame.com on 29 November 2026: way A (Namecheap Custom MX `@` → `receive-euw1.forge.rmta.net`,
+priority 9), the webhook, and the Letters by post key has full access, so step 4 is not needed.
 5. **Try it**: write to support@edictumgame.com from another address. Within a minute the Inbox page says
    *Receiving mail* and lists it. Reply from there and check the answer arrives, then answer that email.
 
