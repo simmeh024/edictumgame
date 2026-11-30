@@ -365,6 +365,25 @@
       ],
       "giftable": true,
       "optional": true
+    },
+    "beastpack": {
+      "name": "Bestiary Pack",
+      "kind": "once",
+      "amount": 199,
+      "grants": [
+        "c-dragon",
+        "e-dragon",
+        "c-griffin",
+        "e-griffin",
+        "c-unicorn",
+        "e-unicorn",
+        "c-pegasus",
+        "e-pegasus",
+        "c-seahorse",
+        "e-seahorse"
+      ],
+      "giftable": true,
+      "optional": true
     }
   }
 }
