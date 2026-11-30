@@ -177,7 +177,7 @@ try {
   check('the city filter shows one city’s', onlyC1.length >= 1 && onlyC1.every(id => id === 'c1'), onlyC1.join(','));
   await page.selectOption('#cx-uc', 'all'); await sleep(200);
   await page.selectOption('#cx-us', 'city'); await sleep(300);
-  check('By city groups them under each city', await page.locator('.cx-ul .cx-ug').count() >= 3);
+  check('By city groups them under each city', await page.locator('.cx-upl .cx-ug').count() >= 3);
   await page.screenshot({ path: path.join(OUT, 'cities-redesign-upgrades.png'), fullPage: true });
   /* two chosen, ordered together */
   const pick = await page.evaluate(() => [...document.querySelectorAll('.cx-ur-x:not([disabled])')].slice(0, 2).map(x => x.dataset.id));
@@ -236,9 +236,14 @@ try {
   await page.click(`#bld-${cid}-farm [data-act="cx-bp"]`); await sleep(300);
   check('a building’s panel is a sheet from the bottom', await page.evaluate(() => { const d = document.getElementById('cx-drw'), r = d && d.getBoundingClientRect(); return !!r && Math.abs(r.bottom - innerHeight) < 2 && r.top > 40; }));
   await page.keyboard.press('Escape'); await sleep(200);
+  await page.click('#cx-build-b'); await sleep(300);
+  const catBar = await page.evaluate(() => { const d = document.querySelector('#cx-drw .cx-drw-b'), c = d && d.querySelector('.cx-cats'); if (!c) return null; d.scrollTop = 900; const r = c.getBoundingClientRect(), b = d.getBoundingClientRect(); return { pos: getComputedStyle(c).position, off: Math.round(r.top - b.top) }; });
+  check('on a phone the plans’ filter bar sticks to the top of the sheet', !!catBar && catBar.pos === 'sticky' && Math.abs(catBar.off) <= 2, JSON.stringify(catBar));
+  await page.keyboard.press('Escape'); await sleep(200);
   check('without the page scrolling sideways', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   await page.click('.cx-upb'); await sleep(300);
   check('the Upgrades page fits a phone too', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1) && await page.locator('.cx-ur').count() > 0);
+  check('and its list shows on a phone, not hidden by an older rule', await page.locator('.cx-upl').isVisible() && await page.locator('.cx-upl .cx-ur').first().isVisible() && await page.locator('.cx-upl [data-act="cx-up"], .cx-upl [data-act="bq-up-add"], .cx-upl [data-act="tier-pick"]').first().isVisible());
   await page.screenshot({ path: path.join(OUT, 'cities-redesign-phone.png'), fullPage: true });
 
   check('no page errors', errors.length === 0, JSON.stringify(errors.slice(0, 3)));

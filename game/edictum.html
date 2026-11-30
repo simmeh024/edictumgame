@@ -12445,7 +12445,7 @@ svg:hover .cu-sheen,.cu-tilting .cu-sheen{opacity:.62}
 .cx-drw-x{margin-left:auto;width:40px;height:40px;border:1px solid var(--rule);border-radius:4px;background:var(--sheet);color:var(--ink);font-size:22px;line-height:1;cursor:pointer}
 .cx-drw-msg{margin:10px 18px 0}
 .cx-drw-b{flex:1;overflow:auto;overscroll-behavior:contain;padding:12px 18px 24px}
-.cx-drw .cx-cats{background:var(--sheet)}
+.cx-drw .cx-cats{background:var(--sheet);top:-12px}
 .cx-bp-l{margin:0}.cx-bp-l>li.bld{border-top:0;padding-top:0}
 .cx-bp-l .bld-more{margin-top:8px}
 .cx-best{margin:0 0 14px;padding:10px 12px;border:1px solid var(--accent);border-radius:4px;background:var(--accent-soft)}
@@ -12462,7 +12462,8 @@ svg:hover .cu-sheen,.cu-tilting .cu-sheen{opacity:.62}
 .cx-up-l{margin:0 0 10px}
 .cx-ubar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 10px;font-size:13px}
 .cx-uroom{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 10px;padding:8px 12px;border:1px solid var(--rule);border-radius:4px;background:var(--sheet);font-size:13px}
-.cx-ul{list-style:none;margin:0;padding:0;border:1px solid var(--rule);border-radius:4px;background:var(--sheet)}
+/* (cx-upl: not cx-ul, a label an older rule hides on narrow windows) */
+.cx-upl{list-style:none;margin:0;padding:0;border:1px solid var(--rule);border-radius:4px;background:var(--sheet)}
 .cx-ur{display:grid;grid-template-columns:22px auto minmax(0,1fr) auto;align-items:center;gap:6px 10px;padding:9px 12px;border-top:1px solid var(--rule)}
 .cx-ur:first-child{border-top:0}.cx-ur.off .cx-ur-m{opacity:.8}
 .cx-ur-x{width:18px;height:18px}
@@ -122085,7 +122086,7 @@ function cxUpPage(T,all,n,st,now){
       <button type="button" class="btn small-btn" data-act="cx-up-go"${sel.length?'':' disabled'}>Upgrade or queue the chosen (${sel.length})</button>${sel.length?cxCostIco(selCost,st):''}
       <button type="button" class="btn ghost small-btn" data-act="cx-up-fill"${fillN?'':' disabled'}>Fill the queue: the cheapest in each city</button>
       ${!room&&!club?`<span class="hint">The Chancery’s construction ledger is full. Chancery Club members may schedule up to eight tasks ahead.</span>`:''}</div>
-    <ul class="cx-ul" aria-label="Upgrades and retools">${body||`<li class="cx-ur cx-ur-none"><span class="hint">${R0.length?'Nothing to show with these choices.':'No building can take an upgrade now: build an upgradable building, or wait for one to finish.'}</span></li>`}</ul>
+    <ul class="cx-upl" aria-label="Upgrades and retools">${body||`<li class="cx-ur cx-ur-none"><span class="hint">${R0.length?'Nothing to show with these choices.':'No building can take an upgrade now: build an upgradable building, or wait for one to finish.'}</span></li>`}</ul>
     <p class="hint">${R.length} of ${R0.length} shown · <kbd>U</kbd> opens this page from anywhere on Cities</p></section>`;
 }
 /* several upgrades at once, one by one through the queue, then one word for all of them */
