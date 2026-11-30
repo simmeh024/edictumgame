@@ -36,11 +36,14 @@ const ask = async (p, ti, n = 1) => { await unpace(p); return (await civic(p, { 
 const sess = async n => (await db.doc('colloquium/' + n).get()).data();
 const Q = async id => (await db.doc('cb/colloquium/posts/' + id).get()).data();
 
-let admin, guest, reg, founder, club, qG, qR, qF, qC;
+/* two admins: the server paces every account's Colloquium requests (20 at once, then one every three seconds, functions/civic.js),
+   and on a fast runner one admin's whole share of these tests would come within the burst */
+let admin, admin2, guest, reg, founder, club, qG, qR, qF, qC;
 before(async () => {
   for (const c of ['colloquium', 'colloquiumMeta', 'colloquiumStat', 'ccVotes', 'ccPart']) await db.recursiveDelete(db.collection(c));
   await db.recursiveDelete(db.doc('cb/colloquium'));
   admin = await player(true); await auth.setCustomUserClaims(admin.uid, { admin: true });
+  admin2 = await player(true); await auth.setCustomUserClaims(admin2.uid, { admin: true });
   guest = await player(false); reg = await player(true, 'frostmarch'); founder = await player(true); club = await player(true, 'wildwood');
   await db.doc('shop/' + founder.uid).set({ owns: { founder: true } });
   await db.doc('shop/' + club.uid).set({ vip: { until: Date.now() + 30 * DAY } });
@@ -193,9 +196,9 @@ test('an extension moves the close and tells every chat; at its time the session
 });
 
 test('the schedule: an announced session opens at its time, gives one final call, closes, and a lost line is delivered again', async () => {
-  const at = Date.now() + 2 * H, { n } = await civic(admin, { op: 'ccSave', ti: 'The Second Dialogue', at, dur: 72 });
+  const at = Date.now() + 2 * H, { n } = await civic(admin2, { op: 'ccSave', ti: 'The Second Dialogue', at, dur: 72 });
   assert.equal(n, 2);
-  const r = await civic(admin, { op: 'ccAnnounce', n });
+  const r = await civic(admin2, { op: 'ccAnnounce', n });
   assert.equal(r.k, 'ann'); assert.equal(r.delivered, CHATS.length);
   let now = (await db.doc('colloquiumMeta/now').get()).data(); assert.equal(now.n, 2); assert.equal(now.st, 'ann'); assert.equal(now.ev.k, 'ann');
   await rejects(ask(reg, 'Before the opening', 2), 'cc_closed');
@@ -219,7 +222,7 @@ test('the schedule: an announced session opens at its time, gives one final call
   assert.ok((await db.doc('rchat/meridian/chat/' + ccEventId(2, 'close')).get()).exists);
   now = (await db.doc('colloquiumMeta/now').get()).data(); assert.equal(now.st, 'closed'); assert.equal(now.ev.k, 'close');
   /* the older session's notice stays the newer one's */
-  await civic(admin, { op: 'ccAnswer', q: qR, x: 'Carefully.', qs: 'answered' });
+  await civic(admin2, { op: 'ccAnswer', q: qR, x: 'Carefully.', qs: 'answered' });
   assert.equal((await db.doc('colloquiumMeta/now').get()).get('n'), 2);
 });
 
