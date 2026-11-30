@@ -9585,6 +9585,77 @@ button[disabled] .gv-cost{opacity:.6}
 .gv-calc .gv-tot .gv-cx{font-size:18px}
 .gv-pnotes{margin:8px 0 0;padding-left:18px;font-size:14.5px}
 .gv-pnotes li{margin:4px 0}
+.gv[data-tab="parties"]>#gv-p-parties{display:block}
+/* ── the Parties tab: the player's own names, colours and emblems for the parties (party names) ── */
+.pty-top>p{max-width:68ch}
+.pty-style{margin:14px 0 8px;padding:12px 14px;border:1px solid var(--rule);border-radius:6px;background:var(--sheet)}
+.pty-style-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.pty-style-row .lbl{margin:0}
+.pty-style-c select{min-width:200px}
+.pty-style-l{list-style:none;margin:12px 0 0;padding:0;font-size:14.5px}
+.pty-style-l li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:5px 0;border-top:1px solid var(--rule)}
+.pty-style-l li:first-child{border-top:0}
+.pty-style-l .hint{flex-basis:100%;margin:0 0 0 22px;font-size:13px}
+.pty-btns{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.pty-reset{margin-top:10px;padding:12px 14px;border:1px solid var(--rule-2);border-radius:6px}
+.pty-reset p{margin:0}
+.pty-list{display:grid;gap:12px}
+.pty-card{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px 14px;padding:14px;border:1px solid var(--rule);border-left:4px solid var(--pc);border-radius:6px;background:var(--sheet)}
+.pty-emb{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;color:var(--sheet);overflow:hidden;flex:none}
+.pty-emb svg{width:34px;height:34px}
+.pty-emb b{font:700 12.5px/1 var(--f-mono);letter-spacing:.02em}
+.pty-emb-s{width:26px;height:26px;vertical-align:middle;display:inline-grid;margin-right:6px}
+.pty-emb-s svg{width:17px;height:17px}
+.pty-emb-s b{font-size:8.5px}
+.pty-b{min-width:0}
+.pty-n{margin:0;font-size:18px;line-height:1.25;overflow-wrap:anywhere}
+.pty-sh{display:inline-block;margin-left:4px;padding:2px 5px;border:1px solid var(--rule-2);border-radius:3px;font:600 11.5px/1 var(--f-mono);color:var(--ink-3);vertical-align:middle}
+.pty-tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}
+.pty-sl{margin:6px 0 0;font-style:italic;color:var(--ink-2);overflow-wrap:anywhere}
+.pty-meta{margin:6px 0 0;font-size:14px;color:var(--ink-2)}
+.pty-was{display:block;margin:2px 0 0;font-size:12.5px;font-weight:400;color:var(--ink-3)}
+p.pty-was{margin:4px 0 0}
+.pty-wait{margin:6px 0 0;font-size:14px;font-weight:600;color:var(--accent)}
+.pty-det{margin-top:8px}
+.pty-det summary{cursor:pointer;font-size:14px;color:var(--accent);width:max-content;max-width:100%}
+.pty-why{list-style:none;margin:6px 0 4px;padding:0;font-size:14px}
+.pty-why li{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;padding:2px 0}
+.pty-why b{font:600 14px/1 var(--f-mono)}
+.pty-act{margin:10px 0 0}
+.pty-form{grid-column:1/-1;display:grid;gap:12px;padding-top:12px;border-top:1px solid var(--rule)}
+.pty-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.pty-f label,.pty-pick legend{display:block;margin-bottom:4px;font-size:13.5px;font-weight:600}
+.pty-f .hint{margin:6px 0 0}
+.pty-f .input{width:100%}
+.pty-pick{margin:0;padding:0;border:0;min-width:0}
+.pty-cols,.pty-embs{display:flex;flex-wrap:wrap;gap:6px}
+.pty-ck{position:relative;display:inline-flex;cursor:pointer}
+.pty-radio{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.pty-sw{display:block;width:30px;height:30px;border-radius:50%;background:var(--sw-l);border:2px solid var(--sheet);box-shadow:0 0 0 1px var(--rule-2)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pty-sw{background:var(--sw-d)}}
+:root[data-theme="dark"] .pty-sw{background:var(--sw-d)}
+.pty-radio:checked+.pty-sw{box-shadow:0 0 0 2px var(--ink)}
+.pty-radio:disabled+.pty-sw{opacity:.22;cursor:not-allowed}
+.pty-radio:focus-visible+.pty-sw,.pty-radio:focus-visible+.pty-eb{outline:2px solid var(--accent);outline-offset:2px}
+.pty-eb{display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--rule-2);border-radius:6px;color:var(--ink-2)}
+.pty-eb svg{width:24px;height:24px}
+.pty-eb b{font:600 12px/1 var(--f-mono)}
+.pty-radio:checked+.pty-eb{border-color:var(--accent);color:var(--ink);box-shadow:0 0 0 2px var(--accent-soft)}
+.pty-prev{padding:10px 12px;border:1px dashed var(--rule-2);border-radius:6px}
+.pty-prev .lbl{margin:0 0 6px}
+.pty-prev-in{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);gap:12px;align-items:center}
+.pty-prev-in>div:only-child{grid-column:1/-1}
+.pty-prev-n{margin:0;overflow-wrap:anywhere}
+.pty-prev .hint{margin:6px 0 0}
+.pty-chips{display:flex;flex-wrap:wrap;gap:6px 14px;list-style:none;margin:8px 0 10px;padding:0;font-size:13.5px}
+.pty-chips li{display:inline-flex;align-items:center;gap:5px}
+.pty-chips abbr{text-decoration:none;font:600 12.5px/1 var(--f-mono)}
+.pty-mu{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.pty-mu-p{padding:4px 0 4px 12px;border-left:4px solid var(--pc)}
+.pty-mu-p .lbl{margin:0 0 4px}
+.pty-mu-l{list-style:none;margin:0;padding:0;font-size:14.5px}
+.pty-mu-l li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;padding:3px 0}
+@media (max-width:479px){.pty-card{grid-template-columns:40px minmax(0,1fr);gap:10px;padding:12px}.pty-emb{width:40px;height:40px}.pty-emb svg{width:26px;height:26px}.pty-prev-in{grid-template-columns:1fr}.pty-style-c,.pty-style-c select{width:100%}}
 .gv-th{display:flex;align-items:baseline;gap:10px;margin:26px 0 10px;font:600 17px/1.3 var(--f-display)}
 .gv-th span{font:500 12.5px/1 var(--f-mono);color:var(--ink-3)}
 /* the budget */
@@ -16817,18 +16888,18 @@ const ISSUES = [
  {t:'“A city is not a bottomless bucket,” says Mayor Lucian Ferrante. “Permits will keep {CAP} liveable for the people who already live in it.”',e:{wealth:2,happy:1,civil:-5,equal:-3,b:{admin:2},p:{idCards:1}},fx:'{CAP} residents carry a city passport, which landlords inspect with a magnifying glass'},
  {t:'“Free citizens live where they please,” says housing campaigner Amira Castellanos. “Don’t lock people out. Build upwards and let the city grow.”',e:{civil:4,equal:2,econ:2,culture:-2,p:{heightLimit:0}},fx:'cranes now outnumber trams on the {CAP} skyline'},
  {t:'“Move half the ministries out to the provinces,” suggests regional planner Tomasz Oduya. “Where the government goes, the jobs and the queues follow.”',e:{equal:3,corrupt:-1,wealth:-1,happy:-1,b:{transport:3,admin:2}},fx:'the Ministry of Agriculture has moved into a converted barn, which it says suits it'}]},
-{id:'mega-donor',c:'gov',t:'The Yoghurt Billionaire',q:'Ninety-one percent of the governing party’s funding now comes from one man, yoghurt magnate Lennart Sobieski. Last month parliament declared a National Strawberry Day and cut the tax on dairy desserts. Mr Sobieski calls this a coincidence and says he simply loves democracy, in all its flavours.',o:[
+{id:'mega-donor',c:'gov',t:'The Yoghurt Billionaire',q:'Ninety-one percent of the funding of the governing party, the {GP}, now comes from one man, yoghurt magnate Lennart Sobieski. Last month parliament declared a National Strawberry Day and cut the tax on dairy desserts. Mr Sobieski calls this a coincidence and says he simply loves democracy, in all its flavours.',o:[
  {t:'“No democracy should be owned by one fridge,” says electoral reformer Chiamaka Obiora. “Cap every donation at the price of a modest bicycle. If parties want more money, they can knock on doors like everybody else.”',e:{corrupt:-5,pol:3,econ:-2,happy:-1},fx:'party treasurers fund election campaigns with bake sales and raffles'},
  {t:'“Fund the parties from the public purse, according to their share of the vote,” says Treasury official Tobias Wren. “It costs each citizen the price of a coffee and frees every politician from anyone’s yoghurt.”',e:{corrupt:-4,pol:2,tax:2,b:{admin:3}},fx:'every political party receives two {Cs} a year for each vote it won'},
  {t:'“Why be shy about it?” asks Lennart Sobieski, spooning a strawberry yoghurt. “Let ministers accept sponsorship openly and wear their sponsors’ colours. The Health Minister would look marvellous in pink.”',e:{corrupt:6,econ:3,wealth:2,pol:-3,p:{lobbying:1}},fx:'the Health Minister delivers speeches in a strawberry-pink tabard'},
  {t:'“Let him give, but let everyone watch,” says data journalist Kwabena Frimpong. “Publish every donation the moment it arrives, on a giant screen outside parliament.”',e:{corrupt:-2,pol:2,econ:1,happy:-1,b:{admin:1}},fx:'a giant screen outside parliament rings like a till whenever a party receives a donation'}]},
-{id:'fair-seats',c:'gov',t:'Shaped Like a {A}',req:n=>!n.policies.proportionalRep,q:'The governing party won 71 percent of the seats in parliament with 34 percent of the vote, helped by a new constituency that winds 200 kilometres across {N} in the rough shape of a {A}. The opposition won more votes than anyone and now holds its meetings in a phone box.',o:[
+{id:'fair-seats',c:'gov',t:'Shaped Like a {A}',req:n=>!n.policies.proportionalRep,q:'The governing party, the {GP}, won 71 percent of the seats in parliament with 34 percent of the vote, helped by a new constituency that winds 200 kilometres across {N} in the rough shape of a {A}. The opposition, led by the {OPP}, won more votes than anyone and now holds its meetings in a phone box.',o:[
  {t:'“Seats should match votes. That is arithmetic, not ideology,” says electoral mathematician Priya Raghunathan. “Abolish constituencies and share out the seats in proportion to the national vote.”',e:{pol:6,corrupt:-2,cons:-2,econ:-1,p:{proportionalRep:1}},fx:'seats in parliament match the national vote to the nearest decimal point'},
  {t:'“Keep the constituencies, but take the pencil away from the politicians,” says retired judge Hamish Dunleavy. “An independent commission will draw every boundary, and no district may resemble any animal, living or extinct.”',e:{pol:3,corrupt:-3,b:{admin:2,law:1}},fx:'electoral boundaries are drawn by retired judges with rulers'},
  {t:'“The {A} constituency is a work of art,” says party strategist Ottoline Pruitt, framing the map for her office wall. “Strong majorities make strong governments. A coalition is just an argument with ministries.”',e:{pol:-5,corrupt:3,econ:2,cons:2},fx:'the {A}-shaped constituency map is sold in gift shops as a jigsaw puzzle'}]},
 {id:'nap-party',c:'gov',t:'Kingmakers in Pyjamas',req:n=>!!n.policies.proportionalRep&&!n.policies.siesta,w:3,q:'Under proportional representation, no party has a majority. The balance of power is held by the six members of the Afternoon Nap Party, whose only policy is a compulsory national siesta. They have offered their support to anyone who agrees, and are currently asleep.',o:[
  {t:'“Six votes for one nap is the cheapest coalition in {D} history,” says Chief Whip Rashid Benali. “Give them their siesta and let us get on with governing, in the mornings.”',e:{happy:4,health:2,wealth:-3,econ:-1,p:{siesta:1}},fx:'government business stops every afternoon for the national nap'},
- {t:'“I would rather share a cabinet with my oldest enemy than legislate bedtimes,” says opposition leader Solveig Aune. “A grand coalition of the two biggest parties, for the sake of stability.”',e:{pol:-3,econ:2,corrupt:2,happy:-1},fx:'the two largest parties govern together and agree only on lunch'},
+ {t:'“I would rather share a cabinet with my oldest enemy than legislate bedtimes,” says {OPPL}. “A grand coalition of the two biggest parties, for the sake of stability.”',e:{pol:-3,econ:2,corrupt:2,happy:-1},fx:'the two largest parties govern together and agree only on lunch'},
  {t:'“Ask the voters again,” says Electoral Commissioner Chidi Eze. “Perhaps this time they will produce a clear result, or at least a party that is awake.”',e:{pol:3,wealth:-2,happy:-2,b:{admin:3}},fx:'{N} is holding its third general election in eleven months'},
  {t:'“This is what proportional representation gets you,” says constitutional traditionalist Henrietta Sowerby. “Bring back constituencies and majorities before someone proposes a Ministry of Duvets.”',e:{pol:-4,econ:2,cons:2,p:{proportionalRep:0}},fx:'parliament is elected by constituency again, and the Afternoon Nap Party has gone back to bed'}]},
 {id:'clerk-count',c:'gov',t:'One in Four Wears a Lanyard',q:'One in four working adults in {N} is now employed by the state. The Ministry of Efficiency alone has 3,100 staff. An audit could not establish what 900 of them do, because the auditors were also civil servants and went home at four.',o:[
@@ -16881,7 +16952,7 @@ const ISSUES = [
  {t:'“The beige flag represents a calm, modern and inclusive {N},” says commission chair Elodie Fontaine. “It goes with everything.”',e:{cons:-4,culture:-2,weird:3,happy:-2},fx:'the national flag is beige and matches most curtains'},
  {t:'“Generations have saluted that {A},” says veterans’ association president Thaddeus Grimble. “Keep the old flag, scrap the commission and give the two million {Cs} to someone who earned them.”',e:{cons:4,happy:2,weird:-2,b:{admin:-1}},fx:'the beige samples have been sold off as tea towels'},
  {t:'“Let the people design it,” says graphic designer Rangi Te Awa. “Open voting, online, for everyone. What could possibly go wrong?”',e:{weird:6,happy:3,tour:2,cons:-3,culture:1},fx:'the new national flag shows a {A} in sunglasses riding a lightning bolt'}]},
-{id:'storm-poll',c:'gov',t:'A Low Pressure System',q:'A storm on election day closed 400 polling stations in the hills, where turnout fell to three percent. The governing party won the national result by twelve votes. The opposition says the weather was rigged, and the national weather service has declined to comment.',o:[
+{id:'storm-poll',c:'gov',t:'A Low Pressure System',q:'A storm on election day closed 400 polling stations in the hills, where turnout fell to three percent. The governing party, the {GP}, won the national result by twelve votes. The opposition, led by the {OPP}, says the weather was rigged, and the national weather service has declined to comment.',o:[
  {t:'“An election decided by a cloud is not an election,” says Electoral Commissioner Yetunde Afolabi. “Rerun the vote in every affected district, whatever it costs.”',e:{pol:4,wealth:-2,happy:-1,b:{admin:3}},fx:'voters in the hills are voting again, under umbrellas supplied by the state'},
  {t:'“Let everyone vote by post from the comfort of their kitchen,” says reform campaigner Sanjay Mehta-Rhodes. “No more queues and no more storms.”',e:{pol:3,happy:2,corrupt:2,b:{admin:2}},fx:'every citizen receives a ballot paper by post, and some receive several'},
  {t:'“Twelve votes is a majority,” says the winning campaign manager, Hyacinth Odum. “Weather is an act of nature. If the hills wanted to vote, they should have lived somewhere flatter.”',e:{pol:-4,econ:1,cons:1,equal:-2,happy:-1},fx:'the hill districts have adopted a storm cloud as their unofficial flag'},
@@ -16921,7 +16992,7 @@ const ISSUES = [
 {id:'binding-pledges',c:'gov',t:'Promises, Promises',q:'At the last election every party promised lower taxes, higher spending and a free {A} for every household. A citizens’ group is now suing the government for breach of manifesto, and a judge has asked parliament whether election promises are legally binding.',o:[
  {t:'“A promise is a contract,” says consumer lawyer Corina Dobrescu. “Make manifestos legally binding. Break a pledge, and the minister pays the fine personally.”',e:{corrupt:-4,pol:3,econ:-2,happy:1,b:{law:2}},fx:'the main party manifestos now promise nothing except to try their best'},
  {t:'“Promises should come with a price tag,” says budget analyst Zaid Haroun. “An independent office should put a cost on every manifesto before polling day.”',e:{econ:2,corrupt:-2,happy:-1,b:{admin:2}},fx:'every election promise now arrives with an itemised receipt'},
- {t:'“The people were promised a {A}, and the people shall have one,” says the governing party’s campaign chief, Rosalind Achterberg. “Honour the pledge.”',e:{happy:5,weird:4,wealth:-4,env:-2},fx:'every household has received a {A}, and nobody is sure what to feed it'},
+ {t:'“The people were promised a {A}, and the people shall have one,” says Rosalind Achterberg, campaign chief of the {GP}. “Honour the pledge.”',e:{happy:5,weird:4,wealth:-4,env:-2},fx:'every household has received a {A}, and nobody is sure what to feed it'},
  {t:'“Campaigns are poetry; government is prose,” says veteran strategist Conrad Bellweather. “Nobody seriously expected the {A}. Rule that manifestos are not contracts and move on.”',e:{pol:-2,corrupt:2,econ:1,cons:1},fx:'the courts have ruled that election promises are a form of light entertainment'}]},
 {id:'empty-warehouse',c:'gov',t:'Forty Thousand Left Shoes',q:'The national emergency stockpile has been audited for the first time in thirty years. It contains 40,000 left shoes, a single tin of peaches and a filing cabinet labelled “Grain (see other warehouse).” There is no other warehouse.',o:[
  {t:'“The next famine will not wait for an audit,” says civil defence director Anahera Walker. “Fill the warehouses with grain, fuel and iron, and count them every year.”',e:{safety:4,wealth:-3,tax:3,b:{defence:2,admin:2},p:{strategicReserves:1}},fx:'the national stockpile holds grain, fuel, iron and forty thousand left shoes'},
@@ -19375,7 +19446,7 @@ const ISSUES = [
  {t:'“Points are central planning in a cardigan,” says employers’ federation director Lucia Abernathy. “Drop the table. Anyone offered a salary above the national average gets a visa.”',e:{econ:4,wealth:2,equal:-3,cons:-1},fx:'visas go to anyone with a well-paid job offer, and the referee has been hired as a consultant at triple the national average'}]},
 {id:'scn-nap',c:'gov',fo:1,t:'Sleeping Partner',q:'A photograph on every front page shows Minister of Culture and Sport {CUL} fast asleep on the front bench during the budget debate, head resting on the national {A}, which had been brought in for a ceremony and also fell asleep. The {A} has gained 200,000 followers since breakfast.',o:[
  {t:'“Ministers are people too, and the budget debate was four hours long,” says Chief Whip Philippa Oduya. “Stand by the minister and buy a firmer bench.”',e:{happy:1,pol:-3,cab:{cul:10}},fx:'the Minister of Culture and Sport has been issued a cushion and a stern look'},
- {t:'“A minister who sleeps through the budget cannot be trusted with it,” says opposition leader Torsten Mbeki-Hale. “Sack them, and keep the {A}. It looked more alert.”',e:{cab:{cul:'sack'},pol:2,happy:-2},fx:'the {A} from the photograph has been kept on as a cabinet adviser'},
+ {t:'“A minister who sleeps through the budget cannot be trusted with it,” says {OPPL}. “Sack them, and keep the {A}. It looked more alert.”',e:{cab:{cul:'sack'},pol:2,happy:-2},fx:'the {A} from the photograph has been kept on as a cabinet adviser'},
  {t:'“That is not a minister. It is a very lifelike coat stand,” says Press Secretary Lorcan Achterberg. “Deny everything, and ask who brought a camera into the chamber.”',e:{corrupt:2,pol:-2,happy:-1},fx:'the government insists the photograph shows a coat stand, and the coat stand now has a fan club'},
  {t:'“The minister has done us all a favour,” says sleep scientist Dr. Amira Castellanos. “Make an afternoon nap part of the parliamentary day, and give the {A} its own seat.”',e:{happy:3,econ:-3,weird:3},fx:'parliament now stops for a twenty-minute nap, and the {A} has a seat on the front bench'}]},
 {id:'scn-chat',c:'gov',fo:1,t:'Seen, Not Answered',q:'Hundreds of private voice notes from Interior Minister {INT} have leaked. In them, the minister ranks every colleague by how long they would last in a siege, gives the {L} a six, and repeatedly asks someone called “Bunny” to stop sending pictures of soup.',o:[
@@ -19992,7 +20063,7 @@ const ISSUES = [
  {t:'“A budget is not a school project,” says Finance Minister {FIN}. “Thank her, frame it and let the grown-ups write the real one.”',e:{cons:3,wealth:1,happy:-3,corrupt:2,cab:{fin:15}},fx:'the gel pen budget hangs framed in the Treasury lobby, beside the real one, which does not balance'},
  {t:'“Pass it, then send her back to school,” says child-welfare campaigner Edda Sigurðardóttir. “She is sixteen now. She should be failing chemistry, not fixing the deficit.”',e:{wealth:2,edu:1,happy:1,corrupt:1,weird:-2,cab:{fin:5}},fx:'the gel pen budget is law, and its author is back in double chemistry, failing'},
  {t:'“Sack {FIN} and let the new minister take orders from her,” says political columnist Barnaby Kettering. “If a sixteen-year-old can balance the books, a grown minister can carry her bag.”',e:{weird:5,corrupt:-3,wealth:2,cons:-4,pol:1,cab:{fin:'sack',all:-5}},fx:'the new Finance Minister reports every afternoon to a sixteen-year-old, who sets homework'}]},
-{id:'yth-sixteen-campaign',c:'gov',t:'Free Chips at Every Bus Stop',req:n=>!!n.policies.votesAt16,q:'Since sixteen-year-olds got the vote, every party in {N} has rewritten its manifesto. The governing party promises to abolish double maths, the opposition promises free chips at every bus stop, and a candidate in {CAP} was caught handing out the answers to the chemistry mock exam as campaign leaflets.',o:[
+{id:'yth-sixteen-campaign',c:'gov',t:'Free Chips at Every Bus Stop',req:n=>!!n.policies.votesAt16,q:'Since sixteen-year-olds got the vote, every party in {N} has rewritten its manifesto. The governing party, the {GP}, promises to abolish double maths, the opposition free chips at every bus stop, and a candidate in {CAP} was caught handing out the answers to the chemistry mock exam as campaign leaflets.',o:[
  {t:'“Schools are for learning, not canvassing,” says Electoral Commissioner Bertrand Okonjo. “Ban all campaigning within 500 metres of a school gate.”',e:{edu:2,corrupt:-2,pol:-2,civil:-2,b:{law:1}},fx:'candidates now campaign from exactly 501 metres away, with megaphones and very long poles'},
  {t:'“If they can vote, teach them how,” says civics teacher Marisol Quintana. “One hour of politics a week, with mock elections and a real budget to argue about.”',e:{edu:3,pol:3,happy:-1,tax:1,b:{edu:2}},fx:'{D} civics classes debate the national budget every Friday, and some reach a decision faster than parliament'},
  {t:'“This proves they are too young,” says veteran MP Cuthbert Abernethy-Wynne. “Raise the voting age back to eighteen before somebody promises them a pony.”',e:{cons:4,corrupt:-2,pol:-4,happy:-3,civil:-2,p:{votesAt16:0}},fx:'the voting age is eighteen again, and a pony-based manifesto has been quietly shelved'},
@@ -20263,10 +20334,10 @@ const ISSUES = [
  {t:'“The jobs matter, so keep them here and look after the people doing them,” says public health doctor Dr. Tomas Lindahl. “The health service will give every moderator free therapy.”',e:{health:3,happy:1,tax:2,b:{health:2}},fx:'every moderator in {N} has a free therapist, and the therapists have started seeing therapists'},
  {t:'“If the work moves abroad, so be it,” says business lobbyist Victor Hale. “We cannot win a race to the bottom, and we should not try. Let the jobs go.”',e:{econ:2,wealth:-2,equal:-2,happy:-1},fx:'the moderation jobs have moved abroad, and the office block has reopened as a trampoline park'},
  {t:'“Let the people who design these platforms see what they produce,” says MP Esperanza Ruiz. “Platform bosses must spend one day a month moderating posts in person, in {CAP}.”',e:{weird:3,happy:2,econ:-2,civil:-1},fx:'platform executives now moderate posts in {CAP} one day a month, and two of them have quietly resigned'}]},
-{id:'soc-microtarget',c:'gov',t:'Four Thousand Promises',q:'Researchers have found that the governing party ran 4,000 different online adverts before the last election. Farmers were told it would cut fuel duty, cyclists that it would raise it, and dog owners that it would “finally do something about cats.” Cat owners were told the opposite. The party calls this “listening.”',o:[
+{id:'soc-microtarget',c:'gov',t:'Four Thousand Promises',q:'Researchers have found that the governing party, the {GP}, ran 4,000 different online adverts before the last election. Farmers were told it would cut fuel duty, cyclists that it would raise it, and dog owners that it would “finally do something about cats.” Cat owners were told the opposite. The party calls this “listening.”',o:[
  {t:'“Elections should be argued in public, not whispered into phones,” says electoral commissioner Margarethe Voss. “Ban paid political adverts online. Posters, debates and leaflets only.”',e:{pol:2,corrupt:-3,econ:-2,happy:-1},fx:'political adverts have vanished from {D} phones and reappeared on every lamppost, roundabout and cow'},
  {t:'“Let parties advertise, but in daylight,” says researcher Dr. Nkosi Dlamini. “Every political advert goes into a public archive, with who paid for it and who was shown it.”',e:{pol:3,corrupt:-2,sci:1,tax:1,b:{admin:1}},fx:'the public archive of political adverts is the most-read website in {N}, mostly by cat owners'},
- {t:'“Telling different people different things is called politics,” says party strategist Quentin Ashdown. “It has been done since the first election. Now it is just done faster.”',e:{econ:2,corrupt:4,pol:-3,happy:-1},fx:'the governing party has commissioned 9,000 adverts for the next election, including one aimed at a single man in {CAP}'},
+ {t:'“Telling different people different things is called politics,” says party strategist Quentin Ashdown. “It has been done since the first election. Now it is just done faster.”',e:{econ:2,corrupt:4,pol:-3,happy:-1},fx:'the {GP} commissioned 9,000 adverts for the next election, including one aimed at a single man in {CAP}'},
  {t:'“Simple solution,” says MP Lily Tanaka. “Every political advert must also show every other version of itself. Let voters see the whole buffet.”',e:{weird:4,pol:2,happy:-1,econ:-1},fx:'every political advert in {N} must now include every other version of itself, and the shortest runs for nine minutes'}]},
 {id:'soc-captain-abuse',c:'rights',t:'Ninety Thousand Messages',q:'After {N} lost an international {SPORT} final in the last minute, team captain Yusuf Andersen received 90,000 abusive messages in a weekend, many from accounts with no photograph and no friends. He has announced his retirement at twenty-nine. Fans are horrified, some of them because he was very good.',o:[
  {t:'“Abuse is abuse, typed or shouted,” says campaigner Rhiannon Evans. “Make it a crime to insult anyone for who they are or where they come from, online or off.”',e:{safety:3,civil:-3,happy:1,b:{law:2},p:{hateSpeechLaws:1}},fx:'{D} police have arrested forty account holders, one of whom turned out to be the team’s own kit manager'},
@@ -21166,7 +21237,7 @@ const ISSUES = [
  {t:'“Ore prices fall as fast as they rise,” warns economist Nadia Rahimi. “Put the windfall in a national fund, invest it abroad and spend only the returns. Our grandchildren will still be living off this boom.”',e:{wealth:3,econ:2,happy:-2,p:{oilFund:1}},fx:'the iron windfall goes into a national fund, run from an office with no windows and no fun',nx:'trd-fund-2',nxh:24},
  {t:'“Dig while the price is high,” says mining magnate Brannock Hale. “Open up the hillsides, double the output and sell every tonne before the boom ends.”',e:{wealth:5,econ:3,env:-6,happy:-1,p:{openCastMining:1}},fx:'open-cast mines have peeled back the hills, and ore trains run day and night'},
  {t:'“Spend it on the people who dug it,” says miners’ union leader Bronwen Pryce. “New hospitals in the mining towns, better wages and a brass band in every pit village.”',e:{happy:4,equal:3,health:2,wealth:-2,econ:-2,b:{health:3,welfare:2}},fx:'the mining towns have new hospitals, new swimming pools and brass bands paid for by iron'}]},
-{id:'trd-fund-2',fo:1,c:'econ',t:'Hands in the Jar',q:'Two years after {N} saved its iron windfall in a national fund, the fund has doubled in value. With an election coming, the governing party wants to spend a third of it on a tax rebate, a new national {SPORT} stadium and a statue of the {L} cast in {D} iron, “for symbolism.”',o:[
+{id:'trd-fund-2',fo:1,c:'econ',t:'Hands in the Jar',q:'Two years after {N} saved its iron windfall in a national fund, the fund has doubled in value. With an election coming, the governing party, the {GP}, wants to spend a third of it on a tax rebate, a new national {SPORT} stadium and a statue of the {L} cast in {D} iron, “for symbolism.”',o:[
  {t:'“The money belongs to the people, and the people would like a stadium,” says party chairman Rodrigo Albuquerque. “Spend it while we can still be thanked for it.”',e:{happy:5,tour:1,wealth:-4,corrupt:3,p:{oilFund:0}},fx:'the national fund has been spent on a tax rebate, a {SPORT} stadium and an iron statue of the {L} that rusts a little more each winter'},
  {t:'“Lock the jar,” says fund chief executive Margit Kovács. “Write it into law: only the returns may be spent, and never in an election year.”',e:{wealth:4,econ:2,corrupt:-2,happy:-3},fx:'the national fund may not be touched in an election year, and the {L} has been photographed gazing at it wistfully'},
  {t:'“Use a third of it to pay off the national debt, then promise never to borrow again,” says Finance Minister {FIN}. “A nation that owes nothing answers to nobody.”',e:{wealth:3,econ:2,happy:-2,b:{transport:-2},cab:{fin:8},p:{debtBrake:1}},fx:'{N} has paid off its national debt, and its former creditors have sent a fruit basket'}]},
@@ -21865,7 +21936,7 @@ const ISSUES = [
  {t:'“Sell appointments,” says management consultant Rupert Achterberg. “Fifty {Cs} for the fast lane. The queue pays for itself.”',e:{wealth:1,equal:-3,corrupt:2,econ:1},fx:'a premium appointment at the {CAP} Passport Office costs fifty {Cs} and comes with a biscuit'}]},
 {id:'pp-ranking',c:'world',t:'Fourteenth in the Rankings',q:'An international index has ranked the {D} passport fourteenth in the world, behind a nation that is mostly sheep. The Foreign Ministry wants to climb the table with visa deals; the opposition says nobody in {N} had heard of the index until this morning.',o:[
  {t:'“Sign visa deals with everyone who will sit still,” says Foreign Minister {FOR}. “Every deal is a place in the table, and every place is a headline.”',e:{econ:2,tour:2,tax:1,b:{admin:1}},fx:'{D} diplomats sign visa deals with anyone who will sit still long enough'},
- {t:'“A table nobody reads, written by people nobody knows,” says opposition leader Cornelius Babatunde. “Ignore it, and the sheep can keep their medal.”',e:{happy:1},fx:'nobody in {N} has heard of the passport index, and the sheep remain ahead'},
+ {t:'“A table nobody reads, written by people nobody knows,” says {OPPL}. “Ignore it, and the sheep can keep their medal.”',e:{happy:1},fx:'nobody in {N} has heard of the passport index, and the sheep remain ahead'},
  {t:'“Then we publish our own index,” says the Minister of Culture, Delphine Aguirre. “Measured in kindness, cheese and sunsets, {N} comes first.”',e:{culture:2,weird:3,tour:1},fx:'{N} publishes its own passport index, which it tops'}]},
 /* Added October 2026: subjects the game barely touched (mental health, addiction, gambling, appearance, rest,
    disability, gender, guns, corruption, secrets, waste, climate, wildlife, games, digital money), and fifty
@@ -22096,7 +22167,7 @@ const ISSUES = [
  {t:'“Subtitles do the job for a fraction of the price,” says broadcasting executive Rupert Langhorne-Ede, from behind a very large desk. “Scrap the box and caption everything. Most viewers can read.”',e:{wealth:1,equal:-2,tax:-1,culture:-2},fx:'the news is subtitled in full, and the subtitles for the {SPORT} results run three goals behind the match'},
  {t:'“Make the box bigger and move the scoreboard,” suggests viewer Selim Ozturan, who has written 41 letters about it. “A quarter of the screen, never covered, on every channel at peak hours. The scores can go in the corner for once.”',e:{econ:-2,equal:2,happy:1,culture:1},fx:'a quarter of every television screen is reserved for a signer, and the {SPORT} scores have been moved to a matchbox'},
  {t:'“Teach it to everyone,” says head teacher Seo-yeon Park, who signs her school assemblies. “Put {D} Sign Language on the timetable from age six, and in a generation half the presenters in {N} will sign their own news.”',e:{equal:2,edu:3,tax:2,culture:1,b:{edu:2}},fx:'every primary school teaches {D} Sign Language, and playground arguments are now conducted in total silence'}]},
-{id:'acc-easy-read',c:'rights',t:'In Plain Words',q:'For the first time, every {D} party had to publish an easy-read manifesto for voters with learning disabilities: short sentences, one idea per page, a picture for each promise. The governing party’s version turned out clearer than its real one, and promises free buses, which the real one does not.',o:[
+{id:'acc-easy-read',c:'rights',t:'In Plain Words',q:'For the first time, every {D} party had to publish an easy-read manifesto for voters with learning disabilities: short sentences, one idea per page, a picture for each promise. The easy-read version from the governing party, the {GP}, turned out clearer than its real one, and promises free buses, which the real one does not.',o:[
  {t:'“If a promise is in the easy-read version, it is a promise,” says self-advocate Joachim Lindahl, who helped test the booklets. “Make the easy-read manifesto the official one. Parties will stop hiding things in the long words.”',e:{pol:3,equal:2,corrupt:-2,tax:2,b:{transport:2}},fx:'the easy-read manifesto is the binding one, and the governing party is paying for the free buses it drew'},
  {t:'“Plain language for every voter, not just some,” says Electoral Commissioner Halima Osei. “Every ballot paper, leaflet and manifesto in short sentences. Most of us give up somewhere around page forty-one.”',e:{pol:3,equal:2,edu:1,culture:-1,b:{admin:2}},fx:'every election leaflet is written in short sentences, and turnout is up among people who used to give up at page two'},
  {t:'“It was a drafting error by an over-enthusiastic illustrator,” says party chairman Bartholomew Kingsley-Wren, holding the offending picture of a bus. “Withdraw the easy-read booklets until the lawyers have read them.”',e:{pol:-3,wealth:1,equal:-2,corrupt:3},fx:'easy-read manifestos are now checked by lawyers, who have added footnotes to the pictures'}]},
@@ -22216,7 +22287,7 @@ const ISSUES = [
  {t:'“Ban the files, not the printers,” says Interior Minister {INT}. “Sharing or downloading a gun design becomes a crime. Kettle lids remain perfectly legal.”',e:{civil:-3,safety:2,crime:-1,sci:-1},fx:'downloading a gun design is a crime in {N}, and kettle lid files are checked by a police computer'},
  {t:'“Make printers refuse to print guns,” says software engineer Mei Tanaka-Ruiz. “Every 3D printer sold in {N} scans its designs for gun parts. It will be wrong sometimes, but mostly it will be right.”',e:{civil:-1,econ:-2,safety:2,sci:1},fx:'every 3D printer in {N} scans its designs for gun parts, and refuses to print most toy trumpets'},
  {t:'“You cannot ban an idea,” says the student, Lorcan Fitzgibbon, from outside the dean’s office. “Gun laws should be about who has a gun and what they do with it, not the shape of some plastic. Leave the files alone.”',e:{civil:3,safety:-2,crime:1,sci:2},fx:'gun designs circulate freely in {N}, and the university library’s 3D printers have a waiting list'}]},
-{id:'cor-just-under',c:'gov',t:'Just Under the Limit',q:'Party donations over 500 {Cs} must be published. Last year the governing party received 41,000 donations of exactly 499 {Cs}, many from a single block of flats in {CAP} and one from a donor who gave his occupation as “goldfish.” The opposition received fewer, but also mostly 499.',o:[
+{id:'cor-just-under',c:'gov',t:'Just Under the Limit',q:'Party donations over 500 {Cs} must be published. Last year the governing party, the {GP}, received 41,000 donations of exactly 499 {Cs}, many from a single block of flats in {CAP} and one from a donor who gave his occupation as “goldfish.” The opposition received fewer, but also mostly 499.',o:[
  {t:'“Publish every donation, down to the last {C},” says transparency campaigner Ilona Vasquez. “If someone wants to buy a party, the voters should at least get to see the receipt.”',e:{civil:-1,pol:2,corrupt:-3,b:{admin:1}},fx:'every political donation is published online, including one {C} from a man who wanted to see what would happen'},
  {t:'“Cap donations at 1,000 {Cs} a year per citizen, and ban companies from giving at all,” says reform MP Taslima Chowdhury. “Parties will have to persuade a great many people instead of a few.”',e:{econ:-2,pol:2,equal:1,corrupt:-3},fx:'no citizen may give a party more than 1,000 {Cs} a year, and companies may not give a single {C}'},
  {t:'“Fund parties from the public purse and ban private money entirely,” says political scientist Dr. Emeka Nwosu. “Five {Cs} per vote received. It is cheaper than one crooked motorway contract.”',e:{civil:-2,pol:1,corrupt:-4,tax:2,b:{admin:2}},fx:'political parties are funded by the state at five {Cs} a vote, and campaign posters have become noticeably smaller'},
@@ -25831,7 +25902,7 @@ function npcCities(id){
 }
 function cityEpochKey(now){
   let h=0;
-  for(const x of allNations()){h=ldrMix(h,x);if(x.npc||!Array.isArray(x.n.cities))continue;for(const c of x.n.cities){h=Math.imul(h^hash(x.id+':'+c.c+':'+cityLabel(x.n,c)),16777619);for(const b of c.b)h=Math.imul(h^hash(b.k+(b.d<=now?'+':'-')),16777619);}}
+  for(const x of allNations()){h=ldrMix(h,x);if(!x.npc&&Array.isArray(x.n.czr))h=Math.imul(h^(x.n.czr.length+7919),16777619);if(x.npc||!Array.isArray(x.n.cities))continue;for(const c of x.n.cities){h=Math.imul(h^hash(x.id+':'+c.c+':'+cityLabel(x.n,c)),16777619);for(const b of c.b)h=Math.imul(h^hash(b.k+(b.d<=now?'+':'-')),16777619);}}
   h=Math.imul(h^Math.floor(now/60000),16777619);
   for(const x of allNations()){h=Math.imul(h^hash(String(x.n.updatedAt||0)+':'+Math.floor(popNow(x.n,now)*1000)+':'+(x.n.infra||[]).map(r=>r.id+(r.d<=now?'+':'-')).join(',')),16777619);}
   return String(h>>>0);
@@ -25843,7 +25914,7 @@ function cityState(T){
   if(cityMemo.v&&cityMemo.T===T&&cityMemo.k===k)return cityMemo.v;
   const all=[];
   for(const x of T.list){
-    if(x.npc){for(const c of npcCities(x.id))all.push({id:c.id,c:c.c,nm:c.nm,cap:!!c.cap,fid:x.id,fn:x.n,npc:true,done:c.b.slice(),prog:[]});continue;}
+    if(x.npc){for(const c of npcCities(x.id)){if(typeof npcGone==='function'&&npcGone(x.id,c))continue;all.push({id:c.id,c:c.c,nm:c.nm,cap:!!c.cap,fid:x.id,fn:x.n,npc:true,done:c.b.slice(),prog:[]});}continue;}
     for(const c of cityList(x.n)){
       const done=[],prog=[];for(const b of c.b||[]){if(!BUILDINGS[b.k])continue;if(b.d<=now)done.push(b.k);else prog.push(b);}
       const ct={id:c.id,c:c.c,nm:cityLabel(x.n,c),cap:c.c===x.cap,fid:x.id,fn:x.n,npc:false,done,prog,rec:c,ug:cxUpMap(c,now),tr:cxTrMap(c,now),el:elMap(c,now)};Object.defineProperty(ct,'tT',{value:T});cxMoodOn(ct,now);all.push(ct);
@@ -28511,6 +28582,7 @@ function logLine(l,n,id){
     case 'disc':return `The nation’s explorers discovered ${siteName(+l.a)}.`;case 'incident':return `An expedition strayed onto ${poss(tg())} land.`;
     case 'cede':return `A border hex on ${l.fx} was ceded to ${tg()}.`;case 'hand':return `A hex on ${l.fx} taken in war was handed to ${tg()}.`;case 'lswap':return `A hex on ${l.a} was given up for free land on ${l.fx}.`;case 'take':return `A border hex on ${l.fx} was annexed from ${tg()}.`;case 'shared':return `${n.name} raised a matter with ${tg()}.`;
     case 'sym':return `${n.name} can now choose ${symWhat(String(l.a||'').split(',').filter(k=>SYM_AT[k]),n)}.`;
+    case 'ptyren':return `${cap1(ptyThe(l.b))} became ${ptyThe(l.a)}.`;case 'ptyset':return `${l.b==='1'?'A party was':'The parties were'} renamed in the ${String(l.a).toLowerCase()} style.`;case 'ptydef':return `The parties went back to their old names.`;
     case 'cur':return `${n.name} renamed its national currency from the ${l.a} to the ${l.b}.`;case 'fxm':return cuMileText(id,l.a,l.b,l.fx||cuOf(n).nm,REG.name);
     default:return '';
   }
@@ -28898,7 +28970,7 @@ function normalizeGeo(d){
   const n=normalizeBase(d);if(!n)return n;
   const now=Date.now(),num=(v,f)=>typeof v==='number'&&isFinite(v)?v:f,str=(v,m)=>typeof v==='string'?v.slice(0,m):'',idOk=v=>typeof v==='string'&&v.length>0&&v.length<=60;
   const sameMap=d.cv===undefined||d.cv===MAP_VER,cellOk=c=>Number.isInteger(c)&&c>=0&&c<MAP.N;
-  n.inbox=Array.isArray(d.inbox)?d.inbox.filter(x=>x&&ISSUE_BY_ID[x.id]&&x.cr!==1).slice(0,EDICT_KEEP).concat(d.inbox.filter(x=>x&&x.cr===1&&ISSUE_BY_ID[x.id]&&ISSUE_BY_ID[x.id].crs).slice(0,CRS_KEEP)).map(x=>{const o={id:x.id,at:num(x.at,now)};if(x.cr===1)o.cr=1;if(idOk(x.nb)){o.nb=x.nb;o.nbn=str(x.nbn,40);}if(x.read===1)o.read=1;if(x.pin===1)o.pin=1;if(x.ch){o.ch=1;const prior=edictPriorNorm(x.prior);if(prior)o.prior=prior;}if(typeof x.sh==='string'&&x.sh.length<=80)o.sh=x.sh;return o;}):[];
+  n.inbox=Array.isArray(d.inbox)?d.inbox.filter(x=>x&&ISSUE_BY_ID[x.id]&&x.cr!==1).slice(0,EDICT_KEEP).concat(d.inbox.filter(x=>x&&x.cr===1&&ISSUE_BY_ID[x.id]&&ISSUE_BY_ID[x.id].crs).slice(0,CRS_KEEP)).map(x=>{const o={id:x.id,at:num(x.at,now)};if(x.cr===1)o.cr=1;if(idOk(x.nb)){o.nb=x.nb;o.nbn=str(x.nbn,40);}if(x.read===1)o.read=1;if(x.pin===1)o.pin=1;if(x.ch){o.ch=1;const prior=edictPriorNorm(x.prior);if(prior)o.prior=prior;}if(typeof x.sh==='string'&&x.sh.length<=80)o.sh=x.sh;if(typeof x.pk==='string'&&/^[a-z]{2,4}$/.test(x.pk))o.pk=x.pk;if(typeof x.pn==='string'&&x.pn.length<=40)o.pn=x.pn;return o;}):[];
   n.chain=Array.isArray(d.chain)?d.chain.filter(c=>c&&ISSUE_BY_ID[c.id]).slice(-12).map(c=>{const o={id:c.id,at:num(c.at,now)};if(idOk(c.nb)){o.nb=c.nb;o.nbn=str(c.nbn,40);}const prior=edictPriorNorm(c.prior);if(prior)o.prior=prior;return o;}):[];
   const g=d.geo;
   if(g&&typeof g==='object'&&Array.isArray(g.b)&&Array.isArray(g.nb))n.geo={h:clamp(Math.round(num(g.h,0)),0,MAP.N),b:BIOME_KEY.slice(1).map((k,j)=>clamp(Math.round(num(g.b[j],0)),0,MAP.N)),co:clamp(Math.round(num(g.co,0)),0,MAP.N),is:g.is?1:0,nb:g.nb.filter(idOk).slice(0,6)};
@@ -29929,7 +30001,7 @@ NPC_NATIONS.forEach(n=>{Object.assign(n,NPC_CULTURE[n.id]||{});if(NPC_SPORT[n.id
 const NPC_BASE=Object.fromEntries(NPC_NATIONS.map(n=>[n.id,{s:{...n.s},pol:Object.keys(n.policies),fx:n.answered.map(a=>a.fx)}]));
 /* issues whose conditions read the map, the world or the clock are left to players */
 const NPC_SKIP_RX=/geo\(|hasNb|mig\(|explored|discovered|makes\(|trades\(|cab[A-Z]|leaderAge|traitHolder|cities|landCredits|territory|areaOf|S\.|Date\.now|warWith|atWar|alliance|enemies|\.gw\b|\.rec\b|\.disc\b|\.exp\b/;
-const NPC_FX_RX=/\{(NB|NBD|NBL|NBCAP|SITE|LAND|FIN|DEF|FOR|INT|WRK|HEA|CUL|TN?:)/;
+const NPC_FX_RX=/\{(NB|NBD|NBL|NBCAP|SITE|LAND|FIN|DEF|FOR|INT|WRK|HEA|CUL|GP|OPP|RB[PNL]|TN?:)/;
 let npcPool=null,npcRev=0,npcNext=0,npcBusy=false;
 function npcPoolGet(){
   if(!npcPool){const who=new RegExp('\\b('+NPC_NATIONS.flatMap(x=>[x.name,x.demonym,x.capital]).map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','i');
@@ -30948,7 +31020,7 @@ function helpBody(n){
       <h3 class="help-h3">Attacking</h3>
       <p>Select an enemy hex outlined in red on the map. You can strike hexes next to your land or your allies’ land, or up to 3 hexes beyond across unclaimed land or shallow sea, losing 15% of your strength for each hex crossed and 25% more by sea unless you have a Blue-Water Navy. A capital can only be taken at the end of a siege. The panel shows your chance, between 5% and 95%: hills and mountains, fortresses, walls, defence policies and the hexes around the target all count, and spies can tip it. A computer nation may strike back at once. Your army may take 16 hexes in any 24 hours (land taken in a hostile landing counts twice); a General Staff raises that to 21, and High Command to 26.</p>
       <h3 class="help-h3">Sieges and the fall of a nation</h3>
-      <p>In a war of conquest, an enemy capital can be besieged once it is all the land its nation has left, or once every hex around it is held by you or your allies. The besieged player is told at once, by post as well if they take war letters. After ${hrs(SIEGE_MS)} your army may make the final assault, until ${hrs(SIEGE_MAX)} after the siege began; the capital’s last defenders make it ${Math.round((CAP_DEF-1)*100)}% harder to take. If it falls and the nation has another city, its government moves to the biggest (the one with the most finished buildings) and the war goes on: the attacker must lay siege to the new capital. Only when the last capital falls does the nation fall with it: it leaves the map, the land its enemies took stays theirs, and the rest lies open. A fallen nation gains nothing more: its people, economy and stores stand as they were on the day it fell, it gets no edicts, and it is marked Fallen wherever its name appears. Its player can rise again in the same region, with 3 bonus land credits, a quarter of its materials and ${SHIELD_MS/DAY} days in which nobody may attack it, or start anew in another region. Either way they keep their achievements, portrait, flag, coat of arms, currency, script and history. The conqueror decides the fallen capital’s fate in an edict: take it over as a city of its own (a captured city never counts against the cities a nation may found), raze it, plunder it, set it free or leave it in ruins. Any other city of a player’s nation on land you take in war brings an edict too: keep it as a captured city, raze it, sack it and hold it under occupation, or give it back.</p>
+      <p>In a war of conquest, an enemy capital can be besieged once it is all the land its nation has left, or once every hex around it is held by you or your allies. The besieged player is told at once, by post as well if they take war letters. After ${hrs(SIEGE_MS)} your army may make the final assault, until ${hrs(SIEGE_MAX)} after the siege began; the capital’s last defenders make it ${Math.round((CAP_DEF-1)*100)}% harder to take. If it falls and the nation has another city, its government moves to the biggest (the one with the most finished buildings) and the war goes on: the attacker must lay siege to the new capital. Only when the last capital falls does the nation fall with it: it leaves the map, the land its enemies took stays theirs, and the rest lies open. A fallen nation gains nothing more: its people, economy and stores stand as they were on the day it fell, it gets no edicts, and it is marked Fallen wherever its name appears. Its player can rise again in the same region, with 3 bonus land credits, a quarter of its materials and ${SHIELD_MS/DAY} days in which nobody may attack it, or start anew in another region. Either way they keep their achievements, portrait, flag, coat of arms, currency, script and history. The conqueror decides the fallen capital’s fate in an edict: every such edict offers to take it over as a city of its own (a captured city never counts against the cities a nation may found) or to raze it, and each also offers one or two other fates of its own, such as plundering it, setting it free or leaving it in ruins. Any other city on land you take in war, a computer nation’s too, brings an edict the moment you take it: keep it as a captured city, raze it, sack it and hold it under occupation, or give it back. Until you decide, it stays under your occupation. If its nation falls before you decide, the edict still waits for you, but nobody is left to hold a sacked city for, so it is left in ruins, and a city you give back becomes a free city. A computer nation’s capital can never be taken.</p>
       <p>A nation under siege may surrender instead: the war ends on current lines, it pays ${Math.round(TRIB_SHARE*100)}% of its spare materials to the besieger for ${TRIB_MS/DAY} days, and a truce holds for ${SURR_TRUCE/DAY} days.</p>
       <h3 class="help-h3">Defending</h3>
       <p>The defender can act too. Spend a point of readiness to fortify one of your hexes for ${hrs(FORT_MS)} (${Math.round((FORT_DEF-1)*100)}% harder to take, ${FORT_MAX} at a time). Your troops fight ${Math.round((RALLY-1)*100)}% harder to win back a hex lost within the day, and a city rises ${Math.round((LIBERATE-1)*100)}% stronger to free itself from an occupier. If enemies took your land while you were away for more than ${hrs(GRACE_AWAY)}, your people rally when you come back: nobody may attack you for ${GRACE_MS/DAY} days, at most once every ${GRACE_GAP/DAY} days. The grace ends if your army attacks land that was never yours.</p>
@@ -41932,7 +42004,7 @@ function trPorts(T){
   let v=trPortMemo.get(T);if(v&&v.k===RECL.sig)return v;
   const L=T.list.length,sig=new Uint32Array(L),harb=new Set(),hk=b=>b==='harbour'||(b&&b.k==='harbour');
   T.list.forEach((x,i)=>{
-    const cs=x.npc?npcCities(x.id):cityList(x.n);
+    const cs=x.npc?npcCities(x.id).filter(c=>!(typeof npcGone==='function'&&npcGone(x.id,c))):cityList(x.n);
     for(const c of cs)if((c.b||[]).some(hk)&&T.owner[c.c]===i&&isCoastal(c.c)){harb.add(c.c);sig[i]=Math.imul(sig[i]^(c.c+65536),16777619)>>>0;}
   });
   const cnt=new Int32Array(L);for(const c of trCoast()){const o=T.owner[c];if(o>=0){sig[o]=Math.imul(sig[o]^c,16777619)>>>0;cnt[o]++;}}
@@ -55975,7 +56047,7 @@ function muLeaders(x,now,vis){
   const cab=cabOf(n),gone=(n.log||[]).filter(l=>l.k==='sack'||l.k==='resign'||(l.k==='retire'&&MU_PF_TITLES.has(l.a)));
   const GT={sack:l=>`${esc(l.b)} was sacked as ${esc(l.a)}.`,resign:l=>`${esc(l.b)} resigned as ${esc(l.a)}, and ${esc(l.fx)} took over.`,retire:l=>`${esc(l.b)} retired as ${esc(l.a)}, and ${esc(l.fx)} took over.`};
   const C=[['Ministers sacked',tallyOf(n,'log:sack')],['Resignations',tallyOf(n,'log:resign')],['Retirements',tallyOf(n,'log:retire')],['New leaders',tallyOf(n,'log:leader')]];
-  return `${head}${ptFormerHTML(x)}${cuPastHTML(x)}${typeof fsHistHTML==='function'?fsHistHTML(x):''}
+  return `${head}${ptFormerHTML(x)}${cuPastHTML(x)}${typeof fsHistHTML==='function'?fsHistHTML(x):''}${ptyMuHTML(x)}
   <section class="section"><h2 class="h2">The cabinet</h2><div class="mu-gallery">${PF_KEYS.map(pf=>{const m=cab[pf];
     if(!m)return `<article class="mu-sitter vacant" style="--pc:var(--cv-${pf})">${muSitter({vac:1,pf,size:72})}<div><p class="lbl">${esc(PF[pf][2])}</p><p class="mu-sitter-n">Vacant</p><p class="mu-sitter-m">The post is waiting for a minister.</p></div></article>`;
     const sk=Math.max(1,Math.min(5,m.sk|0)),ag=typeof cvMinAge==='function'?cvMinAge(m,now):0;
@@ -62088,7 +62160,7 @@ function resultView(){
      brf {d,i,a}     today's cabinet briefing: the local day, the item, the answer chosen
      aph [[day,a]]   approval at the last save of each day (day: whole days since 1970), 30 days
      ldr {t,e,d}     the leader in office since t: edicts decided and decrees issued in that time */
-const GV_TABS=[['overview','Overview'],['cabinet','Cabinet'],['parliament','Parliament'],['budget','Budget'],['laws','Laws']];
+const GV_TABS=[['overview','Overview'],['cabinet','Cabinet'],['parliament','Parliament'],['parties','Parties'],['budget','Budget'],['laws','Laws']];
 const GV={tab:'overview'};
 /* where a jump lands, for targets drawn before the page is (search, tutorial, links from other pages) */
 const GV_ID_TAB={'cv-h':'cabinet','gv-brief':'cabinet','ldr-gov':'cabinet','gov-pols':'laws','gv-recent':'laws','gv-shift':'budget','gv-tax':'budget','gv-txw':'budget','gv-txs':'budget','gv-txc':'budget','gv-txl':'budget','gv-bud':'budget','gv-pl-h':'parliament','gv-md':'overview'};
@@ -63008,7 +63080,7 @@ function gvOverview(n,now){
   <div class="gv-two">${gvRecord(n,now,ap)}${gvApprCard(n)}</div>
   ${mdCard(n,now)}
   <section class="section gv-pg" aria-labelledby="gv-pg-h"><h2 class="h2" id="gv-pg-h">Parliament</h2>
-    <div class="gv-pg-in">${gvHemi(P.parties,P.seats,'sm')}<div><p>${gvGovLine(P)}</p><p class="hint">${GV_SYS[P.sys][0]}. Seats grow with the population and change with edicts.</p><button type="button" class="btn ghost small-btn" data-act="gv-tab" data-v="parliament">Open Parliament</button></div></div>
+    <div class="gv-pg-in">${gvHemi(P.parties,P.seats,'sm')}<div><p>${gvGovLine(P)}</p>${ptyChips(P)}<p class="hint">${GV_SYS[P.sys][0]}. Seats grow with the population and change with edicts.</p><button type="button" class="btn ghost small-btn" data-act="gv-tab" data-v="parliament">Open Parliament</button></div></div>
   </section>`;
 }
 function gvCabinet(n,now){return `${gvBriefCard(n,now)}${cvCabinetSection(n)}${ldrGovSection(n)}`;}
@@ -63157,8 +63229,8 @@ function govView(now){
   const n=S.nation;if(!n)return '';
   const t=GV_TABS.some(x=>x[0]===GV.tab)?GV.tab:'overview';GV.tab=t;
   const st=gvBriefState(n,now),cab=cabOf(n),plot=PF_KEYS.some(pf=>cab[pf]&&cab[pf].lo<20),pols=Object.keys(n.policies).filter(k=>POLICIES[k]).length;
-  const badge={cabinet:!st.done||plot?`<i class="gv-dot" title="${!st.done?'A briefing is waiting':'A minister is plotting'}"></i>`:'',parliament:`<span class="gv-tab-n">${fmt0(gvSeatCount(n,now).seats)}</span>`,laws:`<span class="gv-tab-n">${pols}</span>`};
-  const panes={overview:gvOverview,cabinet:gvCabinet,parliament:gvParliament,budget:gvBudget,laws:gvLaws};
+  const badge={cabinet:!st.done||plot?`<i class="gv-dot" title="${!st.done?'A briefing is waiting':'A minister is plotting'}"></i>`:'',parliament:`<span class="gv-tab-n">${fmt0(gvSeatCount(n,now).seats)}</span>`,laws:`<span class="gv-tab-n">${pols}</span>`,parties:ptyBadge(n)};
+  const panes={overview:gvOverview,cabinet:gvCabinet,parliament:gvParliament,parties:ptyPane,budget:gvBudget,laws:gvLaws};
   return `<header class="vh"><p class="eyebrow">Treasury</p><h1>Government</h1><p>Your cabinet, your parliament, where the money goes, and the laws that define ${esc(theName(n))}. Edicts shift them all; your mandate lets you act between edicts.</p></header>
   <div class="gv" id="gv" data-tab="${t}">
     <div class="gv-tabs" role="tablist" aria-label="Government">${GV_TABS.map(([k,l])=>`<button type="button" role="tab" id="gv-tab-${k}" class="gv-tab${k===t?' on':''}" data-act="gv-tab" data-v="${k}" aria-selected="${k===t}" aria-controls="gv-p-${k}" tabindex="${k===t?0:-1}">${l}${badge[k]||''}</button>`).join('')}</div>
@@ -63529,6 +63601,9 @@ function regionHaps(all,now){
     if(l.k==='incident')return `Explorers from ${nm} strayed onto ${tg()}’s land.`;
     if(l.k==='repeal')return `${nm} repealed ${esc(l.b)} by decree.`;
     if(l.k==='resign')return `${nm}’s ${esc(l.a)}, ${esc(l.b)}, resigned. ${esc(l.fx)} took over.`;
+    if(l.k==='ptyren')return `${nm} renamed ${esc(ptyThe(l.b))} ${esc(ptyThe(l.a))}.`;
+    if(l.k==='ptyset')return `${nm} gave ${l.b==='1'?'a party a new name':'its parties new names'}, in the ${esc(String(l.a).toLowerCase())} style.`;
+    if(l.k==='ptydef')return `${nm} gave its parties back their old names.`;
     return '';};
   for(const h of haps)h.txt=hapText(h.l,h.x);
   const hapsOk=haps.filter(h=>h.txt);
@@ -69296,7 +69371,7 @@ function mpSeaReach(a,reach=MP_SEA_REACH){
 }
 function mpHarbours(T){
   const hi=T.byId[myId()],now=Date.now(),out=[];if(hi===undefined)return out;
-  for(const x of T.list)for(const c of x.npc?npcCities(x.id):cityList(x.n)){
+  for(const x of T.list)for(const c of x.npc?npcCities(x.id).filter(c=>!(typeof npcGone==='function'&&npcGone(x.id,c))):cityList(x.n)){
     if(T.owner[c.c]!==hi||!(x.id===myId()||T.occ?.[c.c]===1)||!isCoastal(c.c))continue;
     const done=x.npc?(c.b||[]).includes('harbour'):(c.b||[]).some(b=>b.k==='harbour'&&b.d<=now);
     if(done)out.push({c:c.c,id:c.id,nm:cityLabel(x.n,c)});
@@ -107468,16 +107543,20 @@ const WAR3_ISSUES=[
  {t:'“The best memorial is a peace that lasts,” says Foreign Minister {FOR}. “Spend the money on the living, and on making sure we never need another.”',e:{happy:-1,wealth:1,mil:-1},fx:'{N} built no memorial, and spent the money on the living'}]}];
 /* the capital taken: fifteen edicts, one for each capital this nation takes (cqDue); {FALLCAP} the capital, {FALLEN} its
    nation. cqc takes it over as a city of this nation ('keep' its name, 'new' named after our capital), cqb keeps its
-   finished buildings, cqr razes it; gwall moves goodwill with every other player nation of the region */
+   finished buildings, cqr razes it; gwall moves goodwill with every other player nation of the region. Each offers both
+   to take it over and to raze it (30 November 2026: a player looked for the raze the guide promised and found none, as
+   only two of the fifteen had one; the others gained it as a fourth answer, so the answers given keep their numbers) */
 const CQ_ISSUES=[
 {id:'cq-keys',c:'world',t:'The Keys to {FALLCAP}',q:'The last mayor of {FALLCAP} walked out through the broken gates this morning, alone, carrying the keys of the city on a velvet cushion. He has asked to hand them to whoever now speaks for {N}.',o:[
  {t:'“Take the keys, and the city with them,” says Defence Minister {DEF}. “Raise our flag over the town hall. {FALLCAP} is a city of {N} now, buildings and all.”',e:{mil:2,culture:1,cqc:'keep',cqb:1},fx:'{FALLCAP} is a city of {N}, and its town hall flies our flag'},
  {t:'“Give the keys back,” says Foreign Minister {FOR}. “Let them govern themselves under our protection. The whole region is watching how we treat the defeated.”',e:{gwall:5,pol:2,happy:1},fx:'the keys of {FALLCAP} were handed back to its people, and the region took note'},
- {t:'“Keep the keys, empty the treasury, and go home,” says Finance Minister {FIN}. “A city costs money. A treasury pays.”',e:{wealth:2,corrupt:2,gwall:-3,dmst:{goods:80,iron:30}},fx:'the treasury of {FALLCAP} was carried off to {CAP}, and the city left to fend for itself'}]},
+ {t:'“Keep the keys, empty the treasury, and go home,” says Finance Minister {FIN}. “A city costs money. A treasury pays.”',e:{wealth:2,corrupt:2,gwall:-3,dmst:{goods:80,iron:30}},fx:'the treasury of {FALLCAP} was carried off to {CAP}, and the city left to fend for itself'},
+ {t:'“Take the keys, then burn the gates they open,” says the {L}. “{FALLEN} will never have a capital to come home to.”',e:{mil:2,happy:-1,gwall:-5,cqr:1},fx:'{FALLCAP} was razed, and its keys hang in the war museum of {CAP}'}]},
 {id:'cq-name',c:'culture',t:'A New Name for {FALLCAP}?',q:'The sign painters of {CAP} want to know what to paint on the road signs. {FALLCAP} was the capital of {FALLEN} for as long as anyone can remember. Now it is ours.',o:[
  {t:'“Leave the old name,” says Culture Minister {CUL}. “People have called it {FALLCAP} for centuries. Changing a name changes nothing that matters.”',e:{culture:2,happy:1,cqc:'keep',cqb:1},fx:'{FALLCAP} kept its old name, and became a city of {N}'},
  {t:'“Name it after our own capital,” says the {L}. “New {CAP}. Every map in the region will know whose city it is.”',e:{mil:1,civil:-2,cqc:'new',cqb:1},fx:'{FALLCAP} is now New {CAP}, a city of {N}'},
- {t:'“No name at all,” says Defence Minister {DEF}. “Leave the ruins standing, nameless. Let them speak for themselves.”',e:{mil:1,culture:-1},fx:'the ruins of {FALLCAP} were left nameless, as a warning'}]},
+ {t:'“No name at all,” says Defence Minister {DEF}. “Leave the ruins standing, nameless. Let them speak for themselves.”',e:{mil:1,culture:-1},fx:'the ruins of {FALLCAP} were left nameless, as a warning'},
+ {t:'“Strike it off the maps,” says Defence Minister {DEF}. “Raze it, plough the streets, and let the name go with it.”',e:{mil:2,culture:-2,gwall:-5,cqr:1},fx:'{FALLCAP} was razed and struck off every map of {N}'}]},
 {id:'cq-fire',c:'world',t:'{FALLCAP} Is Burning',q:'Fires broke out across {FALLCAP} in the night after the assault. Nobody knows who started them. The fire brigade of {CAP} is ready to go, and so is the army, which has other ideas.',o:[
  {t:'“Put the fires out and save what we can,” says Interior Minister {INT}. “Every building that stands tomorrow is a building we will not have to build.”',e:{happy:1,safety:1,cqc:'keep',cqb:1,dmst:{timber:-40,goods:-20}},fx:'the fire brigade saved {FALLCAP}, which is now a city of {N}'},
  {t:'“Let it burn,” says Defence Minister {DEF}. “It was their capital, not ours. Nothing will ever rise from those ashes to threaten us again.”',e:{mil:2,happy:-1,env:-2,gwall:-5,cqr:1},fx:'{FALLCAP} burned to the ground, and {N} let it'},
@@ -107485,23 +107564,28 @@ const CQ_ISSUES=[
 {id:'cq-refugees',c:'society',t:'The Road Out of {FALLCAP}',q:'Thousands of people are leaving {FALLCAP} on foot, with handcarts and prams, heading for the border. The border guards of {N} have telephoned {CAP} to ask what they should do.',o:[
  {t:'“Turn them round, gently, and let them go home,” says Welfare Minister {HEA}. “{FALLCAP} is ours now, and so are they. A city needs its people.”',e:{equal:1,happy:-1,cqc:'keep',cqb:1},fx:'the people of {FALLCAP} went home to a city of {N}'},
  {t:'“Open the border,” says Foreign Minister {FOR}. “They have lost their country. They should not lose their lives as well.”',e:{equal:2,happy:1,gwall:3},fx:'{N} opened its border to the refugees of {FALLCAP}, and left the city empty'},
- {t:'“Close the roads,” says Interior Minister {INT}. “They are not our problem. We did not invite them.”',e:{safety:2,mil:1,equal:-3,gwall:-4},fx:'the roads out of {FALLCAP} were closed, and the city left to the ruins'}]},
+ {t:'“Close the roads,” says Interior Minister {INT}. “They are not our problem. We did not invite them.”',e:{safety:2,mil:1,equal:-3,gwall:-4},fx:'the roads out of {FALLCAP} were closed, and the city left to the ruins'},
+ {t:'“Let them go, and pull the empty city down behind them,” says Defence Minister {DEF}. “Nobody comes back to a heap of stones.”',e:{mil:1,culture:-2,gwall:-5,cqr:1},fx:'{FALLCAP} was pulled down once its people had gone'}]},
 {id:'cq-garrison',c:'world',t:'A Garrison for {FALLCAP}',q:'The army is holding {FALLCAP}, but it cannot hold it for ever. General staff want to know how many soldiers to leave behind, and who should be in charge once the shooting has stopped.',o:[
  {t:'“A full garrison and a military governor,” says Defence Minister {DEF}. “The city is ours, and it will stay ours.”',e:{mil:2,civil:-2,cqc:'keep',cqb:1},fx:'{FALLCAP} is a city of {N} under a military governor'},
  {t:'“A token force, and a civilian mayor,” says Interior Minister {INT}. “Soldiers on every corner make enemies. A good mayor makes citizens.”',e:{happy:1,civil:1,cqc:'keep'},fx:'{FALLCAP} became a city of {N} with a civilian mayor, its old buildings torn down and begun again'},
- {t:'“No garrison,” says Finance Minister {FIN}. “We have the land. The ruins can stay ruins.”',e:{mil:-1,gwall:2},fx:'the army withdrew from {FALLCAP}, and left it in ruins'}]},
+ {t:'“No garrison,” says Finance Minister {FIN}. “We have the land. The ruins can stay ruins.”',e:{mil:-1,gwall:2},fx:'the army withdrew from {FALLCAP}, and left it in ruins'},
+ {t:'“No garrison, and no city to garrison,” says the {L}. “Level it, and march the army home over the rubble.”',e:{mil:2,happy:-1,gwall:-5,cqr:1},fx:'the army levelled {FALLCAP} on its way home'}]},
 {id:'cq-treasures',c:'culture',t:'The Treasures of {FALLCAP}',q:'In the cellars of the old palace of {FALLEN}, soldiers have found crates of paintings, crowns, tapestries and a stuffed bear wearing a sash. A curator from {CAP} is on the next train.',o:[
  {t:'“Bring everything to our national museum,” says Culture Minister {CUL}. “Our people paid for this war. Let them see what it won.”',e:{culture:4,tour:2,gwall:-3,dmst:{goods:40}},fx:'the treasures of {FALLCAP} hang in the national museum of {N}, the bear included'},
  {t:'“Leave them where they belong,” says the curator, Imogen Thale. “Keep the city, and keep its treasures in it. A museum in {FALLCAP} will bring visitors from all over the region.”',e:{culture:2,tour:1,cqc:'keep',cqb:1},fx:'{FALLCAP} became a city of {N}, its treasures still in its palace'},
- {t:'“Sell them abroad,” says Finance Minister {FIN}. “Paintings do not win wars. Money does.”',e:{wealth:2,econ:1,culture:-2,dmst:{goods:100}},fx:'the treasures of {FALLCAP} were sold at auction abroad'}]},
+ {t:'“Sell them abroad,” says Finance Minister {FIN}. “Paintings do not win wars. Money does.”',e:{wealth:2,econ:1,culture:-2,dmst:{goods:100}},fx:'the treasures of {FALLCAP} were sold at auction abroad'},
+ {t:'“Take the treasures, then raze the palace that kept them,” says Defence Minister {DEF}. “A palace is a place to plot a return.”',e:{mil:2,culture:1,gwall:-6,cqr:1,dmst:{goods:20}},fx:'the treasures of {FALLCAP} went to {CAP}, and the city was razed behind them'}]},
 {id:'cq-statue',c:'culture',t:'The Statue in the Square',q:'A bronze statue of the founder of {FALLEN} still stands in the main square of {FALLCAP}, one arm raised towards the horizon. Somebody has hung a sign round its neck that says “LOST”.',o:[
  {t:'“Pull it down, and put up one of our own,” says the {L}. “New statue, new city, new name. New {CAP}.”',e:{mil:1,pol:-1,cqc:'new',cqb:1},fx:'the founder of {FALLEN} came down, and New {CAP} put up a statue of its own'},
  {t:'“Leave it standing,” says Culture Minister {CUL}. “Let the city remember who built it. Remembering is not the same as regretting.”',e:{culture:2,gwall:2,cqc:'keep',cqb:1},fx:'the founder of {FALLEN} still stands in the square of {FALLCAP}, now a city of {N}'},
- {t:'“Melt it down,” says Defence Minister {DEF}. “That is two tonnes of good bronze. The foundries need it.”',e:{mil:2,culture:-2,dmst:{iron:40}},fx:'the statue of the founder of {FALLEN} was melted down, and the city left in ruins'}]},
+ {t:'“Melt it down,” says Defence Minister {DEF}. “That is two tonnes of good bronze. The foundries need it.”',e:{mil:2,culture:-2,dmst:{iron:40}},fx:'the statue of the founder of {FALLEN} was melted down, and the city left in ruins'},
+ {t:'“Pull the statue down, and the city after it,” says the {L}. “Leave {FALLEN} nothing to raise its arm towards.”',e:{mil:2,culture:-2,gwall:-5,cqr:1},fx:'the founder of {FALLEN} came down, and {FALLCAP} after him'}]},
 {id:'cq-council',c:'gov',t:'The City Council of {FALLCAP}',q:'The city council of {FALLCAP} met this morning, as it has every Monday for two hundred years, and voted to ask whether it may go on meeting. The motion passed eleven to nil, with one abstention.',o:[
  {t:'“Let the council go on, under our governor,” says Interior Minister {INT}. “They know where the drains are. We do not.”',e:{pol:2,civil:1,cqc:'keep',cqb:1},fx:'the council of {FALLCAP} still meets on Mondays, now as a city of {N}'},
  {t:'“Dissolve it,” says Defence Minister {DEF}. “Our officials will run the city. One government is enough.”',e:{civil:-3,corrupt:1,cqc:'keep',cqb:1},fx:'the council of {FALLCAP} was dissolved, and officials from {CAP} run the city'},
- {t:'“Let them run a free city, if they swear never to arm,” says Foreign Minister {FOR}. “We keep the land around it. They keep their Mondays.”',e:{gwall:5,happy:1},fx:'{FALLCAP} was left to its council, unarmed, and the land around it kept by {N}'}]},
+ {t:'“Let them run a free city, if they swear never to arm,” says Foreign Minister {FOR}. “We keep the land around it. They keep their Mondays.”',e:{gwall:5,happy:1},fx:'{FALLCAP} was left to its council, unarmed, and the land around it kept by {N}'},
+ {t:'“Dissolve the council, and the city with it,” says Defence Minister {DEF}. “No council, no city, no more Mondays.”',e:{mil:2,civil:-2,gwall:-5,cqr:1},fx:'{FALLCAP} was razed, and its council met for the last time on a heap of stones'}]},
 {id:'cq-salt',c:'world',t:'Salt the Earth?',q:'A group of senior officers has written to the newspapers demanding that {FALLCAP} be razed to the ground, so that {FALLEN} can never rise there again. The letter has eighty signatures and one very large signature at the bottom.',o:[
  {t:'“They are right. Raze it,” says Defence Minister {DEF}. “Every stone. And bring home anything worth carrying.”',e:{mil:3,happy:-2,gwall:-8,cqr:1,dmst:{iron:30,timber:30}},fx:'{FALLCAP} was razed to the ground, stone by stone'},
  {t:'“Rebuild it as our own,” says Public Works Minister {WRK}. “Clear the rubble, lay new streets. A city of {N} from the foundations up.”',e:{culture:1,econ:1,cqc:'keep',dmst:{timber:-60}},fx:'{FALLCAP} was cleared and rebuilt from the foundations as a city of {N}'},
@@ -107509,27 +107593,33 @@ const CQ_ISSUES=[
 {id:'cq-trade',c:'econ',t:'Merchants at the Gates',q:'The war is barely over and the merchants have already arrived. Traders from all over the region are camped outside {FALLCAP} with wagons of cloth, grain and tinned peaches, waiting to see who will let them in.',o:[
  {t:'“Make it a free port under our flag,” says Finance Minister {FIN}. “Low duties, open gates. In five years {FALLCAP} will pay for the whole war.”',e:{econ:3,wealth:1,cqc:'keep',cqb:1},fx:'{FALLCAP} is a free port of {N}, and the merchants are inside the gates'},
  {t:'“Sell them trading licences,” says a Treasury official, opening a fresh ledger. “One per wagon. Cash only.”',e:{corrupt:2,dmst:{goods:60},cqc:'keep'},fx:'{FALLCAP} became a city of {N}, and every wagon at its gates paid for a licence'},
- {t:'“Keep them out until the wounds have healed,” says Defence Minister {DEF}. “A city full of strangers is a city full of spies.”',e:{mil:1,econ:-1,safety:1},fx:'the gates of {FALLCAP} stayed shut, and the city in ruins'}]},
+ {t:'“Keep them out until the wounds have healed,” says Defence Minister {DEF}. “A city full of strangers is a city full of spies.”',e:{mil:1,econ:-1,safety:1},fx:'the gates of {FALLCAP} stayed shut, and the city in ruins'},
+ {t:'“Turn the merchants away and raze the walls,” says Defence Minister {DEF}. “No market, no city, no spies.”',e:{mil:2,econ:-1,gwall:-5,cqr:1},fx:'{FALLCAP} was razed, and the merchants went home with their tinned peaches'}]},
 {id:'cq-faith',c:'society',t:'The Cathedral of {FALLCAP}',q:'The great cathedral of {FALLCAP} came through the siege with nothing worse than a cracked window. Its bishop has asked to see the {L}, in person, and has made it clear that he will wait as long as it takes.',o:[
  {t:'“Protect it, and keep the city with it,” says Culture Minister {CUL}. “Nothing wins hearts like a conqueror who leaves the bells alone.”',e:{relig:3,happy:1,cqc:'keep',cqb:1},fx:'the cathedral of {FALLCAP} still rings its bells, now in a city of {N}'},
  {t:'“It will be our cathedral now,” says the {L}. “Our clergy, our hymns, our name over the door. New {CAP}.”',e:{relig:2,civil:-3,cqc:'new',cqb:1},fx:'the cathedral of {FALLCAP} sings the hymns of {N}, in a city now called New {CAP}'},
- {t:'“Take it down for its stone,” says Public Works Minister {WRK}. “The finest stone in the region, and we need a new bridge.”',e:{relig:-3,econ:1,dmst:{timber:40,iron:20}},fx:'the cathedral of {FALLCAP} was taken down for its stone'}]},
+ {t:'“Take it down for its stone,” says Public Works Minister {WRK}. “The finest stone in the region, and we need a new bridge.”',e:{relig:-3,econ:1,dmst:{timber:40,iron:20}},fx:'the cathedral of {FALLCAP} was taken down for its stone'},
+ {t:'“Raze it all, cathedral and city,” says the {L}. “Their saints did not save them. Leave nothing standing to pray in.”',e:{mil:2,relig:-3,gwall:-6,cqr:1},fx:'{FALLCAP} was razed, cathedral and all'}]},
 {id:'cq-school',c:'welfare',t:'The University of {FALLCAP}',q:'The University of {FALLCAP} is the oldest in the region. Its professors are still in their offices, its students are still in the library, and its rector has sent {N} a very polite letter asking whether term will start on time.',o:[
  {t:'“Keep it open, and the city with it,” says Education Minister Bartholomew Quist. “A university is worth ten fortresses.”',e:{edu:3,sci:2,cqc:'keep',cqb:1},fx:'term started on time at the University of {FALLCAP}, now a city of {N}'},
  {t:'“Bring the professors to {CAP},” says Science Minister Ottoline Vash. “The best minds of {FALLEN} can teach our students now.”',e:{edu:2,sci:3,gwall:-2},fx:'the professors of {FALLCAP} teach in {CAP} now, and the old university stands empty in the ruins'},
- {t:'“Close it,” says Interior Minister {INT}. “Their teaching made them our enemies. Keep the city, and teach it our way.”',e:{civil:-3,edu:-2,mil:1,cqc:'keep'},fx:'the University of {FALLCAP} was closed, and the city rebuilt as one of {N}'}]},
+ {t:'“Close it,” says Interior Minister {INT}. “Their teaching made them our enemies. Keep the city, and teach it our way.”',e:{civil:-3,edu:-2,mil:1,cqc:'keep'},fx:'the University of {FALLCAP} was closed, and the city rebuilt as one of {N}'},
+ {t:'“Raze it, books and all,” says Defence Minister {DEF}. “Their schools taught them to fight us. Let them start again somewhere else.”',e:{mil:2,edu:-1,culture:-2,gwall:-6,cqr:1},fx:'{FALLCAP} was razed, its old university with it'}]},
 {id:'cq-prisoners',c:'rights',t:'The Prisoners of {FALLCAP}',q:'Some four thousand soldiers of {FALLEN} laid down their arms when {FALLCAP} fell. They are sitting in a football stadium on the edge of the city, eating rations from {N} and asking what happens next.',o:[
  {t:'“Send them home to rebuild their city, as our citizens,” says Welfare Minister {HEA}. “Soldiers with a city to rebuild have no time to fight.”',e:{happy:1,equal:1,cqc:'keep',cqb:1},fx:'the soldiers of {FALLEN} went home to rebuild {FALLCAP} as a city of {N}'},
  {t:'“Put them to work on our roads,” says Public Works Minister {WRK}. “Two years of honest labour, then they may go.”',e:{econ:2,equal:-2,crime:1,dmst:{goods:30}},fx:'the prisoners of {FALLCAP} are building roads for {N}'},
- {t:'“Exchange them with what is left of their government in exile,” says Foreign Minister {FOR}. “It costs us nothing, and the region will remember it.”',e:{gwall:4,pol:2},fx:'the prisoners of {FALLCAP} were exchanged with the government of {FALLEN} in exile'}]},
+ {t:'“Exchange them with what is left of their government in exile,” says Foreign Minister {FOR}. “It costs us nothing, and the region will remember it.”',e:{gwall:4,pol:2},fx:'the prisoners of {FALLCAP} were exchanged with the government of {FALLEN} in exile'},
+ {t:'“Raze the city before the gates are opened,” says the {L}. “Let them go home, and find no home to go to.”',e:{mil:2,equal:-1,gwall:-6,cqr:1},fx:'the prisoners of {FALLCAP} were set free to find their city razed'}]},
 {id:'cq-holiday',c:'culture',t:'The Day {FALLCAP} Fell',q:'A member of parliament has proposed that the day {FALLCAP} fell become a national holiday in {N}, with parades, fireworks and a day off work. The bill has more supporters than the parliament has seats.',o:[
  {t:'“A holiday of victory, and {FALLCAP} a city of ours to celebrate it in,” says the {L}.',e:{happy:2,mil:1,gwall:-2,cqc:'keep',cqb:1},fx:'the day {FALLCAP} fell is a national holiday in {N}, celebrated in the city itself'},
  {t:'“A day of reconciliation instead,” says Foreign Minister {FOR}. “Both peoples in one city, remembering together.”',e:{gwall:4,happy:1,culture:1,cqc:'keep'},fx:'the day {FALLCAP} fell is a day of reconciliation in {N}, and in the city rebuilt together'},
- {t:'“No holiday,” says Interior Minister {INT}. “War is nothing to celebrate, and the ruins are reminder enough.”',e:{pol:1},fx:'{N} declared no holiday, and left the ruins of {FALLCAP} as they stand'}]},
+ {t:'“No holiday,” says Interior Minister {INT}. “War is nothing to celebrate, and the ruins are reminder enough.”',e:{pol:1},fx:'{N} declared no holiday, and left the ruins of {FALLCAP} as they stand'},
+ {t:'“A holiday of victory, with a bonfire to match,” says Defence Minister {DEF}. “Raze {FALLCAP}, and let the fireworks light the rubble.”',e:{mil:2,happy:1,gwall:-6,cqr:1},fx:'the day {FALLCAP} fell is a national holiday in {N}, and the city was razed for the first one'}]},
 {id:'cq-settlers',c:'society',t:'Settlers for {FALLCAP}',q:'Hundreds of families from {N} have written to the government asking for houses in {FALLCAP}. Rents there are low, the views are excellent, and the previous owners are not expected back.',o:[
  {t:'“Send the settlers, and make it our own city from scratch,” says Welfare Minister {HEA}. “New {CAP}, built by our families.”',e:{happy:1,cqc:'new',dmst:{food:-40,goods:-20}},fx:'settlers from {N} moved into {FALLCAP}, rebuilt as New {CAP}'},
  {t:'“Let the old inhabitants keep their homes, under our flag,” says Interior Minister {INT}. “Settlers would only start a second war.”',e:{equal:2,cqc:'keep',cqb:1},fx:'the people of {FALLCAP} kept their homes in what is now a city of {N}'},
- {t:'“Leave it empty,” says Environment Minister Wren Holloway. “Let the forest take it back. The land is enough.”',e:{env:2},fx:'{FALLCAP} was left empty, and the forest is taking it back'}]}];
+ {t:'“Leave it empty,” says Environment Minister Wren Holloway. “Let the forest take it back. The land is enough.”',e:{env:2},fx:'{FALLCAP} was left empty, and the forest is taking it back'},
+ {t:'“No settlers and no city,” says Defence Minister {DEF}. “Raze it to the ground, and keep the land for the army.”',e:{mil:2,happy:-1,gwall:-5,cqr:1},fx:'{FALLCAP} was razed to the ground, and the land kept for the army'}]}];
 WAR3_ISSUES.splice(WAR3_ISSUES.length,0,...CQ_ISSUES);
 for(const is of WAR3_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;}
 /* the war these edicts are about: the latest report after n.vck, with battles fought ({WARFOE} is its enemy) */
@@ -107688,6 +107778,7 @@ applyEffects=(f=>function(n,e){
     if(e.gwall)cqGoodwill(n,e.gwall);
     if(F){
       if(e.cqc){const why=cqTake(n,F,e.cqc,!!e.cqb,now);if(why)setTimeout(()=>toast(why),50);}
+      if(e.cqr&&!e.cqc){n.log=Array.isArray(n.log)?n.log:[];n.log.unshift({t:now,k:'czraze',a:F.cn||'the fallen capital',b:F.dn||'the fallen nation',...(Number.isInteger(F.c)?{c:F.c}:{})});n.log=n.log.slice(0,60);}
       const L=Array.isArray(n.cqd)?n.cqd:[];if(!L.includes(F.id))n.cqd=L.concat(F.id).slice(-20);
     }
     delete e.cqc;delete e.cqb;delete e.cqr;delete e.gwall;
@@ -107852,8 +107943,11 @@ MAP_LEGEND.push(()=>{
    saves it so (wrMoveSync), with a line in its record. With the assault the attacker sends the cities it sees held by
    another nation (wrOccIds), which cannot be the new capital, and decides the fate of the capital it took in the
    capital-taken edicts, as before (cqFalls: F.a; cqBuildings: F.cb). Only a nation with no city left falls.
-   Captured cities. A city of another player's nation on land this nation holds as taken in war (T.occ) brings an edict
-   about its fate (CC_ISSUES, one for each city, arriving when its hex was taken, stable as the capital-taken ones are):
+   Captured cities. A city of another nation on land this nation holds as taken in war (T.occ) brings an edict about its
+   fate (CC_ISSUES, one for each city, arriving when its hex was taken, stable as the capital-taken ones are). Since
+   30 November 2026 a computer nation's city does too (the owner: "it was against a npc, can you allow cities to be
+   taken over but capitals not?"; a computer nation's capital can never be besieged, so never taken), and a city whose
+   nation fell before its fate was decided still waits on the taker's desk (the cities of a fallen nation, below):
    keep it as a captured city of this nation (ccc 'keep' or 'new', ccb its finished buildings; it counts for nothing
    against the cities a nation may found, as a captured capital does), raze it (ccr), sack it and hold it under
    occupation as before (ccs), or give it back (ccf: the hex handed to its nation). What is decided, or vetoed, goes in
@@ -107956,7 +108050,7 @@ logLine=(f=>function(l,n,id){
   if(l&&l.k==='clost')return `${l.b||'The enemy'} took over ${l.a||'a city'} as a city of its own.`;
   if(l&&l.k==='crazed')return `${l.b||'The enemy'} razed ${l.a||'a city'}.`;
   if(l&&l.k==='czraze')return `${n&&n.name||'The nation'} razed ${l.a||'a city'}, taken from ${l.b}.`;
-  if(l&&l.k==='cloot')return `${n&&n.name||'The nation'} sacked ${l.a||'a city'} of ${l.b}, and holds it.`;
+  if(l&&l.k==='cloot')return `${n&&n.name||'The nation'} sacked ${l.a||'a city'} of ${l.b}, and ${l.fx==='ruins'?'left it in ruins':'holds it'}.`;
   if(l&&l.k==='cfree')return `${n&&n.name||'The nation'} gave ${l.a||'a city'} back to ${l.b}.`;
   return f.apply(this,arguments);})(logLine);
 Object.assign(ST_LOG,{ctake:['war','Took {fx}, the capital of {b}; its government fled'],cfled:['war','Lost the capital {a} to {b}; the government moved to {fx}'],clost:['war','{b} took over {a}'],
@@ -108007,18 +108101,49 @@ const CC_ISSUES=[
  {t:'“Bring them home, and leave the beer to the locals,” says Welfare Minister {HEA}. “The city goes back to {CFROM}.”',e:{happy:2,gwall:2,ccf:1},fx:'our soldiers came home from {CCITY}, which is a city of {CFROM} again'}]}];
 /* numbered after every other edict: the loop at the very end of the script ("captured cities: their edicts") */
 const CC_SET=new Set(CC_ISSUES.map(i=>i.id)),CC_LOOT=3;
-/* the captured cities this nation holds whose fate it has not decided, oldest first: cities of other players' nations
-   on land it holds as taken in war, each with the moment its hex was taken (its edict's arrival) */
+/* the captured cities this nation holds whose fate it has not decided, oldest first: cities of other nations (players'
+   and computer nations', never a capital) on land it holds as taken in war, each with the moment its hex was taken (its
+   edict's arrival); npc marks a computer nation's */
 function ccOpen(n){
   if(!n||S.mode!=='world'||OBS)return [];
   let T,CS;try{T=territory();CS=cityState(T);}catch(e){return [];}const mi=T.byId[myId()];if(mi===undefined)return [];
   const done=new Set(Array.isArray(n.ccd)?n.ccd:[]),out=[];
   for(const ct of CS.all){
-    if(ct.npc||ct.fid===T.list[mi].id||ct.hi!==mi||ct.cap||!T.occ[ct.c])continue;
+    if(ct.fid===T.list[mi].id||ct.hi!==mi||ct.cap||!T.occ[ct.c])continue;
     const key=ct.fid+':'+ct.id,at=Math.floor((T.tk&&T.tk[ct.c])||0);if(done.has(key)||!at)continue;
-    out.push({key,c:ct.c,fid:ct.fid,id:ct.id,nm:ct.nm,fn:(ct.fn&&ct.fn.name)||nameOf(ct.fid),at});
+    out.push({key,c:ct.c,fid:ct.fid,id:ct.id,nm:ct.nm,fn:(ct.fn&&ct.fn.name)||nameOf(ct.fid),at,...(ct.npc?{npc:1}:{})});
   }
+  for(const C of ccFallenOpen(n,T,mi,done))if(!out.some(o=>o.key===C.key))out.push(C);
   return out.sort((a,b)=>a.at-b.at);
+}
+/* The cities of a fallen nation. A nation whose last capital fell leaves the map (territory), and the land taken from it
+   before the fall stays with whoever took it as its own (T.spoil), so its cities there were no longer anyone's: one whose
+   fate was not yet decided vanished, edict and all. They wait on the taker's desk now (fl), while the fallen record still
+   holds them (not founded again since: F.df), each arriving when this nation took its hex (ccTakenAt), or at the fall.
+   Kept or razed, the city leaves the fallen record as every page reads it (wrRewrite); sacked, it is plundered and left
+   in ruins (nobody is left to hold it for); given back, it goes free (ccFreeFallen). */
+function ccFallenOpen(n,T,mi,done){
+  const out=[];if(!T||!T.spoil||!Array.isArray(T.falls))return out;
+  for(const F of T.falls){
+    if(!F||typeof F.d!=='string'||F.d===myId())continue;
+    const D=docOf(F.d);if(!D||D.npc||(F.df&&(+D.founded||0)!==F.df))continue;const cap=cellOf(D.loc);
+    for(const c of cityList(D)){
+      if(!c||typeof c.id!=='string'||!c.id||c.c===F.c||c.c===cap||T.owner[c.c]!==mi||T.spoil.get(c.c)!==F.d)continue;
+      const key=F.d+':'+c.id,at=ccTakenAt(n,c.c,F.d)||Math.floor(+F.ft||0);if(done.has(key)||!at)continue;
+      out.push({key,c:c.c,fid:F.d,id:c.id,nm:cityLabel(D,c),fn:String(F.dn||D.name||nameOf(F.d)),at,fl:1});
+    }
+  }
+  return out;
+}
+/* when this nation took hex c from nation d (its latest conquest of it), or 0 */
+function ccTakenAt(n,c,d){let t=0;for(const q of Array.isArray(n&&n.conq)?n.conq:[])if(q&&!q.n&&q.c===c&&q.d===d&&+q.t>t)t=+q.t;return Math.floor(t);}
+/* a computer nation's city a player took over (cities[].cf) or razed (n.czr) in war is gone from that nation's list
+   (cityState, the map, the harbours); seen at a moment in the past (TERR_AT), only once it was */
+function npcGone(id,c){
+  try{
+    if(S.mode!=='world'||!c||!NPC_SET.has(id))return false;const L=wrLostIdx(S.world).get(id);if(!L||!L.length)return false;
+    const at=TERR_AT;return L.some(e=>(e.id?e.id===c.id:e.c===c.c)&&(at==null||e.t<=at));
+  }catch(e){return false;}
 }
 /* the captured-city edicts on the desk, each with the city it is about (or null) */
 function ccPairs(n,L){
@@ -108070,8 +108195,10 @@ function ccTake(n,C,how,keepB,now){
   if(n.cities.filter(c=>c.cq).length>=CQ_MAX)return `${n.name} holds the most captured cities it can (${CQ_MAX}).`;
   let nm=how==='new'?('New '+(n.capital||'Capital')).slice(0,30):String(C.nm||'Captured city').slice(0,30);
   if(n.cities.some(c=>cityLabel(n,c).toLowerCase()===nm.toLowerCase()))nm=(nm+' II').slice(0,30);
-  const D=docOf(C.fid),src=D?cityList(D).find(c=>c.id===C.id||c.c===C.c):null;
-  const b=keepB&&src?(src.b||[]).filter(x=>x&&BUILDINGS[x.k]&&!BUILDINGS[x.k].w&&+x.d<=now).slice(0,CITY_SLOTS).map(x=>({k:x.k,s:now,d:now})):[];
+  /* what stood in it: a player's city as its nation's record has it (finished ones), a computer nation's as drawn */
+  const D=C.npc?null:docOf(C.fid),src=D?cityList(D).find(c=>c.id===C.id||c.c===C.c):null;
+  const built=C.npc?((npcCities(C.fid).find(c=>c.id===C.id)||{}).b||[]).map(k=>({k,d:0})):src?(src.b||[]):[];
+  const b=keepB?built.filter(x=>x&&BUILDINGS[x.k]&&!BUILDINGS[x.k].w&&+x.d<=now).slice(0,CITY_SLOTS).map(x=>({k:x.k,s:now,d:now})):[];
   n.cities.push({id:'q'+now.toString(36),c:C.c,nm,t:now,b,cq:String(C.fn||'').slice(0,40)||'another nation',cf:C.fid,cfi:String(C.id||'').slice(0,16)});
   n.log.unshift({t:now,k:'city',a:nm,fx:landName(C.c)});n.log=n.log.slice(0,60);
   return '';
@@ -108085,8 +108212,12 @@ applyEffects=(f=>function(n,e){
       if(e.ccr){n.czr=(Array.isArray(n.czr)?n.czr:[]).concat({c:C.c,d:C.fid,id:String(C.id||'').slice(0,16),t:now,nm:String(C.nm||'').slice(0,30)}).slice(-60);
         n.log.unshift({t:now,k:'czraze',a:C.nm,b:C.fn,c:C.c});}
       if(e.ccs){const L=wrLoot(C.c),st=stockNow(n,now);for(const r in L)st[r]=stockLimit(n,r,num0(st[r])+L[r]*CC_LOOT);n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
-        n.gw={...(n.gw||{}),[C.fid]:clamp(((n.gw||{})[C.fid]||0)-3,-GW_MAX,GW_MAX)};n.log.unshift({t:now,k:'cloot',a:C.nm,b:C.fn,c:C.c});}
-      if(e.ccf){n.bx=(Array.isArray(n.bx)?n.bx:[]).concat({c:C.c,t:now,to:C.fid,fr:me});
+        /* its nation has fallen: nobody is left to hold it for, so it is left in ruins */
+        if(C.fl){n.czr=(Array.isArray(n.czr)?n.czr:[]).concat({c:C.c,d:C.fid,id:String(C.id||'').slice(0,16),t:now,nm:String(C.nm||'').slice(0,30)}).slice(-60);n.log.unshift({t:now,k:'cloot',a:C.nm,b:C.fn,c:C.c,fx:'ruins'});}
+        else{n.gw={...(n.gw||{}),[C.fid]:clamp(((n.gw||{})[C.fid]||0)-3,-GW_MAX,GW_MAX)};n.log.unshift({t:now,k:'cloot',a:C.nm,b:C.fn,c:C.c});}}
+      /* its nation has fallen: there is no one to give it back to, so it goes free */
+      if(e.ccf&&C.fl)setTimeout(()=>ccFreeFallen(C),60);
+      else if(e.ccf){n.bx=(Array.isArray(n.bx)?n.bx:[]).concat({c:C.c,t:now,to:C.fid,fr:me});
         n.gw={...(n.gw||{}),[C.fid]:clamp(((n.gw||{})[C.fid]||0)+8,-GW_MAX,GW_MAX)};n.log.unshift({t:now,k:'cfree',a:C.nm,b:C.fn,c:C.c});}
       const L=Array.isArray(n.ccd)?n.ccd:[];if(!L.includes(C.key))n.ccd=L.concat(C.key).slice(-60);
       n.log=n.log.slice(0,60);
@@ -108095,6 +108226,24 @@ applyEffects=(f=>function(n,e){
   }
   return f.call(this,n,e);
 })(applyEffects);
+/* "give it back" to a nation that fell: the city goes free instead, as a city its holder lets go does (functions/
+   free-cities.js, k 'free'). If the referee cannot make it so, its fate waits on the desk again. */
+async function ccFreeFallen(C){
+  if(!C||!S.nation||OBS||PV||S.mode!=='world')return false;
+  const again=()=>{if(!S.nation)return false;const n=clone(S.nation);n.ccd=(Array.isArray(n.ccd)?n.ccd:[]).filter(k=>k!==C.key);commit(n);
+    toast(`${C.nm||'The city'} could not be set free just now. Its fate waits on your desk again.`);return false;};
+  let T;try{T=territory();}catch(e){return again();}
+  const mi=T.byId[myId()];if(mi===undefined||T.owner[C.c]!==mi)return false;
+  if(!S.db||(typeof FC!=='undefined'&&FC.busy))return again();
+  const p=ppHex(T,C.c);FC.busy='free';let r=null;
+  try{const api=await window.claude.use('referee');r=api&&api.fc?await api.fc({k:'free',c:C.c,nm:C.nm,n0:C.nm,f:C.fid,fn:C.fn,pp:ppN(p)}):null;}catch(e){r=null;}
+  FC.busy='';if(!S.nation)return false;if(!r||!r.ok)return again();
+  if(r.doc&&r.id)fcPut(r.id,r.doc);
+  const n=clone(S.nation),now=Date.now();ppLose(n,p,now);
+  for(const k of ['prt','ppa','pbr'])if(n[k]&&n[k][C.c]!==undefined){const o={...n[k]};delete o[C.c];n[k]=o;}
+  n.log=Array.isArray(n.log)?n.log:[];n.log.unshift({t:now,k:'pplet',a:C.nm,c:C.c});n.log=n.log.slice(0,60);
+  commit(n);toast(`${C.nm} is a free city now: ${C.fn} has fallen, so its people govern themselves.`);return true;
+}
 /* the city on the map, when its fate waits on this nation's desk: a way to the edict */
 MAP_PANEL.push(ctx=>{
   const c=ctx.cell;if(c==null||S.mode!=='world'||!S.nation||OBS)return '';
@@ -108102,7 +108251,7 @@ MAP_PANEL.push(ctx=>{
     return `<div class="row"><button type="button" class="btn ghost sm" data-act="open" data-id="${esc(x.id)}" data-at="${x.at}">Decide the fate of ${esc(C.nm||'the city')} →</button></div>`;}catch(e){}
   return '';
 });
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.CMV=()=>({wrMovesOf,wrLostIdx,wrRewrite,wrWorldSync,wrMoveSync,wrOccIds,wrNextCap,wrFallWords,wrEndsAt,CC_ISSUES,ccOpen,ccPairs,ccCityOf,ccDue,ccTake,ccFrom,WR_RW});}catch(e){}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.CMV=()=>({wrMovesOf,wrLostIdx,wrRewrite,wrWorldSync,wrMoveSync,wrOccIds,wrNextCap,wrFallWords,wrEndsAt,CC_ISSUES,ccOpen,ccFallenOpen,ccTakenAt,npcGone,ccFreeFallen,ccPairs,ccCityOf,ccDue,ccTake,ccFrom,WR_RW});}catch(e){}
 /* ───────── land credits from the staff (24 November 2026) ─────────
    The owner: "refund Tela 3 land credits" (Tela tyhate spent three re-claiming land a bug had freed when Thalarara fell;
    PR #553). There was no way to give a player land credits, and a nation's bonus credits (n.lcb) live in the private half
@@ -117499,7 +117648,7 @@ applyEffects=(f=>function(n,e){
   try{const now=Date.now(),send=(q,k)=>{q=ppN(q);if(!(q>0))return;const cut=ppLose(n,q,now);if(cut>0)n.ppx=(Array.isArray(n.ppx)?n.ppx:[]).concat({to:C.fid,p:ppN(cut),t:now,k,c:C.c}).slice(-60);};
     const P=Math.max(0.1,+n.pop||0.1),E0=n.prt&&n.prt[C.c]||{f:C.fid,fn:C.fn,n0:C.nm,fb:1,ft:now};
     if(how==='raze'&&p>0){const cut=ppLose(n,p,now);const q=ppN(cut*0.6);if(q>0)n.ppx=(Array.isArray(n.ppx)?n.ppx:[]).concat({to:C.fid,p:q,t:now,k:'raze',c:C.c}).slice(-60);if(n.prt){const o={...n.prt};delete o[C.c];n.prt=o;}if(n.ppa){const o={...n.ppa};delete o[C.c];n.ppa=o;}}
-    else if(how==='sack'&&p>0){send(p*0.25,'sack');n.ppa={...(n.ppa||{}),[C.c]:[ppN(p*0.75),now,ppN(P)]};n.prt={...(n.prt||{}),[C.c]:{...E0,sk:now}};}
+    else if(how==='sack'&&p>0){send(p*0.25,'sack');if(!C.fl){n.ppa={...(n.ppa||{}),[C.c]:[ppN(p*0.75),now,ppN(P)]};n.prt={...(n.prt||{}),[C.c]:{...E0,sk:now}};}}
     else if(how==='new'&&p>0){send(p*0.5,'road');n.ppa={...(n.ppa||{}),[C.c]:[ppN(p*0.5),now,ppN(P)]};n.prt={...(n.prt||{}),[C.c]:{...E0,fb:0.4,ft:now,rn:now}};}
     else if(how==='keep')n.prt={...(n.prt||{}),[C.c]:E0};
   }catch(err){console.warn('captured city people',err);}
@@ -117885,11 +118034,12 @@ function ppcOptNote(o,n,x){
   const e=o&&o.e;if(!e||!x)return '';const ks=Object.keys(e);
   if(CC_SET.has(x.id)){
     const C=ccCityOf(n,x);let p=0;try{if(C)p=ppHex(territory(),C.c);}catch(err){}const P=p>0?cpFmt(p):'its',from=(C&&C.fn)||'its old nation';
-    if(e.ccr)return `Its ${P} people: about 60% flee home to ${from} as refugees, the rest are scattered.`;
-    if(e.ccs)return `About a quarter of its ${P} people flee home to ${from}; the city is sacked, loyalty −25 for a month.`;
-    if(e.ccc==='new')return `About half of its ${P} people walk home to ${from}; settlers move in, and the new name costs loyalty for a month.`;
+    const fl=!!(C&&C.fl),home=fl?'abroad':'home to '+from;
+    if(e.ccr)return `Its ${P} people: about 60% flee ${home} as refugees, the rest are scattered.`;
+    if(e.ccs)return fl?`${from} has fallen, so nobody is left to hold the city for: it is plundered and left in ruins, and about a quarter of its ${P} people flee.`:`About a quarter of its ${P} people flee home to ${from}; the city is sacked, loyalty −25 for a month.`;
+    if(e.ccc==='new')return `About half of its ${P} people walk ${home}; settlers move in, and the new name costs loyalty for a month.`;
     if(e.ccc)return `Its ${P} people stay and become yours, born under ${from}; loyalty starts near 35 and rises as they settle in.`;
-    if(e.ccf)return `Its ${P} people go home with the city to ${from}.`;
+    if(e.ccf)return fl?`${from} has fallen, so there is no one to give it back to: it becomes a free city, with its ${P} people.`:`Its ${P} people go home with the city to ${from}.`;
     return '';
   }
   if(!PP_SET.has(x.id))return '';
@@ -119341,6 +119491,402 @@ ADM_VIEWS.push('admin-fading');
 shell=(f=>function(){if(S.view==='admin-fading'&&S.isOwner)return fadeAdmView();return f.apply(this,arguments);})(shell);
 go=(f=>function(v){if(v==='admin-fading'&&S.view!=='admin-fading')Object.assign(FADE_UI,{adm:null,admErr:'',admAsk:''});return f.apply(this,arguments);})(go);
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.FADE=()=>({FADE,FH,fadeClock,fadeStage,fadePlan,fadeOrder,fadeDibs,fadeNbrs,fadeNmlFor,fadeLpOk,fadeHalfOf,fadeTakeWhy,fadeRevoltsDue,fadeShift,fadeNextCity,fadeBack,fadeBackDue,fadeReclaim,fadeTick,fadeTake,tickNow:()=>{fadeTickAt=0;return fadeTick();},fc:()=>[...FC.docs.values()],hexDist,writeClaims:(...a)=>writeClaims(...a),landCredits:n=>landCredits(n),declareWar:id=>declareWar(id),commit:n=>commit(n),dormSince,isDormant,dozeAt,UI:FADE_UI});}catch(e){}
+
+/* ───────── party names: the player's own names, colours, emblems, slogans and leaders for the parties ───────── */
+/* A player's suggestion (29 Nov 2026): rename the parties to fit the nation's story, and nothing else changes. Votes,
+   seats and coalitions still come from the scores (partyVotes, gvParl): only the labels are the player's.
+   n.pty = {k: {nm, sh, sl, ld, c, e, at, was, w}} for the seven parties (PTY_KEYS) and the bloc that holds every seat
+   under Suspended Elections (one): nm the name as typed, which may carry {D} {N} {L} {A} {CAP}, filled at each reading;
+   sh a short name; sl a slogan; ld the party's leader; c a colour (PTY_COLS); e an emblem; at when the name last
+   changed; was the name before, shown for a week; w a party that asked the leader for a name (the rebrand edict), which
+   may be renamed at once. A name changes once a day per party (PTY_GAP). Every rename is noted in the event log
+   (ptyren: the region's happenings, the nation's history and the Dispatch) and kept in n.ptyH for the Museum; the
+   parties ever given a name of the player's own are in n.ptyE, for the platinum achievement. Without a name of the
+   player's, a party's name follows the laws (PTY_SMART): a crown, a state church, conscription and so on. */
+const PTY_KEYS=['cons','soc','lib','grn','fam','def','ani'],PTY_ALL=PTY_KEYS.concat('one');
+const PTY_LEN=32,PTY_SH=6,PTY_SL=60,PTY_LD=40,PTY_GAP=DAY,PTY_WAS=7*DAY,PTY_H=40,PTY_RB_ID='pty-rebrand';
+/* the default names, as partyVotes and gvParl give them (test/party-names.test.mjs holds them to it) */
+const PTY_DEF={cons:n=>`${n.demonym} Conservative Union`,soc:()=>'Social Democrats',lib:n=>`Free ${n.demonym} Liberals`,grn:()=>'Green Coalition',fam:()=>'Faith and Family',def:()=>'National Defence League',ani:n=>`The ${cap1(n.animal)} Party`,one:n=>`Loyal Friends of the ${n.leader}`};
+/* defaults that follow the laws: the first that applies wins */
+const PTY_SMART=[
+  ['monarchy','cons',n=>`${n.demonym} Royalist Union`],
+  ['stateReligion','fam',()=>'Church and Family'],
+  ['monarchy','fam',()=>'Faith, Family and Crown'],
+  ['conscription','def',()=>'National Service League'],
+  ['space','def',()=>'Defence and Space League'],
+  ['emissions','grn',()=>'Clean Air Coalition'],
+  ['ubi','soc',()=>'Social Democrats for Basic Income'],
+  ['censorship','ani',n=>`The Unofficial ${cap1(n.animal)} Party`]
+];
+const PTY_TAG={cons:'Conservative',soc:'Social democratic',lib:'Liberal',grn:'Green',fam:'Religious',def:'Hawkish',ani:'Eccentric',one:'Loyal to the leader'};
+/* what wins each party its votes (partyVotes): [score, weight]; a negative weight counts the score's low end */
+const PTY_WHY={cons:[['cons',1],['relig',.3]],soc:[['equal',.8],['econ',-.5]],lib:[['econ',.6],['civil',.4]],grn:[['env',.9]],fam:[['relig',.9]],def:[['mil',.7],['cons',.3]],ani:[['weird',.85]]};
+/* colours that read in both themes, [name, light, dark]; the first eight are the parties' own (the CSS --gp-*) */
+const PTY_COLS=[['Blue','#2f5d9e','#7fa6e6'],['Red','#c0392b','#f08a7e'],['Gold','#c48a07','#efc25a'],['Green','#2f8a4c','#72cf8f'],['Purple','#7a4b8c','#c79ad8'],['Slate','#56606b','#a9b4c0'],['Rose','#c2577f','#ee9cbc'],['Bronze','#8c6a1f','#e0bf6e'],['Teal','#0f7c7a','#5fd0c8'],['Orange','#c25a12','#f5a564'],['Sky','#2b7fbd','#8fc8ef'],['Brown','#7a4a2a','#c89a78'],['Olive','#5f6e14','#c3d36a'],['Maroon','#8e1b2f','#e07a8c']];
+const PTY_COL0={cons:0,soc:1,lib:2,grn:3,fam:4,def:5,ani:6,one:7};
+const PTY_EMBS=['star','sun','crescent','diamond','crown','tree','mountain','anchor','cog','heart','bird','lion','fish','sheaf','book','key','tower','ship','leaf','hand','flower','snowflake','compass'];
+/* names in one style for all eight (idea 10) */
+const PTY_SETS=[
+  ['classical','Classical',{cons:'Party of the Old Senate',soc:'Tribunes of the People',lib:'Free Citizens of the Forum',grn:'Friends of the Sacred Groves',fam:'Keepers of the Hearth',def:'League of the Legions',ani:'Cult of the {A}',one:'Senate and People of {N}'}],
+  ['royal','Royal court',{cons:'Crown and Country',soc:'The Commons',lib:'Merchants’ Guild',grn:'Royal Forest Society',fam:'Chapel and Hearth',def:'Knights of the Realm',ani:'Most Noble Order of the {A}',one:'The Royal Household'}],
+  ['revolution','Revolutionary',{cons:'Committee of Public Order',soc:'Workers’ Front',lib:'Free Thinkers’ Club',grn:'Land and Water Collective',fam:'People’s Faith Circle',def:'Vanguard of the Revolution',ani:'{A} Liberation Front',one:'Central Committee of {N}'}],
+  ['spiritual','Spiritual',{cons:'Guardians of Tradition',soc:'Fellowship of Alms',lib:'Seekers of Light',grn:'Stewards of Creation',fam:'Holy Family Union',def:'Defenders of the Faith',ani:'Sacred Order of the {A}',one:'Council of Elders'}],
+  ['corporate','Corporate',{cons:'Legacy Holdings',soc:'Shared Dividend Party',lib:'Free Market Partners',grn:'Sustainable Futures Group',fam:'Family Values Ltd',def:'Security Solutions Bloc',ani:'{A} Brand Party',one:'The Board of Directors'}],
+  ['frontier','Frontier',{cons:'Old Settlers’ Union',soc:'Homesteaders’ Alliance',lib:'Free Traders of {CAP}',grn:'Rivers and Ranges League',fam:'Kith and Kin',def:'Border Rangers',ani:'Friends of the {A}',one:'Founders’ Council'}],
+  ['space','Space age',{cons:'Ground Control Party',soc:'Equal Orbit Party',lib:'Free Launch Liberals',grn:'Blue Planet Party',fam:'Hearth and Hangar',def:'Orbital Defence League',ani:'Cosmic {A} Party',one:'The Flight Directorate'}],
+  ['whimsy','Whimsical',{cons:'Party for Things As They Were',soc:'Fair Shares for Everyone',lib:'Leave Us Be Party',grn:'Party of Small Green Things',fam:'Sunday Lunch Party',def:'Big Wall Party',ani:'The Even More {A} Party',one:'The Only Party in Town'}]
+];
+const PTY_PH=/\{(D|N|L|A|CAP)\}/g;
+const ptyThe=nm=>/^the\s/i.test(nm)?nm:'the '+nm,ptyBare=nm=>String(nm||'').replace(/^the\s+/i,'');
+function ptyFill(raw,n){
+  return String(raw||'').replace(PTY_PH,(m,k)=>String((k==='D'?n.demonym:k==='N'?n.name:k==='L'?n.leader:k==='A'?cap1(String(n.animal||'')):n.capital)||'')).replace(/\s+/g,' ').trim();
+}
+function ptyRec(n,k){const p=n&&n.pty,r=p&&typeof p==='object'?p[k]:null;return r&&typeof r==='object'?r:null;}
+function ptyDefault(n,k){const p=(n&&n.policies)||{};for(const [pk,kk,f] of PTY_SMART)if(kk===k&&p[pk])return f(n);return PTY_DEF[k](n);}
+function ptyName(n,k){const r=ptyRec(n,k),nm=r&&r.nm?ptyFill(r.nm,n):'';return nm||ptyDefault(n,k);}
+function ptyInitials(nm){
+  const w=String(nm||'').replace(/^the\s+/i,'').split(/[\s-]+/).filter(x=>x&&!/^(of|the|and|for|to|in|on|a|an|by)$/i.test(x));
+  let s=w.map(x=>{const m=x.match(/[\p{L}\d]/u);return m?m[0].toUpperCase():'';}).join('');
+  if(s.length<2&&w[0])s=w[0].replace(/[^\p{L}\d]/gu,'').slice(0,3).toUpperCase();
+  return s.slice(0,PTY_SH);
+}
+function ptyShort(n,k){const r=ptyRec(n,k);return r&&r.sh?r.sh:ptyInitials(ptyName(n,k));}
+function ptyLeaderDef(n,k){
+  if(k==='one')return n&&n.ruler?`${n.leader} ${n.ruler}`:`the ${(n&&n.leader)||'Leader'}`;
+  const g=rng(hash(String((n&&n.seed)||'1')+':pty:'+k)),pk=a=>a[Math.floor(g()*a.length)];return pk(MIN_FIRST)+' '+pk(MIN_LAST);
+}
+function ptyLeader(n,k){const r=ptyRec(n,k);return r&&r.ld?r.ld:ptyLeaderDef(n,k);}
+function ptyCol(n,k){const r=ptyRec(n,k);return r&&Number.isInteger(r.c)&&PTY_COLS[r.c]?r.c:PTY_COL0[k];}
+const ptyEmbs=()=>PTY_EMBS.filter(e=>EMBLEMS[e]);
+function ptyIcon(n,k,o){
+  o=o||{};const e=o.e!==undefined?o.e:((ptyRec(n,k)||{}).e||'');let svg='';
+  if(e&&EMBLEMS[e])try{svg=`<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">${emblemSVG(e,50,50,40,'currentColor')}</svg>`;}catch(err){svg='';}
+  return `<span class="pty-emb gp-${k}${o.cls?' '+o.cls:''}" aria-hidden="true">${svg||`<b>${esc((o.sh!==undefined?o.sh:ptyShort(n,k)).slice(0,4))}</b>`}</span>`;
+}
+/* the player's own colours, over the parties' defaults wherever the Government page draws them */
+function ptyCSSRules(sel,pairs){
+  if(!pairs.length)return '';
+  const L=pairs.map(([k,c])=>`--gp-${k}:${PTY_COLS[c][1]}`).join(';'),D=pairs.map(([k,c])=>`--gp-${k}:${PTY_COLS[c][2]}`).join(';');
+  /* the same selectors as the defaults' (:root, and the two dark ones), so these, coming later, win */
+  if(sel===':root')return `:root{${L}}@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){${D}}}:root[data-theme="dark"]{${D}}`;
+  return `${sel}{${L}}@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) ${sel}{${D}}}:root[data-theme="dark"] ${sel}{${D}}`;
+}
+const ptyPairs=n=>PTY_ALL.map(k=>{const r=ptyRec(n,k);return r&&Number.isInteger(r.c)&&PTY_COLS[r.c]?[k,r.c]:null;}).filter(Boolean);
+function ptyCSS(n){const pairs=ptyPairs(n);return pairs.length?`<style id="pty-css">${ptyCSSRules(':root',pairs)}</style>`:'';}
+/* when a party may next be renamed: 0 when it may now */
+function ptyNextAt(n,k,now){const r=ptyRec(n,k);if(!r||!r.at||r.w)return 0;const t=r.at+PTY_GAP;return t>now?t:0;}
+function ptyProblem(n,k,raw){
+  if(!raw)return '';
+  if(raw.length<2||!/\p{L}/u.test(raw))return 'Give the party a name of at least two characters, with a letter in it.';
+  if(/[{}]/.test(raw.replace(PTY_PH,'')))return 'Only {D}, {N}, {L}, {A} and {CAP} may go in curly brackets.';
+  const full=ptyFill(raw,n).toLowerCase();
+  for(const o of PTY_ALL)if(o!==k&&ptyName(n,o).toLowerCase()===full)return `Another party is already called ${ptyName(n,o)}.`;
+  return '';
+}
+function ptyLog(n,k,old,nw,now){
+  n.log=Array.isArray(n.log)?n.log:[];const a=nw.slice(0,60),b=old.slice(0,60),l=n.log[0];
+  /* a quick run of renames of one party is one entry in the region's happenings, as with cities */
+  if(l&&l.k==='ptyren'&&l.fx===k&&now-l.t<6*3600e3){if(l.b===a)n.log.shift();else{l.a=a;l.t=now;}}
+  else n.log.unshift({t:now,k:'ptyren',a,b,fx:k});
+  n.log=n.log.slice(0,60);
+}
+function ptyHist(n,k,old,nw,now){
+  const H=Array.isArray(n.ptyH)?n.ptyH.map(h=>Object.assign({},h)):[],last=H[H.length-1];
+  if(last&&last.k===k&&now-last.t<6*3600e3){if(last.b===nw)H.pop();else{last.a=nw.slice(0,80);last.t=now;}}
+  else H.push({k,a:nw.slice(0,80),b:old.slice(0,80),t:now});
+  if(H.length)n.ptyH=H.slice(-PTY_H);else delete n.ptyH;
+}
+function ptyTidy(n){
+  if(!n.pty||typeof n.pty!=='object')return;
+  for(const k of Object.keys(n.pty)){const r=n.pty[k];if(!r||typeof r!=='object'){delete n.pty[k];continue;}for(const f of Object.keys(r))if(r[f]===''||r[f]==null)delete r[f];if(!Object.keys(r).length)delete n.pty[k];}
+  if(!Object.keys(n.pty).length)delete n.pty;
+}
+/* a new name for party k in the record n (a copy): the name as typed ('' for the default), the log, the history, the
+   achievement. Returns whether the name shown changed. */
+function ptyRename(n,k,raw,now,force){
+  const old=ptyName(n,k),r=Object.assign({},ptyRec(n,k)||{});
+  if(raw)r.nm=raw;else delete r.nm;
+  const pty=Object.assign({},n.pty&&typeof n.pty==='object'?n.pty:{});pty[k]=r;n.pty=pty;
+  const nw=ptyName(n,k);if(nw===old){ptyTidy(n);return false;}
+  r.at=now;r.was=old.slice(0,80);delete r.w;
+  ptyLog(n,k,old,nw,now);ptyHist(n,k,old,nw,now);
+  if(raw&&PTY_KEYS.includes(k))n.ptyE=[...new Set((Array.isArray(n.ptyE)?n.ptyE:[]).concat(k))].filter(x=>PTY_KEYS.includes(x));
+  ptyTidy(n);return true;
+}
+const PTY_UI={edit:null,draft:null,err:'',style:'',reset:false};
+function ptyDraftOf(n,k){const r=ptyRec(n,k)||{};return {nm:r.nm||'',sh:r.sh||'',sl:r.sl||'',ld:r.ld||'',c:ptyCol(n,k),e:r.e||''};}
+function ptyColTaken(n,k,c){return PTY_ALL.some(o=>o!==k&&ptyCol(n,o)===c);}
+function ptySave(k,d){
+  const n0=S.nation,now=Date.now();if(!n0||!PTY_ALL.includes(k)||!d)return;
+  const nm=c3CleanName(d.nm,PTY_LEN),sh=c3CleanName(d.sh,PTY_SH),sl=c3CleanName(d.sl,PTY_SL),ld=c3CleanName(d.ld,PTY_LD);
+  const bad=m=>{PTY_UI.err=m;render();};
+  const why=ptyProblem(n0,k,nm);if(why)return bad(why);
+  if(ld&&(ld.length<2||!/\p{L}/u.test(ld)))return bad('Give the leader a name of at least two characters, with a letter in it.');
+  if(sh&&!/[\p{L}\d]/u.test(sh))return bad('A short name needs a letter or a number.');
+  const c=+d.c;if(!Number.isInteger(c)||!PTY_COLS[c])return bad('Choose a colour.');
+  if(ptyColTaken(n0,k,c))return bad(`${PTY_COLS[c][0]} is already another party’s colour.`);
+  const e=d.e&&ptyEmbs().includes(d.e)?d.e:'';
+  const was=ptyName(n0,k),newName=nm?ptyFill(nm,n0):ptyDefault(n0,k),renamed=newName!==was,next=ptyNextAt(n0,k,now);
+  if(renamed&&next)return bad(`${cap1(ptyThe(was))} can be renamed again at ${fmtTime(next)}${dayTail(next,now)}. Its colour, emblem, slogan and leader can change now.`);
+  const n=clone(n0),r=Object.assign({},ptyRec(n,k)||{});
+  r.sh=sh;r.sl=sl;r.ld=ld;r.e=e;if(c===PTY_COL0[k])delete r.c;else r.c=c;
+  n.pty=Object.assign({},n.pty&&typeof n.pty==='object'?n.pty:{},{[k]:r});
+  const did=ptyRename(n,k,nm,now);ptyTidy(n);
+  commit(n);PTY_UI.edit=null;PTY_UI.draft=null;PTY_UI.err='';render();
+  toast(did?`New name: ${ptyName(S.nation,k)}, formerly ${ptyThe(was)}. Every player in ${REGION} sees the change in the happenings.`:'Saved.');
+}
+function ptyStyleUse(id,now){
+  const set=PTY_SETS.find(s=>s[0]===id),n0=S.nation;if(!set||!n0)return;
+  const n=clone(n0);let done=0,kept=0;
+  for(const k of PTY_ALL){const raw=set[2][k];if(!raw)continue;if(ptyNextAt(n,k,now)){kept++;continue;}
+    if(ptyProblem(n,k,raw)){kept++;continue;}if(ptyRename(n,k,raw,now))done++;}
+  if(!done){PTY_UI.err=kept?'Every party was renamed in the last day, so none can take a new name yet.':'Your parties already have these names.';render();return;}
+  /* one entry for the lot, in place of a line per party */
+  n.log=n.log.filter(l=>!(l.k==='ptyren'&&l.t===now));n.log.unshift({t:now,k:'ptyset',a:set[1],b:String(done)});n.log=n.log.slice(0,60);
+  commit(n);PTY_UI.style='';PTY_UI.err='';render();
+  toast(`${done===1?'One party has':done+' parties have'} new names in the ${set[1].toLowerCase()} style.${kept?` ${kept===1?'One was':kept+' were'} renamed in the last day and kept ${kept===1?'its':'their'} name.`:''}`);
+}
+function ptyResetAll(now){
+  const n0=S.nation;if(!n0||!n0.pty)return;const n=clone(n0);let done=0;
+  for(const k of PTY_ALL)if(ptyRename(n,k,'',now))done++;
+  delete n.pty;
+  n.log=n.log.filter(l=>!(l.k==='ptyren'&&l.t===now));if(done){n.log.unshift({t:now,k:'ptydef',a:String(done),b:''});n.log=n.log.slice(0,60);}
+  commit(n);PTY_UI.reset=false;PTY_UI.edit=null;render();toast(done?'Every party has its own name, colour and emblem back.':'Every party has its own colour and emblem back.');
+}
+
+/* ── the names wherever the game shows a party ── */
+partyVotes=(f=>function(n){const r=f.apply(this,arguments);try{for(const q of r)if(PTY_DEF[q.k])q.nm=ptyName(n,q.k);}catch(e){}return r;})(partyVotes);
+gvParl=(f=>function(n){const P=f.apply(this,arguments);try{if(P&&P.sys==='none'&&P.parties[0]&&P.parties[0].k==='one')P.parties[0].nm=ptyName(n,'one');}catch(e){}return P;})(gvParl);
+/* the legend: a name of the player's own shows what the party stands for, and for a week the name it had before */
+gvLegend=function(P,parties){
+  const n=S.nation,now=Date.now();
+  return `<ul class="gv-leg">${parties.map(q=>{
+    const r=n?ptyRec(n,q.k):null,own=!!(r&&r.nm)&&P.sys!=='lot',was=r&&r.was&&r.at&&now-r.at<PTY_WAS&&P.sys!=='lot'?r.was:'';
+    return `<li><i class="gv-sw gp-${q.k}" aria-hidden="true"></i><span class="gv-pn">${esc(q.nm)}${P.gov.includes(q.k)&&P.sys!=='none'?' <span class="chip gv-in">In government</span>':''}${own?` <span class="chip pty-tag">${esc(PTY_TAG[q.k])}</span>`:''}${was?`<span class="pty-was">Formerly ${esc(ptyThe(was))}</span>`:''}</span><b>${fmt0(q.seats)}</b><span class="gv-vs">${P.sys==='none'?'every seat':P.sys==='lot'?pctS(q.v)+' lean this way':pctS(q.v)+' of the vote'}</span></li>`;}).join('')}</ul>`;
+};
+/* the Overview's parliament: seats by short name */
+function ptyChips(P){
+  const n=S.nation;if(!n||!P||P.sys==='lot')return '';const L=P.parties.filter(q=>q.seats>0);if(L.length<2)return '';
+  return `<ul class="pty-chips" aria-label="Seats by party">${L.map(q=>`<li><i class="gv-sw gp-${q.k}" aria-hidden="true"></i><abbr title="${esc(q.nm)}">${esc(ptyShort(n,q.k))}</abbr><span class="sr"> ${esc(q.nm)}</span> ${fmt0(q.seats)}</li>`).join('')}</ul>`;
+}
+function ptyBadge(n){return PTY_ALL.some(k=>{const r=ptyRec(n,k);return r&&r.w===1;})?'<i class="gv-dot" title="A party is waiting for its new name"></i>':'';}
+GV_ID_TAB['pty-h']='parties';GV_ID_TAB['pty-list-h']='parties';
+
+/* ── the Parties tab ── */
+function ptyWhyHTML(n,k){
+  if(k==='one')return '<p class="hint">It holds every seat while Suspended Elections is in force, and none otherwise. Its name, colour and emblem are the only things about it you choose.</p>';
+  const W=PTY_WHY[k],word=w=>w<0?'the lower, the more votes':Math.abs(w)>=.6?'the main reason people vote for it':'helps a little';
+  const up=W.filter(([,w])=>w>0).map(([s])=>cenName(s).toLowerCase()),dn=W.filter(([,w])=>w<0).map(([s])=>cenName(s).toLowerCase());
+  return `<ul class="pty-why">${W.map(([s,w])=>`<li><span>${esc(cenName(s))}</span><b>${Math.round(n.s[s])}</b><span class="hint">${word(w)}</span></li>`).join('')}${k==='fam'?'<li class="hint">It stands only while Religiousness is above 35.</li>':''}</ul>
+    <p class="hint">Edicts that raise ${list(up)}${dn.length?` or lower ${list(dn)}`:''} win it votes. Its name does not.</p>`;
+}
+function ptyStatus(n,k,P,q,v){
+  if(k==='one')return P.sys==='none'?`Holds all ${fmt0(P.seats)} seats`:'Sits only while elections are suspended';
+  if(!v)return k==='fam'?'Not standing: it needs Religiousness above 35':'Not standing: nobody votes for it at the moment';
+  if(P.sys==='none')return `Kept out of parliament while elections are suspended; ${pctS(v.v)} would vote for it`;
+  if(P.sys==='lot')return `${pctS(v.v)} of citizens lean this way; the members drawn by lot sit without parties`;
+  const s=q?q.seats:0;return `${pctS(v.v)} of the vote, ${fmt0(s)} ${s===1?'seat':'seats'}`;
+}
+function ptyFormHTML(n,k,now){
+  const d=PTY_UI.draft||ptyDraftOf(n,k),def=ptyDefault(n,k),next=ptyNextAt(n,k,now),nm=ptyName(n,k);
+  const cols=PTY_COLS.map((c,i)=>{const taken=ptyColTaken(n,k,i);return `<label class="pty-ck" title="${esc(c[0])}${taken?', another party’s colour':''}"><input class="pty-radio" type="radio" name="pty-c" value="${i}"${+d.c===i?' checked':''}${taken?' disabled':''}><span class="pty-sw" style="--sw-l:${c[1]};--sw-d:${c[2]}"></span><span class="sr">${esc(c[0])}${taken?', taken':''}</span></label>`;}).join('');
+  const embs=['',...ptyEmbs()].map(e=>`<label class="pty-ck" title="${esc(e?EMBLEMS[e]:'No emblem: the short name')}"><input class="pty-radio" type="radio" name="pty-e" value="${e}"${d.e===e?' checked':''}><span class="pty-eb">${e?`<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">${emblemSVG(e,50,50,40,'currentColor')}</svg>`:'<b>Aa</b>'}</span><span class="sr">${esc(e?EMBLEMS[e]:'No emblem')}</span></label>`).join('');
+  return `<form id="pty-form" class="pty-form" data-k="${k}" novalidate>
+    <div class="pty-f"><label for="pty-nm">Name</label><input class="input" id="pty-nm" maxlength="${PTY_LEN}" value="${esc(d.nm)}" placeholder="${esc(def)}" autocomplete="off">
+      <p class="hint">Leave it empty for the default, ${esc(def)}. You may write {D}, {N}, {L}, {A} or {CAP}: today they read ${esc(n.demonym)}, ${esc(n.name)}, ${esc(n.leader)}, ${esc(cap1(n.animal||''))} and ${esc(n.capital)}, and they follow any later change.${next?` <b>${esc(cap1(ptyThe(nm)))} can be renamed again at ${esc(fmtTime(next))}${esc(dayTail(next,now))}.</b>`:''}</p></div>
+    <div class="pty-row">
+      <div class="pty-f"><label for="pty-sh">Short name</label><input class="input" id="pty-sh" maxlength="${PTY_SH}" value="${esc(d.sh)}" placeholder="${esc(ptyInitials(d.nm?ptyFill(c3CleanName(d.nm,PTY_LEN),n):def))}" autocomplete="off"></div>
+      <div class="pty-f"><label for="pty-ld">Party leader</label><input class="input" id="pty-ld" maxlength="${PTY_LD}" value="${esc(d.ld)}" placeholder="${esc(ptyLeaderDef(n,k))}" autocomplete="off"></div>
+    </div>
+    <div class="pty-f"><label for="pty-sl">Slogan</label><input class="input" id="pty-sl" maxlength="${PTY_SL}" value="${esc(d.sl)}" placeholder="One line the party puts on its posters" autocomplete="off"></div>
+    <fieldset class="pty-pick"><legend>Colour</legend><div class="pty-cols">${cols}</div><p class="hint">Two parties never share a colour, so the chamber stays readable.</p></fieldset>
+    <fieldset class="pty-pick"><legend>Emblem</legend><div class="pty-embs">${embs}</div></fieldset>
+    <div class="pty-prev" id="pty-prev" aria-live="polite">${ptyPrevHTML(n,k,d)}</div>
+    ${PTY_UI.err?`<p class="err" role="alert">${esc(PTY_UI.err)}</p>`:''}
+    <div class="pty-btns"><button class="btn" type="submit">Save</button><button class="btn ghost" type="button" data-act="pty-edit-no">Cancel</button></div>
+    <p class="hint">A party’s name can change once a day, and every player in ${REGION} sees the change in the happenings. Its short name, slogan, leader, colour and emblem can change at any time.</p>
+  </form>`;
+}
+/* the preview while editing (idea 9): the chamber and the government as they would read with the draft */
+function ptyPrevHTML(n,k,d){
+  const raw=c3CleanName(d.nm,PTY_LEN),bad=ptyProblem(n,k,raw),r=Object.assign({},ptyRec(n,k)||{},{nm:bad?'':raw,sh:c3CleanName(d.sh,PTY_SH),sl:c3CleanName(d.sl,PTY_SL),ld:c3CleanName(d.ld,PTY_LD),e:d.e||'',c:+d.c});
+  const n2=Object.assign({},n,{pty:Object.assign({},n.pty&&typeof n.pty==='object'?n.pty:{},{[k]:r})});
+  let P;try{P=gvParl(n2);}catch(e){return '';}
+  const nm=ptyName(n2,k),q=P.parties.find(x=>x.k===k),c=PTY_COLS[+d.c]?+d.c:PTY_COL0[k];
+  const css=`<style>${ptyCSSRules('#pty-prev',[[k,c]])}</style>`;
+  return `${css}<p class="lbl">Preview</p><div class="pty-prev-in">${q&&q.seats>0?gvHemi(P.parties,P.seats,'sm'):''}<div><p class="pty-prev-n">${ptyIcon(n2,k,{e:r.e,sh:ptyShort(n2,k),cls:'pty-emb-s'})}<b>${esc(nm)}</b> <span class="pty-sh">${esc(ptyShort(n2,k))}</span></p>${r.sl?`<p class="pty-sl">“${esc(r.sl)}”</p>`:''}<p class="hint">${gvGovLine(P)}</p></div></div>`;
+}
+function ptyCard(n,k,P,q,v,now){
+  const nm=ptyName(n,k),r=ptyRec(n,k)||{},own=!!r.nm,open=PTY_UI.edit===k;
+  const gov=P.sys!=='lot'&&P.sys!=='none'&&P.gov.includes(k)||(P.sys==='none'&&k==='one');
+  const was=r.was&&r.at&&now-r.at<PTY_WAS?`<p class="pty-was">Formerly ${esc(ptyThe(r.was))}, until ${esc(fmtDate(r.at))}</p>`:'';
+  const wait=r.w===1?`<p class="pty-wait">The party has asked the ${esc(n.leader)} for a new name, and may take one at once.</p>`:'';
+  return `<article class="pty-card${open?' open':''}" id="pty-c-${k}" style="--pc:var(--gp-${k})" aria-labelledby="pty-n-${k}">${ptyIcon(n,k)}
+    <div class="pty-b"><h3 class="pty-n" id="pty-n-${k}">${esc(nm)} <span class="pty-sh">${esc(ptyShort(n,k))}</span></h3>
+      <p class="pty-tags"><span class="chip pty-tag">${esc(PTY_TAG[k])}</span>${gov?'<span class="chip gv-in">In government</span>':''}${own?'':'<span class="chip">Default name</span>'}</p>
+      ${r.sl?`<p class="pty-sl">“${esc(r.sl)}”</p>`:''}
+      <p class="pty-meta">Led by ${esc(ptyLeader(n,k))} · ${esc(ptyStatus(n,k,P,q,v))}</p>${was}${wait}
+      <details class="pty-det"><summary>What wins it votes</summary>${ptyWhyHTML(n,k)}</details>
+      ${open?'':`<p class="pty-act"><button type="button" class="btn ghost small-btn" data-act="pty-edit" data-k="${k}">Edit ${esc(ptyBare(nm))}</button></p>`}
+    </div>${open?ptyFormHTML(n,k,now):''}</article>`;
+}
+function ptyStyleHTML(n,now){
+  const id=PTY_UI.style,set=PTY_SETS.find(s=>s[0]===id);
+  const sel=`<div class="pty-style-row"><label class="lbl" for="pty-style">Name them all in one style</label><span class="pty-style-c"><select class="input" id="pty-style"><option value="">Choose a style</option>${PTY_SETS.map(s=>`<option value="${s[0]}"${s[0]===id?' selected':''}>${esc(s[1])}</option>`).join('')}</select></span></div>`;
+  if(!set)return `<div class="pty-style">${sel}</div>`;
+  const rows=PTY_ALL.map(k=>{const raw=set[2][k],next=ptyNextAt(n,k,now),why=!next&&ptyProblem(n,k,raw);
+    return `<li><i class="gv-sw gp-${k}" aria-hidden="true"></i><span>${esc(ptyName(n,k))}</span><span aria-hidden="true">→</span><b>${esc(ptyFill(raw,n))}</b>${next?'<span class="hint">renamed in the last day: keeps its name</span>':why?`<span class="hint">${esc(why)}</span>`:''}</li>`;}).join('');
+  return `<div class="pty-style">${sel}<ul class="pty-style-l">${rows}</ul>${PTY_UI.err&&!PTY_UI.edit?`<p class="err" role="alert">${esc(PTY_UI.err)}</p>`:''}<p class="pty-btns"><button type="button" class="btn" data-act="pty-style-use" data-v="${set[0]}">Use these names</button><button type="button" class="btn ghost" data-act="pty-style-no">Cancel</button></p></div>`;
+}
+function ptyPane(n,now){
+  let P,V;try{P=gvParl(n,now);V=new Map(partyVotes(n).map(q=>[q.k,q]));}catch(e){return `<section class="section"><h2 class="h2" id="pty-h">Parties</h2><p class="hint">The parties cannot be shown just now.</p></section>`;}
+  const byK=new Map(P.parties.map(q=>[q.k,q])),keys=P.sys==='none'?['one'].concat(PTY_KEYS):PTY_ALL;
+  const any=PTY_ALL.some(k=>ptyRec(n,k));
+  const reset=!any?'':PTY_UI.reset?`<div class="pty-reset" role="group" aria-label="Reset every party"><p><b>Give every party back its own name, colour and emblem?</b> Slogans and leaders go too. The day’s limit on names does not apply.</p><p class="pty-btns"><button type="button" class="btn" data-act="pty-reset-yes">Reset every party</button><button type="button" class="btn ghost" data-act="pty-reset-no">Keep them</button></p></div>`:`<p><button type="button" class="linkish small" data-act="pty-reset">Reset every party to its default</button></p>`;
+  return `${ptyCSS(n)}<section class="section pty-top" aria-labelledby="pty-h"><h2 class="h2" id="pty-h">Parties</h2>
+    <p>Give the parties of ${esc(n.name)} names that fit its story. A name is only a name: votes, seats and coalitions still come from your scores, whatever a party is called.</p>
+    ${ptyStyleHTML(n,now)}${reset}</section>
+  <section class="section" aria-labelledby="pty-list-h"><h2 class="h2" id="pty-list-h">The parties</h2><div class="pty-list">${keys.map(k=>ptyCard(n,k,P,byK.get(k),V.get(k),now)).join('')}</div></section>`;
+}
+function ptyReadForm(){
+  const f=document.getElementById('pty-form');if(!f)return null;const v=id=>{const e=document.getElementById(id);return e?e.value:'';};
+  const c=f.querySelector('input[name="pty-c"]:checked'),e=f.querySelector('input[name="pty-e"]:checked');
+  PTY_UI.draft={nm:v('pty-nm'),sh:v('pty-sh'),sl:v('pty-sl'),ld:v('pty-ld'),c:c?+c.value:(PTY_UI.draft?PTY_UI.draft.c:0),e:e?e.value:''};
+  return PTY_UI.draft;
+}
+function ptyPrevNow(){const el=document.getElementById('pty-prev'),k=PTY_UI.edit,n=S.nation,d=PTY_UI.draft;if(!el||!k||!n||!d)return;try{el.innerHTML=ptyPrevHTML(n,k,d);}catch(e){}
+  /* the short name the party gets when none is typed follows the name */
+  const sh=document.getElementById('pty-sh'),raw=c3CleanName(d.nm,PTY_LEN);if(sh)sh.placeholder=ptyInitials(raw&&!ptyProblem(n,k,raw)?ptyFill(raw,n):ptyDefault(n,k));}
+document.addEventListener('input',e=>{const t=e.target;if(!t||!t.closest)return;if(t.closest('#pty-form')){ptyReadForm();ptyPrevNow();}});
+document.addEventListener('change',e=>{const t=e.target;if(!t)return;
+  if(t.id==='pty-style'){PTY_UI.style=t.value;PTY_UI.err='';render();return;}
+  if(t.closest&&t.closest('#pty-form')){ptyReadForm();ptyPrevNow();}});
+document.addEventListener('submit',e=>{if(e.target&&e.target.id==='pty-form'){e.preventDefault();const d=ptyReadForm();ptySave(e.target.dataset.k,d);}});
+document.addEventListener('click',e=>{
+  const el=e.target.closest&&e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;if(!/^pty-/.test(a))return;
+  const n=S.nation;if(!n)return;
+  if(a==='pty-edit'){const k=el.dataset.k;if(!PTY_ALL.includes(k))return;PTY_UI.edit=k;PTY_UI.draft=ptyDraftOf(n,k);PTY_UI.err='';render();const i=document.getElementById('pty-nm');if(i)i.focus();return;}
+  if(a==='pty-edit-no'){const k=PTY_UI.edit;PTY_UI.edit=null;PTY_UI.draft=null;PTY_UI.err='';render();const b=document.querySelector(`[data-act="pty-edit"][data-k="${k}"]`);if(b)b.focus();return;}
+  if(a==='pty-style-use'){ptyStyleUse(el.dataset.v,Date.now());return;}
+  if(a==='pty-style-no'){PTY_UI.style='';PTY_UI.err='';render();return;}
+  if(a==='pty-reset'){PTY_UI.reset=true;render();return;}
+  if(a==='pty-reset-no'){PTY_UI.reset=false;render();return;}
+  if(a==='pty-reset-yes'){ptyResetAll(Date.now());return;}
+  /* from the toast after the rebrand edict: the party waiting for a name, its form open */
+  if(a==='pty-open'){const k=PTY_ALL.includes(el.dataset.k)?el.dataset.k:PTY_ALL.find(x=>{const r=ptyRec(n,x);return r&&r.w===1;});if(k){PTY_UI.edit=k;PTY_UI.draft=ptyDraftOf(n,k);PTY_UI.err='';}GV.tab='parties';
+    if(S.view==='government'){render();gvShow('parties');}else go('government');const i=document.getElementById('pty-nm');if(i)i.focus();return;}
+});
+/* leaving the page drops a half-made edit */
+go=(f=>function(v){if(v!=='government'&&S.view==='government'){PTY_UI.edit=null;PTY_UI.draft=null;PTY_UI.err='';PTY_UI.style='';PTY_UI.reset=false;}return f.apply(this,arguments);})(go);
+
+/* ── loading: what a record may hold ── */
+NORM_HOOKS.push((n,d)=>{
+  const src=d&&d.pty&&typeof d.pty==='object'&&!Array.isArray(d.pty)?d.pty:null,out={};
+  if(src)for(const k of PTY_ALL){const r=src[k];if(!r||typeof r!=='object')continue;const o={},t=(v,m)=>typeof v==='string'?c3CleanName(v,m):'';
+    const nm=t(r.nm,PTY_LEN);if(nm)o.nm=nm;const sh=t(r.sh,PTY_SH);if(sh)o.sh=sh;const sl=t(r.sl,PTY_SL);if(sl)o.sl=sl;const ld=t(r.ld,PTY_LD);if(ld)o.ld=ld;
+    if(Number.isInteger(r.c)&&PTY_COLS[r.c])o.c=r.c;if(typeof r.e==='string'&&PTY_EMBS.includes(r.e))o.e=r.e;
+    if(typeof r.at==='number'&&isFinite(r.at)&&r.at>0)o.at=r.at;const was=t(r.was,80);if(was)o.was=was;if(r.w===1)o.w=1;
+    if(Object.keys(o).length)out[k]=o;}
+  if(Object.keys(out).length)n.pty=out;else delete n.pty;
+  const H=Array.isArray(d&&d.ptyH)?d.ptyH.filter(h=>h&&PTY_ALL.includes(h.k)&&typeof h.a==='string'&&typeof h.b==='string'&&typeof h.t==='number'&&isFinite(h.t)).slice(-PTY_H).map(h=>({k:h.k,a:c3CleanName(h.a,80),b:c3CleanName(h.b,80),t:h.t})):[];
+  if(H.length)n.ptyH=H;else delete n.ptyH;
+  const E=Array.isArray(d&&d.ptyE)?[...new Set(d.ptyE.filter(k=>PTY_KEYS.includes(k)))]:[];
+  if(E.length)n.ptyE=E;else delete n.ptyE;
+});
+
+/* ── edicts that name the parties (idea 15): {GP} the governing party, {OPP} the largest party outside the government,
+   {GPL} the governing party's leader, {OPPL} "opposition leader <name> of the <party>"; the rebrand edict's {RBP} the
+   party, {RBN} the name it asks for, {RBL} its leader ── */
+const ptyGoMemo=new WeakMap();
+function ptyGovOpp(n){
+  if(!n||typeof n!=='object')return {gp:null,opp:null};let m=ptyGoMemo.get(n);if(m)return m;m={gp:null,opp:null};
+  try{if(!n.npc&&n.s){const P=gvParl(n),v=partyVotes(n);
+    if(P.sys==='none'){m.gp='one';m.opp=v[0]?v[0].k:null;}
+    else if(P.sys==='lot'){m.gp=v[0]?v[0].k:null;m.opp=v[1]?v[1].k:null;}
+    else{m.gp=P.gov[0]||null;const o=P.parties.filter(q=>!P.gov.includes(q.k)).sort((a,b)=>b.seats-a.seats||b.v-a.v)[0];m.opp=o?o.k:null;}}}catch(e){}
+  ptyGoMemo.set(n,m);return m;
+}
+const ptyRbFallback=k=>({cons:'New {D} Right',soc:'{D} Labour Movement',lib:'Open {N}',grn:'{D} Greens',fam:'Hearth and Home',def:'Strong {N}',ani:'Party of the Unexpected {A}'})[k]||'New {D} Movement';
+/* the party that asks for a new name, and the name: drawn from the edict's arrival time, so it reads the same each time */
+function ptyRbPick(n,at){
+  let P=[];try{P=partyVotes(n).map(q=>q.k).filter(k=>PTY_KEYS.includes(k)).sort();}catch(e){}
+  if(!P.length)return null;
+  const g=rng(hash(String((n&&n.seed)||'1')+':ptyrb:'+(at||0))),k=P[Math.floor(g()*P.length)],taken=new Set(PTY_ALL.map(o=>ptyName(n,o).toLowerCase()));
+  const C=PTY_SETS.map(s=>s[2][k]).filter(v=>!taken.has(ptyFill(v,n).toLowerCase()));
+  return {k,nm:C.length?C[Math.floor(g()*C.length)]:ptyRbFallback(k)};
+}
+let PTY_NOW=null;
+function ptyRbCtx(n,x){
+  const c=x&&x.id===PTY_RB_ID?x:PTY_NOW;if(!c)return null;
+  let k=c.pk,nm=c.pn;if(!PTY_KEYS.includes(k)){const r=ptyRbPick(n,c.at);if(!r)return null;k=r.k;nm=r.nm;}
+  return {k,nm:nm||ptyRbFallback(k)};
+}
+function ptyFillText(s,n,x){
+  return s.replace(/\{(GPL|GP|OPPL|OPP|RBP|RBN|RBL)\}/g,(m,k)=>{
+    if(k[0]!=='R'){const G=ptyGovOpp(n),p=k.startsWith('GP')?G.gp:G.opp;
+      if(k==='GP')return p?ptyBare(ptyName(n,p)):'governing party';if(k==='OPP')return p?ptyBare(ptyName(n,p)):'opposition';
+      if(k==='GPL')return p?ptyLeader(n,p):'the party leader';return p?`opposition leader ${ptyLeader(n,p)} of ${ptyThe(ptyName(n,p))}`:'the opposition leader';}
+    const c=ptyRbCtx(n,x);if(!c)return k==='RBL'?'the party leader':k==='RBN'?'a new name':'party';
+    return k==='RBP'?ptyBare(ptyName(n,c.k)):k==='RBL'?ptyLeader(n,c.k):ptyBare(ptyFill(c.nm,n));
+  });
+}
+fill=(f=>function(s,n,x){
+  if(typeof s==='string'&&s.indexOf('{')>=0&&/\{(GP|OPP|RB[PNL])/.test(s))try{s=ptyFillText(s,n||S.nation,x);}catch(e){}
+  return f.apply(this,[s,...[].slice.call(arguments,1)]);
+})(fill);
+const PTY_ISSUES=[
+{id:'pty-rebrand',c:'gov',t:'A Party by Any Other Name',q:'The {RBP} want a new name. Their leader, {RBL}, says the old one polls badly with anyone under sixty, and has written to ask the {L} to approve “{RBN}”. An old rule gives the head of government the last word on what a party may call itself, and nobody has read it since it was written.',o:[
+ {t:'“Let them have it,” says the {L}. “A party should be called whatever its members want to be called.”',e:{pol:1,happy:1,ptyRb:1},fx:'the {RBP} are now the {RBN}, and every party mug in {N} has had to be reprinted'},
+ {t:'“A new name, yes, but one that fits {N},” says Interior Minister {INT}. “The {L} will choose it personally.”',e:{pol:1,cons:1,ptyRb:2},fx:'the {RBP} have asked the {L} to choose their new name, and are waiting by the telephone'},
+ {t:'“A name is a promise,” says constitutional historian Bartholomew Quayle. “The {RBP} have kept theirs for years. They can keep it a little longer.”',e:{cons:2,pol:-1},fx:'the {RBP} keep their old name, and their old mugs'}]}];
+for(const is of PTY_ISSUES){ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;is.nr=true;
+  is.req=n=>{try{const p=pol(n);return !n.npc&&!p.noElections&&!p.sortition&&!(n.answered||[]).some(a=>a&&a.id===PTY_RB_ID&&Date.now()-(+a.t||0)<30*DAY);}catch(e){return false;}};
+  ISSUES_RANDOM.push(is);}
+if(typeof ADME_EXTRA==='object')ADME_EXTRA.ptyRb='Party name (1: the one the party asked for, 2: the leader chooses)';
+/* the party and the name ride on the edict (normalize keeps pk and pn), so the question and the answer agree */
+nextEntry=(f=>function(m){const e=f.apply(this,arguments);try{if(e&&e.id===PTY_RB_ID&&!e.pk){const r=ptyRbPick(m,e.at);if(r){e.pk=r.k;e.pn=r.nm;}}}catch(err){}return e;})(nextEntry);
+answer=(f=>function(id){
+  if(id!==PTY_RB_ID||!S.nation)return f.apply(this,arguments);
+  let ent=null;try{ent=(syncInbox(S.nation,Date.now()).inbox||[]).find(x=>x.id===id)||null;}catch(e){}
+  const c=ent?ptyRbCtx(S.nation,ent):null,was=PTY_NOW,w0=c?(ptyRec(S.nation,c.k)||{}).w:0;
+  PTY_NOW=c?Object.assign({},ent,{pk:c.k,pn:c.nm}):null;
+  try{return f.apply(this,arguments);}finally{PTY_NOW=was;
+    const r=c?ptyRec(S.nation,c.k):null;
+    if(r&&r.w===1&&w0!==1){PTY_UI.edit=c.k;PTY_UI.draft=ptyDraftOf(S.nation,c.k);PTY_UI.err='';
+      toast({m:`Choose the new name for ${ptyThe(ptyName(S.nation,c.k))} in Government › Parties.`,act:{a:'pty-open',l:'Name it'}});}}
+})(answer);
+applyEffects=(f=>function(n,e){
+  if(!(e&&typeof e==='object'&&'ptyRb' in e))return f.apply(this,arguments);
+  const v=e.ptyRb,rest=Object.assign({},e);delete rest.ptyRb;const r=f.call(this,n,rest);
+  try{const c=PTY_NOW;if(n&&!n.npc&&c&&PTY_KEYS.includes(c.pk)){const now=Date.now();
+    if(v===1){const raw=c3CleanName(c.pn||ptyRbFallback(c.pk),PTY_LEN);if(!ptyProblem(n,c.pk,raw))ptyRename(n,c.pk,raw,now);}
+    else if(v===2){const rec=Object.assign({},ptyRec(n,c.pk)||{},{w:1});n.pty=Object.assign({},n.pty&&typeof n.pty==='object'?n.pty:{},{[c.pk]:rec});}}}catch(err){}
+  return r;
+})(applyEffects);
+
+/* ── the record: the Dispatch, the admin statistics, the Museum and the achievement ── */
+if(typeof DSP_LOG==='object'){
+  DSP_LOG.ptyren={sec:'politics',w:4,kick:'Parties',go:'government',h:['{B} rename themselves {A1}','A new name in {N}: {A1}'],b:'The party known until this week as {B} will be called {A1} from now on. Members have been asked to hand in their old badges, which will be melted down and made into new badges.'};
+  DSP_LOG.ptyset={sec:'politics',w:4,kick:'Parties',go:'government',h:['Every party in {N} has a new name','{N} renames its parties'],b:'All of {N}’s parties took new names on the same day, in what officials in {CAP} call the {A1} style. Political reporters have asked for a week off to learn them.'};
+  DSP_LOG.ptydef={sec:'politics',w:3,kick:'Parties',go:'government',h:['{N}’s parties go back to their old names'],b:'The parties of {N} have their old names back. Sign-writers in {CAP} report a busy week, and a feeling of having been here before.'};
+}
+if(typeof ST_LOG==='object'){ST_LOG.ptyren=['gov','Renamed a party from {b} to {a}'];ST_LOG.ptyset=['gov','Renamed its parties in the {a} style'];ST_LOG.ptydef=['gov','Gave its parties their default names'];}
+if(typeof ST_LAST==='object'){ST_LAST.ptyren='Renamed a party';ST_LAST.ptyset='Renamed its parties';ST_LAST.ptydef='Reset its parties’ names';}
+/* idea 22: every name each party has had, in the Leaders hall */
+function ptyMuHTML(x){
+  const n=x&&x.n;if(!n||n.npc)return '';const H=Array.isArray(n.ptyH)?n.ptyH:[];if(!H.length)return '';
+  const out=[];
+  for(const k of PTY_ALL){const L=H.filter(h=>h.k===k);if(!L.length)continue;
+    const rows=[`<li><b>${esc(ptyName(n,k))}</b><span class="mu-when">since ${muDate(L[L.length-1].t)}</span></li>`];
+    for(let i=L.length-1;i>=0;i--)rows.push(`<li><span>${esc(L[i].b)}</span><span class="mu-when">until ${muDate(L[i].t)}</span></li>`);
+    out.push(`<article class="pty-mu-p" style="--pc:var(--gp-${k})"><p class="lbl">${esc(PTY_TAG[k])}</p><ol class="pty-mu-l">${rows.join('')}</ol></article>`);}
+  /* the nation's own colours, for this section only: a visitor's page keeps its own parties' */
+  const pairs=ptyPairs(n),css=pairs.length?`<style>${ptyCSSRules('#pty-mu',pairs)}</style>`:'';
+  return out.length?`<section class="section" id="pty-mu">${css}<h2 class="h2">The parties and their names</h2><p class="hint">Every name each party has gone by, the newest first.</p><div class="pty-mu">${out.join('')}</div></section>`:'';
+}
+/* idea 23: a name of your own for all seven */
+achDef('gov','gov-parties','p','Name Them All','Give all seven of your parties names of your own.',PTY_KEYS.length,x=>Array.isArray(x.n&&x.n.ptyE)?x.n.ptyE.filter(k=>PTY_KEYS.includes(k)).length:0);
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.PTY=()=>({PTY_KEYS,PTY_ALL,PTY_SETS,PTY_COLS,PTY_UI,ptyName,ptyDefault,ptyShort,ptyLeader,ptyCol,ptyFill,ptyProblem,ptyNextAt,ptyRename,ptyRbPick,ptyGovOpp,ptyFillText,ptySave,ptyStyleUse,ptyResetAll});}catch(e){}
 
 if(hot&&typeof hot.snapshot==='function'){try{hot.snapshot(()=>({view:S.view,openIssue:S.openIssue,result:S.result,visit:S.visit,censusKey:S.censusKey,settings:S.settings,draft:S.draft,mapViews:S.mapViews,mapSel:S.mapSel,mapPick:S.mapPick}));}catch(e){}}
 if(hot&&typeof hot.ready==='function')hot.ready(start);else start((hot&&hot.data)||{});

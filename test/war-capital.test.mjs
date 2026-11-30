@@ -34,6 +34,10 @@ test('fifteen edicts, each its own story and choices, most of them offering to t
   assert.ok(L.some(is => is.o.some(o => o.e.cqc === 'new')), 'renamed after our own capital in some');
   assert.ok(L.some(is => is.o.some(o => o.e.cqc && !o.e.cqb)), 'and rebuilt without its old buildings in some');
   assert.ok(L.some(is => is.o.some(o => o.e.cqr)), 'razed in some');
+  /* 30 Nov 2026: every one offers both fates the guide names first, taking it over and razing it */
+  for (const is of L) { assert.ok(is.o.some(o => o.e.cqc), is.id + ' take it over');assert.ok(is.o.some(o => o.e.cqr && !o.e.cqc), is.id + ' raze it');assert.ok(is.o.length <= 4, is.id + ' four answers at most'); }
+  assert.match(src, /if\(e\.cqr&&!e\.cqc\)\{n\.log=Array\.isArray\(n\.log\)\?n\.log:\[\];n\.log\.unshift\(\{t:now,k:'czraze',a:F\.cn\|\|'the fallen capital'/, 'a capital razed goes in the record as a city razed');
+  assert.match(src, /every such edict offers to take it over as a city of its own \(a captured city never counts against the cities a nation may found\) or to raze it/, 'the guide says so');
   assert.match(src, /WAR3_ISSUES\.splice\(WAR3_ISSUES\.length,0,\.\.\.CQ_ISSUES\);\nfor\(const is of WAR3_ISSUES\)\{is\.fo=1;ISSUES\.push\(is\)/, 'never drawn at random, the last edicts added');
   assert.match(readFileSync(new URL('../scripts/split-content.mjs', import.meta.url), 'utf8'), /'WAR3_ISSUES','CQ_ISSUES'/);
 });

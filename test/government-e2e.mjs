@@ -1,4 +1,4 @@
-// The Government page in five tabs (emulators): Overview with the leader's record, approval explained and the mandate;
+// The Government page in six tabs (emulators): Overview with the leader's record, approval explained and the mandate;
 // a parliament whose seats follow the population and the edicts; the budget beside the region with an emergency shift
 // and a tax decree; what income tax does, where it came from, a spending cut, a tax ceiling, funding an edict without
 // new taxes (income tax, round two);
@@ -12,9 +12,9 @@ const A = await player('government', { recovery: true, vp: { width: 1366, height
 const uid = await open(A); await found(A, 'Curia Magna');
 await A.waitForSelector('#ed-recovery-code', { timeout: 25000 }); await A.click('[data-ed="recovery-saved"]');
 
-// five tabs, the Overview first, one pane at a time, no old section menu
+// six tabs (Parties since 29 Nov 2026), the Overview first, one pane at a time, no old section menu
 await nav(A, 'government'); await A.waitForSelector('#gv');
-check('the Government page has five tabs', JSON.stringify(await A.$$eval('.gv-tab', b => b.map(x => x.childNodes[0].textContent))) === JSON.stringify(['Overview', 'Cabinet', 'Parliament', 'Budget', 'Laws']));
+check('the Government page has six tabs', JSON.stringify(await A.$$eval('.gv-tab', b => b.map(x => x.childNodes[0].textContent))) === JSON.stringify(['Overview', 'Cabinet', 'Parliament', 'Parties', 'Budget', 'Laws']));
 check('it opens on the Overview, with the other panes hidden', await tab(A) === 'overview' && await shown(A, '#gv-md') && !await shown(A, '#gov-pols') && !await shown(A, '#gv-shift'));
 check('no section menu or fold controls any more', !await A.$('#ux-section-select') && !await A.$('.ux-fold-toggle'));
 check('four figures, the mandate full', (await A.$$('#gv-p-overview .gv-figs .fig')).length === 4 && /10 of 10/.test(await text(A, '#gv-p-overview .gv-figs .fig:nth-child(4)')));
@@ -45,6 +45,25 @@ check('proportional representation shares seats out by the vote', await A.evalua
 const bigSeats = await A.evaluate(() => { const n = G.clone(G.S.nation); n.pop = 5000; return G.GV().seats(n).seats; });
 check('a nation of five billion has a far larger parliament', bigSeats > 1500 && bigSeats <= 3001);
 await setPol(A, { proportionalRep: false });
+
+// party names: a name of the player's own, previewed as it is typed; the seats do not move; once a day
+await A.click('#gv-tab-parties');
+check('the Parties tab shows its pane, and the address says so', await tab(A) === 'parties' && await A.evaluate(() => location.hash) === '#government/parties' && await shown(A, '#pty-c-soc'));
+const seatsBy = () => A.evaluate(() => G.GV().parl(G.S.nation).parties.map(q => q.k + ':' + q.seats).join(','));
+const before = await seatsBy();
+await A.click('[data-act="pty-edit"][data-k="soc"]'); await A.waitForSelector('#pty-form');
+await A.fill('#pty-nm', 'Workers’ Front of {CAP}');
+const capName = await A.evaluate(() => G.S.nation.capital);
+check('the preview fills the name in as it is typed', await until(async () => (await text(A, '#pty-prev')).includes('Workers’ Front of ' + capName), 5000), await text(A, '#pty-prev'));
+await A.check('#pty-form input[name="pty-c"][value="9"]', { force: true });
+await A.click('#pty-form button[type="submit"]');
+check('the party carries the new name, its colour and what it stands for', await until(async () => (await text(A, '#pty-c-soc .pty-n')).includes('Workers’ Front of ' + capName), 5000) && /Social democratic/.test(await text(A, '#pty-c-soc .pty-tags')) && await A.evaluate(() => G.S.nation.pty.soc.c === 9));
+check('the Parliament legend uses it, says what it was, and the seats stay where they were', /Workers’ Front of/.test(await text(A, '#gv-p-parliament .gv-leg')) && /Formerly the Social Democrats/.test(await text(A, '#gv-p-parliament .gv-leg')) && await seatsBy() === before);
+check('the rename is in the log for the region’s happenings', await A.evaluate(() => { const l = G.S.nation.log[0]; return l.k === 'ptyren' && l.b === 'Social Democrats' && l.fx === 'soc'; }));
+await A.click('[data-act="pty-edit"][data-k="soc"]'); await A.waitForSelector('#pty-form');
+await A.fill('#pty-nm', 'Bread Party'); await A.click('#pty-form button[type="submit"]');
+check('a second name the same day waits until tomorrow', await until(async () => /renamed again at/.test(await text(A, '#pty-form .err')), 5000) && /Workers’ Front/.test(await text(A, '#pty-c-soc .pty-n')));
+await A.click('[data-act="pty-edit-no"]');
 
 // the address opens a tab after a reload; Statistics count the same seats. The toggles above must reach the server
 // first: a reload drops a save still waiting, and the next save then meets the older server copy and replays only
