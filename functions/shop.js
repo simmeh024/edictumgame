@@ -70,7 +70,7 @@ import { refuse, eligibility, identity, DAY } from './eligibility.js';
 import { nationText } from './nationtext.js';
 import { joinPath, joinPage } from './join.js';
 import { MAIL_IN_PATH, mailInHook } from './mail-in.js';
-import { CATALOGUE, PRODUCTS, CLUB, GIFTABLE, GRANTABLE, REQUIRED, FOUNDER_CUTOFF, FOUNDER_GIFT, CLUB_IDS, SEALS, BASKET, BASKET_MAX, BASKETABLE, clubReleased, sealHeld, sealBest, SEAL_V, saleKey, saleDiscount, verifySignature, txFacts, txUnits, subFacts, adjFacts, entitlement, pickPeriod } from './shop-core.js';
+import { CATALOGUE, PRODUCTS, CLUB, GIFTABLE, GRANTABLE, REQUIRED, FOUNDER_CUTOFF, FOUNDER_DAYS, RENEWING, FOUNDER_GIFT, CLUB_IDS, SEALS, BASKET, BASKET_MAX, BASKETABLE, clubReleased, sealHeld, sealBest, SEAL_V, saleKey, saleDiscount, verifySignature, txFacts, txUnits, subFacts, adjFacts, entitlement, pickPeriod } from './shop-core.js';
 /* the version of what each product grants (the catalogue's grantsV): an account settled under an older one is settled again */
 const P0until = p => { const u = CATALOGUE.products[p] && CATALOGUE.products[p].until; const t = u ? Date.parse(u) : NaN; return isFinite(t) ? t : 0; };
 /* the gifts and takings back of packs that the player's letters keep (shopGrant n, shop agl) */
@@ -218,7 +218,7 @@ async function settle(cfg, uid) {
     for (let i = 0; i < ids.length; i += 30) adjs.push(...(await tx.get(db.collection('shopAdj').where('txn', 'in', ids.slice(i, i + 30)))).docs.map(s => s.data()));
     const txs = [...txDocs.values()].map(s => ({ ...s.data(), id: s.id }));
     const subMap = Object.fromEntries(subs.map(s => [s.id, s.data()]));
-    const [compDoc, shop, nation, prizeDoc, fgDoc, grantDoc] = await tx.getAll(db.doc('shopComp/' + uid), shopRef, db.doc('nations/' + uid), db.doc('shopPrize/' + uid), db.doc('shopFGift/' + uid), db.doc('shopGrant/' + uid)), now0 = clock(cfg);
+    const [compDoc, shop, nation, prizeDoc, fgDoc, grantDoc, fdSwitch] = await tx.getAll(db.doc('shopComp/' + uid), shopRef, db.doc('nations/' + uid), db.doc('shopPrize/' + uid), db.doc('shopFGift/' + uid), db.doc('shopGrant/' + uid), db.doc('shopMeta/fdays')), now0 = clock(cfg);
     /* the founder's number: given once from a counter (shopMeta/founders), so two numbers are never the same, and kept for
        good (a refund leaves a gap; a number never moves). The first time it is used, everyone who had paid for the package
        before numbers existed is numbered at once, in the order they paid (shopFounderNo/<uid> holds each number). */
@@ -249,7 +249,18 @@ async function settle(cfg, uid) {
     const shortPrizes = prizeDoc.exists ? Object.values(prizeDoc.get('d3') || {}).map(Number) : [];
     const fgift = fgDoc.exists ? { p: fgDoc.get('p'), at: Number(fgDoc.get('at')) || 0 } : null;
     const grants = grantDoc.exists ? Object.fromEntries(Object.entries(grantDoc.get('p') || {}).map(([p, g]) => [p, Number(g && g.at) || 0])) : {};
-    const now = clock(cfg), picks = shop.get('picks') || {}, e = entitlement({ txs, adjs, subs: subMap, picks, now, comp, prizes, shortPrizes, fgift, grants });
+    const now = clock(cfg), picks = shop.get('picks') || {}, facts = { txs, adjs, subs: subMap, picks, now, comp, prizes, shortPrizes, fgift, grants };
+    /* One Month at the Chancery: the Founder's Package's thirty days, given once per founder (shopPrize fd: when; fdr: 1 for
+       a founder who bought before they were part of it) once an admin has switched them on (shopMeta/fdays on, Admin ›
+       Shop: functions/admin.js founderDays, with its dry run). Kept by the key, so a webhook retried or a settle run twice
+       gives nothing more; fdu: the founder chose to move their next payment instead (step fduse) */
+    let fd = prizeDoc.exists ? Number(prizeDoc.get('fd')) || 0 : 0, fdr = prizeDoc.exists ? Number(prizeDoc.get('fdr')) || 0 : 0, fdNew = false;
+    const fdu = prizeDoc.exists && prizeDoc.get('fdu') && typeof prizeDoc.get('fdu') === 'object' ? prizeDoc.get('fdu') : null;
+    let e = entitlement({ ...facts, founderDays: fd ? { at: fd, use: fdu } : null });
+    if (!fd && e.owns.founder && fdSwitch.exists && fdSwitch.get('on') === true) {
+      fd = now; fdr = e.owns.founder < (Number(fdSwitch.get('at')) || now) ? 1 : 0; fdNew = true;
+      e = entitlement({ ...facts, founderDays: { at: fd, use: fdu } });
+    }
     /* who gave what: the giving nation's name, as it is now */
     const from = [...new Set(e.gifts.map(g => g.from))], names = from.length ? Object.fromEntries((await tx.getAll(...from.map(u => db.doc('nations/' + u)))).map(s => [s.id, String(s.get('name') || '').slice(0, 60)])) : {};
     const reg = (nation.exists && nation.get('reg')) || shop.get('reg') || '';
@@ -258,6 +269,7 @@ async function settle(cfg, uid) {
     const doc = { v: 1, owns: e.owns, picks, pend, notes: e.notes.slice(-10), reg, at: now, gv: GRANTS_V };
     if (fno) doc.fno = fno;
     if (fgift && FOUNDER_GIFT.packs.includes(fgift.p)) doc.fg = fgift.p;
+    if (e.fdays) doc.fd = { ...e.fdays, ...(fdr ? { r: 1 } : {}) };
     if (Object.keys(e.granted).length) doc.ag = e.granted;
     const agl = grantDoc.exists ? grantNotes(grantDoc.get('n')) : [];
     if (agl.length) doc.agl = agl;
@@ -279,6 +291,7 @@ async function settle(cfg, uid) {
     /* renewals reported before their subscription was known to be this player's */
     for (const s of txDocs.values()) if (s.get('uid') !== uid) tx.update(s.ref, { uid });
     for (const [ref, v] of fWrites) tx.set(ref, v);
+    if (fdNew) tx.set(db.doc('shopPrize/' + uid), { fd, ...(fdr ? { fdr: 1 } : {}) }, { merge: true });
     tx.set(shopRef, doc);
     if (e.cosmetics.length || cl || bx) tx.set(finRef, { c: e.cosmetics, reg, ...(cl ? { cl } : {}), ...(bx ? { bx } : {}), ...(founder ? { fno } : {}) }); else tx.delete(finRef);
     /* the Founders' Wall in every museum: the founding nations, by number (the name as it was when last settled) */
@@ -642,6 +655,82 @@ export async function grantPrizeMonth(uid, key, at) {
   return { ok: true, fresh, vip: e.vip };
 }
 
+/* ───────── One Month at the Chancery: the Founder's Package's thirty days of Club membership ─────────
+   Every founder gets them once (shopPrize/<uid>.fd, written by settle) once an admin switches them on: Admin › Shop runs a
+   dry run first (who would get them, who has them, whose would wait banked behind a subscription), then a run that
+   switches them on (shopMeta/fdays) and settles every founder who lacks them, a batch at a time, writing each outcome to
+   shopFd/<uid> {at, ok, err, bank, by}. Founders are read from the purchases themselves (shopTx, single and in baskets)
+   and the Founders' Wall; settle decides from the purchases whether each owns the package now. */
+async function founderUids(db) {
+  const [single, inBasket, wall] = await Promise.all([db.collection('shopTx').where('product', '==', 'founder').where('status', '==', 'completed').select('uid').get(),
+    db.collection('shopTx').where('products', 'array-contains', 'founder').select('uid', 'status').get(), db.collection('founders').select('no', 'n').get()]);
+  const u = new Set([...single.docs.map(d => d.get('uid')), ...inBasket.docs.filter(d => d.get('status') === 'completed').map(d => d.get('uid')), ...wall.docs.map(d => d.id)].filter(x => typeof x === 'string' && /^[\w-]{1,128}$/.test(x)));
+  return { uids: [...u].sort(), wall: new Map(wall.docs.map(d => [d.id, { no: Number(d.get('no')) || 0, n: String(d.get('n') || '').slice(0, 60) }])) };
+}
+export async function founderDays(mode, by, max = 25) {
+  const db = getFirestore(), cfg = await settings(false), now = clock(cfg), sw = await db.doc('shopMeta/fdays').get();
+  const { uids, wall } = await founderUids(db);
+  const get = async (col, mask) => { const out = []; for (let i = 0; i < uids.length; i += 200) out.push(...await db.getAll(...uids.slice(i, i + 200).map(u => db.doc(col + '/' + u)), ...(mask ? [{ fieldMask: mask }] : []))); return out; };
+  const [prizes, shops, runs, nations] = uids.length ? await Promise.all([get('shopPrize', ['fd', 'fdr', 'fdu']), get('shop', ['vip', 'owns']), get('shopFd'), get('nations', ['name'])]) : [[], [], [], []];
+  const rows = uids.map((uid, i) => {
+    const p = prizes[i], sh = shops[i], r = runs[i], vip = sh.exists ? sh.get('vip') : null, w = wall.get(uid) || {};
+    const fdu = p.exists ? p.get('fdu') : null;
+    return { uid, no: w.no || 0, name: String((nations[i].exists && nations[i].get('name')) || w.n || '').slice(0, 60), owns: !!(sh.exists && (sh.get('owns') || {}).founder),
+      fd: p.exists ? Number(p.get('fd')) || 0 : 0, retro: !!(p.exists && p.get('fdr')), used: !!(fdu && fdu.st === 'ok'), member: !!(vip && vip.until > now),
+      renews: !!(vip && vip.renews > 0), bank: !!(vip && vip.fd && vip.fd.bank),
+      /* paid for the Club after the thirty days ended: a founder the month won over */
+      converted: !!(vip && vip.fd && vip.fd.e && vip.fd.e < now && (vip.plan === 'month' || vip.plan === 'year') && vip.until > vip.fd.e), run: r.exists ? { at: Number(r.get('at')) || 0, ok: r.get('ok') === true, err: String(r.get('err') || '') } : null };
+  });
+  const sum = { founders: rows.filter(r => r.owns).length, granted: rows.filter(r => r.fd).length, banked: rows.filter(r => r.fd && r.bank).length, used: rows.filter(r => r.used).length,
+    pending: rows.filter(r => r.owns && !r.fd).length, wouldBank: rows.filter(r => r.owns && !r.fd && r.renews).length, failed: rows.filter(r => !r.fd && r.run && !r.run.ok).length,
+    retro: rows.filter(r => r.retro).length, ended: rows.filter(r => r.fd && !r.bank && r.member === false).length, converted: rows.filter(r => r.converted).length };
+  const state = { on: sw.exists && sw.get('on') === true, at: sw.exists ? Number(sw.get('at')) || 0 : 0, by: sw.exists ? String(sw.get('by') || '') : '', rows, sum, days: FOUNDER_DAYS };
+  if (mode !== 'run') return state;
+  if (!state.on) await db.doc('shopMeta/fdays').set({ on: true, at: now, by: String(by || '').slice(0, 128) }, { merge: true });
+  const todo = rows.filter(r => r.owns && !r.fd).slice(0, Math.max(1, Math.min(100, max)));
+  for (const r of todo) {
+    try {
+      const e = await settle(cfg, r.uid);
+      await db.doc('shopFd/' + r.uid).set(e.fdays ? { at: Date.now(), ok: true, bank: e.fdays.bank || 0, by } : { at: Date.now(), ok: false, err: e.owns.founder ? 'not_granted' : 'not_a_founder', by });
+    } catch (x) { await db.doc('shopFd/' + r.uid).set({ at: Date.now(), ok: false, err: String(x.message || x).slice(0, 200), by }); }
+  }
+  return { ...(await founderDays('dry', by)), ran: todo.length };
+}
+/* A founder whose subscription goes on renewing keeps the thirty days banked; this uses them now instead: Paddle bills
+   the next payment FOUNDER_DAYS later, with nothing charged for the time between (proration do_not_bill), and the days
+   fill that time. The player asks for it; nothing else about the subscription changes. Asked once: shopPrize fdu
+   {at, sub, from, to, st} is written as asked before Paddle is called and taken back if Paddle refuses. */
+async function founderUse(cfg, uid) {
+  const db = getFirestore(), ref = db.doc('shopPrize/' + uid), now = clock(cfg);
+  const shop = await db.doc('shop/' + uid).get(), fd = shop.exists ? shop.get('fd') : null;
+  if (!fd || !fd.bank) refuse('fd_none', 'You have no banked days at the Chancery to use.');
+  const subs = (await db.collection('shopSubs').where('uid', '==', uid).get()).docs.filter(s => RENEWING.includes(s.get('status') || 'active') && !s.get('cancelAt') && !s.get('dup'));
+  const sub = subs.sort((a, b) => (Number(b.get('next')) || 0) - (Number(a.get('next')) || 0))[0], next = sub ? Number(sub.get('next')) || 0 : 0;
+  if (!sub) refuse('fd_nosub', 'Your membership does not renew by itself, so your thirty days begin when it ends. There is nothing to move.');
+  if (!(next > now)) refuse('fd_next', 'Paddle has not said yet when your next payment is due. Try again in a minute.');
+  const to = next + FOUNDER_DAYS * DAY;
+  await db.runTransaction(async tx => {
+    const p = await tx.get(ref);
+    if (!p.exists || !p.get('fd')) refuse('fd_none', 'You have no banked days at the Chancery to use.');
+    const u = p.get('fdu');
+    if (u && u.st === 'ok') refuse('fd_used', 'Your thirty days are already in use.');
+    if (u && u.st === 'asked' && now - (Number(u.at) || 0) < 120000) refuse('fd_busy', 'Moving your next payment is under way. Check again in a minute.');
+    tx.set(ref, { fdu: { at: now, sub: sub.id, from: next, to, st: 'asked' } }, { merge: true });
+  });
+  try { await api(cfg, 'PATCH', '/subscriptions/' + sub.id, { next_billed_at: new Date(to).toISOString(), proration_billing_mode: 'do_not_bill' }); }
+  catch (e) {
+    await ref.set({ fdu: FieldValue.delete() }, { merge: true });
+    if (!e.paddle) throw e;
+    console.error('paddle fduse', e.message);
+    refuse('shop_unavailable', 'The payment service did not move your next payment, so nothing changed. Try again in a minute.');
+  }
+  await ref.set({ fdu: { at: now, sub: sub.id, from: next, to, st: 'ok' } }, { merge: true });
+  /* until Paddle's own word arrives (subscription.updated) */
+  await db.doc('shopSubs/' + sub.id).set({ next: to }, { merge: true });
+  const e = await settle(cfg, uid);
+  return { ok: true, vip: e.vip, from: next, to };
+}
+
 /* The first-month present is recorded before settlement, so a failed response is safe to retry. */
 async function anniversaryClub(uid) {
   const db = getFirestore(), cfg = await settings(false), now = clock(cfg), who = await identity(uid);
@@ -688,6 +777,7 @@ export async function shopStep(uid, d) {
   if (d.step === 'seal') return seal(cfg, uid, d);
   if (d.step === 'adbox') return adbox(cfg, uid, d);
   if (d.step === 'fgift') return founderGift(cfg, uid, d);
+  if (d.step === 'fduse') return founderUse(cfg, uid);
   if (d.step === 'closing') return closing(cfg, uid);
   throw new HttpsError('invalid-argument', 'Unknown shop step.');
 }

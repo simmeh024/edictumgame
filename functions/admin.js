@@ -4,11 +4,12 @@ import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import { registered, banMarks, regionClosed } from './eligibility.js';
 import { nationText } from './nationtext.js';
+import { queueDetail } from './stats-queue.js';
 import { gather, summarize, nationRow, saveEngage, loadEngage } from './stats.js';
 import { nationDetail } from './stats-acts.js';
 import { feed, SPANS, GROUP } from './feed.js';
 import { alertConfig, ALERT_DEFAULTS } from './alerts.js';
-import { setComp, setGrant, packState } from './shop.js';
+import { setComp, setGrant, packState, founderDays } from './shop.js';
 import { cbDelete, rmbForget, cbForget } from './board.js';
 import { rcForget, rcShared } from './regionchat.js';
 import { alDrop, alForgetReactions } from './alliances.js';
@@ -132,6 +133,8 @@ async function overview(db, uid, shared, acct, shop) {
   const r = shared && Object.keys(shared).length ? nationRow(uid, shared, priv.data(), now) : null;
   const nation = r && { name: r.name, pop: r.pop, founded: r.founded, t: r.t, dec: r.dec, cities: r.cities, claims: r.claims, tut: r.tut.length, lists: r.lists, features: r.f, inbox: r.inbox, eng: r.eng,
     rulings: r.ans.sort((a, b) => b[0] - a[0]).slice(0, 8).map(([t, id, o]) => ({ t, id, o })) };
+  /* the construction queue: its counts (stats-queue.js rowQueue) and its works, to see one stuck or materials held by mistake */
+  if (nation) { nation.bq = r.bq || null; try { const rec = JSON.parse(nationText(shared)); nation.queue = queueDetail(rec && typeof rec === 'object' ? rec : {}, now); } catch { nation.queue = []; } }
   const txIds = txs.docs.map(t => t.id), adjs = [];
   for (let i = 0; i < txIds.length; i += 30) adjs.push(...(await db.collection('shopAdj').where('txn', 'in', txIds.slice(i, i + 30)).get()).docs.map(a => a.data()));
   const purchases = {
@@ -170,6 +173,21 @@ async function club(db, actor, data) {
   }
   const [shop, comp] = await db.getAll(db.doc('shop/' + target), db.doc('shopComp/' + target));
   return { club: clubState(shop, comp) };
+}
+/* One Month at the Chancery for the founders (functions/shop.js, founderDays): a dry run lists who would get the thirty
+   days; a run switches them on for good and gives them to a batch of founders who lack them, noted in the audit log */
+async function founderDaysOp(db, actor, data) {
+  if (data.mode !== 'run') return founderDays('dry', actor);
+  const event = db.collection('adminAudit').doc(), reason = text(data.reason, 300) || 'One Month at the Chancery for the founders';
+  const common = { actor, action: 'founder_days', target: 'founders', reason, operation: event.id };
+  try {
+    const r = await founderDays('run', actor, Number.isInteger(data.max) ? data.max : 25);
+    await event.create({ ...common, reason: `${reason} (${r.ran} settled, ${r.sum.pending} left, ${r.sum.failed} failed)`.slice(0, 400), outcome: 'completed', at: FieldValue.serverTimestamp() });
+    return r;
+  } catch (e) {
+    await event.create({ ...common, outcome: 'failed', error: text(e.code || e.message || 'unknown', 64), at: FieldValue.serverTimestamp() });
+    throw e;
+  }
 }
 /* A Shop pack given to a player for free, or taken back (functions/shop.js, setGrant): only a pack the player does not own
    yet, with a reason for the audit log. The player's Shop calls it a gift from the Edictum team. */
@@ -833,6 +851,7 @@ export const adminConsole = onCall({ region: 'europe-west1', maxInstances: 5, me
   // how players use letters, in counts (functions/letter-stats.js): never the words, never who writes to whom
   if (d.op === 'letterStats') return letterStats(db, d);
   if (d.op === 'club') return club(db, actor, d);
+  if (d.op === 'founderDays') return founderDaysOp(db, actor, d);
   if (d.op === 'pack') return pack(db, actor, d);
   // a one-time sign-in link for a player who cannot get back in (functions/once.js)
   if (d.op === 'once') return onceAdmin(db, actor, id(d.uid), d);
