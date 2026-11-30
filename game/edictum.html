@@ -26262,14 +26262,14 @@ function cancelBuild(cid,key){
   const q=b.s>now,st=stockNow(S.nation,now),cost=bPaid(S.nation,b);for(const r of RES)st[r]=stockLimit(n,r,st[r]+(q?(cost[r]||0):Math.floor((cost[r]||0)/2)),st[r]);
   const dback={};for(const w of deps)for(const r in w.p||{})dback[r]=(dback[r]||0)+w.p[r];for(const r of RES)if(dback[r])st[r]=stockLimit(n,r,st[r]+dback[r],st[r]);
   n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;c.b=c.b.filter(x=>x!==b);c3Chain(c,now);
-  if(typeof bqChain==='function'){bqChain(c,now);bqStat(n,'c',(q?1:0)+deps.length);n._bqGone=[cid+':'+key].concat(deps.map(w=>w.id));}
+  if(typeof bqChain==='function'){bqChain(c,now,'u');bqStat(n,'c',(q?1:0)+deps.length);n._bqGone=[cid+':'+key].concat(deps.map(w=>w.id));}
   const dn=deps.length?` The ${deps.length===1?'upgrade':deps.length+' upgrades'} queued for it came out of the queue, with all ${deps.length===1?'its':'their'} materials back.`:'';
   commit(n);S.cityMsg='';render();toast(q?`The ${B.n} has been taken out of the queue in ${cityLabel(n,c)}. All the materials were returned.`:`Work on the ${B.n} has stopped. Half the materials were saved.${c.b.some(x=>x.d>now)?' The builders move on to the next building in the queue.':''}${dn}`);
 }
 function demolish(cid,key){
   const n=ensureCities(clone(S.nation)),c=n.cities.find(x=>x.id===cid);if(!c)return;
   const B=BUILDINGS[key],now=Date.now(),deps=typeof bqWorks==='function'?bqWorks(S.nation,now).filter(w=>w.w==='u'&&w.wait&&w.cid===cid&&w.k===key):[];c.b=c.b.filter(x=>x.k!==key);
-  if(deps.length){bqRefund(n,deps.reduce((a,w)=>bqCostAdd(a,w.p),{}),now);bqChain(c,now);bqStat(n,'c',deps.length);n._bqGone=deps.map(w=>w.id);}
+  if(deps.length){bqRefund(n,deps.reduce((a,w)=>bqCostAdd(a,w.p),{}),now);bqChain(c,now,'u');bqStat(n,'c',deps.length);n._bqGone=deps.map(w=>w.id);}
   commit(n);S.confirmDemo=null;S.cityMsg='';render();toast(`The ${B.n} in ${cityLabel(n,c)} has been demolished.${deps.length?` Its ${deps.length===1?'upgrade':deps.length+' upgrades'} in the construction queue came out, with all the materials back.`:''}`);
 }
 
@@ -84747,7 +84747,7 @@ function cxUpgrade(cid,k){
   if(p){S.cityMsg=p;render();return;}
   const b0=ct.rec.b.find(x=>x.k===k),tq=cxTier(b0,now),to=cxUps(b0,now)+1,q=cxUpQuote(S.nation,ct,k,to,tq.t);
   const n=ensureCities(clone(S.nation)),c=n.cities.find(x=>x.id===cid),b=c&&c.b.find(x=>x.k===k);if(!b)return;tierSettle(b,now);
-  cxPay(n,st,q.cost,now);cxUgPut(b,{ug:to-1,uu:{u:to,s:now,d:now+q.hours*3600e3,p:q.cost}});if(typeof bqChain==='function')bqChain(c,now);
+  cxPay(n,st,q.cost,now);cxUgPut(b,{ug:to-1,uu:{u:to,s:now,d:now+q.hours*3600e3,p:q.cost}});if(typeof bqChain==='function')bqChain(c,now,'u');
   commit(n);S.cityMsg='';render();toast(`Work has started on the ${CX_UG[to-1].c} upgrade of the ${bEff(k,tq.t,tq.ln).n} in ${ct.nm}, ${to} of ${CX_UG_MAX}. It will be ready in ${fmtDur(q.hours*3600e3)}.`);
 }
 function cxUpCancel(cid,k){
@@ -84755,7 +84755,7 @@ function cxUpCancel(cid,k){
   if(!e||!e.uu||e.uu.d<=now)return;const st=stockNow(S.nation,now);cxRefund(n,st,e.uu.p||cxUpQuote(S.nation,ct,k,e.uu.u,e.tr).cost,now);
   const deps=e.uq||[],dback={};for(const q of deps)for(const r in q.p||{})dback[r]=(dback[r]||0)+q.p[r];for(const r of RES)if(dback[r])n.stock[r]=stockLimit(n,r,num0(n.stock[r])+dback[r],num0(n.stock[r]));
   cxUgPut(b,{ug:e.ug,uq:[]});
-  if(typeof bqChain==='function'){bqChain(c,now);if(deps.length){bqStat(n,'c',deps.length);n._bqGone=deps.map(q=>cid+':'+k+':'+q.u);}}
+  if(typeof bqChain==='function'){bqChain(c,now,'u');if(deps.length){bqStat(n,'c',deps.length);n._bqGone=deps.map(q=>cid+':'+k+':'+q.u);}}
   commit(n);S.cityMsg='';render();toast(`Work on the ${BUILDINGS[k].n} has stopped. Half the materials were saved.${deps.length?` The ${deps.length===1?'upgrade':deps.length+' upgrades'} queued after it came out of the queue, with all ${deps.length===1?'its':'their'} materials back.`:''}`);
 }
 function cxWallQuote(n,ct,to){const W=CX_WALL[to],f=cabFx(n),c={};for(const r in W.cost)c[r]=Math.max(1,Math.round(W.cost[r]*f.cost));return {cost:bMaterialCost(c),hours:Math.round(W.h*f.build*cxBuildK(ct)*10)/10};}
@@ -84768,7 +84768,7 @@ function cxWall(cid){
   const ct=cxHeld(cid);if(!ct)return;const now=Date.now(),st=stockNow(S.nation,now),p=cxWallProblem(S.nation,ct,st,now);
   if(p){S.cityMsg=p;render();return;}
   const to=cxWallLv(ct.rec,now)+1,q=cxWallQuote(S.nation,ct,to),n=ensureCities(clone(S.nation)),c=n.cities.find(x=>x.id===cid);if(!c)return;
-  cxPay(n,st,q.cost,now);if(to>1)c.wl=to-1;c.wu={l:to,s:now,d:now+q.hours*3600e3,p:q.cost};if(typeof bqChain==='function')bqChain(c,now);
+  cxPay(n,st,q.cost,now);if(to>1)c.wl=to-1;c.wu={l:to,s:now,d:now+q.hours*3600e3,p:q.cost};if(typeof bqChain==='function')bqChain(c,now,'w');
   commit(n);S.cityMsg='';render();toast(`The masons start on level ${to} of the walls of ${ct.nm}. Ready in ${fmtDur(q.hours*3600e3)}.`);
 }
 function cxWallCancel(cid){
@@ -85121,7 +85121,7 @@ function cxBuildRoad(a,b,k='road'){
 function cxQueueUp(cid,k){
   const now=Date.now(),n=ensureCities(clone(S.nation)),c=n.cities.find(x=>x.id===cid);if(!c)return;
   const q=c.b.filter(x=>x.s>now).sort((x,y)=>x.s-y.s),i=q.findIndex(x=>x.k===k);if(i<1)return;
-  const a=q[i],b=q[i-1],ms=a.d-a.s;a.s=(b.s+now)/2;a.d=a.s+ms;(typeof bqChain==='function'?bqChain:c3Chain)(c,now);
+  const a=q[i],b=q[i-1],ms=a.d-a.s;a.s=(b.s+now)/2;a.d=a.s+ms;if(typeof bqChain==='function')bqChain(c,now,'bu');else c3Chain(c,now);
   commit(n);S.cityMsg='';render();
 }
 function cxCanUp(ct,b,now){const q=ct.prog.filter(x=>x.s>now).sort((x,y)=>x.s-y.s);return q.indexOf(b)>0;}
@@ -85187,8 +85187,8 @@ function bqFoldWall(o,q,now){
 }
 /* every work of a nation's cities not finished by now, under way or waiting:
    {w: b a building, u an upgrade, w the walls; cid, c (the city record), b, k, u or l, s, d, p (paid), id, wait} */
-function bqWorks(n,now){
-  const out=[];
+function bqWorks(n,now,all){
+  const out=[];if(all)now=-Infinity;
   for(const c of cityList(n)){
     for(const b of c.b||[]){if(!b||!BUILDINGS[b.k])continue;
       if(b.d>now)out.push({w:'b',cid:c.id,c,b,k:b.k,s:b.s,d:b.d,p:bPaid(n,b),id:c.id+':'+b.k,wait:b.s>now});
@@ -85238,9 +85238,12 @@ function bqRoomWhy(n,now,add,tell){
   return t;
 }
 /* the city's crews timed again from now: each waiting work starts when its crew is free (an upgrade no sooner than its
-   building is up), in the order of their starts, and keeps how long it takes */
-function bqChain(c,now){
-  c3Chain(c,now);
+   building is up), in the order of their starts, and keeps how long it takes. only: the crews to time (b builders, u the
+   upgrade crew, w the masons; all three if not said): stopping an upgrade leaves the builders' plans alone */
+function bqChain(c,now,only){
+  only=only||'buw';
+  if(only.includes('b'))c3Chain(c,now);
+  if(only.includes('u')){
   let t=now;const W=[];
   for(const b of c.b||[]){if(!b||!BUILDINGS[b.k])continue;const e=cxBldExtras(b,true);
     if(e.tu&&e.tu.s<=now&&e.tu.d>now)t=Math.max(t,e.tu.d);
@@ -85253,6 +85256,8 @@ function bqChain(c,now){
   W.sort((x,y)=>x[1].s-y[1].s||x[1].u-y[1].u);
   for(const [b,q,,ms] of W){const s=Math.max(t,b.d||0);q.s=s;q.d=s+ms;t=q.d;}
   for(const [b,e] of new Map(W.map(w=>[w[0],w[2]])))cxUgPut(b,{ug:e.ug,uu:e.uu,uq:e.uq});
+  }
+  if(!only.includes('w'))return;
   const we=cxCityExtras(c,true);
   if(we.wu||we.wq){let t2=now;for(const q of (we.wu?[we.wu]:[]).concat(we.wq||[]))if(q.s<=now&&q.d>now)t2=Math.max(t2,q.d);
     for(const q of (we.wq||[]).filter(q=>q.s>now).sort((a,b)=>a.l-b.l)){const ms=q.d-q.s;q.s=t2;q.d=t2+ms;t2=q.d;}
@@ -85333,7 +85338,7 @@ function bqDrop(id,yes){
   const deps=bqDeps(x,W),gone=[x,...deps],back=gone.reduce((a,w)=>bqCostAdd(a,w.p),{}),spill=bqSpill(n0,back,now);
   if(!yes&&(deps.length||Object.keys(spill).length)){S.bqAsk=id;render();bqFocus('[data-act="bq-drop-yes"]');return;}
   const n=ensureCities(clone(n0));bqTake(n,gone);const lost=bqRefund(n,back,now);
-  for(const c of n.cities)if(gone.some(w=>w.cid===c.id))bqChain(c,now);
+  for(const c of n.cities)if(gone.some(w=>w.cid===c.id))bqChain(c,now,bqCrews(gone.filter(w=>w.cid===c.id)));
   bqStat(n,'c',gone.length);n._bqGone=gone.map(w=>w.id);
   commit(n);S.bqAsk=null;S.cityMsg='';render();
   toast(`${cap1(bqWhat(x))} in ${cityLabel(n0,x.c)}${deps.length?` and ${deps.length===1?'the work':'the '+deps.length+' works'} waiting on it`:''} came out of the construction queue. ${bqBackText(back,lost)}`);
@@ -85342,11 +85347,14 @@ function bqClear(yes){
   const now=Date.now(),n0=S.nation,W=bqWaiting(n0,now);if(!W.length){S.bqAsk=null;render();return;}
   if(!yes){S.bqAsk='*';render();bqFocus('[data-act="bq-clear-yes"]');return;}
   const back=W.reduce((a,w)=>bqCostAdd(a,w.p),{}),n=ensureCities(clone(n0));bqTake(n,W);const lost=bqRefund(n,back,now);
-  for(const c of n.cities)if(W.some(w=>w.cid===c.id))bqChain(c,now);
+  for(const c of n.cities)if(W.some(w=>w.cid===c.id))bqChain(c,now,bqCrews(W.filter(w=>w.cid===c.id)));
   bqStat(n,'c',W.length);n._bqGone=W.map(w=>w.id);
   commit(n);S.bqAsk=null;render();
   toast(`The construction queue is clear: ${W.length} ${W.length===1?'work':'works'} taken out. ${bqBackText(back,lost)} Works under way carry on.`);
 }
+/* the crews to time again after these works change: theirs, and the upgrade crew after the builders (upgrades wait on
+   their buildings) */
+function bqCrews(L){const s=new Set(L.map(w=>w.w==='t'?'u':w.w));if(s.has('b'))s.add('u');return [...s].join('');}
 /* a crew's waiting works in their order */
 function bqLane(W,x){return W.filter(y=>y.wait&&y.cid===x.cid&&y.w===x.w).sort((a,b)=>a.s-b.s||(a.u||a.l||0)-(b.u||b.l||0));}
 /* the same building's upgrades, and a city's wall levels, keep their order */
@@ -85363,7 +85371,7 @@ function bqMoveTo(id,to){
     const id0=c.id+':'+b.k;if(x.w==='b'&&order.has(id0)&&b.s>now){const ms=b.d-b.s;b.s=at(id0);b.d=b.s+ms;}
     if(x.w==='u'&&b.uq){const e=cxBldExtras(b,true);let ch=false;for(const q of e.uq||[]){const qi=id0+':'+q.u;if(order.has(qi)&&q.s>now){const ms=q.d-q.s;q.s=at(qi);q.d=q.s+ms;ch=true;}}if(ch)cxUgPut(b,{ug:e.ug,uu:e.uu,uq:e.uq});}
   }
-  bqChain(c,now);commit(n);render();bqFocus(`[data-bq-id="${CSS.escape(id)}"] [data-act="${to<i?'bq-up':'bq-down'}"]`,`[data-bq-id="${CSS.escape(id)}"] [data-act="bq-drop"]`);
+  bqChain(c,now,bqCrews([x]));commit(n);render();bqFocus(`[data-bq-id="${CSS.escape(id)}"] [data-act="${to<i?'bq-up':'bq-down'}"]`,`[data-bq-id="${CSS.escape(id)}"] [data-act="bq-drop"]`);
 }
 function bqFocus(sel,alt){const f=()=>{const el=document.querySelector(sel+':not([disabled])')||(alt&&document.querySelector(alt));if(el)try{el.focus({preventScroll:true});el.scrollIntoView({block:'nearest'});}catch(e){}};setTimeout(f,0);}
 
@@ -85410,17 +85418,20 @@ NORM_HOOKS.push((n,d)=>{
     if(x.k==='x'){e.x=(Array.isArray(x.x)?x.x:[]).filter(s=>typeof s==='string').slice(0,6).map(s=>s.slice(0,120));const p=bqCleanCost(x.p),l=bqCleanCost(x.l);if(p)e.p=p;if(l)e.l=l;}o.push(e);}if(o.length)n.bqn=o;}
 });
 function bqCleanCost(p){if(!p||typeof p!=='object')return null;const o={};for(const r of RES)if(Number.isFinite(p[r])&&p[r]>0)o[r]=Math.min(1e7,Math.round(p[r]));return Object.keys(o).length?o:null;}
-/* the save the server corrected (functions/build-rules.js): what it took out comes out here too, with its materials */
+/* the save the server corrected (functions/build-rules.js): what it took out comes out here too, with its materials,
+   and a work it retimed takes the server's start and end. Works are found by id whatever the page thinks of them now
+   (finished or not), and nothing is saved again unless something changed, so a correction cannot start a loop */
 window.addEventListener('edictum:saved',e=>{
   const det=e&&e.detail&&typeof e.detail==='object'?e.detail:null,k=det&&det.bq&&typeof det.bq==='object'?det.bq:null;if(!k||k.ok!==false)return;
-  const n0=S.nation;if(!n0)return;const now=Date.now(),W=bqWorks(n0,now),x=Array.isArray(k.x)?k.x.filter(id=>typeof id==='string'):[],f=Array.isArray(k.f)?k.f:[];
-  const gone=W.filter(w=>x.includes(w.id));if(!gone.length&&!f.length)return;
-  const n=ensureCities(clone(n0));if(gone.length){bqTake(n,gone);bqRefund(n,gone.reduce((a,w)=>bqCostAdd(a,w.p),{}),now);n._bqGone=gone.map(w=>w.id);}
-  /* a time the server set: the work keeps its place, at the server's start and end */
-  for(const t of f){if(!t||typeof t.id!=='string'||!Number.isFinite(t.s)||!Number.isFinite(t.d))continue;const w=bqWorks(n,now).find(y=>y.id===t.id);if(!w)continue;const c=n.cities.find(q=>q.id===w.cid);if(!c)continue;
+  const n0=S.nation;if(!n0)return;const now=Date.now(),W=bqWorks(n0,now,true),x=Array.isArray(k.x)?k.x.filter(id=>typeof id==='string'):[],f=Array.isArray(k.f)?k.f:[];
+  const gone=W.filter(w=>x.includes(w.id));
+  const n=ensureCities(clone(n0));let changed=false;
+  if(gone.length){bqTake(n,gone);bqRefund(n,gone.reduce((a,w)=>bqCostAdd(a,w.p),{}),now);n._bqGone=gone.map(w=>w.id);changed=true;}
+  for(const t of f){if(!t||typeof t.id!=='string'||!Number.isFinite(t.s)||!Number.isFinite(t.d))continue;const w=bqWorks(n,now,true).find(y=>y.id===t.id);if(!w||w.s===t.s&&w.d===t.d)continue;const c=n.cities.find(q=>q.id===w.cid);if(!c)continue;changed=true;
     if(w.w==='b'){const b=c.b.find(q=>q.k===w.k);if(b){b.s=t.s;b.d=t.d;}}
     else if(w.w==='u'){const b=c.b.find(q=>q.k===w.k),e=b&&cxBldExtras(b,true);if(e){for(const q of (e.uu?[e.uu]:[]).concat(e.uq||[]))if(q.u===w.u){q.s=t.s;q.d=t.d;}cxUgPut(b,{ug:e.ug,uu:e.uu,uq:e.uq});}}
     else{const e=cxCityExtras(c,true);for(const q of (e.wu?[e.wu]:[]).concat(e.wq||[]))if(q.l===w.l){q.s=t.s;q.d=t.d;}bqWallPut(c,e);}}
+  if(!changed)return;
   commit(n);render();
   setTimeout(()=>toast(gone.length?`The Chancery’s clerks could not enter ${gone.length===1?'one work':gone.length+' works'} in the construction ledger (${list(gone.slice(0,3).map(bqWhat))}): ${gone.length===1?'it is':'they are'} out of the queue, with the materials back.`:'The Chancery’s clerks set the construction ledger’s times by the server’s clock.'),0);
 });
@@ -85873,7 +85884,7 @@ function tierStart(cid,k,ln){
   if(p){S.cityMsg=p;render();return;}
   const b0=ct.rec.b.find(x=>x.k===k),to=bTierNext(k,cxTier(b0,now).t),T=bTier(k,to);if(!T||!Object.hasOwn(T.lines,ln))return;
   const q=tierQuote(S.nation,ct,k,to),n=ensureCities(clone(S.nation)),c=n.cities.find(x=>x.id===cid),b=c&&c.b.find(x=>x.k===k);if(!b)return;
-  cxPay(n,st,q.cost,now);b.tu={l:to,ln,s:now,d:now+q.hours*3600e3,p:q.cost};if(typeof bqChain==='function')bqChain(c,now);
+  cxPay(n,st,q.cost,now);b.tu={l:to,ln,s:now,d:now+q.hours*3600e3,p:q.cost};if(typeof bqChain==='function')bqChain(c,now,'u');
   S.tierPick=null;commit(n);S.cityMsg='';render();
   toast(`Retooling has started: the ${BUILDINGS[k].n} in ${ct.nm} becomes ${tierA(T.lines[ln].n)}, tier ${TIER_ROMAN[to]}, in ${fmtDur(q.hours*3600e3)}. It keeps working meanwhile, and then its five upgrades start again.`);
 }

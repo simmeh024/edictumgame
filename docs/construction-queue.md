@@ -77,23 +77,28 @@ again at the start would need something to run at that moment, which is what an 
 ## The server's checks (`functions/build-rules.js`)
 
 `bqSettle(n, before, now, savedAt, cap)` runs in `settleSave` on every save, by the server's clock, for the cities the
-saved record already had:
+saved record already had. It holds **the queue: the works waiting at the server's time**. Works under way stay the game's,
+as they were before the queue (browser tests finish running builds early to skip time, and an older build may too):
 
-- a new work still going takes at least its building's hours times `BQ_MIN_K` (0.1, below every speed-up together;
-  `BQ_QUICK_MS` for one of a nation's first three buildings), starts no earlier than the last save less `BQ_SKEW` (an hour),
-  and an upgrade or wall level follows the one below it;
-- a work the saved record had keeps its length (reordering moves start and end together);
-- no two works of one crew overlap: a new or moved work that would starts when the one ahead ends;
+- a new waiting work takes at least its building's hours times `BQ_MIN_K` (0.1, below every speed-up together;
+  `BQ_QUICK_MS` for one of a nation's first three buildings), and an upgrade or wall level follows the one below it;
+- a work the saved record had waiting keeps its length (reordering moves start and end together);
+- a new or moved waiting work does not overlap the one ahead of it in its crew: it starts when that one ends;
 - no more works wait than the room allows (`shop/<uid>` is read only when more than five wait). Past it, the newest new
   works come out with their cost added back to the stockpile; works already waiting stay.
+
+The game applies a correction to the work with that id whether it thinks it finished or not, and saves again only when
+something changed, so a correction can never start a save loop (CI caught one in the first version, which also checked
+running builds).
 
 It answers what it changed (`x`: works taken out, `f`: works retimed) and the game does the same (`edictum:saved`,
 `detail.bq`). `BQ_B` (each building's hours) is generated from the game: `node test/lib-buildings.mjs` prints it, and
 `test/build-queue.test.mjs` fails when they differ.
 
-**Known limit.** The stockpile itself stays the game's to count, as before this feature: the server checks the queue's room
-and times, not a nation's materials. A tampered client could still edit its stockpile; it cannot queue past its room, run
-two works of one crew at once, or shorten a work's time.
+**Known limit.** The stockpile, and works already under way, stay the game's to count, as before this feature: the server
+checks the queue's room and its waiting works' times, not a nation's materials or its running builds. A tampered client
+could still edit its stockpile or a running build, as it could before; it cannot queue past its room, or shorten or
+overlap a waiting work.
 
 Concurrent sessions are covered by the existing save revision (`save_conflict`: "Another device saved this nation").
 

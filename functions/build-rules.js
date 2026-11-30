@@ -7,14 +7,15 @@
    shop/<uid>.vip). Works under way do not count. Waiting works are paid for when ordered: p is what they cost.
 
    functions/civic.js (settleSave) calls bqSettle on every save, by the server's clock, for the cities the saved record
-   already had (a city founded or taken in this save has nothing of its own to check yet):
-     - a new work (one the saved record did not have) that is still going at the server's time takes at least what its
-       building's hours allow (BQ_B, times BQ_MIN_K, the most every speed-up together can take off; BQ_QUICK_MS for one of
-       a nation's first three buildings), starts no earlier than the saved record's own time less BQ_SKEW, and an upgrade
-       or wall level follows the one below it;
-     - a work the saved record had keeps at least the time it had (reordering and timing a crew again move its start and
-       end together);
-     - no two works of one crew overlap: a new or moved work that would starts when the one ahead of it ends (and an
+   already had (a city founded or taken in this save has nothing of its own to check yet). It holds the queue: the works
+   waiting at the server's time. Works under way are the game's, as they were before the queue (a test or an older build
+   that finishes one early is left alone):
+     - a new waiting work (one the saved record did not have) takes at least what its building's hours allow (BQ_B, times
+       BQ_MIN_K, the most every speed-up together can take off; BQ_QUICK_MS for one of a nation's first three buildings),
+       and an upgrade or wall level follows the one below it;
+     - a work the saved record had waiting keeps at least the time it had (reordering and timing a crew again move its
+       start and end together);
+     - a new or moved waiting work does not overlap the one ahead of it in its crew: it starts when that one ends (and an
        upgrade no sooner than its building is up);
      - no more works wait than the room allows; past it (the Club ended, or a forged save), the newest new works come out,
        with what they cost back in the stockpile. Works the saved record already had waiting stay.
@@ -96,25 +97,25 @@ export function bqSettle(n, before, now, savedAt, cap = BQ_BASE) {
   const had = new Map(bqWorks(before).map(x => [x.id, x]));
   const oldCities = new Set(arr(before.cities).filter(isObj).map(c => c.id));
   const quick = arr(before.cities).reduce((s, c) => s + arr(c && c.b).length, 0) < 3;
-  const from = (Number.isFinite(savedAt) && savedAt > 0 ? Math.min(savedAt, now) : now) - BQ_SKEW;
   let all = bqWorks(n).filter(x => oldCities.has(x.cid));
   const gone = new Set(), fixed = new Map();
-  /* 1. a new work still going: long enough, not backdated, after its block or level below */
+  /* 1. a new waiting work: long enough, after its block or level below */
   /* new: not in the saved record, or there finished and here going again (built again, or a block fitted again after a retool) */
   const isNew = x => { const o = had.get(x.id); return !o || o.d <= now && x.d > now && o.s !== x.s; };
+  const waitsNow = x => x.w !== 't' && x.s > now + BQ_SLACK;
   for (const x of all) {
-    if (gone.has(x.id) || !isNew(x) || x.w === 't' || x.d <= now) continue;
-    const short = x.d - x.s < bqMinMs(x, quick) - BQ_SLACK, early = x.s < from;
+    if (gone.has(x.id) || !isNew(x) || !waitsNow(x)) continue;
+    const short = x.d - x.s < bqMinMs(x, quick) - BQ_SLACK;
     const orphan = x.w === 'u' && x.u > 1 && !all.some(y => y.w === 'u' && y.cid === x.cid && y.k === x.k && y.u === x.u - 1) && !(Number.isInteger(x.b.ug) ? x.b.ug >= x.u - 1 : false)
       || x.w === 'w' && x.l > 1 && !all.some(y => y.w === 'w' && y.cid === x.cid && y.l === x.l - 1) && !((x.c.wl || 0) >= x.l - 1)
       || x.w === 'u' && (x.u < 1 || x.u > 5) || x.w === 'w' && (x.l < 1 || x.l > 3);
-    if (short || early || orphan) takeOut(n, x, all, gone);
+    if (short || orphan) takeOut(n, x, all, gone);
   }
-  /* 2. a work the saved record had keeps its time */
+  /* 2. a work the saved record had waiting keeps its time */
   for (const x of all) {
     if (gone.has(x.id)) continue;
     const o = had.get(x.id);
-    if (!o || o.d <= now || x.w === 't') continue;
+    if (!o || o.s <= now || o.d <= now || x.w === 't') continue;
     const was = o.d - o.s;
     if (x.d - x.s < was - BQ_SLACK) { x.ref.d = x.ref.s + was; x.d = x.ref.d; fixed.set(x.id, x); }
   }
@@ -129,7 +130,7 @@ export function bqSettle(n, before, now, savedAt, cap = BQ_BASE) {
       const o = had.get(x.id), moved = !o || o.s !== x.s || o.d !== x.d;
       let at = end;
       if (x.w === 'u') { const bw = all.find(y => y.w === 'b' && y.cid === x.cid && y.k === x.k); if (bw && bw.d > now) at = Math.max(at, bw.d); }
-      if (moved && x.s < at - BQ_SLACK) { const ms = x.d - x.s; x.ref.s = at; x.ref.d = at + ms; x.s = at; x.d = at + ms; fixed.set(x.id, x); }
+      if (moved && waitsNow(x) && x.s < at - BQ_SLACK) { const ms = x.d - x.s; x.ref.s = at; x.ref.d = at + ms; x.s = at; x.d = at + ms; fixed.set(x.id, x); }
       end = Math.max(end, x.d);
     }
   }

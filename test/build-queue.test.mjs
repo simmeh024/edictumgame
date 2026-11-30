@@ -107,13 +107,17 @@ test('a work the save already had keeps its time; reordering moves start and end
   assert.deepEqual(settle(n, before, 5), { ok: true });
 });
 
-test('one work at a time in each crew: an overlapping one starts when the one ahead ends', () => {
+test('one work at a time in each crew: a waiting one that overlaps starts when the one ahead ends', () => {
   const before = nation(0);
   const n = copy(before);
-  n.cities[0].b.push({ k: 'sawmill', s: NOW, d: NOW + 2 * H, p: { timber: 5 } });
+  n.cities[0].b.push({ k: 'sawmill', s: NOW + H, d: NOW + 3 * H, p: { timber: 5 } });
   const k = settle(n, before, 5);
   assert.equal(k.ok, false);
   assert.deepEqual(k.f, [{ id: 'c1:sawmill', s: NOW + 2 * H, d: NOW + 4 * H }], 'after the Farm');
+  /* works under way are the game's, as before the queue: a test or an older build that runs two is left alone */
+  const n3 = copy(before);
+  n3.cities[0].b.push({ k: 'sawmill', s: NOW, d: NOW + 2 * H });
+  assert.deepEqual(settle(n3, before, 5), { ok: true });
   /* the upgrade crew: a block of an unfinished building waits for it */
   const b2 = { name: 'U', stock: {}, cities: [{ id: 'c1', c: 5, b: [{ k: 'farm', s: NOW - H, d: NOW + 2 * H }, { k: 'mine', s: NOW - 9 * DAY, d: NOW - 8 * DAY, ug: 1 }] }] };
   const n2 = copy(b2);
@@ -122,11 +126,13 @@ test('one work at a time in each crew: an overlapping one starts when the one ah
   assert.deepEqual(k2.f, [{ id: 'c1:farm:1', s: NOW + 2 * H, d: NOW + 3 * H }], 'the Farm’s first upgrade once the Farm is up');
 });
 
-test('new works are not backdated, upgrades follow their blocks, and a city new to this save is its own', () => {
+test('works under way are left alone; waiting upgrades follow their blocks; a city new to this save is its own', () => {
   const before = nation(0);
   let n = copy(before);
-  n.cities[0].b.push({ k: 'sawmill', s: NOW - BQ_SKEW - 10 * 60000, d: NOW + 10 * H });
-  assert.deepEqual(settle(n, before, 5, NOW - 60000).x, ['c1:sawmill'], 'started before the last save, by more than the skew');
+  /* a running build finished early by a test (onboarding moves the first building's end) or started long ago: not the queue's */
+  n.cities[0].b[0].d = NOW - 1000;
+  n.cities[0].b.push({ k: 'sawmill', s: NOW - BQ_SKEW - 10 * 60000, d: NOW + 60000 });
+  assert.deepEqual(settle(n, before, 5, NOW - 60000), { ok: true });
   /* blue queued with nothing below it */
   const b2 = { name: 'U', stock: {}, cities: [{ id: 'c1', c: 5, b: [{ k: 'mine', s: NOW - 9 * DAY, d: NOW - 8 * DAY, ug: 1 }] }] };
   n = copy(b2); n.cities[0].b[0].uq = [{ u: 3, s: NOW + H, d: NOW + 6 * H, p: { timber: 9 } }];
