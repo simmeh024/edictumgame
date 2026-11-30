@@ -105,8 +105,9 @@ try {
   await page.click('.fb-fig .fb-go[data-v="cities"]');
   check('Cities opens the Cities page', await until(() => S(page, () => window.__game.S.view === 'cities')));
   await d.go('nation');
-  await page.click('.fb-fig .fb-go[data-k="budget"]');
-  check('Income tax opens Statistics at Budget & flows', await until(() => S(page, () => window.__game.S.view === 'stats' && window.__game.S.statsTab === 'budget')));
+  /* income tax, round two (29 Nov 2026): the figure opens what income tax does, on Government › Budget */
+  await page.click('.fb-fig .fb-go[data-dl="tax"]');
+  check('Income tax opens what income tax does, on Government › Budget', await until(() => S(page, () => window.__game.S.view === 'government' && !!document.querySelector('#gv-txw'))));
   await d.go('nation');
   await page.click('.fb-part > summary'); await sleep(200);
   await d.edit(n => { n.motto = 'Folded'; }); await sleep(300);

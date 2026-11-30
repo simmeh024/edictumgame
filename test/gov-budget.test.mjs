@@ -64,38 +64,49 @@ test('the old arithmetic, for the record: the giver lost five points for almost 
 });
 
 /* ── the tax decree ── */
-// The Government page's tax decree (game/edictum.html, gvTaxPlan and gvTax): income tax cut or raised by three points,
-// once a week, for mandate. Spending is output times the rate and every department keeps its share, so each one's money
-// moves by the same part; a department with no share stays at nothing. A decree keeps the rate between 5% and 75%, and
-// works from the rate as it stands now, with the drift toward 35% since the last save.
+// The Government page's tax decree (game/edictum.html, gvTaxPlan and gvTax): income tax cut or raised by decree, for
+// mandate. Spending is output times the rate and every department keeps its share, so each one's money moves by the
+// same part; a department with no share stays at nothing. A decree keeps the rate between 5% and 75%, and works from the
+// rate as it stands now, with the easing back toward 35% since the last save. Since 29 Nov 2026 (income tax, round two,
+// tax-tools.test.mjs) a cut takes 3 points below 40%, 5 from 40% to 60% and 8 above, every 3 days (no wait above 50%),
+// and a rise 3 points once a week.
 const DAY = 864e5;
 const tctx = vm.createContext({});
 vm.runInContext(['const DAY=' + DAY + ';', 'const fmt1=v=>(Math.round(v*10)/10).toFixed(1);', line('const pctS='),
-  line('const DRIFT_TO='), line('const GV_SHIFT_MIN='), line('const GV_TAX='), line('const gvTaxPart='),
+  line('const DRIFT_TO='), line('const GV_SHIFT_MIN='), line('const GV_TAX='), line('const gvTaxPart='), line('const TX_GROW='), line('const TX_CUT_GAP='),
+  'function txFin(){return {pts:0,md:0};}', fn('txDriftCalc'), fn('txDriftAt'), fn('txCapOf'), fn('txClocks'), fn('txCutSize'),
   fn('driftTick'), fn('gvTaxNow'), fn('gvTaxWait'), fn('gvTaxPlan'),
   'this.api={plan:gvTaxPlan,now:gvTaxNow,wait:gvTaxWait,part:gvTaxPart,drift:driftTick,GV_TAX,GV_TAX_LO,GV_TAX_HI,GV_TAX_GAP};'].join('\n'), tctx);
 const { plan, wait, part, drift, GV_TAX, GV_TAX_LO, GV_TAX_HI, GV_TAX_GAP } = tctx.api;
 const NOW = Date.UTC(2026, 10, 20, 12);
 const nation = (tax, extra) => Object.assign({ s: { tax, weird: 30, corrupt: 35 }, drAt: NOW }, extra || {});
 
-test('three points, a week apart, between 5% and 75%', () => {
+test('a rise is three points, a week apart; the decree keeps between 5% and 75%', () => {
   assert.equal(GV_TAX, 3); assert.equal(GV_TAX_LO, 5); assert.equal(GV_TAX_HI, 75); assert.equal(GV_TAX_GAP, 7 * DAY);
   assert.match(line('const MD_CAP='), /tax:3/, 'it costs 3 mandate, as a budget shift does');
   assert.match(line('const MD_WHAT='), /tax:\['Cut or raise income tax','budget'\]/, 'and the mandate card lists it, on the Budget tab');
 });
 
-test('a cut takes three points, and every department loses the same part', () => {
-  const p = plan(nation(45), -1, NOW);
+test('a cut below 40% takes three points, and every department loses the same part', () => {
+  const p = plan(nation(36), -1, NOW);
   assert.ok(!p.stop && !p.part);
-  assert.equal(p.t0, 45); assert.equal(p.t1, 42); assert.equal(p.d, 3);
-  assert.ok(Math.abs(p.f - 42 / 45) < 1e-9, 'each department keeps its share, so its money moves with the rate');
-  assert.equal(part(p), '−6.7%');
+  assert.equal(p.t0, 36); assert.equal(p.t1, 33); assert.equal(p.d, 3);
+  assert.ok(Math.abs(p.f - 33 / 36) < 1e-9, 'each department keeps its share, so its money moves with the rate');
+  assert.equal(part(p), '−8.3%');
   assert.deepEqual({ ...p.e }, { econ: 1, equal: -1 });
   /* a department with no share has no money before and none after, whatever the rate */
   const shares = { aid: 0, health: 30, defence: 70 }, spend = r => Object.fromEntries(Object.entries(shares).map(([k, v]) => [k, 1e9 * r / 100 * v / 100]));
   const a = spend(p.t0), b = spend(p.t1);
   assert.equal(a.aid, 0); assert.equal(b.aid, 0);
   for (const k of ['health', 'defence']) assert.ok(Math.abs(b[k] / a[k] - p.f) < 1e-9, k);
+});
+
+test('a cut goes further the higher the rate: five points from 40%, eight above 60%', () => {
+  assert.equal(plan(nation(45), -1, NOW).t1, 40);
+  assert.equal(plan(nation(40), -1, NOW).t1, 35);
+  assert.equal(plan(nation(60), -1, NOW).t1, 55);
+  assert.equal(plan(nation(61), -1, NOW).t1, 53);
+  assert.equal(plan(nation(80), -1, NOW).t1, 72, 'the player at 80%: eight points a time');
 });
 
 test('a rise takes three points the other way, and is unpopular', () => {
@@ -112,30 +123,38 @@ test('near the floor a cut takes only what is left, and at it the decree is refu
   assert.ok(!plan(nation(2), 1, NOW).stop, 'but it can still raise it');
 });
 
-test('near the ceiling a rise takes only what is left, and above it the decree is refused', () => {
+test('near the top a rise takes only what is left, above it the decree is refused, and so at the nation’s own ceiling', () => {
   const near = plan(nation(73), 1, NOW);
   assert.ok(near.part && Math.abs(near.t1 - 75) < 1e-9, JSON.stringify(near));
   assert.ok(plan(nation(80), 1, NOW).stop);
-  assert.equal(plan(nation(80), -1, NOW).t1, 77, 'a cut from above the ceiling is fine');
+  assert.equal(plan(nation(80), -1, NOW).t1, 72, 'a cut from above the top is fine');
+  const capped = plan(nation(39, { txc: { v: 40, t: NOW - DAY } }), 1, NOW);
+  assert.ok(capped.part && Math.abs(capped.t1 - 40) < 1e-9, 'a rise stops at a 40% ceiling: ' + JSON.stringify(capped));
+  const at = plan(nation(40, { txc: { v: 40, t: NOW - DAY } }), 1, NOW);
+  assert.ok(at.stop && at.cap === 40, 'and at the ceiling it is refused, saying so: ' + JSON.stringify(at));
 });
 
-test('the plan starts from the rate as it stands now, drift included', () => {
-  const n = nation(60, { drAt: NOW - 10 * DAY }), p = plan(n, -1, NOW);
+test('the plan starts from the rate as it stands now, easing included', () => {
+  const n = nation(45, { drAt: NOW - 10 * DAY }), p = plan(n, -1, NOW);
   const m = JSON.parse(JSON.stringify(n)); drift(m, NOW);
-  assert.ok(p.t0 < 60 && Math.abs(p.t0 - m.s.tax) < 1e-9, 'what the preview shows is what the decree starts from: ' + p.t0 + ' / ' + m.s.tax);
-  assert.ok(Math.abs(p.t1 - (m.s.tax - 3)) < 1e-3, 'three points below it (to a thousandth of a point)');
+  assert.ok(p.t0 < 45 && Math.abs(p.t0 - m.s.tax) < 1e-9, 'what the preview shows is what the decree starts from: ' + p.t0 + ' / ' + m.s.tax);
+  assert.ok(Math.abs(p.t1 - (m.s.tax - (m.s.tax >= 40 ? 5 : 3))) < 1e-3, 'a cut below it (to a thousandth of a point)');
 });
 
-test('one decree a week, either way', () => {
-  assert.equal(wait(nation(40), NOW), 0, 'never decreed: now');
-  assert.equal(wait(nation(40, { txd: [NOW - 2 * DAY, -1] }), NOW), 5 * DAY);
-  assert.equal(wait(nation(40, { txd: [NOW - 8 * DAY, 1] }), NOW), 0);
+test('a cut every 3 days, none to wait above 50%; a rise once a week; the old record still counts', () => {
+  assert.equal(wait(nation(40), NOW, -1), 0, 'never decreed: now');
+  assert.equal(wait(nation(40, { txd: [NOW - 2 * DAY, -1] }), NOW, -1), DAY, 'a cut two days ago (the old record): one day to go');
+  assert.equal(wait(nation(40, { txk: { c: NOW - DAY } }), NOW, -1), 2 * DAY);
+  assert.equal(wait(nation(60, { txk: { c: NOW - 1000 } }), NOW, -1), 0, 'above 50%: as often as the mandate allows');
+  assert.equal(wait(nation(40, { txk: { c: NOW - DAY } }), NOW, 1), 0, 'a cut does not hold back a rise');
+  assert.equal(wait(nation(40, { txk: { r: NOW - 2 * DAY } }), NOW, 1), 5 * DAY);
+  assert.equal(wait(nation(40, { txd: [NOW - 8 * DAY, 1] }), NOW, 1), 0);
 });
 
 test('the decree settles the drift before it sets the rate, and is saved privately', () => {
   const g = fn('gvTax');
   assert.ok(g.indexOf('driftTick(n,now)') >= 0 && g.indexOf('driftTick(n,now)') < g.indexOf('n.s.tax=plan.t1'), 'commit would otherwise drift the new rate over time that had passed');
-  assert.match(g, /mdSpend\(n,'tax',now\)/); assert.match(g, /n\.txd=\[now,dir\]/); assert.match(g, /k:'tax'/);
-  assert.match(fs.readFileSync(new URL('../src/shim.js', import.meta.url), 'utf8'), /'ldr', 'txd'/, 'txd is in the private half');
+  assert.match(g, /mdSpend\(n,'tax',now\)/); assert.match(g, /n\.txd=\[now,dir\]/); assert.match(g, /n\.txk=/); assert.match(g, /k:'tax'/); assert.match(g, /txNote\(n,now,'d'/);
+  assert.match(fs.readFileSync(new URL('../src/shim.js', import.meta.url), 'utf8'), /'ldr', 'txd', 'txl', 'txc', 'txk', 'txb', 'txn'/, 'txd and the new tax keys are in the private half');
   assert.match(html, /d\.txd\[1\]===1\|\|d\.txd\[1\]===-1/, 'and read back on load');
 });
