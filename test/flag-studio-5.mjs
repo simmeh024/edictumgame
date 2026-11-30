@@ -55,7 +55,7 @@ check('all thirty are emblems on the flag', C.inE === 30, C.inE);
 check('fifteen free, ten earned with an achievement (charge and emblem through tw), five in the Bestiary Pack', C.free === 15 && C.ach === 10 && C.shop === 5, JSON.stringify(C));
 check('no earned emblem is left off the list (Lantern, Signpost, Raised arm, Ballot box)', C.lost.length === 0 && await F5(`['e-lantern','e-signpost','e-arm','e-ballot'].every(id=>F.emblems()[id])`), JSON.stringify(C.lost));
 const cat = JSON.parse(fs.readFileSync(path.join(ROOT, 'functions', 'shop-catalogue.json'), 'utf8')).products.beastpack;
-check('the catalogue sells the Bestiary Pack once, optional, its ten grants the game’s', cat && cat.kind === 'once' && cat.optional && cat.grants.length === 10 && JSON.stringify(cat.grants) === JSON.stringify(await F5('F.shopIds()')));
+check('the catalogue sells the Bestiary Pack once, optional, at €1.99, its twenty-eight grants the game’s', cat && cat.kind === 'once' && cat.optional && cat.amount === 199 && cat.grants.length === 28 && JSON.stringify(cat.grants) === JSON.stringify(await F5('F.shopIds()')));
 
 /* the icon pass (30 November): fourteen redrawn, the base flag crown jewelled, four flag emblems drawn as their charges */
 const IP = await page.evaluate(() => { const F = window.EDICTUM_PROBE.FG5, I = window.EDICTUM_PROBE.ICN, keys = Object.keys(I.ICN_ART);
@@ -99,7 +99,20 @@ await page.click('[data-ars="set"][data-f="c"][data-v="c-horse"]');
 await page.keyboard.press('Escape');
 await sleep(300);
 const pack = await F5('F.shopBeastPack()');
-check('the Bestiary Pack’s shop section shows the five beasts on the arms and one on the flag', (pack.match(/<figure>/g) || []).length === 6 && /Sea-horse/.test(pack) && /beastpack/.test(pack), pack.slice(0, 200));
+check('the Bestiary Pack’s shop section shows its twenty pieces, the eight beasts on the Wyvern shield', (pack.match(/<figure[ >]/g) || []).length >= 14 && (pack.match(/<li>/g) || []).length === 20 && /Sea-horse/.test(pack) && /Hydra/.test(pack) && /beastpack/.test(pack), pack.slice(0, 200));
+/* the pack, grown (30 November): fifteen more pieces, each drawn where it goes, and kept on a nation that owns the pack */
+const BS = await page.evaluate(() => { const B = window.EDICTUM_PROBE.BST, F = window.EDICTUM_PROBE.FG5, E = F.emblems();
+  return { beasts: Object.keys(B.BST_ART).filter(k => /<path/.test(B.charge(k)) && E['e-' + k] === B.BST_NAMES[k] && F.unlock('c-' + k)?.src === 'beastpack' && F.unlock('e-' + k)?.src === 'beastpack').length,
+    shield: B.arms('wyvern', 'c-hydra').includes('M6,32Q8,16'), serpent: B.flag({ p: 'serpent' }).includes(B.fgSerpent().body.slice(0, 30)), frame: B.framed('f-ouroboros').includes('#5f8f3a'),
+    stamp: /DRAGONS/.test(B.stamp('s-dragons')), pats: ['p-scales', 'p-feathers'].every(p => /<(path|g)/.test(B.pat(p))), land: B.land('te-scales').length > 200,
+    letter: /lp-i-bestiary/.test(B.letter('lp-i-bestiary', 'ls-e-griffin', 'x')) && /ls-e-griffin/.test(B.letter('lp-i-bestiary', 'ls-e-griffin', 'x')), pin: /<path/.test(B.pin()) }; });
+check('the three new beasts are charges and emblems of the pack', BS.beasts === 3, JSON.stringify(BS));
+check('the shield, the Serpent, the frame, the stamp, both banners, the land, the paper and seal, and the hoard are all drawn', BS.shield && BS.serpent && BS.frame && BS.stamp && BS.pats && BS.land && BS.letter && BS.pin, JSON.stringify(BS));
+const WORN = await page.evaluate(() => { const G = window.__game, B = window.EDICTUM_PROBE.BST, was = G.SHOP.SHOP.doc, n0 = G.S.nation; G.SHOP.SHOP.doc = Object.assign({}, was || {}, { owns: { beastpack: true } });
+  const n = G.clone(n0); n.cz = Object.assign({}, n.cz || {}, { cd: 'cd-bestiary', p: 'p-feathers', t: 't-dragontamer', f: 'f-ouroboros', st: 's-dragons', pn: 'pn-hoard', te: 'te-scales', lp: 'lp-i-bestiary', ls: 'ls-e-griffin', a: Object.assign({}, n.cz && n.cz.a || {}, { s: 'wyvern', c: 'c-salamander', on: 1 }) });
+  G.commit(n); const c = B.cz(), out = { mine: B.mine().length, kept: [c.cd, c.p, c.t, c.f, c.st, c.pn, c.te, c.lp, c.ls, c.a && c.a.s, c.a && c.a.c].join() };
+  G.SHOP.SHOP.doc = was; G.commit(G.clone(n0)); return out; });
+check('a nation that owns the pack holds all twenty-eight and wears every piece', WORN.mine === 28 && WORN.kept === 'cd-bestiary,p-feathers,t-dragontamer,f-ouroboros,s-dragons,pn-hoard,te-scales,lp-i-bestiary,ls-e-griffin,wyvern,c-salamander', JSON.stringify(WORN));
 await page.evaluate(h => { const d = document.createElement('div'); d.id = 'fg5-pack'; d.className = 'shop'; d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:var(--sheet,#fff);overflow:auto;padding:24px'; d.innerHTML = h; document.body.appendChild(d); }, pack);
 await page.screenshot({ path: path.join(OUT, 'bestiary-pack.png') });
 await page.evaluate(() => document.getElementById('fg5-pack').remove());
