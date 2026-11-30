@@ -12305,6 +12305,183 @@ svg:hover .cu-sheen,.cu-tilting .cu-sheen{opacity:.62}
 .pp-lg-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:linear-gradient(90deg,var(--up) 0 33%,#c8952a 33% 66%,var(--down) 66%);margin-right:6px;vertical-align:-1px}
 .pp-lens-key{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
 .pp-lens-key i{display:inline-block;width:14px;height:10px;border-radius:2px}
+/* ───────── Colloquium Conditorum: the developer's AMA (30 November 2026) ─────────
+   Gold for the institution, the dark teal of the Chancery for its proclamations; Cinzel for the Latin headings. */
+:root{--cc-gold:#8a6512;--cc-gold-hi:#a97c17;--cc-gold-soft:#f7efd9;--cc-gold-line:#c9a24a;--cc-teal:#0f302c;--cc-teal-2:#143b36;--cc-on-teal:#eaf3f0;--cc-on-teal-2:#b9cfc9;--cc-gold-on-teal:#e1bd62}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--cc-gold:#e1bd62;--cc-gold-hi:#f0cf7c;--cc-gold-soft:#2c2513;--cc-gold-line:#a98a3e;--cc-teal:#0b2522;--cc-teal-2:#10302c}}
+:root[data-theme="dark"]{--cc-gold:#e1bd62;--cc-gold-hi:#f0cf7c;--cc-gold-soft:#2c2513;--cc-gold-line:#a98a3e;--cc-teal:#0b2522;--cc-teal-2:#10302c}
+.cc-vh .eyebrow{color:var(--cc-gold)}
+.cc-vh h1{font-family:var(--f-roman);letter-spacing:.04em}
+.cc-sub{margin:-4px 0 10px;font:italic 400 18px/1.4 var(--f-display);color:var(--ink-2)}
+.cc-sub2{margin:-8px 0 10px;font:italic 400 16px/1.4 var(--f-display);color:var(--ink-2)}
+/* the seal: a gold laurel around the numeral */
+.cc-seal{flex:none;width:64px;height:64px;color:var(--cc-gold)}
+.cc-seal .cc-seal-bg{fill:var(--cc-gold-soft)}
+.cc-seal .cc-seal-ring{stroke:var(--cc-gold-line);stroke-width:1}
+.cc-seal .cc-seal-n{font-family:var(--f-roman);font-weight:700;fill:currentColor}
+/* the proclamation */
+.cc-proc{position:relative;margin:0;padding:14px 16px 16px;border:1px solid var(--cc-gold-on-teal);border-radius:4px;background:linear-gradient(180deg,var(--cc-teal-2),var(--cc-teal));color:var(--cc-on-teal);box-shadow:inset 0 0 0 3px var(--cc-teal),inset 0 0 0 4px rgba(225,189,98,.45);max-width:620px}
+.cc-proc .cc-seal{width:54px;height:54px;color:var(--cc-gold-on-teal)}
+.cc-proc .cc-seal-bg{fill:rgba(225,189,98,.1)}
+.cc-proc .cc-seal-ring{stroke:rgba(225,189,98,.6)}
+.cc-proc-top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0 0 10px;font:500 10.5px/1.3 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--cc-on-teal-2)}
+.cc-proc-top time{margin-left:auto;text-transform:none;letter-spacing:0}
+.cc-sys{display:inline-block;padding:3px 7px;border:1px solid var(--cc-gold-on-teal);border-radius:2px;color:var(--cc-gold-on-teal);font-weight:700;letter-spacing:.18em}
+.cc-proc-hd{display:flex;align-items:center;gap:12px;margin:0 0 10px}
+.cc-proc-h{margin:0;font:600 11px/1.3 var(--f-roman);letter-spacing:.24em;text-transform:uppercase;color:var(--cc-gold-on-teal)}
+.cc-proc-n{margin:2px 0 0;font:700 17px/1.25 var(--f-roman);letter-spacing:.08em;text-transform:uppercase}
+.cc-proc-s{margin:2px 0 0;font:italic 400 15px/1.3 var(--f-display);color:var(--cc-on-teal-2)}
+.cc-proc-x p{margin:0 0 6px;font-size:14.5px;line-height:1.55}
+.cc-proc-x p:first-child{font-family:var(--f-display);font-style:italic;font-size:16px}
+.cc-proc-w{margin:10px 0 0;padding-top:9px;border-top:1px solid rgba(225,189,98,.35);font-size:14px}
+.cc-proc .cc-tz{display:block;font:400 11px/1.4 var(--f-mono);color:var(--cc-on-teal-2);margin-top:2px}
+.cc-proc-act{margin:12px 0 0}
+.cc-proc .btn.cc-proc-b{background:var(--cc-gold-on-teal);border-color:var(--cc-gold-on-teal);color:#1d1606;text-decoration:none}
+.cc-proc .btn.cc-proc-b:hover{background:#f0cf7c}
+.cc-proc-la{font-style:italic;font-weight:400}
+.cc-proc :focus-visible{outline-color:var(--cc-gold-on-teal)}
+/* in a chat: the card in the timeline, a little smaller */
+.rgc-l.cc-chat{list-style:none;padding:6px 0;border:0;background:none}
+.cc-proc-chat{padding:11px 12px 12px;max-width:none}
+.cc-proc-chat .cc-seal{width:44px;height:44px}
+.cc-proc-chat .cc-proc-n{font-size:15px}
+.cc-proc-chat .cc-proc-x p{font-size:13.5px;margin-bottom:4px}
+.cc-proc-chat .cc-proc-x p:first-child{font-size:15px}
+.cc-proc-chat .cc-proc-w{font-size:13px}
+/* the session */
+.cc-sess{margin:0 0 22px;padding:18px 20px;border:1px solid var(--cc-gold-line);border-radius:4px;background:var(--sheet);box-shadow:inset 0 3px 0 var(--cc-gold-line),var(--shadow)}
+.cc-sess.cc-ph-open{box-shadow:inset 0 3px 0 var(--cc-gold),0 0 0 3px var(--cc-gold-soft),var(--shadow)}
+.cc-sess.cc-none{display:flex;gap:14px;align-items:center}
+.cc-sess-hd{display:flex;gap:14px;align-items:center;margin:0 0 10px}
+.cc-sess-t .cc-proc-n{color:var(--ink)}
+.cc-sess-ti{margin:2px 0 6px;font:italic 400 19px/1.3 var(--f-display);color:var(--ink-2)}
+.cc-st{display:inline-block;padding:3px 8px;border:1px solid var(--cc-gold-line);border-radius:3px;font:600 10.5px/1.2 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--cc-gold);background:var(--cc-gold-soft);vertical-align:middle}
+.cc-st-open{background:var(--cc-gold);border-color:var(--cc-gold);color:var(--sheet)}
+.cc-st-closed,.cc-st-arch,.cc-st-draft{color:var(--ink-2);background:var(--sheet-2);border-color:var(--rule-2)}
+.cc-theme{margin-left:8px;font-size:14px;color:var(--ink-2)}
+.cc-when{margin:0 0 12px;font-size:14.5px}
+.cc-count{font-weight:600;color:var(--cc-gold)}
+.cc-nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.cc-nums div{padding:8px 10px;border:1px solid var(--rule);border-radius:3px;background:var(--sheet-2)}
+.cc-nums dt{font:500 10.5px/1.3 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.cc-nums dd{margin:2px 0 0;font:600 22px/1.2 var(--f-display)}
+.cc-nums dd.hint{font:400 12px/1.3 var(--f-body)}
+.cc-sess-act{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 6px}
+.cc-ask-b{background:var(--cc-gold);border-color:var(--cc-gold);color:var(--sheet)}
+.cc-ask-b:hover{background:var(--cc-gold-hi);border-color:var(--cc-gold-hi)}
+.cc-intro{margin:10px 0 0;border-top:1px solid var(--rule);padding-top:8px}
+.cc-intro summary{cursor:pointer;font:600 12px/1.4 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--cc-gold)}
+.cc-intro-x{margin-top:8px;font-family:var(--f-display);font-size:17px;line-height:1.55}
+.cc-intro-x p+p,.cc-intro-x br+br{margin-top:8px}
+.cc-ce{margin:12px 0 0;padding:10px 12px;border-left:3px solid var(--cc-gold-line);background:var(--cc-gold-soft)}
+.cc-form{margin:0 0 22px;border-color:var(--cc-gold-line)}
+/* the questions */
+.cc-bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 12px}
+.cc-sort{flex-wrap:wrap}
+.cc-find{flex:1 1 220px;min-width:0}
+.cc-find .input{width:100%}
+.cc-rows{list-style:none;margin:0;padding:0}
+.cc-row{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--rule)}
+.cc-row.pin{background:linear-gradient(90deg,var(--cc-gold-soft),transparent 70%)}
+.cc-row.hd{opacity:.6}
+.cc-row-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;color:inherit;text-decoration:none}
+.cc-row-m:hover .cc-row-t{text-decoration:underline}
+.cc-row-t{font-weight:600;font-size:16px;line-height:1.35}
+.cc-row-x{color:var(--ink-2);font-size:14px;overflow-wrap:anywhere}
+.cc-row-s{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:12.5px;color:var(--ink-3)}
+.cc-row-s .nw-fl svg{width:20px;height:auto;vertical-align:middle}
+.cc-row-r{font:600 10.5px/1 var(--f-roman);letter-spacing:.1em;text-transform:uppercase;color:var(--cc-gold)}
+.cc-row-n{font:700 12px/1 var(--f-roman);color:var(--cc-gold)}
+.cc-qs{display:inline-block;padding:2px 6px;border-radius:3px;font:600 10.5px/1.3 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--rule-2);color:var(--ink-2)}
+.cc-qs-answered{border-color:var(--cc-gold-line);color:var(--cc-gold);background:var(--cc-gold-soft)}
+.cc-qs-consider{border-color:var(--accent);color:var(--accent)}
+.cc-qs-declined{border-color:var(--down);color:var(--down)}
+.cc-vote{flex:none;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:48px;min-height:52px;padding:6px 8px;border:1px solid var(--rule-2);border-radius:4px;background:var(--sheet);color:var(--ink-2);cursor:pointer}
+.cc-vote svg{width:12px;height:10px}
+.cc-vote b{font:600 15px/1 var(--f-mono);color:var(--ink)}
+.cc-vote:hover:not(:disabled){border-color:var(--cc-gold-line);color:var(--cc-gold)}
+.cc-vote.on{border-color:var(--cc-gold);background:var(--cc-gold-soft);color:var(--cc-gold)}
+.cc-vote.on b{color:var(--cc-gold)}
+.cc-vote:disabled{cursor:default;opacity:.75}
+.cc-vote.big{flex-direction:row;min-height:40px;gap:8px;padding:6px 14px}
+.cc-vote.big span{font-weight:600;font-size:14px}
+.cc-vbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:10px 0 16px}
+.cc-topq{margin:0 0 22px;padding:12px 16px;border:1px solid var(--rule);border-radius:4px;background:var(--sheet-2)}
+.cc-topl{margin:0 0 6px;padding-left:22px}
+.cc-topl li{margin:4px 0}
+.cc-topl a{display:flex;flex-direction:column;color:inherit;text-decoration:none}
+.cc-topl a:hover b{text-decoration:underline}
+.cc-topl span{font-size:12.5px;color:var(--ink-3)}
+/* RESPONSUM OFFICIALE */
+.cc-resp{margin:0 0 18px;padding:16px 18px;border:1px solid var(--cc-gold-line);border-left:4px solid var(--cc-gold);border-radius:4px;background:var(--cc-gold-soft)}
+.cc-resp.cc-resp-dec{border-left-color:var(--down)}
+.cc-resp-hd{display:flex;gap:12px;align-items:center;margin:0 0 10px}
+.cc-resp-hd .cc-seal{width:46px;height:46px}
+.cc-resp-k{margin:0;font:700 14px/1.3 var(--f-roman);letter-spacing:.2em;text-transform:uppercase;color:var(--cc-gold)}
+.cc-resp-s{margin:2px 0 0;font-size:14px;color:var(--ink-2)}
+.cc-resp-x{font-size:15.5px}
+.cc-resp-by{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:12px 0 0;font-size:13.5px;color:var(--ink-2)}
+.cc-resp-by b{color:var(--ink)}
+.cc-clar{list-style:none;margin:14px 0 0;padding:0}
+.cc-clar li{margin:8px 0 0;padding:8px 12px;border-left:2px solid var(--cc-gold-line);background:var(--sheet)}
+.cc-resp-l{margin:10px 0 0}
+.cc-resp-wait{margin:0 0 16px;padding:10px 12px;border:1px dashed var(--rule-2);border-radius:4px;color:var(--ink-2);font-size:14px}
+.cc-resp-wait.cc-qs-consider{border-color:var(--accent);color:var(--accent)}
+.cc-adm{margin:0 0 18px;padding:10px 14px;border:1px solid var(--stamp);border-radius:4px;background:var(--stamp-soft)}
+.cc-adm summary{cursor:pointer;font:600 12px/1.4 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--stamp)}
+.cc-adm .rmb-form{margin-top:10px;background:var(--sheet)}
+.cc-closed-n{margin:14px 0}
+/* the archive */
+.cc-arc-l{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.cc-arc-c a{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--rule);border-radius:4px;background:var(--sheet);color:inherit;text-decoration:none}
+.cc-arc-c a:hover{border-color:var(--cc-gold-line)}
+.cc-arc-seal{width:48px;height:48px}
+.cc-arc-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cc-arc-t b{font-family:var(--f-roman);letter-spacing:.04em}
+.cc-arc-t i{font-family:var(--f-display);color:var(--ink-2)}
+.cc-arc-nums{font-size:13px;color:var(--ink-2)}
+.cc-arc-ce{font:italic 400 14px/1.4 var(--f-display);color:var(--ink-2)}
+.cc-arc-find{margin:0 0 12px;max-width:480px}
+/* the menu: AMA OPEN in gold while a session is open, SOON once one is announced */
+.badge.cc-live,.badge.cc-soon{min-width:0;height:20px;padding:0 7px;border-radius:3px;font:700 9.5px/1 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.badge.cc-live{background:var(--cc-gold);color:var(--sheet)}
+.badge.cc-soon{background:var(--cc-gold-soft);color:var(--cc-gold);box-shadow:inset 0 0 0 1px var(--cc-gold-line)}
+.nav-btn:has(.cc-live):not(.on),.more-b:has(.cc-live):not(.on){box-shadow:inset 3px 0 0 var(--cc-gold);background:linear-gradient(90deg,var(--cc-gold-soft),transparent)}
+.nav-btn:has(.cc-live) .nav-ic,.more-b:has(.cc-live) .nav-ic{color:var(--cc-gold)}
+/* the bell */
+.nt-item.cc-nt .nt{border-left:3px solid var(--cc-gold);background:linear-gradient(90deg,var(--cc-gold-soft),transparent 80%)}
+.cc-nt-k{display:inline-flex;align-items:center;gap:6px;color:var(--cc-gold);font-weight:700}
+.cc-nt-k .cc-seal{width:20px;height:20px}
+.cc-nt-cta{display:block;margin-top:4px;font-weight:600;font-size:13px;color:var(--cc-gold)}
+/* the Community Board's own section for it */
+.cc-cbcard{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:0 0 20px;padding:12px 16px;border:1px solid var(--cc-gold-line);border-radius:4px;background:var(--sheet);box-shadow:inset 3px 0 0 var(--cc-gold-line)}
+.cc-cbcard.live{background:linear-gradient(90deg,var(--cc-gold-soft),var(--sheet) 70%);box-shadow:inset 3px 0 0 var(--cc-gold)}
+.cc-cb-seal{width:46px;height:46px}
+.cc-cb-t{flex:1 1 260px;min-width:0}
+.cc-cb-t .cc-proc-n{color:var(--ink);font-size:15px}
+.cc-cb-t i{font-family:var(--f-display);color:var(--ink-2)}
+/* the admin page */
+.cca-pick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 14px}
+.cca-acts{flex-wrap:wrap;align-items:flex-end;gap:8px}
+.cca-ext{display:inline-flex;flex-direction:column;gap:2px}
+.cca-ext .input{width:110px}
+.cca-prev-g{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;margin-top:12px}
+.cca-chat{list-style:none;margin:0;padding:10px;background:var(--sheet-2);border-radius:4px}
+.cca-bell.notif-pop{position:static;width:auto;max-width:none;box-shadow:none}
+.cca-navprev .nav-btn{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--rule);border-radius:4px}
+.cca-navprev .nav-btn svg{width:20px;height:20px}
+.cca-wait{margin:6px 0 0;padding-left:22px}
+.cca-wait li{margin:4px 0}
+@media (max-width:640px){
+  .cc-nums{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cc-sess{padding:14px}
+  .cc-sess-hd .cc-seal{width:52px;height:52px}
+  .cc-proc{padding:12px}
+  .cc-proc-hd{gap:10px}
+  .cc-row{gap:10px}
+  .cc-vote{min-width:44px}
+  .cca-prev-g{grid-template-columns:minmax(0,1fr)}
+}
 </style>
 
 <div id="app"></div>
@@ -65984,7 +66161,7 @@ function admShell(v,body){
         ${(!S.isOwner||modPreview())?group('Moderation',tab('admin-reports','Reports',ADM.d&&ADM.d.reports&&ADM.d.reports.length)+tab('admin-chat','Region chats')+tab('admin-ambnotes','Ambassadors&rsquo; notes',abnWaiting())+tab('admin-council','World Assembly Council')):`${group('World',tab('admin','Overview')+tab('admin-stats','Statistics')+tab('admin-shop','Shop statistics')+tab('admin-letters','Letter statistics')+tab('admin-survey','Player survey')+tab('admin-feed','Live feed')+tab('admin-players','Player search')+tab('admin-online','Online players',ADMX.online&&ADMX.online.players.length)+tab('admin-alliances','Alliances')+tab('admin-watch','Watchlist &amp; alerts',AW.unseen)+tab('admin-regions','Region control'))}
         ${group('Moderation',tab('admin-reports','Reports',ADM.d&&ADM.d.reports&&ADM.d.reports.length)+tab('admin-chat','Region chats')+tab('admin-sus','Suspicious',AUDIT.size)+tab('admin-hidden','Hidden nations')+tab('admin-bans','Banned players'))}
         ${group('Support',tab('admin-inbox','Inbox',admiNeeds(ADMH.d))+tab('admin-help','Help queries',n)+tab('admin-bugs','Bug reports',BGA.n)+tab('admin-ambnotes','Ambassadors&rsquo; notes',abnWaiting())+tab('admin-gone','Recently dissolved')+tab('admin-fading','Fading nations'))}
-        ${group('Game content',tab('admin-edicts','All edicts')+tab('admin-news','Development news')+tab('admin-board','Community boards')+tab('admin-flagc','Flag competition',window.fcaRep||0)+tab('admin-council','World Assembly Council',wcaWaiting())+tab('admin-notes','Banknote design guide')+tab('admin-balance','Balance'))}
+        ${group('Game content',tab('admin-edicts','All edicts')+tab('admin-news','Development news')+tab('admin-board','Community boards')+tab('admin-colloquium','Colloquium Conditorum',typeof ccaWaiting==='function'?ccaWaiting():0)+tab('admin-flagc','Flag competition',window.fcaRep||0)+tab('admin-council','World Assembly Council',wcaWaiting())+tab('admin-notes','Banknote design guide')+tab('admin-balance','Balance'))}
         ${group('Operations',tab('admin-health','Save health')+tab('admin-audit','Admin audit log'))}`}
       </nav>
       ${admTzPicker()}
@@ -73183,7 +73360,7 @@ function cbOpenTopic(reg,id){
   const seen=cbSeenAll()[id],w=CB.watch&&CB.watch.get(id);
   const T=CB.topic={reg,id,p:null,err:'',off:[],since:Math.max(seen?Number(seen[1])||0:0,w?w.s||0:0),jumped:false},R=CB.reps={list:null,err:''};
   CB.rq=null;CB.rxPick='';CB.rx=cbDraftReply(id);
-  const up=()=>{if(S.view==='community')quietRender();};
+  const up=()=>{if(S.view==='community'||S.view==='colloquium')quietRender();};
   T.off=[S.db.doc('cb/'+reg+'/posts/'+id).onSnapshot(s=>{T.p=s.exists?cbPost(id,s.data()):null;T.err=s.exists?'':'This topic is no longer here. It may have been deleted or moved.';if(T.p){cbPresence([T.p]);cbUserWant([T.p.a]);cbMarkRead(T);}up();},()=>{T.err='The topic could not be loaded.';up();}),
     S.db.collection('cb/'+reg+'/posts/'+id+'/posts').orderBy('t','asc').limit(500).onSnapshot(qs=>{const first=R.list==null;R.list=qs.docs.map(d=>cbPost(d.id,d.data())).filter(Boolean);cbPresence(R.list);cbUserWant(R.list.map(x=>x.a));up();if(first)cbJumpNew(T);},()=>{R.err='The replies could not be loaded.';up();})];
   try{history.replaceState(null,'','#community/'+reg+'/'+id);}catch(e){}
@@ -73496,7 +73673,7 @@ function cbNews(p){
 /* the topic open on the page is being read: this device remembers how far, and the player's copy, if it had news, is
    marked read */
 function cbMarkRead(T){
-  if(!T||!T.p||!S.uid||S.view!=='community'||CB.topic!==T)return;
+  if(!T||!T.p||!S.uid||(S.view!=='community'&&S.view!=='colloquium')||CB.topic!==T)return;
   const m=cbSeenAll(),now=Date.now(),was=m[T.id];
   if(!was||was[0]!==(T.p.rc||0)){m[T.id]=[T.p.rc||0,now];cbSeenKeep();}
   const w=CB.watch&&CB.watch.get(T.id);
@@ -121433,6 +121610,674 @@ function ptyMuHTML(x){
 /* idea 23: a name of your own for all seven */
 achDef('gov','gov-parties','p','Name Them All','Give all seven of your parties names of your own.',PTY_KEYS.length,x=>Array.isArray(x.n&&x.n.ptyE)?x.n.ptyE.filter(k=>PTY_KEYS.includes(k)).length:0);
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.PTY=()=>({PTY_KEYS,PTY_ALL,PTY_SETS,PTY_COLS,PTY_UI,ptyName,ptyDefault,ptyShort,ptyLeader,ptyCol,ptyFill,ptyProblem,ptyNextAt,ptyRename,ptyRbPick,ptyGovOpp,ptyFillText,ptySave,ptyStyleUse,ptyResetAll});}catch(e){}
+
+/* ═════════ Colloquium Conditorum: the developer's AMA (30 November 2026) ═════════
+   A recurring Ask Me Anything in which every ruler, whatever their wealth, rank or purse, puts questions to the
+   creator of Edictum (functions/colloquium.js, docs/colloquium.md). Its own page under News and people: #colloquium
+   (the current session), #colloquium/<n> (a session), #colloquium/<n>/<question> (a question's thread) and
+   #colloquium/<n>/<question>/response (its official response), #colloquium/archive. In the menu it is marked AMA OPEN
+   while a session is open, SOON once one is announced, and with a dot for official responses published since the
+   player last looked.
+   Its questions are the Community Board's board cb/colloquium, so a question's thread is the board's own topic
+   machinery (cbOpenTopic, cbArticle, the reply form, follows, reactions, reports, staff controls) drawn on this page,
+   with the support (votes) and the developer's RESPONSUM OFFICIALE beside it.
+   The whole world hears of each step of a session twice: a proclamation from the SYSTEM in every region's chat, the
+   world chat and the French chat (written by the server under the event's id; drawn here as a card in the reader's own
+   time zone), and a notice pinned in the bell from colloquiumMeta/now, which every game listens to, until the player has
+   read it (their nation's ccs). Nothing is written per player for that. Answers to a player's own question come to
+   their bell as notices (mentions/, k cca and ccc), under their own switch in Settings › Notifications. */
+const CC_ID=/^[A-Za-z0-9]{20}$/,CC_Q_MAX=10,CC_TITLE=120,CC_TEXT=4000,CC_ANS=8000,CC_CLAR=2000,CC_CLARS=10,CC_INTRO=6000,CC_CE=4000;
+const CC_HOUR=3600e3,CC_REMIND=24*CC_HOUR,CC_REMIND_MIN=36*CC_HOUR,CC_DUR=72*CC_HOUR;
+const CC_ST={draft:['Draft','Draft'],ann:['Nuntiatum','Announced'],open:['Apertum','Open'],closed:['Conclusum','Concluded'],arch:['Archivum','Archived']};
+const CC_QS={await:'Awaiting response',answered:'Answered',consider:'Under consideration',declined:'Declined'};
+const CC_SORTS=[['top','Most supported'],['new','Newest'],['old','Oldest'],['open','Unanswered'],['done','Answered']];
+const CC={now:null,nowOn:false,admOn:false,adm:null,list:null,listBusy:false,listAt:0,listErr:'',qs:{},mine:{},vb:{},sel:0,q:'',resp:false,arcJump:false,
+  sort:'top',find:'',arcFind:'',arcAll:null,arcBusy:false,form:false,f:{ti:'',x:''},busy:'',an:{},cf:{},nudged:{},introOpen:{},tracked:null,stat:{}};
+const ccNum=v=>Number.isInteger(v)&&v>0&&v<10000?v:typeof v==='string'&&/^[1-9]\d{0,3}$/.test(v)?+v:0;
+const ccMs=v=>Number.isFinite(+v)?+v:0;
+/* a session as the page uses it (colloquium/<n>), or the brief every game listens to (colloquiumMeta/now) */
+function ccSess(d){
+  if(!d||!ccNum(d.n))return null;const ev={};
+  if(d.ev&&typeof d.ev==='object')for(const [k,e] of Object.entries(d.ev))if(e&&typeof e==='object'&&/^(ann|open|remind|close|ext\d{1,2})$/.test(k))ev[k]={t:ccMs(e.t),id:String(e.id||'').slice(0,20),op:ccMs(e.op),cl:ccMs(e.cl),ok:e.ok===true,w:ccMs(e.w),d:ccMs(e.d)};
+  return {n:ccNum(d.n),st:['draft','ann','open','closed','arch'].includes(d.st)?d.st:'draft',pub:d.pub===true,ti:String(d.ti||'').slice(0,CC_TITLE),intro:String(d.intro||'').slice(0,CC_INTRO),th:String(d.th||'').slice(0,CC_TITLE),
+    op:ccMs(d.op),cl:ccMs(d.cl),dur:ccMs(d.dur)||CC_DUR,q:ccMs(d.q),a:ccMs(d.a),r:ccMs(d.r),v:ccMs(d.v),p:ccMs(d.p),la:ccMs(d.la),lq:ccMs(d.lq),ce:String(d.ce||'').slice(0,CC_CE),ev,ex:ccMs(d.ex),
+    oa:ccMs(d.oa),ca:ccMs(d.ca),aa:ccMs(d.aa),t:ccMs(d.t)};
+}
+function ccBriefOf(d){
+  const s=ccSess(d);if(!s)return null;
+  const e=d.ev&&typeof d.ev==='object'&&typeof d.ev.k==='string'&&/^(ann|open|remind|close|ext\d{1,2})$/.test(d.ev.k)?{k:d.ev.k,id:String(d.ev.id||'').slice(0,20),t:ccMs(d.ev.t)}:null;
+  return {...s,last:e,ut:ccMs(d.ut)};
+}
+/* where a session stands, from its status and times, as the server works it out (functions/colloquium.js ccPhase) */
+function ccPhase(s,now){
+  now=now||Date.now();const st=s&&s.st;
+  if(!st||st==='draft')return 'draft';if(st==='arch'||st==='closed')return st;
+  if(st==='ann'&&now<s.op)return 'ann';return now<s.cl?'open':'closed';
+}
+const ccRemindAt=s=>s&&s.cl-s.op>=CC_REMIND_MIN?s.cl-CC_REMIND:0;
+const ccName=n=>'Colloquium Conditorum '+roman(n);
+const CC_ORD=['','first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth','eleventh','twelfth'];
+const ccOrd=n=>CC_ORD[n]||(n+(n%10===1&&n%100!==11?'st':n%10===2&&n%100!==12?'nd':n%10===3&&n%100!==13?'rd':'th'));
+/* a moment in the reader's own time zone, and a span in words */
+function ccWhen(t){if(!t)return '';try{return new Date(t).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+', '+fmtTime(t);}catch(e){return fmtDate(t)+', '+fmtTime(t);}}
+function ccShort(t){if(!t)return '';try{return new Date(t).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+', '+fmtTime(t);}catch(e){return fmtDate(t);}}
+function ccIn(ms){
+  ms=Math.max(0,ms);const m=Math.floor(ms/60e3),h=Math.floor(m/60),d=Math.floor(h/24),pl=(v,w)=>v+' '+w+(v===1?'':'s');
+  if(d>=1)return pl(d,'day')+(h%24?' '+pl(h%24,'hour'):'');if(h>=1)return pl(h,'hour')+(m%60?' '+pl(m%60,'minute'):'');return m<1?'less than a minute':pl(m,'minute');
+}
+const ccTz=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'';}catch(e){return '';}};
+
+/* ── the seal: a laurel wreath in gold around the session's numeral ── */
+function ccLaurel(cx,cy,r,col){
+  let o='';
+  for(const side of [-1,1])for(let i=0;i<8;i++){
+    const th=(22+i*19)*Math.PI/180,x=cx+side*r*Math.sin(th),y=cy+r*Math.cos(th),ang=Math.atan2(-Math.sin(th),side*Math.cos(th))*180/Math.PI,off=i%2?1.6:-1.6;
+    const ox=x+side*Math.sin(th)*off*.6,oy=y+Math.cos(th)*off*.6;
+    o+=`<ellipse cx="${ox.toFixed(2)}" cy="${oy.toFixed(2)}" rx="${(r*.2).toFixed(2)}" ry="${(r*.085).toFixed(2)}" transform="rotate(${(ang+(i%2?28:-28)*side).toFixed(1)} ${ox.toFixed(2)} ${oy.toFixed(2)})" fill="${col}"/>`;}
+  return o+`<path d="M${cx-r*Math.sin(22*Math.PI/180)} ${cy+r*Math.cos(22*Math.PI/180)}A${r} ${r} 0 0 1 ${cx-r*Math.sin(155*Math.PI/180)} ${cy+r*Math.cos(155*Math.PI/180)}M${cx+r*Math.sin(22*Math.PI/180)} ${cy+r*Math.cos(22*Math.PI/180)}A${r} ${r} 0 0 0 ${cx+r*Math.sin(155*Math.PI/180)} ${cy+r*Math.cos(155*Math.PI/180)}" fill="none" stroke="${col}" stroke-width="${(r*.045).toFixed(2)}" stroke-linecap="round"/>`;
+}
+function ccSeal(n,cls){
+  const num=n?roman(n):'',fs=num.length>4?11:num.length>2?14:18;
+  return `<svg class="cc-seal${cls?' '+cls:''}" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="30" class="cc-seal-bg"/><circle cx="32" cy="32" r="27.5" fill="none" class="cc-seal-ring"/>${ccLaurel(32,33,21,'currentColor')}${num?`<text x="32" y="${33+fs*.36}" text-anchor="middle" class="cc-seal-n" font-size="${fs}">${num}</text>`:'<path d="M27.5 27.5a4.5 4.5 0 0 1 8.8 1.2c0 3-4.3 3.4-4.3 6.3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="32" cy="40" r="1.6" fill="currentColor"/>'}</svg>`;
+}
+
+/* ── the proclamation: one card for every event of a session (the chat, the bell's preview, the admin's preview) ──
+   k: ann, open, remind, close, ext…; I: {n, op, cl, ti}; o: {from: chat | page | preview, t: the event's time} */
+function ccProcWords(k,I){
+  const N=roman(I.n);
+  if(k==='ann')return {h:'Praeconium Publicum',s:'Forum Mox Aperietur',p:['The Chancery announces that the Forum shall soon open its doors.','All rulers are invited to prepare their questions for the forthcoming dialogue with the creator of Edictum.',`The proceedings shall commence on ${ccWhen(I.op)}.`],w:'',b:'View the Colloquium',bl:''};
+  if(k==='open')return {h:'Praeconium Publicum',s:'Forum Apertum',p:['Hear ye, rulers of Edictum.',`By proclamation of the Chancery, the ${I.n===1?'first Colloquium Conditorum':ccOrd(I.n)+' Colloquium Conditorum'} is hereby opened.`,'All sovereigns, regardless of wealth, rank, allegiance or standing, are invited to present their questions before the creator of our world.','Let questions be raised, ideas exchanged and the future of Edictum discussed.','The floor belongs to the people.'],w:`The Forum remains open until ${ccWhen(I.cl)}.`,b:'Enter the Forum',bl:'In Forum'};
+  if(k==='remind')return {h:'Ultima Vocatio',s:'The Final Call',p:['The proceedings of the Colloquium Conditorum draw towards their conclusion.','Rulers who have yet to present their questions are invited to do so before the Forum closes.'],w:`The Forum closes on ${ccWhen(I.cl)}.`,b:'Submit a Question',bl:''};
+  if(k==='close')return {h:'Colloquium Conclusum',s:'The Forum has closed',p:['The Forum has closed its doors.','The Chancery extends its gratitude to all rulers who contributed their questions, thoughts and ambitions.','The proceedings shall remain available to all and preserved within the archives of Edictum.','Outstanding questions may still receive official responses.'],w:'',b:'Read the Proceedings',bl:''};
+  return {h:'Praeconium Publicum',s:'Tempus Prorogatum',p:[`By order of the Chancery, the proceedings of Colloquium Conditorum ${N} are extended.`,'Rulers have more time to present their questions and to join the discussion.'],w:`The Forum now remains open until ${ccWhen(I.cl)}.`,b:'Enter the Forum',bl:'In Forum'};
+}
+function ccProcHTML(k,I,o){
+  o=o||{};const W=ccProcWords(k,I),N=roman(I.n),from=o.from||'page',t=o.t||0;
+  const tag=from==='chat'?'div':'article',href=`#colloquium/${I.n}`;
+  return `<${tag} class="cc-proc cc-k-${esc(k.replace(/\d+$/,''))}${from==='chat'?' cc-proc-chat':''}" role="${from==='chat'?'group':'article'}" aria-label="${esc(`Proclamation from the system: ${W.h}, Colloquium Conditorum ${N}`)}">
+    <p class="cc-proc-top"><span class="cc-sys">SYSTEM</span><span class="cc-proc-by">The Chancery of Edictum</span>${t?`<time datetime="${new Date(t).toISOString()}">${esc(ccShort(t))}</time>`:''}</p>
+    <div class="cc-proc-hd">${ccSeal(I.n,'cc-proc-seal')}<div><p class="cc-proc-h">${esc(W.h)}</p><p class="cc-proc-n">Colloquium Conditorum · ${N}</p><p class="cc-proc-s" lang="${W.s==='The Final Call'||W.s==='The Forum has closed'?'en':'la'}">${esc(W.s)}</p></div></div>
+    <div class="cc-proc-x">${W.p.map(x=>`<p>${esc(x)}</p>`).join('')}</div>
+    ${W.w?`<p class="cc-proc-w"><b>${esc(W.w)}</b>${from!=='preview'?` <span class="cc-tz">Your time${ccTz()?', '+esc(ccTz().replace(/_/g,' ')):''}</span>`:''}</p>`:''}
+    <p class="cc-proc-act"><a class="btn small cc-proc-b" href="${href}" data-act="cc-go" data-n="${I.n}" data-from="${esc(from)}" data-k="${esc(k)}">${esc(W.b)}${W.bl?` <span class="cc-proc-la" lang="la">— ${esc(W.bl)}</span>`:''}</a></p>
+  </${tag}>`;
+}
+
+/* ── listening: colloquiumMeta/now for everyone; every session for an admin ── */
+function ccListen(){
+  if(!S.db)return;
+  if(!CC.nowOn){CC.nowOn=true;
+    try{S.db.doc('colloquiumMeta/now').onSnapshot(s=>{
+      const was=CC.now;CC.now=s.exists?ccBriefOf(s.data()||{}):null;
+      if(CC.now&&(!was||was.ut!==CC.now.ut||was.n!==CC.now.n)){CC.listAt=0;if(S.view==='colloquium'){ccLoadList(true);}}
+      ccNudgeLater();
+      if(!was||!CC.now||was.st!==CC.now.st||was.cl!==CC.now.cl||was.op!==CC.now.op||was.la!==CC.now.la||(was.last&&was.last.id)!==(CC.now.last&&CC.now.last.id))quietRender();
+    },()=>{CC.nowOn=false;});}catch(e){CC.nowOn=false;}}
+  if(S.isOwner&&!CC.admOn&&!OBS){CC.admOn=true;
+    try{S.db.collection('colloquium').orderBy('n','desc').limit(60).onSnapshot(qs=>{CC.adm=qs.docs.map(d=>ccSess(d.data()||{})).filter(Boolean);if(S.view==='admin-colloquium'||S.view==='colloquium')quietRender();else refreshBell(Date.now());},()=>{CC.admOn=false;});}catch(e){CC.admOn=false;}}
+}
+/* a session's time passed and the schedule has not caught up yet: one game asks the server to move it on (it decides
+   by its own clock; asking twice does nothing). Spread over a minute so not every open game asks at once */
+function ccNudgeLater(){
+  const s=CC.now;if(!s||!S.db||OBS||S.mode!=='world')return;const now=Date.now();
+  const due=(s.st==='ann'&&now>=s.op)||(s.st==='open'&&now>=s.cl);if(!due)return;
+  const key=s.n+':'+s.st;if(CC.nudged[key]&&now-CC.nudged[key]<120e3)return;CC.nudged[key]=now;
+  setTimeout(()=>{const c=CC.now;if(!c||c.n!==s.n||c.st!==s.st)return;cbCall({op:'ccNudge',n:s.n}).catch(()=>{});},5e3+Math.random()*55e3);
+}
+setInterval(()=>{try{ccNudgeLater();if(S.view==='colloquium')ccCountdowns();}catch(e){}},30e3);
+/* a reading, an impression or a visit, counted by the server once a player a session (colloquiumStat, staff only) */
+function ccTrack(n,k){
+  n=ccNum(n);if(!n||!S.db||!S.uid||OBS||PV||S.mode!=='world'||!['rd','imp','chat','bell','nav'].includes(k))return;
+  const key='edictum.ccTrack.'+S.uid;
+  if(!CC.tracked){CC.tracked=new Set();try{const a=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(a))a.slice(-200).forEach(x=>CC.tracked.add(String(x)));}catch(e){}}
+  const id=n+':'+k;if(CC.tracked.has(id))return;CC.tracked.add(id);
+  try{localStorage.setItem(key,JSON.stringify([...CC.tracked].slice(-200)));}catch(e){}
+  cbCall({op:'ccSeen',n,k}).catch(()=>{CC.tracked.delete(id);});
+}
+
+/* ── reading ── */
+function ccLoadList(force){
+  if(!S.db||CC.listBusy)return;if(!force&&CC.list&&Date.now()-CC.listAt<60e3)return;
+  CC.listBusy=true;
+  S.db.collection('colloquium').where('pub','==',true).get().then(qs=>{
+    CC.list=qs.docs.map(d=>ccSess(d.data()||{})).filter(Boolean).sort((a,b)=>b.n-a.n);CC.listErr='';CC.listAt=Date.now();
+  },()=>{CC.listErr='The Colloquium could not be loaded. It tries again in a moment.';CC.listAt=Date.now()-50e3;}).finally(()=>{CC.listBusy=false;if(S.view==='colloquium')quietRender();});
+}
+/* a session's questions: live while it is open and on screen, read once otherwise */
+function ccQLoad(n,live){
+  const Q=CC.qs[n];if(Q&&(Q.off||!live&&Q.list&&Date.now()-Q.at<120e3)||!S.db)return;
+  const Z=CC.qs[n]=Q||{list:null,err:'',off:null,at:0};
+  /* the session's own counts (participants) follow the questions, read again at most every 20 seconds */
+  const set=qs=>{Z.list=qs.docs.map(d=>cbPost(d.id,d.data())).filter(Boolean);Z.err='';Z.at=Date.now();if(live)ccListSoon();if(S.view==='colloquium'||S.view==='admin-colloquium')quietRender();};
+  const fail=()=>{Z.err='The questions could not be loaded.';Z.off=null;if(S.view==='colloquium')quietRender();};
+  const q=S.db.collection('cb/colloquium/posts').where('cs','==',n).limit(500);
+  if(live)Z.off=q.onSnapshot(set,fail);else q.get().then(set,fail);
+}
+/* the sessions read again 20 seconds after the last reading at the earliest, once for any number of changes meanwhile */
+function ccListSoon(){if(CC.listT)return;CC.listT=setTimeout(()=>{CC.listT=0;if(S.view==='colloquium'||S.view==='admin-colloquium')ccLoadList(true);},Math.max(0,CC.listAt+20e3-Date.now()));}
+function ccQDrop(){for(const Z of Object.values(CC.qs))if(Z.off){try{Z.off();}catch(e){}Z.off=null;Z.at=0;}}
+/* the player's own votes in a session (ccVotes/<question>~<uid>, which only they read) */
+function ccMineLoad(n){
+  if(!S.db||!S.uid||CC.mine[n])return;CC.mine[n]=new Set();CC.mine[n].busy=true;
+  S.db.collection('ccVotes').where('u','==',S.uid).where('cs','==',n).get().then(qs=>{const s=new Set(qs.docs.map(d=>String((d.data()||{}).q||'')));CC.mine[n]=s;if(S.view==='colloquium')quietRender();},()=>{CC.mine[n].busy=false;});
+}
+/* the session the page shows: the one asked for, else the newest public one */
+function ccCurN(){return CC.now?CC.now.n:CC.list&&CC.list[0]?CC.list[0].n:0;}
+function ccSessOf(n){if(!n)return null;const L=(CC.list||[]).find(s=>s.n===n)||(S.isOwner&&CC.adm||[]).find(s=>s.n===n);if(L){if(CC.now&&CC.now.n===n)return {...L,st:CC.now.st,op:CC.now.op,cl:CC.now.cl,la:Math.max(L.la,CC.now.la),ti:CC.now.ti||L.ti,th:CC.now.th};return L;}return CC.now&&CC.now.n===n?CC.now:null;}
+/* a question carries its session, votes, status and official response beside a topic's fields */
+cbPost=(f=>function(id,d){const p=f.apply(this,arguments);if(p&&d&&ccNum(d.cs)){
+  const an=d.an&&typeof d.an==='object'&&typeof d.an.x==='string'?{x:d.an.x.slice(0,CC_ANS),t:ccMs(d.an.t),nm:String(d.an.nm||'Edictum team').slice(0,80),rl:String(d.an.rl||'').slice(0,60),ed:ccMs(d.an.ed),
+    c:Array.isArray(d.an.c)?d.an.c.filter(c=>c&&typeof c.x==='string').slice(0,CC_CLARS).map(c=>({x:c.x.slice(0,CC_CLAR),t:ccMs(c.t)})):[]}:null;
+  Object.assign(p,{cs:ccNum(d.cs),vc:Math.max(0,ccMs(d.vc)),qs:CC_QS[d.qs]?d.qs:'await',an});}return p;})(cbPost);
+/* the Colloquium is a board a player may open a thread of, wherever they live */
+cbBoardOk=(f=>function(reg){return reg==='colloquium'||f.apply(this,arguments);})(cbBoardOk);
+cbPostAch=(f=>function(x,reg){if(reg==='colloquium')return;return f.apply(this,arguments);})(cbPostAch);
+CB_SAY.push('cc_closed','cc_silenced','cc_q_max','cc_own','cc_missing','cc_state','cc_time','cc_busy','cc_order','cc_title','cc_ext_max','cc_no_answer','cc_clar_max');
+
+/* ── the page ── */
+function ccHead(){
+  return `<header class="vh cc-vh"><p class="eyebrow">Official developer AMA</p><h1>Colloquium Conditorum</h1><p class="cc-sub"><i>An open dialogue between the rulers of Edictum and its creator.</i></p>
+    <p>Every ruler has a voice. The Colloquium Conditorum offers an opportunity to speak directly with the creator of Edictum, ask questions and discuss the future of our world.</p></header>`;
+}
+function ccView(){
+  const head=ccHead();
+  if(!S.db)return head+'<div class="info">The Colloquium needs a connection. It appears here when the game is connected.</div>';
+  ccListen();ccLoadList(false);
+  if(CC.q)return ccThreadView(head);
+  if(CB.topic&&CB.topic.reg==='colloquium')cbCloseTopic();
+  if(CC.list==null&&!CC.now)return head+(CC.listErr?`<p class="err">${esc(CC.listErr)}</p>`:'<p class="hint">Opening the Forum…</p>');
+  const n=CC.sel||ccCurN(),s=ccSessOf(n);
+  setTimeout(()=>{ccVisited(s);if(CC.arcJump){CC.arcJump=false;uxJump('#cc-arc-h');}},0);
+  if(!s)return head+`<section class="cc-sess cc-none">${ccSeal(0)}<div><p class="cc-proc-h">No session yet</p><p>The first Colloquium Conditorum has not been announced. When it is, every ruler hears of it here, in the bell and in every region’s chat.</p></div></section>`+ccArchive(0);
+  const ph=ccPhase(s),live=ph==='open'||ph==='ann';
+  ccQLoad(s.n,live);if(S.uid)ccMineLoad(s.n);
+  return head+(CC.sel&&CC.sel!==ccCurN()?`<p class="cb-back"><a href="#colloquium" data-act="cc-home">← The current Colloquium</a></p>`:'')+ccSessCard(s)+ccAskForm(s)+ccTop(s)+ccQuestions(s)+ccArchive(s.n);
+}
+/* reading the page: the proclamations so far are read (ccs, the pinned bell notice leaves), and the responses seen */
+function ccVisited(s){
+  const n=S.nation,c=CC.now;
+  if(c&&c.last&&n&&!n.npc&&!OBS&&S.mode==='world'&&c.last.t>(Number(n.ccs)||0)){const m=clone(n);m.ccs=c.last.t;commit(m);}
+  if(c)ccSeenLaSet(c.la);
+  if(s&&s.pub)ccTrack(s.n,'rd');
+}
+function ccSeenLa(){try{return +localStorage.getItem('edictum.ccLa.'+(S.uid||''))||0;}catch(e){return 0;}}
+function ccSeenLaSet(t){if(!t||t<=ccSeenLa())return;try{localStorage.setItem('edictum.ccLa.'+(S.uid||''),String(t));}catch(e){}}
+function ccCounts(s){
+  const Z=CC.qs[s.n],L=Z&&Z.list?Z.list.filter(p=>!p.hd):null;
+  return L?{q:L.length,a:L.filter(p=>p.qs==='answered').length,v:L.reduce((t,p)=>t+(p.vc||0),0),p:s.p}:{q:s.q,a:s.a,v:s.v,p:s.p};
+}
+function ccStatusChip(ph){const S2=CC_ST[ph]||CC_ST.draft;return `<span class="cc-st cc-st-${ph}">${S2[0]===S2[1]?esc(S2[1]):`<span lang="la">${S2[0]}</span> · ${S2[1]}`}</span>`;}
+function ccCountdown(s,ph){
+  const now=Date.now();
+  if(ph==='ann')return `Opens ${esc(ccWhen(s.op))} · <span class="cc-count" data-at="${s.op}">in ${esc(ccIn(s.op-now))}</span>`;
+  if(ph==='open')return `Open until ${esc(ccWhen(s.cl))} · <span class="cc-count" data-at="${s.cl}">closes in ${esc(ccIn(s.cl-now))}</span>`;
+  if(ph==='closed'||ph==='arch')return `Held ${esc(fmtDate(s.op))} to ${esc(fmtDate(s.cl))}`;
+  return 'Being prepared';
+}
+function ccCountdowns(){const now=Date.now();document.querySelectorAll('.cc-count[data-at]').forEach(el=>{const t=+el.dataset.at,txt=t>now?(el.textContent.startsWith('closes')?'closes in ':'in ')+ccIn(t-now):'now';if(el.textContent!==txt)el.textContent=txt;});}
+function ccSessCard(s){
+  const ph=ccPhase(s),C=ccCounts(s),open=ph==='open',intro=s.intro&&s.intro.trim(),io=CC.introOpen[s.n]!==undefined?CC.introOpen[s.n]:(ph==='ann'||ph==='open');
+  const act=open?(S.mode==='world'&&S.nation&&!OBS?`<button type="button" class="btn cc-ask-b" data-act="cc-ask" data-n="${s.n}">Submit a Question</button>`:'<span class="hint">Found a nation, or reconnect, to submit a question.</span>')
+    :ph==='ann'?'<span class="hint">Prepare your questions: the Forum opens at the time above.</span>':'<span class="hint">The Forum has closed. The proceedings stay here to read, and outstanding questions may still receive official responses.</span>';
+  return `<section class="cc-sess cc-ph-${ph}" aria-labelledby="cc-s-h">
+    <div class="cc-sess-hd">${ccSeal(s.n)}<div class="cc-sess-t"><p class="cc-proc-n" id="cc-s-h">Colloquium Conditorum · ${roman(s.n)}</p>${s.ti?`<p class="cc-sess-ti"><i>${esc(s.ti)}</i></p>`:''}<p>${ccStatusChip(ph)}${s.th?` <span class="cc-theme">Theme: ${esc(s.th)}</span>`:''}</p></div></div>
+    <p class="cc-when">${ccCountdown(s,ph)}</p>
+    <dl class="cc-nums"><div><dt>Questions</dt><dd>${fmt0(C.q)}</dd></div><div><dt>Official answers</dt><dd>${fmt0(C.a)}</dd></div><div><dt>Participants</dt><dd>${fmt0(C.p)}</dd></div><div><dt>Support given</dt><dd>${fmt0(C.v)}</dd></div></dl>
+    <div class="cc-sess-act">${act}</div>
+    ${intro?`<details class="cc-intro"${io?' open':''} data-n="${s.n}"><summary>${ph==='closed'||ph==='arch'?'The opening address':'The Chancery’s address'}</summary><div class="post-x cb-x cc-intro-x">${cbText(s.intro,{})}</div></details>`:''}
+    ${s.ce&&(ph==='closed'||ph==='arch')?`<div class="cc-ce"><p class="lbl">The developer’s concluding statement</p><div class="post-x cb-x">${cbText(s.ce,{})}</div></div>`:''}
+  </section>`;
+}
+function ccAskForm(s){
+  if(!CC.form||ccPhase(s)!=='open'||!S.nation||OBS)return '';
+  const f=CC.f,mine=(CC.qs[s.n]&&CC.qs[s.n].list||[]).filter(p=>p.a===S.uid).length,left=Math.max(0,CC_Q_MAX-mine);
+  return `<form class="rmb-form cc-form" id="cc-f" data-n="${s.n}"><h2 class="h3">Submit a Question</h2>
+    <p class="hint">Ask about gameplay, development, balance, long-term plans, money, the servers, the community or what it is like to build Edictum alone: no subject is beyond discussion. Every ruler’s question counts the same. ${S.isOwner?'':`You may put ${left} more ${left===1?'question':'questions'} to this session.`}</p>
+    <label class="lbl" for="cc-f-ti">Your question, in a line</label><input class="input" id="cc-f-ti" maxlength="${CC_TITLE}" value="${esc(f.ti)}" placeholder="What would you like to ask?">
+    <label class="lbl" for="cc-f-x">More about it, as ${esc(fullName(S.nation))}</label>${ccTools('cc-f-x')}<textarea class="input" id="cc-f-x" rows="6" maxlength="${CC_TEXT}" placeholder="Give the context, or what you hope to hear…"${CB.pv['cc-f-x']?' hidden':''}>${esc(f.x)}</textarea>${cbPreview('cc-f-x',f.x)}
+    <div class="rmb-bar"><span class="cb-bar-l"><span class="hint" id="cc-f-c">${f.x.length} / ${CC_TEXT}</span>${cbPaceHint('new')}</span><span class="row"><button type="button" class="btn ghost" data-act="cc-ask-no">Cancel</button><button class="btn" type="submit"${CC.busy?' disabled':''}>${CC.busy==='ask'?'Submitting…':'Submit the question'}</button></span></div></form>`;
+}
+function ccQsChip(p){const k=p.qs||'await';return `<span class="cc-qs cc-qs-${k}">${esc(CC_QS[k])}</span>`;}
+function ccVoteBtn(s,p,where){
+  const ph=ccPhase(s),mine=CC.mine[s.n],on=!!(mine&&mine.has(p.id)),own=p.a===S.uid,busy=!!CC.vb[p.id];
+  const can=ph==='open'&&!own&&!!S.nation&&!OBS&&S.mode==='world'&&!p.hd,why=own?'Your own question':ph!=='open'?'Support is counted while the Forum is open':!S.nation?'Found a nation to support questions':'';
+  return `<button type="button" class="cc-vote${on?' on':''}${where==='big'?' big':''}" data-act="cc-vote" data-q="${p.id}" data-n="${s.n}" aria-pressed="${on}" ${can&&!busy?'':'disabled'} title="${esc(why||(on?'You support this question. Press again to take it back.':'Support this question'))}" aria-label="${esc(`${on?'You support this question':'Support this question'}, ${p.vc} ${p.vc===1?'ruler supports':'rulers support'} it`)}"><svg viewBox="0 0 12 10" aria-hidden="true"><path d="M6 1 11 9H1Z" fill="currentColor"/></svg><b>${fmt0(p.vc||0)}</b>${where==='big'?`<span>${on?'Supported':'Support'}</span>`:''}</button>`;
+}
+function ccRow(s,p){
+  if(p.hd&&!cbStaff())return '';
+  return `<li class="cc-row${p.pn?' pin':''}${p.hd?' hd':''}${p.an&&p.an.x?' ans':''}">${ccVoteBtn(s,p)}<a class="cc-row-m" href="#colloquium/${s.n}/${p.id}" data-act="cc-q" data-n="${s.n}" data-q="${p.id}">
+    <span class="cc-row-t">${p.pn?'<span class="chip cb-pin">Pinned</span> ':''}${p.hd?'<i>Hidden by staff</i>':esc(p.ti)}</span>${p.hd?'':`<span class="cc-row-x">${esc(cbExcerpt(p.x))}</span>`}
+    <span class="cc-row-s">${p.of?'':nwFlag(p.fl,p.nm)}<span class="cc-row-au">${esc(p.nm)}${p.fd?' · Founder':''}${p.st==='admin'?' · Edictum staff':p.st==='mod'?' · Moderator':''}</span>${ccQsChip(p)}${p.an&&p.an.x?'<span class="cc-row-r">Responsum officiale</span>':''}<span>${p.rc} ${p.rc===1?'reply':'replies'}</span><span>${esc(rel(p.t))}</span></span></a></li>`;
+}
+function ccSorted(L,sort){
+  const by={top:(a,b)=>b.vc-a.vc||a.t-b.t,new:(a,b)=>b.t-a.t,old:(a,b)=>a.t-b.t,open:(a,b)=>b.vc-a.vc||a.t-b.t,done:(a,b)=>(b.an&&b.an.t||0)-(a.an&&a.an.t||0)}[sort]||((a,b)=>b.vc-a.vc);
+  const keep=sort==='open'?L.filter(p=>p.qs!=='answered'&&p.qs!=='declined'):sort==='done'?L.filter(p=>p.qs==='answered'):L;
+  return keep.slice().sort((a,b)=>(b.pn?1:0)-(a.pn?1:0)||by(a,b));
+}
+const ccHit=(p,q)=>{const w=q.toLowerCase();return [p.ti,p.x,p.an&&p.an.x,...(p.an&&p.an.c||[]).map(c=>c.x)].some(t=>t&&String(t).toLowerCase().includes(w));};
+function ccTop(s){
+  const Z=CC.qs[s.n],L=Z&&Z.list?Z.list.filter(p=>!p.hd&&p.vc>0).sort((a,b)=>b.vc-a.vc||a.t-b.t).slice(0,3):[];
+  if(L.length<2)return '';
+  return `<section class="cc-topq" aria-labelledby="cc-top-h"><h2 class="h3" id="cc-top-h">Most supported</h2><ol class="cc-topl">${L.map(p=>`<li><a href="#colloquium/${s.n}/${p.id}" data-act="cc-q" data-n="${s.n}" data-q="${p.id}"><b>${esc(p.ti)}</b><span>${fmt0(p.vc)} ${p.vc===1?'ruler':'rulers'} · ${esc(CC_QS[p.qs])}</span></a></li>`).join('')}</ol>
+    <p class="hint">Support shows what many rulers want to know. The developer answers as they choose, not in this order.</p></section>`;
+}
+function ccQuestions(s){
+  const Z=CC.qs[s.n],ph=ccPhase(s);
+  const bar=`<div class="cc-bar"><div class="seg cc-sort" role="group" aria-label="Sort the questions">${CC_SORTS.map(([k,l])=>`<button type="button" class="seg-b${CC.sort===k?' on':''}" data-act="cc-sort" data-v="${k}" aria-pressed="${CC.sort===k}">${l}</button>`).join('')}</div>
+    <span class="cc-find"><label class="u-sr" for="cc-find">Search this session’s questions</label><input class="input" id="cc-find" type="search" placeholder="Search questions and answers" value="${esc(CC.find)}" autocomplete="off"></span></div>`;
+  let body;
+  if(Z&&Z.err)body=`<p class="err">${esc(Z.err)}</p>`;
+  else if(!Z||!Z.list)body='<p class="hint">Fetching the questions…</p>';
+  else{const L=ccSorted(Z.list.filter(p=>!p.hd||cbStaff()),CC.sort).filter(p=>!CC.find.trim()||ccHit(p,CC.find.trim()));
+    body=L.length?`<ul class="cc-rows">${L.map(p=>ccRow(s,p)).join('')}</ul>`:`<p class="hint">${CC.find.trim()?'No question matches that.':CC.sort==='done'?'No question has been answered yet.':CC.sort==='open'?'Every question has its answer.':ph==='open'?'No questions yet. Be the first to ask.':ph==='ann'?'Questions open with the Forum.':'No questions were put to this session.'}</p>`;}
+  return `<section class="section cc-qsec" aria-labelledby="cc-q-h"><h2 class="h2" id="cc-q-h">The questions</h2>${bar}${body}</section>`;
+}
+/* Archivum Colloquiorum: every concluded session, with search through all the questions and responses */
+function ccArchive(curN){
+  const past=(CC.list||[]).filter(s=>{const ph=ccPhase(s);return ph==='closed'||ph==='arch';});
+  const q=CC.arcFind.trim();let res='';
+  if(q){if(!CC.arcAll&&!CC.arcBusy)ccArcLoad();
+    const hits=CC.arcAll?CC.arcAll.filter(p=>!p.hd&&ccHit(p,q)).slice(0,60):null;
+    res=hits==null?'<p class="hint">Searching the proceedings…</p>':hits.length?`<ul class="cc-rows cc-arc-res">${hits.map(p=>{const s=(CC.list||[]).find(x=>x.n===p.cs)||{n:p.cs,op:0,cl:0,st:'closed'};return ccRow(s,p).replace('<span class="cc-row-s">',`<span class="cc-row-s"><span class="cc-row-n">${roman(p.cs)}</span>`);}).join('')}</ul>`:'<p class="hint">Nothing in the proceedings matches that.</p>';}
+  const cards=past.map(s=>{const ph=ccPhase(s);return `<li class="cc-arc-c"><a href="#colloquium/${s.n}" data-act="cc-sess" data-n="${s.n}">${ccSeal(s.n,'cc-arc-seal')}<span class="cc-arc-t"><b>Colloquium Conditorum ${roman(s.n)}</b>${s.ti?`<i>${esc(s.ti)}</i>`:''}<span class="hint">${esc(fmtDate(s.op))} to ${esc(fmtDate(s.cl))}${s.th?' · '+esc(s.th):''}</span>
+    <span class="cc-arc-nums">${fmt0(s.q)} ${s.q===1?'question':'questions'} · ${fmt0(s.a)} official ${s.a===1?'answer':'answers'} · ${fmt0(s.p)} ${s.p===1?'participant':'participants'} · ${CC_ST[ph][0]}</span>${s.ce?`<span class="cc-arc-ce">“${esc(cbExcerpt(s.ce))}”</span>`:''}</span></a></li>`;}).join('');
+  return `<section class="section cc-arc" aria-labelledby="cc-arc-h"><h2 class="h2" id="cc-arc-h" tabindex="-1"><span lang="la">Archivum Colloquiorum</span></h2><p class="cc-sub2">The Archive of Dialogues</p>
+    <p class="hint">Every concluded Colloquium stays here for good: a record of Edictum’s development, its decisions and its ambitions, in its rulers’ questions and its creator’s answers.</p>
+    <p class="cc-find cc-arc-find"><label class="lbl" for="cc-arc-find">Search the proceedings</label><input class="input" id="cc-arc-find" type="search" placeholder="Titles, questions and official responses" value="${esc(CC.arcFind)}" autocomplete="off"></p>
+    ${res}${q?'':past.length?`<ul class="cc-arc-l">${cards}</ul>`:'<p class="hint">No session has concluded yet. The first proceedings will be kept here.</p>'}</section>`;
+}
+function ccArcLoad(){
+  if(!S.db||CC.arcBusy)return;CC.arcBusy=true;
+  S.db.collection('cb/colloquium/posts').orderBy('t','desc').limit(1000).get().then(qs=>{CC.arcAll=qs.docs.map(d=>cbPost(d.id,d.data())).filter(p=>p&&p.cs);},()=>{CC.arcAll=[];}).finally(()=>{CC.arcBusy=false;setTimeout(()=>{CC.arcAll=null;},5*60e3);if(S.view==='colloquium')quietRender();});
+}
+
+/* ── a question's thread: the board's topic (CB.topic) on this page ── */
+function ccThreadView(head){
+  const T=CB.topic;
+  if(!T||T.id!==CC.q||T.reg!=='colloquium'){cbOpenTopic('colloquium',CC.q);ccHashSet();}
+  const T2=CB.topic;if(!T2)return head+'<p class="err">This question could not be opened.</p>';
+  const p=T2.p,n=p&&p.cs||CC.sel||ccCurN(),s=ccSessOf(n)||{n,st:'closed',op:0,cl:0,pub:true},ph=ccPhase(s);
+  if(p&&p.cs&&CC.sel!==p.cs){CC.sel=p.cs;ccHashSet();}
+  if(S.uid&&n)ccMineLoad(n);
+  const back=`<p class="cb-back"><a href="#colloquium/${n}" data-act="cc-sess" data-n="${n}">← Colloquium Conditorum ${roman(n)}</a> · ${ccStatusChip(ph)}</p>`;
+  if(T2.err)return head+back+`<p class="err">${esc(T2.err.replace('This topic','This question'))}</p>`;
+  if(!p)return head+back+'<p class="hint">Fetching the question…</p>';
+  if(p.hd&&!cbStaff())return head+back+'<div class="info">This question was hidden by Edictum staff.</div>';
+  if(CC.resp){CC.resp=false;setTimeout(()=>{const el=document.getElementById('cc-resp');if(el)uxJump('#cc-resp');},60);}
+  const reps=CB.reps,list=reps&&reps.list?reps.list.filter(x=>!x.hd||cbStaff()):null;
+  const art=cbArticle('colloquium',p).replace(/<span class="cb-tag t-[a-z]+">[^<]*<\/span>/,ccQsChip(p));
+  const vote=`<div class="cc-vbar">${ccVoteBtn(s,p,'big')}<span class="hint">${p.a===S.uid?'Your question. Other rulers may support it.':ph==='open'?'One vote per ruler, the same for every nation. Press again to take it back.':'Support was counted while the Forum was open.'}</span></div>`;
+  const open=ph==='open',staff=cbStaff(),can=S.mode==='world'&&!OBS&&!!S.nation&&(open||staff)&&!(p.lk&&!staff);
+  const team=cbReplyAs()==='team',sg=cbaSign();
+  const as=S.isOwner?`<fieldset class="nwe-as cb-as"><legend class="lbl">Reply as</legend>
+      <label class="nwe-opt" for="cb-r-team"><input type="radio" name="cb-r-as" id="cb-r-team" value="team"${team?' checked':''}><span><b>${esc(sg.nm)}</b>${sg.rl?` (${esc(sg.rl)})`:''} ${STAFF_PILL}</span></label>
+      ${S.nation&&S.nation.name?`<label class="nwe-opt" for="cb-r-nat"><input type="radio" name="cb-r-as" id="cb-r-nat" value="nation"${team?'':' checked'}><span class="nwe-opt-n">${nwFlag(JSON.stringify(S.nation.flag||{}),S.nation.name)}<b>${esc(fullName(S.nation))}</b></span></label>`:''}</fieldset>`:'';
+  const form=can?`${as}<form class="rmb-form cb-rf" id="cb-rf"><label class="lbl" for="cb-r-x">${S.isOwner?'Your reply':'A follow-up question or a reply, as '+esc(fullName(S.nation))}</label>${cbQuoting(T2)}${cbTools('cb-r-x')}<textarea class="input" id="cb-r-x" rows="4" maxlength="${CB_TEXT}" placeholder="Ask a follow-up question, or join the discussion…"${CB.pv['cb-r-x']?' hidden':''}>${esc(CB.rx)}</textarea>${cbPreview('cb-r-x',CB.rx)}<div class="rmb-bar"><span class="cb-bar-l"><span class="hint" id="cb-r-c">${CB.rx.length} / ${CB_TEXT}</span>${cbPaceHint('reply')}</span><button class="btn" type="submit"${CB.busy?' disabled':''}>${CB.busy==='reply'?'Posting…':'Post reply'}</button></div></form>`
+    :`<p class="hint cc-closed-n">${p.lk&&open?'This question is locked: it takes no more replies.':ph==='ann'?'The discussion opens with the Forum.':S.mode!=='world'?'Reconnect to reply.':!S.nation?'Found a nation to join the discussion.':'The Forum has closed: the discussion is preserved as it stands.'}</p>`;
+  const nu=list&&T2.since?list.findIndex(x=>x.t>T2.since&&x.a!==S.uid):-1;
+  return head+back+art+vote+ccRespHTML(p,s)+ccAdmAnswer(p)+cbFollowBar(T2)+`<h2 class="h3 cb-rh">${p.rc} ${p.rc===1?'reply':'replies'}</h2>`+
+    (reps&&reps.err?`<p class="err">${esc(reps.err)}</p>`:list==null?'<p class="hint">Loading the replies…</p>':`<div class="cb-reps">${list.map((x,i)=>(i===nu?'<div class="cb-newl" id="cb-newl"><span>New since you last read</span></div>':'')+cbArticle('colloquium',x,p.id)).join('')}</div>`)+form
+    +`<nav class="cb-botnav" aria-label="The Colloquium"><a class="cb-bk" href="#colloquium/${n}" data-act="cc-sess" data-n="${n}">← Back to the questions of Colloquium Conditorum ${roman(n)}</a></nav>`;
+}
+/* RESPONSUM OFFICIALE: the developer's answer, distinct from every reply, with its clarifications */
+function ccRespHTML(p,s){
+  const an=p.an,qs=p.qs||'await';
+  if(!an||!an.x){
+    const w=qs==='consider'?'Under consideration: the developer has seen this question and is weighing it.':qs==='declined'?'Declined.':ccPhase(s)==='open'||ccPhase(s)==='ann'?'Awaiting an official response.':'Awaiting an official response. Outstanding questions may still be answered after the Forum closes.';
+    return `<p class="cc-resp-wait cc-qs-${qs}">${esc(w)}</p>`;
+  }
+  return `<section class="cc-resp${qs==='declined'?' cc-resp-dec':''}" id="cc-resp" aria-labelledby="cc-resp-h" tabindex="-1">
+    <div class="cc-resp-hd">${ccSeal(0,'cc-resp-seal')}<div><p class="cc-resp-k" id="cc-resp-h"><span lang="la">Responsum Officiale</span>${qs!=='answered'?` · ${esc(CC_QS[qs])}`:''}</p><p class="cc-resp-s"><i>Official response from the developer of Edictum${qs==='declined'?', on why this question cannot be answered':''}.</i></p></div></div>
+    <div class="post-x cb-x cc-resp-x">${cbText(an.x,{})}</div>
+    <p class="cc-resp-by"><b>${esc(an.nm)}</b>${an.rl?`<span>${esc(an.rl)}</span>`:''}${STAFF_PILL}<time datetime="${new Date(an.t||Date.now()).toISOString()}">${esc(fmtDate(an.t))}, ${esc(fmtTime(an.t))}</time>${an.ed?`<span class="hint">edited ${esc(rel(an.ed))}</span>`:''}</p>
+    ${an.c&&an.c.length?`<ol class="cc-clar">${an.c.map((c,i)=>`<li id="cc-clar-${i+1}"><p class="lbl">Clarification ${an.c.length>1?roman(i+1)+' ':''}· ${esc(fmtDate(c.t))}, ${esc(fmtTime(c.t))}</p><div class="post-x cb-x">${cbText(c.x,{})}</div></li>`).join('')}</ol>`:''}
+    <p class="cc-resp-l"><button type="button" class="linkish small" data-act="cc-link" data-n="${p.cs}" data-q="${p.id}">Copy the link to this response</button></p></section>`;
+}
+/* the developer's own controls under a question: the response and its status, then clarifications */
+function ccAdmAnswer(p){
+  if(!S.isOwner||OBS)return '';
+  const has=!!(p.an&&p.an.x),A=CC.an[p.id]||(CC.an[p.id]={x:has?p.an.x:'',qs:p.qs==='await'?'answered':p.qs}),C=CC.cf[p.id]||(CC.cf[p.id]={x:''}),sg=cbaSign();
+  return `<details class="cc-adm"${has?'':' open'}><summary>Developer · ${has?'edit the official response':'publish the official response'}</summary>
+    <form class="rmb-form cc-an-f" id="cc-an-f" data-q="${p.id}">
+      <label class="lbl" for="cc-an-qs">Status</label><select class="input" id="cc-an-qs">${['answered','consider','declined','await'].map(k=>`<option value="${k}"${A.qs===k?' selected':''}>${CC_QS[k]}</option>`).join('')}</select>
+      <label class="lbl" for="cc-an-x">Response ${A.qs==='declined'?'(why it cannot be answered)':A.qs==='answered'?'':'(optional)'}</label>${ccTools('cc-an-x')}<textarea class="input" id="cc-an-x" rows="8" maxlength="${CC_ANS}" placeholder="Your answer. Links to development news (edictumgame.com/#devnews/…), the Help page or any page of the game become links."${CB.pv['cc-an-x']?' hidden':''}>${esc(A.x)}</textarea>${cbPreview('cc-an-x',A.x)}
+      <p class="hint">Signed <b>${esc(sg.nm)}</b>${sg.rl?` (${esc(sg.rl)})`:''} with the staff badge: the name and role kept on <button type="button" class="linkish small" data-act="go" data-v="admin-board">Community boards</button> in the admin portal. ${has?'A change is marked edited and tells nobody.':'Publishing tells the asker in their bell.'}</p>
+      <div class="rmb-bar"><span class="hint" id="cc-an-c">${A.x.length} / ${CC_ANS}</span><button class="btn" type="submit"${CC.busy?' disabled':''}>${CC.busy==='an'?'Saving…':has?'Save the response':'Publish the response'}</button></div></form>
+    ${has?`<form class="rmb-form cc-cf-f" id="cc-cf-f" data-q="${p.id}"><label class="lbl" for="cc-cf-x">Add an important clarification (${p.an.c.length} of ${CC_CLARS})</label><textarea class="input" id="cc-cf-x" rows="3" maxlength="${CC_CLAR}">${esc(C.x)}</textarea>
+      <div class="rmb-bar"><span class="hint">It shows under the response, dated, and tells the asker.</span><button class="btn ghost" type="submit"${CC.busy||p.an.c.length>=CC_CLARS?' disabled':''}>${CC.busy==='cf'?'Adding…':'Add the clarification'}</button></div></form>`:''}
+    <p class="hint">Pin, lock, hide or delete the question with the staff controls on it above.</p></details>`;
+}
+function ccHash(){
+  const n=CC.sel||0;if(CC.q)return 'colloquium/'+(n||ccCurN()||1)+'/'+CC.q;return n&&n!==ccCurN()?'colloquium/'+n:'colloquium';
+}
+function ccHashSet(){try{const h='#'+ccHash();if(location.hash!==h)history.replaceState(null,'','#'+ccHash());}catch(e){}}
+VIEW_HASH_FN.colloquium=()=>ccHash();
+function ccOpenQ(n,q,resp){CC.sel=ccNum(n)||0;CC.q=CC_ID.test(q||'')?q:'';CC.resp=!!resp;CC.form=false;if(S.view==='colloquium'){if(!CC.q&&CB.topic&&CB.topic.reg==='colloquium')cbCloseTopic();ccHashSet();render();window.scrollTo(0,0);}else go('colloquium');}
+
+/* ── acting ── */
+async function ccVoteAct(q,n){
+  const Z=CC.qs[n],p=(Z&&Z.list||[]).find(x=>x.id===q)||(CB.topic&&CB.topic.p&&CB.topic.p.id===q?CB.topic.p:null);if(!p||CC.vb[q])return;
+  const mine=CC.mine[n]||(CC.mine[n]=new Set()),was=mine.has(q),on=!was;
+  CC.vb[q]=true;if(on)mine.add(q);else mine.delete(q);p.vc=Math.max(0,(p.vc||0)+(on?1:-1));render();
+  try{const r=await cbCall({op:'ccVote',q,on});if(r&&typeof r.vc==='number')p.vc=r.vc;if(r&&r.on!==on){if(r.on)mine.add(q);else mine.delete(q);}}
+  catch(e){if(was)mine.add(q);else mine.delete(q);p.vc=Math.max(0,(p.vc||0)+(on?-1:1));cbErr(e,'support');}
+  delete CC.vb[q];render();
+}
+async function ccAsk(n){
+  const f=CC.f;if(CC.busy)return;
+  if(f.ti.trim().length<3){toast('Give your question a line of at least three characters.');return;}
+  if(!f.x.trim()){toast('Say a little more about your question first.');return;}
+  CC.busy='ask';render();
+  try{const r=await cbCall({op:'cbTopic',reg:'colloquium',cs:n,ti:f.ti.trim(),x:f.x.trim(),mn:cbMnIds(f.ti+' '+f.x),...cbRankArg()});
+    if(!cbStaff())cbPaceNote(true);CC.f={ti:'',x:''};CC.form=false;CB.pv['cc-f-x']=false;toast('Your question is before the Forum.');
+    try{localStorage.removeItem('edictum.ccDraft.'+S.uid);}catch(e){}
+    if(r&&r.id){CC.busy='';ccOpenQ(n,r.id);return;}}
+  catch(e){cbPaceFrom(e);cbErr(e,'question');}
+  CC.busy='';render();
+}
+async function ccAnswerAct(q){
+  const A=CC.an[q];if(!A||CC.busy)return;
+  if(A.qs==='answered'&&!A.x.trim()){toast('Write the response first.');return;}
+  CC.busy='an';render();const sg=cbaSign();
+  try{const r=await cbCall({op:'ccAnswer',q,x:A.x.trim(),qs:A.qs,nm:sg.nm,rl:sg.rl});delete CC.an[q];CB.pv['cc-an-x']=false;toast(r&&r.first?'The official response is published. The asker hears of it in their bell.':'The response is saved.');}
+  catch(e){cbErr(e,'response');}
+  CC.busy='';render();
+}
+async function ccClarifyAct(q){
+  const C=CC.cf[q];if(!C||!C.x.trim()||CC.busy)return;
+  CC.busy='cf';render();
+  try{await cbCall({op:'ccClarify',q,x:C.x.trim()});delete CC.cf[q];toast('The clarification is added. The asker hears of it.');}
+  catch(e){cbErr(e,'clarification');}
+  CC.busy='';render();
+}
+
+/* ── the chat: a proclamation from the SYSTEM, drawn as a card (functions/colloquium.js writes {a: 'system', sys: 'cc',
+   cc: {n, k, op, cl, ti}}). Only the server writes chat lines, so no player can make one ── */
+rgcLineOf=(f=>function(d,w){const m=f.apply(this,arguments);try{const v=d.data()||{};
+  if(v.sys==='cc'&&v.a==='system'&&v.cc&&typeof v.cc==='object'&&ccNum(v.cc.n)&&/^(ann|open|remind|close|ext\d{1,2})$/.test(String(v.cc.k||''))){
+    m.sys='cc';m.cc={n:ccNum(v.cc.n),k:String(v.cc.k),op:ccMs(v.cc.op),cl:ccMs(v.cc.cl),ti:String(v.cc.ti||'').slice(0,CC_TITLE)};m.nm='SYSTEM';}}catch(e){}return m;})(rgcLineOf);
+function ccChatLine(m){
+  const c=m.cc,cur=CC.now&&CC.now.n===c.n?CC.now:null,I={n:c.n,op:c.op,cl:(c.k==='open'||/^ext/.test(c.k))&&cur&&cur.cl>c.cl&&ccPhase(cur)==='open'?cur.cl:c.cl,ti:c.ti};
+  if(typeof RGC==='object'&&RGC&&RGC.open&&!document.hidden)setTimeout(()=>ccTrack(c.n,'imp'),0);
+  return `<li class="rgc-l rgc-sys cc-chat${typeof RGC==='object'&&RGC&&RGC.goto===m.id?' flash':''}" data-id="${esc(m.id)}">${ccProcHTML(c.k,I,{from:'chat',t:m.t})}</li>`;
+}
+rgcLine=(f=>function(m){return m&&m.sys==='cc'&&m.cc?ccChatLine(m):f.apply(this,arguments);})(rgcLine);
+
+/* ── the bell ──
+   For everyone: the newest proclamation, pinned until the player reads the Colloquium (their nation's ccs). A
+   concluded session's stays a week; a new nation founded while a session is announced or open finds it there too.
+   For the asker: the official response to their question, and each clarification (mentions/, k cca and ccc).
+   For the developer: how many new questions have come in since they last looked, as one notice. */
+Object.assign(NOTIF_K,{cca:'Colloquium Conditorum',ccc:'Colloquium Conditorum'});
+NTF_GROUPS.push(['cc','Colloquium Conditorum: official responses to your questions',['cca','ccc']]);
+/* the switch is added after the saved settings were read, so a saved "off" is taken again here */
+try{const d=JSON.parse(localStorage.getItem(NTF_KEY)||'{}');if(d&&Array.isArray(d.mute)&&d.mute.includes('cc')&&!NTF.mute.includes('cc'))NTF.mute.push('cc');}catch(e){}
+function ccBellPin(n,now){
+  const c=CC.now;if(!c||!c.last||!n||n.npc||OBS)return null;
+  const ph=ccPhase(c,now),k=c.last.k;if(c.last.t<=(Number(n.ccs)||0))return null;
+  if(k==='close'?now-c.last.t>7*DAY:(ph!=='open'&&ph!=='ann'))return null;
+  const W=ccProcWords(k,{n:c.n,op:c.op,cl:c.cl,ti:c.ti}),N=roman(c.n);
+  const lat={ann:'Nuntiatum',open:'Apertum',remind:'Ultima vocatio',close:'Conclusum'}[k]||'Prorogatum';
+  const txt=k==='ann'?`The Forum shall soon open its doors. Prepare your questions for the creator of Edictum: the proceedings commence ${ccShort(c.op)}.`
+    :k==='open'?`The floor of the Forum has been opened. All rulers of Edictum are invited to present their questions to its creator. Open until ${ccShort(c.cl)}.`
+    :k==='remind'?`The proceedings draw towards their conclusion. Present your questions before the Forum closes, ${ccShort(c.cl)}.`
+    :k==='close'?'The Forum has closed its doors. The proceedings stay available to all, and outstanding questions may still receive official responses.'
+    :`The Forum stays open longer, until ${ccShort(c.cl)}.`;
+  return {k:'ccg',kl:`<span class="cc-nt-k">${ccSeal(c.n,'cc-nt-seal')}Colloquium Conditorum ${N} — <span lang="la">${lat}</span></span>`,txt,go:'colloquium',dl:`cc:${c.n}::${k}`,cta:W.b};
+}
+notifItems=(f=>function(now){const r=f.apply(this,arguments);try{const n=S.nation,t=now||Date.now();ccListen();if(n&&!n.npc&&!OBS){
+  const g=ccBellPin(n,t);if(g)r.pin.unshift(g);
+  /* the developer: new questions in the session announced or open, since they last looked */
+  if(S.isOwner&&CC.adm&&CC.now){const s=CC.adm.find(x=>x.n===CC.now.n),seen=ccAdmSeen(CC.now.n);if(s&&s.q>seen&&(ccPhase(s,t)==='open'||ccPhase(s,t)==='closed'&&t-s.cl<7*DAY)){const k=s.q-seen;
+    r.pin.push({k:'ccdev',kl:'Colloquium Conditorum · for the developer',txt:`${k===1?'A new question has':k+' new questions have'} come in to Colloquium Conditorum ${roman(s.n)} since you last looked (${s.q} in all, ${Math.max(0,s.q-s.a)} without an official answer).`,go:'admin-colloquium',dl:`cc:${s.n}::dev`,cta:'Open the questions'});}}
+  for(const m of (CB.mnAll||[]))if((m.k==='cca'||m.k==='ccc')&&typeof m.t==='number'&&t-m.t<30*DAY&&CC_ID.test(m.tid||'')&&!ntfMuted(m.k))
+    r.ev.push({t:m.t,k:m.k,kl:'Colloquium Conditorum',go:'colloquium',dl:`cc:${ccNum(m.cs)||''}:${m.tid}:${m.k}`,cta:m.k==='cca'?'Read the response':'Read the clarification',
+      txt:m.k==='cca'?`The developer has published an official response to your question “${String(m.ti||'').slice(0,80)}”.`:`The official response to your question “${String(m.ti||'').slice(0,80)}” has an important clarification.`});
+  r.ev.sort((a,b)=>b.t-a.t);}}catch(e){}return r;})(notifItems);
+/* the board's mention list leaves the Colloquium's own notices to the code above */
+NOTIF_SOURCES.unshift(()=>{try{if(Array.isArray(CB.mns))CB.mns=CB.mns.filter(m=>m.k!=='cca'&&m.k!=='ccc');}catch(e){}return [];});
+const ccAdmSeen=n=>{try{return +localStorage.getItem('edictum.ccAdmQ.'+n)||0;}catch(e){return 0;}};
+function ccAdmSeenSet(n,q){try{if(q>ccAdmSeen(n))localStorage.setItem('edictum.ccAdmQ.'+n,String(q));}catch(e){}}
+/* in the panel: the proclamation's row in gold, with its call to action (named by the notice's kind, in its dl) */
+const CC_CTA={ann:'View the Colloquium',open:'Enter the Forum',remind:'Submit a Question',close:'Read the Proceedings',cca:'Read the response',ccc:'Read the clarification',dev:'Open the questions'};
+notifPanel=(f=>function(){const h=f.apply(this,arguments);if(!h||h.indexOf('data-dl="cc:')<0)return h;
+  try{if(/data-dl="cc:\d+::(?!dev)/.test(h))setTimeout(()=>ccTrack(CC.now&&CC.now.n,'imp'),0);
+    return h.replace(/<li class="nt-item([^"]*)"><button class="nt" ([^>]*?)data-dl="(cc:[^"]*)"([^>]*)>([\s\S]*?)<\/button>/g,(m0,cls,a,dl,b,inner)=>{const k=dl.split(':')[3]||'',c=CC_CTA[k]||CC_CTA[/^ext/.test(k)?'open':''];
+      return `<li class="nt-item${cls} cc-nt"><button class="nt" ${a}data-dl="${dl}"${b}>${inner}${c?`<span class="cc-nt-cta">${esc(c)} →</span>`:''}</button>`;});}
+  catch(e){return h;}})(notifPanel);
+/* a Colloquium notice opens its session, question or response (set before the bell's own click goes to the page) */
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="nt-go"][data-dl^="cc:"]');if(!el)return;
+  const [,n,q,k]=el.dataset.dl.split(':');CC.sel=ccNum(n)||0;CC.q=CC_ID.test(q||'')?q:'';CC.resp=k==='cca'||k==='ccc';CC.form=false;
+  if(k==='dev'){ccAdmSeenSet(+n,(CC.adm||[]).reduce((t,s)=>s.n===+n?s.q:t,0));return;}
+  ccTrack(CC.sel||(CC.now&&CC.now.n),'bell');
+  if(k==='remind'){const s=ccSessOf(CC.sel);if(s&&ccPhase(s)==='open')CC.form=true;}},true);
+
+/* ── the menu: under News and people, after the Community Board, with its status ── */
+EXT_PAGES.push('colloquium');NAV_LABELS.colloquium='Colloquium (AMA)';
+NAV_WORDS.colloquium='colloquium conditorum ama ask me anything developer creator questions answers forum dialogue proceedings archive chancery';
+NAV_ICONS.colloquium=NAV_SVG('<path d="M7.6 19.4C4.9 18 3.2 15.2 3.2 12c0-2 .6-3.8 1.7-5.3"/><path d="M16.4 19.4c2.7-1.4 4.4-4.2 4.4-7.4 0-2-.6-3.8-1.7-5.3"/><path d="M3.9 9.6c1.3 0 2.3.7 2.7 1.9M3.7 13.6c1.3-.4 2.5 0 3.2 1M5.6 17.2c1-.8 2.3-.8 3.2-.1M20.1 9.6c-1.3 0-2.3.7-2.7 1.9M20.3 13.6c-1.3-.4-2.5 0-3.2 1M18.4 17.2c-1-.8-2.3-.8-3.2-.1"/><path d="M10 9.6a2.1 2.1 0 0 1 4.1.6c0 1.5-2.1 1.8-2.1 3.3"/><circle cx="12" cy="16.4" r=".9" fill="currentColor" stroke="none"/>');
+(()=>{const g=NAV_GROUPS.find(x=>x.k==='news');if(g&&!g.v.includes('colloquium'))g.v.splice((g.v.indexOf('community')+1)||g.v.length,0,'colloquium');})();
+VIEWS_EXT.colloquium=()=>ccView();
+/* the controls in French when the interface is (the Latin headings stay Latin) */
+for(const [k,v] of Object.entries({'Submit a Question':'Poser une question','Submit the question':'Poser la question','Submitting…':'Envoi…','Most supported':'Les plus soutenues','Newest':'Les plus récentes','Oldest':'Les plus anciennes','Unanswered':'Sans réponse','Answered':'Répondue',
+  'Awaiting response':'En attente de réponse','Under consideration':'À l’étude','Declined':'Refusée','Support':'Soutenir','Supported':'Soutenue','The questions':'Les questions','Official answers':'Réponses officielles','Participants':'Participants','Support given':'Soutiens donnés',
+  'Enter the Forum':'Entrer au Forum','View the Colloquium':'Voir le Colloque','Read the Proceedings':'Lire les actes','Open the Colloquium':'Ouvrir le Colloque','Search the proceedings':'Chercher dans les actes','The Archive of Dialogues':'Les archives des dialogues',
+  'Copy the link to this response':'Copier le lien de cette réponse','Official developer AMA':'Questions au développeur (AMA)','Colloquium (AMA)':'Colloque (AMA)','Your question, in a line':'Votre question, en une ligne'}))if(typeof FR_UI==='object'&&!(k in FR_UI))FR_UI[k]=v;
+ADM_ICONS['admin-colloquium']=NAV_ICONS.colloquium;
+/* the mark beside it: AMA OPEN (gold) while a session is open, SOON once one is announced, a dot for official
+   responses published since the player last looked */
+function ccNavState(now){
+  const c=CC.now;if(!c)return '';const ph=ccPhase(c,now||Date.now());
+  if(ph==='open')return 'open';if(ph==='ann')return 'ann';
+  if(c.la&&c.la>ccSeenLa()&&S.view!=='colloquium')return 'new';return '';
+}
+navBadges=(f=>function(){const b=f.apply(this,arguments);try{ccListen();const st=ccNavState(),c=CC.now;
+  if(st==='open')(b.colloquium=b.colloquium||[]).unshift({h:'<span class="badge cc-live" aria-hidden="true">AMA OPEN</span>',t:`the AMA is open until ${ccShort(c.cl)}`});
+  else if(st==='ann')(b.colloquium=b.colloquium||[]).unshift({h:'<span class="badge cc-soon" aria-hidden="true">Soon</span>',t:`a session is announced: it opens ${ccShort(c.op)}`});
+  if(c&&c.la&&c.la>ccSeenLa()&&S.view!=='colloquium')(b.colloquium=b.colloquium||[]).push({h:'<span class="badge dot" aria-hidden="true"></span>',t:'new official responses'});}catch(e){}return b;})(navBadges);
+navSigOf=(f=>function(){const s=f.apply(this,arguments);let x='';try{x=ccNavState()+(CC.now?CC.now.n+':'+CC.now.cl:'');}catch(e){}return s+'|cc'+x;})(navSigOf);
+/* the entry says what it is: the official developer AMA */
+/* … and while AMA OPEN stands beside it, its name is just Colloquium, so both fit */
+const ccNavTitle=h=>typeof h!=='string'?h:h.replace(/data-v="colloquium" id="/g,'data-v="colloquium" title="Colloquium Conditorum: the official developer AMA, open to every ruler" id="')
+  .replace(/(<span class="nav-l">)Colloquium \(AMA\)(<\/span><span class="badge cc-live")/g,'$1Colloquium$2');
+navHTML=(f=>function(){return ccNavTitle(f.apply(this,arguments));})(navHTML);
+navSheet=(f=>function(){return ccNavTitle(f.apply(this,arguments));})(navSheet);
+/* the address: #colloquium[/n[/question[/response]]] or #colloquium/archive; a board link to one of its questions too */
+uxHashView=(f=>function(hash){
+  const m=/^colloquium(?:\/(\d{1,4})(?:\/([A-Za-z0-9]{20})(\/response)?)?|\/(archive))?$/.exec(hash);
+  if(m){CC.sel=m[1]?+m[1]:0;CC.q=m[2]||'';CC.resp=!!m[3];CC.arcJump=!!m[4];return 'colloquium';}
+  const c=/^community\/colloquium\/([A-Za-z0-9]{20})$/.exec(hash);if(c){CC.sel=0;CC.q=c[1];return 'colloquium';}
+  return f.apply(this,arguments);})(uxHashView);
+/* a board notice or link to one of its questions (CB.pend) opens it here; leaving the page lets its listeners go */
+go=(f=>function(v){
+  if(v==='community'&&CB.pend&&CB.pend[0]==='colloquium'){CC.q=CB.pend[1];CC.sel=0;CB.pend=null;v='colloquium';}
+  if(v!=='colloquium'&&S.view==='colloquium'){ccQDrop();if(CB.topic&&CB.topic.reg==='colloquium')cbCloseTopic();CC.form=false;}
+  if(v==='colloquium'&&S.view==='colloquium'&&!CC.q&&CB.topic&&CB.topic.reg==='colloquium')cbCloseTopic();
+  return f.apply(this,[v].concat([].slice.call(arguments,1)));})(go);
+/* the menu's own entry opens the current session; a visit from the menu is counted */
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="go"][data-v="colloquium"]');if(!el)return;
+  CC.sel=0;CC.q='';CC.resp=false;if(CB.topic&&CB.topic.reg==='colloquium')cbCloseTopic();
+  if(el.closest('.nav,.tabbar,.more-sheet'))ccTrack(CC.now&&CC.now.n,'nav');},true);
+/* the Community Board: the Colloquium as its own section, at the top */
+cbView=(f=>function(){const h=f.apply(this,arguments);if(typeof h!=='string'||CB.topic)return h;let card='';
+  try{ccListen();const c=CC.now,ph=c?ccPhase(c):'',st=ph?CC_ST[ph]:null;
+    card=`<section class="cc-cbcard${ph==='open'?' live':''}" aria-labelledby="cc-cb-h">${ccSeal(c?c.n:0,'cc-cb-seal')}<div class="cc-cb-t"><p class="cc-proc-n" id="cc-cb-h">Colloquium Conditorum${c?' · '+roman(c.n):''}</p><p><i>An open dialogue between the rulers of Edictum and its creator.</i></p>
+      <p class="hint">${!c?'The official developer AMA: every ruler may put questions to the creator of Edictum. The first session is coming.':ph==='open'?`<b>AMA open</b> until ${esc(ccShort(c.cl))}. Every ruler may ask.`:ph==='ann'?`Announced: the Forum opens ${esc(ccShort(c.op))}.`:`${esc(st[1])}. The proceedings and the archive stay open to read.`}</p></div>
+      <a class="btn${ph==='open'?'':' ghost'} small" href="#colloquium" data-act="go" data-v="colloquium">${ph==='open'?'Enter the Forum':'Open the Colloquium'}</a></section>`;}catch(e){card='';}
+  return card?h.replace('</header>',()=>'</header>'+card):h;})(cbView);
+/* a question is never moved off the Colloquium: no Move… under it */
+cbModBar=(f=>function(reg){const h=f.apply(this,arguments);return reg==='colloquium'&&typeof h==='string'?h.replace(/<button[^>]*data-act="cb-move"[^>]*>[^<]*<\/button>/,''):h;})(cbModBar);
+/* the writing boxes of the Colloquium: bold, italic, lists and the preview (no pictures or trade offers) */
+const ccTools=id=>cbTools(id).replace(/<div class="cb-tools cb-tools2"[\s\S]*$/,'');
+
+/* ── the page's controls ── */
+document.addEventListener('click',e=>{
+  const el=e.target.closest&&e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;if(a.slice(0,3)!=='cc-')return;
+  if(a==='cc-go'){e.preventDefault();const n=ccNum(el.dataset.n),from=el.dataset.from,k=el.dataset.k||'';
+    if(from==='preview'){toast('This is a preview of the proclamation.');return;}
+    if(from==='chat')ccTrack(n,'chat');
+    CC.sel=n===ccCurN()?0:n;CC.q='';CC.form=k==='remind'||k==='open'?(()=>{const s=ccSessOf(n);return !!s&&ccPhase(s)==='open'&&!!S.nation;})():false;
+    try{if(from==='chat'&&typeof rgcOpen==='function'&&window.matchMedia('(max-width:959px)').matches)rgcOpen(false);}catch(err){}
+    if(S.view==='colloquium'){if(CB.topic&&CB.topic.reg==='colloquium')cbCloseTopic();ccHashSet();render();window.scrollTo(0,0);}else go('colloquium');
+    if(CC.form)setTimeout(()=>{const i=document.getElementById('cc-f-ti');if(i)try{i.focus();}catch(err){}},80);return;}
+  if(a==='cc-q'){e.preventDefault();ccOpenQ(el.dataset.n,el.dataset.q);return;}
+  if(a==='cc-sess'){e.preventDefault();ccOpenQ(el.dataset.n,'');return;}
+  if(a==='cc-home'){e.preventDefault();ccOpenQ(0,'');return;}
+  if(a==='cc-sort'){CC.sort=el.dataset.v;render();return;}
+  if(a==='cc-vote'){ccVoteAct(el.dataset.q,ccNum(el.dataset.n));return;}
+  if(a==='cc-ask'){CC.form=true;try{const d=JSON.parse(localStorage.getItem('edictum.ccDraft.'+S.uid)||'null');if(d&&!CC.f.ti&&!CC.f.x)CC.f={ti:String(d.ti||'').slice(0,CC_TITLE),x:String(d.x||'').slice(0,CC_TEXT)};}catch(err){}
+    render();const i=document.getElementById(CC.f.ti?'cc-f-x':'cc-f-ti');if(i){try{i.focus();i.scrollIntoView({block:'center'});}catch(err){}}return;}
+  if(a==='cc-ask-no'){CC.form=false;render();return;}
+  if(a==='cc-link'){const url=location.origin+location.pathname+'#colloquium/'+el.dataset.n+'/'+el.dataset.q+'/response';
+    try{navigator.clipboard.writeText(url).then(()=>toast('The link to this response is copied.'),()=>toast(url));}catch(err){toast(url);}return;}
+});
+document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.classList&&d.classList.contains('cc-intro'))CC.introOpen[d.dataset.n]=d.open;},true);
+document.addEventListener('input',e=>{
+  const t=e.target,id=t&&t.id||'';if(id.slice(0,3)!=='cc-')return;
+  if(id==='cc-f-ti'||id==='cc-f-x'){if(id==='cc-f-ti')CC.f.ti=t.value.slice(0,CC_TITLE);else{CC.f.x=t.value.slice(0,CC_TEXT);const c=document.getElementById('cc-f-c');if(c)c.textContent=CC.f.x.length+' / '+CC_TEXT;cbMnSuggest(t);}
+    try{localStorage.setItem('edictum.ccDraft.'+S.uid,JSON.stringify(CC.f));}catch(err){}return;}
+  if(id==='cc-find'){CC.find=t.value.slice(0,80);clearTimeout(ccFindT);ccFindT=setTimeout(()=>{render();const i=document.getElementById('cc-find');if(i){i.focus();try{i.setSelectionRange(i.value.length,i.value.length);}catch(err){}}},250);return;}
+  if(id==='cc-arc-find'){CC.arcFind=t.value.slice(0,80);clearTimeout(ccFindT);ccFindT=setTimeout(()=>{render();const i=document.getElementById('cc-arc-find');if(i){i.focus();try{i.setSelectionRange(i.value.length,i.value.length);}catch(err){}}},300);return;}
+  const f=t.closest&&t.closest('form');const q=f&&f.dataset.q;
+  if(id==='cc-an-x'&&q&&CC.an[q]){CC.an[q].x=t.value.slice(0,CC_ANS);const c=document.getElementById('cc-an-c');if(c)c.textContent=CC.an[q].x.length+' / '+CC_ANS;return;}
+  if(id==='cc-cf-x'&&q&&CC.cf[q]){CC.cf[q].x=t.value.slice(0,CC_CLAR);return;}
+});
+let ccFindT=0;
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.id==='cc-an-qs'){const f=t.closest('form'),q=f&&f.dataset.q;if(q&&CC.an[q]&&CC_QS[t.value]){CC.an[q].qs=t.value;render();}}});
+document.addEventListener('submit',e=>{const id=e.target&&e.target.id;
+  if(id==='cc-f'){e.preventDefault();ccAsk(ccNum(e.target.dataset.n));}
+  else if(id==='cc-an-f'){e.preventDefault();ccAnswerAct(e.target.dataset.q);}
+  else if(id==='cc-cf-f'){e.preventDefault();ccClarifyAct(e.target.dataset.q);}});
+
+/* ───────── the admin portal: Game content › Colloquium Conditorum ─────────
+   Create a session (the next numeral is the server's), prepare it, preview its proclamations and its notice, announce
+   it for a time or open it now, extend or close it, archive it with a concluding statement; check every chat has each
+   proclamation and deliver one again (the same lines, never a second); the questions waiting for an answer, and the
+   session's statistics (colloquiumStat, the session and its questions). The first session is prepared as a draft
+   (ccSeed) the first time an admin opens the page. */
+const CCA={sel:0,ed:null,ask:'',busy:'',err:'',ok:'',seeded:false,chk:{},prevK:'open',h:24};
+function ccaToLocal(t){if(!t)return '';const d=new Date(t),p=v=>String(v).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;}
+/* the editor shows the session as saved until the admin changes something (then their changes stay until saved) */
+function ccaEd(s){if(!CCA.ed||CCA.ed.n!==s.n||!CCA.ed.dirty)CCA.ed={n:s.n,ti:s.ti,th:s.th,intro:s.intro,op:ccaToLocal(s.op),h:String(Math.round((s.dur||CC_DUR)/CC_HOUR)),ce:s.ce,dirty:false};return CCA.ed;}
+async function ccaCall(d,ok){
+  if(CCA.busy)return null;CCA.busy=d.op;CCA.err='';CCA.ok='';render();
+  try{const r=await cbCall(d);CCA.ok=ok?ok(r):'Done.';CCA.ask='';return r;}
+  catch(e){CCA.err=e&&e.message?e.message:'That did not work. Try again in a moment.';return null;}
+  finally{CCA.busy='';render();}
+}
+function ccaView(){
+  ccListen();
+  const head=`<p class="eyebrow">Admin portal · Game content</p><h1 class="display">Colloquium Conditorum</h1>
+    <p class="lede">The official developer AMA. Prepare a session, announce it or open it, and every ruler in every region hears of it: a SYSTEM proclamation in each region’s chat, the world chat and the French chat, and a notice pinned in every player’s bell until they read it. Sessions are numbered by the server, in order.</p>
+    <div class="row"><button type="button" class="btn ghost" data-act="go" data-v="colloquium">Open the Colloquium page</button></div>`;
+  if(!S.db)return admShell('admin-colloquium',head+'<div class="info">This page needs a connection.</div>');
+  const L=CC.adm;
+  if(L==null)return admShell('admin-colloquium',head+'<p class="hint">Fetching the sessions…</p>');
+  if(!L.length&&!CCA.seeded){CCA.seeded=true;cbCall({op:'ccSeed'}).catch(e=>{CCA.err=e&&e.message||'The first session could not be prepared.';render();});}
+  if(!L.length)return admShell('admin-colloquium',head+'<p class="hint">Preparing Colloquium Conditorum I as a draft…</p>'+(CCA.err?`<p class="err">${esc(CCA.err)}</p>`:''));
+  const s=L.find(x=>x.n===CCA.sel)||L[0];CCA.sel=s.n;const ph=ccPhase(s),E=ccaEd(s);
+  ccQLoad(s.n,ph==='open'||ph==='ann');ccAdmSeenSet(s.n,s.q);ccaStat(s.n);
+  const pick=`<nav class="cca-pick" aria-label="Sessions">${L.map(x=>`<button type="button" class="chip-btn${x.n===s.n?' on':''}" data-act="cca-sel" data-n="${x.n}" aria-pressed="${x.n===s.n}">${roman(x.n)} · ${CC_ST[ccPhase(x)][1]}</button>`).join('')}<button type="button" class="btn ghost small" data-act="cca-new"${CCA.busy?' disabled':''}>New session</button></nav>`;
+  const msg=(CCA.err?`<p class="err cca-msg" role="alert">${esc(CCA.err)}</p>`:'')+(CCA.ok?`<p class="info cca-msg" role="status">${esc(CCA.ok)}</p>`:'');
+  const early=ph==='draft'||ph==='ann';
+  const form=`<form class="rmb-form cca-f" id="cca-f" novalidate><h2 class="h3">${ccName(s.n)} ${ccStatusChip(ph)}</h2>
+    <label class="lbl" for="cca-ti">Title</label><input class="input" id="cca-ti" maxlength="${CC_TITLE}" value="${esc(E.ti)}" placeholder="The First Dialogue">
+    <label class="lbl" for="cca-th">Theme (optional)</label><input class="input" id="cca-th" maxlength="${CC_TITLE}" value="${esc(E.th)}" placeholder="Anything at all">
+    <label class="lbl" for="cca-intro">Introductory message</label><textarea class="input" id="cca-intro" rows="10" maxlength="${CC_INTRO}">${esc(E.intro)}</textarea>
+    ${early?`<div class="cb-nf-row"><span><label class="lbl" for="cca-op">Opening (your time${ccTz()?', '+esc(ccTz()):''})</label><input class="input" type="datetime-local" id="cca-op" value="${esc(E.op)}"></span>
+      <span><label class="lbl" for="cca-h">Lasts (hours)</label><input class="input" type="number" id="cca-h" min="1" max="336" step="1" value="${esc(E.h)}"></span></div>
+      <p class="hint">${E.op?`Opens ${esc(ccWhen(new Date(E.op).getTime()))} (${esc(new Date(E.op).toISOString().slice(0,16).replace('T',' '))} UTC), closes ${esc(ccWhen(new Date(E.op).getTime()+(+E.h||72)*CC_HOUR))}.`:'No opening time yet: open it now, or choose a time to announce it.'} The default is 72 hours. A reminder goes out 24 hours before the close when the session lasts 36 hours or more.</p>`
+      :`<p class="hint">Opened ${esc(ccWhen(s.op))}; ${ph==='open'?'closes':'closed'} ${esc(ccWhen(s.cl))}.</p>`}
+    ${ph==='closed'||ph==='arch'?`<label class="lbl" for="cca-ce">Concluding statement (optional)</label><textarea class="input" id="cca-ce" rows="5" maxlength="${CC_CE}">${esc(E.ce)}</textarea>`:''}
+    <div class="row"><button class="btn" type="submit"${CCA.busy?' disabled':''}>${CCA.busy==='ccSave'?'Saving…':'Save'}</button>${E.dirty?'<span class="hint">Unsaved changes</span>':''}</div></form>`;
+  const ask=k=>CCA.ask===k;
+  const yes=(k,l,dl)=>`<div class="adm-ask"><p>${dl}</p><div class="row"><button type="button" class="btn small" data-act="cca-yes" data-k="${k}"${CCA.busy?' disabled':''}>${CCA.busy?'Working…':l}</button><button type="button" class="btn ghost small" data-act="cca-no">Cancel</button></div></div>`;
+  let acts='';
+  if(ph==='draft')acts=`<button type="button" class="btn" data-act="cca-ask" data-k="ann"${E.op?'':' disabled'}>Announce</button><button type="button" class="btn" data-act="cca-ask" data-k="open">Open now</button><button type="button" class="btn ghost danger" data-act="cca-ask" data-k="drop">Delete draft</button>
+    ${ask('ann')?yes('ann','Yes, announce it',`Announce ${ccName(s.n)} to every player now, opening ${esc(ccWhen(s.op))}? A proclamation goes to every chat and every bell. Save your changes first.`):''}${ask('open')?yes('open','Yes, open the Forum',`Open ${ccName(s.n)} now, for ${Math.round(s.dur/CC_HOUR)} hours? A proclamation goes to every chat and every bell at once. Save your changes first.`):''}${ask('drop')?yes('drop','Yes, delete it',`Delete the draft of ${ccName(s.n)}? Nobody has seen it.`):''}`;
+  else if(ph==='ann')acts=`<button type="button" class="btn" data-act="cca-ask" data-k="open">Open now</button><span class="hint">Opens by itself ${esc(ccWhen(s.op))}.</span>${ask('open')?yes('open','Yes, open the Forum now',`Open ${ccName(s.n)} now instead of ${esc(ccWhen(s.op))}?`):''}`;
+  else if(ph==='open')acts=`<span class="cca-ext"><label class="lbl" for="cca-eh">Extend by (hours)</label><input class="input" type="number" id="cca-eh" min="1" max="168" value="${CCA.h}"></span><button type="button" class="btn ghost" data-act="cca-ask" data-k="ext">Extend</button><button type="button" class="btn" data-act="cca-ask" data-k="close">Close now</button>
+    ${ask('ext')?yes('ext','Yes, extend it',`Extend ${ccName(s.n)} by ${CCA.h} hours, to ${esc(ccWhen(s.cl+CCA.h*CC_HOUR))}? Every chat and bell is told the new time.`):''}${ask('close')?yes('close','Yes, conclude it now',`Conclude ${ccName(s.n)} now? New questions, replies and votes stop; you can still answer.`):''}`;
+  else if(ph==='closed')acts=`<button type="button" class="btn" data-act="cca-ask" data-k="arch">Archive</button>${ask('arch')?yes('arch','Yes, archive it',`Archive ${ccName(s.n)} with the concluding statement above? It stays readable for good, and you can still answer.`):''}`;
+  else acts='<span class="hint">Archived. You can still answer its questions and change its concluding statement.</span>';
+  const life=`<section class="section"><h2 class="h3">Lifecycle</h2><div class="row cca-acts">${acts}</div></section>`;
+  const I={n:s.n,op:early?(E.op?new Date(E.op).getTime():s.op||Date.now()+DAY):s.op,cl:early?(E.op?new Date(E.op).getTime()+(+E.h||72)*CC_HOUR:s.cl||Date.now()+4*DAY):s.cl,ti:E.ti};
+  const pk=CCA.prevK,prev=`<section class="section cca-prev"><h2 class="h3">Preview</h2><div class="seg" role="group" aria-label="Which proclamation">${[['ann','Announced'],['open','Opened'],['remind','Final call'],['ext1','Extended'],['close','Concluded']].map(([k,l])=>`<button type="button" class="seg-b${pk===k?' on':''}" data-act="cca-prev" data-v="${k}" aria-pressed="${pk===k}">${l}</button>`).join('')}</div>
+    <div class="cca-prev-g"><div><p class="lbl">In every chat</p><ul class="rgc-list cca-chat">${`<li class="rgc-l rgc-sys cc-chat">${ccProcHTML(pk,I,{from:'preview',t:Date.now()})}</li>`}</ul></div>
+    <div><p class="lbl">In every bell, until read</p>${ccaBellPrev(pk,I)}<p class="lbl" style="margin-top:14px">In the menu</p><p class="cca-navprev"><span class="nav-btn">${NAV_ICONS.colloquium}<span class="nav-l">Colloquium (AMA)</span>${pk==='close'?'':pk==='ann'?'<span class="badge cc-soon">Soon</span>':'<span class="badge cc-live">AMA OPEN</span>'}</span></p></div></div></section>`;
+  const evs=Object.entries(s.ev).sort((a,b)=>a[1].t-b[1].t);
+  const deliv=`<section class="section"><h2 class="h3">Proclamations delivered</h2>${evs.length?`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Event</th><th>When</th><th>Line id</th><th class="num">Chats</th><th>State</th><th></th></tr></thead><tbody>${evs.map(([k,e])=>{const c=CCA.chk[s.n+':'+k];
+    return `<tr><td>${esc(ccProcWords(k,I).h)}${/^ext/.test(k)?' (extension '+k.slice(3)+')':''}</td><td>${esc(ccShort(e.t))}</td><td><code>${esc(e.id)}</code></td><td class="num">${e.w||'–'}</td><td>${e.ok?'Delivered':'<b>Pending</b>'}${c?`<br><span class="hint">${c.busy?'Checking…':c.err?esc(c.err):`${c.found} of ${c.chats} chats have it${c.missing&&c.missing.length?': missing '+esc(c.missing.join(', ')):''}`}</span>`:''}</td>
+      <td class="row"><button type="button" class="linkish small" data-act="cca-chk" data-k="${k}">Verify</button><button type="button" class="linkish small" data-act="cca-redo" data-k="${k}"${CCA.busy?' disabled':''}>Deliver again</button></td></tr>`;}).join('')}</tbody></table></div>
+    <p class="hint">Delivering again writes the same line under the same id in every chat: a chat that has it keeps one, a chat that lost it gets it back. The schedule (every five minutes) also retries any still pending.</p>`:'<p class="hint">Nothing proclaimed yet.</p>'}</section>`;
+  const Z=CC.qs[s.n],Q=Z&&Z.list?Z.list.filter(p=>!p.hd):null,wait=Q?Q.filter(p=>!(p.an&&p.an.x)).sort((a,b)=>b.vc-a.vc||a.t-b.t):null;
+  const qsec=`<section class="section"><h2 class="h3">Questions without an official response${wait?` (${wait.length})`:''}</h2>${!wait?'<p class="hint">Fetching…</p>':!wait.length?'<p class="hint">None. Every question has its response.</p>':`<ol class="cca-wait">${wait.slice(0,30).map(p=>`<li><a href="#colloquium/${s.n}/${p.id}" data-act="cc-q" data-n="${s.n}" data-q="${p.id}">${esc(p.ti)}</a> <span class="hint">${fmt0(p.vc)} support · ${p.rc} ${p.rc===1?'reply':'replies'} · ${esc(p.nm)} · ${esc(rel(p.t))}${p.qs==='consider'?' · under consideration':''}</span></li>`).join('')}</ol>`}</section>`;
+  return admShell('admin-colloquium',head+pick+msg+form+life+prev+deliv+qsec+ccaStats(s));
+}
+function ccaBellPrev(k,I){
+  const W=ccProcWords(k,I),lat={ann:'Nuntiatum',open:'Apertum',remind:'Ultima vocatio',close:'Conclusum'}[k]||'Prorogatum';
+  const fake={...I,last:{k,t:Date.now(),id:'x'},la:0,st:k==='ann'?'ann':k==='close'?'closed':'open'},keep=CC.now;let x=null;
+  try{CC.now=fake;x=ccBellPin({ccs:0},Date.now());}catch(e){}finally{CC.now=keep;}
+  return `<div class="notif-pop cca-bell" aria-hidden="true"><ul class="nts"><li class="nt-item pin new cc-nt"><span class="nt"><span class="nt-k"><span class="cc-nt-k">${ccSeal(I.n,'cc-nt-seal')}Colloquium Conditorum ${roman(I.n)} — <span lang="la">${lat}</span></span></span><span class="nt-x">${esc(x?x.txt:'')}</span><span class="cc-nt-cta">${esc(W.b)} →</span></span></li></ul></div>`;
+}
+function ccaStat(n){
+  if(!S.db||!S.isOwner)return;const c=CC.stat[n];if(c&&Date.now()-c.at<60e3)return;CC.stat[n]={at:Date.now(),d:c?c.d:null};
+  S.db.doc('colloquiumStat/'+n).get().then(s=>{CC.stat[n]={at:Date.now(),d:s.exists?s.data()||{}:{}};if(S.view==='admin-colloquium')quietRender();},()=>{});
+}
+function ccaStats(s){
+  const d=(CC.stat[s.n]&&CC.stat[s.n].d)||null,Z=CC.qs[s.n],Q=Z&&Z.list?Z.list.filter(p=>!p.hd):[],C=ccCounts(s);
+  const rt=d&&d.rt&&d.rt.c?d.rt.s/d.rt.c:0,rg=d&&d.rg?Object.entries(d.rg).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]):[];
+  const top=Q.slice().sort((a,b)=>b.vc-a.vc).slice(0,5);
+  const row=(l,v,h)=>`<div><dt>${l}</dt><dd>${v}</dd>${h?`<dd class="hint">${h}</dd>`:''}</div>`;
+  return `<section class="section"><h2 class="h3">Statistics</h2>${!d?'<p class="hint">Fetching…</p>':''}
+    <dl class="cc-nums cca-nums">${row('Unique participants',fmt0(s.p),'asked, replied or supported')}${row('Unique readers',fmt0(d&&d.rd||0),'opened the page')}${row('Questions',fmt0(C.q))}${row('Answered',fmt0(C.a),C.q?Math.round(100*C.a/C.q)+'% complete':'')}
+      ${row('Total support',fmt0(C.v))}${row('Average response time',rt?ccIn(rt):'–')}${row('Proclamations seen',fmt0(d&&d.imp||0),'players, in chat or the bell')}${row('From a chat proclamation',fmt0(d&&d.chat||0),'players who followed one')}
+      ${row('From the bell',fmt0(d&&d.bell||0),'notification-driven visits')}${row('From the menu',fmt0(d&&d.nav||0),'players who opened it there')}</dl>
+    ${top.length?`<h3 class="lbl">Most supported</h3><ol class="cca-wait">${top.map(p=>`<li><a href="#colloquium/${s.n}/${p.id}" data-act="cc-q" data-n="${s.n}" data-q="${p.id}">${esc(p.ti)}</a> <span class="hint">${fmt0(p.vc)} · ${esc(CC_QS[p.qs])}</span></li>`).join('')}</ol>`:''}
+    ${rg.length?`<h3 class="lbl">Participants by region</h3><div class="tbl-wrap"><table class="tbl"><tbody>${rg.map(([r,v])=>`<tr><td>${esc(r==='none'?'No region':regName(r)||r)}</td><td class="num">${fmt0(v)}</td></tr>`).join('')}</tbody></table></div>`:''}
+    <p class="hint">Each player counts once per figure and session. Counted by the server (colloquiumStat), so nothing here costs the players a read.</p></section>`;
+}
+function ccaSaveArgs(s){const E=CCA.ed,ph=ccPhase(s),d={op:'ccSave',n:s.n,ti:E.ti,th:E.th,intro:E.intro,ce:E.ce||''};
+  if(ph==='draft'||ph==='ann'){const t=E.op?new Date(E.op).getTime():0;if(E.op&&!(t>0))return null;d.at=t||0;d.dur=+E.h||72;}return d;}
+async function ccaSaveFirst(s){const d=ccaSaveArgs(s);if(!d){CCA.err='Choose a valid opening time.';render();return false;}return !!(await ccaCall(d,()=>'Saved.'));}
+/* the admin menu's count: questions of the current session without an official answer */
+function ccaWaiting(){try{const c=CC.now,s=c&&(CC.adm||[]).find(x=>x.n===c.n);return s&&ccPhase(s)!=='draft'?Math.max(0,s.q-s.a):0;}catch(e){return 0;}}
+ADM_VIEWS.push('admin-colloquium');
+shell=(f=>function(){if(S.view==='admin-colloquium'&&S.isOwner)return ccaView();return f.apply(this,arguments);})(shell);
+go=(f=>function(v){if(v==='admin-colloquium'&&S.view!=='admin-colloquium'){CCA.ask='';CCA.err='';CCA.ok='';CCA.ed=null;}return f.apply(this,arguments);})(go);
+document.addEventListener('click',e=>{
+  const el=e.target.closest&&e.target.closest('[data-act]');if(!el||!S.isOwner)return;const a=el.dataset.act;if(a.slice(0,4)!=='cca-')return;
+  const s=(CC.adm||[]).find(x=>x.n===CCA.sel);
+  if(a==='cca-sel'){CCA.sel=+el.dataset.n;CCA.ed=null;CCA.ask='';CCA.err='';CCA.ok='';render();return;}
+  if(a==='cca-new'){ccaCall({op:'ccSave'},r=>{CCA.sel=r&&r.n||CCA.sel;CCA.ed=null;return `${ccName(r.n)} is prepared as a draft.`;});return;}
+  if(a==='cca-prev'){CCA.prevK=el.dataset.v;render();return;}
+  if(a==='cca-ask'){CCA.ask=el.dataset.k;CCA.err='';CCA.ok='';render();return;}
+  if(a==='cca-no'){CCA.ask='';render();return;}
+  if(!s)return;
+  if(a==='cca-yes'){const k=el.dataset.k,n=s.n,say=r=>r&&r.delivered!=null?` The proclamation reached ${r.delivered} of ${r.chats} chats.`:'';
+    if((k==='ann'||k==='open')&&CCA.ed&&CCA.ed.dirty){ccaSaveFirst(s).then(ok=>{if(ok){CCA.ed=null;ccaCall({op:k==='ann'?'ccAnnounce':'ccOpen',n},r=>`${ccName(n)} is ${k==='ann'?'announced':'open'}.`+say(r));}});return;}
+    if(k==='ann')ccaCall({op:'ccAnnounce',n},r=>`${ccName(n)} is announced.`+say(r));
+    else if(k==='open')ccaCall({op:'ccOpen',n},r=>`${ccName(n)} is open.`+say(r));
+    else if(k==='close')ccaCall({op:'ccClose',n},r=>`${ccName(n)} is concluded.`+say(r));
+    else if(k==='ext')ccaCall({op:'ccExtend',n,h:CCA.h},r=>`${ccName(n)} is extended.`+say(r));
+    else if(k==='arch')ccaCall({op:'ccArchive',n,...(CCA.ed&&CCA.ed.dirty?{ce:CCA.ed.ce||''}:{})},()=>`${ccName(n)} is archived.`);
+    else if(k==='drop')ccaCall({op:'ccDrop',n},()=>{CCA.sel=0;CCA.ed=null;return `The draft of ${ccName(n)} is deleted.`;});
+    return;}
+  if(a==='cca-chk'){const k=el.dataset.k,key=s.n+':'+k;CCA.chk[key]={busy:true};render();
+    cbCall({op:'ccCheck',n:s.n,k}).then(r=>{CCA.chk[key]=r;},e2=>{CCA.chk[key]={err:e2&&e2.message||'It could not be checked.'};}).finally(()=>render());return;}
+  if(a==='cca-redo'){const k=el.dataset.k;ccaCall({op:'ccRedeliver',n:s.n,k},r=>`Delivered again to ${r.delivered} of ${r.chats} chats.`).then(()=>{delete CCA.chk[s.n+':'+k];});return;}
+});
+document.addEventListener('input',e=>{const t=e.target,id=t&&t.id||'';if(id.slice(0,4)!=='cca-'||!CCA.ed)return;
+  const E=CCA.ed,map={'cca-ti':'ti','cca-th':'th','cca-intro':'intro','cca-op':'op','cca-h':'h','cca-ce':'ce'};
+  if(id==='cca-eh'){CCA.h=Math.max(1,Math.min(168,Math.round(+t.value)||24));return;}
+  if(map[id]){E[map[id]]=t.value;E.dirty=true;}});
+document.addEventListener('change',e=>{const t=e.target;if(t&&(t.id==='cca-op'||t.id==='cca-h'))render();});
+document.addEventListener('submit',e=>{if(!e.target||e.target.id!=='cca-f')return;e.preventDefault();const E=CCA.ed,s=(CC.adm||[]).find(x=>x.n===CCA.sel);if(!E||!s)return;
+  const d=ccaSaveArgs(s);if(!d){CCA.err='Choose a valid opening time.';render();return;}
+  ccaCall(d,()=>{CCA.ed=null;return 'Saved.';});});
+
+/* the tests' window */
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.cc=()=>({go:v=>go(v),open:(n,q,r)=>ccOpenQ(n,q,r),chat:on=>rgcOpen(on),CC,CCA,ccPhase,ccSess,ccBriefOf,ccProcWords,ccProcHTML,ccNavState,ccBellPin,ccHash,ccSorted,ccHit,ccRemindAt,ccOrd,ccIn});}catch(e){}
 
 if(hot&&typeof hot.snapshot==='function'){try{hot.snapshot(()=>({view:S.view,openIssue:S.openIssue,result:S.result,visit:S.visit,censusKey:S.censusKey,settings:S.settings,draft:S.draft,mapViews:S.mapViews,mapSel:S.mapSel,mapPick:S.mapPick}));}catch(e){}}
 if(hot&&typeof hot.ready==='function')hot.ready(start);else start((hot&&hot.data)||{});
