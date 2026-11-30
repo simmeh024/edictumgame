@@ -4,7 +4,9 @@
 // referee sealing each hex ('abandon'), and B's page takes those hexes as A's. A founds a city in that colony, which
 // opens a second, and goes to war with B for conquest: A sends a hostile landing at B's coast, the referee tells B
 // ('landing'), B sees it coming and digs in on the beaches, A's boats come ashore, the battle counts B's defences, A
-// takes a hex and its beachhead becomes a Garrison colony; B's page shows the hex as A's.
+// takes a hex and its beachhead becomes a Garrison colony; B's page shows the hex as A's. Then (30 November 2026) A
+// makes the beachhead a Settlement from the Landing parties tool, which leaves the hexes only it reached out of A's
+// frontier, and a week later a Garrison again, whose troops take a day to come before those hexes are open again.
 // Run with: npm run test:landing
 import { deflateRawSync } from 'node:zlib';
 import { check, finish, until, player, register, nationDoc, clearEmulators, sleep, nav, establish, open, restGet, fieldsText, FS_HOST, PROJECT, OUT } from './lib.mjs';
@@ -134,5 +136,43 @@ const beach = await until(() => A.evaluate(id => (G.S.nation.cln || []).find(c =
 check('the beachhead becomes a Garrison colony', !!beach && beach.ty === 'g' && beach.c === hAt, beach);
 check('B\'s map shows the beach as A\'s', await until(() => B.evaluate(([a, c]) => { const T = G.territory(); return T.owner[c] === T.byId[a]; }, [ua, hAt]), 30000));
 check('the landing counts twice towards the sixteen hexes a day', await A.evaluate(P0 => { const L = eval(P0), n = G.clone(G.S.nation), now = Date.now(), k0 = n.conq.filter(e => e && !e.n && e.t >= now - 864e5).length; for (let k = k0; k < 15; k++) n.conq.push({ c: 900000 + k, t: now - k * 1000, d: 'x' }); return /counts twice/.test(L.conqCap(n, now)); }, P));
+/* a colony's type changed (30 November 2026): the beachhead made a Settlement from the Landing parties tool */
+const colState = () => A.evaluate(([P0, b, id]) => {
+  const L = eval(P0), T = G.territory(), mi = T.byId[G.myId()], bi = T.byId[b], fr = L.frontier(T), via = [];
+  for (let c = 0; c < G.MAP.N; c++) { if (T.owner[c] !== bi || T.isCap[c]) continue; const K = L.sourceCol(T, mi, c); if (K && K.col.id === id) via.push(c); }
+  const blk = L.colBlock(T, b), x = G.allNations().find(y => y.id === b);
+  const geo = (L.geo(T, mi) || { cols: [] }).cols.map(K => ({ id: K.col.id, ty: K.col.ty, n: K.cells.length, j: K.joined, l: K.lost }));
+  return { fr: [...fr.keys()].filter(c => T.owner[c] === bi), via, blk: blk ? blk.cells : [], box: L.warControls(x), col: (G.S.nation.cln || []).find(c => c.id === id), stock: G.WH.stockNow(G.S.nation), geo };
+}, [P, ub, v2.id]);
+const g0 = await colState(), only = g0.fr.filter(c => g0.via.includes(c) && !v2.cl.includes(c)); /* the landing's own hexes stay open for its day ashore */
+check('a Garrison: the hexes of B it reaches are in A\'s frontier, none of them left out', g0.col.ty === 'g' && g0.blk.every(c => !g0.via.includes(c)), JSON.stringify({ fr: g0.fr, via: g0.via, blk: g0.blk, geo: g0.geo }));
+await nav(A, 'map');
+await A.evaluate(() => { G.S.mpMode = 'land'; G.S.mprView = ''; G.S.mprTab = 'hex'; G.render(); });
+check('the Landing parties tool offers to change the beachhead\'s type', await until(() => A.evaluate(id => !!document.querySelector(`[data-act="lnd-rt"][data-id="${id}"]`), v2.id), 10000), JSON.stringify({ geo: g0.geo, panel: await A.evaluate(() => ((document.querySelector('.lnd-panel') || {}).textContent || 'no panel').slice(0, 400)) }));
+await A.evaluate(id => document.querySelector(`[data-act="lnd-rt"][data-id="${id}"]`).click(), v2.id);
+check('its form: the other two kinds, what each costs and keeps', await until(() => A.evaluate(() => { const f = document.getElementById('lnd-rt'); return !!f && !!f.querySelector('[data-lndrt][value="s"]') && !!f.querySelector('[data-lndrt][value="t"]') && !f.querySelector('[data-lndrt][value="g"]') && /Costs /.test(f.textContent) && /a day/.test(f.textContent); }), 10000));
+await A.evaluate(() => { const r = document.querySelector('#lnd-rt [data-lndrt][value="s"]'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); });
+check('Settlement chosen', await until(() => A.evaluate(() => !!document.querySelector('#lnd-rt [data-act="lnd-rt-go"][data-ty="s"]')), 5000));
+await A.evaluate(() => document.querySelector('#lnd-rt [data-act="lnd-rt-go"]').click());
+check('made a Settlement: saved, dated, paid in food and goods', await until(async () => { const c = ((await nationDoc(ua))?.rec?.cln || []).find(x => x.id === v2.id); return !!c && c.ty === 's' && c.rt > 0 && c.gw === undefined; }, 15000), await A.evaluate(() => G.S.lndMsg));
+const s1 = await colState();
+check('paid for by its size', s1.stock.food < g0.stock.food && s1.stock.goods < g0.stock.goods && Math.abs(s1.stock.iron - g0.stock.iron) < 5, JSON.stringify([g0.stock, s1.stock]));
+check('the hexes only the beachhead reached leave A\'s frontier, and A\'s page knows why', only.length > 0 && only.every(c => !s1.fr.includes(c) && s1.blk.includes(c)), JSON.stringify({ only, fr: s1.fr, blk: s1.blk, geo: s1.geo }));
+if (only.length && !s1.fr.length) check('B\'s war box names the Settlement instead of "none within reach"', /a Settlement colony, and your army attacks only from the homeland or a Garrison colony/.test(s1.box) && /data-act="lnd-rt"/.test(s1.box), s1.box);
+check('This hex, on a hex only the Settlement reaches, says why', await A.evaluate(c => { G.S.mpMode = ''; G.S.mapCell = c; G.render(); const t = (document.querySelector('.lnd-blk') || {}).textContent || ''; return /Not from a Settlement/.test(t) && /cannot be attacked from there/.test(t); }, only[0]), await A.evaluate(() => ((document.querySelector('#map-panel') || {}).textContent || '').slice(0, 300)));
+check('once a week: the form says when it may change again', await A.evaluate(id => { G.S.mapCell = null; G.S.mpMode = 'land'; G.S.lndRt = id; G.render(); const f = document.getElementById('lnd-rt'); return !!f && /at most once a week/.test(f.textContent) && !f.querySelector('[data-act="lnd-rt-go"]'); }, v2.id));
+
+/* a week on: a Garrison again, whose troops take a day */
+await A.evaluate(id => { const n = G.clone(G.S.nation), c = n.cln.find(x => x.id === id); c.rt = Date.now() - 8 * 864e5; G.commit(n); G.S.lndRt = id; G.S.lndRtTy = ''; G.render(); }, v2.id);
+check('a week later the form offers a Garrison first', await until(() => A.evaluate(() => !!document.querySelector('#lnd-rt [data-lndrt][value="g"]:checked') && /troops take 24 hours/.test(document.getElementById('lnd-rt').textContent)), 5000));
+await A.evaluate(() => document.querySelector('#lnd-rt [data-act="lnd-rt-go"][data-ty="g"]').click());
+check('a Garrison again: its troops due a day after', await until(async () => { const c = ((await nationDoc(ua))?.rec?.cln || []).find(x => x.id === v2.id); return !!c && c.ty === 'g' && c.gw - c.rt === DAY; }, 15000));
+const w1 = await colState();
+check('while the troops are on their way, those hexes stay out of reach', only.every(c => !w1.fr.includes(c)) && w1.col.gw > Date.now(), JSON.stringify({ only, fr: w1.fr }));
+check('the colony\'s row says when the troops arrive', await A.evaluate(() => /troops arrive/.test((document.querySelector('.lnd-list') || {}).textContent || '')));
+if (only.length && !w1.fr.length) check('and B\'s war box says so', /a new Garrison: its troops arrive/.test(w1.box), w1.box);
+await A.evaluate(id => { const n = G.clone(G.S.nation), c = n.cln.find(x => x.id === id), now = Date.now(); c.rt = now - 864e5 - 5000; c.gw = now - 5000; G.commit(n); }, v2.id);
+const a1 = await colState();
+check('the troops have come: the beachhead is a base again', only.every(c => a1.fr.includes(c) && !a1.blk.includes(c)), JSON.stringify({ only, fr: a1.fr, blk: a1.blk }));
 await A.screenshot({ path: OUT + '/landing-a.png' }).catch(() => {});
 await finish();
