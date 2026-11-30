@@ -101,7 +101,7 @@ test('How to play, the lens key and tip, the attack card, lost lands and the Nat
   assert.match(SEC, /const c=HELP_CH\.find\(x=>x\[0\]==='land'\);if\(c&&!c\[2\]\.includes\('people'\)\)\{const i=c\[2\]\.indexOf\('pop'\);/);
   assert.match(SEC, /MAP_TIP\.push\(ctx=>\{\n  if\(ctx\.kind==='mini'\|\|ctx\.kind==='atlas'/);
   assert.match(SEC, /if\(k>=0\)MAP_LEGEND\[k\]=nf;else MAP_LEGEND\.push\(nf\);/, 'the first key is replaced, not doubled');
-  assert.match(SEC, /NATION_SECTIONS\.push\(\(x\)=>\{try\{return ppcWhereSection\(x\)\+ppcLostSection\(x\);\}catch\(e\)\{return '';\}\}\);/);
+  assert.match(SEC, /NATION_SECTIONS\.push\(nvTag\('people',\(x\)=>\{try\{return ppcWhereSection\(x\)\+ppcLostSection\(x\);\}catch\(e\)\{return '';\}\}\)\);/);
   assert.match(SEC, /return h\.replace\(\/\(<div><dt>Population<\\\/dt><dd>\[\\s\\S\]\*\?<\\\/dd><\\\/div>\)\/,'\$1'\+r\);/, 'a factbook row after Population');
   for (const k of ['People living here', 'Yours if you take it', 'Loyalty to start', 'Counted into your census', 'may still lose today']) assert.ok(SEC.includes(k), k);
 });

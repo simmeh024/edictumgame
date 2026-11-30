@@ -108,8 +108,8 @@ check('with how each member voted and the reasons they gave', /Free the hens/.te
 check('and the seal beside Brackwater’s name in it', await A.evaluate(() => !!document.querySelector('#asmx-p-rec .asm-hv .club-seal[data-seal="silver"]')));
 check('the voting record, and attendance in three figures', /1 for, 0 against/.test(await text(A, '#asmx-p-rec .asm-rec')) && await A.$$eval('#asmx-p-rec .asm-figs .fig', f => f.length) === 3);
 await shot(A, 'records');
-await nav(A, 'nation');
-check('the nation page shows its voting record', await until(async () => /Your last count: 1 for/.test(await text(A, '.asm-nsec'))));
+await nav(A, 'nation'); await A.click('#nv-tab-laws');
+check('the nation page (its Laws tab) shows its voting record', await until(async () => /Your last count: 1 for/.test(await text(A, '.asm-nsec'))));
 
 /* ── 6b. commendations and condemnations: naming a nation in the form, the proposal in the queue, and a passed
    commendation marking its nation: the Rulebook tab, the nation page, its cities' mood and the Trade page ── */
@@ -138,8 +138,8 @@ await nav(A, 'assembly'); await A.click('#asmx-tab-book');
 check('the Rulebook tab lists Aldmere under laurels and censures, not in the rulebook', await until(async () => /Laurels and censures/.test(await text(A, '#asmx-p-book')) && /Aldmere · commended until/.test(await text(A, '#asmx-p-book .asm-mkl')) && /1 of at most 5/.test(await text(A, '#asmx-p-book'))));
 await shot(A, 'laurels');
 check('each of Aldmere’s cities is in better spirits for it', await until(() => A.evaluate(() => { const cs = G.CX.cityState(G.territory()), mine = cs.all.filter(ct => ct.fid === G.S.uid && !ct.npc); return mine.length > 0 && mine.every(ct => G.CX.mood(ct, Date.now()).parts.some(([d, t]) => d === 5 && /laurel/.test(t))); })));
-await nav(A, 'nation');
-check('the nation page wears the laurel', await until(async () => /Commended by the .+ Assembly/.test(await text(A, '.asm-nsec')) && /Laurels for Aldmere/.test(await text(A, '.asm-nsec'))));
+await nav(A, 'nation'); await A.click('#nv-tab-laws');
+check('the nation page (its Laws tab) wears the laurel', await until(async () => /Commended by the .+ Assembly/.test(await text(A, '.asm-nsec')) && /Laurels for Aldmere/.test(await text(A, '.asm-nsec'))));
 await nav(A, 'trade');
 check('the Trade page says computer nations ask less of it', await until(async () => /laurel: computer nations ask 10% less of you/.test(await text(A, '.main'))));
 await refresh(B); await nav(B, 'assembly'); await B.click('#asmx-tab-book');

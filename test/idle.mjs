@@ -89,8 +89,11 @@ const results = [];
 console.log(`Nation page, ${PROFILE} (${P.viewport.width} × ${P.viewport.height}, CPU ${P.cpu}×), ${SEC} s each, ${process.env.IDLE_CHANNEL || 'Playwright Chromium'}`);
 await top(); await page.waitForTimeout(500);
 results.push(await measure('still, top of the page'));
+/* the passport is on the Nation page's Honours tab (Nation page speed, 30 Nov 2026) */
+await page.evaluate(() => { location.hash = '#nation/honours'; }); await page.waitForTimeout(800);
 await page.evaluate(() => document.querySelector('.pp-sec')?.scrollIntoView({ block: 'center' })); await page.waitForTimeout(500);
 results.push(await measure('still, passport cover on screen'));
+await page.evaluate(() => { location.hash = '#nation'; }); await page.waitForTimeout(800);
 await top(); await page.waitForTimeout(500);
 results.push(await measure('scrolling', stop => (async () => {
   let dir = 1;

@@ -117,14 +117,16 @@ await page.evaluate(() => window.scrollTo(0, 0)); await sleep(300);
 // 5. the far sections: not laid out; the jump list as with every section laid out; the reader's place kept
 const skipped = await G(() => [...document.querySelectorAll('.main .wrap>section.section,.main .wrap>.nation-grid')].filter(s => s.firstElementChild && !s.firstElementChild.checkVisibility({ contentVisibilityAuto: true })).length);
 check('the Nation page\'s far sections are not laid out', skipped >= 3, skipped);
-const jumps = () => G(() => [...document.querySelectorAll('.ux-sections option')].map(o => o.value + ':' + o.textContent).join('|'));
+/* the sections the page finds for its folds (the Nation page's tabs took the place of its "Jump to section" list on
+   30 Nov 2026; the folds are found the same way, uxShown) */
+const jumps = () => G(() => [...document.querySelectorAll('.ux-section-heading')].map(h => h.id + ':' + h.textContent.trim()).join('|'));
 const withCv = await jumps();
 await G(() => { const s = document.createElement('style'); s.id = 'cv-test-off'; s.textContent = '.main .wrap>*{content-visibility:visible!important}'; document.head.appendChild(s); });
 await go('issues'); await go('nation');
 const withoutCv = await jumps();
 await G(() => document.getElementById('cv-test-off').remove());
 await go('issues'); await go('nation');
-check('"Jump to section" lists the same sections as when every section is laid out', withCv && withCv === withoutCv, { withCv, withoutCv });
+check('the sections the page finds (its folds) are the same as when every section is laid out', withCv && withCv === withoutCv, { withCv, withoutCv });
 /* scrolled down without passing the sections above (so the browser never laid them out), then away and back */
 const H = await G(() => document.documentElement.scrollHeight);
 const at = async () => G(() => { const e = document.elementFromPoint(195, 420); const s = e && e.closest('.main .wrap>*'); return s ? [...s.parentElement.children].indexOf(s) + ':' + Math.round(s.getBoundingClientRect().top) : null; });
