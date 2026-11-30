@@ -57,6 +57,15 @@ check('no earned emblem is left off the list (Lantern, Signpost, Raised arm, Bal
 const cat = JSON.parse(fs.readFileSync(path.join(ROOT, 'functions', 'shop-catalogue.json'), 'utf8')).products.beastpack;
 check('the catalogue sells the Bestiary Pack once, optional, its ten grants the game’s', cat && cat.kind === 'once' && cat.optional && cat.grants.length === 10 && JSON.stringify(cat.grants) === JSON.stringify(await F5('F.shopIds()')));
 
+/* the icon pass (30 November): fourteen redrawn, the base flag crown jewelled, four flag emblems drawn as their charges */
+const IP = await page.evaluate(() => { const F = window.EDICTUM_PROBE.FG5, I = window.EDICTUM_PROBE.ICN, keys = Object.keys(I.ICN_ART);
+  return { keys, drawn: keys.filter(k => /<path/.test(F.charge(k)) && /<path/.test(F.charge(k, '#fff', 'rgba(0,0,0,.28)', 1))).length,
+    crown: F.emblemSVG('crown', 150, 100, 62, '#fff').includes(I.ICN_FG.crown.slice(0, 60)),
+    asCharge: I.ICN_TO_CHARGE.filter(k => F.emblemSVG(k, 150, 100, 62, '#fff').includes(F.charge(k, '#fff', 'rgba(0,0,0,.28)', 1))),
+    emb: ['e-arm', 'e-door', 'e-letter', 'e-milestone', 'e-moonchart'].filter(e => F.emblemSVG(e, 150, 100, 62, '#fff').includes(F.charge(e.slice(2), '#fff', 'rgba(0,0,0,.28)', 1))) }; });
+check('the icon pass: the redrawn charges draw on a shield and flat', IP.keys.length === 9 && IP.drawn === 9 && ['arm', 'hands', 'axe', 'hammer', 'fleur', 'door', 'letter', 'milestone', 'moonchart'].every(k => IP.keys.includes(k)), JSON.stringify(IP));
+check('and their flag emblems are the new drawings', IP.emb.length === 5, JSON.stringify(IP.emb));
+check('the flag crown is the jewelled one, and the lion, fish, key and wheat sheaf fly as their arms charges', IP.crown && IP.asCharge.join() === 'lion,fish,key,sheaf', JSON.stringify(IP));
 /* a sheet of all thirty, for the eye */
 await page.evaluate(() => { const F = window.EDICTUM_PROBE.FG5, d = document.createElement('div'); d.id = 'fg5-sheet'; d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#fff;display:grid;grid-template-columns:repeat(10,1fr);gap:6px;padding:8px;overflow:auto';
   d.innerHTML = Object.keys(F.FG5_ART).map(k => `<figure style="margin:0;text-align:center;font:11px sans-serif"><svg viewBox="0 0 100 100" width="80" height="80" style="background:#2a4b8d">${F.charge(k)}</svg><br><svg viewBox="0 0 150 100" width="60" height="40" style="background:#c8102e"><g transform="translate(25,0)">${F.charge(k, '#fff', 'rgba(0,0,0,.28)', 1)}</g></svg><figcaption>${F.FG5_NAMES[k]}</figcaption></figure>`).join(''); document.body.appendChild(d); });

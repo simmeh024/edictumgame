@@ -200,7 +200,7 @@
     'bellSeen', 'mileAck', 'tut', 'autoLand', 'rpAt', 'rsk', 'mlk', 'lcb', 'whLc', 'lcgT', 'xph', 'lcfx', 'mvl', 'regs', 'mvN', 'mvFrom',
     'mvCap', 'discArc', 'wck', 'drAt', 'alNpc', 'spy', 'intel', 'cvIn', 'cvEx', 'cvJ', 'mh', 'ifl', 'cuJournal', 'exp', 'exp2', 'mgc', 'mgAt', 'cabSeq', 'cabAt',
     'la', 'lt', 'peak', 'tly', 'tlf', 'tlx', 'colPin', 'colNm', 'lore', 'geo', 'flS', 'ppx', 'nws', 'cuS', 'ws', 'svc', 'atl',
-    'mdt', 'pso', 'rpl', 'brf', 'aph', 'ldr', 'txd', 'txl', 'txc', 'txk', 'txb', 'txn', 'crt', 'crz', 'crl', 'crd', 'gmb', 'skp', 'dlp', 'gwl', 'mc'].forEach(function (k) { NX_KEYS[k] = 1; });
+    'bqs', 'bqn', 'mdt', 'pso', 'rpl', 'brf', 'aph', 'ldr', 'txd', 'txl', 'txc', 'txk', 'txb', 'txn', 'crt', 'crz', 'crl', 'crd', 'gmb', 'skp', 'dlp', 'gwl', 'mc'].forEach(function (k) { NX_KEYS[k] = 1; });
   /* The own half: what nobody but the player may read, not even on opening the nation's pages: the letters (dm),
      which reach the nations they are written to as letters/ documents (lettersApi) */
   /* … and what only the player needs to know about them: which conversations they have read (seenDm) and their
@@ -441,7 +441,7 @@
       if (done) {
         if (from) L.set(LS_CARRY, null);
         A.raceAt[uid] = enc.updatedAt; setTimeout(recoveryCheck, 0);
-        window.dispatchEvent(typeof CustomEvent === 'function' ? new CustomEvent('edictum:saved', { detail: { rev: done.rev, xm: isObj(done.xm) ? done.xm : null, rs: isObj(done.rs) ? done.rs : null } }) : new Event('edictum:saved'));
+        window.dispatchEvent(typeof CustomEvent === 'function' ? new CustomEvent('edictum:saved', { detail: { rev: done.rev, xm: isObj(done.xm) ? done.xm : null, rs: isObj(done.rs) ? done.rs : null, bq: isObj(done.bq) ? done.bq : null } }) : new Event('edictum:saved'));
         return { rev: done.rev };
       }
     }
@@ -514,7 +514,7 @@
       } else if (space) {
         b.delete(spaceRef);
       }
-    }).then(function () { if (from) L.set(LS_CARRY, null); A.raceAt[uid] = enc.updatedAt; setTimeout(recoveryCheck, 0); window.dispatchEvent(typeof CustomEvent === 'function' ? new CustomEvent('edictum:saved', { detail: { rev: enc.rev, xm: isObj(approved.xm) ? approved.xm : null, rs: isObj(approved.rs) ? approved.rs : null } }) : new Event('edictum:saved')); return { rev: enc.rev }; });
+    }).then(function () { if (from) L.set(LS_CARRY, null); A.raceAt[uid] = enc.updatedAt; setTimeout(recoveryCheck, 0); window.dispatchEvent(typeof CustomEvent === 'function' ? new CustomEvent('edictum:saved', { detail: { rev: enc.rev, xm: isObj(approved.xm) ? approved.xm : null, rs: isObj(approved.rs) ? approved.rs : null, bq: isObj(approved.bq) ? approved.bq : null } }) : new Event('edictum:saved')); return { rev: enc.rev }; });
   }
   /* Races (a free hex claimed, a site found first) are judged by the server's time of the save that first
      carried each entry: every new claim or find gets stamps/<reg>/<c<cell>|s<site>>/<uid> {t: server time} in

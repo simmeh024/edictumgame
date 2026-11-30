@@ -159,7 +159,7 @@ test('a captured city counts for nothing against the cities a nation may found',
   /* the record: captured cities kept beyond MAX_CITIES, up to CQ_MAX */
   const N = fn('normCities');assert.match(N, /if\(cq\?out\.filter\(x=>x\.cq\)\.length>=CQ_MAX:out\.filter\(x=>!x\.cq\)\.length>=MAX_CITIES\)continue;/);
   assert.match(N, /return out\.slice\(0,MAX_CITIES\+CQ_MAX\);/);
-  assert.match(fn('ensureCities'), /cxCityExtras\(c\),c\.cq\?\{cq:c\.cq,\.\.\.ccFrom\(c\)\}:\{\}\)\);/, 'and ensureCities keeps the mark');
+  assert.match(fn('ensureCities'), /cxCityExtras\(c(,true)?\),c\.cq\?\{cq:c\.cq,\.\.\.ccFrom\(c\)\}:\{\}\)\);/, 'and ensureCities keeps the mark');
   const ctx = vm.createContext({ MAP_VER: 5, MAX_CITIES: 3, CQ_MAX: 2, MAP: { N: 100, T: new Uint8Array(100).fill(2) }, MAP_T0: [], Date, Math, BUILDINGS: {}, cellOf: () => 0, isdHexOf: () => false,
     paidClean: () => null, bCost: () => ({}), whExtras: () => ({}), cxBldExtras: () => ({}), elExtras: () => ({}), cxCityExtras: () => ({}) });
   vm.runInContext(N + '\n' + fn('ccFrom'), ctx);

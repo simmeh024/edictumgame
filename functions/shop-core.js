@@ -23,6 +23,11 @@ export const GIFTABLE = PRODUCTS.filter(p => CAT.products[p].giftable);
 export const REQUIRED = PRODUCTS.filter(p => !CAT.products[p].optional);
 export const FOUNDER_CUTOFF = Date.parse(CAT.products.founder.until);
 export const FOUNDER_GRACE = CAT.products.founder.graceMinutes * 60000;
+/* One Month at the Chancery: the Founder's Package's days of Club membership (founder.clubDays), given once per founder
+   (shopPrize/<uid>.fd, functions/shop.js) and counted only while the package is owned */
+export const FOUNDER_DAYS = CAT.products.founder.clubDays || 30;
+/* the subscription statuses that go on billing by themselves */
+export const RENEWING = ['active', 'trialing', 'past_due'];
 export const VIP_COLLECTION = CAT.products.vip.collection;
 /* The Club's collection grows: the pieces it opened with, and two more at the start of each month (the catalogue's
    drops, from 00:00 UTC on their day). A piece can be chosen once its month has begun, and one chosen is kept for good. */
@@ -217,7 +222,7 @@ export function months(p) {
       gifts: [{p, from, t, txn}], refunds: [{txn, why, item?, p?}], cancels: [{sub, why}], notes: [{k, txn, t, st, p?}], cosmetics: [ids shown to other players]}
    A month of the Club given as a gift begins when it is paid, or where the membership already paid for ends; a month
    won begins the same way, after whatever is paid, given or granted, so it is never spent on days already covered. */
-export function entitlement({ txs = [], adjs = [], subs = {}, picks = {}, now, comp = null, prizes = [], shortPrizes = [], fgift = null, grants = {} }) {
+export function entitlement({ txs = [], adjs = [], subs = {}, picks = {}, now, comp = null, prizes = [], shortPrizes = [], fgift = null, grants = {}, founderDays = null }) {
   const out = { owns: {}, granted: {}, vip: null, gifts: [], refunds: [], cancels: [], notes: [], cosmetics: [] };
   /* a checkout this server opened, or a renewal of a subscription one of those started */
   const valid = txs.filter(t => t.status === 'completed' && t.ok && (t.ck || t.sub && subs[t.sub]));
@@ -307,11 +312,23 @@ export function entitlement({ txs = [], adjs = [], subs = {}, picks = {}, now, c
     const g = { s, e: s + 3 * 86400000, sub: '', plan: 'gift' };
     cover.push(g); kept.push(g);
   }
+  /* the Founder's Package's thirty days at the Chancery, while the package is owned. Given at fd.at, they queue behind every
+     other month like a won one. A member whose subscription goes on renewing would only pay for the same days again, so
+     theirs wait, banked (out.fdays.bank), until the subscription stops, unless they chose to use them now: then Paddle bills
+     the next payment FOUNDER_DAYS later (fd.use, st 'ok') and the days fill the time between the two dates */
+  if (founderDays && out.owns.founder && Number.isFinite(founderDays.at) && founderDays.at > 0) {
+    const use = founderDays.use, renewing = Object.entries(subs || {}).some(([id, s]) => s && kept.some(p => p.sub === id) && RENEWING.includes(s.status || 'active') && !s.cancelAt && !s.dup);
+    let g = null;
+    if (use && use.st === 'ok' && Number.isFinite(use.from) && Number.isFinite(use.to) && use.to > use.from) g = { s: use.from, e: use.to, sub: '', plan: 'founder' };
+    else if (!renewing) { let s = founderDays.at, c; while ((c = cover.find(p => p.s <= s && s < p.e))) s = c.e; g = { s, e: s + FOUNDER_DAYS * 86400000, sub: '', plan: 'founder' }; }
+    if (g) { cover.push(g); kept.push(g); }
+    out.fdays = { at: founderDays.at, bank: g ? 0 : FOUNDER_DAYS, ...(g ? { s: g.s, e: g.e } : {}), ...(use && use.st === 'ok' ? { used: 1 } : {}) };
+  }
   if (kept.length) {
     /* a paid year in calendar months; a paid month stays as Paddle billed it (its end need not be a calendar month on) */
     const per = kept.flatMap(p => { const q = { s: p.s, e: p.e, sub: p.sub, plan: p.plan }; return p.plan === 'year' || p.plan === 'comp' ? months(q) : [q]; }).sort((a, b) => a.s - b.s), runs = [];
     for (const p of per) { const r = runs[runs.length - 1]; if (r && p.s <= r[1] + RUN_GAP) r[1] = Math.max(r[1], p.e); else runs.push([p.s, p.e]); }
-    const last = per.reduce((a, b) => b.e > a.e ? b : a), s = subs[last.sub] || {}, gift = last.plan === 'gift' || last.plan === 'comp';
+    const last = per.reduce((a, b) => b.e > a.e ? b : a), s = subs[last.sub] || {}, gift = last.plan === 'gift' || last.plan === 'comp' || last.plan === 'founder';
     const status = gift ? last.plan : s.status || 'active', until = runs[runs.length - 1][1];
     /* the months still to come (a paid year is picked from month by month without another word from Paddle), or the last three */
     const keep = now ? per.filter(p => p.e > now - PICK_GRACE) : [];
@@ -328,6 +345,7 @@ export function entitlement({ txs = [], adjs = [], subs = {}, picks = {}, now, c
     /* maps, not pairs: Firestore stores no arrays inside arrays */
     out.vip = { until, from: runs[runs.length - 1][0], runs: runs.slice(-4).map(r => ({ s: r[0], e: r[1] })), per: (keep.length ? keep.slice(0, 14) : per.slice(-3)).map(p => ({ s: p.s, e: p.e })),
       status, plan: last.plan, cancelAt: gift ? 0 : s.cancelAt || 0, renews: !gift && status === 'active' && !s.cancelAt ? s.next || 0 : 0, n: per.length, m, f: f.slice(0, 13) };
+    if (out.fdays) out.vip.fd = out.fdays;
   }
   out.gifts = valid.filter(t => t.gift && t.payer && !voided(t.id, adjs)).sort((a, b) => a.paid - b.paid).slice(-10).map(t => ({ p: t.product, from: t.payer, t: t.paid, txn: t.id }));
   const grant = p => out.owns[p] ? CAT.products[p].grants : [];
