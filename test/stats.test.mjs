@@ -148,3 +148,24 @@ test('releases, engagement bands and the most engaged for the page; feature use 
   g.days = [{ d: '2026-11-01', all: { a1: 2, act30: 3, feat: { war: 1 } }, regs: {} }];
   assert.deepEqual(summarize(g).history[0].feat, { war: 1 }, 'the page reads the feature history from the daily records');
 });
+
+
+test('construction activity and queue statistics stay independent and serialize as finite numbers', () => {
+  const g = world();
+  g.rows.push(nationRow('building', save({ name: 'Building', reg: 'meridian', cities: [{ b: [{ k: 'farm', s: NOW - 1000, d: NOW + 1000 }] }] }), null, NOW));
+  g.rows.push(nationRow('queued', save({ name: 'Queued', reg: 'meridian', cities: [{ b: [{ k: 'mine', s: NOW + 1000, d: NOW + 2000 }] }], bqs: { a: 1 } }), null, NOW));
+  for (const reg of ['', 'meridian', 'frostmarch']) {
+    const d = summarize(g, reg);
+    if (reg !== 'frostmarch') {
+      assert.equal(d.act.wip, 2);
+      assert.equal(d.bq.nations, 1);
+      assert.equal(d.bq.waiting, 1);
+      assert.equal(d.bq.added, 1);
+    }
+    const check = v => {
+      if (typeof v === 'number') assert.ok(Number.isFinite(v), 'all statistics must be finite');
+      else if (v && typeof v === 'object') Object.values(v).forEach(check);
+    };
+    check(d);
+  }
+});
