@@ -24894,6 +24894,7 @@ function territory(extra){
     if(lap.size&&!e.bx&&!e.npc){const L=lap.get(e.c);if(L&&L.id===e.o)continue;}
     const cur=over.has(e.c)?over.get(e.c):base.owner[e.c];
     if(e.saaveriReturn){if(cur!==byId[e.fr])continue;over.set(e.c,oi);how.set(e.c,1);nat.set(e.c,oi);moved=true;continue;}
+    if(e.haaleshGrant){if(cur!==-1)continue;over.set(e.c,oi);how.set(e.c,1);nat.set(e.c,oi);moved=true;continue;}
     if(e.bx){const fi=byId[e.fr];if(fi===undefined||cur!==fi||!(e.fr===e.src||(e.o===e.src&&NPC_SET.has(e.fr))))continue;over.set(e.c,oi);moved=true;
       /* a hex taken in war and handed to another nation (wr, warGive) stays land taken in war: still counted as lost by
          the nation it was taken from, and the new holder may hand it on or give it back in its turn */
@@ -113485,7 +113486,8 @@ function dhaluunRead(d){
   const north=dhaluunNorthRead(d.north,d.t);
   const haalesh=dhaluunHaaleshRead(d.haalesh,d.t);
   const s=d.saaveri, recovery=s&&s.v===1&&Number.isFinite(s.t)&&s.t>=d.t&&s.t<=Date.now()&&typeof s.fr==='string'&&/^[\w-]{1,128}$/.test(s.fr)&&Array.isArray(s.land)&&s.land.length===12&&new Set(s.land).size===12&&s.land.every(c=>Number.isInteger(c)&&c>=0&&c<MAP.N&&MAP.T[c]>=2)&&s.city===24231&&s.land.includes(s.city)?{v:1,t:s.t,fr:s.fr,land:s.land.slice(),city:s.city}:null;
-  return {t:d.t,land:d.land.slice(),targets:d.targets.map(x=>({id:x.id,nm:x.nm})),...(wall?{wall}:{}),...(north?{north}:{}),...(haalesh?{haalesh}:{}),...(recovery?{saaveri:recovery}:{})};
+  const h=d.haaleshExpansion, expansion=h&&h.v===1&&Number.isFinite(h.t)&&h.t>=d.t&&h.t<=Date.now()&&Array.isArray(h.land)&&h.land.length===25&&new Set(h.land).size===25&&h.land.every(c=>Number.isInteger(c)&&c>=0&&c<MAP.N&&MAP.T[c]>=2)&&h.city===58519&&h.land.includes(h.city)?{v:1,t:h.t,land:h.land.slice(),city:h.city}:null;
+  return {t:d.t,land:d.land.slice(),targets:d.targets.map(x=>({id:x.id,nm:x.nm})),...(wall?{wall}:{}),...(north?{north}:{}),...(haalesh?{haalesh}:{}),...(recovery?{saaveri:recovery}:{}),...(expansion?{haaleshExpansion:expansion}:{})};
 }
 function dhaluunActive(at){return REG.id===DHALUUN.reg&&DHALUUN.data&&(at==null?Date.now():at)>=DHALUUN.data.t?DHALUUN.data:null;}
 function dhaluunNorthActive(at){const d=dhaluunActive(at);return d&&d.north&&(at==null?Date.now():at)>=d.north.t?d.north:null;}
@@ -113507,7 +113509,7 @@ grow=(f=>function(list,over){
   for(const c of d.land.concat(north?north.land:[]))if(!reserved.has(c)&&!caps.has(c))reserved.set(c,i);
   return f.call(this,list,reserved);
 })(grow);
-collectConquests=(f=>function(at){const r=f.apply(this,arguments),d=dhaluunActive(at),n=dhaluunNorthActive(at),s=d&&d.saaveri&&(at==null?Date.now():at)>=d.saaveri.t?d.saaveri:null;if(!d)return r;const list=s?r.list.concat(s.land.map(c=>({c,t:s.t,o:'npc-cloudspine-saaveri',src:'npc-cloudspine-saaveri',fr:s.fr,saaveriReturn:true}))).sort((a,b)=>a.t-b.t||(a.src<b.src?-1:a.src>b.src?1:0)||a.c-b.c):r.list;return {...r,list,sig:r.sig+'|dhaluun:'+d.t+(n?'|dhaluun-north:'+n.t:'')+(s?'|saaveri:'+s.t:'')};})(collectConquests);
+collectConquests=(f=>function(at){const r=f.apply(this,arguments),d=dhaluunActive(at),n=dhaluunNorthActive(at),s=d&&d.saaveri&&(at==null?Date.now():at)>=d.saaveri.t?d.saaveri:null,h=d&&d.haaleshExpansion&&(at==null?Date.now():at)>=d.haaleshExpansion.t?d.haaleshExpansion:null;if(!d)return r;const list=s||h?r.list.concat(s?s.land.map(c=>({c,t:s.t,o:'npc-cloudspine-saaveri',src:'npc-cloudspine-saaveri',fr:s.fr,saaveriReturn:true})):[],h?h.land.map(c=>({c,t:h.t,o:DH_HAALESH.id,src:DH_HAALESH.id,haaleshGrant:true})):[]).sort((a,b)=>a.t-b.t||(a.src<b.src?-1:a.src>b.src?1:0)||a.c-b.c):r.list;return {...r,list,sig:r.sig+'|dhaluun:'+d.t+(n?'|dhaluun-north:'+n.t:'')+(s?'|saaveri:'+s.t:'')+(h?'|haalesh-expansion:'+h.t:'')};})(collectConquests);
 cvIndex=(f=>function(){
   const r=f.apply(this,arguments),d=dhaluunActive();if(!d)return r;
   const all=r.all.slice();
@@ -113580,11 +113582,12 @@ if(typeof npcCities==='function'&&typeof dcWallGeo==='function'&&typeof cityEpoc
 function dhaluunWallActive(at){const d=dhaluunActive(at);return d&&d.wall&&(at==null?Date.now():at)>=d.wall.t?d.wall:null;}
 npcCities=(f=>function(id){const before=DHALUUN.layout;let cities;DHALUUN.layout=true;try{cities=f.apply(this,arguments);}finally{DHALUUN.layout=before;}
   const s=dhaluunActive(TERR_AT)?.saaveri;if(id==='npc-cloudspine-saaveri'&&s&&(TERR_AT==null?Date.now():TERR_AT)>=s.t)return cities.concat({id:'saaveri-return-city',c:s.city,nm:'Uus Kaabelun',b:['market','farm','warehouse']});
+  const h=dhaluunActive(TERR_AT)?.haaleshExpansion;if(id===DH_HAALESH.id&&h&&(TERR_AT==null?Date.now():TERR_AT)>=h.t)return cities.concat({id:'haalesh-coastal-town',c:h.city,nm:'Vaarhaven',b:['harbour','market','warehouse']});
   if(id!==DHALUUN.by)return cities;
   const n=dhaluunNorthActive(TERR_AT);if(n)cities=cities.concat({...n.city,b:['market','barracks','warehouse']});
   return dhaluunWallActive(TERR_AT)?cities.map(c=>c.cap&&!c.b.includes('wall')?{...c,b:c.b.concat('wall')}:c):cities;
 })(npcCities);
-cityEpochKey=(f=>function(now){const k=f.apply(this,arguments),wall=dhaluunWallActive(TERR_AT),n=dhaluunNorthActive(TERR_AT),s=dhaluunActive(TERR_AT)?.saaveri;return k+(wall?'|dhaluun-wall:'+wall.t:'')+(n?'|north-city:'+n.t:'')+(s&&(TERR_AT==null?now:TERR_AT)>=s.t?'|saaveri-city:'+s.t:'');})(cityEpochKey);
+cityEpochKey=(f=>function(now){const k=f.apply(this,arguments),wall=dhaluunWallActive(TERR_AT),n=dhaluunNorthActive(TERR_AT),s=dhaluunActive(TERR_AT)?.saaveri,h=dhaluunActive(TERR_AT)?.haaleshExpansion;return k+(wall?'|dhaluun-wall:'+wall.t:'')+(n?'|north-city:'+n.t:'')+(s&&(TERR_AT==null?now:TERR_AT)>=s.t?'|saaveri-city:'+s.t:'')+(h&&(TERR_AT==null?now:TERR_AT)>=h.t?'|haalesh-town:'+h.t:'');})(cityEpochKey);
 const dhaluunWallMemo=new WeakMap();
 function dhaluunWallGeo(T,o){
   let hit=dhaluunWallMemo.get(T);if(hit)return hit;
