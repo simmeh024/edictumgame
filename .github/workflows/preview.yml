@@ -55,6 +55,8 @@ jobs:
         run: node --test test/anniversary.test.mjs
       - name: Discord dispatch delivery
         run: node --test test/discord-dispatch.test.mjs
+      - name: Nation market transactions and recovery
+        run: npm run test:market && npm run test:market-firestore
       - name: Currency, tutorial rewards and cached content
         run: npm run test:fx
       - name: The rules, and the daily currency job on the emulator
