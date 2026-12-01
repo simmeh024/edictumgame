@@ -3,6 +3,15 @@ import { rsWar } from './research-rules.js';
    records, kept apart so the tests can run it (test/war-round-two.test.mjs). SIEGE_MS, SIEGE_MAX and PEACE_AUTO_MS
    match the game's. */
 export const SIEGE_MS = 24 * 3600000, SIEGE_MAX = 72 * 3600000, PEACE_AUTO_MS = 30 * 3600000;
+/* Economic defence is fixed when a siege begins, so later upgrades cannot move its deadline. */
+export function siegeDefence(n, cell) {
+  const c = Array.isArray(n?.cities) ? n.cities.find(x => x && x.c === cell) : null;
+  return Number.isInteger(c?.econDef) ? Math.max(0, Math.min(3, c.econDef)) : 0;
+}
+export function siegeReady(s) {
+  const level = Number.isInteger(s?.ed) ? Math.max(0, Math.min(3, s.ed)) : 0;
+  return (Number(s?.t) || 0) + SIEGE_MS + level * 3 * 3600000;
+}
 const GRACE_MS = 3 * 86400000, SHIELD_MS = 7 * 86400000;
 export const num = v => typeof v === 'number' && isFinite(v) ? v : 0;
 /* the war between two records as the game reads it (pairWar): declared by either side and not ended since, by both

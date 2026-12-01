@@ -67,7 +67,7 @@ import { trId, trLive, trVoid, trReadyMs, TR_FX, TR_RECORD } from './treaty-rule
 import { alRelLive } from './alliance-rules.js';
 import { rcPactUntil } from './recruit-rules.js';
 import { warWord, fadeWord } from './letters.js';
-import { warOf, shielded, num, SIEGE_MS, SIEGE_MAX, milReady, milMs, memorial, successor, builtKeys, spyGifts, conqCapOf, raidOf, CONQ_SLACK } from './war-rules.js';
+import { warOf, shielded, num, SIEGE_MS, SIEGE_MAX, milReady, milMs, memorial, successor, builtKeys, spyGifts, conqCapOf, raidOf, CONQ_SLACK, siegeDefence, siegeReady } from './war-rules.js';
 import { wacForget } from './council.js';
 import { ppHeld, ppText } from './people-rules.js';
 import { freeCity } from './free-cities.js';
@@ -185,7 +185,7 @@ async function battle(uid, data) {
       if (w.surr) return { ok: false, why: 'surr' };
       if (w.g !== 'c' || w.offA) return { ok: false, why: 'war' };
       if (shielded(them, now)) return { ok: false, why: 'grace' };
-      sg = sieges.docs.find(s => { const x = s.data(); return x.st === 'on' && x.c === c && num(x.df) === num(them.founded) && now - num(x.t) >= SIEGE_MS && now - num(x.t) <= SIEGE_MAX; }) || null;
+      sg = sieges.docs.find(s => { const x = s.data(); return x.st === 'on' && x.c === c && num(x.df) === num(them.founded) && now >= siegeReady(x) && now - num(x.t) <= SIEGE_MAX; }) || null;
       if (!sg) return { ok: false, why: 'siege' };
     }
     const drills = mineTr.docs.filter(s => { const T = s.data(); return T.k === 'drill' && trLive(T, now) && !trVoid(T, { [uid]: mine }); }).length;
@@ -299,9 +299,9 @@ async function siege(uid, data) {
     }
     /* the capital's name: the city the government last moved to, while its record still names the old one */
     const cn = str((moved && moved.nn) || them.capital);
-    const id = `${uid}_${d}_${now}`, doc = { reg: myReg, a: uid, d, c, t: now, st: 'on', an: str(mine.name), dn: str(them.name), df, cn };
+    const id = `${uid}_${d}_${now}`, doc = { reg: myReg, a: uid, d, c, t: now, st: 'on', an: str(mine.name), dn: str(them.name), df, cn, ed: siegeDefence(them, c) };
     tx.set(db.doc('sieges/' + id), doc);
-    return { ok: true, t: now, id, doc, _word: { to: d, by: doc.an, nation: doc.dn, capital: doc.cn, at: now + SIEGE_MS } };
+    return { ok: true, t: now, id, doc, _word: { to: d, by: doc.an, nation: doc.dn, capital: doc.cn, at: siegeReady(doc) } };
   });
   if (r && r._word) { const w = r._word; delete r._word; try { await warWord(db, w.to, 'siege', w); } catch (e) { /* the game shows it anyway */ } }
   return r;

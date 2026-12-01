@@ -9222,7 +9222,7 @@ span.nw-tag{cursor:default}
 .opts .opt-line:first-child{border-top:0}
 .opt-line.off{opacity:1}.opt-line.off .b-ic{filter:grayscale(.7);opacity:.75}
 .opt-ln{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;flex:1;min-width:200px}
-.opt-ln .opt-why,.opt-ln .nb-boost{flex-basis:100%;margin:0}
+.opt-ln .opt-d,.opt-ln .opt-why,.opt-ln .nb-boost{flex-basis:100%;margin:0}
 .opt-line .btn{margin:0;padding:6px 10px;align-self:center}
 .cat-none{margin-top:14px}
 .cx-cats{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:7px}
@@ -25208,7 +25208,7 @@ async function attack(){
     /* a raid: the hex stays theirs, idle for a day; the raiders bring its stores home */
     const e=w?{c:cell,t,w,d:en.id}:{c:cell,t,d:en.id};if(seal)e.s=seal;if(seal2)e.s2=seal2;if(typeof refSig(e)==='string')REF.ok.set(refK(myId(),e),true);
     n.raid=(Array.isArray(n.raid)?n.raid.filter(x=>x&&now-x.t<30*DAY):[]).concat(e).slice(-60);
-    const L=wrLoot(cell),st=stockNow(n,now);for(const r in L)st[r]=stockLimit(n,r,num0(st[r])+L[r]);n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
+    const target=cityState(T).byCell.get(cell),lv=target&&target.hi===bi?cxProtectLevel(target.rec,'econDef'):0,L=cxRaidLoot(wrLoot(cell),lv),st=stockNow(n,now);for(const r in L)st[r]=stockLimit(n,r,num0(st[r])+L[r]);n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
     n.gw={...(n.gw||{}),[en.id]:clamp(((n.gw||{})[en.id]||0)-2,-GW_MAX,GW_MAX)};
     n.log.unshift({t:now,k:'raid',a:en.id,b:en.n.name,fx:landName(cell),c:cell});
     msgs.push(`Victory. Your raiders struck ${placePhrase(cell)} and came home with ${list(Object.entries(L).map(([r,v])=>v+' '+r))}. The hex yields nothing for ${en.n.name} for a day.`);
@@ -25531,7 +25531,7 @@ function intelEffects(tid,cell){
   const now=Date.now(),out={att:1,def:1,notes:[]};let sab=false,inf=false,sur=false;
   for(const r of (S.nation&&S.nation.intel)||[]){
     if(r.tg!==tid||!r.u||r.u<=now)continue;
-    if((r.k==='sabotage'||r.k==='master')&&!sab){sab=true;out.def*=0.75;out.notes.push(`Your saboteurs have cut their defences by 25% until ${fmtTime(r.u)}.`);}
+    if((r.k==='sabotage'||r.k==='master')&&!sab){sab=true;const T=territory(),ct=cityState(T).byCell.get(cell),di=T.byId[tid],lv=ct&&ct.hi===di?cxProtectLevel(ct.rec,'cyberDef'):0,cut=cxCyberCut(lv);out.def*=1-cut/100;out.notes.push(`Your saboteurs have cut their defences by ${cut}%${lv?' after Cyber Defence':''} until ${fmtTime(r.u)}.`);}
     if(r.k==='informant'&&!inf){inf=true;out.att*=1.15;out.notes.push(`Your informant adds 15% to your attack until ${fmtTime(r.u)}.`);}
     if((r.k==='survey'||r.k==='master')&&r.c===cell&&!sur){sur=true;out.att*=1.25;out.notes.push('Your spies surveyed this hex: +25% to your attack.');}
   }
@@ -26818,7 +26818,7 @@ function catalog(ct,n,st){
     return `<li class="opt${p&&p.k!=='cost'?' off':''}" id="bk-${k}"><div class="opt-h">${bldIco(k)}<span class="opt-hn"><b>${esc(B.n)}</b>${bldTag(k)}</span><span class="opt-t">${qbMs(n,k)?esc(fmtDur(qbMs(n,k))):cxHours(n,ct,k)+' h'}</span></div>${bldTop(k,n)}<p class="opt-d">${esc(B.d)}</p>${(h=>h?`<p class="opt-d opt-gain">${h}</p>`:'')(bldGainHtml(ct,k,ct.tT,'In '+ct.nm))}${(q=>q?`<p class="opt-d xp-bnote">${esc(q)}</p>`:"")(xpBldNote(k))}${B.need&&!(p&&p.k==='need')?`<p class="opt-need">${esc(NEED_TXT[B.need])}</p>`:''}<div class="opt-c">${cost}</div>${uxBuildRequirements(ct,B,p||(full?{k:'room'}:null),k)}${p&&p.k!=='room'?`<p class="opt-why">${esc(p.t)}</p>`:''}<button class="btn${blocked?' ghost':''}" data-act="ct-build" data-id="${esc(ct.id)}" data-k="${k}"${blocked?' disabled':''}>${p&&p.k==='have'?(ct.done.includes(k)?'Built':'Planned'):p&&(p.k==='lock'||p.k==='lead')?'Locked':busy?'Add to queue':'Build now'}</button></li>`;
   };
   const line=([k,p])=>{const B=BUILDINGS[k],here=ct.done.includes(k)||ct.prog.some(b=>b.k===k),have=here||p&&p.k==='have';
-    return `<li class="opt opt-line${have?' opt-have':' off'}" id="bk-${k}">${bldIco(k,'b-ic-s')}<span class="opt-ln"><b>${esc(B.n)}</b>${bldTag(k)}<span class="opt-why">${esc(here?(ct.done.includes(k)?'Built here.':'Under way or queued here.'):p?p.t:'')}</span>${bldBoostHtml(k,n)}</span>${have?'':uxBuildRequirements(ct,B,p,k)}<button class="btn ghost small-btn" data-act="ct-build" data-id="${esc(ct.id)}" data-k="${k}" disabled>${have?(ct.done.includes(k)?'Built':'Planned'):p&&(p.k==='lock'||p.k==='lead')?'Locked':'Not here'}</button></li>`;};
+    return `<li class="opt opt-line${have?' opt-have':' off'}" id="bk-${k}">${bldIco(k,'b-ic-s')}<span class="opt-ln"><b>${esc(B.n)}</b>${bldTag(k)}<span class="opt-d">${esc(B.d)}</span><span class="opt-why">${esc(here?(ct.done.includes(k)?'Built here.':'Under way or queued here.'):p?p.t:'')}</span>${bldBoostHtml(k,n)}</span>${have?'':uxBuildRequirements(ct,B,p,k)}<button class="btn ghost small-btn" data-act="ct-build" data-id="${esc(ct.id)}" data-k="${k}" disabled>${have?(ct.done.includes(k)?'Built':'Planned'):p&&(p.k==='lock'||p.k==='lead')?'Locked':'Not here'}</button></li>`;};
   const sec=(id,t,L)=>L.length?`<h4 class="lbl-h cat-h cat-g" id="${id}">${t} <span class="cat-n">${L.length}</span></h4><ul class="opts">${L.map(card).join('')}</ul>`:'';
   const fold=(id,t,L,h)=>L.length?`<details class="cat-fold" id="${id}"><summary><span class="lbl-h">${t}</span><span class="cat-n">${L.length}</span>${h?`<span class="hint cat-fh">${h}</span>`:''}</summary><ul class="opts opts-l">${L.map(line).join('')}</ul></details>`:'';
   const room=!(full||qfull),ready=sec('cat-ready',room?'Ready to build':'Ready once there is room',S.cxAfford&&!room?[]:G.ready);
@@ -31557,7 +31557,7 @@ function helpBody(n){
       <h3 class="help-h3">Attacking</h3>
       <p>Select an enemy hex outlined in red on the map. You can strike hexes next to your land or your allies’ land, or up to 3 hexes beyond across unclaimed land or shallow sea, losing 15% of your strength for each hex crossed and 25% more by sea unless you have a Blue-Water Navy. A capital can only be taken at the end of a siege. The panel shows your chance, between 5% and 95%: hills and mountains, fortresses, walls, defence policies and the hexes around the target all count, and spies can tip it. A computer nation may strike back at once. Your army may take 16 hexes in any 24 hours (land taken in a hostile landing counts twice); a General Staff raises that to 21, and High Command to 26.</p>
       <h3 class="help-h3">Sieges and the fall of a nation</h3>
-      <p>In a war of conquest, an enemy capital can be besieged once it is all the land its nation has left, or once every hex around it is held by you or your allies. The besieged player is told at once, by post as well if they take war letters. After ${hrs(SIEGE_MS)} your army may make the final assault, until ${hrs(SIEGE_MAX)} after the siege began; the capital’s last defenders make it ${Math.round((CAP_DEF-1)*100)}% harder to take. If it falls and the nation has another city, its government moves to the biggest (the one with the most finished buildings) and the war goes on: the attacker must lay siege to the new capital. Only when the last capital falls does the nation fall with it: it leaves the map, the land its enemies took stays theirs, and the rest lies open. A fallen nation gains nothing more: its people, economy and stores stand as they were on the day it fell, it gets no edicts, and it is marked Fallen wherever its name appears. Its player can rise again in the same region, with 3 bonus land credits, a quarter of its materials and ${SHIELD_MS/DAY} days in which nobody may attack it, or start anew in another region. Either way they keep their achievements, portrait, flag, coat of arms, currency, script and history. The conqueror decides the fallen capital’s fate in an edict: every such edict offers to take it over as a city of its own (a captured city never counts against the cities a nation may found) or to raze it, and each also offers one or two other fates of its own, such as plundering it, setting it free or leaving it in ruins. Any other city on land you take in war, a computer nation’s too, brings an edict the moment you take it: keep it as a captured city, raze it, sack it and hold it under occupation, or give it back. Until you decide, it stays under your occupation. If its nation falls before you decide, the edict still waits for you, but nobody is left to hold a sacked city for, so it is left in ruins, and a city you give back becomes a free city. A computer nation’s capital can never be taken.</p>
+      <p>In a war of conquest, an enemy capital can be besieged once it is all the land its nation has left, or once every hex around it is held by you or your allies. The besieged player is told at once, by post as well if they take war letters. After ${hrs(SIEGE_MS)} your army may make the final assault (a capital’s Economic Defence adds three hours per level), until ${hrs(SIEGE_MAX)} after the siege began; the capital’s last defenders make it ${Math.round((CAP_DEF-1)*100)}% harder to take. If it falls and the nation has another city, its government moves to the biggest (the one with the most finished buildings) and the war goes on: the attacker must lay siege to the new capital. Only when the last capital falls does the nation fall with it: it leaves the map, the land its enemies took stays theirs, and the rest lies open. A fallen nation gains nothing more: its people, economy and stores stand as they were on the day it fell, it gets no edicts, and it is marked Fallen wherever its name appears. Its player can rise again in the same region, with 3 bonus land credits, a quarter of its materials and ${SHIELD_MS/DAY} days in which nobody may attack it, or start anew in another region. Either way they keep their achievements, portrait, flag, coat of arms, currency, script and history. The conqueror decides the fallen capital’s fate in an edict: every such edict offers to take it over as a city of its own (a captured city never counts against the cities a nation may found) or to raze it, and each also offers one or two other fates of its own, such as plundering it, setting it free or leaving it in ruins. Any other city on land you take in war, a computer nation’s too, brings an edict the moment you take it: keep it as a captured city, raze it, sack it and hold it under occupation, or give it back. Until you decide, it stays under your occupation. If its nation falls before you decide, the edict still waits for you, but nobody is left to hold a sacked city for, so it is left in ruins, and a city you give back becomes a free city. A computer nation’s capital can never be taken.</p>
       <p>A nation under siege may surrender instead: the war ends on current lines, it pays ${Math.round(TRIB_SHARE*100)}% of its spare materials to the besieger for ${TRIB_MS/DAY} days, and a truce holds for ${SURR_TRUCE/DAY} days.</p>
       <h3 class="help-h3">Defending</h3>
       <p>The defender can act too. Spend a point of readiness to fortify one of your hexes for ${hrs(FORT_MS)} (${Math.round((FORT_DEF-1)*100)}% harder to take, ${FORT_MAX} at a time). Your troops fight ${Math.round((RALLY-1)*100)}% harder to win back a hex lost within the day, and a city rises ${Math.round((LIBERATE-1)*100)}% stronger to free itself from an occupier. If enemies took your land while you were away for more than ${hrs(GRACE_AWAY)}, your people rally when you come back: nobody may attack you for ${GRACE_MS/DAY} days, at most once every ${GRACE_GAP/DAY} days. The grace ends if your army attacks land that was never yours.</p>
@@ -85183,6 +85183,7 @@ function cxMyLook(v){if(!v||typeof v!=='object'||Array.isArray(v))return null;co
 function cxCityExtras(c,at){
   const o={};if(!c||typeof c!=='object')return o;
   const m=c.my;if(m&&typeof m==='object'&&typeof m.nm==='string'&&Object.hasOwn(CX_TRAITS,m.tr)&&Number.isFinite(m.t)){o.my={nm:c3CleanName(m.nm,40),tr:m.tr,t:m.t};const l=cxMyLook(m.l);if(l)o.my.l=l;}
+  for(const k of ['cyberDef','econDef'])if(Number.isInteger(c[k])&&c[k]>0)o[k]=Math.min(c[k],3);
   if(Number.isInteger(c.wl)&&c.wl>0)o.wl=clamp(c.wl,0,3);
   const u=c.wu,wl=o.wl||0;if(u&&typeof u==='object'&&u.l===wl+1&&u.l<=3&&Number.isFinite(u.s)&&Number.isFinite(u.d)&&u.d>u.s&&u.d-u.s<=3*DAY){o.wu={l:u.l,s:u.s,d:u.d};const p=paidClean(u.p,cxWallList(u.l));if(p)o.wu.p=p;if(u.q===1)o.wu.q=1;}
   /* wq: wall levels waiting in the construction queue after wu, kept or folded as a building's uq */
@@ -85315,6 +85316,25 @@ function cxUpCancel(cid,k){
   cxUgPut(b,{ug:e.ug,uq:[]});
   if(typeof bqChain==='function'){bqChain(c,now,'u');if(deps.length){bqStat(n,'c',deps.length);n._bqGone=deps.map(q=>cid+':'+k+':'+q.u);}}
   commit(n);S.cityMsg='';render();toast(`Work on the ${BUILDINGS[k].n} has stopped. Half the materials were saved.${deps.length?` The ${deps.length===1?'upgrade':deps.length+' upgrades'} queued after it came out of the queue, with all ${deps.length===1?'its':'their'} materials back.`:''}`);
+}
+/* City defence investments are paid once and protect the city while it is held. */
+const CX_PROTECTION={cyberDef:{name:'Cyber Defence',cost:{iron:10,goods:25,oil:5}},econDef:{name:'Economic Defence',cost:{food:25,timber:15,goods:15}}};
+function cxProtectLevel(rec,k){return cxCityExtras(rec)[k]||0;}
+function cxCyberCut(level){return 25-5*Math.max(0,Math.min(3,level||0));}
+function cxRaidLoot(loot,level){const k=1-0.15*Math.max(0,Math.min(3,level||0));return Object.fromEntries(Object.entries(loot).map(([r,v])=>[r,Math.round(v*k)]));}
+function cxProtectCost(k,level){const b=CX_PROTECTION[k].cost;return Object.fromEntries(Object.entries(b).map(([r,v])=>[r,v*level]));}
+function cxProtect(cid,k){
+  if(!CX_PROTECTION[k])return;const ct=cxHeld(cid);if(!ct)return;
+  const now=Date.now(),lv=cxProtectLevel(ct.rec,k);if(lv>=3)return;
+  const st=stockNow(S.nation,now),cost=cxProtectCost(k,lv+1),miss=lacking(cost,st);
+  if(miss.length){S.cityMsg='You need '+list(miss)+' more.';render();return;}
+  const n=ensureCities(clone(S.nation)),c=n.cities.find(x=>x.id===cid);if(!c)return;
+  cxPay(n,st,cost,now);c[k]=lv+1;commit(n);S.cityMsg='';render();toast(`${CX_PROTECTION[k].name} in ${ct.nm} reaches level ${lv+1}.`);
+}
+function cxProtectCard(ct,k,st,ok){
+  const lv=cxProtectLevel(ct.rec,k),cost=lv<3?cxProtectCost(k,lv+1):null,miss=cost?lacking(cost,st):[];
+  const desc=k==='cyberDef'?'Each level reduces the effect of enemy military sabotage on this city by 20%.':'Each level reduces loot from raids on this city by 15%. In a capital, each level delays a new siege’s final assault by 3 hours.';
+  return `<section class="cx-sec"><h4 class="lbl-h">${CX_PROTECTION[k].name}</h4><p>Level ${lv} of 3. ${desc}</p>${ok&&cost?`<div class="row cx-wall-b"><button type="button" class="btn${miss.length?' ghost':''}" data-act="cx-protect" data-id="${esc(ct.id)}" data-k="${k}"${miss.length?' disabled':''}>${lv?'Raise to level '+(lv+1):'Establish'}</button><span class="hint">${esc(costText(cost))} · takes effect immediately</span>${miss.length?dlShortHTML(cost,st):''}</div>`:''}</section>`;
 }
 function cxWallQuote(n,ct,to){const W=CX_WALL[to],f=cabFx(n),c={};for(const r in W.cost)c[r]=Math.max(1,Math.round(W.cost[r]*f.cost));return {cost:bMaterialCost(c),hours:Math.round(W.h*f.build*cxBuildK(ct)*10)/10};}
 function cxWallProblem(n,ct,st,now){
@@ -86254,6 +86274,7 @@ function cxDefence(ct,T,n,st,now,ok){
   const tot=Math.round((cxDefTotal(ct,T)-1)*100);
   return `<section class="cx-sec cx-def"><div class="cx-def-g">${cxRings(lv,e.wu&&e.wu.d>now?e.wu.l:0)}<div class="cx-def-w"><h4 class="lbl-h">Walls</h4><p>${lv?`Level ${lv} of 3.`:'No walls yet.'} Each level makes the city 15% harder to take, and the hexes next to it 5%. Walls work for whoever holds the city.</p>${wall}</div></div></section>
   <section class="cx-sec"><h4 class="lbl-h">How hard ${esc(ct.nm)} is to take</h4><p class="cx-def-t"><b>${tot<0?'−':'+'}${Math.abs(tot)}%</b> in all, from the city and its works</p><ul class="cx-parts">${parts.map(t=>`<li><span>${esc(t)}</span></li>`).join('')}</ul><p class="hint">These multiply together. In a battle, the terrain, your laws, your army and your allies count on top.</p></section>
+  ${cxProtectCard(ct,'cyberDef',st,ok)}${cxProtectCard(ct,'econDef',st,ok)}
   ${cxRoads(ct,T,n,st,ok)}`;
 }
 function cxRoads(ct,T,n,st,ok){
@@ -86378,6 +86399,7 @@ document.addEventListener('click',e=>{
   if(a==='tier-go'){tierStart(id,el.dataset.k,el.dataset.ln);return;}
   if(a==='tier-stop'){tierStop(id,el.dataset.k);return;}
   if(a==='cx-up-no'){cxUpCancel(id,el.dataset.k);return;}
+  if(a==='cx-protect'){cxProtect(id,el.dataset.k);return;}
   if(a==='cx-wall'){cxWall(id);return;}
   if(a==='cx-wall-no'){cxWallCancel(id);return;}
   if(a==='cx-mayor'){cxAppoint(id,+el.dataset.i);return;}
@@ -107886,6 +107908,7 @@ function wrNorm(id,d){
   if(!d||typeof d.a!=='string'||typeof d.d!=='string'||!Number.isInteger(d.c))return null;
   const x={id,a:d.a,d:d.d,c:d.c,t:+d.t||0,st:d.st==='fell'?'fell':'on',ft:+d.ft||0,an:String(d.an||'').slice(0,40),dn:String(d.dn||'').slice(0,40),df:+d.df||0,
     cn:String(d.cn||'').slice(0,40),reg:String(d.reg||''),foes:Array.isArray(d.foes)?d.foes.filter(x=>typeof x==='string').slice(0,40):[],m:monNorm(d.m)};
+  if(Number.isInteger(d.ed)&&d.ed>0)x.ed=Math.min(3,d.ed);
   /* the capital moves (24 November 2026): a capital that fell while its nation had another city; the government moved to
      the city ni (its id in the nation's record), named nn; ci the city the capital was, cb its finished buildings */
   if(x.st==='fell'&&typeof d.ni==='string'&&d.ni){x.ni=d.ni.slice(0,16);x.nn=String(d.nn||'').slice(0,40);x.ci=String(d.ci||'').slice(0,16);x.cb=Array.isArray(d.cb)?d.cb.filter(k=>typeof k==='string').slice(0,25):[];}
@@ -107953,6 +107976,7 @@ protectedNow=(f=>function(id){if(f.apply(this,arguments))return true;const x=fin
 /* ── sieges ── */
 /* the siege nation a lays to nation d's capital while it stands: begun against d as founded now, not fallen, within
    SIEGE_MAX, and the war between them still on (a peace or a surrender lifts it) */
+function wrSiegeReady(s){return (s.t||0)+SIEGE_MS+Math.max(0,Math.min(3,Number.isInteger(s.ed)?s.ed:0))*3*3600000;}
 function wrSiege(a,d,now){
   now=now||Date.now();if(S.mode!=='world'||!WR.docs.size)return null;const D=docOf(d);if(!D)return null;
   /* of the capital d has now: a siege of a capital it lost since, its government gone elsewhere, has nothing to take */
@@ -107968,7 +107992,7 @@ function wrSiegesOn(d,now){const out=[];if(S.mode!=='world')return out;const as=
 function wrOpenCaps(T,now){
   const out=new Set();if(S.mode!=='world'||!WR.docs.size)return out;const me=myId(),ds=new Set();
   for(const x of WR.docs.values())if(x.a===me&&x.st==='on')ds.add(x.d);
-  for(const d of ds){const s=wrSiege(me,d,now);if(!s||now-s.t<SIEGE_MS)continue;const i=T.byId[d];if(i!==undefined&&T.list[i].cap===s.c)out.add(s.c);}
+  for(const d of ds){const s=wrSiege(me,d,now);if(!s||now<wrSiegeReady(s))continue;const i=T.byId[d];if(i!==undefined&&T.list[i].cap===s.c)out.add(s.c);}
   return out;
 }
 function wrMine(T){const me=myId();return new Set([T.byId[me],...alliesOf(me).map(id=>T.byId[id])].filter(i=>i!==undefined));}
@@ -108023,7 +108047,7 @@ async function wrSiegeStart(id){
   if(!res||!res.ok){S.warMsg=wrWhyText(res&&res.why,x.n.name);toast(S.warMsg);wrRefresh();return;}
   if(res.id&&res.doc)wrPut(res.id,res.doc);
   const t=+res.t||now,n=clone(S.nation);n.log.unshift({t,k:'siege',a:id,b:x.n.name,fx:x.n.capital||''});n.log=n.log.slice(0,60);commit(n);
-  S.warMsg=`Your army has laid siege to ${x.n.capital}, the capital of ${x.n.name}. The final assault can go in from ${peaceWhen(t+SIEGE_MS,now)} until ${peaceWhen(t+SIEGE_MAX,now)}. ${x.n.name} has been sent word: it may surrender, or hold out and fight.`;
+  S.warMsg=`Your army has laid siege to ${x.n.capital}, the capital of ${x.n.name}. The final assault can go in from ${peaceWhen(wrSiegeReady(res.doc||{t}),now)} until ${peaceWhen(t+SIEGE_MAX,now)}. ${x.n.name} has been sent word: it may surrender, or hold out and fight.`;
   toast(`The siege of ${x.n.capital} has begun.`);wrRefresh();
 }
 
@@ -108355,8 +108379,8 @@ document.addEventListener('click',e=>{
 /* ── notices: sieges either way, a grace, weariness ── */
 function wrNotice(){
   if(!S.nation||S.mode!=='world')return '';const me=myId(),now=Date.now(),bits=[];
-  for(const s of wrSiegesOn(me,now)){const at=s.t+SIEGE_MS;bits.push(`<button class="notice war wr-siege-n" data-act="wr-open" data-id="${esc(s.a)}"><span class="notice-k">Siege</span><span>${esc(s.an||nameOf(s.a))} has laid siege to ${esc(S.nation.capital)}. ${now<at?`The final assault can come from ${esc(peaceWhen(at,now))}.`:'The final assault can come at any moment.'} Surrender, or hold out: fortify the capital and win back land.</span><span class="notice-go">Open the war map →</span></button>`);}
-  for(const x of WR.docs.values()){if(x.a!==me||x.st!=='on')continue;const s=wrSiege(me,x.d,now);if(!s||s!==x)continue;const at=s.t+SIEGE_MS;bits.push(`<button class="notice war" data-act="wr-open" data-id="${esc(s.d)}"><span class="notice-k">Siege</span><span>Your army besieges ${esc(s.dn||nameOf(s.d))}’s capital. ${now<at?`The final assault can go in from ${esc(peaceWhen(at,now))}`:'The final assault can go in now'}, until ${esc(peaceWhen(s.t+SIEGE_MAX,now))}.</span><span class="notice-go">Open the war map →</span></button>`);}
+  for(const s of wrSiegesOn(me,now)){const at=wrSiegeReady(s);bits.push(`<button class="notice war wr-siege-n" data-act="wr-open" data-id="${esc(s.a)}"><span class="notice-k">Siege</span><span>${esc(s.an||nameOf(s.a))} has laid siege to ${esc(S.nation.capital)}. ${now<at?`The final assault can come from ${esc(peaceWhen(at,now))}.`:'The final assault can come at any moment.'} Surrender, or hold out: fortify the capital and win back land.</span><span class="notice-go">Open the war map →</span></button>`);}
+  for(const x of WR.docs.values()){if(x.a!==me||x.st!=='on')continue;const s=wrSiege(me,x.d,now);if(!s||s!==x)continue;const at=wrSiegeReady(s);bits.push(`<button class="notice war" data-act="wr-open" data-id="${esc(s.d)}"><span class="notice-k">Siege</span><span>Your army besieges ${esc(s.dn||nameOf(s.d))}’s capital. ${now<at?`The final assault can go in from ${esc(peaceWhen(at,now))}`:'The final assault can go in now'}, until ${esc(peaceWhen(s.t+SIEGE_MAX,now))}.</span><span class="notice-go">Open the war map →</span></button>`);}
   const g=S.nation.grc;if(g&&g.u>now&&g.t<=now)bits.push(`<button class="notice" data-act="go" data-v="war"><span class="notice-k">War office</span><span>Your people rally after the losses while you were away: nobody may attack ${esc(S.nation.name)} until ${esc(peaceWhen(g.u,now))}.</span><span class="notice-go">Open the war office →</span></button>`);
   if(S.nation.shd>now)bits.push(`<span class="notice"><span class="notice-k">War office</span><span>${esc(S.nation.name)} has risen again: nobody may attack it until ${esc(peaceWhen(S.nation.shd,now))}.</span></span>`);
   return bits.join('');
@@ -108364,7 +108388,7 @@ function wrNotice(){
 warNotice=(f=>function(){let h='';try{h=wrNotice();}catch(e){}return h+f.apply(this,arguments);})(warNotice);
 NOTIF_SOURCES.push((n,now)=>{
   const out=[];if(!n||S.mode!=='world')return out;const me=myId();
-  for(const s of wrSiegesOn(me,now))out.push({t:s.t,k:'war',kl:'War office',txt:`${s.an||nameOf(s.a)} has laid siege to ${n.capital}. The final assault can come from ${peaceWhen(s.t+SIEGE_MS,now)}.`,go:'map'});
+  for(const s of wrSiegesOn(me,now))out.push({t:s.t,k:'war',kl:'War office',txt:`${s.an||nameOf(s.a)} has laid siege to ${n.capital}. The final assault can come from ${peaceWhen(wrSiegeReady(s),now)}.`,go:'map'});
   for(const F of wrFallsAt(null))if(F.a===me&&now-F.ft<7*DAY)out.push(F.ni?{t:F.ft,k:'war',kl:'War office',txt:`${F.cn||'The capital'} has fallen to your army. The government of ${F.dn} has fled to ${F.nn||'another city'}, and the war goes on.`,go:'map'}
     :{t:F.ft,k:'war',kl:'War office',txt:`${F.cn||'The capital'} has fallen to your army, and ${F.dn} is no more.`,go:'region'});
   return out;
@@ -108379,10 +108403,10 @@ function wrGoalPicker(x){
 function wrSiegeBox(x){
   if(x.npc||S.mode!=='world')return '';const me=myId(),now=Date.now(),ws=warWith(x.id);if(!ws.war||!ws.direct)return '';
   const mine=wrSiege(me,x.id,now),theirs=wrSiege(x.id,me,now),parts=[];
-  if(mine){const at=mine.t+SIEGE_MS;parts.push(`<p class="wr-sg"><b>Your army besieges ${esc(x.n.capital)}.</b> ${now<at?`The final assault can go in from ${esc(peaceWhen(at,now))}`:'The final assault can go in now: select the capital on the map'}, until ${esc(peaceWhen(mine.t+SIEGE_MAX,now))}.</p>`);}
+  if(mine){const at=wrSiegeReady(mine);parts.push(`<p class="wr-sg"><b>Your army besieges ${esc(x.n.capital)}.</b> ${now<at?`The final assault can go in from ${esc(peaceWhen(at,now))}`:'The final assault can go in now: select the capital on the map'}, until ${esc(peaceWhen(mine.t+SIEGE_MAX,now))}.</p>`);}
   else if(ws.g==='c'&&!ws.iOffered){const T=territory(),why=wrSiegeWhy(T,x.id,now);
     parts.push(why?`<p class="hint wr-sg">${esc(why)}</p>`:`<p class="wr-sg">${esc(x.n.capital)} stands alone. Lay siege to it: after a day your army may make the final assault, and if it falls, ${esc(wrFallWords(T,x))}.</p><div class="row"><button class="btn danger" data-act="wr-siege" data-id="${esc(x.id)}"${WR.busy?' disabled':''}>${WR.busy==='siege'?'Laying siege…':'Lay siege to '+esc(x.n.capital)}</button></div>`);}
-  if(theirs){const at=theirs.t+SIEGE_MS;
+  if(theirs){const at=wrSiegeReady(theirs);
     parts.push(`<p class="wr-sg"><b>${esc(x.n.name)} besieges ${esc(S.nation.capital)}.</b> ${now<at?`Its final assault can come from ${esc(peaceWhen(at,now))}.`:'Its final assault can come at any moment.'} Fortify the capital, win back land, call your allies, or surrender.</p>`);
     parts.push(S.wrSurr===x.id?`<div class="wr-surr" role="group" aria-label="Surrender"><p class="dz-sure">Surrender to ${esc(x.n.name)}? The war ends on current lines, ${esc(S.nation.name)} pays ${Math.round(TRIB_SHARE*100)}% of its spare materials in tribute for 14 days, and a truce holds for 14 days.</p><div class="row"><button class="btn danger solid" data-act="wr-surr" data-id="${esc(x.id)}">Yes, surrender</button><button class="btn ghost" data-act="wr-surr-no">Fight on</button></div></div>`
       :`<div class="row"><button class="btn ghost" data-act="wr-surr-ask" data-id="${esc(x.id)}">Surrender…</button></div>`);}
@@ -108788,7 +108812,7 @@ function wr3MapData(T){
   const now=Date.now(),k=(T&&T.list.length)+'|'+WR.rev+'|'+(polMemo&&polMemo.k)+'|'+Math.floor(now/60000);
   if(wr3MapMemo.k===k&&wr3MapMemo.v&&wr3MapMemo.T===T)return wr3MapMemo.v;
   const sieges=[],forts=[],fought=[],raided=[],ruins=[],mems=[];
-  if(S.mode==='world')for(const x of WR.docs.values()){if(x.st!=='on')continue;const s=wrSiege(x.a,x.d,now);if(s===x){const i=T.byId[x.d];if(i!==undefined)sieges.push({c:T.list[i].cap,at:s.t+SIEGE_MS,end:s.t+SIEGE_MAX,a:s.an});}}
+  if(S.mode==='world')for(const x of WR.docs.values()){if(x.st!=='on')continue;const s=wrSiege(x.a,x.d,now);if(s===x){const i=T.byId[x.d];if(i!==undefined)sieges.push({c:T.list[i].cap,at:wrSiegeReady(s),end:s.t+SIEGE_MAX,a:s.an});}}
   for(const F of wrEndsAt(null))ruins.push({c:F.c,nm:F.cn||F.dn});
   T.list.forEach(x=>{if(x.npc)return;for(const c of Object.keys(wrForts(x.n,now)))forts.push(+c);if(Array.isArray(x.n.mem)&&x.n.mem.length)mems.push({c:x.cap,k:x.n.mem.length});});
   if(T.tk)for(let c=0;c<MAP.N;c++)if(T.occ[c]&&now-T.tk[c]<DAY)fought.push(c);
@@ -109066,9 +109090,9 @@ function woTargetCard(T,now){
 /* what the war layer draws, in words, so it reads with the layer off and by a screen reader */
 function woGround(T,now){
   const me=myId(),mi=T.byId[me],n=S.nation,items=[];
-  try{for(const s of wrSiegesOn(me,now)){const at=s.t+SIEGE_MS;items.push(['siege',`<b>Your capital is under siege.</b> ${esc(s.an||nameOf(s.a))}’s final assault can come ${now<at?`from ${esc(peaceWhen(at,now))}`:'at any moment'}.`]);}}catch(e){}
+  try{for(const s of wrSiegesOn(me,now)){const at=wrSiegeReady(s);items.push(['siege',`<b>Your capital is under siege.</b> ${esc(s.an||nameOf(s.a))}’s final assault can come ${now<at?`from ${esc(peaceWhen(at,now))}`:'at any moment'}.`]);}}catch(e){}
   try{if(S.mode==='world')for(const x of WR.docs.values()){
-    if(x.a!==me||x.st!=='on')continue;const s=wrSiege(me,x.d,now);if(!s||s!==x)continue;const at=s.t+SIEGE_MS;
+    if(x.a!==me||x.st!=='on')continue;const s=wrSiege(me,x.d,now);if(!s||s!==x)continue;const at=wrSiegeReady(s);
     items.push(['siege',`<b>Your army besieges ${esc(s.dn||nameOf(s.d))}’s capital.</b> The final assault can go in ${now<at?`from ${esc(peaceWhen(at,now))}`:'now'}.`]);}}catch(e){}
   let fought=0,raided=0;
   try{if(T.tk)for(let c=0;c<MAP.N;c++)if(T.occ[c]&&now-T.tk[c]<DAY&&(T.owner[c]===mi||T.orig[c]===mi))fought++;}catch(e){}
@@ -118109,8 +118133,8 @@ const MPR_CHEV='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stro
 function mprWar(now){
   now=now||Date.now();let en=[];try{en=enemies();}catch(e){}
   const sg=[];
-  try{for(const d of WR.docs.values())if(d.st==='on'&&d.a===myId())sg.push({at:(d.t||now)+SIEGE_MS,nm:d.dn||nameOf(d.d)});}catch(e){}
-  try{for(const x of wrSiegesOn(myId(),now))sg.push({at:(x.t||now)+SIEGE_MS,nm:nameOf(x.a),on:1});}catch(e){}
+  try{for(const d of WR.docs.values())if(d.st==='on'&&d.a===myId())sg.push({at:wrSiegeReady(d),nm:d.dn||nameOf(d.d)});}catch(e){}
+  try{for(const x of wrSiegesOn(myId(),now))sg.push({at:wrSiegeReady(x),nm:nameOf(x.a),on:1});}catch(e){}
   sg.sort((a,b)=>a.at-b.at);
   return {en,sg,on:en.length>0,now};
 }
@@ -118302,7 +118326,7 @@ function mprDock(){
   const now=Date.now(),out=[];
   try{for(const t of lndThreats(now))out.push(lndThreatCard(t,now));}catch(e){}
   try{const W=mprWar(now);if(W.on)out.push(`<div class="mpr-alert mpr-war-a"><p class="eyebrow">At war</p><p>With ${esc(mprWarWords(W))}.${W.sg.length?' '+esc(cap1(mprSiegeWords(W)))+'.':''}</p>${mprMode()==='war'?'':'<div class="row"><button type="button" class="btn small" data-act="mpr-view" data-v="war">Open the War view</button></div>'}</div>`);}catch(e){}
-  try{for(const s of wrSiegesOn(myId(),now)){const at=(s.t||now)+SIEGE_MS;out.push(`<div class="mpr-alert"><p class="eyebrow">Your capital is under siege</p><p>${esc(nameOf(s.a))} has surrounded ${esc(S.nation.capital||'your capital')}: the final assault can come ${at>now?'in '+esc(fmtDur(at-now)):'now'}.</p><div class="row"><button type="button" class="btn small" data-act="wr-open" data-id="${esc(s.a)}">Show the siege</button></div></div>`);}}catch(e){}
+  try{for(const s of wrSiegesOn(myId(),now)){const at=wrSiegeReady(s);out.push(`<div class="mpr-alert"><p class="eyebrow">Your capital is under siege</p><p>${esc(nameOf(s.a))} has surrounded ${esc(S.nation.capital||'your capital')}: the final assault can come ${at>now?'in '+esc(fmtDur(at-now)):'now'}.</p><div class="row"><button type="button" class="btn small" data-act="wr-open" data-id="${esc(s.a)}">Show the siege</button></div></div>`);}}catch(e){}
   return out.length?`<div class="mpr-dock">${out.join('')}</div>`:'';
 }
 /* every action possible on the chosen hex, as one row of buttons */
@@ -118355,7 +118379,7 @@ function mprActivity(){
   try{for(const e of dsVoyages(n)){let c=null;try{const s=flByKey(e.k);c=s&&s.c>=0?s.c:null;}catch(x){}add(e.a,'Salvage ship at sea',e.a,e.s,c,'sea');}}catch(e){}
   try{for(const e of flParties(n)){let c=null;try{const s=flByKey(e.k);c=s&&s.c>=0?s.c:null;}catch(x){}add(e.a,'A party to a fleeting find',e.a,e.s,c,'find');}}catch(e){}
   try{for(const k of ['exp','exp2']){const e=n[k];if(e&&e.t1>now)add(e.t1,'Expedition',e.t1,e.t0||e.s||e.t||null,null,'find');}}catch(e){}
-  try{for(const d of WR.docs.values()){if(d.st!=='on'||d.a!==myId())continue;const at=(d.t||now)+SIEGE_MS;add(at>now?at:now+1,`Your siege of ${d.dn||nameOf(d.d)}: final assault from`,at,d.t,d.c,'down');}}catch(e){}
+  try{for(const d of WR.docs.values()){if(d.st!=='on'||d.a!==myId())continue;const at=wrSiegeReady(d);add(at>now?at:now+1,`Your siege of ${d.dn||nameOf(d.d)}: final assault from`,at,d.t,d.c,'down');}}catch(e){}
   rows.sort((a,b)=>a.t-b.t);
   if(!rows.length)return `<p class="hint">Nothing under way. Landing parties, salvage ships, expeditions and sieges show here while they last.</p>`;
   return `<ul class="mpr-acts-list">${rows.map(r=>`<li class="mpr-row${r.tone?' t-'+r.tone:''}"><div class="mpr-row-h"><span>${esc(r.label)}</span><span class="num">${esc(fmtDur(r.left))}</span></div>${r.frac!=null?`<div class="mpr-bar" aria-hidden="true"><i style="width:${Math.round(r.frac*100)}%"></i></div>`:''}${r.c!=null?`<button type="button" class="linkish small" data-act="mpr-goto" data-c="${r.c}">Show on the map</button>`:''}</li>`).join('')}</ul>`;
