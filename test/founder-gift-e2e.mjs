@@ -4,7 +4,7 @@
 // the choice and the founder still to choose. Screenshots land in test/out (fgift-*.png).
 //   npm run test:founder-gift
 import { OUT, PROJECT, FN_HOST, check, finish, until, player, open, found, sleep, register, setClaims, ready, text } from './lib.mjs';
-import { signature, CATALOGUE } from '../functions/shop-core.js';
+import { signature, CATALOGUE, FOUNDER_GIFT } from '../functions/shop-core.js';
 import http from 'node:http';
 import crypto from 'node:crypto';
 import path from 'node:path';
@@ -30,7 +30,7 @@ const server = http.createServer(async (req, res) => {
   send(404, {});
 });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
-await db.doc('authConfig/paddle').set({ env: 'fake', apiKey: 'pdl_sdbx_apikey_e2e', webhookSecret: SECRET, clientToken: 'test_e2e', prices: PRICES, api: 'http://127.0.0.1:' + server.address().port });
+await db.doc('authConfig/paddle').set({ env: 'fake', apiKey: 'pdl_sdbx_apikey_e2e', webhookSecret: SECRET, clientToken: 'test_e2e', prices: PRICES, api: 'http://127.0.0.1:' + server.address().port, skew: FOUNDER_GIFT.until - 3600000 - Date.now() });
 async function hook(type, data) {
   const body = JSON.stringify({ event_id: rid('evt'), event_type: type, occurred_at: new Date().toISOString(), data });
   const r = await fetch(`http://${FN_HOST}/${PROJECT}/europe-west1/paddle`, { method: 'POST', headers: { 'content-type': 'application/json', 'paddle-signature': signature(Buffer.from(body), SECRET) }, body });
