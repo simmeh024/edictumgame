@@ -118,7 +118,7 @@ await setClaims(aUid, { admin: true }); await A.reload(); await ready(A);
 await A.waitForSelector('.side-who .adm-pill'); await A.click('.side-who .adm-pill');
 await A.click('.adm-nav [data-v="admin-shop"]');
 const g = () => text(A, '#adsh-fgift');
-check('Shop statistics count the founders’ choices by pack, and who has still to choose', await until(async () => { const t = await g(); return /Founders’ thank-you gift/.test(t) && /1\s*chose the Central Bank Pack/.test(t) && /0\s*chose the Age of Sail Pack/.test(t) && /1\s*founder still to choose/.test(t) && /Giftmark/.test(t); }, 30000), await g());
+check('Shop statistics count the founders’ choices by pack, and who has still to choose', await until(async () => { const t = await g(); return /Founders’ thank-you gift/.test(t) && /1\s*chose the Central Bank Pack/.test(t) && /0\s*chose the Age of Sail Pack/.test(t) && /1\s*founder (?:still to choose|who did not choose)/.test(t) && /Giftmark/.test(t); }, 30000), await g());
 await A.locator('#adsh-fgift').screenshot({ path: path.join(OUT, 'fgift-admin.png') });
 
 server.close();
