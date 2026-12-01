@@ -10,6 +10,10 @@ await clearEmulators();
 
 const RES = ['food', 'timber', 'iron', 'oil', 'goods'];
 const stock = p => p.evaluate(() => { const st = G.WH.stockNow(G.S.nation, Date.now()); return Object.fromEntries(['food', 'timber', 'iron', 'oil', 'goods'].map(r => [r, Math.floor((st[r] || 0) + 1e-6)])); });
+const stockRank = p => p.evaluate(() => { const n=G.S.nation, st=G.WH.stockNow(n, Date.now()); return { amounts:Object.fromEntries(['food','timber','iron','oil','goods'].map(r=>[r,Math.floor((st[r]||0)+1e-6)])), rank:G.achRankCredits(n) }; });
+/* Each 10 rank credits represents a rank paying 15 iron and 15 goods. Several
+   ranks can arrive during an action, and a full stockpile may cap the payout. */
+const rankAllowance = (before, after) => Math.max(0, after - before) / 10 * 15;
 const setStock = (p, st) => p.evaluate(st => { const n = G.clone(G.S.nation); n.stock = st; n.stockAt = Date.now(); n._stockSet = true; G.commit(n); G.render(); }, st);
 const FULL = { food: 390, timber: 390, iron: 390, oil: 390, goods: 390 };
 const ventures = async () => (await restListAdmin('ventures')).map(d => ({ id: d.id, st: d.fields.st?.stringValue, k: d.fields.k?.stringValue, a: d.fields.a?.stringValue, b: d.fields.b?.stringValue, n: (d.fields.path?.arrayValue?.values || []).length }));
@@ -129,13 +133,12 @@ const site = await text(A, '.jv-site');
 check('the route is described', /^Under \d+ hex(es)? of water, from .+ to .+ in Farshore\.$/.test(site), site);
 check('each side’s half and what it gives are shown', /380\s*iron/.test(await text(A, '#dp-p-ventures .dpt-kind.on')) && /\+20 goods and \+8 iron a day for each side in tolls/.test(await text(A, '#dp-p-ventures .dpt-kind.on')), await text(A, '#dp-p-ventures .dpt-kind.on'));
 await A.screenshot({ path: path.join(OUT, 'sea-tunnel-propose.png') });
-const a0 = await stock(A);
+const { amounts:a0, rank:ar0 } = await stockRank(A);
 await A.click('[data-act="jv-offer"]');
 const filed = await until(async () => (await ventures()).find(v => v.a === uidA && v.b === uidB), 30000);
 check('it is filed as an offer to B', filed && filed.st === 'offered' && filed.k === 'tunnel' && filed.n === rel.site.path.length, JSON.stringify({ filed, msg: await A.evaluate(() => G.JV().JV.msg) }));
-const a1 = await stock(A);
-/* a rank reached in the same save brings 15 iron and 15 goods (RANK_GIFT) */
-check('A’s half left the stockpile', a0.iron - a1.iron >= 380 - 16 && a0.oil - a1.oil >= 118 && a0.timber - a1.timber >= 198, JSON.stringify({ a0, a1 }));
+const { amounts:a1, rank:ar1 } = await stockRank(A);
+check('A’s half left the stockpile', a0.iron - a1.iron >= 380 - rankAllowance(ar0, ar1) - 1 && a0.oil - a1.oil >= 118 && a0.timber - a1.timber >= 198, JSON.stringify({ a0, a1, ar0, ar1 }));
 
 /* B accepts with its own half */
 await register(B, { old: true });
@@ -143,11 +146,11 @@ await setStock(B, FULL);
 check('B sees the offer', await until(() => B.evaluate(() => G.JV().jvIncoming().length === 1), 20000));
 await tab(B);
 check('with the sea tunnel and its cost', /Sea tunnel/.test(await text(B, '#dp-p-ventures')) && /Accept and pay my half/.test(await text(B, '#dp-p-ventures')));
-const b0 = await stock(B);
+const { amounts:b0, rank:br0 } = await stockRank(B);
 await B.click(`[data-act="jv-yes"][data-id="${filed.id}"]`);
 check('accepted, it is being bored', await until(async () => (await ventures()).find(v => v.id === filed.id)?.st === 'active', 30000));
-const b1 = await stock(B);
-check('B’s half left the stockpile', b0.iron - b1.iron >= 380 - 16 && b0.goods - b1.goods >= 250 - 16 && b0.oil - b1.oil >= 118, JSON.stringify({ b0, b1 }));
+const { amounts:b1, rank:br1 } = await stockRank(B), bRankBonus = rankAllowance(br0, br1);
+check('B’s half left the stockpile', b0.iron - b1.iron >= 380 - bRankBonus - 1 && b0.goods - b1.goods >= 250 - bRankBonus - 1 && b0.oil - b1.oil >= 118, JSON.stringify({ b0, b1, br0, br1 }));
 check('built in 48 hours', await until(() => A.evaluate(id => { const V = G.JV().JV.docs.get(id); return !!V && V.d - V.at === 48 * 3600e3; }, filed.id), 20000));
 
 /* open: tolls a day for both, and deals flowing 8% more */
