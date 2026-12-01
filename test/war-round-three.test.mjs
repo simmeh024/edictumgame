@@ -109,7 +109,7 @@ test('the map layer: sieges, ruins, fortified hexes, today\'s battles, raids and
   const now = Date.now(), ctx = vm.createContext({ DAY, Date, Math, MAP: { N: 6 }, SIEGE_MS: 24 * H, SIEGE_MAX: 72 * H, S: { mode: 'world' }, polMemo: { k: 'x' },
     WR: { rev: 1, docs: new Map([['s1', { a: 'me', d: 'v', st: 'on', t: now - H, an: 'Axe' }]]) }, wrSiege: (a, d) => [...ctx.WR.docs.values()][0], wrFallsAt: () => [{ c: 4, cn: 'Adler', dn: 'Vesad' }], wrEndsAt: () => [{ c: 4, cn: 'Adler', dn: 'Vesad' }],
     wrForts: n => n.fort || {}, wrRaided: () => new Set([2]) });
-  vm.runInContext(vars(cut('let wr3MapMemo=', '\n')) + '\n' + fn('wr3MapData'), ctx);
+  vm.runInContext(vars(cut('let wr3MapMemo=', '\n')) + '\n' + fn('wrSiegeReady') + '\n' + fn('wr3MapData'), ctx);
   const T = { list: [{ id: 'me', cap: 0, n: { fort: { 3: now + H }, mem: [{ t: 1, nm: 'X' }] } }, { id: 'v', cap: 5, n: {} }], byId: { me: 0, v: 1 }, occ: [0, 1, 0, 0, 0, 0], tk: [0, now - H, 0, 0, 0, 0] };
   const D = ctx.wr3MapData(T);
   assert.deepEqual(J({ sieges: D.sieges.map(s => s.c), forts: D.forts, fought: D.fought, raided: D.raided, ruins: D.ruins.map(r => r.c), mems: D.mems.map(m => m.c) }), { sieges: [5], forts: [3], fought: [1], raided: [2], ruins: [4], mems: [0] });

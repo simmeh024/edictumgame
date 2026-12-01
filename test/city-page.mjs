@@ -11,7 +11,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url))), PUB = path.join(ROOT, 'public');
+const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url))), PUB = process.env.TEST_PUB || path.join(ROOT, 'public');
 const OUT = process.env.TEST_OUT || path.join(ROOT, 'test', 'out');
 if (!fs.existsSync(path.join(PUB, 'index.html'))) throw new Error('build the site first: python3 build.py');
 fs.mkdirSync(OUT, { recursive: true });
@@ -202,6 +202,11 @@ try {
   const tot = await page.evaluate(() => { const G = window.__game, T = G.XP().territory(), ct = G.CX.cityState(T).all.find(c => c.id === 'c2' && c.fid === G.myId()); return Math.round((G.CP2().cxDefTotal(ct, T) - 1) * 100); });
   check('the defence is given in all, as the battle counts it: a city ×1.2, walls at level 2 ×1.3', tot === 56 && (await txt('#city-c2 .cx-def-t b')) === '+56%', `${tot} ${await txt('#city-c2 .cx-def-t b')}`);
   check('the walls show as rings, two of three built', await page.locator('#city-c2 .cx-rings .cr-on').count() === 2 && await page.locator('#city-c2 .cx-rings .cr-off').count() === 1);
+  check('both new defences appear on the city page', await page.locator('#city-c2 [data-act="cx-protect"]').count() === 2);
+  await edit((n, now) => { n.stock = {food:500, timber:500, iron:500, oil:500, goods:500}; n.stockAt = now; n._stockSet = true; });
+  await page.click('#city-c2 [data-act="cx-protect"][data-k="cyberDef"]');
+  await page.click('#city-c2 [data-act="cx-protect"][data-k="econDef"]');
+  check('buying both defences saves one level in the city', await page.evaluate(() => { const c = window.__game.S.nation.cities.find(c => c.id === 'c2'); return c.cyberDef === 1 && c.econDef === 1; }));
   await page.screenshot({ path: path.join(OUT, 'city-page-defence.png'), fullPage: true });
 
   /* the phone: the pager, a swipe, no sideways scroll, the compact stockpile */
