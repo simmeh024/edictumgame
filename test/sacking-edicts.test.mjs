@@ -74,7 +74,7 @@ test('the page builds them all, numbered after every older edict', () => {
      the party names' rebrand edict (29 November, party-names.test.mjs) */
   const after = ids.slice(k + SK.length + GEN.length);
   assert.deepEqual(ids.slice(k, k + SK.length + GEN.length), SK.concat(GEN).map(i => i.id), 'the sacking edicts, then the generic follow-ups');
-  assert.ok(after.every(id => /^(lnd|wac|gs|pp|crs-tax|pty)-/.test(id)), 'then only the colonial, Council, General Staff, place, tax revolt and party edicts: ' + after.filter(id => !/^(lnd|wac|gs|pp|crs-tax|pty)-/.test(id)).join(', '));
+  assert.ok(after.every(id => /^(lnd|wac|gs|pp|crs-tax|pty|sx)-/.test(id)), 'then only the colonial, Council, General Staff, place, tax revolt, party and sanctions edicts: ' + after.filter(id => !/^(lnd|wac|gs|pp|crs-tax|pty|sx)-/.test(id)).join(', '));
   assert.equal(run('ISSUES_RANDOM.filter(i=>i.skx).length'), base.length, 'only the base edicts are drawn at random');
 });
 

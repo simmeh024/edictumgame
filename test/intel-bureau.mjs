@@ -67,7 +67,7 @@ try {
   check('the roster: three named agents, different codenames and specialties, all ready', roster.length === 3 && new Set(roster.map(a => a.n)).size === 3 && new Set(roster.map(a => a.sp)).size === 3 && roster.every(a => a.st === 'Ready'), roster);
   check('four tabs, Operations first and selected', await S(page, () => [...document.querySelectorAll('.ib-tab')].map(t => t.textContent.trim() + ':' + t.getAttribute('aria-selected')).join('|')) === 'Operations:true|Files:false|Defence:false|Record:false');
   const kinds = await S(page, () => [...document.querySelectorAll('.cv-k')].map(b => b.dataset.k).join(''));
-  check('seven kinds of operation: the five, gathering intelligence and a military mission', kinds === 'sbdmcgw', kinds);
+  check('eight kinds of operation: the six, gathering intelligence and a military mission', kinds === 'sbdmcrgw', kinds);
   check('the agent chips: the best for the job, and one for each agent', await S(page, () => document.querySelectorAll('.ib-chip').length) === 4);
   check('the region board pins every nation, and a ring for no heat yet', await S(page, () => { const G = window.__game; return document.querySelectorAll('.ib-board g.ib-pin').length >= Math.min(3, G.IB().allNations().length) && !!document.querySelector('.ib-board g.ib-pin.me') && document.querySelectorAll('.ib-ring').length === 0; }));
   check('the page has no sideways scroll', await noOverflow(page));

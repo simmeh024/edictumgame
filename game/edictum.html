@@ -4294,18 +4294,18 @@ button.fp-cell-in:hover{border-color:var(--ink-3);background:var(--sheet-2);--fp
 .asm-fx li.law{color:var(--stamp);border-color:var(--stamp)}
 /* commendations and condemnations: the laurel (c) and the censure (x) */
 .asm-mkb{display:flex;align-items:flex-start;gap:10px;margin:10px 0 0;padding:10px 12px;border:1px solid var(--rule);border-left:3px solid var(--up);border-radius:3px;background:var(--sheet-2)}
-.asm-mkb.x{border-left-color:var(--down)}
+.asm-mkb.x,.asm-mkb.s{border-left-color:var(--down)}
 .asm-mkb p{margin:0}.asm-mkb p+p{margin-top:3px}
 .asm-mki{flex:none;width:26px;height:26px;color:var(--up)}
-.asm-mki.x{color:var(--down)}
+.asm-mki.x,.asm-mki.s{color:var(--down)}
 .asm-tgl{align-items:center;font-size:15px}
 .asm-tgl .mflag{margin-right:6px}
 .asm-mkl{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
 .asm-mkl .asm-mkb{margin:0}
 .asm-mkfx.c{border-left:3px solid var(--up)}
-.asm-mkfx.x{border-left:3px solid var(--down)}
+.asm-mkfx.x,.asm-mkfx.s{border-left:3px solid var(--down)}
 .chip.asm-mkc.c{color:var(--up);border-color:var(--up)}
-.chip.asm-mkc.x{color:var(--down);border-color:var(--down)}
+.chip.asm-mkc.x,.chip.asm-mkc.s{color:var(--down);border-color:var(--down)}
 .asm-mk-tr{display:flex;align-items:center;gap:8px}
 .asm-mk-tr .asm-mki{width:22px;height:22px}
 .asm-tally{margin-top:22px}
@@ -9906,7 +9906,7 @@ p.pty-was{margin:4px 0 0}
 .nav-rail .nav .nav-btn .badge.dot{min-width:0;width:8px;height:8px;padding:0;top:4px;right:10px}
 /* the Diplomacy page in five tabs, and alliances (AL) */
 .dp-pane{display:none}
-.dp[data-tab="overview"]>#dp-p-overview,.dp[data-tab="alliance"]>#dp-p-alliance,.dp[data-tab="relations"]>#dp-p-relations,.dp[data-tab="treaties"]>#dp-p-treaties,.dp[data-tab="ventures"]>#dp-p-ventures,.dp[data-tab="land"]>#dp-p-land,.dp[data-tab="wars"]>#dp-p-wars,.dp[data-tab="gifts"]>#dp-p-gifts{display:block}
+.dp[data-tab="overview"]>#dp-p-overview,.dp[data-tab="alliance"]>#dp-p-alliance,.dp[data-tab="relations"]>#dp-p-relations,.dp[data-tab="treaties"]>#dp-p-treaties,.dp[data-tab="ventures"]>#dp-p-ventures,.dp[data-tab="land"]>#dp-p-land,.dp[data-tab="wars"]>#dp-p-wars,.dp[data-tab="sanctions"]>#dp-p-sanctions,.dp[data-tab="gifts"]>#dp-p-gifts{display:block}
 .dp-wait{margin:0 0 26px;padding:14px 16px;border:1px solid var(--rule);border-left:3px solid var(--stamp);border-radius:4px;background:var(--sheet)}
 .dp-wait.none{border-left-color:var(--rule-2);background:none;padding:10px 14px}
 .dp-wait-h{font:600 15px/1.3 var(--f-body);margin:0;display:flex;align-items:center;gap:8px}
@@ -12673,6 +12673,18 @@ svg:hover .cu-sheen,.cu-tilting .cu-sheen{opacity:.62}
   .cc-vote{min-width:44px}
   .cca-prev-g{grid-template-columns:minmax(0,1fr)}
 }
+/* ── economic sanctions (1 December 2026): the Sanctions tab, the peace pledge ── */
+.sx-lede{max-width:72ch;color:var(--ink-2);margin:0 0 14px}
+.sx-sec{margin:0 0 22px}
+.sx-list{list-style:none;margin:0 0 12px;padding:0;border:1px solid var(--rule);border-radius:4px;background:var(--sheet)}
+.sx-row{padding:10px 12px;border-top:1px solid var(--rule)}.sx-row:first-child{border-top:0}
+.sx-row-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}.sx-row-h .mflag{width:22px}
+.sx-row .hint{margin:4px 0 0}.sx-acts{gap:6px 10px;align-items:center;margin-top:6px}
+.sxc-res{display:inline-flex;align-items:center;gap:4px;max-width:none;white-space:nowrap;text-transform:none}.sxc-res.on{border-color:var(--down);color:var(--down)}
+.sx-new{padding:12px 14px;margin-top:10px}.sx-new .h3{margin:0 0 8px}.sx-bl{margin:12px 0 6px}.sx-bans{gap:6px}
+.sx-ask{margin:8px 0;padding:10px 12px;border:1px solid var(--down);border-radius:4px;background:var(--sheet)}.sx-ask p{margin:0 0 8px}
+.sx-br{margin:6px 0 0;padding-left:18px}.sx-br li{margin:3px 0}
+.sx-peace{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:13px;color:var(--ink-2)}
 </style>
 
 <div id="app"></div>
@@ -25901,9 +25913,9 @@ function economy(){
   let dr=null,drUp=null;try{dr=drPairs(T,CSt);if(dr.length)drUp=drUpkeep(dr,dem,L);}catch(e){dr=null;}
   /* import tariffs: the nation's own policy, or its trade bloc's common tariff (alliance types: imports from fellow
      members stay free of it, through impF) */
-  const tariff=T.list.map(x=>!!(x.n.policies||{}).importTariffs||(typeof alFx==='function'&&!!alFx(x.id).ct)),reserve=T.list.map(x=>!!(x.n.policies||{}).strategicReserves);
+  const tariff=T.list.map(x=>Math.max((x.n.policies||{}).importTariffs?0.2:0,typeof alFx==='function'&&alFx(x.id).ct?(alFx(x.id).ctr||0.2):0)),reserve=T.list.map(x=>!!(x.n.policies||{}).strategicReserves);
   const dl=collectDeals(),active=dl.active.filter(d=>T.byId[d.a]!==undefined&&T.byId[d.b]!==undefined&&RES.includes(d.ag[0])&&RES.includes(d.bg[0]));
-  for(const d of active){d.sus=!!atWar(d.a,d.b);if(!d.sus&&c3Frozen(d,T))d.sus=d.frz=true;if(d.sus)continue;req[d.ag[0]][T.byId[d.a]]+=d.ag[1];req[d.bg[0]][T.byId[d.b]]+=d.bg[1];}
+  for(const d of active){d.sus=!!atWar(d.a,d.b);if(!d.sus&&c3Frozen(d,T))d.sus=d.frz=true;if(!d.sus&&typeof sxPause==='function'){const w=sxPause(d);if(w){d.sus=true;d.sx=w;}}if(d.sus)continue;req[d.ag[0]][T.byId[d.a]]+=d.ag[1];req[d.bg[0]][T.byId[d.b]]+=d.bg[1];}
   const fac=(r,i)=>req[r][i]>prod[r][i]?prod[r][i]/req[r][i]:1;
   for(const d of active){
     if(d.sus)continue;
@@ -25912,14 +25924,18 @@ function economy(){
        research accord's study of logistics, more on every deal */
     const am=alSame(d.a,d.b,'trade'),fx=am?alFx(d.a):null,fA=alFx(d.a),fB=alFx(d.b),ta=!!tyOf(d.a,d.b,'trade');
     const fo=am?0:Math.max(fA.flowOut,fB.flowOut),fl=Math.max(fA.flowAll,fB.flowAll);
-    const ff=Math.min(d.fa,d.fb)*trFlow(d,T,active)*(am?1+fx.flow:1)*(1+fo)*(1+fl)*(ta?1+TY_RULES.fx.flow:1)*jvFlow(d.a,d.b,T),qa=d.ag[1]*ff,qb=d.bg[1]*ff;
+    /* sanctions: the Assembly's levy on a sanctioned nation's deals with its members, and a customs union's friction
+       with outsiders (half its common tariff; "economic sanctions", near the end) */
+    const lv=typeof sxLevyOf==='function'?sxLevyOf(d):null;if(lv)d.sxl=lv;
+    const cuF=am?0:Math.max(fA.ct?(fA.ctr||0.2)/2:0,fB.ct?(fB.ctr||0.2)/2:0);if(cuF)d.cuf=cuF;
+    const ff=Math.min(d.fa,d.fb)*trFlow(d,T,active)*(am?1+fx.flow:1)*(1+fo)*(1+fl)*(ta?1+TY_RULES.fx.flow:1)*jvFlow(d.a,d.b,T)*(lv?1-SX_LEVY:1)*(1-cuF)*(typeof cuSame==='function'&&cuSame(d.a,d.b)?1+CU_UN_FLOW:1),qa=d.ag[1]*ff,qb=d.bg[1]*ff;
     /* a trade bloc's members, and the two sides of a trade agreement, pay no import tariffs on each other's goods (impF:
        imports free of them) */
     if((am&&fx.tariffFree)||ta){impF[d.ag[0]][bi]+=qa;impF[d.bg[0]][ai]+=qb;}
     exp[d.ag[0]][ai]+=qa;imp[d.ag[0]][bi]+=qa;exp[d.bg[0]][bi]+=qb;imp[d.bg[0]][ai]+=qb;
   }
   const price={};
-  for(const r of RES){let P=0,D=0;for(let i=0;i<L;i++){sup[r][i]=prod[r][i]-exp[r][i]+imp[r][i]*(tariff[i]?0.8:1)+(tariff[i]?impF[r][i]*0.2:0);ratio[r][i]=dem[r][i]>0?sup[r][i]/dem[r][i]:1;P+=prod[r][i];D+=dem[r][i];}price[r]=clamp(P>0?D/P:3,0.4,3);}
+  for(const r of RES){let P=0,D=0;for(let i=0;i<L;i++){sup[r][i]=prod[r][i]-exp[r][i]+imp[r][i]*(1-tariff[i])+impF[r][i]*tariff[i];ratio[r][i]=dem[r][i]>0?sup[r][i]/dem[r][i]:1;P+=prod[r][i];D+=dem[r][i];}price[r]=clamp(P>0?D/P:3,0.4,3);}
   /* canneries (CAN_FOOD, beside CITY_EAT): food beyond what the people eat, what growth at its best wants (half as much
      again as the natural size eats) and the state's share, canned into goods. It comes out of the food on its way to
      the stockpile, so growth, trade and the state's share never feel it */
@@ -25950,6 +25966,7 @@ function npcVerdict(id,g,r){
   const E=economy(),j=E.T.byId[id],nm=nameOf(id);
   if(j===undefined)return {ok:false,why:`${nm} has no land to trade from.`};
   if(warWith(id).war)return {ok:false,why:`You are at war with ${nm}.`};
+  {const sx=typeof sxDealWhy==='function'?sxDealWhy(myId(),id,g,r):'';if(sx)return {ok:false,why:sx};}
   if(gwOf(S.nation,id)<=C3_HOSTILE)return {ok:false,why:`${nm} regards you as hostile and will not trade until relations improve.`};
   const mySpare=spareOf(E,myId(),g[0]);if(mySpare<g[1]-1e-9)return {ok:false,why:mySpare<0.05?`You have no ${resName(g[0])} to spare, so ${nm} would get nothing.`:`You can spare only ${fmtAmt(mySpare)} ${resName(g[0])} a day.`};
   const spare=E.sup[r[0]][j]-E.dem[r[0]][j];
@@ -25970,6 +25987,7 @@ function proposeDeal(){
   if(g[0]===r[0])return fail('Choose two different resources.');
   if(!(g[1]>0&&r[1]>0))return fail('Enter amounts above zero.');
   if(warWith(x.id).war)return fail(`You are at war with ${x.n.name}, so trade is impossible.`);
+  {const sx=typeof sxDealWhy==='function'?sxDealWhy(myId(),x.id,g,r):'';if(sx)return fail(sx);}
   if(dealSlots()>=maxDeals())return fail(`You already have ${maxDeals()} deals and offers. End one before proposing another.`);
   if(x.npc){const v=npcVerdict(x.id,g,r);if(!v.ok)return fail(v.why);}
   const n=clone(S.nation),now=Date.now(),days=TR_ENDS.some(e=>e[0]===+t.end)?+t.end:0,deal={id:Math.random().toString(36).slice(2,10),w:x.id,g,r,t:now};
@@ -25987,6 +26005,7 @@ function proposeDeal(){
 function acceptDeal(id){
   const p=economy().pending.find(d=>d.id===id&&d.to===myId());if(!p)return;
   if(warWith(p.from).war){S.tradeMsg=`You are at war with ${nameOf(p.from)}.`;render();return;}
+  {const sx=typeof sxDealWhy==='function'?sxDealWhy(myId(),p.from,p.r,p.g):'';if(sx){S.tradeMsg=sx;render();return;}}
   if(dealSlots()>=maxDeals()){S.tradeMsg=`You already have ${maxDeals()} deals and offers. End one first.`;render();return;}
   const n=clone(S.nation),now=Date.now();
   const acc={id,w:p.from,g:p.r,r:p.g,t:now,a:1,s:p.t};if(p.e)acc.e=p.e;
@@ -26094,6 +26113,7 @@ function dealPreview(){
   if(+t.end)bits.push(`The deal ends by itself after ${t.end} days.`);
   let verdict;
   if(warWith(x.id).war)verdict=`<p class="err">You are at war with ${esc(x.n.name)}.</p>`;
+  else if(typeof sxDealWhy==='function'&&sxDealWhy(myId(),x.id,g,r))verdict=`<p class="err">${esc(sxDealWhy(myId(),x.id,g,r))}</p>`;
   else if(x.npc){const v=npcVerdict(x.id,g,r),want=npcWant(x.id,g,r);verdict=`<p class="${v.ok?'ok-line':'err'}">${esc(v.why)}</p>${!v.ok&&g[1]<want-1e-9?`<p><button type="button" class="linkish small" data-act="tr-fair" data-v="${want}">Offer ${fmtAmt(want)} ${esc(resName(g[0]))} instead</button></p>`:''}`;}
   else verdict=`<p class="muted">${esc(x.n.name)} sees your offer the next time they open Trade. The deal starts when they accept it.</p>`;
   return `<p class="muted">${esc(bits.join(' '))}</p>${verdict}`;
@@ -26186,8 +26206,9 @@ function tradeView(){
   const effects=`<div class="figs" style="margin-top:16px"><div class="fig"><span class="lbl">Army strength</span><span class="fig-v">${x1(e.army)}</span><span class="fig-s">from your iron and oil supply</span></div><div class="fig"><span class="lbl">Economy</span><span class="fig-v">${x1(e.prosper)}</span><span class="fig-s">from goods, timber and oil</span></div><div class="fig"><span class="lbl">Population growth</span><span class="fig-v">${x1(e.growth)}</span><span class="fig-s">from food, updated with each decision you make</span></div></div>`;
   const active=E.active.filter(d=>d.a===me||d.b===me).map(d=>{
     const mine=d.a===me,partner=mine?d.b:d.a,give=mine?d.ag:d.bg,get=mine?d.bg:d.ag,f=Math.min(mine?d.fa:d.fb,mine?d.fb:d.fa);
-    const st=d.frz?`<span class="pill down">Frozen</span><span class="deal-warn">${esc(nameOf(partner))} regards you as hostile and has frozen this deal. It resumes once relations improve.</span>`:d.sus?'<span class="pill down">Suspended by war</span>':f<0.995?`<span class="pill">${Math.round(f*100)}% delivered</span>`:'<span class="pill up">Active</span>';
-    return dealRow(partner,give,get,trDealSt(d,partner,f,st),`<button class="linkish small" data-act="tr-cancel" data-id="${esc(d.id)}">End deal</button>`,d.e);
+    const st=d.frz?`<span class="pill down">Frozen</span><span class="deal-warn">${esc(nameOf(partner))} regards you as hostile and has frozen this deal. It resumes once relations improve.</span>`:d.sus?(d.sx==='emb'?'<span class="pill down">Stopped by an embargo</span>':d.sx==='exb'?'<span class="pill down">Stopped by an export ban</span>':'<span class="pill down">Suspended by war</span>'):f<0.995?`<span class="pill">${Math.round(f*100)}% delivered</span>`:'<span class="pill up">Active</span>';
+    const sxn=d.sxl?`<span class="deal-warn">The Assembly’s sanctions on ${esc(nameOf(d.sxl.tg))}: this deal delivers ${Math.round(SX_LEVY*100)}% less until ${esc(fmtDate(d.sxl.b))}${d.sxl.tg!==me?'. Trading on makes you a sanctions breaker':''}.</span>`:d.cuf?`<span class="deal-warn">A customs union’s common tariff: ${Math.round(d.cuf*100)}% less flow with outsiders.</span>`:'';
+    return dealRow(partner,give,get,trDealSt(d,partner,f,st)+sxn,`<button class="linkish small" data-act="tr-cancel" data-id="${esc(d.id)}">End deal</button>`,d.e);
   }).join('');
   const now=Date.now(),stale=!!S.trade.stale;
   const incoming=E.pending.filter(p=>p.to===me&&!p.declined&&!(n.dealNo||[]).includes(p.id)).sort((a,b)=>a.t-b.t).map(p=>dealRow(p.from,p.r,p.g,'<span class="pill">Offer</span>'+trWait(p,now)+(p.nu?'<span class="pill tr-nu">Reminder sent</span>':'')+(()=>{const a=spareOf(E,p.from,p.g[0]),b=spareOf(E,myId(),p.r[0]),w=[];if(a<p.g[1]-1e-9)w.push(`${nameOf(p.from)} can spare only ${fmtAmt(a)} ${resName(p.g[0])} a day`);if(b<p.r[1]-1e-9)w.push(`you can spare only ${fmtAmt(b)} ${resName(p.r[0])} a day`);return w.length?`<span class="deal-warn">${esc(cap1(list(w)))}, so both sides would deliver only that share.</span>`:'';})(),`<button class="btn" data-act="tr-accept" data-id="${esc(p.id)}">Accept</button>${findNation(p.from)&&!findNation(p.from).npc?`<button class="btn ghost" data-act="tr-counter" data-id="${esc(p.id)}">Counter</button>`:''}<button class="btn ghost" data-act="tr-decline" data-id="${esc(p.id)}">Decline</button>`,p.e)).join('');
@@ -26229,7 +26250,7 @@ function tradeView(){
     <section>
       <h2 class="h2">Propose a deal</h2>
       <form id="deal-form" class="deal-form" novalidate>
-        <div class="field"><label for="tr-w">Trade with</label><div class="name-row"><select class="input" id="tr-w" data-bind="tr.w">${pOrder.map(p=>{const w=warWith(p.id).war;return `<option value="${esc(p.id)}"${p.id===S.trade.w?' selected':''}${w?' disabled':''}>${fav.includes(p.id)?'★ ':''}${esc(p.n.name)}${p.npc?' (computer)':''}${ally(p.id)?' (ally)':''}${w?' (at war)':''}</option>`;}).join('')}</select><button type="button" class="btn ghost small" data-act="tr-fav" aria-pressed="${fav.includes(S.trade.w)}" title="Pin this partner to the top">${fav.includes(S.trade.w)?'★ Pinned':'☆ Pin'}</button></div>${fav.length?`<div class="market tr-favs">${fav.map(id=>`<button type="button" class="chip-btn${id===S.trade.w?' on':''}" data-act="trade-go" data-id="${esc(id)}">★ ${esc(nameOf(id))}</button>`).join('')}</div>`:''}</div>
+        <div class="field"><label for="tr-w">Trade with</label><div class="name-row"><select class="input" id="tr-w" data-bind="tr.w">${pOrder.map(p=>{const w=warWith(p.id).war||(typeof sxEmb==='function'&&(sxEmb(myId(),p.id)||sxEmb(p.id,myId())));return `<option value="${esc(p.id)}"${p.id===S.trade.w?' selected':''}${w?' disabled':''}>${fav.includes(p.id)?'★ ':''}${esc(p.n.name)}${p.npc?' (computer)':''}${ally(p.id)?' (ally)':''}${w?' (at war)':''}</option>`;}).join('')}</select><button type="button" class="btn ghost small" data-act="tr-fav" aria-pressed="${fav.includes(S.trade.w)}" title="Pin this partner to the top">${fav.includes(S.trade.w)?'★ Pinned':'☆ Pin'}</button></div>${fav.length?`<div class="market tr-favs">${fav.map(id=>`<button type="button" class="chip-btn${id===S.trade.w?' on':''}" data-act="trade-go" data-id="${esc(id)}">★ ${esc(nameOf(id))}</button>`).join('')}</div>`:''}</div>
         ${S.trade.counter?`<p class="hint">Counter-offer: proposing this declines their offer. <button type="button" class="linkish small" data-act="tr-counter-x">Cancel counter</button></p>`:''}
         <div class="deal-cols">
           <div class="field"><label for="tr-ga">You send (per day)</label><div class="name-row"><input class="input num-in" id="tr-ga" type="number" inputmode="decimal" min="0.5" max="100" step="0.5" value="${esc(S.trade.ga)}" data-bind="tr.ga"><select class="input" id="tr-gr" aria-label="Resource you send" data-bind="tr.gr">${resOpts(S.trade.gr)}</select></div></div>
@@ -28155,7 +28176,7 @@ function npcAsk(text){
 function npcDealFor(id,o={}){
   let E;try{E=economy();}catch(e){return null;}
   const me=myId(),i=E.T.byId[me],j=E.T.byId[id];
-  if(i===undefined||j===undefined||warWith(id).war||gwOf(S.nation,id)<=C3_HOSTILE)return null;
+  if(i===undefined||j===undefined||warWith(id).war||gwOf(S.nation,id)<=C3_HOSTILE||(typeof sxEmb==='function'&&sxEmb(me,id)))return null;
   const half=v=>Math.floor(v*2+1e-9)/2,run=new Set(E.active.filter(d=>d.a===me&&d.b===id).map(d=>d.ag[0]+'>'+d.bg[0]));
   let best=null;
   for(const r of RES){
@@ -36618,6 +36639,7 @@ const ASM_CATS={
      in the rulebook; a passed one marks the nation named for a week (asmMarks) */
   commend:{n:'A commendation',m:{},s:{},tg:'c'},
   condemn:{n:'A condemnation',m:{},s:{},tg:'x'},
+  sanction:{n:'Sanctions',m:{},s:{},tg:'s'},
   exilepetition:{n:'Recognition of a government in exile',m:{},s:{},story:1},
   /* three decisions for the region itself (rd; Assembly round three, 29 Nov 2026): its motto (the title is the motto),
      its banner (bf: the nation of the region whose flag it flies) and its day (dy: {m, d}). Like a commendation, no effect
@@ -36721,12 +36743,14 @@ function asmLawNote(cat,pn){const C=ASM_CATS[cat];if(!C||!C.p||!pn)return '';con
    no nation can be named again for what it already wears. Computer nations vote by how much they like the nation
    named, and now and then one tables a commendation of the member it admires most (asmNpcLaud) */
 const ASM_MARK=7*DAY,ASM_MK_NEW=14*DAY,ASM_NPC_LAUD=6;
+/* sanctions (s, 1 December 2026) last a fortnight; a laurel and a censure a week */
+const ASM_SANC=14*DAY,asmMarkLen=m=>m==='s'?ASM_SANC:ASM_MARK;
 const asmTg=cat=>{const C=ASM_CATS[cat];return C&&C.tg||'';};
 const asmNpcOf=id=>NPC_NATIONS.find(x=>x.id===id)||null;
 /* the marks in force at T, from the finished counts */
 function asmMarks(L,T){
   const out=[];
-  for(const x of L.values()){const m=x&&x.f&&x.ok&&x.tg?asmTg(x.cat):'';if(!m)continue;const a=asmT0(x.c+1),b=a+ASM_MARK;
+  for(const x of L.values()){const m=x&&x.f&&x.ok&&x.tg?asmTg(x.cat):'';if(!m)continue;const a=asmT0(x.c+1),b=a+asmMarkLen(m);
     if(T>=a&&T<b)out.push({k:x.k,c:x.c,m,tg:x.tg,tn:x.tn||'',ti:x.ti,by:x.by,bn:x.bn||'',a,b});}
   return out.sort((p,q)=>p.a-q.a||asmCmp(p.k,q.k));
 }
@@ -36738,11 +36762,11 @@ function asmTgWhy(id,m,recs,T,by,L){
   if(id===by)return 'A resolution cannot name the nation that proposes it.';
   const r=asmTgRec(id,recs);if(!r||r.hidden)return 'That nation is not in the region.';
   const nm=r.n.name||'That nation';
-  if(m==='x'&&!r.npc){
-    if(T-(r.n.founded||0)<ASM_MK_NEW)return `${nm} is in its first fortnight, so it cannot be condemned yet.`;
-    if(asmAbsentAt(r.n,T))return `${nm} has not been seen for a fortnight, so it could not answer a condemnation.`;
+  if((m==='x'||m==='s')&&!r.npc){
+    if(T-(r.n.founded||0)<ASM_MK_NEW)return `${nm} is in its first fortnight, so it cannot be ${m==='s'?'sanctioned':'condemned'} yet.`;
+    if(asmAbsentAt(r.n,T))return `${nm} has not been seen for a fortnight, so it could not answer ${m==='s'?'sanctions':'a condemnation'}.`;
   }
-  if(asmMarks(L,T).some(x=>x.tg===id&&x.m===m))return m==='c'?`${nm} already wears the Assembly’s laurel.`:`${nm} is already under the Assembly’s censure.`;
+  if(asmMarks(L,T).some(x=>x.tg===id&&x.m===m))return m==='c'?`${nm} already wears the Assembly’s laurel.`:m==='s'?`${nm} is already under the Assembly’s sanctions.`:`${nm} is already under the Assembly’s censure.`;
   return '';
 }
 /* a computer nation's commendation of the player member it likes best, in about one cycle in ASM_NPC_LAUD that no
@@ -36933,7 +36957,7 @@ function asmTally(L,c,recs,T,D){
   y=Math.round(y*100)/100;no=Math.round(no*100)/100;
   /* a condemnation, and a resolution the Delegate has vetoed, needs two votes for every one against. On a tie the
      Delegate's vote decides: For carries it (the casting vote) */
-  const vt=asmVetoOf(recs,L,c),two=asmTg(L.cat)==='x'||!!vt,dr=D?rows.find(r=>r.id===D.id):null;
+  const vt=asmVetoOf(recs,L,c),two=asmTg(L.cat)==='x'||asmTg(L.cat)==='s'||!!vt,dr=D?rows.find(r=>r.id===D.id):null;
   const cast=!two&&y>0&&Math.abs(y-no)<1e-9&&!!(dr&&dr.t&&dr.v>0);
   return {rows,y,n:no,ok:two?y>no&&y>=2*no:y>no||cast,shown,...(vt?{vt:vt.by}:{}),...(cast?{cv:D.id}:{})};
 }
@@ -37455,7 +37479,7 @@ function asmVoteCard(st,now){
   const reason=mem?`<div class="asm-why-f"><label class="lbl" for="asm-why">Your reason <span class="asm-opt">optional, shown beside your vote</span></label><div class="name-row"><input class="input" id="asm-why" data-asm="why" maxlength="${ASM_WHY}" value="${esc(why)}" placeholder="For the ducks, who cannot vote for themselves." autocomplete="off">${cast?`<button class="btn ghost" type="button" data-act="asm-why-save"${why===had?' disabled':''}>Save reason</button>`:''}</div>${cast?'':'<p class="hint">It goes with your vote when you choose For, Against or Abstain.</p>'}</div>`:'';
   return `<section class="asm-vote paper"><p class="form-code">At the vote · Resolution No. ${asmNo(st.c)} · ${L.rp?'Repeal':mk?ASM_MK[mk].n:esc(ASM_CATS[L.cat].n)}${L.rp||mk||ASM_CATS[L.cat].story||asmRd(L.cat)?'':' · '+asmG(L.g)}</p>
     <h2 class="asm-res-t">${esc(L.ti)}</h2><p class="asm-by">Proposed by ${asmWho(L.by,L.bn)}. ${asmWhy(L)}</p>
-    ${mk?`<p class="asm-tgl asm-mkb ${mk}">${asmMarkIcon(mk)}<span>${mk==='c'?'Commends':'Condemns'} ${asmFlag((asmTgRec(L.tg,st.recs)||{}).n)}${asmWho(L.tg,L.tn)}${L.tg===myId()?' <span class="chip you">You</span>':''}</span></p>`:''}
+    ${mk?`<p class="asm-tgl asm-mkb ${mk}">${asmMarkIcon(mk)}<span>${asmMkWord(mk,'Commends','Condemns','Sanctions')} ${asmFlag((asmTgRec(L.tg,st.recs)||{}).n)}${asmWho(L.tg,L.tn)}${L.tg===myId()?' <span class="chip you">You</span>':''}</span></p>`:''}
     ${L.tx?`<p class="asm-tx">${esc(L.tx)}</p>`:''}${L.dt?asmDebateLink(L.dt):''}
     ${V.vt?asmVetoNote():''}${fx}${asmForYou(L,st,now)}${asmAdviceHTML(L,mem)}
     <div class="asm-tally"><div class="asm-tn"><span class="asm-y"><b class="num">${asmW(V.y)}</b> for</span><span class="asm-n"><b class="num">${asmW(V.n)}</b> against</span><span class="asm-left">Closes in <b data-live="asmclose" data-t="${st.t1}">${esc(fmtWait(st.t1-now))}</b></span></div>
@@ -37532,9 +37556,9 @@ function asmDraftForm(a,now,st){
   const mk=asmTg(d.cat),catOpt=k=>`<option value="${k}"${k===d.cat?' selected':''}>${esc(ASM_CATS[k].n)}</option>`,ks=Object.keys(ASM_CATS).filter(k=>!ASM_CATS[k].story&&(k===d.cat||typeof rsAsmOk!=='function'||rsAsmOk(S.nation,k)));
   return `<form id="asm-form" class="asm-form" novalidate><p class="lbl-h">${ed?'Edit your proposal':'Table a proposal'}</p>
     <div class="fields"><div class="field"><label for="asm-cat">Category</label><select class="input" id="asm-cat" data-asm="cat"${ed?' disabled':''}><optgroup label="A law for every member">${ks.filter(k=>!asmTg(k)&&!asmRd(k)).map(catOpt).join('')}</optgroup><optgroup label="Name one nation">${ks.filter(k=>asmTg(k)).map(catOpt).join('')}</optgroup><optgroup label="Decide for the region">${ks.filter(k=>asmRd(k)).map(catOpt).join('')}</optgroup></select></div>
-      ${asmRd(d.cat)?asmRdFields(d,st,now):mk?`<div class="field"><label for="asm-tg">${mk==='c'?'The nation to commend':'The nation to condemn'}</label><select class="input" id="asm-tg" data-asm="tg"${ed?' disabled':''}>${asmTgOptions(d,st,now)}</select></div>`:`<div class="field"><span class="flabel" id="asm-g-l">Strength</span><div class="seg" role="group" aria-labelledby="asm-g-l">${[0,1].map(g=>`<button type="button" class="seg-b${(d.g?1:0)===g?' on':''}" data-act="asm-g" data-g="${g}" aria-pressed="${(d.g?1:0)===g}"${ed?' disabled':''}>${asmG(g)}</button>`).join('')}</div></div>`}
+      ${asmRd(d.cat)?asmRdFields(d,st,now):mk?`<div class="field"><label for="asm-tg">${asmMkWord(mk,'The nation to commend','The nation to condemn','The nation to sanction')}</label><select class="input" id="asm-tg" data-asm="tg"${ed?' disabled':''}>${asmTgOptions(d,st,now)}</select></div>`:`<div class="field"><span class="flabel" id="asm-g-l">Strength</span><div class="seg" role="group" aria-labelledby="asm-g-l">${[0,1].map(g=>`<button type="button" class="seg-b${(d.g?1:0)===g?' on':''}" data-act="asm-g" data-g="${g}" aria-pressed="${(d.g?1:0)===g}"${ed?' disabled':''}>${asmG(g)}</button>`).join('')}</div></div>`}
       <div class="field full"><label for="asm-ti">${asmRd(d.cat)==='mo'?'The motto':'Title'}</label><input class="input" id="asm-ti" data-asm="ti" maxlength="${ASM_TI}" value="${esc(d.ti)}" placeholder="${asmRd(d.cat)==='mo'?'Steady as the Hills':asmRd(d.cat)==='dy'?'Founders’ Day':asmRd(d.cat)==='fl'?'Under One Banner':mk==='c'?'A Vote of Thanks':mk==='x'?'A Strongly Worded Letter':'The Polite Chimney Accord'}" autocomplete="off"></div>
-      <div class="field full"><label for="asm-tx">${mk||asmRd(d.cat)?'Why':'What it does'}</label><textarea class="input" id="asm-tx" data-asm="tx" maxlength="${ASM_TX}" rows="3" placeholder="${mk==='c'?'For keeping the peace, paying its dues and lending us its snowploughs.':mk==='x'?'For annexing a lighthouse on the grounds that it looked lonely.':'Factory chimneys may emit only clean, well-mannered smoke.'}">${esc(d.tx)}</textarea><span class="hint" id="asm-tx-n">${String(d.tx||'').length} / ${ASM_TX}</span></div></div>
+      <div class="field full"><label for="asm-tx">${mk||asmRd(d.cat)?'Why':'What it does'}</label><textarea class="input" id="asm-tx" data-asm="tx" maxlength="${ASM_TX}" rows="3" placeholder="${mk==='c'?'For keeping the peace, paying its dues and lending us its snowploughs.':mk==='x'?'For annexing a lighthouse on the grounds that it looked lonely.':mk==='s'?'For blockading the cheese trade and refusing every summit.':'Factory chimneys may emit only clean, well-mannered smoke.'}">${esc(d.tx)}</textarea><span class="hint" id="asm-tx-n">${String(d.tx||'').length} / ${ASM_TX}</span></div></div>
     ${asmRd(d.cat)?`<div id="asm-fx-prev">${asmRdFx(asmRdDraftL(d))}</div>`:mk?`<div class="asm-fxbox asm-mkfx ${mk}"><p class="lbl">If it passes, the nation named</p><div id="asm-fx-prev">${asmMarkPrev(d)}</div></div>`:`<div class="asm-fxbox"><p class="lbl">${ed?'Its effects stay as they are':'If it passes, it enters the rulebook, and every member'}</p><div id="asm-fx-prev">${asmFxList(d.cat,d.g)}</div>${asmBookAt(st.c,st.L).some(e=>e.cat===d.cat)?`<p class="hint" id="asm-fx-rep">The rulebook already holds a resolution on this subject: this one would replace it.</p>`:'<p class="hint" id="asm-fx-rep" hidden></p>'}</div>`}
     ${S.asmErr?`<p class="err" role="alert">${esc(S.asmErr)}</p>`:''}
     <div class="row">${ed?`<button class="btn" type="submit">Save the wording</button><button type="button" class="btn ghost" data-act="asm-edit-no">Cancel</button>`:`<button class="btn" type="submit">Table the proposal</button><button type="button" class="linkish small" data-act="asm-idea">Borrow an idea</button>`}</div></form>`;
@@ -37625,7 +37649,8 @@ function asmRecSec(st,now){
    player of the region, so all of them agree), what each does, and how it reads. A laurel lifts the mood of every city
    of the nation named and gets it better terms from computer nations; a censure does the opposite, more gently. A
    computer nation named wears the mark, and that is all ── */
-const ASM_MK={c:{n:'Commendation',w:'laurel',verb:'commended',mood:5,trade:0.9},x:{n:'Condemnation',w:'censure',verb:'condemned',mood:-3,trade:1.15}};
+const ASM_MK={c:{n:'Commendation',w:'laurel',verb:'commended',mood:5,trade:0.9},x:{n:'Condemnation',w:'censure',verb:'condemned',mood:-3,trade:1.15},s:{n:'Sanctions',w:'sanctions',verb:'put under sanctions',mood:-4,trade:1.25}};
+const asmMkWord=(m,c,x,s)=>m==='c'?c:m==='s'?s:x;
 const ASM_MK_IDEAS={
   c:[['A Vote of Thanks to {N}','The Assembly thanks {N} for its good conduct, its fair dealing and the excellent biscuits at its embassy.'],
     ['Laurels for {N}','{N} is crowned with the Assembly’s laurel for keeping the peace, paying its dues and never once reading the minutes aloud.'],
@@ -37647,7 +37672,7 @@ function asmMarkMood(id,now){let d=0;for(const m of asmMarkOn(id,now))d+=ASM_MK[
 function asmMarkTrade(id,now){let k=1;for(const m of asmMarkOn(id,now))k*=ASM_MK[m.m].trade;return k;}
 const asmPct=k=>Math.round(Math.abs(k-1)*100);
 function asmMarkItems(m,npc){
-  const M=ASM_MK[m],days=Math.round(ASM_MARK/DAY);
+  const M=ASM_MK[m],days=Math.round(asmMarkLen(m)/DAY);
   const out=[{t:m==='c'?`Wears the Assembly’s laurel for ${days} days`:`Is under the Assembly’s censure for ${days} days`,up:m==='c'}];
   if(npc)out.push({t:m==='c'?'A computer nation: the honour is all it gets':'A computer nation: only its pride is hurt',up:m==='c'});
   else out.push({t:`${M.mood>0?'+':'−'}${Math.abs(M.mood)} mood in each of its cities`,up:M.mood>0},
@@ -37677,13 +37702,14 @@ function asmKindChips(x){const cat=x.cat||x.c,m=asmTg(cat);
   return `<span class="chip">${esc(ASM_CATS[cat]?ASM_CATS[cat].n:cat)}</span><span class="chip">${asmG(x.g)}</span>`;}
 /* the laurel and the censure's seal, drawn */
 function asmMarkIcon(m){
+  if(m==='s')return `<svg class="asm-mki s" viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="9" width="20" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 14h20M11 9V6h10v3M16 23v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M9 18l14 0" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`;
   return m==='c'?`<svg class="asm-mki c" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 27C8 25 5 18 6 9M16 27c8-2 11-9 10-18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>${[[7,12,-40],[7.5,17,-25],[10,21.5,-10],[25,12,40],[24.5,17,25],[22,21.5,10]].map(([x,y,r])=>`<ellipse cx="${x}" cy="${y}" rx="1.9" ry="3.6" transform="rotate(${r} ${x} ${y})" fill="currentColor"/>`).join('')}<circle cx="16" cy="27" r="1.6" fill="currentColor"/></svg>`
     :`<svg class="asm-mki x" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="16" r="8.5" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2"/><path d="M11 11l10 10M21 11L11 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`;
 }
 /* a nation's marks in force, on its page */
 function asmMarkHTML(id,now){
   const ms=asmMarkOn(id,now);if(!ms.length)return '';const npc=!!asmNpcOf(id);
-  return ms.map(x=>`<div class="asm-mkb ${x.m}">${asmMarkIcon(x.m)}<div><p><b>${x.m==='c'?'Commended':'Condemned'} by the ${esc(REG.name)} Assembly</b> until ${esc(fmtDate(x.b))}</p><p class="hint">“${esc(x.ti)}”, Resolution No. ${asmNo(x.c)}, proposed by ${asmWho(x.by,x.bn)}. ${esc(cap1(asmMarkWords(x.m,npc)))}.</p></div></div>`).join('');
+  return ms.map(x=>`<div class="asm-mkb ${x.m}">${asmMarkIcon(x.m)}<div><p><b>${asmMkWord(x.m,'Commended','Condemned','Under sanctions')} by the ${esc(REG.name)} Assembly</b> until ${esc(fmtDate(x.b))}</p><p class="hint">“${esc(x.ti)}”, Resolution No. ${asmNo(x.c)}, proposed by ${asmWho(x.by,x.bn)}. ${esc(cap1(asmMarkWords(x.m,npc)))}.</p></div></div>`).join('');
 }
 /* the Rulebook tab: the laurels and censures in force */
 function asmMarksSec(st,now){
@@ -37694,7 +37720,7 @@ function asmMarksSec(st,now){
 /* the Trade page: what a mark does to this nation's terms with computer nations */
 function asmMarkTradeNote(id){
   const ms=asmMarkOn(id);if(!ms.length)return '';
-  return ms.map(x=>`<p class="info asm-mk-tr ${x.m}">${asmMarkIcon(x.m)} ${x.m==='c'?`The Assembly’s laurel: computer nations ask ${asmPct(ASM_MK.c.trade)}% less of you`:`The Assembly’s censure: computer nations ask ${asmPct(ASM_MK.x.trade)}% more of you`} until ${esc(fmtDate(x.b))}.</p>`).join('');
+  return ms.map(x=>`<p class="info asm-mk-tr ${x.m}">${asmMarkIcon(x.m)} ${x.m==='c'?`The Assembly’s laurel: computer nations ask ${asmPct(ASM_MK.c.trade)}% less of you`:x.m==='s'?`The Assembly’s sanctions: deals with its members deliver ${Math.round(SX_LEVY*100)}% less, and computer nations ask ${asmPct(ASM_MK.s.trade)}% more of you`:`The Assembly’s censure: computer nations ask ${asmPct(ASM_MK.x.trade)}% more of you`} until ${esc(fmtDate(x.b))}.</p>`).join('');
 }
 /* the proposal form: the nations a resolution may name, those it may not shown but closed, with why in brief */
 const asmTgShort=w=>/first fortnight/.test(w)?'in its first fortnight':/not been seen/.test(w)?'away':/laurel/.test(w)?'already commended':/censure/.test(w)?'already condemned':'not now';
@@ -37717,6 +37743,7 @@ function asmRules(){
     <li>More votes for than against passes it. On a tie the Delegate’s vote decides: if it voted For, the resolution passes (the casting vote); otherwise a tie fails. Abstaining counts as attending, but not for either side.</li>
     <li>Once in ${ASM_VETO} votes the Delegate may veto the resolution at the vote: it then passes only with two votes for every one against. Once a week the Delegate may also call an emergency session, a vote of one day on a waiting proposal; what it passes enters the rulebook when the cycle closes.</li>
     <li>A commendation or a condemnation names one nation of the region, and never enters the rulebook. Passed, it marks that nation for ${Math.round(ASM_MARK/DAY)} days: a laurel gives its cities +${ASM_MK.c.mood} mood and better terms from computer nations; a censure gives them ${ASM_MK.x.mood} mood and worse terms. A condemnation needs two votes for every one against, and cannot name a nation in its first fortnight or one not seen for a fortnight.</li>
+    <li>Sanctions name one nation too, and need two votes for every one against. Passed, for ${Math.round(ASM_SANC/DAY)} days every deal between that nation and a member delivers ${Math.round(SX_LEVY*100)}% less, its cities lose ${Math.abs(ASM_MK.s.mood)} mood, and a member still trading with it after a day is named a sanctions breaker.</li>
     <li>If you have not voted, your seat can still vote: as the member you lend your vote to, by your standing instruction on the subject, or, on holiday, by abstaining. Set these on the Members tab.</li>
     <li>A passed resolution enters the rulebook, which holds ${asmBookMax(asmCyc(Date.now()))}, and binds every member while it is there. Mild ones move two or three census figures by 1 or 2; strong ones move three or four figures by up to 4, nudge a budget line, and may make a law.</li></ul></div></details>`;
 }
@@ -37832,7 +37859,7 @@ function asmForYou(L,st,now){
   const n=S.nation;if(!n||!L||!n.s)return '';const cat=L.cat,C=ASM_CATS[cat];if(!C||C.story)return '';
   const mem=asmMemberAt(n,now),me=myId(),rows=[],notes=[];
   if(C.tg){
-    if(L.tg===me)notes.push(C.tg==='c'?`It names ${esc(n.name)}. Passed, your cities gain +${ASM_MK.c.mood} mood and computer nations ask ${asmPct(ASM_MK.c.trade)}% less of you, for ${Math.round(ASM_MARK/DAY)} days.`:`It names ${esc(n.name)}. Passed, your cities lose ${Math.abs(ASM_MK.x.mood)} mood and computer nations ask ${asmPct(ASM_MK.x.trade)}% more of you, for ${Math.round(ASM_MARK/DAY)} days.`);
+    if(L.tg===me)notes.push(C.tg==='s'?`It names ${esc(n.name)}. Passed, for ${Math.round(ASM_SANC/DAY)} days your deals with the Assembly’s members deliver ${Math.round(SX_LEVY*100)}% less, your cities lose ${Math.abs(ASM_MK.s.mood)} mood and computer nations ask ${asmPct(ASM_MK.s.trade)}% more of you.`:C.tg==='c'?`It names ${esc(n.name)}. Passed, your cities gain +${ASM_MK.c.mood} mood and computer nations ask ${asmPct(ASM_MK.c.trade)}% less of you, for ${Math.round(ASM_MARK/DAY)} days.`:`It names ${esc(n.name)}. Passed, your cities lose ${Math.abs(ASM_MK.x.mood)} mood and computer nations ask ${asmPct(ASM_MK.x.trade)}% more of you, for ${Math.round(ASM_MARK/DAY)} days.`);
     else notes.push(`It asks nothing of ${esc(n.name)}.`);
   }else if(C.rd){
     notes.push(`It asks nothing of ${esc(n.name)}. ${C.rd==='dy'?`On the region’s day, every member’s cities have +${ASM_DAY_MOOD} mood.`:'It changes how the region presents itself, on the Region page and here.'}`);
@@ -38059,9 +38086,9 @@ function asmTallyWords(V,open,mk){
   const tot=V.y+V.n;if(!tot)return open?'No votes yet.':'Nobody voted.';
   if(V.cv)return open?'Tied, and carried on the Delegate’s casting vote as things stand.':'Tied, and carried on the Delegate’s casting vote.';
   if(V.ok)return open?'Passing as things stand.':'Passed.';
-  if(Math.abs(V.y-V.n)<1e-9)return mk==='x'||V.vt?'Tied: a tie fails.':'Tied: the Delegate’s vote decides, and it has not voted For.';
+  if(Math.abs(V.y-V.n)<1e-9)return mk==='x'||mk==='s'||V.vt?'Tied: a tie fails.':'Tied: the Delegate’s vote decides, and it has not voted For.';
   if(V.vt&&V.y>V.n)return 'Short as things stand: a vetoed resolution needs two votes for every one against.';
-  if(mk==='x'&&V.y>V.n)return 'Short as things stand: a condemnation needs two votes for every one against.';
+  if((mk==='x'||mk==='s')&&V.y>V.n)return `Short as things stand: ${mk==='s'?'sanctions need':'a condemnation needs'} two votes for every one against.`;
   return open?'Failing as things stand.':'Failed.';
 }
 function asmVetoNote(){return '<p class="asm-veto"><b>Vetoed by the Delegate.</b> It passes only with two votes for every one against.</p>';}
@@ -38326,7 +38353,7 @@ NOTIF_SOURCES.push((n,now)=>{
     out.push({t:Math.max(st.t0+1,asmArr(n)),k:'asm',kl,txt:`The Assembly is voting on “${L.ti}”${L.by===me?', your proposal':''}. The count closes in ${fmtWait(st.t1-now)}.`,go});
     if(L.by===me)out.push({t:Math.max(st.t0+2,asmArr(n)),k:'asm',kl,txt:`Your proposal “${L.ti}” has gone to the vote.`,go});
   }
-  if(L&&L.tg===me&&asmTg(L.cat))out.push({t:Math.max(st.t0+3,asmArr(n)),k:'asm',kl,txt:`The Assembly is voting on whether to ${asmTg(L.cat)==='c'?'commend':'condemn'} ${n.name}: “${L.ti}”, proposed by ${L.bn||'a member'}. The count closes in ${fmtWait(st.t1-now)}${asmTg(L.cat)==='x'?', and its debate is open for your answer':''}.`,go});
+  if(L&&L.tg===me&&asmTg(L.cat))out.push({t:Math.max(st.t0+3,asmArr(n)),k:'asm',kl,txt:`The Assembly is voting on whether to ${asmMkWord(asmTg(L.cat),'commend','condemn','put under sanctions')} ${n.name}: “${L.ti}”, proposed by ${L.bn||'a member'}. The count closes in ${fmtWait(st.t1-now)}${asmTg(L.cat)==='x'?', and its debate is open for your answer':''}.`,go});
   for(const h of ((n.asm&&n.asm.h)||[]).filter(h=>h.r===REG.id).slice(-4))out.push({t:h.at||h.f,k:'asm',kl,txt:asmResultText(h,n),go});
   for(const d of asmTermsOf(n,me).filter(d=>d.r===REG.id&&!d.f).slice(-4))out.push({t:d.t,k:'asm',kl,txt:d.on?`${n.name} is now the Delegate of the ${REGION} Assembly.`:`${n.name} is no longer the Delegate.`,go});
   for(const r of st.recs){if(r.me)continue;const a=asmA(r.n);if(!a||!a.e)continue;for(const e of a.e){if(e.i!==me||now-e.t>7*DAY)continue;out.push({t:e.t,k:'asm',kl,txt:`${r.n.name} endorsed ${n.name} for Delegate.`,go});if(e.w)out.push({t:e.w,k:'asm',kl,txt:`${r.n.name} withdrew its endorsement of ${n.name}.`,go});}}
@@ -38360,6 +38387,7 @@ const ASM_HL={
   prop:['{P} drafts “{T}”','New in the in-tray: “{T}”'],
   lau:['Laurels for {P}','Assembly commends {P}','{P} wins the chamber’s praise','A wreath for {P}'],
   cen:['Assembly condemns {P}','{P} censured by the Assembly','Chamber wags its finger at {P}','A week in the corridor for {P}'],
+  snc:['Assembly sanctions {P}','{P} under the region’s sanctions','Trade doors close on {P}','A fortnight in the cold for {P}'],
   rep:['Assembly repeals “{T}”','“{T}” struck from the rulebook','Out it goes: “{T}” repealed {A} to {B}','Second thoughts on “{T}”']
 };
 function asmHl(kind,key,v){const a=ASM_HL[kind];let s=a[hash(key)%a.length];for(const k of Object.keys(v))s=s.split('{'+k+'}').join(v[k]);return s;}
@@ -38374,8 +38402,8 @@ DISPATCH_SOURCES.push(ctx=>{
       const kind=m<1&&O.y+O.n>0?'close':(Math.min(O.y,O.n)===0&&Math.max(O.y,O.n)>=2)?'land':O.ok?'pass':'fail';
       const by=nm(O.by)||O.bn,fx=asmFxWords(O.cat,O.g);
       const mk=O.tg&&asmTg(O.cat);
-      if(mk&&O.ok){const P=nm(O.tg)||O.tn||'a nation',npc=!!asmNpcOf(O.tg);out.push({t:te,sec:'politics',h:asmHl(mk==='c'?'lau':'cen',k,{P}),b:`The ${R} Assembly has ${ASM_MK[mk].verb} ${P}, by ${A} ${A==='1'?'vote':'votes'} to ${B}, on a motion by ${by}: “${T}”. ${npc?`A computer nation, ${P} wears the ${ASM_MK[mk].w} for ${Math.round(ASM_MARK/DAY)} days, and that is all.`:mk==='c'?`For ${Math.round(ASM_MARK/DAY)} days its cities are in fine spirits, and computer nations ask ${asmPct(ASM_MK.c.trade)}% less of it in trade.`:`For ${Math.round(ASM_MARK/DAY)} days its cities sulk, and computer nations ask ${asmPct(ASM_MK.x.trade)}% more of it in trade.`}`,who:pid(O.tg).concat(pid(O.by)),w:mk==='x'?7:6,k});}
-      else if(mk){const P=nm(O.tg)||O.tn||'a nation';out.push({t:te,sec:'politics',h:asmHl(kind,k,{T,A,B,V}),b:`The ${R} Assembly declined to ${mk==='c'?'commend':'condemn'} ${P}: “${T}”, proposed by ${by}, drew ${asmW(O.y)} ${O.y===1?'vote':'votes'} for and ${asmW(O.n)} against${mk==='x'&&O.y>O.n?', short of the two-to-one a condemnation needs':''}.`,who:pid(O.tg).concat(pid(O.by)),w:kind==='close'?7:5,k});}
+      if(mk&&O.ok){const P=nm(O.tg)||O.tn||'a nation',npc=!!asmNpcOf(O.tg);out.push({t:te,sec:'politics',h:asmHl(mk==='c'?'lau':mk==='s'?'snc':'cen',k,{P}),b:`The ${R} Assembly has ${ASM_MK[mk].verb} ${P}, by ${A} ${A==='1'?'vote':'votes'} to ${B}, on a motion by ${by}: “${T}”. ${npc?`A computer nation, ${P} wears the ${ASM_MK[mk].w} for ${Math.round(ASM_MARK/DAY)} days, and that is all.`:mk==='c'?`For ${Math.round(ASM_MARK/DAY)} days its cities are in fine spirits, and computer nations ask ${asmPct(ASM_MK.c.trade)}% less of it in trade.`:`For ${Math.round(ASM_MARK/DAY)} days its cities sulk, and computer nations ask ${asmPct(ASM_MK.x.trade)}% more of it in trade.`}`,who:pid(O.tg).concat(pid(O.by)),w:mk==='x'?7:6,k});}
+      else if(mk){const P=nm(O.tg)||O.tn||'a nation';out.push({t:te,sec:'politics',h:asmHl(kind,k,{T,A,B,V}),b:`The ${R} Assembly declined to ${asmMkWord(mk,'commend','condemn','sanction')} ${P}: “${T}”, proposed by ${by}, drew ${asmW(O.y)} ${O.y===1?'vote':'votes'} for and ${asmW(O.n)} against${mk==='x'&&O.y>O.n?', short of the two-to-one a condemnation needs':''}.`,who:pid(O.tg).concat(pid(O.by)),w:kind==='close'?7:5,k});}
       else if(asmRd(O.cat))out.push({t:te,sec:'politics',h:asmHl(kind,k,{T,A,B,V}),b:O.ok?`The ${R} Assembly has decided, by ${A} ${A==='1'?'vote':'votes'} to ${B} on a motion by ${by}: ${asmRdWhat(O)}.`:`The ${R} Assembly turned down “${T}”, proposed by ${by}, by ${A} ${A==='1'?'vote':'votes'} to ${B}. The region stays as it was.`,who:pid(O.by),w:kind==='close'?7:5,k});
       else if(O.ok&&O.rp){const RT=O.rt||'a resolution';out.push({t:te,sec:'politics',h:asmHl('rep',k,{T:RT,A,B}),b:`The ${R} Assembly voted to repeal “${RT}”, by ${A} ${A==='1'?'vote':'votes'} to ${B}, on a motion by ${by}. It leaves the rulebook, and what it asked of every member is lifted.`,who:pid(O.by),w:6,k});}
       else out.push({t:te,sec:'politics',h:asmHl(kind,k,{T,A,B,V}),b:O.ok?`The ${R} Assembly passed “${T}”, proposed by ${by}, by ${A} ${A==='1'?'vote':'votes'} to ${B}. It enters the rulebook, and every member nation follows it: ${fx}.`:`The ${R} Assembly rejected “${T}”, proposed by ${by}, by ${A} ${A==='1'?'vote':'votes'} to ${B}. Nothing changes, and ${by} is said to be taking it well.`,who:pid(O.by),w:kind==='close'?8:kind==='land'?5:6,k});}}
@@ -38388,7 +38416,7 @@ DISPATCH_SOURCES.push(ctx=>{
     if(!a)continue;
     if(a.o&&a.o>=from&&a.o<=to){const k='asm:out:'+r.id+':'+a.o;out.push({t:a.o,sec:'politics',h:asmHl('out',k,{P}),b:a.ox?`${P} has resigned from the ${R} Assembly. Its parting words: “${a.ox}”`:`${P} has resigned from the ${R} Assembly, taking its seat cushion with it. No resolution binds it now.`,who:[r.id],w:5,k});}
     if(a.j&&a.o&&a.j>a.o&&a.j>=from&&a.j<=to){const k='asm:in:'+r.id+':'+a.j;out.push({t:a.j,sec:'politics',h:asmHl('back',k,{P}),b:`${P} has taken its seat in the ${R} Assembly again, and is bound by its resolutions once more.`,who:[r.id],w:2,k});}
-    if(a.p&&a.p.t>=from&&a.p.t<=to){const k='asm:prop:'+asmPKey(r.id,a.p);out.push({t:a.p.t,sec:'politics',h:asmHl('prop',k,{P,T:a.p.ti}),b:`${P} has tabled “${a.p.ti}” in the ${R} Assembly. ${asmTg(a.p.c)?`It would ${asmTg(a.p.c)==='c'?'commend':'condemn'} ${a.p.tn||'a nation of the region'} for ${Math.round(ASM_MARK/DAY)} days.`:cap1(asmFxWords(a.p.c,a.p.g))+', if it passes.'}`,who:[r.id],w:2,k});}
+    if(a.p&&a.p.t>=from&&a.p.t<=to){const k='asm:prop:'+asmPKey(r.id,a.p);out.push({t:a.p.t,sec:'politics',h:asmHl('prop',k,{P,T:a.p.ti}),b:`${P} has tabled “${a.p.ti}” in the ${R} Assembly. ${asmTg(a.p.c)?`It would ${asmMkWord(asmTg(a.p.c),'commend','condemn','put under sanctions')} ${a.p.tn||'a nation of the region'} for ${Math.round(asmMarkLen(asmTg(a.p.c))/DAY)} days.`:cap1(asmFxWords(a.p.c,a.p.g))+', if it passes.'}`,who:[r.id],w:2,k});}
   }
   return out;
 });
@@ -38399,7 +38427,7 @@ HELP_EXT.push({k:'assembly',t:'The Regional Assembly',body:n=>`<p>Every region h
   <p><b>Effects.</b> Mild resolutions move two or three census figures by 1 or 2. Strong ones move three or four figures by up to 4, may nudge a budget line, and some make a law, unless one of your own laws contradicts it. The proposal shows its effects in full.</p>
   <p><b>The count.</b> Each player member votes with 1, the Delegate with 1 plus its endorsements (up to ${asmDW(ASM_DCAP)} in all), and each computer nation with a third of a vote, by its character. More for than against passes; a tie fails. The result card on the vote tab shows how it went and what changed in your nation; the Book of Resolutions on the Records tab keeps every count, with how each member voted, and your attendance.</p>
   <p><b>Endorsements and the Delegate.</b> Endorse as many members as you like, and withdraw whenever you wish; after withdrawing you can endorse the same nation again after a day. Each computer nation backs the player member it likes best once its affinity reaches ${ASM_AFF}: shared values, your cabinet and goodwill all count. The member with the most endorsements is Delegate; a tie goes to whoever reached that count first. The Delegate chooses which proposal goes next, names the region’s newspaper and may post a message of up to ${ASM_MSG} characters, changed at most once an hour.</p>
-  <p><b>Commendations and condemnations.</b> Two kinds of resolution name one nation of the region instead of asking something of every member. They never enter the rulebook. A passed commendation crowns the nation named with the Assembly’s laurel for ${Math.round(ASM_MARK/DAY)} days: +${ASM_MK.c.mood} mood in each of its cities, and computer nations ask ${asmPct(ASM_MK.c.trade)}% less of it in trade. A passed condemnation puts it under the Assembly’s censure for as long: ${ASM_MK.x.mood} mood in each of its cities, and computer nations ask ${asmPct(ASM_MK.x.trade)}% more. A condemnation needs two votes for every one against, cannot name a nation in its first fortnight or one not seen for a fortnight, and its debate is open to the nation named. No nation can be named again for a mark it already wears. Computer nations vote by how much they like the nation named, and now and then one proposes to commend the member it admires most. A computer nation can be named too: it wears the mark, and that is all.</p>
+  <p><b>Commendations, condemnations and sanctions.</b> Three kinds of resolution name one nation of the region instead of asking something of every member. Sanctions last ${Math.round(ASM_SANC/DAY)} days: every deal between the nation named and a member delivers ${Math.round(SX_LEVY*100)}% less, and a member still trading with it after a day is named a sanctions breaker (the Diplomacy page’s Sanctions tab lists them). They never enter the rulebook. A passed commendation crowns the nation named with the Assembly’s laurel for ${Math.round(ASM_MARK/DAY)} days: +${ASM_MK.c.mood} mood in each of its cities, and computer nations ask ${asmPct(ASM_MK.c.trade)}% less of it in trade. A passed condemnation puts it under the Assembly’s censure for as long: ${ASM_MK.x.mood} mood in each of its cities, and computer nations ask ${asmPct(ASM_MK.x.trade)}% more. A condemnation needs two votes for every one against, cannot name a nation in its first fortnight or one not seen for a fortnight, and its debate is open to the nation named. No nation can be named again for a mark it already wears. Computer nations vote by how much they like the nation named, and now and then one proposes to commend the member it admires most. A computer nation can be named too: it wears the mark, and that is all.</p>
   <p><b>Decisions for the region.</b> Three kinds of resolution decide something for the region itself: its motto (the title is the motto), its banner (the flag of a member nation) and its day. They never enter the rulebook and ask nothing of the members; on the region’s day each year, every member’s cities have +${ASM_DAY_MOOD} mood. Now and then a computer nation tables one. The Region page and the Rulebook tab show what the region has chosen.
   <b>Perks.</b> While a resolution is in the rulebook, every member also has its perk: more mood in each city, better prices from computer nations, or faster research, more for a strong resolution than a mild one, and at most +${ASM_BOON_CAP.m} mood, ${Math.round(ASM_BOON_CAP.t*100)}% off and ${Math.round(ASM_BOON_CAP.r*100)}% faster in all. The Rulebook tab shows what the whole book gives a member.
   <b>When you do not vote.</b> Your own vote always counts first. Otherwise your seat can vote for you: lend your vote to another member and it votes as they do (their own vote or their standing instruction); set standing instructions by subject (a repeal counts the other way); and while holiday mode is on, a seat with nothing else to go on abstains. Such votes are marked in the count and count for your attendance, but not for the voting achievements. Set them on the Members tab.
@@ -38420,11 +38448,12 @@ const CV_KINDS={
   b:{n:'Steal blueprints',d:'Science +1.5, and the plans for one of their buildings you have not unlocked: build it once within 7 days.',v:'stealing blueprints from',base:50,xb:-5,cost:{goods:12,iron:6},cw:'a camera hidden in a sandwich'},
   d:{n:'Sabotage a trade deal',d:'One of their deals delivers nothing for 12 hours, and a few crates find their way to you.',v:'sabotaging the trade of',base:50,xb:5,cost:{goods:10,oil:8},cw:'fuel for the getaway lorry'},
   c:{n:'Counterfeit currency',d:'Flood their markets with forged notes for 24 hours. New import quotes carry a 4% verification premium, halved by Counter-Intelligence and halved again by a Central Bank. Incidents do not stack; signed deals and stockpiles stay intact. The next daily rating also reflects the temporary loss of monetary credibility.',v:'counterfeiting the currency of',base:45,xb:10,cost:{goods:22,timber:10},cw:'engraving plates and a suspicious printing press'},
+  r:{n:'Downgrade their credit rating',d:'A damaging report in the financial press drops their credit rating a notch for 24 hours: new import quotes cost them 3% more (halved by Counter-Intelligence), and the next daily rating counts their monetary credibility lower. Incidents do not stack.',v:'spreading a ratings scare about',base:50,xb:5,cost:{goods:18,food:8},cw:'an anonymous source and a long lunch with a financial columnist'},
   m:{n:'Bribe a minister',d:'One of their ministers loses 12 loyalty, and you get cabinet gossip and a look at their stockpile.',v:'bribing a minister of',base:55,xb:0,cost:{goods:20,food:10},cw:'the fruit basket'},
   g:{n:'Gather intelligence',d:'A quiet look around: their army, stockpile, trade, cabinet, building sites and their vote in the Assembly go into your file on them. Nothing happens to them.',v:'spying on',base:70,xb:-15,cost:{goods:8,food:4},cw:'binoculars and a good hat'},
   v:{n:'Sway an Assembly vote',d:'Your agents lean on up to two computer nations that have not voted yet on the resolution at the vote, so that they vote your way. The Assembly’s clerks roll for it; if it is exposed, every nation here thinks a little less of you.',v:'leaning on',base:45,xb:10,cost:{goods:25,food:10},cw:'envelopes, and a quiet corner of the cloakroom'}
 };
-const CV_KEYS=['s','b','d','m','c','g'];
+const CV_KEYS=['s','b','d','m','c','r','g'];
 const CV_GAP=8*3600e3,CV_SAME=DAY,CV_NEW=3*DAY,CV_LIVE=72*3600e3,CV_RV=48*3600e3,CV_BP=7*DAY,CV_KEEP=16,CV_MAX=20,CV_LOY=12,CV_DISMISS=2;
 /* n.cvIn, the incidents already applied: at least the last CV_IN_MIN, and every one still within CV_LIVE, up to CV_IN_MAX */
 const CV_IN_MIN=60,CV_IN_MAX=1000;
@@ -38467,12 +38496,14 @@ const CV_HEAD={
   b:['{D} agent caught photocopying {TN} blueprints','Spy with a camera in a sandwich arrested in {TCAP}','{D} agent found in {TN} archive with a torch and the plans'],
   d:['{D} saboteurs caught diverting {TN} {R} shipments','Missing {R} lorry traced to {D} agents','{TN} customs stop {D} agents “borrowing” a cargo of {R}'],
   c:['{D} counterfeiters caught printing the currency of {TN}','Forged banknotes in {TCAP} traced to {D} agents','{TN} mint identifies {D} forgery ring'],
+  r:['{D} agents caught leaking a false report on {TN}’s finances','Ratings scare in {TCAP} traced to {D} agents','{TN} treasury: damaging report “was written in {N}”'],
   m:['{D} agent caught bribing a {TN} minister with a fruit basket','{TN} minister handed a fruit basket by a {D} spy, keeps the pears','{D} envoy’s hamper “contained more than biscuits”, says {TN}'],
   g:['{D} agent caught taking notes outside {TN} ministries','{D} “birdwatcher” in {TCAP} had binoculars on the defence ministry','{TN} sends home {D} agent with a notebook full of its lorries'],
   v:['{D} envelopes found in the Assembly cloakroom','{D} agents caught leaning on computer delegates','Assembly vote “bought”, say clerks, and {D} agents are named']
 };
 const CV_RUMOUR={
   c:['Forged notes circulate in {TN}', 'Currency dealers in {TCAP} introduce temporary checks on banknotes.'],
+  r:['{TN}’s credit rating cut on a mysterious report','Bond dealers in {TCAP} ask a higher price for its paper, and nobody can say who wrote the report.'],
   m:['Who sent the fruit basket? {TN} minister seen leaving with pears','A large hamper was delivered to a ministry in {TCAP}. Nobody will say who from.'],
   d:['{R} shipments to {TN} vanish overnight','Lorries left on time and arrived empty. Officials are “looking into it”.'],
   b:['Plans missing from {TN} ministry; officials blame the photocopier','The photocopier has declined to comment.']
@@ -38485,7 +38516,7 @@ function cvAn(w){return /^[aeiou]/i.test(String(w||''))?'an':'a';}
 function cvSub(t,o){return cap1(String(t).replace(/\b([Aa]) \{D\}/g,(m,a)=>{const w=cvAn(o.D);return (a==='A'?cap1(w):w)+' {D}';}).replace(/\{(TN|TCAP|N|D|R)\}/g,(m,k)=>o[k]==null?'':o[k]));}
 function cvVerb(k){return (CV_KINDS[k]||CV_KINDS.s).v;}
 /* “caught bribing one of your ministers” when the target is the reader */
-function cvVerbYou(k){return {s:'planting a scandal on you',b:'stealing blueprints from you',d:'sabotaging your trade',m:'bribing one of your ministers',c:'counterfeiting your currency',g:'spying on you'}[k]||'spying on you';}
+function cvVerbYou(k){return {s:'planting a scandal on you',b:'stealing blueprints from you',d:'sabotaging your trade',m:'bribing one of your ministers',c:'counterfeiting your currency',r:'spreading a ratings scare about you',g:'spying on you'}[k]||'spying on you';}
 function cvOpCost(k,rv){const c=(CV_KINDS[k]||CV_KINDS.s).cost,o={};for(const r of RES)if(c[r])o[r]=rv?Math.ceil(c[r]/2):c[r];return o;}
 
 /* every operation in this region, from every record we can read, memoised by the records' save times */
@@ -38528,6 +38559,7 @@ function cvProtected(x,now){return !x.npc&&(x.n.founded||0)>now-CV_NEW;}
 function cvBlock(n,x,k,now){
   if(!n||!n.name)return 'Found your nation first.';
   if(k==='c'&&!pgAvailable(n,'finance',now))return 'Counterfeiting opens after your first signed trade or seven days.';
+  if(k==='r'&&!pgAvailable(n,'finance',now))return 'A ratings downgrade opens after your first signed trade or seven days.';
   if((n.founded||0)>now-CV_NEW)return `Your intelligence service is still being set up. Covert operations open 3 days after founding, on ${fmtDate((n.founded||0)+CV_NEW)}.`;
   if(!x||x.me)return 'Choose a target.';
   if(cvProtected(x,now))return `${x.n.name} was founded less than 3 days ago and is protected from covert operations until ${fmtDate((x.n.founded||0)+CV_NEW)}.`;
@@ -38683,6 +38715,8 @@ function cvApply(n,old,now){
     }else if(op.k==='m'&&PF[op.m]){
       n.cab=n.cab||clone(cabOf(n));const m=n.cab[op.m];
       if(m){const b=m.lo;setLoyalty(m,m.lo-CV_LOY);out.push(`${who?`${cap1(cvAn(e.bd))} ${e.bd} agent`:'Someone'} has been sending fruit baskets to ${PF[op.m][2]} ${m.nm}. Their loyalty fell from ${b} to ${m.lo}.`);}
+    }else if(op.k==='r'){
+      if(now-op.t<DAY)out.push(`${who?`Agents of ${who}`:'Someone'} leaked a damaging report on your finances: your credit rating is a notch lower until ${awayWhen(op.t+DAY)}, and new import quotes cost you ${cuDgPct(n)}% more. Counter-Intelligence halves it; incidents do not stack.`);
     }else if(op.k==='c'){
       if(now-op.t<DAY)out.push(`${who?`Counterfeiters from ${who}`:'Unknown counterfeiters'} circulated forged notes. New import quotes carry a ${cuCfPct(n)}% verification premium until ${awayWhen(op.t+DAY)}. Counter-Intelligence and a Central Bank each halve the effect; incidents do not stack.`);
     }else if(op.k==='d'&&RES.includes(op.r)&&n.stock){
@@ -38771,6 +38805,8 @@ function cvReport(op,mine){
   else if(op.k==='d'){const rn=resName(op.r||'goods');
     body=r.ok?(npc?`<p>Your agents diverted a cargo of ${rn} bound for ${tn}. ${op.gn||0} ${rn} ended up in your warehouses.</p>`:`<p>Your agents diverted ${tn}’s ${rn} shipments${op.pn?` from ${esc(op.pn)}`:''} for 12 hours: they lose ${fmtAmt(op.a||0)} ${rn}, and ${op.gn||0} ${rn} ended up in your warehouses.</p>`)
       :`<p>The lorry your agents tried to divert turned out to be full of customs officers.</p>`;}
+  else if(op.k==='r')body=r.ok?`<p>A report from your agents ran in the financial press: ${tn}’s credit rating is a notch lower until ${esc(awayWhen(op.t+DAY))}. Their new import quotes cost ${x?cuDgPct(x.n):3}% more, and the next daily rating counts their monetary credibility lower. Other incidents cannot deepen it.</p>`
+      :`<p>The financial columnist your agents lunched with turned out to work for ${tn}’s treasury.</p>`;
   else if(op.k==='c'){const active=x&&cuCounterfeit(x.id,x.n,Date.now());
     body=r.ok?`<p>Your agents circulated forged ${esc(x?cuOf(x.n).pl:'banknotes')} in ${tn}. Until ${esc(awayWhen(op.t+DAY))}, new import quotes carry a verification premium of ${active?Math.round(active.risk*1000)/10:x?cuCfPct(x.n):4}%. Counter-Intelligence and a Central Bank each halve the premium, and daily monetary credibility loses at most 8 points (less with those defences) while the incident is active. Other incidents cannot increase the penalty. Signed deals and stockpiles are unaffected.${Date.now()>=op.t+DAY?' This incident has expired.':''}</p>`:`<p>Your agents printed the wrong watermark. The forged notes never entered circulation.</p>`;}
   else if(op.k==='g')body=r.ok?`<p>Your agent spent a quiet day in ${esc(x?x.n.capital:'their capital')} with a notebook. Their army, stockpile, trade, cabinet and building sites are in your file on ${tn}.</p>${mine?`<p><button type="button" class="linkish small" data-act="ib-file" data-id="${esc(op.tg)}">Open the file</button></p>`:''}`
@@ -38795,6 +38831,7 @@ function cvIncidentText(e){
   if(op.k==='s'){const is=ISSUE_BY_ID[op.is],tt=is?is.t:'a scandal';return e.ok?(who?`Agents of ${who} planted a scandal, “${tt}”, on your desk.`:`An anonymous source leaked a scandal, “${tt}”, to your press.`):`Agents of ${who} tried to plant a scandal in your press and were caught.`;}
   if(op.k==='b')return e.ok?(who?`${who} stole the plans for your ${BUILDINGS[op.b]?BUILDINGS[op.b].n:'newest buildings'}.`:`Someone photographed the plans in your archive.`):`Agents of ${who} were caught in your archive with a camera.`;
   if(op.k==='c')return e.ok?`${who?`Counterfeiters from ${who}`:'Unknown counterfeiters'} circulated forged notes. Import verification checks last until ${awayWhen(op.t+DAY)}; Counter-Intelligence halves their effect.`:`Agents of ${who} were caught with counterfeit printing plates.`;
+  if(op.k==='r')return e.ok?`${who?`Agents of ${who}`:'Someone'} leaked a damaging report on your finances: your credit rating is a notch lower until ${awayWhen(op.t+DAY)}.`:`Agents of ${who} were caught writing a false report on your finances.`;
   if(op.k==='g')return who?`${cap1(cvAn(e.bd))} ${e.bd} agent was caught taking notes outside your ministries.`:'Someone has been asking questions about you.';
   if(op.k==='d')return e.ok?(who?`Saboteurs from ${who} diverted your ${rn} shipments for 12 hours.`:`Your ${rn} shipments went missing for 12 hours.`):`Saboteurs from ${who} were caught trying to divert your ${rn} shipments.`;
   return e.ok?(who?`${cap1(cvAn(e.bd))} ${e.bd} agent bribed ${PF[op.m]?PF[op.m][2]:'a minister'} ${op.mn||''} with a fruit basket.`:`Someone sent ${PF[op.m]?PF[op.m][2]:'a minister'} ${op.mn||''} a fruit basket, and they talked.`):`${cap1(cvAn(e.bd))} ${e.bd} agent was caught offering ${PF[op.m]?PF[op.m][2]:'a minister'} ${op.mn||''} a fruit basket.`;
@@ -38870,7 +38907,7 @@ DISPATCH_SOURCES.push(ctx=>{
     const v={TN:tn,TCAP:tcap,N:e.bn,D:e.bd,R:resName(op.r||'goods')};
     if(e.ex){
       const hs=CV_HEAD[op.k],hd=cvSub(hs[h%hs.length],v);
-      const res=e.ok?{s:'The story ran anyway.',b:'The plans were already on their way home.',d:'The shipments were lost all the same.',m:'The minister, it emerges, had already talked.',c:'Forged notes had already reached the markets; temporary verification checks are in place.',g:'Nothing was taken, says the ministry, except notes.',v:'Two computer delegates have already voted the way the envelopes asked.'}[op.k]:'The operation failed.';
+      const res=e.ok?{s:'The story ran anyway.',b:'The plans were already on their way home.',d:'The shipments were lost all the same.',m:'The minister, it emerges, had already talked.',c:'Forged notes had already reached the markets; temporary verification checks are in place.',r:'The report had already moved the markets, and the rating stays cut for a day.',g:'Nothing was taken, says the ministry, except notes.',v:'Two computer delegates have already voted the way the envelopes asked.'}[op.k]:'The operation failed.';
       out.push({t:op.t,sec:op.k==='s'||op.k==='m'?'politics':'crime',h:hd,b:`${e.bn} has been caught ${cvVerb(op.k)} ${tn}. ${res} ${tn} is said to be considering its response.`,who:[e.by,op.tg],w:e.ok?7:6,k:'cov:'+e.key});
     }else if(e.ok){
       if(op.k==='s'&&CV_SCN_NEWS[op.is]){const sn=CV_SCN_NEWS[op.is];out.push({t:op.t,sec:'politics',h:cvSub(sn[0],v),b:cvSub(sn[1],v)+` The source of the story is unknown.`,who:[op.tg],w:5,k:'cov:'+e.key});}
@@ -38879,7 +38916,7 @@ DISPATCH_SOURCES.push(ctx=>{
   }
   return out;
 });
-HELP_EXT.push({k:'covert',t:'Covert operations',body:n=>`<p>The Intelligence page runs covert operations against any nation in ${REGION}, player or computer. There are five: <b>counterfeit currency</b> (new import quotes carry a 4% verification premium for 24 hours, halved by Counter-Intelligence and again by a Central Bank; the next daily monetary credibility factor loses 8 points, or 4 with that defence, while active; incidents do not stack), <b>plant a scandal</b> (an awkward edict lands on their desk, with no cheap answer), <b>steal blueprints</b> (science +1.5 and the plans for one of their buildings you have not unlocked, which you may build once within 7 days), <b>sabotage a trade deal</b> (one of their deals delivers nothing for 12 hours and you keep a few crates) and <b>bribe a minister</b> (the minister loses ${CV_LOY} loyalty and you get cabinet gossip and a look at their stockpile).</p>
+HELP_EXT.push({k:'covert',t:'Covert operations',body:n=>`<p>The Intelligence page runs covert operations against any nation in ${REGION}, player or computer. There are six: <b>downgrade their credit rating</b> (a planted report drops it a notch for 24 hours: new import quotes cost them 3% more, halved by Counter-Intelligence, and the next daily rating counts their monetary credibility lower), <b>counterfeit currency</b> (new import quotes carry a 4% verification premium for 24 hours, halved by Counter-Intelligence and again by a Central Bank; the next daily monetary credibility factor loses 8 points, or 4 with that defence, while active; incidents do not stack), <b>plant a scandal</b> (an awkward edict lands on their desk, with no cheap answer), <b>steal blueprints</b> (science +1.5 and the plans for one of their buildings you have not unlocked, which you may build once within 7 days), <b>sabotage a trade deal</b> (one of their deals delivers nothing for 12 hours and you keep a few crates) and <b>bribe a minister</b> (the minister loses ${CV_LOY} loyalty and you get cabinet gossip and a look at their stockpile).</p>
   <p>Each costs goods and one other resource, and uses one of your agents, the same agents as military missions. You can run one operation every 8 hours (less with safe houses at the bureau), and heat builds with every operation against the same nation: at 100 you must wait for it to cool. Nations founded in the last 3 days can neither run nor suffer them.</p>
   <p>Success starts at 45 to 60% and rises with a Foreign Intelligence Service (+12), your science and the target’s corruption, and falls with their Counter-Intelligence Bureau (−15), mass surveillance and safety. Exposure is rolled separately, starting at 30%. When an operation is exposed, the target learns who did it, the region hears of it, you lose 8 goodwill with the target (12 with an ally) and 1 with everyone else, and for 48 hours the target’s first operation against you costs half, is 15 points likelier to succeed and ignores the waiting times. Unexposed, the target only sees what happened.</p>
   <p>Counterfeiting affects computer-run nations’ currency quotes and daily credibility too. Other operations against them apply only your own gains and the newspaper story. A scandal dismissed without an answer is reported as “No comment” and costs ${CV_DISMISS} happiness. Effects reach an absent player when they next log in, if they are less than 72 hours old.</p>`});
@@ -39459,7 +39496,7 @@ function ibOddsDL(p,x,cost){return `<dl class="mp-dl cv-odds"><div><dt>Chance of
 function ibOpsTab(n,now){
   const ts=cvTargetsOf(now),sw=cvSwayOk(n,now),asmOn=sw.why!=='local',asm=S.cvTg==='@asm'&&asmOn,me=myId();
   let sel=null;if(!asm){sel=ts.find(x=>x.id===S.cvTg&&!cvProtected(x,now))||ts.find(x=>cvRetal(x.id,n,now))||ts.find(x=>!cvProtected(x,now))||null;if(sel)S.cvTg=sel.id;}
-  const kinds=asm?['v']:CV_KEYS.filter(q=>q!=='c'||pgAvailable(n,'finance',now)).concat('w'),k=kinds.includes(S.cvK)?S.cvK:kinds[0];
+  const kinds=asm?['v']:CV_KEYS.filter(q=>(q!=='c'&&q!=='r')||pgAvailable(n,'finance',now)).concat('w'),k=kinds.includes(S.cvK)?S.cvK:kinds[0];
   const R=agRoster(n).filter(a=>!a.h);if(S.ibAg!=null&&S.ibAg!==''&&!R.some(a=>a.i===+S.ibAg&&agFreeAt(n,a,now,me)<=now))S.ibAg='';
   const ag=agPick(n,k,now),rv=sel?cvRetal(sel.id,n,now):null,rvs=ts.map(x=>({x,e:cvRetal(x.id,n,now)})).filter(o=>o.e);
   const parts=a=>a.length?a.map(([l,v])=>`${v>0?'+':'−'}${Math.abs(v)} ${l}`).join(', '):'no modifiers';
@@ -58205,7 +58242,7 @@ function cuLoad(){
     if(d&&typeof d.j==='string'){const p=cuParse({reg:REG.id,day:d.day,t:d.t,j:d.j});if(p){CU.pub=p;try{localStorage.setItem(CU_LS,JSON.stringify({reg:REG.id,day:d.day,t:d.t,j:d.j,at:CU.at}));}catch(e){}}}
   },()=>{}).then(()=>{CU.busy=false;cuMilestones();if(['exchange','trade','nation','visit','stats','census','customise'].includes(S.view))render();});
 }
-const cuE=id=>CU.pub&&CU.pub.n[id]||null;
+const cuE=id=>{const u=typeof cuIssuerOf==='function'?cuIssuerOf(id):'',e=CU.pub&&CU.pub.n[u||id]||null;return e&&u?Object.assign({},e,{un:u}):e;};
 /* the Bureau redraws when nations arrive in or leave the region, not at every save */
 function cuWorldMoved(){const k=Object.keys(S.world||{}).sort().join('|');if(k===CU.wk)return false;CU.wk=k;return true;}
 const cuUnit=()=>(CU.pub&&CU.pub.u||REG.name)+' standard unit';
@@ -59037,7 +59074,7 @@ function cuView(now){
   if(!u.from||!rows.some(r=>(r.x.me?me:r.x.id)===u.from))u.from=me0?me:top[0]||me;
   if(!u.to||u.to===u.from||!rows.some(r=>(r.x.me?me:r.x.id)===u.to)){const t=rated.filter(r=>(r.x.me?me:r.x.id)!==u.from).sort((a,b)=>a.e.r-b.e.r)[0];u.to=t?(t.x.me?me:t.x.id):'';}
   if(!pgAvailable(n,'finance',now))return head+pgBasicCurrency(n,mc,me0)+cuConverter(rows);
-  return head+cuYours(n,mc,me0)+cuConnections(n,me0,now)+cuConverter(rows)+cuRanking(rated)+cuDirectory(rows,mc,me0)+cuHistory(rows)+cuMiles()+cuHow();
+  return head+cuYours(n,mc,me0)+cuConnections(n,me0,now)+(typeof cuUnionHTML==='function'?cuUnionHTML(n,me0,now):'')+cuConverter(rows)+cuRanking(rated)+cuDirectory(rows,mc,me0)+cuHistory(rows)+cuMiles()+cuHow();
 }
 function cuYours(n,c,e){
   const sd=e&&e.sd!=null?e.sd:null;
@@ -59176,9 +59213,15 @@ function cuCounterfeit(id,n,now){
   if(!hits.length)return null;
   return {until:Math.max(...hits.map(e=>e.op.t+DAY)),risk:n.policies.counterIntel?0.02:0.04,penalty:n.policies.counterIntel?4:8};
 }
+/* a planted report (covert kind r) within the day: the credit rating a notch lower, and a premium on new import quotes */
+function cuDowngrade(id,n,now){
+  if(!n||!n.policies)return null;let hits=[];try{hits=cvIndex().all.filter(e=>e.by!==id&&e.ok&&e.op.k==='r'&&e.op.tg===id&&e.op.t<=now&&now-e.op.t<DAY&&e.op.t>(n.founded||0)&&e.op.t>=(n.mvAt||0));}catch(e){hits=[];}
+  if(!hits.length)return null;return {until:Math.max(...hits.map(e=>e.op.t+DAY)),risk:n.policies.counterIntel?0.015:0.03};
+}
+function cuDgPct(n){return n&&n.policies&&n.policies.counterIntel?1.5:3;}
 function cuTradeQuote(a,b,now=Date.now()){
-  const A=findNation(a),B=findNation(b),ca=cuCounterfeit(a,A&&A.n,now),cb=cuCounterfeit(b,B&&B.n,now);
-  return {factor:cuQuoteFactor(cuE(a),cuE(b),ca?ca.risk:0,cb?cb.risk:0),ca,cb,rated:!!(cuE(a)&&cuE(b))};
+  const A=findNation(a),B=findNation(b),ca=cuCounterfeit(a,A&&A.n,now),cb=cuCounterfeit(b,B&&B.n,now),da=cuDowngrade(a,A&&A.n,now),db=cuDowngrade(b,B&&B.n,now);
+  return {factor:cuQuoteFactor(cuE(a),cuE(b),(ca?ca.risk:0)+(da?da.risk:0),(cb?cb.risk:0)+(db?db.risk:0)),ca,cb,da,db,rated:!!(cuE(a)&&cuE(b))};
 }
 function cuTradeText(id){
   const q=cuTradeQuote(myId(),id),pct=(q.factor-1)*100;
@@ -74289,6 +74332,7 @@ function trOpenTaker(author,x,docs){
   let best=null;const now=Date.now();
   for(const [id,d] of docs){if(id===author||!d)continue;
     if((d.dealNo||[]).includes(x.id))return 'closed';
+    if(typeof sxEmb==='function'&&(sxEmb(author,id)||sxEmb(id,author)))continue;
     for(const y of d.deals||[])if(y&&y.id===x.id&&y.a&&y.w===author&&mirrored(x,y)&&!(y.e&&y.e<=now)&&(!best||y.t<best.y.t||(y.t===best.y.t&&id<best.id)))best={id,y};}
   return best;
 }
@@ -74334,6 +74378,7 @@ function trSignOpen(id){
   if(E.T.byId[me]===undefined)return fail('Settle your nation on the map first: a deal trades what your land yields.');
   if(E.T.byId[p.from]===undefined)return fail(`${nameOf(p.from)} has no land to trade from.`);
   if(warWith(p.from).war)return fail(`You are at war with ${nameOf(p.from)}, so trade is impossible.`);
+  {const sx=typeof sxDealWhy==='function'?sxDealWhy(me,p.from,p.r,p.g):'';if(sx)return fail(sx);}
   if(dealSlots()>=maxDeals())return fail(`You already have ${maxDeals()} deals and offers. End one first.`);
   const n=clone(S.nation),now=Date.now(),acc={id,w:p.from,g:p.r,r:p.g,t:now,a:1,s:p.t};if(p.e)acc.e=p.e;
   n.deals=liveDeals(n).filter(x=>x.id!==id).concat(acc);
@@ -95255,7 +95300,7 @@ const AL_RULES={levels:[0,100,250,500,900,1500,2400,3600,5200,7500],officers:5,
   /* alliance types (21 November 2026): the type each project belongs to, the people each seat needs, a clash's week,
      the vote's two days and the week between changes, each type's own renown, and a research accord's studies */
   tyPj:{hall:'',chronicle:'',arsenal:'def',beacon:'def',fleet:'def',market:'trade',granary:'trade',exchange:'trade',embassy:'culture',theatre:'culture',academy:'research',observatory:'research',cipher:'research'},
-  seatPop:[0,10,25,50],clash:604800000,vote:172800000,typeWait:604800000,
+  seatPop:[0,10,25,50],clash:604800000,vote:172800000,typeWait:604800000,ctLevels:[10,20,30],
   xpTy:{def:{battle:2,call:2},trade:{deal:2},culture:{gift:2},research:{active:2}},
   studies:{agri:{cost:{food:120,goods:40}},eng:{cost:{goods:100,timber:60}},war:{cost:{iron:90,oil:40}},logi:{cost:{goods:80,food:60}},crypt:{cost:{goods:70,oil:50}}},studyDays:7};
 const AL_PJ={hall:['Alliance Hall','Two more member places for each level.'],granary:['Shared Granary','Population growth +2% a level, for every member.'],
@@ -95342,7 +95387,7 @@ function alNorm(id,d){
   const dn={};for(const [k,v] of Object.entries(o(d.dn))){dn[k]={};for(const r of RES)dn[k][r]=n(o(v)[r]);dn[k].lt=n(o(v).lt);}
   return {id,reg:str(d.reg,40),name:str(d.name,40)||'An alliance',tg:AL_TG_RE.test(d.tg||'')?d.tg:'',mo:str(d.mo,80),em:alEmOf(o(d.em)),col:safeColor(d.col,'#3A8FD1'),ac:typeof d.ac==='string'&&/^#[0-9a-fA-F]{6}$/.test(d.ac)?d.ac.toUpperCase():'',ar:alArmsNorm(d.ar),ty:AL_TYPES[d.ty]?d.ty:'def',acc:AL_ACCESS[d.acc]?d.acc:'apply',
     t:n(d.t),fd:str(d.fd,128),ld:str(d.ld,128),tyAt:n(d.tyAt),mem,npc:num(d.npc),iv:num(d.iv),rq,xp:n(d.xp),tt:n(d.tt),tr:Object.fromEntries(RES.map(r=>[r,n(o(d.tr)[r])])),dn,pj:num(d.pj),rel:alRelNorm(d.rel),
-    cl:num(d.cl),ct:d.ct===true,tv:d.tv&&typeof d.tv==='object'&&AL_TYPES[d.tv.ty]?{ty:d.tv.ty,t:n(d.tv.t),end:n(d.tv.end),by:str(d.tv.by,128),y:num(d.tv.y),n:num(d.tv.n)}:null,
+    cl:num(d.cl),ct:d.ct===true,ctl:AL_RULES.ctLevels.includes(d.ctl)?d.ctl:20,tv:d.tv&&typeof d.tv==='object'&&AL_TYPES[d.tv.ty]?{ty:d.tv.ty,t:n(d.tv.t),end:n(d.tv.end),by:str(d.tv.by,128),y:num(d.tv.y),n:num(d.tv.n)}:null,
     sd:d.sd&&typeof d.sd==='object'&&AL_RULES.studies[d.sd.k]?{k:d.sd.k,t:n(d.sd.t),end:n(d.sd.end),by:str(d.sd.by,128)}:null,
     log:(Array.isArray(d.log)?d.log:[]).filter(e=>e&&typeof e==='object').slice(0,40).map(e=>({t:n(e.t),k:str(e.k,12),a:str(e.a,128),b:str(e.b,400),x:str(e.x,200)}))};
 }
@@ -95415,7 +95460,7 @@ const AL_FX0=Object.freeze({army:0,prosper:0,growth:0,def:0,defHelp:0,slots:0,fl
 function alFxOne(fx,A,id,now){
   const D=A.doc,ty=D.ty,pj=k=>AL_RULES.tyPj[k]&&AL_RULES.tyPj[k]!==ty?0:clamp(num0(D.pj[k]),0,(AL_RULES.projects[k]||{max:0}).max);
   if(ty==='def'){fx.def+=0.1;fx.defHelp+=0.5;}
-  else if(ty==='trade'){fx.tariffFree=true;fx.flow+=0.15;fx.slots+=2;fx.prosper+=0.02;if(D.ct){fx.ct=true;fx.prosper+=0.02;}}
+  else if(ty==='trade'){fx.tariffFree=true;fx.flow+=0.15;fx.slots+=2;fx.prosper+=0.02;if(D.ct){fx.ct=true;fx.ctr=Math.max(fx.ctr||0,(D.ctl||20)/100);fx.prosper+=0.01+(D.ctl||20)/2000;}}
   else if(ty==='culture'){fx.growth+=0.03;fx.prosper+=0.02;}
   else if(ty==='research'){fx.prosper+=0.03;fx.spy+=1;}
   fx.growth+=0.02*pj('granary');fx.flow+=0.1*pj('market');fx.slots+=pj('market')>=2?1:0;fx.flowOut+=0.05*pj('exchange');fx.sea+=0.1*pj('fleet');fx.army+=0.03*pj('arsenal');if(pj('embassy')>0)fx.gift=true;
@@ -95553,7 +95598,7 @@ function alWarHelp(w,e,since){
 }
 
 /* ── the Diplomacy page ── */
-const DP_TABS=[['overview','Overview'],['alliance','Alliance'],['relations','Relations'],['treaties','Treaties'],['ventures','Ventures'],['land','Land'],['wars','Wars'],['gifts','Gifts']];
+const DP_TABS=[['overview','Overview'],['alliance','Alliance'],['relations','Relations'],['treaties','Treaties'],['ventures','Ventures'],['land','Land'],['wars','Wars'],['sanctions','Sanctions'],['gifts','Gifts']];
 const DP_SUBS=[['members','Members'],['channel','Channel'],['treasury','Treasury'],['invite','Invite'],['charter','Charter'],['relations','Relations'],['history','History']];
 const alBusy=op=>AL.busy===op?' disabled aria-busy="true"':AL.busy?' disabled':'';
 const alFlag=x=>`<span class="mflag">${flagSVG(x.n.flag,'Flag of '+x.n.name)}</span>`;
@@ -95646,6 +95691,7 @@ function dpRelations(){
       r.st!=='war'?`<button type="button" class="btn ghost sm" data-act="dp-ty-go" data-id="${id}">Treaty</button>`:'',
       r.st!=='war'&&r.border&&S.mode==='world'?`<button type="button" class="btn ghost sm" data-act="jv-go" data-id="${id}">Joint venture</button>`:'',
       r.st!=='war'?canInv.filter(A=>!seatsOf(r.id)[A.ty]&&!A.invited.includes(r.id)).map(A=>`<button type="button" class="btn ghost sm" data-act="al-invite" data-id="${id}" data-aid="${esc(A.id)}">${alTyMark(A.ty,'',true)}Invite to ${esc(alCode(A.name,A.doc.tg))}</button>`).join(''):'',
+      `<button type="button" class="btn ghost sm" data-act="sx-go" data-id="${id}">Sanctions</button>`,
       `<button type="button" class="btn ghost sm" data-act="spy-go" data-id="${id}">Spy</button>`,
       `<button type="button" class="btn ghost sm" data-act="map-open" data-id="${id}">Map</button>`].join('');
     return `<li class="dp-rel${open?' open':''}"><div class="dp-rel-h">${alFlag(x)}<span class="dp-rel-n">${nationLink(x.id,x.n.name,false)}${x.npc?'<span class="chip">Computer</span>':''}${chip[r.st]}${r.ally?shared(r.id):''}${tyChips(r.id)}${alliancesOf(r.id).length&&!r.ally?`<span class="hint">${esc(allianceName(r.id))}</span>`:''}</span>
@@ -95895,8 +95941,9 @@ function alMarketHTML(A,now){
   const D=A.doc,me=myId(),lead=alRoleOf(A,me)==='ld';let E=null;try{E=economy();}catch(e){}
   const cell=(id,r)=>{if(!E)return '';const i=E.T.byId[id];if(i===undefined)return '<td>–</td>';const q=E.ratio[r][i];return `<td class="${q>1.15?'up':q<0.9?'down':''}">${q>1.15?'Spare':q<0.9?'Short':'·'}</td>`;};
   let deals=0;try{deals=collectDeals().active.filter(d=>A.members.includes(d.a)&&A.members.includes(d.b)).length;}catch(e){}
-  return `<div class="al-ct"><p><b>Common tariff:</b> ${D.ct?'on. Every member taxes imports from outside the bloc (deals between members stay free), and the customs add 2% to each member’s prosperity.':'off. Members trade with outsiders as their own laws say.'}</p>
-    ${lead?`<button type="button" class="btn sm${D.ct?' ghost':''}" data-act="dp-ct" data-v="${D.ct?'0':'1'}"${alBusy('alEdit')}>${D.ct?'Lift the common tariff':'Set a common tariff'}</button>`:`<p class="hint">The ${esc(AL_TY_UI.trade.lead.toLowerCase())} sets it.</p>`}</div>
+  const lv=D.ctl||20;
+  return `<div class="al-ct"><p><b>Customs union:</b> ${D.ct?`a common tariff of ${lv}%. Every member taxes imports from outside the bloc at ${lv}% (deals between members stay free and flow 15% more), deals between a member and an outsider flow ${lv/2}% less, and the customs add ${(1+lv/20).toFixed(1).replace(/\.0$/,'')}% to each member’s prosperity.`:'off. Members trade with outsiders as their own laws say.'}</p>
+    ${lead?`<div class="row al-ct-b">${D.ct?AL_RULES.ctLevels.map(v=>`<button type="button" class="chip-btn${v===lv?' on':''}" data-act="dp-ctl" data-v="${v}" aria-pressed="${v===lv}"${alBusy('alEdit')}>${v}%</button>`).join(''):''}<button type="button" class="btn sm${D.ct?' ghost':''}" data-act="dp-ct" data-v="${D.ct?'0':'1'}"${alBusy('alEdit')}>${D.ct?'Lift the common tariff':'Form a customs union'}</button></div>`:`<p class="hint">The ${esc(AL_TY_UI.trade.lead.toLowerCase())} sets it.</p>`}</div>
     <p class="hint">${deals} ${deals===1?'deal runs':'deals run'} between members, with no import tariffs and 15% more flow. Fellow members come first on the Trade page.</p>${alFlowSVG(A)}
     <div class="tbl-wrap"><table class="tbl al-ledger"><thead><tr><th>Member</th>${RES.map(r=>`<th>${resIco(r,'s')}<span class="sr">${esc(RES_INFO[r][0])}</span></th>`).join('')}</tr></thead><tbody>${A.members.map(id=>{const x=findNation(id);return x?`<tr><td>${nationLink(x.id,x.n.name,x.me)}</td>${RES.map(r=>cell(id,r)).join('')}</tr>`:'';}).join('')}</tbody></table></div>
     <p><button type="button" class="btn ghost sm" data-act="go" data-v="trade">Open the Trade page</button></p>`;
@@ -95995,6 +96042,7 @@ function dpView(now){
       ${pane('ventures',safe(()=>jvTab(now)))}
       ${pane('land',safe(()=>ldTab(now)))}
       ${pane('wars',safe(()=>`<div class="dip-grid"><div class="dip-col">${warsSection()}</div><div class="dip-col">${dpWarRoom(now)}</div></div>`))}
+      ${pane('sanctions',safe(()=>typeof sxTab==='function'?sxTab(now):''))}
       ${pane('gifts',safe(()=>dpGifts(now)))}</div>`;
 }
 diplomacyView=function(now){return dpView(now);};
@@ -96577,7 +96625,8 @@ document.addEventListener('click',e=>{
   else if(a==='dp-vote-x'){const A=alById(el.dataset.aid);if(A)alAct('alVote',{aid:A.id,cancel:true},()=>toast('The vote is called off.'));}
   else if(a==='dp-wear'){const A=alById(el.dataset.aid);if(A)alAct('alWear',{aid:A.id},()=>{const m=clone(S.nation);m.alw=A.id;commit(m);toast(`You wear ${alCode(A.name,A.doc.tg)} beside your name in chat.`);});}
   else if(a==='dp-study'){const A=alMine(null,'research'),k=el.dataset.v;if(A&&A.srv&&AL_STUDY_UI[k])alAct('alStudy',{aid:A.id,k},()=>toast(`${AL_STUDY_UI[k][0]} has begun.`));}
-  else if(a==='dp-ct'){const A=alMine(null,'trade');if(A&&A.srv)alAct('alEdit',{aid:A.id,ct:el.dataset.v==='1'},()=>toast(el.dataset.v==='1'?'The common tariff is set.':'The common tariff is lifted.'));}
+  else if(a==='dp-ct'){const A=alMine(null,'trade');if(A&&A.srv)alAct('alEdit',{aid:A.id,ct:el.dataset.v==='1'},()=>toast(el.dataset.v==='1'?'The customs union is formed: a common tariff of '+(A.doc.ctl||20)+'%.':'The common tariff is lifted.'));}
+  else if(a==='dp-ctl'){const A=alMine(null,'trade'),v=+el.dataset.v;if(A&&A.srv&&AL_RULES.ctLevels.includes(v))alAct('alEdit',{aid:A.id,ctl:v},()=>toast(`The common tariff is now ${v}%.`));}
   else if(a==='dp-guard'){const m=clone(S.nation);if(id){m.alg={to:id,t:Date.now()};toast(`You stand guard for ${nameOf(id)}.`);}else{delete m.alg;toast('You no longer stand guard.');}commit(m);render();}
   else if(a==='dp-clash-leave'){const A=alById(el.dataset.aid);if(A)alAct('alLeave',{aid:A.id},()=>{alLog('alleave',A.id,A.name);toast(`You have left ${A.name}.`);});}
   else if(a==='dp-layer'){const t=el.dataset.v;if(AL_TY_KEYS.includes(t)){setMapOpt('mp-al-'+t,true);go('map');}}
@@ -102587,7 +102636,7 @@ const CLS=[
   ['prv','Provinces','The Provinces section',['g']],
   ['leg','Legislation','Recent legislation, and the Timeline tab of your statistics',['g','s']],
   ['cab','Cabinet','The Cabinet section',['g','m']],
-  ['cu','Currency','The National currency section',['g','c']],
+  ['cu','Currency','The National currency section',['g','c','r']],
   ['sp','Space programme','What you have in space and in the belt',['g']]
 ];
 const CLS_BY=Object.fromEntries(CLS.map(c=>[c[0],{k:c[0],n:c[1],w:c[2],ops:c[3]}])),CLS_BASE=3,CLS_READ=7*DAY;
@@ -102917,10 +102966,10 @@ HELP_EXT.push({k:'nationpage',t:'Your nation page, as others see it',body:n=>`<p
    reputation.test.mjs checks that the two agree), and the Treaties tab's forecast uses the same numbers. */
 /* ── rep: the rules ── */
 const REP_WIN=30*DAY,REP_GIFT_WIN=14*DAY,REP_KEEP_AGE=14*DAY,REP_NEW=7*DAY;
-const REP_KEYS=['oath','war','peace','ally','keeper','generous','connected','new','iso','steady'];
-const REP_NAME={oath:'Oathbreaker',war:'Warmonger',peace:'Peacemaker',ally:'Steadfast Ally',keeper:'Treaty Keeper',
+const REP_KEYS=['oath','sanc','war','peace','ally','keeper','generous','connected','new','iso','steady'];
+const REP_NAME={oath:'Oathbreaker',sanc:'Sanctions Breaker',war:'Warmonger',peace:'Peacemaker',ally:'Steadfast Ally',keeper:'Treaty Keeper',
   generous:'Generous',connected:'Well Connected',new:'Untested',iso:'Isolationist',steady:'Steady'};
-const REP_NEED={oath:0,war:10,peace:-5,ally:-5,keeper:-5,generous:-5,connected:-5,new:0,iso:0,steady:0};
+const REP_NEED={oath:0,sanc:10,war:10,peace:-5,ally:-5,keeper:-5,generous:-5,connected:-5,new:0,iso:0,steady:0};
 function repFacts(rec,treaties,id,now){
   rec=rec&&typeof rec==='object'?rec:{};const num=v=>Number(v)||0,arr=v=>Array.isArray(v)?v:[];
   const fd=num(rec.founded),inWin=(t,w)=>{t=num(t);return t>0&&t<=now&&now-t<w;};
@@ -102937,10 +102986,12 @@ function repFacts(rec,treaties,id,now){
   const calls=arr(rec.cta).filter(c=>c&&inWin(c.t,REP_WIN)).length;
   const ems=rec.ems&&typeof rec.ems==='object'&&!Array.isArray(rec.ems)?rec.ems:{};
   const missions=Object.values(ems).filter(m=>m&&typeof m==='object'&&num(m.l)>=1).length;
-  return {broke,kept,live:live.length,wars,peace,gifts,given,pledges,calls,missions,age:fd?Math.max(0,now-fd):0};
+  const sbreak=arr(rec.sxb).filter(b=>b&&typeof b==='object'&&inWin(b.t,REP_WIN)).length;
+  return {broke,kept,live:live.length,wars,peace,gifts,given,pledges,calls,missions,sbreak,age:fd?Math.max(0,now-fd):0};
 }
 function repKey(f){
   if(f.broke)return 'oath';
+  if(f.sbreak)return 'sanc';
   if(f.wars>=3||(f.wars>=2&&!f.peace))return 'war';
   if(f.peace>=2&&!f.wars)return 'peace';
   if(f.calls>=2)return 'ally';
@@ -102952,7 +103003,7 @@ function repKey(f){
   return 'steady';
 }
 /* ── rep: the page ── */
-const REP_TONE={oath:'down',war:'down',peace:'up',ally:'up',keeper:'up',generous:'up',connected:'up',new:'',iso:'cool',steady:''};
+const REP_TONE={oath:'down',sanc:'down',war:'down',peace:'up',ally:'up',keeper:'up',generous:'up',connected:'up',new:'',iso:'cool',steady:''};
 /* a player's nation's reputation now ({k, f}); computer nations have none */
 function repNation(id,now){
   const x=findNation(id);if(!x||x.npc||!x.n)return null;now=now||Date.now();
@@ -102962,6 +103013,7 @@ function repNation(id,now){
 const repPl=(v,one,many)=>`${v} ${v===1?one:many}`;
 function repWhy(k,f){
   return ({oath:`Broke ${f.broke===1?'a treaty':f.broke+' treaties'} in the last 30 days.`,
+    sanc:`Went on trading with a nation the Assembly had put under sanctions, in the last 30 days.`,
     war:`Declared war ${repPl(f.wars,'time','times')} in the last 30 days${f.peace?`, and made peace ${repPl(f.peace,'time','times')}`:''}.`,
     peace:`Made peace ${repPl(f.peace,'time','times')} in the last 30 days, and declared no war.`,
     ally:`Answered ${repPl(f.calls,'call','calls')} to arms in the last 30 days.`,
@@ -103240,6 +103292,8 @@ cityCard=(f=>function(ct,T,n,st,now){
 })(cityCard);
 /* the Statistics page, its rankings and every other reader of the almanac show the full figure */
 almanac=(f=>function(x){const A=f.apply(this,arguments);try{if(A&&x&&x.n)A.unemp=unempNow(x.n,A.now,A.s);}catch(e){}return A;})(almanac);
+/* a ratings downgrade (covert kind r) shows: the credit rating a notch lower for the day */
+almanac=(f=>function(x){const A=f.apply(this,arguments);try{if(A&&x&&x.n&&A.credit&&cuDowngrade(x.id||myId(),x.n,Date.now())){const CR=['AAA','AA','A','BBB','BB','B','CCC'],i=CR.indexOf(A.credit);if(i>=0)A.credit=CR[Math.min(CR.length-1,i+1)];A.dg=1;}}catch(e){}return A;})(almanac);
 /* migrants weigh the chance of work: 0.35 of appeal for each point of unemployment either side of 6% */
 migAppeal=(f=>function(x){const a=f.apply(this,arguments);try{return a-0.35*(unempNow(x.n,Date.now())-UN_REF);}catch(e){return a;}})(migAppeal);
 /* on a save: Happiness feels unemployment (at most 14 days at a time, and only after an hour, so a quick run of edicts
@@ -122258,6 +122312,365 @@ helpPage=(f=>function(n,body,secs){
 })(helpPage);
 for(const [k,v] of Object.entries({'Needs you':'À faire','Nothing needs you':'Rien à faire','Idle builders':'Bâtisseurs inactifs','Empty blocks':'Blocs vides','No mayor':'Sans maire','Queue full':'File pleine','Found a city':'Fonder une ville','Your cities':'Vos villes','Cards':'Cartes','Table':'Tableau','All':'Toutes','Upgrades':'Améliorations','Tiles':'Tuiles','List':'Liste','Build…':'Construire…','Best here':'Le mieux ici','Sort':'Trier','By kind':'Par type','Quickest':'Le plus rapide','Cheapest':'Le moins cher','More':'Plus','Let the councils decide':'Laisser décider les conseils','Not now':'Pas maintenant','What they give you':'Ce qu’ils vous apportent','Makes a day':'Produit par jour','Matter':'Affaire','None waiting':'Aucune en attente','Upgrade crew':'Équipe des améliorations','Masons':'Maçons','Builders':'Bâtisseurs','Retools':'Rééquipements','City':'Ville','All cities':'Toutes les villes','Cheapest first':'Le moins cher d’abord','Quickest first':'Le plus rapide d’abord','Lowest colour first':'Couleur la plus basse d’abord','By city':'Par ville','Only what I can afford':'Seulement ce que je peux payer','← All cities':'← Toutes les villes'}))if(typeof FR_UI==='object'&&!(k in FR_UI))FR_UI[k]=v;
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.CXV=()=>({CXV_KEY,CXV_TABS,cxvInit,cxvLand,cxvSave,cxvPrefs,cxUpRows,cxUpPage,cxUpBulk,cxUpFill,cxQNext,cxTile,cxGlance,cxBestHere,cxCouncilAll,cxNeedsLine,cxQLine,cxStockSlim,cxCostIco,cxGainSum,cxPaceK,cxPaceOf,cxPaceAt,cxPaceClean,cxPaceWords,CX_PACE_N});}catch(e){}
+/* ───────── economic sanctions (1 December 2026) ─────────
+   The owner picked eight ideas for financial warfare (1, 3, 5, 6, 8, 12, 14, 24 of the list):
+   · an EMBARGO one nation lays on another (n.emb {id:{t}}, on the embargoing nation's own shared record): every deal
+     between the two stops (economy() suspends it, as war does), the embargoing side's own copies are ended at once, no
+     new deal can be signed either way, and it stands at least SX_MIN before it may be lifted;
+   · an EXPORT BAN on one resource to one nation (n.exb {id:{res:t}}): a deal that would send that resource to them
+     stops, and no new one may; at least SX_BAN_MIN;
+   · Assembly SANCTIONS: a resolution that names one nation (kind s, beside commend and condemn; the engine's rules
+     are shared with the server). Passed, for ASM_SANC every deal between that nation and a member of the Assembly
+     delivers SX_LEVY less, both ways;
+   · SANCTIONS BREAKERS: a member still trading with the sanctioned nation once SX_GRACE has passed is named on the
+     Sanctions tab, in the Assembly and in the region's happenings, and its own record keeps it (n.sxb), which the
+     reputation rules read: "Sanctions Breaker" for a month;
+   · a CUSTOMS UNION: a trade bloc's common tariff now has a level (10, 20 or 30%), and deals between a member and an
+     outsider flow half that much less (in the alliance section and economy());
+   · a RATINGS DOWNGRADE covert operation (kind r) and a CURRENCY UNION (cuu/cuo/cuw/cul): in the covert and currency
+     parts, and the daily currency job;
+   · sanctions in PEACE TERMS and TREATIES: a peace offer can carry the pledge to lift one's sanctions (n.ptsx), kept
+     the moment peace is made, and a trade agreement between two nations lifts both sides' sanctions on each other.
+   Everything is worked out from shared records, so both sides and every visitor agree; the server checks nothing of
+   trade (it never has), as with war. New nations (SX_NEW) cannot be sanctioned. docs/sanctions.md has the whole design. */
+const SX_MIN=7*DAY,SX_BAN_MIN=DAY,SX_MAX=5,SX_NEW=3*DAY,SX_LEVY=0.25,SX_GRACE=DAY,SX_GW=8,SX_B_KEEP=8;
+/* the saved fields, cleaned: unknown keys, bad times and resources go */
+const sxIdOk=k=>typeof k==='string'&&k.length>0&&k.length<=128&&k!=='*';
+function sxCleanEmb(v){if(!v||typeof v!=='object'||Array.isArray(v))return null;const o={};for(const k of Object.keys(v).slice(0,20)){const e=v[k];if(sxIdOk(k)&&e&&Number.isFinite(e.t))o[k]={t:e.t};}return Object.keys(o).length?o:null;}
+function sxCleanExb(v){if(!v||typeof v!=='object'||Array.isArray(v))return null;const o={};for(const k of Object.keys(v).slice(0,20)){const e=v[k];if(!sxIdOk(k)||!e||typeof e!=='object')continue;const r={};for(const q of RES)if(Number.isFinite(e[q]))r[q]=e[q];if(Object.keys(r).length)o[k]=r;}return Object.keys(o).length?o:null;}
+function sxCleanB(v){return Array.isArray(v)?v.filter(b=>b&&sxIdOk(b.tg)&&Number.isFinite(b.t)&&Number.isInteger(b.c)).slice(-SX_B_KEEP).map(b=>({tg:b.tg,c:b.c,t:b.t,...(typeof b.tn==='string'?{tn:b.tn.slice(0,60)}:{})})):[];}
+function sxCleanPt(v){if(!v||typeof v!=='object'||Array.isArray(v))return null;const o={};for(const k of Object.keys(v).slice(0,20))if(sxIdOk(k)&&Number.isFinite(v[k]))o[k]=v[k];return Object.keys(o).length?o:null;}
+NORM_HOOKS.push((n,d)=>{if(!d)return;const e=sxCleanEmb(d.emb);if(e)n.emb=e;const x=sxCleanExb(d.exb);if(x)n.exb=x;const b=sxCleanB(d.sxb);if(b.length)n.sxb=b;const p=sxCleanPt(d.ptsx);if(p)n.ptsx=p;});
+/* a nation's record by id: yours, a player's, or none (a computer nation lays no sanctions) */
+function sxRec(id){if(!id)return null;if(id===myId())return S.nation;return S.world&&S.world[id]||null;}
+const sxEmb=(a,b)=>{const A=sxRec(a);return !!(A&&A.emb&&A.emb[b]);};
+const sxBan=(a,b,r)=>{const A=sxRec(a);return !!(A&&A.exb&&A.exb[b]&&A.exb[b][r]);};
+const sxBans=(a,b)=>{const A=sxRec(a);return A&&A.exb&&A.exb[b]?RES.filter(r=>A.exb[b][r]):[];};
+const sxHas=(a,b)=>sxEmb(a,b)||sxBans(a,b).length>0;
+/* why a deal stops: an embargo either way, or a ban on what one side would send (economy() reads this) */
+function sxPause(d){if(sxEmb(d.a,d.b)||sxEmb(d.b,d.a))return 'emb';if(sxBan(d.a,d.b,d.ag[0])||sxBan(d.b,d.a,d.bg[0]))return 'exb';return '';}
+/* why a new deal cannot be signed: give is what I would send, get what I would receive */
+function sxDealWhy(me,id,give,get){
+  const nm=nameOf(id);
+  if(sxEmb(me,id))return `You have an embargo on ${nm}: no deal can be signed while it stands.`;
+  if(sxEmb(id,me))return `${nm} has an embargo on you: it will sign no deal while it stands.`;
+  if(give&&sxBan(me,id,give[0]))return `You have banned sending ${resName(give[0])} to ${nm}.`;
+  if(get&&sxBan(id,me,get[0]))return `${nm} has banned sending ${resName(get[0])} to you.`;
+  return '';
+}
+/* the Assembly's sanctions in force (marks of kind s), and the members they bind */
+function sxAsmOn(now){try{return asmMarksNow(now||Date.now()).filter(m=>m.m==='s');}catch(e){return [];}}
+function sxMember(id,now){
+  const c=S.civic;if(!c||c.reg!==REG.id||!Array.isArray(c.recs))return false;const r=c.recs.find(x=>x.id===id);
+  try{return !!(r&&r.n&&r.n.civicAt&&now>=r.n.civicAt&&asmLegacyMemberAt(r.n,now));}catch(e){return false;}
+}
+/* the levy on a deal: the sanction it falls under, or null */
+function sxLevyOf(d,now){
+  now=now||Date.now();for(const m of sxAsmOn(now)){if(d.a===m.tg&&sxMember(d.b,now))return m;if(d.b===m.tg&&sxMember(d.a,now))return m;}return null;
+}
+/* members trading with a sanctioned nation once the grace is over: [{id, m, d}] (live), and those their records name */
+function sxBreakersLive(now){
+  now=now||Date.now();const out=[],M=sxAsmOn(now);if(!M.length)return out;let A=[];try{A=economy().active;}catch(e){A=[];}
+  for(const m of M){if(now<m.a+SX_GRACE)continue;for(const d of A){if(d.sus)continue;const o=d.a===m.tg?d.b:d.b===m.tg?d.a:null;if(!o||out.some(x=>x.id===o&&x.m===m))continue;if(sxMember(o,now))out.push({id:o,m,d});}}
+  return out;
+}
+function sxBreakersNamed(now){
+  now=now||Date.now();const out=[];
+  for(const [id,n] of tradeDocs())for(const b of sxCleanB(n.sxb))if(now-b.t<REP_WIN)out.push({id,b});
+  return out.sort((x,y)=>y.b.t-x.b.t);
+}
+/* ── the actions ── */
+function sxTarget(id){const x=findNation(id);if(!x||x.me)return {why:'Choose a nation.'};
+  if(!x.npc&&Date.now()-(x.n.founded||0)<SX_NEW)return {x,why:`${x.n.name} was founded less than ${Math.round(SX_NEW/DAY)} days ago, so it cannot be sanctioned yet.`};
+  if(typeof tyOf==='function'&&tyOf(myId(),id,'trade'))return {x,why:`You have a trade agreement with ${x.n.name}. End it on the Treaties tab before you sanction them.`};
+  return {x,why:''};
+}
+function sxCount(n){return new Set(Object.keys(n.emb||{}).concat(Object.keys(n.exb||{}))).size;}
+/* your own copies of every deal with them end, as cancelDeal ends one (removal ends the deal for everyone) */
+function sxEndDeals(n,id,only){
+  const E=economy(),now=Date.now();let k=0;
+  n.deals=(n.deals||[]).filter(x=>{if(x.w!==id)return true;if(only&&x.g[0]!==only)return true;k++;if(x.a)n.dealNo=(n.dealNo||[]).concat(x.id).slice(-20);
+    const act=E.active.find(d=>d.id===x.id);if(act){n.log.unshift({t:now,k:'tradeend',a:x.w,b:nameOf(x.w),d:[x.g,x.r],s:act.t});}return false;});
+  n.log=n.log.slice(0,60);return k;
+}
+function sxEmbargo(id){
+  const T=sxTarget(id);if(T.why){S.sxMsg=T.why;render();return;}const x=T.x;
+  if(sxEmb(myId(),id)){S.sxMsg=`You already have an embargo on ${x.n.name}.`;render();return;}
+  if(!sxBans(myId(),id).length&&sxCount(S.nation)>=SX_MAX){S.sxMsg=`You may sanction ${SX_MAX} nations at once. Lift one first.`;render();return;}
+  const n=clone(S.nation),now=Date.now();n.emb={...(n.emb||{}),[id]:{t:now}};
+  const ended=sxEndDeals(n,id);
+  n.gw={...(n.gw||{}),[id]:clamp(((n.gw||{})[id]||0)-SX_GW,-GW_MAX,GW_MAX)};
+  n.log.unshift({t:now,k:'embargo',a:id,b:x.n.name});n.log=n.log.slice(0,60);
+  S.sxAsk=null;commit(n);saveSoon();S.sxMsg='';render();
+  toast(`An embargo on ${x.n.name}: no trade either way${ended?`, and your ${ended===1?'deal':ended+' deals'} with them ended`:''}. It stands at least ${Math.round(SX_MIN/DAY)} days.`);
+}
+function sxBan1(id,r){
+  const T=sxTarget(id);if(T.why){S.sxMsg=T.why;render();return;}const x=T.x;if(!RES.includes(r))return;
+  if(sxBan(myId(),id,r)){S.sxMsg=`You already ban sending ${resName(r)} to ${x.n.name}.`;render();return;}
+  if(!sxHas(myId(),id)&&sxCount(S.nation)>=SX_MAX){S.sxMsg=`You may sanction ${SX_MAX} nations at once. Lift one first.`;render();return;}
+  const n=clone(S.nation),now=Date.now();n.exb={...(n.exb||{}),[id]:{...((n.exb||{})[id]||{}),[r]:now}};
+  const ended=sxEndDeals(n,id,r);
+  n.gw={...(n.gw||{}),[id]:clamp(((n.gw||{})[id]||0)-Math.ceil(SX_GW/2),-GW_MAX,GW_MAX)};
+  n.log.unshift({t:now,k:'exban',a:id,b:x.n.name,fx:r});n.log=n.log.slice(0,60);
+  S.sxAsk=null;commit(n);saveSoon();S.sxMsg='';render();
+  toast(`No more ${resName(r)} for ${x.n.name}${ended?`: your ${ended===1?'deal':ended+' deals'} sending it ended`:''}.`);
+}
+/* lifted: after its least time, or at once as a peace term or by a trade agreement (why) */
+function sxLiftWhy(n,id,r){const now=Date.now();if(r){const t=n.exb&&n.exb[id]&&n.exb[id][r];return t&&now-t<SX_BAN_MIN?`It can be lifted ${fmtDur(t+SX_BAN_MIN-now)} from now.`:'';}
+  const e=n.emb&&n.emb[id];return e&&now-e.t<SX_MIN?`It can be lifted ${fmtDur(e.t+SX_MIN-now)} from now: an embargo stands at least ${Math.round(SX_MIN/DAY)} days.`:'';}
+function sxLiftIn(n,id,r,why){
+  if(r){if(!(n.exb&&n.exb[id]&&n.exb[id][r]))return false;const e={...n.exb[id]};delete e[r];const o={...n.exb};if(Object.keys(e).length)o[id]=e;else delete o[id];if(Object.keys(o).length)n.exb=o;else delete n.exb;}
+  else{if(!(n.emb&&n.emb[id]))return false;const o={...n.emb};delete o[id];if(Object.keys(o).length)n.emb=o;else delete n.emb;}
+  n.log.unshift({t:Date.now(),k:why||(r?'exbanend':'embargoend'),a:id,b:nameOf(id),...(r?{fx:r}:{})});n.log=n.log.slice(0,60);return true;
+}
+function sxLift(id,r){
+  const w=sxLiftWhy(S.nation,id,r);if(w){S.sxMsg=w;render();return;}
+  const n=clone(S.nation);if(!sxLiftIn(n,id,r))return;commit(n);saveSoon();S.sxMsg='';render();
+  toast(r?`${nameOf(id)} may have your ${resName(r)} again.`:`The embargo on ${nameOf(id)} is lifted: trade may begin again.`);
+}
+/* peace terms and treaties: a pledge to lift kept once the war is over; a trade agreement lifts both sides' (each its own) */
+COMMIT_HOOKS.push((n,old,now)=>{
+  if(!n||n.npc||OBS||!S.nation)return [];const me=myId(),out=[];
+  if(S.sxPeaceArm&&n.peace&&n.peace[S.sxPeaceArm]>=now-10000&&sxHas(me,S.sxPeaceArm))n.ptsx={...(n.ptsx||{}),[S.sxPeaceArm]:now};
+  for(const id of Object.keys(n.ptsx||{})){
+    let war=true;try{war=!!atWar(me,id);}catch(e){}
+    if(!war){let k=0;if(sxLiftIn(n,id,null,'sxpeace'))k++;for(const r of RES)if(sxLiftIn(n,id,r,'sxpeace'))k++;const p={...n.ptsx};delete p[id];if(Object.keys(p).length)n.ptsx=p;else delete n.ptsx;
+      if(k)out.push(`Peace is made with ${nameOf(id)}, and as you pledged, your sanctions on them are lifted.`);}
+    else if(!(n.peace&&n.peace[id])||now-n.ptsx[id]>14*DAY){const p={...n.ptsx};delete p[id];if(Object.keys(p).length)n.ptsx=p;else delete n.ptsx;}
+  }
+  if(typeof tyOf==='function')for(const id of new Set(Object.keys(n.emb||{}).concat(Object.keys(n.exb||{})))){
+    if(!tyOf(me,id,'trade'))continue;let k=0;if(sxLiftIn(n,id,null,'sxtreaty'))k++;for(const r of RES)if(sxLiftIn(n,id,r,'sxtreaty'))k++;
+    if(k)out.push(`Your trade agreement with ${nameOf(id)} is in force, so your sanctions on them are lifted.`);
+  }
+  return out;
+});
+/* breakers: a member's own record keeps each sanction it went on trading through (read by the reputation rules) */
+COMMIT_HOOKS.push((n,old,now)=>{
+  if(!n||n.npc||OBS||S.mode!=='world')return [];const me=myId();if(!sxMember(me,now))return [];
+  const M=sxAsmOn(now);if(!M.length)return [];let A=[];try{A=economy().active;}catch(e){return [];}
+  const have=sxCleanB(n.sxb),out=[];
+  for(const m of M){if(now<m.a+SX_GRACE||have.some(b=>b.tg===m.tg&&b.c===m.c))continue;
+    const d=A.find(d=>!d.sus&&((d.a===me&&d.b===m.tg)||(d.b===me&&d.a===m.tg)));if(!d)continue;
+    have.push({tg:m.tg,c:m.c,t:now,tn:nameOf(m.tg).slice(0,60)});n.log.unshift({t:now,k:'sxbreak',a:m.tg,b:nameOf(m.tg)});n.log=n.log.slice(0,60);
+    out.push(`You went on trading with ${nameOf(m.tg)} while the Assembly’s sanctions stand: ${n.name} is named a sanctions breaker, and every nation of the region can see it for a month.`);}
+  if(out.length)n.sxb=have.slice(-SX_B_KEEP);return out;
+});
+/* the log in words: the nation's page, and the region's happenings */
+logLine=(f=>function(l,n,id){
+  if(l&&typeof l.k==='string'&&l.k.startsWith('sx')||l&&['embargo','embargoend','exban','exbanend'].includes(l.k)){const tg=()=>{const t=findNation(l.a);return t?t.n.name:(l.b||'a former nation');};
+    switch(l.k){case 'embargo':return `An embargo was laid on ${tg()}.`;case 'embargoend':return `The embargo on ${tg()} was lifted.`;case 'exban':return `Exports of ${resName(l.fx)} to ${tg()} were banned.`;case 'exbanend':return `The ban on ${resName(l.fx)} for ${tg()} was lifted.`;
+      case 'sxpeace':return `Sanctions on ${tg()} were lifted as a term of the peace.`;case 'sxtreaty':return `Sanctions on ${tg()} were lifted by a trade agreement.`;case 'sxbreak':return `${n.name} kept trading with ${tg()} under the Assembly’s sanctions.`;}}
+  return f.apply(this,arguments);
+})(logLine);
+HAP_SOURCES.push((x,now)=>{
+  const out=[],nm=nationLink(x.id,x.n.name,x.me);
+  for(const l of x.n.log||[]){if(now-l.t>14*DAY)break;const t=findNation(l.a),tg=t?nationLink(t.id,t.n.name,t.me):esc(l.b||'a former nation');
+    if(l.k==='embargo')out.push({t:l.t,txt:`${nm} laid an embargo on ${tg}.`});
+    else if(l.k==='embargoend')out.push({t:l.t,txt:`${nm} lifted its embargo on ${tg}.`});
+    else if(l.k==='exban')out.push({t:l.t,txt:`${nm} banned exports of ${esc(resName(l.fx))} to ${tg}.`});
+    else if(l.k==='sxpeace')out.push({t:l.t,txt:`${nm} lifted its sanctions on ${tg} as a term of the peace.`});
+    else if(l.k==='sxbreak')out.push({t:l.t,txt:`${nm} was named a sanctions breaker: it went on trading with ${tg} under the Assembly’s sanctions.`});}
+  return out;
+});
+/* the bell: sanctions laid on you */
+NOTIF_SOURCES.push((n,now)=>{
+  if(!n||S.mode!=='world')return [];const me=myId(),out=[];
+  for(const [id,r] of tradeDocs()){if(id===me)continue;
+    const e=r.emb&&r.emb[me];if(e&&now-e.t<14*DAY)out.push({t:e.t,k:'sx',kl:'Sanctions',go:'diplomacy',txt:`${r.name||'A nation'} has laid an embargo on ${n.name}: no trade either way while it stands.`});
+    for(const q of RES){const t=r.exb&&r.exb[me]&&r.exb[me][q];if(t&&now-t<14*DAY)out.push({t,k:'sx',kl:'Sanctions',go:'diplomacy',txt:`${r.name||'A nation'} has banned sending ${resName(q)} to ${n.name}.`});}}
+  for(const m of sxAsmOn(now))if(m.tg===me)out.push({t:m.a,k:'sx',kl:'Sanctions',go:'diplomacy',txt:`The ${REG.name} Assembly has put ${n.name} under sanctions until ${fmtDate(m.b)}: deals with its members deliver ${Math.round(SX_LEVY*100)}% less.`});
+  return out.slice(0,8);
+});
+
+/* ── the Sanctions tab (Diplomacy) ── */
+function sxDealsWith(id){let A=[];try{A=economy().active;}catch(e){}const me=myId();return A.filter(d=>(d.a===me&&d.b===id)||(d.b===me&&d.a===id));}
+function sxResChips(rs){return rs.map(r=>`<span class="chip sxc-res">${resIco(r,'s')}${esc(resName(r))}</span>`).join('');}
+function sxTab(now){
+  const n=S.nation,me=myId();if(!n)return '';now=now||Date.now();
+  const others=allNations().filter(x=>!x.me),pick=S.sxPick&&others.some(x=>x.id===S.sxPick)?S.sxPick:'';
+  const intro=`<p class="sx-lede">Sanctions are economic weapons short of war. An <b>embargo</b> stops all trade between you and a nation, and stands at least ${Math.round(SX_MIN/DAY)} days. An <b>export ban</b> stops one resource going to them. Both cost you the trade too. The Assembly can put a nation under <b>sanctions</b> for the whole region, and a trade bloc can set a <b>common tariff</b>. Sanctions are lifted by you, as a term of peace, or by a trade agreement.</p>${S.sxMsg?`<p class="err" role="alert">${esc(S.sxMsg)}</p>`:''}`;
+  /* yours */
+  const mineIds=[...new Set(Object.keys(n.emb||{}).concat(Object.keys(n.exb||{})))];
+  const mineRows=mineIds.map(id=>{const x=findNation(id),nm=x?x.n.name:nameOf(id),e=n.emb&&n.emb[id],bans=sxBans(me,id),lw=e?sxLiftWhy(n,id,null):'',pt=n.ptsx&&n.ptsx[id];
+    return `<li class="sx-row"><div class="sx-row-h">${x?alFlag(x):''}<b>${x?nationLink(x.id,nm,false):esc(nm)}</b>${e?`<span class="pill down">Embargo</span>`:''}${sxResChips(bans)}</div>
+      <p class="hint">${e?`Since ${esc(fmtDate(e.t))}. No trade either way.`:'Exports banned: '+esc(list(bans.map(resName)))+'.'}${pt?' You pledged to lift it once peace is made.':''}</p>
+      <div class="row sx-acts">${e?`<button type="button" class="btn ghost sm" data-act="sx-lift" data-id="${esc(id)}"${lw?` disabled title="${esc(lw)}"`:''}>Lift the embargo</button>`:''}${bans.map(r=>`<button type="button" class="btn ghost sm" data-act="sx-lift" data-id="${esc(id)}" data-r="${r}"${sxLiftWhy(n,id,r)?' disabled':''}>Lift the ${esc(resName(r))} ban</button>`).join('')}${lw?`<span class="hint">${esc(lw)}</span>`:''}</div></li>`;}).join('');
+  /* a new one */
+  const px=pick?findNation(pick):null,tw=pick?sxTarget(pick):null,ds=pick?sxDealsWith(pick):[];
+  const ask=S.sxAsk&&S.sxAsk.id===pick?S.sxAsk:null;
+  const lose=d=>{const mine=d.a===me,give=mine?d.ag:d.bg,get=mine?d.bg:d.ag;return `${fmtAmt(get[1])} ${resName(get[0])} for ${fmtAmt(give[1])} ${resName(give[0])}`;};
+  const form=`<div class="sx-new paper"><h3 class="h3">Sanction a nation</h3><div class="field"><label for="sx-pick">The nation</label><select class="input" id="sx-pick" data-act="sx-pick"><option value="">Choose…</option>${others.map(x=>`<option value="${esc(x.id)}"${x.id===pick?' selected':''}>${esc(x.n.name)}${x.npc?' (computer)':''}</option>`).join('')}</select></div>
+    ${px?`${tw.why?`<p class="hint">${esc(tw.why)}</p>`:`<p class="hint">${ds.length?`You have ${ds.length===1?'one deal':ds.length+' deals'} with ${esc(px.n.name)}: ${esc(list(ds.map(lose)))} a day. ${ds.length===1?'It':'They'} would stop.`:`You have no deal with ${esc(px.n.name)} now.`}${!px.npc?` They will see it at once, and think less of you.`:''}</p>
+      ${ask&&ask.k==='emb'?`<div class="sx-ask" role="group" aria-label="Lay the embargo?"><p>An embargo on ${esc(px.n.name)} stops all trade between you for at least ${Math.round(SX_MIN/DAY)} days, and your deals with them end now.</p><div class="row"><button type="button" class="btn danger sm" data-act="sx-emb-yes" data-id="${esc(pick)}">Lay the embargo</button><button type="button" class="linkish small" data-act="sx-no">Not now</button></div></div>`
+        :sxEmb(me,pick)?`<p class="hint">You already have an embargo on ${esc(px.n.name)}.</p>`:`<div class="row"><button type="button" class="btn sm" data-act="sx-emb" data-id="${esc(pick)}">Lay an embargo…</button></div>`}
+      <p class="lbl sx-bl">Or ban one export</p><div class="row sx-bans">${RES.map(r=>sxBan(me,pick,r)?`<span class="chip sxc-res on">${resIco(r,'s')}${esc(resName(r))} banned</span>`:`<button type="button" class="chip-btn" data-act="sx-ban" data-id="${esc(pick)}" data-r="${r}"${sxEmb(me,pick)?' disabled':''}>${resIco(r,'s')}Ban ${esc(resName(r))}</button>`).join('')}</div>`}`:''}</div>`;
+  /* on you */
+  const onMe=[];for(const [id,r] of tradeDocs()){if(id===me)continue;const e=r.emb&&r.emb[me],b=r.exb&&r.exb[me]?RES.filter(q=>r.exb[me][q]):[];if(e||b.length)onMe.push({id,r,e,b});}
+  const onRows=onMe.map(o=>{const x=findNation(o.id),pt=o.r.ptsx&&o.r.ptsx[me];return `<li class="sx-row"><div class="sx-row-h">${x?alFlag(x):''}<b>${x?nationLink(x.id,x.n.name,false):esc(o.r.name||'A nation')}</b>${o.e?'<span class="pill down">Embargo on you</span>':''}${sxResChips(o.b)}</div><p class="hint">${o.e?`Since ${esc(fmtDate(o.e.t))}: they will sign no deal with you.`:`They send you no ${esc(list(o.b.map(resName)))}.`}${pt?' They have pledged to lift it once peace is made.':''} A trade agreement between you would lift it.</p><div class="row sx-acts">${x?`<button type="button" class="btn ghost sm" data-act="dp-ty-go" data-id="${esc(o.id)}">Propose a trade agreement</button>`:''}</div></li>`;}).join('');
+  /* the Assembly's */
+  const M=sxAsmOn(now),asm=M.map(m=>{const x=findNation(m.tg);return `<li class="sx-row"><div class="sx-row-h">${x?alFlag(x):''}<b>${x?nationLink(x.id,x.n.name,x.me):esc(m.tn)}</b><span class="pill down">Under sanctions</span></div><p class="hint">Until ${esc(fmtDate(m.b))}, by “${esc(m.ti)}”, Resolution No. ${asmNo(m.c)}. Deals between ${esc(x?x.n.name:m.tn)} and the Assembly’s members deliver ${Math.round(SX_LEVY*100)}% less; a member still trading with them after ${Math.round(SX_GRACE/3600e3)} hours is named a sanctions breaker.</p></li>`;}).join('');
+  const live=sxBreakersLive(now),named=sxBreakersNamed(now),seen=new Set(),br=[];
+  for(const b of live){const k=b.id+'|'+b.m.tg;if(seen.has(k))continue;seen.add(k);br.push(`<li>${nationLink(b.id,nameOf(b.id),b.id===me)} <span class="hint">trades with ${esc(nameOf(b.m.tg))} now</span></li>`);}
+  for(const b of named){const k=b.id+'|'+b.b.tg;if(seen.has(k))continue;seen.add(k);br.push(`<li>${nationLink(b.id,nameOf(b.id),b.id===me)} <span class="hint">traded with ${esc(b.b.tn||nameOf(b.b.tg))} on ${esc(fmtDate(b.b.t))}</span></li>`);}
+  return `<div class="sx">${intro}
+    <section class="sx-sec"><h2 class="h2">Your sanctions</h2>${mineRows?`<ul class="sx-list">${mineRows}</ul>`:'<p class="hint">You have laid no sanctions.</p>'}${form}</section>
+    <section class="sx-sec"><h2 class="h2">Sanctions on ${esc(n.name)}</h2>${onRows?`<ul class="sx-list">${onRows}</ul>`:'<p class="hint">No nation has sanctioned you.</p>'}</section>
+    <section class="sx-sec"><h2 class="h2">The Assembly’s sanctions</h2>${asm?`<ul class="sx-list">${asm}</ul>`:'<p class="hint">The Assembly has put no nation under sanctions.</p>'}<p class="hint">Any member may propose sanctions on one nation in the Assembly; they need two votes for every one against, and last ${Math.round(ASM_SANC/DAY)} days. <button type="button" class="linkish small" data-act="go" data-v="assembly">Open the Assembly</button></p>
+      ${br.length?`<h3 class="h3">Sanctions breakers</h3><ul class="sx-br">${br.join('')}</ul>`:''}</section>
+    ${typeof cuUnionMini==='function'?cuUnionMini(n,now):''}</div>`;
+}
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act^="sx-"]');if(!el||!S.nation)return;const a=el.dataset.act,id=el.dataset.id||'';
+  if(a==='sx-emb'){S.sxAsk={id,k:'emb'};S.sxMsg='';render();requestAnimationFrame(()=>{const b=document.querySelector('[data-act="sx-emb-yes"]');if(b)try{b.focus();}catch(x){}});return;}
+  if(a==='sx-emb-yes'){sxEmbargo(id);return;}
+  if(a==='sx-no'){S.sxAsk=null;render();return;}
+  if(a==='sx-ban'){sxBan1(id,el.dataset.r);return;}
+  if(a==='sx-lift'){sxLift(id,el.dataset.r||'');return;}
+  if(a==='sx-go'){S.sxPick=id;S.sxAsk=null;S.sxMsg='';AL.tab='sanctions';go('diplomacy');return;}
+  if(a==='sx-peace'){S.sxPeace={...(S.sxPeace||{}),[id]:!!el.checked};return;}
+});
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.act==='sx-pick'){S.sxPick=t.value;S.sxAsk=null;S.sxMsg='';render();}});
+/* a peace offer can carry the pledge to lift your sanctions on them (kept by the commit hook above) */
+peaceButtons=(f=>function(x,ws,small){const h=f.apply(this,arguments);try{if(!x||ws.iOffered||!sxHas(myId(),x.id))return h;const on=!(S.sxPeace&&S.sxPeace[x.id]===false);
+  return h+`<label class="sx-peace"><input type="checkbox" data-act="sx-peace" data-id="${esc(x.id)}"${on?' checked':''}> Lift my sanctions on them with the peace</label>`;}catch(e){return h;}})(peaceButtons);
+offerPeace=(f=>function(id){S.sxPeaceArm=sxHas(myId(),id)&&!(S.sxPeace&&S.sxPeace[id]===false)?id:null;try{return f.apply(this,arguments);}finally{S.sxPeaceArm=null;}})(offerPeace);
+
+/* ── edicts the sanctions bring (follow-ups only: the desk gets them when something happens) ── */
+const SX_ISSUES=[
+{id:'sx-hit',c:'world',t:'The Embargo Bites',q:'{NB} has laid an embargo on {N}. Ships turn back at the border, contracts lapse, and the {D} chamber of commerce has sent a delegation of very unhappy importers to the {L}.',o:[
+ {t:'“We ration what we have and wait them out,” says supply minister Hedda Strand. “An embargo hurts them too. Whoever blinks first loses.”',e:{safety:1,happy:-2,econ:-1},fx:'{D} shops ration imported goods, and a black-market trade in coffee flourishes'},
+ {t:'“Every door they close, we knock on two others,” says trade envoy Marcus Oyelaran. “Send delegations to every capital that will have us.”',e:{econ:1,wealth:-1,b:{commerce:2}},dmst:{goods:-20},fx:'{D} trade delegations criss-cross the region, smiling hard'},
+ {t:'“Take it to the Assembly,” says foreign secretary Ines Barrow. “An embargo on a peaceful nation is an outrage. Let the region say so.”',e:{pol:1,civil:1},fx:'{N} complains loudly to every member of the Assembly about {NB}’s embargo'},
+ {t:'“Then we embargo them back,” growls defence minister Ruslan Kade. “Nobody sanctions {N} for free.”',e:{mil:1,safety:1,econ:-2,wealth:-1},fx:'{D} newspapers print maps of {NB} with “CLOSED” stamped across them'}]},
+{id:'sx-smuggle',c:'econ',t:'Goods by Moonlight',q:'With sanctions on {N}, smugglers have appeared in every harbour, offering what the embargo keeps out at three times the price. Customs officers report that some of them are wearing customs uniforms.',o:[
+ {t:'“Arrest the lot,” says customs chief Pieter Vos. “Sanctions or not, the law is the law.”',e:{safety:2,corrupt:-2,happy:-1},fx:'{D} customs seize a warehouse of contraband and auction it for charity'},
+ {t:'“Look the other way,” says trade minister Celia Marr. “Our factories need parts, and the smugglers pay their parking fines.”',e:{econ:2,corrupt:3,safety:-1},dmst:{goods:25,iron:10},fx:'smuggled goods keep {D} factories running, and nobody asks where they came from'},
+ {t:'“Tax them,” says treasury official Arjun Mehta. “If they will trade, let the state take its share.”',e:{tax:2,corrupt:1,wealth:1},fx:'{N} licenses its smugglers, who now carry receipts'}]},
+{id:'sx-lobby',c:'econ',t:'The Exporters’ Lament',q:'Since {N} sanctioned {NB}, the {D} exporters who sold to them have lost their best customer. They have parked their empty lorries outside the {L}, engines running, in protest.',o:[
+ {t:'“The sanctions stand,” says the foreign secretary. “Patriotism has a price, and it is paid in lorries.”',e:{pol:1,econ:-1,wealth:-1},fx:'empty {D} lorries circle the {L} in protest, honking in unison'},
+ {t:'“Compensate them from the treasury,” says the trade minister. “They should not carry the nation’s policy alone.”',e:{happy:1,tax:1,b:{commerce:2}},dmst:{goods:-30},fx:'{D} exporters receive compensation cheques, and go home quietly'},
+ {t:'“Help them find new markets,” says the commerce secretary. “Every customer we lose is a customer someone else can become.”',e:{econ:1,b:{commerce:1}},fx:'{D} exporters set off on a trade fair tour with free samples'}]},
+{id:'sx-asm',c:'world',t:'By Order of the Assembly',q:'The Assembly has put {N} under sanctions. Every member’s trade with us now pays a heavy levy, and some have stopped trading with us altogether. The {L} is asked how {N} should answer.',o:[
+ {t:'“We bow to the region, and mend our ways,” says foreign secretary Lena Haugland. “Sanctions end. Grudges need not.”',e:{pol:2,civil:1,mil:-1},fx:'{N} promises the Assembly to behave, in writing, in triplicate'},
+ {t:'“We defy them,” says the {L}. “Let them see how long they last without us.”',e:{mil:1,safety:1,econ:-2,happy:-1},fx:'{D} flags fly from every crane in every harbour, out of defiance'},
+ {t:'“Court the members one by one,” says envoy Tomas Reyes. “A sanction is only as strong as its weakest member.”',e:{econ:1,corrupt:1},dmst:{goods:-25},fx:'{D} envoys tour the region with hampers and a list of members who might be tempted'}]},
+{id:'sx-named',c:'world',t:'Named and Shamed',q:'The Assembly has named {N} a sanctions breaker for trading with the very nation it sanctioned. The region’s press is having a field day, and three ambassadors have cancelled their dinner plans with us.',o:[
+ {t:'“End the deals, apologise, and move on,” says foreign secretary Ada Lindqvist. “A reputation takes years to build.”',e:{pol:1,econ:-1},fx:'{N} apologises to the Assembly, and quietly ends a few contracts'},
+ {t:'“A nation must trade to live,” says trade minister Oskar Brandt. “Let them shame us. Our granaries are full.”',e:{econ:2,wealth:1,pol:-2},fx:'{D} merchants keep trading, and wear the label with a certain swagger'}]}
+];
+for(const is of SX_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;}
+function sxDue(n,now){
+  if(OBS||!n||n.npc||!Array.isArray(n.inbox)||S.mode!=='world')return [];const me=myId(),out=[];
+  const onDesk=id=>n.inbox.some(x=>x.id===id),recent=(id,d)=>(n.answered||[]).some(a=>a.id===id&&now-(+a.t||0)<d);
+  /* laid on you */
+  if(!onDesk('sx-hit')&&!recent('sx-hit',10*DAY))for(const [id,r] of tradeDocs()){if(id===me)continue;const e=r.emb&&r.emb[me];if(e&&now-e.t<5*DAY&&e.t>(n.founded||0)){out.push({id:'sx-hit',at:e.t,nb:id});break;}}
+  const hit=tradeDocs().some(([id,r])=>id!==me&&((r.emb&&r.emb[me]&&now-r.emb[me].t>2*DAY)||(r.exb&&r.exb[me]&&Object.values(r.exb[me]).some(t=>now-t>2*DAY))));
+  if(hit&&!onDesk('sx-smuggle')&&!recent('sx-smuggle',12*DAY))out.push({id:'sx-smuggle',at:now-60000});
+  /* laid by you */
+  for(const id of Object.keys(n.emb||{})){const e=n.emb[id];if(now-e.t>DAY&&now-e.t<6*DAY&&!onDesk('sx-lobby')&&!recent('sx-lobby',14*DAY)){out.push({id:'sx-lobby',at:e.t+DAY,nb:id});break;}}
+  for(const m of sxAsmOn(now))if(m.tg===me&&!onDesk('sx-asm')&&!recent('sx-asm',10*DAY)){out.push({id:'sx-asm',at:m.a});break;}
+  const b=sxCleanB(n.sxb).pop();if(b&&now-b.t<5*DAY&&!onDesk('sx-named')&&!recent('sx-named',10*DAY))out.push({id:'sx-named',at:b.t});
+  return out.slice(0,2);
+}
+syncInbox=(f=>function(n,now){
+  const m=f.apply(this,arguments);let due=[];try{if(m&&Array.isArray(m.inbox)&&deskN(m.inbox)<EDICT_KEEP)due=sxDue(m,now);}catch(e){console.warn('sanctions',e);}if(!due.length)return m;
+  const out=m===n?clone(m):m;for(const x of due)if(deskN(out.inbox)<EDICT_KEEP)out.inbox.push(x);return out;
+})(syncInbox);
+/* ── honours ── */
+achDef('dip','dip-sx-curtain','s','Iron Curtain','Hold embargoes on three nations at once.',3,x=>Object.keys((x.n&&x.n.emb)||{}).length,{mp:1});
+achDef('dip','dip-sx-hold','s','Hold the Line','Keep an embargo in place for thirty days.',30,x=>Math.max(0,...Object.values((x.n&&x.n.emb)||{}).map(e=>Math.floor((x.now-e.t)/DAY))),{mp:1});
+achDef('dip','dip-sx-peace','b','Peace Dividend','Lift your sanctions on a nation as a term of peace.',1,x=>aT(x,'log:sxpeace'),{mp:1});
+achDef('dip','dip-sx-break','b','Sanctions Breaker','Go on trading with a nation the Assembly has put under sanctions.',1,x=>((x.n&&x.n.sxb)||[]).length,{mp:1,sec:'Some laws are made to be tested.'});
+achDef('dip','dip-cu-reserve','g','Reserve Currency','Have three nations use your currency at once.',3,x=>typeof cuMembers==='function'&&x.me?cuMembers(x.id||myId()).length:0,{mp:1});
+for(const [k,v] of Object.entries({'Sanctions':'Sanctions','Your sanctions':'Vos sanctions','Sanction a nation':'Sanctionner une nation','Lay an embargo…':'Imposer un embargo…','Lay the embargo':'Imposer l’embargo','Lift the embargo':'Lever l’embargo','Embargo':'Embargo','Embargo on you':'Embargo contre vous','Under sanctions':'Sous sanctions','Sanctions breakers':'Briseurs de sanctions','The Assembly’s sanctions':'Les sanctions de l’Assemblée','Or ban one export':'Ou interdire une exportation','Propose a trade agreement':'Proposer un accord commercial','Lift my sanctions on them with the peace':'Lever mes sanctions avec la paix'}))if(typeof FR_UI==='object'&&!(k in FR_UI))FR_UI[k]=v;
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.SX=()=>({SX_MIN,SX_BAN_MIN,SX_MAX,SX_NEW,SX_LEVY,SX_GRACE,sxPause,sxDealWhy,sxEmb,sxBan,sxBans,sxHas,sxAsmOn,sxMember,sxLevyOf,sxBreakersLive,sxBreakersNamed,sxEmbargo,sxBan1,sxLift,sxLiftWhy,sxTarget,sxTab,sxDue,sxCleanEmb,sxCleanExb,sxCleanB,SX_ISSUES});}catch(e){}
+
+/* ───────── currency unions (1 December 2026, financial warfare idea 14) ─────────
+   A nation may let others use its currency, and a weaker one may adopt it. The issuer offers (n.cuo {id: t}, at most
+   CU_UN_MAX members); the adopter accepts (n.cuu {a: issuer, t}); the union stands while both records say so. Its
+   member then shows the issuer's currency (cuOf, cuE: name, notes, value and prestige) everywhere but its own
+   Customise page, trades with the issuer at par and 5% more freely, and the issuer gains influence: the daily
+   currency job adds CU_UN_BONUS prestige for each member (at most CU_UN_TOP). The issuer may withdraw its currency at
+   any moment (n.cuw {id: t}, kept a fortnight): its former member's own currency then takes a shock for a week
+   (CU_UN_SHOCK prestige in the job). A member that leaves by itself (n.cul {a, t}) takes a smaller one for three days.
+   That is the leverage: a union is a favour, and a favour can be taken back. */
+const CU_UN_MAX=4,CU_UN_BONUS=2,CU_UN_TOP=6,CU_UN_SHOCK=15,CU_UN_LEAVE=8,CU_UN_FLOW=0.05,CU_UN_OFFER=7*DAY;
+function cuUnClean(v,max){if(!v||typeof v!=='object'||Array.isArray(v))return null;const o={};for(const k of Object.keys(v).slice(0,max||12))if(sxIdOk(k)&&Number.isFinite(v[k]))o[k]=v[k];return Object.keys(o).length?o:null;}
+NORM_HOOKS.push((n,d)=>{if(!d)return;const o=cuUnClean(d.cuo,CU_UN_MAX+4);if(o)n.cuo=o;const w=cuUnClean(d.cuw);if(w)n.cuw=w;
+  if(d.cuu&&sxIdOk(d.cuu.a)&&Number.isFinite(d.cuu.t))n.cuu={a:d.cuu.a,t:d.cuu.t};if(d.cul&&sxIdOk(d.cul.a)&&Number.isFinite(d.cul.t))n.cul={a:d.cul.a,t:d.cul.t};});
+/* the issuer whose currency a nation uses, or '' (both records must agree) */
+function cuIssuerOf(id){const B=sxRec(id);if(!B||!B.cuu)return '';const A=sxRec(B.cuu.a);return A&&A.cuo&&Number.isFinite(A.cuo[id])&&B.cuu.t>=A.cuo[id]?B.cuu.a:'';}
+function cuMembers(id){const A=sxRec(id);if(!A||!A.cuo)return [];return Object.keys(A.cuo).filter(m=>cuIssuerOf(m)===id);}
+const cuSame=(a,b)=>!!a&&!!b&&(cuIssuerOf(a)===b||cuIssuerOf(b)===a||(cuIssuerOf(a)&&cuIssuerOf(a)===cuIssuerOf(b)));
+/* a member shows the issuer's currency everywhere but its own Customise page (where its own design waits) */
+cuOf=(f=>function(n){try{if(n&&S.view!=='customise'){const id=n===S.nation?myId():Object.keys(S.world||{}).find(k=>S.world[k]===n);const u=id&&cuIssuerOf(id),I=u&&sxRec(u);if(I)return Object.assign({},f(I),{un:u});}}catch(e){}return f.apply(this,arguments);})(cuOf);
+/* why an offer, an adoption, a withdrawal or a departure cannot go ahead */
+function cuUnWhy(kind,id){
+  const me=myId(),x=findNation(id),n=S.nation;if(!x||x.me)return 'Choose a nation.';if(x.npc)return 'Computer nations keep their own currencies.';
+  if(typeof warWith==='function'&&warWith(id).war)return `You are at war with ${x.n.name}.`;
+  if(sxEmb(me,id)||sxEmb(id,me))return `An embargo stands between you and ${x.n.name}.`;
+  const pm=(cuE(me)||{}).p,pt=(CU.pub&&CU.pub.n[id]||{}).p;
+  if(kind==='offer'){
+    if(cuIssuerOf(me))return 'You use another nation’s currency: you cannot lend yours while you do.';
+    if(cuIssuerOf(id))return `${x.n.name} already uses another nation’s currency.`;
+    if(cuMembers(id).length)return `${x.n.name} lends its own currency to others.`;
+    if(Object.keys(n.cuo||{}).length>=CU_UN_MAX)return `Your currency may be used by at most ${CU_UN_MAX} nations.`;
+    if(!(pm>0))return 'Your currency needs a published rating first.';
+    if(Number.isFinite(pt)&&pt>=pm)return `${x.n.name}’s currency commands as much confidence as yours: only a weaker currency is given up for a stronger one.`;
+    if(n.cuo&&n.cuo[id])return `You have already offered ${x.n.name} your currency.`;
+  }
+  if(kind==='adopt'){const X=sxRec(id);
+    if(!(X&&X.cuo&&X.cuo[me]))return `${x.n.name} has not offered you its currency.`;
+    if(Date.now()-X.cuo[me]>CU_UN_OFFER&&!(n.cuu&&n.cuu.a===id))return 'That offer has lapsed.';
+    if(cuIssuerOf(me))return 'You already use another nation’s currency. Leave that union first.';
+    if(cuMembers(me).length)return 'Other nations use your currency: you cannot give it up while they do.';
+  }
+  return '';
+}
+function cuUnOffer(id){const w=cuUnWhy('offer',id);if(w){S.cuMsg=w;render();return;}const n=clone(S.nation),now=Date.now();n.cuo={...(n.cuo||{}),[id]:now};n.log.unshift({t:now,k:'cuoffer',a:id,b:nameOf(id)});n.log=n.log.slice(0,60);commit(n);saveSoon();S.cuMsg='';render();toast(`${nameOf(id)} may now adopt your currency. The offer stands ${Math.round(CU_UN_OFFER/DAY)} days.`);}
+function cuUnAdopt(id){const w=cuUnWhy('adopt',id);if(w){S.cuMsg=w;render();return;}const n=clone(S.nation),now=Date.now();n.cuu={a:id,t:now};delete n.cul;n.log.unshift({t:now,k:'cuadopt',a:id,b:nameOf(id)});n.log=n.log.slice(0,60);commit(n);saveSoon();S.cuMsg='';render();toast(`${n.name} now uses the currency of ${nameOf(id)}.`);}
+function cuUnWithdraw(id){if(!(S.nation.cuo&&S.nation.cuo[id]))return;const was=cuIssuerOf(id)===myId(),n=clone(S.nation),now=Date.now(),o={...n.cuo};delete o[id];if(Object.keys(o).length)n.cuo=o;else delete n.cuo;
+  if(was){n.cuw={...(n.cuw||{}),[id]:now};n.log.unshift({t:now,k:'cuwithdraw',a:id,b:nameOf(id)});n.log=n.log.slice(0,60);}
+  S.cuAsk=null;commit(n);saveSoon();S.cuMsg='';render();toast(was?`Your currency is withdrawn from ${nameOf(id)}. Theirs will take a week to recover.`:`The offer to ${nameOf(id)} is withdrawn.`);}
+function cuUnLeave(){const u=cuIssuerOf(myId())||(S.nation.cuu&&S.nation.cuu.a);if(!u)return;const n=clone(S.nation),now=Date.now();delete n.cuu;if(cuIssuerOf(myId()))n.cul={a:u,t:now};n.log.unshift({t:now,k:'culeave',a:u,b:nameOf(u)});n.log=n.log.slice(0,60);S.cuAsk=null;commit(n);saveSoon();S.cuMsg='';render();toast(`${n.name} has its own currency again.`);}
+/* a member whose issuer withdrew: its own record lets the union go, and says so once */
+COMMIT_HOOKS.push((n,old,now)=>{
+  if(!n||n.npc||OBS||!n.cuu)return [];const me=myId(),A=sxRec(n.cuu.a);
+  if(A&&A.cuo&&Number.isFinite(A.cuo[me]))return [];if(!A&&now-n.cuu.t<DAY)return [];
+  const nm=nameOf(n.cuu.a);delete n.cuu;return [`${nm} has withdrawn its currency from ${n.name}. Your own currency is back, and will take a week to regain confidence.`];
+});
+
+/* the Bureau's section, and a word on the Sanctions tab */
+function cuUnionHTML(n,me0,now){
+  const me=myId(),u=cuIssuerOf(me),mem=cuMembers(me),offers=[];
+  for(const [id,r] of tradeDocs())if(id!==me&&r.cuo&&Number.isFinite(r.cuo[me])&&now-r.cuo[me]<CU_UN_OFFER&&u!==id)offers.push(id);
+  const pend=Object.keys(n.cuo||{}).filter(id=>!mem.includes(id)),ask=S.cuAsk;
+  const head=`<section class="section cu-un" id="cu-un"><h2 class="h2">Currency union</h2><p class="hint">A nation may let others use its currency. Its members trade with it at par and ${Math.round(CU_UN_FLOW*100)}% more freely, and its prestige rises ${CU_UN_BONUS} points for each (at most ${CU_UN_TOP}). It may withdraw its currency at any moment, and its former member’s own then takes a week to recover (${CU_UN_SHOCK} points of prestige): a union is a favour that can be taken back.</p>${S.cuMsg?`<p class="err" role="alert">${esc(S.cuMsg)}</p>`:''}`;
+  let body='';
+  if(u){body+=`<div class="paper cu-un-b"><p><b>${esc(n.name)} uses the currency of ${nationLink(u,nameOf(u),false)}.</b> Since ${esc(fmtDate(n.cuu.t))}. Your own design waits on the Customise page for the day you leave.</p>${ask==='leave'?`<div class="sx-ask"><p>Leave the union? Your own currency returns, with ${CU_UN_LEAVE} points of prestige lost for three days.</p><div class="row"><button type="button" class="btn danger sm" data-act="cu-un-leave-yes">Leave the union</button><button type="button" class="linkish small" data-act="cu-un-no">Stay</button></div></div>`:`<button type="button" class="btn ghost sm" data-act="cu-un-leave">Leave the union…</button>`}</div>`;}
+  if(mem.length)body+=`<div class="paper cu-un-b"><p><b>${mem.length===1?'One nation uses':mem.length+' nations use'} your currency:</b> your prestige gains ${Math.min(CU_UN_TOP,mem.length*CU_UN_BONUS)} points.</p><ul class="sx-list">${mem.map(id=>`<li class="sx-row"><div class="sx-row-h"><b>${nationLink(id,nameOf(id),false)}</b></div><div class="row sx-acts">${ask==='w:'+id?`<span class="hint">Withdraw it? Their own currency takes a week to recover.</span><button type="button" class="btn danger sm" data-act="cu-un-w-yes" data-id="${esc(id)}">Withdraw your currency</button><button type="button" class="linkish small" data-act="cu-un-no">Keep it</button>`:`<button type="button" class="btn ghost sm" data-act="cu-un-w" data-id="${esc(id)}">Withdraw…</button>`}</div></li>`).join('')}</ul></div>`;
+  if(offers.length&&!u)body+=`<div class="paper cu-un-b"><p><b>Offers to ${esc(n.name)}</b></p><ul class="sx-list">${offers.map(id=>{const w=cuUnWhy('adopt',id);return `<li class="sx-row"><div class="sx-row-h"><b>${nationLink(id,nameOf(id),false)}</b> offers you its currency</div><p class="hint">You would show its notes and its confidence, trade with it at par, and depend on its goodwill: it can withdraw its currency whenever it likes.</p><div class="row sx-acts"><button type="button" class="btn sm" data-act="cu-un-adopt" data-id="${esc(id)}"${w?` disabled title="${esc(w)}"`:''}>Adopt its currency</button>${w?`<span class="hint">${esc(w)}</span>`:''}</div></li>`;}).join('')}</ul></div>`;
+  if(!u){const pick=S.cuUnPick||'',cand=allNations().filter(x=>!x.npc),w=pick?cuUnWhy('offer',pick):'';
+    body+=`<div class="paper cu-un-b"><p><b>Lend your currency</b></p><div class="row"><label class="sr" for="cu-un-pick">Nation</label><select class="input" id="cu-un-pick" data-act="cu-un-pick"><option value="">Choose a nation…</option>${cand.map(x=>`<option value="${esc(x.id)}"${x.id===pick?' selected':''}>${esc(x.n.name)}</option>`).join('')}</select><button type="button" class="btn sm" data-act="cu-un-offer" data-id="${esc(pick)}"${!pick||w?' disabled':''}>Offer your currency</button></div>${w?`<p class="hint">${esc(w)}</p>`:''}${pend.length?`<p class="hint">Waiting: ${pend.map(id=>`${esc(nameOf(id))} <button type="button" class="linkish small" data-act="cu-un-w-yes" data-id="${esc(id)}">withdraw the offer</button>`).join(' · ')}</p>`:''}</div>`;}
+  return head+body+'</section>';
+}
+function cuUnionMini(n,now){const me=myId(),u=cuIssuerOf(me),mem=cuMembers(me);if(!u&&!mem.length)return '';
+  return `<section class="sx-sec"><h2 class="h2">Currency union</h2><p class="hint">${u?`${esc(n.name)} uses the currency of ${esc(nameOf(u))}, who can withdraw it at any moment.`:`${esc(list(mem.map(nameOf)))} ${mem.length===1?'uses':'use'} your currency: withdrawing it is leverage.`} <button type="button" class="linkish small" data-act="go" data-v="exchange">The Foreign Exchange Bureau</button></p></section>`;}
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act^="cu-un-"]');if(!el||!S.nation)return;const a=el.dataset.act,id=el.dataset.id||'';
+  if(a==='cu-un-offer'){cuUnOffer(id);return;}if(a==='cu-un-adopt'){cuUnAdopt(id);return;}
+  if(a==='cu-un-w'){S.cuAsk='w:'+id;render();return;}if(a==='cu-un-w-yes'){cuUnWithdraw(id);return;}
+  if(a==='cu-un-leave'){S.cuAsk='leave';render();return;}if(a==='cu-un-leave-yes'){cuUnLeave();return;}
+  if(a==='cu-un-no'){S.cuAsk=null;render();return;}
+});
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.act==='cu-un-pick'){S.cuUnPick=t.value;S.cuMsg='';render();}});
+HAP_SOURCES.push((x,now)=>{const out=[],nm=nationLink(x.id,x.n.name,x.me);
+  for(const l of x.n.log||[]){if(now-l.t>14*DAY)break;const t=findNation(l.a),tg=t?nationLink(t.id,t.n.name,t.me):esc(l.b||'a former nation');
+    if(l.k==='cuadopt')out.push({t:l.t,txt:`${nm} adopted the currency of ${tg}.`});else if(l.k==='cuwithdraw')out.push({t:l.t,txt:`${nm} withdrew its currency from ${tg}.`});else if(l.k==='culeave')out.push({t:l.t,txt:`${nm} left its currency union with ${tg}.`});}
+  return out;});
+logLine=(f=>function(l,n){if(l){const tg=()=>{const t=findNation(l.a);return t?t.n.name:(l.b||'a former nation');};
+  if(l.k==='cuoffer')return `${tg()} was offered the use of ${n.name}’s currency.`;if(l.k==='cuadopt')return `The currency of ${tg()} was adopted.`;if(l.k==='cuwithdraw')return `The currency was withdrawn from ${tg()}.`;if(l.k==='culeave')return `The currency union with ${tg()} was left.`;}
+  return f.apply(this,arguments);})(logLine);
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.CUN=()=>({CU_UN_MAX,CU_UN_BONUS,CU_UN_TOP,CU_UN_SHOCK,CU_UN_LEAVE,CU_UN_FLOW,cuIssuerOf,cuMembers,cuSame,cuUnWhy,cuUnOffer,cuUnAdopt,cuUnWithdraw,cuUnLeave,cuUnionHTML});}catch(e){}
+
 /* ───────── the desk, caught up once (Nation page speed, 30 Nov 2026) ─────────
    syncInbox brings the desk up to now: it copies the nation and draws each edict due since its clock, asking every
    edict in the game whether it may come. Nothing kept the answer, so a page asked for it three times as it was drawn

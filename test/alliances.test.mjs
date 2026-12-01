@@ -35,6 +35,7 @@ test('alliance types: the game and the server share the projects of each type, t
   assert.equal(G.clash, R.AL_CLASH); assert.equal(G.vote, R.AL_VOTE); assert.equal(G.typeWait, R.AL_TYPE_WAIT);
   assert.deepEqual(G.xpTy, R.AL_XP_TY);
   assert.deepEqual(G.studies, R.AL_STUDIES); assert.equal(G.studyDays, R.AL_STUDY_DAYS);
+  assert.deepEqual(G.ctLevels, R.AL_CT_LEVELS, 'the customs union’s tariff levels');
   /* seats: one at any size, the fourth at 50 million */
   assert.deepEqual([0, 9.9, 10, 24, 25, 49, 50, 900].map(R.alSeats), [1, 1, 2, 2, 3, 3, 4, 4]);
   /* every study the game describes is one the server runs, and the other way round */

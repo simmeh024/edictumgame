@@ -528,7 +528,7 @@ function debateTopic(reg, L, t1, now) {
   const how = L.w === 'd' ? ', at the Delegate’s choosing' : L.w === 's' ? ', as the proposal with the most support' : '';
   const first = L.w === 'n' ? `No member tabled a proposal in time, so ${L.bn} has put one of its own to the vote: “${L.ti}”.` : `${L.bn} has put “${L.ti}” to the vote${how}.`;
   const tn = L.tn || 'a nation of the region';
-  const named = !L.tg ? '' : L.cat === 'condemn' ? `It would condemn ${tn} for a week, and ${tn} may answer it here. A condemnation passes only with two votes for every one against.` : `It would commend ${tn} for a week.`;
+  const named = !L.tg ? '' : L.cat === 'condemn' ? `It would condemn ${tn} for a week, and ${tn} may answer it here. A condemnation passes only with two votes for every one against.` : L.cat === 'sanction' ? `It would put ${tn} under sanctions for a fortnight: every member's trade with ${tn} would deliver a quarter less, and ${tn} may answer it here. Sanctions pass only with two votes for every one against.` : `It would commend ${tn} for a week.`;
   const rd = DECIDE[L.cat] ? DECIDE[L.cat](L) : '';
   const x = [first, L.rp ? `It would repeal “${L.rt || 'a resolution in force'}” and lift its effects from every member.` : '', named, rd, L.tx ? `“${L.tx}”` : '',
     `The count closes at 00:00 UTC on ${when}. Cast your vote on the Assembly page, and make your case here.`].filter(Boolean).join('\n\n');

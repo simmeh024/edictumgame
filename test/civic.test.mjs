@@ -969,6 +969,11 @@ test('Alliance types: one alliance of each type, as many as the people allow; a 
   await rejects(civic(f, { op: 'alEdit', aid: D, ct: true }), 'al_not_trade');
   await civic(g, { op: 'alEdit', aid: T, ct: true });
   assert.equal((await allianceOf(T)).ct, true);
+  /* a customs union (1 December 2026): the common tariff's level, one of the set levels, a trade bloc's only */
+  await civic(g, { op: 'alEdit', aid: T, ctl: 30 });
+  assert.equal((await allianceOf(T)).ctl, 30);
+  await assert.rejects(civic(g, { op: 'alEdit', aid: T, ctl: 15 }), e => e.status === 'INVALID_ARGUMENT');
+  await rejects(civic(f, { op: 'alEdit', aid: D, ctl: 20 }), 'al_not_trade');
   await rejects(civic(f, { op: 'alStudy', aid: D, k: 'agri' }), 'al_not_research');
   /* the trade bloc votes to become a defence pact: b, holding one already, will have to choose */
   assert.equal((await civic(g, { op: 'alEdit', aid: T, ty: 'def' })).vote, true);
@@ -1974,6 +1979,10 @@ test('A commendation or a condemnation names one nation of the region, checked a
   assert.equal(out.own.p.c,'commend');assert.equal(out.own.p.tg,b.uid);assert.equal(out.own.p.tn,b.uid);assert.equal(out.own.p.g,0,'always mild');
   const kept=(await db.doc(`assemblyRegions/${reg}/proposals/${a.uid}~${Math.round(out.own.p.t).toString(36)}`).get());assert.equal(kept.get('tg'),b.uid);
   const cx=await civic(c,{...named,title:'A Censure',category:'condemn',target:x.id});assert.equal(cx.own.p.tg,x.id);assert.equal(cx.own.p.tn,x.name);
+  /* sanctions (1 December 2026): the same rules as a condemnation, a new player spared its first fortnight */
+  const d=await player(true,true,reg);
+  await assert.rejects(civic(d,{...named,title:'Sanctions',category:'sanction',target:b.uid}),e=>e.code==='invalid_target'&&/first fortnight/.test(e.message));
+  const sx=await civic(d,{...named,title:'Sanctions',category:'sanction',target:x.id});assert.equal(sx.own.p.c,'sanction');assert.equal(sx.own.p.tg,x.id);
   /* a nation already wearing the laurel cannot be commended again until it runs out */
   const st=await civic(b,{op:'state'});
   await db.doc(`assemblyRegions/${reg}/cycles/${st.c-1}`).set({c:st.c-1,k:'test~laurel',ti:'Earlier laurels',tx:'',cat:'commend',g:0,by:x.id,bn:x.name,w:'n',lt:1,y:2,n:0,ok:1,f:Date.now(),r:reg,tg:a.uid,tn:a.uid});

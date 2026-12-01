@@ -44,6 +44,7 @@ const ASM_CATS={
      in the rulebook; a passed one marks the nation named for a week (asmMarks) */
   commend:{n:'A commendation',m:{},s:{},tg:'c'},
   condemn:{n:'A condemnation',m:{},s:{},tg:'x'},
+  sanction:{n:'Sanctions',m:{},s:{},tg:'s'},
   exilepetition:{n:'Recognition of a government in exile',m:{},s:{},story:1},
   /* three decisions for the region itself (rd; Assembly round three, 29 Nov 2026): its motto (the title is the motto),
      its banner (bf: the nation of the region whose flag it flies) and its day (dy: {m, d}). Like a commendation, no effect
@@ -146,12 +147,14 @@ function asmLawNote(cat,pn){const C=ASM_CATS[cat];if(!C||!C.p||!pn)return '';con
    no nation can be named again for what it already wears. Computer nations vote by how much they like the nation
    named, and now and then one tables a commendation of the member it admires most (asmNpcLaud) */
 const ASM_MARK=7*DAY,ASM_MK_NEW=14*DAY,ASM_NPC_LAUD=6;
+/* sanctions (s, 1 December 2026) last a fortnight; a laurel and a censure a week */
+const ASM_SANC=14*DAY,asmMarkLen=m=>m==='s'?ASM_SANC:ASM_MARK;
 const asmTg=cat=>{const C=ASM_CATS[cat];return C&&C.tg||'';};
 const asmNpcOf=id=>NPC_NATIONS.find(x=>x.id===id)||null;
 /* the marks in force at T, from the finished counts */
 function asmMarks(L,T){
   const out=[];
-  for(const x of L.values()){const m=x&&x.f&&x.ok&&x.tg?asmTg(x.cat):'';if(!m)continue;const a=asmT0(x.c+1),b=a+ASM_MARK;
+  for(const x of L.values()){const m=x&&x.f&&x.ok&&x.tg?asmTg(x.cat):'';if(!m)continue;const a=asmT0(x.c+1),b=a+asmMarkLen(m);
     if(T>=a&&T<b)out.push({k:x.k,c:x.c,m,tg:x.tg,tn:x.tn||'',ti:x.ti,by:x.by,bn:x.bn||'',a,b});}
   return out.sort((p,q)=>p.a-q.a||asmCmp(p.k,q.k));
 }
@@ -163,11 +166,11 @@ function asmTgWhy(id,m,recs,T,by,L){
   if(id===by)return 'A resolution cannot name the nation that proposes it.';
   const r=asmTgRec(id,recs);if(!r||r.hidden)return 'That nation is not in the region.';
   const nm=r.n.name||'That nation';
-  if(m==='x'&&!r.npc){
-    if(T-(r.n.founded||0)<ASM_MK_NEW)return `${nm} is in its first fortnight, so it cannot be condemned yet.`;
-    if(asmAbsentAt(r.n,T))return `${nm} has not been seen for a fortnight, so it could not answer a condemnation.`;
+  if((m==='x'||m==='s')&&!r.npc){
+    if(T-(r.n.founded||0)<ASM_MK_NEW)return `${nm} is in its first fortnight, so it cannot be ${m==='s'?'sanctioned':'condemned'} yet.`;
+    if(asmAbsentAt(r.n,T))return `${nm} has not been seen for a fortnight, so it could not answer ${m==='s'?'sanctions':'a condemnation'}.`;
   }
-  if(asmMarks(L,T).some(x=>x.tg===id&&x.m===m))return m==='c'?`${nm} already wears the Assembly’s laurel.`:`${nm} is already under the Assembly’s censure.`;
+  if(asmMarks(L,T).some(x=>x.tg===id&&x.m===m))return m==='c'?`${nm} already wears the Assembly’s laurel.`:m==='s'?`${nm} is already under the Assembly’s sanctions.`:`${nm} is already under the Assembly’s censure.`;
   return '';
 }
 /* a computer nation's commendation of the player member it likes best, in about one cycle in ASM_NPC_LAUD that no
@@ -354,7 +357,7 @@ function asmTally(L,c,recs,T,D){
   y=Math.round(y*100)/100;no=Math.round(no*100)/100;
   /* a condemnation, and a resolution the Delegate has vetoed, needs two votes for every one against. On a tie the
      Delegate's vote decides: For carries it (the casting vote) */
-  const vt=asmVetoOf(recs,L,c),two=asmTg(L.cat)==='x'||!!vt,dr=D?rows.find(r=>r.id===D.id):null;
+  const vt=asmVetoOf(recs,L,c),two=asmTg(L.cat)==='x'||asmTg(L.cat)==='s'||!!vt,dr=D?rows.find(r=>r.id===D.id):null;
   const cast=!two&&y>0&&Math.abs(y-no)<1e-9&&!!(dr&&dr.t&&dr.v>0);
   return {rows,y,n:no,ok:two?y>no&&y>=2*no:y>no||cast,shown,...(vt?{vt:vt.by}:{}),...(cast?{cv:D.id}:{})};
 }
