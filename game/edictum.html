@@ -38464,6 +38464,7 @@ const CV_KINDS={
   r:{n:'Downgrade their credit rating',d:'A damaging report in the financial press drops their credit rating a notch for 24 hours: new import quotes cost them 3% more (halved by Counter-Intelligence), and the next daily rating counts their monetary credibility lower. Incidents do not stack.',v:'spreading a ratings scare about',base:50,xb:5,cost:{goods:18,food:8},cw:'an anonymous source and a long lunch with a financial columnist'},
   m:{n:'Bribe a minister',d:'One of their ministers loses 12 loyalty, and you get cabinet gossip and a look at their stockpile.',v:'bribing a minister of',base:55,xb:0,cost:{goods:20,food:10},cw:'the fruit basket'},
   g:{n:'Gather intelligence',d:'A quiet look around: their army, stockpile, trade, cabinet, building sites and their vote in the Assembly go into your file on them. Nothing happens to them.',v:'spying on',base:70,xb:-15,cost:{goods:8,food:4},cw:'binoculars and a good hat'},
+  y:{n:'Cyberattack',d:'An attempted intrusion into government networks.',v:'attempting a cyberattack on',base:0,xb:0,cost:{},cw:'network equipment'},
   v:{n:'Sway an Assembly vote',d:'Your agents lean on up to two computer nations that have not voted yet on the resolution at the vote, so that they vote your way. The Assembly’s clerks roll for it; if it is exposed, every nation here thinks a little less of you.',v:'leaning on',base:45,xb:10,cost:{goods:25,food:10},cw:'envelopes, and a quiet corner of the cloakroom'}
 };
 const CV_KEYS=['s','b','d','m','c','r','g'];
@@ -38512,6 +38513,7 @@ const CV_HEAD={
   r:['{D} agents caught leaking a false report on {TN}’s finances','Ratings scare in {TCAP} traced to {D} agents','{TN} treasury: damaging report “was written in {N}”'],
   m:['{D} agent caught bribing a {TN} minister with a fruit basket','{TN} minister handed a fruit basket by a {D} spy, keeps the pears','{D} envoy’s hamper “contained more than biscuits”, says {TN}'],
   g:['{D} agent caught taking notes outside {TN} ministries','{D} “birdwatcher” in {TCAP} had binoculars on the defence ministry','{TN} sends home {D} agent with a notebook full of its lorries'],
+  y:['{TN} blocks cyberattack traced to {N}','{D} cyberattack on {TN} fails, investigators say','{TN} network defenders identify {D} intrusion attempt'],
   v:['{D} envelopes found in the Assembly cloakroom','{D} agents caught leaning on computer delegates','Assembly vote “bought”, say clerks, and {D} agents are named']
 };
 const CV_RUMOUR={
@@ -38529,7 +38531,7 @@ function cvAn(w){return /^[aeiou]/i.test(String(w||''))?'an':'a';}
 function cvSub(t,o){return cap1(String(t).replace(/\b([Aa]) \{D\}/g,(m,a)=>{const w=cvAn(o.D);return (a==='A'?cap1(w):w)+' {D}';}).replace(/\{(TN|TCAP|N|D|R)\}/g,(m,k)=>o[k]==null?'':o[k]));}
 function cvVerb(k){return (CV_KINDS[k]||CV_KINDS.s).v;}
 /* “caught bribing one of your ministers” when the target is the reader */
-function cvVerbYou(k){return {s:'planting a scandal on you',b:'stealing blueprints from you',d:'sabotaging your trade',m:'bribing one of your ministers',c:'counterfeiting your currency',r:'spreading a ratings scare about you',g:'spying on you'}[k]||'spying on you';}
+function cvVerbYou(k){return {s:'planting a scandal on you',b:'stealing blueprints from you',d:'sabotaging your trade',m:'bribing one of your ministers',c:'counterfeiting your currency',r:'spreading a ratings scare about you',g:'spying on you',y:'attempting a cyberattack on you'}[k]||'spying on you';}
 function cvOpCost(k,rv){const c=(CV_KINDS[k]||CV_KINDS.s).cost,o={};for(const r of RES)if(c[r])o[r]=rv?Math.ceil(c[r]/2):c[r];return o;}
 
 /* every operation in this region, from every record we can read, memoised by the records' save times */
@@ -38841,6 +38843,7 @@ function cvReport(op,mine){
 function cvChips(r){return `<span class="chip ${r.ok?'ok':''}">${r.ok?'Success':'Failed'}</span><span class="chip ${r.ex?'war':''}">${r.ex?'Exposed':'Undetected'}</span>`;}
 function cvIncidentText(e){
   const op=e.op,who=e.ex?e.bn:'',rn=resName(op.r||'goods');
+  if(op.k==='y')return `Your network defenders blocked a cyberattack from ${who||'an unknown source'}. No systems were compromised.`;
   if(op.k==='s'){const is=ISSUE_BY_ID[op.is],tt=is?is.t:'a scandal';return e.ok?(who?`Agents of ${who} planted a scandal, “${tt}”, on your desk.`:`An anonymous source leaked a scandal, “${tt}”, to your press.`):`Agents of ${who} tried to plant a scandal in your press and were caught.`;}
   if(op.k==='b')return e.ok?(who?`${who} stole the plans for your ${BUILDINGS[op.b]?BUILDINGS[op.b].n:'newest buildings'}.`:`Someone photographed the plans in your archive.`):`Agents of ${who} were caught in your archive with a camera.`;
   if(op.k==='c')return e.ok?`${who?`Counterfeiters from ${who}`:'Unknown counterfeiters'} circulated forged notes. Import verification checks last until ${awayWhen(op.t+DAY)}; Counter-Intelligence halves their effect.`:`Agents of ${who} were caught with counterfeit printing plates.`;
@@ -113487,7 +113490,8 @@ function dhaluunRead(d){
   const haalesh=dhaluunHaaleshRead(d.haalesh,d.t);
   const s=d.saaveri, recovery=s&&s.v===1&&Number.isFinite(s.t)&&s.t>=d.t&&s.t<=Date.now()&&typeof s.fr==='string'&&/^[\w-]{1,128}$/.test(s.fr)&&Array.isArray(s.land)&&s.land.length===12&&new Set(s.land).size===12&&s.land.every(c=>Number.isInteger(c)&&c>=0&&c<MAP.N&&MAP.T[c]>=2)&&s.city===24231&&s.land.includes(s.city)?{v:1,t:s.t,fr:s.fr,land:s.land.slice(),city:s.city}:null;
   const h=d.haaleshExpansion, expansion=h&&h.v===1&&Number.isFinite(h.t)&&h.t>=d.t&&h.t<=Date.now()&&Array.isArray(h.land)&&h.land.length===25&&new Set(h.land).size===25&&h.land.every(c=>Number.isInteger(c)&&c>=0&&c<MAP.N&&MAP.T[c]>=2)&&h.city===58519&&h.land.includes(h.city)?{v:1,t:h.t,land:h.land.slice(),city:h.city}:null;
-  return {t:d.t,land:d.land.slice(),targets:d.targets.map(x=>({id:x.id,nm:x.nm})),...(wall?{wall}:{}),...(north?{north}:{}),...(haalesh?{haalesh}:{}),...(recovery?{saaveri:recovery}:{}),...(expansion?{haaleshExpansion:expansion}:{})};
+  const y=d.cyber,cyber=y&&y.v===1&&Number.isFinite(y.t)&&y.t>=d.t&&y.t<=Date.now()&&typeof y.tg==='string'&&/^[\w-]{1,128}$/.test(y.tg)&&y.tn==='Kesara'?{v:1,t:y.t,tg:y.tg,tn:y.tn}:null;
+  return {t:d.t,land:d.land.slice(),targets:d.targets.map(x=>({id:x.id,nm:x.nm})),...(wall?{wall}:{}),...(north?{north}:{}),...(haalesh?{haalesh}:{}),...(recovery?{saaveri:recovery}:{}),...(expansion?{haaleshExpansion:expansion}:{}),...(cyber?{cyber}:{})};
 }
 function dhaluunActive(at){return REG.id===DHALUUN.reg&&DHALUUN.data&&(at==null?Date.now():at)>=DHALUUN.data.t?DHALUUN.data:null;}
 function dhaluunNorthActive(at){const d=dhaluunActive(at);return d&&d.north&&(at==null?Date.now():at)>=d.north.t?d.north:null;}
@@ -113516,7 +113520,8 @@ cvIndex=(f=>function(){
   for(const x of d.targets){const op={id:DHALUUN.id+':'+x.id,k:'g',tg:x.id,tn:x.nm,t:d.t,rg:DHALUUN.reg,p:0,x:1};
     all.push({by:DHALUUN.by,bn:'Dhaluun',bd:'Dhaluunese',op,ok:false,ex:true,key:cvKey(DHALUUN.by,op)});}
   const n=dhaluunNorthActive();if(n){const s=n.scandal,op={id:s.id,k:'s',tg:s.tg,tn:s.tn,t:n.t,rg:DHALUUN.reg,p:1,x:0,is:s.is};all.push({by:DHALUUN.by,bn:'Dhaluun',bd:'Dhaluunese',op,ok:true,ex:false,key:cvKey(DHALUUN.by,op)});}
-  all.sort((a,b)=>b.op.t-a.op.t);return {all,k:r.k+'|dhaluun:'+d.t+(n?'|north:'+n.t:'')};
+  const y=d.cyber;if(y&&Date.now()>=y.t){const op={id:'dhaluun-cyber-kesara-v1',k:'y',tg:y.tg,tn:y.tn,t:y.t,rg:DHALUUN.reg,p:0,x:1};all.push({by:DHALUUN.by,bn:'Dhaluun',bd:'Dhaluunese',op,ok:false,ex:true,key:cvKey(DHALUUN.by,op)});}
+  all.sort((a,b)=>b.op.t-a.op.t);return {all,k:r.k+'|dhaluun:'+d.t+(n?'|north:'+n.t:'')+(y?'|cyber:'+y.t:'')};
 })(cvIndex);
 /* A bounded northern corridor: follow free land alongside Kesara to Morbridge's latitude. */
 function dhaluunNorthPlan(T){
