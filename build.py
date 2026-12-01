@@ -123,7 +123,10 @@ BOOT = ('<div id="app"><div class="found hm home-static">'
         '<section class="hm-more"><h2 class="hm-more-h">What you do in Edictum</h2><p class="lede">%(lede)s</p><ul class="hm-feats">%(feats)s</ul>'
         '<p class="hm-free">%(free)s</p></section></div>'
         + LEGAL + '</div>'
-        '<main class="boot"><p class="boot-mark">Edictum</p><p class="boot-sub">%(desc)s</p>' + LOADING + LEGAL + '</main></div>')
+        '<main class="boot"><img class="boot-seal" src="/favicon.svg" alt="" width="72" height="72">'
+        '<p class="boot-mark">Edictum</p><p class="boot-sub">%(desc)s</p><span class="boot-rule" aria-hidden="true"></span>'
+        '<p class="boot-load" role="status">Opening your nation…</p>'
+        '<noscript><p class="boot-load">Edictum needs JavaScript to run.</p></noscript>' + LEGAL + '</main></div>')
 
 
 # origins every visit talks to soon after load (sign-in, then Firestore): connecting early saves a round trip each
