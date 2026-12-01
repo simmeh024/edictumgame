@@ -26,6 +26,7 @@ import { ambassador, isAmbOp } from './ambassador.js';
 import { supply, isSupplyOp } from './supply.js';
 import { land, isLandOp } from './land.js';
 import { venture, isVentureOp } from './ventures.js';
+import { market, isMarketOp } from './market.js';
 import { riddle, isRiddleOp } from './riddles.js';
 import { colloquium, isColloquiumOp } from './colloquium.js';
 import { xmSettle, xmNowMs } from './xmas-rules.js';
@@ -1108,7 +1109,7 @@ const CIVIC_OPS = new Set(['authorizeSave', 'save', 'carryKey', 'newsComment', '
 export const civic = onCall({ region: 'europe-west1', maxInstances: 10, cpu: 1, memory: '512MiB', concurrency: 80, timeoutSeconds: 60 }, async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const d = req.data && typeof req.data === 'object' ? req.data : {}, uid = req.auth.uid, op = typeof d.op === 'string' ? d.op : '';
-  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isFlagOp(op) && !isRegionChatOp(op) && !isAmbOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isRiddleOp(op) && !isColloquiumOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
+  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isFlagOp(op) && !isRegionChatOp(op) && !isAmbOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
   // a nation saves at most once a second (firestore.rules), so 30 at once and one a second is more than any game sends
   // a reaction rewrites a message every reader of the region's board listens to: 20 at once, then one every 4 seconds
   pace([['c:' + uid, 30, 1], ...ipRule(req, 'ci', 300, 15), ...(ASSEMBLY_ACTS.has(op) ? [['ca:' + uid, 20, 1 / 3]] : []), ...(op === 'topicReact' || op === 'cbReact' || op === 'newsUpvote' ? [['cr:' + uid, 20, 1 / 4]] : []),
@@ -1136,7 +1137,7 @@ export const civic = onCall({ region: 'europe-west1', maxInstances: 10, cpu: 1, 
     ...(isLandOp(op) ? [['ld:' + uid, 30, 1 / 2]] : []),
     // a joint venture proposed, answered or ended (ventures.js): a nation takes part in five at most and the game asks
     // again for one not yet filed every 20 seconds or slower, so thirty at once, then one every three seconds
-    ...(isVentureOp(op) ? [['jv:' + uid, 30, 1 / 3]] : []),
+    ...(isVentureOp(op) ? [['jv:' + uid, 30, 1 / 3]] : []), ...(isMarketOp(op) ? [['mk:' + uid, 30, 1 / 3]] : []),
     // a guess at the riddle of the week (riddles.js): three count a week (a hex guessed again, or a solved riddle, is
     // answered without counting), so ten at once and then one every five seconds
     ...(isRiddleOp(op) ? [['rd:' + uid, 10, 1 / 5]] : []),
@@ -1200,6 +1201,7 @@ export const civic = onCall({ region: 'europe-west1', maxInstances: 10, cpu: 1, 
   if (isSupplyOp(d.op)) return supply(db, who, d);
   if (isLandOp(d.op)) return land(db, who, d);
   if (isVentureOp(d.op)) return venture(db, who, d);
+  if (isMarketOp(d.op)) return market(db, who, d);
   if (isRiddleOp(d.op)) return riddle(db, who, d);
   if (isColloquiumOp(d.op)) return colloquium(db, who, d, regions);
   /* a message on a region's board: a nation on its own region's, or an admin, as the Edictum team (board.js teamMark),

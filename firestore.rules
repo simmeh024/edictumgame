@@ -569,6 +569,8 @@ service cloud.firestore {
     // joint ventures between two nations (functions/ventures.js): written only by the server, read by everyone, as every
     // nation's map draws the region's border roads, railways and toll bridges
     match /ventures/{vid} { allow read: if true; }
+    // Market offers are public, but only the referee may write them.
+    match /nationMarket/{offer} { allow read: if true; }
     // the riddle of the week (functions/riddles.js, jobs/fx/riddle.mjs): written only by the server. The riddle is read
     // by everyone; a nation reads only its own guesses; the answer (riddleKeys) by nobody but the server
     match /riddles/{rid} {
