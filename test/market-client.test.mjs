@@ -9,7 +9,7 @@ const end = html.indexOf("if(hot&&typeof hot.snapshot", start);
 assert.ok(start > 0 && end > start);
 const source = html.slice(start, end);
 function game() {
-  const c = vm.createContext({ NORM_HOOKS: [], COMMIT_HOOKS: [], RES: ['food','timber','iron','oil','goods'],
+  const c = vm.createContext({ NORM_HOOKS: [], COMMIT_HOOKS: [], HELP_EXT: [], RES: ['food','timber','iron','oil','goods'],
     clone: structuredClone, num0: x => Number(x) || 0, stockNow: n => ({ ...n.stock }), stockCap: () => 400,
     roundStock: x => x, connect: async () => {}, window: { addEventListener() {} },
     document: { addEventListener() {}, activeElement: null }, setInterval() {}, Date, Map, Number, Math });
