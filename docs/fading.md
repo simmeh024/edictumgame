@@ -5,8 +5,8 @@ and slowly lose land, population should revolt and other nations could take over
 picked all 23 ideas. The code is in `game/edictum.html` (the numbers and the clock in the dormant section, "Round 9 (E):
 dormant nations"; the rest in "dormant decay", the last section before the start, and a few lines in `territory()`),
 `functions/fade-rules.js` (the same numbers and clock for the server), the referee (`functions/index.js`),
-`functions/free-cities.js`, `functions/alliances.js`, `functions/admin.js`, `functions/home.js` and the mail job
-(`jobs/mail/run.mjs`, `functions/mail-core.js`). It is tested in `test/dormant-decay.test.mjs` (in `test:fx`) and
+`functions/free-cities.js`, `functions/alliances.js`, `functions/admin.js`, `functions/home.js`, `functions/war-rules.js`
+and `jobs/fx/engine.mjs` (the peace wait below) and the mail job (`jobs/mail/run.mjs`, `functions/mail-core.js`). It is tested in `test/dormant-decay.test.mjs` (in `test:fx`) and
 `test/dormant-decay-e2e.mjs` (`test:dormant`, browser group 5).
 
 ## The clock
@@ -16,7 +16,7 @@ holiday (`n.away`) does not count, and an admin's hold (`fadeHold/{uid}.u`) coun
 
 | Stage | When | What happens |
 | --- | --- | --- |
-| Quiet | 14 days | Its coasts take peaceful landings (landing parties, as before). |
+| Quiet | 14 days | Its coasts take peaceful landings (landing parties, as before). A peace offer it leaves unanswered takes effect in 16 hours, not 24. |
 | Neglected | 30 days | Its outer land lapses. Neighbours may take over its border hexes without a war. Its wars end, its trade deals lapse, it leaves its alliances, and nobody may declare war on it. |
 | Unrest | 50 days, ±15 | A city breaks away every 5 days. A happy nation with civil rights holds out up to 15 days longer, a harsh one up to 15 days less. |
 | Dormant | 100 days (30 for a nation played on fewer than 3 days) | It leaves the map, as before, and its cities stay behind as settlements. |
@@ -96,6 +96,32 @@ made on its old land stay half price. A war declared before a return no longer c
 - The alliances' daily tally lets go of a member neglected for 30 days (`x: 'quiet'`). A leader away for 7 days
   already handed over.
 - Battles, sieges and hostile landings against a neglected nation are refused (`why: 'fade'`).
+
+## Peace with a nation that has stopped playing
+
+Added 1 December 2026. A peace offer the other side leaves unanswered takes effect on its own, and the side that owes
+the answer is given less time the further it has faded, because there is nobody there to answer:
+
+| Stage | Hours to answer |
+| --- | --- |
+| Still being played | 24 (was 30 before this) |
+| Quiet | 16 |
+| Neglected | 8 |
+| Unrest | 1 |
+| Dormant | 0 — the peace takes effect as the offer is made |
+
+It is the stage of the side that **owes the answer** that counts, never the offerer's: a nation that offered peace and
+then stopped playing does not shorten its opponent's 24 hours. In practice Quiet is the stage that bites, since a
+neglected nation's wars have already ended and nobody may declare war on it; the rest of the ladder is there so the
+rule holds wherever a war outlives the stage (a hold released, a war declared before the fade).
+
+The figures live in three places that are held equal by the tests: `PEACE_WAIT_H` and `peaceWaitMs()` in
+`game/edictum.html` (beside `PEACE_AUTO_MS`), in `functions/war-rules.js` (the referee passes the foe's stage to
+`warOf`; whoever is asking counts as active, since they are playing that moment) and in `jobs/fx/engine.mjs` (the
+daily currency run passes `warsOf` a stage per nation, from the records and the admins' holds read once). The game
+tells the wait that actually applied rather than a fixed figure, so the letter about a peace that came by itself reads
+"within 16 hours" for a quiet nation and leaves the words out altogether when there was no wait at all. Tested in
+`test/peace-timeout.test.mjs`, `test/war-round-two.test.mjs` and `test/fx.test.mjs`.
 
 ## Warnings, holds, counts
 

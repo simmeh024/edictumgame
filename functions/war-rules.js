@@ -2,7 +2,13 @@ import { rsWar } from './research-rules.js';
 /* War, round two (game/edictum.html, "war, round two"): what the referee (functions/index.js) reads in two nations'
    records, kept apart so the tests can run it (test/war-round-two.test.mjs). SIEGE_MS, SIEGE_MAX and PEACE_AUTO_MS
    match the game's. */
-export const SIEGE_MS = 24 * 3600000, SIEGE_MAX = 72 * 3600000, PEACE_AUTO_MS = 30 * 3600000;
+export const SIEGE_MS = 24 * 3600000, SIEGE_MAX = 72 * 3600000, PEACE_AUTO_MS = 24 * 3600000;
+/* Peace with a nation that has stopped playing (1 December 2026; dormant decay, functions/fade-rules.js): a peace offer
+   the other side leaves unanswered takes effect on its own after this long, in hours by the fade stage of the side that
+   owes the answer. The further it has faded the sooner its war ends, because there is nobody there to answer.
+   PEACE_AUTO_MS is the wait for a nation still being played; the game and jobs/fx/engine.mjs hold the same figures. */
+export const PEACE_WAIT_H = { active: 24, quiet: 16, neglect: 8, unrest: 1, dormant: 0 };
+export function peaceWaitMs(stage) { const h = PEACE_WAIT_H[stage]; return (typeof h === 'number' ? h : PEACE_WAIT_H.active) * 3600000; }
 /* Economic defence is fixed when a siege begins, so later upgrades cannot move its deadline. */
 export function siegeDefence(n, cell, now = Date.now()) {
   const c = Array.isArray(n?.cities) ? n.cities.find(x => x && x.c === cell) : null;
@@ -17,15 +23,18 @@ export function siegeReady(s) {
 const GRACE_MS = 3 * 86400000, SHIELD_MS = 7 * 86400000;
 export const num = v => typeof v === 'number' && isFinite(v) ? v : 0;
 /* the war between two records as the game reads it (pairWar): declared by either side and not ended since, by both
-   offering peace, by an offer left unanswered PEACE_AUTO_MS, or by a surrender ({surr: true}); g the declarer's aim
-   ('c' when none: a war from before the aims), offA whether the first record has offered peace */
-export function warOf(mine, uid, foe, d, now) {
+   offering peace, by an offer left unanswered (peaceWaitMs), or by a surrender ({surr: true}); g the declarer's aim
+   ('c' when none: a war from before the aims), offA whether the first record has offered peace.
+   stages {mine, foe}: each side's fade stage, for the wait on an unanswered offer; a side left out counts as active,
+   which is what the caller of the moment is. */
+export function warOf(mine, uid, foe, d, now, stages) {
   const dA = num(mine.wars?.[d]?.t), dB = num(foe.wars?.[uid]?.t), decl = Math.max(dA, dB);
   if (!decl) return null;
   const pA = num(mine.peace?.[d]), pB = num(foe.peace?.[uid]);
   if (pA > decl && pB > decl) return null;
   const off = pA > decl ? pA : pB > decl ? pB : 0;
-  if (off && now >= off + PEACE_AUTO_MS) return null;
+  /* the wait is the stage of the side that owes the answer: the other one offered */
+  if (off && now >= off + peaceWaitMs(stages && (pA > decl ? stages.foe : stages.mine))) return null;
   if (Math.max(num(mine.surr?.[d]), num(foe.surr?.[uid])) > decl) return { surr: true };
   const w = dA && (!dB || dA <= dB) ? mine.wars[d] : foe.wars[uid];
   return { since: decl, g: w && ['b', 'c', 'r'].includes(w.g) ? w.g : 'c', offA: pA > decl };
@@ -92,7 +101,7 @@ export function gsTier(rec, now) {
 export const conqCapOf = (rec, now) => CONQ_BASE + CONQ_STEP * Math.min(2, gsTier(rec, now).t);
 /* a raid takes no land: a war whose aim is a raid (the game counts it a raid only for the side that declared it, so
    this is the more generous reading) */
-export function raidOf(mine, uid, foe, d, now) { const w = foe ? warOf(mine, uid, foe, d, now) : null; return !!w && !w.surr && w.g === 'r'; }
+export function raidOf(mine, uid, foe, d, now, stages) { const w = foe ? warOf(mine, uid, foe, d, now, stages) : null; return !!w && !w.surr && w.g === 'r'; }
 /* a point's time with the cut, rounded as the game rounds it (after a training pact's) */
 export const milMs = (ms, cut) => cut > 0 ? Math.round(ms * (1 - cut)) : ms;
 

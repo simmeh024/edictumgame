@@ -136,7 +136,11 @@ test('deals count only when both sides hold them (or the partner is computer-run
   const W = E.warsOf(recs, new Set(['npc-1']), 300);
   assert.equal(W.get('a'), 1, 'only one side has made peace');
   assert.equal(E.warsOf(recs, new Set(), 200 + E.PEACE_AUTO_MS - 1).get('a'), 1, 'the offer still stands');
-  assert.equal(E.warsOf(recs, new Set(), 200 + E.PEACE_AUTO_MS).get('c'), undefined, 'an offer left unanswered for 30 hours ends the war');
+  assert.equal(E.warsOf(recs, new Set(), 200 + E.PEACE_AUTO_MS).get('c'), undefined, 'an offer left unanswered for 24 hours ends the war');
+  /* dormant decay: the side that owes the answer is given less time the further it has faded (here a, which did not offer) */
+  const quiet = () => 'quiet';
+  assert.equal(E.warsOf(recs, new Set(), 200 + 16 * 3600000, quiet).get('a'), undefined, 'a quiet nation has 16 hours to answer');
+  assert.equal(E.warsOf(recs, new Set(), 200 + 16 * 3600000 - 1, quiet).get('a'), 1, 'and not a moment less');
   recs.get('a').peace = { c: 300 };
   assert.equal(E.warsOf(recs, new Set(), 400).get('a'), undefined, 'both made peace');
 });
@@ -145,8 +149,15 @@ test('the engine and the game agree on how long a peace offer waits for an answe
   const m = /PEACE_AUTO_MS=(\d+)\*3600000/.exec(GAME);
   assert.ok(m, 'the game declares PEACE_AUTO_MS');
   assert.equal(Number(m[1]) * 3600000, E.PEACE_AUTO_MS);
-  assert.equal(E.PEACE_AUTO_MS, 30 * 3600000);
+  assert.equal(E.PEACE_AUTO_MS, 24 * 3600000);
   assert.match(GAME, /TRUCE_MS=72\*3600000/, 'and a truce of 72 hours follows peace');
+  /* dormant decay: and on the ladder that shortens it for a nation that has stopped playing */
+  const g = /const PEACE_WAIT_H=(\{[^}]*\})/.exec(GAME);
+  assert.ok(g, 'the game declares PEACE_WAIT_H');
+  assert.deepEqual(JSON.parse(g[1].replace(/([a-z]+):/g, '"$1":')), E.PEACE_WAIT_H);
+  assert.deepEqual(E.PEACE_WAIT_H, { active: 24, quiet: 16, neglect: 8, unrest: 1, dormant: 0 });
+  assert.equal(E.peaceWaitMs('neglect'), 8 * 3600000);
+  assert.equal(E.peaceWaitMs(undefined), E.PEACE_AUTO_MS, 'a nation with no stage counts as active');
 });
 
 test('a malformed acceptance is no deal, and never stops the region’s run', () => {

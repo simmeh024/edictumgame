@@ -143,7 +143,7 @@ test('the lines: Blitz Command readies sooner, Occupation Command holds new land
 test('the referee refuses a battle past the cap, counting its own log of land taken, with room to spare', () => {
   assert.match(referee, /const lim = conqCapOf\(mine, now\), day = await tx\.get\(armyRef\.collection\('log'\)\.where\('t', '>=', now - 86400000\)\);/);
   assert.match(referee, /if \(day\.docs\.filter\(s => s\.get\('q'\) === 1\)\.length >= lim \+ CONQ_SLACK\) return \{ ok: false, why: 'cap', cap: lim \};/);
-  assert.match(referee, /const took = win && \(npc \|\| !raidOf\(mine, uid, recs\[d\], d, now\)\);/);
+  assert.match(referee, /const took = win && \(npc \|\| !raidOf\(mine, uid, recs\[d\], d, now, \{ foe: fadeStageOf\(foe, holdFoe, now\) \}\)\);/);
   assert.match(referee, /\.\.\.\(took \? \{ q: 1 \} : \{\}\) \}\);/);
   assert.ok(referee.indexOf("why: 'cap'") < referee.indexOf('tx.set(armyRef'), 'read before anything is written');
   const t = 1e12, mine = { wars: { b: { t, g: 'r' } } };

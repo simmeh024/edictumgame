@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { warOf, shielded, SIEGE_MS, SIEGE_MAX, PEACE_AUTO_MS } from '../functions/war-rules.js';
+import { warOf, shielded, SIEGE_MS, SIEGE_MAX, PEACE_AUTO_MS, PEACE_WAIT_H, peaceWaitMs } from '../functions/war-rules.js';
 import { warLetter } from '../functions/mail-core.js';
 
 const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
@@ -32,7 +32,13 @@ test('the constants: a day\'s siege, an assault for two more, the server keeps t
   assert.equal(c.SIEGE_MS, 24 * H);assert.equal(c.SIEGE_MAX, 72 * H);assert.equal(c.SURR_TRUCE, 14 * DAY);assert.equal(c.TRIB_MS, 14 * DAY);
   assert.equal(c.SHIELD_MS, 7 * DAY);assert.equal(c.GRACE_MS, 3 * DAY);assert.equal(c.BORDER_CAP, 12);assert.equal(c.STRIKE_AT, 15);
   assert.equal(SIEGE_MS, c.SIEGE_MS, 'functions/war-rules.js agrees');assert.equal(SIEGE_MAX, c.SIEGE_MAX);
-  assert.equal(PEACE_AUTO_MS, 30 * H);assert.match(src, /PEACE_AUTO_MS=30\*3600000/);
+  assert.equal(PEACE_AUTO_MS, 24 * H);assert.match(src, /PEACE_AUTO_MS=24\*3600000/);
+  /* dormant decay: the ladder of peace waits, the same in the game as here */
+  assert.deepEqual(PEACE_WAIT_H, { active: 24, quiet: 16, neglect: 8, unrest: 1, dormant: 0 });
+  assert.equal(peaceWaitMs('quiet'), 16 * H);assert.equal(peaceWaitMs('dormant'), 0);
+  assert.equal(peaceWaitMs(undefined), PEACE_AUTO_MS, 'a side left out counts as active');
+  const w = vm.createContext({});vm.runInContext(vars(line('const PEACE_WAIT_H=')), w);
+  assert.deepEqual(J(w.PEACE_WAIT_H), PEACE_WAIT_H, 'the game agrees');
   const g = vm.createContext({ BORDER_CAP: 12 });vm.runInContext(vars(GOALS), g);
   assert.deepEqual(Object.keys(g.WAR_GOALS), ['b', 'c', 'r']);
   assert.deepEqual(['b', 'c', 'r'].map(k => g.WAR_GOALS[k].w), [1, 1.5, 0.5], 'conquest wears a nation down faster, a raid slower');
@@ -40,8 +46,9 @@ test('the constants: a day\'s siege, an assault for two more, the server keeps t
 
 /* the game's pairWar and warCovers over a few records */
 function wars(recs, now) {
-  const ctx = vm.createContext({ TRUCE_MS: 72 * H, PEACE_AUTO_MS: 30 * H, SURR_TRUCE: 14 * DAY, NPC_SET: new Set(['npc-1']), DAY,
-    docOf: id => recs[id], hidDoc: () => null, wrFellOf: () => null, wakeFence: () => 0, npcPeaceWait: () => 24 * H, Date: { now: () => now } });
+  const ctx = vm.createContext({ TRUCE_MS: 72 * H, PEACE_AUTO_MS, SURR_TRUCE: 14 * DAY, NPC_SET: new Set(['npc-1']), DAY, peaceWaitMs,
+    docOf: id => recs[id], hidDoc: () => null, wrFellOf: () => null, wakeFence: () => 0, npcPeaceWait: () => 24 * H,
+    fadeStage: rec => (rec && rec.stage) || 'active', Date: { now: () => now } });
   vm.runInContext(vars(GOALS.replace('${BORDER_CAP}', '12')) + '\n' + fn('pairWar') + '\n' + fn('warCovers'), ctx);
   return ctx;
 }
@@ -74,6 +81,11 @@ test('the server reads the war as the game does (functions/war-rules.js)', () =>
   assert.equal(warOf({ wars: { b: { t } }, peace: { b: t + 1 } }, 'a', { peace: { a: t + 2 } }, 'b', t + H), null, 'both offered peace');
   assert.equal(warOf({ wars: { b: { t } }, peace: { b: t + 1 } }, 'a', {}, 'b', t + H).offA, true, 'an offer of its own');
   assert.equal(warOf({ wars: { b: { t } }, peace: { b: t + 1 } }, 'a', {}, 'b', t + 1 + PEACE_AUTO_MS), null, 'an offer left unanswered takes effect');
+  /* dormant decay: the side that owes the answer is given less time the further it has faded */
+  assert.equal(warOf({ wars: { b: { t } }, peace: { b: t + 1 } }, 'a', {}, 'b', t + 1 + 16 * H, { foe: 'quiet' }), null, 'a quiet nation has 16 hours');
+  assert.ok(warOf({ wars: { b: { t } }, peace: { b: t + 1 } }, 'a', {}, 'b', t + 1 + 16 * H - 1, { foe: 'quiet' }), 'and not a moment less');
+  assert.ok(warOf({ wars: { b: { t } }, peace: { b: t + 1 } }, 'a', {}, 'b', t + 1 + 16 * H, { foe: 'active' }), 'one still being played keeps its 24');
+  assert.ok(warOf({ wars: { b: { t } } }, 'a', { peace: { a: t + 1 } }, 'b', t + 1 + 16 * H, { foe: 'quiet' }), 'the quiet side offered: the answer is not its to give');
   assert.deepEqual(warOf({ wars: { b: { t } } }, 'a', { surr: { a: t + 5 } }, 'b', t + H), { surr: true });
   const f = 2000 * H;
   assert.equal(shielded({ founded: f, shd: f + 7 * DAY }, f + DAY), true, 'risen again');

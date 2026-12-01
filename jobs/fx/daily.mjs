@@ -23,6 +23,7 @@
 // It speaks only the part of the Firestore API that the Admin SDK and the client SDK share (doc, collection,
 // where, get, batch, runTransaction), so the tests run it against the emulator with either.
 import { DAY, VERSION, indicators, stepRegion, seedState, tradeOf, warsOf, counterfeitsOf, downgradesOf, unionsOf, TIERS } from './engine.mjs';
+import { fadeClock, fadeStage } from '../../functions/fade-rules.js';
 import { loadWorld } from './world.mjs';
 import { inflateRawSync } from 'node:zlib';
 /* nations/ keeps the record in j (text, v 1) or deflated in z (bytes, v 2): functions/nationtext.js */
@@ -36,10 +37,24 @@ export const dayNum = t => Math.floor(t / DAY);
 export const isoDay = d => new Date(d * DAY).toISOString().slice(0, 10);
 const parse = s => { try { return typeof s === 'string' ? JSON.parse(s) : null; } catch (e) { return null; } };
 
-/* the records of one region's nations, parsed; anything unreadable is skipped, not fatal */
+/* dormant decay (functions/fade-rules.js): the stage each nation has faded to, for the wait on a peace offer it leaves
+   unanswered (the engine's peaceWaitMs). The admins' holds are read once for the whole run; a nation with no readable
+   last save counts as active, as the game's fadeClock has it. */
+async function fadeStages(db, lasts, recs, now) {
+  const holds = new Map();
+  try {
+    const qs = await db.collection('fadeHold').get();
+    for (const d of qs.docs) { const x = d.data() || {}; holds.set(d.id, Number(x.u) || 0); }
+  } catch (e) { /* no holds read: every nation by its own last save */ }
+  const out = new Map();
+  for (const [id, rec] of recs) out.set(id, fadeStage(fadeClock(rec, lasts.get(id) || 0, holds.get(id) || 0, now), now));
+  return out;
+}
+/* the records of one region's nations, parsed; anything unreadable is skipped, not fatal. lasts: the time of each
+   nation's last save, for the fade clock */
 async function regionRecords(db, reg, now) {
   const qs = await db.collection('nations').where('reg', '==', reg).get();
-  const recs = new Map();
+  const recs = new Map(), lasts = new Map();
   for (const d of qs.docs) {
     const raw = d.data() || {}, rec = parse(nationText(raw));
     if (!rec || typeof rec !== 'object' || Array.isArray(rec)) continue;
@@ -48,8 +63,9 @@ async function regionRecords(db, reg, now) {
     /* held to the population its save declared, which the rules bound, as every player's game holds it */
     if (typeof raw.pop === 'number' && isFinite(raw.pop) && !(Number(rec.pop) <= raw.pop)) rec.pop = raw.pop;
     recs.set(d.id, rec);
+    lasts.set(d.id, at);
   }
-  return recs;
+  return { recs, lasts };
 }
 
 /* falls (war, round two: sieges/ the referee keeps): a nation whose last capital fell gains nothing until it rises again
@@ -132,7 +148,7 @@ export async function runRegion(db, region, { now, day, world, mod, runId }) {
   const L = await lease(db, region.id, day, now, runId);
   if (!L.ok) return { reg: region.id, skipped: L.why };
   const prev = L.prev || {}, prevState = prev.n || {};
-  const recs = await regionRecords(db, region.id, now);
+  const { recs, lasts } = await regionRecords(db, region.id, now);
   /* removed: only a nation founded before the removal. One founded since is a new currency (again): its state starts
      afresh once (state fd marks the founding it belongs to), and its history leaves out the removed nation's days */
   const again = new Map();
@@ -144,7 +160,8 @@ export async function runRegion(db, region, { now, day, world, mod, runId }) {
   const kept = id => !again.has(id) || (prevState[id] && prevState[id].fd === again.get(id));
   const newer = [...again.keys()].filter(id => !kept(id)), since = Object.fromEntries(newer.map(id => [id, dayNum(again.get(id))]));
   const prevKept = Object.fromEntries(Object.entries(prevState).filter(([id]) => kept(id)));
-  const npcIds = new Set(region.npcs.map(x => x.id)), trade = tradeOf(recs, npcIds), wars = warsOf(recs, npcIds, now);
+  const stages = await fadeStages(db, lasts, recs, now);
+  const npcIds = new Set(region.npcs.map(x => x.id)), trade = tradeOf(recs, npcIds), wars = warsOf(recs, npcIds, now, id => stages.get(id));
   const forged = counterfeitsOf(new Map([...region.npcs.map(x => [x.id, x]), ...recs]), now, region.id);
   const cut = downgradesOf(new Map([...region.npcs.map(x => [x.id, x]), ...recs]), now, region.id), uni = unionsOf(recs, now);
   const nations = [];

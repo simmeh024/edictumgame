@@ -71,7 +71,7 @@ import { warOf, shielded, num, SIEGE_MS, SIEGE_MAX, milReady, milMs, memorial, s
 import { wacForget } from './council.js';
 import { ppHeld, ppText } from './people-rules.js';
 import { freeCity } from './free-cities.js';
-import { FADE, fadeClock } from './fade-rules.js';
+import { FADE, fadeClock, fadeStage } from './fade-rules.js';
 
 initializeApp();
 const db = getFirestore();
@@ -180,7 +180,7 @@ async function battle(uid, data) {
     let sg = null;
     if (data.cap === 1) {
       if (npc) return { ok: false, why: 'npc' };
-      const them = record(foe), w = warOf(mine, uid, them, d, now);
+      const them = record(foe), w = warOf(mine, uid, them, d, now, { foe: fadeStageOf(foe, holdFoe, now) });
       if (!w) return { ok: false, why: 'war' };
       if (w.surr) return { ok: false, why: 'surr' };
       if (w.g !== 'c' || w.offA) return { ok: false, why: 'war' };
@@ -255,7 +255,7 @@ async function battle(uid, data) {
     }
     tx.set(armyRef, { r: rd.r - 1, at: rd.r >= rd.max ? now : rd.at + rd.g * rd.ms, n: (prev.n || 0) + 1, w: (prev.w || 0) + (win ? 1 : 0), last: now, ...(gf.gt ? { gt: gf.gt } : {}) });
     /* q: a battle won that took land (not a raid), for the day's count above */
-    const took = win && (npc || !raidOf(mine, uid, recs[d], d, now));
+    const took = win && (npc || !raidOf(mine, uid, recs[d], d, now, { foe: fadeStageOf(foe, holdFoe, now) }));
     /* people of the place (functions/people-rules.js): the people living on a player's hex go with it, as many as the
        attacker's game counted and the defender's record allows, sealed so every game subtracts the same */
     if (took && !npc && typeof data.pp === 'number') { const pp = ppHeld(recs[d], c, data.pp, now, !!sg); if (pp > 0) { out.pp = pp; out.s3 = sign(ppText(uid, c, now, d, pp)); } }
@@ -283,7 +283,7 @@ async function siege(uid, data) {
     if (regionClosed(rs, myReg)) return { ok: false, why: !rs.exists || rs.get('mode') === 'coming_soon' ? 'coming_soon' : 'maintenance' };
     if (fadeOff(foe, holdFoe, Date.now())) return { ok: false, why: 'fade' };
     await eligibility(tx, who, { linked: false });
-    const mine = record(me), them = record(foe), now = Date.now(), w = warOf(mine, uid, them, d, now);
+    const mine = record(me), them = record(foe), now = Date.now(), w = warOf(mine, uid, them, d, now, { foe: fadeStageOf(foe, holdFoe, now) });
     if (!who.registered && !them.wars?.[uid]) refuse('registration_required', 'A Registered Nation is required for offensive wars against players.');
     if (!w || w.surr || w.g !== 'c' || w.offA) return { ok: false, why: 'war' };
     if (shielded(them, now)) return { ok: false, why: 'grace' };
@@ -320,6 +320,9 @@ const lndLastSave = s => { const ts = s.get('ts'); return ts && typeof ts.toMill
 const holdOf = h => (h && h.exists ? num(h.get('u')) : 0);
 function fadeOf(snap, hold, now) { return snap && snap.exists ? fadeClock(record(snap), lndLastSave(snap), holdOf(hold), now) : null; }
 function fadeOff(snap, hold, now) { const c = fadeOf(snap, hold, now); return !!c && !c.held && c.d >= FADE.neglect && now < c.dz; }
+/* the stage a nation has faded to, for the wait on a peace offer it leaves unanswered (functions/war-rules.js
+   peaceWaitMs). The nation asking counts as active: it is playing this very moment. */
+function fadeStageOf(snap, hold, now) { return fadeStage(fadeOf(snap, hold, now), now); }
 async function lndPair(uid, d) {
   const [me, foe, ban, modMe, modFoe] = await db.getAll(db.doc('nations/' + uid), db.doc('nations/' + d), db.doc('bans/' + uid), db.doc('mod/' + uid), db.doc('mod/' + d));
   if (ban.exists) return { why: 'banned' };
@@ -338,9 +341,10 @@ async function landing(uid, data) {
     throw new HttpsError('invalid-argument', 'A landing needs a nation, a hex and a time.');
   const P = await lndPair(uid, d);
   if (P.why) return { ok: false, why: P.why };
-  if (fadeOff(P.foe, await db.doc('fadeHold/' + d).get(), Date.now())) return { ok: false, why: 'fade' };
+  const holdFoe = await db.doc('fadeHold/' + d).get();
+  if (fadeOff(P.foe, holdFoe, Date.now())) return { ok: false, why: 'fade' };
   await db.runTransaction(tx => eligibility(tx, who, { linked: false }));
-  const mine = record(P.me), them = record(P.foe), now = Date.now(), w = warOf(mine, uid, them, d, now);
+  const mine = record(P.me), them = record(P.foe), now = Date.now(), w = warOf(mine, uid, them, d, now, { foe: fadeStageOf(P.foe, holdFoe, now) });
   if (!who.registered && !them.wars?.[uid]) refuse('registration_required', 'A Registered Nation is required for offensive wars against players.');
   if (!w || w.surr || w.g !== 'c' || w.offA) return { ok: false, why: 'war' };
   if (shielded(them, now)) return { ok: false, why: 'grace' };
