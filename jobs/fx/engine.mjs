@@ -128,11 +128,16 @@ export function tradeOf(recs, npcIds) {
   return out;
 }
 /* a peace offer the other side leaves unanswered this long takes effect on its own (the game's PEACE_AUTO_MS) */
-export const PEACE_AUTO_MS = 30 * 3600000;
+export const PEACE_AUTO_MS = 24 * 3600000;
+/* and less when the side that owes the answer has stopped playing, by the fade stage it has reached (dormant decay;
+   the game's PEACE_WAIT_H and functions/war-rules.js hold the same figures) */
+export const PEACE_WAIT_H = { active: 24, quiet: 16, neglect: 8, unrest: 1, dormant: 0 };
+export function peaceWaitMs(stage) { const h = PEACE_WAIT_H[stage]; return (typeof h === 'number' ? h : PEACE_WAIT_H.active) * 3600000; }
 /* direct wars: declared by either side and not yet ended by both (a computer-run nation's peace is its
-   opponent's), nor by one side's offer left unanswered for PEACE_AUTO_MS, as the game's pairWar() has it.
+   opponent's), nor by one side's offer left unanswered for its wait, as the game's pairWar() has it.
+   stageOf(id): the fade stage of a nation, for that wait; without it every nation counts as active.
    Returns id → number of wars. */
-export function warsOf(recs, npcIds, now = Date.now()) {
+export function warsOf(recs, npcIds, now = Date.now(), stageOf) {
   const out = new Map(), pairs = new Set();
   const add = id => out.set(id, (out.get(id) || 0) + 1);
   for (const [a, A] of recs) {
@@ -144,7 +149,8 @@ export function warsOf(recs, npcIds, now = Date.now()) {
       let pA = num(isObj(A.peace) ? A.peace[b] : 0, 0), pB = nb ? pA : num(isObj(B.peace) ? B.peace[a] : 0, 0);
       if (pA > decl && pB > decl) continue;
       const off = pA > decl ? pA : pB > decl ? pB : 0;
-      if (off && now >= off + PEACE_AUTO_MS) continue;
+      /* the wait is the stage of the side that owes the answer: the other one offered */
+      if (off && now >= off + peaceWaitMs(stageOf && stageOf(pA > decl ? b : a))) continue;
       add(a); add(b);
     }
   }

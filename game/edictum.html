@@ -24482,8 +24482,13 @@ function hpop(h){const top=h[0],last=h.pop();if(h.length){h[0]=last;let i=0;for(
 const NPC_SET=new Set(NPC_NATIONS.map(n=>n.id));
 const NPC_BY_ID=Object.fromEntries(NPC_NATIONS.map(n=>[n.id,n]));
 /* TRUCE_MS: after peace, neither side may declare war again for 72 hours; PEACE_AUTO_MS: a peace offer the other
-   side leaves unanswered for 30 hours takes effect on its own (jobs/fx/engine.mjs PEACE_AUTO_MS matches) */
-const READY_BASE=6,MAX_READY=11,TRUCE_MS=72*3600000,PEACE_AUTO_MS=30*3600000,TERR_DEF=[1,1,1,1.25,1.6],AGENT_MS=30*60000,ALLY_MIN=65;
+   side leaves unanswered for 24 hours takes effect on its own (jobs/fx/engine.mjs PEACE_AUTO_MS matches) */
+const READY_BASE=6,MAX_READY=11,TRUCE_MS=72*3600000,PEACE_AUTO_MS=24*3600000,TERR_DEF=[1,1,1,1.25,1.6],AGENT_MS=30*60000,ALLY_MIN=65;
+/* Peace with a nation that has stopped playing (1 December 2026): the side that owes the answer is given less time the
+   further it has faded, in hours by its stage (the dormant section's fadeStage), because there is nobody there to
+   answer. PEACE_AUTO_MS is the wait for a nation still being played; functions/war-rules.js PEACE_WAIT_H matches. */
+const PEACE_WAIT_H={active:24,quiet:16,neglect:8,unrest:1,dormant:0};
+function peaceWaitMs(stage){const h=PEACE_WAIT_H[stage];return (typeof h==='number'?h:PEACE_WAIT_H.active)*3600000;}
 /* War, round two (21 Nov 2026; "war, round two" near the end of the script holds the rest):
    SIEGE_MS a siege stands this long before the final assault on a capital, which may come until SIEGE_MAX; CAP_DEF the
    capital's last defenders; SURR_TRUCE the truce after a surrender, TRIB_MS/TRIB_SHARE the tribute it pays (a share of
@@ -25067,16 +25072,18 @@ function pairWar(a,b){
   /* a war ends when either side's capital falls (war, round three: before, the conqueror stayed at war with a nation off
      the map, paying its upkeep and growing weary, until that nation's player founded it again) */
   {const F=(!na&&wrFellOf(a,A))||(!nb&&wrFellOf(b,B));if(F&&F.ft>decl)return {war:false,peaceAt:F.ft,truceUntil:F.ft,fell:F.d};}
-  /* an offer the other side leaves unanswered for PEACE_AUTO_MS takes effect on its own (only one side has offered
-     here, and a computer nation's peace is its opponent's, so this is always a player's offer to a player);
-     auto names the side whose offer it was, ends when it takes effect */
-  const now=Date.now(),off=pA>decl?pA:pB>decl?pB:0,ends=off?off+PEACE_AUTO_MS:0;
-  if(off&&now>=ends)return {war:false,peaceAt:ends,truceUntil:ends+TRUCE_MS,auto:pA>decl?a:b};
+  /* an offer the other side leaves unanswered takes effect on its own (only one side has offered here, and a computer
+     nation's peace is its opponent's, so this is always a player's offer to a player); auto names the side whose offer
+     it was, wait how long the other side has to answer, ends when it takes effect. The wait is the fade stage of the
+     side that owes the answer: the other one offered (peaceWaitMs) */
+  const now=Date.now(),off=pA>decl?pA:pB>decl?pB:0;
+  const wait=off?peaceWaitMs(fadeStage(pA>decl?B:A,now)):0,ends=off?off+wait:0;
+  if(off&&now>=ends)return {war:false,peaceAt:ends,truceUntil:ends+TRUCE_MS,auto:pA>decl?a:b,wait};
   const aFirst=dA&&(!dB||dA<=dB),by=aFirst?!!(nb&&A.wars[b].by):!!(na&&B.wars[a].by);
   /* g: the aim the declaring side chose (war, round two: 'b' border, 'c' conquest, 'r' raid; a war from before them, or
      one a computer nation declared, counts as conquest) */
   const gw=aFirst?A.wars[b]:B.wars[a],g=gw&&!gw.by&&WAR_GOALS[gw.g]?gw.g:'c';
-  return {war:true,since:decl,agg:aFirst?(by?b:a):(by?a:b),offA:pA>decl||(na&&now-decl>=npcPeaceWait(a)),offB:pB>decl||(nb&&now-decl>=npcPeaceWait(b)),ends,g};
+  return {war:true,since:decl,agg:aFirst?(by?b:a):(by?a:b),offA:pA>decl||(na&&now-decl>=npcPeaceWait(a)),offB:pB>decl||(nb&&now-decl>=npcPeaceWait(b)),ends,wait,g};
 }
 function atWar(a,b){
   if(a===b||sameAlliance(a,b))return null;
@@ -25088,8 +25095,8 @@ function atWar(a,b){
 function warWith(id){
   if(!S.nation)return {war:false};
   const me=myId(),w=atWar(me,id);
-  if(w)return w.direct?{war:true,direct:true,since:w.since,byMe:w.agg===me,iOffered:w.offA,theyOffered:w.offB,ends:w.ends,g:w.g||'c'}:{war:true,direct:false,since:w.since,defending:w.defending,attacker:w.attacker,g:'c'};
-  const d=pairWar(me,id);return {war:false,truceUntil:d.truceUntil,peaceAt:d.peaceAt,auto:d.auto,surr:d.surr};
+  if(w)return w.direct?{war:true,direct:true,since:w.since,byMe:w.agg===me,iOffered:w.offA,theyOffered:w.offB,ends:w.ends,wait:w.wait,g:w.g||'c'}:{war:true,direct:false,since:w.since,defending:w.defending,attacker:w.attacker,g:'c'};
+  const d=pairWar(me,id);return {war:false,truceUntil:d.truceUntil,peaceAt:d.peaceAt,auto:d.auto,wait:d.wait,surr:d.surr};
 }
 function enemies(){const out=[];if(!S.nation)return out;for(const x of allNations()){if(!x.me&&warWith(x.id).war)out.push(x);}return out;}
 function nameOf(id){if(isOffice(id))return OFFICES[id].name;const x=findNation(id)||(typeof XN!=='undefined'&&XN.get(id));return x?x.n.name:'a former nation';}
@@ -28835,10 +28842,12 @@ function notifItems(now){
   const TGO={aljoin:'diplomacy',alleave:'diplomacy',alremove:'diplomacy',tradeno:'trade',reply:'diplomacy',war:'map',peace:'map',conq:'map',trade:'trade',tradeend:'trade',aladmit:'diplomacy',caught:'diplomacy',cede:'map',hand:'map',shared:'issues',incident:'explore'};
   for(const x of allNations()){if(x.npc||x.me)continue;for(const l of x.n.log||[])if(l.a===me&&THEY[l.k]&&l.t>=(n.founded||0))ev.push({t:l.t,k:l.k,txt:THEY[l.k](x,l),go:TGO[l.k],dl:dlHexOf(l,x)});
     /* a peace that came by itself: an offer left unanswered for PEACE_AUTO_MS (pairWar); nobody logs it, so it is told here */
-    if((n.wars&&n.wars[x.id])||(x.n.wars&&x.n.wars[me])){const d=pairWar(me,x.id),hrsW=ms=>ms/3600000+' hours',cool=` Neither of you may declare war again for ${hrsW(TRUCE_MS)}.`;
+    if((n.wars&&n.wars[x.id])||(x.n.wars&&x.n.wars[me])){const d=pairWar(me,x.id),hrsW=ms=>ms/3600000===1?'an hour':ms/3600000+' hours',cool=` Neither of you may declare war again for ${hrsW(TRUCE_MS)}.`;
+      /* the wait was the stage the answering side had faded to, so it is told as it stood (pairWar: wait) */
+      const inW=d.wait?` within ${hrsW(d.wait)}`:'';
       if(!d.war&&d.auto&&d.peaceAt<=now&&now-d.peaceAt<14*DAY&&d.peaceAt>=(n.founded||0))ev.push({t:d.peaceAt,k:'peace',go:'map',txt:d.auto===me
-        ?`${x.n.name} did not answer your peace offer within ${hrsW(PEACE_AUTO_MS)}, so the peace took effect.${cool}`
-        :`You did not answer ${x.n.name}’s peace offer within ${hrsW(PEACE_AUTO_MS)}, so the peace took effect${(x.n.pterm||{})[me]==='return'?' and its troops withdrew from your land':''}.${cool}`});}}
+        ?`${x.n.name} did not answer your peace offer${inW}, so the peace took effect.${cool}`
+        :`You did not answer ${x.n.name}’s peace offer${inW}, so the peace took effect${(x.n.pterm||{})[me]==='return'?' and its troops withdrew from your land':''}.${cool}`});}}
   ev.push(...allianceEvents(n,me));
   ev.push(...runHooks(NOTIF_SOURCES,n,now));
   for(const c of n.cities||[])for(const b of c.b)if(b.d<=now&&now-b.d<14*DAY&&BUILDINGS[b.k])ev.push({t:b.d,k:'build',txt:`${BUILDINGS[b.k].w?'The ':''}${BUILDINGS[b.k].n} in ${cityLabel(n,c)} is complete.`,go:'cities',dl:'bld:'+c.id+':'+b.k});
@@ -31581,7 +31590,7 @@ function helpBody(n){
       <h3 class="help-h3">Alliance wars</h3>
       <p>Attack a member of an alliance and its allies are at war with you too. When someone attacks your ally, you are at war with the attacker. Allied troops join each other’s attacks and defences, at half strength and less with distance.</p>
       <h3 class="help-h3">Making peace</h3>
-      <p>Offer peace on current lines, where everyone keeps what they hold, or withdraw from the land you took. While your offer stands your army holds its fire, so offering peace stops your own attacks; you can take the offer back. The war ends when both sides have offered, or ${hrs(PEACE_AUTO_MS)} after an offer the other side has not answered: silence counts as yes. A computer nation makes peace at once unless you hold its land, and after a day or two of fighting it offers peace on current lines itself.</p>
+      <p>Offer peace on current lines, where everyone keeps what they hold, or withdraw from the land you took. While your offer stands your army holds its fire, so offering peace stops your own attacks; you can take the offer back. The war ends when both sides have offered, or ${hrs(PEACE_AUTO_MS)} after an offer the other side has not answered: silence counts as yes. A nation that has stopped playing is given less, because there is nobody there to answer: ${hrs(peaceWaitMs('quiet'))} once it has gone quiet, ${hrs(peaceWaitMs('neglect'))} once it is neglected, ${hrs(peaceWaitMs('unrest'))} once its cities are in unrest, and none at all once it is dormant. A computer nation makes peace at once unless you hold its land, and after a day or two of fighting it offers peace on current lines itself.</p>
       <p>Once peace is made, however it came, a truce of ${hrs(TRUCE_MS)} stops either side declaring war again, and a computer nation will not join your alliance for three days.</p>
       <h3 class="help-h3">When computer nations attack</h3>
       <p>Every ${hrs(WAR_SLOT)}, a hawkish computer nation that shares a border with you may declare war if it dislikes you: low goodwill, very different values, or you hold its land. None will in your first ${NPC_GRACE/DAY} days, or within ${NPC_COOL/DAY} days of making peace with you. At war, it may seize a border hex every ${hrs(WAR_SLOT)}.</p>${G(go('diplomacy','Open diplomacy'))}`,
@@ -121128,6 +121137,9 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.WFZ=()=>({W
      'revolt', asked by the first game in the region to see one is due); the capital never does.
    - Dormant (100 days, 30 for a nation played on fewer than 3 days): as before, it leaves the map; what is left of its
      cities stays behind as settlements (fc 'sleep').
+   At every stage a peace offer it leaves unanswered takes effect sooner than the 24 hours a nation still being played
+   is given: 16 hours quiet, 8 neglected, 1 in unrest, none dormant (PEACE_WAIT_H and peaceWaitMs, read by pairWar for
+   the side that owes the answer; functions/war-rules.js and jobs/fx/engine.mjs hold the same figures).
    A founder who comes back before 100 days keeps whatever has not lapsed (fadeBack, on the first save): the lapsed
    claims and conquests and the cities that broke away leave the record, the people who went with them are counted
    out, and the "While you were away" page says what happened. For FADE.reclaim days its own lapsed hexes that are still

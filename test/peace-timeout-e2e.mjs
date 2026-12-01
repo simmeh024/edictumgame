@@ -1,5 +1,7 @@
 // Peace offers between two players (emulators): the offer, saved for real, shows both sides when it takes effect by
-// itself; 30 hours on, unanswered, the war is over for both, the bell says why, and a 72-hour truce stops war again.
+// itself; 24 hours on, unanswered, the war is over for both, the bell says why, and a 72-hour truce stops war again.
+// Both nations are being played here, so both have the full 24 hours; the shorter waits a nation that has stopped
+// playing is given are in test/peace-timeout.test.mjs.
 // The clock is moved forward in the page by backdating the two records there (nothing of that is saved).
 import { check, finish, until, player, open, found, register, nationDoc, errors, clearEmulators, OUT } from './lib.mjs';
 await clearEmulators();
@@ -34,25 +36,25 @@ const at = (p, ago) => p.evaluate(([ua, ub, ago, H]) => {
   const box = G.HID().warControls(x).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), { pin, ev } = G.NEWS.bell();
   const hm = t => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
   G.S.nation = keepN; G.S.world = Object.assign(G.S.world, keepW);
-  return { box, pin: pin.map(x => x.txt), ev: ev.map(x => x.txt), truceAt: hm(offer + 102 * H), endsAt: hm(offer + 30 * H) };
+  return { box, pin: pin.map(x => x.txt), ev: ev.map(x => x.txt), truceAt: hm(offer + 96 * H), endsAt: hm(offer + 24 * H) };
 }, [ua, ub, ago, H]);
 
-/* 29 hours on: the offer still stands */
-let s29 = await at(B, 29);
-check('29 hours on, still at war, and it takes effect within the hour', /At war since/.test(s29.box) && s29.box.includes(`takes effect by itself at ${s29.endsAt}`), s29.box);
-/* 31 hours on, nobody has answered */
-const sb = await at(B, 31), sa = await at(A, 31);
-check('31 hours on, for B the war is over and a truce holds until 72 hours after the peace', !/At war/.test(sb.box) && sb.box.includes(`A truce holds until ${sb.truceAt}`), sb.box + ' / ' + sb.truceAt);
+/* 23 hours on: the offer still stands */
+let s29 = await at(B, 23);
+check('23 hours on, still at war, and it takes effect within the hour', /At war since/.test(s29.box) && s29.box.includes(`takes effect by itself at ${s29.endsAt}`), s29.box);
+/* 25 hours on, nobody has answered */
+const sb = await at(B, 25), sa = await at(A, 25);
+check('25 hours on, for B the war is over and a truce holds until 72 hours after the peace', !/At war/.test(sb.box) && sb.box.includes(`A truce holds until ${sb.truceAt}`), sb.box + ' / ' + sb.truceAt);
 check('and for A too', !/At war/.test(sa.box) && sa.box.includes(`A truce holds until ${sa.truceAt}`), sa.box);
 const evB = sb.ev.find(t => /did not answer/.test(t)) || '';
-check('B’s bell says the unanswered offer took effect, and for how long war is off', evB === 'You did not answer Halcyra’s peace offer within 30 hours, so the peace took effect. Neither of you may declare war again for 72 hours.', evB);
+check('B’s bell says the unanswered offer took effect, and for how long war is off', evB === 'You did not answer Halcyra’s peace offer within 24 hours, so the peace took effect. Neither of you may declare war again for 72 hours.', evB);
 const evA = sa.ev.find(t => /did not answer/.test(t)) || '';
-check('A’s bell says the same from its side', evA === 'Durnholt did not answer your peace offer within 30 hours, so the peace took effect. Neither of you may declare war again for 72 hours.', evA);
+check('A’s bell says the same from its side', evA === 'Durnholt did not answer your peace offer within 24 hours, so the peace took effect. Neither of you may declare war again for 72 hours.', evA);
 check('no pin for an offer that has already taken effect', !sb.pin.some(t => /offered peace/.test(t)), sb.pin.join(' | '));
-/* the truce: 30 + 72 hours after the offer it ends */
-const s101 = await at(B, 101), s103 = await at(B, 103);
-check('101 hours on, the truce still holds', /A truce holds until/.test(s101.box), s101.box);
-check('103 hours on, it is over', !/truce|At war/i.test(s103.box), s103.box);
+/* the truce: 24 + 72 hours after the offer it ends */
+const s101 = await at(B, 95), s103 = await at(B, 97);
+check('95 hours on, the truce still holds', /A truce holds until/.test(s101.box), s101.box);
+check('97 hours on, it is over', !/truce|At war/i.test(s103.box), s103.box);
 check('the pages are put back as they were', await B.evaluate(id => !!G.S.world[id] && G.S.nation.founded > Date.now() - 3600000, ua));
 
 await B.screenshot({ path: OUT + '/peace-timeout-b.png' }).catch(() => {});
