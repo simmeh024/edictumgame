@@ -154,17 +154,37 @@ export function warsOf(recs, npcIds, now = Date.now()) {
 /* Successful counterfeit operations use the game's deterministic roll. Only one verification hold
    applies per currency; additional attackers can neither deepen it nor make it permanent. Read the
    regional operations directly, so a target need not log in for the daily rating to reflect it. */
-export function counterfeitsOf(recs, now, region) {
+export function counterfeitsOf(recs, now, region) { return covertHits(recs, now, region, 'c'); }
+/* a ratings downgrade (covert kind r, 1 December 2026): the target's credit rating a notch lower for the day */
+export function downgradesOf(recs, now, region) { return covertHits(recs, now, region, 'r'); }
+function covertHits(recs, now, region, kind) {
   const out = new Map();
   for (const [by, n] of recs) for (const o of Array.isArray(n.cov) ? n.cov.slice(0, 20) : []) {
     const target = isObj(o) && recs.get(o.tg);
-    if (!target || o.k !== 'c' || by === o.tg || o.rg !== region || typeof o.id !== 'string' || !/^[a-z0-9]{1,16}$/.test(o.id)
+    if (!target || o.k !== kind || by === o.tg || o.rg !== region || typeof o.id !== 'string' || !/^[a-z0-9]{1,16}$/.test(o.id)
       || !Number.isFinite(o.t) || o.t > now || now - o.t >= DAY || o.t <= num(target.founded, 0) || o.t < num(target.mvAt, 0)
       || o.t < num(n.mvAt, 0) || !Number.isFinite(o.p) || o.p < 0.1 || o.p > 0.9) continue;
     let a = (hash('cov|' + o.id + '|' + o.t + '|' + o.tg + '|' + o.k) + 0x6D2B79F5) | 0;
     let r = Math.imul(a ^ a >>> 15, 1 | a); r = r + Math.imul(r ^ r >>> 7, 61 | r) ^ r;
     if (((r ^ r >>> 14) >>> 0) / 4294967296 >= o.p) continue;
     out.set(o.tg, Math.max(out.get(o.tg) || 0, o.t + DAY));
+  }
+  return out;
+}
+
+/* currency unions (1 December 2026): an issuer lends its currency (cuo {member: t}), a member adopts it (cuu {a, t});
+   the union stands while both records say so. The issuer gains UN_BONUS prestige for each member (at most UN_TOP); a
+   member whose issuer withdrew (cuw {member: t}, the issuer's record) loses UN_SHOCK for UN_SHOCK_MS, one that left by
+   itself (cul {a, t}) UN_LEAVE for UN_LEAVE_MS. Returns Map(id -> {unb, uns}). */
+export const UN_BONUS = 2, UN_TOP = 6, UN_SHOCK = 15, UN_LEAVE = 8, UN_SHOCK_MS = 7 * DAY, UN_LEAVE_MS = 3 * DAY;
+export function unionsOf(recs, now) {
+  const out = new Map(), at = id => { if (!out.has(id)) out.set(id, { unb: 0, uns: 0 }); return out.get(id); };
+  const fin = v => Number.isFinite(v) && v <= now;
+  for (const [id, n] of recs) {
+    const u = isObj(n.cuu) ? n.cuu : null, A = u && typeof u.a === 'string' ? recs.get(u.a) : null;
+    if (A && isObj(A.cuo) && fin(A.cuo[id]) && fin(u.t) && u.t >= A.cuo[id] && u.a !== id) { const x = at(u.a); x.unb = Math.min(UN_TOP, x.unb + UN_BONUS); }
+    if (isObj(n.cuw)) for (const m of Object.keys(n.cuw).slice(0, 12)) { const t = n.cuw[m]; if (fin(t) && now - t < UN_SHOCK_MS && recs.has(m)) at(m).uns = Math.max(at(m).uns, UN_SHOCK); }
+    if (isObj(n.cul) && fin(n.cul.t) && now - n.cul.t < UN_LEAVE_MS) at(id).uns = Math.max(at(id).uns, UN_LEAVE);
   }
   return out;
 }
@@ -275,11 +295,12 @@ export function indicators(id, rec, now, ctx) {
   return {
     npc, gpc, out, pop, prosper, gOut: clamp(num(gOut, 0), -50, 50), gPc: clamp(num(gPc, 0), -50, 50), span, outVol: clamp(num(outVol, 0), 0, 100),
     approval: govApproval(s), law: lawOf(s), safety: s.safety, corrupt: s.corrupt, sci: s.sci, edu: s.edu, econ: s.econ, div: clamp(div, 0, 1),
-    infl: inflOf(s, p), debt, credit: creditOf(debt, s), unemp: unempOf(s, p),
+    infl: inflOf(s, p), debt, credit: ctx.downgrade > now ? CREDIT[Math.min(CREDIT.length - 1, CREDIT.indexOf(creditOf(debt, s)) + 1)] : creditOf(debt, s), unemp: unempOf(s, p),
     cbi: !!p.centralBankIndependence, pbank: !!p.peoplesBank, oilFund: !!p.oilFund, tariffs: !!p.importTariffs,
     bank, holo, counterfeit: ctx.counterfeit > now ? (p.counterIntel ? 4 : 8) * forgeryMult({ bank, holo, ug: bankUg }) * (1 - rs.cf) : 0, rsDev: rs.fx,
     wars: clamp(num(ctx.wars, 0), 0, 20), partners: tr.partners.size, volume: clamp(tr.volume, 0, 10000),
-    days: npc ? Infinity : Math.max(0, (now - num(rec.founded, now)) / DAY)
+    days: npc ? Infinity : Math.max(0, (now - num(rec.founded, now)) / DAY),
+    unb: clamp(num(ctx.unb, 0), 0, UN_TOP), uns: clamp(num(ctx.uns, 0), 0, UN_SHOCK)
   };
 }
 
@@ -379,7 +400,7 @@ export function stepNation(id, prev, I, day) {
   const f = valuationFactors(I), Sraw = strengthOf(f);
   let S, P, vv, n, hv, hp, crisis = false;
   const volSd = prev && prev.n >= 7 ? Math.sqrt(prev.vv) : null, g = prestigeFactors(I, volSd);
-  const cap = I.npc ? 100 : prestigeCap(I.days), T = Math.min(prestigeRaw(g), cap);
+  const cap = I.npc ? 100 : prestigeCap(I.days), T = clamp(Math.min(prestigeRaw(g) + (I.unb || 0), cap) - (I.uns || 0), 0, 100);
   if (!prev) {
     S = Sraw; P = T; vv = 0; n = 1; hv = []; hp = [];
   } else {

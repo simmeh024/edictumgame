@@ -37,6 +37,10 @@ export const alSeats = pop => AL_SEAT_POP.filter(p => (Number(pop) || 0) >= p - 
    week (the seat stays with the alliance they were in first), or leaves the one that changed. A type changes at most
    once a week, by the members' vote over two days (at once in an alliance of one player). */
 export const AL_CLASH = 7 * 86400000, AL_VOTE = 2 * 86400000, AL_TYPE_WAIT = 7 * 86400000;
+/* a customs union (1 December 2026): the levels, in percent, a trade bloc's common tariff may be set at (ctl on the
+   alliance doc; a bloc that set its tariff before levels existed counts as 20). Members' imports from outsiders pay
+   it, and deals between a member and an outsider flow half of it less. */
+export const AL_CT_LEVELS = [10, 20, 30];
 /* renown each type earns its own way: its kind of shared activity counts this many times over in the daily tally */
 export const AL_XP_TY = { def: { battle: 2, call: 2 }, trade: { deal: 2 }, culture: { gift: 2 }, research: { active: 2 } };
 /* a research accord's joint studies: paid from the treasury, one at a time, for AL_STUDY_DAYS (two more for each

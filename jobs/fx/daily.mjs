@@ -22,7 +22,7 @@
 //
 // It speaks only the part of the Firestore API that the Admin SDK and the client SDK share (doc, collection,
 // where, get, batch, runTransaction), so the tests run it against the emulator with either.
-import { DAY, VERSION, indicators, stepRegion, seedState, tradeOf, warsOf, counterfeitsOf, TIERS } from './engine.mjs';
+import { DAY, VERSION, indicators, stepRegion, seedState, tradeOf, warsOf, counterfeitsOf, downgradesOf, unionsOf, TIERS } from './engine.mjs';
 import { loadWorld } from './world.mjs';
 import { inflateRawSync } from 'node:zlib';
 /* nations/ keeps the record in j (text, v 1) or deflated in z (bytes, v 2): functions/nationtext.js */
@@ -146,12 +146,13 @@ export async function runRegion(db, region, { now, day, world, mod, runId }) {
   const prevKept = Object.fromEntries(Object.entries(prevState).filter(([id]) => kept(id)));
   const npcIds = new Set(region.npcs.map(x => x.id)), trade = tradeOf(recs, npcIds), wars = warsOf(recs, npcIds, now);
   const forged = counterfeitsOf(new Map([...region.npcs.map(x => [x.id, x]), ...recs]), now, region.id);
+  const cut = downgradesOf(new Map([...region.npcs.map(x => [x.id, x]), ...recs]), now, region.id), uni = unionsOf(recs, now);
   const nations = [];
-  for (const x of region.npcs) nations.push({ id: x.id, I: indicators(x.id, x, now, { npc: true, npcPop: world.npcPop, npcEpoch: world.npcEpoch, trade: trade.get(x.id), wars: wars.get(x.id), counterfeit: forged.get(x.id) }) });
+  for (const x of region.npcs) nations.push({ id: x.id, I: indicators(x.id, x, now, { npc: true, npcPop: world.npcPop, npcEpoch: world.npcEpoch, trade: trade.get(x.id), wars: wars.get(x.id), counterfeit: forged.get(x.id), downgrade: cut.get(x.id) }) });
   const falls = await fallsOf(db, region.id);
   for (const [id, rec] of recs) {
     const ft = fellAt(falls, id, rec), at = ft && ft < now ? ft : now;
-    nations.push({ id, I: indicators(id, at < now ? atFall(rec, ft) : rec, at, { trade: trade.get(id), wars: wars.get(id), counterfeit: forged.get(id) }) });
+    nations.push({ id, I: indicators(id, at < now ? atFall(rec, ft) : rec, at, { trade: trade.get(id), wars: wars.get(id), counterfeit: forged.get(id), downgrade: cut.get(id), ...(uni.get(id) || {}) }) });
   }
   const prior = Object.assign(await seeded(db, [...recs.keys()].filter(id => !prevKept[id]), day, since), prevKept);
   const { state, pub, events } = stepRegion(nations, prior, day);

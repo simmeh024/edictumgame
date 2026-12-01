@@ -1166,5 +1166,13 @@
   "functions": false,
   "fx": false,
   "group": 10
+ },
+ {
+  "suite": "sanctions",
+  "name": "Economic sanctions: the Sanctions tab, embargoes, export bans, the peace pledge",
+  "script": "test:sanctions",
+  "functions": false,
+  "fx": false,
+  "group": 11
  }
 ]

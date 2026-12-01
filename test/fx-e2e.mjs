@@ -82,7 +82,7 @@ check('and by name', names.join('|') === names.slice().sort().join('|'));
 await A.click('[data-act="cu-range"][data-v="all"]'); await sleep(300);
 await until(async () => !!(await A.$('.cu-chart.rate path.cu-line')));
 check('the rate history is charted from the days that exist', !!(await A.$('.cu-chart.rate path.cu-line')) && /4 days/.test(await text(A, '.cu-chart-sum')), await text(A, '.cu-hist'));
-const box = await A.$('.cu-chart'); const bb = await box.boundingBox();
+const box = await A.$('.cu-chart'); await box.scrollIntoViewIfNeeded(); await sleep(100); const bb = await box.boundingBox();
 await A.mouse.move(bb.x + bb.width * 0.5, bb.y + bb.height * 0.5); await sleep(100);
 check('with a tip on hover', /=/.test(await text(A, '.cu-tip')));
 await A.click('[data-act="cu-mode"][data-v="pres"]'); await sleep(300);

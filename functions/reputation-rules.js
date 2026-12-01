@@ -8,13 +8,13 @@ export const DAY = 86400000;
 /* what counts: the last 30 days, gifts the last 14; a treaty is kept once in force 14 days; a nation is new for 7 */
 export const REP_WIN = 30 * DAY, REP_GIFT_WIN = 14 * DAY, REP_KEEP_AGE = 14 * DAY, REP_NEW = 7 * DAY;
 /* the labels, first that fits wins */
-export const REP_KEYS = ['oath', 'war', 'peace', 'ally', 'keeper', 'generous', 'connected', 'new', 'iso', 'steady'];
-export const REP_NAME = { oath: 'Oathbreaker', war: 'Warmonger', peace: 'Peacemaker', ally: 'Steadfast Ally', keeper: 'Treaty Keeper',
+export const REP_KEYS = ['oath', 'sanc', 'war', 'peace', 'ally', 'keeper', 'generous', 'connected', 'new', 'iso', 'steady'];
+export const REP_NAME = { oath: 'Oathbreaker', sanc: 'Sanctions Breaker', war: 'Warmonger', peace: 'Peacemaker', ally: 'Steadfast Ally', keeper: 'Treaty Keeper',
   generous: 'Generous', connected: 'Well Connected', new: 'Untested', iso: 'Isolationist', steady: 'Steady' };
 /* how much more (or less) affinity a computer nation asks of each before it signs a treaty (an Oathbreaker signs
    nothing at all for 30 days, as before; an Isolationist pays nothing for keeping to itself, so a first treaty is
    never dearer than it was) */
-export const REP_NEED = { oath: 0, war: 10, peace: -5, ally: -5, keeper: -5, generous: -5, connected: -5, new: 0, iso: 0, steady: 0 };
+export const REP_NEED = { oath: 0, sanc: 10, war: 10, peace: -5, ally: -5, keeper: -5, generous: -5, connected: -5, new: 0, iso: 0, steady: 0 };
 
 const num = v => Number(v) || 0;
 const list = v => (Array.isArray(v) ? v : []);
@@ -35,10 +35,13 @@ export function repFacts(rec, treaties, id, now) {
   const calls = list(rec.cta).filter(c => c && inWin(c.t, REP_WIN)).length;
   const ems = rec.ems && typeof rec.ems === 'object' && !Array.isArray(rec.ems) ? rec.ems : {};
   const missions = Object.values(ems).filter(m => m && typeof m === 'object' && num(m.l) >= 1).length;
-  return { broke, kept, live: live.length, wars, peace, gifts, given, pledges, calls, missions, age: fd ? Math.max(0, now - fd) : 0 };
+  /* named a sanctions breaker (1 December 2026): the nation's own record keeps each Assembly sanction it traded through */
+  const sbreak = list(rec.sxb).filter(b => b && typeof b === 'object' && inWin(b.t, REP_WIN)).length;
+  return { broke, kept, live: live.length, wars, peace, gifts, given, pledges, calls, missions, sbreak, age: fd ? Math.max(0, now - fd) : 0 };
 }
 export function repKey(f) {
   if (f.broke) return 'oath';
+  if (f.sbreak) return 'sanc';
   if (f.wars >= 3 || (f.wars >= 2 && !f.peace)) return 'war';
   if (f.peace >= 2 && !f.wars) return 'peace';
   if (f.calls >= 2) return 'ally';

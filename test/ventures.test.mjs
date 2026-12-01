@@ -98,7 +98,7 @@ test('the Diplomacy page has a Ventures tab with its own pane, shown by the tab 
   assert.match(html, /\.dp\[data-tab="ventures"\]>#dp-p-ventures/);
   assert.match(html, /pane\('ventures',safe\(\(\)=>jvTab\(now\)\)\)/);
   /* the trade between two nations flows more with a road or railway between them */
-  assert.match(html, /\*jvFlow\(d\.a,d\.b,T\),qa=/);
+  assert.match(html, /\*jvFlow\(d\.a,d\.b,T\)[^;]*,qa=/);
   /* the venture's payments live in the shared half, where the server reads them */
   const shim = fs.readFileSync(new URL('../src/shim.js', import.meta.url), 'utf8');
   assert.doesNotMatch(shim, /'jvp'/);

@@ -9,7 +9,7 @@ import { RS_AL_PROJ, RS_AL_SCALE, rsAlNeed, rsAlCost } from './research-rules.js
 import DATA from './civic-data.json' with { type: 'json' };
 import { FADE, fadeClock } from './fade-rules.js';
 import { AL_TYPES, AL_ACCESS, AL_RES, AL_PROJECTS, AL_OFFICERS, AL_XP, AL_ALLY_MIN, AL_FOUND_POP, AL_REL_MAX, AL_REL_NOTICE, alLevel, alPlaces, alRelLive,
-  AL_TY_PJ, alSeats, AL_SEAT_POP, AL_CLASH, AL_VOTE, AL_TYPE_WAIT, AL_XP_TY, AL_STUDIES, AL_STUDY_DAYS } from './alliance-rules.js';
+  AL_TY_PJ, alSeats, AL_SEAT_POP, AL_CLASH, AL_VOTE, AL_TYPE_WAIT, AL_XP_TY, AL_STUDIES, AL_STUDY_DAYS, AL_CT_LEVELS } from './alliance-rules.js';
 
 /* Alliances, written only here (civic ops al*), so that an alliance outlives the nation that founded it.
      alliances/{aid}        {v, reg, name, tg?, mo, em, col, ac?, ar?, ty, acc, t, fd, ld, tyAt, mem, npc, iv, rq, xp, tt, tr, dn, pj, log}
@@ -31,7 +31,7 @@ import { AL_TYPES, AL_ACCESS, AL_RES, AL_PROJECTS, AL_OFFICERS, AL_XP, AL_ALLY_M
                             cl {uid: until} members whose seat of this type another alliance holds (the type changed
                             under them): each leaves one of the two by then, or leaves this one; tv a vote on a new type
                             {ty, t, end, by, y {uid: t}, n {uid: t}}; sd a research accord's study {k, t, end, by}; ct a
-                            trade bloc's common tariff (true)
+                            trade bloc's common tariff (true), ctl its level in percent (AL_CT_LEVELS; none: 20)
      allyOf/{id}            {v: 2, reg, t, s {ty: aid}, w {ty: [aid]}, a, npc?}: the alliances a nation (or a computer
                             nation) belongs to, one of each type (s, its seats; the referee counts the defence pact's
                             members as allies in war), those waiting for a seat it already holds (w), and the one whose
@@ -271,6 +271,11 @@ async function alEdit(db, who, d) {
     if (d.ct !== undefined) {
       if (seatTy(A.ty) !== 'trade') refuse('al_not_trade', 'Only a trade bloc sets a common tariff.');
       ch.ct = !!d.ct;
+    }
+    if (d.ctl !== undefined) {
+      if (seatTy(A.ty) !== 'trade') refuse('al_not_trade', 'Only a trade bloc sets a common tariff.');
+      if (!AL_CT_LEVELS.includes(d.ctl)) throw new HttpsError('invalid-argument', 'Choose a level for the common tariff.');
+      ch.ctl = d.ctl; if (d.ct === undefined) ch.ct = true;
     }
     /* a new type: at once in an alliance of one player, otherwise put to the members' vote */
     let want = '';
