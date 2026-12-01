@@ -49,3 +49,14 @@ test('invalid or future event data cannot change the map',()=>{
   for(const bad of [{...p,map:99},{...p,t:Date.now()+60000},{...p,land:p.land.slice(1)},{...p,land:Array(120).fill(1)},{...p,targets:[{id:'bad/path',nm:'Bad'}]},{...p,targets:[p.targets[0],p.targets[0]]}])assert.equal(g.dhaluunRead(bad),null);
   g.MAP.T.fill(0);assert.throws(()=>g.dhaluunPlan(g.T),/fewer than 120/);
 });
+test('the Kesara cyberattack is recorded once as failed and exposed',()=>{
+  const g=game(),p={...g.dhaluunPlan(g.T),t:Date.now()-1000},cyber={v:1,t:Date.now()-100,tg:'kesara',tn:'Kesara'};
+  g.eventState.data=g.dhaluunRead({...p,cyber});
+  for(let i=0;i<2;i++){
+    const hits=g.cvIndex().all.filter(e=>e.op.id==='dhaluun-cyber-kesara-v1');
+    assert.equal(hits.length,1);assert.equal(hits[0].op.tg,'kesara');assert.equal(hits[0].op.k,'y');
+    assert.equal(hits[0].ok,false);assert.equal(hits[0].ex,true);
+  }
+  g.eventState.data=g.dhaluunRead({...p,cyber:{...cyber,t:Date.now()+60000}});
+  assert.equal(g.cvIndex().all.some(e=>e.op.k==='y'),false);
+});
