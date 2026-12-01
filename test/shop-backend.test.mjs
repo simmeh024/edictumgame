@@ -727,6 +727,9 @@ test('the African Kingdoms Pack: €2.99 and all fifteen of its pieces held, the
 
 test('the founders’ thank-you gift: a founder chooses one pack, once, while the offer runs; a pack owned or a non-founder is refused', async () => {
   const founder = async () => { const p = await player(), c = await call(p, { step: 'checkout', product: 'founder' }); await hook('transaction.completed', pay(c.txn)); return p; };
+  /* two days before the offer ends by the server's clock, whatever the day the test runs */
+  await config({ skew: FOUNDER_GIFT.until - 2 * DAY - Date.now() });
+  try {
   const other = await player();
   await rejects(call(other, { step: 'fgift', p: 'cbpack' }), 'fgift_founders');
   assert.equal((await db.doc('shopFGift/' + other.uid).get()).exists, false);
@@ -758,6 +761,7 @@ test('the founders’ thank-you gift: a founder chooses one pack, once, while th
   await hook('adjustment.created', { id: rid('adj'), action: 'refund', type: 'full', transaction_id: fx, status: 'approved', items: [] });
   const after = await until(async () => { const x = await shop(f.uid); return !x.owns?.founder && x; });
   assert.ok(after && !after.owns.sailpack, 'the pack left with the package'); assert.equal(after.fg, 'sailpack', 'the choice is still on record');
+  } finally { await config(); }
   /* after the offer ends, by the server's clock */
   const late = await founder();
   await config({ skew: FOUNDER_GIFT.until + H - Date.now() });
