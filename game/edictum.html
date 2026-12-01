@@ -28446,7 +28446,7 @@ function dmThreads(now){
   for(const y of allNations()){if(y.npc||y.me)continue;here.add(y.id);for(const m of y.n.dm||[])if(m.w===me&&!m.i)add(y.id,{from:y.id,t:m.t,x:m.x,sub:m.sub,img:m.img,mine:false});}
   ltStart();
   const cut=x.cut||{};
-  for(const l of LT.list){if(bl.has(l.by))continue;if(!here.has(l.by)){if(l.g||!(S.isOwner||isStaff(l.by)))continue;xnLoad(l.by);}const peer=l.g?l.g.id:l.by;if(!l.g&&cut[peer]&&l.t<cut[peer])continue;
+  for(const l of LT.list){if(bl.has(l.by))continue;const npc=!l.g&&NPC_SET.has(l.by)&&!!findNation(l.by);if(!here.has(l.by)&&!npc){if(l.g||!(S.isOwner||isStaff(l.by)))continue;xnLoad(l.by);}const peer=l.g?l.g.id:l.by;if(!l.g&&cut[peer]&&l.t<cut[peer])continue;
     if(l.g&&!LT.groups[peer])LT.groups[peer]={m:l.g.m,nm:l.g.nm||''};
     add(peer,{from:l.by,t:l.t,x:l.x,sub:l.sub,img:l.img,mine:false,id:l.id,k:l.k,r:l.r,a:l.a});}
   for(const [peer,a] of Object.entries(LT.older))for(const l of a){const mine=l.by===me;add(peer,{from:l.by,t:l.t,x:l.x,sub:l.sub,img:l.img,mine,id:l.id,k:l.k,r:l.r,a:l.a});}
