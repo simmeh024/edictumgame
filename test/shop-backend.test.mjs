@@ -725,7 +725,9 @@ test('the African Kingdoms Pack: €2.99 and all fifteen of its pieces held, the
   await rejects(call(p, { step: 'checkout', product: 'afripack' }), 'owned');
 });
 
-test('the founders’ thank-you gift: a founder chooses one pack, once, while the offer runs; a pack owned or a non-founder is refused', async () => {
+test('the founders’ thank-you gift: a founder chooses one pack, once, while the offer runs; a pack owned or a non-founder is refused', async t => {
+  await config({ skew: FOUNDER_GIFT.until - H - Date.now() });
+  t.after(() => config());
   const founder = async () => { const p = await player(), c = await call(p, { step: 'checkout', product: 'founder' }); await hook('transaction.completed', pay(c.txn)); return p; };
   const other = await player();
   await rejects(call(other, { step: 'fgift', p: 'cbpack' }), 'fgift_founders');
