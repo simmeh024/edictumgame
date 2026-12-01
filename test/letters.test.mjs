@@ -24,6 +24,14 @@ this.api={dmNorm,dmxClean,dmTrim,dmRich,dmPlain,DM_PEER_KEEP,DM_ALL_KEEP,DM_MAX,
 const { dmNorm, dmxClean, dmTrim, dmRich, dmPlain, DM_PEER_KEEP, DM_ALL_KEEP, DM_MAX, DM_CHARS } = ctx.api;
 const plain = o => JSON.parse(JSON.stringify(o));
 
+test('a delivered computer-nation letter appears in its thread and respects blocks',()=>{
+  const c=vm.createContext({Map,Set,Date,S:{uid:'reader',nation:{}},LT:{list:[{id:'letter',by:'npc-cloudspine-saaveri',t:100,x:'A letter'}],older:{},groups:{}},NPC_SET:new Set(['npc-cloudspine-saaveri']),DM_SOURCES:[],myId:()=> 'reader',dmx:n=>n.dmx||{},allNations:()=>[{id:'npc-cloudspine-saaveri',npc:true}],findNation:id=>id==='npc-cloudspine-saaveri'?{id,npc:true}:null,ltStart:()=>{},isOffice:()=>false,dmOff:()=>false,isStaff:()=>false,xnLoad:()=>{}});
+  vm.runInContext(fn('dmThreads'),c);
+  const messages=c.dmThreads(200).get('npc-cloudspine-saaveri');
+  assert.equal(messages.length,1);assert.equal(messages[0].x,'A letter');assert.equal(messages[0].mine,false);
+  c.S.nation.dmx={bl:['npc-cloudspine-saaveri']};assert.equal(c.dmThreads(200).size,0);
+});
+
 test('the own copy keeps a letter’s note, answer, attachment and group, and nothing else', () => {
   const m = dmNorm({ w: 'bob', t: 5, x: 'Hello', q: 1, k: 'protest', r: { t: 2, x: 'Your letter', m: 1, junk: 1 }, a: { k: 'deal', id: 'd1', html: '<b>' }, evil: 1 });
   assert.deepEqual(plain(m), { w: 'bob', t: 5, x: 'Hello', q: 1, k: 'protest', r: { t: 2, x: 'Your letter', m: 1 }, a: { k: 'deal', id: 'd1' } });
