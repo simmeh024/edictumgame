@@ -123543,11 +123543,11 @@ async function mkTick(){if(MK.busy||!S.nation||OBS||PV||tabPassive||S.mode!=='wo
   try{const offerId=e.role==='maker'?myId()+'_'+e.id:e.offer,s=await S.db.doc('nationMarket/'+offerId).get(),o=s.exists?s.data():null;
     if(o&&o.status==='open'&&o.expiresAt<=Date.now()){try{await mkAct({op:'marketExpire',offer:offerId});}catch(err){}return;}
     if(o&&o.status!=='open'){
-      let resource=e.resource,amount=e.amount;
-      if(o.status==='accepted'&&(e.role==='maker'&&o.owner===myId()||e.role==='taker'&&o.acceptedBy===myId()&&o.acceptedReservation===e.id)){resource=e.role==='maker'?o.wantResource:o.giveResource;amount=e.role==='maker'?o.wantAmount:o.giveAmount;}
+      let resource=e.resource,amount=e.amount;const won=o.status==='accepted'&&(e.role==='maker'&&o.owner===myId()||e.role==='taker'&&o.acceptedBy===myId()&&o.acceptedReservation===e.id);
+      if(won){resource=e.role==='maker'?o.wantResource:o.giveResource;amount=e.role==='maker'?o.wantAmount:o.giveAmount;}
       if(!RES.includes(resource)||!Number.isInteger(amount)||amount<1||amount>300)return;
       const st=stockNow(S.nation);if(num0(st[resource])+amount>stockCap(S.nation)+1e-6){MK.msg=`Make room for ${amount} ${resName(resource)} in your stockpile to complete a market exchange.`;return;}
-      const n=clone(S.nation);n._mkDone={id:e.id,resource,amount};commit(n);MK.msg='Market exchange settled.';return;
+      const n=clone(S.nation);n._mkDone={id:e.id,resource,amount};commit(n);MK.msg=won?'Market exchange completed.':'Your reserved resources were returned.';toast(MK.msg);return;
     }
     if(o&&e.role==='maker')return;
     try{await mkAct(e.role==='maker'?{op:'marketPost',id:e.id}:{op:'marketAccept',id:e.id,offer:offerId});}
