@@ -130,6 +130,8 @@ try {
   check('the Build tab groups the plans: ready, short, coming later, built already', await page.locator('#cat-ready').count() + await page.locator('#cat-cost').count() >= 1 && await page.locator('details#cat-later').count() === 1 && await page.locator('details#cat-have').count() === 1);
   check('coming later and built already start folded', await page.evaluate(() => !document.querySelector('#cat-later').open && !document.querySelector('#cat-have').open));
   check('what is built here is filed under built already', await page.locator('#cat-have [data-act="ct-build"][data-k="farm"]').count() === 1 && /Built here/.test(await txt('#cat-have #bk-farm')));
+  const missingEffects = await page.evaluate(() => { const B = window.__game.CP2().BUILDINGS; return [...document.querySelectorAll('#cat-later li.opt, #cat-have li.opt')].filter(li => li.querySelector('.opt-d')?.textContent !== B[li.id.slice(3)].d).map(li => li.id); });
+  check('locked and built plans show each building’s effect', missingEffects.length === 0 && /economy/i.test(await txt('#cat-have #bk-market .opt-d')), missingEffects.join(', '));
   const locked = await page.evaluate(() => [...document.querySelectorAll('#cat-later li.opt')].map(li => li.querySelector('.opt-why').textContent));
   check('locked buildings say what unlocks them', locked.length > 3 && locked.every(t => t.length > 5), JSON.stringify(locked.slice(0, 4)));
   check('the cards carry an icon and their kind', await page.locator('#cat-ready ~ .opts .opt .b-ic, #cat-cost ~ .opts .opt .b-ic').count() > 0);
