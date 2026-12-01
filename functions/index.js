@@ -299,7 +299,7 @@ async function siege(uid, data) {
     }
     /* the capital's name: the city the government last moved to, while its record still names the old one */
     const cn = str((moved && moved.nn) || them.capital);
-    const id = `${uid}_${d}_${now}`, doc = { reg: myReg, a: uid, d, c, t: now, st: 'on', an: str(mine.name), dn: str(them.name), df, cn, ed: siegeDefence(them, c) };
+    const id = `${uid}_${d}_${now}`, doc = { reg: myReg, a: uid, d, c, t: now, st: 'on', an: str(mine.name), dn: str(them.name), df, cn, ed: siegeDefence(them, c, now) };
     tx.set(db.doc('sieges/' + id), doc);
     return { ok: true, t: now, id, doc, _word: { to: d, by: doc.an, nation: doc.dn, capital: doc.cn, at: siegeReady(doc) } };
   });

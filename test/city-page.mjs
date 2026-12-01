@@ -208,7 +208,19 @@ try {
   await edit((n, now) => { n.stock = {food:500, timber:500, iron:500, oil:500, goods:500}; n.stockAt = now; n._stockSet = true; });
   await page.click('#city-c2 [data-act="cx-protect"][data-k="cyberDef"]');
   await page.click('#city-c2 [data-act="cx-protect"][data-k="econDef"]');
-  check('buying both defences saves one level in the city', await page.evaluate(() => { const c = window.__game.S.nation.cities.find(c => c.id === 'c2'); return c.cyberDef === 1 && c.econDef === 1; }));
+  check('both level 1 upgrades take one hour and do not grant the level early', await page.evaluate(() => { const c = window.__game.S.nation.cities.find(c => c.id === 'c2'); return !c.cyberDef && !c.econDef && ['cyberDefWork','econDefWork'].every(k => c[k].l === 1 && c[k].d - c[k].s === 3600000); }));
+  check('both upgrades show a countdown', await page.locator('#city-c2 [data-live="build"]').count() >= 2);
+  await edit((n, now) => { const c = n.cities.find(c => c.id === 'c2'); for (const k of ['cyberDefWork','econDefWork']) { c[k].d = now - 1; c[k].s = c[k].d - 3600000; } });
+  check('both completed levels are saved', await page.evaluate(() => { const c = window.__game.S.nation.cities.find(c => c.id === 'c2'); return c.cyberDef === 1 && c.econDef === 1; }));
+  await page.click('#city-c2 [data-act="cx-protect"][data-k="cyberDef"]');
+  await page.click('#city-c2 [data-act="cx-protect"][data-k="econDef"]');
+  check('level 2 takes two hours while level 1 stays active', await page.evaluate(() => { const c = window.__game.S.nation.cities.find(c => c.id === 'c2'); return c.cyberDef === 1 && c.econDef === 1 && ['cyberDefWork','econDefWork'].every(k => c[k].l === 2 && c[k].d - c[k].s === 7200000); }));
+  await edit((n, now) => { const c = n.cities.find(c => c.id === 'c2'); for (const k of ['cyberDefWork','econDefWork']) { c[k].d = now - 1; c[k].s = c[k].d - 7200000; } });
+  await page.click('#city-c2 [data-act="cx-protect"][data-k="cyberDef"]');
+  await page.click('#city-c2 [data-act="cx-protect"][data-k="econDef"]');
+  check('level 3 takes four hours while level 2 stays active', await page.evaluate(() => { const c = window.__game.S.nation.cities.find(c => c.id === 'c2'); return c.cyberDef === 2 && c.econDef === 2 && ['cyberDefWork','econDefWork'].every(k => c[k].l === 3 && c[k].d - c[k].s === 14400000); }));
+  await edit((n, now) => { const c = n.cities.find(c => c.id === 'c2'); for (const k of ['cyberDefWork','econDefWork']) { c[k].d = now - 1; c[k].s = c[k].d - 14400000; } });
+  check('completed level 3 is saved and no further upgrade is offered', await page.evaluate(() => { const c = window.__game.S.nation.cities.find(c => c.id === 'c2'); return c.cyberDef === 3 && c.econDef === 3 && !c.cyberDefWork && !c.econDefWork; }) && await page.locator('#city-c2 [data-act="cx-protect"]').count() === 0);
   await page.screenshot({ path: path.join(OUT, 'city-page-defence.png'), fullPage: true });
 
   /* the phone: the pager, a swipe, no sideways scroll, the compact stockpile */

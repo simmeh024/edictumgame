@@ -4,9 +4,11 @@ import { rsWar } from './research-rules.js';
    match the game's. */
 export const SIEGE_MS = 24 * 3600000, SIEGE_MAX = 72 * 3600000, PEACE_AUTO_MS = 30 * 3600000;
 /* Economic defence is fixed when a siege begins, so later upgrades cannot move its deadline. */
-export function siegeDefence(n, cell) {
+export function siegeDefence(n, cell, now = Date.now()) {
   const c = Array.isArray(n?.cities) ? n.cities.find(x => x && x.c === cell) : null;
-  return Number.isInteger(c?.econDef) ? Math.max(0, Math.min(3, c.econDef)) : 0;
+  const level = Number.isInteger(c?.econDef) ? Math.max(0, Math.min(3, c.econDef)) : 0;
+  const w = c?.econDefWork, durations = [0, 3600000, 7200000, 14400000];
+  return w && Number.isInteger(w.l) && w.l === level + 1 && w.l <= 3 && Number.isFinite(w.s) && Number.isFinite(w.d) && w.d - w.s === durations[w.l] && w.d <= now ? w.l : level;
 }
 export function siegeReady(s) {
   const level = Number.isInteger(s?.ed) ? Math.max(0, Math.min(3, s.ed)) : 0;
