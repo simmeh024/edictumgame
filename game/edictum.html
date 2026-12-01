@@ -65882,6 +65882,7 @@ function tick(){
   if(S.nation.xuw&&S.nation.xuw.d<=now){commit(clone(S.nation));render();return;}
   const pc=pendingCompletions(S.nation,now);
   if(pc.length){const names=pc.map(({c,b})=>BUILDINGS[b.k].n+' in '+cityLabel(S.nation,c));commit(clone(S.nation));render();toast('Completed: '+list(names)+'.');return;}
+  if(cxProtectDue(S.nation,now)){commit(clone(S.nation));render();return;}
   if(typeof bqDue==='function'&&bqDue(S.nation,now)){commit(clone(S.nation));render();return;}
   if(S.view==='cities'){
     const st=stockNow(S.nation,now);
@@ -85138,7 +85139,11 @@ function cxMyLook(v){if(!v||typeof v!=='object'||Array.isArray(v))return null;co
 function cxCityExtras(c,at){
   const o={};if(!c||typeof c!=='object')return o;
   const m=c.my;if(m&&typeof m==='object'&&typeof m.nm==='string'&&Object.hasOwn(CX_TRAITS,m.tr)&&Number.isFinite(m.t)){o.my={nm:c3CleanName(m.nm,40),tr:m.tr,t:m.t};const l=cxMyLook(m.l);if(l)o.my.l=l;}
-  for(const k of ['cyberDef','econDef'])if(Number.isInteger(c[k])&&c[k]>0)o[k]=Math.min(c[k],3);
+  for(const k of ['cyberDef','econDef']){
+    if(Number.isInteger(c[k])&&c[k]>0)o[k]=Math.min(c[k],3);
+    const w=c[k+'Work'],lv=o[k]||0,durations=[0,3600000,7200000,14400000];
+    if(w&&Number.isInteger(w.l)&&w.l===lv+1&&w.l<=3&&Number.isFinite(w.s)&&Number.isFinite(w.d)&&w.d-w.s===durations[w.l])o[k+'Work']={l:w.l,s:w.s,d:w.d};
+  }
   if(Number.isInteger(c.wl)&&c.wl>0)o.wl=clamp(c.wl,0,3);
   const u=c.wu,wl=o.wl||0;if(u&&typeof u==='object'&&u.l===wl+1&&u.l<=3&&Number.isFinite(u.s)&&Number.isFinite(u.d)&&u.d>u.s&&u.d-u.s<=3*DAY){o.wu={l:u.l,s:u.s,d:u.d};const p=paidClean(u.p,cxWallList(u.l));if(p)o.wu.p=p;if(u.q===1)o.wu.q=1;}
   /* wq: wall levels waiting in the construction queue after wu, kept or folded as a building's uq */
@@ -85216,6 +85221,7 @@ COMMIT_HOOKS.push((n,old,now)=>{
      achievement for it may already have been written into n by the time this runs */
   const out=[],hadGold=cityGoldKept(old);let newGold=false;let qd=0,qat=0;
   for(const c of n.cities||[]){
+    for(const k of ['cyberDef','econDef']){const w=cxCityExtras(c,true)[k+'Work'];if(w&&w.d<=now){c[k]=w.l;delete c[k+'Work'];out.push(`${CX_PROTECTION[k].name} in ${cityLabel(n,c)} reaches level ${w.l}.`);}}
     /* every block finished since the last save, the construction queue's too (uq): written in, the one under way next as
        uu, the rest still waiting; one ordered through the queue (q) is counted done */
     for(const b of c.b||[]){const e=cxBldExtras(b,true),all=(e.uu?[e.uu]:[]).concat(e.uq||[]),fin=all.filter(q=>q.d<=now);if(!fin.length)continue;
@@ -85274,22 +85280,24 @@ function cxUpCancel(cid,k){
 }
 /* City defence investments are paid once and protect the city while it is held. */
 const CX_PROTECTION={cyberDef:{name:'Cyber Defence',cost:{iron:10,goods:25,oil:5}},econDef:{name:'Economic Defence',cost:{food:25,timber:15,goods:15}}};
-function cxProtectLevel(rec,k){return cxCityExtras(rec)[k]||0;}
+const CX_PROTECT_HOURS=[0,1,2,4];
+function cxProtectLevel(rec,k,now){const e=cxCityExtras(rec,true),w=e[k+'Work'];return w&&w.d<=(now??Date.now())?w.l:e[k]||0;}
+function cxProtectDue(n,now){return (n.cities||[]).some(c=>{const e=cxCityExtras(c,true);return ['cyberDef','econDef'].some(k=>e[k+'Work']&&e[k+'Work'].d<=now);});}
 function cxCyberCut(level){return 25-5*Math.max(0,Math.min(3,level||0));}
 function cxRaidLoot(loot,level){const k=1-0.15*Math.max(0,Math.min(3,level||0));return Object.fromEntries(Object.entries(loot).map(([r,v])=>[r,Math.round(v*k)]));}
 function cxProtectCost(k,level){const b=CX_PROTECTION[k].cost;return Object.fromEntries(Object.entries(b).map(([r,v])=>[r,v*level]));}
 function cxProtect(cid,k){
   if(!CX_PROTECTION[k])return;const ct=cxHeld(cid);if(!ct)return;
-  const now=Date.now(),lv=cxProtectLevel(ct.rec,k);if(lv>=3)return;
+  const now=Date.now(),e=cxCityExtras(ct.rec,true),work=e[k+'Work'],lv=cxProtectLevel(ct.rec,k,now);if(lv>=3||work&&work.d>now)return;
   const st=stockNow(S.nation,now),cost=cxProtectCost(k,lv+1),miss=lacking(cost,st);
   if(miss.length){S.cityMsg='You need '+list(miss)+' more.';render();return;}
   const n=ensureCities(clone(S.nation)),c=n.cities.find(x=>x.id===cid);if(!c)return;
-  cxPay(n,st,cost,now);c[k]=lv+1;commit(n);S.cityMsg='';render();toast(`${CX_PROTECTION[k].name} in ${ct.nm} reaches level ${lv+1}.`);
+  cxPay(n,st,cost,now);if(lv)c[k]=lv;else delete c[k];c[k+'Work']={l:lv+1,s:now,d:now+CX_PROTECT_HOURS[lv+1]*3600000};commit(n);S.cityMsg='';render();toast(`${CX_PROTECTION[k].name} in ${ct.nm} begins level ${lv+1}: ready in ${CX_PROTECT_HOURS[lv+1]} ${CX_PROTECT_HOURS[lv+1]===1?'hour':'hours'}.`);
 }
-function cxProtectCard(ct,k,st,ok){
-  const lv=cxProtectLevel(ct.rec,k),cost=lv<3?cxProtectCost(k,lv+1):null,miss=cost?lacking(cost,st):[];
+function cxProtectCard(ct,k,st,ok,now){
+  const e=cxCityExtras(ct.rec,true),w=e[k+'Work'],working=w&&w.d>now,lv=cxProtectLevel(ct.rec,k,now),cost=lv<3?cxProtectCost(k,lv+1):null,miss=cost?lacking(cost,st):[];
   const desc=k==='cyberDef'?'Each level reduces the effect of enemy military sabotage on this city by 20%.':'Each level reduces loot from raids on this city by 15%. In a capital, each level delays a new siege’s final assault by 3 hours.';
-  return `<section class="cx-sec"><h4 class="lbl-h">${CX_PROTECTION[k].name}</h4><p>Level ${lv} of 3. ${desc}</p>${ok&&cost?`<div class="row cx-wall-b"><button type="button" class="btn${miss.length?' ghost':''}" data-act="cx-protect" data-id="${esc(ct.id)}" data-k="${k}"${miss.length?' disabled':''}>${lv?'Raise to level '+(lv+1):'Establish'}</button><span class="hint">${esc(costText(cost))} · takes effect immediately</span>${miss.length?dlShortHTML(cost,st):''}</div>`:''}</section>`;
+  return `<section class="cx-sec"><h4 class="lbl-h">${CX_PROTECTION[k].name}</h4><p>Level ${lv} of 3. ${desc}</p>${working?`<p>Building level ${w.l}: <span data-live="build" data-d="${w.d}">${fmtDur(w.d-now)}</span> left.</p>`:ok&&cost?`<div class="row cx-wall-b"><button type="button" class="btn${miss.length?' ghost':''}" data-act="cx-protect" data-id="${esc(ct.id)}" data-k="${k}"${miss.length?' disabled':''}>${lv?'Raise to level '+(lv+1):'Establish'}</button><span class="hint">${esc(costText(cost))} · ${CX_PROTECT_HOURS[lv+1]} ${CX_PROTECT_HOURS[lv+1]===1?'hour':'hours'}</span>${miss.length?dlShortHTML(cost,st):''}</div>`:''}</section>`;
 }
 function cxWallQuote(n,ct,to){const W=CX_WALL[to],f=cabFx(n),c={};for(const r in W.cost)c[r]=Math.max(1,Math.round(W.cost[r]*f.cost));return {cost:bMaterialCost(c),hours:Math.round(W.h*f.build*cxBuildK(ct)*10)/10};}
 function cxWallProblem(n,ct,st,now){
@@ -86229,7 +86237,7 @@ function cxDefence(ct,T,n,st,now,ok){
   const tot=Math.round((cxDefTotal(ct,T)-1)*100);
   return `<section class="cx-sec cx-def"><div class="cx-def-g">${cxRings(lv,e.wu&&e.wu.d>now?e.wu.l:0)}<div class="cx-def-w"><h4 class="lbl-h">Walls</h4><p>${lv?`Level ${lv} of 3.`:'No walls yet.'} Each level makes the city 15% harder to take, and the hexes next to it 5%. Walls work for whoever holds the city.</p>${wall}</div></div></section>
   <section class="cx-sec"><h4 class="lbl-h">How hard ${esc(ct.nm)} is to take</h4><p class="cx-def-t"><b>${tot<0?'−':'+'}${Math.abs(tot)}%</b> in all, from the city and its works</p><ul class="cx-parts">${parts.map(t=>`<li><span>${esc(t)}</span></li>`).join('')}</ul><p class="hint">These multiply together. In a battle, the terrain, your laws, your army and your allies count on top.</p></section>
-  ${cxProtectCard(ct,'cyberDef',st,ok)}${cxProtectCard(ct,'econDef',st,ok)}
+  ${cxProtectCard(ct,'cyberDef',st,ok,now)}${cxProtectCard(ct,'econDef',st,ok,now)}
   ${cxRoads(ct,T,n,st,ok)}`;
 }
 function cxRoads(ct,T,n,st,ok){

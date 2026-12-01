@@ -25,3 +25,13 @@ test('sieges snapshot the capital level and client agrees with the referee', () 
   }
   assert.equal(siegeReady({t:123456,ed:2}), 123456 + SIEGE_MS + 6*3600000);
 });
+
+test('economic defence counts a timed level only after completion', () => {
+  const start = 1000000, hour = 3600000;
+  for (const [level, hours] of [[1,1], [2,2], [3,4]]) {
+    const city = {c:7, econDef:level-1, econDefWork:{l:level, s:start, d:start+hours*hour}};
+    assert.equal(siegeDefence({cities:[city]}, 7, city.econDefWork.d-1), level-1);
+    assert.equal(siegeDefence({cities:[city]}, 7, city.econDefWork.d), level);
+    assert.equal(siegeDefence({cities:[{...city, econDefWork:{...city.econDefWork,d:start+1}}]}, 7, start+hours*hour), level-1);
+  }
+});
