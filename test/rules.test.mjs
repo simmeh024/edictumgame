@@ -1237,6 +1237,19 @@ test('treaties are read by everyone and written only by the server', async () =>
   await assertFails(as('bob').doc('treaties/nap_alice_bob').delete());
 });
 
+test('nation market offers are public and only the referee writes offers and releases', async () => {
+  await env.withSecurityRulesDisabled(async ctx => {
+    await ctx.firestore().doc('nationMarket/alice_abc123').set({ owner: 'alice', region: 'meridian', status: 'open' });
+    await ctx.firestore().doc('marketReleases/alice_abc123').set({ owner: 'alice', generation: 1 });
+  });
+  await assertSucceeds(anon().doc('nationMarket/alice_abc123').get());
+  await assertSucceeds(as('bob').collection('nationMarket').where('region', '==', 'meridian').where('status', '==', 'open').get());
+  await assertFails(as('bob').doc('nationMarket/alice_abc123').update({ status: 'accepted', acceptedBy: 'bob' }));
+  await assertFails(as('alice').doc('nationMarket/alice_abc123').delete());
+  await assertFails(as('alice').doc('marketReleases/alice_abc123').get());
+  await assertFails(as('alice').doc('marketReleases/alice_new123').set({ owner: 'alice' }));
+});
+
 test('joint ventures are read by everyone and written only by the server', async () => {
   await env.withSecurityRulesDisabled(async ctx => {
     await ctx.firestore().doc('ventures/alice_abc123').set({ k: 'road', reg: 'meridian', p: ['alice', 'bob'], a: 'alice', b: 'bob', ca: 1, cb: 3, path: [1, 2, 3], st: 'offered', t: 1, x: 2 });

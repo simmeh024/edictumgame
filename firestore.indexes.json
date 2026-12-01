@@ -1,6 +1,14 @@
 {
   "indexes": [
     {
+      "collectionGroup": "nationMarket",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "region", "order": "ASCENDING" },
+        { "fieldPath": "status", "order": "ASCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "summaries",
       "queryScope": "COLLECTION",
       "fields": [
