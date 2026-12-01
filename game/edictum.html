@@ -9222,7 +9222,7 @@ span.nw-tag{cursor:default}
 .opts .opt-line:first-child{border-top:0}
 .opt-line.off{opacity:1}.opt-line.off .b-ic{filter:grayscale(.7);opacity:.75}
 .opt-ln{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;flex:1;min-width:200px}
-.opt-ln .opt-why,.opt-ln .nb-boost{flex-basis:100%;margin:0}
+.opt-ln .opt-d,.opt-ln .opt-why,.opt-ln .nb-boost{flex-basis:100%;margin:0}
 .opt-line .btn{margin:0;padding:6px 10px;align-self:center}
 .cat-none{margin-top:14px}
 .cx-cats{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:7px}
@@ -26797,7 +26797,7 @@ function catalog(ct,n,st){
     return `<li class="opt${p&&p.k!=='cost'?' off':''}" id="bk-${k}"><div class="opt-h">${bldIco(k)}<span class="opt-hn"><b>${esc(B.n)}</b>${bldTag(k)}</span><span class="opt-t">${qbMs(n,k)?esc(fmtDur(qbMs(n,k))):cxHours(n,ct,k)+' h'}</span></div>${bldTop(k,n)}<p class="opt-d">${esc(B.d)}</p>${(h=>h?`<p class="opt-d opt-gain">${h}</p>`:'')(bldGainHtml(ct,k,ct.tT,'In '+ct.nm))}${(q=>q?`<p class="opt-d xp-bnote">${esc(q)}</p>`:"")(xpBldNote(k))}${B.need&&!(p&&p.k==='need')?`<p class="opt-need">${esc(NEED_TXT[B.need])}</p>`:''}<div class="opt-c">${cost}</div>${uxBuildRequirements(ct,B,p||(full?{k:'room'}:null),k)}${p&&p.k!=='room'?`<p class="opt-why">${esc(p.t)}</p>`:''}<button class="btn${blocked?' ghost':''}" data-act="ct-build" data-id="${esc(ct.id)}" data-k="${k}"${blocked?' disabled':''}>${p&&p.k==='have'?(ct.done.includes(k)?'Built':'Planned'):p&&(p.k==='lock'||p.k==='lead')?'Locked':busy?'Add to queue':'Build now'}</button></li>`;
   };
   const line=([k,p])=>{const B=BUILDINGS[k],here=ct.done.includes(k)||ct.prog.some(b=>b.k===k),have=here||p&&p.k==='have';
-    return `<li class="opt opt-line${have?' opt-have':' off'}" id="bk-${k}">${bldIco(k,'b-ic-s')}<span class="opt-ln"><b>${esc(B.n)}</b>${bldTag(k)}<span class="opt-why">${esc(here?(ct.done.includes(k)?'Built here.':'Under way or queued here.'):p?p.t:'')}</span>${bldBoostHtml(k,n)}</span>${have?'':uxBuildRequirements(ct,B,p,k)}<button class="btn ghost small-btn" data-act="ct-build" data-id="${esc(ct.id)}" data-k="${k}" disabled>${have?(ct.done.includes(k)?'Built':'Planned'):p&&(p.k==='lock'||p.k==='lead')?'Locked':'Not here'}</button></li>`;};
+    return `<li class="opt opt-line${have?' opt-have':' off'}" id="bk-${k}">${bldIco(k,'b-ic-s')}<span class="opt-ln"><b>${esc(B.n)}</b>${bldTag(k)}<span class="opt-d">${esc(B.d)}</span><span class="opt-why">${esc(here?(ct.done.includes(k)?'Built here.':'Under way or queued here.'):p?p.t:'')}</span>${bldBoostHtml(k,n)}</span>${have?'':uxBuildRequirements(ct,B,p,k)}<button class="btn ghost small-btn" data-act="ct-build" data-id="${esc(ct.id)}" data-k="${k}" disabled>${have?(ct.done.includes(k)?'Built':'Planned'):p&&(p.k==='lock'||p.k==='lead')?'Locked':'Not here'}</button></li>`;};
   const sec=(id,t,L)=>L.length?`<h4 class="lbl-h cat-h cat-g" id="${id}">${t} <span class="cat-n">${L.length}</span></h4><ul class="opts">${L.map(card).join('')}</ul>`:'';
   const fold=(id,t,L,h)=>L.length?`<details class="cat-fold" id="${id}"><summary><span class="lbl-h">${t}</span><span class="cat-n">${L.length}</span>${h?`<span class="hint cat-fh">${h}</span>`:''}</summary><ul class="opts opts-l">${L.map(line).join('')}</ul></details>`:'';
   const room=!(full||qfull),ready=sec('cat-ready',room?'Ready to build':'Ready once there is room',S.cxAfford&&!room?[]:G.ready);
