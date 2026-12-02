@@ -4,7 +4,8 @@
 // removes it), blocks its nation (its lines hidden, and its letters stopped) or deletes it; staff remove any line;
 // Settings › Chat turns the chat off and puts the button beside the bell, floating (dragged to either side) or both; staff read every region's chat in the admin portal, write as the Edictum
 // team and silence a player (and lift it); the drawer's tabs (Region, World, Alliance, Happenings with Welcome), @mentions,
-// answers, reactions, the badges beside a name, docking beside the page, the tutorial's Say hi in the region chat, and
+// answers, reactions, the badges beside a name, words written in the nation's own script with a Translate button beside
+// them, docking beside the page, the tutorial's Say hi in the region chat, and
 // an admin's pictures (a small copy in the line, the picture over the page on a click), and an admin's system message
 // to every region at once (a notice in each region's chat, and on screen for a player not reading it).
 //   npm run test:region-chat
@@ -81,6 +82,36 @@ check('the card names the nation and its region, its page a click away', await u
   && await C.getAttribute(`#rgc-list button.rgc-nm[data-id="${uidB}"]`, 'aria-expanded') === 'true', await text(C, '#rgc-list .rgc-nc'));
 await C.keyboard.press('Escape');
 check('Escape closes the card, not the drawer, and the name keeps the focus', await until(async () => !(await C.$('#rgc-list .rgc-nc'))) && !!(await C.$('#rgc-dock:not([hidden])')) && await C.evaluate(() => !!document.activeElement?.matches('#rgc-list button.rgc-nm')));
+
+/* ── 2b. words in the nation's own script: [[ ]] round them, drawn with a Translate button beside them ── */
+await sleep(1700);
+await openChat(B);
+await B.fill('#rgc-x', 'The old greeting: fair winds');
+await B.evaluate(() => { const t = document.getElementById('rgc-x'); t.focus(); t.setSelectionRange(18, 28); });
+const scrb = '#rgc-foot .rgc-f .rgc-scrb';
+check('the writing box has a script button', !!(await B.$(scrb)) && /between \[\[ and \]\]/.test(await B.getAttribute(scrb, 'aria-label')));
+await B.click(scrb);
+check('it puts the chosen words between [[ and ]]', await B.inputValue('#rgc-x') === 'The old greeting: [[fair winds]]', await B.inputValue('#rgc-x'));
+await B.click(scrb);
+check('pressing it on them again takes the marks off', await B.inputValue('#rgc-x') === 'The old greeting: fair winds', await B.inputValue('#rgc-x'));
+await B.click(scrb);
+await B.press('#rgc-x', 'Enter');
+check('the line is kept and sent with the marks, so it reads plainly everywhere else',
+  await until(async () => (await lines()).some(l => l.x === 'The old greeting: [[fair winds]]')));
+const seal = '#rgc-list .rgc-l .rgc-x .scr-seal';
+check('the reader sees the words drawn in the writer\u2019s script, the plain words there for a screen reader',
+  await until(async () => !!(await C.$(seal + ' .scr-l svg.scr')) && await C.getAttribute(seal + ' .scr-l', 'aria-label') === 'fair winds'));
+check('the marks themselves are not shown in the line', !/\[\[|\]\]/.test(await C.$$eval('#rgc-list .rgc-l .rgc-x', l => l.map(e => e.textContent).join(' '))));
+check('a small Translate button stands beside them, the words put away', await text(C, seal + ' .scr-tr') === 'Translate'
+  && await C.$eval(seal + ' .scr-tr-x', e => e.hidden));
+await C.click(seal + ' .scr-tr');
+check('it shows the words, and offers to put them away again', await until(async () => await text(C, seal + ' .scr-tr') === 'Hide'
+  && await text(C, seal + ' .scr-tr-x') === 'fair winds' && await C.$eval(seal + ' .scr-tr-x', e => !e.hidden)));
+await C.click(seal + ' .scr-tr');
+check('pressing it again puts them away', await until(async () => await text(C, seal + ' .scr-tr') === 'Translate'
+  && await C.$eval(seal + ' .scr-tr-x', e => e.hidden)));
+check('the writer reads the line in its own script too', !!(await B.$(seal + ' .scr-l svg.scr')));
+await B.fill('#rgc-x', '');
 
 /* ── 3. pacing, repeats, runs ── */
 await sleep(1700);

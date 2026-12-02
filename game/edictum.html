@@ -11133,7 +11133,7 @@ button.rgc-pic:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .rgc-pbs{color:var(--ink-3)}
 .rgc-pbt.err{color:var(--down)}
 .rgc-picbar .rgc-hb{width:28px;height:28px}
-.rgc-f .rgc-picb{margin-bottom:3px}
+.rgc-f .rgc-picb,.rgc-f .rgc-scrb{margin-bottom:3px}
 .acx-x .rgc-pic{display:block;width:max-content;margin-top:4px}
 .acx-picbar{margin:4px 0 6px}
 .acx-fr .rgc-picb{margin-bottom:6px}
@@ -60775,7 +60775,7 @@ document.addEventListener('keydown',e=>{
    script is a skin over ordinary words. The record keeps and sends the words as they are typed; the script is only how
    some of them are drawn: under the Overview on the nation page (always), and where the nation turns it on, its name
    under the title, the motto on the arms' scroll and on the banknotes, a line under the signature of its letters, and
-   lines of a letter written between [[ and ]]. Every drawing carries the plain words for screen readers and as a
+   the words of a letter or of a chat line written between [[ and ]]. Every drawing carries the plain words for screen readers and as a
    tooltip, and a moderator reads the letter as it was written. n.scr {s seed, f family, w weight 1–3, sl slant in
    degrees, tm ends, ink, on [where]}; without it a nation has the script its seed gives it. Drawn as SVG paths, so
    nothing is downloaded. */
@@ -61284,13 +61284,16 @@ function scrCzBox(n){
   return `<div class="cu-st-open cz-st-top scr-cz-top"><button type="button" class="btn" data-scs="open">Design your script in the Script Studio</button>${s}<span class="hint">An alphabet of your own for your name, your motto and your letters: six families of signs, the pen, the ink, and where it is shown. Your words stay as you write them; only how they are drawn changes.</span></div>`;
 }
 
-/* ── lines of a letter in the script: [[words]] ──
-   The writer marks words with [[ and ]] (the formatting bar's button does it). The letter is kept and sent with those
-   marks, so it reads plainly anywhere else (the list of conversations, a moderator's report); in the letter itself
-   the words are drawn in the sender's script, with a Translate button beside them. */
+/* ── lines of a letter or of a chat line in the script: [[words]] ──
+   The writer marks words with [[ and ]] (the button beside the writing box does it). The words are kept and sent with
+   those marks, so they read plainly anywhere else (the list of conversations, a quoted answer, a moderator's report);
+   where they are read they are drawn in the writer's script, with a Translate button beside them. */
 const DM_SCR=/\[\[(?=\S)([^\n]*?\S)\]\]/g;
 let SCR_DM=null;const SCR_TR=new Set();
 function scrDmWith(id,f){let n=null;try{const x=dmFind(id);n=x&&!x.far?x.n:null;}catch(e){}const was=SCR_DM;SCR_DM=n;try{return f();}finally{SCR_DM=was;}}
+/* a line of a chat: the nation that wrote it, if this page holds it. A line from another region, a computer nation or
+   the Edictum team has no script, and its words read plainly. */
+function scrChatWith(id,f){let n=null;try{const x=id?findNation(id):null;n=x&&!x.npc?x.n:null;}catch(e){}const was=SCR_DM;SCR_DM=n;try{return f();}finally{SCR_DM=was;}}
 const scrUnesc=s=>String(s).replace(/&(lt|gt|quot|#39|amp);/g,(m,k)=>({lt:'<',gt:'>',quot:'"','#39':"'",amp:'&'}[k]));
 function scrSeal(te){
   const plain=scrUnesc(te),n=SCR_DM,art=n?scrLine(n,plain,{label:plain,notitle:1,cls:'scr-seal-l'}):'';if(!art)return te;const open=SCR_TR.has(plain);
@@ -61379,7 +61382,7 @@ function scsLeft(n,d){
   return `<div class="cst-ph">Where it shows</div><div class="scs-on">
     <p class="scs-al">${CZ_TICK||'✓'} Your nation page, under the Overview: always</p>
     ${Object.entries(SCR_ON).map(([k,l])=>`<label class="scs-ck"><input type="checkbox" data-scs-on="${k}"${d.on.includes(k)?' checked':''}> ${esc(l)}</label>`).join('')}
-    <p class="hint">Letters you write can also hold lines in your script: choose words and press the script button above the box, or put them between [[ and ]].</p>
+    <p class="hint">Letters and chat lines you write can also hold words in your script: choose them and press the script button beside the box, or put them between [[ and ]].</p>
     <p class="hint">Click a letter in the key to give it a sign from another family, or to draw it yourself.</p></div>
     <div class="cst-ph">Try a line</div><div class="cst-insp"><input class="input" id="scs-try" data-scs-in="try" maxlength="60" value="${esc(SCS.try)}" placeholder="Type anything" autocomplete="off"></div>`;
 }
@@ -95853,7 +95856,7 @@ function alNextLeader(A){const D=A.doc;return Object.entries(D.mem).filter(([id]
 function alChannelHTML(A){
   const C=AL.chat,me=myId(),mod=alCan(A,me,'o'),reg=civicRegistered(),U=AL_TY_UI[A.doc.ty]||AL_TY_UI.def,now=Date.now();
   const role=id=>{const r=alRoleOf(A,id);return r==='ld'||r==='o'?r:'';};
-  const msg=m=>{const r=role(m.a),notice=m.id==='dhaluun-customs-v1'&&m.a==='npc-cloudspine-dhaluun';return `<li class="al-msg${notice?' dh-warning':''}${m.a===me?' me':''}${r?' al-r-'+r:''}"><p class="al-msg-h">${notice?'<span class="dh-warning-label"><span aria-hidden="true">⚠</span> Imperial customs notice</span>':''}<b>${m.a===me?'You':nationLink(m.a,findNation(m.a)?findNation(m.a).n.name:m.nm,false)}</b>${chatDelegateBadge(m.a)}${r?`<span class="al-msg-r">${r==='ld'?alGlyph('leader'):''}${esc(r==='ld'?U.lead:U.off)}</span>`:''}<span class="hint">${esc(rel(m.t))}</span>${m.a===me||mod?`<button type="button" class="linkish small" data-act="dp-chat-del" data-id="${esc(m.id)}" aria-label="Delete this message">Delete</button>`:''}</p><p class="al-msg-x">${rgcText(m.x,m.mn).replace(/\n/g,'<br>')}</p><div class="al-react" role="group" aria-label="React to this message">${RGC_RX.slice(0,8).map(([k,e,l])=>{const count=Object.values(m.rv||{}).filter(v=>v===k).length,mine=m.rv&&m.rv[me]===k;return `<button type="button" data-act="dp-react" data-id="${esc(m.id)}" data-k="${k}" aria-label="${esc(l)}" title="${esc(l)}" aria-pressed="${!!mine}">${e}${count?' '+count:''}</button>`;}).join('')}</div></li>`;};
+  const msg=m=>{const r=role(m.a),notice=m.id==='dhaluun-customs-v1'&&m.a==='npc-cloudspine-dhaluun';return `<li class="al-msg${notice?' dh-warning':''}${m.a===me?' me':''}${r?' al-r-'+r:''}"><p class="al-msg-h">${notice?'<span class="dh-warning-label"><span aria-hidden="true">⚠</span> Imperial customs notice</span>':''}<b>${m.a===me?'You':nationLink(m.a,findNation(m.a)?findNation(m.a).n.name:m.nm,false)}</b>${chatDelegateBadge(m.a)}${r?`<span class="al-msg-r">${r==='ld'?alGlyph('leader'):''}${esc(r==='ld'?U.lead:U.off)}</span>`:''}<span class="hint">${esc(rel(m.t))}</span>${m.a===me||mod?`<button type="button" class="linkish small" data-act="dp-chat-del" data-id="${esc(m.id)}" aria-label="Delete this message">Delete</button>`:''}</p><p class="al-msg-x">${scrChatWith(m.a,()=>rgcText(m.x,m.mn)).replace(/\n/g,'<br>')}</p><div class="al-react" role="group" aria-label="React to this message">${RGC_RX.slice(0,8).map(([k,e,l])=>{const count=Object.values(m.rv||{}).filter(v=>v===k).length,mine=m.rv&&m.rv[me]===k;return `<button type="button" data-act="dp-react" data-id="${esc(m.id)}" data-k="${k}" aria-label="${esc(l)}" title="${esc(l)}" aria-pressed="${!!mine}">${e}${count?' '+count:''}</button>`;}).join('')}</div></li>`;};
   const ev=alEvents(A,alEvSince(C.list,now)).map(e=>({t:e.t,e}));
   const list=C.list.map(m=>({t:m.t,m})).concat(ev).sort((a,b)=>a.t-b.t).map(o=>o.m?msg(o.m):alEvLI(o.e)).join('');
   return `${alChanHead(A)}${A.doc.ty==='def'?alHornHTML(now,'ch'):''}<p class="hint">Only members of ${esc(A.name)} can read this channel. Its events stand between the messages.</p>${C.err?`<p class="err">${esc(C.err)}</p>`:''}
@@ -100982,14 +100985,14 @@ const RGA={reg:'amb',on:'',list:[],top:0,unsub:null,err:'',retry:0,fails:0,seen:
 const RGK={reg:'wac',on:'',list:[],top:0,unsub:null,err:'',retry:0,fails:0,seen:0,mark:0,markTop:0,looked:false,ready:false,pend:[],draft:'',re:null};
 const RGS=[RGW,RGF,RGA,RGK];
 RGW.tx=()=>({tab:'World',eye:'World chat',head:'Every region',the:'the world chat',The:'The world chat',lbl:'Write to every region',ph:'Write to every region…',
-  intro:'The nations of every region read this chat. Be kind. Type @ to mention a nation; a line’s menu answers it, reacts to it, reports it or blocks its nation.',
+  intro:'The nations of every region read this chat. Be kind. Type @ to mention a nation; a line’s menu answers it, reacts to it, reports it or blocks its nation. Words between [[ and ]] are written in your nation’s own script.',
   empty:'No lines yet. Say hello to every region.',sub:'The nations of every region, in one chat',subN:k=>`${k} regions talking today`});
 RGF.tx=()=>uiLang()==='fr'
   ?{tab:'Français',eye:'Discussion francophone',head:'En français',the:'the French chat',The:'The French chat',lbl:'Écrire dans la discussion francophone',ph:'Écrire en français…',
-    intro:'Les nations francophones de toutes les régions discutent ici. Écrivez en français et restez courtois. Tapez @ pour mentionner une nation ; le menu d’une ligne permet d’y répondre, d’y réagir, de la signaler ou de bloquer sa nation.',
+    intro:'Les nations francophones de toutes les régions discutent ici. Écrivez en français et restez courtois. Tapez @ pour mentionner une nation ; le menu d’une ligne permet d’y répondre, d’y réagir, de la signaler ou de bloquer sa nation. Les mots placés entre [[ et ]] s’écrivent dans l’écriture de votre nation.',
     empty:'Aucune ligne pour l’instant. Dites bonjour à toutes les régions.',sub:'Les nations de toutes les régions, en français',subN:k=>`${k} régions en discussion aujourd’hui`}
   :{tab:'Français',eye:'French chat',head:'En français',the:'the French chat',The:'The French chat',lbl:'Write to the French chat',ph:'Write in French…',
-    intro:'The nations that play in French talk here, from every region. Write in French, and be kind. Type @ to mention a nation; a line’s menu answers it, reacts to it, reports it or blocks its nation.',
+    intro:'The nations that play in French talk here, from every region. Write in French, and be kind. Type @ to mention a nation; a line’s menu answers it, reacts to it, reports it or blocks its nation. Words between [[ and ]] are written in your nation’s own script.',
     empty:'No lines yet. Say bonjour to every region.',sub:'The nations of every region, in French',subN:k=>`${k} regions talking today`};
 RGK.tx=()=>({tab:'Council',eye:'Council chat',head:'The World Assembly Council',the:'the Council chat',The:'The Council chat',lbl:'Write to the Council',ph:'Write to the Council…',
   intro:'Only the Delegates who hold a seat at the World Assembly Council, and the Edictum team, read this chat. Talk over the matters between the regions. Type @ to mention another Delegate; a line’s menu answers it or reacts to it.',
@@ -101150,8 +101153,17 @@ function rgcNameRe(){
   return RGC_NRE.re;
 }
 function rgcNames(x){const re=rgcNameRe();if(!re)return false;re.lastIndex=0;return re.test(x);}
-/* the words of a line: the nations it @mentions (mn) marked, and the player's own nation's name highlighted */
+/* the words of a line: words between [[ and ]] drawn in the writer's own script, as in a letter (scrSeal), with a
+   Translate button beside them; then the nations it @mentions (mn) marked and the player's own nation's name
+   highlighted. The line is kept and sent with the marks, so it reads plainly everywhere else. */
 function rgcText(x,mn){
+  const s=String(x);if(!s.includes('[['))return rgcWords(s,mn);
+  let out='',i=0;
+  for(const m of s.matchAll(DM_SCR)){out+=rgcWords(s.slice(i,m.index),mn)+scrSeal(esc(m[1]));i=m.index+m[0].length;}
+  return out+rgcWords(s.slice(i),mn);
+}
+/* a stretch of ordinary words between the lines in the script */
+function rgcWords(x,mn){
   const me=myId(),names=mn&&typeof mn==='object'?Object.entries(mn).filter(([,n])=>typeof n==='string'&&n).map(([u,n])=>({u,n})).sort((a,b)=>b.n.length-a.n.length):[];
   if(!names.length)return rgcHi(x);
   let re;try{re=new RegExp('@('+names.map(o=>o.n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?![\\p{L}\\p{N}])','giu');}catch(e){return rgcHi(x);}
@@ -101382,7 +101394,7 @@ function rgcPaint(){
     const hidTxt=hid?` <span class="rgc-hid">${hid} ${hid===1?'line from a nation you blocked is':'lines from nations you blocked are'} hidden.</span>`:'';
     h=tab==='ally'?`<li class="rgc-intro">Only the members of ${esc(A?A.name:'your alliance')} read this channel.${hidTxt}</li>`
       :W?`<li class="rgc-intro">${esc(W.tx().intro)}${hidTxt}</li>`
-      :`<li class="rgc-intro">Everyone in ${esc(rgcIn())} can read this chat. Be kind. Type @ to mention a nation; a line’s menu answers it, reacts to it, reports it or blocks its nation.${hidTxt}</li>`;
+      :`<li class="rgc-intro">Everyone in ${esc(rgcIn())} can read this chat. Be kind. Type @ to mention a nation; a line’s menu answers it, reacts to it, reports it or blocks its nation. Words between [[ and ]] are written in your nation’s own script.${hidTxt}</li>`;
     let prev=null,day='',fresh=false;
     for(const m of vis){
       const k=rgcDay(m.t);if(k!==day){day=k;h+=`<li class="rgc-day" role="separator"><span>${esc(rgcDayWords(m.t))}</span></li>`;prev=null;}
@@ -101410,6 +101422,19 @@ function rgcPaint(){
   if(RGC.menu){const b=list.querySelector('.rgc-menu button'),f=document.activeElement;if(b&&!(f&&f.closest&&f.closest('.rgc-menu')))b.focus({preventScroll:true});}
 }
 /* the writing box is drawn again only when what may be written changes, so a draft and the caret stay put */
+/* the writing box's script button: the chosen words (or the line being written) go into the nation's own script, or
+   come out of it again. The letters' formatting bar has the same button (DM_FMT, scrFmt). */
+const RGC_SCR_SVG='<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M6 3v18M6 7l7 4M6 12l7 4M18 4l3 3-3 3M17.5 14.5a2.6 2.6 0 1 0 .1 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const RGC_SCR_LBL='In your script: the chosen words, or the line, between [[ and ]]';
+function rgcScrBtn(to){return `<button type="button" class="rgc-hb rgc-scrb" data-rgc="scr" data-for="${to}" aria-label="${RGC_SCR_LBL}" title="${RGC_SCR_LBL}">${RGC_SCR_SVG}</button>`;}
+function rgcScrApply(ta){
+  const r=scrFmt(ta.value,ta.selectionStart,ta.selectionEnd);
+  if(!r){toast('Write the words first, then choose them and press the script button.');return;}
+  const [out,s0,s1]=r,max=ta.maxLength>0?ta.maxLength:RGC_TEXT;
+  if(out.length>max){toast(`A line holds ${fmt0(max)} characters.`);return;}
+  ta.value=out;ta.focus();try{ta.setSelectionRange(s0,s1);}catch(e){}
+  ta.dispatchEvent(new Event('input',{bubbles:true}));
+}
 function rgcFoot(){
   const f=RGC.dock&&RGC.dock.querySelector('#rgc-foot');if(!f)return;if(RGC.open)rgcViewportSoon();
   const tab=rgcTab();
@@ -101418,7 +101443,7 @@ function rgcFoot(){
   if(tab==='ally'){
     const A=rgcAllyOn(),reg=civicRegistered(),key='ally|'+(A?A.id:'')+'|'+reg;
     if(RGC.foot!==key){RGC.foot=key;
-      f.innerHTML=!A?'':reg?`<ul class="rgc-mn" id="rgc-amn" role="listbox" aria-label="Allies to mention" hidden></ul><form class="rgc-f" id="rgc-aform" novalidate><label class="sr" for="rgc-ax">Write to ${esc(A.name)}</label><textarea class="input" id="rgc-ax" rows="1" maxlength="1000" placeholder="Write to ${esc(A.name)}…" enterkeyhint="send" autocomplete="off" spellcheck="true" aria-autocomplete="list" aria-controls="rgc-amn" aria-expanded="false"></textarea><button class="btn" type="submit" id="rgc-asend">Send</button></form><p class="rgc-msg" id="rgc-amsg" role="status"></p>`
+      f.innerHTML=!A?'':reg?`<ul class="rgc-mn" id="rgc-amn" role="listbox" aria-label="Allies to mention" hidden></ul><form class="rgc-f" id="rgc-aform" novalidate><label class="sr" for="rgc-ax">Write to ${esc(A.name)}</label><textarea class="input" id="rgc-ax" rows="1" maxlength="1000" placeholder="Write to ${esc(A.name)}…" enterkeyhint="send" autocomplete="off" spellcheck="true" aria-autocomplete="list" aria-controls="rgc-amn" aria-expanded="false"></textarea>${rgcScrBtn('rgc-ax')}<button class="btn" type="submit" id="rgc-asend">Send</button></form><p class="rgc-msg" id="rgc-amsg" role="status"></p>`
         :'<p class="rgc-ro">Writing in the alliance channel needs a Registered Nation. Link a sign-in to join in.</p>';
       const ta=f.querySelector('#rgc-ax');if(ta){ta.value=RGC.adraft[A.id]||'';rgcGrow(ta);}}
     const m=f.querySelector('#rgc-amsg');if(m){m.textContent=RGC.amsg;m.classList.toggle('err',!!RGC.amsg);}
@@ -101431,7 +101456,7 @@ function rgcFoot(){
     RGC.foot=key;RGC.mn=null;
     if(!pk){RGC.pic=null;RGC.picErr='';}
     f.innerHTML=w?`<p class="rgc-ro">${esc(w.why)}</p>${w.link?'<div class="row"><button type="button" class="btn small" data-act="acct-open">Link a sign-in</button><button type="button" class="linkish small" data-act="account-compare">Compare account types</button></div>':''}`
-      :`<div class="rgc-rebar" id="rgc-rebar" hidden></div>${pk?'<div class="rgc-picbar" id="rgc-picbar" hidden></div>':''}<ul class="rgc-mn" id="rgc-mn" role="listbox" aria-label="Nations to mention" hidden></ul><form class="rgc-f" id="rgc-form" novalidate><label class="sr" for="rgc-x">${esc(lbl)}</label><textarea class="input" id="rgc-x" rows="1" maxlength="${RGC_TEXT}" placeholder="${esc(ph)}" enterkeyhint="send" autocomplete="off" spellcheck="true" aria-autocomplete="list" aria-controls="rgc-mn" aria-expanded="false"></textarea>${pk?rgcPicPicker('rgc'):''}<button class="btn" type="submit" id="rgc-send">Send</button></form><p class="rgc-msg" id="rgc-msg" role="status"></p>${gq?'<p class="rgc-gq" id="rgc-gq"></p>':''}`;
+      :`<div class="rgc-rebar" id="rgc-rebar" hidden></div>${pk?'<div class="rgc-picbar" id="rgc-picbar" hidden></div>':''}<ul class="rgc-mn" id="rgc-mn" role="listbox" aria-label="Nations to mention" hidden></ul><form class="rgc-f" id="rgc-form" novalidate><label class="sr" for="rgc-x">${esc(lbl)}</label><textarea class="input" id="rgc-x" rows="1" maxlength="${RGC_TEXT}" placeholder="${esc(ph)}" enterkeyhint="send" autocomplete="off" spellcheck="true" aria-autocomplete="list" aria-controls="rgc-mn" aria-expanded="false"></textarea>${rgcScrBtn('rgc-x')}${pk?rgcPicPicker('rgc'):''}<button class="btn" type="submit" id="rgc-send">Send</button></form><p class="rgc-msg" id="rgc-msg" role="status"></p>${gq?'<p class="rgc-gq" id="rgc-gq"></p>':''}`;
     const ta=f.querySelector('#rgc-x');if(ta){ta.value=C.draft;rgcGrow(ta);}
   }
   const rb=f.querySelector('#rgc-rebar');
@@ -101849,8 +101874,9 @@ document.addEventListener('click',e=>{
     r._tgt=to;r._tgtAt=now;try{r.scrollTo({left:to,behavior:'smooth'});}catch(err){r.scrollLeft=to;}}}
   else if(a==='dock'){RGC.docked=!RGC.docked;rgcLS('edictum.rgc.dock',RGC.docked?'1':'0');rgcDockApply();}
   else if(a==='full')rgcFull(!RGC.full);
-  else if(a==='reply'&&m){RGC.menu='';rgcCh().re={id:m.id,nm:rgcName(m),x:(m.im?(m.x?'📷 '+m.x:'📷 A picture'):m.x).slice(0,90)};rgcPaint();const f=document.getElementById('rgc-x');if(f)f.focus({preventScroll:true});}
+  else if(a==='reply'&&m){RGC.menu='';rgcCh().re={id:m.id,nm:rgcName(m),x:(m.im?(m.x?'📷 '+m.x:'📷 A picture'):m.x).replace(DM_SCR,'$1').slice(0,90)};rgcPaint();const f=document.getElementById('rgc-x');if(f)f.focus({preventScroll:true});}
   else if(a==='re-no'){rgcCh().re=null;rgcFoot();const f=document.getElementById('rgc-x');if(f)f.focus({preventScroll:true});}
+  else if(a==='scr'){const ta=document.getElementById(el.dataset.for||'rgc-x');if(ta)rgcScrApply(ta);}
   else if(a==='react'&&m){if(RGC.menu){RGC.menu='';}rgcReact(m,el.dataset.k);const b=document.querySelector(`#rgc-list .rgc-more[data-id="${CSS.escape(id)}"]`);if(b&&!document.activeElement.closest('.rgc-rxs'))b.focus({preventScroll:true});}
   else if(a==='goto')rgcGoto(id);
   else if(a==='welcome'||a==='hello'){const x=findNation(id),nm=x?x.n.name:String(el.dataset.nm||'');if(a==='welcome'&&!nm)return;
@@ -102115,7 +102141,7 @@ function rgcCardHTML(c,m,nm){
 }
 function rgcBody(m,nm){
   if(m.cd)return rgcCardHTML(m.cd,m,nm);
-  const p=`<p class="rgc-x">${rgcText(m.x,m.mn)}</p>`;if(!m.im)return p;
+  const p=`<p class="rgc-x">${scrChatWith(m.tm?'':m.a,()=>rgcText(m.x,m.mn))}</p>`;if(!m.im)return p;
   return `<div class="rgc-xc">${m.x?p:''}${rgcPicHTML(m.im,`data-pic="open" data-box="rgc" data-id="${esc(m.id)}"`,nm)}</div>`;
 }
 const rgcPicBox=pre=>pre==='rgc'?RGC:pre==='acx'?ACX:null;
@@ -107867,7 +107893,7 @@ H('studios','The Studios',()=>`<p>Each part of your nation’s look has a studio
   <li><b>Flag Studio.</b> Tradition presets, pattern and proportions (from square to swallowtail and pennant), canton, border, stripes, colours, an emblem or your coat of arms, words, and variants: civil and naval ensigns, a war flag and the leader’s standard. Up to ${num(typeof FGL_MAX!=='undefined'?FGL_MAX:0,24)} ${to('flag-layers','layers')}, Surprise me, a remix of a neighbour’s flag, ${num(typeof FSV_MAX!=='undefined'?FSV_MAX:0,6)} saved versions and a check against the rules of good flag design. Export it as SVG or PNG, or send it to the Flag Competition.</li>
   <li><b>Arms Studio.</b> The shield and its tinctures, one to three charges and where they stand, and the full achievement: crest, supporters, mantling, compartment and a motto of your own. It checks your heraldry and writes the blazon out in words. Your arms appear on your nation page, banknotes, coins, passport and city crests, and on your flag if you like.</li>
   <li><b>Note Studio.</b> Banknotes, front and back, horizontal or vertical, and coins: style and era, colour for the whole series or one value, type, guilloché, ornament, security features and effects. ${typeof CU_DENOMS!=='undefined'?CU_DENOMS.length:10} notes and ${typeof CU_COINS!=='undefined'?CU_COINS.length:6} coins make a series, and a new series can be issued once a day. Some eras open as you grow: Deco with three cities, Polymer with six (or after two weeks), Future on the Moon. See ${to('currency','Currencies')}.</li>
-  <li><b>Script Studio.</b> Your nation’s own alphabet: 36 signs, A to Z and 0 to 9, from a family of signs, blended with a second if you like, written with the pen and ink you choose; draw any letter yourself. It shows on your nation page and, if you wish, under your name, on the motto scroll of your arms, on your banknotes and in your letters, where words between [[ and ]] are written in it.</li></ul>
+  <li><b>Script Studio.</b> Your nation’s own alphabet: 36 signs, A to Z and 0 to 9, from a family of signs, blended with a second if you like, written with the pen and ink you choose; draw any letter yourself. It shows on your nation page and, if you wish, under your name, on the motto scroll of your arms, on your banknotes, and in your letters and chat lines, where words between [[ and ]] are written in it, with a Translate button beside them.</li></ul>
   <p>Some shields, tinctures, charges, patterns and colours are locked. Achievements, collections, buildings and packs from the Shop open them, and a locked one says what it needs.</p>`);
 H('borders','Border agreements',()=>{const B=BD_RULES,d=B.durs.filter(x=>x>0);return `<p>Neighbouring player nations can agree where the borders between them run. On the Diplomacy page’s Treaties tab, under <b>Border agreements</b>, tick up to ${word(B.maxP-1)} neighbours and choose <b>Draw the border on the map</b>. Paint each nation’s side, and a buffer zone that nobody claims, with brushes of one, seven or nineteen hexes, or let <b>Suggest a fair split</b> give each free hex to the nearer nation. Land, lakes and sea can all be painted, up to ${fmt0(B.maxCells)} hexes in one agreement, and every nation needs at least one.</p>
   <p>Every side must accept, and any side can draw it again (a counter-proposal) or decline. An agreement runs for ${d.join(' or ')} days${B.durs.includes(0)?', or until a side ends it':''}; a reminder comes ${day(B.warn)} days before a timed one runs out, and it carries on when everyone renews it. A nation may have ${B.max} agreements in force or waiting. Ending one takes ${day(B.notice)} days’ notice.</p>

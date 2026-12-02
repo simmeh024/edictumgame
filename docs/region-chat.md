@@ -34,6 +34,15 @@ A live chat for each region: the nations of a region talk to each other in short
   hour: under the box the drawer says how many are left ("Guests can send 10 lines an hour: 7 are left."), and once
   they are used, when the guest can write again, each time with a **Link a sign-in** button. A Registered Nation's
   limit is 150 an hour, which no one is told of.
+- **Words in the nation's own script.** Words between `[[` and `]]` are drawn in the writer's own alphabet (the
+  Script Studio), as in a letter, with a small **Translate** button beside them that shows the words and turns into
+  **Hide**. The button beside the writing box puts the marks around the chosen words, or around the line being
+  written, and takes them off again; the letters' formatting bar has the same button (`scrFmt`). The line is kept and
+  sent with the marks, so it reads plainly everywhere else: the server's copy, a quoted answer, a notice, the admin
+  portal and a moderator's report. The drawing carries the plain words as its accessible name and tooltip. A line
+  whose nation this page does not hold reads plainly: one from another region in the world chat, a computer nation,
+  or the Edictum team. It works in every tab of the drawer (region, world, French, alliance) and in the alliance
+  channel on the Diplomacy page.
 - **Alliance reactions.** Both alliance channel views offer eight reactions; selecting another replaces yours, and selecting it again removes it.
 - **Alliance mentions.** In either view of an alliance channel, type @ to choose a fellow member. The member receives a bell notice and, subject to chat notification settings, a push; the server checks membership and blocks before notifying.
 - **Mentions.** A line that names the player's nation (as a word of its own, with or without @) is highlighted,
@@ -305,7 +314,9 @@ repo's `firestore.indexes.json` leaves TTL out, so deploys leave the policy alon
   guest on a phone.
 - `test/region-chat-e2e.mjs` (`npm run test:region-chat`, CI suite "Region chat"): the button and drawer, two
   players writing, the count, the mention notice, runs and dividers, guests, the menu, reporting and removal from the
-  Reports queue, blocking and unblocking, deleting, staff removal, a phone, and the setting; every nation founded is
+  Reports queue, blocking and unblocking, deleting, staff removal, a phone, and the setting; words in the nation's own
+  script (the button marks the chosen words and unmarks them, the line is stored with the marks, the reader sees the
+  drawing with the plain words as its label, and Translate shows them and hides them again); every nation founded is
   welcomed once, and a nation founded later shows its welcome line with Welcome and Say hello. Pictures: only an admin has the
   picture button; a picture chosen, pasted, taken away and sent with words or alone; the small copy in the others'
   drawers and on a phone; opening it (fetched at full size, then at its own size) and closing it; answering it; the
