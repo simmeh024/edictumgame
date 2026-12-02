@@ -123,7 +123,7 @@ test('economy levels: kept on save, priced higher each level, counted past the b
   const ct = {done: ['market', 'exchange'], el: L.elMap(c, now)};
   near(L.elCityAdd(ct, {n: {lead: ['free']}}), 7 * L.EL_FX, 'Market Hall 4 + Stock Exchange 3');
   near(L.elCityAdd(ct, {n: {lead: []}}), 4 * L.EL_FX, 'a dormant Stock Exchange adds nothing');
-  assert.match(slice('for(const a of agg){a.army=', '}'), /a\.prosper=Math\.min\(a\.prosper,0\.2\)\+\(a\.xp\|\|0\)\+\(a\.el\|\|0\)/, 'levels sit on top of the +20% limit');
+  assert.match(slice('for(const a of agg){a.armyUncapped=', '}'), /a\.prosper=Math\.min\(a\.prosper,0\.2\)\+\(a\.xp\|\|0\)\+\(a\.el\|\|0\)/, 'levels sit on top of the +20% limit');
 });
 
 test('land from the sea: the record keeps the engineers’ hexes apart, and the edicts keep their own limit', () => {
