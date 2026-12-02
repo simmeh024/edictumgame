@@ -148,6 +148,7 @@ textarea.input{resize:vertical;min-height:84px;line-height:1.5}
 .hero-pre{font:500 12px/1.2 var(--f-mono);letter-spacing:.15em;text-transform:uppercase;color:var(--ink-2);margin-bottom:8px}
 .hero-name{font-family:var(--f-display);font-weight:650;font-size:clamp(38px,6.4vw,64px);line-height:.98;letter-spacing:-.012em;margin:0;overflow-wrap:anywhere;font-variation-settings:"opsz" 96}
 .hero-motto{font-family:var(--f-display);font-style:italic;font-size:19px;line-height:1.35;color:var(--ink-2);margin-top:12px}
+.potentia-badge{display:inline-flex;align-items:baseline;gap:.3em;color:var(--potentia);font:600 12px/1.3 var(--f-mono);white-space:nowrap}.potentia-badge b{font-size:13px}.potentia-badge span{font-weight:500}
 .hero-cat{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:18px}
 .hero-blurb{font-size:14px;color:var(--ink-2);margin-top:10px;max-width:52ch}
 @media (max-width:640px){.hero{padding:22px}.hero-in{grid-template-columns:1fr;gap:20px}.hero .flag-frame{max-width:200px}}
@@ -15376,6 +15377,7 @@ let VIP_RUNS = [];
 function edictCapAt(t) { return VIP_RUNS.some(r => r[0] <= t && t < r[1]) ? CAP_VIP : CAP_BASE; }
 const STAT_KEYS = ['civil','econ','pol','wealth','equal','health','edu','safety','crime','env','relig','cons','happy','mil','corrupt','tax','culture','tour','sci','weird'];
 const STATS = {
+  potentia:{n:'Potentia',r:'National Power',g:1},
   pop:{n:'Population',r:'Largest Populations',g:0},
   civil:{n:'Civil Rights',r:'Most Liberal',g:1},
   econ:{n:'Economic Freedom',r:'Most Free-Market',g:0},
@@ -15402,6 +15404,7 @@ const STATS = {
   dev:{n:'Development',r:'Most Developed',g:0}
 };
 const CENSUS_GROUPS = [
+  ['National power',['potentia']],
   ['People',['pop','happy','health','edu','safety','crime']],
   ['Freedoms',['civil','econ','pol']],
   ['Economy',['wealth','equal','tax','sci','tour']],
@@ -62419,7 +62422,7 @@ function hero(n,opt){
         <h1 class="hero-name" style="--lw:${Math.max(6,...String(n.name).split(/[\s-]+/).map(w=>w.length))}">${esc(n.name)}${czEpithet(n)}</h1>${scrHero(n)}
         ${n.motto?`<p class="hero-motto">“${esc(n.motto)}”</p>`:''}
         ${heroLead(n)}
-        <div class="hero-cat"><span class="cat-pill">${esc(cat)}</span>${rolePillOf(id)}${credPillOf(id)}${n.npc?'<span class="chip">Computer-run</span>':''}${opt.player?'<span class="chip">Player nation</span>':''}</div>
+        <div class="hero-cat"><span class="cat-pill">${esc(cat)}</span>${opt.potentia?potentiaBadge(opt.potentia,allNations(),Date.now()):''}${rolePillOf(id)}${credPillOf(id)}${n.npc?'<span class="chip">Computer-run</span>':''}${opt.player?'<span class="chip">Player nation</span>':''}</div>
         <p class="hero-blurb">${esc(CAT_BLURB[cat])}</p>
         ${n.about?`<p class="hero-about">${esc(n.about)}</p>`:''}${heroStamps(n,id)}${idActs(n)}
       </div>
@@ -62530,7 +62533,7 @@ function nvTabs(x){return NV_TABS.filter(([k])=>k!=='war'||nvWarShown(x));}
 function nvBody(T,v,now){
   const n=S.nation,id=S.uid||'me',x={id,n,me:true};let h='';
   if(T==='overview')h=`<div class="nv-notes">${nationNotes(n,v.inbox.length,now)}</div>
-  ${firstStepsCard(n)}${hero(n)}
+  ${firstStepsCard(n)}${hero(n,{potentia:{id:myId(),n,me:true}})}
   ${freedoms(n.s)}
   <div class="nation-grid">
     <article class="overview"><h2 class="h2">Overview</h2>${describe(n).map(p=>`<p>${p}</p>`).join('')}${scrCard(x)}</article>
@@ -63997,8 +64000,38 @@ function gvPublicCabinet(x){
     </ul>
   </section>`;
 }
-function statVal(k,x,now){return k==='dev'?devOf(x.id):k==='army'?armyPower(x.n)*10:k==='area'?areaOf(x.id):k==='pop'?popNow(x.n,now):k==='wealth'?avgIncome(x.n,x.id):x.n.s[k];}
-function statFmt(k,x,now){if(k==='wealth')return fmt0(avgIncome(x.n,x.id));if(k==='dev'&&!areaOf(x.id))return 'Not yet settled';if(k==='army')return brig(x.n);if(k==='dev'){const v=devOf(x.id);return v+(v===1?' building':' buildings');}if(k==='area'){const a=areaOf(x.id);return a?a.toLocaleString('en-US')+' km²':'Not yet settled';}return fmtVal(k,x.n,now);}
+/* Potentia uses fixed scales, so a nation's level does not depend on its neighbours.
+   Rarity is assigned separately from the current regional ranking. */
+function potentiaParts(x,now){
+  const n=x.n,s=n.s,v=k=>clamp(Number(s[k])||0,0,100),scale=(v,unit)=>Math.log1p(Math.max(0,v)/unit)*35;
+  return {
+    Military:scale(armyPower(n)*10,10)*0.8+v('mil')*0.2,
+    Economy:(v('wealth')*2+v('econ')+scale(devOf(x.id),5))/4,
+    Knowledge:(v('edu')+v('sci'))/2,
+    Society:(v('health')+v('happy')+v('safety')+(100-v('crime'))+(100-v('corrupt')))/5,
+    Influence:(v('culture')+v('tour'))/2,
+    Scale:(scale(popNow(n,now),5)+scale(areaOf(x.id),AREA_PER_HEX*5))/2
+  };
+}
+function potentiaLevel(x,now){
+  if(!x.n.npc&&!(x.n.answered||[]).some(a=>a.o>=0))return 1;
+  const p=potentiaParts(x,now);
+  return Math.max(1,Math.round((p.Military*.25+p.Economy*.25+p.Knowledge*.15+p.Society*.15+p.Influence*.1+p.Scale*.1)*8));
+}
+function potentiaStanding(x,all,now,scores){
+  const value=y=>scores?scores.get(y.id):potentiaLevel(y,now);
+  const level=value(x),rank=1+all.filter(y=>value(y)>level).length,n=all.length;
+  const bands=[['Legendarius','#a7710a',.05],['Epicus','#8850a6',.20],['Rarus','#3975ae',.45],['Insignis','#477b48',.75],['Communis','#777',1]];
+  const band=bands.find(b=>rank<=Math.max(1,Math.ceil(n*b[2])))||bands[4];
+  return {level,rank,n,name:band[0],color:band[1]};
+}
+function potentiaBadge(x,all,now,scores){
+  const p=potentiaStanding(x,all,now,scores),parts=potentiaParts(x,now),detail=Object.entries(parts).map(([k,v])=>k+' '+Math.round(v*8)).join(' · ');
+  const title=`Potentia ${p.level} — ${p.name}. Rank ${p.rank} of ${p.n} in ${REGION}. ${detail}.`;
+  return `<span class="potentia-badge" style="--potentia:${p.color}" title="${esc(title)}" aria-label="${esc(title)}">Potentia <b>${p.level}</b> <span>${p.name}</span></span>`;
+}
+function statVal(k,x,now){return k==='potentia'?potentiaLevel(x,now):k==='dev'?devOf(x.id):k==='army'?armyPower(x.n)*10:k==='area'?areaOf(x.id):k==='pop'?popNow(x.n,now):k==='wealth'?avgIncome(x.n,x.id):x.n.s[k];}
+function statFmt(k,x,now){if(k==='potentia')return potentiaLevel(x,now).toLocaleString('en-US');if(k==='wealth')return fmt0(avgIncome(x.n,x.id));if(k==='dev'&&!areaOf(x.id))return 'Not yet settled';if(k==='army')return brig(x.n);if(k==='dev'){const v=devOf(x.id);return v+(v===1?' building':' buildings');}if(k==='area'){const a=areaOf(x.id);return a?a.toLocaleString('en-US')+' km²':'Not yet settled';}return fmtVal(k,x.n,now);}
 /* Census trends: the snapshots each record keeps (n.hist every few hours, the last 90; an NPC's _hist) give the
    20 scores and population back in time, so the Census can show a week's change, a sparkline, rank moves and
    a rank history. Area, buildings, army and income are not in the snapshots and show no trend. */
@@ -64047,18 +64080,19 @@ function armyCensusMath(n){
 }
 function censusView(now){
   const all=allNations(),sel=S.censusKey,me=all.find(x=>x.me),N=all.length;
+  const power=new Map(all.map(x=>[x.id,potentiaLevel(x,now)])),value=(k,x)=>k==='potentia'?power.get(x.id):statVal(k,x,now);
   /* observing a region (OBS) nobody is "me": each scale shows the nation at its top instead */
-  const ref=k=>me||all.filter(x=>cenHas(k,x)).reduce((b,x)=>!b||statVal(k,x,now)>statVal(k,b,now)?x:b,null)||all[0];
-  const rankOf=(k,y)=>cenRankOf(k,y,all,now),rank=k=>me?cenRankText(k,me,all,now)+cenMove(k,me,all,now):'Led by '+esc(ref(k).n.name);
-  const maxOf=k=>Math.max(1e-9,...all.map(x=>statVal(k,x,now)));
-  const wOf=(k,x)=>k==='pop'||k==='area'||k==='army'||k==='dev'||k==='wealth'?statVal(k,x,now)/maxOf(k)*100:x.n.s[k];
+  const ref=k=>me||all.filter(x=>cenHas(k,x)).reduce((b,x)=>!b||value(k,x)>value(k,b)?x:b,null)||all[0];
+  const rankOf=(k,y)=>k==='potentia'?potentiaStanding(y,all,now,power).rank:cenRankOf(k,y,all,now),rank=k=>me?(k==='potentia'?rankWords(rankOf(k,me),N,false):cenRankText(k,me,all,now))+cenMove(k,me,all,now):'Led by '+esc(ref(k).n.name);
+  const maxOf=k=>Math.max(1e-9,...all.map(x=>value(k,x)));
+  const wOf=(k,x)=>k==='potentia'||k==='pop'||k==='area'||k==='army'||k==='dev'||k==='wealth'?value(k,x)/maxOf(k)*100:x.n.s[k];
   const barW=k=>wOf(k,ref(k));
   const cmp=me&&S.censusCmp?all.find(x=>x.id===S.censusCmp&&!x.me):null;
   const pick=me&&N>1?`<p class="cen-pick"><label for="cen-cmp">Compare with</label> <select id="cen-cmp"><option value="">No one</option>${all.filter(x=>!x.me).sort((a,b)=>a.n.name.localeCompare(b.n.name)).map(x=>`<option value="${esc(x.id)}"${cmp&&cmp.id===x.id?' selected':''}>${esc(x.n.name)}</option>`).join('')}</select></p>`:'';
   const groups=CENSUS_GROUPS.map(([g,keys])=>`<div class="cen-group"><h2 class="lbl-h">${g}</h2>${keys.map(k=>`<button class="cen-row${k===sel?' on':''}" id="cen-${k}" data-act="census" data-k="${k}" aria-pressed="${k===sel}"><span class="cen-n">${cenName(k)}${me?`<span class="cen-tl">${cenSpark(k,me,now)}${cenTrend(k,me,now)}</span>`:''}</span><span class="bar"><i style="width:${clamp(barW(k),0,100).toFixed(1)}%"></i>${cmp&&cenHas(k,cmp)?`<b class="cen-mk" style="left:${clamp(wOf(k,cmp),0,100).toFixed(1)}%"></b>`:''}</span><span class="cen-v">${statFmt(k,ref(k),now)}${cmp?`<small class="cen-cv">${esc(cmp.n.name)}: ${statFmt(k,cmp,now)}</small>`:''}</span><span class="cen-r">${rank(k)}</span></button>`).join('')}</div>`).join('');
-  const sorted=all.slice().sort((a,b)=>statVal(sel,b,now)-statVal(sel,a,now));
-  const unit=sel==='wealth'?'Average annual income per person, in each nation’s own currency. It follows the prosperity score, trade, buildings and the cabinet.':sel==='pop'?'Current population.':sel==='army'?'Brigades, from population, the military score, defence spending and technology.':sel==='area'?`Land held, in square kilometres. Each hex of the map is ${AREA_PER_HEX.toLocaleString('en-US')} km².`:sel==='dev'?'Completed buildings in the cities each nation holds, wonders included.':sel==='tax'?'Average income tax rate.':'Index from 0 to 100.';
-  return `<header class="vh"><p class="eyebrow">Office of Statistics</p><h1>Census</h1><p>${me?`How ${esc(me.n.name)} measures up across ${STAT_KEYS.length+4} scales, ranked against the ${N} nations of ${REGION}.`:`How the ${N} nations of ${REGION} measure up across ${STAT_KEYS.length+4} scales, with the nation at the top of each.`} Select a scale to see the regional ranking.</p></header>
+  const sorted=all.slice().sort((a,b)=>value(sel,b)-value(sel,a));
+  const unit=sel==='potentia'?'A combined level for military, economy, knowledge, society, influence and scale. Rarity reflects regional rank; tied nations share a rank.':sel==='wealth'?'Average annual income per person, in each nation’s own currency. It follows the prosperity score, trade, buildings and the cabinet.':sel==='pop'?'Current population.':sel==='army'?'Brigades, from population, the military score, defence spending and technology.':sel==='area'?`Land held, in square kilometres. Each hex of the map is ${AREA_PER_HEX.toLocaleString('en-US')} km².`:sel==='dev'?'Completed buildings in the cities each nation holds, wonders included.':sel==='tax'?'Average income tax rate.':'Index from 0 to 100.';
+  return `<header class="vh"><p class="eyebrow">Office of Statistics</p><h1>Census</h1><p>${me?`How ${esc(me.n.name)} measures up across ${STAT_KEYS.length+5} scales, ranked against the ${N} nations of ${REGION}.`:`How the ${N} nations of ${REGION} measure up across ${STAT_KEYS.length+5} scales, with the nation at the top of each.`} Select a scale to see the regional ranking.</p></header>
   <div class="census">
     <div>${pick}${groups}</div>
     <aside class="board" id="board" aria-live="polite">
@@ -64067,7 +64101,7 @@ function censusView(now){
       <h2>${STATS[sel].r}</h2>
       <p class="board-s">${cenName(sel)}. ${unit}${STATS[sel].g<0?' Lower is better.':''}</p>
       ${sel==='army'&&me?armyCensusMath(me.n):''}${cenRankHist(sel,me,all,now)}
-      <ol class="br-list">${sorted.map((x,i)=>`<li class="br${x.me?' me':''}${cmp&&cmp.id===x.id?' cmp':''}"><span class="br-r">${rankOf(sel,x)||'—'}${cenMove(sel,x,all,now)}</span><span class="mflag">${flagSVG(x.n.flag,'Flag of '+x.n.name)}</span><span>${x.me?`<b>${esc(x.n.name)}</b>`:`<button class="linkish" data-act="visit" data-id="${esc(x.id)}">${esc(x.n.name)}</button>`}</span><span class="br-v">${statFmt(sel,x,now)}${sel==='wealth'?' '+esc(plural(x.n.currency)):''}</span></li>`).join('')}</ol>
+      <ol class="br-list">${sorted.map((x,i)=>`<li class="br${x.me?' me':''}${cmp&&cmp.id===x.id?' cmp':''}"><span class="br-r">${rankOf(sel,x)||'—'}${cenMove(sel,x,all,now)}</span><span class="mflag">${flagSVG(x.n.flag,'Flag of '+x.n.name)}</span><span>${x.me?`<b>${esc(x.n.name)}</b>`:`<button class="linkish" data-act="visit" data-id="${esc(x.id)}">${esc(x.n.name)}</button>`}</span><span class="br-v">${sel==='potentia'?potentiaBadge(x,all,now,power):statFmt(sel,x,now)}${sel==='wealth'?' '+esc(plural(x.n.currency)):''}</span></li>`).join('')}</ol>
     </aside>
   </div>${idHonoursCensus(all)}${cuCensus(me)}${fpCensus(all)}`;
 }
@@ -64398,7 +64432,7 @@ function visitView(now){
   const prev=!!x0.me&&!OBS,x=prev?{id:x0.id,n:x0.n,prev:true}:x0,n=x.n,B=vlBody(x,now);
   return `${prev?vlPrevBar(n):`<button class="back" data-act="go" data-v="region">← ${REGION}</button>`}
   <div class="vs-page${prev?' vs-prev':''}"${prev?' inert':''}>
-  ${hero(n,{player:!x.npc,id:x.id})}
+  ${hero(n,{player:!x.npc,id:x.id,potentia:x})}
   <div class="row visit-acts"><button class="btn ghost" data-act="map-open" data-id="${esc(x.id)}">Show on the map</button>${OBS?'':`<button class="btn ghost" data-act="visit-link" data-id="${esc(x.id)}">Copy link</button>`}${OBS?`<button class="btn ghost" data-act="st-open" data-id="${esc(x.id)}">Statistics and factbook</button>${x.npc||!obsStaff()?'':`<button class="btn ghost" data-act="admin-inspect" data-id="${esc(x.id)}">Inspect player</button>`}</div>`:`<button class="btn ghost" data-act="trade-go" data-id="${esc(x.id)}">Propose a trade</button><button class="btn ghost" data-act="spy-go" data-id="${esc(x.id)}">Send a spy</button><button class="btn ghost" data-act="dm-open" data-id="${esc(x.id)}">Send a message</button>${!x.npc&&!x.me&&!x.prev&&x.id!==S.uid&&S.mode==='world'?`<button class="btn ghost" data-act="sc-send-open" data-id="${esc(x.id)}">Send Supply Cache${scLinked()?'':'<span class="sc-lock" title="For Registered Nations"> 🔒</span>'}</button>`:''}<button class="btn ghost" data-act="st-open" data-id="${esc(x.id)}">Statistics and factbook</button><button class="btn ghost" data-act="pp-view" data-id="${esc(x.id)}">View passport</button>${!x.npc&&!x.me&&x.id!==S.uid&&S.mode==='world'?`<button class="btn ghost" data-act="report-nation" data-id="${esc(x.id)}">Report</button>`:''}</div>`}
   ${hnLine(x,now)}
   ${vlNav(B.nav,x,now)}
