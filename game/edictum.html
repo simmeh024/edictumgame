@@ -148,7 +148,7 @@ textarea.input{resize:vertical;min-height:84px;line-height:1.5}
 .hero-pre{font:500 12px/1.2 var(--f-mono);letter-spacing:.15em;text-transform:uppercase;color:var(--ink-2);margin-bottom:8px}
 .hero-name{font-family:var(--f-display);font-weight:650;font-size:clamp(38px,6.4vw,64px);line-height:.98;letter-spacing:-.012em;margin:0;overflow-wrap:anywhere;font-variation-settings:"opsz" 96}
 .hero-motto{font-family:var(--f-display);font-style:italic;font-size:19px;line-height:1.35;color:var(--ink-2);margin-top:12px}
-.potentia-badge{display:inline-flex;align-items:baseline;gap:.3em;color:var(--potentia);font:600 12px/1.3 var(--f-mono);white-space:nowrap}.potentia-badge b{font-size:13px}.potentia-badge span{font-weight:500}
+.potentia-badge{display:inline-flex;align-items:baseline;gap:.3em;color:var(--potentia);font:600 12px/1.3 var(--f-mono);white-space:nowrap}.hero-potentia{position:relative;margin:0 0 14px}.hero-potentia .potentia-badge{border:1px solid var(--potentia);border-radius:999px;padding:4px 10px}.potentia-badge b{font-size:13px}.potentia-badge span{font-weight:500}
 .hero-cat{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:18px}
 .hero-blurb{font-size:14px;color:var(--ink-2);margin-top:10px;max-width:52ch}
 @media (max-width:640px){.hero{padding:22px}.hero-in{grid-template-columns:1fr;gap:20px}.hero .flag-frame{max-width:200px}}
@@ -62415,6 +62415,7 @@ function hero(n,opt){
   const cat=classify(n.s),id=opt.id||(n===S.nation?myId():'');
   return `<section class="hero id-sec${czHeroCls(n)}${idBdCls(n)}">
     ${idPattern(n)}${idBorder(n)}
+    ${opt.potentia?`<div class="hero-potentia">${potentiaBadge(opt.potentia,allNations(),Date.now())}</div>`:''}
     <div class="hero-in">
       ${idFlag(czBanner(n))}
       <div>
@@ -62422,7 +62423,7 @@ function hero(n,opt){
         <h1 class="hero-name" style="--lw:${Math.max(6,...String(n.name).split(/[\s-]+/).map(w=>w.length))}">${esc(n.name)}${czEpithet(n)}</h1>${scrHero(n)}
         ${n.motto?`<p class="hero-motto">“${esc(n.motto)}”</p>`:''}
         ${heroLead(n)}
-        <div class="hero-cat"><span class="cat-pill">${esc(cat)}</span>${opt.potentia?potentiaBadge(opt.potentia,allNations(),Date.now()):''}${rolePillOf(id)}${credPillOf(id)}${n.npc?'<span class="chip">Computer-run</span>':''}${opt.player?'<span class="chip">Player nation</span>':''}</div>
+        <div class="hero-cat"><span class="cat-pill">${esc(cat)}</span>${rolePillOf(id)}${credPillOf(id)}${n.npc?'<span class="chip">Computer-run</span>':''}${opt.player?'<span class="chip">Player nation</span>':''}</div>
         <p class="hero-blurb">${esc(CAT_BLURB[cat])}</p>
         ${n.about?`<p class="hero-about">${esc(n.about)}</p>`:''}${heroStamps(n,id)}${idActs(n)}
       </div>
