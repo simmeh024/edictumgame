@@ -572,6 +572,28 @@ test('admins read every bug report, set its state with a note, and delete it; pl
   await assertFails(db.doc('blimits/dave').delete());                                      // with no nation, the pace still holds
 });
 
+test('a fixed report creates a private, durable resolution letter in the same write', async () => {
+  await env.withSecurityRulesDisabled(ctx => ctx.firestore().doc('bugs/letter-test').set({ by: 'dave', ti: 'Edict: A title', x: 'Typo', where: 'issues', often: 'once', env: '', t: AGO(60000), st: 'new' }));
+  const mod = as('mod', { admin: true });
+  const attempt = (db, uid, solution, letterText = solution) => {
+    const b = db.batch();
+    b.update(db.doc('bugs/letter-test'), { st: 'fixed', note: solution, ut: NOW(), uby: 'mod' });
+    b.set(db.doc('bugLetters/' + uid + '/items/l1'), { report: 'letter-test', ti: 'Edict: A title', x: letterText, t: NOW() });
+    return b.commit();
+  };
+  await assertFails(attempt(mod, 'alice', 'Corrected the typo.'));
+  await assertFails(attempt(mod, 'dave', 'Corrected the typo.', 'Different text'));
+  await assertFails(attempt(mod, 'dave', ''));
+  await assertFails(attempt(as('alice'), 'dave', 'Corrected the typo.'));
+  await assertSucceeds(attempt(mod, 'dave', 'Corrected the typo.'));
+  await assertFails(as('alice').collection('bugLetters/dave/items').get());
+  const letters = await assertSucceeds(as('dave').collection('bugLetters/dave/items').get());
+  if (letters.size !== 1 || letters.docs[0].data().x !== 'Corrected the typo.') throw new Error('Missing solution letter');
+  await assertSucceeds(mod.doc('bugs/letter-test').delete());
+  await assertSucceeds(as('dave').doc('bugLetters/dave/items/l1').get());
+  await assertFails(as('dave').doc('bugLetters/dave/items/l1').delete());
+});
+
 test('everyone reads the Known bugs list; only admins write it, with a known status', async () => {
   const mod = as('mod', { admin: true }), entry = (extra = {}) => ({ ti: 'Blank map', x: 'Reload brings it back.', st: 'inv', t: NOW(), ut: NOW(), ...extra });
   await assertFails(as('alice').doc('known/k1').set(entry()));
