@@ -356,6 +356,8 @@ textarea.input{resize:vertical;min-height:84px;line-height:1.5}
 .br.me{background:var(--accent-soft)}
 .br-r{font:600 12px/1 var(--f-mono);color:var(--ink-3)}
 .br-v{font:500 12.5px/1 var(--f-mono)}
+/* Power needs a second line: keep nation names readable even in the narrow ranking panel. */
+.br-power{grid-template-columns:26px 34px minmax(0,1fr);row-gap:4px}.br-power .br-r,.br-power .mflag{grid-row:span 2}.br-power .br-v{grid-column:3;min-width:0}
 .br .linkish{font-size:14px}
 @media (max-width:900px){.census{grid-template-columns:1fr}.board{position:static}}
 @media (max-width:560px){.cen-row{grid-template-columns:minmax(0,1fr) auto auto;gap:8px 12px}.cen-row .bar{grid-column:1/-1;grid-row:2}}
@@ -64102,7 +64104,7 @@ function censusView(now){
       <h2>${STATS[sel].r}</h2>
       <p class="board-s">${cenName(sel)}. ${unit}${STATS[sel].g<0?' Lower is better.':''}</p>
       ${sel==='army'&&me?armyCensusMath(me.n):''}${cenRankHist(sel,me,all,now)}
-      <ol class="br-list">${sorted.map((x,i)=>`<li class="br${x.me?' me':''}${cmp&&cmp.id===x.id?' cmp':''}"><span class="br-r">${rankOf(sel,x)||'—'}${cenMove(sel,x,all,now)}</span><span class="mflag">${flagSVG(x.n.flag,'Flag of '+x.n.name)}</span><span>${x.me?`<b>${esc(x.n.name)}</b>`:`<button class="linkish" data-act="visit" data-id="${esc(x.id)}">${esc(x.n.name)}</button>`}</span><span class="br-v">${sel==='potentia'?potentiaBadge(x,all,now,power):statFmt(sel,x,now)}${sel==='wealth'?' '+esc(plural(x.n.currency)):''}</span></li>`).join('')}</ol>
+      <ol class="br-list">${sorted.map((x,i)=>`<li class="br${sel==='potentia'?' br-power':''}${x.me?' me':''}${cmp&&cmp.id===x.id?' cmp':''}"><span class="br-r">${rankOf(sel,x)||'—'}${cenMove(sel,x,all,now)}</span><span class="mflag">${flagSVG(x.n.flag,'Flag of '+x.n.name)}</span><span>${x.me?`<b>${esc(x.n.name)}</b>`:`<button class="linkish" data-act="visit" data-id="${esc(x.id)}">${esc(x.n.name)}</button>`}</span><span class="br-v">${sel==='potentia'?potentiaBadge(x,all,now,power):statFmt(sel,x,now)}${sel==='wealth'?' '+esc(plural(x.n.currency)):''}</span></li>`).join('')}</ol>
     </aside>
   </div>${idHonoursCensus(all)}${cuCensus(me)}${fpCensus(all)}`;
 }
