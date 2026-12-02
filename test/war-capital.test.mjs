@@ -117,7 +117,7 @@ test('the Dispatch: a capital taken is a csack, never a minister sacked ("X sack
   assert.match(src, /ST_LOG,\{siege:\['war','Laid siege to \{b\}’s capital, \{fx\}'\],csack:/);
   assert.doesNotMatch(cut('/* ── the record: log lines, the bell, the region', '/* a capital taken was logged as'), /k==='sack'|[{,]sack:/, 'the war section no longer takes the minister\'s kind');
   const ctx = vm.createContext({ PORTFOLIOS: [['fin', 'Finance', 'Finance Minister'], ['def', 'Defence', 'Defence Minister']], NORM_HOOKS: [], dspThawSt: s => s });
-  vm.runInContext(vars(cut('const WR_PF_TITLES=', '\nHAP_SOURCES.push(')), ctx);
+  vm.runInContext(vars(cut('const WR_PF_TITLES=', '\nHAP_REGION_SOURCES.push(')), ctx);
   const n = { log: [{ k: 'sack', a: 'Hu6o1S740hbEi4ZSiwLBYtuTgyk1', b: 'Vesad', fx: 'Adler' }, { k: 'sack', a: 'Hu6o1S740hbEi4ZSiwLBYtuTgyk1', b: 'Vesad', fx: '' }, { k: 'sack', a: 'Finance Minister', b: 'Ada Lin', fx: '' }, { k: 'sack', a: 'Minister of Moods', b: 'Bo', fx: '' }, { k: 'war', a: 'x', fx: 'y' }] };
   for (const h of ctx.NORM_HOOKS) h(n);
   assert.deepEqual(n.log.map(l => l.k), ['csack', 'csack', 'sack', 'sack', 'war'], 'old capital lines move over, ministers stay');

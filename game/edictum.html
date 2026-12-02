@@ -9113,6 +9113,8 @@ span.nw-tag{cursor:default}
 .tier-b{display:inline-block;margin-left:6px;padding:0 5px;border-radius:3px;font:600 10.5px/1.6 var(--f-mono);letter-spacing:.04em;background:var(--stamp-soft);color:var(--stamp);vertical-align:1px}
 .tier-pick{margin:6px 0 2px;padding:10px 12px;border:1px solid var(--rule);border-radius:8px;background:var(--sheet-2)}
 .tier-pick>.hint{margin:0 0 8px}
+.tier-why{display:block;margin-top:4px;color:var(--down)}
+.tier-l .btn[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
 .tier-l{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .tier-l li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center}
 .tier-l li b{grid-column:1}.tier-l li .hint{grid-column:1;margin:0}.tier-l li .btn{grid-column:2;grid-row:1/span 2}
@@ -25900,9 +25902,9 @@ let econMemo={T:null,k:'',at:0,v:null};
 function econSize(x){return x.cm?Math.max(CORE_HEXES,budgetOf(x.pop||0)):x.budget;}
 function economy(){
   const now=Date.now();
-  if(econMemo.v&&now-econMemo.at<1500&&econMemo.ref===S.nation&&econMemo.w===S.world)return econMemo.v;
+  if(econMemo.v&&now-econMemo.at<1500&&econMemo.ref===S.nation&&econMemo.w===S.world&&Math.floor(now/60000)===Math.floor(econMemo.at/60000)&&(!econMemo.p||polSame(econMemo.p)))return econMemo.v;
   const T=territory();politics();const k=polMemo.k+'|'+cityEpochKey(now);
-  if(econMemo.v&&econMemo.T===T&&econMemo.k===k){econMemo.v.byDoc=new Map(T.list.map((x,i)=>[x.n,i]));Object.assign(econMemo,{at:now,ref:S.nation,w:S.world});return econMemo.v;}
+  if(econMemo.v&&econMemo.T===T&&econMemo.k===k&&(!econMemo.p||polSame(econMemo.p))){econMemo.v.byDoc=new Map(T.list.map((x,i)=>[x.n,i]));Object.assign(econMemo,{at:now,ref:S.nation,w:S.world,p:typeof polFast==='function'?polFast():null});return econMemo.v;}
   const L=T.list.length,mk=()=>Object.fromEntries(RES.map(r=>[r,new Float64Array(L)]));
   const prod=mk(),dem=mk(),exp=mk(),imp=mk(),sup=mk(),ratio=mk(),req=mk(),impF=mk(),held=new Float64Array(L),eat=new Float64Array(L),burn=new Float64Array(L);
   for(let c=0;c<MAP.N;c++){const o=T.owner[c];if(o<0)continue;if(MAP.T[c]>=2)held[o]++;prod.food[o]+=CELL_RES.food[c];prod.timber[o]+=CELL_RES.timber[c];prod.iron[o]+=CELL_RES.iron[c];prod.oil[o]+=CELL_RES.oil[c];}
@@ -25969,10 +25971,10 @@ function economy(){
     growth:clamp(foodGrowth(q0(i),q('food',i))*(1+a.growth)*(1+cf.growth),0.5,1.6)};});}
   finally{BFX_HAND=null;}
   const v={T,prod,dem,exp,imp,sup,ratio,price,eff,held,eat,burn,ceat,can,active,pending:dl.pending,byDoc:new Map(T.list.map((x,i)=>[x.n,i])),dr,drUp,wup,wr3,lnd};
-  econMemo={T,k,at:now,ref:S.nation,w:S.world,v};
+  econMemo={T,k,at:now,ref:S.nation,w:S.world,p:typeof polFast==='function'?polFast():null,v};
   return v;
 }
-function econOf(n){if(!n)return null;try{const E=economy(),i=E.byDoc.get(n);return i===undefined?null:E.eff[i];}catch(e){return null;}}
+function econOf(n){if(!n)return null;try{const E=economy();let i=E.byDoc.get(n);if(i===undefined){i=E.T.list.findIndex(x=>x.n===n);if(i<0)return null;E.byDoc.set(n,i);}return E.eff[i];}catch(e){return null;}}
 function dealsOf(id){return economy().active.filter(d=>d.a===id||d.b===id);}
 function npcVerdict(id,g,r){
   const E=economy(),j=E.T.byId[id],nm=nameOf(id);
@@ -26519,7 +26521,7 @@ function npcCities(id){
 }
 function cityEpochKey(now){
   let h=0;
-  for(const x of allNations()){h=ldrMix(h,x);if(!x.npc&&Array.isArray(x.n.czr))h=Math.imul(h^(x.n.czr.length+7919),16777619);if(x.npc||!Array.isArray(x.n.cities))continue;for(const c of x.n.cities){h=Math.imul(h^hash(x.id+':'+c.c+':'+cityLabel(x.n,c)),16777619);for(const b of c.b)h=Math.imul(h^hash(b.k+(b.d<=now?'+':'-')),16777619);}}
+  for(const x of allNations()){h=ldrMix(h,x);if(!x.npc&&Array.isArray(x.n.czr))h=Math.imul(h^(x.n.czr.length+7919),16777619);if(x.npc||!Array.isArray(x.n.cities))continue;for(const c of x.n.cities){h=Math.imul(h^hash(x.id+':'+c.c+':'+cityLabel(x.n,c)),16777619);for(const b of c.b){const t=typeof cxTier==='function'?cxTier(b,now):null,u=typeof cxUps==='function'?cxUps(b,now):0;h=Math.imul(h^hash(b.k+(b.d<=now?'+':'-')+':'+u+':'+(t?t.t+':'+t.ln:'')),16777619);}}}
   h=Math.imul(h^Math.floor(now/60000),16777619);
   /* each nation's people as at the start of the minute (Nation page speed, 30 Nov 2026): counted to the thousand at
      this very moment, a growing nation changed the key on every 10-second clock, and the region's whole economy and
@@ -26570,7 +26572,7 @@ function cityState(T){
     ct.buildOutput=Object.fromEntries(RES.map(r=>[r,a.add[r]-beforeOutput[r]]));
   }
   mpNetworkBonuses(T,all,agg,now);
-  for(const a of agg){a.army=Math.min(a.army,0.24);a.pr0=a.prosper;a.prosper=Math.min(a.prosper,0.2)+(a.xp||0)+(a.el||0);a.growth=Math.min(a.growth,0.4);}
+  for(const a of agg){a.armyUncapped=a.army;a.army=Math.min(a.army,0.24);a.pr0=a.prosper;a.prosper=Math.min(a.prosper,0.2)+(a.xp||0)+(a.el||0);a.growth=Math.min(a.growth,0.4);}
   const v={all,agg,byCell:new Map(all.filter(c=>c.active).map(c=>[c.c,c]))};
   cityMemo={T,k,v};
   return v;
@@ -29851,7 +29853,8 @@ function xuNowText(n,k,L){
   }
   return cap1(xuLvText(k,L-1))+'.';
 }
-function siteDefault(si){const s=SITES[si];return SITE_KINDS[s.k].dn.replace('{X}',s.x);}
+const SITE_NAME_MAX=40;
+function siteDefault(si){const s=SITES[si],K=SITE_KINDS[s.k],name=K.dn.replace('{X}',s.x);return name.length<=SITE_NAME_MAX?name:`${s.x} ${K.n}`;}
 function siteTerr(si){const c=SITES[si].c;return isIslet(c)?'islet':BIOME_KEY[BIOME[c]]||'farmland';}
 let discMemo={k:'',v:null};
 function discoveries(){
@@ -29961,7 +29964,7 @@ function hearReport(team){
   if(reduce){done();return;}
   let k=0;const t=setInterval(()=>{const el=document.getElementById('die-n');if(el)el.textContent=String(1+Math.floor(Math.random()*20));if(++k>=14){clearInterval(t);done();}},70);
 }
-function cleanName(v){return String(v||'').replace(/[\u0000-\u001f<>]/g,'').replace(/\s+/g,' ').trim().slice(0,32);}
+function cleanName(v){return String(v||'').replace(/[\u0000-\u001f<>]/g,'').replace(/\s+/g,' ').trim().slice(0,SITE_NAME_MAX);}
 function nameSite(si,v){
   const nm=cleanName(v);if(nm.length<2){toast('Give it a name of at least two letters.');return;}
   const n=clone(S.nation),e=(n.disc||[]).find(x=>x.s===si&&x.f);if(!e)return;
@@ -30123,10 +30126,10 @@ function xpReportHTML(rep,rolling){
     ${rep.first&&won?siteNameForm(si):''}${acts}</div></div>`;
 }
 function siteNameForm(si){
-  const n=S.nation,K=SITE_KINDS[SITES[si].k],who=(n.ruler||'').split(/\s+/).pop()||n.name,sug=[siteDefault(si),K.dn.replace('{X}',who),K.dn.replace('{X}',n.name)].filter((v,i,a)=>a.indexOf(v)===i);
+  const n=S.nation,K=SITE_KINDS[SITES[si].k],who=(n.ruler||'').split(/\s+/).pop()||n.name,sug=[siteDefault(si),K.dn.replace('{X}',who),K.dn.replace('{X}',n.name)].filter((v,i,a)=>v===cleanName(v)&&a.indexOf(v)===i);
   const val=S.siteEdit===si||S.expShow&&S.expShow.s===si?(S.siteName||siteName(si)):siteName(si);
   return `<form id="site-form" class="site-form xp-name" data-s="${si}" novalidate><label class="xp-name-l" for="site-name">Name your discovery</label><p class="hint">The name goes on every map in ${esc(REGION)}, and in the register.</p>
-    <div class="name-row"><input class="input" id="site-name" data-bind="sitename" maxlength="32" value="${esc(val)}" autocomplete="off"><button class="btn" type="submit">Name it</button></div>
+    <div class="name-row"><input class="input" id="site-name" data-bind="sitename" maxlength="${SITE_NAME_MAX}" value="${esc(val)}" autocomplete="off"><button class="btn" type="submit">Name it</button></div>
     <div class="row sugs"><span class="hint">Or:</span>${sug.map(v=>`<button type="button" class="linkish small" data-act="site-sug" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div></form>`;
 }
 /* a stable element id for an item in the list or the register: s12, f<key>, d12 */
@@ -31631,7 +31634,7 @@ function helpBody(n){
     cities:`<p>Your capital is your first city. Your first building opens a second, and your first gold upgrade (a building’s fifth) opens one more. More cities unlock at population milestones and as your land grows (one at every million km² up to 9 million, then one at every 10 million up to 100 million), up to ${MAX_CITIES}. A city captured in war never counts against them. Founding one costs ${cost(CITY_COST)} from your stockpile, and it must stand on land you hold, at least ${CITY_MIN_DIST} hexes from any other city. The three best sites are numbered on the Cities page and marked on the map with numbered, dashed hexes. Select any free hex of your land on the map to see the land a city there would work, shaded, what its buildings would add and how the hex ranks. That land yields to your nation already, city or not: a city adds what its buildings make of it.</p>
       <p>Cities work the land within two hexes, expanding to three at two million city residents. Overlapping production areas count each hex once. ${blkHelp()} Each city builds one thing at a time, fits one upgrade and raises one level of walls; anything ordered while a crew is busy waits in the nation’s construction queue${typeof BQ_BASE==='number'?` (up to ${BQ_BASE} works, ${BQ_CLUB} for members of the Chancery Club)`:''}, paid for, and starts on its own; buildings are paid for from your stockpile and take hours to finish, wonders a day. Cancelling a project returns half the materials.</p>
       <p>${tierHelp()}</p>
-      <p>Production buildings raise output; society buildings help growth, the economy and your census figures; defence buildings strengthen your army and borders; wonders do a little of everything. Some need hills, oil, a coast or high science, and more unlock at milestones. A city works for whoever holds its hex, so a captured city serves its conqueror.</p>${G(go('cities','Open cities'))}`,
+      <p>Production buildings raise output; society buildings help growth, the economy and your census figures; defence buildings strengthen your army and borders; wonders do a little of everything. Some need hills, oil, a coast or high science, and more unlock at milestones. A city works for whoever holds its hex, so a captured city serves its conqueror. Army strength bonuses from buildings and their upgrades add together up to a 24% national maximum.</p>${G(go('cities','Open cities'))}`,
     trade:`<p>There are five resources: ${list(RES.map(resName))}. Lowland yields food and a little iron, hills timber and some iron, mountains iron, and coasts add food. Oil comes from scattered deposits. Large iron deposits lie here and there across the map, worth ${IRON_DEP_YIELD} iron a day each, twice that with an Iron Mine, which a deposit lets you build without hills. Goods come from industry, which grows with your economy and science, and from harbours.</p>
       <p>Your nation needs an amount of each that grows with its size. Food also feeds the people out on your land: beyond a core that grows with your population${n?` (${fmt0(Math.max(CORE_HEXES,budgetOf(n.pop||0)))} hexes for you now)`:''}, every hex of land you hold eats ${fmtAmt(FOOD_EAT)} a day, ${Math.round(FOOD_TIER_K*100)}% more at each of ${FOOD_TIERS.map(t=>t+'M').join(', ')} people. A lowland hex grows ${fmtAmt(2.4*FOOD_LAND)} (${fmtAmt(FOOD_LAND)} more on the coast), hills ${fmtAmt(FOOD_LAND)} and mountains ${fmtAmt(0.2*FOOD_LAND)}, so mountainous land can leave you short of food; a fed nation grows at full pace, and a hungry one more slowly. The same people burn ${fmtAmt(TIMBER_BURN)} timber a hex a day as firewood, less than any land grows (lowland 0.6, hills 1.4, mountains 0.3). Big cities eat too: a city past its first million residents takes ${fmtAmt(CITY_EAT)} food a day for every million more. A Cannery turns food nothing else needs into goods (four to one), and stops by itself when food runs short. What is spare flows into your stockpile, up to ${stockCap(n)} of each (${spoilPct(FOOD_SPOIL)}% of the food spoils on the way: a Granary cuts that, and a gold one stops it), and pays for cities, buildings, expeditions and Games bids. Shortages hurt: too little food slows growth, too little iron or oil weakens your army, and too little goods, timber or oil drags on the economy.</p>
       <h3 class="help-h3">How the stockpile always grows</h3>
@@ -31990,9 +31993,10 @@ NORM_HOOKS.push((n,d)=>{
 /* COMMIT_HOOKS: (n, old, now) => [toast text or {m,links}]   run after the tally, before saving
    NOTIF_SOURCES: (n, now) => [{t,k,kl,txt,go,links?}]   extra bell entries (kl: label when k is not in NOTIF_K)
    HAP_SOURCES: (x, now) => [{t,txt}]             extra Region happenings for a player nation x (txt is HTML)
+   HAP_REGION_SOURCES: (now) => [{t,txt}]         happenings for the region as a whole
    NATION_SECTIONS / VISIT_SECTIONS: (x, now) => HTML, on your own Nation page / on another nation's page
    VIEWS_EXT: {view: now => HTML}                 pages of their own (museum, achievements, customise) */
-const COMMIT_HOOKS=[],NOTIF_SOURCES=[],HAP_SOURCES=[],NATION_SECTIONS=[],VISIT_SECTIONS=[],VIEWS_EXT={};
+const COMMIT_HOOKS=[],NOTIF_SOURCES=[],HAP_SOURCES=[],HAP_REGION_SOURCES=[],NATION_SECTIONS=[],VISIT_SECTIONS=[],VIEWS_EXT={};
 /* a section of another nation's page, under its key in VL_SECS: the order its player chose places it (visitView) */
 function vsAdd(k,f){f.vk=k;VISIT_SECTIONS.push(f);return f;}
 /* Round 9 hooks
@@ -57924,7 +57928,7 @@ function commit(n){passForget();if(OBS||PV||tabPassive||regBlocked())return;cons
   recordHistory(n,now);
   const fresh=ackMilestones(n,now);if(fresh.length)setTimeout(()=>toast(fresh.length===1?`Milestone: ${fmtPopShort(fresh[0].p)} people${fresh[0].t?', '+fresh[0].t:''}. Unlocked: ${list(mileUnlocks(fresh[0],n))}.`:`${fresh.length} milestones reached, up to ${fmtPopShort(fresh[fresh.length-1].p)} people. Open the bell to see what they unlocked.`),gn.length?5400:0);
   if(n.name&&!n.npc){tallyScan(n,S.nation,now);const hk=runHooks(COMMIT_HOOKS,n,S.nation,now).map(t=>lcPauseMsg(n,t));unlockQueue(unlockFresh(n,S.nation));if(hk.length)setTimeout(()=>hk.forEach(t=>toast(t)),0);}
-  const e=econOf(S.nation);n.gm=e?Math.round(e.growth*1000)/1000:1;try{n.apw=Math.round(armyPower(n)*(econOf(n)?1:1+((e&&e.drill)||0))*1000)/1000;}catch(err){}n.updatedAt=now;n._dirty=true;S.nation=n;geoSnap(n);migSnap(n);growthSnap(n);saveLocal(n);commitNo++;recRev++;queueRemote(act&&performance.now()-lastInput<5000);}
+  n.updatedAt=now;n._dirty=true;S.nation=n;const e=econOf(n);n.gm=e?Math.round(e.growth*1000)/1000:1;try{n.apw=Math.round(armyPower(n)*1000)/1000;}catch(err){}geoSnap(n);migSnap(n);growthSnap(n);saveLocal(n);commitNo++;recRev++;queueRemote(act&&performance.now()-lastInput<5000);}
 function queueRemote(player){
   if(OBS||PV||tabPassive)return;
   if(regBlocked()||S.db&&!RCTRL.ready){remoteDirty=true;publishSync();return;}
@@ -64026,6 +64030,20 @@ function cenRankHist(k,me,all,now){if(!cenTracked(k)||!me)return '';const H=cenS
   const best=Math.min(...pts.map(p=>p.r)),days=Math.max(1,Math.round(span/DAY)),f=pts[0].r,l=pts[pts.length-1].r;
   return `<figure class="cen-rh"><figcaption class="hint">Your rank over the last ${days} day${days===1?'':'s'}: from #${f} to #${l}${best<Math.min(f,l)?`, best #${best}`:''}.</figcaption>
     <svg viewBox="0 0 ${W} ${Hh}" width="100%" height="${Hh}" role="img" aria-label="Rank from #${f} to #${l}"><text x="${W-2}" y="10" text-anchor="end">#1</text><text x="${W-2}" y="${Hh-2}" text-anchor="end">#${mx}</text><polyline points="${pts.map(p=>X(p.t)+','+Y(p.r)).join(' ')}"/><circle cx="${X(now)}" cy="${Y(l)}" r="3"/></svg></figure>`;}
+/* The same factors used by armyRaw and the economy, shown before rounding to whole brigades. */
+function armyCensusMath(n){
+  const e=econOf(n);if(!e)return '<p class="hint">Army details are unavailable until the nation has settled on the map.</p>';
+  const E=economy(),i=E.byDoc.get(n);if(i===undefined)return '';
+  const a=cityState(E.T).agg[i],cf=cabFx(n),tot=BUDGET.reduce((v,[k])=>v+(n.budget[k]||0),0)||1,def=(n.budget.defence||0)/tot*100;
+  const q=r=>{const v=Math.min(E.ratio[r][i],1.5);return pol(n).strategicReserves&&v<1?v+(1-v)/2:v;};
+  const supplies=0.8+0.13*q('iron')+0.07*q('oil'),build=1+a.army,transport=1+(a.transportArmy||0),cabinet=1+cf.army,munitions=1+((E.wr3&&E.wr3.army[i])||0);
+  const id=E.T.list[i].id,now=Date.now(),alliance=typeof alFx==='function'?1+(alFx(id).army||0):1,research=typeof rsFxN==='function'?1+(rsFxN(n).army||0):1;
+  const order=typeof asmOrderFor==='function'?asmOrderFor(id,now):null,assembly=1+((order&&order.army)||0),rations=typeof ratSteps==='function'?1+RAT.k*ratSteps(n,now):1;
+  const fleeting=typeof flFx==='function'&&!(typeof flOff0!=='undefined'&&flOff0)?1+(flFx(id,n,typeof flNow==='function'?flNow():now).army||0):1;
+  const other=e.army/(supplies*build*transport*cabinet*munitions*alliance*research*assembly*rations*fleeting),num=v=>Number(v).toLocaleString('en-US',{maximumFractionDigits:4}),pct=v=>num(v*100)+'%';
+  const factors=[['Population (millions), square root',Math.sqrt(Math.max(0.1,popNow(n)))],['Military score',0.4+1.2*n.s.mil/100],['Defence budget ('+num(def)+'% of budget)',0.6+def/15],['Science score',0.85+n.s.sci/300],['Military policies',armyMult(n)],['Iron and oil supplies',supplies],['Buildings ('+pct(a.army)+' applied; '+pct(a.armyUncapped==null?a.army:a.armyUncapped)+' before the 24% cap)',build],['Transport network',transport],['Cabinet and provincial officials',cabinet],['Munitions',munitions],['Alliance',alliance],['National research',research],['Assembly orders',assembly],['Field rations',rations],['Fleeting finds',fleeting],['Other effects',other],['Joint training',1+(e.drill||0)]];
+  return `<details class="cen-army-math"><summary>How your brigades are calculated</summary><p class="hint">Multiply these factors, then multiply by 10 and round to the nearest brigade (minimum 1). Figures below are rounded for display.</p><dl class="mp-dl">${factors.map(([label,value])=>`<div><dt>${esc(label)}</dt><dd>× ${num(value)}</dd></div>`).join('')}<div><dt>Army</dt><dd>${brig(n)}</dd></div></dl><p class="hint">Working buildings and their upgrades add together up to 24%; anything above the cap does not increase army strength. Captured cities count for their current holder. Attacks and defence can have additional situational modifiers.</p></details>`;
+}
 function censusView(now){
   const all=allNations(),sel=S.censusKey,me=all.find(x=>x.me),N=all.length;
   /* observing a region (OBS) nobody is "me": each scale shows the nation at its top instead */
@@ -64047,7 +64065,7 @@ function censusView(now){
       <p class="eyebrow">Regional ranking</p>
       <h2>${STATS[sel].r}</h2>
       <p class="board-s">${cenName(sel)}. ${unit}${STATS[sel].g<0?' Lower is better.':''}</p>
-      ${cenRankHist(sel,me,all,now)}
+      ${sel==='army'&&me?armyCensusMath(me.n):''}${cenRankHist(sel,me,all,now)}
       <ol class="br-list">${sorted.map((x,i)=>`<li class="br${x.me?' me':''}${cmp&&cmp.id===x.id?' cmp':''}"><span class="br-r">${rankOf(sel,x)||'—'}${cenMove(sel,x,all,now)}</span><span class="mflag">${flagSVG(x.n.flag,'Flag of '+x.n.name)}</span><span>${x.me?`<b>${esc(x.n.name)}</b>`:`<button class="linkish" data-act="visit" data-id="${esc(x.id)}">${esc(x.n.name)}</button>`}</span><span class="br-v">${statFmt(sel,x,now)}${sel==='wealth'?' '+esc(plural(x.n.currency)):''}</span></li>`).join('')}</ol>
     </aside>
   </div>${idHonoursCensus(all)}${cuCensus(me)}${fpCensus(all)}`;
@@ -64293,6 +64311,7 @@ function regionHaps(all,now){
   const haps=[];
   for(const x of all){if(x.npc){for(const l of x.n.laws||[])if(l.t<=now&&now-l.t<36*3600e3)haps.push({t:l.t,l:{k:'issue',fx:l.fx},x});continue;}for(const l of x.n.log)if(l.k!=='issue'&&l.t>=(x.n.mvAt||0))haps.push({t:l.t,l,x});for(const a of x.n.answered||[])if(a.o>=0&&a.fx&&a.t>=(x.n.mvAt||0))haps.push({t:a.t,l:{k:'issue',fx:a.fx},x});}
   for(const x of all){if(x.npc)continue;for(const h of runHooks(HAP_SOURCES,x,now))if(h.t>=(x.n.mvAt||0))haps.push({t:h.t,l:{k:'_ext',html:h.txt},x});}
+  for(const h of runHooks(HAP_REGION_SOURCES,now))haps.push({t:h.t,l:{k:'_ext',html:h.txt},x:null});
   haps.sort((a,b)=>b.t-a.t);
   const hapText=(l,x)=>{if(l.k==='_ext')return l.html;const nm=nationLink(x.id,x.n.name,x.me);
     if(l.k==='found')return `${nm} was founded in ${REGION}.`;
@@ -79559,14 +79578,15 @@ function digTake(from,t){
   const n0=S.nation,now=Date.now(),g=digGiftsIn(now).find(v=>v.x.id===from&&v.t===t);if(!n0||!g)return;
   const n=clone(n0),a=COL_BY_ID[g.id],had=!!colOwned(n0)[g.id]||digList(n0,'digF').includes(g.id);
   n.dgr=digList(n0,'dgr').concat(from+':'+t).slice(-60);
-  if(had)n.dgx=digList(n0,'dgx').concat(g.id).slice(-DIG_SPARE_MAX);else{n.digF=[...new Set(digList(n0,'digF').concat(g.id))];n.dgT={...(n0.dgT||{}),[g.id]:now};}
+  if(had)n.dgx=digList(n0,'dgx').concat(g.id).slice(-DIG_SPARE_MAX);else{n.digF=[...new Set(digList(n0,'digF').concat(g.id))];n.dgT={...(n0.dgT||{}),[g.id]:now};n.dgG=[...new Set(digList(n0,'dgG').concat(g.id))];}
   commit(n);render();toast(had?`${g.x.n.name} sent ${colIn(a,n0)}; your museum already has one, so it goes with your spares.`:`${cap1(colIn(a,n0))}, a gift from ${g.x.n.name}, is now on display in your Museum.`);
 }
 /* ── the region's finds: who found what lately, and who found each legendary piece first ── */
-function digRegionFinds(){
+function digRegionFinds(mine){
   const out=[];
-  for(const x of allNations()){if(x.npc)continue;const T=(x.n&&x.n.dgT)||{};for(const id of Object.keys(T))if(COL_BY_ID[id]&&isFinite(T[id]))out.push({id,t:T[id],x});}
-  return out.sort((a,b)=>b.t-a.t);
+  for(const row of allNations()){if(row.npc)continue;const x=row.me&&mine?{...row,n:mine}:row,T=(x.n&&x.n.dgT)||{},gifts=new Set(digList(x.n,'dgG'));for(const id of Object.keys(T))if(COL_BY_ID[id]&&!gifts.has(id)&&isFinite(T[id])&&T[id]>0)out.push({id,t:T[id],x});}
+  /* Equal times resolve by nation id, the same way for every viewer. */
+  return out.sort((a,b)=>b.t-a.t||(a.x.id<b.x.id?1:a.x.id>b.x.id?-1:0));
 }
 function digFirsts(all){const f={};for(const v of (all||digRegionFinds()).slice().reverse())if(COL_BY_ID[v.id].r==='l'&&!f[v.id])f[v.id]=v;return f;}
 
@@ -79576,6 +79596,7 @@ NORM_HOOKS.push((n,d)=>{
     const o={s:x.s,t0:x.t0,t1:x.t1,r:clamp(Math.round(num0(x.r)),1,20)};if(Number.isInteger(x.L)&&DIG_LEN[x.L])o.L=x.L;if(x.c===1||x.c===2)o.c=x.c;
     if(x.j&&typeof x.j==='object'){if(id(x.j.to))o.j={to:x.j.to};else if(id(x.j.of)&&tm(x.j.t))o.j={of:x.j.of,t:x.j.t};}return o;});
   if(Array.isArray(d.digF)){const a=[...new Set(d.digF.filter(art))];if(a.length)n.digF=a;}
+  if(Array.isArray(d.dgG)){const a=[...new Set(d.dgG.filter(art))];if(a.length)n.dgG=a;}
   if(d.dgT&&typeof d.dgT==='object'){const o={};for(const k of Object.keys(d.dgT))if(art(k)&&tm(d.dgT[k]))o[k]=d.dgT[k];if(Object.keys(o).length)n.dgT=o;}
   if(d.dgp&&typeof d.dgp==='object'){const o={};for(const k of Object.keys(d.dgp))if(DIG_SETS.includes(k)&&num0(d.dgp[k])>0)o[k]=clamp(Math.floor(num0(d.dgp[k])),1,5);if(Object.keys(o).length)n.dgp=o;}
   if(d.dgs&&DIG_SCH[d.dgs.k]&&tm(d.dgs.t))n.dgs={k:d.dgs.k,t:d.dgs.t};
@@ -79677,7 +79698,7 @@ achDef('mus','mus-dig-past3','s','Three Pasts','Complete three field dig collect
 achDef('mus','mus-dig-past5','g','Five Pasts Uncovered','Complete five field dig collections.',5,aDigDone);
 achDef('mus','mus-dig-pastall','p','The Whole Story','Complete every field dig collection, all ten pasts of the region.',DIG_SETS.length,aDigDone);
 achDef('mus','mus-dig-leg3','g','Crowns, Pearls and Thrones','Find the legendary artefact of three field dig collections.',3,x=>{try{const own=colOwned(x.n);return DIG_SETS.filter(sid=>digSet(sid).items.some(a=>a.r==='l'&&own[a.id])).length;}catch(e){return 0;}});
-achDef('mus','mus-dig-first','g','First in the Trench','Be the first nation in your region to find a legendary artefact on a field dig.',1,x=>{try{if(!x.n||x.n!==S.nation)return 0;return achYes(Object.values(digFirsts()).some(v=>v.x.me));}catch(e){return 0;}},{fm:'bool'});
+achDef('mus','mus-dig-first','g','First in the Trench','Be the first nation in your region to find a legendary artefact on a field dig.',1,x=>{try{if(!x.me||!x.n||(S.mode==='world'&&!worldHeardAt))return 0;return achYes(Object.values(digFirsts(digRegionFinds(x.n))).some(v=>v.x.id===x.id));}catch(e){return 0;}},{fm:'bool'});
 achDef('mus','mus-dig-joint','b','A Shared Trench','Dig together with another player on a joint field dig.',1,x=>aDigC(x,'j'));
 achDef('mus','mus-dig-gift','b','Spare a Trowel','Give a spare find to another player’s museum.',1,x=>aDigC(x,'g'));
 achDef('mus','mus-dig-deep','s','Deeper Still','Send your diggers deeper five times.',5,x=>aDigC(x,'d'));
@@ -86619,11 +86640,12 @@ function tierFocus(cid,k){const f=()=>{const el=document.querySelector(`[data-ac
 function tierBits(ct,k,b,e,now){
   if(e.tu&&e.tu.d>now){const L=bTierLine(k,e.tu.l,e.tu.ln);return `<span class="cx-lv">Retooling as ${esc(tierA(L?L.n:'tier '+TIER_ROMAN[e.tu.l]))}, tier ${TIER_ROMAN[e.tu.l]}: <span data-live="build" data-d="${e.tu.d}">${fmtDur(e.tu.d-now)}</span> left. It keeps working meanwhile. <button class="linkish small" data-act="tier-stop" data-id="${esc(ct.id)}" data-k="${k}">Stop</button></span>`;}
   const to=bTierNext(k,cxTier(b,now).t);if(!to||cxUps(b,now)<CX_UG_MAX)return '';
-  const T=bTier(k,to),q=tierQuote(S.nation,ct,k,to),p=tierProblem(S.nation,ct,k,stockNow(S.nation,now),now),open=S.tierPick===ct.id+':'+k;
-  const need=p&&/^You need/.test(p)?p:'',why=p&&!need?p:'';
-  const head=`<span class="cx-lv">All five upgrades done: it works at double strength. <button class="linkish small" data-act="tier-pick" data-id="${esc(ct.id)}" data-k="${k}" aria-expanded="${open}">${open?'Not now':`Retool to tier ${TIER_ROMAN[to]}`}</button> <span class="cx-lv-c">${esc(T.n)} · ${esc(costText(q.cost))} · ${q.hours} h · its five upgrades start again</span></span>`;
+  const T=bTier(k,to),q=tierQuote(S.nation,ct,k,to),st=stockNow(S.nation,now),p=tierProblem(S.nation,ct,k,st,now),open=S.tierPick===ct.id+':'+k;
+  const missing=lacking(q.cost,st),reasons=[p];if(missing.length&&(!p||!/^You need /.test(p)))reasons.push('You need '+list(missing)+' more.');
+  const why=reasons.filter(Boolean).join(' '),whyId='tier-why-'+ct.id+'-'+k;
+  const head=`<span class="cx-lv">All five upgrades done: it works at double strength. <button class="linkish small" data-act="tier-pick" data-id="${esc(ct.id)}" data-k="${k}" aria-expanded="${open}">${open?'Not now':`Retool to tier ${TIER_ROMAN[to]}`}</button> <span class="cx-lv-c">${esc(T.n)} · ${esc(costText(q.cost))} · ${q.hours} h · its five upgrades start again</span>${why?` <span class="tier-why" id="${esc(whyId)}">${esc(why)}</span>`:''}</span>`;
   if(!open)return head;
-  return head+`<div class="tier-pick" id="tier-${esc(ct.id)}-${k}" role="group" aria-label="What the ${esc(BUILDINGS[k].n)} becomes"><p class="hint">Choose what it becomes; the choice is for good. Its five upgrades then start again, ${tierUgWords(T)}, and its upkeep stays the same however many it has.${why?' '+esc(why):''}</p><ul class="tier-l">${Object.entries(T.lines).map(([ln,L])=>`<li><b>${esc(L.n)}</b><span class="hint">${esc(L.d)}</span><button type="button" class="btn small-btn" data-act="tier-go" data-id="${esc(ct.id)}" data-k="${k}" data-ln="${ln}"${p?' disabled':''}>Retool as ${esc(tierA(L.n))}</button></li>`).join('')}</ul>${need?`<p class="hint">${esc(need)}</p>`:''}</div>`;
+  return head+`<div class="tier-pick" id="tier-${esc(ct.id)}-${k}" role="group" aria-label="What the ${esc(BUILDINGS[k].n)} becomes"><p class="hint">Choose what it becomes; the choice is for good. Its five upgrades then start again, ${tierUgWords(T)}, and its upkeep stays the same however many it has.</p><ul class="tier-l">${Object.entries(T.lines).map(([ln,L])=>`<li><b>${esc(L.n)}</b><span class="hint">${esc(L.d)}</span><button type="button" class="btn small-btn" data-act="tier-go" data-id="${esc(ct.id)}" data-k="${k}" data-ln="${ln}"${why?` aria-disabled="true" aria-describedby="${esc(whyId)}" title="${esc(why)}"`:''}>Retool as ${esc(tierA(L.n))}</button></li>`).join('')}</ul></div>`;
 }
 /* What's next suggests the first retool: the first building at gold with a next tier, while none has been retooled */
 function tierReady(n){
@@ -108629,7 +108651,7 @@ dspThawSt=(f=>function(s){
   const m=/^(.+?)’s? ([A-Za-z0-9]{16,}), (.+?), has been dismissed\./.exec(r.b||'');if(!m)return r;
   return {...r,sec:'world',kick:'War',h:`${m[1]} takes the capital of ${m[3]}`,b:`${m[1]} has taken the capital of ${m[3]} after a siege, and ${m[3]} has fallen.`,go:'map'};
 })(dspThawSt);
-HAP_SOURCES.push((x,now)=>{
+HAP_REGION_SOURCES.push(now=>{
   const out=[];for(const F of wrFallsAt(null)){if(now-F.ft>30*DAY)continue;if(F.ni){out.push({t:F.ft,txt:`The army of ${F.an} took ${F.cn||'the capital'} of ${F.dn} after a siege. Its government fled to ${F.nn||'another city'}, and the war goes on.`});continue;}out.push({t:F.ft,txt:monIsFirst(F)?`${F.dn}, the nation of Edictum’s first player, fell: the army of ${F.an} took its capital, ${F.cn||'its capital'}, after a siege. The First Flame burns where it stood.`:`${F.dn} fell: the army of ${F.an} took its capital, ${F.cn||'its capital'}, after a siege. A monument stands where it stood.`});}
   return out;
 });
@@ -112173,7 +112195,7 @@ bCost=(f=>function(n,key){const o=f.apply(this,arguments),c=n?rsFxN(n).cost:0;if
 nbCity=(f=>function(a,ct,x,yieldOf){
   f.apply(this,arguments);
   try{const F=x&&!x.npc?rsFxN(x.n):RS_FX0;if(F===RS_FX0||!F.bx)return;
-    for(const key of ct.done){const k=F.bx[key];if(!k)continue;const B=BUILDINGS[key];if(!B||B.lead&&a.dorm&&a.dorm.includes(key))continue;
+    for(const key of ct.done){const k=F.bx[key];if(!k)continue;const tq=ct.tr&&ct.tr[key],B=tq?bEff(key,tq.t,tq.ln):BUILDINGS[key];if(!B||B.lead&&a.dorm&&a.dorm.includes(key))continue;
       const lm=ct.ug&&ct.ug[key]?CX_LV[ct.ug[key]]:1,om=lm*(ct.mk||1);
       if(B.res&&yieldOf)for(const r in B.res){const [m,fl]=B.res[r];a.add[r]+=(m*yieldOf(r)+fl)*om*k;}
       if(B.prosper)a.prosper+=B.prosper*lm*k;if(B.army)a.army+=B.army*lm*k;if(B.growth)a.growth+=B.growth*lm*k;if(B.xp)a.xp=(a.xp||0)+B.xp*k;}
@@ -116842,13 +116864,13 @@ let lndGeoMemo=new WeakMap();
 function lndGeo(T,i){
   const x=T&&T.list[i],n=x&&x.n,cs=lndCols(n);if(!cs.length)return null;
   let m=lndGeoMemo.get(T);if(!m){m=new Map();lndGeoMemo.set(T,m);}
-  const key=i+'|'+cs.map(C=>C.id+C.c+C.ty+(C.rt||'')+(C.gw||'')).join(',');const hit=m.get(i);if(hit&&hit.key===key)return hit.v;
-  const P=landPatches(T,i),home=P.get(x.cap),cols=[],byCell=new Map();
   const cities=(x.npc?[]:cityList(n)).filter(c=>c&&lndCell(c.c));
+  const key=i+'|'+cs.map(C=>C.id+C.c+C.ty+(C.rt||'')+(C.gw||'')).join(',')+'|'+cities.map(c=>c.id+':'+c.c).join(',');const hit=m.get(i);if(hit&&hit.key===key)return hit.v;
+  const P=landPatches(T,i),home=P.get(x.cap),cols=[],byCell=new Map();
   const own=new Map();cs.forEach((C,k)=>{if(T.owner[C.c]!==i)return;const p=P.get(C.c);if(p!==undefined&&p!==home&&!own.has(p))own.set(p,k);});
   cs.forEach((C,k)=>{
     const ps=new Set();for(const [c] of ringCells(C.c,LND_RULES.colReach))if(T.owner[c]===i){const p=P.get(c);if(p!==undefined)ps.add(p);}
-    const joined=home!==undefined&&ps.has(home);if(joined)ps.clear();
+    const joined=home!==undefined&&P.get(C.c)===home;if(home!==undefined)ps.delete(home);if(joined)ps.clear();
     const cells=[];if(ps.size)for(const [c,p] of P)if(ps.has(p)&&!byCell.has(c)&&(!own.has(p)||own.get(p)===k)){cells.push(c);byCell.set(c,k);}
     const set=new Set(cells),city=cities.find(ct=>set.has(ct.c))||null;
     cols.push({col:C,k,cells,joined,city,lost:!joined&&!cells.length});
@@ -117431,7 +117453,9 @@ MAP_PANEL.push(ctx=>{
 });
 MAP_CLICK.push(ctx=>{
   if(S.mpMode!=='land'||ctx.kind!=='main'||ctx.cell==null||ctx.cell<0)return false;
-  const T=territory(),tg=lndTargets(T).get(ctx.cell);S.lndMsg='';
+  const T=territory(),mi=T.byId[myId()];
+  if(mi!==undefined&&T.owner[ctx.cell]===mi){S.mpMode='';S.mprView='';S.mprTab='hex';S.mapCell=ctx.cell;S.mapInspect=null;S.mapSel=null;S.mapClaim=null;S.mapTarget=null;S.lndSel=null;S.lndMsg='';try{mprSet('mode','');mprSet('view','');}catch(e){}render();return true;}
+  const tg=lndTargets(T).get(ctx.cell);S.lndMsg='';
   if(tg){S.lndSel=ctx.cell;S.lndNm='';}else{S.lndSel=null;S.lndMsg=lndWhyNot(T,ctx.cell).replace(/<[^>]+>/g,'');}
   try{mapxSheet(true);}catch(e){}
   return true;
@@ -117453,10 +117477,10 @@ function lndShip(g,x,y,r,col,hostile){g.save();g.translate(x,y);g.beginPath();g.
   g.beginPath();g.moveTo(0,-r*1.3);g.lineTo(0,0);g.strokeStyle='#2a2a2a';g.lineWidth=1;g.stroke();g.beginPath();g.moveTo(0,-r*1.25);g.lineTo(r*0.8,-r*0.25);g.lineTo(0,-r*0.25);g.closePath();g.fillStyle=col||'#f4efe2';g.fill();g.stroke();g.restore();}
 function lndPennant(g,x,y,r,col){g.save();g.translate(x,y);g.strokeStyle='#2a2a2a';g.lineWidth=1.2;g.beginPath();g.moveTo(0,0);g.lineTo(0,-r*2);g.stroke();g.beginPath();g.moveTo(0,-r*2);g.lineTo(r*1.3,-r*1.6);g.lineTo(0,-r*1.2);g.closePath();g.fillStyle=col||'#c33';g.fill();g.stroke();g.restore();}
 MAP_LAYERS.push({stage:'top',kinds:['main','visit'],draw:M=>{
-  if(!lndMapOn()||!M.T)return;const g=M.g,now=Date.now(),z=Math.max(4,Math.min(9,M.s*HEX_R*0.4));
+  if(!lndMapOn()||!M.T)return;const g=M.g,now=Date.now(),z=Math.max(4,Math.min(9,M.s*HEX_R*0.4)),cities=cityState(M.T).byCell;
   M.T.list.forEach((x,i)=>{if(x.npc)return;const V=lndList(x.n),cs=lndCols(x.n);if(!V.length&&!cs.length)return;const col=x.col||nationColor(x.n);
     const lane=(h,c,hostile)=>{const P=lndPath(h,c);if(!P||P.length<2)return null;g.save();g.setLineDash([5,4]);g.lineWidth=1.6;g.globalAlpha=hostile?0.95:0.7;g.strokeStyle=hostile?'#d0392b':(M.col&&M.col.ink)||'#2a3540';g.beginPath();P.forEach((c2,k)=>{const [px,py]=M.scr(c2);if(k)g.lineTo(px,py);else g.moveTo(px,py);});g.stroke();g.restore();return P;};
-    if(x.me||mapOpt('colonies-all',true)!==false)for(const C of cs){if(M.T.owner[C.c]!==i)continue;if(x.me)lane(C.h,C.c,false);const [px,py]=M.scr(C.c);if(!M.off(px,py))lndPennant(g,px,py,z*0.7,col);}
+    if(x.me||mapOpt('colonies-all',true)!==false){const G=lndGeo(M.T,i),active=new Set(lndActive(G).map(K=>K.col.id));for(const C of cs){if(M.T.owner[C.c]!==i||!active.has(C.id)||cities.has(C.c))continue;if(x.me)lane(C.h,C.c,false);const [px,py]=M.scr(C.c);if(!M.off(px,py))lndPennant(g,px,py,z*0.7,col);}}
     for(const v of V){if(v.st!=='sea')continue;const P=lane(v.h,v.c,v.k==='h');if(!P)continue;
       const f=clamp((now-v.s)/Math.max(1,v.a-v.s),0,1),k=Math.min(P.length-1,Math.floor(f*(P.length-1)));const [px,py]=M.scr(P[k]);if(!M.off(px,py)){lndShip(g,px,py,z*0.8,col,v.k==='h');fvShip(g,px,py,z*0.8,x.n,v.k==='h');}}
   });
@@ -118256,7 +118280,7 @@ const MPR_HINT={
   claim:['Claim','Click a highlighted block next to your borders to spend land credits on it.'],
   plan:['Plan','Numbered pins are the best sites for a city. Click hexes to draft a plan; nothing is spent.'],
   transport:['Transport','Choose two of your cities to join them by road, railway or sea lane.'],
-  land:['Landings','Green: free coast. Amber: abandoned. Red: an enemy coast in a war of conquest.'],
+  land:['Landings','Green: free coast. Amber: abandoned. Red: an enemy coast in a war of conquest. Select your own land to inspect it.'],
   war:['War','Red: hexes you can attack or land on. Grey rings: Shore Batteries keep landings off.']
 };
 /* the layers a mode needs, on while it is open */
@@ -122289,7 +122313,7 @@ function cxUpRowHTML(r,n,st,now,room){
   const crew=r.busy?(r.kind==='up'&&r.wait?`Upgrade crew busy: starts ${esc(c3When(r.s))}`:'Upgrade crew busy'):'Upgrade crew free';
   return `<li class="cx-ur${r.busy?' busy':''}${r.why?' off':''}">${r.kind==='up'?`<input type="checkbox" class="cx-ur-x" data-act="cx-upsel" data-id="${esc(r.id)}"${sel?' checked':''}${r.why?' disabled':''} aria-label="Choose the ${esc(BN.n)} in ${esc(ct.nm)}">`:'<span></span>'}${bldIco(r.k,'b-ic-s')}
     <span class="cx-ur-m"><span class="cx-ur-h"><b>${esc(BN.n)}</b>${r.tq.t>=2?tierBadge(r.k,r.tq):''}${cxUgBar(r.g,wip)}${what}</span>
-      <span class="cx-ur-s"><button type="button" class="linkish small" data-act="cx-bpgo" data-id="${esc(ct.id)}" data-k="${r.k}">${esc(ct.nm)}</button>${cxCostIco(r.cost,st)}<span>${r.h} h</span>${r.kind==='up'?`<span>${r.k==='granary'?esc(granaryLine(r.u).replace(/ instead of .*/,'')):nbUgLine(r.k,r.u)?esc(nbUgLine(r.k,r.u,n.policies)):`+${Math.round(CX_UG[r.u-1].fx*100)}% of its base effect`}</span>`:''}<span class="cx-ur-crew">${crew}</span>${r.why&&!r.short?`<span class="cx-ur-why">${esc(r.why.split('. ')[0])}.</span>`:''}</span>${more?`<span class="cx-ur-t">${more}</span>`:''}</span>
+      <span class="cx-ur-s"><button type="button" class="linkish small" data-act="cx-bpgo" data-id="${esc(ct.id)}" data-k="${r.k}">${esc(ct.nm)}</button>${cxCostIco(r.cost,st)}<span>${r.h} h</span>${r.kind==='up'?`<span>${r.k==='granary'?esc(granaryLine(r.u).replace(/ instead of .*/,'')):nbUgLine(r.k,r.u)?esc(nbUgLine(r.k,r.u,n.policies)):`+${Math.round(CX_UG[r.u-1].fx*100)}% of its base effect`}</span>`:''}<span class="cx-ur-crew">${crew}</span>${r.kind==='up'&&r.why?`<span class="cx-ur-why">${esc(r.why)}</span>`:''}</span>${more?`<span class="cx-ur-t">${more}</span>`:''}</span>
     <span class="cx-ur-a">${act}</span></li>`;
 }
 function cxUpPage(T,all,n,st,now){

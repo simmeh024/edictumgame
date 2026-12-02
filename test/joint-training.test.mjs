@@ -105,7 +105,7 @@ test('readiness comes 5% sooner for each pact at work, three at most, in the gam
 test('the army counts it, an attack half of it, and the save declares it', () => {
   assert.match(code, /function armyPower\(n\)\{const e=econOf\(n\);return armyRaw\(n,e\)\*\(1\+\(\(e&&e\.drill\)\|\|0\)\);\}/);
   assert.match(code, /const d=drillOf\(n\);if\(d\)m\*=\(1\+d\/2\)\/\(1\+d\);return m;\}/);
-  assert.match(code, /n\.apw=Math\.round\(armyPower\(n\)\*\(econOf\(n\)\?1:1\+\(\(e&&e\.drill\)\|\|0\)\)\*1000\)\/1000;/);
+  assert.match(code, /S\.nation=n;const e=econOf\(n\);n\.gm=.*?n\.apw=Math\.round\(armyPower\(n\)\*1000\)\/1000;/);
   /* the food and iron are part of the economy's demand, and shown where the player's resources go */
   assert.match(code, /try\{dr=drPairs\(T,CSt\);if\(dr\.length\)drUp=drUpkeep\(dr,dem,L\);\}catch\(e\)\{dr=null;\}/);
   assert.match(code, /used\.push\(\['Joint military training',-E\.drUp\[r\]\[i\]\]\)/);
