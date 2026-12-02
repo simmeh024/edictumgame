@@ -5,7 +5,12 @@ import vm from 'node:vm';
 
 const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
 const start = html.indexOf('/* Nation market: reservations');
-const end = html.indexOf("if(hot&&typeof hot.snapshot", start);
+/* the market block alone: it ends where the next section's banner begins, or at the tail of the game if it is still
+   the last one. Blocks are added at the end of the game, so slicing all the way to the tail would sweep in whatever
+   came after and run it in this bare context. */
+const banner = html.indexOf('\n/* ─────────', start);
+const tail = html.indexOf("if(hot&&typeof hot.snapshot", start);
+const end = banner > start ? Math.min(banner, tail) : tail;
 assert.ok(start > 0 && end > start);
 const source = html.slice(start, end);
 function game() {

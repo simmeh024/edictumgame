@@ -25908,7 +25908,7 @@ function economy(){
   T.list.forEach((x,i)=>{const s=x.n.s||{},z=econSize(x);prod.goods[i]=z*(0.7+(s.econ==null?50:s.econ)/150+(s.sci==null?40:s.sci)/150);for(const r of RES)dem[r][i]=z*DEMAND[r];eat[i]=foodEaten(held[i],z,x.pop);dem.food[i]+=eat[i];burn[i]=timberBurnt(held[i],z);dem.timber[i]+=burn[i];const pol=x.n.policies||{};for(const k in RES_POL)if(pol[k])for(const r in RES_POL[k])prod[r][i]*=RES_POL[k][r];});
   /* a hex raided in the last day yields nothing for its holder (war, round two: raids) */
   try{for(const c of wrRaided(T,now)){const o=T.owner[c];if(o>=0)for(const r of ['food','timber','iron','oil'])prod[r][o]=Math.max(0,prod[r][o]-CELL_RES[r][c]);}}catch(e){}
-  const CSt=cityState(T);T.list.forEach((x,i)=>{const a=CSt.agg[i];for(const r of RES){prod[r][i]+=a.add[r];dem[r][i]+=a.up[r];}});
+  const CSt=cityState(T);T.list.forEach((x,i)=>{const a=CSt.agg[i];for(const r of RES){prod[r][i]+=a.add[r];dem[r][i]+=a.up[r]+((a.upX&&a.upX[r])||0);}});
   /* national research: what its technologies add to output and save in materials ("the National Research Programme") */
   try{rsEcon(T,prod,dem);}catch(e){}
   /* big cities eat (CITY_EAT, beside FOOD_EAT): the residents a city has past its first million, for whoever holds it */
@@ -123559,6 +123559,224 @@ document.addEventListener('change',e=>{if(e.target&&e.target.id==='mk-filter'){M
 document.addEventListener('submit',e=>{if(!e.target||e.target.id!=='mk-form')return;e.preventDefault();const g=document.getElementById('mk-giver').value,w=document.getElementById('mk-wantr').value,terms={giveResource:g,giveAmount:Number(document.getElementById('mk-give').value),wantResource:w,wantAmount:Number(document.getElementById('mk-want').value)};if(!mkTerms(terms)){MK.msg='Choose different resources and whole amounts from 1 to 300.';render();return;}mkPrepare({id:mkId(),role:'maker',resource:g,amount:terms.giveAmount,terms,kind:document.getElementById('mk-kind').value,t:Date.now()});});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act^="mk-"]');if(!b)return;const id=b.dataset.id,o=MK.docs.get(id);if(!o)return;if(b.dataset.act==='mk-withdraw'){mkAct({op:'marketWithdraw',offer:id}).then(()=>{MK.msg='Offer withdrawn.';render();}).catch(x=>{MK.msg=x.message||'Could not withdraw the offer.';render();});return;}if(b.dataset.act==='mk-accept'){if(!confirm(`Exchange ${o.wantAmount} ${resName(o.wantResource)} for ${o.giveAmount} ${resName(o.giveResource)} with ${o.ownerName}?`))return;mkPrepare({id:mkId(),role:'taker',offer:id,resource:o.wantResource,amount:o.wantAmount,t:Date.now()});}});
 HELP_EXT.push({k:'nation-market',t:'Nation market',body:()=>`<p>On Trade, the nation market lets Registered Nations in the same region exchange materials from their stockpiles once, without a trade route. Search for a nation or resource, filter the offers, or post your own. Nations at war cannot accept one another’s offers.</p><p>The materials you offer are reserved. An offer lasts seven days and can be withdrawn before someone accepts it. When an exchange closes, the reserved materials are delivered or returned; if your stockpile is too full, they wait until there is room.</p>`});
+/* ───────── land cut off from your capital (1 December 2026) ─────────
+   Asked by the owner: "add a small resource cost to places not connected by land hexes, the further away the
+   costlier". Of 24 ideas the owner picked 2 and 3, 4, 6, 13, 19, 20, 21 and 24, and food beside goods and oil.
+   Two things leave a nation holding land it cannot walk to: harbour annexation, which claims a free shore up to
+   MP_CLAIM_REACH hexes across water, and war, since 20 November leaves the hexes a conquest cuts off with their
+   holder (test/war-cut-off.test.mjs) instead of dropping them. Such land now takes food, goods and oil a day to hold.
+   - What counts (2): flood fill the nation's own land out from its capital over the six neighbours. Land the fill
+     misses is cut off, whichever landmass it sits on, so a pocket an enemy corridor cut off counts as much as an
+     island does. Only land counts: a claimed lake hex is water, and pays nothing.
+   - A bridge or a sea tunnel joins it (4): a route of either kind that is Active counts as land for the fill, so the
+     thing you built to span the water ends the charge outright. A shipping connection only lightens it.
+   - Places (3): the cut-off hexes are filled among themselves, and each place has one gap and one bill, so every hex
+     of an island is priced off the island's distance rather than its own, and a place too small to matter is free.
+   - The gap (6): the fewest hexes a place must cross, over water or over anyone else's land, to reach land joined to
+     the capital. One where a single hex is in the way, MP_CUT.gapMax at most.
+   - The bill (13): MP_CUT.rate a hex a day times the square root of the gap, so distance tells without running away
+     with itself. Food is the largest of the three rates, being the sink the economy wants most, and a city out there
+     has people to feed (MP_CUT.cityFood a city). A place whose whole bill comes under MP_CUT.min pays nothing.
+   - Lightened by a completed Harbour of its own (19, half), by a working shipping connection to it (21) and by the
+     Blue-Water Navy law (20). All three together leave a little over a quarter of the bill.
+   - Computer nations pay nothing, as with railway upkeep.
+   It rides on the city aggregate as a.upX, which economy() adds to demand beside a.up, so building upkeep keeps its
+   own honest figure and this gets a line of its own in the stockpile's breakdown (24). Worked out fresh from the map
+   on every pass and never kept on a record, so a later change to a region's grid cannot bill a nation for hexes that
+   have moved. */
+const MP_CUT={rate:{food:0.06,goods:0.04,oil:0.03},cityFood:0.4,gapMax:36,harbour:0.5,ship:0.7,navy:0.8,min:0.05};
+/* land hex c counts as the nation's for the fill: one it holds, or one a plan would add */
+const mpCutIs=(T,hi,c,extra)=>mpCell(c)&&MAP.T[c]>=2&&(T.owner[c]===hi||!!(extra&&extra.has(c)));
+/* the ends an Active bridge or sea tunnel of this nation joins, each way round */
+function mpCutJumps(T,hi,CS){
+  const x=T.list[hi],out=new Map();
+  for(const raw of (Array.isArray(x.n.infra)?x.n.infra:[]).slice(0,MP_NET_MAX)){
+    const r=mpRouteShape(raw);if(!r||!MP_HEXEND(r.k)||r.reg!==REG.id)continue;
+    let st='';try{st=mpRouteStatus(r,T,hi,CS.byCell);}catch(e){continue;}
+    if(st!=='Active')continue;
+    const e=mpLiveCells(r,T,hi);if(e.length!==2)continue;
+    for(const [a,b] of [[e[0],e[1]],[e[1],e[0]]]){if(!out.has(a))out.set(a,[]);out.get(a).push(b);}
+  }
+  return out;
+}
+/* every land hex of the nation that its capital reaches over its own land, bridges and sea tunnels included */
+function mpCutReach(T,hi,CS,extra){
+  const seen=new Set(),x=T.list[hi],cap=x&&x.cap;
+  if(!mpCutIs(T,hi,cap,extra))return seen;
+  const jump=mpCutJumps(T,hi,CS);
+  seen.add(cap);const q=[cap];
+  for(let i=0;i<q.length;i++){
+    const c=q[i],step=v=>{if(v<0||seen.has(v)||!mpCutIs(T,hi,v,extra))return;seen.add(v);q.push(v);};
+    for(let d=0;d<6;d++)step(MAP.nbr[c*6+d]);
+    for(const v of jump.get(c)||[])step(v);
+  }
+  return seen;
+}
+/* how far a place lies from land the capital reaches: the fewest hexes to cross, water or another nation's land */
+function mpCutGap(cells,reach){
+  const seen=new Set(cells);let front=cells.slice();
+  for(let step=1;step<=MP_CUT.gapMax+1&&front.length;step++){
+    const next=[];
+    for(const c of front)for(let d=0;d<6;d++){const v=MAP.nbr[c*6+d];if(v<0||seen.has(v))continue;seen.add(v);
+      if(reach.has(v))return Math.max(1,step-1);next.push(v);}
+    front=next;
+  }
+  return MP_CUT.gapMax;
+}
+/* a working shipping connection between this place and land the capital reaches */
+function mpCutShipped(T,hi,CS,own,reach){
+  const x=T.list[hi];
+  for(const raw of (Array.isArray(x.n.infra)?x.n.infra:[]).slice(0,MP_NET_MAX)){
+    const r=mpRouteShape(raw);if(!r||r.k!=='sea'||r.reg!==REG.id)continue;
+    let st='';try{st=mpRouteStatus(r,T,hi,CS.byCell);}catch(e){continue;}
+    if(st!=='Active')continue;
+    if((own.has(r.a)&&reach.has(r.b))||(own.has(r.b)&&reach.has(r.a)))return true;
+  }
+  return false;
+}
+/* what a place takes a day, with k the share its gap, harbour, shipping and the navy law leave of the base rate */
+function mpCutBill(p,navy){
+  const k=Math.sqrt(Math.max(1,p.gap))*(p.harbour?MP_CUT.harbour:1)*(p.ship?MP_CUT.ship:1)*(navy?MP_CUT.navy:1);
+  const bill={food:0,goods:0,oil:0};
+  for(const r in MP_CUT.rate)bill[r]=MP_CUT.rate[r]*p.cells.length*k;
+  bill.food+=MP_CUT.cityFood*p.cities.length*k;
+  const tot=bill.food+bill.goods+bill.oil;
+  if(tot<MP_CUT.min)return {bill:{food:0,goods:0,oil:0},k,tot:0,free:true};
+  return {bill,k,tot,free:false};
+}
+/* the nation's cut-off places, each with its gap, its cities and what it takes a day. cells is every land hex it
+   would hold, extra the hexes of a plan not claimed yet (null for the land as it stands). */
+function mpCutPlaces(T,hi,CS,cells,extra){
+  const x=T.list[hi];if(!x||x.npc)return [];
+  const reach=mpCutReach(T,hi,CS,extra);if(!reach.size)return [];
+  const left=new Set();for(const c of cells)if(mpCutIs(T,hi,c,extra)&&!reach.has(c))left.add(c);
+  if(!left.size)return [];
+  const navy=!!pol(x.n).navalFleet,out=[];
+  for(const c0 of cells){
+    if(!left.has(c0))continue;
+    const group=[c0];left.delete(c0);
+    for(let i=0;i<group.length;i++){const c=group[i];for(let d=0;d<6;d++){const v=MAP.nbr[c*6+d];if(v>=0&&left.has(v)){left.delete(v);group.push(v);}}}
+    const own=new Set(group),p={cells:group,own};
+    p.gap=mpCutGap(group,reach);
+    p.cities=(CS.all||[]).filter(ct=>ct.active&&ct.hi===hi&&own.has(ct.c));
+    p.harbour=p.cities.some(ct=>ct.done.includes('harbour'));
+    p.ship=mpCutShipped(T,hi,CS,own,reach);
+    Object.assign(p,mpCutBill(p,navy));
+    out.push(p);
+  }
+  return out.sort((a,b)=>b.tot-a.tot||b.cells.length-a.cells.length);
+}
+/* every nation's land hexes, in one pass over the map rather than one pass each */
+let mpCutLandMemo={T:null,v:null};
+function mpCutLand(T){
+  if(mpCutLandMemo.T===T)return mpCutLandMemo.v;
+  const v=T.list.map(()=>[]);
+  for(let c=0;c<MAP.N;c++){const o=T.owner[c];if(o>=0&&MAP.T[c]>=2)v[o].push(c);}
+  mpCutLandMemo={T,v};return v;
+}
+/* the charge, hung on the city aggregate once a pass. a.upX goes into demand beside a.up (see economy). */
+cityState=(f=>function(T){
+  const v=f.apply(this,arguments);
+  if(!v||v._cut)return v;v._cut=1;
+  try{
+    const land=mpCutLand(T);
+    T.list.forEach((x,hi)=>{
+      if(x.npc)return;const a=v.agg[hi];if(!a)return;
+      const places=mpCutPlaces(T,hi,v,land[hi],null);if(!places.length)return;
+      const up={food:0,timber:0,iron:0,oil:0,goods:0};let hx=0,paying=0;
+      for(const p of places){for(const r in p.bill)up[r]+=p.bill[r];hx+=p.cells.length;if(!p.free)paying++;}
+      a.cutPlaces=places;a.cutHx=hx;a.cutPaying=paying;
+      if(up.food+up.goods+up.oil>0){a.upX=up;a.cutUp=up;}
+    });
+  }catch(e){}
+  return v;
+})(cityState);
+/* the player's own places, and the one a hex belongs to */
+function mpCutMine(T){
+  try{T=T||territory();const hi=T.byId[myId()];if(hi===undefined)return [];const a=cityState(T).agg[hi];return (a&&a.cutPlaces)||[];}catch(e){return [];}
+}
+function mpCutAt(cell,T){for(const p of mpCutMine(T))if(p.own.has(cell))return p;return null;}
+const mpCutBillText=b=>list(['food','goods','oil'].filter(r=>b[r]>=0.005).map(r=>fmtAmt(b[r])+' '+resName(r)));
+function mpCutPlaceName(p){const nm=landName(p.cells[0]);return nm==='a remote islet'?'A remote islet':cap1(nm);}
+/* its own line in the stockpile's breakdown, beside building upkeep rather than hidden inside it */
+rbdParts=(f=>function(n,r){
+  const P=f.apply(this,arguments);
+  try{
+    if(!P||!MP_CUT.rate[r])return P;
+    const E=economy(),i=E.byDoc.get(n);if(i===undefined)return P;
+    const a=cityState(E.T).agg[i],v=a&&a.cutUp&&a.cutUp[r];if(!(v>=0.05))return P;
+    const k=a.cutPaying||0;
+    P.used.push([`Land cut off from your capital (${fmt0(a.cutHx)} ${a.cutHx===1?'hex':'hexes'} in ${k===1?'one place':fmt0(k)+' places'})`,-v]);
+  }catch(e){}
+  return P;
+})(rbdParts);
+/* the hex panel: what this place costs, and what would bring it down */
+MAP_PANEL.push(ctx=>{
+  const c=ctx.cell;if(c==null||!mpCell(c)||!S.nation)return '';
+  let p=null;try{p=mpCutAt(c,territory());}catch(e){return '';}
+  if(!p)return '';
+  const navy=!!pol(S.nation).navalFleet,ways=[];
+  if(!p.harbour)ways.push('a completed Harbour in a city of its own halves it');
+  if(!p.ship)ways.push(`a working shipping connection to it takes off ${Math.round((1-MP_CUT.ship)*100)}%`);
+  if(!navy)ways.push(`the Blue-Water Navy law takes off ${Math.round((1-MP_CUT.navy)*100)}%`);
+  ways.push('a bridge or a sea tunnel to the rest of your land ends it');
+  const got=list([p.harbour?'its own Harbour':'',p.ship?'a shipping connection':'',navy?'the Blue-Water Navy law':''].filter(Boolean));
+  return `<section class="mp-influence mp-cut-pn"><h3 class="h2">Cut off from ${esc(S.nation.capital||'your capital')}</h3>`
+    +`<p><b>${esc(mpCutPlaceName(p))}</b> · ${p.cells.length} ${p.cells.length===1?'hex':'hexes'}${p.cities.length?` · ${p.cities.length===1?'one city':p.cities.length+' cities'}`:''} · ${p.gap} ${p.gap===1?'hex':'hexes'} of water or foreign land in the way.</p>`
+    +(p.free?'<p class="hint">Too small to bill: it costs nothing a day.</p>'
+      :`<p>Holding it takes <b>${esc(mpCutBillText(p.bill))}</b> a day.${got?` Already down by ${Math.round((1-p.k/Math.sqrt(Math.max(1,p.gap)))*100)}% through ${esc(got)}.`:''}</p>`)
+    +`<p class="hint">${esc(cap1(list(ways)))}.</p></section>`;
+});
+MAP_TIP.unshift(ctx=>{
+  if(ctx.kind!=='main'||!mpCell(ctx.cell))return null;
+  let p=null;try{p=mpCutAt(ctx.cell,territory());}catch(e){return null;}
+  if(!p)return null;
+  return `Cut off from your capital · ${p.gap}-hex gap · ${p.free?'nothing a day':mpCutBillText(p.bill)+' a day'}`;
+});
+MAP_CONTROLS.push(()=>{try{if(!S.nation||!mpCutMine().length)return '';return `<label class="mig-tog mfx-tog" title="Shades the land your capital cannot be walked to, which takes food, goods and oil a day to hold"><input type="checkbox" data-mp-opt="cut"${mapOpt('mp-cut',true)?' checked':''}> Land cut off</label>`;}catch(e){return '';}});
+MAP_LAYERS.push({stage:'over',kinds:['main'],draw:M=>{
+  if(M.kind!=='main'||!S.nation||!mapOpt('mp-cut',true))return;
+  const places=mpCutMine(M.T);if(!places.length)return;
+  const {g,s}=M,inV=c=>MAP.cx[c]>=M.x0-HEX_W&&MAP.cx[c]<=M.x1+HEX_W&&MAP.cy[c]>=M.y0-HEX_W&&MAP.cy[c]<=M.y1+HEX_W;
+  g.save();
+  for(const p of places){
+    const cells=p.cells.filter(inV);if(!cells.length)continue;
+    g.globalAlpha=p.free?0.10:0.20;g.fillStyle=M.col.down;g.beginPath();for(const c of cells)hexFill(g,c,HEX_R-0.4);g.fill();
+    g.globalAlpha=0.8;g.strokeStyle=M.col.down;g.lineWidth=1.6/s;g.setLineDash([2/s,2.5/s]);
+    const set=new Set(p.cells);g.beginPath();edgeList(g,cells,(i,j)=>j<0||!set.has(j));g.stroke();g.setLineDash([]);
+  }
+  g.restore();g.globalAlpha=1;
+}});
+MAP_LEGEND.push(()=>{try{return mpCutMine().length?'<span class="lg mp-cut-key">Dashed red shading: land cut off from your capital, which takes food, goods and oil a day to hold</span>':'';}catch(e){return '';}});
+/* the expansion planner: what a plan's hexes would take a day, before a harbour of their own */
+mpPlanHTML=(f=>function(T){
+  const html=f.apply(this,arguments);
+  try{
+    const hi=T.byId[myId()];if(hi===undefined)return html;
+    const p=mpClaimSequence(T,mpDraft());if(!p.cells.length)return html;
+    const add=new Set(p.cells),CS=cityState(T),cells=mpCutLand(T)[hi].concat(p.cells);
+    const fresh=mpCutPlaces(T,hi,CS,cells,add).filter(q=>q.cells.some(c=>add.has(c)));
+    if(!fresh.length)return html;
+    const bill={food:0,goods:0,oil:0};let hx=0;
+    for(const q of fresh){for(const r in bill)bill[r]+=q.bill[r];hx+=q.cells.length;}
+    const txt=mpCutBillText(bill),one=hx===1;
+    const line=`<p class="hint mp-cut-plan">${one?'One hex of this plan would be':hx+' hexes of this plan would be'} cut off from ${esc(S.nation.capital||'your capital')}${fresh.length===1?`, across a gap of ${fresh[0].gap} ${fresh[0].gap===1?'hex':'hexes'}`:''}, so holding ${one?'it':'them'} would take ${txt?`<b>${esc(txt)}</b> a day`:'nothing a day'} until a bridge or a sea tunnel joins ${one?'it':'them'}. A Harbour of its own, a shipping connection and the Blue-Water Navy law each bring that down.</p>`;
+    const at=html.lastIndexOf('</section>');
+    return at<0?html+line:html.slice(0,at)+line+html.slice(at);
+  }catch(e){return html;}
+})(mpPlanHTML);
+/* Help › City influence, transport and island annexation */
+{const h=HELP_EXT.find(q=>q.k==='map-development');if(h&&typeof h.body==='function'){const b=h.body;h.body=function(){
+  return b.apply(this,arguments)+`<p><b>Land cut off from your capital.</b> Land you hold but cannot walk to over your own land, whether an island your harbours annexed or a pocket an enemy corridor cut off, takes materials a day to hold. The cut-off hexes are grouped into places, and each place is billed once: ${MP_CUT.rate.food} food, ${MP_CUT.rate.goods} goods and ${MP_CUT.rate.oil} oil a hex a day, multiplied by the square root of its gap, which is the fewest hexes of water or foreign land between it and land your capital reaches. A city out there adds ${MP_CUT.cityFood} food a day for its people. A completed Harbour in the place halves the bill, a working shipping connection to it takes off ${Math.round((1-MP_CUT.ship)*100)}%, and the Blue-Water Navy law another ${Math.round((1-MP_CUT.navy)*100)}%. A bridge or a sea tunnel joins the place to the rest of your land and ends the charge altogether, as does claiming the land in between. A place whose whole bill comes under ${MP_CUT.min} a day pays nothing. It shows on its own line in the stockpile's breakdown, on the hex panel, and as dashed red shading under <b>Land cut off</b> in the map key. Computer nations do not pay it.</p>`;};}}
+achDef('land','land-cut1','b','Across the Water','Hold land your capital cannot be walked to, and pay to keep it.',1,x=>{
+  try{const T=territory(),hi=T.byId[x.id];if(hi===undefined)return 0;const a=cityState(T).agg[hi];return a&&a.cutPaying?1:0;}catch(e){return 0;}
+},{fm:'bool'});
+achDef('land','land-cut2','s','Well Provisioned','Hold a place cut off from your capital with a completed Harbour of its own, so it costs half as much.',1,x=>{
+  try{const T=territory(),hi=T.byId[x.id];if(hi===undefined)return 0;const a=cityState(T).agg[hi];return ((a&&a.cutPlaces)||[]).some(p=>p.harbour)?1:0;}catch(e){return 0;}
+},{fm:'bool'});
+
+/* the tests' window */
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.CUT=()=>({MP_CUT,mpCutIs,mpCutJumps,mpCutReach,mpCutGap,mpCutShipped,mpCutBill,mpCutPlaces,mpCutLand,mpCutMine,mpCutAt,mpCutBillText,mpCutPlaceName,territory,cityState,economy,myId,rbdParts,mpPlanHTML,mpDraft,landName});}catch(e){}
 
 if(hot&&typeof hot.snapshot==='function'){try{hot.snapshot(()=>({view:S.view,openIssue:S.openIssue,result:S.result,visit:S.visit,censusKey:S.censusKey,settings:S.settings,draft:S.draft,mapViews:S.mapViews,mapSel:S.mapSel,mapPick:S.mapPick}));}catch(e){}}
 if(hot&&typeof hot.ready==='function')hot.ready(start);else start((hot&&hot.data)||{});
