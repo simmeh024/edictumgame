@@ -47,10 +47,14 @@ check('Market holds the board, the world prices and the one-time exchanges, and 
   JSON.stringify({hash:await hash(A)}));
 check('a standing deal and a single swap are ruled apart, each saying which it is',
   (await text(A,'#nation-market h3')).includes('One-time exchanges')&&(await body(A)).includes('Market board'));
-/* the two exchanges that need no standing deal stand together below the rule, the Bureau's own first */
+/* the two exchanges that need no standing deal open the tab, the one-time exchanges first and the Bureau's market
+   under them; the rule falls below the pair, and the world prices and the board follow it */
 check('the Bureau’s market stands with the one-time exchanges rather than above every tab',
   await has(A,'.tr-swaps #gb-mkt')&&await has(A,'.tr-swaps #nation-market')
-  &&await A.evaluate(()=>document.querySelector('.tr-swaps')?.firstElementChild?.id==='gb-mkt'));
+  &&await A.evaluate(()=>[...document.querySelectorAll('.tr-swaps>*')].map(e=>e.id).join()==='nation-market,gb-mkt'));
+check('the exchanges come before the world prices and the board, which close the tab',
+  await A.evaluate(()=>{const q=s=>document.querySelector(s),at=e=>[...document.querySelectorAll('#main *')].indexOf(e);
+    return at(q('#nation-market'))<at(q('#gb-mkt'))&&at(q('#gb-mkt'))<at(q('.tr-prices'))&&at(q('.tr-prices'))<at(q('.tb-tbl'));}));
 
 await openTab(A,'ledger');
 check('Ledger holds the trends and the history, and nothing of the market',
