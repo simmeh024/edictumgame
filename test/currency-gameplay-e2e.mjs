@@ -24,12 +24,14 @@ const patch=await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(def
 check('gameplay rate fixtures are published only to the emulator',patch.ok);
 for(const p of [C,D]){await p.evaluate(()=>localStorage.removeItem('edictum.fx.v1'));await open(p);await nav(p,'exchange');}
 check('the Bureau links to resource trade and Intelligence',!!(await C.$('.cu-connections [data-v="trade"]'))&&!!(await C.$('.cu-connections [data-v="intel"]')));
-await nav(C,'trade');await C.selectOption('#tr-w',uidD);
+/* the Board of Trade is in four tabs (TR_TABS, 1 December 2026): the form is on the Floor, the offers on Deals */
+const floor=async p=>{await nav(p,'trade');await p.click('#trv-tab-floor');await p.waitForSelector('#deal-form');};
+await floor(C);await C.selectOption('#tr-w',uidD);
 check('a strong currency buys the same imports with fewer exports despite a low nominal value',/5\.8% fewer exports/.test(await text(C,'#deal-preview')),await text(C,'#deal-preview'));
 await C.selectOption('#tr-gr','goods');await C.selectOption('#tr-rr','timber');await C.fill('#tr-ga','2');await C.fill('#tr-ra','1');await C.click('#deal-form button[type="submit"]');
 check('a player can negotiate a fixed resource offer',await until(async()=>(await localNation(C)).deals?.some(d=>d.w===uidD&&d.g[1]===2&&d.r[1]===1)),JSON.stringify((await localNation(C)).deals));
-await nav(D,'trade');
-check('the other player receives the offered quantities',await until(async()=>!!(await D.$('[data-act="tr-accept"]'))));
+await nav(D,'trade');await D.click('#trv-tab-deals');
+check('the other player receives the offered quantities',await until(async()=>!!(await D.$('[data-act="tr-accept"]')),45000));
 await D.click('[data-act="tr-accept"]');
 check('both sides retain mirrored quantities when the deal is accepted',await until(async()=>{const a=await nationDoc(uidC),b=await nationDoc(uidD);return a?.rec.deals?.some(x=>x.w===uidD&&x.g[1]===2&&x.r[1]===1)&&b?.rec.deals?.some(x=>x.w===uidC&&x.a&&x.g[1]===1&&x.r[1]===2);}),JSON.stringify({a:(await nationDoc(uidC))?.rec.deals,b:(await nationDoc(uidD))?.rec.deals}));
 

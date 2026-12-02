@@ -4,7 +4,9 @@ await clearEmulators();
 const a=await player('Market A'), b=await player('Market B');
 const ua=await open(a); await found(a,'Market Aldoria'); await register(a);
 const ub=await open(b); await found(b,'Market Borvia'); await register(b);
-await nav(a,'trade'); await nav(b,'trade');
+/* the one-time exchanges are on the Board of Trade's Market tab (TR_TABS, 1 December 2026) */
+const market=async p=>{await nav(p,'trade'); await p.click('#trv-tab-market'); await p.waitForSelector('#mk-form');};
+await market(a); await market(b);
 await a.selectOption('#mk-giver','iron'); await a.selectOption('#mk-wantr','goods');
 await a.fill('#mk-give','15'); await a.fill('#mk-want','20');
 await a.click('#mk-form button[type=submit]');
