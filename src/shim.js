@@ -1326,8 +1326,25 @@
     set: function (id, st, note) {
       var u = A.auth && A.auth.currentUser;
       if (!u) return Promise.reject(mapError({ code: 'unauthenticated' }));
-      return A.fs.doc('bugs/' + str(id, 40)).update({ st: BUG_ST[st] ? st : 'new', note: str(note, 1000), ut: serverTime(), uby: u.uid })
+      var ref = A.fs.doc('bugs/' + str(id, 40)), state = BUG_ST[st] ? st : 'new', solution = str(note, 1000).trim();
+      return A.fs.runTransaction(function (tx) { return tx.get(ref).then(function (snap) {
+        if (!snap.exists) throw new Error('Report not found');
+        var old = snap.data();
+        if (state === 'fixed' && old.st !== 'fixed') {
+          if (!solution) throw new Error('A solution is required');
+          var letter = A.fs.collection('bugLetters/' + old.by + '/items').doc();
+          tx.set(letter, { report: ref.id, ti: str(old.ti, 120), x: solution, t: serverTime() });
+        }
+        tx.update(ref, { st: state, note: solution, ut: serverTime(), uby: u.uid });
+      }); })
         .then(function () {}, function (e) { throw mapError(e); });
+    },
+    letters: function (next, error) {
+      var u = A.auth && A.auth.currentUser;
+      if (!u || observing()) return null;
+      return A.fs.collection('bugLetters/' + u.uid + '/items').orderBy('t', 'desc').limit(200).onSnapshot(function (qs) {
+        next(qs.docs.map(function (s) { var d = s.data(); return { t: millis(d.t), ti: str(d.ti, 120), x: str(d.x, 1000) }; }).filter(function (x) { return x.t > 0; }));
+      }, error);
     },
     /* the public Known bugs list: anyone reads it, admins add, change and remove entries */
     known: function () {
