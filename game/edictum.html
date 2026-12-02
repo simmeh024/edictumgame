@@ -64016,20 +64016,32 @@ function potentiaParts(x,now){
     Scale:(scale(popNow(n,now),5)+scale(areaOf(x.id),AREA_PER_HEX*5))/2
   };
 }
-function potentiaLevel(x,now){
+function potentiaLevel(x,now,parts){
   if(!x.n.npc&&!(x.n.answered||[]).some(a=>a.o>=0))return 1;
-  const p=potentiaParts(x,now);
+  const p=parts||potentiaParts(x,now);
   return Math.max(1,Math.round((p.Military*.25+p.Economy*.25+p.Knowledge*.15+p.Society*.15+p.Influence*.1+p.Scale*.1)*8));
 }
-function potentiaStanding(x,all,now,scores){
-  const value=y=>scores?scores.get(y.id):potentiaLevel(y,now);
-  const level=value(x),rank=1+all.filter(y=>value(y)>level).length,n=all.length;
+/* Calculate each breakdown once per render. The existing pass cache is cleared on a save or new records,
+   so ranks cannot outlive the state they describe. Sorting once also avoids rescanning every nation per row. */
+function potentiaSnapshot(all,now){
+  const make=()=>{
+    const scores=new Map(),parts=new Map(),ranks=new Map();
+    for(const x of all){const p=potentiaParts(x,now);parts.set(x.id,p);scores.set(x.id,potentiaLevel(x,now,p));}
+    const sorted=all.slice().sort((a,b)=>scores.get(b.id)-scores.get(a.id));
+    let previous=null,rank=0;
+    sorted.forEach((x,i)=>{const v=scores.get(x.id);if(i===0||v!==previous)rank=i+1;ranks.set(x.id,rank);previous=v;});
+    return {scores,parts,ranks};
+  };
+  return PASS.m?passGet('potentia','',make):make();
+}
+function potentiaStanding(x,all,now,snapshot){
+  const data=snapshot||potentiaSnapshot(all,now),level=data.scores.get(x.id),rank=data.ranks.get(x.id),n=all.length;
   const bands=[['Legendarius','#a7710a',.05],['Epicus','#8850a6',.20],['Rarus','#3975ae',.45],['Insignis','#477b48',.75],['Communis','#777',1]];
   const band=bands.find(b=>rank<=Math.max(1,Math.ceil(n*b[2])))||bands[4];
   return {level,rank,n,name:band[0],color:band[1]};
 }
-function potentiaBadge(x,all,now,scores){
-  const p=potentiaStanding(x,all,now,scores),parts=potentiaParts(x,now),detail=Object.entries(parts).map(([k,v])=>k+' '+Math.round(v*8)).join(' · ');
+function potentiaBadge(x,all,now,snapshot){
+  const data=snapshot||potentiaSnapshot(all,now),p=potentiaStanding(x,all,now,data),parts=data.parts.get(x.id),detail=Object.entries(parts).map(([k,v])=>k+' '+Math.round(v*8)).join(' · ');
   const title=`Potentia ${p.level} — ${p.name}. Rank ${p.rank} of ${p.n} in ${REGION}. ${detail}.`;
   return `<span class="potentia-badge" style="--potentia:${p.color}" title="${esc(title)}" aria-label="${esc(title)}">Potentia <b>${p.level}</b> <span>${p.name}</span></span>`;
 }
@@ -64083,7 +64095,7 @@ function armyCensusMath(n){
 }
 function censusView(now){
   const all=allNations(),sel=S.censusKey,me=all.find(x=>x.me),N=all.length;
-  const power=new Map(all.map(x=>[x.id,potentiaLevel(x,now)])),value=(k,x)=>k==='potentia'?power.get(x.id):statVal(k,x,now);
+  const power=potentiaSnapshot(all,now),value=(k,x)=>k==='potentia'?power.scores.get(x.id):statVal(k,x,now);
   /* observing a region (OBS) nobody is "me": each scale shows the nation at its top instead */
   const ref=k=>me||all.filter(x=>cenHas(k,x)).reduce((b,x)=>!b||value(k,x)>value(k,b)?x:b,null)||all[0];
   const rankOf=(k,y)=>k==='potentia'?potentiaStanding(y,all,now,power).rank:cenRankOf(k,y,all,now),rank=k=>me?(k==='potentia'?rankWords(rankOf(k,me),N,false):cenRankText(k,me,all,now))+cenMove(k,me,all,now):'Led by '+esc(ref(k).n.name);
