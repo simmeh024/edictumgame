@@ -20,6 +20,18 @@ before the game is touched.
   (26 Nov 2026). Three states, strip cell and card. Self-contained: open it.
 - `render-war.mjs` — shoots all four, light and dark, plus the war office and the Wars section at phone width.
   Run `node tools/mockups/render-war.mjs`.
+- `trade-floor.html` — the Board of Trade split four ways, Floor, Deals, Market and Ledger, instead of the one long
+  page it is today (1 Dec 2026, built from `origin/main` at 5278d5a, so it carries the sanctions of #660 and the
+  nation market of #670). The Floor carries the resource strip, the three effect figures and the propose form;
+  the world-market chip list is dropped, so the board is the one partner picker; Market holds the board as
+  **Standing offers** and #670's nation market as **One-time exchanges**, ruled apart, because they are different
+  mechanics. A fifth tab lists what moved where and what the build turned up. Self-contained: open it.
+- `build-trade-floor.mjs` — generates it, slicing the rules it needs out of a game file so the mock-up is the
+  game's own colour, type and components. Takes the file to draw from as its first argument, so it can be built
+  against a branch this checkout is not on:
+  `git show origin/main:game/edictum.html > /tmp/main.html && node tools/mockups/build-trade-floor.mjs /tmp/main.html "origin/main @ 5278d5a"`
+- `render-trade.mjs` — shoots each of its tabs, with the Floor light, dark and at phone width, and Deals and
+  Market at phone width. Run `node tools/mockups/render-trade.mjs` (needs `npm i`, for playwright).
 - `built/` — what the last run produced. Generated; delete it whenever.
 
 Nothing here is served or tested. `test/ambassador-desk.test.mjs` is the version of this that runs in CI.

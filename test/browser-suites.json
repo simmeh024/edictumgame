@@ -8,6 +8,14 @@
   "group": 14
  },
  {
+  "suite": "trade-tabs",
+  "name": "The Board of Trade in four tabs: Floor, Deals, Market, Ledger, and the deep links across them",
+  "script": "test:trade-tabs",
+  "functions": true,
+  "fx": false,
+  "group": 7
+ },
+ {
   "suite": "chat-delegates",
   "name": "WA delegate seats across chats",
   "script": "test:chat-delegates",

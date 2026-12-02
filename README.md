@@ -835,6 +835,7 @@ npm run test:flag-layers   # flag layers, touch and keyboard editing, Undo and s
 npm run test:rank-borders  # every rank of prestige and the border it puts round the nation card
 npm run test:warehouse     # timed storage upgrades, rewards, persistence and warehouse edicts
 npm run test:ux-polish     # search, Back/Forward, remembered sections and requirements links
+npm run test:trade-tabs    # the Board of Trade in four tabs: which tab a jump lands on, the address, the deep links across them
 npm run test:onboarding    # the main path, the charter, Other things to try, gradual reveals and saved progress
 npm ci --prefix jobs/fx    # once, for the next two: they run the currency job as production does
 npm run test:fx-e2e        # the currency: the job publishing four days, the Bureau, the designer, a phone
