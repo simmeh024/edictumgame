@@ -24,9 +24,9 @@ or an email address if they like), and **Firestore** holds the shared world.
 | `firestore.rules`, `firestore.indexes.json` | Who may read and write what. |
 | `functions/` | The referee: one Cloud Function (`referee`, in `europe-west1`) that rolls battles on the server, keeps each army's readiness and seals every victory (see Fair play). |
 | `firebase.json`, `.firebaserc` | Hosting (cache headers, clean URLs), Firestore and the local emulators. `.firebaserc` names the live project, `edictum-b30de` (served at <https://edictumgame.com>); the workflows pass the id explicitly from the `FIREBASE_PROJECT_ID` variable, and the emulator scripts use `demo-edictum`. |
-| `.github/workflows/` | `deploy.yml` deploys on every push to `main`; `preview.yml` tests the rules and deploys a preview of each pull request to the staging project; `currency.yml` runs the daily currency job; `stats.yml` records the day's player statistics; `mail.yml` sends Letters by post every hour; `alerts.yml` files staff alerts every 15 minutes; `home.yml` writes the front page's live figures when run by hand (the `homeLive` function does every 5 minutes) and `home-maps.yml` its region maps every night (see 9c2d). GitHub starts these scheduled workflows late, often hours late. |
+| `.github/workflows/` | `deploy.yml` deploys on every push to `main`; `preview.yml` tests the rules and deploys a preview of each pull request to the staging project; `currency.yml` runs the daily currency job; `stats.yml` records the day's player statistics; `mail.yml` sends Letters by post every hour; `alerts.yml` files staff alerts every 15 minutes; `home.yml` writes the front page's live figures when run by hand (the `homeLive` function does every 5 minutes) and `home-maps.yml` its region maps every night (see 9c2d); `world-rank.yml` counts the World Ranking every Monday (see 9c2e). GitHub starts these scheduled workflows late, often hours late. |
 | `jobs/fx/` | The daily currency job: every currency's exchange value and Currency Prestige, from the nations' records (Firebase Admin SDK, its own `package.json`). See Currencies below. |
-| `jobs/stats/` | The nightly record of player statistics for the admin portal's Statistics page (`functions/stats.js` does the counting), the staff alerts, and the front page's figures (`home.mjs`, `functions/home.js`) and region maps (`home-maps.mjs`). See 9c2 and 9c2d below. |
+| `jobs/stats/` | The nightly record of player statistics for the admin portal's Statistics page (`functions/stats.js` does the counting), the staff alerts, the front page's figures (`home.mjs`, `functions/home.js`) and region maps (`home-maps.mjs`), and the World Ranking (`world-rank.mjs`, `world-rank-core.mjs`). See 9c2, 9c2d and 9c2e below. |
 | `test/` | Rules tests, end-to-end tests and a smoke test, all on the Firebase emulators, and the currency engine's tests. |
 | `tools/admin/` | A one-off script that makes a player an admin. |
 
@@ -1380,6 +1380,38 @@ run shows in the function's logs (Firebase console › Functions › homeLive); 
 page shows first and founds in when a visitor has chosen none: `regionStatus/<id>` `def`, `op: 'regionDefault'`,
 audited; none set means the game's own, Greywater) and shows how fresh the figures and each region's map are, with a
 warning when the figures are over 20 minutes old or a map over 36 hours.
+
+### 9c2e. The World Ranking
+
+The Census has a **World Ranking** button above the regional ranking: every player nation of every region ranked by
+Potentia (computer nations are left out), 50 a page, with the player's own row highlighted, a **See my rank** button,
+and when the ranking was last counted and will be next. The page is `#ranking` (`wrlView` in the game), filed under the
+Census in the menu; observers can open it too.
+
+It is counted **once a week, as every nation stood at Monday 00:00 UTC**, by `.github/workflows/world-rank.yml`
+(`jobs/stats/world-rank.mjs`). Like the front page's maps, the job runs the game itself in a headless browser on the
+site built from `main`: in each region it hands the page the region's records and asks it for each player nation's
+Potentia (`wrlBake`, the Census's own `potentiaSnapshot`), so the ranking always agrees with the Census and no copy of
+the rules is kept. GitHub starts scheduled workflows hours late here, so the job reads the records **as they were at
+Monday 00:00 UTC** with a point-in-time read (production keeps seven days of versions, point-in-time recovery) and sets
+the page's clock to that moment; the cron asks a dozen times on Monday (and once on Tuesday), and every run after the
+first sees the count is out and stops after one read. A database without point-in-time recovery (staging, the
+emulator), more than an hour after the count, is counted as it is when the job runs, and the page says when.
+Moderation is read as it is now: a hidden, removed or banned player's nation is never ranked. If any region cannot be
+counted, nothing is written and the next run tries again.
+
+It writes two kinds of public document, which only the job writes (`firestore.rules`, `rankWorld/`):
+
+- `rankWorld/meta` — when it was counted, how many nations, how many pages, and every ranked nation's mark and Potentia
+  in rank order, so a player's page finds their place without reading a page of rows. The mark is the first 12 hex
+  digits of SHA-256 of `edictum-world-rank|` + the uid: no uid is public.
+- `rankWorld/p<k>` — 50 rows each: rank (ties share the rank of the first of them), name, region, Potentia and flag.
+
+A player reads the meta once (again after the next Monday) and a page when it is shown. Run it by hand from
+Actions › World Ranking › Run workflow (target live or staging; **force** counts this Monday again). Locally:
+`node jobs/stats/world-rank.mjs --project <id> --dry --out <dir>` works it out without writing; `--at <date>` counts
+another Monday within the seven days. Tests: `test/world-rank.test.mjs` (in `npm run test:fx`), `npm run test:world-rank`
+(the job on the emulators and a player's view) and `npm run test:world-rank-page` (the page, light, dark and phone).
 
 ### 9c2c. The Balance page
 

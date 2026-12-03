@@ -984,6 +984,22 @@
   "group": 1
  },
  {
+  "suite": "world-rank",
+  "name": "World Ranking: the Monday job, the Census button, pages and See my rank",
+  "script": "test:world-rank",
+  "functions": true,
+  "fx": false,
+  "group": 11
+ },
+ {
+  "suite": "world-rank-page",
+  "name": "World Ranking page: the region count, 50 a page, light, dark and phone",
+  "script": "test:world-rank-page",
+  "functions": false,
+  "fx": false,
+  "group": 13
+ },
+ {
   "suite": "front-page",
   "name": "Front page: live figures, region maps, quick founding",
   "script": "test:front-page",

@@ -1,0 +1,127 @@
+# Every Monday, the World Ranking (jobs/stats/world-rank.mjs): every player nation of every region ranked by Potentia, as
+# each stood at Monday 00:00 UTC, worked out by the game itself (its own Census, in a headless browser, on the site built
+# from main) and written to rankWorld/, which the Census's World Ranking page reads.
+#
+# GitHub starts this repository's scheduled workflows late, often hours late, whatever the cron says (README, 9c2d), so
+# the job reads every record as it stood at Monday 00:00 UTC with a point-in-time read (the live database keeps seven
+# days), and the cron asks many times on a Monday: the first run that GitHub starts counts, and the rest see the count is
+# out and stop after one read. GitHub runs scheduled workflows from the default branch only.
+#
+# Needs, under Settings > Secrets and variables > Actions (the same as Deploy and Statistics):
+#   secret   FIREBASE_SERVICE_ACCOUNT  the service account key JSON; it needs to read and write Firestore
+#   variable FIREBASE_PROJECT_ID       the Firebase project id
+# Run by hand (Actions > World Ranking > Run workflow), with target staging to use FIREBASE_SERVICE_ACCOUNT_STAGING and
+# FIREBASE_STAGING_PROJECT_ID instead, and force to count this Monday again. Without them the workflow says so and does nothing.
+name: World Ranking
+
+on:
+  schedule:
+    - cron: '3 0 * * 1'
+    - cron: '23 0 * * 1'
+    - cron: '43 0 * * 1'
+    - cron: '13 1 * * 1'
+    - cron: '13 2 * * 1'
+    - cron: '13 4 * * 1'
+    - cron: '13 6 * * 1'
+    - cron: '13 9 * * 1'
+    - cron: '13 12 * * 1'
+    - cron: '13 16 * * 1'
+    - cron: '13 20 * * 1'
+    - cron: '13 3 * * 2'
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Which project: live or staging'
+        type: choice
+        options: [live, staging]
+        default: live
+      force:
+        description: 'Count this Monday again, although it is out'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: world-rank-${{ inputs.target || 'live' }}
+  cancel-in-progress: false
+
+jobs:
+  rank:
+    name: Count the World Ranking
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      PROJECT_ID: ${{ inputs.target == 'staging' && vars.FIREBASE_STAGING_PROJECT_ID || vars.FIREBASE_PROJECT_ID }}
+      HAS_SERVICE_ACCOUNT: ${{ (inputs.target == 'staging' && secrets.FIREBASE_SERVICE_ACCOUNT_STAGING || secrets.FIREBASE_SERVICE_ACCOUNT) != '' }}
+    steps:
+      - name: Check the repository settings
+        id: settings
+        run: |
+          if [ "$HAS_SERVICE_ACCOUNT" != "true" ] || [ -z "$PROJECT_ID" ]; then
+            msg="The World Ranking job did not run: the repository is missing the service account secret or the project id variable for this target (README.md, Owner setup)."
+            echo "::warning title=World Ranking skipped::$msg"
+            { echo "### World Ranking skipped"; echo; echo "$msg"; } >> "$GITHUB_STEP_SUMMARY"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out
+        if: steps.settings.outputs.ready == 'true'
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        if: steps.settings.outputs.ready == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            jobs/stats/package-lock.json
+
+      - name: Install the job's pinned packages
+        if: steps.settings.outputs.ready == 'true'
+        run: npm ci --prefix jobs/stats
+
+      - name: Is this Monday counted yet?
+        id: due
+        if: steps.settings.outputs.ready == 'true'
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ inputs.target == 'staging' && secrets.FIREBASE_SERVICE_ACCOUNT_STAGING || secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FORCE: ${{ inputs.force && '--force' || '' }}
+        run: |
+          key="$RUNNER_TEMP/service-account.json"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$key"
+          GOOGLE_APPLICATION_CREDENTIALS="$key" node jobs/stats/world-rank.mjs --project "$PROJECT_ID" --check $FORCE
+
+      - name: Install the site's pinned packages
+        if: steps.due.outputs.due == 'true'
+        run: npm ci
+
+      - name: Install Chromium for Playwright
+        if: steps.due.outputs.due == 'true'
+        uses: ./.github/actions/playwright-chromium
+
+      - name: Build the site
+        if: steps.due.outputs.due == 'true'
+        run: python3 build.py
+
+      - name: Count and write the ranking
+        if: steps.due.outputs.due == 'true'
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ inputs.target == 'staging' && secrets.FIREBASE_SERVICE_ACCOUNT_STAGING || secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FORCE: ${{ inputs.force && '--force' || '' }}
+        run: |
+          key="$RUNNER_TEMP/service-account.json"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$key"
+          GOOGLE_APPLICATION_CREDENTIALS="$key" node jobs/stats/world-rank.mjs --project "$PROJECT_ID" $FORCE | tee "$RUNNER_TEMP/report.json"
+          { echo "### World Ranking"; echo; echo '```json'; cat "$RUNNER_TEMP/report.json"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Nothing to do
+        if: steps.settings.outputs.ready == 'true' && steps.due.outputs.due != 'true'
+        run: echo "This Monday's World Ranking is out already." >> "$GITHUB_STEP_SUMMARY"

@@ -261,6 +261,9 @@ service cloud.firestore {
     // (never listened to); only the job writes them. homeState is the job's own memory, which nobody else reads.
     match /home/{doc} { allow read: if true; allow write: if false; }
     match /homeState/{doc} { allow read, write: if false; }
+    // the World Ranking (jobs/stats/world-rank.mjs, counted every Monday): public to read, like the front page's figures;
+    // only the job writes it. It names no uid (a nation is marked by a hash of its id).
+    match /rankWorld/{doc} { allow read: if true; allow write: if false; }
     // the admin portal's: engagement scores for Player search (functions/stats.js), the watchlist, staff alerts with
     // their thresholds and the alerts job's memory (functions/alerts.js), and the pings kept for the Live feed
     // (jobs/mail, functions/feed.js). Only the server reads and writes them.
