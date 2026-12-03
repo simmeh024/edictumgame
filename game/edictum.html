@@ -9768,6 +9768,7 @@ span.nw-tag{cursor:default}
 .gv-md-c{list-style:none;margin:12px 0 10px;padding:0;max-width:560px}
 .gv-md-c li{display:grid;grid-template-columns:minmax(0,1fr) auto 32px;gap:12px;align-items:center;padding:7px 0;border-top:1px solid var(--rule);font-size:14px}
 .gv-md-c b{font:600 14px/1 var(--f-mono);text-align:right}
+.gv[data-tab="actions"]>#gv-p-actions{display:block}
 .gv-pd .ww-cost{max-width:560px}
 .pd-gain dd{color:var(--up)}
 .gv-cost{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;margin-left:4px;border-radius:10px;background:var(--stamp-soft);color:var(--stamp);font:600 12px/1 var(--f-mono)}
@@ -31821,7 +31822,7 @@ function helpBody(n){
     cab:`<p>Seven ministers run your departments. Each has a skill from 1 to 5, one or two traits and a loyalty score. Skill above 3 helps their department and skill below 3 hurts it: the economy, the army, affinity with computer nations, your defences, building speed, growth or Games scores. Traits add quirks.</p>
       <p>Loyalty rises and falls with the edicts you decide and the ministers you sack. Below 20 a minister is plotting: their skill counts half, and every ${hrs(RESIGN_SLOT)} there is a one-in-five chance they resign. You can replace a minister on the Government page once every ${hrs(SACK_MS)}, but sacking upsets the rest of the cabinet.</p>
       <p>Everyone grows a year older every ${yrDays} days. Ministers retire at ${RETIRE_MIN} and your leader at ${RETIRE_LEADER}. From ${SUCCESSION_AGE}, edicts about the succession arrive more and more often.</p>
-      <p>On the Government page you can also act by decree, paid for from your mandate, which refills with approval: repeal a policy, bring back one that went in the last week, shift the budget, reassure a wavering minister, or order a parade, once a week, for 30% of a day’s food, oil and goods: it lifts the mood of every city for three days and takes the weariness of war off the nation. A different minister brings a short briefing there every day.</p>${G(go('government','Open the Government page'))}`,
+      <p>On the Government page you can also act by decree, paid for from your mandate, which refills with approval: repeal a policy, bring back one that went in the last week, shift the budget, reassure a wavering minister, or, under Government Actions, order a parade, once a week, for 30% of a day’s food, oil and goods: it lifts the mood of every city for three days and takes the weariness of war off the nation. A different minister brings a short briefing there every day.</p>${G(go('government','Open the Government page'))}`,
     npc:`<p>${Num(NPC_NATIONS.length)} computer-run nations share ${REGION}. Each passes one law a day, choosing what suits its founding character, then drifts 12% of the way back to that character, so its values stay recognisable.</p>
       <p>They have half the people their founding papers promised and hold half the land those people would give a player, so most of the map is left free for players. They grow slowly, trade when the terms suit them and answer your letters within a minute or two. A hawkish one may declare war on a hostile neighbour every ${hrs(WAR_SLOT)}, offers peace after a day or two of fighting, and leaves your alliance if your values drift apart.</p>`,
     track:`<p>The bell lists what happened while you were away: wars, peace offers, trade, messages, finished buildings, milestones and changes in your cabinet. Standing items, such as land credits to spend, stay at the top until they are dealt with, but count as new only until you have seen them.</p>
@@ -63134,10 +63135,10 @@ function resultView(){
      brf {d,i,a}     today's cabinet briefing: the local day, the item, the answer chosen
      aph [[day,a]]   approval at the last save of each day (day: whole days since 1970), 30 days
      ldr {t,e,d}     the leader in office since t: edicts decided and decrees issued in that time */
-const GV_TABS=[['overview','Overview'],['cabinet','Cabinet'],['parliament','Parliament'],['parties','Parties'],['budget','Budget'],['laws','Laws']];
+const GV_TABS=[['overview','Overview'],['cabinet','Cabinet'],['parliament','Parliament'],['parties','Parties'],['budget','Budget'],['laws','Laws'],['actions','Government Actions']];
 const GV={tab:'overview'};
 /* where a jump lands, for targets drawn before the page is (search, tutorial, links from other pages) */
-const GV_ID_TAB={'cv-h':'cabinet','gv-brief':'cabinet','ldr-gov':'cabinet','gov-pols':'laws','gv-recent':'laws','gv-shift':'budget','gv-tax':'budget','gv-txw':'budget','gv-txs':'budget','gv-txc':'budget','gv-txl':'budget','gv-bud':'budget','gv-pl-h':'parliament','gv-md':'overview'};
+const GV_ID_TAB={'cv-h':'cabinet','gv-brief':'cabinet','ldr-gov':'cabinet','gov-pols':'laws','gv-recent':'laws','gv-shift':'budget','gv-tax':'budget','gv-txw':'budget','gv-txs':'budget','gv-txc':'budget','gv-txl':'budget','gv-bud':'budget','gv-pl-h':'parliament','gv-md':'overview','gv-pd':'actions','gv-act':'actions'};
 function gvTabOfSel(sel){
   const s=String(sel||'').trim().split(/[\s>]/)[0].replace(/^[#.]/,'');
   const m=/^gv-p-(\w+)$/.exec(s)||/^gv-tab-(\w+)$/.exec(s);
@@ -63145,8 +63146,8 @@ function gvTabOfSel(sel){
 }
 
 /* ── the mandate: standing to act without an edict, refilled by approval, spent on decrees ── */
-const MD_CAP=10,MD_COST={repeal:3,restore:4,budget:3,tax:3,calm:2,txs:3,txc:3,txf:1,parade:3},MD_RESTORE_MS=7*DAY,GV_SHIFT=5;
-const MD_WHAT={repeal:['Repeal a policy','laws'],restore:['Restore a policy repealed this week','laws'],budget:['Shift the budget','budget'],tax:['Cut or raise income tax','budget'],calm:['Reassure a restless minister','cabinet'],txs:['Cut a department’s spending','budget'],txc:['Set a tax ceiling','budget'],txf:['Fund an edict without new taxes','budget'],parade:['Order a parade','overview']};
+const MD_CAP=10,MD_COST={repeal:3,restore:4,budget:3,tax:3,calm:2,txs:3,txc:3,txf:1,parade:2},MD_RESTORE_MS=7*DAY,GV_SHIFT=5;
+const MD_WHAT={repeal:['Repeal a policy','laws'],restore:['Restore a policy repealed this week','laws'],budget:['Shift the budget','budget'],tax:['Cut or raise income tax','budget'],calm:['Reassure a restless minister','cabinet'],txs:['Cut a department’s spending','budget'],txc:['Set a tax ceiling','budget'],txf:['Fund an edict without new taxes','budget'],parade:['Order a parade','actions']};
 function mdRate(n){return govApproval(n.s)/20*(typeof txSweet==='function'&&txSweet(n)?TX_SWEET_MD:1);}
 function mdNow(n,now){
   const m=n&&n.mdt;if(!m||typeof m.v!=='number'||typeof m.t!=='number')return MD_CAP;
@@ -64053,7 +64054,6 @@ function gvOverview(n,now){
   ${notes.length?`<ul class="gv-notes">${notes.join('')}</ul>`:''}
   <div class="gv-two">${gvRecord(n,now,ap)}${gvApprCard(n)}</div>
   ${mdCard(n,now)}
-  ${(()=>{try{return pdCard(n,now);}catch(e){return '';}})()}
   <section class="section gv-pg" aria-labelledby="gv-pg-h"><h2 class="h2" id="gv-pg-h">Parliament</h2>
     <div class="gv-pg-in">${gvHemi(P.parties,P.seats,'sm')}<div><p>${gvGovLine(P)}</p>${ptyChips(P)}<p class="hint">${GV_SYS[P.sys][0]}. Seats grow with the population and change with edicts.</p><button type="button" class="btn ghost small-btn" data-act="gv-tab" data-v="parliament">Open Parliament</button></div></div>
   </section>`;
@@ -64205,7 +64205,7 @@ function govView(now){
   const t=GV_TABS.some(x=>x[0]===GV.tab)?GV.tab:'overview';GV.tab=t;
   const st=gvBriefState(n,now),cab=cabOf(n),plot=PF_KEYS.some(pf=>cab[pf]&&cab[pf].lo<20),pols=Object.keys(n.policies).filter(k=>POLICIES[k]).length;
   const badge={cabinet:!st.done||plot?`<i class="gv-dot" title="${!st.done?'A briefing is waiting':'A minister is plotting'}"></i>`:'',parliament:`<span class="gv-tab-n">${fmt0(gvSeatCount(n,now).seats)}</span>`,laws:`<span class="gv-tab-n">${pols}</span>`,parties:ptyBadge(n)};
-  const panes={overview:gvOverview,cabinet:gvCabinet,parliament:gvParliament,parties:ptyPane,budget:gvBudget,laws:gvLaws};
+  const panes={overview:gvOverview,cabinet:gvCabinet,parliament:gvParliament,parties:ptyPane,budget:gvBudget,laws:gvLaws,actions:gvActions};
   return `<header class="vh"><p class="eyebrow">Treasury</p><h1>Government</h1><p>Your cabinet, your parliament, where the money goes, and the laws that define ${esc(theName(n))}. Edicts shift them all; your mandate lets you act between edicts.</p></header>
   <div class="gv" id="gv" data-tab="${t}">
     <div class="gv-tabs" role="tablist" aria-label="Government">${GV_TABS.map(([k,l])=>`<button type="button" role="tab" id="gv-tab-${k}" class="gv-tab${k===t?' on':''}" data-act="gv-tab" data-v="${k}" aria-selected="${k===t}" aria-controls="gv-p-${k}" tabindex="${k===t?0:-1}">${l}${badge[k]||''}</button>`).join('')}</div>
@@ -124814,9 +124814,10 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.CUT=()=>({M
    Asked by the owner: an "Order a parade system, costs lots of food/oil and goods, depending on the size of your
    nation", PD_SHARE of what the nation makes in a day, ordered once a week, which "also lowers war weariness by 40 at
    100 and 60 if at 120, at 110 just do 50": the nation has its vigour back.
-   - Where it lives: a decree on the Government page, under the Mandate card, so it stands with the other decrees
-     and takes its price from MD_COST as they do (that card lists every one of them with its cost). The war office's
-     weariness card names it among the ways the number can come down, since that is where a nation at war reads it.
+   - Where it lives: a decree on the Government page, in its own tab, Government Actions, after Laws (the owner's
+     word, 3 December 2026: "add a new link, next to laws", at 2 mandate). It takes its price from MD_COST as the
+     other decrees do, so the Mandate card on the Overview lists it with its cost and sends a reader to that tab. The
+     war office's weariness card names it among the ways the number can come down, with a link to the same tab.
    - What it costs: PD_SHARE of a day's food, oil and goods, read off what the nation produces rather than off its
      budget, so a parade in a great nation costs a great deal and one in a small nation costs little. PD_MIN is the
      floor, so a nation that makes almost nothing still pays for the bunting. It comes off the stockpile, and a
@@ -124891,10 +124892,17 @@ cxMood=(f=>function(ct,now){
 wwLevers=(f=>function(W){
   const out=W&&W.at?f.apply(this,arguments):[];
   try{const n=S.nation,now=Date.now();if(n){const P=pdPlan(n,now);
-    if(P.ww>0)out.unshift(['A parade, ordered on the Government page',P.wait>0?`−${P.ww} at once, in ${esc(fmtWait(P.wait))}`:`−${P.ww} at once`]);}}catch(e){}
+    if(P.ww>0)out.unshift(['A parade, ordered under <button type="button" class="linkish" data-act="go" data-v="government" data-gv-tab="actions">Government Actions</button>',P.wait>0?`−${P.ww} at once, in ${esc(fmtWait(P.wait))}`:`−${P.ww} at once`]);}}catch(e){}
   return out;
 })(wwLevers);
-/* the card under the Mandate on the Government page: what it costs today, what it gives, and the week's clock */
+/* the Government Actions tab: what the government can order outright, with the mandate there is to pay for it */
+function gvActions(n,now){
+  const v=mdNow(n,now);
+  return `<section class="section" id="gv-act" aria-labelledby="gv-act-h"><h2 class="h2" id="gv-act-h">Government Actions</h2>
+    <p class="gv-md-lead">Orders the government can give outright, paid for from its mandate. You have <b>${mdFmt(v)}</b> of ${MD_CAP}.</p></section>
+    ${(()=>{try{return pdCard(n,now);}catch(e){return '';}})()}`;
+}
+/* the parade's card on that tab: what it costs today, what it gives, and the week's clock */
 function pdCard(n,now){
   const P=pdPlan(n,now),gone=P.wait>0;
   const cost=`<dl class="ww-cost">${PD_RES.map(r=>`<div><dt>${esc(cap1(resName(r)))}</dt><dd>${fmt0(P.cost[r])}</dd></div>`).join('')}</dl>`;
@@ -124928,7 +124936,7 @@ document.addEventListener('click',e=>{
 });
 for(const [k,v] of Object.entries({'A parade':'Un défilé','Order a parade':'Ordonner un défilé','Order the parade?':'Ordonner le défilé ?','Order it':'L’ordonner','Not now':'Pas maintenant',
   'What it takes from the stores today':'Ce qu’il prend aujourd’hui dans les réserves','What the nation gets':'Ce que la nation y gagne','War weariness, at once':'Lassitude de guerre, aussitôt',
-  'City mood, every city of your own':'Humeur, dans chacune de vos villes','none to lift':'rien à alléger','The parade':'Le défilé','Happiness':'Bonheur','Culture':'Culture'}))if(typeof FR_UI==='object'&&!(k in FR_UI))FR_UI[k]=v;
+  'City mood, every city of your own':'Humeur, dans chacune de vos villes','none to lift':'rien à alléger','The parade':'Le défilé','Happiness':'Bonheur','Culture':'Culture','Government Actions':'Actions du gouvernement'}))if(typeof FR_UI==='object'&&!(k in FR_UI))FR_UI[k]=v;
 /* the browser check's window into the parade (test/parade-page.mjs) */
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.pd={plan:(n,t)=>pdPlan(n||S.nation,t),cost:(n,t)=>pdCost(n||S.nation,t),cut:(n,t)=>pdWwCut(n||S.nation,t),wait:(n,t)=>pdWait(n||S.nation,t),
   boon:(n,t)=>pdBoon(n||S.nation,t),order:()=>pdOrder(),card:(n,t)=>pdCard(n||S.nation,t||Date.now()),K:{PD_GAP,PD_SHARE,PD_RES,PD_MIN,PD_MOOD,PD_DAYS,PD_WW}};}catch(e){}

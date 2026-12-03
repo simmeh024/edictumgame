@@ -112,9 +112,13 @@ test('the mood it leaves runs out by itself', () => {
 });
 
 test('it is wired in as a decree, with a card and a story of its own', () => {
-  assert.match(src, /MD_COST=\{[^}]*parade:3\}/, 'the Mandate card prices it with the other decrees');
-  assert.match(src, /parade:\['Order a parade','overview'\]/, 'and sends a reader to the Government overview');
-  assert.ok(src.includes('${(()=>{try{return pdCard(n,now);}catch(e){return \'\';}})()}'), 'the card is drawn under the Mandate');
+  assert.match(src, /MD_COST=\{[^}]*parade:2\}/, 'the Mandate card prices it with the other decrees, at 2');
+  assert.match(src, /const GV_TABS=\[.*\['laws','Laws'\],\['actions','Government Actions'\]\];/, 'Government Actions is a tab of its own, next to Laws');
+  assert.match(src, /laws:gvLaws,actions:gvActions\}/, 'and the page draws it');
+  assert.match(src, /\.gv\[data-tab="actions"\]>#gv-p-actions\{display:block\}/, 'and shows it when it is picked');
+  assert.match(src, /parade:\['Order a parade','actions'\]/, 'the Mandate card sends a reader to that tab');
+  assert.ok(fn('gvActions').includes('pdCard(n,now)'), 'the card is drawn there');
+  assert.ok(!fn('gvOverview').includes('pdCard'), 'and no longer on the Overview');
   assert.match(src, /\n  parade:\{sec:'society',w:6,kick:'Decree'/, 'the Dispatch has a story for it');
   assert.match(src, /data-act="pd-ask"|data-act="pd-order"/, 'and the page has its buttons');
   assert.ok(/n\.pdb=\{v:PD_MOOD,u:now\+PD_DAYS\*DAY\};n\.pdk=now;/.test(src), 'ordering one sets the boon and the week’s clock');

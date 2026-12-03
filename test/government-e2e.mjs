@@ -1,4 +1,4 @@
-// The Government page in six tabs (emulators): Overview with the leader's record, approval explained and the mandate;
+// The Government page in seven tabs (emulators): Overview with the leader's record, approval explained and the mandate;
 // a parliament whose seats follow the population and the edicts; the budget beside the region with an emergency shift
 // and a tax decree; what income tax does, where it came from, a spending cut, a tax ceiling, funding an edict without
 // new taxes (income tax, round two);
@@ -12,9 +12,9 @@ const A = await player('government', { recovery: true, vp: { width: 1366, height
 const uid = await open(A); await found(A, 'Curia Magna');
 await A.waitForSelector('#ed-recovery-code', { timeout: 25000 }); await A.click('[data-ed="recovery-saved"]');
 
-// six tabs (Parties since 29 Nov 2026), the Overview first, one pane at a time, no old section menu
+// seven tabs (Parties since 29 Nov 2026, Government Actions since 3 Dec 2026), the Overview first, one pane at a time, no old section menu
 await nav(A, 'government'); await A.waitForSelector('#gv');
-check('the Government page has six tabs', JSON.stringify(await A.$$eval('.gv-tab', b => b.map(x => x.childNodes[0].textContent))) === JSON.stringify(['Overview', 'Cabinet', 'Parliament', 'Parties', 'Budget', 'Laws']));
+check('the Government page has seven tabs', JSON.stringify(await A.$$eval('.gv-tab', b => b.map(x => x.childNodes[0].textContent))) === JSON.stringify(['Overview', 'Cabinet', 'Parliament', 'Parties', 'Budget', 'Laws', 'Government Actions']));
 check('it opens on the Overview, with the other panes hidden', await tab(A) === 'overview' && await shown(A, '#gv-md') && !await shown(A, '#gov-pols') && !await shown(A, '#gv-shift'));
 check('no section menu or fold controls any more', !await A.$('#ux-section-select') && !await A.$('.ux-fold-toggle'));
 check('four figures, the mandate full', (await A.$$('#gv-p-overview .gv-figs .fig')).length === 4 && /10 of 10/.test(await text(A, '#gv-p-overview .gv-figs .fig:nth-child(4)')));
