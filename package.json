@@ -6,6 +6,9 @@
   "license": "UNLICENSED",
   "scripts": {
     "build": "python3 build.py",
+    "test:efo": "node --test test/efo-rules.test.mjs",
+    "test:efo-firestore": "firebase emulators:exec --project demo-edictum --only firestore \"node --test test/efo-firestore.test.mjs\"",
+    "test:efo-e2e": "firebase emulators:exec --project demo-edictum --only auth,firestore,functions \"node --test test/efo-e2e.mjs\"",
     "test:market": "node --test test/market-rules.test.mjs test/market-backend.test.mjs test/market-client.test.mjs",
     "test:market-firestore": "firebase emulators:exec --project demo-edictum --only firestore \"node --test test/market-firestore.test.mjs\"",
     "test:market-e2e": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/market-e2e.mjs\"",
