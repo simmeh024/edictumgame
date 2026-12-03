@@ -32,6 +32,9 @@ before the game is touched.
   `git show origin/main:game/edictum.html > /tmp/main.html && node tools/mockups/build-trade-floor.mjs /tmp/main.html "origin/main @ 5278d5a"`
 - `render-trade.mjs` — shoots each of its tabs, with the Floor light, dark and at phone width, and Deals and
   Market at phone width. Run `node tools/mockups/render-trade.mjs` (needs `npm i`, for playwright).
+- `render-milestone-300.mjs` — the three new Customise pieces of the 300-nation gift beside the 100- and 200-nation
+  ones (2 Dec 2026), the shield paths and the earlier card patterns sliced out of the game. Run
+  `node tools/mockups/render-milestone-300.mjs`, then open `milestone-300.html`.
 - `built/` — what the last run produced. Generated; delete it whenever.
 
 Nothing here is served or tested. `test/ambassador-desk.test.mjs` is the version of this that runs in CI.
