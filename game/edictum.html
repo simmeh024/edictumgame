@@ -8786,6 +8786,38 @@ span.nw-tag{cursor:default}
 .shop-wp-pat .czp{color:#dcedf6;opacity:.9;-webkit-mask-image:none;mask-image:none}
 .shop-winterpack .emb-letters .bub{color:var(--lp-ink)}
 @media (max-width:560px){.shop-wp-two{grid-template-columns:1fr}.shop-wp-pv figure.wide{grid-column:auto}}
+
+/* the Spartan Pack (3 December 2026): terracotta and slip-black for its card and drawer, as a black-figure vase;
+   Laconian Crimson, the Black-Figure Krater card (its scene is --sp-krater, set by the game) and the papers */
+:root[data-accent="crimson"]{--accent:#8e2232;--accent-hi:#741a28;--accent-ink:#fff5f2;--accent-soft:#f3dcdd;--guill:#8e2232}
+@media (prefers-color-scheme: dark){:root[data-accent="crimson"]:not([data-theme="light"]){--accent:#e58a92;--accent-hi:#efa8ad;--accent-ink:#2a0a0f;--accent-soft:#3c1a1f;--guill:#e58a92}}
+:root[data-accent="crimson"][data-theme="dark"]{--accent:#e58a92;--accent-hi:#efa8ad;--accent-ink:#2a0a0f;--accent-soft:#3c1a1f;--guill:#e58a92}
+.hero.cd-blackfig{--sheet:#c76a33;--sheet-2:#b25a28;--ink:#1a120c;--ink-2:#36231a;--ink-3:#5b3a24;--rule:#8a4a1c;--rule-2:#1a120c;--accent:#120d0a;--accent-soft:#e0a06a;
+  background:var(--sp-krater,none) center bottom/100% auto no-repeat,linear-gradient(180deg,#d9803f,#c76a33 54%,#b25a28);border-color:#120d0a;outline:1px solid rgba(18,13,10,.55);outline-offset:-8px}
+.hero.cd-blackfig .hero-name{color:#120d0a;font-family:Cinzel,var(--f-display);letter-spacing:.05em;text-transform:uppercase}
+.hero.cd-blackfig .hero-pre{font:600 12px/1.3 var(--f-mono);letter-spacing:.2em;text-transform:uppercase;color:#4a2a14}
+.hero.cd-blackfig .czp,.hero.cd-blackfig .id-guill{opacity:.18;color:#120d0a}
+.shop-cm.cd-blackfig{background:var(--sp-krater,none) center bottom/100% auto no-repeat,linear-gradient(180deg,#d9803f,#b25a28);color:#1a120c;border-color:#120d0a}.shop-cm.cd-blackfig b{color:#120d0a;font-family:Cinzel,Georgia,serif;text-transform:uppercase;letter-spacing:.04em}
+.shop-cd[data-p="sparpack"]{background:radial-gradient(120% 80% at 85% 0%,#d9803f 0,transparent 60%),linear-gradient(165deg,#b25a28,#5a2a12);color:#fdeadd;border-color:#e0a06a;box-shadow:inset 0 0 0 3px #3a1a08,inset 0 0 0 4px rgba(224,160,106,.55)}
+.shop-cd[data-p="sparpack"] .shop-cd-p,.shop-cd[data-p="sparpack"] .shop-cd-own{color:#f3d5bf}.shop-cd[data-p="sparpack"] .shop-cd-v{background:#4a2110}
+.shop-cd[data-p="sparpack"] .shop-tag{background:#3a1a08;color:#f6e3d4;border-color:#e0a06a}.shop-cd[data-p="sparpack"] .shop-heart{color:#f3d5bf}
+.shop-sparpack{position:relative;overflow:hidden;background:radial-gradient(110% 60% at 85% 0%,#d9803f 0,transparent 58%),linear-gradient(165deg,#b25a28,#5a2a12);color:#fdeadd;border-color:#e0a06a}
+.shop-sparpack .eyebrow,.shop-sparpack .shop-price span{color:#f0b98e}.shop-sparpack .linkish,.shop-sparpack .shop-gift p,.shop-sparpack .shop-owned,.shop-sparpack .shop-price,.shop-sparpack .shop-deadline{color:#f8e2d2}
+.shop-sparpack .eyebrow{padding-right:70px}.shop-sparpack .hint,.shop-sparpack .shop-list{color:#f3d5bf}
+.shop-sp-band{position:absolute;top:14px;right:-38px;transform:rotate(35deg);margin:0;padding:3px 44px;background:#f6e3d4;color:#5a2a12;font:700 12px/1.5 var(--f-mono);letter-spacing:.18em;text-transform:uppercase}
+.shop-sp-box{background:rgba(246,227,212,.07);border-color:rgba(224,160,106,.4)}.shop-sp-box .shop-pv-l,.shop-sparpack .shop-pt .shop-pv-l{color:#f0b98e}
+.shop-sparpack .shop-pt{background:rgba(246,227,212,.07);border-color:rgba(224,160,106,.4)}
+.shop-sp-pv{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px;margin:14px 0;padding:14px;border:1px dashed rgba(224,160,106,.45);border-radius:6px}
+.shop-sp-pv figure{margin:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;text-align:center;font-size:12.5px;color:#f3d5bf}
+.shop-sp-pv figure.wide{grid-column:span 2}.shop-sp-pv>figure>svg{display:block;height:110px;width:auto;max-width:100%}
+.shop-sp-fr{display:block;width:min(230px,100%)}.shop-sp-paper{display:block;background:#f6efe4;border-radius:6px;padding:6px 8px;color:#2a2420}
+.shop-sparpack .btn.ghost{color:#fdeadd;border-color:#e0a06a;background:transparent}.shop-sparpack .btn.ghost:hover{background:rgba(246,227,212,.12)}
+.shop-sp-land{display:block;background:#f2ece0;border-radius:6px;padding:4px;--sheet:#f2ece0;--land:#e8dfc8;--sea:#cfdcd2;--ink:#33281c}
+.shop-sp-pv .cz-asw{width:44px;height:44px}
+.shop-sp-two{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center}.shop-sp-pat{display:block;position:relative;height:120px;overflow:hidden;border-radius:6px}
+.shop-sp-pat .czp{color:#f6e3d4;opacity:.9;-webkit-mask-image:none;mask-image:none}
+.shop-sparpack .emb-letters .bub{color:var(--lp-ink)}
+@media (max-width:560px){.shop-sp-two{grid-template-columns:1fr}.shop-sp-pv figure.wide{grid-column:auto}}
 .hero.cd-frozenlake{--sheet:#0f2238;--sheet-2:#16304c;--ink:#eef5fa;--ink-2:#cfe0ec;--ink-3:#a7bfd0;--rule:#2a4866;--rule-2:#9fc7dc;--accent:#9fd2ea;--accent-soft:#16304c;
   background:var(--wp-lake,none) center bottom/100% auto no-repeat,radial-gradient(circle at 80% 16%,#f4f5ec 0 13px,rgba(244,245,236,.22) 14px,transparent 46px),linear-gradient(180deg,#0a1830,#173455 58%,#3e6889);border-color:#c9dfeb;outline:1px solid rgba(201,223,235,.6);outline-offset:-8px}
 .hero.cd-frozenlake .hero-name{color:#f3f8fb;font-family:'IM Fell English',var(--f-display)}.hero.cd-frozenlake .hero-pre{font:600 12px/1.3 var(--f-mono);letter-spacing:.2em;text-transform:uppercase;color:#9fd2ea}
@@ -24465,6 +24497,8 @@ function landName(i){const k=MAP.comp[i],c=k>=0?MAP.comps[k]:null;return c&&c.na
 function placePhrase(i){if(isLake(i))return 'on a lake in '+lakeShore(i);let mr='';try{if(MAP.T[i]===4)mr=mrName(i);}catch(e){mr='';}if(mr)return mrIn(mr);const k=MAP.comp[i],c=k>=0?MAP.comps[k]:null;return c&&c.name?placeIn(i)+' '+c.name:'on a remote islet';}
 /* the Cartographer's Pack's map colours (UNLOCKS hx-…, see the pack): a nation shows one only while it holds it */
 const CTG_MC={'#2B4C7E':['hx-prussian','Prussian Blue'],'#A3243B':['hx-carmine','Carmine'],'#6B7F2A':['hx-sap','Sap Green']};
+/* which pack a map colour comes from: CTG_MC was the Cartographer's alone, and later packs add their own to it */
+const mcPackOf=c=>{const id=(CTG_MC[c]||[])[0];try{return (UNLOCKS[id]||{}).src||'cartopack';}catch(e){return 'cartopack';}};
 /* the 100-nation gift (see that section): n.m100 holds the boxes opened as bits, 1 the supplies (M100_N of every
    material), 2 the Triumph regalia, whose map colour is M100_MC. Kept here, ahead of everything that asks. */
 const M100_N=100,M100_MC='#7A1F5C',M100_MCN='Triumph Purple';
@@ -33580,7 +33614,7 @@ const CZ_SH_CITY={mural:5};
 const CZ_SH_GIFT={royal:50,triumph:100,twin:200,triarch:300};
 const czShGot=(n,s)=>CZ_SH_GIFT[s]===300?m300Got(n):CZ_SH_GIFT[s]===200?m200Got(n):CZ_SH_GIFT[s]===100?m100Got(n):n.m50===1;
 const czShOk=(n,s)=>CZ_SH_SHOP[s]?(!!n&&(czMine().has(CZ_SH_SHOP[s])||!!(cz(n).a&&cz(n).a.s===s))):CZ_SH_GIFT[s]?!!n&&(czShGot(n,s)||!!(cz(n).a&&cz(n).a.s===s)):!CZ_SH_CITY[s]||(!!n&&((n.cities||[]).length>=CZ_SH_CITY[s]||!!(cz(n).a&&cz(n).a.s===s)));
-const czShHow=s=>s==='snowcap'||(CZ_SH_SHOP[s]&&UNLOCKS[CZ_SH_SHOP[s]]&&UNLOCKS[CZ_SH_SHOP[s]].src==='ach')?unlockHow(CZ_SH_SHOP[s]):s==='midnight'?'Part of the Black Friday Pack in the Shop.':s==='scutum'?'Part of the Old Republic Pack in the Shop.':s==='rope'?'Part of the Age of Sail Pack in the Shop.':s==='gable'?'Part of the Tulip Mania Pack in the Shop.':s==='zimbabwe'?'Part of the African Kingdoms Pack in the Shop.':s==='icicle'?unlockHow('sh-icicle'):CZ_SH_GIFT[s]?`The ${CZ_SHIELDS[s]} shield was a gift to the nations that were here when Edictum reached ${CZ_SH_GIFT[s]===50?'50 players':CZ_SH_GIFT[s]+' nations'}.`:`Found ${CZ_SH_CITY[s]===5?'five':CZ_SH_CITY[s]} cities to use the ${CZ_SHIELDS[s]} shield.`;
+const czShHow=s=>s==='snowcap'||(CZ_SH_SHOP[s]&&UNLOCKS[CZ_SH_SHOP[s]]&&UNLOCKS[CZ_SH_SHOP[s]].src==='ach')?unlockHow(CZ_SH_SHOP[s]):s==='midnight'?'Part of the Black Friday Pack in the Shop.':s==='scutum'?'Part of the Old Republic Pack in the Shop.':s==='rope'?'Part of the Age of Sail Pack in the Shop.':s==='gable'?'Part of the Tulip Mania Pack in the Shop.':s==='zimbabwe'?'Part of the African Kingdoms Pack in the Shop.':s==='hoplon'?'Part of the Spartan Pack in the Shop.':s==='icicle'?unlockHow('sh-icicle'):CZ_SH_GIFT[s]?`The ${CZ_SHIELDS[s]} shield was a gift to the nations that were here when Edictum reached ${CZ_SH_GIFT[s]===50?'50 players':CZ_SH_GIFT[s]+' nations'}.`:`Found ${CZ_SH_CITY[s]===5?'five':CZ_SH_CITY[s]} cities to use the ${CZ_SHIELDS[s]} shield.`;
 const CZ_TINCT={or:['Or','#E2B13C'],argent:['Argent','#F2F1EA'],gules:['Gules','#C0282D'],azure:['Azure','#2457A6'],vert:['Vert','#23804A'],purpure:['Purpure','#743A8E'],rose:['Rose','#E07AAA'],tenne:['Tenné','#D0671F'],celeste:['Celeste','#6FA8DC'],murrey:['Murrey','#8A2846'],cendree:['Cendrée','#9EA3A8'],brunatre:['Brunâtre','#7A4A28'],carnation:['Carnation','#EDB68F'],sable:['Sable','#1E1E1E'],
   lime:['Lime','#7CC93A'],turq:['Turquoise','#1FA6A0'],nuit:['Night blue','#17224D'],gilt:['Shining gold','#E6B640'],plat:['Platinum','#C3CCD6'],
   /* the colour the physicists found (the edict “Somewhere Past Green”): painted with a slow shimmer (czPgDef) */
@@ -66816,7 +66850,7 @@ ${adminCards(p)}
     <h3 class="help-h3">Moderation</h3>${adminModActions(p)}</section>`;
 }
 /* the player page at a glance, and its panels (functions/admin.js, overview()) */
-const ADM_PRODUCT={winterpack:'Winter Pack',founder:'Founder’s Package',idpack:'Identity Card Pack',vip:'Chancery Club, monthly',vipyear:'Chancery Club, yearly',giftvip:'Gifted Club month',bfpack:'Black Friday Pack',orpack:'Old Republic Pack',sailpack:'Age of Sail Pack',cbpack:'Central Bank Pack',tulippack:'Tulip Mania Pack',cartopack:'Cartographer’s Pack',embpack:'Embassy Stationery',mayapack:'Mayan Pack',afripack:'African Kingdoms Pack',beastpack:'Bestiary Pack'};
+const ADM_PRODUCT={winterpack:'Winter Pack',founder:'Founder’s Package',idpack:'Identity Card Pack',vip:'Chancery Club, monthly',vipyear:'Chancery Club, yearly',giftvip:'Gifted Club month',bfpack:'Black Friday Pack',orpack:'Old Republic Pack',sailpack:'Age of Sail Pack',cbpack:'Central Bank Pack',tulippack:'Tulip Mania Pack',cartopack:'Cartographer’s Pack',embpack:'Embassy Stationery',mayapack:'Mayan Pack',afripack:'African Kingdoms Pack',beastpack:'Bestiary Pack',sparpack:'Spartan Pack'};
 /* a transaction's product, or a basket's products */
 const admProd=t=>Array.isArray(t.products)&&t.products.length>1?'Basket: '+t.products.map(k=>ADM_PRODUCT[k]||k).join(' + '):ADM_PRODUCT[t.product]||t.product;
 const admEdict=id=>{try{return (ISSUE_BY_ID[id]||{}).t||id;}catch(e){return id;}};
@@ -69369,6 +69403,8 @@ function ppStampBody(s,t,id,dark){
     case 'ps-wings':outline=czCirc(cx,cy,28);inner=czCirc(cx,cy,25);arc=true;ar=20;extra=ppWings(cx,cy);break;
     /* the Winter Pack's: a snow globe on its stand, snow falling inside the glass */
     case 'ps-snowglobe':outline=czCirc(cx,cy-1,28)+'M44,57L40,65H82L78,57';inner=czCirc(cx,cy-1,24.5);arc=true;ar=20;extra='<path d="M40,61H82" fill="none" stroke-width=".9"/><g stroke="none"><circle cx="46" cy="18" r=".9"/><circle cx="76" cy="16" r=".9"/><circle cx="41" cy="30" r=".8"/><circle cx="81" cy="29" r=".8"/></g>';break;
+    /* the Spartan Pack's: the hoplon, its bronze rim and the bosses round it */
+    case 'ps-hoplon':outline=czCirc(cx,cy,30);inner=czCirc(cx,cy,23.6);arc=true;ar=19;extra='<g fill="none"><circle cx="61" cy="33" r="26.6" stroke-width=".9"/><circle cx="61" cy="33" r="21" stroke-width=".7"/></g><g stroke="none">'+[0,45,90,135,180,225,270,315].map(a=>{const r=a*Math.PI/180;return '<circle cx="'+(61+24.3*Math.cos(r)).toFixed(1)+'" cy="'+(33+24.3*Math.sin(r)).toFixed(1)+'" r="1.1"/>';}).join('')+'</g>';break;
     case 'ps-bauble':outline=czCirc(cx,cy+1,30);inner=czCirc(cx,cy+1,26);arc=true;ar=21;extra='<path d="M55,1.6H67V4.6H55Z" fill="none" stroke-width="1.3"/><path d="M58.6,1.6Q61,-1.2 63.4,1.6" fill="none" stroke-width=".9"/>';break;
     default:outline=czCirc(cx,cy,31);inner=czCirc(cx,cy,25.5);arc=true;
   }
@@ -81073,6 +81109,14 @@ const SHOP_NONE=new Set();
     ['rp-ushanka','portrait','Ushanka'],['rp-scarf','portrait','Knitted scarf'],['f-hoarfrost','frame','Hoarfrost'],['p-fairisle','pattern','Fair Isle Knit'],['pn-icepalace','pin','Ice Palace'],
     ['s-thaw','stamp','Until the Thaw'],['cd-frozenlake','card','Frozen Lake'],['te-snow','territory','Fresh Snowfall'],['tb-sledge','boundary','Sledge Tracks'],['lp-i-frost','paper','Frosted Window'],
     ['ls-w-crystal','seal','Ice Crystal'],['lm-sleigh','postmark','Sleigh Post'],['ps-snowglobe','ppshape','Snow Globe'],['cn-crystal','cunote','Ice Crystals'],['a-glacier','accent','Glacier Blue']])add(id,k,n,'winterpack');
+  /* the Spartan Pack (3 December 2026): thirty pieces of Laconia, one or more for every part of Customise that takes
+     pieces (drawn in the Spartan Pack's own section, after the Winter Pack's) */
+  for(const [id,k,n] of [['sh-hoplon','shield','Hoplon shield'],['c-lambda','charge','Lambda'],['c-corinth','charge','Corinthian Helmet'],['e-lambda','emblem','Lambda'],['e-corinth','emblem','Corinthian Helmet'],
+    ['fp-phalanx','fpat','Phalanx'],['f-meander','frame','Meander'],['p-greekkey','pattern','Greek Key'],['p-blackfig','pattern','Black-Figure Band'],['pn-chalkioikos','pin','the Bronze House'],
+    ['rp-corinth','portrait','Corinthian helmet'],['rp-pilos','portrait','Pilos cap'],['rp-cloak','portrait','Pinned cloak'],['s-laconic','stamp','So Be It'],['in-laconia','inscription','Laconian inscription'],
+    ['ps-hoplon','ppshape','Round Shield'],['cd-blackfig','card','Black-Figure Krater'],['te-olive','territory','Olive Terraces'],['tb-spears','boundary','Spear Line'],['hx-crimson','mapcol','Laconian Crimson'],
+    ['hx-bronze','mapcol','Burnished Bronze'],['lp-i-skytale','paper','Skytale Strip'],['lp-i-ostrakon','paper','Ostrakon'],['ls-s-lambda','seal','Lambda Seal'],['lm-runner','postmark','Day-Runner Post'],
+    ['lg-s-laconic','sign','Laconic sign-off'],['cn-obol','cunote','Iron Spits'],['cm-bronze','cumetal','Burnished bronze'],['a-crimson','accent','Laconian Crimson'],['t-laconic','title','the Laconic']])add(id,k,n,'sparpack');
   /* two portrait pieces in every other pack (14 November 2026): PT_SHOP says which part each is. The Identity Card Pack's
      two also come with the Founder's Package, as the rest of that pack does */
   for(const [p,list] of [['founder',[['rp-keystone','portrait','Keystone ring'],['rp-rosette','portrait','Founder’s rosette']]],['idpack',[['rp-microprint','portrait','Microprint ring'],['rp-holo','portrait','Hologram ink']]],
@@ -81093,7 +81137,7 @@ const SHOP_NONE=new Set();
 /* the new places a cosmetic can go: a badge beside the name, the card's design, the passport's inscription, the land */
 Object.assign(CZ_KIND,{bg:'badge',cd:'card',ins:'inscription',te:'territory',tb:'boundary'});
 Object.assign(CZ_DEF,{bg:'',cd:'',ins:'',te:'',tb:''});
-const SHOP_IDS={founder:[],idpack:[],vip:[],bfpack:[],orpack:[],sailpack:[],cbpack:[],tulippack:[],cartopack:[],embpack:[],mayapack:[],afripack:[],beastpack:[],winterpack:[]};
+const SHOP_IDS={founder:[],idpack:[],vip:[],bfpack:[],orpack:[],sailpack:[],cbpack:[],tulippack:[],cartopack:[],embpack:[],mayapack:[],afripack:[],beastpack:[],winterpack:[],sparpack:[]};
 EMBLEMS['e-nowl']='Night Owl';if(!CZ_EMBS.includes('e-nowl'))CZ_EMBS.push('e-nowl');EMBLEMS['e-aquila']='Aquila';if(!CZ_EMBS.includes('e-aquila'))CZ_EMBS.push('e-aquila');EMBLEMS['e-kraken']='Kraken';if(!CZ_EMBS.includes('e-kraken'))CZ_EMBS.push('e-kraken');EMBLEMS['e-tulip']='Flamed Tulip';if(!CZ_EMBS.includes('e-tulip'))CZ_EMBS.push('e-tulip');EMBLEMS['e-sankofa']='Sankofa';if(!CZ_EMBS.includes('e-sankofa'))CZ_EMBS.push('e-sankofa');CZ_CHB.baobab='a baobab tree';CZ_CHB.goldweight='an Akan gold weight';
 for(const id of Object.getOwnPropertyNames(UNLOCKS)){const u=UNLOCKS[id];if(u&&SHOP_IDS[u.src])SHOP_IDS[u.src].push(id);}
 const shopIs=id=>!!(UNLOCKS[id]&&SHOP_IDS[UNLOCKS[id].src]);
@@ -81131,7 +81175,7 @@ function shopNow(){return Date.now()+SHOP.skew;}
 /* a sale (the catalogue's sale, which the server takes off each checkout as a Paddle discount): the share off a product
    now, 0 if none; shopCut takes it off an amount in a currency's smallest unit. Paddle rounds after tax, country by
    country (half of €2.99 is €1.49 or €1.50), so the page shows half, rounded, and the checkout the exact sum. */
-function shopSaleOff(p,t){const c=shopCat(),s=c&&c.sale,P=c&&c.products[p];if(!s||!P||!(s.pct>0&&s.pct<100))return 0;const now=t==null?shopNow():t;return now>=Date.parse(s.from)&&now<Date.parse(s.until)&&[].concat(s.kinds||[]).includes(P.kind)?s.pct:0;}
+function shopSaleOff(p,t){const c=shopCat(),s=c&&c.sale,P=c&&c.products[p];if(!s||!P||!(s.pct>0&&s.pct<100))return 0;const now=t==null?shopNow():t,only=[].concat(s.products||[]);return (!only.length||only.includes(p))&&now>=Date.parse(s.from)&&now<Date.parse(s.until)&&[].concat(s.kinds||[]).includes(P.kind)?s.pct:0;}
 function shopSaleOn(t){const c=shopCat();return !!(c&&c.products&&Object.keys(c.products).some(p=>shopSaleOff(p,t)));}
 const shopCut=(p,minor)=>{const o=shopSaleOff(p);return o?Math.round(minor*(100-o)/100):minor;};
 function shopAmt(p){const c=shopCat(),a=c&&c.products[p]&&c.products[p].amount;return a?shopCut(p,a):0;}
@@ -81163,7 +81207,7 @@ function shopMember(t){const v=shopVip();return !!v&&(t==null?shopNow():t)<v.unt
 function shopHeld(n){
   const d=SHOP.doc;
   if(!d){const u=n&&n.cz&&Array.isArray(n.cz.u)?n.cz.u:[];return u.filter(shopIs);}
-  const out=[];if(shopOwns('founder'))out.push(...SHOP_IDS.founder,...SHOP_IDS.idpack);if(shopOwns('idpack'))out.push(...SHOP_IDS.idpack);if(shopOwns('bfpack'))out.push(...SHOP_IDS.bfpack);if(shopOwns('orpack'))out.push(...SHOP_IDS.orpack);if(shopOwns('sailpack'))out.push(...SHOP_IDS.sailpack);if(shopOwns('cbpack'))out.push(...SHOP_IDS.cbpack);if(shopOwns('tulippack'))out.push(...SHOP_IDS.tulippack);if(shopOwns('cartopack'))out.push(...SHOP_IDS.cartopack);if(shopOwns('embpack'))out.push(...SHOP_IDS.embpack);if(shopOwns('mayapack'))out.push(...SHOP_IDS.mayapack);if(shopOwns('afripack'))out.push(...SHOP_IDS.afripack);if(shopOwns('beastpack'))out.push(...SHOP_IDS.beastpack);if(shopOwns('winterpack'))out.push(...SHOP_IDS.winterpack);
+  const out=[];if(shopOwns('founder'))out.push(...SHOP_IDS.founder,...SHOP_IDS.idpack);if(shopOwns('idpack'))out.push(...SHOP_IDS.idpack);if(shopOwns('bfpack'))out.push(...SHOP_IDS.bfpack);if(shopOwns('orpack'))out.push(...SHOP_IDS.orpack);if(shopOwns('sailpack'))out.push(...SHOP_IDS.sailpack);if(shopOwns('cbpack'))out.push(...SHOP_IDS.cbpack);if(shopOwns('tulippack'))out.push(...SHOP_IDS.tulippack);if(shopOwns('cartopack'))out.push(...SHOP_IDS.cartopack);if(shopOwns('embpack'))out.push(...SHOP_IDS.embpack);if(shopOwns('mayapack'))out.push(...SHOP_IDS.mayapack);if(shopOwns('afripack'))out.push(...SHOP_IDS.afripack);if(shopOwns('beastpack'))out.push(...SHOP_IDS.beastpack);if(shopOwns('winterpack'))out.push(...SHOP_IDS.winterpack);if(shopOwns('sparpack'))out.push(...SHOP_IDS.sparpack);
   for(const k of Object.values(d.picks||{}))if(SHOP_IDS.vip.includes(k))out.push(k);
   return out;
 }
@@ -81172,7 +81216,7 @@ const shopMine=n=>!!n&&!n.npc&&(n===S.nation||!!(S.nation&&n.seed!=null&&n.seed=
 UNLOCK_SOURCES.push({earned:n=>shopMine(n)?shopHeld(n):[],
   how:id=>{const u=UNLOCKS[id];if(!u||!SHOP_IDS[u.src])return '';
     return u.src==='founder'?(shopNow()<shopUntil()?'Part of the Founder’s Package in the Shop.':'Came with the Founder’s Package, which is no longer on sale.')
-      :u.src==='idpack'?'Part of the Nation Identity Card Pack in the Shop.':u.src==='orpack'?'Part of the Old Republic Pack in the Shop.':u.src==='sailpack'?'Part of the Age of Sail Pack in the Shop.':u.src==='tulippack'?'Part of the Tulip Mania Pack in the Shop.':u.src==='cartopack'?'Part of the Cartographer’s Pack in the Shop.':u.src==='embpack'?'Part of Embassy Stationery in the Shop.':u.src==='mayapack'?'Part of the Mayan Pack in the Shop.':u.src==='afripack'?'Part of the African Kingdoms Pack in the Shop.':u.src==='winterpack'?(shopNow()<shopWpFrom()?'Part of the Winter Pack in the Shop, on sale from 1 December.':shopNow()<shopWpUntil()?'Part of the Winter Pack in the Shop, until 30 December.':'Came with the Winter Pack, which is no longer on sale.'):u.src==='beastpack'?'Part of the Bestiary Pack in the Shop.':u.src==='cbpack'?'Part of the Central Bank Pack in the Shop.':u.src==='bfpack'?(shopNow()<shopBfUntil()?'Part of the Black Friday Pack in the Shop, until 30 November.':'Came with the Black Friday Pack, which is no longer on sale.'):'A monthly pick for members of the Chancery Club, in the Shop.';}});
+      :u.src==='idpack'?'Part of the Nation Identity Card Pack in the Shop.':u.src==='orpack'?'Part of the Old Republic Pack in the Shop.':u.src==='sailpack'?'Part of the Age of Sail Pack in the Shop.':u.src==='tulippack'?'Part of the Tulip Mania Pack in the Shop.':u.src==='cartopack'?'Part of the Cartographer’s Pack in the Shop.':u.src==='embpack'?'Part of Embassy Stationery in the Shop.':u.src==='mayapack'?'Part of the Mayan Pack in the Shop.':u.src==='afripack'?'Part of the African Kingdoms Pack in the Shop.':u.src==='winterpack'?(shopNow()<shopWpFrom()?'Part of the Winter Pack in the Shop, on sale from 1 December.':shopNow()<shopWpUntil()?'Part of the Winter Pack in the Shop, until 30 December.':'Came with the Winter Pack, which is no longer on sale.'):u.src==='sparpack'?'Part of the Spartan Pack in the Shop.':u.src==='beastpack'?'Part of the Bestiary Pack in the Shop.':u.src==='cbpack'?'Part of the Central Bank Pack in the Shop.':u.src==='bfpack'?(shopNow()<shopBfUntil()?'Part of the Black Friday Pack in the Shop, until 30 November.':'Came with the Black Friday Pack, which is no longer on sale.'):'A monthly pick for members of the Chancery Club, in the Shop.';}});
 function shopFin(uid){return SHOP.fin.get(uid)||SHOP_NONE;}
 /* another player's nation shows a shop cosmetic only on the server's list; a preview on the Shop page shows them all */
 czHolds=(f=>function(n,id,raw){
@@ -81335,7 +81379,7 @@ async function shopBuy(p,to){
   }catch(e){SHOP.open=null;SHOP.err=shopErr(e);}
   finally{SHOP.busy='';render();}
 }
-const SHOP_PRODUCTS=['founder','idpack','vip','vipyear','giftvip','bfpack','orpack','sailpack','cbpack','tulippack','cartopack','embpack','mayapack','afripack','beastpack','winterpack'];
+const SHOP_PRODUCTS=['founder','idpack','vip','vipyear','giftvip','bfpack','orpack','sailpack','cbpack','tulippack','cartopack','embpack','mayapack','afripack','beastpack','winterpack','sparpack'];
 /* an optional product (the Club yearly, a month of it as a gift) is offered once the server has its price */
 function shopSells(p){const c=SHOP.cfg;return !!(c&&c.on&&c.prices&&c.prices[p])&&shopWin(p);}
 /* a product's sale window, the catalogue's from and until (UTC, by the server's clock): the Winter Pack from 1 December
@@ -81782,7 +81826,7 @@ function ctgTryNote(){const t=CTG.try,u=t&&czU(t.id);if(!u||S.view!=='map')retur
   return `<div class="ctg-try" role="status"><p><b>Trying on: ${esc(u.n)}.</b> Only you see it, on your own map, and nothing is saved.</p><p class="ctg-try-b"><button type="button" class="btn sm" data-act="ctg-shop">Back to the pack</button><button type="button" class="linkish small" data-act="ctg-try-off">Take it off</button></p></div>`;}
 document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('[data-act^="ctg-"]');if(!el)return;const a=el.dataset.act,n=S.nation,placed=!!n&&cellOf(n.loc)>=0;
-  if(a==='ctg-shop'){e.preventDefault();if(PST.open)pstHide();const tid=CTG.try&&CTG.try.id,tu=tid&&czU(tid);if(CTG.try){CTG.try=null;czVer++;}const p=tu&&SHOP_IDS[tu.src]?tu.src:'cartopack';
+  if(a==='ctg-shop'){e.preventDefault();if(PST.open)pstHide();const tid=CTG.try&&CTG.try.id,tu=tid&&czU(tid);if(CTG.try){CTG.try=null;czVer++;}const p=tu&&SHOP_IDS[tu.src]?tu.src:(el.dataset.p&&SHOP_IDS[el.dataset.p]?el.dataset.p:'cartopack');
     if(S.view==='map'&&el.closest('.ctg-try')){redrawMaps();mlkShop(p,tid||'');return;}SHOP.dr=p;SHOP.drNew=true;go('shop');}
   else if(a==='ctg-try'){const id=el.dataset.id,u=czU(id),k=u&&u.k==='territory'?'te':u&&u.k==='boundary'?'tb':'';if(!k||!placed)return;
     CTG.try={k,id};czVer++;go('map');toast(`Trying on ${u.n}: only you see it, on your own map.`);}
@@ -81805,7 +81849,7 @@ czShow=(f=>function(id){const u=czU(id);
    the map leads with "How it looks on <nation>": the player's own land round the capital as it is now, then in each hex
    background of the pack (the one chosen first), each to be tried on the map itself (CTG.try). Closing it returns to
    the map where it was, the focus on the piece it was opened from. */
-const MLK={id:''},MLK_TE=['te-hatch','te-stipple','te-wash','te-grid','te-scales','te-fret','te-gilt','te-snow'];
+const MLK={id:''},MLK_TE=['te-hatch','te-stipple','te-wash','te-grid','te-scales','te-fret','te-gilt','te-snow','te-olive'];
 const mlkPack=p=>(SHOP_FROM[p]||'the Shop').replace(/^the /,'');
 /* the colour the player chose for the map, by name, while they may wear it ('' while it comes from the flag) */
 function mlkMcName(n){const c=safeColor(n&&n.mapc,'');if(!c||nationColor(n)!==c)return '';return MAP_COLORS[c]||(tutMapcOf(c)||{}).mapcN||(CTG_MC[c]||[])[1]||mcGiftName(c)||'';}
@@ -81849,12 +81893,12 @@ function mlkCard(n){
     if(tutMapcOk(n,s.mapc)){sws+=sw(s.mapc,nm,'earned in the tutorial');continue;}
     const how=mapcHow(n,s);locks.push(`<li>${CZ_LOCK}<span><b>${esc(nm)}</b>: ${esc(how)}</span></li>`);
     sws+=`<button type="button" class="sw sw-lock" style="--sw:${s.mapc}" data-act="mlk-mc-lock" data-k="${esc(s.k)}" aria-label="Map colour: ${esc(nm)}, locked. ${esc(how)}" title="${esc(nm)}: ${esc(how)}">${CZ_LOCK}</button>`;}
-  const cl=[];
-  for(const x of Object.keys(CTG_MC)){const nm=CTG_MC[x][1];
-    if(ctgMcOk(n,x)){sws+=sw(x,nm,'from the Cartographer’s Pack');continue;}
-    if(!shopSells('cartopack'))continue;cl.push(nm);
-    sws+=`<button type="button" class="sw sw-lock" style="--sw:${x}" data-act="mlk-shop" data-p="cartopack" data-mc="${x}" aria-label="Map colour: ${esc(nm)}, locked. Part of the ${esc(mlkLockSay('cartopack'))}" title="${esc(nm)}: part of the ${esc(mlkPack('cartopack'))} in the Shop">${CZ_LOCK}</button>`;}
-  if(cl.length)locks.push(`<li>${CZ_LOCK}<span><b>${list(cl.map(esc))}</b>: ${mlkLockTxt('cartopack')}</span></li>`);
+  const cl={};
+  for(const x of Object.keys(CTG_MC)){const nm=CTG_MC[x][1],mp=mcPackOf(x);
+    if(ctgMcOk(n,x)){sws+=sw(x,nm,'from the '+mlkPack(mp));continue;}
+    if(!shopSells(mp))continue;(cl[mp]=cl[mp]||[]).push(nm);
+    sws+=`<button type="button" class="sw sw-lock" style="--sw:${x}" data-act="mlk-shop" data-p="${esc(mp)}" data-mc="${x}" aria-label="Map colour: ${esc(nm)}, locked. Part of the ${esc(mlkLockSay(mp))}" title="${esc(nm)}: part of the ${esc(mlkPack(mp))} in the Shop">${CZ_LOCK}</button>`;}
+  for(const mp of Object.keys(cl))locks.push(`<li>${CZ_LOCK}<span><b>${list(cl[mp].map(esc))}</b>: ${mlkLockTxt(mp)}</span></li>`);
   /* the 100-nation gift's colour, once its box is open (never shown locked: it cannot be had any other way) */
   if(ctgMcOk(n,M100_MC))sws+=sw(M100_MC,M100_MCN,'a gift for 100 nations');
   if(ctgMcOk(n,M200_MC))sws+=sw(M200_MC,M200_MCN,'a gift for 200 nations');
@@ -81922,10 +81966,9 @@ shopDrClose=(f=>function(){
 /* the pack's map colours in Settings, after the tutorial's: chosen like the others once held, locked (a way to the
    Shop) while the pack is on sale, left out otherwise */
 function ctgMcSw(n,st){
-  const sell=shopSells('cartopack')||shopOwns('cartopack');
-  return Object.keys(CTG_MC).map(c=>{const nm=CTG_MC[c][1];
-    if(ctgMcOk(n,c))return `<button type="button" class="sw${st.mapc===c?' on':''}" style="--sw:${c}" data-act="mapc" data-val="${c}" aria-pressed="${st.mapc===c}" aria-label="Map colour: ${nm}, from the Cartographer’s Pack" title="${nm}, from the Cartographer’s Pack"></button>`;
-    return sell?`<button type="button" class="sw sw-lock" style="--sw:${c}" data-act="ctg-shop" aria-label="Map colour: ${nm}, locked. Part of the Cartographer’s Pack in the Shop." title="${nm}: part of the Cartographer’s Pack in the Shop">${CZ_LOCK}</button>`:'';}).join('');
+  return Object.keys(CTG_MC).map(c=>{const nm=CTG_MC[c][1],mp=mcPackOf(c),pk=mlkPack(mp);
+    if(ctgMcOk(n,c))return `<button type="button" class="sw${st.mapc===c?' on':''}" style="--sw:${c}" data-act="mapc" data-val="${c}" aria-pressed="${st.mapc===c}" aria-label="Map colour: ${nm}, from the ${esc(pk)}" title="${nm}, from the ${esc(pk)}"></button>`;
+    return shopSells(mp)||shopOwns(mp)?`<button type="button" class="sw sw-lock" style="--sw:${c}" data-act="ctg-shop" data-p="${esc(mp)}" aria-label="Map colour: ${nm}, locked. Part of the ${esc(pk)} in the Shop." title="${nm}: part of the ${esc(pk)} in the Shop">${CZ_LOCK}</button>`:'';}).join('');
 }
 /* the 100-nation gift's map colour in Settings, after the pack's: only once its box is open */
 function m100McSw(n,st){
@@ -81984,6 +82027,10 @@ function ctgLandSVG(n,o){
     let sn='',sh='',fl='';const E=(x,y,rx,ry)=>`M${q(x-rx)},${q(y)}a${q(rx)},${q(ry)} 0 1 0 ${q(2*rx)},0a${q(rx)},${q(ry)} 0 1 0 ${q(-2*rx)},0`;
     own.forEach((c,i)=>{for(const [a,v,rx,ry] of WP_SNOW[i%3]){sn+=E(c.x+a*R,c.y+v*R,rx*R,ry*R);sh+=E(c.x+a*R,c.y+v*R+R*.07,rx*R,ry*R);}for(const [a,v] of WP_FLAKE)fl+=E(c.x+a*R,c.y+v*R,R*.05,R*.05);});
     f=`<path d="${ownD}" fill="#fff" fill-opacity=".2"/><path d="${sh}" fill="${ctgMix(col,-0.55)}" fill-opacity=".3"/><path d="${sn}" fill="#f6fafd" fill-opacity=".92"/><path d="${fl}" fill="#fff"/>`;}
+  else if(te==='te-olive'){/* the Spartan Pack's Olive Terraces: two terrace walls across every hex, an olive on each step */
+    let tr='',ol='';own.forEach(c=>{for(const [ax,ay,bx,by] of SP_TER)tr+=`M${q(c.x+ax*R)},${q(c.y+ay*R)}L${q(c.x+bx*R)},${q(c.y+by*R)}`;
+      for(const [a,v] of SP_OLIVE)ol+=`M${q(c.x+a*R-R*.07)},${q(c.y+v*R)}a${q(R*.07)},${q(R*.07)} 0 1 0 ${q(R*.14)},0a${q(R*.07)},${q(R*.07)} 0 1 0 ${q(-R*.14)},0`;});
+    f=`<path d="${ownD}" fill="#d9d08a" fill-opacity=".16"/>`+S2(tr,ctgMix(col,-0.5),Math.max(0.8*u,R*.09),' stroke-opacity=".3" stroke-linecap="round"')+S2(tr,'#8d7a46',Math.max(0.8*u,R*.09),' stroke-opacity=".75" stroke-linecap="round"')+`<path d="${ol}" fill="#5f7544" fill-opacity=".8"/>`;}
   if(f)b+=`<defs><clipPath id="${id}"><path d="${ownD}"/></clipPath></defs><g clip-path="url(#${id})">${f}</g>`;
   /* the line round it */
   const rnd=' stroke-linecap="round" stroke-linejoin="round"';
@@ -81992,6 +82039,7 @@ function ctgLandSVG(n,o){
   else if(tb==='tb-pearl')b+=S2(edge,'var(--sheet)',3.4*u,rnd+' stroke-opacity=".8"')+S2(edge,ctgMix(col,-0.4),u,rnd)+S2(edge,ctgMix(col,-0.62),Math.max(R*.32,3.4*u),` stroke-linecap="round" stroke-dasharray="0.01 ${q(R/3)}"`)+S2(edge,ctgMix(col,0.85),Math.max(R*.2,2.1*u),` stroke-linecap="round" stroke-dasharray="0.01 ${q(R/3)}"`);
   else if(tb==='tb-fairy')b+=S2(edge,'var(--sheet)',3.4*u,rnd+' stroke-opacity=".8"')+S2(edge,'#2b2f3a',Math.max(R*.1,1.1*u),rnd)+['#f6c945','#e0564b','#6cc47a'].map((cl,j)=>S2(edge,cl,Math.max(R*.34,3*u),` stroke-linecap="round" stroke-dasharray="0.01 ${q(R)}" stroke-dashoffset="${q(-j*R/3)}"`)).join('');
   else if(tb==='tb-sledge')b+=S2(edge,'var(--sheet)',5.4*u,rnd+' stroke-opacity=".8"')+S2(edge,line,Math.max(R*.4,4.2*u),rnd)+S2(edge,'#f4f8fb',Math.max(R*.26,2.6*u),rnd)+S2(edge,line,Math.max(R*.1,1.4*u),` stroke-linecap="round" stroke-dasharray="0.01 ${q(R*.34)}"`);
+  else if(tb==='tb-spears')b+=S2(edge,'var(--sheet)',5.2*u,rnd+' stroke-opacity=".8"')+S2(edge,line,Math.max(R*.34,3.8*u),rnd)+S2(edge,'#b5873f',Math.max(R*.2,2*u),rnd)+S2(edge,'#f0e4c8',Math.max(R*.44,4.8*u),` stroke-linecap="butt" stroke-dasharray="${q(Math.max(R*.05,.8*u))} ${q(Math.max(R*.3,4.4*u))}"`);
   else if(tb==='tb-ribbon')b+=`<defs><clipPath id="${id}r"><path d="${ownD}"/></clipPath></defs><g clip-path="url(#${id}r)">${S2(edge,ctgMix(col,-0.45),R*.8)}${S2(edge,'var(--sheet)',R*.62)}${S2(edge,col,R*.48)}</g>`+S2(edge,line,1.6*u,rnd);
   else b+=S2(edge,col,1.4*u,rnd);
   /* the capital, at the middle of the player's own land */
@@ -82123,7 +82171,8 @@ function shopNotice(n){
   const out=[],cfg=SHOP.cfg;
   if(S.mode!=='world')out.push('<p class="notice shop-note">You are offline. What you own is shown as this device last saw it, and buying waits until you reconnect.</p>');
   else if(cfg&&!cfg.on)out.push('<p class="notice shop-note">The Bureau of National Finery is not open yet. Nothing can be bought for the moment.</p>');
-  if(shopSaleOn()){const sl=shopCat().sale,end=Date.parse(sl.until)-1000;out.push(`<p class="notice shop-note shop-sale" role="note"><b>${esc(sl.name||'A sale')}: ${sl.pct}% off</b> until ${esc(new Date(end).toLocaleDateString('en-GB',{day:'numeric',month:'long',timeZone:'UTC'}))}, 23:59 UTC. The Founder’s Package and every pack, for you or as a gift; the Chancery Club is its usual price. The checkout shows the exact sum.</p>`);}
+  if(shopSaleOn()){const sl=shopCat().sale,end=Date.parse(sl.until)-1000;const only=[].concat(sl.products||[]).map(p=>(shopCatP(p)||{}).name||p).filter(Boolean);
+    out.push(`<p class="notice shop-note shop-sale" role="note"><b>${esc(sl.name||'A sale')}: ${sl.pct}% off</b> until ${esc(new Date(end).toLocaleDateString('en-GB',{day:'numeric',month:'long',timeZone:'UTC'}))}, 23:59 UTC. ${only.length?esc(only.length===1?'The '+only[0]+', for you or as a gift; everything else is its usual price.':only.join(', ')+', for you or as a gift; everything else is its usual price.'):'The Founder’s Package and every pack, for you or as a gift; the Chancery Club is its usual price.'} The checkout shows the exact sum.</p>`);}
   if(cfg&&cfg.on&&cfg.env!=='live')out.push(`<p class="notice shop-note shop-test"><b>Test mode.</b> Payments go to Paddle’s sandbox: use Paddle’s test cards, and no real money changes hands.</p>`);
   if(S.mode==='world'&&!shopLinked())out.push(`<div class="notice shop-note shop-link"><p><b>Purchases belong to your account</b>, so they need a linked sign-in: Google, Discord or an email address. Then they follow you to every device, and to any nation you found later.</p><div class="row"><button type="button" class="btn" data-act="acct-open">Link a sign-in</button>${typeof accountCompareButton==='function'?accountCompareButton():''}</div></div>`);
   if(SHOP.err)out.push(`<div class="notice shop-note shop-err" role="alert"><p>${SHOP.err==='link'?'Purchases belong to your account, so link a sign-in first (Google, Discord or email). Nothing was charged.'+(SHOP.after?' Your checkout opens by itself as soon as it is linked.':''):esc(SHOP.err)}</p><div class="row">${SHOP.err==='link'?'<button type="button" class="btn" data-act="acct-open">Link a sign-in</button>':''}<button type="button" class="linkish small" data-act="shop-dismiss">Dismiss</button></div></div>`);
@@ -82219,7 +82268,7 @@ function shopBagSec(n,t){
     <p class="hint">Gifts and the Chancery Club are bought on their own.</p>
   </section>`;
 }
-function shopWorn(p){const n=S.nation;if(!n)return '';const c=cz(n),on=p==='winterpack'?shopWpWorn(n,c):p==='beastpack'?shopBeastWorn(n,c):p==='afripack'?shopAfWorn(n,c):p==='mayapack'?shopMayaWorn(n,c):p==='embpack'?shopEmbWorn(n,c):p==='cartopack'?shopCtgWorn(n,c):p==='tulippack'?shopTlWorn(n,c):p==='cbpack'?shopCbWorn(n,c):p==='sailpack'?[c.a&&c.a.s==='rope'?'sh-rope':'',c.a&&c.a.c==='c-kraken'?'c-kraken':'',n.flag&&n.flag.e==='e-kraken'?'e-kraken':'',...SHOP_IDS.sailpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='bfpack'?[c.a&&c.a.s==='midnight'?'sh-midnight':'',c.a&&c.a.c==='c-nowl'?'c-nowl':'',n.flag&&n.flag.e==='e-nowl'?'e-nowl':'',...SHOP_IDS.bfpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='orpack'?[c.a&&c.a.s==='scutum'?'sh-scutum':'',c.a&&c.a.c==='c-aquila'?'c-aquila':'',n.flag&&n.flag.e==='e-aquila'?'e-aquila':'',...SHOP_IDS.orpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='bfpack'?[c.a&&c.a.s==='midnight'?'sh-midnight':'',c.a&&c.a.c==='c-nowl'?'c-nowl':'',n.flag&&n.flag.e==='e-nowl'?'e-nowl':''].filter(Boolean):SHOP_IDS[p].filter(id=>Object.values(c).includes(id));
+function shopWorn(p){const n=S.nation;if(!n)return '';const c=cz(n),on=p==='sparpack'?shopSpWorn(n,c):p==='winterpack'?shopWpWorn(n,c):p==='beastpack'?shopBeastWorn(n,c):p==='afripack'?shopAfWorn(n,c):p==='mayapack'?shopMayaWorn(n,c):p==='embpack'?shopEmbWorn(n,c):p==='cartopack'?shopCtgWorn(n,c):p==='tulippack'?shopTlWorn(n,c):p==='cbpack'?shopCbWorn(n,c):p==='sailpack'?[c.a&&c.a.s==='rope'?'sh-rope':'',c.a&&c.a.c==='c-kraken'?'c-kraken':'',n.flag&&n.flag.e==='e-kraken'?'e-kraken':'',...SHOP_IDS.sailpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='bfpack'?[c.a&&c.a.s==='midnight'?'sh-midnight':'',c.a&&c.a.c==='c-nowl'?'c-nowl':'',n.flag&&n.flag.e==='e-nowl'?'e-nowl':'',...SHOP_IDS.bfpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='orpack'?[c.a&&c.a.s==='scutum'?'sh-scutum':'',c.a&&c.a.c==='c-aquila'?'c-aquila':'',n.flag&&n.flag.e==='e-aquila'?'e-aquila':'',...SHOP_IDS.orpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='bfpack'?[c.a&&c.a.s==='midnight'?'sh-midnight':'',c.a&&c.a.c==='c-nowl'?'c-nowl':'',n.flag&&n.flag.e==='e-nowl'?'e-nowl':''].filter(Boolean):SHOP_IDS[p].filter(id=>Object.values(c).includes(id));
   if(p!=='mayapack'&&SHOP_IDS[p]){const pw=shopPtWorn(n).filter(id=>SHOP_IDS[p].includes(id)&&!on.includes(id));on.push(...pw);}
   const onCd=on.filter(id=>UNLOCKS[id].k==='card');
   return p==='idpack'?(onCd.length?` You are using the ${esc(UNLOCKS[onCd[0]].n)} card.`:' Not in use: you have the classic card.'):on.length?` You are wearing ${on.length===SHOP_IDS[p].length?'all '+on.length:on.length+' of '+SHOP_IDS[p].length} pieces.`:' None of it is in use yet.';}
@@ -82508,6 +82557,11 @@ function shopCards(n,t){
   {const bu=shopBfUntil(),bOpen=t<bu&&shopSells('bfpack'),bOwn=shopOwns('bfpack');if(bOpen||bOwn){const d=Math.max(0,Math.ceil((bu-t)/DAY));
     out.push({p:'bfpack',sec:'limited',tags:['limited','cosmetic','gift'],name:'Black Friday Pack',pitch:'Twelve pieces of midnight sale: the Midnight Tag shield, the Night Owl, a black-and-gold card, SOLD stamp, receipt, a nightcap and a price tag for your portraits, and more. Only until 30 November.',
       art:()=>shopBfArt(n,true),price:'bfpack',per:'once',own:bOwn,sell:bOpen,lbls:[...(bOpen&&!bOwn?[['end',d<=1?'Last day':'Ends in '+d+' d'],['','Black Friday']]:[]),...(shopGiftFrom('bfpack')?[['','A gift']]:[])]});}}
+  /* the Spartan Pack: on the shelf for good, with the Half price mark while its first week runs */
+  if(shopSells('sparpack')||shopOwns('sparpack'))out.push({p:'sparpack',sec:'cosmetic',tags:['cosmetic','gift'],name:'Spartan Pack',
+    pitch:'Thirty pieces of Laconia: the Hoplon shield and the Lambda for your arms and flag, a Corinthian helmet and a pilos for your portraits, the phalanx in close order, olive terraces and a spear line on the map, the Bronze House beside your capital, iron spits on your money, and more.',
+    art:()=>shopSpArt(n),price:'sparpack',per:'once',own:shopOwns('sparpack'),sell:shopSells('sparpack'),
+    lbls:[['','30 pieces'],...(shopSaleOff('sparpack',t)?[['end','Half price']]:[]),...(shopGiftFrom('sparpack')?[['','A gift']]:[])]});
   /* the Winter Pack: on the Limited shelf from 1 December until the end of 30 December (shopSells keeps to the window), and
      for good once owned */
   {const wu=shopWpUntil(),wOpen=shopSells('winterpack'),wOwn=shopOwns('winterpack');if(wOpen||wOwn){const d=Math.max(0,Math.ceil((wu-t)/DAY));
@@ -82646,13 +82700,13 @@ function shopEmbPack(n){
 }
 /* the Cartographer's Pack: the player's own land in each finish and border line, with a way to try one on their map */
 function shopCtgArt(n){try{return `<span class="shop-ctg-art">${ctgLandSVG(n,{mini:1,te:'te-hatch',tb:'tb-survey'})}</span>`;}catch(e){return '';}}
-function shopCtgWorn(n,c){return [CTG_TE.includes(c.te)&&c.te!=='te-fret'?c.te:'',CTG_TB.includes(c.tb)?c.tb:'',c.pn==='pn-windrose'?'pn-windrose':'',c.t==='t-surveyor'?'t-surveyor':'',(CTG_MC[safeColor(n.mapc,'')]||[])[0]||''].filter(Boolean);}
+function shopCtgWorn(n,c){return [CTG_TE.includes(c.te)&&c.te!=='te-fret'?c.te:'',CTG_TB.includes(c.tb)?c.tb:'',c.pn==='pn-windrose'?'pn-windrose':'',c.t==='t-surveyor'?'t-surveyor':'',mcPackOf(safeColor(n.mapc,''))==='cartopack'&&(CTG_MC[safeColor(n.mapc,'')]||[])[0]||''].filter(Boolean);}
 function shopCtgPack(n){
   const own=shopOwns('cartopack'),placed=cellOf(n.loc)>=0,tryB=id=>!own&&placed?`<button type="button" class="linkish small" data-act="ctg-try" data-id="${id}">Try it on your map</button>`:'';
   const fig=(id,o)=>`<figure class="ctg-fig">${ctgLandSVG(n,o)}<figcaption><b>${esc(UNLOCKS[id].n)}</b>${tryB(id)}</figcaption></figure>`;
   const fins=[['te-hatch','the engraver’s cross-hatching, in a deep shade of your colour'],['te-stipple','your land stippled in ink, dot by dot'],['te-wash','your colour laid on deep along the borders and paling inward, the way old maps were coloured by hand'],['te-grid','a surveyor’s grid, lined up across the whole region']];
   const bds=[['tb-survey','dash, dot, dash: the map-maker’s mark for a frontier'],['tb-pearl','pearls strung along your border'],['tb-ribbon','a ribbon of colour just inside the line']];
-  const mcs=Object.keys(CTG_MC).map(c=>`<span class="ctg-mc">${ctgLandSVG(n,{mini:1,col:c})}<span>${esc(CTG_MC[c][1])}</span></span>`).join('');
+  const mcs=Object.keys(CTG_MC).filter(c=>mcPackOf(c)==='cartopack').map(c=>`<span class="ctg-mc">${ctgLandSVG(n,{mini:1,col:c})}<span>${esc(CTG_MC[c][1])}</span></span>`).join('');
   const pin=`<svg viewBox="44 6 40 44" class="shop-or-pin">${SHOP_PIN['pn-windrose']}</svg>`;
   const items=[...fins,...bds].map(([id,t])=>[UNLOCKS[id].n,t]).concat([['Prussian Blue, Carmine and Sap Green','three more colours for your land on the map, chosen in Settings with the others'],['Wind Rose','a compass rose beside your capital on the map'],['“the Surveyor”','an epithet after your nation’s name'],['Blueprint','a fourth look for your poster: white lines on blueprint blue, over a surveyor’s grid'],
     ['Compass ring','a compass card round your head of government’s portrait, the north point at the top'],['Pencil behind the ear','the surveyor’s pencil, for any portrait in your government']]);
@@ -82796,7 +82850,7 @@ function shopCbPack(n){
     ${own?shopOwned('cbpack'):`<div class="row shop-row">${shopCta('cbpack','Buy the Central Bank Pack · '+shopPay('cbpack'))}</div>`}${shopGiftHTML('cbpack')}
   </section>`;
 }
-function shopDrawerBody(p,n,t){if(p==='bag')return shopBagSec(n,t);if(p==='winterpack')return shopWpPack(n,t);if(p==='beastpack')return shopBeastPack(n);if(p==='afripack')return shopAfPack(n);if(p==='mayapack')return shopMayaPack(n);if(p==='embpack')return shopEmbPack(n);if(p==='cartopack')return shopCtgPack(n);if(p==='tulippack')return shopTlPack(n);if(p==='cbpack')return shopCbPack(n);if(p==='sailpack')return shopSailPack(n);if(p==='orpack')return shopOrPack(n);return p==='vip'?shopVipSec(n,t):p==='founder'?shopFounder(n,t):p==='idpack'?shopIdPack(n):p==='giftvip'?shopGiftVip(n):p==='bfpack'?shopBfPack(n,t):'';}
+function shopDrawerBody(p,n,t){if(p==='bag')return shopBagSec(n,t);if(p==='sparpack')return shopSpPack(n,t);if(p==='winterpack')return shopWpPack(n,t);if(p==='beastpack')return shopBeastPack(n);if(p==='afripack')return shopAfPack(n);if(p==='mayapack')return shopMayaPack(n);if(p==='embpack')return shopEmbPack(n);if(p==='cartopack')return shopCtgPack(n);if(p==='tulippack')return shopTlPack(n);if(p==='cbpack')return shopCbPack(n);if(p==='sailpack')return shopSailPack(n);if(p==='orpack')return shopOrPack(n);return p==='vip'?shopVipSec(n,t):p==='founder'?shopFounder(n,t):p==='idpack'?shopIdPack(n):p==='giftvip'?shopGiftVip(n):p==='bfpack'?shopBfPack(n,t):'';}
 /* the Black Friday Pack: until the catalogue's date (the end of 30 November 2026, UTC) */
 function shopBfUntil(){const c=shopCat(),v=c&&c.products&&c.products.bfpack&&Date.parse(c.products.bfpack.until);return isFinite(v)?v:Date.UTC(2026,11,1);}
 function shopBfArts(n){const a=Object.assign({s:'heater',d:'plain',t:['sable','or'],c:'',ct:'or',m:0,on:1},cz(n).a||{});return {arms:czArmsSVG({...a,s:'midnight',c:'c-nowl',t:[a.t&&a.t[0]||'sable','or'],ct:'or'}),flag:flagSVG(Object.assign({},n.flag||{},{e:'e-nowl'}),'')};}
@@ -83065,7 +83119,7 @@ function shopFineryHTML(n){
 
 /* ── trying finery on in Customise: the Shop's pieces appear among the locked ones, and a click shows one on the
    player's own nation, on this page only and saved nowhere, until it is taken off or the page is left ── */
-const SHOP_FROM={winterpack:'the Winter Pack',founder:'the Founder’s Package',idpack:'the Nation Identity Card Pack',vip:'The Chancery Club’s collection',bfpack:'the Black Friday Pack',orpack:'the Old Republic Pack',sailpack:'the Age of Sail Pack',tulippack:'the Tulip Mania Pack',cbpack:'the Central Bank Pack',cartopack:'the Cartographer’s Pack',embpack:'Embassy Stationery',mayapack:'the Mayan Pack',afripack:'the African Kingdoms Pack',beastpack:'the Bestiary Pack'};
+const SHOP_FROM={winterpack:'the Winter Pack',founder:'the Founder’s Package',idpack:'the Nation Identity Card Pack',vip:'The Chancery Club’s collection',bfpack:'the Black Friday Pack',orpack:'the Old Republic Pack',sailpack:'the Age of Sail Pack',tulippack:'the Tulip Mania Pack',cbpack:'the Central Bank Pack',cartopack:'the Cartographer’s Pack',embpack:'Embassy Stationery',mayapack:'the Mayan Pack',afripack:'the African Kingdoms Pack',beastpack:'the Bestiary Pack',sparpack:'the Spartan Pack'};
 czTile=(f=>function(k,id,cur,ok,isNew,inner,label,cls){
   if(ok||!shopIs(id)||!CZ_KIND[k])return f.apply(this,arguments);
   const on=!!(SHOP.tryOn&&SHOP.tryOn.id===id);
@@ -103836,7 +103890,7 @@ const PT_SHOP={h20:'rp-crest',h21:'rp-jadetail',w11:'rp-quetzal',w12:'rp-jaguar'
 const PT_SHOP_BY=Object.fromEntries(Object.entries(PT_SHOP).map(([k,v])=>[v,k]));
 /* the pack a Shop piece comes in, its name, and whether it is on sale now (the Identity Card Pack's pieces also come with
    the Founder's Package; the Black Friday Pack and the Founder's Package sell until their dates) */
-const PT_PACK_N={winterpack:'Winter Pack',founder:'Founder’s Package',idpack:'Identity Card Pack',bfpack:'Black Friday Pack',orpack:'Old Republic Pack',sailpack:'Age of Sail Pack',cbpack:'Central Bank Pack',tulippack:'Tulip Mania Pack',cartopack:'Cartographer’s Pack',embpack:'Embassy Stationery',mayapack:'Mayan Pack',afripack:'African Kingdoms Pack'};
+const PT_PACK_N={winterpack:'Winter Pack',founder:'Founder’s Package',idpack:'Identity Card Pack',bfpack:'Black Friday Pack',orpack:'Old Republic Pack',sailpack:'Age of Sail Pack',cbpack:'Central Bank Pack',tulippack:'Tulip Mania Pack',cartopack:'Cartographer’s Pack',embpack:'Embassy Stationery',mayapack:'Mayan Pack',afripack:'African Kingdoms Pack',sparpack:'Spartan Pack'};
 const ptPackOf=id=>{const u=PT_SHOP[id]&&UNLOCKS[PT_SHOP[id]];return (u&&u.src)||'';};
 const ptPackFrom=p=>(typeof SHOP_FROM==='object'&&SHOP_FROM[p])||('the '+(PT_PACK_N[p]||'Shop'));
 function ptPackSells(p){if(typeof shopSells!=='function'||!p)return false;if(p==='bfpack')return shopSells(p)&&shopNow()<shopBfUntil();if(p==='founder')return shopSells(p)&&shopNow()<shopUntil();
@@ -105659,8 +105713,8 @@ function czMapColRow(n){
   let s=`<button type="button" class="chip-btn${!mc?' on':''}" data-act="mlk-mc" data-val="" aria-pressed="${!mc}">Match my flag</button>`+Object.keys(MAP_COLORS).map(x=>sw(x,MAP_COLORS[x],'')).join('');
   for(const t of tutMapcs()){if(tutMapcOk(n,t.mapc)){s+=sw(t.mapc,t.mapcN,'earned in the tutorial');continue;}const how=mapcHow(n,t);
     s+=`<button type="button" class="sw sw-lock" style="--sw:${t.mapc}" data-act="mlk-mc-lock" data-k="${esc(t.k)}" aria-label="Map colour: ${esc(t.mapcN)}, locked. ${esc(how)}" title="${esc(t.mapcN)}: ${esc(how)}">${CZ_LOCK}</button>`;}
-  for(const x of Object.keys(CTG_MC)){const nm=CTG_MC[x][1];if(ctgMcOk(n,x)){s+=sw(x,nm,'from the Cartographer’s Pack');continue;}
-    if(typeof shopSells==='function'&&shopSells('cartopack'))s+=`<button type="button" class="sw sw-lock" style="--sw:${x}" data-act="mlk-shop" data-p="cartopack" data-mc="${x}" aria-label="Map colour: ${esc(nm)}, locked: in the Cartographer’s Pack" title="${esc(nm)}: in the Cartographer’s Pack">${CZ_LOCK}</button>`;}
+  for(const x of Object.keys(CTG_MC)){const nm=CTG_MC[x][1],mp=mcPackOf(x),pk=mlkPack(mp);if(ctgMcOk(n,x)){s+=sw(x,nm,'from the '+pk);continue;}
+    if(typeof shopSells==='function'&&shopSells(mp))s+=`<button type="button" class="sw sw-lock" style="--sw:${x}" data-act="mlk-shop" data-p="${esc(mp)}" data-mc="${x}" aria-label="Map colour: ${esc(nm)}, locked: in the ${esc(pk)}" title="${esc(nm)}: in the ${esc(pk)}">${CZ_LOCK}</button>`;}
   if(ctgMcOk(n,M100_MC))s+=sw(M100_MC,M100_MCN,'a gift for 100 nations');
   if(ctgMcOk(n,M200_MC))s+=sw(M200_MC,M200_MCN,'a gift for 200 nations');
   if(ctgMcOk(n,M300_MC))s+=sw(M300_MC,M300_MCN,'a gift for 300 nations');
@@ -124186,6 +124240,338 @@ achDef('land','land-cut2','s','Well Provisioned','Hold a place cut off from your
 
 /* the tests' window */
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.CUT=()=>({MP_CUT,mpCutIs,mpCutJumps,mpCutReach,mpCutGap,mpCutShipped,mpCutBill,mpCutPlaces,mpCutLand,mpCutMine,mpCutAt,mpCutBillText,mpCutPlaceName,territory,cityState,economy,myId,rbdParts,mpPlanHTML,mpDraft,landName});}catch(e){}
+
+
+/* ───────── the Spartan Pack: thirty pieces of Laconia, €1.49 ─────────
+   The owner asked (3 December 2026) for a Spartan pack of thirty pieces at €1.49, with half off for its first week.
+   One or more piece for every part of Customise that takes pieces:
+     the arms    sh-hoplon, the round hoplon with its bronze rim; c-lambda, the Lakedaimonian Λ; c-corinth, a
+                 Corinthian helmet seen from the front, its crest over the dome
+     the flag    e-lambda and e-corinth (the same two, as emblems) and fp-phalanx, rows of shields in close order
+                 with a hedge of spears above them
+     the banner  f-meander (a Greek key frame), p-greekkey (the key as a banner pattern), p-blackfig (a band of
+                 palmettes and lotus, as on a black-figure vase) and pn-chalkioikos, the Bronze House by the capital
+     portraits   rp-corinth (headwear 28: the helmet, pushed back off the face), rp-pilos (headwear 29: the felt cap)
+                 and rp-cloak (detail 20: the crimson cloak pinned at the shoulder)
+     decrees     s-laconic, "SO BE IT" between two lambdas
+     passport    in-laconia, the inscription; ps-hoplon, the entry stamp as a round shield
+     finery      cd-blackfig, the Black-Figure Krater card
+     the map     te-olive, olive terraces on every hex; tb-spears, the border as a line of standing spears; and two
+                 map colours, hx-crimson and hx-bronze
+     letters     lp-i-skytale (the ribbon off the message rod) and lp-i-ostrakon (a potsherd) papers, ls-s-lambda
+                 (the Λ pressed in crimson wax), lm-runner (the Day-Runner's postage) and lg-s-laconic (a terse
+                 sign-off over the Λ monogram)
+     money       cn-obol, iron spits engraved over the note; cm-bronze, burnished bronze for the coin
+     colour      a-crimson, Laconian Crimson; and the epithet t-laconic, "the Laconic"
+   Nothing here repeats a piece of the Old Republic Pack: that one is a senate's, this one an army's. */
+const SP_Q=v=>(Math.round(v*10)/10).toString();
+/* the meander (Greek key): one tile of the band, drawn as one stroked path inside w × h */
+function spMeander(w,h,m){const u=(h-2*m)/4;let d='';
+  for(let i=0;i<Math.ceil(w/(u*6))+1;i++){const x=i*u*6+m,y=m;
+    d+=`M${SP_Q(x)},${SP_Q(y+u*4)}V${SP_Q(y)}H${SP_Q(x+u*5)}V${SP_Q(y+u*3)}H${SP_Q(x+u*2)}V${SP_Q(y+u)}H${SP_Q(x+u*4)}V${SP_Q(y+u*2)}H${SP_Q(x+u*3)}`;}
+  return d;}
+/* a palmette: seven leaves standing out of a heart, each its own leaf with daylight between them, as a black-figure
+   painter lays one out; s is the height of the middle leaf, up turns the palmette over */
+function spPalmette(x,y,s,up){const o=up?-1:1;let d='';
+  for(let i=-3;i<=3;i++){const a=(i/3)*1.28,L=s*(1-Math.abs(i)*.17),w=s*.075*(1-Math.abs(i)*.12);
+    const ux=Math.sin(a),uy=Math.cos(a)*o,px=-uy,py=ux;
+    const bx=x+ux*s*.13,by=y+uy*s*.13,tx=x+ux*L,ty=y+uy*L,mx=bx+ux*L*.52,my=by+uy*L*.52;
+    d+=`M${SP_Q(bx)},${SP_Q(by)}Q${SP_Q(mx+px*w)},${SP_Q(my+py*w)} ${SP_Q(tx)},${SP_Q(ty)}Q${SP_Q(mx-px*w)},${SP_Q(my-py*w)} ${SP_Q(bx)},${SP_Q(by)}Z`;}
+  d+=`M${SP_Q(x-s*.17)},${SP_Q(y)}Q${SP_Q(x)},${SP_Q(y+o*s*.22)} ${SP_Q(x+s*.17)},${SP_Q(y)}Q${SP_Q(x)},${SP_Q(y-o*s*.05)} ${SP_Q(x-s*.17)},${SP_Q(y)}Z`;
+  return d;}
+
+
+/* ── the Hoplon: the round shield of the phalanx, its face a disc and its rim a band of bronze, drawn over the
+   tinctures as the Icicle shield's glints are ── */
+const SP_HOP='M3,56A47,47 0 1 1 97,56A47,47 0 1 1 3,56Z';
+const SP_HOP_RIM='<g fill="none" stroke="#b5873f" stroke-opacity=".9"><circle cx="50" cy="56" r="44.4" stroke-width="4.4"/><circle cx="50" cy="56" r="41.4" stroke-width="1" stroke-opacity=".55"/><circle cx="50" cy="56" r="36.6" stroke-width="1.3" stroke-opacity=".5"/></g><path d="M18,34A45,45 0 0 1 44,13" fill="none" stroke="#fff" stroke-width="2.4" stroke-opacity=".3" stroke-linecap="round"/>';
+CZ_SHIELDS.hoplon='Hoplon';CZ_SH_SHOP.hoplon='sh-hoplon';
+czShieldPath=(f=>function(s){return s==='hoplon'?SP_HOP:f.apply(this,arguments);})(czShieldPath);
+czArmsSVG=(f=>function(a,o){const h=f.apply(this,arguments);if(!a||a.s!=='hoplon')return h;return h.replace(/(<path d="[^"]*" class="cz-ol"[^>]*\/>)/,m=>m+SP_HOP_RIM);})(czArmsSVG);
+
+/* ── the Lambda, the letter the Lakedaimonians painted on their shields, and the Corinthian helmet from the front,
+   its crest arched over the dome; both charges for the arms and, through czEmblemSVG, emblems for the flag ── */
+const SP_LAM='M50,10L86,100H69L50,52L31,100H14Z';
+const SP_HELM_B='M50,13C68,13 79,29 79,50V64C79,79 73,92 63,99H58V77C58,71 54,68 50,68C46,68 42,71 42,77V99H37C27,92 21,79 21,64V50C21,29 32,13 50,13Z';
+/* the eye slots, cut right through the bowl (fill-rule evenodd), so the field shows through them at any size */
+const SP_HELM_EYE='M29.4,48.6C35.6,43.6 43,44.8 45.8,49.6C43,55 35.6,55.8 29.4,53.6ZM70.6,48.6C64.4,43.6 57,44.8 54.2,49.6C57,55 64.4,55.8 70.6,53.6Z';
+const SP_HELM_CR='M24.6,42C24.6,15.6 36,0 50,0C64,0 75.4,15.6 75.4,42C75.4,24 64,14.4 50,14.4C36,14.4 24.6,24 24.6,42Z';
+czCharge=(f=>function(k,c,d,flat){
+  if(k!=='lambda'&&k!=='corinth')return f.apply(this,arguments);
+  if(k==='lambda')return czSil([[SP_LAM,0]],c,d,flat);
+  return czSil([[SP_HELM_CR,0],[SP_HELM_B+SP_HELM_EYE,0,'fill-rule="evenodd"']],c,d,flat)
+    +`<path d="M24.6,42C24.6,24 36,14.4 50,14.4C64,14.4 75.4,24 75.4,42" fill="none" stroke="${d}" stroke-width="1.6" stroke-linecap="round"/>`
+    +`<path d="M22.4,58.6H77.6M37,99C33,90 31.6,80 32,70M63,99C67,90 68.4,80 68,70" fill="none" stroke="${d}" stroke-width="1.2" stroke-linecap="round"/>`;
+})(czCharge);
+CZ_CHB.lambda='a lambda';CZ_CHB.corinth='a Corinthian helmet';
+for(const [e,k,n] of [['e-lambda','lambda','Lambda'],['e-corinth','corinth','Corinthian Helmet']]){EMBLEMS[e]=n;if(!CZ_EMBS.includes(e))CZ_EMBS.push(e);FG_EU.add(e);}
+czEmblemSVG=(f=>function(e,x,y,r,col){
+  if(e!=='e-lambda'&&e!=='e-corinth')return f.apply(this,arguments);
+  const s=r/(e==='e-lambda'?52:54),art=e==='e-lambda'?`<path d="${SP_LAM}" fill="${col}"/>`
+    :`<path d="${SP_HELM_CR}" fill="${col}"/><path d="${SP_HELM_B+SP_HELM_EYE}" fill="${col}" fill-rule="evenodd"/>`;
+  return `<g transform="translate(${(x-50*s).toFixed(2)},${(y-(e==='e-lambda'?55:50)*s).toFixed(2)}) scale(${s.toFixed(4)})">${art}</g>`;})(czEmblemSVG);
+
+/* ── the Phalanx, a flag pattern: four ranks of shields in close order, each rank a little behind the one before, a
+   hedge of spears standing over them, in the flag's own second and third colours ── */
+FG_PAT.phalanx=(a,b,c,d,R)=>{const c2=c||b;let sh='',sp='',lam='';
+  const ranks=[[0,34,1,.96],[1,86,0,.88],[0,138,1,.8],[1,186,0,.72]];
+  for(const [off,y,dark,op] of ranks){const r=28*(op>.9?1:op*1.04);
+    for(let i=-1;i<7;i++){const x=i*50+(off?25:0);sh+=`<circle cx="${SP_Q(x)}" cy="${y}" r="${SP_Q(r)}" fill="${dark?c2:b}" fill-opacity="${op}" stroke="${dark?b:c2}" stroke-width="1.6"/>`;
+      lam+=`<path d="M${SP_Q(x)},${SP_Q(y-r*.52)}L${SP_Q(x+r*.4)},${SP_Q(y+r*.5)}M${SP_Q(x)},${SP_Q(y-r*.52)}L${SP_Q(x-r*.4)},${SP_Q(y+r*.5)}" fill="none" stroke="${dark?b:c2}" stroke-width="2.1" stroke-linecap="round" stroke-opacity=".85"/>`;}}
+  for(let i=-1;i<11;i++){const x=i*30+8;sp+=`<path d="M${SP_Q(x)},6V40" stroke="${c2}" stroke-width="3" stroke-opacity=".85"/><path d="M${SP_Q(x)},0L${SP_Q(x+4.2)},9L${SP_Q(x)},14L${SP_Q(x-4.2)},9Z" fill="${c2}" fill-opacity=".9"/>`;}
+  return [R(0,0,300,200,a)+sp+sh+lam,150,60,.34];};
+PATTERNS.phalanx=['Phalanx',3];FG_PU.phalanx='fp-phalanx';FG_PFB.phalanx='bi-h';FG_UNDER.phalanx=0;
+
+/* ── the Meander, a frame round the flag: a Greek key running right round it in crimson on bleached linen, with a
+   fine rule inside and out ── */
+CZ_FR['f-meander']=[18,18,264];
+czFrameArt=(f=>function(fr,H,id){
+  if(fr!=='f-meander')return f.apply(this,arguments);
+  const q=v=>(+v).toFixed(2),band=11,key=spMeander(320,band,1.2);
+  const run=(x,y,rot,len)=>`<g transform="translate(${q(x)},${q(y)}) rotate(${rot})"><g clip-path="url(#${id}c${rot})"><path d="${key}" fill="none" stroke="#8e2232" stroke-width="2" stroke-linejoin="miter"/></g></g>`
+    ,clip=rot=>`<clipPath id="${id}c${rot}"><rect width="${q(rot===0||rot===180?300:H)}" height="${band}"/></clipPath>`;
+  return [`<defs>${clip(0)}${clip(90)}${clip(180)}${clip(270)}</defs><rect width="300" height="${q(H)}" fill="#f2ece0"/>`
+    +`<rect x="1" y="1" width="298" height="${q(H-2)}" fill="none" stroke="#8e2232" stroke-width="1.4"/><rect x="16.4" y="16.4" width="267.2" height="${q(H-32.8)}" fill="none" stroke="#8e2232" stroke-width="1.4"/>`
+    +run(0,3.5,0)+run(300,0,90)+run(300,H-3.5,180)+run(0,H,270),''];
+})(czFrameArt);
+
+/* ── the Greek Key and the Black-Figure Band, two banner patterns: the key as a running band over a quiet ground, and
+   a chain of palmettes and lotus buds between two rules, as it runs round the shoulder of a vase ── */
+czPatSVG=(f=>function(p,seed,mini){
+  if(p!=='p-greekkey'&&p!=='p-blackfig')return f.apply(this,arguments);
+  const id='czp'+(++czSeq),head=`<svg class="czp${mini?' mini':''}" viewBox="0 0 1000 320" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">`;
+  if(p==='p-greekkey'){const tile=spMeander(132,44,3);
+    return head+`<defs><pattern id="${id}" width="132" height="60" patternUnits="userSpaceOnUse"><path d="${tile}" fill="none" stroke="currentColor" stroke-width="5.4" stroke-linejoin="miter"/><path d="M0,52H132M0,56.6H132" stroke="currentColor" stroke-width="1.4" stroke-opacity=".5"/></pattern></defs><rect width="1000" height="320" fill="url(#${id})"/>`+'</svg>';}
+  let b='';for(const [x,up] of [[0,1],[80,0]])b+=`<path d="${spPalmette(x+40,up?96:24,54,up)}" fill="currentColor"/>`;
+  return head+`<defs><pattern id="${id}" width="160" height="120" patternUnits="userSpaceOnUse">${b}<path d="M0,3H160M0,8.4H160M0,111.6H160M0,117H160" stroke="currentColor" stroke-width="3"/></pattern></defs><rect width="1000" height="320" fill="url(#${id})"/>`+'</svg>';
+})(czPatSVG);
+
+/* ── the Bronze House beside the capital: the temple of Athena Chalkioikos, whose walls were sheets of bronze — a
+   stylobate of two steps, five Doric columns, the architrave and the pediment, with the goddess's spear on the ridge.
+   In the Shop as SVG (the marker's box, its foot at y 46), on the map from the same paths ── */
+const SP_TMP=(()=>{const cols=[];for(let i=0;i<5;i++){const x=47.4+i*6.1;cols.push([`M${SP_Q(x)},40.6H${SP_Q(x+3.1)}V28H${SP_Q(x)}Z`,'#c98f3f']);}
+  return [['M44,46H76V42.8H44Z','#b9833a'],['M45.4,42.8H74.6V40.6H45.4Z','#cf9a49'],...cols,['M45.6,28H74.4V24.6H45.6Z','#d9a856'],['M44,24.6L60,14.4L76,24.6Z','#e0b464']];})();
+SHOP_PIN['pn-chalkioikos']=SP_TMP.map(([d,c])=>`<path d="${d}" fill="${c}" stroke="currentColor" stroke-width=".9" stroke-linejoin="round"/>`).join('')
+  +'<path d="M60,14.4V9.4" stroke="currentColor" stroke-width=".8"/><path d="M60,8L61.6,11.2H58.4Z" fill="#8e2232"/>'
+  +'<path d="M48.9,28V40.6M55,28V40.6M61.1,28V40.6M67.2,28V40.6M73.3,28V40.6" stroke="#8a5a20" stroke-width=".45" stroke-opacity=".8"/>'
+  +'<path d="M50,22.4L60,16.2L70,22.4" fill="none" stroke="#8a5a20" stroke-width=".5" stroke-opacity=".7"/>';
+let SP_TMPP=null;
+MAP_LAYERS.push({stage:'top',kinds:['main','visit'],draw:M=>{
+  const g=M.g,T=M.T,u=clamp(0.85+0.1*M.s,0.9,1.5),boxes=M.boxes||[];
+  T.list.forEach((x,i)=>{if(!T.count[i]||x.npc)return;let pin='';try{pin=cz(x.n).pn;}catch(e){}if(pin!=='pn-chalkioikos')return;
+    const [px,py]=M.scr(x.cap);if(M.off(px,py))return;const bx=px+12*u;let by=py+9*u,top=by-18*u;
+    for(let k=0;k<4&&boxes.some(q=>q.x<bx+16*u&&bx-3<q.x+q.w&&q.y<by&&top-3<q.y+q.h);k++){by+=6;top+=6;}
+    if(!SP_TMPP)SP_TMPP={parts:SP_TMP.map(([d,c])=>[new Path2D(d),c]),flag:new Path2D('M60,8L61.6,11.2H58.4Z')};
+    const k=0.52*u;g.save();g.translate(bx-44*k,by-46*k);g.scale(k,k);g.lineJoin='round';
+    g.strokeStyle=M.col.sheet;g.lineWidth=3.6;for(const [p] of SP_TMPP.parts)g.stroke(p);
+    for(const [p,c] of SP_TMPP.parts){g.fillStyle=c;g.fill(p);}
+    g.strokeStyle=M.col.ink;g.lineWidth=1;for(const [p] of SP_TMPP.parts)g.stroke(p);
+    g.beginPath();g.moveTo(60,14.4);g.lineTo(60,9.4);g.lineWidth=.8;g.stroke();g.fillStyle='#8e2232';g.fill(SP_TMPP.flag);g.restore();});
+}});
+
+/* ── So Be It, the stamp on every decree: the whole of a Spartan answer, in crimson, a lambda either side ── */
+czStampArt=(f=>function(s,n){
+  if(s!=='s-laconic')return f.apply(this,arguments);
+  const lam=(x,y,h)=>`M${SP_Q(x)},${SP_Q(y-h)}L${SP_Q(x+h*.42)},${SP_Q(y)}M${SP_Q(x)},${SP_Q(y-h)}L${SP_Q(x-h*.42)},${SP_Q(y)}`;
+  return `<svg viewBox="0 0 176 96" aria-hidden="true"><g transform="rotate(-4 88 48)"><g fill="none" stroke="#8e2232"><rect x="4" y="4" width="168" height="88" rx="4" stroke-width="3"/><rect x="10" y="10" width="156" height="76" fill="none" stroke-width="1.1"/>
+<path d="${lam(22,64,18)+lam(154,64,18)}" stroke-width="3" stroke-linecap="round"/></g>
+<g fill="#8e2232" text-anchor="middle"><text x="88" y="28" font-family="'IBM Plex Mono',monospace" font-weight="600" font-size="8.4" letter-spacing="2.2">ENACTED BY DECREE</text><text x="88" y="60" class="cz-st-big" font-size="19" letter-spacing="1.4">SO BE IT</text><text x="88" y="80" font-family="'IBM Plex Mono',monospace" font-size="7" letter-spacing="1.6">NOTHING FURTHER WAS SAID</text></g></g></svg>`;
+})(czStampArt);
+
+/* ── the Black-Figure Krater card: terracotta and slip-black, the krater drawn along its foot (--sp-krater) ── */
+{const kr=(x,y,s)=>`<path transform='translate(${SP_Q(x)} ${SP_Q(y)}) scale(${s})' d='M-34,-96H34L30,-88H-30ZM-30,-88H30C30,-56 18,-34 10,-24H-10C-18,-34 -30,-56 -30,-88ZM-6,-24H6L8,-8H-8ZM-20,-4H20L22,0H-22Z' fill='#120d0a'/>`
+  +`<path transform='translate(${SP_Q(x)} ${SP_Q(y)}) scale(${s})' d='M-30,-86C-44,-82 -46,-66 -34,-58C-36,-68 -34,-78 -28,-80ZM30,-86C44,-82 46,-66 34,-58C36,-68 34,-78 28,-80Z' fill='#120d0a'/>`
+  +`<path transform='translate(${SP_Q(x)} ${SP_Q(y)}) scale(${s})' d='M-28,-78H28V-62H-28Z' fill='#c76a33'/>`;
+  const svg=`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 150' preserveAspectRatio='xMidYMax slice'>`
+    +kr(70,112,.86)+kr(570,112,.86)
+    +`<path d='M0,112H640V150H0Z' fill='#120d0a' fill-opacity='.94'/><path d='${spMeander(680,32,5)}' transform='translate(-10 116)' fill='none' stroke='#d9803f' stroke-width='3.6' stroke-linejoin='miter'/></svg>`;
+  try{const el=document.createElement('style');el.id='sp-krater';el.textContent=`:root{--sp-krater:url("data:image/svg+xml,${encodeURIComponent(svg)}")}`;document.head.appendChild(el);}catch(e){}}
+
+/* ── Olive Terraces, the land on the map: the hill cut into steps, two terrace walls lying across every hex and an
+   olive tree on each step when the map is close ── */
+const SP_TER=[[-.52,-.2,.5,-.42],[.46,.12,-.5,.34]],SP_OLIVE=[[-.3,-.34],[.26,-.1],[-.1,.3],[.44,.44],[-.5,.14]];
+CTG_TE.push('te-olive');
+ctgFinish=(f=>function(g,M,o,cells,te,col){
+  if(te!=='te-olive')return f.apply(this,arguments);
+  const R=HEX_R;g.beginPath();for(const i of cells)hexFill(g,i,R+0.4);g.clip();
+  g.globalAlpha=0.16;g.fillStyle='#d9d08a';g.beginPath();for(const i of cells)hexFill(g,i,R+0.4);g.fill();
+  if(M.draft||M.s*HEX_W<7){g.globalAlpha=1;return;}
+  g.lineCap='round';
+  for(const pass of [0,1]){g.beginPath();for(const i of cells){const x=MAP.cx[i],y=MAP.cy[i];
+    for(const [x0,y0,x1,y1] of SP_TER){g.moveTo(x+x0*R,y+y0*R+(pass?0:R*.06));g.lineTo(x+x1*R,y+y1*R+(pass?0:R*.06));}}
+    g.globalAlpha=pass?.75:.28;g.strokeStyle=pass?'#8d7a46':ctgMix(col,-0.5);g.lineWidth=Math.max(R*.09,1.2/M.s);g.stroke();}
+  if(M.s*HEX_W>=11){const r=Math.max(.5/M.s,R*.07);g.beginPath();for(const i of cells){const x=MAP.cx[i],y=MAP.cy[i];for(const [u,v] of SP_OLIVE){g.moveTo(x+u*R+r,y+v*R);g.arc(x+u*R,y+v*R,r,0,Math.PI*2);}}
+    g.globalAlpha=.8;g.fillStyle='#5f7544';g.fill();}
+  g.globalAlpha=1;
+})(ctgFinish);
+/* ── the Spear Line, the border on the map: a bronze line with the shafts of a standing rank crossing it ── */
+CTG_TB.push('tb-spears');
+ctgBorder=(f=>function(g,M,o,cells,tb,col,mine){
+  if(tb!=='tb-spears')return f.apply(this,arguments);
+  const s=M.s,T=M.T,R=HEX_R,line=ctgMix(col,ctgDark(M.col.sheet)?0.55:-0.6);
+  g.lineJoin='round';g.beginPath();edgeList(g,cells,(i,j)=>j<0||T.owner[j]!==o);g.lineCap='round';
+  g.strokeStyle=M.col.sheet;g.globalAlpha=.8;g.lineWidth=Math.max(R*.48,(mine?6.2:5.2)/s);g.stroke();g.globalAlpha=1;
+  g.strokeStyle=line;g.lineWidth=Math.max(R*.34,(mine?4.4:3.8)/s);g.stroke();
+  g.strokeStyle='#b5873f';g.lineWidth=Math.max(R*.2,(mine?2.4:2)/s);g.stroke();
+  g.setLineDash([Math.max(R*.05,.8/s),Math.max(R*.3,4.4/s)]);g.strokeStyle='#f0e4c8';g.lineWidth=Math.max(R*.44,(mine?5.6:4.8)/s);g.stroke();g.setLineDash([]);
+})(ctgBorder);
+/* ── two colours for the territory on the world map ── */
+CTG_MC['#8E2232']=['hx-crimson','Laconian Crimson'];CTG_MC['#9A6A2E']=['hx-bronze','Burnished Bronze'];
+
+/* ── two letter papers: the Skytale Strip, the ribbon as it came off the message rod, its writing running across the
+   turns; and the Ostrakon, a potsherd with the sherd's own edge and grain ── */
+function spSkytaleURI(){const r=rng(hash('skytale'));let d='';
+  for(let i=0;i<26;i++){const x=i*16;d+=`M${x},0L${SP_Q(x+36)},200`;}
+  let m='';for(let i=0;i<60;i++)m+=`<rect x='${SP_Q(r()*380)}' y='${SP_Q(r()*190)}' width='${SP_Q(3+r()*7)}' height='1.6' fill='#8a6a3e' fill-opacity='${SP_Q(.1+r()*.16)}' transform='rotate(14)'/>`;
+  return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 200' preserveAspectRatio='none'><path d='${d}' fill='none' stroke='#b89a63' stroke-width='1.1' stroke-opacity='.32'/>${m}</svg>`);}
+function spOstrakonURI(){const r=rng(hash('ostrakon'));let d='';
+  for(let i=0;i<40;i++){const x=r()*400,y=r()*200;d+=`M${SP_Q(x)},${SP_Q(y)}q${SP_Q(8+r()*20)},${SP_Q(-4+r()*8)} ${SP_Q(20+r()*40)},${SP_Q(-6+r()*12)}`;}
+  let sp='';for(let i=0;i<120;i++)sp+=`<circle cx='${SP_Q(r()*400)}' cy='${SP_Q(r()*200)}' r='${SP_Q(.6+r()*1.5)}' fill='#7c3b18' fill-opacity='${SP_Q(.1+r()*.22)}'/>`;
+  return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 200' preserveAspectRatio='none'><path d='${d}' fill='none' stroke='#8c4a22' stroke-width='1.3' stroke-opacity='.4'/>${sp}</svg>`);}
+LP_X['lp-i-skytale']={n:'Skytale Strip',bg:'#f4ead3',ink:'#2d2412',bd:'#b89a63',acc:'#8e2232',g:'Λ',ff:'Georgia,serif',
+  pat:`url("${spSkytaleURI()}"),linear-gradient(100deg,rgba(142,34,50,.07),transparent 40%)`,ps:'100% 100%,auto',pr:'no-repeat,no-repeat'};
+LP_X['lp-i-ostrakon']={n:'Ostrakon',bg:'#e3b48c',ink:'#33210f',bd:'#a86a3c',acc:'#6d2018',g:'Λ',ff:'Georgia,serif',
+  pat:`url("${spOstrakonURI()}"),radial-gradient(120% 100% at 15% 0%,rgba(255,255,255,.3),transparent 55%),linear-gradient(170deg,#e9bf99,#cf9168)`,ps:'100% 100%,auto,auto',pr:'no-repeat,no-repeat,no-repeat'};
+{let css='';for(const id of ['lp-i-skytale','lp-i-ostrakon']){const v=LP_X[id];css+=`.${id}{--lp-bg:${v.bg};--lp-ink:${v.ink};--lp-bd:${v.bd};--lp-acc:${v.acc};--lp-pat:${v.pat};--lp-ps:${v.ps};--lp-pr:${v.pr};--lp-ff:${v.ff}}`;}
+  try{const el=document.createElement('style');el.id='lp-papers-sp';el.textContent=css;document.head.appendChild(el);}catch(e){}}
+/* ── the Lambda seal: crimson wax with the letter pressed into it ── */
+dmWaxN=(f=>function(n,ls){if(ls!=='ls-s-lambda'||!n)return f.apply(this,arguments);
+  return `<span class="dm-wax ls-s-lambda" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12,4L17.4,19M12,4L6.6,19" fill="none" stroke="#f6e2cf" stroke-width="2.6" stroke-linecap="round" stroke-opacity=".85"/></svg></span>`;})(dmWaxN);
+if(typeof LS_HEX==='object'&&LS_HEX)LS_HEX['ls-s-lambda']='#8E2232';
+/* ── the Day-Runner's postage: the hemerodromos who ran from Sparta to Athens in two days, on the flag stamp's paper ── */
+const SP_RUN=(()=>{const man='<path d="M30,8C32.2,8 34,9.8 34,12C34,14.2 32.2,16 30,16C27.8,16 26,14.2 26,12C26,9.8 27.8,8 30,8Z"/><path d="M29,17L34,19L39,15" stroke-width="3.2"/><path d="M29,17L22,22L16,20" stroke-width="3.2"/><path d="M30,17L31,27L38,34" stroke-width="3.4"/><path d="M30,20L24,28L24,36" stroke-width="3.4"/>';
+  return `<svg viewBox="0 0 60 40" aria-hidden="true"><rect width="60" height="40" fill="#c76a33"/><rect x="3" y="3" width="54" height="34" fill="#e0a06a"/><path d="M0,34H60V40H0Z" fill="#8e2232"/>`
+    +`<g fill="#1a120c" stroke="#1a120c" stroke-linecap="round">${man}</g><path d="M6,8H18M6,12H14" stroke="#8e2232" stroke-width="1.4" stroke-linecap="round"/><path d="M44,30L50,8" stroke="#1a120c" stroke-width="1.6"/><path d="M50,5L52.4,10H47.6Z" fill="#1a120c"/></svg>`;})();
+dmStampN=(f=>function(n,lm,t){
+  if(lm!=='lm-runner')return f.apply(this,arguments);
+  return f.call(this,n,'lm-flag',t).replace('dm-pm lm-flag','dm-pm lm-runner').replace(/<span class="dm-pm-in">[\s\S]*?<small>POSTAGE<\/small><\/span>/,()=>`<span class="dm-pm-in">${SP_RUN}<small>DAY-RUNNER</small></span>`);})(dmStampN);
+/* ── the Laconic sign-off: as few words as will carry the matter, over the nation's lambda monogram ── */
+dmSignN=(f=>function(n,lg){
+  if(!n||lg!=='lg-s-laconic')return f.apply(this,arguments);
+  const ld=String(n.leader||''),ru=String(n.ruler||'').trim(),who=esc(ru?`${ru}, ${ld} of ${n.name}`:`The ${ld} of ${n.name}`);
+  return `<span class="dm-sig hc"><span class="dm-sig-c">So much, and no more.</span>${who}</span>`;})(dmSignN);
+/* ── Iron Spits, a banknote engraving: the obeloi of Laconia, bundled in sixes over fine rules ── */
+CU_PATS.obol='Iron Spits';CU_LOCK.pat.obol='cn-obol';
+cuPattern=(f=>function(pat,id,ink,n){
+  if(pat!=='obol')return f.apply(this,arguments);
+  const spit=(x,y,a)=>`<g transform="rotate(${a} ${x} ${y})"><path d="M${x},${y-10}V${y+10}" stroke="${ink}" stroke-width=".9" stroke-linecap="round"/><path d="M${x},${y-13.6}l2.1,3.6h-4.2Z" fill="${ink}"/><path d="M${x-1.9},${y+9.6}h3.8v2.2h-3.8Z" fill="${ink}"/></g>`;
+  return `<pattern id="${id}" width="34" height="30" patternUnits="userSpaceOnUse"><path d="M0 5h34M0 25h34" stroke="${ink}" stroke-width=".45" stroke-opacity=".75"/>${spit(9,15,-13)+spit(14.5,15,-3)+spit(20,15,7)+spit(29,15,-8)}</pattern>`;
+})(cuPattern);
+/* ── Burnished Bronze, for the coin ── */
+CU_METALS.bronze=['Burnished bronze','#C58B46','#6B3F15'];CU_LOCK.met.bronze='cm-bronze';
+/* ── Laconian Crimson (CSS), kept on this device like every colour: read again now that it is known ── */
+try{if(JSON.parse(localStorage.getItem(CZ_DKEY)||'{}').acc==='a-crimson')CZ.disp.acc='a-crimson';}catch(e){}
+
+/* ── the passport's inscription: the line a Spartan mother is said to have given with the shield, in bronze inside an
+   engraved border, on the last page ── */
+ppObsSVG=(f=>function(n,d){
+  const h=f.apply(this,arguments);let ins='';try{ins=n?cz(n).ins:'';}catch(e){}if(ins!=='in-laconia')return h;
+  const dark=d&&d.g&&d.g.tint==='pt-night',[bg]=PP_TINT[d&&d.g&&d.g.tint]||PP_TINT['pt-cream'],br=dark?'#e0a96a':'#8a4a1c',lt=dark?'#b58a52':'#b5873f',txt=dark?'#e6dad0':'#4d4038';
+  const lam=(x,y,hh)=>`M${x},${y-hh}L${x+hh*.44},${y}M${x},${y-hh}L${x-hh*.44},${y}`;
+  const box=`<g class="pp-ins"><rect x="22" y="128" width="256" height="66" rx="2" fill="${bg}" fill-opacity=".94" stroke="${br}" stroke-width="1.6"/><rect x="26.5" y="132.5" width="247" height="57" fill="none" stroke="${lt}" stroke-width=".6" stroke-dasharray="1 1.5"/>
+<text x="150" y="152" text-anchor="middle" font-family="Cinzel,Georgia,serif" font-weight="700" font-size="7.6" letter-spacing="1.1" fill="${br}">WITH THIS SHIELD, OR UPON IT</text><path d="M94,161H138M162,161H206" stroke="${lt}" stroke-width=".6"/><path d="${lam(150,166,11)}" fill="none" stroke="${br}" stroke-width="2.4" stroke-linecap="round"/>
+<text x="150" y="182" text-anchor="middle" font-family="'Cormorant Garamond',Georgia,serif" font-style="italic" font-size="11" fill="${txt}">The bearer is held to the discipline of ${esc(String(n&&n.name||'the nation').slice(0,22))}.</text></g>`;
+  return h.replace(/(<svg x="168" y="300")/,()=>box+'<svg x="168" y="300"');
+})(ppObsSVG);
+
+/* ── the portraits: the Corinthian helmet pushed back off the face (headwear 28), the felt pilos (29) and the crimson
+   cloak pinned at the shoulder (detail 20), drawn over the bust in the engraving's own ink ── */
+if(PT_ROW_BY.w&&Array.isArray(PT_ROW_BY.w[2])&&PT_ROW_BY.w[2].length===28){PT_ROW_BY.w[2].push('Corinthian helmet');PT_ROW_BY.w[2].push('Pilos cap');}
+if(PT_ROW_BY.x&&Array.isArray(PT_ROW_BY.x[2])&&PT_ROW_BY.x[2].length===20)PT_ROW_BY.x[2].push('Pinned cloak');
+PT_HAT_S[28]=.9;PT_HAT_S[29]=.95;
+PT_SHOP.w28='rp-corinth';PT_SHOP.w29='rp-pilos';PT_SHOP.x20='rp-cloak';
+PT_SHOP_BY['rp-corinth']='w28';PT_SHOP_BY['rp-pilos']='w29';PT_SHOP_BY['rp-cloak']='x20';
+const SP_CORINTH=(()=>{
+  const dome='M33,35C30.6,22 37,11.4 49,9.2C61,11.4 68.4,21 67.4,34C67.2,37 65,39.4 62,39L60,30C58.2,25.2 54,23 49,23C44,23 39.8,25.2 38,30L36,39C34,39.4 33.2,37 33,35Z';
+  const crest='M35,17C40.6,2.4 58,2.4 64,17C57.6,9 41.4,9 35,17Z';
+  const nose='M46.6,23.4L49,8.6L51.4,23.4Z';
+  const cheek='M33.4,33.4L30.4,47.4L36.2,45.6Z',cheek2='M66.6,33.4L69.6,47.4L63.8,45.6Z';
+  const R=rng(hash('corinth'));let pl='';
+  for(let i=0;i<26;i++){const t=R(),x=35.6+t*28.4,y=17.4-Math.sin(t*Math.PI)*8+R()*2.2;pl+=`M${SP_Q(x)} ${SP_Q(y)}l${SP_Q((R()-.5)*1.6)} ${SP_Q(1.4+R())}`;}
+  return `<path class="k" d="${crest}"/>`+ptL(pl,.42,.6)+`<path class="k" d="${dome}"/>`+ptL(dome,.8,.85)
+    +`<path class="F" d="${nose}"/><path class="n" d="${nose}" fill="none" stroke-width=".55"/>`
+    +`<path class="k" d="${cheek}"/><path class="k" d="${cheek2}"/>`+ptL(cheek+cheek2,.5,.8)
+    +ptL('M38,30C43,27 55,27 60,30',.55,.75)+`<path class="k" d="${ptC(49,13.6,1.3)}"/>`;})();
+const SP_PILOS=(()=>{
+  const cap='M35.4,34.6C34.8,22.6 41,14 49,12.4C57,14 63.2,22.6 62.6,34.6C53.4,31.6 44.4,31.6 35.4,34.6Z';
+  const brim='M34.6,34.4C44,31 54,31 63.4,34.4L63,38.2C54,34.8 44,34.8 35,38.2Z';
+  const R=rng(hash('pilos'));let f='';
+  for(let i=0;i<34;i++){const x=36+R()*26,y=14+R()*20;if(y<13.6+Math.abs(x-49)*.52)continue;f+=`M${SP_Q(x)} ${SP_Q(y)}l${SP_Q((R()-.5)*1.3)} ${SP_Q(1.1)}`;}
+  return `<path class="k" d="${cap}"/>`+ptL(f,.4,.55)+ptL(cap,.75,.85)
+    +`<path class="F" d="${brim}"/><path class="n" d="${brim}" fill="none" stroke-width=".55"/>`+ptL('M49,12.6V32',.45,.5);})();
+const SP_CLOAK=(()=>{
+  const body='M36,67.2C40.6,63.4 45,61.8 48.6,61.8C52.4,61.8 56.6,63.4 61.4,67.2L64.6,93.4H32.8Z';
+  const fold='M44.6,64.6L41,93.4M52.6,64.4L56.4,93.4';
+  let dr='';for(let y=70;y<=90;y+=3.4)dr+=`M${SP_Q(34+(y-68)*.12)} ${SP_Q(y)}q${SP_Q(7)} ${SP_Q(1.6)} ${SP_Q(14)} 0q${SP_Q(7)} ${SP_Q(-1.6)} ${SP_Q(14)} 0`;
+  return `<path class="F" d="${body}"/><path class="n" d="${body}" fill="none" stroke-width=".65"/>`
+    +`<path class="n" d="${dr}" fill="none" stroke-width=".32" stroke-opacity=".6"/><path class="n" d="${fold}" fill="none" stroke-width=".5" stroke-opacity=".8"/>`
+    +`<path class="k" d="${ptC(58.8,66.4,2.6)}"/><path class="F" d="${ptC(58.8,66.4,1.1)}"/><path class="n" d="${ptC(58.8,66.4,2.6)}" fill="none" stroke-width=".4"/>`;})();
+ptBust=(f=>function(seed,look,old){
+  const L=look||{};if(L.w!==28&&L.w!==29&&L.x!==20)return f.apply(this,arguments);
+  const o=f.call(this,seed,{...L,w:(L.w===28||L.w===29)?0:L.w,x:L.x===20?0:L.x},old);
+  const add=(L.x===20?SP_CLOAK:'')+(L.w===28?SP_CORINTH:L.w===29?SP_PILOS:'');
+  return {...o,lay:o.lay+add,list:[...o.list,add],s:L.w===28?.9:L.w===29?.95:o.s};
+})(ptBust);
+
+/* ── the Shop: the pack's card, its drawer and what of it the nation is wearing ── */
+function shopSpArms(n,c){const a=Object.assign({s:'heater',d:'plain',t:['gules','argent'],c:'',ct:'argent',m:0,on:1},cz(n).a||{});return czArmsSVG({...a,s:'hoplon',c:c||'c-lambda',t:['gules','argent'],ct:'argent',d:'plain'});}
+function shopSpFlag(n,frame){const f=flagSVG(Object.assign({},n.flag||{},{p:'phalanx',e:'e-lambda'}),'');return frame?czFramed('f-meander',f):f;}
+function shopSpArt(n){try{return `<span class="shop-bf-art mini">${shopSpArms(n)}</span>`;}catch(e){return '';}}
+/* what of the pack the nation wears: the shield, the charge, the emblem, the flag pattern, the banknote engraving and
+   the coin's metal, whatever sits in its Customise slots, and the portrait pieces */
+function shopSpWorn(n,c){let k={};try{k=cuOf(n);}catch(e){}const N=k.note||{},K=k.coin||{},f=n.flag||{},mc=safeColor(n.mapc,'');
+  return [...new Set([c.a&&c.a.s==='hoplon'?'sh-hoplon':'',c.a&&c.a.c==='c-lambda'?'c-lambda':'',c.a&&c.a.c==='c-corinth'?'c-corinth':'',f.e==='e-lambda'?'e-lambda':'',f.e==='e-corinth'?'e-corinth':'',f.p==='phalanx'?'fp-phalanx':'',
+    N.pat==='obol'?'cn-obol':'',K.met==='bronze'?'cm-bronze':'',(CTG_MC[mc]||[])[0]||'',
+    ...SHOP_IDS.sparpack.filter(id=>Object.values(c).includes(id)),...shopPtWorn(n).filter(id=>SHOP_IDS.sparpack.includes(id))].filter(Boolean))];}
+const SP_ITEMS=[['Hoplon shield','the round shield of the phalanx, its bronze rim catching the light'],['Lambda','the letter the Lakedaimonians painted on their shields, as a charge on your arms (and your cities’ crests)'],
+  ['Corinthian Helmet','the bowl, the nose-guard and the crest, as a charge on your arms'],['Lambda on your flag','the same letter as a flag emblem'],['Corinthian Helmet on your flag','the helmet as a flag emblem'],
+  ['Phalanx','a flag pattern of four ranks of shields in close order, under a hedge of spears, in your flag’s own colours'],['Meander','a Greek key running right round your banner'],
+  ['Greek Key','the key as a banner pattern, band upon band'],['Black-Figure Band','a chain of palmettes between two rules, as it runs round the shoulder of a vase'],
+  ['the Bronze House','the temple of Athena Chalkioikos, whose walls were sheets of bronze, beside your capital on the map'],
+  ['Corinthian helmet','the helmet pushed back off the face, for any portrait in your government'],['Pilos cap','the plain felt cap of the later ranks'],['Pinned cloak','a cloak drawn over the shoulders and pinned with a fibula'],
+  ['So Be It','the whole of a Spartan answer, stamped on every edict you sign'],['Laconian inscription','“With this shield, or upon it”, on the last page of your passport'],['Round Shield','the entry stamp your visitors get in their passports'],
+  ['Black-Figure Krater','terracotta and slip-black for your nation card, with the key and the krater along its foot'],['Olive Terraces','the hillside cut into steps, with an olive on each, over all your land on the map'],
+  ['Spear Line','your border as a rank of spears standing in the ground'],['Laconian Crimson','your territory in crimson on the world map'],['Burnished Bronze','your territory in bronze on the world map'],
+  ['Skytale Strip','letter paper as the ribbon came off the message rod'],['Ostrakon','letter paper with the grain and the colour of a potsherd'],['Lambda Seal','crimson wax pressed with the letter'],
+  ['Day-Runner Post','a postage stamp of the hemerodromos, who ran to Athens in two days'],['Laconic sign-off','as few words as will carry the matter, over your name'],
+  ['Iron Spits','a banknote engraving of the obeloi Laconia used for money'],['Burnished bronze','a bronze that has been handled, for your coin'],
+  ['Laconian Crimson','an accent colour, the crimson of the cloak'],['“the Laconic”','an epithet after your nation’s name']];
+function shopSpPack(n,t){
+  const own=shopOwns('sparpack'),off=shopSaleOff('sparpack',t),nm=n.name,cap=n.capital||'the capital',seed=hash(nm||'')%9973;
+  const sl=(shopCat()||{}).sale,end=off&&sl?Date.parse(sl.until):0,left=end-t,d=Math.floor(left/DAY),h=Math.floor(left%DAY/36e5);
+  const fig=(x,c,cls)=>x?`<figure${cls?` class="${cls}"`:''}>${x}<figcaption>${esc(c)}</figcaption></figure>`:'';
+  let arms='',arms2='',flag='',card='',land='',stamp='',note='',coin='',pat='',pass='',letter='';
+  try{arms=shopSpArms(n);arms2=czArmsSVG({s:'hoplon',d:'plain',t:['or','sable'],c:'c-corinth',ct:'sable',m:0,on:1});flag=shopSpFlag(n,true);stamp=czStampArt('s-laconic',n);}catch(e){}
+  try{card=`<div class="shop-pv-hero" inert>${hero(shopPv(n,{cd:'cd-blackfig',p:'p-greekkey',t:'t-laconic',a:'a-crimson'}))}</div>`;}catch(e){}
+  try{land=ctgLandSVG(n,{big:1,te:'te-olive',tb:'tb-spears'});}catch(e){}
+  try{note=cuNoteSVG(n,shopCbCur(n,{pat:'obol'},{}),{cls:'shop-cb-n1',label:'A banknote in the Iron Spits engraving'});}catch(e){}
+  try{coin=cuCoinSVG(n,shopCbCur(n,{},{met:'bronze'}),{label:'A coin in burnished bronze'});}catch(e){}
+  try{pat=czPatSVG('p-blackfig',seed);}catch(e){}
+  try{pass=`<svg viewBox="0 0 122 66" class="shop-sp-ps" aria-hidden="true">${ppStampBody({sh:'ps-hoplon',bd:'pb-single',ink:'pi-red',ic:'',t1:nm,t2:'ADMITTED',nm},t,'spps'+(++czSeq),false)}</svg>`;}catch(e){}
+  try{letter=shopEmbLetter(n,'lp-i-skytale','ls-s-lambda','lg-s-laconic','lm-runner',`From ${cap}: send the grain by the coast road. Our runner waits for your answer, and he has been told not to wait long.`);}catch(e){}
+  const pin=`<svg viewBox="40 6 40 44" class="shop-or-pin" aria-hidden="true">${SHOP_PIN['pn-chalkioikos']}</svg>`;
+  return `<section class="shop-item shop-sparpack" aria-labelledby="shop-sp-h"><p class="shop-sp-band" aria-hidden="true">Laconia</p>
+    <div class="shop-head"><div><p class="eyebrow">Permanent · one payment · thirty pieces${off?` · ${off}% off this week`:''}</p><h2 class="h2" id="shop-sp-h">Spartan Pack</h2></div><p class="shop-price" id="shop-sparpack-price">${shopWas('sparpack')}${esc(shopPrice('sparpack'))}<span>once</span>${shopLocalTag('sparpack')}</p></div>
+    <p>Thirty pieces of Laconia, one or more for every part of ${esc(nm)}: the arms and the flag, the portraits, the banner and the decrees, the card and the map, the letters, the passport, the money and the colour of the game itself. Say little; be seen. All yours for good.</p>
+    <div class="shop-pv-box shop-sp-box"><p class="shop-pv-l">Your card, in Black-Figure Krater with the Greek Key banner and “the Laconic”</p>${card}</div>
+    <div class="shop-sp-pv" aria-label="Preview on ${esc(nm)}">${fig(arms,'Hoplon shield, with the Lambda')}${fig(arms2,'The Corinthian Helmet, on any shield')}${fig(flag?`<span class="shop-sp-fr">${flag}</span>`:'','The Phalanx and the Lambda, in the Meander frame','wide')}
+      ${fig(stamp?`<span class="shop-sp-paper">${stamp}</span>`:'','So Be It')}${fig(pin,'The Bronze House on the map')}${fig(land?`<span class="shop-sp-land">${land}</span>`:'','Olive Terraces and the Spear Line','wide')}
+      ${fig(pass?`<span class="shop-sp-paper">${pass}</span>`:'','Round Shield entry stamp')}${fig('<span class="cz-asw" data-a="crimson"></span>','Laconian Crimson')}${fig(coin,'Burnished bronze')}</div>
+    <div class="shop-pv-box shop-sp-box"><p class="shop-pv-l">Your letters on Skytale Strip, sealed with the Lambda and run to the door by the Day-Runner</p><div class="emb-letters">${letter}</div></div>
+    <div class="shop-pv-box shop-sp-box"><p class="shop-pv-l">Your banner in the Black-Figure Band, and the ${esc((()=>{try{return cuOf(n).nm;}catch(e){return 'currency';}})())} engraved in Iron Spits</p><div class="shop-sp-two"><span class="shop-sp-pat">${pat}</span>${note}</div></div>
+    ${shopPtSec(n,'sparpack')}
+    <ul class="shop-list">${SP_ITEMS.map(([a,b])=>`<li><b>${esc(a)}</b>: ${esc(b)}.</li>`).join('')}</ul>
+    ${off?`<p class="shop-deadline">Half price until <time datetime="${esc(new Date(end).toISOString())}">${esc(new Date(end-1000).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}))}, 23:59 UTC</time>. ${left<2*DAY?`<b>${d?d+' day'+(d===1?'':'s')+' and ':''}${h} hour${h===1?'':'s'} left.</b>`:`${d} days left.`} After that it is its usual price, and it stays in the Shop.</p>`:''}
+    ${own?shopOwned('sparpack'):`<div class="row shop-row">${shopCta('sparpack','Buy the Spartan Pack · '+shopPay('sparpack'))}</div>`}${shopGiftHTML('sparpack')}
+  </section>`;
+}
+/* the browser check's window into the pack (test/spartan-pack.mjs sets EDICTUM_PROBE before the page loads) */
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.sp={arms:a=>czArmsSVG(a),flag:f=>flagSVG(f,''),framed:(fr,h)=>czFramed(fr,h),pat:(p,s)=>czPatSVG(p,s),pin:(id,n)=>pnSVG(id,n),pinArt:id=>SHOP_PIN[id],stamp:(id,n)=>czStampArt(id,n),
+  land:(n,o)=>ctgLandSVG(n,o),card:(n,cd)=>shopCardMini(n,cd),hero:(n,o)=>hero(shopPv(n,o)),wax:(n,ls)=>dmWaxN(n,ls),post:(n,lm,t)=>dmStampN(n,lm,t),sign:(n,lg)=>dmSignN(n,lg),
+  pass:(s,t)=>ppStampBody(s,t,'sppv'+(++czSeq),false),note:(n,pat)=>cuNoteSVG(n,shopCbCur(n,{pat},{}),{cls:'sp-note-n',label:'Iron Spits'}),coin:(n,met)=>cuCoinSVG(n,shopCbCur(n,{},{met}),{label:'Burnished bronze'}),
+  med:(n,look)=>cvMed({seed:ptLeadSeed(n),look,cls:'cv-med-l'}),letter:(n,lp,ls,lg,lm,x)=>shopEmbLetter(n,lp,ls,lg,lm,x),cz:n=>cz(n),defArms:n=>czDefaultArms(n),shop:()=>SHOP,enumShop:()=>{shopEnum();czVer++;},
+  drawer:(n,t)=>shopSpPack(n,t),cards:(n,t)=>shopCards(n,t),worn:n=>shopSpWorn(n,cz(n)),saleOff:(p,t)=>shopSaleOff(p,t),mine:()=>[...czMine()].filter(id=>SHOP_IDS.sparpack.includes(id)),
+  names:()=>({sh:CZ_SHIELDS.hoplon,pat:PATTERNS.phalanx&&PATTERNS.phalanx[0],cu:CU_PATS.obol,met:CU_METALS.bronze&&CU_METALS.bronze[0],emb:EMBLEMS['e-lambda'],w28:PT_ROW_BY.w[2][28],w29:PT_ROW_BY.w[2][29],x20:PT_ROW_BY.x[2][20]})};}catch(e){}
 
 if(hot&&typeof hot.snapshot==='function'){try{hot.snapshot(()=>({view:S.view,openIssue:S.openIssue,result:S.result,visit:S.visit,censusKey:S.censusKey,settings:S.settings,draft:S.draft,mapViews:S.mapViews,mapSel:S.mapSel,mapPick:S.mapPick}));}catch(e){}}
 if(hot&&typeof hot.ready==='function')hot.ready(start);else start((hot&&hot.data)||{});

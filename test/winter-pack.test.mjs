@@ -31,7 +31,7 @@ test('every piece is registered with the other packs’ pieces, of its kind, fro
   const parts = { Epithet: ['title'], Flag: ['emblem', 'fpat'], Arms: ['shield', 'charge'], Portraits: ['portrait'], Banner: ['frame', 'pattern', 'pin'], Decrees: ['stamp'],
     Finery: ['card', 'territory', 'boundary'], Stationery: ['paper', 'seal', 'postmark'], Passport: ['ppshape'], Currency: ['cunote'], Colour: ['accent'] };
   for (const [part, ks] of Object.entries(parts)) assert.ok(Object.values(KINDS).some(k => ks.includes(k)), part);
-  for (const w of ["winterpack:[]};", "if(shopOwns('winterpack'))out.push(...SHOP_IDS.winterpack);", "'afripack','beastpack','winterpack'];", "winterpack:'Winter Pack',founder:", "winterpack:'the Winter Pack',founder:", "if(p==='winterpack')return shopWpPack(n,t);", "p==='winterpack'?shopWpWorn(n,c):"])
+  for (const w of ["winterpack:[],sparpack:[]};", "if(shopOwns('winterpack'))out.push(...SHOP_IDS.winterpack);", "'afripack','beastpack','winterpack','sparpack'];", "winterpack:'Winter Pack',founder:", "winterpack:'the Winter Pack',founder:", "if(p==='winterpack')return shopWpPack(n,t);", "p==='winterpack'?shopWpWorn(n,c):"])
     assert.ok(src.includes(w), w);
 });
 
@@ -67,7 +67,7 @@ test('each piece is drawn and put in its place', () => {
     "if(pat!=='crystal')return", "PT_SHOP.w27='rp-ushanka';PT_SHOP.x19='rp-scarf';", "if(L.w!==27&&L.x!==19)return f.apply(this,arguments);"])
     assert.ok(sec.includes(w), w);
   for (const w of ["case 'ps-snowglobe':outline=", "else if(te==='te-snow'){", "else if(tb==='tb-sledge')b+=", '.hero.cd-frozenlake{', '.shop-cm.cd-frozenlake{', ':root[data-accent="glacier"]{',
-    '.cz-asw[data-a="glacier"]{', '.stamp.cz-s-thaw{', '.dm-wax.ls-w-crystal{', '.shop-cd[data-p="winterpack"]{', "'te-fret','te-gilt','te-snow'];", "s==='icicle'?unlockHow('sh-icicle'):"])
+    '.cz-asw[data-a="glacier"]{', '.stamp.cz-s-thaw{', '.dm-wax.ls-w-crystal{', '.shop-cd[data-p="winterpack"]{', "'te-fret','te-gilt','te-snow','te-olive'];", "s==='icicle'?unlockHow('sh-icicle'):"])
     assert.ok(src.includes(w), w);
   /* the portraits' new rows: the hat after the Paper Crown (26), the scarf after Freckles (18) */
   assert.ok(sec.includes("PT_ROW_BY.w[2].length===27)PT_ROW_BY.w[2].push('Ushanka');") && sec.includes("PT_ROW_BY.x[2].length===19)PT_ROW_BY.x[2].push('Knitted scarf');"));

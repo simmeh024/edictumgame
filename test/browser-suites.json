@@ -960,6 +960,14 @@
   "group": 4
  },
  {
+  "suite": "spartan-pack",
+  "name": "Spartan Pack: thirty pieces of Laconia, and its half-price first week",
+  "script": "test:spartan-pack",
+  "functions": false,
+  "fx": false,
+  "group": 4
+ },
+ {
   "suite": "xmas",
   "name": "Christmas on Willow Street",
   "script": "test:xmas",
