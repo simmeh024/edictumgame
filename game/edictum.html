@@ -151,6 +151,7 @@ textarea.input{resize:vertical;min-height:84px;line-height:1.5}
 .potentia-badge{display:inline-flex;align-items:baseline;gap:.3em;color:var(--potentia);font:600 12px/1.3 var(--f-mono);white-space:nowrap}.hero-potentia{position:relative;margin:0 0 14px}.hero-potentia .potentia-badge{border:1px solid var(--potentia);border-radius:999px;padding:4px 10px}.potentia-badge b{font-size:13px}.potentia-badge span{font-weight:500}
 .hero-cat{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:18px}
 .hero-blurb{font-size:14px;color:var(--ink-2);margin-top:10px;max-width:52ch}
+.hero-was{font:500 12.5px/1.4 var(--f-mono);color:var(--ink-3);margin-top:10px}
 @media (max-width:640px){.hero{padding:22px}.hero-in{grid-template-columns:1fr;gap:20px}.hero .flag-frame{max-width:200px}}
 
 /* freedoms */
@@ -532,6 +533,10 @@ textarea.input{resize:vertical;min-height:84px;line-height:1.5}
 .sg-pv-facts{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 0 0;font-size:12.5px;color:var(--ink-3)}
 .sg-pv-mc{display:inline-flex;align-items:center;gap:5px}
 .sg-pv-mc i{width:11px;height:11px;border-radius:50%;background:var(--hx);box-shadow:0 0 0 1px var(--rule-2)}
+.sg-nm{margin:0 0 22px}
+.sg-nm .name-row{margin-top:4px}
+.sg-nm-was{margin:10px 0 0;font-style:italic}
+.sg-nm form{margin-top:12px}
 .sg .save-bar{margin:0 0 8px}
 .sg-leave-t{flex-basis:100%;margin:0 0 2px}
 .sg #away-box{margin:0 0 22px}
@@ -29264,6 +29269,7 @@ function logLine(l,n,id){
     case 'war':return `War was declared on ${tg()}.`;case 'peace':return `Peace was made with ${tg()}.`;case 'conq':return `A hex of ${l.fx} was taken from ${tg()}.`;case 'lost':return `${tg()} seized a hex of ${l.fx}.`;
     case 'alfound':return `The alliance ${l.b} was founded.`;case 'aljoin':return `${n.name} joined ${l.b}.`;case 'alleave':return `${n.name} left ${l.b}.`;
     case 'trade':return `A trade deal was signed with ${tg()}.`;case 'tradeend':return `A trade deal with ${tg()} ended.`;
+    case 'natren':return `${l.b} changed its name to ${l.a}.`;
     case 'cityren':return `The city of ${l.b} was renamed ${l.a}.`;case 'rvren':return l.b?`${cap1(l.b)} was renamed ${l.a}.`:`A river was named ${l.a}.`;case 'wtren':return l.b?`${cap1(l.b)} was renamed ${l.a}.`:l.fx==='s'?`The sea off its coast was named ${l.a}.`:`A lake was named ${l.a}.`;case 'mrren':return l.b?`${cap1(l.b)} was renamed ${l.a}.`:`A mountain range was named ${l.a}.`;case 'cityab':return `The city of ${l.a} on ${l.fx} was abandoned.`;case 'bidoff':return `The bid to host ${l.a} was withdrawn.`;
     case 'city':return `The city of ${l.a} was founded on ${l.fx}.`;case 'wonder':return `The ${l.b} was completed in ${l.a}.`;
     case 'sack':return `The ${l.a}, ${l.b}, was sacked.`;case 'leader':return `${l.a} ${l.b} took office as leader.`;
@@ -40053,6 +40059,7 @@ const DSP_LOG={
   wtren:{sec:'society',w:3,kick:'Lakes and seas',go:'map',h:['{N} names {A1}','A new name on the water: {A1}'],b:'Chart makers in {CAP} have written {A1} across the water. The fish have not been told.'},
   mrren:{sec:'society',w:3,kick:'Mountains',go:'map',h:['{N} names {A1}','The mountains have a new name: {A1}'],b:'Surveyors from {CAP} have hauled a new name up into the mountains: {A1}. The goats on the summit are reserving judgement.'},
   cityren:{sec:'society',w:3,kick:'Cities',go:'cities',h:['{B} becomes {A1}'],b:'{N} has renamed the city of {B} to {A1}. Residents have until Friday to update their letterheads.'},
+  natren:{sec:'politics',w:7,kick:'Names',go:'nation',h:['{B} is now {A1}','{B} changes its name to {A1}','A new name on the map: {A1}'],b:'{B} has taken the name {A1}. Sign-makers in {CAP} are working double shifts, and a great deal of headed notepaper is on its way to the recycling.'},
   cityab:{sec:'society',w:4,kick:'Cities',go:'cities',h:['{N} abandons {A1}'],b:'The last resident of {A1}, on {FX}, turned off the lights on the way out.'},
   wonder:{sec:'culture',w:7,kick:'Wonders',go:'cities',h:['{N} completes the {B}','A wonder for {N}: the {B}'],b:'The {B} in {A1} is finished at last. Visitors are asked not to touch it, lean on it or ask how much it cost.'},
   cede:{sec:'world',w:5,kick:'Borders',go:'map',h:['{N} cedes land to {X}'],b:'{N} has handed a border hex on {FX} to {X}. Both sides say it was the right thing to do, which is suspicious.'},
@@ -51491,7 +51498,7 @@ const FR_UI={
 "Online dot hidden":"Point en ligne masqué",
 "Online dot shown":"Point en ligne affiché",
 "Only in Edictum":"Seulement dans Edictum",
-"Only the name is permanent. You can fill in or change everything else later.":"Seul le nom est définitif. Vous pourrez compléter ou modifier tout le reste plus tard.",
+"You can fill in or change everything else later, and the name itself in Settings.":"Vous pourrez compléter ou modifier tout le reste plus tard, et le nom lui-même dans les paramètres.",
 "Open a row’s quick look with the arrow beside its flag, or by selecting the row.":"Ouvrez l’aperçu d’une ligne avec la flèche à côté de son drapeau, ou en la sélectionnant.",
 "Open Flock →":"Ouvrir Troupeau →",
 "Open Parliament":"Ouvrir le Parlement",
@@ -52213,7 +52220,11 @@ const FR_UI={
 "Your nation is waiting.":"Votre nation vous attend.",
 "Your nation would be classed as:":"Votre nation serait classée :",
 "Your nation, in depth":"Votre nation en profondeur",
-"Your nation’s name is permanent once founded. Everything else can be changed later.":"Le nom de votre nation est définitif une fois fondée. Tout le reste peut être changé plus tard.",
+"Your nation’s name can be changed in Settings later, a few times a week. Everything else can be changed freely.":"Le nom de votre nation pourra être changé plus tard dans les paramètres, quelques fois par semaine. Tout le reste peut être modifié librement.",
+"The nation’s name":"Le nom de la nation",
+"Rename nation…":"Renommer la nation",
+"Rename":"Renommer",
+"Renaming…":"Changement de nom…",
 "Your nation’s own letters":"L’alphabet propre à votre nation",
 "Your nation’s page":"La page de votre nation",
 "Your nation’s past is still unwritten. History edicts arrive on your desk now and then; the answers you choose are recorded here.":"Le passé de votre nation reste à écrire. Des édits d’histoire arrivent de temps en temps sur votre bureau ; les réponses que vous choisissez sont consignées ici.",
@@ -52566,7 +52577,10 @@ const FR_UI={
 ["A new nation: growing {n1}% faster for {n2} more hour.","Une nouvelle nation : croissance {n1} % plus rapide pendant encore {n2} heure."],
 ["Step done: {t}. {n1} land credits and {n2} {t2}. Spend them on the map.","Étape terminée : {t}. {n1} crédits de terre et {n2} {t2}. Dépensez-les sur la carte."],
 ["The Hall of Arms and Treaties, room VI: {n1} wars, {n2} treaties","La Salle des armes et des traités, salle VI : {n1} guerre{n1?s}, {n2} traité{n2?s}"],
-["The name {x} is permanent. Everything else can change here.","Le nom {x} est définitif. Tout le reste peut être modifié ici."],
+["Your nation’s name can change up to {n} times a week. Everything else here can change whenever you like.","Le nom de votre nation peut changer jusqu’à {n} fois par semaine. Tout le reste ici peut être modifié à tout moment."],
+["Formerly known as {x}","Anciennement {x}"],
+["Formerly known as {x}.","Anciennement {x}."],
+["New name for {x}","Nouveau nom pour {x}"],
 ["Your own record: caught spying {n1} times in the last {n2} days.","Votre propre bilan : pris à espionner {n1} fois ces {n2} derniers jours."],
 ["Nobody in the region has been caught in the last {n} days.","Personne dans la région n’a été pris ces {n} derniers jours."],
 ["Your own record: caught spying {n1} time in the last {n2} days.","Votre propre bilan : pris à espionner {n1} fois ces {n2} derniers jours."],
@@ -62475,7 +62489,7 @@ function hero(n,opt){
       ${idFlag(czBanner(n))}
       <div>
         <p class="hero-pre">The ${esc(n.pretitle)} of</p>
-        <h1 class="hero-name" style="--lw:${Math.max(6,...String(n.name).split(/[\s-]+/).map(w=>w.length))}">${esc(n.name)}${czEpithet(n)}</h1>${scrHero(n)}
+        <h1 class="hero-name" style="--lw:${Math.max(6,...String(n.name).split(/[\s-]+/).map(w=>w.length))}">${esc(n.name)}${czEpithet(n)}</h1>${scrHero(n)}${heroWas(n)}
         ${n.motto?`<p class="hero-motto">“${esc(n.motto)}”</p>`:''}
         ${heroLead(n)}
         <div class="hero-cat"><span class="cat-pill">${esc(cat)}</span>${rolePillOf(id)}${credPillOf(id)}${n.npc?'<span class="chip">Computer-run</span>':''}${opt.player?'<span class="chip">Player nation</span>':''}</div>
@@ -64451,6 +64465,7 @@ function regionHaps(all,now){
     if(l.k==='hostwin')return `${nm} won the right to host ${esc(l.a)}.`;
     if(l.k==='bid')return `${nm} bid to host ${esc(l.a)}.`;
     if(l.k==='cityren')return `${nm} renamed the city of ${esc(l.b)} to ${esc(l.a)}.`;
+    if(l.k==='natren')return `${nm} changed its name from ${esc(l.b)} to ${esc(l.a)}.`;
     if(l.k==='rvren')return l.b?`${nm} renamed ${esc(l.b)} to ${esc(l.a)}.`:`${nm} named a river ${esc(l.a)}.`;
     if(l.k==='wtren')return l.b?`${nm} renamed ${esc(l.b)} to ${esc(l.a)}.`:`${nm} named ${l.fx==='s'?'the sea off its coast':'a lake'} ${esc(l.a)}.`;
     if(l.k==='mrren')return l.b?`${nm} renamed ${esc(l.b)} to ${esc(l.a)}.`:`${nm} named a mountain range ${esc(l.a)}.`;
@@ -64585,7 +64600,7 @@ document.addEventListener('click',e=>{
 });
 function foundNm(d){return fullName({pretitle:d.pretitle,name:d.name.trim()||'your nation'}).replace(/^The /,'the ');}
 /* the Found button beside the preview, and the phone's bar at the foot of the screen: both submit the charter */
-function foundGo(d){return `<div class="found-go"><button class="btn big" type="submit" form="found-form" id="found-now"><span>Found <span class="found-nm">${esc(foundNm(d))}</span></span></button><p class="hint">Only the name is permanent. You can fill in or change everything else later.</p></div>`;}
+function foundGo(d){return `<div class="found-go"><button class="btn big" type="submit" form="found-form" id="found-now"><span>Found <span class="found-nm">${esc(foundNm(d))}</span></span></button><p class="hint">You can fill in or change everything else later, and the name itself in Settings.</p></div>`;}
 function foundBarHTML(d){
   const {s}=foundStats(d.answers);
   return `<span class="mflag">${flagSVG(d.flag,'Your flag')}</span><span class="found-bar-t"><b class="found-bar-n">${esc(d.name.trim()||'Unnamed')}</b><span>${esc(classify(s))}</span></span><button class="btn" type="submit" form="found-form" id="found-now-bar" aria-label="Found ${esc(foundNm(d))}">Found now</button>`;
@@ -64613,7 +64628,7 @@ function foundView(){
             <div class="field"><label for="d-name">Name of your nation</label><div class="name-row"><input class="input" id="d-name" data-bind="d.name" value="${esc(d.name)}" maxlength="40" autocomplete="off" required><button type="button" class="btn ghost" data-act="suggest-name">Suggest</button></div></div>
           </div>
           ${S.foundErr?`<p class="err" style="margin-top:10px">${esc(S.foundErr)}</p>`:''}
-          <p class="hint" style="margin-top:10px">Your nation’s name is permanent once founded. Everything else can be changed later.</p>
+          <p class="hint" style="margin-top:10px">Your nation’s name can be changed in Settings later, a few times a week. Everything else can be changed freely.</p>
         </fieldset>
         <fieldset class="fs"><legend class="fs-l"><span class="fs-n">II</span>Particulars<span class="fs-opt">Optional</span></legend>${particulars(d,'d')}</fieldset>
         <fieldset class="fs"><legend class="fs-l"><span class="fs-n">III</span>Flag<span class="fs-opt">Optional</span></legend>${flagDesigner(d.flag,'d')}</fieldset>
@@ -65381,6 +65396,79 @@ function mapcEarnedSw(n,st){
     const how=mapcHow(n,s);return `<button type="button" class="sw sw-lock" style="--sw:${c}" data-act="mapc-lock" data-k="${esc(s.k)}" aria-label="Map colour: ${nm}, locked. ${esc(how)}" title="${nm}: ${esc(how)}">${CZ_LOCK}</button>`;}).join('');
 }
 function mapcHow(n,s){const L=TUT_LISTS.find(L=>L.tasks.includes(s));return `Earned by the tutorial task “${tutTxt(s.t,n)}”${L?` in “${L.t()}”`:''}.`;}
+/* ───────── renaming the nation ─────────
+   Founding a nation used to name it for good. A player may now change the name NM_MAX times in a
+   rolling week, from Settings › Your nation, under the flag. The renames that count are the ones made
+   there: each one keeps the name the nation had in n.nmH, {n: that name, t: when it changed}, newest
+   last, which is both the allowance's record and what the nation page says it used to be called
+   (heroWas). The new name must be free in its region, as at founding (nameTaken here over the nations
+   the game knows, and the server's own check in functions/civic.js, which refuses a save whose name
+   another nation holds; nameClash then asks for another one in renCard). An accepted rename goes into
+   the nation's log as 'natren', so the region's Happenings, the Daily Dispatch and the nation's own
+   history all carry it. A moderator's forced rename, and a clash settled in renCard, are not the
+   player's own doing: they touch neither n.nmH nor the allowance. */
+const NM_MAX=3,NM_WIN=7*DAY,NM_KEEP=10;
+const NM={on:false,val:'',err:'',busy:false};
+const nmHist=n=>Array.isArray(n&&n.nmH)?n.nmH.filter(h=>h&&typeof h.n==='string'&&h.n&&Number.isFinite(h.t)):[];
+/* the name before the latest rename: "Formerly known as …" on the nation page */
+const nmWas=n=>{const H=nmHist(n);return H.length?H[H.length-1].n:'';};
+/* the renames inside the week, newest first, what is left of the allowance, and when it frees up */
+const nmRecent=(n,now)=>nmHist(n).filter(h=>(now||Date.now())-h.t<NM_WIN).sort((a,b)=>b.t-a.t);
+const nmLeft=(n,now)=>Math.max(0,NM_MAX-nmRecent(n,now).length);
+const nmFreeAt=(n,now)=>{const R=nmRecent(n,now);return R.length<NM_MAX?0:R[R.length-1].t+NM_WIN;};
+function heroWas(n){const was=nmWas(n);return was?`<p class="hero-was">Formerly known as ${esc(was)}</p>`:'';}
+/* why a name cannot be taken, in the words the card shows; '' when it can */
+function nmProblem(n,v,now){
+  now=now||Date.now();
+  if(v.length<2||!/\p{L}/u.test(v))return 'Give your nation a name of at least two characters, with a letter in it.';
+  if(nameFold(v)===nameFold(n.name))return `${n.name} is already its name.`;
+  if(nameTaken(v,n.reg||REG.id))return `Another nation in ${REGION} already has this name. Choose another.`;
+  const free=nmFreeAt(n,now);
+  if(free)return `${NM_MAX} renames a week is the limit. The next one is free in ${fmtWait(Math.max(0,free-now))}.`;
+  return '';
+}
+/* Settings › Your nation, under the flag: what the nation is called, and the way to change it */
+function sgNameCard(n,now){
+  if(OBS)return '';
+  const due=renDue(),was=nmWas(n),left=nmLeft(n,now),free=nmFreeAt(n,now);
+  const head='<h3 class="sg-ch">The nation’s name</h3>';
+  if(due)return `<section class="sg-card sg-nm" id="set-name">${head}<p class="hint fs-hint">${due.clash?`Your nation is waiting for a name of its own: another nation in ${esc(REGION)} has the one it carries. The card at the top of the page asks for a new one.`:'A moderator has asked for a new name. The card at the top of the page asks for it, and the allowance below starts again once that is settled.'}</p></section>`;
+  const allow=left?`${left===1?'One rename':left+' renames'} left this week.`:`No renames left this week: the next is free in ${esc(fmtWait(Math.max(0,free-now)))}.`;
+  const body=NM.on
+    ?`<form id="nm-form" novalidate><div class="field"><label for="nm-name">New name for ${esc(n.name)}</label><div class="name-row"><input class="input" id="nm-name" maxlength="40" value="${esc(NM.val)}" autocomplete="off" autocapitalize="words" spellcheck="false"${NM.busy?' disabled':''}><button class="btn" type="submit"${NM.busy?' disabled':''}>${NM.busy?'Renaming…':'Rename'}</button></div></div>
+      ${NM.err?`<p class="err" role="alert">${esc(NM.err)}</p>`:''}
+      <p class="hint">Every player in ${esc(REGION)} sees the new name, the change is noted in the region’s happenings and in the Daily Dispatch, and your nation page says what you were called before. Your people, land, cities, laws and achievements all stay as they are. <button type="button" class="linkish small" data-act="nm-no"${NM.busy?' disabled':''}>Cancel</button></p></form>`
+    :`<div class="row"><button type="button" class="btn ghost" data-act="nm-ask"${left?'':' disabled'}>Rename nation…</button></div>`;
+  return `<section class="sg-card sg-nm" id="set-name">${head}
+    <p class="hint fs-hint">Your nation is called ${esc(n.name)}. It can be renamed up to ${NM_MAX} times a week, as long as no other nation in ${esc(REGION)} already has the name. ${allow}</p>
+    ${was?`<p class="hint sg-nm-was">Formerly known as ${esc(was)}.</p>`:''}
+    ${body}</section>`;
+}
+/* the rename itself: checked here, then saved, and the region asked to confirm it before the card closes */
+async function nmRename(raw){
+  const n0=S.nation;if(!n0||NM.busy)return;
+  const now=Date.now(),v=String(raw||'').replace(/\s+/g,' ').trim().slice(0,40);
+  NM.val=v;
+  const why=nmProblem(n0,v,now);
+  if(why){NM.err=why;render();const i=document.getElementById('nm-name');if(i)try{i.focus({preventScroll:true});}catch(e){}return;}
+  const old=n0.name,n=clone(syncInbox(n0,now));
+  n.name=v;
+  n.nmH=nmHist(n0).concat({n:old,t:now}).slice(-NM_KEEP);
+  n.log.unshift({t:now,k:'natren',a:v,b:old});n.log=n.log.slice(0,60);
+  commit(n);
+  NM.busy=true;NM.err='';render();
+  try{await flushNow();}catch(e){}
+  const ok=!(S.nameClash&&nameFold(S.nameClash.name)===nameFold(v))&&!saveFailed&&!remoteDirty;
+  NM.busy=false;
+  if(ok){NM.on=false;NM.val='';NM.err='';render();toast(`${old} is now called ${v}. Every player in ${REGION} sees the new name.`);}
+  else{NM.err='The new name is kept in this browser, but the region has not confirmed it yet. Check your connection and press Rename again.';render();}
+}
+NORM_HOOKS.push((n,d)=>{const h=Array.isArray(d&&d.nmH)?d.nmH.filter(x=>x&&typeof x.n==='string'&&x.n.trim()&&Number.isFinite(+x.t)).slice(-NM_KEEP).map(x=>({n:String(x.n).trim().slice(0,40),t:Math.max(0,+x.t||0)})):[];if(h.length)n.nmH=h;else delete n.nmH;});
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="nm-ask"],[data-act="nm-no"]');if(!el||!S.nation||NM.busy)return;
+  const open=el.dataset.act==='nm-ask';NM.on=open;NM.val='';NM.err='';render();
+  if(open){const i=document.getElementById('nm-name');if(i)try{i.focus({preventScroll:true});}catch(err){}}});
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='nm-name')NM.val=e.target.value;});
+document.addEventListener('submit',e=>{if(e.target.id!=='nm-form')return;e.preventDefault();const i=document.getElementById('nm-name');nmRename(i?i.value:NM.val);});
 function settingsView(){
   const n=S.nation,st=S.settings||(S.settings=settingsFrom(n)),t=SG.tab,now=Date.now(),dirty=settingsDirty();
   const f=(id,label,max,ph,hint)=>`<div class="field"><label for="s-${id}">${label}</label><input class="input" id="s-${id}" data-bind="s.${id}" value="${esc(st[id]||'')}" maxlength="${max}" placeholder="${esc(ph)}" autocomplete="off">${hint?`<span class="hint">${hint}</span>`:''}</div>`;
@@ -65397,6 +65485,7 @@ function settingsView(){
     :`<button class="btn" type="submit">Save changes</button><button class="btn ghost" type="button" data-act="reset-settings">Discard changes</button><span class="hint" id="s-dirty">${dirty?'You have unsaved changes.':''}</span>`;
   const nation=`${sgHead('nation','Seen by other players','Your particulars, culture and map colour show on your nation page, on the map and in the region. Nothing changes until you save.')}
     <div class="sg-pv"><p class="lbl sg-pv-l">As other players see it</p><div class="sg-pv-in" id="sg-pv-in">${sgPreview(st,n)}</div></div>
+    ${sgNameCard(n,now)}
     <form id="settings-form" novalidate>
       <fieldset class="sg-fs" id="set-leader"><legend class="sg-ch">State and leader</legend>
         <div class="fields">
@@ -65483,7 +65572,7 @@ function settingsView(){
       <label class="tog"><input type="checkbox" data-act="sg-online"${dmx(n).on===0?'':' checked'}> Show other players when I am online</label>
       <p class="hint">On the Region page, a green dot on your flag tells the nations of ${esc(REGION)} you have been in the game in the last 15 minutes. Switched off, the dot is gone for everyone within a few minutes. You still see who else is online.</p></section>`}
     ${sgDanger(n)}`;
-  return `<header class="vh"><p class="eyebrow">Office of the ${esc(n.leader)}</p><h1>Settings</h1><p>The name ${esc(n.name)} is permanent. Everything else can change here.</p></header>
+  return `<header class="vh"><p class="eyebrow">Office of the ${esc(n.leader)}</p><h1>Settings</h1><p>Your nation’s name can change up to ${NM_MAX} times a week. Everything else here can change whenever you like.</p></header>
   <div class="sg" id="sg" data-tab="${t}">${rail}<div class="sg-body">${pane('nation',nation)}${pane('edicts',edicts)}${pane('notif',notif)}${pane('display',display)}${pane('sound',sound)}${pane('nav',navSettings())}${pane('account',account)}</div></div>`;
 }
 /* ── the danger zone: Start over, Dissolve, Delete nation and account ──
@@ -94978,6 +95067,7 @@ document.addEventListener('keydown',e=>{
 });
 /* the search knows every part of Settings */
 UX_SETTINGS.push(
+  {v:'focus:set-name',l:'Rename your nation',g:'Settings',words:'rename name change the name new name formerly known as nation name',view:'settings',target:'#set-name'},
   {v:'focus:s-ruler',l:'Leader’s name and title',g:'Settings',words:'leader ruler name title president king queen head',view:'settings',target:'#s-ruler'},
   {v:'focus:s-ptsel',l:'Type of state',g:'Settings',words:'pretitle republic kingdom empire duchy form of state',view:'settings',target:'#s-ptsel'},
   {v:'focus:s-motto',l:'Motto, capital and citizens',g:'Settings',words:'motto capital city demonym citizens animal particulars',view:'settings',target:'#s-motto'},
@@ -105176,7 +105266,7 @@ const sgJSON=k=>{try{const o=JSON.parse(sgLS(k)||'{}');return o&&typeof o==='obj
 
 /* where each card is kept: this device, every device of your nation, seen by other players, or your account */
 const SG_SCOPE_L={dev:'This device',nat:'All your devices',pub:'Seen by others',acc:'Your account'};
-const SG_SCOPE={'set-leader':'pub','set-particulars':'pub','set-culture':'pub','set-mapc':'pub','set-look':'pub',
+const SG_SCOPE={'set-name':'pub','set-leader':'pub','set-particulars':'pub','set-culture':'pub','set-mapc':'pub','set-look':'pub',
   'away-box':'nat','set-edicts':'nat','sg-topics':'nat','set-land':'nat','set-land-auto':'nat','set-map-layers':'dev',
   'set-start':'dev','set-tasks':'dev','set-rates':'dev','set-ask':'dev','set-ntf-grid':'','set-notif':'dev','set-letters-push':'dev','set-mail':'acc',
   'set-letters-off':'nat','set-letters-mu':'nat','set-chat-btn':'dev','set-chat-on':'nat','set-chat-world':'nat','set-chat-fr':'nat',
@@ -105184,7 +105274,8 @@ const SG_SCOPE={'set-leader':'pub','set-particulars':'pub','set-culture':'pub','
   'set-sound':'dev','set-sound-kinds':'dev','set-haptics':'dev','set-nav-style':'nat','set-nav-presets':'nat','set-nav-pages':'nat','set-nav-tabs':'nat','set-nav-reset':'nat',
   'set-acct':'acc','set-social':'acc'};
 /* words the search knows a card by, besides what it says */
-const SG_WORDS={'set-appearance':'theme dark mode light night accent colour color text size font large density compact motion animation',
+const SG_WORDS={'set-name':'name rename change name nation name formerly known as title new name',
+  'set-appearance':'theme dark mode light night accent colour color text size font large density compact motion animation',
   'set-lang':'language langue french francais english anglais','set-gloss':'glossary game words explain definitions meaning underline dotted tooltip','set-access':'accessibility contrast colour blind color blind colorblind bigger buttons tap targets touch',
   'set-fmt':'numbers format million thousand short full clock time 24 hour 12 hour am pm','set-saver':'data saver slow connection 3g 2g mobile data bandwidth battery',
   'set-sound':'sound audio volume mute','set-sound-kinds':'sound seal dice letter mention','set-haptics':'vibration vibrate haptics buzz phone',
@@ -105206,7 +105297,7 @@ sgTabOfId=(f=>function(id){const s=String(id||'').replace(/^#/,'');
   if(/^(set-ntf-grid|ng-|set-letters-push)/.test(s))return 'notif';
   if(/^(set-access|set-fmt|set-saver|acc-|fmt-|sv-)/.test(s))return 'display';
   if(/^(set-sound|set-haptics|snd-)/.test(s))return 'sound';
-  if(/^(set-look|cz-l-ds)/.test(s))return 'nation';
+  if(/^(set-look|set-name|nm-|cz-l-ds)/.test(s))return 'nation';
   return f.apply(this,arguments);})(sgTabOfId);
 sgTabSub=(f=>function(k,n){
   if(k==='map'){const L=sgMapOn();return `${lensKey()==='pol'?'No lens':(LENS_INFO[lensKey()]||{n:'A'}).n+' lens'} · ${L} ${L===1?'layer':'layers'} on`;}
