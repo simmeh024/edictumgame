@@ -81,6 +81,18 @@ const card = page => page.evaluate(() => {
   const { page, errors, go, act } = await start('light', { width: 1280, height: 1000 });
   await stock(page, 5000);
   await go('government');
+  const tabs = await page.evaluate(() => [...document.querySelectorAll('.gv-tab')].map(b => b.id));
+  check('Government Actions is a tab of its own, next to Laws', tabs.slice(-2).join() === 'gv-tab-laws,gv-tab-actions', tabs);
+  const label = await page.evaluate(() => { const b = document.getElementById('gv-tab-actions'); return b ? b.textContent.trim() : null; });
+  check('and it is called Government Actions', label === 'Government Actions', label);
+  const where = await page.evaluate(() => ({ overview: !!document.querySelector('#gv-p-overview #gv-pd'), actions: !!document.querySelector('#gv-p-actions #gv-pd'),
+    link: (() => { for (const li of document.querySelectorAll('#gv-md .gv-md-c li')) if (/Order a parade/.test(li.textContent)) { const b = li.querySelector('button'); return b ? [b.dataset.v, b.textContent.trim(), li.querySelector('b').textContent] : null; } return null; })() }));
+  check('the parade card left the Overview for the new tab', !where.overview && where.actions, where);
+  check('the Mandate card lists it at 2, sending a reader to Government Actions', !!where.link && where.link[0] === 'actions' && where.link[1] === 'Government Actions' && where.link[2] === '2', where.link);
+  await page.click('#gv-tab-actions'); await sleep(250);
+  const shown = await page.evaluate(() => { const el = document.getElementById('gv-pd'); return { tab: document.getElementById('gv').dataset.tab, seen: !!el && el.offsetParent !== null, hash: location.hash }; });
+  check('clicking the tab shows the parade', shown.tab === 'actions' && shown.seen && shown.hash === '#government/actions', shown);
+  await page.locator('#gv').screenshot({ path: path.join(OUT, 'gov-actions-tab-light.png') });
   const c0 = await card(page);
   check('the parade has its card on the Government page', !!c0 && /A parade/.test(c0.text), c0 && c0.text.slice(0, 80));
   check('the card says what the parade takes and what it gives', !!c0 && c0.cost.length === 2 && c0.cost[0].length === 3, c0 && c0.cost);
@@ -89,7 +101,7 @@ const card = page => page.evaluate(() => {
   check('a third of a day’s food, oil and goods', P0.cost.food > 0 && P0.cost.oil > 0 && P0.cost.goods > 0, P0.cost);
   check('the figures on the card are the figures in the plan',
     !!c0 && c0.cost[0].join(' ').includes(String(P0.cost.food)) && c0.cost[0].join(' ').includes(String(P0.cost.goods)), c0 && c0.cost[0]);
-  check('it costs 3 mandate and can be ordered', P0.c === 3 && P0.ok === true, P0);
+  check('it costs 2 mandate and can be ordered', P0.c === 2 && P0.ok === true, P0);
 
   /* worn down to 110, which only an overrule can hold */
   const w = await wear(page, 110);
@@ -101,7 +113,11 @@ const card = page => page.evaluate(() => {
   await go('war');
   const lever = await page.evaluate(() => { const el = document.getElementById('ww-card'); return el ? el.innerText.replace(/\s+/g, ' ') : ''; });
   check('the war office names the parade among the ways down', /parade/i.test(lever), lever.slice(0, 300));
-  await go('government');
+  /* its link opens the Government page on the new tab */
+  await page.click('#ww-card [data-gv-tab="actions"]');
+  await until(() => page.evaluate(() => window.__game.S.view === 'government')); await sleep(400);
+  const jumped = await page.evaluate(() => { const g = document.getElementById('gv'), el = document.getElementById('gv-pd'); return { view: window.__game.S.view, tab: g && g.dataset.tab, seen: !!el && el.offsetParent !== null }; });
+  check('and its link opens Government Actions', jumped.view === 'government' && jumped.tab === 'actions' && jumped.seen, jumped);
 
   const before = { st: await page.evaluate(() => ({ ...window.__game.GB().stockNow(window.__game.S.nation, Date.now()) })), moods: await moods(page) };
   await act('pd-ask'); await sleep(250);
@@ -118,7 +134,7 @@ const card = page => page.evaluate(() => {
     { food: [before.st.food, after.st.food, P1.cost.food], goods: [before.st.goods, after.st.goods, P1.cost.goods] });
   check('weariness fell by 50, to 60', near(after.wwy, 60), after.wwy);
   check('and the overrule handed back the room it borrowed', after.wwo === false, after.wwo);
-  check('the mandate paid 3 of its 10', near(after.mdt, 7, 0.2), after.mdt);
+  check('the mandate paid 2 of its 10', near(after.mdt, 8, 0.2), after.mdt);
   check('the parade is on the record and in the log', !!after.pdb && after.pdb.v === 8 && after.pdk && after.log === 1, after);
   const m2 = await moods(page);
   const lift = m2.map(([nm, v], i) => v - (before.moods[i] ? before.moods[i][1] : 0));
@@ -143,6 +159,7 @@ const card = page => page.evaluate(() => {
   await stock(page, 5000);
   await wear(page, 120);
   await go('government');
+  await page.click('#gv-tab-actions'); await sleep(300);
   const P = await plan(page);
   check('at the ceiling of 120 the parade lifts 60', P.ww === 60, P.ww);
   const c = await card(page);

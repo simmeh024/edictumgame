@@ -21,10 +21,11 @@ times the weight of the aims being fought for, falling `WW_PEACE` a day at peace
 
 ## Where it is
 
-A decree on the Government page, under the Mandate card, priced in `MD_COST` like the others, so the Mandate card
-lists it with its cost and sends a reader to the Overview. The war office's weariness card names it among the ways
-the number can come down; that list is now drawn at peace as well, since what is left of weariness is a scar a new
-war starts from.
+A decree on the Government page, in its own tab, **Government Actions**, after Laws (`GV_TABS` `actions`, drawn by
+`gvActions`; the owner moved it there from the Overview on 3 December 2026). It is priced in `MD_COST` like the
+others, so the Mandate card on the Overview lists it with its cost and sends a reader to that tab. The war office's
+weariness card names it among the ways the number can come down, with a link to the tab; that list is now drawn at
+peace as well, since what is left of weariness is a scar a new war starts from.
 
 ## What it costs
 
@@ -32,7 +33,8 @@ war starts from.
 than off its budget, so a parade in a great nation costs a great deal and one in a small nation costs little.
 `PD_MIN` is the floor, so a nation that makes almost nothing still pays for the bunting. It comes off the stockpile
 the way a dam edict's `dmst` does, and a parade the stores cannot pay for is refused by name: no part payment and
-nothing on credit. It also costs 3 mandate, the price of a repeal.
+nothing on credit. It also costs 2 mandate, the price of reassuring a minister (3 until the owner lowered it on
+3 December 2026).
 
 ## What it gives
 
