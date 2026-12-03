@@ -118,6 +118,11 @@ test('it is wired in as a decree, with a card and a story of its own', () => {
   assert.match(src, /\.gv\[data-tab="actions"\]>#gv-p-actions\{display:block\}/, 'and shows it when it is picked');
   assert.match(src, /parade:\['Order a parade','actions'\]/, 'the Mandate card sends a reader to that tab');
   assert.ok(fn('gvActions').includes('pdCard(n,now)'), 'the card is drawn there');
+  const figs = fn('gvActFigs');
+  assert.ok(fn('gvActions').includes('gvActFigs(n,now)'), 'under figures at the top of the tab');
+  assert.ok(/'Mandate'|>Mandate</.test(figs) && /War weariness/.test(figs) && /wwMeter\(W\)/.test(figs) && /Next parade/.test(figs),
+    'the mandate, war weariness with its meter, and the week’s clock');
+  assert.ok(/c3Strip\(n,now,\{compact:true,need:P\.cost/.test(figs), 'and the stores of every material, set against what a parade costs');
   assert.ok(!fn('gvOverview').includes('pdCard'), 'and no longer on the Overview');
   assert.match(src, /\n  parade:\{sec:'society',w:6,kick:'Decree'/, 'the Dispatch has a story for it');
   assert.match(src, /data-act="pd-ask"|data-act="pd-order"/, 'and the page has its buttons');
