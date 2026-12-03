@@ -31,7 +31,7 @@ async function wipe(...names) {
 async function seed(n, mins, { reg = 'meridian', rg = 1, ip0 = null, ac = null, via = '' } = {}) {
   const b = db.batch(), now = Date.now();
   for (let i = 0; i < n; i++) b.create(db.collection('foundings').doc(), {
-    reg, at: Timestamp.fromMillis(now - Math.floor(i / Math.max(1, n) * mins * MIN) - 1000), rg,
+    reg, at: Timestamp.fromMillis(now - Math.floor((i + 0.5) / Math.max(1, n) * mins * MIN)), rg,
     ip0: ip0 || 'ip' + i, ac: ac || 'ac' + i, via, exp: Timestamp.fromMillis(now + 30 * 86400000),
   });
   await b.commit();

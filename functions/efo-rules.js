@@ -384,7 +384,7 @@ export function simSnapshot(sc, { now, cfg, regions, prev = null } = {}) {
   const nAcct = Math.max(0, Math.round(num(S.accounts) || 0)), nAddr = Math.max(0, Math.round(num(S.addresses) || 0));
   for (let i = 0; i < Math.min(hour, EFO_WINDOW_MAX); i++) {
     /* the five minute window first, then the rest of the hour behind it */
-    const at = i < f5 ? now - Math.floor(i / Math.max(1, f5) * 5 * MIN) - 1000 : now - 5 * MIN - Math.floor((i - f5) / Math.max(1, hour - f5) * 55 * MIN) - 1000;
+    const at = i < f5 ? now - Math.floor(i / Math.max(1, f5) * 5 * MIN) - 1 : now - 5 * MIN - Math.floor((i - f5) / Math.max(1, hour - f5) * 55 * MIN) - 1;
     const R = open[i % Math.max(1, open.length)] || { id: 'meridian' };
     found.push({ reg: R.id, at, rg: nAcct ? 0 : i % 3 === 0 ? 0 : 1, ac: nAcct ? 'a' + (i % nAcct) : 'a' + i, ip0: nAddr ? 'i' + (i % nAddr) : 'i' + i, via: '' });
   }
