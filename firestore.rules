@@ -801,6 +801,22 @@ service cloud.firestore {
         && request.resource.data.ut == request.time && request.resource.data.uby == request.auth.uid
         && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 1000));
     }
+    // Resolution letters are written atomically with the first transition to fixed.
+    match /bugLetters/{uid}/items/{id} {
+      allow read: if isSelf(uid);
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['report', 'ti', 'x', 't'])
+        && request.resource.data.keys().hasAll(['report', 'ti', 'x', 't'])
+        && request.resource.data.report is string
+        && request.resource.data.t == request.time
+        && get(/databases/$(database)/documents/bugs/$(request.resource.data.report)).data.by == uid
+        && get(/databases/$(database)/documents/bugs/$(request.resource.data.report)).data.st != 'fixed'
+        && getAfter(/databases/$(database)/documents/bugs/$(request.resource.data.report)).data.st == 'fixed'
+        && request.resource.data.ti == getAfter(/databases/$(database)/documents/bugs/$(request.resource.data.report)).data.ti
+        && request.resource.data.x == getAfter(/databases/$(database)/documents/bugs/$(request.resource.data.report)).data.note
+        && request.resource.data.x is string && request.resource.data.x.size() > 0 && request.resource.data.x.size() <= 1000;
+      allow update, delete: if false;
+    }
     // the public Known bugs list beside the Report a bug page: {ti, x, st, t, ut}; only admins write it
     match /known/{kid} {
       allow read: if true;

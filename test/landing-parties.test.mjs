@@ -338,3 +338,32 @@ test('a beachhead near an older colony is its own: a Garrison there is a base, n
   const T2={...T,owner:owner.slice()};for(let q=22;q<=24;q++)T2.owner[cell(q,5)]=0;
   assert.deepEqual(J(X.lndGeo(T2,0).cols.map(K=>[K.col.id,K.cells.length,K.lost])),[['l1',6,false],['h2',0,true]]);
 });
+
+test('a city on a nearby island remains a colony and can change its type',()=>{
+  const {X,ctx,cell,N}=load({costText:()=>'',fmt1:String}),owner=new Int16Array(N).fill(-1),cap=cell(2,5),col=cell(7,5);
+  owner[cap]=0;owner[col]=0;
+  const n={name:'Nation',cln:[{id:'l1',c:col,t:NOW-DAY,ty:'t',h:cap,d:5,nm:'Haven'}],cities:[]};
+  const T={list:[{id:'me',me:true,n,cap}],owner,byId:{me:0}};ctx.S.nation=n;
+  let G=X.lndGeo(T,0);assert.equal(G.cols[0].joined,false);assert.equal(G.cols[0].cells.length,1);
+  n.cities=[{id:'c1',c:col,nm:'Haven City'}];G=X.lndGeo(T,0);
+  assert.equal(G.cols[0].city.id,'c1');assert.equal(X.lndSlots(G),2);assert.equal(X.lndRtWhy(G.cols[0],'s',NOW),'');
+  ctx.S.lndRt='l1';assert.match(X.lndRtForm(G,NOW),/Make it a Garrison/);
+  for(let q=3;q<=6;q++)owner[cell(q,5)]=0;
+  const connected=X.lndGeo({...T,owner:owner.slice()},0);assert.equal(connected.cols[0].joined,true);assert.equal(X.lndActive(connected).length,0);
+});
+
+test('in Landings mode selecting owned land opens the hex',()=>{
+  const W=colonyWar(),{ctx}=W,T=W.T();ctx.S.view='map';ctx.S.mpMode='land';ctx.S.mapTarget=8;ctx.render=()=>{};
+  const handled=ctx.MAP_CLICK.some(f=>f({kind:'main',cell:W.col}));
+  assert.equal(handled,true);assert.equal(ctx.S.mpMode,'');assert.equal(ctx.S.mapCell,W.col);assert.equal(ctx.S.mapTarget,null);
+});
+
+test('the map removes the landing marker and sea lane when a city stands on that hex',()=>{
+  const W=colonyWar(),{ctx}=W,T=W.T(),paths=[];let atCity=false;
+  ctx.mapOpt=()=>true;ctx.cityState=()=>({byCell:atCity?new Map([[W.col,{}]]):new Map()});ctx.lndPath=()=>[W.cap,W.col];ctx.nationColor=()=> '#333';ctx.HEX_R=10;ctx.S.mpMode='';
+  const g={save(){},restore(){},setLineDash(){},beginPath(){},lineTo(){},moveTo(){},closePath(){},fill(){},stroke(){paths.push(1);},translate(){}};
+  const M={T,g,s:1,scr:c=>[c,0],off:()=>false,col:{ink:'#000'}};
+  const layer=ctx.MAP_LAYERS.find(x=>x.stage==='top'&&x.kinds.includes('visit'));
+  layer.draw(M);assert.ok(paths.length>0,'an active colony without a city is marked');
+  paths.length=0;atCity=true;layer.draw(M);assert.equal(paths.length,0,'the city replaces the landing marker and lane');
+});

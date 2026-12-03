@@ -157,7 +157,7 @@ check('the army grows by it, an attack by half of it', await A.evaluate(() => { 
   return Math.abs(T.armyPower(n) / T.armyRaw(n, e) - (1 + d)) < 1e-9 && Math.abs(T.attackMult(n) - pm * (1 + d / 2) / (1 + d)) < 1e-9; }));
 check('readiness comes 5% sooner', await A.evaluate(() => G.TYX().readyMs(G.S.nation) === Math.round(((G.S.nation.policies || {}).rapidMobilisation ? 10 : 15) * 60000 * 0.95)));
 await A.evaluate(() => G.commit(structuredClone(G.S.nation)));
-check('the save declares the trained army', await until(() => A.evaluate(() => { const T = G.TYX(), n = G.S.nation, d = (T.econOf(n) || {}).drill || 0, want = T.armyRaw(n, null) * (1 + d); return d > 0 && Math.abs(n.apw - want) <= 0.01 * want + 0.002; }), 8000));
+check('the save declares the trained army', await until(() => A.evaluate(() => { const T = G.TYX(), n = G.S.nation, d = (T.econOf(n) || {}).drill || 0, want = T.armyRaw(n, T.econOf(n)) * (1 + d); return d > 0 && Math.abs(n.apw - want) <= 0.01 * want + 0.002; }), 8000));
 check('the Treaties tab says what it adds', await until(async () => { await A.click('#dp-tab-treaties'); return /to your army, with your Barracks/.test(await text(A, '#dp-p-treaties')) && /⚔️/.test(await text(A, '#dp-p-treaties')); }, 8000));
 check('war on a training partner is refused, and says why', /joint military training pact/.test(await A.evaluate(id => G.TYX().tyWarBlock(id), ub)) || /non-aggression pact with/.test(await A.evaluate(id => G.TYX().tyWarBlock(id), ub)));
 let lastSeen = null;

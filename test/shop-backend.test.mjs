@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
-import { signature, FOUNDER_CUTOFF, FOUNDER_GRACE, FOUNDER_GIFT, CATALOGUE, SEAL_V } from '../functions/shop-core.js';
+import { signature, FOUNDER_CUTOFF, FOUNDER_GRACE, FOUNDER_GIFT, CATALOGUE, SEAL_V, saleOff } from '../functions/shop-core.js';
 const require = createRequire(new URL('../functions/package.json', import.meta.url));
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
@@ -14,7 +14,7 @@ const { getAuth } = require('firebase-admin/auth');
 const PROJECT = process.env.GCLOUD_PROJECT || 'demo-edictum', AUTH = process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099', FN = process.env.FUNCTIONS_EMULATOR_HOST || '127.0.0.1:5001';
 initializeApp({ projectId: PROJECT });
 const db = getFirestore(), auth = getAuth(), DAY = 864e5, H = 36e5, SECRET = 'pdl_ntfset_test_secret';
-const PRICES = { founder: 'pri_founder0000001', idpack: 'pri_idpack00000001', vip: 'pri_vip00000000001', vipyear: 'pri_vipyear0000001', giftvip: 'pri_giftvip0000001', bfpack: 'pri_bfpack00000001', orpack: 'pri_orpack00000001', sailpack: 'pri_sailpack000001', cbpack: 'pri_cbpack00000001', tulippack: 'pri_tulippack00001', cartopack: 'pri_cartopack0001', embpack: 'pri_embpack000001', mayapack: 'pri_mayapack00001', afripack: 'pri_afripack00001', beastpack: 'pri_beastpack0001', winterpack: 'pri_winterpack0001' };
+const PRICES = { founder: 'pri_founder0000001', idpack: 'pri_idpack00000001', vip: 'pri_vip00000000001', vipyear: 'pri_vipyear0000001', giftvip: 'pri_giftvip0000001', bfpack: 'pri_bfpack00000001', orpack: 'pri_orpack00000001', sailpack: 'pri_sailpack000001', cbpack: 'pri_cbpack00000001', tulippack: 'pri_tulippack00001', cartopack: 'pri_cartopack0001', embpack: 'pri_embpack000001', mayapack: 'pri_mayapack00001', afripack: 'pri_afripack00001', beastpack: 'pri_beastpack0001', winterpack: 'pri_winterpack0001', sparpack: 'pri_sparpack00001' };
 const rid = p => p + '_' + crypto.randomBytes(13).toString('hex');
 
 /* ── the stand-in for Paddle ── */
@@ -566,22 +566,35 @@ test('the Central Bank Pack: €2.49 and all ten of its pieces held', async () =
 
 test('a sale: packs at half price as a Paddle discount on their own lines, the Club at its usual price, a checkout reused only under the same sale', async () => {
   const S = CATALOGUE.sale, mid = (Date.parse(S.from) + Date.parse(S.until)) / 2, mine = (p, k) => P.calls.filter(x => x.m === 'POST' && x.p === '/transactions' && x.b.custom_data.uid === p.uid && x.b.custom_data.product === k);
+  /* whichever packs the catalogue's sale is for: every one of them (16 Nov 2026) or only those it names (the Spartan
+     Pack, 3 Dec 2026). The test read the sale off the catalogue but bought a pack of its own choosing, so a sale that
+     named its products left the checkout at full price and the discount undefined. */
+  const packs = Object.keys(PRICES).filter(k => { const q = CATALOGUE.products[k] || {}; return q.kind === 'once' && q.optional && (!q.from || Date.parse(q.from) <= mid) && (!q.until || mid < Date.parse(q.until)); });
+  const on = packs.filter(k => saleOff(k, mid)), off = packs.filter(k => !saleOff(k, mid));
+  assert.ok(on.length, 'at its midpoint the sale is on: ' + JSON.stringify([on, off]));
   await config({ skew: mid - Date.now() });
   const p = await player();
-  const c = await call(p, { step: 'checkout', product: 'orpack' }), made = mine(p, 'orpack')[0];
-  assert.deepEqual(made.b.items, [{ price_id: PRICES.orpack, quantity: 1 }], 'the line keeps its own price');
-  assert.deepEqual({ ...made.b.discount, description: '' }, { description: '', type: 'percentage', amount: String(S.pct), restrict_to: [PRICES.orpack] });
-  assert.match(made.b.discount.description, /% off every pack until/);
+  const c = await call(p, { step: 'checkout', product: on[0] }), made = mine(p, on[0])[0];
+  assert.deepEqual(made.b.items, [{ price_id: PRICES[on[0]], quantity: 1 }], 'the line keeps its own price');
+  assert.deepEqual({ ...made.b.discount, description: '' }, { description: '', type: 'percentage', amount: String(S.pct), restrict_to: [PRICES[on[0]]] });
+  assert.match(made.b.discount.description, /^Edictum sale: \d+% off .+ until \d{4}-\d\d-\d\d$/);
+  assert.ok(made.b.discount.description.startsWith('Edictum sale: ' + S.pct + '% off '), 'the discount names the sale and its percentage: ' + made.b.discount.description);
   assert.equal((await db.doc('shopCheckouts/' + c.txn).get()).get('sale'), S.pct + '@' + Date.parse(S.until), 'the checkout knows its sale');
-  assert.equal((await call(p, { step: 'checkout', product: 'orpack' })).txn, c.txn, 'two tabs, one bill, at the sale price');
-  const b = await call(p, { step: 'checkout', products: ['cbpack', 'sailpack'] }), bm = mine(p, 'basket')[0];
-  assert.match(b.txn, /^txn_/); assert.deepEqual(bm.b.discount.restrict_to, [PRICES.sailpack, PRICES.cbpack], 'a basket: every line on sale');
+  assert.equal((await call(p, { step: 'checkout', product: on[0] })).txn, c.txn, 'two tabs, one bill, at the sale price');
+  /* a basket: the lines on sale carry the discount, the rest are billed in full */
+  /* one on sale and one at full price; when the sale is for every pack (16 Nov 2026) there is nothing at full price,
+     so take a second one on sale and let the assertion below follow it */
+  const bag = [on[0], off[0] || on[1]];
+  assert.ok(bag[1] && bag[0] !== bag[1], 'two packs for the basket: ' + JSON.stringify(bag));
+  const b = await call(p, { step: 'checkout', products: bag }), bm = mine(p, 'basket')[0];
+  assert.match(b.txn, /^txn_/);
+  assert.deepEqual([...((bm.b.discount || {}).restrict_to || [])].sort(), bag.filter(k => saleOff(k, mid)).map(k => PRICES[k]).sort(), 'only the lines on sale');
   await call(p, { step: 'checkout', product: 'vip' });
   assert.equal(mine(p, 'vip')[0].b.discount, undefined, 'the Chancery Club is not on sale');
   /* after the sale, the sale's checkout is not reused: a new one opens at the full price */
   await config({ skew: Date.parse(S.until) + H - Date.now() });
-  const c2 = await call(p, { step: 'checkout', product: 'orpack' });
-  assert.notEqual(c2.txn, c.txn); assert.equal(mine(p, 'orpack').at(-1).b.discount, undefined);
+  const c2 = await call(p, { step: 'checkout', product: on[0] });
+  assert.notEqual(c2.txn, c.txn); assert.equal(mine(p, on[0]).at(-1).b.discount, undefined);
   await config();
 });
 
