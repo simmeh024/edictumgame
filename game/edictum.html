@@ -361,6 +361,62 @@ textarea.input{resize:vertical;min-height:84px;line-height:1.5}
 .br-power{grid-template-columns:26px 34px minmax(0,1fr);row-gap:4px}.br-power .br-r,.br-power .mflag{grid-row:span 2}.br-power .br-v{grid-column:3;min-width:0}
 .br .linkish{font-size:14px}
 @media (max-width:900px){.census{grid-template-columns:1fr}.board{position:static}}
+/* the World Ranking: the Census's square button above the regional ranking (the column sticks, not the board), and its page */
+.cen-side{position:sticky;top:calc(env(safe-area-inset-top,0px) + 24px);display:grid;gap:14px;align-content:start;min-width:0}
+.cen-side .board{position:static}
+@media (max-width:900px){.cen-side{position:static}}
+.wrl-tile{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;margin:0;padding:14px 16px;background:var(--sheet);border:1px solid var(--rule);border-radius:4px;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+.wrl-tile:hover{border-color:var(--accent);background:var(--sheet-2)}
+.wrl-tile:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrl-tile-ic{display:grid;place-items:center;width:52px;height:52px;border-radius:3px;background:var(--accent-soft);color:var(--accent)}
+.wrl-tile-b{display:grid;gap:3px;min-width:0}
+.wrl-tile-t{font-family:var(--f-display);font-weight:600;font-size:20px;line-height:1.1}
+.wrl-tile-s{font-size:13px;color:var(--ink-2)}
+.wrl-tile-s b{font:600 13px/1 var(--f-mono);color:var(--ink)}
+.wrl-tile-u{font:500 10.5px/1.3 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.wrl-tile-go{font-size:26px;line-height:1;color:var(--ink-3)}
+.wrl-back{margin:-6px 0 16px}
+.wrl-bar{display:grid;gap:14px;margin:0 0 18px;padding:16px 18px;background:var(--sheet);border:1px solid var(--rule);border-radius:4px}
+.wrl-when{display:flex;flex-wrap:wrap;gap:12px 32px;margin:0}
+.wrl-when div{min-width:0}
+.wrl-when dt{font:500 11px/1.2 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.wrl-when dd{margin:5px 0 0;font-size:14.5px;font-weight:500}
+.wrl-when dd .hint{display:block;font-weight:400;font-size:12.5px;margin-top:2px}
+.wrl-mine{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding-top:12px;border-top:1px solid var(--rule)}
+.wrl-mine-t{margin:0;font-size:14px;min-width:0;flex:1 1 260px}
+.wrl-mine-t b{font-weight:600}
+.wrl-table{background:var(--sheet);border:1px solid var(--rule);border-radius:4px;overflow:hidden}
+.wrl-hd,.wrl-row{display:grid;grid-template-columns:62px 34px minmax(0,1fr) minmax(0,190px) 88px;gap:12px;align-items:center;padding:9px 16px}
+.wrl-hd{font:500 10.5px/1.2 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);padding-top:11px;padding-bottom:9px}
+.wrl-hd span:last-child,.wrl-p{text-align:right}
+.wrl-list{list-style:none;padding:0;margin:0}
+.wrl-row{border-top:1px solid var(--rule)}
+.wrl-row.me{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+.wrl-row.me:focus{outline:none}.wrl-row.me:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.wrl-row.flash{animation:wrlFlash 1.8s ease-out}
+@keyframes wrlFlash{0%,30%{background:color-mix(in srgb,var(--accent) 35%,var(--sheet))}100%{background:var(--accent-soft)}}
+.wrl-r{font:600 13px/1 var(--f-mono);color:var(--ink-3)}
+.wrl-row[data-r="1"] .wrl-r{color:#a7710a}.wrl-row[data-r="2"] .wrl-r{color:#7d8a92}.wrl-row[data-r="3"] .wrl-r{color:#9a5b2c}
+.wrl-n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.wrl-n .linkish{font-size:14px}
+.wrl-you{display:inline-block;margin-left:6px;padding:2px 6px;border-radius:2px;background:var(--accent);color:var(--accent-ink);font:600 10px/1.2 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;vertical-align:1px}
+.wrl-g{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--ink-2)}
+.wrl-here{font-size:11.5px;color:var(--ink-3)}.wrl-here::before{content:'· '}
+.wrl-p{font:500 13.5px/1 var(--f-mono)}
+.wrl-noflag{display:block;width:100%;aspect-ratio:3/2;border:1px dashed var(--rule);border-radius:2px}
+.wrl-pager{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:14px 0}
+.wrl-pg{min-width:38px;padding:7px 10px;border:1px solid var(--rule);border-radius:3px;background:var(--sheet);color:var(--ink);font:500 13px/1 var(--f-mono);cursor:pointer}
+.wrl-pg:hover:not(:disabled){border-color:var(--accent)}
+.wrl-pg:disabled{opacity:.45;cursor:default}
+.wrl-pg.on{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
+.wrl-pg.mine:not(.on){box-shadow:inset 0 -3px 0 var(--accent)}
+.wrl-gap{color:var(--ink-3);padding:0 2px}
+.wrl-range{text-align:center;margin:6px 0 0}
+.wrl-foot{margin-top:18px}
+@media (max-width:640px){.wrl-hd{display:none}.wrl-row{grid-template-columns:48px 30px minmax(0,1fr) auto;row-gap:3px;padding:9px 12px}.wrl-row .wrl-r,.wrl-row .mflag{grid-row:span 2}.wrl-g{grid-column:3;grid-row:2;font-size:12px}.wrl-p{grid-column:4;grid-row:1 / span 2}.wrl-when{gap:12px 20px}}
+@media (prefers-reduced-motion:reduce){.wrl-row.flash{animation:none}.wrl-tile{transition:none}}
+:root[data-size="large"] .wrl-n,:root[data-size="large"] .wrl-n .linkish{font-size:16px}
+:root[data-size="large"] .wrl-p,:root[data-size="large"] .wrl-r{font-size:15px}
 @media (max-width:560px){.cen-row{grid-template-columns:minmax(0,1fr) auto auto;gap:8px 12px}.cen-row .bar{grid-column:1/-1;grid-row:2}}
 /* the scale list can be narrow beside the sidebar and the board (~1024px): stack the bar under the name when its own column is tight */
 .cen-group{container-type:inline-size}
@@ -51804,6 +51860,20 @@ const FR_UI={
 "Region wonder":"Merveille régionale",
 "Regional Power":"Puissance régionale",
 "Regional ranking":"Classement régional",
+"World Ranking":"Classement mondial",
+"See my rank":"Voir mon rang",
+"Last update":"Dernière mise à jour",
+"Next update":"Prochaine mise à jour",
+"Nations ranked":"Nations classées",
+"Updated Mondays, 00:00 UTC":"Mis à jour le lundi, 00:00 UTC",
+"← Back to the Census":"← Retour au recensement",
+"Every player nation, ranked by Potentia":"Chaque nation de joueur, classée par Potentia",
+"Loading the World Ranking…":"Chargement du classement mondial…",
+"The first count is on its way":"Le premier décompte arrive",
+"This page is being updated":"Cette page est en cours de mise à jour",
+"This page could not be loaded":"Cette page n’a pas pu être chargée",
+"Only in the online game":"Seulement dans le jeu en ligne",
+"your region":"votre région",
 "Registered Nation":"Nation enregistrée",
 "Registered Nations send Supply Caches from any player’s nation page: up to 300 materials in any mix, with a message, 3 a day. Anyone can receive and open them.":"Les nations inscrites envoient des caisses de ravitaillement depuis la page de n’importe quel joueur : jusqu’à 300 matériaux au choix, avec un message, 3 par jour. Tout le monde peut en recevoir et les ouvrir.",
 "Religiousness":"Religiosité",
@@ -62515,6 +62585,7 @@ function mainView(v,now){
     case 'government':return govView(now);
     case 'games':return gamesView();
     case 'census':return censusView(now);
+    case 'ranking':return wrlView(now);
     case 'stats':return statsView();
     case 'region':return regionView(now);
     case 'visit':return visitView(now);
@@ -64330,6 +64401,7 @@ function censusView(now){
   return `<header class="vh"><p class="eyebrow">Office of Statistics</p><h1>Census</h1><p>${me?`How ${esc(me.n.name)} measures up across ${STAT_KEYS.length+5} scales, ranked against the ${N} nations of ${REGION}.`:`How the ${N} nations of ${REGION} measure up across ${STAT_KEYS.length+5} scales, with the nation at the top of each.`} Select a scale to see the regional ranking.</p></header>
   <div class="census">
     <div>${pick}${groups}</div>
+    <div class="cen-side">${wrlTile(now)}
     <aside class="board" id="board" aria-live="polite">
       <button class="linkish small board-back" data-act="census-back">↑ Back to all scales</button>
       <p class="eyebrow">Regional ranking</p>
@@ -64337,9 +64409,162 @@ function censusView(now){
       <p class="board-s">${cenName(sel)}. ${unit}${STATS[sel].g<0?' Lower is better.':''}</p>
       ${sel==='army'&&me?armyCensusMath(me.n):''}${cenRankHist(sel,me,all,now)}
       <ol class="br-list">${sorted.map((x,i)=>`<li class="br${sel==='potentia'?' br-power':''}${x.me?' me':''}${cmp&&cmp.id===x.id?' cmp':''}"><span class="br-r">${rankOf(sel,x)||'—'}${cenMove(sel,x,all,now)}</span><span class="mflag">${flagSVG(x.n.flag,'Flag of '+x.n.name)}</span><span>${x.me?`<b>${esc(x.n.name)}</b>`:`<button class="linkish" data-act="visit" data-id="${esc(x.id)}">${esc(x.n.name)}</button>`}</span><span class="br-v">${sel==='potentia'?potentiaBadge(x,all,now,power):statFmt(sel,x,now)}${sel==='wealth'?' '+esc(plural(x.n.currency)):''}</span></li>`).join('')}</ol>
-    </aside>
+    </aside></div>
   </div>${idHonoursCensus(all)}${cuCensus(me)}${fpCensus(all)}`;
 }
+/* ───────── the World Ranking (3 December 2026) ─────────
+   Every player nation of every region, ranked by Potentia, counted once a week as each stood at Monday 00:00 UTC.
+   jobs/stats/world-rank.mjs makes it with the game itself: it reads every record as it was at that moment (Firestore's
+   point-in-time reads), opens this page offline in each region with the clock set to that moment, and asks wrlBake
+   (beside hmBake) for each player nation's Potentia: the same potentiaSnapshot the Census draws, from the records as
+   other players read them. It writes rankWorld/meta (when, how many, and every ranked nation's hash and Potentia in
+   rank order) and rankWorld/p<k>, a page of WRL_PER rows each (Potentia, name, region, flag). No uid is public: a
+   player finds their own row by the hash of their id (wrlHash, the job's rankHash).
+   The Census has a tile for it above the regional ranking; the page is 'ranking' (#ranking), filed under the Census in
+   the menu. meta is read once, and again once a new Monday has passed (then at most every ten minutes until the new
+   count is out); a page of rows when it is shown. Ties share a rank, as on the Census. */
+const WRL_PER=50,WRL_WEEK=7*DAY,WRL_SALT='edictum-world-rank|',WRL_FLAG_MAX=2500;
+const WRL={meta:null,metaAt:0,busy:false,err:'',fail:0,pages:{},pageBusy:{},stale:0,pg:1,meH:'',meFor:'',ids:null,idsFor:'',flash:0};
+NAV_PARENT.ranking='census';
+/* the Monday 00:00 UTC on or before t, and the one after it */
+function wrlMonday(t){const d=new Date(t);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())-((d.getUTCDay()+6)%7)*DAY;}
+const wrlNext=t=>wrlMonday(t)+WRL_WEEK;
+/* a nation's mark in the public ranking: the first 12 hex digits of SHA-256('edictum-world-rank|' + its id) */
+async function wrlHash(id){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(WRL_SALT+id));return [...new Uint8Array(b)].slice(0,6).map(x=>x.toString(16).padStart(2,'0')).join('');}
+const wrlOnline=()=>!!S.db&&S.mode!=='local';
+function wrlMetaNorm(d){
+  if(!d||typeof d!=='object')return null;
+  const at=+d.at,n=Math.max(0,Math.floor(+d.n||0)),per=Math.max(1,Math.floor(+d.per||WRL_PER));
+  if(!isFinite(at)||at<=0)return null;
+  const h=Array.isArray(d.h)?d.h.map(x=>String(x||'')):[],p=Array.isArray(d.p)?d.p.map(x=>+x||0):[];
+  return {at,n,per,pages:Math.max(n?1:0,Math.ceil(n/per)),h:h.length===n?h:[],p:p.length===n?p:[],pit:d.pit!==false,read:+d.read||0,regs:Math.max(0,+d.regs||0),made:+d.made||at};
+}
+function wrlRedraw(){if(S.view==='census'||S.view==='ranking')quietRender();}
+/* the count: read once, then again only after the next Monday */
+function wrlLoad(force){
+  if(WRL.busy||!wrlOnline())return;
+  const now=Date.now(),m=WRL.meta,wait=WRL.err?Math.min(600000,15000*2**WRL.fail):600000;
+  if(!force&&(m&&m.at>=wrlMonday(now)||WRL.metaAt&&now-WRL.metaAt<wait))return;
+  WRL.busy=true;
+  Promise.resolve().then(()=>S.db.doc('rankWorld/meta').get()).then(s=>{
+    const d=s&&s.exists?wrlMetaNorm(s.data()):null;
+    if(!d||!WRL.meta||d.at!==WRL.meta.at){WRL.pages={};WRL.stale=0;}
+    Object.assign(WRL,{meta:d,busy:false,metaAt:Date.now(),err:'',fail:0});
+    if(WRL.meta&&WRL.pg>WRL.meta.pages)WRL.pg=Math.max(1,WRL.meta.pages);
+    wrlRedraw();
+  },()=>{WRL.busy=false;WRL.metaAt=Date.now();WRL.fail++;WRL.err='The World Ranking could not be loaded.';wrlRedraw();});
+}
+/* a page of rows; one written for a newer count than the meta read here sends for the meta again (once) */
+function wrlPageLoad(k){
+  const m=WRL.meta;if(!m||!wrlOnline()||WRL.pages[k]||WRL.pageBusy[k])return;
+  WRL.pageBusy[k]=1;
+  Promise.resolve().then(()=>S.db.doc('rankWorld/p'+k).get()).then(s=>{
+    delete WRL.pageBusy[k];if(WRL.meta!==m)return;
+    const d=s&&s.exists?s.data():null;
+    if(!d||+d.at!==m.at||!Array.isArray(d.rows)){WRL.pages[k]={stale:1};if(!WRL.stale){WRL.stale=1;wrlLoad(true);}wrlRedraw();return;}
+    WRL.pages[k]={rows:d.rows.filter(x=>x&&typeof x==='object').map(x=>({r:Math.max(1,Math.floor(+x.r||1)),nm:String(x.nm||'').slice(0,40),rg:String(x.rg||''),p:+x.p||0,f:wrlFlag(x.f)}))};
+    wrlRedraw();
+  },()=>{delete WRL.pageBusy[k];if(WRL.meta===m){WRL.pages[k]={err:1};wrlRedraw();}});
+}
+/* a row's flag: its JSON, as the job keeps it (a Firestore map could not hold every flag's lists) */
+function wrlFlag(v){if(typeof v!=='string'||!v||v.length>WRL_FLAG_MAX)return null;try{const f=JSON.parse(v);return f&&typeof f==='object'&&!Array.isArray(f)?f:null;}catch(e){return null;}}
+/* the player's own mark, worked out once for their id */
+function wrlMine(){
+  const id=!OBS&&S.nation&&S.uid?S.uid:'';
+  if(!id){WRL.meH='';WRL.meFor='';return;}
+  if(WRL.meFor===id)return;WRL.meFor=id;WRL.meH='';
+  try{wrlHash(id).then(h=>{if(WRL.meFor===id){WRL.meH=h;wrlRedraw();}},()=>{});}catch(e){}
+}
+/* the region's own nations by their marks, so their rows open their pages */
+function wrlRegIds(){
+  const m=WRL.meta;if(!m||!crypto.subtle)return;
+  const ids=allNations().filter(x=>!x.npc&&!x.me).map(x=>x.id),key=REG.id+'|'+m.at+'|'+ids.length;
+  if(WRL.idsFor===key)return;WRL.idsFor=key;
+  Promise.all(ids.map(id=>wrlHash(id).then(h=>[h,id]))).then(pairs=>{if(WRL.idsFor===key){WRL.ids=new Map(pairs);wrlRedraw();}},()=>{});
+}
+/* where a nation stands: ties share the rank of the first of them */
+function wrlRankAt(m,i){let j=i;while(j>0&&m.p[j-1]===m.p[i])j--;return j+1;}
+function wrlMyPos(){
+  const m=WRL.meta;if(!m||!WRL.meH||!m.h.length)return null;
+  const i=m.h.indexOf(WRL.meH);if(i<0)return null;
+  return {i,rank:wrlRankAt(m,i),p:m.p[i],page:Math.floor(i/m.per)+1};
+}
+function wrlWhen(t){try{const d=new Date(t),o={timeZone:'UTC'};return d.toLocaleDateString('en-GB',{...o,weekday:'long'})+' '+d.toLocaleDateString('en-GB',{...o,day:'numeric',month:'long',year:'numeric'})+', '+d.toLocaleTimeString('en-GB',{...o,hour:'2-digit',minute:'2-digit',hourCycle:'h23'})+' UTC';}catch(e){return fmtDate(t);}}
+/* the same moment by the player's own clock, when that is another day or hour */
+function wrlLocal(t){try{const d=new Date(t);if(!d.getTimezoneOffset())return '';return d.toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' your time';}catch(e){return '';}}
+function wrlSpan(ms){const a=Math.abs(ms),m=Math.round(a/60000),h=Math.round(a/3600000),d=Math.round(a/DAY);
+  return m<1?'a moment':m<60?m+(m===1?' minute':' minutes'):h<36?h+(h===1?' hour':' hours'):d+(d===1?' day':' days');}
+const WRL_GLOBE='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.5 3.6 5.3 3.6 8.5s-1.2 6-3.6 8.5c-2.4-2.5-3.6-5.3-3.6-8.5S9.6 3.5 12 3.5Z"/><path d="M5.2 7.5h13.6M5.2 16.5h13.6"/></svg>';
+/* the Census's square button, above the regional ranking: the player's world rank once it is known */
+function wrlTile(now){
+  wrlLoad();wrlMine();
+  const m=WRL.meta,pos=wrlMyPos();
+  const sub=pos?`Your nation: <b>#${pos.rank}</b> of ${fmt0(m.n)}`:m&&m.n?`${fmt0(m.n)} ${m.n===1?'nation':'nations'} ranked by Potentia`:'Every player nation, ranked by Potentia';
+  return `<button type="button" class="wrl-tile" id="wrl-tile" data-act="go" data-v="ranking"><span class="wrl-tile-ic">${WRL_GLOBE}</span><span class="wrl-tile-b"><span class="wrl-tile-t">World Ranking</span><span class="wrl-tile-s">${sub}</span><span class="wrl-tile-u">Updated Mondays, 00:00 UTC</span></span><span class="wrl-tile-go" aria-hidden="true">›</span></button>`;
+}
+/* the pages to offer: the first, the last, and two either side of this one */
+function wrlPagerNums(pg,pages){const s=new Set([1,pages]);for(let k=pg-2;k<=pg+2;k++)if(k>=1&&k<=pages)s.add(k);const a=[...s].sort((x,y)=>x-y),out=[];a.forEach((k,i)=>{if(i&&k-a[i-1]>1)out.push(0);out.push(k);});return out;}
+function wrlPager(pg,pages,pos){
+  if(pages<2)return '';
+  const b=(k,l,lab,dis)=>`<button type="button" class="wrl-pg" data-act="wrl-page" data-v="${k}"${dis?' disabled':''}${lab?` aria-label="${lab}"`:''}>${l}</button>`;
+  return `<nav class="wrl-pager" aria-label="Pages of the World Ranking">${b(pg-1,'‹ Previous','Previous page',pg<=1)}${wrlPagerNums(pg,pages).map(k=>k?`<button type="button" class="wrl-pg${k===pg?' on':''}${pos&&pos.page===k?' mine':''}" data-act="wrl-page" data-v="${k}" aria-label="Page ${k}${pos&&pos.page===k?', your nation':''}"${k===pg?' aria-current="page"':''}>${k}</button>`:'<span class="wrl-gap" aria-hidden="true">…</span>').join('')}${b(pg+1,'Next ›','Next page',pg>=pages)}</nav>`;
+}
+function wrlView(now){
+  wrlLoad();wrlMine();
+  const m=WRL.meta,mine=!OBS&&!!S.nation;
+  const head=`<header class="vh"><p class="eyebrow">Office of Statistics</p><h1>World Ranking</h1><p>Every player nation in every region, ranked by Potentia: the combined level the Census shows for military, economy, knowledge, society, influence and scale. Counted once a week, as each nation stood at Monday 00:00 UTC.</p></header>
+  <p class="wrl-back"><button type="button" class="linkish small" data-act="go" data-v="census">← Back to the Census</button></p>`;
+  if(!m){
+    if(!wrlOnline())return head+`<div class="empty"><p class="empty-h">Only in the online game</p><p>The World Ranking is counted on the server from every region. Connect to a region to see it.</p></div>`;
+    if(WRL.busy||!WRL.metaAt)return head+`<p class="hint wrl-wait" role="status">Loading the World Ranking…</p>`;
+    if(WRL.err)return head+`<div class="empty"><p class="empty-h">${esc(WRL.err)}</p><p><button type="button" class="btn sm" data-act="wrl-retry">Try again</button></p></div>`;
+    return head+`<div class="empty"><p class="empty-h">The first count is on its way</p><p>The World Ranking is counted every Monday at 00:00 UTC. The next count: ${esc(wrlWhen(wrlNext(now)))}.</p></div>`;
+  }
+  const pages=m.pages,pg=WRL.pg=clamp(WRL.pg,1,Math.max(1,pages)),pos=wrlMyPos(),due=m.at+WRL_WEEK,late=now>=due;
+  wrlPageLoad(pg);wrlRegIds();
+  const loc=wrlLocal(m.at),locN=wrlLocal(late?wrlNext(now):due);
+  const when=`<dl class="wrl-when">
+    <div><dt>Last update</dt><dd>${esc(wrlWhen(m.at))}<span class="hint">${esc(wrlSpan(now-m.at))} ago${loc?' · '+esc(loc):''}${!m.pit&&m.read?` · from the records as they stood ${esc(new Date(m.read).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'UTC'}))} UTC`:''}</span></dd></div>
+    <div><dt>Next update</dt><dd>${late?`${esc(wrlWhen(wrlMonday(now)))}<span class="hint">Being counted now: it appears here within the day</span>`:`${esc(wrlWhen(due))}<span class="hint">in ${esc(wrlSpan(due-now))}${locN?' · '+esc(locN):''}</span>`}</dd></div>
+    <div><dt>Nations ranked</dt><dd>${fmt0(m.n)}<span class="hint">${m.regs?`from ${m.regs} ${m.regs===1?'region':'regions'}`:'player nations only'}</span></dd></div></dl>`;
+  let say='';
+  if(mine){
+    if(pos)say=`Your nation, <b>${esc(S.nation.name)}</b>, is <b>#${pos.rank}</b> of ${fmt0(m.n)} with Potentia ${fmt0(pos.p)}${pos.rank<=Math.max(1,Math.ceil(m.n*0.1))?', in the top tenth of the world':''}.`;
+    else if(!WRL.meH)say='Finding your nation…';
+    else if((+S.nation.founded||0)>m.at)say=`${esc(S.nation.name)} was founded after this count. It joins the ranking on ${esc(wrlWhen(late?wrlMonday(now):due))}.`;
+    else say=`${esc(S.nation.name)} is not in this week’s ranking. A nation that had fallen dormant, or was hidden by a moderator, at the count is left out.`;
+  }
+  const bar=`<div class="wrl-bar">${when}${mine?`<div class="wrl-mine"><p class="wrl-mine-t" id="wrl-mine-t">${say}</p><button type="button" class="btn sm" data-act="wrl-me"${pos?'':' disabled'} aria-describedby="wrl-mine-t">See my rank</button></div>`:''}</div>`;
+  const P=WRL.pages[pg];
+  let list;
+  if(!P||WRL.pageBusy[pg])list=`<p class="hint wrl-wait" role="status">Loading page ${pg}…</p>`;
+  else if(P.err||P.stale)list=`<div class="empty"><p class="empty-h">${P.stale?'This page is being updated':'This page could not be loaded'}</p><p>${P.stale?'A new count is being written. Try again in a minute.':''}</p><p><button type="button" class="btn sm" data-act="wrl-retry">Try again</button></p></div>`;
+  else{
+    const base=(pg-1)*m.per,rows=P.rows.map((x,j)=>{
+      const i=base+j,me=!!pos&&pos.i===i,R=REG_BY_ID[x.rg],id=WRL.ids&&x.rg===REG.id?WRL.ids.get(m.h[i]):'';
+      const nm=me?`<b>${esc(x.nm)}</b> <span class="wrl-you">You</span>`:id?`<button type="button" class="linkish" data-act="visit" data-id="${esc(id)}">${esc(x.nm)}</button>`:esc(x.nm);
+      return `<li class="wrl-row${me?' me':''}${me&&WRL.flash>Date.now()?' flash':''}" data-r="${x.r}"${me?' id="wrl-me" tabindex="-1"':''}><span class="wrl-r">#${x.r}</span><span class="mflag">${x.f?flagSVG(x.f,'Flag of '+x.nm):'<i class="wrl-noflag" aria-hidden="true"></i>'}</span><span class="wrl-n">${nm}</span><span class="wrl-g">${esc(R?R.name:x.rg)}${x.rg===REG.id?' <span class="wrl-here">your region</span>':''}</span><span class="wrl-p">${fmt0(x.p)}</span></li>`;}).join('');
+    list=`<div class="wrl-table"><div class="wrl-hd" aria-hidden="true"><span>Rank</span><span></span><span>Nation</span><span>Region</span><span>Potentia</span></div><ol class="wrl-list" start="${base+1}" aria-label="World Ranking, page ${pg} of ${pages}">${rows}</ol></div>
+    <p class="hint wrl-range">Nations ${fmt0(base+1)}–${fmt0(base+P.rows.length)} of ${fmt0(m.n)}. Page ${pg} of ${pages}.</p>`;
+  }
+  return head+bar+wrlPager(pg,pages,pos)+list+wrlPager(pg,pages,pos)+`<p class="hint wrl-foot">Only player nations are ranked; the computer’s nations are left out. Each nation’s Potentia is worked out as the other players of its region see it on the Census, from its record at the count. Ties share a rank.</p>`;
+}
+/* "See my rank": the page with the player's nation, scrolled to it */
+function wrlGoMine(){
+  const pos=wrlMyPos();if(!pos)return;
+  WRL.pg=pos.page;WRL.flash=Date.now()+1800;render();
+  const go=()=>{const r=document.getElementById('wrl-me');if(!r)return false;r.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});try{r.focus({preventScroll:true});}catch(e){}return true;};
+  if(!go()){let k=0;const t=setInterval(()=>{if(go()||++k>40)clearInterval(t);},100);}
+}
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;
+  if(a==='wrl-page'){if(el.disabled)return;const m=WRL.meta,k=+el.dataset.v||1;if(!m)return;WRL.pg=clamp(k,1,Math.max(1,m.pages));render();
+    const h=document.querySelector('.wrl-table')||document.querySelector('.wrl-wait');if(h&&h.getBoundingClientRect().top<0)h.scrollIntoView({block:'start'});
+    const b=document.querySelector(`.wrl-pager [data-act="wrl-page"][data-v="${WRL.pg}"]`);if(b)try{b.focus({preventScroll:true});}catch(x){}return;}
+  if(a==='wrl-me'){wrlGoMine();return;}
+  if(a==='wrl-retry'){WRL.err='';WRL.fail=0;WRL.metaAt=0;WRL.stale=0;if(WRL.meta)delete WRL.pages[WRL.pg];wrlLoad(true);render();return;}
+});
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.wrl={WRL,WRL_PER,wrlMonday,wrlNext,wrlHash,wrlMetaNorm,wrlRankAt,wrlMyPos,wrlPagerNums,wrlWhen,wrlView,wrlTile,wrlLoad};}catch(e){}
 function nationLink(id,name,me){
   return me?`<button class="linkish" data-act="go" data-v="nation">${esc(name)}</button>`:`<button class="linkish" data-act="visit" data-id="${esc(id)}">${esc(name)}</button>`;
 }
@@ -65498,6 +65723,23 @@ function hmBake(raws,hidden){
   for(let i=0;i<N;i++){const o=T.owner[i],k=o>=0?idx.get(o)||0:0;if(k===v){len++;continue;}if(len)runs.push(len>1?v.toString(36)+'*'+len.toString(36):v.toString(36));v=k;len=1;}
   if(len)runs.push(len>1?v.toString(36)+'*'+len.toString(36):v.toString(36));
   return {v:1,c:MAP.COLS,r:MAP.ROWS,o:runs.join(','),ns,players:Object.keys(w).length};
+}
+/* The World Ranking's count for this page's region (jobs/stats/world-rank.mjs; the ranking itself is wrlView's): the page
+   is opened offline in the region with its clock set to the count (Monday 00:00 UTC) and handed the region's records as
+   they stood then (raws and hidden as in hmBake; a nation a moderator has hidden, or a banned player's, is not ranked).
+   Each record is held to its save's figures as every player's game holds it (auditNation), and each player nation's
+   Potentia is the Census's own: potentiaSnapshot over every nation of the region, the computer's included, which are
+   not returned. Returns {reg, at, rows: [{id, nm, p, f}]}; the job ranks the regions together and makes no id public. */
+function wrlBake(raws,hidden){
+  const hid=new Set(Array.isArray(hidden)?hidden:[]),w={},hw={},t0=Date.now();
+  for(const id of Object.keys(raws||{})){const raw=raws[id];if(!raw||typeof raw!=='object'||(raw.reg||'meridian')!==REG.id)continue;
+    let n=null;try{n=normalize(raw);}catch(e){n=null;}if(!n)continue;FADE_ID.set(n,id);try{auditNation(n,raw,id,t0,false);}catch(e){}
+    if(isDormant(n))continue;(hid.has(id)?hw:w)[id]=n;}
+  S.mode='world';S.uid='';S.nation=null;S.world=w;S.worldAll={};HIDN.w=hw;passForget();terrCache.clear();
+  const now=Date.now(),all=allNations(),snap=potentiaSnapshot(all,now),rows=[];
+  for(const x of all){if(x.npc||!w[x.id])continue;let f=x.n.flag;try{if(!f||typeof f!=='object'||JSON.stringify(f).length>WRL_FLAG_MAX)f=null;}catch(e){f=null;}
+    rows.push({id:x.id,nm:String(x.n.name||'').slice(0,40),p:Math.max(1,Math.round(+snap.scores.get(x.id)||1)),...(f?{f}:{})});}
+  return {reg:REG.id,at:now,rows};
 }
 /* ───────── Settings: five tabs ─────────
    Your nation (what other players see) is a draft with Save and Discard. Edicts, Notifications and Display apply at
@@ -85769,7 +86011,7 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.mud={MU_BAN
    and everything worked out from them are the observed region's, and nothing of the reader's own nation is in the
    page. A player sees only what the rules let any player read (obsStaff for the rest). Defined last: these wrap the
    views. */
-const OBS_NAV=['map','region','census','world','assembly','wonder','dispatch','community','games'],OBS_VIEWS=OBS_NAV.concat('visit','stats','alliance');
+const OBS_NAV=['map','region','census','world','assembly','wonder','dispatch','community','games'],OBS_VIEWS=OBS_NAV.concat('visit','stats','alliance','ranking');
 let obsGoing=false;
 /* the observing tab's S.nation: a nation with no land, no clock and no record, which nothing saves */
 function obsNation(){const now=Date.now();return normalize({name:'Observer',pretitle:'Observer',leader:'Observer',reg:REG.id,founded:now,popAt:now,issueClock:now,updatedAt:now,claims:[],inbox:[],log:[]});}
@@ -94019,7 +94261,7 @@ function start(data){
     S.mapViews=data.mapViews||{};S.mapSel=data.mapSel==null?null:data.mapSel;S.mapPick=data.mapPick==null?null:data.mapPick;
   }else{
     const h0=(location.hash||'').slice(1),h=uxHashView(h0);
-    if(['nation','visit','issues','map','explore','atlas','cities','diplomacy','war','trade','government','games','census','stats','region','messages','settings','help','museum','achievements','customise','world','admin-help','admin-sus'].concat(ADM_VIEWS,EXT_PAGES).includes(h))S.view=h;
+    if(['nation','visit','issues','map','explore','atlas','cities','diplomacy','war','trade','government','games','census','ranking','stats','region','messages','settings','help','museum','achievements','customise','world','admin-help','admin-sus'].concat(ADM_VIEWS,EXT_PAGES).includes(h))S.view=h;
   }
   render();
   if(window.__edictum&&typeof window.__edictum.painted==='function')window.__edictum.painted();
@@ -94027,7 +94269,7 @@ function start(data){
   /* in a background tab only the title keeps count; the clock's work, and the saves it makes, wait for the
      player's return (quietBack) */
   setInterval(()=>{if(document.hidden)tabTitle();else tick();},10000);
-  window.addEventListener('popstate',()=>{const r=rewardRoute(location.hash);if(r){rewardOpen(r.kind,r.id,false);return;}S.colDetail=null;const h0=(location.hash||'').slice(1),h=uxHashView(h0);if(['nation','visit','issues','map','explore','atlas','cities','diplomacy','war','trade','government','games','census','stats','region','messages','settings','help','museum','achievements','customise','world','admin-help','admin-sus'].concat(ADM_VIEWS,EXT_PAGES).includes(h)){S.noPush=true;go(h);}});
+  window.addEventListener('popstate',()=>{const r=rewardRoute(location.hash);if(r){rewardOpen(r.kind,r.id,false);return;}S.colDetail=null;const h0=(location.hash||'').slice(1),h=uxHashView(h0);if(['nation','visit','issues','map','explore','atlas','cities','diplomacy','war','trade','government','games','census','ranking','stats','region','messages','settings','help','museum','achievements','customise','world','admin-help','admin-sus'].concat(ADM_VIEWS,EXT_PAGES).includes(h)){S.noPush=true;go(h);}});
 }
 /* ───────── the poster: the nation as a decorated map, saved as a picture ─────────
    World map › Poster (the button in the map's tools, and the picture button among the map's controls). The map on
@@ -94549,7 +94791,7 @@ mapBox=(f=>function(kind){const h=f.apply(this,arguments),n=S.nation;if(kind!=='
 
 /* the browser tests' window into the game: test/lib.mjs sets EDICTUM_PROBE before the page loads (a
    player's own browser can reach all of this anyway) */
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE({RPATCH,SC:()=>scProbe(),EMX:()=>emProbe(),REPX:()=>repProbe(),CUX:()=>cuShowProbe(),BT:()=>({economy,collectDeals,trOpenTaker,TR_OPEN,cbEmbedOf,cbOfferTerms}),WR3:()=>({CQ_ISSUES,cqFall,cqFalls,cqPairs,cqFallOf,cqAct,wrSackFix,MON_FIRST,monSites,monCard,monInfo,monIsFirst,monNorm,monRisen,cqDue,cqTake,cityFounded,cqBuildings,openMapAt,WAR3_ISSUES,wr3WarsSection,wr3BattleCard,wr3MapData,wr3Econ,wr3Close,wr3VetDue,wr3WindToggle,wr3MunOn,wr3Reserve,wr3Factors,wr3On,wr3DieSpin,warOfficeView,woTargets,thrHTML,warsSection,warFigs,warRow,warRank,allyWars,wwState,wwCard,wwLevers,wwCeil,wwFight,wwFightBtn,WW_OR_TOP,WW_OR_MS}),WR2:()=>({wrFallenCard,WR,WAR_GOALS,WAR2_ISSUES,wrSiege,wrSiegesOn,wrFallsAt,myFall,wrSiegeWhy,wrCapExposed,wrUnrest,wrWarsOf,wrPopFx,wrTribute,wrForts,wrFortify,wrSurrender,wrSiegeStart,wrRise,wrCarry,wrEdictDue,wrSafe,wrNotice,territory,frontier,economy,warControls,targetPanel,armyBlock,warNotice,warWith,pairWar,nationView,rgnOverview,hxCard}),HELPX:()=>({HLP,HELP_CH,HELP_SUM,HELP_FOR,WIKI,WIKI_PAGE,wikiHref,wikiSearch,GLOSS,helpFind,helpIndex,helpSecList,helpForYou,helpChapters,rgcCmd,rgcCardOf,rgcCardHTML,admhHs,admhHsCount}),MTP:()=>({MTP,MTP_PAD,TBMP_SCALE,redrawMaps,mapScale,viewOf}),CSITE:()=>({citySites,siteSpots,siteCity,siteGains,siteLand,siteValue,citySpotProblem,cityProblem,territory,cityState,mpCityPopulations}),SCR:()=>({scrOf,scrClean,scrDef,scrFamOf,scrEdParse,scrGlyphs,scrLay,scrChars,scrSVG,scrLine,scrCard,scrCharterSVG,scrFmt,scrFor,dmRich,dmPlain,scrDmWith,SCR_FAM,SCR_ABC,SCS}),BDX:()=>bdProbe(),LDX:()=>ldProbe(),FLY:()=>({flagSVG,fgSplit,fgFused,FS,fsColours,fsPaint,fsCheck,fgCantonWH,czArmsSVG,CZ_SHIELDS,czShOk,czShHow,czCleanArms}),RD:()=>rdProbe(),JV:()=>jvProbe(),M100P:()=>({M100,M100_N,M100_MC,M100_MCN,m100Bits,m100Got,m100In,m100Due,m100Count,m100Show,m100Open,ctgMcOk,nationColor,czShOk,czShieldPath,unlocksOf,czPatSVG,xsMax}),M200P:()=>({M200,M200_N,M200_MC,M200_MCN,M200_U,m200Bits,m200Got,m200In,m200Due,m200Count,m200Show,m200Open,ctgMcOk,nationColor,czShOk,czShieldPath,unlocksOf,czPatSVG,czStampArt,czFrameArt,czCharge,czFramed,flagSVG,xsMax,ACH_BY_ID,achEarnedIds}),M300P:()=>({M300,M300_N,M300_MC,M300_MCN,M300_U,m300Bits,m300Got,m300In,m300Due,m300Count,m300Show,m300Open,ctgMcOk,nationColor,czShOk,czShHow,czShieldPath,unlocksOf,czPatSVG,xsMax,ACH_BY_ID,achEarnedIds}),MRN:()=>({MR,mrMap,mrHeld,mrSync,mrAt,mrOf,mrName,mrIn,mrRename,mrReset,mrNameProblem,mrTaken,mrPanel,mrLabels,mrSnowOf,MR_MIN,MRN_MAX,placePhrase,territory,MAP,HEX_W,updateMapPanel,logLine,dspEdition,dspNoOf,SITES,siteDefault,siteName,RV:()=>RV}),WTN:()=>({WN,wbMap,wnKind,wnWaters,wnSync,wnAt,wnRename,wnReset,wnNameProblem,wnTaken,wnPanel,wnLabels,lakeMap,isLake,cellAt,WN_REACH,WTN_MAX,REG,RV,rvData,hexDist,territory,MAP,HEX_W,updateMapPanel,logLine}),RVN:()=>({RV,rvCols,rvData,rvSync,rvKey,rvHeld,rvStretch,rvMost,rvEdgeHolder,rvAt,rvNameAt,rvLabelAt,rvParts,rvRename,rvReset,rvNameProblem,rvTidy,rvLabel,rvnPanel,logLine,RVN_MAX,RVN_LEN,updateMapPanel,hexDist,HEX_W,REG}),CP2:()=>({BLD_ICO,bldIco,bldLead,cxDefTotal,cxOrder,qjBuilding,BUILDINGS}),PRVC:()=>({cxPrvOf,cxPrvSeatTrial,cxOvwCols,prvSeat,prvMine,prvOfCell,prvSetAut,prvAppoint,PRV}),NPX:()=>({fbTrend,fbYesterday,heroLead,heroOpen,opOf,OPEN_TO,hnOf,hnFill,hnLine,nbSection,ppWho,ppWhoHTML,ppHash,ppCarried,economy,territory,bordersOf,fillDeal,findNation,clsHide,MAP,hexDist,STAT_KEYS,popNow,myId}),PT:()=>ptProbe(),LTH:()=>lthProbe(),DAM:()=>damProbe(),CHAT:()=>({RGC,RGW,RGF,RGA,tab:rgcTab(),count:rgcCount(),region:rgcUnread(),world:rgwUnread(),named:rgwNamedUnread(),fr:rgwUnread(RGF),frNamed:rgwNamedUnread(RGF),frOn:rgfOn(),amb:rgwUnread(RGA),ambOn:rgaOn(),tabs:rgcTabs().map(x=>x[0]),hidden:document.hidden}),UXP2:()=>({edictDesk,edictStep,edictOpen,fill,ISSUE_BY_ID,ACH,keysOpen,dmOthers,dmPickList,stGroups,stTabLast,navRecent,vhData,VH_KEY,VH_AFTER,QJ_DO,qjItems:q=>navQjItems(q),NAV_REC_KEY,ST_KEY}),HID:()=>({HIDN,hidMask,iAmHidden,frontier,mapPanel,warControls}),WG:()=>({wgTakers,wgForField,wgForPick,warGiveHex,warGive,occupiedFrom,attack,offerPeace,declareWar,collectConquests,dedupeConq}),WAKE:()=>({dormFresh,dormQuiet,dormWelcome,moveTo,RSTAT,REGIONS,REG,regDisabled}),HMB:()=>({RCTRL,hmBake,hmAutoFlag,fxDraw,capHolder,FX_DEF,DEF_FLAG,hmRle,hmLiveNorm,hmMapNorm,hmSel,hmRegions,hmBlocked,hmEngaged:()=>hmEngaged,HM,REG,MAP}),LAND:()=>({landWait,capLift,capWrong,capNote,raceKnown,RACE,worldHeardAt:()=>worldHeardAt,landQ:()=>S.landQ,landQueued,fdSites:(n,T)=>fdSites(n,T)}),BG:{gain:bldGain,html:bldGainHtml},IB:()=>({spyGiftRule,spyGiftUnseen,SPY_GIFT_GAP,agRoster,agPick,agStatus,heatOf,cvRoll,cvKey,cvBlock,cvOdds,buLv,buGap,buAll,BU,BU_KEYS,BU2,BU2_KEYS,buLine,bu2Lv,bb,bu2Cost,bu2Hours,bu2Why,buCredits,buHoldK,agRestMs,cvSwayOdds,ibTurnChance,mhChance,landEarned,ibFile,ibWanted,ibChatter,HEAT_MAX,DD_TASKS,DD_LEG,findNation,allNations,cvProtected}),VL:()=>({VL_SECS,VL_DEF,CLS,CLS_OPS,CLS_READ,vlOrder,clsOf,clsRaw,clsMax,clsSeen,clsHide,clsRead,vlSave,findNation}),IFC:()=>({plan:ifcPlan,works:ifcWorks,line:ifcLine,tab:ifcTab}),DS:()=>dsProbe(),FS:()=>({mapAt:(c,z)=>centerMain(c,NEAR_Z*(z||1.6)),isCoastal,hexDist,CX_LV,spots:fsSpots,at:fsAt,near:fsNear,harbour:fsHarbour,whales:fsWhales,says:fsSays,siteSea,cityState,territory,bldGain,bldGainHtml,inspectFacts,economy,FS_FISH_R,FS_WHALE_R,FS_FISH_FOOD,FS_WHALE_TOUR,FS_HB_GOODS,help:()=>HELP_EXT.find(h=>h.k==='deepsea')}),XP:()=>({BUILDINGS,XU,XU_KEYS,XU_TOTAL,LOST_KINDS,LOST_ORDER,XU2,XU2_KEYS,LOST2_KINDS,LOST2_ORDER,xuLine,xu2Lv,xb,xu2Cost,xu2Hours,xu2Why,xu2Start,xuCredits,xuMapsLv,xuFlK,xuFindK,xuParty,xuTimeK,xuReach,xuCostK,xuCurio,flSoon,landEarned,xuLv,xuWhy,xuHave,xuStart,xuCost,xuGear,xpSeen,expFree,xpTeamOpen,nationBuilt,expBackTeam,SITES,SITE_KINDS,expPlan,expOdds,expRuns,expRange,flRange,flAlive,flPlan,flDebug,flNow,discoveries,sendExpedition,hearReport,xpRoute,xpRivals,xpRivalText,xpFinds,flOdds,territory}),SVC:()=>({SVC,SVC_N,SVC_V,SVC_NEED,svcPlan,svcOpen,svcDig,svcShort,svcRoll,svcAmt,svcDayOf,svcRoom,svcNext}),FLC:()=>({FLC,FLC_RULES,FLC_CAT,flcId,flcTimes,flcPhase,flcPrev,flcView,flcLoad,flcChamp,flcTodo,flcClaims,flcLand,flcStreak,flcAllDone,flcSeen,flcDuty,flcDeskOn,flcDraftPush,FCA}),LK:{lakeMap,isLake,claimLand,lakeShore,fillHeld,LAKE_MAX,LAKE_A,freeCell,claimFrontier,blockPlan,autoPlan,terrCount,placePhrase,claimWhy,swapCheck,inspectPanel,writeClaims,landCredits:n=>landCredits(n)},PST:()=>({PST,PST_LOOKS,PST_SHAPES,PST_SIZES,pstBar,pstKm,pstView,pstBox,pstPlace,pstKeyOf,pstRender,pstShow,pstHide,pstLocked,pstOffered,pstSizeOffered,pstPrintK,pstSealId,pstPhys,pstCrc}),DIG:()=>({DIG_SETS,DIG_FIRST,DIG_POOL,DIG_SITES,DIG_LEN,DIG_EVENTS,DIG_SCH,digSet,digHeld,digDone,digRew,digCredits,digOrder,digActive,digRetired,digOpenedAt,digPlan,digSend,digOpen,digChoose,digMod,digEvent,digPity,digGround,digInvites,digJoin,digJointOn,digGiftsIn,digTake,digGiveSpare,digSellSpare,digHire,digRegionFinds,digFirsts,landEarned:n=>landEarned(n),REG,REGIONS,COL_BY_ID}),MW:()=>({mwOf,mwLeft,mwDue,mwPoints,mwVisitors,mwTakings,mwExhibit,mwExhibitItems,mwRanking,mwWorn,mwSlots,mwOnShow,COL_BY_ID,COL_ITEMS,DIG_SETS,MW_FLOORS}),GM:()=>({gamesResults,edOf,b1Now,gevWhy,baseScores,entryOf,medalsIn,gamesRecords,gamesCeremony,unlocksOf,myId,formOf,GAME_EVENTS,clone,commit}),GM2:()=>({GAMES_V2,GTAC,TRAIN_PTS,TRAIN_MAX,BOY_GW,edOf,edStart,entryOf,gamesHost,gamesBids,edEvents,edDrawn,gmSwapOf,gmMascOf,gmChatLines,gmChatLine,gmTrCost,gevWhy,formOf,gamesResults,dspBuild,dspNoOf,c3MyBid,gcerSeen,stockNow,stockCap,canFeature,myId,clone,commit}),GB:()=>({IRON_DEP,IRON_DEP_YIELD,CELL_RES,MAP_T:MAP.T,mapAt:c=>{centerMain(c,NEAR_Z*1.6);},stockRates,stockNow,stockCap,gbQuote,gbWhy,BUILDINGS,MILESTONES,DEMAND,GB,GB_MIN,FOOD_SPOIL,FOOD_EAT,FOOD_TIERS,FOOD_LAND,foodTier,TIMBER_BURN,foodGrowth,economy}),LH:()=>({paused:lcPaused,stored:lcStored,credits:n=>landCredits(n),msg:lcPauseMsg}),DSP:()=>({dspShown,dspRegShown,dspRegs,dspPic,dspLocator,dspHtDefs,pressLoad,dspCbLoad,dspCanFreeze,dspEdition,dspBuild,dspPack,dspThaw,dspView,dspFreeze,dspFetchPaper,dspPaperState,dspFrozen,dspTitle,dspScopesFor,dspAdsFor,dspBoxed,dspPoOf,dspBuryOk,dspNoOf,dspStartOf,PRESS,PAPERS,DSP_CB,DSP_AD_CATS,DSP_KEEP,DSP_BACK,pressClean,MD_COST}),ASMX:()=>({ASMX,ASMX_TABS,asmBookAt,asmState,asmArcLoad,REG}),ASM3:()=>({asmAdvice,asmForYou,asmBoons,asmIdent,asmIdentLoad,asmStrip,asmSuggest,asmSeatVote,ASM_IDENT}),RGNX:()=>({RGN,RGN_PAGE,notifItems,ONL,onlRefresh}),ALX:()=>({AL,alFx,alCalls,alNorm,alLevel,alPlaces,AL_RULES,AL_TYPES,politics,alMine,alRoleOf,alCan,alWaitCount,dpView,alTick,maxDeals,seatsOf,alliancesOf,alMineAll,alClashes,alFest,alWornOf,alGuardsOf,alSeatsFor,allianceOf,AL_TY_UI,alStripHTML,alArmsSVG,alArmsAuto,alPzKeys,alMoCheck,alOpenPage,alWeekData,alLvOpens}),TYX:()=>({TY,TY_RULES,TY_K,tyOf,tyList,tyWarBlock,tyIncoming,affinity,alPactLive,alRelationsHTML,econOf,armyPower,armyRaw,attackMult,readyMs,drWords,drNote,drBroken,relationCard}),LTR:()=>({LT,dmThreads,dmx,dmTrim,dmFlush,dmUnread,npcIdea,npcIdeaNow,npcDealFor,npcAsk,npcReply,npcVerdict,npcTradeTalk,dealSlots,maxDeals,OFFICES,PUSH,DM_NOTES,markThreadRead}),GV:()=>({parl:gvParl,seats:gvSeatCount,md:mdNow,mdCost,MD_CAP,brief:gvBriefState,BRIEF:GV_BRIEF,aph:gvAph,ldr:gvLdr,recent:gvRecent,polTopic:gvPolTopic,tab:()=>GV.tab}),S,MAP,achRankCredits,achTierCredits,RC:()=>({gift:rcGift,stock:stockNow,land:rcLand,credits:landCredits,poll:rcPoll,claim:rcClaim,pending:rcPending,section:rcSection,state:RC,step:rcStepCheck,head:rcHead,sponsoring:rcSponsoring,qr:qrMatrix,card:rcCardDraw,invCap:rcInvCap,free:rcFreeLand,STEPS:RC_STEPS,UNL:RC_UNLOCKS,link:rcLink,amts:rcAmts,amtText:rcAmtText,pact:rcPactUntil,quiet:rcQuiet,moments:rcMoments,momentOf:rcMomentOf,moDraw:rcMoDraw,ev:rcEv,evRead:rcEvRead,dev:rcDev,devNote:rcDevNote,noteLoad:rcNoteLoad,welcome:rcWelcomeText,traded:rcTraded,mult:rcMult,landAmt:rcLandAmt,GRAND:RC_GRAND,SHARE:RC_SHARE,GUNL:RC_GUNLOCKS,gcount:rcGCount,ulArt:rcUlArt,newUnl:rcNewUnl}),TUTL:{lists:TUT_LISTS,state:tutState,cur:tutCur,credits:tutCredits,pend:tutPend,card:n=>tutCard(n),phase:n=>tutPhase(n),picks:(n,ph)=>tutPicks(n,ph),group:(n,k)=>tutGroup(n,tutL(k)),hid:n=>tutHid(n)},locOf,clone,territory,SPX:{AT:SPX_AT,AGAIN:SPX_AGAIN,ID:SPX_ID,TEAM:SPX_TEAM,open:spOpen,due:spPreDue,pre:spPre,at:spPreAt,vet:mcVet,tourDue:spTourDue},MC:{STORY:MC_STORY,IDS:MC_IDS,TITLES:MC_TITLES,MS:MC_MS,TEAMS:MC_TEAMS,MD:MC_MD,AT:MC_AT,GATE:MC_GATE,ODDS:MC_ODDS,GUAR:MC_GUAR,SEC:MC_SEC,of:mcOf,norm:mcNorm,ctx:mcCtx,letter:mcLetter,outcome:mcOutcome,variant:mcVariant,reveal:mcReveal,ready:mcReady,next:mcNext,roll:mcRoll,done:mcDone,doneAt:mcDoneAt,has:mcHas,slots:mcSlots,active:mcActive,start:mcStart,found:mcFound,fund:mcFund,spend:mcSpend,mdState:mcMdState,sites:mcSites,siteSecs:mcSiteSecs,crew:mcCrew,manifest:mcManifest,cond:mcCond,hours:mcHours,
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE({RPATCH,SC:()=>scProbe(),EMX:()=>emProbe(),REPX:()=>repProbe(),CUX:()=>cuShowProbe(),BT:()=>({economy,collectDeals,trOpenTaker,TR_OPEN,cbEmbedOf,cbOfferTerms}),WR3:()=>({CQ_ISSUES,cqFall,cqFalls,cqPairs,cqFallOf,cqAct,wrSackFix,MON_FIRST,monSites,monCard,monInfo,monIsFirst,monNorm,monRisen,cqDue,cqTake,cityFounded,cqBuildings,openMapAt,WAR3_ISSUES,wr3WarsSection,wr3BattleCard,wr3MapData,wr3Econ,wr3Close,wr3VetDue,wr3WindToggle,wr3MunOn,wr3Reserve,wr3Factors,wr3On,wr3DieSpin,warOfficeView,woTargets,thrHTML,warsSection,warFigs,warRow,warRank,allyWars,wwState,wwCard,wwLevers,wwCeil,wwFight,wwFightBtn,WW_OR_TOP,WW_OR_MS}),WR2:()=>({wrFallenCard,WR,WAR_GOALS,WAR2_ISSUES,wrSiege,wrSiegesOn,wrFallsAt,myFall,wrSiegeWhy,wrCapExposed,wrUnrest,wrWarsOf,wrPopFx,wrTribute,wrForts,wrFortify,wrSurrender,wrSiegeStart,wrRise,wrCarry,wrEdictDue,wrSafe,wrNotice,territory,frontier,economy,warControls,targetPanel,armyBlock,warNotice,warWith,pairWar,nationView,rgnOverview,hxCard}),HELPX:()=>({HLP,HELP_CH,HELP_SUM,HELP_FOR,WIKI,WIKI_PAGE,wikiHref,wikiSearch,GLOSS,helpFind,helpIndex,helpSecList,helpForYou,helpChapters,rgcCmd,rgcCardOf,rgcCardHTML,admhHs,admhHsCount}),MTP:()=>({MTP,MTP_PAD,TBMP_SCALE,redrawMaps,mapScale,viewOf}),CSITE:()=>({citySites,siteSpots,siteCity,siteGains,siteLand,siteValue,citySpotProblem,cityProblem,territory,cityState,mpCityPopulations}),SCR:()=>({scrOf,scrClean,scrDef,scrFamOf,scrEdParse,scrGlyphs,scrLay,scrChars,scrSVG,scrLine,scrCard,scrCharterSVG,scrFmt,scrFor,dmRich,dmPlain,scrDmWith,SCR_FAM,SCR_ABC,SCS}),BDX:()=>bdProbe(),LDX:()=>ldProbe(),FLY:()=>({flagSVG,fgSplit,fgFused,FS,fsColours,fsPaint,fsCheck,fgCantonWH,czArmsSVG,CZ_SHIELDS,czShOk,czShHow,czCleanArms}),RD:()=>rdProbe(),JV:()=>jvProbe(),M100P:()=>({M100,M100_N,M100_MC,M100_MCN,m100Bits,m100Got,m100In,m100Due,m100Count,m100Show,m100Open,ctgMcOk,nationColor,czShOk,czShieldPath,unlocksOf,czPatSVG,xsMax}),M200P:()=>({M200,M200_N,M200_MC,M200_MCN,M200_U,m200Bits,m200Got,m200In,m200Due,m200Count,m200Show,m200Open,ctgMcOk,nationColor,czShOk,czShieldPath,unlocksOf,czPatSVG,czStampArt,czFrameArt,czCharge,czFramed,flagSVG,xsMax,ACH_BY_ID,achEarnedIds}),M300P:()=>({M300,M300_N,M300_MC,M300_MCN,M300_U,m300Bits,m300Got,m300In,m300Due,m300Count,m300Show,m300Open,ctgMcOk,nationColor,czShOk,czShHow,czShieldPath,unlocksOf,czPatSVG,xsMax,ACH_BY_ID,achEarnedIds}),MRN:()=>({MR,mrMap,mrHeld,mrSync,mrAt,mrOf,mrName,mrIn,mrRename,mrReset,mrNameProblem,mrTaken,mrPanel,mrLabels,mrSnowOf,MR_MIN,MRN_MAX,placePhrase,territory,MAP,HEX_W,updateMapPanel,logLine,dspEdition,dspNoOf,SITES,siteDefault,siteName,RV:()=>RV}),WTN:()=>({WN,wbMap,wnKind,wnWaters,wnSync,wnAt,wnRename,wnReset,wnNameProblem,wnTaken,wnPanel,wnLabels,lakeMap,isLake,cellAt,WN_REACH,WTN_MAX,REG,RV,rvData,hexDist,territory,MAP,HEX_W,updateMapPanel,logLine}),RVN:()=>({RV,rvCols,rvData,rvSync,rvKey,rvHeld,rvStretch,rvMost,rvEdgeHolder,rvAt,rvNameAt,rvLabelAt,rvParts,rvRename,rvReset,rvNameProblem,rvTidy,rvLabel,rvnPanel,logLine,RVN_MAX,RVN_LEN,updateMapPanel,hexDist,HEX_W,REG}),CP2:()=>({BLD_ICO,bldIco,bldLead,cxDefTotal,cxOrder,qjBuilding,BUILDINGS}),PRVC:()=>({cxPrvOf,cxPrvSeatTrial,cxOvwCols,prvSeat,prvMine,prvOfCell,prvSetAut,prvAppoint,PRV}),NPX:()=>({fbTrend,fbYesterday,heroLead,heroOpen,opOf,OPEN_TO,hnOf,hnFill,hnLine,nbSection,ppWho,ppWhoHTML,ppHash,ppCarried,economy,territory,bordersOf,fillDeal,findNation,clsHide,MAP,hexDist,STAT_KEYS,popNow,myId}),PT:()=>ptProbe(),LTH:()=>lthProbe(),DAM:()=>damProbe(),CHAT:()=>({RGC,RGW,RGF,RGA,tab:rgcTab(),count:rgcCount(),region:rgcUnread(),world:rgwUnread(),named:rgwNamedUnread(),fr:rgwUnread(RGF),frNamed:rgwNamedUnread(RGF),frOn:rgfOn(),amb:rgwUnread(RGA),ambOn:rgaOn(),tabs:rgcTabs().map(x=>x[0]),hidden:document.hidden}),UXP2:()=>({edictDesk,edictStep,edictOpen,fill,ISSUE_BY_ID,ACH,keysOpen,dmOthers,dmPickList,stGroups,stTabLast,navRecent,vhData,VH_KEY,VH_AFTER,QJ_DO,qjItems:q=>navQjItems(q),NAV_REC_KEY,ST_KEY}),HID:()=>({HIDN,hidMask,iAmHidden,frontier,mapPanel,warControls}),WG:()=>({wgTakers,wgForField,wgForPick,warGiveHex,warGive,occupiedFrom,attack,offerPeace,declareWar,collectConquests,dedupeConq}),WAKE:()=>({dormFresh,dormQuiet,dormWelcome,moveTo,RSTAT,REGIONS,REG,regDisabled}),HMB:()=>({RCTRL,hmBake,wrlBake,hmAutoFlag,fxDraw,capHolder,FX_DEF,DEF_FLAG,hmRle,hmLiveNorm,hmMapNorm,hmSel,hmRegions,hmBlocked,hmEngaged:()=>hmEngaged,HM,REG,MAP}),LAND:()=>({landWait,capLift,capWrong,capNote,raceKnown,RACE,worldHeardAt:()=>worldHeardAt,landQ:()=>S.landQ,landQueued,fdSites:(n,T)=>fdSites(n,T)}),BG:{gain:bldGain,html:bldGainHtml},IB:()=>({spyGiftRule,spyGiftUnseen,SPY_GIFT_GAP,agRoster,agPick,agStatus,heatOf,cvRoll,cvKey,cvBlock,cvOdds,buLv,buGap,buAll,BU,BU_KEYS,BU2,BU2_KEYS,buLine,bu2Lv,bb,bu2Cost,bu2Hours,bu2Why,buCredits,buHoldK,agRestMs,cvSwayOdds,ibTurnChance,mhChance,landEarned,ibFile,ibWanted,ibChatter,HEAT_MAX,DD_TASKS,DD_LEG,findNation,allNations,cvProtected}),VL:()=>({VL_SECS,VL_DEF,CLS,CLS_OPS,CLS_READ,vlOrder,clsOf,clsRaw,clsMax,clsSeen,clsHide,clsRead,vlSave,findNation}),IFC:()=>({plan:ifcPlan,works:ifcWorks,line:ifcLine,tab:ifcTab}),DS:()=>dsProbe(),FS:()=>({mapAt:(c,z)=>centerMain(c,NEAR_Z*(z||1.6)),isCoastal,hexDist,CX_LV,spots:fsSpots,at:fsAt,near:fsNear,harbour:fsHarbour,whales:fsWhales,says:fsSays,siteSea,cityState,territory,bldGain,bldGainHtml,inspectFacts,economy,FS_FISH_R,FS_WHALE_R,FS_FISH_FOOD,FS_WHALE_TOUR,FS_HB_GOODS,help:()=>HELP_EXT.find(h=>h.k==='deepsea')}),XP:()=>({BUILDINGS,XU,XU_KEYS,XU_TOTAL,LOST_KINDS,LOST_ORDER,XU2,XU2_KEYS,LOST2_KINDS,LOST2_ORDER,xuLine,xu2Lv,xb,xu2Cost,xu2Hours,xu2Why,xu2Start,xuCredits,xuMapsLv,xuFlK,xuFindK,xuParty,xuTimeK,xuReach,xuCostK,xuCurio,flSoon,landEarned,xuLv,xuWhy,xuHave,xuStart,xuCost,xuGear,xpSeen,expFree,xpTeamOpen,nationBuilt,expBackTeam,SITES,SITE_KINDS,expPlan,expOdds,expRuns,expRange,flRange,flAlive,flPlan,flDebug,flNow,discoveries,sendExpedition,hearReport,xpRoute,xpRivals,xpRivalText,xpFinds,flOdds,territory}),SVC:()=>({SVC,SVC_N,SVC_V,SVC_NEED,svcPlan,svcOpen,svcDig,svcShort,svcRoll,svcAmt,svcDayOf,svcRoom,svcNext}),FLC:()=>({FLC,FLC_RULES,FLC_CAT,flcId,flcTimes,flcPhase,flcPrev,flcView,flcLoad,flcChamp,flcTodo,flcClaims,flcLand,flcStreak,flcAllDone,flcSeen,flcDuty,flcDeskOn,flcDraftPush,FCA}),LK:{lakeMap,isLake,claimLand,lakeShore,fillHeld,LAKE_MAX,LAKE_A,freeCell,claimFrontier,blockPlan,autoPlan,terrCount,placePhrase,claimWhy,swapCheck,inspectPanel,writeClaims,landCredits:n=>landCredits(n)},PST:()=>({PST,PST_LOOKS,PST_SHAPES,PST_SIZES,pstBar,pstKm,pstView,pstBox,pstPlace,pstKeyOf,pstRender,pstShow,pstHide,pstLocked,pstOffered,pstSizeOffered,pstPrintK,pstSealId,pstPhys,pstCrc}),DIG:()=>({DIG_SETS,DIG_FIRST,DIG_POOL,DIG_SITES,DIG_LEN,DIG_EVENTS,DIG_SCH,digSet,digHeld,digDone,digRew,digCredits,digOrder,digActive,digRetired,digOpenedAt,digPlan,digSend,digOpen,digChoose,digMod,digEvent,digPity,digGround,digInvites,digJoin,digJointOn,digGiftsIn,digTake,digGiveSpare,digSellSpare,digHire,digRegionFinds,digFirsts,landEarned:n=>landEarned(n),REG,REGIONS,COL_BY_ID}),MW:()=>({mwOf,mwLeft,mwDue,mwPoints,mwVisitors,mwTakings,mwExhibit,mwExhibitItems,mwRanking,mwWorn,mwSlots,mwOnShow,COL_BY_ID,COL_ITEMS,DIG_SETS,MW_FLOORS}),GM:()=>({gamesResults,edOf,b1Now,gevWhy,baseScores,entryOf,medalsIn,gamesRecords,gamesCeremony,unlocksOf,myId,formOf,GAME_EVENTS,clone,commit}),GM2:()=>({GAMES_V2,GTAC,TRAIN_PTS,TRAIN_MAX,BOY_GW,edOf,edStart,entryOf,gamesHost,gamesBids,edEvents,edDrawn,gmSwapOf,gmMascOf,gmChatLines,gmChatLine,gmTrCost,gevWhy,formOf,gamesResults,dspBuild,dspNoOf,c3MyBid,gcerSeen,stockNow,stockCap,canFeature,myId,clone,commit}),GB:()=>({IRON_DEP,IRON_DEP_YIELD,CELL_RES,MAP_T:MAP.T,mapAt:c=>{centerMain(c,NEAR_Z*1.6);},stockRates,stockNow,stockCap,gbQuote,gbWhy,BUILDINGS,MILESTONES,DEMAND,GB,GB_MIN,FOOD_SPOIL,FOOD_EAT,FOOD_TIERS,FOOD_LAND,foodTier,TIMBER_BURN,foodGrowth,economy}),LH:()=>({paused:lcPaused,stored:lcStored,credits:n=>landCredits(n),msg:lcPauseMsg}),DSP:()=>({dspShown,dspRegShown,dspRegs,dspPic,dspLocator,dspHtDefs,pressLoad,dspCbLoad,dspCanFreeze,dspEdition,dspBuild,dspPack,dspThaw,dspView,dspFreeze,dspFetchPaper,dspPaperState,dspFrozen,dspTitle,dspScopesFor,dspAdsFor,dspBoxed,dspPoOf,dspBuryOk,dspNoOf,dspStartOf,PRESS,PAPERS,DSP_CB,DSP_AD_CATS,DSP_KEEP,DSP_BACK,pressClean,MD_COST}),ASMX:()=>({ASMX,ASMX_TABS,asmBookAt,asmState,asmArcLoad,REG}),ASM3:()=>({asmAdvice,asmForYou,asmBoons,asmIdent,asmIdentLoad,asmStrip,asmSuggest,asmSeatVote,ASM_IDENT}),RGNX:()=>({RGN,RGN_PAGE,notifItems,ONL,onlRefresh}),ALX:()=>({AL,alFx,alCalls,alNorm,alLevel,alPlaces,AL_RULES,AL_TYPES,politics,alMine,alRoleOf,alCan,alWaitCount,dpView,alTick,maxDeals,seatsOf,alliancesOf,alMineAll,alClashes,alFest,alWornOf,alGuardsOf,alSeatsFor,allianceOf,AL_TY_UI,alStripHTML,alArmsSVG,alArmsAuto,alPzKeys,alMoCheck,alOpenPage,alWeekData,alLvOpens}),TYX:()=>({TY,TY_RULES,TY_K,tyOf,tyList,tyWarBlock,tyIncoming,affinity,alPactLive,alRelationsHTML,econOf,armyPower,armyRaw,attackMult,readyMs,drWords,drNote,drBroken,relationCard}),LTR:()=>({LT,dmThreads,dmx,dmTrim,dmFlush,dmUnread,npcIdea,npcIdeaNow,npcDealFor,npcAsk,npcReply,npcVerdict,npcTradeTalk,dealSlots,maxDeals,OFFICES,PUSH,DM_NOTES,markThreadRead}),GV:()=>({parl:gvParl,seats:gvSeatCount,md:mdNow,mdCost,MD_CAP,brief:gvBriefState,BRIEF:GV_BRIEF,aph:gvAph,ldr:gvLdr,recent:gvRecent,polTopic:gvPolTopic,tab:()=>GV.tab}),S,MAP,achRankCredits,achTierCredits,RC:()=>({gift:rcGift,stock:stockNow,land:rcLand,credits:landCredits,poll:rcPoll,claim:rcClaim,pending:rcPending,section:rcSection,state:RC,step:rcStepCheck,head:rcHead,sponsoring:rcSponsoring,qr:qrMatrix,card:rcCardDraw,invCap:rcInvCap,free:rcFreeLand,STEPS:RC_STEPS,UNL:RC_UNLOCKS,link:rcLink,amts:rcAmts,amtText:rcAmtText,pact:rcPactUntil,quiet:rcQuiet,moments:rcMoments,momentOf:rcMomentOf,moDraw:rcMoDraw,ev:rcEv,evRead:rcEvRead,dev:rcDev,devNote:rcDevNote,noteLoad:rcNoteLoad,welcome:rcWelcomeText,traded:rcTraded,mult:rcMult,landAmt:rcLandAmt,GRAND:RC_GRAND,SHARE:RC_SHARE,GUNL:RC_GUNLOCKS,gcount:rcGCount,ulArt:rcUlArt,newUnl:rcNewUnl}),TUTL:{lists:TUT_LISTS,state:tutState,cur:tutCur,credits:tutCredits,pend:tutPend,card:n=>tutCard(n),phase:n=>tutPhase(n),picks:(n,ph)=>tutPicks(n,ph),group:(n,k)=>tutGroup(n,tutL(k)),hid:n=>tutHid(n)},locOf,clone,territory,SPX:{AT:SPX_AT,AGAIN:SPX_AGAIN,ID:SPX_ID,TEAM:SPX_TEAM,open:spOpen,due:spPreDue,pre:spPre,at:spPreAt,vet:mcVet,tourDue:spTourDue},MC:{STORY:MC_STORY,IDS:MC_IDS,TITLES:MC_TITLES,MS:MC_MS,TEAMS:MC_TEAMS,MD:MC_MD,AT:MC_AT,GATE:MC_GATE,ODDS:MC_ODDS,GUAR:MC_GUAR,SEC:MC_SEC,of:mcOf,norm:mcNorm,ctx:mcCtx,letter:mcLetter,outcome:mcOutcome,variant:mcVariant,reveal:mcReveal,ready:mcReady,next:mcNext,roll:mcRoll,done:mcDone,doneAt:mcDoneAt,has:mcHas,slots:mcSlots,active:mcActive,start:mcStart,found:mcFound,fund:mcFund,spend:mcSpend,mdState:mcMdState,sites:mcSites,siteSecs:mcSiteSecs,crew:mcCrew,manifest:mcManifest,cond:mcCond,hours:mcHours,
   SV:MC_SV,XS:MC_XS,QUEUE:MC_QUEUE,DISH:MC_DISH,FINDS:MC_FINDS,CHART_MS:MC_CHART_MS,repSecs:mcRepSecs,repKind:mcRepKind,fold:mcFold,lane:mcLane,dish:mcDish,
   finds:mcFinds,findAt:mcFindAt,bits:mcBitsList,charted:mcCharted,chartedNow:mcChartedNow,unqueue:mcUnqueue,dishBuild:mcDishBuild,bringHome:mcBringHome,
   secSite:mcSecSite,prefOk:mcPrefOk,prefTile:mcPrefTile,setPref:mcSetPref,startProblem:mcStartProblem,wfKey:mcWfKey,osKey:mcOsKey},WS:{STORY:WS_STORY,IDS:WS_IDS,AT:WS_AT,ACT1:WS_ACT1,KEEP:WS_KEEP,FACTS:WS_FACTS,ctx:wsCtx,letter:wsLetter,outcome:wsOutcome,variant:wsVariant,norm:wsNorm,due:wsDue,land:wsLand,cond:wsCond,real:wsReal,mask:wsMask,ansN:wsAnsN},syncInbox:(n,t)=>syncInbox(n,t),normalize:d=>normalize(d),commit:n=>commit(n),answer:(id,o)=>answer(id,o),dismiss:id=>dismiss(id),NEWS:{nwClean,nwUnread,nwIndex,NW,NWE,NTF,NWR,bell:now=>notifItems(now||Date.now())},BUGS:{BG,BGA,bgEnv,bgEnvText,bgEnvRows,bgWhereLabel},TIER:()=>({BTIER,bEff,bTier,bTierNext,bTierLine,tierQuote,tierProblem,cxTier,cxTrMap,tierSettle,tierReady,cxGoldNow,cxUpQuote,cxUpList,cxUps,mktSlots,mktSlotsOf,maxDeals,bldAggOf}),CX:{upgradable:cxUpgradable,mood:cxMood,def:cxDefAt,band:cxBand,events:CX_EVENTS,nationEvents:CX_NATION_EVENTS,next:cxEvNext,wait:cxEvWait,ripples:cxRipples,nwWait:cxNwWait,traits:CX_TRAITS,cityState,UG:CX_UG,LV:CX_LV,ups:cxUps,upMap:cxUpMap,extras:cxBldExtras,quote:cxUpQuote},NB:{works:nbWorks,boost:NB_BOOST,issues:NB_ISSUES,cfPct:cuCfPct,counterfeit:cuCounterfeit,hours:bHours,agg:bldAggOf,top:bldTop,effects:bldEffects,fill,buildProblem,myCityStates,ISSUES,ISSUE_BY_ID,FD_ID},frontier,battle,armyPower,allNations,myId,readiness,saveLocal,render,commit,updateMapPanel,REF,refK,AUDIT,PG:{sign:()=>pgFinishCharter(),pgAvailable,pgEligible,pgNorm,pgMerge,pgPulse,saveSoon,npcVerdict,keys:PG_KEYS},WH:{stockCap,stockNow,bCost,whQuote,whHasOwn,whExtras,whLevel,cityProblem,foundCity,claimAuto,edicts:{racking:ISSUE_BY_ID['warehouse-racking'],archives:ISSUE_BY_ID['warehouse-archives']}},UX:{UXP,uxCapture,uxKey,uxVisit,uxUnlockInfo,unlockTarget,unlockShow,unlockFresh,unlockQueue,ULK,UNLOCKS,unlocksOf,toast:m=>toast(m)},FD:{flagNorm,prvFlagNorm,flagSVG},CU:{draft:()=>CU.d,setDraft:d=>{CU.d=d;},cuDraft,dirty:czCuDirty,rebase:cuDraftRebase,coinBackSVG:cuCoinBackSVG,noteSVG:cuNoteSVG,backSVG:cuNoteBackSVG,coinSVG:cuCoinSVG,guide:cuGuideHTML,cuOf,beastKey:cuBeastKey,land:cuLand,denInk:cuDenInk},MD:{cityState,cpPop,stockRates,stockNow,claimFrontier,blockPlan,claimableBlocks,BLOCKS:()=>BLOCKS,landCredits,mpHarbourFrontier,mpClaimSequence,mpRoutePreview,centerMain,mapScale,viewOf,drawMap,sfKey,pickProblem,mpSeaReach,ringCells,cpUrban},RK:{ACH,ACH_TIER,ACH_RANKS,ACH_RANKS_V1,ID_BD,achVal,achCtx,achEvalNew,achState,stockRates:n=>stockRates(n),achPoints,achRank,achRankOf,idBdIndex,cabOf,achRankCredits,landEarned:n=>landEarned(n),earnedAt:(n,p)=>earnedAt(n,p),popNow:n=>popNow(n),nextCreditPop:n=>nextCreditPop(n)},WND:{land:n=>wndLand(n),unlocks:n=>[...unlocksOf(n)],rewarded:n=>wndRewarded(n),KEEP:WND_KEEP,art:{pat:p=>czPatSVG(p,1),framed:czFramed,emblem:czEmblemSVG,arms:czArmsSVG,arms0:czDefaultArms,pin:pnSVG,stamp:czStampArt}},SL:{seaLinks,seaIsles,prvPieces,prvCheck,prvMoveHex,prvMoveIsle,prvMerge,prvNatWith,prvState,prvSwitch,swapCheck,swapFromWhy,swapWait,claimWhy,mpHarbourReach,mpHarbours,landPatches,PRV},SHOP:{SHOP,IDS:SHOP_IDS,flagNorm:(f,n)=>flagNorm(f,n),flagSVG:(f,l)=>flagSVG(f,l),mapTip:id=>{const T=mapTerr('main'),i=T.list.findIndex(x=>x.id===id);if(i<0)return '';const cell=Array.prototype.indexOf.call(T.owner,i);return MAP_TIP.map(h=>{try{return h({kind:'main',cell,cv:null,x:0,y:0});}catch(e){return '';}}).filter(x=>typeof x==='string').join(' | ');},cap:t=>edictCapAt(t),runs:()=>VIP_RUNS,setRuns:r=>{VIP_RUNS=r;},held:()=>S.nation?shopHeld(S.nation):[],cz:n=>cz(n),fin:shopFin,PRE,CHR,chrFlush,certSVG:shopCertSVG,KEEP:EDICT_KEEP}});}catch(e){}

@@ -136,6 +136,20 @@ test('the front page’s figures and maps are public to read and the server’s 
     await assertFails(db.doc('homeState/main').set({}));
   }
 });
+test('the World Ranking is public to read and the weekly job’s alone to write', async () => {
+  await env.withSecurityRulesDisabled(async ctx => {
+    await ctx.firestore().doc('rankWorld/meta').set({ v: 1, at: 1, n: 1, per: 50, pages: 1, h: ['abc'], p: [9] });
+    await ctx.firestore().doc('rankWorld/p1').set({ v: 1, at: 1, k: 1, rows: [{ r: 1, nm: 'Aliceland', rg: 'meridian', p: 9 }] });
+  });
+  await assertSucceeds(anon().doc('rankWorld/meta').get());
+  await assertSucceeds(as('alice').doc('rankWorld/p1').get());
+  for (const db of [anon(), as('alice'), as('mod', { admin: true })]) {
+    await assertFails(db.doc('rankWorld/meta').set({ v: 1, at: 2, n: 1, h: ['abc'], p: [99999] }));
+    await assertFails(db.doc('rankWorld/p1').update({ rows: [] }));
+    await assertFails(db.doc('rankWorld/p2').set({ v: 1 }));
+    await assertFails(db.doc('rankWorld/meta').delete());
+  }
+});
 test('a region whose status says only that it is the default (no enabled) keeps saves open, as the console writes it whole', async () => {
   await env.withSecurityRulesDisabled(ctx => ctx.firestore().doc('regionStatus/meridian').set({ def: true, enabled: true, mode: 'enabled' }));
   await assertSucceeds(save(as('alice'), 'alice', nation('Aliceland')));
