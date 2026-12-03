@@ -45,8 +45,14 @@ check('the first page of a group moves up into the group before it', (await grou
 // a group of one's own
 await A.click('#nv-gadd');
 check('a new group starts empty, with its name ready to type', await A.evaluate(() => document.activeElement?.id) === 'nv-gn-c1' && !!await A.$('#nv-gdel-c1'));
-await A.keyboard.type('Favourites'); await A.keyboard.press('Enter');
-check('Enter keeps the name', await until(async () => /Favourites/.test((await navOf(A))?.o || '')));
+/* the name is held in its field until Enter, and a save or a tick can draw the page again in the middle of one:
+   what is typed so far must survive that, caret and all, or the old name comes back under the fingers */
+await A.keyboard.type('Favou');
+await A.evaluate(() => { document.getElementById('app').prepend(document.createComment('again')); G.render(); }); await sleep(150);
+check('and the half typed so far is still in the field, under the caret', await A.$eval('#nv-gn-c1', i => i.value) === 'Favou', await A.$eval('#nv-gn-c1', i => i.value));
+await A.keyboard.type('rites'); await A.keyboard.press('Enter');
+check('Enter keeps the name, although the page was drawn again while it was typed',
+  await until(async () => /Favourites/.test((await navOf(A))?.o || '')), JSON.stringify(await A.$eval('#nv-gn-c1', i => i.value).catch(() => null)));
 await A.selectOption('#nv-mv-help', 'c1'); await A.selectOption('#nv-mv-shop', 'c1');
 const fav = await groupOf(A, 'help');
 check('the new group shows in the side bar under its name', fav?.k === 'c1' && fav.l === 'Favourites' && fav.v.join() === 'help,shop');

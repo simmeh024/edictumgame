@@ -94872,6 +94872,9 @@ function navSub(){
   if(P.o)b.push('your own order');if(P.x.size)b.push(P.x.size+' hidden');if(P.s==='i')b.push('icons only');else if(P.s==='l')b.push('labels only');if(!P.h)b.push('one list');if(!b.length&&P.t)b.push('your own tab bar');
   const t=b.join(' · ')||'the usual menu';return t.charAt(0).toUpperCase()+t.slice(1);
 }
+/* a group's name is kept only in its field until Enter or a blur, so hold what is being typed here: a save or a
+   tick that draws the page again in the middle of a name would otherwise put the old one back under the caret */
+const NAVGN={k:'',v:null};
 function navSettings(){
   const M=navModel(),G=M.g,eff=navTabsOf(M.t||[],M.x,M.lab),usual=!navPack(M),last=G.length-1;
   const opts=k=>G.map(h=>`<option value="${h.k}"${h.k===k?' selected':''}>${esc(h.l)}</option>`).join('');
@@ -94882,7 +94885,7 @@ function navSettings(){
       +`<button type="button" class="nve-ib" id="nv-dn-${v}" data-act="nv-dn" data-v="${v}" aria-label="Move ${L} down"${gi<last||i<g.v.length-1?'':' disabled'}>${NAV_ED_DN}</button>`
       +(lock?`<span class="nve-ib nve-lock" role="img" aria-label="${L} always stays in the menu" title="${L} always stays in the menu">${NAV_ED_LOCK}</span>`
         :`<button type="button" class="nve-ib nve-eye" id="nv-eye-${v}" data-act="nv-eye" data-v="${v}" aria-pressed="${!off}" aria-label="Show ${L} in the menu" title="${off?'Show in the menu':'Hide from the menu'}">${off?NAV_ED_EYEX:NAV_ED_EYE}</button>`)+`</li>`;};
-  const groups=G.map((g,gi)=>`<section class="nve-g" data-g="${g.k}" aria-label="${esc(g.l)}"><div class="nve-gh"><input class="nve-gn" id="nv-gn-${g.k}" data-g="${g.k}" value="${esc(g.l)}" maxlength="24" autocomplete="off" aria-label="Name of the group ${esc(g.l)}">`
+  const groups=G.map((g,gi)=>`<section class="nve-g" data-g="${g.k}" aria-label="${esc(g.l)}"><div class="nve-gh"><input class="nve-gn" id="nv-gn-${g.k}" data-g="${g.k}" value="${esc(NAVGN.k===g.k&&NAVGN.v!=null?NAVGN.v:g.l)}" maxlength="24" autocomplete="off" aria-label="Name of the group ${esc(g.l)}">`
     +`<span class="nve-cnt">${g.v.length===1?'1 page':g.v.length+' pages'}</span>`
     +`<button type="button" class="nve-ib" id="nv-gup-${g.k}" data-act="nv-gup" data-g="${g.k}" aria-label="Move the group ${esc(g.l)} up"${gi?'':' disabled'}>${NAV_ED_UP}</button>`
     +`<button type="button" class="nve-ib" id="nv-gdn-${g.k}" data-act="nv-gdn" data-g="${g.k}" aria-label="Move the group ${esc(g.l)} down"${gi<last?'':' disabled'}>${NAV_ED_DN}</button>`
@@ -94925,12 +94928,16 @@ document.addEventListener('change',e=>{
   const t=e.target;if(!t||!S.nation)return;
   if(t.id==='nv-heads')navEdit(M=>{M.h=t.checked;},'nv-heads');
   else if(t.classList.contains('nve-mv')){const v=t.dataset.v,k=t.value;navEdit(M=>{const h=M.g.find(g=>g.k===k);if(!h||h.v.includes(v))return false;navTake(M,v);h.v.push(v);},t.id,M=>navWhere(M,v));}
-  else if(t.classList.contains('nve-gn')){const k=t.dataset.g,l=t.value.replace(/\s+/g,' ').trim().slice(0,24);navEdit(M=>{const g=M.g.find(x=>x.k===k);if(!g)return false;const nl=l||navDefL(k)||'My pages';if(nl===g.l)return false;g.l=nl;},document.activeElement===t?t.id:null);}
+  else if(t.classList.contains('nve-gn')){const k=t.dataset.g,l=t.value.replace(/\s+/g,' ').trim().slice(0,24);
+    if(NAVGN.k===k){NAVGN.k='';NAVGN.v=null;}
+    navEdit(M=>{const g=M.g.find(x=>x.k===k);if(!g)return false;const nl=l||navDefL(k)||'My pages';if(nl===g.l)return false;g.l=nl;},document.activeElement===t?t.id:null);}
   else if(/^nv-tab-\d$/.test(t.id)){const i=+t.dataset.i,v=t.value;navEdit(M=>{const eff=navTabsOf(M.t||[],M.x,M.lab),j=eff.indexOf(v);if(eff[i]===v)return false;if(j>=0)eff[j]=eff[i];eff[i]=v;M.t=eff;},t.id);}
 });
 /* a group's new name shows in the side bar as it is typed, and Enter keeps it */
 document.addEventListener('input',e=>{const t=e.target;if(!t||!t.classList||!t.classList.contains('nve-gn'))return;
+  NAVGN.k=t.dataset.g;NAVGN.v=t.value;
   for(const s of document.querySelectorAll(`#ngh-${CSS.escape(t.dataset.g)} .nav-gl`))s.textContent=t.value||navDefL(t.dataset.g)||'My pages';});
+document.addEventListener('focusout',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('nve-gn')&&NAVGN.k===t.dataset.g){NAVGN.k='';NAVGN.v=null;}});
 document.addEventListener('keydown',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('nve-gn')&&e.key==='Enter'){e.preventDefault();t.dispatchEvent(new Event('change',{bubbles:true}));}});
 /* dragging a page: a line shows where it lands; on an empty group, or below its last page, it goes to the end */
 document.addEventListener('dragstart',e=>{const r=e.target&&e.target.closest&&e.target.closest('.nve-r');if(!r)return;NAVD.v=r.dataset.v;r.classList.add('drag');
