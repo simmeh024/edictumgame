@@ -11947,9 +11947,9 @@ span.rs-card{cursor:default}
 .wac-sealc{color:var(--wac-gold);border-color:var(--wac-gold)}
 .chat-delegate.wac-chair-mark{color:var(--wac-gold)}
 /* the Council chamber drawn as a hall: marble by day, lanterns by night */
-:root{--wac-bg:#efe9dc;--wac-wall:#e2dacb;--wac-wall-2:#cfc4ad;--wac-col:#f7f3ea;--wac-col-2:#c3b79c;--wac-pit:#e7dfcd;--wac-t0:#e9e1cf;--wac-t1:#e1d8c3;--wac-t2:#d9cfb8;--wac-step:#d1c5ab;--wac-step-line:#b9ab8d;--wac-carpet:#8f2f3a;--wac-glow:#fffaf0;--wac-lamp:0;--wac-plat:#d6cbb2;--wac-plat-2:#e2d8c2;--wac-lect:#8a6844;--wac-lect-2:#5e4529;--wac-ink:#4a4130;--wac-plate:rgba(255,255,255,.82)}
-:root[data-theme="dark"]{--wac-bg:#0e151c;--wac-wall:#17212b;--wac-wall-2:#0d141b;--wac-col:#2a3644;--wac-col-2:#3d4a5a;--wac-pit:#111920;--wac-t0:#141d25;--wac-t1:#18222c;--wac-t2:#1c2732;--wac-step:#222d39;--wac-step-line:#313f4d;--wac-carpet:#6a2430;--wac-glow:#e0b65a;--wac-lamp:1;--wac-plat:#26313d;--wac-plat-2:#2e3a47;--wac-lect:#5d4630;--wac-lect-2:#3a2b1c;--wac-ink:#d8dde3;--wac-plate:rgba(255,255,255,.7)}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--wac-bg:#0e151c;--wac-wall:#17212b;--wac-wall-2:#0d141b;--wac-col:#2a3644;--wac-col-2:#3d4a5a;--wac-pit:#111920;--wac-t0:#141d25;--wac-t1:#18222c;--wac-t2:#1c2732;--wac-step:#222d39;--wac-step-line:#313f4d;--wac-carpet:#6a2430;--wac-glow:#e0b65a;--wac-lamp:1;--wac-plat:#26313d;--wac-plat-2:#2e3a47;--wac-lect:#5d4630;--wac-lect-2:#3a2b1c;--wac-ink:#d8dde3;--wac-plate:rgba(255,255,255,.7)}}
+:root{--wac-bg:#efe9dc;--wac-wall:#e2dacb;--wac-wall-2:#cfc4ad;--wac-col:#f7f3ea;--wac-col-2:#c3b79c;--wac-pit:#e7dfcd;--wac-t0:#e9e1cf;--wac-t1:#e1d8c3;--wac-t2:#d9cfb8;--wac-t3:#d2c7ae;--wac-step:#c9bc9f;--wac-step-line:#b9ab8d;--wac-carpet:#8f2f3a;--wac-glow:#fffaf0;--wac-lamp:0;--wac-plat:#d6cbb2;--wac-plat-2:#e2d8c2;--wac-lect:#8a6844;--wac-lect-2:#5e4529;--wac-ink:#4a4130;--wac-plate:rgba(255,255,255,.82)}
+:root[data-theme="dark"]{--wac-bg:#0e151c;--wac-wall:#17212b;--wac-wall-2:#0d141b;--wac-col:#2a3644;--wac-col-2:#3d4a5a;--wac-pit:#111920;--wac-t0:#141d25;--wac-t1:#18222c;--wac-t2:#1c2732;--wac-t3:#202c38;--wac-step:#26323f;--wac-step-line:#313f4d;--wac-carpet:#6a2430;--wac-glow:#e0b65a;--wac-lamp:1;--wac-plat:#26313d;--wac-plat-2:#2e3a47;--wac-lect:#5d4630;--wac-lect-2:#3a2b1c;--wac-ink:#d8dde3;--wac-plate:rgba(255,255,255,.7)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--wac-bg:#0e151c;--wac-wall:#17212b;--wac-wall-2:#0d141b;--wac-col:#2a3644;--wac-col-2:#3d4a5a;--wac-pit:#111920;--wac-t0:#141d25;--wac-t1:#18222c;--wac-t2:#1c2732;--wac-t3:#202c38;--wac-step:#26323f;--wac-step-line:#313f4d;--wac-carpet:#6a2430;--wac-glow:#e0b65a;--wac-lamp:1;--wac-plat:#26313d;--wac-plat-2:#2e3a47;--wac-lect:#5d4630;--wac-lect-2:#3a2b1c;--wac-ink:#d8dde3;--wac-plate:rgba(255,255,255,.7)}}
 .wac-hemi-wrap{max-width:760px}
 .wac-chmode{margin:0 0 10px}
 .wac-chmode button{border:0;background:none;padding:8px 12px;font:600 13px/1.2 var(--f-body);color:var(--ink-2);cursor:pointer}
@@ -11966,8 +11966,12 @@ span.rs-card{cursor:default}
 .wac-ban .wac-ban-hi{fill:#fff;opacity:.16}
 .wac-ban-rod{stroke:var(--wac-col-2);stroke-width:1.1;stroke-linecap:round}
 .wac-ban.on .wac-ban-rod{stroke:#c9a24a}
+.wac-ban.fut path{fill:var(--wac-col);stroke:var(--wac-col-2);stroke-width:.5;opacity:.9}
+.wac-fut .wac-desk{fill:color-mix(in srgb,var(--wac-col) 60%,var(--wac-t3));stroke:var(--wac-col-2);stroke-width:.6}
+.wac-fut .wac-chairbk{fill:color-mix(in srgb,var(--wac-col-2) 70%,var(--wac-t3))}
+.wac-legend .wac-fut .wac-desk{fill:color-mix(in srgb,var(--wac-col) 60%,var(--sheet))}
 .wac-h-pit{fill:var(--wac-pit)}
-.wac-h-tier.t0{fill:var(--wac-t0)}.wac-h-tier.t1{fill:var(--wac-t1)}.wac-h-tier.t2{fill:var(--wac-t2)}
+.wac-h-tier.t0{fill:var(--wac-t0)}.wac-h-tier.t1{fill:var(--wac-t1)}.wac-h-tier.t2{fill:var(--wac-t2)}.wac-h-tier.t3{fill:var(--wac-t3)}
 .wac-h-tier{stroke:var(--wac-step-line);stroke-width:.35}
 .wac-h-stair{fill:var(--wac-step)}
 .wac-h-step{stroke:var(--wac-step-line);stroke-width:.5}
@@ -12032,7 +12036,7 @@ span.rs-card{cursor:default}
 .wac-del.flash{animation:wacFlash 1.2s ease-out}
 @keyframes wacFlash{0%{box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 45%,transparent)}100%{box-shadow:0 0 0 2px color-mix(in srgb,var(--ink-2) 25%,transparent)}}
 .wac-hemi.anim .wac-seat{animation:wacSeatIn .5s ease-out both;animation-delay:calc(var(--i) * 32ms)}
-.wac-hemi.anim .wac-ban{animation:wacSeatIn .6s ease-out both;animation-delay:.35s}
+.wac-hemi.anim .wac-ban,.wac-hemi.anim .wac-fut{animation:wacSeatIn .6s ease-out both;animation-delay:.35s}
 @keyframes wacSeatIn{from{opacity:0}to{opacity:1}}
 .wac-seat.chair .wac-ring{animation:wacGlow 2.8s ease-in-out infinite}
 @keyframes wacGlow{50%{stroke-opacity:.35;stroke-width:2.6}}
@@ -118587,56 +118591,69 @@ function wacView(now){
   try{body=WAC.tab==='vote'?wacVoteHTML(st,now):WAC.tab==='agenda'?wacAgendaHTML(st,now):WAC.tab==='motions'?wacMotionsHTML(st,now):WAC.tab==='records'?wacRecordsHTML(st,now):wacChamberHTML(st,now);}
   catch(e){console.warn('council',e);body='<p class="hint">This part of the Council could not be drawn.</p>';}
   return `<header class="vh"><p class="eyebrow">World Assembly Council</p><h1>The World Assembly Council</h1>
-    <p>Every region’s Delegate holds its region’s seat. ${n===1?'One seat is':n+' of '+REGIONS.length+' seats are'} filled.${me.seat?` You sit for ${esc(wacRegName(me.reg))}${me.chair?', and you chair the Council':''}.`:me.envoy?` You are ${esc(wacRegName(me.reg))}’s Envoy: you speak for the region in statements, matters, replies and the Council chat, and its Delegate votes.`:me.staff?' You are reading as the Edictum team: you have no seat, so no ballot and no vote.':''}${S.isOwner&&!PV?' <button class="linkish" data-act="go" data-v="admin-council">Open it in the admin portal</button>':''}</p></header>
+    <p>Every region’s Delegate holds its region’s seat. ${n===1?'One seat is':n+' of '+wacSeatTotal()+' seats are'} filled.${me.seat?` You sit for ${esc(wacRegName(me.reg))}${me.chair?', and you chair the Council':''}.`:me.envoy?` You are ${esc(wacRegName(me.reg))}’s Envoy: you speak for the region in statements, matters, replies and the Council chat, and its Delegate votes.`:me.staff?' You are reading as the Edictum team: you have no seat, so no ballot and no vote.':''}${S.isOwner&&!PV?' <button class="linkish" data-act="go" data-v="admin-council">Open it in the admin portal</button>':''}</p></header>
     ${WAC.err?`<p class="err" role="alert">${esc(WAC.err)}</p>`:''}
     <div class="wac" id="wac"><div class="gv-tabs" role="tablist" aria-label="World Assembly Council">${tabs}</div><div class="wac-pane" role="tabpanel" aria-labelledby="wac-tab-${WAC.tab}">${body}</div></div>`;
 }
 /* ── the chamber, drawn as a hall (27 Nov, round two). Every region has a desk facing the rostrum, nine in each of three
    wedges (three rows of three) between two stairs, from the far north on the left to the south on the right (the middle of
    each region's latitudes, R.geo.lat; Terra last). 27 banners hang on the curved back wall, lit when their seat is filled.
+   The hall grew on 3 Dec 2026: a fourth row at the back, four desks to a wedge, and twelve more banners on the wall, kept
+   for regions still to come. They stand bare (no region, no colour, nothing to choose) and take regions past the 27th,
+   left to right, when there are any.
    The rostrum carries the Council's seal and, with a chair, the chair's flag; while the vote is open a ballot box fills on
    it and the seats that have voted are ticked (never what they chose). After a close, "How they voted" draws a line from
    each seat to the region it chose. A seat opens a card (WAC_CH.sel, kept across redraws) and lights its Delegate in the
    list below; a Delegate in the list finds its seat. The seats light up one by one the first time the chamber is drawn. ── */
 const WAC_CH={sel:'',pin:false,mode:'seats',seen:false};
-const WAC_ROWS=[66,88,110],WAC_WEDGES=[[8,58],[65,115],[122,172]];
+const WAC_ROWS=[66,88,110],WAC_BACK=132,WAC_WEDGES=[[8,58],[65,115],[122,172]];
+/* the back row's four desks to a wedge, and on the wall the banners over them: 13 to a wedge, the 2nd, 5th, 9th and 12th
+   kept for the regions to come, so the region's banners still hang over their own column of desks */
+const WAC_BACK_N=4,WAC_BAN_N=13,WAC_BAN_FUT=[1,4,8,11];
 function wacLat(R){const L=R&&R.geo&&Array.isArray(R.geo.lat)?R.geo.lat:null;return L?(+L[0]+ +L[1])/2:R&&R.id==='terra'?-99:45;}
 function wacOrder(){return REGIONS.slice().sort((a,b)=>wacLat(b)-wacLat(a)||a.name.localeCompare(b.name));}
 function wacPt(r,d){const a=d*Math.PI/180;return [+(r*Math.cos(a)).toFixed(2),+(-r*Math.sin(a)).toFixed(2)];}
-/* the 27 desks, left to right, front row first within a column */
+/* the 39 desks: the 27 of the first three rows, left to right, front row first within a column; then the back row's 12,
+   left to right */
 function wacSeatXY(){
   const out=[];for(const [a0,a1] of WAC_WEDGES)for(let i=0;i<3;i++){const deg=a0+(i+.5)*(a1-a0)/3;for(const r of WAC_ROWS)out.push({deg,r});}
   out.sort((p,q)=>q.deg-p.deg||p.r-q.r);
-  return out.map(p=>{const [x,y]=wacPt(p.r,p.deg);return {x,y,rot:+(90-p.deg).toFixed(2),deg:p.deg,r:p.r};});
+  const back=[];for(const [a0,a1] of WAC_WEDGES)for(let i=0;i<WAC_BACK_N;i++)back.push({deg:a0+(i+.5)*(a1-a0)/WAC_BACK_N,r:WAC_BACK});
+  back.sort((p,q)=>q.deg-p.deg);
+  return out.concat(back).map(p=>{const [x,y]=wacPt(p.r,p.deg);return {x,y,rot:+(90-p.deg).toFixed(2),deg:p.deg,r:p.r};});
 }
 /* an annular sector, angles in degrees anticlockwise from the right */
 function wacArc(r0,r1,d0,d1){const [a,b]=wacPt(r1,d0),[c,d]=wacPt(r1,d1),[e,f]=wacPt(r0,d1),[g,h]=wacPt(r0,d0);
   return `M${a} ${b}A${r1} ${r1} 0 0 0 ${c} ${d}L${e} ${f}A${r0} ${r0} 0 0 1 ${g} ${h}Z`;}
-function wacSeatMap(st){const order=wacOrder(),xy=wacSeatXY(),pos={};order.forEach((R,i)=>{if(xy[i])pos[R.id]=Object.assign({i},xy[i]);});return {order,pos};}
-function wacHall(st,{order,pos}){
+/* every desk in the hall, the bare ones too: what the count of seats is out of */
+function wacSeatTotal(){return Math.max(REGIONS.length,wacSeatXY().length);}
+function wacSeatMap(st){const order=wacOrder(),xy=wacSeatXY(),pos={};order.forEach((R,i)=>{if(xy[i])pos[R.id]=Object.assign({i},xy[i]);});return {order,pos,fut:xy.slice(order.length)};}
+function wacHall(st,{order,pos,fut}){
   const by=Object.fromEntries((st.seats||[]).map(x=>[x.reg,x])),me=st.me||{},chReg=st.ch&&by[st.ch.reg]?st.ch.reg:'',C=chReg?by[chReg]:null;
   const V=st.vote||{},who=new Set(V.on&&Array.isArray(V.who)?V.who:[]),n=(st.seats||[]).length,mode=WAC_CH.mode==='last'&&wacLast(st)?'last':'seats';
   const H=mode==='last'?wacLast(st):null;
   /* the hall: the glow of the dome, the curved back wall, its pilasters and lanterns, the cornice */
-  let g=`<defs><radialGradient id="wacg-dome" cx="0" cy="-70" r="170" gradientUnits="userSpaceOnUse"><stop offset="0" style="stop-color:var(--wac-glow);stop-opacity:.5"/><stop offset=".65" style="stop-color:var(--wac-glow);stop-opacity:.08"/><stop offset="1" style="stop-color:var(--wac-glow);stop-opacity:0"/></radialGradient>
-    <linearGradient id="wacg-wall" x1="0" y1="-164" x2="0" y2="-118" gradientUnits="userSpaceOnUse"><stop offset="0" style="stop-color:var(--wac-wall-2)"/><stop offset="1" style="stop-color:var(--wac-wall)"/></linearGradient>
+  let g=`<defs><radialGradient id="wacg-dome" cx="0" cy="-80" r="195" gradientUnits="userSpaceOnUse"><stop offset="0" style="stop-color:var(--wac-glow);stop-opacity:.5"/><stop offset=".65" style="stop-color:var(--wac-glow);stop-opacity:.08"/><stop offset="1" style="stop-color:var(--wac-glow);stop-opacity:0"/></radialGradient>
+    <linearGradient id="wacg-wall" x1="0" y1="-186" x2="0" y2="-140" gradientUnits="userSpaceOnUse"><stop offset="0" style="stop-color:var(--wac-wall-2)"/><stop offset="1" style="stop-color:var(--wac-wall)"/></linearGradient>
     <radialGradient id="wacg-lamp"><stop offset="0" style="stop-color:#ffd98a;stop-opacity:.95"/><stop offset=".35" style="stop-color:#ffb94a;stop-opacity:.45"/><stop offset="1" style="stop-color:#ffb94a;stop-opacity:0"/></radialGradient></defs>
-    <rect class="wac-h-bg" x="-160" y="-168" width="320" height="214"/><rect x="-160" y="-168" width="320" height="214" fill="url(#wacg-dome)"/>
-    <path class="wac-h-wall" d="${wacArc(122,162,0,180)}" fill="url(#wacg-wall)"/>`;
-  for(const d of [2,61.5,118.5,178]){const [x,y]=wacPt(142,d),[lx,ly]=wacPt(155,d);
+    <rect class="wac-h-bg" x="-182" y="-190" width="364" height="236"/><rect x="-182" y="-190" width="364" height="236" fill="url(#wacg-dome)"/>
+    <path class="wac-h-wall" d="${wacArc(144,184,0,180)}" fill="url(#wacg-wall)"/>`;
+  for(const d of [2,61.5,118.5,178]){const [x,y]=wacPt(164,d),[lx,ly]=wacPt(177,d);
     g+=`<g transform="translate(${x} ${y}) rotate(${(90-d).toFixed(2)})"><rect class="wac-h-col" x="-3.6" y="-20" width="7.2" height="40" rx="1"/><rect class="wac-h-cap" x="-5.4" y="-21.5" width="10.8" height="3.4" rx=".8"/><rect class="wac-h-cap" x="-5.4" y="17.6" width="10.8" height="3" rx=".8"/></g>
       <circle class="wac-h-lamp" cx="${lx}" cy="${ly}" r="9" fill="url(#wacg-lamp)"/>`;}
-  g+=`<path class="wac-h-corn" d="M${wacPt(161,0).join(' ')}A161 161 0 0 0 ${wacPt(161,180).join(' ')}" fill="none"/>`;
-  /* the banners, in the seats' order, lit when the seat is filled */
-  const ban=[];for(const [a0,a1] of WAC_WEDGES)for(let i=0;i<9;i++)ban.push(a0+(i+.5)*(a1-a0)/9);ban.sort((a,b)=>b-a);
-  order.forEach((R,i)=>{const d=ban[i];if(d==null)return;const [x,y]=wacPt(140,d),on=!!by[R.id];
-    g+=`<g class="wac-ban${on?' on':''}" style="--rc:${wacCol(R.id)}" transform="translate(${x} ${y}) rotate(${(90-d).toFixed(2)})"><line x1="-5" y1="-11" x2="5" y2="-11" class="wac-ban-rod"/><path d="M-3.9 -10.6H3.9V7L0 4.2-3.9 7Z"/>${on?'<path class="wac-ban-hi" d="M-3.9 -10.6H-2.7V6.1L-3.9 7Z"/>':''}<title>${esc(R.name)}</title></g>`;});
+  g+=`<path class="wac-h-corn" d="M${wacPt(183,0).join(' ')}A183 183 0 0 0 ${wacPt(183,180).join(' ')}" fill="none"/>`;
+  /* the banners, in the seats' order, lit when the seat is filled; the bare ones wait for the regions to come */
+  const ban=[],banFut=[];for(const [a0,a1] of WAC_WEDGES)for(let i=0;i<WAC_BAN_N;i++)(WAC_BAN_FUT.includes(i)?banFut:ban).push(a0+(i+.5)*(a1-a0)/WAC_BAN_N);
+  ban.sort((a,b)=>b-a);banFut.sort((a,b)=>b-a);const banAll=ban.concat(banFut);
+  const banG=(d,cls,rc,tl)=>{const [x,y]=wacPt(162,d);return `<g class="wac-ban${cls}"${rc?` style="--rc:${rc}"`:''} transform="translate(${x} ${y}) rotate(${(90-d).toFixed(2)})"><line x1="-4.6" y1="-10.4" x2="4.6" y2="-10.4" class="wac-ban-rod"/><path d="M-3.5 -10H3.5V6.6L0 4-3.5 6.6Z"/>${cls===' on'?'<path class="wac-ban-hi" d="M-3.5 -10H-2.4V5.8L-3.5 6.6Z"/>':''}<title>${esc(tl)}</title></g>`;};
+  order.forEach((R,i)=>{const d=banAll[i];if(d!=null)g+=banG(d,by[R.id]?' on':'',wacCol(R.id),R.name);});
+  banAll.slice(order.length).forEach(d=>{g+=banG(d,' fut','','A banner for a region still to come');});
   /* the floor: the pit, three tiers, two stairs, the carpet to the door */
   g+=`<path class="wac-h-pit" d="${wacArc(0.01,54,0,180)}"/>`;
-  WAC_ROWS.forEach((r,k)=>{g+=`<path class="wac-h-tier t${k}" d="${wacArc(r-12,r+11,0,180)}"/>`;});
-  for(const [d0,d1] of [[58,65],[115,122]]){g+=`<path class="wac-h-stair" d="${wacArc(54,121,d0,d1)}"/>`;
-    for(let r=58;r<121;r+=5.6){const [a,b]=wacPt(r,d0+.4),[c,d]=wacPt(r,d1-.4);g+=`<line class="wac-h-step" x1="${a}" y1="${b}" x2="${c}" y2="${d}"/>`;}}
-  g+=`<rect class="wac-h-front" x="-160" y="0" width="320" height="46"/><rect class="wac-h-ledge" x="-122" y="-.8" width="244" height="2.4" rx=".6"/><rect class="wac-h-carpet" x="-8" y="8" width="16" height="40"/><line class="wac-h-trim" x1="-6.6" y1="8" x2="-6.6" y2="48"/><line class="wac-h-trim" x1="6.6" y1="8" x2="6.6" y2="48"/>`;
+  WAC_ROWS.concat(WAC_BACK).forEach((r,k)=>{g+=`<path class="wac-h-tier t${k}" d="${wacArc(r-12,r+11,0,180)}"/>`;});
+  for(const [d0,d1] of [[58,65],[115,122]]){g+=`<path class="wac-h-stair" d="${wacArc(54,143,d0,d1)}"/>`;
+    for(let r=58;r<143;r+=5.6){const [a,b]=wacPt(r,d0+.4),[c,d]=wacPt(r,d1-.4);g+=`<line class="wac-h-step" x1="${a}" y1="${b}" x2="${c}" y2="${d}"/>`;}}
+  g+=`<rect class="wac-h-front" x="-182" y="0" width="364" height="46"/><rect class="wac-h-ledge" x="-144" y="-.8" width="288" height="2.4" rx=".6"/><rect class="wac-h-carpet" x="-8" y="8" width="16" height="40"/><line class="wac-h-trim" x1="-6.6" y1="8" x2="-6.6" y2="48"/><line class="wac-h-trim" x1="6.6" y1="8" x2="6.6" y2="48"/>`;
   /* the seats */
   g+='<g class="wac-seats">'+order.map(R=>{const p=pos[R.id];if(!p)return '';const s=by[R.id],chair=R.id===chReg,mine=me.reg===R.id,voted=who.has(R.id);
     const lab=`${R.name}: ${s?`${s.nm}${chair?', Chair of the Council':''}${mine?', your seat':''}${voted?', has voted':''}`:'no Delegate, the seat is empty'}`;
@@ -118644,6 +118661,8 @@ function wacHall(st,{order,pos}){
       <g transform="rotate(${p.rot})">${chair?'<rect class="wac-ring" x="-9.8" y="-11" width="19.6" height="16.6" rx="3.2"/>':''}${mine?'<rect class="wac-youring" x="-9" y="-10.2" width="18" height="15" rx="2.8"/>':''}
         <rect class="wac-chairbk" x="-4.6" y="-8.6" width="9.2" height="4.4" rx="2.1"/><rect class="wac-desk" x="-7" y="-4.2" width="14" height="7.8" rx="1.6"/><rect class="wac-plate" x="-4.4" y="1" width="8.8" height="1.7" rx=".6"/>
       </g>${voted?(()=>{const a=p.rot*Math.PI/180,c=Math.cos(a),n=Math.sin(a);return `<g class="wac-tick" transform="translate(${(6.4*c+4.6*n).toFixed(2)} ${(6.4*n-4.6*c).toFixed(2)})"><circle r="2.9"/><path d="M-1.4 0l1 1.1 1.9-2.1"/></g>`;})():''}</g>`;}).join('')+'</g>';
+  /* the desks kept for the regions to come: no region, no card, nothing to choose */
+  if(fut&&fut.length)g+='<g class="wac-futs" aria-hidden="true">'+fut.map(p=>`<g class="wac-fut" transform="translate(${p.x} ${p.y}) rotate(${p.rot})"><title>A seat for a region still to come</title><rect class="wac-chairbk" x="-4.6" y="-8.6" width="9.2" height="4.4" rx="2.1"/><rect class="wac-desk" x="-7" y="-4.2" width="14" height="7.8" rx="1.6"/></g>`).join('')+'</g>';
   /* your seat: a tag just behind it, in the gap before the next row */
   const mp=me.reg&&pos[me.reg];
   if(mp){const [x,y]=wacPt(mp.r+13.5,mp.deg);g+=`<g class="wac-youtag" transform="translate(${x} ${y})" aria-hidden="true"><rect x="-7.4" y="-3.1" width="14.8" height="6.2" rx="3.1"/><text y="1.6" text-anchor="middle">YOU</text></g>`;}
@@ -118663,7 +118682,7 @@ function wacHall(st,{order,pos}){
   if(V.on&&n&&!H){const k=Math.min(n,who.size||V.cast||0),h=8*k/n;
     g+=`<g class="wac-h-box" transform="translate(23 -6)"><title>${k} of ${n} seats have voted</title><rect class="wac-h-boxb" x="-6" y="-7" width="12" height="10" rx="1"/><rect class="wac-h-boxfill" x="-5" y="${(2-h).toFixed(2)}" width="10" height="${h.toFixed(2)}"/><rect class="wac-h-slot" x="-3.6" y="-7.6" width="7.2" height="1.2" rx=".5"/><text x="0" y="9.6" text-anchor="middle">${k}/${n}</text></g>`;}
   /* the count of seats, over the rostrum */
-  if(!H)g+=`<text class="wac-h-num" x="0" y="-45" text-anchor="middle">${n}<tspan class="wac-h-of" dx="1.5">/ ${REGIONS.length}</tspan></text><text class="wac-h-lbl" x="0" y="-38.5" text-anchor="middle">SEATS FILLED</text>`;
+  if(!H)g+=`<text class="wac-h-num" x="0" y="-45" text-anchor="middle">${n}<tspan class="wac-h-of" dx="1.5">/ ${wacSeatTotal()}</tspan></text><text class="wac-h-lbl" x="0" y="-38.5" text-anchor="middle">SEATS FILLED</text>`;
   return g;
 }
 /* the Council's seal: a globe in a gold ring */
@@ -118675,11 +118694,11 @@ function wacHemi(st){
   const V=st.vote||{},L=wacLast(st),mode=WAC_CH.mode==='last'&&L?'last':'seats';if(mode!=='last')WAC_CH.mode='seats';
   const seg=L?`<div class="seg wac-chmode" role="group" aria-label="What the chamber shows"><button type="button" class="${mode==='seats'?'on':''}" data-act="wac-chmode" data-v="seats" aria-pressed="${mode==='seats'}">The seats</button><button type="button" class="${mode==='last'?'on':''}" data-act="wac-chmode" data-v="last" aria-pressed="${mode==='last'}">How they voted in ${esc(wacMonthName(L.m))}</button></div>`:'';
   const C=chReg?by[chReg]:null,n=(st.seats||[]).length;
-  const label=`The Council chamber: ${n} of ${REGIONS.length} seats filled${C?`, ${C.nm} of ${wacRegName(chReg)} in the chair`:', the chair empty'}${V.on?`, ${(V.who||[]).length||V.cast||0} seats have voted`:''}. Seats run from the far north on the left to the south on the right.`;
+  const nf=M.fut.length,label=`The Council chamber: ${n} of ${wacSeatTotal()} seats filled${C?`, ${C.nm} of ${wacRegName(chReg)} in the chair`:', the chair empty'}${V.on?`, ${(V.who||[]).length||V.cast||0} seats have voted`:''}. Seats run from the far north on the left to the south on the right.${nf?` ${nf===1?'One seat':nf+' seats'} in the back row ${nf===1?'is':'are'} kept for regions still to come.`:''}`;
   const mini=(cls,extra)=>`<svg viewBox="-9 -10 18 16" width="20" height="17" aria-hidden="true"><g class="wac-seat ${cls}" style="--rc:#7a8aa0">${extra||''}<rect class="wac-chairbk" x="-4.6" y="-8.6" width="9.2" height="4.4" rx="2.1"/><rect class="wac-desk" x="-7" y="-4.2" width="14" height="7.8" rx="1.6"/><rect class="wac-plate" x="-4.4" y="1" width="8.8" height="1.7" rx=".6"/></g></svg>`;
-  const legend=`<ul class="wac-legend"><li>${mini('')}A Delegate in the seat</li><li>${mini('empty')}No Delegate</li>${C?`<li>${mini('chair','<rect class="wac-ring" x="-8.6" y="-9.6" width="17.2" height="14.8" rx="3"/>')}The chair</li>`:''}${(st.me||{}).seat?`<li>${mini('mine','<rect class="wac-youring" x="-8.4" y="-9.4" width="16.8" height="14.4" rx="2.8"/>')}Your seat</li>`:''}${V.on?`<li><svg viewBox="-4 -4 8 8" width="14" height="14" aria-hidden="true"><g class="wac-tick"><circle r="3.4"/><path d="M-1.5 0l1 1.1 1.9-2.1"/></g></svg>Has voted (the choice stays secret)</li>`:''}${mode==='last'?'<li><svg viewBox="0 0 20 8" width="22" height="9" aria-hidden="true"><path d="M1 6Q10 0 17 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>A ballot, to the region it chose</li>':''}</ul>`;
+  const legend=`<ul class="wac-legend"><li>${mini('')}A Delegate in the seat</li><li>${mini('empty')}No Delegate</li>${C?`<li>${mini('chair','<rect class="wac-ring" x="-8.6" y="-9.6" width="17.2" height="14.8" rx="3"/>')}The chair</li>`:''}${(st.me||{}).seat?`<li>${mini('mine','<rect class="wac-youring" x="-8.4" y="-9.4" width="16.8" height="14.4" rx="2.8"/>')}Your seat</li>`:''}${V.on?`<li><svg viewBox="-4 -4 8 8" width="14" height="14" aria-hidden="true"><g class="wac-tick"><circle r="3.4"/><path d="M-1.5 0l1 1.1 1.9-2.1"/></g></svg>Has voted (the choice stays secret)</li>`:''}${mode==='last'?'<li><svg viewBox="0 0 20 8" width="22" height="9" aria-hidden="true"><path d="M1 6Q10 0 17 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>A ballot, to the region it chose</li>':''}${nf?'<li><svg viewBox="-9 -10 18 16" width="20" height="17" aria-hidden="true"><g class="wac-fut"><rect class="wac-chairbk" x="-4.6" y="-8.6" width="9.2" height="4.4" rx="2.1"/><rect class="wac-desk" x="-7" y="-4.2" width="14" height="7.8" rx="1.6"/></g></svg>Kept for a region still to come</li>':''}</ul>`;
   if(WAC_CH.sel)setTimeout(()=>wacChShow(WAC_CH.sel,WAC_CH.pin),0);
-  return `<div class="wac-hemi-wrap">${seg}<figure class="wac-hemi${anim?' anim':''}${mode==='last'?' last':''}" id="wac-hemi"><svg viewBox="-160 -168 320 214" role="group" aria-label="${esc(label)}">${wacHall(st,M)}</svg>
+  return `<div class="wac-hemi-wrap">${seg}<figure class="wac-hemi${anim?' anim':''}${mode==='last'?' last':''}" id="wac-hemi"><svg viewBox="-182 -190 364 236" role="group" aria-label="${esc(label)}">${wacHall(st,M)}</svg>
     <div class="wac-seatcard" id="wac-seatcard" hidden></div></figure>${legend}<p class="hint wac-hemi-note">Seats run from the far north of the world on the left to the south on the right. Choose a seat to see who holds it.</p></div>`;
 }
 /* the card of one seat, over the chamber, and its Delegate lit in the list below */
