@@ -270,6 +270,19 @@ service cloud.firestore {
     match /adminCfg/{id} { allow read, write: if false; }
     match /alertState/{id} { allow read, write: if false; }
     match /feedLog/{hour} { allow read, write: if false; }
+    /* The Frontier Orchestrator (functions/efo.js, docs/frontier-orchestrator.md). All four are written by the server
+       alone and read only through the admin console (op 'efo'), so none of them is a boundary a client can push on:
+         efo/state        the orchestrator's whole memory, one document; efo/salt the grouping salt; efo/act~… the
+                          markers that keep a region from being opened twice
+         efoLog/<id>      the decision log
+         foundings/<id>   the founding ledger, one document a founding, written inside the founding transaction
+         regionCount/<reg> the committed count and the permits not yet seen written, which the founding transaction
+                          checks a region's room against. The client's own copy of a region's room is the public
+                          home/live figure, which is for display; this one is the limit, and no client may touch it. */
+    match /efo/{doc} { allow read, write: if false; }
+    match /efoLog/{id} { allow read, write: if false; }
+    match /foundings/{id} { allow read, write: if false; }
+    match /regionCount/{reg} { allow read, write: if false; }
     // Discord sign-in (functions/discord.js): the application's secret, and which account holds each Discord account
     match /authConfig/{id} { allow read, write: if false; }
     match /discordLinks/{id} { allow read, write: if false; }

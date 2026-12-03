@@ -9,6 +9,7 @@ import { gather, summarize, nationRow, saveEngage, loadEngage } from './stats.js
 import { nationDetail } from './stats-acts.js';
 import { feed, SPANS, GROUP } from './feed.js';
 import { alertConfig, ALERT_DEFAULTS } from './alerts.js';
+import { efoAdmin } from './efo.js';
 import { setComp, setGrant, packState, founderDays } from './shop.js';
 import { cbDelete, rmbForget, cbForget } from './board.js';
 import { rcForget, rcShared } from './regionchat.js';
@@ -37,6 +38,7 @@ import DATA from './civic-data.json' with { type: 'json' };
 /* every region, from the same list the save permit checks (civic-data.json): a list of its own here missed Terra */
 const REGIONS = new Set(DATA.regions.map(r => r.id));
 export const MAINTENANCE = 'Current region is disabled and undergoing maintainance, check back soon.';
+export const EFO_OPS = ['efo', 'efoCfg', 'efoAct', 'efoSim'];
 const text = (v, max = 128) => typeof v === 'string' ? v.trim().slice(0, max) : '';
 const id = v => { const s = text(v); if (!s || s.includes('/')) throw new HttpsError('invalid-argument', 'A valid record ID is required.'); return s; };
 const ms = v => v?.toMillis?.() || 0;
@@ -861,6 +863,8 @@ export const adminConsole = onCall({ region: 'europe-west1', maxInstances: 5, me
   if (d.op === 'mailIn') return mailInAdmin(db, actor, d);
   if (d.op === 'mailAtt') return mailAttachments(db, d);
   if (d.op === 'alerts') return alertsOp(db, actor, d);
+  // the Frontier Orchestrator (functions/efo.js): the dashboard, its settings, a manual action and the simulator
+  if (EFO_OPS.includes(d.op)) return efoAdmin(db, actor, d);
   // Recently dissolved, and putting one back (functions/gone.js)
   if (d.op === 'gone') return goneList(db);
   if (d.op === 'restore') { const r = await goneRestore(db, actor, d); directoryAt = 0; return r; }

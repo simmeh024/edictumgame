@@ -19,7 +19,7 @@ import { alliance, isAllianceOp, syncNPCTable } from './alliances.js';
 import { treaty, isTreatyOp } from './treaties.js';
 import { border, isBorderOp } from './borders.js';
 import { flagOp, isFlagOp } from './flagcomp.js';
-import { pace, ipRule } from './pace.js';
+import { pace, ipRule, ipOf } from './pace.js';
 import { regionOnline } from './presence.js';
 import { regionChat, isRegionChatOp } from './regionchat.js';
 import { ambassador, isAmbOp } from './ambassador.js';
@@ -32,6 +32,7 @@ import { colloquium, isColloquiumOp } from './colloquium.js';
 import { xmSettle, xmNowMs } from './xmas-rules.js';
 import { rsSettle } from './research-rules.js';
 import { bqSettle, bqCapAt, bqWaitingCount, BQ_BASE } from './build-rules.js';
+import { efoCfg, efoRoom, efoFound, efoRefuseFull, efoSalt } from './efo.js';
 
 const regions = new Set(DATA.regions.map(r => r.id));
 const statKeys = Object.keys(DATA.regions[0].npcs[0].s);
@@ -113,10 +114,14 @@ async function saveInput(db, who, d) {
 
 /* the permit for a save the game writes itself, under firestore.rules (permitted): a build from before the server's
    own save (serverSave), or a page the server sent back to it (save_v1) */
-async function permit(db, who, d) {
+async function permit(db, who, d, ctx = {}) {
   const { p, n } = await saveInput(db, who, d);
   return db.runTransaction(async tx => {
-    const { e, result, sk, xmKept, rsKept, bqKept, founded, pvp } = await settleSave(tx, db, who, d, p, n);
+    const { e, result, sk, xmKept, rsKept, bqKept, founded, pvp, room } = await settleSave(tx, db, who, d, p, n);
+    /* a permit for a new nation is a reservation (functions/efo.js): the region's room is held until the nation is
+       seen written, so an abandoned permit leaves the region briefly pessimistic and never briefly overfull. The next
+       evaluation's recount clears it. */
+    if (room) efoFound(tx, db, room, { reg: p.reg, reserve: true, now: Date.now() });
     const ref = db.collection('nationPermits/' + who.uid + '/requests').doc();
     /* the text deflated as well (z): a client that asks (zip) saves that instead of j, and the rules compare it with
        this permit's z; a build from before saves j as it always did */
@@ -141,6 +146,18 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
   if ((e.saved.get('rev') || 0) !== follows) refuse('save_conflict', 'Another device saved this nation.');
   const control = await read('regionStatus/' + p.reg);
   if (regionClosed(control, p.reg) && !who.admin) refuse('region_disabled', regionMessage(control));
+  /* The room the region has (functions/efo.js, the Frontier Orchestrator). Read only when the record is new, so an
+     ordinary save reads nothing more than it did; read here, inside this transaction, so the check and the count that
+     follows it are one atomic step with the create and two players racing for the last place cannot both have it.
+     `enforce` off counts foundings and refuses nothing, which is how this ships. */
+  let room = null;
+  if (!e.saved.exists) {
+    const cfg = await efoCfg(db);
+    if (cfg.monitor || cfg.enforce) {
+      room = { ...(await efoRoom(tx, db, p.reg, cfg, read)), cfg };
+      if (cfg.enforce && room.full && !who.admin) efoRefuseFull(p.reg, room.cap);
+    }
+  }
   const actor = await read('assemblyRegions/' + p.reg + '/actors/' + who.uid);
   const before = e.n;
   // Validate changes, not the continued presence of old data. Guests can leave existing alliances.
@@ -208,7 +225,7 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
     if (m && !m.i && isId(m.w) && m.w !== who.uid && !npcIds.has(m.w) && !/^(npc|office)-/.test(m.w) && typeof m.x === 'string' && m.x.trim() && Number.isSafeInteger(m.t) && m.t > 0)
       tx.set(db.doc('letters/' + who.uid + '~' + m.w + '~' + m.t), { by: who.uid, to: m.w, x: m.x.slice(0, 500), t: m.t, ts: FieldValue.serverTimestamp(), exp: Timestamp.fromMillis(now + 365 * DAY) });
   const result = { j: JSON.stringify(n), reg: p.reg, name: p.name, pop, army: p.army, cl: p.cl, updatedAt: p.updatedAt, rev: follows + 1 };
-  return { e, extra, before, result, sk: raceKeys(n, before), xmKept, rsKept, bqKept, founded, pvp, most, now };
+  return { e, extra, before, result, sk: raceKeys(n, before), xmKept, rsKept, bqKept, founded, pvp, most, now, room };
 }
 
 /* ── the save in one trip (src/shim.js, saveNation) ──
@@ -275,7 +292,7 @@ async function exileSync(db, d) {
   if ([d.id, d.to, d.d].includes(EXILE_ID) || (typeof d.record?.j === 'string' && d.record.j.includes(EXILE_ID))) { const n = await refreshExileNPC(db); if (n) { syncNPCTable(); npcIds.add(EXILE_ID); } }
 }
 /* whoP: the account (identity), looked up while the documents are read */
-export async function serverSave(db, whoP, uid, d) {
+export async function serverSave(db, whoP, uid, d, ctx = {}) {
   if (process.env.EDICTUM_SERVER_SAVE === 'off') refuse('save_v1', 'This save goes through the game’s own transaction.');
   if (isPlain(d.record) && d.record.j === undefined && d.record.jz !== undefined) {
     const j = unzipText(d.record.jz, 700000);
@@ -292,6 +309,8 @@ export async function serverSave(db, whoP, uid, d) {
   const sid = typeof d.sid === 'string' && /^[\w-]{8,40}$/.test(d.sid) ? 'sv-' + d.sid : '';
   const refs = { n: db.doc('nations/' + uid), x: db.doc('nationx/' + uid), o: db.doc('nationp/' + uid), s: db.doc('space/' + uid), sum: db.doc('summaries/' + uid) };
   const paths = saveReads(uid, p.reg);
+  /* the salt the founding ledger groups by (functions/efo.js): read once an instance, and only for a founding */
+  const salt = d.rev === 0 ? await efoSalt(db).catch(() => '') : '';
   return db.runTransaction(async tx => {
     const [got, who] = await Promise.all([tx.getAll(...paths.map(path => db.doc(path))), whoP]);
     const early = new Map(paths.map((path, i) => [path, got[i]]));
@@ -331,6 +350,9 @@ export async function serverSave(db, whoP, uid, d) {
     tx.set(refs.sum, sum);
     /* the races this save carries first (src/shim.js raceKeys), stamped with the server's time: only those the record
        did not carry before (sk) */
+    /* the founding counted and filed (functions/efo.js): the region's count up, and one ledger document whose time is
+       the database's own. Nothing a player sends reaches either, and no address or account is stored in it. */
+    if (s.room) efoFound(tx, db, s.room, { reg: p.reg, salt, rg: who.registered ? 1 : 0, via: d.from, ip: ctx.ip, ac: uid, now });
     const rk = Array.isArray(d.rk) ? [...new Set(d.rk)].filter(k => typeof k === 'string' && /^[cs][0-9]{1,6}$/.test(k) && s.sk.includes(k)).slice(0, 200) : [];
     for (const k of rk) tx.set(db.doc('stamps/' + p.reg + '/' + k + '/' + uid), { t: ts });
     if (d.ns !== 1) {
@@ -1161,7 +1183,7 @@ export const civic = onCall({ region: 'europe-west1', maxInstances: 10, cpu: 1, 
   const db = getFirestore(), whoP = identity(uid);
   whoP.catch(() => {});
   await exileSync(db, d);
-  if (d.op === 'save') return serverSave(db, whoP, uid, d);
+  if (d.op === 'save') return serverSave(db, whoP, uid, d, { ip: ipOf(req) });
   const who = await whoP;
   if (d.op === 'chatDelegates') {
     await mayObserve(db, who);
@@ -1171,7 +1193,7 @@ export const civic = onCall({ region: 'europe-west1', maxInstances: 10, cpu: 1, 
       return assemblyEngine(reg, base.records, base.locks, base.haalesh, { dh: meta.get('dh') || [] }).delegate(base.records, now).D?.id || '';
     });
   }
-  if (d.op === 'authorizeSave') return permit(db, who, d);
+  if (d.op === 'authorizeSave') return permit(db, who, d, { ip: ipOf(req) });
   if (d.op === 'carryKey') return noteCarryKey(db, who, d);
   if (d.op === 'newsComment') return newsComment(db, who, d);
   if (d.op === 'newsModerate') return newsModerate(db, who, d);

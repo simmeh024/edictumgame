@@ -88,7 +88,7 @@ export const decided = (dec, now) => Object.values(dec || {}).reduce((s, l) => s
 
 /* the public document. names: uid -> {name, reg} (current summaries); hide: uids never shown; npcName: id -> name.
    counts: {n, a} overall and r: {reg: {n, a, w}} */
-export function liveDoc({ now, counts, regions, foundings, state, names, hide, npcName, def }) {
+export function liveDoc({ now, counts, regions, foundings, state, names, hide, npcName, def, efo }) {
   const nameOf = id => isUid(id) ? (hide.has(id) ? '' : names.get(id)?.name || '') : npcName(id) || '';
   const ev = [];
   for (const f of foundings) if (!hide.has(f.uid) && names.has(f.uid)) ev.push({ k: 'found', t: f.t, uid: f.uid, reg: f.reg });
@@ -104,7 +104,9 @@ export function liveDoc({ now, counts, regions, foundings, state, names, hide, n
     if (e.y) o.y = String(e.y).slice(0, 40);
     return o;
   }).filter(e => e.nm);
-  return { v: HOME_V, at: now, c: { n: counts.n, a: counts.a, e: decided(state.dec, now) }, r: regions, ev: pub, ...(def ? { def } : {}) };
+  /* the Frontier Orchestrator's labels (functions/efo.js): which region it recommends and a word for each, which the
+     founding page shows instead of counting the regions itself. Every visitor already reads this document once. */
+  return { v: HOME_V, at: now, c: { n: counts.n, a: counts.a, e: decided(state.dec, now) }, r: regions, ev: pub, ...(def ? { def } : {}), ...(efo ? { efo } : {}) };
 }
 /* treaties signed in the past week, as events of the one who offered them (y: what was signed) */
 export function treatyEvents(docs, now) {
@@ -119,7 +121,7 @@ export function treatyEvents(docs, now) {
 
 /* One run: reads, works out, writes home/live and the memory. opts: {now, regions: [{id, npcs: [{id, name}]}], dry}.
    Returns a report. */
-export async function runHome(db, { now = Date.now(), regions, dry = false, Timestamp } = {}) {
+export async function runHome(db, { now = Date.now(), regions, dry = false, Timestamp, efo = null } = {}) {
   const sumCol = db.collection('summaries'), stRef = db.doc('homeState/main');
   const st = await stRef.get(), state0 = st.exists ? st.data() : {};
   const sinceTs = num(state0.ts);
@@ -146,6 +148,11 @@ export async function runHome(db, { now = Date.now(), regions, dry = false, Time
     return [R.id, a + h];
   }));
   for (const [id, n] of perReg) if (n > 0) regs[id] = { n, a: 0, w: 0 };
+  /* The orchestrator's run, on the counts this one has just made, so it needs no aggregation of its own. It is given
+     as a function (functions/home-live.js) rather than imported, so this module stays free of it and the front page's
+     figures are written whatever the orchestrator does: a failure there is logged and nothing else. */
+  let efoOut = null;
+  if (efo) { try { efoOut = await efo({ now, counts: Object.fromEntries(perReg), dry }); } catch (err) { console.error('efo run', err && err.message); } }
   for (const d of day.docs) { const r = d.get('reg'); if (regs[r]) regs[r].a++; }
   for (const d of week.docs) { const r = d.get('reg'); if (regs[r]) regs[r].w++; }
   /* the treaties of the past week */
@@ -168,7 +175,8 @@ export async function runHome(db, { now = Date.now(), regions, dry = false, Time
   /* the default region newcomers are shown (Region control in the admin portal: regionStatus/<id> def) */
   const rs = await db.collection('regionStatus').where('def', '==', true).limit(1).get().catch(() => ({ docs: [] }));
   const def = rs.docs[0] ? rs.docs[0].id : '';
-  const live = liveDoc({ now, counts: { n: all, a: day.size }, regions: regs, foundings, state, names, hide, npcName: id => npc.get(id) || '', def });
+  const lab = efoOut && efoOut.labels && Object.keys(efoOut.labels).length ? { frontier: efoOut.frontier || '', lab: efoOut.labels } : null;
+  const live = liveDoc({ now, counts: { n: all, a: day.size }, regions: regs, foundings, state, names, hide, npcName: id => npc.get(id) || '', def, efo: lab });
   const mem = { ts: maxTs, at: now, dec: state.dec, seen: state.seen, ev: state.ev.slice(0, 200) };
   if (!dry) {
     const b = db.batch();
@@ -177,5 +185,5 @@ export async function runHome(db, { now = Date.now(), regions, dry = false, Time
     await b.commit();
   }
   return { at: new Date(now).toISOString(), read: { nations: nat.size, day: day.size, week: week.size, treaties: tr.docs.length }, counters: live.c,
-    regions: Object.keys(regs).length, events: live.ev.length, dry, live: dry ? live : undefined };
+    regions: Object.keys(regs).length, events: live.ev.length, dry, ...(efoOut ? { efo: { mode: efoOut.mode, frontier: efoOut.frontier, warn: efoOut.warn, off: efoOut.off } } : {}), live: dry ? live : undefined };
 }

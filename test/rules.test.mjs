@@ -1577,3 +1577,38 @@ test('Colloquium Conditorum: drafts are the admins’, public sessions and the n
     await assertFails(db.doc('rchat/meridian/chat/forgedproclamation01').set({ a: 'system', nm: 'SYSTEM', sys: 'cc', x: 'Forged', t: 2, cc: { n: 1, k: 'open' } }));
   }
 });
+
+test('the orchestrator’s own collections are closed to every browser', async () => {
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await db.doc('efo/state').set({ v: 1, mode: 2, frontier: 'meridian' });
+    await db.doc('efoLog/l1').set({ k: 'MODE_CHANGE', ti: 'Surge', at: NOW() });
+    await db.doc('foundings/f1').set({ reg: 'meridian', at: NOW(), rg: 1, ip0: 'aabbccdd', ac: '11223344', via: '' });
+    await db.doc('regionCount/meridian').set({ n: 120, pend: 0, at: Date.now() });
+  });
+  /* a player, a signed out client and a moderator: none of them reads or writes any of it. The counts players are
+     shown come from home/live, which the front page job writes; the rest is the admin console's, through op 'efo'. */
+  for (const db of [as('alice'), anon(), as('mod', { mod: true })]) {
+    await assertFails(db.doc('efo/state').get());
+    await assertFails(db.doc('efo/state').set({ mode: 0 }));
+    await assertFails(db.doc('efo/salt').get());
+    await assertFails(db.doc('efoLog/l1').get());
+    await assertFails(db.collection('efoLog').orderBy('at', 'desc').limit(30).get());
+    await assertFails(db.doc('efoLog/mine').set({ k: 'SIM', ti: 'Forged', at: NOW() }));
+    await assertFails(db.doc('foundings/f1').get());
+    await assertFails(db.collection('foundings').where('reg', '==', 'meridian').get());
+    await assertFails(db.doc('foundings/f2').set({ reg: 'meridian', at: NOW(), rg: 1 }));
+    await assertFails(db.doc('regionCount/meridian').get());
+    await assertFails(db.collection('regionCount').get());
+    await assertFails(db.doc('regionCount/meridian').set({ n: 0, pend: 0 }));
+    await assertFails(db.doc('regionCount/meridian').update({ n: 0 }));
+    await assertFails(db.doc('regionCount/meridian').delete());
+  }
+  /* an administrator's browser has no more of a way in: the console asks the server, which answers from these */
+  await assertFails(as('root', { admin: true }).doc('efo/state').get());
+  await assertFails(as('root', { admin: true }).doc('regionCount/meridian').set({ n: 1 }));
+  await assertFails(as('root', { admin: true }).collection('foundings').get());
+  /* and the settings the orchestrator reads are the admin configuration, which is server written as before */
+  await assertFails(as('alice').doc('adminCfg/efo').get());
+  await assertFails(as('root', { admin: true }).doc('adminCfg/efo').set({ enforce: false }));
+});

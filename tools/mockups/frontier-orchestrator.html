@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Frontier Orchestrator</title>
+<style>
+:root{
+  --paper:#e8eeeb; --sheet:#f8fbf9; --sheet-2:#eef3f0; --ink:#12292a; --ink-2:#45605c; --ink-3:#566b67;
+  --rule:#cdd9d4; --rule-2:#b0c2bc; --track:#dbe5e1;
+  --accent:#1d6a5c; --accent-hi:#14544a; --accent-ink:#f3fbf8; --accent-soft:#d3e7df;
+  --stamp:#6a3db3; --stamp-ink:#ffffff; --stamp-soft:#ebe3f7;
+  --up:#1b7843; --down:#b3302a; --online:#22a35a; --down-soft:#f7e3e0;
+  --shadow:0 1px 0 rgba(18,41,42,.04), 0 10px 26px -14px rgba(18,41,42,.28);
+  --f-display:"Bodoni Moda","Bodoni 72","Didot",Georgia,serif;
+  --f-body:"Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --paper:#0c1615; --sheet:#12201f; --sheet-2:#172927; --ink:#e1ebe7; --ink-2:#a0b6b1; --ink-3:#879d95;
+  --rule:#233634; --rule-2:#314b47; --track:#1c2f2c;
+  --accent:#5ec2a9; --accent-hi:#80d7c1; --accent-ink:#06231d; --accent-soft:#17362f;
+  --stamp:#b59cf5; --stamp-ink:#1b1030; --stamp-soft:#261e3b;
+  --up:#63d395; --down:#ff8577; --online:#3fcf7a; --down-soft:#3b201d;
+  --shadow:0 1px 0 rgba(0,0,0,.25), 0 12px 30px -14px rgba(0,0,0,.7);
+  color-scheme:dark;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.6 var(--f-body);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:34px 16px 90px}
+.eyebrow{font-family:var(--f-mono);font-weight:500;text-transform:uppercase;letter-spacing:.13em;color:var(--ink-3);font-size:11.5px;margin:0}
+.display{font-family:var(--f-display);font-weight:650;font-size:clamp(40px,6.4vw,64px);line-height:.96;letter-spacing:-.018em;margin:8px 0 16px}
+.lede{font-size:17px;line-height:1.6;color:var(--ink-2);max-width:62ch;margin:0 0 6px}
+.h2{font-family:var(--f-display);font-weight:600;font-size:28px;line-height:1.12;margin:34px 0 10px}
+.h3{font-family:var(--f-display);font-weight:600;font-size:20px;line-height:1.2;margin:22px 0 8px}
+.hint{font-size:13px;color:var(--ink-3);margin:0 0 12px}
+.num{font-variant-numeric:tabular-nums}
+.linkish{background:none;border:0;padding:0;font:inherit;color:var(--accent);text-decoration:underline;cursor:pointer}
+.chip{display:inline-block;font:500 10.5px/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;padding:4px 7px;border:1px solid var(--rule-2);border-radius:3px;color:var(--ink-2);white-space:nowrap;vertical-align:middle}
+.chip.ok{border-color:var(--accent);color:var(--accent)}
+.chip.hi{border-color:var(--stamp);color:var(--stamp);background:var(--stamp-soft)}
+.chip.warn{border-color:var(--down);color:var(--down);background:var(--down-soft)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:14px;line-height:1.2;padding:11px 16px;border-radius:3px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--rule-2)}
+.btn.danger{background:transparent;color:var(--down);border-color:var(--down)}
+.btn.sm{padding:5px 10px;font-size:13px}
+.input{width:100%;min-width:0;font-size:15px;padding:9px 11px;border:1px solid var(--rule-2);border-radius:3px;background:var(--sheet);color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.adm-kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px;margin:18px 0 8px}
+.adm-kpi{padding:14px 16px;border:1px solid var(--rule-2);border-radius:4px;background:var(--sheet)}
+.adm-kpi b{display:block;font:600 28px/1.1 var(--f-display);color:var(--ink);font-variant-numeric:tabular-nums}
+.adm-kpi b.sm{font-size:20px}
+.adm-kpi b.mode{color:var(--stamp)}
+.adm-kpi span{display:block;margin-top:4px;font-size:13px;line-height:1.35;color:var(--ink-2)}
+.tbl-wrap{overflow-x:auto;background:var(--sheet);border:1px solid var(--rule);border-radius:4px}
+.tbl{width:100%;min-width:980px;border-collapse:collapse}
+.tbl th{font:500 11px/1.2 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);text-align:left;padding:12px 12px;border-bottom:1px solid var(--rule)}
+.tbl td{padding:9px 12px;border-top:1px solid var(--rule);vertical-align:middle;font-size:14px}
+.tbl th.n,.tbl td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl tr.front td{background:var(--accent-soft)}
+.tbl tr.fullrow td{background:var(--down-soft)}
+.adm-bar{width:96px;height:6px;border-radius:3px;background:var(--track);overflow:hidden}
+.adm-bar i{display:block;height:100%;background:var(--accent)}
+.adm-bar.hi i{background:var(--stamp)}
+.adm-bar.full i{background:var(--down)}
+.panel{background:var(--sheet);border:1px solid var(--rule);border-radius:4px;padding:18px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px}
+.sw{display:flex;align-items:flex-start;gap:11px;padding:11px 0;border-top:1px solid var(--rule)}
+.sw:first-child{border-top:0}
+.sw input{margin:4px 0 0;width:18px;height:18px;accent-color:var(--accent);flex:0 0 auto}
+.sw b{display:block;font-weight:600;font-size:14.5px}
+.sw span{display:block;font-size:12.5px;color:var(--ink-3);line-height:1.45}
+.cfg{display:grid;grid-template-columns:1fr 92px;gap:8px 12px;align-items:center;font-size:14px}
+.cfg label{color:var(--ink-2)}
+.log{font-family:var(--f-mono);font-size:12.5px;line-height:1.55;background:var(--sheet);border:1px solid var(--rule);border-radius:4px;padding:16px;overflow-x:auto}
+.log div{padding:5px 0;border-top:1px solid var(--rule)}
+.log div:first-child{border-top:0}
+.log b{color:var(--ink);letter-spacing:.06em}
+.log i{color:var(--ink-3);font-style:normal}
+.log .t{color:var(--ink-3)}
+.k-MODE_CHANGED b{color:var(--stamp)}
+.k-CAPACITY_WARNING b{color:var(--down)}
+.k-REGION_ACTIVATED b,.k-REGION_PREPARATION_STARTED b{color:var(--accent)}
+.why{font-family:var(--f-mono);font-size:12.5px;line-height:1.7;white-space:pre;color:var(--ink-2);margin:0}
+.warnbox{border:1px solid var(--down);background:var(--down-soft);border-radius:4px;padding:14px 16px;margin:18px 0}
+.warnbox b{display:block;font-weight:600;color:var(--down)}
+.wins{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;margin:14px 0}
+.win{border:1px solid var(--rule-2);border-radius:4px;background:var(--sheet);padding:12px 14px;text-align:center}
+.win b{display:block;font:600 26px/1.05 var(--f-display);font-variant-numeric:tabular-nums}
+.win span{display:block;font:500 10.5px/1.3 var(--f-mono);letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3);margin-top:5px}
+.note{font-size:12.5px;color:var(--ink-3);margin:10px 0 0}
+@media (max-width:640px){ .display{font-size:38px} .h2{font-size:24px} .tbl{min-width:860px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<p class="eyebrow">Admin portal &middot; Game Control</p>
+<h1 class="display">Frontier Orchestrator</h1>
+<p class="lede">Evaluated every five minutes on the front page schedule. Mock-up only: every figure
+below is invented to show a surge in progress.</p>
+<p class="hint">Last evaluation 2 minutes ago, at 14:35:00 UTC. <button class="linkish">Evaluate now</button></p>
+
+<h2 class="h2">Operational overview</h2>
+<div class="adm-kpis" id="kpis"></div>
+
+<div class="warnbox">
+  <b>Capacity notice</b>
+  Open regions hold 1,284 of 6,500 remaining slots. Terra is the only dormant region left: once it is
+  open, the world's room is 6,800 active nations in all and EFO cannot prepare any more. Minting new
+  regions is not part of this system.
+</div>
+
+<h2 class="h2">Live growth monitoring</h2>
+<p class="hint">Valid foundings, counted from the server written ledger. Trusted foundings exclude
+clusters the suspicion signals flagged.</p>
+<div class="wins" id="wins"></div>
+<div class="panel">
+  <div class="row" style="justify-content:space-between;align-items:baseline">
+    <b style="font-family:var(--f-display);font-size:19px">Foundings per five minutes, last 24 hours</b>
+    <span class="hint" style="margin:0">Bars are mode coloured. Markers are mode changes.</span>
+  </div>
+  <div id="chart" style="margin-top:12px"></div>
+</div>
+
+<h2 class="h2">Regional capacity</h2>
+<p class="hint">27 regions, room for 250 active nations each and 300 for Terra. Score is the weighted
+allocation score of the four live factors; the performance factor is disabled, so its weight is spread
+over the rest.</p>
+<div class="tbl-wrap"><table class="tbl">
+<thead><tr>
+  <th>Region</th><th class="n">Pop.</th><th class="n">Max</th><th>Occupancy</th>
+  <th class="n">Active</th><th class="n">Land free</th><th class="n">Rate /5m</th><th class="n">Full in</th>
+  <th>Lifecycle</th><th class="n">Score</th><th class="n">Priority</th><th>Recommendation</th>
+</tr></thead>
+<tbody id="rows"></tbody>
+</table></div>
+
+<h3 class="h3">Why this region</h3>
+<div class="panel"><p class="why" id="why"></p></div>
+
+<h2 class="h2">Manual controls</h2>
+<p class="hint">Every action here is written to the audit log with the actor and a reason. An override
+an admin sets is read by the engine as an input and is never overwritten by it.</p>
+<div class="grid2">
+
+  <div class="panel">
+    <b style="font-family:var(--f-display);font-size:19px">Automation</b>
+    <div style="margin-top:10px">
+      <label class="sw"><input type="checkbox" checked><span><b>Monitoring</b><span>Gather metrics, write the ledger, the state and the log. Phase I.</span></span></label>
+      <label class="sw"><input type="checkbox" checked><span><b>Shadow orchestration</b><span>Record what allocation and activation would have done. Phase II.</span></span></label>
+      <label class="sw"><input type="checkbox"><span><b>Intelligent allocation</b><span>EFO chooses the region newcomers are recommended. Phase III.</span></span></label>
+      <label class="sw"><input type="checkbox"><span><b>Enforce regional room</b><span>The server refuses a founding that would exceed a region's room. Today the limit is checked in the browser only.</span></span></label>
+      <label class="sw"><input type="checkbox"><span><b>Autonomous expansion</b><span>Prepare and open regions without an admin. Phase IV, needs approval.</span></span></label>
+      <label class="sw"><input type="checkbox"><span><b>Announce a new frontier</b><span>Publish the development news post when a region opens.</span></span></label>
+      <label class="sw"><input type="checkbox"><span><b>Dry run</b><span>Decide everything and log it, change nothing else.</span></span></label>
+      <label class="sw"><input type="checkbox"><span><b>Freeze activation</b><span>Stop automatic activation, leaving monitoring and allocation running.</span></span></label>
+    </div>
+  </div>
+
+  <div class="panel">
+    <b style="font-family:var(--f-display);font-size:19px">Region actions</b>
+    <div style="margin-top:12px">
+      <label class="eyebrow" for="m1">Designate the frontier region</label>
+      <div class="row" style="margin:6px 0 16px"><select class="input" id="m1" style="flex:1 1 160px"><option>Mistral Sea (now)</option><option>Stormwrack</option><option>Ember Isles</option><option>Coral Reach</option></select><button class="btn sm">Designate</button></div>
+
+      <label class="eyebrow" for="m2">Open a dormant region</label>
+      <div class="row" style="margin:6px 0 16px"><select class="input" id="m2" style="flex:1 1 160px"><option>Terra (preparing)</option></select><button class="btn sm">Open</button></div>
+
+      <label class="eyebrow" for="m3">Suspend automatic allocation</label>
+      <div class="row" style="margin:6px 0 16px"><select class="input" id="m3" style="flex:1 1 160px"><option>Greywater</option><option>Meridian Reach</option></select><button class="btn sm ghost">Suspend</button></div>
+
+      <label class="eyebrow" for="m4">Override priority</label>
+      <div class="row" style="margin:6px 0 16px"><select class="input" id="m4" style="flex:1 1 130px"><option>Stormwrack</option></select><input class="input" id="m4n" value="2" style="flex:0 0 70px"><button class="btn sm ghost">Set</button></div>
+
+      <label class="eyebrow" for="m5">Reason, recorded in the audit log</label>
+      <input class="input" id="m5" placeholder="Why this change" style="margin-top:6px">
+    </div>
+  </div>
+
+  <div class="panel">
+    <b style="font-family:var(--f-display);font-size:19px">Growth thresholds</b>
+    <p class="hint" style="margin:6px 0 12px">Valid foundings in the five minute window at which each mode begins.</p>
+    <div class="cfg">
+      <label for="c1">Elevated</label><input class="input" id="c1" value="10">
+      <label for="c2">Surge</label><input class="input" id="c2" value="25">
+      <label for="c3">Breakout</label><input class="input" id="c3" value="50">
+      <label for="c4">Hypergrowth</label><input class="input" id="c4" value="100">
+      <label for="c5">Cooldown, minutes</label><input class="input" id="c5" value="60">
+      <label for="c6">Quiet runs before a downgrade</label><input class="input" id="c6" value="2">
+    </div>
+  </div>
+
+  <div class="panel">
+    <b style="font-family:var(--f-display);font-size:19px">Allocation weights</b>
+    <p class="hint" style="margin:6px 0 12px">Per cent. The performance factor is disabled, so the other four are renormalised to 36.84, 26.32, 21.05 and 15.79.</p>
+    <div class="cfg">
+      <label for="w1">Available settlement land</label><input class="input" id="w1" value="35">
+      <label for="w2">Active player density</label><input class="input" id="w2" value="25">
+      <label for="w3">Remaining capacity</label><input class="input" id="w3" value="20">
+      <label for="w4">Recent founding activity</label><input class="input" id="w4" value="15">
+      <label for="w5">Regional performance</label><input class="input" id="w5" value="5" disabled>
+      <label for="w6">Density band, per cent</label><input class="input" id="w6" value="30 to 70">
+    </div>
+  </div>
+
+  <div class="panel">
+    <b style="font-family:var(--f-display);font-size:19px">Capacity and preparation</b>
+    <div class="cfg" style="margin-top:12px">
+      <label for="p1">Room a region</label><input class="input" id="p1" value="250">
+      <label for="p2">Prepare at, per cent</label><input class="input" id="p2" value="80">
+      <label for="p3">Redirect at, per cent</label><input class="input" id="p3" value="90">
+      <label for="p4">Preparation lead, minutes</label><input class="input" id="p4" value="15">
+      <label for="p5">Demand horizon, minutes</label><input class="input" id="p5" value="15">
+      <label for="p6">Safety buffer, per cent</label><input class="input" id="p6" value="20">
+    </div>
+    <div class="row" style="margin-top:16px"><button class="btn">Save settings</button><button class="btn ghost danger">Restore defaults</button></div>
+  </div>
+
+  <div class="panel">
+    <b style="font-family:var(--f-display);font-size:19px">Simulator</b>
+    <p class="hint" style="margin:6px 0 12px">Runs a scenario through the engine. It has no database
+    handle, so no simulation can touch a nation, a region or a counter.</p>
+    <label class="eyebrow" for="s1">Scenario</label>
+    <select class="input" id="s1" style="margin:6px 0 12px">
+      <option>Quiet day, 5 an hour</option><option>Community post, 15 per 5 min</option>
+      <option selected>Reddit exposure, 40 per 5 min</option><option>YouTube coverage, 80 per 5 min</option>
+      <option>Viral exposure, 500 per 5 min</option><option>Extreme traffic, 5,000 per 5 min</option>
+      <option>Suspicious foundings, 1,000 attempts</option><option>Growth normalization</option>
+    </select>
+    <div class="row"><button class="btn">Run scenario</button></div>
+    <p class="note">Last run: Reddit exposure gave mode SURGE, frontier Mistral Sea, one region
+    prepared, suspicion 8 of 100.</p>
+  </div>
+
+</div>
+
+<h2 class="h2">Suspicious growth</h2>
+<p class="hint">Signals only. EFO never bans, hides or refuses a player, and an unverified or guest
+account is never treated as a bot on its own.</p>
+<div class="tbl-wrap"><table class="tbl" style="min-width:620px">
+<thead><tr><th>Signal</th><th class="n">Reading</th><th>Assessment</th></tr></thead>
+<tbody>
+  <tr><td>Registered share of foundings, last hour</td><td class="n">34%</td><td><span class="chip ok">Normal</span> guests are expected</td></tr>
+  <tr><td>Foundings a distinct account</td><td class="n">1.02</td><td><span class="chip ok">Normal</span></td></tr>
+  <tr><td>Foundings a distinct address group</td><td class="n">1.4</td><td><span class="chip ok">Normal</span></td></tr>
+  <tr><td>Foundings a distinct recruit channel</td><td class="n">11.0</td><td><span class="chip hi">Watch</span> one channel is carrying the surge</td></tr>
+  <tr><td>Foundings refused as a banned sign in, last hour</td><td class="n">2</td><td><span class="chip ok">Normal</span></td></tr>
+  <tr><td>Players reporting a save error, last hour</td><td class="n">3%</td><td><span class="chip ok">Normal</span></td></tr>
+  <tr><td><b>Suspicion score</b></td><td class="n"><b>8 / 100</b></td><td>Expansion uses the trusted rate. Occupancy always uses the real count.</td></tr>
+</tbody>
+</table></div>
+
+<h2 class="h2">Decision log</h2>
+<div class="log" id="log"></div>
+<p class="note">Written only when something changed, pruned to 30 days and 2,000 entries.</p>
+
+</div>
+<script>
+var REGIONS=[
+ ["mistral","Mistral Sea",218,250,196,0.58,20,"frontier",87.4,1,"Frontier: taking new nations"],
+ ["stormwrack","Stormwrack",141,250,122,0.71,6,"open",81.2,2,"Next frontier when Mistral Sea fills"],
+ ["emberisles","Ember Isles",160,250,139,0.63,4,"open",79.8,3,"Open for settlement"],
+ ["coralreach","Coral Reach",129,250,108,0.69,3,"open",77.1,4,"Open for settlement"],
+ ["lanterncoast","Lantern Coast",174,250,151,0.55,5,"open",74.6,5,"Open for settlement"],
+ ["jadeterraces","Jade Terraces",112,250,94,0.72,2,"open",73.9,6,"Open for settlement"],
+ ["ambershallows","Amber Shallows",96,250,78,0.76,1,"open",71.4,7,"Open for settlement"],
+ ["longvalley","Long Valley",187,250,160,0.49,7,"open",69.8,8,"Open for settlement"],
+ ["verdantbasin","Verdant Basin",155,250,131,0.58,2,"open",68.2,9,"Open for settlement"],
+ ["cloudspine","Cloudspine",88,250,70,0.74,0,"open",67.5,10,"Open for settlement"],
+ ["highcrags","Highcrags",73,250,58,0.79,1,"open",65.1,11,"Open for settlement"],
+ ["sunkenkingdoms","Sunken Kingdoms",64,250,49,0.81,0,"open",62.7,12,"Open for settlement"],
+ ["obsidianrim","Obsidian Rim",57,250,43,0.83,0,"open",60.3,13,"Open for settlement"],
+ ["scatteredcrown","Scattered Crown",51,250,38,0.84,0,"open",58.0,14,"Open for settlement"],
+ ["gilded","Gilded Peninsula",201,250,172,0.41,9,"open",54.6,15,"Open for settlement"],
+ ["saffron","Saffron Coast",44,250,32,0.86,0,"open",53.2,16,"Open for settlement"],
+ ["wildwood","The Wildwood",38,250,27,0.88,0,"open",50.9,17,"Open for settlement"],
+ ["silentmoors","The Silent Moors",33,250,24,0.89,0,"open",48.1,18,"Open for settlement"],
+ ["driftlands","The Driftlands",29,250,20,0.90,0,"open",45.7,19,"Open for settlement"],
+ ["northernpale","The Northern Pale",24,250,16,0.91,0,"open",42.8,20,"Open for settlement"],
+ ["frostmarch","Frostmarch",21,250,14,0.92,0,"open",40.4,21,"Open for settlement"],
+ ["ashen","Ashen Wastes",17,250,11,0.93,0,"open",37.6,22,"Open for settlement"],
+ ["ironsteppe","Iron Steppe",14,250,9,0.94,0,"open",34.9,23,"Open for settlement"],
+ ["hollow","Hollow Plateau",11,250,7,0.95,0,"open",31.5,24,"Open for settlement"],
+ ["greywater","Greywater",231,250,204,0.33,12,"limited","-",null,"Limited: automatic allocation reduced"],
+ ["meridian","Meridian Reach",250,250,221,0.22,0,"full","-",null,"Fully settled"],
+ ["terra","Terra",0,300,0,1.00,0,"preparing","-",null,"Preparing: projected demand needs it in 11 minutes"]
+];
+var LIFE={dormant:["Dormant",""],preparing:["Preparing","hi"],open:["Open",""],frontier:["Frontier","ok"],
+  limited:["Limited","hi"],full:["Full","warn"],suspended:["Suspended","warn"]};
+var MODE_COL={NORMAL:"var(--ink-3)",ELEVATED:"var(--accent)",SURGE:"var(--stamp)",BREAKOUT:"var(--down)",HYPERGROWTH:"var(--down)"};
+
+function kpi(v,l,cls){return '<div class="adm-kpi"><b'+(cls?' class="'+cls+'"':'')+'>'+v+'</b><span>'+l+'</span></div>';}
+document.getElementById('kpis').innerHTML=[
+  kpi('Surge','EFO mode, for 23 minutes','mode'),
+  kpi('Shadow','Automation: deciding and logging, changing nothing','sm'),
+  kpi('Mistral Sea','Current frontier region','sm'),
+  kpi('14:35:00','Last evaluation, 2 minutes ago','sm'),
+  kpi('None yet','Last successful activation','sm'),
+  kpi('7.4','Growth velocity, foundings a minute'),
+  kpi('+0.9','Growth acceleration, a minute a minute'),
+  kpi('1,284','Remaining world capacity, active nations'),
+  kpi('26 / 1','Regions open and dormant'),
+  kpi('8 / 100','Suspicion score, one channel to watch')
+].join('');
+
+var WIN=[["Last minute",9,9],["Last 5 minutes",37,34],["Last 15 minutes",96,89],["Last hour",318,291],["Last 24 hours","1,204","1,118"]];
+document.getElementById('wins').innerHTML=WIN.map(function(w){
+  return '<div class="win"><b>'+w[1]+'</b><span>'+w[0]+'</span><span style="margin-top:3px;color:var(--ink-2);text-transform:none;letter-spacing:0;font-family:var(--f-body);font-size:11.5px">'+w[2]+' trusted</span></div>';}).join('');
+
+(function(){
+  var bars=[],modes=[],m='NORMAL';
+  for(var i=0;i<288;i++){
+    var v;
+    if(i<250){v=Math.round(2+2.4*Math.sin(i/13)+ (i%7===0?2:0));}
+    else if(i<266){v=Math.round(3+(i-250)*1.1);}
+    else {v=Math.round(14+(i-266)*1.5+(i%3));}
+    bars.push(Math.max(0,v));
+    var nm=v>=100?'HYPERGROWTH':v>=50?'BREAKOUT':v>=25?'SURGE':v>=10?'ELEVATED':'NORMAL';
+    modes.push(nm);
+  }
+  var max=Math.max.apply(null,bars),W=288*4,H=120,out='';
+  for(var j=0;j<bars.length;j++){
+    var h=Math.max(1,Math.round(bars[j]/max*(H-18)));
+    out+='<rect x="'+(j*4)+'" y="'+(H-h)+'" width="3" height="'+h+'" fill="'+MODE_COL[modes[j]]+'" opacity="'+(modes[j]==='NORMAL'?0.42:0.88)+'"/>';
+  }
+  var prev='NORMAL';
+  for(var k=1;k<modes.length;k++) if(modes[k]!==prev){
+    out+='<line x1="'+(k*4)+'" y1="0" x2="'+(k*4)+'" y2="'+H+'" stroke="var(--rule-2)" stroke-dasharray="2 3"/>';
+    out+='<text x="'+(k*4+4)+'" y="11" font-family="IBM Plex Mono, monospace" font-size="9" fill="'+MODE_COL[modes[k]]+'" letter-spacing="0.08em">'+modes[k]+'</text>';
+    prev=modes[k];
+  }
+  document.getElementById('chart').innerHTML='<svg viewBox="0 0 '+W+' '+H+'" width="100%" height="140" preserveAspectRatio="none" role="img" aria-label="Foundings per five minutes over 24 hours, rising from about 3 to 37 with mode changes to Elevated and Surge">'+out+'</svg>'+
+   '<div class="row" style="justify-content:space-between;margin-top:4px"><span class="hint" style="margin:0">24 hours ago</span><span class="hint" style="margin:0">now</span></div>';
+})();
+
+function bar(p,cls){return '<div class="adm-bar'+cls+'" role="img" aria-label="'+Math.round(p*100)+' per cent full"><i style="width:'+(p*100).toFixed(1)+'%"></i></div>';}
+document.getElementById('rows').innerHTML=REGIONS.map(function(r){
+  var occ=r[2]/r[3], life=LIFE[r[7]], cls=r[7]==='frontier'?' class="front"':r[7]==='full'?' class="fullrow"':'';
+  var ttc=r[7]==='full'?'Full':r[6]===0?'No growth':Math.round((r[3]-r[2])/(r[6]/5))+' min';
+  if(r[7]==='preparing')ttc='-';
+  var bcls=occ>=1?' full':occ>=0.9?' hi':'';
+  return '<tr'+cls+'><td><b>'+r[1]+'</b></td><td class="n">'+r[2]+'</td><td class="n">'+r[3]+'</td>'+
+   '<td>'+bar(Math.min(1,occ),bcls)+'<span class="hint" style="margin:0;font-size:11.5px">'+Math.round(occ*100)+'%</span></td>'+
+   '<td class="n">'+r[4]+'</td><td class="n">'+Math.round(r[5]*100)+'%</td><td class="n">'+r[6]+'</td><td class="n">'+ttc+'</td>'+
+   '<td><span class="chip '+life[1]+'">'+life[0]+'</span></td><td class="n">'+r[8]+'</td><td class="n">'+(r[9]===null?'-':r[9])+'</td>'+
+   '<td class="hint" style="margin:0">'+r[10]+'</td></tr>';
+}).join('');
+
+document.getElementById('why').textContent=
+ 'Selected region: Mistral Sea\n'+
+ 'EFO mode: Surge\n'+
+ 'Allocation score: 87.4\n'+
+ 'Available capacity: 32\n'+
+ 'Settlement availability: Healthy\n'+
+ 'Recent founding pressure: High';
+
+var LOG=[
+ ["14:35:02","REGION_PREPARATION_STARTED","Terra","Mistral Sea is projected to reach capacity in 8 minutes. Shadow mode: recorded, not acted on."],
+ ["14:34:58","CAPACITY_WARNING","Greywater","At 231 of 250 active nations, 92 per cent. Automatic allocation reduced."],
+ ["14:32:08","MODE_CHANGED","ELEVATED to SURGE","37 valid foundings within 5 minutes, 34 of them trusted."],
+ ["14:32:08","FRONTIER_CHANGED","Lantern Coast to Mistral Sea","Score 87.4 against 74.6. Land healthy, density within the band."],
+ ["14:30:11","SUSPICIOUS_GROWTH","","11 foundings a distinct recruit channel. Suspicion 8 of 100, below the threshold. No action taken."],
+ ["14:12:40","MODE_CHANGED","NORMAL to ELEVATED","14 valid foundings within 5 minutes."],
+ ["13:55:00","NORMALIZED","","Velocity stable for 2 runs and the cooldown has 42 minutes left. No downgrade."]
+];
+document.getElementById('log').innerHTML=LOG.map(function(l){
+  return '<div class="k-'+l[1]+'"><span class="t">'+l[0]+'</span>  <b>'+l[1]+'</b>'+(l[2]?'  '+l[2]:'')+'<br><i>'+l[3]+'</i></div>';}).join('');
+</script>
+</body>
+</html>

@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { loadWorld } from '../jobs/fx/world.mjs';
+import { mapKit } from '../scripts/bake-maps.mjs';
 const save=(path,content)=>{if(process.argv.includes('--check')){if(readFileSync(path,'utf8')!==content)throw new Error(path+' is stale; run node tools/build-civic.mjs');}else writeFileSync(path,content);};
 const src=readFileSync('game/edictum.html','utf8');
 let code=src.slice(src.indexOf('const ASM_EPOCH='), src.indexOf('/* proposals waiting for the next vote'));
@@ -26,6 +27,17 @@ save('functions/assembly-engine.js',pre+code+'\nreturn {state:now=>asmState(now)
 const conflicts=vm.runInNewContext(src.match(/const POLICY_CONFLICTS=(\[.*\])\.filter\(/)[1]);
 const statKeys=vm.runInNewContext(src.match(/const STAT_KEYS = (\[[^\n]+\]);/)[1]);
 const world=loadWorld();
+/* land: the land hexes a region has, from the game's own generators through mapKit, the same slices scripts/bake-maps
+   .mjs bakes the maps from. The Frontier Orchestrator scores a region on the settlement land it has left
+   (functions/efo-rules.js, the land factor), and a figure of its own here could drift from the map players walk on;
+   this one cannot, because it is generated from the page being built. Generating 27 maps takes about half a minute. */
+for(const region of world.regions){
+  const kit=mapKit(src,region.id);
+  if(kit.REG.id!==region.id)throw new Error('build-civic: could not set up region '+region.id);
+  const T=kit.generate().T;let land=0;for(const t of T)if(t>=2)land++;
+  if(!(land>0))throw new Error('build-civic: no land generated for '+region.id);
+  region.land=land;
+}
 for(const region of world.regions)for(const npc of region.npcs)npc.s=Object.fromEntries(statKeys.map((key,i)=>[key,npc.s[i]]));
 const dhaluun=vm.runInNewContext('('+src.match(/const DH_HAALESH=(\{[^\n]+\});/)[1]+')');
 const exile=vm.runInNewContext('('+src.match(/const DH_EXILE_SPEC=(\{[^\n]+\});/)[1]+')');
