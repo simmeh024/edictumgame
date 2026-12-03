@@ -219,6 +219,9 @@
   NX_KEYS.nwr = NX_KEYS.nwvn = NX_KEYS.nwd = NX_KEYS.nwp = 1;
   /* the Supply Caches the nation opened and was paid for (sco: game/edictum.html, the section "Supply Caches") */
   NX_KEYS.sco = 1;
+  /* the week's clock on the parade decree (pdk), the player's own business as the tax clocks are. Not pdb, the mood
+     a parade is still giving every city, which stays shared: the region works out the mood of a nation's cities. */
+  NX_KEYS.pdk = 1;
   /* the works the builders finished lately, for the bell (game/edictum.html, the section "works done") */
   NX_KEYS.wd = 1;
   /* the National Research Programme's scientific record, letters and mandate initiatives (nrx); its technologies,

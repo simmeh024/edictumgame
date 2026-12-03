@@ -9768,6 +9768,8 @@ span.nw-tag{cursor:default}
 .gv-md-c{list-style:none;margin:12px 0 10px;padding:0;max-width:560px}
 .gv-md-c li{display:grid;grid-template-columns:minmax(0,1fr) auto 32px;gap:12px;align-items:center;padding:7px 0;border-top:1px solid var(--rule);font-size:14px}
 .gv-md-c b{font:600 14px/1 var(--f-mono);text-align:right}
+.gv-pd .ww-cost{max-width:560px}
+.pd-gain dd{color:var(--up)}
 .gv-cost{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;margin-left:4px;border-radius:10px;background:var(--stamp-soft);color:var(--stamp);font:600 12px/1 var(--f-mono)}
 .btn .gv-cost{background:color-mix(in srgb,currentColor 18%,transparent);color:inherit}
 button[disabled] .gv-cost{opacity:.6}
@@ -31819,7 +31821,7 @@ function helpBody(n){
     cab:`<p>Seven ministers run your departments. Each has a skill from 1 to 5, one or two traits and a loyalty score. Skill above 3 helps their department and skill below 3 hurts it: the economy, the army, affinity with computer nations, your defences, building speed, growth or Games scores. Traits add quirks.</p>
       <p>Loyalty rises and falls with the edicts you decide and the ministers you sack. Below 20 a minister is plotting: their skill counts half, and every ${hrs(RESIGN_SLOT)} there is a one-in-five chance they resign. You can replace a minister on the Government page once every ${hrs(SACK_MS)}, but sacking upsets the rest of the cabinet.</p>
       <p>Everyone grows a year older every ${yrDays} days. Ministers retire at ${RETIRE_MIN} and your leader at ${RETIRE_LEADER}. From ${SUCCESSION_AGE}, edicts about the succession arrive more and more often.</p>
-      <p>On the Government page you can also act by decree, paid for from your mandate, which refills with approval: repeal a policy, bring back one that went in the last week, shift the budget, or reassure a wavering minister. A different minister brings a short briefing there every day.</p>${G(go('government','Open the Government page'))}`,
+      <p>On the Government page you can also act by decree, paid for from your mandate, which refills with approval: repeal a policy, bring back one that went in the last week, shift the budget, reassure a wavering minister, or order a parade, once a week, for 30% of a day’s food, oil and goods: it lifts the mood of every city for three days and takes the weariness of war off the nation. A different minister brings a short briefing there every day.</p>${G(go('government','Open the Government page'))}`,
     npc:`<p>${Num(NPC_NATIONS.length)} computer-run nations share ${REGION}. Each passes one law a day, choosing what suits its founding character, then drifts 12% of the way back to that character, so its values stay recognisable.</p>
       <p>They have half the people their founding papers promised and hold half the land those people would give a player, so most of the map is left free for players. They grow slowly, trade when the terms suit them and answer your letters within a minute or two. A hawkish one may declare war on a hostile neighbour every ${hrs(WAR_SLOT)}, offers peace after a day or two of fighting, and leaves your alliance if your values drift apart.</p>`,
     track:`<p>The bell lists what happened while you were away: wars, peace offers, trade, messages, finished buildings, milestones and changes in your cabinet. Standing items, such as land credits to spend, stay at the top until they are dealt with, but count as new only until you have seen them.</p>
@@ -40098,6 +40100,7 @@ const DSP_LOG={
   sack:{sec:'politics',w:6,kick:'Cabinet',go:'government',h:['{N} sacks its {A1}','{B} shown the door in {CAP}'],b:'{N}’s {A1}, {B}, has been dismissed. Colleagues say they had seen it coming since the incident with the stapler.'},
   cat:{sec:'politics',w:6,kick:'Classification',go:'nation',h:['{N} is now a {B}','{N} reclassified: {B}'],b:'The Office of Classifications has moved {N} from {A1} to {B}. The stationery is being reprinted.'},
   repeal:{sec:'politics',w:4,kick:'Decree',go:'government',h:['{N} repeals {B} by decree'],b:'{B} is no more, by order of the {L}. Officials who had only just learned how it worked are said to be relieved.'},
+  parade:{sec:'society',w:6,kick:'Decree',go:'government',h:['{N} holds a parade in {CAP}','Bands and bunting in {CAP}','{CAP} turns out for the parade'],b:'The {L} took the salute as {CAP} filled with bands, banners and a great many flags. Officials put the cost at close to a third of a day’s work and called it money well spent.'},
   flag:{sec:'culture',w:3,kick:'Symbols',go:'settings',h:['{N} unveils a new flag'],b:'Flag experts in {CAP} are calling it “a flag”, which locals have taken as praise.'},
   disc:{sec:'culture',w:6,kick:'Exploration',go:'explore',h:['{D} explorers find {FX}','Discovery: {FX}'],b:'An expedition from {N} has discovered {FX}. Tour operators are already printing postcards.'},
   incident:{sec:'world',w:4,kick:'Exploration',go:'explore',h:['{D} explorers stray onto {X} land'],b:'Explorers from {N} were found on {X} soil near {FX}, holding the map upside down.'},
@@ -63142,8 +63145,8 @@ function gvTabOfSel(sel){
 }
 
 /* ── the mandate: standing to act without an edict, refilled by approval, spent on decrees ── */
-const MD_CAP=10,MD_COST={repeal:3,restore:4,budget:3,tax:3,calm:2,txs:3,txc:3,txf:1},MD_RESTORE_MS=7*DAY,GV_SHIFT=5;
-const MD_WHAT={repeal:['Repeal a policy','laws'],restore:['Restore a policy repealed this week','laws'],budget:['Shift the budget','budget'],tax:['Cut or raise income tax','budget'],calm:['Reassure a restless minister','cabinet'],txs:['Cut a department’s spending','budget'],txc:['Set a tax ceiling','budget'],txf:['Fund an edict without new taxes','budget']};
+const MD_CAP=10,MD_COST={repeal:3,restore:4,budget:3,tax:3,calm:2,txs:3,txc:3,txf:1,parade:3},MD_RESTORE_MS=7*DAY,GV_SHIFT=5;
+const MD_WHAT={repeal:['Repeal a policy','laws'],restore:['Restore a policy repealed this week','laws'],budget:['Shift the budget','budget'],tax:['Cut or raise income tax','budget'],calm:['Reassure a restless minister','cabinet'],txs:['Cut a department’s spending','budget'],txc:['Set a tax ceiling','budget'],txf:['Fund an edict without new taxes','budget'],parade:['Order a parade','overview']};
 function mdRate(n){return govApproval(n.s)/20*(typeof txSweet==='function'&&txSweet(n)?TX_SWEET_MD:1);}
 function mdNow(n,now){
   const m=n&&n.mdt;if(!m||typeof m.v!=='number'||typeof m.t!=='number')return MD_CAP;
@@ -64050,6 +64053,7 @@ function gvOverview(n,now){
   ${notes.length?`<ul class="gv-notes">${notes.join('')}</ul>`:''}
   <div class="gv-two">${gvRecord(n,now,ap)}${gvApprCard(n)}</div>
   ${mdCard(n,now)}
+  ${(()=>{try{return pdCard(n,now);}catch(e){return '';}})()}
   <section class="section gv-pg" aria-labelledby="gv-pg-h"><h2 class="h2" id="gv-pg-h">Parliament</h2>
     <div class="gv-pg-in">${gvHemi(P.parties,P.seats,'sm')}<div><p>${gvGovLine(P)}</p>${ptyChips(P)}<p class="hint">${GV_SYS[P.sys][0]}. Seats grow with the population and change with edicts.</p><button type="button" class="btn ghost small-btn" data-act="gv-tab" data-v="parliament">Open Parliament</button></div></div>
   </section>`;
@@ -109936,10 +109940,12 @@ function wwCard(now){
       <dl class="ww-cost"><div><dt>Mood, every city</dt><dd>−${W.mood}</dd></div><div><dt>People, a day</dt><dd>−${W.pop.toFixed(2)}%</dd></div></dl>
       <p class="hint" style="margin-top:7px">Weariness takes a fifth of itself off the mood of every city you hold, and a city under ${STRIKE_AT} stops work.</p></div>`
     :`<p class="ww-calm">The guns are quiet, so weariness costs you nothing now: it takes mood and people only while a war is on. A new war starts it climbing from where it stands, not from nothing.</p>`;
-  const lv=W.at?wwLevers(W):[];
+  /* the ways down are worth listing at peace too: what is left of the number is a scar a new war starts from, and a
+     parade can take it off (pdPlan, "Order a parade") */
+  const lv=wwLevers(W);
   const levers=lv.length?`<div class="ww-sec"><p class="eyebrow">What would bring it down</p>
     <ul class="ww-lv">${lv.map(([a,b])=>`<li><span class="n">${a}</span><span class="v">${esc(b)}</span></li>`).join('')}</ul>
-    <p class="hint" style="margin-top:7px">Peace is made on each front above, on its own terms.</p></div>`:'';
+    ${W.at?'<p class="hint" style="margin-top:7px">Peace is made on each front above, on its own terms.</p>':''}</div>`:'';
   const warn=W.warn?`<p class="ww-warn"><b>At ${W.or?'the ceiling':'100'} the government sues for peace itself.</b> It offers ${k===1?'your enemy':k===2?'both your enemies':'all '+k+' of your enemies'} peace on the lines you hold at that moment, and you keep nothing more. A peace you make yourself can take their land, or trade a withdrawal for goodwill across the region.${wwFightSay(n,now,W)}</p>${wwFightBtn(n,now,W)}`:'';
   const chip=W.at?`<span class="chip war">${W.warn?'Near breaking':'Climbing'}</span>`:'<span class="chip ok">Falling</span>';
   return `<section class="st-card${W.warn?' ww-near':''}" id="ww-card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 class="st-h" style="margin:0">War weariness</h3>${chip}</div>
@@ -124803,6 +124809,129 @@ achDef('land','land-cut2','s','Well Provisioned','Hold a place cut off from your
 /* the tests' window */
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.CUT=()=>({MP_CUT,mpCutIs,mpCutJumps,mpCutReach,mpCutGap,mpCutShipped,mpCutBill,mpCutPlaces,mpCutLand,mpCutMine,mpCutAt,mpCutBillText,mpCutPlaceName,territory,cityState,economy,myId,rbdParts,mpPlanHTML,mpDraft,landName});}catch(e){}
 
+
+/* ───────── Order a parade: once a week, for mandate and 30% of a day's output (3 December 2026) ─────────
+   Asked by the owner: an "Order a parade system, costs lots of food/oil and goods, depending on the size of your
+   nation", PD_SHARE of what the nation makes in a day, ordered once a week, which "also lowers war weariness by 40 at
+   100 and 60 if at 120, at 110 just do 50": the nation has its vigour back.
+   - Where it lives: a decree on the Government page, under the Mandate card, so it stands with the other decrees
+     and takes its price from MD_COST as they do (that card lists every one of them with its cost). The war office's
+     weariness card names it among the ways the number can come down, since that is where a nation at war reads it.
+   - What it costs: PD_SHARE of a day's food, oil and goods, read off what the nation produces rather than off its
+     budget, so a parade in a great nation costs a great deal and one in a small nation costs little. PD_MIN is the
+     floor, so a nation that makes almost nothing still pays for the bunting. It comes off the stockpile, and a
+     parade the stores cannot pay for is refused outright: no part payment, nothing on credit.
+   - What it gives: PD_MOOD on the mood of every city the nation founded and still holds, for PD_DAYS days (n.pdb,
+     added to cxMood below, so it tells in peace as well as in war, unlike an edict's wmb), a little happiness and
+     culture, and the vigour: PD_WW points off war weariness, and one more for every whole point past 100, which
+     only an overrule can put there. So 40 at 100, 50 at 110 and 60 at the ceiling of 120, and never more than there
+     is to take. Below 100 it is the flat 40, which clears most of what an ordinary war builds up. The overrule ends
+     with the parade, since the nation no longer needs holding in the war: the room it borrowed goes back.
+   - Once a week (PD_GAP, kept on n.pdk), in the private half of the record as the tax clocks are. */
+const PD_GAP=7*DAY,PD_SHARE=0.3,PD_RES=['food','oil','goods'],PD_MIN={food:25,oil:6,goods:15},
+      PD_MOOD=8,PD_DAYS=3,PD_WW=40,PD_FX={happy:2,culture:1,mil:1};
+/* a third of what the nation makes in a day, resource by resource, never under the floor */
+function pdCost(n,now){
+  const o={};
+  try{const E=economy();let i=E.byDoc.get(n);if(i===undefined)i=E.T.byId[myId()];
+    if(i!==undefined){for(const r of PD_RES)o[r]=Math.max(PD_MIN[r],Math.ceil(E.prod[r][i]*PD_SHARE));return o;}}catch(e){}
+  for(const r of PD_RES)o[r]=PD_MIN[r];
+  return o;
+}
+/* how long until the next parade may be ordered, in ms (0: now) */
+function pdWait(n,now){const t=+((n&&n.pdk)||0);return t?Math.max(0,t+PD_GAP-(now||Date.now())):0;}
+const pdWaitText=(n,now)=>`One parade a week: the next in ${fmtWait(pdWait(n,now))}.`;
+/* the weariness a parade takes off: PD_WW, and a point more for every whole point past 100 (40 at 100, 50 at 110,
+   60 at the ceiling of 120), never more than the nation carries */
+function pdWwCut(n,now){
+  let v=wrWeary(n);try{v=wwState(n,now).v;}catch(e){}
+  return Math.min(Math.floor(v),PD_WW+clamp(Math.floor(v)-100,0,WW_OR_EXTRA));
+}
+/* everything the card and the order itself need: the price, what the stores are short of, the week's clock, the
+   mandate, and the points of weariness it would lift */
+function pdPlan(n,now){
+  now=now||Date.now();
+  const cost=pdCost(n,now),st=stockNow(n,now),short=lacking(cost,st),wait=pdWait(n,now),md=mdOk(n,'parade',now);
+  return {cost,st,short,wait,md,c:mdCost(n,'parade'),ww:pdWwCut(n,now),ok:!wait&&!short.length&&md};
+}
+function pdOrder(){
+  const now=Date.now(),n0=S.nation;if(!n0)return;
+  const P=pdPlan(n0,now);S.pdAsk=false;
+  if(P.wait>0){S.pdMsg=pdWaitText(n0,now);render();return;}
+  if(P.short.length){S.pdMsg=`The stores cannot pay for it: the parade is short of ${list(P.short)}.`;render();return;}
+  if(!P.md){S.pdMsg=mdShort(n0,'parade',now);render();return;}
+  const n=clone(n0);
+  gvDecree(n);mdSpend(n,'parade',now);
+  /* the stores pay for it, as a dam edict's dmst does */
+  const st=stockNow(n,now);for(const r of PD_RES)st[r]=Math.max(0,num0(st[r])-P.cost[r]);
+  n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
+  /* the vigour: weariness falls at once, and an overrule hands back the room it borrowed. wwyAt is left alone, as an
+     edict's wwy leaves it: the save hook (COMMIT_HOOKS, "war weariness … at each save") still owes the climb or the
+     fall since the last save, and stamping it now would forgive the one and throw away the other */
+  if(P.ww>0){const v=Math.round(Math.max(0,wrWeary(n)-P.ww)*100)/100;if(v)n.wwy=v;else delete n.wwy;delete n.wwo;}
+  n.pdb={v:PD_MOOD,u:now+PD_DAYS*DAY};n.pdk=now;
+  applyEffects(n,PD_FX);
+  n.log.unshift({t:now,k:'parade',a:String(P.ww)});n.log=n.log.slice(0,60);
+  S.pdMsg='';commit(n);
+  toast(`The parade fills ${n.capital||'the capital'}: city mood +${PD_MOOD} for ${PD_DAYS} days${P.ww>0?`, and war weariness falls ${P.ww}`:''}.`);
+  render();
+}
+/* the mood a parade is giving every city the nation founded and still holds */
+function pdBoon(n,now){const b=n&&n.pdb;return b&&b.u>(now||Date.now())&&b.v?clamp(Math.round(b.v),0,PD_MOOD):0;}
+cxMood=(f=>function(ct,now){
+  const m=f.apply(this,arguments);let d=0;
+  try{const T=ct.tT,hi=T?T.owner[ct.c]:-1,x=hi>=0?T.list[hi]:null;
+    /* a city held under occupation does not cheer for its occupier's parade */
+    if(x&&!x.npc&&(ct.npc||T.byId[ct.fid]===hi))d=pdBoon(x.n,now||Date.now());}catch(e){d=0;}
+  if(!d)return m;
+  let v=55;for(const [q] of m.parts)v+=q;v+=d;m.parts.push([d,'The parade']);
+  m.v=clamp(Math.round(v),0,100);return m;
+})(cxMood);
+/* the war office reads the parade as one of the ways weariness comes down */
+wwLevers=(f=>function(W){
+  const out=W&&W.at?f.apply(this,arguments):[];
+  try{const n=S.nation,now=Date.now();if(n){const P=pdPlan(n,now);
+    if(P.ww>0)out.unshift(['A parade, ordered on the Government page',P.wait>0?`−${P.ww} at once, in ${esc(fmtWait(P.wait))}`:`−${P.ww} at once`]);}}catch(e){}
+  return out;
+})(wwLevers);
+/* the card under the Mandate on the Government page: what it costs today, what it gives, and the week's clock */
+function pdCard(n,now){
+  const P=pdPlan(n,now),gone=P.wait>0;
+  const cost=`<dl class="ww-cost">${PD_RES.map(r=>`<div><dt>${esc(cap1(resName(r)))}</dt><dd>${fmt0(P.cost[r])}</dd></div>`).join('')}</dl>`;
+  const gain=`<dl class="ww-cost pd-gain"><div><dt>City mood, every city of your own</dt><dd>+${PD_MOOD} for ${PD_DAYS} days</dd></div>
+    <div><dt>War weariness, at once</dt><dd>${P.ww>0?'−'+P.ww:'none to lift'}</dd></div>
+    <div><dt>Happiness</dt><dd>+${PD_FX.happy}</dd></div><div><dt>Culture</dt><dd>+${PD_FX.culture}</dd></div></dl>`;
+  const why=gone?pdWaitText(n,now):P.short.length?`The stores are short of ${list(P.short)}.`:!P.md?mdShort(n,'parade',now):'';
+  const act=S.pdAsk
+    ?`<div class="pol-conf"><p><b>Order the parade?</b> It takes ${costText(P.cost)} from the stores and ${P.c} mandate${P.ww>0?`, and lifts ${P.ww} points of war weariness`:''}. The next one can be ordered in a week.</p>
+      <div class="row"><button class="btn solid small-btn" data-act="pd-order">Order it</button><button class="btn ghost small-btn" data-act="pd-no">Not now</button></div></div>`
+    :`<div class="row"><button type="button" class="btn${P.ok?' solid':''} small-btn" data-act="pd-ask"${P.ok?'':' disabled'}>Order a parade ${gvCost(P.c)}</button>${why?`<span class="hint">${esc(why)}</span>`:''}</div>`;
+  return `<section class="section gv-pd" id="gv-pd" aria-labelledby="gv-pd-h"><h2 class="h2" id="gv-pd-h">A parade</h2>
+    <p class="gv-md-lead">Bands, banners and the whole army down the main street of ${esc(n.capital||'your capital')}. It takes ${Math.round(PD_SHARE*100)}% of a day’s food, oil and goods, so the bigger the nation the bigger the bill, and it can be ordered once a week.</p>
+    ${S.pdMsg?`<p class="war-msg" role="status">${esc(S.pdMsg)}</p>`:''}
+    <p class="eyebrow">What it takes from the stores today</p>${cost}
+    <p class="eyebrow" style="margin-top:12px">What the nation gets</p>${gain}
+    <p class="hint" style="margin-top:9px">A worn-out nation gets the most out of it: ${PD_WW} points of weariness, and one more for every point past 100, so ${PD_WW+WW_OR_EXTRA} at the ceiling of ${WW_OR_TOP} an overrule holds. A parade also ends the overrule, since nobody needs holding in the war any longer.</p>
+    ${act}</section>`;
+}
+/* what the record keeps: the week's clock and the mood the parade is still giving */
+NORM_HOOKS.push((n,d)=>{
+  const now=Date.now(),ok=v=>typeof v==='number'&&isFinite(v)&&v>0;
+  if(ok(d.pdk)&&d.pdk<=now+60000)n.pdk=d.pdk;
+  if(d.pdb&&typeof d.pdb==='object'&&ok(d.pdb.u)&&d.pdb.u>now&&d.pdb.u<=now+PD_DAYS*DAY+60000)n.pdb={v:clamp(Math.round(+d.pdb.v||0),0,PD_MOOD),u:d.pdb.u};
+});
+document.addEventListener('click',e=>{
+  const el=e.target.closest&&e.target.closest('[data-act]');if(!el||!S.nation)return;const a=el.dataset.act;
+  if(a==='pd-ask'){S.pdAsk=true;S.pdMsg='';render();const b=document.querySelector('#gv-pd .pol-conf .btn');if(b)b.focus({preventScroll:true});}
+  else if(a==='pd-no'){S.pdAsk=false;render();const b=document.querySelector('[data-act="pd-ask"]');if(b)b.focus({preventScroll:true});}
+  else if(a==='pd-order')pdOrder();
+});
+for(const [k,v] of Object.entries({'A parade':'Un défilé','Order a parade':'Ordonner un défilé','Order the parade?':'Ordonner le défilé ?','Order it':'L’ordonner','Not now':'Pas maintenant',
+  'What it takes from the stores today':'Ce qu’il prend aujourd’hui dans les réserves','What the nation gets':'Ce que la nation y gagne','War weariness, at once':'Lassitude de guerre, aussitôt',
+  'City mood, every city of your own':'Humeur, dans chacune de vos villes','none to lift':'rien à alléger','The parade':'Le défilé','Happiness':'Bonheur','Culture':'Culture'}))if(typeof FR_UI==='object'&&!(k in FR_UI))FR_UI[k]=v;
+/* the browser check's window into the parade (test/parade-page.mjs) */
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.pd={plan:(n,t)=>pdPlan(n||S.nation,t),cost:(n,t)=>pdCost(n||S.nation,t),cut:(n,t)=>pdWwCut(n||S.nation,t),wait:(n,t)=>pdWait(n||S.nation,t),
+  boon:(n,t)=>pdBoon(n||S.nation,t),order:()=>pdOrder(),card:(n,t)=>pdCard(n||S.nation,t||Date.now()),K:{PD_GAP,PD_SHARE,PD_RES,PD_MIN,PD_MOOD,PD_DAYS,PD_WW}};}catch(e){}
 
 /* ───────── the Spartan Pack: thirty pieces of Laconia, €1.49 ─────────
    The owner asked (3 December 2026) for a Spartan pack of thirty pieces at €1.49, with half off for its first week.
