@@ -760,6 +760,14 @@
   "group": 4
  },
  {
+  "suite": "milestone-300",
+  "name": "The 300-nation gift, its two boxes, the Tercentenary regalia and I Was Here at 300",
+  "script": "test:milestone-300",
+  "functions": false,
+  "fx": false,
+  "group": 4
+ },
+ {
   "suite": "income-forecast",
   "name": "The income forecast of works under way",
   "script": "test:income-forecast",
