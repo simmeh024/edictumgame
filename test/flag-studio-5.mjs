@@ -191,15 +191,20 @@ const mapShot = async name => { const cv = page.locator('canvas[data-map="main"]
 /* close in on the capital, as the map's own Home does (centerMain) */
 const zoomTo = z => page.evaluate(z => { const g = window.__game, T = g.territory(), i = T.list.findIndex(x => x.me); if (i < 0) return false; const c = T.list[i].cap;
   if (!g.S.mapViews) g.S.mapViews = {}; g.S.mapViews.main = { z, cx: g.MAP.cx[c], cy: g.MAP.cy[c] }; g.render(); return true; }, z);
+/* the flags are images: fvImg draws nothing until one has decoded, and redraws the map itself when it has (fvRedraw).
+   A fixed wait raced that first decode on a busy runner and read an empty FV_T.drawn, so wait for the flags themselves. */
+const flagsUp = async want => (await until(async () => { const d = await F5('F.FV_T.drawn'); return Array.isArray(d) && want.every(k => d.includes(k)) ? d : null; })) || await F5('F.FV_T.drawn') || [];
 check('the map closes in on the capital', await zoomTo(9));
 await sleep(900);
+const dStd = await flagsUp(['std:me', 'naval:me']);
 await mapShot('map-standard.png');
-{ const d = await F5('F.FV_T.drawn'); check('online, the capital flies the standard, and the Harbour city the naval ensign', d.includes('std:me') && d.includes('naval:me'), JSON.stringify(d)); }
+check('online, the capital flies the standard, and the Harbour city the naval ensign', dStd.includes('std:me') && dStd.includes('naval:me'), JSON.stringify(dStd));
 await F5(`(()=>{F.FV_T.war=true;return 1;})()`);
 await page.click('[data-act="map-zoom"][data-d="-1"]'); await sleep(600); await page.click('[data-act="map-zoom"][data-d="1"]');
 await sleep(900);
+const dWar = await flagsUp(['war:me']);
 await mapShot('map-war.png');
-{ const d = await F5('F.FV_T.drawn'); check('at war, the capital flies the war flag instead', d.includes('war:me') && !d.includes('std:me'), JSON.stringify(d)); }
+check('at war, the capital flies the war flag instead', dWar.includes('war:me') && !dWar.includes('std:me'), JSON.stringify(dWar));
 check('the map draws its flags without an error', !errors.length, errors.join(' | '));
 await F5(`(()=>{F.FV_T.on=false;F.FV_T.war=false;return 1;})()`);
 check('the map key can turn the flags off', await page.evaluate(() => !!document.querySelector('[data-mp-opt="flags"]')));

@@ -122,10 +122,9 @@ try {
   await t.edit((n, now, G) => { delete n.onb; });
   for (let r = 0; r < 4; r++) await page.evaluate(() => { const G = window.__game, T = G.territory(), fr = [...G.MD.claimFrontier(T)], n = G.clone(G.S.nation); n.claims = n.claims || []; for (const c of fr.slice(0, 30)) n.claims.push({ c, t: Date.now() - 1e6 }); G.commit(n); });
   const road = await page.evaluate(() => {
-    const G = window.__game, M = G.MAP, T = G.territory(), mi = T.byId[G.myId()], cap = T.list[mi].cap; let far = -1, fd = -1;
-    for (let i = 0; i < M.N; i++) { if (T.owner[i] !== mi || M.T[i] < 2 || M.T[i] > 3) continue; const d = Math.hypot(M.cx[i] - M.cx[cap], M.cy[i] - M.cy[cap]); if (d > fd) { fd = d; far = i; } }
+    const G = window.__game, M = G.MAP, T = G.territory(), mi = T.byId[G.myId()], cap = T.list[mi].cap; let far = -1, fd = -1, p;
+    for (let i = 0; i < M.N; i++) { if (i === cap || T.owner[i] !== mi || M.T[i] < 2 || M.T[i] > 3) continue; const d = Math.hypot(M.cx[i] - M.cx[cap], M.cy[i] - M.cy[cap]); if (d > fd) { const route = G.MD.mpRoutePreview(T, 'road', cap, i); if (route && route.path) { fd = d; far = i; p = route; } } }
     let n = G.clone(G.S.nation); n.cities.push({ id: 't1', c: far, nm: 'Farside', t: Date.now() - 9e5, b: [] }); G.commit(n);
-    const T2 = G.territory(), p = G.MD.mpRoutePreview(T2, 'road', cap, far);
     if (p && p.path) { n = G.clone(G.S.nation); n.infra = [{ k: 'road', id: 't1', a: cap, b: far, path: p.path, reg: n.reg, t: Date.now() - 3 * 864e5, d: Date.now() - 864e5 }]; G.commit(n); }
     G.render(); const T3 = G.territory(), m3 = T3.byId[G.myId()];
     return { hexes: T3.count[m3], cities: G.S.nation.cities.length, road: !!(G.S.nation.infra || []).length, key: G.PST().pstKeyOf(G.S.nation, T3, m3).map(k => k[0]) };

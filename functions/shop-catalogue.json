@@ -1,7 +1,7 @@
 {
   "v": 1,
   "currency": "EUR",
-  "sale": { "pct": 50, "from": "2026-11-16T00:00:00Z", "until": "2026-11-24T00:00:00Z", "kinds": ["once"], "name": "Half price on every pack" },
+  "sale": { "pct": 50, "from": "2026-12-03T00:00:00Z", "until": "2026-12-10T00:00:00Z", "kinds": ["once"], "products": ["sparpack"], "name": "The Spartan Pack, half price for its first week" },
   "founderGift": {
     "until": "2026-12-01T00:00:00Z",
     "packs": [
@@ -430,6 +430,45 @@
         "ps-snowglobe",
         "cn-crystal",
         "a-glacier"
+      ],
+      "giftable": true,
+      "optional": true
+    },
+    "sparpack": {
+      "name": "Spartan Pack",
+      "kind": "once",
+      "amount": 149,
+      "grants": [
+        "sh-hoplon",
+        "c-lambda",
+        "c-corinth",
+        "e-lambda",
+        "e-corinth",
+        "fp-phalanx",
+        "f-meander",
+        "p-greekkey",
+        "p-blackfig",
+        "pn-chalkioikos",
+        "rp-corinth",
+        "rp-pilos",
+        "rp-cloak",
+        "s-laconic",
+        "in-laconia",
+        "ps-hoplon",
+        "cd-blackfig",
+        "te-olive",
+        "tb-spears",
+        "hx-crimson",
+        "hx-bronze",
+        "lp-i-skytale",
+        "lp-i-ostrakon",
+        "ls-s-lambda",
+        "lm-runner",
+        "lg-s-laconic",
+        "cn-obol",
+        "cm-bronze",
+        "a-crimson",
+        "t-laconic"
       ],
       "giftable": true,
       "optional": true

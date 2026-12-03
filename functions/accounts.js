@@ -149,6 +149,7 @@ export const accounts = onCall({ region: 'europe-west1', maxInstances: 10, memor
     await rdForget(db, uid);
     // the @mentions waiting in its bell (functions/board.js)
     await db.recursiveDelete(db.collection('mentions/' + uid + '/m'));
+    await db.recursiveDelete(db.collection('bugLetters/' + uid + '/items'));
     // its lines in the alliance channels and the region chats (functions/regionchat.js)
     const chat = await db.collectionGroup('chat').where('a', '==', uid).get();
     if (!chat.empty) { const w = db.bulkWriter(); await Promise.all([Promise.all(chat.docs.map(c => w.delete(c.ref))), w.close()]); }

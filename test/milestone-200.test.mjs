@@ -61,18 +61,18 @@ test('eight pieces of regalia: seven unlocks, the map colour through ctgMcOk and
   has(",plat:'argent',");
   /* the map colour and the shield read n.m200 */
   has('function ctgMcOk(n,c){if(c===M100_MC)return m100Got(n);if(c===M200_MC)return m200Got(n);');
-  has("const mcGiftName=c=>c===M100_MC?M100_MCN:c===M200_MC?M200_MCN:'';");
+  has("const mcGiftName=c=>c===M100_MC?M100_MCN:c===M200_MC?M200_MCN:");
   has('${m100McSw(n,st)}${m200McSw(n,st)}');
   assert.equal(game.split("if(ctgMcOk(n,M200_MC))s+=sw(M200_MC,M200_MCN,'a gift for 200 nations');").length,2,'the Customise colour row');
   has("if(ctgMcOk(n,M200_MC))sws+=sw(M200_MC,M200_MCN,'a gift for 200 nations');",'the map look card');
   has("twin:'Twin arches'");
-  has('const CZ_SH_GIFT={royal:50,triumph:100,twin:200};');
-  has('const czShGot=(n,s)=>CZ_SH_GIFT[s]===200?m200Got(n):CZ_SH_GIFT[s]===100?m100Got(n):n.m50===1;');
+  has('const CZ_SH_GIFT={royal:50,triumph:100,twin:200,triarch:300};');
+  has('CZ_SH_GIFT[s]===200?m200Got(n):CZ_SH_GIFT[s]===100?m100Got(n):n.m50===1;');
   has("case 'twin':return 'M6,26C6,13");
 });
 
 test('one pop-up at a time: after the 50-player and 100-nation gifts, before the founders’ gift',()=>{
-  has("document.getElementById('m100')||document.getElementById('m200')||!fgfOpen()",'the founders’ gift waits for it');
+  has("document.getElementById('m100')||document.getElementById('m200')||document.getElementById('m300')||!fgfOpen()",'the founders’ gift waits for it');
   has("document.getElementById('m200')||document.getElementById('m100')||m50Due(n)&&!m50Later||m100Due(n)&&!M100.later||m100Busy()",'it waits for the others');
   assert.ok(at('const M200_EVERY=')>at('const m100Busy='),'after the 100-nation gift, whose m100Busy it uses');
 });

@@ -22,7 +22,8 @@ const tr = await A.evaluate(() => { const g = G.GB(), n = G.S.nation, keep = n.s
 check('a resource below its cheapest price gains at least one a day', tr >= 1, String(tr));
 
 /* the Bureau's market */
-await nav(A, 'trade');
+/* the Board of Trade is in four tabs (TR_TABS, 1 December 2026): the Bureau's market is on the Market tab */
+await nav(A, 'trade');await A.click('#trv-tab-market');await A.waitForSelector('#gb-mkt');
 check('the Bureau’s market is on the Trade page', /The Bureau’s market/.test(await text(A, '#gb-mkt')));
 const before = await A.evaluate(() => G.GB().stockNow(G.S.nation));
 await A.selectOption('#gb-give', 'food');await A.selectOption('#gb-get', 'goods');

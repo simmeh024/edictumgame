@@ -49,7 +49,7 @@ test('the regalia: the pattern as an unlock, the map colour through ctgMcOk, the
   has("if(p!=='p-centum')return f.apply(this,arguments);",'czPatSVG draws it');
   has('function ctgMcOk(n,c){if(c===M100_MC)return m100Got(n);');
   has("triumph:'Triumphal arch'");
-  has('const CZ_SH_GIFT={royal:50,triumph:100,twin:200};','the Twin arches joined it with the 200-nation gift');
+  has('const CZ_SH_GIFT={royal:50,triumph:100,twin:200,triarch:300};','the Twin and Triple arches joined it with the later gifts');
   has("case 'triumph':return 'M6,24H22");
   /* the colour shows wherever map colours are chosen or named, once held */
   has('${mapcEarnedSw(n,st)}${ctgMcSw(n,st)}${m100McSw(n,st)}');
@@ -58,6 +58,6 @@ test('the regalia: the pattern as an unlock, the map colour through ctgMcOk, the
 });
 
 test('one pop-up at a time',()=>{
-  has("document.getElementById('m50')||document.getElementById('m100')||document.getElementById('m200')||!fgfOpen()",'the founders’ gift waits for it');
+  has("document.getElementById('m50')||document.getElementById('m100')||document.getElementById('m200')||document.getElementById('m300')||!fgfOpen()",'the founders’ gift waits for it');
   has("m50Due(n)&&!m50Later||m100Busy()",'it waits for the 50-player gift and any other open dialog');
 });

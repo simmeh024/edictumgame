@@ -54,6 +54,11 @@ const waiting = () => page.evaluate(() => { const B = window.EDICTUM_PROBE.BQ();
 const works = () => page.evaluate(() => { const B = window.EDICTUM_PROBE.BQ(); return B.bqWorks(window.__game.S.nation, Date.now()).map(w => ({ id: w.id, w: w.w, s: w.s, d: w.d, wait: w.wait, p: w.p })); });
 const tab = (cid, t) => page.evaluate(([cid, t]) => { const S = window.__game.S; S.cxSel = cid; S.cxv = 'city'; if (t === 'build') S.cityOpen = cid; else { S.cityOpen = null; S.cxTab = t; } window.__game.render(); }, [cid, t]);
 const sum = ps => ps.reduce((a, p) => { for (const [k, v] of Object.entries(p || {})) a[k] = (a[k] || 0) + v; return a; }, {});
+/* the tutorial tasks paid so far, and the gifts of those paid since: a task done in passing pays while a test watches the stores */
+const record = () => page.evaluate(() => [...((window.__game.S.nation.tut && window.__game.S.nation.tut.lc) || [])]);
+const tutGift = was => page.evaluate(was => { const G = window.__game, had = new Set(was), now = (G.S.nation.tut && G.S.nation.tut.lc) || [], g = {};
+  for (const L of G.TUTL.lists) for (const s of L.tasks) if (!had.has(s.k) && now.includes(s.k)) for (const [r, v] of Object.entries(s.gift || {})) g[r] = (g[r] || 0) + v;
+  return g; }, was);
 const D = 864e5, H = 36e5;
 
 try {
@@ -90,7 +95,10 @@ try {
   await tab(cid, 'build');
   let keys = await ready();
   check('the Build tab offers “Add to queue” while the builders are busy', keys.length >= 3 && await page.evaluate(() => [...document.querySelectorAll('#cat-ready + .opts [data-act="ct-build"]:not([disabled])')].every(b => b.textContent.trim() === 'Add to queue')), keys.join());
-  const before = await stock(), prices = [];
+  /* room under stockCap before the stores are watched: the works cost materials and the tutorial's gift comes in, and a
+     full store would silently swallow part of the gift */
+  await edit((n, now) => { n.stock = { food: 300, timber: 300, iron: 300, oil: 300, goods: 300 }; n.stockAt = now; n._stockSet = true; });
+  const before = await stock(), prices = [], tutBefore = await record();
   for (const k of keys.slice(0, 3)) {
     prices.push(await page.evaluate(k => window.__game.WH.bCost(window.__game.S.nation, k), k));
     await page.click(`[data-act="ct-build"][data-k="${k}"]`); await sleep(200);
@@ -104,7 +112,10 @@ try {
   let W = await waiting();
   check('five works wait', W.length === 5, W.join());
   let st = await stock(), paid = sum(prices);
-  check('their materials are reserved at once, once', Object.keys(paid).every(k => Math.abs(before[k] - st[k] - paid[k]) < 0.6), JSON.stringify({ before, st, paid }));
+  /* the first work in the queue also finishes the tutorial's "Put a work in the construction queue" in the same save:
+     its gift comes in while the materials go out, so it is reckoned apart from the cost */
+  const gift = await tutGift(tutBefore);
+  check('their materials are reserved at once, once', Object.keys(paid).every(k => Math.abs(before[k] - st[k] - paid[k] + (gift[k] || 0)) < 0.6), JSON.stringify({ before, st, paid, gift }));
   await tab(cid, 'b');
   p = await txt('#bq .bq-h');
   check('the panel counts 5 / 5, with what it holds', p === 'Construction Queue · 5 / 5' && /Reserved: /.test(await txt('#bq .bq-res')), p);

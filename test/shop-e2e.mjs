@@ -6,11 +6,14 @@
 // edicts stay and the seal comes down; a full desk outside the Club says so once. Screenshots land in test/out (shop-*.png).
 //   npm run test:shop-e2e
 import { BASE, OUT, PROJECT, FN_HOST, check, finish, until, player, open, found, nav, czSection, sleep, register, restGet } from './lib.mjs';
-import { signature, CATALOGUE } from '../functions/shop-core.js';
+import { signature, CATALOGUE, saleOff as saleOffAt } from '../functions/shop-core.js';
 import http from 'node:http';
 /* a sale in the catalogue (CATALOGUE.sale) while the test runs: the page takes it off each price it shows, and strikes the
    full one through beside it; mx formats pesos as the page does (shopMoney), with the sale taken off */
-const saleOff = p => { const s = CATALOGUE.sale, P = CATALOGUE.products[p], t = Date.now(); return s && P && t >= Date.parse(s.from) && t < Date.parse(s.until) && [].concat(s.kinds || []).includes(P.kind) ? s.pct : 0; };
+/* the Shop's own rule rather than a copy of it: a sale may name the products it is for, and the copy here did not read
+   s.products, so from 3 December 2026 it took the Spartan Pack's half off every other pack as well. */
+const saleOff = p => saleOffAt(p, Date.now());
+const saleLive = () => Object.keys(CATALOGUE.products).some(saleOff);
 const cut = (p, minor) => Math.round(minor * (100 - saleOff(p)) / 100);
 const mx = minor => new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'MXN' }).format(minor / 100);
 const rx = v => new RegExp(v.replace(/[.$]/g, m => '\\' + m));
@@ -186,7 +189,7 @@ check('the Club’s button asks for the amount Paddle will charge', /MX\$104\.66
 const vipEyebrow = await txt(A, '.shop-vip .eyebrow');
 await openDr(A, 'founder');
 check('and so does the founder’s', rx(mx(cut('founder', 20939))).test(await txt(A, '[data-act="shop-buy"][data-p="founder"]')));
-if (saleOff('founder')) check('during a sale the Shop says so', /% off until \d+ \w+, 23:59 UTC/.test(await txt(A, '.shop-sale')), await txt(A, '.shop-sale'));
+if (saleLive()) check('during a sale the Shop says so', /% off until \d+ \w+, 23:59 UTC/.test(await txt(A, '.shop-sale')), await txt(A, '.shop-sale'));
 check('the small print says Paddle charges in the player’s own currency', /charges in your own currency/.test(await txt(A, '.shop-small')));
 check('the deadline is given in UTC and in the player’s own time', /1 February 2027, 23:59:59 UTC/.test(page) && /where you are/.test(page));
 check('permanent and recurring are told apart', /Permanent/.test(founderEyebrow) && /Recurring/.test(vipEyebrow));
