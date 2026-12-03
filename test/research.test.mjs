@@ -139,6 +139,27 @@ test('Research Credits: 10 + Science / 5 + the institution, the targets at Scien
   assert.ok(tierAt[0] <= 1, 'Tier I within a day: ' + tierAt[0]);assert.ok(tierAt[3] <= 14, 'Tier IV within two weeks: ' + tierAt[3]);
 });
 
+test('the land office: land credits for Research Credits at RS_LC_PER to one, held to what a nation could have earned', () => {
+  assert.equal(R.RS_LC_PER, 25, '25 land credits for one Research Credit');
+  assert.equal(G.RS_RULES.lcPer, R.RS_LC_PER, 'the rate: the same in the game and on the server');
+  assert.equal(G.RS_RULES.lcFree, R.RS_LC_FREE, 'the allowance for every other source of land credits');
+  /* the server's copies of the game's budgetOf and popMarkCredits */
+  const land = { Math };
+  vm.createContext(land);
+  vm.runInContext(cut('const budgetOf=p=>', ';\n').replace(/^const /, 'var ') + ';\n'
+    + cut('function popMarkCredits(p)', '\nfunction popMarkNext'), land);
+  for (const p of [0, 1, 9, 10, 17, 99, 100, 124, 125, 500, 1000, 5000, 1e5]) {
+    assert.equal(R.rsLandBudget(p), land.budgetOf(p), 'the population\u2019s own credits at ' + p);
+    assert.equal(R.rsLandMarks(p), land.popMarkCredits(p), 'the population marks at ' + p);
+  }
+  assert.equal(R.rsLandMax(100), land.budgetOf(100) + land.popMarkCredits(100) + R.RS_LC_FREE);
+  /* the game gives whole multiples of the rate, and takes them off the land credits earned */
+  assert.match(SEC, /const rsLandMost=n=>Math\.floor\(landCredits\(n\)\/RS_RULES\.lcPer\)/);
+  assert.match(SEC, /p\.lx=rsLandGiven\(n0\)\+cost;p\.re=Math\.round\(\(p\.re\+k\)\*100\)\/100/);
+  assert.ok(cut('function landEarned(n)', '\nfunction landCredits').includes('-rsLandGiven(n)'), 'landEarned takes the credits signed over off those earned');
+  assert.ok(cut('function earnedAt(n,p)', '\n').includes('-rsLandGiven(n)'), 'so does the next credit\u2019s arrival');
+});
+
 /* a saved record with research, and the save that follows */
 const T0 = Date.UTC(2026, 10, 22, 12);
 const rec = (o = {}) => ({ founded: T0 - 30 * DAY, s: { sci: 50 }, nrp: { v: 1, a: T0 - 9 * DAY, i: T0 - 8 * DAY, ra: T0 - DAY, re: 100, rs: 80, l: 0, st: 5, k: R.rsEnc(new Uint8Array(45)), q: [], ap: [], gr: 'f', ...o } });
@@ -241,6 +262,39 @@ test('the server: grants once, institutions one at a time, pledges paid, a natio
   const gone = { founded: T0 - 30 * DAY, s: { sci: 50 } };
   R.rsSettle(gone, rec({ k: bits(1) }), now, now - 60000);assert.equal(gone.nrp.k, bits(1));
   assert.equal(R.rsSettle({ founded: 1 }, {}, now, 0), null, 'nothing to settle without research');
+});
+
+test('the server: land credits signed over never fall, stay within a nation\u2019s size and buy credits at the rate', () => {
+  const now = T0, before = rec({ re: 100, rs: 80, ra: now, lx: 50 });
+  before.pop = 40;
+  const max = Math.floor(R.rsLandMax(40));
+  /* 250 land credits more: 10 Research Credits */
+  const paid = next(before, p => { p.lx = 300; p.re = 110; });
+  assert.equal(R.rsSettle(paid, before, now + 1000, now).ok, true);
+  assert.equal(paid.nrp.lx, 300);assert.equal(paid.nrp.re, 110);
+  /* the same credits claimed twice: the second save buys nothing */
+  const twice = next(paid, p => { p.re = 120; });
+  R.rsSettle(twice, paid, now + 2000, now + 1000);
+  assert.ok(twice.nrp.re < 111, 'land credits already signed over pay once');
+  /* credits claimed without signing any land over */
+  const free = next(before, p => { p.re = 200; });
+  assert.equal(R.rsSettle(free, before, now + 1000, now).ok, false);
+  assert.ok(free.nrp.re < 101, free.nrp);
+  /* more land credits than a nation of that size could ever have earned */
+  const greedy = next(before, p => { p.lx = max + 1e6; p.re = 100 + 1e6 / 25; });
+  const g = R.rsSettle(greedy, before, now + 1000, now);
+  assert.equal(greedy.nrp.lx, max);assert.equal(g.lx, max, 'the permit says what it kept, so the game hands the rest back');
+  assert.match(SEC, /if\(typeof k\.lx==='number'&&k\.lx>=0\)/);
+  assert.ok(greedy.nrp.re <= 100 + (max - 50) / R.RS_LC_PER + 1, greedy.nrp);
+  /* signing them back to take the land again */
+  const giveBack = next(paid, p => { p.lx = 0; });
+  R.rsSettle(giveBack, paid, now + 2000, now + 1000);
+  assert.equal(giveBack.nrp.lx, 300);
+  /* nothing is signed over before the laboratory opens */
+  const shut = { founded: T0 - 30 * DAY, pop: 40, s: { sci: 50 }, nrp: { v: 1, a: T0 - DAY, st: 4, l: 0, k: bits(), q: [], ap: [], re: 0, rs: 0, lx: 0 } };
+  const early = next(shut, p => { p.lx = 250; p.re = 10; });
+  R.rsSettle(early, shut, now, now - 60000);
+  assert.equal(early.nrp.lx, 0);assert.ok(early.nrp.re < 1, early.nrp);
 });
 
 test('the save permit settles research on every save, and the game takes back what the server did not keep', () => {

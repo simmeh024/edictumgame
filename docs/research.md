@@ -47,6 +47,13 @@ save to); `functions/civic.js` (the save permit calls `rsSettle`); `functions/al
    laboratory gives 16 a day (20 before running costs).
    A laboratory that is not at work (held by an enemy, destroyed, or being rebuilt) earns nothing: see *The laboratory
    at war*.
+   **The land office** (Overview, right-hand column) buys credits with land: **25 land credits for 1 RC**
+   (`RS_RULES.lcPer`). The box shows the land credits waiting, what they are worth and what has been signed over so
+   far, with buttons for 1 RC, 4 RC and everything the nation can afford. Only credits still to be spent are given up:
+   land already claimed stays where it is, and nothing on the map changes. The running total (`n.nrp.lx`) comes off the
+   land credits earned (`landEarned`), so the map, the land office on the map and Settings › Land all agree at once.
+   Gains paused in Settings › Land hold the stored credits back here too; with automatic spending on, new credits may
+   be claimed on the map before they can be signed over, and the box says so. The laboratory must be at work.
 4. **The research tree.** Three tracks (Trade, Growth, War), each 24 tiers in six eras (Foundations I–IV,
    Industrialisation V–VIII, Modernisation IX–XII, National Excellence XIII–XVI, International Leadership XVII–XX,
    Golden Age XXI–XXIV), five technologies a tier: the tier's milestone (from the design's table) and four
@@ -307,6 +314,7 @@ owner plays (`rsLoDue`): it is as of the owner's last save. Tests: `test/stats-r
 | `re`, `rs`, `ra` | RC earned and spent in all (the balance is `re − rs`), and the time they were counted to |
 | `q` | studies `[index, start, end, paid, halved, saved]` |
 | `gr` | grants received (`f` the founding grant, `a`–`d` letters') |
+| `lx` | land credits signed over to the laboratory in all (the land office, 25 to 1 RC) |
 | `ch` | Grand Challenges `{id: {s, g, u, h, d}}` |
 | `ap` | RC pledged to alliance projects `[{t, a, q}]` |
 | `lc`, `dc`, `rp` | licences taken, a research committee, a science report |
@@ -330,6 +338,10 @@ server's clock before it signs the save:
 - Field Notes (the outfitters' Field naturalists refitted at tier II, 2026-11-23): each first find a save adds to
   `disc` (at most `RS_FN_MAX`, 3) may add as many credits as the line's tier II blocks (`xl.nat` `notes`, `x2.nat`
   1 to 5), once the saved record's laboratory is open (`rsFieldNotes`);
+- land credits signed over (`lx`) never fall and never pass `rsLandMax` for the record's population (the game's
+  `budgetOf` and `popMarkCredits`, plus `RS_LC_FREE`, 4,000, for milestones, cities, achievements, provinces, riddles,
+  the outfitters and the bureau); what is new buys credits earned at `RS_LC_PER` (25) land credits to one. Land credits
+  themselves live in the private half, which the server never sees, so this bound is what keeps the exchange honest;
 - a new technology must follow its prerequisites and gates and be paid for (spent grows by at least its price less
   25%); one of Tier V or above must come from a study the saved record already held, finished by the server's time;
 - a study must start after the saved record, last at least half its full time (`RS_Q_MIN`: emergency funding and the
@@ -354,7 +366,9 @@ and the only new listener is a player's own licences.
   effects within caps, readiness for the referee, the credits formula and institution targets, the server's settle
   (clock manipulation, replayed saves, unpaid research, gates, studies, grants, levels, pledges, a nation founded
   again), the permit and the game's handling, the currency job's agreement, the petition, letters and dilemmas,
-  Assembly conventions, alliances and licences.
+  Assembly conventions, alliances and licences, and the land office (the rate in both copies, the server's `budgetOf`
+  and `popMarkCredits` against the game's, and a save's `lx` never falling, staying within the nation's size and buying
+  credits at the rate).
 - `test/research.mjs` (`npm run test:research`, CI group 1): the whole path in the browser, desktop light and phone
   dark: the petition at 75, a veto and its return, the menu, founding, five stages, the grant, three discoveries,
   a day away, the tree's eras and locks, a study, the Grand Challenges, the record and the first letter; no sideways
