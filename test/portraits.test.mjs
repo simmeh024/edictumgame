@@ -118,7 +118,8 @@ test('the African Kingdoms Pack’s three portrait pieces: a gele, a beaded coll
   assert.deepEqual([PS.w25,PS.d25,PS.r10],['rp-gele','rp-beadcollar','rp-plaque']);assert.deepEqual([by.w[25],by.d[25],rings[10]],['Gele','Beaded collar','Benin bronze']);
   for(const id of ['rp-gele','rp-beadcollar','rp-plaque']){assert.ok(cat.grants.includes(id),id+' is granted');assert.ok(source.includes("['"+id+"','portrait','"),id+' is a portrait piece in the Shop');}
   assert(source.includes('if(H===25){')&&source.includes('if(D===25){')&&/\n    10:C\(48\.7/.test(source),'each is drawn');
-  assert(source.includes("afripack:'African Kingdoms Pack'};\nconst ptPackOf"),'the pack is named in the editor');
+  assert(source.includes("afripack:'African Kingdoms Pack',"),'the pack is named in the editor');
+  assert(/const PT_PACK_N=\{[^}]+\};\nconst ptPackOf/.test(source),'and ptPackOf reads that list');
 });
 
 test('the 25 pieces of 15 November 2026: named after every older one, open to all, and each drawn cleanly in every manner',()=>{

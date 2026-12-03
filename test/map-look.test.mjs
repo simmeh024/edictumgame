@@ -21,7 +21,11 @@ test('every hex background the game has is in the card’s list, Plain aside',()
 
 test('every map colour there is shows on the card: the twelve, the tutorial’s, the Cartographer’s',()=>{
   const i=game.indexOf('function mlkCard(');assert.ok(i>0);const body=game.slice(i,game.indexOf('\nfunction mlkDrawer(',i));
-  for(const s of ['Object.keys(MAP_COLORS)','tutMapcs()','Object.keys(CTG_MC)','mapcHow(n,s)','shopSells(\'cartopack\')'])assert.ok(body.includes(s),s);
+  for(const s of ['Object.keys(MAP_COLORS)','tutMapcs()','Object.keys(CTG_MC)','mapcHow(n,s)','mcPackOf(x)','shopSells(mp)'])assert.ok(body.includes(s),s);
+  /* a pack colour belongs to the pack that grants it, not to the Cartographer's, whose list holds them all */
+  assert.ok(game.includes("const mcPackOf=c=>{const id=(CTG_MC[c]||[])[0];"),'mcPackOf says which pack a colour comes from');
+  assert.ok(game.includes("(UNLOCKS[id]||{}).src||'cartopack'"),'it reads the piece’s own pack');
+  assert.ok(game.includes("const mcs=Object.keys(CTG_MC).filter(c=>mcPackOf(c)==='cartopack')"),'the Cartographer’s drawer shows its own colours only');
   /* the Settings list is built from the same three: a colour added there must be added here */
   const set=game.slice(game.indexOf('<fieldset class="sg-fs" id="set-mapc">'),game.indexOf('</fieldset>',game.indexOf('<fieldset class="sg-fs" id="set-mapc">')));
   assert.match(set,/Object\.keys\(MAP_COLORS\)[\s\S]*mapcEarnedSw\(n,st\)\}\$\{ctgMcSw\(n,st\)\}/,'Settings still lists MAP_COLORS, the earned colours and the pack’s');

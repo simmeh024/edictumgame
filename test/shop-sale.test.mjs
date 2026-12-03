@@ -1,6 +1,8 @@
-// A Shop sale (2026-11-16, the owner: "Lets give 50% of everything from now until 23rd of Nov", the Shop's packs): the
-// catalogue's sale takes pct off every product of its kinds between its from and its until. The server adds it to each
-// checkout as a Paddle discount on the lines on sale, and the page shows the lower price beside the full one, struck through.
+// A Shop sale: the catalogue's sale takes pct off products of its kinds between its from and its until, and, when it
+// names products, off those alone. The server adds it to each checkout as a Paddle discount on the lines on sale, and
+// the page shows the lower price beside the full one, struck through.
+//   The first sale (2026-11-16, the owner: "Lets give 50% of everything from now until 23rd of Nov") named no products
+//   and so took half off every pack. The one running now (2026-12-03) is the Spartan Pack's launch week alone.
 // Run with: node --test test/shop-sale.test.mjs
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
@@ -11,42 +13,53 @@ import {CATALOGUE, SALE, saleOff, saleKey, saleDiscount} from '../functions/shop
 const game=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
 const server=readFileSync(new URL('../functions/shop.js',import.meta.url),'utf8');
 const line=start=>{const a=game.indexOf(start);assert(a>0,`the game still has ${start}`);return game.slice(a,game.indexOf('\n',a));};
-const DURING=Date.parse('2026-11-20T12:00:00Z'),BEFORE=Date.parse('2026-11-15T23:59:59Z'),END=Date.parse('2026-11-24T00:00:00Z');
+const DURING=Date.parse('2026-12-05T12:00:00Z'),BEFORE=Date.parse('2026-12-02T23:59:59Z'),END=Date.parse('2026-12-10T00:00:00Z');
 const PACKS=Object.keys(CATALOGUE.products).filter(p=>CATALOGUE.products[p].kind==='once');
 
-test('the sale: half price from 16 November until the end of 23 November (UTC)',()=>{
+test('the sale: the Spartan Pack at half price from 3 December until the end of 9 December (UTC)',()=>{
   assert.equal(CATALOGUE.sale.pct,50);
-  assert.equal(SALE.from,Date.parse('2026-11-16T00:00:00Z'));
-  assert.equal(SALE.until,END,'up to 23 November, 23:59:59 UTC');
+  assert.equal(SALE.from,Date.parse('2026-12-03T00:00:00Z'));
+  assert.equal(SALE.until,END,'up to 9 December, 23:59:59 UTC');
   assert.deepEqual(SALE.kinds,['once']);
+  assert.deepEqual(SALE.products,['sparpack']);
+  assert.ok(SALE.name.includes('Spartan Pack'),'the banner names it');
 });
 
-test('every pack and the Founder’s Package are on sale; the Chancery Club is not',()=>{
-  assert.ok(PACKS.length>=10&&PACKS.includes('founder')&&PACKS.includes('mayapack'));
-  for(const p of PACKS)assert.equal(saleOff(p,DURING),50,p);
+test('the sale is the named pack’s alone: every other pack, and the Chancery Club, keep their price',()=>{
+  assert.ok(PACKS.length>=10&&PACKS.includes('founder')&&PACKS.includes('sparpack'));
+  assert.equal(saleOff('sparpack',DURING),50);
+  for(const p of PACKS)if(p!=='sparpack')assert.equal(saleOff(p,DURING),0,p);
   for(const p of ['vip','vipyear','giftvip'])assert.equal(saleOff(p,DURING),0,p);
-  assert.equal(saleOff('orpack',BEFORE),0,'not before it starts');
-  assert.equal(saleOff('orpack',END-1),50,'the last millisecond of 23 November');
-  assert.equal(saleOff('orpack',END),0,'over at midnight');
+  assert.equal(saleOff('sparpack',BEFORE),0,'not before it starts');
+  assert.equal(saleOff('sparpack',END-1),50,'the last millisecond of 9 December');
+  assert.equal(saleOff('sparpack',END),0,'over at midnight');
   assert.equal(saleOff('nosuch',DURING),0);
 });
 
-test('a checkout under the sale carries its key, so an older full-price one is not reused (nor a sale one after it)',()=>{
-  assert.equal(saleKey(['orpack'],DURING),'50@'+END);
-  assert.equal(saleKey(['orpack','sailpack'],DURING),'50@'+END);
-  assert.equal(saleKey(['vip'],DURING),'');
-  assert.equal(saleKey(['orpack'],END),'');
-  assert.equal(saleKey(['orpack'],BEFORE),'');
+test('a sale with no products named takes its kinds whole, as the November one did',()=>{
+  const src=readFileSync(new URL('../functions/shop-core.js',import.meta.url),'utf8');
+  assert.match(src,/\(!SALE\.products\.length \|\| SALE\.products\.includes\(p\)\)/);
+  const g=line('function shopSaleOff(');
+  assert.match(g,/only=\[\]\.concat\(s\.products\|\|\[\]\)/);
+  assert.match(g,/\(!only\.length\|\|only\.includes\(p\)\)/);
 });
 
-test('the Paddle discount: 50% off the lines on sale only',()=>{
-  const d=saleDiscount(['orpack','sailpack'],['pri_a','pri_b'],DURING);
+test('a checkout under the sale carries its key, so an older full-price one is not reused (nor a sale one after it)',()=>{
+  assert.equal(saleKey(['sparpack'],DURING),'50@'+END);
+  assert.equal(saleKey(['sparpack','orpack'],DURING),'50@'+END,'a basket with one line on sale');
+  assert.equal(saleKey(['orpack'],DURING),'','a basket with none');
+  assert.equal(saleKey(['vip'],DURING),'');
+  assert.equal(saleKey(['sparpack'],END),'');
+  assert.equal(saleKey(['sparpack'],BEFORE),'');
+});
+
+test('the Paddle discount: 50% off the lines on sale only, and it names the pack',()=>{
+  const d=saleDiscount(['sparpack','orpack'],['pri_s','pri_a'],DURING);
   assert.equal(d.type,'percentage');assert.equal(d.amount,'50');
-  assert.deepEqual(d.restrict_to,['pri_a','pri_b']);
-  assert.match(d.description,/50% off every pack until 2026-11-23/);
-  assert.deepEqual(saleDiscount(['orpack','vip'],['pri_a','pri_v'],DURING).restrict_to,['pri_a'],'a line not on sale keeps its price');
-  assert.equal(saleDiscount(['vip'],['pri_v'],DURING),null);
-  assert.equal(saleDiscount(['orpack'],['pri_a'],END),null,'none after the sale');
+  assert.deepEqual(d.restrict_to,['pri_s'],'a line not on sale keeps its price');
+  assert.match(d.description,/50% off Spartan Pack until 2026-12-09/);
+  assert.equal(saleDiscount(['orpack','vip'],['pri_a','pri_v'],DURING),null);
+  assert.equal(saleDiscount(['sparpack'],['pri_s'],END),null,'none after the sale');
 });
 
 test('the server adds it to every checkout and basket, and keeps which sale a checkout was opened under',()=>{
@@ -68,25 +81,25 @@ function page(now,local){
 test('the page shows half price, the full price struck through beside it',()=>{
   const G=page(DURING);
   assert.equal(G.shopSaleOn(),true);
-  assert.equal(G.shopPrice('orpack'),'€1.50');assert.equal(G.shopPrice('orpack',true),'€2.99');
-  assert.equal(G.shopPrice('founder'),'€5.00');assert.equal(G.shopPrice('bfpack'),'€1.00');assert.equal(G.shopPrice('cbpack'),'€1.25');
-  assert.equal(G.shopPrice('vip'),'€4.99','the Club is its usual price');
-  assert.equal(G.shopAmt('mayapack'),200);
-  assert.equal(G.shopWas('orpack'),'<s class="shop-was">€2.99</s> ');
-  assert.equal(G.shopWas('vip'),'');
+  assert.equal(G.shopPrice('sparpack'),'€0.75');assert.equal(G.shopPrice('sparpack',true),'€1.49');
+  assert.equal(G.shopAmt('sparpack'),75);
+  assert.equal(G.shopWas('sparpack'),'<s class="shop-was">€1.49</s> ');
+  assert.equal(G.shopPrice('orpack'),'€2.99','every other pack is its usual price');
+  assert.equal(G.shopPrice('founder'),'€9.99');assert.equal(G.shopPrice('vip'),'€4.99','the Club is its usual price');
+  assert.equal(G.shopWas('orpack'),'');assert.equal(G.shopWas('vip'),'');
 });
 
 test('in the player’s own currency too',()=>{
-  const G=page(DURING,{cur:'MXN',p:{orpack:'MX$62.71',vip:'MX$104.66'},a:{orpack:6271,vip:10466}});
-  assert.equal(G.shopPay('orpack'),'MX$31.36');
+  const G=page(DURING,{cur:'MXN',p:{sparpack:'MX$31.25',vip:'MX$104.66'},a:{sparpack:3125,vip:10466}});
+  assert.equal(G.shopPay('sparpack'),'MX$15.63');
   assert.equal(G.shopPay('vip'),'MX$104.66');
-  assert.equal(G.shopWas('orpack',true),'<s class="shop-was">MX$62.71</s> ');
+  assert.equal(G.shopWas('sparpack',true),'<s class="shop-was">MX$31.25</s> ');
 });
 
 test('before and after the sale, the usual prices and nothing struck',()=>{
   for(const t of [BEFORE,END]){
     const G=page(t);
-    assert.equal(G.shopSaleOn(),false);assert.equal(G.shopPrice('orpack'),'€2.99');assert.equal(G.shopWas('orpack'),'');
+    assert.equal(G.shopSaleOn(),false);assert.equal(G.shopPrice('sparpack'),'€1.49');assert.equal(G.shopWas('sparpack'),'');
   }
 });
 
@@ -104,5 +117,6 @@ test('the basket, the banner and the headline prices use it',()=>{
   assert.match(game,/eur=shopMoney\(cur,ps\.reduce\(\(a,p\)=>a\+shopAmt\(p\),0\)\)/);
   assert.match(game,/ps\.reduce\(\(a,p\)=>a\+shopCut\(p,L\.a\[p\]\),0\)/);
   assert.match(game,/if\(shopSaleOn\(\)\)\{const sl=shopCat\(\)\.sale/);
-  assert.equal((game.match(/\$\{shopWas\('\w+'\)\}\$\{esc\(shopPrice\('\w+'\)\)\}/g)||[]).length,14,'every pack’s headline price');
+  assert.match(game,/only\.length===1\?'The '\+only\[0\]\+', for you or as a gift; everything else is its usual price\.'/,'the banner names the one pack on sale');
+  assert.equal((game.match(/\$\{shopWas\('\w+'\)\}\$\{esc\(shopPrice\('\w+'\)\)\}/g)||[]).length,15,'every pack’s headline price');
 });
