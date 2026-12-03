@@ -407,6 +407,18 @@
       "indexes": []
     },
     {
+      "collectionGroup": "foundings",
+      "fieldPath": "exp",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "efoLog",
+      "fieldPath": "exp",
+      "ttl": true,
+      "indexes": []
+    },
+    {
       "collectionGroup": "requests",
       "fieldPath": "exp",
       "ttl": true,

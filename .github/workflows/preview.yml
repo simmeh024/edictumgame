@@ -63,6 +63,8 @@ jobs:
         run: npm run test:rules
       - name: The referee on the emulators
         run: npm run test:referee
+      - name: The Frontier Orchestrator on the emulators
+        run: npm run test:efo-firestore && npm run test:efo-e2e
       - name: Verify generated Assembly engine
         run: node tools/build-civic.mjs --check
       - name: Guest recovery and authoritative politics

@@ -6788,6 +6788,44 @@ a.adm-pill:focus-visible{outline:2px solid var(--stamp);outline-offset:2px}
 .adm-bar{width:110px;height:6px;border-radius:3px;background:var(--track);overflow:hidden}
 .adm-bar i{display:block;height:100%;background:var(--accent)}
 .adm-bar.hi i{background:var(--stamp)}
+/* The Frontier Orchestrator's page (Game Control > Frontier Orchestrator): the windows, the 24 hour chart, the
+   regional table, the manual controls, the simulator and the decision log. Built on the portal's own components. */
+.chip.hi{border-color:var(--stamp);color:var(--stamp)}
+.adm-bar.full i{background:var(--down)}
+.efo-panel{background:var(--sheet);border:1px solid var(--rule);border-radius:4px;padding:18px}
+.efo-panel>b{display:block;font:600 19px/1.2 var(--f-display)}
+.efo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px}
+.efo-sw{display:flex;align-items:flex-start;gap:11px;padding:11px 0;border-top:1px solid var(--rule)}
+.efo-sw:first-child{border-top:0}
+.efo-sw input{margin:4px 0 0;width:18px;height:18px;accent-color:var(--accent);flex:0 0 auto}
+.efo-sw b{display:block;font-weight:600;font-size:14.5px}
+.efo-sw span{display:block;font-size:12.5px;color:var(--ink-3);line-height:1.45}
+.efo-cfg{display:grid;grid-template-columns:1fr 92px;gap:8px 12px;align-items:center;font-size:14px;margin-top:10px}
+.efo-cfg label{color:var(--ink-2)}
+.efo-cfg .input{padding:6px 8px;font-size:13px}
+.efo-log{font-family:var(--f-mono);font-size:12.5px;line-height:1.55;background:var(--sheet);border:1px solid var(--rule);border-radius:4px;padding:16px;overflow-x:auto}
+.efo-log div{padding:5px 0;border-top:1px solid var(--rule)}
+.efo-log div:first-child{border-top:0}
+.efo-log b{color:var(--ink);letter-spacing:.06em}
+.efo-log i{color:var(--ink-3);font-style:normal}
+.efo-log .t{color:var(--ink-3)}
+.efo-log .k-MODE_CHANGED b,.efo-log .k-SUSPICIOUS_GROWTH b{color:var(--stamp)}
+.efo-log .k-CAPACITY_WARNING b,.efo-log .k-ALLOCATION_FAILED b,.efo-log .k-TRANSACTION_CONFLICT b{color:var(--down)}
+.efo-log .k-REGION_ACTIVATED b,.efo-log .k-REGION_PREPARATION_STARTED b{color:var(--accent)}
+.efo-why{font-family:var(--f-mono);font-size:12.5px;line-height:1.7;white-space:pre-wrap;color:var(--ink-2);margin:0}
+.efo-warn{border:1px solid var(--down);background:var(--down-soft);border-radius:4px;padding:14px 16px;margin:18px 0;font-size:14px;line-height:1.5}
+.efo-warn b{display:block;font-weight:600;color:var(--down)}
+.efo-wins{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;margin:14px 0}
+.efo-win{border:1px solid var(--rule-2);border-radius:4px;background:var(--sheet);padding:12px 14px;text-align:center}
+.efo-win b{display:block;font:600 26px/1.05 var(--f-display);font-variant-numeric:tabular-nums}
+.efo-win span{display:block;font:500 10.5px/1.3 var(--f-mono);letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3);margin-top:5px}
+.efo-win i{display:block;margin-top:3px;font:400 11.5px/1.3 var(--f-body);color:var(--ink-2);font-style:normal}
+.efo-note{font-size:12.5px;color:var(--ink-3);margin:10px 0 0}
+.adm-kpi b.efo-sm{font-size:19px;line-height:1.2}
+.adm-kpi b.efo-mode{color:var(--stamp)}
+.tbl tr.efo-front td{background:var(--accent-soft)}
+.tbl tr.efo-full td{background:var(--down-soft)}
+.efo-rowbtn{display:flex;gap:6px;flex-wrap:wrap}
 .adm td.num,.adm th.num{text-align:right;font-variant-numeric:tabular-nums}
 .adm-reps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .adm-rep{padding:12px 14px;border:1px solid var(--rule-2);border-radius:4px;background:var(--sheet)}
@@ -36216,7 +36254,7 @@ function foundRegionBox(){
     <div class="fr-life" id="found-life">${foundLifeHTML()}</div>
     ${regDisabled(REG.id)?`<p class="err" role="status">${regionMessage(REG.id)}</p>`:''}
     ${full?`<p class="hint">${esc(REG.name)} is full: it has room for ${regCap(REG.id)} active nations. Choose another region to found your nation.</p>`:''}
-    <details class="fr-more"${full||regDisabled(REG.id)||S.frMore?' open':''}><summary>Choose another region (${REGIONS.length} in all)</summary><ul class="fr-list">${regionsForFounding().map(R=>{const f=R.id!==REG.id&&regFull(R.id),disabled=regDisabled(R.id);return `<li class="${disabled?'region-disabled':''}"><button type="button" class="fr-btn${R.id===REG.id?' on':''}" data-act="found-region" data-id="${R.id}"${R.id===REG.id?' aria-current="true"':''}${f||disabled?' disabled':''}><b>${esc(R.name)}${f?' <span class="chip">Full</span>':''}${disabled?` <span class="chip">${regLabel(R.id)}</span>`:''}</b><span>${esc(R.short)}</span><span class="hint">${esc(regClimate(R))} · ${(R.id==='meridian'?NPCS_MER:R.npcs).length} computer nations${pl(R)}</span></button></li>`;}).join('')}</ul></details>
+    <details class="fr-more"${full||regDisabled(REG.id)||S.frMore?' open':''}><summary>Choose another region (${REGIONS.length} in all)</summary><ul class="fr-list">${regionsForFounding().map(R=>{const f=R.id!==REG.id&&regFull(R.id),disabled=regDisabled(R.id);return `<li class="${disabled?'region-disabled':''}"><button type="button" class="fr-btn${R.id===REG.id?' on':''}" data-act="found-region" data-id="${R.id}"${R.id===REG.id?' aria-current="true"':''}${f||disabled?' disabled':''}><b>${esc(R.name)}${f?' <span class="chip">Full</span>':''}${disabled?` <span class="chip">${regLabel(R.id)}</span>`:''}${!f&&!disabled?hmLabChip(R.id):''}</b><span>${esc(R.short)}</span><span class="hint">${esc(regClimate(R))} · ${(R.id==='meridian'?NPCS_MER:R.npcs).length} computer nations${pl(R)}</span></button></li>`;}).join('')}</ul></details>
     <p class="fr-maps"><button type="button" class="linkish" data-act="found-browse" aria-expanded="${!!S.frBrowse}">${S.frBrowse?'Hide the regions’ maps':'See every region on its map'}</button></p>
     ${S.frBrowse?foundRegionBrowser():''}
     <p class="muted fr-first">Where in ${esc(REG.the||REG.name)} your capital stands is your first edict: three advisors, three pins on the map, one choice.</p></div>`;
@@ -64546,6 +64584,17 @@ for(const t of ['click','focusin'])window.addEventListener(t,e=>{
 function hmFixture(){const f=window.EDICTUM_HOME;return f&&typeof f==='object'?f:null;}
 function hmCacheGet(k,ttl){try{const o=JSON.parse(localStorage.getItem(k)||'null');return o&&o.d&&Date.now()-(+o.t||0)<ttl?o.d:null;}catch(e){return null;}}
 function hmCacheSet(k,d){try{localStorage.setItem(k,JSON.stringify({t:Date.now(),d}));}catch(e){}}
+/* ── the Frontier Orchestrator's word for each region (home/live.efo; functions/efo.js) ──
+   Published only while the orchestrator is choosing where newcomers are recommended (its `allocate` flag), so with it
+   off this page says exactly what it said before, counted from the same figures. A player's own choice always wins:
+   these labels change which region is suggested, never which one a player may have. */
+const EFO_LAB={open:'',frontier:'Recommended frontier',thriving:'Thriving region',limited:'Limited capacity',full:'Fully settled'};
+const hmEfo=()=>{const L=HM.live;return L&&L.efo?L.efo:null;};
+/* the recommended region, when it is open and has room; '' when the orchestrator says nothing */
+function hmFrontier(){const E=hmEfo(),id=E&&E.frontier;return id&&REG_BY_ID[id]&&!regDisabled(id)&&!regFull(id)?id:'';}
+function hmLab(id){const E=hmEfo();return (E&&E.lab[id])||'';}
+/* the chip beside a region's name: the words the lists do not already carry (Full and Recommended are their own) */
+function hmLabChip(id){const k=hmLab(id);return k==='thriving'||k==='limited'?` <span class="chip${k==='limited'?' hi':''}">${EFO_LAB[k]}</span>`:'';}
 /* the document as the page uses it: only what it expects, every name and number checked */
 function hmLiveNorm(d){
   if(!d||typeof d!=='object')return null;
@@ -64553,7 +64602,9 @@ function hmLiveNorm(d){
   const c=d.c&&typeof d.c==='object'?d.c:{},r={};
   for(const [id,x] of Object.entries(d.r&&typeof d.r==='object'?d.r:{}))if(REG_BY_ID[id]&&x&&typeof x==='object')r[id]={n:num(x.n)||0,a:num(x.a)||0,w:num(x.w)||0};
   const ev=(Array.isArray(d.ev)?d.ev:[]).filter(e=>e&&HM_EV[e.k]&&num(e.t)&&txt(e.nm,40)).slice(0,60).map(e=>({k:e.k,t:+e.t,nm:txt(e.nm,40),reg:REG_BY_ID[e.reg]?e.reg:'',x:txt(e.x,60),y:txt(e.y,40)}));
-  return {at:num(d.at)||0,c:{n:num(c.n),a:num(c.a),e:num(c.e)},r,ev,def:REG_BY_ID[d.def]?d.def:''};
+  const E=d.efo&&typeof d.efo==='object'?d.efo:null,lab={};
+  if(E&&E.lab&&typeof E.lab==='object')for(const [id,v] of Object.entries(E.lab))if(REG_BY_ID[id]&&typeof v==='string'&&EFO_LAB[v]!==undefined)lab[id]=v;
+  return {at:num(d.at)||0,c:{n:num(c.n),a:num(c.a),e:num(c.e)},r,ev,def:REG_BY_ID[d.def]?d.def:'',efo:E?{frontier:REG_BY_ID[E.frontier]?E.frontier:'',lab}:null};
 }
 function hmLoad(){
   const fx=hmFixture();
@@ -64587,7 +64638,8 @@ function hmDef(){const d=Object.keys(RCTRL.states).find(id=>RCTRL.states[id]&&RC
 function hmSel(){
   if(HM.sel&&REG_BY_ID[HM.sel])return HM.sel;
   if(hmChosen())return REG.id;
-  const d=hmDef()||REG.id;
+  /* the orchestrator's recommendation first, then the default an admin set, then this page's own region */
+  const d=hmFrontier()||hmDef()||REG.id;
   /* a newcomer who chose nothing and would start in a full region starts in the fullest open region with room */
   if(regFull(d)&&!regDisabled(d)){const open=REGIONS.filter(R=>R.id!==d&&!regDisabled(R.id)&&!regFull(R.id)).sort((a,b)=>(RSTAT.n[b.id]||0)-(RSTAT.n[a.id]||0));if(open.length)return open[0].id;}
   return d;
@@ -64713,7 +64765,7 @@ function hmBrowse(where){
   return `<div class="hm-br" id="hm-browse-${where}"><ul class="hm-br-l">${regionsForFounding().map(R=>{
     const c=L&&L.r[R.id]?L.r[R.id].n:0,dis=regDisabled(R.id),full=!dis&&regFull(R.id),on=R.id===sel;
     return `<li><button type="button" class="hm-br-b${on?' on':''}" data-act="hm-rc-to" data-id="${R.id}" data-from="list"${on?' aria-current="true"':''}${dis||full?' aria-disabled="true"':''}>
-      <b>${esc(R.name)}${on?' <span class="chip ok">Chosen</span>':''}${R.id===(hmDef()||FIRST_REG)?' <span class="chip">Recommended</span>':''}${full?' <span class="chip">Full</span>':''}${dis?` <span class="chip">${regLabel(R.id)}</span>`:''}</b>
+      <b>${esc(R.name)}${on?' <span class="chip ok">Chosen</span>':''}${R.id===(hmFrontier()||hmDef()||FIRST_REG)?` <span class="chip">${hmLab(R.id)==='frontier'?EFO_LAB.frontier:'Recommended'}</span>`:''}${full?' <span class="chip">Full</span>':''}${!full&&!dis?hmLabChip(R.id):''}${dis?` <span class="chip">${regLabel(R.id)}</span>`:''}</b>
       <span>${esc(R.short)}</span><span class="hint">${L?(c?`${fmt0(c)} ${c===1?'player nation':'player nations'}`:'No player nations yet'):''}${L?' · ':''}${(R.id==='meridian'?NPCS_MER:R.npcs).length} computer nations</span></button></li>`;}).join('')}</ul></div>`;
 }
 /* ── the map: the region's terrain from the baked maps, its land and capitals from home/map-<region> ── */
@@ -66536,6 +66588,8 @@ const ADM_ICONS={
   'admin-alliances':NAV_SVG('<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>'),
   'admin-online':NAV_SVG('<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0"/><circle cx="18" cy="8" r="2.2" fill="currentColor"/>'),
   'admin-watch':NAV_SVG('<path d="M6 15.5V10.5a6 6 0 0 1 12 0v5l1.8 2.5H4.2Z"/><path d="M10 20.5h4"/>'),
+  /* the Frontier Orchestrator: a compass rose over new ground */
+  'admin-efo':NAV_SVG('<circle cx="12" cy="12" r="8.5"/><path d="m8.5 15.5 2.2-4.8 4.8-2.2-2.2 4.8Z"/>'),
   'admin-regions':NAV_ICONS.world,
   'admin-reports':NAV_SVG('<path d="M4 4.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-4.5 3.5v-3.5H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1Z"/><path d="M12 7.5v4.5"/><circle cx="12" cy="14.2" r=".9" fill="currentColor" stroke="none"/>'),
   'admin-sus':NAV_SVG('<path d="M12 3.5 21 19.5H3Z"/><path d="M12 9.5v5"/><circle cx="12" cy="17" r=".9" fill="currentColor" stroke="none"/>'),
@@ -66561,7 +66615,7 @@ function admShell(v,body){
       <div class="adm-brand"><span class="wordmark">Edictum</span>${S.isOwner&&!modPreview()?'<span class="adm-pill">Admin</span>':'<span class="adm-pill mod">Mod</span>'}<button type="button" class="btn ghost small adm-menu-close" data-act="adm-menu-close" aria-label="Close admin menu">Close</button></div>
       ${rolePicker()}<nav class="adm-nav" aria-label="Admin portal">
         ${group('Today',tab('admin-triage','Needs attention',triCount()))}
-        ${(!S.isOwner||modPreview())?group('Moderation',tab('admin-reports','Reports',ADM.d&&ADM.d.reports&&ADM.d.reports.length)+tab('admin-chat','Region chats')+tab('admin-ambnotes','Ambassadors&rsquo; notes',abnWaiting())+tab('admin-council','World Assembly Council')):`${group('World',tab('admin','Overview')+tab('admin-stats','Statistics')+tab('admin-shop','Shop statistics')+tab('admin-letters','Letter statistics')+tab('admin-survey','Player survey')+tab('admin-feed','Live feed')+tab('admin-players','Player search')+tab('admin-online','Online players',ADMX.online&&ADMX.online.players.length)+tab('admin-alliances','Alliances')+tab('admin-watch','Watchlist &amp; alerts',AW.unseen)+tab('admin-regions','Region control'))}
+        ${(!S.isOwner||modPreview())?group('Moderation',tab('admin-reports','Reports',ADM.d&&ADM.d.reports&&ADM.d.reports.length)+tab('admin-chat','Region chats')+tab('admin-ambnotes','Ambassadors&rsquo; notes',abnWaiting())+tab('admin-council','World Assembly Council')):`${group('World',tab('admin','Overview')+tab('admin-stats','Statistics')+tab('admin-shop','Shop statistics')+tab('admin-letters','Letter statistics')+tab('admin-survey','Player survey')+tab('admin-feed','Live feed')+tab('admin-players','Player search')+tab('admin-online','Online players',ADMX.online&&ADMX.online.players.length)+tab('admin-alliances','Alliances')+tab('admin-watch','Watchlist &amp; alerts',AW.unseen)+tab('admin-regions','Region control')+tab('admin-efo','Frontier Orchestrator'))}
         ${group('Moderation',tab('admin-reports','Reports',ADM.d&&ADM.d.reports&&ADM.d.reports.length)+tab('admin-chat','Region chats')+tab('admin-sus','Suspicious',AUDIT.size)+tab('admin-hidden','Hidden nations')+tab('admin-bans','Banned players'))}
         ${group('Support',tab('admin-inbox','Inbox',admiNeeds(ADMH.d))+tab('admin-help','Help queries',n)+tab('admin-bugs','Bug reports',BGA.n)+tab('admin-ambnotes','Ambassadors&rsquo; notes',abnWaiting())+tab('admin-gone','Recently dissolved')+tab('admin-fading','Fading nations'))}
         ${group('Game content',tab('admin-edicts','All edicts')+tab('admin-news','Development news')+tab('admin-board','Community boards')+tab('admin-colloquium','Colloquium Conditorum',typeof ccaWaiting==='function'?ccaWaiting():0)+tab('admin-flagc','Flag competition',window.fcaRep||0)+tab('admin-council','World Assembly Council',wcaWaiting())+tab('admin-notes','Banknote design guide')+tab('admin-balance','Balance'))}
@@ -67846,6 +67900,272 @@ go=(f=>function(v){
   if(v==='admin-watch'&&S.view!=='admin-watch'){AW.d=null;AW.a=null;AW.cfgMsg='';}
   if(v!=='admin-feed')clearTimeout(AF.timer);
   const r=f.apply(this,arguments);if(v==='admin-feed'&&AF.d)afLoad(true);return r;})(go);
+
+/* ── Frontier Orchestrator ──
+   Game Control > Frontier Orchestrator (functions/efo.js, docs/frontier-orchestrator.md): what the orchestrator
+   measured on the last five minute tick, what it decided and why, and the controls that change it. Everything on this
+   page comes from one console request (op 'efo'): the state document, the settings and the last 200 log entries.
+   Every action here is audited with the actor and a reason, and an override an admin sets is read by the engine as an
+   input and never overwritten by it. */
+const EFO={d:null,busy:false,err:'',cfg:null,cfgMsg:'',cfgBusy:false,why:'',sel:'',pick:{},prio:{},sim:null,simId:'reddit',simBusy:false,msg:''};
+const EFO_LIFE={dormant:['Dormant',''],preparing:['Preparing','hi'],open:['Open',''],frontier:['Frontier','ok'],thriving:['Thriving',''],limited:['Limited','hi'],full:['Full','war'],suspended:['Suspended','war']};
+const EFO_MODE={normal:'Normal',elevated:'Elevated',surge:'Surge',breakout:'Breakout',hypergrowth:'Hypergrowth'};
+const EFO_MODE_COL={normal:'var(--ink-3)',elevated:'var(--accent)',surge:'var(--stamp)',breakout:'var(--down)',hypergrowth:'var(--down)'};
+/* the flags, in the order they are switched on (docs, section 18) */
+const EFO_SWITCH=[
+  ['monitor','Monitoring','Gather the metrics, write the ledger, the state and the log. Phase I, and all this ships with.'],
+  ['shadow','Shadow orchestration','Record what allocation and activation would have done. Phase II.'],
+  ['allocate','Intelligent allocation','EFO chooses the region newcomers are recommended, and players see the regional labels. Phase III.'],
+  ['enforce','Enforce regional room','The server refuses a founding that would take a region past its room. Without this the limit is a check in the browser only.'],
+  ['activate','Autonomous expansion','Prepare and open regions without an admin. Phase IV, which needs approval.'],
+  ['announce','Announce a new frontier','Publish the development news post when a region opens.'],
+  ['dryRun','Dry run','Decide everything and write the log, change nothing else.'],
+];
+const EFO_CFG=[
+  ['Growth thresholds','Valid foundings in the five minute window at which each mode begins.',[['elevated','Elevated'],['surge','Surge'],['breakout','Breakout'],['hypergrowth','Hypergrowth'],['cooldown','Cooldown, minutes'],['stabilize','Quiet runs before a downgrade']]],
+  ['Allocation weights','Shared out over the factors a region has, so a factor with nothing to measure neither rewards nor punishes it.',[['wLand','Available settlement land'],['wDensity','Active player density'],['wCapacity','Remaining capacity'],['wPressure','Recent founding pressure'],['wPerf','Regional performance (no measurement yet)'],['bandLow','Density band from, per cent'],['bandHigh','Density band to, per cent'],['pressureRef','Foundings in 15 minutes that score pressure at zero']]],
+  ['Capacity and preparation','When a region is prepared, when allocation is reduced, and how far ahead demand is covered.',[['cap','Room a region'],['prepareAt','Prepare at, per cent'],['redirectAt','Reduce allocation at, per cent'],['leadTime','Preparation lead, minutes'],['horizon','Demand horizon, minutes'],['safety','Safety buffer, per cent'],['minSamples','Foundings in the hour before a rate is estimated']]],
+  ['Suspicious growth','Signals only. Nothing here bans, hides or refuses a player.',[['susN','Foundings in the hour before anything is said'],['susAcct','Foundings a distinct account that count as a cluster'],['susIp','Foundings a distinct address group that count as a cluster'],['susVia','One recruiting channel’s share, per cent'],['susErr','Save error share, per cent'],['susAlert','Score at which an alert is filed']]],
+];
+const efoReg=id=>(EFO.d&&EFO.d.state&&EFO.d.state.regions&&EFO.d.state.regions[id])||null;
+const efoRows=()=>{const st=EFO.d&&EFO.d.state;if(!st||!st.regions)return [];
+  const rank=r=>({frontier:0,open:1,thriving:1,preparing:2,limited:3,full:4,dormant:5,suspended:6})[r.state]??7;
+  return Object.entries(st.regions).map(([id,r])=>({id,...r})).sort((a,b)=>rank(a)-rank(b)||(b.score||0)-(a.score||0)||a.id.localeCompare(b.id));};
+async function efoLoad(force){
+  if(EFO.busy)return;EFO.busy=true;EFO.err='';render();
+  try{const d=await adminRequest({op:'efo'});EFO.d=d;if(!EFO.cfg||force)EFO.cfg={...d.cfg};if(!EFO.sel)EFO.sel=(d.state&&d.state.frontier)||'';}
+  catch(e){EFO.err=e.message||'The orchestrator could not be read.';}
+  finally{EFO.busy=false;if(S.view==='admin-efo')render();}
+}
+async function efoSaveCfg(){
+  if(EFO.cfgBusy||!EFO.cfg)return;EFO.cfgBusy=true;EFO.cfgMsg='';render();
+  try{const r=await adminRequest({op:'efoCfg',cfg:EFO.cfg});EFO.cfg={...r.cfg};if(EFO.d)EFO.d.cfg=r.cfg;
+    EFO.cfgMsg=r.changed.length?'Saved. The next evaluation uses these, and a founding within a minute.':'Saved: no value changed.';}
+  catch(e){EFO.cfgMsg='That did not work: '+(e.message||e.code||'unknown error');}
+  finally{EFO.cfgBusy=false;render();}
+}
+/* a flag is a setting like any other, so switching one is the same audited write */
+async function efoFlag(k,on){
+  if(!EFO.cfg)return;EFO.cfg={...EFO.cfg,[k]:on};await efoSaveCfg();await efoLoad(false);
+}
+async function efoAct(action,reg,n){
+  const why=EFO.why.trim();
+  if(!why){EFO.msg='Write why first: every action here goes to the audit log with a reason.';render();document.getElementById('efo-why')?.focus();return;}
+  EFO.busy=true;EFO.msg='';render();
+  try{await adminRequest({op:'efoAct',action,...(reg?{reg}:{}),...(n===undefined?{}:{n}),reason:why});
+    EFO.msg='Done: '+action+(reg?' '+regName(reg):'')+'.';EFO.why='';EFO.busy=false;await efoLoad(false);}
+  catch(e){EFO.msg='That did not work: '+(e.message||e.code||'unknown error');EFO.busy=false;render();}
+}
+async function efoRunSim(){
+  if(EFO.simBusy)return;EFO.simBusy=true;render();
+  try{EFO.sim=await adminRequest({op:'efoSim',scenario:EFO.simId});}
+  catch(e){EFO.sim={err:e.message||'The scenario could not be run.'};}
+  finally{EFO.simBusy=false;render();}
+}
+const efoPc=v=>Math.round(Number(v)||0)+'%';
+const efoNum=v=>Number.isFinite(Number(v))?stN(Math.round(Number(v)*100)/100):'–';
+const efoClock=t=>t?new Date(t).toLocaleTimeString():'–';
+const efoTtc=r=>r.state==='full'?'Full':r.state==='dormant'||r.state==='preparing'?'–':r.ttc==null?'No growth':r.ttc>=2880?'Over two days':stN(r.ttc)+' min';
+/* the 24 hour chart: one bar a run, coloured by the mode that run was in, with a marker where the mode changed */
+function efoChart(){
+  const h=(EFO.d&&EFO.d.state&&Array.isArray(EFO.d.state.hist)?EFO.d.state.hist:[]).slice(-288);
+  if(h.length<2)return '<p class="hint">The chart fills in as the evaluation runs: one bar every five minutes, a day in all.</p>';
+  const max=Math.max(1,...h.map(p=>Number(p.f5)||0)),W=288*4,H=120;let out='',prev='';
+  h.forEach((p,i)=>{
+    const v=Math.max(0,Number(p.f5)||0),m=EFO_MODE[p.mode]?p.mode:'normal',bh=Math.max(1,Math.round(v/max*(H-18)));
+    out+=`<rect x="${i*4}" y="${H-bh}" width="3" height="${bh}" fill="${EFO_MODE_COL[m]}" opacity="${m==='normal'?0.42:0.88}"/>`;
+    if(prev&&m!==prev){
+      out+=`<line x1="${i*4}" y1="0" x2="${i*4}" y2="${H}" stroke="var(--rule-2)" stroke-dasharray="2 3"/>`;
+      out+=`<text x="${i*4+4}" y="11" font-family="IBM Plex Mono, monospace" font-size="9" fill="${EFO_MODE_COL[m]}" letter-spacing="0.08em">${esc(EFO_MODE[m].toUpperCase())}</text>`;
+    }
+    prev=m;
+  });
+  const first=h[0],last=h[h.length-1];
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="140" preserveAspectRatio="none" role="img" aria-label="Foundings every five minutes over the last day, highest ${max}, now in ${esc(EFO_MODE[last.mode]||'Normal')}">${out}</svg>
+    <div class="row" style="justify-content:space-between;margin-top:4px"><span class="hint" style="margin:0">${esc(efoClock(first.t))}</span><span class="hint" style="margin:0">${esc(efoClock(last.t))}</span></div>`;
+}
+function efoKpis(){
+  const st=EFO.d.state,f=EFO.d.cfg,mins=st.modeSince?Math.max(0,Math.round((Date.now()-st.modeSince)/60000)):0;
+  const auto=!f.monitor?'Off':f.dryRun?'Dry run':f.activate&&!st.frozen?'Autonomous':f.allocate?'Allocating':f.shadow?'Shadow':'Monitoring';
+  const kpi=(v,l,cls)=>`<div class="adm-kpi"><b${cls?` class="${cls}"`:''}>${v}</b><span>${l}</span></div>`;
+  return `<div class="adm-kpis">
+    ${kpi(esc(EFO_MODE[st.mode]||'Normal'),`EFO mode, for ${stN(mins)} minute${mins===1?'':'s'}`,'efo-mode')}
+    ${kpi(esc(auto)+(st.frozen?' (frozen)':''),'Automation',  'efo-sm')}
+    ${kpi(st.frontier?esc(regName(st.frontier)):'None','Frontier region'+(st.frontierBy==='admin'?', an admin’s choice':''),'efo-sm')}
+    ${kpi(esc(efoClock(st.at)),'Last evaluation, '+esc(rel(st.at)),'efo-sm')}
+    ${kpi(st.last&&st.last.activation?esc(efoClock(st.last.activation)):'None yet','Last region opened','efo-sm')}
+    ${kpi(efoNum(st.v5),'Growth velocity, foundings a minute')}
+    ${kpi((Number(st.acc)>0?'+':'')+efoNum(st.acc),'Acceleration, a minute a minute')}
+    ${kpi(stN(st.world.available),'Room left in the open regions')}
+    ${kpi(stN(st.world.open)+' / '+stN(st.world.dormant),'Regions open and dormant')}
+    ${kpi(stN(st.susp.score)+' / 100','Suspicion score'+(st.susp.flagged?', '+stN(st.susp.flagged)+' flagged':''))}</div>`;
+}
+function efoWins(){
+  const st=EFO.d.state,W=[['Last minute','m1'],['Last 5 minutes','m5'],['Last 15 minutes','m15'],['Last hour','m60'],['Last 24 hours','h24']];
+  return `<div class="efo-wins">${W.map(([l,k])=>`<div class="efo-win"><b>${stN(st.w[k]||0)}</b><span>${l}</span>${st.tw[k]!=null?`<i>${stN(st.tw[k])} trusted</i>`:'<i>&nbsp;</i>'}</div>`).join('')}</div>`;
+}
+function efoTable(){
+  const st=EFO.d.state,rows=efoRows();
+  const bar=(occ,cls)=>`<div class="adm-bar${cls}" role="img" aria-label="${Math.round(occ*100)} per cent full"><i style="width:${(Math.min(1,occ)*100).toFixed(1)}%"></i></div>`;
+  const say=r=>r.state==='frontier'?'Frontier: newcomers are recommended here':r.state==='full'?'Fully settled':r.state==='limited'?'Limited: automatic allocation reduced'
+    :r.state==='preparing'?'Preparing since '+efoClock(r.prep):r.state==='dormant'?'Dormant: an admin or a projection opens it':r.state==='suspended'?'Suspended for maintenance'
+    :r.alloc==='off'?'Taken out of automatic allocation by an admin':'Open for settlement';
+  return `<div class="tbl-wrap"><table class="tbl" style="min-width:1040px"><thead><tr>
+    <th>Region</th><th class="num">Nations</th><th class="num">Room</th><th>Occupancy</th><th class="num">Playing</th><th class="num">Land free</th>
+    <th class="num">Per 5 min</th><th class="num">Full in</th><th>Lifecycle</th><th class="num">Score</th><th class="num">Priority</th><th>Recommendation</th></tr></thead><tbody>
+    ${rows.map(r=>{const occ=(Number(r.occ)||0)/100,L=EFO_LIFE[r.state]||['Open',''],cls=r.state==='frontier'?' class="efo-front"':r.state==='full'?' class="efo-full"':'';
+      return `<tr${cls}><td><button type="button" class="linkish" data-act="efo-why" data-id="${esc(r.id)}"><b>${esc(regName(r.id))}</b></button></td>
+        <td class="num">${stN(r.n)}</td><td class="num">${stN(r.cap)}</td>
+        <td>${bar(occ,occ>=1?' full':occ*100>=EFO.d.cfg.redirectAt?' hi':'')}<span class="hint" style="margin:0;font-size:11.5px">${efoPc(r.occ)}</span></td>
+        <td class="num">${stN(r.online)}</td><td class="num">${r.land==null?'–':efoPc(r.land*100)}</td>
+        <td class="num">${efoNum(r.r5*5)}</td><td class="num">${esc(efoTtc(r))}</td>
+        <td><span class="chip ${L[1]}">${L[0]}</span>${r.alloc==='off'?' <span class="chip">Set aside</span>':''}</td>
+        <td class="num">${r.state==='dormant'||r.state==='suspended'||r.state==='full'?'–':efoNum(r.score)}</td>
+        <td class="num">${r.prio?stN(r.prio):'–'}</td><td class="hint" style="margin:0">${esc(say(r))}</td></tr>`;}).join('')}
+    </tbody></table></div>
+    <h3 class="h3">Why this region</h3>
+    <div class="efo-panel"><p class="efo-why">${esc((efoReg(EFO.sel||st.frontier)||{}).why||'Choose a region in the table above.')}</p>
+    ${efoParts(EFO.sel||st.frontier)}</div>`;
+}
+/* the factors behind one region's score, and the share each weight came to after the spread */
+function efoParts(id){
+  const r=efoReg(id),P=r&&r.parts;if(!P||!Object.keys(P).length)return '';
+  const NAME={land:'Available settlement land',density:'Active player density',capacity:'Remaining capacity',pressure:'Recent founding pressure',perf:'Regional performance'};
+  return `<div class="tbl-wrap" style="margin-top:12px;border:0"><table class="tbl" style="min-width:420px"><thead><tr><th>Factor</th><th class="num">Reading</th><th class="num">Weight</th><th class="num">Points</th></tr></thead><tbody>
+    ${Object.entries(P).map(([k,v])=>`<tr><td>${esc(NAME[k]||k)}</td><td class="num">${efoNum(v.v)}</td><td class="num">${efoNum(v.share)}%</td><td class="num">${efoNum(v.points)}</td></tr>`).join('')}
+    <tr><td><b>Score</b></td><td class="num"></td><td class="num">100%</td><td class="num"><b>${efoNum(r.score)}</b></td></tr></tbody></table></div>`;
+}
+function efoControls(){
+  const st=EFO.d.state,cfg=EFO.cfg||EFO.d.cfg,rows=efoRows();
+  const opts=(list,sel)=>list.map(r=>`<option value="${esc(r.id)}"${r.id===sel?' selected':''}>${esc(regName(r.id))}${r.state==='dormant'?' (dormant)':r.state==='preparing'?' (preparing)':r.state==='full'?' (full)':''}</option>`).join('');
+  const pick=(k,list,sel)=>`<select class="input" data-efo-pick="${k}" style="flex:1 1 160px">${opts(list,EFO.pick[k]||sel)}</select>`;
+  const open=rows.filter(r=>['open','thriving','frontier','limited'].includes(r.state)),dorm=rows.filter(r=>['dormant','preparing'].includes(r.state));
+  return `<div class="efo-grid">
+    <div class="efo-panel"><b>Automation</b>
+      <div style="margin-top:10px">${EFO_SWITCH.map(([k,l,x])=>`<label class="efo-sw"><input type="checkbox" data-efo-flag="${k}"${cfg[k]?' checked':''}${EFO.cfgBusy?' disabled':''}><span><b>${esc(l)}</b><span>${esc(x)}</span></span></label>`).join('')}
+        <label class="efo-sw"><input type="checkbox" data-efo-freeze="1"${st.frozen?' checked':''}><span><b>Freeze activation</b><span>Stop automatic activation and leave monitoring and allocation running. Needs a reason below.</span></span></label></div>
+      <p class="efo-note">Switching one of these is an audited setting change. A founding takes a changed flag within a minute, the evaluation on its next run.</p></div>
+
+    <div class="efo-panel"><b>Regions</b>
+      <p class="hint" style="margin:6px 0 12px">An override set here is an input the engine reads and never overwrites. Write why first: it goes to the audit log.</p>
+      <div class="field"><label for="efo-why">Why this change</label><input class="input" id="efo-why" maxlength="300" value="${esc(EFO.why)}" placeholder="For example: opening Terra early for the weekend"></div>
+      <p class="eyebrow" style="margin-top:14px">Designate the frontier</p>
+      <div class="row" style="margin:6px 0 14px">${pick('frontier',open,st.frontier)}<button class="btn small" data-act="efo-do" data-v="frontier">Designate</button></div>
+      <p class="eyebrow">Open a dormant region</p>
+      <div class="row" style="margin:6px 0 14px">${dorm.length?pick('activate',dorm,dorm[0]&&dorm[0].id)+'<button class="btn small" data-act="efo-do" data-v="activate">Open</button><button class="btn small ghost" data-act="efo-do" data-v="prepare">Prepare</button>':'<span class="hint" style="margin:0">Every region is open. Nothing is left to prepare.</span>'}</div>
+      <p class="eyebrow">Automatic allocation</p>
+      <div class="row" style="margin:6px 0 14px">${pick('alloc',rows,st.frontier)}<button class="btn small ghost" data-act="efo-do" data-v="allocOff">Set aside</button><button class="btn small ghost" data-act="efo-do" data-v="allocOn">Put back</button></div>
+      <p class="eyebrow">Priority</p>
+      <div class="row" style="margin:6px 0 14px">${pick('prio',rows,st.frontier)}<input class="input" data-efo-prio="1" type="number" min="-9" max="9" step="1" value="${stN(Number(EFO.prio.n)||0)}" style="flex:0 0 76px"><button class="btn small ghost" data-act="efo-do" data-v="priority">Set</button></div>
+      <div class="row"><button class="btn small ghost" data-act="efo-do" data-v="recount">Recount the counters</button><button class="btn small ghost" data-act="efo-do" data-v="defaults">Clear every override</button></div>
+      ${EFO.msg?`<p class="hint" aria-live="polite">${esc(EFO.msg)}</p>`:''}</div>
+
+    ${EFO_CFG.map(([title,x,keys])=>`<div class="efo-panel"><b>${esc(title)}</b><p class="hint" style="margin:6px 0 0">${esc(x)}</p>
+      <div class="efo-cfg">${keys.map(([k,l])=>`<label for="efo-c-${k}">${esc(l)}</label><input class="input" type="number" step="any" id="efo-c-${k}" data-efo-cfg="${k}" value="${esc(String(cfg[k]))}"${k==='wPerf'?' disabled':''}>`).join('')}</div></div>`).join('')}
+
+    <div class="efo-panel"><b>Simulator</b>
+      <p class="hint" style="margin:6px 0 12px">Runs a scenario through the engine, which is a pure function with no database handle, so no simulation can touch a nation, a region or a counter. It uses the regions as the last evaluation measured them.</p>
+      <select class="input" data-efo-sim="1" style="margin-bottom:12px">${(EFO.d.scenarios||[]).map(s=>`<option value="${esc(s.id)}"${s.id===EFO.simId?' selected':''}>${esc(s.name)}</option>`).join('')}</select>
+      <div class="row"><button class="btn" data-act="efo-sim"${EFO.simBusy?' disabled':''}>${EFO.simBusy?'Running…':'Run scenario'}</button></div>
+      ${efoSimOut()}</div>
+    </div>
+    <div class="row" style="margin-top:14px"><button class="btn" data-act="efo-cfg-save"${EFO.cfgBusy?' disabled':''}>${EFO.cfgBusy?'Saving…':'Save settings'}</button>
+      <button class="btn ghost" data-act="efo-cfg-default">Back to the defaults</button></div>
+    ${EFO.cfgMsg?`<p class="hint" aria-live="polite">${esc(EFO.cfgMsg)}</p>`:''}`;
+}
+function efoSimOut(){
+  const s=EFO.sim;if(!s)return '<p class="efo-note">Nothing run yet.</p>';
+  if(s.err)return `<p class="err" role="alert">${esc(s.err)}</p>`;
+  return `<p class="efo-note">${esc(s.name)}: mode ${esc(EFO_MODE[s.mode]||s.mode)}, frontier ${esc(s.frontier?regName(s.frontier):'none')},
+    ${s.prepare.length?esc(s.prepare.map(regName).join(', '))+' would be prepared':'nothing would be prepared'},
+    suspicion ${stN(s.susp)} of 100${s.trunc?', the window truncated':''}${s.warn==='critical'?', capacity critical':s.warn==='short'?', growth outruns the room':''}.
+    ${s.alloc.length?'Allocation order: '+esc(s.alloc.map(regName).join(', '))+'.':''}</p>`;
+}
+function efoSus(){
+  const st=EFO.d.state,P=st.susp.parts||{},cfg=EFO.d.cfg;
+  const verdict=v=>Number(v)>0.5?'<span class="chip war">High</span>':Number(v)>0.2?'<span class="chip hi">Watch</span>':'<span class="chip ok">Normal</span>';
+  const R=[
+    ['Foundings in the last hour, counted',stN(st.susp.n),st.susp.n<cfg.susN?'<span class="chip ok">Too few to judge</span>':'<span class="chip ok">Counted</span>'],
+    ['Share with a linked sign in',efoPc(st.susp.rg),'<span class="chip ok">Guests are expected</span> a guest is never treated as a bot on its own'],
+    ['Foundings in a flagged address group',P.addr?efoPc(P.addr.v*100):'0%',P.addr?verdict(P.addr.v):'<span class="chip ok">Normal</span>'],
+    ['Foundings in a flagged account',P.acct?efoPc(P.acct.v*100):'0%',P.acct?verdict(P.acct.v):'<span class="chip ok">Normal</span>'],
+    ['One recruiting channel’s share, above the threshold',P.chan?efoPc(P.chan.v*100):'0%',P.chan?verdict(P.chan.v):'<span class="chip ok">Normal</span>'],
+    ['Foundings refused as a banned account’s sign in',P.ban?efoNum(P.ban.v*10):'0',P.ban?verdict(P.ban.v):'<span class="chip ok">Normal</span>'],
+    ['Players reporting a save error',P.errs?efoPc(P.errs.v*100+cfg.susErr):'–',P.errs?verdict(P.errs.v):'<span class="chip ok">Normal</span>'],
+  ];
+  return `<div class="tbl-wrap"><table class="tbl" style="min-width:620px"><thead><tr><th>Signal</th><th class="num">Reading</th><th>Assessment</th></tr></thead><tbody>
+    ${R.map(r=>`<tr><td>${esc(r[0])}</td><td class="num">${esc(r[1])}</td><td>${r[2]}</td></tr>`).join('')}
+    <tr><td><b>Suspicion score</b></td><td class="num"><b>${stN(st.susp.score)} / 100</b></td><td class="hint" style="margin:0">Expansion uses the trusted rate, which leaves the flagged clusters out. Occupancy and the room limit always use the real count.</td></tr>
+    </tbody></table></div>${st.susp.why&&st.susp.why.length?`<p class="hint">${esc(st.susp.why.join('; '))}</p>`:''}`;
+}
+function efoLog(){
+  const L=(EFO.d.log||[]);
+  if(!L.length)return '<p class="hint">Nothing logged yet. Entries are written only when something changes.</p>';
+  return `<div class="efo-log">${L.map(l=>`<div class="k-${esc(l.k)}"><span class="t">${esc(efoClock(l.t))}</span>  <b>${esc(l.k)}</b>${l.reg?'  '+esc(regName(l.reg)):''}${l.by&&l.by!=='efo'?'  by an admin':''}<br><i>${esc(l.ti)}${l.x?'. '+esc(l.x):''}</i></div>`).join('')}</div>
+    <p class="efo-note">The last ${stN(L.length)} entries. Each one is kept 30 days and then expires on its own.</p>`;
+}
+function adminEfoView(){
+  if(!EFO.d&&!EFO.busy&&!EFO.err)setTimeout(()=>efoLoad(true),0);
+  const d=EFO.d,st=d&&d.state;
+  const head=`<p class="eyebrow">Admin portal &middot; Game Control</p><h1 class="display">Frontier Orchestrator</h1>
+    <p class="lede">What the orchestrator measured on the last five minute tick, what it decided and why. Deterministic throughout: no AI and no outside service takes part in any of it.
+      <button type="button" class="linkish" data-act="efo-refresh"${EFO.busy?' disabled':''}>${EFO.busy?'Loading…':'Refresh'}</button></p>
+    ${EFO.err?`<p class="err" role="alert">${esc(EFO.err)} <button type="button" class="linkish" data-act="efo-refresh">Try again</button></p>`:''}`;
+  if(!st)return admShell('admin-efo',head+(EFO.busy?admSkel(8):d?'<p class="hint">The evaluation has not run yet. It runs on the front page schedule, every five minutes, and writes its state the first time it does.</p>':''));
+  const w=st.world,warn=w.critical?`<div class="efo-warn"><b>Capacity notice</b>Every open region is full. ${stN(w.active)} active nations in ${stN(w.open)} regions, room for ${stN(w.cap)}. ${w.dormant?stN(w.dormant)+' dormant region'+(w.dormant===1?'':'s')+' can still be opened.':'No dormant region is left: the world cannot grow further without new regions, which is not part of this system.'}</div>`
+    : w.short>0?`<div class="efo-warn"><b>Capacity notice</b>Growth is outrunning the room that is left. The next ${stN(d.cfg.leadTime+d.cfg.horizon)} minutes want about ${stN(w.demand)} places and ${stN(w.available)} are left. ${stN(w.short)} more region${w.short===1?'':'s'} would be needed than can be opened.</div>`:'';
+  return admShell('admin-efo',`${head}
+    <p class="hint">Last evaluation ${esc(rel(st.at))}, at ${esc(efoClock(st.at))}. ${st.trunc?`The founding window was saturated: ${stN(st.read)} entries read, so the hour's rate is taken over the span they cover.`:''}</p>
+    <h2 class="h2">Operational overview</h2>${efoKpis()}${warn}
+    ${st.shadow?`<p class="hint">Shadow: this run would have recommended ${esc(st.shadow.frontier?regName(st.shadow.frontier):'no region')}${st.shadow.prepare&&st.shadow.prepare.length?' and prepared '+esc(st.shadow.prepare.map(regName).join(', ')):''}.</p>`:''}
+    <h2 class="h2">Live growth monitoring</h2>
+    <p class="hint">Valid foundings, counted from the server written ledger with the database's own times. Trusted foundings leave out the clusters the suspicion signals flagged.</p>
+    ${efoWins()}
+    <div class="efo-panel"><div class="row" style="justify-content:space-between;align-items:baseline"><b>Foundings every five minutes, last 24 hours</b>
+      <span class="hint" style="margin:0">Bars are coloured by mode. Markers are mode changes.</span></div>
+      <div style="margin-top:12px">${efoChart()}</div></div>
+    <h2 class="h2">Regional capacity</h2>
+    <p class="hint">${stN(d.regions.length)} regions, room for ${stN(d.cfg.cap)} active nations each and ${stN(300)} for Terra. The score is the weighted allocation score of the factors a region has; a factor with no measurement spreads its weight over the rest.</p>
+    ${efoTable()}
+    <h2 class="h2">Manual controls</h2>
+    <p class="hint">Every action here is written to the audit log with the actor, the values before and after, and a reason.</p>
+    ${efoControls()}
+    <h2 class="h2">Suspicious growth</h2>
+    <p class="hint">Signals only. EFO never bans, hides or refuses a player, and an unverified or guest account is never treated as a bot on its own. Nothing here fingerprints a browser: an address and an account reach the ledger only as salted hashes that cannot be turned back into either.</p>
+    ${efoSus()}
+    <h2 class="h2">Decision log</h2>${efoLog()}`);
+}
+document.addEventListener('input',e=>{
+  const t=e.target;if(!S.isOwner||S.view!=='admin-efo'||!t.dataset)return;
+  if(t.id==='efo-why'){EFO.why=t.value;return;}
+  if(t.dataset.efoPrio){EFO.prio.n=t.value;return;}
+  const k=t.dataset.efoCfg;
+  if(k&&EFO.cfg){const v=Number(t.value);if(t.value!==''&&Number.isFinite(v))EFO.cfg[k]=v;}
+});
+document.addEventListener('change',e=>{
+  const t=e.target;if(!S.isOwner||S.view!=='admin-efo'||!t.dataset)return;
+  if(t.dataset.efoPick){EFO.pick[t.dataset.efoPick]=t.value;return;}
+  if(t.dataset.efoSim){EFO.simId=t.value;return;}
+  if(t.dataset.efoFlag){efoFlag(t.dataset.efoFlag,t.checked);return;}
+  if(t.dataset.efoFreeze){efoAct(t.checked?'freeze':'unfreeze');return;}
+});
+document.addEventListener('click',e=>{
+  const el=e.target.closest&&e.target.closest('[data-act]');if(!el||!S.isOwner||S.view!=='admin-efo')return;const a=el.dataset.act;
+  if(a==='efo-refresh'){EFO.d=null;efoLoad(true);return;}
+  if(a==='efo-why'){EFO.sel=el.dataset.id;render();return;}
+  if(a==='efo-sim'){efoRunSim();return;}
+  if(a==='efo-cfg-save'){efoSaveCfg();return;}
+  if(a==='efo-cfg-default'){if(EFO.d)EFO.cfg={...EFO.d.defaults};EFO.cfgMsg='The defaults are filled in: save to use them.';render();return;}
+  if(a==='efo-do'){
+    const v=el.dataset.v,key=v==='frontier'?'frontier':v==='activate'||v==='prepare'?'activate':v==='priority'?'prio':'alloc';
+    const rows=efoRows(),fallback=rows[0]&&rows[0].id;
+    const reg=['recount','defaults'].includes(v)?'':(EFO.pick[key]||(v==='activate'||v==='prepare'?(rows.find(r=>r.state==='dormant'||r.state==='preparing')||{}).id:(EFO.d.state.frontier||fallback)));
+    efoAct(v,reg,v==='priority'?Number(EFO.prio.n)||0:undefined);
+  }
+});
+ADM_VIEWS.push('admin-efo');
+shell=(f=>function(){if(S.view==='admin-efo'&&S.isOwner)return adminEfoView();return f.apply(this,arguments);})(shell);
+go=(f=>function(v){if(v==='admin-efo'&&S.view!=='admin-efo'){EFO.msg='';EFO.cfgMsg='';}return f.apply(this,arguments);})(go);
 
 /* ───────── the portal, round two ─────────
    One queue of everything waiting on the staff, keys to work it, what an action would take with it before it is
