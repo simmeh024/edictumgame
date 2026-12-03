@@ -29,16 +29,16 @@ function rewards(){
   const google=source.indexOf('COMMIT_HOOKS.push((n,old,now)=>{\n  if(!S.google||n.glk'),glEnd=source.indexOf('function glCheck(',google);
   assert.ok(google>0);
   const ctx=baseCtx();
-  vm.runInContext(fn('list')+'\n'+fn('stockLimit')+'\nconst TUT_V=25,TUT_GS="mrba";const tutFresh=()=>false;\n'+fn('tutNorm')+'\n'+LISTS+'\n'+REWARDS+'\n'+source.slice(google,glEnd)+
-    '\n'+fn('cityBonusOpen')+'\n'+fn('cxBldExtras')+'\n'+fn('cityGoldKept')+'\n'+fn('cityGoldOpen')+'\n'+fn('bldUgEver')+'\nthis.normalize=tutNorm;this.credits=n=>landEarned(n);this.lists=TUT_LISTS;this.unlocks=UNLOCK_SOURCES;this.mapcOk=tutMapcOk;this.cityOpen=cityBonusOpen;this.pend=tutPend;this.all=TUT_ALL;',ctx);
+  vm.runInContext(fn('list')+'\n'+fn('stockLimit')+'\nconst TUT_V=25,TUT_GS="mrba",TUT_US="onbxgpi";const tutFresh=()=>false;\n'+fn('tutNorm')+'\n'+LISTS+'\n'+REWARDS+'\n'+source.slice(google,glEnd)+
+    '\n'+fn('cityBonusOpen')+'\n'+fn('cxBldExtras')+'\n'+fn('cityGoldKept')+'\n'+fn('cityGoldOpen')+'\n'+fn('bldUgEver')+'\nthis.normalize=tutNorm;this.credits=n=>landEarned(n);this.lists=TUT_LISTS;this.unlocks=UNLOCK_SOURCES;this.mapcOk=tutMapcOk;this.cityOpen=cityBonusOpen;this.pend=tutPend;this.all=TUT_ALL;this.maxc=()=>TUT_MAXC;',ctx);
   return {
     ctx,
     save(n){const old=structuredClone(n),messages=[];for(const hook of ctx.COMMIT_HOOKS){const m=hook(n,old,Date.now());if(m)messages.push(...m);}return messages;},
     reload(n){const copy=JSON.parse(JSON.stringify(n)),t=ctx.normalize(copy.tut);if(t)copy.tut=t;else delete copy.tut;return copy;}
   };
 }
-// a nation founded with the progressive reveals; b:1, b2:1 and v:27, every back pay (and the Version 27 note) already given: the back-pay tests below cover them on their own
-const nation=over=>{const n={name:'Togetherland',seed:'one',glk:1,onb:{v:1,u:[]},capital:'Port Alder',leader:'President',stock:{food:60,timber:45,iron:25,oil:10,goods:40},...over};n.tut={b:1,b2:1,v:27,...(n.tut||{})};return n;};
+// a nation founded with the progressive reveals; b:1, b2:1 and v:28, every back pay (the Version 27 note, the Version 28 record of designs) already given: the back-pay tests below cover them on their own
+const nation=over=>{const n={name:'Togetherland',seed:'one',glk:1,onb:{v:1,u:[]},capital:'Port Alder',leader:'President',stock:{food:60,timber:45,iron:25,oil:10,goods:40},...over};n.tut={b:1,b2:1,v:28,...(n.tut||{})};return n;};
 const G=(r,k)=>r.ctx.lists.find(L=>L.k===k);
 const task=(r,k)=>r.ctx.all.find(s=>s.k===k);
 
@@ -51,18 +51,32 @@ const V25={settle:[2,{goods:3}],city:[4,{goods:5}],ruler:[2,{goods:3}],portrait:
   ug5:[5,{food:100,timber:100,iron:100,oil:100,goods:100}],road:[3,{timber:10}],prov:[3,{goods:10}],repeal:[3,{goods:10}],bid:[3,{iron:10}],lore:[3,{goods:10}],world:[3,{oil:10}]};
 const V25_BONUS={c:[3,{food:10,timber:10}],f:[2,{goods:10}],m:[3,{iron:10}],d:[5,{goods:20}]};
 const dbl=g=>Object.fromEntries(Object.entries(g).map(([k,v])=>[k,v*2]));
-const BONUS=['bcen','bach','batl','bwsl','bnam','bwnd','barm','bmus','bspy','bpst','bddr','bnws'];
+const BONUS=['bcen','bach','batl','bwsl','bnam','bwnd','barm','bmus','bspy','bpst','bddr','bnws','bmkt','bcb','bclq'];
+/* the tasks Version 28 added, each marked nu: fourteen to the ledger, three to the Bonus tasks and a group of its own */
+const V28_B=['wh','bqw','svcd','tier'],V28_P=['emb','ty','jv','dgift','supc','wlb','qa'],V28_G=['brief','txcap','rsl'],
+  V28_X=['kit','dsf','rvn'],V28_I=['scrd','fcent','rec'],V28_N=['bmkt','bcb','bclq'],V28_Y=['scol','smars','sbelt'],
+  V28=[...V28_B,...V28_P,...V28_G,...V28_X,...V28_I,...V28_N,...V28_Y];
 
-test('seven groups: the main path, Build your future, the region, Make it your own, Bonus tasks, To the Moon and the ledger; every earlier key is kept',()=>{
+test('eight groups: the main path, Build your future, the region, Make it your own, Bonus tasks, To the Moon, Beyond the Moon and the ledger; every earlier key is kept',()=>{
   const r=rewards(),L=r.ctx.lists;
-  assert.deepEqual([...L].map(x=>x.k),['establish','future','region','own','bonus','space','ambitions']);
-  assert.deepEqual([...L].map(x=>x.c),['c','f','m','','','','d'],'the four letters of the lists before Version 26, so a bonus paid then is never paid again; Make it your own and To the Moon have none');
+  assert.deepEqual([...L].map(x=>x.k),['establish','future','region','own','bonus','space','beyond','ambitions']);
+  assert.deepEqual([...L].map(x=>x.c),['c','f','m','','','','','d'],'the four letters of the lists before Version 26, so a bonus paid then is never paid again; Make it your own and the two space groups have none');
   assert.deepEqual([...G(r,'space').tasks.map(s=>s.k)],['sagc','smct','sorb','sprt','scgo','sout'],'To the Moon: agency, Mission Control, orbit, Space Port, cargo, outpost');
+  const Y=G(r,'beyond');
+  assert.deepEqual([...Y.tasks.map(s=>s.k)],V28_Y,'Beyond the Moon: the colony, Mars, the belt');
+  assert.equal(Y.c,'');assert.equal(Y.bonus,null);assert.equal(Y.opt,1);
+  for(const s of Y.tasks)assert.equal(s.nu,1,'a group added in Version 28 unlocks nothing, so each of its tasks is marked: '+s.k);
   /* the space tasks read later sections: in this sandbox they are simply not done, and their gates hold */
-  const sp=G(r,'space').tasks,n0={sp:null,cities:[]};assert.ok(sp.every(s=>s.f(n0)===false));assert.ok(sp.filter(s=>s.lock).every(s=>typeof s.lock(n0)==='string'&&s.lock(n0).length>0));
+  const sp=[...G(r,'space').tasks,...Y.tasks],n0={sp:null,belt:null,cities:[]};
+  assert.ok(sp.every(s=>s.f(n0)===false));assert.ok(sp.filter(s=>s.lock).every(s=>typeof s.lock(n0)==='string'&&s.lock(n0).length>0));
   const keys=L.flatMap(x=>x.tasks.map(s=>s.k));assert.equal(new Set(keys).size,keys.length);
   for(const k of [...Object.keys(V25),'charter','google'])assert.ok(keys.includes(k),'an earlier key is kept: '+k);
-  assert.equal(keys.length,Object.keys(V25).length+2+BONUS.length+6+1,'no task is lost, and the bonus tasks, the six of To the Moon and the weekly riddle (rdl) are the only ones added');
+  assert.equal(keys.length,Object.keys(V25).length+2+(BONUS.length-V28_N.length)+6+1+V28.length,'no task is lost, and the bonus tasks, the six of To the Moon, the weekly riddle (rdl) and the twenty of Version 28 are the only ones added');
+  for(const k of V28_N)assert.ok(G(r,'bonus').tasks.some(s=>s.k===k&&s.nu===1),'Version 28, among the Bonus tasks: '+k);
+  for(const k of V28_B)assert.ok(G(r,'ambitions').tasks.some(s=>s.k===k&&s.sec==='b'&&s.nu===1),'Version 28, in the ledger’s Building: '+k);
+  for(const k of V28_P)assert.ok(G(r,'ambitions').tasks.some(s=>s.k===k&&s.sec==='p'&&s.nu===1),'Version 28, in the ledger’s Diplomacy: '+k);
+  for(const [sec,ks] of [['g',V28_G],['x',V28_X],['i',V28_I]])for(const k of ks)
+    assert.ok(G(r,'ambitions').tasks.some(s=>s.k===k&&s.sec===sec&&s.nu===1),`Version 28, in the ledger section ${sec}: ${k}`);
   assert.ok(G(r,'ambitions').tasks.some(s=>s.k==='rdl'&&s.sec==='x'),'Solve the weekly riddle, in the ledger’s Exploration');
   assert.deepEqual([...L.flatMap(x=>x.tasks.filter(s=>s.own).map(s=>s.k))],['google']);
   assert.deepEqual([...G(r,'establish').tasks.map(s=>s.k)],['settle','land','build','issue','charter'],'settle, claim, build, three edicts, then the charter');
@@ -111,7 +125,8 @@ test('ordinary steps earn their doubled credits once, wherever they were done',(
   n=r.reload(n);assert.deepEqual(r.save(n),[]);
   assert.equal(r.ctx.credits(n),10+12);assert.equal(n.tlc,12,'the total is shared');
   const pub=JSON.parse(JSON.stringify(n));delete pub.tut;assert.equal(r.ctx.credits(pub),10+12,'another player’s game counts the shared total');
-  pub.tlc=1e6;assert.ok(r.ctx.credits(pub)<10+400,'and never more than the tutorial can pay');
+  pub.tlc=1e6;const cap=r.ctx.maxc();assert.ok(cap>400,'the tutorial pays more than it did: '+cap);
+  assert.equal(r.ctx.credits(pub),10+cap,'and never more than the tutorial can pay');
 });
 
 test('naming the first city pays 8 land credits and 10 goods, once',()=>{
@@ -173,11 +188,11 @@ test('a veteran is paid the other half of every gift once, its credits count dou
   /* half of: settle 6 goods, land/build/issue 10 iron 10 oil each, build 80 timber, city 10 goods, four 6-goods tasks, charter 6, portrait 50/50/100, bonus 20 food 20 timber */
   assert.equal(n.stock.goods,40+3+5+12+3+25);assert.equal(n.stock.iron,25+15);assert.equal(n.stock.oil,10+15);assert.equal(n.stock.timber,45+40+50+10);assert.equal(n.stock.food,60+25+10);
   assert.ok(!m.some(x=>/complete/.test(x)),'the main path was the charter’s letter: its bonus is not paid again');
-  assert.equal(n.tut.v,27);
+  assert.equal(n.tut.v,28);
   for(let i=0;i<3;i++){n=r.reload(n);const st={...n.stock};assert.ok(!r.save(n).some(x=>/doubled/.test(x)),'never twice');assert.deepEqual(n.stock,st);}
   /* a tab still running the old version drops fields it does not know, but keeps v as it is */
-  assert.equal(r.reload(n).tut.v,27);
-  let fresh=nation({loc:3});delete fresh.tut.v;r.save(fresh);assert.equal(fresh.tut.v,27,'a new nation is marked at once');assert.equal(fresh.stock.goods,40+6,'and paid only its own step');
+  assert.equal(r.reload(n).tut.v,28);
+  let fresh=nation({loc:3});delete fresh.tut.v;r.save(fresh);assert.equal(fresh.tut.v,28,'a new nation is marked at once');assert.equal(fresh.stock.goods,40+6,'and paid only its own step');
 });
 
 test('a veteran with every list of Version 25 finished has every bonus counted, and none paid again',()=>{
@@ -201,7 +216,7 @@ test('the earlier back pays still happen once, at their own amounts, before the 
 test('a nation that finished the earlier First steps is marked once',()=>{
   const r=rewards();
   let old=nation({onb:undefined,loc:3,tut:{lc:['issue','settle','land','build','trade','exp','dm','asm']}});delete old.tut.v;old=r.reload(old);r.save(old);
-  assert.equal(old.tut.v,27);assert.equal(old.tut.p,1);old=r.reload(old);assert.equal(old.tut.p,1);
+  assert.equal(old.tut.v,28);assert.equal(old.tut.p,1);old=r.reload(old);assert.equal(old.tut.p,1);
   let fresh=nation({loc:3});delete fresh.tut.v;r.save(fresh);fresh=r.reload(fresh);assert.equal(fresh.tut.p,undefined);
 });
 
@@ -287,7 +302,7 @@ function card(store={},over={}){
     BUILDINGS:{farm:{n:'Farm',d:'Makes food. More text.'},saw:{n:'Sawmill',d:'Makes timber.'}},FFB_GIFT:12,FFB_OUT:{farm:'food'},resName:r=>r,firstSentence:t=>String(t).split('. ')[0]+'.',
     cityLabel:(n,c)=>c.nm||n.capital,wsOf:n=>n.ws||null,WS_AT:[5,10,25],wsK:()=>-1,mileOf:()=>({cities:1}),MILE_CITIES:5,nextCityAt:()=>7,popNow:()=>4,fmtPop:p=>p+' million',
     nextCreditPop:()=>5,esc:s=>String(s),resIco:r=>`<i data-r="${r}"></i>`,landCredits:()=>3,GL_TAG:'<span class="tut-lc">+10 land</span>',...over});
-  vm.runInContext(fn('list')+'\nconst TUT_V=25,TUT_GS="mrba";\n'+fn('tutNorm')+'\n'+fn('tutCall')+'\n'+LISTS+'\n'+REWARDS+'\n'+CARD+
+  vm.runInContext(fn('list')+'\nconst TUT_V=25,TUT_GS="mrba",TUT_US="onbxgpi";\n'+fn('tutNorm')+'\n'+fn('tutCall')+'\n'+LISTS+'\n'+REWARDS+'\n'+CARD+
     '\n'+fn('cityBonusOpen')+'\n'+fn('cxBldExtras')+'\n'+fn('cityGoldKept')+'\n'+fn('cityGoldOpen')+'\n'+fn('bldUgEver')+'\nthis.X={tutCard,tutPhase,tutPicks,tutHid,tutHide,tutHonHid,tutHonHide,tutGroup,tutL,tutFinSeen,tutComing,tutOthers,tutProg,tutBonusLine,fdl:()=>0};',ctx);
   return {ctx,X:ctx.X,store};
 }
@@ -407,7 +422,7 @@ test('the card is drawn from the real group code, so the probe and the page agre
 });
 
 /* ── Bonus tasks ── */
-test('Bonus tasks: twelve corners of the game, each paying 1 land credit, 5 goods, 5 oil and 10 timber, with no letter and no bonus',()=>{
+test('Bonus tasks: fifteen corners of the game, each paying 1 land credit, 5 goods, 5 oil and 10 timber, with no letter and no bonus',()=>{
   const r=rewards(),B=G(r,'bonus');
   assert.deepEqual([...B.tasks.map(s=>s.k)],BONUS);assert.equal(B.c,'');assert.equal(B.bonus,null);assert.equal(B.opt,1);
   assert.deepEqual([...B.unl],['c-lantern','e-lantern','t-thorough','a-lamplight']);
@@ -431,8 +446,11 @@ test('each bonus task ticks itself off from the record and pays once, on any dev
 test('every bonus task done unlocks the Lantern charge and emblem, the Thorough and the Lamplight accent, and not one before',()=>{
   const r=rewards(),src=r.ctx.unlocks.find(u=>u.how('t-thorough'));assert.ok(src,'the bonus tasks have an unlock source of their own');
   assert.match(src.how('c-lantern'),/Bonus tasks/);assert.equal(src.how('t-founder'),null);
-  const n=nation({tut:{v:26,b:1,b2:1,lc:BONUS.slice(0,-1)}});assert.deepEqual([...src.earned(n)],[],'eleven of twelve unlock nothing');
+  const n=nation({tut:{v:28,b:1,b2:1,lc:BONUS.slice(0,-1)}});assert.deepEqual([...src.earned(n)],[],'fourteen of fifteen unlock nothing');
   n.tut.lc=BONUS.slice();assert.deepEqual([...src.earned(n)],['c-lantern','e-lantern','t-thorough','a-lamplight']);
+  /* a nation that filled the group before Version 28 added three tasks to it keeps all four designs */
+  const old=nation({tut:{v:27,b:1,b2:1,lc:BONUS.filter(k=>!V28_N.includes(k))}});
+  assert.deepEqual([...src.earned(old)],['c-lantern','e-lantern','t-thorough','a-lamplight'],'the twelve that were the whole group still pay');
   for(const id of ['c-lantern','e-lantern','t-thorough','a-lamplight'])assert.equal(r.ctx.UNLOCKS[id].src,'tut',id);
   assert.deepEqual([...src.earned({...n,npc:1})],[],'computer nations earn none');
   /* the art and the blazon exist for the new charge */
@@ -448,7 +466,7 @@ test('the card offers a bonus task once the main path is done, and only one the 
   assert.ok(ks.length&&ks.every(k=>BONUS.includes(k)),'bonus tasks come next: '+ks);
   assert.ok(!ks.includes('bnam'),'not naming a discovery before there is one to name');
   assert.ok(!ks.includes('bwsl'),'nor a Willow Street letter before the first has come');
-  const h=X.tutCard(n);assert.match(h,/Bonus tasks · 0 of 12/,'and the group has its own button');
+  const h=X.tutCard(n);assert.match(h,/Bonus tasks · 0 of 15/,'and the group has its own button');
   const est=settled();ctx.S.nation=est;assert.ok(!X.tutPicks(est,'est').some(x=>BONUS.includes(x.k)),'never before the main path is done');
 });
 
@@ -484,8 +502,30 @@ test('a nation that had got that far before Version 27 is told once which design
   let n=r.reload({name:'Oldland',seed:'old',glk:1,loc:3,stock:{food:60,timber:45,iron:25,oil:10,goods:40},tut:{v:26,b:1,b2:1,lc:['settle','land','build','issue','charter',...b],ch:'c'}});
   const m=r.save(n),note=m.find(x=>x.startsWith('The tutorial now gives designs'));
   assert.ok(note,m.join(' | '));assert.match(note,/the Charter frame for the flag/);assert.match(note,/the Blueprint letter paper/);
-  assert.equal(n.tut.v,27);n=r.reload(n);assert.ok(!r.save(n).some(x=>/now gives designs/.test(x)),'once');
+  assert.equal(n.tut.v,28);n=r.reload(n);assert.ok(!r.save(n).some(x=>/now gives designs/.test(x)),'once');
   const fresh=nation({loc:3});delete fresh.tut.v;assert.ok(!r.save(fresh).some(x=>/now gives designs/.test(x)),'a new nation is not told');
+});
+
+test('a group or ledger section filled is written to the record, so the tasks Version 28 added take no design back',()=>{
+  const r=rewards(),[,unl,sec]=r.ctx.unlocks,b=keysOf(r,'ambitions',s=>s.sec==='b'),old=b.filter(k=>!V28_B.includes(k));
+  /* a veteran who filled Building as it was, and every task of Make it your own: neither has the new tasks */
+  let n=r.reload({name:'Oldland',seed:'old',glk:1,loc:3,stock:{food:60,timber:45,iron:25,oil:10,goods:40},
+    tut:{v:27,b:1,b2:1,lc:['settle','land','build','issue','charter',...old,...keysOf(r,'own')],ch:'c'}});
+  assert.deepEqual([...sec.earned(n)],['lp-blueprint'],'before the save, the tasks Version 28 added are left out of the reckoning');
+  assert.deepEqual([...unl.earned(n)],['p-ermine']);
+  r.save(n);
+  assert.equal(n.tut.v,28);assert.equal(n.tut.u,'ob','Make the nation your own and the ledger’s Building');
+  for(let i=0;i<3;i++){n=r.reload(n);r.save(n);
+    assert.equal(n.tut.u,'ob','the record is kept through a reload');
+    assert.deepEqual([...sec.earned(n)],['lp-blueprint'],'the Blueprint stays its own with the new tasks unpaid');
+    assert.deepEqual([...unl.earned(n)],['p-ermine']);}
+  /* and the new tasks still pay when they are done */
+  n.bqs={a:1};const m=r.save(n);
+  assert.ok(m.some(x=>/^Step done: Put a work in the construction queue\. \+6 land credits and 20 iron/.test(x)),m.join(' | '));
+  /* a nation that had not filled Building earns the design only once every task, the new ones too, is paid */
+  let late=r.reload(nation({loc:3,tut:{lc:[...old]}}));
+  assert.deepEqual([...sec.earned(late)],[],'nothing yet: the Version 28 tasks count for a nation that starts now');
+  late=r.reload(nation({loc:3,tut:{lc:[...b]}}));assert.deepEqual([...sec.earned(late)],['lp-blueprint']);
 });
 
 test('the card: bonus ribbons with their designs, rings on Other things to try, the whole tutorial’s progress, and Coming up without a second new city',()=>{

@@ -5745,6 +5745,9 @@ button.fk-rp:hover,button.fk-qb:hover{color:var(--accent)}
 .tut-ic-space{background:color-mix(in srgb,var(--accent) 14%,var(--sheet));color:var(--accent)}
 .tut-gp-space{border-left-color:var(--accent)}
 .tut-ob-space{--gc:var(--accent)}
+.tut-ic-beyond{background:color-mix(in srgb,var(--accent) 14%,var(--sheet));color:var(--accent)}
+.tut-gp-beyond{border-left-color:var(--accent)}
+.tut-ob-beyond{--gc:var(--accent)}
 .tut-unl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0 4px;font-size:13px;color:var(--ink-2)}
 .tut-unl-i{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 4px;border-radius:999px;border:1px solid var(--rule);background:var(--sheet-2);font-weight:600;color:var(--ink)}
 .tut-unl-i svg{width:22px;height:22px}
@@ -50052,7 +50055,7 @@ function fkDebug(o){o=o||{};if('t' in o)fkClock=o.t;if(o.clear){fkNat.clear();fk
    A task ticks itself off from what the nation has actually done and pays once: land credits and, for most, a gift
    of resources. A group done (or, for one that asks for any two or three, done that far) pays a bonus and an
    epithet for Customise, once.
-   Saved: n.tut = {g, lc, ch, v, p, w} (own record, normalised by tutNorm), and n.tlc the land credits it has paid (shared):
+   Saved: n.tut = {g, lc, ch, v, p, u, w} (own record, normalised by tutNorm), and n.tlc the land credits it has paid (shared):
      g  the space guides already shown: 's' the tour of the Space page (its first visit once open), 'm' the Moon,
         'r' Mars, 'b' the belt (before the voyage), 'a' the belt on arrival;
      lc the tasks already rewarded, by key: never twice and never taken back, and a task in lc stays ticked
@@ -50062,10 +50065,13 @@ function fkDebug(o){o=o||{};if('t' in o)fkClock=o.t;if(o.clear){fkNat.clear();fk
      v  the version that first saw the four lists, raised to TUT_V2 once the doubling's back pay is made; p 1 if the
         nation had by then finished the First steps of earlier versions (its charter is offered as a next step
         rather than on a card of its own);
+     u  the groups and ledger sections whose designs are earned (TUT_US: 'o' Make the nation your own, 'n' the
+        Bonus tasks, and the ledger's own section letters), written the moment one is filled, so a task added to
+        it later never takes a design back;
      w  the version whose What’s new card was dismissed (a nation founded in this version never sees it).
    Per device (localStorage, keyed by the nation’s seed): the card hidden (TUT_HK), the charter put off, a lens tried, a tile inspected, the World
    page and the Exchange Bureau visited. A task ticked that way is written into n.tut.lc by one ordinary save. */
-const TUT_V=25,TUT_GS='smrba',TUT_DEV_KEY='statehood.tut.v1';
+const TUT_V=25,TUT_GS='smrba',TUT_DEV_KEY='statehood.tut.v1',TUT_US='onbxgpi';
 const TUT={g:null,chk:0,shown:new Set(),dev:'',devSeed:'',newGone:'',raf:0,mv:0,lcT:0,lcTry:new Set(),sealAt:0,sec:'',shH:'',dn:null,dnT:0,coach:null};
 function tutNorm(d){
   if(!d||typeof d!=='object'||Array.isArray(d))return null;const o={};
@@ -50076,6 +50082,7 @@ function tutNorm(d){
   if(d.p===1)o.p=1;
   if(d.b===1)o.b=1;
   if(d.b2===1)o.b2=1;
+  if(typeof d.u==='string'){const u=[...TUT_US].filter(c=>d.u.includes(c)).join('');if(u)o.u=u;}
   if(Number.isInteger(d.w)&&d.w>0&&d.w<1000)o.w=d.w;
   return Object.keys(o).length?o:null;
 }
@@ -50104,7 +50111,8 @@ setMapOpt=(f=>function(k,v){if(k==='lens'&&v&&v!=='pol')tutMark('l');return f.ap
 /* a task: k its key, t title, h why (one sentence), v the page its button opens and b the button (or act, a data-act of
    its own; to, an element to bring into view; cu, the currency designer), f(n, device marks, cheap) done, lc the land
    credits it pays (1 unless said), gift resources it pays, lock(n) why it cannot be done yet ('' once it can), when()
-   whether it is in the game at all, own 1 when it pays a reward of its own (the Google step, n.glk). t, h, v and b may
+   whether it is in the game at all, own 1 when it pays a reward of its own (the Google step, n.glk), nu 1 for a
+   task a later version added to a group that unlocks designs (n.tut.u, under the rewards). t, h, v and b may
    be functions of the nation. Keys are kept for ever in n.tut.lc: never reuse one for a different task. */
 /* the space tasks call into later sections: anything missing (a sandbox, an old record) reads as not done */
 const tutSp=f=>{try{return !!f();}catch(e){return false;}};
@@ -50117,7 +50125,7 @@ const TUT_OLD_FIRST=['issue','settle','land','build','trade','exp','dm'],TUT_BUI
    the ledger, once full, unlocks the design named third in secs; and every ten tasks paid unlocks one of TUT_MILES.
    Each is read from the record (n.tut.lc, n.tut.ch), so it is the nation's on every device, and a nation that had got
    that far before Version 27 has it at once. */
-const TUT_V3=27,TUT_MILES=[[10,'pi-irongall'],[20,'ls-copper'],[30,'pt-primrose'],[40,'lp-ledger'],[50,'a-inkwell']];
+const TUT_V3=27,TUT_V4=28,TUT_MILES=[[10,'pi-irongall'],[20,'ls-copper'],[30,'pt-primrose'],[40,'lp-ledger'],[50,'a-inkwell']];
 const tutTxt=(v,n)=>typeof v==='function'?v(n):v;
 const tutAge=n=>Date.now()-(+n.founded||0);
 const tutReg=()=>{try{if(civicRegistered())return true;}catch(e){}return !!S.google;};
@@ -50221,7 +50229,13 @@ const TUT_LISTS=[
     {k:'bddr',lc:1,gift:{...TUT_BONUS_GIFT},t:'Do the day’s rare desk task',h:'Beside the three daily tasks on your Edicts page, the desk holds a rarer one, with a reward of its own.',v:'issues',b:'Open the desk',
      f:n=>(n.ddr|0)>0||tutTly(n,'ddr')},
     {k:'bnws',lc:1,gift:{...TUT_BONUS_GIFT},t:'Read the development news',h:'What has changed in Edictum and what is coming, from the team that makes it. Some posts carry a poll for players to answer.',v:'devnews',b:'Read the news',
-     f:n=>(+n.nwr||0)>0||n.nwv===1||(+n.nwvn||0)>0||tutAch(n,'fun-poll')}]},
+     f:n=>(+n.nwr||0)>0||n.nwv===1||(+n.nwvn||0)>0||tutAch(n,'fun-poll')},
+    {k:'bmkt',lc:1,gift:{...TUT_BONUS_GIFT},nu:1,t:'Swap a resource at the market',h:'The Bureau’s market trades one of your resources for another on the spot, at the day’s rate, with no partner and no route.',v:'trade',b:'Open trade',
+     f:n=>tutTly(n,'mkt')},
+    {k:'bcb',lc:1,gift:{...TUT_BONUS_GIFT},nu:1,t:'Look in on the Community Board',h:'Where the players of every region meet: questions and answers, guides, flags and the picture of the day.',v:'community',b:'Open the board',
+     f:n=>tutViewed(n,'community')||tutTly(n,'cbvisit')},
+    {k:'bclq',lc:1,gift:{...TUT_BONUS_GIFT},nu:1,t:'Look in on the Colloquium',h:'Rulers put their questions about the game to the person who makes it, and the answers are published for everyone to read.',v:'colloquium',b:'Open the Colloquium',
+     f:n=>tutViewed(n,'colloquium')}]},
   {k:'space',c:'',opt:1,eb:'Optional',t:()=>'To the Moon',
    lede:'A space agency, a Space Port and a beacon on the Moon: the road to a colony of your own. Each step pays land credits and supplies for the next, once.',
    bonus:null,tasks:[
@@ -50237,6 +50251,15 @@ const TUT_LISTS=[
      f:n=>tutSp(()=>mcDone(n,'cargo',Date.now()))},
     {k:'sout',lc:3,gift:{iron:60,goods:60},t:'Set up a Lunar Outpost',h:'The cargo beacon becomes one tile of the Moon every nation shares, held for you until the Lunar Colony, with room for a smelter or an extractor.',v:'space',to:'mc-op',b:'Open Space',
      lock:n=>tutSp(()=>mcDone(n,'cargo',Date.now()))?'':'The outpost starts from the beacon of the cargo landing.',f:n=>!!(n.sp&&(n.sp.op||n.sp.moon))}]},
+  {k:'beyond',c:'',opt:1,eb:'Optional',t:()=>'Beyond the Moon',
+   lede:'The outpost becomes a colony, the colony builds a Starport, and the Starport opens Mars and then the belt. The long road out, one step at a time.',
+   bonus:null,tasks:[
+    {k:'scol',nu:1,lc:6,gift:{iron:80,goods:80},t:'Found your Lunar Colony',h:'The outpost grows into a colony of your own: tiles to claim, buildings to raise and colonists whose work comes home to your stores.',v:'space',to:'mc-op',b:'Open Space',
+     lock:n=>tutSp(()=>spAccess(n,'moon',Date.now()))?'':'It opens when your Lunar Colony is complete.',f:n=>!!(n.sp&&n.sp.moon)},
+    {k:'smars',nu:1,lc:8,gift:{iron:100,goods:100},t:'Land a colony on Mars',h:'One Mars, shared by every nation of every region. A colony there flies from a Starport on the Moon.',act:'tut-sp-mars',b:'Open Mars',
+     lock:n=>tutSp(()=>spAccess(n,'mars',Date.now()))?'':'It opens when your Starport on the Moon is finished.',f:n=>!!(n.sp&&n.sp.mars)},
+    {k:'sbelt',nu:1,lc:8,gift:{iron:100,oil:100},t:'Reach the asteroid belt',h:'Twenty thousand rocks every nation shares. The ship flies from the Olympus Spaceport on Mars, and the voyage out takes months.',act:'tut-sp-belt',b:'Open the belt',
+     lock:n=>tutSp(()=>btReady(n,Date.now()))?'':'It opens when your Olympus Spaceport on Mars is finished.',f:n=>tutSp(()=>!!n.belt&&Date.now()>=btArr(n.belt))}]},
   {k:'ambitions',c:'d',eb:'Further ambitions',t:()=>'Ledger of ambitions',
    lede:'The long game, entry by entry. Each pays once, whenever you get to it.',
    secs:[['b','Building','lp-blueprint'],['x','Exploration','pt-chart'],['g','Government','ls-violet'],['p','Diplomacy','pi-envoy'],['i','Identity','t-illustrious']],
@@ -50248,6 +50271,16 @@ const TUT_LISTS=[
      gift:{food:200,timber:200,iron:200,oil:200,goods:200},f:n=>cityGoldOpen(n)},
     {k:'road',sec:'b',t:'Link two cities by road',h:'Roads, railways and shipping lanes carry trade between your cities.',v:'map',b:'Open the map',lc:6,gift:{timber:20},
      lock:n=>(n.cities||[]).length<2?'Needs a second city.':pgAvailable(n,'map')?'':'Opens once your nation holds three claimed hexes.',f:n=>(n.infra||[]).length>0},
+    {k:'wh',sec:'b',nu:1,t:'Build a Warehouse',h:()=>`Your stores fill up as your nation grows. One Warehouse may be built in every city: the first adds ${fmt0(WH_BONUS[0])} storage for every resource, and its four upgrades take that to ${fmt0(WH_BONUS[4])}.`,
+     v:'cities',b:'Open cities',lc:6,gift:{timber:20},f:n=>tutSp(()=>whOwnEntries(n).some(e=>e&&e.b&&e.b.d<=Date.now()))||tutAch(n,'wh-1')},
+    {k:'bqw',sec:'b',nu:1,t:'Put a work in the construction queue',h:()=>`Every city has builders, an upgrade crew and masons, each on one work at a time. Order another while a crew is busy and it waits in the queue, up to ${BQ_BASE} at once, then starts on its own while you are away.`,
+     v:'cities',b:'Open cities',lc:6,gift:{iron:20},lock:n=>(n.cities||[]).some(c=>(c.b||[]).length)?'':'Start a building first: the queue holds what a busy crew cannot begin yet.',
+     f:n=>((n.bqs&&n.bqs.a)|0)>0},
+    {k:'svcd',sec:'b',nu:1,t:'Dig up a survey cache',h:()=>`Your surveyors find ${SVC_N} caches on your own land every day, each holding whatever your stores are shortest of. Click one on the map to dig it up.`,
+     v:'map',b:'Open the map',lc:4,gift:{food:10,timber:10},lock:tutSettleLock,f:n=>tutTly(n,'svc')},
+    {k:'tier',sec:'b',nu:1,t:'Retool a building to tier II',h:'A Factory, Market Hall or Sawmill with all five upgrades can be retooled: it takes a line of its own, its five blocks start again, and it keeps working while the work is done.',
+     v:'cities',b:'Open cities',lc:10,gift:{iron:100,goods:100},lock:n=>tutSp(()=>cityGoldOpen(n))?'':'Take a building to gold first: only a building with all five upgrades can be retooled.',
+     f:n=>tutSp(()=>cityList(n).some(c=>(c.b||[]).some(b=>b&&BUILDINGS[b.k]&&b.d<=Date.now()&&cxTier(b,Date.now()).t>=2)))||tutAch(n,'bld-tier2')},
     {k:'insp',sec:'x',lc:4,gift:{iron:10,oil:10},t:'Inspect a tile on the map',h:'Click any hex to see its land, yields, rivers, weather and owner, and claim it if it borders yours.',v:'map',b:'Open the map',f:(n,d)=>d.includes('i')},
     {k:'lens',sec:'x',lc:4,gift:{iron:10,oil:10},t:'Try a map lens',h:()=>`Lenses colour every nation by ${list(Object.values(LENS_INFO).map(x=>x.n.toLowerCase()))}.`,v:'map',b:'Open the map',f:(n,d)=>d.includes('l')||mapOpt('lens','pol')!=='pol'},
     {k:'fleet',sec:'x',lc:4,t:'Send a party to a fleeting find',h:'Shipwrecks, whales and fairs last only hours, and only the first five parties to arrive share the spoils.',v:'explore',b:'Expeditions',gift:{timber:10},f:n=>Array.isArray(n.fl)&&n.fl.length>0},
@@ -50257,12 +50290,26 @@ const TUT_LISTS=[
      v:'dispatch',b:'Open the Dispatch',lc:4,gift:{goods:20},f:n=>tallyOf(n,'rdl')>0},
     {k:'world',sec:'x',t:'Look round the known world',h:()=>`${REGIONS.length} regions, each with its own lands, climate and nations, and you may move to any of them.`,v:'world',b:'Open the World page',lc:6,gift:{oil:20},
      f:(n,d)=>d.includes('w')||(n.log||[]).some(l=>l&&l.k==='move')},
+    {k:'kit',sec:'x',nu:1,t:'Fit your explorers’ first upgrade',h:'The outfitters on the Expeditions page kit out your parties: better gear, pack mules, supply depots, light rations and old maps, five blocks each.',
+     v:'explore',to:'xu',b:'Expeditions',lc:6,gift:{timber:20},f:n=>tutSp(()=>xuAll(n,Date.now())>=1)||tutAch(n,'exp-kit1')},
+    {k:'dsf',sec:'x',nu:1,t:'Bring home a deep-sea find',h:'Out at sea there are finds of their own: pearl beds and ambergris on the shelf, and wrecks and vents in the deep. Your harbour sends parties to them.',
+     v:'explore',to:'xp-ds-h',b:'Expeditions',lc:6,gift:{food:20,goods:20},f:n=>tutTly(n,'ds')||tutAch(n,'ds-first')},
+    {k:'rvn',sec:'x',nu:1,t:'Name a river on your land',h:'Click a river where it runs through your land and give it a name. It goes on every map in the region, and the Atlas keeps it.',
+     v:'map',b:'Open the map',lc:4,gift:{food:10,oil:10},lock:tutSettleLock,f:n=>Array.isArray(n.rvn)&&n.rvn.length>0},
     {k:'cab',sec:'g',lc:4,gift:{iron:10,oil:10},t:'Appoint a minister',h:'Your cabinet governs between edicts. A new minister pleases some colleagues and unsettles the rest.',v:'government',to:'cv-h',b:'Open the cabinet',f:n=>(+n.cabAt||0)>0},
     {k:'desk',sec:'g',lc:4,t:'Clear your daily desk',h:'Three small tasks wait on your Edicts page each day. Clear all three for a land credit of their own, or two in your first week.',v:'issues',b:'Open the desk',gift:{timber:10},f:n=>(+n.ddc||0)>0},
     {k:'repeal',sec:'g',t:'Repeal a policy by decree',h:'Your mandate strikes out a policy without waiting for an edict, at a small cost in happiness and political freedom.',v:'government',to:'gov-pols',b:'Open the government',lc:6,gift:{goods:20},
      lock:n=>Object.keys(n.policies||{}).length?'':'Needs a policy first: some edict answers bring one in.',f:n=>(+n.rpAt||0)>0||tallyOf(n,'log:repeal')>0},
     {k:'prov',sec:'g',t:()=>'Divide your nation into '+prvLow(tutPrvT2()),h:'Give each a governor, a flag of its own and a share of the people. Switch them on in Customise first.',
      v:()=>tutPrvOn()?'provinces':'customise',b:()=>tutPrvOn()?'Open '+tutPrvT2():'Open Customise',lc:6,gift:{goods:20},f:n=>prvOnRec(n)&&n.prov.l.length>=2},
+    {k:'brief',sec:'g',nu:1,t:'Answer a daily briefing',h:'Your cabinet brings one question a day, smaller than an edict and answered on the spot. What you choose stands for a while.',
+     act:'tut-gv-brief',b:'Open the cabinet',lc:4,gift:{timber:10},f:n=>tutTly(n,'brf')||tutAch(n,'fs-brief')},
+    {k:'txcap',sec:'g',nu:1,t:'Set a tax ceiling',h:'A ceiling on income tax stops edicts, crises and briefings raising it past what you choose. It costs mandate, and can be changed once a week.',
+     act:'tut-gv-tax',b:'Open the Budget',lc:6,gift:{goods:20},f:n=>tutSp(()=>txCapOf(n)!==null)},
+    {k:'rsl',sec:'g',nu:1,t:'Open your National Research Laboratory',h:'Your scientists ask for a laboratory of their own. Built in five stages, it earns Research Credits every day and turns them into discoveries.',
+     v:'research',b:'Open Research',lc:10,gift:{iron:100,goods:100},
+     lock:n=>{const e=tutCall(()=>mcEdicts(n),0);return tutSp(()=>rsOf(n))||e>=RS_AT?'':`Your scientists petition the government after ${RS_AT} enacted edicts: ${Math.min(e,RS_AT)} of ${RS_AT} so far.`;},
+     f:n=>tutSp(()=>rsOn(n))},
     {k:'rmb',sec:'p',t:()=>`Say hi to ${REGION}`,h:'Leave a message on the region’s board: a hello, a question or news of your nation. Every player in the region reads it.',
      v:'region',to:'rmb-text',b:'Open the board',lc:6,gift:{food:10,timber:10,iron:20,oil:20,goods:10},mapc:'#A347C8',mapcN:'Orchid',
      lock:n=>tutReg()?'':'Only Registered Nations post on the board: link a sign-in to your nation first.',f:(n,d)=>String(d||'').includes('b')||tutRmbMine()},
@@ -50274,6 +50321,24 @@ const TUT_LISTS=[
     {k:'bid',sec:'p',t:'Bid to host the Meridian Games',h:'The host welcomes the region’s athletes and their crowds.',v:'games',b:'Open the Games',lc:6,gift:{iron:20},lock:tutPopLock('host','Bids open'),f:n=>tallyOf(n,'log:bid')>0},
     {k:'cv',sec:'p',lc:4,t:'Try a covert operation',h:'Plant a scandal, steal blueprints, sabotage a deal or bribe a minister, if your agent is not caught.',v:'intel',b:'Intelligence',gift:{iron:10},
      lock:n=>tutAge(n)<CV_NEW?'Opens three days after founding.':'',f:n=>Array.isArray(n.cov)&&n.cov.length>0},
+    {k:'emb',sec:'p',nu:1,t:'Open an embassy',h:'A mission of your own in another nation of the region, player or computer. It keeps goodwill rising while it stands, and grows through three levels.',
+     act:'tut-dp-emb',b:'Open Embassies',lc:6,gift:{goods:20},f:n=>tutSp(()=>emHi(n)>=1)||tutAch(n,'dip-emb1')},
+    {k:'ty',sec:'p',nu:1,t:'Sign a treaty',h:'A non-aggression pact, a trade agreement, a research pact or joint military training, agreed with another nation and binding on you both.',
+     act:'tut-dp-ty',b:'Open Treaties',lc:6,gift:{iron:20},f:n=>tutSp(()=>tyList(myId()).some(T=>tyLive(T,Date.now())))||tutAch(n,'dip-ty1')},
+    {k:'jv',sec:'p',nu:1,t:'Build a joint venture',h:'Something two neighbouring nations build together on the border between them, or under the sea, each paying half of what it costs.',
+     act:'tut-dp-jv',b:'Open Ventures',lc:6,gift:{timber:20},f:n=>tutTly(n,'jvj')||tutAch(n,'dip-jv1')},
+    {k:'dgift',sec:'p',nu:1,t:'Send a diplomatic gift',h:'A postcard of your capital, one of your banknotes or a hamper of your national dish, with a message of your own. Every one of them raises goodwill.',
+     act:'tut-dp-gf',b:'Send a gift',lc:4,gift:{food:10,goods:10},f:n=>tutTly(n,'gft')||tutAch(n,'dip-gf1')},
+    {k:'supc',sec:'p',nu:1,t:'Send a Supply Cache',h:()=>`Up to ${SC_RULES.max} materials from your stockpile to another player of your region, in any mix, with a message if you like. Any nation can receive one.`,
+     v:'region',b:'Open the region',lc:6,gift:{oil:20},
+     lock:n=>!tutReg()?'Only Registered Nations send Supply Caches: link a sign-in to your nation first.':tutAge(n)<DAY?`Opens when your nation is a day old: ${fmtDur(DAY-tutAge(n))} to go.`:'',
+     f:n=>tutTly(n,'scs')||tutAch(n,'dip-sc1')},
+    {k:'wlb',sec:'p',nu:1,t:'Add to a newcomer’s welcome basket',h:()=>`When a nation is founded, the region fills a basket for it. Put in ${WLB_AMT} of a resource, or a parcel of your own, and the newcomer sees who it came from.`,
+     v:'region',b:'Open the region',lc:6,gift:{food:10,goods:10},
+     lock:n=>tutReg()?'':'Only Registered Nations fill a welcome basket: link a sign-in to your nation first.',f:n=>tutTly(n,'wlg')},
+    {k:'qa',sec:'p',nu:1,t:'Answer a newcomer’s question',h:'New rulers ask the region how something works. An answer in the chat is how most of them learn, and the asker marks the one that helped.',
+     act:'tut-chat',b:'Open the chat',lc:6,gift:{food:10,timber:10},
+     lock:n=>tutReg()?'':'Only Registered Nations post in the chat: link a sign-in to your nation first.',f:n=>tutTly(n,'qans')},
     {k:'soc',sec:'p',lc:4,when:()=>!!tutSoc(),t:()=>`Hear what your people are saying on ${tutSoc().name}`,h:'Your citizens talk about everything you decide: see what is trending at home and across the region.',
      v:()=>tutSoc().id,b:()=>'Open '+tutSoc().name,gift:{goods:10},f:()=>{const s=tutSoc();return !!s&&!!s.seen();}},
     {k:'google',sec:'p',own:1,t:'Keep your nation on every device',h:'Link it to Google, Discord or an email address: it is kept safe and plays anywhere. Earns 10 land credits, and 5 iron, 5 timber, 5 goods and 5 oil.',
@@ -50284,7 +50349,13 @@ const TUT_LISTS=[
      f:n=>!!n.cur||cuRenamed(n)||tallyOf(n,'log:cur')>0},
     {k:'lore',sec:'i',t:'Write your nation’s history',h:'The factbook tells other players where your nation came from, one chapter at a time.',v:'stats',b:'Open the factbook',lc:6,gift:{goods:20},f:n=>!!n.lore&&Object.keys(n.lore).length>0},
     {k:'shop',sec:'i',lc:4,gift:{food:40,timber:40,iron:40,oil:40,goods:40},after:'establish',t:'Look round the Shop',h:'Badges, card designs, a gilt edge for your land and more, from the Bureau of National Finery. None of it adds prestige or power, and looking is free.',
-     v:'shop',b:'Open the Shop',f:(n,d)=>String(d||'').includes('s')}]}
+     v:'shop',b:'Open the Shop',f:(n,d)=>String(d||'').includes('s')},
+    {k:'scrd',sec:'i',nu:1,t:'Write your nation’s own letters',h:'The Script Studio gives your nation an alphabet of its own: 36 signs from a family you choose, or drawn by hand. Your name, motto and papers are written in it.',
+     v:'customise',to:'cz-studios',b:'Open the Studios',lc:6,gift:{goods:20},lock:tutCharterLock,f:n=>!!(n&&n.scr)},
+    {k:'fcent',sec:'i',nu:1,t:'Enter the monthly flag competition',h:'Every month the nations of every region enter one flag, score each other’s and crown a winner. Entering is free, and the flag need not be your own.',
+     v:'flagcomp',b:'Open the competition',lc:6,gift:{goods:20},f:n=>tutTly(n,'fcin')||tutAch(n,'fc-enter')},
+    {k:'rec',sec:'i',nu:1,t:'Invite a friend to found a nation',h:'Your recruiting link brings a friend to a nation beside yours, and you both earn rewards as theirs grows.',
+     v:'region',to:'rc-panel',b:'Your link and rewards',lc:6,gift:{goods:20},f:n=>tutSp(()=>rcPaid(n).length>0)}]}
 ];
 /* every task, by key, and the most land credits the tutorial pays: rebuilt whenever a list changes. A task added to a
    list later in this file (Customise your nation) was once missing from them, so it never paid, and nor did its list's
@@ -53337,7 +53408,7 @@ function tutPicks(n,ph){
   if(!R.full&&!R.paid)for(const x of R.core)push(R,x);
   for(const x of O.core)push(O,x);
   /* To the Moon joins the next steps from the Space Port's milestone */
-  if(tutSpAt(n)){const SP=G('space');for(const x of SP.core)push(SP,x);}
+  if(tutSpAt(n)){const SP=G('space'),BY=G('beyond');for(const x of SP.core)push(SP,x);for(const x of BY.core)push(BY,x);}
   if(E.full)for(const x of B.core)push(B,x);
   if(ph!=='fut')for(const x of F.core)push(F,x);
   for(const x of R.core)push(R,x);
@@ -53359,7 +53430,7 @@ const TUT_PATH={rocket:'<path d="M12 3c3 2 4.5 5 4.5 9l-1.5 4h-6L7.5 12c0-4 1.5-
   gift:'<rect x="3.5" y="9" width="17" height="11.5" rx="1"/><path d="M12 9v11.5M3.5 13h17"/><path d="M12 9C10.5 5.5 6.5 5 6.5 7.5S9 9 12 9zM12 9c1.5-3.5 5.5-4 5.5-1.5S15 9 12 9z"/>'};
 const TUT_TICO={settle:'castle',land:'hex',build:'hammer',issue:'scroll',charter:'scroll',city2:'city',trade:'scales',exp:'compass',stamp:'passport',dsp:'paper',rch:'chat',dm:'mail',games:'medal',asm:'columns',
   city:'flag',ruler:'person',portrait:'person',culture:'quill',flag:'flag',cust:'flag',shop:'star'};
-const TUT_GICO={establish:'castle',future:'compass',region:'columns',own:'flag',bonus:'gift',space:'rocket',ambitions:'star'};
+const TUT_GICO={establish:'castle',future:'compass',region:'columns',own:'flag',bonus:'gift',space:'rocket',beyond:'rocket',ambitions:'star'};
 const tutIco=(s,L,w)=>TUT_SVG(TUT_PATH[TUT_TICO[s.k]||TUT_GICO[L.k]||'star'],w);
 const TUT_HEX='<svg class="tut-hx" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><path d="M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z" fill="currentColor"/></svg>';
 /* a task's reward: a land token and each resource with its icon (or "n of each resource") */
@@ -53381,7 +53452,7 @@ function tutRow(n,x,me){
   const s=x.s,why=x.ok?'':x.lock||(me?tutWait(n,s):'');
   return `<li class="${x.ok?'done':x.lock?'later':''}" data-k="${s.k}"><span class="stp-i" aria-hidden="true">${x.ok?'✓':''}</span><span class="stp-x"><b>${esc(tutTxt(s.t,n))}</b>${x.ok?'<span class="hint">Done</span>':`<span class="hint">${esc(tutTxt(s.h,n)||'')}</span>${tutReq(why)}${tutRw(s)}`}</span>${x.ok||!me||x.lock?'':tutBtn(n,s)}</li>`;
 }
-const tutGroupWord=L=>L.k==='establish'?'Main path':L.k==='future'?'Build your future':L.k==='region'?'Your region':L.k==='own'?'Make it your own':L.k==='bonus'?'Bonus task':L.k==='space'?'To the Moon':'Ambitions';
+const tutGroupWord=L=>L.k==='establish'?'Main path':L.k==='future'?'Build your future':L.k==='region'?'Your region':L.k==='own'?'Make it your own':L.k==='bonus'?'Bonus task':L.k==='space'?'To the Moon':L.k==='beyond'?'Beyond the Moon':'Ambitions';
 const tutBonusLine=(n,L)=>{
   if(L.unl)return tutUnlLine(n,L);
   if(!L.bonus)return '';const paid=tutChOf(n).includes(L.c),lead=paid?'Done, and paid':{establish:'Sign the charter to finish the main path',future:'Any two done',region:'Any three done',ambitions:'Fill the whole ledger'}[L.k]||'Finish it';
@@ -53472,7 +53543,7 @@ const tutRing=(d,t)=>{const C=2*Math.PI*7,f=t?Math.min(1,d/t):0;return `<svg cla
 function tutOthers(n,ph){
   const b=[],G=k=>tutGroup(n,tutL(k),true),left=g=>g.st.some(x=>!x.ok);
   if(ph!=='fut'){const F=G('future');if(left(F)){const open=!(F.full||F.paid);b.push(['future','Build your future',open?Math.min(F.done,F.need):F.done,open?F.need:F.core.length,`Build your future · ${open?`choose ${F.need} of ${F.core.length}`:`${F.done} of ${F.core.length}`}`]);}}
-  for(const [k,w] of [['region','Your region'],['own','Make it your own'],['bonus','Bonus tasks']].concat(tutSpAt(n)?[['space','To the Moon']]:[])){const g=G(k);if(left(g))b.push([k,w,g.done,g.core.length,`${w} · ${g.done} of ${g.core.length}`]);}
+  for(const [k,w] of [['region','Your region'],['own','Make it your own'],['bonus','Bonus tasks']].concat(tutSpAt(n)?[['space','To the Moon'],['beyond','Beyond the Moon']]:[])){const g=G(k);if(left(g))b.push([k,w,g.done,g.core.length,`${w} · ${g.done} of ${g.core.length}`]);}
   const A=G('ambitions'),sh=A.st.find(x=>x.k==='shop'),shop=tutEstDone(n)&&sh&&!sh.ok;
   if(!b.length&&!shop&&!left(A))return '';
   return `<div class="tut-oth"><p class="eyebrow">Other things to try</p>${b.map(([k,t,d,all,lbl])=>`<button type="button" class="btn ghost small-btn tut-ob tut-ob-${k}" data-act="tut-sheet" data-l="${k}" aria-label="${esc(lbl)}" title="${esc(lbl)}">${tutRing(d,all)}<span class="tut-ob-t">${esc(t)}</span><span class="tut-ob-n">${d}/${all}</span></button>`).join('')}${shop?'<button type="button" class="btn ghost small-btn" data-act="go" data-v="shop">Look round the Shop</button>':''}${left(A)?`<button type="button" class="linkish small tut-oth-all" data-act="tut-sheet" data-l="ambitions">Ambitions and every task</button>`:''}</div>`;
@@ -53648,7 +53719,7 @@ function tutLedger(n,me,tabbed){
 }
 function tutSheetHtml(k){
   const n=S.nation;if(!n)return '';const L=tutL(k)||tutL('region'),G=x=>tutGroup(n,tutL(x),true);
-  const others=['future','region','own','bonus','space','ambitions'].filter(x=>x!==L.k).map(x=>{const g=G(x);return `<button type="button" class="tut-sh-g" data-act="tut-sheet" data-l="${x}">${esc(x==='ambitions'?'Ledger of ambitions':tutL(x).t())}<span>${g.done} of ${g.core.length} ›</span></button>`;}).join('');
+  const others=['future','region','own','bonus','space','beyond','ambitions'].filter(x=>x!==L.k).map(x=>{const g=G(x);return `<button type="button" class="tut-sh-g" data-act="tut-sheet" data-l="${x}">${esc(x==='ambitions'?'Ledger of ambitions':tutL(x).t())}<span>${g.done} of ${g.core.length} ›</span></button>`;}).join('');
   return `<div class="tut-sh-h"><h2 id="tut-sh-h" tabindex="-1">${L.k==='ambitions'?'Ambitions and every task':'Other things to try'}</h2><button type="button" class="tut-sh-x" data-act="tut-sheet-x" aria-label="Close">${TUT_SVG(TUT_PATH.close,20)}</button></div>
     <div class="tut-sh-b">${L.k==='ambitions'?tutLedger(n,true,true):tutGroupPanel(n,L)}<div class="tut-sh-o">${others}</div></div>`;
 }
@@ -53728,7 +53799,13 @@ COMMIT_HOOKS.push((n,old,now)=>{
   /* fourth, once (t.v up to TUT_V3): Version 27 gives designs for what was done; a nation that had got that far is told
      which are already its own (they need no paying: unlocksOf reads them from the record) */
   let bp4=null;if((t.v||0)<TUT_V3){t.v=TUT_V3;if(had0.length){const ids=tutV3Designs(n);if(ids.length)bp4=ids;}}
+  /* fifth, once (t.v up to TUT_V4): Version 28 added tasks to the ledger's Building and Diplomacy sections. Every
+     group and section a nation had filled before them is written to t.u, from the tasks as they were, so the designs
+     it had earned stay its own; from there t.u is kept up to date as each is filled, and the new tasks count like any
+     other. Nothing is paid back: the new tasks pay when they are done. */
+  if((t.v||0)<TUT_V4){t.v=TUT_V4;const u=tutUsNow(n,had0,true,t.u);if(u)t.u=u;}
   const {add,lc,chAdd}=tutPend(n);if(add.length)t.lc=lc;if(chAdd.length)t.ch=tutChOf(n)+chAdd.map(L=>L.c).join('');
+  {const u=tutUsNow(n,lc,false,t.u);if(u)t.u=u;}
   const v=tutNorm(t);if(v)n.tut=v;else delete n.tut;
   /* n.tut stays private; its credits are shared as one number (n.tlc), so other players’ games, and the admin’s list of
      suspicious nations, can count the land a nation has earned */
@@ -53772,10 +53849,26 @@ Object.assign(UNLOCKS,{'f-charter':{k:'frame',n:'Charter',src:'tut'},'c-signpost
   'lp-blueprint':{k:'paper',n:'Blueprint',src:'tut'},'pt-chart':{k:'pptint',n:'Sea chart',src:'tut'},'ls-violet':{k:'seal',n:'Violet wax',src:'tut'},'pi-envoy':{k:'ppink',n:'Envoy blue',src:'tut'},'t-illustrious':{k:'title',n:'the Illustrious',src:'tut'},
   'pi-irongall':{k:'ppink',n:'Iron gall',src:'tut'},'ls-copper':{k:'seal',n:'Copper wax',src:'tut'},'pt-primrose':{k:'pptint',n:'Primrose',src:'tut'},'lp-ledger':{k:'paper',n:'Ledger ruled',src:'tut'},'a-inkwell':{k:'accent',n:'Inkwell',src:'tut'}});
 /* every task of a group (or a section of the ledger) paid: read from the record, so a design never comes and goes */
-const tutKeysPaid=(n,tasks)=>{const lc=tutLcOf(n);return tasks.length>0&&tasks.every(s=>tutPaidOk(n,s,lc));};
-const tutUnlAll=(n,L)=>!!L&&tutKeysPaid(n,tutTasks(L));
+const tutKeysPaid=(n,tasks,lc)=>{const l=lc||tutLcOf(n);return tasks.length>0&&tasks.every(s=>tutPaidOk(n,s,l));};
+/* A group or a section of the ledger whose designs are earned is written to the record (n.tut.u), the moment it is
+   filled, so a task added to it in a later version never takes a design back. Until a nation's record has crossed
+   TUT_V4, which is where the codes are first written, the tasks later versions added (nu) are left out of the
+   reckoning: a nation that filled a group before them keeps its designs on the first render, before its next save. */
+const tutUsOf=n=>n&&n.tut&&typeof n.tut.u==='string'?n.tut.u:'';
+const tutUnlCode=L=>L&&L.k==='own'?'o':L&&L.k==='bonus'?'n':'';
+const tutUnlT=(n,t)=>(((n&&n.tut&&n.tut.v)|0)>=TUT_V4)?t:t.filter(s=>!s.nu);
+const tutUnlAll=(n,L,lc)=>!!L&&(tutKeysPaid(n,tutUnlT(n,tutTasks(L)),lc)||(!!tutUnlCode(L)&&tutUsOf(n).includes(tutUnlCode(L))));
 const tutBonusAll=n=>tutUnlAll(n,tutL('bonus'));
-const tutSecAll=(n,k)=>{const L=tutL('ambitions');return tutKeysPaid(n,tutTasks(L).filter(s=>s.sec===k));};
+const tutSecAll=(n,k,lc)=>{const L=tutL('ambitions');return tutKeysPaid(n,tutUnlT(n,tutTasks(L).filter(s=>s.sec===k)),lc)||tutUsOf(n).includes(k);};
+/* the codes of every group and section whose designs the tasks paid (lc) have earned, with what the record holds
+   already (have): old leaves out the tasks later versions added, for the one writing that crosses TUT_V4 */
+function tutUsNow(n,lc,old,have){
+  const u=new Set([...(have||'')]),keep=t=>old?t.filter(s=>!s.nu):t;
+  for(const L of TUT_LISTS){const c=tutUnlCode(L);if(L.unl&&c&&tutKeysPaid(n,keep(tutTasks(L)),lc))u.add(c);}
+  const A=tutL('ambitions');
+  for(const [k] of tutSecU())if(tutKeysPaid(n,keep(tutTasks(A).filter(s=>s.sec===k)),lc))u.add(k);
+  return [...u].join('');
+}
 const tutSecU=()=>tutL('ambitions').secs.filter(x=>x[2]);
 /* tasks paid: the keys on the record (the Google step pays on its own and is not one of them) */
 const tutPaidN=n=>{const ids=tutLcIds();return tutLcOf(n).filter(k=>ids.includes(k)).length;};
@@ -54094,6 +54187,10 @@ function tutGo(v,b,to){
     const h=t.matches('h1,h2,h3,input,select,textarea')?t:t.querySelector('h2[tabindex]')||t;try{if(!h.hasAttribute('tabindex')&&!h.matches('input,select,textarea'))h.setAttribute('tabindex','-1');h.focus({preventScroll:true});}catch(e){}};
   setTimeout(f,30);
 }
+/* a ledger task that wants one tab of the Diplomacy page: the page draws the tab AL.tab names */
+function tutDpGo(tab){try{AL.tab=tab;}catch(e){}if(S.view!=='diplomacy')go('diplomacy');else render();}
+/* and one that wants a tab of the Government page, with the card on it brought into view */
+function tutGvGo(tab,to){try{GV.tab=tab;}catch(e){}tutGo('government','',to);}
 /* Name your first city: the Cities page, with the capital open and its rename form ready */
 function tutCityGo(){
   const n=S.nation,c=n&&tutCapCity(n);if(!c){go('issues');return;}
@@ -54123,6 +54220,14 @@ document.addEventListener('click',e=>{
   if(a==='tut-dig'){S.museumFor=null;S.muHall='digs';S.colDetail=null;S.muRen=false;go('museum');return;}
   if(a==='tut-mus'){S.museumFor=null;S.muHall='entrance';S.colDetail=null;S.muRen=false;go('museum');return;}
   if(a==='tut-spy'){S.ibTab='ops';go('intel');return;}
+  if(a==='tut-dp-emb'){tutDpGo('embassies');return;}
+  if(a==='tut-dp-ty'){tutDpGo('treaties');return;}
+  if(a==='tut-dp-jv'){tutDpGo('ventures');return;}
+  if(a==='tut-dp-gf'){tutDpGo('gifts');return;}
+  if(a==='tut-sp-mars'){tutGo('space','mars');return;}
+  if(a==='tut-sp-belt'){tutGo('space','belt');return;}
+  if(a==='tut-gv-brief'){tutGvGo('cabinet','gv-brief');return;}
+  if(a==='tut-gv-tax'){tutGvGo('budget','gv-txc');return;}
   if(a==='tut-new-x'){tutNewDismiss();return;}
   if(a==='tut-go'){tutGo(el.dataset.v,el.dataset.b||'',el.dataset.to||'');return;}
 });
