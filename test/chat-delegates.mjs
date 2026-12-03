@@ -25,6 +25,7 @@ try {
     await page.addScriptTag({content:`
       const S={uid:'viewer',db:{},mode:'world'},REG={id:'meridian'},REG_BY_ID={meridian:{name:'Meridian Reach'},frostmarch:{name:'Frostmarch'}};
       const NPC_SET=new Set(),OBS=false,RGC={nc:'',menu:'',goto:''},RGC_RX=[],RGC_TEXT=1000;
+      const HOME_REG=REG,natCan=r=>!!REG_BY_ID[r],regName=id=>REG_BY_ID[id]?REG_BY_ID[id].name:'a distant region';
       const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
       const isOffice=()=>false,dmIsGroup=()=>false,myId=()=>S.uid,isStaff=id=>id==='staff',isModId=()=>false,isAmbId=id=>id==='amb';
       const fmtDate=()=> '24 Nov',fmtTime=()=> '14:32',rgcNames=()=>false,rgcBadges=()=>'',rgwBadges=()=>'',rgwFlag=()=>'',flagSVG=()=>'',uiLang=()=> 'en';

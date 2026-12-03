@@ -10953,6 +10953,11 @@ button.ds-pr:hover{border-color:var(--accent)}
 .rgc-l.named{background:var(--stamp-soft);box-shadow:inset 3px 0 0 var(--stamp)}
 .rgc-lh{display:flex;align-items:center;gap:7px;min-width:0;margin:0 0 1px;font-size:13px;line-height:1.3}
 .rgc-lh .mflag{width:24px}
+.rgc-flb{flex:none;display:inline-flex;padding:4px 3px;margin:-4px -3px;border:0;background:none;border-radius:2px;cursor:pointer;line-height:0}
+.rgc-flb:hover .mflag{border-color:var(--ink-3)}
+.rgc-flb:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.rgc-flb[aria-expanded="true"] .mflag{box-shadow:0 0 0 2px var(--accent)}
+.rgc-nc-far{margin:8px 0 0;font-size:12px}
 .rgc-nofl{background:var(--track)}
 .rgc-nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--ink)}
 button.rgc-nm{text-align:left}
@@ -64663,7 +64668,13 @@ function regionView(now){
 function visitView(now){
   now=now||Date.now();
   const x0=findNation(S.visit);
-  if(!x0)return `<button class="back" data-act="go" data-v="region">← ${REGION}</button><div class="empty"><p class="empty-h">This nation no longer exists</p><p>It may have been dissolved by its founder.</p></div>`;
+  if(!x0){const back=`<button class="back" data-act="go" data-v="region">← ${REGION}</button>`;
+    /* the region's nations are not in yet (a visit just opened on this page, natGo): not gone, only on their way */
+    if(S.mode!=='local'&&!S.worldAll)return back+`<div class="empty" role="status"><p class="empty-h">Opening the nation’s page…</p></div>`;
+    /* a link to a nation of another region: its page is there */
+    const far=natFar(S.visit);
+    if(far)return back+`<div class="empty"><p class="empty-h">${esc(far.nm)} is a nation of ${esc(regName(far.reg))}</p><p>Its page opens ${esc(regName(far.reg))} read-only. Your nation stays at home.</p>${natCan(far.reg)?`<button type="button" class="btn" data-act="visit" data-id="${esc(S.visit)}" data-reg="${esc(far.reg)}">Visit its page</button>`:`<p class="hint">${esc(natWhy(far.reg))}</p>`}</div>`;
+    return back+`<div class="empty"><p class="empty-h">This nation no longer exists</p><p>It may have been dissolved by its founder.</p></div>`;}
   /* your own page is a preview: seen as a visitor without clearance would see it, and nothing on it works */
   const prev=!!x0.me&&!OBS,x=prev?{id:x0.id,n:x0.n,prev:true}:x0,n=x.n,B=vlBody(x,now);
   return `${prev?vlPrevBar(n):`<button class="back" data-act="go" data-v="region">← ${REGION}</button>`}
@@ -66227,7 +66238,7 @@ document.addEventListener('click',e=>{
   if(a==='dismiss'){dismiss(el.dataset.id);return;}
   if(a==='census'){S.censusKey=el.dataset.k;render();if(window.innerWidth<=900){const b=document.getElementById('board');if(b&&b.getBoundingClientRect().top>window.innerHeight*0.6)b.scrollIntoView({block:'start',behavior:'smooth'});}return;}
   if(a==='census-back'){const r=document.getElementById('cen-'+S.censusKey);if(r){r.scrollIntoView({block:'center',behavior:'smooth'});try{r.focus({preventScroll:true});}catch(e){}}return;}
-  if(a==='visit'){S.relMsg=null;S.confirmWar=null;uxVisit(el.dataset.id);return;}
+  if(a==='visit'){S.relMsg=null;S.confirmWar=null;natGo(el.dataset.id,el.dataset.reg);return;}
   if(a==='flag'){fgClick(el);return;}
   if(a==='answer-q'){S.draft.answers[+el.dataset.i]=+el.dataset.j;render();return;}
   if(a==='suggest-name'){S.draft.name=nameIdea(S.draft.name);S.draft.nmAuto=true;if(!S.draft.demonymTouched)S.draft.demonym=demonymOf(S.draft.name);S.foundErr='';render();return;}
@@ -66245,7 +66256,7 @@ document.addEventListener('click',e=>{
   if(a==='del-post-no'){S.rmbAsk=null;render();return;}
   if(a==='del-post-yes'){S.rmbAsk=null;removePost(el.dataset.a,el.dataset.p);render();return;}
   if(a==='visit-link'){const u=location.origin+location.pathname+'#visit/'+el.dataset.id;
-    Promise.resolve(navigator.clipboard&&navigator.clipboard.writeText(u)).then(()=>toast(`The link is copied. Players of ${REGION} who open it see this nation.`),()=>toast('Copy this link: '+u));return;}
+    Promise.resolve(navigator.clipboard&&navigator.clipboard.writeText(u)).then(()=>toast(`The link is copied. Whoever opens it sees this nation: players of ${REGION} straight away, players of other regions on a read-only visit.`),()=>toast('Copy this link: '+u));return;}
   if(a==='reg-sort'){const k=el.dataset.k;S.regDir=(S.regSort||'pop')===k?-(S.regDir||-1):(k==='name'||k==='cat'||k==='al'?1:-1);S.regSort=k;render();const b=document.querySelector(`[data-act="reg-sort"][data-k="${k}"]`);if(b)b.focus({preventScroll:true});return;}
   if(a==='rmb-more'){S.rmbN=(S.rmbN||50)+50;render();return;}
   if(a==='hap-more'){S.hapN=(S.hapN||30)+30;render();return;}
@@ -71284,6 +71295,46 @@ function uxHashView(hash){const m=/^visit\/([\w-]{1,60})$/.exec(hash);if(m){S.vi
   const nw=/^devnews\/([A-Za-z0-9]{20})$/.exec(hash);if(nw){NW.focus=nw[1];NW.oneErr='';return 'devnews';}return HASH_VIEW[hash]||hash;}
 function uxOpen(view,setup,target){uxCapture();UXP.pending={view,setup,target};go(view);}
 function uxVisit(id){if(id===myId()){go('nation');return;}uxCapture();S.visit=id;uxOpen('visit',()=>{S.visit=id;},'.hero');}
+/* a nation's page, wherever it lives (2026-12-03, the owner: a name in the chat opens that nation's page, a nation of
+   another region's too). One of this region's opens here (uxVisit). One of another region opens that region read-only,
+   as the World page's Visit does, straight onto its page (obsEnter); one of the reader's own region, while visiting
+   elsewhere, brings the tab home onto it. reg: the nation's region when the caller knows it (a world chat line carries
+   it); else summaries/ (public) says. A nation found nowhere opens here, where its page says it no longer exists. */
+function natCan(reg){
+  if(!reg||!REG_BY_ID[reg])return false;if(reg===REG.id)return true;
+  return obsCan()&&!(regDisabled(reg)&&!S.isOwner&&reg!==HOME_REG.id);
+}
+function natWhy(reg){
+  if(!REG_BY_ID[reg])return 'That nation could not be found. It may have been dissolved.';
+  if(regDisabled(reg)&&!S.isOwner&&reg!==HOME_REG.id)return `${regName(reg)} is closed to visitors for now.`;
+  if(S.banned)return 'A suspended nation cannot visit other regions.';
+  if(PV)return 'The player view does not visit other regions.';
+  if(S.mode==='local'||!S.db||!S.uid)return 'Nations of other regions open once you are online and signed in.';
+  return 'Found a nation first, then you can visit the nations of other regions.';
+}
+const NAT_REG=new Map();
+function natRegOf(id){
+  const x=XN.get(id);if(x&&x.reg)return Promise.resolve(x.reg);
+  if(NAT_REG.has(id))return NAT_REG.get(id);
+  if(!S.db)return Promise.resolve('');
+  const p=Promise.resolve().then(()=>S.db.doc('summaries/'+id).get()).then(sn=>{const d=sn.exists?sn.data()||{}:null;return d&&typeof d.reg==='string'?d.reg:'';},()=>'');
+  NAT_REG.set(id,p);p.then(r=>{if(!r)NAT_REG.delete(id);});return p;
+}
+function natGo(id,reg){
+  if(!id||typeof id!=='string')return;
+  if(id===myId()||findNation(id)||NPC_SET.has(id)||S.mod&&S.mod[id]&&S.mod[id].hidden){uxVisit(id);return;}
+  const to=r=>{
+    if(!r||r===REG.id||!REG_BY_ID[r]){uxVisit(id);return;}
+    if(!natCan(r)){toast(natWhy(r));return;}
+    toast(`Opening its page in ${regName(r)}, read-only…`);obsEnter(r,id);
+  };
+  if(reg&&REG_BY_ID[reg]&&reg!==REG.id)to(reg);else natRegOf(id).then(to);
+}
+/* a nation of another region, by its summary (XN, as letters keep them), for a page opened by its link */
+function natFar(id){
+  if(!id||findNation(id))return null;xnLoad(id);const x=XN.get(id);
+  return x&&x.reg&&x.reg!==REG.id&&REG_BY_ID[x.reg]?{nm:x.n.name,reg:x.reg}:null;
+}
 function uxJump(target){
   let el=typeof target==='string'?document.querySelector(target):target;
   /* a card of the Achievements register not drawn yet (it fills in just after the page): the register is drawn first */
@@ -85778,7 +85829,7 @@ function obsNation(){const now=Date.now();return normalize({name:'Observer',pret
 function obsCan(){return S.mode!=='local'&&!!S.db&&!!S.uid&&!PV&&!S.banned&&(!!S.isOwner||!!OBS||!!(S.nation&&S.nation.name&&!S.nation.npc));}
 /* into a region (and to one of its nations), or back to the reader's own when it is theirs */
 async function obsEnter(id,visit){
-  if(!obsCan()||!REG_BY_ID[id]||obsGoing||regDisabled(id)&&!S.isOwner&&id!==HOME_REG.id||visit&&!S.isOwner)return;obsGoing=true;
+  if(!obsCan()||!REG_BY_ID[id]||obsGoing||regDisabled(id)&&!S.isOwner&&id!==HOME_REG.id)return;obsGoing=true;
   try{await flushNow();}catch(e){}
   try{if(id===HOME_REG.id){sessionStorage.removeItem(OBS_KEY);sessionStorage.removeItem(OBS_KEY+'.adm');}else{sessionStorage.setItem(OBS_KEY,id);if(S.isOwner)sessionStorage.setItem(OBS_KEY+'.adm','1');else sessionStorage.removeItem(OBS_KEY+'.adm');}}
   catch(e){obsGoing=false;toast('This browser keeps no session storage, which visiting a region needs.');return;}
@@ -85795,7 +85846,7 @@ function obsConnected(){S.obsOn=true;}
 function obsBar(){return `<div class="obs-bar" role="region" aria-label="${obsWord()==='Observing'?'Observer mode':'Visiting another region'}"><p><b>${obsWord()} ${esc(REG.name)}</b> — read-only${obsWord()==='Observing'?'':'. Your nation stays at home. Open a nation’s page to collect its entry stamp'}</p><button type="button" class="btn small" data-act="obs-exit">Return to my nation</button></div>`;}
 function obsWho(){return `<div class="side-who obs-who"><span class="side-name"><span class="side-pre">${obsWord()}, read-only</span><span class="side-nm">${esc(REG.name)}</span></span>${S.isOwner?'<a class="adm-pill" href="#admin" data-act="admin-open" title="Open the admin portal">Admin</a>':''}</div>`;}
 /* the ways in: the World page's region (anyone who may, obsCan), the admin portal's region, and a nation of another
-   region (obsVisitBtn, the admins') */
+   region (obsVisitBtn, the admins'; a player's by its name in the chat or a link to it, natGo) */
 function obsRegionBtn(id,cls='btn ghost small'){
   if(!obsCan()||!REG_BY_ID[id]||id===REG.id||regDisabled(id)&&!S.isOwner&&!(OBS&&id===HOME_REG.id))return '';
   return OBS&&id===HOME_REG.id?`<button type="button" class="${cls}" data-act="obs-exit">Return to my nation</button>`:`<button type="button" class="${cls}" data-act="obs-go" data-id="${esc(id)}">${S.isOwner?'Observe':'Visit'} ${esc(regName(id))}</button>`;
@@ -102167,9 +102218,10 @@ function rgcAsk(m,nm,mine){
 }
 /* a role's pill (staff, moderator, ambassador) as a small round badge beside a name, its words kept for screen readers */
 const rgcRoleIc=p=>p.replace('class="staff-pill','class="staff-pill ic').replace(/<\/svg>([^<]+)<\/span>$/,'</svg><span class="sr">$1</span></span>');
-/* a nation's card, opened from its name in a line: its flag, name and full style, its region, and each mark beside its
-   name in words (each mark's own title says what it is, so a new kind of mark is spelled out here too), with its page a
-   click away for a nation of this region */
+/* a nation's card, opened from its flag in a line (its name opens its page, natGo; the name opens the card when the page
+   cannot): its flag, name and full style, its region, and each mark beside its name in words (each mark's own title
+   says what it is, so a new kind of mark is spelled out here too), with its page a click away, in this region or,
+   read-only, in its own */
 const RGC_PIN='<svg class="rgc-nc-pin" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.3A4.7 4.7 0 0 0 3.3 6c0 3.5 4.7 8.7 4.7 8.7s4.7-5.2 4.7-8.7A4.7 4.7 0 0 0 8 1.3Z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="6" r="1.7" fill="currentColor"/></svg>';
 function rgcNcMarks(h){
   const out=[];if(!h||typeof document==='undefined')return out;
@@ -102183,15 +102235,16 @@ function rgcNcMarks(h){
   return out;
 }
 function rgcNcHTML(m,x,nm,rg,mk){
-  const i=esc(m.id),R=REG_BY_ID[rg],wf=!x&&m.fl?rgwFlag(m.fl,nm):'',page=!!x&&!x.npc;
+  const i=esc(m.id),R=REG_BY_ID[rg],wf=!x&&m.fl?rgwFlag(m.fl,nm):'',page=x?!x.npc:!!m.a&&natCan(rg),far=page&&!x&&!!R&&rg!==REG.id;
   const rows=(R?[[RGC_PIN,`<span>Region</span> <b>${esc(R.name)}</b>${rg===REG.id?' <span class="hint">(yours)</span>':''}`]]:[]).concat(rgcNcMarks(mk).map(([h,t])=>[h,esc(t)]));
   let sub='';try{sub=x?fullName(x.n):'';}catch(e){}
   return `<div class="rgc-ask rgc-nc" role="group" aria-label="${esc(nm)}">
     <p class="rgc-nc-h"><span class="mflag${x||wf?'':' rgc-nofl'}">${x?flagSVG(x.n.flag,'Flag of '+nm):wf}</span><span class="rgc-nc-t"><b>${esc(nm)}</b>${sub&&sub!==nm?`<span class="hint">${esc(sub)}</span>`:''}</span></p>
     ${rows.length?`<ul class="rgc-nc-l">${rows.map(([h,t])=>`<li><span class="rgc-nc-m">${h}</span><span>${t}</span></li>`).join('')}</ul>`:''}
-    <div class="row">${page?`<button type="button" class="btn small" data-act="visit" data-id="${esc(m.a)}">Open its page</button>`:''}<button type="button" class="btn ghost small" data-rgc="nc" data-l="${i}">Close</button></div></div>`;
+    ${far?`<p class="hint rgc-nc-far">Its page opens ${esc(R.name)} read-only. Your nation stays at home.</p>`:''}
+    <div class="row">${page?`<button type="button" class="btn small" data-act="visit" data-id="${esc(m.a)}"${x?'':` data-reg="${esc(rg)}"`}>${x?'Open its page':'Visit its page'}</button>`:''}<button type="button" class="btn ghost small" data-rgc="nc" data-l="${i}">Close</button></div></div>`;
 }
-for(const [k,v] of Object.entries({'Open its page':'Voir sa page','(yours)':'(la vôtre)'}))if(!(k in FR_UI))FR_UI[k]=v;
+for(const [k,v] of Object.entries({'Open its page':'Voir sa page','(yours)':'(la vôtre)','Visit its page':'Voir sa page','That nation could not be found. It may have been dissolved.':'Cette nation est introuvable. Elle a peut-être été dissoute.','A suspended nation cannot visit other regions.':'Une nation suspendue ne peut pas visiter d’autres régions.','The player view does not visit other regions.':'La vue joueur ne visite pas d’autres régions.','Nations of other regions open once you are online and signed in.':'Les nations des autres régions s’ouvrent une fois en ligne et connecté.','Found a nation first, then you can visit the nations of other regions.':'Fondez d’abord une nation, puis vous pourrez visiter les nations des autres régions.','Opening the nation’s page…':'Ouverture de la page de la nation…'}))if(!(k in FR_UI))FR_UI[k]=v;
 function rgcLine(m,run,by,me,mod,memo){
   const notice=!!m.ally&&m.id==='dhaluun-customs-v1'&&m.a==='npc-cloudspine-dhaluun';if(notice)run=false;
   if(m.sys==='all')return rgcCastLine(m,me,mod);
@@ -102207,10 +102260,14 @@ function rgcLine(m,run,by,me,mod,memo){
   const rl=m.tm?'':m.st==='mod'||isModId(m.a)?'mod':m.st==='admin'||isStaff(m.a)?'st':isAmbId(m.a)?'amb':'';
   const pill=m.tm?rgcRolePill(m):rl==='mod'?MOD_PILL:rl==='st'?STAFF_PILL:rl==='amb'?AMB_PILL:'';
   const marks=x&&!x.npc?rgcBadges(x,memo):wd&&!m.tm?rgwBadges(m):'',mk=m.tm?'':(pill?rgcRoleIc(pill):'')+marks;
-  /* another nation's name opens its card (rgcNcHTML), where every mark is spelled out and its page is a click away */
+  /* another nation's name opens its page (natGo: in this region, or read-only in its own, 2026-12-03), and its flag its
+     card (rgcNcHTML), where every mark is spelled out; a name whose page cannot open (a computer nation, a closed
+     region) opens the card itself */
   const nc=!mine&&!m.tm,ncOpen=nc&&!run&&RGC.nc===m.id,nmc='rgc-nm'+(rl?' rl-'+rl:'');
-  const who=m.tm?`<b class="rgc-nm rgc-team">${esc(nm)}</b>`:nc?`<button type="button" class="linkish ${nmc}" data-rgc="nc" data-id="${esc(m.a)}" data-l="${i}" aria-expanded="${ncOpen}">${esc(nm)}</button>`:`<b class="${nmc}">${esc(nm)}</b>`;
-  const fl=m.tm?`<span class="mflag sm rgc-tmfl" aria-hidden="true">${RGC_TEAM_SVG}</span>`:`<span class="mflag sm${x||wf?'':' rgc-nofl'}">${x?flagSVG(x.n.flag,'Flag of '+nm):wf}</span>`;
+  const pg=nc&&(x?!x.npc:!rg||natCan(rg)),ncA=`data-rgc="nc" data-id="${esc(m.a)}" data-l="${i}" aria-expanded="${ncOpen}"`;
+  const who=m.tm?`<b class="rgc-nm rgc-team">${esc(nm)}</b>`:pg?`<button type="button" class="linkish ${nmc}" data-act="visit" data-id="${esc(m.a)}"${x||!rg?'':` data-reg="${esc(rg)}"`} title="${esc(x||!rg||rg===REG.id||OBS&&rg===HOME_REG.id?'Open its page':'Open its page in '+regName(rg)+', read-only')}">${esc(nm)}</button>`:nc?`<button type="button" class="linkish ${nmc} rgc-ncb" ${ncA}>${esc(nm)}</button>`:`<b class="${nmc}">${esc(nm)}</b>`;
+  const flg=`<span class="mflag sm${x||wf?'':' rgc-nofl'}">${x?flagSVG(x.n.flag,'Flag of '+nm):wf}</span>`;
+  const fl=m.tm?`<span class="mflag sm rgc-tmfl" aria-hidden="true">${RGC_TEAM_SVG}</span>`:pg&&!run?`<button type="button" class="rgc-flb rgc-ncb" ${ncA} aria-label="About ${esc(nm)}" title="About ${esc(nm)}">${flg}</button>`:flg;
   const head=run?'':`<p class="rgc-lh">${fl}<span class="rgc-lw">${who}${m.tm?'':chatDelegateBadge(m.a)}${from}${mk?`<span class="rgc-mk">${mk}</span>`:''}${m.tm?pill:''}</span><time datetime="${new Date(m.t).toISOString()}" title="${esc(when)}">${esc(fmtTime(m.t))}</time></p>`;
   const staff=m.tm||!!m.st||isStaff(m.a);
   let can;
@@ -102497,7 +102554,7 @@ document.addEventListener('click',e=>{
   else if(a==='jump'){RGC.stick=true;rgcPaint();}
   else if(a==='team-who'){RGC.who=RGC.who===id?'':id;rgcPaint();}
   else if(a==='nc'){const l=el.dataset.l||'';RGC.nc=RGC.nc===l?'':l;rgcPaint();
-    const b=document.querySelector(`#rgc-list .rgc-nm[data-l="${CSS.escape(l)}"]`),c=RGC.nc&&document.querySelector('#rgc-list .rgc-nc');
+    const b=document.querySelector(`#rgc-list .rgc-ncb[data-l="${CSS.escape(l)}"]`),c=RGC.nc&&document.querySelector('#rgc-list .rgc-nc');
     if(b)b.focus({preventScroll:true});if(c)c.scrollIntoView({block:'nearest'});}
   else if(a==='menu'){RGC.menu=RGC.menu===id?'':id;RGC.ask=null;rgcPaint();if(!RGC.menu){const b=document.querySelector(`#rgc-list .rgc-more[data-id="${CSS.escape(id)}"]`);if(b)b.focus();}}
   else if(a==='report'&&m){RGC.menu='';rgcPaint();rgcReport(m);}
@@ -102527,8 +102584,8 @@ document.addEventListener('keydown',e=>{
   if(t&&t.id==='rgc-x'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();rgcSend();return;}
   if(e.key!=='Escape'||document.querySelector('dialog[open]'))return;
   if(RGC.ask||RGC.menu){const k=(RGC.ask&&RGC.ask.id)||RGC.menu;RGC.ask=null;RGC.menu='';rgcPaint();const b=k&&document.querySelector(`#rgc-list .rgc-more[data-id="${CSS.escape(k)}"]`);if(b)b.focus();e.preventDefault();return;}
-  /* a nation's card closes first, and its name keeps the focus */
-  if(RGC.nc&&document.querySelector('#rgc-list .rgc-nc')){const l=RGC.nc;RGC.nc='';rgcPaint();const b=document.querySelector(`#rgc-list .rgc-nm[data-l="${CSS.escape(l)}"]`);if(b)b.focus();e.preventDefault();return;}
+  /* a nation's card closes first, and what opened it (its flag, or its name) keeps the focus */
+  if(RGC.nc&&document.querySelector('#rgc-list .rgc-nc')){const l=RGC.nc;RGC.nc='';rgcPaint();const b=document.querySelector(`#rgc-list .rgc-ncb[data-l="${CSS.escape(l)}"]`);if(b)b.focus();e.preventDefault();return;}
   /* full screen ends first, like the browser's own; the next Escape closes the drawer */
   if(RGC.full&&rgcFullShown()&&RGC.dock&&(RGC.dock.contains(t)||!t||t===document.body)){rgcFull(false);e.preventDefault();return;}
   /* from inside the drawer, or with nothing focused (a line just blocked or deleted), or on a phone, where it covers the page */
