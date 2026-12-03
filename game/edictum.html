@@ -9769,6 +9769,7 @@ span.nw-tag{cursor:default}
 .gv-md-c li{display:grid;grid-template-columns:minmax(0,1fr) auto 32px;gap:12px;align-items:center;padding:7px 0;border-top:1px solid var(--rule);font-size:14px}
 .gv-md-c b{font:600 14px/1 var(--f-mono);text-align:right}
 .gv[data-tab="actions"]>#gv-p-actions{display:block}
+#gv-act-figs{margin-bottom:14px}
 .gv-pd .ww-cost{max-width:560px}
 .pd-gain dd{color:var(--up)}
 .gv-cost{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;margin-left:4px;border-radius:10px;background:var(--stamp-soft);color:var(--stamp);font:600 12px/1 var(--f-mono)}
@@ -124895,11 +124896,27 @@ wwLevers=(f=>function(W){
     if(P.ww>0)out.unshift(['A parade, ordered under <button type="button" class="linkish" data-act="go" data-v="government" data-gv-tab="actions">Government Actions</button>',P.wait>0?`−${P.ww} at once, in ${esc(fmtWait(P.wait))}`:`−${P.ww} at once`]);}}catch(e){}
   return out;
 })(wwLevers);
-/* the Government Actions tab: what the government can order outright, with the mandate there is to pay for it */
+/* the Government Actions tab: what the government can order outright. At the top, what an order draws on and what it
+   would move (the owner's word, 3 December 2026: "show stats like war weariness and the number of materials"): the
+   mandate, war weariness with its meter and the way it is going, the week's clock on the parade, and the stores of
+   every material, with the parade's price set against them so a shortfall shows before the button refuses */
+function gvActFigs(n,now){
+  const v=mdNow(n,now),W=wwState(n,now),w=Math.round(W.v),P=pdPlan(n,now);
+  const ww=W.at?(w>=W.cl?'The government is suing for peace':`<span class="dn">▲ ${fmt1(W.rate)}</span> a day while at war`)
+    :w>=1?`<span class="up">▼ ${WW_PEACE}</span> a day at peace`:'None: the nation is at peace';
+  const next=P.wait>0?`<span class="fig-v"><b class="num" data-mvcd="${Math.round(now+P.wait)}">${esc(fmtWait(P.wait))}</b></span><span class="fig-s">One parade a week</span>`
+    :`<span class="fig-v">Ready</span><span class="fig-s">${P.short.length?`Short of ${esc(list(P.short))}`:!P.md?'Not enough mandate yet':`For ${P.c} mandate`}</span>`;
+  return `<div class="figs gv-figs3" id="gv-act-figs">
+    <div class="fig"><span class="lbl">Mandate</span><span class="fig-v">${mdFmt(v)} <small class="fig-s">of ${MD_CAP}</small></span>${mdMeter(v,'gv-md-sm')}</div>
+    <div class="fig"><span class="lbl">War weariness</span><span class="fig-v">${w} <small class="fig-s">of ${W.max}</small></span>${wwMeter(W)}<span class="fig-s">${ww}</span></div>
+    <div class="fig"><span class="lbl">Next parade</span>${next}</div>
+  </div>
+  ${c3Strip(n,now,{compact:true,need:P.cost,h:'Materials in the stores'})}`;
+}
 function gvActions(n,now){
-  const v=mdNow(n,now);
+  let figs='';try{figs=gvActFigs(n,now);}catch(e){}
   return `<section class="section" id="gv-act" aria-labelledby="gv-act-h"><h2 class="h2" id="gv-act-h">Government Actions</h2>
-    <p class="gv-md-lead">Orders the government can give outright, paid for from its mandate. You have <b>${mdFmt(v)}</b> of ${MD_CAP}.</p></section>
+    <p class="gv-md-lead">Orders the government can give outright, paid for from its mandate.</p>${figs}</section>
     ${(()=>{try{return pdCard(n,now);}catch(e){return '';}})()}`;
 }
 /* the parade's card on that tab: what it costs today, what it gives, and the week's clock */
@@ -124936,7 +124953,7 @@ document.addEventListener('click',e=>{
 });
 for(const [k,v] of Object.entries({'A parade':'Un défilé','Order a parade':'Ordonner un défilé','Order the parade?':'Ordonner le défilé ?','Order it':'L’ordonner','Not now':'Pas maintenant',
   'What it takes from the stores today':'Ce qu’il prend aujourd’hui dans les réserves','What the nation gets':'Ce que la nation y gagne','War weariness, at once':'Lassitude de guerre, aussitôt',
-  'City mood, every city of your own':'Humeur, dans chacune de vos villes','none to lift':'rien à alléger','The parade':'Le défilé','Happiness':'Bonheur','Culture':'Culture','Government Actions':'Actions du gouvernement'}))if(typeof FR_UI==='object'&&!(k in FR_UI))FR_UI[k]=v;
+  'City mood, every city of your own':'Humeur, dans chacune de vos villes','none to lift':'rien à alléger','The parade':'Le défilé','Happiness':'Bonheur','Culture':'Culture','Government Actions':'Actions du gouvernement','Next parade':'Prochain défilé','Materials in the stores':'Matériaux en réserve'}))if(typeof FR_UI==='object'&&!(k in FR_UI))FR_UI[k]=v;
 /* the browser check's window into the parade (test/parade-page.mjs) */
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.pd={plan:(n,t)=>pdPlan(n||S.nation,t),cost:(n,t)=>pdCost(n||S.nation,t),cut:(n,t)=>pdWwCut(n||S.nation,t),wait:(n,t)=>pdWait(n||S.nation,t),
   boon:(n,t)=>pdBoon(n||S.nation,t),order:()=>pdOrder(),card:(n,t)=>pdCard(n||S.nation,t||Date.now()),K:{PD_GAP,PD_SHARE,PD_RES,PD_MIN,PD_MOOD,PD_DAYS,PD_WW}};}catch(e){}

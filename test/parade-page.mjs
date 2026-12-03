@@ -71,6 +71,19 @@ const plan = page => page.evaluate(() => {
   const P = window.EDICTUM_PROBE.pd.plan();
   return { cost: { ...P.cost }, short: [...P.short], wait: P.wait, md: P.md, c: P.c, ww: P.ww, ok: P.ok };
 });
+/* the figures and the stores at the top of Government Actions, beside what the stores really hold */
+const figs = page => page.evaluate(() => {
+  const el = document.getElementById('gv-act-figs'); if (!el) return null;
+  const G = window.__game, st = G.GB().stockNow(G.S.nation, Date.now());
+  return {
+    labels: [...el.querySelectorAll('.fig .lbl')].map(x => x.textContent.trim()),
+    values: [...el.querySelectorAll('.fig .fig-v')].map(x => x.innerText.replace(/\s+/g, ' ').trim()),
+    subs: [...el.querySelectorAll('.fig > .fig-s')].map(x => x.innerText.replace(/\s+/g, ' ').trim()),
+    meter: !!el.querySelector('.ww-m'),
+    stock: [...document.querySelectorAll('#gv-p-actions .stk-i')].map(b => [b.dataset.r, b.querySelector('[data-live="stk3"]').textContent, String(Math.floor(st[b.dataset.r] + 1e-6))]),
+    short: [...document.querySelectorAll('#gv-p-actions .stk-i.stk-short')].map(b => b.dataset.r),
+  };
+});
 const card = page => page.evaluate(() => {
   const el = document.getElementById('gv-pd');
   return el ? { text: el.innerText.replace(/\s+/g, ' ').trim(), cost: [...el.querySelectorAll('.ww-cost')].map(d => [...d.querySelectorAll('div')].map(x => x.innerText.replace(/\s+/g, ' ').trim())) } : null;
@@ -92,6 +105,10 @@ const card = page => page.evaluate(() => {
   await page.click('#gv-tab-actions'); await sleep(250);
   const shown = await page.evaluate(() => { const el = document.getElementById('gv-pd'); return { tab: document.getElementById('gv').dataset.tab, seen: !!el && el.offsetParent !== null, hash: location.hash }; });
   check('clicking the tab shows the parade', shown.tab === 'actions' && shown.seen && shown.hash === '#government/actions', shown);
+  const f0 = await figs(page);
+  check('the tab opens on the mandate, war weariness and the next parade', f0 && f0.labels.join() === 'Mandate,War weariness,Next parade'
+    && /^10 of 10/.test(f0.values[0]) && /^0 of 100/.test(f0.values[1]) && f0.values[2] === 'Ready' && f0.meter, f0);
+  check('and the stores of every material, as many as there are', f0 && f0.stock.length === 5 && f0.stock.every(([r, v, want]) => v === want), f0 && f0.stock);
   await page.locator('#gv').screenshot({ path: path.join(OUT, 'gov-actions-tab-light.png') });
   const c0 = await card(page);
   check('the parade has its card on the Government page', !!c0 && /A parade/.test(c0.text), c0 && c0.text.slice(0, 80));
@@ -110,6 +127,8 @@ const card = page => page.evaluate(() => {
   check('at 110 the parade lifts 50 points', P1.ww === 50, P1.ww);
   const c1 = await card(page);
   check('and the card says so', /−50|-50/.test(c1.text), c1.text.slice(0, 400));
+  const f1 = await figs(page);
+  check('and the weariness figure reads 110 of the 120 an overrule holds', !!f1 && /^110 of 120/.test(f1.values[1]), f1 && f1.values);
   await go('war');
   const lever = await page.evaluate(() => { const el = document.getElementById('ww-card'); return el ? el.innerText.replace(/\s+/g, ' ') : ''; });
   check('the war office names the parade among the ways down', /parade/i.test(lever), lever.slice(0, 300));
@@ -146,6 +165,8 @@ const card = page => page.evaluate(() => {
   check('and the card says when the next one may be ordered', /One parade a week/.test(c2.text), c2.text.slice(-200));
   const btn = await page.evaluate(() => { const b = document.querySelector('[data-act="pd-ask"]'); return b ? b.disabled : null; });
   check('the button is out of reach until then', btn === true, btn);
+  const f2 = await figs(page);
+  check('and the figures at the top count down to it, with weariness at 60', !!f2 && /\d+ ?d/.test(f2.values[2]) && f2.values[2] !== 'Ready' && /^60 of 100/.test(f2.values[1]), f2 && f2.values);
 
   await page.evaluate(() => { const el = document.getElementById('gv-pd'); if (el) el.scrollIntoView({ block: 'center' }); });
   await sleep(300);
@@ -167,6 +188,14 @@ const card = page => page.evaluate(() => {
   await page.evaluate(() => { const el = document.getElementById('gv-pd'); if (el) el.scrollIntoView({ block: 'center' }); });
   await sleep(300);
   await page.locator('#gv-pd').screenshot({ path: path.join(OUT, 'parade-card-dark.png') });
+  await page.evaluate(() => window.scrollTo(0, 0)); await sleep(200);
+  await page.locator('#gv-act').screenshot({ path: path.join(OUT, 'gov-actions-figs-dark.png') });
+  /* nearly empty stores: the strip marks what a parade is short of, and the figure says so */
+  await stock(page, 10); await sleep(300);
+  const f = await figs(page);
+  const want = await page.evaluate(() => { const P = window.EDICTUM_PROBE.pd.plan(); return ['food', 'oil', 'goods'].filter(r => 10 < P.cost[r]); });
+  check('with the stores low, the strip marks what a parade is short of', !!f && want.length > 0 && f.short.join() === want.join(), { short: f && f.short, want });
+  check('and the next-parade figure names it', !!f && f.values[2] === 'Ready' && /^Short of/.test(f.subs[f.subs.length - 1] || ''), f && f.subs);
   check('no page errors in the dark', errors.length === 0, errors);
 }
 
