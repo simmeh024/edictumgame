@@ -76,12 +76,13 @@ check('the reader sees it with the writer’s flag, name and time', await until(
 check('the line naming the reader is marked, the name highlighted', !!(await C.$('#rgc-list .rgc-l.named mark')) && (await text(C, '#rgc-list .rgc-l.named mark')) === 'Quillmark');
 check('a first look at the chat has no divider: every line is new', !(await C.$('#rgc-list .rgc-new')));
 check('opening the drawer clears the count', await until(async () => await C.$eval('.rgc-btn .rgc-n', n => n.hidden)));
-check('the writer’s own name is not a button; another’s opens its card', !(await B.$('#rgc-list .rgc-l.me button.rgc-nm')) && !(await C.$('#rgc-list button.rgc-nm[data-act="visit"]')) && !!(await C.$(`#rgc-list button.rgc-nm[data-rgc="nc"][data-id="${uidB}"]`)));
-await C.click(`#rgc-list button.rgc-nm[data-id="${uidB}"]`);
+check('the writer’s own name is not a button; another’s opens its page, and its flag its card', !(await B.$('#rgc-list .rgc-l.me button.rgc-nm')) && !(await B.$('#rgc-list .rgc-l.me button.rgc-flb'))
+  && !!(await C.$(`#rgc-list button.rgc-nm[data-act="visit"][data-id="${uidB}"]:not([data-reg])`)) && !!(await C.$(`#rgc-list button.rgc-flb[data-rgc="nc"][data-id="${uidB}"] .mflag svg`)));
+await C.click(`#rgc-list button.rgc-flb[data-id="${uidB}"]`);
 check('the card names the nation and its region, its page a click away', await until(async () => /Chatterly/.test(await text(C, '#rgc-list .rgc-nc .rgc-nc-h')) && /Region \S.* \(yours\)/.test(await text(C, '#rgc-list .rgc-nc .rgc-nc-l')) && !!(await C.$(`#rgc-list .rgc-nc [data-act="visit"][data-id="${uidB}"]`)))
-  && await C.getAttribute(`#rgc-list button.rgc-nm[data-id="${uidB}"]`, 'aria-expanded') === 'true', await text(C, '#rgc-list .rgc-nc'));
+  && await C.getAttribute(`#rgc-list button.rgc-flb[data-id="${uidB}"]`, 'aria-expanded') === 'true' && !(await C.$('#rgc-list .rgc-nc-far')), await text(C, '#rgc-list .rgc-nc'));
 await C.keyboard.press('Escape');
-check('Escape closes the card, not the drawer, and the name keeps the focus', await until(async () => !(await C.$('#rgc-list .rgc-nc'))) && !!(await C.$('#rgc-dock:not([hidden])')) && await C.evaluate(() => !!document.activeElement?.matches('#rgc-list button.rgc-nm')));
+check('Escape closes the card, not the drawer, and the flag keeps the focus', await until(async () => !(await C.$('#rgc-list .rgc-nc'))) && !!(await C.$('#rgc-dock:not([hidden])')) && await C.evaluate(() => !!document.activeElement?.matches('#rgc-list button.rgc-flb')));
 
 /* ── 2b. words in the nation's own script: [[ ]] round them, drawn with a Translate button beside them ── */
 await sleep(1700);
@@ -256,11 +257,13 @@ check('the page behind it does not scroll', await P.evaluate(() => getComputedSt
 await until(async () => (await shown(P)).includes('Welcome, everyone. Be kind.'));
 check('the page has no sideways scroll with the drawer open', await P.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 check('the floating button hides under the drawer', !(await fabAt(P)).shown);
-await P.click(`#rgc-list button.rgc-nm[data-id="${uidA}"]`);
-check('on a phone, a nation’s name opens its card, which spells out the staff mark', await until(async () => /A member of the Edictum team/.test(await text(P, '#rgc-list .rgc-nc'))), await text(P, '#rgc-list .rgc-nc'));
+await P.click(`#rgc-list button.rgc-flb[data-id="${uidA}"]`);
+check('on a phone, a nation’s flag opens its card, which spells out the staff mark', await until(async () => /A member of the Edictum team/.test(await text(P, '#rgc-list .rgc-nc'))), await text(P, '#rgc-list .rgc-nc'));
 check('the card fits the screen', await P.$eval('#rgc-list .rgc-nc', c => c.getBoundingClientRect().right <= innerWidth && c.scrollWidth <= c.clientWidth + 1));
-await P.click(`#rgc-list .rgc-nc [data-act="visit"][data-id="${uidA}"]`);
-check('its Open its page opens the page and the drawer steps aside', await until(async () => await P.evaluate(() => G.S.view) === 'visit' && !!(await P.$('#rgc-dock[hidden]'))));
+await P.click('#rgc-list .rgc-nc [data-rgc="nc"]');
+await until(async () => !(await P.$('#rgc-list .rgc-nc')));
+await P.click(`#rgc-list button.rgc-nm[data-act="visit"][data-id="${uidA}"]`);
+check('its name opens its page and the drawer steps aside', await until(async () => await P.evaluate(() => G.S.view) === 'visit' && !!(await P.$('#rgc-dock[hidden]'))));
 
 /* ── 10. Settings › Chat: where the button sits, dragging it, and turning the chat off ── */
 if (await C.$('#rgc-dock:not([hidden])')) await C.click('#rgc-dock [data-rgc="close"]');

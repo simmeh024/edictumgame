@@ -1,7 +1,8 @@
 // The chat line's heading (23 Nov 2026): the name keeps its room while the marks beside it give way; staff, moderators
 // and ambassadors wear a small round badge (their words kept for screen readers) with the name in the role's colour;
 // the world chat names another region quietly ("of Meridian") and leaves the reader's own region out; and a nation's
-// name opens its card, where its region and every mark are spelled out.
+// flag opens its card, where its region and every mark are spelled out, and its page a click away (its name opens the
+// page itself, 3 Dec 2026), a nation of another region's read-only in its own region.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -21,7 +22,8 @@ const ctx = vm.createContext({ lang: 'en' });
 vm.runInContext([grab(/const esc = v => [^\n]*/, 'esc'),
   grab(/const STAFF_PILL='[^\n]*/, 'STAFF_PILL'), grab(/const AMB_PILL='[^\n]*/, 'AMB_PILL'), grab(/const MOD_PILL='[^\n]*/, 'MOD_PILL'),
   grab(/const rgcRoleIc=[^\n]*/, 'rgcRoleIc'), grab(/const RGC_PIN='[^\n]*/, 'RGC_PIN'), fn('rgcNcMarks'), fn('rgcNcHTML'), fn('rgwFrom'),
-  `const REG={id:'meridian'},REG_BY_ID={meridian:{id:'meridian',name:'Meridian',the:'the Meridian'},greywater:{id:'greywater',name:'Greywater',the:'the Greywater'}};
+  `const REG={id:'meridian'},REG_BY_ID={meridian:{id:'meridian',name:'Meridian',the:'the Meridian'},greywater:{id:'greywater',name:'Greywater',the:'the Greywater'},terra:{id:'terra',name:'Terra',the:'Terra'}};
+   const natCan=r=>!!REG_BY_ID[r]&&r!=='terra';
    const uiLang=()=>lang,flagSVG=(f,l)=>'<svg aria-label="'+l+'"></svg>',rgwFlag=()=>'<svg class="far"></svg>',fullName=n=>'The Republic of '+n.name;
    this.rgcRoleIc=rgcRoleIc;this.rgcNcHTML=rgcNcHTML;this.rgwFrom=rgwFrom;this.STAFF_PILL=STAFF_PILL;this.AMB_PILL=AMB_PILL;this.MOD_PILL=MOD_PILL;`].join('\n'), ctx);
 const { rgcRoleIc, rgcNcHTML, rgwFrom, STAFF_PILL, AMB_PILL, MOD_PILL } = ctx;
@@ -69,13 +71,21 @@ test('a nation of this region: its card names it, its region, and opens its page
   assert.match(h, /data-rgc="nc" data-l="L1">Close<\/button>/);
 });
 
-test('a nation of another region: its flag from the line, its region, and no page to open', () => {
+test('a nation of another region: its flag from the line, its region, and its page there, read-only', () => {
   const h = rgcNcHTML({ id: 'L2', a: 'u2', fl: '{}', w: 1 }, null, 'Bretonnie', 'greywater', '');
   assert.match(h, /<svg class="far"><\/svg>/);
   assert.match(words(h), /Region Greywater/);
   assert.doesNotMatch(words(h), /yours/);
-  assert.doesNotMatch(h, /data-act="visit"/);
+  assert.match(h, /<button type="button" class="btn small" data-act="visit" data-id="u2" data-reg="greywater">Visit its page<\/button>/);
+  assert.match(words(h), /Its page opens Greywater read-only\. Your nation stays at home\./);
   assert.doesNotMatch(h, /class="hint">The Republic/);
+});
+
+test('a nation of a region closed to visitors: no page to open', () => {
+  const h = rgcNcHTML({ id: 'L4', a: 'u4', fl: '{}', w: 1 }, null, 'Terran', 'terra', '');
+  assert.match(words(h), /Region Terra/);
+  assert.doesNotMatch(h, /data-act="visit"/);
+  assert.doesNotMatch(h, /read-only/);
 });
 
 test('a line with no known region (an alliance member from elsewhere): no region row', () => {
