@@ -6,6 +6,7 @@
    here:
      k   the technologies researched, a bitset of 360 (index = track * 120 + (tier - 1) * 5 + slot, slot 0 the tier's
          milestone), as 60 characters of base64url
+     lx  land credits signed over to the laboratory in all (the land office: RS_LC_PER of them for one credit earned)
      re  Research Credits earned in all, rs spent in all (the balance is re - rs), ra the time they were counted to,
          i   the laboratory's inauguration (credits accrue from then), l the institution's level (0 to 8)
      q   studies under way [[index, start, end, paid, halved]], one per track, for technologies of tier V and above
@@ -18,6 +19,8 @@
      - credits earned grow no faster than the most the record's own figures allow (rsRateMax: its Science &
        Technology, its institution, its technologies, and the most international cooperation can add), from the
        time they were last counted to the server's time; a new grant counts once;
+     - land credits signed over (lx) never fall and never pass rsLandMax for the record's population; what is new
+       buys credits earned at RS_LC_PER land credits to one;
      - a new technology must follow its prerequisites and its tier's gates, and be paid for: credits spent must grow
        by at least its price less the most any discount allows (RS_DISC_MAX); one of tier V or above must come from a
        study the saved record already held, finished by the server's time;
@@ -26,8 +29,8 @@
        what all of them together may do), and be paid for when it starts; a study held may end sooner or later within
        those bounds, never before RS_Q_MIN of its full time from its start;
      - the institution rises one level at a time, and only as far as the research allows.
-   What the save asked that the rules do not allow is taken back, and rsSettle says what it kept: the game takes that
-   back too (edictum:saved, detail.rs). */
+   What the save asked that the rules do not allow is taken back, and rsSettle says what it kept ({ok, k, re, rs, l,
+   lx, now}): the game takes that back too (edictum:saved, detail.rs). */
 export const DAY = 86400000, HOUR = 3600000;
 export const RS_TRACKS = ['t', 'g', 'w'];
 export const RS_TIERS = 24, RS_PER = 5, RS_TRACK_N = 120, RS_N = 360;
@@ -46,6 +49,24 @@ export const RS_INST_BONUS = [0, 10, 20, 35, 50, 75, 110, 155, 230];
 /* one-off grants, each received once: f the Founding Research Grant at the inauguration, a to d answers to Letters from the
    Laboratory (the game's RS_GRANTS) */
 export const RS_GRANTS = { f: 12, a: 15, b: 20, c: 30, d: 40 };
+/* the land office (game: "the land office", with RS_RULES.lcPer and lcFree): land credits a nation signs over to the
+   laboratory, RS_LC_PER of them for one Research Credit. n.nrp.lx counts those handed over in all; it never falls, and
+   the server holds it to rsLandMax, the most land credits a nation of that population could ever have earned (the
+   game's budgetOf and popMarkCredits, and RS_LC_FREE for every other source: milestones, cities, achievement ranks and
+   tiers, provinces, riddles, the outfitters and the bureau). The land credits themselves live in the private half,
+   which the server never sees, so this is what bounds the Research Credits the exchange can pay for. */
+export const RS_LC_PER = 25, RS_LC_FREE = 4000;
+/* the game's budgetOf: the land credits a population of pop million earns */
+export const rsLandBudget = p => p > 1000 ? Math.floor(4 + 5.5 * Math.sqrt(1000) + 10 * Math.log(p / 1000)) : Math.floor(4 + 5.5 * Math.sqrt(Math.max(0, p)));
+/* the game's popMarkCredits: 2, 4 … 20 at 10, 20 … 100 million people, and 2 more at every 25 million after that */
+export function rsLandMarks(p) {
+  if (!(p >= 10 - 1e-9)) return 0;
+  let k = 0;
+  for (let m = 10; m <= 100 && p >= m - 1e-9; m += 10) k += m / 5;
+  if (p >= 125 - 1e-9) k += 2 * Math.floor((p - 100 + 1e-9) / 25);
+  return k;
+}
+export const rsLandMax = pop => rsLandBudget(num(pop)) + rsLandMarks(num(pop)) + RS_LC_FREE;
 /* Field Notes: credits for each first find a save adds (n.disc entries marked f, beyond the saved record's), as many as
    the line's tier II blocks (n.xl.nat 'notes', n.x2.nat 1 to 5), for at most RS_FN_MAX finds in one save */
 export const RS_FN_MAX = 3;
@@ -190,6 +211,7 @@ export function rsClean(raw) {
   return {
     k: typeof raw.k === 'string' && raw.k.length === 60 ? raw.k : rsEnc(new Uint8Array(45)),
     re: Math.max(0, num(raw.re)), rs: Math.max(0, num(raw.rs)), ra: Math.max(0, num(raw.ra)), i: Math.max(0, num(raw.i)),
+    lx: Math.max(0, Math.floor(num(raw.lx))),
     l: Math.max(0, Math.min(8, num(raw.l) | 0)), q, ap, gr: typeof raw.gr === 'string' ? raw.gr.slice(0, 20) : ''
   };
 }
@@ -209,7 +231,7 @@ export function rsSettle(n, before, now, savedAt) {
   if (!n.nrp || typeof n.nrp !== 'object' || Array.isArray(n.nrp)) {
     if (!B) { delete n.nrp; return null; }
     n.nrp = before.nrp;
-    return { ok: false, k: B.k, re: B.re, rs: B.rs, l: B.l, now };
+    return { ok: false, k: B.k, re: B.re, rs: B.rs, l: B.l, lx: B.lx, now };
   }
   const N = rsClean(n.nrp), P = n.nrp;
   const sciN = num(n.s && n.s.sci), sciB = B ? num(before.s && before.s.sci) : sciN, sci = Math.max(sciN, sciB);
@@ -269,6 +291,14 @@ export function rsSettle(n, before, now, savedAt) {
   for (const g of Object.keys(RS_GRANTS)) if (N.gr.includes(g) && !gr.includes(g) && (N.i > 0 || (B && B.i > 0))) { gr += g; grant += RS_GRANTS[g]; }
   /* Field Notes, for a laboratory already open in the saved record */
   if (B && B.i > 0) grant += rsFieldNotes(n, before);
+  /* the land office: land credits signed over in all, never fewer than the saved record's and never more than a nation
+     of this population could ever have earned. What is new buys Research Credits at RS_LC_PER to one. */
+  const lxB = B ? B.lx : 0, lxMax = Math.max(lxB, Math.floor(rsLandMax(Math.max(num(n.pop), B ? num(before.pop) : 0))));
+  let lx = N.lx;
+  if (lx < lxB) { lx = lxB; ok = false; }
+  if (lx > lxMax) { lx = lxMax; ok = false; }
+  if (lx > lxB && !(N.i > 0 || (B && B.i > 0))) { lx = lxB; ok = false; }
+  grant += (lx - lxB) / RS_LC_PER;
   let i0 = B && B.i > 0 ? B.i : N.i > 0 ? Math.max(N.i, t0 - RS_SKEW) : 0;
   if (i0 > now + RS_SKEW) i0 = 0;
   const ra = Math.min(Math.max(N.ra, B ? B.ra : 0), now + RS_SKEW);
@@ -279,13 +309,13 @@ export function rsSettle(n, before, now, savedAt) {
   /* what was new and cannot be paid for is taken back whole: the saved research, its studies and pledges, and the
      credits counted */
   if (short || re - rs < -RS_EPS) {
-    P.k = rsEnc(bB); P.q = B ? B.q : []; P.ap = B ? B.ap : []; P.rs = B ? B.rs : 0; P.re = Math.round(re * 100) / 100; P.ra = ra; P.l = lB; P.gr = gr;
+    P.k = rsEnc(bB); P.q = B ? B.q : []; P.ap = B ? B.ap : []; P.rs = B ? B.rs : 0; P.re = Math.round(re * 100) / 100; P.ra = ra; P.l = lB; P.gr = gr; P.lx = lx;
     if (B) P.i = B.i; else if (i0) P.i = i0;
-    return { ok: false, k: P.k, re: P.re, rs: P.rs, l: P.l, now };
+    return { ok: false, k: P.k, re: P.re, rs: P.rs, l: P.l, lx: P.lx, now };
   }
-  P.k = rsEnc(acc); P.q = qN; P.ap = apN; P.rs = Math.round(rs * 100) / 100; P.re = Math.round(re * 100) / 100; P.ra = ra; P.l = lab; P.gr = gr;
+  P.k = rsEnc(acc); P.q = qN; P.ap = apN; P.rs = Math.round(rs * 100) / 100; P.re = Math.round(re * 100) / 100; P.ra = ra; P.l = lab; P.gr = gr; P.lx = lx;
   if (i0) P.i = i0; else delete P.i;
-  return { ok, k: P.k, re: P.re, rs: P.rs, l: P.l, now };
+  return { ok, k: P.k, re: P.re, rs: P.rs, l: P.l, lx: P.lx, now };
 }
 
 /* ── alliances and licences (functions/alliances.js alRsStart/alRsGive, functions/treaties.js trLic/trLicAns) ── */

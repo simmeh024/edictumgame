@@ -27964,7 +27964,12 @@ function rdCredits(n){
     const t=Date.UTC(+m[1],+m[2]-1,+m[3],8);if(t>now||(f&&t+7*864e5<=f))continue;wk.add(m[1]+m[2]+m[3]);}
   return 5*wk.size;
 }
-function landEarned(n){const p=popNow(n);return Math.max(0,Math.max(0,budgetOf(p)-CORE_HEXES)+mileOf(n).bonus+(n&&n.npc?0:popMarkCredits(p))+(n.lcb||0)+achRankCredits(n)+achTierCredits(n)+prvCredits(n)+rdCredits(n)+xuCredits(n)+buCredits(n)-(n.mvl||0));}
+/* land credits signed over to the National Research Laboratory (the Research page's land office: RS_RULES.lcPer of
+   them for one Research Credit). The running total lives in the shared half, as n.nrp.lx, so the land office and the
+   laboratory never disagree and the server can allow the Research Credits it paid for (functions/research-rules.js,
+   rsLandMax). Read here without any help from the research section, as land credits are counted long before it runs. */
+function rsLandGiven(n){const p=n&&!n.npc&&n.nrp,v=p&&typeof p==='object'?+p.lx:0;return typeof v==='number'&&isFinite(v)&&v>0?Math.floor(v):0;}
+function landEarned(n){const p=popNow(n);return Math.max(0,Math.max(0,budgetOf(p)-CORE_HEXES)+mileOf(n).bonus+(n&&n.npc?0:popMarkCredits(p))+(n.lcb||0)+achRankCredits(n)+achTierCredits(n)+prvCredits(n)+rdCredits(n)+xuCredits(n)+buCredits(n)-(n.mvl||0)-rsLandGiven(n));}
 function landCredits(n){
   if(!n||!Array.isArray(n.claims)||cellOf(n.loc)<0)return 0;
   const T=territory(),i=T.byId[myId()];if(i===undefined)return 0;
@@ -30697,7 +30702,7 @@ function spareOf(E,id,res){const j=E.T.byId[id];return j===undefined?0:Math.max(
 /* the credits earned at population p: everything landEarned counts at today's population, rank and province credits
    included (and the dig credits below), so the next credit's population is reckoned from the same total. Province credits
    were once left out here, and a nation with 25 provinces was told its next credit came at 286 million instead of 35. */
-function earnedAt(n,p){const r=milesReached(p);return Math.max(0,budgetOf(p)-CORE_HEXES)+r.reduce((s,m,i)=>s+mileCredit(n,i),0)+(n.lcb||0)+prvCredits(n)+rdCredits(n)+achRankCredits(n)+achTierCredits(n)+xuCredits(n)+buCredits(n)-(n.mvl||0);}
+function earnedAt(n,p){const r=milesReached(p);return Math.max(0,budgetOf(p)-CORE_HEXES)+r.reduce((s,m,i)=>s+mileCredit(n,i),0)+(n.lcb||0)+prvCredits(n)+rdCredits(n)+achRankCredits(n)+achTierCredits(n)+xuCredits(n)+buCredits(n)-(n.mvl||0)-rsLandGiven(n);}
 function nextCreditPop(n){
   const T=territory(),i=T.byId[myId()],used=i===undefined?0:claimsUsed(n,T,i),need=used+1,p0=popNow(n);
   if(earnedAt(n,p0)>=need)return p0;let lo=p0,hi=p0;
@@ -31387,6 +31392,7 @@ function landHelp(n){
     <p><b>Land credits.</b> Your nation is founded with ${FOUND_CREDITS}, every city you found earns ${CITY_CREDITS}, your population earns more as it grows, and each milestone adds a few. Finishing the charter list earns 3, a daily desk cleared in your first week earns 2 instead of 1, and coming back on a second and a third day earns 2 each. Some discoveries and decisions give bonus credits. Each credit claims one free hex next to your borders, or a free shore that a completed coastal Harbour reaches across up to ${mpHarbourReach(n)} hexes of water: another island, or the far side of a bay on your own coast. Turn on <b>Harbour reach</b> in the map key to see how far your harbours reach.</p>
     <p><b>Lakes.</b> A lake, water shut in by land and joined to no sea, is claimed like land: a credit a hex, from land or lake of yours next to it. Your colour lies paler over it, so the water shows through. A lake yields nothing and holds no city or road, but it closes the gap in your borders and joins you to its far shore. Spending credits for you takes land only.</p>
     <p><b>Staying small.</b> A nation that would rather keep its borders can pause land credit gains in Settings › Land. Credits earned meanwhile are stored, and all of them can be spent once gains are back on. ${lhLink('Land settings')}</p>
+    <p><b>Science instead of land.</b> Once the National Research Laboratory is at work, its land office will take credits you would rather not spend on the map: ${RS_RULES.lcPer} land credits for one Research Credit, on the Research page's Overview. The land you already hold stays yours.</p>
     <p><b>Swapping land.</b> Once a day you may give up a hex you claimed and take a free one instead, at no cost: select the hex on the map and choose <b>Swap this hex</b>. Hexes with a city, a road or railway, the hex where a colony landed, your starting core and land taken in war cannot be swapped, and nothing may be cut off from the rest of your land.</p>
     <p><b>Reclaimed land</b> comes from decisions and, once free land runs short, from your own engineers. Nations with a coast are now and then asked about dykes, polders, artificial islands, floating homes or a runway in the bay. Choosing to build turns one to three hexes of shallow sea into land, wherever the water touches only your own coast, up to ${REC_MAX} hexes in all. When fewer than ${RECW_NEAR} free hexes border your land, or less than ${Math.round(RECW_FREE*100)}% of the region is unclaimed, the Territory section on the Nation page lets you pay for more, one hex at a time, up to ${RECW_MAX}. ${rc?`${esc(n.name)} has reclaimed ${rc} ${rc===1?'hex':'hexes'} so far.`:coast?'Your coast qualifies.':`${esc(n.name)} has too little coast for these decisions to come up.`}</p>
     <p><b>A navy</b> (the Blue-Water Navy law) also comes from decisions: coastal nations are asked from time to time whether to build a fleet, a naval base or convoy escorts. With it, expeditions travel 15 hexes further and roll +3 on islets, your troops cross the sea without losing strength, and your harbours reach ${MP_NAVY_REACH} hexes across water instead of ${MP_CLAIM_REACH} to claim land. No building gives you one. ${navy?`${esc(n.name)} has a navy.`:`${esc(n.name)} has no navy yet.`}</p>
@@ -31726,7 +31732,7 @@ function helpBody(n){
       <p>At set populations you reach milestones. They unlock buildings, more cities and bonus land credits, declaring war (at ${fp('war')}), founding alliances (at ${fp('alli')}) and bidding to host the Games (at ${fp('host')}). The Growth section of your Nation page lists them all.</p>`,
     world:`<p>The known world has ${REGIONS.length} regions, from ${esc(REGIONS[1]?REGIONS[1].the:'')} to ${esc(REGIONS[REGIONS.length-1].the)}, each with its own lands, climate and ${'computer-run nations'}. You live in ${esc(REG.the)}. The World page shows every region, its nations and how many players live there.</p>
       <p>You can move your nation to another region. Your people, laws, cabinet, treasury, history, honours and museum come with you. Your land starts again: you choose a new capital on arrival and begin with the core of ${CORE_HEXES} hexes, and three quarters of the land credits you have earned can be spent again there: a quarter is lost in the move. Other cities stay behind, and half of their building materials come with you; your capital’s buildings are rebuilt at the new capital. Wars end, and alliances and trade deals lapse. After a move you must wait 14 days before the next.</p>${G(go('world','Open the World page'))}`,
-    land:`<p>You start with a core of ${CORE_HEXES} hexes round your capital. Every hex beyond that is your choice, paid for with land credits. Your nation is founded with ${FOUND_CREDITS} (a whole block of land) and every city you found earns ${CITY_CREDITS}. Your first days earn more: the charter list, a daily desk worth double in your first week, and 2 credits each for coming back on a second and a third day. You earn more as your population grows, and bonus credits at milestones, from some edicts and from remarkable discoveries.</p>
+    land:`<p>You start with a core of ${CORE_HEXES} hexes round your capital. Every hex beyond that is your choice, paid for with land credits. Your nation is founded with ${FOUND_CREDITS} (a whole block of land) and every city you found earns ${CITY_CREDITS}. Your first days earn more: the charter list, a daily desk worth double in your first week, and 2 credits each for coming back on a second and a third day. You earn more as your population grows, and bonus credits at milestones, from some edicts and from remarkable discoveries. Credits you would rather not spend on land can be signed over to the National Research Laboratory, ${RS_RULES.lcPer} of them for one Research Credit.</p>
       <p>On the map, select a highlighted block next to your border, or a dotted shore your harbours reach across the water (an island, or the far side of a bay). A block is up to seven hexes, and each hex costs one credit; you can also claim a single hex. Claims must be within 68 hexes of your capital or within reach of one of your cities (15 hexes, growing with each building up to 30, and up to 15 more as the average upgrade colour of its buildings rises to gold), and not within two hexes of another nation’s capital. The first claim on a free hex wins, and claimed land stays yours unless it is taken in war or given away.${typeof RELEASE_MS==='number'?` A claim made in the last ${hrs(RELEASE_MS)} can be released for its credit back, as long as no city stands on it, no colony landed on it, it was not taken in a swap, and no expedition or fleeting party needed it to reach its site.`:''}</p>
       <p>“Spend them for me” picks the free hexes closest to your capital, and “Spend new credits automatically” does that whenever a credit arrives. Automatic claims show in the bell.</p>
       <h3 class="help-h3">Land from the sea</h3>
@@ -112406,7 +112412,7 @@ w:[
    rk: the share of the credits a day a nation keeps; the rest goes on the laboratory's running costs (the owner,
    24 Nov 2026: "it needs a bit of a nerf", a fifth off everything) */
 const RS_RULES={rk:0.8,avg:[5,8,12,18,25,35,48,65,85,110,140,175,220,275,340,420,480,550,630,720,820,930,1050,1200],t1:[10,2,3,4,6],mul:[0,0.7,0.85,1,1.05],
-  eraHours:[0,2,6,12,24,36],discMax:0.25,intlMax:0.3,domMax:0.15,edMax:0.3,qMin:0.5,qMax:3,inst:[0,10,20,35,50,75,110,155,230],grants:{f:12},skew:120000};
+  eraHours:[0,2,6,12,24,36],discMax:0.25,intlMax:0.3,domMax:0.15,edMax:0.3,qMin:0.5,qMax:3,inst:[0,10,20,35,50,75,110,155,230],grants:{f:12},skew:120000,lcPer:25,lcFree:4000};
 const RS_TRACKS=[{k:'t',n:'Trade',ico:'scales',al:'trade'},{k:'g',n:'Growth',ico:'leaf',al:'culture'},{k:'w',n:'War',ico:'swords',al:'def'}];
 const RS_ERAS=[['Foundations',1,4],['Industrialisation',5,8],['Modernisation',9,12],['National Excellence',13,16],['International Leadership',17,20],['Golden Age',21,24]];
 const RS_N=360,RS_TIERS=24,RS_PER=5,RS_TN=120;
@@ -112514,6 +112520,8 @@ function rsCleanP(d){
   o.l=rsNum(d.l,0,8)|0;o.xs=rsNum(d.xs,0,20)|0;
   o.k=typeof d.k==='string'&&d.k.length===60&&rsBits(d.k).some(x=>x)?d.k:RS_EMPTY;
   o.re=Math.round(rsNum(d.re,0,1e9)*100)/100;o.rs=Math.round(rsNum(d.rs,0,1e9)*100)/100;
+  /* lx: land credits signed over to the laboratory in all (landEarned takes them off the land credits earned) */
+  {const lx=Math.floor(rsNum(d.lx,0,1e9));if(lx>0)o.lx=lx;}
   o.q=(Array.isArray(d.q)?d.q:[]).filter(e=>Array.isArray(e)&&Number.isInteger(e[0])&&e[0]>=0&&e[0]<RS_N&&rsNum(e[1],0,9e15)>0&&rsNum(e[2],0,9e15)>=e[1]&&rsNum(e[3],0,1e6)>=0)
     .slice(0,3).map(e=>[e[0],e[1],e[2],e[3],e[4]?1:0,e[5]?1:0]);
   if(typeof d.gr==='string'&&/^[a-z]{0,20}$/.test(d.gr))o.gr=d.gr;
@@ -112583,6 +112591,23 @@ function rsBal(n,now){const p=rsOf(n);if(!p||!p.i)return 0;const t=Math.max(p.ra
 function rsAccrue(n,now){
   const p=rsOf(n);if(!p||!p.i)return 0;const t=Math.min(now||rsNow(),rsNow()),from=p.ra||p.i;if(!(t>from))return 0;
   const add=rsRate(n,t)*(t-from)/DAY;p.re=Math.round((p.re+add)*100)/100;p.ra=t;return add;
+}
+/* ── the land office: land credits for Research Credits ── */
+/* The land office signs land credits over to the laboratory, RS_RULES.lcPer of them for one Research Credit. Land
+   already claimed stays where it is: only credits still to be spent are given up, and the running total (p.lx) comes
+   off the land credits earned (landEarned). Gains paused in Settings, Land hold the stored credits back, as they hold
+   back the map. The server allows the Research Credits a save buys this way and holds the total to what a nation of
+   that size could ever have earned (functions/research-rules.js, rsLandMax). */
+const rsLandMost=n=>Math.floor(landCredits(n)/RS_RULES.lcPer);
+function rsLand(k){
+  const n0=S.nation;if(!n0||OBS||PV||!rsOn(n0))return;
+  if(!rsActive(n0)){toast(rsIdleWhy(n0)||'The laboratory is not at work.');return;}
+  const per=RS_RULES.lcPer,cr=landCredits(n0);k=Math.floor(Math.min(num0(k),rsLandMost(n0)));
+  if(k<1){toast(lcPaused(n0)?`Land credit gains are paused, so the ${fmt0(lcStored(n0))} stored cannot be signed over.`:`The land office needs ${per} land credits for one Research Credit, and ${n0.name} has ${fmt0(cr)}.`);return;}
+  const cost=k*per,now=rsNow(),n=clone(n0),p=n.nrp;
+  rsAccrue(n,now);p.lx=rsLandGiven(n0)+cost;p.re=Math.round((p.re+k)*100)/100;
+  rsLog(n,'lx',cost,k,now);commit(n);
+  toast(`${fmt0(cost)} land credits signed over to the laboratory: ${fmt0(k)} Research ${k===1?'Credit':'Credits'}.`);render();
 }
 
 /* ── the laboratory: five stages, then eight institutions ── */
@@ -112768,6 +112793,8 @@ window.addEventListener('edictum:saved',e=>{
   if(k&&k.ok===false&&typeof k.k==='string'){
     n=n||clone(n0);const p=n.nrp,had=rsBits(p.k),kept=rsBits(k.k);const lost=[];for(let i=0;i<RS_N;i++)if(rsHas(had,i)&&!rsHas(kept,i))lost.push(i);
     p.k=k.k;if(typeof k.re==='number')p.re=k.re;if(typeof k.rs==='number')p.rs=k.rs;if(typeof k.l==='number')p.l=k.l;
+    /* land credits the server would not take: signed over again, so the land office has them back */
+    if(typeof k.lx==='number'&&k.lx>=0){if(k.lx>0)p.lx=Math.floor(k.lx);else delete p.lx;}
     p.q=(p.q||[]).filter(q=>!rsHas(kept,q[0]));
     RSV.kept=lost;setTimeout(()=>toast(lost.length?`The Ministry of Science’s auditors could not confirm ${list(lost.map(i=>RS[i].n))} by the server’s clock: it is not researched yet, and its credits are back.`:'The Ministry of Science’s auditors counted your Research Credits by the server’s clock, and corrected them.'),0);
   }
@@ -113373,6 +113400,19 @@ function rsChSVG(id,s,N){
 }
 
 /* ── Overview ── */
+/* the Overview's land office: what the nation's unspent land credits are worth to the laboratory */
+function rsLandHTML(n,now){
+  const per=RS_RULES.lcPer,cr=landCredits(n),most=rsLandMost(n),given=rsLandGiven(n),work=rsActive(n);
+  const opts=[...new Set([1,4,most].filter(q=>q>=1&&q<=most))].sort((a,b)=>a-b);
+  const btn=q=>`<button type="button" class="btn ${q===most?'':'ghost '}sm" data-act="rs-land" data-v="${q}"${work?'':' disabled'}>Sign over ${fmt0(q*per)} · ${fmt0(q)} RC</button>`;
+  const none=lcPaused(n)?`Land credit gains are paused, so the ${fmt0(lcStored(n))} stored cannot be signed over. ${lhLink('Land settings')}`
+    :`${fmt0(cr)} of the ${per} the land office needs for one Research Credit.`;
+  return `<section class="section rs-box"><h2 class="h2">The land office</h2>
+    <p class="hint">Land credits your nation would rather not spend on the map can be signed over to the laboratory: ${per} land credits for one Research Credit. The land you already hold stays yours.</p>
+    <dl class="rs-rate"><div><dt>Land credits to spend</dt><dd class="num">${fmt0(cr)}</dd></div><div class="rs-tot"><dt>Worth to the laboratory</dt><dd class="num">${fmt0(most)} RC</dd></div>${given?`<div class="sub"><dt>Signed over so far</dt><dd class="num">${fmt0(given)}</dd></div>`:''}</dl>
+    ${opts.length?`<div class="row">${opts.map(btn).join('')}</div>`:`<p class="hint">${none}</p>`}
+    ${work?(opts.length&&n.autoLand?'<p class="hint">New credits are spent on the map automatically, so they may be claimed before you sign them over. '+lhLink('Land settings')+'</p>':''):`<p class="hint">${esc(rsIdleWhy(n)||'The laboratory is not at work.')}</p>`}</section>`;
+}
 function rsOverviewHTML(n,now){
   const p=rsOf(n),b=rsBits(p.k),bal=rsBal(n,now),R=rsRateParts(n,now);
   if(!rsPlaced(n)&&(p.i||p.rz))return `<section class="section rs-box rs-hero"><div class="rs-hero-b"><p class="eyebrow">Rebuilding</p><h2 class="h2">The laboratory must be rebuilt</h2><p>${esc(rsIdleWhy(n))}</p><button type="button" class="btn" data-act="rs-tab" data-v="lab">Choose a site</button></div>${rsLabArt(rsLabState(n,now),'hero')}</section>`;
@@ -113396,6 +113436,7 @@ function rsOverviewHTML(n,now){
     <div class="rs-ov-b">
       <section class="section rs-box rs-labcard"><div data-labfig="ov">${rsLabArt(rsLabState(n,now),'ov')}${rsLabProgressHTML(n,now)}</div><p class="lbl">${esc(cap1(p.i?rsInstName(n,p.l|0):p.nm||''))}</p><p class="hint">${esc(rsLabPlace(n))}${p.i?` · open since ${fmtDate(p.i)}`:''}${R.idle?` · <b class="dn">${esc(R.idle)}</b>`:''}</p></section>
       ${p.i?`<section class="section rs-box"><h2 class="h2">Research Credits a day</h2><dl class="rs-rate">${R.parts.map(([l,v])=>`<div><dt>${esc(l)}</dt><dd class="num">+${fmtAmt(v)}</dd></div>`).join('')}${R.intl.v?`<div><dt>International cooperation</dt><dd class="num">+${Math.round(R.intl.v*100)}%</dd></div>`:''}${R.dom.v?`<div><dt>${esc(R.dom.parts.map(x=>x[0]).join(', '))}</dt><dd class="num">+${Math.round(R.dom.v*100)}%</dd></div>`:''}${R.ed&&R.ed.v?`<div class="rse-rate${R.ed.v<0?' rse-dn':''}"><dt>Research edicts and laws</dt><dd class="num">${R.ed.v<0?'−':'+'}${Math.round(Math.abs(R.ed.v)*100)}%</dd></div>`:''}${RS_RULES.rk<1?`<div class="rse-dn rs-run"><dt>Laboratory running costs</dt><dd class="num">−${Math.round((1-RS_RULES.rk)*100)}%</dd></div>`:''}<div class="rs-tot"><dt>In all</dt><dd class="num">${fmtAmt(R.v)} RC</dd></div></dl></section>`:''}
+      ${p.i?rsLandHTML(n,now):''}
       <section class="section rs-box"><h2 class="h2">Scientific initiatives</h2><p class="hint">Paid for with mandate (you have ${Math.floor(mdNow(n,now))} of ${MD_CAP}).</p><ul class="rs-list rs-mdl">${md}</ul></section>
     </div></div>`;
 }
@@ -113451,7 +113492,7 @@ function rsChHTML(n,id,now){
   return `<div class="rs-ch${c&&c.d?' done':''}">${rsChSVG(id,c&&c.d?N:s,N)}<p class="lbl">Tier ${roman(C.t)} · ${N} stages</p><b>${esc(C.n)}</b><p class="hint">${esc(C.d)} ${esc(rsFxParts(C.fx).join(', '))}.</p>${body}</div>`;
 }
 /* ── Scientific record ── */
-const RS_REC_K={all:null,d:['d','s'],b:['b','x','i','f','p','g','fn','rz'],c:['c','cs','cb'],a:['a','l','lc','m','pj']};
+const RS_REC_K={all:null,d:['d','s'],b:['b','x','i','f','p','g','fn','lx','rz'],c:['c','cs','cb'],a:['a','l','lc','m','pj']};
 function rsRecWords(n,e){
   const [t,k,a,b]=e,r=RS[a];
   switch(k){
@@ -113462,6 +113503,7 @@ function rsRecWords(n,e){
     case 'rz':return ['Destroyed',a?`${a} destroyed the laboratory. The archives were saved.`:String(b||'The laboratory must be rebuilt.')];
     case 'b':return ['Construction',`${RS_LAB[a]?RS_LAB[a][0]:'A stage'} was finished.`];
     case 'g':return ['Grant',`The Founding Research Grant: ${b} Research Credits.`];
+    case 'lx':return ['The land office',`${a} land ${a===1?'credit':'credits'} signed over: ${b} Research ${b===1?'Credit':'Credits'}.`];
     case 'fn':return ['Field notes',`Your explorers’ notes from ${Number.isInteger(a)&&SITES[a]?siteName(a):'a first find'}: ${b} Research ${b===1?'Credit':'Credits'}.`];
     case 'x':return ['Expansion',`A stage of ${rsInstName(n,a)} was finished (${b}).`];
     case 'i':return ['Institution',`${cap1(rsInstName(n,a))} opened its doors.`];
@@ -113536,6 +113578,7 @@ document.addEventListener('click',e=>{
   if(a==='rs-dir'){RSU.dir=!RSU.dir;RSF.dl=null;RSF.dn='';render();return;}
   if(a==='rs-dir-save'){rsDirSave();RSU.dir=false;RSF.dl=null;return;}
   if(a==='rs-look'){const k=el.dataset.k,d=+el.dataset.d||1,n=S.nation,L=Object.assign({},RSF.dl||(rsOf(n)||{}).dl||{});L[k]=ptStepTo(n,k,L[k]|0,d);RSF.dl=L;render();return;}
+  if(a==='rs-land'){rsLand(+v||0);return;}
   if(a==='rs-ch'){rsChBegin(v);return;}
   if(a==='rs-move'){rsMove();return;}
   if(a==='rs-rf'){RSU.rf=RS_REC_K.hasOwnProperty(v)?v:'all';render();return;}
