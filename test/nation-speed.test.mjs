@@ -159,7 +159,7 @@ function tabs(over = {}) {
     describe: () => ['A nation.'], scrCard: () => '', vlFactbook: (x, h) => h, factbook: () => '<aside class="factbook"></aside>',
     territorySection: () => '<section class="section ter"></section>', nbSection: () => '<section class="section nb"></section>', citiesSection: () => '<section class="section cit"></section>',
     growthSection: () => '<section class="section gro"></section>', legislation: () => '<section class="section leg"></section>',
-    runHooks: (L, x, now) => L.map(f => f(x, now)), wrWarsOf: () => ctx.wars, setTimeout: () => 0, nvHash: () => {}, NATION_SECTIONS: [], Array, String, Object };
+    runHooks: (L, x, now) => L.map(f => f(x, now)), wrWarsOf: () => ctx.wars, myId: () => 'me', setTimeout: () => 0, nvHash: () => {}, NATION_SECTIONS: [], Array, String, Object };
   vm.createContext(ctx); vm.runInContext(NV.replace(/^const /gm, 'var '), ctx);
   const hook = (t, k) => ctx.NATION_SECTIONS.push(ctx.nvTag(t, () => { ran[k] = (ran[k] || 0) + 1; return `<section class="section ${k}"></section>`; }));
   hook('honours', 'mu'); hook('honours', 'ach'); hook('overview', 'fp'); hook('people', 'dorm'); hook('laws', 'asm'); hook('overview', 'dsp'); hook('land', 'sp'); hook('land', 'prv');
