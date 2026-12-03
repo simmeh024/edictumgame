@@ -3,7 +3,8 @@
 // and region; the World tab counts its new lines, while the Chat button counts only those that name the player (with a
 // notice and a bell entry, which opens the tab at the line); @ offers the nations that wrote there; answers, reactions and
 // reports cross regions, and the Reports queue removes a world line; Settings › Chat turns the tab off and on; the admin
-// portal's Region chats reads the world chat and writes in it as the Edictum team; #chat/world opens the tab.
+// portal's Region chats reads the world chat and writes in it as the Edictum team; a writer's name opens its page in its
+// own region, read-only (its flag opens its card); #chat/world opens the tab.
 //   npm run test:world-chat
 import { player, open, ready, found, register, until, check, finish, setClaims, text, restListAdmin, clearEmulators, sleep, nav, BASE, OUT } from './lib.mjs';
 await clearEmulators();
@@ -63,9 +64,12 @@ check('it reads there with the writer’s flag, name and region', await until(as
   && !!(await F.$(li1 + ' .rgc-lh .mflag svg')) && (await text(F, li1 + ' .rgc-nm')) === 'Chatterly' && /^of \S/.test(await text(F, li1 + ' .rgc-from'))
   && !/Frostmarch/.test(await text(F, li1 + ' .rgc-from')), await text(F, li1));
 const regTxt = (await text(F, li1 + ' .rgc-from')).replace(/^of /, '');
-await F.click(li1 + ' button.rgc-nm');
-check('its name opens a card naming its region, with no link to its page', await until(async () => (await text(F, li1 + ' .rgc-nc .rgc-nc-l')).includes('Region ' + regTxt))
-  && !/\(yours\)/.test(await text(F, li1 + ' .rgc-nc')) && !(await F.$(li1 + ' [data-act="visit"]')), await text(F, li1 + ' .rgc-nc'));
+check('its name is a link to its page in its own region', await F.getAttribute(li1 + ' button.rgc-nm', 'data-act') === 'visit' && await F.getAttribute(li1 + ' button.rgc-nm', 'data-reg') === regB
+  && /read-only/.test(await F.getAttribute(li1 + ' button.rgc-nm', 'title') || ''), await F.$eval(li1 + ' .rgc-lh', h => h.innerHTML));
+await F.click(li1 + ' button.rgc-flb');
+check('its flag opens a card naming its region, its page a visit away', await until(async () => (await text(F, li1 + ' .rgc-nc .rgc-nc-l')).includes('Region ' + regTxt))
+  && !/\(yours\)/.test(await text(F, li1 + ' .rgc-nc')) && !!(await F.$(`${li1} .rgc-nc [data-act="visit"][data-reg="${regB}"]`))
+  && /opens \S.* read-only/.test(await text(F, li1 + ' .rgc-nc-far')), await text(F, li1 + ' .rgc-nc'));
 await F.click(li1 + ' .rgc-nc [data-rgc="nc"]');
 check('its Close button puts the card away', await until(async () => !(await F.$(li1 + ' .rgc-nc'))));
 check('looking at the tab clears its count', await until(async () => !(await F.$('#rgc-tab-world .rgc-tn'))));
@@ -131,6 +135,17 @@ check('turned off, the World tab goes', await until(async () => { await openChat
 check('the setting is kept with the nation', await until(() => B.evaluate(() => G.S.nation.dmx?.rw === 0)));
 await B.check('#set-chat-world [data-rgc="set-world"]');
 check('turned on, it is back', await until(async () => { await openChat(B); const t = await tabs(B); await closeChat(B); return t.includes('World'); }));
+
+/* ── 7b. a nation's name opens its page: one of another region's opens that region read-only, on its page ── */
+await closeChat(F); await openChat(F); await F.click('#rgc-tab-world');
+const nmB = `#rgc-list button.rgc-nm[data-act="visit"][data-id="${uidB}"][data-reg="${regB}"]`;
+check('a line of Chatterly’s is there to click', await until(async () => !!(await F.$(nmB)), 15000), await text(F, '#rgc-list'));
+await Promise.all([F.waitForEvent('load'), F.click(nmB)]); await ready(F);
+check('its name opens Chatterly’s region read-only, on Chatterly’s page', await until(async () => /^Visiting /.test(await text(F, '.obs-bar')) && await F.evaluate(id => G.S.view === 'visit' && G.S.visit === id, uidB)
+  && /Chatterly/.test(await text(F, '.main')) && !/no longer exists/.test(await text(F, '.main')), 30000), (await text(F, '.obs-bar').catch(() => '')) + ' | ' + (await text(F, '.main').catch(() => '')));
+check('the visit is in the address', await F.evaluate(() => location.hash) === '#visit/' + uidB);
+await Promise.all([F.waitForEvent('load'), F.click('.obs-bar [data-act="obs-exit"]')]); await ready(F);
+check('Return to my nation brings Frostia home', await until(async () => await text(F, '.side-nm') === 'Frostia' && !(await F.$('.obs-bar')) && await F.evaluate(() => G.S.nation.reg === 'frostmarch'), 20000));
 
 /* ── 8. #chat/world, a world mention's push link, opens the tab; on a phone it fits ── */
 await open(P); await found(P, 'Pocketland');
