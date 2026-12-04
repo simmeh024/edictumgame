@@ -66541,8 +66541,10 @@ function rpNode(a,b){
   if(a.localName!=='canvas')rpKids(a,b);
 }
 /* children scripts put into a drawn element and keep track of themselves: the sheen of a card (idSheen, watched by
-   idWatch) and a map's effects overlay (mfxAfter). Left where they are and not compared */
-const rpOwn=x=>x.nodeType===1&&(x.classList.contains('id-sh')||x.classList.contains('map-fx'));
+   idWatch), a map's effects overlay (mfxAfter) and the draft plate shown under a map while it moves (.map-pl,
+   mapPlateShow). Left where they are and not compared: the plate, left in the map's frame after a drag, counted as a
+   child the new markup lacked, so a redraw after a press on the map (the hint gone) replaced the map's canvas */
+const rpOwn=x=>x.nodeType===1&&(x.classList.contains('id-sh')||x.classList.contains('map-fx')||x.classList.contains('map-pl'));
 function rpKids(p,q){
   const o=[...p.childNodes].filter(x=>!rpOwn(x)),n=[...q.childNodes];
   if(o.length===n.length){for(let i=0;i<o.length;i++)rpNode(o[i],n[i]);return;}
