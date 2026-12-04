@@ -42,7 +42,7 @@ function load(over={}){
     fmtTime:t=>'at '+t,dayTail:()=>'',HOUR_MS:3600e3,updateMapPanel:()=>{},
     ...over};
   ctx.globalThis=ctx;vm.createContext(ctx);
-  vm.runInContext(SEC.replace(/^const /gm,'var ').replace(/^let /gm,'var ')+'\nthis.X={LND_RULES,LND_TY,LND_AB,LND_ISSUES,lndCleanV,lndCleanC,lndGeo,lndActive,lndSlots,lndFar,lndCost,lndUpkeepOf,lndBdfCost,lndHarbours,lndDue,lndReserved,lndSourceCol,lndLandingAt,lndBdfLv,lndAway,lndThreats,lndThreatCard,lndDigIn,lndBase,lndColBlock,lndWarPreview,lndBlockHTML,lndRtNext,lndRtCost,lndRtWhy,lndRetype,lndRtForm};',ctx);
+  vm.runInContext(SEC.replace(/^const /gm,'var ').replace(/^let /gm,'var ')+'\nthis.X={LND_RULES,LND_TY,LND_AB,LND_ISSUES,lndCleanV,lndCleanC,lndGeo,lndActive,lndSlots,lndFar,lndCost,lndUpkeepOf,lndBdfCost,lndHarbours,lndDue,lndReserved,lndSourceCol,lndLandingAt,lndBdfLv,lndAway,lndThreats,lndThreatCard,lndDigIn,lndBase,lndColBlock,lndWarPreview,lndBlockHTML,lndRtNext,lndRtCost,lndRtWhy,lndRetype,lndRtForm,lndWho,lndTargets,lndPlan,lndWhyNot,lndSeaTo,lndSouth,lndSouthTo,lndSailed,lndPath,lndSend,lndBlocked};',ctx);
   return {ctx,X:ctx.X,W,N,cell:(q,r)=>r*W+q};
 }
 
@@ -50,7 +50,7 @@ test('the rules: 24 hexes of sea from a Harbour, up to 60; hostile landings 30, 
   const {X}=load(),R=X.LND_RULES;
   assert.equal(R.reach,24);assert.equal(R.max,60);assert.equal(R.ug,4);assert.equal(R.navy,12);
   assert.equal(R.hReach,30);assert.equal(R.hMin,12*3600000);assert.equal(R.hMax,24*3600000);assert.equal(R.hHex,2);assert.equal(R.hWin,DAY);assert.equal(R.hDef,1.5);
-  assert.equal(R.beach,3);assert.equal(R.slots,3);assert.equal(R.colReach,8);assert.equal(R.bat,6);assert.equal(R.away,14*DAY);
+  assert.equal(R.beach,3);assert.equal(R.slots,6,'six colonies (three before 4 December 2026)');assert.equal(R.colReach,8);assert.equal(R.bat,6);assert.equal(R.away,14*DAY);
   assert.deepEqual(J(R.bdf.map(b=>b.m)),[1.3,1.6,2],'three levels of beach defences');
   assert.deepEqual(Object.keys(X.LND_TY),['t','s','g']);
   assert.equal(X.LND_AB,'~abandoned');
@@ -89,6 +89,87 @@ test('a colony is the land joined to its landing hex apart from the capital\'s; 
   /* grown into the homeland: no longer a colony */
   const T2={...T,owner:owner.slice()};for(let q=3;q<=20;q++)T2.owner[cell(q,5)]=0;
   G=X.lndGeo(T2,0);assert.ok(G.cols[0].joined);assert.equal(X.lndActive(G).length,0);
+});
+
+test('up to six colonies: each one with a city opens the next, never a seventh',()=>{
+  const {X,cell,N}=load(),owner=new Int16Array(N).fill(-1),cap=cell(2,5);owner[cap]=0;
+  const at=[8,13,18,23,28,33,38].map(q=>cell(q,1));for(const c of at)owner[c]=0;
+  const T=k=>({list:[{id:'me',n:{cln:at.map((c,i)=>({id:'l'+i,c,t:NOW,ty:'t',h:cap,d:20,nm:'Port '+i})),cities:at.slice(0,k).map((c,i)=>({id:'c'+i,c,nm:'Town '+i}))},cap}],owner,byId:{me:0},count:[8]});
+  assert.equal(X.lndActive(X.lndGeo(T(0),0)).length,7);
+  assert.equal(X.lndSlots(X.lndGeo(T(0),0)),1);
+  assert.equal(X.lndSlots(X.lndGeo(T(4),0)),5,'four with a city: a fifth');
+  assert.equal(X.lndSlots(X.lndGeo(T(5),0)),6,'five with a city: a sixth');
+  assert.equal(X.lndSlots(X.lndGeo(T(7),0)),6,'and never more than six');
+});
+
+/* the Southern Reaches (4 December 2026) on the small grid: rows 0-7 the old map, row 8 open sea, rows 9-11 the new
+   land. A home coast (columns 0-9 of rows 0-3) with a Harbour at (5,3); a small island in the old map 10 hexes east by
+   sea, and a far coast of the old map (columns 36-39) beyond the Harbour's 24 hexes */
+function south(eligible,over={}){
+  const W=40,R=12,N=W*R,at=(q,r)=>r*W+q,lands=(q,r)=>r<4&&(q<10||q>=36)||(r===5||r===6)&&q>=14&&q<=16||r>=9;
+  let M=null;const sea=c=>M.T[c]<2;
+  const seaDist=(c,reach)=>{const d=new Int16Array(N).fill(-1),q=[];for(let k=0;k<6;k++){const j=M.nbr[c*6+k];if(j>=0&&sea(j)&&d[j]<0){d[j]=1;q.push(j);}}
+    for(let h=0;h<q.length;h++){const a=q[h];if(d[a]>=reach)continue;for(let k=0;k<6;k++){const j=M.nbr[a*6+k];if(j>=0&&d[j]<0&&sea(j)){d[j]=d[a]+1;q.push(j);}}}d.cells=q;return d;};
+  const nation={name:'Lampwick',capital:'Lampwick',cities:[],stock:{food:900,timber:900,iron:900,oil:900,goods:900},log:[]};let saved=null;const toasts=[];
+  const {ctx,X}=load({SOUTH:true,FRONT_N:W*8,REG:{id:'t'},LAKE:null,lakeMap:()=>new Uint8Array(N),polMemo:null,dsSeaDist:seaDist,
+    claimBan:()=>new Uint8Array(N),claimLand:c=>M.T[c]>=2,warWith:()=>({war:false}),wrSafe:()=>false,freeCell:(T,c)=>M.T[c]>=2&&T.owner[c]===-1,
+    isCoastal:c=>{for(let k=0;k<6;k++){const j=M.nbr[c*6+k];if(j>=0&&sea(j))return true;}return false;},
+    dsHarbours:()=>[{c:at(5,3),nm:'Portwick',u:0}],iAmHidden:()=>false,territory:()=>T,stockNow:n=>({...n.stock}),lacking:(c,st)=>Object.keys(c).filter(r=>st[r]<c[r]),
+    costText:c=>Object.entries(c).map(([r,v])=>v+' '+r).join(', '),list:a=>a.join(' and '),roundStock:st=>st,commit:n=>{saved=n;ctx.S.nation=n;},render:()=>{},redrawMaps:()=>{},
+    toast:t=>toasts.push(t),placePhrase:()=>'on the coast of Farshore',landName:()=>'Farshore',hash:s=>[...String(s)].reduce((a,ch)=>(a*31+ch.charCodeAt(0))>>>0,7),dsBump:()=>{},...over});
+  M=ctx.MAP;for(let r=0;r<R;r++)for(let q=0;q<W;q++)M.T[at(q,r)]=lands(q,r)?2:0;
+  const owner=new Int32Array(N).fill(-1);for(let r=1;r<4;r++)for(let q=3;q<8;q++)owner[at(q,r)]=0;
+  const isCap=new Uint8Array(N);isCap[at(5,2)]=1;
+  const room=new Set();for(let r=0;r<4;r++)for(let q=0;q<10;q++)if(owner[at(q,r)]<0)room.add(at(q,r));
+  ctx.claimFrontier=()=>eligible?new Set():room;
+  ctx.S.nation=nation;
+  const T={byId:{me:0},list:[{id:'me',n:nation,cap:at(5,2),me:true}],owner,isCap,count:[15]};
+  return {ctx,X,T,at,N,H:()=>X.lndHarbours(ctx.S.nation),saved:()=>saved,toasts};
+}
+
+test('the Southern Reaches take a landing party from any nation with a Harbour, however far; the old lands keep their rules',()=>{
+  const {X,T,at,H}=south(false),near=at(5,9),far=at(39,9),isle=at(14,5),north=at(36,1);
+  assert.ok(X.lndSouth(near)&&X.lndSouth(far)&&!X.lndSouth(isle)&&!X.lndSouth(north),'the new land is the rows below the old map');
+  const who=X.lndWho(T,0);assert.ok(!who.ok,'a nation with room to grow at home');
+  assert.match(who.why,/^Landing parties outside the Southern Reaches are for nations that cannot grow over land/);
+  assert.match(who.why,/The Southern Reaches, the new land in the far south, take a landing party from every nation with a Harbour\.$/);
+  assert.equal(H()[0].reach,24);
+  const tg=X.lndTargets(T);
+  assert.ok(tg.size>=40,'the whole south coast: '+tg.size);
+  assert.ok([...tg.keys()].every(c=>X.lndSouth(c)),'and nothing in the old map');
+  assert.equal(tg.get(near).kind,'p');assert.equal(tg.get(near).d,5);assert.equal(tg.get(near).h.nm,'Portwick');
+  assert.equal(tg.get(far).d,39,'39 hexes by sea, past the Harbour\'s 24');assert.equal(tg.get(far).sea,undefined,'within 60: counted as it is');
+  assert.ok(!tg.has(isle),'the island in the old map: not for a nation with room at home');
+  assert.equal(X.lndWhyNot(T,isle),who.why);
+  assert.equal(X.lndWhyNot(T,north),'None of your Harbours reaches this coast by sea.','the old map\'s far coast: still out of reach');
+  assert.equal(X.lndSeaTo(H(),far).d,39);
+  const P=X.lndPlan(T,far,'t');assert.ok(P.ok);assert.equal(P.kind,'p');assert.equal(P.d,39);assert.equal(P.sea,undefined);
+  assert.equal(P.ms,39*6*60000,'six minutes a hex');assert.deepEqual(J(P.cost),J(X.lndCost(39,'p','t')));
+  /* the sea lane on the map, all the way */
+  const L=X.lndPath(at(5,3),far);assert.equal(L[0],at(5,3));assert.equal(L.at(-1),far);assert.equal(L.length,41);
+});
+
+test('a nation that may land anywhere: the island in the old map as before, and the south too',()=>{
+  const {X,T,at}=south(true),tg=X.lndTargets(T);
+  assert.ok(X.lndWho(T,0).ok);
+  assert.equal(tg.get(at(14,5)).kind,'p');assert.equal(tg.get(at(14,5)).d,10);
+  assert.ok(tg.has(at(39,9)));assert.ok(!tg.has(at(36,1)),'the far coast of the old map stays beyond its 24 hexes');
+});
+
+test('a voyage to the Southern Reaches counts as LND_RULES.max hexes at most: cost, time, the colony\'s upkeep',async()=>{
+  const {X,T,at,saved,toasts,ctx}=south(false),far=at(39,9);
+  X.LND_RULES.max=30;
+  assert.equal(X.lndSailed(far,75),30);assert.equal(X.lndSailed(at(14,5),75),75,'only in the south');
+  const tg=X.lndTargets(T).get(far);assert.equal(tg.d,30);assert.equal(tg.sea,39);
+  const P=X.lndPlan(T,far,'s');assert.equal(P.d,30);assert.equal(P.sea,39);assert.equal(P.ms,30*6*60000);assert.deepEqual(J(P.cost),J(X.lndCost(30,'p','s')));
+  /* sent by a nation that cannot land in the old lands: it sails, kept as 30 hexes */
+  ctx.S.lndTy='s';ctx.S.lndNm='Farshore Landing';
+  await X.lndSend(far);
+  const n=saved();assert.ok(n,'saved: '+ctx.S.lndMsg);const v=n.lnd.at(-1);
+  assert.equal(v.c,far);assert.equal(v.d,30);assert.equal(v.ty,'s');assert.equal(v.a-v.s,30*6*60000);
+  assert.equal(X.lndCleanV(v).d,30,'and kept so');
+  for(const [r,c] of Object.entries(P.cost))assert.equal(n.stock[r],900-c,'paid as 30 hexes: '+r);
+  assert.match(toasts[0],/sails from Portwick/);
 });
 
 test('claim reach: within eight hexes of a colony\'s landing hex, as well as the capital\'s and the cities\'',()=>{

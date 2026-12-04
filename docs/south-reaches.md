@@ -54,6 +54,24 @@ biome their kind suits: reed folk, horse clans, cliff dwellers, forest people, s
 - **Kept free**: until it joins a nation, a village and the six hexes round it can't be claimed or grown onto
   (`tribeBlk`, `tribeHeld`), and no nation is founded within `TRIBE_KEEP` hexes of one.
 
+## Landing parties to the Southern Reaches
+
+Since 4 December 2026 (game/edictum.html, "landing parties and colonies"):
+
+- **Six colonies**: `LND_RULES.slots` is 6 (3 before). As before, each colony that has a city opens the next.
+- **Open to every nation with a Harbour**: a coast of the new land (`lndSouth`: a hex at or after `FRONT_N`) takes a
+  peaceful landing from any nation with a finished Harbour. The nation does not need to be boxed in, on an island or
+  large (`lndWho`), and the coast can be any distance away by sea. `lndSouthTo` finds every southern coast the
+  nation's harbours reach, with one sea search from all of them at once, kept until the harbours change. Coasts in the
+  old map keep the old rules: eligibility, and each Harbour's reach of up to `LND_RULES.max` (60) hexes.
+- **Counted as 60 hexes at most** (`lndSailed`): a voyage to the new land is costed, timed, stored (`d`) and kept
+  (upkeep, and the weaker attacks from far colonies) as at most `LND_RULES.max` hexes of sea. The true distance only
+  shows in the plan and the map's tooltip (`sea`). Records stay within the old bounds (`lndCleanV`/`lndCleanC` clamp
+  `d` to 65), so a page from before this change reads them unchanged.
+- **Unchanged**: hostile landings (30 hexes, a war of conquest), abandoned coasts in the old map (eligibility as
+  before; on the new land open to all), and the referee: peaceful landings never went through it, and its
+  `abandon` seal checks only how long the coast's nation has gone unplayed.
+
 ## The server's copy of the game
 
 The referee's model of the game (`functions/exile-world.js`) runs the page in a VM with a 30-second limit, and making

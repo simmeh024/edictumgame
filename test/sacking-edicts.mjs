@@ -113,6 +113,26 @@ try {
       check(`every written fate and keep option ruled (${res.n}), each doing what it says`, res.n >= 600 && !res.bad.length, { n: res.n, bad: res.bad.slice(0, 12), skip: res.skip });
       check('governor and mayor edicts reach their official', !res.skip.length, res.skip);
 
+      /* the successor drawn by the seed never has the name of the minister they replace, nor of anyone else in the
+         cabinet: one drawn by the seed alone did, about once in 500 nations (CI, 4 Dec 2026, every Finance fate "minister
+         still in office"). The Finance Minister is given the very name the next draw makes. */
+      const clash = await page.evaluate(() => {
+        const G = window.__game, K = G.sk, base = G.clone(G.S.nation), n = G.clone(base), now = Date.now(), id = 'sk-fin-abacus', is = K.ISSUES.find(i => i.id === id);
+        n.skd = []; n.chain = []; n.inbox = [{ id, at: now }]; n.cabAt = 0; delete n.skp; n.cabSeq = 20;
+        const cab = n.cab = G.clone(n.cab || {});
+        for (const pf of Object.keys(cab)) { cab[pf].tr = []; cab[pf].lo = 60; }
+        if (is.sk.startsWith('T:')) cab.int.tr = [is.sk.slice(2)];
+        const twin = K.gen(n.seed, 21).nm; cab.fin.nm = twin; cab.def.nm = K.gen(n.seed, 22).nm;
+        G.commit(n);
+        const o = is.o.findIndex(x => !x.keep);
+        G.answer(id, o);
+        const c = G.S.nation.cab, names = Object.values(c).map(m => m.nm), others = Object.entries(c).filter(([p]) => p !== 'fin').map(([, m]) => m.nm), cands = K.cands(G.S.nation).slice(0, 3).map(m => m.nm);
+        const out = { twin, now: c.fin.nm, seq: G.S.nation.cabSeq, cands, names, others };
+        G.S.result = null; G.commit(base); G.render(); return out;
+      });
+      check('a successor never shares a name with the minister they replace or another minister', clash.now !== clash.twin && !clash.others.includes(clash.now) && clash.seq > 22, clash);
+      check('the three candidates for a post all have names of their own', clash.cands.length === 3 && new Set(clash.cands).size === 3 && !clash.cands.some(x => clash.names.includes(x)), clash);
+
       /* every story follow-up names the sacked official, and its back option brings them back */
       const st = await page.evaluate(() => {
         const G = window.__game, K = G.sk, out = { n: 0, bad: [] }, base = G.clone(G.S.nation);
