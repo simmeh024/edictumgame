@@ -368,6 +368,14 @@
   "group": 13
  },
  {
+  "suite": "wonders",
+  "name": "The next wonders after the Hall: vote, build, second vote, the last with no vote",
+  "script": "test:wonders",
+  "functions": true,
+  "fx": false,
+  "group": 11
+ },
+ {
   "suite": "notices",
   "name": "Notices, the bell and map layers",
   "script": "test:notices",
