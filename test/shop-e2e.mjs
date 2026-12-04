@@ -472,7 +472,9 @@ check('all three owned once Paddle confirms it', !!(await until(() => A.evaluate
 check('their pieces are held, by the server’s word', await A.evaluate(ids => ids.every(id => G.SHOP.held().includes(id)), [...CATALOGUE.products.orpack.grants, ...CATALOGUE.products.sailpack.grants, ...CATALOGUE.products.cbpack.grants]));
 /* round five (19): an owned pack's drawer puts its pieces on in one change, and Undo takes it back */
 await openDr(A, 'orpack');
-const czBefore = await A.evaluate(() => JSON.stringify(G.SHOP.SHOP && G.S.nation.cz || {}));
+/* the look, as cz() reads it (the record also keeps cz.u, the pieces owned, which each save writes afresh) */
+const lookNow = () => A.evaluate(() => JSON.stringify(G.SHOP.cz(G.S.nation)));
+const czBefore = await lookNow();
 check('an owned pack’s drawer offers Wear it all', !!(await A.$('.shop-dr [data-act="shop-wear"][data-p="orpack"]')));
 await click(A, '.shop-dr [data-act="shop-wear"][data-p="orpack"]');
 const wornNow = await A.evaluate(() => G.SHOP.cz(G.S.nation));
@@ -484,7 +486,8 @@ check('the drawer closes, so nothing covers the toast', !(await A.$('.shop-dr'))
 const undone = await A.locator('.toast-go[data-act="shop-wear-undo"]').click({ timeout: 25000 }).then(() => true, e => String(e.message).slice(0, 200));
 check('its toast offers Undo, and the button can be clicked', undone === true, String(undone));
 await sleep(400);
-check('Undo takes the whole change back', (await A.evaluate(() => JSON.stringify(G.S.nation.cz || {}))) === czBefore);
+const czAfter = await lookNow();
+check('Undo takes the whole change back', czAfter === czBefore, czAfter === czBefore ? '' : czBefore + ' → ' + czAfter);
 await A.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));await sleep(300);
 check('and nothing is awaited any more', !!(await until(() => A.evaluate(() => !G.SHOP.SHOP.wait && !document.querySelector('.shop-wait')), 8000)));
 check('owned packs can no longer go in a basket', await A.evaluate(() => ['orpack', 'sailpack', 'cbpack'].every(p => !document.querySelector(`[data-act="shop-bag"][data-p="${p}"]`))));
