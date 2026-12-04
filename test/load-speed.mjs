@@ -152,13 +152,18 @@ check('the register shows its first groups with the page, the others\' headings 
 const filled = await until(() => G(() => document.querySelectorAll('#main [data-ach-fill]').length === 0), 8000);
 const a1 = await G(() => ({ cards: document.querySelectorAll('.ach-card').length, ach: window.__game.ACH ? window.__game.ACH.length : null }));
 check('and fills in just after, every card there', filled && a1.cards > a0.cards * 3, { a0, a1 });
-/* drawn in full again at once (printing fills the rest at once): the same register, to the character */
-const same = await G(() => {
+/* drawn in full again at once (printing fills the rest at once): the same register, to the character. The register's
+   standing is kept for the minute (achState), so a minute that turns between the two drawings moves a bar that runs on
+   the clock, which is not the fill's doing: that one comparison is made again (CI, 3 Dec 2026) */
+const sameOnce = () => G(() => {
+  const m0 = Math.floor(Date.now() / 60000);
   document.querySelector('.nav [data-v="nation"]').click(); document.querySelector('.nav [data-v="achievements"]').click();
   const stubs = document.querySelectorAll('#main [data-ach-fill]').length; window.dispatchEvent(new Event('beforeprint'));
   const lazy = document.getElementById('ach-list').innerHTML; window.__game.render();
-  return { stubs, left: document.querySelectorAll('#main [data-ach-fill]').length, same: lazy === document.getElementById('ach-list').innerHTML };
+  return { stubs, left: document.querySelectorAll('#main [data-ach-fill]').length, same: lazy === document.getElementById('ach-list').innerHTML, turned: Math.floor(Date.now() / 60000) !== m0 };
 });
+let same = await sameOnce();
+if (!same.same && same.turned) same = Object.assign(await sameOnce(), { again: true });
 check('filled in, the register is exactly what the page draws in full', same.stubs > 0 && same.left === 0 && same.same, same);
 /* a single category is drawn whole, as before (a reward's link lands on its card) */
 const one = await G(() => { document.querySelector('[data-act="ach-cat"][data-c="law"]').click(); return { stubs: document.querySelectorAll('#main [data-ach-fill]').length, cards: document.querySelectorAll('.ach-card').length }; });
