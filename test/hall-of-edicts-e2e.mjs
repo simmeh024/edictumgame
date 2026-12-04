@@ -68,11 +68,15 @@ check(`the second: ${want('C')} + 15, no Portico`, pC && pC.k === 2 && pC.land =
 check(`the third: ${want('A')} + 10`, pA && pA.k === 3 && pA.land === want('A') + 10, JSON.stringify(pA));
 check(`the fourth gave 20 a phase, below every share after the first: ${want('D')} + 5`, pD && pD.k === 4 && pD.land === want('D') + 5 && want('D') === 2, JSON.stringify(pD));
 check('the rulebook holds six now, for every nation of the region', (await bookNow(A)) === 6 && (await bookNow(D)) === 6, `${await bookNow(A)} ${await bookNow(D)}`);
+/* once the hall is open the wonder page goes on to the region's next wonder (wonder-vote-e2e.mjs), and the hall is
+   the first of its past projects, with its plaque */
 await nav(D, 'wonder');
-check('the plaque names the top givers', /Quillmouth\s*Gold/.test(await text(D, '.wd-side .wd-who li.wd-m1')), await text(D, '.wd-side .wd-who'));
-check('the page says the hall is open and the rulebook holds six', /Its rulebook now holds 6 resolutions/.test(await text(D, '.wd-side')), (await text(D, '.wd-side')).slice(0, 300));
-await D.locator('.wd-side .wd-who').screenshot({ path: OUT + '/hall-plaque.png' });
-await D.locator('.wd-grid').screenshot({ path: OUT + '/hall-open.png' });
+check('once open, the page goes on to the next wonder, the hall first under past projects', /The next wonder/.test(await text(D, '.vh h1')) && /Hall of Edicts/.test(await text(D, '#wd-past .wd-pp h3')), `${await text(D, '.vh h1')} | ${await text(D, '#wd-past .wd-pp h3')}`);
+check('the plaque names the top givers', /Quillmouth\s*Gold/.test(await text(D, '#wd-past .wd-who li.wd-m1')), await text(D, '#wd-past .wd-who'));
+check('the page says the hall is open and the rulebook holds six', /Its rulebook now holds 6 resolutions/.test(await text(D, '#wd-past')), (await text(D, '#wd-past')).slice(0, 300));
+await D.evaluate(() => { const d = document.querySelector('#wd-past .wd-pd'); if (d) d.open = true; });
+await D.locator('#wd-past .wd-who').first().screenshot({ path: OUT + '/hall-plaque.png' });
+await D.locator('#wd-past .wd-pp').first().screenshot({ path: OUT + '/hall-open.png' });
 check('the Portico draws as a charge', await B.evaluate(() => /<path/.test(window.EDICTUM_PROBE.hal.charge())));
 
 /* the hall edicts: all five reach the desk, purple, outside the edict clock */

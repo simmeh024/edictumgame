@@ -33,6 +33,8 @@ vm.runInContext([
   cut('/* ── The Office (4 Dec 2026)', '\n/* ── the picture:').replace(/^const /gm, 'var '),
   cut('const OFC_ART=', '\nconst OFC_DEFS=').replace(/^const /gm, 'var '),
   cut('const OFC_INKS=', '\nconst OFC_LD=').replace(/^const /gm, 'var '),
+  /* put in the archive further down, after the next wonders' edicts */
+  cut('for(const is of OFC_ISSUES){', '\n'),
 ].join('\n').replace(/^const CATS/m, 'var CATS'), ctx);
 const K = k => vm.runInContext(k, ctx);
 const range = (cat, policies = {}) => { ctx.cat = cat; return [...K('ofcRange')({ s: {}, policies })]; };
@@ -91,6 +93,9 @@ test('the edict: crimson, never drawn at random, never for a computer nation, fi
   assert.match(K('edictTopicBadge')(is), /edict-ofc/);
   assert.match(src, /\.paper\.edict:has\(\.edict-ofc\)\{border-top:6px solid var\(--ofc-red\)\}/, 'the edict is printed in crimson');
   assert.match(src, /--ofc-red:#9b1b30/);
+  const pushes = [...src.matchAll(/ISSUES\.push\(/g)].map(m => m.index), at = src.indexOf('for(const is of OFC_ISSUES){is.fo=1;ISSUES.push(is)');
+  assert.equal(pushes.at(-1), at + 'for(const is of OFC_ISSUES){is.fo=1;'.length, 'numbered after every older edict');
+  assert.ok(at > src.indexOf('for(const is of GWS_ISSUES){'), 'the next wonders’ edicts of 3 December included');
 });
 
 test('its words follow the government: a throne room for a monarchy, an office otherwise, and the five rooms in order', () => {
