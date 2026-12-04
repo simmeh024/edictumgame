@@ -1233,7 +1233,7 @@
  },
  {
   "suite": "office-page",
-  "name": "The Office: the crimson edict after ten decisions, the room on the Overview, its window, day, dusk and night",
+  "name": "The Office: the crimson edict after ten decisions, the room on the Overview, its window, day, dusk and night, and Redecorate",
   "script": "test:office-page",
   "functions": false,
   "fx": false,

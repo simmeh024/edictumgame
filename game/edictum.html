@@ -4015,6 +4015,39 @@ html[lang="fr"] .id-tilt{font-size:9px;letter-spacing:0}
 .ofc-side{padding:14px 16px;gap:4px;font-size:14px;line-height:1.5}.ofc-side p{margin:6px 0}
 .ofc-who{display:flex;align-items:center;gap:12px;margin-bottom:6px}.ofc-who>div{display:flex;flex-direction:column}
 @media (max-width:1000px){.ofc-main{grid-template-columns:1fr}.ofc-big{width:100%}.ofc-stage{padding:4px}}
+/* Redecorate: the decorated picture (an inline drawing of layers) and the editor */
+.ofc-sv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ofc-dec .ofc-fx,.ofc-sv image,.ofc-po,.ofe-ui{pointer-events:none}
+.ofe-main{grid-template-columns:minmax(0,1fr) 340px}
+.ofe-stage{position:relative;flex-direction:column;gap:6px}
+.ofe-sv{touch-action:none}.ofe-sv .ofc-hit{fill:transparent;pointer-events:all;cursor:grab}.ofe-sv .ofc-hit:active{cursor:grabbing}
+.ofe-hl{fill:none;stroke:#ffe08a;stroke-width:3;stroke-dasharray:10 6;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 2px #000)}
+.ofe-wall{fill:none;stroke:transparent;stroke-width:6}.ofe-wall.hit{stroke:#e0523a;stroke-opacity:.75;filter:drop-shadow(0 0 6px #e0523a)}
+.ofe-try{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;background:color-mix(in srgb,var(--ofc-gold) 22%,var(--sheet));border:1px solid var(--ofc-gold);border-radius:8px;padding:6px 10px;font-size:13px}.ofe-try span{flex:1;min-width:200px}
+.ofe-side{padding:0;font-size:13px}.ofe-tabs .cst-tab{flex:1 1 auto;padding:7px 2px}
+.ofe-selb{padding:10px 12px;border-bottom:1px solid var(--rule);display:flex;flex-direction:column;gap:6px}.ofe-selb p{margin:0}.ofe-sela{gap:2px;flex-wrap:wrap}
+.ofe-body{padding:10px 12px}
+.ofe-hint{margin:0 0 8px}.ofe-h{margin:12px 0 6px;font:600 12px/1.3 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.ofe-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}.ofe-sw{grid-template-columns:repeat(auto-fill,minmax(74px,1fr))}
+.ofe-it{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:5px;border:1px solid var(--rule);border-radius:8px;background:var(--paper);color:inherit;font:inherit;font-size:11px;line-height:1.25;cursor:pointer;text-align:left}
+.ofe-it:hover{border-color:var(--accent)}.ofe-it.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-soft)}
+.ofe-it:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.ofe-it img,.ofe-it svg{display:block;width:100%;aspect-ratio:15/11;object-fit:contain;border-radius:5px;background:#e9e1cf}.ofe-sw .ofe-it svg{aspect-ratio:3/2}
+.ofe-chip{display:block;width:100%;aspect-ratio:3/2;border-radius:5px;box-shadow:inset 0 0 0 1px #0002}
+.ofe-ownp{display:flex;align-items:center;justify-content:center;aspect-ratio:15/11;border-radius:5px;background:var(--accent-soft);font:600 10px/1.2 Cinzel,Georgia,serif;text-align:center;padding:4px;color:var(--ink-2)}
+.ofe-sw .ofe-ownp{aspect-ratio:3/2}
+.ofe-cap{font-weight:600}.ofe-set,.ofe-earn{color:var(--ink-2);font-size:10px}.ofe-earn{color:var(--ofc-red)}
+.ofe-use{position:absolute;top:8px;left:8px;background:var(--accent);color:var(--accent-ink);font-size:9px;font-weight:700;padding:1px 5px;border-radius:3px;text-transform:uppercase;letter-spacing:.04em}
+.ofe-it.lk img{filter:saturate(.75)}.ofe-lock{position:absolute;top:7px;right:8px;font-size:12px;filter:drop-shadow(0 1px 1px #0008)}
+.ofe-setc{border:1px solid var(--rule);border-left:5px solid var(--sd);border-radius:8px;padding:8px 10px;margin:0 0 8px;background:linear-gradient(90deg,color-mix(in srgb,var(--sc0) 55%,var(--sheet)),var(--sheet))}
+.ofe-setc p{margin:3px 0}.ofe-seth{display:flex;align-items:center;gap:8px;justify-content:space-between}.ofe-seth b{font:700 14px/1.2 Cinzel,Georgia,serif;color:var(--sc1)}
+.ofe-setw{font-weight:600;color:var(--ink-2)}
+.ofe-tier{font:700 9px/1 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;padding:3px 6px;border-radius:3px;background:#dfe6ea;color:#2f3c44}.ofe-tx{background:linear-gradient(90deg,#f6c9e6,#c6e3fa,#d8f5c8);color:#3a2f55}
+.ofe-seta{gap:8px;align-items:center;justify-content:space-between;margin-top:6px}.ofe-got{font-size:11px;color:var(--ink-2)}.ofe-got.on{color:var(--accent-hi);font-weight:700}
+.ofe-gone{display:flex;flex-wrap:wrap;gap:4px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ofe-setc b{color:var(--ink)}}
+:root[data-theme="dark"] .ofe-setc b{color:var(--ink)}
+@media (max-width:1000px){.ofe-main{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}}
 /* the Hall of Edicts' edicts: purple on the desk and on the page */
 :root{--hall-purple:#6e3f8f}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--hall-purple:#c09ae0}}
@@ -124197,7 +124230,7 @@ syncInbox=(f=>function(n,now){
 edictTopicBadge=(f=>function(is){return f.apply(this,arguments)+(is&&is.ofc?'<span class="edict-ofc">Seat of power</span>':'');})(edictTopicBadge);
 NORM_HOOKS.push((n,d)=>{
   delete n.ofc;const o=d&&d.ofc;
-  if(o&&typeof o==='object'&&!Array.isArray(o)&&OFC_ROOMS[o.r]&&Number.isFinite(+o.t)&&+o.t>0){const v={r:o.r,t:+o.t};if(Number.isInteger(o.c)&&o.c>=0&&o.c<CATS.length)v.c=o.c;n.ofc=v;}
+  if(o&&typeof o==='object'&&!Array.isArray(o)&&OFC_ROOMS[o.r]&&Number.isFinite(+o.t)&&+o.t>0){const v={r:o.r,t:+o.t};if(Number.isInteger(o.c)&&o.c>=0&&o.c<CATS.length)v.c=o.c;const dd=ofcDecClean(o.d,o.r);if(dd)v.d=dd;n.ofc=v;}
 });
 if(typeof ADME_EXTRA==='object')ADME_EXTRA.ofc='Office (1 to 5: the room in that place of the nation’s five)';
 
@@ -124244,28 +124277,41 @@ function ofcLook(n){
   const L=P.look||{},B=ptBase(P.seed||'leader'),g=L.g|0,num=(v,d,m)=>Number.isInteger(v)&&v>=0&&v<m?v:d;
   return {s:num(L.s,0,9),h:num(L.h,B.hair,26),e:num(L.e,0,10),w:num(L.w,0,26),d:num(L.d,B.col,26),x:num(L.x,0,19),hc:g===1?'early':g===2?'grey':g===3?'dark':P.old?'grey':'dark',ink:ofcInk(n)};
 }
-function ofcLeader(n,A){
-  const [x,y,rot]=A.l,ring=`<g transform="translate(${x} ${y})"><circle r="40" fill="url(#omk)"/><circle r="37" fill="none" stroke="#e2b13c" stroke-width="2.2" stroke-dasharray="14 6"/></g>`;
+const OFC_RING='<circle r="40" fill="url(#omk)"/><circle r="37" fill="none" stroke="#e2b13c" stroke-width="2.2" stroke-dasharray="14 6"/>';
+/* the leader from above, around the middle of the chair: clothes, skin, eyes, hair, what is worn on the head and extras */
+function ofcLeadBody(n){
   const C=OFC_LD.core,K=ofcLook(n),I=OFC_LD.ink[K.ink];
-  if(!C){ofcGet('core');}if(!I)ofcGet(K.ink);if(!C||!I)return {svg:ring,ok:false};
+  if(!C)ofcGet('core');if(!I)ofcGet(K.ink);if(!C||!I)return {body:'',ok:false};
   const p=(a,i)=>(a&&a[i])||'';
-  const body=p(I.d,K.d)+p(C.s,K.s)+p(C.e&&C.e[K.hc],K.e)+p(C.h&&C.h[K.hc],K.h)+p(C.w,K.w)+p(C.x,K.x);
-  return {svg:ring+`<g transform="translate(${x} ${y}) rotate(${rot}) scale(1.12)">${body}</g>`,ok:true};
+  return {body:p(I.d,K.d)+p(C.s,K.s)+p(C.e&&C.e[K.hc],K.e)+p(C.h&&C.h[K.hc],K.h)+p(C.w,K.w)+p(C.x,K.x),ok:true};
+}
+function ofcLeader(n,A){
+  const [x,y,rot]=A.l,ring=`<g transform="translate(${x} ${y})">${OFC_RING}</g>`,L=ofcLeadBody(n);
+  if(!L.ok)return {svg:ring,ok:false};
+  return {svg:ring+`<g transform="translate(${x} ${y}) rotate(${rot}) scale(1.12)">${L.body}</g>`,ok:true};
 }
 const OFC_OV=new Map(),OFC_NAT=new Map();
-function ofcOvSvg(n,room){
-  const A=OFC_ART[room],f=n.flag||{};let fl='',ar='';try{fl=flagSVG(f,'');}catch(e){}
+/* the nation's flag and arms as drawings, and the flag's main colour */
+function ofcParts(n){
+  const f=n.flag||{};let fl='',ar='';try{fl=flagSVG(f,'');}catch(e){}
   try{const a=cuArmsOf(n);if(a)ar=czArmsSVG(a);}catch(e){}
-  const main=safeColor(f.c&&f.c[0],DEF_FLAG.c[0]);
+  return {fl,ar,main:safeColor(f.c&&f.c[0],DEF_FLAG.c[0])};
+}
+/* a flag's cloth from its pole at 0,0, with its fold and fringe (std: the arms on the flag's main colour) */
+function ofcCloth(P,std){
+  let inner=std?`<rect x="2" y="-2" width="70" height="47" fill="${P.main}"/>`+(P.ar?cuNest(P.ar,22,2,30,38):''):(P.fl?cuNest(P.fl,2,-2,70,47).replace(/preserveAspectRatio="[^"]*"/,'preserveAspectRatio="none"'):`<rect x="2" y="-2" width="70" height="47" fill="${P.main}"/>`);
+  inner+='<rect x="2" y="-2" width="70" height="47" fill="url(#ofold)"/>';
+  for(let k=0;k<9;k++)inner+=`<line x1="72" y1="${(-1+k*5.6).toFixed(1)}" x2="76" y2="${(-1+k*5.6).toFixed(1)}" stroke="#c9a227" stroke-width="1.6"/>`;
+  return inner;
+}
+function ofcOvSvg(n,room){
+  const A=OFC_ART[room],P=ofcParts(n);
   let s='';
   for(const [x,y,a,std,bk] of A.f){
     const base=bk?'<circle r="13" fill="#8f969a"/><circle r="10" fill="#5f6669"/>':'<circle r="11" fill="url(#ofp)"/><circle r="7" fill="#c9a227"/>';
-    let inner=std?`<rect x="2" y="-2" width="70" height="47" fill="${main}"/>`+(ar?cuNest(ar,22,2,30,38):''):(fl?cuNest(fl,2,-2,70,47).replace(/preserveAspectRatio="[^"]*"/,'preserveAspectRatio="none"'):`<rect x="2" y="-2" width="70" height="47" fill="${main}"/>`);
-    inner+='<rect x="2" y="-2" width="70" height="47" fill="url(#ofold)"/>';
-    for(let k=0;k<9;k++)inner+=`<line x1="72" y1="${(-1+k*5.6).toFixed(1)}" x2="76" y2="${(-1+k*5.6).toFixed(1)}" stroke="#c9a227" stroke-width="1.6"/>`;
-    s+=`<g filter="url(#osh)" transform="translate(${x} ${y})">${base}<g transform="rotate(${a})">${inner}</g><circle r="3.4" fill="${bk?'#8a6b4a':'#f1d27a'}"/></g>`;
+    s+=`<g filter="url(#osh)" transform="translate(${x} ${y})">${base}<g transform="rotate(${a})">${ofcCloth(P,std)}</g><circle r="3.4" fill="${bk?'#8a6b4a':'#f1d27a'}"/></g>`;
   }
-  if(ar)for(const [cx,cy,w,h] of A.a)s+=cuNest(ar,cx-w/2,cy-h/2,w,h);
+  if(P.ar)for(const [cx,cy,w,h] of A.a)s+=cuNest(P.ar,cx-w/2,cy-h/2,w,h);
   const L=ofcLeader(n,A);
   return {svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" width="1280" height="800"><defs>${OFC_DEFS}</defs>${s}${L.svg}</svg>`,ok:L.ok};
 }
@@ -124283,13 +124329,16 @@ function ofcOv(n,id,room){
 /* the leader's pieces came in: every office picture on the page gets its leader */
 function ofcRefresh(){
   try{for(const im of document.querySelectorAll('img.ofc-ov[data-ofc-id]')){const id=im.dataset.ofcId,n=ofcNat(id);if(n&&n.ofc){const u=ofcOv(n,id,n.ofc.r);if(im.getAttribute('src')!==u)im.setAttribute('src',u);}}}catch(e){}
+  try{for(const el of document.querySelectorAll('.ofc-pic[data-ofc-re]')){const id=el.dataset.ofcRe,n=ofcNat(id),t=el.dataset.t||'day';if(!n||!n.ofc||!OFC_ROOMS[n.ofc.r])continue;
+    if(ofcPicSig(n,id,t)!==el.dataset.sig)el.outerHTML=ofcPic(n,id,n.ofc.r,t,el.dataset.cls||'');}}catch(e){console.warn('office',e);}
 }
 function ofcNat(id){if(S.nation&&(id===myId()||id==='me'))return S.nation;const n=OFC_NAT.get(id);if(n)return n;try{const x=findNation(id);return x&&x.n;}catch(e){return null;}}
 /* the hour, by the reader's own clock: day from 7 to 17, dusk until 20, then night */
 function ofcHour(){const h=new Date().getHours();return h>=7&&h<17?'day':h>=17&&h<20?'dusk':'night';}
 function ofcPic(n,id,room,t,cls){
-  const fx=k=>`${OFC_DIR}fx_${room}_${k}.svg?v=${OFC_V}`;
-  let h=`<span class="ofc-pic${cls?' '+cls:''}" data-t="${t}"><img class="ofc-base" src="${OFC_DIR}${room}.webp?v=${OFC_V}" alt="" width="1280" height="800" loading="lazy" decoding="async">`;
+  const fx=k=>`${OFC_DIR}fx_${room}_${k}.svg?v=${OFC_V}`,d=id!=null?ofcDecOf(n):null;
+  if(d&&d.r===room){const J=ofcDecGet();if(J&&J.rooms[room])try{return ofcStage(n,id,ofcView(n,J,d),t,cls,false);}catch(e){console.warn('office',e);}}
+  let h=`<span class="ofc-pic${cls?' '+cls:''}" data-t="${t}"${d?` data-ofc-re="${esc(String(id))}" data-cls="${esc(cls||'')}" data-sig="flat"`:''}><img class="ofc-base" src="${OFC_DIR}${room}.webp?v=${OFC_V}" alt="" width="1280" height="800" loading="lazy" decoding="async">`;
   if(id!=null)h+=`<img class="ofc-ov" data-ofc-id="${esc(String(id))}" src="${ofcOv(n,id,room)}" alt="" width="1280" height="800" decoding="async">`;
   if(t==='night')h+=`<img class="ofc-fx ofc-mul" src="${fx('night')}" alt="" loading="lazy"><img class="ofc-fx ofc-scr" src="${fx('glow')}" alt="" loading="lazy">`;
   else h+=`<img class="ofc-fx ofc-scr" src="${fx(t==='dusk'?'dusk_beams':'beams')}" alt="" loading="lazy">`+(t==='dusk'?`<img class="ofc-fx ofc-mul" src="${fx('dusk')}" alt="" loading="lazy">`:'');
@@ -124305,7 +124354,7 @@ function ofcCard(x){
   return `<div class="ofc-card" id="ofc-card"><h3 class="scr-h">${esc(me?'Our '+go:'The '+go+' of '+n.name)}</h3>
   <button type="button" class="ofc-pic-b" data-ofc="info" data-id="${esc(x.id)}" aria-label="${esc(R[0]+' of '+n.name+': what it is')}">${ofcPic(n,x.id,o.r,ofcHour())}<span class="ofc-tag">${esc(R[0])}</span></button>
   <p class="hint ofc-cap">${esc(`Where ${me?'your':'the'} ${ofcWho(n)} governs from, since ${fmtDate(o.t)}. Click the picture for more.`)}</p>
-  <div class="row scr-acts"><button type="button" class="btn ghost small" data-ofc="open" data-id="${esc(x.id)}">${esc(me?'Go to your '+go:'Visit the '+go)}</button></div></div>`;
+  <div class="row scr-acts"><button type="button" class="btn ghost small" data-ofc="open" data-id="${esc(x.id)}">${esc(me?'Go to your '+go:'Visit the '+go)}</button>${me&&!x.prev?`<button type="button" class="btn ghost small" data-ofc="deco">Redecorate</button>`:''}</div></div>`;
 }
 function ofcWait(n){
   let on=false;try{on=(syncInbox(n,Date.now()).inbox||[]).some(e=>e&&e.id===OFC_ID);}catch(e){}
@@ -124344,9 +124393,11 @@ function ofcOpen(id){
   el.setAttribute('aria-label',OFC_ROOMS[n.ofc.r][0]+' of '+n.name);el.hidden=false;document.documentElement.classList.add('cst-on');ofcPaint();
   requestAnimationFrame(()=>{const b=document.getElementById('ofc-close');if(b)b.focus({preventScroll:true});});
 }
-function ofcClose(){OFC.on=false;const el=document.getElementById('ofc-st');if(el){el.hidden=true;el.innerHTML='';}document.documentElement.classList.remove('cst-on');const o=OFC.opener;OFC.opener=null;if(o&&o.isConnected)o.focus({preventScroll:true});}
+function ofcClose(){OFC.on=false;OFE.on=false;OFE.drag=null;const el=document.getElementById('ofc-st');if(el){el.hidden=true;el.innerHTML='';}document.documentElement.classList.remove('cst-on');const o=OFC.opener;OFC.opener=null;if(o&&o.isConnected)o.focus({preventScroll:true});}
 function ofcPaint(){
   const el=document.getElementById('ofc-st');if(!el||!OFC.on)return;const n=ofcNat(OFC.id);if(!n||!n.ofc||!OFC_ROOMS[n.ofc.r]){ofcClose();return;}
+  if(OFE.on){if(n===S.nation&&OFE.d&&OFE.d.r===n.ofc.r&&ofePaint(el,n))return;OFE.on=false;}
+  if(n===S.nation)ofcDecGet();
   const o=n.ofc,R=OFC_ROOMS[o.r],me=n===S.nation,T=[['day','Day'],['dusk','Dusk'],['night','Night']];
   let med='';try{med=cvMed(ptLead(n,{cls:'cv-med-s ofc-med'}));}catch(e){}
   el.innerHTML=`<div class="cst-bar"><h2 class="cst-h">${esc(R[0])}</h2><span class="ofc-of">${esc(n.name)}</span>
@@ -124356,7 +124407,8 @@ function ofcPaint(){
   <aside class="cst-pane ofc-side"><div class="ofc-who">${med}<div><b>${esc(ofcWho(n))}</b><span class="hint">${esc(me?'Your '+ofcGo(o.r):n.name)}</span></div></div>
   <p>${esc(R[2])}</p>
   <dl class="ofc-dl"><dt>Since</dt><dd>${esc(fmtDate(o.t))}, by edict</dd>${Number.isInteger(o.c)&&CATS[o.c]?`<dt>Chosen as</dt><dd>${esc(CATS[o.c])}</dd>`:''}<dt>The flags</dt><dd>${esc(n.name)}’s own, and its arms</dd></dl>
-  <p class="hint">${esc(me?'The leader at the desk is drawn from your portrait: change the portrait, and the office follows. Redecorating comes in a later update.':'The leader at the desk is drawn from the nation’s portrait.')}</p></aside></div>`;
+  <p class="hint">${esc(me?'The leader at the desk is drawn from your portrait: change the portrait, and the office follows.':'The leader at the desk is drawn from the nation’s portrait.')}</p>
+  ${me?`<p class="hint">${esc('Change the floor, the walls and the furniture, and move every piece where you want it. Visitors see the room as you leave it.')}</p><div class="row"><button type="button" class="btn small" data-ofc="deco">Redecorate</button></div>`:''}</aside></div>`;
 }
 document.addEventListener('click',e=>{
   const b=e.target&&e.target.closest?e.target.closest('[data-ofc]'):null;if(!b)return;const a=b.dataset.ofc;
@@ -124364,13 +124416,475 @@ document.addEventListener('click',e=>{
   else if(a==='info-close'){e.preventDefault();const d=document.getElementById('ofc-dlg');if(d)d.close();}
   else if(a==='open'){e.preventDefault();ofcOpen(b.dataset.id);}
   else if(a==='close'){e.preventDefault();ofcClose();}
+  else if(a==='deco'){e.preventDefault();ofeOpen(b.dataset.set||'');}
   else if(a==='t'){e.preventDefault();OFC.t=['day','dusk','night'].includes(b.dataset.v)?b.dataset.v:'day';ofcPaint();const x=document.querySelector(`[data-ofc="t"][data-v="${OFC.t}"]`);if(x)x.focus({preventScroll:true});}
   else if(a==='edict'){e.preventDefault();try{const x=(syncInbox(S.nation,Date.now()).inbox||[]).find(v=>v&&v.id===OFC_ID);if(x)edictOpen(x.id,x.at);}catch(err){}}
 });
-document.addEventListener('keydown',e=>{if(OFC.on&&e.key==='Escape'){e.preventDefault();e.stopPropagation();ofcClose();}},true);
+document.addEventListener('keydown',e=>{if(OFC.on&&e.key==='Escape'){e.preventDefault();e.stopPropagation();
+  if(OFE.on){if(OFE.drag)return;if(OFE.sel>=0){OFE.sel=-1;ofcPaint();}else ofeExit(false);return;}ofcClose();}},true);
 for(const [k,v] of Object.entries({'Seat of power':'Siège du pouvoir','Our office':'Notre bureau','Our throne room':'Notre salle du trône','Open the edict':'Ouvrir l’édit','Close':'Fermer','Day':'Jour','Dusk':'Crépuscule','Night':'Nuit',
   'Who sits here':'Qui siège ici','Since':'Depuis','Chosen as':'Choisi comme','The flags':'Les drapeaux','Go to your office':'Aller à votre bureau','Go to your throne room':'Aller à votre salle du trône','Visit the office':'Visiter le bureau','Visit the throne room':'Visiter la salle du trône'}))if(typeof FR_UI==='object'&&!(k in FR_UI))FR_UI[k]=v;
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.OFC=()=>({OFC,OFC_LD,OFC_ROOMS,OFC_ART,ofcRange,ofcDue,ofcHour,ofcLook,ofcInk});}catch(e){}
+/* ── Redecorate: every room taken apart into its ground, floor, walls and furniture (/office/decor.json, the pictures beside it) ──
+   A nation's own arrangement is kept in n.ofc.d {r: the room it was made for, f: floor, wc: wall colour, wp: wallpaper,
+   p: [[piece, x, y, turn], …]}, shared, so visitors see it. A piece is one of the room's own (its id, at its place when
+   x and y are its own) or one from the catalogue (c_ carpets, s_ sofas, d_ desks, l_ lamps, m_ the rest). No d: the
+   room as it was built. The six achievement sets (OFC_SETS) can be tried on in the editor; saving leaves out what is
+   still locked, and the picture others see never shows it. The picture is drawn in layers: the ground, the floor (the
+   room's own, or one from the catalogue cut to the room), the paper along the inside of the wall, what is fixed to the
+   floor, the furniture, the walls, the paint over them (a mask that keeps their shading), what hangs above, and over it
+   all the nation's flags, arms and leader, which move with the pieces that carry them. */
+const OFC_DV='1',OFC_PMAX=48,OFC_SNAP=10;
+/* the six achievement sets and the achievements that open them */
+const OFC_SETS={tea:'dip-pax',launch:'sp-two',sea:'ds-seas',forum:'asm-senate',curio:'mus-wonder',bank:'eco-hard'};
+const OFC_DEC={j:null,wait:false,fail:0};
+function ofcDecGet(){
+  if(OFC_DEC.j||OFC_DEC.wait||OFC_DEC.fail>=2||typeof fetch!=='function')return OFC_DEC.j;OFC_DEC.wait=true;
+  fetch(OFC_DIR+'decor.json?v='+OFC_DV).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(j=>{
+    OFC_DEC.j=ofcDecPrep(j);OFC_DEC.wait=false;ofcRefresh();
+    if(OFE.want){const w=OFE.want;OFE.want=null;ofeOpen(w.set);}else if(OFC.on)ofcPaint();
+  }).catch(()=>{OFC_DEC.wait=false;OFC_DEC.fail++;});
+  return null;
+}
+function ofcDecPrep(j){
+  const J={rooms:{},cat:j.cat||{},floors:j.floors||[],papers:j.papers||[],paints:j.paints||[],sets:j.sets||[],floor:{},paper:{},paint:{},set:{}};
+  for(const [r,R] of Object.entries(j.rooms||{})){R.by={};for(const p of R.pieces)R.by[p.id]=p;let x=0,y=0;for(const q of R.ip){x+=q[0];y+=q[1];}R.c=[x/R.ip.length,y/R.ip.length];J.rooms[r]=R;}
+  for(const f of J.floors)J.floor[f.id]=f;for(const p of J.papers)J.paper[p.id]=p;for(const p of J.paints)J.paint[p.id]=p;for(const s of J.sets)J.set[s.id]=s;
+  return J;
+}
+const ofcPd=(J,r,k)=>(J&&(J.cat[k]||(J.rooms[r]&&J.rooms[r].by[k])))||null;
+/* locked: a piece of an achievement set the nation has not earned */
+const ofcHasSet=(n,s)=>!!(n&&n.ach&&OFC_SETS[s]&&n.ach[OFC_SETS[s]]);
+const ofcLk=(n,o)=>!!(o&&o.lock&&!ofcHasSet(n,o.lock));
+/* what NORM keeps of a nation's arrangement */
+function ofcDecClean(o,r){
+  if(!o||typeof o!=='object'||Array.isArray(o)||o.r!==r||!OFC_ROOMS[r])return null;
+  const id=v=>typeof v==='string'&&/^[a-z][a-z0-9_]{0,23}$/.test(v)?v:'',v={r};
+  for(const k of ['f','wc','wp']){const x=id(o[k]);if(x)v[k]=x;}
+  v.p=[];if(Array.isArray(o.p))for(const q of o.p){if(v.p.length>=OFC_PMAX)break;if(!Array.isArray(q))continue;
+    const k=id(q[0]),x=+q[1],y=+q[2],a=+q[3]||0;if(!k||!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(a))continue;
+    v.p.push([k,Math.round(Math.min(1280,Math.max(0,x))*10)/10,Math.round(Math.min(800,Math.max(0,y))*10)/10,((Math.round(a)%360)+360)%360]);}
+  return v;
+}
+function ofcDecOf(n){const o=n&&n.ofc;return o&&o.d&&o.d.r===o.r?o.d:null;}
+function ofcDefault(J,r){return {r,p:J.rooms[r].pieces.map(p=>[p.id,p.x,p.y,0])};}
+/* what everyone sees: anything unknown or still locked left out */
+function ofcView(n,J,d){
+  const ok=(T,k)=>k&&T[k]&&!ofcLk(n,T[k])?k:'';
+  return {r:d.r,f:ok(J.floor,d.f),wc:ok(J.paint,d.wc),wp:ok(J.paper,d.wp),p:(d.p||[]).filter(q=>{const P=ofcPd(J,d.r,q[0]);return P&&!ofcLk(n,P);})};
+}
+
+/* ── the nation's own pieces for the picture: its flag, its standard (the arms on the main colour), its arms, its leader ── */
+const OFC_BL=new Map();
+function ofcBlob(svg){return URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));}
+function ofcBl(n,id){
+  const none={flag:OFC_BLANK,std:OFC_BLANK,arms:'',lead:OFC_BLANK,sig:''};
+  if(typeof Blob!=='function'||typeof URL==='undefined'||!URL.createObjectURL)return none;
+  let sig='';try{sig=JSON.stringify(n.flag||{})+'|'+JSON.stringify(cuArmsOf(n)||{})+'|'+JSON.stringify(ofcLook(n))+'|'+(OFC_LD.core?1:0)+(OFC_LD.ink[ofcInk(n)]?1:0);}catch(e){return none;}
+  const k=String(id),c=OFC_BL.get(k);if(c&&c.sig===sig)return c.u;
+  let u;try{
+    const P=ofcParts(n),L=ofcLeadBody(n),W='http://www.w3.org/2000/svg',sv=(vb,b)=>`<svg xmlns="${W}" viewBox="${vb}" width="160" height="108"><defs>${OFC_DEFS}</defs>${b}</svg>`;
+    u={flag:ofcBlob(sv('0 -4 80 54',ofcCloth(P,0))),std:ofcBlob(sv('0 -4 80 54',ofcCloth(P,1))),arms:P.ar?ofcBlob(`<svg xmlns="${W}" viewBox="0 0 100 118" width="200" height="236">${cuNest(P.ar,0,0,100,118)}</svg>`):'',
+      lead:ofcBlob(`<svg xmlns="${W}" viewBox="-80 -80 160 160" width="320" height="320"><defs>${OFC_DEFS}</defs>${OFC_RING}${L.ok?`<g transform="scale(1.12)">${L.body}</g>`:''}</svg>`),sig};
+  }catch(e){console.warn('office',e);return none;}
+  if(c)setTimeout(()=>{for(const v of Object.values(c.u))if(typeof v==='string'&&v.startsWith('blob:'))try{URL.revokeObjectURL(v);}catch(e){}},4000);
+  OFC_BL.set(k,{sig,u});
+  if(OFC_BL.size>24){const [k0,v0]=OFC_BL.entries().next().value;OFC_BL.delete(k0);setTimeout(()=>{for(const v of Object.values(v0.u))if(typeof v==='string'&&v.startsWith('blob:'))try{URL.revokeObjectURL(v);}catch(e){}},4000);}
+  return u;
+}
+
+/* ── the picture ── */
+let OFC_UID=0;
+const ofcR1=v=>Math.round(v*10)/10;
+const ofcTr=(x,y,a)=>`translate(${ofcR1(x)} ${ofcR1(y)})${a?` rotate(${a})`:''}`;
+const ofcImg=(f,x,y,w,h,ex)=>`<image href="${OFC_DIR}${f}?v=${OFC_DV}" x="${x}" y="${y}" width="${w}" height="${h}"${ex||''}/>`;
+/* the leader sits at the first desk; with no desk in the room, where the room's chair stood */
+function ofcLeadAt(J,d){for(let i=0;i<d.p.length;i++){const P=ofcPd(J,d.r,d.p[i][0]);if(P&&P.role==='desk'&&P.lead)return i;}return -1;}
+function ofcPcOv(P,B,lead,u){
+  let a='',f='';
+  for(const [x,y,an,std,bk,sc] of P.fl||[]){
+    const base=bk?'<circle r="13" fill="#8f969a"/><circle r="10" fill="#5f6669"/>':`<circle r="11" fill="url(#${u}f)"/><circle r="7" fill="#c9a227"/>`;
+    f+=`<g transform="translate(${x} ${y})${sc&&sc!==1?` scale(${sc})`:''}">${base}<g transform="rotate(${an})"><image href="${std?B.std:B.flag}" x="0" y="-4" width="80" height="54"/></g><circle r="3.4" fill="${bk?'#8a6b4a':'#f1d27a'}"/></g>`;
+  }
+  if(B.arms)for(const [cx,cy,w,h,r] of P.ar||[])a+=`<g transform="translate(${cx} ${cy})${r?` rotate(${r})`:''}"><image href="${B.arms}" x="${-w/2}" y="${-h/2}" width="${w}" height="${h}"/></g>`;
+  if(lead&&P.lead)a+=`<g transform="translate(${P.lead[0]} ${P.lead[1]})${P.lead[2]?` rotate(${P.lead[2]})`:''}">${OFC_LDIMG(B)}</g>`;
+  return {a,f};
+}
+/* the paper along the inside of the wall: one strip for each step of the wall, the pattern running on from strip to strip */
+function ofcBand(ip){
+  let s='',acc=0;
+  for(let i=0;i<ip.length;i++){
+    const a=ip[i],b=ip[(i+1)%ip.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<.01)continue;
+    s+=`<rect x="${ofcR1(acc)}" width="${ofcR1(L+.8)}" height="20" transform="translate(${a[0]} ${a[1]}) rotate(${(Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI).toFixed(2)}) translate(${ofcR1(-acc)} 0)"/>`;acc+=L;
+  }
+  return s;
+}
+function ofcPaperPat(id,P){const t=P.tiles&&P.tiles.length?P.tiles:[''];return `<pattern id="${id}" width="${20*t.length}" height="20" patternUnits="userSpaceOnUse"><rect width="${20*t.length}" height="20" fill="${P.bg}"/>${t.map((x,i)=>`<g transform="translate(${20*i} 0)">${x}</g>`).join('')}</pattern>`;}
+/* the stage: an inline picture (it can load the pieces; a picture inside a picture cannot) */
+const OFC_SH=(OFC_DEFS.match(/<filter id="osh"[\s\S]*?<\/filter>/)||[''])[0],OFC_FP=(OFC_DEFS.match(/<radialGradient id="ofp"[\s\S]*?<\/radialGradient>/)||[''])[0];
+const OFC_LDIMG=B=>`<image href="${B.lead}" x="-80" y="-80" width="160" height="160"/>`;
+function ofcStageSvg(n,id,d,ed,u){
+  const J=OFC_DEC.j,R=J.rooms[d.r],B=ofcBl(n,id),li=ofcLeadAt(J,d);
+  let defs=`<clipPath id="${u}c">${R.clip}</clipPath>`+OFC_SH.replace('id="osh"',`id="${u}s"`)+OFC_FP.replace('id="ofp"',`id="${u}f"`);
+  let s=ofcImg(d.r+'_under.webp',0,0,1280,800);
+  s+=d.f&&J.floor[d.f]?ofcImg('floor_'+d.f+'.webp',0,0,1280,800,` clip-path="url(#${u}c)"`):ofcImg(d.r+'_floor.webp',0,0,1280,800);
+  if(d.wp&&J.paper[d.wp]){
+    defs+=ofcPaperPat(u+'w',J.paper[d.wp]);const pd='M'+R.ip.map(q=>q.join(' ')).join('L')+'Z';
+    s+=`<g clip-path="url(#${u}c)"><path d="${pd}" fill="none" stroke="#1d1209" stroke-opacity=".3" stroke-width="42"/><g fill="url(#${u}w)">${ofcBand(R.ip)}</g></g>`;
+  }
+  s+=ofcImg(d.r+'_low.webp',0,0,1280,800);
+  let pcs='',ova='',ovf='';
+  d.p.forEach((q,i)=>{
+    const P=ofcPd(J,d.r,q[0]);if(!P)return;const tr=ofcTr(q[1],q[2],q[3]);
+    pcs+=`<g class="ofc-pc" data-i="${i}" transform="${tr}">${P.w?`<image href="${OFC_DIR}p_${q[0]}.webp?v=${OFC_DV}" x="${P.ox}" y="${P.oy}" width="${P.w}" height="${P.h}"/>`:''}${ed?`<polygon class="ofc-hit" points="${(P.hull||[]).map(h=>h.join(',')).join(' ')}"/>`:''}</g>`;
+    const o=ofcPcOv(P,B,i===li,u);
+    if(o.a)ova+=`<g class="ofc-po" data-i="${i}" transform="${tr}">${o.a}</g>`;
+    if(o.f)ovf+=`<g class="ofc-po" data-i="${i}" transform="${tr}">${o.f}</g>`;
+  });
+  s+=`<g class="ofc-pcs">${pcs}</g>`+ofcImg(d.r+'_high.webp',0,0,1280,800);
+  if(d.wc&&J.paint[d.wc]){
+    const [x,y,w,h]=R.wall;defs+=`<filter id="${u}p" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1"><feFlood flood-color="${safeColor(J.paint[d.wc].c,'#efe6cf')}"/><feComposite in2="SourceAlpha" operator="in"/></filter>`;
+    s+=ofcImg(d.r+'_wall.webp',x,y,w,h,` filter="url(#${u}p)"`)+ofcImg(d.r+'_wall.webp',x,y,w,h,' style="mix-blend-mode:multiply"');
+  }
+  if(R.top)s+=ofcImg(d.r+'_top.webp',0,0,1280,800);
+  if(li<0){const [x,y,a]=R.leader;ova+=`<g transform="${ofcTr(x,y,a)}">${OFC_LDIMG(B)}</g>`;}
+  s+=ova+`<g filter="url(#${u}s)">${ovf}</g>`;
+  if(ed)s+=`<g class="ofe-ui"><path class="ofe-wall" d="M${R.ip.map(q=>q.join(' ')).join('L')}Z"/><polygon class="ofe-hl" points=""/></g>`;
+  return {svg:`<svg class="ofc-sv${ed?' ofe-sv':''}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" preserveAspectRatio="none" aria-hidden="true"><defs>${defs}</defs>${s}</svg>`,sig:B.sig};
+}
+/* the lamps' light at night, moving with them */
+function ofcGlowSvg(J,d,u){
+  const gr={},g=[];let s='';
+  d.p.forEach((q,i)=>{const P=ofcPd(J,d.r,q[0]);if(!P||!P.glow)return;let c='';
+    for(const [x,y,r,col,op,core] of P.glow){const k=col+'|'+op;if(!(k in gr)){gr[k]=g.length;g.push([col,op]);}c+=`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#${u}g${gr[k]})"/>`+(core?`<circle cx="${x}" cy="${y}" r="${core}" fill="url(#${u}k)"/>`:'');}
+    s+=`<g class="ofc-pg" data-i="${i}" transform="${ofcTr(q[1],q[2],q[3])}">${c}</g>`;});
+  if(!s)return '';
+  const defs=g.map(([c,o],i)=>{const cc=safeColor(c,'#ffd38a');return `<radialGradient id="${u}g${i}"><stop offset="0" stop-color="${cc}" stop-opacity="${o}"/><stop offset=".45" stop-color="${cc}" stop-opacity="${ofcR1(o*.35*100)/100}"/><stop offset="1" stop-color="${cc}" stop-opacity="0"/></radialGradient>`;}).join('')
+    +`<radialGradient id="${u}k"><stop offset="0" stop-color="#fffbe8" stop-opacity=".95"/><stop offset="1" stop-color="#fffbe8" stop-opacity="0"/></radialGradient>`;
+  return `<svg class="ofc-fx ofc-scr ofc-gl" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" preserveAspectRatio="none" aria-hidden="true"><defs>${defs}</defs>${s}</svg>`;
+}
+/* what a decorated picture shows, in a word: a picture on the page is drawn again only when it changes (ofcRefresh) */
+function ofcPicSig(n,id,t){
+  const d=ofcDecOf(n),J=OFC_DEC.j;if(!d)return '';if(!J||!J.rooms[d.r])return 'flat';
+  return ofcHash(JSON.stringify(ofcView(n,J,d))+'|'+t+'|'+ofcBl(n,id).sig);
+}
+function ofcStage(n,id,d,t,cls,ed){
+  const J=OFC_DEC.j,u='os'+(++OFC_UID),st=ofcStageSvg(n,id,d,ed,u),fx=k=>`${OFC_DIR}fx_${d.r}_${k}.svg?v=${OFC_V}`;
+  let h=`<span class="ofc-pic ofc-dec${cls?' '+cls:''}" data-t="${t}"${ed?' id="ofe-pic"':` data-ofc-re="${esc(String(id))}" data-cls="${esc(cls||'')}" data-sig="${esc(ofcPicSig(n,id,t))}"`}>${st.svg}`;
+  if(t==='night')h+=`<img class="ofc-fx ofc-mul" src="${fx('night')}" alt="" loading="lazy"><img class="ofc-fx ofc-scr" src="${OFC_DIR}fx_${d.r}_glow0.svg?v=${OFC_DV}" alt="" loading="lazy">`+ofcGlowSvg(J,d,u);
+  else h+=`<img class="ofc-fx ofc-scr" src="${fx(t==='dusk'?'dusk_beams':'beams')}" alt="" loading="lazy">`+(t==='dusk'?`<img class="ofc-fx ofc-mul" src="${fx('dusk')}" alt="" loading="lazy">`:'');
+  return h+'</span>';
+}
+function ofcHash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(36);}
+
+/* ── the editor: Redecorate, in the office's own full-screen view ── */
+const OFE={on:false,d:null,saved:'',tab:'sets',sel:-1,hist:[],fut:[],snap:false,drag:null,leave:0,want:null};
+const OFE_TABS=[['sets','Sets'],['floor','Floor'],['walls','Walls'],['carpet','Carpets'],['sofa','Sofas'],['desk','Desks'],['lamp','Lamps'],['more','More']];
+const OFE_ROLE={carpet:'carpet',sofa:'sofa',desk:'desk',lamp:'lamp',flag:'flag',table:'table',chair:'chair',plant:'plant',item:'piece'};
+const ofeJ=()=>OFC_DEC.j;
+const ofeP=k=>ofcPd(ofeJ(),OFE.d.r,k);
+const ofeRole=k=>{const P=ofeP(k);return P?P.role:'';};
+const ofeLabel=k=>{const P=ofeP(k);return P?(P.label||(P.role==='flag'?(P.fl&&P.fl[0]&&P.fl[0][3]?'Standard':'Flag'):OFE_ROLE[P.role]||'Piece')):'Piece';};
+/* the working copy: pieces as {k, x, y, a} and, for what was swapped, the piece it replaced (w, wa) for Take off */
+function ofeFrom(d){return {r:d.r,f:d.f||'',wc:d.wc||'',wp:d.wp||'',p:(d.p||[]).map(q=>({k:q[0],x:q[1],y:q[2],a:q[3]||0}))};}
+/* set: an achievement set to put on at once (from the achievement's own card) */
+function ofeOpen(set){
+  const n=S.nation;if(!n||!n.ofc||!OFC_ROOMS[n.ofc.r])return;const J=ofcDecGet();
+  if(!J){if(OFC_DEC.fail>=2)toast('The furniture could not be brought in. Try again later.');else{OFE.want={set:set||''};toast('Bringing in the furniture…');}return;}
+  if(!J.rooms[n.ofc.r])return;
+  const d=ofcDecOf(n)||ofcDefault(J,n.ofc.r);
+  Object.assign(OFE,{on:true,d:ofeFrom(d),tab:set?'sets':OFE.tab||'sets',sel:-1,hist:[],fut:[],drag:null,leave:0,want:null});OFE.saved=JSON.stringify(ofeOut(n).d||null);
+  if(set&&J.set[set])ofeSet(set);
+  if(!OFC.on||OFC.id!==myId())ofcOpen(myId());else ofcPaint();
+}
+function ofeDirty(){const n=S.nation;return !!(OFE.on&&n&&JSON.stringify(ofeOut(n).d||null)!==OFE.saved);}
+/* quiet: part of a step already on the undo list */
+function ofeDo(f,quiet){if(!quiet){OFE.hist.push(JSON.stringify(OFE.d));if(OFE.hist.length>40)OFE.hist.shift();OFE.fut=[];}f(OFE.d);OFE.leave=0;}
+function ofeTryOn(n){const J=ofeJ(),d=OFE.d,out=[];const lk=o=>ofcLk(n,o);
+  if(d.f&&lk(J.floor[d.f]))out.push(J.floor[d.f]);if(d.wp&&lk(J.paper[d.wp]))out.push(J.paper[d.wp]);if(d.wc&&lk(J.paint[d.wc]))out.push(J.paint[d.wc]);
+  for(const q of d.p){const P=ofeP(q.k);if(lk(P))out.push(P);}return out;}
+/* what saving keeps: locked pieces go back to what they replaced, or out; a room left as it was built keeps no arrangement */
+function ofeOut(n){
+  const J=ofeJ(),d=OFE.d,lk=o=>ofcLk(n,o);let saved=null;try{saved=JSON.parse(OFE.saved||'null');}catch(e){}
+  let dropped=0;const v={r:d.r};
+  for(const [k,T] of [['f',J.floor],['wc',J.paint],['wp',J.paper]]){let x=d[k];if(x&&lk(T[x])){dropped++;x=saved&&saved[k]&&!lk(T[saved[k]])?saved[k]:'';}if(x)v[k]=x;}
+  v.p=[];for(const q of d.p){let k=q.k,a=q.a;const P=ofeP(k);if(!P)continue;if(lk(P)){dropped++;const W=q.w&&ofeP(q.w);if(W&&!lk(W)){k=q.w;a=q.wa||0;}else continue;}
+    if(v.p.length<OFC_PMAX)v.p.push([k,ofcR1(q.x),ofcR1(q.y),((Math.round(a)%360)+360)%360]);}
+  const def=ofcDefault(J,d.r);
+  if(!v.f&&!v.wc&&!v.wp&&JSON.stringify(v.p)===JSON.stringify(def.p))return {d:null,dropped};
+  return {d:v,dropped};
+}
+function ofeSave(){
+  const n=S.nation;if(!n||!OFE.on)return;const o=ofeOut(n);
+  if(JSON.stringify(o.d||null)===OFE.saved&&!o.dropped){toast('Your '+ofcGo(n.ofc.r)+' is already saved as it is here.');return;}
+  const m=clone(n);m.ofc=Object.assign({},m.ofc);if(o.d)m.ofc.d=o.d;else delete m.ofc.d;commit(m);
+  const now=S.nation&&S.nation.ofc;if(JSON.stringify((now&&now.d)||null)!==JSON.stringify(o.d||null)){toast('Your '+ofcGo(n.ofc.r)+' could not be saved here.');return;}
+  OFE.saved=JSON.stringify(o.d||null);OFE.d=ofeFrom(o.d||ofcDefault(ofeJ(),n.ofc.r));OFE.hist=[];OFE.fut=[];OFE.sel=-1;
+  toast(o.dropped?`Saved, without the ${o.dropped} locked piece${o.dropped===1?'':'s'}.`:'Your '+ofcGo(n.ofc.r)+' is saved.');ofcPaint();
+}
+function ofeExit(force){
+  if(!force&&ofeDirty()){const t=Date.now();if(t-OFE.leave>4000){OFE.leave=t;toast('Unsaved changes. Press again to leave without saving.');return;}}
+  OFE.on=false;OFE.drag=null;OFE.sel=-1;ofcPaint();
+}
+/* ── keeping pieces inside the walls: every point of a piece's outline inside the room, or within 4 px of its wall ── */
+function ofeIn(ip,x,y){
+  let c=false;for(let i=0,j=ip.length-1;i<ip.length;j=i++){const xi=ip[i][0],yi=ip[i][1],xj=ip[j][0],yj=ip[j][1];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c;}
+  if(c)return true;
+  for(let i=0,j=ip.length-1;i<ip.length;j=i++){const ax=ip[j][0],ay=ip[j][1],bx=ip[i][0],by=ip[i][1],dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy||1;const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/L));if(Math.hypot(ax+t*dx-x,ay+t*dy-y)<=4)return true;}
+  return false;
+}
+function ofeFits(R,P,x,y,a){const c=Math.cos(a*Math.PI/180),s=Math.sin(a*Math.PI/180);return (P.hull||[]).every(([hx,hy])=>ofeIn(R.ip,x+hx*c-hy*s,y+hx*s+hy*c));}
+/* pulled back toward the middle of the room until it fits */
+function ofeClamp(k,x,y,a){
+  const J=ofeJ(),R=J.rooms[OFE.d.r],P=ofeP(k);if(!P||ofeFits(R,P,x,y,a))return {x,y,hit:false};
+  for(let t=.04;t<=1.0001;t+=.04){const nx=x+(R.c[0]-x)*t,ny=y+(R.c[1]-y)*t;if(ofeFits(R,P,nx,ny,a))return {x:nx,y:ny,hit:true};}
+  return {x:R.c[0],y:R.c[1],hit:true};
+}
+function ofeSort(d){const r=q=>ofeRole(q.k)==='carpet'?0:1;const p=d.p.map((q,i)=>[q,i]);p.sort((A,B)=>r(A[0])-r(B[0])||A[1]-B[1]);d.p=p.map(x=>x[0]);}
+/* a slot: every piece with this role becomes k (or, with no k, the room's own come back) */
+function ofeSwap(role,k,quiet){
+  const J=ofeJ(),R=J.rooms[OFE.d.r];
+  ofeDo(d=>{
+    const cur=d.p.filter(q=>ofeRole(q.k)===role);
+    if(!k){
+      d.p=d.p.filter(q=>!(ofeRole(q.k)===role&&J.cat[q.k]));
+      for(const P of R.pieces)if(P.role===role&&!d.p.some(q=>q.k===P.id))ofeOwnIn(d,R,P);
+    }else{
+      if(!cur.length){
+        const di=d.p.findIndex(q=>ofeRole(q.k)==='desk'),dq=di>=0?d.p[di]:null,[cx,cy]=dq?[dq.x,dq.y]:R.c,da=dq?dq.a:0;
+        const at=role==='lamp'?[[-170,40],[170,40]]:role==='desk'?[[0,0]]:role==='carpet'?[[0,dq?190:0]]:[[0,dq?150:60]];
+        for(const [ox,oy] of at){const c=Math.cos(da*Math.PI/180),s=Math.sin(da*Math.PI/180),q={k,x:cx+ox*c-oy*s,y:cy+ox*s+oy*c,a:0};const f=ofeClamp(k,q.x,q.y,0);q.x=f.x;q.y=f.y;d.p.push(q);}
+      }
+      for(const q of cur){
+        const P=ofeP(q.k);if(!ofcLk(S.nation,P)){q.w=q.k;q.wa=q.a;}
+        if(!J.cat[q.k])q.a=((q.a+(P.a||0))%360+360)%360;
+        q.k=k;const f=ofeClamp(k,q.x,q.y,q.a);q.x=f.x;q.y=f.y;
+      }
+    }
+    ofeSort(d);
+  },quiet);
+  OFE.sel=-1;
+}
+function ofeAdd(k){
+  const J=ofeJ(),R=J.rooms[OFE.d.r];if(OFE.d.p.length>=OFC_PMAX){toast(`A room holds ${OFC_PMAX} pieces at most.`);return;}
+  ofeDo(d=>{
+    /* the first free spot on a ring around the middle */
+    let best=null;for(let r=0;r<=320&&!best;r+=40)for(let t=0;t<360;t+=30){const x=R.c[0]+r*Math.cos(t*Math.PI/180),y=R.c[1]+r*.7*Math.sin(t*Math.PI/180);if(ofeFits(R,ofeP(k),x,y,0)&&!d.p.some(q=>Math.hypot(q.x-x,q.y-y)<70)){best=[x,y];break;}}
+    const [x,y]=best||R.c;d.p.push({k,x,y,a:0});ofeSort(d);OFE.sel=d.p.findIndex(q=>q.k===k&&q.x===x&&q.y===y);
+  });
+}
+function ofeSet(sid){
+  const J=ofeJ(),S_=J.set[sid];if(!S_)return;
+  /* one step on the undo list for the whole set */
+  ofeDo(d=>{d.f=S_.floor;d.wp=S_.paper;d.wc=S_.paint;});
+  for(const role of ['carpet','sofa','desk','lamp'])ofeSwap(role,S_[role],true);
+  const [k,sx,sy,sa]=S_.sig;
+  if(!OFE.d.p.some(q=>q.k===k)){const R=J.rooms[OFE.d.r],b=R.ip.reduce((m,q)=>[Math.min(m[0],q[0]),Math.min(m[1],q[1]),Math.max(m[2],q[0]),Math.max(m[3],q[1])],[1e9,1e9,-1e9,-1e9]);
+    /* where the set puts it in the Oval Office, carried over to this room's own floor */
+    const a=((+sa||0)%360+360)%360,x=b[0]+(sx-210)/860*(b[2]-b[0]),y=b[1]+(sy-110)/600*(b[3]-b[1]),f=ofeClamp(k,x,y,a);OFE.d.p.push({k,x:f.x,y:f.y,a});}
+  OFE.sel=-1;
+}
+function ofeTakeOff(){
+  const n=S.nation,J=ofeJ();
+  ofeDo(d=>{
+    let saved=null;try{saved=JSON.parse(OFE.saved||'null');}catch(e){}
+    for(const [k,T] of [['f',J.floor],['wc',J.paint],['wp',J.paper]])if(d[k]&&ofcLk(n,T[d[k]]))d[k]=saved&&saved[k]&&!ofcLk(n,T[saved[k]])?saved[k]:'';
+    d.p=d.p.filter(q=>{if(!ofcLk(n,ofeP(q.k)))return true;const W=q.w&&ofeP(q.w);if(W&&!ofcLk(n,W)){q.k=q.w;q.a=q.wa||0;delete q.w;delete q.wa;return true;}return false;});
+  });
+  OFE.sel=-1;
+}
+function ofeShuffle(){
+  const n=S.nation,J=ofeJ(),pick=a=>a[Math.floor(Math.random()*a.length)],free=a=>a.filter(o=>!ofcLk(n,o));
+  const role=r=>free(Object.entries(J.cat).filter(([k,c])=>c.role===r).map(([k,c])=>Object.assign({k},c)));
+  ofeDo(d=>{d.f=Math.random()<.2?'':pick(free(J.floors)).id;d.wc=Math.random()<.25?'':pick(free(J.paints)).id;d.wp=Math.random()<.35?'':pick(free(J.papers)).id;});
+  for(const r of ['carpet','sofa','desk','lamp']){const L=role(r);if(L.length&&OFE.d.p.some(q=>ofeRole(q.k)===r))ofeSwap(r,pick(L).k,true);}
+  OFE.sel=-1;
+}
+function ofeTurn(i,by){const q=OFE.d.p[i];if(!q)return;ofeDo(d=>{const p=d.p[i];p.a=((p.a+by)%360+360)%360;const f=ofeClamp(p.k,p.x,p.y,p.a);p.x=f.x;p.y=f.y;});}
+function ofeBack(i){
+  const q=OFE.d.p[i];if(!q)return;const J=ofeJ(),R=J.rooms[OFE.d.r],P=R.by[q.k];
+  ofeDo(d=>{const p=d.p[i];if(P){p.x=P.x;p.y=P.y;p.a=0;}else{p.a=0;const f=ofeClamp(p.k,p.x,p.y,0);p.x=f.x;p.y=f.y;}});
+}
+function ofeRemove(i){if(!OFE.d.p[i])return;ofeDo(d=>{d.p.splice(i,1);});OFE.sel=-1;}
+function ofeRestore(id){const J=ofeJ(),R=J.rooms[OFE.d.r],P=R.by[id];if(!P||OFE.d.p.some(q=>q.k===id))return;ofeDo(d=>{ofeOwnIn(d,R,P);ofeSort(d);});}
+/* one of the room's own pieces back at its place, and in its place among the others (what lies under what) */
+function ofeOwnIn(d,R,P){const ix=R.pieces.indexOf(P);let at=0;d.p.forEach((q,i)=>{const j=R.pieces.findIndex(o=>o.id===q.k);if(j>=0&&j<ix)at=i+1;});d.p.splice(at,0,{k:P.id,x:P.x,y:P.y,a:0});}
+
+/* ── the editor's page ── */
+function ofeSwatch(o,on,lk,act,v,inner,title){
+  return `<button type="button" class="ofe-it${on?' on':''}${lk?' lk':''}" data-ofe="${act}" data-v="${esc(v)}" aria-pressed="${on}" title="${esc(title)}">${inner}${on?'<span class="ofe-use">In use</span>':''}${lk?'<span class="ofe-lock" aria-hidden="true">🔒</span>':''}</button>`;
+}
+function ofeEarn(o){const J=ofeJ(),s=o&&o.lock&&J.set[o.lock];return s?`Earn ${s.ach.name}`:'';}
+function ofeCap(o,lk){return `<span class="ofe-cap">${esc(o.label)}</span>${lk?`<span class="ofe-earn">${esc(ofeEarn(o))}</span>`:o.set?`<span class="ofe-set">${esc(o.set)}</span>`:''}`;}
+function ofeTabBody(n){
+  const J=ofeJ(),d=OFE.d,R=J.rooms[d.r],lk=o=>ofcLk(n,o),th=(f,a)=>`<img src="${OFC_DIR}${f}?v=${OFC_DV}" alt="" loading="lazy" decoding="async"${a||''}>`;
+  const own=(act,on,lbl)=>`<button type="button" class="ofe-it ofe-own${on?' on':''}" data-ofe="${act}" data-v="" aria-pressed="${on}"><span class="ofe-ownp" aria-hidden="true">${esc(OFC_ROOMS[d.r][0])}</span><span class="ofe-cap">${esc(lbl)}</span>${on?'<span class="ofe-use">In use</span>':''}</button>`;
+  const t=OFE.tab;
+  if(t==='sets')return `<p class="hint ofe-hint">Six complete offices, each the reward of an achievement. Try one on before you earn it: only you see it, and saving leaves it out.</p>`+J.sets.map(s=>{
+    const has=ofcHasSet(n,s.id),tier=s.tier==='x'?'Prismatic':'Platinum';
+    return `<div class="ofe-setc" style="--sd:${safeColor(s.dot,'#555')};--sc0:${safeColor(s.chip[0],'#eee')};--sc1:${safeColor(s.chip[1],'#333')}"><div class="ofe-seth"><b>${esc(s.name)}</b><span class="ofe-tier ofe-t${s.tier==='x'?'x':'p'}">${tier}</span></div>
+    <p class="ofe-setw">${esc(s.cat)} · ${esc(s.ach.name)}</p><p class="hint">${esc(s.ach.text)}</p>
+    <div class="row ofe-seta"><span class="ofe-got${has?' on':''}">${has?'Earned':'Not yet earned'}</span><button type="button" class="btn small${has?'':' ghost'}" data-ofe="set" data-v="${esc(s.id)}">${has?'Furnish with it':'Try it on'}</button></div></div>`;}).join('');
+  if(t==='floor')return `<div class="ofe-grid">${own('floor',!d.f,'The room’s own')}${J.floors.map(f=>ofeSwatch(f,d.f===f.id,lk(f),'floor',f.id,th('th_floor_'+f.id+'.webp')+ofeCap(f,lk(f)),f.label)).join('')}</div>`;
+  if(t==='walls'){
+    const pp=p=>`<svg viewBox="0 0 60 40" aria-hidden="true"><defs>${ofcPaperPat('ofeP'+p.id,p)}</defs><rect width="60" height="40" fill="url(#ofeP${p.id})"/></svg>`;
+    return `<h4 class="ofe-h">Wall colour</h4><div class="ofe-grid ofe-sw">${own('paint',!d.wc,'The room’s own')}${J.paints.map(p=>ofeSwatch(p,d.wc===p.id,lk(p),'paint',p.id,`<span class="ofe-chip" style="background:${safeColor(p.c,'#ccc')}"></span>`+ofeCap(p,lk(p)),p.label)).join('')}</div>
+    <h4 class="ofe-h">Wallpaper</h4><p class="hint ofe-hint">A band of paper along the inside of the walls.</p><div class="ofe-grid ofe-sw">${own('paper',!d.wp,'No paper')}${J.papers.map(p=>ofeSwatch(p,d.wp===p.id,lk(p),'paper',p.id,pp(p)+ofeCap(p,lk(p)),p.label)).join('')}</div>`;
+  }
+  if(['carpet','sofa','desk','lamp'].includes(t)){
+    const inUse=new Set(d.p.map(q=>q.k)),ownOn=!d.p.some(q=>ofeRole(q.k)===t&&J.cat[q.k]),has=R.pieces.some(p=>p.role===t);
+    const lbl={carpet:'The room’s own carpets',sofa:'The room’s own seats',desk:'The room’s own desk',lamp:'The room’s own lamps'}[t];
+    const note={lamp:has?'':'This room has no lamps of its own: choosing one sets two beside the desk.',desk:'The leader sits at the desk, wherever it goes.'}[t]||'';
+    return (note?`<p class="hint ofe-hint">${esc(note)}</p>`:'')+`<div class="ofe-grid">${has?own('pick-'+t,ownOn,lbl):''}${Object.entries(J.cat).filter(([k,c])=>c.role===t).map(([k,c])=>ofeSwatch(c,inUse.has(k),lk(c),'pick-'+t,k,th('th_p_'+k+'.webp')+ofeCap(c,lk(c)),c.label)).join('')}</div>`;
+  }
+  if(t==='more'){
+    const gone=R.pieces.filter(p=>!d.p.some(q=>q.k===p.id));
+    return `<p class="hint ofe-hint">Each one is added to the room; drag it where you want it.</p><div class="ofe-grid">${Object.entries(J.cat).filter(([k,c])=>k.startsWith('m_')).map(([k,c])=>ofeSwatch(c,false,lk(c),'add',k,th('th_p_'+k+'.webp')+ofeCap(c,lk(c)),c.label+(lk(c)?' (try on)':''))).join('')}</div>`
+      +(gone.length?`<h4 class="ofe-h">Taken out of the room</h4><div class="ofe-gone">${gone.map(p=>`<button type="button" class="cst-b" data-ofe="restore" data-v="${esc(p.id)}">↩ ${esc(p.label||OFE_ROLE[p.role]||'Piece')}</button>`).join('')}</div>`:'');
+  }
+  return '';
+}
+function ofeSelBox(){
+  const q=OFE.d.p[OFE.sel];if(!q)return `<div class="ofe-selb ofe-none"><p class="hint">Drag any piece to move it. Double-click turns it by 45°. Pick one to turn, put back or remove it; the arrow keys nudge it.</p></div>`;
+  const P=ofeP(q.k),room=!!ofeJ().rooms[OFE.d.r].by[q.k];
+  const lb=ofeLabel(q.k),rl=OFE_ROLE[P&&P.role]||'';
+  return `<div class="ofe-selb"><div><b>${esc(lb)}</b>${rl&&!lb.toLowerCase().includes(rl)?` <span class="hint">${esc(rl)}</span>`:''}</div>
+  <div class="row ofe-sela"><button type="button" class="cst-b" data-ofe="turn" data-v="-45" title="Turn left (Shift+R)">↺</button><button type="button" class="cst-b" data-ofe="turn" data-v="45" title="Turn right (R)">↻ 45°</button>
+  <button type="button" class="cst-b" data-ofe="back" title="${room?'Back to its own place':'Square it up again'}">Put back</button><button type="button" class="cst-b" data-ofe="remove" title="Delete">Remove</button><button type="button" class="cst-b" data-ofe="unsel" aria-label="Done with this piece">✓</button></div></div>`;
+}
+function ofePaint(el,n){
+  const J=ofeJ();if(!J||!J.rooms[OFE.d.r]){OFE.on=false;return false;}
+  const body=el.querySelector('.ofe-body'),top=body?body.scrollTop:0,R=OFC_ROOMS[OFE.d.r],tr=ofeTryOn(n);
+  const sets=[...new Set(tr.map(o=>o.lock))].map(s=>J.set[s]&&J.set[s].name).filter(Boolean);
+  const T=[['day','Day'],['dusk','Dusk'],['night','Night']],b=(k,l,t,dis,cls)=>`<button type="button" class="cst-b${cls?' '+cls:''}" data-ofe="${k}"${t?` title="${esc(t)}"`:''}${dis?' disabled':''}>${l}</button>`;
+  el.innerHTML=`<div class="cst-bar"><h2 class="cst-h">Redecorate</h2><span class="ofc-of">${esc(R[0])}</span>
+  <div class="cst-g">${b('undo','↶ Undo','Undo (Ctrl+Z)',!OFE.hist.length)}${b('redo','↷ Redo','Redo (Ctrl+Y)',!OFE.fut.length)}</div>
+  <div class="cst-g" role="group" aria-label="The hour">${T.map(([k,l])=>`<button type="button" class="cst-b${OFC.t===k?' on':''}" data-ofc="t" data-v="${k}" aria-pressed="${OFC.t===k}">${l}</button>`).join('')}</div>
+  <div class="cst-g"><button type="button" class="cst-b${OFE.snap?' on':''}" data-ofe="snap" aria-pressed="${OFE.snap}" title="Move in steps of ${OFC_SNAP}">Snap</button>${b('shuffle','🎲 Shuffle','Pick a floor, walls and furniture at random from what you have')}${b('start','Start again','The room as it was built')}</div><span class="cst-sp"></span>
+  <div class="cst-g">${b('discard','Discard','',!ofeDirty())}<button type="button" class="cst-b cst-pri" id="ofe-save" data-ofe="save">Save</button><button type="button" class="cst-b" id="ofc-close" data-ofe="exit" aria-label="Leave Redecorate">✕</button></div></div>
+  <div class="ofc-main ofe-main"><section class="ofc-stage ofe-stage">${tr.length?`<div class="ofe-try" role="status"><span>Trying on ${tr.length} piece${tr.length===1?'':'s'} from ${esc(sets.join(' and '))}. Only you see them, and saving leaves them out.</span><button type="button" class="btn small" data-ofe="takeoff">Take off</button></div>`:''}
+  ${ofcStage(n,myId(),{r:OFE.d.r,f:OFE.d.f,wc:OFE.d.wc,wp:OFE.d.wp,p:OFE.d.p.map(q=>[q.k,q.x,q.y,q.a])},OFC.t,'ofc-big',true)}</section>
+  <aside class="cst-pane ofe-side">${ofeSelBox()}<div class="cst-tabs ofe-tabs" role="tablist">${OFE_TABS.map(([k,l])=>`<button type="button" role="tab" class="cst-tab${OFE.tab===k?' on':''}" data-ofe="tab" data-v="${k}" aria-selected="${OFE.tab===k}">${l}</button>`).join('')}</div>
+  <div class="ofe-body" role="tabpanel">${ofeTabBody(n)}</div></aside></div>`;
+  const nb=el.querySelector('.ofe-body');if(nb)nb.scrollTop=top;ofeHl();
+  return true;
+}
+/* the outline of the chosen piece */
+function ofeHl(){
+  const sv=document.querySelector('.ofe-sv');if(!sv)return;const hl=sv.querySelector('.ofe-hl'),q=OFE.d.p[OFE.sel],P=q&&ofeP(q.k);
+  if(!hl)return;if(!P){hl.setAttribute('points','');return;}
+  hl.setAttribute('points',(P.hull||[]).map(h=>h.join(',')).join(' '));hl.setAttribute('transform',ofcTr(q.x,q.y,q.a));
+}
+function ofeMoveDom(i){
+  const sv=document.querySelector('.ofe-sv'),q=OFE.d.p[i];if(!sv||!q)return;const tr=ofcTr(q.x,q.y,q.a);
+  for(const g of document.querySelectorAll(`#ofe-pic [data-i="${i}"]`))g.setAttribute('transform',tr);
+  if(i===OFE.sel)ofeHl();
+}
+function ofeSvgPt(sv,e){const m=sv.getScreenCTM();if(!m)return null;const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());return {x:p.x,y:p.y};}
+document.addEventListener('pointerdown',e=>{
+  if(!OFE.on||e.button>0)return;const g=e.target&&e.target.closest?e.target.closest('.ofe-sv .ofc-pc'):null;if(!g)return;
+  e.preventDefault();const i=+g.dataset.i,q=OFE.d.p[i],sv=g.ownerSVGElement;if(!q||!sv)return;const pt=ofeSvgPt(sv,e);if(!pt)return;
+  const was=OFE.sel;OFE.sel=i;OFE.drag={i,dx:q.x-pt.x,dy:q.y-pt.y,moved:false,h:JSON.stringify(OFE.d),sv,x0:q.x,y0:q.y};
+  try{sv.setPointerCapture(e.pointerId);}catch(err){}
+  if(was!==i){const sb=document.querySelector('.ofe-selb');if(sb)sb.outerHTML=ofeSelBox();ofeHl();}
+});
+document.addEventListener('pointermove',e=>{
+  const D=OFE.drag;if(!OFE.on||!D)return;const pt=ofeSvgPt(D.sv,e);if(!pt)return;const q=OFE.d.p[D.i];if(!q)return;
+  let x=pt.x+D.dx,y=pt.y+D.dy;if(OFE.snap){x=Math.round(x/OFC_SNAP)*OFC_SNAP;y=Math.round(y/OFC_SNAP)*OFC_SNAP;}
+  if(!D.moved&&Math.hypot(x-D.x0,y-D.y0)<3)return;D.moved=true;
+  const f=ofeClamp(q.k,x,y,q.a);q.x=f.x;q.y=f.y;ofeMoveDom(D.i);
+  const w=D.sv.querySelector('.ofe-wall');if(w)w.classList.toggle('hit',f.hit);
+});
+function ofeDrop(){
+  const D=OFE.drag;if(!D)return;OFE.drag=null;
+  const w=D.sv.querySelector('.ofe-wall');if(w)w.classList.remove('hit');
+  if(D.moved){OFE.hist.push(D.h);if(OFE.hist.length>40)OFE.hist.shift();OFE.fut=[];OFE.leave=0;ofcPaint();}
+}
+document.addEventListener('pointerup',ofeDrop);document.addEventListener('pointercancel',ofeDrop);
+document.addEventListener('dblclick',e=>{
+  if(!OFE.on)return;const g=e.target&&e.target.closest?e.target.closest('.ofe-sv .ofc-pc'):null;if(!g)return;
+  e.preventDefault();OFE.sel=+g.dataset.i;ofeTurn(OFE.sel,45);ofcPaint();
+});
+document.addEventListener('click',e=>{
+  const b=e.target&&e.target.closest?e.target.closest('[data-ofe]'):null;if(!b||!OFE.on)return;e.preventDefault();
+  const a=b.dataset.ofe,v=b.dataset.v||'',n=S.nation;if(!n)return;
+  if(a==='tab'){OFE.tab=OFE_TABS.some(t=>t[0]===v)?v:'sets';ofcPaint();const x=document.querySelector(`[data-ofe="tab"][data-v="${OFE.tab}"]`);if(x)x.focus({preventScroll:true});return;}
+  if(a==='save'){ofeSave();return;}
+  if(a==='exit'){ofeExit(false);return;}
+  if(a==='discard'){OFE.d=ofeFrom(JSON.parse(OFE.saved||'null')||ofcDefault(ofeJ(),OFE.d.r));OFE.hist=[];OFE.fut=[];OFE.sel=-1;toast('Changes discarded.');}
+  else if(a==='undo'){const h=OFE.hist.pop();if(h){OFE.fut.push(JSON.stringify(OFE.d));OFE.d=JSON.parse(h);OFE.sel=-1;}}
+  else if(a==='redo'){const h=OFE.fut.pop();if(h){OFE.hist.push(JSON.stringify(OFE.d));OFE.d=JSON.parse(h);OFE.sel=-1;}}
+  else if(a==='snap')OFE.snap=!OFE.snap;
+  else if(a==='shuffle')ofeShuffle();
+  else if(a==='start'){ofeDo(d=>{Object.assign(d,ofeFrom(ofcDefault(ofeJ(),d.r)));});OFE.sel=-1;}
+  else if(a==='floor')ofeDo(d=>{d.f=v;});
+  else if(a==='paint')ofeDo(d=>{d.wc=v;});
+  else if(a==='paper')ofeDo(d=>{d.wp=v;});
+  else if(a.startsWith('pick-'))ofeSwap(a.slice(5),v);
+  else if(a==='add')ofeAdd(v);
+  else if(a==='restore')ofeRestore(v);
+  else if(a==='set')ofeSet(v);
+  else if(a==='takeoff')ofeTakeOff();
+  else if(a==='turn'){ofeTurn(OFE.sel,+v||45);}
+  else if(a==='back')ofeBack(OFE.sel);
+  else if(a==='remove')ofeRemove(OFE.sel);
+  else if(a==='unsel')OFE.sel=-1;
+  else return;
+  ofcPaint();
+});
+document.addEventListener('keydown',e=>{
+  if(!OFE.on||!OFC.on||e.defaultPrevented)return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable))return;
+  const z=(e.ctrlKey||e.metaKey)&&!e.altKey;
+  if(z&&(e.key==='z'||e.key==='Z')&&!e.shiftKey){e.preventDefault();document.querySelector('[data-ofe="undo"]')?.click();return;}
+  if(z&&(e.key==='y'||((e.key==='z'||e.key==='Z')&&e.shiftKey))){e.preventDefault();document.querySelector('[data-ofe="redo"]')?.click();return;}
+  const q=OFE.d.p[OFE.sel];if(!q)return;
+  const mv={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+  if(mv){e.preventDefault();const s=e.shiftKey?20:4;ofeDo(d=>{const p=d.p[OFE.sel],f=ofeClamp(p.k,p.x+mv[0]*s,p.y+mv[1]*s,p.a);p.x=f.x;p.y=f.y;});ofcPaint();return;}
+  if(e.key==='r'||e.key==='R'){e.preventDefault();ofeTurn(OFE.sel,e.shiftKey?-45:45);ofcPaint();return;}
+  if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();ofeRemove(OFE.sel);ofcPaint();}
+});
+/* ── the six offices earned: an achievement for each set, and its reward line ──
+   Each asks for a run of play in one part of the game. The set is tried on in Redecorate before it is earned, and only
+   furnishes the room for keeps once the achievement is on the nation's record (n.ach), which is what everyone else sees. */
+const OFC_SET_NAME={tea:'the Tea Pavilion',launch:'Launch Control',sea:'the Admiralty',forum:'the Forum',curio:'the Wunderkammer',bank:'the Banking Hall'};
+/* the last war this nation was in: Infinity while one goes on, else when the latest ended (0: never) */
+function ofcLastWar(x){return achM(x,'ofcwar',()=>{
+  let t=0;try{for(const y of allNations()){if(y.id===x.id)continue;const p=pairWar(x.id,y.id);if(p.war)return Infinity;if(+p.peaceAt>t)t=+p.peaceAt;}}catch(e){}
+  for(const r of Array.isArray(x.n.wrp)?x.n.wrp:[])if(r&&+r.t1>t)t=+r.t1;
+  for(const w of Array.isArray(x.n.wh)?x.n.wh:[])if(w&&+w.b>t)t=+w.b;
+  return t;});}
+/* three treaties in force together: since the third of them came into force (days) */
+function ofcTy3(x){const at=aTyLive(x).map(T=>+T.at||+T.t||0).filter(v=>v>0).sort((a,b)=>a-b);return at.length>=3?Math.max(0,Math.floor((x.now-at[2])/DAY)):0;}
+achParts('dip','dip-pax','p','The Unhurried Peace','Keep three treaties in force at once for 60 days, without a war in all that time.',x=>{
+  const d=ofcTy3(x),w=ofcLastWar(x);
+  return [achP(`Three treaties in force at once for 60 days (now ${d} day${d===1?'':'s'})`,d>=60),achP('No war in those 60 days',w!==Infinity&&x.now-w>=60*DAY)];},{ofs:'tea'});
+achParts('exp','sp-two','x','Two Worlds','Grow colonies on the Moon and on Mars to ten million people each, and chart 80 of the Moon’s sectors at Mission Control.',x=>{
+  let c=0;try{if(achMc(x))for(const v of mcReveal(x.n,x.now))if(v>=2)c++;}catch(e){}
+  return [achP('Ten million people on the Moon',!x.npc&&spMileHit(x.n,'moon',1)),achP('Ten million people on Mars',!x.npc&&spMileHit(x.n,'mars',1)),achP(`80 of the Moon’s sectors charted (now ${c})`,c>=80)];},{ofs:'launch'});
+achParts('bld','ds-seas','p','Master of the Seas','Have a Harbour standing in 8 cities, finish a sea tunnel and bring home a haul from a Grand Port.',x=>{
+  const h=(x.n.cities||[]).filter(c=>(c.b||[]).some(b=>b&&b.k==='harbour'&&b.d<=x.now)).length;
+  let tun=false;try{tun=aInfra(x,'tunnel')>0||jvList(x.id).some(V=>V.k==='tunnel'&&jvLive(V,x.now)&&x.now>=V.d);}catch(e){}
+  return [achP(`A Harbour standing in 8 cities (now ${h})`,h>=8),achP('A sea tunnel finished',tun),achP('A haul brought home from a Grand Port',aT(x,'ds:h6')+aT(x,'ds:h7')>0)];},{ofs:'sea'});
+achParts('dip','asm-senate','p','Voice of the Senate','Serve as Delegate of your Regional Assembly and see ten resolutions you proposed pass.',x=>{
+  const m=aT(x,'asm:mine');return [achP('Served as Delegate',aT(x,'asm:del')>0),achP(`Ten resolutions you proposed passed (now ${m})`,m>=10)];},{ofs:'forum'});
+achParts('mus','mus-wonder','p','Every Case a Wonder','Fill all twelve display cases, complete ten collection sets and lead your region’s museums on 30 days.',x=>{
+  let c=0,s=0,y=0;try{if(!x.npc){c=mwOnShow(x.n).length;s=collSetsDone(x.n);y=+(aMw(x)||{}).yr||0;}}catch(e){}
+  return [achP(`All twelve display cases filled (now ${c})`,c>=12),achP(`Ten collection sets complete (now ${s})`,s>=10),achP(`First among the region’s museums on 30 days (now ${y})`,y>=30)];},{ofs:'curio'});
+achParts('eco','eco-hard','p','Hard Currency','Have three nations use your currency, keep eight trade deals running at once and collect fifteen nations’ banknotes.',x=>{
+  let u=0;try{u=x.me?cuMembers(x.id||myId()).length:0;}catch(e){}
+  const dl=aDeals(x),b=Object.keys(cuAlbOf(x.n)).length;
+  return [achP(`Three nations use your currency (now ${u})`,u>=3),achP(`Eight trade deals running at once (now ${dl})`,dl>=8),achP(`Fifteen nations’ banknotes in your album (now ${b})`,b>=15)];},{ofs:'bank',mp:1});
+/* the reward line: the office it furnishes, with a way to try it on or furnish with it */
+achCard=(f=>function(q,ctx){
+  let h=f.apply(this,arguments);
+  try{const a=q&&q.a,s=a&&a.ofs&&OFC_SET_NAME[a.ofs];if(s&&!(a.sec&&!q.on)){
+    const me=ctx&&ctx.me&&S.nation&&S.nation.ofc&&OFC_ROOMS[S.nation.ofc.r];
+    const b=me?` <button class="linkish small" data-ofc="deco" data-set="${esc(a.ofs)}">${q.on?'Furnish your '+esc(ofcGo(S.nation.ofc.r))+' with it':'Try it on in Redecorate'}</button>`:'';
+    h=h.replace(/<\/div><\/article>$/,`<p class="ach-rw">${q.on?'Reward':'Unlocks'}: ${esc(s.charAt(0).toUpperCase()+s.slice(1))}, a complete office to furnish in Redecorate.${b}</p></div></article>`);}}catch(e){}
+  return h;
+})(achCard);
+for(const [k,v] of Object.entries({'Redecorate':'Redécorer','Sets':'Ensembles','Floor':'Sol','Walls':'Murs','Carpets':'Tapis','Sofas':'Canapés','Desks':'Bureaux','Lamps':'Lampes','More':'Plus','Snap':'Grille','Start again':'Recommencer','Discard':'Annuler les changements','Save':'Enregistrer','Take off':'Retirer','Put back':'Remettre','Remove':'Enlever','In use':'Utilisé','Earned':'Obtenu','Not yet earned':'Pas encore obtenu','Try it on':'Essayer','Furnish with it':'Meubler avec','Wall colour':'Couleur des murs','Wallpaper':'Papier peint','No paper':'Sans papier','Taken out of the room':'Sortis de la pièce'}))if(typeof FR_UI==='object'&&!(k in FR_UI))FR_UI[k]=v;
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.OFE=()=>({OFE,OFC_DEC,OFC_SETS,OFC_PMAX,ofcDecGet,ofcDecClean,ofcDecOf,ofcDefault,ofcView,ofcLk,ofcHasSet,ofeOpen,ofeOut,ofeSave,ofeExit,ofeSwap,ofeSet,ofeAdd,ofeTakeOff,ofeClamp,ofeFits,ofeTurn,ofeRemove,ofeRestore,ofeShuffle,ofcPicSig,ofcTy3,ofcLastWar});}catch(e){}
 
 /* the region's next wonders (gws, further down): their edicts land on the desk here, before the inbox memo (SI_KEEP)
    below, which has to wrap every other wrapper; gwsDue is read when the desk is caught up, long after it is defined */

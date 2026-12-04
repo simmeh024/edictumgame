@@ -100,12 +100,50 @@ async function run(theme, viewport, tag) {
     await page.screenshot({ path: path.join(OUT, `office-room-${t}-${tag}.png`) });
   }
   check(`${tag}: no sideways scrolling in the room`, !await wide());
+
+  /* Redecorate: the room taken apart, a set tried on and taken off, a carpet, the walls, a piece moved, saved */
+  await page.click('#ofc-st .ofc-side [data-ofc="deco"]');
+  check(`${tag}: Redecorate opens on the room in pieces`, !!await until(() => page.evaluate(() => { const O = window.EDICTUM_PROBE.OFE().OFE; return O.on && !!document.querySelector('#ofe-pic svg.ofe-sv .ofc-pc') && document.querySelectorAll('.ofe-tabs [data-ofe="tab"]').length === 8; }), 10000));
+  await sleep(900);
+  await page.screenshot({ path: path.join(OUT, `office-deco-${tag}.png`) });
+  await page.click('.ofe-body [data-ofe="set"][data-v="tea"]');
+  check(`${tag}: a set not yet earned is tried on, and says so`, !!await until(() => page.evaluate(() => /Trying on \d+ pieces from Tea Pavilion/.test((document.querySelector('.ofe-try') || {}).textContent || '') && !!document.querySelector('#ofe-pic image[href*="p_d_lacquer"]') && !!document.querySelector('#ofe-pic image[href*="floor_tatami"]'))));
+  await sleep(900);
+  await page.screenshot({ path: path.join(OUT, `office-deco-tea-${tag}.png`) });
+  await page.click('.ofe-try [data-ofe="takeoff"]');
+  check(`${tag}: and taken off again`, !!await until(() => page.evaluate(() => !document.querySelector('.ofe-try') && !document.querySelector('#ofe-pic image[href*="p_d_lacquer"]'))));
+  await page.click('.ofe-tabs [data-v="carpet"]');
+  await page.click('.ofe-body [data-ofe="pick-carpet"][data-v="c_persian"]');
+  check(`${tag}: a carpet from the catalogue`, !!await until(() => page.$('#ofe-pic image[href*="p_c_persian"]')));
+  await page.click('.ofe-tabs [data-v="walls"]');
+  await page.click('.ofe-body [data-ofe="paint"][data-v="navy"]');
+  await page.click('.ofe-body [data-ofe="paper"][data-v="damask"]');
+  check(`${tag}: the walls painted and papered`, !!await until(() => page.evaluate(() => { const O = window.EDICTUM_PROBE.OFE().OFE; return O.d.wc === 'navy' && O.d.wp === 'damask' && !!document.querySelector('#ofe-pic image[filter]'); })));
+  const mv = await page.evaluate(() => { const E = window.EDICTUM_PROBE.OFE(), O = E.OFE, J = E.OFC_DEC.j, i = O.d.p.findIndex(q => (J.cat[q.k] || J.rooms[O.d.r].by[q.k]).role === 'desk'); const g = document.querySelector(`#ofe-pic .ofc-pc[data-i="${i}"] .ofc-hit`); if (!g) return null; g.scrollIntoView({ block: 'center' }); const b = g.getBoundingClientRect(); return { i, x: b.x + b.width / 2, y: b.y + b.height / 2, q: { ...O.d.p[i] }, h: O.hist.length }; });
+  if (mv) {
+    await page.mouse.move(mv.x, mv.y); await page.mouse.down(); await page.mouse.move(mv.x + 40, mv.y + 20, { steps: 6 }); await page.mouse.up();
+    const after = await page.evaluate(i => ({ ...window.EDICTUM_PROBE.OFE().OFE.d.p[i], h: window.EDICTUM_PROBE.OFE().OFE.hist.length }), mv.i);
+    check(`${tag}: the desk dragged across the room, one step to undo`, Math.hypot(after.x - mv.q.x, after.y - mv.q.y) > 15 && after.h === mv.h + 1, { mv, after });
+  } else check(`${tag}: the desk can be picked up`, false);
+  check(`${tag}: no sideways scrolling in Redecorate`, !await wide());
+  await sleep(600);
+  await page.screenshot({ path: path.join(OUT, `office-deco-done-${tag}.png`) });
+  await page.click('#ofe-save');
+  check(`${tag}: saved on the nation`, !!await until(() => page.evaluate(() => { const d = window.__game.S.nation.ofc.d; return d && d.wc === 'navy' && d.p.some(q => q[0] === 'c_persian'); })));
+  await page.click('[data-ofe="exit"]');
+  check(`${tag}: the room as left, full screen`, !!await until(() => page.evaluate(() => !window.EDICTUM_PROBE.OFE().OFE.on && !!document.querySelector('#ofc-st .ofc-big.ofc-dec svg.ofc-sv'))));
+  await page.click(`#ofc-st [data-ofc="t"][data-v="night"]`); await sleep(900);
+  await page.screenshot({ path: path.join(OUT, `office-deco-night-${tag}.png`) });
   await page.keyboard.press('Escape');
   check(`${tag}: Escape leaves the room`, !!await until(() => page.evaluate(() => document.querySelector('#ofc-st').hidden && !document.documentElement.classList.contains('cst-on'))));
 
   /* as a visitor sees it: the page's own preview */
   await page.evaluate(() => { const S = window.__game.S; S.visit = S.uid || 'me'; S.view = 'visit'; window.__game.render(); });
   check(`${tag}: a visitor sees the room, with a button to visit it`, !!await until(() => page.evaluate(() => { const c = document.querySelector('.vs-page #ofc-card'); return c && /^The .+ of Selenia$/.test(c.querySelector('h3').textContent) && /^Visit the /.test(c.querySelector('[data-ofc="open"]').textContent); })));
+  check(`${tag}: … as it was redecorated, with no Redecorate button`, !!await until(() => page.evaluate(() => { const c = document.querySelector('.vs-page #ofc-card'); return c && !!c.querySelector('.ofc-dec svg image[href*="p_c_persian"]') && !c.querySelector('[data-ofc="deco"]'); })));
+  await page.evaluate(() => { const c = document.querySelector('.vs-page #ofc-card'); if (c) c.scrollIntoView({ block: 'center' }); });
+  await sleep(700);
+  await page.screenshot({ path: path.join(OUT, `office-deco-visit-${tag}.png`) });
 
   /* the laws: a monarchy is offered a throne room first, and the edict says so */
   const mon = await page.evaluate(() => { const O = window.EDICTUM_PROBE.OFC(), n = window.__game.S.nation; return O.ofcRange(Object.assign({}, n, { policies: Object.assign({}, n.policies, { monarchy: true }) })); });
