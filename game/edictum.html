@@ -126456,6 +126456,7 @@ function gwsHallPast(n){
   const mine=L.who.find(x=>x.me),k=halTop(n),land=n&&halMine(n)?halLandOf(n.hal):0;
   return `<article class="wd-pp"><div class="wd-pp-fig">${halSVG(HAL_N,1,{label:`${halName()}: open`})}</div><div class="wd-pp-b">
     <h3 class="h3">${esc(halName())}</h3><p class="hint">Opened${L.at?' on '+fmtDate(L.at):''} · ${HAL_N} phases · ${L.who.length===1?'one nation':L.who.length+' nations'} on the plaque.</p>
+    <p>It keeps every resolution the Assembly of ${esc(REG.the)} passes. Its rulebook now holds ${ASM_BOOK+1} resolutions.</p>
     <p>${mine?`${esc(n.name)} gave ${gwsGaveTxt(mine.c)}${land?`, which earned it ${land} land credits`:''}${k?`, and is on the plaque in ${HAL_MEDAL[k-1]}`:''}.`:'Your nation gave nothing towards it.'}</p>
     <details class="wd-pd"><summary>The plaque</summary>${halPlaque(L,true)}</details></div></article>`;
 }
