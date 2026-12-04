@@ -112,7 +112,9 @@ export async function signinMail(db, uid, d, ip = '') {
     const [m, ad, f, g] = await tx.getAll(mine, addr, from, total);
     const recent = s => (s.exists && s.get('n') || []).filter(t => now - t < DAY);
     const mN = recent(m), aN = recent(ad), fN = recent(f), gN = g.exists && g.get('d') === today ? g.get('n') || 0 : 0;
-    if (mN.length && now - mN.at(-1) < 30000) throw new HttpsError('resource-exhausted', 'Wait half a minute before asking for another link.');
+    /* a second link within half a minute (a used-up link sends a fresh one at once, src/shim.js): Firebase's mailer sends it,
+       as before the Herald, so the Herald's letters are paced without holding anyone up */
+    if (mN.length && now - mN.at(-1) < 30000) refuse('mail_busy', 'The Herald sent a link a moment ago.');
     if (mN.length >= 8) throw new HttpsError('resource-exhausted', 'That is enough sign-in links for today. Try again tomorrow.');
     if (aN.length >= 6) throw new HttpsError('resource-exhausted', 'That address has had enough sign-in links for today. Try again tomorrow.');
     // the Herald's own limits for a whole network or the day: the game then sends the link through Firebase's mailer

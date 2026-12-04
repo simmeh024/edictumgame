@@ -81,7 +81,8 @@ test('the Herald sends a sign-in link to the address typed, back to the game, an
   // the Auth emulator knows the code as it knows the ones its own mailer sends (test/signin-e2e.mjs reads them there)
   const codes = (await (await fetch(auth + `/emulator/v1/projects/${project}/oobCodes`)).json()).oobCodes || [];
   assert.ok(codes.some(c => c.email === to && c.requestType === 'EMAIL_SIGNIN'));
-  await assert.rejects(signinMail(u, { email: to }), e => e.status === 'RESOURCE_EXHAUSTED');   // half a minute between links
+  /* a second link within half a minute is left to Firebase's own mailer (the game falls back on anything but too many) */
+  await assert.rejects(signinMail(u, { email: to }), e => e.status === 'FAILED_PRECONDITION' && /moment ago/.test(e.message));
   assert.equal((await outbox(to)).length, 1);
   // a page elsewhere cannot have the link sent back to itself
   const v = await user(), to2 = v.uid.toLowerCase() + '@example.test';
