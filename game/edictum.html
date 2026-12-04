@@ -49941,7 +49941,7 @@ function fkCard(p,now,o){
    nations whose leaders it mentions (@handle). Nothing new is stored anywhere else: the other player's client finds them
    in the region's records, shows them in the thread, in Mentions and in the bell. */
 const FK_MN=5,FK_RM_KEEP=5,FK_MENT_WIN=30*DAY,FK_MSEEN='statehood.flock.ment',FK_NID=/^[A-Za-z0-9_-]{1,128}$/;
-var fkXR=null,fkMnSel=0,fkHmemo=null;
+var fkXR=null,fkMnSel=0,fkMnShut=false,fkHmemo=null;
 function fkPid(r){return r.n+':me:'+r.t;}
 function fkBlocked(id){try{return typeof dmBlocked==='function'&&dmBlocked(id);}catch(e){return false;}}
 /* may the player answer this peep: a player leader's peep, with a nation of their own, not while observing */
@@ -50146,15 +50146,17 @@ document.addEventListener('submit',e=>{
   const told=mn.filter(id=>!far||id!==re.n).length;
   toast((re?`${re.k==='r'?'Replied to':'Quoted'} @${fkLeaderH(re.f.x.n)}.`:'Peeped. The nation is reading it.')+(told?` ${told===1?'One leader':told+' leaders'} will see the mention.`:''));
 },true);
-document.addEventListener('input',e=>{const el=e.target;if(!el||el.id!=='flk-text')return;S.flkDraft=el.value;const c=document.getElementById('flk-cnt');if(c)c.textContent=el.value.length+' / '+FK_LEN;fkMnSel=0;fkMnUpdate(el);});
+document.addEventListener('input',e=>{const el=e.target;if(!el||el.id!=='flk-text')return;S.flkDraft=el.value;const c=document.getElementById('flk-cnt');if(c)c.textContent=el.value.length+' / '+FK_LEN;fkMnSel=0;fkMnShut=false;fkMnUpdate(el);});
 document.addEventListener('keydown',e=>{const el=e.target;if(!el||el.id!=='flk-text')return;const u=document.getElementById('flk-mn');
   if(!u){if(e.key==='Escape'&&S.flkRe&&!el.value){e.preventDefault();e.stopImmediatePropagation();S.flkRe=null;render();const t=document.getElementById('flk-text');if(t)t.focus();}return;}
   const n=u.children.length;
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();fkMnSel=(fkMnSel+(e.key==='ArrowDown'?1:n-1))%n;fkMnUpdate(el);return;}
   if(e.key==='Enter'||e.key==='Tab'){const li=u.children[fkMnSel];if(li){e.preventDefault();e.stopImmediatePropagation();fkMnPick(el,li.dataset.h);}return;}
-  if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();fkMnClose();}},true);
+  if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();fkMnShut=true;fkMnClose();}},true);
 document.addEventListener('mousedown',e=>{const li=e.target.closest&&e.target.closest('#flk-mn li');if(!li)return;e.preventDefault();const t=document.getElementById('flk-text');if(t)fkMnPick(t,li.dataset.h);});
-document.addEventListener('focusout',e=>{if(e.target&&e.target.id==='flk-text')setTimeout(()=>{if(document.activeElement!==e.target)fkMnClose();},0);});
+/* focus left the composer: the list goes. A redraw that puts a new copy of the composer in its place and focuses it is
+   no leaving (render brings the list back to the new copy) */
+document.addEventListener('focusout',e=>{if(e.target&&e.target.id==='flk-text')setTimeout(()=>{const a=document.activeElement;if(!a||a.id!=='flk-text')fkMnClose();},0);});
 /* the bell: another leader answered, quoted or mentioned the player; the notice opens Mentions at that peep */
 NOTIF_SOURCES.push((n,now)=>{
   if(!n||!n.name||OBS)return [];let R=[];try{R=fkMentionRecs(now);}catch(e){return [];}
@@ -66389,6 +66391,10 @@ function render(){if(fxRender())return;
   if(fidFocus){const el=document.getElementById(fidFocus);if(el&&el!==ae){try{if(fidTab&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');el.focus({preventScroll:true});if(sel&&el.setSelectionRange)el.setSelectionRange(sel[0],sel[1]);
     /* a new copy of a field with no caret to set (a number field): the caret goes after what is in it, where the typing was */
     else if(!sel&&el.localName==='input'&&el.value&&el.selectionStart==null){const v=el.value;el.value='';el.value=v;}}catch(e){}}}
+  /* the Flock's @ picker sits beside the composer, outside the page as drawn: a redraw while the player is typing (the
+     clock, a save, a notice) took it away and left Enter to start a new line. Still typing a handle: it comes back,
+     unless the player closed it with Escape (fkMnShut; typing opens it again) */
+  if(fidFocus==='flk-text'&&!fkMnShut){const el=document.getElementById('flk-text');if(el&&document.activeElement===el)try{fkMnUpdate(el);}catch(e){}}
   drawAllGuill();
   initMaps();
   try{stickAll();}catch(e){}
