@@ -25592,18 +25592,26 @@ async function attack(){
   if(S.db){
     /* the die tumbles in the panel while the referee answers, so the wait is the roll and not a line of text */
     S.attacking=true;S.warMsg='';updateMapPanel();wr3DieSpin();
-    const ask=async()=>{try{const api=await window.claude.use('referee');return api?await api.battle({d:en.id,c:cell,p:od.p,w,h:od.attHelp.map(h=>h.id),...(capHit?{cap:1,occ:wrOccIds(T,en.id)}:{}),...(ppAsk>0&&!en.npc?{pp:ppAsk}:{})}):{ok:false,why:'none'};}catch(e){return {ok:false,why:(e&&e.code)||'unavailable'};}};
+    /* k, this attack's own id, sent with every try: an answer lost on the way (the line dropped, or the 20 seconds ran out
+       while the referee was still at it) is asked for again with it, and the referee hands back the battle it fought rather
+       than fighting another (functions/index.js, battle). It is kept five minutes for this hex, which stays selected after
+       "could not be reached", so pressing Attack again settles that battle: one readiness point and one roll of the dice,
+       however many tries (bug report, 4 Dec 2026) */
+    const P=S.wrPend&&S.wrPend.c===cell&&S.wrPend.d===en.id&&Date.now()-S.wrPend.t<5*60000?S.wrPend:null,k=P?P.k:nwId();
+    const ask=async()=>{try{const api=await window.claude.use('referee');return api?await api.battle({d:en.id,c:cell,p:od.p,w,k,h:od.attHelp.map(h=>h.id),...(capHit?{cap:1,occ:wrOccIds(T,en.id)}:{}),...(ppAsk>0&&!en.npc?{pp:ppAsk}:{})}):{ok:false,why:'none'};}catch(e){return {ok:false,why:(e&&e.code)||'unavailable'};}};
     let res=await ask();
     /* a master spy's gift the referee has not credited: its report was still waiting to be saved (or landed just after the
        referee read the record). Send the save, and ask once more */
     if(res&&!res.ok&&res.why==='ready'&&S.nation&&spyGiftUnseen(S.nation,res.gt,Date.now())){await flushNow();if(S.nation)res=await ask();}
     S.attacking=false;
+    S.wrPend=res&&!res.ok&&res.why==='unavailable'?P||{k,c:cell,d:en.id,t:Date.now()}:null;
     if(!S.nation)return;
     if(!res||!res.ok){
       const why=res&&res.why;
       if(why==='ready'){const n=clone(S.nation),ms=readyMs(n);n.ready=0;n.readyAt=Date.now()+clamp(Number(res.next)||ms,0,ms)-ms;commit(n);}
-      S.warMsg=why==='cap'?`The referee counts ${Number(res.cap)||16} hexes taken in the last 24 hours. Your army must hold its gains before it advances again.`:why==='fade'?`Nobody has given an order in ${en.n.name} for ${FADE.neglect} days or more, so there is nobody to fight: its war is over. Hexes beside your land can be taken over without one.`:why==='coming_soon'?COMING_SOON:why==='maintenance'?MAINTENANCE:why==='ready'?'Your army is not ready: the referee counts no readiness left. It returns as usual.':why==='banned'?'This account is banned, so its army cannot fight.':why==='hidden'?(iAmHidden()?HID_WAR:`The moderators have hidden ${en.n.name} while they look into a report, so the battle was not fought.`):why==='rcpact'?'The referee refused the battle: the recruits’ pact binds the two of you for a month after one recruited the other.':why==='pact'?'The referee refused the battle: a pact binds the two sides. It must be ended or broken first.':why==='nation'?'Your nation has not reached the region yet. Try again in a moment.':why==='gone'?`${en.n.name} is no longer a nation of this region, so the battle was not fought.`:why==='unavailable'?'The referee could not be reached, so the battle was not fought and no readiness point was used. Try again in a moment.':'The battle was not fought: the referee could not be reached. Try again in a moment.';
-      /* the line dropped: the hex stays selected, so the readiness line stays in view and Attack can be pressed again (bug report, 4 Dec 2026) */
+      S.warMsg=why==='cap'?`The referee counts ${Number(res.cap)||16} hexes taken in the last 24 hours. Your army must hold its gains before it advances again.`:why==='fade'?`Nobody has given an order in ${en.n.name} for ${FADE.neglect} days or more, so there is nobody to fight: its war is over. Hexes beside your land can be taken over without one.`:why==='coming_soon'?COMING_SOON:why==='maintenance'?MAINTENANCE:why==='ready'?'Your army is not ready: the referee counts no readiness left. It returns as usual.':why==='banned'?'This account is banned, so its army cannot fight.':why==='hidden'?(iAmHidden()?HID_WAR:`The moderators have hidden ${en.n.name} while they look into a report, so the battle was not fought.`):why==='rcpact'?'The referee refused the battle: the recruits’ pact binds the two of you for a month after one recruited the other.':why==='pact'?'The referee refused the battle: a pact binds the two sides. It must be ended or broken first.':why==='nation'?'Your nation has not reached the region yet. Try again in a moment.':why==='gone'?`${en.n.name} is no longer a nation of this region, so the battle was not fought.`:why==='again'?'That attack was already settled by the referee. Press Attack again for a new one.':why==='unavailable'?'The referee could not be reached. Press Attack again in a moment: this attack is fought once and costs one readiness point, however many tries it takes.':'The battle was not fought: the referee could not be reached. Try again in a moment.';
+      /* the line dropped: the hex stays selected, so the readiness line stays in view and pressing Attack again sends the same
+         attack (k), which the referee settles once (bug report, 4 Dec 2026) */
       if(why!=='unavailable')S.mapTarget=null;updateMapPanel();redrawMaps();return;
     }
     win=!!res.win;fell=!!(win&&capHit&&res.fell);if(fell&&res.doc&&typeof res.doc.ni==='string'&&res.doc.ni)mvDoc=res.doc;if(res.doc&&res.id)wrPut(res.id,res.doc);t=Number(res.t)||Date.now();roll=typeof res.roll==='number'?res.roll:null;seal=typeof res.s==='string'?res.s:null;seal2=typeof res.s2==='string'?res.s2:null;pe=typeof res.p==='number'?res.p:od.p;if(typeof res.w==='string')w=res.w;now=Date.now();
@@ -27485,6 +27493,16 @@ function genMinister(seed,k,now){
   if(r()<0.3){const t2=pick(tk);if(t2!==tr[0]&&!TRAIT_CLASH.some(([a,b])=>(a===t2&&b===tr[0])||(b===t2&&a===tr[0])))tr.push(t2);}
   return {nm:pick(MIN_FIRST)+' '+pick(MIN_LAST),tr,sk:[1,2,2,3,3,3,3,4,4,5][Math.floor(r()*10)],lo:55+Math.floor(r()*26),ag:34+Math.floor(r()*30),t:now||0};
 }
+/* the next minister drawn from the nation's seed for a post, and never one who shares a name with someone in the
+   cabinet, the minister leaving included: with 60 first names and 60 last, a successor drawn by the seed alone took the
+   very name of the one they replaced about once in 500 nations ("Ada Drummond has resigned... Ada Drummond takes
+   over"; CI, 4 Dec 2026). A clash is drawn again with the next number. */
+function cabNames(n){const c=(n&&n.cab)||{};return new Set(PF_KEYS.map(p=>c[p]&&c[p].nm).filter(Boolean));}
+function nextMinister(n,now){
+  const on=cabNames(n);let m=null;
+  for(let i=0;i<8;i++){m=genMinister(n.seed,n.cabSeq=(n.cabSeq||7)+1,now);if(!on.has(m.nm))break;}
+  return m;
+}
 function defaultCabinet(seed,t){const c={};PF_KEYS.forEach((pf,i)=>{c[pf]=genMinister(seed,i,t);});return c;}
 function normCab(d,seed,founded){
   const src=d.cab&&typeof d.cab==='object'?d.cab:null,out={};
@@ -27547,7 +27565,7 @@ function sackMinister(n,pf,replacement,now){
   const hit=old.tr.includes('beloved')?5:3;
   if(old.tr.includes('beloved'))applyEffects(n,{happy:-3});
   for(const p of PF_KEYS){if(p===pf||!n.cab[p])continue;const m=n.cab[p];setLoyalty(m,m.lo-hit-(m.tr.includes('ambitious')?6:0));}
-  const rep=replacement||genMinister(n.seed,n.cabSeq=(n.cabSeq||7)+1,now);
+  const rep=replacement||nextMinister(n,now);
   appointMinister(n,pf,rep,now);
   return old;
 }
@@ -27564,10 +27582,15 @@ function cabEffect(n,spec){
 function succeed(n,how){
   const now=Date.now();if(!n.cab)n.cab=clone(cabOf(n));
   if(how==='elect'){const m=genMinister(n.seed,n.cabSeq=(n.cabSeq||7)+1,now);n.ruler=m.nm;n.la=40+m.ag%20;}
-  else{const m=n.cab[how];if(!m)return;n.ruler=m.nm;n.la=m.ag;appointMinister(n,how,genMinister(n.seed,n.cabSeq=(n.cabSeq||7)+1,now),now);}
+  else{const m=n.cab[how];if(!m)return;n.ruler=m.nm;n.la=m.ag;appointMinister(n,how,nextMinister(n,now),now);}
   n.lt=now;n.log.unshift({t:now,k:'leader',a:n.leader,b:n.ruler});n.log=n.log.slice(0,60);
 }
-function cabCandidates(n){return [0,1,2].map(j=>genMinister(n.seed,'c'+((n.cabSeq||7)+j),Date.now()));}
+/* three candidates for a post: none shares a name with a sitting minister or with another candidate */
+function cabCandidates(n){
+  const on=cabNames(n),out=[],s=n.cabSeq||7;
+  for(let j=0;out.length<3&&j<12;j++){const m=genMinister(n.seed,'c'+(s+j),Date.now());if(on.has(m.nm))continue;on.add(m.nm);out.push(m);}
+  return out;
+}
 function appointFromPicker(pf,j){
   const now=Date.now(),wait=(S.nation.cabAt||0)+SACK_MS-now;
   if(wait>0){S.cabMsg=`The press will not stand for another sacking so soon. Try again in ${fmtDur(wait)}.`;render();return;}
@@ -31250,7 +31273,7 @@ function retireTick(n,now){
   for(const pf of PF_KEYS){
     const m=cab[pf];if(!m)continue;const age=m.ag+Math.floor(Math.max(0,now-(m.t||now))/AGE_MS);if(age<RETIRE_MIN)continue;
     if(!n.cab)n.cab=clone(cabOf(n));
-    const rep=genMinister(n.seed,n.cabSeq=(n.cabSeq||7)+1,now);appointMinister(n,pf,rep,now);
+    const rep=nextMinister(n,now);appointMinister(n,pf,rep,now);
     n.log.unshift({t:now,k:'retire',a:PF[pf][2],b:m.nm,fx:rep.nm});out.push(`${m.nm} has retired as ${PF[pf][2]} at ${age}. ${rep.nm} takes over.`);
   }
   const la=leaderAge(n);
@@ -32332,7 +32355,7 @@ function resignTick(n,now){
     for(const pf of PF_KEYS){
       const m=n.cab[pf];if(!m||m.lo>=20||(m.t||0)>ts)continue;
       if(rng(hash(n.seed+':resign:'+pf+':'+m.nm+':'+k))()*100>=RESIGN_P)continue;
-      const rep=genMinister(n.seed,n.cabSeq=(n.cabSeq||7)+1,now);appointMinister(n,pf,rep,now);
+      const rep=nextMinister(n,now);appointMinister(n,pf,rep,now);
       n.log.unshift({t:now,k:'resign',a:PF[pf][2],b:m.nm,fx:rep.nm});
       out.push(`${m.nm} has resigned as ${PF[pf][2]}, complaining that nobody listens. ${rep.nm} takes over.`);
     }
@@ -50615,6 +50638,19 @@ const tutSpAt=n=>tutSp(()=>popNow(n)>=bldUnlockAt('spaceport')-1e-9);
 const tutSpLock=n=>tutSp(()=>spOpen(n))?'':'The Space page opens with an edict, once you have enacted 25 edicts.';
 const tutSpPop=n=>{if(tutSpAt(n))return '';let at='50 million';try{at=fmtPopShort(bldUnlockAt('spaceport'));}catch(e){}return `The Space Port opens at ${at} people.`;};
 const TUT_OLD_FIRST=['issue','settle','land','build','trade','exp','dm'],TUT_BUILD_TIMBER=80,TUT_CITY2_GOODS=200,TUT_B2_TIMBER=40,TUT_B2_GOODS=100,TUT_V2=26,TUT_BONUS_U=['c-lantern','e-lantern','t-thorough','a-lamplight'],TUT_BONUS_GIFT={goods:5,oil:5,timber:10},TUT_CAP0='Port Alder',TUT_CULT=['lang','faith','sport','dish','anthem'];
+/* the bonus task "Give to the region’s wonder": a gift to any of the region's wonders counts. It used to read only the
+   Great Statue (n.wnd) and the Great Lighthouse (n.lth), so a nation that gave to the Great Dam (n.dam), the Hall of
+   Edicts (n.hal) or a voted wonder (n.gws.w) saw it stay open (owner, 4 Dec 2026: "not clearing even though I have
+   completed it"). A vote at the wonder page is not a gift; the *x records are kept after a move to another region. */
+function tutWndGave(n){
+  if(!n||typeof n!=='object')return false;
+  const gave=w=>!!w&&typeof w==='object'&&(Number(w.t)>0||!!w.p&&typeof w.p==='object'&&Object.values(w.p).some(o=>!!o&&typeof o==='object'&&Object.values(o).some(v=>Number(v)>0)));
+  try{if(n.wnd&&wndGave(n.wnd))return true;}catch(e){}
+  if(n.wnx||n.lthx||n.damx||n.halx)return true;
+  if(gave(n.lth)||gave(n.dam)||gave(n.hal))return true;
+  const g=n.gws&&n.gws.w;if(g&&typeof g==='object'&&Object.values(g).some(gave))return true;
+  const x=n.gwsx;return !!x&&typeof x==='object'&&(num0(x.l)>0||!!(x.k&&typeof x.k==='object'&&Object.keys(x.k).length));
+}
 /* Version 27: designs all through the tutorial. A group's bonus brings designs besides its epithet (bonus.x); Make it
    your own, which pays no bonus, unlocks its design once all six are done (unl, as the Bonus tasks do); each section of
    the ledger, once full, unlocks the design named third in secs; and every ten tasks paid unlocks one of TUT_MILES.
@@ -50712,7 +50748,7 @@ const TUT_LISTS=[
     {k:'bnam',lc:1,gift:{...TUT_BONUS_GIFT},t:'Name a discovery',h:'The first nation to discover a site names it, and the name goes on every map in the region.',v:'explore',b:'Expeditions',lock:tutSettleLock,
      ready:n=>(n.disc||[]).some(e=>e&&e.f)?'':'Discover a site first: only the first nation to find one may name it.',f:n=>(n.disc||[]).some(e=>e&&e.f&&e.nm)||tutAch(n,'exp-named')},
     {k:'bwnd',lc:1,gift:{...TUT_BONUS_GIFT},t:'Give to the region’s wonder',h:'Every nation in the region builds it together, a phase at a time, and those who give earn keepsakes as each phase is finished.',v:'wonder',b:'Open the wonder',
-     f:n=>{let g=false;try{g=!!(n.wnd&&wndGave(n.wnd));}catch(e){}return g||!!n.wnx||!!(n.lth&&n.lth.t>0)||!!n.lthx;}},
+     f:n=>tutWndGave(n)},
     {k:'barm',lc:1,gift:{...TUT_BONUS_GIFT},t:'Design a coat of arms',h:'A shield, its colours and a charge, from the lion to the lantern. Your arms can stand beside your flag on your nation page.',v:'customise',to:'cz-sec-a',b:'Design arms',lock:tutCharterLock,
      f:n=>!!(n.cz&&n.cz.a)||tutAch(n,'odd-arms')},
     {k:'bmus',lc:1,gift:{...TUT_BONUS_GIFT},t:'Collect the Museum’s takings',h:'Visitors pay at the Museum’s door. Once a day, collect their takings in goods at the Entrance Hall.',act:'tut-mus',b:'Open the Museum',
@@ -71456,9 +71492,11 @@ render=(f=>function(){const r=f.apply(this,arguments);for(const id of nxShown())
 ppViewOpen=(f=>function(id){const r=f.apply(this,arguments);nxWant(id);return r;})(ppViewOpen);
 
 /* ───────── map development: city reach, transport and private expansion plans ───────── */
-const MP_CITY_GROW=2,MP_CITY_MAX=3,MP_SEA_REACH=14,MP_PLAN_MAX=48,MP_NET_MAX=120;
+const MP_CITY_GROW=2,MP_CITY_MAX=3,MP_SEA_REACH=14,MP_PLAN_MAX=48,MP_NET_MAX=320;
 /* a full network, and the words for it wherever a connection is offered or refused (Zatra, 4 Dec 2026: at 120 the Cities
-   page still offered roads, and a tap said why only at the top of the page, out of sight) */
+   page still offered roads, and a tap said why only at the top of the page, out of sight). The owner raised the cap from
+   120 to 320 the same day ("up the road limit to 320"): a city still takes only its best route bonus, so more routes
+   mostly add their road hexes (MP_HEX_K of the yield of each hex a route works outside a boosted city). */
 const mpNetFull=n=>(n&&Array.isArray(n.infra)?n.infra.length:0)>=MP_NET_MAX;
 const MP_FULL_TXT=`Your transport network is full: ${MP_NET_MAX} connections, the most a nation can keep. Remove an old one on the Map, under Transport networks, to build another.`;
 const MP_TYPES={road:{n:'Road',cost:{timber:2,goods:1},mins:15,bonus:0.04},rail:{n:'Railway',cost:{timber:2,iron:3,goods:2},mins:30,bonus:0.10},sea:{n:'Shipping connection',cost:{timber:3,goods:2,oil:1},mins:20,bonus:0.06},bridge:{n:'Bridge',cost:{iron:18,timber:14,goods:10},mins:180,bonus:0.08},tunnel:{n:'Sea tunnel',cost:{iron:50,goods:30,oil:15,timber:20},mins:360,bonus:0.12}};
@@ -118532,7 +118570,7 @@ function skSackMin(n,pf,F,now){
   const lo=(SK_FATES[F]||{}).lo||0;
   if(old.tr.includes('beloved'))applyEffects(n,{happy:-2});
   for(const p of PF_KEYS){if(p===pf||!n.cab[p])continue;const m=n.cab[p];setLoyalty(m,m.lo+lo-(m.tr.includes('ambitious')&&lo<=0?2:0));}
-  const rep=genMinister(n.seed,n.cabSeq=(n.cabSeq||7)+1,now);appointMinister(n,pf,rep,now);
+  const rep=nextMinister(n,now);appointMinister(n,pf,rep,now);
   n.log.unshift({t:now,k:'sack',a:PF[pf][2],b:old.nm,fx:'sk:'+F});n.log=n.log.slice(0,60);
   n.skp={pf,nm:rep.nm,t:now};
   return old;
@@ -118893,7 +118931,7 @@ NORM_HOOKS.push((n,d)=>{
 
 /* the browser tests' window (EDICTUM_PROBE.sk) */
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.sk={ISSUES:SK_ISSUES,GEN:SK_GEN,FATES:SK_FATES,SHELF:SK_SHELF,TX:SK_TX,GOVOK:SK_GOVOK,target:(n,id)=>skTarget(n,ISSUE_BY_ID[id]),
-  gate:n=>{SK.gate.k='';return skGate(n);},ok:(n,F)=>skFateOk(n,F),market:n=>skMarket(n),postcards:(n,t)=>skPostcards(n,t||Date.now()),where:(n,me)=>skWhere(n,Date.now(),me),aff:n=>skAmbAff(n),ledger:(n,id,x)=>skLedger(n,ISSUE_BY_ID[id],x)};}catch(e){}
+  gate:n=>{SK.gate.k='';return skGate(n);},ok:(n,F)=>skFateOk(n,F),market:n=>skMarket(n),postcards:(n,t)=>skPostcards(n,t||Date.now()),where:(n,me)=>skWhere(n,Date.now(),me),aff:n=>skAmbAff(n),ledger:(n,id,x)=>skLedger(n,ISSUE_BY_ID[id],x),gen:(seed,k)=>genMinister(seed,k,0),cands:n=>cabCandidates(n)};}catch(e){}
 /* end sacking edicts */
 
 function skDspSafe(l,n){try{return skDsp(l,n);}catch(e){return null;}}
@@ -118929,14 +118967,19 @@ stockRates=bfWrapRates(stockRates);stockNow=bfWrapNow(stockNow);
 
    A peaceful landing may also come ashore on the coast of a nation not played for LND_RULES.away: the referee checks
    the time of its last save and seals each hex as a conquest without a war (w '~abandoned', which territory() takes
-   from the very nation that held the hex). ── */
+   from the very nation that held the hex).
+
+   4 December 2026: up to six colonies (LND_RULES.slots, three before), and the Southern Reaches (the land south of the
+   old map, lndSouth) take a landing party from every nation with a Harbour, however far its harbours are by sea and
+   whether or not it can still grow at home (lndSouthTo). A voyage there counts as at most LND_RULES.max hexes of sea:
+   its cost, its time, the colony's upkeep and the weaker attacks from far colonies; the true distance is only shown. ── */
 const HOUR_MS=3600000;
 const LND_RULES={
   reach:24,ug:4,t2:20,navy:12,max:60,
   tech:{'t-overseas-trade':2,'t-trade-cartography':2,'t-shipbuilding':3,'w-amphibious-operations':4},
   minPer:6,minMin:30,beach:3,
   isle:2500,box:10,big:200,
-  colReach:8,slots:3,
+  colReach:8,slots:6,
   cost:{timber:[20,1.5],food:[15,1],goods:[10,1]},gar:{iron:20,oil:10},
   up:{food:[2,0.15],goods:[1,0.1],gar:[1,0.05],k:30},
   set:{food:0.3,up:0.75},post:{goods:0.04},
@@ -119037,7 +119080,7 @@ function lndWho(T,i){
   const k=MAP.comp[x.cap],C=k>=0?MAP.comps[k]:null,isle=!!(C&&C.size<=LND_RULES.isle),big=(T.count[i]||0)>=LND_RULES.big;
   const room=isle||big?LND_RULES.box:lndRoom(T),boxed=room<LND_RULES.box;
   const ok=isle||big||boxed;
-  return {ok,isle,big,boxed,why:ok?'':`Landing parties are for nations that cannot grow over land: a capital on an island of up to ${LND_RULES.isle.toLocaleString('en-US')} hexes, fewer than ${LND_RULES.box} free hexes left to claim, or ${LND_RULES.big} hexes held. ${esc(x.n.name)} holds ${T.count[i]||0}, with room to grow at home.`};
+  return {ok,isle,big,boxed,why:ok?'':`Landing parties${SOUTH?' outside the Southern Reaches':''} are for nations that cannot grow over land: a capital on an island of up to ${LND_RULES.isle.toLocaleString('en-US')} hexes, fewer than ${LND_RULES.box} free hexes left to claim, or ${LND_RULES.big} hexes held. ${esc(x.n.name)} holds ${T.count[i]||0}, with room to grow at home.${SOUTH?' The Southern Reaches, the new land in the far south, take a landing party from every nation with a Harbour.':''}`};
 }
 /* the nation's Harbours and how far their landing parties sail */
 function lndTech(n){let k=0;for(const [id,v] of Object.entries(LND_RULES.tech))try{if(rsKnows(n,id))k+=v;}catch(e){}return k;}
@@ -119049,18 +119092,40 @@ function lndHarbours(n){
 }
 /* a coast hex and the sea hexes to it: the fewest from any harbour, within that harbour's reach */
 function lndSeaTo(H,cell){
+  if(lndSouth(cell))return lndSouthTo(H).get(cell)||null;
   let best=null;
   for(const h of H){const D=dsSeaDist(h.c,h.reach);for(let k=0;k<6;k++){const s=MAP.nbr[cell*6+k];if(s<0||!(D[s]>=1))continue;const d=D[s];if(d<=h.reach&&(!best||d<best.d||d===best.d&&h.c<best.h.c))best={h,d};}}
   return best;
 }
+/* ── the Southern Reaches (4 December 2026): a coast south of the old map takes a landing party from any Harbour that
+   reaches it by sea at all, from any nation ── */
+const LND_SOUTH_SEA=30000;
+function lndSouth(c){return SOUTH&&c>=FRONT_N&&c<MAP.N;}
+/* every coast hex of the Southern Reaches the harbours reach by sea, however far: hex -> {h, d}, the nearest harbour
+   (one search from all of them at once, kept while the harbours stay the same) */
+let lndSouthMemo={k:'',v:null};
+function lndSouthTo(H){
+  if(!SOUTH||!H||!H.length)return new Map();
+  const k=REG.id+'|'+(typeof RECL!=='undefined'&&RECL?RECL.sig:'')+'|'+H.map(h=>h.c+':'+h.reach+':'+h.nm).join(',');
+  if(lndSouthMemo.k===k)return lndSouthMemo.v;
+  const lk=LAKE||lakeMap(),sea=j=>MAP.T[j]<2&&!lk[j],d=new Int32Array(MAP.N).fill(-1),from=new Int32Array(MAP.N),q=[],out=new Map();
+  H.map((h,i)=>i).sort((a,b)=>H[a].c-H[b].c).forEach(i=>{const c=H[i].c;for(let e=0;e<6;e++){const j=MAP.nbr[c*6+e];if(j>=0&&sea(j)&&d[j]<0){d[j]=1;from[j]=i;q.push(j);}}});
+  for(let p=0;p<q.length;p++){const a=q[p];for(let e=0;e<6;e++){const j=MAP.nbr[a*6+e];if(j<0)continue;
+    if(sea(j)){if(d[j]<0){d[j]=d[a]+1;from[j]=from[a];q.push(j);}continue;}
+    if(j>=FRONT_N&&MAP.T[j]>=2&&!out.has(j))out.set(j,{h:H[from[a]],d:d[a]});}}
+  lndSouthMemo={k,v:out};return out;
+}
+/* what a voyage counts as (cost, time, upkeep, a far colony's weaker attacks): the sea it sails, but never past
+   LND_RULES.max to the Southern Reaches */
+function lndSailed(c,d){return lndSouth(c)?Math.min(d,LND_RULES.max):d;}
 /* the sea lane from a harbour to a coast, for the map: down the distances from the coast */
 const LND_PATH=new Map();
 function lndPath(h,c,reach){
   const key=h+'|'+c;if(LND_PATH.has(key))return LND_PATH.get(key);
-  const D=dsSeaDist(h,Math.max(reach||LND_RULES.max,LND_RULES.max)),out=[c];let cur=-1,bd=1e9;
+  const D=dsSeaDist(h,lndSouth(c)?LND_SOUTH_SEA:Math.max(reach||LND_RULES.max,LND_RULES.max)),out=[c];let cur=-1,bd=1e9;
   for(let k=0;k<6;k++){const s=MAP.nbr[c*6+k];if(s>=0&&D[s]>=1&&D[s]<bd){bd=D[s];cur=s;}}
   if(cur<0){LND_PATH.set(key,null);return null;}
-  for(let g=0;cur>=0&&g<200;g++){out.push(cur);if(D[cur]===1)break;let nx=-1;for(let k=0;k<6;k++){const s=MAP.nbr[cur*6+k];if(s>=0&&D[s]===D[cur]-1){nx=s;break;}}cur=nx;}
+  for(let g=0;cur>=0&&g<LND_SOUTH_SEA;g++){out.push(cur);if(D[cur]===1)break;let nx=-1;for(let k=0;k<6;k++){const s=MAP.nbr[cur*6+k];if(s>=0&&D[s]===D[cur]-1){nx=s;break;}}cur=nx;}
   out.push(h);out.reverse();if(LND_PATH.size>200)LND_PATH.clear();LND_PATH.set(key,out);return out;
 }
 
@@ -119079,21 +119144,25 @@ function lndTargets(T){
   if(lndTgMemo.T===T&&lndTgMemo.k===k)return lndTgMemo.v;
   const out=new Map(),ban=claimBan(T),cand=new Map();
   for(const h of H){const D=dsSeaDist(h.c,h.reach);for(const s of D.cells||[]){const d=D[s];if(!(d>=1&&d<=h.reach))continue;
-    for(let e=0;e<6;e++){const c=MAP.nbr[s*6+e];if(c<0||MAP.T[c]<2)continue;const b=cand.get(c);if(!b||d<b.d)cand.set(c,{h,d});}}}
+    for(let e=0;e<6;e++){const c=MAP.nbr[s*6+e];if(c<0||MAP.T[c]<2||lndSouth(c))continue;const b=cand.get(c);if(!b||d<b.d)cand.set(c,{h,d});}}}
+  /* the Southern Reaches: every coast there any harbour reaches by sea, at any distance */
+  for(const [c,b] of lndSouthTo(H))cand.set(c,b);
   const touchesMe=c=>{for(let e=0;e<6;e++){const v=MAP.nbr[c*6+e];if(v>=0&&T.owner[v]===mi)return true;}return false;};
   const warNear=c=>{for(const [v] of ringCells(c,3)){const o=T.owner[v];if(o>=0&&o!==mi&&warWith(T.list[o].id).war)return true;}return false;};
   const awayOf=new Map(),warOf=new Map(),hasWar=enemies().length>0,home=claimFrontier(T),may=lndWho(T,mi).ok;
-  for(const [c,{h,d}] of cand){
+  for(const [c,{h,d:sea}] of cand){
     if(T.isCap[c]||!claimLand(c))continue;const o=T.owner[c];
+    /* d: what the voyage counts as; sea: how far it sails, kept only where that is more (the Southern Reaches) */
+    const d=lndSailed(c,sea),far=sea>d?{sea}:{},open=may||lndSouth(c);
     /* free coast: not one the nation can claim the ordinary way already, nor beside a nation it is at war with (that
        landing is a hostile one) */
-    if(o===-1){if(!may||ban[c]||touchesMe(c)||home.has(c)||hasWar&&warNear(c))continue;out.set(c,{kind:'p',h,d});continue;}
+    if(o===-1){if(!open||ban[c]||touchesMe(c)||home.has(c)||hasWar&&warNear(c))continue;out.set(c,{kind:'p',h,d,...far});continue;}
     if(o===mi)continue;const x=T.list[o];if(!x||x.hid)continue;
-    if(x.npc){if(!warOf.has(o))warOf.set(o,lndWarOn(x,now));if(warOf.get(o)&&d<=LND_RULES.hReach&&!lndBattery(T,o,c))out.set(c,{kind:'h',h,d,j:o});continue;}
-    if(may&&!awayOf.has(o))awayOf.set(o,lndAway(x.n,now));
-    if(awayOf.get(o)){if(ban[c]||touchesMe(c)||cityState(T).byCell.has(c))continue;out.set(c,{kind:'ab',h,d,j:o});continue;}
+    if(x.npc){if(!warOf.has(o))warOf.set(o,lndWarOn(x,now));if(warOf.get(o)&&sea<=LND_RULES.hReach&&!lndBattery(T,o,c))out.set(c,{kind:'h',h,d,j:o});continue;}
+    if(open){if(!awayOf.has(o))awayOf.set(o,lndAway(x.n,now));
+      if(awayOf.get(o)){if(ban[c]||touchesMe(c)||cityState(T).byCell.has(c))continue;out.set(c,{kind:'ab',h,d,j:o,...far});continue;}}
     if(!warOf.has(o))warOf.set(o,lndWarOn(x,now));
-    if(warOf.get(o)&&d<=LND_RULES.hReach&&!lndBattery(T,o,c))out.set(c,{kind:'h',h,d,j:o});
+    if(warOf.get(o)&&sea<=LND_RULES.hReach&&!lndBattery(T,o,c))out.set(c,{kind:'h',h,d,j:o});
   }
   lndTgMemo={k,T,v:out};return out;
 }
@@ -119111,7 +119180,7 @@ function lndWhyNot(T,c){
   if(!isCoastal(c))return 'Choose a hex on the coast.';
   const P=lndSeaTo(lndHarbours(S.nation),c);
   if(!P)return 'None of your Harbours reaches this coast by sea.';
-  {const w=lndWho(T,mi);if(!w.ok)return w.why;}
+  if(!lndSouth(c)){const w=lndWho(T,mi);if(!w.ok)return w.why;}
   if(claimBan(T)[c])return 'Too close to another nation’s capital.';
   return 'Land that touches your own is claimed the ordinary way, from the map.';
 }
@@ -119133,7 +119202,7 @@ function lndPlan(T,c,ty){
   for(const v of ring){if(cells.length>=want)break;cells.push(v);}
   const kind=tg.kind,cost=lndCost(tg.d,kind==='h'?'h':'p',ty),mins=Math.max(LND_RULES.minMin,tg.d*LND_RULES.minPer);
   const ms=kind==='h'?clamp(LND_RULES.hMin+tg.d*LND_RULES.minPer*60000,LND_RULES.hMin,LND_RULES.hMax):mins*60000;
-  return {ok:true,kind,h:tg.h,d:tg.d,j:tg.j,cells,cost,ms,credits:kind==='p'?cells.length:0};
+  return {ok:true,kind,h:tg.h,d:tg.d,j:tg.j,cells,cost,ms,credits:kind==='p'?cells.length:0,...(tg.sea?{sea:tg.sea}:{})};
 }
 /* the landing parties at sea, the colony slots they hold, and the land credits set aside for them */
 function lndAtSea(n){return lndList(n).filter(v=>v.st==='sea');}
@@ -119156,7 +119225,7 @@ async function lndSend(cell){
   if(!P.ok)return say(P.why);
   const why=lndBlocked(T);if(why)return say(why);
   const mi=T.byId[myId()];
-  if(P.kind!=='h'){const who=lndWho(T,mi);if(!who.ok)return say(who.why);}
+  if(P.kind!=='h'&&!lndSouth(cell)){const who=lndWho(T,mi);if(!who.ok)return say(who.why);}
   if(P.kind==='p'&&landCredits(S.nation)<P.credits)return say(`This landing claims ${P.credits} ${P.credits===1?'hex':'hexes'} and needs as many land credits; you have ${landCredits(S.nation)}.`);
   let now=Date.now();const st=stockNow(S.nation,now),miss=lacking(P.cost,st);
   if(miss.length)return say(`The landing party needs ${costText(P.cost)}. You need ${list(miss)} more.`);
@@ -119547,9 +119616,10 @@ function lndPanelHTML(T){
   const G=lndGeo(T,mi),H=lndHarbours(n),who=lndWho(T,mi),slots=lndSlots(G),act=lndActive(G),sea=lndAtSea(n);
   let h=`<section class="lnd-panel"><h3 class="h2">Landing parties</h3>`;
   if(!H.length)h+=`<p class="hint">A landing party sails from a finished Harbour in a coastal city you hold.</p>`;
-  else h+=`<p class="hint">${H.map(x=>`${esc(x.nm)}: ${x.reach} hexes by sea`).join(' · ')}${lndNavy(n)?' (with your navy)':''}. Colonies: ${act.length} of ${slots}${slots<LND_RULES.slots?` (a city in a colony opens the next, up to ${LND_RULES.slots})`:''}.</p>`;
+  else h+=`<p class="hint">${H.map(x=>`${esc(x.nm)}: ${x.reach} hexes by sea`).join(' · ')}${lndNavy(n)?' (with your navy)':''}${SOUTH?', and to the Southern Reaches however far':''}. Colonies: ${act.length} of ${slots}${slots<LND_RULES.slots?` (a city in a colony opens the next, up to ${LND_RULES.slots})`:''}.</p>`;
   if(!who.ok)h+=`<p class="hint">${who.why} Hostile landings in a war of conquest are open to every nation with a Harbour.</p>`;
   else h+=`<p class="hint">${who.isle?'Your capital stands on an island':who.boxed?'Your nation has hardly any free land left to claim':'Your nation is large'}: it may plant colonies across the sea.</p>`;
+  if(SOUTH&&H.length)h+=`<p class="hint">A voyage to the Southern Reaches costs, sails and is kept as ${LND_RULES.max} hexes of sea at most, however far it goes.</p>`;
   const cs=G?G.cols.filter(K=>!K.lost||now-K.col.t<14*DAY):[];
   if(cs.length)h+=`<ul class="lnd-list">${cs.map(K=>lndColRow(K,now)).join('')}</ul>`;
   if(S.lndRt)h+=lndRtForm(G,now);
@@ -119567,7 +119637,7 @@ function lndPanelHTML(T){
         <div class="row"><button type="button" class="btn" data-act="lnd-send" ${S.lndBusy?'disabled':''}>Launch the landing</button><button type="button" class="linkish" data-act="lnd-cancel">Choose another coast</button></div></div>`;}
     else{const tys=Object.keys(LND_TY).map(k=>`<label class="lnd-ty"><input type="radio" name="lnd-ty" data-lndty value="${k}"${k===ty?' checked':''}> <b>${esc(LND_TY[k])}</b> <span class="hint">${esc(LND_TY_D[k])}</span></label>`).join('');
       const cost=lndCost(P.d,'p',ty),x=P.kind==='ab'?T.list[P.j]:null;
-      h+=`<div class="lnd-plan"><p class="eyebrow">${x?'A landing on an abandoned coast':'A new colony'}</p><p>${esc(placePhrase(c))}, ${P.d} hexes by sea from ${esc(P.h.nm)}: ${P.cells.length===1?'one hex':P.cells.length+' hexes'} ashore${x?`, from ${esc(x.n.name)}, unplayed for ${Math.floor((now-dormLast(x.n))/DAY)} days`:''}.</p>
+      h+=`<div class="lnd-plan"><p class="eyebrow">${x?'A landing on an abandoned coast':'A new colony'}</p><p>${esc(placePhrase(c))}, ${P.sea||P.d} hexes by sea from ${esc(P.h.nm)}${P.sea?` (counted as ${P.d} in the Southern Reaches)`:''}: ${P.cells.length===1?'one hex':P.cells.length+' hexes'} ashore${x?`, from ${esc(x.n.name)}, unplayed for ${Math.floor((now-dormLast(x.n))/DAY)} days`:''}.</p>
         <fieldset class="lnd-tys"><legend>What kind of colony</legend>${tys}</fieldset>
         <label class="lnd-nm">Its name <input type="text" maxlength="30" data-lnd-nm value="${esc(S.lndNm||lndNameIdea(n,c))}"></label>
         <ul class="lnd-facts"><li>It sails for ${esc(fmtDur(P.ms))}.</li><li>Costs ${esc(costText(cost))}${P.credits?` and ${P.credits} land ${P.credits===1?'credit':'credits'}, set aside while it sails`:''}.</li><li>Keeping it costs food and goods a day, more the larger and the further away it is. The colony claims onward within ${LND_RULES.colReach} hexes of where it lands, and from any city you found there.</li></ul>
@@ -119594,7 +119664,7 @@ MAP_CLICK.push(ctx=>{
   try{mapxSheet(true);}catch(e){}
   return true;
 });
-MAP_TIP.push(ctx=>{if(S.mpMode!=='land'||ctx.kind!=='main'||ctx.cell==null||ctx.cell<0)return null;try{const tg=lndTargets(territory()).get(ctx.cell);return tg?`${tg.kind==='h'?'Hostile landing':tg.kind==='ab'?'Abandoned coast':'Free coast'} · ${tg.d} hexes by sea`:null;}catch(e){return null;}});
+MAP_TIP.push(ctx=>{if(S.mpMode!=='land'||ctx.kind!=='main'||ctx.cell==null||ctx.cell<0)return null;try{const tg=lndTargets(territory()).get(ctx.cell);return tg?`${tg.kind==='h'?'Hostile landing':tg.kind==='ab'?'Abandoned coast':'Free coast'} · ${tg.sea||tg.d} hexes by sea${tg.sea?' (counted as '+tg.d+')':''}`:null;}catch(e){return null;}});
 
 /* ── on the map: the coasts a landing reaches (in the Landing parties tool), the sea lanes, the boats and the colonies' flags ── */
 function lndMapOn(){return mapOpt('colonies',true)!==false;}
@@ -119746,7 +119816,8 @@ achDef('war','lnd-beach','s','Beachhead','Take land in a hostile landing.',1,x=>
 achDef('war','lnd-held','s','Repelled a Landing','See a hostile landing on your coast driven back into the sea.',1,x=>aT(x,'lnd:rep'));
 
 /* ── How to play ── */
-HELP_EXT.push({k:'landing',t:'Landing parties and colonies',body:n=>`<p>A nation that cannot grow over land (its capital on an island of up to ${LND_RULES.isle.toLocaleString('en-US')} hexes, or fewer than ${LND_RULES.box} free hexes left to claim) or a large one (${LND_RULES.big} hexes or more) can send a <b>landing party</b> across the sea from a finished Harbour, with the Map's <b>Landing parties</b> tool. A Harbour's boats sail ${LND_RULES.reach} hexes of open water, ${LND_RULES.ug} more for each upgrade (${LND_RULES.t2} for a Grand Port), ${LND_RULES.navy} more with a navy and a few more with sea-going research, up to ${LND_RULES.max}. They sail ${LND_RULES.minPer} minutes a hex and claim up to ${LND_RULES.beach} hexes of free coast when they land, a land credit each.</p>
+HELP_EXT.push({k:'landing',t:'Landing parties and colonies',body:n=>`<p>A nation that cannot grow over land (its capital on an island of up to ${LND_RULES.isle.toLocaleString('en-US')} hexes, or fewer than ${LND_RULES.box} free hexes left to claim) or a large one (${LND_RULES.big} hexes or more) can send a <b>landing party</b> across the sea from a finished Harbour, with the Map's <b>Landing parties</b> tool. A Harbour's boats sail ${LND_RULES.reach} hexes of open water, ${LND_RULES.ug} more for each upgrade (${LND_RULES.t2} for a Grand Port), ${LND_RULES.navy} more with a navy and a few more with sea-going research, up to ${LND_RULES.max}. They sail ${LND_RULES.minPer} minutes a hex and claim up to ${LND_RULES.beach} hexes of free coast when they land, a land credit each.</p>${SOUTH?`
+<p>The <b>Southern Reaches</b>, the new land in the far south, take a landing party from <b>every</b> nation with a Harbour, whatever its size and however far its Harbours lie: any coast there their boats reach by sea. A voyage there costs, sails and is kept as ${LND_RULES.max} hexes of sea at most.</p>`:''}
 <p>A <b>colony</b> claims onward within ${LND_RULES.colReach} hexes of where it landed, and from any city you found there. Each colony that grows a city opens the next, up to ${LND_RULES.slots}. Choose its kind when it sails: a <b>Trading Post</b> (${LND_TY_D.t}), a <b>Settlement</b> (${LND_TY_D.s}) or a <b>Garrison</b> (${LND_TY_D.g}). A colony may change its kind once a week, for materials by its size (<b>Change its type</b>, in the Landing parties tool); a new Garrison’s troops take ${Math.round(LND_RULES.re.wait/HOUR_MS)} hours to arrive before your army attacks from it. Every colony costs food and goods a day, more the larger and the further away it is; a nation out of food or goods for three days starts to lose its colonies' outer hexes, one a day. An attack from a colony is ${Math.round((1-LND_RULES.far[1][1])*100)}% weaker beyond ${LND_RULES.far[1][0]} hexes of sea, ${Math.round((1-LND_RULES.far[0][1])*100)}% beyond ${LND_RULES.far[0][0]}.</p>
 <p>A coast whose nation has not been played for ${Math.round(LND_RULES.away/DAY)} days takes a peaceful landing too. In a war of conquest a <b>hostile landing</b> sails up to ${LND_RULES.hReach} hexes for an enemy coast. The enemy is warned at once and the boats land 12 to 24 hours later, with a day to take up to ${LND_RULES.hHex} hexes; the defenders hold the beaches ${Math.round((LND_RULES.hDef-1)*100)}% the stronger, more behind beach defences, and land taken counts twice towards the 16 hexes a day. A <b>Shore Battery</b> keeps hostile landings ${LND_RULES.bat} hexes off its city's coast.</p>
 <p>Harbours also claim free shores across the water: up to 16 hexes, 20 with the Blue-Water Navy law.</p>`});

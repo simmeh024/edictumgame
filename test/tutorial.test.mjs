@@ -443,6 +443,26 @@ test('each bonus task ticks itself off from the record and pays once, on any dev
   const st2={...n.stock};n=r.reload(n);assert.deepEqual(r.save(n),[]);assert.deepEqual(n.stock,st2,'never twice, on reload');
 });
 
+test('the wonder task counts a gift to any of the region’s wonders, and a vote is no gift (owner, 4 Dec 2026)',()=>{
+  const r=rewards(),W=r.ctx.tutWndGave;
+  assert.equal(W(null),false);assert.equal(W({}),false);
+  assert.equal(W({dam:{r:1,p:{},ph:0,t:0}}),false,'an empty record');
+  assert.equal(W({gws:{r:1,t:5,v:{1:{c:'arena',t:5}}}}),false,'a vote at the wonder page is not a gift');
+  assert.equal(W({gwsx:{l:0}}),false,'nothing earned elsewhere');
+  assert.ok(W({lth:{r:1,t:9}}),'the Great Lighthouse, as before');
+  assert.ok(W({wnx:{l:2}})&&W({lthx:{l:0}}),'kept from another region, as before');
+  assert.ok(W({dam:{r:1,p:{3:{food:40}},ph:2,t:9}}),'the Great Dam');
+  assert.ok(W({dam:{r:1,p:{3:{food:40}},ph:2}}),'the Great Dam, without a time');
+  assert.ok(W({hal:{r:1,p:{0:{iron:'12'}},ph:0,t:0}}),'the Hall of Edicts');
+  assert.ok(W({damx:{l:0}})&&W({halx:{l:4}}),'the dam and the hall, kept from another region');
+  assert.ok(W({gws:{r:1,t:5,v:{1:{c:'mint',t:5}},w:{mint:{s:1,p:{0:{goods:5}},ph:0,t:7}}}}),'a voted wonder');
+  assert.ok(W({gwsx:{l:4}})&&W({gwsx:{l:0,k:{arena:3}}}),'a voted wonder, kept from another region');
+  let n=nation({loc:3});r.save(n);n=r.reload(n);
+  assert.ok(!((n.tut&&n.tut.lc)||[]).includes('bwnd'),'not before a gift');
+  n.hal={r:1,p:{2:{timber:30}},ph:1,t:Date.now()};r.save(n);
+  assert.ok(n.tut.lc.includes('bwnd'),'a gift to the Hall alone ticks the task off');
+});
+
 test('every bonus task done unlocks the Lantern charge and emblem, the Thorough and the Lamplight accent, and not one before',()=>{
   const r=rewards(),src=r.ctx.unlocks.find(u=>u.how('t-thorough'));assert.ok(src,'the bonus tasks have an unlock source of their own');
   assert.match(src.how('c-lantern'),/Bonus tasks/);assert.equal(src.how('t-founder'),null);
