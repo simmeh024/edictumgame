@@ -44,6 +44,10 @@ const server = http.createServer(async (req, res) => {
   }
   if (req.method === 'POST' && u.pathname === '/adjustments') { const a = { id: rid('adj'), action: b.action, type: b.type || 'partial', transaction_id: b.transaction_id, status: 'pending_approval', reason: b.reason, items: b.items || [], updated_at: new Date().toISOString() }; P.adj.push(a); return send(201, { data: a }); }
   if (req.method === 'GET' && u.pathname === '/adjustments') { const ids = (u.searchParams.get('transaction_id') || '').split(','); return send(200, { data: P.adj.filter(a => ids.includes(a.transaction_id)) }); }
+  /* a token that lets Paddle.js show the customer's saved cards (shop round five) */
+  if ((m = /^\/customers\/(ctm_\w+)\/auth-token$/.exec(u.pathname)) && req.method === 'POST') return send(201, { data: { customer_auth_token: 'pca_' + m[1].slice(4), expires_at: new Date(Date.now() + 1800000).toISOString() } });
+  /* a completed transaction's invoice, as a short-lived link */
+  if ((m = /^\/transactions\/(txn_\w+)\/invoice$/.exec(u.pathname)) && req.method === 'GET') { const t = P.tx.get(m[1]); return t && t.status === 'completed' ? send(200, { data: { url: 'https://sandbox-invoice.paddle.com/' + m[1] + '.pdf?sig=x' } }) : send(400, { error: { code: 'transaction_not_completed' } }); }
   if ((m = /^\/customers\/(ctm_\w+)\/portal-sessions$/.exec(u.pathname)) && req.method === 'POST')
     return send(201, { data: { id: 'cpls_1', customer_id: m[1], urls: { general: { overview: 'https://sandbox-customer-portal.paddle.com/cpl_test?action=overview&token=t' }, subscriptions: (b.subscription_ids || []).map(id => ({ id, cancel_subscription: 'https://sandbox-customer-portal.paddle.com/cpl_test?action=cancel&token=t', update_subscription_payment_method: 'https://sandbox-customer-portal.paddle.com/cpl_test?action=pay&token=t' })) } } });
   send(404, { error: { code: 'not_found' } });
@@ -538,7 +542,7 @@ test('the Winter Pack: €1.99 and its twenty pieces held, sold only from 1 Dece
 });
 
 test('the Old Republic Pack: €2.99 and all ten of its pieces held', async () => {
-  assert.equal(CATALOGUE.products.orpack.amount, 299);assert.equal(CATALOGUE.products.orpack.grants.length, 12);
+  assert.equal(CATALOGUE.products.orpack.amount, 199);assert.equal(CATALOGUE.products.orpack.grants.length, 12);
   const p = await player(), c = await call(p, { step: 'checkout', product: 'orpack' });
   await hook('transaction.completed', pay(c.txn));
   const f = (await finery(p.uid)).c;
@@ -556,7 +560,7 @@ test('the Age of Sail Pack: €2.99 and all ten of its pieces held', async () =>
 });
 
 test('the Central Bank Pack: €2.49 and all ten of its pieces held', async () => {
-  assert.equal(CATALOGUE.products.cbpack.amount, 249);assert.equal(CATALOGUE.products.cbpack.grants.length, 12);
+  assert.equal(CATALOGUE.products.cbpack.amount, 199);assert.equal(CATALOGUE.products.cbpack.grants.length, 12);
   const p = await player(), c = await call(p, { step: 'checkout', product: 'cbpack' });
   await hook('transaction.completed', pay(c.txn));
   const f = (await finery(p.uid)).c;
@@ -622,7 +626,7 @@ test('a basket: several packs in one checkout at the server’s prices, the same
   assert.ok(s.owns.orpack && s.owns.sailpack); assert.deepEqual(s.pend, {});
   assert.deepEqual((await finery(p.uid)).c.sort(), [...CATALOGUE.products.orpack.grants, ...CATALOGUE.products.sailpack.grants].sort());
   const rec = (await db.doc('shopTx/' + c.txn).get()).data();
-  assert.equal(rec.product, 'basket'); assert.deepEqual(rec.products, ['orpack', 'sailpack']); assert.equal(rec.items.length, 2); assert.equal(rec.total, 598);
+  assert.equal(rec.product, 'basket'); assert.deepEqual(rec.products, ['orpack', 'sailpack']); assert.equal(rec.items.length, 2); assert.equal(rec.total, CATALOGUE.products.orpack.amount + CATALOGUE.products.sailpack.amount);
   /* something owned cannot go in a basket again, and is named */
   await assert.rejects(call(p, { step: 'checkout', products: ['cbpack', 'sailpack'] }), e => e.code === 'owned' && /Age of Sail/.test(e.message));
   /* one product is an ordinary checkout */
@@ -692,7 +696,7 @@ test('a basket closed without paying stops being awaited; paid and not yet compl
 });
 
 test('the Tulip Mania Pack: €2.99 and all eleven of its pieces held', async () => {
-  assert.equal(CATALOGUE.products.tulippack.amount, 299);assert.equal(CATALOGUE.products.tulippack.grants.length, 13);
+  assert.equal(CATALOGUE.products.tulippack.amount, 199);assert.equal(CATALOGUE.products.tulippack.grants.length, 13);
   const p = await player(), c = await call(p, { step: 'checkout', product: 'tulippack' });
   await hook('transaction.completed', pay(c.txn));
   const f = (await finery(p.uid)).c;
@@ -701,7 +705,7 @@ test('the Tulip Mania Pack: €2.99 and all eleven of its pieces held', async ()
 });
 
 test('the Cartographer’s Pack: €3.99 and all thirteen of its pieces held', async () => {
-  assert.equal(CATALOGUE.products.cartopack.amount, 399);assert.equal(CATALOGUE.products.cartopack.grants.length, 15);
+  assert.equal(CATALOGUE.products.cartopack.amount, 199);assert.equal(CATALOGUE.products.cartopack.grants.length, 15);
   const p = await player(), c = await call(p, { step: 'checkout', product: 'cartopack' });
   await hook('transaction.completed', pay(c.txn));
   const f = (await finery(p.uid)).c;
@@ -710,7 +714,7 @@ test('the Cartographer’s Pack: €3.99 and all thirteen of its pieces held', a
 });
 
 test('Embassy Stationery: €2.49 and all eleven of its pieces held', async () => {
-  assert.equal(CATALOGUE.products.embpack.amount, 249);assert.equal(CATALOGUE.products.embpack.grants.length, 13);
+  assert.equal(CATALOGUE.products.embpack.amount, 199);assert.equal(CATALOGUE.products.embpack.grants.length, 13);
   const p = await player(), c = await call(p, { step: 'checkout', product: 'embpack' });
   await hook('transaction.completed', pay(c.txn));
   const f = (await finery(p.uid)).c;
@@ -719,7 +723,7 @@ test('Embassy Stationery: €2.49 and all eleven of its pieces held', async () =
 });
 
 test('the Mayan Pack: €3.99 and all fifteen of its pieces held, the portrait pieces on the finery list for others to see', async () => {
-  assert.equal(CATALOGUE.products.mayapack.amount, 399);assert.equal(CATALOGUE.products.mayapack.grants.length, 15);
+  assert.equal(CATALOGUE.products.mayapack.amount, 199);assert.equal(CATALOGUE.products.mayapack.grants.length, 15);
   const p = await player(), c = await call(p, { step: 'checkout', product: 'mayapack' });
   await hook('transaction.completed', pay(c.txn));
   const f = (await finery(p.uid)).c;
@@ -729,7 +733,7 @@ test('the Mayan Pack: €3.99 and all fifteen of its pieces held, the portrait p
 });
 
 test('the African Kingdoms Pack: €2.99 and all fifteen of its pieces held, the portrait pieces on the finery list for others to see', async () => {
-  assert.equal(CATALOGUE.products.afripack.amount, 299);assert.equal(CATALOGUE.products.afripack.grants.length, 15);
+  assert.equal(CATALOGUE.products.afripack.amount, 199);assert.equal(CATALOGUE.products.afripack.grants.length, 15);
   const p = await player(), c = await call(p, { step: 'checkout', product: 'afripack' });
   await hook('transaction.completed', pay(c.txn));
   const f = (await finery(p.uid)).c;
@@ -861,4 +865,61 @@ test('One Month at the Chancery for a member whose subscription renews: banked, 
   assert.equal((await shop(p.uid)).vip.until, m1 + 30 * DAY);
   /* a non-founder has nothing to use */
   await rejects(call(await player(), { step: 'fduse' }), 'fd_none');
+});
+
+test('round five: a basket of packs costs less, the checkout carries a saved-card token, purchases list with invoices, the funnel counts once a day', async () => {
+  const p = await player(), ctm = 'ctm_' + crypto.randomBytes(8).toString('hex');
+  await db.doc('shopAcct/' + p.uid).set({ ctm });
+  const mine = (who, k) => P.calls.filter(x => x.m === 'POST' && x.p === '/transactions' && x.b.custom_data.uid === who.uid && x.b.custom_data.product === k);
+  /* two packs in one basket: 15% off both lines */
+  const two = await call(p, { step: 'checkout', products: ['orpack', 'cbpack'] }), b2 = mine(p, 'basket')[0].b;
+  assert.equal(b2.discount.type, 'percentage'); assert.equal(b2.discount.amount, '15');
+  assert.deepEqual([...b2.discount.restrict_to].sort(), [PRICES.orpack, PRICES.cbpack].sort());
+  assert.match(b2.discount.description, /^Edictum basket: 15% off 2 packs$/);
+  assert.equal((await db.doc('shopCheckouts/' + two.txn).get()).get('sale'), 'b15', 'the checkout knows its discount');
+  /* saved cards: a token for the player's own Paddle customer, never anyone else's */
+  assert.equal(b2.customer_id, ctm);
+  assert.equal(two.auth, 'pca_' + ctm.slice(4));
+  assert.ok(P.calls.some(x => x.m === 'POST' && x.p === '/customers/' + ctm + '/auth-token'));
+  assert.equal((await call(p, { step: 'checkout', products: ['cbpack', 'orpack'] })).auth, 'pca_' + ctm.slice(4), 'the reused checkout too');
+  /* three: 25% off, a checkout of its own */
+  const three = await call(p, { step: 'checkout', products: ['orpack', 'cbpack', 'tulippack'] });
+  assert.notEqual(three.txn, two.txn); assert.equal(mine(p, 'basket').at(-1).b.discount.amount, '25');
+  /* a player Paddle does not know yet: no token */
+  const q = await player();
+  await db.doc('nations/' + q.uid).update({ j: JSON.stringify({ reg: 'meridian', name: 'N' + q.uid.slice(0, 6), founded: Date.now() - 8 * DAY }) });
+  assert.equal((await call(q, { step: 'checkout', product: 'orpack' })).auth, undefined);
+
+  /* Your purchases: the basket paid, and a gift to q */
+  await hook('transaction.completed', pay(two.txn, { ctm }));
+  const g = await call(p, { step: 'checkout', product: 'idpack', to: q.uid });
+  await hook('transaction.completed', pay(g.txn, { ctm }));
+  await until(async () => (await db.doc('shopTx/' + two.txn).get()).exists && (await db.doc('shopTx/' + g.txn).get()).exists);
+  const mineList = await call(p, { step: 'purchases' });
+  assert.deepEqual(mineList.list.map(x => x.txn).sort(), [two.txn, g.txn].sort(), 'what the player paid for, and nothing unpaid');
+  const bx = mineList.list.find(x => x.txn === two.txn), gx = mineList.list.find(x => x.txn === g.txn);
+  assert.deepEqual(bx.lines.map(l => l.p).sort(), ['cbpack', 'orpack']); assert.equal(bx.cur, 'EUR'); assert.equal(bx.total, 398); assert.equal(bx.gift, ''); assert.equal(bx.invoice, true);
+  assert.equal(gx.gift, 'to'); assert.equal(gx.who, 'N' + q.uid.slice(0, 6)); assert.equal(gx.invoice, true);
+  await rejects(call(p, { step: 'purchases' }), 'RESOURCE_EXHAUSTED');
+  const theirs = await call(q, { step: 'purchases' }), got = theirs.list.find(x => x.txn === g.txn);
+  assert.equal(got.gift, 'from'); assert.equal(got.who, 'N' + p.uid.slice(0, 6));
+  assert.ok(!('cur' in got) && !('total' in got), 'a gift received shows no price'); assert.equal(got.invoice, false);
+  /* the invoice: its payer's alone */
+  assert.match((await call(p, { step: 'invoice', txn: two.txn })).url, /^https:\/\/sandbox-invoice\.paddle\.com\//);
+  await rejects(call(q, { step: 'invoice', txn: g.txn }), 'not_yours');
+  await rejects(call(q, { step: 'invoice', txn: g.txn }), 'RESOURCE_EXHAUSTED');
+  await new Promise(r => setTimeout(r, 2100));
+  await rejects(call(q, { step: 'invoice', txn: three.txn }), 'not_yours');
+  await assert.rejects(call(q, { step: 'invoice', txn: 'nope' }), e => e.status === 'INVALID_ARGUMENT');
+
+  /* the funnel: once a day for each player and step */
+  const day = new Date().toISOString().slice(0, 10), fref = db.doc('shopFunnel/' + day), was = (await fref.get()).data() || {};
+  for (const s of [{ what: 'view' }, { what: 'view' }, { what: 'drawer', p: 'orpack' }, { what: 'drawer', p: 'orpack' }, { what: 'drawer', p: 'cbpack' }, { what: 'spot', p: 'orpack' }])
+    assert.deepEqual(await call(p, { step: 'seen', ...s }), { ok: true });
+  const now = (await fref.get()).data();
+  assert.equal((now.view || 0) - (was.view || 0), 1); assert.equal((now.drawer || 0) - (was.drawer || 0), 2); assert.equal((now.spot || 0) - (was.spot || 0), 1);
+  assert.equal((now.drawerP?.orpack || 0) - (was.drawerP?.orpack || 0), 1); assert.equal((now.spotP?.orpack || 0) - (was.spotP?.orpack || 0), 1);
+  assert.deepEqual((await db.doc('shopSeen/' + p.uid).get()).get('k'), ['view', 'drawer.orpack', 'drawer.cbpack', 'spot.orpack']);
+  for (const bad of [{ what: 'buy' }, { what: 'drawer' }, { what: 'drawer', p: 'gold-bars' }, { what: 'view', p: 'orpack' }])
+    await assert.rejects(call(p, { step: 'seen', ...bad }), e => e.status === 'INVALID_ARGUMENT', JSON.stringify(bad));
 });

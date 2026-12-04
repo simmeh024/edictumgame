@@ -9,8 +9,9 @@
    public function needs its invoker set on Cloud Run, which the deploy's service account may not do):
      status                → {on, env, token, now, until, catalogue}: whether the shop is set up, Paddle's environment
                              and client-side token for its checkout, the server's clock and the Founder's cutoff
-     checkout {product}    → {txn, env, token}: a Paddle transaction for that product, at the price this server keeps
-                             (authConfig/paddle prices), bound to the caller; the page opens it in Paddle's checkout.
+     checkout {product}    → {txn, env, token, auth?}: a Paddle transaction for that product, at the price this server keeps
+                             (authConfig/paddle prices), bound to the caller; the page opens it in Paddle's checkout
+                             (auth: a token for the buyer's Paddle customer, so a card saved before shows; authToken).
                              Only a Registered Nation (a linked sign-in) may buy, so purchases can follow the account
                              to any device. An open checkout for the same product is reused, so two tabs pay one bill.
      checkout {products}   → {txn, env, token, products}: a basket, several one-off products for the caller's own nation in
@@ -27,6 +28,12 @@
      fgift {p}             the founders' thank-you gift: a holder of the Founder's Package chooses one pack, once, free,
                              before the offer ends (the catalogue's founderGift; shop-core.js, FOUNDER_GIFT)
      closing               cancels the caller's subscriptions before the account is deleted
+     seen {what, p?}       the shop's funnel (shop idea 22): the player opened the Shop (view), a product's drawer (drawer,
+                             p) or a pack from another nation's page (spot, p); counted once a day each, no answer needed
+     purchases             → {list}: the caller's purchases, newest first: what they paid for themselves, gifts they gave and
+                             gifts they were given, each with its products, amount, and any refund or chargeback (Settings)
+     invoice {txn}         → {url}: Paddle's PDF invoice for a purchase the caller paid for (the link lasts about an hour;
+                             never stored). A gift's invoice is its payer's, so its receiver gets none.
 
    Storage (only this code writes it; see firestore.rules):
      authConfig/paddle      {env, apiKey, webhookSecret, clientToken, prices: {founder, idpack, vip}}
@@ -52,7 +59,11 @@
      shopAdj/{adj}          a refund or chargeback: {txn, sub, action, type, status, occ}
      shopAcct/{uid}         {ctm}: the player's Paddle customer; shopCustomers/{ctm} {uids}: the reverse
      shopEvents/{evt}       notifications already handled (Firestore deletes them after 90 days: TTL on exp)
-     shopLimits/{uid}       {n, at, r}: pacing of checkouts and refreshes
+     shopLimits/{uid}       {n, at, r, s, l, i}: pacing of checkouts, refreshes, changes, purchase lists and invoices
+     shopSeen/{uid}         {d: day (UTC), k: [what it saw that day]}: the shop's funnel counts each player once a day per
+                            step (step seen); overwritten the next day, deleted with the account
+     shopFunnel/{day}       {d, view, drawer, spot, drawerP: {product: n}, spotP: {product: n}}: how many players that day
+                            opened the Shop, a product's drawer, or a pack from another nation's page (admin Shop statistics)
      shopComp/{uid}         {at, until, by, why}: a Club membership an admin granted for free (functions/admin.js, setComp)
      shopPrize/{uid}        {m: {key: when}}: months of the Club won in the game (grantPrizeMonth; key 'fc-2026-12')
      shopFGift/{uid}        {p, at, reg, fno}: the pack a founder chose as the thank-you gift (step fgift), counted in the
@@ -70,7 +81,7 @@ import { refuse, eligibility, identity, DAY } from './eligibility.js';
 import { nationText } from './nationtext.js';
 import { joinPath, joinPage } from './join.js';
 import { MAIL_IN_PATH, mailInHook } from './mail-in.js';
-import { CATALOGUE, PRODUCTS, CLUB, GIFTABLE, GRANTABLE, REQUIRED, FOUNDER_CUTOFF, FOUNDER_DAYS, RENEWING, FOUNDER_GIFT, CLUB_IDS, SEALS, BASKET, BASKET_MAX, BASKETABLE, clubReleased, sealHeld, sealBest, SEAL_V, saleKey, saleDiscount, verifySignature, txFacts, txUnits, subFacts, adjFacts, entitlement, pickPeriod } from './shop-core.js';
+import { CATALOGUE, PRODUCTS, CLUB, GIFTABLE, GRANTABLE, REQUIRED, FOUNDER_CUTOFF, FOUNDER_DAYS, RENEWING, FOUNDER_GIFT, CLUB_IDS, SEALS, BASKET, BASKET_MAX, BASKETABLE, clubReleased, sealHeld, sealBest, SEAL_V, saleKey, saleDiscount, checkoutDiscount, verifySignature, txFacts, txUnits, subFacts, adjFacts, refundState, entitlement, pickPeriod } from './shop-core.js';
 /* the version of what each product grants (the catalogue's grantsV): an account settled under an older one is settled again */
 const P0until = p => { const u = CATALOGUE.products[p] && CATALOGUE.products[p].until; const t = u ? Date.parse(u) : NaN; return isFinite(t) ? t : 0; };
 /* a product sold from a day on (the catalogue's from, as the Winter Pack from 1 December): no checkout opens before it */
@@ -335,7 +346,7 @@ async function pace(uid, field, gap, max) {
   const db = getFirestore(), ref = db.doc('shopLimits/' + uid), now = Date.now();
   await db.runTransaction(async tx => {
     const s = await tx.get(ref), d = s.exists ? s.data() : {};
-    if (field === 'r' || field === 's') {
+    if (field === 'r' || field === 's' || field === 'l' || field === 'i') {
       if (now - (d[field] || 0) < gap) throw new HttpsError('resource-exhausted', field === 's' ? 'Changed a moment ago. Try again in a few seconds.' : 'Checked a moment ago. Try again in a few seconds.');
       tx.set(ref, { [field]: now }, { merge: true });
     } else {
@@ -361,6 +372,18 @@ async function giftCheck(uid, to, product, now) {
   if (!founded || now - founded < 7 * DAY) refuse('gift_new', 'Gifts go to nations founded at least a week ago.');
   if (CATALOGUE.products[product].kind === 'once' && ((shop.get('owns') || {})[product] || includedIn(product, shop.get('owns') || {}))) refuse('gift_owned', 'That nation already owns it.');
   if (CATALOGUE.products[product].kind === 'giftmonth' && liveSub(shop.get('vip'))) refuse('gift_member', 'That nation already pays for The Chancery Club, so a gifted month would add nothing yet.');
+}
+
+/* saved payment methods (Paddle's "save my details for next time", on since 4 Dec 2026): a returning buyer's checkout opens
+   with a token for their Paddle customer, so a card they saved shows ready to use. Paddle wants the transaction to be that
+   customer's; any trouble getting one leaves the checkout as it always was. Tokens are short-lived and never stored. */
+async function authToken(cfg, ctm, t) {
+  if (!isId(ctm, 'ctm') || !t || t.customer_id !== ctm) return '';
+  try {
+    const r = await api(cfg, 'POST', '/customers/' + ctm + '/auth-token');
+    const v = r && r.customer_auth_token;
+    return typeof v === 'string' && v.length < 2000 && /^[\w.\-]+$/.test(v) ? v : '';
+  } catch (e) { console.error('paddle auth token', e.message); return ''; }
 }
 
 async function checkout(cfg, who, d) {
@@ -392,7 +415,8 @@ async function checkout(cfg, who, d) {
     const t = await asked(() => api(cfg, 'GET', '/transactions/' + mine.id));
     if (t && (t.status === 'draft' || t.status === 'ready')) {
       if (!to) await db.doc('shop/' + uid).set({ pend: { [product]: now } }, { merge: true });
-      return { txn: mine.id, env: cfg.env, token: cfg.token, gift: !!to };
+      const auth = await authToken(cfg, acct.get('ctm'), t);
+      return { txn: mine.id, env: cfg.env, token: cfg.token, gift: !!to, ...(auth ? { auth } : {}) };
     }
     if (t && t.status === 'completed') { const owner = await ingestTx(cfg, t); if (owner) await settle(cfg, owner); return { done: true, gift: !!to }; }
   }
@@ -406,7 +430,8 @@ async function checkout(cfg, who, d) {
   await db.doc('shopCheckouts/' + t.id).set({ uid, product, at: now, env: cfg.env, price, ...(to ? { to } : {}), ...(disc ? { sale: sk } : {}) });
   /* "a checkout was opened" is for the buyer's own purchases; a gift shows as sent once paid */
   if (!to) await db.doc('shop/' + uid).set({ pend: { [product]: now } }, { merge: true });
-  return { txn: t.id, env: cfg.env, token: cfg.token, gift: !!to };
+  const auth = await authToken(cfg, acct.get('ctm'), t);
+  return { txn: t.id, env: cfg.env, token: cfg.token, gift: !!to, ...(auth ? { auth } : {}) };
 }
 
 /* a basket: several one-off products for the caller's own nation, paid together in one checkout. Each is checked as it
@@ -437,28 +462,31 @@ async function basket(cfg, who, d) {
     if (owns[p]) refuse('owned', `You already own the ${name(p)}. Take it out of your basket.`);
     if (includedIn(p, owns)) refuse('owned', `Your Founder’s Package already includes the ${name(p)}. Take it out of your basket.`);
   }
+  /* one discount: the sale's or the basket's, whichever takes more off (shop-core.js, checkoutDiscount) */
+  const prices = products.map(p => [].concat(cfg.prices[p])[0]), { discount: disc, key: sk } = checkoutDiscount(products, prices, now);
   /* "a checkout was opened", for each product in it */
-  const pend = Object.fromEntries(products.map(p => [p, now])), key = products.join(','), sk = saleKey(products, now);
+  const pend = Object.fromEntries(products.map(p => [p, now])), key = products.join(',');
   /* the same basket again, while Paddle still holds its checkout open */
   const mine = open.docs.filter(s => s.get('product') === BASKET && [].concat(s.get('products') || []).join(',') === key && s.get('env') === cfg.env && (s.get('sale') || '') === sk && now - s.get('at') < 20 * 3600000).sort((a, b) => b.get('at') - a.get('at'))[0];
   if (mine) {
     const t = await asked(() => api(cfg, 'GET', '/transactions/' + mine.id));
     if (t && (t.status === 'draft' || t.status === 'ready')) {
       await db.doc('shop/' + uid).set({ pend }, { merge: true });
-      return { txn: mine.id, env: cfg.env, token: cfg.token, products };
+      const auth = await authToken(cfg, acct.get('ctm'), t);
+      return { txn: mine.id, env: cfg.env, token: cfg.token, products, ...(auth ? { auth } : {}) };
     }
     if (t && t.status === 'completed') { const owner = await ingestTx(cfg, t); if (owner) await settle(cfg, owner); return { done: true, products }; }
   }
   await pace(uid, 'n', 0, 12);
-  const prices = products.map(p => [].concat(cfg.prices[p])[0]);
   const body = { items: prices.map(price_id => ({ price_id, quantity: 1 })), custom_data: { uid, product: BASKET, products }, collection_mode: 'automatic' };
-  const disc = saleDiscount(products, prices, now);if (disc) body.discount = disc;
+  if (disc) body.discount = disc;
   if (isId(acct.get('ctm'), 'ctm')) body.customer_id = acct.get('ctm');
   const t = await asked(() => api(cfg, 'POST', '/transactions', body));
   if (!t || !isId(t.id, 'txn')) refuse('shop_unavailable', 'The payment service did not answer. Nothing was charged. Try again in a minute.');
   await db.doc('shopCheckouts/' + t.id).set({ uid, product: BASKET, products, prices, at: now, env: cfg.env, ...(disc ? { sale: sk } : {}) });
   await db.doc('shop/' + uid).set({ pend }, { merge: true });
-  return { txn: t.id, env: cfg.env, token: cfg.token, products };
+  const auth = await authToken(cfg, acct.get('ctm'), t);
+  return { txn: t.id, env: cfg.env, token: cfg.token, products, ...(auth ? { auth } : {}) };
 }
 
 async function refresh(cfg, uid) {
@@ -592,11 +620,71 @@ async function closing(cfg, uid) {
   return { ok: true };
 }
 /* with the account (functions/accounts.js, close) */
+/* ───────── the shop's funnel (shop idea 22): who looked, once a day each ───────── */
+export const SEEN = ['view', 'drawer', 'spot'];
+const SEEN_MAX = 40;
+async function seen(uid, d) {
+  const what = SEEN.includes(d.what) ? d.what : '', p = typeof d.p === 'string' ? d.p : '';
+  if (!what || (what === 'view' ? p : !PRODUCTS.includes(p))) throw new HttpsError('invalid-argument', 'Unknown step.');
+  const db = getFirestore(), day = new Date().toISOString().slice(0, 10), key = what + (p ? '.' + p : '');
+  const me = db.doc('shopSeen/' + uid), agg = db.doc('shopFunnel/' + day);
+  await db.runTransaction(async tx => {
+    const s = await tx.get(me), had = s.exists && s.get('d') === day && Array.isArray(s.get('k')) ? s.get('k') : [];
+    if (had.includes(key) || had.length >= SEEN_MAX) return;
+    tx.set(me, { d: day, k: [...had, key] });
+    tx.set(agg, { d: day, [what]: FieldValue.increment(1), ...(p ? { [what + 'P']: { [p]: FieldValue.increment(1) } } : {}) }, { merge: true });
+  });
+  return { ok: true };
+}
+
+/* ───────── the player's purchases (Settings › Account, shop idea 20) ───────── */
+const LIST_MAX = 60;
+async function purchases(cfg, uid) {
+  const db = getFirestore();
+  await pace(uid, 'l', 5000);
+  const [mine, paid] = await Promise.all([db.collection('shopTx').where('uid', '==', uid).get(), db.collection('shopTx').where('payer', '==', uid).get()]);
+  const all = new Map();
+  for (const s of [...mine.docs, ...paid.docs]) if (s.get('status') === 'completed' && (s.get('env') || cfg.env) === cfg.env) all.set(s.id, s);
+  const ids = [...all.keys()], adjs = [];
+  for (let i = 0; i < ids.length; i += 30) adjs.push(...(await db.collection('shopAdj').where('txn', 'in', ids.slice(i, i + 30)).get()).docs.map(s => s.data()));
+  /* the other nation of a gift, by its name as it is now */
+  const side = s => s.get('gift') ? (s.get('payer') === uid ? s.get('uid') : s.get('payer')) : '';
+  const others = [...new Set([...all.values()].map(side).filter(u => typeof u === 'string' && u && u !== uid))].slice(0, 60);
+  const names = others.length ? Object.fromEntries((await db.getAll(...others.map(u => db.doc('nations/' + u)))).map(s => [s.id, String(s.get('name') || '').slice(0, 60)])) : {};
+  const list = [...all.values()].map(s => {
+    const d = s.data(), gift = !!d.gift, gave = gift && d.payer === uid && d.uid !== uid, got = gift && d.uid === uid && d.payer !== uid;
+    const lines = txUnits(d).filter(u => PRODUCTS.includes(u.p)).map(u => ({ p: u.p, r: refundState(s.id, adjs, u) }));
+    const cb = adjs.some(a => a.txn === s.id && a.action === 'chargeback' && a.status !== 'rejected');
+    return { txn: s.id, at: Number(d.paid) || Number(d.created) || 0, lines, sub: typeof d.sub === 'string' && !!d.sub, cb,
+      ...(got ? {} : { cur: String(d.cur || '').slice(0, 3), total: Number(d.total) || 0 }),
+      gift: gave ? 'to' : got ? 'from' : '', who: names[side(s)] || '', invoice: !got };
+  }).filter(x => x.lines.length).sort((a, b) => b.at - a.at).slice(0, LIST_MAX);
+  return { list, more: all.size > LIST_MAX };
+}
+async function invoice(cfg, uid, d) {
+  const txn = d.txn;
+  if (!isId(txn, 'txn')) throw new HttpsError('invalid-argument', 'Unknown purchase.');
+  await pace(uid, 'i', 2000);
+  const s = await getFirestore().doc('shopTx/' + txn).get();
+  /* the invoice carries the payer's billing details: theirs alone */
+  const payer = s.exists ? s.get('payer') || s.get('uid') : '';
+  if (!s.exists || payer !== uid || s.get('status') !== 'completed' || (s.get('env') || cfg.env) !== cfg.env) refuse('not_yours', 'That is not a purchase you paid for.');
+  let r;
+  try { r = await api(cfg, 'GET', '/transactions/' + txn + '/invoice'); } catch (e) {
+    if (!e.paddle) throw e;
+    console.error('paddle invoice', e.message);
+    refuse('no_invoice', 'Paddle could not give the invoice just now. Try again in a minute.');
+  }
+  const url = r && typeof r.url === 'string' && /^https:\/\//.test(r.url) ? r.url : '';
+  if (!url) refuse('no_invoice', 'Paddle has no invoice for that purchase yet. Try again later.');
+  return { url };
+}
+
 export async function forgetShop(uid) {
   const db = getFirestore();
   if ((await db.collection('shopSubs').where('uid', '==', uid).get()).docs.some(s => s.get('status') !== 'canceled' && !s.get('closed')))
     { const cfg = await settings(false); if (cfg.on) await closing(cfg, uid); }
-  await Promise.all(['shop/', 'finery/', 'presets/', 'shopComp/', 'shopPrize/', 'shopFGift/', 'shopGrant/'].map(c => db.doc(c + uid).delete()));
+  await Promise.all(['shop/', 'finery/', 'presets/', 'shopComp/', 'shopPrize/', 'shopFGift/', 'shopGrant/', 'shopSeen/'].map(c => db.doc(c + uid).delete()));
   await db.recursiveDelete(db.doc('chron/' + uid));
 }
 
@@ -773,6 +861,7 @@ export async function shopStep(uid, d) {
   }
   const cfg = await settings(d.step !== 'closing');
   if (!cfg.on) return { ok: true };
+  if (d.step === 'seen') return seen(uid, d);
   const who = await identity(uid);
   if (d.step === 'checkout') return Array.isArray(d.products) ? basket(cfg, who, d) : checkout(cfg, who, d);
   if (d.step === 'refresh') return refresh(cfg, uid);
@@ -784,6 +873,8 @@ export async function shopStep(uid, d) {
   if (d.step === 'fgift') return founderGift(cfg, uid, d);
   if (d.step === 'fduse') return founderUse(cfg, uid);
   if (d.step === 'closing') return closing(cfg, uid);
+  if (d.step === 'purchases') return purchases(cfg, uid);
+  if (d.step === 'invoice') return invoice(cfg, uid, d);
   throw new HttpsError('invalid-argument', 'Unknown shop step.');
 }
 

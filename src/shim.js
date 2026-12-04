@@ -853,8 +853,11 @@
            smallest unit) with the currency named, "MX$209.39"; Paddle's own text if that fails */
         var named = function (amount) {
           try {
-            var f = new Intl.NumberFormat('en-IE', { style: 'currency', currency: cur }), n = Number(amount);
-            return isFinite(n) && amount !== '' && amount != null ? f.format(n / Math.pow(10, f.resolvedOptions().maximumFractionDigits)) : '';
+            var f = new Intl.NumberFormat('en-IE', { style: 'currency', currency: cur }), n = Number(amount), d = Math.pow(10, f.resolvedOptions().maximumFractionDigits);
+            if (!isFinite(n) || amount === '' || amount == null) return '';
+            /* a whole amount without its cents, as the rounded local prices are (MX$39, not MX$39.00) */
+            if (n % d === 0 && n >= 10 * d) f = new Intl.NumberFormat('en-IE', { style: 'currency', currency: cur, minimumFractionDigits: 0, maximumFractionDigits: 0 });
+            return f.format(n / d);
           } catch (e) { return ''; }
         };
         lines.forEach(function (l) { if (l && l.price && l.formattedTotals) { prices[l.price.id] = named(l.totals && l.totals.total) || l.formattedTotals.total; if (l.totals) amounts[l.price.id] = l.totals.total; } });
@@ -865,11 +868,13 @@
       if (!isObj(o) || typeof o.txn !== 'string' || !/^txn_[a-z0-9]{8,64}$/.test(o.txn)) return Promise.reject(mapError({ code: 'invalid-argument' }));
       PADDLE.on = function (e) { if (typeof o.onEvent === 'function') try { o.onEvent({ name: str(e && e.name, 60), txn: str(e && e.data && e.data.transaction_id, 80) }); } catch (x) {} };
       if (o.env === 'fake') {
-        window.__edictumCheckout = { txn: o.txn, event: function (name) { PADDLE.on({ name: name, data: { transaction_id: o.txn } }); } };
+        window.__edictumCheckout = { txn: o.txn, auth: typeof o.auth === 'string' ? o.auth : '', event: function (name) { PADDLE.on({ name: name, data: { transaction_id: o.txn } }); } };
         return Promise.resolve({ opened: true });
       }
       return paddleReady(o).then(function (P) {
-        P.Checkout.open({ transactionId: o.txn, settings: { displayMode: 'overlay', variant: 'one-page', theme: o.theme === 'dark' ? 'dark' : 'light', showAddDiscounts: false } });
+        /* auth: the server's token for the buyer's Paddle customer, so a card they saved shows (one-page checkout only) */
+        var auth = typeof o.auth === 'string' && o.auth.length < 2000 && /^[\w.\-]+$/.test(o.auth) ? o.auth : '';
+        P.Checkout.open(Object.assign({ transactionId: o.txn, settings: { displayMode: 'overlay', variant: 'one-page', theme: o.theme === 'dark' ? 'dark' : 'light', showAddDiscounts: false } }, auth ? { customerAuthToken: auth } : {}));
         return { opened: true };
       });
     },

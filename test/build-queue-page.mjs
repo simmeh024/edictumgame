@@ -226,15 +226,25 @@ try {
   check('and the bell is told once, naming them', note && note.k === 'x' && note.n === lostW.length && /in Brightwater/.test((note.x || []).join()), JSON.stringify(note));
   let bell = await page.evaluate(() => window.__game.NEWS.bell(Date.now()).ev.filter(x => x.k === 'bq').map(x => x.txt));
   check('the bell reads it', bell.some(t => /could not go ahead/.test(t) && /All the materials came back/.test(t)), JSON.stringify(bell));
-  /* a city on land the nation does not hold (occupied, lost): its waiting work cannot go ahead either */
+  /* a city on land the nation does not hold (occupied, lost): its waiting work cannot go ahead either, once the city has
+     been out of hand for two minutes (a captured capital read as its old nation's for a moment after loading lost its
+     queue so, 4 December 2026) */
   const foreign = await page.evaluate(() => { const G = window.__game, { T } = G.NB.myCityStates(), mi = T.byId[G.myId()]; for (let c = 0; c < T.owner.length; c++) if (T.owner[c] !== mi && T.owner[c] >= 0) return c; return -1; });
   st = await stock();
   await edit(new Function('n', 'now', `n.cities.push({ id: 'cz', c: ${foreign}, nm: 'Lostport', t: now - 9 * 864e5, b: [{ k: 'farm', s: now - 3600e3, d: now + 3600e3, p: { timber: 1 } }, { k: 'market', s: now + 3600e3, d: now + 4 * 3600e3, p: { timber: 7, goods: 3 }, q: 1 }] });`));
   await sleep(300);
+  await edit(() => {});
   st2 = await stock();
   note = await page.evaluate(() => (window.__game.S.nation.bqn || [])[0]);
-  check('a work in a city out of the nation’s hands comes out at once, refunded', foreign >= 0 && !(await waiting()).includes('cz:market') && Math.abs(st2.timber - st.timber - 7) < 0.6 && /Lostport/.test((note && note.x || []).join()), JSON.stringify({ foreign, note, st, st2 }));
+  check('a work in a city out of the nation’s hands stays a moment: the map may not know yet', foreign >= 0 && (await waiting()).includes('cz:market') && !/Lostport/.test((note && note.x || []).join()) && await page.evaluate(() => window.EDICTUM_PROBE.BQ().BQ_OUT.has('cz')), JSON.stringify({ foreign, note, st, st2 }));
+  await page.evaluate(() => { window.__dt += window.EDICTUM_PROBE.BQ().BQ_OUT_MS + 1000; });
+  st = await stock();
+  await until(() => page.evaluate(() => !window.EDICTUM_PROBE.BQ().bqWaiting(window.__game.S.nation, Date.now()).some(w => w.id === 'cz:market')), 25000);
+  st2 = await stock();
+  note = await page.evaluate(() => (window.__game.S.nation.bqn || [])[0]);
+  check('two minutes on, the tick takes it out, refunded', !(await waiting()).includes('cz:market') && Math.abs(st2.timber - st.timber - 7) < 0.6 && /Lostport/.test((note && note.x || []).join()), JSON.stringify({ note, st, st2 }));
   await edit(n => { n.cities = n.cities.filter(c => c.id !== 'cz'); });
+  check('and the city is forgotten once gone', await page.evaluate(() => !window.EDICTUM_PROBE.BQ().BQ_OUT.has('cz')));
 
   /* away for two days: every waiting work finishes without the page doing anything at its start */
   const n0 = await page.evaluate(() => JSON.parse(JSON.stringify(window.__game.S.nation.bqs || {})));
