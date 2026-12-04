@@ -64,6 +64,35 @@ export function saleDiscount(products, prices, now) {
   const what = SALE.products.length === 1 ? (CAT.products[SALE.products[0]] || {}).name || SALE.products[0] : SALE.products.length ? SALE.products.map(p => (CAT.products[p] || {}).name || p).join(', ') : 'every pack';
   return { description: `Edictum sale: ${SALE.pct}% off ${what} until ${new Date(SALE.until - 1000).toISOString().slice(0, 10)}`, type: 'percentage', amount: String(SALE.pct), restrict_to: on };
 }
+/* The basket discount (the catalogue's bundle; the owner, 2026-12-04): a basket of two packs pays 15% less for them, three
+   or more 25% (tiers [[least packs, pct], …]). Its packs are the one-off products but those in except (the Founder's
+   Package, whose price is its own), counted and discounted alike. Paddle takes one discount per transaction, so a basket
+   with a pack on sale gets whichever of the two takes more off at the catalogue's prices; the Shop shows the same. */
+const BUNDLE_RAW = CAT.bundle || null;
+export const BUNDLE = BUNDLE_RAW && Array.isArray(BUNDLE_RAW.tiers)
+  ? { tiers: BUNDLE_RAW.tiers.filter(t => Array.isArray(t) && Number.isInteger(t[0]) && t[0] >= 2 && t[1] > 0 && t[1] < 100).map(([n, pct]) => [n, pct]).sort((a, b) => a[0] - b[0]),
+    except: [].concat(BUNDLE_RAW.except || []) } : null;
+/* the packs of a basket that count towards the basket discount, in its order */
+export const bundleLines = products => BUNDLE ? products.filter(p => CAT.products[p] && CAT.products[p].kind === 'once' && !CAT.products[p].giftOnly && !BUNDLE.except.includes(p)) : [];
+/* the basket discount's percentage for these products (0 for none) */
+export function bundleOff(products) {
+  const n = bundleLines(products).length;
+  let pct = 0;
+  for (const [m, v] of BUNDLE ? BUNDLE.tiers : []) if (n >= m) pct = v;
+  return pct;
+}
+/* the one discount for a checkout of these products at these prices (in the same order), and its key: the sale's
+   ('50@<until>') or the basket's ('b15'), '' for none. An open checkout is reused only under the same key. */
+export function checkoutDiscount(products, prices, now) {
+  const sale = saleDiscount(products, prices, now), bp = bundleOff(products), list = p => Number(CAT.products[p]?.amount) || 0;
+  const saleSave = sale ? products.reduce((s, p) => s + list(p) * saleOff(p, now), 0) : 0;
+  const lines = bundleLines(products), bundleSave = bp ? lines.reduce((s, p) => s + list(p) * bp, 0) : 0;
+  if (bp && bundleSave > saleSave) {
+    const on = products.map((p, i) => lines.includes(p) && prices[i] ? prices[i] : '').filter(Boolean);
+    return { discount: { description: `Edictum basket: ${bp}% off ${lines.length} packs`, type: 'percentage', amount: String(bp), restrict_to: on }, key: 'b' + bp };
+  }
+  return sale ? { discount: sale, key: saleKey(products, now) } : { discount: null, key: '' };
+}
 /* The founders' thank-you gift (November 2026): every holder of the Founder's Package may choose one of these packs once,
    free, until `until` (the server's clock). The choice is kept in shopFGift/{uid} and owned while the package is. */
 export const FOUNDER_GIFT = (() => {

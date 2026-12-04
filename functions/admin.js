@@ -19,7 +19,7 @@ import { bdDrop } from './borders.js';
 import { jvDrop } from './ventures.js';
 import { rdForget } from './riddles.js';
 import { fcForget } from './flagcomp.js';
-import { shopSummary, founderGiftSummary, grantSummary, parseEcb, ECB_URL } from './shop-stats.js';
+import { shopSummary, founderGiftSummary, grantSummary, funnelSummary, parseEcb, ECB_URL } from './shop-stats.js';
 import { gatherMore, moreSummary, buyerTiming } from './stats-more.js';
 import { supportAdmin } from './support.js';
 import { supportMail, supportBlock, mailInAdmin, mailAttachments } from './mail-in.js';
@@ -406,14 +406,16 @@ async function balance(db, data) {
 /* The Shop statistics page (functions/shop-stats.js): the shop's billing records are few, so they are read whole
    each time; the latest sales name their nations. */
 async function shopStats(db) {
-  const [cfg, tx, sub, adj, ck, fg, fw, fx, gr] = await Promise.all([db.doc('authConfig/paddle').get(), db.collection('shopTx').get(), db.collection('shopSubs').get(),
+  const [cfg, tx, sub, adj, ck, fg, fw, fx, gr, fn] = await Promise.all([db.doc('authConfig/paddle').get(), db.collection('shopTx').get(), db.collection('shopSubs').get(),
     db.collection('shopAdj').get(), db.collection('shopCheckouts').get(), db.collection('shopFGift').get(), db.collection('founders').select().get(), euroRates(db),
-    db.collection('shopGrant').get()]);
+    db.collection('shopGrant').get(), db.collection('shopFunnel').where('d', '>=', new Date(Date.now() - 31 * 86400000).toISOString().slice(0, 10)).get()]);
   const all = q => q.docs.map(d => ({ id: d.id, ...d.data() }));
   const env = cfg.exists ? (cfg.get('env') === 'live' ? 'live' : cfg.get('env') || 'sandbox') : '';
   const out = shopSummary({ txs: all(tx), subs: all(sub), adjs: all(adj), cks: all(ck) }, Date.now(), env);
   /* the founders' thank-you gift: which pack each founder chose */
   out.fgift = founderGiftSummary(fg.docs.map(d => ({ uid: d.id, ...d.data() })), fw.docs.map(d => d.id), Date.now());
+  /* the funnel: Shop, drawer, checkout, paid (shop idea 22) */
+  out.funnel = funnelSummary({ days: fn.docs.map(d => d.data()), cks: all(ck), txs: all(tx) }, Date.now(), env);
   /* the packs admins gave for free */
   out.given = grantSummary(gr.docs.map(d => ({ uid: d.id, p: d.get('p') })));
   const uids = [...new Set([...out.recent.flatMap(r => [r.uid, r.payer]), ...out.fgift.recent.map(r => r.uid), ...out.given.recent.map(r => r.uid)].filter(Boolean))];

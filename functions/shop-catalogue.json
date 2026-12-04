@@ -2,6 +2,7 @@
   "v": 1,
   "currency": "EUR",
   "sale": { "pct": 50, "from": "2026-12-03T00:00:00Z", "until": "2026-12-10T00:00:00Z", "kinds": ["once"], "products": ["sparpack"], "name": "The Spartan Pack, half price for its first week" },
+  "bundle": { "tiers": [[2, 15], [3, 25]], "except": ["founder"], "name": "Basket discount" },
   "founderGift": {
     "until": "2026-12-01T00:00:00Z",
     "packs": [
@@ -14,6 +15,7 @@
     "founder": {
       "name": "Founder’s Package",
       "kind": "once",
+      "added": "2026-11-02",
       "amount": 999,
       "until": "2027-02-02T00:00:00Z",
       "graceMinutes": 120,
@@ -54,6 +56,7 @@
     "idpack": {
       "name": "Nation Identity Card Pack",
       "kind": "once",
+      "added": "2026-11-02",
       "amount": 299,
       "grants": [
         "cd-ledger",
@@ -74,6 +77,7 @@
     "vip": {
       "name": "The Chancery Club",
       "kind": "monthly",
+      "added": "2026-11-02",
       "club": true,
       "amount": 499,
       "edicts": 10,
@@ -146,6 +150,7 @@
     "vipyear": {
       "name": "The Chancery Club, yearly",
       "kind": "yearly",
+      "added": "2026-11-02",
       "club": true,
       "amount": 4999,
       "optional": true
@@ -153,6 +158,7 @@
     "giftvip": {
       "name": "A month of the Chancery Club, as a gift",
       "kind": "giftmonth",
+      "added": "2026-11-02",
       "amount": 499,
       "giftable": true,
       "giftOnly": true,
@@ -161,6 +167,7 @@
     "bfpack": {
       "name": "Black Friday Pack",
       "kind": "once",
+      "added": "2026-11-09",
       "amount": 199,
       "until": "2026-12-01T00:00:00Z",
       "grants": [
@@ -184,7 +191,8 @@
     "orpack": {
       "name": "Old Republic Pack",
       "kind": "once",
-      "amount": 299,
+      "added": "2026-11-09",
+      "amount": 199,
       "grants": [
         "sh-scutum",
         "c-aquila",
@@ -206,6 +214,7 @@
     "sailpack": {
       "name": "Age of Sail Pack",
       "kind": "once",
+      "added": "2026-11-09",
       "amount": 299,
       "grants": [
         "sh-rope",
@@ -228,7 +237,8 @@
     "cbpack": {
       "name": "Central Bank Pack",
       "kind": "once",
-      "amount": 249,
+      "added": "2026-11-10",
+      "amount": 199,
       "grants": [
         "cn-deco",
         "cn-acanthus",
@@ -250,7 +260,8 @@
     "tulippack": {
       "name": "Tulip Mania Pack",
       "kind": "once",
-      "amount": 299,
+      "added": "2026-11-10",
+      "amount": 199,
       "grants": [
         "sh-gable",
         "c-tulip",
@@ -273,7 +284,8 @@
     "cartopack": {
       "name": "Cartographer’s Pack",
       "kind": "once",
-      "amount": 399,
+      "added": "2026-11-11",
+      "amount": 199,
       "grants": [
         "te-hatch",
         "te-stipple",
@@ -298,7 +310,8 @@
     "embpack": {
       "name": "Embassy Stationery",
       "kind": "once",
-      "amount": 249,
+      "added": "2026-11-11",
+      "amount": 199,
       "grants": [
         "lp-i-cable",
         "lp-i-treaty",
@@ -321,7 +334,8 @@
     "mayapack": {
       "name": "Mayan Pack",
       "kind": "once",
-      "amount": 399,
+      "added": "2026-11-14",
+      "amount": 199,
       "grants": [
         "rp-quetzal",
         "rp-jaguar",
@@ -345,7 +359,8 @@
     "afripack": {
       "name": "African Kingdoms Pack",
       "kind": "once",
-      "amount": 299,
+      "added": "2026-11-16",
+      "amount": 199,
       "grants": [
         "p-kente",
         "p-mudcloth",
@@ -369,6 +384,7 @@
     "beastpack": {
       "name": "Bestiary Pack",
       "kind": "once",
+      "added": "2026-11-30",
       "amount": 199,
       "grants": [
         "c-dragon",
@@ -406,6 +422,7 @@
     "winterpack": {
       "name": "Winter Pack",
       "kind": "once",
+      "added": "2026-12-01",
       "amount": 199,
       "from": "2026-12-01T00:00:00Z",
       "until": "2026-12-31T00:00:00Z",
@@ -437,6 +454,7 @@
     "sparpack": {
       "name": "Spartan Pack",
       "kind": "once",
+      "added": "2026-12-03",
       "amount": 149,
       "grants": [
         "sh-hoplon",

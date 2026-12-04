@@ -64,7 +64,7 @@ test('the Paddle discount: 50% off the lines on sale only, and it names the pack
 
 test('the server adds it to every checkout and basket, and keeps which sale a checkout was opened under',()=>{
   assert.equal((server.match(/const disc = saleDiscount\(\[product\], \[price\], now\);if \(disc\) body\.discount = disc;/g)||[]).length,1);
-  assert.equal((server.match(/const disc = saleDiscount\(products, prices, now\);if \(disc\) body\.discount = disc;/g)||[]).length,1);
+  assert.equal((server.match(/\{ discount: disc, key: sk \} = checkoutDiscount\(products, prices, now\);/g)||[]).length,1);
   assert.equal((server.match(/\(s\.get\('sale'\) \|\| ''\) === sk/g)||[]).length,2,'reused only under the same sale');
   assert.equal((server.match(/\.\.\.\(disc \? \{ sale: sk \} : \{\}\)/g)||[]).length,2,'recorded with the checkout');
 });
@@ -84,7 +84,7 @@ test('the page shows half price, the full price struck through beside it',()=>{
   assert.equal(G.shopPrice('sparpack'),'€0.75');assert.equal(G.shopPrice('sparpack',true),'€1.49');
   assert.equal(G.shopAmt('sparpack'),75);
   assert.equal(G.shopWas('sparpack'),'<s class="shop-was">€1.49</s> ');
-  assert.equal(G.shopPrice('orpack'),'€2.99','every other pack is its usual price');
+  assert.equal(G.shopPrice('orpack'),'€1.99','every other pack is its usual price');
   assert.equal(G.shopPrice('founder'),'€9.99');assert.equal(G.shopPrice('vip'),'€4.99','the Club is its usual price');
   assert.equal(G.shopWas('orpack'),'');assert.equal(G.shopWas('vip'),'');
 });
@@ -107,15 +107,17 @@ test('what a pack is worth stays its full price: the founders’ free pack, the 
   const ctx={Date,Math,Number,Object,Intl,SHOP:{local:null},shopCat:()=>CATALOGUE,shopNow:()=>DURING,esc:s=>String(s)};
   vm.createContext(ctx);
   vm.runInContext(['function shopSaleOff(','const shopCut=','function shopPrice(','function shopPayFull('].map(line).join('\n').replace(/^const /gm,'var '),ctx);
-  assert.equal(ctx.shopPayFull('cbpack'),'€2.49');
+  assert.equal(ctx.shopPayFull('cbpack'),'€1.99');
   ctx.SHOP.local={cur:'MXN',p:{cbpack:'MX$52.25'},a:{cbpack:5225}};assert.equal(ctx.shopPayFull('cbpack'),'MX$52.25');
   assert.match(game,/pieces · worth \$\{esc\(shopPayFull\(p\)\)\}/);
   assert.match(game,/Worth '\+shopPrice\('idpack',true\)\+' on its own\./);
 });
 
 test('the basket, the banner and the headline prices use it',()=>{
-  assert.match(game,/eur=shopMoney\(cur,ps\.reduce\(\(a,p\)=>a\+shopAmt\(p\),0\)\)/);
-  assert.match(game,/ps\.reduce\(\(a,p\)=>a\+shopCut\(p,L\.a\[p\]\),0\)/);
+  /* each line as Paddle takes it: the sale's cut, unless the basket discount saves more (test/shop-round-five.test.mjs) */
+  assert.match(game,/const cut=\(p,m\)=>d\.b\?\(d\.lines\.includes\(p\)\?Math\.round\(m\*\(100-d\.b\)\/100\):m\):shopCut\(p,m\);/);
+  assert.match(game,/eur=shopMoney\(cur,ps\.reduce\(\(a,p\)=>a\+cut\(p,\(shopCatP\(p\)\|\|\{\}\)\.amount\|\|0\),0\)\)/);
+  assert.match(game,/ps\.reduce\(\(a,p\)=>a\+cut\(p,L\.a\[p\]\),0\)/);
   assert.match(game,/if\(shopSaleOn\(\)\)\{const sl=shopCat\(\)\.sale/);
   assert.match(game,/only\.length===1\?'The '\+only\[0\]\+', for you or as a gift; everything else is its usual price\.'/,'the banner names the one pack on sale');
   assert.equal((game.match(/\$\{shopWas\('\w+'\)\}\$\{esc\(shopPrice\('\w+'\)\)\}/g)||[]).length,15,'every pack’s headline price');

@@ -301,14 +301,14 @@ test('the game sells what the server sells: every cosmetic in the catalogue is i
     assert.ok(CATALOGUE.products.cbpack.grants.includes(id) && re.test(src), id + ' is in CU_LOCK');
   assert.ok(src.includes("'lp-i-cheque':{n:"), 'the Bank Draft paper is in LP_X');
   /* the Tulip Mania Pack: thirteen pieces (two of them for portraits), its banknote engraving locked like the Central Bank Pack's, its shield sold in the Shop */
-  assert.equal(CATALOGUE.products.tulippack.amount, 299); assert.equal(CATALOGUE.products.tulippack.grants.length, 13);
+  assert.equal(CATALOGUE.products.tulippack.amount, 199); assert.equal(CATALOGUE.products.tulippack.grants.length, 13);
   assert.ok(CATALOGUE.products.tulippack.giftable && CATALOGUE.products.tulippack.optional, 'giftable, and offered once its price is set');
   assert.ok(/pat:\{[^}]*tulip:'cn-tulip'/.test(src) && CATALOGUE.products.tulippack.grants.includes('cn-tulip'), 'cn-tulip is in CU_LOCK');
   assert.ok(/CZ_SH_SHOP=\{[^}]*gable:'sh-gable'/.test(src), 'the Bell Gable shield is sold in the Shop');
   assert.ok(src.includes("'lp-i-bulb':{n:") && src.includes("case 'tulip':return S(") && src.includes("'e-tulip':'tulip'") && src.includes("'pn-auction':'<path"), 'its paper, charge, emblem and marker are drawn');
   /* the Cartographer’s Pack: fifteen pieces (two of them for portraits) for the land on the map, a border line slot of its own, three map colours, a poster look */
   const ctg = CATALOGUE.products.cartopack;
-  assert.equal(ctg.amount, 399); assert.equal(ctg.grants.length, 15); assert.ok(ctg.giftable && ctg.optional, 'giftable, and offered once its price is set');
+  assert.equal(ctg.amount, 199); assert.equal(ctg.grants.length, 15); assert.ok(ctg.giftable && ctg.optional, 'giftable, and offered once its price is set');
   assert.ok(/Object\.assign\(CZ_KIND,\{[^}]*tb:'boundary'/.test(src), 'the border line has a slot of its own');
   const listOf = re => (src.match(re) || ['', ''])[1];
   for (const id of ctg.grants.filter(id => /^te-/.test(id))) assert.ok(listOf(/CTG_TE=\[([^\]]*)\]/).includes(`'${id}'`), id + ' is a finish');
@@ -318,21 +318,21 @@ test('the game sells what the server sells: every cosmetic in the catalogue is i
   assert.ok(src.includes("'pn-windrose':'<g") && src.includes("pin!=='pn-windrose'"), 'the Wind Rose is drawn in the Shop and on the map');
   /* Embassy Stationery: thirteen pieces (two of them for portraits) for letters; its papers in LP_X, a postage-stamp slot of its own, its seals and signatures drawn */
   const emb = CATALOGUE.products.embpack;
-  assert.equal(emb.amount, 249); assert.equal(emb.grants.length, 13); assert.ok(emb.giftable && emb.optional, 'giftable, and offered once its price is set');
+  assert.equal(emb.amount, 199); assert.equal(emb.grants.length, 13); assert.ok(emb.giftable && emb.optional, 'giftable, and offered once its price is set');
   for (const id of emb.grants.filter(id => /^lp-/.test(id))) assert.ok(src.includes(`'${id}':{n:`), id + ' has its paper in LP_X');
   for (const id of emb.grants.filter(id => /^ls-/.test(id))) assert.ok(src.includes(`.dm-wax.${id}{`), id + ' has its wax');
   for (const id of emb.grants.filter(id => /^(lg|lm)-/.test(id))) assert.ok(src.split(`'${id}'`).length - 1 >= 2, id + ' is drawn (named in the Shop and in its drawing)');
   assert.ok(/Object\.assign\(CZ_KIND,\{[^}]*lm:'postmark'/.test(src), 'the postage stamp has a slot of its own');
   /* the Mayan Pack: twelve portrait pieces (PT_SHOP), a land finish, a card and a banknote engraving */
   const maya = CATALOGUE.products.mayapack;
-  assert.equal(maya.amount, 399); assert.equal(maya.grants.length, 15); assert.ok(maya.giftable && maya.optional, 'giftable, and offered once its price is set');
+  assert.equal(maya.amount, 199); assert.equal(maya.grants.length, 15); assert.ok(maya.giftable && maya.optional, 'giftable, and offered once its price is set');
   for (const id of maya.grants.filter(id => /^rp-/.test(id))) assert.equal(def.get(id), 'portrait', id + ' is a portrait piece');
   assert.ok(listOf(/CTG_TE=\[([^\]]*)\]/).includes("'te-fret'") && src.includes("te==='te-fret'"), 'the Stepped Fret is a finish, drawn on the map');
   assert.ok(/pat:\{[^}]*numerals:'cn-numerals'/.test(src) && src.includes("case 'numerals':"), 'Dots and Bars is in CU_LOCK, and engraved');
   assert.ok(src.includes('.hero.cd-stela{') && src.includes('.shop-cm.cd-stela{'), 'the Limestone Stela card is drawn, full size and small');
   /* the African Kingdoms Pack: banners, accents, a shield, a marker, an emblem, two charges, a stamp, two engravings and three portrait pieces */
   const afr = CATALOGUE.products.afripack;
-  assert.equal(afr.amount, 299); assert.equal(afr.grants.length, 15); assert.ok(afr.giftable && afr.optional, 'giftable, and offered once its price is set');
+  assert.equal(afr.amount, 199); assert.equal(afr.grants.length, 15); assert.ok(afr.giftable && afr.optional, 'giftable, and offered once its price is set');
   assert.deepEqual(afr.grants.filter(id => /^rp-/.test(id)).map(id => def.get(id)), ['portrait', 'portrait', 'portrait'], 'three portrait pieces');
   assert.ok(/CZ_SH_SHOP=\{[^}]*zimbabwe:'sh-zimbabwe'/.test(src) && src.includes("case 'zimbabwe':return 'M"), 'the Great Zimbabwe shield is sold in the Shop, and drawn');
   assert.ok(/pat:\{[^}]*manuscript:'cn-manuscript',cowrie:'cn-cowrie'/.test(src) && src.includes("case 'manuscript':") && src.includes("case 'cowrie':"), 'both engravings are in CU_LOCK, and engraved');
