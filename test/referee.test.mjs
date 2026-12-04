@@ -408,3 +408,54 @@ test('no siege in a border war or a raid, against a nation risen again or in its
   assert.deepEqual(await siege(g, { d: gave.uid, c: 1 }), { ok: false, why: 'war' }, 'surrendered');
   assert.deepEqual(await battle(g, { d: gave.uid, c: 1, cap: 1 }), { ok: false, why: 'surr' }, 'and no final assault on it');
 });
+
+/* one attack, one ruling (bug report, 4 Dec 2026): the game sends each attack's own id (k) with every try, so an answer
+   lost on the way is asked for again and the referee hands back the battle it fought: no second roll, no second point */
+test('an attack asked again with its own id gets the battle already fought: the same dice, no second point', async () => {
+  const g = await guest();
+  await nation(g.uid, { policies: {} });
+  const k = 'abcdefghijkl1234';
+  const a = await battle(g, { c: 300, k });
+  assert.equal(a.ok, true);assert.equal(a.again, undefined, 'the first answer is a battle');
+  const b = await battle(g, { c: 300, k });
+  assert.equal(b.ok, true);assert.equal(b.again, true, 'asked again');
+  for (const f of ['win', 't', 'roll', 'p', 'd', 'w']) assert.equal(b[f], a[f], f);
+  if (a.win) {
+    const ok = await checker();
+    assert.equal(await ok(g.uid, 300, b.t, b.w, b.s), true, 'its seal holds over the battle’s own time');
+    assert.equal(await ok(g.uid, 300, b.t, b.w, b.s2, NPC), true, 'and the second seal');
+  } else assert.equal(b.s, undefined, 'a defeat has no seal, asked again or not');
+  const log = await list(`armies/${g.uid}/log`);
+  assert.equal(log.length, 1, 'one battle in the log');assert.ok(log[0].name.endsWith('/' + k), 'kept under the attack’s id');
+  const army = await read('armies/' + g.uid);
+  assert.equal(Number(army.fields.n.integerValue), 1, 'one battle counted');
+  const c = await battle(g, { c: 301 });
+  assert.equal(c.r, a.r - 1, 'one point for the two tries');
+  assert.deepEqual(await battle(g, { c: 302, k }), { ok: false, why: 'again' }, 'the same id on another hex');
+  assert.deepEqual(await battle(g, { c: 300, d: 'npc-tarrow', k }), { ok: false, why: 'again' }, 'or against another nation');
+  const bad = await battle(g, { c: 303, k: 'short' });
+  assert.equal(bad.ok, true);assert.equal(bad.again, undefined, 'an id the referee does not take is a new battle');
+  assert.equal((await list(`armies/${g.uid}/log`)).length, 3, 'with its own new entry (the refusals keep none)');
+  /* ten minutes on, the id is spent */
+  await doc(`armies/${g.uid}/log/${k}?updateMask.fieldPaths=t`, { method: 'PATCH', body: JSON.stringify({ fields: { t: { integerValue: String(Date.now() - 11 * 60000) } } }) });
+  assert.deepEqual(await battle(g, { c: 300, k }), { ok: false, why: 'again' }, 'too late to ask again');
+});
+
+test('a final assault asked again hands back the fallen capital with its siege, and is not fought twice', async () => {
+  const g = await guest(), foe = await guest(), now = Date.now(), founded = now - 30 * 86400000;
+  await nation(g.uid, {}, 1000);
+  await nation(foe.uid, { founded, name: 'Ostrel', capital: 'Brann', cities: [{ c: 60 }], wars: { [g.uid]: { t: now - 30 * 3600000, g: 'c' } } }, 1);
+  const s = await siege(g, { d: foe.uid, c: 60 });
+  assert.equal(s.ok, true);
+  await doc('sieges/' + s.id + '?updateMask.fieldPaths=t', { method: 'PATCH', body: JSON.stringify({ fields: { t: { integerValue: String(now - 25 * 3600000) } } }) });
+  let r, k;
+  for (let i = 0; i < 6 && !(r && r.win); i++) { k = 'fall' + String(i).padStart(2, '0') + 'abcdefghij'; r = await battle(g, { d: foe.uid, c: 60, cap: 1, k }); }
+  assert.equal(r.win, true, 'won at 95%: ' + JSON.stringify(r));assert.equal(r.fell, true);
+  const n0 = Number((await read('armies/' + g.uid)).fields.n.integerValue);
+  const again = await battle(g, { d: foe.uid, c: 60, cap: 1, k });
+  assert.equal(again.again, true);assert.equal(again.win, true);assert.equal(again.t, r.t);
+  assert.equal(again.fell, true, 'the fall comes back with it');assert.equal(again.id, r.id);assert.equal(again.doc.st, 'fell');assert.equal(again.doc.ft, r.doc.ft);
+  assert.equal(Number((await read('armies/' + g.uid)).fields.n.integerValue), n0, 'no second battle counted');
+  const ok = await checker();
+  assert.equal(await ok(g.uid, 60, again.t, again.w, again.s2, foe.uid), true, 'sealed over the battle’s own time');
+});
