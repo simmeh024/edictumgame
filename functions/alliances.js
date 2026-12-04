@@ -1,5 +1,6 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 import { FieldValue, FieldPath } from 'firebase-admin/firestore';
+import { randomBytes } from 'node:crypto';
 import { pushChatMention } from './letters.js';
 import { eligibility, refuse, nationJSON, DAY } from './eligibility.js';
 /* Settings › Privacy › Who can reach me: a nation that takes none of a kind (rch[k] 'n') is kept to here too */
@@ -8,8 +9,12 @@ import { cabinetAffinity } from './affinity.js';
 import { RS_AL_PROJ, RS_AL_SCALE, rsAlNeed, rsAlCost } from './research-rules.js';
 import DATA from './civic-data.json' with { type: 'json' };
 import { FADE, fadeClock } from './fade-rules.js';
-import { AL_TYPES, AL_ACCESS, AL_RES, AL_PROJECTS, AL_OFFICERS, AL_XP, AL_ALLY_MIN, AL_FOUND_POP, AL_REL_MAX, AL_REL_NOTICE, alLevel, alPlaces, alRelLive,
-  AL_TY_PJ, alSeats, AL_SEAT_POP, AL_CLASH, AL_VOTE, AL_TYPE_WAIT, AL_XP_TY, AL_STUDIES, AL_STUDY_DAYS, AL_CT_LEVELS } from './alliance-rules.js';
+import { AL_TYPES, AL_ACCESS, AL_RES, AL_PROJECTS, AL_LEVELS, AL_XP, AL_ALLY_MIN, AL_FOUND_POP, AL_REL_MAX, AL_REL_NOTICE, alLevel, alPlaces, alRelLive,
+  AL_TY_PJ, alSeats, AL_SEAT_POP, AL_CLASH, AL_VOTE, AL_TYPE_WAIT, AL_XP_TY, AL_STUDIES, AL_STUDY_DAYS, AL_CT_LEVELS,
+  AL_OFFICES, alOfficeSeats, AL_DUTY, AL_TY_DUTY, AL_SECOND_ACTS, AL_OFFICE_NAME, alRank, AL_GRANT, AL_GRANT_KINDS, AL_ASK_WHY,
+  AL_RESERVE, AL_PINS, AL_PLAN, AL_MOTW_XP, AL_MERGE_SHARE } from './alliance-rules.js';
+import { Timestamp } from 'firebase-admin/firestore';
+import { SC_KEEP, SC_AL_MAX, SC_MSG, scDay, scContents, scTotal } from './supply-rules.js';
 
 /* Alliances, written only here (civic ops al*), so that an alliance outlives the nation that founded it.
      alliances/{aid}        {v, reg, name, tg?, mo, em, col, ac?, ar?, ty, acc, t, fd, ld, tyAt, mem, npc, iv, rq, xp, tt, tr, dn, pj, log}
@@ -18,7 +23,8 @@ import { AL_TYPES, AL_ACCESS, AL_RES, AL_PROJECTS, AL_OFFICERS, AL_XP, AL_ALLY_M
                             ac its second colour (beside col; without it the game takes one from the banner) and ar its
                             coat of arms {s, d, t: [field, second], c, ct} (without it the game draws arms from the
                             banner); the game keeps only the shields, divisions, tinctures and charges it knows
-                            mem {uid: {t: joined, r?: 'o' an officer}}; ld the leader (a member); fd who founded it
+                            mem {uid: {t: joined, r?: an office (AL_OFFICES) or 'o' an officer from before}}; ld the
+                            leader (a member); fd who founded it
                             npc {id: t} computer members; iv {uid: t} invitations; rq {uid: {t, x}} requests with a note
                             xp renown and tt its last daily tally; tr the treasury and dn {uid: {res totals, lt, xd, xq}}
                             the donations credited from each member's pledges (alp in their record); pj {project: level}
@@ -40,7 +46,21 @@ import { AL_TYPES, AL_ACCESS, AL_RES, AL_PROJECTS, AL_OFFICERS, AL_XP, AL_ALLY_M
      alPace/{uid}           {p}: the times of a member's channel posts in the last hour, server-only
    Alliances founded before this kept their founder's id as their own (alMigrate), so a legacy record's allyOf and the
    referee's allyOf/ agree while a region moves over. Every member of an alliance defends the others; its type adds a
-   bonus, and its renown (xp) levels, member places and projects follow functions/alliance-rules.js. */
+   bonus, and its renown (xp) levels, member places and projects follow functions/alliance-rules.js.
+   Alliance roles (4 December 2026) add to the alliance's document:
+                            ot {office: name} the leader's own names for its offices; gl the grants ledger (the last
+                            AL_GRANT.keep [{t, by, to, r, q, k, id, w?, lf?}]); gr {uid: {res totals, n, t}} what each
+                            member has received; gd {d, cap, used} the day's grants against its budget; pb the budget in
+                            percent; tf {res: q} the floor the Purse leaves in the treasury; pz the purse frozen (only the
+                            leader gives); ln {uid: {o, q, due, t}} a trade bloc's loans (o still owed); hp the month whose
+                            Host's Purse is given; fh {m, id} the festival host the Master of Revels chose for month m;
+                            sr {uid: {r, why, t, no?}} members' requests for supplies (no: declined then); bar {uid: until}
+                            members who left with supplies, barred from joining again; rs {uid: since} the reserve;
+                            pin [line ids] pinned orders; mw {w, id, t} this week's member and mwh {uid: weeks};
+                            mg {o, keep, st, t, by, end?, y?, n?} a merger with alliance o ('offered', 'asked', 'vote')
+     alliances/{aid}/priv/plan  a defence pact's war planner {tg, tn, at, end, by, t, nt, p {uid: t}}, read by members
+     alMarks/{uid}          {l: [{aid, an, t, q}]}: the alliances a nation left within AL_GRANT.left of a grant, read by
+                            all (the Gate sees it on a request to join) */
 export const NPC = new Map(DATA.regions.flatMap(r => r.npcs.map(n => [n.id, { ...n, reg: r.id }])));
 export function syncNPCTable(){for(const r of DATA.regions)for(const n of r.npcs)if(!NPC.has(n.id))NPC.set(n.id,{...n,reg:r.id});}
 /* the computer nations' own alliances (NPC_BLOCS in the game): their members cannot be invited */
@@ -56,7 +76,7 @@ const day = t => new Date(t).toISOString().slice(0, 10);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const AL_NAME = 40, AL_TAG = 4, AL_MOTTO = 80, AL_NOTE = 200, AL_POST = 1000, AL_GAP = 8000, AL_HOUR = 40;
 const AWAY = 7 * DAY, TALLY_EVERY = 20 * 3600000, TALLY_WINDOW = 2 * DAY, PEACE_WAIT = 3 * DAY;
-const ROLE = { m: 1, o: 2, ld: 3 };
+const ROLE = { m: 1, o: 2, s: 2, p: 2, g: 2, w: 2, x: 2, ld: 3 };
 
 function emblem(e) {
   if (!e || typeof e !== 'object') return null;
@@ -81,17 +101,69 @@ function tagOf(x) {
 }
 const tagTaken = (same, tg, aid) => !!tg && same.docs.some(s => s.id !== aid && s.get('tg') === tg);
 const DEF_EM = { p: 'bi-h', c: ['#1C4D9E', '#F2C230', '#FFFFFF'], e: 'star', ec: '#FFFFFF' };
-function roleOf(A, uid) { if (!A.mem || !A.mem[uid]) return ''; if (A.ld === uid) return 'ld'; return A.mem[uid].r === 'o' ? 'o' : 'm'; }
+/* a member's role: 'ld' the leader, an office (AL_OFFICES), 'o' an officer from before, or 'm' */
+const officeOf = m => m && (AL_OFFICES.includes(m.r) || m.r === 'o') ? m.r : '';
+function roleOf(A, uid) { if (!A.mem || !A.mem[uid]) return ''; if (A.ld === uid) return 'ld'; return officeOf(A.mem[uid]) || 'm'; }
 function need(A, uid, min) {
   const r = roleOf(A, uid);
   if (!r) throw new HttpsError('permission-denied', 'You are not a member of this alliance.');
   if (ROLE[r] < ROLE[min]) throw new HttpsError('permission-denied', min === 'ld' ? 'Only the alliance’s leader can do that.' : 'Only the alliance’s leader and officers can do that.');
   return r;
 }
+/* each type's titles: its leader, the Second, each office, and an officer from before; the leader may name the offices
+   (ot), as the game shows them (AL_TY_UI) */
+const TITLES = {
+  def: { ld: 'Marshal', s: 'Lieutenant Marshal', p: 'Quartermaster', g: 'Recruiting Sergeant', w: 'Master of Fortifications', x: 'Herald of War', o: 'Commander' },
+  trade: { ld: 'Steward', s: 'Deputy Steward', p: 'Treasurer', g: 'Registrar', w: 'Master Builder', x: 'Customs Master', o: 'Factor' },
+  culture: { ld: 'Patron', s: 'Vice-Patron', p: 'Almoner', g: 'Envoy', w: 'Architect', x: 'Master of Revels', o: 'Curator' },
+  research: { ld: 'Chancellor', s: 'Vice-Chancellor', p: 'Bursar', g: 'Provost', w: 'Clerk of Works', x: 'Dean of Studies', o: 'Fellow' }
+};
+const titleOf = (A, r) => (A.ot && typeof A.ot === 'object' && typeof A.ot[r] === 'string' && A.ot[r]) || (TITLES[seatTy(A.ty)] || TITLES.def)[r] || '';
+/* the offices that hold a duty in an alliance of this type: those AL_DUTY names, the type office only for the duty its
+   type gives it (and pinning orders, which every type office does) */
+function dutyRoles(A, duty) {
+  const ty = seatTy(A.ty);
+  return (AL_DUTY[duty] || []).filter(k => k !== 'x' || duty === 'pin' || AL_TY_DUTY[ty] === duty);
+}
+/* whether a member holds a duty: the leader holds every one */
+function holds(A, uid, duty) { const r = roleOf(A, uid); return !!r && (r === 'ld' || dutyRoles(A, duty).includes(r)); }
+function mayDo(A, uid, duty) {
+  const r = roleOf(A, uid);
+  if (!r) throw new HttpsError('permission-denied', 'You are not a member of this alliance.');
+  if (holds(A, uid, duty)) return r;
+  const who = ['ld', ...dutyRoles(A, duty)].map(k => titleOf(A, k)).filter(Boolean);
+  throw new HttpsError('permission-denied', `Only the ${who.slice(0, -1).join(', ')}${who.length > 1 ? ' or the ' : ''}${who[who.length - 1]} can do that.`);
+}
+/* the leader, or the Second while the leader has not played for AL_SECOND_ACTS (read from the leader's nation) */
+async function leadOrSecond(tx, db, A, uid, now) {
+  const r = roleOf(A, uid);
+  if (r === 'ld') return 'ld';
+  if (r === 's') {
+    const L = await tx.get(db.doc('nations/' + A.ld)), at = L.exists ? Number(L.get('updatedAt')) || 0 : 0;
+    if (!L.exists || now - at >= AL_SECOND_ACTS) return 's';
+    throw new HttpsError('permission-denied', `Only the ${titleOf(A, 'ld')} can do that. The ${titleOf(A, 's')} acts for a leader away ${Math.round(AL_SECOND_ACTS / DAY)} days.`);
+  }
+  if (!r) throw new HttpsError('permission-denied', 'You are not a member of this alliance.');
+  throw new HttpsError('permission-denied', 'Only the alliance’s leader can do that.');
+}
+/* a member's service rank (AL_RANKS): 'r' a recruit, 'm', 'v' a veteran, 'e' an elder */
+const rankOf = (A, uid, now) => A.mem && A.mem[uid] ? alRank(A.mem[uid].t, now) : '';
+/* the reserve: members away AL_RESERVE, who take no place and no vote until they play again */
+const reserveOf = A => A.rs && typeof A.rs === 'object' && !Array.isArray(A.rs) ? A.rs : {};
+/* a vote counts a member who is not in the reserve, and not a recruit (unless the alliance itself is that young) */
+const voter = (A, id, now) => !!A.mem[id] && !reserveOf(A)[id] && (A.ld === id || rankOf(A, id, now) !== 'r' || now - (Number(A.t) || 0) < AL_GRANT.age);
 const logged = (A, e) => { A.log = [{ t: Date.now(), ...e }, ...(Array.isArray(A.log) ? A.log : [])].slice(0, 40); };
-const count = A => Object.keys(A.mem || {}).length + Object.keys(A.npc || {}).length;
+const count = A => Object.keys(A.mem || {}).filter(id => !reserveOf(A)[id]).length + Object.keys(A.npc || {}).length;
 function roomFor(A) { if (count(A) >= alPlaces(A.xp, A.pj)) refuse('al_full', `This alliance has no place left: ${alPlaces(A.xp, A.pj)} at its level. More places come with renown and an Alliance Hall.`); }
 const regOf = e => e.n.reg || e.saved.get('reg') || '';
+/* members who left with supplies, barred from joining again until then */
+const barOf = A => A.bar && typeof A.bar === 'object' && !Array.isArray(A.bar) ? A.bar : {};
+function barred(A, id, now, self) {
+  const u = Number(barOf(A)[id]) || 0;
+  if (u > now) refuse('al_barred', `${self ? 'You' : 'That nation'} left ${line(A.name, AL_NAME)} with its supplies, and may not join again until ${new Date(u).toISOString().slice(0, 10)}.`);
+}
+/* members' requests for supplies */
+const srOf = A => A.sr && typeof A.sr === 'object' && !Array.isArray(A.sr) ? A.sr : {};
 /* how a computer nation regards a player, as the game's affinity(): political distance, the cabinet, goodwill */
 export function npcAffinity(id, rec) {
   const npc = NPC.get(id); if (!npc) return 0;
@@ -194,9 +266,11 @@ function join(tx, db, aid, A, S, nm, now, how, g) {
   S.s[seatTy(A.ty)] = aid; if (!S.a) S.a = aid;
   putSeats(tx, S, A.reg, now);
 }
-/* who leads next: the longest-serving officer, then the longest-serving member; given a test, the first who passes it */
+/* who leads next: the Second, then the longest-serving holder of an office, then the longest-serving member; given a
+   test, the first who passes it */
+const heirRank = m => m.r === 's' ? 2 : officeOf(m) ? 1 : 0;
 function successor(A, ok) {
-  const list = Object.entries(A.mem).filter(([id]) => id !== A.ld).sort((a, b) => (b[1].r === 'o') - (a[1].r === 'o') || a[1].t - b[1].t).map(([id]) => id);
+  const list = Object.entries(A.mem).filter(([id]) => id !== A.ld).sort((a, b) => heirRank(b[1]) - heirRank(a[1]) || a[1].t - b[1].t).map(([id]) => id);
   return (ok ? list.find(ok) : null) || (ok ? null : list[0]) || null;
 }
 /* every member goes, each keeping its seats in other alliances (list: their seats, read before any write); the
@@ -241,8 +315,42 @@ async function alFound(db, who, d) {
 async function alEdit(db, who, d) {
   return db.runTransaction(async tx => {
     await eligibility(tx, who);
-    const { ref, A } = await load(tx, db, d);need(A, who.uid, 'ld');
+    const { ref, A } = await load(tx, db, d);
     const ch = {}, now = Date.now();
+    /* the common tariff alone is the Customs Master's too; everything else the leader's, or the Second's for a leader
+       away (never a new type) */
+    const asked = Object.keys(d).filter(k => !['op', 'aid'].includes(k) && d[k] !== undefined);
+    if (!(asked.length && asked.every(k => k === 'ct' || k === 'ctl') && holds(A, who.uid, 'tariff'))) {
+      const r = await leadOrSecond(tx, db, A, who.uid, now);
+      if (r === 's' && d.ty !== undefined && d.ty !== A.ty) throw new HttpsError('permission-denied', `Only the ${titleOf(A, 'ld')} proposes a new type.`);
+    }
+    /* the offices' own names ('' gives back the type's), the purse's daily budget, its floor and its freeze */
+    if (d.ot !== undefined) {
+      if (!d.ot || typeof d.ot !== 'object' || Array.isArray(d.ot)) throw new HttpsError('invalid-argument', 'Name the offices.');
+      const ot = { ...(A.ot && typeof A.ot === 'object' ? A.ot : {}) };
+      for (const [k, v] of Object.entries(d.ot)) {
+        if (!AL_OFFICES.includes(k)) throw new HttpsError('invalid-argument', 'That is not an office.');
+        const nm = line(v, AL_OFFICE_NAME + 1);
+        if (!nm) { delete ot[k]; continue; }
+        if (nm.length < 3 || nm.length > AL_OFFICE_NAME || !/^\p{L}[\p{L} '’-]*$/u.test(nm)) throw new HttpsError('invalid-argument', `An office’s name is 3 to ${AL_OFFICE_NAME} letters, with spaces, apostrophes or hyphens.`);
+        ot[k] = nm;
+      }
+      ch.ot = ot;
+    }
+    if (d.pb !== undefined) {
+      if (!Number.isInteger(d.pb) || d.pb < AL_GRANT.lo || d.pb > AL_GRANT.hi) throw new HttpsError('invalid-argument', `The day’s budget is ${AL_GRANT.lo} to ${AL_GRANT.hi} percent of the treasury.`);
+      ch.pb = d.pb;
+    }
+    if (d.tf !== undefined) {
+      if (!d.tf || typeof d.tf !== 'object' || Array.isArray(d.tf)) throw new HttpsError('invalid-argument', 'Set a floor for each material.');
+      const tf = {};
+      for (const [k, v] of Object.entries(d.tf)) {
+        if (!AL_RES.includes(k) || !Number.isInteger(v) || v < 0 || v > 100000) throw new HttpsError('invalid-argument', 'A floor is a whole number of a material.');
+        if (v) tf[k] = v;
+      }
+      ch.tf = tf;
+    }
+    if (d.pz !== undefined) ch.pz = !!d.pz;
     /* the region's alliances, read once, when a new name or short code must be its own */
     let regionDocs = null;
     const region = async () => regionDocs || (regionDocs = await tx.get(db.collection('alliances').where('reg', '==', A.reg)));
@@ -324,7 +432,7 @@ function applyType(tx, db, aid, A, ty, list, uid, now) {
 /* a vote on a new type: passed once more than half the members say yes, lost once half say no, and otherwise decided
    when it closes by the votes cast ('' while it runs) */
 function voteOutcome(A, V, now) {
-  const p = Object.keys(A.mem).length, c = o => Object.keys(o && typeof o === 'object' ? o : {}).filter(id => A.mem[id]).length, y = c(V.y), n = c(V.n);
+  const ok = id => voter(A, id, now), p = Object.keys(A.mem).filter(ok).length, c = o => Object.keys(o && typeof o === 'object' ? o : {}).filter(ok).length, y = c(V.y), n = c(V.n);
   if (2 * y > p) return 'pass';
   if (2 * n >= p) return 'fail';
   if (now >= (Number(V.end) || 0)) return y > n ? 'pass' : 'fail';
@@ -333,16 +441,19 @@ function voteOutcome(A, V, now) {
 async function alVote(db, who, d) {
   return db.runTransaction(async tx => {
     await eligibility(tx, who, { linked: false });
-    const { aid, ref, A } = await load(tx, db, d); const r = need(A, who.uid, 'm');
+    const { aid, ref, A } = await load(tx, db, d); need(A, who.uid, 'm');
     const now = Date.now(), V = A.tv && typeof A.tv === 'object' ? A.tv : null;
     if (!V || !AL_TYPES.includes(V.ty)) refuse('al_no_vote', 'The members are not voting on a new type.');
     if (d.cancel) {
-      if (r !== 'ld') throw new HttpsError('permission-denied', 'Only the alliance’s leader can call off the vote.');
+      await leadOrSecond(tx, db, A, who.uid, now);
       logged(A, { k: 'votex', a: who.uid, x: V.ty }); tx.update(ref, { tv: null, log: A.log });
       return { ok: true, cancelled: true };
     }
     V.y = V.y && typeof V.y === 'object' ? V.y : {}; V.n = V.n && typeof V.n === 'object' ? V.n : {};
-    if (typeof d.yes === 'boolean' && now < (Number(V.end) || 0)) { delete V.y[who.uid]; delete V.n[who.uid]; (d.yes ? V.y : V.n)[who.uid] = now; }
+    if (typeof d.yes === 'boolean' && now < (Number(V.end) || 0)) {
+      if (!voter(A, who.uid, now)) refuse('al_no_voter', reserveOf(A)[who.uid] ? 'Members in the reserve do not vote. Play a day to come back.' : 'Recruits vote once they have served three days.');
+      delete V.y[who.uid]; delete V.n[who.uid]; (d.yes ? V.y : V.n)[who.uid] = now;
+    }
     const out = voteOutcome(A, V, now);
     if (out === 'pass') {
       const list = await seatsMany(tx, db, everyone(A));
@@ -374,8 +485,9 @@ async function alStudy(db, who, d) {
   if (!St) throw new HttpsError('invalid-argument', 'Choose a study.');
   return db.runTransaction(async tx => {
     await eligibility(tx, who);
-    const { ref, A } = await load(tx, db, d); need(A, who.uid, 'o');
+    const { ref, A } = await load(tx, db, d);
     if (seatTy(A.ty) !== 'research') refuse('al_not_research', 'Only a research accord runs joint studies.');
+    mayDo(A, who.uid, 'study');
     const now = Date.now();
     if (A.sd && typeof A.sd === 'object' && now < (Number(A.sd.end) || 0)) refuse('al_study_on', 'A study is already under way. It ends ' + new Date(A.sd.end).toISOString().slice(0, 10) + '.');
     const short = AL_RES.filter(k => (Number(A.tr[k]) || 0) + 1e-9 < (St.cost[k] || 0));
@@ -400,7 +512,8 @@ async function alRsStart(db, who, d) {
   const k = d.k === 'g' ? 'g' : 'p';
   return db.runTransaction(async tx => {
     await eligibility(tx, who);
-    const { ref, A } = await load(tx, db, d); need(A, who.uid, 'o');
+    const { ref, A } = await load(tx, db, d);
+    if (!holds(A, who.uid, 'study')) mayDo(A, who.uid, 'works');
     const ty = seatTy(A.ty), P = RS_AL_PROJ[ty], S = RS_AL_SCALE[k], now = Date.now(), cur = rpOf(A);
     if (!P) refuse('al_rs_type', 'This alliance has no research project of its type.');
     if (alLevel(A.xp) < S.lv) refuse('al_rs_level', 'Its Grand Challenge needs alliance level ' + S.lv + '.');
@@ -444,7 +557,7 @@ async function alInvite(db, who, d) {
   const id = typeof d.id === 'string' ? d.id : '';
   return db.runTransaction(async tx => {
     await eligibility(tx, who);
-    const { aid, ref, A } = await load(tx, db, d);need(A, who.uid, 'o');
+    const { aid, ref, A } = await load(tx, db, d); mayDo(A, who.uid, 'gate');
     const now = Date.now();
     if (NPC.has(id)) {
       const npc = NPC.get(id);
@@ -478,6 +591,7 @@ async function alInvite(db, who, d) {
       return { ok: true, joined: true };
     }
     if (!isUid(id) || id === who.uid) throw new HttpsError('invalid-argument', 'Choose a nation to invite.');
+    barred(A, id, now, false);
     const [target, S] = await Promise.all([tx.get(db.doc('nations/' + id)), seats(tx, db, id)]);
     if (!target.exists || (target.get('reg') || '') !== A.reg) refuse('al_region', 'That nation is not in this region.');
     if (closed(nationJSON(target), 'a')) refuse('al_closed', 'That nation takes no alliance invitations.');
@@ -498,7 +612,7 @@ async function alInvite(db, who, d) {
 async function alUninvite(db, who, d) {
   return db.runTransaction(async tx => {
     await eligibility(tx, who, { linked: false });
-    const { ref, A } = await load(tx, db, d);need(A, who.uid, 'o');
+    const { ref, A } = await load(tx, db, d); mayDo(A, who.uid, 'gate');
     if (typeof d.id === 'string') delete A.iv[d.id];
     tx.update(ref, { iv: A.iv });
     return { ok: true };
@@ -515,6 +629,7 @@ async function alRequest(db, who, d) {
     if (held(S).includes(aid)) refuse('al_member', 'You are already a member.');
     seatFor(S, A, aid, Number(e.saved.get('pop')) || 0, true);
     const now = Date.now();
+    barred(A, who.uid, now, true);
     if (A.iv[who.uid] || A.acc === 'open') {
       roomFor(A);
       join(tx, db, aid, A, S, nameOf(e.saved), now, '', e.generation);
@@ -542,9 +657,10 @@ async function alAnswer(db, who, d) {
   if (!id) throw new HttpsError('invalid-argument', 'Choose a request.');
   return db.runTransaction(async tx => {
     await eligibility(tx, who);
-    const { aid, ref, A } = await load(tx, db, d);need(A, who.uid, 'o');
+    const { aid, ref, A } = await load(tx, db, d); mayDo(A, who.uid, 'gate');
     if (!A.rq[id]) refuse('al_no_request', 'That request is no longer there.');
     if (!d.yes) { delete A.rq[id]; tx.update(ref, { rq: A.rq }); return { ok: true }; }
+    if (barOf(A)[id] > Date.now()) { delete A.rq[id]; tx.update(ref, { rq: A.rq }); return { ok: false, why: 'barred' }; }
     const [target, S] = await Promise.all([tx.get(db.doc('nations/' + id)), seats(tx, db, id)]);
     const ty = seatTy(A.ty), full = held(S).filter(x => x !== aid).length >= alSeats(Number(target.get('pop')) || 0);
     if (!target.exists || (target.get('reg') || '') !== A.reg || (S.s[ty] && S.s[ty] !== aid) || full) {
@@ -564,6 +680,11 @@ async function alLeave(db, who, d) {
     const { aid, ref, A } = await load(tx, db, d);
     if (!A.mem[who.uid]) return { ok: true };
     const wasLeader = A.ld === who.uid, now = Date.now();
+    /* supplies taken in the last AL_GRANT.left, or a loan still owed: the ledger, the nation's marks and a bar */
+    const gl = Array.isArray(A.gl) ? A.gl : [], recent = gl.filter(g => g && g.to === who.uid && !g.lf && now - (Number(g.t) || 0) < AL_GRANT.left);
+    const owed = A.ln && A.ln[who.uid] && (Number(A.ln[who.uid].o) || 0) > 0 ? Number(A.ln[who.uid].o) : 0;
+    const took = recent.reduce((s, g) => s + (Number(g.q) || 0), 0), marked = !!(recent.length || owed) && Object.keys(A.mem).length > 1 && !(d.disband && wasLeader);
+    const mk = marked ? await tx.get(db.doc('alMarks/' + who.uid)) : null;
     delete A.mem[who.uid]; if (A.cl && typeof A.cl === 'object') delete A.cl[who.uid];
     const S = await seats(tx, db, who.uid);
     if (!Object.keys(A.mem).length || d.disband && wasLeader) {
@@ -573,9 +694,19 @@ async function alLeave(db, who, d) {
     }
     unseat(tx, db, S, aid); putSeats(tx, S, A.reg, now);
     logged(A, { k: 'leave', a: who.uid, b: nameOf(e.saved) });
+    const extra = {};
+    if (marked) {
+      for (const g of recent) g.lf = now;
+      A.bar = { ...barOf(A), [who.uid]: now + AL_GRANT.bar };
+      logged(A, { k: 'leftsup', a: who.uid, b: nameOf(e.saved), x: String(Math.round(took + owed)) });
+      const L = mk && mk.exists && Array.isArray(mk.get('l')) ? mk.get('l') : [];
+      tx.set(db.doc('alMarks/' + who.uid), { l: L.concat({ aid, an: line(A.name, AL_NAME), t: now, q: Math.round(took + owed) }).slice(-5) });
+      Object.assign(extra, { gl, bar: A.bar });
+    }
+    for (const k of ['sr', 'rs']) if (A[k] && typeof A[k] === 'object' && A[k][who.uid]) { delete A[k][who.uid]; extra[k] = A[k]; }
     if (wasLeader) { A.ld = successor(A); if (A.mem[A.ld]) delete A.mem[A.ld].r; logged(A, { k: 'leader', a: A.ld, x: 'left' }); }
-    tx.update(ref, { mem: A.mem, ld: A.ld, log: A.log, ...(A.cl && typeof A.cl === 'object' ? { cl: A.cl } : {}) });
-    return { ok: true };
+    tx.update(ref, { mem: A.mem, ld: A.ld, log: A.log, ...extra, ...(A.cl && typeof A.cl === 'object' ? { cl: A.cl } : {}) });
+    return { ok: true, ...(marked ? { marked: true } : {}) };
   });
   if (gone) await dropPosts(db, gone);
   return r;
@@ -584,7 +715,7 @@ async function alRemove(db, who, d) {
   const id = typeof d.id === 'string' ? d.id : '';
   return db.runTransaction(async tx => {
     await eligibility(tx, who, { linked: false });
-    const { aid, ref, A } = await load(tx, db, d);const me = need(A, who.uid, 'o');
+    const { aid, ref, A } = await load(tx, db, d); const me = mayDo(A, who.uid, 'gate');
     const now = Date.now();
     if (A.npc[id]) {
       const S = await seats(tx, db, id);
@@ -592,7 +723,10 @@ async function alRemove(db, who, d) {
       logged(A, { k: 'remove', a: id, b: NPC.get(id)?.name || id, x: who.uid }); tx.update(ref, { npc: A.npc, log: A.log }); return { ok: true };
     }
     if (!A.mem[id] || id === who.uid) refuse('al_no_member', 'That nation is not a member.');
-    if (me !== 'ld' && roleOf(A, id) !== 'm') throw new HttpsError('permission-denied', 'Only the leader can remove an officer.');
+    /* the gate removes plain members; the leader anyone, the Second any holder of an office */
+    const them = roleOf(A, id);
+    if (them === 'ld') throw new HttpsError('permission-denied', 'Nobody removes the leader.');
+    if (me !== 'ld' && them !== 'm' && !(me === 's' && them !== 's')) throw new HttpsError('permission-denied', 'Only the leader can remove the holder of an office.');
     const [s, S] = await Promise.all([tx.get(db.doc('nations/' + id)), seats(tx, db, id)]);
     delete A.mem[id]; if (A.cl && typeof A.cl === 'object') delete A.cl[id];
     unseat(tx, db, S, aid); putSeats(tx, S, A.reg, now);
@@ -601,18 +735,27 @@ async function alRemove(db, who, d) {
     return { ok: true };
   });
 }
+/* the leader gives an office (AL_OFFICES, within the seats its level allows), takes it back ('m'), or hands over the
+   leadership ('ld': the leader who hands over becomes the Second when that office is free). Officers from before ('o')
+   keep their duties until given an office; no new one is made. */
 async function alRole(db, who, d) {
-  const id = isUid(d.id) ? d.id : '', r = ['o', 'm', 'ld'].includes(d.r) ? d.r : '';
+  if (d.r === 'o') refuse('al_office', 'Officers now hold offices: choose one for this member.');
+  const id = isUid(d.id) ? d.id : '', r = ['m', 'ld', ...AL_OFFICES].includes(d.r) ? d.r : '';
   if (!id || !r) throw new HttpsError('invalid-argument', 'Choose a member and a role.');
   return db.runTransaction(async tx => {
     await eligibility(tx, who);
-    const { ref, A } = await load(tx, db, d);need(A, who.uid, 'ld');
+    const { ref, A } = await load(tx, db, d); need(A, who.uid, 'ld');
     if (!A.mem[id] || id === who.uid) refuse('al_no_member', 'That nation is not a member.');
-    if (r === 'ld') { A.mem[who.uid].r = 'o'; delete A.mem[id].r; A.ld = id; logged(A, { k: 'leader', a: id, x: 'chosen' }); }
-    else if (r === 'o') {
-      if (Object.values(A.mem).filter(m => m.r === 'o').length >= AL_OFFICERS) refuse('al_officers', `An alliance has at most ${AL_OFFICERS} officers.`);
-      A.mem[id].r = 'o'; logged(A, { k: 'role', a: id, x: 'o' });
-    } else { delete A.mem[id].r; logged(A, { k: 'role', a: id, x: 'm' }); }
+    if (r === 'ld') {
+      delete A.mem[id].r; A.ld = id;
+      if (Object.entries(A.mem).some(([k, m]) => k !== who.uid && m.r === 's')) delete A.mem[who.uid].r; else A.mem[who.uid].r = 's';
+      logged(A, { k: 'leader', a: id, x: 'chosen' });
+    } else if (r === 'm') { delete A.mem[id].r; logged(A, { k: 'role', a: id, x: 'm' }); }
+    else if (A.mem[id].r !== r) {
+      const max = alOfficeSeats(r, A.xp), taken = Object.entries(A.mem).filter(([k, m]) => k !== id && k !== A.ld && m.r === r).length;
+      if (taken >= max) refuse('al_office_full', `The alliance has ${max === 1 ? 'one seat' : max + ' seats'} for its ${titleOf(A, r)} at level ${alLevel(A.xp)}, and ${max === 1 ? 'it is' : 'all are'} taken.${max < alOfficeSeats(r, AL_LEVELS[AL_LEVELS.length - 1]) ? ' More open as it gains renown.' : ''}`);
+      A.mem[id].r = r; logged(A, { k: 'role', a: id, x: r });
+    }
     tx.update(ref, { mem: A.mem, ld: A.ld, log: A.log });
     return { ok: true };
   });
@@ -640,7 +783,14 @@ async function alDonate(db, who, d) {
     Object.assign(mine, { lt: top, xd: today, xq: xq + gain });
     A.dn[who.uid] = mine; A.xp = (A.xp || 0) + gain;
     logged(A, { k: 'donate', a: who.uid, b: nameOf(e.saved), x: AL_RES.filter(k => add[k]).map(k => Math.round(add[k] * 10) / 10 + ' ' + k).join(', ') });
-    tx.update(ref, { tr: A.tr, dn: A.dn, xp: A.xp, log: A.log });
+    /* a trade bloc's loan is paid back from the member's pledges first */
+    const L = A.ln && typeof A.ln === 'object' ? A.ln[who.uid] : null, extra = {};
+    if (L && (Number(L.o) || 0) > 0) {
+      L.o = Math.max(0, Math.round(((Number(L.o) || 0) - total) * 100) / 100);
+      if (!L.o) { delete A.ln[who.uid]; logged(A, { k: 'loanpaid', a: who.uid, b: nameOf(e.saved) }); }
+      extra.ln = A.ln;
+    }
+    tx.update(ref, { tr: A.tr, dn: A.dn, xp: A.xp, log: A.log, ...extra });
     return { ok: true, credited: add, xp: gain };
   });
 }
@@ -649,7 +799,7 @@ async function alBuild(db, who, d) {
   if (!P) throw new HttpsError('invalid-argument', 'Choose a project.');
   return db.runTransaction(async tx => {
     await eligibility(tx, who);
-    const { ref, A } = await load(tx, db, d);need(A, who.uid, 'o');
+    const { ref, A } = await load(tx, db, d); mayDo(A, who.uid, 'works');
     const at = Number(A.pj[d.p]) || 0;
     if (AL_TY_PJ[d.p] && AL_TY_PJ[d.p] !== seatTy(A.ty)) refuse('al_pj_type', `That project belongs to a ${TY_WORD[AL_TY_PJ[d.p]]}.`);
     if (at >= P.max) refuse('al_built', 'That project is complete.');
@@ -723,11 +873,12 @@ async function alPostDel(db, who, d) {
   if (!pid) throw new HttpsError('invalid-argument', 'Choose a message.');
   return db.runTransaction(async tx => {
     await eligibility(tx, who, { linked: false });
-    const { aid, A } = await load(tx, db, d);
+    const { aid, ref: aref, A } = await load(tx, db, d);
     const ref = db.doc('alliances/' + aid + '/chat/' + pid), s = await tx.get(ref);
     if (!s.exists) return { ok: true };
-    if (s.get('a') !== who.uid) need(A, who.uid, 'o');
+    if (s.get('a') !== who.uid) mayDo(A, who.uid, 'mod');
     tx.delete(ref);
+    if (Array.isArray(A.pin) && A.pin.includes(pid)) tx.update(aref, { pin: A.pin.filter(x => x !== pid) });
     return { ok: true };
   });
 }
@@ -813,12 +964,20 @@ async function alTally(db, who, d) {
     }
     /* entries from before: written again in the new shape */
     for (const S of byId.values()) if (S.old) putSeats(tx, S, A.reg, now);
+    /* alliance roles: members away AL_RESERVE stand in the reserve (the leader never does), until they play again; bars
+       run out; requests for supplies from nations gone, or declined three days ago, are cleared */
+    const rs = { ...reserveOf(A) };
+    for (const id of Object.keys(rs)) if (!A.mem[id] || id === A.ld) delete rs[id];
+    for (const id of Object.keys(A.mem)) if (id !== A.ld && at.has(id)) { if (now - at.get(id) > AL_RESERVE) rs[id] = rs[id] || now; else delete rs[id]; }
+    const bar = { ...barOf(A) }; for (const [id, u] of Object.entries(bar)) if (!(Number(u) > now)) delete bar[id];
+    const sr = { ...srOf(A) }; for (const [id, q] of Object.entries(sr)) if (!A.mem[id] || (q && q.no && now - q.no > 3 * DAY)) delete sr[id];
+    A.rs = rs; A.bar = bar; A.sr = sr;
     /* the Hall of Chronicles: a tenth more a level, rounded */
     const chron = Math.round(xp * AL_XP.chron * clamp(Number(A.pj.chronicle) || 0, 0, AL_PROJECTS.chronicle.max));
     if (chron > 0) { xp += chron; parts.chron = chron; }
     A.xp = (A.xp || 0) + xp; A.tt = now;
     if (xp) logged(A, { k: 'tally', x: String(xp), b: JSON.stringify(parts) });
-    tx.update(ref, { mem: A.mem, npc: A.npc, ld: A.ld, xp: A.xp, tt: A.tt, log: A.log, cl: A.cl, ...(voted ? { tv: null, ty: A.ty, tyAt: A.tyAt || 0 } : {}) });
+    tx.update(ref, { mem: A.mem, npc: A.npc, ld: A.ld, xp: A.xp, tt: A.tt, log: A.log, cl: A.cl, rs: A.rs, bar: A.bar, sr: A.sr, ...(voted ? { tv: null, ty: A.ty, tyAt: A.tyAt || 0 } : {}) });
     return { ok: true, xp, parts, ...(voted ? { voted } : {}) };
   });
 }
@@ -831,7 +990,7 @@ async function alTally(db, who, d) {
    whichever side named the other. A pact and a rivalry between the same two cannot stand together. */
 const relOf = (A, id, now) => { const r = A.rel[id]; if (!r || typeof r !== 'object') return null; if (r.k === 'pact' && r.st === 'ending' && now >= (Number(r.end) || 0)) return null; return r; };
 async function loadPair(tx, db, d, uid) {
-  const L = await load(tx, db, d); need(L.A, uid, 'ld');
+  const L = await load(tx, db, d); await leadOrSecond(tx, db, L.A, uid, Date.now());
   const to = isAid(d.to) ? d.to : '';
   if (!to || to === L.aid) throw new HttpsError('invalid-argument', 'Choose another alliance.');
   const oref = db.doc('alliances/' + to), os = await tx.get(oref);
@@ -1000,6 +1159,366 @@ export async function alDrop(db, uid) {
   } catch (e) { console.warn('alDrop', uid, e && e.message); }
 }
 
-const OPS = { alFound, alEdit, alInvite, alUninvite, alRequest, alCancel, alAnswer, alLeave, alRemove, alRole, alDonate, alBuild, alPost, alReact, alPostDel, alTally, alMigrate, alPact, alPactAnswer, alPactEnd, alRival, alVote, alWear, alStudy, alRsStart, alRsGive };
+/* ── alliance roles (4 December 2026): grants from the treasury, members' requests for supplies, pinned orders, a
+   defence pact's war planner, the member of the week, a cultural union's festival host, the reserve and mergers ── */
+const scId = () => { const a = 'abcdefghijklmnopqrstuvwxyz0123456789', b = randomBytes(12); let s = ''; for (const x of b) s += a[x % 36]; return s; };
+const ymOf = t => new Date(t).toISOString().slice(0, 7);
+/* a cultural union's festival this month (as the game's alFest): the first AL_FEST_DAYS days, hosted by each player
+   member in turn in the order they joined, unless the Master of Revels chose this month's host (fh) */
+const AL_FEST_DAYS = 7;
+function festHost(A, now) {
+  const d = new Date(now), y = d.getUTCFullYear(), m = d.getUTCMonth(), start = Date.UTC(y, m, 1), ym = ymOf(now), cl = A.cl && typeof A.cl === 'object' ? A.cl : {};
+  const L = Object.entries(A.mem).filter(([id]) => !cl[id]).sort((a, b) => (Number(a[1].t) || 0) - (Number(b[1].t) || 0) || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)).map(([id]) => id);
+  let host = L.length ? L[(y * 12 + m) % L.length] : '';
+  if (A.fh && typeof A.fh === 'object' && A.fh.m === ym && A.mem[A.fh.id] && !cl[A.fh.id]) host = A.fh.id;
+  return { on: now >= start && now < start + AL_FEST_DAYS * DAY, host, ym };
+}
+/* a war between a member (record T) and nation w: a computer nation's in the member's own record, a player's in
+   either record, declared later than both sides' peace and any surrender (as the game's pairWar) */
+function atWarWith(T, to, w, E) {
+  if (NPC.has(w)) return warWithNpc(T, w);
+  if (!E) return false;
+  const dA = Number(T.wars?.[w]?.t) || 0, dB = Number(E.wars?.[to]?.t) || 0, decl = Math.max(dA, dB);
+  if (!decl) return false;
+  const pA = Number(T.peace?.[w]) || 0, pB = Number(E.peace?.[to]) || 0, sv = Math.max(Number(T.surr?.[w]) || 0, Number(E.surr?.[to]) || 0);
+  return !(pA > decl && pB > decl) && !(sv > decl);
+}
+const shortText = (A, need) => AL_RES.filter(k => (Number(A.tr[k]) || 0) + 1e-9 < (need[k] || 0)).map(k => Math.ceil((need[k] || 0) - (Number(A.tr[k]) || 0)) + ' ' + k).join(', ');
+/* a grant: materials from the treasury to a member, sent as a sealed Alliance Supply Cache (supply/{aid}_{id}, which
+   functions/supply.js opens like any other). Given by the leader, the Second or the Purse; never to oneself; to a
+   member of AL_GRANT.age who played within AL_GRANT.played; AL_GRANT.day a UTC day; within the day's budget and above
+   the treasury's floor (both the leader's to set, and the leader's to pass). Each type has its own kind (k): a defence
+   pact's War Chest (w, the nation it is at war with) and a cultural union's Host's Purse hold twice as much; a trade
+   bloc's loan is owed back with AL_GRANT.loan more from the member's next pledges; a research accord's scholarship
+   costs the treasury AL_GRANT.scholar of what it gives. */
+async function alGrant(db, who, d) {
+  const k = Object.prototype.hasOwnProperty.call(AL_GRANT_KINDS, d.k) ? d.k : 'g', to = isUid(d.to) ? d.to : '';
+  const mult = k === 'w' || k === 'h' ? 2 : 1, max = AL_GRANT.max * mult, r = scContents(d.r, max), m = body(d.m, SC_MSG);
+  const w = k === 'w' && typeof d.w === 'string' && /^[\w-]{1,128}$/.test(d.w) ? d.w : '';
+  if (!to) throw new HttpsError('invalid-argument', 'Choose a member to give to.');
+  if (!r) throw new HttpsError('invalid-argument', `A grant holds 1 to ${max} materials, in whole numbers.`);
+  if (k === 'w' && !w) throw new HttpsError('invalid-argument', 'Name the nation the member is at war with.');
+  return db.runTransaction(async tx => {
+    await eligibility(tx, who);
+    const { aid, ref, A } = await load(tx, db, d); const me = mayDo(A, who.uid, 'purse');
+    const now = Date.now(), ty = seatTy(A.ty);
+    if (AL_GRANT_KINDS[k] && AL_GRANT_KINDS[k] !== ty) refuse('al_grant_kind', `That kind of grant belongs to a ${TY_WORD[AL_GRANT_KINDS[k]]}.`);
+    if (to === who.uid) refuse('al_grant_self', `Nobody gives supplies to themselves: the ${titleOf(A, 'ld')} or another holder of the purse can.`);
+    if (A.pz && me !== 'ld') refuse('al_grant_frozen', `The ${titleOf(A, 'ld')} has frozen the purse.`);
+    if (!A.mem[to]) refuse('al_no_member', 'That nation is not a member.');
+    if (now - (Number(A.mem[to].t) || 0) < AL_GRANT.age) refuse('al_grant_recruit', `Recruits receive supplies once they have served ${Math.round(AL_GRANT.age / DAY)} days.`);
+    if (A.cl && typeof A.cl === 'object' && A.cl[to]) refuse('al_grant_clash', 'That member has yet to choose between this alliance and another of its type.');
+    const [ts, ws] = await tx.getAll(db.doc('nations/' + to), ...(w && !NPC.has(w) ? [db.doc('nations/' + w)] : []));
+    if (!ts.exists || (ts.get('reg') || '') !== A.reg) refuse('al_no_member', 'That nation is no longer in the region.');
+    const tn = nameOf(ts);
+    if (now - (Number(ts.get('updatedAt')) || 0) > AL_GRANT.played) refuse('al_grant_away', `${tn} has not played this week. Supplies go to members who play.`);
+    if (k === 'w' && !atWarWith(nationJSON(ts), to, w, ws && ws.exists ? nationJSON(ws) : null)) refuse('al_grant_war', `${tn} is not at war with that nation.`);
+    const gl = Array.isArray(A.gl) ? A.gl.filter(g => g && typeof g === 'object') : [], today = scDay(now);
+    if (gl.filter(g => g.to === to && scDay(Number(g.t) || 0) === today).length >= AL_GRANT.day * (k === 'w' ? 2 : 1)) refuse('al_grant_day', `${tn} has had its supplies for today. More after midnight UTC.`);
+    const ln = A.ln && typeof A.ln === 'object' && !Array.isArray(A.ln) ? { ...A.ln } : {}, L = ln[to], owes = L ? Number(L.o) || 0 : 0;
+    if (owes > 0 && now > (Number(L.due) || 0)) refuse('al_grant_owed', `${tn} still owes ${Math.ceil(owes)} on a loan that fell due, and receives nothing until it is paid.`);
+    if (k === 'l' && owes > 0) refuse('al_grant_loan', `${tn} is still paying back a loan.`);
+    if (k === 's' && gl.some(g => g.to === to && g.k === 's' && now - (Number(g.t) || 0) < AL_GRANT.scholarGap)) refuse('al_grant_scholar', 'A member receives one scholarship a week.');
+    let F = null;
+    if (k === 'h') {
+      F = festHost(A, now);
+      if (!F.on || F.host !== to) refuse('al_grant_host', 'The Host’s Purse goes to the festival’s host, during its week.');
+      if (A.hp === F.ym) refuse('al_grant_host_given', 'This festival’s Host’s Purse has been given.');
+    }
+    /* what the treasury pays (a scholarship less), within its stock, the floor and the day's budget */
+    const cost = {};
+    for (const [x, q] of Object.entries(r)) cost[x] = k === 's' ? Math.ceil(q * AL_GRANT.scholar) : q;
+    const short = shortText(A, cost);
+    if (short) refuse('al_treasury', 'The treasury is short of ' + short + '.');
+    const tf = A.tf && typeof A.tf === 'object' ? A.tf : {};
+    const low = me === 'ld' ? [] : AL_RES.filter(x => cost[x] && (Number(A.tr[x]) || 0) - cost[x] < (Number(tf[x]) || 0) - 1e-9);
+    if (low.length) refuse('al_grant_floor', `The ${titleOf(A, 'ld')} keeps ${low.map(x => (Number(tf[x]) || 0) + ' ' + x).join(', ')} in the treasury.`);
+    const dk = new Date(now).toISOString().slice(0, 10), pct = Number.isInteger(A.pb) ? A.pb : AL_GRANT.budget;
+    const gd = A.gd && typeof A.gd === 'object' && A.gd.d === dk ? { d: dk, cap: Number(A.gd.cap) || 0, used: Number(A.gd.used) || 0 }
+      : { d: dk, cap: Math.floor(AL_RES.reduce((s, x) => s + (Number(A.tr[x]) || 0), 0) * pct / 100), used: 0 };
+    const spend = scTotal(cost);
+    if (me !== 'ld' && gd.used + spend > gd.cap) refuse('al_grant_budget', `Today’s budget is ${gd.cap} materials (${pct}% of the treasury), and ${gd.used} have gone. More after midnight UTC.`);
+    gd.used += spend;
+    for (const [x, q] of Object.entries(cost)) A.tr[x] = Math.round(((Number(A.tr[x]) || 0) - q) * 100) / 100;
+    const id = scId(), q = scTotal(r), until = now + SC_KEEP;
+    tx.create(db.doc('supply/' + aid + '_' + id), { f: aid, fn: line(A.name, AL_NAME), to, tn, reg: A.reg, r, q, m, t: now, d: today, x: until, exp: Timestamp.fromMillis(until), o: 0, al: { aid, by: who.uid, k } });
+    A.gl = [{ t: now, by: who.uid, to, r, q, k, id, ...(w ? { w } : {}) }, ...gl].slice(0, AL_GRANT.keep);
+    const gr = A.gr && typeof A.gr === 'object' && !Array.isArray(A.gr) ? { ...A.gr } : {}, R = { ...(gr[to] || {}) };
+    for (const [x, v] of Object.entries(r)) R[x] = (Number(R[x]) || 0) + v;
+    R.n = (Number(R.n) || 0) + 1; R.t = now; gr[to] = R;
+    const up = { tr: A.tr, gl: A.gl, gr, gd };
+    if (k === 'l') { ln[to] = { o: Math.ceil(q * (1 + AL_GRANT.loan)), q, due: now + AL_GRANT.loanDays * DAY, t: now }; up.ln = ln; }
+    if (k === 'h') up.hp = F.ym;
+    const sr = { ...srOf(A) }; if (sr[to]) { delete sr[to]; up.sr = sr; }
+    logged(A, { k: 'grant', a: who.uid, b: tn, x: k + ':' + q }); up.log = A.log;
+    tx.update(ref, up);
+    return { ok: true, id: aid + '_' + id, q, k };
+  });
+}
+/* a member asks the purse for supplies (one request at a time, a reason from AL_ASK_WHY), or takes its request back */
+async function alAsk(db, who, d) {
+  return db.runTransaction(async tx => {
+    await eligibility(tx, who, { linked: false });
+    const { ref, A } = await load(tx, db, d); need(A, who.uid, 'm');
+    const now = Date.now(), sr = { ...srOf(A) };
+    if (d.cancel) { if (sr[who.uid]) { delete sr[who.uid]; tx.update(ref, { sr }); } return { ok: true }; }
+    const r = scContents(d.r, AL_GRANT.max * 2), why = AL_ASK_WHY.includes(d.why) ? d.why : '';
+    if (!r) throw new HttpsError('invalid-argument', `Ask for 1 to ${AL_GRANT.max * 2} materials, in whole numbers.`);
+    if (!why) throw new HttpsError('invalid-argument', 'Say what the supplies are for.');
+    if (now - (Number(A.mem[who.uid].t) || 0) < AL_GRANT.age) refuse('al_grant_recruit', `Recruits ask for supplies once they have served ${Math.round(AL_GRANT.age / DAY)} days.`);
+    sr[who.uid] = { r, why, t: now };
+    tx.update(ref, { sr });
+    return { ok: true };
+  });
+}
+/* the purse declines a request (it stays, marked, for three days, so the member sees the answer) */
+async function alAskNo(db, who, d) {
+  const id = isUid(d.id) ? d.id : '';
+  return db.runTransaction(async tx => {
+    await eligibility(tx, who, { linked: false });
+    const { ref, A } = await load(tx, db, d); mayDo(A, who.uid, 'purse');
+    const sr = { ...srOf(A) };
+    if (!sr[id] || sr[id].no) return { ok: true };
+    sr[id] = { ...sr[id], no: Date.now(), by: who.uid };
+    tx.update(ref, { sr });
+    return { ok: true };
+  });
+}
+/* pinned orders: up to AL_PINS lines of the channel at its top, pinned by the leader, the Second or the type office */
+async function alPin(db, who, d) {
+  const pid = typeof d.pid === 'string' && /^[A-Za-z0-9]{20}$/.test(d.pid) ? d.pid : '';
+  if (!pid) throw new HttpsError('invalid-argument', 'Choose a message.');
+  return db.runTransaction(async tx => {
+    await eligibility(tx, who, { linked: false });
+    const { aid, ref, A } = await load(tx, db, d); mayDo(A, who.uid, 'pin');
+    const pin = (Array.isArray(A.pin) ? A.pin : []).filter(x => typeof x === 'string' && x !== pid);
+    if (d.on) {
+      const s = await tx.get(db.doc('alliances/' + aid + '/chat/' + pid));
+      if (!s.exists) refuse('al_gone', 'That line is no longer in the channel.');
+      if (pin.length >= AL_PINS) refuse('al_pins', `At most ${AL_PINS} orders are pinned. Unpin one first.`);
+      pin.unshift(pid);
+    }
+    tx.update(ref, { pin });
+    return { ok: true, pin };
+  });
+}
+/* a defence pact's war planner (alliances/{aid}/priv/plan, which only members read): the leader, the Second or the
+   Herald of War names a target and a march of 1 to AL_PLAN.hours hours within AL_PLAN.ahead; members pledge to march */
+async function alPlan(db, who, d) {
+  return db.runTransaction(async tx => {
+    await eligibility(tx, who);
+    const { aid, A } = await load(tx, db, d);
+    if (seatTy(A.ty) !== 'def') refuse('al_not_def', 'Only a defence pact plans wars together.');
+    mayDo(A, who.uid, 'plan');
+    const pref = db.doc('alliances/' + aid + '/priv/plan'), now = Date.now();
+    if (d.clear) { tx.delete(pref); return { ok: true }; }
+    const tg = typeof d.tg === 'string' && /^[\w-]{1,128}$/.test(d.tg) ? d.tg : '', at = Math.round(Number(d.at) || 0), h = Number(d.h);
+    if (!tg || A.mem[tg] || A.npc[tg]) throw new HttpsError('invalid-argument', 'Choose a nation outside the pact.');
+    if (!(at >= now - 3600000 && at <= now + AL_PLAN.ahead)) throw new HttpsError('invalid-argument', `The march starts within ${Math.round(AL_PLAN.ahead / DAY)} days.`);
+    if (!Number.isInteger(h) || h < 1 || h > AL_PLAN.hours) throw new HttpsError('invalid-argument', `The march lasts 1 to ${AL_PLAN.hours} hours.`);
+    const [cur, ts] = await Promise.all([tx.get(pref), NPC.has(tg) ? null : tx.get(db.doc('nations/' + tg))]);
+    let tn = '';
+    if (NPC.has(tg)) { if (NPC.get(tg).reg !== A.reg) refuse('al_region', 'That nation is in another region.'); tn = NPC.get(tg).name || tg; }
+    else { if (!ts.exists || (ts.get('reg') || '') !== A.reg) refuse('al_region', 'That nation is not in this region.'); tn = nameOf(ts); }
+    const keep = cur.exists && cur.get('tg') === tg && cur.get('p') && typeof cur.get('p') === 'object' ? cur.get('p') : {};
+    tx.set(pref, { tg, tn, at, end: at + h * 3600000, by: who.uid, t: now, nt: line(d.nt, AL_PLAN.note), p: keep });
+    return { ok: true };
+  });
+}
+async function alPlanJoin(db, who, d) {
+  return db.runTransaction(async tx => {
+    await eligibility(tx, who, { linked: false });
+    const { aid, A } = await load(tx, db, d); need(A, who.uid, 'm');
+    const pref = db.doc('alliances/' + aid + '/priv/plan'), s = await tx.get(pref), now = Date.now();
+    if (!s.exists || now >= (Number(s.get('end')) || 0)) refuse('al_no_plan', 'There is no march to join.');
+    tx.update(pref, new FieldPath('p', who.uid), d.on ? now : FieldValue.delete());
+    return { ok: true };
+  });
+}
+/* the member of the week: named by the leader (or the Second for one away), once a week (Monday to Sunday, UTC); the
+   first naming of a week earns the alliance AL_MOTW_XP renown, a change within it moves the week to the new member */
+const weekOf = t => Math.floor((t - 4 * DAY) / (7 * DAY));
+async function alMotw(db, who, d) {
+  const id = isUid(d.id) ? d.id : '';
+  return db.runTransaction(async tx => {
+    await eligibility(tx, who);
+    const { ref, A } = await load(tx, db, d); const now = Date.now();
+    await leadOrSecond(tx, db, A, who.uid, now);
+    if (!A.mem[id]) refuse('al_no_member', 'That nation is not a member.');
+    if (id === who.uid) refuse('al_motw_self', 'Name another member.');
+    const wk = weekOf(now), cur = A.mw && typeof A.mw === 'object' && A.mw.w === wk ? A.mw : null, mwh = A.mwh && typeof A.mwh === 'object' ? { ...A.mwh } : {};
+    if (cur && cur.id === id) return { ok: true };
+    if (cur && mwh[cur.id]) { mwh[cur.id] = Math.max(0, mwh[cur.id] - 1); if (!mwh[cur.id]) delete mwh[cur.id]; }
+    mwh[id] = (Number(mwh[id]) || 0) + 1;
+    if (!cur) A.xp = (A.xp || 0) + AL_MOTW_XP;
+    logged(A, { k: 'motw', a: id, x: who.uid });
+    tx.update(ref, { mw: { w: wk, id, t: now }, mwh, xp: A.xp || 0, log: A.log });
+    return { ok: true };
+  });
+}
+/* a cultural union's Master of Revels (or the leader, or the Second) chooses who hosts next month's festival */
+async function alRevels(db, who, d) {
+  const id = isUid(d.id) ? d.id : '';
+  return db.runTransaction(async tx => {
+    await eligibility(tx, who, { linked: false });
+    const { ref, A } = await load(tx, db, d);
+    if (seatTy(A.ty) !== 'culture') refuse('al_not_culture', 'Only a cultural union holds festivals.');
+    mayDo(A, who.uid, 'revels');
+    if (!A.mem[id] || (A.cl && A.cl[id])) refuse('al_no_member', 'That nation is not a member.');
+    const n = new Date(Date.now()), m = ymOf(Date.UTC(n.getUTCFullYear(), n.getUTCMonth() + 1, 1));
+    logged(A, { k: 'revels', a: id, x: who.uid });
+    tx.update(ref, { fh: { m, id }, log: A.log });
+    return { ok: true, m };
+  });
+}
+/* a member back from the reserve: it plays, so it counts again (the daily tally would see it too) */
+async function alBack(db, who, d) {
+  return db.runTransaction(async tx => {
+    await eligibility(tx, who, { linked: false });
+    const { ref, A } = await load(tx, db, d); need(A, who.uid, 'm');
+    const rs = { ...reserveOf(A) };
+    if (!rs[who.uid]) return { ok: true };
+    delete rs[who.uid];
+    logged(A, { k: 'back', a: who.uid });
+    tx.update(ref, { rs, log: A.log });
+    return { ok: true, back: true };
+  });
+}
+
+/* ── mergers: two alliances of a type become one. One leader offers (mg st 'offered' on its own, 'asked' on the other's,
+   keep naming the one that stays), the other accepts, and both alliances' members vote for AL_VOTE; once both pass, the
+   kept alliance takes in the other's members, treasury, ledgers and best projects, its larger renown and a quarter of
+   the smaller, and the other is gone. An offer stands for a week. ── */
+const MERGE_OFFER = 7 * DAY;
+function mgOf(A, now) {
+  const M = A.mg && typeof A.mg === 'object' && isAid(A.mg.o) ? A.mg : null;
+  if (!M) return null;
+  if ((M.st === 'offered' || M.st === 'asked') && now - (Number(M.t) || 0) > MERGE_OFFER) return null;
+  return M;
+}
+const mergedXp = (a, b) => Math.max(a || 0, b || 0) + Math.floor(Math.min(a || 0, b || 0) * AL_MERGE_SHARE);
+const mergedPj = (a, b) => { const o = { ...(a || {}) }; for (const [k, v] of Object.entries(b || {})) o[k] = Math.max(Number(o[k]) || 0, Number(v) || 0); return o; };
+async function loadOther(tx, db, A, aid, to) {
+  if (!isAid(to) || to === aid) throw new HttpsError('invalid-argument', 'Choose another alliance.');
+  const oref = db.doc('alliances/' + to), os = await tx.get(oref);
+  if (!os.exists) refuse('al_missing', 'That alliance no longer exists.');
+  const B = os.data();
+  for (const k of ['mem', 'npc', 'iv', 'rq', 'tr', 'dn', 'pj', 'rel']) if (!B[k] || typeof B[k] !== 'object') B[k] = {};
+  if (B.reg !== A.reg) refuse('al_region', 'That alliance is in another region.');
+  return { oref, B };
+}
+async function alMerge(db, who, d) {
+  return db.runTransaction(async tx => {
+    await eligibility(tx, who, d.cancel ? { linked: false } : {});
+    const { aid, ref, A } = await load(tx, db, d); need(A, who.uid, 'ld');
+    const now = Date.now(), M = mgOf(A, now);
+    if (d.cancel) {
+      if (!M) { if (A.mg) tx.update(ref, { mg: null }); return { ok: true }; }
+      const { oref, B } = await loadOther(tx, db, A, aid, M.o);
+      logged(A, { k: 'mergex', a: who.uid, b: B.name, x: M.o }); logged(B, { k: 'mergex', a: who.uid, b: A.name, x: aid });
+      tx.update(ref, { mg: null, log: A.log });
+      if (B.mg && B.mg.o === aid) tx.update(oref, { mg: null, log: B.log || [] });
+      return { ok: true };
+    }
+    const to = typeof d.to === 'string' ? d.to : '', { oref, B } = await loadOther(tx, db, A, aid, to);
+    if (M) refuse('al_merge_open', 'A merger is already under way. Withdraw it first.');
+    if (mgOf(B, now)) refuse('al_merge_open', `${line(B.name, AL_NAME)} is already in talks to merge.`);
+    if (seatTy(A.ty) !== seatTy(B.ty)) refuse('al_merge_type', `Only two alliances of one type merge: ${line(B.name, AL_NAME)} is a ${TY_WORD[seatTy(B.ty)]}.`);
+    const keep = d.keep === 'them' ? to : aid, room = alPlaces(mergedXp(A.xp, B.xp), mergedPj(A.pj, B.pj)), both = count(A) + count(B);
+    if (both > room) refuse('al_merge_full', `Together the two would have ${both} members, and the merged alliance holds ${room}.`);
+    A.mg = { o: to, keep, st: 'offered', t: now, by: who.uid }; B.mg = { o: aid, keep, st: 'asked', t: now, by: who.uid };
+    logged(A, { k: 'mergeoffer', a: who.uid, b: B.name, x: to }); logged(B, { k: 'mergeask', a: who.uid, b: A.name, x: aid });
+    tx.update(ref, { mg: A.mg, log: A.log }); tx.update(oref, { mg: B.mg, log: B.log || [] });
+    return { ok: true };
+  });
+}
+/* the other leader's answer: yes opens both alliances' votes, no ends the talks */
+async function alMergeAnswer(db, who, d) {
+  return db.runTransaction(async tx => {
+    await eligibility(tx, who, d.yes ? {} : { linked: false });
+    const { aid, ref, A } = await load(tx, db, d); need(A, who.uid, 'ld');
+    const now = Date.now(), M = mgOf(A, now);
+    if (!M || M.st !== 'asked') refuse('al_no_offer', 'That offer is no longer there.');
+    const { oref, B } = await loadOther(tx, db, A, aid, M.o), N = mgOf(B, now);
+    if (!N || N.o !== aid || N.st !== 'offered' || seatTy(A.ty) !== seatTy(B.ty)) {
+      tx.update(ref, { mg: null }); refuse('al_no_offer', 'That offer is no longer there.');
+    }
+    if (!d.yes) {
+      logged(A, { k: 'mergeno', a: who.uid, b: B.name, x: M.o }); logged(B, { k: 'mergeno', a: who.uid, b: A.name, x: aid });
+      tx.update(ref, { mg: null, log: A.log }); tx.update(oref, { mg: null, log: B.log || [] });
+      return { ok: true };
+    }
+    const end = now + AL_VOTE;
+    A.mg = { ...M, st: 'vote', end, y: {}, n: {} }; B.mg = { ...N, st: 'vote', end, y: {}, n: {} };
+    logged(A, { k: 'mergevote', a: who.uid, b: B.name, x: M.o }); logged(B, { k: 'mergevote', a: who.uid, b: A.name, x: aid });
+    tx.update(ref, { mg: A.mg, log: A.log }); tx.update(oref, { mg: B.mg, log: B.log || [] });
+    return { ok: true, vote: true, end };
+  });
+}
+/* a member's vote on the merger (yes true or false), or a count once it closes (no yes); the merger goes through once
+   both alliances have passed it, and ends once either has lost it */
+async function alMergeVote(db, who, d) {
+  let gone = '';
+  const out = await db.runTransaction(async tx => {
+    await eligibility(tx, who, { linked: false });
+    const { aid, ref, A } = await load(tx, db, d); need(A, who.uid, 'm');
+    const now = Date.now(), M = mgOf(A, now);
+    if (!M || M.st !== 'vote') refuse('al_no_vote', 'The members are not voting on a merger.');
+    const { oref, B } = await loadOther(tx, db, A, aid, M.o), N = mgOf(B, now);
+    if (!N || N.o !== aid || N.st !== 'vote' || seatTy(A.ty) !== seatTy(B.ty)) { tx.update(ref, { mg: null }); return { ok: true, failed: true }; }
+    M.y = M.y && typeof M.y === 'object' ? M.y : {}; M.n = M.n && typeof M.n === 'object' ? M.n : {};
+    if (typeof d.yes === 'boolean' && now < (Number(M.end) || 0)) {
+      if (!voter(A, who.uid, now)) refuse('al_no_voter', reserveOf(A)[who.uid] ? 'Members in the reserve do not vote. Play a day to come back.' : 'Recruits vote once they have served three days.');
+      delete M.y[who.uid]; delete M.n[who.uid]; (d.yes ? M.y : M.n)[who.uid] = now;
+    }
+    const a = voteOutcome(A, M, now), b = voteOutcome(B, N, now);
+    if (a === 'fail' || b === 'fail') {
+      logged(A, { k: 'mergefail', b: B.name, x: M.o }); logged(B, { k: 'mergefail', b: A.name, x: aid });
+      tx.update(ref, { mg: null, log: A.log }); tx.update(oref, { mg: null, log: B.log || [] });
+      return { ok: true, failed: true };
+    }
+    if (a !== 'pass' || b !== 'pass') { tx.update(ref, { mg: M }); return { ok: true }; }
+    const keepA = M.keep === aid, K = keepA ? { aid, ref, A } : { aid: M.o, ref: oref, A: B }, G = keepA ? { aid: M.o, ref: oref, A: B } : { aid, ref, A };
+    await mergeInto(tx, db, K, G, now);
+    gone = G.aid;
+    return { ok: true, merged: true, aid: K.aid };
+  });
+  if (gone) { await dropPosts(db, gone); await db.doc('alliances/' + gone + '/priv/plan').delete().catch(() => 0); }
+  return out;
+}
+async function mergeInto(tx, db, K, G, now) {
+  const KA = K.A, GA = G.A, ty = seatTy(KA.ty);
+  const list = await seatsMany(tx, db, everyone(GA), new Map([[K.aid, KA], [G.aid, GA]]));
+  KA.cl = KA.cl && typeof KA.cl === 'object' ? KA.cl : {};
+  const rs = { ...reserveOf(KA) }, grs = reserveOf(GA);
+  for (const S of list) {
+    unseat(tx, db, S, G.aid);
+    if (GA.npc[S.id]) { if (!S.s[ty]) { S.s[ty] = K.aid; KA.npc[S.id] = Number(GA.npc[S.id]) || now; } }
+    else if (GA.mem[S.id] && !KA.mem[S.id] && (!S.s[ty] || S.s[ty] === K.aid)) {
+      S.s[ty] = K.aid; const gm = GA.mem[S.id];
+      KA.mem[S.id] = { t: Number(gm.t) || now, ...(Number.isFinite(gm.g) ? { g: gm.g } : {}) };
+      if (grs[S.id]) rs[S.id] = grs[S.id];
+    }
+    if (KA.mem[S.id] && S.s[ty] === K.aid) delete KA.cl[S.id];
+    putSeats(tx, S, KA.reg, now);
+  }
+  /* the other's leader becomes the Second when that office is free */
+  if (GA.ld && KA.mem[GA.ld] && GA.ld !== KA.ld && !Object.values(KA.mem).some(m => m.r === 's')) KA.mem[GA.ld].r = 's';
+  const tr = { ...KA.tr }; for (const k of AL_RES) tr[k] = Math.round(((Number(tr[k]) || 0) + (Number(GA.tr[k]) || 0)) * 100) / 100;
+  const dn = { ...KA.dn };
+  for (const [id, v] of Object.entries(GA.dn || {})) { const o = { ...(dn[id] || {}) }; for (const k of AL_RES) if (v && v[k]) o[k] = (Number(o[k]) || 0) + Number(v[k]); o.lt = Math.max(Number(o.lt) || 0, Number(v && v.lt) || 0); dn[id] = o; }
+  const gr = { ...(KA.gr || {}) };
+  for (const [id, v] of Object.entries(GA.gr || {})) { const o = { ...(gr[id] || {}) }; for (const k of [...AL_RES, 'n']) if (v && v[k]) o[k] = (Number(o[k]) || 0) + Number(v[k]); o.t = Math.max(Number(o.t) || 0, Number(v && v.t) || 0); gr[id] = o; }
+  const mwh = { ...(KA.mwh || {}) }; for (const [id, v] of Object.entries(GA.mwh || {})) mwh[id] = (Number(mwh[id]) || 0) + (Number(v) || 0);
+  const gl = [...(Array.isArray(KA.gl) ? KA.gl : []), ...(Array.isArray(GA.gl) ? GA.gl : [])].filter(g => g && typeof g === 'object').sort((a, b) => (b.t || 0) - (a.t || 0)).slice(0, AL_GRANT.keep);
+  const ln = { ...(KA.ln || {}), ...(GA.ln || {}) };
+  KA.xp = mergedXp(KA.xp, GA.xp); KA.pj = mergedPj(KA.pj, GA.pj); KA.rs = rs; KA.mg = null;
+  logged(KA, { k: 'merged', b: line(GA.name, AL_NAME), x: G.aid });
+  tx.update(K.ref, { mem: KA.mem, npc: KA.npc, cl: KA.cl, rs, tr, dn, gr, mwh, gl, ln, xp: KA.xp, pj: KA.pj, mg: null, log: KA.log });
+  tx.delete(G.ref);
+}
+
+const OPS = { alFound, alEdit, alInvite, alUninvite, alRequest, alCancel, alAnswer, alLeave, alRemove, alRole, alDonate, alBuild, alPost, alReact, alPostDel, alTally, alMigrate, alPact, alPactAnswer, alPactEnd, alRival, alVote, alWear, alStudy, alRsStart, alRsGive,
+  alGrant, alAsk, alAskNo, alPin, alPlan, alPlanJoin, alMotw, alRevels, alBack, alMerge, alMergeAnswer, alMergeVote };
 export const isAllianceOp = op => Object.prototype.hasOwnProperty.call(OPS, op);
 export function alliance(db, who, d) { return OPS[d.op](db, who, d); }

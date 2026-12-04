@@ -1243,8 +1243,18 @@ test('alliances and the allyOf index are read by everyone and written only by th
     await db.doc('alliances/al1').set({ reg: 'meridian', name: 'The Pact', ld: 'bob', mem: { bob: { t: 1 }, carol: { t: 2 } }, npc: {}, iv: {}, rq: {} });
     await db.doc('alliances/al1/chat/m1').set({ a: 'bob', nm: 'Bobland', x: 'Allies only', t: 1 });
     await db.doc('allyOf/bob').set({ a: 'al1', reg: 'meridian', t: 1 });
+    await db.doc('alliances/al1/priv/plan').set({ tg: 'npc-x', tn: 'Vellmark', at: 1, end: 2, by: 'bob', t: 1, nt: '', p: {} });
+    await db.doc('alMarks/dave').set({ l: [{ aid: 'al1', an: 'The Pact', t: 1, q: 600 }] });
   });
   await assertSucceeds(anon().doc('alliances/al1').get());
+  /* alliance roles (4 December 2026): the war planner is the members' own; the marks of leaving with supplies are public */
+  await assertSucceeds(as('carol').doc('alliances/al1/priv/plan').get());
+  await assertFails(as('alice').doc('alliances/al1/priv/plan').get());
+  await assertFails(anon().doc('alliances/al1/priv/plan').get());
+  await assertFails(as('bob').doc('alliances/al1/priv/plan').set({ tg: 'npc-y' }));
+  await assertSucceeds(anon().doc('alMarks/dave').get());
+  await assertFails(as('dave').doc('alMarks/dave').set({ l: [] }));
+  await assertFails(as('dave').doc('alMarks/dave').delete());
   await assertSucceeds(anon().collection('alliances').where('reg', '==', 'meridian').get());
   await assertSucceeds(anon().doc('allyOf/bob').get());
   await assertSucceeds(as('carol').collection('alliances/al1/chat').orderBy('t', 'desc').limit(60).get());

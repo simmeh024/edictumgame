@@ -64,6 +64,13 @@ test('a cache holds 1 to 300 materials of the five resources, in any mix, as the
     assert.deepEqual(plain(G.scContents(c)), want, 'game: ' + JSON.stringify(c));
   }
   assert.equal(R.scTotal({ food: 10, oil: 5 }), 15);
+  /* an alliance's grant from its treasury (alliance roles, 4 December 2026) holds up to SC_AL_MAX */
+  assert.equal(G.SC_AL_MAX, R.SC_AL_MAX); assert.equal(R.SC_AL_MAX, 1200);
+  for (const [c, want] of [[{ goods: 600, food: 600 }, { goods: 600, food: 600 }], [{ goods: 1200 }, { goods: 1200 }], [{ goods: 1201 }, null], [{ goods: 700, food: 501 }, null]]) {
+    assert.deepEqual(R.scContents(c, R.SC_AL_MAX), want, 'alliance: ' + JSON.stringify(c));
+    assert.deepEqual(plain(G.scContents(c, G.SC_AL_MAX)), want, 'game, alliance: ' + JSON.stringify(c));
+    assert.equal(R.scContents(c), null, 'a player’s own cache stays at 300: ' + JSON.stringify(c));
+  }
 });
 
 test('packing takes the materials from the stockpile, and only what the nation has', () => {

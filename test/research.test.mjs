@@ -359,7 +359,7 @@ test('alliances and licences: the same rules in the game and on the server', () 
   vm.runInContext(fee.replace(/^function /, 'function '), G);
   for (const i of [0, 5, 130, 250, 359]) assert.deepEqual(J(G.rsLicFee(i)), R.rsLicFee(i));
   const al = readFileSync(new URL('../functions/alliances.js', import.meta.url), 'utf8'), tr = readFileSync(new URL('../functions/treaties.js', import.meta.url), 'utf8');
-  assert.match(al, /alStudy, alRsStart, alRsGive \};/);assert.match(tr, /trEnd, trLic, trLicAns \};/);
+  assert.match(al, /alStudy, alRsStart, alRsGive\b/);assert.match(tr, /trEnd, trLic, trLicAns \};/);
   assert.match(tr, /refuse\('lic_pact'/);assert.match(tr, /refuse\('lic_once'/);assert.match(tr, /refuse\('lic_week'/);assert.match(tr, /refuse\('lic_age'/);
   assert.match(al, /if \(!p \|\| p\.a !== aid \|\| !Number\.isFinite\(p\.t\) \|\| p\.t <= lt/, 'a pledge is credited once (watermark)');
   assert.match(readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8'), /match \/rsLic\/\{lid\} \{ allow read: if request\.auth != null && request\.auth\.uid in resource\.data\.p; \}/);
