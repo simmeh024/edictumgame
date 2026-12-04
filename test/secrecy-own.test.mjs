@@ -1,7 +1,7 @@
-// A player saw his own nation page with his income tax rate, economic output and leading industry as black bars (3 Dec
+// A player saw their own nation page with their income tax rate, economic output and leading industry as black bars (3 Dec
 // 2026): the "As others see it" preview blacks out what a nation classifies, nothing on the bars or under them said so,
-// and he could not find where secrecy is set. Now the owner sees his own figures in the preview too, marked where
-// visitors see bars; every bar says what it is; the overview says who hid them and how agents read them; and his own
+// and they could not find where secrecy is set. Now the owner sees their own figures in the preview too, marked where
+// visitors see bars; every bar says what it is; the overview says who hid them and how agents read them; and their own
 // factbook leads to Customise › Nation page. The game's own code runs here, cut from the file.
 //   node --test test/secrecy-own.test.mjs
 import test from 'node:test';
@@ -33,7 +33,7 @@ const FB = '<aside class="factbook"><dl class="fb-fig"><div><dt>Army</dt><dd>3 b
 const owner = { name: 'StrictlysDelight', vl: { c: ['eco', 'mil', 'trd'] }, policies: { counterIntel: true } };
 const count = (s, re) => (s.match(re) || []).length;
 
-test('the owner, on his own Nation page, sees every figure and is told where to change what is classified', () => {
+test('the owner, on their own Nation page, sees every figure and is told where to change what is classified', () => {
   const { G } = game(), x = { id: 'me', n: owner, me: true };
   assert.deepEqual(G.vlOverview(x, PS, NOW), PS);
   const f = G.vlFactbook(x, FB, NOW);
@@ -43,7 +43,7 @@ test('the owner, on his own Nation page, sees every figure and is told where to 
   assert.match(f, /data-act="vl-edit">Change what is classified/);
 });
 
-test('the owner, in "As others see it", still sees his own figures, marked where visitors see bars, and why', () => {
+test('the owner, in "As others see it", still sees their own figures, marked where visitors see bars, and why', () => {
   const { G } = game(), x = { id: 'me', n: owner, prev: true };
   const o = G.vlOverview(x, PS, NOW);
   assert.equal(o.length, 2);

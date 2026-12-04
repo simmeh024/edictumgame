@@ -104616,8 +104616,8 @@ function clsLift(c){
   return `<p class="cls-lift"><span class="cls-st open">Declassified</span><span>${c.staff?'Classified by its government. Staff see it.':`Read by your agents ${esc(rel(c.t))}. Open to you until ${esc(fmtDate(c.until))}.`}</span></p>`;
 }
 /* the factbook: classified lines blacked out, or marked where the reader may see them. Its own player sees the real
-   lines, in the "As others see it" preview too (a player took his own preview's black bars for figures that failed to
-   load, 3 Dec 2026), and his own page says where to change them */
+   lines, in the "As others see it" preview too (a player took their own preview's black bars for figures that failed to
+   load, 3 Dec 2026), and their own page says where to change them */
 function vlFactbook(x,h,now){
   const cs=clsOf(x.n).filter(k=>CLS_FB[k]);if(!cs.length)return h;let hid=0,own=0;
   for(const k of cs){const c=x.prev?{ok:true,own:true}:clsSeen(x,k,now);if(c.own)own++;
@@ -104632,7 +104632,7 @@ function vlFactbook(x,h,now){
 }
 /* the overview: the economy's figures blacked out while it is classified, and a line under it saying who hid them and
    how they are read. Its own player's preview keeps the real figures, marked where visitors see the bars (a player took
-   his own preview's bars for figures that failed to load, 3 Dec 2026) */
+   their own preview's bars for figures that failed to load, 3 Dec 2026) */
 function vlOverview(x,ps,now){
   if(!clsHide(x,'eco',now))return ps;
   const m=v=>x.prev?`<span class="cls-pv">${v}<span class="cz-sr"> (blacked out for visitors)</span></span>`:CLS_BAR_IN;
