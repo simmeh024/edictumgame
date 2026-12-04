@@ -6949,6 +6949,7 @@ button.prv-rb{cursor:pointer}button.prv-rb:hover{border-color:var(--ink-3)}
 .side-who>.side-nation{flex:1;min-width:0}
 .adm-pill.mod,.staff-pill.mod{background:#1f7a46;color:#fff}
 .staff-pill.amb{background:#1d5fa8;color:#fff}
+.staff-pill.wiki{background:linear-gradient(180deg,#e4e8ec,#b6bdc5);color:#20262c;box-shadow:inset 0 0 0 1px rgba(20,26,32,.18)}
 .adm-pill{display:inline-flex;align-items:center;flex:none;margin-bottom:3px;padding:3px 9px;border-radius:999px;background:var(--stamp);color:var(--stamp-ink);font:600 11px/1.3 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;text-decoration:none;white-space:nowrap}
 a.adm-pill:hover{filter:brightness(1.12)}
 a.adm-pill:focus-visible{outline:2px solid var(--stamp);outline-offset:2px}
@@ -11200,13 +11201,14 @@ button.rgc-nm{text-align:left}
 /* an empty first item, so even the first mark drops out whole rather than showing half of itself */
 .rgc-mk::before{content:'';width:0;margin-right:-7px}
 /* staff, moderators and ambassadors: the name in the role's colour, and the role's mark as a small round badge */
-.rgc-nm.rl-st{color:var(--stamp)}
-.rgc-nm.rl-mod{color:color-mix(in srgb,#1f7a46 65%,var(--ink))}
-.rgc-nm.rl-amb{color:color-mix(in srgb,#1d5fa8 65%,var(--ink))}
+.rgc-nm.rl-st,.cb-au-n.rl-st{color:var(--stamp)}
+.rgc-nm.rl-mod,.cb-au-n.rl-mod{color:color-mix(in srgb,#1f7a46 65%,var(--ink))}
+.rgc-nm.rl-wiki,.cb-au-n.rl-wiki{color:color-mix(in srgb,#8b939b 65%,var(--ink))}
+.rgc-nm.rl-amb,.cb-au-n.rl-amb{color:color-mix(in srgb,#1d5fa8 65%,var(--ink))}
 .rgc-lh .staff-pill{padding:2px 7px 2px 6px;font-size:9.5px}
 .rgc-lh .staff-pill.ic{width:18px;height:18px;padding:0;justify-content:center;border-radius:50%}
 .rgc-lh .staff-pill.ic svg{width:10px;height:12px}
-.rgc-lh .staff-pill.amb.ic svg{width:11px;height:11px}
+.rgc-lh .staff-pill.amb.ic svg,.rgc-lh .staff-pill.wiki.ic svg{width:11px;height:11px}
 .rgc-lh time{flex:none;font:500 11px/1 var(--f-mono);color:var(--ink-3)}
 .rgc-xw{position:relative;display:flex;align-items:flex-start;gap:4px;padding-left:31px}
 .rgc-rt{position:absolute;left:0;top:3px;width:30px;font:500 10px/1.2 var(--f-mono);color:var(--ink-3);opacity:0}
@@ -63021,13 +63023,20 @@ async function connect(){
     if(S.isOwner&&!st.has(uid))db.doc('staff/'+uid).set({t:Date.now()}).catch(()=>{});
     else if(S.isMod&&!S.staffMod.has(uid))db.doc('staff/'+uid).set({t:Date.now(),m:true}).catch(()=>{});
     else if(!S.isOwner&&!S.isMod&&st.has(uid))db.doc('staff/'+uid).delete().catch(()=>{});
-    if(['nation','visit','region','messages'].includes(S.view))quietRender();
+    if(['nation','visit','region','messages','community'].includes(S.view))quietRender();
   },()=>{});
   /* Edictum Ambassadors (functions/admin.js, setAmb): only the server writes the list, and every player reads it for
      the blue Ambassador pill on the nation card and in the chats */
   listen(db.collection('ambassadors'),qs=>{
     S.ambs=new Set(qs.docs.map(d=>d.id));
-    if(['nation','visit','region','messages','admin-players'].includes(S.view))quietRender();
+    if(['nation','visit','region','messages','admin-players','community'].includes(S.view))quietRender();
+    try{rgcPaint();}catch(e){}
+  },()=>{});
+  /* Wiki Administrators (functions/admin.js, setWiki): a title with no power, read by every player for the silver
+     Wiki Administrator pill on the nation card, in the chats and on the Community Board */
+  listen(db.collection('wikiAdmins'),qs=>{
+    S.wikis=new Set(qs.docs.map(d=>d.id));
+    if(['nation','visit','region','messages','admin-players','community'].includes(S.view))quietRender();
     try{rgcPaint();}catch(e){}
   },()=>{});
   /* commended nations (functions/ambassador.js, ambCommend): an ambassador named them, and the mark stays on the
@@ -63279,8 +63288,19 @@ function staffPillOf(id){return isModId(id)?MOD_PILL:STAFF_PILL;}
    Ambassador", on the nation card and in the chats. They may silence players from a chat line's menu, and that is all:
    no portal, no deleting, no lifting a silence */
 function isAmbId(id){return !!id&&((id===S.uid&&!!S.isAmb&&!PV)||!!(S.ambs&&S.ambs.has(id)));}
-/* the pill beside a nation's name: staff first, then an ambassador's */
-function rolePillOf(id){return isStaff(id)?staffPillOf(id):isAmbId(id)?AMB_PILL:'';}
+/* a Wiki Administrator (named by an admin on the player's portal page, functions/admin.js setWiki): silver, a book, "Wiki
+   Administrator". A title with no power in the game, so it goes with any other role */
+function isWikiId(id){return !!id&&!!(S.wikis&&S.wikis.has(id));}
+/* A player may hold more than one role (5 Dec 2026): every one of them shows, and the name takes the colour of the highest.
+   The order: admin, moderator, wiki administrator, ambassador. st is the role a line or post was stamped with when it was
+   written (the server's word), beside what the lists say now.
+   roleOf: 'st' (admin), 'mod', 'wiki', 'amb' or ''; rolePills: each role's pill, highest first */
+function roleOf(id,st){const mod=st==='mod'||isModId(id),adm=st==='admin'||!mod&&isStaff(id);
+  return adm?'st':mod?'mod':isWikiId(id)?'wiki':isAmbId(id)?'amb':'';}
+function rolePills(id,st){const mod=st==='mod'||isModId(id),adm=st==='admin'||!mod&&isStaff(id);
+  return [adm?STAFF_PILL:mod?MOD_PILL:'',isWikiId(id)?WIKI_PILL:'',isAmbId(id)?AMB_PILL:''].filter(Boolean);}
+/* the pills beside a nation's name: every role it holds, highest first */
+function rolePillOf(id){return rolePills(id).join('');}
 /* A bare Assembly seat, in its region's colour. These colours are stable across every chat and theme.
    Office is read from the protected server records, never from a posted line or public nation JSON. */
 const CHAT_DEL_COLORS={meridian:'#7760ad',frostmarch:'#438ca9',northernpale:'#728da6',driftlands:'#688c7f',silentmoors:'#8c749a',wildwood:'#527544',saffron:'#b4852d',hollow:'#98774e',ashen:'#a36962',ironsteppe:'#8c8050',gilded:'#a79238',verdantbasin:'#34865b',coralreach:'#c46d7b',emberisles:'#bf663c',lanterncoast:'#ad754a',jadeterraces:'#328b7b',highcrags:'#7e839b',cloudspine:'#7d93ba',obsidianrim:'#625a7b',ambershallows:'#c28f43',sunkenkingdoms:'#3e7f86',mistral:'#4b9aa1',stormwrack:'#4e687e',longvalley:'#8c9b43',greywater:'#6e807c',scatteredcrown:'#a25d84',terra:'#688ab5'};
@@ -63356,6 +63376,7 @@ document.addEventListener('submit',e=>{if(rolePreview()&&e.target.closest('.adm'
 document.addEventListener('keydown',e=>{if(rolePreview()&&typeof S.view==='string'&&(/^(admin|amb)/).test(S.view)&&!['Tab','Escape','Enter',' '].includes(e.key))e.stopImmediatePropagation();},true);
 const STAFF_PILL='<span class="staff-pill" title="A member of the Edictum team"><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M6 .8 11 2.7v3.9c0 3.1-2.1 5.6-5 6.6-2.9-1-5-3.5-5-6.6V2.7Z" fill="currentColor"/><path d="m3.6 7 1.7 1.7 3.2-3.4" fill="none" stroke="var(--stamp)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Edictum staff</span>';
 const AMB_PILL='<span class="staff-pill amb" title="An ambassador of Edictum, who helps keep the chats friendly"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.9" fill="none" stroke="currentColor" stroke-width="1.4"/><ellipse cx="7" cy="7" rx="2.5" ry="5.9" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M1.2 7h11.6" stroke="currentColor" stroke-width="1.2"/></svg>Edictum Ambassador</span>';
+const WIKI_PILL='<span class="staff-pill wiki" title="A wiki administrator, who looks after the players’ Edictum Wiki"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 3.4C5.7 2.4 3.8 2 1.4 2.3v8.5c2.4-.3 4.3.1 5.6 1.1 1.3-1 3.2-1.4 5.6-1.1V2.3C10.2 2 8.3 2.4 7 3.4Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M7 3.4v8.4" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>Wiki Administrator</span>';
 const MOD_PILL='<span class="staff-pill mod" title="A moderator of Edictum"><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M6 .8 11 2.7v3.9c0 3.1-2.1 5.6-5 6.6-2.9-1-5-3.5-5-6.6V2.7Z" fill="currentColor"/><path d="m3.6 7 1.7 1.7 3.2-3.4" fill="none" stroke="#1f7a46" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Edictum Moderator</span>';
 function heroStamps(n,id){
   const now=Date.now(),out=[],st=(cls,k,v,sub)=>`<span class="hs ${cls}"><span class="hs-k">${esc(k)}</span><span class="hs-v">${esc(v)}</span>${sub?`<span class="hs-s">${esc(sub)}</span>`:''}</span>`;
@@ -68030,6 +68051,7 @@ ${adminCards(p)}
     <div class="row"><button class="btn ghost small" data-act="admin-history" data-id="${esc(p.uid)}">View admin history</button>${p.exists?pvBtn(p.reg,p.uid):''}${p.exists&&p.reg===REG.id?`<button class="btn ghost small" data-act="visit" data-id="${esc(p.uid)}">View nation</button>`:p.exists?obsVisitBtn(p.reg,p.uid):''}</div>
     <h3 class="help-h3">Moderator</h3>${adminModRole(p)}
     <h3 class="help-h3">Ambassador</h3>${adminAmbRole(p)}
+    <h3 class="help-h3">Wiki administrator</h3>${adminWikiRole(p)}
     ${isStaff(p.uid)||isModId(p.uid)?`<h3 class="help-h3">Portal clock</h3>${adminClock(p)}`:''}
     <h3 class="help-h3">The Chancery Club</h3>${adminClub(p)}
     <h3 class="help-h3">Shop packs</h3>${adminPacks(p)}
@@ -68132,6 +68154,23 @@ async function adminAmbRoleSet(uid,on){
   try{await adminRequest({op:'setAmb',uid,on});if(!S.ambs)S.ambs=new Set();if(on)S.ambs.add(uid);else S.ambs.delete(uid);ADMX.ambRoleMsg=on?'Appointed. Everyone sees the blue Ambassador pill now; they can silence players once they reload the game.':'No longer an ambassador.';}
   catch(e){ADMX.ambRoleMsg='That did not work: '+(e.message||e.code||'unknown error');}
   ADMX.ambRoleBusy=false;render();
+}
+/* a Wiki Administrator: an admin names one here (functions/admin.js, setWiki). A title with no power in the game: the
+   silver pill on their nation card, beside their lines in the chats and on their Community Board posts. It goes with any
+   other role. A moderator reading this page sees whether they are one */
+function adminWikiRole(p){
+  const on=isWikiId(p.uid),busy=ADMX.wikiRoleBusy?' disabled':'';
+  const pill=`<p>${on?WIKI_PILL:'<span class="chip">Not a wiki administrator</span>'}</p>`;
+  if(!S.isOwner)return pill;
+  return `${pill}<div class="row"><button class="btn small${on?' ghost':''}" data-act="admin-wikirole" data-v="${on?'off':'on'}" data-id="${esc(p.uid)}"${busy}>${on?'Stand down as wiki administrator':'Appoint as wiki administrator'}</button></div>
+    <p class="hint">A wiki administrator looks after the players’ Edictum Wiki. In the game it is a title and nothing more: the silver Wiki Administrator pill on their nation card, beside their lines in the chats and on their Community Board posts, with no powers. It goes with any other role. With more than one, every pill shows, and the name takes the colour of the highest: admin, then moderator, then wiki administrator, then ambassador.</p>${ADMX.wikiRoleMsg?`<p class="hint" aria-live="polite">${esc(ADMX.wikiRoleMsg)}</p>`:''}`;
+}
+async function adminWikiRoleSet(uid,on){
+  const p=ADMX.player;if(!p||p.uid!==uid||ADMX.wikiRoleBusy)return;
+  ADMX.wikiRoleBusy=true;ADMX.wikiRoleMsg='';render();
+  try{await adminRequest({op:'setWiki',uid,on});if(!S.wikis)S.wikis=new Set();if(on)S.wikis.add(uid);else S.wikis.delete(uid);ADMX.wikiRoleMsg=on?'Appointed. Everyone sees the silver Wiki Administrator pill now.':'No longer a wiki administrator.';}
+  catch(e){ADMX.wikiRoleMsg='That did not work: '+(e.message||e.code||'unknown error');}
+  ADMX.wikiRoleBusy=false;render();
 }
 /* the player's Chancery Club, and a free membership an admin turns on or off (functions/admin.js, club()) */
 const ADM_CLUB_DAYS=[[7,'A week'],[30,'30 days'],[90,'90 days'],[365,'A year'],[3650,'Ten years']];
@@ -68396,6 +68435,7 @@ document.addEventListener('click',async e=>{
   if(a==='admin-club'){adminClubSet(id,el.dataset.v==='on');return;}
   if(a==='admin-modrole'){adminModRoleSet(id,el.dataset.v==='on');return;}
   if(a==='admin-ambrole'){adminAmbRoleSet(id,el.dataset.v==='on');return;}
+  if(a==='admin-wikirole'){adminWikiRoleSet(id,el.dataset.v==='on');return;}
   if(a==='admin-pack'){adminPackSet(id,el.dataset.v==='on'?ADMX.packP:el.dataset.p,el.dataset.v==='on');return;}
   if(a==='admin-inspect'){
     ADMTZ.other=null;ADMX.err='';ADMX.mod=null;ADMX.modReason='';ADMX.modMsg='';ADMX.note='';ADMX.noteFor='';ADMX.noteMsg='';ADMX.clubWhy='';ADMX.clubMsg='';ADMX.modRoleMsg='';ADMX.packWhy='';ADMX.packMsg='';ADMX.packP='';ADMX.watchWhy='';ADMX.watchFor='';ADMX.watchMsg='';ADMX.onceFor='';ADMX.onceAsk='';ADMX.onceMsg='';ADMX.onceLink='';
@@ -75571,7 +75611,9 @@ function cbAuthor(p){
   if(p.as)return `<div class="cb-au cb-asm"><span class="nw-av cb-asm-av" aria-hidden="true">⚖</span><b class="cb-au-n">${esc(p.nm)}</b>${p.rl?`<span class="cb-au-r">${esc(p.rl)}</span>`:''}</div>`;
   if(p.of)return `<div class="cb-au cb-team">${cbTeamAv(p)}<b class="cb-au-n">${esc(p.nm)}</b>${STAFF_PILL}${p.rl?`<span class="cb-au-r">${esc(p.rl)}</span>`:''}</div>`;
   const on=cbOnline(p.a),R=REG_BY_ID[p.rg],U=cbUser(p.a),marks=cbAuthorMarks(p,U);
-  return `<div class="cb-au">${nwFlag(p.fl,p.nm)}<b class="cb-au-n">${esc(p.nm)}</b>${marks?`<span class="cb-au-mk">${marks}</span>`:''}<span class="cb-on${on?' on':''}"><i aria-hidden="true"></i>${on?'Online':'Offline'}</span>${p.st==='admin'?STAFF_PILL:p.st==='mod'?MOD_PILL:''}${p.fd?`<span class="founder-pill cb-fd" title="Founding Supporter: among the first to help write the world of Edictum">${SHOP_BRASS}Founder</span>`:''}${R?`<span class="cb-au-r">${esc(R.name)}</span>`:''}${U&&U.n>0?`<span class="cb-au-pc">${fmt0(U.n)} ${U.n===1?'post':'posts'}</span>`:''}</div>`;
+  /* every role the writer holds, highest first, and the name in the highest one's colour (as in the chats) */
+  const rl=roleOf(p.a,p.st);
+  return `<div class="cb-au">${nwFlag(p.fl,p.nm)}<b class="cb-au-n${rl?' rl-'+rl:''}">${esc(p.nm)}</b>${marks?`<span class="cb-au-mk">${marks}</span>`:''}<span class="cb-on${on?' on':''}"><i aria-hidden="true"></i>${on?'Online':'Offline'}</span>${rolePills(p.a,p.st).join('')}${p.fd?`<span class="founder-pill cb-fd" title="Founding Supporter: among the first to help write the world of Edictum">${SHOP_BRASS}Founder</span>`:''}${R?`<span class="cb-au-r">${esc(R.name)}</span>`:''}${U&&U.n>0?`<span class="cb-au-pc">${fmt0(U.n)} ${U.n===1?'post':'posts'}</span>`:''}</div>`;
 }
 function cbData(reg,t,rid){return `data-reg="${reg}" data-t="${t}"${rid?` data-r="${rid}"`:''}`;}
 function cbAsking(t,rid,a){return !!(CB.ask&&CB.ask.t===t&&(CB.ask.r||'')===rid&&(!a||CB.ask.a===a));}
@@ -103890,10 +103932,11 @@ function rgcLine(m,run,by,me,mod,memo){
   const x=m.tm?null:by.get(m.a),mine=m.a===me&&!m.tm,nm=m.tm?'Edictum team':x?x.n.name:m.nm,named=!mine&&(rgcNames(m.x)||!!(m.mn&&m.mn[me])||!!(m.r&&m.r.a===me)),when=`${fmtDate(m.t)}, ${fmtTime(m.t)}`;
   /* the world chat: a nation of another region shows the flag and marks its line carries, and its region */
   const wf=wd&&!x&&!m.tm&&m.fl?rgwFlag(m.fl,nm):'',rg=wd&&!m.tm?m.rg||(x?REG.id:''):'',from=rg&&rg!==REG.id?rgwFrom(rg):'';
-  /* a role (staff, moderator, ambassador) colours the name, and its mark comes first among the marks, as a small badge */
-  const rl=m.tm?'':m.st==='mod'||isModId(m.a)?'mod':m.st==='admin'||isStaff(m.a)?'st':isAmbId(m.a)?'amb':'';
-  const pill=m.tm?rgcRolePill(m):rl==='mod'?MOD_PILL:rl==='st'?STAFF_PILL:rl==='amb'?AMB_PILL:'';
-  const marks=x&&!x.npc?rgcBadges(x,memo):wd&&!m.tm?rgwBadges(m):'',mk=m.tm?'':(pill?rgcRoleIc(pill):'')+marks;
+  /* a role colours the name, the highest of those the writer holds (admin, moderator, wiki administrator, ambassador),
+     and every role's mark comes first among the marks, highest first, each a small badge */
+  const rl=m.tm?'':roleOf(m.a,m.st);
+  const pill=m.tm?rgcRolePill(m):'',rps=m.tm?[]:rolePills(m.a,m.st),rp=rps.map(rgcRoleIc).join('');
+  const marks=x&&!x.npc?rgcBadges(x,memo):wd&&!m.tm?rgwBadges(m):'',mk=m.tm?'':rp+marks;
   /* another nation's name opens its page (natGo: in this region, or read-only in its own, 2026-12-03), and its flag its
      card (rgcNcHTML), where every mark is spelled out; a name whose page cannot open (a computer nation, a closed
      region) opens the card itself */
@@ -103915,7 +103958,7 @@ function rgcLine(m,run,by,me,mod,memo){
     +(can.mute?`<button type="button" role="menuitem" data-rgc="mute-ask" data-id="${i}">Silence ${esc(nm)}…</button>`:'')
     +(can.del?`<button type="button" role="menuitem" class="rgc-danger" data-rgc="${ally?'ally-del':'del-ask'}" data-id="${i}">${mine?'Delete':'Remove the line'}</button>`:'');
   const menu=items?`<div class="rgc-mw"><button type="button" class="rgc-more" data-rgc="menu" data-id="${i}" aria-expanded="${open}" aria-haspopup="menu" aria-label="Options for this line by ${esc(nm)}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="18.5" cy="12" r="1.7" fill="currentColor"/></svg></button>${open?`<div class="rgc-menu" role="menu">${items}</div>`:''}</div>`:'';
-  return `<li class="rgc-l${notice?' dh-warning':''}${run?' run':''}${mine?' me':''}${named?' named':''}${ally?' ally':''}${RGC.goto===m.id?' flash':''}" data-id="${i}">${notice?'<span class="dh-warning-label"><span aria-hidden="true">⚠</span> Imperial customs notice</span>':''}${head}${!ally&&m.r?rgcQuote(m.r):''}<div class="rgc-xw">${run?`<time class="rgc-rt" datetime="${new Date(m.t).toISOString()}" title="${esc(when)}">${esc(fmtTime(m.t))}</time>`:''}${rgcBody(m,nm)}${menu}</div>${rgcRxs(m,me)}${RGC.ask&&RGC.ask.id===m.id?rgcAsk(m,nm,mine):''}${RGC.who===m.id?rgcTeamWho():''}${ncOpen?rgcNcHTML(m,x,nm,rg||(x?REG.id:ally?'':RGC.reg||REG.id),pill+chatDelegateMark(m.a)+marks):''}</li>`;
+  return `<li class="rgc-l${notice?' dh-warning':''}${run?' run':''}${mine?' me':''}${named?' named':''}${ally?' ally':''}${RGC.goto===m.id?' flash':''}" data-id="${i}">${notice?'<span class="dh-warning-label"><span aria-hidden="true">⚠</span> Imperial customs notice</span>':''}${head}${!ally&&m.r?rgcQuote(m.r):''}<div class="rgc-xw">${run?`<time class="rgc-rt" datetime="${new Date(m.t).toISOString()}" title="${esc(when)}">${esc(fmtTime(m.t))}</time>`:''}${rgcBody(m,nm)}${menu}</div>${rgcRxs(m,me)}${RGC.ask&&RGC.ask.id===m.id?rgcAsk(m,nm,mine):''}${RGC.who===m.id?rgcTeamWho():''}${ncOpen?rgcNcHTML(m,x,nm,rg||(x?REG.id:ally?'':RGC.reg||REG.id),rps.join('')+chatDelegateMark(m.a)+marks):''}</li>`;
 }
 /* a new nation's welcome line (sys 'found': functions/regionchat.js, rcHello), drawn as an announcement: its flag and
    name, "has been founded, welcome to #Region!" and, for a week, a Welcome button that starts a line greeting it (Say

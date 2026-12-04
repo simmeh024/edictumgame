@@ -31,6 +31,8 @@ rules_version = '2';
 //                            admin themself can write it, and anyone may clear their own
 //   ambassadors/{uid}        {t}: an admin appointed this player an Edictum Ambassador (blue pill); only the server
 //                            writes it (functions/admin.js, setAmb), everyone reads it
+//   wikiAdmins/{uid}         {t}: an admin named this player a Wiki Administrator (silver pill, a title with no power
+//                            in the game); only the server writes it (functions/admin.js, setWiki), everyone reads it
 //   commended/{uid}          {t, until, x, why, by, nm, reg}: an ambassador commended this nation, and its card
 //                            carries the mark until `until`; only the server writes it (functions/ambassador.js)
 //   ambGreet/, ambNotes/,    the rest of the Ambassador's Desk: who has been greeted, what is waiting for a
@@ -1018,6 +1020,12 @@ service cloud.firestore {
     // silence players (functions/regionchat.js, rcMute) and nothing else, so the claim reads nothing more here; every
     // player reads the list for the blue Ambassador pill, and only the server writes it
     match /ambassadors/{uid} {
+      allow read: if true;
+    }
+    // wiki administrators: players who look after the players' Edictum Wiki (functions/admin.js, setWiki). A title
+    // only, with no power in the game; every player reads the list for the silver Wiki Admin pill, only the server
+    // writes it
+    match /wikiAdmins/{uid} {
       allow read: if true;
     }
     // The Ambassador's Desk (functions/ambassador.js). The server writes every one of these and no player reads

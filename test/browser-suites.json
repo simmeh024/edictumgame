@@ -1016,6 +1016,14 @@
   "group": 2
  },
  {
+  "suite": "wiki-admin",
+  "name": "Wiki administrators: silver pill, every role's badge, colour order",
+  "script": "test:wiki-admin",
+  "functions": true,
+  "fx": false,
+  "group": 8
+ },
+ {
   "suite": "ambassador",
   "name": "Ambassadors: blue pill, silence only",
   "script": "test:ambassador",

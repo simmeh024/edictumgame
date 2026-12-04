@@ -17,8 +17,11 @@ A live chat for each region: the nations of a region talk to each other in short
   page).
 - **A line's heading** (23 November 2026). The name keeps its room: the region (in a shared chat) and the marks beside
   it (rank, alliance, Founding Supporter, Chancery seal, flag champion) give way first, and a mark that does not fit
-  drops out whole rather than squeezing the name. Staff, moderators and ambassadors show their role as a small round
-  badge, first among the marks, with the name in the role's colour (the role's words stay there for screen readers).
+  drops out whole rather than squeezing the name. Staff, moderators, wiki administrators and ambassadors show their role
+  as a small round badge, first among the marks, with the name in the role's colour (the role's words stay there for
+  screen readers). A player with more than one role shows every badge, highest first, and the name takes the colour of
+  the highest: admin, moderator, wiki administrator (silver, a book), ambassador (`roleOf`, `rolePills`; the Community
+  Board and the nation card show the same pills in the same order).
   Another nation's name opens its card in the line: its flag, name and full style, its region, and each mark beside
   its name in words, with **Open its page** for a nation of this region; Escape, Close or the name again puts it away.
   The player's own name is plain.
@@ -126,6 +129,21 @@ A live chat for each region: the nations of a region talk to each other in short
 - **Admin portal › Region chats** lists **World chat** first: its lines (with each writer's region), the team's box, and
   Remove, Silence… (whose "remove its lines of the last 24 hours" then means the world chat) and Inspect. A report of a world
   line reads "World chat" in the Reports queue and is filed as `rc:world:<line>` under its writer's region.
+
+## Wiki administrators
+
+- **What**: a title an admin gives on a player's portal page (Inspect › Wiki administrator), for the players who look
+  after the Edictum Wiki (edictum.fandom.com). It carries no power in the game: no claim, no Silence, no portal, no
+  Ambassadors' tab. `functions/admin.js` `setWiki` writes `wikiAdmins/{uid}` `{t}` (admins only, audited as
+  `wiki_appointed` / `wiki_removed`), every player reads it, and a deleted account loses it.
+- **Looks**: a silver pill with an open book, "Wiki Administrator", on the nation card, beside the name in every chat
+  and on Community Board posts; the name in silver.
+- **With other roles**: it goes with any of them (an admin, a moderator or an ambassador may hold it). Every role's pill
+  shows, highest first, and the name takes the highest role's colour: admin, moderator, wiki administrator, ambassador.
+  A moderator still stops being an ambassador when appointed (their powers include the ambassador's), and keeps the
+  wiki title.
+- **Tests**: `test/wiki-admin.test.mjs` (in `test:fx`), `test/admin.test.mjs` (the server), `test/wiki-admin-e2e.mjs`
+  (`npm run test:wiki-admin`, browser group 8).
 
 ## Ambassadors' chat
 

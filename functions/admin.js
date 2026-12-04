@@ -529,6 +529,22 @@ async function setAmb(db, actor, data) {
     reason: on ? 'Appointed as ambassador' : 'No longer an ambassador', outcome: 'completed', at: FieldValue.serverTimestamp() });
   return { uid, amb: on };
 }
+/* an admin names a Wiki Administrator, or stands one down (5 Dec 2026): a player who looks after the players' Edictum
+   Wiki (edictum.fandom.com). It is a title and nothing more: no claim, no power in the game, so it goes with any other
+   role (an admin, a moderator or an ambassador may be one too). wikiAdmins/<uid> {t} shows every player the silver
+   Wiki Admin pill at once; with more than one role, the name takes the colour of the highest (admin, moderator, wiki
+   administrator, ambassador) and every role's pill shows */
+async function setWiki(db, actor, data) {
+  const uid = id(data.uid), on = data.on === true;
+  if (!uid) throw new HttpsError('invalid-argument', 'Choose a player.');
+  try { await getAuth().getUser(uid); } catch (e) { throw new HttpsError('not-found', 'No such player.'); }
+  if (on) await db.doc('wikiAdmins/' + uid).set({ t: Date.now() });
+  else await db.doc('wikiAdmins/' + uid).delete();
+  const nation = await db.doc('nations/' + uid).get();
+  await db.collection('adminAudit').doc().set({ actor, action: on ? 'wiki_appointed' : 'wiki_removed', target: uid, ...(nation.exists ? { name: text(nation.get('name'), 80) } : {}),
+    reason: on ? 'Appointed as wiki administrator' : 'No longer a wiki administrator', outcome: 'completed', at: FieldValue.serverTimestamp() });
+  return { uid, wiki: on };
+}
 /* The ambassadors' notes (functions/ambassador.js, ambPass): what an ambassador saw and could not act on, waiting
    for a moderator ahead of the ordinary reports. Staff read them and say what became of each one; the ambassador
    reads that answer on their own desk. Nothing here acts on a player: a moderator still decides and acts as usual. */
@@ -820,6 +836,7 @@ export const adminConsole = onCall({ region: 'europe-west1', maxInstances: 5, me
   }
   if (d.op === 'setMod') return setMod(db, actor, d);
   if (d.op === 'setAmb') return setAmb(db, actor, d);
+  if (d.op === 'setWiki') return setWiki(db, actor, d);
   if (d.op === 'mods') return modsList(db);
   if (d.op === 'ambNotes') return ambNotesList(db);
   if (d.op === 'ambNote') return ambNoteAct(db, actor, d);
