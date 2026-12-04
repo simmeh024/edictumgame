@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import vm from 'node:vm';
 import { bqSettle, bqWorks, bqCapAt, bqMinMs, BQ_B, BQ_W, BQ_BASE, BQ_CLUB, BQ_UG_H, BQ_WALL_H, BQ_SKEW, BQ_QUICK_MS } from '../functions/build-rules.js';
 import { rowQueue, queueSummary, queueDetail } from '../functions/stats-queue.js';
 import { entitlement, addMonth, pickPeriod, FOUNDER_DAYS, CATALOGUE } from '../functions/shop-core.js';
@@ -161,6 +162,54 @@ test('the works as the server reads them', () => {
   n.cities[0].wu = { l: 1, s: NOW, d: NOW + 4 * H }; n.cities[0].wq = [{ l: 2, s: NOW + 4 * H, d: NOW + 12 * H }];
   n.cities[0].b[0].tu = { l: 2, ln: 'x', s: NOW, d: NOW + H };
   assert.deepEqual(bqWorks(n).map(x => x.id), ['c1:farm', 'c1:farm:t', 'c1:sawmill', 'c1:w1', 'c1:w2']);
+});
+
+/* 4 December 2026, a player: a queue in a captured capital came out twice "as the city is not in your hands", a moment
+   after the page loaded. Until the war records are read, the capital's old nation still has its capital on that hex (the
+   capital moves are applied to its record only then), so the city read as not yours, and the tick took the works out. */
+test('a city is out of hand only once the map knows, and only after two minutes of looks that find it so', () => {
+  const cutFn = name => { const at = html.indexOf('\nfunction ' + name + '('); assert.ok(at >= 0, name);
+    let i = html.indexOf('{', at), d = 0; for (; i < html.length; i++) { if (html[i] === '{') d++; else if (html[i] === '}' && --d === 0) break; }
+    return html.slice(at + 1, i + 1); };
+  const ms = html.match(/const BQ_OUT_MS=([^,]+),BQ_OUT=new Map\(\);/);
+  assert.ok(ms, 'BQ_OUT_MS and BQ_OUT');
+  const ctx = vm.createContext({ BQ_OUT: new Map(), S: { mode: 'world' }, worldHeardAt: 0, WR: { ready: false }, FC: { ready: false }, HELD: new Set() });
+  vm.runInContext(`var BQ_OUT_MS=${ms[1]};${cutFn('bqMapReady')};${cutFn('bqStranded')};function bqHeldIds(){return HELD;}`, ctx);
+  assert.equal(ctx.BQ_OUT_MS, 120000);
+  const ready = (o) => { Object.assign(ctx, o); return vm.runInContext('bqMapReady()', ctx); };
+  assert.equal(ready({}), false, 'the region not heard yet');
+  assert.equal(ready({ worldHeardAt: 1 }), false, 'the war records not read yet');
+  assert.equal(ready({ WR: { ready: true } }), false, 'the free cities not read yet');
+  assert.equal(ready({ FC: { ready: true } }), true, 'all in');
+  ctx.S = { mode: 'local' }; assert.equal(ready({ worldHeardAt: 0 }), true, 'a game on this device alone knows at once');
+  ctx.S = { mode: 'world' }; vm.runInContext('delete globalThis.FC', ctx); assert.equal(ready({ worldHeardAt: 1 }), false, 'no free-city record at all: not yet');
+  ctx.FC = { ready: true };
+
+  const W = [{ id: 'aw:housing:3', cid: 'aw', wait: true }, { id: 'aw:housing:4', cid: 'aw', wait: true }, { id: 'aw:farm', cid: 'aw', wait: false }, { id: 'h:mine', cid: 'h', wait: true }];
+  ctx.HELD = new Set(['h']);
+  const look = (t) => Array.from(vm.runInContext(`bqStranded(${JSON.stringify(W)},${t})`, ctx), w => w.id);
+  assert.deepEqual(look(NOW), [], 'the first look only notes it');
+  assert.equal(ctx.BQ_OUT.get('aw'), NOW);
+  assert.deepEqual(look(NOW + 119999), [], 'not before two minutes');
+  assert.deepEqual(look(NOW + 120000), ['aw:housing:3', 'aw:housing:4'], 'then its waiting works, and only those');
+  ctx.HELD = new Set(['h', 'aw']);
+  assert.deepEqual(look(NOW + 130000), [], 'back in hand');
+  assert.equal(ctx.BQ_OUT.size, 0, 'and forgotten');
+  ctx.HELD = new Set(['h']);
+  assert.deepEqual(look(NOW + 140000), [], 'out again: the two minutes start again');
+  assert.deepEqual(look(NOW + 259999), []);
+  assert.deepEqual(look(NOW + 260000), ['aw:housing:3', 'aw:housing:4']);
+  ctx.BQ_OUT.clear(); ctx.WR = { ready: false };
+  assert.deepEqual(look(NOW), [], 'while the map does not know, nothing comes out');
+  assert.equal(ctx.BQ_OUT.size, 0, 'and nothing is noted');
+
+  /* the tick and the sweep both look through it, not at the map directly */
+  const due = cutFn('bqDue');
+  assert.match(due, /bqStranded\(bqWorks\(n,now\),now\)/);
+  assert.doesNotMatch(due, /bqHeldIds/);
+  const sweep = html.slice(html.indexOf('/* the sweep, after every other hook'), html.indexOf('/* queued works finished'));
+  assert.match(sweep, /strand=bqStranded\(W1,now\)/);
+  assert.doesNotMatch(sweep, /bqHeldIds/);
 });
 
 test('statistics: who queues, how much, Club and standard, done and taken out, held materials and odd queues', () => {
