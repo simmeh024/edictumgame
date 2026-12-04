@@ -62,7 +62,7 @@ test('no two regions draw the same frontier', () => {
   const seen = new Set();
   for (const id of ids.filter(x => x !== 'terra')) {
     const kit = mapKit(src, id);
-    seen.add(kit.MAP_COLS / kit.CHART_COLS > kit.MAP_ROWS / kit.CHART_ROWS ? 'east' : 'south');
+    seen.add(kit.MAP_COLS / kit.CHART_COLS > kit.FRONT_ROWS / kit.CHART_ROWS ? 'east' : 'south');
   }
   assert.equal(seen.size, 2, 'some regions grow more to the east, others more to the south');
 });
@@ -86,9 +86,10 @@ for (const id of SOME) test(`${id}: the charted map is kept hex for hex`, () => 
   assert.ok(young.length >= 1);
   for (const c of young) assert.ok(c.name, 'every new land of six hexes or more has a name');
   assert.equal(new Set(young.map(c => c.name)).size, young.length);
-  // and no new land rivals the one the region already had
+  // and no land of the frontier rivals the one the region already had (the Southern Reaches below it are meant to be big:
+  // test/south-reaches.test.mjs)
   const own = chart.comps[0].size;
-  for (const c of young) assert.ok(c.size <= own, `${c.name} does not out-do the region's own land`);
+  for (const c of young) if (c.cells[0] < kit.FRONT_N) assert.ok(c.size <= own, `${c.name} does not out-do the region's own land`);
   // the charted landmasses keep their names
   for (const c of map.comps) {
     const ci = map.chart[c.cells[0]];
@@ -298,7 +299,7 @@ test('a record of another region is left on the charted map for its own page', (
 test("normalize keeps another region's record on the charted map, and moves its own", () => {
   const gk = mapKit(src, 'greywater'), mk = mapKit(src, 'meridian');
   const i = src.indexOf('const FWD_MAX='), j = src.indexOf('\n', src.indexOf('const MAP_KEEP=')) + 1;
-  const ctx = vm.createContext({ MAP_VER: 5, window: {}, remapLegacy: d => d, remapFront: remapper('greywater'), JSON, Proxy, Reflect, Set, REG: gk.REG, REG_BY_ID: REGS,
+  const ctx = vm.createContext({ MAP_VER: 5, window: {}, remapLegacy: d => d, remapFront: remapper('greywater'), mapSouth: d => d, JSON, Proxy, Reflect, Set, REG: gk.REG, REG_BY_ID: REGS,
     // the real normalizeR2 marks every record version 5 and keeps land only from a record already on it
     normalizeR2: d => ({ name: d.name, reg: d.reg, cv: 5, claims: d.cv === 5 ? d.claims : [], conq: d.cv === 5 ? d.conq : [] }) });
   vm.runInContext(src.slice(i, j).replace(/\bconst (FWD_MAX|MAP_KEEP)/g, 'var $1'), ctx);
@@ -316,7 +317,7 @@ test("normalize keeps another region's record on the charted map, and moves its 
 function regGridFn() {
   assert.equal(line('const REGION_LAND='), 'const REGION_LAND=30000,MAP_ASPECT=226/142;', "the constants stood in are the game's");
   assert.equal(line('const FRONT_GROW='), 'const FRONT_GROW=1.42;');
-  return new Function('hash', 'REGION_LAND', 'MAP_ASPECT', 'FRONT_GROW', fn('regGrid') + '\nreturn regGrid;')(
+  return new Function('hash', 'REGION_LAND', 'MAP_ASPECT', 'FRONT_GROW', line('const SOUTH_LAND=') + '\n' + fn('southLand') + fn('regGrid') + '\nreturn regGrid;')(
     new Function(fn('hash') + '\nreturn hash;')(), 30000, 226 / 142, 1.42);
 }
 
@@ -324,7 +325,7 @@ test("every region's grids can be worked out on any page", () => {
   const regGrid = regGridFn();
   for (const id of ids) {
     const kit = mapKit(src, id);
-    assert.deepEqual(regGrid(kit.REG), { oc: kit.CHART_COLS, or: kit.CHART_ROWS, cols: kit.MAP_COLS, rows: kit.MAP_ROWS }, id);
+    assert.deepEqual(regGrid(kit.REG), { oc: kit.CHART_COLS, or: kit.CHART_ROWS, cols: kit.MAP_COLS, fr: kit.FRONT_ROWS, rows: kit.MAP_ROWS }, id);
   }
 });
 
@@ -455,17 +456,18 @@ test('a record the frontier build moved is put right once, by the date of each t
   assert.equal(run(away), away);
 });
 
-/* The game's own sites, run on a map: the charted map (as every region had it before the frontier) or the grown one */
+/* The game's own sites, run on a map: the charted map (as every region had it before the frontier), the frontier's (as
+   every region had it from 19 Nov to the Southern Reaches) or, with grown 'south', the whole map of today */
 function sitesOn(region, grown) {
   const PARTS = [['const LEG={', '/* a stable key for per-hex randomness'], ['/* hex geometry for a grid', '/* older Meridian records (map version 2)'], ['const HEX_R=10,', '\nconst MAP=bakedMap()']];
   const TABLES = [['function climateOf(cell){', '\n/* figures the Statistics page'], ['const CELL_RES=(()=>{', '/* large iron deposits'], ['/* large iron deposits', '\nconst resName='], ['const BIOME=', '\nfunction terrName']];
   const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.ok(i >= 0 && j > i, a + ' is found'); return src.slice(i, j); };
   const code = [line('function rng(seed){'), line('const clamp = '), ...PARTS.map(([a, b]) => cut(a, b)), line('function hash(str){'),
-    'const MAP=' + (grown ? 'REG_MER?embedFrontier(REG,embedLegacy(legacyMap())):genRegionMap(REG)' : 'REG_MER?embedLegacy(legacyMap()):genChartMap(REG)') + ';',
+    'const MAP=' + (grown === 'south' ? 'genMap()' : grown ? 'genFrontMap()' : 'REG_MER?embedLegacy(legacyMap()):genChartMap(REG)') + ';const SOUTH=MAP.N>FRONT_N;',
     line('function cellKey(i){'), ...TABLES.map(([a, b]) => cut(a, b)), line('function hexDist(a,b){'), line('function hexDistIn(a,b,C){'), line('const BIOME_KEY='),
     'const MAP_T0=MAP.T.slice();', cut('const LAKE_MAX=', 'const claimLand='), cut('const SITE_KINDS={', '/* a site the player may see'),
     'let wndCellMemo={m:null,c:-1};', fn('wndCell'), 'let lthCellMemo={m:null,c:-1};', fn('lthCell'),
-    'return {MAP,SITES,SITE_FZ,wndCell,lthCell,LOST2_KINDS};'].join('\n');
+    'return {MAP,SITES,SITE_FZ,wndCell,lthCell,LOST2_KINDS,TRIBE_KINDS,FRONT_N,BIOME,BIOME_KEY,tribeDraw,tribePpOf,hash};'].join('\n');
   const store = { 'statehood.nation.v1': JSON.stringify({ name: 'Baker', reg: region }) };
   return new Function('localStorage', 'window', 'performance', code)({ getItem: k => Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null }, {}, { now: () => Date.now() });
 }

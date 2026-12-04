@@ -18,7 +18,7 @@ const HASH=source.match(/^function hash\(str\)\{[^\n]+/m)[0];
 /* the block on a map M (a region's, from the game's own generators), with the lakes as the game finds them */
 function kit(M,reg){
   const ctx=vm.createContext({Math,Object,Number,String,Array,Set,Map,JSON,Uint8Array,Int8Array,Int32Array,
-    MAP:M,MAP_T0:M.T.slice(),REG:{id:reg},cellKey:i=>reg+':'+i,applied:[],
+    MAP:M,MAP_T0:M.T.slice(),SOUTH:false,REG:{id:reg},cellKey:i=>reg+':'+i,applied:[],
     applyEffects(n,e){ctx.applied.push(e);for(const k in e)n.s[k]=(n.s[k]||0)+e[k];}});
   vm.runInContext([HASH,LAKES,FS,'this.X={fsPick,fsSpots,fsAt,fsNear,fsBall,fsHarbour,fsWhales,lakeMap,FS_FISH_R,FS_WHALE_R,FS_FISH_GAP,FS_WHALE_GAP,FS_FISH_FOOD,FS_WHALE_TOUR,FS_HB_GOODS};'].join('\n'),ctx);
   return ctx;

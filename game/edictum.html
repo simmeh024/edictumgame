@@ -3942,6 +3942,8 @@ html[lang="fr"] .id-tilt{font-size:9px;letter-spacing:0}
 
 /* Round 5: the living relief map. The overlay canvas carries what moves; a tilted map leans back in 3D. */
 .map-fx{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+/* the plate the map moves on (mapPlateShow): under the canvas, which is cleared while it moves; the wrap keeps it above its own sea */
+.map-wrap{isolation:isolate}.map-pl{position:absolute;left:0;top:0;z-index:-1;pointer-events:none;transform-origin:0 0;will-change:transform}
 .map-wrap.tilted .map-cv,.map-wrap.tilted .map-fx{position:absolute;left:-15%;top:-30%;width:130%;height:160%;transform:perspective(var(--mfx-p,1400px)) rotateX(36deg);transform-origin:50% 50%}
 .map-wrap.tilted::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,color-mix(in srgb,var(--sheet) 70%,transparent) 0,color-mix(in srgb,var(--sheet) 22%,transparent) 13%,transparent 32%)}
 .map-wrap.tilted .map-ctrl,.map-wrap.tilted .map-hint{z-index:2}
@@ -12918,6 +12920,7 @@ const REGIONS_EXTRA=[].concat([
   geo:{land:0.38, cores:12, size:0.07, isles:0.45, relief:0.9, wet:0.25, forest:0.65, lat:[71,57]},
   lands:['Hrimland','Nordvaag','Hvitbrekka','Ulvsnes','The Long Tongue','Skarvoy','Bjornhald','Myrkeland','Saltskjer','Gjallnes','Hvitstrand','Rimskjer','Tindoy','Lomvik Isle','Ravnskar','Grumsoy','Sjofold','Kveldoy','Hagelholm','Isbjorn Skerries'],
   frontier:['Yttervaag','Frosthavn','Kaldskjer','the Iceblink','Storbjorn','Vindoy','Nyland','Havsrand','Drivisoy','the Rime Teeth'],
+  south:['Sudreland','Solvik','Varmholm','the Long Strand','Lysoy','Sudrhavn','Grennvik','Hvitsand','Solbakken','Sommaroy','the Warm Skerries','Nattmal'],
   blocs:[{id:'bloc-jarlsmoot', name:'The Jarls’ Moot', members:['npc-frostmarch-brimvik','npc-frostmarch-tvaborg']}],
   npcs:[
    {id:'npc-frostmarch-brimvik', name:'Brimvik', pretitle:'High Jarldom', motto:'No Engines, No Excuses', capital:'Hjalmhavn',
@@ -13009,6 +13012,7 @@ const REGIONS_EXTRA=[].concat([
   geo:{land:0.55, cores:5, size:0.13, isles:0.05, relief:0.2, wet:0.4, forest:0.55, lat:[79,62]},
   lands:['Velikopol','Lumivaara','Kamenny Kray','Taiganov Peninsula','Sneginka','Ruskola','Pustoshka','Kylmavaara','Belozima','Yarvenko Isle','Tundrovka','Hallavuono','Midnight Cape','Vetrennik','Lunta Isle','Zabytaya','Kuuranmaa','Ostrov Tishiny','Lednik Spit','Ilta Skerry'],
   frontier:['Dalnyvaara','Novosnezh','Kylmaranta','the Zemlya Spur','Talvikari','Severovo','Loutaval','Ostrov Dalny','Kaamosmaa','Zarechye'],
+  south:['Yuzhnaya Zemlya','Teplovo','Lounaranta','Solnechny','Kesamaa','Ostrov Yuzhny','Lampovaara','Zarya','Etelamaa','Novo Leto','the Thaw Coast','Sulavesi'],
   blocs:[],
   npcs:[
    {id:'npc-northernpale-dalnoyar', name:'Dalnoyar', pretitle:'Tsardom', motto:'Far, and Farther Still', capital:'Velikodom',
@@ -13087,6 +13091,7 @@ const REGIONS_EXTRA=[].concat([
   geo:{land:0.27, cores:24, size:0.035, isles:0.95, relief:0.5, wet:0.5, forest:0.12, lat:[60,49]},
   lands:['Pendurra','Great Lusk','Kerdavy','Trelowen','Morvala','Inishwrack','Gwarra Isle','Tregennick','Skerrowan','Lanvinnick','Kelleth','Mennow','Ruthen Isle','Dowrick','Lesquite','Pendrift','Morrack Holm','Little Lusk','Carrack Stacks','The Combs','Gullen Rock','Fogmouth'],
   frontier:['Pennardra','the Outer Lusk','Trewanna','Kelvragh','Morwenick','Inishcarrow','the Drift Rocks','Lanteglos','Porthenna','Carrack Vean','Treleven','the Far Combs','Gwynrock','Penhallow','Mordraeth','the Gannet Lees','Trevalga','Roscarrow','the Mewing Isles','Kernick','Polvarrow','Lestowder','the Driftstones','Bosvenna','Trenarren','Carnoggan'],
+  south:['Penvenna','Trevose Major','the Southern Combs','Morvah','Polgwyn','Carn Deghow','Lanyon Isle','Tregarthen','Porthgwidden','the Warm Drift','Bosahan','Treliske'],
   blocs:[{id:'bloc-harbourlights', name:'The Harbour Lights Compact', members:['npc-driftlands-kergolow','npc-driftlands-polgrean','npc-driftlands-kanmoren']}],
   npcs:[
    {id:'npc-driftlands-trevossa', name:'Trevossa', pretitle:'Fishing Republic', motto:'Our Waters, Our Fish, Your Waters Too', capital:'Porthvossa',
@@ -13165,6 +13170,7 @@ const REGIONS_EXTRA=[].concat([
   geo:{land:0.46, cores:7, size:0.1, isles:0.15, relief:0.3, wet:0.85, forest:0.12, lat:[55,45]},
   lands:['Mirkland','Hollowfell','Greymantle','Wetherscar','Dunmoss','Thrushgill Point','Cragsby Head','Lantern Heath','Moss Holm','Gallowley','Sorrowby','Peaty Holm','Black Tarn Isle','Witherwick','Owlby Fell','Curlew Point','Mardle Isle','Fogsend','Little Bogle','Grimscar Rock'],
   frontier:['Farfell','Mirewick','the Hushings','Blackmantle','Rookfell','Thrawsby','Mossgate','Owlmere','the Quiet Scars','Fenwithy','Hollowby','Greysend'],
+  south:['the Southern Fells','Lowmantle','Stillwater Moor','Hushmere','Mutefold','Sallowby','the Whisper Dales','Brackenhush','Calmsey','Dimmingdale','Softfell','Nightjar Holm'],
   blocs:[{id:'bloc-smallcrowns', name:'The League of Small Crowns', members:['npc-silentmoors-kettlethwaite','npc-silentmoors-mirescar','npc-silentmoors-nethergill']}],
   npcs:[
    {id:'npc-silentmoors-gravenmoor', name:'Gravenmoor', pretitle:'Grand Imperium', motto:'Lest We Cheer', capital:'Sablethorpe',
@@ -13256,6 +13262,7 @@ const REGIONS_EXTRA=[].concat([
   geo:{land:0.5, cores:3, size:0.16, isles:0.08, relief:0.5, wet:0.3, forest:0.95, lat:[48,34]},
   lands:['Great Hollerwald','Tannengrund','Buchenlande','Moosheim','Fichtenkamm','Dunkelforst','Wolfsbrunn','Hirschenau','Schattenholz','Lindenhoh','Erlenmoor','Kiefernspitz','Ahornfeld','Barwinkel','Eulenkamp','Misteltau','Rindenau','Zapfenwerder','Pechbuckel','Wurzelinsel'],
   frontier:['Fernwald','Nebelgrund','the Eichenkamm','Schattenau','Tiefholz','Wolfsgrund','Birkenwerder','Dornheim','Rabenforst','the Harzinsel','Moosbruch','Kiefernau','Weisstannen','Elchwinkel'],
+  south:['Sudwald','Sonnenforst','the Lindenhain','Grunmark','Hirschau','Eibental','Waldsud','Buchenland','Erlenbruch','Fuchsau','Ulmenfels','Mittagsholz'],
   blocs:[{id:'bloc-greencircle', name:'The Green Circle', members:['npc-wildwood-eibenhain','npc-wildwood-hochzweig','npc-wildwood-morchelgau']}],
   npcs:[
    {id:'npc-wildwood-hackenwald', name:'Hackenwald', pretitle:'Timber Empire', motto:'Every Stump a Monument', capital:'Kahlschlag',
@@ -13335,6 +13342,7 @@ const REGIONS_EXTRA=[].concat([
   geo:{land:0.36, cores:8, size:0.08, isles:0.35, relief:0.25, wet:-0.9, forest:0.03, lat:[26,8]},
   lands:['Great Saffrand','The Amber Erg','Kharimel','The Cinnamon Horn','Tamaresh','Dunescar','Old Sennabar','The Clove Shelf','Pepperstrand','Ambrisand','Zirabel','The Nutmeg Keys','Isle of Mace','Myrrhwater Isles','Dhowmouth','The Pearl Skerries','Caraway Rock','Sesamel','Little Zirabel','Attar Point'],
   frontier:['the Far Erg','Zafaran','the Myrrh Coast','Bahr Samir','the Clove Isles','Kadhimel','the Saffron Spur','Lazuri','Sahab el-Bahr','the Date Shelf','Mirakhel','the Incense Rocks','Qamarand','the Southern Souk','Tazarene','Barakhel','the Pepper Keys','Suhaimel','the Amber Mouth','Nawasir'],
+  south:['the Southern Erg','Janubia','Bilad al-Qamar','the Cardamom Coast','Wahat Zahra','Ras Anbar','the Sandalwood Shore','Jazirat Tib','Sahil Nuri','Qasr Rimal','the Vetiver Keys','Bab el-Janub'],
   blocs:[
    {id:'bloc-divan', name:'The High Divan', members:['npc-saffron-cardamar','npc-saffron-sumaqqa']},
    {id:'bloc-oasis', name:'The Oasis Accord', members:['npc-saffron-kessarine','npc-saffron-nacrelle']}
@@ -13423,6 +13431,7 @@ const REGIONS_EXTRA=[].concat([
   geo:{land:0.52, cores:3, size:0.15, isles:0.02, relief:0.9, wet:-0.55, forest:0.08, lat:[38,22]},
   lands:['The Great Tableland','Ochrevast','The Feldspar Rise','Cinnabar Mesa','Hollowmouth','The Sulking Buttes','Gypsum Flats','Mount Assay','The Shaft Country','Quartzhaven','Pyrite Ridge','Old Tailings','The Long Scarp','Malachite Bench','Dustwhistle','Wren Butte','Tallow Rock','Ironwood Bluff','The Chimneys','Lode Island'],
   frontier:['the Far Tableland','Sinterbluff','Alum Mesa','the Dry Diggings','Borax Flats','Staking Rock','Chalcedon','the Prospect Buttes','Slagwater','Vitriol Point','Mica Bench','the Assay Isles','Cobalt Butte','Spoilheap Rock'],
+  south:['the Deep South Lode','Motherlode','Galena Shelf','Feldspar Downs','Bonanza Bluffs','the Tailings','Pyrite Point','Lodestar Mesa','Gangue Isle','the Bedrock Flats','Cinnabar Rock','Placer Keys'],
   blocs:[
    {id:'bloc-sunlit', name:'The Sunlit Accord', members:['npc-hollow-heliodor','npc-hollow-cobaltine']},
    {id:'bloc-ore', name:'The Ore Exchange', members:['npc-hollow-bauxtor','npc-hollow-grubstake']}
@@ -13511,6 +13520,7 @@ const REGIONS_EXTRA=[].concat([
   geo:{land:0.30, cores:14, size:0.05, isles:0.6, relief:0.8, wet:-0.4, forest:0.04, lat:[62,44]},
   lands:['Great Cinderland','The Obsidian Plain','Ashmantle','Vulcorra','The Smoking Teeth','Basaltmoor','Fumarole Point','Black Glass Isle','The Clinker Fields','Pumice Skerries','Mount Grumble','Sulphur Holm','The Floating Pumice','Caldera Ring','Ashfall Island','The Cinder Keys','Ember Rock','Little Ashmantle','Brimstone Bank','The Hissing Isles','Magmouth'],
   frontier:['the Far Cinders','Scoria Reach','Mount Sullen','the Glasswastes','Tephra Point','Lavamouth','the Smoking Keys','Pyroclast Rock','Blackvent','Ashwater Isle','the Bellows','Cinderfall','Slagglass Holm','Fumewick'],
+  south:['the Southern Caldera','Emberhold','the Magma Steppe','Basalt Reach','Mount Smoulder','the Pumice Lowlands','the Obsidian Shore','Clinker Isle','Brimstone Holm','Ventwater','the Ashfall Keys','Lahar Point'],
   blocs:[
    {id:'bloc-ember', name:'The Ember Pact', members:['npc-ashen-murovar','npc-ashen-ignivar']},
    {id:'bloc-clearair', name:'The Clear Air Treaty', members:['npc-ashen-solfatar','npc-ashen-tufaro']}
@@ -13587,6 +13597,7 @@ const REGIONS_EXTRA=[].concat([
   geo:{land:0.55, cores:4, size:0.16, isles:0, relief:0.12, wet:-0.6, forest:0.1, lat:[52,36]},
   lands:['The Great Grass','Orrogan Expanse','Tarvalai','The Windsea','Olmarai Downs','Khavrin Flats','The Long Meadow','Saddleback','Bayalun','The Railhead Lands','Kumelai','Ozyrtal','Feathergrass','The Hoofprint','Urgaval','Sixteen Wells','Kettle Lake Isle','Ashinor','The Last Siding','Little Windsea'],
   frontier:['the Far Grass','Tarkhanai','Oryn Expanse','the Longwind','Burulai','Kezmarak','the Sleeper Flats','Ashavan','Tolmurai','the Dry Siding','Qaravai','Yelmorak','the Kettle Country','Beshtai','Ulmarai','the Last Grass'],
+  south:['the Southern Grass','Kungerai','Altynsai','the Warm Steppe','Jaz-Ordu','Saryqai','Kokterek','Ulymai','Tengirai','Bozkurai','the Green Siding','Aqbulak'],
   blocs:[
    {id:'bloc-saddle', name:'The Saddle Pact', members:['npc-ironsteppe-orrogai','npc-ironsteppe-ennagol']},
    {id:'bloc-grass', name:'The Open Grass Compact', members:['npc-ironsteppe-tavarrin','npc-ironsteppe-ollokan']}
@@ -13663,6 +13674,7 @@ const REGIONS_EXTRA=[].concat([
   geo:{land:0.27, cores:5, size:0.07, isles:0.45, relief:0.5, wet:-0.15, forest:0.3, lat:[44,30]},
   lands:['Grand Aurellina','The Golden Heel','Valdenaro','The Marble Toe','Isola Fiscale','Capo Interesse','Portafoglio','Saldo Point','Isola Cedola','The Offshore Isles','Lirello','Rendita','Little Aurellina','Capo Bonifico','Goldrock','Isola Mutuo','The Yacht Rocks','Spesa Key','Credenza Isle','Dividenda'],
   frontier:['Nuova Aurellina','the Silver Toe','Monteprofitto','Isola Tariffa','Capo Rendimento','Valdoro','the Coupon Rocks','Lira Point','Isola Bilancio','Spendaccio','the Vault Isles','Montebanco','Capo Fiorino','Isola Pegno'],
+  south:['Nuova Ricchezza','Terra Dividendo','Capo Rendita','the Bullion Coast','Isola Obbligo','Monte Riserva','Valcapitale','Porto Franco','Isola Caparra','the Ledger Rocks','Capo Sconto','Isola Usura'],
   blocs:[
    {id:'bloc-giltedge', name:'The Gilt-Edged Circle', members:['npc-gilded-solvenza','npc-gilded-escrova','npc-gilded-lacunara']},
    {id:'bloc-crowns', name:'The Concord of Crowns', members:['npc-gilded-denarra','npc-gilded-ancoretta']}
@@ -13751,6 +13763,7 @@ const REGIONS_EXTRA=[].concat([
   geo:{land:0.52, cores:4, size:0.15, isles:0.05, relief:0.15, wet:0.95, forest:0.95, lat:[6,-8]},
   lands:['Amaruana','Tupecema','Varzena','Jacarandel','Ybitara','Caimaroa','Pirarema','Arapoa','Tucanema','Seringa Island','Muirapena','Sumaroa','Ituana','Boiuna Bar','Cunhaba','Jutaira','Mapirema','Tabocal Isle','Ipuena','Guarenha','Cajuana'],
   frontier:['Itarema','Paranaiba','Curuana','the Araguena','Tapiruna','Ygarape','Maracuana','Jurumera','Piraquena','Uacarina','the Ipebranco','Sucuriju','Caatinga Isle','Orimaru'],
+  south:['Ybytyra','Itapora','the Guarana Lands','Mandiocal','Araracua','Jacarema','Tamandua','Ibirapita','Curupira Isle','Juruena Sul','Taquaral','Bacaba'],
   blocs:[
    {id:'bloc-freeriver', name:'The Free River Compact', members:['npc-verdantbasin-tambaqira','npc-verdantbasin-corimbara']},
    {id:'bloc-canopyaccord', name:'The Canopy Accord', members:['npc-verdantbasin-ybaruna','npc-verdantbasin-ceiboa']}
@@ -13831,6 +13844,7 @@ const REGIONS_EXTRA=[].concat([
   geo:{land:0.26, cores:24, size:0.035, isles:1, relief:0.05, wet:0.3, forest:0.35, lat:[14,-2]},
   lands:['Moanuku','Vaitara','Oranui','Kaimalu','Tavelu','Nukarua','Hanomai','Mahiva','Rarelu','Ulamoa','Kelapa Cay','Vaiuli','Teremoa','Koralina','Halemuri','Fetuana','Matarere','Sapoli Reef','Ivalu Shoals','Lelehalo','Paumaru','Aolani Bank'],
   frontier:['Te Moana Nui','Vaikalani','Motuara','Lagoona Hiva','Anuaroa','Takapuna','Rangiama','Fenuaiti','Kaveloa','Moturiki','Niualofa','Haapalua','Tavarua Nui','Ulimano','Puaroa','Manuhiva','Teavaroa','Nukuloa','Avatolu','Mahinamoa','Te Rautahi','Lanuvai','Motuiti','Oneroa','Vailima Reef','Hikuroa','Pakanoa','the Papaloa Shoals','Tairoa','Nukualo'],
+  south:['Te Whenua Roa','Moanavai','Hiva Tonga','Rarotuna','Vaimaru','Atuvai','Te Rua Nui','Kaimanu','Motuhiva','Tongatea','Anuhea','Puakea','Nukutere','Taiavai'],
   blocs:[
    {id:'bloc-lagoonaccord', name:'The Lagoon Accord', members:['npc-coralreach-okelani','npc-coralreach-lelefanu','npc-coralreach-kokorua']}
   ],
@@ -13910,6 +13924,7 @@ const REGIONS_EXTRA=[].concat([
   geo:{land:0.34, cores:11, size:0.06, isles:0.7, relief:0.95, wet:0.45, forest:0.65, lat:[22,8]},
   lands:['Grande Braise','Île Cendrée','Morne Ardent','Pointe Fumée','Les Tisons','Île Brûlante','Anse Charbon','Morne Soufflé','Île Chaudron','Îlet Mangot','Morne Colère','Île Flambée','Les Étincelles','Pointe Lueur','Îlet Grillé','Grande Anse Noire','Île Tiède','Rocher Feu','Îlet Bougie','Morne Piment','Île Rhum'],
   frontier:['Nouvelle Braise','Ile Tison','Morne Fumant','Pointe Cendre','Les Charbons','Ile Ecarlate','Anse Brulee','Morne Chaleur','Ilet Fournaise','Grande Flamme','Ile Soufriere','Pointe Attisee','Les Fumerolles','Ilet Vapeur','Morne Tiede','Ile Braisee','Anse Lave'],
+  south:['Terre Ardente','Grande Braise Sud','Morne Rouge','Ile Calcinee','Anse Chaude','Pointe Tisonnier','Les Escarbilles','Ile Rougeoyante','Morne Volcan','Ilet Cendreux','Grand Foyer','Anse Etincelle'],
   blocs:[
    {id:'bloc-warmwaters', name:'The Warm Waters Accord', members:['npc-emberisles-sourcelle','npc-emberisles-ardesse']}
   ],
@@ -13989,6 +14004,7 @@ const REGIONS_EXTRA=[].concat([
   geo:{land:0.46, cores:6, size:0.11, isles:0.25, relief:0.3, wet:0.7, forest:0.45, lat:[30,16]},
   lands:['Halluna','Monsara','Pelanthi','Sorrimai','Kevalan','Sumbelan','Lunavey','Tessaro','Sabrai','Haimara','Meranthe','Velunai','Taolune','Khemaru','Ruvasa','Lanthorne Cape','Daivelle','Kaivo Point','Ondelai','Saivu Isle','Mellowan'],
   frontier:['Soralune','Kemarai','Avanthi','Lantharo','Melusai','Thirrane','Vaelomai','Ondresse','Sarivane','Luminai','Pelathe','Marivane','Thalune','Esaroi'],
+  south:['Solvanthe','Meriluna','Kavarai','Thessalune','Oranthi','Lumevane','Sereloi','Avalune','Pallavai','Nirethe','Calimane','Ovelune'],
   blocs:[
    {id:'bloc-lanternsphere', name:'The Lantern Sphere', members:['npc-lanterncoast-lumhara','npc-lanterncoast-kesaimo']},
    {id:'bloc-paddypact', name:'The Paddy Pact', members:['npc-lanterncoast-saoran','npc-lanterncoast-ombaru']}
@@ -14069,6 +14085,7 @@ const REGIONS_EXTRA=[].concat([
   geo:{land:0.4, cores:3, size:0.14, isles:0, relief:1, wet:0.25, forest:0.75, lat:[38,26]},
   lands:['Pekora','Tessandel','Oolavai','Camelline','Shirevan','Mattarai','Kumovar','Hojavel','Tippori','Banchavel','Gyokara','Darrovai','Kemrai','Lunsavai','Mistavel','Teshanai','Orovar','Ruvenmai','Chavendri','Pallomai'],
   frontier:['Nurivel','Shanthara','Kaolovai','Tephrine','Marravel','Lunthari','Oravine','Sendavai','Pelmari','Chandovel'],
+  south:['Jadeval','Shanlimar','Kaoravai','Mendari','Tarvelin','Oruvane','Sentharo','Lunmari','Pelavine','Chandari','Vellumai','Torivane'],
   blocs:[
    {id:'bloc-leafconcord', name:'The Green Leaf Concord', members:['npc-jadeterraces-senchara','npc-jadeterraces-tessavai']}
   ],
@@ -14152,6 +14169,7 @@ const REGIONS_EXTRA=[].concat([
   geo:{land:0.52, cores:5, size:0.13, isles:0.05, relief:0.95, wet:0.25, forest:0.6, lat:[48,36]},
   lands:['Grossalpen','the Vorderhorn','Engadura','Hinterfels','the Brunnenkamm','Valsorta','Ober-Ruschli','Firnland','the Zwischenrück','Pradella','Gemsau','the Murmelspitz','Lärchenwerd','Seeinsel','Little Firnau','Kapellholm','the Jodel Spit','Isola Strenna','Bergli','the Uhrstein'],
   frontier:['the Fernhorn','Aussergrat','Weisskamm','Hochfirn','the Gletscherwerd','Steinalp','Obermutt','Talvergessen'],
+  south:['the Sudgrat','Sonnalp','Mittaghorn','Tiefental','Gamsweid','Firnboden','Unterjoch','Felsenau','Rotgrat','Schneeboden','Murmelalp','Steinbock'],
   blocs:[
     {id:'bloc-valleys', name:'The Valley Compact', members:['npc-highcrags-zwolftal','npc-highcrags-rettenalp']},
     {id:'bloc-mainspring', name:'The Mainspring Accord', members:['npc-highcrags-tickenhorn','npc-highcrags-zollhorn']}
@@ -14252,6 +14270,7 @@ const REGIONS_EXTRA=[].concat([
   geo:{land:0.46, cores:3, size:0.16, isles:0, relief:1, wet:-0.35, forest:0.25, lat:[34,20]},
   lands:['Great Dhaluun','the Saaveri Massif','Thumbara','the Kuuvarra Spur','Haalesh Ridge','the Nimbuun Shelf','Vaaskar','the Ilthera Heights','the Cirrun Plateau','Paldhar','Oruumi Crag','the Lesser Spine','Kethmuur Ridge','Suun Island','the Yaarel Rocks','Dhumesh','the Two Kettles','Ammuli','Sherrin Isle','the Frost Teeth'],
   frontier:['the Far Spine','Dhaumeri','Kangrul','the Ulthaar Shelf','Nimbesh','Saarkun Ridge','the Vaarel Steps','Thulmaar','Ghanveri','Kesharun','the Cloud Teeth','Amduun'],
+  south:['the Southern Spine','Dhaulmeri','Kanchuun','Saarvel','the Mistgate Shelf','Nimbaar','Thaurun','Vaaskun','Ulmaar','Kethuun','Amdhar','Pemaling'],
   blocs:[
     {id:'bloc-snows', name:'The Pact of Eternal Snows', members:['npc-cloudspine-dhaluun','npc-cloudspine-kethavaar']}
   ],
@@ -14351,6 +14370,7 @@ const REGIONS_EXTRA=[].concat([
   geo:{land:0.36, cores:14, size:0.06, isles:0.5, relief:0.85, wet:-0.4, forest:0.15, lat:[26,8]},
   lands:['the Great Rim','Melanorra','the Long Ridge','Hyalakra','Vathelos','Limnaskar','Petrakon','the Black Collar','Ostrakeia','Zerrikos','the Glass Steps','Psaridon','the Sounding Isle','Thraxos','Ankerra','Little Melanorra','the Ferry Rocks','Ombryssa','the Teeth of the Rim','Skiranos'],
   frontier:['the Outer Rim','Elakyros','Thermassa','the Pumice Steps','Kaldaria','Nisyraka','the Sounding Gate','Hyperaia','Ostrakon Minor','Pelakria','the Ash Collar','Skiathra','Vouliakos','the Smoking Steps'],
+  south:['the Southern Rim','Notiakos','Thermopetra','Kalderos','Pyrgonisi','Ammoudia','Lavrakos','Mesonisi','Fengaros','Akronisi','Obsidia','Kapnos'],
   blocs:[
     {id:'bloc-lakeshore', name:'The Lakeshore League', members:['npc-obsidianrim-limnara','npc-obsidianrim-hyalona']},
     {id:'bloc-darkshore', name:'The Pact of the Dark Shore', members:['npc-obsidianrim-melanthos','npc-obsidianrim-siderra']}
@@ -14451,6 +14471,7 @@ const REGIONS_EXTRA=[].concat([
   geo:{land:0.3, cores:20, size:0.045, isles:0.75, relief:0.02, wet:0.95, forest:0.1, lat:[56,46]},
   lands:['the Great Polder','Oostervenne','Amberwaard','the Slikvlakte','Tulpenwaard','Heeringplaat','Noordslib','Zuidermodder','the Long Dyke','Wadderling','Klompenzand','Little Venne','Eendenplaat','the Reed Isles','Brakwater','Grutterzand','Schorrenhoek','Boterplaat','Sluisoog','Kaasholm','the Muddy Knees','Ganzeneiland'],
   frontier:['de Verre Polder','Nieuwslik','Zandhaven','de Buitenplaat','Wierwaard','Kreekzand','de Lange Slenk','Mosselplaat','Veerhoek','Grutterswad','de Stille Geul','Botterzand','Kwelderoog','de Vlietlanden'],
+  south:['de Zuiderplaat','Zonnewaard','Barnsteenhaven','de Warme Slenk','Zuidzand','Kwelderhaven','de Wijde Geul','Schelpenoog','Zilverplaat','Lagewaard','de Zachte Wad','Zuiderkwelder'],
   blocs:[
     {id:'bloc-polder', name:'The Polder Consensus', members:['npc-ambershallows-venneland','npc-ambershallows-paalstede']}
   ],
@@ -14550,6 +14571,7 @@ const REGIONS_EXTRA=[].concat([
   geo:{land:0.27, cores:10, size:0.08, isles:0.6, relief:0.12, wet:0.75, forest:0.45, lat:[64,52]},
   lands:['the Long Wolds','Greater Wendsey','Gullsey','the Spire Isles','Hallowfleet','Brinecombe','Ormsey','the Belltop Rocks','Old Saltings','Lesser Wendsey','Drowncaster','the Steeple Banks','Willowsey','Puddock Holm','the Weirlands','Gunnelsey','Thatchey','the Mill Shallows','Kingsdrown','Cresset Ey','the Chimney Pots','Rookery Isle'],
   frontier:['the Outer Wolds','Netherwendsey','Drownmere','the Lost Hundred','Tidesey','Belfry Holm','the Sunken Marches','Cockleshoal','Ferrymead','the Steeple Isles','Wadewick','Lammasey','the Drowned Furlongs','Gullwick','Weirsey','Chanceley'],
+  south:['the Southern Wolds','Underhithe','Tolling Holm','the Risen Hundred','Saltmead','Chancelmere','Bellwater','the Lost Glebe','Fathomsey','Marshcombe','Sinkholm','Belltower Isle'],
   blocs:[
     {id:'bloc-crowns', name:'The Ancient Crowns', members:['npc-sunkenkingdoms-wendsey','npc-sunkenkingdoms-undercombe']}
   ],
@@ -14651,6 +14673,7 @@ const REGIONS_EXTRA=[].concat([
   geo:{land:0.5, cores:5, size:0.14, isles:0.35, relief:0.65, wet:-0.45, forest:0.2, lat:[39,27]},
   lands:['Grand Oliveta','Terra Calva','The Ambrine Shore','Pelora','Cape Zefirro','Montarida','Isola Longa','Sabbiara','The Lemon Coast','Thessimo','Corvana','Gull Island','Astralo','Scoglio Nero','Pinavera','Delmira','Isola Sottile','Ventrella','Orticella','Little Sabbiara'],
   frontier:['Nuova Oliveta','Capo Tramonto','Isola Ventosa','Terra Salsa','Montelimone','the Zefiro Rocks','Cala Serena','Isola Rosmarina','Pietrabianca','Capo Lungo','Isola Fichera','Valmarina','Scoglio Chiaro','Olivetta Minore'],
+  south:['Terra Austrina','Capo Meridiano','Isola Scirocco','Montesole','Valgrano','Cala Dorata','Isola Libeccio','Pietrasanta Minore','Capo Arancio','Isola Mirto','Scoglio Caldo','Olivara'],
   blocs:[{id:'bloc-olivebranch', name:'The Olive Branch', members:['npc-mistral-aporia','npc-mistral-merluzza']}],
   npcs:[
    {id:'npc-mistral-calvessa', name:'Calvessa', pretitle:'Serene Admiralty', motto:'The Sea Is Ours, the Shore Is Negotiable', capital:'Porto Calvo',
@@ -14729,6 +14752,7 @@ const REGIONS_EXTRA=[].concat([
   geo:{land:0.26, cores:15, size:0.05, isles:0.85, relief:0.9, wet:0.35, forest:0.04, lat:[67,53]},
   lands:['Greatwrack','Skarra','Black Fell Isle','Gullstack','The Scaur','Kelpholm','Wailing Isle','Saltrigg','Ness of Gorm','Brineholm','Cragsay','The Molars','Widow’s Reef','Lanternsay','Moller Skerry','Gannet Stack','Hulkholm','Little Skarra','Spindrift Isle','Last Rock'],
   frontier:['Outer Wrack','Sgurra','Kelphaven','the Roaring Stacks','Brimsay','Hallowgeo','Drownsay','the Widow Stacks','Mollersay','Sgeir Dubh','the Howling Holms','Tanglehead','Gannetsay','Skelpholm','the Sunder Rocks','Wrackend'],
+  south:['the Southern Wrack','Deasay','Calmholm','the Lee Stacks','Sgurr Deas','Fairhaven Geo','Tirrinsay','the Still Holms','Grianan','Lownsay','Sgeir Ban','Wrackfoot'],
   blocs:[{id:'bloc-brethren', name:'The Brethren Accord', members:['npc-stormwrack-blackbrine','npc-stormwrack-saltbarrow']}],
   npcs:[
    {id:'npc-stormwrack-blackbrine', name:'Blackbrine', pretitle:'Reformed Republic', motto:'We Ask Nicely Now', capital:'Port Respite',
@@ -14807,6 +14831,7 @@ const REGIONS_EXTRA=[].concat([
   geo:{land:0.54, cores:4, size:0.15, isles:0.05, relief:0.15, wet:0.4, forest:0.25, lat:[46,33]},
   lands:['The Great Vale','Furrowland','The Barley Downs','Oxenmoor','Wealdham Point','The Orchard Shore','Hayward Neck','Long Ness','Sheaf Island','The Upper Moors','Millpond Isle','Ploughshare Head','Cowslip Island','Rookery Point','Brookholm','Willow Eyot','Goose Island','Thistle Ait','Little Furrow','Clover Key'],
   frontier:['the Far Vale','Harrowmead','Stookfield','Ryelands','the Hopyards','Byreholm','Threshing Isle','Lammas Point','Cobnut Eyot','the Nether Meads','Haystack Rock','Mowbrook'],
+  south:['the Southern Vale','Harvestmead','Gleaning Downs','Orchardholm','the Barley Reach','Stubblecombe','Hayward Isle','Furrowfield','Cidermere','the Long Acre','Plough Point','Fallowsey'],
   blocs:[{id:'bloc-commons', name:'The Commons Compact', members:['npc-longvalley-tilling','npc-longvalley-hedgely','npc-longvalley-lockhaven']}],
   npcs:[
    {id:'npc-longvalley-ambermead', name:'Ambermead', pretitle:'Futures Empire', motto:'We Have Already Sold Tomorrow', capital:'Bushelgate',
@@ -14898,6 +14923,7 @@ const REGIONS_EXTRA=[].concat([
   geo:{land:0.48, cores:4, size:0.13, isles:0.25, relief:0.12, wet:0.6, forest:0.08, lat:[56,45]},
   lands:['The Mill Country','Cindermoor','Clagland','Smokeholme','The Docklands Neck','Rivet Point','Ashen Fell','Bobbin Head','The Slagfields','Mudflat Isle','Chimney Ness','Coaltip Island','Sludge Spit','Bargeman’s Rest','Loom Island','Puddlestone','Drizzle Key','Tidemark Isle','Kettle Rock','Little Soot'],
   frontier:['New Cindermoor','Furnace Holm','the Gasworks Isles','Tarrow Point','Bilgewater Flats','Sootsend','the Barge Rocks','Klinker Isle','Smeltings Reach','Grindle Holm'],
+  south:['New Smokeport','the Foundry Lands','Cokeworth','Gantry Holm','Slag Point','the Pithead Isles','Boiler Flats','Tinplate Reach','Sprocket Isle','Ironbridge Holm','Cinder Sidings','Rivet Rock'],
   blocs:[{id:'bloc-estuary', name:'The Estuary Accord', members:['npc-greywater-umbrage','npc-greywater-keelborough']}],
   npcs:[
    {id:'npc-greywater-clinkerby', name:'Clinkerby', pretitle:'Union State', motto:'Many Chimneys, One Smoke', capital:'Furnace Row',
@@ -14976,6 +15002,7 @@ const REGIONS_EXTRA=[].concat([
   geo:{land:0.38, cores:24, size:0.04, isles:1, relief:0.3, wet:0.5, forest:0.55, lat:[50,38]},
   lands:['Great Corran','Ardvane','Inishmurra','The Kingsway Isles','Tregarra Major','Ballyclune','Kilbrecca','Penlarrick','Coronet Isle','Innisfallow','Dunsheen','Isle of Regalia','Carrickfane','Glenorra','Sceptre Rock','Moyfinny','Orra Beag','Throneholm','Ennisgarry','Little Corran','The Heir’s Skerries','Crownless Rock','Pretender’s Point','Ross Aldern'],
   frontier:['Corran Beag','Inishregal','Dunarra','the Diadem Isles','Ballycoren','Kilmorrow','Ardsheen','Tiarnach','the Sceptre Rocks','Innisbrogue','Glenbraden','Carrickroe','Ross Averick','the Pretender Isles'],
+  south:['Tir na Ri','Dunrioga','the Coronet Isles','Ballyrigh','Ardcoroin','Kilrioga','the Orb Rocks','Inishflaith','Glencoroin','Carrickrigh','Rossmona','the Usurper Isles'],
   blocs:[{id:'bloc-regency', name:'The Regency Concord', members:['npc-scatteredcrown-aldermoy','npc-scatteredcrown-lisgowan']}],
   npcs:[
    {id:'npc-scatteredcrown-penvarrow', name:'Penvarrow', pretitle:'High Kingdom', motto:'The Seat Is Ours, the Rest Will Follow', capital:'Throneford',
@@ -15119,6 +15146,7 @@ const REGION_MER={id:'meridian',name:'Meridian Reach',the:'the Meridian Reach',s
   desc:'The old trade meridian, a loose association of island and mainland states from Karvesk’s steel towns to Ilsund’s one-boat navy. Its charted heart is crowded; the Outer Reaches beyond were mapped only recently.',
   geo:{land:0.33,cores:9,size:0.08,isles:0.5,relief:0.25,wet:0,forest:0.5,lat:[70,14]},
   frontier:['the Thrift Isles','Lowmarsh','the Cobbler Rocks','Pennyholm','the Quillet Isles','Starling Scar','Mewstone','the Tiller Banks','Candlewick Isle','the Harrowbanks','Brindlehome','Sparrow Holm','the Netting Grounds','Gull Reach','Cresswick','the Far Shoals','Teasel Isle','Mackerel Point','the Wrackline','Bramble Holm','Little Farhaven','the Lantern Rocks','Spindle Isle','Thistle Skerry','the Last Netting','Oarsend'],
+  south:['the Southern Meridian','Austral Reach','the Long Anchorage','Solstice Isle','Karvesk Minor','the Trade Winds Shelf','Ilsund Major','Equinox Point','the Compass Rose','Farmeridian','the Doldrums','Tropic Holm'],
   frontierSea:true,
   outer:['Farhaven','the Brine Marches','Corvel','Sundermark','the Wending Isles','Halloway','Estmere','Greyhallow','the Ninefold Isles','Kestrel Point','Morrow Land','Ashby Reach','Tallowmere','the Outer Shoals','Pellam','Dunraven','Ostermoor','Wyke','the Gannet Rocks','Saltmarrow','Fennick Major','the Lees of Aire']};
 const REGIONS=[REGION_MER].concat(REGIONS_EXTRA);
@@ -15172,21 +15200,38 @@ const REGION_LAND=30000,MAP_ASPECT=226/142;
    Every region draws its own frontier from its name — how far it grows each way, how many new lands, how large
    and how broken up — so no two are alike. A region with no frontier list of names does not grow at all. */
 const FRONT_GROW=1.42;
-/* A region's grids: the charted map (oc × or), the grid every region had before the frontier and the one its players
-   live on, and the grid it has now (cols × rows). Any region's, not only this page's: a record of another region is
-   read on this page too (the admins' scan of every region checks its seals, refCell). */
+/* ── the Southern Reaches (4 December 2026) ──
+   The second growth: new land below the map, never beside it. A hex's number is its row times the width of a row
+   plus its column, so rows added at the bottom leave every hex already on the map with the number it had, and the
+   map as it was (the frontier's grid, fc × fr) is exactly the first fr × fc hexes of the map as it is now. Nothing a
+   player holds is moved or numbered anew; the frontier widened the rows, and every record had to be moved (19 Nov
+   2026). Each region draws from its name about SOUTH_LAND hexes of new land, in a few large lands, SOUTH_GAP rows
+   of open sea below the old map's last row, so no landmass of the old map grows or joins another. The rows it adds
+   come from the land it wants: about SOUTH_FILL of the new rows' hexes are land, and the map's own bottom margin. */
+const SOUTH_LAND=20000,SOUTH_GAP=6,SOUTH_FILL=0.42,SOUTH_EDGE=9;
+function southLand(R){return Math.round(SOUTH_LAND*(0.95+0.1*((hash(R.id+':south:l')%1000)/1000)));}
+/* A region's grids: the charted map (oc × or), the grid every region had before the frontier; the frontier's grid
+   (cols × fr), the one its players lived on until the Southern Reaches; and the grid it has now (cols × rows), the
+   same width with rows added below. Any region's, not only this page's: a record of another region is read on this
+   page too (the admins' scan of every region checks its seals, refCell). */
 function regGrid(R){
   const land=Math.max(0.2,Number(R.geo&&R.geo.land)||0.4),want=REGION_LAND*(Number(R.cap)>0?R.cap/250:1),c=Math.round(Math.sqrt(Math.max(226*142,want/land)*MAP_ASPECT));
   const oc=Math.max(226,c),or=Math.max(142,Math.round(c/MAP_ASPECT));
-  if(!Array.isArray(R.frontier)||!R.frontier.length)return {oc,or,cols:oc,rows:or};
-  const kc=Math.sqrt(FRONT_GROW)*(0.86+0.28*((hash(R.id+':front:g')%1000)/1000));
-  return {oc,or,cols:Math.round(oc*kc),rows:Math.round(or*FRONT_GROW/kc)};
+  let cols=oc,fr=or;
+  if(Array.isArray(R.frontier)&&R.frontier.length){const kc=Math.sqrt(FRONT_GROW)*(0.86+0.28*((hash(R.id+':front:g')%1000)/1000));cols=Math.round(oc*kc);fr=Math.round(or*FRONT_GROW/kc);}
+  const rows=Array.isArray(R.south)&&R.south.length?fr+SOUTH_GAP+SOUTH_EDGE+Math.round(southLand(R)/(cols*SOUTH_FILL)):fr;
+  return {oc,or,cols,fr,rows};
 }
-const {oc:CHART_COLS,or:CHART_ROWS,cols:MAP_COLS,rows:MAP_ROWS}=regGrid(REG);
+const {oc:CHART_COLS,or:CHART_ROWS,cols:MAP_COLS,fr:FRONT_ROWS,rows:MAP_ROWS}=regGrid(REG);
+/* the hexes of the map as it was before the Southern Reaches: every hex numbered below this is on the old map */
+const FRONT_N=MAP_COLS*FRONT_ROWS;
 /* biome noise offsets and thresholds: Meridian keeps the original ones exactly */
 const BIO=(()=>{if(REG_MER)return {ox:LEG.ox,oy:LEG.oy,s:'',wc:0.62,wa:0.8,dt:18,dd:0.45,fo:0.55,fh:0.56};
   const g=REG.geo;return {ox:0,oy:0,s:':'+REG.id,wc:0.62-0.12*g.wet,wa:0.8-0.15*g.wet,dt:18+6*g.wet,dd:0.45+0.15*g.wet,fo:0.70-0.3*g.forest,fh:0.71-0.3*g.forest};})();
-function regLat(row){if(REG_MER)return 62-(row-LEG.oy)*0.4;const [a,b]=REG.geo.lat;return a-(a-b)*row/(CHART_ROWS-1);}
+function regLat0(row){if(REG_MER)return 62-(row-LEG.oy)*0.4;const [a,b]=REG.geo.lat;return a-(a-b)*row/(CHART_ROWS-1);}
+/* the Southern Reaches (4 Dec 2026): the old map's rows keep their latitude; the rows below run on from its last row to
+   at most 80° (Meridian's would have reached 96° S) */
+function regLat(row){if(row<FRONT_ROWS||MAP_ROWS<=FRONT_ROWS)return regLat0(row);const a=regLat0(FRONT_ROWS-1),z=Math.max(-80,Math.min(80,regLat0(MAP_ROWS-1)));return a+(z-a)*(row-FRONT_ROWS+1)/(MAP_ROWS-FRONT_ROWS);}
 /* a stable key for per-hex randomness: the original index for Meridian’s charted hexes */
 function cellKey(i){return MAP.leg&&MAP.leg[i]>=0?MAP.leg[i]:REG.id+':'+(MAP.chart&&MAP.chart[i]>=0?MAP.chart[i]:i);}
 function regName(id){const r=REG_BY_ID[id];return r?r.name:'a distant region';}
@@ -15270,8 +15315,10 @@ function genTerrain(G,g,seed,mask){
   for(let step=1;step<=2;step++){const nx=[];for(const i of front)for(let d=0;d<6;d++){const j=nbr[i*6+d];if(j>=0&&dw[j]<0){dw[j]=step;T[j]=1;nx.push(j);}}front=nx;}
   return T;
 }
-/* landmasses (largest first, named from a list), distance to the coast */
-function genComps(G,T,nameOf){
+/* landmasses (largest first, named from a list), distance to the coast. split: on a map with the Southern Reaches, the
+   number of the old map's hexes (FRONT_N): its landmasses come first, in the order they always had (largest first),
+   and the new lands after them, so a landmass keeps its place in the list */
+function genComps(G,T,nameOf,split){
   const {N,nbr}=G,compRaw=new Int32Array(N).fill(-1),raw=[];
   for(let i=0;i<N;i++){
     if(T[i]<2||compRaw[i]>=0)continue;
@@ -15279,7 +15326,8 @@ function genComps(G,T,nameOf){
     for(let q=0;q<cells.length;q++){const a=cells[q];for(let d=0;d<6;d++){const j=nbr[a*6+d];if(j>=0&&T[j]>=2&&compRaw[j]<0){compRaw[j]=id;cells.push(j);}}}
     raw.push({cells,size:cells.length});
   }
-  const order=raw.map((c,k)=>k).sort((a,b)=>raw[b].size-raw[a].size||raw[a].cells[0]-raw[b].cells[0]);
+  const late=k=>split>0&&raw[k].cells[0]>=split?1:0;
+  const order=raw.map((c,k)=>k).sort((a,b)=>late(a)-late(b)||raw[b].size-raw[a].size||raw[a].cells[0]-raw[b].cells[0]);
   const remap=new Int32Array(raw.length);order.forEach((k,rank)=>{remap[k]=rank;});
   const comps=order.map(k=>({cells:raw[k].cells,size:raw[k].size,name:''}));nameOf(comps);
   const comp=new Int32Array(N).fill(-1);for(let i=0;i<N;i++)if(compRaw[i]>=0)comp[i]=remap[compRaw[i]];
@@ -15318,7 +15366,11 @@ function genChartMap(R){
   const npcLoc=placeNpcs(G,T,C,R.npcs);
   return {...G,T,...C,npcLoc,leg:null,chart:null};
 }
-function genRegionMap(R){return embedFrontier(R,genChartMap(R));}
+function genRegionMap(R){return embedSouth(R,embedFrontier(R,genChartMap(R)));}
+/* the map as it was before the Southern Reaches (the frontier's grid), for this page's region */
+function genFrontMap(){return REG_MER?embedFrontier(REG,embedLegacy(legacyMap())):embedFrontier(REG,genChartMap(REG));}
+/* this page's region's map, generated (when no baked entry serves) */
+function genMap(){return embedSouth(REG,genFrontMap());}
 /* Meridian: the original map, hex for hex, in the north-west; new lands to the east and south */
 function embedLegacy(old){
   const G=genGeom(CHART_COLS,CHART_ROWS),{COLS,ROWS,N}=G,M=4,leg=new Int32Array(N).fill(-1);
@@ -15342,8 +15394,8 @@ function embedLegacy(old){
    how broken up (taper), and how much land in all (target), which no new land may take enough of to rival the
    region's own largest. chart[i] is the index hex i had on the charted map, or -1 for the new land. */
 function embedFrontier(R,ch){
-  if(MAP_COLS===CHART_COLS&&MAP_ROWS===CHART_ROWS)return ch;
-  const G=genGeom(MAP_COLS,MAP_ROWS),{COLS,ROWS,N}=G,M=4,EDGE=9,oc=CHART_COLS,or=CHART_ROWS;
+  if(MAP_COLS===CHART_COLS&&FRONT_ROWS===CHART_ROWS)return ch;
+  const G=genGeom(MAP_COLS,FRONT_ROWS),{COLS,ROWS,N}=G,M=4,EDGE=9,oc=CHART_COLS,or=CHART_ROWS;
   const d=k=>(hash(R.id+':front:'+k)%1000)/1000;
   const chart=new Int32Array(N).fill(-1),leg=ch.leg?new Int32Array(N).fill(-1):null,dist=new Float32Array(N);
   for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const i=r*COLS+c;
@@ -15370,6 +15422,29 @@ function embedFrontier(R,ch){
     else if(c.size>=6&&k<nm.length)c.name=nm[k++];}});
   const npcLoc={};for(const id of Object.keys(ch.npcLoc)){const li=ch.npcLoc[id];npcLoc[id]=Math.floor(li/oc)*COLS+(li%oc);}
   return {...G,T,...C,npcLoc,leg,chart};
+}
+/* The Southern Reaches: the map as it was (F, the frontier's grid) kept hex for hex at the top of a taller grid of
+   the same width, with new land below it. Nothing on the old map changes: its hexes keep their numbers, its terrain,
+   its shallows and its landmasses (the new land starts SOUTH_GAP rows below the old map's last row, past the reach
+   of any shallows), its computer nations their capitals. What the region draws from its name: how many large lands
+   (cores, 2 or 3), how large, how broken up at their northern shore (taper), and how much land in all (southLand). */
+function embedSouth(R,F){
+  if(MAP_ROWS===FRONT_ROWS)return F;
+  const G=genGeom(MAP_COLS,MAP_ROWS),{COLS,ROWS,N}=G,top=FRONT_ROWS+SOUTH_GAP,old=F.N;
+  const d=k=>(hash(R.id+':south:'+k)%1000)/1000,target=southLand(R);
+  const cores=2+Math.floor(1.99*d('c')),size=(0.15+0.05*d('s'))*(ROWS-top)/ROWS*2.2/Math.sqrt(cores),taper=5+Math.round(7*d('t'));
+  const edge=i=>{const c=i%COLS,r=(i/COLS)|0,q=Math.min(c,COLS-1-c,ROWS-1-r);return q>=SOUTH_EDGE?0:0.75*(1-q/SOUTH_EDGE);};
+  const f=i=>{const r=(i/COLS)|0;if(r<top)return 9;const q=r-top;return Math.max(edge(i),q<taper?0.5*(1-q/taper):0);};
+  let ok=0;for(let i=old;i<N;i++)if(f(i)<5)ok++;
+  const land=Math.max(0.06,Math.min(0.65,target/Math.max(1,ok)));
+  const yt=(top+0.3*(ROWS-top))/ROWS;
+  const outer=genTerrain(G,{...R.geo,cores,size,isles:Math.min(0.3,R.geo.isles),land},R.id+'-south',{box:[-1,-1,2,yt],f});
+  const T=new Uint8Array(N);T.set(F.T);for(let i=old;i<N;i++)T[i]=outer[i];
+  const C=genComps(G,T,comps=>{let k=0;const nm=R.south||[];for(const c of comps){const i0=c.cells[0];
+    if(i0<old){const o=F.comp[i0];c.name=o>=0?F.comps[o].name:'';}
+    else if(c.size>=6&&k<nm.length)c.name=nm[k++];}},old);
+  const grow=a=>{if(!a)return null;const o=new Int32Array(N).fill(-1);o.set(a);return o;};
+  return {...G,T,...C,npcLoc:Object.assign({},F.npcLoc),leg:grow(F.leg),chart:grow(F.chart)};
 }
 /* ── the baked maps ──
    Generating a region's map takes a tenth of a second on a fast computer and most of a second on a phone, on
@@ -15416,9 +15491,9 @@ function bakedMap(){
     const B=window.__edictum&&window.__edictum.maps,b=B&&B.v===1&&B.r&&Object.prototype.hasOwnProperty.call(B.r,REG.id)?B.r[REG.id]:null;
     if(!b||b.c!==MAP_COLS||b.r!==MAP_ROWS)return null;
     const G=genGeom(b.c,b.r),T=mapUnpack(b,G);if(mapSum(T)!==b.h)return null;
-    const C=genComps(G,T,comps=>{b.n.forEach((nm,k)=>{if(comps[k])comps[k].name=nm;});});
+    const C=genComps(G,T,comps=>{b.n.forEach((nm,k)=>{if(comps[k])comps[k].name=nm;});},G.ROWS>FRONT_ROWS?FRONT_N:0);
     let leg=null,chart=null;
-    if(G.COLS!==CHART_COLS||G.ROWS!==CHART_ROWS){chart=new Int32Array(G.N).fill(-1);
+    if(G.COLS!==CHART_COLS||FRONT_ROWS!==CHART_ROWS){chart=new Int32Array(G.N).fill(-1);
       for(let r=0;r<Math.min(G.ROWS,CHART_ROWS);r++)for(let c=0;c<Math.min(G.COLS,CHART_COLS);c++)chart[r*G.COLS+c]=r*CHART_COLS+c;}
     if(REG_MER){leg=new Int32Array(G.N).fill(-1);for(let r=LEG.oy;r<Math.min(G.ROWS,LEG.oy+LEG.or);r++)for(let c=LEG.ox;c<Math.min(G.COLS,LEG.ox+LEG.oc);c++)leg[r*G.COLS+c]=(r-LEG.oy)*LEG.oc+(c-LEG.ox);}
     MAP_BK=b;return {...G,T,...C,npcLoc:Object.assign({},b.p),leg,chart};
@@ -24526,7 +24601,19 @@ function drawAllGuill(){
 /* One fixed, generated world shared by every player. Territory is derived, not stored:
    each nation claims land hexes outward from its capital, cheapest path first, until it holds
    as many hexes as its population supports. Claimed land blocks other nations. */
-const HEX_R=10,SQ3=Math.sqrt(3),HEX_W=SQ3*HEX_R,AREA_PER_HEX=12500,MIN_CAP_DIST=5,MAP_VER=5,NEAR_Z=6.4,MAX_Z=20;
+const HEX_R=10,SQ3=Math.sqrt(3),HEX_W=SQ3*HEX_R,AREA_PER_HEX=12500,MIN_CAP_DIST=5,MAP_VER=6,NEAR_Z=6.4,MAX_Z=20;
+/* Map version 6 (the Southern Reaches, 4 Dec 2026) numbers every hex as version 5 did: the map only gained rows below.
+   A record is stamped 6 when this page saves it, so a page of an older build stops before saving over land it cannot
+   see (mapAhead, the server's newer_map); everything read from version 5 is taken as it is (mapSouth). Papers other
+   pages share that hold hex numbers (land deals, the Dhaluun and Haalesh events) are written as MAP_NUM, the numbering
+   both read alike, so a tab still on the old build reads them as before until it reloads. */
+const MAP_NUM=5,mapSame=v=>v===MAP_NUM||v===MAP_VER;
+/* a record of map version 5 is a record of this map, hex for hex: only its marks move to 6 */
+function mapSouth(d){
+  if(!d||typeof d!=='object'||Array.isArray(d))return d;
+  const cv5=d.cv===MAP_NUM,m5=d.loc&&typeof d.loc==='object'&&d.loc.m===MAP_NUM;if(!cv5&&!m5)return d;
+  const o={...d};if(cv5)o.cv=MAP_VER;if(m5)o.loc={...d.loc,m:MAP_VER};return o;
+}
 const HCX=[],HCY=[];for(let k=0;k<6;k++){const a=(60*k-30)*Math.PI/180;HCX.push(Math.cos(a));HCY.push(Math.sin(a));}
 const TERRAIN=['Ocean','Shallow sea','Lowland','Hills','Mountains'];
 const TERRAIN_IN=['','','in the lowlands of','in the hills of','in the mountains of'];
@@ -24537,7 +24624,18 @@ const MAP_FONT='"Bodoni Moda","Bodoni 72",Georgia,serif';
    province's name again. Kept by font, letter spacing and text, and forgotten when a typeface finishes loading (the
    widths change from the fallback's) */
 const MAP_TW=new Map();
-function mapTW(g,t){const k=g.font+'\u0001'+(g.letterSpacing||'')+'\u0001'+t;let w=MAP_TW.get(k);if(w===undefined){if(MAP_TW.size>5000)MAP_TW.clear();w=g.measureText(t).width;MAP_TW.set(k,w);}return w;}
+/* A width is kept for the font without its size and scaled (4 Dec 2026): names drawn at a size that follows the zoom
+   (11/s px) asked for a size of their own in every frame of a zoom, so nearly every name was measured afresh. Widths
+   grow with the size, so one measure at 100px serves them all; a font with letter spacing is measured as it is. */
+let MAP_TWG=null;
+function mapTW(g,t){
+  const f=g.font,ls=g.letterSpacing||'',m=(!ls||ls==='0px')&&/^(.*?)(\d+(?:\.\d+)?)px(.*)$/.exec(f),sz=m?+m[2]:0;
+  if(sz>0){const k=m[1]+'\u0002'+m[3]+'\u0001'+t;let w=MAP_TW.get(k);
+    if(w===undefined){if(MAP_TW.size>5000)MAP_TW.clear();if(MAP_TWG===null)try{MAP_TWG=document.createElement('canvas').getContext('2d')||false;}catch(e){MAP_TWG=false;}
+      if(MAP_TWG){MAP_TWG.font=m[1]+'100px'+m[3];w=MAP_TWG.measureText(t).width/100;}else w=g.measureText(t).width/sz;MAP_TW.set(k,w);}
+    return w*sz;}
+  const k=f+'\u0001'+ls+'\u0001'+t;let w=MAP_TW.get(k);if(w===undefined){if(MAP_TW.size>5000)MAP_TW.clear();w=g.measureText(t).width;MAP_TW.set(k,w);}return w;
+}
 try{document.fonts.addEventListener('loadingdone',()=>MAP_TW.clear());}catch(e){}
 function legacyMap(){return (function(){
   const COLS=160,ROWS=100,N=COLS*ROWS;
@@ -24603,7 +24701,20 @@ function legacyMap(){return (function(){
   }
   return {COLS,ROWS,N,W,H,cx,cy,nbr,T,comp,comps,coast,npcLoc};
 })();}
-const MAP=bakedMap()||(REG_MER?embedFrontier(REG,embedLegacy(legacyMap())):genRegionMap(REG));
+const MAP=bakedMap()||genMap();
+/* ── the Southern Reaches: the old map inside the new ──
+   The first FRONT_N hexes of the map are the map as it was. A draw made over the whole map (the fishing grounds, the
+   finds' lattices, the weather, the names of the ranges) would move something on the old map once the new land joined
+   it, so each is made on the old map alone, exactly as before, and on the new land alone after it. SOUTH: this map has
+   new land below the old. FRONT_H: the old map's height in map units. SOUTH_AT: when the lattices of the fleeting and
+   deep-sea finds and the weather take in the whole map; a frame dealt before it keeps the old map's lattice, so a find
+   already dealt (and every party sent to it) stays where it was. It must not fall before this build is live. */
+const SOUTH=MAP.N>FRONT_N,FRONT_H=1.5*HEX_R*(FRONT_ROWS-1)+2*HEX_R,SOUTH_AT=Date.UTC(2026,11,8);
+let FRONT5=null;
+/* the old map's terrain as made and its neighbours, a neighbour on the new rows reading as none, as on the old grid */
+function front5(){if(FRONT5)return FRONT5;const n=FRONT_N,nb=MAP.nbr.slice(0,n*6);if(SOUTH)for(let i=0;i<nb.length;i++)if(nb[i]>=n)nb[i]=-1;return FRONT5={N:n,T0:MAP_T0.subarray(0,n),nbr:nb};}
+/* the terrain as made with the old map laid under the sea: what the new land draws from on its own */
+function southT0(){const T=MAP_T0.slice();T.fill(0,0,FRONT_N);return T;}
 /* ── the globe: every map wraps east to west ──
    Sailing off the right edge brings a ship in on the left, as on a globe (north and south stay the poles). The
    wrap is added to MAP.nbr only after the map is built, so decoding, landmasses and coasts are as before (no land
@@ -24950,7 +25061,9 @@ function readConquests(at){
 function grow(list,over){
   const N=MAP.N,L=list.length,owner=new Int16Array(N).fill(-1),grown=new Int32Array(L),held=new Int32Array(L),seen=new Uint8Array(Math.max(1,L*N)),heap=[];
   const pre=new Uint8Array(N);if(over)for(const [c,i] of over){owner[c]=i;held[i]++;pre[c]=1;}
-  const expand=(i,cell,cost)=>{for(let d=0;d<6;d++){const nb=MAP.nbrFlat[cell*6+d];if(nb<0)continue;const t=MAP.T[nb];if(!t||seen[i*N+nb])continue;const o=owner[nb];if(o!==-1&&o!==i&&t>=2)continue;hpush(heap,[cost+STEP[t]/list[i].w,i,nb]);}};
+  /* a lost tribe's village and the hexes around it: no core grows onto them (tribeBlk) */
+  const tb=typeof tribeBlk==='function'?tribeBlk():null;
+  const expand=(i,cell,cost)=>{for(let d=0;d<6;d++){const nb=MAP.nbrFlat[cell*6+d];if(nb<0)continue;const t=MAP.T[nb];if(!t||seen[i*N+nb]||(tb&&tb[nb]))continue;const o=owner[nb];if(o!==-1&&o!==i&&t>=2)continue;hpush(heap,[cost+STEP[t]/list[i].w,i,nb]);}};
   list.forEach((x,i)=>{if(owner[x.cap]===-1){owner[x.cap]=i;grown[i]=1;held[i]++;seen[i*N+x.cap]=1;}});
   list.forEach((x,i)=>{if(owner[x.cap]===i&&grown[i])expand(i,x.cap,0);});
   while(heap.length){
@@ -26005,7 +26118,13 @@ function ironDepPick(T,oil,keyOf,h){
   const K=Math.min(land.length,Math.max(IRON_DEP_MIN,Math.min(IRON_DEP_MAX,Math.round(land.length/IRON_DEP_PER))));
   return land.map(i=>[((h('ore:'+keyOf(i))%1000003)+1)/IRON_DEP_W[T[i]],i]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).slice(0,K).map(x=>x[1]);
 }
-const IRON_DEP=(()=>{const a=new Uint8Array(MAP.N);for(const i of bakedTab('d',MAP)||ironDepPick(MAP.T,CELL_RES.oil,cellKey,hash)){a[i]=1;CELL_RES.iron[i]+=IRON_DEP_YIELD;}return a;})();
+/* the Southern Reaches: the old map's deposits picked from the old map alone, as they always were, and the new land's
+   from the new land alone, its own share by the same count (so new land never takes a deposit away from the old) */
+function ironDepAll(T,oil,keyOf,h,n5){
+  if(!(n5>0&&n5<T.length))return ironDepPick(T,oil,keyOf,h);
+  const TS=T.slice();TS.fill(0,0,n5);return ironDepPick(T.subarray(0,n5),oil.subarray(0,n5),keyOf,h).concat(ironDepPick(TS,oil,keyOf,h));
+}
+const IRON_DEP=(()=>{const a=new Uint8Array(MAP.N);for(const i of bakedTab('d',MAP)||ironDepAll(MAP.T,CELL_RES.oil,cellKey,hash,FRONT_N)){a[i]=1;CELL_RES.iron[i]+=IRON_DEP_YIELD;}return a;})();
 const resName=r=>RES_INFO[r][0].toLowerCase();
 /* ── fishing grounds and whales (2026-11-28, the owner: "randomly add fish spots near coasts, which gives +5 food to
    cities with a harbor, also add whale spots that gives +2 tourism to cities with a harbor"). Spots scattered over the
@@ -26041,7 +26160,11 @@ function fsPick(T,nb,lk,keyOf,h){
 let FSM=null;
 function fsSpots(){
   if(FSM&&FSM.reg===REG.id&&FSM.N===MAP.N)return FSM;
-  const P=fsPick(MAP_T0,MAP.nbr,LAKE||lakeMap(),cellKey,hash),at=new Uint8Array(MAP.N);
+  const lk=LAKE||lakeMap();let P;
+  /* the Southern Reaches: the old map's spots as they always were, then the new land's, drawn from it alone */
+  if(SOUTH){const F=front5(),A=fsPick(F.T0,F.nbr,lk,cellKey,hash),B=fsPick(southT0(),MAP.nbr,lk,cellKey,hash);P={fish:A.fish.concat(B.fish),whale:A.whale.concat(B.whale)};}
+  else P=fsPick(MAP_T0,MAP.nbr,lk,cellKey,hash);
+  const at=new Uint8Array(MAP.N);
   for(const c of P.fish)at[c]=1;for(const c of P.whale)at[c]=2;
   return FSM={reg:REG.id,N:MAP.N,fish:P.fish,whale:P.whale,at,near:new Map()};
 }
@@ -29543,7 +29666,7 @@ function lakeMap(){
 }
 /* a hex of a lake (still water: a reclaimed one is land again), and a hex a claim may take: land or lake */
 const isLake=c=>c>=0&&MAP.T[c]<2&&(LAKE||lakeMap())[c]===1;
-const claimLand=c=>c>=0&&(MAP.T[c]>=2||isLake(c))&&!(typeof fcFreeAt==='function'&&fcFreeAt(c));
+const claimLand=c=>c>=0&&(MAP.T[c]>=2||isLake(c))&&!(typeof fcFreeAt==='function'&&fcFreeAt(c))&&!(typeof tribeHeld==='function'&&tribeHeld(c));
 /* the land a lake lies in: the landmass of the nearest shore */
 function lakeShore(c){
   const seen=new Set([c]),q=[c];
@@ -29907,10 +30030,14 @@ function siteSeed(cand,at,C){
   }
   return out;
 }
+/* the Southern Reaches (4 Dec 2026): the new land's hexes, drawn apart from the old map's (below), so that every draw of
+   the old map is the one it always was and no index in SITES moves */
+let SITE_SOUTH=null;
 const SITES=(()=>{
-  const cand=[];
-  for(let i=0;i<MAP.N;i++)if(MAP.T[i]>=2){const k=cellKey(i);cand.push([typeof k==='number'?0:1,hash('site:'+k),i]);}
-  cand.sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]);
+  const all=[];
+  for(let i=0;i<MAP.N;i++)if(MAP.T[i]>=2){const k=cellKey(i);all.push([typeof k==='number'?0:1,hash('site:'+k),i]);}
+  all.sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]);
+  const cand=SOUTH?all.filter(e=>e[2]<FRONT_N):all;if(SOUTH)SITE_SOUTH=all.filter(e=>e[2]>=FRONT_N);
   const self=i=>i;
   if(!MAP.chart||MAP.COLS===CHART_COLS){const L=siteSeed(cand,self,MAP.COLS);SITE_CAND=[{L,cand,at:self}];return L;}
   const at=i=>MAP.chart[i],old=cand.filter(e=>MAP.chart[e[2]]>=0),L=siteSeed(old,at,CHART_COLS);
@@ -29942,6 +30069,49 @@ const LOST2_KINDS={
   hermit:{n:'Hermit’s library',d:'a library in a hollow hill, kept for three hundred years by one hermit at a time',dn:'the Library of {X}',b:['forest','marsh'],e:{edu:3,culture:3,sci:2},lost:1,lv:10,dc:18}
 };
 const LOST2_ORDER=Object.keys(LOST2_KINDS);
+/* ── the lost tribes (the Southern Reaches, 4 Dec 2026): peoples of the new land no map has drawn. Each is a site like
+   any other, open to every expedition (no old maps needed), seeded on the new land only, after every other site. The
+   first expedition to reach one makes first contact (the referee's freeCities doc, k 'tribe': "the lost tribes" near the
+   free cities); from then on any nation whose land comes near enough may court it with envoys, trade with it, bring its
+   elders gifts, ask them to join, or attack the village and take it by force. Until it joins a nation its village and the
+   six hexes around it are nobody's to claim or grow onto (tribeBlk).
+   pp: its people in millions (a range, drawn per tribe); def: how hard it fights, times its people.
+   Everything between the tribes-core marks depends on the map alone: the build runs it for every region
+   (tools/build-civic.mjs), so the referee knows each region's tribes and accepts no other. ── */
+/* tribes-core */
+const TRIBE_KINDS={
+  reed:{n:'Reed folk',d:'a people who live on islands of woven reed and move their villages with the floods',dn:'the {X}',b:['marsh','polder'],e:{culture:3,env:1},stock:{food:40},tribe:1,dc:15,pp:[0.3,0.8],def:0.9},
+  horse:{n:'Horse clans',d:'clans who live in felt tents and count their wealth in horses',dn:'the {X}',b:['farmland','arid'],e:{culture:2,happy:1,tour:1},stock:{food:30},tribe:1,dc:15,pp:[0.4,1.1],def:1.2},
+  cliff:{n:'Cliff dwellers',d:'a people who live in houses cut into a cliff, reached by ladders they pull up at night',dn:'the {X}',b:['mountain','hills'],e:{culture:2,safety:1,sci:1},stock:{goods:30},tribe:1,dc:17,pp:[0.2,0.6],def:1.6},
+  forest:{n:'Forest people',d:'a people of the deep forest who have never felled a tree they did not need',dn:'the {X}',b:['forest'],e:{env:3,culture:2},stock:{timber:40},tribe:1,dc:16,pp:[0.3,0.9],def:1.1},
+  salt:{n:'Salt nomads',d:'caravan people who carry salt across the dry country and know every well by name',dn:'the {X}',b:['arid'],e:{wealth:2,culture:1},stock:{goods:40},tribe:1,dc:16,pp:[0.2,0.7],def:1},
+  fisher:{n:'Island fishers',d:'fishers who have sailed the same reefs for a thousand years without once meeting a stranger',dn:'the {X}',b:['islet'],e:{culture:2,tour:1},stock:{food:40},tribe:1,dc:16,pp:[0.1,0.4],def:0.8}
+};
+const TRIBE_ORDER=Object.keys(TRIBE_KINDS),TRIBE_N=6,TRIBE_PER=2,TRIBE_GAP=16,TRIBE_RING=6;
+/* a tribe's own name, from its hash: "the Karuai", "the Obunar" */
+function tribeWord(h){const A=['Ka','O','U','Ta','Ma','Na','Wa','Ya','Ri','Lu','Mo','Te','Si','Ha','Ku','E','Ama','Ilo'],B=['ru','na','ka','wa','ri','lo','mi','ta','se','vu','no','ki','ba','do'],C=['i','a','u','ai','ar','en','ul','ok','an','e','um'];
+  return A[h%A.length]+B[(h>>>5)%B.length]+C[(h>>>10)%C.length];}
+/* a tribe's people in millions, the same for every player and for the referee */
+function tribePpOf(reg,c,k,h){const K=TRIBE_KINDS[k];if(!K)return 0;const u=(h('tribe-pp:'+reg+':'+c)%1000)/1000;return Math.round((K.pp[0]+(K.pp[1]-K.pp[0])*u)*100)/100;}
+/* where the tribes live: TRIBE_N villages on the land of rows below the old map (hexes n0 and on), at most TRIBE_PER of a
+   kind, TRIBE_GAP hexes apart, each on a landmass of 40 hexes or more or on an islet (20 or fewer), in a kind its biome
+   suits; in the order of a mix of each hex's site hash. M a map, B its biomes, BK the biomes' keys, h the game's hash */
+function tribeDraw(M,B,BK,reg,h,n0){
+  const P=2097152,out=[],cnt={},far=new Uint8Array(M.N),vis=new Int32Array(M.N),ks=[];let gen=0;
+  const ring=(c,r)=>{gen++;vis[c]=gen;far[c]=1;let fr=[c];for(let d=0;d<r;d++){const nx=[];for(const x of fr)for(let k=0;k<6;k++){const j=M.nbr[x*6+k];if(j>=0&&vis[j]!==gen){vis[j]=gen;far[j]=1;nx.push(j);}}fr=nx;}};
+  for(let i=n0;i<M.N;i++)if(M.T[i]>=2){const m=Math.imul(h('site:'+reg+':'+i)^0x3c6ef372,0xa54ff53a)>>>0;if(m<0x40000000)ks.push(m*P+i);}
+  const keys=Float64Array.from(ks).sort();
+  for(let q=0;q<keys.length&&out.length<TRIBE_N;q++){
+    const m=Math.floor(keys[q]/P),i=keys[q]-m*P;if(far[i])continue;
+    const k0=M.comp[i],sz=k0>=0?M.comps[k0].size:0,isl=sz>0&&sz<=20;if(!isl&&sz<40)continue;
+    const bk=BK[B[i]],fits=TRIBE_ORDER.filter(x=>(cnt[x]||0)<TRIBE_PER&&(isl?TRIBE_KINDS[x].b.includes('islet'):TRIBE_KINDS[x].b.includes(bk)));if(!fits.length)continue;
+    const k=fits[m%fits.length];cnt[k]=(cnt[k]||0)+1;out.push({c:i,k,x:tribeWord(m>>>3),tribe:1});ring(i,TRIBE_GAP);
+  }
+  return out;
+}
+/* tribes-core end */
+const SOUTH_SITES=40,SOUTH_LOST=2;
+function tribePp(si){const st=SITES[si];return st&&st.tribe?tribePpOf(REG.id,st.c,st.k,hash):0;}
 {
   /* in the order of a second hash mixed from the ordinary sites' own (no string is hashed twice), packed with the cell
      into one number so a typed sort does the work, and only the lowest quarter of it (thousands of cells for twenty
@@ -29979,8 +30149,34 @@ const LOST2_ORDER=Object.keys(LOST2_KINDS);
       const fits=K.filter(x=>(cnt[x]||0)<LOST_PER&&(isl?LOST2_KINDS[x].b.includes('islet'):LOST2_KINDS[x].b.includes(bk)));if(!fits.length)continue;
       const k=fits[m%fits.length];cnt[k]=(cnt[k]||0)+1;put++;SITE_AT.set(i,SITES.length);SITES.push({c:i,k,x:siteWord(m>>>3),lost:1});mark(i,6);
     }}}
-  SITE_CAND=null;
-  Object.assign(SITE_KINDS,LOST_KINDS,LOST2_KINDS);
+  /* the Southern Reaches (4 Dec 2026): the new land's own sites, after every site above so no index moves, each draw from
+     the new land's hexes alone: ordinary sites (at most SOUTH_SITES), SOUTH_LOST lost places of each kind of both atlases
+     (shown as the old ones are, by the old maps), then the lost tribes (TRIBE_N, at most TRIBE_PER of a kind, TRIBE_GAP
+     apart), each in the order of a mix of its hashes of its own */
+  if(SITE_SOUTH&&SITE_SOUTH.length){
+    const add=st=>{SITE_AT.set(st.c,SITES.length);SITES.push(st);};
+    const P=2097152,blk=new Uint8Array(MAP.N),vis=new Int32Array(MAP.N);let gen=0;
+    const ring=(c,r,f)=>{gen++;vis[c]=gen;f(c);let fr=[c];for(let d=0;d<r;d++){const nx=[];for(const x of fr)for(let k=0;k<6;k++){const j=MAP.nbr[x*6+k];if(j>=0&&vis[j]!==gen){vis[j]=gen;f(j);nx.push(j);}}fr=nx;}};
+    const mark=(c,r)=>ring(c,r,j=>{blk[j]=1;});
+    /* the tribes are placed first, from the map alone (the referee's list is drawn the same way), and every other site of
+       the new land keeps TRIBE_RING hexes from them */
+    const tribes=tribeDraw(MAP,BIOME,BIOME_KEY,REG.id,hash,FRONT_N);for(const t of tribes)mark(t.c,TRIBE_RING);
+    for(const st of siteSeed(SITE_SOUTH,i=>i,MAP.COLS).slice(0,SOUTH_SITES))if(!SITE_AT.has(st.c)&&!blk[st.c])add(st);
+    for(const st of SITES)if(st.c>=FRONT_N)mark(st.c,6);
+    const draw=(KS,KD,per,mix,mul)=>{const cnt={},ks=[];let put=0;
+      for(const e of SITE_SOUTH){const m=Math.imul(e[1]^mix,mul)>>>0;if(m<0x40000000)ks.push(m*P+e[2]);}
+      const keys=Float64Array.from(ks).sort();
+      for(let q=0;q<keys.length&&put<KS.length*per;q++){
+        const m=Math.floor(keys[q]/P),i=keys[q]-m*P;if(blk[i]||SITE_AT.has(i))continue;
+        const isl=isIslet(i),bk=BIOME_KEY[BIOME[i]];
+        const fits=KS.filter(x=>(cnt[x]||0)<per&&(isl?KD[x].b.includes('islet'):KD[x].b.includes(bk)));if(!fits.length)continue;
+        const k=fits[m%fits.length];cnt[k]=(cnt[k]||0)+1;put++;add({c:i,k,x:siteWord(m>>>3),lost:1});mark(i,6);}};
+    draw(LOST_ORDER,LOST_KINDS,SOUTH_LOST,0x2c1b3c6d,0x297a2d39);
+    draw(LOST2_ORDER,LOST2_KINDS,SOUTH_LOST,0x6a09e667,0xbb67ae85);
+    for(const t of tribes)if(!SITE_AT.has(t.c))add(t);
+  }
+  SITE_CAND=null;SITE_SOUTH=null;
+  Object.assign(SITE_KINDS,LOST_KINDS,LOST2_KINDS,TRIBE_KINDS);
 }
 /* a site the player may see: every ordinary one; a lost place once found by anyone, or when your old maps show its kind */
 function xpSeen(si,n){const st=SITES[si];if(!st)return false;if(!st.lost)return true;if(discoveries().has(si))return true;n=n||S.nation;return !!n&&xuMapsLv(n)>=SITE_KINDS[st.k].lv;}
@@ -30149,7 +30345,7 @@ function resolveExp(n,e,now){
       xuNotes(n,si,now,rep);
       if(K.land||o==='great'){const want=(K.land||0)+(o==='great'?1:0),add=addBonusCredits(n,want);rep.notes.push(add?`${add===1?'A bonus land credit':add+' bonus land credits'} for the map.`:'No bonus land credit: your nation already holds the most bonus credits allowed.');}
       /* a curio for the Museum: always from a lost place, otherwise by the Field naturalists' chance */
-      {const ch=K.lost?1:xuCurio(n);if(ch>0&&Math.random()<ch&&!(n.xcu||[]).includes(st.k)){n.xcu=(n.xcu||[]).concat(st.k);const it=typeof COL_BY_ID!=='undefined'&&COL_BY_ID['xc-'+st.k];rep.curio=st.k;rep.notes.push(`A curio for the Museum of Progress: ${it?it.n:'a souvenir of the find'}.`);}}
+      {const ch=K.lost?1:K.tribe?0:xuCurio(n);if(ch>0&&Math.random()<ch&&!(n.xcu||[]).includes(st.k)){n.xcu=(n.xcu||[]).concat(st.k);const it=typeof COL_BY_ID!=='undefined'&&COL_BY_ID['xc-'+st.k];rep.curio=st.k;rep.notes.push(`A curio for the Museum of Progress: ${it?it.n:'a souvenir of the find'}.`);}}
       const fo=ISSUES.find(i=>i.fo&&i.site===st.k);if(fo){n.chain=(n.chain||[]).filter(c=>c.id!==fo.id).concat({id:fo.id,at:now+2*3600e3,si});rep.notes.push('Word of the find is spreading. Expect the consequences on your desk within a couple of hours.');}
       n.log.unshift({t:now,k:'disc',a:String(si),fx:siteDefault(si)});
     }else if(!(n.disc||[]).some(x=>x.s===si&&(x.o==='found'||x.o==='great')))applyEffects(n,{tour:1,culture:1});else rep.notes.push('Your explorers had been here before, so nobody was much impressed.');
@@ -30204,7 +30400,15 @@ const XP_IC={
   petrified:'M7 21V11M7 13l-3-3M7 14l3-3M17 21V8M17 11l-3-3M17 12l3-2M3 21h18',
   icecave:'M2 20l5-11 3 4 2-6 3 5 2-3 5 11zM9 20l3-5 3 5',
   temple:'M3 10l9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 18h18M2 21c3-1.5 5 1.5 8 0s5 1.5 8 0 3 1 4 0',
-  observatory:'M4 20h16M6 20v-7a6 6 0 0 1 12 0v7M12 7l5-4M10 20v-4h4v4'
+  observatory:'M4 20h16M6 20v-7a6 6 0 0 1 12 0v7M12 7l5-4M10 20v-4h4v4',
+  /* the lost tribes: a reed hut on the water, a felt tent with a pennant, a cliff with doorways and a ladder, a hut under a
+     tree, a well and a caravan's load, a canoe on the waves */
+  reed:'M4 15V5M7 15V8M10 15V4M13 15l4-6 4 6zM2 15h20M3 19c2-1 4 1 6 0s4 1 6 0 4 1 6 0',
+  horse:'M3 19h18M5 19v-5l7-5 7 5v5M10 19v-3h4v3M12 9V3l5 2-5 2',
+  cliff:'M3 21V4h11l3 17zM6 8h2M10 8h2M6 13h2M10 15h2M19 21V10M22 21V10M19 13h3M19 17h3',
+  forest:'M7 21v-4M3 17l4-13 4 13zM13 21v-6l4-3 4 3v6M16 21v-3h2v3',
+  salt:'M2 21h20M4 21v-5a4 4 0 0 1 8 0v5M8 12V8M6 8h4M15 21l2-9 2 9M14 12h6',
+  fisher:'M3 13h18l-3 4H6zM12 13V4l5 7h-5M3 21c2-1 4 1 6 0s4 1 6 0 4 1 6 0'
 };
 /* a lost place on a map: a gold diamond, with its glyph close up */
 function xpDiamond(g,x,y,r,col,k,glyph){const dk=rlfDark(col),gold=dk?'#f0c445':'#a87a10';g.save();g.translate(x,y);g.beginPath();g.moveTo(0,-r*1.25);g.lineTo(r*1.25,0);g.lineTo(0,r*1.25);g.lineTo(-r*1.25,0);g.closePath();g.fillStyle=col.sheet;g.fill();g.lineWidth=2;g.strokeStyle=gold;g.stroke();
@@ -30332,7 +30536,7 @@ function xpReportHTML(rep,rolling){
     <div class="xp-st">${die}<div class="xp-st-t"><p class="eyebrow xp-eb-s">${rep.team===2?'The second team’s report':'The report'}</p><h2 class="xp-h" id="xp-exp-h">${head}</h2><p class="xp-rl">Rolled ${rep.r}${rep.m?` ${rep.m>0?'+':'−'} ${Math.abs(rep.m)} = ${eff}`:''} against difficulty ${rep.dc}</p></div></div>
     <div id="exp-result" aria-live="polite">${xpTrack(expRuns(rep.m,rep.dc,rep.g),k=>XP_OUT[k][1],rep.r,eff,k=>XP_OUT[k][0])}<p class="xp-rb">${body}</p>
     ${fx.length?`<div class="xp-pills">${fx.map(f=>xpPill(esc(f.t),f.neg?'warn':'rew')).join('')}</div>`:''}${rep.notes.length?`<ul class="exp-notes">${rep.notes.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}
-    ${rep.first&&won?siteNameForm(si):''}${acts}</div></div>`;
+    ${rep.first&&won&&!SITE_KINDS[SITES[si].k].tribe?siteNameForm(si):''}${acts}</div></div>`;
 }
 function siteNameForm(si){
   const n=S.nation,K=SITE_KINDS[SITES[si].k],who=(n.ruler||'').split(/\s+/).pop()||n.name,sug=[siteDefault(si),K.dn.replace('{X}',who),K.dn.replace('{X}',n.name)].filter((v,i,a)=>v===cleanName(v)&&a.indexOf(v)===i);
@@ -30371,10 +30575,10 @@ function xpRollCard(n,plans){
 function xpRegister(n){
   const R=discoveries(),me=myId(),all=[...R.entries()].sort((a,b)=>b[1].t-a[1].t),own=si=>R.get(si).id===me&&(n.disc||[]).some(e=>e.s===si&&e.f);
   const mineOnly=S.xpReg==='mine',rows=mineOnly?all.filter(([si])=>R.get(si).id===me):all,cap=S.xpRegAll?rows.length:12;
-  const kinds=Object.keys(SITE_KINDS).filter(k=>!SITE_KINDS[k].lost).map(k=>({k,tot:SITES.filter(s=>s.k===k).length,fd:all.filter(([si])=>SITES[si].k===k).length,you:tallyOf(n,'site:'+k)>0})),you=kinds.filter(x=>x.you).length,KN=kinds.length;
+  const kinds=Object.keys(SITE_KINDS).filter(k=>!SITE_KINDS[k].lost&&!SITE_KINDS[k].tribe).map(k=>({k,tot:SITES.filter(s=>s.k===k).length,fd:all.filter(([si])=>SITES[si].k===k).length,you:tallyOf(n,'site:'+k)>0})),you=kinds.filter(x=>x.you).length,KN=kinds.length;
   const seg=(v,l)=>`<button type="button" class="xp-seg" data-act="xp-reg" data-v="${v}" aria-pressed="${(v==='mine')===mineOnly}">${l}</button>`;
   const card=([si,r])=>{const st=SITES[si],o=own(si);return `<li class="xp-disc${o?' mine':''}${st.lost?' xp-lost':''}" id="${xpItemId('d'+si)}" tabindex="-1">${xpGlyph(st.k,st.lost?'gold':'found')}<div class="xp-db"><h3 class="xp-dn">${esc(siteName(si))}</h3><p class="xp-meta">${esc(SITE_KINDS[st.k].n)} · ${esc(terrName(st.c).toLowerCase())} on ${esc(landName(st.c))}</p><p class="xp-by">Discovered by ${nationLink(r.id,r.name,r.id===me)} · ${fmtDate(r.t)}</p>
-      ${o&&S.siteEdit===si?siteNameForm(si):`<div class="xp-dacts">${o?xpPill('Named by you','seal')+`<button class="linkish small" type="button" data-act="site-rename" data-s="${si}">Rename</button><button class="linkish small" type="button" data-act="xp-card" data-s="${si}">Postcard</button>`:''}<button class="linkish small" type="button" data-act="site-map" data-s="${si}">Map</button></div>`}</div></li>`;};
+      ${o&&S.siteEdit===si&&!SITE_KINDS[SITES[si].k].tribe?siteNameForm(si):`<div class="xp-dacts">${o?xpPill('Named by you','seal')+`<button class="linkish small" type="button" data-act="site-rename" data-s="${si}">Rename</button><button class="linkish small" type="button" data-act="xp-card" data-s="${si}">Postcard</button>`:''}<button class="linkish small" type="button" data-act="site-map" data-s="${si}">Map</button></div>`}</div></li>`;};
   return `<section class="xp-s xp-s-reg" aria-labelledby="xp-reg-h"><div class="xp-sh"><div><h2 class="h2" id="xp-reg-h">Register of discoveries</h2><p class="xp-sub">Every find in ${esc(REGION)}, under the name its finder gave it.</p></div><div class="xp-segs" role="group" aria-label="Show">${seg('all','Everyone’s')}${seg('mine','Yours')}</div></div>
     <div class="xp-prog"><div class="xp-prog-h"><p><b class="xp-big">${R.size}</b> of ${SITES.length} sites in ${esc(REGION)} found so far</p><p class="xp-ot">${(L=>L.length?`Lost places: ${L.filter(si=>R.has(si)).length} of ${L.length} found · `:'')(SITES.map((s,si)=>si).filter(si=>SITES[si].lost))}Your field guide: ${you} of ${KN} kinds${you<5?' · 5 kinds earn Field Guide':you<KN?` · all ${KN} earn Every Kind of Wonder`:' · every kind found'}</p></div>
       <span class="xp-pbar"><i style="width:${(SITES.length?R.size/SITES.length*100:0).toFixed(1)}%"></i></span>
@@ -30466,6 +30670,8 @@ function drawSites(g,scr,off,col,s,boxes,kind,known){
     const [px,py]=scr(st.c);if(off(px,py))return;const d=R.get(si),found=d&&(at==null||d.t<=at);
     if(!found&&at!=null)return;
     if(!found&&st.lost){if(!known&&xpSeen(si))xpDiamond(g,px,py,z>=11?9:6.5,col,st.k,z>=11);return;}
+    if(st.tribe&&!tribeOpen(st.c))return;
+    if(found&&st.tribe){tribeMark(g,px,py,z,col,st.k);if(z>=11){const nm=siteName(si);g.font='600 11px '+MAP_FONT;const tw=mapTW(g,nm),b={x:px-tw/2-3,y:py+9,w:tw+6,h:14};if(!boxes.some(q=>q.x<b.x+b.w&&b.x<q.x+q.w&&q.y<b.y+b.h&&b.y<q.y+q.h)){boxes.push(b);mfxLabel(g,nm,px,py+16,col,3);}}return;}
     if(found){g.beginPath();for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,r=k%2?2.6:6;g.lineTo(px+Math.cos(a)*r,py+Math.sin(a)*r);}g.closePath();g.fillStyle=col.stamp;g.fill();g.lineWidth=1.4;g.strokeStyle=col.sheet;g.stroke();
       if(z>=11){const nm=siteName(si);g.font='600 11px '+MAP_FONT;const tw=mapTW(g,nm),b={x:px-tw/2-3,y:py+7,w:tw+6,h:14};if(!boxes.some(q=>q.x<b.x+b.w&&b.x<q.x+q.w&&q.y<b.y+b.h&&b.y<q.y+q.h)){boxes.push(b);mfxLabel(g,nm,px,py+14,col,3);}}}
     else if(!known){const big=z>=11;g.beginPath();g.arc(px,py,big?9:6.6,0,Math.PI*2);g.fillStyle=col.sheet;g.fill();g.lineWidth=1.4;g.strokeStyle=col.ink;g.stroke();
@@ -33290,7 +33496,7 @@ const aFirst=x=>Math.max(aT(x,'first'),(x.n.disc||[]).filter(e=>e.f).length);
 [['exp-first1','b','First Footprints',1,'Be the first nation to discover a site.'],['exp-first4','s','Name on the Map',4,'Make 4 first discoveries.'],['exp-first10','g','Here Be Us',10,'Make 10 first discoveries.']]
   .forEach(([id,t,n,g,d])=>achDef('exp',id,t,n,d,g,aFirst));
 achDef('exp','exp-great','s','Remarkable!','Bring back a remarkable discovery.',1,x=>aT(x,'exp:great'));
-const SITE_KS=Object.keys(SITE_KINDS).filter(k=>!SITE_KINDS[k].lost),aKinds=x=>SITE_KS.filter(k=>aT(x,'site:'+k)>0).length;
+const SITE_KS=Object.keys(SITE_KINDS).filter(k=>!SITE_KINDS[k].lost&&!SITE_KINDS[k].tribe),aKinds=x=>SITE_KS.filter(k=>aT(x,'site:'+k)>0).length;
 achDef('exp','exp-kinds5','s','Field Guide','Find 5 different kinds of site.',5,aKinds);
 achDef('exp','exp-kinds','p','Every Kind of Wonder',`Find all ${SITE_KS.length} kinds of site, from waterfalls to cliff monasteries.`,SITE_KS.length,aKinds,{u:'p-compass'});
 achDef('exp','exp-colony','b','Long-Lost Cousins','Find a lost colony of your national animal.',1,x=>aT(x,'site:colony'));
@@ -36136,7 +36342,7 @@ function mapAhead(d){return !!d&&typeof d==='object'&&(typeof d.cv==='number'&&d
 if(window.__edictum)window.__edictum.mapVer=MAP_VER;
 function normalize(d){
   /* a newer map's record is moved by nothing here: neither remap knows its numbers */
-  const ahead=mapAhead(d),r=ahead?d:remapFront(remapLegacy(d));if(!r||typeof r!=='object'||Array.isArray(r))return normalizeR2(r);
+  const ahead=mapAhead(d),r=ahead?d:remapFront(mapSouth(remapLegacy(d)));if(!r||typeof r!=='object'||Array.isArray(r))return normalizeR2(r);
   const seen=new Set(),px=new Proxy(r,{get(t,k,rv){if(typeof k==='string')seen.add(k);return Reflect.get(t,k,rv);},has(t,k){if(typeof k==='string')seen.add(k);return Reflect.has(t,k);}});
   const n=normalizeR2(px);if(!n||typeof n!=='object')return n;
   const fk=[];let size=0;
@@ -36390,7 +36596,7 @@ function draftRestore(){
   const base=newDraft(),d=p.d;
   for(const k of Object.keys(base)){const v=d[k];if(v==null)continue;
     if(k==='answers'){if(Array.isArray(v)&&v.length===base.answers.length&&v.every(x=>x===0||x===1||x===2))base.answers=v.slice();}
-    else if(k==='loc'){if(p.reg===REG.id&&typeof v==='object')base.loc=v;}
+    else if(k==='loc'){if(p.reg===REG.id&&v&&typeof v==='object')base.loc=v.m===MAP_NUM?{...v,m:MAP_VER}:v;}
     else if(k==='flag'){if(typeof v==='object'&&!Array.isArray(v))base.flag=v;}
     else if(typeof v===typeof base[k])base[k]=typeof v==='string'?v.slice(0,80):v;}
   S.draftKept=true;return base;
@@ -41384,10 +41590,46 @@ function* rvJoinIt(G,A,A0){
       while(ri<roots.length){const pt=pats[Math.floor(rnd()*pats.length)],rt=roots[ri++];if(pt.includes('-')&&rt.length>7)continue;const nm=rvFill(pt,rt);if(!taken.has(nm)){taken.add(nm);x.name=nm;break;}}}}
   return {list,lakes,at,lake,lakeAt,E6,bonus,bank,R,fz};
 }
+/* The rivers of the Southern Reaches (4 Dec 2026). The old map's network is made on the old map (its first FRONT_ROWS rows,
+   rvFrontIt) exactly as every page made it before, so not one river, lake, valley or name on it moves; the new land's
+   rivers are made on the whole grid with the old map's land laid under the sea (so it takes none of the new land's
+   main rivers), and rvSouthIt puts them after the old map's, under new numbers. A hex keeps its number on the taller
+   grid, and so do a river's corners and edges (counted from the hex), so the old network needs no moving at all. */
+function* rvFrontIt(G){
+  const NC=G.COLS,fr=FRONT_ROWS,G5=genGeom(NC,fr),n=G5.N,T=G.T.slice(0,n),leg=G.leg?G.leg.slice(0,n):null,chart=G.chart?G.chart.slice(0,n):null;
+  const npcLoc={};for(const id of Object.keys(G.npcLoc||{})){const i=G.npcLoc[id];if(i>=0&&i<n)npcLoc[id]=i;}
+  yield;return {...G5,T,...genComps(G5,T,()=>{}),npcLoc,leg,chart};
+}
+function* rvSouthIt(G,J,A){
+  const N=G.N,n5=FRONT_N,list=J.list.slice(),lakes=J.lakes.slice(),idA=new Map();
+  for(const r of A.list)if(r.cells.length&&r.cells[0]>=n5){idA.set(r.id,list.length);list.push({...r,id:list.length});}
+  for(let k=J.list.length;k<list.length;k++){const r=list[k];r.parent=idA.has(r.parent)?idA.get(r.parent):-1;}
+  const E6=new Int32Array(N*6);E6.set(J.E6);for(let k=J.list.length;k<list.length;k++){const r=list[k];for(let j=0;j<r.len;j++){const e=r.eh[j];E6[e]=E6[r.bk[2*j+1]*6+(e%6+3)%6]=r.id+1;}}
+  yield;
+  const bank=new Int8Array(N),bonus=new Float32Array(N);bank.set(J.bank);bonus.set(J.bonus);bank.set(A.bank.subarray(n5),n5);bonus.set(A.bonus.subarray(n5),n5);
+  const at=new Map(J.at);for(const [c,k] of A.at)if(c>=n5&&idA.has(k))at.set(c,idA.get(k));
+  for(const L of A.lakes)if(L.cells[0]>=n5)lakes.push({...L,id:lakes.length,river:idA.has(L.river)?idA.get(L.river):-1});
+  const lake=new Set(),lakeAt=new Map();for(const L of lakes)for(const h of L.cells){lake.add(h);lakeAt.set(h,L.id);}
+  /* the new land's rivers and lakes were named from the same list as the old map's: a name already taken gets one of its own */
+  const R=J.R,taken=new Set();for(let k=0;k<J.list.length;k++)if(list[k].name)taken.add(list[k].name);for(let k=0;k<J.lakes.length;k++)if(lakes[k].name)taken.add(lakes[k].name);
+  const dup=list.slice(J.list.length).concat(lakes.slice(J.lakes.length)).filter(x=>x.name&&taken.has(x.name));
+  if(dup.length){for(const x of list.concat(lakes))if(x.name)taken.add(x.name);
+    const fam=RV_PAT[RV_FAM[R.id]||'en'],rnd=rng(hash('rivers:'+R.id+':south')),roots=rvRoots(R,rnd,64+4*dup.length);let ri=0;
+    for(const x of dup){const pats=x.cls?fam.r:fam.l;x.name='';
+      while(ri<roots.length){const pt=pats[Math.floor(rnd()*pats.length)],rt=roots[ri++];if(pt.includes('-')&&rt.length>7)continue;const nm=rvFill(pt,rt);if(!taken.has(nm)){taken.add(nm);x.name=nm;break;}}}}
+  const o={list,lakes,at,lake,lakeAt,E6,bonus,bank,R};if(J.fz)o.fz=J.fz;return o;
+}
 /* this region's network, made once from the original terrain: lazily, in an idle moment after load or
    the first time anything asks (the map, a battle, a tip), so the page loads no slower */
 let RV=null,RVAPI=null,rvTried=false,rvJob=null,rvWork=0,rvSlices=0,rvLong=0,rvSteps=[];
-function* rvBuildIt(G,R){const X=yield* rvGenIt(G,R);const A=yield* rvAssembleIt(X,R);A.X=X;if(!G.chart)return A;
+function* rvBuildIt(G,R){
+  if(G.ROWS>FRONT_ROWS){
+    /* the Southern Reaches: the old map's network as it always was, then the new land's (rvSouthIt) */
+    const G5=yield* rvFrontIt(G);const J=yield* rvBuild5It(G5,R);yield;
+    const TS=G.T.slice();TS.fill(0,0,FRONT_N);const XS=yield* rvGenIt({...G,T:TS},R);const AS=yield* rvAssembleIt(XS,R);yield;
+    const S=yield* rvSouthIt(G,J,AS);S.X=J.X;return S;}
+  return yield* rvBuild5It(G,R);}
+function* rvBuild5It(G,R){const X=yield* rvGenIt(G,R);const A=yield* rvAssembleIt(X,R);A.X=X;if(!G.chart)return A;
   /* a region that grew: the charted map's rivers made on the charted map (rvChartOf, rvJoin) */
   const G0=yield* rvChartIt(G);yield;const X0=yield* rvGenIt(G0,R);const A0=yield* rvAssembleIt(X0,R);yield;
   const J=yield* rvJoinIt(G,A,A0);J.X=X;return J;}
@@ -42172,7 +42414,8 @@ function mrMap(){
     for(let q=0;q<cells.length;q++){const a=cells[q];for(let d=0;d<6;d++){const j=nb[a*6+d];if(j>=0&&T[j]===4&&of[j]<0){of[j]=id;cells.push(j);}}}
     list.push({id,cells,n:cells.length,name0:''});}
   const used=new Set();
-  for(const R of list.slice().sort((a,b)=>b.n-a.n||a.id-b.id)){if(R.n<MR_MIN)continue;const h0=hash('range:'+cellKey(R.cells[0])),F=R.n>=60?MR_FORM_BIG:MR_FORM;
+  const late=R=>R.cells[0]>=FRONT_N?1:0;
+  for(const R of list.slice().sort((a,b)=>late(a)-late(b)||b.n-a.n||a.id-b.id)){if(R.n<MR_MIN)continue;const h0=hash('range:'+cellKey(R.cells[0])),F=R.n>=60?MR_FORM_BIG:MR_FORM;
     for(let k=0;k<60;k++){const h=k?hash(h0+':'+k):h0,nm=F[(h>>>11)%F.length].replace('{X}',MR_A[h%MR_A.length]+MR_B[(h>>>5)%MR_B.length]),f=rvFold(nm);
       if(!used.has(f)){used.add(f);R.name0=nm;break;}}}
   return MRG={of,list};
@@ -42421,7 +42664,7 @@ function seaPhase(t){t=seaT(t);const Y=seaYear(t);return (t-Y.a)/(Y.b-Y.a);}
 /* the region's hemisphere for its season: -1 when all its land lies south of the equator, else 1; s: some land lies south */
 function seaHemi(){
   if(seaHm&&seaHm.id===REG.id&&seaHm.N===MAP.N)return seaHm.h;let n=0,south=0;
-  try{for(let i=0;i<MAP.N;i++){if(MAP.T[i]<2)continue;n++;if(regLat((i/MAP.COLS)|0)<0)south++;}}catch(e){}
+  try{for(let i=0;i<FRONT_N;i++){if(MAP.T[i]<2)continue;n++;if(regLat((i/MAP.COLS)|0)<0)south++;}}catch(e){}
   seaHm={id:REG.id,N:MAP.N,h:n&&south===n?-1:1,s:south>0,f:n?south/n:0};return seaHm.h;
 }
 function seaCrosses(){seaHemi();return seaHm.s&&seaHm.h>0;}
@@ -42619,7 +42862,9 @@ function wxMake(k,j,b,L){
   const key=REG.id+':'+k+':'+j;let s=wxMemo.get(key);if(s)return s;
   if(wxMemo.size>80){const now=seaNow();for(const [m,q] of wxMemo)if(q.b+q.L<now-WX_HR||q.b>now+13*WX_HR)wxMemo.delete(m);if(wxMemo.size>120)wxMemo.clear();}
   const R=wxReg(),r=rng(hash('wx:'+key)),tm=b+L/2,pm=seaPhase(tm),hx=HEX_W;
-  const mx=(0.06+0.88*r())*MAP.W,my=(0.08+0.84*r())*MAP.H,row=clamp(Math.round(my/MAP.H*(MAP.ROWS-1)),0,MAP.ROWS-1),lat=regLat(row),temp=26-(Math.abs(lat)-22)*0.42+seaShift(lat,pm),wet=R.wet,arid=wet<-0.3;
+  /* the Southern Reaches: a system that began before SOUTH_AT keeps to the old map, where it always was */
+  const wH=SOUTH&&b<SOUTH_AT?FRONT_H:MAP.H,wR=SOUTH&&b<SOUTH_AT?FRONT_ROWS:MAP.ROWS;
+  const mx=(0.06+0.88*r())*MAP.W,my=(0.08+0.84*r())*wH,row=clamp(Math.round(my/wH*(wR-1)),0,wR-1),lat=regLat(row),temp=26-(Math.abs(lat)-22)*0.42+seaShift(lat,pm),wet=R.wet,arid=wet<-0.3;
   const W={rain:Math.max(0.4,3+3*Math.max(0,wet)-(arid?2.2:0)),storm:Math.max(0.3,0.8+1.8*Math.max(0,wet)+(temp>16?1.2:0)-(arid?0.4:0)),fog:Math.max(0.3,1.1+(temp>0&&temp<14?1.3:0)+R.isles*0.8-(arid?0.6:0)),
     blizzard:temp<-3?1.4:0,heat:temp>21&&wet<0.6?1.2+Math.max(0,-wet)*2:0,dust:arid&&temp>4?2.5*(-wet):0};
   let tot=0;for(const q in W)tot+=W[q];let u=r()*tot,type='rain';for(const q in W){u-=W[q];if(u<0){type=q;break;}}
@@ -44327,8 +44572,8 @@ function nwsWhen(t,now){const d=new Date(t),n=new Date(now);return d.toDateStrin
 let nwsMemo={k:'',T:null,v:[]},nwsMid={r:'',c:-1},nwsCoarse=null;
 /* the land cell nearest the middle of the region, for Assembly news without a Delegate */
 function nwsCentre(){
-  if(nwsMid.r===REG.id+MAP.N)return nwsMid.c;let best=-1,bd=Infinity;const X=MAP.W/2,Y=MAP.H/2;
-  for(let i=0;i<MAP.N;i++){if(MAP.T[i]<2)continue;const d=(MAP.cx[i]-X)**2+(MAP.cy[i]-Y)**2;if(d<bd){bd=d;best=i;}}
+  if(nwsMid.r===REG.id+MAP.N)return nwsMid.c;let best=-1,bd=Infinity;const X=MAP.W/2,Y=FRONT_H/2;
+  for(let i=0;i<FRONT_N;i++){if(MAP.T[i]<2)continue;const d=(MAP.cx[i]-X)**2+(MAP.cy[i]-Y)**2;if(d<bd){bd=d;best=i;}}
   nwsMid={r:REG.id+MAP.N,c:best};return best;
 }
 function nwsPins(now){
@@ -47126,18 +47371,21 @@ const FL_CONSOL=[['happy',1,'l',12]];
 
 /* ── the lattice: each lane owns its own points, five hexes apart; a site stands on its point or a neighbour ── */
 let FLG=null;
-function flGrid(){
-  if(FLG&&FLG.reg===REG.id&&FLG.N===MAP.N)return FLG;
-  const t0=performance.now(),C=MAP.COLS,lanes=Array.from({length:FL_LANES},()=>[]),npc=Object.values(MAP.npcLoc||{}),pt=new Map();
-  const bad=c=>{if(c<0||MAP.T[c]<2)return true;const r=(c/C)|0,q=c%C;if(r<1||q<1||r>=MAP.ROWS-1||q>=C-1)return true;if(SITE_AT.has(c))return true;for(let d=0;d<6;d++){const j=MAP.nbr[c*6+d];if(j<0||SITE_AT.has(j))return true;}for(const k of npc)if(hexDist(k,c)<3)return true;return false;};
-  for(let r=2,j=0;r<MAP.ROWS-1;r+=FL_SPACE,j++)for(let q=2+(j&1?2:0);q<C-1;q+=FL_SPACE){
+/* e: the era of the frame (flEra): 0 the old map's lattice (the Southern Reaches' new rows left out, as before), 1 the whole map's */
+function flGrid(e){
+  e=SOUTH&&e?1:0;if(!FLG||FLG.reg!==REG.id||FLG.N!==MAP.N)FLG={reg:REG.id,N:MAP.N,g:[null,null]};if(FLG.g[e])return FLG.g[e];
+  const t0=performance.now(),C=MAP.COLS,ROWS=e||!SOUTH?MAP.ROWS:FRONT_ROWS,lanes=Array.from({length:FL_LANES},()=>[]),npc=Object.values(MAP.npcLoc||{}),pt=new Map();
+  const bad=c=>{if(c<0||MAP.T[c]<2)return true;const r=(c/C)|0,q=c%C;if(r<1||q<1||r>=ROWS-1||q>=C-1)return true;if(SITE_AT.has(c))return true;for(let d=0;d<6;d++){const j=MAP.nbr[c*6+d];if(j<0||SITE_AT.has(j))return true;}for(const k of npc)if(hexDist(k,c)<3)return true;return false;};
+  for(let r=2,j=0;r<ROWS-1;r+=FL_SPACE,j++)for(let q=2+(j&1?2:0);q<C-1;q+=FL_SPACE){
     const c=r*C+q,cells=[c];for(let d=0;d<6;d++){const x=MAP.nbr[c*6+d];if(x>=0)cells.push(x);}
     const ok=cells.filter(x=>!bad(x));if(!ok.length)continue;const L=hash('flpt:'+REG.id+':'+q+':'+r)%FL_LANES;
     for(const x of ok){lanes[L].push(x);pt.set(x,c);}}
-  FLG={reg:REG.id,N:MAP.N,lanes,pt,byK:new Map(),ms:performance.now()-t0};return FLG;
+  return FLG.g[e]={lanes,pt,byK:new Map(),ms:performance.now()-t0};
 }
+/* the era of lane k's frame f: 1 when it began at SOUTH_AT or later, on a map with the Southern Reaches */
+function flEra(k,f){return SOUTH&&flOff(k)+f*FL_FRAME>=SOUTH_AT?1:0;}
 /* a lane's cells where a kind may stand (static fits only; the cold is checked at the time) */
-function flCands(k,kind){const G=flGrid(),key=k+':'+kind;let v=G.byK.get(key);if(v)return v;const K=FL_KINDS[kind],f=K.fs||K.f;
+function flCands(k,kind,e){const G=flGrid(e),key=k+':'+kind;let v=G.byK.get(key);if(v)return v;const K=FL_KINDS[kind],f=K.fs||K.f;
   v=G.lanes[k].filter(c=>{try{return !!f(c);}catch(e){return false;}});G.byK.set(key,v);return v;}
 
 /* ── lanes and frames ── */
@@ -47160,8 +47408,8 @@ function flFrame(k,f){
 function flSeason(t){const I=seaInfo(t);return {si:I.si,end:I.nextAt};}
 function flFrameOf(k,t){return Math.floor((t-flOff(k))/FL_FRAME);}
 /* weather in the hours before a stretch begins: a storm or blizzard over the lane's coast or forest (each storm belongs to one lane, so it brings one find at most) */
-function flWxAt(k,b){
-  const G=flGrid(),coast=flCands(k,'wreck'),wood=flCands(k,'timber');if(!coast.length&&!wood.length)return null;
+function flWxAt(k,b,e){
+  const coast=flCands(k,'wreck',e),wood=flCands(k,'timber',e);if(!coast.length&&!wood.length)return null;
   for(const dt of [0.5,1.5,2.5]){let L;try{L=wxSys(b-dt*FL_H);}catch(e){return null;}
     for(const q of L){if(q.e<0.3||(q.s.type!=='storm'&&q.s.type!=='blizzard')||hash('flw:'+q.s.id)%FL_LANES!==k)continue;const lim=wxCore(q.e)+0.25,hit=a=>a.filter(c=>wxDist(q,MAP.cx[c],MAP.cy[c])<lim);
       const hc=hit(coast);if(hc.length)return {kind:'wreck',cells:hc,s:q.s};const hw=hit(wood);if(hw.length)return {kind:'timber',cells:hw,s:q.s};}}
@@ -47173,13 +47421,13 @@ function flPerm(blk,bh){const key='P'+REG.id+':'+blk;let v=flMemo.get(key);if(v)
 function flSite(seg){
   if(seg.k>=FL_LANES)return dsSite(seg);
   const key=REG.id+':'+seg.k+':'+seg.f+':'+seg.j;let s=flMemo.get('S'+key);if(s)return s;
-  const r=rng(hash('fls:'+key)),x={p:seaPhase(seg.b+seg.L/2)},pick=a=>a[Math.floor(r()*a.length)];let kind=null,cell=-1,wx=null;
-  const place=kd=>{const K=FL_KINDS[kd],c=K.fs?flCands(seg.k,kd).filter(q=>{try{return !!K.f(q,x);}catch(e){return false;}}):flCands(seg.k,kd);return c.length?pick(c):-1;};
+  const r=rng(hash('fls:'+key)),x={p:seaPhase(seg.b+seg.L/2)},pick=a=>a[Math.floor(r()*a.length)],era=flEra(seg.k,seg.f);let kind=null,cell=-1,wx=null;
+  const place=kd=>{const K=FL_KINDS[kd],c=K.fs?flCands(seg.k,kd,era).filter(q=>{try{return !!K.f(q,x);}catch(e){return false;}}):flCands(seg.k,kd,era);return c.length?pick(c):-1;};
   /* each lane prefers its own share of the kinds, dealt afresh every 72 hours, so two of a kind are seldom about at once */
   const blk=Math.floor(seg.b/FL_FRAME),bh=hash('flb:'+REG.id+':'+blk);
   if(seg.sea>=0){const A=FL_SEA_KINDS[seg.sea],o=(seg.k+bh)%A.length,opts=A.slice(o).concat(A.slice(0,o));
     for(const kd of opts){const c=place(kd);if(c>=0){kind=kd;cell=c;break;}}}
-  if(!kind){const w=flWxAt(seg.k,seg.b),u=r();if(w&&u<0.8){kind=w.kind;cell=pick(w.cells);wx=w.s.name||wxPhrase(w.s);}}
+  if(!kind){const w=flWxAt(seg.k,seg.b,era),u=r();if(w&&u<0.8){kind=w.kind;cell=pick(w.cells);wx=w.s.name||wxPhrase(w.s);}}
   if(!kind){const P=flPerm(blk,bh).filter((q,i)=>i%FL_LANES===seg.k);while(P.length&&!kind){const kd=P.splice(Math.floor(r()*P.length),1)[0],c=place(kd);if(c>=0){kind=kd;cell=c;}}}
   if(!kind){const pool=FL_PLAIN.slice();for(let tries=0;tries<pool.length&&!kind;tries++){let tot=0;for(const kd of pool)tot+=FL_KINDS[kd].w;let u=r()*tot,kd=pool[pool.length-1];for(const q of pool){u-=FL_KINDS[q].w;if(u<0){kd=q;break;}}
     const c=place(kd);if(c>=0){kind=kd;cell=c;}else pool.splice(pool.indexOf(kd),1);}}
@@ -47200,7 +47448,7 @@ function flSpawns(t0,t1){
 /* a site from its key, in this region only, and never for a frame far from now */
 function flByKey(key){
   if(typeof key!=='string'||!FL_KEY_RE.test(key))return null;const [rg,ks,fs,js]=key.split(':');if(rg!==REG.id)return null;
-  const k=+ks,f=+fs,j=+js,t=flNow();if(k>=FL_LANES&&k>=FL_LANES+dsLanes())return null;if(Math.abs(f-flFrameOf(k,t))>4)return null;
+  const k=+ks,f=+fs,j=+js,t=flNow();if(k>=FL_LANES&&k>=FL_LANES+dsLanes(flEra(k,f)))return null;if(Math.abs(f-flFrameOf(k,t))>4)return null;
   const g=flFrame(k,f)[j];if(!g||g.gap)return null;const s=flSite(g);return s.c>=0?s:null;
 }
 function flKindOf(s){return FL_KINDS[s.kind]||FL_KINDS.circus;}
@@ -47742,7 +47990,7 @@ document.addEventListener('click',e=>{
 });
 /* test hook: move the clock (and the weather's) or switch the bonuses off for a comparison */
 function flDebug(o){o=o||{};if('t' in o){flClock=o.t;if(typeof seaDebug==='function')seaDebug({t:o.t});}if('off' in o){flOff0=!!o.off;econMemo.v=null;}if(o.clear){flMemo.clear();flCM={k:'',v:null};}
-  return {clock:flClock,grid:FLG?FLG.ms:null,draw:flDrawN?flDrawMs/flDrawN:null,n:flDrawN};}
+  return {clock:flClock,grid:FLG&&FLG.g[0]?FLG.g[0].ms:null,draw:flDrawN?flDrawMs/flDrawN:null,n:flDrawN};}
 
 /* ───────── deep-sea finds (2026-11-26): fleeting finds out at sea, reached by a salvage ship from a Harbour ─────────
    The open sea has fleeting finds of its own: pearl beds, treasure galleons, bullion steamers, sea-floor meteorites
@@ -47783,23 +48031,27 @@ const dsMult=(hm,place)=>clamp(Number.isFinite(+hm)&&+hm>0?+hm:100,100,DS_HM_MAX
 
 /* ── the sea's lattice: distance to land, depth, and each lane's cells by depth ── */
 let DSG=null;
-function dsGrid(){
-  if(DSG&&DSG.reg===REG.id&&DSG.N===MAP.N)return DSG;
-  const t0=performance.now(),N=MAP.N,C=MAP.COLS,T=MAP_T0,nb=MAP.nbr,lk=LAKE||lakeMap(),dl=new Int16Array(N).fill(-1),near=new Int32Array(N).fill(-1),q=new Int32Array(N);let h=0,tl=0;
+/* e: the era (flEra), as for the fleeting finds' lattice: 0 the old map's (as it always was), 1 the whole map's */
+function dsGrid(e){
+  e=SOUTH&&e?1:0;if(!DSG||DSG.reg!==REG.id||DSG.N!==MAP.N)DSG={reg:REG.id,N:MAP.N,g:[null,null]};if(DSG.g[e])return DSG.g[e];
+  const old=SOUTH&&!e,F=old?front5():null;
+  const t0=performance.now(),N=old?FRONT_N:MAP.N,ROWS=old?FRONT_ROWS:MAP.ROWS,C=MAP.COLS,T=MAP_T0,nb=old?F.nbr:MAP.nbr,lk=LAKE||lakeMap(),dl=new Int16Array(N).fill(-1),near=new Int32Array(N).fill(-1),q=new Int32Array(N);let h=0,tl=0;
   for(let c=0;c<N;c++)if(T[c]>=2){dl[c]=0;near[c]=c;q[tl++]=c;}
   while(h<tl){const c=q[h++];if(dl[c]>DS_DL+3)continue;for(let d=0;d<6;d++){const j=nb[c*6+d];if(j>=0&&dl[j]<0){dl[j]=dl[c]+1;near[j]=near[c];q[tl++]=j;}}}
   const band=new Int8Array(N).fill(-1);let cnt=0;
-  for(let c=0;c<N;c++){if(T[c]>=2||lk[c]||dl[c]<1||dl[c]>DS_DL)continue;const r=(c/C)|0,x=c%C;if(r<1||x<1||r>=MAP.ROWS-1||x>=C-1||SITE_AT.has(c))continue;
+  for(let c=0;c<N;c++){if(T[c]>=2||lk[c]||dl[c]<1||dl[c]>DS_DL)continue;const r=(c/C)|0,x=c%C;if(r<1||x<1||r>=ROWS-1||x>=C-1||SITE_AT.has(c))continue;
     band[c]=dl[c]<=DS_BANDS[0]?0:dl[c]<=DS_BANDS[1]?1:2;cnt++;}
   const L=cnt?clamp(Math.round(cnt/(DS_PER*0.72)),DS_MINL,DS_MAXL):0,lanes=Array.from({length:L},()=>[[],[],[]]);
-  if(L)for(let r=2,j=0;r<MAP.ROWS-1;r+=FL_SPACE,j++)for(let x=2+(j&1?2:0);x<C-1;x+=FL_SPACE){
+  if(L)for(let r=2,j=0;r<ROWS-1;r+=FL_SPACE,j++)for(let x=2+(j&1?2:0);x<C-1;x+=FL_SPACE){
     const c=r*C+x,cells=[c];for(let d=0;d<6;d++){const y=nb[c*6+d];if(y>=0)cells.push(y);}
     const ok=cells.filter(y=>band[y]>=0);if(!ok.length)continue;const k=hash('dspt:'+REG.id+':'+x+':'+r)%L;for(const y of ok)lanes[k][band[y]].push(y);}
-  DSG={reg:REG.id,N,L,lanes,band,dl,near,cnt,ms:performance.now()-t0};return DSG;
+  return DSG.g[e]={reg:REG.id,N,L,lanes,band,dl,near,cnt,ms:performance.now()-t0};
 }
-function dsLanes(){return dsGrid().L;}
+function dsLanes(e){return dsGrid(e).L;}
+/* the most deep lanes of either era: a lane past its own era's count has no frames */
+function dsLanesMax(){return SOUTH?Math.max(dsLanes(0),dsLanes(1)):dsLanes(0);}
 /* a deep lane's cells where a kind may lie: its depth's */
-function dsCands(k,kind){const l=dsGrid().lanes[k-FL_LANES],K=FL_KINDS[kind];return l&&K&&K.ds?l[K.bd]:[];}
+function dsCands(k,kind,e){const l=dsGrid(e).lanes[k-FL_LANES],K=FL_KINDS[kind];return l&&K&&K.ds?l[K.bd]:[];}
 /* the stretches of a deep lane k in frame f, as flFrame's: 6 to 48 hours, a third of them quiet */
 function dsFrame(k,f){
   const key='D'+REG.id+':'+k+':'+f;let out=flMemo.get(key);if(out)return out;if(flMemo.size>3000)flMemo.clear();
@@ -47813,8 +48065,8 @@ function dsFrame(k,f){
   flMemo.set(key,out);return out;
 }
 /* a storm or blizzard at sea in the hours before a stretch begins sends a freighter down in the lane's deep water */
-function dsWxAt(k,b){
-  const cells=dsCands(k,'foundered'),L=dsLanes();if(!cells.length||!L)return null;
+function dsWxAt(k,b,e){
+  const cells=dsCands(k,'foundered',e),L=dsLanes(e);if(!cells.length||!L)return null;
   for(const dt of [0.5,1.5,2.5]){let W;try{W=wxSys(b-dt*FL_H);}catch(e){return null;}
     for(const q of W){if(q.e<0.3||(q.s.type!=='storm'&&q.s.type!=='blizzard')||hash('dsw:'+q.s.id)%L!==k-FL_LANES)continue;const lim=wxCore(q.e)+0.25,hc=cells.filter(c=>wxDist(q,MAP.cx[c],MAP.cy[c])<lim);if(hc.length)return {cells:hc,s:q.s};}}
   return null;
@@ -47822,10 +48074,10 @@ function dsWxAt(k,b){
 /* the find of one deep stretch, decided once: the season's kind, the storm's, or one of the plain kinds by weight */
 function dsSite(seg){
   const key=REG.id+':'+seg.k+':'+seg.f+':'+seg.j;let s=flMemo.get('S'+key);if(s)return s;
-  const r=rng(hash('dss:'+key)),x={p:seaPhase(seg.b+seg.L/2)},pick=a=>a[Math.floor(r()*a.length)];let kind=null,cell=-1,wx=null;
-  const place=kd=>{const K=FL_KINDS[kd],a=dsCands(seg.k,kd),c=K.fs?a.filter(q=>{try{return !!K.f(q,x);}catch(e){return false;}}):a;return c.length?pick(c):-1;};
+  const r=rng(hash('dss:'+key)),x={p:seaPhase(seg.b+seg.L/2)},pick=a=>a[Math.floor(r()*a.length)],era=flEra(seg.k,seg.f);let kind=null,cell=-1,wx=null;
+  const place=kd=>{const K=FL_KINDS[kd],a=dsCands(seg.k,kd,era),c=K.fs?a.filter(q=>{try{return !!K.f(q,x);}catch(e){return false;}}):a;return c.length?pick(c):-1;};
   if(seg.sea>=0)for(const kd of DS_SEA_KINDS[seg.sea]){const c=place(kd);if(c>=0){kind=kd;cell=c;break;}}
-  if(!kind){const w=dsWxAt(seg.k,seg.b),u=r();if(w&&u<0.8){kind='foundered';cell=pick(w.cells);wx=w.s.name||wxPhrase(w.s);}}
+  if(!kind){const w=dsWxAt(seg.k,seg.b,era),u=r();if(w&&u<0.8){kind='foundered';cell=pick(w.cells);wx=w.s.name||wxPhrase(w.s);}}
   if(!kind){const pool=DS_PLAIN.slice();while(pool.length&&!kind){let tot=0;for(const kd of pool)tot+=FL_KINDS[kd].w;let u=r()*tot,kd=pool[pool.length-1];for(const q of pool){u-=FL_KINDS[q].w;if(u<0){kd=q;break;}}
     const c=place(kd);if(c>=0){kind=kd;cell=c;}else pool.splice(pool.indexOf(kd),1);}}
   const K=FL_KINDS[kind||'pearls'];
@@ -47834,13 +48086,13 @@ function dsSite(seg){
 }
 /* the deep-sea finds alive at t (not on a hex since filled in), and those that appeared in [t0, t1) */
 function dsAlive(t){
-  t=t==null?flNow():t;const out=[],L=dsLanes();
-  for(let k=FL_LANES;k<FL_LANES+L;k++){const f=flFrameOf(k,t);for(const g of dsFrame(k,f)){if(g.gap||t<g.b||t>=g.b+g.L)continue;const s=dsSite(g);if(s.c>=0&&MAP.T[s.c]<2)out.push(s);}}
+  t=t==null?flNow():t;const out=[],L=dsLanesMax();
+  for(let k=FL_LANES;k<FL_LANES+L;k++){const f=flFrameOf(k,t);if(k-FL_LANES>=dsLanes(flEra(k,f)))continue;for(const g of dsFrame(k,f)){if(g.gap||t<g.b||t>=g.b+g.L)continue;const s=dsSite(g);if(s.c>=0&&MAP.T[s.c]<2)out.push(s);}}
   return out.sort((a,b)=>a.e-b.e||a.k-b.k);
 }
 function dsSpawns(t0,t1){
-  const out=[],L=dsLanes();
-  for(let k=FL_LANES;k<FL_LANES+L;k++)for(let f=flFrameOf(k,t0);f<=flFrameOf(k,t1);f++)for(const g of dsFrame(k,f)){if(g.gap||g.b<t0||g.b>=t1)continue;const s=dsSite(g);if(s.c>=0&&MAP.T[s.c]<2)out.push(s);}
+  const out=[],L=dsLanesMax();
+  for(let k=FL_LANES;k<FL_LANES+L;k++)for(let f=flFrameOf(k,t0);f<=flFrameOf(k,t1);f++){if(k-FL_LANES>=dsLanes(flEra(k,f)))continue;for(const g of dsFrame(k,f)){if(g.gap||g.b<t0||g.b>=t1)continue;const s=dsSite(g);if(s.c>=0&&MAP.T[s.c]<2)out.push(s);}}
   return out.sort((a,b)=>a.b-b.b||a.k-b.k);
 }
 /* where a deep find lies, for a headline: off the nearest city of anybody's within 14 hexes, or off its landmass */
@@ -47850,7 +48102,7 @@ function dsOff(c){
 }
 /* a hex of open sea, in words: out at sea off the nearest landmass (placePhrase knew only land and lakes) */
 placePhrase=(f=>function(i){
-  try{if(i>=0&&i<MAP.N&&MAP.T[i]<2&&!isLake(i)){const G=dsGrid(),c=G.near[i],k=c>=0?MAP.comp[c]:-1,L=k>=0?MAP.comps[k]:null;return L&&L.name?'out at sea off '+L.name:'out at sea';}}catch(e){}
+  try{if(i>=0&&i<MAP.N&&MAP.T[i]<2&&!isLake(i)){const G0=dsGrid(0),G=i<G0.N&&G0.near[i]>=0?G0:dsGrid(1),c=i<G.N?G.near[i]:-1,k=c>=0?MAP.comp[c]:-1,L=k>=0?MAP.comps[k]:null;return L&&L.name?'out at sea off '+L.name:'out at sea';}}catch(e){}
   return f.apply(this,arguments);})(placePhrase);
 
 /* ── harbours and ships ── */
@@ -57138,6 +57390,7 @@ function pickProblem(cell,T){
   const o=T.owner[cell];
   if(o!==-1&&!T.list[o].me)return 'That land already belongs to '+T.list[o].n.name+'.';
   {const x=claimNear(cell,T);if(x)return 'That is too close to land claimed by '+x.n.name+'. Settle at least 3 hexes from another nation’s claims.';}
+  {const why=typeof tribeKeepWhy==='function'?tribeKeepWhy(cell):'';if(why)return why;}
   for(const x of T.list){if(x.me)continue;if(hexDist(cell,x.cap)<MIN_CAP_DIST)return 'That is too close to the capital of '+x.n.name+'. Settle at least '+MIN_CAP_DIST+' hexes away.';}
   return '';
 }
@@ -57490,7 +57743,7 @@ function drawMap(cv,P){
   if(tc.width!==PW||tc.height!==PH){tc.width=PW;tc.height=PH;}
   const g=tc.getContext('2d');if(!g)return;
   const kind=cv.dataset.map,v=viewOf(kind,cv);clampView(cv,v);
-  const s=mapScale(cv,v),OX=w/2-v.cx*s,oy=h/2-v.cy*s,draft=mapDraftOn;
+  const s=mapScale(cv,v),OX=w/2-v.cx*s+(P&&P.sh?P.sh[0]:0),oy=h/2-v.cy*s+(P&&P.sh?P.sh[1]:0),draft=mapDraftOn;
   /* a plate may bring its own colours (P.pal, by CSS variable name): the poster's looks */
   const cs=getComputedStyle(document.documentElement),PAL=P&&P.pal,C=k=>PAL&&PAL[k]!=null?PAL[k]:cs.getPropertyValue(k).trim();
   const col={sea:C('--sea'),sea2:C('--sea-2'),land:C('--land'),hill:C('--hill'),mount:C('--mount'),forest:C('--forest'),marsh:C('--marsh'),arid:C('--arid'),polder:C('--polder'),coast:C('--coast'),ink:C('--ink'),sheet:C('--sheet'),stamp:C('--stamp'),down:C('--down'),accent:C('--accent')};
@@ -57592,6 +57845,7 @@ function drawMap(cv,P){
   if(first)M0=M;first=false;
   }
   if(P){P.v={s,ox:OX,oy,w,h};return;}
+  mapPlateHide(cv);
   cv._mmf=draft?null:{cx:v.cx,cy:v.cy,s,fixed:M0?M0.fixed:[]};cv._mmcol=col;if(!draft)cv._min=Math.floor(Date.now()/60000);
   mfxAfter(cv,kind,mapTerr(kind),s,OX,oy,w,h,dpr,col);
   if(!draft)mapPrewarm(cv);
@@ -57654,14 +57908,18 @@ const RENDER_HOLD={n:0,held:false,drag:false,t:0};
 function mapBusy(){const now=performance.now();for(const cv of document.querySelectorAll('canvas.map-cv'))if(cv._drag&&now-(cv._pt||0)<2000)return true;return false;}
 function mapRenderFree(){if(RENDER_HOLD.drag&&!RENDER_HOLD.n&&!mapBusy()){RENDER_HOLD.drag=false;render();}}
 function mapRenderLater(){RENDER_HOLD.drag=true;if(!RENDER_HOLD.t)RENDER_HOLD.t=setTimeout(()=>{RENDER_HOLD.t=0;mapRenderFree();if(RENDER_HOLD.drag)mapRenderLater();},2000);}
-function mapPlateDpr(cv){const d=mfxDpr(cv);if(d<=1)return d;const wrap=cv.parentElement,full=!!(wrap&&wrap.classList.contains('is-full'));return full||cv.clientWidth*cv.clientHeight*d*d>3.5e6?1:d;}
+function mapPlateDpr(cv){const d=mfxDpr(cv);if(d<=1||MAP_PL.slow)return Math.min(d,1);const wrap=cv.parentElement,full=!!(wrap&&wrap.classList.contains('is-full'));return full||cv.clientWidth*cv.clientHeight*d*d>3.5e6?1:d;}
 function mapPlate(cv){
   const mm=cv._mm,cw=cv.clientWidth,ch=cv.clientHeight;
   let P=mm.plate;if(!P){P=mm.plate={c:document.createElement('canvas'),m:0,dpr:1,v:null};
     /* no shadows on a draft plate: one switch here instead of one in every place that casts them */
     const q=P.c.getContext('2d');if(q){try{Object.defineProperty(q,'shadowColor',{configurable:true,get(){return 'rgba(0, 0, 0, 0)';},set(){}});}catch(e){}}}
   P.m=Math.round(clamp(0.4*Math.max(cw,ch),128,400));P.dpr=mapPlateDpr(cv);P.v=null;
-  mapDraftOn=true;try{drawMap(cv,P);}finally{mapDraftOn=false;}
+  /* in a drag the next plate lies half a margin ahead, the way the map is going: a long swipe needs fewer of them */
+  const dv=cv._dv,run=dv&&performance.now()-dv[2]<250?Math.hypot(dv[0],dv[1]):0;P.sh=run>0.5?[P.m*0.5*dv[0]/run,P.m*0.5*dv[1]/run]:null;
+  const t0=performance.now();mapDraftOn=true;try{drawMap(cv,P);}finally{mapDraftOn=false;}
+  /* a plate that took longer than a few frames to draw at more than 1x: the next ones are drawn at 1x (MAP_PL.slow) */
+  if(P.dpr>1&&performance.now()-t0>MAP_PL_SLOW&&++MAP_PL.n>=2)MAP_PL.slow=true;
   P.key=mapPlateKey(cv);P.at=Date.now();
   mapPlatePaste(cv,P);
 }
@@ -57685,15 +57943,42 @@ function mapCompose(cv){
   const px=(v.cx-cw/2/s)*V.s+V.ox,py=(v.cy-ch/2/s)*V.s+V.oy,pw=cw/k,ph=ch/k,e=0.5;
   if(px<-e||py<-e||px+pw>V.w+e||py+ph>V.h+e)return false;
   const dpr=mfxDpr(cv),PW=Math.round(cw*dpr),PH=Math.round(ch*dpr);
-  if(cv.width!==PW||cv.height!==PH){cv.width=PW;cv.height=PH;}
+  if(cv.width!==PW||cv.height!==PH){cv.width=PW;cv.height=PH;cv._pl=null;}
   const g=cv.getContext('2d');if(!g)return false;
-  const d=P.dpr,sx=clamp(px*d,0,P.c.width),sy=clamp(py*d,0,P.c.height);g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=true;
-  g.drawImage(P.c,sx,sy,Math.min(pw*d,P.c.width-sx),Math.min(ph*d,P.c.height-sy),0,0,PW,PH);
-  cv._mmf=null;mfxFollow(cv,s,cw/2-v.cx*s,ch/2-v.cy*s);
   const kind=cv.dataset.map,col=cv._mmcol;
-  if(col)for(const L of MAP_LAYERS){if(!L.fixed||(L.kinds&&!L.kinds.includes(kind)))continue;g.save();g.setTransform(dpr,0,0,dpr,0,0);try{L.draw({cv,g,kind,s,w:cw,h:ch,dpr,col});}catch(e){}g.restore();}
+  const fixedOn=()=>{if(col)for(const L of MAP_LAYERS){if(!L.fixed||(L.kinds&&!L.kinds.includes(kind)))continue;g.save();g.setTransform(dpr,0,0,dpr,0,0);try{L.draw({cv,g,kind,s,w:cw,h:ch,dpr,col});}catch(e){}g.restore();}};
+  if(mapPlateShow(cv,P,px,py,k)){
+    /* the canvas is cleared once, to what holds still on it (the season badge), and the plate under it moves */
+    if(cv._pl!==P){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,PW,PH);fixedOn();cv._pl=P;}
+  }else{
+    const d=P.dpr,sx=clamp(px*d,0,P.c.width),sy=clamp(py*d,0,P.c.height);g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=true;
+    g.drawImage(P.c,sx,sy,Math.min(pw*d,P.c.width-sx),Math.min(ph*d,P.c.height-sy),0,0,PW,PH);fixedOn();
+  }
+  cv._mmf=null;mfxFollow(cv,s,cw/2-v.cx*s,ch/2-v.cy*s);
   return true;
 }
+/* ── the map moved as a layer (4 Dec 2026) ──
+   On a phone or a slow computer the map was hard to move about: each frame of a drag copied the plate onto the canvas,
+   a picture of a million pixels or more, and the browser then painted it. Where the canvas fills the top left of its
+   .map-wrap and the map is not tilted, the plate itself is shown instead, under the canvas (.map-pl), and each frame
+   only moves it (a CSS transform the compositor applies, with no drawing at all); the canvas is cleared once, to the
+   badge that holds still. The full picture drawn when the map settles covers the plate again, and drawMap hides it
+   (mapPlateHide). Tilted maps and other containers keep the copy. */
+const MAP_PL={slow:false,n:0},MAP_PL_SLOW=90;
+function mapPlateOk(cv){
+  const wrap=cv.parentElement;if(!wrap||!wrap.classList.contains('map-wrap')||mfxTilted(cv)||cv.dataset.map==='mini')return false;
+  if(cv._plok===undefined)cv._plok=cv.offsetParent===wrap&&cv.offsetLeft===0&&cv.offsetTop===0;
+  return cv._plok;
+}
+function mapPlateShow(cv,P,px,py,k){
+  if(!mapPlateOk(cv))return false;const c=P.c,V=P.v,wrap=cv.parentElement;
+  if(c.parentElement!==wrap||c.nextElementSibling!==cv){c.className='map-pl';c.setAttribute('aria-hidden','true');cv.before(c);
+    for(const x of wrap.querySelectorAll(':scope>canvas.map-pl'))if(x!==c)x.remove();}
+  const W=V.w+'px',H=V.h+'px';if(c.style.width!==W)c.style.width=W;if(c.style.height!==H)c.style.height=H;
+  c.style.transform=`translate(${-px*k}px,${-py*k}px) scale(${k})`;if(c.style.display)c.style.display='';
+  return true;
+}
+function mapPlateHide(cv){cv._pl=null;const P=cv._mm&&cv._mm.plate;if(P&&P.c.isConnected&&P.c.style.display!=='none')P.c.style.display='none';}
 function mapPrewarm(cv){
   if(cv.dataset.map==='mini'||cv._mmw)return;
   /* drawn again at the same view (the clock's redraw), the plate keeps its margin and only its middle is laid over
@@ -57758,18 +58043,25 @@ function bindMap(cv){
   const cellFrom=e=>{const v=viewOf(kind,cv),s=mapScale(cv,v),[sx,sy]=pos(e);return cellAt(v.cx+(sx-cv.clientWidth/2)/s,v.cy+(sy-cv.clientHeight/2)/s);};
   const spread=()=>{const a=[...pts.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);};
   cv.addEventListener('pointerdown',e=>{const hn=cv.parentElement.querySelector('.map-hint');if(hn)hn.remove();try{cv.setPointerCapture(e.pointerId);}catch(_){}pts.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;if(pts.size===2)pinchD=spread();cv.classList.add('dragging');});
+  /* the tooltip for the hex under the mouse: worked out once a frame for the last position (a mouse reports more often) */
+  let hovE=null,hovQ=0;
+  const hovGo=()=>{hovQ=0;const e=hovE;hovE=null;if(!e||pts.size||!cv.isConnected)return;
+    /* not while the map zooms or glides under the mouse: the hex under it changes every frame */
+    if(mapMoving(cv)){if((tip=tipOf())&&!tip.hidden)tip.hidden=true;return;}
+    hoverAt(cv,cellFrom(e),e,tip=tipOf());};
   cv.addEventListener('pointermove',e=>{
     const p=pts.get(e.pointerId);
-    if(!p){hoverAt(cv,cellFrom(e),e,tip=tipOf());return;}
+    if(!p){if(pts.size)return;hovE=e;if(!hovQ)hovQ=requestAnimationFrame(hovGo);return;}
     const v=viewOf(kind,cv);
-    if(pts.size===1){const s=mapScale(cv,v),[dx,dy]=mapDelta(cv,e,p);moved+=Math.abs(dx)+Math.abs(dy);v.cx-=dx/s;v.cy-=dy/s;p.x=e.clientX;p.y=e.clientY;if(moved>4&&(tip=tipOf()))tip.hidden=true;
+    if(pts.size===1){const s=mapScale(cv,v),[dx,dy]=mapDelta(cv,e,p);moved+=Math.abs(dx)+Math.abs(dy);v.cx-=dx/s;v.cy-=dy/s;p.x=e.clientX;p.y=e.clientY;
+      {const q=cv._dv,t=performance.now();cv._dv=q&&t-q[2]<250?[q[0]*0.6+dx*0.4,q[1]*0.6+dy*0.4,t]:[dx,dy,t];}if(moved>4&&(tip=tipOf()))tip.hidden=true;
       /* a few pixels of jitter in a click move the view without a redraw; a real drag moves the plate */
       if(moved>3){cv._drag=1;cv._pt=performance.now();mapGlideStop(kind);mapMoveStart(cv);schedule(cv);}}
     else if(pts.size===2){cv._drag=1;cv._pt=performance.now();p.x=e.clientX;p.y=e.clientY;const d=spread(),a=[...pts.values()];if(pinchD>0){const [mx,my]=mapPos(cv,{clientX:(a[0].x+a[1].x)/2,clientY:(a[0].y+a[1].y)/2});zoomAt(cv,mx,my,d/pinchD);}pinchD=d;moved+=10;}
   });
   const end=e=>{const had=pts.delete(e.pointerId);if(pts.size<2)pinchD=0;if(!pts.size)cv.classList.remove('dragging');if(e.pointerType!=='mouse'){if(tip=tipOf())tip.hidden=true;cv.dataset.hover='-1';}if(had&&e.type==='pointerup'&&moved<6){mapMoveEnd(cv);mapClick(cv,cellFrom(e),e);}if(!pts.size){cv._drag=0;mapRenderFree();}};
   cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
-  cv.addEventListener('pointerleave',()=>{if(pts.size)return;cv.dataset.hover='-1';if(tip=tipOf())tip.hidden=true;mfxHover(cv)||schedule(cv);});
+  cv.addEventListener('pointerleave',()=>{if(pts.size)return;hovE=null;cv.dataset.hover='-1';if(tip=tipOf())tip.hidden=true;mfxHover(cv)||schedule(cv);});
   /* Ctrl (or Cmd) and the wheel zoom; in full screen, where the page cannot scroll, the wheel alone does. Lines and pages of wheel are counted as pixels. */
   cv.addEventListener('wheel',e=>{const wrap=cv.parentElement;if(!(e.ctrlKey||e.metaKey)&&!(wrap&&wrap.classList.contains('is-full')))return;e.preventDefault();const [sx,sy]=pos(e),dy=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?400:1);zoomAt(cv,sx,sy,Math.exp(-clamp(dy,-300,300)*0.005));},{passive:false});
 }
@@ -72960,6 +73252,7 @@ function fdSites(n,T){
   const R=fdRings(),r=rng(hash(key+':fd')),caps=T.list.filter(x=>!x.me&&x.id!=='draft').map(x=>x.cap),cand=[],inv=rcInvCap(T);
   for(let i=0;i<MAP.N;i++){
     if(MAP.T[i]<2||MAP.T[i]===4||T.owner[i]>=0)continue;const k=MAP.comp[i];if(k<0||MAP.comps[k].size<40)continue;
+    if(typeof tribeNear==='function'&&tribeNear(i,TRIBE_KEEP)>=0)continue;
     let d=1e9;for(const q of caps){const h=hexDist(i,q);if(h<d)d=h;}if(d<MIN_CAP_DIST+3)continue;
     /* nb: a visitor who came through a recruiting link is drawn towards the recruiter's capital */
     cand.push({i,sp:Math.min(d,14),coast:isCoastal(i),food:R.food[R.at(i)],hill:R.hill[i],iron:R.iron[i],j:r()*4,nb:inv>=0?-0.9*Math.max(0,hexDist(i,inv)-(MIN_CAP_DIST+7)):0});
@@ -80257,7 +80550,7 @@ function damCell(){
   if(damCellMemo.m===MAP)return damCellMemo.c;let R=null;try{R=rvData();}catch(e){R=null;}if(!R)return -1;
   const from=(()=>{try{const c=lthCell();return c>=0?c:wndCell();}catch(e){return -1;}})();
   let best=-1,bs=-Infinity;
-  for(const [c,rid] of R.at){const rv=R.list[rid];if(!rv||rv.kind==='stream'||MAP.T[c]<2||MAP.T[c]===4||MAP.chart&&MAP.chart[c]<0)continue;
+  for(const [c,rid] of R.at){const rv=R.list[rid];if(!rv||rv.kind==='stream'||MAP.T[c]<2||MAP.T[c]===4||MAP.chart&&MAP.chart[c]<0||c>=FRONT_N)continue;
     let lake=false;for(let k=0;k<6&&!lake;k++){const j=MAP.nbr[c*6+k];if(j>=0&&(isLake(j)||(R.lakeAt&&R.lakeAt.has(j))))lake=true;}
     const dd=from>=0?Math.sqrt((MAP.cx[c]-MAP.cx[from])**2+(MAP.cy[c]-MAP.cy[from])**2):0,sc=dd*(lake?1.15:1)+(rv.kind==='main'?1e-3:0);
     if(sc>bs||(sc===bs&&c<best)){bs=sc;best=c;}}
@@ -98804,7 +99097,7 @@ function ldNorm(id,d){
 /* as things stand now: an offer or a listing past its time has lapsed, an auction past its end waits to be closed, and a
    deal drawn on another map's numbers holds no hex of this one */
 function ldSt(D,now){
-  if(D.cv&&D.cv!==MAP_VER&&(LD_OPEN_ST.includes(D.st)||D.st==='agreed'))return 'void';
+  if(D.cv&&!mapSame(D.cv)&&(LD_OPEN_ST.includes(D.st)||D.st==='agreed'))return 'void';
   if((D.st==='offered'||D.st==='listed')&&now>=D.x)return 'lapsed';
   if(D.st==='open'&&now>=D.end)return 'ended';
   return D.st;
@@ -99066,7 +99359,7 @@ async function ldSend(){
   const E=LD.ed;if(!E||LD.busy)return;const T=territory(),{out,D,ro}=ldProblems(E,T);if(out.length){LD.msg=out[0].replace(/<[^>]+>/g,'');updateMapPanel();return;}
   const x=ldX(),id=myId()+'_'+x,val=Math.round(ldWorthOf(D.ga.length?D.ga:D.gb));
   if(ldTotal(D.pa)){LD.busy='ldSetAside';updateMapPanel();const ok=await ldSetAside(id,D.pa);LD.busy='';if(!ok){ldGiveBack([id]);LD.msg='Your payment could not be set aside just now. Try again in a moment.';updateMapPanel();return;}}
-  const body={x,k:E.k,cv:MAP_VER,ga:D.ga,gb:D.gb,pa:D.pa,pb:D.pb,ds:E.ds||'',val,...(D.ins?{ins:D.ins}:{}),...(E.k==='deal'?{to:E.to,ro:ro?1:0}:{}),...(E.k==='auction'?{cur:E.cur,res:E.res,hours:E.hours}:{})};
+  const body={x,k:E.k,cv:MAP_NUM,ga:D.ga,gb:D.gb,pa:D.pa,pb:D.pb,ds:E.ds||'',val,...(D.ins?{ins:D.ins}:{}),...(E.k==='deal'?{to:E.to,ro:ro?1:0}:{}),...(E.k==='auction'?{cur:E.cur,res:E.res,hours:E.hours}:{})};
   const r=await ldAct('ldOffer',body,null,true);
   if(!r||r.err){ldGiveBack([id]);updateMapPanel();return;}
   LD.ed=null;toast(E.k==='deal'?`Your land deal is offered to ${nameOf(E.to)}.`:E.k==='list'?'Your land is on the market.':'The auction has begun.');updateMapPanel();redrawMaps();
@@ -114792,7 +115085,7 @@ function dhaluunNorthRead(n,t){
   return {v:1,t:n.t,land:n.land.slice(),city:{id:c.id,c:c.c,nm:c.nm},anchor:{c:a.c,id:a.id,nm:a.nm},scandal:{id:s.id,tg:s.tg,tn:s.tn,is:s.is}};
 }
 function dhaluunRead(d){
-  if(!d||d.v!==1||d.reg!==DHALUUN.reg||d.by!==DHALUUN.by||d.map!==MAP_VER||!Number.isFinite(d.t)||d.t<=0||d.t>Date.now())return null;
+  if(!d||d.v!==1||d.reg!==DHALUUN.reg||d.by!==DHALUUN.by||!mapSame(d.map)||!Number.isFinite(d.t)||d.t<=0||d.t>Date.now())return null;
   if(!Array.isArray(d.land)||d.land.length!==120||new Set(d.land).size!==120||d.land.some(c=>!Number.isInteger(c)||c<0||c>=MAP.N||MAP.T[c]<2))return null;
   if(!Array.isArray(d.targets)||!d.targets.length||d.targets.length>1000)return null;
   const ids=new Set();
@@ -114883,7 +115176,7 @@ function dhaluunPlan(T){
     edge.delete(next);held.add(next);land.push(next);offer(next);
   }
   const targets=allNations().filter(x=>x.id!==DHALUUN.by&&!x.hid).map(x=>({id:x.id,nm:x.n.name})).sort((a,b)=>a.id.localeCompare(b.id));
-  return {v:1,reg:DHALUUN.reg,by:DHALUUN.by,map:MAP_VER,t:Date.now(),land,targets};
+  return {v:1,reg:DHALUUN.reg,by:DHALUUN.by,map:MAP_NUM,t:Date.now(),land,targets};
 }
 function dhaluunInstall(raw){
   DHALUUN.data=dhaluunRead(raw);passForget();terrCache.clear();atlasCache.clear();
@@ -114945,7 +115238,7 @@ function heRead(d){
   if(!d||d.v!==1||d.reg!=='cloudspine'||!['published','passed','rejected'].includes(d.phase)||!Number.isInteger(d.c)||d.c<0||d.ends!==asmT0(d.c+1)||!Number.isFinite(d.t)||d.t<=0||d.t>Date.now())return null;
   const out={v:1,reg:d.reg,phase:d.phase,c:d.c,t:d.t,ends:d.ends};
   if(d.phase==='passed'){
-    const n=d.nation;if(!n||n.id!==DH_EXILE_SPEC.id||n.map!==MAP_VER||!Number.isFinite(n.t)||n.t<d.ends||n.t>Date.now()||!Array.isArray(n.land)||n.land.length!==7||new Set(n.land).size!==7||!n.land.includes(n.cap)||n.land.some(c=>!Number.isInteger(c)||c<0||c>=MAP.N||MAP.T[c]<2))return null;
+    const n=d.nation;if(!n||n.id!==DH_EXILE_SPEC.id||!mapSame(n.map)||!Number.isFinite(n.t)||n.t<d.ends||n.t>Date.now()||!Array.isArray(n.land)||n.land.length!==7||new Set(n.land).size!==7||!n.land.includes(n.cap)||n.land.some(c=>!Number.isInteger(c)||c<0||c>=MAP.N||MAP.T[c]<2))return null;
     const seen=new Set([n.cap]);let changed=true;while(changed){changed=false;for(const c of n.land)if(!seen.has(c)&&Array.from(MAP.nbrFlat.slice(c*6,c*6+6)).some(j=>seen.has(j))){seen.add(c);changed=true;}}if(seen.size!==7)return null;
     out.nation={id:n.id,map:n.map,t:n.t,cap:n.cap,land:n.land.slice()};
   }return out;
@@ -114977,7 +115270,7 @@ function hePlan(){
     const land=[c,...Array.from(MAP.nbrFlat.slice(c*6,c*6+6))];if(land.length===7&&new Set(land).size===7&&land.every(j=>j>=0&&MAP.T[j]>=2&&T.owner[j]===-1))candidates.push(c);}
   candidates.sort((a,b)=>hexDist(a,h.cap)-hexDist(b,h.cap)||a-b);
   if(!candidates.length)throw new Error('No unclaimed seven-hex homeland is available.');
-  const cap=candidates[0];return {id:DH_EXILE_SPEC.id,map:MAP_VER,cap,land:[cap,...Array.from(MAP.nbrFlat.slice(cap*6,cap*6+6))]};
+  const cap=candidates[0];return {id:DH_EXILE_SPEC.id,map:MAP_NUM,cap,land:[cap,...Array.from(MAP.nbrFlat.slice(cap*6,cap*6+6))]};
 }
 DISPATCH_SOURCES.push(ctx=>{const n=heActive();return n&&ctx&&ctx.reg==='cloudspine'&&dspIn(ctx,n.t)?[{k:HE.id+':founded',t:n.t,sec:'world',kick:'Government in exile',h:'Assembly recognises Free Haalesh; Haalesh vows revenge',b:'The Assembly has recognised Haalesh’s former ministers and granted their provisional republic seven unclaimed hexes. Free Haalesh has established its capital at Refuge. Haalesh’s ruling council denounced the decision and promised a reckoning. No war has been declared.',who:[DH_EXILE_SPEC.id,'npc-cloudspine-haalesh'],w:11,go:'region'}]:[];});
 connect=(f=>async function(){const r=await f.apply(this,arguments);if(REG.id==='cloudspine'&&S.db)quietListen(S.db.doc('worldEvents/'+HE.id),s=>{heInstall(s&&s.exists?s.data():null);quietRender(()=>{render();redrawMaps();});},()=>{});return r;})(connect);
@@ -119593,6 +119886,10 @@ window.addEventListener('resize',()=>{MPR.sized=0;clearTimeout(MPR.rt);MPR.rt=se
 /* the tools on the map cover its top edge (on a phone, its foot): the view may run that far past the edge of the world,
    so a hex in the top or bottom row can be brought out from under them and clicked */
 function mprEdges(cv){
+  const now=performance.now(),k=cv.clientWidth+'x'+cv.clientHeight,c=cv._mpe;if(c&&c.k===k&&now-c.t<500)return c.v;
+  const v=mprEdges0(cv);cv._mpe={k,t:now,v};return v;
+}
+function mprEdges0(cv){
   const o=cv.closest('.ml-map'),box=o&&o.querySelector('.mpr-over');if(!box)return null;const r=cv.getBoundingClientRect();if(!r.height)return null;
   let t=0,b=0;for(const el of box.querySelectorAll('.mpr-modes,.mpr-chips>*')){const q=el.getBoundingClientRect();if(!q.height)continue;
     if(q.top-r.top<r.height/2)t=Math.max(t,q.bottom-r.top+8);else b=Math.max(b,r.bottom-q.top+8);}
@@ -120686,7 +120983,7 @@ function fcPop(x,now){return ppN(x.pop*Math.min(1.5,1+0.01*Math.max(0,(now||Date
 function fcAt(c){for(const x of FC.docs.values())if(x.c===c&&(x.st==='free'||x.st==='settle'))return x;return null;}
 /* how near this nation's land comes to hex c */
 function fcNear(T,c){const mi=T.byId[myId()];if(mi===undefined)return Infinity;let best=Infinity;for(let i=0;i<MAP.N;i++)if(T.owner[i]===mi){const d=hexDist(i,c);if(d<best)best=d;}return best;}
-const fcHarshMe=n=>(Array.isArray(n&&n.log)?n.log:[]).some(l=>l&&(l.k==='czraze'||l.k==='cloot')&&Date.now()-(+l.t||0)<FC_HARSH_MS);
+const fcHarshMe=n=>(Array.isArray(n&&n.log)?n.log:[]).some(l=>l&&(l.k==='czraze'||l.k==='cloot'||l.k==='tbstorm')&&Date.now()-(+l.t||0)<FC_HARSH_MS);
 function fcPrice(x,now){const p=fcPop(x,now);return {goods:Math.min(1500,Math.round(60+40*p)),iron:Math.min(600,Math.round(20+10*p))};}
 /* the free city's own product, from its hex: what it sells for goods */
 function fcGood(c){let best='food',v=-1;for(const r of ['food','timber','iron','oil']){const y=(CELL_RES[r]&&CELL_RES[r][c])||0;if(y>v){v=y;best=r;}}return best;}
@@ -120694,10 +120991,10 @@ function fcPay(n,cost,now){const st=stockNow(n,now);for(const [r,v] of Object.en
 /* a city joins this nation: kept as a captured city would be, its people counted in */
 function fcJoin(n,x,how,now){
   const p=fcPop(x,now);n.cities=(Array.isArray(n.cities)?n.cities:cityList(n)).slice();
-  if(!n.cities.some(c=>c.c===x.c)&&n.cities.filter(c=>c.cq).length<CQ_MAX)n.cities.push({id:'f'+now.toString(36),c:x.c,nm:x.nm,t:now,b:[],cq:(how==='settle'?'a settlement':'a free city'),cf:x.f||'free',cfi:''});
+  if(!n.cities.some(c=>c.c===x.c)&&n.cities.filter(c=>c.cq).length<CQ_MAX)n.cities.push({id:'f'+now.toString(36),c:x.c,nm:x.nm,t:now,b:[],cq:(how==='settle'?'a settlement':x.k==='tribe'?'a lost tribe':'a free city'),cf:x.f||'free',cfi:''});
   ppRampAdd(n,p,now,how==='settle'?'s':'f',x.c,x.f||'');n.ppa={...(n.ppa||{}),[x.c]:[ppN(p),now,ppN(popNow(n,now)+ppRampLeft(n,now))]};
-  n.prt={...(n.prt||{}),[x.c]:{f:x.f||'free',fn:x.fn||'a former nation',n0:x.n0||x.nm,h:x.from&&x.from!==myId()?[[x.from,nameOf(x.from),x.t]]:[],fb:how==='settle'?1:x.f===myId()?0:0.6,ft:now,...(x.f===myId()?{hm:now}:{})}};
-  n.log=Array.isArray(n.log)?n.log:[];n.log.unshift({t:now,k:how==='settle'?'ppsettle':'ppjoin',a:x.nm,c:x.c,fx:how==='vote'?'by a referendum':how==='buy'?'for a price':''});n.log=n.log.slice(0,60);
+  n.prt={...(n.prt||{}),[x.c]:{f:x.f||'free',fn:x.k==='tribe'?tribeTitle(x):x.fn||'a former nation',n0:x.n0||x.nm,h:x.from&&x.from!==myId()?[[x.from,nameOf(x.from),x.t]]:[],fb:how==='settle'||how==='storm'?1:x.f===myId()?0:0.6,ft:now,...(x.f===myId()?{hm:now}:{})}};
+  n.log=Array.isArray(n.log)?n.log:[];n.log.unshift({t:now,k:how==='settle'?'ppsettle':how==='storm'?'tbstorm':'ppjoin',a:x.nm,c:x.c,fx:how==='vote'?(x.k==='tribe'?'by its elders’ word':'by a referendum'):how==='buy'?(x.k==='tribe'?'for gifts to its elders':'for a price'):''});n.log=n.log.slice(0,60);
   return p;
 }
 async function fcAsk(k,data){
@@ -120759,7 +121056,7 @@ dissolve=(f=>async function(){
 MAP_LAYERS.push({stage:'top',kinds:['main','visit'],draw:M=>{
   if(!FC.docs.size)return;const g=M.g,hw=M.s*HEX_W,col=M.col;
   for(const x of FC.docs.values()){
-    if(x.st!=='free'&&x.st!=='settle')continue;const [px,py]=M.scr(x.c);if(M.off(px,py))continue;
+    if(x.st!=='free'&&x.st!=='settle'||x.k==='tribe')continue;const [px,py]=M.scr(x.c);if(M.off(px,py))continue;
     const r=clamp(3+hw*0.16,4,9);g.beginPath();g.arc(px,py,r,0,Math.PI*2);
     if(x.st==='free'){g.fillStyle=col.sheet;g.fill();g.lineWidth=2;g.strokeStyle=col.ink;g.stroke();g.beginPath();g.arc(px,py,r*0.45,0,Math.PI*2);g.fillStyle=col.stamp;g.fill();}
     else{g.setLineDash([2.5,2]);g.lineWidth=1.6;g.strokeStyle=col.ink;g.stroke();g.setLineDash([]);}
@@ -120767,7 +121064,7 @@ MAP_LAYERS.push({stage:'top',kinds:['main','visit'],draw:M=>{
   }
 }});
 MAP_PANEL.push(ctx=>{
-  const c=ctx.cell;if(c==null||S.mode!=='world')return '';const x=fcAt(c);if(!x)return '';const now=Date.now(),me=myId(),p=fcPop(x,now);
+  const c=ctx.cell;if(c==null||S.mode!=='world')return '';const x=fcAt(c);if(!x)return '';if(x.k==='tribe')return tribePanel(x,c);const now=Date.now(),me=myId(),p=fcPop(x,now);
   let T=null;try{T=territory();}catch(e){}const near=T?fcNear(T,c):Infinity,gw=Math.round(num0(x.gw[me]));
   const head=x.st==='settle'?`<p class="eyebrow">Settlement</p><h3 class="mp-h">${esc(x.nm)}</h3><p class="muted">${cpFmt(p)} people, left behind when ${esc(x.fn||'its nation')} ${x.sl?'fell silent for good':'was dissolved'}. Claim this hex and they are yours, with all they remember. Left unclaimed for a week, it rises as a free city${x.t+FC_RISE_MS>now?` (${fmtDate(x.t+FC_RISE_MS)})`:''}.</p>`
     :`<p class="eyebrow">Free city</p>${x.fl?`<div class="flag-frame fade-fcf">${flagSVG(x.fl,'Flag of the '+(x.ti?x.ti+' ':'')+x.nm)}</div>`:''}<h3 class="mp-h">${esc(x.ti?x.ti+' '+x.nm:x.nm)}</h3><p class="muted">${cpFmt(p)} people, a city of no nation${(x.k==='break'||x.k==='revolt')&&x.from?` since it ${x.k==='revolt'?'broke away from':'left'} ${esc(nameOf(x.from))}`:''}. Founded by ${esc(x.fn||'a former nation')}${x.n0&&x.n0!==x.nm?` as ${esc(x.n0)}`:''}.</p>`;
@@ -120786,8 +121083,151 @@ MAP_PANEL.push(ctx=>{
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;
   if(a==='fc-court'||a==='fc-trade'||a==='fc-buy'||a==='fc-vote'){e.preventDefault();fcAct(a.slice(3),el.dataset.id);}
+  if(a==='fc-storm'){e.preventDefault();tribeStorm(el.dataset.id);}
 });
 
+/* ── the lost tribes (the Southern Reaches, 4 Dec 2026; TRIBE_KINDS and tribeDraw with the sites): met, courted, joined
+   or taken. A tribe the referee knows is a free city of its own kind (freeCities k 'tribe', functions/free-cities.js
+   'meet' and 'storm'): the first expedition to find its village makes first contact, and from then on it receives envoys,
+   trades, takes gifts and may ask its people to join, as a free city does. It can also be attacked: the odds are the
+   army's against the tribe's warriors (tribeOdds), the referee rolls, and a village taken loses TRIBE_LOSS of its people;
+   for a month after, no free city or tribe joins the nation that took it ('tbstorm' counts as harsh, fcHarsh). Until it
+   joins a nation its village and the six hexes around it are nobody's to claim or grow onto, and no nation is founded
+   within TRIBE_KEEP hexes of it. ── */
+const TRIBE_STORM_MS=20*3600000,TRIBE_LOSS=0.35,TRIBE_WAR=3.5,TRIBE_KEEP=4;
+let TRIBE_SI=null,TRB={k:null,a:null};
+/* the sites that are tribes, by index */
+function tribeSites(){if(!TRIBE_SI){const L=[];SITES.forEach((st,si)=>{if(st.tribe)L.push(si);});TRIBE_SI=L;}return TRIBE_SI;}
+function tribeSiAt(c){for(const si of tribeSites())if(SITES[si].c===c)return si;return -1;}
+/* the referee's record of the tribe at hex c (or of what stands there now), or null before first contact */
+function tribeDoc(c){try{return FC.docs.get(REG.id+'_'+c)||null;}catch(e){return null;}}
+/* a tribe nobody rules yet: not met, or met and still free */
+function tribeOpen(c){const x=tribeDoc(c);return !x||(x.k==='tribe'&&x.st==='free');}
+function tribeTitle(x){const si=tribeSiAt(x.c);return si>=0?siteDefault(si):'the '+x.nm;}
+/* the hexes nobody may claim or grow onto: each open tribe's village and the six around it */
+function tribeBlk(){
+  let L;try{L=tribeSites();}catch(e){return null;}if(!L.length)return null;
+  const k=fcSig();if(TRB.k===k)return TRB.a;
+  const a=new Uint8Array(MAP.N);let any=false;
+  for(const si of L){const c=SITES[si].c;if(!tribeOpen(c))continue;any=true;a[c]=1;for(let d=0;d<6;d++){const j=MAP.nbr[c*6+d];if(j>=0)a[j]=1;}}
+  TRB={k,a:any?a:null};return TRB.a;
+}
+function tribeHeld(c){const a=tribeBlk();return !!(a&&a[c]);}
+/* why no nation may be founded at hex c: too near an open tribe's village, or '' */
+function tribeKeepWhy(c){const si=tribeNear(c,TRIBE_KEEP);return si>=0?`That is too close to the village of ${siteDefault(si)}, a people no nation rules. Settle at least ${TRIBE_KEEP} hexes away.`:'';}
+/* the first open tribe whose village lies within r−1 hexes of c, or −1 */
+function tribeNear(c,r){let L;try{L=tribeSites();}catch(e){return -1;}for(const si of L){const t=SITES[si].c;if(hexDist(c,t)<r&&tribeOpen(t))return si;}return -1;}
+/* an attack on the village: this nation's army, as far from its capital as the village is, against the tribe's warriors
+   (TRIBE_WAR times the root of its people, its kind's def, the ground) */
+function tribeOdds(n,T,x){
+  const mi=T.byId[myId()];if(mi===undefined)return null;const me=T.list[mi],si=tribeSiAt(x.c),K=TRIBE_KINDS[si>=0?SITES[si].k:'']||{def:1};
+  const att=armyPower(n)*attackMult(n)/(1+hexDist(me.cap,x.c)/30),def=TRIBE_WAR*Math.sqrt(Math.max(0.01,fcPop(x,Date.now())))*K.def*(TERR_DEF[MAP.T[x.c]]||1);
+  return {att,def,p:clamp(att/(att+def),0.05,0.95)};
+}
+/* the village on the map, once found: a ring in the stamp's colour round its kind's glyph */
+function tribeMark(g,x,y,z,col,k){
+  const big=z>=11,r=big?9.5:6.8;g.save();g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle=col.sheet;g.fill();g.lineWidth=2.2;g.strokeStyle=col.stamp;g.stroke();
+  if(big){g.translate(x,y);g.scale(0.52,0.52);g.translate(-12,-12);g.lineWidth=2.8;g.lineCap='round';g.lineJoin='round';g.strokeStyle=col.stamp;g.stroke(xpPath(k));}
+  else{g.beginPath();g.arc(x,y,2.4,0,Math.PI*2);g.fillStyle=col.stamp;g.fill();}
+  g.restore();
+}
+/* the referee's records keep a tribe's kind and who met it, and when each nation last attacked it */
+fcNorm=(f=>function(id,d){
+  const x=f.apply(this,arguments);if(!x||!d||d.k!=='tribe')return x;
+  x.k='tribe';x.mt=ppIdOk(d.mt)?d.mt:'';const sk={};if(d.sk&&typeof d.sk==='object')for(const [u,v] of Object.entries(d.sk))if(ppIdOk(u)&&Number.isFinite(+v))sk[u]=+v;x.sk=sk;
+  return x;
+})(fcNorm);
+function tribePanel(x,c){
+  const now=Date.now(),me=myId(),p=fcPop(x,now),si=tribeSiAt(c),K=si>=0?TRIBE_KINDS[SITES[si].k]:null,nm=tribeTitle(x);
+  const head=`<p class="eyebrow">Lost tribe${K?' · '+esc(K.n):''}</p><h3 class="mp-h">${esc(cap1(nm))}</h3><p class="muted">${K?esc(cap1(K.d))+'. ':''}${cpFmt(p)} people, ruled by no nation.${x.mt?` First met by ${esc(nameOf(x.mt))} on ${fmtDate(x.t)}.`:''}</p>`;
+  if(OBS||!S.nation)return `<div class="pp-fc">${head}</div>`;
+  let T=null;try{T=territory();}catch(e){}
+  const near=T?fcNear(T,c):Infinity,gw=Math.round(num0(x.gw[me])),pr=fcPrice(x,now),tr=(S.nation.fct||{})[x.id]||0,sk=num0((x.sk||{})[me]),od=T?tribeOdds(S.nation,T,x):null,rd=readiness(S.nation,now).r;
+  const far=!!FC.busy||near>PP_NEAR,dis=b=>far||b?' disabled':'',wait=sk+TRIBE_STORM_MS-now;
+  const rows=[`<div><dt>Your goodwill</dt><dd>${gw} of 100</dd></div>`,`<div><dt>Nearest land of yours</dt><dd>${near===Infinity?'none':near+' hexes'}</dd></div>`];
+  if(od)rows.push(`<div><dt>An attack</dt><dd>${Math.round(od.p*100)}% to take it</dd></div>`);
+  return `<div class="pp-fc">${head}<dl class="mp-dl">${rows.join('')}</dl>
+    <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px">
+      <button class="btn ghost sm" data-act="fc-court" data-id="${esc(x.id)}"${dis()}>Send envoys (30 goods, 20 food)</button>
+      <button class="btn ghost sm" data-act="fc-trade" data-id="${esc(x.id)}"${dis(gw<FC_COURT||now-tr<FC_TRADE_MS)}>Buy 40 ${fcGood(c)} for 30 goods</button>
+      <button class="btn ghost sm" data-act="fc-buy" data-id="${esc(x.id)}"${dis(gw<FC_BUY)}>Gifts for its elders (${pr.goods} goods, ${pr.iron} iron)</button>
+      <button class="btn ghost sm" data-act="fc-vote" data-id="${esc(x.id)}"${dis(gw<FC_VOTE)}>Ask its people to join you</button>
+      <button class="btn ghost sm" data-act="fc-storm" data-id="${esc(x.id)}"${dis(rd<1||wait>0||!od)}>Attack the village</button></div>
+    <p class="hint">${near>PP_NEAR?`Your land must come within ${PP_NEAR} hexes to deal with it. `:''}Envoys raise your goodwill by ${FC_COURT}, once a day. With ${FC_COURT} it trades with you, with ${FC_BUY} its elders take gifts and join you, with ${FC_VOTE} its people may vote to join. An attack takes one readiness: lost, it costs all your goodwill there; won, a third of its people flee, and for a month no free city or tribe will join you${wait>0?`. Your army may attack again in ${fmtDur(wait)}`:rd<1?'. Your army is not ready':''}${fcHarshMe(S.nation)?'. None will join a nation that razed, sacked or took by force this month':''}.</p>
+    ${FC.msg?`<p class="hint" role="status">${esc(FC.msg)}</p>`:''}</div>`;
+}
+async function tribeStorm(id){
+  const x=FC.docs.get(id);if(!x||x.k!=='tribe'||x.st!=='free'||!S.nation||FC.busy)return;const now=Date.now(),nm=tribeTitle(x),say=m=>{FC.msg=m;updateMapPanel();};let T;try{T=territory();}catch(e){return;}
+  if(iAmHidden())return say(HID_WAR);
+  if(fcNear(T,x.c)>PP_NEAR)return say(`Your land must come within ${PP_NEAR} hexes of ${nm}.`);
+  if(readiness(S.nation,now).r<1)return say('Your army is not ready. It returns as usual.');
+  const w=num0((x.sk||{})[myId()])+TRIBE_STORM_MS-now;if(w>0)return say(`Your army may attack ${nm} again in ${fmtDur(w)}.`);
+  const od=tribeOdds(S.nation,T,x);if(!od)return;
+  const r=await fcAsk('storm',{id,p:od.p});if(!r||!r.ok)return say(fcWhy(r));
+  const m=clone(S.nation),t=Date.now();spendReady(m,t);
+  if(!r.win){m.log=Array.isArray(m.log)?m.log:[];m.log.unshift({t,k:'tbfail',a:x.nm,c:x.c});m.log=m.log.slice(0,60);commit(m);
+    return say(`The warriors of ${nm} drove your army off. They will not forget it: your goodwill there is gone, and your army may try again in ${fmtDur(TRIBE_STORM_MS)}.`);}
+  const p=fcJoin(m,{...x,...fcNorm(id,r.doc)},'storm',t);commit(m);toast(`Your army has taken the village of ${nm}: ${cpFmt(p)} people are yours, and the rest have fled.`);FC.msg='';updateMapPanel();redrawMaps();
+}
+logLine=(f=>function(l,n){
+  if(l&&l.k==='tbstorm')return `${n&&n.name||'The nation'} took the village of ${l.a||'a lost tribe'} by force.`;
+  if(l&&l.k==='tbfail')return `${n&&n.name||'The nation'} attacked the village of ${l.a||'a lost tribe'} and was driven off.`;
+  if(l&&l.k==='tbmeet')return `Explorers from ${n&&n.name||'the nation'} made first contact with ${l.a||'a lost tribe'}.`;
+  return f.apply(this,arguments);
+})(logLine);
+Object.assign(ST_LOG,{tbstorm:['war','Took {a} by force'],tbfail:['war','Driven off by {a}'],tbmeet:['land','First contact with {a}']});
+/* first contact: the expedition that finds a tribe tells the referee, which keeps the tribe from then on */
+resolveExp=(f=>function(n,e,now){
+  const rep=f.apply(this,arguments);const st=SITES[e&&e.s];
+  if(st&&st.tribe&&(rep.o==='found'||rep.o==='great')&&tribeOpen(st.c)){
+    const x=tribeDoc(st.c);
+    if(!x&&rep.first){rep.notes.push(`First contact: ${siteDefault(e.s)} have never met another people. They will receive envoys from any nation whose land comes within ${PP_NEAR} hexes of their village.`);
+      n.log=Array.isArray(n.log)?n.log:[];n.log.unshift({t:now,k:'tbmeet',a:siteDefault(e.s),c:st.c});n.log=n.log.slice(0,60);rep.tb=st.c;}
+    else rep.notes.push(`${cap1(siteDefault(e.s))} were glad to see your explorers again.`);
+  }
+  return rep;
+})(resolveExp);
+hearReport=(f=>function(){const r=f.apply(this,arguments);try{const rep=S.expShow;if(rep&&rep.tb>=0&&!tribeDoc(rep.tb)&&S.mode==='world')setTimeout(()=>tribeMeet(rep.tb),1200);}catch(e){}return r;})(hearReport);
+async function tribeMeet(c){if(!S.db||OBS||PV||tribeDoc(c))return;await fcAsk('meet',{c});try{redrawMaps();updateMapPanel();}catch(e){}}
+/* a tribe found whose meeting the referee never heard of (the first game closed too soon): the next game to notice asks */
+fcTick=(f=>async function(){
+  const r=await f.apply(this,arguments);
+  try{if(S.db&&!OBS&&!PV&&S.mode==='world'&&FC.ready&&!FC.busy){const R=discoveries();for(const si of tribeSites())if(R.has(si)&&!tribeDoc(SITES[si].c)){await tribeMeet(SITES[si].c);break;}}}catch(e){}
+  return r;
+})(fcTick);
+/* the first edict of each kind of tribe (first contact, as a first find of a site brings its own) */
+const TB_ISSUES=[
+{id:'tb-reed',c:'culture',site:'reed',t:'The Floating Villages',q:'Our explorers found {SITE} by following a village. It was floating: they live on islands of woven reed and move them with the floods. Their elders were not surprised to see strangers, only that it had taken us so long.',o:[
+ {t:'“Our dykes fail every spring and their islands simply rise with the water,” says hydrologist Dr. Imke Baptiste. “Send engineers to learn the weave before the next flood teaches us the hard way.”',e:{sci:3,env:2,edu:1},fx:'engineers from {N} spend every flood season with {SITE}, learning to build a house that floats'},
+ {t:'“A floating village is a postcard nobody has printed yet,” says tour operator Lorcan Mbeki. “Boat trips, weaving lessons, a festival on the water. They will be famous by the summer.”',e:{tour:4,wealth:2,culture:-1},fx:'pleasure boats from {N} drift past the reed islands of {SITE} every afternoon, and the islanders charge for photographs'},
+ {t:'“They have managed perfectly well without us for centuries,” says anthropologist Professor Ines Kowalczyk. “One envoy, by canoe, and only when invited.”',e:{culture:3,happy:1,wealth:-1},fx:'{N} sends a single envoy to {SITE} each year, by canoe, and only when invited'}]},
+{id:'tb-horse',c:'world',site:'horse',t:'Counted in Horses',q:'The clans of {SITE} received our expedition with a feast, a horse race and a long argument about whose horses were faster. They count their wealth in horses, and by that count {N} is a very poor nation indeed.',o:[
+ {t:'“Then let us be richer,” says Agriculture Minister Bertrand Oyelaran. “Buy their mares, breed them in our own valleys, and the next time they count, they will count us.”',e:{wealth:-2,happy:2,mil:2},fx:'the stud farms of {N} breed the horses of {SITE}, and the cavalry has never looked better'},
+ {t:'“Race them,” says sports promoter Delphine Achterberg. “Once a year, across the steppe, their best riders against ours. We will lose for a decade and love every minute.”',e:{tour:3,happy:3,weird:1},fx:'every summer the riders of {N} race {SITE} across the steppe, and lose with good grace'},
+ {t:'“Their herds graze land we may want to farm one day,” says land surveyor Matthias Oduro. “Draw the line now, politely, before anyone has a reason to argue about it.”',e:{wealth:2,culture:-2,equal:-1},fx:'surveyors from {N} have drawn a line across the grassland of {SITE}, which the horses ignore'}]},
+{id:'tb-cliff',c:'culture',site:'cliff',t:'The Ladders Come Up',q:'Our explorers reached the cliff of {SITE} at dusk, just in time to watch every ladder in the village being pulled up for the night. They slept at the bottom, and in the morning a basket came down on a rope with breakfast and a note asking what we wanted.',o:[
+ {t:'“Ask to come up, and wait to be asked,” says diplomat Henrike Szabo. “A people who pull up their ladders every night have had visitors before. Let us be the first ones they are glad of.”',e:{culture:2,safety:1,happy:1},fx:'{N} keeps an envoy at the foot of the cliff of {SITE}, who goes up whenever the ladder comes down'},
+ {t:'“Houses cut into living rock that have stood for a thousand years,” says architect Professor Oluwaseun Lindqvist. “Our schools should be studying them, from the bottom if need be.”',e:{sci:2,edu:2,culture:1},fx:'architecture students from {N} sketch the rock houses of {SITE} from the bottom of the cliff'},
+ {t:'“Build them a lift,” says engineer Gustavo Halvorsen. “Steel, glass, a little bell. Nobody should have to climb a ladder to go home.”',e:{wealth:1,weird:3,culture:-2},fx:'a lift built by {N} now runs up the cliff of {SITE}; the villagers use it for goats and keep the ladders for themselves'}]},
+{id:'tb-forest',c:'nature',site:'forest',t:'The Trees We Felled',q:'{N} has met {SITE}, who have lived in the deep forest longer than anyone remembers and have never felled a tree they did not need. Our expedition felled four to make camp. Their elders have asked, politely, what all four were for.',o:[
+ {t:'“Apologise, and plant a thousand for every one,” says forester Aino Mbatha. “It is the only answer they will understand, and the right one.”',e:{env:4,happy:1,wealth:-2},fx:'{N} planted four thousand saplings at the edge of the forest of {SITE}, one for every question the elders asked'},
+ {t:'“Every plant they use is a medicine we have not named,” says pharmacologist Dr. Tomasz Okafor. “Let our botanists learn from them, and share whatever we make of it.”',e:{health:3,sci:2,culture:-1},fx:'botanists from {N} are cataloguing the forest medicines of {SITE}, with the elders checking their spelling'},
+ {t:'“The forest is big enough for all of us,” says timber merchant Clement Varga. “A few clearings at the edge. They will hardly notice.”',e:{wealth:4,env:-4,culture:-1},fx:'timber from the edge of the forest of {SITE} is on sale in {N}, and the elders have stopped asking questions'}]},
+{id:'tb-salt',c:'econ',site:'salt',t:'Every Well by Name',q:'The caravans of {SITE} carry salt across the dry country and know every well in it by name. Our expedition found them by finding a well, which turned out to be theirs. They let us drink, and then they sent us the bill.',o:[
+ {t:'“Pay the bill, and open a market,” says Trade Minister Ottilie Nakamura. “People who cross a desert on time with salt to sell are people we want to do business with.”',e:{wealth:3,culture:1},fx:'salt from the caravans of {SITE} is sold in the markets of {N}, and the water bill was paid in full'},
+ {t:'“Map the wells,” says geologist Dr. Rasmus Achebe. “All of them. Whoever knows where the water is knows who can cross the country.”',e:{sci:2,edu:1,culture:-2},fx:'every well of {SITE} is on the maps of {N} now, and the caravans have quietly started using new ones'},
+ {t:'“Go with them,” says travel writer Beatrix Osei. “One crossing, one caravan, one writer. The book will sell itself.”',e:{tour:3,culture:2,happy:1},fx:'a writer from {N} crossed the dry country with the caravans of {SITE} and came back with a bestseller and a camel'}]},
+{id:'tb-fisher',c:'world',site:'fisher',t:'A Thousand Years Without Strangers',q:'For a thousand years {SITE} fished the same reefs without once meeting a stranger. Then our expedition ran aground on one of them. The fishers towed the boat off, mended the hull and asked, very kindly, whether there were many more of us.',o:[
+ {t:'“A thousand years without strangers is a thousand years without our coughs and colds,” says epidemiologist Dr. Sabine Mwangi. “Nobody lands without a week in quarantine and a vaccine.”',e:{health:2,safety:2,happy:-1},fx:'every visitor from {N} to {SITE} spends a week in quarantine on a sandbank first, and the fishers bring them dinner'},
+ {t:'“Their reefs are the richest we have ever seen,” says fleet owner Cornelius Abara. “Room for a few of our trawlers, surely, and a cannery on the beach.”',e:{wealth:4,env:-3,culture:-1},fx:'trawlers from {N} work the reefs of {SITE}, and the cannery on the beach runs day and night'},
+ {t:'“Leave them their reefs,” says marine biologist Dr. Fenna Okonkwo. “Close the waters to our boats, and let them decide when they want visitors.”',e:{env:3,culture:2,wealth:-1},fx:'the reefs of {SITE} are closed to every boat from {N}, by law and by sandbank'}]}
+];
+/* the lost tribes' labels in French */
+for(const [k,v] of Object.entries({'Lost tribe':'Tribu perdue','A lost tribe':'Une tribu perdue','Reed folk':'Peuple des roseaux','Horse clans':'Clans cavaliers',
+  'Cliff dwellers':'Peuple des falaises','Forest people':'Peuple de la forêt','Salt nomads':'Nomades du sel','Island fishers':'Pêcheurs des îles',
+  'Your goodwill':'Votre bienveillance','Nearest land of yours':'Votre terre la plus proche','An attack':'Une attaque','Attack the village':'Attaquer le village',
+  'Ask its people to join you':'Demander à son peuple de vous rejoindre','Send envoys (30 goods, 20 food)':'Envoyer des émissaires (30 biens, 20 nourriture)',
+  'Your army is not ready. It returns as usual.':'Votre armée n’est pas prête. Elle se reconstitue comme d’habitude.'}))if(!(k in FR_UI))FR_UI[k]=v;
 /* ── edicts about places (idea 22): after every edict before them, so no number moves ── */
 /* the city an edict about places is about: {c, nm, from (the nation its people came from)} or null */
 function ppPick(id,n){
@@ -120924,7 +121364,7 @@ function ppGreat(){
   for(const ct of cityState(T).all){if(!ct.active||ct.hi<0)continue;const v=ppCity(ct,T);if(!v)continue;const R=ppRootsOf(ct,T,now),O=ppOrigin(ct,T);rows.push({ct,p:v.p,by:T.list[ct.hi],O,R});}
   for(const x of FC.docs.values())if(x.st==='free')rows.push({free:x,p:fcPop(x,now)});
   rows.sort((a,b)=>b.p-a.p);
-  const body=rows.slice(0,40).map((r,k)=>r.free?`<tr><td>${k+1}</td><td><b>${esc(r.free.nm)}</b></td><td>${cpFmt(r.p)}</td><td>A free city</td><td>${esc(r.free.fn||'')}</td><td></td></tr>`
+  const body=rows.slice(0,40).map((r,k)=>r.free?`<tr><td>${k+1}</td><td><b>${esc(r.free.k==='tribe'?cap1(tribeTitle(r.free)):r.free.nm)}</b></td><td>${cpFmt(r.p)}</td><td>${r.free.k==='tribe'?'A lost tribe':'A free city'}</td><td>${esc(r.free.fn||'')}</td><td></td></tr>`
     :`<tr${r.by.me?' class="me"':''}><td>${k+1}</td><td><b>${esc(r.ct.nm)}</b>${r.ct.cap?' <span class="pill">capital</span>':''}${r.O.n0&&r.O.n0!==r.ct.nm?`<br><span class="hint">formerly ${esc(r.O.n0)}</span>`:''}</td><td>${cpFmt(r.p)}</td><td>${esc(r.by.n.name)}</td><td>${r.R&&!r.R.home?esc(r.O.fn):''}</td><td>${ppHands(r.R)||''}</td></tr>`).join('');
   return `<section class="card"><h3>Great cities</h3><p class="hint">The largest cities of the region by their own people, whoever holds them now. A city keeps its people when it changes hands.</p>
     <div class="tbl-wrap"><table class="tbl pp-great"><thead><tr><th>#</th><th>City</th><th>People</th><th>Held by</th><th>Founded by</th><th>Changed hands</th></tr></thead><tbody>${body||'<tr><td colspan="6">No cities yet.</td></tr>'}</tbody></table></div></section>`;
@@ -126706,6 +127146,8 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.gws={plan:t
   slots:()=>maxDeals(),train:ev=>gmTrCost(ev,0),VOTE:GWS_VOTE};}catch(e){}
 
 if(hot&&typeof hot.snapshot==='function'){try{hot.snapshot(()=>({view:S.view,openIssue:S.openIssue,result:S.result,visit:S.visit,censusKey:S.censusKey,settings:S.settings,draft:S.draft,mapViews:S.mapViews,mapSel:S.mapSel,mapPick:S.mapPick}));}catch(e){}}
+/* the lost tribes' first-contact edicts: after every other edict, so no number moves */
+for(const is of TB_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;}
 if(hot&&typeof hot.ready==='function')hot.ready(start);else start((hot&&hot.data)||{});
 })();
 </script>

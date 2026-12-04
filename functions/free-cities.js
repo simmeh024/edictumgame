@@ -24,12 +24,23 @@
                any nation of its region may ask, once the next one is due; the capital (the record's first city) never
                does. It gets a title (ti), a flag from its old nation's (fl) and FADE.gw goodwill towards that nation.
      k 'sleep' {d}: nation d has fallen dormant: its cities (the capital among them) stay behind as settlements (sl 1)
+     k 'meet'  {c}: first contact with the lost tribe whose village is hex c (the Southern Reaches, 4 Dec 2026): it is kept
+               from then on as a free city of its own kind (k 'tribe', mt who met it), with the name and people the build
+               drew for it (civic-data.json, regions[].tribes, from the game's tribeDraw); a hex that is no tribe's is refused
+     k 'storm' {id, p}: an attack on a tribe's village at the odds the game worked out (p, held to P_MIN…P_MAX as a battle's
+               are): won, the tribe joins the attacker with FC_STORM_LOSS of its people gone; lost, the attacker's goodwill
+               there falls to nothing. Once every FC_STORM_MS per nation and tribe (sk). A nation that took a tribe by force
+               ('tbstorm' in its log) counts as harsh for FC_HARSH_MS, as one that razed or sacked a city does
    → {ok: true, doc, ...} or {ok: false, why} */
 import { popOf, ppRound } from './people-rules.js';
 import { FADE, DAY as FADE_DAY, fadeClock, revoltsDue, revoltTitle, revoltFlag } from './fade-rules.js';
+import DATA from './civic-data.json' with { type: 'json' };
 
 export const FC_COURT = 10, FC_COURT_MS = 20 * 3600000, FC_BUY = 40, FC_VOTE = 60, FC_VOTE_MS = 3 * 86400000, FC_VOTE_LOSS = 25;
 export const FC_RISE_MS = 7 * 86400000, FC_LEAVE_MAX = 12, FC_HARSH_MS = 30 * 86400000, FC_GROW = 0.01, FC_GROW_MAX = 1.5;
+export const FC_STORM_MS = 20 * 3600000, FC_STORM_LOSS = 0.35, P_MIN = 0.05, P_MAX = 0.95;
+/* a region's lost tribes as the build drew them from its map: [hex, kind, name, people in millions] */
+export const tribesOf = reg => { const r = DATA.regions.find(x => x.id === reg); return r && Array.isArray(r.tribes) ? r.tribes : []; };
 const DAY = 86400000;
 const num = v => typeof v === 'number' && isFinite(v) ? v : 0;
 const str = (v, k = 40) => typeof v === 'string' ? v.slice(0, k) : '';
@@ -41,12 +52,12 @@ export function fcPop(doc, now) { const p = num(doc && doc.pop), d = Math.max(0,
 export const fcVoteChance = gw => Math.min(0.85, Math.max(0.35, 0.35 + (num(gw) - FC_VOTE) / 100));
 /* a nation that razed or sacked a city in the last FC_HARSH_MS: no free city joins it */
 export function fcHarsh(rec, now) {
-  return (Array.isArray(rec && rec.log) ? rec.log : []).some(l => l && (l.k === 'czraze' || l.k === 'cloot') && now - num(l.t) < FC_HARSH_MS);
+  return (Array.isArray(rec && rec.log) ? rec.log : []).some(l => l && (l.k === 'czraze' || l.k === 'cloot' || l.k === 'tbstorm') && now - num(l.t) < FC_HARSH_MS);
 }
 const holds = (rec, c) => ['cities', 'claims', 'conq'].some(k => Array.isArray(rec[k]) && rec[k].some(e => e && e.c === c && !e.n));
 
 /* one request; record(snapshot) reads a nation's record, regOf(snapshot) its region */
-export async function freeCity(db, uid, data, { record, regOf, now = Date.now(), rand = Math.random }) {
+export async function freeCity(db, uid, data, { record, regOf, now = Date.now(), rand = Math.random, tribes = tribesOf }) {
   const k = data.k, me = await db.doc('nations/' + uid).get();
   if (!me.exists) return { ok: false, why: 'nation' };
   const reg = regOf(me), rec = record(me);
@@ -81,7 +92,21 @@ export async function freeCity(db, uid, data, { record, regOf, now = Date.now(),
     });
   }
   if (k === 'revolt' || k === 'sleep') return fadeCity(db, uid, data, reg, now, record, regOf);
-  if (!['claim', 'court', 'buy', 'vote', 'rise'].includes(k) || typeof data.id !== 'string' || data.id.length > 160) return { ok: false, why: 'request' };
+  if (k === 'meet') {
+    const c = data.c, t = Number.isInteger(c) ? tribes(reg).find(x => Array.isArray(x) && x[0] === c) : null;
+    if (!t) return { ok: false, why: 'gone' };
+    const ref = db.doc('freeCities/' + fcId(reg, c));
+    return db.runTransaction(async tx => {
+      const s = await tx.get(ref);
+      if (s.exists) return { ok: true, id: ref.id, doc: s.data(), met: false };
+      const nm = str(t[2], 30) || 'A lost tribe';
+      const doc = { reg, c, nm, n0: nm, f: '', fn: '', pop: ppRound(Math.max(0, num(t[3]))), at: now, t: now, k: 'tribe', st: 'free', by: '', bt: 0, gw: {}, gt: {}, rf: {}, from: '', mt: uid, sk: {} };
+      tx.set(ref, doc);
+      return { ok: true, id: ref.id, doc, met: true };
+    });
+  }
+  if (!['claim', 'court', 'buy', 'vote', 'rise', 'storm'].includes(k) || typeof data.id !== 'string' || data.id.length > 160) return { ok: false, why: 'request' };
+  if (k === 'storm' && (typeof data.p !== 'number' || !isFinite(data.p))) return { ok: false, why: 'request' };
   const ref = db.doc('freeCities/' + data.id);
   return db.runTransaction(async tx => {
     const s = await tx.get(ref);
@@ -102,6 +127,16 @@ export async function freeCity(db, uid, data, { record, regOf, now = Date.now(),
       tx.set(ref, doc);return { ok: true, doc };
     }
     if (d.st !== 'free') return { ok: false, why: d.st || 'gone' };
+    if (k === 'storm') {
+      if (d.k !== 'tribe') return { ok: false, why: 'request' };
+      const last = num((d.sk || {})[uid]);
+      if (now - last < FC_STORM_MS) return { ok: false, why: 'soon', next: last + FC_STORM_MS - now };
+      const p = Math.min(P_MAX, Math.max(P_MIN, data.p)), roll = rand(), win = roll < p, sk = { ...(d.sk || {}), [uid]: now };
+      const doc = win ? { ...d, st: 'annexed', by: uid, bt: now, pop: ppRound(fcPop(d, now) * (1 - FC_STORM_LOSS)), at: now, sw: uid, sk }
+        : { ...d, gw: { ...gw, [uid]: 0 }, sk };
+      tx.set(ref, doc);
+      return { ok: true, win, roll: Math.round(roll * 1e4) / 1e4, doc, ...(win ? { pop: doc.pop } : {}) };
+    }
     if (k === 'court') {
       const last = num((d.gt || {})[uid]);
       if (now - last < FC_COURT_MS) return { ok: false, why: 'soon', next: last + FC_COURT_MS - now };
