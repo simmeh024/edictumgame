@@ -256,6 +256,7 @@ npm run test:shop-backend   # the server against a stand-in for Paddle (Auth, Fi
 npm run test:rules          # includes test/shop-rules.test.mjs: ownership, billing records, presets, Chronicle, iq
 npm run test:shop-e2e       # the browser: buying, wearing, a neighbour, a forger, the Club, the desk of ten, a phone
 npm run test:fx             # includes test/shop-round-five.test.mjs: the basket discount (page and server agree), New and sorting, Wear it all, purchases, the funnel
+                            # and test/shop-basket-deal.test.mjs: the basket discount's words on the page
 ```
 
 ## The Shop page
@@ -312,8 +313,8 @@ The owner picked ideas 4, 5, 6, 7, 9, 16, 18, 19, 20, 22 and 24 of the 24 in the
   takes one discount per transaction, so with a pack on sale the basket gets whichever discount takes more off at list
   prices (`checkoutDiscount` in `shop-core.js`; the page's `shopBagDisc` follows the same rule, and a test checks every
   basket of two and three). The checkout records its key (`b15`, `b25`) in `shopCheckouts/<txn>.sale`, so a basket
-  reopened under another discount gets a new checkout. The basket drawer says what is off, and what one more pack would
-  bring.
+  reopened under another discount gets a new checkout. How the page shows it to the buyer is under "The basket discount,
+  made plain" below.
 - **Spotted on (16).** Another player's nation page lists the Shop pieces it wears ("Finery spotted on …", up to 8), by
   what the server lists for that nation (`czHolds`, so a record cannot claim pieces). Each has Try it on (in Customise,
   where Customise can show it) and the pack in the Shop. Events: `shop_spot_try`, `shop_spot_pack`.
@@ -346,6 +347,33 @@ The owner picked ideas 4, 5, 6, 7, 9, 16, 18, 19, 20, 22 and 24 of the 24 in the
 **A pack that grows.** When a product's `grants` gain pieces, raise its `grantsV` in the catalogue. Each account's
 `shop/<uid>` keeps the `gv` it was settled under. The Shop's `status` step settles an owner again when their `gv` is
 older, so they get the new pieces (and other players' games see them in `finery/`) the next time they open the game.
+
+## The basket discount, made plain (4 December 2026)
+
+The owner asked for the bulk discount to be clearer to the buyer. The page now says it wherever a pack can be bought,
+with words worked out by the same functions that price the basket (`shopBagDisc`, `shopBundleNext`; the checkout itself is
+unchanged):
+
+- **The top of the Shop**: "Basket discount: two packs 15% off, three or more packs 25% off.", how it works (Add, one
+  checkout), that the Founder's Package and gifts are not counted, and while a sale is on, that the basket gets whichever
+  saves more. Shown only while the player could still put two packs that count in a basket (`shopDealOn`).
+- **Each pack's card and drawer** (`shopDeal`): with nothing in the basket, "15% off with a second pack, 25% with a
+  third"; then what adding that pack brings ("Add it: 15% off both packs", "Add it: 25% off all three packs", "Add it:
+  25% off this one too"), and "15% off in your basket" on a pack already in it. A pack on sale makes no such promise
+  while its sale price could beat the basket's.
+- **The basket's bar**: the full sum struck through beside what is paid, "Basket discount: 15% off both packs · you save
+  …" (or why the sale price is taken instead), and "One more pack and all three are 25% off." The nudge is said only
+  when the cheapest pack the player could add would really bring that tier (`shopBundleNudge`).
+- **The basket's drawer**: the tiers (1 pack full price, 2 packs 15% off, 3+ packs 25% off) with the one reached
+  marked, each line's full price struck through beside its price in this basket (in the player's currency where Paddle
+  priced it), the saving, the nudge, and which items are not counted ("The Founder's Package is not counted for the
+  basket discount and keeps its own price.").
+- **A toast** when adding or removing a pack changes the discount (`shopDealToast`): "Basket discount: 15% off both
+  packs. One more pack and all three are 25% off.", "Basket discount now 15% off.", "No basket discount with one pack."
+
+Tests: `test/shop-basket-deal.test.mjs` (in `test:fx`) runs the page's functions against the real catalogue, the sale
+included; `test/shop-e2e.mjs` checks the banner, the card and drawer lines, the toast, the bar, the struck line prices
+and the tiers in a browser.
 
 ## Founders
 

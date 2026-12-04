@@ -441,19 +441,38 @@ await pesos(A);await go(A, 'shop');await A.evaluate(() => document.dispatchEvent
 check('a pack on sale can go in the basket from its card', await A.evaluate(() => ['orpack', 'sailpack', 'cbpack'].every(p => document.querySelector(`.shop-cd [data-act="shop-bag"][data-p="${p}"]`))));
 check('nothing owned, included, given or joined can', await A.evaluate(() => ['founder', 'idpack', 'vip', 'vipyear', 'giftvip'].every(p => !document.querySelector(`[data-act="shop-bag"][data-p="${p}"]`))));
 check('no basket bar while the basket is empty', !(await A.$('.shop-bagbar')));
-await click(A, '.shop-cd [data-act="shop-bag"][data-p="orpack"]');await click(A, '.shop-cd [data-act="shop-bag"][data-p="sailpack"]');
+/* the basket discount, made plain: at the top of the Shop, on each pack, in the bar and in a toast when it changes */
+check('the top of the Shop names the basket discount', /Basket discount: two packs 15% off, three or more packs 25% off\./.test(await txt(A, '.shop-deal-n')), await txt(A, '.shop-deal-n'));
+check('an empty basket: each pack’s card names the tiers', /15% off with a second pack, 25% with a third/.test(await txt(A, '.shop-cd[data-p="orpack"] .shop-deal')), await txt(A, '.shop-cd[data-p="orpack"] .shop-deal'));
+await shot(A, '.shop-deal-n', 'shop-deal-banner.png');
+await click(A, '.shop-cd [data-act="shop-bag"][data-p="orpack"]');
+check('with one pack in, the next card says what adding it brings', /Add it: 15% off both packs/.test(await txt(A, '.shop-cd[data-p="sailpack"] .shop-deal')), await txt(A, '.shop-cd[data-p="sailpack"] .shop-deal'));
+check('and the bar says what a second pack would', /One more pack and both are 15% off/.test(await txt(A, '.shop-bagbar')), await txt(A, '.shop-bagbar'));
+await shot(A, '.shop-cd[data-p="sailpack"]', 'shop-deal-card.png');
+await click(A, '.shop-cd [data-act="shop-bag"][data-p="sailpack"]');
+const dealToast = await until(async () => { const t = await txt(A, '.toast'); return /Basket discount: 15% off both packs\./.test(t) ? t : null; }, 15000);
+check('a toast says the discount has started, and what a third pack brings', !!dealToast && /One more pack and all three are 25% off/.test(dealToast), String(dealToast));
+check('no notice covers the basket’s Pay button: while its bar shows, they show at the top', await A.evaluate(() => { const t = document.querySelector('.toast'), b = document.querySelector('.shop-bagbar'); return !!t && !t.hidden && !!b && t.getBoundingClientRect().bottom <= b.getBoundingClientRect().top; }));
 const bar = await txt(A, '.shop-bagbar');
-check('the bar counts two, with their sum in the player’s currency', rx('2 items in your basket · ' + mx(bagSum(['orpack', 'sailpack'], [6271, 6271]))).test(bar) && /15% off/.test(bar) && /Old Republic Pack, Age of Sail Pack/.test(bar), bar);
+check('the bar counts two: the full sum struck through, then what they cost, in the player’s currency', rx('2 items in your basket · ' + mx(6271 * 2) + ' ' + mx(bagSum(['orpack', 'sailpack'], [6271, 6271]))).test(bar) && /Old Republic Pack, Age of Sail Pack/.test(bar), bar);
+check('the bar names the discount, what it saves and what one more pack would bring', rx('Basket discount: 15% off both packs · you save ' + mx(6271 * 2 - bagSum(['orpack', 'sailpack'], [6271, 6271]))).test(bar) && /One more pack and all three are 25% off/.test(bar), bar);
+check('a card in the basket says what it gets there', /15% off in your basket/.test(await txt(A, '.shop-cd[data-p="orpack"] .shop-deal')), await txt(A, '.shop-cd[data-p="orpack"] .shop-deal'));
 check('a card in the basket says so, and its button takes it out again', /Added/.test(await txt(A, '.shop-cd[data-p="orpack"] .shop-bag-b')) && !!(await A.$('.shop-cd[data-p="orpack"] [data-act="shop-bag-del"]')));
 await shot(A, '.shop-bagbar', 'shop-basket-bar.png');
-await openDr(A, 'cbpack');await click(A, '.shop-dr [data-act="shop-bag"][data-p="cbpack"]');
+await openDr(A, 'cbpack');
+check('a drawer’s Buy row says what adding it brings', /Add it: 25% off all three packs/.test(await txt(A, '.shop-dr .shop-row .shop-deal')), await txt(A, '.shop-dr .shop-row .shop-deal'));
+await click(A, '.shop-dr [data-act="shop-bag"][data-p="cbpack"]');
 check('a drawer’s own button adds it too', /In your basket/.test(await txt(A, '.shop-dr .shop-bag-b')));
 check('the basket is kept on this device', JSON.stringify(await A.evaluate(() => JSON.parse(localStorage.getItem('edictum.shop.bag')))) === '["orpack","sailpack","cbpack"]');
 await A.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));await sleep(300);
 await click(A, '.shop-bagbar [data-act="shop-open"][data-p="bag"]');await A.waitForSelector('.shop-dr .shop-bag', { timeout: 8000 });
 const bag = await txt(A, '.shop-dr .shop-bag');
 check('the basket lists each pack with its price, and the sum', (await A.evaluate(() => document.querySelectorAll('.shop-dr .shop-bag-r').length)) === 3 && rx(mx(bagSum(['orpack', 'sailpack', 'cbpack'], [6271, 6271, 5225]))).test(bag) && rx(eu(bagSum(['orpack', 'sailpack', 'cbpack'], listOf(['orpack', 'sailpack', 'cbpack'])))).test(bag)
-  && /Basket discount: 25% off 3 packs/.test(bag), bag.slice(0, 300));
+  && /Basket discount: 25% off all three packs · you save /.test(bag), bag.slice(0, 300));
+check('each line shows its full price struck through and its price in this basket', (await A.evaluate(() => document.querySelectorAll('.shop-dr .shop-bag-r .shop-bag-pr s.shop-was').length)) === 3
+  && rx(mx(6271) + ' ' + mx(Math.round(6271 * 0.75))).test(await txt(A, '.shop-dr .shop-bag-r .shop-bag-pr')), await txt(A, '.shop-dr .shop-bag-r .shop-bag-pr'));
+check('the tiers, with the one reached marked', /1 pack full price/.test(await txt(A, '.shop-dr .shop-tiers')) && /3\+ packs 25% off/.test(await txt(A, '.shop-dr .shop-tiers li.on')), await txt(A, '.shop-dr .shop-tiers'));
+await shot(A, '.shop-dr .shop-bag', 'shop-basket-deal.png');
 check('while it is open, its button is the only one that pays', (await A.evaluate(() => document.querySelectorAll('[data-act="shop-buy"][data-p="bag"]').length)) === 1);
 await A.screenshot({ path: path.join(OUT, 'shop-basket.png') });
 await click(A, '.shop-dr [data-act="shop-bag-del"][data-p="cbpack"]');
