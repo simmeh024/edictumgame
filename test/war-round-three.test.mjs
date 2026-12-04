@@ -67,9 +67,9 @@ test('the war report: hexes either way in the war\'s time, and who came out ahea
 test('the war\'s count while it lasts, and its end found at the next save', () => {
   const hook = cut('COMMIT_HOOKS.push((n,old,now)=>{\n  const out=[];if(!n||n.npc||OBS||S.mode===\'readonly\'||cellOf(n.loc)<0)return out;\n  if(S.mode===\'world\'&&!worldHeardAt)', '\n/* ── the battle report ── */');
   const now = 1e12, H2 = [];
-  const ctx = vm.createContext({ DAY, Math, RES, OBS: false, S: { mode: 'world' }, worldHeardAt: 1, COMMIT_HOOKS: H2, cellOf: () => 5, myId: () => 'me', NPC_SET: new Set(), nameOf: () => 'Vesad',
-    economy: () => ({ T: { byId: { me: 0 } }, wup: { war: Object.fromEntries(RES.map(r => [r, [r === 'iron' ? 10 : 0]])) } }), popNow: () => 100, wrFallsAt: () => [], wrEndsAt: () => [], fmtPopShort: p => p + 'M' });
-  vm.runInContext(vars(CONSTS) + '\n' + vars(cut('const WR3_RES=', '\n')) + '\n' + vars(cut('const WR3_HOW=', '\n')) + '\n' + ['wr3Stat', 'wr3Hexes', 'wr3Close'].map(fn).join('\n') + '\n' + hook, ctx);
+  const ctx = vm.createContext({ DAY, Math, RES, OBS: false, S: { mode: 'world' }, worldHeardAt: 1, WR: { ready: true }, COMMIT_HOOKS: H2, cellOf: () => 5, myId: () => 'me', NPC_SET: new Set(), nameOf: () => 'Vesad',
+    economy: () => ({ T: { byId: { me: 0 } }, wup: { war: Object.fromEntries(RES.map(r => [r, [r === 'iron' ? 10 : 0]])) } }), popNow: () => 100, wrFallsAt: () => [], wrEndsAt: () => [], fmtPopShort: p => p + 'M', warWith: () => ({ war: false }) });
+  vm.runInContext(vars(CONSTS) + '\n' + vars(cut('const WR3_RES=', '\n')) + '\n' + vars(cut('const WR3_HOW=', '\n')) + '\n' + ['wr3Stat', 'wr3Hexes', 'wr3Close', 'wr3Same'].map(fn).join('\n') + '\n' + hook, ctx);
   let at = true;ctx.wrWarsOf = () => at ? [{ id: 'them', g: 'c' }] : [];ctx.docOf = id => id === 'them' ? { conq: [] } : null;
   ctx.pairWar = () => at ? { war: true, since: now - 5 * DAY } : { war: false, peaceAt: now - H, surr: 'them' };
   const n = { loc: 1, pwl: 0.01, log: [], conq: [] };
@@ -82,6 +82,34 @@ test('the war\'s count while it lasts, and its end found at the next save', () =
   /* a war whose other side's record has not loaded stays open */
   at = true;ctx.COMMIT_HOOKS[0](n, { popAt: now }, now);at = false;ctx.docOf = () => null;ctx.COMMIT_HOOKS[0](n, { popAt: now }, now);
   assert.ok(n.wst && n.wst.them, 'not closed while the other record is missing');
+  /* bug report, 3 Dec 2026: a war reported once is not reported again, and nothing is counted before the sieges are in */
+  ctx.docOf = id => id === 'them' ? { conq: [] } : null;
+  const m = { loc: 1, pwl: 0, log: [], conq: [], wrp: [J(n.wrp[0])], wst: { them: { t: now - 5 * DAY, a: 0, w: 0, r: 0, m: {}, p: 0 } } };
+  const again = ctx.COMMIT_HOOKS[0](m, { popAt: now }, now);
+  assert.equal(m.wst, undefined, 'the count reopened by another browser goes');assert.equal(m.wrp.length, 1, 'with no second report');assert.equal(again.length, 0, 'and no second notice');
+  ctx.WR.ready = false;at = true;const q = { loc: 1, pwl: 0.01, log: [], conq: [] };ctx.COMMIT_HOOKS[0](q, { popAt: now - DAY }, now);
+  assert.equal(q.wst, undefined, 'the sieges not in yet: no count opened');
+  at = false;q.wst = { them: { t: now - 5 * DAY, a: 3, w: 2, r: 0, m: {}, p: 0 } };ctx.COMMIT_HOOKS[0](q, { popAt: now }, now);
+  assert.equal(q.wst.them.a, 3, 'nor one closed');assert.equal(q.wrp, undefined);
+  ctx.WR.ready = true;ctx.warWith = () => ({ war: true, direct: false, since: now - 5 * DAY });ctx.COMMIT_HOOKS[0](q, { popAt: now }, now);
+  assert.equal(q.wst.them.a, 3, 'an ally\'s war with it still on: still counting');assert.equal(q.wrp, undefined);
+});
+
+test('each war reported once: the copies a new browser wrote collapse, and the capital\'s assault counts in the war', () => {
+  const ctx = vm.createContext({ DAY, Math, Date });
+  vm.runInContext(['wr3Same', 'wr3Dedupe', 'wr3Stat', 'wr3Count'].map(fn).join('\n'), ctx);
+  /* Balbosa's record on 4 Dec 2026: the report of the assault alone (begun after the war's end), then six copies */
+  const fall = 1796282652348, start = 1796016495458, rep = o => ({ id: 'cal', nm: 'Calenland', t1: fall, how: 'fell-them', g: 'c', r: 0, ls: 0, m: {}, p: 0, res: 'won', ...o });
+  const L = [{ id: 'saa', nm: 'Saaveri', t0: 1, t1: 2, a: 30, w: 26, r: 0, tk: 24, ls: 0, p: 0 }, rep({ t0: fall + 379, a: 1, w: 1, tk: 1 }), ...Array.from({ length: 6 }, () => rep({ t0: start, a: 0, w: 0, tk: 49 }))];
+  const D = ctx.wr3Dedupe(L);
+  assert.equal(D.length, 2, 'Saaveri and Calenland, once each');
+  assert.deepEqual(J({ t0: D[1].t0, a: D[1].a, w: D[1].w, tk: D[1].tk }), { t0: start, a: 1, w: 1, tk: 49 }, 'from the war\'s start, with every hex');
+  assert.equal(ctx.wr3Dedupe([rep({ t0: start, t1: fall }), rep({ t0: fall + 5 * DAY, t1: fall + 6 * DAY })]).length, 2, 'a later war with the same nation is its own');
+  /* the assault that takes the capital: warWith says the war is over, and the battle still goes into the open count */
+  ctx.warWith = () => ({ war: false });
+  const n = { wst: { cal: { t: start, a: 75, w: 60, r: 0, m: {}, p: 0 } } };ctx.wr3Count(n, { id: 'cal' }, true, false);
+  assert.deepEqual(J({ t: n.wst.cal.t, a: n.wst.cal.a, w: n.wst.cal.w }), { t: start, a: 76, w: 61 });
+  const f = {};ctx.wr3Count(f, { id: 'x' }, false, false);assert.equal(f.wst.x.a, 1, 'with none open, one from now as before');
 });
 
 test('veterans and memorials: two edicts after a war with battles fought, the second after a costly one', () => {

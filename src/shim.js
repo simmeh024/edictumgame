@@ -2808,7 +2808,15 @@
   function sendLinkTo(email, mode) {
     setBusy('Sending the link…');
     var u = A.auth.currentUser, tag = u && (linkedUser(u) || localNation()) ? linkTag(u.uid) : '';
-    return A.auth.sendSignInLinkToEmail(email, { url: location.origin + location.pathname + (tag ? '?elk=' + tag : ''), handleCodeInApp: true }).then(function () {
+    var url = location.origin + location.pathname + (tag ? '?elk=' + tag : '');
+    /* the Herald sends the link from edictumgame.com (functions/mail.js, signinMail): Firebase's own mailer writes from
+       noreply@…firebaseapp.com, which some mailboxes drop without a trace (a Yahoo player, 4 Dec 2026). Firebase's
+       mailer stays the fallback when the Herald cannot send; a limit the Herald names (too many links) is told as it is */
+    var viaHerald = call('accounts', { op: 'signinMail', email: email, url: location.origin + location.pathname, elk: tag || '' });
+    return viaHerald.catch(function (e) {
+      if (e && e.firebaseCode === 'resource-exhausted') { var x = new Error(e.message || 'Too many sign-in emails just now. Try again in a while.'); x.code = 'resource-exhausted'; throw x; }
+      return A.auth.sendSignInLinkToEmail(email, { url: url, handleCodeInApp: true });
+    }).then(function () {
       ui.sentAt = Date.now(); setTimeout(resendTick, 0);
       L.set(LS_EMAIL, JSON.stringify({ email: email, mode: mode || '' }));
       ui.email = email; ui.emailMode = mode || ''; ui.emailKeeps = !!tag; setBusy(''); ui.view = 'email-sent'; setMsg(''); draw();

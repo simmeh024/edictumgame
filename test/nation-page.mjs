@@ -148,7 +148,7 @@ try {
   check('the preview: your page as a visitor sees it, and nothing on it works', await S(page, () => document.querySelector('.vs-page').hasAttribute('inert') && location.hash === '#visit/' + encodeURIComponent(window.__game.S.visit)));
   check('the preview follows your order', pv.secs.map(s => s.replace(/[*+]/g, '')).join() === (await order(page)).split(',').filter(k => pv.secs.some(s => s.replace(/[*+]/g, '') === k)).join(), pv.secs);
   check('classified Cities and Cabinet are stamped cards', pv.secs.includes('cit*') && pv.secs.includes('cab*'), pv.secs);
-  check('the factbook and the overview black out the economy', pv.fbHid.join() === 'Average income|Economic output|Income tax|Largest industry|Growth'.split('|').join() && pv.ov === 3, pv);
+  check('your own figures stay yours in the preview: the factbook marks them, the overview shows them marked where visitors see bars, and says so', !pv.fbHid.length && pv.fbTag.length === 5 && pv.ov === 0 && await S(page, () => document.querySelectorAll('.overview .cls-pv').length === 3 && /Visitors see the marked figures as black bars/.test(document.querySelector('.overview .cls-ovn').textContent)), pv);
   check('what each visitor sees for themselves is a placeholder', await S(page, () => ['rel', 'cv', 'gf'].every(k => !!document.querySelector(`#vs-${k} > .vs-ph`))));
   check('no operation buttons in your own preview', pv.ops === '');
   check('the preview does not stamp your passport or count as a visit', await S(page, () => !(window.__game.S.nation.pp && window.__game.S.nation.pp.v && window.__game.S.nation.pp.v[window.__game.S.visit])));
@@ -159,6 +159,7 @@ try {
   await d.go('nation');
   check('your Nation page offers As others see it', await S(page, () => !!document.querySelector('.id-acts [data-act="vl-preview"]')));
   check('your own factbook marks the lines visitors see blacked out, and shows them to you', await S(page, () => [...document.querySelectorAll('.factbook .cls-tag')].length === 5 && !document.querySelector('.factbook .cls-row')));
+  check('your own factbook says where to change what is classified', await S(page, () => !!document.querySelector('.factbook .cls-fbn [data-act="vl-edit"]')));
 
   /* another player who classifies its economy, armed forces and cities, and puts its cities first */
   /* (a copy of this nation: its land is this nation's, so its own cities and territory do not draw; its cabinet does) */
@@ -167,6 +168,7 @@ try {
   const fv = await visitInfo(page);
   check('their page follows their order: the Cabinet first', fv.secs[0] === 'cab*' && fv.secs[1] === 'fr', fv.secs);
   check('their army and economy are blacked out in the factbook, and the overview', fv.fbHid.join() === 'Army,Average income,Economic output,Income tax,Largest industry,Growth' && fv.ov === 3, fv);
+  check('each bar says what it is, and the overview says who hid them, how agents read them and where to classify your own', await S(page, () => [...document.querySelectorAll('.overview .cls-bar, .factbook .cls-bar')].every(b => /^Classified: /.test(b.title)) && /Orvelle keeps its economy classified/.test(document.querySelector('.overview .cls-ovn').textContent) && !!document.querySelector('.overview .cls-ovn [data-act="vl-edit"]')));
   check('the index strikes through what is classified', fv.nav[0] === 'cab*' && fv.nav.filter(k => k.endsWith('*')).length === 1, fv.nav);
   check('the stamped card offers the operations that read it', fv.ops.includes('g') && fv.ops.includes('m'), fv.ops);
   check('the visitor’s own sections are drawn (not placeholders)', await S(page, () => !!document.querySelector('#vs-rel') && !document.querySelector('.vs-ph')));

@@ -151,3 +151,10 @@ test('the achievements\' names are new to the game', () => {
   const rest = GAME.replace(SEC, '');
   for (const nm of names) assert.ok(!rest.includes(`'${nm}'`), nm + ' is not the name of another achievement');
 });
+
+test('nations admitted to your alliance: each nation once, however often it was let in', () => {
+  const { X } = load(region());
+  const n = { name: 'Meland', tly: { 'log:aladmit': 5, 'aladmit:npc-oruumi': 2, 'aladmit:npc-ilthera': 1, 'aladmit:p1': 1, 'log:alremove': 1 }, log: [] };
+  const P = Object.fromEntries(X.chParts(n).map(q => [q.k, q]));
+  assert.equal(P.ally.c, 3);assert.equal(P.ally.pts, 6);
+});

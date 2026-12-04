@@ -137,7 +137,10 @@ async function battle(uid, data) {
   if(d===EXILE_ID)await refreshExileNPC(db);
   const npc = DATA.regions.some(r => r.npcs.some(n => n.id === d));
   const help = [...new Set(Array.isArray(data.h) ? data.h.filter(isId) : [])].filter(id => id !== uid && id !== d && !id.startsWith('npc-')).slice(0, 8);
-  const meRef = db.doc('nations/' + uid), armyRef = db.doc('armies/' + uid), logRef = armyRef.collection('log').doc();
+  /* k: the attack's own id (game/edictum.html, attack), its log entry's: asked again after the answer was lost on the way,
+     the battle already fought is the answer, not another roll (bug report, 4 Dec 2026). Without one, a new entry as before */
+  const k = typeof data.k === 'string' && /^[A-Za-z0-9_-]{12,40}$/.test(data.k) ? data.k : '';
+  const meRef = db.doc('nations/' + uid), armyRef = db.doc('armies/' + uid), logRef = k ? armyRef.collection('log').doc(k) : armyRef.collection('log').doc();
   const key = await signingKey();
   return db.runTransaction(async tx => {
     const refs = [meRef, armyRef, db.doc('bans/' + uid)];
@@ -159,6 +162,22 @@ async function battle(uid, data) {
     const mineTr = await tx.get(db.collection('treaties').where('p', 'array-contains', uid));
     if (ban.exists) return { ok: false, why: 'banned' };
     if (!me.exists) return { ok: false, why: 'nation' };
+    /* the same attack asked again (k): the battle its log holds, with no readiness spent and no dice rolled; its seals made
+       again over its own time, and a capital that fell with it handed back with its siege. Only for the hex and the nation
+       it was fought on, and within ten minutes */
+    if (k) {
+      const L = await tx.get(logRef);
+      if (L.exists) {
+        const x = L.data(), t = num(x.t), lw = typeof x.ally === 'string' ? x.ally : '';
+        const sig = text => crypto.sign('sha256', Buffer.from(text), { key, dsaEncoding: 'ieee-p1363' }).toString('base64url');
+        if (x.d !== d || x.c !== c || Date.now() - t > 600000) return { ok: false, why: 'again' };
+        const out = { ok: true, again: true, win: x.win === true, t, w: lw, d, p: Math.round(num(x.pe) * 1e4) / 1e4, roll: Math.round(num(x.roll) * 1e4) / 1e4 };
+        if (out.win) { out.s = sig(sealText(uid, c, t, lw)); out.s2 = sig(sealText2(uid, c, t, lw, d)); }
+        if (out.win && num(x.pp) > 0) { out.pp = x.pp; out.s3 = sig(ppText(uid, c, t, d, x.pp)); }
+        if (out.win && typeof x.sg === 'string') { const g = await tx.get(db.doc('sieges/' + x.sg)); if (g.exists && g.get('st') === 'fell') Object.assign(out, { fell: true, id: g.id, doc: g.data() }); }
+        return out;
+      }
+    }
     /* a nation a moderator has hidden (mod/<uid> hidden) keeps its land and fights nobody, either way, until it is shown again */
     const [modMe, modFoe, holdFoe] = await tx.getAll(db.doc('mod/' + uid), db.doc('mod/' + (npc ? uid : d)), db.doc('fadeHold/' + (npc ? uid : d)));
     if (modMe.get('hidden') === true || (!npc && modFoe.get('hidden') === true)) return { ok: false, why: 'hidden' };
@@ -259,7 +278,8 @@ async function battle(uid, data) {
     /* people of the place (functions/people-rules.js): the people living on a player's hex go with it, as many as the
        attacker's game counted and the defender's record allows, sealed so every game subtracts the same */
     if (took && !npc && typeof data.pp === 'number') { const pp = ppHeld(recs[d], c, data.pp, now, !!sg); if (pp > 0) { out.pp = pp; out.s3 = sign(ppText(uid, c, now, d, pp)); } }
-    tx.set(logRef, { d, c, p: data.p, pe, cap, roll, win, t: now, ...(out.pp ? { pp: out.pp } : {}), ...(w ? { ally: w } : {}), ...(took ? { q: 1 } : {}) });
+    /* sg: the siege that fell with it, for the same attack asked again (k, above) */
+    tx.set(logRef, { d, c, p: data.p, pe, cap, roll, win, t: now, ...(out.pp ? { pp: out.pp } : {}), ...(w ? { ally: w } : {}), ...(took ? { q: 1 } : {}), ...(out.fell ? { sg: sg.id } : {}) });
     return out;
   });
 }

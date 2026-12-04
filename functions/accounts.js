@@ -6,7 +6,7 @@ import { identity, eligibility, refuse, registered, nationJSON, banMarks, DAY } 
 import { liftBan } from './bans.js';
 import { forgetDiscord, discordStep } from './discord.js';
 import { shopStep, forgetShop } from './shop.js';
-import { mailStep, mailUnsub, forgetMail, recoveryMail } from './mail.js';
+import { mailStep, mailUnsub, forgetMail, recoveryMail, signinMail } from './mail.js';
 import { noteGone, forgetGone } from './gone.js';
 import { onceUse, forgetOnce } from './once.js';
 import { lettersStep, forgetLetters } from './letters.js';
@@ -83,6 +83,8 @@ export const accounts = onCall({ region: 'europe-west1', maxInstances: 10, memor
   if (d.op === 'discord') return discordStep(uid, d);
   if (d.op === 'shop') return shopStep(uid, d);
   if (d.op === 'mail') return mailStep(uid, d, String(req.rawRequest?.ip || ''));
+  // "Sign in with email": the link, sent by the Herald from our own address (functions/mail.js)
+  if (d.op === 'signinMail') return signinMail(db, uid, d, String(req.rawRequest?.ip || ''));
   if (d.op === 'letters') return lettersStep(uid, d);
   // a nation about to be dissolved by its own browser: a copy for the admins' Recently dissolved (functions/gone.js),
   // or, deleted with its account, a line naming it
