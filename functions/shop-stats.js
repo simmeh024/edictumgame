@@ -91,6 +91,41 @@ export function shopSummary({ txs = [], subs = [], adjs = [], cks = [] }, now = 
   };
 }
 
+/* The shop's funnel (shop idea 22), over the last `span` days: players who opened the Shop, a product's drawer, a pack
+   from another nation's page (shopFunnel/{day}: each player once a day per step, so a step's figure is player-days),
+   checkouts opened and paid, and those left unpaid. A checkout opened in the last hour may still be paid, so it counts
+   as neither paid nor left. Per product: drawers opened, checkouts, paid. And day by day, for the page's chart. */
+export function funnelSummary({ days = [], cks = [], txs = [] }, now = Date.now(), env = '', span = 30) {
+  const mine = r => !env || !r.env || r.env === env, from = now - span * DAY, first = dayKey(from + DAY);
+  const paidIds = new Set(txs.filter(t => mine(t) && (!t.status || t.status === 'completed')).map(t => t.id));
+  const P = CATALOGUE.products, per = Object.fromEntries(Object.keys(P).map(k => [k, { drawer: 0, spot: 0, opened: 0, paid: 0, left: 0 }]));
+  const byDay = {};
+  for (let i = span - 1; i >= 0; i--) byDay[dayKey(now - i * DAY)] = { view: 0, drawer: 0, opened: 0, paid: 0 };
+  let view = 0, drawer = 0, spot = 0;
+  for (const d of days) {
+    if (!d || typeof d.d !== 'string' || d.d < first) continue;
+    const v = Number(d.view) || 0, dr = Number(d.drawer) || 0;
+    view += v; drawer += dr; spot += Number(d.spot) || 0;
+    if (byDay[d.d]) { byDay[d.d].view += v; byDay[d.d].drawer += dr; }
+    for (const [k, n] of Object.entries(d.drawerP || {})) if (per[k]) per[k].drawer += Number(n) || 0;
+    for (const [k, n] of Object.entries(d.spotP || {})) if (per[k]) per[k].spot += Number(n) || 0;
+  }
+  let opened = 0, paid = 0, left = 0, waiting = 0;
+  const openers = new Set(), payers = new Set();
+  for (const c of cks) {
+    if (!mine(c) || !(c.at > from)) continue;
+    const ps = [].concat(c.products || c.product).filter(k => per[k]), done = paidIds.has(c.id), fresh = c.at > now - 3600000;
+    opened++; if (c.uid) openers.add(c.uid);
+    if (done) { paid++; if (c.uid) payers.add(c.uid); } else if (fresh) waiting++; else left++;
+    for (const k of ps) { per[k].opened++; if (done) per[k].paid++; else if (!fresh) per[k].left++; }
+    const b = byDay[dayKey(c.at)]; if (b) { b.opened++; if (done) b.paid++; }
+  }
+  return { span, view, drawer, spot, opened, paid, left, waiting, openers: openers.size, payers: payers.size,
+    products: Object.entries(per).filter(([, v]) => v.drawer || v.spot || v.opened).map(([k, v]) => ({ k, name: P[k].name, ...v }))
+      .sort((a, b) => b.drawer - a.drawer || b.opened - a.opened),
+    days: Object.entries(byDay).map(([d, v]) => ({ d, ...v })) };
+}
+
 /* The euro's exchange rates, so the page can show every amount in euro and in Mexican peso: the European Central Bank's
    daily reference rates (eurofxref-daily.xml, published on working days about 16:00 CET), as units of each currency per
    euro. Null unless the file holds a day and a peso rate; a rate that is not a positive number is left out. */
