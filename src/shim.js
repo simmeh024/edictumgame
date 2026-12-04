@@ -1542,6 +1542,15 @@
     PF.pages = (PF.pages || 0) + 1;
     perfTrace('page_switch', start, ms, {}, { page: page, size: PAGE_SIZES[size] ? size : 'small' });
   };
+  /* a scroll in the game (game/edictum.html, page_scroll): from the first turn of the wheel or move of a finger to the
+     pause, the frames drawn, how many came late (over 50 ms), the longest gap and the long frames the browser counted,
+     by page and by the size of the nation (numbers and fixed words only). Tells how smooth scrolling is on players'
+     phones (scroll speed, 4 Dec 2026). At most 20 a visit. */
+  E.scrollTrace = function (page, start, ms, m, size) {
+    if (PF.scrolls >= 20 || typeof page !== 'string' || !/^[a-z][a-z0-9-]{0,30}$/.test(page) || !(ms >= 0 && ms < 600000) || !(start >= 0) || !m || typeof m !== 'object') return;
+    PF.scrolls = (PF.scrolls || 0) + 1;
+    perfTrace('page_scroll', start, ms, { frames: +m.frames, slow: +m.slow, worst: +m.worst, long: +m.long }, { page: page, size: PAGE_SIZES[size] ? size : 'small' });
+  };
 
   /* ───────── start-up ───────── */
   function goOffline(why, err) {

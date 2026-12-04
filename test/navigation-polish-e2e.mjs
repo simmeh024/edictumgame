@@ -17,7 +17,15 @@ await search(A,'money');check('player words find the currency designer',await re
 check('a specific search result opens and focuses its designer',await A.evaluate(()=>document.activeElement?.id==='cz-sec-c')&&!await A.locator('#cz-sec-c').evaluate(e=>e.classList.contains('ux-folded')),await A.evaluate(()=>JSON.stringify({focus:document.activeElement?.id,route:G.UX.UXP.route,y:window.scrollY,top:document.getElementById('cz-sec-c').getBoundingClientRect().top})));
 const shownSecs=p=>p.$$eval('.cz-sec',s=>s.filter(x=>x.getClientRects().length).map(x=>x.id).join());
 /* the rail is marked current by a redraw or, after a jump, by czFilterPaint flipping attributes: both say "true" */
-{const sh=await shownSecs(A),cur=await A.locator('#cz-go-c').getAttribute('aria-current');check('Customise shows one section at a time, the search result’s own',sh==='cz-sec-c'&&cur==='true',JSON.stringify({shown:sh,current:cur}));}
+/* On CI this read twice found no section shown just after the jump ({"shown":"","current":"true"}, 4 Dec 2026, #704 and
+   #707), never locally in nine runs, and a re-run passed. So a miss says, read in the same moment, what the page was:
+   the view, the layout, the dock's attributes and the first ancestor of the currency section that is display:none */
+const czShown=p=>p.evaluate(()=>{const secs=[...document.querySelectorAll('.cz-sec')],sh=secs.filter(x=>x.getClientRects().length).map(x=>x.id).join();if(sh==='cz-sec-c')return {sh};
+  const d=document.getElementById('cz-dock'),c=document.getElementById('cz-sec-c'),L=document.getElementById('cz-lay');let hid=null;
+  for(let e=c;e&&e!==document.documentElement;e=e.parentElement)if(getComputedStyle(e).display==='none'){hid=(e.id?'#'+e.id:e.localName+'.'+String(e.className).trim().replace(/\s+/g,'.')).slice(0,80);break;}
+  return {sh,view:window.G?.S.view,route:window.G?.UX?.UXP.route,secs:secs.length,lay:L?{home:L.dataset.home||'',cls:L.className}:null,dock:d?{sec:d.dataset.sec,tab:d.dataset.tab,cls:d.className}:null,
+    c:c?{lazy:c.dataset.lazy||'',cls:c.className}:null,hidden:hid,html:document.documentElement.className.slice(0,120),y:Math.round(scrollY)};});
+{const st=await czShown(A),cur=await A.locator('#cz-go-c').getAttribute('aria-current');check('Customise shows one section at a time, the search result’s own',st.sh==='cz-sec-c'&&cur==='true',JSON.stringify({shown:st.sh,current:cur,...(st.sh==='cz-sec-c'?{}:{page:st})}));}
 check('a list down the side names the sections under their groups, with how much of each is held',await A.$$eval('.cz-go',b=>b.length>=6&&b.every(x=>document.getElementById('cz-sec-'+x.dataset.v)))&&JSON.stringify(await A.$$eval('.cz-rail-g',g=>g.map(x=>x.textContent)))===JSON.stringify(['Symbols of state','Places and people','Your pages','Paperwork'])&&/held/.test(await A.locator('#cz-go-b .cz-go-n').textContent())&&!await A.locator('#cz-tab-look').isVisible());
 await A.click('#cz-go-b');check('a click in the list shows that section alone, and the address says so',await shownSecs(A)==='cz-sec-b'&&await A.evaluate(()=>location.hash)==='#customise/banner');
 await A.focus('#cz-go-b');await A.keyboard.press('ArrowDown');check('arrow keys move down the list',await shownSecs(A)==='cz-sec-n'&&await A.evaluate(()=>document.activeElement?.id)==='cz-go-n');await A.click('#cz-go-b');
