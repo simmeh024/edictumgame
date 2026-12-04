@@ -24,8 +24,8 @@ const CODE = sig => [
   line(/^function hash\(str\)\{[^\n]+/m), line(/^const clamp = [^\n]+/m), line(/^function rng\(seed\)\{[^\n]+/m),
   cut('const NPCS_MER = [', '\n];') + '\n];', cut('const NPC_CITY_DEF={', '\n};') + '\n};',
   cut('/* ───────── Round 10, A: rivers and lakes', '\nlet RV=null'),
-  fn('function* rvBuildIt('),
-  'const MAP=REG_MER?embedFrontier(REG,embedLegacy(legacyMap())):genRegionMap(REG);',
+  fn('function* rvBuildIt('), fn('function* rvBuild5It('), fn('function* rvFrontIt('), fn('function* rvSouthIt('),
+  'const MAP=genMap();',
   'const MAP_T0=MAP.T.slice();',
   cut('const RV_SIG=', '\n/* run the job for about').replace("/*RV_SIG*/''", JSON.stringify(sig)),
   'const run=it=>{for(;;){const r=it.next();if(r.done)return r.value;}};',
@@ -36,7 +36,7 @@ function kit(region, { sig = 'test-sig', geo } = {}) {
   const store = { 'statehood.nation.v1': JSON.stringify({ name: 'Tester', reg: region }) }, kept = new Map();
   const db = { transaction: () => { const t = { objectStore: () => ({ put: (v, k) => { kept.set(k, structuredClone(v)); setTimeout(() => t.oncomplete && t.oncomplete(), 0); } }) }; return t; } };
   const win = { indexedDB: {}, __edictum: {} };
-  const code = CODE(sig).replace('const MAP=REG_MER', (geo ? `Object.assign(REG.geo,${JSON.stringify(geo)});` : '') + 'const MAP=REG_MER');
+  const code = CODE(sig).replace('const MAP=genMap()', (geo ? `Object.assign(REG.geo,${JSON.stringify(geo)});` : '') + 'const MAP=genMap()');
   const k = new Function('localStorage', 'window', 'rlfDB', code)(
     { getItem: x => Object.prototype.hasOwnProperty.call(store, x) ? store[x] : null, setItem: (x, v) => { store[x] = String(v); } },
     win, () => Promise.resolve(db));

@@ -31,12 +31,20 @@ const world=loadWorld();
    .mjs bakes the maps from. The Frontier Orchestrator scores a region on the settlement land it has left
    (functions/efo-rules.js, the land factor), and a figure of its own here could drift from the map players walk on;
    this one cannot, because it is generated from the page being built. Generating 27 maps takes about half a minute. */
+/* the lost tribes (the Southern Reaches, 4 Dec 2026): the referee makes first contact only with a tribe the map has
+   (functions/free-cities.js 'meet'), so each region's are drawn here by the game's own tribeDraw, the part between the
+   tribes-core marks, on the map and biomes the page builds: [hex, kind, name, people in millions] */
+const tc0=src.indexOf('/* tribes-core */'),tc1=src.indexOf('/* tribes-core end */');
+if(tc0<0||tc1<tc0)throw new Error('build-civic: the tribes-core marks are missing from game/edictum.html');
+const BIOME_KEY=vm.runInNewContext(src.match(/^const BIOME_KEY=(\[[^\n]+\]);/m)[1]);
+const TRIBES=new Function(src.match(/^function hash\(str\)\{[^\n]+/m)[0]+'\n'+src.slice(tc0,tc1)+'\nreturn {tribeDraw,tribePpOf,hash};')();
 for(const region of world.regions){
-  const kit=mapKit(src,region.id);
+  const kit=mapKit(src,region.id,{},true);
   if(kit.REG.id!==region.id)throw new Error('build-civic: could not set up region '+region.id);
-  const T=kit.generate().T;let land=0;for(const t of T)if(t>=2)land++;
+  const M=kit.generate(),T=M.T;let land=0;for(const t of T)if(t>=2)land++;
   if(!(land>0))throw new Error('build-civic: no land generated for '+region.id);
   region.land=land;
+  region.tribes=TRIBES.tribeDraw(M,kit.BIOME,BIOME_KEY,region.id,TRIBES.hash,kit.FRONT_N).map(t=>[t.c,t.k,t.x,TRIBES.tribePpOf(region.id,t.c,t.k,TRIBES.hash)]);
 }
 for(const region of world.regions)for(const npc of region.npcs)npc.s=Object.fromEntries(statKeys.map((key,i)=>[key,npc.s[i]]));
 const dhaluun=vm.runInNewContext('('+src.match(/const DH_HAALESH=(\{[^\n]+\});/)[1]+')');

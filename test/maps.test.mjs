@@ -10,7 +10,7 @@ const data=bakeMaps(src),ids=mapKit(src,'meridian').ids;
 const page=(id,maps)=>mapKit(src,id,maps===undefined?{}:{__edictum:{maps}});
 
 test('the game builds its map from the baked file first and generates it only without one',()=>{
-  assert.match(src,/\nconst MAP=bakedMap\(\)\|\|\(REG_MER\?embedFrontier\(REG,embedLegacy\(legacyMap\(\)\)\):genRegionMap\(REG\)\);\n/);
+  assert.match(src,/\nconst MAP=bakedMap\(\)\|\|genMap\(\);\n/);
   assert.equal(page('meridian').bakedMap(),null);
 });
 test('every region is baked',()=>{
@@ -43,7 +43,7 @@ test('an entry for another grid, or a damaged one, is generated instead',()=>{
 /* the baked tables ("the baked tables" in the game): biomes and large iron deposits */
 test('the game takes its biomes and iron deposits from the baked tables first',()=>{
   assert.match(src,/\nconst BIOME=bakedTab\('b',MAP\)\|\|\(\(\)=>\{\n/);
-  assert.match(src,/for\(const i of bakedTab\('d',MAP\)\|\|ironDepPick\(MAP\.T,CELL_RES\.oil,cellKey,hash\)\)/);
+  assert.match(src,/for\(const i of bakedTab\('d',MAP\)\|\|ironDepAll\(MAP\.T,CELL_RES\.oil,cellKey,hash,FRONT_N\)\)/);
   assert.equal(page('meridian').bakedTab('b',page('meridian').generate()),null,'no baked file, no table');
 });
 for(const id of ['meridian','terra','coralreach'])test(`the baked tables of ${id} are the game's own`,()=>{
@@ -66,8 +66,9 @@ test('a damaged table is worked out instead, and the map still comes from the ba
 });
 /* the tables roughly double the file (≈ 56 KB to ≈ 98 KB); it is cached for good and downloads beside the much larger
    game script, so it does not lengthen a first visit, and every visit then skips over half a second on a phone */
-/* the frontier (19 Nov 2026) put about a third more map in every region but Terra, and the budget with it */
+/* the frontier (19 Nov 2026) put about a third more map in every region but Terra, and the budget with it; the Southern
+   Reaches (4 Dec 2026) some 20,000 more land hexes a region, about 25 KB more in all (157 KB) */
 test('all the regions together stay a small download',()=>{
   const js=Buffer.from(mapsScript(data)),br=brotliCompressSync(js,{params:{[constants.BROTLI_PARAM_QUALITY]:11}}).length;
-  assert.ok(br<135*1024,`${br} bytes with brotli`);
+  assert.ok(br<175*1024,`${br} bytes with brotli`);
 });

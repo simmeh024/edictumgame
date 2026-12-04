@@ -12,7 +12,7 @@ function game(){
   for(let c=0;c<N;c++)for(const [i,[dx,dy]] of [[-1,0],[1,0],[0,-1],[0,1],[-1,1],[1,-1]].entries()){
     const x=c%W+dx,y=Math.floor(c/W)+dy;if(x>=0&&x<W&&y>=0&&y<H)nbrFlat[c*6+i]=y*W+x;
   }
-  const ctx=vm.createContext({Date,Map,Set,Number,Array,Error,REG:{id:'cloudspine'},MAP_VER:6,TERR_AT:null,DAY:864e5,
+  const ctx=vm.createContext({Date,Map,Set,Number,Array,Error,REG:{id:'cloudspine'},MAP_VER:6,MAP_NUM:5,mapSame:v=>v===5||v===6,TERR_AT:null,DAY:864e5,
     MAP:{N,T:new Uint8Array(N).fill(2),cx,cy,nbrFlat},window:{},
     grow:(list,over)=>new Map(over),collectConquests:()=>({list:[],sig:'base'}),cvIndex:()=>({all:[],k:'base'}),cvKey:(by,op)=>by+op.id,
     connect:async()=>{},S:{},allNations:()=>[{id:'npc-cloudspine-dhaluun',n:{name:'Dhaluun'}},{id:'player',n:{name:'Playerland'}},{id:'npc-other',n:{name:'Other'}}]});

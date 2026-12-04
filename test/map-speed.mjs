@@ -153,6 +153,20 @@ const view = z => page.evaluate(z => { const G = window.__game, n = G.S.nation; 
   check('zoomed in, they are let go', e.fill === 0, e);
   await view(1); await sleep(600);
   check('zoomed out again, made again', (await pic()).fill > 0);
+  /* 4. the map moved as a layer (4 Dec 2026): mid-drag the plate under the canvas moves by a transform and the canvas is
+     cleared to what holds still on it; once the map settles, the full picture covers the plate and it is hidden */
+  await view(4); await sleep(700);
+  const bx = await page.evaluate(() => { const c = document.querySelector('canvas.map-cv[data-map="main"]'); c.scrollIntoView({ block: 'center' }); const r = c.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  await sleep(300); await page.mouse.move(bx.x, bx.y); await page.mouse.down();
+  for (let i = 1; i <= 8; i++) { await page.mouse.move(bx.x - 25 * i, bx.y - 12 * i); await sleep(16); }
+  const layer = () => page.evaluate(() => { const c = document.querySelector('canvas.map-cv[data-map="main"]'), p = c.parentElement.querySelector(':scope>canvas.map-pl'), cs = p && getComputedStyle(p);
+    return { shown: !!p && p.style.display !== 'none', under: !!p && p.nextElementSibling === c, tf: p ? p.style.transform : '', pe: cs ? cs.pointerEvents : '', wc: cs ? cs.willChange : '', z: cs ? cs.zIndex : '',
+      alpha: c.getContext('2d').getImageData(c.width >> 1, c.height >> 1, 1, 1).data[3] }; });
+  const mid = await layer();
+  check('mid-drag the plate under the canvas moves by a transform, and the canvas is clear over it', mid.shown && mid.under && /^translate\(/.test(mid.tf) && mid.pe === 'none' && mid.wc === 'transform' && mid.z === '-1' && mid.alpha === 0, mid);
+  await page.mouse.up(); await sleep(700);
+  const end = await layer();
+  check('settled, the full picture covers it and it is hidden', !end.shown && end.alpha === 255, end);
   await go('nation'); await sleep(600);
   check('the World map left: let go', (await pic()).fill === 0);
 }

@@ -150,17 +150,18 @@ test('the colonial edicts: nine, never drawn at random, the last added; each com
   const pushes=[...code.matchAll(/ISSUES\.push\(/g)].map(m=>m.index);
   /* the last edicts added but four: the World Assembly Council's (council.test.mjs), the General Staff's
      (general-staff.test.mjs), the edicts about places (place-people.test.mjs), the tax revolts (tax-tools.test.mjs)
-     and the party names' rebrand edict (party-names.test.mjs) came after them, then the sanctions (sanctions.test.mjs), the next wonders' (wonder-vote.test.mjs)
-     and the Office's crimson edict (office.test.mjs) */
-  assert.equal(pushes[pushes.length-9],code.indexOf('for(const is of LND_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of LND_ISSUES){is.fo=1;'.length,'added after every older edict');
-  assert.equal(pushes[pushes.length-8],code.indexOf('for(const is of WAC_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of WAC_ISSUES){is.fo=1;'.length,'then the Council’s');
-  assert.equal(pushes[pushes.length-7],code.indexOf('for(const is of GS_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of GS_ISSUES){is.fo=1;'.length,'then the General Staff’s');
-  assert.equal(pushes[pushes.length-6],code.indexOf('for(const is of PP_ISSUES){ISSUES.push(is)')+'for(const is of PP_ISSUES){'.length,'then the edicts about places');
-  assert.equal(pushes[pushes.length-5],code.indexOf('for(const is of TX_CRS){ISSUES.push(is)')+'for(const is of TX_CRS){'.length,'then the tax revolts');
-  assert.equal(pushes[pushes.length-4],code.indexOf('for(const is of PTY_ISSUES){ISSUES.push(is)')+'for(const is of PTY_ISSUES){'.length,'then the party names’ rebrand edict');
-  assert.equal(pushes[pushes.length-3],code.indexOf('for(const is of SX_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of SX_ISSUES){is.fo=1;'.length,'then the sanctions edicts (1 December, sanctions.test.mjs)');
-  assert.equal(pushes[pushes.length-2],code.indexOf('for(const is of GWS_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of GWS_ISSUES){is.fo=1;'.length,'then the next wonders’ edicts (3 December, wonder-vote.test.mjs)');
-  assert.equal(pushes[pushes.length-1],code.indexOf('for(const is of OFC_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of OFC_ISSUES){is.fo=1;'.length,'then only the Office’s crimson edict (4 December, office.test.mjs)');
+     and the party names' rebrand edict (party-names.test.mjs) came after them, then the sanctions (sanctions.test.mjs), the next wonders' (wonder-vote.test.mjs),
+     the Office's crimson edict (office.test.mjs) and the lost tribes' (south-reaches.test.mjs) */
+  assert.equal(pushes[pushes.length-10],code.indexOf('for(const is of LND_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of LND_ISSUES){is.fo=1;'.length,'added after every older edict');
+  assert.equal(pushes[pushes.length-9],code.indexOf('for(const is of WAC_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of WAC_ISSUES){is.fo=1;'.length,'then the Council’s');
+  assert.equal(pushes[pushes.length-8],code.indexOf('for(const is of GS_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of GS_ISSUES){is.fo=1;'.length,'then the General Staff’s');
+  assert.equal(pushes[pushes.length-7],code.indexOf('for(const is of PP_ISSUES){ISSUES.push(is)')+'for(const is of PP_ISSUES){'.length,'then the edicts about places');
+  assert.equal(pushes[pushes.length-6],code.indexOf('for(const is of TX_CRS){ISSUES.push(is)')+'for(const is of TX_CRS){'.length,'then the tax revolts');
+  assert.equal(pushes[pushes.length-5],code.indexOf('for(const is of PTY_ISSUES){ISSUES.push(is)')+'for(const is of PTY_ISSUES){'.length,'then the party names’ rebrand edict');
+  assert.equal(pushes[pushes.length-4],code.indexOf('for(const is of SX_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of SX_ISSUES){is.fo=1;'.length,'then the sanctions edicts (1 December, sanctions.test.mjs)');
+  assert.equal(pushes[pushes.length-3],code.indexOf('for(const is of GWS_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of GWS_ISSUES){is.fo=1;'.length,'then the next wonders’ edicts (3 December, wonder-vote.test.mjs)');
+  assert.equal(pushes[pushes.length-2],code.indexOf('for(const is of OFC_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of OFC_ISSUES){is.fo=1;'.length,'then the Office’s crimson edict (4 December, office.test.mjs)');
+  assert.equal(pushes[pushes.length-1],code.indexOf('for(const is of TB_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of TB_ISSUES){is.fo=1;'.length,'then only the lost tribes’ first-contact edicts (4 December, south-reaches.test.mjs)');
   assert.match(readFileSync(new URL('../scripts/split-content.mjs',import.meta.url),'utf8'),/'LND_ISSUES'/);
   const pinned=readFileSync(new URL('./edict-order.txt',import.meta.url),'utf8').trim().split(/\r?\n/);
   assert.deepEqual(pinned.slice(-23,-14),J(L.map(x=>x.id)),'pinned in edict-order.txt, before the Council’s twelve and the General Staff’s two');

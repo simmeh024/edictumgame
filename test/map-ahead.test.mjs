@@ -14,6 +14,7 @@ const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8
 const shim = readFileSync(new URL('../src/shim.js', import.meta.url), 'utf8');
 const plain = x => JSON.parse(JSON.stringify(x)); // objects made in a vm context have its prototypes
 const MAP_VER = Number(src.match(/\bMAP_VER=(\d+)/)[1]);
+const MAP_NUM = Number(src.match(/\bconst MAP_NUM=(\d+)/)[1]);
 
 // one function of the game, by name (as frontier.test.mjs takes them)
 function fn(name) {
@@ -48,7 +49,7 @@ function norm(REG = { id: 'meridian' }) {
     normalizeR2: d => ({ name: d.name, reg: d.reg, cv: MAP_VER, loc: d.loc && d.loc.m === MAP_VER && on(d.loc.r * 10 + d.loc.c) ? { ...d.loc } : null,
       cities: d.cv === MAP_VER ? (d.cities || []).filter(c => on(c.c)) : [], claims: d.cv === MAP_VER ? (d.claims || []).filter(e => on(e.c)) : [],
       conq: d.cv === MAP_VER ? d.conq || [] : [], infra: (d.infra || []).filter(r => r.path.every(on)), pop: d.pop }) });
-  vm.runInContext(src.slice(i, j).replace(/\bconst (FWD_MAX|MAP_KEEP)/g, 'var $1'), ctx);
+  vm.runInContext(src.slice(i, j).replace(/\bconst (FWD_MAX|MAP_KEEP)/g, 'var $1') + '\nvar MAP_NUM=' + MAP_NUM + ';\n' + fn('mapSouth'), ctx);
   return { normalize: ctx.normalize, calls, window: ctx.window };
 }
 const newer = () => ({ name: 'Lévice', reg: 'meridian', cv: MAP_VER + 1, pop: 31.5, loc: { c: 412, r: 377, m: MAP_VER + 1 },
@@ -56,6 +57,16 @@ const newer = () => ({ name: 'Lévice', reg: 'meridian', cv: MAP_VER + 1, pop: 3
   claims: [{ c: 376 * 620 + 412, t: 5 }, { c: 378 * 620 + 413, t: 6 }], conq: [{ c: 380 * 620 + 410, t: 7 }],
   infra: [{ id: 'r1', a: 377 * 620 + 412, b: 377 * 620 + 415, path: [377 * 620 + 412, 377 * 620 + 413, 377 * 620 + 415] }] });
 
+/* the Southern Reaches (4 Dec 2026): map version 6 only added rows below version 5's, so a version-5 record is a record of
+   this map, hex for hex; normalize moves only its marks, and the older remaps still see it as they always did */
+test('a record of map version 5 is this map hex for hex: only its marks move on', () => {
+  assert.equal(MAP_NUM, MAP_VER - 1, 'version 6 numbers its hexes as version 5 did');
+  const k = norm(), d = { ...newer(), cv: MAP_NUM, loc: { c: 41, r: 37, m: MAP_NUM }, cities: [{ id: 'cap', c: 412, b: [] }], claims: [{ c: 413, t: 5 }], conq: [], infra: [] };
+  const n = k.normalize(d);
+  assert.equal(n.cv, MAP_VER);assert.deepEqual(plain(n.loc), { c: 41, r: 37, m: MAP_VER });
+  assert.deepEqual(plain(n.cities), d.cities, 'every city on the hex it was');assert.deepEqual(plain(n.claims), d.claims);
+  assert.deepEqual(k.calls, ['remapLegacy', 'remapFront'], 'the older remaps still run');
+});
 test('normalize leaves a newer map\'s record of this very region as it was: capital, cities, claims, conquests, roads', () => {
   const k = norm(), d = newer(), n = k.normalize(d);
   assert.deepEqual(plain(n.loc), d.loc, 'the capital stays where the newer map has it');
