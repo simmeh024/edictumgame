@@ -21,8 +21,8 @@ vm.runInContext([
 ].join('\n'), ctx);
 const X = ctx.X, plain = v => JSON.parse(JSON.stringify(v));
 
-test('twelve families, 36 different signs each, for any seed', () => {
-  assert.deepEqual(Object.keys(X.SCR_FAM), ['ang', 'brush', 'wedge', 'loop', 'dot', 'knot', 'ink', 'stamp', 'mod', 'rom', 'chan', 'mos']);
+test('fourteen families, 36 different signs each, for any seed', () => {
+  assert.deepEqual(Object.keys(X.SCR_FAM), ['ang', 'brush', 'wedge', 'loop', 'dot', 'knot', 'ink', 'stamp', 'mod', 'rom', 'chan', 'mos', 'star', 'blk']);
   assert.equal(X.SCR_ABC.length, 36);
   for (const f of Object.keys(X.SCR_FAM)) for (const s of [0, 7, 4242, 99991, 4294967295]) {
     const G = X.scrGlyphs(s, f);
@@ -224,4 +224,40 @@ test('Roman, Chancery and Mosaic: a chisel, a joined hand, tiles', () => {
   const rl = X.scrInner({ s: 7, f: 'rom', w: 2 }, X.scrLay({ s: 7, f: 'rom', w: 2 }, 'AB CD EF'));
   assert.equal((rl.match(/M[0-9.]+ 6\.23L[0-9.]+ 7L[0-9.]+ 7\.78L[0-9.]+ 7Z/g) || []).length, 2, 'a Roman line has a dot between each pair of words');
   assert.match(X.scrPoint(5, { w: 2 }), /^M5 [0-9.]+L[0-9.]+ 7L5 [0-9.]+L[0-9.]+ 7Z$/);
+});
+
+test('Constellations and Blackletter: stars on hairlines, a broad nib broken into diamonds', () => {
+  for (const s of [7, 4242, 99991]) {
+    const star = X.scrGlyphs(s, 'star'), blk = X.scrGlyphs(s, 'blk');
+    for (const g of star) {
+      assert.ok(g.br === 1 && !g.nib, 'Constellations: filled, no pen');
+      assert.equal(g.F.length, 1, 'one four-pointed spark');
+      assert.equal(g.F[0].length, 8);
+      assert.ok(g.F.length + g.D.length >= 3, 'at least three stars');
+      assert.ok(g.S.length >= 2 && g.S.every(t => t.p.length === 2 && t.pf === 4), 'two or more even hairlines');
+      const stars = [g.F[0].reduce((a, q) => [a[0] + q[0] / 8, a[1] + q[1] / 8], [0, 0]), ...g.D.map(d => d[0])];
+      for (const t of g.S) for (const q of t.p) assert.ok(Math.min(...stars.map(c => Math.hypot(c[0] - q[0], c[1] - q[1]))) > .4, 'a line stops short of its star');
+      const ys = stars.map(c => c[1]);
+      assert.ok(Math.max(...ys) - Math.min(...ys) >= 6, 'every constellation has some height');
+      const cut = (a, b, c, d) => { const o = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])); return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0; };
+      for (let i = 0; i < g.S.length; i++) for (let j = i + 1; j < g.S.length; j++) assert.ok(!cut(...g.S[i].p, ...g.S[j].p), 'no two lines cross');
+    }
+    const p = X.scrPaths(star[0], 0, { w: 2 });
+    assert.equal(p.st, '', 'everything is filled');
+    assert.equal((p.fl.match(/Z/g) || []).length, star[0].S.length + star[0].F.length + star[0].D.length);
+    for (const g of blk) {
+      assert.ok(g.br === 1 && g.nib === .7 && g.S.length >= 2, 'Blackletter: a broad nib, a stem and a mark at least');
+      assert.ok(g.w <= 12, `narrow (${g.w})`);
+    }
+    const ys = blk.flatMap(g => g.S.flatMap(t => t.p.map(q => q[1])));
+    assert.ok(Math.min(...ys) < 1 && Math.max(...ys) > 13.5, 'some signs rise above the line, some fall below it');
+    const one = blk.filter(g => g.S.filter(t => t.p.length >= 3 && Math.abs(t.p[t.p.length - 1][1] - t.p[0][1]) > 8).length === 1 && g.S.length === 1);
+    assert.equal(one.length, 0, 'no sign is a bare stem');
+  }
+  // the same length of stroke: straight down it is broad, up to the right (along the nib) a hairline
+  const area = d => { const f = X.scrPaths({ S: [{ p: d }], br: 1, nib: .7, nk: .72 }, 0, { w: 2 }).fl.match(/-?[0-9.]+/g).map(Number), P = []; for (let i = 0; i < f.length; i += 2) P.push([f[i], f[i + 1]]); let a = 0; for (let i = 0; i < P.length; i++) { const q = P[i], r = P[(i + 1) % P.length]; a += q[0] * r[1] - r[0] * q[1]; } return Math.abs(a) / 2; };
+  assert.ok(area([[0, 0], [0, 10]]) > 3 * area([[0, 0], [7.65, -6.44]]), 'a downstroke is broad, a stroke along the nib a hairline');
+  assert.deepEqual(plain(X.scrClean({ f: 'star', mx: 'blk', lf: { A: 'star', B: 'blk' } })), { f: 'star', mx: 'blk', lf: { A: 'star', B: 'blk' } });
+  assert.ok(!X.SCR_FAM0.includes('star') && !X.SCR_FAM0.includes('blk'), 'a nation that never chose keeps its script');
+  assert.notEqual(X.scrSVG({ s: 7, f: 'star', w: 2 }, 'Lavyria'), X.scrSVG({ s: 7, f: 'blk', w: 2 }, 'Lavyria'));
 });
