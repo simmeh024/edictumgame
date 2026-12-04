@@ -3,13 +3,15 @@ import { Timestamp } from 'firebase-admin/firestore';
 import { eligibility, refuse, nationJSON } from './eligibility.js';
 /* Settings › Privacy › Who can reach me: a nation that takes none of a kind (rch[k] 'n') is kept to here too */
 const closed = (N, k) => !!(N && N.rch && typeof N.rch === 'object' && N.rch[k] === 'n');
-import { SC_DAY, SC_MAX, SC_MSG, SC_AGE, SC_OLD, SC_KEEP, SC_ID, SC_DOC, SC_SPONSOR, SC_SPONSOR_MS, SC_PAY, scDay, scContents, scTotal } from './supply-rules.js';
+import { SC_DAY, SC_MAX, SC_MSG, SC_AGE, SC_OLD, SC_KEEP, SC_ID, SC_DOC, SC_SPONSOR, SC_SPONSOR_MS, SC_PAY, SC_AL_MAX, scDay, scContents, scTotal } from './supply-rules.js';
 
 /* Supply Caches between players, written only here (civic ops sc*; functions/supply-rules.js holds the rules).
-     supply/{uid}_{id}  {f, fn, to, tn, reg, r, q, m, t, d, x, exp, o}: from f (its nation's name fn) to (tn), in region
+     supply/{uid}_{id}  {f, fn, to, tn, reg, r, q, m, t, d, x, exp, o, al?}: from f (its nation's name fn) to (tn), in region
                         reg; r the contents {resource: amount} and q their total; m the sender's message ('' if none);
                         t when it was filed and d that UTC day; x when it goes (t + SC_KEEP) for the game's queries, and
-                        exp the same for Firestore's TTL; o when it was opened (0 until then)
+                        exp the same for Firestore's TTL; o when it was opened (0 until then). An alliance's grant
+                        (functions/alliances.js, alGrant) is supply/{aid}_{id} from the alliance (f its id, fn its name)
+                        with al {aid, by, k}: the member who gave it and its kind; it holds up to SC_AL_MAX
    The sender's save takes the materials from its stock and lists the cache in its record (scx: [{id, to, r, t, k?}],
    the shared half, as alliance pledges are: functions/alliances.js, alDonate). scSend files the cache the saved record
    holds, so nothing is filed that was not taken, and only once (the document's id is the cache's). The message comes
@@ -75,7 +77,9 @@ async function scOpen(db, who, d) {
        and not among the caches its saved record was paid for (the record's age is its document's, never its own founded) */
     const pay = !o || (now - o <= SC_PAY && o >= e.generation && !paidOf(await tx.get(db.doc('nationx/' + who.uid))).includes(id));
     if (!o) tx.update(ref, { o: now });
-    return { ok: true, first: !o, pay, o: o || now, r: scContents(s.get('r')) || {}, f: s.get('f') || '', fn: s.get('fn') || '', m: s.get('m') || '', t: Number(s.get('t')) || 0 };
+    /* an alliance's grant (al: {aid, by, k}) holds up to SC_AL_MAX */
+    const al = s.get('al') && typeof s.get('al') === 'object' ? s.get('al') : null;
+    return { ok: true, first: !o, pay, o: o || now, r: scContents(s.get('r'), al ? SC_AL_MAX : undefined) || {}, f: s.get('f') || '', fn: s.get('fn') || '', m: s.get('m') || '', t: Number(s.get('t')) || 0, ...(al ? { al: { aid: String(al.aid || ''), k: String(al.k || 'g') } } : {}) };
   });
 }
 

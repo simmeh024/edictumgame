@@ -7,7 +7,7 @@ The founder leaving dissolved the alliance, and nothing else could be shared. Th
 
 | Path | What it holds |
 | --- | --- |
-| `alliances/{aid}` | `reg, name, mo` (motto), `em` (banner: a flag object), `col` (map colour), `ty` (type), `acc` (who may join), `t`, `fd` (founder), `ld` (leader), `tyAt`, `mem {uid: {t, r?, g}}` (`r: 'o'` = officer, `g` = the nation's generation when it joined), `npc {id: t}`, `iv {uid: t}`, `rq {uid: {t, x}}`, `xp`, `tt` (last tally), `tr` (treasury), `dn {uid: {res…, lt, xd, xq}}`, `pj {project: level}`, `log` (last 40 events), `cl {uid: until}` (members in a clash), `tv` (a vote on a new type `{ty, t, end, by, y, n}`), `sd` (a research accord's study `{k, t, end, by}`), `ct` (a trade bloc's common tariff), `ac` (its second colour; without it the game takes one from the banner) and `ar` (its coat of arms `{s, d, t: [field, second], c, ct}`: shield, division, two tinctures, a charge or none and its tincture; without it the game draws arms from the banner). Read by everyone. |
+| `alliances/{aid}` | `reg, name, mo` (motto), `em` (banner: a flag object), `col` (map colour), `ty` (type), `acc` (who may join), `t`, `fd` (founder), `ld` (leader), `tyAt`, `mem {uid: {t, r?, g}}` (`r` an office, `s p g w x`, or `'o'` an officer from before, `g` = the nation's generation when it joined), `npc {id: t}`, `iv {uid: t}`, `rq {uid: {t, x}}`, `xp`, `tt` (last tally), `tr` (treasury), `dn {uid: {res…, lt, xd, xq}}`, `pj {project: level}`, `log` (last 40 events), `cl {uid: until}` (members in a clash), `tv` (a vote on a new type `{ty, t, end, by, y, n}`), `sd` (a research accord's study `{k, t, end, by}`), `ct` (a trade bloc's common tariff), `ac` (its second colour; without it the game takes one from the banner) and `ar` (its coat of arms `{s, d, t: [field, second], c, ct}`: shield, division, two tinctures, a charge or none and its tincture; without it the game draws arms from the banner). Read by everyone. |
 | `alliances/{aid}/chat/{id}` | The members' channel `{a, nm, x, t}`. Only members read it (rules check `mem`). Not called `posts`: every `posts` collection is readable by anyone, so players can find their own posts when deleting their account. |
 | `allyOf/{id}` | `{v: 2, reg, t, s {ty: aid}, w {ty: [aid]}, a, npc?}`: the alliances a nation (or computer nation) belongs to, one of each type (`s`), those waiting for a seat it already holds (`w`, a clash), and the one whose code it wears in chat and on the board (`a`). The battle referee reads the defence pact's seat (`s.def`, else the first waiting) to decide whose armies help an attack, and every seat for a pact between alliances. An entry from before (no `v`) names one alliance in `a`, whose type is read from the alliance; the daily tally rewrites it in the new shape. |
 | `alPace/{uid}` | Channel pacing (one message every 8 s, 40 an hour). Server only. |
@@ -20,12 +20,13 @@ for), `alp` (treasury pledges, which the server credits), `cta` (calls to arms a
 ## Ops
 
 `alFound, alEdit, alInvite, alUninvite, alRequest, alCancel, alAnswer, alLeave, alRemove, alRole, alDonate, alBuild,
-alPost, alPostDel, alTally, alMigrate, alVote, alWear, alStudy` (and the relations: `alPact, alPactAnswer, alPactEnd, alRival`). Founding needs a Registered Nation of 7.5 million (the saved `pop`, `AL_FOUND_POP`; the game's `FEATURE_AT.alli`). Joining,
+alPost, alPostDel, alTally, alMigrate, alVote, alWear, alStudy`, the roles' `alGrant, alAsk, alAskNo, alPin, alPlan,
+alPlanJoin, alMotw, alRevels, alBack, alMerge, alMergeAnswer, alMergeVote` (and the relations: `alPact, alPactAnswer, alPactEnd, alRival`). Founding needs a Registered Nation of 7.5 million (the saved `pop`, `AL_FOUND_POP`; the game's `FEATURE_AT.alli`). Joining,
 asking, leaving and giving work for guests too.
 
-- **Roles.** The leader edits the charter and gives out roles (at most 5 officers). Officers invite, admit and remove
-  plain members. If the leader leaves, or the daily tally finds them away for 7 days, the longest-serving officer (or
-  else member) who still plays takes over.
+- **Roles.** The leader edits the charter and gives each member an office of its type, each with its duties and seats
+  (Alliance roles, below; until 4 December 2026, up to 5 officers). If the leader leaves, or the daily tally finds them
+  away for 7 days, the Second, else the longest-serving office holder (or else member) who still plays takes over.
 - **Treasury.** A member pledges resources in their own record (`alp`), which takes them from their stock in the same
   save. `alDonate` credits the pledges the saved record holds that are newer than the last one credited, so nothing is
   counted twice and nothing is given that was not taken.
@@ -136,6 +137,86 @@ the records already hold; the server only keeps the charter's two new fields (`a
 Tests: `test/alliance-looks.test.mjs` (in `test:fx`), the charter's fields in `test/civic.test.mjs`, and
 `test/alliance-looks-e2e.mjs` (`npm run test:alliance-looks`).
 
+## Alliance roles (4 December 2026)
+
+The officer (`r: 'o'`) gave way to **offices that fit the type**. `alRole {aid, id, r}` takes `'m'` (no office),
+`'ld'` (hand over the leadership; the old leader becomes the Second when that office is free) or an office, and refuses
+`'o'` (`al_office`). Officers from before keep their duties until the leader gives them an office.
+
+| Office | `r` | Defence pact | Trade bloc | Cultural union | Research accord | Seats (levels 1-3 / 4-6 / 7+) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Leader | `ld` | Marshal | Steward | Patron | Chancellor | 1 |
+| The Second | `s` | Lieutenant Marshal | Deputy Steward | Vice-Patron | Vice-Chancellor | 1 / 1 / 1 |
+| The purse | `p` | Quartermaster | Treasurer | Almoner | Bursar | 1 / 1 / 2 |
+| The gate | `g` | Recruiting Sergeant | Registrar | Envoy | Provost | 1 / 2 / 3 |
+| The works | `w` | Master of Fortifications | Master Builder | Architect | Clerk of Works | 1 / 2 / 2 |
+| The type office | `x` | Herald of War | Customs Master | Master of Revels | Dean of Studies | 1 / 1 / 2 |
+
+- **Duties** (`AL_DUTY`, the leader holds all of them): gate (invitations, requests, removing plain members), works
+  (projects and research projects), study (joint studies), purse (grants, requests), mod (deleting channel lines), pin
+  (pinned orders), and each type office's own: plan (a defence pact's war planner), tariff (a trade bloc's common
+  tariff), revels (a cultural union's festival host), study (a research accord). `dutyRoles` (server) and
+  `alDutyRoles` (game) agree; refusals name who may (`Only the Steward, Deputy Steward or the Treasurer can do that.`).
+- **The Second** is the heir: first in line when the leader leaves or is replaced, and acts as leader (charter, purse
+  rules, member of the week) once the leader has not played for 3 days (`AL_SECOND_ACTS`, read from the leader's
+  nation), never proposing a new type.
+- **Titles.** The leader's title rises with the alliance: Grand at level 5, High at level 10 (`alTitle`). The leader may
+  rename the offices in the charter (`alEdit {ot: {p: 'Keeper of Coin'}}`, 3-30 letters; `''` gives back the type's).
+- **Ranks** (`alRank`, from the join time `mem.t`): Recruit under 3 days, Member, Veteran from 30, Elder from 90.
+  Recruits receive and ask for no supplies, and vote only while the alliance itself is younger than 3 days. The founder
+  shows no Recruit mark.
+- **The reserve** (`rs {uid: since}`): the daily tally puts members away 7 days (`AL_RESERVE`) in the reserve, where they
+  take no place and no vote; `alBack` (the member's game, on its next play) brings them back.
+
+### The purse: grants from the treasury
+
+`alGrant {aid, to, r, k?, w?, m?}` (leader, Second or purse) sends up to **600** materials (`AL_GRANT.max`) from the
+treasury as a sealed **Alliance Supply Cache**: `supply/{aid}_{id}` with `f: aid, al: {aid, by, k}`, opened like any
+cache (`scOpen`), which reads up to `SC_AL_MAX` (1,200). Never to oneself; to a member of 3 days who played this week;
+one a day per member; within the day's budget (`pb`, 5-50% of the treasury, default 15%: `gd {d, cap, used}`) and above
+the floor (`tf {res: n}`), unless the leader gives; nothing while the leader has frozen the purse (`pz`). Kinds
+(`AL_GRANT_KINDS`): `g` supplies; `w` a defence pact's War Chest (to a member at war with `w`, twice as much and twice a
+day); `l` a trade bloc's loan (owed back with 5% more within 14 days from the member's next pledges, `ln {uid: {o, q, due}}`;
+nothing more while one is overdue); `h` a cultural union's Host's Purse (to the festival's host during its week, twice
+as much, once a festival: `hp`); `s` a research accord's scholarship (costs the treasury 80%, one a week). The open
+ledger keeps the last 80 grants (`gl`), each member's totals (`gr`), and the game shows given and received for every
+member; the leader sees a weekly watch line for members given a lot.
+
+- **Requests.** `alAsk {aid, r, why}` (one at a time, up to 1,200, a reason from `AL_ASK_WHY`), `alAsk {aid, cancel}`;
+  `alAskNo {aid, id}` declines (kept 3 days so the member sees it). Requests wait in the purse holders' strip, and a
+  grant to the member clears its request.
+- **Leaving with supplies.** A member leaving within 7 days of a grant, or owing a loan, is marked in the ledger (`lf`),
+  logged (`leftsup`), barred from joining again for 30 days (`bar {uid: until}`, `al_barred`) and listed in the public
+  `alMarks/{uid}` (`{l: [{aid, an, t, q}]}`, the last 5), which the gate sees on its requests to join. It is not a
+  reputation label.
+- **The tithe.** A member may pledge 1-10% of each day's surplus (`alt {a, p, d}` in its record): once a UTC day its
+  game pledges that share (`_alt` commit hook) as ordinary pledges marked `ti: 1`, which count as given and pay a loan
+  first, but never as gifts for the reputation.
+
+### Pins, the planner, the week, the festival, the board, mergers
+
+- **Pinned orders.** `alPin {aid, pid, on}` (leader, Second or type office): up to 3 channel lines (`pin`) shown at the
+  top of the channel.
+- **The war planner** (defence pacts): `alPlan {aid, tg, at, h, nt?}` (leader, Second or Herald of War) names a nation in
+  the region outside the pact and a march of 1-24 hours starting within a week, in `alliances/{aid}/priv/plan`, which
+  only members read; `alPlanJoin {aid, on}` says who marches; `alPlan {aid, clear}` calls it off.
+- **Member of the week.** `alMotw {aid, id}` (leader, or the Second for one away; never oneself): the first naming of a
+  UTC week (Monday to Sunday) earns 15 renown; `mw {w, id, t}` and the count of weeks named, `mwh`.
+- **The festival host.** `alRevels {aid, id}` (a cultural union's Master of Revels, leader or Second) chooses next
+  month's host (`fh {m: 'YYYY-MM', id}`), instead of the member whose turn it is.
+- **Looking for an alliance.** A nation without a seat of a type may list itself on that type's alliances' Invite tab
+  (`als {ty: [..], t}` in its record, dropped once it holds the seat).
+- **Mergers.** `alMerge {aid, to, keep?: 'them'}` (a leader offers; two alliances of one type and region; the merged one
+  must hold both memberships), `alMergeAnswer {aid, yes}` (the other leader), then both alliances vote for 2 days with
+  `alMergeVote {aid, yes}` (a call without `yes` counts a closed vote). Once both pass, the one that stays takes in the
+  other's members (its leader as the Second when that office is free), treasury, ledgers and loans, the better of each
+  project, the larger renown and a quarter of the smaller (`AL_MERGE_SHARE`); the other is deleted with its channel
+  and plan. An offer stands a week; `alMerge {aid, cancel}` withdraws it or calls the merger off.
+
+`test/civic.test.mjs` (three alliance roles cases), `test/alliances.test.mjs` (rules, titles and duties shared with the
+game), `test/supply.test.mjs` (`SC_AL_MAX`), `test/reputation.test.mjs` (the tithe), `test/rules.test.mjs` (the plan
+and the marks) and `test/alliance-roles-e2e.mjs` (`npm run test:alliance-roles`).
+
 ## Alliances from before
 
 `politics()` in the game still reads the old records. When the founder or any member of an old alliance plays, the game
@@ -160,7 +241,7 @@ their players come back.
 `test/alliances.test.mjs` (in `test:fx`), the alliance cases in `test/civic.test.mjs` (alliance types: seats, votes,
 clashes, wearing, studies, project types), `test/rules.test.mjs` and `test/referee.test.mjs` (only a defence pact
 helps in battle), `test/diplomacy-e2e.mjs` (`npm run test:diplomacy`) and `test/alliance-types-e2e.mjs`
-(`npm run test:alliance-types`).
+(`npm run test:alliance-types`), and `test/alliance-roles-e2e.mjs` (`npm run test:alliance-roles`).
 
 ## Research (the National Research Programme)
 

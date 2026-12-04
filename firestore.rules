@@ -561,8 +561,15 @@ service cloud.firestore {
       match /chat/{pid} {
         allow read: if isAdmin() || signedIn() && request.auth.uid in get(/databases/$(database)/documents/alliances/$(aid)).data.mem;
       }
+      // a defence pact's war planner (functions/alliances.js alPlan): written only by the server, read by its members
+      match /priv/{doc} {
+        allow read: if isAdmin() || signedIn() && request.auth.uid in get(/databases/$(database)/documents/alliances/$(aid)).data.mem;
+      }
     }
     match /allyOf/{id} { allow read: if true; }
+    // the alliances a nation left soon after it was given supplies (functions/alliances.js alLeave): written only by the
+    // server, read by everyone (an alliance's gate sees them on a request to join)
+    match /alMarks/{uid} { allow read: if true; }
     // treaties between two nations (functions/treaties.js): written only by the server, read by everyone, as the
     // game shows each nation's treaties and the referee keeps to their non-aggression pacts
     match /treaties/{tid} { allow read: if true; }

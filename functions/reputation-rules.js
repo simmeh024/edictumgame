@@ -31,7 +31,8 @@ export function repFacts(rec, treaties, id, now) {
   const peace = log.filter(l => l.k === 'peace' && inWin(l.t, REP_WIN)).length;
   const gifts = list(rec.gft).filter(g => g && inWin(g.t, REP_GIFT_WIN)).length + list(rec.gfr).filter(g => g && inWin(g.t, REP_GIFT_WIN)).length;
   const given = list(rec.gft).filter(g => g && inWin(g.t, REP_WIN)).length + list(rec.gfr).filter(g => g && inWin(g.t, REP_WIN)).length;
-  const pledges = list(rec.alp).filter(p => p && inWin(p.t, REP_WIN)).length;
+  /* a tithe (ti: set aside each day on its own, alliance roles 4 Dec 2026) is no gift of the player's choosing */
+  const pledges = list(rec.alp).filter(p => p && !p.ti && inWin(p.t, REP_WIN)).length;
   const calls = list(rec.cta).filter(c => c && inWin(c.t, REP_WIN)).length;
   const ems = rec.ems && typeof rec.ems === 'object' && !Array.isArray(rec.ems) ? rec.ems : {};
   const missions = Object.values(ems).filter(m => m && typeof m === 'object' && num(m.l) >= 1).length;

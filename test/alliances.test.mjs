@@ -121,3 +121,60 @@ test('alliances from before still count until they move to the server', () => {
   assert.match(html, /const moved=id=>al\.has\(id\)&&al\.get\(id\)\.srv;/);
   assert.match(html, /if\(!A\|\|A\.npc\|\|A\.srv\)continue;/);
 });
+
+test('alliance roles: the game and the server share the offices, their seats, each duty, the ranks, grants, the reserve, pins, the planner and mergers', () => {
+  assert.deepEqual(G.offices, R.AL_OFFICES);
+  assert.deepEqual(G.officeSeats, R.AL_OFFICE_SEATS);
+  assert.deepEqual(G.duty, R.AL_DUTY);
+  assert.deepEqual(G.tyDuty, R.AL_TY_DUTY);
+  assert.equal(G.secondActs, R.AL_SECOND_ACTS); assert.equal(G.officeName, R.AL_OFFICE_NAME);
+  assert.deepEqual(G.ranks, R.AL_RANKS);
+  assert.deepEqual(G.grant, R.AL_GRANT);
+  assert.equal(R.AL_GRANT.max, 600, 'the owner’s grant: up to 600 materials');
+  assert.deepEqual(G.grantKinds, R.AL_GRANT_KINDS); assert.deepEqual(G.askWhy, R.AL_ASK_WHY);
+  assert.equal(G.reserve, R.AL_RESERVE); assert.equal(G.pins, R.AL_PINS); assert.deepEqual(G.plan, R.AL_PLAN);
+  assert.equal(G.motwXp, R.AL_MOTW_XP); assert.equal(G.mergeShare, R.AL_MERGE_SHARE);
+  /* every type gives its office a duty, and every office has a seat at every level */
+  assert.deepEqual(Object.keys(R.AL_TY_DUTY).sort(), [...R.AL_TYPES].sort());
+  for (const k of R.AL_OFFICES) for (const l of [1, 4, 7, 10]) assert.ok(R.alOfficeSeats(k, R.AL_LEVELS[l - 1]) >= 1, k + ' at level ' + l);
+  assert.deepEqual(['s', 'p', 'g', 'w', 'x'].map(k => R.alOfficeSeats(k, R.AL_LEVELS[6])), [1, 2, 3, 2, 2], 'seats at level 7');
+  /* ranks: a recruit for 3 days, a veteran after 30, an elder after 90 */
+  const D = 86400000, now = Date.UTC(2026, 11, 4);
+  assert.deepEqual([0, 2.9, 3, 29, 30, 89, 90, 400].map(d => R.alRank(now - d * D, now)), ['r', 'r', 'm', 'm', 'v', 'v', 'e', 'e']);
+});
+
+test('alliance roles: the game and the server name each type’s offices alike, and agree who holds each duty', () => {
+  const srv = fs.readFileSync(new URL('../functions/alliances.js', import.meta.url), 'utf8');
+  const objAt = (s, name) => { const at = s.indexOf(name); assert.ok(at >= 0, name); let i = s.indexOf('{', at), d = 0, j = i; for (; j < s.length; j++) { if (s[j] === '{') d++; else if (s[j] === '}' && --d === 0) break; } return JSON.parse(JSON.stringify(vm.runInNewContext('(' + s.slice(i, j + 1) + ')'))); };
+  const T = objAt(srv, 'const TITLES = {'), GT = objAt(html, 'const AL_TITLES={');
+  assert.deepEqual(GT, T);
+  for (const ty of R.AL_TYPES) assert.deepEqual(Object.keys(T[ty]).sort(), ['g', 'ld', 'o', 'p', 's', 'w', 'x'], ty);
+  assert.equal(T.def.p, 'Quartermaster'); assert.equal(T.trade.x, 'Customs Master'); assert.equal(T.culture.x, 'Master of Revels'); assert.equal(T.research.s, 'Vice-Chancellor');
+  /* the game's alDutyRoles is the server's dutyRoles: the type office holds its type's duty (and pins) only */
+  const dutyRoles = (ty, duty) => (R.AL_DUTY[duty] || []).filter(k => k !== 'x' || duty === 'pin' || R.AL_TY_DUTY[ty] === duty);
+  assert.match(srv, /return \(AL_DUTY\[duty\] \|\| \[\]\)\.filter\(k => k !== 'x' \|\| duty === 'pin' \|\| AL_TY_DUTY\[ty\] === duty\);/);
+  assert.match(html, /return \(AL_RULES\.duty\[duty\]\|\|\[\]\)\.filter\(k=>k!=='x'\|\|duty==='pin'\|\|AL_RULES\.tyDuty\[ty\]===duty\);/);
+  assert.deepEqual(dutyRoles('def', 'plan'), ['s', 'x']); assert.deepEqual(dutyRoles('trade', 'plan'), ['s']);
+  assert.deepEqual(dutyRoles('research', 'study'), ['s', 'x', 'o']); assert.deepEqual(dutyRoles('def', 'study'), ['s', 'o']);
+  assert.deepEqual(dutyRoles('culture', 'purse'), ['s', 'p']); assert.deepEqual(dutyRoles('trade', 'pin'), ['s', 'x']);
+  /* the leader's title rises with the alliance */
+  assert.match(html, /return l>=10\?'High '\+T:l>=5\?'Grand '\+T:T;/);
+  /* no officer is made any more: the leader gives an office, and the game no longer asks for 'o' */
+  assert.match(srv, /if \(d\.r === 'o'\) refuse\('al_office'/);
+  assert.doesNotMatch(html, /data-r="o"/);
+  assert.match(html, /data-al-office="\$\{eid\}"/);
+  /* every role check the game made on officers now names a duty */
+  assert.equal((html.match(/alCan\(/g) || []).length, 1, 'only its definition is left');
+});
+
+test('alliance roles: a grant is a sealed Alliance Supply Cache, and the game reads one of up to 1,200 materials', () => {
+  const srv = fs.readFileSync(new URL('../functions/alliances.js', import.meta.url), 'utf8');
+  assert.match(srv, /tx\.create\(db\.doc\('supply\/' \+ aid \+ '_' \+ id\), \{ f: aid,/);
+  assert.match(html, /const SC_AL_MAX=1200;/);
+  assert.match(html, /r:scContents\(d\.r,al\?SC_AL_MAX:0\)\|\|\{\}/);
+  assert.match(html, /const r=scContents\(p\.r,p\.al\?SC_AL_MAX:0\)\|\|\{\}/);
+  /* a tithe's pledges are marked, kept by the record's norm, and not counted as gifts */
+  assert.match(html, /add\.push\(\{t:now,k,q,a:T\.a,ti:1\}\)/);
+  assert.match(html, /\.map\(e=>\(\{t:e\.t,k:e\.k,q:e\.q,a:e\.a,\.\.\.\(e\.ti\?\{ti:1\}:\{\}\)\}\)\)/);
+  assert.match(html, /const pledges=arr\(rec\.alp\)\.filter\(p=>p&&!p\.ti&&inWin\(p\.t,REP_WIN\)\)\.length;/);
+});

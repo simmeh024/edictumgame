@@ -45,6 +45,8 @@ test('each label, as the first that fits',()=>{
   const gifts=n=>Array.from({length:n},(_,i)=>({id:'g'+i,to:'x',k:'card',m:0,t:ago(1+i)}));
   assert.equal(both({...old,gft:gifts(6)},[]),'generous');
   assert.equal(both({...old,gft:gifts(4),gfr:[{id:'r',f:'x',k:'card',m:0,t:ago(2)}],alp:[{t:ago(20),k:'food',q:5,a:'al'}]},[]),'generous','thanks and treasury gifts count too');
+  assert.equal(both({...old,gft:gifts(5),alp:[{t:ago(2),k:'food',q:5,a:'al'}]},[]),'generous','a pledge to the treasury counts');
+  assert.notEqual(both({...old,gft:gifts(5),alp:[{t:ago(2),k:'food',q:5,a:'al',ti:1}]},[]),'generous','a tithe set aside each day does not (alliance roles, 4 December 2026)');
   assert.equal(both({...old,gft:gifts(20).map(g=>({...g,t:g.t-14*DAY}))},[]),'steady','gifts older than two weeks are not Generous, but not Isolationist either');
   assert.equal(both({...old,ems:{a:{l:1},b:{l:3},c:{l:0}}},[]),'connected','two open missions; one still being set up does not count');
   assert.equal(both({...old,gft:[{t:ago(40)}]},[]),'iso','a gift more than a month old is forgotten');
