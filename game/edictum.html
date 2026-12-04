@@ -36536,11 +36536,12 @@ function regCap(id){const R=REG_BY_ID[id];return window.EDICTUM_REGION_CAP||!(R&
 function regLabel(id){return regMode(id)==='enabled'?'Enabled':regMode(id)==='coming_soon'?'Coming soon':'Maintenance';}
 function regionMessage(id){return regMode(id)==='coming_soon'?COMING_SOON:MAINTENANCE;}
 function regBlocked(){return !S.isOwner&&!!regDisabled(S.nation&&S.nation.reg||REG.id);}
-async function regionControls(){
+/* pre: the regions' status already asked for (connect, at start-up) */
+async function regionControls(pre){
   if(!S.db)return;
   const apply=qs=>{RCTRL.states=Object.fromEntries(qs.docs.map(d=>[d.id,d.data()]));RCTRL.ready=true;RCTRL.err='';render();publishSync();if(!regBlocked())resumeNation();};
   RCTRL.apply=apply;
-  try{const q=S.db.collection('regionStatus');apply(await q.get());rctrlListen();}
+  try{const q=S.db.collection('regionStatus');apply(await(pre&&typeof pre.then==='function'?pre:q.get()));rctrlListen();}
   catch(e){RCTRL.err='Region availability could not be checked. Please reconnect.';render();}
 }
 function maintenanceView(){return `<div class="found maintenance"><header class="found-head"><span class="wordmark">Edictum</span></header><p class="eyebrow">${esc(REG.name)}</p><h1 class="display">${regMode(REG.id)==='coming_soon'?'Coming soon':'Region maintenance'}</h1><p class="lede" role="status">${regionMessage(REG.id)}</p><p>Your nation and its saved progress are kept. This page will reopen when the region is enabled.</p><div class="row"><button class="btn" data-act="region-recheck">Check again</button><button class="btn ghost" data-act="sup-new">Contact support</button></div><div class="side-foot maintenance-account"></div>${RCTRL.err?`<p class="err">${esc(RCTRL.err)}</p>`:''}</div>`;}
@@ -62708,12 +62709,20 @@ async function connect(){
   S.db=db;S.uid=uid;
   /* this browser's copy is a newer map's (loadLocal): the page is on its way to the new build, and reads nothing more */
   if(mapStale)return;
+  /* The account's own records are asked for here, all at once, beside the checks below rather than after them. On a
+     reload the saved nation came about 2 s after this browser's copy was on screen (from Mexico, 28 Nov and 4 Dec 2026):
+     the token, the regions' status, the ban and the moderator's word were four trips to Europe in a row before its read
+     even began, so the copy here, older when another device saved since, showed that long. The answers are still weighed
+     in the same order as before. Observing reads none of the account's own records; the player view reads the regions
+     after its player (pvLoad) */
+  const early=(ask=>({rs:PV?null:ask(()=>db.collection('regionStatus').get()),ban:PV?null:ask(()=>db.doc('bans/'+uid).get()),
+    mod:OBS||PV?null:ask(()=>db.doc('mod/'+uid).get()),me:OBS||PV?null:ask(()=>db.doc('nations/'+uid).get())}))(f=>{const q=Promise.resolve().then(f);q.catch(()=>{});return q;});
   S.isOwner=await user.isOwner();
   S.isMod=!S.isOwner&&typeof user.isMod==='function'&&await user.isMod();
   S.isAmb=!S.isOwner&&!S.isMod&&typeof user.isAmb==='function'&&await user.isAmb();
   if(PV&&!S.isOwner)return quit();
   if(PV){S.uid=PV.uid;try{if(!(await pvLoad(db)))return;}catch(e){S.pvErr=e&&e.message||'unknown';render();return;}}
-  await regionControls();
+  await regionControls(early.rs);
   try{S.google=typeof user.google==='function'?!!(await user.google()):false;}catch(e){S.google=false;}
   const can=await user.can('data.write');
   S.mode=OBS||PV||can===false?'readonly':'world';
@@ -62721,11 +62730,11 @@ async function connect(){
   if(OBS){obsConnected();render();}
   /* a moderator's word comes first: a banned account saves nothing, and a removed nation's copy in this
      browser goes rather than being uploaded again */
-  if(!PV)try{const b=await db.doc('bans/'+uid).get();if(b.exists){S.banned=b.data()||{};S.mode='readonly';banNotice();}}catch(e){}
+  if(!PV)try{const b=await(early.ban||db.doc('bans/'+uid).get());if(b.exists){S.banned=b.data()||{};S.mode='readonly';banNotice();}}catch(e){}
   /* observing, the account's own nation is left alone: it is neither fetched, merged nor followed to its region */
-  if(!OBS&&!PV)try{const m=await db.doc('mod/'+uid).get(),v=m.exists?m.data():null;if(v&&v.removed&&S.nation&&(S.nation.founded||0)<v.removed)modRemoved(v);}catch(e){}
+  if(!OBS&&!PV)try{const m=await(early.mod||db.doc('mod/'+uid).get()),v=m.exists?m.data():null;if(v&&v.removed&&S.nation&&(S.nation.founded||0)<v.removed)modRemoved(v);}catch(e){}
   if(!OBS&&!PV)try{
-    const snap=await db.doc('nations/'+uid).get();
+    const snap=await(early.me||db.doc('nations/'+uid).get());
     saveChecked=true;saveFailed=false;
     const rawMe=snap.exists?snap.data():null;
     /* an account with a nation on the server is a player, whatever this browser kept: its feeds start (a returning
