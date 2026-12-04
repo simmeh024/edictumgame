@@ -33,6 +33,8 @@ vm.runInContext([
   cut('/* ── The Office (4 Dec 2026)', '\n/* ── the picture:').replace(/^const /gm, 'var '),
   cut('const OFC_ART=', '\nconst OFC_DEFS=').replace(/^const /gm, 'var '),
   cut('const OFC_INKS=', '\nconst OFC_LD=').replace(/^const /gm, 'var '),
+  /* what the save keeps of a nation's own arrangement (Redecorate) */
+  cut('const OFC_DV=', '\n/* the six achievement sets').replace(/^const /gm, 'var '), fn('ofcDecClean'),
   /* put in the archive further down, after the next wonders' edicts */
   cut('for(const is of OFC_ISSUES){', '\n'),
 ].join('\n').replace(/^const CATS/m, 'var CATS'), ctx);

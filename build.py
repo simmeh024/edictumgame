@@ -457,7 +457,9 @@ def main():
                 write(os.path.join(out, 'home', sub, f), read(os.path.join(SRC, 'home', sub, f), 'rb'))
 
     # the nations' offices (The Office, ofcPic): /office/<room>.webp, the light of the hour /office/fx_<room>_<k>.svg
-    # and the leader from above /office/leader-core.json, /office/leader-<ink>.json, fetched only when a room is shown
+    # and the leader from above /office/leader-core.json, /office/leader-<ink>.json, fetched only when a room is shown;
+    # Redecorate's rooms in layers and pieces, /office/decor.json with /office/<room>_<layer>.webp, p_<piece>.webp,
+    # floor_<id>.webp and their thumbnails, fetched only for a redecorated room or the editor
     for f in sorted(os.listdir(os.path.join(SRC, 'office'))):
         if f.endswith(('.webp', '.svg', '.json')):
             write(os.path.join(out, 'office', f), read(os.path.join(SRC, 'office', f), 'rb'))
