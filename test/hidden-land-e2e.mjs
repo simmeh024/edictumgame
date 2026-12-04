@@ -64,7 +64,11 @@ await W.keyboard.press('Escape'); await W.waitForSelector('#dorm-wb', { state: '
 const pre = await W.evaluate(() => { const X = G.WAKE(), n = G.S.nation; return { rid: X.REGIONS.find(R => R.id !== X.REG.id && !X.regDisabled(R.id)).id, fresh: X.dormFresh(n), cap: JSON.stringify(n.mvCap || null), mvl: n.mvl || 0 }; });
 const moved = W.waitForEvent('framenavigated', { timeout: 15000 }).catch(() => null);
 await W.evaluate(rid => { G.WAKE().moveTo(rid, true); }, pre.rid);
-await moved; await W.waitForSelector('.layout', { timeout: 20000 }).catch(() => {}); await sleep(1200);
+/* the page reloads into the chosen region: wait for its game to be running there (the front page's boot HTML can show
+   before the game's script has finished starting, and a region with a larger map takes longer to start) */
+await moved; await W.waitForSelector('.layout', { timeout: 20000 }).catch(() => {});
+await W.waitForFunction(rid => !!(window.G && G.S && G.S.nation && G.WAKE && G.WAKE().REG.id === rid), pre.rid, { timeout: 30000 }).catch(() => {});
+await sleep(1200);
 const post = await W.evaluate(() => { const raw = JSON.parse(localStorage.getItem('statehood.nation.v1')); return { reg: raw.reg, here: G.WAKE().REG.id, mvl: raw.mvl || 0, cap: JSON.stringify(raw.mvCap || null), fresh: G.WAKE().dormFresh(G.S.nation), again: !!document.querySelector('[data-act="dorm-welcome"]') }; });
 check('the free move lands in the chosen region', pre.fresh && post.reg === pre.rid && post.here === pre.rid, JSON.stringify(post));
 check('losing no land credits and keeping the packed capital', post.mvl === pre.mvl && post.cap === pre.cap && pre.cap !== 'null');
