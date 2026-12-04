@@ -3977,6 +3977,44 @@ html[lang="fr"] .id-tilt{font-size:9px;letter-spacing:0}
 .paper.edict:has(.edict-dam){border-top:5px solid var(--dam-blue)}
 .paper.edict:has(.edict-dam) .h1{color:var(--dam-blue)}
 .wd-ph-r.dam-ed{color:var(--dam-blue)}
+/* the Office's edict: royal crimson on the desk and on the page, a line of gold beside it (game/edictum.html, "The Office") */
+:root{--ofc-red:#9b1b30;--ofc-gold:#c9a227}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ofc-red:#e0607a}}
+:root[data-theme="dark"]{--ofc-red:#e0607a}
+.edict-ofc{font:600 10.5px/1.4 var(--f-mono);padding:3px 6px;border-radius:3px;background:var(--ofc-red);color:#fff7e0;letter-spacing:.06em;text-transform:uppercase;margin-left:6px;box-shadow:inset 0 0 0 1px var(--ofc-gold)}
+.issue-item:has(.edict-ofc) .issue-card{border-color:var(--ofc-red);box-shadow:inset 4px 0 0 var(--ofc-red),inset 6px 0 0 var(--ofc-gold);background:color-mix(in srgb,var(--ofc-red) 8%,var(--sheet))}
+.paper.edict:has(.edict-ofc){border-top:6px solid var(--ofc-red)}
+.paper.edict:has(.edict-ofc) .h1,.paper.edict:has(.edict-ofc) .opt-n{color:var(--ofc-red)}
+.paper.edict:has(.edict-ofc) .form-code{color:color-mix(in srgb,var(--ofc-red) 70%,var(--ink-2))}
+.paper.edict:has(.edict-ofc) .opt .btn{background:var(--ofc-red);border-color:var(--ofc-gold);color:#fff7e0}
+.paper.edict:has(.edict-ofc) .opt .btn:hover{background:color-mix(in srgb,var(--ofc-red) 85%,#000)}
+/* the office on the Overview, under the script; its window; the room full screen */
+.ofc-card{margin-top:22px;padding-top:16px;border-top:1px solid var(--rule)}
+.ofc-pic{position:relative;display:block;width:100%;aspect-ratio:16/10;overflow:hidden;isolation:isolate;border-radius:8px;background:#5d6b58}
+.ofc-pic img{position:absolute;inset:0;width:100%;height:100%;display:block;max-width:none}
+.ofc-mul{mix-blend-mode:multiply}.ofc-scr{mix-blend-mode:screen}
+.ofc-pic-b{display:block;position:relative;width:100%;padding:0;margin:8px 0 0;border:1px solid var(--rule);border-radius:9px;background:none;cursor:zoom-in;overflow:hidden;font:inherit;color:inherit}
+.ofc-pic-b:hover{border-color:var(--ofc-red)}.ofc-pic-b:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ofc-tag{position:absolute;left:10px;bottom:10px;z-index:2;font:600 11px/1.3 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;background:color-mix(in srgb,var(--ofc-red) 88%,#000);color:#fff7e0;padding:3px 8px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--ofc-gold)}
+.ofc-cap{margin:8px 0 0}
+.overview .ofc-card .ofc-cap::first-letter{float:none;font:inherit;padding:0;color:inherit;line-height:inherit}
+.ofc-wait{margin-top:8px;border:1px dashed var(--rule-2);border-radius:9px}
+.ofc-wait .ofc-base{filter:grayscale(.7) blur(2px) brightness(.9);opacity:.7}
+.ofc-lock{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:2;font:700 15px/1.2 Cinzel,Georgia,serif;letter-spacing:.08em;text-transform:uppercase;color:#fff7e0;text-shadow:0 1px 3px #000a}
+.ofc-dlg{max-width:520px;width:calc(100% - 32px);border:1px solid var(--rule);border-top:5px solid var(--ofc-red);border-radius:10px;background:var(--sheet);color:var(--ink);padding:20px 22px}
+.ofc-dlg::backdrop{background:#0008}
+.ofc-dlg .h2{margin:0;color:var(--ofc-red)}.ofc-dlg-k{margin:2px 0 10px;color:var(--ink-2);font-size:.9rem}
+.ofc-dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:12px 0}.ofc-dl dt{color:var(--ink-2)}.ofc-dl dd{margin:0}
+.ofc-dlg-a{gap:8px;margin-top:14px;flex-wrap:wrap}
+.ofc-dlg .btn:not(.ghost){background:var(--ofc-red);border-color:var(--ofc-red);color:#fff7e0}
+.ofcst{grid-template-rows:auto minmax(0,1fr)}
+.ofc-of{color:var(--ink-2);margin-right:8px}
+.ofc-main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:8px;min-height:0}
+.ofc-stage{display:flex;align-items:center;justify-content:center;min-height:0;background:var(--sheet);border:1px solid var(--rule);border-radius:10px;padding:8px;overflow:hidden}
+.ofc-big{width:min(100%,calc((100vh - 110px)*1.6));border-radius:6px}
+.ofc-side{padding:14px 16px;gap:4px;font-size:14px;line-height:1.5}.ofc-side p{margin:6px 0}
+.ofc-who{display:flex;align-items:center;gap:12px;margin-bottom:6px}.ofc-who>div{display:flex;flex-direction:column}
+@media (max-width:1000px){.ofc-main{grid-template-columns:1fr}.ofc-big{width:100%}.ofc-stage{padding:4px}}
 /* the Hall of Edicts' edicts: purple on the desk and on the page */
 :root{--hall-purple:#6e3f8f}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--hall-purple:#c09ae0}}
@@ -124057,6 +124095,283 @@ logLine=(f=>function(l,n){if(l){const tg=()=>{const t=findNation(l.a);return t?t
   return f.apply(this,arguments);})(logLine);
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.CUN=()=>({CU_UN_MAX,CU_UN_BONUS,CU_UN_TOP,CU_UN_SHOCK,CU_UN_LEAVE,CU_UN_FLOW,cuIssuerOf,cuMembers,cuSame,cuUnWhy,cuUnOffer,cuUnAdopt,cuUnWithdraw,cuUnLeave,cuUnionHTML});}catch(e){}
 
+/* ── The Office (4 Dec 2026): a crimson edict after the tenth decision, and the room it builds ──
+   Once a nation has made ten decisions (decisions(n), the vetoes not counted), an edict in royal crimson arrives: the
+   head of government still works from a borrowed desk, and needs an office (a throne room, under the monarchy law).
+   Its five answers are five rooms, drawn from what the government is (classify: the 27 types, OFC_RANGE), so a
+   corporate state may get a boardroom but never a bunker. Laws widen the choice: the monarchy puts the Throne Room
+   first, a state religion brings the Sanctum, direct democracy the People's Circle. The answer is kept in n.ofc
+   {r: room, t: when, c: the government type then (CATS)}, shared, as visitors see the room.
+   The room shows on the Overview, under the script, for its own player and visitors alike (ofcCard): a picture of the
+   office (click: what it is), and a button into it, a full-screen view like the Script Studio's (ofcOpen) with the
+   day, dusk and night. The pictures are drawn once (/office/<room>.webp, the light in /office/fx_<room>_*.svg); the
+   nation's own flags and arms and its leader, drawn from above out of the portrait editor's pieces (/office/leader-*.json),
+   are laid over them in a picture made here (ofcOv). Vetoed, the edict comes back three days later. */
+const OFC_ID='ofc-seat',OFC_MIN=10,OFC_V='1',OFC_DIR='/office/';
+/* [name, what the player goes into, what it is] */
+const OFC_ROOMS={
+  oval:['Oval Office','office','An oval room with a partners desk, the flags either side of it and the rose garden through the windows: the room every republic is run from.'],
+  throne:['Throne Room','throne room','A long hall of black and white marble, a red carpet the length of it and the throne at the end, on a dais under the standard.'],
+  glass:['Glass Office','office','Glass, light oak and a view of the water: a round table for working lunches, a rug with the arms on it and nothing to hide.'],
+  bunker:['Bunker','bunker','Under the ground, behind a steel door: the situation map, the command console and a cot for the long nights.'],
+  squat:['Squat','squat','An old warehouse by the tracks, taken over: a door on crates for a desk, string lights, salvaged couches and the arms on a banner.'],
+  board:['Boardroom','boardroom','The top floor of the tallest tower in the capital: a walnut table for twelve, the quarter’s figures glowing in the middle of it and a helipad next door.'],
+  committee:['Committee Hall','committee hall','A horseshoe table in green baize with a microphone at every seat, and the presidium at the head in red cloth, under the banners.'],
+  gilded:['Gilded Study','study','Marble inlaid with gold, a leopard rug before the desk, the reserves in an open vault, a shark in the wall and a pool in the garden.'],
+  atrium:['Sunlit Atrium','atrium','A courtyard under a glass roof: a fountain, lemon and orange trees, a desk under the vine and benches for anyone who comes to be heard.'],
+  parlour:['Nanny’s Parlour','parlour','A warm fire, a pot of tea, the knitting by the rocking chair and the house rules on the bureau. The nation is a family, and this is its front room.'],
+  patriarch:['Patriarch’s Study','study','Dark panelling, a leather wing chair, a globe, the hound asleep by the fire and a rug with the arms before the desk.'],
+  circle:['People’s Circle','circle','A round hall where everyone sits in the circle. The leader’s seat is one cushion among the rest: there is no head of the table, because there is no table.'],
+  sanctum:['Sanctum','sanctum','A nave of pews and pillars, coloured light on the stone and the leader’s high chair behind the altar.']};
+/* the five rooms each type of government is offered, in order */
+const OFC_RANGE={
+  'Inoffensive Centrist Democracy':'oval glass committee patriarch atrium','Conservative Democracy':'oval patriarch gilded committee glass',
+  'Moralistic Democracy':'oval patriarch sanctum parlour committee','Authoritarian Democracy':'oval bunker patriarch committee gilded',
+  'New York Times Democracy':'oval bunker glass committee patriarch','Scandinavian Liberal Paradise':'glass atrium circle committee parlour',
+  'Liberal Democratic Socialists':'glass committee circle atrium parlour','Capitalist Paradise':'glass board oval gilded atrium',
+  'Corporate Bordello':'board gilded glass oval atrium','Capitalizt':'board glass gilded atrium squat',
+  'Corporate Police State':'board gilded oval glass patriarch','Compulsory Consumerist State':'board glass gilded parlour oval',
+  'Iron Fist Consumerists':'board gilded oval patriarch glass','Free-Market Paradise':'board glass atrium gilded oval',
+  'Iron Fist Socialists':'committee bunker oval patriarch gilded','Democratic Socialists':'committee circle glass atrium oval',
+  'Psychotic Dictatorship':'bunker gilded patriarch committee oval','Libertarian Police State':'bunker oval board glass committee',
+  'Tyranny by Majority':'bunker circle committee oval patriarch','Corrupt Dictatorship':'gilded bunker board oval patriarch',
+  'Benevolent Dictatorship':'atrium oval glass parlour patriarch','Mother Knows Best State':'parlour atrium committee glass oval',
+  'Father Knows Best State':'patriarch oval gilded committee parlour','Left-wing Utopia':'circle atrium committee glass squat',
+  'Civil Rights Lovefest':'circle glass atrium parlour squat','Left-Leaning College State':'circle squat glass committee atrium',
+  'Anarchy':'squat circle atrium glass committee'};
+function ofcRange(n){
+  const cat=classify(n.s),p=pol(n),want=[];
+  let r=(OFC_RANGE[cat]||OFC_RANGE['Inoffensive Centrist Democracy']).split(' ').filter(k=>k!=='throne');
+  if(p.monarchy){r.unshift('throne');want.push('throne');}
+  for(const [law,k] of [['stateReligion','sanctum'],['directDemocracy','circle']])if(p[law]){want.push(k);if(!r.includes(k))r.splice(4,0,k);}
+  while(r.length>5){let i=r.length-1;while(i>0&&want.includes(r[i]))i--;r.splice(i,1);}
+  return r;
+}
+/* the answers: what each adviser says, and what comes of it */
+const OFC_SAY={
+  oval:['“An oval room, a partners desk and the flag either side of it,” says Interior Minister {INT}. “The {L} should govern from the room every republic is run from.”','the {L} moves into an Oval Office in {CAP}, the flags either side of the desk'],
+  throne:['“A throne room,” says the Lord Chamberlain. “Marble, a red carpet the length of the hall, and the throne at the end of it, under the standard.”','the {L} takes the throne in a new Throne Room in {CAP}'],
+  glass:['“Glass, light oak and a view of the water,” says Works Minister {WRK}. “An office with nothing to hide.”','the {L} moves into a Glass Office by the water in {CAP}'],
+  bunker:['“Under the ground, behind a steel door,” says Defence Minister {DEF}. “Let anyone who wants the {L} try to find the way in.”','the {L} governs from a Bunker under {CAP}, behind a steel door'],
+  squat:['“No palace at all,” says a voice from the back of the room. “Take the old warehouse by the tracks. The {L} should work where the people live.”','the {L} sets up in a Squat by the tracks in {CAP}'],
+  board:['“The top floor of the tallest tower in {CAP},” says Finance Minister {FIN}. “A table for twelve, the markets on the wall and a helipad next door.”','the {L} chairs {N} from a Boardroom at the top of a tower in {CAP}'],
+  committee:['“A hall for the committee,” says the Clerk of the Committees. “A horseshoe table, a microphone at every seat and the presidium at the head. The {L} chairs; the committee decides.”','the {L} chairs the committee from a new Committee Hall in {CAP}'],
+  gilded:['“Gold,” says the {L}’s brother-in-law, who owns a building firm. “Marble and gold, a vault for the reserves and a pool for the summer. Leave the bill to me.”','the {L} moves into a Gilded Study in {CAP}, with a vault and a pool'],
+  atrium:['“A courtyard under a glass roof,” says Culture Minister {CUL}. “A fountain, lemon trees, and benches for anyone who comes to be heard.”','the {L} governs from a Sunlit Atrium in {CAP}, its benches open to all'],
+  parlour:['“A parlour,” says Health Minister {HEA}. “A warm fire, a pot of tea and the house rules on the bureau. {N} is a family, and this is its front room.”','the {L} keeps house in a Parlour in {CAP}, with the kettle always on'],
+  patriarch:['“A study,” says the {L}’s oldest adviser. “Oak panelling, a leather chair, the hound by the fire. A nation needs a firm hand and a quiet room to use it in.”','the {L} governs from a Patriarch’s Study in {CAP}, the hound asleep by the fire'],
+  circle:['“A round hall, where everyone sits in the circle, the {L} too,” says a delegate of the people. “No head of the table, because there is no table.”','the {L} takes a seat in the People’s Circle in {CAP}, one cushion among the rest'],
+  sanctum:['“A sanctum,” says the High Prelate. “Pews, an altar and coloured light on the stone. Let the {L} govern where the faithful pray.”','the {L} governs from a Sanctum in {CAP}, behind the altar']};
+const OFC_ISSUES=[{id:OFC_ID,c:'gov',t:'{OFT}',q:'{OFQ}',o:[1,2,3,4,5].map(k=>({t:'{OF'+k+'}',e:{ofc:k},fx:'{OFX'+k+'}'}))}];
+/* its number comes after the next wonders' edicts (GWS_ISSUES, further down), where it is put in the archive */
+function ofcText(k,n){
+  const mon=!!pol(n).monarchy,R=ofcRange(n),cat=classify(n.s);
+  if(k==='T')return mon?'The {L} Needs a Throne Room':'The {L} Needs an Office';
+  if(k==='Q')return 'Ten decisions into the reign, the Palace Steward has noticed what nobody else had: the {L} still governs from a borrowed desk in a corridor of {CAP}. A {L} needs '+(mon?'a throne room':'a proper office')+'. The Steward has drawn up five plans, each one fit for '+(/^[AEIOU]/.test(cat)?'an ':'a ')+cat+', and whichever the {L} chooses will be built at once. It is where every edict from now on will be signed.';
+  const x=k[0]==='X',i=+(x?k.slice(1):k)-1,room=R[i];
+  return room&&OFC_SAY[room]?OFC_SAY[room][x?1:0]:'';
+}
+fill=(f=>function(s,n,x){
+  if(typeof s==='string'&&s.indexOf('{OF')>=0)try{const m=n||S.nation;if(m&&m.s)s=s.replace(/\{OF(T|Q|X?[1-5])\}/g,(a,k)=>ofcText(k,m));}catch(e){}
+  return f.apply(this,[s,...[].slice.call(arguments,1)]);
+})(fill);
+applyEffects=(f=>function(n,e){
+  if(!(e&&typeof e==='object'&&'ofc' in e))return f.apply(this,arguments);
+  let room=null;try{room=ofcRange(n)[(e.ofc|0)-1];}catch(err){}
+  const rest=Object.assign({},e);delete rest.ofc;const r=f.call(this,n,rest);
+  try{if(n&&!n.npc&&OFC_ROOMS[room])n.ofc={r:room,t:Date.now(),c:CATS.indexOf(classify(n.s))};}catch(err){}
+  return r;
+})(applyEffects);
+function ofcDue(n,now){
+  if(OBS||!n||n.npc||n.ofc||!Array.isArray(n.inbox)||decisions(n)<OFC_MIN)return null;
+  if(n.inbox.some(x=>x&&x.id===OFC_ID))return null;
+  const A=Array.isArray(n.answered)?n.answered:[];
+  if(A.some(a=>a&&a.id===OFC_ID&&(a.o>=0||now-(+a.t||0)<3*DAY)))return null;
+  let last=0;for(const a of A)if(a&&+a.t>last)last=+a.t;
+  return {id:OFC_ID,at:last&&last<now?last:now};
+}
+syncInbox=(f=>function(n,now){
+  const m=f.apply(this,arguments);let due=null;try{if(m&&Array.isArray(m.inbox)&&deskN(m.inbox)<EDICT_KEEP)due=ofcDue(m,now);}catch(e){console.warn('office',e);}
+  if(!due)return m;const out=m===n?clone(m):m;out.inbox.push(due);return out;
+})(syncInbox);
+edictTopicBadge=(f=>function(is){return f.apply(this,arguments)+(is&&is.ofc?'<span class="edict-ofc">Seat of power</span>':'');})(edictTopicBadge);
+NORM_HOOKS.push((n,d)=>{
+  delete n.ofc;const o=d&&d.ofc;
+  if(o&&typeof o==='object'&&!Array.isArray(o)&&OFC_ROOMS[o.r]&&Number.isFinite(+o.t)&&+o.t>0){const v={r:o.r,t:+o.t};if(Number.isInteger(o.c)&&o.c>=0&&o.c<CATS.length)v.c=o.c;n.ofc=v;}
+});
+if(typeof ADME_EXTRA==='object')ADME_EXTRA.ofc='Office (1 to 5: the room in that place of the nation’s five)';
+
+/* ── the picture: the room, the nation's flags and arms and its leader over it, the light of the hour ── */
+/* where the flags stand [x, y, angle, a standard (the arms on the flag's colour), on a bucket], the arms [cx, cy, w, h] and the leader's chair [x, y, angle] */
+const OFC_ART={oval:{f:[[505,162,-32,0,0],[775,162,-32,1,0]],a:[[640,438,104,126]],l:[640,150,0]},
+ throne:{f:[[1110,300,-150,0,0],[1110,500,150,1,0]],a:[],l:[1058,400,90]},
+ glass:{f:[[706,150,100,0,0],[1022,150,100,1,0]],a:[[860,480,100,118]],l:[860,146,0]},
+ bunker:{f:[[1062,286,200,0,0],[1062,514,160,1,0]],a:[[290,520,110,130]],l:[996,400,90]},
+ squat:{f:[[960,330,30,0,1]],a:[[900,470,104,122]],l:[560,312,0]},
+ board:{f:[[1015,280,-150,0,0],[1015,510,150,1,0]],a:[[640,594,62,74]],l:[940,395,90]},
+ committee:{f:[[430,146,112,1,0],[850,146,68,0,0]],a:[[640,470,96,112]],l:[640,160,0]},
+ gilded:{f:[[578,160,100,0,0],[882,160,80,1,0]],a:[[400,390,104,122]],l:[730,174,0]},
+ atrium:{f:[[408,168,100,0,0],[872,168,80,1,0]],a:[[640,620,82,92]],l:[640,140,0]},
+ parlour:{f:[[220,170,40,0,0],[950,630,-140,1,0]],a:[[585,234,40,46]],l:[430,214,20]},
+ patriarch:{f:[[440,160,110,0,0],[730,160,70,1,0]],a:[[585,440,104,122]],l:[585,178,0]},
+ circle:{f:[[560,686,-120,0,1],[680,686,-60,1,1]],a:[[620,400,66,76]],l:[620,272,0]},
+ sanctum:{f:[[478,170,120,1,0],[802,170,60,1,0]],a:[[640,294,50,58]],l:[640,102,0]}};
+const OFC_DEFS='<filter id="osh" x="-60%" y="-60%" width="220%" height="220%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="9" result="g1"/><feOffset in="g1" dx="7" dy="12" result="o1"/><feFlood flood-color="#1d1209" flood-opacity="0.3" result="f1"/><feComposite in="f1" in2="o1" operator="in" result="s1"/><feGaussianBlur in="SourceAlpha" stdDeviation="1.6" result="g2"/><feOffset in="g2" dx="1.5" dy="3" result="o2"/><feFlood flood-color="#1d1209" flood-opacity="0.42" result="f2"/><feComposite in="f2" in2="o2" operator="in" result="s2"/><feMerge><feMergeNode in="s1"/><feMergeNode in="s2"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'
+  +'<filter id="sh2" x="-60%" y="-60%" width="220%" height="220%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="4" result="g1"/><feOffset in="g1" dx="3" dy="6" result="o1"/><feFlood flood-color="#1d1209" flood-opacity="0.26" result="f1"/><feComposite in="f1" in2="o1" operator="in" result="s1"/><feGaussianBlur in="SourceAlpha" stdDeviation="0.9" result="g2"/><feOffset in="g2" dx="1" dy="1.8" result="o2"/><feFlood flood-color="#1d1209" flood-opacity="0.38" result="f2"/><feComposite in="f2" in2="o2" operator="in" result="s2"/><feMerge><feMergeNode in="s1"/><feMergeNode in="s2"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'
+  +'<linearGradient id="ofold" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000000" stop-opacity="0.16"/><stop offset="0.18" stop-color="#ffffff" stop-opacity="0.14"/><stop offset="0.36" stop-color="#000000" stop-opacity="0.14"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0.1"/><stop offset="0.75" stop-color="#000000" stop-opacity="0.16"/><stop offset="1" stop-color="#ffffff" stop-opacity="0.08"/></linearGradient>'
+  +'<radialGradient id="omk" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffe9a0" stop-opacity="0.55"/><stop offset="0.7" stop-color="#ffe9a0" stop-opacity="0.15"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></radialGradient>'
+  +'<radialGradient id="ofp" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#f6dc84"/><stop offset="1" stop-color="#7d5f12"/></radialGradient>';
+/* the leader's clothes in the portrait's ink (PT_INKS): one file of pieces for each, beside one for the rest */
+const OFC_INKS={gold:'#2b4a85',claret:'#8a2d3b',navy:'#24396b',forest:'#2f6b4a',violet:'#5b3f8e',slate:'#46505c',copper:'#9a4e22',jade:'#2e7d6b',tyrian:'#6e2350',holo:'#3c7fa8'};
+const OFC_LD={core:null,ink:{},wait:{},fail:{}};
+const OFC_BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+function ofcGet(k){
+  if(OFC_LD.wait[k]||OFC_LD.fail[k]>=2||typeof fetch!=='function')return;OFC_LD.wait[k]=1;
+  fetch(OFC_DIR+'leader-'+k+'.json?v='+OFC_V).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(j=>{
+    if(k==='core')OFC_LD.core=j;else OFC_LD.ink[k]=j;OFC_LD.wait[k]=0;ofcRefresh();
+  }).catch(()=>{OFC_LD.wait[k]=0;OFC_LD.fail[k]=(OFC_LD.fail[k]|0)+1;});
+}
+function ofcInk(n){
+  const i=n&&n.rpt&&n.rpt.i;if(!i||i==='gold')return 'gold';
+  if(i==='flag'){let c=[];try{c=ppFlagCols(n);}catch(e){}const pick=c.find(h=>{const l=cuLum(h);return l>.03&&l<.6;})||c[0];if(!pick)return 'gold';
+    const rgb=h=>[1,3,5].map(j=>parseInt(h.slice(j,j+2),16)),a=rgb(pick);let best='gold',bd=1e9;
+    for(const [k,h] of Object.entries(OFC_INKS)){const b=rgb(h),d=(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2;if(d<bd){bd=d;best=k;}}return best;}
+  try{if(PT_SHOP['i'+i]&&!ptHas(n,'i'+i))return 'gold';}catch(e){}
+  return OFC_INKS[i]?i:'gold';
+}
+function ofcLook(n){
+  let P={};try{P=ptLead(n)||{};}catch(e){}
+  const L=P.look||{},B=ptBase(P.seed||'leader'),g=L.g|0,num=(v,d,m)=>Number.isInteger(v)&&v>=0&&v<m?v:d;
+  return {s:num(L.s,0,9),h:num(L.h,B.hair,26),e:num(L.e,0,10),w:num(L.w,0,26),d:num(L.d,B.col,26),x:num(L.x,0,19),hc:g===1?'early':g===2?'grey':g===3?'dark':P.old?'grey':'dark',ink:ofcInk(n)};
+}
+function ofcLeader(n,A){
+  const [x,y,rot]=A.l,ring=`<g transform="translate(${x} ${y})"><circle r="40" fill="url(#omk)"/><circle r="37" fill="none" stroke="#e2b13c" stroke-width="2.2" stroke-dasharray="14 6"/></g>`;
+  const C=OFC_LD.core,K=ofcLook(n),I=OFC_LD.ink[K.ink];
+  if(!C){ofcGet('core');}if(!I)ofcGet(K.ink);if(!C||!I)return {svg:ring,ok:false};
+  const p=(a,i)=>(a&&a[i])||'';
+  const body=p(I.d,K.d)+p(C.s,K.s)+p(C.e&&C.e[K.hc],K.e)+p(C.h&&C.h[K.hc],K.h)+p(C.w,K.w)+p(C.x,K.x);
+  return {svg:ring+`<g transform="translate(${x} ${y}) rotate(${rot}) scale(1.12)">${body}</g>`,ok:true};
+}
+const OFC_OV=new Map(),OFC_NAT=new Map();
+function ofcOvSvg(n,room){
+  const A=OFC_ART[room],f=n.flag||{};let fl='',ar='';try{fl=flagSVG(f,'');}catch(e){}
+  try{const a=cuArmsOf(n);if(a)ar=czArmsSVG(a);}catch(e){}
+  const main=safeColor(f.c&&f.c[0],DEF_FLAG.c[0]);
+  let s='';
+  for(const [x,y,a,std,bk] of A.f){
+    const base=bk?'<circle r="13" fill="#8f969a"/><circle r="10" fill="#5f6669"/>':'<circle r="11" fill="url(#ofp)"/><circle r="7" fill="#c9a227"/>';
+    let inner=std?`<rect x="2" y="-2" width="70" height="47" fill="${main}"/>`+(ar?cuNest(ar,22,2,30,38):''):(fl?cuNest(fl,2,-2,70,47).replace(/preserveAspectRatio="[^"]*"/,'preserveAspectRatio="none"'):`<rect x="2" y="-2" width="70" height="47" fill="${main}"/>`);
+    inner+='<rect x="2" y="-2" width="70" height="47" fill="url(#ofold)"/>';
+    for(let k=0;k<9;k++)inner+=`<line x1="72" y1="${(-1+k*5.6).toFixed(1)}" x2="76" y2="${(-1+k*5.6).toFixed(1)}" stroke="#c9a227" stroke-width="1.6"/>`;
+    s+=`<g filter="url(#osh)" transform="translate(${x} ${y})">${base}<g transform="rotate(${a})">${inner}</g><circle r="3.4" fill="${bk?'#8a6b4a':'#f1d27a'}"/></g>`;
+  }
+  if(ar)for(const [cx,cy,w,h] of A.a)s+=cuNest(ar,cx-w/2,cy-h/2,w,h);
+  const L=ofcLeader(n,A);
+  return {svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" width="1280" height="800"><defs>${OFC_DEFS}</defs>${s}${L.svg}</svg>`,ok:L.ok};
+}
+/* the nation's own layer, as a picture (blob:), kept while it is the same */
+function ofcOv(n,id,room){
+  if(typeof Blob!=='function'||typeof URL==='undefined'||!URL.createObjectURL)return OFC_BLANK;
+  let sig='';try{sig=room+'|'+JSON.stringify(n.flag||{})+'|'+JSON.stringify(cuArmsOf(n)||{})+'|'+JSON.stringify(ofcLook(n))+'|'+(OFC_LD.core?1:0)+(OFC_LD.ink[ofcInk(n)]?1:0);}catch(e){return OFC_BLANK;}
+  const k=String(id)+'|'+room,c=OFC_OV.get(k);if(c&&c.sig===sig)return c.url;
+  let o;try{o=ofcOvSvg(n,room);}catch(e){console.warn('office',e);return OFC_BLANK;}
+  const url=URL.createObjectURL(new Blob([o.svg],{type:'image/svg+xml'}));
+  if(c)setTimeout(()=>{try{URL.revokeObjectURL(c.url);}catch(e){}},4000);
+  OFC_OV.set(k,{sig,url});if(OFC_OV.size>24){const [k0,v0]=OFC_OV.entries().next().value;OFC_OV.delete(k0);setTimeout(()=>{try{URL.revokeObjectURL(v0.url);}catch(e){}},4000);}
+  return url;
+}
+/* the leader's pieces came in: every office picture on the page gets its leader */
+function ofcRefresh(){
+  try{for(const im of document.querySelectorAll('img.ofc-ov[data-ofc-id]')){const id=im.dataset.ofcId,n=ofcNat(id);if(n&&n.ofc){const u=ofcOv(n,id,n.ofc.r);if(im.getAttribute('src')!==u)im.setAttribute('src',u);}}}catch(e){}
+}
+function ofcNat(id){if(S.nation&&(id===myId()||id==='me'))return S.nation;const n=OFC_NAT.get(id);if(n)return n;try{const x=findNation(id);return x&&x.n;}catch(e){return null;}}
+/* the hour, by the reader's own clock: day from 7 to 17, dusk until 20, then night */
+function ofcHour(){const h=new Date().getHours();return h>=7&&h<17?'day':h>=17&&h<20?'dusk':'night';}
+function ofcPic(n,id,room,t,cls){
+  const fx=k=>`${OFC_DIR}fx_${room}_${k}.svg?v=${OFC_V}`;
+  let h=`<span class="ofc-pic${cls?' '+cls:''}" data-t="${t}"><img class="ofc-base" src="${OFC_DIR}${room}.webp?v=${OFC_V}" alt="" width="1280" height="800" loading="lazy" decoding="async">`;
+  if(id!=null)h+=`<img class="ofc-ov" data-ofc-id="${esc(String(id))}" src="${ofcOv(n,id,room)}" alt="" width="1280" height="800" decoding="async">`;
+  if(t==='night')h+=`<img class="ofc-fx ofc-mul" src="${fx('night')}" alt="" loading="lazy"><img class="ofc-fx ofc-scr" src="${fx('glow')}" alt="" loading="lazy">`;
+  else h+=`<img class="ofc-fx ofc-scr" src="${fx(t==='dusk'?'dusk_beams':'beams')}" alt="" loading="lazy">`+(t==='dusk'?`<img class="ofc-fx ofc-mul" src="${fx('dusk')}" alt="" loading="lazy">`:'');
+  return h+'</span>';
+}
+const ofcGo=r=>OFC_ROOMS[r][1];
+function ofcWho(n){return ((n.leader||'Leader')+' '+(n.ruler||'')).trim();}
+/* ── on the Overview, under the script ── */
+function ofcCard(x){
+  if(!x||!x.n||x.npc||x.n.npc)return '';const n=x.n,me=!!x.me,o=n.ofc;
+  if(!o||!OFC_ROOMS[o.r])return me&&!x.prev?ofcWait(n):'';
+  OFC_NAT.set(x.id,n);const R=OFC_ROOMS[o.r],go=ofcGo(o.r);
+  return `<div class="ofc-card" id="ofc-card"><h3 class="scr-h">${esc(me?'Our '+go:'The '+go+' of '+n.name)}</h3>
+  <button type="button" class="ofc-pic-b" data-ofc="info" data-id="${esc(x.id)}" aria-label="${esc(R[0]+' of '+n.name+': what it is')}">${ofcPic(n,x.id,o.r,ofcHour())}<span class="ofc-tag">${esc(R[0])}</span></button>
+  <p class="hint ofc-cap">${esc(`Where ${me?'your':'the'} ${ofcWho(n)} governs from, since ${fmtDate(o.t)}. Click the picture for more.`)}</p>
+  <div class="row scr-acts"><button type="button" class="btn ghost small" data-ofc="open" data-id="${esc(x.id)}">${esc(me?'Go to your '+go:'Visit the '+go)}</button></div></div>`;
+}
+function ofcWait(n){
+  let on=false;try{on=(syncInbox(n,Date.now()).inbox||[]).some(e=>e&&e.id===OFC_ID);}catch(e){}
+  const left=Math.max(0,OFC_MIN-decisions(n)),mon=!!pol(n).monarchy,what=mon?'throne room':'office';let r='oval';try{r=ofcRange(n)[0];}catch(e){}
+  const line=on?`The edict is on your desk: the ${n.leader||'leader'} needs ${mon?'a throne room':'an office'}, and you choose which.`
+    :left?`After your tenth decision the Palace Steward will ask where your ${n.leader||'leader'} governs from: ${left} decision${left===1?'':'s'} to go.`
+    :`The Palace Steward’s edict about your ${what} arrives when there is room on your desk.`;
+  return `<div class="ofc-card ofc-card-w" id="ofc-card"><h3 class="scr-h">${esc('Our '+what)}</h3>
+  <span class="ofc-pic ofc-wait" aria-hidden="true"><img class="ofc-base" src="${OFC_DIR}${r}.webp?v=${OFC_V}" alt="" width="1280" height="800" loading="lazy" decoding="async"><span class="ofc-lock">${on?'On your desk':left?left+' to go':'Soon'}</span></span>
+  <p class="hint ofc-cap">${esc(line)}</p>${on?`<div class="row scr-acts"><button type="button" class="btn small" data-ofc="edict">Open the edict</button></div>`:''}</div>`;
+}
+scrCard=(f=>function(x){let o='';try{o=ofcCard(x);}catch(e){console.warn('office',e);}return f.apply(this,arguments)+o;})(scrCard);
+/* ── what it is: the picture's own window ── */
+function ofcFits(r){return CATS.filter(c=>(OFC_RANGE[c]||'').split(' ').includes(r));}
+function ofcInfo(id){
+  const n=ofcNat(id);if(!n||!n.ofc||!OFC_ROOMS[n.ofc.r])return;const o=n.ofc,R=OFC_ROOMS[o.r],me=n===S.nation;
+  const law={throne:'the monarchy law',sanctum:'a state religion',circle:'direct democracy'}[o.r],fits=ofcFits(o.r);
+  const how=[fits.length?`Offered to ${fits.length} of the ${CATS.length} types of government${law?', and to any nation under '+law:''}.`:`Offered to any nation under ${law}.`];
+  let d=document.getElementById('ofc-dlg');if(d){try{d.close();}catch(e){}d.remove();}
+  d=document.createElement('dialog');d.id='ofc-dlg';d.className='ofc-dlg';d.setAttribute('aria-labelledby','ofc-dlg-h');
+  d.innerHTML=`<h2 class="h2" id="ofc-dlg-h">${esc(R[0])}</h2><p class="ofc-dlg-k">${esc((me?'Your':n.name+'’s')+' '+ofcGo(o.r))}</p>
+  <p>${esc(R[2])}</p>
+  <dl class="ofc-dl"><dt>Who sits here</dt><dd>${esc(ofcWho(n))}</dd><dt>Since</dt><dd>${esc(fmtDate(o.t))}, by edict</dd>${Number.isInteger(o.c)&&CATS[o.c]?`<dt>Chosen as</dt><dd>${esc(CATS[o.c])}</dd>`:''}</dl>
+  <p class="hint">${esc(how.join(' '))} Each government is offered five rooms in keeping with how it rules, after its tenth decision.</p>
+  <div class="row ofc-dlg-a"><button type="button" class="btn" data-ofc="open" data-id="${esc(String(id))}">${esc(me?'Go to your '+ofcGo(o.r):'Visit the '+ofcGo(o.r))}</button><button type="button" class="btn ghost" data-ofc="info-close">Close</button></div>`;
+  document.body.appendChild(d);d.addEventListener('close',()=>{d.remove();});d.addEventListener('click',e=>{if(e.target===d)d.close();});
+  try{d.showModal();}catch(e){d.setAttribute('open','');}
+}
+/* ── the office itself, full screen, as the Script Studio opens ── */
+const OFC={on:false,id:null,t:null,opener:null};
+function ofcOpen(id){
+  const n=ofcNat(id);if(!n||!n.ofc||!OFC_ROOMS[n.ofc.r])return;
+  const dl=document.getElementById('ofc-dlg');if(dl){try{dl.close();}catch(e){}dl.remove();}
+  Object.assign(OFC,{on:true,id,t:OFC.t||ofcHour(),opener:OFC.on?OFC.opener:document.activeElement});
+  let el=document.getElementById('ofc-st');if(!el){el=document.createElement('div');el.id='ofc-st';el.className='cst ofcst';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');document.body.appendChild(el);}
+  el.setAttribute('aria-label',OFC_ROOMS[n.ofc.r][0]+' of '+n.name);el.hidden=false;document.documentElement.classList.add('cst-on');ofcPaint();
+  requestAnimationFrame(()=>{const b=document.getElementById('ofc-close');if(b)b.focus({preventScroll:true});});
+}
+function ofcClose(){OFC.on=false;const el=document.getElementById('ofc-st');if(el){el.hidden=true;el.innerHTML='';}document.documentElement.classList.remove('cst-on');const o=OFC.opener;OFC.opener=null;if(o&&o.isConnected)o.focus({preventScroll:true});}
+function ofcPaint(){
+  const el=document.getElementById('ofc-st');if(!el||!OFC.on)return;const n=ofcNat(OFC.id);if(!n||!n.ofc||!OFC_ROOMS[n.ofc.r]){ofcClose();return;}
+  const o=n.ofc,R=OFC_ROOMS[o.r],me=n===S.nation,T=[['day','Day'],['dusk','Dusk'],['night','Night']];
+  let med='';try{med=cvMed(ptLead(n,{cls:'cv-med-s ofc-med'}));}catch(e){}
+  el.innerHTML=`<div class="cst-bar"><h2 class="cst-h">${esc(R[0])}</h2><span class="ofc-of">${esc(n.name)}</span>
+  <div class="cst-g" role="group" aria-label="The hour">${T.map(([k,l])=>`<button type="button" class="cst-b${OFC.t===k?' on':''}" data-ofc="t" data-v="${k}" aria-pressed="${OFC.t===k}">${l}</button>`).join('')}</div><span class="cst-sp"></span>
+  <div class="cst-g"><button type="button" class="cst-b" id="ofc-close" data-ofc="close" aria-label="Close the ${esc(ofcGo(o.r))}">✕</button></div></div>
+  <div class="ofc-main"><section class="ofc-stage">${ofcPic(n,OFC.id,o.r,OFC.t,'ofc-big')}</section>
+  <aside class="cst-pane ofc-side"><div class="ofc-who">${med}<div><b>${esc(ofcWho(n))}</b><span class="hint">${esc(me?'Your '+ofcGo(o.r):n.name)}</span></div></div>
+  <p>${esc(R[2])}</p>
+  <dl class="ofc-dl"><dt>Since</dt><dd>${esc(fmtDate(o.t))}, by edict</dd>${Number.isInteger(o.c)&&CATS[o.c]?`<dt>Chosen as</dt><dd>${esc(CATS[o.c])}</dd>`:''}<dt>The flags</dt><dd>${esc(n.name)}’s own, and its arms</dd></dl>
+  <p class="hint">${esc(me?'The leader at the desk is drawn from your portrait: change the portrait, and the office follows. Redecorating comes in a later update.':'The leader at the desk is drawn from the nation’s portrait.')}</p></aside></div>`;
+}
+document.addEventListener('click',e=>{
+  const b=e.target&&e.target.closest?e.target.closest('[data-ofc]'):null;if(!b)return;const a=b.dataset.ofc;
+  if(a==='info'){e.preventDefault();ofcInfo(b.dataset.id);}
+  else if(a==='info-close'){e.preventDefault();const d=document.getElementById('ofc-dlg');if(d)d.close();}
+  else if(a==='open'){e.preventDefault();ofcOpen(b.dataset.id);}
+  else if(a==='close'){e.preventDefault();ofcClose();}
+  else if(a==='t'){e.preventDefault();OFC.t=['day','dusk','night'].includes(b.dataset.v)?b.dataset.v:'day';ofcPaint();const x=document.querySelector(`[data-ofc="t"][data-v="${OFC.t}"]`);if(x)x.focus({preventScroll:true});}
+  else if(a==='edict'){e.preventDefault();try{const x=(syncInbox(S.nation,Date.now()).inbox||[]).find(v=>v&&v.id===OFC_ID);if(x)edictOpen(x.id,x.at);}catch(err){}}
+});
+document.addEventListener('keydown',e=>{if(OFC.on&&e.key==='Escape'){e.preventDefault();e.stopPropagation();ofcClose();}},true);
+for(const [k,v] of Object.entries({'Seat of power':'Siège du pouvoir','Our office':'Notre bureau','Our throne room':'Notre salle du trône','Open the edict':'Ouvrir l’édit','Close':'Fermer','Day':'Jour','Dusk':'Crépuscule','Night':'Nuit',
+  'Who sits here':'Qui siège ici','Since':'Depuis','Chosen as':'Choisi comme','The flags':'Les drapeaux','Go to your office':'Aller à votre bureau','Go to your throne room':'Aller à votre salle du trône','Visit the office':'Visiter le bureau','Visit the throne room':'Visiter la salle du trône'}))if(typeof FR_UI==='object'&&!(k in FR_UI))FR_UI[k]=v;
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.OFC=()=>({OFC,OFC_LD,OFC_ROOMS,OFC_ART,ofcRange,ofcDue,ofcHour,ofcLook,ofcInk});}catch(e){}
+
 /* the region's next wonders (gws, further down): their edicts land on the desk here, before the inbox memo (SI_KEEP)
    below, which has to wrap every other wrapper; gwsDue is read when the desk is caught up, long after it is defined */
 syncInbox=(f=>function(n,now){
@@ -126049,6 +126364,8 @@ const GWS_ISSUES=[
  {t:'“A single, very large cheese,” says Culture Minister {CUL}. “History remembers a first trade only if it is strange.”',h:'made the first trade, a very large cheese',e:{weird:3,happy:2,tour:1},fx:'{N} struck the first trade on the Great Exchange, for a cheese the size of a cartwheel, which is now on display'},
  {t:'“Give the honour to the smallest nation,” says diplomat Theodora Achterberg. “A first trade should make a friend.”',h:'gave the first trade to the smallest nation of the region',e:{civil:1,pol:1,happy:1},fx:'{N} gave the honour of the first trade on the Great Exchange to the region’s smallest nation, which nearly cried'}]}];
 for(const is of GWS_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;}
+/* the Office's crimson edict ("The Office", further up), numbered after these */
+for(const is of OFC_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;is.nr=true;is.ofc=1;}
 /* due: an edict of a wonder of the region whose phase is finished, which this nation has neither on its desk nor seen;
    it lands dated when that phase finished, outside the edict clock (only if the desk has room for it to stay) */
 function gwsDue(n){
