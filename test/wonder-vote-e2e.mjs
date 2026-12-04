@@ -4,7 +4,7 @@
 // nations a phase, 2 land credits for 5%, the top five at the opening); when it opens, the two left go to a second vote,
 // and when that winner opens the last is built with no vote. The Exchange brings three more deal slots, and each
 // wonder's edicts reach every desk as its phases finish.
-import { OUT, PROJECT, check, finish, sleep, until, player, open, found, nav, clearEmulators, text, errors } from './lib.mjs';
+import { OUT, PROJECT, check, finish, sleep, until, player, open, found, establish, nav, clearEmulators, text, errors } from './lib.mjs';
 if (!PROJECT.startsWith('demo-')) throw Error('Wonder vote tests require demo emulators');
 await clearEmulators();
 const DAY = 864e5, P = {}, uid = {};
@@ -53,8 +53,13 @@ check('the Office of Monuments writes to open the vote', await until(async () =>
 await B.click('[data-act="dm-peer"][data-id="office-monuments"]'); await sleep(300);
 check('its letter names the three designs and the seven days', /three designs[\s\S]*Grand Arena[\s\S]*Regional Mint[\s\S]*Great Exchange[\s\S]*seven days/.test(await text(B, '.bubs')), (await text(B, '.bubs')).slice(-600));
 
+/* a nation founded since the step-by-step reveals keeps its new-player record for good (found() drops it): it votes too */
+await D.evaluate(() => { const n = G.clone(G.S.nation); n.onb = { v: 1, u: [] }; G.commit(n); G.render(); });
+await nav(D, 'wonder');
+check('a new player nation sees a vote button on every design', await until(async () => { await refresh(D); return await D.locator('[data-act="gv-vote"]').count() === 3; }, 10000), J({ onb: await D.evaluate(() => G.S.nation.onb), buttons: await D.locator('[data-act="gv-vote"]').count() }));
 /* the votes: B and D for the mint, C for the arena; everyone sees who voted for what */
 await vote(B, 'mint'); await vote(C, 'arena'); await vote(D, 'mint');
+await establish(D);
 check('the votes are public: A sees two for the mint and one for the arena', await until(async () => { await refresh(A); const v = (await plan(A)).votes[0].by; return v.mint.length === 2 && v.arena.length === 1; }, 30000), J((await plan(A)).votes[0].by));
 await nav(A, 'wonder');
 check('the mint card counts 2 votes and names the voters', /2 votes/.test(await text(A, '.gv-card[data-gws="mint"] .gv-count')) && /Mintwick/.test(await text(A, '.gv-card[data-gws="mint"] .gv-who')) && /Bourseby/.test(await text(A, '.gv-card[data-gws="mint"] .gv-who')), await text(A, '.gv-card[data-gws="mint"]'));

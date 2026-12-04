@@ -71863,7 +71863,7 @@ function pgEligible(n,k,now=Date.now()){
   if(k==='finance')return (Number.isFinite(n.founded)&&now-n.founded>=7*DAY)||(n.log||[]).some(l=>l.k==='trade'||l.k==='tradeend')||(n.deals||[]).some(d=>d.a===1||String(d.w||'').startsWith('npc-'))||(n.cov||[]).some(o=>o.k==='c');
   return false;
 }
-function pgAvailable(n,k,now=Date.now()){return !!n&&(!pgNew(n)||pgNorm(n.onb).u.includes(k)||pgEligible(n,k,now));}
+function pgAvailable(n,k,now=Date.now()){return !!n&&(!PG_KEYS.includes(k)||!pgNew(n)||pgNorm(n.onb).u.includes(k)||pgEligible(n,k,now));}
 function pgMerge(n,old,now){
   if(!pgNew(n))return [];const before=pgNorm(old?.onb)?.u||[],earned=pgNorm(n.onb).u;
   n.onb={v:1,u:PG_KEYS.filter(k=>before.includes(k)||earned.includes(k)||pgEligible(n,k,now)||pgNew(old)&&pgEligible(old,k,now))};return n.onb.u.filter(k=>!before.includes(k));
