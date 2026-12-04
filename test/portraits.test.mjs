@@ -78,7 +78,7 @@ test('two portrait pieces in every other pack, at the same price: real parts, in
   const want={founder:{r6:'Keystone',x9:'Founder’s rosette'},idpack:{r7:'Microprint',iholo:'Hologram'},bfpack:{w14:'Nightcap',x10:'Price tag'},orpack:{w15:'Legionary helmet',ityrian:'Tyrian purple'},
     sailpack:{w16:'Tricorne',d17:'Captain’s coat'},cbpack:{r8:'Acanthus',d18:'Waistcoat and watch chain'},tulippack:{w17:'Burgher’s hat',x11:'Tulip buttonhole'},cartopack:{r9:'Compass',x12:'Pencil behind the ear'},embpack:{d19:'Embroidered court coat',x13:'Flag lapel pin'}};
   const name=p=>{const k=p[0],v=p.slice(1);return k==='r'?rings[+v]:k==='i'?(inks.find(x=>x[0]===v)||[])[1]:by[k][+v];};
-  const prices={founder:999,idpack:299,bfpack:199,orpack:299,sailpack:299,cbpack:249,tulippack:299,cartopack:399,embpack:249};
+  const prices={founder:999,idpack:299,bfpack:199,orpack:199,sailpack:299,cbpack:199,tulippack:199,cartopack:199,embpack:199};
   for(const [pk,parts] of Object.entries(want)){
     assert.equal(C[pk].amount,prices[pk],pk+' keeps its price');assert.equal(C[pk].grantsV,6,pk+': owners from before are settled again (above the Black Friday Pack’s 5)');
     for(const [part,nm] of Object.entries(parts)){const id=PS[part];assert.ok(id,part+' is sold');assert.equal(name(part),nm,part);

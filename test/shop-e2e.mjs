@@ -6,7 +6,7 @@
 // edicts stay and the seal comes down; a full desk outside the Club says so once. Screenshots land in test/out (shop-*.png).
 //   npm run test:shop-e2e
 import { BASE, OUT, PROJECT, FN_HOST, check, finish, until, player, open, found, nav, czSection, sleep, register, restGet } from './lib.mjs';
-import { signature, CATALOGUE, saleOff as saleOffAt } from '../functions/shop-core.js';
+import { signature, CATALOGUE, saleOff as saleOffAt, checkoutDiscount, bundleLines } from '../functions/shop-core.js';
 import http from 'node:http';
 /* a sale in the catalogue (CATALOGUE.sale) while the test runs: the page takes it off each price it shows, and strikes the
    full one through beside it; mx formats pesos as the page does (shopMoney), with the sale taken off */
@@ -17,6 +17,12 @@ const saleLive = () => Object.keys(CATALOGUE.products).some(saleOff);
 const cut = (p, minor) => Math.round(minor * (100 - saleOff(p)) / 100);
 const mx = minor => new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'MXN' }).format(minor / 100);
 const rx = v => new RegExp(v.replace(/[.$]/g, m => '\\' + m));
+/* a basket's sum as Paddle takes it: one discount, the basket's (two packs 15% off, three 25%) or the sale's, whichever
+   the server picks (shop-core.js, checkoutDiscount); each line rounded on its own, as the page does */
+const bagSum = (ps, amts) => { const b = /^b(\d+)$/.exec(checkoutDiscount(ps, ps.map(k => 'pri_' + k), Date.now()).key || '');
+  return ps.reduce((a, p, i) => a + (b ? (bundleLines(ps).includes(p) ? Math.round(amts[i] * (100 - +b[1]) / 100) : amts[i]) : cut(p, amts[i])), 0); };
+const eu = minor => new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR' }).format(minor / 100);
+const listOf = ps => ps.map(p => CATALOGUE.products[p].amount);
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -134,7 +140,7 @@ if (WP_ON) {
 /* the Old Republic Pack: a card, and a drawer previewing all twelve pieces on the player's own nation */
 check('the Old Republic Pack is on sale', /Old Republic Pack/.test(await txt(A, '.shop-cd[data-p="orpack"]')));
 await openDr(A, 'orpack');
-check('its drawer previews the card, arms, flag, stamp, marker and paper', !!(await A.$('.shop-orpack .hero.cd-marble')) && (await A.evaluate(() => document.querySelectorAll('.shop-or-grid figure').length)) === 5 && /2\.99/.test(await txt(A, '#shop-orpack-price')));
+check('its drawer previews the card, arms, flag, stamp, marker and paper', !!(await A.$('.shop-orpack .hero.cd-marble')) && (await A.evaluate(() => document.querySelectorAll('.shop-or-grid figure').length)) === 5 && /1\.99/.test(await txt(A, '#shop-orpack-price')));
 await shot(A, '.shop-dr .shop-orpack', 'shop-or-drawer.png');
 check('the Age of Sail Pack is on sale', /Age of Sail Pack/.test(await txt(A, '.shop-cd[data-p="sailpack"]')));
 await openDr(A, 'sailpack');
@@ -142,11 +148,11 @@ check('its drawer previews the chart card, arms, flag, stamp, lighthouse and log
 await shot(A, '.shop-dr .shop-sailpack', 'shop-sail-drawer.png');
 check('the Central Bank Pack is on sale', /Central Bank Pack/.test(await txt(A, '.shop-cd[data-p="cbpack"]')));
 await openDr(A, 'cbpack');
-check('its drawer previews the notes with the clear window, the coin, the card, stamp, bullion and paper', !!(await A.$('.shop-cbpack .hero.cd-treasury')) && (await A.evaluate(() => document.querySelectorAll('.shop-cbpack .cu-note').length)) === 2 && !!(await A.$('.shop-cbpack svg.cu-coin')) && (await A.evaluate(() => document.querySelectorAll('.shop-cbpack .shop-or-grid figure').length)) === 3 && /2\.49/.test(await txt(A, '#shop-cbpack-price')));
+check('its drawer previews the notes with the clear window, the coin, the card, stamp, bullion and paper', !!(await A.$('.shop-cbpack .hero.cd-treasury')) && (await A.evaluate(() => document.querySelectorAll('.shop-cbpack .cu-note').length)) === 2 && !!(await A.$('.shop-cbpack svg.cu-coin')) && (await A.evaluate(() => document.querySelectorAll('.shop-cbpack .shop-or-grid figure').length)) === 3 && /1\.99/.test(await txt(A, '#shop-cbpack-price')));
 await shot(A, '.shop-dr .shop-cbpack', 'shop-cb-drawer.png');
 check('the Tulip Mania Pack is on sale, thirteen pieces', /Tulip Mania Pack/.test(await txt(A, '.shop-cd[data-p="tulippack"]')) && /13 pieces/.test(await txt(A, '.shop-cd[data-p="tulippack"]')));
 await openDr(A, 'tulippack');
-check('its drawer previews the Delftware card, the tulip banknote, arms, flag, stamp, auction house and contract', !!(await A.$('.shop-tulippack .hero.cd-delft')) && !!(await A.$('.shop-tulippack .shop-cb-cur svg')) && (await A.evaluate(() => document.querySelectorAll('.shop-tulippack .shop-or-grid figure').length)) === 5 && (await A.evaluate(() => document.querySelectorAll('.shop-tulippack .lp-i-bulb').length)) === 1 && /2\.99/.test(await txt(A, '#shop-tulippack-price')));
+check('its drawer previews the Delftware card, the tulip banknote, arms, flag, stamp, auction house and contract', !!(await A.$('.shop-tulippack .hero.cd-delft')) && !!(await A.$('.shop-tulippack .shop-cb-cur svg')) && (await A.evaluate(() => document.querySelectorAll('.shop-tulippack .shop-or-grid figure').length)) === 5 && (await A.evaluate(() => document.querySelectorAll('.shop-tulippack .lp-i-bulb').length)) === 1 && /1\.99/.test(await txt(A, '#shop-tulippack-price')));
 await shot(A, '.shop-dr .shop-tulippack', 'shop-tulip-drawer.png');
 check('the Cartographer’s Pack is on sale, fifteen pieces, in pesos too (the Shop’s eleventh product)', /Cartographer’s Pack/.test(await txt(A, '.shop-cd[data-p="cartopack"]')) && /15 pieces/.test(await txt(A, '.shop-cd[data-p="cartopack"]')) && /MX\$83\.62/.test(await txt(A, '.shop-cd[data-p="cartopack"]')), await txt(A, '.shop-cd[data-p="cartopack"]'));
 await openDr(A, 'cartopack');
@@ -158,11 +164,11 @@ check('its drawer shows three sealed, signed and stamped letters, the seals, the
 await shot(A, '.shop-dr .shop-embpack', 'shop-emb-drawer.png');
 check('the Mayan Pack is on sale, fifteen pieces, in pesos', /Mayan Pack/.test(await txt(A, '.shop-cd[data-p="mayapack"]')) && /15 pieces/.test(await txt(A, '.shop-cd[data-p="mayapack"]')) && /MX\$83\.62/.test(await txt(A, '.shop-cd[data-p="mayapack"]')), await txt(A, '.shop-cd[data-p="mayapack"]'));
 await openDr(A, 'mayapack');
-check('its drawer shows the leader in four looks of the pack, the land in the Stepped Fret, the Stela card and a Dots and Bars note', (await A.evaluate(() => document.querySelectorAll('.shop-mayapack .shop-maya-pt .cv-med.cv-rg5').length)) === 4 && !!(await A.$('.shop-mayapack .shop-maya-land svg.ctg-land')) && !!(await A.$('.shop-mayapack .hero.cd-stela')) && !!(await A.$('.shop-mayapack .shop-cb-cur svg')) && (await A.evaluate(() => document.querySelectorAll('.shop-mayapack .shop-list li').length)) === 15 && /3\.99/.test(await txt(A, '#shop-mayapack-price')));
+check('its drawer shows the leader in four looks of the pack, the land in the Stepped Fret, the Stela card and a Dots and Bars note', (await A.evaluate(() => document.querySelectorAll('.shop-mayapack .shop-maya-pt .cv-med.cv-rg5').length)) === 4 && !!(await A.$('.shop-mayapack .shop-maya-land svg.ctg-land')) && !!(await A.$('.shop-mayapack .hero.cd-stela')) && !!(await A.$('.shop-mayapack .shop-cb-cur svg')) && (await A.evaluate(() => document.querySelectorAll('.shop-mayapack .shop-list li').length)) === 15 && /1\.99/.test(await txt(A, '#shop-mayapack-price')));
 await shot(A, '.shop-dr .shop-mayapack', 'shop-maya-drawer.png');
 check('the African Kingdoms Pack is on sale, fifteen pieces, in pesos', /African Kingdoms Pack/.test(await txt(A, '.shop-cd[data-p="afripack"]')) && /15 pieces/.test(await txt(A, '.shop-cd[data-p="afripack"]')) && /MX\$62\.71/.test(await txt(A, '.shop-cd[data-p="afripack"]')), await txt(A, '.shop-cd[data-p="afripack"]'));
 await openDr(A, 'afripack');
-check('its drawer shows both banners, two notes, the shield with each charge, the Sankofa flag, the stamp, the mosque and the three portrait pieces', (await A.evaluate(() => document.querySelectorAll('.shop-afripack .shop-af-pats svg.czp').length)) === 2 && (await A.evaluate(() => document.querySelectorAll('.shop-afripack .shop-cb-cur svg').length)) >= 2 && (await A.evaluate(() => document.querySelectorAll('.shop-afripack .shop-or-grid figure').length)) === 5 && (await A.evaluate(() => document.querySelectorAll('.shop-afripack .shop-pt .cv-med').length)) === 3 && (await A.evaluate(() => document.querySelectorAll('.shop-afripack .shop-list li').length)) === 15 && /2.99/.test(await txt(A, '#shop-afripack-price')));
+check('its drawer shows both banners, two notes, the shield with each charge, the Sankofa flag, the stamp, the mosque and the three portrait pieces', (await A.evaluate(() => document.querySelectorAll('.shop-afripack .shop-af-pats svg.czp').length)) === 2 && (await A.evaluate(() => document.querySelectorAll('.shop-afripack .shop-cb-cur svg').length)) >= 2 && (await A.evaluate(() => document.querySelectorAll('.shop-afripack .shop-or-grid figure').length)) === 5 && (await A.evaluate(() => document.querySelectorAll('.shop-afripack .shop-pt .cv-med').length)) === 3 && (await A.evaluate(() => document.querySelectorAll('.shop-afripack .shop-list li').length)) === 15 && /1\.99/.test(await txt(A, '#shop-afripack-price')));
 await shot(A, '.shop-dr .shop-afripack', 'shop-afri-drawer.png');
 /* every other pack: its two portrait pieces on the player's own head of government (the Founder's Package with the card
    pack's two), in its list too; the Microprint ring with the nation's name, the flag lapel pin with its flag */
@@ -262,6 +268,11 @@ const diag = seen ? '' : JSON.stringify(await B.evaluate(id => { const n = G.S.w
 check('another player sees the founder finery, vouched for by the server', !!seen, JSON.stringify(seen) + diag);
 await B.evaluate(id => { location.hash = 'visit/' + id; }, aUid);await sleep(900);
 check('the badge beside the name on the visit page', await B.evaluate(() => !!document.querySelector('.hero .founder-pill')));
+/* round five (16): the visit page names the Shop pieces the nation wears, as the server lists them */
+check('“Finery spotted on” names the founder’s Shop pieces, each with its pack and Try it on', !!(await until(async () => /Finery spotted on/.test(await txt(B, '.spot')) || null, 8000))
+  && await B.evaluate(() => document.querySelectorAll('.spot .spot-r').length >= 4 && document.querySelectorAll('.spot [data-act="shop-spot-try"]').length >= 2
+    && /from the Founder’s Package/.test(document.querySelector('.spot').textContent)), await txt(B, '.spot'));
+await shot(B, '.spot', 'shop-spotted-on.png');
 check('the badge carries the founder’s number', !!(await until(async () => /No\. \d{4}/.test(await txt(B, '.hero .founder-pill')), 8000)));
 await B.click('.hero .founder-pill');await sleep(300);
 check('a tap on the badge says what it is and where it comes from', /Founding Supporter/.test(await txt(B, '#fdr-pop')) && !!(await B.$('#fdr-pop [data-act="fdr-shop"]')));
@@ -432,7 +443,7 @@ check('nothing owned, included, given or joined can', await A.evaluate(() => ['f
 check('no basket bar while the basket is empty', !(await A.$('.shop-bagbar')));
 await click(A, '.shop-cd [data-act="shop-bag"][data-p="orpack"]');await click(A, '.shop-cd [data-act="shop-bag"][data-p="sailpack"]');
 const bar = await txt(A, '.shop-bagbar');
-check('the bar counts two, with their sum in the player’s currency', rx('2 items in your basket · ' + mx(cut('orpack', 6271) + cut('sailpack', 6271))).test(bar) && /Old Republic Pack, Age of Sail Pack/.test(bar), bar);
+check('the bar counts two, with their sum in the player’s currency', rx('2 items in your basket · ' + mx(bagSum(['orpack', 'sailpack'], [6271, 6271]))).test(bar) && /15% off/.test(bar) && /Old Republic Pack, Age of Sail Pack/.test(bar), bar);
 check('a card in the basket says so, and its button takes it out again', /Added/.test(await txt(A, '.shop-cd[data-p="orpack"] .shop-bag-b')) && !!(await A.$('.shop-cd[data-p="orpack"] [data-act="shop-bag-del"]')));
 await shot(A, '.shop-bagbar', 'shop-basket-bar.png');
 await openDr(A, 'cbpack');await click(A, '.shop-dr [data-act="shop-bag"][data-p="cbpack"]');
@@ -441,11 +452,12 @@ check('the basket is kept on this device', JSON.stringify(await A.evaluate(() =>
 await A.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));await sleep(300);
 await click(A, '.shop-bagbar [data-act="shop-open"][data-p="bag"]');await A.waitForSelector('.shop-dr .shop-bag', { timeout: 8000 });
 const bag = await txt(A, '.shop-dr .shop-bag');
-check('the basket lists each pack with its price, and the sum', (await A.evaluate(() => document.querySelectorAll('.shop-dr .shop-bag-r').length)) === 3 && rx(mx(cut('orpack', 6271) + cut('sailpack', 6271) + cut('cbpack', 5225))).test(bag) && /€8\.47/.test(bag), bag.slice(0, 300));
+check('the basket lists each pack with its price, and the sum', (await A.evaluate(() => document.querySelectorAll('.shop-dr .shop-bag-r').length)) === 3 && rx(mx(bagSum(['orpack', 'sailpack', 'cbpack'], [6271, 6271, 5225]))).test(bag) && rx(eu(bagSum(['orpack', 'sailpack', 'cbpack'], listOf(['orpack', 'sailpack', 'cbpack'])))).test(bag)
+  && /Basket discount: 25% off 3 packs/.test(bag), bag.slice(0, 300));
 check('while it is open, its button is the only one that pays', (await A.evaluate(() => document.querySelectorAll('[data-act="shop-buy"][data-p="bag"]').length)) === 1);
 await A.screenshot({ path: path.join(OUT, 'shop-basket.png') });
 await click(A, '.shop-dr [data-act="shop-bag-del"][data-p="cbpack"]');
-check('Remove takes one out', (await A.evaluate(() => document.querySelectorAll('.shop-dr .shop-bag-r').length)) === 2 && rx(mx(cut('orpack', 6271) + cut('sailpack', 6271))).test(await txt(A, '.shop-dr .shop-bag')));
+check('Remove takes one out', (await A.evaluate(() => document.querySelectorAll('.shop-dr .shop-bag-r').length)) === 2 && rx(mx(bagSum(['orpack', 'sailpack'], [6271, 6271]))).test(await txt(A, '.shop-dr .shop-bag')));
 check('and the basket suggests it again', !!(await A.$('.shop-dr .shop-mini[data-p="cbpack"]')));
 await A.evaluate(() => document.querySelector('.shop-dr .shop-mini[data-p="cbpack"]').click());await sleep(300);
 await click(A, '.shop-dr [data-act="shop-bag"][data-p="cbpack"]');
@@ -458,6 +470,25 @@ check('one checkout for all three, at the server’s prices', !!bTxn && P.tx.get
 check('paid, the basket empties at once', await A.evaluate(() => G.SHOP.SHOP.bag.length === 0 && !document.querySelector('.shop-bagbar')));
 check('all three owned once Paddle confirms it', !!(await until(() => A.evaluate(() => ['orpack', 'sailpack', 'cbpack'].every(p => G.SHOP.SHOP.doc && G.SHOP.SHOP.doc.owns && G.SHOP.SHOP.doc.owns[p])), 10000)));
 check('their pieces are held, by the server’s word', await A.evaluate(ids => ids.every(id => G.SHOP.held().includes(id)), [...CATALOGUE.products.orpack.grants, ...CATALOGUE.products.sailpack.grants, ...CATALOGUE.products.cbpack.grants]));
+/* round five (19): an owned pack's drawer puts its pieces on in one change, and Undo takes it back */
+await openDr(A, 'orpack');
+/* the look, as cz() reads it (the record also keeps cz.u, the pieces owned, which each save writes afresh) */
+const lookNow = () => A.evaluate(() => JSON.stringify(G.SHOP.cz(G.S.nation)));
+const czBefore = await lookNow();
+check('an owned pack’s drawer offers Wear it all', !!(await A.$('.shop-dr [data-act="shop-wear"][data-p="orpack"]')));
+await click(A, '.shop-dr [data-act="shop-wear"][data-p="orpack"]');
+const wornNow = await A.evaluate(() => G.SHOP.cz(G.S.nation));
+check('Wear it all puts on the Old Republic card, stamp, pattern, pin, paper, title, shield and charge',
+  wornNow.cd === 'cd-marble' && wornNow.st === 's-senatus' && wornNow.p === 'p-tessera' && wornNow.pn === 'pn-forum' && wornNow.lp === 'lp-i-senate' && wornNow.t === 't-august'
+  && !!wornNow.a && wornNow.a.c === 'c-aquila' && wornNow.a.on, JSON.stringify(wornNow));
+check('the drawer closes, so nothing covers the toast', !(await A.$('.shop-dr')));
+/* a real click: Playwright waits until the button takes the pointer (under the drawer it did not) */
+const undone = await A.locator('.toast-go[data-act="shop-wear-undo"]').click({ timeout: 25000 }).then(() => true, e => String(e.message).slice(0, 200));
+check('its toast offers Undo, and the button can be clicked', undone === true, String(undone));
+await sleep(400);
+const czAfter = await lookNow();
+check('Undo takes the whole change back', czAfter === czBefore, czAfter === czBefore ? '' : czBefore + ' → ' + czAfter);
+await A.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));await sleep(300);
 check('and nothing is awaited any more', !!(await until(() => A.evaluate(() => !G.SHOP.SHOP.wait && !document.querySelector('.shop-wait')), 8000)));
 check('owned packs can no longer go in a basket', await A.evaluate(() => ['orpack', 'sailpack', 'cbpack'].every(p => !document.querySelector(`[data-act="shop-bag"][data-p="${p}"]`))));
 await A.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));await sleep(300);
@@ -491,6 +522,21 @@ check('a hearted item shows under Wishlist', (await A.evaluate(() => [...documen
 await click(A, '[data-act="shop-f"][data-v="all"]');await click(A, '#shop-ho');
 check('Hide owned leaves out what the nation owns (the Card Pack comes with the founder’s), and keeps the rest', await A.evaluate(() => !document.querySelector('.shop-cd[data-p="founder"]') && !document.querySelector('.shop-cd[data-p="idpack"]') && !!document.querySelector('.shop-cd[data-p="giftvip"]')));
 await click(A, '#shop-ho');
+
+/* round five (18): sorting; one grid, kept on this device */
+await go(A, 'shop');await A.selectOption('#shop-sort', 'price');await sleep(400);
+const sorted = await A.evaluate(() => [...document.querySelectorAll('.shop-cd')].map(c => c.dataset.p));
+const amt = k => CATALOGUE.products[k] ? cut(k, CATALOGUE.products[k].amount) : Infinity;
+check('sorted by price, the cheapest first', sorted.length > 5 && sorted.every((k, i) => !i || amt(sorted[i - 1]) <= amt(k)), sorted.join());
+check('the sort is kept on this device', (await A.evaluate(() => localStorage.getItem('edictum.shop.sort'))) === '"price"');
+await A.selectOption('#shop-sort', '');await sleep(300);
+/* round five (20): Your purchases, in Settings › Account */
+await A.evaluate(() => { location.hash = 'settings'; });await sleep(500);
+await click(A, '[data-act="sg-tab"][data-v="account"]');
+await click(A, '#set-buys [data-act="buys-show"]');
+const buys = await until(async () => { const t = await txt(A, '#set-buys'); return /Invoice/.test(t) ? t : null; }, 10000);
+check('Your purchases lists what the player paid for, with invoices', !!buys && /Founder’s Package/.test(buys) && /Basket/.test(buys) && /Old Republic Pack/.test(buys), String(buys).slice(0, 300));
+await shot(A, '#set-buys', 'shop-purchases.png');
 
 server.close();
 await db.doc('authConfig/paddle').delete();
