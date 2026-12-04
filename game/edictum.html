@@ -62745,15 +62745,19 @@ async function connect(){
   S.db=db;S.uid=uid;
   /* this browser's copy is a newer map's (loadLocal): the page is on its way to the new build, and reads nothing more */
   if(mapStale)return;
-  /* The account's own records are asked for here, all at once, beside the checks below rather than after them. On a
-     reload the saved nation came about 2 s after this browser's copy was on screen (from Mexico, 28 Nov and 4 Dec 2026):
-     the token, the regions' status, the ban and the moderator's word were four trips to Europe in a row before its read
-     even began, so the copy here, older when another device saved since, showed that long. The answers are still weighed
-     in the same order as before. Observing reads none of the account's own records; the player view reads the regions
-     after its player (pvLoad) */
+  S.isOwner=await user.isOwner();
+  /* The account's own records are asked for here, all at once, rather than one after another below. On a reload the
+     saved nation came about 2 s after this browser's copy was on screen (from Mexico, 28 Nov and 4 Dec 2026): the token,
+     the regions' status, the ban and the moderator's word were four trips to Europe in a row before its read even began,
+     so the copy here, older when another device saved since, showed that long. The answers are still weighed in the
+     same order as before. Observing reads none of the account's own records; the player view reads the regions after
+     its player (pvLoad).
+     Only after the token: isOwner fetches a fresh one, and Firestore restarts its connection whenever the token changes,
+     sending again every listener open at that moment. Asked beside the token, these could all be back before that
+     restart, and the region's feeds below then started just in time to be cut off by it (the region suite, CI 4 Dec:
+     another player missing from the Nations tab after a reload). Asked after it, they queue behind the restart. */
   const early=(ask=>({rs:PV?null:ask(()=>db.collection('regionStatus').get()),ban:PV?null:ask(()=>db.doc('bans/'+uid).get()),
     mod:OBS||PV?null:ask(()=>db.doc('mod/'+uid).get()),me:OBS||PV?null:ask(()=>db.doc('nations/'+uid).get())}))(f=>{const q=Promise.resolve().then(f);q.catch(()=>{});return q;});
-  S.isOwner=await user.isOwner();
   S.isMod=!S.isOwner&&typeof user.isMod==='function'&&await user.isMod();
   S.isAmb=!S.isOwner&&!S.isMod&&typeof user.isAmb==='function'&&await user.isAmb();
   if(PV&&!S.isOwner)return quit();

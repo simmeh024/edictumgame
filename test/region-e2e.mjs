@@ -54,7 +54,7 @@ check('a reload at #region/board opens the Board', await until(async () => await
 /* ── 2. the Nations tab: search, filters, paging, quick look ── */
 await A.click('#rgn-tab-nations');
 const all0 = (await rows(A)).length;
-check('the table lists the region’s nations', all0 >= 8 && (await rows(A)).includes(ua) && (await rows(A)).includes(ub), all0);
+check('the table lists the region’s nations', all0 >= 8 && (await rows(A)).includes(ua) && (await rows(A)).includes(ub), JSON.stringify({rows:await rows(A),ua,ub,chips:await text(A,'.rgn-chips')}));
 check('each filter says how many it holds, and one with none is left out', /Players 2/.test(await text(A, '.rgn-chips')) && /New this week 2/.test(await text(A, '.rgn-chips')) && !/At war with you/.test(await text(A, '.rgn-chips')));
 await A.fill('#rgn-q', 'brack');
 check('the search finds a nation as it is typed, and keeps the focus', await until(async () => JSON.stringify(await rows(A)) === JSON.stringify([ub])) && await A.evaluate(() => document.activeElement?.id) === 'rgn-q');

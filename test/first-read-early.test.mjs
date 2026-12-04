@@ -1,7 +1,10 @@
 // The page's own records at start-up (game/edictum.html, connect). On a reload the saved nation came about 2 s after this
 // browser's copy was on screen (from Mexico, 4 Dec 2026): the token, the regions' status, the ban and the moderator's
 // word were four trips to Europe in a row before the nation's read began, so an older copy (another device saved since)
-// showed that long. They are now all asked for at once, while the answers are still weighed in the old order.
+// showed that long. They are now all asked for at once, while the answers are still weighed in the old order. Not before
+// the token comes back: Firestore restarts its connection on a new token and sends again every listener open then, and
+// with the four answered before that restart, the region's feeds started just in time to be cut off by it (region-e2e,
+// CI 4 Dec: the other player missing from the Nations tab after a reload).
 //   node --test test/first-read-early.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -48,12 +51,15 @@ function page({ OBS = null, PV = null, nation = null } = {}) {
   return { asked, log, wait, token, done, env, S, pending };
 }
 
-test('the account’s own records are asked for at once, while the token is still being fetched', async () => {
+test('the account’s own records are asked for at once as the token comes back, not while it is out', async () => {
   assert.ok(i > 0 && j > i && r > 0, 'connect and regionControls found');
   const p = page({ nation: { name: 'Corvana', _rev: 3 } });
   await tick();
+  assert.deepEqual(p.asked, [], 'nothing goes out beside the token (Firestore restarts on a new token)');
+  p.token.res(false);
+  await tick();
   assert.deepEqual(p.asked.sort(), ['bans/u1', 'mod/u1', 'nations/u1', 'regionStatus'],
-    'the regions, the ban, the moderator’s word and the nation are asked for before the token comes back');
+    'the regions, the ban, the moderator’s word and the nation all go out before any of them answers');
 });
 
 test('the answers are weighed in the old order, whatever order they arrive in', async () => {
@@ -95,11 +101,13 @@ test('a failed early read is the old failed read, and never an unhandled rejecti
   process.on('unhandledRejection', on);
   try {
     const p = page({ nation: { name: 'Corvana', _rev: 3, _dirty: true } });
-    await tick();
-    /* everything fails while the token is still out */
-    for (const k of ['bans/u1', 'mod/u1', 'nations/u1', 'regionStatus']) p.pending(k).rej(Object.assign(new Error('unavailable'), { code: 'unavailable' }));
-    await new Promise(res => setTimeout(res, 20));
+    const fail = () => Object.assign(new Error('unavailable'), { code: 'unavailable' });
     p.token.res(false);
+    await tick();
+    /* the ban, the moderator's word and the nation fail while the page still waits for the regions */
+    for (const k of ['bans/u1', 'mod/u1', 'nations/u1']) p.pending(k).rej(fail());
+    await new Promise(res => setTimeout(res, 20));
+    p.pending('regionStatus').rej(fail());
     await p.done;
     assert.equal(p.env.saveFailed, true, 'the first read failed');
     assert.equal(p.env.carried, true, 'this browser’s unsent changes still go');
@@ -111,9 +119,11 @@ test('a failed early read is the old failed read, and never an unhandled rejecti
 
 test('observing reads none of the account’s own records; the player view nothing before its player', async () => {
   const o = page({ OBS: 'meridian' });
+  o.token.res(false);
   await tick();
   assert.deepEqual(o.asked.sort(), ['bans/u1', 'regionStatus']);
   const v = page({ PV: { uid: 'u2', reg: 'meridian' } });
+  v.token.res(true);
   await tick();
-  assert.deepEqual(v.asked, []);
+  assert.ok(!v.asked.some(x => /u1$/.test(x)), JSON.stringify(v.asked));
 });
