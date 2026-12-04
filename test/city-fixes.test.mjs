@@ -33,8 +33,12 @@ test('wrHeard: the map knows the falls once the nations and the sieges are in, f
 });
 
 test('the queue sweep, the tick\'s save and the anchor clean-up all wait for wrHeard; the repair\'s mark is kept', () => {
-  assert.match(src, /let held=null;try\{if\(wrHeard\(\)\)held=bqHeldIds\(\);\}catch\(e\)\{held=null;\}/);
-  assert.match(src, /try\{if\(wrHeard\(\)\)\{const held=bqHeldIds\(\);if\(bqWaiting\(n,now\)\.some\(w=>!held\.has\(w\.cid\)\)\)return true;\}\}catch\(e\)\{\}/);
+  /* the sweep and the tick look through bqStranded, which waits for bqMapReady: wrHeard and the free cities
+     (test/build-queue.test.mjs drives them) */
+  assert.match(src, /function bqMapReady\(\)\{if\(S\.mode!=='world'\)return true;try\{return wrHeard\(\)&&!!FC\.ready;\}catch\(e\)\{return false;\}\}/);
+  assert.match(src, /let held=null;try\{held=bqMapReady\(\)\?bqHeldIds\(\):null;\}catch\(e\)\{held=null;\}/);
+  assert.match(src, /let strand=\[\];try\{strand=bqStranded\(W1,now\);\}catch\(e\)\{strand=\[\];\}/);
+  assert.match(src, /try\{if\(bqStranded\(bqWorks\(n,now\),now\)\.length\)return true;\}catch\(e\)\{\}/);
   assert.match(src, /try\{if\(n\.ppa&&wrHeard\(\)\)\{const Z=ppPlaces\(T\)/);
   assert.match(src, /NORM_HOOKS\.push\(\(n,d\)=>\{if\(d&&d\.ppx1===1\)n\.ppx1=1;\}\);/);
 });

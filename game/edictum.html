@@ -87639,6 +87639,25 @@ function bqTake(n,gone){
 }
 /* the ids of the player's cities that the player holds now (an occupied or lost city's waiting works cannot go ahead) */
 function bqHeldIds(){const {T,mine}=myCityStates();return new Set(mine.filter(ct=>ct.active&&!(ct.hi>=0&&T.list[ct.hi]&&T.list[ct.hi].id!==myId())).map(ct=>ct.id));}
+/* whether the map can say yet who holds a city: in a region, once it knows the falls (wrHeard: its nations and the war
+   records are in) and the free cities. Until the war records are read, a captured capital still stands under its old
+   nation's capital (the capital moves: wrRewrite moves that nation's record to its new capital only then), so the city
+   reads as not yours; until the free cities are, a city that joined from one does (fcApplyT). 4 December 2026: a
+   player's queue in a captured capital (Aquila, then Aventine) came out "as the city is not in your hands", in the
+   moment after the page loaded. */
+function bqMapReady(){if(S.mode!=='world')return true;try{return wrHeard()&&!!FC.ready;}catch(e){return false;}}
+/* a city seen out of the nation's hands, by its id: since when, on this page. Its waiting works come out only once every
+   look for BQ_OUT_MS has found it so, so a passing moment of the map (a record read late) takes nothing out. The tick
+   (bqDue) and the sweep below both look through here. */
+const BQ_OUT_MS=2*60e3,BQ_OUT=new Map();
+function bqStranded(W,now){
+  let held=null;try{held=bqMapReady()?bqHeldIds():null;}catch(e){held=null;}
+  if(!held)return [];
+  const out=new Set(W.filter(w=>w.wait&&!held.has(w.cid)).map(w=>w.cid));
+  for(const k of [...BQ_OUT.keys()])if(!out.has(k))BQ_OUT.delete(k);
+  for(const k of out)if(!BQ_OUT.has(k))BQ_OUT.set(k,now);
+  return W.filter(w=>w.wait&&out.has(w.cid)&&now-BQ_OUT.get(w.cid)>=BQ_OUT_MS);
+}
 
 /* ── ordering upgrades and walls into the queue ── */
 /* the end of everything the upgrade crew of a city has been given */
@@ -87741,16 +87760,16 @@ function bqFocus(sel,alt){const f=()=>{const el=document.querySelector(sel+':not
 
 /* ── what finishes and what cannot go ahead ── */
 /* the sweep, after every other hook: a waiting work that left the record without the player taking it out (its city
-   razed or handed over, its building gone) or that stands in a city the nation does not hold now comes out, and all it
-   cost comes back; one notice says so for all of them */
+   razed or handed over, its building gone) or that stands in a city the nation has not held for a while (bqStranded:
+   only once the map knows) comes out, and all it cost comes back; one notice says so for all of them */
 COMMIT_HOOKS.push((n,old,now)=>{
   if(!n||n.npc||!old||old.npc||!Array.isArray(n.cities))return [];
   const skip=new Set(Array.isArray(n._bqGone)?n._bqGone:[]);delete n._bqGone;
   const W1=bqWorks(n,now),have=new Set(W1.map(w=>w.id));
   const gone=bqWorks(old,now).filter(w=>w.wait&&!have.has(w.id)&&!skip.has(w.id));
-  /* only once the map knows the falls (wrHeard): before, a city taken in a nation's fall reads as not held */
-  let held=null;try{if(wrHeard())held=bqHeldIds();}catch(e){held=null;}
-  const strand=held?W1.filter(w=>w.wait&&!held.has(w.cid)):[];
+  /* only once the map knows the falls and the free cities (bqMapReady, wrHeard: before, a city taken in a nation's
+     fall reads as not held), and after two minutes of looks that find the city out of hand */
+  let strand=[];try{strand=bqStranded(W1,now);}catch(e){strand=[];}
   if(!gone.length&&!strand.length)return [];
   if(strand.length){bqTake(n,strand);}
   const all=gone.concat(strand),back=all.reduce((a,w)=>bqCostAdd(a,w.p),{}),lost={};
@@ -87805,8 +87824,8 @@ function bqDue(n,now){
   if(!n||n.npc||!Array.isArray(n.cities))return false;
   for(const c of n.cities){for(const b of c.b||[]){if(b&&b.q===1&&b.d<=now)return true;if(b&&b.uq&&(cxBldExtras(b,true).uq||[]).some(q=>q.d<=now))return true;}
     if(c.wq&&(cxCityExtras(c,true).wq||[]).some(q=>q.d<=now))return true;}
-  /* (once the map knows the falls, wrHeard: before, this saved at once and the sweep took the work out) */
-  try{if(wrHeard()){const held=bqHeldIds();if(bqWaiting(n,now).some(w=>!held.has(w.cid)))return true;}}catch(e){}
+  /* (once the map knows, bqStranded: before, this saved at once and the sweep took the work out) */
+  try{if(bqStranded(bqWorks(n,now),now).length)return true;}catch(e){}
   return false;
 }
 
@@ -87910,7 +87929,7 @@ document.addEventListener('dragover',e=>{if(!BQS.drag)return;const li=e.target.c
 document.addEventListener('drop',e=>{if(!BQS.drag)return;const li=e.target.closest&&e.target.closest('.bq-row[data-bq-id]'),id=BQS.drag;BQS.drag=null;if(!li)return;const from=document.querySelector(`.bq-row[data-bq-id="${CSS.escape(id)}"]`);if(!from||li.parentNode!==from.parentNode)return;e.preventDefault();
   const rows=[...li.parentNode.querySelectorAll('.bq-row[data-bq-id]')];bqMoveTo(id,rows.indexOf(li));});
 for(const [k,v] of Object.entries({'Construction Queue':'File des travaux','Construction Queue ·':'File des travaux ·','Upgrades':'Améliorations','Take it out':'La retirer','Take them out':'Les retirer','Builders':'Bâtisseurs','Upgrade crew':'Équipe des améliorations','Masons':'Maçons','Free':'Libre','Remove':'Retirer','Clear the queue…':'Vider la file…','Clear the queue':'Vider la file','Keep it':'La garder','Keep':'Garder','Hide the timeline':'Masquer la frise','Show the timeline':'Afficher la frise','Add to queue':'Ajouter à la file','Build now':'Construire','New building':'Nouveau bâtiment','Wonder':'Merveille','About the Chancery Club':'À propos du Club de la Chancellerie','Waiting for a building to go up':'En attente d’un bâtiment','Now':'Maintenant'}))if(typeof FR_UI==='object'&&!(k in FR_UI))FR_UI[k]=v;
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.BQ=()=>({BQ_BASE,BQ_CLUB,BQS,bqCap,bqClub,bqWorks,bqWaiting,bqChain,bqDeps,bqNeeds,bqRoomWhy,bqUpPlan,bqUpQueue,bqWallPlan,bqWallQueue,bqDrop,bqClear,bqMoveTo,bqLane,bqInOrder,bqTake,bqPanel,bqDue,bqHeldIds,bqStopNote,bqDepsOf,bqUpBits,bqWallBits,bqTimeline,cxBldExtras,cxCityExtras,cxUps,cxWallLv,cxUgPut,bqWallPut});}catch(e){}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.BQ=()=>({BQ_BASE,BQ_CLUB,BQS,bqCap,bqClub,bqWorks,bqWaiting,bqChain,bqDeps,bqNeeds,bqRoomWhy,bqUpPlan,bqUpQueue,bqWallPlan,bqWallQueue,bqDrop,bqClear,bqMoveTo,bqLane,bqInOrder,bqTake,bqPanel,bqDue,bqHeldIds,bqMapReady,bqStranded,BQ_OUT,BQ_OUT_MS,bqStopNote,bqDepsOf,bqUpBits,bqWallBits,bqTimeline,cxBldExtras,cxCityExtras,cxUps,cxWallLv,cxUgPut,bqWallPut});}catch(e){}
 
 /* the page */
 const cxOk=(ct,T)=>ct.active&&!(ct.hi>=0&&T.list[ct.hi]&&T.list[ct.hi].id!==myId());
