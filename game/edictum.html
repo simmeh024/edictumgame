@@ -50637,6 +50637,19 @@ const tutSpAt=n=>tutSp(()=>popNow(n)>=bldUnlockAt('spaceport')-1e-9);
 const tutSpLock=n=>tutSp(()=>spOpen(n))?'':'The Space page opens with an edict, once you have enacted 25 edicts.';
 const tutSpPop=n=>{if(tutSpAt(n))return '';let at='50 million';try{at=fmtPopShort(bldUnlockAt('spaceport'));}catch(e){}return `The Space Port opens at ${at} people.`;};
 const TUT_OLD_FIRST=['issue','settle','land','build','trade','exp','dm'],TUT_BUILD_TIMBER=80,TUT_CITY2_GOODS=200,TUT_B2_TIMBER=40,TUT_B2_GOODS=100,TUT_V2=26,TUT_BONUS_U=['c-lantern','e-lantern','t-thorough','a-lamplight'],TUT_BONUS_GIFT={goods:5,oil:5,timber:10},TUT_CAP0='Port Alder',TUT_CULT=['lang','faith','sport','dish','anthem'];
+/* the bonus task "Give to the region’s wonder": a gift to any of the region's wonders counts. It used to read only the
+   Great Statue (n.wnd) and the Great Lighthouse (n.lth), so a nation that gave to the Great Dam (n.dam), the Hall of
+   Edicts (n.hal) or a voted wonder (n.gws.w) saw it stay open (owner, 4 Dec 2026: "not clearing even though I have
+   completed it"). A vote at the wonder page is not a gift; the *x records are kept after a move to another region. */
+function tutWndGave(n){
+  if(!n||typeof n!=='object')return false;
+  const gave=w=>!!w&&typeof w==='object'&&(Number(w.t)>0||!!w.p&&typeof w.p==='object'&&Object.values(w.p).some(o=>!!o&&typeof o==='object'&&Object.values(o).some(v=>Number(v)>0)));
+  try{if(n.wnd&&wndGave(n.wnd))return true;}catch(e){}
+  if(n.wnx||n.lthx||n.damx||n.halx)return true;
+  if(gave(n.lth)||gave(n.dam)||gave(n.hal))return true;
+  const g=n.gws&&n.gws.w;if(g&&typeof g==='object'&&Object.values(g).some(gave))return true;
+  const x=n.gwsx;return !!x&&typeof x==='object'&&(num0(x.l)>0||!!(x.k&&typeof x.k==='object'&&Object.keys(x.k).length));
+}
 /* Version 27: designs all through the tutorial. A group's bonus brings designs besides its epithet (bonus.x); Make it
    your own, which pays no bonus, unlocks its design once all six are done (unl, as the Bonus tasks do); each section of
    the ledger, once full, unlocks the design named third in secs; and every ten tasks paid unlocks one of TUT_MILES.
@@ -50734,7 +50747,7 @@ const TUT_LISTS=[
     {k:'bnam',lc:1,gift:{...TUT_BONUS_GIFT},t:'Name a discovery',h:'The first nation to discover a site names it, and the name goes on every map in the region.',v:'explore',b:'Expeditions',lock:tutSettleLock,
      ready:n=>(n.disc||[]).some(e=>e&&e.f)?'':'Discover a site first: only the first nation to find one may name it.',f:n=>(n.disc||[]).some(e=>e&&e.f&&e.nm)||tutAch(n,'exp-named')},
     {k:'bwnd',lc:1,gift:{...TUT_BONUS_GIFT},t:'Give to the region’s wonder',h:'Every nation in the region builds it together, a phase at a time, and those who give earn keepsakes as each phase is finished.',v:'wonder',b:'Open the wonder',
-     f:n=>{let g=false;try{g=!!(n.wnd&&wndGave(n.wnd));}catch(e){}return g||!!n.wnx||!!(n.lth&&n.lth.t>0)||!!n.lthx;}},
+     f:n=>tutWndGave(n)},
     {k:'barm',lc:1,gift:{...TUT_BONUS_GIFT},t:'Design a coat of arms',h:'A shield, its colours and a charge, from the lion to the lantern. Your arms can stand beside your flag on your nation page.',v:'customise',to:'cz-sec-a',b:'Design arms',lock:tutCharterLock,
      f:n=>!!(n.cz&&n.cz.a)||tutAch(n,'odd-arms')},
     {k:'bmus',lc:1,gift:{...TUT_BONUS_GIFT},t:'Collect the Museum’s takings',h:'Visitors pay at the Museum’s door. Once a day, collect their takings in goods at the Entrance Hall.',act:'tut-mus',b:'Open the Museum',
@@ -71470,9 +71483,11 @@ render=(f=>function(){const r=f.apply(this,arguments);for(const id of nxShown())
 ppViewOpen=(f=>function(id){const r=f.apply(this,arguments);nxWant(id);return r;})(ppViewOpen);
 
 /* ───────── map development: city reach, transport and private expansion plans ───────── */
-const MP_CITY_GROW=2,MP_CITY_MAX=3,MP_SEA_REACH=14,MP_PLAN_MAX=48,MP_NET_MAX=120;
+const MP_CITY_GROW=2,MP_CITY_MAX=3,MP_SEA_REACH=14,MP_PLAN_MAX=48,MP_NET_MAX=320;
 /* a full network, and the words for it wherever a connection is offered or refused (Zatra, 4 Dec 2026: at 120 the Cities
-   page still offered roads, and a tap said why only at the top of the page, out of sight) */
+   page still offered roads, and a tap said why only at the top of the page, out of sight). The owner raised the cap from
+   120 to 320 the same day ("up the road limit to 320"): a city still takes only its best route bonus, so more routes
+   mostly add their road hexes (MP_HEX_K of the yield of each hex a route works outside a boosted city). */
 const mpNetFull=n=>(n&&Array.isArray(n.infra)?n.infra.length:0)>=MP_NET_MAX;
 const MP_FULL_TXT=`Your transport network is full: ${MP_NET_MAX} connections, the most a nation can keep. Remove an old one on the Map, under Transport networks, to build another.`;
 const MP_TYPES={road:{n:'Road',cost:{timber:2,goods:1},mins:15,bonus:0.04},rail:{n:'Railway',cost:{timber:2,iron:3,goods:2},mins:30,bonus:0.10},sea:{n:'Shipping connection',cost:{timber:3,goods:2,oil:1},mins:20,bonus:0.06},bridge:{n:'Bridge',cost:{iron:18,timber:14,goods:10},mins:180,bonus:0.08},tunnel:{n:'Sea tunnel',cost:{iron:50,goods:30,oil:15,timber:20},mins:360,bonus:0.12}};

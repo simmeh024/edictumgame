@@ -2,8 +2,9 @@
 // - Aquila (The Wandering Isles): a save made while the page loaded judged which cities were held from a map that did not yet
 //   know Vesad had fallen, so it took out Aquila's queued upgrade and dropped the anchor that kept its people. Saves that
 //   judge which cities are held now wait for wrHeard(); a one-off repair (PP_FIX1) puts Aquila's anchor back once.
-// - Zatra's third road: at 120 connections (MP_NET_MAX) the network is full; the game says so where roads are offered, and
-//   rare and legendary road tasks are drawn only with room for all their roads.
+// - Zatra's third road: at MP_NET_MAX connections (120 then, 320 since the owner raised it the same day) the network is
+//   full; the game says so where roads are offered, and rare and legendary road tasks are drawn only with room for all
+//   their roads.
 // - The passport's stamp list moved from n.ppr (the census ramp of people coming in) to n.ppn; loading keeps each
 //   conquest's people (pp) and its seal (s3).
 // Run with: node --test test/city-fixes.test.mjs
@@ -57,18 +58,18 @@ test('Aquila\'s anchor goes back once, only while the city is held and the map k
   r = run(true, false, { ppa: { 39999: [15, 1, 80] } }); assert.equal(r.n.ppa, undefined, 'heard and not held: it goes, as before');
 });
 
-test('a full network: the route preview says so, at 120 connections and not at 119', () => {
-  const c = { S: { nation: { infra: Array(120).fill({ k: 'road' }) } }, myId: () => 'me', cityState: () => ({ byCell: new Map() }), MP_HEXEND: k => k === 'bridge' || k === 'tunnel' };
+test('a full network: the route preview says so, at 320 connections and not at 319', () => {
+  const c = { S: { nation: { infra: Array(320).fill({ k: 'road' }) } }, myId: () => 'me', cityState: () => ({ byCell: new Map() }), MP_HEXEND: k => k === 'bridge' || k === 'tunnel' };
   vm.createContext(c);
   vm.runInContext(cut('const MP_CITY_GROW=', 'const MP_TYPES=').replace(/^const /gm, 'var ') + cut('const MP_TYPES=', '\n').replace(/^const /, 'var ') + '\n' + cut('function mpRoutePreview(', 'NORM_HOOKS.push('), c);
   assert.equal(vm.runInContext("mpRoutePreview({byId:{me:0}},'road',1,2)", c).why, c.MP_FULL_TXT);
-  c.S.nation.infra = Array(119).fill({ k: 'road' });
+  c.S.nation.infra = Array(319).fill({ k: 'road' });
   assert.notEqual(vm.runInContext("mpRoutePreview({byId:{me:0}},'road',1,2)", c).why, c.MP_FULL_TXT);
-  assert.match(c.MP_FULL_TXT, /full: 120 connections/);
+  assert.match(c.MP_FULL_TXT, /full: 320 connections/);
 });
 
 test('rare and legendary road tasks are drawn only with room for all their roads', () => {
-  const c = { MP_NET_MAX: 120, FREQ_DEF: 60, DD_LEG_MS: 7 * 864e5, landCredits: () => 0,
+  const c = { MP_NET_MAX: 320, FREQ_DEF: 60, DD_LEG_MS: 7 * 864e5, landCredits: () => 0,
     hash: s => { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h; },
     rng: seed => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; } };
   vm.createContext(c);
@@ -76,8 +77,8 @@ test('rare and legendary road tasks are drawn only with room for all their roads
     '\nvar DD_TASKS={};for(const k of new Set([...Object.keys(DD_RARE),...Object.keys(DD_LEG)]))DD_TASKS[k]={ok:()=>true};DD_TASKS.road={ok:n=>(n.infra||[]).length<=MP_NET_MAX-2};', c);
   const draws = (len, f) => { let k = 0; for (let d = 0; d < 400; d++) { const r = f({ seed: 's' + d, infra: Array(len).fill(0) }, d); if (r && r.k === 'road') k++; } return k; };
   const rare = (n, d) => vm.runInContext('ddRare', c)(n, '2026-12-' + d, []), leg = (n, d) => vm.runInContext('ddLegRoll', c)(n, { k: 'w' + d, t: 0 }, 0);
-  assert.equal(draws(118, rare), 0, 'rare, 118 of 120'); assert.ok(draws(117, rare) > 0, 'rare, 117');
-  assert.equal(draws(115, leg), 0, 'legendary, 115'); assert.ok(draws(114, leg) > 0, 'legendary, 114');
+  assert.equal(draws(318, rare), 0, 'rare, 318 of 320'); assert.ok(draws(317, rare) > 0, 'rare, 317');
+  assert.equal(draws(315, leg), 0, 'legendary, 315'); assert.ok(draws(314, leg) > 0, 'legendary, 314');
 });
 
 test('the stamp list lives in ppn, so the census ramp in ppr survives a save; an older tab\'s list in ppr is read', () => {
