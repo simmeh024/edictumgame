@@ -144,7 +144,7 @@ test('the referee refuses a battle past the cap, counting its own log of land ta
   assert.match(referee, /const lim = conqCapOf\(mine, now\), day = await tx\.get\(armyRef\.collection\('log'\)\.where\('t', '>=', now - 86400000\)\);/);
   assert.match(referee, /if \(day\.docs\.filter\(s => s\.get\('q'\) === 1\)\.length >= lim \+ CONQ_SLACK\) return \{ ok: false, why: 'cap', cap: lim \};/);
   assert.match(referee, /const took = win && \(npc \|\| !raidOf\(mine, uid, recs\[d\], d, now, \{ foe: fadeStageOf\(foe, holdFoe, now\) \}\)\);/);
-  assert.match(referee, /\.\.\.\(took \? \{ q: 1 \} : \{\}\) \}\);/);
+  assert.match(referee, /\.\.\.\(took \? \{ q: 1 \} : \{\}\), \.\.\.\(out\.fell \? \{ sg: sg\.id \} : \{\}\) \}\);/);
   assert.ok(referee.indexOf("why: 'cap'") < referee.indexOf('tx.set(armyRef'), 'read before anything is written');
   const t = 1e12, mine = { wars: { b: { t, g: 'r' } } };
   assert.equal(raidOf(mine, 'a', {}, 'b', t + H), true);assert.equal(raidOf({ wars: { b: { t, g: 'c' } } }, 'a', {}, 'b', t + H), false);assert.equal(raidOf(mine, 'a', null, 'npc-1', t + H), false);
