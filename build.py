@@ -456,6 +456,14 @@ def main():
             if f.endswith('.webp'):
                 write(os.path.join(out, 'home', sub, f), read(os.path.join(SRC, 'home', sub, f), 'rb'))
 
+    # the nations' offices (The Office, ofcPic): /office/<room>.webp, the light of the hour /office/fx_<room>_<k>.svg
+    # and the leader from above /office/leader-core.json, /office/leader-<ink>.json, fetched only when a room is shown;
+    # Redecorate's rooms in layers and pieces, /office/decor.json with /office/<room>_<layer>.webp, p_<piece>.webp,
+    # floor_<id>.webp and their thumbnails, fetched only for a redecorated room or the editor
+    for f in sorted(os.listdir(os.path.join(SRC, 'office'))):
+        if f.endswith(('.webp', '.svg', '.json')):
+            write(os.path.join(out, 'office', f), read(os.path.join(SRC, 'office', f), 'rb'))
+
     # the game's styles (with the shim's and the fonts') and its script become long-cached files
     styles = re.findall(r'<style[^>]*>(.*?)</style>', game_head, re.S | re.I)
     game_head = re.sub(r'\s*<style[^>]*>.*?</style>', '', game_head, flags=re.S | re.I).strip()

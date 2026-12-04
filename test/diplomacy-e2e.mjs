@@ -1,10 +1,10 @@
 // The Diplomacy page in six tabs and alliances kept by the server (emulators): what waits for the player with its own
 // buttons; an alliance founded from the page with a type, a banner and a map colour; a request with a note, approved
-// by the leader; an officer; the members' channel; a pledge to the treasury credited once the nation saves, and a
+// by the leader; an office (the Registrar); the members' channel; a pledge to the treasury credited once the nation saves, and a
 // project built from it; the Relations tab with the reasons goodwill moved; a gift; treaties offered, accepted,
 // signed by a computer nation and broken; the charter edited and the alliance's relations; the Diplomacy
 // and Alliances map lenses; the public alliance page and the Region's ranking; a call to arms answered and shown in
-// the war room; the leader leaving and the officer taking over; tabs that live in the address.
+// the war room; the leader leaving and the office holder taking over; tabs that live in the address.
 import { check, finish, sleep, until, player, open, found, nav, text, errors, clearEmulators, ready, register, nationDoc, restGet, FS_HOST, PROJECT, OUT } from './lib.mjs';
 const shot = (p, name) => p.screenshot({ path: OUT + '/diplomacy-' + name + '.png', fullPage: true }).catch(() => {});
 await clearEmulators();
@@ -75,11 +75,12 @@ await A.click(`.dp-wait [data-act="dp-approve"][data-id="${ub}"]`);
 check('approved, the nation is a member', await until(async () => (await alDoc(aid))?.mem?.mapValue?.fields?.[ub] !== undefined, 10000));
 check('the new member sees its alliance', await until(() => shown(B, '.al-head .al-name'), 10000) && /Your trade bloc · Member/.test(await text(B, '.al-head')));
 
-// roles: an officer
+// roles: an office (alliance roles, 4 December 2026), chosen from the member's row
 await A.click('[data-act="dp-sub"][data-v="members"]');
-await A.click(`[data-act="dp-role"][data-id="${ub}"][data-r="o"]`);
-check('the leader makes the member an officer', await until(async () => (await alDoc(aid))?.mem?.mapValue?.fields?.[ub]?.mapValue?.fields?.r?.stringValue === 'o', 10000));
-check('the member list says so, in a trade bloc’s words', await until(async () => /Factor/.test(await text(A, '.al-mems'))));
+check('no officer is made any more: the row offers the type’s offices', await until(() => shown(A, '#al-off-' + ub)) && !(await A.locator(`[data-r="o"]`).count()) && /Registrar/.test(await text(A, '#al-off-' + ub)));
+await A.selectOption('#al-off-' + ub, 'g');
+check('the leader makes the member the Registrar', await until(async () => (await alDoc(aid))?.mem?.mapValue?.fields?.[ub]?.mapValue?.fields?.r?.stringValue === 'g', 10000));
+check('the member list says so, in a trade bloc’s words', await until(async () => /Registrar/.test(await text(A, '.al-mems'))));
 
 // the channel: only members read it
 await A.click('[data-act="dp-sub"][data-v="channel"]');
@@ -222,7 +223,7 @@ check('with its members and its history', /Bramblemoor/.test(await text(B, '.alp
 await nav(B, 'region');
 check('the Region page ranks the alliance', await until(async () => /Alliances of/.test(await text(B, '.al-rank')) && /The Test Concord/.test(await text(B, '.al-rank'))));
 
-// a call to arms: a computer nation declares war on the officer; the leader answers
+// a call to arms: a computer nation declares war on the Registrar; the leader answers
 const npc = await B.evaluate(() => G.allNations().find(x => x.npc && !G.ALX().politics().of.get(x.id))?.id);
 await B.evaluate(id => { const n = G.clone(G.S.nation); n.wars = { ...(n.wars || {}), [id]: { t: Date.now(), by: 1 } }; G.commit(n); }, npc);
 await nav(A, 'diplomacy');
@@ -235,12 +236,12 @@ check('the war room says who answered', await until(async () => /attacked Brambl
 check('Stood Together is earned', await until(() => A.evaluate(() => !!(G.S.nation.ach && G.S.nation.ach['dip-cta'])), 15000));
 await B.evaluate(id => { const n = G.clone(G.S.nation); n.peace = { ...(n.peace || {}), [id]: Date.now() }; G.commit(n); }, npc);
 
-// the leader leaves; the officer leads
+// the leader leaves; the office holder leads
 await A.click('#dp-tab-alliance'); await A.click('[data-act="dp-sub"][data-v="members"]');
 await A.click('[data-act="al-leave-ask"]');
 check('leaving names who takes over', /Bramblemoor takes over/.test(await text(A, '.war-box')));
 await A.click('[data-act="al-leave"]');
-check('the officer becomes the leader', await until(async () => (await alDoc(aid))?.ld?.stringValue === ub, 10000));
+check('the office holder becomes the leader', await until(async () => (await alDoc(aid))?.ld?.stringValue === ub, 10000));
 check('the old leader is no longer a member, on the page or in the index', await until(async () => /Found a defence pact/.test(await text(A, '#dp-p-alliance'))) && !(await adminGet('allyOf/' + ua)));
 check('the new leader sees the role', await until(async () => { await nav(B, 'diplomacy'); await B.click('#dp-tab-alliance'); return /Your defence pact · Marshal/.test(await text(B, '.al-head')); }, 10000));
 

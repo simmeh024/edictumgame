@@ -806,7 +806,7 @@ const allianceOf = async aid => (await db.doc('alliances/' + aid).get()).data();
 async function record(p, patch) { const s = await db.doc('nations/' + p.uid).get(), n = JSON.parse(s.get('j')); Object.assign(n, patch); await s.ref.update({ j: JSON.stringify(n) }); }
 const BLOCS = ['npc-vellmark', 'npc-karvesk', 'npc-lucanto', 'npc-ilsund', 'npc-marrowmere'];
 
-test('Alliances: founded by a Registered Nation of 10 million, joined on request, run by officers, and passed on when the leader leaves', async () => {
+test('Alliances: founded by a Registered Nation of 10 million, joined on request, run by office holders, and passed on when the leader leaves', async () => {
   const f = await player(true, true), b = await player(true, true), c = await player(), g = await player(true, true), name = 'Pact ' + crypto.randomUUID().slice(0, 8);
   await rejects(civic(c, { op: 'alFound', name }), 'registration_required');
   const { aid } = await civic(f, { op: 'alFound', name, mo: 'Together', ty: 'trade', acc: 'apply', col: '#2a9d8f', em: { p: 'tri-h', c: ['#C8102E', '#FFFFFF', '#152450'], e: 'star', ec: '#F2C230' } });
@@ -844,12 +844,14 @@ test('Alliances: founded by a Registered Nation of 10 million, joined on request
   A = await allianceOf(aid); assert.equal(A.rq[b.uid].x, 'We share a river.'); assert.ok(A.rq[c.uid]);
   await assert.rejects(civic(b, { op: 'alAnswer', aid, id: c.uid, yes: true }));
   assert.equal((await civic(f, { op: 'alAnswer', aid, id: b.uid, yes: true })).joined, true);
-  await civic(f, { op: 'alRole', aid, id: b.uid, r: 'o' });
+  /* no officer is made any more (alliance roles, 4 December 2026): the trade bloc's Registrar keeps the gate */
+  await rejects(civic(f, { op: 'alRole', aid, id: b.uid, r: 'o' }), 'al_office');
+  await civic(f, { op: 'alRole', aid, id: b.uid, r: 'g' });
   assert.equal((await civic(b, { op: 'alAnswer', aid, id: c.uid, yes: true })).joined, true);
-  A = await allianceOf(aid); assert.equal(A.mem[b.uid].r, 'o'); assert.ok(A.mem[c.uid]); assert.equal(A.xp, 20);
-  /* an officer removes members, never the leader or another officer */
+  A = await allianceOf(aid); assert.equal(A.mem[b.uid].r, 'g'); assert.ok(A.mem[c.uid]); assert.equal(A.xp, 20);
+  /* the Registrar removes members, never the leader */
   await assert.rejects(civic(b, { op: 'alRemove', aid, id: f.uid }));
-  /* the leader leaves: the longest-serving officer leads */
+  /* the leader leaves: an office holder leads (the Second first, had there been one) */
   await civic(f, { op: 'alLeave', aid });
   A = await allianceOf(aid); assert.equal(A.ld, b.uid); assert.equal(A.mem[f.uid], undefined); assert.equal(A.mem[b.uid].r, undefined);
   assert.equal((await db.doc('allyOf/' + f.uid).get()).exists, false);
@@ -2077,4 +2079,193 @@ test('The region notes its Delegates one after another (dh), the first as alread
   const after=(await db.doc('assemblyRegions/saffron').get()).get('dh')||[],now=(await civic(a,{op:'state'})).D?.id||'';
   if(now!==was){assert.equal(after.length,before+1);assert.equal(after.at(-1).u,now);assert.ok(!after.at(-1).f);}
   else assert.equal(after.length,before);
+});
+
+/* ── alliance roles (4 December 2026): offices, the Second, grants, requests, pins, the war planner, the reserve and mergers ── */
+const al8 = () => crypto.randomUUID().slice(0, 8);
+const aged = (aid, ...ps) => db.doc('alliances/' + aid).update(Object.fromEntries(ps.map(p => ['mem.' + p.uid + '.t', Date.now() - 4 * DAY])));
+
+test('Alliance roles: offices by type with their seats, the Second for a leader away, and grants from the treasury as sealed caches', async () => {
+  const f = await player(true, true), b = await player(true, true), c = await player(true, true), d = await player(true, true), e = await player(true, true);
+  const { aid } = await civic(f, { op: 'alFound', name: 'Roles ' + al8(), ty: 'trade', acc: 'open' });
+  for (const p of [b, c, d, e]) await civic(p, { op: 'alRequest', aid });
+  /* no officer is made any more: an office, one seat each at the first level */
+  await rejects(civic(f, { op: 'alRole', aid, id: b.uid, r: 'o' }), 'al_office');
+  await civic(f, { op: 'alRole', aid, id: b.uid, r: 'p' });
+  await civic(f, { op: 'alRole', aid, id: c.uid, r: 's' });
+  await rejects(civic(f, { op: 'alRole', aid, id: d.uid, r: 's' }), 'al_office_full');
+  await rejects(civic(f, { op: 'alRole', aid, id: d.uid, r: 'p' }), 'al_office_full');
+  await assert.rejects(civic(b, { op: 'alRole', aid, id: d.uid, r: 'g' }), e => e.status === 'PERMISSION_DENIED');
+  let A = await allianceOf(aid); assert.equal(A.mem[b.uid].r, 'p'); assert.equal(A.mem[c.uid].r, 's'); assert.equal(A.mem[d.uid].r, undefined);
+  assert.ok(A.log.some(x => x.k === 'role' && x.a === b.uid && x.x === 'p'));
+  /* the leader names the offices; a refusal names them too */
+  await civic(f, { op: 'alEdit', aid, ot: { p: 'Keeper of Coin' } });
+  for (const ot of [{ p: 'A' }, { z: 'Warden' }, { p: '<b>Coin</b>' }]) await assert.rejects(civic(f, { op: 'alEdit', aid, ot }), e => e.status === 'INVALID_ARGUMENT', JSON.stringify(ot));
+  assert.equal((await allianceOf(aid)).ot.p, 'Keeper of Coin');
+  await assert.rejects(civic(d, { op: 'alGrant', aid, to: e.uid, r: { food: 10 } }), e => e.status === 'PERMISSION_DENIED' && /Keeper of Coin/.test(e.message));
+  /* the Second acts only for a leader away three days, and never proposes a new type */
+  await assert.rejects(civic(c, { op: 'alEdit', aid, mo: 'Held for the Steward' }), e => e.status === 'PERMISSION_DENIED' && /Deputy Steward/.test(e.message));
+  await db.doc('nations/' + f.uid).update({ updatedAt: Date.now() - 4 * DAY });
+  await civic(c, { op: 'alEdit', aid, mo: 'Held for the Steward' });
+  assert.equal((await allianceOf(aid)).mo, 'Held for the Steward');
+  await assert.rejects(civic(c, { op: 'alEdit', aid, ty: 'def' }), e => e.status === 'PERMISSION_DENIED' && /new type/.test(e.message));
+  await db.doc('nations/' + f.uid).update({ updatedAt: Date.now() });
+  /* grants: never to oneself, nor to a recruit; at most 600 materials (the owner's figure) */
+  await db.doc('alliances/' + aid).update({ tr: { food: 5000, iron: 3000, goods: 2000 } });
+  await rejects(civic(b, { op: 'alGrant', aid, to: b.uid, r: { food: 10 } }), 'al_grant_self');
+  await rejects(civic(b, { op: 'alGrant', aid, to: d.uid, r: { food: 10 } }), 'al_grant_recruit');
+  await aged(aid, b, c, d, e);
+  for (const r of [{ food: 601 }, { food: 300, iron: 301 }, { food: 0 }, { food: 2.5 }]) await assert.rejects(civic(b, { op: 'alGrant', aid, to: d.uid, r }), e => e.status === 'INVALID_ARGUMENT', JSON.stringify(r));
+  await rejects(civic(b, { op: 'alGrant', aid, to: d.uid, k: 'w', w: 'npc-x', r: { food: 10 } }), 'al_grant_kind');
+  /* a grant of 600 is a sealed Alliance Supply Cache from the treasury, written in the ledger */
+  const g1 = await civic(b, { op: 'alGrant', aid, to: d.uid, r: { food: 300, iron: 300 }, m: 'For the harvest' });
+  assert.equal(g1.q, 600); assert.equal(g1.k, 'g'); assert.ok(g1.id.startsWith(aid + '_'));
+  const C = (await db.doc('supply/' + g1.id).get()).data();
+  assert.equal(C.f, aid); assert.equal(C.to, d.uid); assert.equal(C.q, 600); assert.equal(C.m, 'For the harvest'); assert.deepEqual(C.al, { aid, by: b.uid, k: 'g' });
+  A = await allianceOf(aid);
+  assert.equal(A.tr.food, 4700); assert.equal(A.tr.iron, 2700);
+  assert.equal(A.gl[0].to, d.uid); assert.equal(A.gl[0].by, b.uid); assert.equal(A.gl[0].q, 600);
+  assert.equal(A.gr[d.uid].food, 300); assert.equal(A.gr[d.uid].n, 1);
+  assert.equal(A.gd.cap, 1500, '15% of the treasury a day'); assert.equal(A.gd.used, 600);
+  assert.ok(A.log.some(x => x.k === 'grant' && x.a === b.uid && x.x === 'g:600'));
+  /* one a day to a member; the member opens it like any other cache */
+  await rejects(civic(b, { op: 'alGrant', aid, to: d.uid, r: { food: 10 } }), 'al_grant_day');
+  const o = await civic(d, { op: 'scOpen', id: g1.id });
+  assert.equal(o.first, true); assert.deepEqual(o.r, { food: 300, iron: 300 }); assert.equal(o.f, aid); assert.deepEqual(o.al, { aid, k: 'g' });
+  /* the day's budget binds the purse, the freeze and the floor too; never the leader */
+  await civic(b, { op: 'alGrant', aid, to: c.uid, r: { goods: 600 } });
+  await rejects(civic(b, { op: 'alGrant', aid, to: e.uid, r: { goods: 400 } }), 'al_grant_budget');
+  await civic(f, { op: 'alEdit', aid, pz: true });
+  await rejects(civic(b, { op: 'alGrant', aid, to: e.uid, r: { food: 10 } }), 'al_grant_frozen');
+  await civic(f, { op: 'alEdit', aid, pz: false, tf: { food: 4700 }, pb: 50 });
+  await rejects(civic(b, { op: 'alGrant', aid, to: e.uid, r: { food: 10 } }), 'al_grant_floor');
+  for (const ch of [{ pb: 60 }, { pb: 4 }, { tf: { food: -1 } }, { tf: { gold: 5 } }]) await assert.rejects(civic(f, { op: 'alEdit', aid, ...ch }), e => e.status === 'INVALID_ARGUMENT', JSON.stringify(ch));
+  /* a trade bloc's loan: owed back 5% more, paid from the member's next pledges */
+  const g2 = await civic(f, { op: 'alGrant', aid, to: e.uid, k: 'l', r: { goods: 400 } });
+  assert.equal(g2.k, 'l');
+  A = await allianceOf(aid); assert.equal(A.ln[e.uid].o, 420); assert.ok(A.ln[e.uid].due > Date.now() + 13 * DAY);
+  await record(e, { alp: [{ t: Date.now() - 1000, k: 'goods', q: 100, a: aid }] });
+  await civic(e, { op: 'alDonate', aid });
+  assert.equal((await allianceOf(aid)).ln[e.uid].o, 320);
+  /* requests: one at a time with a reason; the purse declines, the member takes it back */
+  await assert.rejects(civic(d, { op: 'alAsk', aid, r: { iron: 100 }, why: 'because' }), e => e.status === 'INVALID_ARGUMENT');
+  await civic(d, { op: 'alAsk', aid, r: { iron: 100 }, why: 'rebuild' });
+  A = await allianceOf(aid); assert.deepEqual(A.sr[d.uid].r, { iron: 100 }); assert.equal(A.sr[d.uid].why, 'rebuild');
+  await assert.rejects(civic(e, { op: 'alAskNo', aid, id: d.uid }), e => e.status === 'PERMISSION_DENIED');
+  await civic(b, { op: 'alAskNo', aid, id: d.uid });
+  A = await allianceOf(aid); assert.ok(A.sr[d.uid].no); assert.equal(A.sr[d.uid].by, b.uid);
+  await civic(d, { op: 'alAsk', aid, cancel: true });
+  assert.equal((await allianceOf(aid)).sr[d.uid], undefined);
+  /* leaving within a week of a grant: marked in the ledger and on the nation, and barred for 30 days */
+  const left = await civic(d, { op: 'alLeave', aid });
+  assert.equal(left.marked, true);
+  A = await allianceOf(aid);
+  assert.ok(A.gl.find(g => g.to === d.uid).lf); assert.ok(A.bar[d.uid] > Date.now() + 29 * DAY);
+  assert.ok(A.log.some(x => x.k === 'leftsup' && x.a === d.uid && x.x === '600'));
+  const mk = (await db.doc('alMarks/' + d.uid).get()).data();
+  assert.equal(mk.l.length, 1); assert.equal(mk.l[0].aid, aid); assert.equal(mk.l[0].q, 600);
+  await rejects(civic(d, { op: 'alRequest', aid }), 'al_barred');
+  /* a member who took nothing leaves unmarked */
+  const p2 = await player(true, true); await civic(p2, { op: 'alRequest', aid });
+  assert.equal((await civic(p2, { op: 'alLeave', aid })).marked, undefined);
+  assert.equal((await db.doc('alMarks/' + p2.uid).get()).exists, false);
+});
+
+test('Alliance roles: pinned orders, a defence pact’s war planner and War Chest, the member of the week, the reserve and the Master of Revels', async () => {
+  const data = JSON.parse(fs.readFileSync(new URL('../functions/civic-data.json', import.meta.url), 'utf8'));
+  const npc = data.regions.find(r => r.id === 'meridian').npcs.find(n => !BLOCS.includes(n.id));
+  const f = await player(true, true), b = await player(true, true), c = await player(true, true);
+  const { aid } = await civic(f, { op: 'alFound', name: 'Herald ' + al8(), ty: 'def', acc: 'open' });
+  for (const p of [b, c]) await civic(p, { op: 'alRequest', aid });
+  await civic(f, { op: 'alRole', aid, id: b.uid, r: 'x' });
+  /* pins: the Herald of War pins a line; a member cannot */
+  const { id: pid } = await civic(c, { op: 'alPost', aid, x: 'March at dawn.' });
+  await assert.rejects(civic(c, { op: 'alPin', aid, pid, on: true }), e => e.status === 'PERMISSION_DENIED' && /Herald of War/.test(e.message));
+  assert.deepEqual((await civic(b, { op: 'alPin', aid, pid, on: true })).pin, [pid]);
+  assert.deepEqual((await allianceOf(aid)).pin, [pid]);
+  await civic(b, { op: 'alPin', aid, pid, on: false });
+  assert.deepEqual((await allianceOf(aid)).pin, []);
+  /* the war planner: a target in the region outside the pact, a march within a week; members pledge to march */
+  const at = Date.now() + 3600000;
+  for (const bad of [{ tg: c.uid, at, h: 4 }, { tg: npc.id, at, h: 25 }, { tg: npc.id, at: Date.now() + 8 * DAY, h: 4 }])
+    await assert.rejects(civic(b, { op: 'alPlan', aid, ...bad }), e => e.status === 'INVALID_ARGUMENT', JSON.stringify(bad));
+  await assert.rejects(civic(c, { op: 'alPlan', aid, tg: npc.id, at, h: 4 }), e => e.status === 'PERMISSION_DENIED');
+  await rejects(civic(c, { op: 'alPlanJoin', aid, on: true }), 'al_no_plan');
+  await civic(b, { op: 'alPlan', aid, tg: npc.id, at, h: 4, nt: 'Muster at the ford' });
+  await civic(c, { op: 'alPlanJoin', aid, on: true });
+  let P = (await db.doc('alliances/' + aid + '/priv/plan').get()).data();
+  assert.equal(P.tg, npc.id); assert.equal(P.tn, npc.name); assert.equal(P.end, at + 4 * 3600000); assert.equal(P.nt, 'Muster at the ford'); assert.ok(P.p[c.uid]);
+  await civic(c, { op: 'alPlanJoin', aid, on: false });
+  assert.equal((await db.doc('alliances/' + aid + '/priv/plan').get()).data().p[c.uid], undefined);
+  /* the War Chest goes to a member at war with that nation, twice the plain grant */
+  await aged(aid, b, c);
+  await db.doc('alliances/' + aid).update({ tr: { food: 3000, iron: 3000 } });
+  await record(b, { wars: { [npc.id]: { t: Date.now() - 1000 } } });
+  await rejects(civic(f, { op: 'alGrant', aid, to: c.uid, k: 'w', w: npc.id, r: { food: 100 } }), 'al_grant_war');
+  const wc = await civic(f, { op: 'alGrant', aid, to: b.uid, k: 'w', w: npc.id, r: { food: 700, iron: 500 } });
+  assert.equal(wc.q, 1200); assert.equal(wc.k, 'w');
+  assert.deepEqual((await civic(b, { op: 'scOpen', id: wc.id })).r, { food: 700, iron: 500 }, 'an alliance cache opens up to 1,200');
+  await civic(f, { op: 'alPlan', aid, clear: true });
+  assert.equal((await db.doc('alliances/' + aid + '/priv/plan').get()).exists, false);
+  /* the member of the week: renown once a week, a change moves the week */
+  const xp0 = (await allianceOf(aid)).xp || 0;
+  await assert.rejects(civic(c, { op: 'alMotw', aid, id: b.uid }), e => e.status === 'PERMISSION_DENIED');
+  await rejects(civic(f, { op: 'alMotw', aid, id: f.uid }), 'al_motw_self');
+  await civic(f, { op: 'alMotw', aid, id: c.uid });
+  let A = await allianceOf(aid); assert.equal(A.mw.id, c.uid); assert.equal(A.xp, xp0 + 15); assert.equal(A.mwh[c.uid], 1);
+  await civic(f, { op: 'alMotw', aid, id: b.uid });
+  A = await allianceOf(aid); assert.equal(A.mw.id, b.uid); assert.equal(A.xp, xp0 + 15); assert.equal(A.mwh[b.uid], 1); assert.equal(A.mwh[c.uid], undefined);
+  /* the reserve: a member away 7 days takes no place until it plays again */
+  await db.doc('nations/' + c.uid).update({ updatedAt: Date.now() - 8 * DAY });
+  await db.doc('alliances/' + aid).update({ tt: Date.now() - 21 * 3600e3 });
+  await civic(b, { op: 'alTally', aid });
+  A = await allianceOf(aid); assert.ok(A.rs[c.uid]); assert.equal(A.rs[f.uid], undefined); assert.equal(A.rs[b.uid], undefined);
+  assert.equal((await civic(c, { op: 'alBack', aid })).back, true);
+  A = await allianceOf(aid); assert.equal(A.rs[c.uid], undefined); assert.ok(A.log.some(x => x.k === 'back' && x.a === c.uid));
+  await rejects(civic(f, { op: 'alRevels', aid, id: b.uid }), 'al_not_culture');
+  /* a cultural union's Master of Revels names next month's host */
+  const g = await player(true, true), h = await player(true, true);
+  const cu = await civic(g, { op: 'alFound', name: 'Revels ' + al8(), ty: 'culture', acc: 'open' });
+  await civic(h, { op: 'alRequest', aid: cu.aid });
+  await assert.rejects(civic(h, { op: 'alRevels', aid: cu.aid, id: g.uid }), e => e.status === 'PERMISSION_DENIED' && /Master of Revels/.test(e.message));
+  await civic(g, { op: 'alRole', aid: cu.aid, id: h.uid, r: 'x' });
+  const rv = await civic(h, { op: 'alRevels', aid: cu.aid, id: g.uid });
+  const n = new Date(), next = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth() + 1, 1));
+  assert.equal(rv.m, next.getUTCFullYear() + '-' + String(next.getUTCMonth() + 1).padStart(2, '0'));
+  assert.deepEqual((await allianceOf(cu.aid)).fh, { m: rv.m, id: g.uid });
+});
+
+test('Alliance roles: two alliances of a type merge once both leaders agree and both memberships vote for it', async () => {
+  const f1 = await player(true, true), m1 = await player(true, true), f2 = await player(true, true), t = await player(true, true);
+  const A1 = (await civic(f1, { op: 'alFound', name: 'Accord ' + al8(), ty: 'research', acc: 'open' })).aid;
+  const A2 = (await civic(f2, { op: 'alFound', name: 'Lyceum ' + al8(), ty: 'research', acc: 'open' })).aid;
+  const T3 = (await civic(t, { op: 'alFound', name: 'Guild ' + al8(), ty: 'trade', acc: 'open' })).aid;
+  await civic(m1, { op: 'alRequest', aid: A1 });
+  await db.doc('alliances/' + A1).update({ xp: 100, tr: { goods: 50, food: 10 }, pj: { hall: 1 } });
+  await db.doc('alliances/' + A2).update({ xp: 40, tr: { goods: 30, iron: 5 }, pj: { granary: 1 } });
+  /* only two alliances of one type; only their leaders */
+  await rejects(civic(f1, { op: 'alMerge', aid: A1, to: T3 }), 'al_merge_type');
+  await assert.rejects(civic(m1, { op: 'alMerge', aid: A1, to: A2 }), e => e.status === 'PERMISSION_DENIED');
+  await civic(f1, { op: 'alMerge', aid: A1, to: A2 });
+  assert.equal((await allianceOf(A1)).mg.st, 'offered'); assert.equal((await allianceOf(A2)).mg.st, 'asked'); assert.equal((await allianceOf(A2)).mg.keep, A1);
+  await rejects(civic(f1, { op: 'alMerge', aid: A1, to: A2 }), 'al_merge_open');
+  await rejects(civic(f1, { op: 'alMergeAnswer', aid: A1, yes: true }), 'al_no_offer');
+  /* a no ends the talks; offered again, a yes opens both votes */
+  await civic(f2, { op: 'alMergeAnswer', aid: A2, yes: false });
+  assert.equal((await allianceOf(A1)).mg, null); assert.equal((await allianceOf(A2)).mg, null);
+  await civic(f1, { op: 'alMerge', aid: A1, to: A2 });
+  assert.equal((await civic(f2, { op: 'alMergeAnswer', aid: A2, yes: true })).vote, true);
+  assert.equal((await allianceOf(A1)).mg.st, 'vote'); assert.equal((await allianceOf(A2)).mg.st, 'vote');
+  /* the accord's two vote yes; the lyceum's one does too; then the lyceum is gone */
+  assert.equal((await civic(f1, { op: 'alMergeVote', aid: A1, yes: true })).merged, undefined);
+  assert.equal((await civic(m1, { op: 'alMergeVote', aid: A1, yes: true })).merged, undefined);
+  const done = await civic(f2, { op: 'alMergeVote', aid: A2, yes: true });
+  assert.equal(done.merged, true); assert.equal(done.aid, A1);
+  assert.equal((await db.doc('alliances/' + A2).get()).exists, false);
+  const K = await allianceOf(A1);
+  assert.ok(K.mem[f2.uid] && K.mem[m1.uid]); assert.equal(K.ld, f1.uid); assert.equal(K.mem[f2.uid].r, 's', 'the other leader becomes the Second');
+  assert.deepEqual(K.tr, { ...K.tr, goods: 80, food: 10, iron: 5 });
+  assert.equal(K.xp, 110, 'the larger renown and a quarter of the smaller'); assert.equal(K.pj.hall, 1); assert.equal(K.pj.granary, 1);
+  assert.equal(K.mg, null); assert.ok(K.log.some(x => x.k === 'merged' && x.x === A2));
+  assert.equal((await db.doc('allyOf/' + f2.uid).get()).get('s').research, A1, 'the seat moves to the merged alliance');
 });

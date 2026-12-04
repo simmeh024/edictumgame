@@ -22,14 +22,17 @@ export const SC_DOC = /^[\w-]{1,128}_[a-z0-9]{6,16}$/;
 /* the UTC day a moment falls on, as the game's survey caches count days */
 export const scDay = t => Math.floor(t / DAY);
 export const scTotal = r => Object.values(r || {}).reduce((s, v) => s + (Number(v) || 0), 0);
-/* the contents as whole numbers of known resources (none at 0), or null when it is empty, over the limit or malformed */
-export function scContents(r) {
+/* the contents as whole numbers of known resources (none at 0), or null when it is empty, over the limit or malformed.
+   An alliance's grant (functions/alliances.js, alGrant) holds up to SC_AL_MAX: max is the limit to check against */
+export function scContents(r, max = SC_MAX) {
   if (!r || typeof r !== 'object' || Array.isArray(r)) return null;
   const out = {};
   let total = 0;
   for (const [k, v] of Object.entries(r)) {
-    if (!SC_RES.includes(k) || !Number.isInteger(v) || v < 0 || v > SC_MAX) return null;
+    if (!SC_RES.includes(k) || !Number.isInteger(v) || v < 0 || v > max) return null;
     if (v) { out[k] = v; total += v; }
   }
-  return total > 0 && total <= SC_MAX ? out : null;
+  return total > 0 && total <= max ? out : null;
 }
+/* the most an alliance's grant holds: twice AL_GRANT.max (functions/alliance-rules.js), for a War Chest or the Host's Purse */
+export const SC_AL_MAX = 1200;

@@ -71,11 +71,11 @@ test('the page builds them all, numbered after every older edict', () => {
   /* after them only the colonial edicts of the landing parties (27 November, landing-parties.test.mjs), then the World
      Assembly Council's (council.test.mjs), then the General Staff's (28 November, general-staff.test.mjs), then the edicts
      about places (28 November, place-people.test.mjs), then the tax revolts (29 November, tax-tools.test.mjs) and
-     the party names' rebrand edict (29 November, party-names.test.mjs), the sanctions (1 December) and the next wonders' edicts
-     (3 December, wonder-vote.test.mjs), then the lost tribes' first-contact edicts (4 December, south-reaches.test.mjs) */
+     the party names' rebrand edict (29 November, party-names.test.mjs), the sanctions (1 December), the next wonders' edicts
+     (3 December, wonder-vote.test.mjs), the Office's crimson edict (4 December, office.test.mjs), then the lost tribes' first-contact edicts (4 December, south-reaches.test.mjs) */
   const after = ids.slice(k + SK.length + GEN.length);
   assert.deepEqual(ids.slice(k, k + SK.length + GEN.length), SK.concat(GEN).map(i => i.id), 'the sacking edicts, then the generic follow-ups');
-  assert.ok(after.every(id => /^(lnd|wac|gs|pp|crs-tax|pty|sx|arena|mint|exch|tb)-/.test(id)), 'then only the colonial, Council, General Staff, place, tax revolt, party, sanctions, next-wonder and lost-tribe edicts: ' + after.filter(id => !/^(lnd|wac|gs|pp|crs-tax|pty|sx|arena|mint|exch|tb)-/.test(id)).join(', '));
+  assert.ok(after.every(id => /^(lnd|wac|gs|pp|crs-tax|pty|sx|arena|mint|exch|ofc|tb)-/.test(id)), 'then only the colonial, Council, General Staff, place, tax revolt, party, sanctions, next-wonder, Office and lost-tribe edicts: ' + after.filter(id => !/^(lnd|wac|gs|pp|crs-tax|pty|sx|arena|mint|exch|ofc|tb)-/.test(id)).join(', '));
   assert.equal(run('ISSUES_RANDOM.filter(i=>i.skx).length'), base.length, 'only the base edicts are drawn at random');
 });
 

@@ -66,3 +66,60 @@ export const AL_REL_NOTICE = 3 * 86400000;
 /* a pact in force: signed and not ended (a notice runs until end) */
 export const alRelLive = (r, now) => !!r && r.k === 'pact' && (r.st === 'active' || (r.st === 'ending' && now < (Number(r.end) || 0)));
 export const AL_ALLY_MIN = 65;
+
+/* ── alliance roles (4 December 2026) ──
+   Offices: each holder does one job (r on a member of mem). 's' the Second (the leader's deputy and heir, who acts for
+   a leader away AL_SECOND_ACTS), 'p' the Purse (gives out the treasury), 'g' the Gate (invites, admits and removes
+   members), 'w' the Works (builds projects and begins research projects), 'x' the type's own office (a defence pact's
+   Herald of War, a trade bloc's Customs Master, a cultural union's Master of Revels, a research accord's Dean of
+   Studies). 'o' is an officer from before, who keeps what officers could do (gate, works, studies, the channel) until
+   the leader gives it an office. */
+export const AL_OFFICES = ['s', 'p', 'g', 'w', 'x'];
+/* how many may hold each office at alliance level 1, from level 4 and from level 7 (seats grow with the level) */
+export const AL_OFFICE_SEATS = { s: [1, 1, 1], p: [1, 1, 2], g: [1, 2, 3], w: [1, 2, 2], x: [1, 1, 2] };
+export const alOfficeSeats = (k, xp) => { const s = AL_OFFICE_SEATS[k]; if (!s) return 0; const l = alLevel(xp); return s[l >= 7 ? 2 : l >= 4 ? 1 : 0]; };
+/* what each duty needs: the offices that hold it (the leader holds every duty). gate: invitations, requests, removing
+   plain members; works: projects and research projects; study: a research accord's joint studies (and research
+   projects); purse: grants and supply requests; mod: deleting others' lines in the channel; pin: pinned orders; plan:
+   a defence pact's war planner; tariff: a trade bloc's common tariff; revels: a cultural union's festival host */
+export const AL_DUTY = {
+  gate: ['s', 'g', 'o'], works: ['s', 'w', 'o'], study: ['s', 'x', 'o'], purse: ['s', 'p'], mod: ['s', 'g', 'x', 'o'],
+  pin: ['s', 'x'], plan: ['s', 'x'], tariff: ['s', 'x'], revels: ['s', 'x']
+};
+/* the type office's own duty, and the research accord's Dean, who also begins research projects */
+export const AL_TY_DUTY = { def: 'plan', trade: 'tariff', culture: 'revels', research: 'study' };
+/* the Second acts for a leader who has not played for this long (the charter but its type, pacts and rivals) */
+export const AL_SECOND_ACTS = 3 * 86400000;
+/* an office's own name, which the leader may give (letters, spaces, apostrophes and hyphens) */
+export const AL_OFFICE_NAME = 30;
+/* service ranks, by days since joining: a recruit (no grants, no vote), a member, a veteran and an elder */
+export const AL_RANKS = [['r', 0], ['m', 3], ['v', 30], ['e', 90]];
+export const alRank = (t, now) => { const d = Math.max(0, (now - (Number(t) || 0)) / 86400000); let k = 'r'; for (const [r, at] of AL_RANKS) if (d >= at) k = r; return k; };
+/* grants from the treasury, sent as a sealed Alliance Supply Cache (supply/{aid}_{id}):
+   max     materials in one grant (twice as many for a War Chest and the Host's Purse)
+   day     grants a member receives in a UTC day (twice as many from a War Chest)
+   budget  the share of the treasury, in percent, given out in a UTC day unless the leader sets another (lo to hi)
+   age     a member receives grants after this long in the alliance (a recruit does not)
+   played  and only when its nation played this recently
+   loan    a trade bloc's loan is owed back with this much more, within loanDays, from the member's next pledges
+   scholar a research accord's scholarship costs the treasury this share of what it gives, once a member a week
+   left    a member who leaves this soon after a grant is marked in the ledger and barred for bar
+   keep    grants the ledger keeps */
+export const AL_GRANT = { max: 600, day: 1, budget: 15, lo: 5, hi: 50, age: 3 * 86400000, played: 7 * 86400000, loan: 0.05, loanDays: 14,
+  scholar: 0.8, scholarGap: 7 * 86400000, left: 7 * 86400000, bar: 30 * 86400000, keep: 80 };
+/* the kinds of grant: a plain one, and each type's own (a defence pact's War Chest for a member at war, a trade bloc's
+   loan, a cultural union's purse for its festival host, a research accord's scholarship) */
+export const AL_GRANT_KINDS = { g: '', w: 'def', l: 'trade', h: 'culture', s: 'research' };
+/* what a member may ask the Purse for: the reason, one of these */
+export const AL_ASK_WHY = ['war', 'rebuild', 'project', 'start', 'other'];
+/* a member away this long stands in the reserve: it takes no place and no vote until it plays again */
+export const AL_RESERVE = 7 * 86400000;
+/* pinned orders in the channel, at most */
+export const AL_PINS = 3;
+/* a defence pact's war planner: the march starts within planAhead and lasts 1 to planHours hours */
+export const AL_PLAN = { ahead: 7 * 86400000, hours: 24, note: 200 };
+/* member of the week: renown for the alliance when the leader names one */
+export const AL_MOTW_XP = 15;
+/* a merger of two alliances of a type: the kept one takes the larger renown and a quarter of the smaller; both sides
+   vote for two days (AL_VOTE) once the other leader accepts */
+export const AL_MERGE_SHARE = 0.25;
