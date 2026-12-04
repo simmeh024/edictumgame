@@ -558,7 +558,9 @@
       pviewing() && SS.get(SS_PVIEW).split('|')[0] === uid ? A.fs.doc('nationp/' + uid).get().catch(function () { return null; }) : null]);
     return read.then(function (r) {
       var s = snapOf(r[0]), x = r[1] && r[1].exists ? r[1].data() : null, o = r[2] && r[2].exists ? r[2].data() : null;
-      if (first) perfTrace('nation_load', t0, performance.now() - t0, {}, { found: s.exists ? 'yes' : 'no' });
+      /* start_ms: when the read began, from the moment the page was asked for (it waited behind four other trips until
+         4 Dec 2026, game/edictum.html connect) */
+      if (first) perfTrace('nation_load', t0, performance.now() - t0, { start_ms: t0 }, { found: s.exists ? 'yes' : 'no' });
       /* the player's own record, as saved: its claims and finds were stamped with that save */
       if (uid === A.uid && s.exists) { var own = s.data(); A.raceAt[uid] = isObj(own) ? num(own.updatedAt) : 0; }
       if (!s.exists || (!x && !o)) return s;
