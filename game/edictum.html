@@ -27481,6 +27481,16 @@ function genMinister(seed,k,now){
   if(r()<0.3){const t2=pick(tk);if(t2!==tr[0]&&!TRAIT_CLASH.some(([a,b])=>(a===t2&&b===tr[0])||(b===t2&&a===tr[0])))tr.push(t2);}
   return {nm:pick(MIN_FIRST)+' '+pick(MIN_LAST),tr,sk:[1,2,2,3,3,3,3,4,4,5][Math.floor(r()*10)],lo:55+Math.floor(r()*26),ag:34+Math.floor(r()*30),t:now||0};
 }
+/* the next minister drawn from the nation's seed for a post, and never one who shares a name with someone in the
+   cabinet, the minister leaving included: with 60 first names and 60 last, a successor drawn by the seed alone took the
+   very name of the one they replaced about once in 500 nations ("Ada Drummond has resigned... Ada Drummond takes
+   over"; CI, 4 Dec 2026). A clash is drawn again with the next number. */
+function cabNames(n){const c=(n&&n.cab)||{};return new Set(PF_KEYS.map(p=>c[p]&&c[p].nm).filter(Boolean));}
+function nextMinister(n,now){
+  const on=cabNames(n);let m=null;
+  for(let i=0;i<8;i++){m=genMinister(n.seed,n.cabSeq=(n.cabSeq||7)+1,now);if(!on.has(m.nm))break;}
+  return m;
+}
 function defaultCabinet(seed,t){const c={};PF_KEYS.forEach((pf,i)=>{c[pf]=genMinister(seed,i,t);});return c;}
 function normCab(d,seed,founded){
   const src=d.cab&&typeof d.cab==='object'?d.cab:null,out={};
@@ -27543,7 +27553,7 @@ function sackMinister(n,pf,replacement,now){
   const hit=old.tr.includes('beloved')?5:3;
   if(old.tr.includes('beloved'))applyEffects(n,{happy:-3});
   for(const p of PF_KEYS){if(p===pf||!n.cab[p])continue;const m=n.cab[p];setLoyalty(m,m.lo-hit-(m.tr.includes('ambitious')?6:0));}
-  const rep=replacement||genMinister(n.seed,n.cabSeq=(n.cabSeq||7)+1,now);
+  const rep=replacement||nextMinister(n,now);
   appointMinister(n,pf,rep,now);
   return old;
 }
@@ -27560,10 +27570,15 @@ function cabEffect(n,spec){
 function succeed(n,how){
   const now=Date.now();if(!n.cab)n.cab=clone(cabOf(n));
   if(how==='elect'){const m=genMinister(n.seed,n.cabSeq=(n.cabSeq||7)+1,now);n.ruler=m.nm;n.la=40+m.ag%20;}
-  else{const m=n.cab[how];if(!m)return;n.ruler=m.nm;n.la=m.ag;appointMinister(n,how,genMinister(n.seed,n.cabSeq=(n.cabSeq||7)+1,now),now);}
+  else{const m=n.cab[how];if(!m)return;n.ruler=m.nm;n.la=m.ag;appointMinister(n,how,nextMinister(n,now),now);}
   n.lt=now;n.log.unshift({t:now,k:'leader',a:n.leader,b:n.ruler});n.log=n.log.slice(0,60);
 }
-function cabCandidates(n){return [0,1,2].map(j=>genMinister(n.seed,'c'+((n.cabSeq||7)+j),Date.now()));}
+/* three candidates for a post: none shares a name with a sitting minister or with another candidate */
+function cabCandidates(n){
+  const on=cabNames(n),out=[],s=n.cabSeq||7;
+  for(let j=0;out.length<3&&j<12;j++){const m=genMinister(n.seed,'c'+(s+j),Date.now());if(on.has(m.nm))continue;on.add(m.nm);out.push(m);}
+  return out;
+}
 function appointFromPicker(pf,j){
   const now=Date.now(),wait=(S.nation.cabAt||0)+SACK_MS-now;
   if(wait>0){S.cabMsg=`The press will not stand for another sacking so soon. Try again in ${fmtDur(wait)}.`;render();return;}
@@ -31246,7 +31261,7 @@ function retireTick(n,now){
   for(const pf of PF_KEYS){
     const m=cab[pf];if(!m)continue;const age=m.ag+Math.floor(Math.max(0,now-(m.t||now))/AGE_MS);if(age<RETIRE_MIN)continue;
     if(!n.cab)n.cab=clone(cabOf(n));
-    const rep=genMinister(n.seed,n.cabSeq=(n.cabSeq||7)+1,now);appointMinister(n,pf,rep,now);
+    const rep=nextMinister(n,now);appointMinister(n,pf,rep,now);
     n.log.unshift({t:now,k:'retire',a:PF[pf][2],b:m.nm,fx:rep.nm});out.push(`${m.nm} has retired as ${PF[pf][2]} at ${age}. ${rep.nm} takes over.`);
   }
   const la=leaderAge(n);
@@ -32328,7 +32343,7 @@ function resignTick(n,now){
     for(const pf of PF_KEYS){
       const m=n.cab[pf];if(!m||m.lo>=20||(m.t||0)>ts)continue;
       if(rng(hash(n.seed+':resign:'+pf+':'+m.nm+':'+k))()*100>=RESIGN_P)continue;
-      const rep=genMinister(n.seed,n.cabSeq=(n.cabSeq||7)+1,now);appointMinister(n,pf,rep,now);
+      const rep=nextMinister(n,now);appointMinister(n,pf,rep,now);
       n.log.unshift({t:now,k:'resign',a:PF[pf][2],b:m.nm,fx:rep.nm});
       out.push(`${m.nm} has resigned as ${PF[pf][2]}, complaining that nobody listens. ${rep.nm} takes over.`);
     }
@@ -118419,7 +118434,7 @@ function skSackMin(n,pf,F,now){
   const lo=(SK_FATES[F]||{}).lo||0;
   if(old.tr.includes('beloved'))applyEffects(n,{happy:-2});
   for(const p of PF_KEYS){if(p===pf||!n.cab[p])continue;const m=n.cab[p];setLoyalty(m,m.lo+lo-(m.tr.includes('ambitious')&&lo<=0?2:0));}
-  const rep=genMinister(n.seed,n.cabSeq=(n.cabSeq||7)+1,now);appointMinister(n,pf,rep,now);
+  const rep=nextMinister(n,now);appointMinister(n,pf,rep,now);
   n.log.unshift({t:now,k:'sack',a:PF[pf][2],b:old.nm,fx:'sk:'+F});n.log=n.log.slice(0,60);
   n.skp={pf,nm:rep.nm,t:now};
   return old;
@@ -118780,7 +118795,7 @@ NORM_HOOKS.push((n,d)=>{
 
 /* the browser tests' window (EDICTUM_PROBE.sk) */
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.sk={ISSUES:SK_ISSUES,GEN:SK_GEN,FATES:SK_FATES,SHELF:SK_SHELF,TX:SK_TX,GOVOK:SK_GOVOK,target:(n,id)=>skTarget(n,ISSUE_BY_ID[id]),
-  gate:n=>{SK.gate.k='';return skGate(n);},ok:(n,F)=>skFateOk(n,F),market:n=>skMarket(n),postcards:(n,t)=>skPostcards(n,t||Date.now()),where:(n,me)=>skWhere(n,Date.now(),me),aff:n=>skAmbAff(n),ledger:(n,id,x)=>skLedger(n,ISSUE_BY_ID[id],x)};}catch(e){}
+  gate:n=>{SK.gate.k='';return skGate(n);},ok:(n,F)=>skFateOk(n,F),market:n=>skMarket(n),postcards:(n,t)=>skPostcards(n,t||Date.now()),where:(n,me)=>skWhere(n,Date.now(),me),aff:n=>skAmbAff(n),ledger:(n,id,x)=>skLedger(n,ISSUE_BY_ID[id],x),gen:(seed,k)=>genMinister(seed,k,0),cands:n=>cabCandidates(n)};}catch(e){}
 /* end sacking edicts */
 
 function skDspSafe(l,n){try{return skDsp(l,n);}catch(e){return null;}}
