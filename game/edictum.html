@@ -1594,8 +1594,10 @@ header.vh:has(.sg-gear)>h1,header.vh:has(.sg-gear)>.eyebrow{padding-right:44px}
 .hm-theme-i{font-size:17px;line-height:1}
 .hm-live{display:flex;align-items:center;gap:14px;margin:14px 0 0;padding:9px 10px 9px 14px;border:1px solid var(--rule);border-radius:6px;background:var(--sheet);box-shadow:var(--shadow);min-height:50px}
 .hm-live-l{flex:none;display:flex;align-items:center;gap:8px;margin:0;font:600 11px/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
-.hm-dot{width:8px;height:8px;border-radius:50%;background:var(--online);box-shadow:0 0 0 0 color-mix(in srgb,var(--online) 55%,transparent);animation:hmPulse 2.4s ease-out infinite}
-@keyframes hmPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--online) 55%,transparent)}70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.hm-dot{position:relative;width:8px;height:8px;border-radius:50%;background:var(--online)}
+/* the ring grows and fades on the graphics card (a box-shadow spread was painted again every frame; scroll speed, 4 Dec 2026) */
+.hm-dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:color-mix(in srgb,var(--online) 55%,transparent);animation:hmPulse 2.4s ease-out infinite}
+@keyframes hmPulse{0%{transform:scale(1);opacity:1}70%{transform:scale(2.75);opacity:0}100%{transform:scale(2.75);opacity:0}}
 .hm-live-t{flex:1;min-width:0;display:flex;align-items:baseline;gap:10px;margin:0;font-size:14.5px;line-height:1.4}
 .hm-live-e{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hm-live-e b{font-weight:650}
@@ -1813,8 +1815,8 @@ header.vh:has(.sg-gear)>h1,header.vh:has(.sg-gear)>.eyebrow{padding-right:44px}
   .hm-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
   .hm-rc-h{font-size:21px}
 }
-@media (prefers-reduced-motion:reduce){.hm-dot{animation:none}.hm-live-t.hm-in .hm-live-e{animation:none}.hm-dot-b::after{transition:none}}
-:root[data-motion="reduce"] .hm-dot,:root[data-motion="reduce"] .hm-live-t.hm-in .hm-live-e{animation:none}
+@media (prefers-reduced-motion:reduce){.hm-dot::after{animation:none;opacity:0}.hm-live-t.hm-in .hm-live-e{animation:none}.hm-dot-b::after{transition:none}}
+:root[data-motion="reduce"] .hm-dot::after,:root[data-motion="reduce"] .hm-live-t.hm-in .hm-live-e{animation:none}:root[data-motion="reduce"] .hm-dot::after{opacity:0}
 :root[data-size="large"] .hm-live-t{font-size:16px}
 :root[data-size="large"] .hm-stat-l{font-size:14px}
 /* until the game's script runs, the page shows build.py's copy of the front page's top to newcomers and the
@@ -2594,16 +2596,24 @@ header.vh:has(>.sg-gear):has(>.hlp-q)>.eyebrow,header.vh:has(>.sg-gear):has(>.hl
 .ach-medal{display:inline-block;flex:none;width:12px;height:12px;border-radius:50%;background:var(--tc);box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.18),inset 0 2px 0 rgba(255,255,255,.35);vertical-align:-1px}
 .at-b{--tc:var(--ach-b)}.at-s{--tc:var(--ach-s)}.at-g{--tc:var(--ach-g)}.at-p{--tc:var(--ach-p)}.at-x{--tc:var(--ach-x)}.at-o{--tc:var(--ach-o)}
 /* Obsidian: secret, black volcanic glass with a violet light moving inside it */
-.ach-medal.at-o{background:conic-gradient(from var(--bd-a),#050508,#2a2633,#6d4cc2,#0b0a10,#34303d,#b57bff,#050508)!important;animation:idBdSpin 9s linear infinite;box-shadow:0 0 0 1px #6d4cc2,0 0 8px rgba(109,76,194,.8)}
+/* The two turning medals turn a disc of their colours (transform) instead of the angle of their gradient (--bd-a), which
+   the browser had to work out and paint again every frame: 57 of them kept the Achievements page busy over a third of
+   the time with nothing happening (scroll speed, 4 Dec 2026). The same picture, turned the same way at the same speed. */
+.ach-medal.at-o,.ach-medal.at-x{position:relative;overflow:hidden}
+.ach-medal.at-o::before,.ach-medal.at-x::before{content:"";position:absolute;inset:0;border-radius:50%;animation:achTurn 9s linear infinite}
+@keyframes achTurn{to{transform:rotate(360deg)}}
+.ach-medal.at-o{background:#050508!important;box-shadow:0 0 0 1px #6d4cc2,0 0 8px rgba(109,76,194,.8)}
+.ach-medal.at-o::before{background:conic-gradient(#050508,#2a2633,#6d4cc2,#0b0a10,#34303d,#b57bff,#050508)}
 .ach-card.at-o{border-color:#3a2f4d}
 .ach-card.on.at-o,.ach-mini.on.at-o{position:relative;isolation:isolate;background:radial-gradient(ellipse at 20% 0,rgba(181,123,255,.22),rgba(181,123,255,0) 60%),linear-gradient(160deg,#141019,#0b0a10);color:#efe8ff;border:2px solid transparent;background-clip:padding-box;box-shadow:0 0 0 2px #6d4cc2,0 0 18px rgba(109,76,194,.55)}
 .ach-card.on.at-o .ach-d,.ach-card.on.at-o .ach-meta,.ach-card.on.at-o .ach-tier{color:#cbbfe8}
-@media (prefers-reduced-motion:reduce){.ach-medal.at-o{animation:none}}:root[data-motion="reduce"] .ach-medal.at-o{animation:none}
+@media (prefers-reduced-motion:reduce){.ach-medal.at-o::before{animation:none}}:root[data-motion="reduce"] .ach-medal.at-o::before{animation:none}
 /* Prismatic: the fifth tier, a turning rainbow medal and a card edged in moving colour */
-.ach-medal.at-x{background:conic-gradient(from var(--bd-a),#ff5f6d,#ffc371,#f9f871,#5ef3a5,#4fc3ff,#8e7dff,#ff6bd6,#ff5f6d)!important;animation:idBdSpin 6s linear infinite;box-shadow:0 0 6px rgba(181,123,255,.7)}
+.ach-medal.at-x{background:#ff5f6d!important;box-shadow:0 0 6px rgba(181,123,255,.7)}
+.ach-medal.at-x::before{background:conic-gradient(#ff5f6d,#ffc371,#f9f871,#5ef3a5,#4fc3ff,#8e7dff,#ff6bd6,#ff5f6d);animation-duration:6s}
 .ach-card.on.at-x,.ach-mini.on.at-x{position:relative;isolation:isolate;border-color:transparent;background:linear-gradient(var(--sheet),var(--sheet)) padding-box,conic-gradient(from var(--bd-a),#ff5f6d,#ffc371,#f9f871,#5ef3a5,#4fc3ff,#8e7dff,#ff6bd6,#ff5f6d) border-box;border-width:2px;border-style:solid;animation:idBdSpin 8s linear infinite;box-shadow:0 0 14px rgba(181,123,255,.35)}
-@media (prefers-reduced-motion:reduce){.ach-medal.at-x,.ach-card.on.at-x,.ach-mini.on.at-x{animation:none}}
-:root[data-motion="reduce"] .ach-medal.at-x,:root[data-motion="reduce"] .ach-card.on.at-x,:root[data-motion="reduce"] .ach-mini.on.at-x{animation:none}
+@media (prefers-reduced-motion:reduce){.ach-medal.at-x::before,.ach-card.on.at-x,.ach-mini.on.at-x{animation:none}}
+:root[data-motion="reduce"] .ach-medal.at-x::before,:root[data-motion="reduce"] .ach-card.on.at-x,:root[data-motion="reduce"] .ach-mini.on.at-x{animation:none}
 .ach-medal.at-p{background:conic-gradient(from 30deg,#d9eaf3,#8FB9CF,#e8f2f7,#7aa7bf,#d9eaf3)}
 .ach-head{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:4px;overflow:hidden;margin-bottom:28px}
 .ach-head>div{background:var(--sheet);padding:18px 20px;min-width:0}
@@ -3870,6 +3880,10 @@ html[lang="fr"] .id-tilt{font-size:9px;letter-spacing:0}
 .hero.id-rk-pages,.id-bdsw-c.id-rk-pages{animation:idLeakRainbow 3.5s linear infinite}
 @media (prefers-reduced-motion:reduce){.id-bd-hearth .id-bd-r,.id-bd-woodcut .id-bd-r,.id-bd-tapestry .id-bd-r,.id-bd-dusk .id-bd-r,.id-bd-pages .id-bd-r{animation:none}}
 :root[data-motion="reduce"] .id-bd-hearth .id-bd-r,:root[data-motion="reduce"] .id-bd-woodcut .id-bd-r,:root[data-motion="reduce"] .id-bd-tapestry .id-bd-r,:root[data-motion="reduce"] .id-bd-dusk .id-bd-r,:root[data-motion="reduce"] .id-bd-pages .id-bd-r{animation:none}
+/* a border's little swatch (ranks list, Customise) shows none of that glow: its frame (.id-bdsw) cuts off all that lies
+   outside the card, so it no longer pulses there unseen, painted again every frame. The large one on the chooser's stage
+   (.bdz-sw), which lets it show, keeps it (scroll speed, 4 Dec 2026) */
+.id-bdsw:not(.bdz-sw)>.id-bdsw-c.id-rk{animation:none}
 @keyframes idLeak{0%,100%{box-shadow:0 0 10px 1px rgba(var(--lk1),.45),0 0 26px 4px rgba(var(--lk2),.22)}50%{box-shadow:0 0 18px 4px rgba(var(--lk1),.75),0 0 46px 12px rgba(var(--lk2),.4)}}
 /* the rainbow ranks: the glow itself turns through the colours (never a filter on the card, which would tint the flag) */
 @keyframes idLeakRainbow{0%,100%{box-shadow:0 0 14px 3px rgba(255,95,109,.6),0 0 40px 10px rgba(255,195,113,.3)}20%{box-shadow:0 0 18px 4px rgba(249,248,113,.6),0 0 46px 12px rgba(94,243,165,.32)}40%{box-shadow:0 0 14px 3px rgba(94,243,165,.6),0 0 40px 10px rgba(79,195,255,.3)}60%{box-shadow:0 0 18px 4px rgba(79,195,255,.65),0 0 46px 12px rgba(142,125,255,.34)}80%{box-shadow:0 0 14px 3px rgba(142,125,255,.6),0 0 40px 10px rgba(255,107,214,.3)}}
@@ -11671,11 +11685,26 @@ button.rgc-pic:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .xm-scene-x{overflow-x:auto;overscroll-behavior-x:contain}
 .xm-svg{display:block;width:100%;height:auto}
 .xm-w{cursor:pointer}.xm-w.s-locked,.xm-w.s-closed{cursor:default}
-@media (max-width:640px){.xm-svg{min-width:700px}}
+@media (max-width:640px){.xm-svg{min-width:700px}.xm-art{min-width:700px}}
+/* The snow is a layer of its own over the street (xmSnow), each flake an element the graphics card moves; as circles in
+   the picture, the whole street was painted again every frame, a quarter of the time on a laptop with nothing else
+   going on (scroll speed, 4 Dec 2026). Lengths in cqw: the street is 1000 wide and 440 high, so 10cqw is 100 of it. */
+.xm-art{position:relative}
+.xm-snow{position:absolute;inset:0;overflow:hidden;pointer-events:none;container-type:inline-size}
+.xm-snow i{position:absolute;display:block;border-radius:50%;background:#fff;aspect-ratio:1}
 .xm-swipe{display:none}@media (max-width:640px){.xm-swipe{display:inline}}
-@media (prefers-reduced-motion:no-preference){.xm-w.s-open .xm-g{animation:xm-pulse 2.4s ease-in-out infinite}.xm-flake{animation:xm-fall 9s linear infinite}.xm-spin{animation:xm-spin .9s linear infinite}}
-@keyframes xm-pulse{50%{stroke-opacity:.25}}
-@keyframes xm-fall{from{transform:translateY(-30px)}to{transform:translateY(70px);opacity:0}}
+@media (prefers-reduced-motion:no-preference){.xm-snow i{animation:xm-fall 9s linear infinite}.xm-spin{animation:xm-spin .9s linear infinite}}
+:root[data-motion="reduce"] .xm-snow i{animation:none}
+/* The window ready to open pulses from the same layer: its edge in the picture stays at a quarter (the pulse's faintest)
+   and a gold ring over it fades out and back (opacity), which adds up to the edge's old pulse from full to a quarter
+   and back. The edge's stroke-opacity, animated in the picture, had the whole street painted again every frame.
+   Still for reduced motion: the edge at full and no ring, as before. */
+.xm-ring{position:absolute;box-sizing:border-box;border:.3cqw solid #f6c945;border-radius:.1cqw;opacity:0}
+.xm-ring.r{border-radius:50%}
+@media (prefers-reduced-motion:no-preference){:root:not([data-motion="reduce"]) .xm-w.s-open .xm-g{stroke-opacity:.25}:root:not([data-motion="reduce"]) .xm-ring{animation:xm-ring 2.4s ease-in-out infinite}}
+@keyframes xm-ring{0%,100%{opacity:1}50%{opacity:0}}
+
+@keyframes xm-fall{from{transform:translateY(-3cqw)}to{transform:translateY(7cqw);opacity:0}}
 @keyframes xm-spin{to{transform:rotate(360deg)}}
 .xm-cap{display:flex;flex-wrap:wrap;gap:4px 14px;padding:8px 12px;background:var(--sheet);border-top:1px solid var(--rule);font-size:12.5px;color:var(--ink-2)}
 .xm-key{display:inline-flex;align-items:center;gap:6px}
@@ -54903,6 +54932,27 @@ document.addEventListener('click',e=>{
     try{E.pageTrace(v,t0,performance.now()-t0,c<300?'small':c<1500?'medium':'large');}catch(err){}
   },0));
 },true);
+/* How smooth a scroll is on players' devices (Firebase Performance, page_scroll; src/shim.js, scrollTrace): from the
+   first turn of the wheel or move of a finger (scqHand) to the pause after it, the frames the page drew, how many came
+   late (more than 50 ms after the one before), the longest gap, and the long frames the browser counted (Long Animation
+   Frames, where it has them), by page and by the nation's size. Only scrolls of half a second and ten frames or more,
+   not while the tab is hidden; the shim keeps at most 20 a visit (scroll speed, 4 Dec 2026). The session ends just
+   before the work held for the pause runs (scrollQuiet), which is not the scroll's. */
+const SCT={on:false,t0:0,last:0,n:0,slow:0,worst:0,lf:0,po:null,view:''};
+function sctFrame(t){if(!SCT.on)return;if(SCT.last){const d=t-SCT.last;SCT.n++;if(d>50)SCT.slow++;if(d>SCT.worst)SCT.worst=d;}SCT.last=t;
+  if(performance.now()-SCQ.at>SCROLL_QUIET*.75){sctEnd();return;}requestAnimationFrame(sctFrame);}
+function sctStart(){
+  if(SCT.on||document.hidden||!S.nation)return;const E=window.__edictum;if(!E||typeof E.scrollTrace!=='function')return;
+  SCT.on=true;SCT.t0=performance.now();SCT.last=0;SCT.n=SCT.slow=SCT.worst=SCT.lf=0;SCT.view=S.view;
+  try{if(!SCT.po&&window.PerformanceObserver&&(PerformanceObserver.supportedEntryTypes||[]).includes('long-animation-frame')){SCT.po=new PerformanceObserver(l=>{if(SCT.on)for(const e of l.getEntries())if(e.startTime>=SCT.t0)SCT.lf++;});SCT.po.observe({type:'long-animation-frame'});}}catch(e){}
+  requestAnimationFrame(sctFrame);
+}
+function sctEnd(){
+  SCT.on=false;const E=window.__edictum,ms=SCQ.at-SCT.t0;
+  if(document.hidden||!E||typeof E.scrollTrace!=='function'||SCT.view!==S.view||ms<500||SCT.n<10)return;
+  const n=S.nation,c=n&&Array.isArray(n.claims)?n.claims.length:0;
+  try{E.scrollTrace(SCT.view,SCT.t0,ms,{frames:SCT.n,slow:SCT.slow,worst:SCT.worst,long:SCT.lf},c<300?'small':c<1500?'medium':'large');}catch(e){}
+}
 /* ───────── the player's own menu (Settings › Navigation) ─────────
    n.nav is saved with the nation and kept through normalize (navNorm). Every part is optional:
      s  'l' labels only, or 'i' icons only (a narrow rail on wide screens); absent: icons and labels
@@ -58012,6 +58062,30 @@ function schedule(cv){if(pendingDraw.has(cv))return;pendingDraw.add(cv);requestA
    the sea and the relief. Without it the first visit to the map made them itself, a second slower on a phone. So while
    that terrain picture is not made yet, the first map put off is drawn anyway once the page has settled, in an idle
    moment (MAP_WARM), and drawn again, as before, as the sea and the relief come in over the next seconds (cv._warm). */
+/* ───────── the reader scrolling (scroll speed, 4 Dec 2026) ─────────
+   scrollBusy() is true while the reader scrolls: within SCROLL_QUIET ms of a turn of the wheel, a finger moving on the
+   screen, a scroll key, a press on the page's scroll bar, or a scroll of the page or a box that followed one of them (a
+   fling, a smooth scroll). Work that can wait waits for the pause, scrollQuiet(fn) (at once when the reader is still):
+   a page drawn again by a timer or the server, the 10-second tick, a map coming near, its plate, the place kept for the
+   way back, the sections laid out ahead. A scroll from no hand (a jump, a page put back where it was) holds nothing,
+   nor does a wheel turned to zoom (Ctrl, or a map that took it: defaultPrevented). */
+const SCROLL_QUIET=200;const SCQ={at:-1e9,hand:-1e9,fns:[],t:0,f:0,held:false,tick:false};
+function scrollBusy(){return performance.now()-SCQ.at<SCROLL_QUIET;}
+function scrollQuiet(fn){if(!scrollBusy()){fn();return;}SCQ.fns.push(fn);scqArm();}
+function scqArm(){if(SCQ.t)return;SCQ.t=setTimeout(scqRun,Math.max(20,SCROLL_QUIET-(performance.now()-SCQ.at)+5));}
+/* A turn of the wheel, a finger moving and a scroll reach the page with the next frame, not at once: after a long task a
+   timer can run before the frame that brings the wheel turns made meanwhile, and see a pause that is not one (the first
+   map picture, 1.6 s at a quarter speed, was drawn mid-scroll so). So a pause is looked at again after that frame */
+function scqRun(){SCQ.t=0;if(scrollBusy()){scqArm();return;}
+  if(document.hidden){scqGo();return;}
+  if(!SCQ.f){SCQ.f=1;requestAnimationFrame(()=>setTimeout(()=>{SCQ.f=0;if(scrollBusy())scqArm();else scqGo();},0));}}
+function scqGo(){for(const f of SCQ.fns.splice(0))try{f();}catch(e){}}
+function scqHand(){SCQ.at=SCQ.hand=performance.now();if(!SCT.on)try{sctStart();}catch(e){}}
+window.addEventListener('wheel',e=>{if(!e.defaultPrevented&&!e.ctrlKey&&!e.metaKey)scqHand();},{passive:true});
+document.addEventListener('touchmove',scqHand,{capture:true,passive:true});
+document.addEventListener('keydown',e=>{if(/^(PageUp|PageDown|Home|End|ArrowUp|ArrowDown| |Spacebar)$/.test(e.key)&&!(e.target&&e.target.closest&&e.target.closest('input,textarea,select,button,[contenteditable],[role="slider"],[role="tablist"],[role="tab"],[role="listbox"],[role="option"],[role="menu"],[role="menuitem"],[role="radiogroup"],canvas')))scqHand();},{capture:true,passive:true});
+document.addEventListener('pointerdown',e=>{const R=document.documentElement;if(e.target===R&&e.clientX>=R.clientWidth)scqHand();},{capture:true,passive:true});
+document.addEventListener('scroll',()=>{const t=performance.now();if(t-SCQ.hand<1200)SCQ.at=t;},{capture:true,passive:true});
 let mapIO=null;const MAP_WARM={on:false};
 function mapFar(cv){
   if(!window.IntersectionObserver)return false;
@@ -58022,11 +58096,14 @@ function mapFar(cv){
 function mapNow(cv){if(cv._far&&mapIO)mapIO.unobserve(cv);cv._far=0;if(!cv.isConnected)return;cv._near=1;schedule(cv);}
 function mapNear(cv){
   if(!mapIO)mapIO=new IntersectionObserver(es=>{for(const e of es){const c=e.target;if(!c.isConnected){mapIO.unobserve(c);c._far=0;continue;}
-    if(e.isIntersecting)mapNow(c);}},{rootMargin:'100% 100% 100% 100%'});
+    /* drawn once the reader pauses: a map drawn as it came near stopped the scroll for 0.2-0.3 s on a phone, and for
+       0.7 s the first time (scroll speed, 4 Dec 2026). The map is a screen away then, so a reader who pauses on the
+       way finds it drawn */
+    if(e.isIntersecting)scrollQuiet(()=>{if(c._far)mapNow(c);});}},{rootMargin:'100% 100% 100% 100%'});
   if(!cv._far){cv._far=1;mapIO.observe(cv);}
   if(!tbmp&&!MAP_WARM.on){MAP_WARM.on=true;
     const idle=f=>window.requestIdleCallback?requestIdleCallback(f,{timeout:2000}):setTimeout(f,0);
-    setTimeout(()=>idle(()=>{MAP_WARM.on=false;if(!tbmp&&cv._far&&cv.isConnected){cv._warm=performance.now()+10000;mapNow(cv);}}),1200);}
+    setTimeout(()=>idle(()=>scrollQuiet(()=>{MAP_WARM.on=false;if(!tbmp&&cv._far&&cv.isConnected){cv._warm=performance.now()+10000;mapNow(cv);}})),1200);}
 }
 
 /* ── map motion ──
@@ -58132,7 +58209,7 @@ function mapPrewarm(cv){
   /* drawn again at the same view (the clock's redraw), the plate keeps its margin and only its middle is laid over
      afresh: a few milliseconds instead of a fifth of a second on a phone. The margin is redrawn after 5 minutes,
      and whenever the view or the canvas changed */
-  const go=()=>{cv._mmw=0;if(!cv.isConnected||mapMoving(cv)||!cv._mmf)return;let mm=cv._mm;if(!mm)mm=cv._mm={on:false,plate:null,t:0};
+  const go=()=>{cv._mmw=0;if(scrollBusy()){cv._mmw=-1;scrollQuiet(()=>{cv._mmw=0;mapPrewarm(cv);});return;}if(!cv.isConnected||mapMoving(cv)||!cv._mmf)return;let mm=cv._mm;if(!mm)mm=cv._mm={on:false,plate:null,t:0};
     const P=mm.plate;if(P&&P.v&&P.key&&P.key===mapPlateKey(cv)&&Date.now()-P.at<5*60e3){mapPlatePaste(cv,P);return;}mapPlate(cv);};
   cv._mmw=window.requestIdleCallback?requestIdleCallback(go,{timeout:2000}):setTimeout(go,300);
 }
@@ -59304,7 +59381,11 @@ function cuBeastArt(id,animal,ink,paper,cx,cy,sz,m,flat){
   if(B){const d=cvSmooth(B.p);mask=`<path d="${d}" fill="#fff"/>`;det=`<path d="${d}" fill="none" stroke="${ink}" stroke-width=".9" stroke-opacity=".85" stroke-linejoin="round"/><path d="${B.x}" fill="none" stroke="${ink}" stroke-width="1.1" stroke-linecap="round" opacity=".8"/><circle cx="${B.e[0]}" cy="${B.e[1]}" r="${B.e[2]}" fill="${ink}"/>`;}
   /* an animal with no picture here: its initial, engraved, in a laurel wreath */
   else if(k==='beast'){const L=(String(animal||'').replace(/^the\s+/i,'').trim().charAt(0)||'A').toUpperCase();
-    mask=`<text x="50" y="66" text-anchor="middle" font-family="${CU_F.d}" font-style="italic" font-weight="700" font-size="48" fill="#fff">${esc(L)}</text>`;det=cuWreath(ink);}
+    mask=`<text x="50" y="66" text-anchor="middle" font-family="${CU_F.d}" font-style="italic" font-weight="700" font-size="48" fill="#fff">${esc(L)}</text>`;
+    /* the wreath round the initial: centred on the 100 box (its own middle is x 60), its line as fine as the
+       engraving's. Called with no place or size it drew translate(60 undefined) across the letter, and the console's
+       error failed the smoke test whenever a nation's animal had no picture (4 Dec 2026) */
+    det=`<g transform="translate(-10 0)">${cuWreath(ink,50,1.9,.8)}</g>`;}
   else{mask=czCharge(k,'#fff','#fff',1);det=czCharge(k,'none',ink,1);}
   const s=sz/100,T=`<g transform="translate(${cuR2(cx)} ${cuR2(cy)}) scale(${cuR2(m*s)} ${cuR2(s)}) translate(-50 -50)">`;
   if(flat)return T+mask.replace(/#fff/g,ink)+(k==='beast'?det:'')+'</g>';
@@ -59895,7 +59976,7 @@ function cuCoinField(k,seed,ink,mini){
   if(k==='rings'){let b='';for(let r=12;r<=37;r+=2.6)b+=`<circle cx="60" cy="60" r="${cuR2(r)}"/>`;return `<g fill="none" stroke="${ink}" stroke-width=".3" opacity=".3">${b}</g>`;}
   return `<g opacity=".28">${CU_KIT.guilloche(seed,60,60,30,ink,2,.35,1)}</g>`;
 }
-const cuWreath=(ink,cy,s)=>`<g fill="none" stroke="${ink}" stroke-width="1.4" opacity=".8" transform="translate(60 ${cy}) scale(${s}) translate(-60 -47)"><path d="M44 62c-6-12-2-24 8-30M76 62c6-12 2-24-8-30"/>${[0,1,2,3].map(i=>`<ellipse cx="${46-i*0.6}" cy="${56-i*7}" rx="2.4" ry="4.4" transform="rotate(${-30+i*12} ${46-i*0.6} ${56-i*7})"/><ellipse cx="${74+i*0.6}" cy="${56-i*7}" rx="2.4" ry="4.4" transform="rotate(${30-i*12} ${74+i*0.6} ${56-i*7})"/>`).join('')}</g>`;
+const cuWreath=(ink,cy,s,w)=>`<g fill="none" stroke="${ink}" stroke-width="${w||1.4}" opacity=".8" transform="translate(60 ${cy}) scale(${s}) translate(-60 -47)"><path d="M44 62c-6-12-2-24 8-30M76 62c6-12 2-24-8-30"/>${[0,1,2,3].map(i=>`<ellipse cx="${46-i*0.6}" cy="${56-i*7}" rx="2.4" ry="4.4" transform="rotate(${-30+i*12} ${46-i*0.6} ${56-i*7})"/><ellipse cx="${74+i*0.6}" cy="${56-i*7}" rx="2.4" ry="4.4" transform="rotate(${30-i*12} ${74+i*0.6} ${56-i*7})"/>`).join('')}</g>`;
 function cuCoinWords(n,c){const K=c.coin,sub=K.dk==='s'&&c.sn>1,den=K.den||1;return {den,unit:sub?(den===1?c.su:plural(c.su)):(den===1?c.nm.split(' ').pop():c.pl.split(' ').pop()),yr:K.yr&&c.year?String(c.year):''};}
 /* the coin's face (obverse): the device, the inscription round the top, the value, the legend round the foot */
 function cuCoinSVG0(n,c,o){
@@ -60726,7 +60807,18 @@ document.addEventListener('pointerdown',e=>{if(CST.on)cstPtDown(e);});
 document.addEventListener('pointermove',e=>{if(CST.drag)cstPtMove(e);});
 document.addEventListener('pointerup',e=>{if(CST.drag)cstPtUp(e);});
 document.addEventListener('pointercancel',e=>{if(CST.drag)cstPtUp(e);});
-document.addEventListener('wheel',e=>{if(!CST.on||!(e.ctrlKey||e.metaKey))return;const cv=e.target.closest&&e.target.closest('#cst-cv');if(!cv)return;e.preventDefault();cstZoom(e.deltaY<0?1.15:1/1.15);},{passive:false});
+/* Ctrl and the wheel zoom a studio's canvas. The listener that may cancel the wheel sits on that studio alone (its
+   dialog, #cu-st or #fg-st: made once and kept, hidden while closed, where the canvas inside it is drawn anew at each
+   step of a zoom), armed as the pointer comes over it, on focus and after each drawing. On the whole document, it made
+   the browser wait for the game before it scrolled any page by the wheel, so every busy moment of the game stopped the
+   scroll (scroll speed, 4 Dec 2026). ZWHEEL: [the studio's selector, listener] */
+const ZWHEEL=[];
+function zwOn(cv,fn){if(cv&&!cv._zw){cv._zw=1;cv.addEventListener('wheel',fn,{passive:false});}}
+function zwArm(){for(const [sel,fn] of ZWHEEL)zwOn(document.querySelector(sel),fn);}
+document.addEventListener('pointerover',e=>{const t=e.target;if(!t||!t.closest)return;for(const [sel,fn] of ZWHEEL)zwOn(t.closest(sel),fn);},{passive:true});
+document.addEventListener('focusin',()=>{try{zwArm();}catch(e){}});
+render=(f=>function(){const r=f.apply(this,arguments);try{zwArm();}catch(e){}return r;})(render);
+ZWHEEL.push(['#cu-st',e=>{if(!CST.on||!(e.ctrlKey||e.metaKey))return;const cv=e.target.closest&&e.target.closest('#cst-cv');if(!cv)return;e.preventDefault();cstZoom(e.deltaY<0?1.15:1/1.15);}]);
 document.addEventListener('keydown',e=>{
   if(!CST.on)return;const tg=e.target,typing=tg&&(/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)&&tg.type!=='range'&&tg.type!=='color'||tg.isContentEditable);
   if(e.key==='Escape'&&!(typeof RGC!=='undefined'&&RGC.open)){e.preventDefault();cstClose();return;}
@@ -61399,7 +61491,7 @@ function fsZoomTo(z){
   cv.scrollLeft=rx*cv.scrollWidth-cv.clientWidth/2;cv.scrollTop=ry*cv.scrollHeight-cv.clientHeight/2;
 }
 const fsZoomStep=d=>{const z=FS.zoom||1;fsZoomTo(d>0?(FS_Z.find(x=>x>z+.01)||4):([...FS_Z].reverse().find(x=>x<z-.01)||1));};
-document.addEventListener('wheel',e=>{if(!FS.on||!(e.ctrlKey||e.metaKey))return;const cv=e.target.closest&&e.target.closest('#fs-cv');if(!cv||FS.see!=='pole')return;e.preventDefault();fsZoomTo((FS.zoom||1)*(e.deltaY<0?1.12:1/1.12));},{passive:false});
+ZWHEEL.push(['#fg-st',e=>{if(!FS.on||!(e.ctrlKey||e.metaKey))return;const cv=e.target.closest&&e.target.closest('#fs-cv');if(!cv||FS.see!=='pole')return;e.preventDefault();fsZoomTo((FS.zoom||1)*(e.deltaY<0?1.12:1/1.12));}]);
 const FSP=new Map();let FSPZ=null;
 /* ── a colour off the flag: what is drawn under the pointer, its fill (or its line) ── */
 function fsDropAt(e){
@@ -66695,12 +66787,23 @@ function rpKids(p,q){
   for(let k=0;k<i;k++)rpNode(o[k],n[k]);
   for(let k=1;k<=j;k++)rpNode(o[o.length-k],n[n.length-k]);
 }
+/* The mark a scroll-speed script keeps up itself on drawn elements: a section laid out ahead (an inline
+   content-visibility, cvAheadStep, el._cva). Taken off before the page is compared, so it is no difference (a section
+   marked was replaced at every drawing, the rest of the page kept), and put back on the sections kept; one replaced is
+   laid out ahead afresh, if need be, after the drawing (cvAheadSoon) */
+function rpMarks(app){
+  const cv=[...app.querySelectorAll('[style*="content-visibility"]')].filter(e=>e._cva);
+  for(const e of cv){e.style.removeProperty('content-visibility');if(!e.getAttribute('style'))e.removeAttribute('style');}
+  return ()=>{for(const e of cv)if(e.isConnected)e.style.contentVisibility='visible';};
+}
 function renderPatch(app,html){
   if(RPATCH.off)return false;
   const t=document.createElement('template');t.innerHTML=html;
   const want=RPATCH.check?t.innerHTML:null;
-  try{rpStrip(app);rpKids(app,t.content);}catch(e){RPATCH.err++;return false;}
+  let back=null;
+  try{back=rpMarks(app);rpStrip(app);rpKids(app,t.content);}catch(e){RPATCH.err++;return false;}
   RPATCH.n++;if(want!==null)try{RPATCH.check(want,app.innerHTML);}catch(e){}
+  try{back();}catch(e){}
   return true;
 }
 /* ── nothing stays inert after a dialog (2026-11-20) ──
@@ -72095,8 +72198,20 @@ function uxPrepare(rewardJump){
    reader left it in, and lays out no more than it would have. A snapshot without heights (from an older build) has every
    section laid out for that one scroll instead (cvFull), the far ones let go again two frames later, their heights then
    remembered by the browser. var: render() may run before this point of the script has. */
+/* the sections' heights as the browser last laid them out, kept by a ResizeObserver (no layout asked for). Taken with
+   getBoundingClientRect after each scroll, they made the browser lay the page out there and then: 0.3 s each time on
+   the Achievements page on a phone (scroll speed, 4 Dec 2026). A section not seen by the observer yet is measured. */
+const CVH={ro:null,h:new WeakMap(),on:new Set()};
+function cvHeight(s){const h=CVH.h.get(s);return h!=null?h:s.getBoundingClientRect().height;}
+function cvObserve(){
+  if(!window.ResizeObserver)return;
+  if(!CVH.ro)CVH.ro=new ResizeObserver(es=>{for(const e of es){const b=e.borderBoxSize&&e.borderBoxSize[0];CVH.h.set(e.target,b?b.blockSize:e.target.getBoundingClientRect().height);}});
+  for(const s of CVH.on)if(!s.isConnected){CVH.ro.unobserve(s);CVH.on.delete(s);CVH.h.delete(s);}
+  let w=null;try{w=document.querySelector('#main>.wrap');}catch(e){}if(!w)return;
+  for(const s of w.children)if(!CVH.on.has(s)&&s.matches('section.section,.nation-grid')){CVH.on.add(s);CVH.ro.observe(s);}
+}
 function cvMeasure(){let w=null;try{w=document.querySelector('#main>.wrap');}catch(e){}if(!w)return null;const out=[];let i=0;
-  for(const s of w.children){if(s.matches('section.section,.nation-grid'))out.push([i,Math.round(s.getBoundingClientRect().height*100)/100,[...s.classList].filter(c=>/^[a-z][\w-]*$/i.test(c)&&!/^ux-/.test(c)).join('.')]);i++;}
+  for(const s of w.children){if(s.matches('section.section,.nation-grid'))out.push([i,Math.round(cvHeight(s)*100)/100,[...s.classList].filter(c=>/^[a-z][\w-]*$/i.test(c)&&!/^ux-/.test(c)).join('.')]);i++;}
   return out.length?out:null;}
 function cvHeightsOk(h){return Array.isArray(h)&&h.length<=80&&h.every(p=>Array.isArray(p)&&p.length===3&&Number.isInteger(p[0])&&p[0]>=0&&p[0]<400&&Number.isFinite(p[1])&&p[1]>=0&&p[1]<500000&&typeof p[2]==='string'&&/^[a-z][\w.-]{0,160}$/i.test(p[2]));}
 function cvHold(h){let st=document.getElementById('cv-hold');
@@ -72303,8 +72418,15 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('toggle',e=>{const el=e.target;if(el.tagName!=='DETAILS'||!el.closest('#main')||!S.nation)return;if(el.dataset.uxSilent){delete el.dataset.uxSilent;return;}if(UXP.ignoreDetails)return;UXP.data.folds[uxDetailKey(el)]=!el.open;uxPersist();},true);
 document.addEventListener('change',e=>{if(e.target.id==='ux-section-select'){uxJump(document.getElementById(e.target.value));e.target.value='';}});
-window.addEventListener('scroll',()=>{if(UXP.restoring)return;clearTimeout(UXP.saveTimer);UXP.saveTimer=setTimeout(uxCapture,120);},{passive:true});
+/* the place kept as the reader scrolls: at the pause, in an idle moment after it. Read at once, the place (scrollY) had
+   the browser lay out there and then what the work held for the pause had just changed (a page drawn again, 0.1-0.35 s
+   on a phone), which the next frame lays out anyway. A scroll begun again before then keeps it for its own pause; a
+   page left or a tab put away keeps it at once (uxBeforeNavigation, uxPrepare, pagehide, visibilitychange) */
+function uxCaptureIdle(){if(!window.requestIdleCallback){uxCapture();return;}requestIdleCallback(()=>{if(!scrollBusy())uxCapture();},{timeout:1000});}
+window.addEventListener('scroll',()=>{if(UXP.restoring)return;clearTimeout(UXP.saveTimer);UXP.saveTimer=setTimeout(()=>scrollQuiet(uxCaptureIdle),120);},{passive:true});
 window.addEventListener('pagehide',uxCapture);
+/* a phone may close a tab it put away without a pagehide: the place is kept as the tab is put away too */
+document.addEventListener('visibilitychange',()=>{if(document.hidden)try{uxCapture();}catch(e){}});
 window.addEventListener('popstate',()=>{uxCapture();UXP.pop=true;},true);
 try{history.scrollRestoration='manual';}catch(e){}
 HELP_EXT.push({k:'navigation-polish',t:'Search, page memory and requirements',body:()=>'<p>Use Search game, Ctrl/Cmd + K or / to find a page, a known nation, a city, a building, an achievement, a section of this guide, an edict waiting on your desk, or a specific designer. Searching currency, flag or passport offers direct links to the relevant editor. City results open your own city plans or show other cities on the map; a building opens in a city’s Build tab. On a phone, the search box sits at the top of All pages, with the pages you opened lately.</p><p>An open edict says where it stands on your desk, with the edict before and after it a click (or, on a phone, a swipe) away. Keys: 1, 2 or 3 picks a motion and V the veto, and the same key again (or Enter) decides; ← and → move along your desk, P pins, Esc goes back. Press ? anywhere for every key.</p><p>Once you have opened a page on five visits, its introduction folds to one line; More opens it again.</p><p>Page position, selected filters and tabs, and map zoom are remembered on this device and in the browser’s Back/Forward history. Jump to section helps with long pages; you can collapse major sections and your choice is remembered for this account and region. Direct links to achievements and artefacts still open their exact targets.</p><p>Material checklists show available stock against the amount needed. A missing resource offers a shortcut to Trade, and locked designs link to the achievement, collection or building that unlocks them. Navigation and search do not buy, build or spend resources.</p>'});
@@ -108565,8 +108687,18 @@ function xmScene(n,now){
   if(f.star){const col={ada:'#f2c94c',craft:{carve:'#b98a5a',sew:'#d97b6c',toys:'#c9ced6'}[f.craft]||'#e8bd48',street:'#e8bd48'}[f.star],at=f.tree==='grand'?[912,146,13]:f.tree==='court'?[447,276,8]:[528,57,11];
     if(f.tree==='door')s+='<path d="M330 70Q541 40 700 80" stroke="#8b99b3" stroke-width="1.2" fill="none"/>';
     s+=`<circle cx="${at[0]}" cy="${at[1]}" r="${at[2]*2.4}" fill="url(#xm-halo)"/><path d="${xmStar(at[0],at[1],at[2],f.star==='ada'?7:5)}" fill="${col}" stroke="${f.star==='street'?'#b8473c':'#7a5200'}" stroke-width="${f.star==='street'?1.6:.8}"${f.star==='street'?' stroke-dasharray="3 2"':''}/>`;}
-  const rs=rng(hash('xm-snow'));s+='<g fill="#fff">';for(let i=0;i<46;i++)s+=`<circle class="xm-flake" style="animation-delay:-${(rs()*9).toFixed(1)}s" cx="${(rs()*1000).toFixed(0)}" cy="${(rs()*380).toFixed(0)}" r="${(rs()*1.6+.6).toFixed(1)}" opacity="${(rs()*.5+.4).toFixed(2)}"/>`;
-  return s+'</g></svg>';
+  return s+'</svg>';
+}
+/* the snow over the street: the same 46 flakes, from the same seed, where the circles were (cx of 1000, cy of 440); and
+   the ring round each window ready to open (its edge: 3 wide, centred on the window's outline) */
+function xmSnow(n,now){
+  const rs=rng(hash('xm-snow'));let s='<div class="xm-snow" aria-hidden="true">';
+  if(n)for(let d=1;d<=25;d++){if(xmWin(n,d,now)!=='open')continue;
+    const [x,y,w,h,r]=d===25?[541-14.5,98-14.5,29,29,1]:[XM_WINXY[d][0]-1.5,XM_WINXY[d][1]-1.5,33,43,0];
+    s+=`<b class="xm-ring${r?' r':''}" style="left:${(x/10).toFixed(2)}%;top:${(y/4.4).toFixed(2)}%;width:${(w/10).toFixed(2)}%;height:${(h/4.4).toFixed(2)}%"></b>`;}
+  for(let i=0;i<46;i++){const d=(rs()*9).toFixed(1),cx=rs()*1000,cy=rs()*380,r=rs()*1.6+.6,op=(rs()*.5+.4).toFixed(2);
+    s+=`<i style="animation-delay:-${d}s;left:${((cx-r)/10).toFixed(2)}%;top:${((cy-r)/4.4).toFixed(2)}%;width:${(r/5).toFixed(2)}%;opacity:${op}"></i>`;}
+  return s+'</div>';
 }
 function xmWinSVG(n,d,now,f){
   const st=xmWin(n,d,now),round=d===25,[x,y]=round?[541,98]:XM_WINXY[d];
@@ -108693,7 +108825,7 @@ function xmCalHTML(n,now){
   return `<header class="vh xm-vh"><p class="eyebrow">Seasonal story · 1 December to 6 January</p><h1>Christmas on Willow Street</h1><p class="xm-sub">The Twenty-Five Lights</p>
     <p>Willow Street’s Christmas has been cancelled, and Ada Bell wants twenty-five lit windows by Christmas Day. Mara Bell writes to ${esc(XM_STORY.fam[xmFamOf(n)].house)} once a day. Every answer lights a window and brings a gift. These letters sit beside your edicts and never take an edict slot.</p></header>
   ${preCard}
-  <figure class="xm-scene"><div class="xm-scene-x">${xmScene(n,now)}</div><figcaption class="xm-cap"><span class="xm-swipe"><b>Swipe the street sideways.</b></span><span class="xm-key"><i class="k-lit"></i>Answered</span><span class="xm-key"><i class="k-open"></i>Ready to open</span><span class="xm-key"><i class="k-wait"></i>Arrived, answer the one before first</span><span class="xm-key"><i class="k-lock"></i>Not arrived yet</span><span class="xm-key"><i class="k-closed"></i>Closed unanswered</span><span class="xm-key"><svg width="13" height="13" viewBox="0 0 20 20" aria-hidden="true"><path d="${xmStar(10,10.5,9)}" fill="#c9b3ff" stroke="#2a1a50"/></svg>Customise gifts</span><span>Tap a window, or use the list below.</span></figcaption></figure>
+  <figure class="xm-scene"><div class="xm-scene-x"><div class="xm-art">${xmScene(n,now)}${xmSnow(n,now)}</div></div><figcaption class="xm-cap"><span class="xm-swipe"><b>Swipe the street sideways.</b></span><span class="xm-key"><i class="k-lit"></i>Answered</span><span class="xm-key"><i class="k-open"></i>Ready to open</span><span class="xm-key"><i class="k-wait"></i>Arrived, answer the one before first</span><span class="xm-key"><i class="k-lock"></i>Not arrived yet</span><span class="xm-key"><i class="k-closed"></i>Closed unanswered</span><span class="xm-key"><svg width="13" height="13" viewBox="0 0 20 20" aria-hidden="true"><path d="${xmStar(10,10.5,9)}" fill="#c9b3ff" stroke="#2a1a50"/></svg>Customise gifts</span><span>Tap a window, or use the list below.</span></figcaption></figure>
   <section class="xm-status" aria-label="Progress">
     <div><p class="xm-count"><b>${done}</b> of 25 lights lit</p><div class="xm-pips" aria-hidden="true">${pips}</div>${main}${act}${XMS.err&&XMS.open==null?`<p class="xm-err" role="alert">${esc(XMS.err)}</p>`:''}</div>
     <div>${times.length?`<ul class="xm-times">${times.map(([a,b])=>`<li><b>${esc(a)}</b><span>${b}</span></li>`).join('')}</ul>`:''}
@@ -121258,12 +121390,19 @@ function asmLetterHTML(){
     <div class="row"><button class="btn" data-act="dl-close">To work</button></div></div>`;
 }
 let asmLetterT=0;
+function asmLetterWait(){
+  return [...document.querySelectorAll('dialog[open],[aria-modal="true"]')].some(d=>d.id!=='dl-appt'&&!(d.closest&&d.closest('#dl-appt'))
+    &&(d.localName==='dialog'||d.getClientRects().length>0));
+}
 function asmLetter(force){
   if(!asmIamDel())return false;
   const key=DL_SEEN+myId()+'.'+REG.id+'.'+(dlTermStart()||'x');
   if(!force){let seen='';try{seen=localStorage.getItem(key)||'';}catch(e){}if(seen)return false;}
   clearTimeout(asmLetterT);
-  if([...document.querySelectorAll('dialog[open]')].some(d=>d.id!=='dl-appt')){asmLetterT=setTimeout(()=>asmLetter(force),1500);return false;}
+  /* never over a dialog the player is busy in: a <dialog>, or one drawn as a page of its own (aria-modal: a Supply Cache,
+     an alliance's charter, a milestone, the More sheet…). Opened over a Supply Cache being filled in, the letter left the
+     amounts inert under it, so what was typed went nowhere and Send stayed off (the recruit test on CI, 4 Dec 2026) */
+  if(asmLetterWait()){asmLetterT=setTimeout(()=>asmLetter(force),1500);return false;}
   try{localStorage.setItem(key,String(Date.now()));}catch(e){}
   let d=document.getElementById('dl-appt');if(d)d.remove();
   d=document.createElement('dialog');if(typeof d.showModal!=='function')return false;
@@ -126224,6 +126363,12 @@ syncInbox=(f=>function(n,now){
   const m=f.apply(this,arguments);let due=[];try{due=gwsDue(m);}catch(e){due=[];}if(!due.length)return m;
   const out=m===n?clone(m):m;for(const x of due)if(deskN(out.inbox)<EDICT_KEEP)out.inbox.push(x);return out;
 })(syncInbox);
+/* the tick waits while the reader scrolls (scrollBusy, scroll speed 4 Dec 2026): it took 45-165 ms on a phone, a stop in
+   the scroll each time; it runs once at the pause. Inside the tick's one pass (passRun, below), outside every other wrapper */
+tick=(f=>function(){
+  if(scrollBusy()){if(!SCQ.tick){SCQ.tick=true;scrollQuiet(()=>{SCQ.tick=false;tick();});}return;}
+  return f.apply(this,arguments);
+})(tick);
 /* ───────── the desk, caught up once (Nation page speed, 30 Nov 2026) ─────────
    syncInbox brings the desk up to now: it copies the nation and draws each edict due since its clock, asking every
    edict in the game whether it may come. Nothing kept the answer, so a page asked for it three times as it was drawn
@@ -128867,6 +129012,94 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.gws={plan:t
   cost:gwsCost,total:gwsTotal,cap:gwsCapOf,share:gwsShareOf,PH:GWS_PH,N:GWS_N,IDS:GWS_IDS,DEF:GWS_DEF,ISSUES:GWS_ISSUES,due:gwsDue,cell:gwsCell,svg:gwsSVG,print:gwsPrint,coin:gwsCoinSVG,
   charge:id=>czCharge(GWS_DEF[id].icon,'#333','#000'),from:t=>{if(typeof t==='number')GWS_FROM=t;gwsMemo.k='';return GWS_FROM;},reset:()=>{gwsMemo.k='';},reg:()=>REG.id,
   slots:()=>maxDeals(),train:ev=>gmTrCost(ev,0),VOTE:GWS_VOTE};}catch(e){}
+
+/* ───────── scroll speed (4 Dec 2026): endless animations rest out of sight ─────────
+   An animation of a colour, a gradient angle, a shadow, an SVG part, or an SVG's own <animate>, runs on the page's
+   thread: the browser works its style out and paints it again every frame, wherever it is on the page. The rank
+   borders, the card designs, the shimmering gilt of arms, the loading sheens: each element with an endless animation
+   is watched, and more than half a screen out of sight it rests (its endless animations paused, and only those: a
+   fade or a slide that ends still ends, and whatever waits for it; or pauseAnimations for an SVG's own clock, where
+   every <animate> repeats for ever); back in sight, it goes on where it was. Nothing is written on the element, so a
+   page drawn again in place finds no difference there. The Dispatch prints its arms still, as newsprint would: its gilt
+   shimmer was most of the page's work when nothing happened. Looked for after each drawing and every 4 s. */
+const AOS={io:null,on:new Set(),t:0,mine:new WeakSet()};
+function aosOuter(el){let s=el;while(s&&s.ownerSVGElement)s=s.ownerSVGElement;return s||el;}
+/* the element's own endless animations, its ::before and ::after included (an SVG: those of its parts) */
+function aosAnims(el){
+  let all=[];try{all=el.getAnimations({subtree:true});}catch(e){return [];}
+  const svg=el.localName==='svg';
+  return all.filter(a=>{const fx=a.effect,t=fx&&fx.target;return !!t&&(t===el||svg&&el.contains(t))&&!!fx.getTiming&&fx.getTiming().iterations===Infinity;});
+}
+function aosSet(el,off){
+  el._aosOff=off;
+  if(el._aosSmil)try{if(off||el.closest('.dsp'))el.pauseAnimations();else el.unpauseAnimations();}catch(e){}
+  if(el._aosCss)for(const a of aosAnims(el)){
+    if(off){if(a.playState==='running'){a.pause();AOS.mine.add(a);}}
+    else if(AOS.mine.has(a)){AOS.mine.delete(a);a.play();}
+  }
+}
+function aosScan(){
+  if(document.hidden||!window.IntersectionObserver)return;
+  if(!AOS.io)AOS.io=new IntersectionObserver(es=>{for(const e of es)aosSet(e.target,!e.isIntersecting);},{rootMargin:'50% 0px 50% 0px'});
+  for(const el of AOS.on)if(!el.isConnected){AOS.io.unobserve(el);AOS.on.delete(el);}
+  /* one watched already: an endless animation it took on while out of sight rests too */
+  const add=(el,k)=>{if(!el||!el.isConnected)return;if(el[k]){if(k==='_aosCss'&&el._aosOff)aosSet(el,true);return;}el[k]=1;if(el._aosSmil&&el.closest('.dsp'))try{el.pauseAnimations();}catch(e){}
+    if(AOS.on.has(el)){AOS.io.unobserve(el);AOS.io.observe(el);return;}AOS.on.add(el);AOS.io.observe(el);};
+  for(const a of document.getAnimations()){const fx=a.effect,t=fx&&fx.target;if(!t||!t.isConnected||!fx.getTiming||fx.getTiming().iterations!==Infinity)continue;add(t instanceof SVGElement?aosOuter(t):t,'_aosCss');}
+  for(const m of document.querySelectorAll('animate,animateTransform,animateMotion,set'))if(m.ownerSVGElement&&(m.getAttribute('repeatCount')==='indefinite'||m.getAttribute('repeatDur')==='indefinite'))add(aosOuter(m),'_aosSmil');
+}
+function aosSoon(){if(AOS.t)return;AOS.t=1;const f=()=>{AOS.t=0;try{aosScan();}catch(e){}};if(window.requestIdleCallback)requestIdleCallback(f,{timeout:1500});else setTimeout(f,200);}
+render=(f=>function(){const r=f.apply(this,arguments);aosSoon();return r;})(render);
+setInterval(()=>{if(!document.hidden)aosSoon();},4000);
+
+/* ───────── scroll speed (4 Dec 2026): sections laid out ahead, in idle moments ─────────
+   A long page's sections more than about half a screen from the window are not laid out (content-visibility,
+   2026-11-23), so each was laid out the moment the reader scrolled up to it: 0.4 s in one frame on a phone for a
+   section of the Government page. Once the page has settled and the reader is still, the skipped sections within two
+   screens below the window are laid out ahead, the nearest first, one an idle moment (an inline content-visibility:
+   visible, kept while the page is drawn again in place, rpMarks), and again after each pause in the reading. Those
+   further away are left as they were, so a page still opens as fast; none while a page is put back where it was
+   (cv-full, cv-still). Inside a section laid out, the parts the browser skips on their own are looked at too: the
+   Achievements page's groups (CVA_IN), each some 4,000 to 9,000 px of cards on a phone where their placeholder holds
+   900, took 0.5-0.7 s in one frame as they came in, 0.1-0.15 s laid out ahead. */
+const CVA={t:0},CVA_IN='.ach-group';
+function cvaSkipped(el){const c=el.firstElementChild;return !!(c&&c.checkVisibility&&!c.checkVisibility({contentVisibilityAuto:true}));}
+function cvAheadSoon(d){clearTimeout(CVA.t);CVA.t=setTimeout(()=>{CVA.t=0;scrollQuiet(cvAheadStep);},d);}
+function cvAheadStep(){
+  if(document.hidden||!window.requestIdleCallback)return;
+  requestIdleCallback(dl=>{
+    if(scrollBusy()){cvAheadSoon(300);return;}
+    if(/\bcv-(full|still)\b/.test(document.documentElement.className)){cvAheadSoon(800);return;}
+    const vh=window.innerHeight||0;let w=null;try{w=document.querySelector('#main>.wrap');}catch(e){}if(!w||!vh)return;
+    let best=null,bt=Infinity;
+    /* true for a part skipped (nothing inside it is looked at: asking where that is would lay it out) */
+    const look=el=>{if(el.style.contentVisibility||!cvaSkipped(el))return false;
+      const r=el.getBoundingClientRect();if(r.top>=vh&&r.top<=3*vh&&r.top<bt){bt=r.top;best=el;}return true;};
+    for(const sec of w.children){
+      if(!sec.matches('section.section,.nation-grid'))continue;
+      if(!look(sec))for(const g of sec.querySelectorAll(CVA_IN))look(g);
+    }
+    if(!best)return;
+    if(dl.timeRemaining()<6&&!dl.didTimeout){cvAheadSoon(80);return;}
+    best.style.contentVisibility='visible';best._cva=1;cvAheadSoon(60);
+  },{timeout:3000});
+}
+render=(f=>function(){const r=f.apply(this,arguments);cvAheadSoon(900);return r;})(render);
+/* the sections' heights for the way back (cvObserve, by the scroll memory): watched after each drawing */
+render=(f=>function(){const r=f.apply(this,arguments);try{cvObserve();}catch(e){}return r;})(render);
+window.addEventListener('scroll',()=>{if(!CVA.t)cvAheadSoon(250);},{passive:true});
+
+/* ───────── scroll speed (4 Dec 2026): nothing drawn again under a scrolling reader ─────────
+   Kept at the end, outside every other wrapper of render. While the reader scrolls (scrollBusy), a page drawn again
+   from a timer, the server or a promise waits for the pause and is drawn once then; the 10-second tick waits too (its
+   wrapper sits inside the tick's one pass, passRun, which stays the outermost: before the desk's memo, SI_KEEP).
+   Each was a stop in the scroll: the tick alone took 45-165 ms on a phone, a whole page drawn again far more. What the
+   reader does (a click, a key, a change, the address) draws at once, as before (scqByHand: window.event). */
+function scqByHand(){const e=window.event;return !!e&&/^(click|dblclick|auxclick|contextmenu|keydown|keyup|keypress|input|beforeinput|change|submit|reset|pointerdown|pointerup|mousedown|mouseup|touchstart|touchend|focusin|focusout|focus|blur|popstate|hashchange|drop|paste|cut|copy|toggle|compositionend|pageshow|load)$/.test(e.type);}
+render=(f=>function(){
+  if(scrollBusy()&&!scqByHand()){if(!SCQ.held){SCQ.held=true;scrollQuiet(()=>{if(SCQ.held){SCQ.held=false;render();}});}return;}
+  SCQ.held=false;return f.apply(this,arguments);
+})(render);
 
 if(hot&&typeof hot.snapshot==='function'){try{hot.snapshot(()=>({view:S.view,openIssue:S.openIssue,result:S.result,visit:S.visit,censusKey:S.censusKey,settings:S.settings,draft:S.draft,mapViews:S.mapViews,mapSel:S.mapSel,mapPick:S.mapPick}));}catch(e){}}
 /* the lost tribes' first-contact edicts: after every other edict, so no number moves */
