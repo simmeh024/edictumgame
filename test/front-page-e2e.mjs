@@ -100,7 +100,7 @@ check('a kingdom’s drawn leader is a minister', !/President/.test(wShown.leade
 await W.click('#found-form #found-btn'); await W.waitForSelector('.layout', { timeout: 30000 });
 const wMade = await W.evaluate(() => JSON.stringify(G.S.nation.flag));
 const ev2 = await events(W), found2 = ev2.find(e => e[0] === 'nation_founded');
-check('founded from the charter under the flag drawn for it, not the old default', wMade === wShown.flag && !/"p":"tri-v","c":\["#0F6E67"/.test(wMade));
+check('founded from the charter under the flag drawn for it, not the old default', wMade === wShown.flag && !/"p":"tri-v","c":\["#0F6E67"/.test(wMade), JSON.stringify({ shown: wShown.flag, made: wMade }));
 check('the statistics tell it from a quick one', ['homepage_view', 'sample_edict_answer', 'customize_click'].every(k => ev2.some(e => e[0] === k)) && found2 && found2[1].quick_found === 0, JSON.stringify(ev2.map(e => e[0])));
 await W.ctx.close();
 
