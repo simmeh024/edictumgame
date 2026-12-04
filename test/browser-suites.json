@@ -1222,5 +1222,13 @@
   "functions": false,
   "fx": false,
   "group": 11
+ },
+ {
+  "suite": "office-page",
+  "name": "The Office: the crimson edict after ten decisions, the room on the Overview, its window, day, dusk and night",
+  "script": "test:office-page",
+  "functions": false,
+  "fx": false,
+  "group": 6
  }
 ]
