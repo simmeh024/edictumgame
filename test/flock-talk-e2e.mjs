@@ -32,6 +32,10 @@ check('and the button says Reply', /^Reply$/.test(await text(B, '#flk-form .fk-p
 await B.keyboard.type('Thank you, ');
 await B.keyboard.type('@Talk');
 check('typing @ offers the leaders of the region', await until(async () => /Talkland/.test(await text(B, '#flk-mn'))));
+// the page is drawn again while the handle is typed (the clock, a save, a notice): the list stays (CI, 4 December 2026:
+// a redraw took it away and Enter started a new line). The draft typed since the last drawing makes this one a real redraw
+await B.evaluate(() => G.render());
+check('a redraw while typing keeps the list and the focus', await B.evaluate(() => !!document.getElementById('flk-mn') && document.activeElement && document.activeElement.id === 'flk-text'));
 check('the picker is a list box the text field points at', await B.evaluate(() => document.getElementById('flk-text').getAttribute('aria-activedescendant') === 'flk-mn-0' && document.querySelector('#flk-mn [role="option"][aria-selected="true"]') !== null));
 await B.keyboard.press('Enter');
 const typed = await B.$eval('#flk-text', t => t.value);

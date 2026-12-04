@@ -49991,7 +49991,7 @@ function fkCard(p,now,o){
    nations whose leaders it mentions (@handle). Nothing new is stored anywhere else: the other player's client finds them
    in the region's records, shows them in the thread, in Mentions and in the bell. */
 const FK_MN=5,FK_RM_KEEP=5,FK_MENT_WIN=30*DAY,FK_MSEEN='statehood.flock.ment',FK_NID=/^[A-Za-z0-9_-]{1,128}$/;
-var fkXR=null,fkMnSel=0,fkHmemo=null;
+var fkXR=null,fkMnSel=0,fkMnShut=false,fkHmemo=null;
 function fkPid(r){return r.n+':me:'+r.t;}
 function fkBlocked(id){try{return typeof dmBlocked==='function'&&dmBlocked(id);}catch(e){return false;}}
 /* may the player answer this peep: a player leader's peep, with a nation of their own, not while observing */
@@ -50196,15 +50196,17 @@ document.addEventListener('submit',e=>{
   const told=mn.filter(id=>!far||id!==re.n).length;
   toast((re?`${re.k==='r'?'Replied to':'Quoted'} @${fkLeaderH(re.f.x.n)}.`:'Peeped. The nation is reading it.')+(told?` ${told===1?'One leader':told+' leaders'} will see the mention.`:''));
 },true);
-document.addEventListener('input',e=>{const el=e.target;if(!el||el.id!=='flk-text')return;S.flkDraft=el.value;const c=document.getElementById('flk-cnt');if(c)c.textContent=el.value.length+' / '+FK_LEN;fkMnSel=0;fkMnUpdate(el);});
+document.addEventListener('input',e=>{const el=e.target;if(!el||el.id!=='flk-text')return;S.flkDraft=el.value;const c=document.getElementById('flk-cnt');if(c)c.textContent=el.value.length+' / '+FK_LEN;fkMnSel=0;fkMnShut=false;fkMnUpdate(el);});
 document.addEventListener('keydown',e=>{const el=e.target;if(!el||el.id!=='flk-text')return;const u=document.getElementById('flk-mn');
   if(!u){if(e.key==='Escape'&&S.flkRe&&!el.value){e.preventDefault();e.stopImmediatePropagation();S.flkRe=null;render();const t=document.getElementById('flk-text');if(t)t.focus();}return;}
   const n=u.children.length;
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();fkMnSel=(fkMnSel+(e.key==='ArrowDown'?1:n-1))%n;fkMnUpdate(el);return;}
   if(e.key==='Enter'||e.key==='Tab'){const li=u.children[fkMnSel];if(li){e.preventDefault();e.stopImmediatePropagation();fkMnPick(el,li.dataset.h);}return;}
-  if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();fkMnClose();}},true);
+  if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();fkMnShut=true;fkMnClose();}},true);
 document.addEventListener('mousedown',e=>{const li=e.target.closest&&e.target.closest('#flk-mn li');if(!li)return;e.preventDefault();const t=document.getElementById('flk-text');if(t)fkMnPick(t,li.dataset.h);});
-document.addEventListener('focusout',e=>{if(e.target&&e.target.id==='flk-text')setTimeout(()=>{if(document.activeElement!==e.target)fkMnClose();},0);});
+/* focus left the composer: the list goes. A redraw that puts a new copy of the composer in its place and focuses it is
+   no leaving (render brings the list back to the new copy) */
+document.addEventListener('focusout',e=>{if(e.target&&e.target.id==='flk-text')setTimeout(()=>{const a=document.activeElement;if(!a||a.id!=='flk-text')fkMnClose();},0);});
 /* the bell: another leader answered, quoted or mentioned the player; the notice opens Mentions at that peep */
 NOTIF_SOURCES.push((n,now)=>{
   if(!n||!n.name||OBS)return [];let R=[];try{R=fkMentionRecs(now);}catch(e){return [];}
@@ -61299,12 +61301,12 @@ document.addEventListener('keydown',e=>{
    tooltip, and a moderator reads the letter as it was written. n.scr {s seed, f family, w weight 1–3, sl slant in
    degrees, tm ends, ink, on [where]}; without it a nation has the script its seed gives it. Drawn as SVG paths, so
    nothing is downloaded. */
-const SCR_FAM={ang:'Angular',brush:'Brush',wedge:'Wedge',loop:'Loops',dot:'Dots and bars',knot:'Knotwork',ink:'Ink squares',stamp:'Stamped',mod:'Modern',rom:'Roman',chan:'Chancery',mos:'Mosaic'};
+const SCR_FAM={ang:'Angular',brush:'Brush',wedge:'Wedge',loop:'Loops',dot:'Dots and bars',knot:'Knotwork',ink:'Ink squares',stamp:'Stamped',mod:'Modern',rom:'Roman',chan:'Chancery',mos:'Mosaic',star:'Constellations',blk:'Blackletter'};
 /* a nation that never chose draws its family from the first six, so families added later never change its script */
 const SCR_FAM0=['ang','brush','wedge','loop','dot','knot'];
 /* the families drawn with a brush (tapered, filled strokes: no ends to choose) */
-const SCR_BRF=new Set(['brush','ink','rom','chan','mos']);
-const SCR_FAM_H={ang:'Straight cuts on a stave, as if carved in wood or stone',brush:'Strokes of a brush, thick in the middle and fine at the ends',wedge:'Wedges pressed into wet clay',loop:'Rings, hooks and curls',dot:'Bars and dots hanging from a line',knot:'Bands that loop and cross, mirrored left and right',ink:'Brush strokes pressed and lifted inside a square, after the ink-brush calligraphy of East Asia. Every sign is invented: none is a real character',stamp:'Bold rings, diamonds, bars and dots, as if pressed onto cloth with a carved stamp, after the stamped and woven cloth of West Africa. Every sign is invented',mod:'One even line, right angles and rounded corners, as on a modern sign or logo',rom:'Capitals as if cut in stone, after the inscriptions of Rome: thick and thin from a chisel-edged brush, serifs, and a dot between the words. Most signs carry a mark of their own: they are signs of your script, not Latin letters',chan:'A flowing hand for decrees and letters: each sign runs into the next, written with a broad nib held at an angle, so the downstrokes swell and the joins are hairlines',mos:'Small square tiles, each laid a little askew, as in the lettering of a Roman mosaic floor'};
+const SCR_BRF=new Set(['brush','ink','rom','chan','mos','star','blk']);
+const SCR_FAM_H={ang:'Straight cuts on a stave, as if carved in wood or stone',brush:'Strokes of a brush, thick in the middle and fine at the ends',wedge:'Wedges pressed into wet clay',loop:'Rings, hooks and curls',dot:'Bars and dots hanging from a line',knot:'Bands that loop and cross, mirrored left and right',ink:'Brush strokes pressed and lifted inside a square, after the ink-brush calligraphy of East Asia. Every sign is invented: none is a real character',stamp:'Bold rings, diamonds, bars and dots, as if pressed onto cloth with a carved stamp, after the stamped and woven cloth of West Africa. Every sign is invented',mod:'One even line, right angles and rounded corners, as on a modern sign or logo',rom:'Capitals as if cut in stone, after the inscriptions of Rome: thick and thin from a chisel-edged brush, serifs, and a dot between the words. Most signs carry a mark of their own: they are signs of your script, not Latin letters',chan:'A flowing hand for decrees and letters: each sign runs into the next, written with a broad nib held at an angle, so the downstrokes swell and the joins are hairlines',mos:'Small square tiles, each laid a little askew, as in the lettering of a Roman mosaic floor',star:'Stars of three sizes joined by fine lines, as on a chart of the night sky: each sign is a small constellation of its own, its brightest star a four-pointed spark',blk:'A dense, upright book hand for charters and decrees, after the black letter of medieval Europe: narrow strokes from a broad nib, broken into diamonds at the head and the foot. Every sign carries a mark of its own: they are signs of your script, not Latin letters'};
 const SCR_TM={round:'Round',flat:'Flat',serif:'Serifs',dot:'Dots'};
 const SCR_INK={iron:['Iron gall','#2B2622'],sepia:['Sepia','#6B4423'],oxblood:['Oxblood','#7A1F1F'],royal:['Royal blue','#1F3A7A'],verdigris:['Verdigris','#1F6B5C'],gold:['Gold','#A07818']};
 const SCR_ON={title:'Under your name on your nation page',arms:'On the motto scroll of your arms',note:'The motto on your banknotes',sign:'Under your signature in letters'};
@@ -61537,6 +61539,69 @@ const SCR_GEN={
     if(r()<.4)add(Math.floor(r()*5),Math.floor(r()*7));
     const ys=[...cells].map(k=>+k.split(',')[1]);if(Math.max(...ys)-Math.min(...ys)<4){const c=Math.floor(r()*5);for(let y=1;y<=5;y++)add(c,y);}
     return {S:[],T:[...cells].sort().map(k=>{const [c,y]=k.split(',').map(Number);return [scrP(c*2.5,y*2.2+.4),Math.round((r()-.5)*14)];})};
+  },
+  /* constellations: three to five stars on a loose grid of 3 × 4, joined by hairlines that stop short of each star (a
+     step to a neighbour, or two rows down and one across), perhaps with a branch, a closed figure or a faint lone star;
+     no two lines cross. The brightest star of a sign is a four-pointed spark, the others dots of two sizes */
+  star(r){
+    const N=[];for(let row=0;row<4;row++)for(let col=0;col<3;col++)N.push([1+col*4+(r()-.5)*1.4,1+row*4+(r()-.5)*1.2]);
+    const cr=i=>[i%3,Math.floor(i/3)],adj=(a,b)=>{const dc=Math.abs(cr(a)[0]-cr(b)[0]),dr=Math.abs(cr(a)[1]-cr(b)[1]);return a!==b&&(dc<=1&&dr<=1||dc===1&&dr===2);};
+    const side=(p,q,t)=>Math.sign((N[q][0]-N[p][0])*(N[t][1]-N[p][1])-(N[q][1]-N[p][1])*(N[t][0]-N[p][0]));
+    const cross=(a,b,c,d)=>a!==c&&a!==d&&b!==c&&b!==d&&side(a,b,c)!==side(a,b,d)&&side(c,d,a)!==side(c,d,b);
+    const near=(j,a,b)=>{const [px,py]=N[j],[ax,ay]=N[a],[bx,by]=N[b],dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy)));return Math.hypot(ax+dx*t-px,ay+dy*t-py);};
+    const ok=(E,a,b,used)=>!E.some(([p,q])=>cross(p,q,a,b))&&[...used].every(j=>j===a||j===b||near(j,a,b)>1.6);
+    let path=[],E=[];
+    for(let tries=0;tries<40;tries++){
+      const len=3+Math.floor(r()*3);path=[Math.floor(r()*12)];E=[];
+      while(path.length<len){const last=path[path.length-1],c=[...Array(12).keys()].filter(j=>!path.includes(j)&&adj(last,j)&&ok(E,last,j,path));if(!c.length)break;const j=c[Math.floor(r()*c.length)];E.push([last,j]);path.push(j);}
+      const rows=path.map(i=>cr(i)[1]);if(path.length>=3&&Math.max(...rows)-Math.min(...rows)>=2)break;
+    }
+    const used=new Set(path),t=r();
+    if(t<.3&&path.length>=3){const m=path[1+Math.floor(r()*(path.length-2))],c=[...Array(12).keys()].filter(j=>!used.has(j)&&adj(m,j)&&ok(E,m,j,used)&&E.every(([p,q])=>near(j,p,q)>1.6));if(c.length){const j=c[Math.floor(r()*c.length)];E.push([m,j]);used.add(j);}}
+    else if(t<.45&&path.length>=4){const a=path[path.length-1],b=path[0];if(adj(a,b)&&ok(E,a,b,used))E.push([a,b]);}
+    const st=[...used],bc=st.filter(i=>N[i][1]>=3&&N[i][1]<=11),bi=(bc.length?bc:st)[Math.floor(r()*(bc.length||st.length))],rad={},F=[],D=[];
+    for(const i of st){const [x,y]=N[i];
+      if(i===bi){const R=2.05,s=.46;F.push([[x,y-R],[x+s,y-s],[x+R,y],[x+s,y+s],[x,y+R],[x-s,y+s],[x-R,y],[x-s,y-s]].map(q=>scrP(q[0],q[1])));rad[i]=.9;}
+      else{const m=r()<.5?.95:.62;D.push([scrP(x,y),m]);rad[i]=m*1.05;}}
+    const lo=Math.min(...st.map(i=>N[i][0]))-1,hi=Math.max(...st.map(i=>N[i][0]))+1;
+    if(r()<.25){const c=[...Array(12).keys()].filter(j=>!used.has(j)&&N[j][0]>=lo&&N[j][0]<=hi&&st.every(u=>Math.hypot(N[u][0]-N[j][0],N[u][1]-N[j][1])>3.2)&&E.every(([p,q])=>near(j,p,q)>2));if(c.length){const j=c[Math.floor(r()*c.length)];D.push([scrP(N[j][0],N[j][1]),.42]);}}
+    const S=E.map(([a,b])=>{const A=N[a],B=N[b],dx=B[0]-A[0],dy=B[1]-A[1],l=Math.hypot(dx,dy),ga=rad[a]+.45,gb=rad[b]+.45,k=Math.min(1,(l-1)/(ga+gb));
+      return {p:[scrP(A[0]+dx/l*ga*k,A[1]+dy/l*ga*k),scrP(B[0]-dx/l*gb*k,B[1]-dy/l*gb*k)],pf:4};});
+    return {S,F,D,br:1,nk:.16};
+  },
+  /* black letter: narrow upright strokes from a broad nib held at forty degrees, broken into diamonds at the head and
+     the foot. One to three stems side by side: a plain stem, one rising above the line or falling below it, a broken
+     bowl or a pair meeting at the foot, joined at the head or the foot. Every sign has a mark of its own (a bar, a
+     hairline tongue or slash, a diamond beside the stem or below the line, a flicked tail), a sign of one stem two of
+     them; a diamond above or a flag comes only as a second (alone they would read as a Latin i or r) */
+  blk(r){
+    const pk=a=>a[Math.floor(r()*a.length)],T=3.2,B=11.6,M=(T+B)/2,P=(...q)=>({p:q.map(v=>scrP(v[0],v[1]))}),S=[],parts=[];
+    let stems=0;const want=pk([1,2,2,2,3,3]);
+    while(stems<want){const room=want-stems,k=pk(room>=2&&!parts.some(q=>q.k==='o'||q.k==='v')?['m','m','a','d','o','v']:['m','m','m','a','d']);
+      if(k==='a'&&parts.some(q=>q.k==='a')||k==='d'&&parts.some(q=>q.k==='d'))continue;
+      const x=1+stems*3.8,two=k==='o'||k==='v';parts.push({k,x,x2:two?x+3.8:x});stems+=two?2:1;}
+    for(const q of parts){const {k,x,x2}=q,xm=(x+x2)/2;
+      if(k==='m')S.push(P([x-1,T],[x,T+1],[x,B-1],[x+1,B]));
+      else if(k==='a')S.push(P([x-1,.3],[x,1.3],[x,B-1],[x+1,B]));
+      else if(k==='d')S.push(P([x-1,T],[x,T+1],[x,13.9]));
+      else if(k==='o')S.push({p:[[xm,T],[x2,T+1.4],[x2,B-1.4],[xm,B],[x,B-1.4],[x,T+1.4]].map(v=>scrP(v[0],v[1])),z:1});
+      else S.push(P([x-1,T],[x,T+1],[x,B-2.6],[xm,B]),P([x2-1,T],[x2,T+1],[x2,B-2.6],[xm,B]));}
+    for(let i=0;i+1<parts.length;i++){const a=parts[i],b=parts[i+1],arch=b.k!=='o'&&b.k!=='a',cup=a.k==='m'||a.k==='a',j=pk([arch&&'arch',cup&&'cup',''].filter(v=>v!==false));
+      if(j==='arch')S.push(P([a.x2+.15,T+2.2],[b.x-1,T]));else if(j==='cup')S.push(P([a.x2+1,B],[b.x,B-2.2]));}
+    const first=parts[0],last=parts[parts.length-1],xs=parts.flatMap(q=>q.k==='o'||q.k==='v'?[q.x,q.x2]:[q.x]),hasA=x=>parts.some(q=>q.k==='a'&&q.x===x),hasD=x=>parts.some(q=>q.k==='d'&&q.x===x);
+    const strong=['bar','tongue','spur','cross','tail','down'].filter(m=>m==='down'?xs.some(x=>!hasD(x)):m==='tail'?last.k==='m'||last.k==='a':true),
+      weak=['up','flag'].filter(m=>m==='up'?xs.some(x=>!hasA(x)):last.k==='m'||last.k==='a'),marks=new Set([pk(strong)]);
+    if(xs.length===1||r()<.4){const all=[...strong,...weak,...weak];for(let t=0;marks.size<2&&t<12;t++)marks.add(pk(all));}
+    for(const m of marks){
+      if(m==='up'){const x=pk(xs.filter(x=>!hasA(x)));S.push(P([x-.55,.6],[x+.55,1.75]));}
+      else if(m==='down'){const x=pk(xs.filter(x=>!hasD(x)));S.push(P([x-.55,12.6],[x+.55,13.75]));}
+      else if(m==='bar'){const x=pk(xs),y=hasA(x)||hasD(x)?T+.5:M;S.push(P([x-1.9,y],[x+1.9,y]));}
+      else if(m==='tongue'){const a=xs[0],b=xs[xs.length-1];S.push(b-a>2?P([a+.3,M+1.3],[b-.3,M-1.3]):P([a+.3,M+1],[a+2.6,M-1.2]));}
+      else if(m==='spur'){const x=xs[0];S.push(P([x-2.4,M-.7],[x-1.3,M+.4]));}
+      else if(m==='cross'){const x=pk(xs);S.push(P([x-1.7,M+1.5],[x+1.7,M-1.5]));}
+      else if(m==='flag'){const x=last.x;S.push(P([x+.2,T+1.7],[x+1.3,T],[x+2.6,T+1.1]));}
+      else{const x=last.x;S.push(P([x+1,B],[x-.7,13.8]));}}
+    return {S,br:1,nib:.7,nk:.72};
   }
 };
 /* a polyline of right angles with each corner turned on a quarter circle of radius rad */
@@ -61936,7 +62001,7 @@ function scsRight(n,d){
   else{const seg=(lab,f,opts)=>`<div class="cst-row"><span class="cst-lab">${lab}</span><div class="cst-seg">${opts.map(([v,l])=>`<button type="button" class="cst-b${String(d[f])===String(v)?' on':''}" data-scs="set" data-f="${f}" data-v="${v}" aria-pressed="${String(d[f])===String(v)}">${esc(l)}</button>`).join('')}</div></div>`;
     b=`${seg('Weight','w',[[1,'Fine'],[2,'Medium'],[3,'Bold']])}
     <div class="cst-row"><label class="cst-lab" for="scs-sl">Slant <b>${d.sl?Math.abs(d.sl)+'° '+(d.sl>0?'forward':'back'):'upright'}</b></label><input type="range" id="scs-sl" data-scs-in="sl" min="${-SCR_SL}" max="${SCR_SL}" step="1" value="${d.sl||0}"></div>
-    ${SCR_BRF.has(d.f)?'<p class="hint">This family makes its own ends (the brush, the chisel, the nib or the tiles): there are none to choose.</p>':seg('Ends of the strokes','tm',Object.entries(SCR_TM))}
+    ${SCR_BRF.has(d.f)?'<p class="hint">This family makes its own ends (the brush, the chisel, the nib, the tiles or the stars): there are none to choose.</p>':seg('Ends of the strokes','tm',Object.entries(SCR_TM))}
     <div class="cst-row"><span class="cst-lab">Ink <b>${esc(d.ink&&SCR_INK[d.ink]?SCR_INK[d.ink][0]:'The page’s own')}</b></span><div class="cst-sws"><button type="button" class="cst-sw scs-sw0${d.ink?'':' on'}" data-scs="set" data-f="ink" data-v="" aria-pressed="${!d.ink}" title="The page’s own ink" aria-label="The page’s own ink"></button>${Object.entries(SCR_INK).map(([k,[l,c]])=>`<button type="button" class="cst-sw${d.ink===k?' on':''}" style="background:${c}" data-scs="set" data-f="ink" data-v="${k}" aria-pressed="${d.ink===k}" title="${esc(l)}" aria-label="${esc(l)}"></button>`).join('')}</div></div>
     <p class="hint">The ink is lightened on a dark screen so the letters stay readable; the charter card prints it as chosen.</p>`;}
   return `<div class="cst-tabs" role="tablist">${Object.entries(SCS_TABS).map(([k,l])=>`<button type="button" role="tab" class="cst-tab${k===tab?' on':''}" data-scs="tab" data-v="${k}" aria-selected="${k===tab}">${l}</button>`).join('')}</div><div class="cst-tp">${b}</div>`;
@@ -66376,6 +66441,10 @@ function render(){if(fxRender())return;
   if(fidFocus){const el=document.getElementById(fidFocus);if(el&&el!==ae){try{if(fidTab&&!el.hasAttribute('tabindex'))el.setAttribute('tabindex','-1');el.focus({preventScroll:true});if(sel&&el.setSelectionRange)el.setSelectionRange(sel[0],sel[1]);
     /* a new copy of a field with no caret to set (a number field): the caret goes after what is in it, where the typing was */
     else if(!sel&&el.localName==='input'&&el.value&&el.selectionStart==null){const v=el.value;el.value='';el.value=v;}}catch(e){}}}
+  /* the Flock's @ picker sits beside the composer, outside the page as drawn: a redraw while the player is typing (the
+     clock, a save, a notice) took it away and left Enter to start a new line. Still typing a handle: it comes back,
+     unless the player closed it with Escape (fkMnShut; typing opens it again) */
+  if(fidFocus==='flk-text'&&!fkMnShut){const el=document.getElementById('flk-text');if(el&&document.activeElement===el)try{fkMnUpdate(el);}catch(e){}}
   drawAllGuill();
   initMaps();
   try{stickAll();}catch(e){}
