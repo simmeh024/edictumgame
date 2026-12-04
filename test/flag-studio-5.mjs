@@ -193,18 +193,23 @@ const zoomTo = z => page.evaluate(z => { const g = window.__game, T = g.territor
   if (!g.S.mapViews) g.S.mapViews = {}; g.S.mapViews.main = { z, cx: g.MAP.cx[c], cy: g.MAP.cy[c] }; g.render(); return true; }, z);
 /* the flags are images: fvImg draws nothing until one has decoded, and redraws the map itself when it has (fvRedraw).
    A fixed wait raced that first decode on a busy runner and read an empty FV_T.drawn, so wait for the flags themselves. */
-const flagsUp = async want => (await until(async () => { const d = await F5('F.FV_T.drawn'); return Array.isArray(d) && want.every(k => d.includes(k)) ? d : null; })) || await F5('F.FV_T.drawn') || [];
+/* While it waits the view is set on the capital again and the map drawn again: on a busy runner the capital's
+   standard was missing from the flags drawn while the Harbour's was there (CI, 4 Dec, also on another branch), and the
+   failure now says whether the capital was on the map and its standard decoded */
+const flagsUp = async want => (await until(async () => { const d = await F5('F.FV_T.drawn'); if (Array.isArray(d) && want.every(k => d.includes(k))) return d; await zoomTo(9); return null; }, 15000))
+  || { drawn: await F5('F.FV_T.drawn'), why: await F5(`(()=>{const T=g.territory(),i=T.list.findIndex(x=>x.me),c=T.list[i].cap,v=g.S.mapViews&&g.S.mapViews.main;return {view:v&&{z:v.z,dx:Math.round(v.cx-g.MAP.cx[c]),dy:Math.round(v.cy-g.MAP.cy[c])},std:!!F.fvImg(T.list[i].n,'std'),war:!!F.fvImg(T.list[i].n,'war'),count:T.count[i]};})()`) };
+const has = (d, k) => Array.isArray(d) && d.includes(k);
 check('the map closes in on the capital', await zoomTo(9));
 await sleep(900);
 const dStd = await flagsUp(['std:me', 'naval:me']);
 await mapShot('map-standard.png');
-check('online, the capital flies the standard, and the Harbour city the naval ensign', dStd.includes('std:me') && dStd.includes('naval:me'), JSON.stringify(dStd));
+check('online, the capital flies the standard, and the Harbour city the naval ensign', has(dStd, 'std:me') && has(dStd, 'naval:me'), JSON.stringify(dStd));
 await F5(`(()=>{F.FV_T.war=true;return 1;})()`);
 await page.click('[data-act="map-zoom"][data-d="-1"]'); await sleep(600); await page.click('[data-act="map-zoom"][data-d="1"]');
 await sleep(900);
 const dWar = await flagsUp(['war:me']);
 await mapShot('map-war.png');
-check('at war, the capital flies the war flag instead', dWar.includes('war:me') && !dWar.includes('std:me'), JSON.stringify(dWar));
+check('at war, the capital flies the war flag instead', has(dWar, 'war:me') && !has(dWar, 'std:me'), JSON.stringify(dWar));
 check('the map draws its flags without an error', !errors.length, errors.join(' | '));
 await F5(`(()=>{F.FV_T.on=false;F.FV_T.war=false;return 1;})()`);
 check('the map key can turn the flags off', await page.evaluate(() => !!document.querySelector('[data-mp-opt="flags"]')));

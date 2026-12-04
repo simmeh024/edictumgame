@@ -39,9 +39,13 @@ await shot(A, 'overview');
 await A.click('#rgn-tab-nations');
 check('a tab shows its pane, and the address says which', await tab(A) === 'nations' && await A.evaluate(() => location.hash) === '#region/nations' && await shown(A, '.rgn-tbl'));
 /* a key on a focused tab; the page drawn again just before it (a region save arriving) can take the focus off the
-   tab, so the key went nowhere (CI, 4 Dec): the tab is focused again and the key pressed again until it lands */
+   tab, so the key went nowhere (CI, 4 Dec): the tab is focused again and the key pressed again until it lands. Where
+   the focus went is read as it moves (focusin): a new player's page may open something that takes the focus a moment
+   after the key moved it to the next tab (CI, 3 and 4 Dec, also on other branches) */
+await A.evaluate(() => { window.__rgnFocus = []; if (!window.__rgnFocusOn) { window.__rgnFocusOn = 1; document.addEventListener('focusin', e => window.__rgnFocus.push(e.target.id || e.target.localName)); } });
 const keyOn = (from, key, want) => until(async () => { if (await tab(A) === want) return true; await A.focus('#rgn-tab-' + from); await A.keyboard.press(key); await sleep(120); return await tab(A) === want; }, 8000);
-check('the arrow keys move along the tabs', await keyOn('nations', 'ArrowRight', 'happenings') && await A.evaluate(() => document.activeElement?.id) === 'rgn-tab-happenings');
+const arrowed = await keyOn('nations', 'ArrowRight', 'happenings'), moved = await A.evaluate(() => window.__rgnFocus.slice());
+check('the arrow keys move along the tabs', arrowed && moved.includes('rgn-tab-happenings'), JSON.stringify(moved));
 const atEnd = await keyOn('happenings', 'End', 'invite') ? 'invite' : await tab(A), atHome = await keyOn('invite', 'Home', 'overview');
 check('End and Home go to the last and the first', atEnd === 'invite' && atHome && await A.evaluate(() => location.hash) === '#region');
 await A.evaluate(() => { location.hash = '#region/board'; }); await A.reload(); await ready(A);
