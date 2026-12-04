@@ -8871,8 +8871,22 @@ span.nw-tag{cursor:default}
 .spot-v{grid-row:span 2;width:44px;height:44px;display:grid;place-items:center;overflow:hidden}.spot-v>*{max-width:44px;max-height:44px}.spot-v svg{max-width:44px;max-height:44px}
 .spot-n{display:flex;flex-direction:column;min-width:0}.spot-n b{overflow-wrap:anywhere}.spot-a{display:flex;gap:12px;flex-wrap:wrap}
 .shop-bag-off{margin:0 0 6px;padding:8px 10px;border:1px dashed var(--ink);border-radius:4px;background:color-mix(in srgb,var(--gold,#b8892b) 10%,var(--sheet))}
-.shop-bag-off .shop-was{margin-left:6px}
+.shop-bag-off .shop-was{margin-left:6px;font-size:.92em}
 .shop-bag-more{margin:0 0 10px}
+.shop-deal-n{display:flex;flex-wrap:nowrap;gap:10px;align-items:flex-start;border-left:4px solid var(--gold,#b8892b)}.shop-deal-n>svg{flex:none;width:22px;height:22px;margin-top:1px}.shop-deal-n>span{flex:1;min-width:0}
+.shop-bag-pr .shop-was{font-size:.92em;margin-right:2px}
+/* while the basket's bar is at the foot of the page, notices show at the top, so none covers its Pay button */
+body:has(.shop-bagbar) .toast{top:calc(64px + env(safe-area-inset-top,0px));bottom:auto}
+.shop-deal{display:flex;gap:6px;align-items:center;margin:6px 0 0;font:500 12.5px/1.35 var(--f-body);color:var(--ink)}.shop-deal svg{flex:none;width:15px;height:15px;color:var(--gold,#b8892b)}
+.shop-row>.shop-deal{flex-basis:100%;margin:0}
+.shop-cd-b>.shop-deal{padding-top:6px;border-top:1px dashed var(--rule)}
+.shop-bagbar-d{font-size:13px;line-height:1.35}.shop-bagbar-t .shop-was{font-size:.85em}
+.shop-tiers{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0 0 8px;padding:0}
+.shop-tiers li{display:grid;gap:1px;min-width:88px;padding:5px 10px;border:1px solid var(--rule);border-radius:4px;background:var(--sheet);font-size:12.5px;color:var(--ink-2)}
+.shop-tiers li b{font:600 12px var(--f-mono);letter-spacing:.03em;color:var(--ink)}
+.shop-tiers li.on{border-color:var(--ink);background:color-mix(in srgb,var(--gold,#b8892b) 16%,var(--sheet));color:var(--ink)}
+.shop-tiers li.on span::after{content:" ✓"}
+.shop-bag-tot{white-space:nowrap;margin-left:6px}
 .shop-bag-r{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:8px 10px 8px 8px;border:1px solid var(--rule);border-radius:4px;background:var(--sheet)}
 .shop-bag-n{display:grid;gap:2px;min-width:0}.shop-bag-n .hint{font-size:12px}
 .shop-bag-pr{font:500 13px var(--f-mono);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -83639,6 +83653,8 @@ function shopNotice(n){
   else if(cfg&&!cfg.on)out.push('<p class="notice shop-note">The Bureau of National Finery is not open yet. Nothing can be bought for the moment.</p>');
   if(shopSaleOn()){const sl=shopCat().sale,end=Date.parse(sl.until)-1000;const only=[].concat(sl.products||[]).map(p=>(shopCatP(p)||{}).name||p).filter(Boolean);
     out.push(`<p class="notice shop-note shop-sale" role="note"><b>${esc(sl.name||'A sale')}: ${sl.pct}% off</b> until ${esc(new Date(end).toLocaleDateString('en-GB',{day:'numeric',month:'long',timeZone:'UTC'}))}, 23:59 UTC. ${only.length?esc(only.length===1?'The '+only[0]+', for you or as a gift; everything else is its usual price.':only.join(', ')+', for you or as a gift; everything else is its usual price.'):'The Founder’s Package and every pack, for you or as a gift; the Chancery Club is its usual price.'} The checkout shows the exact sum.</p>`);}
+  /* the basket discount, on the Shop itself (not in a drawer, whose own lines say it) */
+  if(!SHOP.dr&&shopDealOn())out.push(`<p class="notice shop-note shop-deal-n" role="note">${SHOP_BAG_SVG}<span><b>Basket discount: ${esc(shopBundleText())}.</b> Choose “Add” on any pack and pay for them together in one checkout, where the discount is taken off. The Founder’s Package and gifts are not counted.${shopSaleOn()?' For a pack on sale, your basket gets the sale price or the basket discount, whichever saves more.':''}</span></p>`);
   if(cfg&&cfg.on&&cfg.env!=='live')out.push(`<p class="notice shop-note shop-test"><b>Test mode.</b> Payments go to Paddle’s sandbox: use Paddle’s test cards, and no real money changes hands.</p>`);
   if(S.mode==='world'&&!shopLinked())out.push(`<div class="notice shop-note shop-link"><p><b>Purchases belong to your account</b>, so they need a linked sign-in: Google, Discord or an email address. Then they follow you to every device, and to any nation you found later.</p><div class="row"><button type="button" class="btn" data-act="acct-open">Link a sign-in</button>${typeof accountCompareButton==='function'?accountCompareButton():''}</div></div>`);
   if(SHOP.err)out.push(`<div class="notice shop-note shop-err" role="alert"><p>${SHOP.err==='link'?'Purchases belong to your account, so link a sign-in first (Google, Discord or email). Nothing was charged.'+(SHOP.after?' Your checkout opens by itself as soon as it is linked.':''):esc(SHOP.err)}</p><div class="row">${SHOP.err==='link'?'<button type="button" class="btn" data-act="acct-open">Link a sign-in</button>':''}<button type="button" class="linkish small" data-act="shop-dismiss">Dismiss</button></div></div>`);
@@ -83655,7 +83671,8 @@ function shopCta(p,label,card){
   const cfg=SHOP.cfg,on=!!(cfg&&cfg.on),busy=SHOP.busy===p,wait=SHOP.wait&&(SHOP.wait.ps||[SHOP.wait.p]).includes(p),opened=SHOP.open&&SHOP.open.p===p&&!SHOP.open.to;
   if(wait)return `<span class="shop-state">Awaiting confirmation…</span>`;
   if(!on||S.mode!=='world')return `<button type="button" class="btn" disabled>${esc(label)}</button>${cfg&&!cfg.on?'<span class="hint">Not on sale yet.</span>':''}`;
-  return `<button type="button" class="btn shop-buy" data-act="shop-buy" data-p="${p}"${busy||SHOP.busy?' disabled':''} aria-describedby="shop-${p}-price">${busy?'Opening the checkout…':opened?'Checkout open: reopen it':esc(label)}</button>${shopBagBtn(p,card)}`;
+  const deal=card?'':shopDeal(p);
+  return `<button type="button" class="btn shop-buy" data-act="shop-buy" data-p="${p}"${busy||SHOP.busy?' disabled':''} aria-describedby="shop-${p}-price">${busy?'Opening the checkout…':opened?'Checkout open: reopen it':esc(label)}</button>${shopBagBtn(p,card)}${deal?`<span class="shop-deal">${SHOP_BAG_SVG}${esc(deal)}</span>`:''}`;
 }
 /* ── the basket: one-off purchases for the player's own nation, paid together in one checkout (functions/shop.js,
    basket). It is kept on this device (edictum.shop.bag); what is owned since, included in something owned or no longer
@@ -83681,13 +83698,23 @@ function shopBagAdd(p){
   if(!shopBagOk(p)||shopBag().includes(p))return;
   const via=shopBagVia(p);if(via){toast(`${cap1(shopThe(via))} in your basket already includes ${shopThe(p)}.`);return;}
   /* the Founder's Package brings the card pack with it: in one basket the card pack would be paid for twice */
-  const inc=(shopCatP(p).includes||[]).filter(q=>SHOP.bag.includes(q));
+  const inc=(shopCatP(p).includes||[]).filter(q=>SHOP.bag.includes(q)),was=shopBag();
   SHOP.bag=[...SHOP.bag.filter(q=>!inc.includes(q)&&q!==p),p].slice(-SHOP_BAG_MAX);shopBagSave();
   if(inc.length)toast(`${cap1(shopThe(p))} includes ${shopAnd(inc.map(shopThe))}, so ${inc.length===1?'it':'they'} left your basket.`);
+  else shopDealToast(was);
   render();
 }
+/* what the basket discount is now, said once it changes: after an add or a removal (was: the basket before) */
+function shopDealToast(was){
+  if(!shopBundle())return;
+  const ps=shopBag(),b0=shopBagDisc(was).b,d=shopBagDisc(ps),k=shopBundleLines(ps).length,nudge=shopBundleNudge(ps);
+  if(d.b>b0)toast(`Basket discount: ${d.b}% off ${shopPacksW(d.lines.length)}.${nudge?' '+nudge:''}`);
+  else if(d.b&&d.b<b0)toast(`Basket discount now ${d.b}% off.${nudge?' '+nudge:''}`);
+  else if(b0&&!d.b)toast(k>=2?'The sale now takes more off this basket than the basket discount.':`No basket discount with ${k?'one pack':'no packs'}.${nudge?' '+nudge:''}`);
+  else if(!d.b&&k===1&&nudge&&shopDealOn()&&ps.length>was.length)toast(`In your basket. ${nudge.replace(/^One more pack and both/,'Add a second pack and both')}`);
+}
 function shopBagDel(p){
-  SHOP.bag=SHOP.bag.filter(q=>q!==p);shopBagSave();render();
+  const was=shopBag();SHOP.bag=SHOP.bag.filter(q=>q!==p);shopBagSave();shopDealToast(was);render();
   /* the row (or button) is gone: keep the reader where they were */
   requestAnimationFrame(()=>{const b=document.querySelector(`[data-act="shop-bag"][data-p="${p}"]`)||document.querySelector('.shop-dr');if(b)b.focus({preventScroll:true});});
 }
@@ -83708,6 +83735,38 @@ function shopBagDisc(ps){const bp=shopBundleOff(ps),lines=shopBundleLines(ps),am
 function shopBundleNext(ps){const b=shopBundle();if(!b)return null;const n=shopBundleLines(ps).length,t=b.tiers.find(([m])=>m>n);return t?{need:t[0]-n,pct:t[1],at:t[0]}:null;}
 function shopBundleText(){const b=shopBundle();if(!b||!b.tiers.length)return '';const w=['','one','two','three','four','five','six','seven','eight','nine','ten'];
   return b.tiers.map(([m,v],i)=>(i===b.tiers.length-1&&b.tiers.length>1?w[m]+' or more':w[m])+' packs '+v+'% off').join(', ');}
+/* ── the basket discount made plain (4 Dec 2026): a line at the top of the Shop, one on each pack saying what adding it
+   brings, the saving in the basket's bar and drawer, each line's own price there, and a toast when the discount changes ── */
+function shopNumW(k){return ['no','one','two','three','four','five','six','seven','eight','nine','ten'][k]||String(k);}
+/* the packs that count for the discount and could go in a basket now (those already in it among them) */
+function shopBundleAvail(){return shopBundle()?shopBundleLines(SHOP_PRODUCTS.filter(p=>shopBagOk(p))):[];}
+/* worth saying at all: the Shop is open and the player could still put two packs that count in one basket */
+function shopDealOn(){return !!(SHOP.cfg&&SHOP.cfg.on&&S.mode==='world'&&shopBundleAvail().length>=2);}
+/* "both packs", "all three packs" */
+function shopPacksW(k){return k===2?'both packs':'all '+shopNumW(k)+' packs';}
+/* one more pack's worth: "One more pack and all three are 25% off.", only where the cheapest pack the player could add
+   would bring it (with a pack on sale the basket gets whichever discount saves more, so a tier is not always a promise) */
+function shopBundleNudge(ps){const nx=shopBundleNext(ps);if(!nx)return '';
+  const amt=p=>(shopCatP(p)||{}).amount||0,can=shopBundleAvail().filter(p=>!ps.includes(p)&&!shopBagVia(p)).sort((x,y)=>amt(x)-amt(y));
+  if(can.length<nx.need||shopBagDisc([...ps,...can.slice(0,nx.need)]).b!==nx.pct)return '';
+  return `${nx.need===1?'One more pack':cap1(shopNumW(nx.need))+' more packs'} and ${nx.at===2?'both':'all '+shopNumW(nx.at)} are ${nx.pct}% off.`;}
+/* what putting pack p in the basket brings, for its card and its drawer: '' where it does not count or would not change */
+function shopDeal(p){
+  if(!shopDealOn()||!shopBundleLines([p]).length||!shopBagOk(p)||shopBagVia(p))return '';
+  const ps=shopBag(),b=shopBundle();
+  if(ps.includes(p)){const d=shopBagDisc(ps);return d.b&&d.lines.includes(p)?`${d.b}% off in your basket`:'';}
+  const w=[...ps,p],d=shopBagDisc(w),k=shopBundleLines(w).length,now=shopBagDisc(ps).b;
+  if(d.b)return k===2?`Add it: ${d.b}% off both packs`:d.b>now?`Add it: ${d.b}% off ${shopPacksW(k)}`:`Add it: ${d.b}% off this one too`;
+  /* nothing in the basket counts yet: the tiers, unless the pack is on sale (its sale price may beat a pair's discount) */
+  if(k>1||shopSaleOff(p))return '';
+  const ord=['','first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth'];
+  return b.tiers.map(([m,v],i)=>i?`${v}% with a ${ord[m]||m+'th'}`:`${v}% off with a ${ord[m]||m+'th'} pack`).join(', ');}
+/* the basket's discount in a sentence, with what it saves: for the bar and the basket's drawer */
+function shopBagDealNow(ps,sum){
+  const sv=sum.save?` · you save ${esc(sum.save)}`:'',bp=shopBundleOff(ps);
+  if(sum.b)return `<b>Basket discount: ${sum.b}% off ${shopPacksW(sum.lines.length)}</b>${sv}`;
+  if(bp&&sum.save)return `<b>Sale price</b>: it takes more off than the ${bp}% basket discount, so it is the one you get${sv}`;
+  return sum.save?`<b>On sale</b>${sv}`:'';}
 /* the basket's sum in euros, and in the player's own currency once Paddle has priced every item in it */
 function shopBagSum(ps){
   const c=shopCat(),cur=c&&c.currency||'EUR',L=SHOP.local,d=shopBagDisc(ps);
@@ -83719,7 +83778,13 @@ function shopBagSum(ps){
   const off=d.b||ps.some(p=>shopSaleOff(p));
   const was=off?shopMoney(cur,ps.reduce((a,p)=>a+((shopCatP(p)||{}).amount||0),0)):'';
   const wasLoc=off&&loc?shopMoney(L.cur,ps.reduce((a,p)=>a+L.a[p],0)):'';
-  return {eur,loc,pay:loc||eur,was,wasLoc,b:d.b,lines:d.lines};
+  /* what the discount saves, in the currency the sum is shown in */
+  const full=(f,a)=>ps.reduce((s,p)=>s+(f?cut(p,a(p)):a(p)),0),eurA=p=>(shopCatP(p)||{}).amount||0,locA=p=>L.a[p];
+  const sv=off?(loc?full(0,locA)-full(1,locA):full(0,eurA)-full(1,eurA)):0,save=sv>0?shopMoney(loc?L.cur:cur,sv):'';
+  /* each line: its full price and what it costs in this basket, in the player's currency where Paddle has priced it */
+  const rows={};for(const p of ps){const lc=L&&L.a&&Number.isFinite(L.a[p]),m=lc?L.a[p]:eurA(p),c2=lc?L.cur:cur,m2=cut(p,m);
+    rows[p]={full:shopMoney(c2,m),pay:shopMoney(c2,m2),off:m2<m};}
+  return {eur,loc,pay:loc||eur,was,wasLoc,b:d.b,lines:d.lines,save,rows};
 }
 function shopBagBtn(p,card){
   if(!shopBagOk(p))return '';
@@ -83736,21 +83801,29 @@ function shopBagCta(ps,label){
 /* at the foot of the Shop while the basket holds something (not behind an open drawer, whose own buttons are the only ones) */
 function shopBagBar(){
   const ps=shopBag();if(!ps.length||SHOP.dr||SHOP.wait&&SHOP.wait.p==='bag')return '';
-  const n=ps.length,sum=shopBagSum(ps);
+  const n=ps.length,sum=shopBagSum(ps),now=shopBagDealNow(ps,sum),nudge=shopBundleNudge(ps);
   return `<div class="shop-bagbar" role="region" aria-label="Your basket"><span class="shop-bagbar-i" aria-hidden="true">${SHOP_BAG_SVG}<b>${n}</b></span>
-    <span class="shop-bagbar-t" aria-live="polite"><b>${n} item${n===1?'':'s'} in your basket · ${esc(sum.pay)}${sum.b?' · '+sum.b+'% off':''}</b><span class="hint">${esc(ps.map(p=>(shopCatP(p)||{}).name||p).join(', '))}</span></span>
+    <span class="shop-bagbar-t" aria-live="polite"><b>${n} item${n===1?'':'s'} in your basket · ${sum.was?`<s class="shop-was">${esc(sum.wasLoc||sum.was)}</s> `:''}${esc(sum.pay)}</b>${now||nudge?`<span class="shop-bagbar-d">${now}${now&&nudge?' · ':''}${nudge}</span>`:''}<span class="hint">${esc(ps.map(p=>(shopCatP(p)||{}).name||p).join(', '))}</span></span>
     <span class="shop-bagbar-a"><button type="button" class="btn ghost sm" data-act="shop-open" data-p="bag">Review</button>${shopBagCta(ps,n===1?'Pay · '+sum.pay:'Pay for all '+n+' · '+sum.pay)}</span></div>`;
 }
-/* the basket discount under the basket's list: what it takes off, or what one more pack would */
-function shopBagOffHTML(ps,sum){const nx=shopBundleNext(ps),n=shopBundleLines(ps).length;
-  const now=sum.b?`<p class="shop-bag-off" role="note"><b>Basket discount: ${sum.b}% off ${sum.lines.length} pack${sum.lines.length===1?'':'s'}</b>${sum.was?` <s class="shop-was">${esc(sum.wasLoc||sum.was)}</s> ${esc(sum.pay)}`:''}</p>`:'';
-  const more=nx&&n>0?`<p class="hint shop-bag-more">${nx.need===1?'One more pack':'Two more packs'} and ${nx.at===2?'both':'all '+nx.at} are ${nx.pct}% off.</p>`:'';
-  return now+more;}
+/* the basket discount under the basket's list: what it takes off and saves, the tiers with the one reached marked, what
+   one more pack would bring, and what does not count */
+function shopBagOffHTML(ps,sum){const b=shopBundle(),lines=shopBundleLines(ps),n=lines.length,dn=shopBagDealNow(ps,sum),nudge=shopBundleNudge(ps);
+  const now=dn?`<p class="shop-bag-off" role="note">${dn}${sum.was?` <span class="shop-bag-tot"><s class="shop-was">${esc(sum.wasLoc||sum.was)}</s> ${esc(sum.pay)}</span>`:''}</p>`:'';
+  /* the ladder: one pack at its own price, then each tier; the one this basket has reached is marked */
+  const reach=shopBundleOff(ps);
+  const steps=b&&b.tiers.length&&(n>=2||shopBundleAvail().length>=2)?[[1,0],...b.tiers]:[];
+  const ladder=steps.length?`<ol class="shop-tiers" aria-label="The basket discount">${steps.map(([m,v],i)=>{const on=n>0&&v===reach,last=i===steps.length-1&&i>0;
+    return `<li class="${on?'on':''}"${on?' aria-current="true"':''}><b>${m}${last?'+':''} pack${m===1?'':'s'}</b> <span>${v?v+'% off':'full price'}</span></li>`;}).join('')}</ol>`:'';
+  const more=nudge?`<p class="hint shop-bag-more">${nudge}</p>`:'';
+  const out=b?ps.filter(p=>!lines.includes(p)):[];
+  const not=out.length&&n?`<p class="hint shop-bag-more">${esc(cap1(shopAnd(out.map(shopThe))))} ${out.length===1?'is':'are'} not counted for the basket discount and ${out.length===1?'keeps its':'keep their'} own price.</p>`:'';
+  return ladder+now+more+not;}
 /* the basket's drawer: each item, its price and a way out, the sum, and one button for all of it */
 function shopBagSec(n,t){
   const ps=shopBag(),cards=shopCards(n,t),sum=shopBagSum(ps),w=SHOP.wait&&SHOP.wait.p==='bag';
   const row=p=>{const c=cards.find(x=>x.p===p),nm=(shopCatP(p)||{}).name||p;let a='';try{a=c?c.art():'';}catch(e){}
-    return `<li class="shop-bag-r"><span class="shop-mini-v" aria-hidden="true">${a}</span><span class="shop-bag-n"><b>${esc(nm)}</b>${c?`<span class="hint">${esc(c.pitch)}</span>`:''}</span><span class="shop-bag-pr">${esc(sum.b?shopPayFull(p):shopPay(p))}</span><button type="button" class="linkish small" data-act="shop-bag-del" data-p="${p}" aria-label="Take the ${esc(nm)} out of your basket">Remove</button></li>`;};
+    return `<li class="shop-bag-r"><span class="shop-mini-v" aria-hidden="true">${a}</span><span class="shop-bag-n"><b>${esc(nm)}</b>${c?`<span class="hint">${esc(c.pitch)}</span>`:''}</span><span class="shop-bag-pr">${(r=>r?(r.off?`<s class="shop-was">${esc(r.full)}</s> `:'')+esc(r.pay):esc(shopPay(p)))(sum.rows[p])}</span><button type="button" class="linkish small" data-act="shop-bag-del" data-p="${p}" aria-label="Take the ${esc(nm)} out of your basket">Remove</button></li>`;};
   return `<section class="shop-item shop-bag" aria-labelledby="shop-bag-h">
     <div class="shop-head"><div><p class="eyebrow">One checkout · one payment</p><h2 class="h2" id="shop-bag-h">Your basket</h2></div>${ps.length?`<p class="shop-price" id="shop-bag-price">${sum.was?`<s class="shop-was">${esc(sum.was)}</s> `:''}${esc(sum.eur)}<span>in all</span>${sum.loc?`<span class="shop-local">${esc(sum.loc)} in your currency</span>`:''}</p>`:''}</div>
     ${ps.length?`<p>Everything in your basket is paid for together, in one checkout. Each piece is yours for good, and if one of them is ever refunded, the others stay yours.</p>
@@ -84164,7 +84237,7 @@ function shopCardHTML(c,pick){
       <h3 class="shop-cd-n" id="shop-cd-${c.p}"><button type="button" class="shop-cd-open" data-act="shop-open" data-p="${c.p}">${esc(c.name)}</button></h3>
       <p class="shop-cd-p">${esc(c.pitch)}</p>
       ${lbls.length?`<p class="shop-lbls">${lbls.map(([k,l])=>`<span class="shop-lbl${k?' '+k:''}">${esc(l)}</span>`).join('')}</p>`:''}
-      <div class="shop-cd-f">${c.own?'':shopTag(c.price,c.per)}<span class="shop-cd-act">${act}</span></div></div>
+      <div class="shop-cd-f">${c.own?'':shopTag(c.price,c.per)}<span class="shop-cd-act">${act}</span></div>${(d=>d?`<p class="shop-deal">${SHOP_BAG_SVG}${esc(d)}</p>`:'')(c.own||c.gift||!c.sell||SHOP.dr?'':shopDeal(c.p))}</div>
     ${shopWishBtn(c.p,c.name)}
     ${g?'<span class="shop-granted" aria-hidden="true">Granted</span>':''}
   </article>`;
