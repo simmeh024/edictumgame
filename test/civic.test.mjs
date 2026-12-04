@@ -844,11 +844,14 @@ test('Alliances: founded by a Registered Nation of 10 million, joined on request
   A = await allianceOf(aid); assert.equal(A.rq[b.uid].x, 'We share a river.'); assert.ok(A.rq[c.uid]);
   await assert.rejects(civic(b, { op: 'alAnswer', aid, id: c.uid, yes: true }));
   assert.equal((await civic(f, { op: 'alAnswer', aid, id: b.uid, yes: true })).joined, true);
+  /* who let it in is kept on the membership and in the log, so that member's game counts it (Open Doors, 4 Dec 2026) */
+  A = await allianceOf(aid); assert.equal(A.mem[b.uid].by, f.uid); assert.ok(A.log.some(e => e.k === 'admit' && e.a === b.uid && e.x === f.uid));
   /* no officer is made any more (alliance roles, 4 December 2026): the trade bloc's Registrar keeps the gate */
   await rejects(civic(f, { op: 'alRole', aid, id: b.uid, r: 'o' }), 'al_office');
   await civic(f, { op: 'alRole', aid, id: b.uid, r: 'g' });
   assert.equal((await civic(b, { op: 'alAnswer', aid, id: c.uid, yes: true })).joined, true);
   A = await allianceOf(aid); assert.equal(A.mem[b.uid].r, 'g'); assert.ok(A.mem[c.uid]); assert.equal(A.xp, 20);
+  assert.equal(A.mem[c.uid].by, b.uid, 'the Registrar who approved it');
   /* the Registrar removes members, never the leader */
   await assert.rejects(civic(b, { op: 'alRemove', aid, id: f.uid }));
   /* the leader leaves: an office holder leads (the Second first, had there been one) */
@@ -860,7 +863,10 @@ test('Alliances: founded by a Registered Nation of 10 million, joined on request
   await civic(b, { op: 'alEdit', aid, acc: 'invite', mo: 'Closed doors' });
   await rejects(civic(f, { op: 'alRequest', aid }), 'al_closed');
   await civic(b, { op: 'alInvite', aid, id: f.uid });
+  assert.equal((await allianceOf(aid)).ivb[f.uid], b.uid, 'who sent the invitation is kept');
   assert.equal((await civic(f, { op: 'alRequest', aid })).joined, true);
+  /* an invitation accepted later is an admission by the member who sent it */
+  A = await allianceOf(aid); assert.equal(A.mem[f.uid].by, b.uid); assert.ok(A.log.some(e => e.k === 'admit' && e.a === f.uid && e.x === b.uid));
   /* the new leader keeps the code, or clears it for the initials; a member (the old leader, back) cannot change it */
   assert.equal((await allianceOf(aid)).tg, 'P7');
   await assert.rejects(civic(f, { op: 'alEdit', aid, tg: 'CC' }), e => e.status === 'PERMISSION_DENIED' && /leader/.test(e.message));

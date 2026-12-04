@@ -62,6 +62,33 @@ test('a code goes only to a player with a nation', async () => {
   assert.equal((await outbox(to)).length, 0);
 });
 
+/* "Sign in with email" through the Herald (functions/mail.js, signinMail): Firebase's own mailer never reached a Yahoo
+   player (4 Dec 2026), so the link leaves from our own address */
+async function signinMail(u, data) {
+  const r = await fetch(functions + 'accounts', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + u.token }, body: JSON.stringify({ data: { op: 'signinMail', ...data } }) });
+  const b = await r.json(); if (b.error) throw Object.assign(new Error(b.error.message), { status: b.error.status }); return b.result;
+}
+const linkIn = l => decodeURIComponent((String(l && l.text || '').match(/https?:\/\/\S*oobCode=\S+/) || [''])[0]);
+test('the Herald sends a sign-in link to the address typed, back to the game, and paces it', async () => {
+  const u = await user(), to = u.uid.toLowerCase() + '@example.test';
+  await assert.rejects(signinMail(u, { email: 'not an address' }), e => e.status === 'INVALID_ARGUMENT');
+  assert.deepEqual(await signinMail(u, { email: to.toUpperCase(), url: 'http://127.0.0.1:5000/', elk: '0123abcd' }), { ok: true });
+  const [letter] = await outbox(to);
+  assert.equal(letter.subject, 'Sign in to Edictum');
+  assert.ok(linkIn(letter), 'the letter holds the sign-in link');
+  assert.ok(letter.html.includes('oobCode='), 'and so does its button');
+  assert.match(linkIn(letter), /continueUrl=http:\/\/127\.0\.0\.1:5000\/\?elk=0123abcd/, 'the link comes back to the game, with the tag of the nation to keep');
+  // the Auth emulator knows the code as it knows the ones its own mailer sends (test/signin-e2e.mjs reads them there)
+  const codes = (await (await fetch(auth + `/emulator/v1/projects/${project}/oobCodes`)).json()).oobCodes || [];
+  assert.ok(codes.some(c => c.email === to && c.requestType === 'EMAIL_SIGNIN'));
+  await assert.rejects(signinMail(u, { email: to }), e => e.status === 'RESOURCE_EXHAUSTED');   // half a minute between links
+  assert.equal((await outbox(to)).length, 1);
+  // a page elsewhere cannot have the link sent back to itself
+  const v = await user(), to2 = v.uid.toLowerCase() + '@example.test';
+  await signinMail(v, { email: to2, url: 'https://evil.example/', elk: 'zz' });
+  assert.match(linkIn((await outbox(to2))[0]), /continueUrl=https:\/\/edictumgame\.com\/(&|$)/);
+});
+
 /* a guest's recovery code by email (functions/mail.js, recoveryMail): only the code the account holds now */
 async function recoveryMail(u, data) {
   const r = await fetch(functions + 'accounts', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + u.token }, body: JSON.stringify({ data: { op: 'recoveryMail', ...data } }) });
