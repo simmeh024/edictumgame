@@ -9,7 +9,7 @@ const section=html.slice(html.indexOf('/* Dhaluun: a manually activated Cloudspi
 function game(){
   const N=256,nbr=new Int32Array(N*6).fill(-1);nbr[0]=1;nbr[6+3]=0;nbr[6+1]=2;nbr[12+4]=1;
   const cities=[{id:'cap',cap:true,b:['fortress']},{id:'n0',cap:false,b:['farm']}];
-  const ctx=vm.createContext({Date,Map,Set,WeakMap,Number,Array,Error,Math,REG:{id:'cloudspine'},MAP_VER:5,TERR_AT:null,DAY:864e5,HEX_R:10,
+  const ctx=vm.createContext({Date,Map,Set,WeakMap,Number,Array,Error,Math,REG:{id:'cloudspine'},MAP_VER:6,MAP_NUM:5,mapSame:v=>v===5||v===6,TERR_AT:null,DAY:864e5,HEX_R:10,
     HCX:Array.from({length:6},(_,k)=>Math.cos((60*k-30)*Math.PI/180)),HCY:Array.from({length:6},(_,k)=>Math.sin((60*k-30)*Math.PI/180)),
     MAP:{N,T:new Uint8Array(N).fill(2),nbr,cx:Float64Array.from({length:N},(_,i)=>i*18),cy:new Float64Array(N)},window:{EDICTUM_PROBE:()=>{}},
     grow:()=>{},collectConquests:()=>({sig:'base'}),cvIndex:()=>({all:[],k:'base'}),cvKey:(by,op)=>by+op.id,connect:async()=>{},S:{},

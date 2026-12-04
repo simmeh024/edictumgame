@@ -27,8 +27,9 @@ const CODE = [
   line(/^function hash\(str\)\{[^\n]+/m), line(/^const clamp = [^\n]+/m), line(/^function rng\(seed\)\{[^\n]+/m),
   cut('const NPCS_MER = [', '\n];') + '\n];', cut('const NPC_CITY_DEF={', '\n};') + '\n};',
   cut('/* ───────── Round 10, A: rivers and lakes', '\nlet RV=null'),
-  fn('function* rvBuildIt('),
-  'const MAP=REG_MER?embedFrontier(REG,embedLegacy(legacyMap())):genRegionMap(REG);',
+  fn('function* rvBuildIt('), fn('function* rvBuild5It('), fn('function* rvFrontIt('), fn('function* rvSouthIt('),
+  // the map as it was from the frontier to the Southern Reaches (whose rivers test/south-reaches.test.mjs checks)
+  'const MAP=genFrontMap();',
   'const CHART=REG_MER?embedLegacy(legacyMap()):genChartMap(REG);',
   'const run=it=>{for(;;){const r=it.next();if(r.done)return r.value;}};',
   'return {REG,MAP,CHART,CHART_COLS,CHART_ROWS,MAP_COLS,rvGen,rvAssemble,rvChartOf,run,build:()=>run(rvBuildIt({...MAP},REG))};'

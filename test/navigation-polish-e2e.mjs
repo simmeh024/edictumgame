@@ -41,10 +41,15 @@ check('Back separates the player’s own statistics from a visitor’s',await A.
 const city=await A.evaluate(()=>({c:G.S.nation.cities[0].c,name:G.S.nation.capital,id:G.S.nation.cities[0].id}));
 await search(A,city.name);check('known city names appear in search',await result(A,'city:'+city.c).count()===1);await result(A,'city:'+city.c).click();await view(A,'cities');
 check('own-city search opens the selected city’s plans',await A.locator(`#city-${city.id} .cat-wrap`).isVisible()&&await A.evaluate(id=>G.S.cityOpen===id,city.id));
-await A.evaluate(()=>{const n=G.clone(G.S.nation);n.stock=Object.fromEntries(['food','timber','iron','oil','goods'].map(r=>[r,0]));n.stockAt=Date.now();n._stockSet=true;G.commit(n);G.render();});await settle(A);
+/* empty stores; set again while waiting: the record saved a moment before can come back from the server and put the
+   stores back, and then the Warehouse's iron (20) is met and has no trade link (CI, 4 Dec: a 30 s wait for the link) */
+const empty=()=>A.evaluate(()=>{const n=G.clone(G.S.nation);n.stock=Object.fromEntries(['food','timber','iron','oil','goods'].map(r=>[r,0]));n.stockAt=Date.now();n._stockSet=true;G.commit(n);G.render();});
 const warehouse=A.locator('.opt').filter({has:A.locator('[data-act="ct-build"][data-k="warehouse"]')});
+const tradeLink=warehouse.locator('[data-act="ux-resource"][data-r="iron"]');
+await empty();await settle(A);
+await until(async()=>{if(await tradeLink.count()&&/0\//.test(await warehouse.locator('.ux-requirements').textContent()))return true;await empty();await settle(A);return false;},15000);
 check('missing materials show available and required quantities',/0\//.test(await warehouse.locator('.ux-requirements').textContent())&&await warehouse.locator('[data-act="ct-build"]').isDisabled());
-const tradeLink=warehouse.locator('[data-act="ux-resource"][data-r="iron"]'),need=await tradeLink.getAttribute('data-need');await tradeLink.click();await view(A,'trade');
+const need=await tradeLink.getAttribute('data-need');await tradeLink.click();await view(A,'trade');
 check('a missing material opens a contextual trade shortcut',(await A.locator('.ux-resource-notice').textContent()).includes('iron')&&(await A.locator('.ux-resource-notice').textContent()).includes(need));
 await A.click('[data-act="ux-material-back"]');await view(A,'cities');
 check('returning from requirements keeps the selected city and spends nothing',await A.locator(`#city-${city.id} .cat-wrap`).isVisible()&&(await localNation(A)).cities[0].b.length===0);

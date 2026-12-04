@@ -103,11 +103,26 @@ test('the land comes ready drawn zoomed out on the World map, at the hex-by-hex 
   assert.match(game,/const cvs=document\.querySelectorAll\('canvas\.map-cv'\);mtpTidy\(\);/,'let go when the World map leaves the page');
 });
 
+/* the map moved as a layer (4 Dec 2026): test/map-speed.mjs drags it in the page */
+test('a drag moves the plate under the canvas instead of copying it onto the canvas in every frame',()=>{
+  assert.match(game,/\.map-wrap\{isolation:isolate\}\.map-pl\{position:absolute;left:0;top:0;z-index:-1;pointer-events:none;transform-origin:0 0;will-change:transform\}/,'under the canvas, above the wrap’s sea, a layer of its own (without will-change it is painted again in every frame)');
+  const mc=cut('function mapCompose(','function mapPrewarm(');
+  assert.match(mc,/if\(mapPlateShow\(cv,P,px,py,k\)\)\{\n {4}\/\*[^\n]*\*\/\n {4}if\(cv\._pl!==P\)\{g\.setTransform\(1,0,0,1,0,0\);g\.clearRect\(0,0,PW,PH\);fixedOn\(\);cv\._pl=P;\}/,'the canvas cleared once a plate, to the badge that holds still');
+  assert.match(mc,/\}else\{\n {4}const d=P\.dpr[^\n]*\n {4}g\.drawImage\(P\.c,/,'tilted maps and other containers still copy it');
+  assert.match(mc,/function mapPlateOk\(cv\)\{\n {2}const wrap=cv\.parentElement;if\(!wrap\|\|!wrap\.classList\.contains\('map-wrap'\)\|\|mfxTilted\(cv\)\|\|cv\.dataset\.map==='mini'\)return false;/);
+  assert.ok(game.includes("  if(P){P.v={s,ox:OX,oy,w,h};return;}\n  mapPlateHide(cv);\n"),'a picture drawn on the canvas hides the plate');
+  assert.ok(game.includes("if(!p){if(pts.size)return;hovE=e;if(!hovQ)hovQ=requestAnimationFrame(hovGo);return;}"),'the tooltip worked out once a frame');
+  assert.ok(game.includes("if(mapMoving(cv)){if((tip=tipOf())&&!tip.hidden)tip.hidden=true;return;}"),'and not while the map moves under the mouse');
+  assert.ok(game.includes("P.sh=run>0.5?[P.m*0.5*dv[0]/run,P.m*0.5*dv[1]/run]:null;"),'a plate drawn half a margin ahead in a drag');
+});
+
 test('label widths are remembered by font, letter spacing and text, and forgotten when a typeface loads',()=>{
   let onLoad=null;const ctx=vm.createContext({document:{fonts:{addEventListener:(e,f)=>{if(e==='loadingdone')onLoad=f;}}}});
   vm.runInContext(cut('const MAP_TW=new Map();',"\nconst ")+'\nthis.mapTW=mapTW;this.MAP_TW=MAP_TW;',ctx);
   let calls=0;const g={font:'600 11px serif',letterSpacing:'0px',measureText:t=>{calls++;return {width:t.length*7};}};
   assert.equal(ctx.mapTW(g,'Lampwick'),56);assert.equal(ctx.mapTW(g,'Lampwick'),56);assert.equal(calls,1,'measured once');
+  /* the same font at another size (a name that grows with the zoom): scaled from the one measure (4 Dec 2026) */
+  g.font='600 22px serif';assert.equal(ctx.mapTW(g,'Lampwick'),112);g.font='600 7.5px serif';assert.equal(ctx.mapTW(g,'Lampwick'),56/11*7.5);assert.equal(calls,1,'not measured again');g.font='600 11px serif';
   g.font='700 12px serif';ctx.mapTW(g,'Lampwick');assert.equal(calls,2,'another font is measured');
   g.letterSpacing='0.9px';ctx.mapTW(g,'Lampwick');assert.equal(calls,3,'so is another letter spacing');
   assert.ok(onLoad,'listens for typefaces loading');onLoad();ctx.mapTW(g,'Lampwick');assert.equal(calls,4,'a typeface loaded: measured again');

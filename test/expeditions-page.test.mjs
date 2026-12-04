@@ -249,7 +249,7 @@ test('lost places: five kinds, each shown by its own block of Old maps, harder t
   assert.deepEqual(ks,['cove','petrified','icecave','temple','observatory']);
   assert.deepEqual(ks.map(k=>K[k].lv),[1,2,3,4,5]);
   for(const k of ks){assert.ok(K[k].dc>=15,k);assert.equal(K[k].lost,1);assert.ok(K[k].b.length>0);}
-  assert.match(source,/const SITE_KS=Object\.keys\(SITE_KINDS\)\.filter\(k=>!SITE_KINDS\[k\]\.lost\)/,'the Field Guide still counts the fourteen ordinary kinds');
+  assert.match(source,/const SITE_KS=Object\.keys\(SITE_KINDS\)\.filter\(k=>!SITE_KINDS\[k\]\.lost&&!SITE_KINDS\[k\]\.tribe\)/,'the Field Guide still counts the fourteen ordinary kinds (the lost tribes of 4 Dec 2026 are no kind of site to collect)');
 });
 
 test('the second team is kept private like the first, and named in the shared half only by where and when',()=>{

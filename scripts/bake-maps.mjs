@@ -36,11 +36,11 @@ export function mapKit(source,region,win={},tables=false){
   if(!hash)throw new Error('bake-maps: the game no longer has function hash(str) on one line');
   const key=source.match(/^function cellKey\(i\)\{[^\n]+/m);
   if(tables&&!key)throw new Error('bake-maps: the game no longer has function cellKey(i) on one line');
-  const gen='REG_MER?embedFrontier(REG,embedLegacy(legacyMap())):genRegionMap(REG)';
+  const gen='genMap()';
   const code=PARTS.map(([a,b])=>cut(source,a,b)).join('\n')+'\n'+hash[0]+'\n'+
     (tables?'const MAP='+gen+';\n'+key[0]+'\n'+TABLES.map(([a,b])=>cut(source,a,b)).join('\n')+'\n':'')+
     'return {REG,REG_MER,MAP_COLS,MAP_ROWS,CHART_COLS,CHART_ROWS,ids:REGIONS.map(r=>r.id),generate:()=>'+(tables?'MAP':gen)+
-    ',chartOf:()=>REG_MER?embedLegacy(legacyMap()):genChartMap(REG)'+
+    ',chartOf:()=>REG_MER?embedLegacy(legacyMap()):genChartMap(REG),frontOf:()=>genFrontMap(),FRONT_ROWS,FRONT_N'+
     ',bakedMap,mapLevels,mapUnpack,mapSum,genGeom,mapBiomes,bakedTab'+(tables?',BIOME,IRON_DEP':'')+'};';
   const store={'statehood.nation.v1':JSON.stringify({name:'Baker',reg:region})};
   return new Function('localStorage','window',code)({getItem:k=>Object.prototype.hasOwnProperty.call(store,k)?store[k]:null},win);
@@ -102,8 +102,9 @@ function bakeRegion(source,kit,m){
 }
 // The deposits' hexes in order, from an IRON_DEP table.
 const depList=a=>{const out=[];for(let i=0;i<a.length;i++)if(a[i])out.push(i);return out;};
-export function bakeMaps(source){
-  const ids=mapKit(source,'meridian').ids,r={};
+// only: the regions to bake (the server's game model needs Cloudspine's alone: tools/exile-source.mjs); all by default
+export function bakeMaps(source,only=null){
+  const ids=mapKit(source,'meridian').ids.filter(id=>!only||only.includes(id)),r={};
   for(const id of ids){
     const kit=mapKit(source,id,{},true);
     if(kit.REG.id!==id)throw new Error(`bake-maps: could not set up region ${id}`);

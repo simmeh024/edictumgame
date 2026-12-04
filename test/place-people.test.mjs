@@ -133,7 +133,7 @@ test('the map: a free city is nobody’s hex, an annexed one its new holder’s 
   /* the land fading nations let lapse joins the key after it (dormant decay, 29 Nov 2026) */
   assert.ok(src.includes("+(typeof fcSig==='function'?'|'+fcSig():'')+(FP.size?'|L'+[...FP].map(([id,p])=>id+':'+p.k).join('.'):'');\n  const TC=TERR_AT==null?terrCache:atlasCache"), 'the map is drawn again when they change');
   assert.ok(src.includes("if(typeof fcApplyT==='function')try{fcApplyT(res);}catch(e){}"));
-  assert.ok(src.includes("const claimLand=c=>c>=0&&(MAP.T[c]>=2||isLake(c))&&!(typeof fcFreeAt==='function'&&fcFreeAt(c));"), 'and nobody may claim one');
+  assert.ok(src.includes("const claimLand=c=>c>=0&&(MAP.T[c]>=2||isLake(c))&&!(typeof fcFreeAt==='function'&&fcFreeAt(c))&&!(typeof tribeHeld==='function'&&tribeHeld(c));"), 'and nobody may claim one, nor a lost tribe’s village or the hexes round it');
   assert.ok(src.includes("pop:x.npc&&typeof ppNpcBase==='function'?ppNpcBase(x.n,now):popNow(x.n,now)"), 'a computer nation’s land does not shrink with the people it loses');
 });
 

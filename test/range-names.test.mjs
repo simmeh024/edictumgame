@@ -49,7 +49,7 @@ const nation = (id, mrn, more = {}) => ({ id, n: { name: id.toUpperCase(), mrn, 
 function world(me = 'a') {
   const MAP = makeMap(), toasts = [];
   const ctx = vm.createContext({
-    MAP, MAP_T0: MAP.T.slice(), HEX_W, HEX_R, S: { nation: null, world: {} }, REG: { id: 'meridian' }, REG_BY_ID: { meridian: {}, frostmarch: {} },
+    MAP, MAP_T0: MAP.T.slice(), FRONT_N: N, HEX_W, HEX_R, S: { nation: null, world: {} }, REG: { id: 'meridian' }, REG_BY_ID: { meridian: {}, frostmarch: {} },
     HIDN: { w: {} }, NORM_HOOKS: [], MAP_PANEL: [], MAP_TIP: [], MAP_LAYERS: [], REGION: 'the Meridian Reach', RVN_LEN: 32, MAP_FONT: 'serif', myId: () => me,
     document: { addEventListener() {} }, toast: m => toasts.push(m), updateMapPanel() {}, redrawMaps() {}, clone: v => JSON.parse(JSON.stringify(v)),
     cellOf: l => l ? l.r * COLS + l.c : -1, cellKey: i => 'meridian:' + i, rlfDark: () => false, rvHit: () => false,
