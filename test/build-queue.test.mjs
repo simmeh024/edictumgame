@@ -173,13 +173,16 @@ test('a city is out of hand only once the map knows, and only after two minutes 
     return html.slice(at + 1, i + 1); };
   const ms = html.match(/const BQ_OUT_MS=([^,]+),BQ_OUT=new Map\(\);/);
   assert.ok(ms, 'BQ_OUT_MS and BQ_OUT');
-  const ctx = vm.createContext({ BQ_OUT: new Map(), S: { mode: 'world' }, worldHeardAt: 0, WR: { ready: false }, FC: { ready: false }, HELD: new Set() });
-  vm.runInContext(`var BQ_OUT_MS=${ms[1]};${cutFn('bqMapReady')};${cutFn('bqStranded')};function bqHeldIds(){return HELD;}`, ctx);
+  const settle = html.match(/\nconst WR_SETTLE=(\d+);/);
+  assert.ok(settle, 'WR_SETTLE');
+  const ctx = vm.createContext({ BQ_OUT: new Map(), S: { mode: 'world' }, worldHeardAt: 0, WR: { ready: false, err: '', live: true, at: 0 }, FC: { ready: false }, HELD: new Set(), Date });
+  vm.runInContext(`var BQ_OUT_MS=${ms[1]},WR_SETTLE=${settle[1]};${cutFn('wrHeard')};${cutFn('bqMapReady')};${cutFn('bqStranded')};function bqHeldIds(){return HELD;}`, ctx);
   assert.equal(ctx.BQ_OUT_MS, 120000);
   const ready = (o) => { Object.assign(ctx, o); return vm.runInContext('bqMapReady()', ctx); };
   assert.equal(ready({}), false, 'the region not heard yet');
   assert.equal(ready({ worldHeardAt: 1 }), false, 'the war records not read yet');
-  assert.equal(ready({ WR: { ready: true } }), false, 'the free cities not read yet');
+  assert.equal(ready({ WR: { ready: true, err: '', live: false, at: Date.now() } }), false, 'the war records from this browser\u2019s copy only, just now');
+  assert.equal(ready({ WR: { ready: true, err: '', live: true, at: Date.now() } }), false, 'the free cities not read yet');
   assert.equal(ready({ FC: { ready: true } }), true, 'all in');
   ctx.S = { mode: 'local' }; assert.equal(ready({ worldHeardAt: 0 }), true, 'a game on this device alone knows at once');
   ctx.S = { mode: 'world' }; vm.runInContext('delete globalThis.FC', ctx); assert.equal(ready({ worldHeardAt: 1 }), false, 'no free-city record at all: not yet');
@@ -199,7 +202,7 @@ test('a city is out of hand only once the map knows, and only after two minutes 
   assert.deepEqual(look(NOW + 140000), [], 'out again: the two minutes start again');
   assert.deepEqual(look(NOW + 259999), []);
   assert.deepEqual(look(NOW + 260000), ['aw:housing:3', 'aw:housing:4']);
-  ctx.BQ_OUT.clear(); ctx.WR = { ready: false };
+  ctx.BQ_OUT.clear(); ctx.WR = { ready: false, err: '', live: true, at: 0 };
   assert.deepEqual(look(NOW), [], 'while the map does not know, nothing comes out');
   assert.equal(ctx.BQ_OUT.size, 0, 'and nothing is noted');
 

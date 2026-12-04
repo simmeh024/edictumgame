@@ -47,10 +47,25 @@ const au = await text(B, '.cb-post .cb-au');
 check('the author column shows the flag, name, online state and the Founder badge', await B.$('.cb-post .cb-au .nw-fl svg') && /Playerland/.test(au) && /Online/.test(au) && /Founder/.test(au), au);
 check('line breaks survive', await B.$eval('.cb-post .cb-x', e => e.innerHTML.includes('<br>')));
 check('the topic has its own link', /^#community\/[a-z]+\/[A-Za-z0-9]{20}$/.test(await B.evaluate(() => location.hash)));
-await B.waitForSelector('#cb-r-x'); await B.fill('#cb-r-x', 'And iron, too.'); await clickPast(B, '#cb-rf button[type="submit"]');
-// a toast under the pointer stays until the pointer leaves it, and the next one waits behind it: move it off
-await B.mouse.move(2, 2);
-check('posting again at once is paced, and says when it can', await until(async () => /Slow down a little\. You can post again in \d+ seconds/.test(await B.evaluate(() => [...document.querySelectorAll('.toast')].map(t => t.textContent).join(' | '))), 30000));
+/* Every toast shown is kept (window.__cbToasts), so the pacing notice counts even if it came and went between two
+   looks, and a toast that is not it is closed so the queue moves on. If after six seconds the notice has not come and
+   the reply is still in its box, Post is pressed once more, still well inside the 30-second gap
+   (CI, 4 Dec 2026: no notice in 30 s, once in 40 runs) */
+await B.evaluate(() => { window.__cbToasts = []; clearInterval(window.__cbToastT); window.__cbToastT = setInterval(() => { const el = document.getElementById('toast'), t = el && !el.hidden ? el.textContent.trim() : ''; if (t && window.__cbToasts[window.__cbToasts.length - 1] !== t) window.__cbToasts.push(t); }, 80); });
+const PACED = /Slow down a little\. You can post again in \d+ seconds/, said = () => B.evaluate(() => window.__cbToasts.join(' | '));
+const reply = async () => { await B.fill('#cb-r-x', 'And iron, too.'); await clickPast(B, '#cb-rf button[type="submit"]');
+  // a toast under the pointer stays until the pointer leaves it, and the next one waits behind it: move it off
+  await B.mouse.move(2, 2); };
+await B.waitForSelector('#cb-r-x'); await reply();
+const sent = Date.now();let again = 0;
+const paced = await until(async () => {
+  if (PACED.test(await said())) return true;
+  await B.evaluate(re => { const el = document.getElementById('toast'); if (el && !el.hidden && !new RegExp(re).test(el.textContent)) el.querySelector('.toast-x')?.click(); }, PACED.source);
+  if (!again && Date.now() - sent > 6000 && (await B.inputValue('#cb-r-x').catch(() => '')).trim()) { again = 1; await reply(); }
+  return false;
+}, 30000);
+check('posting again at once is paced, and says when it can', paced, { toasts: await said(), again, box: await B.inputValue('#cb-r-x').catch(e => e.message) });
+await B.evaluate(() => clearInterval(window.__cbToastT));
 
 // C, from their own region, finds it on the other board and replies
 await go(C, 'community'); await C.waitForSelector('.cb-reg');

@@ -165,6 +165,20 @@ export function recoveryLetter(cfg, { to, code }) {
     text: `${title}\n\nRecovery code: ${shown}\n\nTo use it, open ${cfg.site}, choose Recover with a code in the account panel and enter the code. If a new key is made in the game, this code stops working.\n\nAnyone who reads this letter can take over the nation: keep it private. If you never asked for this, delete this letter.` };
 }
 
+/* the link of "Sign in with email" (functions/mail.js, signinMail). Whoever typed the address may not own it, so the
+   letter names no nation and carries nothing a player chose */
+export function signinLetter(cfg, { to, link }) {
+  const title = 'Your sign-in link';
+  const body = p('Someone asked to sign in to Edictum with this address. If it was you, open the link on the phone or computer where you play: it signs you in there.')
+    + p('<b>It works once.</b> If you asked more than once, use the newest letter.')
+    + p('<span style="font-size:15px;color:#5d6f6b">Open it in the same browser where you asked for it, not inside another app. If the button does not work, copy this address into your browser:</span>')
+    + `<p style="margin:0 0 16px;font:14px/1.5 ui-monospace,'SF Mono',Consolas,'Courier New',monospace;word-break:break-all;color:#12403c">${esc(link)}</p>`;
+  return { to, subject: 'Sign in to Edictum',
+    html: page(cfg, { tone: 'seal', icon: '&#x1F511;', kicker: 'From the chancery', title, lead: 'Your link to sign in', body, cta: { href: link, label: 'Sign in to Edictum' },
+      foot: 'Did not ask for this? Ignore this letter: nobody can sign in without the link in it.' }),
+    text: `${title}\n\nSomeone asked to sign in to Edictum with this address. If it was you, open this link on the phone or computer where you play. It works once:\n\n${link}\n\nOpen it in the same browser where you asked for it, not inside another app. Did not ask for this? Ignore this letter: nobody can sign in without the link in it.` };
+}
+
 /* a one-time sign-in link an admin made for a player who could not get back in (functions/once.js), sent to the
    verified address on the account: it names their nation, since only the account's owner reads this address */
 export function onceLetter(cfg, { to, nation, link }) {

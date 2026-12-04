@@ -25,9 +25,11 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import crypto from 'node:crypto';
 import { refuse } from './eligibility.js';
-import { mailConfig, send, verifyLetter, welcomeLetter, recoveryLetter, digest, token, validEmail, cleanPrefs, defaultPrefs } from './mail-core.js';
+import { getAuth } from 'firebase-admin/auth';
+import { mailConfig, send, verifyLetter, welcomeLetter, recoveryLetter, signinLetter, digest, token, validEmail, cleanPrefs, defaultPrefs } from './mail-core.js';
 
-const DAY = 86400000, CODE_MS = 30 * 60000, IP_DAY = 30, VERIFY_DAY = 500, RECOVERY_DAY = 300;
+const DAY = 86400000, CODE_MS = 30 * 60000, IP_DAY = 30, VERIFY_DAY = 500, RECOVERY_DAY = 300, SIGNIN_DAY = 1000;
+const emulated = () => process.env.FUNCTIONS_EMULATOR === 'true' || !!process.env.FIRESTORE_EMULATOR_HOST;
 
 async function who(db, uid) {
   const s = await db.doc('summaries/' + uid).get(), n = s.exists ? s.get('name') : '';
@@ -81,6 +83,52 @@ export async function recoveryMail(db, who, d, ip = '') {
   const cfg = await mailConfig(db);
   try { await send(db, [recoveryLetter(cfg, { to: e, code })], cfg); }
   catch (err) { if (err.code === 'mail_off') refuse('mail_off', err.message); throw new HttpsError('unavailable', 'The Herald could not send the letter. Try again in a while.'); }
+  return { ok: true };
+}
+
+/* accounts({op: 'signinMail', email, url, elk?}) → {ok: true}: the link of "Sign in with email" (src/shim.js, sendLinkTo),
+   made here and sent by the Herald from edictumgame.com. Firebase's own mailer sends it from
+   noreply@<project>.firebaseapp.com, which some mailboxes drop without a trace (a Yahoo player, 4 Dec 2026: nothing in
+   the inbox or spam, ever); the game falls back to that mailer only when this cannot send. The address is not kept:
+   only the limits, per account (recoveryLimits/s_{uid}, which expires), per address (mailAddr/s_{sha256}) and per IP
+   (mailIp, shared with the codes), and the day's total (mailState/signin). */
+export function signinUrl(site, url, elk) {
+  const home = new URL(site).origin;
+  let base = home + '/';
+  try {
+    const u = new URL(String(url || ''));
+    if ((u.origin === home || emulated() && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(u.origin)) && /^\/[\w./-]{0,80}$/.test(u.pathname)) base = u.origin + u.pathname;
+  } catch (e) {}
+  return base + (typeof elk === 'string' && /^[0-9a-f]{8}$/.test(elk) ? '?elk=' + elk : '');
+}
+export async function signinMail(db, uid, d, ip = '') {
+  const now = Date.now(), e = String(d.email || '').trim().toLowerCase();
+  if (!validEmail(e)) throw new HttpsError('invalid-argument', 'That does not look like an email address.');
+  const cfg = await mailConfig(db);
+  if (!cfg.key && !emulated()) refuse('mail_off', 'Mail is not set up for this game yet.');
+  const mine = db.doc('recoveryLimits/s_' + uid), addr = db.doc('mailAddr/s_' + digest(e)), from = db.doc('mailIp/' + digest('ip:' + (ip || 'unknown')));
+  const total = db.doc('mailState/signin'), today = Math.floor(now / DAY);
+  await db.runTransaction(async tx => {
+    const [m, ad, f, g] = await tx.getAll(mine, addr, from, total);
+    const recent = s => (s.exists && s.get('n') || []).filter(t => now - t < DAY);
+    const mN = recent(m), aN = recent(ad), fN = recent(f), gN = g.exists && g.get('d') === today ? g.get('n') || 0 : 0;
+    /* a second link within half a minute (a used-up link sends a fresh one at once, src/shim.js): Firebase's mailer sends it,
+       as before the Herald, so the Herald's letters are paced without holding anyone up */
+    if (mN.length && now - mN.at(-1) < 30000) refuse('mail_busy', 'The Herald sent a link a moment ago.');
+    if (mN.length >= 8) throw new HttpsError('resource-exhausted', 'That is enough sign-in links for today. Try again tomorrow.');
+    if (aN.length >= 6) throw new HttpsError('resource-exhausted', 'That address has had enough sign-in links for today. Try again tomorrow.');
+    // the Herald's own limits for a whole network or the day: the game then sends the link through Firebase's mailer
+    if (fN.length >= IP_DAY || gN >= SIGNIN_DAY) refuse('mail_busy', 'The Herald has sent all the letters it can for today.');
+    tx.set(mine, { n: mN.concat(now), exp: Timestamp.fromMillis(now + DAY) });
+    tx.set(addr, { n: aN.concat(now) });
+    tx.set(from, { n: fN.concat(now) });
+    tx.set(total, { d: today, n: gN + 1 });
+  });
+  let link;
+  try { link = await getAuth().generateSignInWithEmailLink(e, { url: signinUrl(cfg.site, d.url, d.elk), handleCodeInApp: true }); }
+  catch (err) { throw new HttpsError('unavailable', 'The sign-in link could not be made. Try again in a while.'); }
+  try { await send(db, [signinLetter(cfg, { to: e, link })], cfg); }
+  catch (err) { if (err.code === 'mail_off') refuse('mail_off', err.message); throw new HttpsError('unavailable', 'The Herald could not send the link. Try again in a while.'); }
   return { ok: true };
 }
 
