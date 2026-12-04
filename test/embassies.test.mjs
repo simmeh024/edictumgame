@@ -137,3 +137,16 @@ test('the page is wired in: a tab after Treaties, its pane, the probe, and the w
   assert.match(source,/EMX:\(\)=>emProbe\(\)/);
   assert.match(cut('function npcWarTick(','/* ───────── land spent automatically'),/const p=npcWarP\(n,x,ts,borders,holds\);\n\s*if\(p>0&&roll<p\)\{/);
 });
+
+test('loading keeps the embassy fields, cleaned, so the save keeps them in the shared half where the host reads them',()=>{
+  const n={};
+  G.emNorm(n,{ems:{host:{l:1,s:2,o:5,dt:9,ap:0.5,apt:7,g:{goods:3,gold:4,food:-1},junk:1},'npc-vellmark':{l:9,s:-2,o:1},bad:'x','':{l:1}},emh:2,em3:9,emx:{a:7,b:'x'}});
+  deq(n,{ems:{host:{l:1,s:2,o:5,dt:9,apt:7,ap:0.5,g:{goods:3}},'npc-vellmark':{l:3,s:0,o:1}},emh:2,em3:5,emx:{a:7}});
+  const e={};G.emNorm(e,{ems:'x',emh:0,emx:[]});deq(e,{});
+  /* every field the section writes on the record is one loading reads: one it never reads goes to the private half */
+  const norm=cut('function emNorm(','\n}\n'),sec=cut('/* ── em: the rules ── */',"DP_TABS.splice(DP_TABS.findIndex(t=>t[0]==='treaties')+1");
+  const keys=new Set([...sec.matchAll(/\bn\.(em\w*)=/g)].map(m=>m[1]));
+  deq([...keys].sort(),['em3','emh','ems','emx']);
+  for(const k of keys)assert.match(norm,new RegExp('d\\.'+k+'\\b'),k);
+  assert.match(source,/\nNORM_HOOKS\.push\(emNorm\);\n/);
+});

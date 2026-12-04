@@ -25,7 +25,8 @@ import { SC_KEEP, SC_AL_MAX, SC_MSG, scDay, scContents, scTotal } from './supply
                             banner); the game keeps only the shields, divisions, tinctures and charges it knows
                             mem {uid: {t: joined, r?: an office (AL_OFFICES) or 'o' an officer from before}}; ld the
                             leader (a member); fd who founded it
-                            npc {id: t} computer members; iv {uid: t} invitations; rq {uid: {t, x}} requests with a note
+                            npc {id: t} computer members; iv {uid: t} invitations, ivb {uid: inviter} who sent each (for
+                            mem by, who let a member in: join); rq {uid: {t, x}} requests with a note
                             xp renown and tt its last daily tally; tr the treasury and dn {uid: {res totals, lt, xd, xq}}
                             the donations credited from each member's pledges (alp in their record); pj {project: level}
                             log the last 40 events [{t, k, a, b?, x?}]
@@ -258,11 +259,14 @@ function seatFor(S, A, aid, pop, self) {
     refuse('al_seats', `${self ? 'Your nation is' : 'That nation is'} in as many alliances as ${self ? 'its' : 'its'} people allow. ${next ? `Another opens at ${next} million people.` : ''}`.trim());
   }
 }
-function join(tx, db, aid, A, S, nm, now, how, g) {
+/* by: the member who let the nation in (who approved its request, or who sent the invitation it accepted), kept on the
+   membership (mem.by) and in the log (x, as 'remove' names its remover), so that member's game counts the admission
+   (game/edictum.html, alAdmitSync): an inviter's game never sees its invitation accepted */
+function join(tx, db, aid, A, S, nm, now, how, g, by) {
   const id = S.id;
-  A.mem[id] = { t: now, ...(Number.isFinite(g) ? { g } : {}) }; delete A.iv[id]; delete A.rq[id];
+  A.mem[id] = { t: now, ...(Number.isFinite(g) ? { g } : {}), ...(isUid(by) ? { by } : {}) }; delete A.iv[id]; delete A.rq[id];
   A.xp = (A.xp || 0) + AL_XP.join;
-  logged(A, { k: how || 'join', a: id, b: nm });
+  logged(A, { k: how || 'join', a: id, b: nm, ...(isUid(by) ? { x: by } : {}) });
   S.s[seatTy(A.ty)] = aid; if (!S.a) S.a = aid;
   putSeats(tx, S, A.reg, now);
 }
@@ -600,12 +604,15 @@ async function alInvite(db, who, d) {
     if (A.rq[id]) {
       roomFor(A);
       seatFor(S, A, aid, Number(target.get('pop')) || 0, false);
-      join(tx, db, aid, A, S, nameOf(target), now, 'admit', target.createTime.toMillis());
+      join(tx, db, aid, A, S, nameOf(target), now, 'admit', target.createTime.toMillis(), who.uid);
       tx.update(ref, { mem: A.mem, iv: A.iv, rq: A.rq, xp: A.xp, log: A.log });
       return { ok: true, joined: true };
     }
+    /* who sent each invitation still open, so that the one who sent it is credited when it is accepted (alRequest) */
     A.iv[id] = now;
-    tx.update(ref, { iv: A.iv });
+    const ivb = Object.fromEntries(Object.entries(A.ivb && typeof A.ivb === 'object' ? A.ivb : {}).filter(([k]) => A.iv[k]));
+    ivb[id] = who.uid;
+    tx.update(ref, { iv: A.iv, ivb });
     return { ok: true };
   });
 }
@@ -632,7 +639,9 @@ async function alRequest(db, who, d) {
     barred(A, who.uid, now, true);
     if (A.iv[who.uid] || A.acc === 'open') {
       roomFor(A);
-      join(tx, db, aid, A, S, nameOf(e.saved), now, '', e.generation);
+      /* an invitation accepted is an admission by the member who sent it (ivb; one sent before ivb, the leader's) */
+      const by = A.iv[who.uid] ? (A.ivb && isUid(A.ivb[who.uid]) ? A.ivb[who.uid] : A.ld) : '';
+      join(tx, db, aid, A, S, nameOf(e.saved), now, by ? 'admit' : '', e.generation, by);
       tx.update(ref, { mem: A.mem, iv: A.iv, rq: A.rq, xp: A.xp, log: A.log });
       return { ok: true, joined: true };
     }
@@ -668,7 +677,7 @@ async function alAnswer(db, who, d) {
       return { ok: false, why: target.exists && full && !(S.s[ty] && S.s[ty] !== aid) ? 'seats' : 'gone' };
     }
     roomFor(A);
-    join(tx, db, aid, A, S, nameOf(target), Date.now(), 'admit', target.createTime.toMillis());
+    join(tx, db, aid, A, S, nameOf(target), Date.now(), 'admit', target.createTime.toMillis(), who.uid);
     tx.update(ref, { mem: A.mem, iv: A.iv, rq: A.rq, xp: A.xp, log: A.log });
     return { ok: true, joined: true };
   });

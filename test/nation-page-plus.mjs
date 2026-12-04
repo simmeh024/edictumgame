@@ -62,7 +62,7 @@ const X = page => S(page, () => window.__game.NPX());
    nearest first until the map draws a border between them */
 const addNeighbour = (page, extra = {}) => S(page, extra => {
   const G = window.__game, N = G.NPX(), me = G.S.nation, T0 = N.territory(), mi = T0.byId[N.myId()], cap = T0.list[mi].cap;
-  const o = G.clone(me); o.name = 'Orvelle'; o.claims = []; o.cities = []; delete o.ifl; delete o.cov; delete o.pp; delete o.ppr; delete o.vl; delete o.gw; Object.assign(o, extra);
+  const o = G.clone(me); o.name = 'Orvelle'; o.claims = []; o.cities = []; delete o.ifl; delete o.cov; delete o.pp; delete o.ppr; delete o.ppn; delete o.vl; delete o.gw; Object.assign(o, extra);
   const C = N.MAP.COLS, cand = [];
   for (let c = 0; c < N.MAP.N; c++) { if (N.MAP.T[c] < 2 || T0.owner[c] >= 0) continue; const d = N.hexDist(c, cap); if (d >= 3 && d <= 8) cand.push([d, c]); }
   cand.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -174,7 +174,7 @@ try {
   }, npc);
   check('under the buttons: what it has to spare and is short of, as the Trade page reckons it', hn.after && hn.has.join() === hn.want.join() && hn.need.join() === hn.wantN.join(), hn);
   check('a player who classifies its trade or its economy shows no Board of Trade line', await S(page, id => { const N = window.__game.NPX(), x = N.findNation(id), as = vl => N.hnLine({ id, n: Object.assign({}, x.n, { npc: false, vl }) }, Date.now()); return as(undefined) !== '' && as({ c: ['trd'] }) === '' && as({ c: ['eco'] }) === ''; }, npc));
-  check('opening its page collects its stamp, and your record keeps when (ppr)', await until(() => S(page, id => { const G = window.__game, n = G.S.nation; return !!(n.pp && n.pp.v && n.pp.v[id]) && Array.isArray(n.ppr) && n.ppr[0][0] === G.NPX().ppHash(id) && Math.abs(n.ppr[0][1] * 6e4 - Date.now()) < 120e3; }, npc)));
+  check('opening its page collects its stamp, and your record keeps when (ppn)', await until(() => S(page, id => { const G = window.__game, n = G.S.nation; return !!(n.pp && n.pp.v && n.pp.v[id]) && Array.isArray(n.ppn) && n.ppn[0][0] === G.NPX().ppHash(id) && Math.abs(n.ppn[0][1] * 6e4 - Date.now()) < 120e3; }, npc)));
   await page.click('.visit-acts [data-act="trade-go"]');
   await until(() => S(page, () => window.__game.S.view === 'trade' && !!document.getElementById('tr-rr')));
   const tr = await S(page, id => { const G = window.__game, N = G.NPX(), E = N.economy(), j = E.T.byId[id], t = G.S.trade; return { w: t.w, rr: t.rr, gr: t.gr, ra: +t.ra, ga: +t.ga, spare: E.sup[t.rr][j] - E.dem[t.rr][j], msg: (document.querySelector('.war-msg') || {}).textContent || '', sel: document.getElementById('tr-rr').value, selW: document.getElementById('tr-w').value }; }, npc);
@@ -184,10 +184,10 @@ try {
   /* who collected your stamp this week */
   await S(page, () => {
     const G = window.__game, N = G.NPX(), h = N.ppHash(N.myId()), now = Date.now(), p2 = G.S.world.p2, base = G.clone(p2);
-    delete base.loc; p2.ppr = [[h, Math.floor((now - 90 * 6e4) / 6e4)]]; p2.pph = [h];
-    G.S.world.p3 = Object.assign(G.clone(base), { name: 'Quillon', ppr: [[h, Math.floor((now - 10 * 864e5) / 6e4)]], pph: [h] });
+    delete base.loc; p2.ppn = [[h, Math.floor((now - 90 * 6e4) / 6e4)]]; p2.pph = [h];
+    G.S.world.p3 = Object.assign(G.clone(base), { name: 'Quillon', ppn: [[h, Math.floor((now - 10 * 864e5) / 6e4)]], pph: [h] });
     G.S.world.p4 = Object.assign(G.clone(base), { name: 'Thessaly', pph: [h] });
-    G.S.world.p5 = Object.assign(G.clone(base), { name: 'Umbria', ppr: [['zzzzz', Math.floor(now / 6e4)]] });
+    G.S.world.p5 = Object.assign(G.clone(base), { name: 'Umbria', ppn: [['zzzzz', Math.floor(now / 6e4)]] });
   });
   await d.go('nation/honours'); await sleep(300);
   const who = await S(page, () => { const p = document.querySelector('.pp-sec .pp-who'); return p ? { t: p.textContent.replace(/\s+/g, ' '), ids: [...p.querySelectorAll('[data-act="visit"]')].map(b => b.dataset.id) } : null; });
@@ -199,9 +199,10 @@ try {
   await d.edit(n => { n.vl = { p: ['trd', 'nope', 'trd', 5, 'war'] }; n.ppr = [['abc12', 29000000], ['BAD', 1], [7, 2], ['x', -1], 'y']; });
   await S(page, () => { const G = window.__game; G.S.mode = 'local'; G.S.world = {}; });
   await page.reload(); await page.waitForFunction(() => window.__game && window.__game.S.nation && window.__game.S.view); await sleep(500);
-  const kept = await S(page, () => ({ vl: window.__game.S.nation.vl, ppr: window.__game.S.nation.ppr }));
+  const kept = await S(page, () => ({ vl: window.__game.S.nation.vl, ppn: window.__game.S.nation.ppn, ppr: window.__game.S.nation.ppr }));
   check('after a reload Open to keeps only known labels, once each, in their order', JSON.stringify(kept.vl) === JSON.stringify({ p: ['trd', 'war'] }), kept.vl);
-  check('and the stamp times keep only recent ones the record really holds', Array.isArray(kept.ppr) && kept.ppr.every(e => typeof e[0] === 'string' && /^[0-9a-z]{1,5}$/.test(e[0]) && e[1] * 6e4 > Date.now() - 8 * 864e5), kept.ppr);
+  check('and the stamp times keep only recent ones the record really holds (an older tab’s list in ppr is read, then kept in ppn)', Array.isArray(kept.ppn) && kept.ppn.every(e => typeof e[0] === 'string' && /^[0-9a-z]{1,5}$/.test(e[0]) && e[1] * 6e4 > Date.now() - 8 * 864e5), kept.ppn);
+  check('and none of that list is left in ppr, which holds the people still to be counted into the census', !Array.isArray(kept.ppr) || kept.ppr.every(e => e && !Array.isArray(e)), kept.ppr);
   await d.go('nation/honours');
   check('in local mode (no other players) the stamp line is left out', await S(page, () => !document.querySelector('.pp-who')));
   await d.ctx.close();
