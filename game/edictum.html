@@ -121163,12 +121163,19 @@ function asmLetterHTML(){
     <div class="row"><button class="btn" data-act="dl-close">To work</button></div></div>`;
 }
 let asmLetterT=0;
+function asmLetterWait(){
+  return [...document.querySelectorAll('dialog[open],[aria-modal="true"]')].some(d=>d.id!=='dl-appt'&&!(d.closest&&d.closest('#dl-appt'))
+    &&(d.localName==='dialog'||d.getClientRects().length>0));
+}
 function asmLetter(force){
   if(!asmIamDel())return false;
   const key=DL_SEEN+myId()+'.'+REG.id+'.'+(dlTermStart()||'x');
   if(!force){let seen='';try{seen=localStorage.getItem(key)||'';}catch(e){}if(seen)return false;}
   clearTimeout(asmLetterT);
-  if([...document.querySelectorAll('dialog[open]')].some(d=>d.id!=='dl-appt')){asmLetterT=setTimeout(()=>asmLetter(force),1500);return false;}
+  /* never over a dialog the player is busy in: a <dialog>, or one drawn as a page of its own (aria-modal: a Supply Cache,
+     an alliance's charter, a milestone, the More sheet…). Opened over a Supply Cache being filled in, the letter left the
+     amounts inert under it, so what was typed went nowhere and Send stayed off (the recruit test on CI, 4 Dec 2026) */
+  if(asmLetterWait()){asmLetterT=setTimeout(()=>asmLetter(force),1500);return false;}
   try{localStorage.setItem(key,String(Date.now()));}catch(e){}
   let d=document.getElementById('dl-appt');if(d)d.remove();
   d=document.createElement('dialog');if(typeof d.showModal!=='function')return false;

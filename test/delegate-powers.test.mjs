@@ -120,3 +120,19 @@ test('the game: the chair tab, the letter, the stipend, the Residence, the Watch
   assert.match(GAME,/if\(d&&Array\.isArray\(d\.dlh\)\)/);assert.match(GAME,/if\(d&&Array\.isArray\(d\.dlp\)\)/);
   assert.match(readFileSync(new URL('../src/shim.js',import.meta.url),'utf8'),/'dlp', 'gwl', 'mc'\]/);
 });
+
+test('the letter of appointment waits while the player is in a dialog, a drawn one too (a Supply Cache being filled in)',async()=>{
+  const vm=await import('node:vm');
+  const a=GAME.indexOf('function asmLetterWait(){'),b=GAME.indexOf('\n}\n',a)+2;
+  assert.ok(a>0,'asmLetterWait is in the game');
+  assert.match(GAME,/clearTimeout\(asmLetterT\);[\s\S]{0,400}?if\(asmLetterWait\(\)\)\{asmLetterT=setTimeout\(\(\)=>asmLetter\(force\),1500\);return false;\}/,'it asks again later');
+  /* elements: a <dialog>, a drawn dialog shown or hidden (getClientRects empty, as a closed studio's [hidden]), the letter itself */
+  const el=(localName,id,shown=true,inLetter=false)=>({localName,id,getClientRects:()=>shown?[{}]:[],closest:s=>s==='#dl-appt'&&inLetter?{}:null});
+  const wait=list=>{const ctx={document:{querySelectorAll:q=>{assert.equal(q,'dialog[open],[aria-modal="true"]');return list;}}};
+    vm.createContext(ctx);vm.runInContext(GAME.slice(a,b),ctx);return ctx.asmLetterWait();};
+  assert.equal(wait([]),false,'nothing open: the letter opens');
+  assert.equal(wait([el('div','sc-dlg')]),true,'a Supply Cache open: it waits');
+  assert.equal(wait([el('dialog','acct')]),true,'a dialog open: it waits');
+  assert.equal(wait([el('div','cu-st',false)]),false,'a closed studio, kept on the page hidden, holds nothing back');
+  assert.equal(wait([el('dialog','dl-appt'),el('div','',true,true)]),false,'the letter itself is no reason to wait');
+});
