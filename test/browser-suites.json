@@ -1232,11 +1232,19 @@
   "group": 11
  },
  {
+  "suite": "office-page",
+  "name": "The Office: the crimson edict after ten decisions, the room on the Overview, its window, day, dusk and night",
+  "script": "test:office-page",
+  "functions": false,
+  "fx": false,
+  "group": 6
+ },
+ {
   "suite": "alliance-roles",
   "name": "Alliance roles: offices, the purse and its grants, requests, pins, the member of the week, the tithe, the war planner",
   "script": "test:alliance-roles",
   "functions": true,
   "fx": false,
-  "group": 6
+  "group": 3
  }
 ]
