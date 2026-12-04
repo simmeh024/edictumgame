@@ -59364,7 +59364,11 @@ function cuBeastArt(id,animal,ink,paper,cx,cy,sz,m,flat){
   if(B){const d=cvSmooth(B.p);mask=`<path d="${d}" fill="#fff"/>`;det=`<path d="${d}" fill="none" stroke="${ink}" stroke-width=".9" stroke-opacity=".85" stroke-linejoin="round"/><path d="${B.x}" fill="none" stroke="${ink}" stroke-width="1.1" stroke-linecap="round" opacity=".8"/><circle cx="${B.e[0]}" cy="${B.e[1]}" r="${B.e[2]}" fill="${ink}"/>`;}
   /* an animal with no picture here: its initial, engraved, in a laurel wreath */
   else if(k==='beast'){const L=(String(animal||'').replace(/^the\s+/i,'').trim().charAt(0)||'A').toUpperCase();
-    mask=`<text x="50" y="66" text-anchor="middle" font-family="${CU_F.d}" font-style="italic" font-weight="700" font-size="48" fill="#fff">${esc(L)}</text>`;det=cuWreath(ink);}
+    mask=`<text x="50" y="66" text-anchor="middle" font-family="${CU_F.d}" font-style="italic" font-weight="700" font-size="48" fill="#fff">${esc(L)}</text>`;
+    /* the wreath round the initial: centred on the 100 box (its own middle is x 60), its line as fine as the
+       engraving's. Called with no place or size it drew translate(60 undefined) across the letter, and the console's
+       error failed the smoke test whenever a nation's animal had no picture (4 Dec 2026) */
+    det=`<g transform="translate(-10 0)">${cuWreath(ink,50,1.9,.8)}</g>`;}
   else{mask=czCharge(k,'#fff','#fff',1);det=czCharge(k,'none',ink,1);}
   const s=sz/100,T=`<g transform="translate(${cuR2(cx)} ${cuR2(cy)}) scale(${cuR2(m*s)} ${cuR2(s)}) translate(-50 -50)">`;
   if(flat)return T+mask.replace(/#fff/g,ink)+(k==='beast'?det:'')+'</g>';
@@ -59955,7 +59959,7 @@ function cuCoinField(k,seed,ink,mini){
   if(k==='rings'){let b='';for(let r=12;r<=37;r+=2.6)b+=`<circle cx="60" cy="60" r="${cuR2(r)}"/>`;return `<g fill="none" stroke="${ink}" stroke-width=".3" opacity=".3">${b}</g>`;}
   return `<g opacity=".28">${CU_KIT.guilloche(seed,60,60,30,ink,2,.35,1)}</g>`;
 }
-const cuWreath=(ink,cy,s)=>`<g fill="none" stroke="${ink}" stroke-width="1.4" opacity=".8" transform="translate(60 ${cy}) scale(${s}) translate(-60 -47)"><path d="M44 62c-6-12-2-24 8-30M76 62c6-12 2-24-8-30"/>${[0,1,2,3].map(i=>`<ellipse cx="${46-i*0.6}" cy="${56-i*7}" rx="2.4" ry="4.4" transform="rotate(${-30+i*12} ${46-i*0.6} ${56-i*7})"/><ellipse cx="${74+i*0.6}" cy="${56-i*7}" rx="2.4" ry="4.4" transform="rotate(${30-i*12} ${74+i*0.6} ${56-i*7})"/>`).join('')}</g>`;
+const cuWreath=(ink,cy,s,w)=>`<g fill="none" stroke="${ink}" stroke-width="${w||1.4}" opacity=".8" transform="translate(60 ${cy}) scale(${s}) translate(-60 -47)"><path d="M44 62c-6-12-2-24 8-30M76 62c6-12 2-24-8-30"/>${[0,1,2,3].map(i=>`<ellipse cx="${46-i*0.6}" cy="${56-i*7}" rx="2.4" ry="4.4" transform="rotate(${-30+i*12} ${46-i*0.6} ${56-i*7})"/><ellipse cx="${74+i*0.6}" cy="${56-i*7}" rx="2.4" ry="4.4" transform="rotate(${30-i*12} ${74+i*0.6} ${56-i*7})"/>`).join('')}</g>`;
 function cuCoinWords(n,c){const K=c.coin,sub=K.dk==='s'&&c.sn>1,den=K.den||1;return {den,unit:sub?(den===1?c.su:plural(c.su)):(den===1?c.nm.split(' ').pop():c.pl.split(' ').pop()),yr:K.yr&&c.year?String(c.year):''};}
 /* the coin's face (obverse): the device, the inscription round the top, the value, the legend round the foot */
 function cuCoinSVG0(n,c,o){
