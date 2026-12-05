@@ -91,6 +91,14 @@ await A.screenshot({path:path.join(OUT,'ach-prismatic.png')});
 /* the ranks list shows every border, and the borders not yet reached are dimmed */
 await nav(A,'achievements');await A.locator('.ach-ladder summary').click();
 check('the ranks list shows a border beside every rank',await A.locator('.ach-ladder li .id-bdsw').count()===info.ranks);
+/* the list opens around the rank held (5 Dec 2026): two ranks below it and five above (none above the top), the rest
+   behind Show all; every row says all its rank pays, iron and goods included */
+const win=await A.evaluate(()=>{const L=[...document.querySelectorAll('.ach-ladder ol>li')];return {shown:L.filter(li=>li.offsetParent).length,cur:(document.querySelector('.ach-ladder li.hr-cur')||{}).textContent||'',
+  all:(document.querySelector('.ach-ladder [data-act="hr-ladder-all"]')||{}).textContent||'',one:(L[1]||{}).textContent||''};});
+check('the ranks list opens at the rank held, the rest behind Show all',win.shown===3&&/Your rank/.test(win.cur)&&win.all===`Show all ${info.ranks} ranks`,JSON.stringify(win));
+check('each rank lists all it pays',/10 land credits/.test(win.one)&&/15 iron/.test(win.one)&&/15 goods/.test(win.one)&&/card border/.test(win.one),win.one);
+await A.click('.ach-ladder [data-act="hr-ladder-all"]');
+check('Show all shows every rank',await A.evaluate(()=>[...document.querySelectorAll('.ach-ladder ol>li')].filter(li=>li.offsetParent).length)===info.ranks);
 await shot('.ach-ladder','rank-ladder.png');
 /* a border in the list opens larger: on a card with the nation's flag, with its rank and where the nation stands;
    the arrows step through the borders, and closing returns to the list */

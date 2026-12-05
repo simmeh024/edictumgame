@@ -57,8 +57,8 @@ test('the credits count wherever land is reckoned, and the page says what they p
   assert.match(line('function landEarned('), /\+achRankCredits\(n\)\+achTierCredits\(n\)\+/, 'land credits now');
   assert.match(line('function earnedAt('), /\+achRankCredits\(n\)\+achTierCredits\(n\)\+xuCredits\(n\)\+buCredits\(n\)-/, 'land credits at a population (the admin land check), the outfitters’ too');
   assert.ok(src.includes("if(lc)txt+=got.length===1?` It pays ${lc} land credits.`"), 'the toast for a new achievement');
-  assert.ok(src.includes("${ACH_TIER_LC[a.t]?` · +${ACH_TIER_LC[a.t]} land`:''}"), 'the achievement card');
-  assert.ok(src.includes('every Platinum, Prismatic or Obsidian achievement ${ACH_TIER_LC.p}, ${ACH_TIER_LC.x} or ${ACH_TIER_LC.o} more.'), 'the Achievements page');
+  assert.ok(src.includes("const T=ACH_TIER[a.t],lc=ACH_TIER_LC[a.t]||0,o=[['pr',`${fmt0(T.p)} prestige`]];if(lc)o.push(['land',hrLand(lc)]);"), 'the achievement card (its reward chips, test/honours-clarity)');
+  assert.ok(src.includes("${ACH_TIER_LC[t]?'+'+ACH_TIER_LC[t]:"), 'the Achievements page (the box saying how honours pay)');
   const nx = shim.slice(shim.indexOf('var NX_KEYS = {}'), shim.indexOf('.forEach(function (k) { NX_KEYS[k] = 1; })'));
   assert.ok(nx.includes("'atl'"), 'n.atl is in the private half');
 });
