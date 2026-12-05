@@ -57,7 +57,7 @@ When an edition opens for entries, every region's chat gets one short line: the 
 
 ## Entries
 
-A Registered Nation enters with `ctEnter`, during entries only. The server takes a copy of the parts of the nation's own save that draw the design (`CT_KEYS`). No picture is stored, and nothing about the account or the nation's state goes in. The page sends any pending save first (`flushNow`), so the copy is the design as it stands. Entering again replaces the copy. `ctWithdraw` takes the entry out. Once voting opens the entry is sealed.
+Any nation enters with `ctEnter`, during entries only: a guest nation too (owner, 5 Dec). Voting stays with Registered Nations, so throwaway guest accounts cannot stuff the ballots. The server takes a copy of the parts of the nation's own save that draw the design (`CT_KEYS`). No picture is stored, and nothing about the account or the nation's state goes in. The page sends any pending save first (`flushNow`), so the copy is the design as it stands. Entering again replaces the copy. `ctWithdraw` takes the entry out. Once voting opens the entry is sealed.
 
 - **Sedes:** any office. The nation may enter its own office (`n.ofc`, which the crimson edict builds from five rooms fit for its government) or a room for Certamen (`n.cto {r, d?}`).
   - The room for Certamen is any of the thirteen rooms (`CT_ROOMS`), decorated in Redecorate for the competition alone (`ofeOpenCt`, saved to `n.cto`, never to the office). Every nation has the same rooms to work with, and a nation without an office yet can enter too.
