@@ -96,6 +96,18 @@ function raceKeys(n, before) {
   return [...out].slice(0, 200);
 }
 
+/* the map the game is on: its MAP_VER, which tools/build-civic.mjs copies into civic-data.json from the page it builds */
+export const MAP_NOW = Number.isInteger(DATA.mapVer) && DATA.mapVer > 0 ? DATA.mapVer : 0;
+/* a save from a page of an older map than the server's (5 Dec 2026). That page leaves the records the new build saved out
+   of its map (the game's mapAhead), so their land looks free there: on 4 Dec a tab of Tela tyhate still on map 5 claimed
+   169 hexes of The Wandering Isles that way, the second after The Wandering Isles was first saved on map 6. newer_map stops
+   the page and reloads it for the new build (src/shim.js, newerMap), as every build since 19 Nov 2026 does, and the new
+   build sets aside what it left unsaved (the game's localOld). Every page since 19 Nov 2026 names its map (mv, src/shim.js
+   encode; the map-5 build sends 5); a save that names none (a tool, a test) is not judged here. */
+export function mapBehind(p, now = MAP_NOW) {
+  const mv = Number.isInteger(p && p.mv) && p.mv >= 1 && p.mv <= 999 ? p.mv : 0;
+  return now > 0 && mv > 0 && mv < now;
+}
 /* a save's record as the game sends it (authorizeSave and save), checked before any transaction. who: the account, or
    (serverSave) the promise of it, looked up meanwhile; only a new record waits for it here */
 async function saveInput(db, who, d) {
@@ -106,6 +118,7 @@ async function saveInput(db, who, d) {
   try { n = JSON.parse(p.j); } catch { throw new HttpsError('invalid-argument', 'Invalid nation JSON.'); }
   if (!n || Array.isArray(n) || typeof n !== 'object' || n.reg !== p.reg || n.name !== p.name || own(n, 'asm'))
     throw new HttpsError('invalid-argument', 'Political records must be changed through the protected Assembly service.');
+  if (mapBehind(p)) refuse('newer_map', 'Edictum was updated: this page saves nothing more and loads the new version.');
   /* the rules take a save's time no more than a day ahead of the server's (a record dated later would never fall dormant) */
   /* a new record: not from a sign-in a banned account used (functions/eligibility.js, identityHashes) */
   if (d.rev === 0) await refuseBannedIdentity(db, await who);

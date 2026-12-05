@@ -89,7 +89,7 @@ check('once the typing is done, the tab reloads', !!(await until(() => reloaded(
 
 /* 3. the reload brings the same build here (there is no newer one to load): it stops again at the first read and reloads
    at once, then, coming back on the old build a second time, stays read-only and says so */
-const stuck = await until(() => A.evaluate(() => { const e = document.getElementById('ed-map-stale'); return !!e && /keeps loading the old one/.test(e.textContent); }), 40000);
+const stuck = await until(() => A.evaluate(() => { const e = document.getElementById('ed-map-stale'); return !!e && /keeps loading the old version/.test(e.textContent); }), 40000);
 check('a page that keeps coming back on the old build stops reloading and says so', !!stuck);
 await A.screenshot({ path: OUT + '/map-ahead-stuck.png' });
 check('and the last reload\'s "the new version has loaded" is not left beside it', !/has loaded the new version/.test(await A.evaluate(() => [...document.querySelectorAll('.ed-toast')].map(t => t.textContent).join(' ')).catch(() => 'x')));

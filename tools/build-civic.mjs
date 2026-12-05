@@ -49,4 +49,8 @@ for(const region of world.regions){
 for(const region of world.regions)for(const npc of region.npcs)npc.s=Object.fromEntries(statKeys.map((key,i)=>[key,npc.s[i]]));
 const dhaluun=vm.runInNewContext('('+src.match(/const DH_HAALESH=(\{[^\n]+\});/)[1]+')');
 const exile=vm.runInNewContext('('+src.match(/const DH_EXILE_SPEC=(\{[^\n]+\});/)[1]+')');
-save('functions/civic-data.json',JSON.stringify({...world,conflicts,dhaluun,exile}));
+/* the map version the page numbers hexes on (MAP_VER): the save permit refuses a save from a page of an older map
+   (functions/civic.js, mapBehind) */
+const mapVer=Number((src.match(/[,\s]MAP_VER=(\d+)[,;]/)||[])[1]);
+if(!(Number.isInteger(mapVer)&&mapVer>0))throw new Error('build-civic: MAP_VER is missing from game/edictum.html');
+save('functions/civic-data.json',JSON.stringify({...world,conflicts,dhaluun,exile,mapVer}));

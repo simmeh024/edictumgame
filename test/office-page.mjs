@@ -112,6 +112,18 @@ async function run(theme, viewport, tag) {
   await page.screenshot({ path: path.join(OUT, `office-deco-tea-${tag}.png`) });
   await page.click('.ofe-try [data-ofe="takeoff"]');
   check(`${tag}: and taken off again`, !!await until(() => page.evaluate(() => !document.querySelector('.ofe-try') && !document.querySelector('#ofe-pic image[href*="p_d_lacquer"]'))));
+  /* the twenty-five pieces that come with edicts, under More: one not yet given is tried on, and taken off */
+  await page.click('.ofe-tabs [data-v="more"]');
+  check(`${tag}: More lists the pieces that come with edicts`, !!await until(() => page.evaluate(() => /From edicts\s*\d+ of 25/.test((document.querySelector('.ofe-body') || {}).textContent || '') && !!document.querySelector('.ofe-body [data-v="m_parrot"]') && !!document.querySelector('.ofe-body [data-ofe="pick-desk"][data-v="d_nevers"]'))));
+  const heldParrot = await page.evaluate(() => (window.__game.S.nation.ofu || []).includes('m_parrot'));
+  await page.click('.ofe-body [data-ofe="add"][data-v="m_parrot"]');
+  check(`${tag}: the parrot from an edict, ${heldParrot ? 'placed' : 'tried on'}`, !!await until(() => page.evaluate(h => !!document.querySelector('#ofe-pic image[href*="p_m_parrot"]') && (h || /Trying on 1 piece from edicts/.test((document.querySelector('.ofe-try') || {}).textContent || '')), heldParrot)));
+  await sleep(600);
+  await page.screenshot({ path: path.join(OUT, `office-deco-edicts-${tag}.png`) });
+  if (!heldParrot) {
+    await page.click('.ofe-try [data-ofe="takeoff"]');
+    check(`${tag}: and taken off again`, !!await until(() => page.evaluate(() => !document.querySelector('.ofe-try') && !document.querySelector('#ofe-pic image[href*="p_m_parrot"]'))));
+  }
   await page.click('.ofe-tabs [data-v="carpet"]');
   await page.click('.ofe-body [data-ofe="pick-carpet"][data-v="c_persian"]');
   check(`${tag}: a carpet from the catalogue`, !!await until(() => page.$('#ofe-pic image[href*="p_c_persian"]')));

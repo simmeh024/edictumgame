@@ -167,8 +167,10 @@ A live chat for each region: the nations of a region talk to each other in short
 The owner asked for categories in place of one long row of tabs, each with a list (▾):
 
 - **Region**: the player's region. Mentors, ambassadors, moderators and admins get a ▾ that lists their own region first,
-  then every region whose chat spoke in the last three days, busiest first. Each row shows how many lines it had in the
-  last day, when it last spoke, a dot for lines they have not read and a (!) for questions waiting there.
+  then every other region that has active nations (the founding page's counts, `RSTAT`, read when the list opens) or
+  whose chat spoke in the last three days. The busiest chats come first, then the quiet regions by their nations. Each
+  row shows how many lines it had in the last day, when it last spoke, its nations, a dot for lines they have not read
+  and a (!) for questions waiting there.
 - **World**: the World chat, Français (for French players, or when turned on), and the Council (for its seats).
 - **Staff**: the ambassadors' chat and the mentors' chat.
 - **Alliance**: one channel for each alliance.

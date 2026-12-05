@@ -11,7 +11,7 @@ import {
   MT_OPS, MT_PLAYER_OPS, MT_MENTOR_OPS, MT_AMB_OPS, MT_ADMIN_OPS, isMtOp, MT_OPEN_MAX, MT_TOPICS, MT_TEAM_TOPICS, MT_OPEN_STATES,
   MT_CLAIM_WAIT, MT_AUTO_TEAM, MT_IDLE_CLOSE, MT_MSGS, MT_IN_A_ROW, MT_APP_AGE, MT_APP_AGAIN, MT_REMIND, MT_LAPSE, MT_NOTICE, MT_ONLINE,
   MT_HELP_RE, mtHelpish, mtRole, mtGate, mtAmbGate, mtLastWord, mtWaitSince, mtCounts, mtOpenCount, mtDue, mtSweepAct, mtInARow, mtAddMsg,
-  mtAnswered, mtLastMentor, mtOnline, mtTicketText, mtApplyGate, mtIdleAct, mtMonthKey, mtLastMonth, mtMonthName, mtPickWinner,
+  mtAnswered, mtLastMentor, mtOnline, mtTicketText, mtTicketOk, MT_TICKET_DAYS, mtApplyGate, mtIdleAct, mtMonthKey, mtLastMonth, mtMonthName, mtPickWinner,
   mtWrite, mtStat, mtBell, mtLetter, mentors, mentorAdmin
 } from '../functions/mentors.js';
 
@@ -138,6 +138,7 @@ test('the limit: five requests open at once, chat and board questions aside', ()
   assert.equal(mtOpenCount(list), 5);
   assert.equal(mtCounts(req({ st: 'team' })), false, 'with the team, it no longer counts');
   assert.equal(mtCounts(req({ src: 'chat' })), false, 'a chat question a mentor took is not one the player asked here');
+  assert.equal(mtCounts(req({ src: 'ticket' })), false, 'nor a support ticket about playing put on the desk');
   assert.equal(mtOpenCount(null), 0);
 });
 
@@ -286,4 +287,15 @@ test('the rules and the indexes know the new collections and the mentors’ chat
   assert.ok(accounts.includes("'ambassadors/', 'wikiAdmins/',"));
   for (const c of ['mentors/', 'mentorDuty/', 'mentorApps/', 'mentorStats/']) assert.ok(accounts.includes(`'${c}'`), c);
   assert.match(accounts, /mentorMail\/' \+ uid \+ '\/items/);assert.match(accounts, /await mtForget\(db, uid\);/);
+});
+
+test('a support ticket about playing goes on the desk: open, the player’s own, recent, not the server’s, not linked yet', () => {
+  const now = 1_800_000_000_000, t = { by: 'u1', topic: 'play', x: 'How do I trade?', t: now - 1000, st: 'open' };
+  assert.ok(mtTicketOk(t, now));
+  assert.ok(mtTicketOk({ ...t, t: { toMillis: () => now - 5000 } }, now), 'a Firestore time');
+  assert.ok(!mtTicketOk({ ...t, topic: 'bug' }, now)); assert.ok(!mtTicketOk({ ...t, st: 'closed' }, now));
+  assert.ok(!mtTicketOk({ ...t, hr: 'r1' }, now), 'linked already'); assert.ok(!mtTicketOk({ ...t, src: 'mentor' }, now), 'one the server opened');
+  assert.ok(!mtTicketOk({ ...t, src: 'mail' }, now)); assert.ok(!mtTicketOk({ ...t, x: '  ' }, now)); assert.ok(!mtTicketOk({ ...t, by: 'npc-x' }, now));
+  assert.ok(!mtTicketOk({ ...t, t: now - (MT_TICKET_DAYS + 1) * 86400000 }, now), 'not an old one');
+  assert.ok(!mtTicketOk(null, now));
 });
