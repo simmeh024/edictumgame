@@ -5,7 +5,7 @@
 // taking the last day's lines), not on staff's lines; the silenced player is told an ambassador did it, and keeps their
 // lines; stood down, the pill goes.
 //   npm run test:ambassador
-import { player, open, ready, found, until, check, finish, setClaims, text, restListAdmin, clearEmulators, sleep, OUT } from './lib.mjs';
+import { player, open, ready, found, until, check, finish, setClaims, text, restListAdmin, clearEmulators, sleep, chatTab, chatMenu, OUT } from './lib.mjs';
 await clearEmulators();
 const A = await player('admin'), M = await player('envoy'), B = await player('writer');
 const uidA = await open(A); await found(A, 'Adminland');
@@ -113,10 +113,10 @@ check('the player’s lines stay', !!(await lineOf(M, 'Hello from Chatterly!')))
 /* ── 4b. the ambassadors' chat: a tab of its own, for ambassadors and staff alone ── */
 const tabsOf = p => p.evaluate(() => G.CHAT().tabs);
 const AMB_LINE = 'A player in this region asked about borders.';
-check('the ambassador has an Ambassadors tab', await until(async () => (await tabsOf(M)).includes('amb') && (await text(M, '#rgc-tab-amb')).startsWith('Ambassadors'), 15000), JSON.stringify(await tabsOf(M)));
+check('the ambassador has the Ambassadors’ chat, in the Staff list with the mentors’', await until(async () => (await tabsOf(M)).includes('amb') && (await text(M, '#rgc-cat-staff')).startsWith('Staff') && (await chatMenu(M, 'staff')).map(i => i[0]).join() === 'rgc-tab-amb,rgc-tab-mentors', 15000), JSON.stringify(await tabsOf(M)));
 check('the admin has it too', await until(async () => (await tabsOf(A)).includes('amb'), 15000), JSON.stringify(await tabsOf(A)));
 check('a player has none', !(await tabsOf(B)).includes('amb'), JSON.stringify(await tabsOf(B)));
-await M.click('#rgc-tab-amb');
+await chatTab(M, 'amb');
 check('its header and intro say who reads it', await until(async () => (await text(M, '.rgc-ht .eyebrow')) === 'Ambassadors’ chat' && /Only Edictum Ambassadors, moderators and the team read this chat/.test(await text(M, '#rgc-list .rgc-intro'))), await text(M, '#rgc-dock'));
 await M.fill('#rgc-x', AMB_LINE); await M.press('#rgc-x', 'Enter');
 check('the ambassador’s line shows in the ambassadors’ chat', await until(async () => !!(await lineOf(M, AMB_LINE)), 15000));

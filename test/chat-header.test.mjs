@@ -53,7 +53,7 @@ test('another region is named quietly after the name, in the reader’s language
 
 test('the heading leaves out the reader’s own region and keeps the name from shrinking', () => {
   const line = fn('rgcLine');
-  assert.match(line, /from=rg&&rg!==REG\.id\?rgwFrom\(rg\):''/, 'no region for the reader’s own');
+  assert.match(line, /from=rg&&rg!==\(m\.vis\?RGC\.reg:REG\.id\)\?rgwFrom\(rg\):''/, 'no region for the reader’s own (nor, in another region’s chat, for that region’s own nations)');
   assert.match(line, /<span class="rgc-lw">\$\{who\}\$\{m\.tm\?'':chatDelegateBadge\(m\.a\)\}\$\{from\}\$\{mk\?`<span class="rgc-mk">\$\{mk\}<\/span>`:''\}/, 'name, region, then the marks');
   assert.match(line, /rps=m\.tm\?\[\]:rolePills\(m\.a,m\.st\),rp=rps\.map\(rgcRoleIc\)\.join\(''\)/, 'every role’s badge, highest first');
   assert.match(line, /rgcNcHTML\(m,x,nm,[^)]*\),rps\.join\(''\)\+chatDelegateMark\(m\.a\)\+marks\)/, 'and the nation card spells out every role');
