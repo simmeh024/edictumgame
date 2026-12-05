@@ -7025,6 +7025,8 @@ button.prv-rb{cursor:pointer}button.prv-rb:hover{border-color:var(--ink-3)}
 .rgc-hqw{display:flex;align-items:flex-start;gap:7px;flex:1;min-width:0}
 .rgc-hqw .rgc-hq{margin-top:3px}
 .rgc-hqw.taken .rgc-hq{background:#2f86c9}
+.rgc-hqw.done .rgc-hq{background:var(--ok,#2e7d4f)}
+.rgc-hqs.done{color:color-mix(in srgb,var(--ok,#2e7d4f) 75%,var(--ink))}
 .rgc-hqb{min-width:0;flex:1}
 .rgc-hqs{display:flex;align-items:center;gap:5px;margin:4px 0 0;font-size:12px;color:color-mix(in srgb,#2f86c9 70%,var(--ink))}
 .rgc-hqs svg{width:12px;height:12px;flex:none}
@@ -7034,6 +7036,9 @@ button.prv-rb{cursor:pointer}button.prv-rb:hover{border-color:var(--ink-3)}
 .rgc-mtr svg{width:13px;height:13px;flex:none}
 .rgc-mtr-n{min-width:18px;padding:2px 5px;border-radius:999px;background:var(--rule);color:var(--ink-2);font:700 11px/1 var(--f-mono);text-align:center}
 .rgc-mtr-n.on{background:#c2410c;color:#fff}
+.rgc-hside .rgc-mtr{margin:0 2px 0 0;padding:2px 8px 2px 6px;gap:4px;font-size:10.5px}
+.rgc-hside .rgc-mtr svg{width:11px;height:11px}
+.rgc-hside .rgc-mtr-n{min-width:15px;padding:1px 4px;font-size:9.5px}
 .rgc-mtr:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .rgc-mq{padding:10px 12px;border-bottom:1px solid var(--rule);background:var(--sheet-2);max-height:45%;overflow:auto}
 .rgc-mq-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;margin:0 0 8px}
@@ -7046,9 +7051,34 @@ button.prv-rb{cursor:pointer}button.prv-rb:hover{border-color:var(--ink-3)}
 .rgc-mq-al .chip-btn{padding:3px 9px;border:1px solid var(--rule);border-radius:999px;background:var(--sheet);font-size:12px;cursor:pointer;color:var(--ink-2)}
 .rgc-mq-al .chip-btn[aria-pressed="true"]{border-color:#2f86c9;color:var(--ink);background:color-mix(in srgb,#cde6f8 50%,var(--sheet))}
 /* a mentor's tab row: every channel at once, a (!) where a question waits, the Alt number on each of the first nine */
-.rgc-tabw.rgc-many .rgc-tabs{flex-wrap:wrap;overflow:visible;row-gap:0}
-.rgc-tabw.rgc-many .rgc-tarr{display:none}
-.rgc-tabw.rgc-many .rgc-tab[data-kn]::before{content:attr(data-kn);margin-right:5px;font:600 10px/1 var(--f-mono);color:var(--ink-3)}
+/* the chat's categories (5 Dec 2026): Region, World, Staff, Alliance, Happenings; a ▾ lists a category's channels */
+.rgc-tabw{position:relative}
+.rgc-catw{display:inline-flex;align-items:stretch;flex:none}
+.rgc-catw>.rgc-tab{padding-right:3px}
+.rgc-catc{display:inline-grid;place-items:center;width:20px;padding:0;margin-bottom:-1px;border:0;border-bottom:2px solid transparent;border-radius:4px 4px 0 0;background:none;color:var(--ink-3);cursor:pointer}
+.rgc-catw.on .rgc-catc{border-bottom-color:var(--accent);color:var(--ink-2)}
+.rgc-catc:hover,.rgc-catc[aria-expanded="true"]{color:var(--ink);background:var(--sheet-2)}
+.rgc-catc svg{transition:transform .15s}
+.rgc-catc[aria-expanded="true"] svg{transform:rotate(180deg)}
+.rgc-catc:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.rgc-cs{max-width:118px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-left:-2px;color:var(--ink-3);font-size:12px;font-weight:500}
+.rgc-cs::before{content:"· "}
+.rgc-cmenu{position:absolute;top:calc(100% - 1px);z-index:7;width:max-content;min-width:220px;max-width:calc(100% - 16px);max-height:min(60vh,440px);overflow:auto;overscroll-behavior:contain;padding:6px;border:1px solid var(--rule-2,var(--rule));border-radius:8px;background:var(--sheet);box-shadow:0 12px 32px rgba(0,0,0,.2)}
+.rgc-cm-h{margin:4px 8px 6px;font:600 10.5px/1.4 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.rgc-ci{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:7px 10px;border:0;border-radius:6px;background:none;color:var(--ink-2);font-size:13.5px;font-weight:500;text-align:left;cursor:pointer}
+.rgc-ci:hover,.rgc-ci:focus-visible{background:var(--sheet-2);color:var(--ink);outline:none}
+.rgc-ci:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+.rgc-ci[aria-checked="true"]{color:var(--ink);font-weight:650;background:color-mix(in srgb,var(--accent) 11%,transparent)}
+.rgc-ci-l{flex:1;min-width:0;display:grid;gap:1px}
+.rgc-ci-l b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rgc-ci-l .hint{font-size:11.5px;font-weight:400;color:var(--ink-3)}
+.rgc-ci .rgc-tn,.rgc-ci .rgc-tq{margin-left:auto}
+.rgc-ci .rgc-tn+.rgc-tq{margin-left:0}
+.rgc-kn{margin-left:auto;padding:2px 4px;border:1px solid var(--rule);border-radius:4px;font:500 10px/1 var(--f-mono);color:var(--ink-3)}
+.rgc-tn+.rgc-kn,.rgc-tq+.rgc-kn{margin-left:4px}
+.rgc-cdot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.rgc-cm-f{margin:6px 8px 4px;font-size:12px;line-height:1.45;color:var(--ink-3)}
+.rgc-away{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
 .rgc-tab .rgc-tq{width:15px;height:15px;font-size:10px;margin-left:4px}
 .rgc-mtk svg{width:13px;height:13px}
 /* the board: a (!) on help topics, Answered by a mentor, Solved */
@@ -95966,7 +95996,7 @@ mapBox=(f=>function(kind){const h=f.apply(this,arguments),n=S.nation;if(kind!=='
 
 /* the browser tests' window into the game: test/lib.mjs sets EDICTUM_PROBE before the page loads (a
    player's own browser can reach all of this anyway) */
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE({RPATCH,SC:()=>scProbe(),EMX:()=>emProbe(),REPX:()=>repProbe(),CUX:()=>cuShowProbe(),BT:()=>({economy,collectDeals,trOpenTaker,TR_OPEN,cbEmbedOf,cbOfferTerms}),WR3:()=>({CQ_ISSUES,cqFall,cqFalls,cqPairs,cqFallOf,cqAct,wrSackFix,MON_FIRST,monSites,monCard,monInfo,monIsFirst,monNorm,monRisen,cqDue,cqTake,cityFounded,cqBuildings,openMapAt,WAR3_ISSUES,wr3WarsSection,wr3BattleCard,wr3MapData,wr3Econ,wr3Close,wr3VetDue,wr3WindToggle,wr3MunOn,wr3Reserve,wr3Factors,wr3On,wr3DieSpin,warOfficeView,woTargets,thrHTML,warsSection,warFigs,warRow,warRank,allyWars,wwState,wwCard,wwLevers,wwCeil,wwFight,wwFightBtn,WW_OR_TOP,WW_OR_MS}),WR2:()=>({wrFallenCard,WR,WAR_GOALS,WAR2_ISSUES,wrSiege,wrSiegesOn,wrFallsAt,myFall,wrSiegeWhy,wrCapExposed,wrUnrest,wrWarsOf,wrPopFx,wrTribute,wrForts,wrFortify,wrSurrender,wrSiegeStart,wrRise,wrCarry,wrEdictDue,wrSafe,wrNotice,territory,frontier,economy,warControls,targetPanel,armyBlock,warNotice,warWith,pairWar,nationView,rgnOverview,hxCard}),HELPX:()=>({HLP,HELP_CH,HELP_SUM,HELP_FOR,WIKI,WIKI_PAGE,wikiHref,wikiSearch,GLOSS,helpFind,helpIndex,helpSecList,helpForYou,helpChapters,rgcCmd,rgcCardOf,rgcCardHTML,admhHs,admhHsCount}),MTP:()=>({MTP,MTP_PAD,TBMP_SCALE,redrawMaps,mapScale,viewOf}),CSITE:()=>({citySites,siteSpots,siteCity,siteGains,siteLand,siteValue,citySpotProblem,cityProblem,territory,cityState,mpCityPopulations}),SCR:()=>({scrOf,scrClean,scrDef,scrFamOf,scrEdParse,scrGlyphs,scrLay,scrChars,scrSVG,scrLine,scrCard,scrCharterSVG,scrFmt,scrFor,dmRich,dmPlain,scrDmWith,SCR_FAM,SCR_ABC,SCS}),BDX:()=>bdProbe(),LDX:()=>ldProbe(),FLY:()=>({flagSVG,fgSplit,fgFused,FS,fsColours,fsPaint,fsCheck,fgCantonWH,czArmsSVG,CZ_SHIELDS,czShOk,czShHow,czCleanArms}),RD:()=>rdProbe(),JV:()=>jvProbe(),M100P:()=>({M100,M100_N,M100_MC,M100_MCN,m100Bits,m100Got,m100In,m100Due,m100Count,m100Show,m100Open,ctgMcOk,nationColor,czShOk,czShieldPath,unlocksOf,czPatSVG,xsMax}),M200P:()=>({M200,M200_N,M200_MC,M200_MCN,M200_U,m200Bits,m200Got,m200In,m200Due,m200Count,m200Show,m200Open,ctgMcOk,nationColor,czShOk,czShieldPath,unlocksOf,czPatSVG,czStampArt,czFrameArt,czCharge,czFramed,flagSVG,xsMax,ACH_BY_ID,achEarnedIds}),M300P:()=>({M300,M300_N,M300_MC,M300_MCN,M300_U,m300Bits,m300Got,m300In,m300Due,m300Count,m300Show,m300Open,ctgMcOk,nationColor,czShOk,czShHow,czShieldPath,unlocksOf,czPatSVG,xsMax,ACH_BY_ID,achEarnedIds}),MRN:()=>({MR,mrMap,mrHeld,mrSync,mrAt,mrOf,mrName,mrIn,mrRename,mrReset,mrNameProblem,mrTaken,mrPanel,mrLabels,mrSnowOf,MR_MIN,MRN_MAX,placePhrase,territory,MAP,HEX_W,updateMapPanel,logLine,dspEdition,dspNoOf,SITES,siteDefault,siteName,RV:()=>RV}),WTN:()=>({WN,wbMap,wnKind,wnWaters,wnSync,wnAt,wnRename,wnReset,wnNameProblem,wnTaken,wnPanel,wnLabels,lakeMap,isLake,cellAt,WN_REACH,WTN_MAX,REG,RV,rvData,hexDist,territory,MAP,HEX_W,updateMapPanel,logLine}),RVN:()=>({RV,rvCols,rvData,rvSync,rvKey,rvHeld,rvStretch,rvMost,rvEdgeHolder,rvAt,rvNameAt,rvLabelAt,rvParts,rvRename,rvReset,rvNameProblem,rvTidy,rvLabel,rvnPanel,logLine,RVN_MAX,RVN_LEN,updateMapPanel,hexDist,HEX_W,REG}),CP2:()=>({BLD_ICO,bldIco,bldLead,cxDefTotal,cxOrder,qjBuilding,BUILDINGS}),PRVC:()=>({cxPrvOf,cxPrvSeatTrial,cxOvwCols,prvSeat,prvMine,prvOfCell,prvSetAut,prvAppoint,PRV}),NPX:()=>({fbTrend,fbYesterday,heroLead,heroOpen,opOf,OPEN_TO,hnOf,hnFill,hnLine,nbSection,ppWho,ppWhoHTML,ppHash,ppCarried,economy,territory,bordersOf,fillDeal,findNation,clsHide,MAP,hexDist,STAT_KEYS,popNow,myId}),PT:()=>ptProbe(),LTH:()=>lthProbe(),DAM:()=>damProbe(),CHAT:()=>({RGC,RGW,RGF,RGA,tab:rgcTab(),count:rgcCount(),region:rgcUnread(),world:rgwUnread(),named:rgwNamedUnread(),fr:rgwUnread(RGF),frNamed:rgwNamedUnread(RGF),frOn:rgfOn(),amb:rgwUnread(RGA),ambOn:rgaOn(),tabs:rgcTabs().map(x=>x[0]),hidden:document.hidden}),UXP2:()=>({edictDesk,edictStep,edictOpen,fill,ISSUE_BY_ID,ACH,keysOpen,dmOthers,dmPickList,stGroups,stTabLast,navRecent,vhData,VH_KEY,VH_AFTER,QJ_DO,qjItems:q=>navQjItems(q),NAV_REC_KEY,ST_KEY}),HID:()=>({HIDN,hidMask,iAmHidden,frontier,mapPanel,warControls}),WG:()=>({wgTakers,wgForField,wgForPick,warGiveHex,warGive,occupiedFrom,attack,offerPeace,declareWar,collectConquests,dedupeConq}),WAKE:()=>({dormFresh,dormQuiet,dormWelcome,moveTo,RSTAT,REGIONS,REG,regDisabled}),HMB:()=>({RCTRL,hmBake,wrlBake,hmAutoFlag,fxDraw,capHolder,FX_DEF,DEF_FLAG,hmRle,hmLiveNorm,hmMapNorm,hmSel,hmRegions,hmBlocked,hmEngaged:()=>hmEngaged,HM,REG,MAP}),LAND:()=>({landWait,capLift,capWrong,capNote,raceKnown,RACE,worldHeardAt:()=>worldHeardAt,landQ:()=>S.landQ,landQueued,fdSites:(n,T)=>fdSites(n,T)}),BG:{gain:bldGain,html:bldGainHtml},IB:()=>({spyGiftRule,spyGiftUnseen,SPY_GIFT_GAP,agRoster,agPick,agStatus,heatOf,cvRoll,cvKey,cvBlock,cvOdds,buLv,buGap,buAll,BU,BU_KEYS,BU2,BU2_KEYS,buLine,bu2Lv,bb,bu2Cost,bu2Hours,bu2Why,buCredits,buHoldK,agRestMs,cvSwayOdds,ibTurnChance,mhChance,landEarned,ibFile,ibWanted,ibChatter,HEAT_MAX,DD_TASKS,DD_LEG,findNation,allNations,cvProtected}),VL:()=>({VL_SECS,VL_DEF,CLS,CLS_OPS,CLS_READ,vlOrder,clsOf,clsRaw,clsMax,clsSeen,clsHide,clsRead,vlSave,findNation}),IFC:()=>({plan:ifcPlan,works:ifcWorks,line:ifcLine,tab:ifcTab}),DS:()=>dsProbe(),FS:()=>({mapAt:(c,z)=>centerMain(c,NEAR_Z*(z||1.6)),isCoastal,hexDist,CX_LV,spots:fsSpots,at:fsAt,near:fsNear,harbour:fsHarbour,whales:fsWhales,says:fsSays,siteSea,cityState,territory,bldGain,bldGainHtml,inspectFacts,economy,FS_FISH_R,FS_WHALE_R,FS_FISH_FOOD,FS_WHALE_TOUR,FS_HB_GOODS,help:()=>HELP_EXT.find(h=>h.k==='deepsea')}),XP:()=>({BUILDINGS,XU,XU_KEYS,XU_TOTAL,LOST_KINDS,LOST_ORDER,XU2,XU2_KEYS,LOST2_KINDS,LOST2_ORDER,xuLine,xu2Lv,xb,xu2Cost,xu2Hours,xu2Why,xu2Start,xuCredits,xuMapsLv,xuFlK,xuFindK,xuParty,xuTimeK,xuReach,xuCostK,xuCurio,flSoon,landEarned,xuLv,xuWhy,xuHave,xuStart,xuCost,xuGear,xpSeen,expFree,xpTeamOpen,nationBuilt,expBackTeam,SITES,SITE_KINDS,expPlan,expOdds,expRuns,expRange,flRange,flAlive,flPlan,flDebug,flNow,discoveries,sendExpedition,hearReport,xpRoute,xpRivals,xpRivalText,xpFinds,flOdds,territory}),SVC:()=>({SVC,SVC_N,SVC_V,SVC_NEED,svcPlan,svcOpen,svcDig,svcShort,svcRoll,svcAmt,svcDayOf,svcRoom,svcNext}),FLC:()=>({FLC,FLC_RULES,FLC_CAT,flcId,flcTimes,flcPhase,flcPrev,flcView,flcLoad,flcChamp,flcTodo,flcClaims,flcLand,flcStreak,flcAllDone,flcSeen,flcDuty,flcDeskOn,flcDraftPush,FCA}),LK:{lakeMap,isLake,claimLand,lakeShore,fillHeld,LAKE_MAX,LAKE_A,freeCell,claimFrontier,blockPlan,autoPlan,terrCount,placePhrase,claimWhy,swapCheck,inspectPanel,writeClaims,landCredits:n=>landCredits(n)},PST:()=>({PST,PST_LOOKS,PST_SHAPES,PST_SIZES,pstBar,pstKm,pstView,pstBox,pstPlace,pstKeyOf,pstRender,pstShow,pstHide,pstLocked,pstOffered,pstSizeOffered,pstPrintK,pstSealId,pstPhys,pstCrc}),DIG:()=>({DIG_SETS,DIG_FIRST,DIG_POOL,DIG_SITES,DIG_LEN,DIG_EVENTS,DIG_SCH,digSet,digHeld,digDone,digRew,digCredits,digOrder,digActive,digRetired,digOpenedAt,digPlan,digSend,digOpen,digChoose,digMod,digEvent,digPity,digGround,digInvites,digJoin,digJointOn,digGiftsIn,digTake,digGiveSpare,digSellSpare,digHire,digRegionFinds,digFirsts,landEarned:n=>landEarned(n),REG,REGIONS,COL_BY_ID}),MW:()=>({mwOf,mwLeft,mwDue,mwPoints,mwVisitors,mwTakings,mwExhibit,mwExhibitItems,mwRanking,mwWorn,mwSlots,mwOnShow,COL_BY_ID,COL_ITEMS,DIG_SETS,MW_FLOORS}),GM:()=>({gamesResults,edOf,b1Now,gevWhy,baseScores,entryOf,medalsIn,gamesRecords,gamesCeremony,unlocksOf,myId,formOf,GAME_EVENTS,clone,commit}),GM2:()=>({GAMES_V2,GTAC,TRAIN_PTS,TRAIN_MAX,BOY_GW,edOf,edStart,entryOf,gamesHost,gamesBids,edEvents,edDrawn,gmSwapOf,gmMascOf,gmChatLines,gmChatLine,gmTrCost,gevWhy,formOf,gamesResults,dspBuild,dspNoOf,c3MyBid,gcerSeen,stockNow,stockCap,canFeature,myId,clone,commit}),GB:()=>({IRON_DEP,IRON_DEP_YIELD,CELL_RES,MAP_T:MAP.T,mapAt:c=>{centerMain(c,NEAR_Z*1.6);},stockRates,stockNow,stockCap,gbQuote,gbWhy,BUILDINGS,MILESTONES,DEMAND,GB,GB_MIN,FOOD_SPOIL,FOOD_EAT,FOOD_TIERS,FOOD_LAND,foodTier,TIMBER_BURN,foodGrowth,economy}),LH:()=>({paused:lcPaused,stored:lcStored,credits:n=>landCredits(n),msg:lcPauseMsg}),DSP:()=>({dspShown,dspRegShown,dspRegs,dspPic,dspLocator,dspHtDefs,pressLoad,dspCbLoad,dspCanFreeze,dspEdition,dspBuild,dspPack,dspThaw,dspView,dspFreeze,dspFetchPaper,dspPaperState,dspFrozen,dspTitle,dspScopesFor,dspAdsFor,dspBoxed,dspPoOf,dspBuryOk,dspNoOf,dspStartOf,PRESS,PAPERS,DSP_CB,DSP_AD_CATS,DSP_KEEP,DSP_BACK,pressClean,MD_COST}),ASMX:()=>({ASMX,ASMX_TABS,asmBookAt,asmState,asmArcLoad,REG}),ASM3:()=>({asmAdvice,asmForYou,asmBoons,asmIdent,asmIdentLoad,asmStrip,asmSuggest,asmSeatVote,ASM_IDENT}),RGNX:()=>({RGN,RGN_PAGE,notifItems,ONL,onlRefresh}),ALX:()=>({AL,alFx,alCalls,alNorm,alLevel,alPlaces,AL_RULES,AL_TYPES,politics,alMine,alRoleOf,alCan,alWaitCount,dpView,alTick,maxDeals,seatsOf,alliancesOf,alMineAll,alClashes,alFest,alWornOf,alGuardsOf,alSeatsFor,allianceOf,AL_TY_UI,alStripHTML,alArmsSVG,alArmsAuto,alPzKeys,alMoCheck,alOpenPage,alWeekData,alLvOpens}),TYX:()=>({TY,TY_RULES,TY_K,tyOf,tyList,tyWarBlock,tyIncoming,affinity,alPactLive,alRelationsHTML,econOf,armyPower,armyRaw,attackMult,readyMs,drWords,drNote,drBroken,relationCard}),LTR:()=>({LT,dmThreads,dmx,dmTrim,dmFlush,dmUnread,npcIdea,npcIdeaNow,npcDealFor,npcAsk,npcReply,npcVerdict,npcTradeTalk,dealSlots,maxDeals,OFFICES,PUSH,DM_NOTES,markThreadRead}),GV:()=>({parl:gvParl,seats:gvSeatCount,md:mdNow,mdCost,MD_CAP,brief:gvBriefState,BRIEF:GV_BRIEF,aph:gvAph,ldr:gvLdr,recent:gvRecent,polTopic:gvPolTopic,tab:()=>GV.tab}),S,MAP,achRankCredits,achTierCredits,RC:()=>({gift:rcGift,stock:stockNow,land:rcLand,credits:landCredits,poll:rcPoll,claim:rcClaim,pending:rcPending,section:rcSection,state:RC,step:rcStepCheck,head:rcHead,sponsoring:rcSponsoring,qr:qrMatrix,card:rcCardDraw,invCap:rcInvCap,free:rcFreeLand,STEPS:RC_STEPS,UNL:RC_UNLOCKS,link:rcLink,amts:rcAmts,amtText:rcAmtText,pact:rcPactUntil,quiet:rcQuiet,moments:rcMoments,momentOf:rcMomentOf,moDraw:rcMoDraw,ev:rcEv,evRead:rcEvRead,dev:rcDev,devNote:rcDevNote,noteLoad:rcNoteLoad,welcome:rcWelcomeText,traded:rcTraded,mult:rcMult,landAmt:rcLandAmt,GRAND:RC_GRAND,SHARE:RC_SHARE,GUNL:RC_GUNLOCKS,gcount:rcGCount,ulArt:rcUlArt,newUnl:rcNewUnl}),TUTL:{lists:TUT_LISTS,state:tutState,cur:tutCur,credits:tutCredits,pend:tutPend,card:n=>tutCard(n),phase:n=>tutPhase(n),picks:(n,ph)=>tutPicks(n,ph),group:(n,k)=>tutGroup(n,tutL(k)),hid:n=>tutHid(n)},locOf,clone,territory,SPX:{AT:SPX_AT,AGAIN:SPX_AGAIN,ID:SPX_ID,TEAM:SPX_TEAM,open:spOpen,due:spPreDue,pre:spPre,at:spPreAt,vet:mcVet,tourDue:spTourDue},MC:{STORY:MC_STORY,IDS:MC_IDS,TITLES:MC_TITLES,MS:MC_MS,TEAMS:MC_TEAMS,MD:MC_MD,AT:MC_AT,GATE:MC_GATE,ODDS:MC_ODDS,GUAR:MC_GUAR,SEC:MC_SEC,of:mcOf,norm:mcNorm,ctx:mcCtx,letter:mcLetter,outcome:mcOutcome,variant:mcVariant,reveal:mcReveal,ready:mcReady,next:mcNext,roll:mcRoll,done:mcDone,doneAt:mcDoneAt,has:mcHas,slots:mcSlots,active:mcActive,start:mcStart,found:mcFound,fund:mcFund,spend:mcSpend,mdState:mcMdState,sites:mcSites,siteSecs:mcSiteSecs,crew:mcCrew,manifest:mcManifest,cond:mcCond,hours:mcHours,
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE({RPATCH,SC:()=>scProbe(),EMX:()=>emProbe(),REPX:()=>repProbe(),CUX:()=>cuShowProbe(),BT:()=>({economy,collectDeals,trOpenTaker,TR_OPEN,cbEmbedOf,cbOfferTerms}),WR3:()=>({CQ_ISSUES,cqFall,cqFalls,cqPairs,cqFallOf,cqAct,wrSackFix,MON_FIRST,monSites,monCard,monInfo,monIsFirst,monNorm,monRisen,cqDue,cqTake,cityFounded,cqBuildings,openMapAt,WAR3_ISSUES,wr3WarsSection,wr3BattleCard,wr3MapData,wr3Econ,wr3Close,wr3VetDue,wr3WindToggle,wr3MunOn,wr3Reserve,wr3Factors,wr3On,wr3DieSpin,warOfficeView,woTargets,thrHTML,warsSection,warFigs,warRow,warRank,allyWars,wwState,wwCard,wwLevers,wwCeil,wwFight,wwFightBtn,WW_OR_TOP,WW_OR_MS}),WR2:()=>({wrFallenCard,WR,WAR_GOALS,WAR2_ISSUES,wrSiege,wrSiegesOn,wrFallsAt,myFall,wrSiegeWhy,wrCapExposed,wrUnrest,wrWarsOf,wrPopFx,wrTribute,wrForts,wrFortify,wrSurrender,wrSiegeStart,wrRise,wrCarry,wrEdictDue,wrSafe,wrNotice,territory,frontier,economy,warControls,targetPanel,armyBlock,warNotice,warWith,pairWar,nationView,rgnOverview,hxCard}),HELPX:()=>({HLP,HELP_CH,HELP_SUM,HELP_FOR,WIKI,WIKI_PAGE,wikiHref,wikiSearch,GLOSS,helpFind,helpIndex,helpSecList,helpForYou,helpChapters,rgcCmd,rgcCardOf,rgcCardHTML,admhHs,admhHsCount}),MTP:()=>({MTP,MTP_PAD,TBMP_SCALE,redrawMaps,mapScale,viewOf}),CSITE:()=>({citySites,siteSpots,siteCity,siteGains,siteLand,siteValue,citySpotProblem,cityProblem,territory,cityState,mpCityPopulations}),SCR:()=>({scrOf,scrClean,scrDef,scrFamOf,scrEdParse,scrGlyphs,scrLay,scrChars,scrSVG,scrLine,scrCard,scrCharterSVG,scrFmt,scrFor,dmRich,dmPlain,scrDmWith,SCR_FAM,SCR_ABC,SCS}),BDX:()=>bdProbe(),LDX:()=>ldProbe(),FLY:()=>({flagSVG,fgSplit,fgFused,FS,fsColours,fsPaint,fsCheck,fgCantonWH,czArmsSVG,CZ_SHIELDS,czShOk,czShHow,czCleanArms}),RD:()=>rdProbe(),JV:()=>jvProbe(),M100P:()=>({M100,M100_N,M100_MC,M100_MCN,m100Bits,m100Got,m100In,m100Due,m100Count,m100Show,m100Open,ctgMcOk,nationColor,czShOk,czShieldPath,unlocksOf,czPatSVG,xsMax}),M200P:()=>({M200,M200_N,M200_MC,M200_MCN,M200_U,m200Bits,m200Got,m200In,m200Due,m200Count,m200Show,m200Open,ctgMcOk,nationColor,czShOk,czShieldPath,unlocksOf,czPatSVG,czStampArt,czFrameArt,czCharge,czFramed,flagSVG,xsMax,ACH_BY_ID,achEarnedIds}),M300P:()=>({M300,M300_N,M300_MC,M300_MCN,M300_U,m300Bits,m300Got,m300In,m300Due,m300Count,m300Show,m300Open,ctgMcOk,nationColor,czShOk,czShHow,czShieldPath,unlocksOf,czPatSVG,xsMax,ACH_BY_ID,achEarnedIds}),MRN:()=>({MR,mrMap,mrHeld,mrSync,mrAt,mrOf,mrName,mrIn,mrRename,mrReset,mrNameProblem,mrTaken,mrPanel,mrLabels,mrSnowOf,MR_MIN,MRN_MAX,placePhrase,territory,MAP,HEX_W,updateMapPanel,logLine,dspEdition,dspNoOf,SITES,siteDefault,siteName,RV:()=>RV}),WTN:()=>({WN,wbMap,wnKind,wnWaters,wnSync,wnAt,wnRename,wnReset,wnNameProblem,wnTaken,wnPanel,wnLabels,lakeMap,isLake,cellAt,WN_REACH,WTN_MAX,REG,RV,rvData,hexDist,territory,MAP,HEX_W,updateMapPanel,logLine}),RVN:()=>({RV,rvCols,rvData,rvSync,rvKey,rvHeld,rvStretch,rvMost,rvEdgeHolder,rvAt,rvNameAt,rvLabelAt,rvParts,rvRename,rvReset,rvNameProblem,rvTidy,rvLabel,rvnPanel,logLine,RVN_MAX,RVN_LEN,updateMapPanel,hexDist,HEX_W,REG}),CP2:()=>({BLD_ICO,bldIco,bldLead,cxDefTotal,cxOrder,qjBuilding,BUILDINGS}),PRVC:()=>({cxPrvOf,cxPrvSeatTrial,cxOvwCols,prvSeat,prvMine,prvOfCell,prvSetAut,prvAppoint,PRV}),NPX:()=>({fbTrend,fbYesterday,heroLead,heroOpen,opOf,OPEN_TO,hnOf,hnFill,hnLine,nbSection,ppWho,ppWhoHTML,ppHash,ppCarried,economy,territory,bordersOf,fillDeal,findNation,clsHide,MAP,hexDist,STAT_KEYS,popNow,myId}),PT:()=>ptProbe(),LTH:()=>lthProbe(),DAM:()=>damProbe(),CHAT:()=>({RGC,RGW,RGF,RGA,tab:rgcTab(),count:rgcCount(),region:rgcUnread(),world:rgwUnread(),named:rgwNamedUnread(),fr:rgwUnread(RGF),frNamed:rgwNamedUnread(RGF),frOn:rgfOn(),amb:rgwUnread(RGA),ambOn:rgaOn(),tabs:rgcTabs().map(x=>x[0]),cats:rgcCats().map(c=>[c[0],c[2].map(t=>t[0])]),flat:rgcFlat(),news:rgcTabNew(rgcTab()),hidden:document.hidden}),UXP2:()=>({edictDesk,edictStep,edictOpen,fill,ISSUE_BY_ID,ACH,keysOpen,dmOthers,dmPickList,stGroups,stTabLast,navRecent,vhData,VH_KEY,VH_AFTER,QJ_DO,qjItems:q=>navQjItems(q),NAV_REC_KEY,ST_KEY}),HID:()=>({HIDN,hidMask,iAmHidden,frontier,mapPanel,warControls}),WG:()=>({wgTakers,wgForField,wgForPick,warGiveHex,warGive,occupiedFrom,attack,offerPeace,declareWar,collectConquests,dedupeConq}),WAKE:()=>({dormFresh,dormQuiet,dormWelcome,moveTo,RSTAT,REGIONS,REG,regDisabled}),HMB:()=>({RCTRL,hmBake,wrlBake,hmAutoFlag,fxDraw,capHolder,FX_DEF,DEF_FLAG,hmRle,hmLiveNorm,hmMapNorm,hmSel,hmRegions,hmBlocked,hmEngaged:()=>hmEngaged,HM,REG,MAP}),LAND:()=>({landWait,capLift,capWrong,capNote,raceKnown,RACE,worldHeardAt:()=>worldHeardAt,landQ:()=>S.landQ,landQueued,fdSites:(n,T)=>fdSites(n,T)}),BG:{gain:bldGain,html:bldGainHtml},IB:()=>({spyGiftRule,spyGiftUnseen,SPY_GIFT_GAP,agRoster,agPick,agStatus,heatOf,cvRoll,cvKey,cvBlock,cvOdds,buLv,buGap,buAll,BU,BU_KEYS,BU2,BU2_KEYS,buLine,bu2Lv,bb,bu2Cost,bu2Hours,bu2Why,buCredits,buHoldK,agRestMs,cvSwayOdds,ibTurnChance,mhChance,landEarned,ibFile,ibWanted,ibChatter,HEAT_MAX,DD_TASKS,DD_LEG,findNation,allNations,cvProtected}),VL:()=>({VL_SECS,VL_DEF,CLS,CLS_OPS,CLS_READ,vlOrder,clsOf,clsRaw,clsMax,clsSeen,clsHide,clsRead,vlSave,findNation}),IFC:()=>({plan:ifcPlan,works:ifcWorks,line:ifcLine,tab:ifcTab}),DS:()=>dsProbe(),FS:()=>({mapAt:(c,z)=>centerMain(c,NEAR_Z*(z||1.6)),isCoastal,hexDist,CX_LV,spots:fsSpots,at:fsAt,near:fsNear,harbour:fsHarbour,whales:fsWhales,says:fsSays,siteSea,cityState,territory,bldGain,bldGainHtml,inspectFacts,economy,FS_FISH_R,FS_WHALE_R,FS_FISH_FOOD,FS_WHALE_TOUR,FS_HB_GOODS,help:()=>HELP_EXT.find(h=>h.k==='deepsea')}),XP:()=>({BUILDINGS,XU,XU_KEYS,XU_TOTAL,LOST_KINDS,LOST_ORDER,XU2,XU2_KEYS,LOST2_KINDS,LOST2_ORDER,xuLine,xu2Lv,xb,xu2Cost,xu2Hours,xu2Why,xu2Start,xuCredits,xuMapsLv,xuFlK,xuFindK,xuParty,xuTimeK,xuReach,xuCostK,xuCurio,flSoon,landEarned,xuLv,xuWhy,xuHave,xuStart,xuCost,xuGear,xpSeen,expFree,xpTeamOpen,nationBuilt,expBackTeam,SITES,SITE_KINDS,expPlan,expOdds,expRuns,expRange,flRange,flAlive,flPlan,flDebug,flNow,discoveries,sendExpedition,hearReport,xpRoute,xpRivals,xpRivalText,xpFinds,flOdds,territory}),SVC:()=>({SVC,SVC_N,SVC_V,SVC_NEED,svcPlan,svcOpen,svcDig,svcShort,svcRoll,svcAmt,svcDayOf,svcRoom,svcNext}),FLC:()=>({FLC,FLC_RULES,FLC_CAT,flcId,flcTimes,flcPhase,flcPrev,flcView,flcLoad,flcChamp,flcTodo,flcClaims,flcLand,flcStreak,flcAllDone,flcSeen,flcDuty,flcDeskOn,flcDraftPush,FCA}),LK:{lakeMap,isLake,claimLand,lakeShore,fillHeld,LAKE_MAX,LAKE_A,freeCell,claimFrontier,blockPlan,autoPlan,terrCount,placePhrase,claimWhy,swapCheck,inspectPanel,writeClaims,landCredits:n=>landCredits(n)},PST:()=>({PST,PST_LOOKS,PST_SHAPES,PST_SIZES,pstBar,pstKm,pstView,pstBox,pstPlace,pstKeyOf,pstRender,pstShow,pstHide,pstLocked,pstOffered,pstSizeOffered,pstPrintK,pstSealId,pstPhys,pstCrc}),DIG:()=>({DIG_SETS,DIG_FIRST,DIG_POOL,DIG_SITES,DIG_LEN,DIG_EVENTS,DIG_SCH,digSet,digHeld,digDone,digRew,digCredits,digOrder,digActive,digRetired,digOpenedAt,digPlan,digSend,digOpen,digChoose,digMod,digEvent,digPity,digGround,digInvites,digJoin,digJointOn,digGiftsIn,digTake,digGiveSpare,digSellSpare,digHire,digRegionFinds,digFirsts,landEarned:n=>landEarned(n),REG,REGIONS,COL_BY_ID}),MW:()=>({mwOf,mwLeft,mwDue,mwPoints,mwVisitors,mwTakings,mwExhibit,mwExhibitItems,mwRanking,mwWorn,mwSlots,mwOnShow,COL_BY_ID,COL_ITEMS,DIG_SETS,MW_FLOORS}),GM:()=>({gamesResults,edOf,b1Now,gevWhy,baseScores,entryOf,medalsIn,gamesRecords,gamesCeremony,unlocksOf,myId,formOf,GAME_EVENTS,clone,commit}),GM2:()=>({GAMES_V2,GTAC,TRAIN_PTS,TRAIN_MAX,BOY_GW,edOf,edStart,entryOf,gamesHost,gamesBids,edEvents,edDrawn,gmSwapOf,gmMascOf,gmChatLines,gmChatLine,gmTrCost,gevWhy,formOf,gamesResults,dspBuild,dspNoOf,c3MyBid,gcerSeen,stockNow,stockCap,canFeature,myId,clone,commit}),GB:()=>({IRON_DEP,IRON_DEP_YIELD,CELL_RES,MAP_T:MAP.T,mapAt:c=>{centerMain(c,NEAR_Z*1.6);},stockRates,stockNow,stockCap,gbQuote,gbWhy,BUILDINGS,MILESTONES,DEMAND,GB,GB_MIN,FOOD_SPOIL,FOOD_EAT,FOOD_TIERS,FOOD_LAND,foodTier,TIMBER_BURN,foodGrowth,economy}),LH:()=>({paused:lcPaused,stored:lcStored,credits:n=>landCredits(n),msg:lcPauseMsg}),DSP:()=>({dspShown,dspRegShown,dspRegs,dspPic,dspLocator,dspHtDefs,pressLoad,dspCbLoad,dspCanFreeze,dspEdition,dspBuild,dspPack,dspThaw,dspView,dspFreeze,dspFetchPaper,dspPaperState,dspFrozen,dspTitle,dspScopesFor,dspAdsFor,dspBoxed,dspPoOf,dspBuryOk,dspNoOf,dspStartOf,PRESS,PAPERS,DSP_CB,DSP_AD_CATS,DSP_KEEP,DSP_BACK,pressClean,MD_COST}),ASMX:()=>({ASMX,ASMX_TABS,asmBookAt,asmState,asmArcLoad,REG}),ASM3:()=>({asmAdvice,asmForYou,asmBoons,asmIdent,asmIdentLoad,asmStrip,asmSuggest,asmSeatVote,ASM_IDENT}),RGNX:()=>({RGN,RGN_PAGE,notifItems,ONL,onlRefresh}),ALX:()=>({AL,alFx,alCalls,alNorm,alLevel,alPlaces,AL_RULES,AL_TYPES,politics,alMine,alRoleOf,alCan,alWaitCount,dpView,alTick,maxDeals,seatsOf,alliancesOf,alMineAll,alClashes,alFest,alWornOf,alGuardsOf,alSeatsFor,allianceOf,AL_TY_UI,alStripHTML,alArmsSVG,alArmsAuto,alPzKeys,alMoCheck,alOpenPage,alWeekData,alLvOpens}),TYX:()=>({TY,TY_RULES,TY_K,tyOf,tyList,tyWarBlock,tyIncoming,affinity,alPactLive,alRelationsHTML,econOf,armyPower,armyRaw,attackMult,readyMs,drWords,drNote,drBroken,relationCard}),LTR:()=>({LT,dmThreads,dmx,dmTrim,dmFlush,dmUnread,npcIdea,npcIdeaNow,npcDealFor,npcAsk,npcReply,npcVerdict,npcTradeTalk,dealSlots,maxDeals,OFFICES,PUSH,DM_NOTES,markThreadRead}),GV:()=>({parl:gvParl,seats:gvSeatCount,md:mdNow,mdCost,MD_CAP,brief:gvBriefState,BRIEF:GV_BRIEF,aph:gvAph,ldr:gvLdr,recent:gvRecent,polTopic:gvPolTopic,tab:()=>GV.tab}),S,MAP,achRankCredits,achTierCredits,RC:()=>({gift:rcGift,stock:stockNow,land:rcLand,credits:landCredits,poll:rcPoll,claim:rcClaim,pending:rcPending,section:rcSection,state:RC,step:rcStepCheck,head:rcHead,sponsoring:rcSponsoring,qr:qrMatrix,card:rcCardDraw,invCap:rcInvCap,free:rcFreeLand,STEPS:RC_STEPS,UNL:RC_UNLOCKS,link:rcLink,amts:rcAmts,amtText:rcAmtText,pact:rcPactUntil,quiet:rcQuiet,moments:rcMoments,momentOf:rcMomentOf,moDraw:rcMoDraw,ev:rcEv,evRead:rcEvRead,dev:rcDev,devNote:rcDevNote,noteLoad:rcNoteLoad,welcome:rcWelcomeText,traded:rcTraded,mult:rcMult,landAmt:rcLandAmt,GRAND:RC_GRAND,SHARE:RC_SHARE,GUNL:RC_GUNLOCKS,gcount:rcGCount,ulArt:rcUlArt,newUnl:rcNewUnl}),TUTL:{lists:TUT_LISTS,state:tutState,cur:tutCur,credits:tutCredits,pend:tutPend,card:n=>tutCard(n),phase:n=>tutPhase(n),picks:(n,ph)=>tutPicks(n,ph),group:(n,k)=>tutGroup(n,tutL(k)),hid:n=>tutHid(n)},locOf,clone,territory,SPX:{AT:SPX_AT,AGAIN:SPX_AGAIN,ID:SPX_ID,TEAM:SPX_TEAM,open:spOpen,due:spPreDue,pre:spPre,at:spPreAt,vet:mcVet,tourDue:spTourDue},MC:{STORY:MC_STORY,IDS:MC_IDS,TITLES:MC_TITLES,MS:MC_MS,TEAMS:MC_TEAMS,MD:MC_MD,AT:MC_AT,GATE:MC_GATE,ODDS:MC_ODDS,GUAR:MC_GUAR,SEC:MC_SEC,of:mcOf,norm:mcNorm,ctx:mcCtx,letter:mcLetter,outcome:mcOutcome,variant:mcVariant,reveal:mcReveal,ready:mcReady,next:mcNext,roll:mcRoll,done:mcDone,doneAt:mcDoneAt,has:mcHas,slots:mcSlots,active:mcActive,start:mcStart,found:mcFound,fund:mcFund,spend:mcSpend,mdState:mcMdState,sites:mcSites,siteSecs:mcSiteSecs,crew:mcCrew,manifest:mcManifest,cond:mcCond,hours:mcHours,
   SV:MC_SV,XS:MC_XS,QUEUE:MC_QUEUE,DISH:MC_DISH,FINDS:MC_FINDS,CHART_MS:MC_CHART_MS,repSecs:mcRepSecs,repKind:mcRepKind,fold:mcFold,lane:mcLane,dish:mcDish,
   finds:mcFinds,findAt:mcFindAt,bits:mcBitsList,charted:mcCharted,chartedNow:mcChartedNow,unqueue:mcUnqueue,dishBuild:mcDishBuild,bringHome:mcBringHome,
   secSite:mcSecSite,prefOk:mcPrefOk,prefTile:mcPrefTile,setPref:mcSetPref,startProblem:mcStartProblem,wfKey:mcWfKey,osKey:mcOsKey},WS:{STORY:WS_STORY,IDS:WS_IDS,AT:WS_AT,ACT1:WS_ACT1,KEEP:WS_KEEP,FACTS:WS_FACTS,ctx:wsCtx,letter:wsLetter,outcome:wsOutcome,variant:wsVariant,norm:wsNorm,due:wsDue,land:wsLand,cond:wsCond,real:wsReal,mask:wsMask,ansN:wsAnsN},syncInbox:(n,t)=>syncInbox(n,t),normalize:d=>normalize(d),commit:n=>commit(n),answer:(id,o)=>answer(id,o),dismiss:id=>dismiss(id),NEWS:{nwClean,nwUnread,nwIndex,NW,NWE,NTF,NWR,bell:now=>notifItems(now||Date.now())},BUGS:{BG,BGA,bgEnv,bgEnvText,bgEnvRows,bgWhereLabel},TIER:()=>({BTIER,bEff,bTier,bTierNext,bTierLine,tierQuote,tierProblem,cxTier,cxTrMap,tierSettle,tierReady,cxGoldNow,cxUpQuote,cxUpList,cxUps,mktSlots,mktSlotsOf,maxDeals,bldAggOf}),CX:{upgradable:cxUpgradable,mood:cxMood,def:cxDefAt,band:cxBand,events:CX_EVENTS,nationEvents:CX_NATION_EVENTS,next:cxEvNext,wait:cxEvWait,ripples:cxRipples,nwWait:cxNwWait,traits:CX_TRAITS,cityState,UG:CX_UG,LV:CX_LV,ups:cxUps,upMap:cxUpMap,extras:cxBldExtras,quote:cxUpQuote},NB:{works:nbWorks,boost:NB_BOOST,issues:NB_ISSUES,cfPct:cuCfPct,counterfeit:cuCounterfeit,hours:bHours,agg:bldAggOf,top:bldTop,effects:bldEffects,fill,buildProblem,myCityStates,ISSUES,ISSUE_BY_ID,FD_ID},frontier,battle,armyPower,allNations,myId,readiness,saveLocal,render,commit,updateMapPanel,REF,refK,AUDIT,PG:{sign:()=>pgFinishCharter(),pgAvailable,pgEligible,pgNorm,pgMerge,pgPulse,saveSoon,npcVerdict,keys:PG_KEYS},WH:{stockCap,stockNow,bCost,whQuote,whHasOwn,whExtras,whLevel,cityProblem,foundCity,claimAuto,edicts:{racking:ISSUE_BY_ID['warehouse-racking'],archives:ISSUE_BY_ID['warehouse-archives']}},UX:{UXP,uxCapture,uxKey,uxVisit,uxUnlockInfo,unlockTarget,unlockShow,unlockFresh,unlockQueue,ULK,UNLOCKS,unlocksOf,toast:m=>toast(m)},FD:{flagNorm,prvFlagNorm,flagSVG},CU:{draft:()=>CU.d,setDraft:d=>{CU.d=d;},cuDraft,dirty:czCuDirty,rebase:cuDraftRebase,coinBackSVG:cuCoinBackSVG,noteSVG:cuNoteSVG,backSVG:cuNoteBackSVG,coinSVG:cuCoinSVG,guide:cuGuideHTML,cuOf,beastKey:cuBeastKey,land:cuLand,denInk:cuDenInk},MD:{cityState,cpPop,stockRates,stockNow,claimFrontier,blockPlan,claimableBlocks,BLOCKS:()=>BLOCKS,landCredits,mpHarbourFrontier,mpClaimSequence,mpRoutePreview,centerMain,mapScale,viewOf,drawMap,sfKey,pickProblem,mpSeaReach,ringCells,cpUrban},RK:{ACH,ACH_TIER,ACH_RANKS,ACH_RANKS_V1,ID_BD,achVal,achCtx,achEvalNew,achState,stockRates:n=>stockRates(n),achPoints,achRank,achRankOf,idBdIndex,cabOf,achRankCredits,landEarned:n=>landEarned(n),earnedAt:(n,p)=>earnedAt(n,p),popNow:n=>popNow(n),nextCreditPop:n=>nextCreditPop(n)},WND:{land:n=>wndLand(n),unlocks:n=>[...unlocksOf(n)],rewarded:n=>wndRewarded(n),KEEP:WND_KEEP,art:{pat:p=>czPatSVG(p,1),framed:czFramed,emblem:czEmblemSVG,arms:czArmsSVG,arms0:czDefaultArms,pin:pnSVG,stamp:czStampArt}},SL:{seaLinks,seaIsles,prvPieces,prvCheck,prvMoveHex,prvMoveIsle,prvMerge,prvNatWith,prvState,prvSwitch,swapCheck,swapFromWhy,swapWait,claimWhy,mpHarbourReach,mpHarbours,landPatches,PRV},SHOP:{SHOP,IDS:SHOP_IDS,flagNorm:(f,n)=>flagNorm(f,n),flagSVG:(f,l)=>flagSVG(f,l),mapTip:id=>{const T=mapTerr('main'),i=T.list.findIndex(x=>x.id===id);if(i<0)return '';const cell=Array.prototype.indexOf.call(T.owner,i);return MAP_TIP.map(h=>{try{return h({kind:'main',cell,cv:null,x:0,y:0});}catch(e){return '';}}).filter(x=>typeof x==='string').join(' | ');},cap:t=>edictCapAt(t),runs:()=>VIP_RUNS,setRuns:r=>{VIP_RUNS=r;},held:()=>S.nation?shopHeld(S.nation):[],cz:n=>cz(n),fin:shopFin,PRE,CHR,chrFlush,certSVG:shopCertSVG,KEEP:EDICT_KEEP}});}catch(e){}
@@ -103802,7 +103832,7 @@ function rgcGuestNote(){
 }
 function rgcConnect(){if(hmQuiet())return;
   for(const C of RGS)try{rgwConnect(C);}catch(e){}
-  const reg=rgcOn()&&!(sgSaverOn()&&!RGC.open)?REG.id:'',now=Date.now();
+  const reg=rgcOn()&&!(sgSaverOn()&&!RGC.open)?rgcWantReg():'',now=Date.now();
   if(RGC.reg===reg&&(RGC.unsub||!reg||now<RGC.retry))return;
   if(RGC.unsub)try{RGC.unsub();}catch(e){}
   RGC.unsub=null;
@@ -103823,6 +103853,10 @@ function rgcConnect(){if(hmQuiet())return;
    author's region, flag, rank, alliance and Founding Supporter mark as the server stamped them */
 function rgcLineOf(d,w){
   const v=d.data()||{},r=v.r&&typeof v.r==='object'&&typeof v.r.id==='string'?v.r:null;
+  /* a region's line (w false): in a chat that is not the reader's own region's, or written there by a visitor from
+     another region (a mentor, an ambassador, staff: functions/regionchat.js stamps rg and the marks), it shows the
+     writer's region, flag and marks as a World chat line does (vis) */
+  const vr=!w&&typeof v.rg==='string'&&v.rg?v.rg.slice(0,40):'',vis=!w&&(!!vr&&vr!==RGC.reg||!!RGC.reg&&RGC.reg!==REG.id&&!OBS);
   return {id:d.id,a:String(v.a||''),nm:String(v.nm||'A nation').slice(0,80),x:String(v.x||'').slice(0,RGC_TEXT),t:Number(v.t)||0,st:v.st==='admin'||v.st==='mod'?v.st:'',tm:v.tm===true,wn:typeof v.wn==='string'?v.wn.slice(0,80):'',sys:!w&&v.sys==='found'?'found':!w&&v.sys==='all'&&v.tm===true?'all':w==='wac'&&v.sys==='wac'&&v.tm===true?'wac':'',
     r:r?{id:r.id,a:String(r.a||''),nm:String(r.nm||'A nation').slice(0,80),x:String(r.x||'').slice(0,90),tm:r.tm===true,im:r.im===true}:null,im:rgcImOf(v.im),
     cd:rgcCardOf(v.cd),mn:v.mn&&typeof v.mn==='object'&&!Array.isArray(v.mn)?v.mn:null,rv:v.rv&&typeof v.rv==='object'&&!Array.isArray(v.rv)?v.rv:null,
@@ -103830,7 +103864,7 @@ function rgcLineOf(d,w){
        the world chat, and (a copy there) the region's line it came from */
     ...(v.q===true?{q:true,qn:Math.max(0,Number(v.qn)|0),qb:v.qb&&typeof v.qb==='object'&&typeof v.qb.nm==='string'?{a:String(v.qb.a||''),nm:v.qb.nm.slice(0,80)}:null,up:Number(v.up)||0,
       qr:v.qr&&typeof v.qr==='object'&&typeof v.qr.reg==='string'?{reg:v.qr.reg.slice(0,40),id:String(v.qr.id||'').slice(0,40)}:null}:{}),
-    ...(w?{w:true,ch:typeof w==='string'?w:'world',rg:typeof v.rg==='string'?v.rg.slice(0,40):'',fl:typeof v.fl==='string'&&v.fl.length<=4000?v.fl:'',rk:Number.isInteger(v.rk)&&v.rk>=0?v.rk:-1,rkn:Number.isInteger(v.rkn)&&v.rkn>=0?v.rkn:0,
+    ...(w||vis?{...(w?{w:true,ch:typeof w==='string'?w:'world'}:{vis:true}),rg:vis?vr||RGC.reg:typeof v.rg==='string'?v.rg.slice(0,40):'',fl:typeof v.fl==='string'&&v.fl.length<=4000?v.fl:'',rk:Number.isInteger(v.rk)&&v.rk>=0?v.rk:-1,rkn:Number.isInteger(v.rkn)&&v.rkn>=0?v.rkn:0,
       al:v.al&&typeof v.al==='object'&&typeof v.al.n==='string'&&v.al.n?{n:v.al.n.slice(0,40),c:typeof v.al.c==='string'?v.al.c:''}:null,fd:v.fd===true}:{})};
 }
 function rgcHear(reg,qs){
@@ -104051,10 +104085,10 @@ function rgcLine(m,run,by,me,mod,memo){
   if(m.sys)return rgcSysLine(m,by,me,mod);
   /* a line the Edictum team signed (tm): the team's mark and name, never a nation's, and nothing to report or block;
      a line of the alliance channel (ally): Delete for its writer and the alliance's officers, nothing else */
-  const ally=!!m.ally,i=esc(m.id),wd=!!m.w;
+  const ally=!!m.ally,i=esc(m.id),wd=!!m.w||!!m.vis;
   const x=m.tm?null:by.get(m.a),mine=m.a===me&&!m.tm,nm=m.tm?'Edictum team':x?x.n.name:m.nm,named=!mine&&(rgcNames(m.x)||!!(m.mn&&m.mn[me])||!!(m.r&&m.r.a===me)),when=`${fmtDate(m.t)}, ${fmtTime(m.t)}`;
   /* the world chat: a nation of another region shows the flag and marks its line carries, and its region */
-  const wf=wd&&!x&&!m.tm&&m.fl?rgwFlag(m.fl,nm):'',rg=wd&&!m.tm?m.rg||(x?REG.id:''):'',from=rg&&rg!==REG.id?rgwFrom(rg):'';
+  const wf=wd&&!x&&!m.tm&&m.fl?rgwFlag(m.fl,nm):'',rg=wd&&!m.tm?m.rg||(x?REG.id:''):'',from=rg&&rg!==(m.vis?RGC.reg:REG.id)?rgwFrom(rg):'';
   /* a role colours the name, the highest of those the writer holds (admin, moderator, wiki administrator, ambassador),
      and every role's mark comes first among the marks, highest first, each a small badge */
   const rl=m.tm?'':roleOf(m.a,m.st);
@@ -104293,7 +104327,7 @@ async function rgcSend(){
   const p={x:x.slice(0,RGC_TEXT),t:Date.now(),top:C.top,id:'',...(ask?{q:true}:{}),...(P?{im:{s:P.th,w:P.w,h:P.h}}:{}),...(cd?{cd:{...cd,nm:cd.k==='nation'?(allNations().find(o=>o.id===cd.id||(o.me&&cd.id===S.uid))||{n:{name:''}}).n.name:''}}:{})},reg=wd?C.reg:RGC.reg,reo=C.re,re=reo&&reo.id||'',mn=rgcMnIds(p.x);
   RGC.busy=true;RGC.msg='';C.pend.push(p);ta.value='';C.draft='';C.re=null;RGC.pic=null;RGC.picErr='';rgcMnShow(ta);rgcGrow(ta);RGC.stick=true;rgcPaint();
   try{
-    const r=await rgcCivic({op:'rcPost',reg,x:p.x,...(ask?{q:true}:{}),...(re?{re}:{}),...(mn.length?{mn}:{}),...(P?{pic:rgcPicOut(P)}:{}),...(cd?{cd}:{}),...(wd?{rk:rgwRank(),rkn:RK_MARK_VER}:{})});
+    const r=await rgcCivic({op:'rcPost',reg,x:p.x,...(ask?{q:true}:{}),...(re?{re}:{}),...(mn.length?{mn}:{}),...(P?{pic:rgcPicOut(P)}:{}),...(cd?{cd}:{}),...(wd||rgcAway()?{rk:rgwRank(),rkn:RK_MARK_VER}:{})});
     p.id=typeof r.id==='string'?r.id:'';achPend('rch');if(re)achPend('rchr');if(mn.length)achPend('mnt');
     if(ask){RGC.q=false;achPend('qask');setTimeout(qaTick,QA_WAIT+5000);}if(r.qa===true)achPend('qans');if(!wd&&mn.length)qaWelc(mn);if(ask||r.qa===true)qaKeep();
     if(r.guest===true&&Array.isArray(r.gt))RGC.gt=r.gt.map(Number).filter(t=>t>0).slice(-RGC_GUEST);
@@ -104455,18 +104489,153 @@ function rgcCount(){return rgcUnread()+rgcAllyAllUnread()+RGS.reduce((k,C)=>k+(C
 function rgcAllyLines(){const C=AL.chat;return (C&&C.list||[]).map(m=>({id:m.id,a:m.a,nm:m.nm,x:m.x,mn:m.mn,rv:m.rv,t:m.t,st:'',ally:true}));}
 /* the alliance channel's listener (alChatConnect) calls this with every snapshot */
 function rgcAllyHeard(){if(RGC.open&&rgcTab()==='ally'){if(!document.hidden)try{alChatSeen();}catch(e){}rgcPaint();}rgcBadge();}
-function rgcTabsPaint(){
-  const el=RGC.dock&&RGC.dock.querySelector('#rgc-tabs');if(!el)return;const cur=rgcTab();
+/* the channels in categories (2026-12-05): Region; World (the world chat, Français, the Council); Staff (the
+   ambassadors' chat, the mentors'); Alliance (each alliance channel); Happenings. A category with one channel is that
+   channel's own tab, as before. One with more is a tab that opens the channel last read in it, with a ▾ beside it that
+   lists them all, with what is new in each (rgcCatMenu). Mentors, ambassadors and staff have a ▾ on Region too: their
+   own region, then every region whose chat spoke in the last three days, the busiest first (rgcActLoad: each region's
+   rchat/{reg} {t, h}, functions/regionchat.js). They read and write in any of them; a line there shows their region. */
+const RGC_CATS=[['region','Region'],['world','World'],['staff','Staff'],['ally','Alliance'],['haps','Happenings']];
+const RGC_CH_ORDER=['region','world','fr','wac','amb','mentors'];
+function rgcCatOf(k){return k==='region'?'region':k==='haps'?'haps':rgcIsAl(k)?'ally':k==='amb'||k==='mentors'?'staff':'world';}
+/* [category, its name, its channels as rgcTabs gives them], in order; a category with no channel is left out */
+function rgcCats(){
+  const rank=k=>{const i=RGC_CH_ORDER.indexOf(k);return i>=0?i:k==='haps'?99:10;};
+  const L=rgcTabs().map((t,i)=>[t,i]).sort((a,b)=>rank(a[0][0])-rank(b[0][0])||a[1]-b[1]).map(x=>x[0]);
+  return RGC_CATS.map(([c,l])=>[c,l,L.filter(t=>rgcCatOf(t[0])===c)]).filter(x=>x[2].length);
+}
+/* the channels in the order the categories show them: Alt+1…9 follow it */
+const rgcFlat=()=>rgcCats().flatMap(c=>c[2].map(t=>t[0]));
+/* the channel a category's tab opens: the one last read in it, while it is still there */
+function rgcCatPick(c,L){const k=rgcLS('edictum.rgc.cat.'+c);return L.some(t=>t[0]===k)?k:L[0][0];}
+const rgcChName=t=>t[0]==='world'?'World chat':String(t[1]||'');
+/* may this player read (and write in) every region's chat: mentors, ambassadors and staff (firestore.rules) */
+function rgcRoam(){if(PV||OBS||!S.db||S.mode!=='world'||!S.nation)return false;return !!S.isOwner||!!S.isMod||(typeof mtrMay==='function'&&mtrMay());}
+Object.assign(RGC,{pick:rgcLS('edictum.rgc.pick')||'',cat:'',act:{at:0,busy:false,list:null,err:''}});
+/* the region whose chat the Region tab reads: the player's own, or the one a roaming player chose */
+function rgcWantReg(){const p=RGC.pick;return p&&p!==REG.id&&REG_BY_ID[p]&&rgcRoam()?p:REG.id;}
+const rgcAway=()=>!!RGC.reg&&RGC.reg!==REG.id&&!OBS;
+/* the regions' activity: read when the list opens, at most every 30 seconds */
+function rgcActLoad(force){
+  const A=RGC.act,now=Date.now();if(!rgcRoam()||A.busy||!force&&A.list&&now-A.at<30000)return;
+  A.busy=true;
+  Promise.resolve().then(()=>S.db.collection('rchat').where('t','>',now-3*DAY).get()).then(qs=>{
+    const hr=Math.floor(Date.now()/3600000);
+    A.list=qs.docs.map(d=>{const v=d.data()||{},h=v.h&&typeof v.h==='object'?v.h:{};let n=0;
+      for(const [k,c] of Object.entries(h)){const x=Number(k);if(x>hr-24&&x<=hr)n+=Math.max(0,Number(c)|0);}return {reg:d.id,t:Number(v.t)||0,n};})
+      .filter(a=>REG_BY_ID[a.reg]).sort((a,b)=>b.n-a.n||b.t-a.t);A.err='';A.at=Date.now();},
+    ()=>{A.err='The regions’ chats could not be read just now.';A.list=A.list||[];})
+    .then(()=>{A.busy=false;if(RGC.cat==='region')rgcTabsPaint();});
+}
+/* read another region's chat (or come home): the Region tab follows */
+function rgcPickReg(r){
+  if(!REG_BY_ID[r]||!rgcRoam())return;RGC.pick=r===REG.id?'':r;rgcLS('edictum.rgc.pick',RGC.pick);RGC.cat='';
+  rgcConnect();if(rgcTab()!=='region')rgcSetTab('region',false);else rgcPaint();
+  const b=document.getElementById('rgc-tab-region');if(b)b.focus({preventScroll:true});
+}
+/* what is new in each channel, the one being read counting nothing */
+function rgcTabNew(cur){
   const n={region:cur==='region'?0:rgcUnread(),ally:cur==='ally'?0:rgcAllyUnread(),haps:cur==='haps'?0:rgcHapNew()};for(const C of RGS)n[C.reg]=cur===C.reg?0:rgwUnread(C);
   for(const B of rgcAllyAll())if(B.id!==AL.chat.aid)n['ally-'+B.ty]=alChatUnreadOf(B);
-  const h=rgcTabs().map(([k,l,tg,ty])=>`<button type="button" role="tab" id="rgc-tab-${k}" class="rgc-tab${k===cur?' on':''}${rgcIsAl(k)?' rgc-tab-al':''}" data-rgc="tab" data-v="${k}" aria-selected="${k===cur}" aria-controls="rgc-body" tabindex="${k===cur?0:-1}">${rgcTabLabel(k,l,tg,ty)}${n[k]?`<span class="rgc-tn" aria-label="${n[k]} new">${n[k]>99?'99+':n[k]}</span>`:''}</button>`).join('');
+  return n;
+}
+/* the channels with a help question waiting (a mentor's (!)) */
+function rgcQKeys(){const s=new Set();try{if(typeof mtrMay==='function'&&mtrMay())for(const q of mtrChatQs())s.add(rgsOf(q.rc)?q.rc:'region');}catch(e){}return s;}
+const rgcBdg=v=>v?`<span class="rgc-tn" aria-label="${v} new">${v>99?'99+':v}</span>`:'';
+const rgcQm=on=>on?'<span class="rgc-tq" role="img" aria-label="a question waiting">!</span>':'';
+function rgcTabsPaint(){
+  const el=RGC.dock&&RGC.dock.querySelector('#rgc-tabs');if(!el)return;const cur=rgcTab(),cc=rgcCatOf(cur),roam=rgcRoam(),n=rgcTabNew(cur),qk=rgcQKeys();
+  const caret=(c,l)=>`<button type="button" class="rgc-catc" id="rgc-catc-${c}" data-rgc="cat-menu" data-v="${c}" aria-haspopup="menu" aria-expanded="${RGC.cat===c}" aria-label="${esc(l)}: every channel" title="${esc(l)}: every channel"><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+  const tab=(k,l,tg,ty,sub)=>`<button type="button" role="tab" id="rgc-tab-${k}" class="rgc-tab${k===cur?' on':''}${rgcIsAl(k)?' rgc-tab-al':''}" data-rgc="tab" data-v="${k}" aria-selected="${k===cur}" aria-controls="rgc-body" tabindex="${k===cur?0:-1}">${rgcTabLabel(k,l,tg,ty)}${sub?`<span class="rgc-cs" data-no-tr="">${esc(sub)}</span>`:''}${rgcBdg(n[k])}${rgcQm(qk.has(k))}</button>`;
+  const h=rgcCats().map(([c,l,L])=>{
+    if(c==='region')return roam?`<span class="rgc-catw${cc==='region'?' on':''}">${tab('region','Region','','',rgcAway()?regName(RGC.reg):'')}${caret('region',l)}</span>`:tab(...L[0]);
+    if(L.length===1)return tab(...L[0]);
+    const on=cc===c,pick=on?cur:rgcCatPick(c,L),cl=L.find(t=>t[0]===pick)||L[0],sum=L.reduce((s,t)=>s+(n[t[0]]||0),0);
+    const sub=on&&(c==='ally'||L[0][0]!==cur)?rgcChName(cl):'';
+    return `<span class="rgc-catw${on?' on':''}"><button type="button" role="tab" id="rgc-cat-${c}" class="rgc-tab rgc-cat${on?' on':''}" data-rgc="cat" data-v="${c}" aria-selected="${on}" aria-controls="rgc-body" tabindex="${on?0:-1}" title="${esc(l)}: ${esc(rgcChName(cl))}">${l}${sub?`<span class="rgc-cs" data-no-tr="">${esc(sub)}</span>`:''}${rgcBdg(sum)}${rgcQm(L.some(t=>qk.has(t[0])))}</button>${caret(c,l)}</span>`;
+  }).join('');
   /* compared with what was last written, not innerHTML: a name with an apostrophe (escaped here, not when the browser
      reads it back) or a French label would otherwise rewrite the row on every tick */
-  if(el._h!==h){const f=document.activeElement,had=f&&el.contains(f)?f.dataset.v:'';el.innerHTML=h;el._h=h;if(had){const b=document.getElementById('rgc-tab-'+had);if(b)b.focus({preventScroll:true});}}
+  if(el._h!==h){const f=document.activeElement,had=f&&el.contains(f)?f.id:'';el.innerHTML=h;el._h=h;if(had){const b=document.getElementById(had);if(b)b.focus({preventScroll:true});}}
   /* the chosen tab is brought into view when it changes (or the drawer opens), then the arrows say what is left */
   const vis=!RGC.dock.hidden;if(vis&&el._cur!==cur){el._cur=cur;rgcTabShow(cur);}else if(!vis)el._cur='';
-  rgcTabsArrows();
+  rgcTabsArrows();rgcCatMenu(cur,n,qk);
 }
+/* a category's list, under its tab: its channels (each with what is new, a question waiting, its Alt key), or the
+   regions for Region */
+function rgcCatMenu(cur,n,qk){
+  const d=RGC.dock,w=d&&d.querySelector('.rgc-tabw');if(!w)return;let m=w.querySelector('#rgc-cmenu');
+  const c=RGC.cat,C=c?rgcCats().find(x=>x[0]===c):null,ok=!!c&&!d.hidden&&(c==='region'?rgcRoam():!!C&&C[2].length>1);
+  if(!ok){if(m)m.remove();if(c)RGC.cat='';return;}
+  cur=cur||rgcTab();n=n||rgcTabNew(cur);qk=qk||rgcQKeys();
+  const roam=rgcRoam(),flat=roam?rgcFlat():[],l=(RGC_CATS.find(x=>x[0]===c)||[c,c])[1];
+  const h=c==='region'?rgcRegMenu():`<p class="rgc-cm-h">${esc(l)}</p>`+C[2].map(([k,lb,tg,ty])=>{const i=flat.indexOf(k);
+    return `<button type="button" role="menuitemradio" id="rgc-tab-${k}" class="rgc-ci" data-rgc="ci" data-v="${k}" aria-checked="${k===cur}">${rgcTabLabel(k,k==='world'?'World chat':lb,tg,ty)}${rgcBdg(n[k])}${rgcQm(qk.has(k))}${i>=0&&i<9?`<kbd class="rgc-kn" aria-hidden="true">Alt+${i+1}</kbd>`:''}</button>`;}).join('');
+  if(!m){m=document.createElement('div');m.id='rgc-cmenu';m.className='rgc-cmenu';m.setAttribute('role','menu');w.appendChild(m);}
+  m.setAttribute('aria-label',c==='region'?'Region chats':l+' channels');
+  if(m._h!==h){const f=document.activeElement,had=f&&m.contains(f)?(f.id?'#'+CSS.escape(f.id):f.dataset.r?`[data-r="${CSS.escape(f.dataset.r)}"]`:''):'';m.innerHTML=h;m._h=h;if(had){const b=m.querySelector(had);if(b)b.focus({preventScroll:true});}}
+  const a=w.querySelector('#rgc-catc-'+c),aw=a&&a.closest('.rgc-catw'),wr=w.getBoundingClientRect(),ar=(aw||a||w).getBoundingClientRect();
+  m.style.left=Math.max(8,Math.min(ar.left-wr.left,wr.width-m.offsetWidth-8))+'px';
+}
+/* Region's list: the player's own region, then the busiest, each with its lines of the last day, a dot for lines not
+   yet read and a (!) for questions waiting there (the Mentor Desk's list, and the chat being read) */
+function rgcRegMenu(){
+  const A=RGC.act,home=REG.id,cur=RGC.reg||home,qBy=new Map();
+  try{const d=typeof MTR!=='undefined'&&MTR.desk||{};for(const q of Array.isArray(d.chatQs)?d.chatQs:[])if(q&&q.rc&&q.rc!==cur&&REG_BY_ID[q.rc])qBy.set(q.rc,(qBy.get(q.rc)||0)+1);
+    for(const q of typeof mtrChatQs==='function'&&mtrMay()?mtrChatQs():[])if(q.rc===cur)qBy.set(cur,(qBy.get(cur)||0)+1);}catch(e){}
+  const by=new Map((A.list||[]).map(a=>[a.reg,a]));
+  const row=(r,mine)=>{const R=REG_BY_ID[r];if(!R)return '';const a=by.get(r),seen=Number(rgcLS('edictum.rgc.'+r))||0,nw=!!a&&a.t>seen&&r!==cur,q=qBy.get(r)||0;
+    const info=(mine?'Your region · ':'')+(a?`${a.n} ${a.n===1?'line':'lines'} in the last day · ${rel(a.t)}`:'Quiet lately');
+    return `<button type="button" role="menuitemradio" class="rgc-ci" data-rgc="reg-pick" data-r="${esc(r)}" aria-checked="${r===cur}"><span class="rgc-ci-l"><b data-no-tr="">${esc(R.name)}</b><span class="hint">${esc(info)}</span></span>${rgcQm(q>0)}${nw?'<span class="rgc-cdot" role="img" aria-label="lines you have not read"></span>':''}</button>`;};
+  const rest=(A.list||[]).map(a=>a.reg).filter(r=>r!==home);if(cur!==home&&!rest.includes(cur))rest.unshift(cur);
+  const foot=A.busy&&!A.list?'Reading the regions’ chats…':A.err?A.err:A.list&&!rest.length?'No other region has talked in the last three days.':'';
+  return `<p class="rgc-cm-h">Region chats</p>${row(home,true)}${rest.map(r=>row(r,false)).join('')}${foot?`<p class="rgc-cm-f">${esc(foot)}</p>`:''}<p class="rgc-cm-f">As a mentor, ambassador or member of staff you read and write in every region’s chat. Your lines there show your own region.</p>`;
+}
+function rgcCatOpen(c){
+  RGC.cat=RGC.cat===c?'':c;
+  if(RGC.cat==='region'){rgcActLoad(false);try{if(typeof mtrDeskLoad==='function'&&mtrMay())mtrDeskLoad(false);}catch(e){}}
+  rgcTabsPaint();
+  if(RGC.cat){const m=document.getElementById('rgc-cmenu'),b=m&&(m.querySelector('[aria-checked="true"]')||m.querySelector('.rgc-ci'));if(b)b.focus({preventScroll:true});}
+}
+document.addEventListener('click',e=>{
+  const t=e.target,el=t.closest&&t.closest('[data-rgc="cat"],[data-rgc="cat-menu"],[data-rgc="ci"],[data-rgc="reg-pick"]');
+  if(!el){if(RGC.cat&&!(t.closest&&t.closest('#rgc-cmenu'))){RGC.cat='';rgcTabsPaint();}return;}
+  const a=el.dataset.rgc,v=el.dataset.v||'';
+  if(a==='cat'){const C=rgcCats().find(x=>x[0]===v);if(!C)return;if(rgcCatOf(rgcTab())===v)rgcCatOpen(v);else rgcSetTab(rgcCatPick(v,C[2]),true);}
+  else if(a==='cat-menu')rgcCatOpen(v);
+  else if(a==='ci')rgcSetTab(v,true);
+  else if(a==='reg-pick')rgcPickReg(el.dataset.r||'');
+});
+/* the keys of a category's list: up and down walk it, Escape closes it (and not the drawer), Tab leaves it */
+function rgcCatKeys(e){
+  const t=e.target,m=t&&t.closest&&t.closest('#rgc-cmenu');
+  if(!m){if(t&&t.dataset&&t.dataset.rgc==='cat-menu'&&e.key==='ArrowDown'){e.preventDefault();if(RGC.cat!==t.dataset.v)rgcCatOpen(t.dataset.v);return true;}
+    if(RGC.cat&&e.key==='Escape'&&t&&t.closest&&t.closest('.rgc-tabw')){e.preventDefault();e.stopPropagation();RGC.cat='';rgcTabsPaint();return true;}return false;}
+  const B=[...m.querySelectorAll('.rgc-ci')],i=B.indexOf(t);
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();const c=RGC.cat;RGC.cat='';rgcTabsPaint();const b=document.getElementById('rgc-catc-'+c);if(b)b.focus({preventScroll:true});return true;}
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const j=i<0?0:(i+(e.key==='ArrowDown'?1:B.length-1))%B.length;if(B[j])B[j].focus();return true;}
+  if(e.key==='Home'||e.key==='End'){e.preventDefault();const b=B[e.key==='Home'?0:B.length-1];if(b)b.focus();return true;}
+  if(e.key==='Tab'){RGC.cat='';setTimeout(rgcTabsPaint,0);}
+  return false;
+}
+/* choosing a channel closes the list and makes it the one its category's tab opens next time */
+rgcSetTab=(f=>function(v,focus){
+  const ok=rgcTabs().some(x=>x[0]===v),k=/^ally-/.test(v)?'ally':v,r=f.call(this,v,false);
+  if(ok){RGC.cat='';rgcLS('edictum.rgc.cat.'+rgcCatOf(v),k);rgcTabsPaint();}
+  if(focus){const t=document.getElementById('rgc-tab-'+k),el=RGC.dock&&RGC.dock.querySelector('#rgc-tabs'),b=t&&el&&el.contains(t)?t:document.getElementById('rgc-cat-'+rgcCatOf(v));if(b)b.focus({preventScroll:true});}
+  return r;})(rgcSetTab);
+/* the head, reading another region's chat: its name, and the way home */
+rgcHead=(f=>function(){const r=f.apply(this,arguments);try{
+  const d=RGC.dock;if(!d||d.hidden||rgcTab()!=='region'||!rgcAway())return r;const R=REG_BY_ID[RGC.reg];if(!R)return r;
+  const h=d.querySelector('#rgc-h'),s=d.querySelector('#rgc-sub');if(h)h.textContent=R.name;
+  if(s){const x=`<span class="rgc-away">Visiting: your lines show ${esc(REGION)}. <button type="button" class="linkish" data-rgc="reg-pick" data-r="${esc(REG.id)}">Back to ${esc(REGION)}</button></span>`;if(s._h!==x||!s.querySelector('.rgc-away')){s.innerHTML=x;s._h=x;}}
+}catch(e){}return r;})(rgcHead);
+/* @ in another region's chat offers the nations that wrote there lately, not the reader's own region's */
+rgcMnPool=(f=>function(A){
+  if(A||rgcTab()!=='region'||!rgcAway())return f.apply(this,arguments);
+  const me=myId(),have=new Set(),out=[];
+  for(let i=RGC.list.length-1;i>=0;i--){const m=RGC.list[i];if(m.tm||m.sys||m.a===me||have.has(m.a))continue;have.add(m.a);out.push({id:m.a,nm:m.nm,fl:m.fl?rgwFlagOf(m.fl):null});}
+  return out;})(rgcMnPool);
 /* the row's arrows: shown only when the tabs overflow it, each dimmed at its end */
 function rgcTabsArrows(){
   const d=RGC.dock,el=d&&d.querySelector('#rgc-tabs');if(!el)return;
@@ -104476,7 +104645,7 @@ function rgcTabsArrows(){
 }
 /* scroll the row so a tab is in full view, past the arrow that would cover its edge */
 function rgcTabShow(k){
-  const el=RGC.dock&&RGC.dock.querySelector('#rgc-tabs'),b=document.getElementById('rgc-tab-'+k);if(!el||!b)return;
+  const el=RGC.dock&&RGC.dock.querySelector('#rgc-tabs'),t=document.getElementById('rgc-tab-'+k),b=t&&el&&el.contains(t)?t:document.getElementById('rgc-cat-'+rgcCatOf(k));if(!el||!b)return;
   const r=b.getBoundingClientRect(),q=el.getBoundingClientRect(),pad=8;
   if(r.left<q.left+pad)el.scrollLeft-=q.left+pad-r.left;else if(r.right>q.right-pad)el.scrollLeft+=r.right-(q.right-pad);
 }
@@ -104677,9 +104846,10 @@ document.addEventListener('mousedown',e=>{const li=e.target.closest&&e.target.cl
 document.addEventListener('focusout',e=>{const ta=e.target;if(ta&&['rgc-x','rgc-ax','al-chat-x'].includes(ta.id))setTimeout(()=>{if(document.activeElement!==ta)rgcMnShow(ta);},0);});
 document.addEventListener('input',e=>{const el=e.target;if(!el)return;if(el.id==='rgc-x'||el.id==='al-chat-x')rgcMnShow(el);else if(el.id==='rgc-ax'){const A=rgcAllyOn();if(A)RGC.adraft[A.id]=el.value;rgcMnShow(el);rgcGrow(el);if(RGC.amsg){RGC.amsg='';rgcFoot();}}});
 document.addEventListener('submit',e=>{if(e.target&&e.target.id==='rgc-aform'){e.preventDefault();rgcAllySend();}});
-/* before the drawer's own keys: the @ list, leaving an answer, the alliance's Enter, the tabs' arrows */
+/* before the drawer's own keys: a category's list, the @ list, leaving an answer, the alliance's Enter, the tabs' arrows */
 document.addEventListener('keydown',e=>{
   const t=e.target;if(!t)return;
+  if(rgcCatKeys(e))return;
   if(['rgc-x','rgc-ax','al-chat-x'].includes(t.id)&&RGC.mn&&!e.isComposing){const M=RGC.mn,n=M.items.length;
     if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();e.stopPropagation();M.sel=(M.sel+(e.key==='ArrowDown'?1:n-1))%n;rgcMnShow(t);return;}
     if(e.key==='Enter'||e.key==='Tab'){e.preventDefault();e.stopPropagation();rgcMnPick(t,M.sel);return;}
@@ -104687,8 +104857,9 @@ document.addEventListener('keydown',e=>{
   if(!RGC.open)return;
   if(t.id==='rgc-x'&&e.key==='Escape'&&rgcCh().re){e.preventDefault();e.stopPropagation();rgcCh().re=null;rgcFoot();return;}
   if(t.id==='rgc-ax'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();e.stopPropagation();rgcAllySend();return;}
-  if(t.dataset&&t.dataset.rgc==='tab'&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();const T=rgcTabs().map(x=>x[0]),i=T.indexOf(t.dataset.v),L=T.length;
-    rgcSetTab(T[e.key==='Home'?0:e.key==='End'?L-1:(i+(e.key==='ArrowRight'?1:L-1))%L],true);}
+  if(t.dataset&&(t.dataset.rgc==='tab'||t.dataset.rgc==='cat')&&t.closest&&t.closest('#rgc-tabs')&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();
+    const B=[...RGC.dock.querySelectorAll('#rgc-tabs [role="tab"]')],i=B.indexOf(t),L=B.length,b=B[e.key==='Home'?0:e.key==='End'?L-1:(i+(e.key==='ArrowRight'?1:L-1))%L];
+    if(b){const id=b.id;b.click();const x=document.getElementById(id);if(x)x.focus({preventScroll:true});}}
 },true);
 function rgcAllianceGoto(aid,id){const A=rgcAllyAll().find(a=>a.id===aid);if(!A){toast('That alliance channel is no longer available.');return;}AL.cty=A.ty;alChatConnect();RGC.goto=id||'';RGC.tab='ally';if(!RGC.open)rgcOpen(true,true);else rgcPaint();}
 /* #chat (a push notification's link) opens the drawer once the game is in the region */
@@ -123094,7 +123265,7 @@ function qaCan(){const n=S.nation;return !!n&&!n.npc&&!OBS&&!PV&&S.mode==='world
 /* the toggle above the writing box, on the Region tab, while the player may ask */
 function qaFoot(){
   const f=RGC.dock&&RGC.dock.querySelector('#rgc-foot');if(!f)return;const form=f.querySelector('#rgc-form'),ta=f.querySelector('#rgc-x');let bar=f.querySelector('#rgc-nqa');
-  const on=rgcTab()==='region'&&!!form&&qaCan()&&!RGC.re;
+  const on=rgcTab()==='region'&&!rgcAway()&&!!form&&qaCan()&&!RGC.re;
   const root=document.documentElement;
   if(!on){if(bar)bar.remove();root.classList.remove('rgc-nqa-on');RGC.q=false;if(ta&&ta.dataset.qph){ta.placeholder=ta.dataset.qph;delete ta.dataset.qph;}return;}
   if(!bar){bar=document.createElement('div');bar.id='rgc-nqa';bar.className='rgc-nqa';form.parentNode.insertBefore(bar,form);}
@@ -123127,7 +123298,7 @@ rgcLine=(f=>function(m,run,by,me,mod,memo){
    other games a little later (each at its own moment), in case the asker has gone; each asks once in five minutes */
 function qaTick(){
   try{
-    if(!RGC.reg||OBS||PV||!S.nation||S.mode!=='world')return;const me=myId(),now=Date.now();
+    if(!RGC.reg||rgcAway()||OBS||PV||!S.nation||S.mode!=='world')return;const me=myId(),now=Date.now();
     for(const m of RGC.list){
       if(!m.q||m.qn>0||m.up)continue;const age=now-m.t,tried=QA_TRIED.get(m.id)||0;
       if(age<QA_WAIT||age>QA_MAX||now-tried<5*60000)continue;
@@ -129550,7 +129721,7 @@ function mtrAssignHTML(r){
 function mtrChatQs(){
   const me=myId(),now=mtrNow(),out=[];
   try{
-    const scan=(list,rc,name)=>{for(const m of list||[])if(m&&(m.hq||m.q)&&!m.hm&&!m.tm&&!m.sys&&m.a!==me&&now-m.t<DAY)out.push({m,rc,name});};
+    const scan=(list,rc,name)=>{for(const m of list||[])if(m&&(m.hq||m.q)&&!m.hm&&!(m.qn>0)&&!m.tm&&!m.sys&&m.a!==me&&now-m.t<DAY)out.push({m,rc,name});};
     scan(RGC.list,RGC.reg||REG.id,'the region chat');
     for(const C of RGS)if(C.on===C.reg&&C!==RGM&&C!==RGA&&C!==RGK)scan(C.list,C.reg,C.tx().the);
   }catch(e){}
@@ -129726,23 +129897,27 @@ navSigOf=(f=>function(){let x='';try{x=':mt'+mtrWaiting()+'/'+MTR.mine.filter(r=
 
 /* ── the chat: a (!) on every line that asks for help, Take it, "Need a mentor?", and the mentors' tab row ── */
 rgcLineOf=(f=>function(d,w){const o=f.apply(this,arguments);try{const v=d.data()||{};if(v.hq===true)o.hq=true;
+  /* a help question answered (functions/regionchat.js counts each answerer once: qn, the first qb) is closed */
+  if(o.hq&&!o.q){o.qn=Math.max(0,Number(v.qn)|0);o.qb=v.qb&&typeof v.qb==='object'&&typeof v.qb.nm==='string'?{a:String(v.qb.a||''),nm:v.qb.nm.slice(0,80)}:null;}
   if(v.hm&&typeof v.hm==='object'&&typeof v.hm.nm==='string')o.hm={by:String(v.hm.by||''),nm:v.hm.nm.slice(0,80),r:['amb','admin'].includes(v.hm.r)?v.hm.r:'mentor',t:Number(v.hm.t)||0};}catch(e){}return o;})(rgcLineOf);
 /* the channel a line was written in, as the server names it: the region's id, or a shared chat's */
 const mtrRc=m=>m&&m.w?String(m.ch||'world'):(RGC.reg||REG.id);
 rgcBody=(f=>function(m,nm){const h=f.apply(this,arguments);
   try{if(!m||m.tm||m.sys||m.ally||m.cd||!(m.hq||m.q))return h;
-    const me=myId(),rc=mtrRc(m),foot=m.hm?`<p class="rgc-hqs">${MENTOR_SVG}<span>${esc(m.hm.by===me?'You are on it':m.hm.nm+(m.hm.r==='amb'?', an ambassador,':m.hm.r==='admin'?', of the team,':', a mentor,')+' is on it')}</span></p>`
+    const me=myId(),rc=mtrRc(m),done=m.qn>0,foot=done?(m.q?'':`<p class="rgc-hqs done"><span>Answered by ${esc(m.qb&&m.qb.nm||'a nation')}${m.qn>1?` and ${m.qn-1} more`:''}</span></p>`)
+      :m.hm?`<p class="rgc-hqs">${MENTOR_SVG}<span>${esc(m.hm.by===me?'You are on it':m.hm.nm+(m.hm.r==='amb'?', an ambassador,':m.hm.r==='admin'?', of the team,':', a mentor,')+' is on it')}</span></p>`
       :mtrMay()&&m.a!==me&&!OBS?`<p class="rgc-hqs"><button type="button" class="rgc-hqt" data-mtr="take-chat" data-rc="${esc(rc)}" data-id="${esc(m.id)}">Take it</button></p>`:'';
-    return `<div class="rgc-hqw${m.hm?' taken':''}"><span class="rgc-hq" role="img" aria-label="${m.hm?'A question a mentor has taken':'Asks for help'}" title="${m.hm?'A mentor is on it':'Asks for help: mentors see this line'}">!</span><div class="rgc-hqb">${h}${foot}</div></div>`;}
+    return `<div class="rgc-hqw${done?' done':m.hm?' taken':''}"><span class="rgc-hq" role="img" aria-label="${done?'A question that has been answered':m.hm?'A question a mentor has taken':'Asks for help'}" title="${done?'Answered: the question is closed':m.hm?'A mentor is on it':'Asks for help: mentors see this line'}">${done?'✓':'!'}</span><div class="rgc-hqb">${h}${foot}</div></div>`;}
   catch(e){return h;}})(rgcBody);
 /* the drawer's head: "Need a mentor?" for a player; for a mentor, the questions waiting across the chats */
 rgcHead=(f=>function(){const r=f.apply(this,arguments);try{mtrChatHead();}catch(e){}return r;})(rgcHead);
 function mtrChatHead(){
   const d=RGC.dock;if(!d||d.hidden)return;const ht=d.querySelector('.rgc-ht');if(!ht)return;
-  const may=mtrMay(),n=may?mtrChatQs().length:0;let b=ht.querySelector('.rgc-mtr');
+  const may=mtrMay(),n=may?mtrChatQs().length:0;let b=d.querySelector('.rgc-head .rgc-mtr');
   if(OBS||S.mode!=='world'){if(b)b.remove();return;}
   const h=may?`${MENTOR_SVG}<span>Questions waiting</span><span class="rgc-mtr-n${n?' on':''}">${n}</span>`:`${MENTOR_SVG}<span>Need a mentor?</span>`;
-  if(!b){b=document.createElement('button');b.type='button';b.className='rgc-mtr';ht.appendChild(b);}
+  const hs=d.querySelector('.rgc-hside');if(b&&hs&&b.parentNode!==hs)b.remove(),b=null;
+  if(!b){b=document.createElement('button');b.type='button';b.className='rgc-mtr';(hs||ht).appendChild(b);}
   b.dataset.mtr=may?'chat-q':'need';if(b._h!==h){b.innerHTML=h;b._h=h;}
   if(may)b.setAttribute('aria-expanded',String(!!MTR.qOpen));else b.removeAttribute('aria-expanded');
   b.title=may?'Help questions in the chats, not yet taken':'Ask a mentor on the Get help page';
@@ -129765,19 +129940,10 @@ function mtrChatPanel(){
 }
 /* the tab row, for a mentor: every channel at once (wrapped, no scrolling), a (!) on each with a question waiting, and
    Alt+1…9 to jump to the first nine */
-rgcTabsPaint=(f=>function(){const r=f.apply(this,arguments);try{mtrTabsMark();}catch(e){}return r;})(rgcTabsPaint);
-function mtrTabsMark(){
-  const d=RGC.dock,el=d&&d.querySelector('#rgc-tabs');if(!el)return;const may=mtrMay(),w=d.querySelector('.rgc-tabw');
-  if(w&&w.classList.contains('rgc-many')!==may){w.classList.toggle('rgc-many',may);try{rgcTabsArrows();}catch(e){}}
-  const by=may?new Set(mtrChatQs().map(q=>rgsOf(q.rc)?q.rc:'region')):new Set();
-  [...el.querySelectorAll('.rgc-tab')].forEach((b,i)=>{
-    const k=b.dataset.v;let q=b.querySelector('.rgc-tq');const want=by.has(k);
-    if(want&&!q){q=document.createElement('span');q.className='rgc-tq';q.setAttribute('aria-label','a question waiting');q.textContent='!';b.appendChild(q);}else if(!want&&q)q.remove();
-    if(may&&i<9){b.dataset.kn=String(i+1);b.setAttribute('aria-keyshortcuts','Alt+'+(i+1));}else{delete b.dataset.kn;b.removeAttribute('aria-keyshortcuts');}
-  });
-}
-document.addEventListener('keydown',e=>{if(!e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!RGC.open||!mtrMay())return;const n=/^Digit([1-9])$/.exec(e.code||'');if(!n)return;
-  const T=rgcTabs(),t=T[+n[1]-1];if(!t)return;e.preventDefault();rgcSetTab(t[0],true);});
+function mtrTabsMark(){rgcTabsPaint();}
+/* Alt+1…9: the first nine channels, in the order the categories show them (mentors, ambassadors and staff) */
+document.addEventListener('keydown',e=>{if(!e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!RGC.open||!rgcRoam())return;const n=/^Digit([1-9])$/.exec(e.code||'');if(!n)return;
+  const k=rgcFlat()[+n[1]-1];if(!k)return;e.preventDefault();rgcSetTab(k,true);});
 /* every few seconds, for a mentor: a new question in a chat they asked to be alerted to is said once, and the marks follow */
 setInterval(()=>{
   if(!mtrMay()||document.hidden)return;

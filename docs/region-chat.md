@@ -162,6 +162,53 @@ A live chat for each region: the nations of a region talk to each other in short
 - **Admin portal › Region chats** lists **Ambassadors’ chat** third, after the French chat. A reported line reads
   "Ambassadors’ chat" in the Reports queue (`rc:amb:<line>`).
 
+## Channels in categories (5 Dec 2026)
+
+The owner asked for categories in place of one long row of tabs, each with a list (▾):
+
+- **Region**: the player's region. Mentors, ambassadors, moderators and admins get a ▾ that lists their own region first,
+  then every region whose chat spoke in the last three days, busiest first. Each row shows how many lines it had in the
+  last day, when it last spoke, a dot for lines they have not read and a (!) for questions waiting there.
+- **World**: the World chat, Français (for French players, or when turned on), and the Council (for its seats).
+- **Staff**: the ambassadors' chat and the mentors' chat.
+- **Alliance**: one channel for each alliance.
+- **Happenings**: unchanged.
+
+A category with only one channel is that channel's own tab (`#rgc-tab-<k>`), as before, so a player still sees Region,
+World and Happenings as three plain tabs. A category with more than one is a tab (`#rgc-cat-<c>`) that opens the channel
+last read in it (`edictum.rgc.cat.<c>`). Its ▾ (`#rgc-catc-<c>`) opens `#rgc-cmenu`, and the items there carry the
+channels' ids while the list is open. The tab shows the sum of its channels' counts and a (!) when any has a question.
+Alt+1…9 follow the channels in category order (`rgcFlat`). In the list, the arrow keys, Home and End move, Escape closes
+the list (not the drawer), and Tab leaves it.
+
+**Reading another region.** `RGC.reg` follows `rgcWantReg()`, the region picked (`edictum.rgc.pick`) when the player may
+roam (`rgcRoam`: the owner, a moderator or a mentor/ambassador by `mtrMay`). So the region chat's own listener, posting,
+reactions and Take it all work there unchanged. The head names the region and says "Visiting: your lines show X. Back
+to X". A visitor's lines carry their own region (`rg`, with flag, rank and alliance, as in the World chat), so the
+nations there read "of X" after the name. Newcomer questions (Ask the region) stay in the player's own region.
+
+**Activity.** Every region line updates `rchat/{reg}` `{t: newest line, h: {hour: lines}}`, keeping only the last 24 hours
+(`rcActNext`). The list reads `rchat` where `t` is within the last three days, and only roaming roles may read it
+(firestore.rules). The rules also let a `mentors` or `ambassadors` record read any region's lines (staff could already).
+On the server, `rcPost` and `rcReact` accept another region's chat from the same roles (`rcRoams`, plus the `mentors`
+record).
+
+**A help question closes on its first answer.** A newcomer's question (`q`) or a line asking for help (`hq`) counts each
+answerer once (`qa`, up to 50 uids). The first answer names the answerer (`qb`) and closes the question on both of its
+copies (the region's line and its World chat copy, `qr` / `uw`). The page shows ✓ and "Answered by X and N more" in place
+of the (!) and Take it, and the question leaves Questions waiting and the Mentor Desk's chat list. `mtTakeChat` refuses an
+answered one (`mt_answered`). Who is credited:
+- every answerer, once: the `qans` tally (the server returns `qa: true` only on that nation's first answer);
+- a mentor, ambassador or admin: `mentorStats` `ans`, plus `solved` (and its wait time) for the answer that closed it;
+- a request a mentor took from the chat (`hm.hr`): solved by their own answer, or closed by anyone else's answer with a
+  note on the request ("X answered it in the chat, so it is closed", `mtChatSolved`).
+
+"Questions waiting" (and "Need a mentor?" for players) is a small pill under the Discord button.
+
+Tests: `test/chat-categories.test.mjs` (unit), `test/chat-categories-e2e.mjs` (`npm run test:chat-categories`), and the
+rules in `test/rules.test.mjs`. Other suites open a channel with `chatTab(p, k)` from `test/lib.mjs`, which clicks the tab or
+opens its category's list first. The probe's `G.CHAT()` gives `cats`, `flat` and `news` (what is new in each channel).
+
 ## Staff tools
 
 - **Admin portal › Moderation › Region chats** (`#admin-chat`, admins): every region, busiest first, with its newest

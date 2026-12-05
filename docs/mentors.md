@@ -265,6 +265,11 @@ page drops mention docs without a string `reg`, so `reg` must be set. `ev` is on
   and staff. The rules let a reader in with a `mentors` or an `ambassadors` record (or staff). Not done (outside the server
   files of this change): `functions/letters.js` names no chat for 'mentors', so a mention's push there says "the region chat".
 - Index: `rchat/{reg}/chat` on `(hq ASC, t DESC)` for `mtDesk`'s chat questions.
+- Since the chat categories (5 Dec, docs/region-chat.md): a help question closes on its first answer, from anyone. Each
+  answerer is counted once (`qa`). A mentorish answer counts `ans`, and `solved` with its wait for the closing one. A
+  request taken from the chat is solved by its mentor's answer or closed by anyone else's (`mtChatSolved`). The desk's chat
+  list and Questions waiting leave out answered lines (`qn > 0`), and `mtTakeChat` refuses them (`mt_answered`), taking
+  both copies of a question when it was taken. Mentors read and write in every region's chat from the Region list.
 
 ## Board
 

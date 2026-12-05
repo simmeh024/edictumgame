@@ -135,6 +135,21 @@ export async function flagStudio(p, tab) {
   await sleep(150);
 }
 export async function closeFlagStudio(p) { await p.evaluate(() => { const b = document.querySelector('#fg-st [data-fst="close"]'); if (b) b.click(); }); await sleep(150); }
+/* a chat channel (game/edictum.html "the channels in categories"): a category with one channel is that channel's own tab
+   (#rgc-tab-<k>); one with more is a tab (#rgc-cat-<c>) with a ▾ (#rgc-catc-<c>) whose list holds the channels' items
+   (#rgc-cmenu #rgc-tab-<k>) while it is open */
+export const chatCatOf = k => k === 'region' ? 'region' : k === 'haps' ? 'haps' : /^ally/.test(k) ? 'ally' : k === 'amb' || k === 'mentors' ? 'staff' : 'world';
+export async function chatTab(p, k) {
+  if (await p.$('#rgc-tabs #rgc-tab-' + k)) return p.click('#rgc-tabs #rgc-tab-' + k);
+  if (!(await p.$('#rgc-cmenu #rgc-tab-' + k))) await p.click('#rgc-catc-' + chatCatOf(k));
+  await p.waitForSelector('#rgc-cmenu #rgc-tab-' + k, { timeout: 5000 });
+  await p.click('#rgc-cmenu #rgc-tab-' + k);
+}
+/* the items of a category's open list, by their ids, with their alliance short names and type marks */
+export const chatMenu = async (p, c) => { if (!(await p.$('#rgc-catc-' + c))) return [];
+  if (!(await p.$(`#rgc-catc-${c}[aria-expanded="true"]`))) await p.click('#rgc-catc-' + c); await p.waitForSelector('#rgc-cmenu .rgc-ci', { timeout: 5000 });
+  const l = await p.$$eval('#rgc-cmenu .rgc-ci', l => l.map(b => [b.id, b.querySelector('.rgc-tl')?.textContent || '', [...(b.querySelector('svg.al-tym')?.classList || [])].find(c => /^al-tym-/.test(c)) || '']));
+  await p.click('#rgc-catc-' + c); return l; };
 export const text = (p, sel) => p.$eval(sel, el => el.textContent.replace(/\s+/g, ' ').trim()).catch(() => '');
 export const sideName = p => text(p, '.side-nm');
 export const localNation = p => p.evaluate(() => JSON.parse(localStorage.getItem('statehood.nation.v1') || 'null'));

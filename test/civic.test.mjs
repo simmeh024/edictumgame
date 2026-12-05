@@ -2440,19 +2440,38 @@ test('Mentors: help questions in the chats and on the board, taken from the desk
   await rejects(civic(m2,{op:'mtTakeChat',rc:'meridian',id:a.id}),'mt_taken');
   await rejects(civic(m2,{op:'mtTakeChat',rc:'meridian',id:plain.id}),'mt_not_q');
   await rejects(civic(p,{op:'mtTakeChat',rc:'meridian',id:mm.id}),'mt_mentor_only');
-  // the mentor who took it answers in the chat: the answer goes on the request too
+  // the mentor who took it answers in the chat: the answer goes on the request, and closes it (the chat categories,
+  // 5 Dec 2026: a help question closes on its first answer); answered and solved in their stats
+  const mst=async u=>(await db.doc('mentorStats/'+u.uid).get()).data()||{};
   await unpace(m);
   const an=await civic(m,{op:'rcPost',reg:'meridian',re:a.id,x:'Iron comes from mines on hills.'});
-  assert.equal(an.hr,tk.id);R=await mtReq(tk.id);assert.equal(R.st,'answered');assert.equal(R.msgs.at(-1).x,'Iron comes from mines on hills.');assert.ok(R.at);
-  assert.equal((await db.doc('mentorStats/'+m.uid).get()).get('ans'),1);
-  // answered in place by another mentor: the line marked taken, an answer in their stats
+  assert.equal(an.hr,tk.id);assert.equal(an.qa,true);R=await mtReq(tk.id);assert.equal(R.st,'solved');assert.ok(R.sv);assert.equal(R.msgs.at(-1).x,'Iron comes from mines on hills.');assert.ok(R.at);
+  assert.equal((await mst(m)).ans,1);assert.equal((await mst(m)).solved,1);
+  L=(await db.doc('rchat/meridian/chat/'+a.id).get()).data();assert.equal(L.qn,1);assert.deepEqual(L.qa,[m.uid]);assert.equal(L.qb.a,m.uid);
+  // answered in place by another mentor: the line marked taken and closed, an answer and a solve in their stats
   const an2=await civic(m2,{op:'rcPost',reg:'world',re:w.id,x:'Build a harbour on a coast tile first.'});
-  assert.equal(an2.hm,true);L=(await db.doc('rchat/world/chat/'+w.id).get()).data();assert.equal(L.hm.by,m2.uid);assert.equal(L.hm.hr,undefined);
-  assert.equal((await db.doc('mentorStats/'+m2.uid).get()).get('ans'),1);
+  assert.equal(an2.hm,true);L=(await db.doc('rchat/world/chat/'+w.id).get()).data();assert.equal(L.hm.by,m2.uid);assert.equal(L.hm.hr,undefined);assert.equal(L.qn,1);
+  assert.equal((await mst(m2)).ans,1);assert.equal((await mst(m2)).solved,1);
   await unpace(m2);
-  assert.equal((await civic(m2,{op:'rcPost',reg:'world',re:w.id,x:'And a road to it as well.'})).hm,undefined,'the first answer only');
-  assert.equal((await db.doc('mentorStats/'+m2.uid).get()).get('ans'),1);
-  desk=await civic(m2,{op:'mtDesk',refresh:true});assert.ok(!desk.chatQs.some(q=>q.id===a.id||q.id===w.id),'taken questions leave the list');
+  const an3=await civic(m2,{op:'rcPost',reg:'world',re:w.id,x:'And a road to it as well.'});
+  assert.equal(an3.hm,undefined,'the first answer only');assert.equal(an3.qa,undefined,'each answerer counts once');
+  assert.equal((await mst(m2)).ans,1);assert.equal((await mst(m2)).solved,1);assert.equal((await db.doc('rchat/world/chat/'+w.id).get()).get('qn'),1);
+  // a player's answer closes a question too, counted once for them (qa: the page's qans tally); nobody takes it afterwards
+  await unpace(p,p2);
+  const q3=await civic(p,{op:'rcPost',reg:'meridian',x:'Can someone help me with the market?'});assert.equal(q3.hq,true);
+  const pa=await civic(p2,{op:'rcPost',reg:'meridian',re:q3.id,x:'Open Trade, then the market.'});assert.equal(pa.qa,true);assert.equal(pa.hm,undefined);
+  await unpace(p2);
+  assert.equal((await civic(p2,{op:'rcPost',reg:'meridian',re:q3.id,x:'And sell what you have most of.'})).qa,undefined,'each answerer counts once');
+  L=(await db.doc('rchat/meridian/chat/'+q3.id).get()).data();assert.equal(L.qn,1);assert.deepEqual(L.qa,[p2.uid]);assert.equal(L.qb.a,p2.uid);
+  await rejects(civic(m,{op:'mtTakeChat',rc:'meridian',id:q3.id}),'mt_answered');
+  // taken from the desk, then answered by another nation: the request is closed with a note
+  await unpace(p,p2);
+  const q4=await civic(p,{op:'rcPost',reg:'meridian',x:'How do I get more food?'});assert.equal(q4.hq,true);
+  const tk4=await civic(m2,{op:'mtTakeChat',rc:'meridian',id:q4.id});
+  await civic(p2,{op:'rcPost',reg:'meridian',re:q4.id,x:'Build farms near rivers.'});
+  R=await mtReq(tk4.id);assert.equal(R.st,'solved');assert.match(R.msgs.at(-1).x,/answered it in the chat, so it is closed/);
+  assert.equal((await mst(m2)).solved,1,'no solve for the mentor who did not answer');
+  desk=await civic(m2,{op:'mtDesk',refresh:true});assert.ok(!desk.chatQs.some(q=>[a.id,w.id,q3.id,q4.id].includes(q.id)),'taken and answered questions leave the list');
   // the mentors' chat: mentors, ambassadors and staff; never a help question there
   await assert.rejects(civic(o,{op:'rcPost',reg:'mentors',x:'Let me in'}),e=>e.status==='PERMISSION_DENIED'&&e.code==='rc_mentor_only');
   await unpace(m,amb);
