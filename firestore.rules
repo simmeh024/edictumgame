@@ -631,13 +631,20 @@ service cloud.firestore {
     // claim). The Council chat (rchat/wac) by staff and the Delegates holding a seat at the World Assembly Council (a
     // councilSeats/{uid} record, which functions/council.js writes and takes away with the seat). The mentors' chat
     // (rchat/mentors) by staff, the Edictum Mentors (a mentors/{uid} record, functions/mentors.js) and the ambassadors.
+    // Mentors and ambassadors read every region's chat as staff do (2026-12-05: they help in any region), and with staff
+    // each region's activity record, rchat/{reg} {t, h}, which lists the busiest regions for them.
     // rcPace/ (the pacing of each player's lines) is the server's alone
+    match /rchat/{reg} {
+      allow read: if isStaff() || signedIn() && (exists(/databases/$(database)/documents/mentors/$(request.auth.uid))
+        || exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid)));
+    }
     match /rchat/{reg}/chat/{id} {
       allow read: if isStaff() || signedIn() && (reg in ['world', 'fr'] && exists(/databases/$(database)/documents/nations/$(request.auth.uid))
         || reg == 'amb' && exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid))
         || reg == 'wac' && exists(/databases/$(database)/documents/councilSeats/$(request.auth.uid))
         || reg == 'mentors' && (exists(/databases/$(database)/documents/mentors/$(request.auth.uid)) || exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid)))
-        || region(reg) && get(/databases/$(database)/documents/nations/$(request.auth.uid)).data.reg == reg);
+        || region(reg) && (get(/databases/$(database)/documents/nations/$(request.auth.uid)).data.reg == reg
+          || exists(/databases/$(database)/documents/mentors/$(request.auth.uid)) || exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid))));
     }
     // the picture an admin's line carries (rcimg/{reg}/chat/{line} {a, d, k, t, exp}): read as its line is, written only by
     // the server
@@ -646,7 +653,8 @@ service cloud.firestore {
         || reg == 'amb' && exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid))
         || reg == 'wac' && exists(/databases/$(database)/documents/councilSeats/$(request.auth.uid))
         || reg == 'mentors' && (exists(/databases/$(database)/documents/mentors/$(request.auth.uid)) || exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid)))
-        || region(reg) && get(/databases/$(database)/documents/nations/$(request.auth.uid)).data.reg == reg);
+        || region(reg) && (get(/databases/$(database)/documents/nations/$(request.auth.uid)).data.reg == reg
+          || exists(/databases/$(database)/documents/mentors/$(request.auth.uid)) || exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid))));
     }
     match /rcPace/{uid} { allow read, write: if false; }
     // rcNote/{uid} {t}: when the player was last sent a push about a chat mention (functions/letters.js), server-only

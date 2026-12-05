@@ -1462,6 +1462,36 @@ test('a region chat is read by the nations of that region and by admins, and wri
   await assertFails(as('bob').doc('rchat/meridian/chat/l3').set({ a: 'bob', nm: 'Bobland', x: 'Bobland has been founded', t: 3, sys: 'found' }));
 });
 
+test('mentors, ambassadors and staff read every region’s chat and how lively each is; players read neither', async () => {
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await db.doc('rchat/meridian/chat/l9').set({ a: 'bob', nm: 'Bobland', x: 'Hello', t: 1 });
+    await db.doc('rchat/meridian').set({ t: 1, h: { 1: 1 } });
+    await db.doc('mentors/mira').set({ t: 1, by: 'admin', nm: 'Miraland', reg: 'frostmarch', lang: ['en'] });
+    await db.doc('nations/mira').set({ name: 'Miraland', reg: 'frostmarch' });
+    await db.doc('ambassadors/envy').set({ t: 1 });
+    await db.doc('nations/envy').set({ name: 'Envyland', reg: 'frostmarch' });
+    await db.doc('nations/fred').set({ name: 'Fredland', reg: 'frostmarch' });
+  });
+  // a region's lines: its own nations, and the roaming roles from anywhere (functions/regionchat.js, rcRoams)
+  await assertSucceeds(as('mira').doc('rchat/meridian/chat/l9').get());
+  await assertSucceeds(as('mira').collection('rchat/meridian/chat').orderBy('t', 'desc').limit(60).get());
+  await assertSucceeds(as('envy').collection('rchat/meridian/chat').orderBy('t', 'desc').limit(60).get());
+  await assertSucceeds(as('mod', { mod: true }).collection('rchat/meridian/chat').limit(1).get());
+  await assertFails(as('fred').doc('rchat/meridian/chat/l9').get());
+  // the regions' activity, for the Region list (rchat/{reg} {t, h})
+  await assertSucceeds(as('mira').collection('rchat').where('t', '>', 0).get());
+  await assertSucceeds(as('envy').doc('rchat/meridian').get());
+  await assertSucceeds(as('admin', { admin: true }).collection('rchat').where('t', '>', 0).get());
+  await assertFails(as('fred').collection('rchat').where('t', '>', 0).get());
+  await assertFails(as('bob').doc('rchat/meridian').get());
+  await assertFails(anon().doc('rchat/meridian').get());
+  // and written only by the server
+  await assertFails(as('mira').doc('rchat/meridian').set({ t: 2, h: {} }));
+  await assertFails(as('admin', { admin: true }).doc('rchat/meridian').set({ t: 2, h: {} }));
+  await assertFails(as('mira').doc('rchat/meridian/chat/l10').set({ a: 'mira', nm: 'Miraland', x: 'Forged', t: 2 }));
+});
+
 test('the world chat is read by every player with a nation, of any region, and by admins, and written only by the server', async () => {
   await env.withSecurityRulesDisabled(async ctx => {
     await ctx.firestore().doc('rchat/world/chat/w1').set({ a: 'bob', nm: 'Bobland', x: 'Hello, every region', t: 1, rg: 'meridian' });
@@ -1521,8 +1551,9 @@ test('the ambassadors’ chat is read by the Edictum Ambassadors (their ambassad
   await assertFails(as('carol', { amb: true }).collection('rchat/amb/chat').limit(1).get());
   await assertFails(as('nobody').collection('rchat/amb/chat').limit(1).get());
   await assertFails(anon().collection('rchat/amb/chat').limit(1).get());
-  // the record of an ambassador opens no other chat
-  await assertFails(as('envoy').collection('rchat/frostmarch/chat').limit(1).get());
+  // the record of an ambassador opens every region's chat (the chat categories, 5 Dec 2026), and no other closed chat
+  await assertSucceeds(as('envoy').collection('rchat/frostmarch/chat').limit(1).get());
+  await assertFails(as('envoy').collection('rchat/wac/chat').limit(1).get());
   // only the server writes
   await assertFails(as('envoy').doc('rchat/amb/chat/a2').set({ a: 'envoy', nm: 'Envoyland', x: 'Forged', t: 2 }));
   await assertFails(as('envoy').doc('rchat/amb/chat/a1').update({ rv: { envoy: 'hear' } }));
