@@ -36782,6 +36782,7 @@ function regStatsSoon(maxAge){
   Promise.all(REGIONS.map(R=>sumActive(R.id,since).then(n=>[R.id,n]))).then(rs=>{
     for(const [id,n] of rs)if(n!=null)RSTAT.n[id]=n;
     RSTAT.at=Date.now();RSTAT.busy=false;
+    try{if(typeof RGC!=='undefined'&&RGC.cat==='region')rgcTabsPaint();}catch(e){}
     if(!S.nation&&foundAutoRegion())return;
     if(S.view==='world'||!S.nation)render();
   });
@@ -70496,6 +70497,13 @@ async function supCloseMine(id){
 function supRefresh(){
   return supApi().then(a=>a?a.mine():null).then(list=>{if(Array.isArray(list)){SUP.list=list;SUP.err='';}supPoll();},()=>{});
 }
+/* opening the Help page, or choosing it again, reads the tickets again (2026-12-05): a reply from the team or a mentor's
+   answer from the Mentor Desk shows at once, not at the next minute's look. At most every 5 seconds, never while the
+   player is writing in a ticket's box */
+go=(f=>function(v){const r=f.apply(this,arguments);
+  try{if(v==='help'&&SUP.list&&!SUP.busy&&Date.now()-(SUP.rt||0)>5000){SUP.rt=Date.now();
+    supRefresh().then(()=>{const ae=document.activeElement;if(S.view==='help'&&!(ae&&ae.closest&&ae.closest('#sup-box')&&ae.matches('textarea')))supRedraw();});}}catch(e){}
+  return r;})(go);
 
 /* the admin portal's Help queries page: the tickets waiting for the team, oldest wait first, each with a box for the
    reply (kept in ADMH.dr while the page redraws); those waiting for the player; and the latest closed ones */
@@ -104517,7 +104525,7 @@ function rgcWantReg(){const p=RGC.pick;return p&&p!==REG.id&&REG_BY_ID[p]&&rgcRo
 const rgcAway=()=>!!RGC.reg&&RGC.reg!==REG.id&&!OBS;
 /* the regions' activity: read when the list opens, at most every 30 seconds */
 function rgcActLoad(force){
-  const A=RGC.act,now=Date.now();if(!rgcRoam()||A.busy||!force&&A.list&&now-A.at<30000)return;
+  const A=RGC.act,now=Date.now();if(!rgcRoam())return;try{regStatsSoon(3e5);}catch(e){}if(A.busy||!force&&A.list&&now-A.at<30000)return;
   A.busy=true;
   Promise.resolve().then(()=>S.db.collection('rchat').where('t','>',now-3*DAY).get()).then(qs=>{
     const hr=Math.floor(Date.now()/3600000);
@@ -104577,18 +104585,28 @@ function rgcCatMenu(cur,n,qk){
   const a=w.querySelector('#rgc-catc-'+c),aw=a&&a.closest('.rgc-catw'),wr=w.getBoundingClientRect(),ar=(aw||a||w).getBoundingClientRect();
   m.style.left=Math.max(8,Math.min(ar.left-wr.left,wr.width-m.offsetWidth-8))+'px';
 }
-/* Region's list: the player's own region, then the busiest, each with its lines of the last day, a dot for lines not
-   yet read and a (!) for questions waiting there (the Mentor Desk's list, and the chat being read) */
+/* Region's list: the player's own region, then every other region with nations in it (RSTAT: the active nations the
+   founding page counts) or a chat that spoke in the last three days, the busiest chats first, then the most nations
+   (2026-12-05: every active region, quiet or not). Each with its lines of the last day, its nations, a dot for lines
+   not yet read and a (!) for questions waiting there (the Mentor Desk's list, and the chat being read) */
+/* the player nations of a region, as the list shows them: the founding page's count of active nations (RSTAT), or for
+   the reader's own region before it comes, the player nations on its map (never the computer's: npc-) */
+function rgcRegNations(r){try{if(RSTAT.n[r]!=null)return Math.max(0,Number(RSTAT.n[r])||0);if(r!==REG.id)return 0;
+  const all=S.worldAll||{};let k=S.nation&&!OBS?1:0;for(const id of Object.keys(all))if(id!==S.uid&&!/^npc-/.test(id)&&all[id]&&all[id].reg===r)k++;return k;}catch(e){return 0;}}
 function rgcRegMenu(){
   const A=RGC.act,home=REG.id,cur=RGC.reg||home,qBy=new Map();
   try{const d=typeof MTR!=='undefined'&&MTR.desk||{};for(const q of Array.isArray(d.chatQs)?d.chatQs:[])if(q&&q.rc&&q.rc!==cur&&REG_BY_ID[q.rc])qBy.set(q.rc,(qBy.get(q.rc)||0)+1);
     for(const q of typeof mtrChatQs==='function'&&mtrMay()?mtrChatQs():[])if(q.rc===cur)qBy.set(cur,(qBy.get(cur)||0)+1);}catch(e){}
   const by=new Map((A.list||[]).map(a=>[a.reg,a]));
   const row=(r,mine)=>{const R=REG_BY_ID[r];if(!R)return '';const a=by.get(r),seen=Number(rgcLS('edictum.rgc.'+r))||0,nw=!!a&&a.t>seen&&r!==cur,q=qBy.get(r)||0;
-    const info=(mine?'Your region · ':'')+(a?`${a.n} ${a.n===1?'line':'lines'} in the last day · ${rel(a.t)}`:'Quiet lately');
+    const k=rgcRegNations(r),info=(mine?'Your region · ':'')+(a&&a.n?`${a.n} ${a.n===1?'line':'lines'} in the last day · ${rel(a.t)}`:'Quiet lately')+(k?` · ${k} ${k===1?'nation':'nations'}`:'');
     return `<button type="button" role="menuitemradio" class="rgc-ci" data-rgc="reg-pick" data-r="${esc(r)}" aria-checked="${r===cur}"><span class="rgc-ci-l"><b data-no-tr="">${esc(R.name)}</b><span class="hint">${esc(info)}</span></span>${rgcQm(q>0)}${nw?'<span class="rgc-cdot" role="img" aria-label="lines you have not read"></span>':''}</button>`;};
-  const rest=(A.list||[]).map(a=>a.reg).filter(r=>r!==home);if(cur!==home&&!rest.includes(cur))rest.unshift(cur);
-  const foot=A.busy&&!A.list?'Reading the regions’ chats…':A.err?A.err:A.list&&!rest.length?'No other region has talked in the last three days.':'';
+  const counted=REGIONS.some(R=>R.id!==home&&RSTAT.n[R.id]!=null);
+  const live=REGIONS.filter(R=>R.id!==home&&!regDisabled(R.id)&&(RSTAT.n[R.id]||0)>0).map(R=>R.id);
+  const rest=[...new Set((A.list||[]).map(a=>a.reg).concat(live))].filter(r=>r!==home&&REG_BY_ID[r]).sort((x,y)=>{const a=by.get(x),b=by.get(y);
+    return ((b&&b.n)||0)-((a&&a.n)||0)||((b&&b.t)||0)-((a&&a.t)||0)||rgcRegNations(y)-rgcRegNations(x)||String(REG_BY_ID[x].name).localeCompare(String(REG_BY_ID[y].name));});
+  if(cur!==home&&!rest.includes(cur))rest.unshift(cur);
+  const foot=A.err?A.err:(A.busy&&!A.list)||(RSTAT.busy&&!counted)?'Reading the regions’ chats…':(A.list&&counted&&!rest.length)?'No other region has nations yet.':'';
   return `<p class="rgc-cm-h">Region chats</p>${row(home,true)}${rest.map(r=>row(r,false)).join('')}${foot?`<p class="rgc-cm-f">${esc(foot)}</p>`:''}<p class="rgc-cm-f">As a mentor, ambassador or member of staff you read and write in every region’s chat. Your lines there show your own region.</p>`;
 }
 function rgcCatOpen(c){
@@ -129667,6 +129685,9 @@ const MT_TABS=[['queue','Queue'],['mine','Mine'],['qs','Questions'],['stats','Yo
 const MT_AMB_TABS=[['second','Second opinion'],['all','Mentors'],['apps','Applications']];
 const MT_AMB_DESK=[['amb','Your round'],['amb-welcome','Newly founded'],['amb-rooms','Quiet rooms'],['amb-silences','Silences'],['amb-passed','Passed to staff'],['amb-praise','Commendations'],['amb-asks','What players ask']];
 function mtrQueue(){const me=myId();return MTR.queue.filter(r=>r.st==='open'&&r.by!==me).sort((a,b)=>(mtrSpeaks(b.lang)-mtrSpeaks(a.lang))||a.t-b.t);}
+/* the queue as the desk shows it: one's own open requests too, at the end, to be seen but not taken (2026-12-05: a
+   mentor or the owner trying Get help, or a support ticket about playing, saw nothing arrive); the counts leave them out */
+function mtrQueueShown(){const me=myId();return mtrQueue().concat(MTR.queue.filter(r=>r.st==='open'&&r.by===me).sort((a,b)=>a.t-b.t));}
 function mtrSecond(){const me=myId();return MTR.queue.filter(r=>r.st==='amb'&&r.by!==me);}
 function mtrHeld(){return MTR.held.filter(r=>r.st==='claimed'||r.st==='answered');}
 function mtrWaiting(){try{if(!mtrMay())return 0;return mtrQueue().filter(r=>mtrSpeaks(r.lang)).length+mtrHeld().filter(r=>r.aw==='m').length+(mtrAmb()?mtrSecond().length:0);}catch(e){return 0;}}
@@ -129700,10 +129721,11 @@ function mtrReqCard(r,mode){
   const me=myId(),i=esc(r.id),busy=!!MTR.busy,f=MTR.rx[r.id]||'',ask=MTR.ask&&MTR.ask.id===r.id?MTR.ask:null,amb=mtrAmb();
   const asker=r.reg===REG.id&&findNation(r.by)?`<button type="button" class="linkish" data-act="visit" data-id="${esc(r.by)}">${esc(r.nm)}</button>`:esc(r.nm);
   const head=`<p class="mtr-rq-h"><span class="chip">${esc(MT_TOPIC[r.topic]||'Help')}</span><span class="chip">${r.lang==='fr'?'Français':'English'}</span>${mode==='mine'?mtrStChip(r):''}
-    <span class="mtr-rq-w">${asker}${r.reg&&r.reg!==REG.id?` <span class="hint">of ${esc(regName(r.reg))}</span>`:''}</span><span class="hint">${esc(rel(r.t))}${r.src==='chat'?' · from the chat':r.src==='urgent'?' · asked you directly':''}</span></p>`;
+    <span class="mtr-rq-w">${asker}${r.reg&&r.reg!==REG.id?` <span class="hint">of ${esc(regName(r.reg))}</span>`:''}</span><span class="hint">${esc(rel(r.t))}${r.src==='chat'?' · from the chat':r.src==='urgent'?' · asked you directly':r.src==='ticket'?' · a support ticket about playing':''}</span></p>`;
   const escd=r.esc&&r.st==='amb'?`<p class="mtr-esc">Asked for a second opinion by <b>${esc(r.esc.nm||'a mentor')}</b>: “${esc(r.esc.why)}”</p>`:'';
   let acts='';
-  if(mode==='queue'||mode==='second')acts=`<div class="row"><button type="button" class="btn small" data-mtr="take" data-id="${i}"${busy?' disabled':''}>Take it</button>${amb?mtrAssignHTML(r):''}</div>`;
+  if((mode==='queue'||mode==='second')&&r.by===me)acts=`<p class="hint mtr-own">Your own request: another mentor or ambassador will take it.</p>`;
+  else if(mode==='queue'||mode==='second')acts=`<div class="row"><button type="button" class="btn small" data-mtr="take" data-id="${i}"${busy?' disabled':''}>Take it</button>${amb?mtrAssignHTML(r):''}</div>`;
   else if(ask&&(ask.k==='amb'||ask.k==='team'))acts=`<div class="mtr-ask"><p>${ask.k==='amb'?'Ask an ambassador to take this one. Say what you tried, so they need not start again.':'Send this to the Edictum team? They get the whole conversation as a support ticket, and answer the player there.'}</p>
       <label class="lbl" for="mtr-why-${i}">Why (at least a few words)</label><textarea class="input" id="mtr-why-${i}" data-mtr-f="why" data-id="${i}" rows="2" maxlength="400">${esc(ask.why||'')}</textarea>
       <div class="row"><button type="button" class="btn small" data-mtr="esc-yes" data-id="${i}" data-v="${ask.k}"${busy||String(ask.why||'').trim().length<10?' disabled':''}>${ask.k==='amb'?'Ask an ambassador':'Send to the team'}</button><button type="button" class="btn ghost small" data-mtr="ask-no">Cancel</button></div></div>`;
@@ -129784,7 +129806,7 @@ function mtrDeskView(){
   mtrDeskLoad(false);
   if(!MT_TABS.concat(mtrAmb()?MT_AMB_TABS:[]).some(x=>x[0]===MTR.tab))MTR.tab='queue';
   const t=MTR.tab;let body='';
-  if(t==='queue'){const q=mtrQueue();body=`<h2 class="mtr-h">Queue</h2><p class="hint">Requests nobody has taken yet, in your languages first, the longest waiting first. Take one and it is yours alone; if you have not answered within 12 hours, it goes back to the queue.</p>
+  if(t==='queue'){const q=mtrQueueShown();body=`<h2 class="mtr-h">Queue</h2><p class="hint">Requests nobody has taken yet, in your languages first, the longest waiting first. Take one and it is yours alone; if you have not answered within 12 hours, it goes back to the queue.</p>
     ${q.length?`<ol class="mtr-rqs">${q.map(r=>mtrReqCard(r,'queue')).join('')}</ol>`:'<p class="mtr-none">The queue is empty. Well done, all of you.</p>'}`;}
   else if(t==='mine'){const h=mtrHeld(),done=MTR.held.filter(r=>r.st==='solved'&&mtrNow()-r.la<7*DAY);body=`<h2 class="mtr-h">Your requests</h2>
     ${h.length?`<ol class="mtr-rqs">${h.map(r=>mtrReqCard(r,'mine')).join('')}</ol>`:'<p class="mtr-none">You hold no requests. Take one from the queue.</p>'}
