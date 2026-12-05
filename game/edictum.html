@@ -1402,6 +1402,7 @@ header.vh:has(.sg-gear)>h1,header.vh:has(.sg-gear)>.eyebrow{padding-right:44px}
   .ct-ballot{top:calc(var(--top-h,0px) + 2px)}
   .ct-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 }
+.ct-rooms{margin:14px 0 4px}.ct-rooms>label{font-weight:600}.ct-rooms .hint{margin:2px 0 8px}.ct-rooms .row{flex-wrap:wrap;gap:8px;align-items:center}.ct-rooms .row select{flex:1 1 220px;max-width:340px;width:auto}
 /* the region chat's Certamen line: a colour and an icon for each category */
 .ct-ann{--ctc:#8a6d1e}.ct-ann-sedes{--ctc:#8a2b4a}.ct-ann-scutum{--ctc:#2f63a0}.ct-ann-vexillum{--ctc:#b8382a}.ct-ann-scriptura{--ctc:#24756e}.ct-ann-moneta{--ctc:#3f7f2e}.ct-ann-persona{--ctc:#a8691f}.ct-ann-diploma{--ctc:#5f3a99}
 .rgc-l.rgc-cast.ct-ann,.rgc-l.rgc-cast.ct-ann:hover,.rgc-l.rgc-cast.ct-ann:focus-within{border-left-color:var(--ctc)}
@@ -103831,7 +103832,7 @@ const CT_RULES={START:Date.UTC(2026,11,5,12),WEEK:7*DAY,ENTER_MS:3.5*DAY,VOTE_MS
 const CT_KEYS={sedes:['ofc','flag','cz','rpt','ruler','seed','name','founded','la','ach'],scutum:['cz','motto','scr','seed','name','animal'],vexillum:['flag'],scriptura:['scr','seed','name'],
   moneta:['cur','cuF','cuI','scr','name','seed','leader','ruler','capital','animal','motto','flag','founded','sport','cz','rpt','cab','la','cities','sp'],persona:['rpt','cpt','cdc','cz','ruler','seed','name','founded','la','flag','cab'],diploma:['pp','name','pretitle','flag','cz','founded','demonym','capital','seed']};
 const CT_CAT={
-  sedes:{l:'Sedes Potestatis',e:'Seat of Power',d:'Your seat of power as it stands: the room, its floor and walls, the furniture you placed, the flags, arms and leader on show.',k:'Judge the room as a whole: the mood, the arrangement and the care in the details.',go:'nation',gol:'Redecorate on your nation’s page'},
+  sedes:{l:'Sedes Potestatis',e:'Seat of Power',d:'A seat of power: your own office, or any of the thirteen rooms decorated just for Certamen. The room, its floor and walls, the furniture you placed, the flags, arms and leader on show.',k:'Judge the room as a whole: the mood, the arrangement and the care in the details.',go:'nation',gol:'Redecorate on your nation’s page'},
   scutum:{l:'Scutum',e:'National shield',d:'Your coat of arms from the Arms Studio: the shield, its division and charges, crest, supporters and motto.',k:'Creativity, composition, symbolism and identity.',go:'customise',gol:'Open the Arms Studio'},
   vexillum:{l:'Vexillum',e:'National flag',d:'Your national flag, as it flies over your land.',k:'Would you know it from across a valley? Simplicity, colour, composition and meaning.',go:'customise',gol:'Open the flag designer'},
   scriptura:{l:'Scriptura',e:'National writing system',d:'Your nation’s script from the Script Studio. Every entry shows the same 36 signs and writes the same phrase, so the scripts meet on equal terms.',k:'Beauty, consistency and character.',go:'customise',gol:'Open the Script Studio'},
@@ -103868,10 +103869,17 @@ function ctRoman(x){let n=Math.floor(+x||0),o='';if(n<=0||n>=4000)return String(
 const ctAllowOf=(n,own)=>Math.max(0,Math.min(CT_RULES.VOTES,(n||0)-(own?1:0)));
 /* the plan's seasons (certamenPlan/main), as functions/certamen-core.js ctWhere reads them */
 function ctWhere(plan,e){const s=(plan&&plan.s)||plan||{};for(const k of Object.keys(s).map(Number).filter(x=>x>=1).sort((a,b)=>a-b)){const S=s[k];if(S&&Array.isArray(S.c)&&e>=S.e&&e<S.e+S.c.length)return {s:k,w:e-S.e+1,c:S.c[e-S.e]};}return null;}
+/* Sedes Potestatis takes any office: the nation's own (n.ofc) or its room for Certamen (n.cto {r, d?}), any of the
+   thirteen rooms decorated for the competition alone (functions/certamen-core.js ctOffice, which this repeats) */
+const CT_ROOMS=['oval','throne','glass','bunker','squat','board','committee','gilded','atrium','parlour','patriarch','circle','sanctum'];
+const ctObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+function ctRoomOf(c){if(!ctObj(c)||!CT_ROOMS.includes(c.r))return null;return ctObj(c.d)&&c.d.r===c.r?{r:c.r,d:c.d}:{r:c.r};}
+function ctOffice(n,opt){const own=n&&ctObj(n.ofc)?n.ofc:null,ct=n?ctRoomOf(n.cto):null;if(opt==='ct'&&ct)return {o:'ct',v:ct};if(own)return {o:'own',v:own};return ct?{o:'ct',v:ct}:null;}
 /* the copy the server takes (certamen-core.js ctSnap), for the preview: the same parts of the same nation */
 function ctSnapLocal(cat,n,opt){
   const keys=CT_KEYS[cat];if(!keys||!n)return null;const o={};
-  for(const k of keys){const v=n[k];if(v===undefined||v===null)continue;
+  const office=cat==='sedes'?ctOffice(n,opt):null;if(cat==='sedes'&&!office)return null;if(office)opt=office.o;
+  for(const k of keys){const v=office&&k==='ofc'?office.v:n[k];if(v===undefined||v===null)continue;
     if(k==='ach'){const a={};for(const s of Object.values(OFC_SETS))if(v[s])a[s]=v[s];o.ach=a;}
     else if(k==='cities'){if(Array.isArray(v))o._nc=v.length;}
     else if(k==='sp'){if(v&&v.moon)o._moon=1;}
@@ -103893,7 +103901,7 @@ const ctStable=v=>{if(Array.isArray(v))return '['+v.map(ctStable).join(',')+']';
 const ctSame=(a,b)=>{try{return ctStable(JSON.parse(a))===ctStable(JSON.parse(b));}catch(e){return a===b;}};
 
 const CT={st:null,at:0,skew:0,busy:'',loading:false,ver:0,err:'',tab:'now',sum:{},off:[],watch:'',plan:null,gal:null,ballot:null,saved:null,saving:false,again:false,
-  art:new Map(),hall:{},rep:null,repWhy:'',repNote:'',reported:{},opt:{},big:null,asked:{},past:{},pastAt:0};
+  art:new Map(),hall:{},rep:null,repWhy:'',repNote:'',reported:{},opt:{},room:'',big:null,asked:{},past:{},pastAt:0};
 const ctNow=()=>Date.now()+CT.skew;
 const ctCur=()=>ctEd(ctNow());
 const ctMark=()=>{try{NVX.ver++;}catch(e){}};
@@ -104038,11 +104046,13 @@ function ctFill(){
 }
 
 /* ── entering ── the server takes the copy from the nation's save, so a design changed a moment ago is sent first */
-function ctOptFor(cat){if(cat==='persona'){const o=CT.opt.persona;return typeof o==='string'?o:(CT.st&&CT.st.mine&&typeof CT.st.mine.o==='string'?CT.st.mine.o:'l');}
+function ctOptFor(cat){
+  if(cat==='sedes'){const o=CT.opt.sedes;if(o==='own'||o==='ct')return o;const m=CT.st&&CT.st.mine&&CT.st.mine.o;if(m==='own'||m==='ct')return m;return S.nation&&ctRoomOf(S.nation.cto)?'ct':'own';}
+  if(cat==='persona'){const o=CT.opt.persona;return typeof o==='string'?o:(CT.st&&CT.st.mine&&typeof CT.st.mine.o==='string'?CT.st.mine.o:'l');}
   if(cat==='moneta'){const o=CT.opt.moneta;return Number.isInteger(o)?o:(CT.st&&CT.st.mine&&Number.isInteger(CT.st.mine.o)?CT.st.mine.o:3);}return null;}
 async function ctEnter(){
   const st=CT.st,n=S.nation;if(!st||!n||CT.busy)return;const cat=st.c;
-  if(cat==='sedes'&&!(n.ofc&&OFC_ROOMS[n.ofc.r])){toast('Your nation has no seat of power yet: it comes with an edict once your nation has made ten decisions.');return;}
+  if(cat==='sedes'&&!ctOffice(n,'own')){toast('Choose a room for Certamen first: any of the thirteen, decorated as you like.');return;}
   CT.busy='enter';render();
   try{await flushNow();}catch(e){}
   try{const r=await cbCall({op:'ctEnter',o:ctOptFor(cat)}),first=!(st.mine);CT.ver++;
@@ -104128,18 +104138,27 @@ function ctOptPicker(cat){
     return `<div class="field ct-opt"><label for="ct-opt-moneta">The note to enter</label><select class="input" id="ct-opt-moneta">${CU_DENOMS.map((d,i)=>`<option value="${i}"${i===cur?' selected':''}>${esc(String(d))} ${esc((c&&c.pl)||(c&&c.nm)||'')}</option>`).join('')}</select></div>`;}
   return '';
 }
+/* Sedes Potestatis: which office to enter, when the nation has both, and the room for Certamen: any of the thirteen,
+   decorated in Redecorate for the competition alone (ofeOpenCt), so the nation's own office stays as it is */
+function ctSedesBox(n,opt){
+  const own=ctObj(n.ofc)&&OFC_ROOMS[n.ofc.r]?n.ofc.r:'',ct=ctRoomOf(n.cto),pick=OFC_ROOMS[CT.room]?CT.room:ct?ct.r:own||CT_ROOMS[0];
+  const which=own&&ct?`<div class="field ct-opt"><label for="ct-opt-sedes">The office to enter</label><select class="input" id="ct-opt-sedes"><option value="own"${opt==='own'?' selected':''}>${esc('Your own '+OFC_ROOMS[own][0])}</option><option value="ct"${opt==='ct'?' selected':''}>${esc('Your room for Certamen: '+OFC_ROOMS[ct.r][0])}</option></select></div>`:'';
+  return `${which}<div class="field ct-rooms"><label for="ct-room">A room for Certamen</label><p class="hint">Any of the thirteen rooms, decorated just for the competition. ${own?'Your own office stays as it is.':'No office of your own is needed.'}</p>
+    <div class="row"><select class="input" id="ct-room">${CT_ROOMS.map(r=>`<option value="${r}"${r===pick?' selected':''}>${esc(OFC_ROOMS[r][0]+(ct&&ct.r===r?' (your room for Certamen)':own===r?' (your own office)':''))}</option>`).join('')}</select>
+    <button type="button" class="btn small" data-act="ct-room-deco" id="ct-room-deco">${ct&&ct.r===pick?'Decorate it again':'Decorate it for Certamen'}</button>${own?`<button type="button" class="btn ghost small" data-ofc="deco">${esc('Redecorate your own '+ofcGo(own))}</button>`:''}</div></div>`;
+}
 function ctEnterBody(st,e,t){
   const n=S.nation,cat=st.c,C=CT_CAT[cat]||{},busy=CT.busy==='enter',mine=st.mine,opt=ctOptFor(cat);
-  const local=ctSnapLocal(cat,n,opt),noOffice=cat==='sedes'&&!(n.ofc&&OFC_ROOMS[n.ofc.r]);
+  const local=ctSnapLocal(cat,n,opt),noOffice=cat==='sedes'&&!ctOffice(n,opt);
   const stale=mine&&local&&!ctSame(local,mine.d);
-  const prev=noOffice?`<div class="empty"><p class="empty-h">No seat of power yet</p><p>Your office comes with an edict once your nation has made ten decisions. Then furnish it, and enter it here.</p></div>`
+  const prev=noOffice?`<div class="empty"><p class="empty-h">Choose a room</p><p>Any of the thirteen rooms may be entered, decorated just for Certamen: pick one above and decorate it, then enter it here.</p></div>`
     :`<div class="ct-prev"><div class="ct-prev-h"><b>${mine?'Your entry, as voters will see it':'Your design, as voters will see it'}</b><span class="hint">Shown under neutral names while the voting runs: your nation’s name appears only with the results.</span></div>${ctArtBox(cat,ctMaskLocal(mine&&!stale?mine.d:local),e,mine&&!stale?'me:'+e+':'+hash(mine.d):'pv:'+e+':'+hash(local||''),true)}</div>`;
   return `<section class="flc-box ct-box" aria-labelledby="ct-enter-h"><h2 class="h2" id="ct-enter-h">Enter your ${esc(C.e?C.e.toLowerCase():'design')}</h2>
     <p>${esc(C.d||'')} Entries are open until ${esc(ctWhen(t.close))}.</p>${st.reg?'':ctNeedsLink()}
     ${mine?`<p class="info ct-in"><b>Your entry is in.</b> ${stale?'Your design has changed since you entered it: replace the entry to send it as it is now. ':''}You may replace it or withdraw it until entries close. ${st.n===1?'It is the only entry so far.':st.n+' entries are in so far.'}</p>`
       :`<p class="hint">${st.n?(st.n===1?'One nation has':st.n+' nations have')+' entered so far.':'Nobody has entered yet: yours could be the first.'}</p>`}
-    ${noOffice?'':ctOptPicker(cat)}${prev}
-    <div class="row flc-act"><button type="button" class="btn" id="ct-enter" data-act="ct-enter"${busy||noOffice?' disabled':''}>${busy?'Sending…':mine?(stale?'Replace with my design as it is now':'Enter it again as it is now'):'Enter this design'}</button>${mine?`<button type="button" class="btn ghost" data-act="ct-withdraw"${busy?' disabled':''}>Withdraw my entry</button>`:''}${C.go?`<button type="button" class="btn ghost" data-act="go" data-v="${C.go}">${esc(C.gol||'Change it')}</button>`:''}</div>
+    ${cat==='sedes'?ctSedesBox(n,opt):ctOptPicker(cat)}${prev}
+    <div class="row flc-act"><button type="button" class="btn" id="ct-enter" data-act="ct-enter"${busy||noOffice?' disabled':''}>${busy?'Sending…':mine?(stale?'Replace with my design as it is now':'Enter it again as it is now'):'Enter this design'}</button>${mine?`<button type="button" class="btn ghost" data-act="ct-withdraw"${busy?' disabled':''}>Withdraw my entry</button>`:''}${C.go&&cat!=='sedes'?`<button type="button" class="btn ghost" data-act="go" data-v="${C.go}">${esc(C.gol||'Change it')}</button>`:''}</div>
     <p class="hint">What is entered is your design as your nation last saved it: changing it after entering changes nothing until you enter again. Once voting opens the entry is sealed.</p></section>`;
 }
 function ctCard(r,st,i){
@@ -104253,6 +104272,7 @@ document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;if(a.slice(0,3)!=='ct-')return;
   if(a==='ct-tab'){CT.tab=['now','cal','hall','rules'].includes(el.dataset.t)?el.dataset.t:'now';render();return;}
   if(a==='ct-enter'){ctEnter();return;}
+  if(a==='ct-room-deco'){const x=document.getElementById('ct-room');ofeOpenCt(x?x.value:CT.room);return;}
   if(a==='ct-withdraw'){ctWithdraw();return;}
   if(a==='ct-vote'){ctToggle(el.dataset.e);return;}
   if(a==='ct-big'){CT.big=el.dataset.e||null;CT.rep=null;render();const v=document.querySelector('.ct-bigview');if(v)try{v.scrollIntoView({block:'nearest'});}catch(err){}return;}
@@ -104267,6 +104287,8 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{const t=e.target;if(!t)return;
   if(t.id==='ct-opt-persona'){CT.opt.persona=String(t.value);render();}
+  if(t.id==='ct-opt-sedes'){CT.opt.sedes=t.value==='ct'?'ct':'own';render();}
+  if(t.id==='ct-room'){CT.room=OFC_ROOMS[t.value]?t.value:'';render();const x=document.getElementById('ct-room');if(x)try{x.focus({preventScroll:true});}catch(err){}}
   if(t.id==='ct-opt-moneta'){CT.opt.moneta=Math.max(0,Math.min(9,parseInt(t.value,10)||0));render();}});
 document.addEventListener('input',e=>{const t=e.target;if(!t)return;if(t.id==='ct-rep-note')CT.repNote=String(t.value||'').slice(0,300);
   if(t.name==='ct-rep'&&t.checked){CT.repWhy=t.value;const b=document.getElementById('ct-rep-send');if(b)b.disabled=!!CT.busy;}});
@@ -126835,6 +126857,9 @@ edictTopicBadge=(f=>function(is){return f.apply(this,arguments)+(is&&is.ofc?'<sp
 NORM_HOOKS.push((n,d)=>{
   delete n.ofc;const o=d&&d.ofc;
   if(o&&typeof o==='object'&&!Array.isArray(o)&&OFC_ROOMS[o.r]&&Number.isFinite(+o.t)&&+o.t>0){const v={r:o.r,t:+o.t};if(Number.isInteger(o.c)&&o.c>=0&&o.c<CATS.length)v.c=o.c;const dd=ofcDecClean(o.d,o.r);if(dd)v.d=dd;n.ofc=v;}
+  /* the room for Certamen's Sedes Potestatis (n.cto {r, d?}): any of the rooms, decorated for the competition alone */
+  delete n.cto;const c=d&&d.cto;
+  if(c&&typeof c==='object'&&!Array.isArray(c)&&OFC_ROOMS[c.r]){const v={r:c.r};const dd=ofcDecClean(c.d,c.r);if(dd)v.d=dd;n.cto=v;}
 });
 if(typeof ADME_EXTRA==='object')ADME_EXTRA.ofc='Office (1 to 5: the room in that place of the nation’s five)';
 
@@ -126997,10 +127022,11 @@ function ofcOpen(id){
   el.setAttribute('aria-label',OFC_ROOMS[n.ofc.r][0]+' of '+n.name);el.hidden=false;document.documentElement.classList.add('cst-on');ofcPaint();
   requestAnimationFrame(()=>{const b=document.getElementById('ofc-close');if(b)b.focus({preventScroll:true});});
 }
-function ofcClose(){OFC.on=false;OFE.on=false;OFE.drag=null;const el=document.getElementById('ofc-st');if(el){el.hidden=true;el.innerHTML='';}document.documentElement.classList.remove('cst-on');const o=OFC.opener;OFC.opener=null;if(o&&o.isConnected)o.focus({preventScroll:true});}
+function ofcClose(){const ct=!!OFE.ct;OFE.ct='';if(ct)setTimeout(()=>{if(S.view==='certamen')render();},0);OFC.on=false;OFE.on=false;OFE.drag=null;const el=document.getElementById('ofc-st');if(el){el.hidden=true;el.innerHTML='';}document.documentElement.classList.remove('cst-on');const o=OFC.opener;OFC.opener=null;if(o&&o.isConnected)o.focus({preventScroll:true});}
 function ofcPaint(){
   const el=document.getElementById('ofc-st');if(!el||!OFC.on)return;const n=ofcNat(OFC.id);if(!n||!n.ofc||!OFC_ROOMS[n.ofc.r]){ofcClose();return;}
-  if(OFE.on){if(n===S.nation&&OFE.d&&OFE.d.r===n.ofc.r&&ofePaint(el,n))return;OFE.on=false;}
+  if(OFE.on){if((n===S.nation||OFE.ct&&OFC.id===CT_OFC_ID)&&OFE.d&&OFE.d.r===n.ofc.r&&ofePaint(el,n))return;OFE.on=false;}
+  if(OFC.id===CT_OFC_ID){ofcClose();return;}
   if(n===S.nation)ofcDecGet();
   const o=n.ofc,R=OFC_ROOMS[o.r],me=n===S.nation,T=[['day','Day'],['dusk','Dusk'],['night','Night']];
   let med='';try{med=cvMed(ptLead(n,{cls:'cv-med-s ofc-med'}));}catch(e){}
@@ -127046,7 +127072,7 @@ function ofcDecGet(){
   if(OFC_DEC.j||OFC_DEC.wait||OFC_DEC.fail>=2||typeof fetch!=='function')return OFC_DEC.j;OFC_DEC.wait=true;
   fetch(OFC_DIR+'decor.json?v='+OFC_DV).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(j=>{
     OFC_DEC.j=ofcDecPrep(j);OFC_DEC.wait=false;ofcRefresh();
-    if(OFE.want){const w=OFE.want;OFE.want=null;ofeOpen(w.set);}else if(OFC.on)ofcPaint();
+    if(OFE.want){const w=OFE.want;OFE.want=null;if(w.ct)ofeOpenCt(w.ct);else ofeOpen(w.set);}else if(OFC.on)ofcPaint();
   }).catch(()=>{OFC_DEC.wait=false;OFC_DEC.fail++;});
   return null;
 }
@@ -127182,7 +127208,7 @@ function ofcStage(n,id,d,t,cls,ed){
 function ofcHash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(36);}
 
 /* ── the editor: Redecorate, in the office's own full-screen view ── */
-const OFE={on:false,d:null,saved:'',tab:'sets',sel:-1,hist:[],fut:[],snap:false,drag:null,leave:0,want:null};
+const OFE={on:false,ct:'',d:null,saved:'',tab:'sets',sel:-1,hist:[],fut:[],snap:false,drag:null,leave:0,want:null};
 const OFE_TABS=[['sets','Sets'],['floor','Floor'],['walls','Walls'],['carpet','Carpets'],['sofa','Sofas'],['desk','Desks'],['lamp','Lamps'],['more','More']];
 const OFE_ROLE={carpet:'carpet',sofa:'sofa',desk:'desk',lamp:'lamp',flag:'flag',table:'table',chair:'chair',plant:'plant',item:'piece'};
 const ofeJ=()=>OFC_DEC.j;
@@ -127197,9 +127223,33 @@ function ofeOpen(set){
   if(!J){if(OFC_DEC.fail>=2)toast('The furniture could not be brought in. Try again later.');else{OFE.want={set:set||''};toast('Bringing in the furniture…');}return;}
   if(!J.rooms[n.ofc.r])return;
   const d=ofcDecOf(n)||ofcDefault(J,n.ofc.r);
-  Object.assign(OFE,{on:true,d:ofeFrom(d),tab:set?'sets':OFE.tab||'sets',sel:-1,hist:[],fut:[],drag:null,leave:0,want:null});OFE.saved=JSON.stringify(ofeOut(n).d||null);
+  Object.assign(OFE,{on:true,ct:'',d:ofeFrom(d),tab:set?'sets':OFE.tab||'sets',sel:-1,hist:[],fut:[],drag:null,leave:0,want:null});OFE.saved=JSON.stringify(ofeOut(n).d||null);
   if(set&&J.set[set])ofeSet(set);
   if(!OFC.on||OFC.id!==myId())ofcOpen(myId());else ofcPaint();
+}
+/* the room for Certamen (n.cto, Sedes Potestatis): any room, opened in Redecorate as if it were the nation's office (a
+   copy of the nation under CT_OFC_ID with that room), saved to n.cto, never to the office; leaving it goes back to the
+   page it came from */
+const CT_OFC_ID='ct-office';
+function ofeOpenCt(room){
+  const n=S.nation;if(!n||OBS||!OFC_ROOMS[room])return;const J=ofcDecGet();
+  if(!J){if(OFC_DEC.fail>=2)toast('The furniture could not be brought in. Try again later.');else{OFE.want={ct:room};toast('Bringing in the furniture…');}return;}
+  if(!J.rooms[room])return;
+  if(OFC.on)ofcClose();
+  const c=typeof ctRoomOf==='function'?ctRoomOf(n.cto):null,same=!!(c&&c.r===room),d=same&&c.d?c.d:ofcDefault(J,room);
+  OFC_NAT.set(CT_OFC_ID,Object.assign({},n,{ofc:Object.assign({r:room,t:Date.now()},same&&c.d?{d:c.d}:{})}));
+  Object.assign(OFE,{on:true,ct:room,d:ofeFrom(d),tab:OFE.tab||'sets',sel:-1,hist:[],fut:[],drag:null,leave:0,want:null});
+  OFE.saved=same?JSON.stringify(ofeOut(n).d||null):'"new"';   // a room not yet saved for Certamen is unsaved as it stands
+  ofcOpen(CT_OFC_ID);
+}
+function ofeSaveCt(){
+  const n=S.nation,room=OFE.ct;if(!n||!OFE.on||!room)return;const o=ofeOut(n),v=o.d?{r:room,d:o.d}:{r:room},nm=OFC_ROOMS[room][0];
+  if(JSON.stringify(ctRoomOf(n.cto))===JSON.stringify(v)&&!o.dropped){toast('Your '+nm+' for Certamen is already saved as it is here.');return;}
+  const m=clone(n);m.cto=v;commit(m);
+  if(JSON.stringify(ctRoomOf(S.nation&&S.nation.cto))!==JSON.stringify(v)){toast('Your room for Certamen could not be saved here.');return;}
+  OFE.saved=JSON.stringify(o.d||null);OFE.d=ofeFrom(o.d||ofcDefault(ofeJ(),room));OFE.hist=[];OFE.fut=[];OFE.sel=-1;
+  try{CT.opt.sedes='ct';CT.room=room;}catch(e){}
+  toast(o.dropped?`Saved for Certamen, without the ${o.dropped} locked piece${o.dropped===1?'':'s'}.`:`Your ${nm} for Certamen is saved. Enter it on the Certamen page.`);ofcPaint();
 }
 function ofeDirty(){const n=S.nation;return !!(OFE.on&&n&&JSON.stringify(ofeOut(n).d||null)!==OFE.saved);}
 /* quiet: part of a step already on the undo list */
@@ -127219,6 +127269,7 @@ function ofeOut(n){
   return {d:v,dropped};
 }
 function ofeSave(){
+  if(OFE.ct)return ofeSaveCt();
   const n=S.nation;if(!n||!OFE.on)return;const o=ofeOut(n);
   if(JSON.stringify(o.d||null)===OFE.saved&&!o.dropped){toast('Your '+ofcGo(n.ofc.r)+' is already saved as it is here.');return;}
   const m=clone(n);m.ofc=Object.assign({},m.ofc);if(o.d)m.ofc.d=o.d;else delete m.ofc.d;commit(m);
@@ -127228,6 +127279,7 @@ function ofeSave(){
 }
 function ofeExit(force){
   if(!force&&ofeDirty()){const t=Date.now();if(t-OFE.leave>4000){OFE.leave=t;toast('Unsaved changes. Press again to leave without saving.');return;}}
+  if(OFE.ct){ofcClose();return;}
   OFE.on=false;OFE.drag=null;OFE.sel=-1;ofcPaint();
 }
 /* ── keeping pieces inside the walls: every point of a piece's outline inside the room, or within 4 px of its wall ── */
@@ -127361,13 +127413,13 @@ function ofePaint(el,n){
   const body=el.querySelector('.ofe-body'),top=body?body.scrollTop:0,R=OFC_ROOMS[OFE.d.r],tr=ofeTryOn(n);
   const sets=[...new Set(tr.map(o=>o.lock))].map(s=>J.set[s]&&J.set[s].name).filter(Boolean);
   const T=[['day','Day'],['dusk','Dusk'],['night','Night']],b=(k,l,t,dis,cls)=>`<button type="button" class="cst-b${cls?' '+cls:''}" data-ofe="${k}"${t?` title="${esc(t)}"`:''}${dis?' disabled':''}>${l}</button>`;
-  el.innerHTML=`<div class="cst-bar"><h2 class="cst-h">Redecorate</h2><span class="ofc-of">${esc(R[0])}</span>
+  el.innerHTML=`<div class="cst-bar"><h2 class="cst-h">${OFE.ct?'Redecorate for Certamen':'Redecorate'}</h2><span class="ofc-of">${esc(R[0]+(OFE.ct?' · for your entry only':''))}</span>
   <div class="cst-g">${b('undo','↶ Undo','Undo (Ctrl+Z)',!OFE.hist.length)}${b('redo','↷ Redo','Redo (Ctrl+Y)',!OFE.fut.length)}</div>
   <div class="cst-g" role="group" aria-label="The hour">${T.map(([k,l])=>`<button type="button" class="cst-b${OFC.t===k?' on':''}" data-ofc="t" data-v="${k}" aria-pressed="${OFC.t===k}">${l}</button>`).join('')}</div>
   <div class="cst-g"><button type="button" class="cst-b${OFE.snap?' on':''}" data-ofe="snap" aria-pressed="${OFE.snap}" title="Move in steps of ${OFC_SNAP}">Snap</button>${b('shuffle','🎲 Shuffle','Pick a floor, walls and furniture at random from what you have')}${b('start','Start again','The room as it was built')}</div><span class="cst-sp"></span>
   <div class="cst-g">${b('discard','Discard','',!ofeDirty())}<button type="button" class="cst-b cst-pri" id="ofe-save" data-ofe="save">Save</button><button type="button" class="cst-b" id="ofc-close" data-ofe="exit" aria-label="Leave Redecorate">✕</button></div></div>
   <div class="ofc-main ofe-main"><section class="ofc-stage ofe-stage">${tr.length?`<div class="ofe-try" role="status"><span>Trying on ${tr.length} piece${tr.length===1?'':'s'} from ${esc(sets.join(' and '))}. Only you see them, and saving leaves them out.</span><button type="button" class="btn small" data-ofe="takeoff">Take off</button></div>`:''}
-  ${ofcStage(n,myId(),{r:OFE.d.r,f:OFE.d.f,wc:OFE.d.wc,wp:OFE.d.wp,p:OFE.d.p.map(q=>[q.k,q.x,q.y,q.a])},OFC.t,'ofc-big',true)}</section>
+  ${ofcStage(n,OFE.ct?CT_OFC_ID:myId(),{r:OFE.d.r,f:OFE.d.f,wc:OFE.d.wc,wp:OFE.d.wp,p:OFE.d.p.map(q=>[q.k,q.x,q.y,q.a])},OFC.t,'ofc-big',true)}</section>
   <aside class="cst-pane ofe-side">${ofeSelBox()}<div class="cst-tabs ofe-tabs" role="tablist">${OFE_TABS.map(([k,l])=>`<button type="button" role="tab" class="cst-tab${OFE.tab===k?' on':''}" data-ofe="tab" data-v="${k}" aria-selected="${OFE.tab===k}">${l}</button>`).join('')}</div>
   <div class="ofe-body" role="tabpanel">${ofeTabBody(n)}</div></aside></div>`;
   const nb=el.querySelector('.ofe-body');if(nb)nb.scrollTop=top;ofeHl();

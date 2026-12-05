@@ -32,10 +32,18 @@ async function staffer(name, claims) {
   await auth.setCustomUserClaims(p.uid, claims);
   return { ...p, token: (await sign('signInWithCustomToken', { token: await auth.createCustomToken(p.uid, claims) })).token };
 }
-async function civic(p, data) {
+/* a call; the civic function paces each player (30 at once, then one a second: functions/pace.js), which a fast machine
+   running one player through weeks of calls can reach, so a paced call waits and goes again */
+async function civic(p, data, tries = 12) {
+  try { return await civic1(p, data); }
+  catch (e) { if (e.code !== 'paced' || tries <= 0) throw e; await new Promise(r => setTimeout(r, 1100)); return civic(p, data, tries - 1); }
+}
+async function civic1(p, data) {
   const r = await fetch(`http://${FN}/${PROJECT}/europe-west1/civic`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + p.token }, body: JSON.stringify({ data }) });
   const b = await r.json(); if (b.error) throw Object.assign(new Error(b.error.message), { code: b.error.details?.code, status: b.error.status }); return b.result;
 }
+/* a change to a player's saved nation, as its game would save it */
+async function save(p, f) { const ref = db.doc('nations/' + p.uid), s = await ref.get(); await ref.update({ j: JSON.stringify(f(JSON.parse(s.get('j')))), rev: (s.get('rev') || 1) + 1 }); }
 const rejects = (p, code) => assert.rejects(p, e => e.code === code || e.status === code, code);
 const clockTo = t => db.doc('ctTest/clock').set({ skew: t - Date.now() });
 const flag = i => ({ p: 'tri-v', c: ['#0F6E67', '#FFFFFF', '#15245' + i], e: 'star', ec: '#C8102E' });
@@ -54,7 +62,7 @@ test('Edition I, Sedes Potestatis: an office to enter, the copy kept and the cop
   assert.equal((await db.doc('certamen/2').get()).get('st'), 'scheduled', 'the next edition is announced');
   await rejects(civic(B, { op: 'ctEnter' }), 'ct_empty');
   const r = await civic(A, { op: 'ctEnter', o: 'ignored' });
-  assert.equal(r.first, true); assert.equal(r.fresh, true); assert.equal(r.o, null);
+  assert.equal(r.first, true); assert.equal(r.fresh, true); assert.equal(r.o, 'own', 'its own office');
   const kept = JSON.parse(r.d);
   assert.deepEqual(kept.ofc, office); assert.equal(kept.name, 'Valdoria'); assert.deepEqual(kept.ach, { 'asm-senate': 5 }); assert.ok(!('stock' in kept));
   const gal = (await db.doc(`certamen/1/gallery/${r.e}`).get()).data(), seen = JSON.parse(gal.d);
@@ -63,6 +71,20 @@ test('Edition I, Sedes Potestatis: an office to enter, the copy kept and the cop
   const entry = (await db.doc(`certamen/1/entries/${r.e}`).get()).data();
   assert.equal(entry.u, A.uid); assert.equal(entry.nm, 'Valdoria'); assert.equal(entry.rg, 'meridian');
   assert.equal((await civic(A, { op: 'ctState' })).mine.e, r.e);
+  /* any office: a room for Certamen, any of the thirteen, decorated for the entry alone; a nation without an office enters it */
+  const room = { r: 'board', d: { r: 'board', f: 'oak', p: [['desk', 4, 5, 90]] } };
+  await save(B, j => ({ ...j, cto: { r: 'moon' } }));
+  await rejects(civic(B, { op: 'ctEnter', o: 'ct' }), 'ct_empty');
+  await save(B, j => ({ ...j, cto: room }));
+  const rb = await civic(B, { op: 'ctEnter' });
+  assert.equal(rb.o, 'ct', 'the only office it has'); assert.deepEqual(JSON.parse(rb.d).ofc, room); assert.equal((await db.doc(`certamen/1/entries/${rb.e}`).get()).get('o'), 'ct');
+  await save(B, j => ({ ...j, cto: { r: 'sanctum', d: { r: 'board', f: 'oak' } } }));
+  assert.deepEqual(JSON.parse((await civic(B, { op: 'ctEnter', o: 'ct' })).d).ofc, { r: 'sanctum' }, 'a decoration made for another room is left out');
+  /* a nation with both enters the one it chooses */
+  await save(A, j => ({ ...j, cto: room }));
+  const ra = await civic(A, { op: 'ctEnter', o: 'ct' });
+  assert.equal(ra.o, 'ct'); assert.deepEqual(JSON.parse(ra.d).ofc, room); assert.equal(ra.e, r.e, 'the same entry, replaced');
+  assert.deepEqual(JSON.parse((await civic(A, { op: 'ctEnter', o: 'own' })).d).ofc, office);
 });
 
 test('a whole edition: enter, replace, withdraw, vote blind, change a ballot, report, and the podium with its prizes', async () => {

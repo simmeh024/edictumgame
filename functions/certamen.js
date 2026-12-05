@@ -1,7 +1,7 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { eligibility, refuse } from './eligibility.js';
-import { CT, CT_KEYS, CT_NEED, CT_REPORT, ctOk, ctEd, ctTimes, ctClock, ctPhase, ctPlanFill, ctWhere, ctPlanCheck, ctSnap, ctMask, ctOpt, ctAllow, ctBallot, ctRank, ctSuspect, CT_ANN, ctAnnId, ctAnnText } from './certamen-core.js';
+import { CT, CT_KEYS, CT_REPORT, ctHas, ctOffice, ctOk, ctEd, ctTimes, ctClock, ctPhase, ctPlanFill, ctWhere, ctPlanCheck, ctSnap, ctMask, ctOpt, ctAllow, ctBallot, ctRank, ctSuspect, CT_ANN, ctAnnId, ctAnnText } from './certamen-core.js';
 import { RC_KEEP } from './regionchat.js';
 import DATA from './civic-data.json' with { type: 'json' };
 
@@ -187,20 +187,21 @@ async function ctEnter(db, who, d) {
   const o = ctOpt(cat, d.o);
   return db.runTransaction(async tx => {
     const el = await eligibility(tx, who, { linked: true, age: CT.ENTER_AGE }), mineRef = db.doc(root(e) + '/mine/' + who.uid), mine = await tx.get(mineRef);
-    if (CT_NEED[cat] && !el.n[CT_NEED[cat]]) refuse('ct_empty', cat === 'sedes' ? 'Your nation has no seat of power yet: it comes with an edict once your nation has made ten decisions.' : 'Your nation has no flag yet: design one first.');
-    const snap = ctSnap(cat, el.n, o), anon = snap && ctMask(snap);
+    if (!ctHas(cat, el.n)) refuse('ct_empty', cat === 'sedes' ? 'Choose a room for Certamen first: any of the thirteen, decorated as you like.' : 'Your nation has no flag yet: design one first.');
+    const oo = cat === 'sedes' ? ctOffice(el.n, o).o : o;   // the office entered: the one chosen, or the only one the nation has
+    const snap = ctSnap(cat, el.n, oo), anon = snap && ctMask(snap);
     if (!snap || !anon) refuse('ct_empty', 'Your nation’s design could not be entered. Change it a little and try again.');
     const headRef = db.doc(root(e)), head = await tx.get(headRef);
     const ref = mine.exists ? db.doc(root(e) + '/entries/' + mine.get('e')) : db.collection(root(e) + '/entries').doc();
     const k = Math.random();
-    tx.set(ref, { u: who.uid, nm: line(el.n.name, 80), rg: line(el.n.reg, 40), d: snap, o, t: now, k });
+    tx.set(ref, { u: who.uid, nm: line(el.n.name, 80), rg: line(el.n.reg, 40), d: snap, o: oo, t: now, k });
     tx.set(db.doc(root(e) + '/gallery/' + ref.id), { k, d: anon, c: cat });
     if (!mine.exists) {
       tx.set(mineRef, { e: ref.id, t: now });
       const base = head.exists ? {} : { ...headOf(plan, e), st: 'entries' };
       tx.set(headRef, { ...base, n: FieldValue.increment(1) }, { merge: true });
     }
-    return { ok: true, t: now, e: ref.id, d: snap, o, first: !mine.exists && !(head.exists && head.get('n') > 0), fresh: !mine.exists };
+    return { ok: true, t: now, e: ref.id, d: snap, o: oo, first: !mine.exists && !(head.exists && head.get('n') > 0), fresh: !mine.exists };
   });
 }
 async function drop(db, e, uid) {

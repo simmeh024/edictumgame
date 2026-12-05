@@ -132,8 +132,31 @@ export const CT_KEYS = Object.freeze({
   persona: Object.freeze(['rpt', 'cpt', 'cdc', 'cz', 'ruler', 'seed', 'name', 'founded', 'la', 'flag', 'cab']),
   diploma: Object.freeze(['pp', 'name', 'pretitle', 'flag', 'cz', 'founded', 'demonym', 'capital', 'seed'])
 });
-/* what a category must have to be entered: an office (the crimson edict builds it), a flag; the others draw a default */
-export const CT_NEED = Object.freeze({ sedes: 'ofc', vexillum: 'flag' });
+/* ── Sedes Potestatis: any office ──
+   A nation may enter its own office (n.ofc, which the crimson edict builds, a room fit for its government) or a room
+   for Certamen (n.cto {r, d?}): any of the thirteen rooms, decorated in Redecorate for the competition alone, so every
+   nation has the same rooms to work with, and a nation without an office yet may enter too. The entry's choice (opt)
+   is 'own' or 'ct'; when the nation has only one of the two, that one is entered. */
+export const CT_ROOMS = Object.freeze(['oval', 'throne', 'glass', 'bunker', 'squat', 'board', 'committee', 'gilded', 'atrium', 'parlour', 'patriarch', 'circle', 'sanctum']);
+const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+/* the room for Certamen as it may be entered: a known room, and its decoration only if it was made for that room */
+export function ctRoomOf(c) {
+  if (!isObj(c) || !CT_ROOMS.includes(c.r)) return null;
+  return isObj(c.d) && c.d.r === c.r ? { r: c.r, d: c.d } : { r: c.r };
+}
+/* which office an entry shows: {o: 'own' | 'ct', v: the office as drawn}, or null when the nation has neither */
+export function ctOffice(n, opt) {
+  const own = n && isObj(n.ofc) ? n.ofc : null, ct = n ? ctRoomOf(n.cto) : null;
+  if (opt === 'ct' && ct) return { o: 'ct', v: ct };
+  if (own) return { o: 'own', v: own };
+  return ct ? { o: 'ct', v: ct } : null;
+}
+/* what a category must have to be entered: an office of either kind, a flag; the others draw a default */
+export function ctHas(cat, n) {
+  if (cat === 'sedes') return !!ctOffice(n, 'own');
+  if (cat === 'vexillum') return !!(n && n.flag);
+  return !!n;
+}
 /* the achievements that unlock the office's six furniture sets (game/edictum.html OFC_SETS): only these are kept */
 export const CT_OFC_ACH = Object.freeze(['dip-pax', 'sp-two', 'ds-seas', 'asm-senate', 'mus-wonder', 'eco-hard']);
 const PP_SHARED = ['c', 'g', 's', 'ds', 'hs', 'cr'];
@@ -148,14 +171,19 @@ function part(k, v) {
 }
 const ALIAS = { cities: '_nc', sp: '_moon' };
 /* the copy: the listed parts of a nation (n, its saved record's JSON) that it has, plus a choice the category takes
-   (opt: which character for Persona, which note for Moneta), as JSON text; null if there is nothing to enter or it is
+   (opt: which character for Persona, which note for Moneta, which office for Sedes, kept as the office entered), as JSON text; null if there is nothing to enter or it is
    too large. A large wardrobe of unlocks (cz) is cut to the arms and the holdings first. */
 export function ctSnap(cat, n, opt) {
   const keys = CT_KEYS[cat];
   if (!keys || !n || typeof n !== 'object') return null;
-  if (CT_NEED[cat] && !n[CT_NEED[cat]]) return null;
+  if (!ctHas(cat, n)) return null;
+  const office = cat === 'sedes' ? ctOffice(n, opt) : null;
+  if (office) opt = office.o;
   const out = {};
-  for (const k of keys) { if (n[k] === undefined || n[k] === null) continue; const v = part(k, n[k]); if (v !== undefined) out[ALIAS[k] || k] = v; }
+  for (const k of keys) {
+    const raw = office && k === 'ofc' ? office.v : n[k];
+    if (raw === undefined || raw === null) continue; const v = part(k, raw); if (v !== undefined) out[ALIAS[k] || k] = v;
+  }
   if (opt !== undefined && opt !== null && opt !== '') out._o = opt;
   const text = o => { try { const t = JSON.stringify(o); return typeof t === 'string' && t.length <= CT.SNAP_MAX && !/<\/?script/i.test(t) ? t : null; } catch { return null; } };
   let t = text(out);
@@ -182,8 +210,10 @@ export function ctMask(text) {
 }
 
 /* the choice an entry may carry: Persona's character ('l' the leader, 'm:<portfolio>' a minister), Moneta's note (an
-   index into the game's denominations, CU_DENOMS: 0 is the 1, 9 the 1000). Anything else falls back to the default */
+   index into the game's denominations, CU_DENOMS: 0 is the 1, 9 the 1000), Sedes Potestatis's office ('own' or 'ct',
+   the room for Certamen). Anything else falls back to the default */
 export function ctOpt(cat, o) {
+  if (cat === 'sedes') return o === 'ct' ? 'ct' : 'own';
   if (cat === 'persona') return typeof o === 'string' && /^(l|m:[a-z]{2,12})$/.test(o) ? o : 'l';
   if (cat === 'moneta') return Number.isInteger(o) && o >= 0 && o <= 9 ? o : 3;
   return null;

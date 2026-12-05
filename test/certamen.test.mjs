@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { CT, CT_KEYS, CT_ANON, CT_ANN, ctAnnId, ctAnnText, CT_OFC_ACH, CT_SUS, ctOk, ctEd, ctTimes, ctClock, ctPhase, roman, ctSeasonOrder, ctSeasonOk, ctPlanFill, ctWhere, ctPlanCheck, ctSnap, ctMask, ctOpt, ctAllow, ctBallot, ctRank, ctPrize, ctSuspect } from '../functions/certamen-core.js';
+import { CT, CT_KEYS, CT_ANON, CT_ANN, ctAnnId, ctAnnText, CT_ROOMS, ctOffice, ctHas, CT_OFC_ACH, CT_SUS, ctOk, ctEd, ctTimes, ctClock, ctPhase, roman, ctSeasonOrder, ctSeasonOk, ctPlanFill, ctWhere, ctPlanCheck, ctSnap, ctMask, ctOpt, ctAllow, ctBallot, ctRank, ctPrize, ctSuspect } from '../functions/certamen-core.js';
 import { entitlement } from '../functions/shop-core.js';
 
 const DAY = 86400000, H = 3600000;
@@ -158,6 +158,26 @@ test('the staff’s marks: votes mostly from new nations, or from ballots that c
   assert.equal(CT_SUS.MIN, 3, 'fewer votes than this are never marked');
 });
 
+test('Sedes Potestatis takes any office: the nation’s own, or a room for Certamen of any of the thirteen', () => {
+  const own = { r: 'throne', t: 5, c: 2, d: { r: 'throne', f: 'x' } }, room = { r: 'board', d: { r: 'board', f: 'oak', p: [['desk', 1, 2, 0]] } };
+  assert.equal(CT_ROOMS.length, 13);
+  assert.equal(ctOpt('sedes', 'ct'), 'ct'); assert.equal(ctOpt('sedes', 'x'), 'own'); assert.equal(ctOpt('sedes'), 'own');
+  assert.deepEqual(ctOffice({ ofc: own, cto: room }, 'ct'), { o: 'ct', v: room });
+  assert.deepEqual(ctOffice({ ofc: own, cto: room }, 'own'), { o: 'own', v: own });
+  assert.deepEqual(ctOffice({ ofc: own }, 'ct'), { o: 'own', v: own }, 'no room for Certamen: its own office');
+  assert.deepEqual(ctOffice({ cto: room }, 'own'), { o: 'ct', v: room }, 'no office of its own: the room for Certamen');
+  assert.equal(ctOffice({ cto: { r: 'moon' } }, 'ct'), null, 'only the game’s rooms');
+  assert.deepEqual(ctOffice({ cto: { r: 'sanctum', d: { r: 'board', f: 'oak' } } }, 'ct').v, { r: 'sanctum' }, 'a decoration made for another room is left out');
+  assert.ok(ctHas('sedes', { cto: room })); assert.ok(!ctHas('sedes', {})); assert.ok(!ctHas('vexillum', {})); assert.ok(ctHas('scutum', {}));
+  const n = { name: 'Valdoria', seed: 's', flag: { p: 'tri-v' }, ach: { 'dip-pax': 1 }, cto: room };
+  const a = JSON.parse(ctSnap('sedes', n, 'own'));
+  assert.deepEqual(a.ofc, room); assert.equal(a._o, 'ct', 'the copy says which office it is');
+  assert.equal(Object.keys(a)[0], 'ofc', 'in its place among the parts');
+  assert.equal(JSON.parse(ctSnap('sedes', { ...n, ofc: own }, 'ct')).ofc.r, 'board');
+  assert.equal(JSON.parse(ctSnap('sedes', { ...n, ofc: own }, 'own')).ofc.r, 'throne');
+  assert.equal(ctSnap('sedes', { name: 'X' }, 'ct'), null);
+});
+
 test('a won week of the Chancery Club runs after any membership, like the won months', () => {
   const now = Date.UTC(2026, 11, 12), WEEK = 7 * DAY;
   const plain = entitlement({ now, weekPrizes: [now] });
@@ -175,7 +195,7 @@ test('the game’s page repeats the server’s calendar, numbers and copies', ()
   const sets = html.slice(html.indexOf('const OFC_SETS='), html.indexOf('\n', html.indexOf('const OFC_SETS=')));
   const ctx = vm.createContext({ DAY, NAV_SVG: (p, w) => `<svg width="${w}">${p}</svg>`, FR_UI: {}, OFC_SETS: vm.runInNewContext('(' + sets.slice('const OFC_SETS='.length).replace(/;$/, '') + ')'),
     hash: s => { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; } });
-  vm.runInContext(sec + '\nthis.X={CT_RULES,CT_KEYS,CT_CAT,CT_ANON,CT_ANN,CT_ICON,ctEd,ctTimes,ctClock,ctPhaseOf,ctRoman,ctAllowOf,ctWhere,ctSnapLocal,ctMaskLocal,ctSame};', ctx);
+  vm.runInContext(sec + '\nthis.X={CT_RULES,CT_KEYS,CT_CAT,CT_ANON,CT_ANN,CT_ICON,CT_ROOMS,ctOffice,ctEd,ctTimes,ctClock,ctPhaseOf,ctRoman,ctAllowOf,ctWhere,ctSnapLocal,ctMaskLocal,ctSame};', ctx);
   const X = ctx.X;
   for (const k of ['START', 'WEEK', 'ENTER_MS', 'VOTE_MS', 'VOTES', 'CLUB_DAYS', 'PAGE', 'VOTE_AGE']) assert.equal(X.CT_RULES[k], CT[k], k);
   assert.deepEqual([...X.CT_RULES.CATS], [...CT.CATS]); assert.deepEqual([...X.CT_RULES.PRIZES], [...CT.PRIZES]);
@@ -195,6 +215,12 @@ test('the game’s page repeats the server’s calendar, numbers and copies', ()
   }
   for (let e = 1; e < 30; e++) { assert.deepEqual({ ...X.ctTimes(e) }, ctTimes(e)); assert.deepEqual({ ...X.ctWhere(plan, e) }, ctWhere(plan, e)); assert.equal(X.ctRoman(e), roman(e)); }
   for (const [n, own] of [[0, false], [1, true], [3, true], [9, false]]) assert.equal(X.ctAllowOf(n, own), ctAllow(n, own));
+  /* Sedes Potestatis takes any of the game's rooms, and the page picks the office the server will */
+  const rooms = html.slice(html.indexOf('const OFC_ROOMS={'), html.indexOf('\n/* the five rooms')).match(/^\s+(\w+):\[/gm).map(x => x.trim().slice(0, -2));
+  assert.deepEqual([...X.CT_ROOMS], [...CT_ROOMS]); assert.deepEqual([...rooms].sort(), [...CT_ROOMS].sort(), 'the thirteen rooms of the game');
+  const own = { r: 'throne', t: 5, d: { r: 'throne', f: 'x' } }, room = { r: 'board', d: { r: 'board', p: [['desk', 1, 2, 0]] } };
+  for (const nn of [{ ofc: own }, { cto: room }, { ofc: own, cto: room }, { cto: { r: 'moon' } }, { cto: { r: 'sanctum', d: { r: 'board' } } }, {}])
+    for (const o of ['own', 'ct']) assert.deepEqual(JSON.parse(JSON.stringify(X.ctOffice(nn, o))), ctOffice(nn, o), JSON.stringify(nn) + ' ' + o);
   /* the preview draws what the server will keep and mask */
   const n = { name: 'Valdoria', ruler: 'Queen Mab', seed: 's', flag: { p: 'tri-v' }, cz: { a: {} }, rpt: { s: 'f' }, ofc: { r: 'forum' }, ach: { 'dip-pax': 1, other: 2 }, cities: [{}, {}], sp: { moon: {} },
     pp: { c: 'red', v: [1] }, cur: {}, cab: {}, la: {}, founded: 5, demonym: 'Valdorian', capital: 'Lumen', pretitle: 'Kingdom of' };
@@ -202,5 +228,10 @@ test('the game’s page repeats the server’s calendar, numbers and copies', ()
     const o = ctOpt(cat), mine = X.ctSnapLocal(cat, n, o), theirs = ctSnap(cat, n, o);
     assert.ok(X.ctSame(mine, theirs), cat + ': ' + mine + ' vs ' + theirs);
     assert.ok(X.ctSame(X.ctMaskLocal(mine), ctMask(theirs)), cat + ' masked');
+  }
+  const bare = { ...n }; delete bare.ofc;
+  for (const [nn, o] of [[{ ...n, cto: room }, 'ct'], [{ ...n, cto: room }, 'own'], [{ ...bare, cto: room }, 'own'], [bare, 'ct']]) {
+    const mine = X.ctSnapLocal('sedes', nn, o), theirs = ctSnap('sedes', nn, o);
+    assert.ok(mine === theirs || X.ctSame(mine, theirs), 'sedes ' + o + ': ' + mine + ' vs ' + theirs);
   }
 });
