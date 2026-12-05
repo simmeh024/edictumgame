@@ -13,6 +13,9 @@ const fn=name=>{
 };
 const line=name=>source.match(new RegExp('^const '+name+'=[^\\n]+','m'))[0];
 const helper=source.slice(source.indexOf('const CHAT_DEL_COLORS='),source.indexOf('function portalOk('));
+/* the role functions a chat line uses (isWikiId, roleOf, rolePills, rolePillOf: every role, highest first) */
+const roles=source.slice(source.indexOf('function isWikiId(id){'),source.indexOf('/* A bare Assembly seat'));
+assert.ok(roles.includes('function rolePills('),'the role functions are still together');
 const css=[...source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(m=>m[1]).join('\n');
 const output=new URL('./out/',import.meta.url);fs.mkdirSync(output,{recursive:true});
 const browser=await chromium.launch();
@@ -32,7 +35,8 @@ try {
       const rgcAllyOn=()=>null,rgcWrite=()=>false,dmBlocked=()=>false,rgcAmb=()=>false,rgcRolePill=()=>'',rgcRxs=()=>'',rgcBody=m=>'<p class="rgc-x">'+esc(m.x)+'</p>';
       window.reply={chair:'meridian',foreign:'frostmarch',amb:'meridian',staff:'meridian',regular:''};
       window.claude={use:async()=>({request:async({ids})=>({badges:Object.fromEntries(ids.map(id=>[id,window.reply[id]||'']))})})};
-      ${line('STAFF_PILL')}\n${line('MOD_PILL')}\n${line('AMB_PILL')}\n${line('rgcRoleIc')}
+      ${line('STAFF_PILL')}\n${line('MOD_PILL')}\n${line('AMB_PILL')}\n${line('WIKI_PILL')}\n${line('rgcRoleIc')}
+      ${roles}
       ${helper}\n${fn('rgwFrom')}\n${fn('rgcLine')}
       const people=new Map([['chair',{id:'chair',n:{name:'The Very Long Republic of Aldmere and Islands',flag:{}}}]]);
       const examples=[
