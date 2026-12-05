@@ -71273,7 +71273,8 @@ const UL_NOTE={charge:['Flag makers','the Flag Studio and the Arms Studio'],embl
 const edUl=e=>e&&Array.isArray(e.ul)?e.ul.filter(u=>UNLOCKS[u]&&UNLOCKS[u].src==='edict'):[];
 UNLOCK_SOURCES.push({earned:n=>n&&Array.isArray(n.ppx)?n.ppx.filter(id=>UNLOCKS[id]&&UNLOCKS[id].src==='edict'):[],
   how:id=>{const u=UNLOCKS[id];if(!u||u.src!=='edict')return '';const is=ISSUE_BY_ID[u.ed];return `Comes with one answer to the edict “${is?is.t:'?'}”${u.edw?', which reaches '+u.edw:''}.`;}});
-NORM_HOOKS.push((n,d)=>{const a=Array.isArray(d&&d.ppx)?[...new Set(d.ppx.filter(id=>typeof id==='string'&&UNLOCKS[id]&&UNLOCKS[id].src==='edict'))]:[];if(a.length)n.ppx=a;else delete n.ppx;});
+/* n.ppx also keeps the people sent away (objects, read by the population hooks): those stay as they are */
+NORM_HOOKS.push((n,d)=>{const a=Array.isArray(d&&d.ppx)?[...new Set(d.ppx.filter(id=>typeof id==='string'&&UNLOCKS[id]&&UNLOCKS[id].src==='edict'))]:[],o=Array.isArray(n.ppx)?n.ppx.filter(x=>x&&typeof x==='object'):[];if(a.length||o.length)n.ppx=a.concat(o);else delete n.ppx;});
 /* a nation that gave that answer before its designs existed gets them too, while the answer is on record (a gamble
    that failed took its g effects instead) */
 NORM_HOOKS.push(n=>{if(!n||n.npc||!Array.isArray(n.answered))return;
@@ -122182,6 +122183,9 @@ function ppRampAdd(n,p,now,k,c,f){
   L.push(e);while(L.length>16){const a=L.shift(),b=L.shift();L.unshift({p:ppN(a.p+b.p),t:a.t,u:b.u,k:b.k});}
   n.ppr=L;n.ppg=ppN(num0(n.ppg)+p);return e;
 }
+/* n.ppx holds two things: the designs that came with an edict answer (ids, strings) and the people sent away
+   (records, objects). A new record keeps every design and the last 60 records. */
+function ppxAdd(n,e){const a=Array.isArray(n.ppx)?n.ppx:[];n.ppx=a.filter(x=>typeof x==='string').concat(a.filter(x=>x&&typeof x==='object').concat(e).slice(-60));}
 /* people leaving n at once, held to a fifth of its people in any day and never below PP_FLOOR million: what left */
 function ppLose(n,p,now){
   p=ppN(p);if(!(p>0)||!n)return 0;const L=(Array.isArray(n.ppl)?n.ppl:[]).filter(x=>Array.isArray(x)&&now-x[0]<DAY);
@@ -122404,7 +122408,7 @@ NORM_HOOKS.push((n,d)=>{
   if(Array.isArray(d.ppl)){const L=d.ppl.filter(x=>Array.isArray(x)&&T(x[0])&&P(x[1])>0).slice(-40).map(x=>[T(x[0]),P(x[1])]);if(L.length)n.ppl=L;}
   if(Array.isArray(d.ppf)){const L=d.ppf.filter(k=>typeof k==='string'&&k.length<=200).slice(-300);if(L.length)n.ppf=L;}
   if(T(d.ppw))n.ppw=T(d.ppw);
-  if(Array.isArray(d.ppx)){const L=d.ppx.filter(e=>e&&ppIdOk(e.to)&&P(e.p)>0&&T(e.t)).slice(-60).map(e=>({to:e.to,p:P(e.p),t:T(e.t),k:String(e.k||'x').slice(0,8),...(Number.isInteger(e.c)&&e.c>=0?{c:e.c}:{})}));if(L.length)n.ppx=L;}
+  if(Array.isArray(d.ppx)){const L=d.ppx.filter(e=>e&&ppIdOk(e.to)&&P(e.p)>0&&T(e.t)).slice(-60).map(e=>({to:e.to,p:P(e.p),t:T(e.t),k:String(e.k||'x').slice(0,8),...(Number.isInteger(e.c)&&e.c>=0?{c:e.c}:{})}));if(L.length)n.ppx=(Array.isArray(n.ppx)?n.ppx.filter(x=>typeof x==='string'):[]).concat(L);}
   if(Array.isArray(d.ppu)&&+d.ppu[0]>0&&+d.ppu[0]<=1&&T(d.ppu[1]))n.ppu=[+(+d.ppu[0]).toFixed(5),T(d.ppu[1])];
   if(d.ppa&&typeof d.ppa==='object'&&!Array.isArray(d.ppa)){const o={};let k=0;for(const [c,a] of Object.entries(d.ppa)){if(k>=PP_ANCHOR_MAX)break;if(!/^\d{1,7}$/.test(c)||!Array.isArray(a)||!(+a[0]>=0)||!T(a[1]))continue;o[c]=[ppN(a[0]),T(a[1]),P(a[2])||0.1];k++;}if(k)n.ppa=o;}
   if(d.prt&&typeof d.prt==='object'&&!Array.isArray(d.prt)){const o={};let k=0;
@@ -122489,9 +122493,9 @@ applyEffects=(f=>function(n,e){
   const C=CC_NOW.C,how=e.ccr?'raze':e.ccs?'sack':e.ccc==='new'?'new':e.ccc?'keep':'';let p=0,T=null;
   try{T=territory();p=ppHex(T,C.c);}catch(err){}
   const r=f.apply(this,arguments);
-  try{const now=Date.now(),send=(q,k)=>{q=ppN(q);if(!(q>0))return;const cut=ppLose(n,q,now);if(cut>0)n.ppx=(Array.isArray(n.ppx)?n.ppx:[]).concat({to:C.fid,p:ppN(cut),t:now,k,c:C.c}).slice(-60);};
+  try{const now=Date.now(),send=(q,k)=>{q=ppN(q);if(!(q>0))return;const cut=ppLose(n,q,now);if(cut>0)ppxAdd(n,{to:C.fid,p:ppN(cut),t:now,k,c:C.c});};
     const P=Math.max(0.1,+n.pop||0.1),E0=n.prt&&n.prt[C.c]||{f:C.fid,fn:C.fn,n0:C.nm,fb:1,ft:now};
-    if(how==='raze'&&p>0){const cut=ppLose(n,p,now);const q=ppN(cut*0.6);if(q>0)n.ppx=(Array.isArray(n.ppx)?n.ppx:[]).concat({to:C.fid,p:q,t:now,k:'raze',c:C.c}).slice(-60);if(n.prt){const o={...n.prt};delete o[C.c];n.prt=o;}if(n.ppa){const o={...n.ppa};delete o[C.c];n.ppa=o;}}
+    if(how==='raze'&&p>0){const cut=ppLose(n,p,now);const q=ppN(cut*0.6);if(q>0)ppxAdd(n,{to:C.fid,p:q,t:now,k:'raze',c:C.c});if(n.prt){const o={...n.prt};delete o[C.c];n.prt=o;}if(n.ppa){const o={...n.ppa};delete o[C.c];n.ppa=o;}}
     else if(how==='sack'&&p>0){send(p*0.25,'sack');if(!C.fl){n.ppa={...(n.ppa||{}),[C.c]:[ppN(p*0.75),now,ppN(P)]};n.prt={...(n.prt||{}),[C.c]:{...E0,sk:now}};}}
     else if(how==='new'&&p>0){send(p*0.5,'road');n.ppa={...(n.ppa||{}),[C.c]:[ppN(p*0.5),now,ppN(P)]};n.prt={...(n.prt||{}),[C.c]:{...E0,fb:0.4,ft:now,rn:now}};}
     else if(how==='keep')n.prt={...(n.prt||{}),[C.c]:E0};
@@ -122886,7 +122890,7 @@ applyEffects=(f=>function(n,e){
     if(e.ppCrack)put({...E,cd:now});
     if(e.ppGarrison)put({...E,gr:now});
     if(e.ppIntegrate){const f0=R?R.foreign:1;put({...E,fb:+(f0*0.5).toFixed(3),ft:now});}
-    if(e.ppExpel&&R&&!R.home&&p>0){const q=p*R.foreign,cut=ppLose(n,q,now);if(cut>0&&R.f&&ppIdOk(R.f)&&R.f!=='free')n.ppx=(Array.isArray(n.ppx)?n.ppx:[]).concat({to:R.f,p:ppN(cut*0.8),t:now,k:'expel',c:C.c}).slice(-60);
+    if(e.ppExpel&&R&&!R.home&&p>0){const q=p*R.foreign,cut=ppLose(n,q,now);if(cut>0&&R.f&&ppIdOk(R.f)&&R.f!=='free')ppxAdd(n,{to:R.f,p:ppN(cut*0.8),t:now,k:'expel',c:C.c});
       n.ppa={...(n.ppa||{}),[C.c]:[ppN(Math.max(0,p-cut)),now,ppN(P-cut)]};put({...E,fb:0,ft:now,cd:now});}
     if(e.ppResettle&&ct){const mi=T.byId[myId()],cap=cityState(T).all.find(q=>q.active&&q.hi===mi&&q.cap);if(cap&&cap.c!==C.c){const cp=cpPop(cap,T),q=ppN(cp*clamp(+e.ppResettle||0,0,0.1));
       n.ppa={...(n.ppa||{}),[cap.c]:[ppN(cp-q),now,ppN(P)],[C.c]:[ppN(p+q),now,ppN(P)]};}}
