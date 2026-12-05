@@ -42,7 +42,10 @@ await A.fill('#admin-q', uidT); await A.click('#admin-search button:not([type])'
 await until(async () => !!await A.$(`.tbl [data-act="admin-inspect"][data-id="${uidT}"]`));
 await A.click(`.tbl [data-act="admin-inspect"][data-id="${uidT}"]`);
 const detail = () => text(A, '.adm-detail');
-check('the player page has a One-time sign-in section, with no link yet', await until(async () => /One-time sign-in\s*No link made for this player yet/.test(await detail())), (await detail()).slice(0, 300));
+/* the player page opens on its Overview; One-time sign-in is on the Account & money tab (5 Dec 2026) */
+const money = async () => { await until(async () => !!await A.$('.adp-tab[data-v="money"]')); await A.click('.adp-tab[data-v="money"]'); await until(async () => await A.isVisible('[aria-labelledby="adp-h-once"]')); };
+await money();
+check('the player page has a One-time sign-in section, with no link yet', await until(async () => /No link made for this player yet/.test(await text(A, '[aria-labelledby="adp-h-once"]'))), (await detail()).slice(0, 300));
 check('it offers to email a link to the verified address, masked', await A.isVisible('[data-act="admin-once"][data-v="mail"]') && /Email a link to .•••.@registered\.example\.test/.test(await text(A, '[data-act="admin-once"][data-v="mail"]')), await text(A, '[data-act="admin-once"][data-v="mail"]'));
 
 // 1. a copied link
@@ -86,7 +89,8 @@ const R = await player('R');
 await open(R, BASE + '/?once=' + code);
 check('opened again, the link is used up', await until(async () => /This link cannot be used/.test(await heading(R)) && /expired or was already used/.test(await text(R, 'dialog.ed-dlg[open] .ed-msg')), 15000), await text(R, 'dialog.ed-dlg[open]'));
 check('and the browser stays its own guest', (await ready(R)) !== uidT);
-await A.click(`[data-act="admin-inspect"][data-id="${uidT}"]`).catch(async () => { await A.fill('#admin-q', uidT); await A.click('#admin-search button:not([type])'); await A.click(`.tbl [data-act="admin-inspect"][data-id="${uidT}"]`); });
+await A.click('[data-act="adp-back"]'); await A.click(`.tbl [data-act="admin-inspect"][data-id="${uidT}"]`).catch(async () => { await A.fill('#admin-q', uidT); await A.click('#admin-search button:not([type])'); await A.click(`.tbl [data-act="admin-inspect"][data-id="${uidT}"]`); });
+await money();
 check('the admin page says the last link signed the player in', await until(async () => /No link waiting\. The last one signed the player in/.test(await detail()), 15000), (await detail()).match(/One-time sign-in.{0,200}/)?.[0]);
 
 // 4. emailed to the account's address, then cancelled

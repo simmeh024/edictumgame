@@ -16,8 +16,16 @@ check('search finds a nation regardless of capitalization', await until(async ()
 await A.click(`[data-act="admin-inspect"][data-id="${uidB}"]`);
 check('player details show the UID and independently confirmed save revision', await until(async () => { const d = await text(A, '.adm-detail'); return d.includes(uidB) && /Last confirmed save/.test(d) && /Server revision/.test(d) && !/No confirmed save/.test(d); }));
 const detail = () => text(A, '.adm-detail');
+// The player opens on a page of its own (5 Dec 2026): a tab must be open before its buttons can be pressed, and
+// Back returns to where the player was opened from.
+const ptab = async k => { await A.click(`.adp-tab[data-v="${k}"]`); await until(async () => await A.getAttribute(`.adp-tab[data-v="${k}"]`, 'aria-selected') === 'true'); };
+const back = async () => { if (await A.$('[data-act="adp-back"]')) { await A.click('[data-act="adp-back"]'); await until(async () => !!await A.$('#admin-q')); } };
+check('the player opens on a page of its own: Back to the results, six tabs, and no search form or list under it', /Back to the results/.test(await text(A, '.adp-back')) && await A.locator('.adp-tab').count() === 6 && !await A.$('.adm-ptbl') && !await A.$('#admin-q'));
+check('its link names the player, and the tab once one is chosen', await A.evaluate(u => location.hash === '#admin-players/' + u, uidB));
 check('player details show the account behind the nation: a guest, no linked sign-ins, and its last sign-in', /Account type\s*Guest/.test(await detail()) && /Linked sign-ins\s*None/.test(await detail()) && /Last sign-in\s*\d/.test(await detail()) && /Last token refresh/.test(await detail()));
 check('and the IP address it last played from, recorded by the server', /IP address\s*203\.0\.113\.20 last seen .*kept 90 days/.test(await detail()), (await detail()).slice(-200));// Moderating a nation straight from its details, with no report: Hide asks for the reason its player is told.
+await ptab('mod');
+check('a tab is part of the link', await A.evaluate(u => location.hash === '#admin-players/' + u + '/mod', uidB));
 await A.click(`[data-act="admin-mod"][data-a="hide"][data-id="${uidB}"]`);
 check('hiding from the details asks for the reason first', await until(async () => /Hide Playerland from other players/.test(await text(A, '#admin-mod-ask'))) && await A.evaluate(() => document.activeElement?.id === 'admin-mod-reason'));
 await A.click('[data-act="admin-mod-yes"]');
@@ -28,6 +36,8 @@ check('any nation can be hidden from its details', await until(async () => (awai
 check('its player is told why', await until(async () => /moderator has hidden Playerland from other players: Offensive motto/.test(await toasts(B)), 45000));
 await A.click(`[data-act="admin-mod"][data-a="unhide"][data-id="${uidB}"]`);
 check('Unhide in the details makes it visible again', await until(async () => (await restGet('mod/' + uidB)).status === 404 && !!await A.$(`[data-act="admin-mod"][data-a="hide"][data-id="${uidB}"]`), 15000));
+await back();
+check('Back returns to the results, the search kept', await until(async () => /Playerland/.test(await text(A, '.adm-main .adm-ptbl'))) && await A.inputValue('#admin-q') === 'PLAYERLAND' && await A.evaluate(() => location.hash === '#admin-players'));
 await A.fill('#admin-q', uidB); await A.click('#admin-search button:not([type])');
 check('an exact player ID can be searched', await until(async () => !await A.$('.adm-main [role="status"]') && /Playerland/.test(await text(A, '.adm-main .adm-ptbl'))));
 await A.fill('#admin-q', 'no-such-player-zzzz'); await A.click('#admin-search button:not([type])');
@@ -154,14 +164,14 @@ await A.screenshot({ path: OUT + '/admin-player-search-phone.png' });
 await A.setViewportSize({ width: 1280, height: 900 });
 const D = await player('deleted'); const uidD = await open(D); await found(D, 'Deleteland');
 await until(async () => (await nationDoc(uidD))?.name === 'Deleteland', 15000);
-const inspect = async uid => { await A.fill('#admin-q', uid); await A.click('#admin-search button:not([type])'); await until(async () => !!await A.$(`.tbl [data-act="admin-inspect"][data-id="${uid}"]`)); await A.click(`.tbl [data-act="admin-inspect"][data-id="${uid}"]`); await until(async () => (await detail()).includes(uid)); };
+const inspect = async uid => { await back(); await A.fill('#admin-q', uid); await A.click('#admin-search button:not([type])'); await until(async () => !!await A.$(`.tbl [data-act="admin-inspect"][data-id="${uid}"]`)); await A.click(`.tbl [data-act="admin-inspect"][data-id="${uid}"]`); await until(async () => (await detail()).includes(uid)); };
 
 // A forced rename hides the nation until its player saves another name; staff notes stay with the admins.
 const R = await player('renamed'); const uidR = await open(R); await found(R, 'Rudeland');
 await until(async () => (await nationDoc(uidR))?.name === 'Rudeland', 15000);
 await B.mouse.move(40, 40);/* a player who has been idle a while listens again (quiet tabs) */
 check('before a forced rename other players see the nation', await until(async () => await B.evaluate(uid => G.S.world[uid]?.name, uidR) === 'Rudeland', 30000));
-await inspect(uidR);
+await inspect(uidR); await ptab('mod');
 await A.click(`[data-act="admin-mod"][data-a="rename"][data-id="${uidR}"]`);
 check('forcing a rename is confirmed first, and says the nation is hidden until then', await until(async () => /Ask the player of Rudeland for a new name\? Until they save one, the nation is hidden/.test(await text(A, '#admin-mod-ask'))));
 await A.fill('#admin-mod-reason', 'Offensive name'); await A.click('[data-act="admin-mod-yes"]');
@@ -180,6 +190,7 @@ check('saving a new name shows the nation again', await until(async () => (await
 check('its player is told, and other players see the new name', await until(async () => /now called Kindland, and other players can see it again/.test(await toasts(R)) && await B.evaluate(uid => G.S.world[uid]?.name, uidR) === 'Kindland', 45000), await toasts(R));
 await inspect(uidR);
 check('the console shows the new name and no restriction', await until(async () => /Kindland/.test(await detail()) && /Moderation\s*No restrictions/.test(await detail())));
+await ptab('staff');
 await A.fill('#admin-note', 'Warned on 31 October about the name.\nBan if it happens again.');
 await A.click(`[data-act="admin-note-save"][data-id="${uidR}"]`);
 check('a staff note is added to the case file', await until(async () => /Note added/.test(await detail()) && (await restListAdmin('staffNotes')).some(n => n.id === uidR && /Ban if it happens again/.test(JSON.stringify(n.fields.entries)))));
@@ -187,6 +198,7 @@ check('and the box is empty again, ready for the next note', await until(async (
 await inspect(uidB); await inspect(uidR);
 check('and shown again on inspecting the player, with who wrote it', await until(async () => /Ban if it happens again/.test(await detail()) && /·\s*you/.test(await detail())));
 /* a second note stands beside the first rather than replacing it */
+await ptab('staff');
 await A.fill('#admin-note', 'Looked again on 1 November: nothing since.');
 await A.click(`[data-act="admin-note-save"][data-id="${uidR}"]`);
 check('a second note joins the first, newest first', await until(async () => {
@@ -207,12 +219,12 @@ check('the player cannot read them', await R.evaluate(async uid => { try { await
 check('nor can an admin’s browser outside the console', await A.evaluate(async uid => { try { await (await window.claude.use('db')).doc('staffNotes/' + uid).get(); return false; } catch (e) { return e.code === 'not_granted'; } }, uidR));
 await A.screenshot({ path: OUT + '/admin-player-notes.png', fullPage: true });
 // Shop packs: an admin gives one for free from the player's page; the player's Shop calls it a gift from the Edictum team.
-await inspect(uidB);
-check('the player page lists the Shop packs, none owned', await until(async () => /Mayan Pack\s*Not owned/.test(await text(A, '#admin-packs')) && !/Founder/.test(await text(A, '#admin-packs'))), await text(A, '#admin-packs'));
+await inspect(uidB); await ptab('staff'); await A.click('[data-act="adp-give"][data-v="pack"]');
+check('the Give panel offers the Shop packs, none of them theirs yet', await until(async () => (await A.locator('#admin-pack-p option').allTextContents()).includes('Mayan Pack') && /Nothing yet/.test(await text(A, '#admin-packs'))), await text(A, '#admin-packs'));
 await A.selectOption('#admin-pack-p', 'mayapack'); await A.click(`[data-act="admin-pack"][data-v="on"][data-id="${uidB}"]`);
 check('giving a pack asks for a reason first', await until(async () => /Write a reason first/.test(await detail())) && !(await restListAdmin('shopGrant')).some(d => d.id === uidB));
 await A.fill('#admin-pack-why', 'Contest prize'); await A.click(`[data-act="admin-pack"][data-v="on"][data-id="${uidB}"]`);
-check('a given pack is theirs, and the page says who gave it', await until(async () => /The Mayan Pack is theirs now/.test(await detail()) && /Mayan Pack\s*Given by you.*Contest prize/.test(await text(A, '#admin-packs')), 20000), await text(A, '#admin-packs'));
+check('a given pack is theirs, and the page says who gave it', await until(async () => /The Mayan Pack is theirs now/.test(await detail()) && /Mayan Pack · given by you.*Contest prize/.test(await text(A, '#admin-packs')), 20000), await text(A, '#admin-packs'));
 check('and it is no longer offered to give', !(await A.locator('#admin-pack-p option').allTextContents()).includes('Mayan Pack'));
 check('the player is told it is a gift from the Edictum team', await until(async () => /A gift from the Edictum team: the Mayan Pack/.test(await toasts(B)), 45000), await toasts(B));
 check('and owns it', await B.evaluate(() => { const d = G.SHOP.SHOP.doc; return !!(d && d.owns && d.owns.mayapack && d.ag && d.ag.mayapack); }));
@@ -222,12 +234,13 @@ const teamLetters = () => B.evaluate(() => (G.LTR().dmThreads(Date.now()).get('o
 check('the Edictum Team writes the player a letter about the gift', await until(async () => /We have given you the Mayan Pack, with our compliments/.test(await teamLetters()), 20000), await teamLetters());
 check('unread until they open it', await B.evaluate(() => { const a = G.LTR().dmThreads(Date.now()).get('office-team') || [], s = (G.S.nation.seenDm || {})['office-team'] || 0; return a.some(m => m.t > s); }));
 await A.fill('#admin-pack-why', 'Test over'); await A.click(`[data-act="admin-pack"][data-v="off"][data-p="mayapack"][data-id="${uidB}"]`);
-check('Take back takes a given pack away, and says the player is told', await until(async () => /The Mayan Pack is taken back\. A letter from the Edictum Team tells them/.test(await detail()) && /Mayan Pack\s*Not owned/.test(await text(A, '#admin-packs')), 20000), await text(A, '#admin-packs'));
+check('Take back takes a given pack away, and says the player is told', await until(async () => /The Mayan Pack is taken back\. A letter from the Edictum Team tells them/.test(await detail()) && !/Mayan Pack/.test(await text(A, '#admin-packs')), 20000), await text(A, '#admin-packs'));
 check('the player is told on screen and by a second letter', await until(async () => /The Edictum team has taken back the Mayan Pack/.test(await toasts(B)) && /We have taken back the Mayan Pack/.test(await teamLetters()), 45000), await toasts(B));
 check('neither letter gives the admin’s reason', !/Contest prize|Test over/.test(await teamLetters()));
 check('and the pack is theirs no more', await until(() => B.evaluate(() => { const d = G.SHOP.SHOP.doc; return !!d && !(d.owns && d.owns.mayapack); })));
 // Land credits (24 Nov 2026): an admin grants some from the player's page; the player's game adds them once
 const lc0 = await B.evaluate(() => G.S.nation.lcb || 0);
+await A.click('[data-act="adp-give"][data-v="land"]');
 await A.fill('#admin-lc-k', '3'); await A.click(`[data-act="admin-lc"][data-id="${uidB}"]`);
 check('granting land credits asks for a reason first', await until(async () => /Write a reason first/.test(await detail())) && !(await restListAdmin('lcGrant')).some(d => d.id === uidB));
 await A.fill('#admin-lc-why', 'Refund for land a bug freed'); await A.click(`[data-act="admin-lc"][data-id="${uidB}"]`);
@@ -241,13 +254,14 @@ await nav(B, 'messages'); await B.click('.conv-list [data-id="office-team"]');
 check('Messages shows the Edictum Team’s letters, as the team’s and not the region’s office', await until(async () => /The Edictum Team/.test(await text(B, '.thread-h')) && /The people who make Edictum/.test(await text(B, '.thread-h')) && /We have taken back the Mayan Pack/.test(await text(B, '.thread')) && /writes only to you/.test(await text(B, '.dm-note'))), await text(B, '.thread-h'));
 await B.screenshot({ path: OUT + '/player-team-letters.png', fullPage: true });
 // given again, for the Shop statistics below
+await A.click('[data-act="adp-give"][data-v="pack"]');
 await A.fill('#admin-pack-why', 'Contest prize'); await A.selectOption('#admin-pack-p', 'mayapack'); await A.click(`[data-act="admin-pack"][data-v="on"][data-id="${uidB}"]`);
-await until(async () => /Mayan Pack\s*Given by you/.test(await text(A, '#admin-packs')), 20000);
+await until(async () => /Mayan Pack · given by you/.test(await text(A, '#admin-packs')), 20000);
 // Letters between players: the console lists who a player writes to, and opens one conversation only with a reason.
 { const lt = Date.now() - 600000, put = (by, to, t, x) => fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/letters/${by}~${to}~${t}`, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' },
     body: JSON.stringify({ fields: { by: { stringValue: by }, to: { stringValue: to }, x: { stringValue: x }, t: { integerValue: String(t) }, ts: { timestampValue: new Date(t).toISOString() }, exp: { timestampValue: new Date(Date.now() + 365 * 86400000).toISOString() } } }) });
   await put(uidR, uidB, lt, 'Meet me at the border at dawn.'); await put(uidB, uidR, lt + 60000, 'Bring the timber.');
-  await inspect(uidR);
+  await inspect(uidR); await ptab('nation');
   check('a player’s letters stay closed until an admin asks for them', /Show who this player writes to/.test(await detail()) && !/Meet me at the border/.test(await detail()));
   await A.click(`[data-act="admin-lt-list"][data-id="${uidR}"]`);
   check('the console lists who the player writes to, with counts', await until(async () => !!await A.$(`[data-act="admin-lt-pick"][data-id="${uidB}"]`)));
@@ -259,7 +273,7 @@ await until(async () => /Mayan Pack\s*Given by you/.test(await text(A, '#admin-p
   check('and the look is in the audit log with its reason', await until(async () => (await restListAdmin('adminAudit')).some(e => e.fields.action?.stringValue === 'letters_read' && e.fields.target?.stringValue === uidR && e.fields.reason?.stringValue === 'Report about threats'), 15000));
   await A.screenshot({ path: OUT + '/admin-player-letters.png', fullPage: true });
   await A.click('[data-act="admin-lt-back"]'); }
-await inspect(uidD);
+await inspect(uidD); await ptab('mod');
 await A.click(`[data-act="admin-mod"][data-a="remove"][data-id="${uidD}"]`);
 check('deleting a nation asks to confirm first, and says what happens', await until(async () => /Delete Deleteland for good\? The nation and its posts are deleted/.test(await text(A, '#admin-mod-ask'))) && !!await nationDoc(uidD));
 await A.click('[data-act="admin-mod-no"]');
@@ -269,7 +283,7 @@ await A.fill('#admin-mod-reason', 'Impersonating staff'); await A.click('[data-a
 check('Delete removes any nation and its records', await until(async () => !await nationDoc(uidD) && (await restGet('summaries/' + uidD)).status === 404 && /Nation deleted by a moderator: Impersonating staff/.test(await detail()), 15000));
 check('the deleted nation leaves the search results', !await A.$(`.tbl [data-act="admin-inspect"][data-id="${uidD}"]`));
 check('its player is told, and may found a new nation', await until(async () => !!await D.$('#d-name') && /moderator removed Deleteland: Impersonating staff/.test(await toasts(D)), 45000), await toasts(D));
-await inspect(uidB);
+await inspect(uidB); await ptab('mod');
 await A.click(`[data-act="admin-mod"][data-a="ban"][data-id="${uidB}"]`);
 check('banning asks to confirm first, and says what happens', await until(async () => /Ban the player of Playerland\?.*can no longer play/.test(await text(A, '#admin-mod-ask'))) && !(await restListAdmin('bans')).length);
 await A.fill('#admin-mod-reason', 'Ban evasion'); await A.click('[data-act="admin-mod-yes"]');
@@ -279,6 +293,8 @@ check('the banned player’s browser drops the nation, and they are told', await
 await page('admin-bans');
 await A.click(`.adm-rep [data-act="admin-inspect"][data-id="${uidB}"]`);
 check('Banned players opens a player’s details', await until(async () => await A.evaluate(() => G.S.view) === 'admin-players' && (await detail()).includes(uidB) && /Account type\s*Guest/.test(await detail())));
+check('and Back says it goes back there', /Back to Banned players/.test(await text(A, '.adp-back')));
+await ptab('mod');
 await A.click(`[data-act="admin-mod"][data-a="unban"][data-id="${uidB}"]`);
 check('Unban in the details lifts the ban', await until(async () => !(await restListAdmin('bans')).some(b => b.id === uidB) && !!await A.$(`[data-act="admin-mod"][data-a="ban"][data-id="${uidB}"]`), 15000));
 await A.screenshot({ path: OUT + '/admin-player-moderation.png', fullPage: true });
@@ -376,6 +392,7 @@ check('and sorts by it, the scores written when Statistics was counted', await u
 await A.selectOption('#admin-sort', '');
 await inspect(uidR);
 check('the player page shows the engagement score', /Engagement\s*\d+\s*of 100/.test(await detail()));
+await ptab('mod');
 await A.click(`[data-act="adin-watch"][data-v="add"][data-id="${uidR}"]`);
 check('adding to the watchlist asks why first', await until(async () => /Write why you are watching/.test(await detail())));
 await A.fill('#admin-watch-why', 'Renamed after a report');
@@ -451,6 +468,7 @@ await page('admin-players'); await A.fill('#admin-q', uidA); await A.click('#adm
 await until(async () => /Adminland/.test(await text(A, '.adm-main .adm-ptbl').catch(() => '')));
 await A.click(`[data-act="admin-inspect"][data-id="${uidA}"]`);
 check('a staff member\'s Player page shows their portal clock', await until(async () => await A.inputValue('#admin-tz').catch(() => '') === 'America/Mexico_City'));
+await ptab('staff');
 await A.selectOption('#admin-tz', 'Europe/Amsterdam');
 check('and an admin can set it for them: The Netherlands', await until(async () => await prefTz(uidA) === 'Europe/Amsterdam' && /their portal now shows The Netherlands/.test(await text(A, '.adm-detail'))));
 check('which their own portal follows at once: noon UTC reads 13:00 in January', await until(async () => await clock() === '13:00' && await A.inputValue('#adm-tz') === 'Europe/Amsterdam'));

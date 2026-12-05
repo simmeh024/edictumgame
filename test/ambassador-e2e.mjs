@@ -52,6 +52,7 @@ await A.fill('#admin-q', uidM); await A.click('#admin-search button:not([type])'
 await until(async () => !!(await A.$(`.tbl [data-act="admin-inspect"][data-id="${uidM}"]`)), 15000);
 await A.click(`.tbl [data-act="admin-inspect"][data-id="${uidM}"]`);
 check('the player page has an Ambassador section with Appoint', await until(async () => (await text(A, '.adm-detail')).includes(uidM) && /Ambassador\s*Not an ambassador\s*Appoint as ambassador/.test(await text(A, '.adm-detail')), 15000), (await text(A, '.adm-detail')).slice(-600));
+await A.click('.adp-tab[data-v="staff"]');/* the roles are on the Staff tools tab (5 Dec 2026) */
 await A.click(`[data-act="admin-ambrole"][data-v="on"][data-id="${uidM}"]`);
 check('appointing says so, and shows the blue pill', await until(async () => /Appointed\. Everyone sees the blue Ambassador pill now/.test(await text(A, '.adm-detail')) && !!(await A.$('.adm-detail .staff-pill.amb')) && !!(await A.$(`[data-act="admin-ambrole"][data-v="off"]`)), 15000));
 check('the server keeps the list every player reads', await until(async () => (await restListAdmin('ambassadors')).some(d => d.id === uidM)));
