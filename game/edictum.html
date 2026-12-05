@@ -4004,6 +4004,24 @@ html[lang="fr"] .id-tilt{font-size:9px;letter-spacing:0}
 .paper.edict:has(.edict-ofc) .form-code{color:color-mix(in srgb,var(--ofc-red) 70%,var(--ink-2))}
 .paper.edict:has(.edict-ofc) .opt .btn{background:var(--ofc-red);border-color:var(--ofc-gold);color:#fff7e0}
 .paper.edict:has(.edict-ofc) .opt .btn:hover{background:color-mix(in srgb,var(--ofc-red) 85%,#000)}
+/* Gerald, the cloud (game/edictum.html, "Gerald, the cloud"): his edicts in rain-grey, what each brings, and the
+   cloudlet over the desk in the office, drizzling */
+:root{--gr-sky:#4f6d8f;--gr-rain:#dce7f2}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--gr-sky:#9cb8d6;--gr-rain:#1f2b38}}
+:root[data-theme="dark"]{--gr-sky:#9cb8d6;--gr-rain:#1f2b38}
+.edict-gr{font:600 10.5px/1.4 var(--f-mono);padding:3px 6px;border-radius:9px;background:var(--gr-sky);color:var(--sheet);letter-spacing:.06em;text-transform:uppercase;margin-left:6px}
+.issue-item:has(.edict-gr) .issue-card{border-color:var(--gr-sky);box-shadow:inset 4px 0 0 var(--gr-sky);background:color-mix(in srgb,var(--gr-sky) 7%,var(--sheet))}
+.paper.edict:has(.edict-gr){border-top:5px solid var(--gr-sky)}
+.paper.edict:has(.edict-gr) .h1{color:var(--gr-sky)}
+.gr-gift{margin:10px 0 16px;padding:8px 10px;border-radius:6px;background:var(--gr-rain);border:1px dashed var(--gr-sky);font-size:14px;line-height:1.45}
+.gr-gift-k{display:block;font:600 10.5px/1.4 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--gr-sky);margin-bottom:2px}
+.ofc-grc{position:absolute;width:15%;aspect-ratio:4/3;pointer-events:none;z-index:1;animation:grc-bob 7s ease-in-out infinite}
+.ofc-grc svg{display:block;width:100%;height:100%;overflow:visible}
+.ofc-grc .grc-rain path{stroke-dasharray:7 9;animation:grc-rain .9s linear infinite}
+@keyframes grc-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4%)}}
+@keyframes grc-rain{to{stroke-dashoffset:-16}}
+@media (prefers-reduced-motion:reduce){.ofc-grc,.ofc-grc .grc-rain path{animation:none}}
+.gr-ofc{margin-top:12px;padding-top:10px;border-top:1px solid var(--rule)}
 /* the office on the Overview, under the script; its window; the room full screen */
 .ofc-card{margin-top:22px;padding-top:16px;border-top:1px solid var(--rule)}
 .ofc-pic{position:relative;display:block;width:100%;aspect-ratio:16/10;overflow:hidden;isolation:isolate;border-radius:8px;background:#5d6b58}
@@ -61475,7 +61493,7 @@ document.addEventListener('click',e=>{
     case 'vcmp':{const V=fsN().fgV||[];if(V[+v]){FS.cmp=FS.cmp===+v?-1:+v;FS.cmpN=null;}fsPaint();break;}
     case 'vdel':{const V=fsN().fgV||[],x=V[+v];if(x){fsVersions(Lv=>Lv.filter((y,j)=>j!==+v));if(FS.cmp===+v)FS.cmp=-1;else if(FS.cmp>+v)FS.cmp--;toast(`“${x.nm}” is deleted.`);}fsPaint();break;}
     case 'tog':if(k==='emb')fsSet('e',S.czFlag.e==='none'?'star':'none',S.czFlag.e==='none'?'Emblem: Star':'Emblem: none');else if(k==='cn')fsSet('cnon',S.czFlag.cn?'0':'1',S.czFlag.cn?'Canton off':'Canton on');else if(k==='bd')fsSet('bd',S.czFlag.bd?'':'edge',S.czFlag.bd?'Border off':'Border: Edging');else if(/^l\d+$/.test(k)){fsDo('Deleted layer '+(+k.slice(1)+1),f=>{f.layers.splice(+k.slice(1),1);if(!f.layers.length)delete f.layers;});FS.sel='emb';FS.multi.clear();fsPaint();}break;
-    case 'set':{const lab={cs:'Canton shape',ar:'Arms on the flag',snon:'Own stripes',q4on:'Quarters',so:'Stripes run',sv:'Stripe edges',cp:'Canton stands',tp:'Words where',tf:'Typeface',fb:'Cloth',esh:'Shadow',p:'Pattern',pr:'Proportion',cnon:'Canton',ca:'Canton charges',ce:'Canton charge',bd:'Border',e:'Emblem',arr:'Arrangement',es:'Size',eo:'Frame'}[el.dataset.f]||el.dataset.f;fsSet(el.dataset.f,v,`${lab}: ${el.textContent.trim()}`);break;}
+    case 'set':{const lab={cs:'Canton shape',ar:'Arms on the flag',snon:'Own stripes',q4on:'Quarters',so:'Stripes run',sv:'Stripe edges',cp:'Canton stands',tp:'Words where',tf:'Typeface',fb:'Cloth',esh:'Shadow',p:'Pattern',pr:'Proportion',cnon:'Canton',ca:'Canton charges',ce:'Canton charge',bd:'Border',e:'Emblem',arr:'Arrangement',es:'Size',eo:'Frame'}[el.dataset.f]||el.dataset.f;fsSet(el.dataset.f,v,`${lab}: ${el.textContent.trim()||el.getAttribute('aria-label')||v}`);break;}
     case 'locked':toast('Locked. '+(el.title||''));break;
     case 'trad':{const T=FS_TRAD[v];if(T)fsDo('Tradition: '+T.nm,f=>{const keep=f.layers;for(const q of Object.keys(f))delete f[q];Object.assign(f,clone(T.f));if(keep)f.layers=keep;});fsPaint();if(FS.guide===0)document.querySelector(`#fg-st [data-fst="trad"][data-v="${v}"]`)?.focus({preventScroll:true});break;}
     case 'sw':fsColour(k,v);break;
@@ -71061,6 +71079,8 @@ function ppStampBody(s,t,id,dark){
     /* the Spartan Pack's: the hoplon, its bronze rim and the bosses round it */
     case 'ps-hoplon':outline=czCirc(cx,cy,30);inner=czCirc(cx,cy,23.6);arc=true;ar=19;extra='<g fill="none"><circle cx="61" cy="33" r="26.6" stroke-width=".9"/><circle cx="61" cy="33" r="21" stroke-width=".7"/></g><g stroke="none">'+[0,45,90,135,180,225,270,315].map(a=>{const r=a*Math.PI/180;return '<circle cx="'+(61+24.3*Math.cos(r)).toFixed(1)+'" cy="'+(33+24.3*Math.sin(r)).toFixed(1)+'" r="1.1"/>';}).join('')+'</g>';break;
     case 'ps-bauble':outline=czCirc(cx,cy+1,30);inner=czCirc(cx,cy+1,26);arc=true;ar=21;extra='<path d="M55,1.6H67V4.6H55Z" fill="none" stroke-width="1.3"/><path d="M58.6,1.6Q61,-1.2 63.4,1.6" fill="none" stroke-width=".9"/>';break;
+    /* Gerald's (the story of Gerald, the cloud): a puffy cloud round a box, the text inside it */
+    case 'ps-cloud':outline=grBumpy(9,8,113,59,6);inner=grBumpy(15,13,107,55,3.4);break;
     default:outline=czCirc(cx,cy,31);inner=czCirc(cx,cy,25.5);arc=true;
   }
   const W={'pb-thick':3.4,'pb-double':1.6,'pb-dashed':2,'pb-dots':2.6}[s.bd]||2,
@@ -71232,7 +71252,7 @@ geoAfter=(f=>function(n,opt,ent,now){const notes=f.apply(this,arguments)||[],e=o
     if(!rest.length)notes.push(['Flag makers',`New for your flag and arms: ${w.join('; ')}. Choose them in the Flag Studio and the Arms Studio.`]);
     /* anything else: who sends it and where it is chosen, by its kind (UL_NOTE) */
     else{const ks=fresh.filter(u=>!ch.some(c=>achTwin(c)===u)).map(u=>UNLOCKS[u].k),T=UL_NOTE[ks[0]]||['Heralds','Customise'];
-      notes.push([T[0],`New for your nation: ${and(w)}. Choose ${fresh.length>1?'them':'it'} in ${and([...new Set(ks.map(k=>(UL_NOTE[k]||T)[1]))])}.`]);}}
+      notes.push([T[0],`New for your nation: ${w.some(x=>/ and /.test(x))?w.join('; '):and(w)}. Choose ${fresh.length>1?'them':'it'} in ${and([...new Set(ks.flatMap(k=>(UL_NOTE[k]||T)[1].split(' and ')))])}.`]);}}
   return notes;})(geoAfter);
 /* the old sea chart: rhumb lines from two compass roses, waves, a coast and a serpent */
 function ppChartPrint(ink){
@@ -126785,6 +126805,262 @@ tick=(f=>function(){
   if(scrollBusy()){if(!SCQ.tick){SCQ.tick=true;scrollQuiet(()=>{SCQ.tick=false;tick();});}return;}
   return f.apply(this,arguments);
 })(tick);
+/* ───────── Gerald, the cloud: a story in ten edicts, twelve hours apart (5 December 2026) ─────────
+   The owner asked (5 December 2026) for a story of ten edicts that starts small, ends huge and grows weirder and
+   funnier on the way, each edict twelve hours after the one before, with a special reward with the third, sixth, ninth
+   and tenth (an office piece, flag pieces, a passport stamp and a title) and land credits with the fifth and the tenth
+   (5, then 10). A small cloud stops over a retired postman's allotment in Little Mizzlecombe, is named Gerald, follows
+   him to the capital (and leaves a piece of itself over the leader's desk), ends a drought, greens the south, starts a
+   quarrel with a neighbour, writes in the sky, falls in love, gets a passport and comes home with 412 children.
+   Every nation gets the story once, as it gets the Office's edict: grDue (a syncInbox wrapper, inside the desk's memo,
+   which sits after this section) puts the first edict on the desk after GR_MIN decisions and each next one GR_GAP after
+   the one before was answered, straight onto the desk when there is room rather than in an arrival slot, with the
+   earlier ruling recalled (ch, prior). A veto puts the story off: the same edict comes back GR_VETO later. The rewards
+   come with every answer.
+   n.gr, shared (visitors see the cloudlet in the office and the stamp in the passport, and every player counts the land):
+   {s: the last edict answered, 1 to 10; t: when; o: the answers so far, a digit each ('-' for one not on record);
+   p: when the ninth was answered (the stamp's date); h: 1 while the cloudlet is hidden}. A commit hook keeps it up with
+   the answers on record, should an answer ever reach them by another road.
+     3  the Cloudlet over the leader's desk in the office (grOfcHTML, in ofcPic: the room as built or redecorated), which
+        the office's own pane hides and shows
+     5  5 land credits (grLand, in landEarned and earnedAt, as Willow Street's letters count theirs)
+     6  c-gerald, the Cloudlet (a charge for the arms; its twin e-gerald an emblem for the flag), and fp-rain (a flag
+        pattern), through the edict's ul
+     9  ps-cloud, an entry stamp shaped like a cloud (ul), and Gerald's own stamp on the passport's Observations page
+    10  t-cloudkeeper, the epithet "the Cloudkeeper" (ul), and 10 land credits
+   The edicts themselves (GR_ISSUES) are pushed after every other edict, at the very end of the script, so no number
+   moves. */
+const GR_MIN=12,GR_N=10,GR_GAP=12*3600e3,GR_VETO=3*DAY,GR_LAND={5:5,10:10},GR_ID=k=>'gr-cloud-'+k;
+const GR_GIFT={3:'a cloudlet for your office: a small piece of Gerald that hangs over your desk',
+  5:'5 land credits for the map, from the new green land in the south',
+  6:'Gerald for your flag and your arms: the Cloudlet, as a charge and as a flag emblem, and the Rain flag pattern',
+  9:'a stamp for your passport: Gerald’s own on its Observations page, and a cloud-shaped entry stamp for your nation',
+  10:'the epithet “the Cloudkeeper”, and 10 land credits for the map'};
+const GR_ISSUES=[
+{id:'gr-cloud-1',c:'nature',t:'The Cloud Over Little Mizzlecombe',q:'A small grey cloud, about the size of a bus, has stopped over the village of Little Mizzlecombe and has not moved for eleven days. It rains on one vegetable plot only: the allotment of Ewart Pellow-Tansley, 78, a retired postman whose leeks are now taller than he is. The rest of the village is sunny. Ewart has written to complain, in green ink, on both sides of the paper.',o:[
+ {t:'“Clouds do not stop,” says Dr. Imelda Fothergill-Rook, chief forecaster of the National Weather Office. “If this one has, I want to know why. Send me, a van of instruments and a very long ladder.”',e:{sci:2,weird:1,tax:1,b:{edu:1}},fx:'the National Weather Office has parked a van of instruments beside Ewart Pellow-Tansley’s allotment, and the cloud has not moved for that either'},
+ {t:'“It is a cloud. It will move,” says Interior Minister {INT}. “Clouds always move. Send Mr Pellow-Tansley an umbrella and a polite letter.”',e:{tax:-1,happy:-1,weird:1},fx:'Ewart Pellow-Tansley has an umbrella from the Interior Ministry and a polite letter, and the cloud has not moved'},
+ {t:'“Give the man a greenhouse,” says parish councillor Bernadette Hallowes-Pye. “If the sky will not stop watering him, at least let him choose when.”',e:{happy:2,equal:1,tax:1,b:{welfare:1}},fx:'Ewart Pellow-Tansley has a new greenhouse, and the cloud rains politely on its roof'}]},
+{id:'gr-cloud-2',c:'culture',t:'Gerald',q:'The cloud over Little Mizzlecombe has been named Gerald by the village school, after a vote that Gerald won by one over “Mr Drippy”. It has started to follow Ewart Pellow-Tansley: to the post office, to the pub and, twice, to the dentist. Coach parties now arrive every afternoon to watch a retired postman walk to the shops under his own weather, and the pub has renamed itself The Damp Postman.',o:[
+ {t:'“Every village dreams of a celebrity,” says Culture Minister {CUL}. “Sell tickets. Gerald tours, a gift shop, umbrellas with his face on. He has a face, if you squint.”',e:{tour:3,econ:1,weird:2,culture:1},fx:'Gerald tours leave Little Mizzlecombe every hour, and the gift shop has sold out of umbrellas with his face on'},
+ {t:'“Mr Pellow-Tansley deserves some peace,” says the village schoolteacher, Ondine Crabtree-Lusk. “Close the lane to coaches. A man and his cloud should be able to go to the shops in private.”',e:{happy:2,civil:1,tour:-2},fx:'the lane into Little Mizzlecombe is closed to coaches, and Ewart Pellow-Tansley walks to the shops in peace, under Gerald'},
+ {t:'“Tie a tracker to him,” says Dr. Imelda Fothergill-Rook of the Weather Office. “A small balloon, a radio and a live map. Science has never followed a cloud this closely, mostly because clouds will not let it.”',e:{sci:3,weird:2,tax:1},fx:'Gerald trails a small orange balloon wherever he goes, and his live map is the most visited page the Weather Office has ever had'}]},
+{id:'gr-cloud-3',c:'gov',t:'Gerald Comes to {CAP}',q:'Ewart Pellow-Tansley was invited to {CAP} to receive the Order of the Patient Citizen, and Gerald came too. During the ceremony Gerald drifted over the parliament and rained on the cabinet through an open skylight. Then, as Ewart left, Gerald did something no cloud has ever done: a small piece of him broke off, drifted in through the window of the {L}’s office and stopped over the desk. It is the size of a cushion. It drizzles whenever the Finance Minister speaks.',o:[
+ {t:'“Every leader has a desk ornament,” says the {L}’s private secretary, Cosimo Wetherell-Haig. “Ours has weather. Keep it, and buy a blotter.”',e:{weird:2,happy:1},fx:'a small cloud hangs over the {L}’s desk, and the state papers come back very slightly damp'},
+ {t:'“The first cloud ever kept indoors belongs in the National Museum,” says Culture Minister {CUL}. “A glass case, a brass plaque and a queue round the block.”',e:{culture:2,tour:2,tax:1},fx:'the National Museum built a glass case for the little cloud, and the little cloud drifted out of it overnight and back over the {L}’s desk'},
+ {t:'“Send it back to its father,” says Ewart Pellow-Tansley, holding the window open. “A cloud belongs with its cloud.”',e:{happy:1,civil:1,weird:1},fx:'the window of the {L}’s office was held open all afternoon, and the little cloud stayed exactly where it was, over the desk'}]},
+{id:'gr-cloud-4',c:'nature',t:'Dear Gerald',q:'It has not rained on the farms of the south for four months. The wheat is brown, the reservoirs are mud and the cows have started looking up. Gerald, who has doubled in size since his visit to {CAP}, now covers the whole of Little Mizzlecombe, which has started growing rice. The southern farmers have seen him on the news, and their union has sent a tractor full of Ewart’s favourite biscuits and a letter that begins “Dear Gerald”.',o:[
+ {t:'“Gerald follows Ewart,” says Hester Quarrendon-Bligh of the farmers’ union. “So Ewart walks south. Four hundred kilometres, and the farmers carry his bags.”',e:{happy:2,equal:1,weird:2,health:-1},fx:'Ewart Pellow-Tansley walked four hundred kilometres south with forty farmers carrying his bags, and Gerald followed'},
+ {t:'“In an emergency the state may move any weather it likes,” says Interior Minister {INT}. “Requisition the cloud. Six crop-dusters and a very long rope.”',e:{econ:2,safety:1,civil:-2,weird:2,tax:1},fx:'six crop-dusters towed Gerald south on a very long rope, with Ewart Pellow-Tansley following in a hired car'},
+ {t:'“Rain is scarce, so rain has a price,” says Finance Minister {FIN}. “Auction Gerald’s rain. The district that bids highest gets him for a month.”',e:{wealth:2,tax:-1,equal:-2,corrupt:1},fx:'Gerald’s rain went to the highest bidder, and the farms of the south paid for a month of weather'}]},
+{id:'gr-cloud-5',c:'nature',t:'The Greening',q:'Gerald went south, and the drought is over. More than over: Gerald grew to the size of a county, rained for nine days and turned the dusty badlands green for the first time in living memory. A lake last seen in 1612 has filled up again, and around it lies a stretch of good, wet, empty land that nobody ever bothered to claim. Settlers are already packing their wagons. {CAP} complains that Gerald’s shadow now reaches it at teatime.',o:[
+ {t:'“Open it to settlers,” says Works Minister {WRK}. “Roads, wells and a post office, and Ewart can cut the ribbon.”',e:{econ:2,wealth:1,env:-1,b:{transport:1}},fx:'settlers are moving onto the new green land in the south, and Ewart Pellow-Tansley cut the ribbon on its post office'},
+ {t:'“The only rainforest ever made by one cloud and one postman,” says the ecologist Dr. Rosalind Marwood-Teague. “Make it a national park, and let nobody build on it.”',e:{env:3,tour:2,culture:1},fx:'the new green land in the south is a national park, and the lake of 1612 has a ferry'},
+ {t:'“The farmers who waited through the dust come first,” says Hester Quarrendon-Bligh of the farmers’ union. “Give them the new land, field by field, by lottery.”',e:{equal:2,happy:2,econ:1},fx:'the new land in the south has gone to the farmers who waited through the drought, field by field, by lottery'}]},
+{id:'gr-cloud-6',c:'world',t:'Whose Cloud Is It?',q:'Gerald drifted over the border for an afternoon and rained on the parliament of {NB}. Its foreign ministry has since declared Gerald “a natural resource of shared airspace” and asked for half of his rain, backdated. Two other nations say they had clouds first. In {CAP} a sticker saying “Gerald is {D}” is on every lamppost, and children are drawing him onto the national flag in crayon. Asked for his view, Gerald formed what the satellites describe as a shrug.',o:[
+ {t:'“Put him on the flag,” says Culture Minister {CUL}. “Nobody argues with a flag. A grey cloud on our colours, and the matter is closed.”',e:{culture:2,happy:2,cons:1,weird:2,nb:-2,ul:['c-gerald','e-gerald','fp-rain']},fx:'Gerald is on the flag of {N}, and the children’s crayon drawings were right all along'},
+ {t:'“A citizen cannot be a shared resource,” says the constitutional lawyer Aurelia Strachan-Ferrow. “Give Gerald citizenship: a birth certificate, a vote and an identity number.”',e:{civil:2,weird:3,pol:1,ul:['c-gerald','e-gerald','fp-rain']},fx:'Gerald is a citizen of {N}, with a birth certificate, a vote and an identity number that ends in 7'},
+ {t:'“Share him by treaty,” says Foreign Minister {FOR}. “On Mondays and Thursdays he rains on them. The rest of the week he is ours, and nobody backdates anything.”',e:{nb:4,econ:1,happy:-1,ul:['c-gerald','e-gerald','fp-rain']},fx:'a treaty shares Gerald with {NB}: on Mondays and Thursdays he rains on them'}]},
+{id:'gr-cloud-7',c:'weird',t:'BORED',q:'Gerald has started making shapes. On Monday he formed a perfect arrow pointing at the Finance Ministry. On Tuesday he formed an unflattering likeness of the Finance Minister. On Wednesday, over the whole of {CAP}, in letters a kilometre high, he wrote BORED. Dr. Imelda Fothergill-Rook says clouds cannot think. Ewart Pellow-Tansley says he always knew. In the last by-election, twelve per cent of the voters wrote Gerald in.',o:[
+ {t:'“He is always right about himself,” says Dr. Imelda Fothergill-Rook, who has given up. “Make him the national weather forecaster. He writes the forecast; we read it out.”',e:{sci:2,weird:3,happy:1},fx:'Gerald writes the national weather forecast in the sky every morning, and it has been right every day'},
+ {t:'“A cloud with time on his hands is a cloud who needs a job,” says Finance Minister {FIN}, who has not forgiven Tuesday. “Public notices in the sky: tax deadlines, road closures and birthday greetings at five {Cs} a letter.”',e:{wealth:2,econ:1,weird:2,civil:-1},fx:'Gerald writes the public notices over {CAP} at five {Cs} a letter, and no tax deadline has ever been so widely seen'},
+ {t:'“If a cloud can be bored, a cloud can be negotiated with,” says Foreign Minister {FOR}. “Open talks. Somebody teach him semaphore.”',e:{weird:3,culture:1,pol:1},fx:'the Foreign Ministry is in talks with Gerald by semaphore, and the first round ended with a small rainbow'}]},
+{id:'gr-cloud-8',c:'weird',t:'Gerald in Love',q:'A large and startlingly white cloud has drifted in from the ocean, and Gerald has followed her everywhere for six days. The foreign press calls her Dolores. When the two meet there are thunderstorms of a kind meteorologists describe as “frankly private”. A double rainbow has stood over {CAP} since Sunday, and lightning has struck the cathedral spire twice, both times in the shape of a heart. Ewart Pellow-Tansley says he has not seen Gerald this happy since the leeks.',o:[
+ {t:'“Hold the wedding,” says the wedding planner Ptolemy Gascoigne-Wren. “A sky wedding over {CAP}, Ewart gives him away, and the whole nation looks up at once.”',e:{happy:3,tour:2,culture:1,tax:2},fx:'Gerald and Dolores were married over {CAP}, Ewart Pellow-Tansley gave Gerald away, and the confetti came down as hail'},
+ {t:'“Love is lovely. Lightning is not,” says Interior Minister {INT}. “A lightning rod on every roof, and the cathedral stays closed until they calm down.”',e:{safety:3,tax:1,happy:-1,b:{law:1}},fx:'every roof in {CAP} has a lightning rod, and the cathedral spire has two heart-shaped scorch marks and a fence'},
+ {t:'“Sell the rainbow,” says the hotelier Mirabel Pennyfeather-Holm. “Rooms with a view of it at double the price. Love pays for itself.”',e:{wealth:2,tour:2,corrupt:1,equal:-1},fx:'hotel rooms with a view of the double rainbow cost twice as much, and are booked until spring'}]},
+{id:'gr-cloud-9',c:'world',t:'A Passport for a Cloud',q:'Gerald and Dolores would like a honeymoon: a slow drift around the world. Eleven nations have refused to let an undocumented cloud into their airspace, and one has threatened to “disperse” him. The Passport Office has been asked to issue the first passport ever made for a cloud. Its photo booth was not built for this. Ewart Pellow-Tansley has packed Gerald a thermos.',o:[
+ {t:'“Our most famous citizen travels as an ambassador,” says Foreign Minister {FOR}. “A diplomatic passport. Let him rain on whoever he likes.”',e:{culture:2,weird:2,pol:1,ul:['ps-cloud']},fx:'Gerald travels on a diplomatic passport, and has so far rained on four presidents and a queen'},
+ {t:'“The rules are the rules,” says the passport officer Agatha Marwood-Kell. “An ordinary passport, and he queues like everyone else. Window Four. Number 40,113.”',e:{equal:2,civil:1,weird:2,ul:['ps-cloud']},fx:'Gerald queued at Window Four for an ordinary passport like everyone else, and the queue got very wet'},
+ {t:'“Clouds have crossed borders for four billion years,” says Ewart Pellow-Tansley. “Let him go without papers, and let them try to stop him.”',e:{civil:2,weird:2,mil:-1,pol:-1,ul:['ps-cloud']},fx:'Gerald left on his honeymoon without papers, and not one border on earth managed to stop him'}]},
+{id:'gr-cloud-10',c:'weird',t:'Gerald Comes Home',q:'Gerald is back from his honeymoon, with Dolores and 412 small clouds, one for every town in {N} (the Weather Office counted twice). Each has parked over one person’s garden. {N} is now the cloudiest nation on earth: sunscreen sales are down ninety per cent, the umbrella makers have opened a stock exchange and the national leek harvest is the size of a small forest. Gerald himself has settled back over one allotment in Little Mizzlecombe, above an old postman who says it is about time.',o:[
+ {t:'“Embrace it,” says Culture Minister {CUL}. “The cloudiest nation on earth: umbrellas on the coins, a day off school whenever it rains and Gerald on the stamps.”',e:{happy:3,tour:2,culture:2,weird:3,ul:['t-cloudkeeper']},fx:'{N} calls itself the cloudiest nation on earth, with umbrellas on its coins and Gerald on its stamps'},
+ {t:'“Even weather can be organised,” says Interior Minister {INT}. “One small cloud for each town, rain by rota and sunshine on Sundays.”',e:{env:2,safety:1,happy:1,b:{admin:1},ul:['t-cloudkeeper']},fx:'every town in {N} has one small cloud, it rains by rota, and on Sundays the sun comes out by law'},
+ {t:'“Leave them be,” says Ewart Pellow-Tansley, 79, from under Gerald. “All Gerald ever wanted was a garden to look after. Let every little one find a farm.”',e:{env:3,econ:2,happy:2,ul:['t-cloudkeeper']},fx:'every small cloud waters a farm, the last dry land in {N} has turned green, and Gerald still rains on one allotment in Little Mizzlecombe'}]}];
+
+/* ── the state of the story: n.gr, and the answers on record ── */
+const grStep=id=>{const m=/^gr-cloud-(\d+)$/.exec(String(id||''));return m?+m[1]:0;};
+function grOf(n){const g=n&&n.gr;return g&&typeof g==='object'&&!Array.isArray(g)?g:null;}
+function grS(n){const g=grOf(n);return g&&Number.isInteger(g.s)?clamp(g.s,0,GR_N):0;}
+/* the furthest edict of the story answered: n.gr, or an answer on record past it */
+function grProg(n){
+  const g=grOf(n);let s=grS(n),t=g&&Number.isFinite(+g.t)?+g.t:0;
+  for(const a of (n&&Array.isArray(n.answered)?n.answered:[])){const k=a&&a.o>=0?grStep(a.id):0;if(k>s||(k===s&&k&&+a.t>t)){s=k;t=+a.t||0;}}
+  return {s,t};
+}
+function grLand(n){const s=grS(n);let k=0;for(const at of Object.keys(GR_LAND))if(s>=+at)k+=GR_LAND[at];return k;}
+NORM_HOOKS.push((n,d)=>{
+  delete n.gr;const g=d&&d.gr;if(!g||typeof g!=='object'||Array.isArray(g))return;
+  const s=Number.isInteger(g.s)?clamp(g.s,0,GR_N):0;if(!s)return;
+  const v={s,t:Number.isFinite(+g.t)&&+g.t>0?+g.t:0};
+  if(typeof g.o==='string'&&/^[0-9-]{1,10}$/.test(g.o))v.o=g.o.slice(0,s);
+  if(s>=9&&Number.isFinite(+g.p)&&+g.p>0)v.p=+g.p;if(g.h===1)v.h=1;n.gr=v;
+});
+/* the answers on record never run ahead of n.gr (an answer that reached them by another road than answer()) */
+COMMIT_HOOKS.push(n=>{
+  if(!n||n.npc||!n.name)return;const p=grProg(n);if(p.s<=grS(n))return;
+  const g=grOf(n)||{};n.gr=Object.assign({},g,{s:p.s,t:p.t});if(p.s>=9&&!g.p)n.gr.p=p.t;
+});
+
+/* ── delivery: straight onto the desk, as the Office's edict comes ── */
+function grDue(n,now){
+  if(OBS||!n||n.npc||!n.name||!Array.isArray(n.inbox))return null;
+  const p=grProg(n);if(p.s>=GR_N)return null;
+  const k=p.s+1,id=GR_ID(k),is=ISSUE_BY_ID[id];if(!is||n.inbox.some(x=>x&&x.id===id))return null;
+  if(k===1&&decisions(n)<GR_MIN)return null;
+  const A=Array.isArray(n.answered)?n.answered:[];
+  let at=k===1?0:p.t+GR_GAP;
+  for(const a of A)if(a&&a.id===id&&a.o<0)at=Math.max(at,(+a.t||0)+GR_VETO);
+  if(at>now)return null;
+  if(k===1){let last=0;for(const a of A)if(a&&+a.t>last)last=+a.t;at=Math.max(at,last&&last<now?last:now);}
+  const e={id,at};
+  if(k>1){
+    let a0=null;for(const a of A)if(a&&a.id===GR_ID(p.s)&&a.o>=0&&(!a0||+a.t>+a0.t))a0=a;
+    e.ch=1;if(a0){let title='';try{title=fill(ISSUE_BY_ID[a0.id].t,n);}catch(err){}const pr=edictPriorNorm({id:a0.id,t:+a0.t,title,fx:String(a0.fx||'')});if(pr)e.prior=pr;}
+  }
+  /* the sixth names a real neighbour where there is one */
+  if(k===6){let nb=null;try{nb=pickNb(n);}catch(err){}if(nb){e.nb=nb.id;e.nbn=nb.name;}}
+  return e;
+}
+syncInbox=(f=>function(n,now){
+  const m=f.apply(this,arguments);let due=null;
+  try{if(m&&Array.isArray(m.inbox)&&deskN(m.inbox)<EDICT_KEEP&&!(typeof awayOn==='function'&&awayOn(m,now)))due=grDue(m,now);}catch(e){console.warn('gerald',e);}
+  if(!due)return m;const out=clone(m);out.inbox.push(due);return out;
+})(syncInbox);
+/* the older one-off about a family's own small cloud (Under Its Own Cloud) is no longer dealt to a nation already in
+   Gerald's story: the two would read as one matter twice */
+{const is=ISSUE_BY_ID['odd-personal-raincloud'];if(is){const r0=is.req;
+  is.req=n=>(!r0||r0(n))&&!grProg(n).s&&!(n&&Array.isArray(n.inbox)&&n.inbox.some(x=>x&&grStep(x.id)));}}
+
+/* ── an answer: the story moves on, and says what came with it ── */
+geoAfter=(f=>function(n,opt,ent,now){
+  const notes=f.apply(this,arguments)||[];const k=grStep(ent&&ent.id);
+  if(!k||!n||n.npc)return notes;
+  const is=ISSUE_BY_ID[ent.id],o=is?is.o.indexOf(opt):-1,g=grOf(n)||{};
+  if(k<=grS(n))return notes;
+  const was=typeof g.o==='string'?g.o:'';
+  n.gr={s:k,t:now,o:(was.slice(0,k-1)+'-'.repeat(Math.max(0,k-1-was.length))+(o>=0&&o<10?String(o):'-')).slice(0,GR_N)};
+  if(g.h===1)n.gr.h=1;if(k>=9)n.gr.p=k===9?now:(+g.p||now);
+  if(k===3){const r=n.ofc&&OFC_ROOMS[n.ofc.r]?ofcGo(n.ofc.r):'';
+    notes.push(['The Office',r?`A small piece of Gerald now hangs over the desk in your ${r}, and visitors see it too. You can hide it, or show it again, from the ${r} itself.`:'A small piece of Gerald will hang over your desk as soon as you have an office.']);}
+  if(GR_LAND[k])notes.push(['Land office',`${GR_LAND[k]} land credits to spend on the map, ${k===5?'from the new green land in the south':'from the dry land the little clouds turned green'}.`]);
+  if(k===9)notes.push(['Passport office','Gerald’s own stamp is on the Observations page of your passport.']);
+  notes.push(k<GR_N?['To be continued','Gerald is not finished. Expect him back on your desk in about 12 hours.']:['The end','That was the story of Gerald. He is still there, over one allotment in Little Mizzlecombe.']);
+  return notes;
+})(geoAfter);
+
+/* ── on the desk: a badge, what the edict brings, and what a veto does ── */
+edictTopicBadge=(f=>function(is){return f.apply(this,arguments)+(is&&is.gr?`<span class="edict-gr">Gerald · ${is.gr} of ${GR_N}</span>`:'');})(edictTopicBadge);
+edictRecap=(f=>function(n,x,full){
+  const h=f.apply(this,arguments),k=grStep(x&&x.id);if(!k||!full)return h;
+  const w=GR_GIFT[k]?'Whatever you decide, this edict brings '+GR_GIFT[k]+'.':k<GR_N?'Whatever you decide, Gerald will be back about twelve hours later.':'';
+  return h+(w?`<p class="gr-gift" role="note">${GR_GIFT[k]?'<span class="gr-gift-k">A gift from Gerald</span>':''}${esc(w)}</p>`:'');
+})(edictRecap);
+cvDismissHint=(f=>function(id){return grStep(id)?'A veto sends Gerald away for three days. Then he is back, with the same matter.':f.apply(this,arguments);})(cvDismissHint);
+
+/* ── land ── */
+landEarned=(f=>function(n){return f.apply(this,arguments)+grLand(n);})(landEarned);
+earnedAt=(f=>function(n){return f.apply(this,arguments)+grLand(n);})(earnedAt);
+
+/* ── what the story gives for the flag, the arms, the passport and the name (src 'edict', so the edict's ul grants
+   them; the story's own progress holds them too) ── */
+Object.assign(UNLOCKS,{'c-gerald':{k:'charge',n:'Cloudlet',src:'edict',ed:'gr-cloud-6',tw:'e-gerald',gr:6},'e-gerald':{k:'emblem',n:'Cloudlet',src:'edict',ed:'gr-cloud-6',gr:6},
+  'fp-rain':{k:'fpat',n:'Rain',src:'edict',ed:'gr-cloud-6',gr:6},'ps-cloud':{k:'ppshape',n:'Cloud',src:'edict',ed:'gr-cloud-9',gr:9},
+  't-cloudkeeper':{k:'title',n:'the Cloudkeeper',src:'edict',ed:'gr-cloud-10',gr:10}});
+UNLOCK_SOURCES.push({earned:n=>{const s=grS(n),o=[];if(s>=6)o.push('c-gerald','e-gerald','fp-rain');if(s>=9)o.push('ps-cloud');if(s>=10)o.push('t-cloudkeeper');return o;},how:()=>''});
+unlockHow=(f=>function(id){const u=UNLOCKS[id];if(u&&u.gr){const is=ISSUE_BY_ID[GR_ID(u.gr)];return `Comes with “${is?is.t:'Gerald'}”, edict ${u.gr} of ${GR_N} in the story of Gerald the cloud, whatever you decide.`;}return f.apply(this,arguments);})(unlockHow);
+if(typeof UL_NOTE==='object'){UL_NOTE.title=UL_NOTE.title||['Heralds','Customise › Epithet'];UL_NOTE.ppshape=UL_NOTE.ppshape||['Passport office','Passport › Design'];}
+
+/* a cloud's outline in a box (x, y, w, h): a flat base and three lobes along the top, the middle one the biggest */
+function grCloudD(x,y,w,h){const X=v=>PP_Q(x+v*w),Y=v=>PP_Q(y+v*h);
+  return `M${X(.12)},${Y(1)}C${X(-.02)},${Y(1)} ${X(-.03)},${Y(.62)} ${X(.1)},${Y(.6)}C${X(.08)},${Y(.3)} ${X(.28)},${Y(.16)} ${X(.38)},${Y(.32)}C${X(.42)},${Y(-.02)} ${X(.7)},${Y(-.04)} ${X(.72)},${Y(.28)}C${X(.86)},${Y(.2)} ${X(1.02)},${Y(.4)} ${X(.92)},${Y(.62)}C${X(1.04)},${Y(.7)} ${X(1)},${Y(1)} ${X(.88)},${Y(1)}Z`;}
+/* a puffy edge round a box (x0, y0)–(x1, y1): five bumps along the top and the bottom and two up each side, each bump
+   b deep, all of them bulging outwards (the path runs clockwise, every arc with the sweep flag set) */
+function grBumpy(x0,y0,x1,y1,b){
+  const q=PP_Q,W=(x1-x0)/5,H=(y1-y0)/2;let d=`M${q(x0)},${q(y0)}`;
+  for(let i=1;i<=5;i++)d+=`A${q(W/2)},${q(b)} 0 0 1 ${q(x0+W*i)},${q(y0)}`;
+  for(let i=1;i<=2;i++)d+=`A${q(b)},${q(H/2)} 0 0 1 ${q(x1)},${q(y0+H*i)}`;
+  for(let i=1;i<=5;i++)d+=`A${q(W/2)},${q(b)} 0 0 1 ${q(x1-W*i)},${q(y1)}`;
+  for(let i=1;i<=2;i++)d+=`A${q(b)},${q(H/2)} 0 0 1 ${q(x0)},${q(y1-H*i)}`;
+  return d+'Z';}
+
+/* ── the Cloudlet (not the Rain cloud of the round-five charges): Gerald, his face if you squint, and three drops of rain; a charge for the arms and, through
+   czEmblemSVG, an emblem for the flag ── */
+const GR_CL_D=grCloudD(10,22,80,44);
+function grDrop(x,y){return `M${x},${y}C${x-4},${y+8} ${x-6},${y+12} ${x-6},${y+15}A6,6 0 0 0 ${x+6},${y+15}C${x+6},${y+12} ${x+4},${y+8} ${x},${y}Z`;}
+czCharge=(f=>function(k,c,d,flat){
+  if(k!=='gerald')return f.apply(this,arguments);
+  return czSil([[GR_CL_D,0],[grDrop(31,72),0],[grDrop(50,78),0],[grDrop(69,72),0]],c,d,flat)
+    +`<path d="M41,38C43,42 44,45 44,48M68,35C67,39 66,42 65,45" fill="none" stroke="${d}" stroke-width="1.4" stroke-linecap="round"/>`
+    +`<circle cx="43" cy="53" r="2.2" fill="${d}"/><circle cx="57" cy="53" r="2.2" fill="${d}"/><path d="M45,58.5Q50,62.5 55,58.5" fill="none" stroke="${d}" stroke-width="1.5" stroke-linecap="round"/>`;
+})(czCharge);
+CZ_CHB.gerald='a cloudlet';
+EMBLEMS['e-gerald']='Cloudlet';if(!CZ_EMBS.includes('e-gerald'))CZ_EMBS.push('e-gerald');FG_EU.add('e-gerald');
+czEmblemSVG=(f=>function(e,x,y,r,col){if(e!=='e-gerald')return f.apply(this,arguments);
+  const s=r/40;return `<g transform="translate(${(x-50*s).toFixed(2)},${(y-57*s).toFixed(2)}) scale(${s.toFixed(4)})">${czCharge('gerald',col,'rgba(0,0,0,.28)',1)}</g>`;})(czEmblemSVG);
+
+/* ── Rain, a flag pattern: a bank of cloud along the top in the second colour, and rain falling across the field in
+   the third ── */
+const GR_BANK=(()=>{let d='M0,0H300V40',x=300;for(const w of [46,54,42,62,48,48]){const nx=x-w;d+=`A${w/2},${PP_Q(w*.42)} 0 0 1 ${nx},40`;x=nx;}return d+'Z';})();
+const GR_RAIN=(()=>{let d='';for(let row=0;row<4;row++)for(let i=0;i<8;i++){const x=14+i*40+(row%2?20:0),y=72+row*32;if(x<296)d+=`M${x},${y}l-7,16`;}return d;})();
+FG_PAT.rain=(a,b,c,d,R)=>{const c2=c||b;return [R(0,0,300,200,a)+`<path d="${GR_RAIN}" fill="none" stroke="${c2}" stroke-width="4.2" stroke-linecap="round"/><path d="${GR_BANK}" fill="${b}"/>`,150,124,.72];};
+PATTERNS.rain=['Rain',3];FG_PU.rain='fp-rain';FG_PFB.rain='plain';FG_UNDER.rain=0;
+
+/* ── the passport: Gerald's own stamp on the Observations page (the Cloud shape is drawn in ppStampBody) ── */
+ppObsSVG=(f=>function(n,d){
+  const h=f.apply(this,arguments);if(!(grS(n)>=9)||typeof h!=='string')return h;
+  const g=grOf(n),t=+g.p||+g.t||Date.now(),dark=/class="pp-page dark"/.test(h),txt=dark?'#d6dbea':'#4d4a40';
+  let st='';try{st=ppStampBody({sh:'ps-cloud',bd:'pb-double',ink:'pi-blue',ic:'c-gerald',t1:'GERALD',t2:'NATIONAL CLOUD',fn:''},t,'grps'+(++ppSeq),dark);}catch(e){return h;}
+  return h.replace(/<\/svg>$/,`<text x="26" y="128" font-family="'Public Sans',sans-serif" font-size="8.4" fill="${txt}">${esc('Seen and stamped for Gerald, a cloud of '+String((n&&n.name)||'').slice(0,24)+'.')}</text><g transform="translate(44 140) rotate(-7 61 33)">${st}</g></svg>`);
+})(ppObsSVG);
+
+/* ── the Cloudlet: a small piece of Gerald over the leader's desk in the office ── */
+/* where the leader sits in the picture (1280 × 800): at the first desk with a seat for the leader in a redecorated room,
+   or the room's own seat */
+function grLeadAt(n,room,dec){
+  const J=OFC_DEC.j,d=dec?ofcDecOf(n):null;
+  if(d&&J&&J.rooms[room]){const v=ofcView(n,J,d),li=ofcLeadAt(J,v);
+    if(li>=0){const q=v.p[li],P=ofcPd(J,room,q[0]);if(P&&P.lead){const a=(q[3]||0)*Math.PI/180,x=P.lead[0],y=P.lead[1];return [q[1]+x*Math.cos(a)-y*Math.sin(a),q[2]+x*Math.sin(a)+y*Math.cos(a)];}}
+    const L=J.rooms[room].leader;if(Array.isArray(L))return [L[0],L[1]];}
+  const A=OFC_ART[room];return A&&A.l?[A.l[0],A.l[1]]:[640,400];
+}
+/* the cloud itself (200 × 150): its shadow on what lies below, the drizzle, and the puffs, lit from the upper left */
+function grOfcSvg(u){
+  const P=[[64,74,24],[90,58,30],[120,54,29],[144,70,22],[104,80,28],[76,86,18],[130,86,19]];
+  return `<svg viewBox="0 0 200 150" aria-hidden="true"><defs><radialGradient id="${u}g" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e6eaf0"/><stop offset="1" stop-color="#a9b3bf"/></radialGradient>`
+   +`<radialGradient id="${u}s"><stop offset="0" stop-color="#16202b" stop-opacity=".34"/><stop offset="1" stop-color="#16202b" stop-opacity="0"/></radialGradient></defs>`
+   +`<ellipse cx="122" cy="132" rx="66" ry="15" fill="url(#${u}s)"/>`
+   +`<g class="grc-rain" fill="none" stroke="#7fa6cf" stroke-width="2.4" stroke-linecap="round" opacity=".85"><path d="M70,98l-5,22M88,104l-5,22M106,100l-5,22M124,104l-5,22M142,96l-5,22"/></g>`
+   +`<g class="grc-body"><ellipse cx="104" cy="90" rx="58" ry="15" fill="#98a3b0"/>${P.map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#${u}g)"/>`).join('')}</g></svg>`;
+}
+let GR_SEQ=0;
+function grOfcHTML(n,room,dec){
+  const [x,y]=grLeadAt(n,room,dec),L=clamp((x-100)/1280*100,0,85),T=clamp((y-128)/800*100,0,82);
+  return `<span class="ofc-grc" style="left:${L.toFixed(2)}%;top:${T.toFixed(2)}%" role="img" aria-label="Gerald’s cloudlet, over the desk">${grOfcSvg('grc'+(++GR_SEQ))}</span>`;
+}
+ofcPic=(f=>function(n,id,room,t,cls){
+  const h=f.apply(this,arguments);
+  if(!n||id==null||grS(n)<3||(grOf(n)||{}).h===1||typeof h!=='string')return h;
+  let c='';try{c=grOfcHTML(n,room,h.indexOf('ofc-dec')>=0);}catch(e){console.warn('gerald',e);return h;}
+  const i=h.indexOf('<img class="ofc-fx');return i>=0?h.slice(0,i)+c+h.slice(i):h.replace(/<\/span>$/,c+'</span>');
+})(ofcPic);
+/* in the office's own pane: what the little cloud is, and (to its owner) a way to hide it or show it again */
+ofcPaint=(f=>function(){
+  const r=f.apply(this,arguments);
+  try{if(!OFC.on||OFE.on)return r;const n=ofcNat(OFC.id);if(!n||grS(n)<3)return r;const side=document.querySelector('#ofc-st .ofc-side');if(!side)return r;
+    const me=n===S.nation,hid=(grOf(n)||{}).h===1;if(hid&&!me)return r;
+    side.insertAdjacentHTML('beforeend',`<div class="gr-ofc"><p class="hint">${esc(hid?'Gerald’s cloudlet is put away for now.':me?'The small cloud over the desk is a piece of Gerald, who came to '+(n.capital||'the capital')+' and left a little of himself behind.':'The small cloud over the desk is a piece of Gerald, the cloud of '+n.name+'.')}</p>`
+      +(me?`<div class="row"><button type="button" class="btn ghost small" data-gr="ofc">${hid?'Show the cloudlet':'Hide the cloudlet'}</button></div>`:'')+'</div>');
+  }catch(e){console.warn('gerald',e);}
+  return r;
+})(ofcPaint);
+document.addEventListener('click',e=>{
+  const b=e.target&&e.target.closest?e.target.closest('[data-gr="ofc"]'):null;if(!b||!S.nation||grS(S.nation)<3||OBS||S.mode==='readonly')return;e.preventDefault();
+  const m=clone(S.nation),g=Object.assign({},grOf(m)||{});if(g.h===1)delete g.h;else g.h=1;m.gr=g;commit(m);ofcPaint();render();
+  const x=document.querySelector('[data-gr="ofc"]');if(x)x.focus({preventScroll:true});
+});
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.GR=()=>({GR_ISSUES,GR_MIN,GR_GAP,GR_VETO,GR_LAND,grDue,grS,grProg,grLand,grLeadAt,grCloudD,grBumpy});}catch(e){}
+
 /* ───────── the desk, caught up once (Nation page speed, 30 Nov 2026) ─────────
    syncInbox brings the desk up to now: it copies the nation and draws each edict due since its clock, asking every
    edict in the game whether it may come. Nothing kept the answer, so a page asked for it three times as it was drawn
@@ -130191,6 +130467,8 @@ render=(f=>function(){
 if(hot&&typeof hot.snapshot==='function'){try{hot.snapshot(()=>({view:S.view,openIssue:S.openIssue,result:S.result,visit:S.visit,censusKey:S.censusKey,settings:S.settings,draft:S.draft,mapViews:S.mapViews,mapSel:S.mapSel,mapPick:S.mapPick}));}catch(e){}}
 /* the lost tribes' first-contact edicts: after every other edict, so no number moves */
 for(const is of TB_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;}
+/* Gerald, the cloud: his ten edicts, after every other edict, so no number moves */
+for(const is of GR_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;is.nr=true;is.gr=grStep(is.id);}
 if(hot&&typeof hot.ready==='function')hot.ready(start);else start((hot&&hot.data)||{});
 })();
 </script>
