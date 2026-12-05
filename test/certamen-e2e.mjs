@@ -64,8 +64,10 @@ for (let e = 1; e <= 7; e++) {
   check(`Edition ${e}: the preview draws the design as voters will see it`, await drawn(A, '.ct-prev .ct-art'), await A.evaluate(() => document.querySelector('.ct-prev')?.innerHTML.slice(0, 300)));
   if (['moneta', 'diploma', 'persona'].includes(cat)) check(`Edition ${e}: and under neutral names`, !/Aland/.test(await A.evaluate(() => document.querySelector('.ct-prev .ct-art').innerHTML)));
   await shot(A, `ct-${e}-${cat}-enter`);
+  /* (once, with a reload of the state in flight: the click is never swallowed by it) */
+  if (e === 3) await A.evaluate(() => { window.EDICTUM_PROBE.ct().ctLoad(true); });
   await A.click('#ct-enter');
-  check(`Edition ${e}: Aland’s entry is in`, await until(async () => !!(await ct(A)).st.mine, 15000) && /Your entry is in/.test(await text(A, '.ct-in')));
+  check(`Edition ${e}: Aland’s entry is in${e === 3 ? ', though the page was reloading its state' : ''}`, await until(async () => !!(await ct(A)).st.mine, 15000) && /Your entry is in/.test(await text(A, '.ct-in')));
   if (cat === 'moneta') check('with the note chosen', JSON.parse((await ct(A)).st.mine.d)._o === 6);
   if (cat === 'sedes') {
     await page(B);

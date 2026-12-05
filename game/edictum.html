@@ -103892,7 +103892,7 @@ function ctMaskLocal(text){
 const ctStable=v=>{if(Array.isArray(v))return '['+v.map(ctStable).join(',')+']';if(v&&typeof v==='object')return '{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+ctStable(v[k])).join(',')+'}';return JSON.stringify(v);};
 const ctSame=(a,b)=>{try{return ctStable(JSON.parse(a))===ctStable(JSON.parse(b));}catch(e){return a===b;}};
 
-const CT={st:null,at:0,skew:0,busy:'',err:'',tab:'now',sum:{},off:[],watch:'',plan:null,gal:null,ballot:null,saved:null,saving:false,again:false,
+const CT={st:null,at:0,skew:0,busy:'',loading:false,ver:0,err:'',tab:'now',sum:{},off:[],watch:'',plan:null,gal:null,ballot:null,saved:null,saving:false,again:false,
   art:new Map(),hall:{},rep:null,repWhy:'',repNote:'',reported:{},opt:{},big:null,asked:{},past:{},pastAt:0};
 const ctNow=()=>Date.now()+CT.skew;
 const ctCur=()=>ctEd(ctNow());
@@ -103936,16 +103936,18 @@ function ctDue(c){
   const late=(ph==='voting'&&!d.pub)||(ph==='finalising'&&d.st!=='results'&&d.st!=='archived')||(ph==='entries'&&d.st==='scheduled');
   if(!late)return;CT.asked['due'+c+ph]=1;setTimeout(()=>ctLoad(true),500+Math.random()*12000);
 }
+/* a load runs beside the player's own actions (CT.loading, never CT.busy, so a click on Enter during one is never
+   swallowed); an entry or withdrawal made while it ran makes its answer stale, so it asks again (CT.ver) */
 async function ctLoad(force){
-  if(!S.db||!S.nation||S.nation.npc||CT.busy==='load')return;
+  if(!S.db||!S.nation||S.nation.npc||CT.loading)return;
   if(!force&&CT.st&&Date.now()-CT.at<60000)return;
-  const was=CT.busy;CT.busy='load';
-  try{const r=await cbCall({op:'ctState'});const changed=!CT.st||CT.st.e!==r.e||CT.st.phase!==r.phase;CT.st=r;CT.at=Date.now();CT.skew=r.now-Date.now();CT.err='';
+  CT.loading=true;const v0=CT.ver;
+  try{const r=await cbCall({op:'ctState'});if(CT.ver!==v0){CT.loading=false;setTimeout(()=>ctLoad(true),0);return;}const changed=!CT.st||CT.st.e!==r.e||CT.st.phase!==r.phase;CT.st=r;CT.at=Date.now();CT.skew=r.now-Date.now();CT.err='';
     if(r.plan&&!CT.plan)CT.plan={s:r.plan};
     if(changed||CT.saved===null){CT.ballot=(r.ballot||[]).slice();CT.saved=(r.ballot||[]).slice();}
     if(changed)CT.gal=null;ctWatch();try{ctSeen();}catch(e){}}
   catch(e){CT.at=Date.now();CT.err=(e&&e.code==='unavailable')?'Certamen cannot be reached right now.':'Certamen could not be loaded. Try again in a moment.';}
-  CT.busy=was==='load'?'':was;ctMark();if(S.view==='certamen')render();
+  CT.loading=false;ctMark();if(S.view==='certamen')render();
 }
 
 /* ── the prizes: the podium is public and the server's, so each nation on it adds its own goods, once ── */
@@ -104043,7 +104045,7 @@ async function ctEnter(){
   if(cat==='sedes'&&!(n.ofc&&OFC_ROOMS[n.ofc.r])){toast('Your nation has no seat of power yet: it comes with an edict once your nation has made ten decisions.');return;}
   CT.busy='enter';render();
   try{await flushNow();}catch(e){}
-  try{const r=await cbCall({op:'ctEnter',o:ctOptFor(cat)}),first=!(st.mine);
+  try{const r=await cbCall({op:'ctEnter',o:ctOptFor(cat)}),first=!(st.mine);CT.ver++;
     CT.st=Object.assign({},CT.st,{mine:{e:r.e,d:r.d,o:r.o,t:r.t},n:(CT.st.n||0)+(r.fresh?1:0),allow:ctAllowOf((CT.st.n||0)+(r.fresh?1:0),true)});
     toast(first?'Your entry is in. Good luck.':'Your entry is replaced with your design as it is now.');
     {const m=clone(S.nation),t=Date.now(),k=st.e+':'+cat;if(!(m.cte||[]).includes(k)){m.cte=[...(m.cte||[]),k].slice(-120);gbBump(m,'ctin',1,t);if(r.first)gbBump(m,'ctfirst',1,t);}commit(m);}}
@@ -104052,7 +104054,7 @@ async function ctEnter(){
 }
 async function ctWithdraw(){
   if(CT.busy||!CT.st||!CT.st.mine)return;CT.busy='enter';render();
-  try{await cbCall({op:'ctWithdraw'});CT.st=Object.assign({},CT.st,{mine:null,n:Math.max(0,(CT.st.n||1)-1)});toast('Your entry is withdrawn. You may enter again while entries are open.');}
+  try{await cbCall({op:'ctWithdraw'});CT.ver++;CT.st=Object.assign({},CT.st,{mine:null,n:Math.max(0,(CT.st.n||1)-1)});toast('Your entry is withdrawn. You may enter again while entries are open.');}
   catch(err){ctErr(err,'Withdrawing');}
   CT.busy='';render();
 }
