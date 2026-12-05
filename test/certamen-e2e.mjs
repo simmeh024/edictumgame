@@ -57,6 +57,7 @@ for (let e = 1; e <= 7; e++) {
   check(`Edition ${e}: the server keeps a copy of each design`, entries.length === (cat === 'sedes' ? 1 : 2) && Object.keys(JSON.parse(entries.find(x => x.fields.u.stringValue === uids[0]).fields.d.stringValue)).length > 0);
   /* voting */
   await clockTo(t.close + 2 * H);
+  await nav(C, 'nation');   /* off the page, so the reload does not open it (and see the mark) at once */
   await fresh(C, false);
   /* (the page learns the server's clock, which this test moves weeks ahead, from its first request) */
   if (e === 2) await C.evaluate(async () => { const X = window.EDICTUM_PROBE.ct(); await X.ctLoad(true); X.render(); });
