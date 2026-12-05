@@ -477,6 +477,13 @@ def main():
         fail('the game no longer marks where the shop catalogue goes (/*SHOP_CATALOGUE*/null)')
     catalogue = json.loads(read(os.path.join(ROOT, 'functions', 'shop-catalogue.json')))
     script = script.replace('/*SHOP_CATALOGUE*/null', json.dumps(catalogue, ensure_ascii=False, separators=(',', ':')))
+    # the Anthem Studio's composer and orchestra (src/anthem.js): a long-cached file of its own, which the game fetches only
+    # when a player opens the Studio or plays an anthem (anLoad), so nobody else downloads it
+    if script.count("/*ANTHEM_URL*/''") != 1:
+        fail("the game no longer marks once where the anthem engine's address goes (/*ANTHEM_URL*/'')")
+    anthem_js = read(os.path.join(SRC, 'anthem.js'))
+    anthem_url = hashed(out, 'anthem', 'js', esbuild(anthem_js, 'js', True) if minify else anthem_js)
+    script = script.replace("/*ANTHEM_URL*/''", json.dumps(anthem_url))
     if script.count(RV_MARK) != 1:
         fail('the game no longer marks the rivers\' fingerprint once (%s)' % RV_MARK)
     script = script.replace(RV_MARK, "'%s'" % rv_sig(script))

@@ -1304,6 +1304,7 @@ header.vh:has(.sg-gear)>h1,header.vh:has(.sg-gear)>.eyebrow{padding-right:44px}
 }
 /* Certamen, the weekly competition (see the section "Certamen" in the script) */
 .ai-cert{--ai:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20.5c-4.6-1.3-7.1-5.1-6.8-10.4M12 20.5c4.6-1.3 7.1-5.1 6.8-10.4M5.6 13.7c-1.5-.3-2.4-1.3-2.5-2.6 1.5-.1 2.5.5 3 1.8M5.4 10c-1.4-.6-1.9-1.9-1.6-3 1.3.4 2 1.3 2.1 2.5M18.4 13.7c1.5-.3 2.4-1.3 2.5-2.6-1.5-.1-2.5.5-3 1.8M18.6 10c1.4-.6 1.9-1.9 1.6-3-1.3.4-2 1.3-2.1 2.5'/%3E%3Cpath d='m12 4.2 1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2L8.8 6.5 11 6.2Z'/%3E%3C/svg%3E")}
+.ai-anth{--ai:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 17.5V5.5l11-2.2v12M9 9.2l11-2.2'/%3E%3Ccircle cx='6.5' cy='17.5' r='2.5'/%3E%3Ccircle cx='17.5' cy='15.3' r='2.5'/%3E%3C/svg%3E")}
 .ct-title{margin:0 0 14px}
 .ct-title .eyebrow{margin:0 0 2px}
 .ct-h{margin:0;font-size:clamp(24px,3.2vw,32px);line-height:1.15}
@@ -7158,9 +7159,17 @@ button.prv-rb{cursor:pointer}button.prv-rb:hover{border-color:var(--ink-3)}
 .rgc-hqs svg{width:12px;height:12px;flex:none}
 .rgc-hqt{padding:3px 10px;border:1px solid #2f86c9;border-radius:999px;background:none;color:inherit;font:600 12px/1.2 var(--f-ui,inherit);cursor:pointer}
 .rgc-hqt:hover{background:color-mix(in srgb,#cde6f8 55%,transparent)}
-.rgc-mtr{display:inline-flex;align-items:center;gap:6px;margin:6px 0 0;padding:4px 11px 4px 8px;border:1px solid color-mix(in srgb,#2f86c9 45%,var(--rule));border-radius:999px;background:color-mix(in srgb,#cde6f8 45%,transparent);color:color-mix(in srgb,#0d3f6b 80%,var(--ink));font:600 12px/1.2 var(--f-ui,inherit);cursor:pointer}
+/* the mentor pill ("Questions waiting" / "Need a mentor?"): its own colours per theme, so its words stay readable on dark and light (text 6.7:1 or more);
+   .on = questions are waiting, and the whole pill turns orange */
+.rgc-mtr{--mtr-fg:#0b3a63;--mtr-bg:#e4f0fa;--mtr-bg-hi:#d3e6f7;--mtr-bd:#4a8cc4;--mtr-n:#c6dcef;--mtr-hot-fg:#7a2906;--mtr-hot-bg:#fdebdd;--mtr-hot-bg-hi:#fbdcc6;--mtr-hot-bd:#c2410c;
+  display:inline-flex;align-items:center;gap:6px;margin:6px 0 0;padding:4px 11px 4px 8px;border:1px solid var(--mtr-bd);border-radius:999px;background:var(--mtr-bg);color:var(--mtr-fg);font:600 12px/1.2 var(--f-ui,inherit);cursor:pointer}
+.rgc-mtr:hover{background:var(--mtr-bg-hi);border-color:var(--mtr-fg)}
+.rgc-mtr.on{color:var(--mtr-hot-fg);background:var(--mtr-hot-bg);border-color:var(--mtr-hot-bd)}
+.rgc-mtr.on:hover{background:var(--mtr-hot-bg-hi);border-color:var(--mtr-hot-fg)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .rgc-mtr{--mtr-fg:#d2e9fc;--mtr-bg:#11304a;--mtr-bg-hi:#173d5d;--mtr-bd:#4b9be0;--mtr-n:#21507a;--mtr-hot-fg:#ffdcc6;--mtr-hot-bg:#3d2010;--mtr-hot-bg-hi:#4d2914;--mtr-hot-bd:#f08a4b}}
+:root[data-theme="dark"] .rgc-mtr{--mtr-fg:#d2e9fc;--mtr-bg:#11304a;--mtr-bg-hi:#173d5d;--mtr-bd:#4b9be0;--mtr-n:#21507a;--mtr-hot-fg:#ffdcc6;--mtr-hot-bg:#3d2010;--mtr-hot-bg-hi:#4d2914;--mtr-hot-bd:#f08a4b}
 .rgc-mtr svg{width:13px;height:13px;flex:none}
-.rgc-mtr-n{min-width:18px;padding:2px 5px;border-radius:999px;background:var(--rule);color:var(--ink-2);font:700 11px/1 var(--f-mono);text-align:center}
+.rgc-mtr-n{min-width:18px;padding:2px 5px;border-radius:999px;background:var(--mtr-n,var(--rule));color:inherit;font:700 11px/1 var(--f-mono);text-align:center}
 .rgc-mtr-n.on{background:#c2410c;color:#fff}
 .rgc-hside .rgc-mtr{margin:0 2px 0 0;padding:2px 8px 2px 6px;gap:4px;font-size:10.5px}
 .rgc-hside .rgc-mtr svg{width:11px;height:11px}
@@ -13362,6 +13371,198 @@ svg:hover .cu-sheen,.cu-tilting .cu-sheen{opacity:.62}
 .sx-ask{margin:8px 0;padding:10px 12px;border:1px solid var(--down);border-radius:4px;background:var(--sheet)}.sx-ask p{margin:0 0 8px}
 .sx-br{margin:6px 0 0;padding-left:18px}.sx-br li{margin:3px 0}
 .sx-peace{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:13px;color:var(--ink-2)}
+/* ── the Anthem Studio (Hymnus Nationalis) ── */
+.anst{font-family:var(--f-body)}
+.anst .an-main{overflow:auto;min-height:0;display:grid;gap:10px;align-content:start;padding:1px 1px 8px;overscroll-behavior:contain;width:100%;max-width:1440px;margin:0 auto;box-sizing:border-box}
+.an-cols{display:grid;grid-template-columns:minmax(300px,390px) minmax(0,1fr);gap:10px;align-items:start}
+.an-col{display:grid;gap:10px;min-width:0}
+.an-card{background:var(--sheet);border:1px solid var(--rule);border-radius:12px;padding:12px 14px;display:grid;gap:10px;min-width:0}
+.an-h{font:600 17px/1.2 var(--f-display);margin:0;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.an-h .hint{font:400 12px var(--f-body)}
+.an-mono{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.an-cnt{color:var(--ink-2);font-weight:400;margin-left:auto}
+.an-ey{font:500 10.5px/1.3 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:0 0 3px}
+.an-ey .an-mono{letter-spacing:.06em;color:var(--ink-2);text-transform:none;font-size:11px}
+.an-meta{display:block;color:var(--ink-2);font-size:12px;margin-top:2px}
+/* the official anthem */
+.an-of{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"f t s" "p p p";gap:12px 16px;align-items:center;border:1px solid var(--rule);border-radius:12px;padding:14px 16px;background:linear-gradient(115deg,var(--accent-soft),var(--sheet) 60%)}
+.an-of-none{grid-template-areas:"f t";grid-template-columns:auto minmax(0,1fr)}
+.an-of-f{grid-area:f;width:88px;line-height:0;border-radius:4px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.an-of-none .an-of-f{opacity:.5;filter:grayscale(.6)}
+.an-of-f svg{width:100%;height:auto;display:block}
+.an-of-t{grid-area:t;min-width:0}
+.an-of-t .hint{margin:4px 0 0;max-width:70ch}
+.an-of-h{font:600 25px/1.15 var(--f-display);margin:0;overflow-wrap:anywhere}
+.an-stamp{grid-area:s;justify-self:end;font:700 12px/1 var(--f-mono);letter-spacing:.22em;text-transform:uppercase;color:var(--stamp);border:2px solid var(--stamp);border-radius:5px;padding:7px 9px 6px 11px;transform:rotate(-7deg);background:var(--stamp-soft);box-shadow:inset 0 0 0 2px var(--stamp-soft),inset 0 0 0 3px var(--stamp);white-space:nowrap}
+.an-stamp-s{font-size:9.5px;padding:4px 6px 3px 8px;letter-spacing:.18em;transform:rotate(-6deg);flex:0 0 auto}
+.an-of-p{grid-area:p;display:flex;align-items:center;gap:12px;min-width:0}
+.an-ask{grid-column:1/-1;border-top:1px solid var(--rule);padding-top:10px}
+.an-ask p{margin:0 0 8px}
+.an-warn{color:var(--down)!important}
+.btn.an-warn{background:var(--down);border-color:var(--down);color:var(--sheet)!important}
+.an-menu-w{position:relative;flex:0 0 auto}
+.an-more{width:34px;height:34px;display:grid;place-items:center;padding:0;border-color:var(--rule)}
+.an-menu{position:absolute;right:0;top:calc(100% + 4px);z-index:5;min-width:240px;background:var(--sheet);border:1px solid var(--rule);border-radius:10px;box-shadow:var(--shadow);padding:4px;display:grid}
+.an-menu button{font:inherit;text-align:left;background:none;border:0;color:var(--ink);padding:9px 10px;border-radius:7px;cursor:pointer}
+.an-menu button:hover,.an-menu button:focus-visible{background:var(--accent-soft);outline:0}
+/* the play button: play, pause, or turning while the orchestra is fetched */
+.an-pb{flex:0 0 auto;display:grid;place-items:center;width:42px;height:42px;padding:0;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.an-pb>*{grid-area:1/1}
+.an-pb:hover:not(:disabled){background:var(--accent-hi)}
+.an-pb:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.an-pb:disabled{opacity:.45;cursor:default}
+.an-pb svg:nth-of-type(2),.an-pb.on svg:nth-of-type(1),.an-pb.ld svg{display:none}
+.an-pb.on svg:nth-of-type(2){display:block}
+.an-pb.ld::after{content:'';grid-area:1/1;width:15px;height:15px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:an-spin .8s linear infinite}
+@keyframes an-spin{to{transform:rotate(360deg)}}
+.an-pb-s{width:32px;height:32px}
+.an-pb-s svg{width:12px;height:12px}
+/* the waveform and the progress line */
+.an-wave{position:relative;flex:1 1 auto;min-width:80px;height:40px;cursor:pointer;border-radius:6px;touch-action:manipulation}
+.an-wave svg{position:absolute;inset:0;width:100%;height:100%;fill:var(--rule-2)}
+.an-wave .an-w1{fill:var(--accent);clip-path:inset(0 calc((1 - var(--anp,0)) * 100%) 0 0)}
+.an-wave:focus-visible,.an-prog:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.an-time{color:var(--ink-2);white-space:nowrap}
+.an-prog{position:relative;flex:1 1 auto;min-width:60px;height:6px;border-radius:3px;background:var(--track);cursor:pointer;touch-action:manipulation}
+.an-prog::before{content:'';position:absolute;inset:-9px 0}
+.an-prog i{position:absolute;inset:0 auto 0 0;width:calc(var(--anp,0) * 100%);background:var(--accent);border-radius:3px}
+/* the settings */
+.an-f{gap:6px}
+.an-in{font:inherit;font-size:13.5px;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:8px 10px;width:100%;box-sizing:border-box;min-height:36px}
+.an-in:focus-visible{outline:2px solid var(--accent);outline-offset:0;border-color:var(--accent)}
+.an-seg{display:flex;flex-wrap:wrap;gap:5px}
+.an-opt{font:inherit;font-size:12.5px;color:var(--ink);background:var(--sheet-2);border:1px solid var(--rule);border-radius:999px;padding:5px 11px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:32px}
+.an-opt:hover{border-color:var(--accent)}
+.an-opt.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.an-opt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.an-opt.lk:not(.on),.an-it.lk:not(.on){border-style:dashed}
+.an-cl{font:600 9.5px/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--stamp);display:inline-flex;align-items:center}
+.an-opt.on .an-cl{color:inherit}
+.an-cl .cz-lock{width:9px;height:11px}
+.an-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.an-rng{width:100%;accent-color:var(--accent);height:30px;margin:0}
+.an-sub{margin:-4px 0 0}
+.anst .cst-lab b{font-weight:600;color:var(--ink)}
+/* the instruments */
+.an-ig{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.an-it{position:relative;display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--rule);border-radius:10px;background:var(--sheet-2);cursor:pointer;min-height:50px;box-sizing:border-box}
+.an-it input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
+.an-it:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:1px}
+.an-it:hover{border-color:var(--accent)}
+.an-it.on{border-color:var(--accent);background:var(--accent-soft)}
+.an-ic{flex:0 0 auto;color:var(--ink-2)}
+.an-it.on .an-ic{color:var(--accent-hi)}
+.an-it-t{display:grid;min-width:0;line-height:1.25}
+.an-it-t b{font-size:12.5px;font-weight:600}
+.an-it-t span{font-size:11px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.an-it .an-cl{position:absolute;top:5px;right:7px}
+.an-it.on::after{content:'';position:absolute;right:9px;bottom:9px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+/* the arrangement */
+.an-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.an-tools .btn{display:inline-flex;align-items:center;gap:6px}
+.an-play{min-width:116px;justify-content:center}
+.an-wait{display:grid;place-items:center;min-height:200px;border:1px dashed var(--rule-2);border-radius:10px;color:var(--ink-2);text-align:center;padding:10px}
+.an-sc{overflow-x:auto;overflow-y:hidden;border:1px solid var(--rule);border-radius:10px;background:var(--sheet-2);overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.an-sc:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.an-grid{--lw:132px;position:relative;width:calc(var(--lw) + var(--bars) * var(--bw));cursor:pointer}
+.an-hd,.an-tr{display:flex;border-bottom:1px solid var(--rule)}
+.an-grid>.an-tr:last-of-type{border-bottom:0}
+.an-lab{position:sticky;left:0;z-index:2;flex:0 0 var(--lw);width:var(--lw);box-sizing:border-box;display:flex;align-items:center;gap:7px;padding:4px 8px;background:var(--sheet);border-right:1px solid var(--rule);cursor:default;line-height:1.15;min-width:0}
+.an-lab>span{min-width:0}
+.an-lab b{display:block;font-size:11.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.an-lab small{display:block;font:10px/1.3 var(--f-mono);color:var(--ink-2);text-transform:uppercase;letter-spacing:.08em}
+.an-lab-h{font:10px var(--f-mono);text-transform:uppercase;letter-spacing:.1em;color:var(--ink-2)}
+.an-ic-s{width:18px;height:18px}
+.an-tr.snd .an-lab{background:var(--accent-soft)}
+.an-tr.snd .an-ic-s,.an-tr.snd .an-lab b{color:var(--accent-hi)}
+.an-ruler{position:relative;flex:0 0 auto;width:calc(var(--bars) * var(--bw));height:38px}
+.an-parts span{position:absolute;top:4px;height:15px;font:600 9.5px/15px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent-hi);background:var(--accent-soft);border-radius:3px;padding:0 5px;box-sizing:border-box;overflow:hidden;white-space:nowrap;margin-left:1px}
+.an-nums span{position:absolute;bottom:3px;font:10px var(--f-mono);color:var(--ink-2);padding-left:4px}
+.an-ln{flex:0 0 auto;height:30px;background-image:linear-gradient(90deg,var(--rule) 1px,transparent 1px);background-size:var(--bw) 100%}
+.an-lane{display:block;fill:var(--accent)}
+.an-tr[data-i="drums"] .an-lane,.an-tr[data-i="timpani"] .an-lane{fill:var(--ink-3)}
+.an-ov{position:absolute;top:0;bottom:0;left:var(--lw);width:calc(var(--bars) * var(--bw));pointer-events:none;z-index:1}
+.an-bh{position:absolute;top:0;bottom:0;left:0;width:var(--bw);background:var(--accent);opacity:.13}
+.an-ph{position:absolute;top:0;bottom:0;left:0;width:2px;margin-left:-1px;background:var(--accent-hi);box-shadow:0 0 6px var(--accent)}
+.an-legend{margin:0}
+/* the lyrics, the drafts, the Club */
+.an-lyt{resize:vertical;min-height:130px;line-height:1.5}
+.an-ly-f{display:flex;justify-content:space-between;gap:10px;margin:0;align-items:baseline}
+.an-ly-f .an-mono{color:var(--ink-2);white-space:nowrap}
+.an-drl{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.an-dr{display:flex;align-items:center;gap:10px;padding:7px 9px;border:1px solid var(--rule);border-radius:10px;background:var(--sheet-2);flex-wrap:wrap}
+.an-dr.on{border-color:var(--accent)}
+.an-dr-t{flex:1 1 170px;min-width:0;display:grid}
+.an-dr-t b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.an-dr-a{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.an-ask-l{color:var(--stamp);margin:0}
+.an-club{border:1px solid var(--stamp);background:var(--stamp-soft);border-radius:12px;padding:12px 14px;display:grid;gap:7px}
+.an-club p{margin:0}
+.an-club-h{font:600 11px/1.3 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--stamp)}
+.an-club .btn.an-club-b{justify-self:start;border-color:var(--stamp);color:var(--stamp);background:transparent}
+.an-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--sheet);border:1px solid var(--rule);border-radius:10px;padding:8px 10px}
+.an-say{flex:1 1 240px;margin:0;color:var(--ink-2);font-size:12.5px}
+.an-say-c{color:var(--stamp)}
+/* in Customise */
+.cz-stc-anthem .an-stc{width:100%;max-width:150px;height:auto;color:var(--ink)}
+.cz-stc.lk .cz-stc-v{opacity:.55}
+.cz-stc.lk .cz-lock{width:9px;height:11px;vertical-align:-1px;color:var(--ink-2)}
+/* the nation page */
+.an-card-n{margin-top:20px;padding-top:14px;border-top:1px solid var(--rule)}
+.overview .an-card-n p::first-letter{float:none;font:inherit;padding:0;color:inherit;line-height:inherit}
+.an-cp{display:flex;align-items:center;gap:12px;margin-top:8px}
+.an-cp-f{width:58px;flex:0 0 auto;line-height:0;border-radius:3px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.an-cp-f svg{width:100%;height:auto}
+.an-cp-t{flex:1 1 auto;min-width:0;display:grid}
+.an-cp-nm{font:600 18px/1.2 var(--f-display);overflow-wrap:anywhere}
+.an-cpp{display:flex;align-items:center;gap:12px;margin-top:10px}
+.an-lyd{margin-top:10px}
+.an-lyd summary{cursor:pointer;font-weight:600;width:fit-content}
+.an-lyx{white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--f-display);font-size:15px;line-height:1.6;margin-top:8px;padding-left:12px;border-left:2px solid var(--accent-soft)}
+/* the Games */
+.an-gold{width:26px;height:26px;margin-left:6px}
+.an-gold svg{width:10px;height:10px}
+.an-gc{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:12.5px;color:var(--ink-2)}
+/* the edict */
+@media (max-width:1000px){.cst.anst{display:grid;overflow:hidden}}
+.an-foot-pb{display:none}
+html:has(#an-st:not([hidden])) .toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+:root{--an-blue:#1d3a8a;--an-gold:#c9a227}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--an-blue:#7f9ef2}}
+:root[data-theme="dark"]{--an-blue:#7f9ef2}
+/* The Sound of a Nation, printed in royal blue with a gold edge (as the Office's edict is in crimson) */
+.edict-an{font:600 10.5px/1.4 var(--f-mono);padding:3px 6px;border-radius:3px;background:var(--an-blue);color:#fff7e0;letter-spacing:.06em;text-transform:uppercase;margin-left:6px;box-shadow:inset 0 0 0 1px var(--an-gold)}
+.issue-item:has(.edict-an) .issue-card{border-color:var(--an-blue);box-shadow:inset 4px 0 0 var(--an-blue),inset 6px 0 0 var(--an-gold);background:color-mix(in srgb,var(--an-blue) 8%,var(--sheet))}
+.paper.edict:has(.edict-an){border-top:6px solid var(--an-blue)}
+.paper.edict:has(.edict-an) .h1,.paper.edict:has(.edict-an) .opt-n{color:var(--an-blue)}
+.paper.edict:has(.edict-an) .form-code{color:color-mix(in srgb,var(--an-blue) 70%,var(--ink-2))}
+.paper.edict:has(.edict-an) .opt .btn{background:var(--an-blue);border-color:var(--an-gold);color:#fff7e0}
+.paper.edict:has(.edict-an) .opt .btn:hover{background:color-mix(in srgb,var(--an-blue) 85%,#000)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .paper.edict:has(.edict-an) .opt .btn,:root:not([data-theme="light"]) .edict-an{color:#0d1630}}
+:root[data-theme="dark"] .paper.edict:has(.edict-an) .opt .btn,:root[data-theme="dark"] .edict-an{color:#0d1630}
+@media (max-width:960px){.an-cols{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){
+  .an-of{padding:12px;gap:10px 12px}
+  .an-of-f{width:58px}
+  .an-of-h{font-size:19px}
+  .an-stamp{font-size:10px;padding:5px 7px 4px 9px}
+  .an-of-p{flex-wrap:wrap}
+  .an-of-p .an-wave{order:3;flex-basis:100%}
+  .an-of-p .an-time{margin-left:auto}
+  .an-card{padding:11px 11px}
+  .an-grid{--lw:96px}
+  .an-lab small{display:none}
+  .an-lab{padding:4px 6px;gap:5px}
+  .an-tools .btn.small span{font-size:12px}
+  .an-it-t span{display:none}
+  .an-foot{display:grid;grid-template-columns:32px minmax(0,1fr) minmax(0,1fr);gap:7px 8px;padding:7px 8px}
+  .an-foot-pb{display:grid}
+  .an-say{grid-column:2/4;font-size:12px;line-height:1.35}
+  .an-foot .btn{grid-column:1/3;min-height:40px}
+  .an-foot .btn.an-adopt{grid-column:3/4}
+  html:has(#an-st:not([hidden])) .toast{bottom:calc(118px + env(safe-area-inset-bottom,0px))}
+}
+@media (prefers-reduced-motion:reduce){.an-pb.ld::after{animation-duration:2.4s}.an-ph{box-shadow:none}}
 </style>
 
 <div id="app"></div>
@@ -68286,7 +68487,7 @@ document.addEventListener('click',e=>{
   if(/^adm-(delpost|delpost-yes|hide|hide-yes|rename|rename-yes|remove|remove-yes|ban|ban-yes|close|unhide|unban)$/.test(a)){if(S.isOwner||S.isMod&&/^adm-(delpost|delpost-yes|close)$/.test(a))admAct(a,el.dataset.id);return;}
   if(a==='report-nation'||a==='report-post'){
     const id=el.dataset.id||el.dataset.a,x=findNation(id);if(!x||x.npc)return;
-    let info={kind:'nation',target:id,reg:REG.id,name:fullName(x.n),x:[x.n.motto,x.n.about].filter(Boolean).join(' · ').slice(0,600)};
+    let info={kind:'nation',target:id,reg:REG.id,name:fullName(x.n),x:[x.n.motto,x.n.about,x.n.anth&&x.n.anth.nm?'Anthem: '+x.n.anth.nm:'',typeof x.n.anthL==='string'?x.n.anthL.slice(0,300):''].filter(Boolean).join(' · ').slice(0,900)};
     if(a==='report-post'){const p=((S.rmb[id]||{}).posts||[]).find(q=>q.id===el.dataset.p);if(!p)return;info={kind:'post',target:id,post:p.id,reg:REG.id,name:x.n.name,x:p.x};}
     Promise.resolve(window.claude&&window.claude.use('report')).then(r=>{if(r)r.open(info);else toast('Reporting needs a connection to the region.');});
     return;
@@ -104367,7 +104568,6 @@ function ctSteps(e,ph){
   const at=ph==='finalising'||ph==='archived'?'results':ph;
   return `<ol class="flc-steps ct-steps" aria-label="This edition’s calendar (UTC)">${rows.map(([k,l,w])=>`<li class="${k===at?'on':ph!=='scheduled'&&ord.indexOf(k)<ord.indexOf(at)?'past':''}"${k===at?' aria-current="step"':''}><b>${l}</b><span>${esc(w)}</span></li>`).join('')}</ol>`;
 }
-const ctNeedsLink=()=>`<p class="info">Only Registered Nations enter and vote: link a sign-in to your nation first. <button type="button" class="linkish small" data-act="acct-open">Link a sign-in</button></p>`;
 function ctOptPicker(cat){
   const n=S.nation;if(cat==='persona'){const cur=ctOptFor(cat),cab=cabOf(n)||{};
     const opts=[['l','Your head of government'+(n.ruler?' · '+n.ruler:'')]].concat(PORTFOLIOS.filter(p=>cab[p[0]]&&cab[p[0]].nm).map(p=>['m:'+p[0],p[2]+' · '+cab[p[0]].nm]));
@@ -104392,7 +104592,7 @@ function ctEnterBody(st,e,t){
   const prev=noOffice?`<div class="empty"><p class="empty-h">Choose a room</p><p>Any of the thirteen rooms may be entered, decorated just for Certamen: pick one above and decorate it, then enter it here.</p></div>`
     :`<div class="ct-prev"><div class="ct-prev-h"><b>${mine?'Your entry, as voters will see it':'Your design, as voters will see it'}</b><span class="hint">Shown under neutral names while the voting runs: your nation’s name appears only with the results.</span></div>${ctArtBox(cat,ctMaskLocal(mine&&!stale?mine.d:local),e,mine&&!stale?'me:'+e+':'+hash(mine.d):'pv:'+e+':'+hash(local||''),true)}</div>`;
   return `<section class="flc-box ct-box" aria-labelledby="ct-enter-h"><h2 class="h2" id="ct-enter-h">Enter your ${esc(C.e?C.e.toLowerCase():'design')}</h2>
-    <p>${esc(C.d||'')} Entries are open until ${esc(ctWhen(t.close))}.</p>${st.reg?'':ctNeedsLink()}
+    <p>${esc(C.d||'')} Entries are open until ${esc(ctWhen(t.close))}.</p>
     ${mine?`<p class="info ct-in"><b>Your entry is in.</b> ${stale?'Your design has changed since you entered it: replace the entry to send it as it is now. ':''}You may replace it or withdraw it until entries close. ${st.n===1?'It is the only entry so far.':st.n+' entries are in so far.'}</p>`
       :`<p class="hint">${st.n?(st.n===1?'One nation has':st.n+' nations have')+' entered so far.':'Nobody has entered yet: yours could be the first.'}</p>`}
     ${cat==='sedes'?ctSedesBox(n,opt):ctOptPicker(cat)}${prev}
@@ -104407,7 +104607,6 @@ function ctCard(r,st,i){
 }
 function ctVoteBody(st,e,t){
   const allow=st.allow||ctAllowOf(st.n,!!st.mine),b=CT.ballot||[],left=Math.max(0,allow-b.length);
-  if(!st.reg)return `<section class="flc-box ct-box"><h2 class="h2">Vote for the best</h2>${ctNeedsLink()}</section>`;
   const others=Math.max(0,(st.n||0)-(st.mine?1:0));
   if(!others)return `<section class="flc-box ct-box"><h2 class="h2">Vote for the best</h2><div class="empty"><p class="empty-h">No entries to vote for</p><p>${st.mine?'Yours is the only entry this week.':'Nobody entered this week.'}</p></div></section>`;
   const sum=CT.sum[e];if(!sum||!sum.pub)return `<section class="flc-box ct-box"><h2 class="h2">Vote for the best</h2><p class="hint">The gallery is being hung. It opens in a moment.</p></section>`;
@@ -104471,8 +104670,8 @@ function ctHallBody(){
 function ctRulesBody(){
   return `<section class="flc-box ct-box ct-rules"><h2 class="h2">How Certamen works</h2>
     <p>Every week the nations of every region meet in one competition, a category a week, seven to a season: ${CT_RULES.CATS.map(c=>`<b>${esc(CT_CAT[c].l)}</b> (${esc(CT_CAT[c].e.toLowerCase())})`).join(', ')}.</p>
-    <ul><li><b>Saturday 12:00 UTC to Wednesday 00:00:</b> entries. A Registered Nation enters its own design as it stands. It may replace or withdraw the entry until entries close; then the entry is sealed, and changing the design later changes nothing.</li>
-    <li><b>Wednesday 00:00 to Saturday 00:00:</b> voting. Every Registered Nation at least a day old may cast ${CT_RULES.VOTES} votes, for ${CT_RULES.VOTES} different entries, never its own. Every vote counts the same; the Chancery Club adds none. Entries are shown alike, without their nation and under neutral names, in an order of the voter’s own, and no total is shown until the end. A ballot can be changed until voting closes.</li>
+    <ul><li><b>Saturday 12:00 UTC to Wednesday 00:00:</b> entries. Any nation, guest or Registered, enters its own design as it stands. It may replace or withdraw the entry until entries close; then the entry is sealed, and changing the design later changes nothing.</li>
+    <li><b>Wednesday 00:00 to Saturday 00:00:</b> voting. Every nation at least a day old, guest or Registered, may cast ${CT_RULES.VOTES} votes, for ${CT_RULES.VOTES} different entries, never its own. Every vote counts the same; the Chancery Club adds none. Entries are shown alike, without their nation and under neutral names, in an order of the voter’s own, and no total is shown until the end. A ballot can be changed until voting closes.</li>
     <li><b>Saturday 00:00:</b> the results. The entries with the most votes take the podium; entries with equal votes share their place and its prize. Twelve hours later the next edition opens.</li></ul>
     <h3 class="h3">Prizes</h3><ul><li>First place: ${CT_RULES.PRIZES[0]} goods and ${CT_RULES.CLUB_DAYS} days of the Chancery Club (after any membership you already have), and the laurel beside your flag until the next results.</li><li>Second place: ${CT_RULES.PRIZES[1]} goods. Third place: ${CT_RULES.PRIZES[2]} goods.</li><li>Every podium hangs in the Hall of Champions, and Certamen has achievements of its own.</li></ul>
     <h3 class="h3">Fair play</h3><p>Votes are counted by the server, never in your browser. The staff can take out an entry that breaks the rules (hate symbols, copies of another nation’s work, real names or personal details) and look into votes that seem gathered rather than earned. Report an entry from its larger view while voting is open.</p></section>`;
@@ -104535,25 +104734,25 @@ EXT_PAGES.push('certamen');NAV_LABELS.certamen='Certamen (Contest)';
 NAV_WORDS.certamen='certamen competition contest weekly enter vote ballot gallery podium laurel winner prize season edition office seat of power shield arms flag vexillum script banknote portrait passport hall of champions';
 NAV_ICONS.certamen=NAV_SVG('<path d="M12 20.5c-4.6-1.3-7.1-5.1-6.8-10.4"/><path d="M12 20.5c4.6-1.3 7.1-5.1 6.8-10.4"/><path d="M5.6 13.7c-1.5-.3-2.4-1.3-2.5-2.6 1.5-.1 2.5.5 3 1.8M5.4 10c-1.4-.6-1.9-1.9-1.6-3 1.3.4 2 1.3 2.1 2.5M18.4 13.7c1.5-.3 2.4-1.3 2.5-2.6-1.5-.1-2.5.5-3 1.8M18.6 10c1.4-.6 1.9-1.9 1.6-3-1.3.4-2 1.3-2.1 2.5"/><path d="m12 4.2 1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2L8.8 6.5 11 6.2Z"/>');
 VIEWS_EXT.certamen=()=>ctView();
-/* the menu: a mark when entries open (until the page is seen during them, for a Registered Nation that has not entered),
+/* the menu: a mark when entries open (until the page is seen during them, for a nation that has not entered),
    when voting opens (until seen, for one that has not voted), and when a podium waits unopened */
 function ctTodo(){
-  const e=ctCur(),now=ctNow(),d=CT.sum[e],ph=ctPhaseOf(e,now,d&&d.st),n=S.nation,reg=CT.st?!!CT.st.reg:tutReg();
+  const e=ctCur(),now=ctNow(),d=CT.sum[e],ph=ctPhaseOf(e,now,d&&d.st),n=S.nation;
   if(!n||n.npc)return '';
-  if(ph==='voting'&&reg&&d&&d.n>1&&!(n.ctv||[]).includes(e)&&ctVisited(e)!=='voting')return 'voting is open';
+  if(ph==='voting'&&d&&d.n>1&&!(n.ctv||[]).includes(e)&&ctVisited(e)!=='voting')return 'voting is open';
   for(const c of [e,e-1]){const x=CT.sum[c];if(x&&(x.st==='results'||x.st==='archived')&&x.res&&x.res.top&&x.res.top.length&&!ctRevealed(c)&&(c===e||ph==='entries'))return 'a podium to see';}
-  if(ph==='entries'&&reg&&!(n.cte||[]).some(k=>k.startsWith(e+':'))&&ctVisited(e)!=='entries')return 'entries are open';
+  if(ph==='entries'&&!(n.cte||[]).some(k=>k.startsWith(e+':'))&&ctVisited(e)!=='entries')return 'entries are open';
   return '';
 }
 nvxCompute=(f=>function(n,now){const out=f.apply(this,arguments);try{const w=ctTodo();if(w){const x=out.certamen||(out.certamen={k:0,w:[],at:[],e:0,d:0});x.k+=1;x.w.push(w);}}catch(e){}return out;})(nvxCompute);
-/* the bell: once voting opens, a Registered Nation that has not voted is reminded (one fixed text, so it is not new
+/* the bell: once voting opens, a nation that has not voted is reminded (one fixed text, so it is not new
    again with every visit), and on the last day of voting once more */
 BELL_ACT.add('ctvote');NOTIF_K.ctvote='Certamen';
 notifItems=(f=>function(now){const r=f.apply(this,arguments);try{const n=S.nation,e=ctCur(),t=ctNow(),d=CT.sum[e];
-  if(n&&!n.npc&&!OBS&&!PV&&d&&d.pub&&d.n>1&&ctClock(e,t)==='voting'&&(CT.st?CT.st.reg:tutReg())&&!(n.ctv||[]).includes(e)){const last=t>=ctTimes(e).end-DAY;
+  if(n&&!n.npc&&!OBS&&!PV&&d&&d.pub&&d.n>1&&ctClock(e,t)==='voting'&&!(n.ctv||[]).includes(e)){const last=t>=ctTimes(e).end-DAY;
     r.pin.push({k:'ctvote',kl:'Certamen',txt:last?`Last day to vote in Certamen, Edition ${ctRoman(e)}: ${(CT_CAT[d.c]||{}).l||''}. Your ${CT_RULES.VOTES} votes are waiting.`:`Voting is open in Certamen, Edition ${ctRoman(e)}: ${(CT_CAT[d.c]||{}).l||''}. Cast your ${CT_RULES.VOTES} votes for the best entries.`,go:'certamen'});}}catch(e){}return r;})(notifItems);
 HELP_EXT.push({k:'certamen',t:'Certamen',body:n=>`<p>Certamen is a competition every week for the nations of every region together, a different art each week, seven to a season: ${CT_RULES.CATS.map(c=>CT_CAT[c].l+' ('+CT_CAT[c].e.toLowerCase()+')').join(', ')}. Season I runs in that order; each season after shuffles it a little.</p>
-  <p>Entries open on Saturday at 12:00 UTC and close on Wednesday at 00:00. A Registered Nation enters its own design as it stands (the server copies it from your last save) and may replace or withdraw it until then. From Wednesday to Saturday 00:00 every Registered Nation a day old may vote: ${CT_RULES.VOTES} votes for ${CT_RULES.VOTES} different entries, never its own, each worth the same. Entries are shown without their nation, and nobody sees a total before the results.</p>
+  <p>Entries open on Saturday at 12:00 UTC and close on Wednesday at 00:00. Any nation, guest or Registered, enters its own design as it stands (the server copies it from your last save) and may replace or withdraw it until then. From Wednesday to Saturday 00:00 every nation a day old, guest or Registered, may vote: ${CT_RULES.VOTES} votes for ${CT_RULES.VOTES} different entries, never its own, each worth the same. Entries are shown without their nation, and nobody sees a total before the results.</p>
   <p>The most votes win. First place wins ${CT_RULES.PRIZES[0]} goods and ${CT_RULES.CLUB_DAYS} days of the Chancery Club, second ${CT_RULES.PRIZES[1]} goods and third ${CT_RULES.PRIZES[2]}; equal votes share a place and its prize. The winners wear a laurel beside their flag until the next results, and every podium hangs in the Hall of Champions. Certamen replaced the monthly flag competition in December 2026: the flag now competes in Vexillum.</p>${n?`<p class="help-go"><button class="linkish small" data-act="go" data-v="certamen">Open Certamen →</button></p>`:''}`});
 /* the achievements, in a category of their own (before Odd and secret) */
 ACH_CATS.splice(ACH_CATS.length-1,0,['cert','Certamen']);ACH_CAT.cert='Certamen';
@@ -104577,7 +104776,7 @@ achDef('cert','ct-win3','p','Triumphator','Win three editions of Certamen.',3,x=
    seasons, whose unopened weeks admins may reorder; cancelling an edition; running what is due. All of it comes from
    the civic ops ctAdmin, ctRemove, ctDismiss, ctCancel, ctPlanEdit, ctRunNow. */
 const CTA={d:null,busy:false,err:'',e:0,ask:'',why:'',msg:'',seq:0,edit:null,cx:''};
-const CTA_NOTE={young:['Young voters','Half its votes or more come from nations founded less than three days before voting opened'],lone:['Lone ballots','Half its votes or more come from ballots that voted for nothing else']};
+const CTA_NOTE={young:['Young voters','Half its votes or more come from nations founded less than three days before voting opened'],lone:['Lone ballots','Half its votes or more come from ballots that voted for nothing else'],guest:['Guest voters','Half its votes or more come from guest nations, with no sign-in linked']};
 const CTA_WHY={hate:'A symbol of hate or extremism',copy:'A copy of another nation’s design',personal:'Real names or personal details',other:'Something else'};
 async function ctaLoad(){
   const q=++CTA.seq;CTA.busy=true;CTA.err='';if(S.view==='admin-certamen')render();
@@ -109471,8 +109670,10 @@ fsPaint=(f=>function(){const r=f.apply(this,arguments);sdrFlagSync();return r;})
 
 /* ── every Studio's bar can open the others ── */
 const STU_ALL=[['flag','Flag Studio'],['arms','Arms Studio'],['notes','Note Studio'],['script','Script Studio']];
+/* whether this nation may open a Studio yet (one opened by an edict is not offered before it) */
+let stuHas=k=>true;
 /* its own class: .cst-sw is a colour swatch (22 px square), which squeezed this label over Undo and Redo */
-const stuSwitch=cur=>`<label class="cst-stsw"><span class="cz-sr">Open another Studio</span><select class="cst-swsel" data-st-sw="${cur}"><option value="">Other Studios…</option>${STU_ALL.filter(s=>s[0]!==cur).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label>`;
+const stuSwitch=cur=>`<label class="cst-stsw"><span class="cz-sr">Open another Studio</span><select class="cst-swsel" data-st-sw="${cur}"><option value="">Other Studios…</option>${STU_ALL.filter(s=>s[0]!==cur&&stuHas(s[0])).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label>`;
 const stuBar=(cur,h)=>typeof h==='string'?h.replace('</h2>','</h2>'+stuSwitch(cur)):h;
 fsBar=(f=>function(){return stuBar('flag',f.apply(this,arguments));})(fsBar);
 asBar=(f=>function(){return stuBar('arms',f.apply(this,arguments));})(asBar);
@@ -109481,7 +109682,7 @@ scsBar=(f=>function(){return stuBar('script',f.apply(this,arguments));})(scsBar)
 function stuClose(k){try{if(k==='flag')fsClose();else if(k==='arms')asClose();else if(k==='notes')cstClose();else if(k==='script')scsClose();}catch(e){}}
 function stuOpen(k){try{if(k==='flag')fsOpen();else if(k==='arms')asOpen();else if(k==='notes')cstOpen('note');else if(k==='script')scsOpen();}catch(e){}}
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.stSw||!t.value||!S.nation)return;const from=t.dataset.stSw,to=t.value;
-  if(!STU_ALL.some(s=>s[0]===to))return;stuClose(from);setTimeout(()=>stuOpen(to),0);});
+  if(!STU_ALL.some(s=>s[0]===to)||!stuHas(to))return;stuClose(from);setTimeout(()=>stuOpen(to),0);});
 
 /* ── pencils on the own nation's page ── */
 const PEN_I='<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M3 13l1-3.5L11 2.5l2.5 2.5L6.5 12z"/><path d="M9.5 4l2.5 2.5"/></svg>';
@@ -128119,6 +128320,689 @@ document.addEventListener('click',e=>{
 });
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.GR=()=>({GR_ISSUES,GR_MIN,GR_GAP,GR_VETO,GR_LAND,grDue,grS,grProg,grLand,grLeadAt,grCloudD,grBumpy});}catch(e){}
 
+/* ───────── the Anthem Studio: Hymnus Nationalis (5 Dec 2026) ─────────
+   A nation composes its national anthem in Customise › Studios, once the Ministry of Culture's edict The Sound of a
+   Nation (AN_ID) has founded a National Academy of Music. The music is written and played in the reader's own browser
+   by src/anthem.js (window.EdictumAnthem), fetched only when the Studio opens or an anthem is played (anLoad): nothing is
+   rendered on a server, no audio file is stored, nothing is paid for. A saved anthem is its recipe: a seed, the
+   composer's version, the style, atmosphere, key, scale, tempo, length and instruments. The same recipe gives the same
+   notes in every browser, and the engine keeps every version's composer, so an adopted anthem never changes.
+   Where it is kept (src/shim.js splits the record):
+   - n.anth, the adopted anthem {nm, s, v, st, mo, k, sc, bpm, du, ins, at, ly?}: shared, so its nation page and the
+     Games can play it to anyone. at, the adoption, is stamped by the server (functions/anthem-rules.js), which also
+     refuses a Chancery Club composition adopted from outside the Club and keeps one adopted before as it was.
+   - n.anthL, its lyrics (AN_LY characters at most): the private half, read when the nation's page is opened (nxWant).
+   - n.anthD, the saved drafts (1, or 5 in the Club): the own half, which nobody else reads.
+   - n.anthU: when the edict opened the Studio; n.anthP, the answer given (0 to 2), whose style a new anthem starts in
+     (AN_PICK): the own half.
+   Work not yet saved is kept on the device (sdrKeep 'anthem'), as in the other Studios. Composing, randomising and
+   listening write nothing: only Save draft and Adopt commit. */
+const AN_ID='an-academy',AN_MIN=15,AN_TL=60,AN_LY=2000,AN_DRAFTS=[1,5],AN_VER=1,AN_FROM=Date.UTC(2026,11,6);
+const AN_STY=['orchestral','march','royal','medieval','folk','revolutionary','classical','modern','chorale','fanfare','waltz'],AN_STY_C=['chorale','fanfare','waltz'];
+const AN_MOOD=['triumphant','peaceful','solemn','patriotic','imperial','melancholic','heroic','mysterious'];
+const AN_INS=['brass','strings','drums','piano','organ','flute','harp','choir','timpani','horns','bells','glock'],AN_INS_C=['timpani','horns','bells','glock'],AN_PERC=['drums','timpani'];
+const AN_DUR=[15,30,45,60],AN_DUR_C=[45,60];
+const AN_NM={orchestral:'Orchestral',march:'Military march',royal:'Royal ceremonial',medieval:'Medieval',folk:'Traditional folk',
+  revolutionary:'Revolutionary',classical:'Classical',modern:'Modern ceremonial',chorale:'Cathedral chorale',fanfare:'Grand fanfare',waltz:'Court waltz',
+  triumphant:'Triumphant',peaceful:'Peaceful',solemn:'Solemn',patriotic:'Patriotic',imperial:'Imperial',melancholic:'Melancholic',heroic:'Heroic',mysterious:'Mysterious',
+  brass:'Brass',strings:'Strings',drums:'Military drums',piano:'Piano',organ:'Organ',flute:'Flute',harp:'Harp',choir:'Wordless choir',timpani:'Timpani',horns:'French horns',bells:'Carillon bells',glock:'Glockenspiel'};
+const AN_STY_SUB={orchestral:'The full orchestra, broad and stirring',march:'Brass, drums and a firm step',royal:'Grand chords at a stately pace',medieval:'Old modes over a drone and a tabor',
+  folk:'A plain tune anyone can sing',revolutionary:'Driving rhythm and dramatic turns',classical:'Balanced phrases, light accompaniment',modern:'Clean lines and bright harmony',
+  chorale:'Voices and organ, like a hymn in a cathedral',fanfare:'Trumpet calls over timpani',waltz:'Three beats to the bar, ballroom grace'};
+const AN_INS_SUB={brass:'Trumpets and trombones',strings:'Violins to double bass',drums:'Snare, bass drum, cymbals',piano:'Grand piano',organ:'Pipe organ',flute:'Flutes and piccolo',
+  harp:'Concert harp',choir:'Voices without words',timpani:'Kettle drums',horns:'Warm, heroic horns',bells:'Tower bells',glock:'Bright steel bars'};
+/* the tempo each style starts from when it is picked (the slider still goes anywhere from 60 to 160) */
+const AN_BPM={orchestral:92,march:112,royal:72,medieval:88,folk:96,revolutionary:126,classical:100,modern:104,chorale:66,fanfare:108,waltz:138};
+/* where a new anthem starts after each of the edict's three answers (AN_ISSUES): its style, atmosphere and instruments,
+   none of them the Club's. Everything can be changed in the Studio. by: who asked for it, as the edict has it */
+const AN_PICK=[{st:'orchestral',mo:'triumphant',ins:['brass','strings','drums','piano'],by:'Culture Minister {CUL}'},
+  {st:'folk',mo:'peaceful',ins:['strings','piano','flute','harp'],by:'bandmaster Odile Marchetti-Brook'},
+  {st:'march',mo:'patriotic',ins:['brass','strings','drums','flute'],by:'Defence Minister {DEF}'}];
+const AN_KEYN=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'],AN_KEYM=['C','C♯','D','E♭','E','F','F♯','G','G♯','A','B♭','B'];
+const anKeyName=(k,sc)=>(sc==='minor'?AN_KEYM:AN_KEYN)[k]+' '+(sc==='minor'?'minor':'major');
+const AN_SEC={A:'Theme',C:'Refrain',B:'Bridge',R:'Reprise'};
+const AN_ROLE={lead:'Melody',harmony:'Harmony',bass:'Bass',rhythm:'Rhythm',pad:'Chords',stab:'Chords',block:'Chords',pulse:'Pulse',arp:'Arpeggios',alberti:'Arpeggios',oompah:'Oom-pah',drone:'Drone',counter:'Countermelody',dbl:'Doubles the tune',peal:'Peals'};
+const anTempoWord=b=>b<66?'Largo':b<76?'Adagio':b<92?'Andante':b<112?'Moderato':b<132?'Allegro':b<150?'Vivace':'Presto';
+const anClock=s=>{s=Math.max(0,Math.round(+s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
+/* one line of text a player wrote: no control characters; the lyrics keep their line breaks */
+const anLine=(t,max)=>typeof t==='string'?t.replace(/[\u0000-\u001f\u007f\u2028\u2029]/g,' ').replace(/\s+/g,' ').trim().slice(0,max):'';
+const anLyr=t=>typeof t==='string'?t.replace(/\r\n?/g,'\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g,'').replace(/\n{4,}/g,'\n\n\n').slice(0,AN_LY):'';
+
+/* a saved anthem's recipe, cleaned: null when it is not one. A version above this page's composer (a newer build's) is
+   kept as it is, to be played once the page is reloaded */
+function anClean(a){
+  if(!a||typeof a!=='object'||Array.isArray(a))return null;
+  const s=Math.floor(+a.s),k=Math.floor(+a.k),bpm=Math.round(+a.bpm),du=+a.du,v=Math.floor(+a.v);
+  if(!(s>0&&s<2147483648)||!(k>=0&&k<12)||!(bpm>=60&&bpm<=160)||!AN_DUR.includes(du)||!AN_STY.includes(a.st)||!AN_MOOD.includes(a.mo)||(a.sc!=='major'&&a.sc!=='minor'))return null;
+  if(!(v>=1&&v<=99))return null;
+  const ins=AN_INS.filter(i=>Array.isArray(a.ins)&&a.ins.includes(i));if(!ins.some(i=>!AN_PERC.includes(i)))return null;
+  return {nm:anLine(a.nm,AN_TL),s,v,st:a.st,mo:a.mo,k,sc:a.sc,bpm,du,ins};
+}
+const anMusic=a=>a?JSON.stringify([a.s,a.v,a.st,a.mo,a.k,a.sc,a.bpm,a.du,a.ins]):'';
+/* what in a recipe is the Chancery Club's: its style, instruments and length */
+function anClubBits(a){
+  if(!a)return [];const o=[];if(AN_STY_C.includes(a.st))o.push(AN_NM[a.st]);
+  for(const i of a.ins||[])if(AN_INS_C.includes(i))o.push(AN_NM[i]);if(AN_DUR_C.includes(a.du))o.push(a.du+' seconds');return o;
+}
+const anClub=()=>{try{return shopMember();}catch(e){return false;}};
+/* the Studio is open to a nation once the edict has been answered (any of its three answers: a veto is not one) */
+function anOpen(n){
+  if(!n||n.npc)return false;if(n.anthU)return true;
+  const A=Array.isArray(n.answered)?n.answered:[];return A.some(a=>a&&a.id===AN_ID&&a.o>=0&&a.o<=2);
+}
+/* the edict's answer whose style a new anthem starts in, or -1 */
+function anPickOf(n){
+  if(!n)return -1;if(n.anthP>=0&&n.anthP<=2)return n.anthP;
+  const A=Array.isArray(n.answered)?n.answered:[];for(let i=A.length-1;i>=0;i--){const a=A[i];if(a&&a.id===AN_ID&&a.o>=0&&a.o<=2)return a.o;}
+  return -1;
+}
+const anOf=n=>{const a=n&&n.anth;return a&&typeof a==='object'&&AN_STY.includes(a.st)?a:null;};
+const anDrafts=n=>Array.isArray(n&&n.anthD)?n.anthD:[];
+const anDraftCap=()=>anClub()?AN_DRAFTS[1]:AN_DRAFTS[0];
+
+NORM_HOOKS.push((n,d)=>{
+  delete n.anth;delete n.anthL;delete n.anthD;delete n.anthU;delete n.anthP;
+  const a=d&&d.anth;
+  if(a&&typeof a==='object'&&!Array.isArray(a)){const c=anClean(a);
+    if(c){c.at=Number.isFinite(+a.at)&&+a.at>0?+a.at:0;if(a.ly)c.ly=1;n.anth=c;}
+    else if(+a.v>AN_VER){try{const j=JSON.stringify(a);if(j.length<4000)n.anth=JSON.parse(j);}catch(e){}}}
+  const l=anLyr(d&&d.anthL);if(l.trim())n.anthL=l;
+  if(Array.isArray(d&&d.anthD)){const L=[];for(const x of d.anthD.slice(0,20)){if(L.length>=AN_DRAFTS[1])break;const c=anClean(x);if(!c)continue;const ly=anLyr(x.ly);if(ly.trim())c.ly=ly;c.t=Number.isFinite(+x.t)&&+x.t>0?+x.t:0;L.push(c);}if(L.length)n.anthD=L;}
+  if(Number.isFinite(+(d&&d.anthU))&&+d.anthU>0)n.anthU=+d.anthU;
+  if(d&&Number.isInteger(d.anthP)&&d.anthP>=0&&d.anthP<=2)n.anthP=d.anthP;
+});
+
+/* ── the composer: fetched once, when it is first needed ── */
+const AN_URL=/*ANTHEM_URL*/'';
+let AN_LD=null;
+function anLoad(){
+  if(window.EdictumAnthem)return Promise.resolve(window.EdictumAnthem);if(AN_LD)return AN_LD;
+  AN_LD=new Promise((ok,no)=>{
+    const s=document.createElement('script');s.src=AN_URL||'/src/anthem.js';s.async=true;
+    const t=setTimeout(()=>{s.onload=s.onerror=null;s.remove();no(new Error('slow'));},25000);
+    s.onload=()=>{clearTimeout(t);window.EdictumAnthem?ok(window.EdictumAnthem):no(new Error('missing'));};
+    s.onerror=()=>{clearTimeout(t);s.remove();no(new Error('failed'));};document.head.appendChild(s);
+  });
+  AN_LD.catch(()=>{AN_LD=null;});
+  return AN_LD;
+}
+const anE=()=>window.EdictumAnthem||null;
+/* arrangements composed, by recipe (a few: the Studio, the adopted anthem, a page or two) */
+const AN_AR=new Map();
+function anArr(c){
+  const E=anE();if(!E||!c||c.v>AN_VER)return null;const k=anMusic(c);let a=AN_AR.get(k);
+  if(!a){try{a=E.compose(c);}catch(e){console.warn('anthem',e);a=null;}if(!a)return null;AN_AR.set(k,a);if(AN_AR.size>10)AN_AR.delete(AN_AR.keys().next().value);}
+  return a;
+}
+
+/* ── the player: one anthem at a time, everywhere ──
+   A button [data-anp=id] plays and pauses the recipe its id names (anCfgOf); [data-anp-t=id] shows the time and
+   [data-anp-w=id] the progress (--anp, 0 to 1). The music stops when its player leaves the screen. */
+const ANP={ctx:null,id:'',busy:'',arr:null,sess:null,raf:0,paused:null,bar:-1,snd:''};
+function anCtx(){
+  try{
+    const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;
+    try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}
+    if(!ANP.ctx||ANP.ctx.state==='closed'){try{ANP.ctx=new A({latencyHint:'playback'});}catch(e){ANP.ctx=new A();}}
+    if(ANP.ctx.state!=='running')ANP.ctx.resume().catch(()=>{});return ANP.ctx;
+  }catch(e){return null;}
+}
+function anCfgOf(id){
+  const n=S.nation;
+  if(id==='st')return AN.on?AN.d:null;
+  if(id==='of')return anOf(n);
+  if(/^d\d$/.test(id))return anDrafts(n)[+id.slice(1)]||null;
+  const m=/^[ng]:([\w-]{1,128})$/.exec(id);if(m){const x=m[1]===myId()||m[1]==='me'?{n}:findNation(m[1]);return x&&x.n?anOf(x.n):null;}
+  return null;
+}
+function anVol(){const E=anE();if(E)try{E.volume(SND.v/100*.9);}catch(e){}}
+/* play id from a second (from; else where it was paused, else the start); pressed again while it plays, it pauses */
+function anPlay(id,from,again){
+  const c=anClean(anCfgOf(id));if(!c)return;
+  if(c.v>AN_VER){toast('This anthem was written by a newer composer than this page has: reload the page to hear it.');return;}
+  if(!again&&ANP.id===id&&(ANP.sess||ANP.busy===id)){anPause();return;}
+  const ctx=anCtx();if(!ctx){toast('This browser cannot play music.');return;}
+  const pos=from!=null?from:ANP.paused&&ANP.paused.id===id?ANP.paused.pos:0;
+  anHalt();ANP.id=id;ANP.busy=id;ANP.paused=null;anMark();
+  anLoad().then(()=>{
+    if(ANP.busy!==id)return;ANP.busy='';const a=anArr(c),E=anE();if(!a||!E){anStop();return;}
+    anVol();let s=null;
+    s=E.play(a,ctx,{from:pos>=a.sec-.4?0:pos,onEnd:()=>{if(ANP.sess===s){ANP.sess=null;ANP.id='';ANP.paused=null;ANP.bar=-1;anMark();}}});
+    ANP.arr=a;ANP.sess=s;ANP.bar=-1;ANP.snd='';anMark();anLoop();
+  },()=>{if(ANP.busy===id){ANP.busy='';ANP.id='';anMark();toast('The orchestra could not be fetched. Check your connection and press play again.');}});
+}
+/* stop the sound only (what is shown is put right by the caller) */
+function anHalt(){const E=anE();if(E)try{E.stop();}catch(e){}ANP.sess=null;ANP.busy='';cancelAnimationFrame(ANP.raf);ANP.raf=0;}
+function anPause(){
+  const s=ANP.sess,id=ANP.id;let pos=0;try{pos=s?s.pos():0;}catch(e){}
+  anHalt();ANP.id='';ANP.paused=id&&s?{id,pos}:null;anMark();
+}
+function anStop(){anHalt();ANP.id='';ANP.paused=null;ANP.bar=-1;anMark();}
+/* a click on the progress or the waveform: from that point */
+function anSeek(id,f){
+  const c=anClean(anCfgOf(id)),a=c&&anArr(c);if(!a)return;const pos=Math.max(0,Math.min(a.sec-.4,f*a.sec));
+  if(ANP.id===id&&ANP.sess){anPlay(id,pos,true);return;}
+  ANP.paused={id,pos};anMark();
+}
+/* every player on the screen as it is now */
+function anMark(){
+  for(const el of document.querySelectorAll('[data-anp]')){
+    const id=el.dataset.anp,on=ANP.id===id&&!!ANP.sess,ld=ANP.busy===id;
+    el.classList.toggle('on',on);el.classList.toggle('ld',ld);el.setAttribute('aria-pressed',on||ld?'true':'false');
+    const lb=el.dataset.anpL||'the anthem';el.setAttribute('aria-label',(on||ld?'Pause ':'Play ')+lb);el.title=on||ld?'Pause':'Play';
+  }
+  for(const el of document.querySelectorAll('[data-anp-t],[data-anp-w]')){
+    const id=el.dataset.anpT||el.dataset.anpW;if(ANP.id===id&&ANP.sess)continue;
+    const p=ANP.paused&&ANP.paused.id===id?ANP.paused.pos:0,c=anClean(anCfgOf(id)),a=c&&anArr(c),tot=a?a.sec:c?c.du:0;
+    if(el.dataset.anpT)el.textContent=anClock(p)+' / '+anClock(tot);else el.style.setProperty('--anp',tot?(p/tot).toFixed(4):'0');
+  }
+  if(AN.on){const b=document.getElementById('an-play');if(b)b.innerHTML=ANP.id==='st'&&(ANP.sess||ANP.busy)?AN_I.stop+'<span>Stop</span>':AN_I.play+'<span>Preview</span>';
+    if(!(ANP.id==='st'&&ANP.sess)){const p=ANP.paused&&ANP.paused.id==='st'?ANP.paused.pos:0;anSeqAt(p,true);}}
+}
+function anLoop(){
+  cancelAnimationFrame(ANP.raf);
+  const step=()=>{ANP.raf=0;if(!ANP.sess)return;
+    const id=ANP.id;if(!(id==='st'&&AN.on)&&!document.querySelector(`[data-anp="${id}"]`)){anStop();return;}
+    let pos=0;try{pos=ANP.sess.pos();}catch(e){}const a=ANP.arr;
+    for(const el of document.querySelectorAll(`[data-anp-t="${id}"]`))el.textContent=anClock(pos)+' / '+anClock(a.sec);
+    for(const el of document.querySelectorAll(`[data-anp-w="${id}"]`))el.style.setProperty('--anp',(pos/a.sec).toFixed(4));
+    if(id==='st'&&AN.on)anSeqAt(pos);
+    ANP.raf=requestAnimationFrame(step);};
+  ANP.raf=requestAnimationFrame(step);
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('[data-anp]');
+  if(b&&!b.disabled){e.preventDefault();e.stopPropagation();anPlay(b.dataset.anp);return;}
+  const w=e.target.closest&&e.target.closest('[data-anp-w]');
+  if(w&&w.dataset.anpSeek){const r=w.getBoundingClientRect();if(r.width>0){e.preventDefault();anSeek(w.dataset.anpW,Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)));}}
+},true);
+document.addEventListener('keydown',e=>{
+  const w=e.target&&e.target.dataset&&e.target.dataset.anpSeek&&e.target;if(!w||!/^(ArrowLeft|ArrowRight|Home)$/.test(e.key))return;
+  const id=w.dataset.anpW,c=anClean(anCfgOf(id)),a=c&&anArr(c);if(!a)return;e.preventDefault();
+  const cur=ANP.id===id&&ANP.sess?ANP.sess.pos():ANP.paused&&ANP.paused.id===id?ANP.paused.pos:0;
+  anSeek(id,e.key==='Home'?0:Math.max(0,Math.min(1,(cur+(e.key==='ArrowLeft'?-5:5))/a.sec)));
+});
+/* leaving the page or hiding it for long stops nothing by itself; leaving the screen a player is on does (anLoop) */
+window.addEventListener('pagehide',()=>{try{anStop();}catch(e){}});
+
+/* ── pictures ── */
+const AN_I={
+  play:'<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z" fill="currentColor"/></svg>',
+  pause:'<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" fill="currentColor"/></svg>',
+  stop:'<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="1" fill="currentColor"/></svg>',
+  dice:'<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="2.5"/><circle cx="5.5" cy="5.5" r=".9" fill="currentColor"/><circle cx="10.5" cy="10.5" r=".9" fill="currentColor"/><circle cx="8" cy="8" r=".9" fill="currentColor"/></svg>',
+  all:'<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M2 4h3l6 8h3M2 12h3l6-8h3"/><path d="M12.5 2.5 14 4l-1.5 1.5M12.5 10.5 14 12l-1.5 1.5"/></svg>',
+  reset:'<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7"/><path d="M3 2.5v3h3"/></svg>',
+  more:'<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="3.5" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="12.5" cy="8" r="1.4" fill="currentColor"/></svg>',
+  note:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><ellipse cx="6.5" cy="18" rx="2.6" ry="2" fill="currentColor"/><ellipse cx="17.5" cy="16" rx="2.6" ry="2" fill="currentColor"/><path d="M9 9l11-2"/></svg>'
+};
+/* each instrument's picture, line drawn in the page's ink */
+const AN_IC={
+  brass:'<path d="M2 10.5h9l3-2.5h1.5l5.5-4v16l-5.5-4H14l-3-2.5H2z"/><path d="M5 10.5V8M7.5 10.5V8M10 10.5V8"/>',
+  strings:'<path d="M10 21c-3 0-4.5-1.8-4.5-4 0-1.6 1.5-2.4 1.5-3.6S5.5 11.6 5.5 10c0-2.2 1.5-4 4.5-4s4.5 1.8 4.5 4c0 1.6-1.5 2.4-1.5 3.6s1.5 2 1.5 3.6c0 2.2-1.5 3.8-4.5 3.8z"/><path d="M10 6V2M8.5 15.5h3"/><path d="M16 3l5 18"/>',
+  drums:'<ellipse cx="12" cy="10" rx="8" ry="3"/><path d="M4 10v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/><path d="M6 3l4.5 5M18 3l-4.5 5M8 13v4M12 13.5v4.5M16 13v4"/>',
+  piano:'<rect x="2.5" y="6" width="19" height="12" rx="1.5"/><path d="M7.5 6v12M12 6v12M16.5 6v12"/><path d="M6 6v6.5M9 6v6.5M14.5 6v6.5M18 6v6.5" stroke-width="2.6"/>',
+  organ:'<path d="M3 20h18M5 20V11l1-2 1 2v9M10 20V6l1-2 1 2v14M15 20V8l1-2 1 2v12M19.5 20v-7"/>',
+  flute:'<path d="M2.5 17.5 20 6.5l1.5 2.2L4 19.7z"/><circle cx="9" cy="14" r=".9" fill="currentColor"/><circle cx="12" cy="12" r=".9" fill="currentColor"/><circle cx="15" cy="10.1" r=".9" fill="currentColor"/>',
+  harp:'<path d="M6 21V3c6 .5 10.5 5 12.5 12L21 21z"/><path d="M9 6v15M12 8v13M15 11v10"/>',
+  choir:'<circle cx="7" cy="8.5" r="2.4"/><circle cx="17" cy="8.5" r="2.4"/><circle cx="12" cy="6.5" r="2.6"/><path d="M2.5 20c0-3.5 2-6 4.5-6M21.5 20c0-3.5-2-6-4.5-6M7 20c0-4 2.2-7.5 5-7.5s5 3.5 5 7.5"/>',
+  timpani:'<path d="M3 10h18c0 5.5-4 9-9 9s-9-3.5-9-9z"/><ellipse cx="12" cy="10" rx="9" ry="1.6"/><path d="M7 21l1.5-2.5M17 21l-1.5-2.5M16 2.5l-3 6"/><circle cx="16.4" cy="2.4" r="1.2" fill="currentColor"/>',
+  horns:'<circle cx="10" cy="12.5" r="6.5"/><circle cx="10" cy="12.5" r="3"/><path d="M16 9.5l3.5-3.5L22 8.5 18.5 12"/>',
+  bells:'<path d="M12 3c-3.8 0-6 3-6 7v4.5L4 17.5h16l-2-3V10c0-4-2.2-7-6-7z"/><path d="M10 19.5a2 2 0 0 0 4 0M12 1.5V3"/>',
+  glock:'<path d="M4 5v13M8 6v11M12 7v9M16 8v7M20 9v5" stroke-width="2.4"/><path d="M14 21l6-5"/><circle cx="20.5" cy="15.5" r="1.3" fill="currentColor"/>'
+};
+const anIco=(i,cls)=>`<svg class="${cls||'an-ic'}" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${AN_IC[i]||''}</svg>`;
+/* the waveform: how loud the anthem is through its length, from its notes (the engine's energy); two layers, the
+   second clipped to the part already heard */
+function anWave(a,id,n0){
+  const n=n0||72;let v=null;try{v=a?anE().energy(a,n):null;}catch(e){v=null;}if(!v)return '';
+  const bars=[...v].map((x,i)=>{const h=Math.max(1.2,x*20);return `<rect x="${(i+.18).toFixed(2)}" y="${((22-h)/2).toFixed(2)}" width=".64" height="${h.toFixed(2)}" rx=".3"/>`;}).join('');
+  const svg=c=>`<svg class="${c}" viewBox="0 0 ${n} 22" preserveAspectRatio="none" aria-hidden="true">${bars}</svg>`;
+  return `<div class="an-wave" data-anp-w="${id}" data-anp-seek="1" style="--anp:0" role="slider" tabindex="0" aria-label="Position in the anthem" aria-valuemin="0" aria-valuemax="${Math.round(a.sec)}">${svg('an-w0')}${svg('an-w1')}</div>`;
+}
+
+/* ── the Studio: one screen over the page ── */
+const AN={on:false,d:null,src:'',slot:-1,hist:[],fut:[],opener:null,menu:false,ask:'',err:'',ld:false};
+const AN_BW=56;
+const anRand=()=>1+Math.floor(Math.random()*2147483646);
+/* a title in the nation's own words */
+function anTitleIdea(n,seed){
+  const N=String(n&&n.name||'the Nation'),C=String(n&&n.capital||N),D=String(n&&n.demonym||N);
+  const T=[`Glory of ${N}`,`Hymn of ${N}`,`${N}, Arise`,`Ode to ${N}`,`The ${D} Hymn`,`Song of ${C}`,`Land of ${N}`,`For ${N}, Forever`,`Hail, ${N}`,`The Banner of ${N}`,`${N} Eternal`,`Our ${N}`];
+  return anLine(T[(seed>>>0)%T.length],AN_TL);
+}
+/* a first anthem: the nation's character in its style and atmosphere */
+function anFresh(n){
+  const s=anRand(),P=AN_PICK[anPickOf(n)];
+  /* the style the edict's answer chose; before it (or for a nation whose answer is lost), the government's */
+  if(P)return {nm:anTitleIdea(n,s),s,v:AN_VER,st:P.st,mo:P.mo,k:2,sc:'major',bpm:AN_BPM[P.st],du:30,ins:P.ins.slice(),ly:''};
+  const p=(()=>{try{return pol(n)||{};}catch(e){return {};}})();
+  const st=p.monarchy?'royal':p.stateReligion?'classical':(n&&n.s&&n.s.mil>60)?'march':'orchestral';
+  return {nm:anTitleIdea(n,s),s,v:AN_VER,st,mo:st==='march'?'patriotic':'triumphant',k:2,sc:'major',bpm:AN_BPM[st],du:30,ins:['brass','strings','drums','piano'],ly:''};
+}
+const anWork=d=>{const c=anClean(d);if(!c)return null;const ly=anLyr(d.ly);if(ly.trim())c.ly=ly;else c.ly='';return c;};
+const anSig=d=>{const c=anWork(d);return c?JSON.stringify(c):'';};
+function anFrom(n,slot){
+  if(slot>=0){const x=anDrafts(n)[slot];if(x)return Object.assign({ly:''},clone(x));}
+  const a=anOf(n),c=a&&anClean(a);if(c){c.ly=n.anthL||'';return c;}
+  return anFresh(n);
+}
+function anDirty(){return !!(AN.d&&anSig(AN.d)!==AN.src);}
+const AN_SDR=()=>{const n=S.nation;return n?JSON.stringify([anMusic(anOf(n)),anDrafts(n).map(anMusic)]):'';};
+function anDevice(){const s=sdrLoad('anthem'),n=S.nation;if(!s||!n)return null;if(s.b!==AN_SDR()||!s.d||typeof s.d!=='object'||!anWork(s.d.d)){sdrDrop('anthem');return null;}return s;}
+function anKeep(){try{if(!AN.on||!S.nation)return;if(anDirty())sdrKeep('anthem',{d:AN.d,slot:AN.slot,src:AN.src},AN_SDR());else sdrDrop('anthem');}catch(e){}}
+sdrWaiting=(f=>function(k){if(k==='anthem'){try{return !!anDevice();}catch(e){return false;}}return f.apply(this,arguments);})(sdrWaiting);
+
+function anStOpen(slot){
+  const n=S.nation;if(!n||OBS)return;
+  if(!anOpen(n)){anLockedSay(n);return;}
+  const dev=slot==null?anDevice():null;
+  if(dev){AN.d=dev.d.d;AN.slot=Number.isInteger(dev.d.slot)?dev.d.slot:-1;AN.src=typeof dev.d.src==='string'?dev.d.src:'';}
+  else{AN.slot=Number.isInteger(slot)&&slot>=0&&slot<anDrafts(n).length?slot:-1;AN.d=anFrom(n,AN.slot);AN.src=anSig(AN.d);}
+  Object.assign(AN,{on:true,hist:[],fut:[],opener:document.activeElement,menu:false,ask:'',err:''});
+  let el=document.getElementById('an-st');
+  if(!el){el=document.createElement('div');el.id='an-st';el.className='cst anst';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Anthem Studio');document.body.appendChild(el);}
+  el.hidden=false;document.documentElement.classList.add('cst-on');anPaint();
+  if(dev)toast('Your unsaved anthem is back where you left it.');
+  if(!anE()){AN.ld=true;anLoad().then(()=>{AN.ld=false;AN.err='';if(AN.on)anPaint();},()=>{AN.ld=false;AN.err='load';if(AN.on)anPaint();});}
+  requestAnimationFrame(()=>{const b=document.getElementById('an-close');if(b)b.focus({preventScroll:true});});
+}
+function anStClose(){
+  const lost=anDirty();anKeep();if(ANP.id==='st'||ANP.id==='of'||/^d\d$/.test(ANP.id))anStop();
+  AN.on=false;const el=document.getElementById('an-st');if(el){el.hidden=true;el.innerHTML='';}
+  document.documentElement.classList.remove('cst-on');czVer++;render();
+  if(lost)toast('Closed. Your unsaved anthem is kept on this device: open the Anthem Studio to go on.');
+  const o=AN.opener;if(o&&o.isConnected)o.focus({preventScroll:true});
+}
+function anLockedSay(n){
+  let on=false;try{on=(syncInbox(n,Date.now()).inbox||[]).some(e=>e&&e.id===AN_ID);}catch(e){}
+  const left=Math.max(0,AN_MIN-decisions(n));
+  if(on){try{const x=(syncInbox(S.nation,Date.now()).inbox||[]).find(v=>v&&v.id===AN_ID);if(x){edictOpen(x.id,x.at);return;}}catch(e){}}
+  toast(left?`The Anthem Studio opens with an edict from your Minister of Culture, after ${left} more decision${left===1?'':'s'}.`:'The Anthem Studio opens with an edict from your Minister of Culture: it arrives when there is room on your desk.');
+}
+/* every change is one step of Undo; a slider's or a box's run of changes is one step */
+function anDo(label,f,join){
+  const h=AN.hist[AN.hist.length-1];
+  if(!(join&&h&&h.l===label)){AN.hist.push({l:label,d:JSON.stringify(AN.d)});if(AN.hist.length>40)AN.hist.shift();}
+  AN.fut=[];f(AN.d);
+}
+function anUndo(){const h=AN.hist.pop();if(!h)return;AN.fut.push({l:h.l,d:JSON.stringify(AN.d)});AN.d=JSON.parse(h.d);anChanged();}
+function anRedo(){const h=AN.fut.pop();if(!h)return;AN.hist.push({l:h.l,d:JSON.stringify(AN.d)});AN.d=JSON.parse(h.d);anChanged();}
+/* after a change to the music: drawn again, and a preview playing goes on with the new notes from where it was */
+function anChanged(only){
+  const was=ANP.id==='st'&&ANP.sess?ANP.sess.pos():null;
+  if(only==='live')anPaintLive();else anPaint();
+  if(was!=null){clearTimeout(AN.rt);AN.rt=setTimeout(()=>{if(AN.on&&ANP.id==='st'&&ANP.sess)anPlay('st',was,true);},180);}
+  else if(ANP.paused&&ANP.paused.id==='st')ANP.paused=null;
+  anKeep();
+}
+
+/* ── the Studio's parts ── */
+function anBarH(){
+  const b=(k,l,t,dis,id)=>`<button type="button" class="cst-b"${id?` id="${id}"`:''} data-an="${k}"${t?` title="${esc(t)}"`:''}${dis?' disabled':''}>${l}</button>`;
+  return `<div class="cst-bar"><h2 class="cst-h">Anthem Studio</h2>${stuSwitch('anthem')}
+  <div class="cst-g">${b('undo','↶ Undo','Undo (Ctrl+Z)',!AN.hist.length)}${b('redo','↷ Redo','Redo (Ctrl+Y)',!AN.fut.length)}</div><span class="cst-sp"></span>
+  <div class="cst-g">${b('discard','Discard','Back to where this composition started',!anDirty())}<button type="button" class="cst-b" id="an-close" data-an="close" aria-label="Close the Anthem Studio">✕</button></div></div>`;
+}
+/* what the Academy started with, as the edict's answer asked, while the nation has no anthem and no draft */
+function anPickSay(n){
+  const P=AN_PICK[anPickOf(n)];if(!P||anDrafts(n).length)return '';
+  return `The Academy has started on a ${esc(AN_NM[P.st].toLowerCase())} anthem, as ${esc(fill(P.by,n))} asked. Change the style or anything else as you like. `;
+}
+/* the official anthem: the flag, its title, the stamp, and a player */
+function anOffH(n){
+  const a=anOf(n),c=a&&anClean(a),fl=`<span class="an-of-f">${flagSVG(n.flag,'')}</span>`;
+  if(!c)return `<section class="an-of an-of-none" aria-label="Official anthem">${fl}<div class="an-of-t"><p class="an-ey">Official anthem</p><h3 class="an-of-h">${esc(n.name)} has no anthem yet</h3>
+    <p class="hint">${anPickSay(n)}Compose one below: choose a style, an atmosphere and the instruments, listen as often as you like, and adopt it when it sounds like ${esc(n.name)}. Nothing is saved until you press Save draft or Adopt anthem.</p></div></section>`;
+  const ar=anArr(c),tot=ar?ar.sec:c.du,p=ANP.paused&&ANP.paused.id==='of'?ANP.paused.pos:0,old=c.v>AN_VER;
+  return `<section class="an-of" aria-label="Official anthem">${fl}<div class="an-of-t"><p class="an-ey">Official anthem${a.at?` · <span class="an-mono">adopted ${esc(fmtDate(a.at))}</span>`:''}</p>
+    <h3 class="an-of-h">${esc(c.nm||'Untitled anthem')}</h3><p class="an-meta">${esc([AN_NM[c.st],AN_NM[c.mo],anKeyName(c.k,c.sc),c.bpm+' BPM'].join(' · '))}</p></div>
+    <span class="an-stamp" aria-label="Adopted">Adopted</span>
+    <div class="an-of-p"><button type="button" class="an-pb" data-anp="of" data-anp-l="${esc(c.nm||'the anthem')}" aria-pressed="false"${old?' disabled':''}>${AN_I.play}${AN_I.pause}</button>
+      ${ar?anWave(ar,'of',64):`<div class="an-prog" data-anp-w="of" style="--anp:0"><i></i></div>`}<span class="an-time an-mono" data-anp-t="of">${anClock(p)} / ${anClock(tot)}</span>
+      <div class="an-menu-w"><button type="button" class="cst-b an-more" data-an="menu" aria-haspopup="true" aria-expanded="${AN.menu}" aria-label="More for the official anthem">${AN_I.more}</button>
+      ${AN.menu?`<div class="an-menu" role="menu"><button type="button" role="menuitem" data-an="edit-of">Open it here to change it</button><button type="button" role="menuitem" data-an="page">See it on the nation page</button><button type="button" role="menuitem" class="an-warn" data-an="retire">Retire the anthem…</button></div>`:''}</div></div>
+    ${AN.ask==='retire'?`<div class="an-ask" role="alert"><p>Retire “${esc(c.nm||'the anthem')}”? ${esc(n.name)} will have no official anthem until you adopt another. Its recipe is not kept unless it is also a draft.</p><div class="row"><button type="button" class="btn small" data-an="retire-yes">Retire it</button><button type="button" class="btn ghost small" data-an="ask-no">Keep it</button></div></div>`:''}</section>`;
+}
+function anSeg(f,opts,cur,club,label){
+  const mem=anClub();
+  return `<div class="cst-row an-f"><span class="cst-lab">${label}</span><div class="an-seg" role="radiogroup" aria-label="${esc(label)}">${opts.map(v=>{const c=club&&club.includes(v),on=cur===v;
+    return `<button type="button" class="an-opt${on?' on':''}${c&&!mem?' lk':''}" role="radio" aria-checked="${on}" data-an="set" data-f="${f}" data-v="${v}"${f==='st'?` title="${esc(AN_STY_SUB[v])}"`:''}>${esc(f==='du'?v+' s':AN_NM[v])}${c?`<span class="an-cl" title="Chancery Club">${mem?'Club':CZ_LOCK}</span>`:''}</button>`;}).join('')}</div></div>`;
+}
+function anSetH(d){
+  const keys=AN_KEYN.map((k,i)=>`<option value="${i}"${d.k===i?' selected':''}>${esc((d.sc==='minor'?AN_KEYM:AN_KEYN)[i])}</option>`).join('');
+  return `<section class="an-card an-set" aria-labelledby="an-set-h"><h3 class="an-h" id="an-set-h">Composition settings</h3>
+    <label class="cst-row an-f"><span class="cst-lab">Anthem title<span class="an-mono" id="an-nm-c">${(d.nm||'').length}/${AN_TL}</span></span><input type="text" class="an-in" data-an-in="nm" maxlength="${AN_TL}" value="${esc(d.nm||'')}" placeholder="${esc(anTitleIdea(S.nation,d.s))}" autocomplete="off"></label>
+    ${anSeg('st',AN_STY,d.st,AN_STY_C,'Musical style')}<p class="hint an-sub" id="an-st-sub">${esc(AN_STY_SUB[d.st])}</p>
+    ${anSeg('mo',AN_MOOD,d.mo,null,'Atmosphere')}
+    <div class="an-two"><label class="cst-row an-f"><span class="cst-lab">Key</span><select class="an-in" data-an-in="k" aria-label="Key">${keys}</select></label>
+      <div class="cst-row an-f"><span class="cst-lab">Scale</span><div class="an-seg" role="radiogroup" aria-label="Scale">${['major','minor'].map(v=>`<button type="button" class="an-opt${d.sc===v?' on':''}" role="radio" aria-checked="${d.sc===v}" data-an="set" data-f="sc" data-v="${v}">${v==='major'?'Major':'Minor'}</button>`).join('')}</div></div></div>
+    <label class="cst-row an-f"><span class="cst-lab">Tempo<b id="an-bpm-o" class="an-mono">${d.bpm} BPM · ${anTempoWord(d.bpm)}</b></span><input type="range" class="an-rng" data-an-in="bpm" min="60" max="160" step="1" value="${d.bpm}" aria-valuetext="${d.bpm} beats a minute"></label>
+    ${anSeg('du',AN_DUR,d.du,AN_DUR_C,'Duration')}
+  </section>`;
+}
+function anInsH(d){
+  const mem=anClub(),mel=d.ins.filter(i=>!AN_PERC.includes(i));
+  return `<section class="an-card an-ins" aria-labelledby="an-ins-h"><h3 class="an-h" id="an-ins-h">Instruments <span class="an-mono an-cnt">${d.ins.length} of ${AN_INS.length}</span></h3>
+    <div class="an-ig">${AN_INS.map(i=>{const on=d.ins.includes(i),c=AN_INS_C.includes(i),last=on&&!AN_PERC.includes(i)&&mel.length===1;
+      return `<label class="an-it${on?' on':''}${c&&!mem?' lk':''}"><input type="checkbox" data-an-ins="${i}"${on?' checked':''}${last?' aria-describedby="an-ins-one"':''}>${anIco(i)}<span class="an-it-t"><b>${esc(AN_NM[i])}</b><span>${esc(AN_INS_SUB[i])}</span></span>${c?`<span class="an-cl" title="Chancery Club">${mem?'Club':CZ_LOCK}</span>`:''}</label>`;}).join('')}</div>
+    <p class="hint" id="an-ins-one">At least one instrument that plays a tune stays on: drums and timpani alone cannot carry an anthem.</p></section>`;
+}
+/* the sequencer: a lane for each instrument, every note where it falls */
+function anLane(a,i){
+  const tr=a.tracks[i]||[],W=Math.max(a.bars,Math.ceil(a.endT/a.barT))*AN_BW,H=30,px=a.barT/AN_BW,dr=i==='drums';
+  let lo=127,hi=0;if(!dr)for(const x of tr){if(x[2]<lo)lo=x[2];if(x[2]>hi)hi=x[2];}const span=Math.max(6,hi-lo);
+  const DY={49:4,45:9,41:12,38:16,37:19,35:24};
+  const r=tr.map(x=>{const xx=x[0]/px,w=Math.max(dr?2:2.2,x[1]/px-1.2),y=dr?(DY[x[2]]||14):(H-5)-(x[2]-lo)/span*(H-10)-1.5,o=(.42+.58*Math.max(0,Math.min(1,x[3]))).toFixed(2);
+    return `<rect x="${xx.toFixed(1)}" y="${y.toFixed(1)}" width="${(dr?Math.min(w,3):w).toFixed(1)}" height="${dr?3:3.2}" rx="1" opacity="${o}"/>`;}).join('');
+  return `<svg class="an-lane" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${r}</svg>`;
+}
+function anSeqH(d){
+  const E=anE(),c=anClean(d),a=c&&anArr(c);
+  const tools=`<div class="an-tools"><button type="button" class="btn an-play" id="an-play" data-an="play"${a?'':' disabled'}>${ANP.id==='st'&&(ANP.sess||ANP.busy)?AN_I.stop+'<span>Stop</span>':AN_I.play+'<span>Preview</span>'}</button>
+    <span class="an-time an-mono" data-anp-t="st">${anClock(ANP.paused&&ANP.paused.id==='st'?ANP.paused.pos:0)} / ${anClock(a?a.sec:d.du)}</span><span class="cst-sp"></span>
+    <button type="button" class="btn ghost small" data-an="seed" title="A new tune with the same settings">${AN_I.dice}<span>Randomise</span></button>
+    <button type="button" class="btn ghost small" data-an="rall" title="New settings and a new tune">${AN_I.all}<span>Randomise all</span></button>
+    <button type="button" class="btn ghost small" data-an="reset" title="The settings back to where a new anthem starts">${AN_I.reset}<span>Reset settings</span></button></div>`;
+  if(!E||!a)return `<section class="an-card an-seq" aria-labelledby="an-seq-h"><h3 class="an-h" id="an-seq-h">Composition and arrangement</h3>${tools}
+    <div class="an-wait">${AN.err==='load'?`<p>The orchestra could not be fetched. <button type="button" class="btn small" data-an="reload">Try again</button></p>`:`<p>${AN.ld||!E?'Tuning the orchestra…':'This composition cannot be played.'}</p>`}</div></section>`;
+  const B=Math.max(a.bars,Math.ceil(a.endT/a.barT)),first=a.secs.length?a.secs[0].b0:0,lastE=a.secs.length?a.secs[a.secs.length-1].b1:a.bars;
+  const parts=[];if(first>0)parts.push(['Intro',0,first]);for(const s of a.secs)parts.push([AN_SEC[s.k]||s.k,s.b0,s.b1]);if(B>lastE)parts.push(['Coda',lastE,B]);
+  const rul=`<div class="an-ruler"><div class="an-parts">${parts.map(([l,b0,b1])=>`<span style="left:${b0*AN_BW}px;width:${(b1-b0)*AN_BW-2}px">${esc(l)}</span>`).join('')}</div><div class="an-nums">${Array.from({length:B},(_,i)=>`<span style="left:${i*AN_BW}px">${i+1}</span>`).join('')}</div></div>`;
+  const rows=AN_INS.filter(i=>a.tracks[i]).map(i=>`<div class="an-tr" data-i="${i}"><span class="an-lab">${anIco(i,'an-ic an-ic-s')}<span><b>${esc(AN_NM[i])}</b><small>${esc(AN_ROLE[a.roles[i]]||'')}</small></span></span><div class="an-ln">${anLane(a,i)}</div></div>`).join('');
+  return `<section class="an-card an-seq" aria-labelledby="an-seq-h"><h3 class="an-h" id="an-seq-h">Composition and arrangement <span class="an-mono an-cnt" id="an-meas">${B} measures · ${a.bpb===3?'3/4':a.sub===3?'12/8':'4/4'}</span></h3>${tools}
+    ${anWave(a,'st',96)}
+    <div class="an-sc" id="an-sc" tabindex="0" aria-label="The arrangement, measure by measure: click a measure to play from there"><div class="an-grid" style="--bars:${B};--bw:${AN_BW}px">
+      <div class="an-hd"><span class="an-lab an-lab-h">Measure</span>${rul}</div>${rows}
+      <div class="an-ov" aria-hidden="true"><div class="an-bh" id="an-bh" hidden></div><div class="an-ph" id="an-ph"></div></div></div></div>
+    <p class="hint an-legend">Each lane is one instrument; each mark is a note it plays, higher marks higher notes. While it plays, the lit names are the instruments sounding.</p></section>`;
+}
+/* the playhead, the measure and the instruments sounding at a second */
+function anSeqAt(pos,still){
+  const E=anE(),c=AN.d&&anClean(AN.d),a=c&&anArr(c);if(!E||!a)return;
+  const t=E.tickAt(a,pos),x=t/a.barT*AN_BW,bar=Math.floor(t/a.barT);
+  const ph=document.getElementById('an-ph');if(ph)ph.style.transform=`translateX(${x.toFixed(1)}px)`;
+  const bh=document.getElementById('an-bh');
+  if(bh){const show=!still||pos>0;if(bar!==ANP.bar||bh.hidden===show){ANP.bar=bar;bh.hidden=!show;bh.style.transform=`translateX(${bar*AN_BW}px)`;}}
+  const snd=still?'':E.soundingAt(a,t).join(',');
+  if(snd!==ANP.snd){ANP.snd=snd;const on=new Set(snd.split(','));for(const r of document.querySelectorAll('#an-sc .an-tr'))r.classList.toggle('snd',on.has(r.dataset.i));}
+  if(!still){const sc=document.getElementById('an-sc'),lw=sc&&sc.querySelector('.an-lab')?sc.querySelector('.an-lab').offsetWidth:110;
+    if(sc){const w=sc.clientWidth-lw;if(x<sc.scrollLeft||x>sc.scrollLeft+w-30)sc.scrollLeft=Math.max(0,x-w*.2);}}
+}
+function anLyH(d){
+  const l=d.ly||'';
+  return `<section class="an-card an-ly" aria-labelledby="an-ly-h"><h3 class="an-h" id="an-ly-h">Lyrics <span class="hint">optional</span></h3>
+    <textarea class="an-in an-lyt" data-an-in="ly" rows="7" maxlength="${AN_LY}" placeholder="Words for your anthem, verse by verse. Visitors read them on your nation page." aria-describedby="an-ly-c">${esc(l)}</textarea>
+    <p class="an-ly-f"><span class="hint">The choir sings without words; the lyrics are shown beside the music.</span><span class="an-mono" id="an-ly-c">${l.length.toLocaleString('en-GB')} / ${AN_LY.toLocaleString('en-GB')}</span></p></section>`;
+}
+function anDraftsH(n){
+  const L=anDrafts(n),cap=anDraftCap();
+  const li=L.map((x,i)=>`<li class="an-dr${AN.slot===i?' on':''}"><button type="button" class="an-pb an-pb-s" data-anp="d${i}" data-anp-l="${esc(x.nm||'draft '+(i+1))}" aria-pressed="false">${AN_I.play}${AN_I.pause}</button>
+    <span class="an-dr-t"><b>${esc(x.nm||'Untitled draft')}</b><span class="hint">${esc([AN_NM[x.st],AN_NM[x.mo],anKeyName(x.k,x.sc),x.du+' s'].join(' · '))}${x.t?' · saved '+esc(fmtDate(x.t)):''}</span></span>
+    <span class="an-dr-a">${AN.slot===i?'<span class="pill">Open here</span>':`<button type="button" class="btn ghost small" data-an="load" data-i="${i}">Open</button>`}
+    ${AN.ask==='over'&&AN.slot!==i?`<button type="button" class="btn small" data-an="over" data-i="${i}">Save over this one</button>`:''}
+    ${AN.ask==='del'+i?`<button type="button" class="btn small an-warn" data-an="del-yes" data-i="${i}">Delete it</button><button type="button" class="btn ghost small" data-an="ask-no">Keep</button>`:`<button type="button" class="cst-b" data-an="del" data-i="${i}" aria-label="Delete the draft ${esc(x.nm||String(i+1))}">✕</button>`}</span></li>`).join('');
+  return `<section class="an-card an-drs" aria-labelledby="an-dr-h"><h3 class="an-h" id="an-dr-h">Saved drafts <span class="an-mono an-cnt">${L.length} / ${cap}</span></h3>
+    ${L.length?`<ul class="an-drl">${li}</ul>`:`<p class="hint">None yet. Save draft keeps the composition on this screen in your nation’s record, to come back to on any device.</p>`}
+    ${AN.ask==='over'?`<p class="hint an-ask-l" role="alert">Your ${cap===1?'draft':cap+' drafts'} ${cap===1?'is':'are'} all in use: save over one, or delete one first.${anClub()?'':' Members of the Chancery Club keep five.'}</p>`:''}
+    ${L.length>cap?`<p class="hint">${L.length-cap} of these ${L.length-cap===1?'was':'were'} saved in the Chancery Club: kept and playable, but no new draft until fewer than ${cap} remain.</p>`:''}</section>`;
+}
+function anClubH(){
+  const mem=anClub();
+  return `<aside class="an-club${mem?' mem':''}" aria-label="Chancery Club"><p class="an-club-h">${mem?'Chancery Club: all of it is yours':'Chancery Club'}</p>
+    <p>${mem?'The cathedral chorale, the grand fanfare and the court waltz; timpani, French horns, carillon bells and a glockenspiel; anthems of 45 and 60 seconds; and five drafts.':'Members also compose in three more styles (cathedral chorale, grand fanfare, court waltz), with four more instruments (timpani, French horns, carillon bells, glockenspiel), at 45 and 60 seconds, and keep five drafts. You can listen to all of it here first.'}</p>
+    <p class="hint">An anthem adopted in the Club stays yours, and keeps playing to everyone, whether or not you stay a member.</p>
+    ${mem?'':'<button type="button" class="btn ghost small an-club-b" data-an="club">See the Chancery Club</button>'}</aside>`;
+}
+function anFootH(n,d){
+  const c=anWork(d),a=anOf(n),same=!!(c&&a&&anMusic(c)===anMusic(anClean(a))&&c.nm===(a.nm||'')&&(c.ly||'')===(n.anthL||'')),bits=anClubBits(c),blk=bits.length&&!anClub();
+  const keepOld=blk&&a&&anMusic(c)===anMusic(anClean(a));
+  const say=!c?'This composition cannot be saved.':same?'This is your adopted anthem, exactly as it is saved.':blk&&!keepOld?`Uses the Chancery Club’s ${list(bits)}: listen as often as you like; to keep it, join the Club or change ${bits.length===1?'it':'them'}.`
+    :anDirty()?'Not saved: listening and changing settings save nothing.':AN.slot>=0?'Saved as a draft.':'Nothing here is saved until you press a button.';
+  return `<div class="an-foot"><button type="button" class="an-pb an-pb-s an-foot-pb" data-anp="st" data-anp-l="the composition"${c?'':' disabled'}>${AN_I.play}${AN_I.pause}</button><p class="an-say${blk&&!keepOld?' an-say-c':''}" role="status">${esc(say)}</p>
+    <button type="button" class="btn ghost" data-an="draft"${!c||blk&&!keepOld?' disabled':''}>${AN.slot>=0?'Save draft':'Save as draft'}</button>
+    <button type="button" class="btn an-adopt" data-an="adopt"${!c||same||blk&&!keepOld?' disabled':''}>Adopt anthem</button></div>`;
+}
+/* what a control is, to give the focus back to it once the Studio is drawn again */
+const anFk=y=>y.id?'#'+y.id:y.dataset.an?'a:'+y.dataset.an+':'+(y.dataset.f||'')+':'+(y.dataset.v||y.dataset.i||''):y.dataset.anIn?'i:'+y.dataset.anIn:y.dataset.anIns?'c:'+y.dataset.anIns:y.dataset.anp?'p:'+y.dataset.anp:y.dataset.anpW?'w:'+y.dataset.anpW:'';
+function anPaint(){
+  const el=document.getElementById('an-st');if(!el||!AN.on)return;const n=S.nation;if(!n){anStClose();return;}const d=AN.d;
+  const sc=document.getElementById('an-sc'),left=sc?sc.scrollLeft:0,main=el.querySelector('.an-main'),top=main?main.scrollTop:0;
+  const foc=document.activeElement&&el.contains(document.activeElement)?document.activeElement:null,fk=foc?anFk(foc):'';
+  el.innerHTML=`<div id="an-bar">${anBarH()}</div><div class="an-main">${anOffH(n)}<div class="an-cols"><div class="an-col">${anSetH(d)}${anInsH(d)}${anClubH()}</div><div class="an-col">${anSeqH(d)}${anLyH(d)}${anDraftsH(n)}</div></div></div>${anFootH(n,d)}`;
+  const sc2=document.getElementById('an-sc');if(sc2)sc2.scrollLeft=left;const m2=el.querySelector('.an-main');if(m2)m2.scrollTop=top;
+  if(fk){const x=[...el.querySelectorAll('[id],[data-an],[data-an-in],[data-an-ins],[data-anp],[data-anp-seek]')].find(y=>anFk(y)===fk);if(x)x.focus({preventScroll:true});}
+  ANP.snd='-';anMark();
+}
+/* a change made while typing or sliding: the parts that follow it, never the box being typed in */
+function anPaintLive(){
+  const el=document.getElementById('an-st');if(!el||!AN.on)return;const n=S.nation,d=AN.d;
+  const seq=el.querySelector('.an-seq'),sc=document.getElementById('an-sc'),left=sc?sc.scrollLeft:0;
+  if(seq){const t=document.createElement('div');t.innerHTML=anSeqH(d);seq.replaceWith(t.firstElementChild);const s2=document.getElementById('an-sc');if(s2)s2.scrollLeft=left;}
+  const f=el.querySelector('.an-foot');if(f){const t=document.createElement('div');t.innerHTML=anFootH(n,d);f.replaceWith(t.firstElementChild);}
+  const bar=document.getElementById('an-bar');if(bar)bar.innerHTML=anBarH();
+  ANP.snd='-';anMark();
+}
+
+/* ── what the buttons do ── */
+function anRandAll(d,n){
+  const mem=anClub(),R=Math.random,pick=a=>a[Math.floor(R()*a.length)];
+  const sts=AN_STY.filter(s=>mem||!AN_STY_C.includes(s)),st=pick(sts),s=anRand();
+  const pool=AN_INS.filter(i=>mem||!AN_INS_C.includes(i)),mel=pool.filter(i=>!AN_PERC.includes(i));
+  const k=3+Math.floor(R()*3),ins=new Set([pick(mel)]);while(ins.size<k)ins.add(pick(pool));
+  Object.assign(d,{s,st,mo:pick(AN_MOOD),k:Math.floor(R()*12),sc:R()<.62?'major':'minor',bpm:Math.max(60,Math.min(160,AN_BPM[st]+Math.round((R()-.5)*24))),
+    du:pick(AN_DUR.filter(x=>mem||!AN_DUR_C.includes(x))),ins:AN_INS.filter(i=>ins.has(i)),nm:anTitleIdea(n,s)});
+}
+function anSaveDraft(over){
+  const n=S.nation,c=anWork(AN.d);if(!n||!c)return;
+  const bits=anClubBits(c),a=anOf(n);if(bits.length&&!anClub()&&!(a&&anMusic(c)===anMusic(anClean(a)))){toast(`This composition uses the Chancery Club’s ${list(bits)}.`);return;}
+  const L=anDrafts(n).map(x=>clone(x)),cap=anDraftCap();let i=over!=null?over:AN.slot;
+  if(!(i>=0&&i<L.length)){if(L.length>=cap){AN.ask='over';anPaint();return;}i=L.length;}
+  const x=Object.assign(clone(c),{t:Date.now()});if(!x.ly)delete x.ly;if(!x.nm)x.nm=anTitleIdea(n,x.s);
+  L[i]=x;const m=clone(n);m.anthD=L;commit(m);
+  if(JSON.stringify(anDrafts(S.nation)[i]||null)!==JSON.stringify(x)){toast('The draft could not be saved here.');return;}
+  AN.slot=i;AN.d.nm=x.nm;AN.src=anSig(AN.d);AN.ask='';AN.hist=[];AN.fut=[];sdrDrop('anthem');toast(`Saved as draft ${i+1}: “${x.nm}”.`);anPaint();
+}
+function anAdopt(){
+  const n=S.nation,c=anWork(AN.d);if(!n||!c||OBS)return;
+  const a0=anOf(n),bits=anClubBits(c),keep=a0&&anMusic(c)===anMusic(anClean(a0));
+  if(bits.length&&!anClub()&&!keep){toast(`This composition uses the Chancery Club’s ${list(bits)}.`);return;}
+  const nm=c.nm||anTitleIdea(n,c.s),ly=c.ly||'';
+  const m=clone(n),an={nm,s:c.s,v:c.v,st:c.st,mo:c.mo,k:c.k,sc:c.sc,bpm:c.bpm,du:c.du,ins:c.ins.slice(),at:keep&&a0.at&&nm===a0.nm?a0.at:Date.now()};
+  if(ly.trim())an.ly=1;m.anth=an;if(ly.trim())m.anthL=ly;else delete m.anthL;m.anthem=nm;
+  commit(m);if(!S.nation||anMusic(anOf(S.nation))!==anMusic(an)){toast('The anthem could not be adopted here.');return;}
+  try{saveSoon();}catch(e){}
+  AN.d.nm=nm;AN.src=anSig(AN.d);AN.hist=[];AN.fut=[];sdrDrop('anthem');AN.ask='';
+  try{sfx('stamp',0);}catch(e){}toast(`“${nm}” is now the national anthem of ${n.name}.`);anPaint();
+}
+function anRetire(){
+  const n=S.nation;if(!n||!anOf(n))return;const nm=n.anth.nm,m=clone(n);delete m.anth;delete m.anthL;if(m.anthem===nm)delete m.anthem;
+  if(ANP.id==='of')anStop();commit(m);AN.ask='';AN.menu=false;toast(`“${nm}” is no longer the national anthem.`);anPaint();
+}
+document.addEventListener('click',e=>{
+  const el=e.target.closest&&e.target.closest('[data-an]');
+  if(!el){if(AN.menu&&AN.on&&!(e.target.closest&&e.target.closest('.an-menu-w'))){AN.menu=false;anPaint();}return;}
+  const a=el.dataset.an,n=S.nation;if(!n)return;
+  if(a==='open'){e.preventDefault();e.stopPropagation();anStOpen(el.dataset.i!=null?+el.dataset.i:undefined);return;}
+  if(a==='edict'){e.preventDefault();anLockedSay(n);return;}
+  if(!AN.on||el.disabled)return;e.preventDefault();
+  const d=AN.d,i=+el.dataset.i;
+  switch(a){
+    case 'close':anStClose();break;case 'undo':anUndo();break;case 'redo':anRedo();break;
+    case 'discard':AN.d=anFrom(n,AN.slot);AN.src=anSig(AN.d);AN.hist=[];AN.fut=[];sdrDrop('anthem');anChanged();toast('Back to where this composition started.');break;
+    case 'reload':AN.err='';AN.ld=true;anPaint();anLoad().then(()=>{AN.ld=false;if(AN.on)anPaint();},()=>{AN.ld=false;AN.err='load';if(AN.on)anPaint();});break;
+    case 'play':if(ANP.id==='st'&&(ANP.sess||ANP.busy))anStop();else anPlay('st');break;
+    case 'set':{const f=el.dataset.f,v=el.dataset.v;
+      if(f==='st'&&AN_STY.includes(v)&&d.st!==v){anDo('Style: '+AN_NM[v],x=>{x.st=v;x.bpm=AN_BPM[v];});anChanged();}
+      else if(f==='mo'&&AN_MOOD.includes(v)&&d.mo!==v){anDo('Atmosphere: '+AN_NM[v],x=>{x.mo=v;});anChanged();}
+      else if(f==='sc'&&(v==='major'||v==='minor')&&d.sc!==v){anDo('Scale: '+v,x=>{x.sc=v;});anChanged();}
+      else if(f==='du'&&AN_DUR.includes(+v)&&d.du!==+v){anDo('Duration: '+v+' s',x=>{x.du=+v;});anChanged();}
+      break;}
+    case 'seed':anDo('Randomise',x=>{x.s=anRand();});anChanged();break;
+    case 'rall':anDo('Randomise all',x=>anRandAll(x,n));anChanged();break;
+    case 'reset':{const f=anFresh(n);anDo('Reset settings',x=>{Object.assign(x,{st:f.st,mo:f.mo,k:f.k,sc:f.sc,bpm:f.bpm,du:f.du,ins:f.ins.slice()});});anChanged();toast('Settings back to where a new anthem starts: the tune, title and lyrics are kept.');break;}
+    case 'draft':anSaveDraft();break;
+    case 'over':if(i>=0)anSaveDraft(i);break;
+    case 'adopt':anAdopt();break;
+    case 'load':if(i>=0&&anDrafts(n)[i]){if(anDirty())anKeep();AN.slot=i;AN.d=anFrom(n,i);AN.src=anSig(AN.d);AN.hist=[];AN.fut=[];AN.ask='';if(ANP.id==='st')anStop();anPaint();toast(`Draft ${i+1} is open.`);}break;
+    case 'del':AN.ask='del'+i;anPaint();break;
+    case 'del-yes':{const L=anDrafts(n).map(x=>clone(x));if(!(i>=0&&i<L.length))break;const gone=L.splice(i,1)[0],m=clone(n);if(L.length)m.anthD=L;else delete m.anthD;
+      if(ANP.id==='d'+i||/^d\d$/.test(ANP.id))anStop();commit(m);if(AN.slot===i){AN.slot=-1;AN.src='';}else if(AN.slot>i)AN.slot--;AN.ask='';toast(`Draft “${gone.nm||i+1}” deleted.`);anPaint();break;}
+    case 'ask-no':AN.ask='';anPaint();break;
+    case 'menu':AN.menu=!AN.menu;anPaint();break;
+    case 'edit-of':{AN.menu=false;if(anDirty())anKeep();AN.slot=-1;AN.d=anFrom(n,-1);AN.src=anSig(AN.d);AN.hist=[];AN.fut=[];anPaint();toast('Your adopted anthem is open here: change it and adopt it again.');break;}
+    case 'page':AN.menu=false;anStClose();go('nation');setTimeout(()=>{const c=document.getElementById('an-card');if(c)c.scrollIntoView({block:'center',behavior:'smooth'});},120);break;
+    case 'retire':AN.menu=false;AN.ask='retire';anPaint();break;
+    case 'retire-yes':anRetire();break;
+    case 'club':anStClose();go('shop');break;
+  }
+});
+document.addEventListener('change',e=>{
+  if(!AN.on)return;const t=e.target;
+  if(t.dataset&&t.dataset.anIns){const i=t.dataset.anIns;if(!AN_INS.includes(i))return;const d=AN.d,on=t.checked;
+    const next=on?AN_INS.filter(x=>x===i||d.ins.includes(x)):d.ins.filter(x=>x!==i);
+    if(!next.some(x=>!AN_PERC.includes(x))){t.checked=true;toast('Keep at least one instrument that plays a tune.');return;}
+    anDo(`${on?'Added':'Took out'}: ${AN_NM[i]}`,x=>{x.ins=next;});anChanged();return;}
+  if(t.dataset&&t.dataset.anIn==='k'){const k=+t.value;if(k>=0&&k<12&&k!==AN.d.k){anDo('Key: '+anKeyName(k,AN.d.sc),x=>{x.k=k;});anChanged();}}
+});
+document.addEventListener('input',e=>{
+  if(!AN.on)return;const t=e.target,k=t.dataset&&t.dataset.anIn;if(!k)return;
+  if(k==='nm'){const v=String(t.value).slice(0,AN_TL);anDo('Title',x=>{x.nm=v;},true);const c=document.getElementById('an-nm-c');if(c)c.textContent=v.length+'/'+AN_TL;anPaintLive();anKeep();return;}
+  if(k==='ly'){const v=String(t.value).slice(0,AN_LY);anDo('Lyrics',x=>{x.ly=v;},true);const c=document.getElementById('an-ly-c');if(c)c.textContent=v.length.toLocaleString('en-GB')+' / '+AN_LY.toLocaleString('en-GB');
+    const f=document.querySelector('#an-st .an-foot');if(f){const tt=document.createElement('div');tt.innerHTML=anFootH(S.nation,AN.d);f.replaceWith(tt.firstElementChild);}const bar=document.getElementById('an-bar');if(bar)bar.innerHTML=anBarH();anKeep();return;}
+  if(k==='bpm'){const v=Math.max(60,Math.min(160,Math.round(+t.value)||96));if(v===AN.d.bpm)return;anDo('Tempo',x=>{x.bpm=v;},true);
+    const o=document.getElementById('an-bpm-o');if(o)o.textContent=v+' BPM · '+anTempoWord(v);t.setAttribute('aria-valuetext',v+' beats a minute');anChanged('live');}
+});
+/* the sequencer: a click on a measure plays from there */
+document.addEventListener('click',e=>{
+  if(!AN.on)return;const g=e.target.closest&&e.target.closest('#an-sc .an-grid');if(!g||e.target.closest('.an-lab'))return;
+  const c=anClean(AN.d),a=c&&anArr(c),E=anE();if(!a||!E)return;const lab=g.querySelector('.an-lab'),r=g.getBoundingClientRect(),x=e.clientX-r.left-(lab?lab.offsetWidth:0);if(x<0)return;
+  const bar=Math.floor(x/AN_BW),sec=E.secAt(a,bar*a.barT);if(!(sec>=0&&sec<a.sec))return;
+  if(ANP.id==='st'&&ANP.sess)anPlay('st',sec,true);else{ANP.paused={id:'st',pos:sec};anMark();}
+});
+document.addEventListener('keydown',e=>{
+  if(!AN.on)return;const tg=e.target,typing=tg&&/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)&&tg.type!=='range'&&tg.type!=='checkbox';
+  if(e.key==='Escape'){e.preventDefault();if(AN.menu){AN.menu=false;anPaint();return;}if(AN.ask){AN.ask='';anPaint();return;}anStClose();return;}
+  if((e.ctrlKey||e.metaKey)&&!typing){const k=e.key.toLowerCase();if(k==='z'&&!e.shiftKey){e.preventDefault();anUndo();}else if(k==='y'||k==='z'&&e.shiftKey){e.preventDefault();anRedo();}}
+  if(e.key===' '&&!(tg&&(/^(INPUT|TEXTAREA|SELECT|BUTTON|SUMMARY|A|LABEL)$/.test(tg.tagName)||tg.getAttribute&&tg.getAttribute('role')))){e.preventDefault();if(ANP.id==='st'&&ANP.sess)anStop();else anPlay('st');}
+  if(e.key==='Tab'){const el=document.getElementById('an-st');const f=el?[...el.querySelectorAll('button:not([disabled]),input,select,textarea,[tabindex="0"],summary')].filter(x=>x.offsetParent!==null):[];if(!f.length)return;const i=f.indexOf(document.activeElement);
+    if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus();}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus();}}
+});
+
+/* ── the Studios: its card, and its place among the others ── */
+STU_ALL.push(['anthem','Anthem Studio']);STU_NAME.anthem='Anthem Studio';
+/* the other Studios' bars offer it once the edict has opened it */
+stuHas=(f=>function(k){if(k==='anthem'){try{return anOpen(S.nation);}catch(e){return false;}}return f.apply(this,arguments);})(stuHas);
+stuClose=(f=>function(k){if(k==='anthem'){try{anStClose();}catch(e){}return;}return f.apply(this,arguments);})(stuClose);
+stuOpen=(f=>function(k){if(k==='anthem'){try{anStOpen();}catch(e){}return;}return f.apply(this,arguments);})(stuOpen);
+/* the card's picture: five lines of stave and the opening notes of the nation's own anthem (its seed and key) */
+function anCardPic(n){
+  const a=anOf(n),s=a?(a.s>>>0):hash(String(n&&n.name||'')),k=a?a.k:0;let x=s;const nx=()=>{x=(Math.imul(x^(x>>>15),2246822507)+1013904223)>>>0;return x;};
+  const ys=[];let y=4+(k%3);for(let i=0;i<6;i++){y=Math.max(1,Math.min(9,y+((nx()%5)-2)));ys.push(y);}
+  const notes=ys.map((v,i)=>{const cx=12+i*12,cy=34-v*2.5;return `<ellipse cx="${cx}" cy="${cy.toFixed(1)}" rx="3.4" ry="2.5" transform="rotate(-20 ${cx} ${cy.toFixed(1)})" fill="currentColor"/><path d="M${cx+3.1} ${cy.toFixed(1)}v-13" stroke="currentColor" stroke-width="1.2"/>`;}).join('');
+  return `<svg class="an-stc" viewBox="0 0 84 44" aria-hidden="true"><g stroke="currentColor" stroke-width=".7" opacity=".45">${[14,19,24,29,34].map(v=>`<path d="M2 ${v}H82"/>`).join('')}</g>${notes}</svg>`;
+}
+czStudios=(f=>function(n,club){
+  let h=f.apply(this,arguments);if(typeof h!=='string'||!n)return h;
+  const open=anOpen(n),a=anOf(n),w=open&&sdrWaiting('anthem');
+  let sub;if(!open){let on=false;try{on=(syncInbox(n,Date.now()).inbox||[]).some(e=>e&&e.id===AN_ID);}catch(e){}const left=Math.max(0,AN_MIN-decisions(n));sub=on?'<b>The edict is on your desk</b>':left?`Opens with an edict, ${left} decision${left===1?'':'s'} away`:'Opens with an edict from your Minister of Culture';}
+  else sub=w?'<b>Draft waiting</b>':a?esc('“'+(a.nm||'Untitled')+'”'):'Compose your national anthem';
+  const card=`<button type="button" class="cz-stc cz-stc-anthem${w?' draft':''}${open?'':' lk'}" ${open?'data-an="open"':'data-an="edict"'}><span class="cz-stc-v" aria-hidden="true">${anCardPic(n)}</span><span class="cz-stc-t"><span class="cz-stc-n">Anthem Studio${open?'':' '+CZ_LOCK}</span><span class="cz-stc-s">${sub}</span></span></button>`;
+  const i=h.indexOf('<button type="button" class="cz-stc cz-stc-portraits');return i>0?h.slice(0,i)+card+h.slice(i):h;
+})(czStudios);
+
+/* ── the nation page: the anthem under the script (every nation that has one; your own with the way into the Studio) ── */
+function anCard(x){
+  if(!x||!x.n||x.npc||x.n.npc)return '';const n=x.n,me=!!x.me,a=anOf(n),c=a&&anClean(a);
+  if(!c){if(!me||x.prev||OBS)return '';const open=anOpen(n);
+    return `<div class="an-card-n an-card-w" id="an-card"><h3 class="scr-h">Our anthem</h3><p class="hint">${open?`${esc(n.name)} has no anthem yet. The National Academy of Music is ready when you are.`:`No anthem yet: your Minister of Culture will propose a National Academy of Music${decisions(n)<AN_MIN?` after ${AN_MIN-decisions(n)} more decision${AN_MIN-decisions(n)===1?'':'s'}`:' soon'}.`}</p>
+      ${open?`<div class="row scr-acts"><button type="button" class="btn ghost small" data-an="open">Compose it in the Anthem Studio</button></div>`:''}</div>`;}
+  const id=(me?'n:'+(myId()||'me'):'n:'+x.id),ar=anArr(c),tot=ar?ar.sec:c.du,p=ANP.paused&&ANP.paused.id===id?ANP.paused.pos:0,newer=c.v>AN_VER;
+  const ly=typeof n.anthL==='string'&&n.anthL.trim()?n.anthL:'',lyWait=!ly&&a.ly&&!me;
+  return `<div class="an-card-n" id="an-card"><h3 class="scr-h">${me?'Our anthem':'The anthem of '+esc(n.name)}</h3>
+    <div class="an-cp"><span class="an-cp-f">${flagSVG(n.flag,'')}</span><div class="an-cp-t"><b class="an-cp-nm">${esc(c.nm||'Untitled anthem')}</b>
+      <span class="an-meta">${esc([AN_NM[c.st],AN_NM[c.mo],anKeyName(c.k,c.sc)].join(' · '))}</span>${a.at?`<span class="an-meta an-mono">Adopted ${esc(fmtDate(a.at))}</span>`:''}</div>
+      <span class="an-stamp an-stamp-s" aria-hidden="true">Adopted</span></div>
+    <div class="an-cpp"><button type="button" class="an-pb" data-anp="${esc(id)}" data-anp-l="${esc((c.nm||'the anthem')+', the anthem of '+n.name)}" aria-pressed="false"${newer?' disabled':''}>${AN_I.play}${AN_I.pause}</button>
+      <div class="an-prog" data-anp-w="${esc(id)}" data-anp-seek="1" tabindex="0" role="slider" aria-label="Position in the anthem" style="--anp:0"><i></i></div><span class="an-time an-mono" data-anp-t="${esc(id)}">${anClock(p)} / ${anClock(tot)}</span></div>
+    ${newer?'<p class="hint">Written by a newer composer than this page has: reload the page to hear it.</p>':''}
+    ${ly?`<details class="an-lyd"><summary>Lyrics</summary><div class="an-lyx">${esc(ly)}</div></details>`:lyWait?'<p class="hint">Its lyrics are on their way.</p>':''}
+    ${me&&!x.prev&&!OBS?`<div class="row scr-acts"><button type="button" class="btn ghost small" data-an="open">Open the Anthem Studio</button></div>`:''}</div>`;
+}
+scrCard=(f=>function(x){let o='';try{o=anCard(x);}catch(e){console.warn('anthem',e);}return f.apply(this,arguments)+o;})(scrCard);
+/* the player on a page drawn again keeps showing what plays */
+render=(f=>function(){const r=f.apply(this,arguments);if(ANP.id||ANP.paused)try{anMark();}catch(e){}return r;})(render);
+
+/* ── the Games: the gold medallist's anthem, on the podium and at the ceremony ── */
+function anGoldBtn(p){
+  if(!p||!p.id||p.npc)return '';const x=p.id===myId()?{n:S.nation}:findNation(p.id),a=x&&x.n&&anOf(x.n),c=a&&anClean(a);if(!c||c.v>AN_VER)return '';
+  return `<button type="button" class="an-pb an-pb-s an-gold" data-anp="g:${esc(p.id)}" data-anp-l="${esc((c.nm||'the anthem')+', the anthem of '+x.n.name)}" aria-pressed="false">${AN_I.play}${AN_I.pause}</button>`;
+}
+podium=(f=>function(R,ev){
+  let h=f.apply(this,arguments);try{const w=R&&R.res&&R.res[ev]&&R.res[ev][0];const b=w&&anGoldBtn(w.p);if(b)h=h.replace(/(<li class="pod-0">[\s\S]*?)(<\/li>)/,`$1${b}$2`);}catch(e){}return h;
+})(podium);
+gamesCeremony=(f=>function(e){
+  const r=f.apply(this,arguments);
+  try{const d=document.getElementById('g-cer');if(d){const R=gamesResults(e),secs=d.querySelectorAll('.gc-ev');
+    R.evs.forEach((ev,k)=>{const w=(R.res[ev]||[])[0],b=w&&anGoldBtn(w.p),s=secs[k];if(!b||!s)return;
+      s.insertAdjacentHTML('beforeend',`<p class="an-gc">${b}<span>The anthem of ${esc(w.p.n.name)}</span></p>`);});
+    d.addEventListener('close',()=>{if(/^g:/.test(ANP.id))anStop();},{once:true});anMark();}}catch(err){console.warn('anthem',err);}
+  return r;
+})(gamesCeremony);
+
+/* ── the edict: The Sound of a Nation ── */
+/* every answer founds the Academy and opens the Studio: the answer chooses the style the anthem starts in (AN_PICK) */
+const AN_ISSUES=[{id:AN_ID,c:'culture',t:'The Sound of a Nation',
+  q:'Every nation has its own flag, its own history and its own ambitions. Yet Culture Minister {CUL} believes something is missing: a melody that can unite the citizens of {N}, commemorate its victories and represent it abroad. The ministry proposes establishing a National Academy of Music, responsible for composing and preserving the official national anthem. The whole cabinet agrees that {N} needs an anthem. What nobody can agree on is how it should sound.',
+  o:[{t:'“Give the composers a concert hall with good acoustics, a full orchestra and a strict caretaker,” says Culture Minister {CUL}. “Found the National Academy of Music in {CAP}, and let it write {N} a grand anthem worth standing up for.”',e:{culture:3,tax:1,an:1},fx:'the National Academy of Music has opened in {CAP}, and its first commission is a grand orchestral anthem'},
+     {t:'“An anthem should come from the people, not from a building,” says the bandmaster of the {CAP} Silver Band, Odile Marchetti-Brook. “Open the Academy to every fiddler, church choir and kitchen whistler in {N}, and give us a tune anyone can sing.”',e:{culture:2,happy:2,equal:1,an:2},fx:'the National Academy of Music has opened its doors to every fiddler and choir in {N}, and its first commission is a folk tune anyone can sing'},
+     {t:'“An anthem is something a regiment marches to,” says Defence Minister {DEF}. “House the Academy in the old drill hall, lend it every drum in the army and a bandmaster who counts to four. {N} needs a march.”',e:{mil:2,safety:1,culture:1,an:3},fx:'the National Academy of Music has opened in the old drill hall of {CAP}, and its first commission is a military march'}]}];
+function anDue(n,now){
+  if(OBS||!n||n.npc||anOpen(n)||!Array.isArray(n.inbox)||decisions(n)<AN_MIN)return null;
+  if(n.inbox.some(x=>x&&x.id===AN_ID))return null;
+  /* every answer opens the Studio; vetoed, the edict comes back in three days */
+  const A=Array.isArray(n.answered)?n.answered:[];
+  if(A.some(a=>a&&a.id===AN_ID&&now-(+a.t||0)<3*DAY))return null;
+  let last=0;for(const a of A)if(a&&+a.t>last)last=+a.t;
+  return {id:AN_ID,at:last&&last<now?last:now};
+}
+syncInbox=(f=>function(n,now){
+  const m=f.apply(this,arguments);let due=null;
+  try{if(m&&Array.isArray(m.inbox)&&deskN(m.inbox)<EDICT_KEEP&&!(typeof awayOn==='function'&&awayOn(m,now)))due=anDue(m,now);}catch(e){console.warn('anthem',e);}
+  if(!due)return m;const out=m===n?clone(m):m;out.inbox.push(due);return out;
+})(syncInbox);
+applyEffects=(f=>function(n,e){
+  if(!(e&&typeof e==='object'&&'an' in e))return f.apply(this,arguments);
+  const rest=Object.assign({},e);delete rest.an;const r=f.call(this,n,rest);
+  try{if(n&&!n.npc){if(!n.anthU)n.anthU=Date.now();const k=(e.an|0)-1;if(AN_PICK[k])n.anthP=k;}}catch(err){}
+  return r;
+})(applyEffects);
+/* the answer given, the Studio opens over the result page, its new anthem in the style chosen */
+answer=(f=>function(id,o){
+  const r=f.apply(this,arguments);
+  if(id===AN_ID&&o>=0&&!OBS)try{const n=S.nation;if(n&&anOpen(n)&&!AN.on&&S.result&&S.result.id===AN_ID)anStOpen();}catch(e){console.warn('anthem',e);}
+  return r;
+})(answer);
+resultView=(f=>function(){const h=f.apply(this,arguments);return S.result&&S.result.id===AN_ID&&S.nation&&anOpen(S.nation)?h.replace('<div class="row">','<div class="row"><button class="btn" data-an="open">Open the Anthem Studio</button>'):h;})(resultView);
+edictTopicBadge=(f=>function(is){return f.apply(this,arguments)+(is&&is.an?'<span class="edict-an">The Anthem Studio</span>':'');})(edictTopicBadge);
+if(typeof ADME_EXTRA==='object')ADME_EXTRA.an='Anthem Studio (opens it: 1 orchestral, 2 folk, 3 march, the style it starts in)';
+
+/* ── the bell: A Nation Finds Its Voice, for a fortnight from the release ── */
+NOTIF_SOURCES.push((n,now)=>{
+  if(!n||n.npc||now<AN_FROM||now-AN_FROM>14*DAY)return [];
+  return [{t:AN_FROM,k:'anth',kl:'National Academy of Music',go:'customise',txt:'A Nation Finds Its Voice. Flags are flown, borders are drawn and history is written. Now, nations may finally be heard. The National Academy of Music opens its doors: compose your own national anthem, choose your instruments and create a melody worthy of your nation’s history. Let the world hear your nation.'}];
+});
+
+/* ── achievements ── */
+ACH_CATS.splice(ACH_CATS.length-1,0,['anth','The National Anthem']);ACH_CAT.anth='The National Anthem';
+achDef('anth','an-primus','b','Hymnus Primus','Adopt your first national anthem in the Anthem Studio.',1,x=>achYes(!x.npc&&!!anOf(x.n)),{fm:'bool'});
+achDef('anth','an-harmony','b','National Harmony','Adopt an orchestral anthem.',1,x=>{const a=anOf(x.n);return achYes(!x.npc&&!!a&&a.st==='orchestral');},{fm:'bool'});
+achDef('anth','an-voice','s','Voice of the Nation','Adopt an anthem with lyrics of your own.',1,x=>{const a=anOf(x.n);return achYes(!x.npc&&!!a&&(!!a.ly||!!(typeof x.n.anthL==='string'&&x.n.anthL.trim())));},{fm:'bool'});
+achDef('anth','an-maestro','s','Maestro','Compose an anthem for five instruments or more, and adopt it or save it as a draft.',1,x=>{const a=anOf(x.n),L=anDrafts(x.n);return achYes(!x.npc&&((a&&Array.isArray(a.ins)&&a.ins.length>=5)||L.some(d=>d.ins.length>=5)));},{fm:'bool'});
+
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.AN=()=>({AN,ANP,AN_AR,anClean,anClubBits,anOpen,anDue,anStOpen,anStClose,anPlay,anStop,anLoad,anArr,anCfgOf,anFresh,anMusic,
+  ach:id=>{const a=ACH_BY_ID[id];return a?a.f(achCtx(S.nation,myId(),Date.now(),true)):null;}});}catch(e){}
+
 /* ───────── the desk, caught up once (Nation page speed, 30 Nov 2026) ─────────
    syncInbox brings the desk up to now: it copies the nation and draws each edict due since its clock, asking every
    edict in the game whether it may come. Nothing kept the answer, so a page asked for it three times as it was drawn
@@ -131256,7 +132140,7 @@ function mtrChatHead(){
   const h=may?`${MENTOR_SVG}<span>Questions waiting</span><span class="rgc-mtr-n${n?' on':''}">${n}</span>`:`${MENTOR_SVG}<span>Need a mentor?</span>`;
   const hs=d.querySelector('.rgc-hside');if(b&&hs&&b.parentNode!==hs)b.remove(),b=null;
   if(!b){b=document.createElement('button');b.type='button';b.className='rgc-mtr';(hs||ht).appendChild(b);}
-  b.dataset.mtr=may?'chat-q':'need';if(b._h!==h){b.innerHTML=h;b._h=h;}
+  b.dataset.mtr=may?'chat-q':'need';if(b._h!==h){b.innerHTML=h;b._h=h;}b.classList.toggle('on',!!(may&&n));
   if(may)b.setAttribute('aria-expanded',String(!!MTR.qOpen));else b.removeAttribute('aria-expanded');
   b.title=may?'Help questions in the chats, not yet taken':'Ask a mentor on the Get help page';
 }
@@ -131531,6 +132415,8 @@ if(hot&&typeof hot.snapshot==='function'){try{hot.snapshot(()=>({view:S.view,ope
 for(const is of TB_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;}
 /* Gerald, the cloud: his ten edicts, after every other edict, so no number moves */
 for(const is of GR_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;is.nr=true;is.gr=grStep(is.id);}
+/* the Ministry of Culture's National Academy of Music, which opens the Anthem Studio: after every other edict, so no number moves */
+for(const is of AN_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;is.nr=true;is.an=1;}
 if(hot&&typeof hot.ready==='function')hot.ready(start);else start((hot&&hot.data)||{});
 })();
 </script>
