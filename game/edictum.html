@@ -128088,14 +128088,19 @@ issueView=(f=>function(v){
 })(issueView);
 dismiss=(f=>function(id){if(id===ASJ_ID){toast('A summons from the Assembly cannot be vetoed.');return;}return f.apply(this,arguments);})(dismiss);
 /* answered: the ceremony, and the Assembly asked again once the save that carries the seat has landed */
-const ASJ={cer:false,opener:null,tour:0,fresh:false,auto:false,spot:''};
+const ASJ={cer:false,opener:null,tour:0,fresh:0,auto:false,spot:''};
 answer=(f=>function(id){
   const had=!!(S.nation&&S.nation.asj),r=f.apply(this,arguments);
-  if(id===ASJ_ID&&!had&&S.nation&&S.nation.asj){ASJ.fresh=true;try{saveSoon();}catch(e){}
+  if(id===ASJ_ID&&!had&&S.nation&&S.nation.asj){ASJ.fresh=4;try{saveSoon();}catch(e){}
     setTimeout(()=>{if(S.result&&S.result.id===ASJ_ID&&!ASJ.cer)asjCerOpen();},450);}
   return r;
 })(answer);
-window.addEventListener('edictum:saved',()=>{if(!ASJ.fresh)return;ASJ.fresh=false;try{civicAt=0;civicRefresh();}catch(e){}});
+/* a save already on its way when the summons was answered lands first, without the seat: ask again at each of the next
+   few saves until the Assembly has seen it (a guest's account joined; a Registered Nation sat already) */
+window.addEventListener('edictum:saved',()=>{
+  if(!ASJ.fresh)return;const a=asjAcct();if(a&&(a.kind!=='guest'||a.joined)){ASJ.fresh=0;return;}
+  ASJ.fresh--;try{civicAt=0;civicRefresh();}catch(e){}
+});
 resultView=(f=>function(){
   const h=f.apply(this,arguments);if(!(S.result&&S.result.id===ASJ_ID&&S.nation&&S.nation.asj))return h;
   return h.replace('<div class="row">','<div class="row"><button type="button" class="btn asj-go" data-asj="cer">Enter the chamber</button>').replace('<button class="btn" data-act="open"','<button class="btn ghost" data-act="open"');
