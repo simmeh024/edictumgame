@@ -112,9 +112,9 @@ await go(A, 'nation'); await A.waitForSelector('.rgc-btn'); // the admin is stil
 await openChat(A);
 check('every reader sees the (!)', await until(async () => (await lineOf(A, 'can someone help me with trade please'))?.hq === true && (await lineOf(P, 'can someone help me with trade please'))?.hq === true, 20000));
 check('the player gets no Take it', (await lineOf(P, 'can someone help me with trade please'))?.take === false);
-check('the head says “Need a mentor?” to a player', /Need a mentor\?/.test(await text(P, '.rgc-ht .rgc-mtr')));
+check('the head says “Need a mentor?” to a player', /Need a mentor\?/.test(await text(P, '.rgc-hside .rgc-mtr')));
 await openChat(M);
-check('a mentor sees Take it, and the question waiting', await until(async () => (await lineOf(M, 'can someone help me with trade please'))?.take === true && /Questions waiting/.test(await text(M, '.rgc-ht .rgc-mtr')), 15000));
+check('a mentor sees Take it, and the question waiting', await until(async () => (await lineOf(M, 'can someone help me with trade please'))?.take === true && /Questions waiting/.test(await text(M, '.rgc-hside .rgc-mtr')), 15000));
 await M.click('#rgc-list [data-mtr="take-chat"]');
 check('taken, every reader sees a mentor is on it', await until(async () => /Mentorland, a mentor, is on it/.test((await lineOf(A, 'can someone help me with trade please'))?.on || ''), 15000), JSON.stringify(await lineOf(A, 'can someone help me with trade please')));
 check('the mentors’ chat is a tab for the mentor, not for the player', await until(async () => !!(await M.$('#rgc-tab-mentors')) && !(await P.$('#rgc-tab-mentors')), 15000));

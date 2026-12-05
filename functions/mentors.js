@@ -213,6 +213,12 @@ export function mtAnswered(r, me, x, now) {
   return { first, r: { ...r, msgs: mtAddMsg(r.msgs, { a: 'm', by: me.uid, nm: me.nm, r: me.role, x, t: now }), st: 'answered', aw: 'p', la: now, ...(first ? { at: now } : {}) } };
 }
 /* the mentor who last answered, when the request has no holder any more */
+/* a question a mentor took from the chat (src 'chat') that someone else answered there: done, solved by that answer */
+export function mtChatSolved(r, nm, now) {
+  Object.assign(r, { st: 'solved', sv: now, la: now });
+  sys(r, `${nm || 'Someone'} answered it in the chat, so it is closed.`, now);
+  return r;
+}
 export function mtLastMentor(r) {
   if (r && uidOf(r.m)) return { uid: r.m, nm: line(r.mnm, 80) || 'A mentor' };
   const msgs = Array.isArray(r && r.msgs) ? r.msgs : [];
@@ -629,7 +635,7 @@ async function deskBoard(db, regions, now) {
 async function deskChats(db, regions, now) {
   const chats = [...regions, ...MT_CHAT_SHARED];
   const lists = await Promise.all(chats.map(rc => safe(db.collection('rchat/' + rc + '/chat').where('hq', '==', true).where('t', '>', now - MT_CHAT_AGE).orderBy('t', 'desc').limit(15).get()
-    .then(qs => qs.docs.filter(s => !s.get('hm')).map(s => ({ rc, id: s.id, a: line(s.get('a'), 128), nm: line(s.get('nm'), 80), x: line(s.get('x'), 300),
+    .then(qs => qs.docs.filter(s => !s.get('hm') && !(num(s.get('qn')) > 0)).map(s => ({ rc, id: s.id, a: line(s.get('a'), 128), nm: line(s.get('nm'), 80), x: line(s.get('x'), 300),
       t: num(s.get('t')), rg: line(s.get('rg'), 40) || (regions.has(rc) ? rc : ''), ...(s.get('q') === true ? { q: true } : {}) }))), [])));
   return lists.flat().sort((a, b) => b.t - a.t).slice(0, MT_LIST);
 }
@@ -784,7 +790,7 @@ async function mtTakeChat(db, who, d, me, regions) {
   const out = await db.runTransaction(async tx => {
     const ls = await tx.get(db.doc('rchat/' + rc + '/chat/' + lid));
     if (!ls.exists) refuse('mt_gone', 'That line is no longer in the chat.');
-    if (ls.get('hq') !== true) refuse('mt_not_q', 'That line is not a help question.');
+    if (ls.get('hq') !== true && ls.get('q') !== true) refuse('mt_not_q', 'That line is not a help question.');
     const hm = ls.get('hm');
     if (hm && typeof hm === 'object') {
       if (hm.by === who.uid) return { ok: true, already: true, id: id20(hm.hr) || '', rc, line: lid };
@@ -793,10 +799,17 @@ async function mtTakeChat(db, who, d, me, regions) {
     const a = uidOf(ls.get('a'));
     if (!a) refuse('mt_gone', 'That line is no longer in the chat.');
     if (a === who.uid) refuse('mt_own', 'You cannot take your own question.');
+    if (num(ls.get('qn')) > 0) refuse('mt_answered', 'Someone has answered that question in the chat already.');
+    /* its other copy (a newcomer's question in its region and in the World chat) shows who is on it as well */
+    const qr = ls.get('qr'), qid = qr && typeof qr === 'object' ? id20(qr.id) : '', uw = id20(ls.get('uw'));
+    const oref = qid && typeof qr.reg === 'string' && regions.has(qr.reg) ? db.doc('rchat/' + qr.reg + '/chat/' + qid) : uw ? db.doc('rchat/world/chat/' + uw) : null;
+    const os = oref ? await tx.get(oref) : null;
     const x = para(ls.get('x'), MT_TEXT) || '…', nm = line(ls.get('nm'), 80) || 'A nation', reg = regions.has(rc) ? rc : line(ls.get('rg'), 40);
     mtWrite(tx, ref, { by: a, nm, reg, lang: rc === 'fr' ? 'fr' : 'en', topic: 'other', x, t: now, la: now, st: 'claimed', aw: 'm', m: who.uid, mnm: me.nm, mr: me.role, ct: now,
       src: 'chat', ref: { rc, id: lid }, msgs: [{ a: 'p', by: a, nm, x, t: num(ls.get('t')) || now }] });
-    tx.update(ls.ref, { hm: { by: who.uid, nm: me.nm, r: me.role, t: now, hr: ref.id } });
+    const hmv = { hm: { by: who.uid, nm: me.nm, r: me.role, t: now, hr: ref.id } };
+    tx.update(ls.ref, hmv);
+    if (os && os.exists && !(os.get('hm') && typeof os.get('hm') === 'object')) tx.update(os.ref, hmv);
     mtStat(tx, db, who.uid, { take: 1 }, now);
     return { ok: true, id: ref.id, rc, line: lid };
   });
