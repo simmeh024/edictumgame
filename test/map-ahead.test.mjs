@@ -104,14 +104,21 @@ test('this browser\'s copy from a newer map is never read: the page stops instea
     const seen = { stop: 0, norm: 0 };
     const ctx = vm.createContext({ MAP_VER, OBS: false, PV: false, LS_KEY: 'k', JSON, localStorage: { getItem: () => stored },
       normalize: d => { seen.norm++; return { ...d, ok: 1 }; }, mapStaleStop: () => { seen.stop++; } });
-    vm.runInContext(fn('mapAhead') + '\n' + fn('loadLocal'), ctx);
-    return { n: ctx.loadLocal(), seen };
+    vm.runInContext(fn('mapAhead') + '\n' + src.match(/\nconst mapOlder=[^\n]+/)[0].replace('const ', 'var ') + '\nvar localOld=null;\n' + fn('loadLocal'), ctx);
+    return { n: ctx.loadLocal(), seen, old: ctx.localOld };
   };
   const a = run(JSON.stringify(newer()));
   assert.equal(a.n, null); assert.deepEqual(a.seen, { stop: 1, norm: 0 });
   const b = run(JSON.stringify({ ...newer(), cv: MAP_VER, loc: { c: 1, r: 1, m: MAP_VER } }));
   assert.equal(b.n.ok, 1); assert.deepEqual(b.seen, { stop: 0, norm: 1 }, 'this map\'s copy loads as ever');
+  assert.equal(b.old, false, 'this map\'s copy is not an older map\'s');
   assert.equal(run(null).n, null);
+  /* an older map's copy loads, and is marked (localOld: what it holds unsaved is not sent, test/first-read-own-save) */
+  for (const d of [{ cv: MAP_VER - 1, loc: { c: 1, r: 1, m: MAP_VER - 1 } }, { cv: undefined, loc: { c: 1, r: 1, m: MAP_VER - 1 } }, { cv: MAP_VER - 1, loc: null }]) {
+    const c = run(JSON.stringify({ ...newer(), ...d }));
+    assert.equal(c.n.ok, 1, JSON.stringify(d)); assert.equal(c.old, true, JSON.stringify(d));
+  }
+  assert.equal(run(JSON.stringify({ name: 'x', loc: null })).old, false, 'a copy that names no map is not taken for an older one');
 });
 
 /* every path that reads the player's own record from the server checks it before normalising it */
@@ -224,7 +231,7 @@ test('the adapter reloads for a newer map\'s record without sending a thing, and
   /* typing: read-only, says so, and reloads when done */
   const b = run({ typing: true });
   assert.equal(b.left.length, 0, 'not while the player is typing'); assert.equal(b.els.length, 1, 'who is told instead');
-  assert.equal(b.els[0].attrs.role, 'alert'); assert.match(b.els[0].innerHTML, /Nothing more is saved from this page/);
+  assert.equal(b.els[0].attrs.role, 'alert'); assert.match(b.els[0].innerHTML, /nothing more is saved from this page/i);
   assert.equal(b.ctx.A.frozen, true, 'and nothing is saved meanwhile');
   b.ctx.typing = () => false; b.timers[0]();
   assert.equal(b.left.length, 1, 'reloads once they are done');
@@ -233,11 +240,32 @@ test('the adapter reloads for a newer map\'s record without sending a thing, and
   /* a page that keeps coming back on the old build */
   const now = Date.now(), d = run({ tries: [now - 30000, now - 5000] });
   assert.equal(d.left.length, 0, 'no third reload within two minutes'); assert.equal(d.timers.length, 0);
-  assert.match(d.els[0].innerHTML, /keeps loading the old one/);
+  assert.match(d.els[0].innerHTML, /keeps loading the old version/);
   assert.equal(d.ctx.A.frozen, true, 'still read-only');
   assert.equal(d.toasts[0].gone, true, "the last reload's word that the new version has loaded goes: it is not true"); assert.equal(d.toasts[1].gone, undefined);
   assert.equal(d.ss['edictum.flash'], null);
   assert.equal(b.toasts[0].gone, undefined, 'while it can still reload, nothing is taken back');
   const e = run({ tries: [now - 300000, now - 200000] });
   assert.equal(e.left.length, 1, 'older reloads do not count');
+});
+
+/* 5 Dec 2026, Tela tyhate: the save permit refuses a save from a page of an older map than the server's (functions/civic.js,
+   mapBehind), so a tab left on the build before a map update cannot save land it claimed while the nations the new build
+   had saved were missing from its map. The server's map is the page's own MAP_VER, copied into civic-data.json. */
+test('the save permit knows the game\'s map, and refuses a save from an older map\'s page', async () => {
+  const { mapBehind, MAP_NOW } = await import('../functions/civic.js');
+  const data = JSON.parse(readFileSync(new URL('../functions/civic-data.json', import.meta.url), 'utf8'));
+  assert.equal(data.mapVer, MAP_VER, 'civic-data.json holds the page\'s MAP_VER (node tools/build-civic.mjs)');
+  assert.equal(MAP_NOW, MAP_VER);
+  assert.equal(mapBehind({ mv: MAP_VER }), false, 'this map\'s page saves');
+  assert.equal(mapBehind({ mv: MAP_VER - 1 }), true, 'the map before\'s page does not');
+  assert.equal(mapBehind({ mv: 5 }), MAP_VER > 5, 'the map-5 build names its map, and is refused');
+  assert.equal(mapBehind({}), false, 'a save that names no map (a tool, a test) is not judged');
+  assert.equal(mapBehind({ mv: MAP_VER + 1 }), false, 'a page ahead of the server (hosting deployed before functions) still saves');
+  assert.equal(mapBehind({ mv: 'x' }, 6), false); assert.equal(mapBehind({ mv: 6 }, 0), false, 'no map known: nothing refused');
+  const civic = readFileSync(new URL('../functions/civic.js', import.meta.url), 'utf8');
+  const si = civic.slice(civic.indexOf('async function saveInput('), civic.indexOf('\n}\n', civic.indexOf('async function saveInput(')));
+  assert.match(si, /if \(mapBehind\(p\)\) refuse\('newer_map'/, 'saveInput (both the permit and the server\'s own save) refuses it as newer_map, which reloads the page');
+  const shim = readFileSync(new URL('../src/shim.js', import.meta.url), 'utf8');
+  assert.match(shim, /e && e\.code === 'newer_map'\) \{ took\('newer_map'\); newerMap\(\);/, 'the shim stops and reloads on newer_map');
 });

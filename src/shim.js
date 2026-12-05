@@ -1782,7 +1782,7 @@
   var VERSION_AWAY = msOr(window.EDICTUM_VERSION_AWAY, 30000);
   var VERSION_MIN = msOr(window.EDICTUM_VERSION_MIN, 5 * 60000);
   var VERSION_EVERY = 30 * 60000;
-  var V = { build: '', at: 0, hiddenAt: 0, busy: false, next: '', told: '', asked: 0 };
+  var V = { build: '', at: 0, hiddenAt: 0, busy: false, next: '', told: '', asked: 0, said: 0 };
   /* a field the player has typed into since the page drew it, or is typing in now */
   function typing() {
     var plain = /^(button|submit|reset|image|checkbox|radio|range|color|file|hidden)$/;
@@ -1802,7 +1802,7 @@
       V.busy = true; V.at = Date.now();
       try {
         var r = await within(fetch(VERSION_URL, { cache: 'no-store' }), 10000), v = r.ok ? await r.json() : null;
-        if (v && typeof v.b === 'string' && /^[0-9a-f]{6,64}$/.test(v.b) && v.b !== V.build) V.next = v.b;
+        if (v && typeof v.b === 'string' && /^[0-9a-f]{6,64}$/.test(v.b)) { V.said = Date.now(); if (v.b !== V.build) V.next = v.b; }
       } catch (e) { /* asked again next time */ } finally { V.busy = false; }
       if (!V.next) return;
     }
@@ -1834,6 +1834,10 @@
     if (Date.now() - V.asked < 60000) return;
     V.asked = Date.now(); V.at = 0; versionCheck(true);
   };
+  /* what version.json said since the game last asked (game/edictum.html, mapPeerStale: a page that met another nation's
+     record from a newer map claims no land while a newer build is out): 'new' a newer build is out, 'same' this page's
+     build is the latest, '' not answered yet */
+  E.buildState = function () { return V.next ? 'new' : V.said && V.said >= V.asked ? 'same' : ''; };
 
   /* ───────── a nation saved on a newer map ───────── */
   /* When the map grows (the game's MAP_VER), every hex of a record is numbered anew, and a page still on the build
@@ -1841,7 +1845,8 @@
      player to settle again and saved that over the record (Lévice, 19 Nov 2026, a tab left in front across the frontier,
      which versionCheck never reloads). The game stops as soon as it meets its own nation's record from a newer map
      (game/edictum.html, mapAhead, mapStaleStop) and calls this; a save that finds the server's copy saved by a newer
-     map's page stops here too (saveNation, mv). Nothing more goes out from this page, not even what waits to be saved,
+     map's page stops here too (saveNation, mv), and so does a save the server refuses because the server is on a newer map
+     than this page (functions/civic.js, saveInput: newer_map, 5 Dec 2026). Nothing more goes out from this page, not even what waits to be saved,
      which is the older map's (A.frozen: every write waits for good). It reloads for the new build at once, or, while the
      player is writing, says so and reloads once they are done. A page that keeps coming back on the old build (a copy
      cached on the way) does not reload in a loop: after MAP_TRIES reloads within MAP_WINDOW it stays, read-only, and
@@ -1864,8 +1869,8 @@
     var el = document.createElement('div');
     el.id = 'ed-map-stale'; el.className = 'ed-map-stale'; el.setAttribute('role', 'alert');
     el.innerHTML = '<p>' + esc(stuck
-      ? 'Edictum was updated and your nation was saved by the new version, but this page keeps loading the old one. Nothing is saved from it. Reload the page in a moment, or close it and open Edictum again.'
-      : 'Edictum was updated and your nation was saved by the new version. Nothing more is saved from this page: it loads the new version as soon as you have finished typing. Copy anything you want to keep first.') +
+      ? 'Edictum was updated, but this page keeps loading the old version. Nothing is saved from it. Reload the page in a moment, or close it and open Edictum again.'
+      : 'Edictum was updated, so nothing more is saved from this page: it loads the new version as soon as you have finished typing. Copy anything you want to keep first.') +
       '</p><button type="button" class="btn">Load the new version</button>';
     el.querySelector('button').addEventListener('click', go);
     document.body.appendChild(el);
