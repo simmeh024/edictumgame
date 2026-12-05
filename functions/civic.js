@@ -19,6 +19,7 @@ import { alliance, isAllianceOp, syncNPCTable } from './alliances.js';
 import { treaty, isTreatyOp } from './treaties.js';
 import { border, isBorderOp } from './borders.js';
 import { flagOp, isFlagOp } from './flagcomp.js';
+import { certamenOp, isCertamenOp } from './certamen.js';
 import { pace, ipRule, ipOf } from './pace.js';
 import { regionOnline } from './presence.js';
 import { regionChat, isRegionChatOp } from './regionchat.js';
@@ -1132,7 +1133,7 @@ const CIVIC_OPS = new Set(['authorizeSave', 'save', 'carryKey', 'newsComment', '
 export const civic = onCall({ region: 'europe-west1', maxInstances: 10, cpu: 1, memory: '512MiB', concurrency: 80, timeoutSeconds: 60 }, async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const d = req.data && typeof req.data === 'object' ? req.data : {}, uid = req.auth.uid, op = typeof d.op === 'string' ? d.op : '';
-  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isFlagOp(op) && !isRegionChatOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
+  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isFlagOp(op) && !isRegionChatOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op) && !isCertamenOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
   // a nation saves at most once a second (firestore.rules), so 30 at once and one a second is more than any game sends
   // a reaction rewrites a message every reader of the region's board listens to: 20 at once, then one every 4 seconds
   pace([['c:' + uid, 30, 1], ...ipRule(req, 'ci', 300, 15), ...(ASSEMBLY_ACTS.has(op) ? [['ca:' + uid, 20, 1 / 3]] : []), ...(op === 'topicReact' || op === 'cbReact' || op === 'newsUpvote' ? [['cr:' + uid, 20, 1 / 4]] : []),
@@ -1142,6 +1143,9 @@ export const civic = onCall({ region: 'europe-west1', maxInstances: 10, cpu: 1, 
     ...(op === 'fcRate' || op === 'fcSkip' ? [['fr:' + uid, 30, 1 / 2]] : []),
     // the design in progress is kept as it is drawn (the page waits a few seconds between saves); reports are rarer still
     ...(op === 'fcDraft' ? [['fd:' + uid, 10, 1 / 3]] : []), ...(op === 'fcReport' ? [['fp:' + uid, 5, 1 / 10]] : []),
+    // Certamen (certamen.js): the page asks for its state when opened, a ballot is saved a vote at a time as entries are
+    // chosen, entering is a press or two; reports are rarer still
+    ...(isCertamenOp(op) ? [['ct:' + uid, 20, 1 / 2]] : []), ...(op === 'ctReport' ? [['ctp:' + uid, 5, 1 / 10]] : []),
     // a page of the Book of Resolutions: ten at once, then one every five seconds
     ...(op === 'book' ? [['cbk:' + uid, 10, 1 / 5]] : []),
     // a line in the region chat: the transaction paces it exactly (regionchat.js); this only stops a flood before it reads
@@ -1222,6 +1226,7 @@ export const civic = onCall({ region: 'europe-west1', maxInstances: 10, cpu: 1, 
   if (isTreatyOp(d.op)) return treaty(db, who, d);
   if (isBorderOp(d.op)) return border(db, who, d);
   if (isFlagOp(d.op)) return flagOp(db, who, d);
+  if (isCertamenOp(d.op)) return certamenOp(db, who, d);
   if (isRegionChatOp(d.op)) return regionChat(db, who, d, regions);
   if (isAmbOp(d.op)) return ambassador(db, who, d, regions);
   if (isMtOp(d.op)) return mentors(db, who, d, regions);

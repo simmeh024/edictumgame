@@ -808,6 +808,14 @@
   "group": 10
  },
  {
+  "suite": "certamen",
+  "name": "Certamen, a season of seven editions from entry to podium",
+  "script": "test:certamen-e2e",
+  "functions": true,
+  "fx": false,
+  "group": 1
+ },
+ {
   "suite": "flagcomp",
   "name": "The flag competition, from entry to podium",
   "script": "test:flagcomp-e2e",

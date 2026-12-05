@@ -1389,6 +1389,50 @@ test('the flag competition: a month’s summary and its hall are public; the ent
   }
 });
 
+test('Certamen: the plan, each edition and its hall are public; the gallery opens with the voting; whose an entry is, the ballots and reports are the server’s', async () => {
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await db.doc('certamenPlan/main').set({ s: { 1: { e: 1, c: ['sedes'] } } });
+    await db.doc('certamen/40').set({ e: 40, st: 'entries', n: 1 });
+    await db.doc('certamen/40/gallery/g1').set({ k: 0.5, d: '{}', c: 'vexillum' });
+    await db.doc('certamen/41').set({ e: 41, st: 'voting', n: 1, pub: 1 });
+    await db.doc('certamen/41/gallery/g1').set({ k: 0.5, d: '{}', c: 'vexillum' });
+    await db.doc('certamen/41/hall/g1').set({ u: 'alice', nm: 'Aliceland', v: 3, pl: 1 });
+    await db.doc('certamen/41/entries/g1').set({ u: 'alice', nm: 'Aliceland', d: '{}' });
+    await db.doc('certamen/41/mine/alice').set({ e: 'g1' });
+    await db.doc('certamen/41/ballots/bob').set({ v: ['g1'] });
+    await db.doc('certamen/41/reps/g1~bob').set({ e: 'g1', by: 'bob', why: 'copy' });
+    await db.doc('ctTest/clock').set({ skew: 0 });
+  });
+  for (const who of [anon(), as('bob')]) {
+    await assertSucceeds(who.doc('certamenPlan/main').get());
+    await assertSucceeds(who.doc('certamen/40').get());
+    await assertSucceeds(who.collection('certamen/41/gallery').orderBy('k').limit(24).get());
+    await assertSucceeds(who.doc('certamen/41/gallery/g1').get());
+    await assertSucceeds(who.collection('certamen/41/hall').orderBy('v', 'desc').get());
+  }
+  for (const who of [anon(), as('alice'), as('bob'), as('mod', { admin: true })]) {
+    await assertFails(who.doc('certamen/40/gallery/g1').get());
+    await assertFails(who.collection('certamen/40/gallery').get());
+    await assertFails(who.doc('certamen/41/entries/g1').get());
+    await assertFails(who.collection('certamen/41/entries').get());
+    await assertFails(who.doc('certamen/41/mine/alice').get());
+    await assertFails(who.doc('certamen/41/ballots/bob').get());
+    await assertFails(who.collection('certamen/41/reps').get());
+    await assertFails(who.doc('ctTest/clock').get());
+  }
+  for (const who of [as('alice'), as('bob'), as('mod', { admin: true })]) {
+    await assertFails(who.doc('certamen/41').set({ n: 99 }, { merge: true }));
+    await assertFails(who.doc('certamen/42').set({ e: 42 }));
+    await assertFails(who.doc('certamenPlan/main').set({ s: {} }));
+    await assertFails(who.doc('certamen/41/gallery/g2').set({ k: 0.1, d: '{}' }));
+    await assertFails(who.doc('certamen/41/hall/g1').set({ pl: 1 }, { merge: true }));
+    await assertFails(who.doc('certamen/41/ballots/bob').set({ v: ['g1', 'g1'] }));
+    await assertFails(who.doc('certamen/41/entries/g9').set({ u: 'bob', d: '{}' }));
+    await assertFails(who.doc('ctTest/clock').set({ skew: 1 }));
+  }
+});
+
 test('a region chat is read by the nations of that region and by admins, and written only by the server', async () => {
   await env.withSecurityRulesDisabled(async ctx => {
     await ctx.firestore().doc('rchat/meridian/chat/l1').set({ a: 'bob', nm: 'Bobland', x: 'Hello', t: 1 });

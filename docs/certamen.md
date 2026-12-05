@@ -1,0 +1,97 @@
+# Certamen
+
+The weekly competition of every region together. It replaced the monthly flag competition in December 2026: November 2026 was the last monthly one, and the flag now competes in Vexillum, one week a season.
+
+## The calendar
+
+One edition a week, in seasons of seven, one category a week. All times are UTC.
+
+| When | What |
+| --- | --- |
+| Saturday 12:00 | entries open |
+| Wednesday 00:00 | entries close, voting opens (the gallery goes public) |
+| Saturday 00:00 | voting closes, the results are published |
+| Saturday 12:00 | the next edition opens |
+
+Edition I opened on Saturday 5 December 2026 at 12:00 (`CT.START`). Editions are numbered for good (Edition IV) and within their season (Season I, Week IV).
+
+Season I runs in this order: Sedes Potestatis (seat of power, the office), Scutum (arms), Vexillum (flag), Scriptura (script), Moneta (banknote), Persona (portrait), Diploma (passport). Each season after that is Season I's order with one or two swaps of neighbours. The swaps are picked from the season's number, never repeat the season before, and never put the same category in two weeks running across a season's turn (`ctSeasonOrder`).
+
+The plan is stored in `certamenPlan/main` and filled ahead: the season after the current one always exists. Once written, a season never changes by itself. An admin may reorder the weeks that have not opened, from the admin portal (Game content › Certamen) or with `ctPlanEdit`. Every category stays once a season, and no category comes two weeks running. An edition already announced follows the change.
+
+To add a category later, add it at the end of `CT.CATS` and `CT_KEYS` in `functions/certamen-core.js`, and of `CT_RULES`, `CT_KEYS`, `CT_CAT` and `ctDraw` in the game. Seasons already written keep their seven.
+
+## Where things live
+
+- `functions/certamen-core.js`: the rules, with no Firebase in them. It holds the calendar, the seasons, what an entry keeps, the masked copy, the ballot, the places and the staff's marks.
+- `functions/certamen.js`: the civic ops and the state in Firestore.
+- `functions/home-live.js`: runs `ctTick` every five minutes, so each edition moves on with nobody online. Every `ctState` request also moves on whatever is due, which covers the staging project, where the schedule is off.
+- `game/edictum.html`, section "Certamen": the page (view `certamen`, under Abroad), the prizes, the laurel, the menu mark and bell, help, achievements (category `cert`) and the staff's page (`admin-certamen`).
+
+### Firestore
+
+| Path | Who reads | What |
+| --- | --- | --- |
+| `certamenPlan/main` | everyone | `{s: {season: {e: first edition, c: [category a week]}}}` |
+| `certamen/{e}` | everyone | `{e, s, w, c, open, close, end, st, n, pub?, res?, hw?, cx?}` |
+| `certamen/{e}/gallery/{eid}` | everyone, once `pub == 1` | `{k: place in the shuffle, d: masked copy, c}` |
+| `certamen/{e}/hall/{eid}` | everyone | written with the results: `{u, nm, rg, d, o, v, pl, t}` |
+| `certamen/{e}/entries/{eid}` | server | `{u, nm, rg, d: the copy, o: the choice, t, k, rp?}` |
+| `certamen/{e}/mine/{uid}` | server | `{e: the player's entry}` |
+| `certamen/{e}/ballots/{uid}` | server | `{v: [entry ids], t, f: when the voter's nation was founded, rp?}` |
+| `certamen/{e}/reps/{eid~uid}` | server | a report `{e, by, why, note, t}` |
+| `ctTest/clock` | server | `{skew}`, honoured in the emulators only |
+
+`st` is one of `scheduled`, `entries`, `voting`, `finalising`, `results`, `archived` or `cancelled`. The phase a player sees comes from the clock (`ctPhase`). The summary's `st` only adds whether the results are out, and whether the edition was cancelled. An edition is archived once the one after it has results.
+
+## Entries
+
+A Registered Nation enters with `ctEnter`, during entries only. The server takes a copy of the parts of the nation's own save that draw the design (`CT_KEYS`). No picture is stored, and nothing about the account or the nation's state goes in. The page sends any pending save first (`flushNow`), so the copy is the design as it stands. Entering again replaces the copy. `ctWithdraw` takes the entry out. Once voting opens the entry is sealed.
+
+- **Sedes:** needs an office (`n.ofc`). Only the office sets' six achievements are kept.
+- **Vexillum:** needs a flag.
+- **Moneta:** the player chooses a note (`o`: an index into `CU_DENOMS`, default 10).
+- **Persona:** the player chooses the head of government (`l`) or a minister (`m:<portfolio>`).
+- **Diploma:** keeps the passport's design (`c g s ds hs cr`), never the stamps collected or anything from the account.
+
+The gallery copy is masked (`ctMask`): the name, ruler, leader, capital, demonym and pretitle become neutral words (Civitas, Civis, Caput, Civitan). A design that is itself recognisable, such as one's own flag in Vexillum, cannot be hidden. Masking keeps what the names seed: the leader's face (`rpt.s`) and the passport's default look (`_pph`, the hash of the real name, read by `ppDefault`).
+
+## Voting
+
+Every Registered Nation at least a day old may vote with `ctVote`. A ballot is up to 3 distinct entries, never the voter's own, each worth one vote. The Chancery Club adds nothing. A ballot is saved whole on every change and can be changed until voting closes; an empty ballot takes the votes back. The gallery is read straight from Firestore, 24 entries at a time, in an order of the voter's own: a start point from a hash of the voter and the edition, then onward by each entry's random `k`, wrapping round. No total is visible before the results.
+
+Voters can report an entry (`ctReport`: hate, copy, personal details, other). A voter may report up to 20 entries an edition.
+
+## Results and prizes
+
+When voting closes, `ctFinal` counts the votes. An entry needs at least one vote to place, and equal votes share a place and its prize (1, 1, 3). The server publishes `res` once, then grants every first place 7 days of the Chancery Club. That grant is `shopPrize/{uid}.d7['ct-<e>']`, queued after any membership like the won months, and given once whoever calls. Last, it writes the hall. Every step can be taken again if one is cut short.
+
+- **First place:** 300 goods and 7 Club days.
+- **Second place:** 150 goods.
+- **Third place:** 75 goods.
+
+The goods are added by each podium nation's own game, once, from the public podium (`n.ctp: ['E/place']`), as the flag competition did.
+
+The winners wear a laurel beside their flag until the next results. Every podium hangs in the Hall of Champions.
+
+## Moderation
+
+The staff page (Admin portal › Game content › Certamen) shows each edition's entries with their nations, live votes, reports and marks:
+
+- **Young voters:** half an entry's votes or more come from nations founded less than three days before voting.
+- **Lone ballots:** half its votes or more come from ballots that voted for nothing else.
+
+Staff can take an entry out before the results (`ctRemove`, audited as `certamen_remove`) or dismiss its reports (`ctDismiss`). Admins can cancel the current edition or one of the next eight (`ctCancel`). A cancelled edition gives no prizes, and the calendar goes on. Admins can put a cancelled edition back on while its time lasts.
+
+A closed account or a removed nation leaves an open edition, and its ballots and reports go (`ctForget`). The halls forget its name through `fcForget`.
+
+## The monthly flag competition
+
+`FC.LAST = '2026-11'` (`functions/flagcomp-core.js`) and `FLC_RULES.LAST` in the game end it. Later months are `ended`: they never open, and nothing is paid. The Hall of Flags, November's podium and the achievements stay, and November's champion keeps the rosette until January. The tests keep the monthly code alive through `flagcTest/clock {live: 1}` (server), `window.EDICTUM_FC_LIVE` (page) and `EDICTUM_FC_LAST=''` (mail job).
+
+## Tests
+
+- `test/certamen.test.mjs` (in `test:fx`): the rules, and the page's copies of them.
+- `npm run test:certamen`: the server against the emulators. It covers a whole edition, an edition nobody visited, staff removal, cancelling and reordering.
+- `npm run test:certamen-e2e`: a season of seven editions in the browser. `CT_SHOTS=<folder>` keeps a picture of every category.
+- `test/rules.test.mjs`: who reads what.
