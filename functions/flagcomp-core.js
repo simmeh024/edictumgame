@@ -12,6 +12,7 @@ export const FC = Object.freeze({
   CATS: Object.freeze(['simple', 'colour', 'comp', 'orig', 'fly']),
   START_DAY: 12,    // the day of the month a competition opens
   EARLY: Object.freeze({ '2026-11': 11 }),   // months that opened on another day: November 2026's opened a day early
+  LAST: '2026-11',  // the last monthly competition: from December 2026 the flag is Vexillum, a week of Certamen (functions/certamen.js)
   ENTER_DAYS: 7, JUDGE_DAYS: 5,
   MIN_RATINGS: 5,   // ratings a flag needs to place (fewer when there are few judges: see fcNeed)
   TRIM_FROM: 5,     // from this many ratings on, the highest and the lowest judge are left out
@@ -39,7 +40,9 @@ export function fcTimes(id) {
   const y = +id.slice(0, 4), m = +id.slice(5, 7) - 1, judge = Date.UTC(y, m, FC.START_DAY) + FC.ENTER_DAYS * DAY;
   return { open: fcOpenAt(y, m), judge, close: judge + FC.JUDGE_DAYS * DAY, end: fcOpenAt(y, m + 1) };
 }
-export function fcPhase(id, now) { const t = fcTimes(id); return now < t.open ? 'soon' : now < t.judge ? 'enter' : now < t.close ? 'judge' : 'done'; }
+/* 'ended': a month after FC.LAST, when no monthly competition opens any more (its podiums and halls stay). The tests that
+   walk through a month of 2031 pass last '' (flagcTest/clock live: 1) */
+export function fcPhase(id, now, last = FC.LAST) { if (last && id > last) return 'ended'; const t = fcTimes(id); return now < t.open ? 'soon' : now < t.judge ? 'enter' : now < t.close ? 'judge' : 'done'; }
 export function fcPrev(id) { const y = +id.slice(0, 4), m = +id.slice(5, 7) - 1; return fcId(Date.UTC(y, m - 1, 15)); }
 
 /* five whole stars, one to five each, or null */

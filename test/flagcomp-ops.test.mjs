@@ -29,7 +29,7 @@ async function civic(p, data) {
   const b = await r.json(); if (b.error) throw Object.assign(new Error(b.error.message), { code: b.error.details?.code, status: b.error.status }); return b.result;
 }
 const rejects = (p, code) => assert.rejects(p, e => e.code === code || e.status === code, code);
-const clockTo = t => db.doc('flagcTest/clock').set({ skew: t - Date.now() });
+const clockTo = t => db.doc('flagcTest/clock').set({ skew: t - Date.now(), live: 1 });   // live: the monthly competition goes on past November 2026
 const flag = i => ({ p: 'tri-v', c: ['#0F6E67', '#FFFFFF', '#15245' + i], e: 'star', ec: '#C8102E' });
 
 test('a month of the flag competition: enter, score blind, and the podium with its prizes', async () => {

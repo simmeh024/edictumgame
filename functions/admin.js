@@ -19,6 +19,7 @@ import { bdDrop } from './borders.js';
 import { jvDrop } from './ventures.js';
 import { rdForget } from './riddles.js';
 import { fcForget } from './flagcomp.js';
+import { ctForget } from './certamen.js';
 import { shopSummary, founderGiftSummary, grantSummary, funnelSummary, parseEcb, ECB_URL } from './shop-stats.js';
 import { gatherMore, moreSummary, buyerTiming } from './stats-more.js';
 import { supportAdmin } from './support.js';
@@ -635,6 +636,7 @@ async function mutate(db, actor, data) {
       await alForgetReactions(db, target);
     await rcForget(db, target, REGIONS);
       await fcForget(db, target);
+      await ctForget(db, target).catch(() => {});
     }
     // a reported comment on development news is news:<post>:<comment>; anything else is a region board post
     const news = action === 'delete_post' && /^news:([A-Za-z0-9]{20}):([A-Za-z0-9]{20})$/.exec(target);
