@@ -21,7 +21,7 @@ export const CT = Object.freeze({
   PRIZES: Object.freeze([300, 150, 75]),   // goods for first, second and third place
   CLUB_DAYS: 7,                       // days of the Chancery Club for every first place
   ENTER_AGE: 0,                       // how old a nation must be to enter (ms): any nation, a guest one too
-  VOTE_AGE: DAY,                      // and to vote: a day, as for the Assembly
+  VOTE_AGE: DAY,                      // and to vote: a day, as for the Assembly (a guest nation too)
   SNAP_MAX: 30000,                    // most characters of a stored entry
   REPORT_MAX: 20,                     // entries one voter may report in an edition
   PAGE: 24                            // entries in a page of the gallery
@@ -282,20 +282,22 @@ export function ctAnnText(e, c) {
    For the staff's page: entries whose votes look gathered rather than earned. ballots: [{uid, v, f: when the voter's
    nation was founded}], at: when voting opened. An entry is marked
      'young': half or more of its votes (three at least) come from nations founded less than YOUNG before voting opened;
-     'lone':  half or more of its votes (three at least) come from ballots that voted for nothing else. */
+     'lone':  half or more of its votes (three at least) come from ballots that voted for nothing else;
+     'guest': half or more of its votes (three at least) come from guest nations (g: no sign-in linked). */
 export const CT_SUS = Object.freeze({ YOUNG: 3 * DAY, MIN: 3, SHARE: 0.5 });
 export function ctSuspect(ballots, at) {
   const per = new Map();
   for (const b of ballots || []) {
-    const v = [...new Set((b && Array.isArray(b.v) ? b.v : []))], young = b.f && at - b.f < CT_SUS.YOUNG, lone = v.length === 1;
-    for (const id of v) { const x = per.get(id) || { n: 0, young: 0, lone: 0 }; x.n++; if (young) x.young++; if (lone) x.lone++; per.set(id, x); }
+    const v = [...new Set((b && Array.isArray(b.v) ? b.v : []))], young = b.f && at - b.f < CT_SUS.YOUNG, lone = v.length === 1, guest = !!(b && b.g);
+    for (const id of v) { const x = per.get(id) || { n: 0, young: 0, lone: 0, guest: 0 }; x.n++; if (young) x.young++; if (lone) x.lone++; if (guest) x.guest++; per.set(id, x); }
   }
   const out = {};
   for (const [id, x] of per) {
     const notes = [];
     if (x.young >= CT_SUS.MIN && x.young >= x.n * CT_SUS.SHARE) notes.push('young');
     if (x.lone >= CT_SUS.MIN && x.lone >= x.n * CT_SUS.SHARE) notes.push('lone');
-    out[id] = { n: x.n, young: x.young, lone: x.lone, notes };
+    if (x.guest >= CT_SUS.MIN && x.guest >= x.n * CT_SUS.SHARE) notes.push('guest');
+    out[id] = { n: x.n, young: x.young, lone: x.lone, guest: x.guest, notes };
   }
   return out;
 }

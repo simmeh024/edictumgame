@@ -57,7 +57,7 @@ When an edition opens for entries, every region's chat gets one short line: the 
 
 ## Entries
 
-Any nation enters with `ctEnter`, during entries only: a guest nation too (owner, 5 Dec). Voting stays with Registered Nations, so throwaway guest accounts cannot stuff the ballots. The server takes a copy of the parts of the nation's own save that draw the design (`CT_KEYS`). No picture is stored, and nothing about the account or the nation's state goes in. The page sends any pending save first (`flushNow`), so the copy is the design as it stands. Entering again replaces the copy. `ctWithdraw` takes the entry out. Once voting opens the entry is sealed.
+Any nation enters with `ctEnter`, during entries only: a guest nation too (owner, 5 Dec). The server takes a copy of the parts of the nation's own save that draw the design (`CT_KEYS`). No picture is stored, and nothing about the account or the nation's state goes in. The page sends any pending save first (`flushNow`), so the copy is the design as it stands. Entering again replaces the copy. `ctWithdraw` takes the entry out. Once voting opens the entry is sealed.
 
 - **Sedes:** any office. The nation may enter its own office (`n.ofc`, which the crimson edict builds from five rooms fit for its government) or a room for Certamen (`n.cto {r, d?}`).
   - The room for Certamen is any of the thirteen rooms (`CT_ROOMS`), decorated in Redecorate for the competition alone (`ofeOpenCt`, saved to `n.cto`, never to the office). Every nation has the same rooms to work with, and a nation without an office yet can enter too.
@@ -72,7 +72,7 @@ The gallery copy is masked (`ctMask`): the name, ruler, leader, capital, demonym
 
 ## Voting
 
-Every Registered Nation at least a day old may vote with `ctVote`. A ballot is up to 3 distinct entries, never the voter's own, each worth one vote. The Chancery Club adds nothing. A ballot is saved whole on every change and can be changed until voting closes; an empty ballot takes the votes back. The gallery is read straight from Firestore, 24 entries at a time, in an order of the voter's own: a start point from a hash of the voter and the edition, then onward by each entry's random `k`, wrapping round. No total is visible before the results.
+Every nation at least a day old may vote with `ctVote`, a guest nation too (owner, 5 Dec). A guest's ballot is marked `g: 1` for the staff's marks. A ballot is up to 3 distinct entries, never the voter's own, each worth one vote. The Chancery Club adds nothing. A ballot is saved whole on every change and can be changed until voting closes; an empty ballot takes the votes back. The gallery is read straight from Firestore, 24 entries at a time, in an order of the voter's own: a start point from a hash of the voter and the edition, then onward by each entry's random `k`, wrapping round. No total is visible before the results.
 
 Voters can report an entry (`ctReport`: hate, copy, personal details, other). A voter may report up to 20 entries an edition.
 
@@ -94,6 +94,7 @@ The staff page (Admin portal › Game content › Certamen) shows each edition's
 
 - **Young voters:** half an entry's votes or more come from nations founded less than three days before voting.
 - **Lone ballots:** half its votes or more come from ballots that voted for nothing else.
+- **Guest voters:** half its votes or more come from guest nations, with no sign-in linked. A guest account costs nothing to make, so this is the mark to watch for ballot stuffing.
 
 Staff can take an entry out before the results (`ctRemove`, audited as `certamen_remove`) or dismiss its reports (`ctDismiss`). Admins can cancel the current edition or one of the next eight (`ctCancel`). A cancelled edition gives no prizes, and the calendar goes on. Admins can put a cancelled edition back on while its time lasts.
 

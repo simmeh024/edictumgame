@@ -121,7 +121,9 @@ test('a whole edition: enter, replace, withdraw, vote blind, change a ballot, re
   assert.equal((await db.doc(`certamen/${E}`).get()).get('pub'), 1, 'the gallery opens with the voting');
   await rejects(civic(F, { op: 'ctEnter' }), 'ct_closed');
   await rejects(civic(A, { op: 'ctWithdraw' }), 'ct_closed');
-  await rejects(civic(guest, { op: 'ctVote', v: [] }), 'registration_required');
+  const gv = await civic(guest, { op: 'ctVote', v: [] });
+  assert.equal(gv.ok, true, 'a guest nation may vote too');
+  assert.equal((await db.doc(`certamen/${E}/ballots/${guest.uid}`).get()).get('g'), 1, 'its ballot is marked for the staff');
   await rejects(civic(young, { op: 'ctVote', v: [] }), 'nation_too_young');
   const own = await ids(E), e = p => own.get(p.uid);
   await rejects(civic(A, { op: 'ctVote', v: [e(A)] }), 'INVALID_ARGUMENT');
