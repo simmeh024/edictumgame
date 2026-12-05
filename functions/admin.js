@@ -31,6 +31,7 @@ import { researchBrief } from './stats-research.js';
 import { onceAdmin, onceStatus } from './once.js';
 import { recruitHeld, recruitRule, recruitNoteClear, rcEventSet, recruitInfo } from './recruit.js';
 import { councilAdmin, WAC_ADMIN_OPS } from './council.js';
+import { mentorAdmin, MT_ADMIN_OPS } from './mentors.js';
 import { surveyAdmin } from './survey.js';
 import { FADE, DAY, fadeClock, fadeStage } from './fade-rules.js';
 import DATA from './civic-data.json' with { type: 'json' };
@@ -837,6 +838,9 @@ export const adminConsole = onCall({ region: 'europe-west1', maxInstances: 5, me
   if (d.op === 'setMod') return setMod(db, actor, d);
   if (d.op === 'setAmb') return setAmb(db, actor, d);
   if (d.op === 'setWiki') return setWiki(db, actor, d);
+  /* Mentors (functions/mentors.js): the applications and the decision on each, appointing or removing a mentor
+     directly (a mentors/{uid} record, no claim), and every mentor with their stats */
+  if (MT_ADMIN_OPS.includes(d.op)) return mentorAdmin(db, actor, d);
   if (d.op === 'mods') return modsList(db);
   if (d.op === 'ambNotes') return ambNotesList(db);
   if (d.op === 'ambNote') return ambNoteAct(db, actor, d);

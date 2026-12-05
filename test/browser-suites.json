@@ -1024,6 +1024,14 @@
   "group": 8
  },
  {
+  "suite": "mentors",
+  "name": "Mentors: apply, accept, on duty, ask, answer, thank; chat (!) and Take it",
+  "script": "test:mentors-e2e",
+  "functions": true,
+  "fx": false,
+  "group": 1
+ },
+ {
   "suite": "ambassador",
   "name": "Ambassadors: blue pill, silence only",
   "script": "test:ambassador",

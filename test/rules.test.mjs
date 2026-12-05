@@ -1636,3 +1636,84 @@ test('the orchestrator’s own collections are closed to every browser', async (
   await assertFails(as('alice').doc('adminCfg/efo').get());
   await assertFails(as('root', { admin: true }).doc('adminCfg/efo').set({ enforce: false }));
 });
+
+test('mentors (functions/mentors.js): the list and who is on duty are public; a help request is read by its asker, its mentor and anyone mentorish; the rest is the server’s', async () => {
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await db.doc('mentors/mia').set({ t: 1, by: 'admin', nm: 'Mialand', reg: 'meridian', lang: ['en'] });
+    await db.doc('ambassadors/envoy').set({ t: 1 });
+    await db.doc('mentorDuty/mia').set({ on: true, t: firebase.firestore.Timestamp.now() });
+    await db.doc('helpReq/r1').set({ by: 'bob', nm: 'Bobland', st: 'claimed', m: 'mia', x: 'How do I get iron?', t: 1, msgs: [] });
+    await db.doc('helpReq/r2').set({ by: 'bob', nm: 'Bobland', st: 'open', x: 'How do I build a port?', t: 2, msgs: [] });
+    await db.doc('helpReq/r3').set({ by: 'carol', nm: 'Carolia', st: 'open', x: 'Where is the market?', t: 3, msgs: [] });
+    await db.doc('mentorApps/bob').set({ t: 1, st: 'new', why: 'I like helping.', en: [] });
+    await db.doc('mentorStats/mia').set({ take: 1, ans: 1, last: 1 });
+    await db.doc('mentorMail/mia/items/l1').set({ k: 'accepted', x: 'Welcome', t: 1 });
+    await db.doc('mentorMonth/current').set({ m: '2026-11', uid: 'mia', nm: 'Mialand', th: 3, s: 1, a: 2, t: 1 });
+    await db.doc('mentorSweep/last').set({ t: 1 });
+    await db.doc('rchat/mentors/chat/c1').set({ a: 'mia', nm: 'Mialand', x: 'Who takes the French questions?', t: 1, rg: 'meridian' });
+    await db.doc('rcimg/mentors/chat/c1').set({ a: 'admin', d: 'data:image/png;base64,iVBORw0KGgo=', k: 'png', t: 1 });
+  });
+  // public: the mentors (for the pill and the online list), who is on duty, Mentor of the Month
+  await assertSucceeds(anon().doc('mentors/mia').get());
+  await assertSucceeds(as('bob').collection('mentors').where('lang', 'array-contains', 'en').get());
+  await assertSucceeds(anon().collection('mentorDuty').where('on', '==', true).get());
+  await assertSucceeds(anon().doc('mentorMonth/current').get());
+  // only the server writes those
+  await assertFails(as('bob').doc('mentors/bob').set({ t: 1, nm: 'Bobland', lang: ['en'] }));
+  await assertFails(as('mia').doc('mentors/mia').update({ lang: ['en', 'fr'] }));
+  await assertFails(as('admin', { admin: true }).doc('mentors/bob').set({ t: 1 }));
+  await assertFails(as('mia').doc('mentorMonth/current').update({ uid: 'bob' }));
+  // on duty: the mentor's (or an ambassador's) own game, {on, t} with the server's time, nothing else
+  await assertSucceeds(as('mia').doc('mentorDuty/mia').set({ on: false, t: NOW() }));
+  await assertSucceeds(as('envoy', { amb: true }).doc('mentorDuty/envoy').set({ on: true, t: NOW() }));
+  await assertFails(as('mia').doc('mentorDuty/mia').set({ on: true, t: firebase.firestore.Timestamp.fromMillis(Date.now() + 3600000) }), 'never a time of its own');
+  await assertFails(as('mia').doc('mentorDuty/mia').set({ on: 'yes', t: NOW() }));
+  await assertFails(as('mia').doc('mentorDuty/mia').set({ on: true }));
+  await assertFails(as('mia').doc('mentorDuty/mia').set({ on: true, t: NOW(), nm: 'Forged' }));
+  await assertFails(as('bob').doc('mentorDuty/bob').set({ on: true, t: NOW() }), 'a player who is no mentor');
+  await assertFails(as('bob').doc('mentorDuty/mia').set({ on: false, t: NOW() }), 'never someone else’s');
+  await assertFails(as('mia').doc('mentorDuty/mia').delete());
+  // a help request: the asker, the mentor holding it, and anyone mentorish
+  await assertSucceeds(as('bob').doc('helpReq/r1').get());
+  await assertSucceeds(as('bob').collection('helpReq').where('by', '==', 'bob').get());
+  await assertSucceeds(as('mia').doc('helpReq/r3').get());
+  await assertSucceeds(as('mia').collection('helpReq').where('st', '==', 'open').get());
+  await assertSucceeds(as('envoy', { amb: true }).collection('helpReq').where('st', '==', 'amb').get());
+  await assertSucceeds(as('admin', { admin: true }).doc('helpReq/r3').get());
+  await assertFails(as('carol').doc('helpReq/r1').get(), 'another player’s request');
+  await assertFails(as('carol').collection('helpReq').where('st', '==', 'open').get());
+  await assertFails(as('moddy', { mod: true }).doc('helpReq/r1').get(), 'a moderator is no mentor');
+  await assertFails(anon().doc('helpReq/r1').get());
+  await assertFails(as('bob').doc('helpReq/r2').update({ st: 'solved' }));
+  await assertFails(as('bob').doc('helpReq/r9').set({ by: 'bob', st: 'open', x: 'Forged', t: 9 }));
+  await assertFails(as('mia').doc('helpReq/r2').update({ m: 'mia', st: 'claimed' }));
+  // an application: the applicant's own; the stats: the mentor, the ambassadors, the admins; letters: the player's own
+  await assertSucceeds(as('bob').doc('mentorApps/bob').get());
+  await assertFails(as('carol').doc('mentorApps/bob').get());
+  await assertFails(as('bob').doc('mentorApps/bob').update({ st: 'accepted' }));
+  await assertFails(as('carol').doc('mentorApps/carol').set({ t: 1, st: 'new', why: 'Forged' }));
+  await assertSucceeds(as('mia').doc('mentorStats/mia').get());
+  await assertSucceeds(as('envoy', { amb: true }).doc('mentorStats/mia').get());
+  await assertSucceeds(as('admin', { admin: true }).doc('mentorStats/mia').get());
+  await assertFails(as('bob').doc('mentorStats/mia').get());
+  await assertFails(as('mia').doc('mentorStats/mia').update({ thanks: 99 }));
+  await assertSucceeds(as('mia').collection('mentorMail/mia/items').get());
+  await assertFails(as('bob').collection('mentorMail/mia/items').get());
+  await assertFails(as('mia').doc('mentorMail/mia/items/l2').set({ k: 'motm', x: 'Forged', t: 2 }));
+  // the sweep's clock is nobody's
+  await assertFails(as('admin', { admin: true }).doc('mentorSweep/last').get());
+  await assertFails(as('mia').doc('mentorSweep/last').set({ t: 0 }));
+  // the mentors' chat: mentors, ambassadors (their record) and staff read it; only the server writes
+  await assertSucceeds(as('mia').collection('rchat/mentors/chat').orderBy('t', 'desc').limit(60).get());
+  await assertSucceeds(as('mia').doc('rcimg/mentors/chat/c1').get());
+  await assertSucceeds(as('envoy').collection('rchat/mentors/chat').orderBy('t', 'desc').limit(60).get());
+  await assertSucceeds(as('moddy', { mod: true }).collection('rchat/mentors/chat').limit(1).get());
+  await assertSucceeds(as('admin', { admin: true }).collection('rchat/mentors/chat').limit(1).get());
+  await assertFails(as('bob').collection('rchat/mentors/chat').limit(1).get());
+  await assertFails(as('bob').doc('rcimg/mentors/chat/c1').get());
+  await assertFails(anon().collection('rchat/mentors/chat').limit(1).get());
+  await assertFails(as('mia').collection('rchat/amb/chat').limit(1).get(), 'a mentor’s record opens no other closed chat');
+  await assertFails(as('mia').doc('rchat/mentors/chat/c2').set({ a: 'mia', nm: 'Mialand', x: 'Forged', t: 2 }));
+  await assertFails(as('mia').doc('rchat/mentors/chat/c1').delete());
+});

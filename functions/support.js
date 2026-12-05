@@ -36,6 +36,18 @@ export const thread = s => Array.isArray(s.get('m')) ? s.get('m') : [];
 const closing = (who, now) => ({ st: 'closed', ct: FieldValue.serverTimestamp(), rby: who, exp: Timestamp.fromMillis(now + SUPPORT.KEEP_DAYS * DAY), w: FieldValue.delete() });
 export const opening = () => ({ st: 'open', ct: FieldValue.delete(), rby: FieldValue.delete(), exp: FieldValue.delete() });
 
+/* A ticket the server opens for a player (functions/mentors.js, 5 Dec 2026): a help request a mentor, an ambassador or
+   the sweep sent on to the team (src 'mentor'), or the player's report about a mentor (src 'mentor-report'). The same
+   shape as the player's own ticket (firestore.rules, validTicket), so it shows in Help queries and triage as any other
+   and the team's answer reaches the player as usual; src says where it came from and hr names the help request
+   (helpReq/{hr}). Written inside the caller's transaction; returns the ticket's id. */
+export function serverTicket(tx, db, { by, topic, x, name, reg, src, hr, now = Date.now() }) {
+  const ref = db.collection('support').doc();
+  tx.create(ref, { by, topic, x: supportText(x) || '(no text)', t: Timestamp.fromMillis(now), lt: FieldValue.serverTimestamp(), st: 'open',
+    ...(typeof name === 'string' && name ? { name: name.slice(0, 160) } : {}), ...(typeof reg === 'string' && reg ? { reg: reg.slice(0, 40) } : {}), src, ...(hr ? { hr } : {}) });
+  return ref.id;
+}
+
 export async function supportStep(db, uid, d) {
   const id = ticketId(d.id);
   if (!id) throw new HttpsError('invalid-argument', 'Choose a ticket.');

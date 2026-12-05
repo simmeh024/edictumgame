@@ -32,7 +32,9 @@ async function call(u, data, name = 'adminConsole', extra = {}) {
   const r = await fetch(functions + name, { method: 'POST', headers: { 'content-type': 'application/json', ...(u ? { authorization: 'Bearer ' + u.token } : {}), ...extra }, body: JSON.stringify({ data }) });
   const b = await r.json(); if (b.error) throw Object.assign(new Error(b.error.message), { status: b.error.status }); return b.result;
 }
-const value = v => typeof v === 'string' ? { stringValue: v } : typeof v === 'boolean' ? { booleanValue: v } : v instanceof Date ? { timestampValue: v.toISOString() } : { integerValue: String(v) };
+const value = v => typeof v === 'string' ? { stringValue: v } : typeof v === 'boolean' ? { booleanValue: v } : v instanceof Date ? { timestampValue: v.toISOString() }
+  : v === null ? { nullValue: null } : Array.isArray(v) ? { arrayValue: { values: v.map(value) } }
+  : typeof v === 'object' ? { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, value(x)])) } } : { integerValue: String(v) };
 async function put(path, data) { const r = await fetch(docs + '/' + path, { method: 'PATCH', headers, body: JSON.stringify({ fields: Object.fromEntries(Object.entries(data).map(([k,v]) => [k,value(v)])) }) }); assert.equal(r.status, 200); }
 async function get(path) { const r = await fetch(docs + '/' + path, { headers }); return r.status === 200 ? r.json() : null; }
 async function del(path) { assert.equal((await fetch(docs + '/' + path, { method: 'DELETE', headers })).status, 200); }
@@ -304,6 +306,74 @@ test('an admin names a wiki administrator: a public mark and the audit, no claim
   assert.equal((await fresh(p)).mod, true, 'standing down as wiki administrator leaves the other roles');
   assert.ok((await call(a, { op: 'audit', target: p.uid })).events.some(e => e.action === 'wiki_removed'));
   await assert.rejects(call(a, { op: 'setWiki', uid: 'no-such-player-here', on: true }), e => e.status === 'NOT_FOUND');
+});
+/* Mentors (functions/mentors.js, docs/mentors.md): a mentors/{uid} record and no claim, so no token to refresh */
+test('an admin decides an application to be a mentor, with a reason the player reads; appoints and removes one directly; a mentor needs a linked sign-in and is not staff', async () => {
+  const a = await user(true), p = await user(), q = await user(), r = await user(), m = await user();
+  await seed(p.uid, 'Mentorland'); await seed(q.uid, 'Declinia'); await seed(r.uid, 'Guestland');
+  await link(p, { email: true }); await link(q, { email: true });
+  const app = (uid, nm) => put('mentorApps/' + uid, { t: Date.now() - 60000, nm, reg: 'meridian', lang: ['en', 'fr'], why: 'I enjoy helping new players learn the game.', when: 'Evenings', exp: 'Alliance leader', st: 'new', en: [] });
+  await app(p.uid, 'Mentorland'); await app(q.uid, 'Declinia'); await app(r.uid, 'Guestland');
+  const letters = async uid => ((await (await fetch(docs + '/mentorMail/' + uid + '/items', { headers })).json()).documents || [])
+    .map(d => Object.fromEntries(Object.entries(d.fields).map(([k, v]) => [k, Object.values(v)[0]])));
+  /* the admins' alone: not a player's, not a moderator's */
+  await assert.rejects(call(p, { op: 'mtApps' }), e => e.status === 'PERMISSION_DENIED');
+  await call(a, { op: 'setMod', uid: m.uid, on: true });
+  const mod = await modUser(m);
+  await assert.rejects(call(mod, { op: 'mtApps' }), e => e.status === 'PERMISSION_DENIED', 'a moderator does not decide');
+  await assert.rejects(call(mod, { op: 'setMentor', uid: p.uid, on: true }), e => e.status === 'PERMISSION_DENIED');
+  await assert.rejects(call(mod, { op: 'mtList' }), e => e.status === 'PERMISSION_DENIED');
+  await link(m, { email: true });                                          // a moderator with a linked sign-in, for the staff check below
+  const list = await call(a, { op: 'mtApps' }), row = list.apps.find(x => x.uid === p.uid);
+  assert.equal(row.registered, true); assert.equal(row.nm, 'Mentorland'); assert.deepEqual(row.lang, ['en', 'fr']); assert.equal(row.st, 'new');
+  assert.equal(row.nation.name, 'Mentorland'); assert.equal(typeof row.age, 'number'); assert.deepEqual(row.en, []);
+  assert.equal(list.apps.find(x => x.uid === r.uid).registered, false, 'the portal shows who has no linked sign-in');
+  /* a reason the player will read, and a linked sign-in */
+  await assert.rejects(call(a, { op: 'mtDecide', uid: p.uid, ok: true, reason: 'ok' }), e => e.status === 'INVALID_ARGUMENT');
+  await assert.rejects(call(a, { op: 'mtDecide', uid: r.uid, ok: true, reason: 'Welcome to the mentors, Guestland.' }), e => e.status === 'FAILED_PRECONDITION', 'a mentor needs a linked sign-in');
+  assert.equal(await get('mentors/' + r.uid), null);
+  /* accepted: the record at once (the light blue pill), the application decided, a letter with the reason, the audit */
+  assert.deepEqual(await call(a, { op: 'mtDecide', uid: p.uid, ok: true, reason: 'Welcome to the mentors, Mentorland.' }), { uid: p.uid, ok: true, st: 'accepted' });
+  const M = (await get('mentors/' + p.uid)).fields;
+  assert.equal(M.by.stringValue, a.uid); assert.equal(M.nm.stringValue, 'Mentorland'); assert.equal(M.reg.stringValue, 'meridian');
+  assert.deepEqual(M.lang.arrayValue.values.map(v => v.stringValue), ['en', 'fr']);
+  const P = (await get('mentorApps/' + p.uid)).fields; assert.equal(P.st.stringValue, 'accepted'); assert.equal(P.dby.stringValue, a.uid);
+  assert.ok((await letters(p.uid)).some(l => l.k === 'accepted' && l.x === 'Welcome to the mentors, Mentorland.' && l.by === a.uid));
+  await assert.rejects(call(a, { op: 'mtDecide', uid: p.uid, ok: false, reason: 'We changed our minds about it.' }), e => e.status === 'FAILED_PRECONDITION', 'decided once');
+  /* declined: a letter with the reason, and no record */
+  assert.deepEqual(await call(a, { op: 'mtDecide', uid: q.uid, ok: false, reason: 'Play a little longer first, then apply again.' }), { uid: q.uid, ok: false, st: 'declined' });
+  assert.equal(await get('mentors/' + q.uid), null);
+  const Q = (await get('mentorApps/' + q.uid)).fields;
+  assert.equal(Q.st.stringValue, 'declined'); assert.equal(Q.reason.stringValue, 'Play a little longer first, then apply again.'); assert.equal(Q.dby.stringValue, a.uid);
+  assert.ok((await letters(q.uid)).some(l => l.k === 'declined' && l.x === 'Play a little longer first, then apply again.'));
+  const after = await call(a, { op: 'mtApps' });
+  assert.ok(!after.apps.some(x => x.uid === p.uid || x.uid === q.uid), 'decided, they leave the waiting list');
+  assert.ok(after.decided.some(x => x.uid === p.uid && x.st === 'accepted')); assert.ok(after.decided.some(x => x.uid === q.uid && x.st === 'declined'));
+  assert.ok((await call(a, { op: 'audit', target: p.uid })).events.some(e => e.action === 'mentor_accepted' && e.actor === a.uid && e.name === 'Mentorland'));
+  assert.ok((await call(a, { op: 'audit', target: q.uid })).events.some(e => e.action === 'mentor_declined' && e.actor === a.uid));
+  /* every mentor with their stats and duty, and the current Mentor of the Month */
+  const ml = await call(a, { op: 'mtList' });
+  assert.ok(ml.mentors.some(x => x.uid === p.uid && x.by === a.uid && x.stats && x.duty && x.duty.on === false)); assert.ok('month' in ml);
+  /* appointed directly: a linked sign-in, never staff; a letter all the same */
+  await assert.rejects(call(a, { op: 'setMentor', uid: r.uid, on: true }), e => e.status === 'FAILED_PRECONDITION', 'a mentor needs a linked sign-in');
+  await assert.rejects(call(a, { op: 'setMentor', uid: m.uid, on: true }), e => e.status === 'FAILED_PRECONDITION', 'a moderator is staff already');
+  await assert.rejects(call(a, { op: 'setMentor', uid: a.uid, on: true }), e => e.status === 'FAILED_PRECONDITION', 'so is an admin');
+  assert.deepEqual(await call(a, { op: 'setMentor', uid: q.uid, on: true, lang: ['fr'] }), { uid: q.uid, mentor: true });
+  const MQ = (await get('mentors/' + q.uid)).fields;
+  assert.equal(MQ.nm.stringValue, 'Declinia'); assert.deepEqual(MQ.lang.arrayValue.values.map(v => v.stringValue), ['fr']);
+  assert.ok((await letters(q.uid)).some(l => l.k === 'accepted'));
+  assert.equal((await get('mentorApps/' + q.uid)).fields.st.stringValue, 'declined', 'an application already decided stays as it was');
+  assert.ok((await call(a, { op: 'audit', target: q.uid })).events.some(e => e.action === 'mentor_appointed'));
+  assert.deepEqual(await call(a, { op: 'setMentor', uid: q.uid, on: true }), { uid: q.uid, mentor: true, already: true });
+  /* removed: a reason the player reads in a letter, the record gone, the audit */
+  await assert.rejects(call(a, { op: 'setMentor', uid: p.uid, on: false, reason: 'no' }), e => e.status === 'INVALID_ARGUMENT');
+  await put('mentorDuty/' + p.uid, { on: true, t: new Date() });
+  assert.deepEqual(await call(a, { op: 'setMentor', uid: p.uid, on: false, reason: 'Stepped down at their own request.' }), { uid: p.uid, mentor: false });
+  assert.equal(await get('mentors/' + p.uid), null); assert.equal(await get('mentorDuty/' + p.uid), null, 'off duty with it');
+  assert.ok((await letters(p.uid)).some(l => l.k === 'removed' && l.x === 'Stepped down at their own request.' && l.by === a.uid));
+  assert.ok((await call(a, { op: 'audit', target: p.uid })).events.some(e => e.action === 'mentor_removed' && e.actor === a.uid));
+  assert.deepEqual(await call(a, { op: 'setMentor', uid: p.uid, on: false, reason: 'Stepped down at their own request.' }), { uid: p.uid, mentor: false, already: true });
+  await assert.rejects(call(a, { op: 'setMentor', uid: 'no-such-player-here', on: true }), e => e.status === 'NOT_FOUND');
 });
 test('a ban can have a term: it lifts itself when it runs out, and not a moment early', async () => {
   const a = await user(true), p = await user(); await seed(p.uid, 'Termland');

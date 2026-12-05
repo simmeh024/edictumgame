@@ -3,6 +3,7 @@ import { FieldValue, FieldPath } from 'firebase-admin/firestore';
 import { eligibility, refuse } from './eligibility.js';
 import { rcPicIn } from './regionchat.js';
 import { CB_COLLOQ, ccGate, ccDropped } from './colloquium.js';
+import { MT_HELP_RE, mtRole, mtStat, mtDeskStale } from './mentors.js';
 
 /* The Community Board: one board per region, read by everyone, written only here (civic ops cb*), so every post
    carries what the server knows rather than what a browser claims.
@@ -25,7 +26,12 @@ import { CB_COLLOQ, ccGate, ccDropped } from './colloquium.js';
    region): that needs no nation of their own, reaches a closed region's board too, and any admin may edit it.
    cbPost, from the admin portal, opens the same topic on several boards (or all of them) at once.
    The Assembly opens a debate topic for each resolution at the vote (functions/civic.js, debateTopic): signed by its
-   clerk (a: 'assembly', as: true): staff may lock, hide or delete it like any other. */
+   clerk (a: 'assembly', as: true): staff may lock, hide or delete it like any other.
+   Help topics and mentors (2026-12-05, functions/mentors.js): a topic posted as general whose title or words ask for
+   help (MT_HELP_RE) is tagged help by the game (ta: 1). A help topic waits for a mentor with mq, its time (ms), until a
+   mentor, an ambassador or an admin replies to it (mh {by, nm, r, t}, the first of them, which counts as an answer in
+   their stats) or it is marked solved (sv {by, nm, t}, mentors.js mtBoardSolve); the Mentor Desk reads mq with one
+   range on one field, so no composite index. */
 export const CB_TAGS = ['general', 'trade', 'diplomacy', 'war', 'help', 'offtopic', 'assembly'];
 const id20 = v => typeof v === 'string' && /^[A-Za-z0-9]{20}$/.test(v) ? v : '';
 const line = (x, max) => typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '';
@@ -231,7 +237,9 @@ const subsOf = s => { const f = s && s.exists ? s.get('f') : null; return f && t
 const following = f => Object.keys(f).filter(u => f[u] === 1);
 
 export async function cbTopic(db, who, d, regions) {
-  const reg = where(regions, d), ti = line(d.ti, CB_TITLE), x = body(d.x, CB_TEXT), tg = CB_TAGS.includes(d.tg) ? d.tg : 'general';
+  const reg = where(regions, d), ti = line(d.ti, CB_TITLE), x = body(d.x, CB_TEXT), tg0 = CB_TAGS.includes(d.tg) ? d.tg : 'general';
+  /* a general topic that asks for help is a help topic (ta: tagged by the game), never the team's or the Colloquium's */
+  const ta = tg0 === 'general' && reg !== CB_COLLOQ && !asTeam(who, d) && MT_HELP_RE.test(ti + '\n' + x), tg = ta ? 'help' : tg0;
   await gate(db, who, reg);
   if (ti.length < 3) throw new HttpsError('invalid-argument', 'Give the topic a title of at least three characters.');
   if (!x) throw new HttpsError('invalid-argument', 'Write something first.');
@@ -242,7 +250,7 @@ export async function cbTopic(db, who, d, regions) {
     const mn = await mentioned(tx, db, who, d, reg, ti + ' ' + x), P = await picIn(tx, db, who, d, now);
     const C = cc ? await ccGate(tx, db, who, 'ask', d, null) : null;
     mark();
-    tx.create(ref, { ...me, ti, x, tg: cc ? 'general' : tg, t: now, la: now, rc: 0, ...(C ? C.fields : {}), ...(Object.keys(mn).length ? { mn } : {}), ...(me.of ? {} : armsIn(d, x)), ...(P ? picOut(tx, db, who, P, ref.id, reg, ref.id, now) : {}) });
+    tx.create(ref, { ...me, ti, x, tg: cc ? 'general' : tg, ...(ta && !cc ? { ta: 1 } : {}), ...(tg === 'help' && !cc && !me.of ? { mq: now } : {}), t: now, la: now, rc: 0, ...(C ? C.fields : {}), ...(Object.keys(mn).length ? { mn } : {}), ...(me.of ? {} : armsIn(d, x)), ...(P ? picOut(tx, db, who, P, ref.id, reg, ref.id, now) : {}) });
     if (C) C.done(me, now);
     notifyMentions(tx, db, mn, me, reg, ref.id, '', ti, x, now);
     tx.set(metaRef, counted(meta, now, { n: 1 }));
@@ -263,11 +271,16 @@ export async function cbReply(db, who, d, regions) {
   const q = d.q ? id20(d.q) : '';
   if (d.q && !q) throw new HttpsError('invalid-argument', 'Choose the post to quote.');
   const back = asTeam(who, d) ? 0 : await backCount(db, who.uid), cc = reg === CB_COLLOQ;
-  return db.runTransaction(async tx => {
+  let mentored = false;
+  const out = await db.runTransaction(async tx => {
     const me = await signer(tx, db, who, d, cc ? ELIG_CC : {}), metaRef = db.doc('cb/' + reg), topicRef = db.doc('cb/' + reg + '/posts/' + tid);
     const [meta, topic, subs, u, qp] = await tx.getAll(metaRef, topicRef, subsRef(db, tid), userRef(db, who.uid), ...(q && q !== tid ? [topicRef.collection('posts').doc(q)] : []));
     if (!topic.exists || topic.get('hd')) refuse('cb_missing', 'This topic is no longer there.');
     if (topic.get('lk') && !who.admin && !who.mod) refuse('cb_locked', 'This topic is locked: it takes no more replies.');
+    /* a help topic's first answer from a mentor, an ambassador or an admin (functions/mentors.js): mh, and their stats */
+    const helpTo = topic.get('tg') === 'help' && !topic.get('mh') && topic.get('a') !== who.uid && !me.of;
+    const mtDoc = helpTo && !who.admin && !who.amb ? await tx.get(db.doc('mentors/' + who.uid)) : null;
+    const mtR = helpTo ? mtRole(who, !!(mtDoc && mtDoc.exists)) : '';
     if (qp && (!qp.exists || qp.get('hd'))) refuse('cb_quote_missing', 'The post you quoted is no longer there.');
     const now = Date.now(), ref = topicRef.collection('posts').doc(), mark = await paced(tx, db, who, false, now);
     const mn = await mentioned(tx, db, who, d, reg, x), P = await picIn(tx, db, who, d, now);
@@ -277,9 +290,11 @@ export async function cbReply(db, who, d, regions) {
     tx.create(ref, { ...me, x, t: now, ...(q ? { q } : {}), ...(Object.keys(mn).length ? { mn } : {}), ...(me.of ? {} : armsIn(d, x)), ...(P ? picOut(tx, db, who, P, ref.id, reg, tid, now) : {}) });
     notifyMentions(tx, db, mn, me, reg, tid, ref.id, topic.get('ti'), x, now);
     /* lr: who replied last, shown in the lists (game/edictum.html cbRow) */
-    tx.update(topicRef, { rc: (topic.get('rc') || 0) + 1, la: now, lr: String(me.nm || '').slice(0, 80) });
+    tx.update(topicRef, { rc: (topic.get('rc') || 0) + 1, la: now, lr: String(me.nm || '').slice(0, 80), ...(mtR ? { mh: { by: who.uid, nm: me.nm, r: mtR, t: now }, mq: FieldValue.delete() } : {}) });
+    if (mtR) mtStat(tx, db, who.uid, { ans: 1, rsum: Math.max(0, now - (Number(topic.get('t')) || now)), rn: 1 }, now);
     tx.set(metaRef, counted(meta, now, { r: 1 }));
     profiled(tx, db, who, d, me, u, back, now);
+    if (mtR) mentored = true;
     /* the followers: a topic from before following began starts with its author; the one replying joins unless they
        muted it, and every other follower's copy counts one more reply */
     const f = { ...subsOf(subs) }, ti = line(topic.get('ti'), CB_TITLE), add = {};
@@ -291,8 +306,10 @@ export async function cbReply(db, who, d, regions) {
       if (v === who.uid) tx.set(watchRef(db, v, tid), { reg, ti, f: 1, n: 0, t: now, s: now }, { merge: true });
       else tx.set(watchRef(db, v, tid), { reg, ti, f: 1, n: FieldValue.increment(1), t: now, nt: now, nm: me.nm }, { merge: true });
     }
-    return { id: ref.id };
+    return { id: ref.id, ...(mtR ? { mh: true } : {}) };
   });
+  if (mentored) mtDeskStale();
+  return out;
 }
 
 /* An admin's topic on several boards at once, from the admin portal: the same words as a topic of its own on each
@@ -334,7 +351,10 @@ export async function cbEdit(db, who, d, regions) {
     if (cc && p.exists) await ccGate(tx, db, who, 'edit', d, rid ? await tx.get(db.doc('cb/' + reg + '/posts/' + tid)) : p);
     if (!p.exists || p.get('hd')) refuse('cb_missing', 'This post is no longer there.');
     const am = p.get('of') ? {} : armsIn(d, x);
-    tx.update(ref, { x, ...(rid ? {} : { ti, ...(CB_TAGS.includes(d.tg) ? { tg: d.tg } : {}) }), ...am, ed: Date.now() });
+    /* retagged help, a topic waits for a mentor (mq) unless one answered it or it is solved; retagged otherwise, it does not */
+    const mq = rid || !CB_TAGS.includes(d.tg) || d.tg === p.get('tg') || reg === CB_COLLOQ ? {}
+      : { mq: d.tg === 'help' && !p.get('mh') && !p.get('sv') && !p.get('of') ? Number(p.get('t')) || Date.now() : FieldValue.delete() };
+    tx.update(ref, { x, ...(rid ? {} : { ti, ...(CB_TAGS.includes(d.tg) ? { tg: d.tg } : {}) }), ...mq, ...am, ed: Date.now() });
     return { ok: true };
   });
 }

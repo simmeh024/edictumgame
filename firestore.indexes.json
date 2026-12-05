@@ -235,6 +235,38 @@
       ]
     },
     {
+      "collectionGroup": "chat",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "hq", "order": "ASCENDING" },
+        { "fieldPath": "t", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "helpReq",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "st", "order": "ASCENDING" },
+        { "fieldPath": "t", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "helpReq",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "by", "order": "ASCENDING" },
+        { "fieldPath": "t", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "helpReq",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "m", "order": "ASCENDING" },
+        { "fieldPath": "la", "order": "DESCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "rcMute",
       "queryScope": "COLLECTION",
       "fields": [
@@ -330,6 +362,16 @@
     {
       "collectionGroup": "support",
       "fieldPath": "exp",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "helpReq",
+      "fieldPath": "msgs",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "helpReq",
+      "fieldPath": "x",
       "indexes": []
     },
     {
