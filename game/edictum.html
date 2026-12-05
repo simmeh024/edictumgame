@@ -7902,6 +7902,11 @@ svg.cu-note.cu-note-v{width:28%!important;min-width:56px;height:auto!important;m
 .hs-s{font:500 9.5px/1.1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;opacity:.85}
 .hs-del{--hs-ink:var(--down);border-width:4px}
 .hs-al{--hs-ink:var(--accent)}
+.hs-chair{--hs-ink:#946707;border-width:4px;padding:6px 14px 6px;background:linear-gradient(135deg,color-mix(in srgb,var(--hs-ink) 14%,transparent),color-mix(in srgb,var(--hs-ink) 4%,transparent) 55%,color-mix(in srgb,var(--hs-ink) 16%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hs-ink) 45%,transparent);opacity:.95}
+.hs-chair svg{display:block;margin:1px 0 0}
+.hs-chair .hs-v{font-size:16px}
+:root[data-theme="dark"] .hs-chair{--hs-ink:#f2c14e}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .hs-chair{--hs-ink:#f2c14e}}
 :root[data-size="large"] .hs-v{font-size:17px}:root[data-size="large"] .hs-k,:root[data-size="large"] .hs-s{font-size:11px}
 .away-box{margin:22px 0 26px;padding:16px 18px;border:1px solid var(--rule-2);border-radius:4px;background:var(--sheet)}
 .away-box .sub-h{margin-top:0}
@@ -63766,6 +63771,12 @@ function mainView(v,now){
    computer nation), the Delegate's chair, and the alliance, if any. The Delegate is worked out from the
    region's records, so it is kept for a minute, a save or a new snapshot, whichever comes first. */
 let HS_DEL={w:undefined,c:-1,m:-1,v:null};
+/* the Chair of the World Assembly Council (5 Dec 2026): the one account the Council's public record names as chair
+   (council/state: ch, the chair's region, whose seat holder is the chair; functions/council.js gives the chair to that
+   region's new Delegate at once), and only on this region's page while it is still this region's Delegate here. So one
+   nation at most wears it, and it goes as soon as the Delegate's seat or the chair does: the seat with the Assembly's
+   own records (heroDelegate), the chair when the record is next read (wacPubLoad) */
+function heroChair(id){try{return !!id&&!!REG&&wacChairReg()===REG.id&&wacChairId()===id;}catch(e){return false;}}
 function heroDelegate(now){
   const m=Math.floor(now/6e4);
   if(HS_DEL.w!==S.world||HS_DEL.c!==commitNo||HS_DEL.m!==m){let v=null;try{const D=asmDel(asmRecs(),now);v=D?D.id:null;}catch(e){}HS_DEL={w:S.world,c:commitNo,m,v};}
@@ -63874,8 +63885,10 @@ const MOD_PILL='<span class="staff-pill mod" title="A moderator of Edictum"><svg
 function heroStamps(n,id){
   const now=Date.now(),out=[],st=(cls,k,v,sub)=>`<span class="hs ${cls}"><span class="hs-k">${esc(k)}</span><span class="hs-v">${esc(v)}</span>${sub?`<span class="hs-s">${esc(sub)}</span>`:''}</span>`;
   let mem=!!n.npc;try{if(!mem)mem=asmMember(n);}catch(e){}
-  /* the highest seat only: the Delegate's chair stands for a member's seat */
-  if(id&&!n.npc&&heroDelegate(now)===id)out.push(st('hs-del','Assembly','Delegate','of '+REG.name));
+  /* the highest seat only: the Council Chair's stamp stands for the Delegate's, the Delegate's for a member's seat */
+  const del=!!id&&!n.npc&&heroDelegate(now)===id;
+  if(del&&heroChair(id))out.push(`<span class="hs hs-chair" title="${esc('Chair of the World Assembly Council, as Delegate of '+REG.name)}"><span class="hs-k">World Assembly</span>${wacGavelSVG(26)}<span class="hs-v">Council Chair</span><span class="hs-s">${esc('Delegate of '+REG.name)}</span></span>`);
+  else if(del)out.push(st('hs-del','Assembly','Delegate','of '+REG.name));
   else if(mem)out.push(st('hs-asm',REG.name+' Assembly','Member',''));
   let A=null;try{A=id?allianceOf(id):null;}catch(e){}
   if(A)out.push(st('hs-al','Alliance',A.name,A.npc?'':(r=>!A.srv?(r==='ld'?'Leader':''):r&&r!=='m'?alTitle(A.doc,r):'')(alRoleOf(A,id))));
@@ -121646,7 +121659,7 @@ function wacPubSet(p){
   if(!p||typeof p!=='object')p={};
   const sig=JSON.stringify([p.seats,p.ch,p.msg,p.term,(p.hist||[]).length,(p.sh||[]).length,(p.res||[]).length,p.ideas]);
   WAC.pub=p;const moved=sig!==WAC.pubSig;WAC.pubSig=sig;wacSelf();
-  if(moved&&['council','world','region','nation'].includes(S.view)&&!wacTyping())try{render();}catch(e){}
+  if(moved&&['council','world','region','nation','visit'].includes(S.view)&&!wacTyping())try{render();}catch(e){}
 }
 /* a seat's fuller view of the Council */
 async function wacLoad(){
