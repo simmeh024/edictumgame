@@ -7158,9 +7158,17 @@ button.prv-rb{cursor:pointer}button.prv-rb:hover{border-color:var(--ink-3)}
 .rgc-hqs svg{width:12px;height:12px;flex:none}
 .rgc-hqt{padding:3px 10px;border:1px solid #2f86c9;border-radius:999px;background:none;color:inherit;font:600 12px/1.2 var(--f-ui,inherit);cursor:pointer}
 .rgc-hqt:hover{background:color-mix(in srgb,#cde6f8 55%,transparent)}
-.rgc-mtr{display:inline-flex;align-items:center;gap:6px;margin:6px 0 0;padding:4px 11px 4px 8px;border:1px solid color-mix(in srgb,#2f86c9 45%,var(--rule));border-radius:999px;background:color-mix(in srgb,#cde6f8 45%,transparent);color:color-mix(in srgb,#0d3f6b 80%,var(--ink));font:600 12px/1.2 var(--f-ui,inherit);cursor:pointer}
+/* the mentor pill ("Questions waiting" / "Need a mentor?"): its own colours per theme, so its words stay readable on dark and light (text 6.7:1 or more);
+   .on = questions are waiting, and the whole pill turns orange */
+.rgc-mtr{--mtr-fg:#0b3a63;--mtr-bg:#e4f0fa;--mtr-bg-hi:#d3e6f7;--mtr-bd:#4a8cc4;--mtr-n:#c6dcef;--mtr-hot-fg:#7a2906;--mtr-hot-bg:#fdebdd;--mtr-hot-bg-hi:#fbdcc6;--mtr-hot-bd:#c2410c;
+  display:inline-flex;align-items:center;gap:6px;margin:6px 0 0;padding:4px 11px 4px 8px;border:1px solid var(--mtr-bd);border-radius:999px;background:var(--mtr-bg);color:var(--mtr-fg);font:600 12px/1.2 var(--f-ui,inherit);cursor:pointer}
+.rgc-mtr:hover{background:var(--mtr-bg-hi);border-color:var(--mtr-fg)}
+.rgc-mtr.on{color:var(--mtr-hot-fg);background:var(--mtr-hot-bg);border-color:var(--mtr-hot-bd)}
+.rgc-mtr.on:hover{background:var(--mtr-hot-bg-hi);border-color:var(--mtr-hot-fg)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .rgc-mtr{--mtr-fg:#d2e9fc;--mtr-bg:#11304a;--mtr-bg-hi:#173d5d;--mtr-bd:#4b9be0;--mtr-n:#21507a;--mtr-hot-fg:#ffdcc6;--mtr-hot-bg:#3d2010;--mtr-hot-bg-hi:#4d2914;--mtr-hot-bd:#f08a4b}}
+:root[data-theme="dark"] .rgc-mtr{--mtr-fg:#d2e9fc;--mtr-bg:#11304a;--mtr-bg-hi:#173d5d;--mtr-bd:#4b9be0;--mtr-n:#21507a;--mtr-hot-fg:#ffdcc6;--mtr-hot-bg:#3d2010;--mtr-hot-bg-hi:#4d2914;--mtr-hot-bd:#f08a4b}
 .rgc-mtr svg{width:13px;height:13px;flex:none}
-.rgc-mtr-n{min-width:18px;padding:2px 5px;border-radius:999px;background:var(--rule);color:var(--ink-2);font:700 11px/1 var(--f-mono);text-align:center}
+.rgc-mtr-n{min-width:18px;padding:2px 5px;border-radius:999px;background:var(--mtr-n,var(--rule));color:inherit;font:700 11px/1 var(--f-mono);text-align:center}
 .rgc-mtr-n.on{background:#c2410c;color:#fff}
 .rgc-hside .rgc-mtr{margin:0 2px 0 0;padding:2px 8px 2px 6px;gap:4px;font-size:10.5px}
 .rgc-hside .rgc-mtr svg{width:11px;height:11px}
@@ -131067,7 +131075,7 @@ function mtrChatHead(){
   const h=may?`${MENTOR_SVG}<span>Questions waiting</span><span class="rgc-mtr-n${n?' on':''}">${n}</span>`:`${MENTOR_SVG}<span>Need a mentor?</span>`;
   const hs=d.querySelector('.rgc-hside');if(b&&hs&&b.parentNode!==hs)b.remove(),b=null;
   if(!b){b=document.createElement('button');b.type='button';b.className='rgc-mtr';(hs||ht).appendChild(b);}
-  b.dataset.mtr=may?'chat-q':'need';if(b._h!==h){b.innerHTML=h;b._h=h;}
+  b.dataset.mtr=may?'chat-q':'need';if(b._h!==h){b.innerHTML=h;b._h=h;}b.classList.toggle('on',!!(may&&n));
   if(may)b.setAttribute('aria-expanded',String(!!MTR.qOpen));else b.removeAttribute('aria-expanded');
   b.title=may?'Help questions in the chats, not yet taken':'Ask a mentor on the Get help page';
 }
