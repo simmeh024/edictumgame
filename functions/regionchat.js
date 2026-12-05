@@ -3,7 +3,7 @@ import { FieldValue, FieldPath, Timestamp } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import { eligibility, refuse } from './eligibility.js';
 import { pushChatMention } from './letters.js';
-import { MT_HELP_RE, MT_OPEN_STATES, mtRole, mtStat, mtAnswered, mtWrite, mtDeskStale } from './mentors.js';
+import { MT_HELP_RE, MT_OPEN_STATES, mtRole, mtStat, mtAnswered, mtChatSolved, mtWrite, mtDeskStale } from './mentors.js';
 import DATA from './civic-data.json' with { type: 'json' };
 
 /* Region chat: one live channel per region, where the region's nations talk in short lines. Written only here (civic
@@ -86,6 +86,24 @@ import DATA from './civic-data.json' with { type: 'json' };
 export const RC_WORLD = 'world', RC_FR = 'fr', RC_AMB = 'amb', RC_WAC = 'wac', RC_MENTORS = 'mentors', RC_SHARED = [RC_WORLD, RC_FR, RC_AMB, RC_WAC, RC_MENTORS], RC_WORLD_GAP = 4000, RC_RANKS = 299;
 /* a chat that is no one region's: the world chat, the French chat or the ambassadors' chat */
 export const rcShared = reg => RC_SHARED.includes(reg);
+/* each region's chat keeps how lively it is, for the list of regions mentors, ambassadors and staff read (2026-12-05):
+   rchat/{reg} {t: its newest line, h: {hour: lines}}, the hours (since 1970, UTC) of the last day only */
+export const RC_ACT_HOURS = 24;
+export function rcActNext(prev, now) {
+  const hr = Math.floor(now / 3600000), h = {}, old = prev && prev.h && typeof prev.h === 'object' ? prev.h : {};
+  for (const [k, v] of Object.entries(old)) { const n = Number(k); if (Number.isInteger(n) && n > hr - RC_ACT_HOURS && n <= hr && Number(v) > 0) h[k] = Math.floor(Number(v)); }
+  h[hr] = (h[hr] || 0) + 1;
+  return { t: Math.max(now, Number(prev && prev.t) || 0), h };
+}
+/* the lines of the last day in such a record */
+export const rcActDay = (a, now) => { const hr = Math.floor(now / 3600000); return Object.entries(a && a.h && typeof a.h === 'object' ? a.h : {}).reduce((k, [x, v]) => k + (Number(x) > hr - RC_ACT_HOURS && Number(x) <= hr ? Math.max(0, Number(v) | 0) : 0), 0); };
+/* who may write in another region's chat as themselves: Edictum Mentors, ambassadors and staff (mentor: their mentors record) */
+export const rcRoams = (who, mentor) => !!(who && (who.admin || who.mod || who.amb || mentor));
+/* a help question: a newcomer's (q) or a line that asks for help (hq); who has answered it (qa), each counted once */
+export const RC_QA_MAX = 50;
+export const rcAsks = s => !!s && (s.get('q') === true || s.get('hq') === true);
+export const rcAnswerers = s => { const a = s && s.get('qa'); return Array.isArray(a) ? a.filter(u => typeof u === 'string') : []; };
+export const rcFirstAnswer = (s, uid) => !rcAnswerers(s).includes(uid);
 /* who may write, react and read in a shared chat: everyone, but the ambassadors' chat only ambassadors and staff, the
    Council chat only the seats of the Council (who.wac, read by withSeat) and staff, and the mentors' chat only mentors
    (who.mt, read by withSeat), ambassadors and staff */
@@ -249,14 +267,22 @@ async function rcPost(db, who, d, regions) {
     /* the team writes in any region, open or not, with no nation of its own there */
     const e = await eligibility(tx, who, team ? { linked: false, nation: false, hidden: true, allowClosedRegion: true } : { linked: false });
     const home = team ? '' : e.n.reg || e.saved.get('reg') || '';
-    const reg = world ? shared : team ? (typeof d.reg === 'string' && regions.has(d.reg) ? d.reg : '') : home;
+    /* a mentor, an ambassador or staff writes in another region's chat as themselves; the line carries their region */
+    const away = !world && !team && typeof d.reg === 'string' && !!d.reg && d.reg !== home && regions.has(d.reg);
+    const mentorAway = away && !rcRoams(who, false) ? (await tx.get(db.doc('mentors/' + who.uid))).exists : false;
+    const roam = away && rcRoams(who, mentorAway);
+    if (roam && isQ) throw new HttpsError('invalid-argument', 'A question to the region goes in your own region’s chat.');
+    const reg = world ? shared : team ? (typeof d.reg === 'string' && regions.has(d.reg) ? d.reg : '') : roam ? d.reg : home;
     if (team && !reg) throw new HttpsError('invalid-argument', 'Choose a region.');
     if (!world && !regions.has(reg)) refuse('rc_region', 'Your nation has no region to talk in.');
     if (world && !team && !regions.has(home)) refuse('rc_region', 'Your nation has no region to talk from.');
     if (!world && !team && typeof d.reg === 'string' && d.reg && d.reg !== reg) refuse('rc_region', 'Your nation is in another region now. Reload the game to join its chat.');
     /* in a shared chat, the author's marks: their shop (the Founding Supporter mark) and alliance, read with the pacing */
-    const extra = world && !team ? [db.doc('shop/' + who.uid), db.doc('allyOf/' + who.uid)] : [];
-    const pace = db.doc('rcPace/' + who.uid), [ps, ms, shop, ally] = await tx.getAll(pace, db.doc('rcMute/' + who.uid), ...extra), now = Date.now();
+    const extra = (world || roam) && !team ? [db.doc('shop/' + who.uid), db.doc('allyOf/' + who.uid)] : [];
+    /* a region's line counts on its chat's activity record */
+    const act = world ? null : db.doc('rchat/' + reg);
+    const pace = db.doc('rcPace/' + who.uid), got0 = await tx.getAll(pace, db.doc('rcMute/' + who.uid), ...extra, ...(act ? [act] : [])), now = Date.now();
+    const [ps, ms] = got0, shop = extra.length ? got0[2] : null, ally = extra.length ? got0[3] : null, actS = act ? got0[got0.length - 1] : null;
     const sil = rcSilence(ms.exists ? ms.data() : null, now);
     if (sil) throw new HttpsError('failed-precondition', `You are silenced in the ${world ? 'chats' : 'region chat'}${sil.perm ? '' : ' until ' + whenText(sil.until)}${sil.why ? ': ' + sil.why : ''}.`, { code: 'rc_silenced', until: sil.until, perm: sil.perm, why: sil.why, ...(sil.amb ? { amb: true } : {}) });
     /* a guest writes RC_GUEST_HOUR lines in any hour; a sign-in lifts it to RC_HOUR */
@@ -297,29 +323,32 @@ async function rcPost(db, who, d, regions) {
       if (!rs.exists) refuse('rc_gone', 'That line is no longer in the chat.');
       r = { id: re, a: line(rs.get('a'), 128), nm: rs.get('tm') === true ? 'Edictum team' : line(rs.get('nm'), 80) || 'A nation', x: line(rs.get('x'), 90),
         ...(rs.get('tm') === true ? { tm: true } : {}), ...(rs.get('im') ? { im: true } : {}) };
-      if (rs.get('q') === true && r.a !== who.uid) {
-        qUp.push([rs.ref, !rs.get('qb')]);
-        const qr = rs.get('qr'), qid = qr && typeof qr === 'object' ? id20(qr.id) : '';
-        if (world && qid && typeof qr.reg === 'string' && regions.has(qr.reg)) {
-          const os = await tx.get(db.doc('rchat/' + qr.reg + '/chat/' + qid));
-          if (os.exists && os.get('q') === true) qUp.push([os.ref, !os.get('qb')]);
+      if (rcAsks(rs) && r.a !== who.uid && rcFirstAnswer(rs, who.uid)) {
+        qUp.push([rs.ref, !rs.get('qb'), rs]);
+        /* its other copy: the region's line a World chat copy came from (qr), or the World chat copy of a region's line (uw) */
+        const qr = rs.get('qr'), qid = qr && typeof qr === 'object' ? id20(qr.id) : '', uw = !world ? id20(rs.get('uw')) : '';
+        const other = world && qid && typeof qr.reg === 'string' && regions.has(qr.reg) ? db.doc('rchat/' + qr.reg + '/chat/' + qid) : uw ? db.doc('rchat/' + RC_WORLD + '/chat/' + uw) : null;
+        if (other) {
+          const os = await tx.get(other);
+          if (os.exists && rcAsks(os) && rcFirstAnswer(os, who.uid)) qUp.push([os.ref, !os.get('qb'), os]);
         }
       }
     }
     /* help questions (functions/mentors.js): is the writer a mentor (who.mt, or their mentors record), whose own words are
        never one; and a help question answered: marked taken (hm) by the first mentor to answer, or, for the mentor who
        took it from the desk, their answer on its request (hr) */
-    const hqTo = rs && rs.get('hq') === true && r.a !== who.uid && !team ? rs : null;
+    const qLine = qUp.length ? qUp[0][2] : null, hqTo = qLine && !team ? qLine : null;
+    /* this answer is the question's first: it closes it */
+    const opened = !!qLine && !qUp.some(([, , s]) => Number(s.get('qn')) > 0);
     const mtDoc = !who.admin && !who.amb && !who.mt && (helpish || hqTo) ? await tx.get(db.doc('mentors/' + who.uid)) : null;
     const mtR = team ? '' : mtRole(who, who.mt === true || !!(mtDoc && mtDoc.exists)), hq = helpish && !mtR;
-    let hmSet = false, hmReq = null;
-    if (hqTo && mtR) {
-      const hm0 = hqTo.get('hm');
-      if (!hm0 || typeof hm0 !== 'object') hmSet = true;
-      else if (hm0.by === who.uid && id20(hm0.hr)) {
-        const hs = await tx.get(db.doc('helpReq/' + hm0.hr));
-        if (hs.exists && hs.get('m') === who.uid && MT_OPEN_STATES.includes(hs.get('st'))) hmReq = hs;
-      }
+    let hmSet = false, hmReq = null, hmClose = null;
+    /* the mentor who took it (hm, on either copy) answering on its request (hr); anyone else's answer closes that request */
+    const hm0 = qLine ? qUp.map(([, , s]) => s.get('hm')).find(h => h && typeof h === 'object') : null;
+    if (hqTo && mtR && !hm0) hmSet = true;
+    if (hm0 && id20(hm0.hr)) {
+      const hs = await tx.get(db.doc('helpReq/' + hm0.hr));
+      if (hs.exists && MT_OPEN_STATES.includes(hs.get('st'))) { if (hm0.by === who.uid && hs.get('m') === who.uid && mtR) hmReq = hs; else hmClose = hs; }
     }
     /* the nations mentioned: of this region (of any, in the world chat), named after an @, not blocking the writer; and
        the author answered. In a closed chat, only those who read it (CLOSED_READERS) */
@@ -351,15 +380,19 @@ async function rcPost(db, who, d, regions) {
     tx.set(pace, { p: recent.concat(now).slice(-RC_HOUR), ...(world ? { [pw]: now, [ph]: h } : { h }), ...(isQ ? { q: asked0.concat(now).slice(-RC_ASK_DAY) } : {}) }, { merge: true });
     const exp = Timestamp.fromMillis(now + RC_KEEP);
     const hm = hmSet ? { hm: { by: who.uid, nm: me, r: mtR, t: now } } : {};
-    for (const [qref, first] of qUp) tx.update(qref, { qn: FieldValue.increment(1), ...(first ? { qb: { a: who.uid, nm: me } } : {}), ...(hqTo && qref.path === hqTo.ref.path ? hm : {}) });
-    if (hmSet && !qUp.some(([qref]) => qref.path === hqTo.ref.path)) tx.update(hqTo.ref, hm);
-    if (hmSet) mtStat(tx, db, who.uid, { ans: 1, rsum: Math.max(0, now - (Number(hqTo.get('t')) || now)), rn: 1 }, now);
+    /* each answerer counts once on the line (qa), and the first names it (qb) */
+    for (const [qref, first, s] of qUp) tx.update(qref, { qn: FieldValue.increment(1), ...(rcAnswerers(s).length < RC_QA_MAX ? { qa: FieldValue.arrayUnion(who.uid) } : {}),
+      ...(first ? { qb: { a: who.uid, nm: me } } : {}), ...(hmSet && qref.path === hqTo.ref.path ? hm : {}) });
+    /* a mentor's answer counts on their figures: answered, and solved for the one that closed the question */
+    const qWait = qLine ? Math.max(0, now - (Number(qLine.get('t')) || now)) : 0;
     if (hmReq) {
       const { first, r: answered } = mtAnswered(hmReq.data(), { uid: who.uid, nm: me, role: mtR }, x || '📷 A picture', now);
-      mtWrite(tx, hmReq.ref, answered);
-      mtStat(tx, db, who.uid, first ? { ans: 1, rsum: Math.max(0, now - (Number(hmReq.get('t')) || now)), rn: 1 } : {}, now);
-    }
-    hmTaken = hmSet;
+      mtWrite(tx, hmReq.ref, Object.assign(answered, { st: 'solved', sv: now }));
+      mtStat(tx, db, who.uid, { ...(first ? { ans: 1, rsum: Math.max(0, now - (Number(hmReq.get('t')) || now)), rn: 1 } : {}), solved: 1 }, now);
+    } else if (qLine && mtR) mtStat(tx, db, who.uid, { ans: 1, ...(opened ? { solved: 1, rsum: qWait, rn: 1 } : {}) }, now);
+    if (hmClose) mtWrite(tx, hmClose.ref, mtChatSolved(hmClose.data(), me, now));
+    if (act) tx.set(act, rcActNext(actS && actS.exists ? actS.data() : null, now));
+    hmTaken = hmSet || !!hmClose || !!hmReq || opened;
     tx.create(ref, { a: who.uid, nm: me, x, t: now, exp, ...marks, ...(isQ ? { q: true } : {}), ...(hq ? { hq: true } : {}),
       ...(who.admin ? { st: 'admin' } : who.mod ? { st: 'mod' } : {}), ...(team ? { tm: true, ...(wn ? { wn } : {}) } : {}), ...(r ? { r } : {}), ...(Object.keys(mn).length ? { mn } : {}), ...(pic ? { im: pic.im } : {}), ...(cd ? { cd } : {}) });
     if (pic) tx.create(db.doc('rcimg/' + reg + '/chat/' + ref.id), { a: who.uid, d: pic.d, k: pic.kind, t: now, exp });
@@ -379,7 +412,7 @@ async function rcReact(db, who, d, regions) {
   if (!reg || !id || !kind) throw new HttpsError('invalid-argument', 'Choose a line and a reaction.');
   return db.runTransaction(async tx => {
     const e = await eligibility(tx, who, { linked: false });
-    if (!rcShared(reg) && !(who.admin || who.mod) && (e.n.reg || e.saved.get('reg')) !== reg) throw new HttpsError('permission-denied', 'React in your own region’s chat.');
+    if (!rcShared(reg) && !rcRoams(who, false) && (e.n.reg || e.saved.get('reg')) !== reg && !(await tx.get(db.doc('mentors/' + who.uid))).exists) throw new HttpsError('permission-denied', 'React in your own region’s chat.');
     ambOnly(reg, who);
     const ref = db.doc('rchat/' + reg + '/chat/' + id), s = await tx.get(ref);
     if (!s.exists) refuse('rc_gone', 'That line is no longer in the chat.');

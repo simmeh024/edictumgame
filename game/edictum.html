@@ -4004,6 +4004,24 @@ html[lang="fr"] .id-tilt{font-size:9px;letter-spacing:0}
 .paper.edict:has(.edict-ofc) .form-code{color:color-mix(in srgb,var(--ofc-red) 70%,var(--ink-2))}
 .paper.edict:has(.edict-ofc) .opt .btn{background:var(--ofc-red);border-color:var(--ofc-gold);color:#fff7e0}
 .paper.edict:has(.edict-ofc) .opt .btn:hover{background:color-mix(in srgb,var(--ofc-red) 85%,#000)}
+/* Gerald, the cloud (game/edictum.html, "Gerald, the cloud"): his edicts in rain-grey, what each brings, and the
+   cloudlet over the desk in the office, drizzling */
+:root{--gr-sky:#4f6d8f;--gr-rain:#dce7f2}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--gr-sky:#9cb8d6;--gr-rain:#1f2b38}}
+:root[data-theme="dark"]{--gr-sky:#9cb8d6;--gr-rain:#1f2b38}
+.edict-gr{font:600 10.5px/1.4 var(--f-mono);padding:3px 6px;border-radius:9px;background:var(--gr-sky);color:var(--sheet);letter-spacing:.06em;text-transform:uppercase;margin-left:6px}
+.issue-item:has(.edict-gr) .issue-card{border-color:var(--gr-sky);box-shadow:inset 4px 0 0 var(--gr-sky);background:color-mix(in srgb,var(--gr-sky) 7%,var(--sheet))}
+.paper.edict:has(.edict-gr){border-top:5px solid var(--gr-sky)}
+.paper.edict:has(.edict-gr) .h1{color:var(--gr-sky)}
+.gr-gift{margin:10px 0 16px;padding:8px 10px;border-radius:6px;background:var(--gr-rain);border:1px dashed var(--gr-sky);font-size:14px;line-height:1.45}
+.gr-gift-k{display:block;font:600 10.5px/1.4 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--gr-sky);margin-bottom:2px}
+.ofc-grc{position:absolute;width:15%;aspect-ratio:4/3;pointer-events:none;z-index:1;animation:grc-bob 7s ease-in-out infinite}
+.ofc-grc svg{display:block;width:100%;height:100%;overflow:visible}
+.ofc-grc .grc-rain path{stroke-dasharray:7 9;animation:grc-rain .9s linear infinite}
+@keyframes grc-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4%)}}
+@keyframes grc-rain{to{stroke-dashoffset:-16}}
+@media (prefers-reduced-motion:reduce){.ofc-grc,.ofc-grc .grc-rain path{animation:none}}
+.gr-ofc{margin-top:12px;padding-top:10px;border-top:1px solid var(--rule)}
 /* the office on the Overview, under the script; its window; the room full screen */
 .ofc-card{margin-top:22px;padding-top:16px;border-top:1px solid var(--rule)}
 .ofc-pic{position:relative;display:block;width:100%;aspect-ratio:16/10;overflow:hidden;isolation:isolate;border-radius:8px;background:#5d6b58}
@@ -7025,6 +7043,8 @@ button.prv-rb{cursor:pointer}button.prv-rb:hover{border-color:var(--ink-3)}
 .rgc-hqw{display:flex;align-items:flex-start;gap:7px;flex:1;min-width:0}
 .rgc-hqw .rgc-hq{margin-top:3px}
 .rgc-hqw.taken .rgc-hq{background:#2f86c9}
+.rgc-hqw.done .rgc-hq{background:var(--ok,#2e7d4f)}
+.rgc-hqs.done{color:color-mix(in srgb,var(--ok,#2e7d4f) 75%,var(--ink))}
 .rgc-hqb{min-width:0;flex:1}
 .rgc-hqs{display:flex;align-items:center;gap:5px;margin:4px 0 0;font-size:12px;color:color-mix(in srgb,#2f86c9 70%,var(--ink))}
 .rgc-hqs svg{width:12px;height:12px;flex:none}
@@ -7034,6 +7054,9 @@ button.prv-rb{cursor:pointer}button.prv-rb:hover{border-color:var(--ink-3)}
 .rgc-mtr svg{width:13px;height:13px;flex:none}
 .rgc-mtr-n{min-width:18px;padding:2px 5px;border-radius:999px;background:var(--rule);color:var(--ink-2);font:700 11px/1 var(--f-mono);text-align:center}
 .rgc-mtr-n.on{background:#c2410c;color:#fff}
+.rgc-hside .rgc-mtr{margin:0 2px 0 0;padding:2px 8px 2px 6px;gap:4px;font-size:10.5px}
+.rgc-hside .rgc-mtr svg{width:11px;height:11px}
+.rgc-hside .rgc-mtr-n{min-width:15px;padding:1px 4px;font-size:9.5px}
 .rgc-mtr:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .rgc-mq{padding:10px 12px;border-bottom:1px solid var(--rule);background:var(--sheet-2);max-height:45%;overflow:auto}
 .rgc-mq-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;margin:0 0 8px}
@@ -7046,9 +7069,34 @@ button.prv-rb{cursor:pointer}button.prv-rb:hover{border-color:var(--ink-3)}
 .rgc-mq-al .chip-btn{padding:3px 9px;border:1px solid var(--rule);border-radius:999px;background:var(--sheet);font-size:12px;cursor:pointer;color:var(--ink-2)}
 .rgc-mq-al .chip-btn[aria-pressed="true"]{border-color:#2f86c9;color:var(--ink);background:color-mix(in srgb,#cde6f8 50%,var(--sheet))}
 /* a mentor's tab row: every channel at once, a (!) where a question waits, the Alt number on each of the first nine */
-.rgc-tabw.rgc-many .rgc-tabs{flex-wrap:wrap;overflow:visible;row-gap:0}
-.rgc-tabw.rgc-many .rgc-tarr{display:none}
-.rgc-tabw.rgc-many .rgc-tab[data-kn]::before{content:attr(data-kn);margin-right:5px;font:600 10px/1 var(--f-mono);color:var(--ink-3)}
+/* the chat's categories (5 Dec 2026): Region, World, Staff, Alliance, Happenings; a ▾ lists a category's channels */
+.rgc-tabw{position:relative}
+.rgc-catw{display:inline-flex;align-items:stretch;flex:none}
+.rgc-catw>.rgc-tab{padding-right:3px}
+.rgc-catc{display:inline-grid;place-items:center;width:20px;padding:0;margin-bottom:-1px;border:0;border-bottom:2px solid transparent;border-radius:4px 4px 0 0;background:none;color:var(--ink-3);cursor:pointer}
+.rgc-catw.on .rgc-catc{border-bottom-color:var(--accent);color:var(--ink-2)}
+.rgc-catc:hover,.rgc-catc[aria-expanded="true"]{color:var(--ink);background:var(--sheet-2)}
+.rgc-catc svg{transition:transform .15s}
+.rgc-catc[aria-expanded="true"] svg{transform:rotate(180deg)}
+.rgc-catc:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.rgc-cs{max-width:118px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-left:-2px;color:var(--ink-3);font-size:12px;font-weight:500}
+.rgc-cs::before{content:"· "}
+.rgc-cmenu{position:absolute;top:calc(100% - 1px);z-index:7;width:max-content;min-width:220px;max-width:calc(100% - 16px);max-height:min(60vh,440px);overflow:auto;overscroll-behavior:contain;padding:6px;border:1px solid var(--rule-2,var(--rule));border-radius:8px;background:var(--sheet);box-shadow:0 12px 32px rgba(0,0,0,.2)}
+.rgc-cm-h{margin:4px 8px 6px;font:600 10.5px/1.4 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.rgc-ci{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:7px 10px;border:0;border-radius:6px;background:none;color:var(--ink-2);font-size:13.5px;font-weight:500;text-align:left;cursor:pointer}
+.rgc-ci:hover,.rgc-ci:focus-visible{background:var(--sheet-2);color:var(--ink);outline:none}
+.rgc-ci:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+.rgc-ci[aria-checked="true"]{color:var(--ink);font-weight:650;background:color-mix(in srgb,var(--accent) 11%,transparent)}
+.rgc-ci-l{flex:1;min-width:0;display:grid;gap:1px}
+.rgc-ci-l b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rgc-ci-l .hint{font-size:11.5px;font-weight:400;color:var(--ink-3)}
+.rgc-ci .rgc-tn,.rgc-ci .rgc-tq{margin-left:auto}
+.rgc-ci .rgc-tn+.rgc-tq{margin-left:0}
+.rgc-kn{margin-left:auto;padding:2px 4px;border:1px solid var(--rule);border-radius:4px;font:500 10px/1 var(--f-mono);color:var(--ink-3)}
+.rgc-tn+.rgc-kn,.rgc-tq+.rgc-kn{margin-left:4px}
+.rgc-cdot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.rgc-cm-f{margin:6px 8px 4px;font-size:12px;line-height:1.45;color:var(--ink-3)}
+.rgc-away{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
 .rgc-tab .rgc-tq{width:15px;height:15px;font-size:10px;margin-left:4px}
 .rgc-mtk svg{width:13px;height:13px}
 /* the board: a (!) on help topics, Answered by a mentor, Solved */
@@ -61504,7 +61552,7 @@ document.addEventListener('click',e=>{
     case 'vcmp':{const V=fsN().fgV||[];if(V[+v]){FS.cmp=FS.cmp===+v?-1:+v;FS.cmpN=null;}fsPaint();break;}
     case 'vdel':{const V=fsN().fgV||[],x=V[+v];if(x){fsVersions(Lv=>Lv.filter((y,j)=>j!==+v));if(FS.cmp===+v)FS.cmp=-1;else if(FS.cmp>+v)FS.cmp--;toast(`“${x.nm}” is deleted.`);}fsPaint();break;}
     case 'tog':if(k==='emb')fsSet('e',S.czFlag.e==='none'?'star':'none',S.czFlag.e==='none'?'Emblem: Star':'Emblem: none');else if(k==='cn')fsSet('cnon',S.czFlag.cn?'0':'1',S.czFlag.cn?'Canton off':'Canton on');else if(k==='bd')fsSet('bd',S.czFlag.bd?'':'edge',S.czFlag.bd?'Border off':'Border: Edging');else if(/^l\d+$/.test(k)){fsDo('Deleted layer '+(+k.slice(1)+1),f=>{f.layers.splice(+k.slice(1),1);if(!f.layers.length)delete f.layers;});FS.sel='emb';FS.multi.clear();fsPaint();}break;
-    case 'set':{const lab={cs:'Canton shape',ar:'Arms on the flag',snon:'Own stripes',q4on:'Quarters',so:'Stripes run',sv:'Stripe edges',cp:'Canton stands',tp:'Words where',tf:'Typeface',fb:'Cloth',esh:'Shadow',p:'Pattern',pr:'Proportion',cnon:'Canton',ca:'Canton charges',ce:'Canton charge',bd:'Border',e:'Emblem',arr:'Arrangement',es:'Size',eo:'Frame'}[el.dataset.f]||el.dataset.f;fsSet(el.dataset.f,v,`${lab}: ${el.textContent.trim()}`);break;}
+    case 'set':{const lab={cs:'Canton shape',ar:'Arms on the flag',snon:'Own stripes',q4on:'Quarters',so:'Stripes run',sv:'Stripe edges',cp:'Canton stands',tp:'Words where',tf:'Typeface',fb:'Cloth',esh:'Shadow',p:'Pattern',pr:'Proportion',cnon:'Canton',ca:'Canton charges',ce:'Canton charge',bd:'Border',e:'Emblem',arr:'Arrangement',es:'Size',eo:'Frame'}[el.dataset.f]||el.dataset.f;fsSet(el.dataset.f,v,`${lab}: ${el.textContent.trim()||el.getAttribute('aria-label')||v}`);break;}
     case 'locked':toast('Locked. '+(el.title||''));break;
     case 'trad':{const T=FS_TRAD[v];if(T)fsDo('Tradition: '+T.nm,f=>{const keep=f.layers;for(const q of Object.keys(f))delete f[q];Object.assign(f,clone(T.f));if(keep)f.layers=keep;});fsPaint();if(FS.guide===0)document.querySelector(`#fg-st [data-fst="trad"][data-v="${v}"]`)?.focus({preventScroll:true});break;}
     case 'sw':fsColour(k,v);break;
@@ -71208,6 +71256,8 @@ function ppStampBody(s,t,id,dark){
     /* the Spartan Pack's: the hoplon, its bronze rim and the bosses round it */
     case 'ps-hoplon':outline=czCirc(cx,cy,30);inner=czCirc(cx,cy,23.6);arc=true;ar=19;extra='<g fill="none"><circle cx="61" cy="33" r="26.6" stroke-width=".9"/><circle cx="61" cy="33" r="21" stroke-width=".7"/></g><g stroke="none">'+[0,45,90,135,180,225,270,315].map(a=>{const r=a*Math.PI/180;return '<circle cx="'+(61+24.3*Math.cos(r)).toFixed(1)+'" cy="'+(33+24.3*Math.sin(r)).toFixed(1)+'" r="1.1"/>';}).join('')+'</g>';break;
     case 'ps-bauble':outline=czCirc(cx,cy+1,30);inner=czCirc(cx,cy+1,26);arc=true;ar=21;extra='<path d="M55,1.6H67V4.6H55Z" fill="none" stroke-width="1.3"/><path d="M58.6,1.6Q61,-1.2 63.4,1.6" fill="none" stroke-width=".9"/>';break;
+    /* Gerald's (the story of Gerald, the cloud): a puffy cloud round a box, the text inside it */
+    case 'ps-cloud':outline=grBumpy(9,8,113,59,6);inner=grBumpy(15,13,107,55,3.4);break;
     default:outline=czCirc(cx,cy,31);inner=czCirc(cx,cy,25.5);arc=true;
   }
   const W={'pb-thick':3.4,'pb-double':1.6,'pb-dashed':2,'pb-dots':2.6}[s.bd]||2,
@@ -71379,7 +71429,7 @@ geoAfter=(f=>function(n,opt,ent,now){const notes=f.apply(this,arguments)||[],e=o
     if(!rest.length)notes.push(['Flag makers',`New for your flag and arms: ${w.join('; ')}. Choose them in the Flag Studio and the Arms Studio.`]);
     /* anything else: who sends it and where it is chosen, by its kind (UL_NOTE) */
     else{const ks=fresh.filter(u=>!ch.some(c=>achTwin(c)===u)).map(u=>UNLOCKS[u].k),T=UL_NOTE[ks[0]]||['Heralds','Customise'];
-      notes.push([T[0],`New for your nation: ${and(w)}. Choose ${fresh.length>1?'them':'it'} in ${and([...new Set(ks.map(k=>(UL_NOTE[k]||T)[1]))])}.`]);}}
+      notes.push([T[0],`New for your nation: ${w.some(x=>/ and /.test(x))?w.join('; '):and(w)}. Choose ${fresh.length>1?'them':'it'} in ${and([...new Set(ks.flatMap(k=>(UL_NOTE[k]||T)[1].split(' and ')))])}.`]);}}
   return notes;})(geoAfter);
 /* the old sea chart: rhumb lines from two compass roses, waves, a coast and a serpent */
 function ppChartPrint(ink){
@@ -96143,7 +96193,7 @@ mapBox=(f=>function(kind){const h=f.apply(this,arguments),n=S.nation;if(kind!=='
 
 /* the browser tests' window into the game: test/lib.mjs sets EDICTUM_PROBE before the page loads (a
    player's own browser can reach all of this anyway) */
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE({RPATCH,SC:()=>scProbe(),EMX:()=>emProbe(),REPX:()=>repProbe(),CUX:()=>cuShowProbe(),BT:()=>({economy,collectDeals,trOpenTaker,TR_OPEN,cbEmbedOf,cbOfferTerms}),WR3:()=>({CQ_ISSUES,cqFall,cqFalls,cqPairs,cqFallOf,cqAct,wrSackFix,MON_FIRST,monSites,monCard,monInfo,monIsFirst,monNorm,monRisen,cqDue,cqTake,cityFounded,cqBuildings,openMapAt,WAR3_ISSUES,wr3WarsSection,wr3BattleCard,wr3MapData,wr3Econ,wr3Close,wr3VetDue,wr3WindToggle,wr3MunOn,wr3Reserve,wr3Factors,wr3On,wr3DieSpin,warOfficeView,woTargets,thrHTML,warsSection,warFigs,warRow,warRank,allyWars,wwState,wwCard,wwLevers,wwCeil,wwFight,wwFightBtn,WW_OR_TOP,WW_OR_MS}),WR2:()=>({wrFallenCard,WR,WAR_GOALS,WAR2_ISSUES,wrSiege,wrSiegesOn,wrFallsAt,myFall,wrSiegeWhy,wrCapExposed,wrUnrest,wrWarsOf,wrPopFx,wrTribute,wrForts,wrFortify,wrSurrender,wrSiegeStart,wrRise,wrCarry,wrEdictDue,wrSafe,wrNotice,territory,frontier,economy,warControls,targetPanel,armyBlock,warNotice,warWith,pairWar,nationView,rgnOverview,hxCard}),HELPX:()=>({HLP,HELP_CH,HELP_SUM,HELP_FOR,WIKI,WIKI_PAGE,wikiHref,wikiSearch,GLOSS,helpFind,helpIndex,helpSecList,helpForYou,helpChapters,rgcCmd,rgcCardOf,rgcCardHTML,admhHs,admhHsCount}),MTP:()=>({MTP,MTP_PAD,TBMP_SCALE,redrawMaps,mapScale,viewOf}),CSITE:()=>({citySites,siteSpots,siteCity,siteGains,siteLand,siteValue,citySpotProblem,cityProblem,territory,cityState,mpCityPopulations}),SCR:()=>({scrOf,scrClean,scrDef,scrFamOf,scrEdParse,scrGlyphs,scrLay,scrChars,scrSVG,scrLine,scrCard,scrCharterSVG,scrFmt,scrFor,dmRich,dmPlain,scrDmWith,SCR_FAM,SCR_ABC,SCS}),BDX:()=>bdProbe(),LDX:()=>ldProbe(),FLY:()=>({flagSVG,fgSplit,fgFused,FS,fsColours,fsPaint,fsCheck,fgCantonWH,czArmsSVG,CZ_SHIELDS,czShOk,czShHow,czCleanArms}),RD:()=>rdProbe(),JV:()=>jvProbe(),M100P:()=>({M100,M100_N,M100_MC,M100_MCN,m100Bits,m100Got,m100In,m100Due,m100Count,m100Show,m100Open,ctgMcOk,nationColor,czShOk,czShieldPath,unlocksOf,czPatSVG,xsMax}),M200P:()=>({M200,M200_N,M200_MC,M200_MCN,M200_U,m200Bits,m200Got,m200In,m200Due,m200Count,m200Show,m200Open,ctgMcOk,nationColor,czShOk,czShieldPath,unlocksOf,czPatSVG,czStampArt,czFrameArt,czCharge,czFramed,flagSVG,xsMax,ACH_BY_ID,achEarnedIds}),M300P:()=>({M300,M300_N,M300_MC,M300_MCN,M300_U,m300Bits,m300Got,m300In,m300Due,m300Count,m300Show,m300Open,ctgMcOk,nationColor,czShOk,czShHow,czShieldPath,unlocksOf,czPatSVG,xsMax,ACH_BY_ID,achEarnedIds}),MRN:()=>({MR,mrMap,mrHeld,mrSync,mrAt,mrOf,mrName,mrIn,mrRename,mrReset,mrNameProblem,mrTaken,mrPanel,mrLabels,mrSnowOf,MR_MIN,MRN_MAX,placePhrase,territory,MAP,HEX_W,updateMapPanel,logLine,dspEdition,dspNoOf,SITES,siteDefault,siteName,RV:()=>RV}),WTN:()=>({WN,wbMap,wnKind,wnWaters,wnSync,wnAt,wnRename,wnReset,wnNameProblem,wnTaken,wnPanel,wnLabels,lakeMap,isLake,cellAt,WN_REACH,WTN_MAX,REG,RV,rvData,hexDist,territory,MAP,HEX_W,updateMapPanel,logLine}),RVN:()=>({RV,rvCols,rvData,rvSync,rvKey,rvHeld,rvStretch,rvMost,rvEdgeHolder,rvAt,rvNameAt,rvLabelAt,rvParts,rvRename,rvReset,rvNameProblem,rvTidy,rvLabel,rvnPanel,logLine,RVN_MAX,RVN_LEN,updateMapPanel,hexDist,HEX_W,REG}),CP2:()=>({BLD_ICO,bldIco,bldLead,cxDefTotal,cxOrder,qjBuilding,BUILDINGS}),PRVC:()=>({cxPrvOf,cxPrvSeatTrial,cxOvwCols,prvSeat,prvMine,prvOfCell,prvSetAut,prvAppoint,PRV}),NPX:()=>({fbTrend,fbYesterday,heroLead,heroOpen,opOf,OPEN_TO,hnOf,hnFill,hnLine,nbSection,ppWho,ppWhoHTML,ppHash,ppCarried,economy,territory,bordersOf,fillDeal,findNation,clsHide,MAP,hexDist,STAT_KEYS,popNow,myId}),PT:()=>ptProbe(),LTH:()=>lthProbe(),DAM:()=>damProbe(),CHAT:()=>({RGC,RGW,RGF,RGA,tab:rgcTab(),count:rgcCount(),region:rgcUnread(),world:rgwUnread(),named:rgwNamedUnread(),fr:rgwUnread(RGF),frNamed:rgwNamedUnread(RGF),frOn:rgfOn(),amb:rgwUnread(RGA),ambOn:rgaOn(),tabs:rgcTabs().map(x=>x[0]),hidden:document.hidden}),UXP2:()=>({edictDesk,edictStep,edictOpen,fill,ISSUE_BY_ID,ACH,keysOpen,dmOthers,dmPickList,stGroups,stTabLast,navRecent,vhData,VH_KEY,VH_AFTER,QJ_DO,qjItems:q=>navQjItems(q),NAV_REC_KEY,ST_KEY}),HID:()=>({HIDN,hidMask,iAmHidden,frontier,mapPanel,warControls}),WG:()=>({wgTakers,wgForField,wgForPick,warGiveHex,warGive,occupiedFrom,attack,offerPeace,declareWar,collectConquests,dedupeConq}),WAKE:()=>({dormFresh,dormQuiet,dormWelcome,moveTo,RSTAT,REGIONS,REG,regDisabled}),HMB:()=>({RCTRL,hmBake,wrlBake,hmAutoFlag,fxDraw,capHolder,FX_DEF,DEF_FLAG,hmRle,hmLiveNorm,hmMapNorm,hmSel,hmRegions,hmBlocked,hmEngaged:()=>hmEngaged,HM,REG,MAP}),LAND:()=>({landWait,capLift,capWrong,capNote,raceKnown,RACE,worldHeardAt:()=>worldHeardAt,landQ:()=>S.landQ,landQueued,fdSites:(n,T)=>fdSites(n,T)}),BG:{gain:bldGain,html:bldGainHtml},IB:()=>({spyGiftRule,spyGiftUnseen,SPY_GIFT_GAP,agRoster,agPick,agStatus,heatOf,cvRoll,cvKey,cvBlock,cvOdds,buLv,buGap,buAll,BU,BU_KEYS,BU2,BU2_KEYS,buLine,bu2Lv,bb,bu2Cost,bu2Hours,bu2Why,buCredits,buHoldK,agRestMs,cvSwayOdds,ibTurnChance,mhChance,landEarned,ibFile,ibWanted,ibChatter,HEAT_MAX,DD_TASKS,DD_LEG,findNation,allNations,cvProtected}),VL:()=>({VL_SECS,VL_DEF,CLS,CLS_OPS,CLS_READ,vlOrder,clsOf,clsRaw,clsMax,clsSeen,clsHide,clsRead,vlSave,findNation}),IFC:()=>({plan:ifcPlan,works:ifcWorks,line:ifcLine,tab:ifcTab}),DS:()=>dsProbe(),FS:()=>({mapAt:(c,z)=>centerMain(c,NEAR_Z*(z||1.6)),isCoastal,hexDist,CX_LV,spots:fsSpots,at:fsAt,near:fsNear,harbour:fsHarbour,whales:fsWhales,says:fsSays,siteSea,cityState,territory,bldGain,bldGainHtml,inspectFacts,economy,FS_FISH_R,FS_WHALE_R,FS_FISH_FOOD,FS_WHALE_TOUR,FS_HB_GOODS,help:()=>HELP_EXT.find(h=>h.k==='deepsea')}),XP:()=>({BUILDINGS,XU,XU_KEYS,XU_TOTAL,LOST_KINDS,LOST_ORDER,XU2,XU2_KEYS,LOST2_KINDS,LOST2_ORDER,xuLine,xu2Lv,xb,xu2Cost,xu2Hours,xu2Why,xu2Start,xuCredits,xuMapsLv,xuFlK,xuFindK,xuParty,xuTimeK,xuReach,xuCostK,xuCurio,flSoon,landEarned,xuLv,xuWhy,xuHave,xuStart,xuCost,xuGear,xpSeen,expFree,xpTeamOpen,nationBuilt,expBackTeam,SITES,SITE_KINDS,expPlan,expOdds,expRuns,expRange,flRange,flAlive,flPlan,flDebug,flNow,discoveries,sendExpedition,hearReport,xpRoute,xpRivals,xpRivalText,xpFinds,flOdds,territory}),SVC:()=>({SVC,SVC_N,SVC_V,SVC_NEED,svcPlan,svcOpen,svcDig,svcShort,svcRoll,svcAmt,svcDayOf,svcRoom,svcNext}),FLC:()=>({FLC,FLC_RULES,FLC_CAT,flcId,flcTimes,flcPhase,flcPrev,flcView,flcLoad,flcChamp,flcTodo,flcClaims,flcLand,flcStreak,flcAllDone,flcSeen,flcDuty,flcDeskOn,flcDraftPush,FCA}),LK:{lakeMap,isLake,claimLand,lakeShore,fillHeld,LAKE_MAX,LAKE_A,freeCell,claimFrontier,blockPlan,autoPlan,terrCount,placePhrase,claimWhy,swapCheck,inspectPanel,writeClaims,landCredits:n=>landCredits(n)},PST:()=>({PST,PST_LOOKS,PST_SHAPES,PST_SIZES,pstBar,pstKm,pstView,pstBox,pstPlace,pstKeyOf,pstRender,pstShow,pstHide,pstLocked,pstOffered,pstSizeOffered,pstPrintK,pstSealId,pstPhys,pstCrc}),DIG:()=>({DIG_SETS,DIG_FIRST,DIG_POOL,DIG_SITES,DIG_LEN,DIG_EVENTS,DIG_SCH,digSet,digHeld,digDone,digRew,digCredits,digOrder,digActive,digRetired,digOpenedAt,digPlan,digSend,digOpen,digChoose,digMod,digEvent,digPity,digGround,digInvites,digJoin,digJointOn,digGiftsIn,digTake,digGiveSpare,digSellSpare,digHire,digRegionFinds,digFirsts,landEarned:n=>landEarned(n),REG,REGIONS,COL_BY_ID}),MW:()=>({mwOf,mwLeft,mwDue,mwPoints,mwVisitors,mwTakings,mwExhibit,mwExhibitItems,mwRanking,mwWorn,mwSlots,mwOnShow,COL_BY_ID,COL_ITEMS,DIG_SETS,MW_FLOORS}),GM:()=>({gamesResults,edOf,b1Now,gevWhy,baseScores,entryOf,medalsIn,gamesRecords,gamesCeremony,unlocksOf,myId,formOf,GAME_EVENTS,clone,commit}),GM2:()=>({GAMES_V2,GTAC,TRAIN_PTS,TRAIN_MAX,BOY_GW,edOf,edStart,entryOf,gamesHost,gamesBids,edEvents,edDrawn,gmSwapOf,gmMascOf,gmChatLines,gmChatLine,gmTrCost,gevWhy,formOf,gamesResults,dspBuild,dspNoOf,c3MyBid,gcerSeen,stockNow,stockCap,canFeature,myId,clone,commit}),GB:()=>({IRON_DEP,IRON_DEP_YIELD,CELL_RES,MAP_T:MAP.T,mapAt:c=>{centerMain(c,NEAR_Z*1.6);},stockRates,stockNow,stockCap,gbQuote,gbWhy,BUILDINGS,MILESTONES,DEMAND,GB,GB_MIN,FOOD_SPOIL,FOOD_EAT,FOOD_TIERS,FOOD_LAND,foodTier,TIMBER_BURN,foodGrowth,economy}),LH:()=>({paused:lcPaused,stored:lcStored,credits:n=>landCredits(n),msg:lcPauseMsg}),DSP:()=>({dspShown,dspRegShown,dspRegs,dspPic,dspLocator,dspHtDefs,pressLoad,dspCbLoad,dspCanFreeze,dspEdition,dspBuild,dspPack,dspThaw,dspView,dspFreeze,dspFetchPaper,dspPaperState,dspFrozen,dspTitle,dspScopesFor,dspAdsFor,dspBoxed,dspPoOf,dspBuryOk,dspNoOf,dspStartOf,PRESS,PAPERS,DSP_CB,DSP_AD_CATS,DSP_KEEP,DSP_BACK,pressClean,MD_COST}),ASMX:()=>({ASMX,ASMX_TABS,asmBookAt,asmState,asmArcLoad,REG}),ASM3:()=>({asmAdvice,asmForYou,asmBoons,asmIdent,asmIdentLoad,asmStrip,asmSuggest,asmSeatVote,ASM_IDENT}),RGNX:()=>({RGN,RGN_PAGE,notifItems,ONL,onlRefresh}),ALX:()=>({AL,alFx,alCalls,alNorm,alLevel,alPlaces,AL_RULES,AL_TYPES,politics,alMine,alRoleOf,alCan,alWaitCount,dpView,alTick,maxDeals,seatsOf,alliancesOf,alMineAll,alClashes,alFest,alWornOf,alGuardsOf,alSeatsFor,allianceOf,AL_TY_UI,alStripHTML,alArmsSVG,alArmsAuto,alPzKeys,alMoCheck,alOpenPage,alWeekData,alLvOpens}),TYX:()=>({TY,TY_RULES,TY_K,tyOf,tyList,tyWarBlock,tyIncoming,affinity,alPactLive,alRelationsHTML,econOf,armyPower,armyRaw,attackMult,readyMs,drWords,drNote,drBroken,relationCard}),LTR:()=>({LT,dmThreads,dmx,dmTrim,dmFlush,dmUnread,npcIdea,npcIdeaNow,npcDealFor,npcAsk,npcReply,npcVerdict,npcTradeTalk,dealSlots,maxDeals,OFFICES,PUSH,DM_NOTES,markThreadRead}),GV:()=>({parl:gvParl,seats:gvSeatCount,md:mdNow,mdCost,MD_CAP,brief:gvBriefState,BRIEF:GV_BRIEF,aph:gvAph,ldr:gvLdr,recent:gvRecent,polTopic:gvPolTopic,tab:()=>GV.tab}),S,MAP,achRankCredits,achTierCredits,RC:()=>({gift:rcGift,stock:stockNow,land:rcLand,credits:landCredits,poll:rcPoll,claim:rcClaim,pending:rcPending,section:rcSection,state:RC,step:rcStepCheck,head:rcHead,sponsoring:rcSponsoring,qr:qrMatrix,card:rcCardDraw,invCap:rcInvCap,free:rcFreeLand,STEPS:RC_STEPS,UNL:RC_UNLOCKS,link:rcLink,amts:rcAmts,amtText:rcAmtText,pact:rcPactUntil,quiet:rcQuiet,moments:rcMoments,momentOf:rcMomentOf,moDraw:rcMoDraw,ev:rcEv,evRead:rcEvRead,dev:rcDev,devNote:rcDevNote,noteLoad:rcNoteLoad,welcome:rcWelcomeText,traded:rcTraded,mult:rcMult,landAmt:rcLandAmt,GRAND:RC_GRAND,SHARE:RC_SHARE,GUNL:RC_GUNLOCKS,gcount:rcGCount,ulArt:rcUlArt,newUnl:rcNewUnl}),TUTL:{lists:TUT_LISTS,state:tutState,cur:tutCur,credits:tutCredits,pend:tutPend,card:n=>tutCard(n),phase:n=>tutPhase(n),picks:(n,ph)=>tutPicks(n,ph),group:(n,k)=>tutGroup(n,tutL(k)),hid:n=>tutHid(n)},locOf,clone,territory,SPX:{AT:SPX_AT,AGAIN:SPX_AGAIN,ID:SPX_ID,TEAM:SPX_TEAM,open:spOpen,due:spPreDue,pre:spPre,at:spPreAt,vet:mcVet,tourDue:spTourDue},MC:{STORY:MC_STORY,IDS:MC_IDS,TITLES:MC_TITLES,MS:MC_MS,TEAMS:MC_TEAMS,MD:MC_MD,AT:MC_AT,GATE:MC_GATE,ODDS:MC_ODDS,GUAR:MC_GUAR,SEC:MC_SEC,of:mcOf,norm:mcNorm,ctx:mcCtx,letter:mcLetter,outcome:mcOutcome,variant:mcVariant,reveal:mcReveal,ready:mcReady,next:mcNext,roll:mcRoll,done:mcDone,doneAt:mcDoneAt,has:mcHas,slots:mcSlots,active:mcActive,start:mcStart,found:mcFound,fund:mcFund,spend:mcSpend,mdState:mcMdState,sites:mcSites,siteSecs:mcSiteSecs,crew:mcCrew,manifest:mcManifest,cond:mcCond,hours:mcHours,
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE({RPATCH,SC:()=>scProbe(),EMX:()=>emProbe(),REPX:()=>repProbe(),CUX:()=>cuShowProbe(),BT:()=>({economy,collectDeals,trOpenTaker,TR_OPEN,cbEmbedOf,cbOfferTerms}),WR3:()=>({CQ_ISSUES,cqFall,cqFalls,cqPairs,cqFallOf,cqAct,wrSackFix,MON_FIRST,monSites,monCard,monInfo,monIsFirst,monNorm,monRisen,cqDue,cqTake,cityFounded,cqBuildings,openMapAt,WAR3_ISSUES,wr3WarsSection,wr3BattleCard,wr3MapData,wr3Econ,wr3Close,wr3VetDue,wr3WindToggle,wr3MunOn,wr3Reserve,wr3Factors,wr3On,wr3DieSpin,warOfficeView,woTargets,thrHTML,warsSection,warFigs,warRow,warRank,allyWars,wwState,wwCard,wwLevers,wwCeil,wwFight,wwFightBtn,WW_OR_TOP,WW_OR_MS}),WR2:()=>({wrFallenCard,WR,WAR_GOALS,WAR2_ISSUES,wrSiege,wrSiegesOn,wrFallsAt,myFall,wrSiegeWhy,wrCapExposed,wrUnrest,wrWarsOf,wrPopFx,wrTribute,wrForts,wrFortify,wrSurrender,wrSiegeStart,wrRise,wrCarry,wrEdictDue,wrSafe,wrNotice,territory,frontier,economy,warControls,targetPanel,armyBlock,warNotice,warWith,pairWar,nationView,rgnOverview,hxCard}),HELPX:()=>({HLP,HELP_CH,HELP_SUM,HELP_FOR,WIKI,WIKI_PAGE,wikiHref,wikiSearch,GLOSS,helpFind,helpIndex,helpSecList,helpForYou,helpChapters,rgcCmd,rgcCardOf,rgcCardHTML,admhHs,admhHsCount}),MTP:()=>({MTP,MTP_PAD,TBMP_SCALE,redrawMaps,mapScale,viewOf}),CSITE:()=>({citySites,siteSpots,siteCity,siteGains,siteLand,siteValue,citySpotProblem,cityProblem,territory,cityState,mpCityPopulations}),SCR:()=>({scrOf,scrClean,scrDef,scrFamOf,scrEdParse,scrGlyphs,scrLay,scrChars,scrSVG,scrLine,scrCard,scrCharterSVG,scrFmt,scrFor,dmRich,dmPlain,scrDmWith,SCR_FAM,SCR_ABC,SCS}),BDX:()=>bdProbe(),LDX:()=>ldProbe(),FLY:()=>({flagSVG,fgSplit,fgFused,FS,fsColours,fsPaint,fsCheck,fgCantonWH,czArmsSVG,CZ_SHIELDS,czShOk,czShHow,czCleanArms}),RD:()=>rdProbe(),JV:()=>jvProbe(),M100P:()=>({M100,M100_N,M100_MC,M100_MCN,m100Bits,m100Got,m100In,m100Due,m100Count,m100Show,m100Open,ctgMcOk,nationColor,czShOk,czShieldPath,unlocksOf,czPatSVG,xsMax}),M200P:()=>({M200,M200_N,M200_MC,M200_MCN,M200_U,m200Bits,m200Got,m200In,m200Due,m200Count,m200Show,m200Open,ctgMcOk,nationColor,czShOk,czShieldPath,unlocksOf,czPatSVG,czStampArt,czFrameArt,czCharge,czFramed,flagSVG,xsMax,ACH_BY_ID,achEarnedIds}),M300P:()=>({M300,M300_N,M300_MC,M300_MCN,M300_U,m300Bits,m300Got,m300In,m300Due,m300Count,m300Show,m300Open,ctgMcOk,nationColor,czShOk,czShHow,czShieldPath,unlocksOf,czPatSVG,xsMax,ACH_BY_ID,achEarnedIds}),MRN:()=>({MR,mrMap,mrHeld,mrSync,mrAt,mrOf,mrName,mrIn,mrRename,mrReset,mrNameProblem,mrTaken,mrPanel,mrLabels,mrSnowOf,MR_MIN,MRN_MAX,placePhrase,territory,MAP,HEX_W,updateMapPanel,logLine,dspEdition,dspNoOf,SITES,siteDefault,siteName,RV:()=>RV}),WTN:()=>({WN,wbMap,wnKind,wnWaters,wnSync,wnAt,wnRename,wnReset,wnNameProblem,wnTaken,wnPanel,wnLabels,lakeMap,isLake,cellAt,WN_REACH,WTN_MAX,REG,RV,rvData,hexDist,territory,MAP,HEX_W,updateMapPanel,logLine}),RVN:()=>({RV,rvCols,rvData,rvSync,rvKey,rvHeld,rvStretch,rvMost,rvEdgeHolder,rvAt,rvNameAt,rvLabelAt,rvParts,rvRename,rvReset,rvNameProblem,rvTidy,rvLabel,rvnPanel,logLine,RVN_MAX,RVN_LEN,updateMapPanel,hexDist,HEX_W,REG}),CP2:()=>({BLD_ICO,bldIco,bldLead,cxDefTotal,cxOrder,qjBuilding,BUILDINGS}),PRVC:()=>({cxPrvOf,cxPrvSeatTrial,cxOvwCols,prvSeat,prvMine,prvOfCell,prvSetAut,prvAppoint,PRV}),NPX:()=>({fbTrend,fbYesterday,heroLead,heroOpen,opOf,OPEN_TO,hnOf,hnFill,hnLine,nbSection,ppWho,ppWhoHTML,ppHash,ppCarried,economy,territory,bordersOf,fillDeal,findNation,clsHide,MAP,hexDist,STAT_KEYS,popNow,myId}),PT:()=>ptProbe(),LTH:()=>lthProbe(),DAM:()=>damProbe(),CHAT:()=>({RGC,RGW,RGF,RGA,tab:rgcTab(),count:rgcCount(),region:rgcUnread(),world:rgwUnread(),named:rgwNamedUnread(),fr:rgwUnread(RGF),frNamed:rgwNamedUnread(RGF),frOn:rgfOn(),amb:rgwUnread(RGA),ambOn:rgaOn(),tabs:rgcTabs().map(x=>x[0]),cats:rgcCats().map(c=>[c[0],c[2].map(t=>t[0])]),flat:rgcFlat(),news:rgcTabNew(rgcTab()),hidden:document.hidden}),UXP2:()=>({edictDesk,edictStep,edictOpen,fill,ISSUE_BY_ID,ACH,keysOpen,dmOthers,dmPickList,stGroups,stTabLast,navRecent,vhData,VH_KEY,VH_AFTER,QJ_DO,qjItems:q=>navQjItems(q),NAV_REC_KEY,ST_KEY}),HID:()=>({HIDN,hidMask,iAmHidden,frontier,mapPanel,warControls}),WG:()=>({wgTakers,wgForField,wgForPick,warGiveHex,warGive,occupiedFrom,attack,offerPeace,declareWar,collectConquests,dedupeConq}),WAKE:()=>({dormFresh,dormQuiet,dormWelcome,moveTo,RSTAT,REGIONS,REG,regDisabled}),HMB:()=>({RCTRL,hmBake,wrlBake,hmAutoFlag,fxDraw,capHolder,FX_DEF,DEF_FLAG,hmRle,hmLiveNorm,hmMapNorm,hmSel,hmRegions,hmBlocked,hmEngaged:()=>hmEngaged,HM,REG,MAP}),LAND:()=>({landWait,capLift,capWrong,capNote,raceKnown,RACE,worldHeardAt:()=>worldHeardAt,landQ:()=>S.landQ,landQueued,fdSites:(n,T)=>fdSites(n,T)}),BG:{gain:bldGain,html:bldGainHtml},IB:()=>({spyGiftRule,spyGiftUnseen,SPY_GIFT_GAP,agRoster,agPick,agStatus,heatOf,cvRoll,cvKey,cvBlock,cvOdds,buLv,buGap,buAll,BU,BU_KEYS,BU2,BU2_KEYS,buLine,bu2Lv,bb,bu2Cost,bu2Hours,bu2Why,buCredits,buHoldK,agRestMs,cvSwayOdds,ibTurnChance,mhChance,landEarned,ibFile,ibWanted,ibChatter,HEAT_MAX,DD_TASKS,DD_LEG,findNation,allNations,cvProtected}),VL:()=>({VL_SECS,VL_DEF,CLS,CLS_OPS,CLS_READ,vlOrder,clsOf,clsRaw,clsMax,clsSeen,clsHide,clsRead,vlSave,findNation}),IFC:()=>({plan:ifcPlan,works:ifcWorks,line:ifcLine,tab:ifcTab}),DS:()=>dsProbe(),FS:()=>({mapAt:(c,z)=>centerMain(c,NEAR_Z*(z||1.6)),isCoastal,hexDist,CX_LV,spots:fsSpots,at:fsAt,near:fsNear,harbour:fsHarbour,whales:fsWhales,says:fsSays,siteSea,cityState,territory,bldGain,bldGainHtml,inspectFacts,economy,FS_FISH_R,FS_WHALE_R,FS_FISH_FOOD,FS_WHALE_TOUR,FS_HB_GOODS,help:()=>HELP_EXT.find(h=>h.k==='deepsea')}),XP:()=>({BUILDINGS,XU,XU_KEYS,XU_TOTAL,LOST_KINDS,LOST_ORDER,XU2,XU2_KEYS,LOST2_KINDS,LOST2_ORDER,xuLine,xu2Lv,xb,xu2Cost,xu2Hours,xu2Why,xu2Start,xuCredits,xuMapsLv,xuFlK,xuFindK,xuParty,xuTimeK,xuReach,xuCostK,xuCurio,flSoon,landEarned,xuLv,xuWhy,xuHave,xuStart,xuCost,xuGear,xpSeen,expFree,xpTeamOpen,nationBuilt,expBackTeam,SITES,SITE_KINDS,expPlan,expOdds,expRuns,expRange,flRange,flAlive,flPlan,flDebug,flNow,discoveries,sendExpedition,hearReport,xpRoute,xpRivals,xpRivalText,xpFinds,flOdds,territory}),SVC:()=>({SVC,SVC_N,SVC_V,SVC_NEED,svcPlan,svcOpen,svcDig,svcShort,svcRoll,svcAmt,svcDayOf,svcRoom,svcNext}),FLC:()=>({FLC,FLC_RULES,FLC_CAT,flcId,flcTimes,flcPhase,flcPrev,flcView,flcLoad,flcChamp,flcTodo,flcClaims,flcLand,flcStreak,flcAllDone,flcSeen,flcDuty,flcDeskOn,flcDraftPush,FCA}),LK:{lakeMap,isLake,claimLand,lakeShore,fillHeld,LAKE_MAX,LAKE_A,freeCell,claimFrontier,blockPlan,autoPlan,terrCount,placePhrase,claimWhy,swapCheck,inspectPanel,writeClaims,landCredits:n=>landCredits(n)},PST:()=>({PST,PST_LOOKS,PST_SHAPES,PST_SIZES,pstBar,pstKm,pstView,pstBox,pstPlace,pstKeyOf,pstRender,pstShow,pstHide,pstLocked,pstOffered,pstSizeOffered,pstPrintK,pstSealId,pstPhys,pstCrc}),DIG:()=>({DIG_SETS,DIG_FIRST,DIG_POOL,DIG_SITES,DIG_LEN,DIG_EVENTS,DIG_SCH,digSet,digHeld,digDone,digRew,digCredits,digOrder,digActive,digRetired,digOpenedAt,digPlan,digSend,digOpen,digChoose,digMod,digEvent,digPity,digGround,digInvites,digJoin,digJointOn,digGiftsIn,digTake,digGiveSpare,digSellSpare,digHire,digRegionFinds,digFirsts,landEarned:n=>landEarned(n),REG,REGIONS,COL_BY_ID}),MW:()=>({mwOf,mwLeft,mwDue,mwPoints,mwVisitors,mwTakings,mwExhibit,mwExhibitItems,mwRanking,mwWorn,mwSlots,mwOnShow,COL_BY_ID,COL_ITEMS,DIG_SETS,MW_FLOORS}),GM:()=>({gamesResults,edOf,b1Now,gevWhy,baseScores,entryOf,medalsIn,gamesRecords,gamesCeremony,unlocksOf,myId,formOf,GAME_EVENTS,clone,commit}),GM2:()=>({GAMES_V2,GTAC,TRAIN_PTS,TRAIN_MAX,BOY_GW,edOf,edStart,entryOf,gamesHost,gamesBids,edEvents,edDrawn,gmSwapOf,gmMascOf,gmChatLines,gmChatLine,gmTrCost,gevWhy,formOf,gamesResults,dspBuild,dspNoOf,c3MyBid,gcerSeen,stockNow,stockCap,canFeature,myId,clone,commit}),GB:()=>({IRON_DEP,IRON_DEP_YIELD,CELL_RES,MAP_T:MAP.T,mapAt:c=>{centerMain(c,NEAR_Z*1.6);},stockRates,stockNow,stockCap,gbQuote,gbWhy,BUILDINGS,MILESTONES,DEMAND,GB,GB_MIN,FOOD_SPOIL,FOOD_EAT,FOOD_TIERS,FOOD_LAND,foodTier,TIMBER_BURN,foodGrowth,economy}),LH:()=>({paused:lcPaused,stored:lcStored,credits:n=>landCredits(n),msg:lcPauseMsg}),DSP:()=>({dspShown,dspRegShown,dspRegs,dspPic,dspLocator,dspHtDefs,pressLoad,dspCbLoad,dspCanFreeze,dspEdition,dspBuild,dspPack,dspThaw,dspView,dspFreeze,dspFetchPaper,dspPaperState,dspFrozen,dspTitle,dspScopesFor,dspAdsFor,dspBoxed,dspPoOf,dspBuryOk,dspNoOf,dspStartOf,PRESS,PAPERS,DSP_CB,DSP_AD_CATS,DSP_KEEP,DSP_BACK,pressClean,MD_COST}),ASMX:()=>({ASMX,ASMX_TABS,asmBookAt,asmState,asmArcLoad,REG}),ASM3:()=>({asmAdvice,asmForYou,asmBoons,asmIdent,asmIdentLoad,asmStrip,asmSuggest,asmSeatVote,ASM_IDENT}),RGNX:()=>({RGN,RGN_PAGE,notifItems,ONL,onlRefresh}),ALX:()=>({AL,alFx,alCalls,alNorm,alLevel,alPlaces,AL_RULES,AL_TYPES,politics,alMine,alRoleOf,alCan,alWaitCount,dpView,alTick,maxDeals,seatsOf,alliancesOf,alMineAll,alClashes,alFest,alWornOf,alGuardsOf,alSeatsFor,allianceOf,AL_TY_UI,alStripHTML,alArmsSVG,alArmsAuto,alPzKeys,alMoCheck,alOpenPage,alWeekData,alLvOpens}),TYX:()=>({TY,TY_RULES,TY_K,tyOf,tyList,tyWarBlock,tyIncoming,affinity,alPactLive,alRelationsHTML,econOf,armyPower,armyRaw,attackMult,readyMs,drWords,drNote,drBroken,relationCard}),LTR:()=>({LT,dmThreads,dmx,dmTrim,dmFlush,dmUnread,npcIdea,npcIdeaNow,npcDealFor,npcAsk,npcReply,npcVerdict,npcTradeTalk,dealSlots,maxDeals,OFFICES,PUSH,DM_NOTES,markThreadRead}),GV:()=>({parl:gvParl,seats:gvSeatCount,md:mdNow,mdCost,MD_CAP,brief:gvBriefState,BRIEF:GV_BRIEF,aph:gvAph,ldr:gvLdr,recent:gvRecent,polTopic:gvPolTopic,tab:()=>GV.tab}),S,MAP,achRankCredits,achTierCredits,RC:()=>({gift:rcGift,stock:stockNow,land:rcLand,credits:landCredits,poll:rcPoll,claim:rcClaim,pending:rcPending,section:rcSection,state:RC,step:rcStepCheck,head:rcHead,sponsoring:rcSponsoring,qr:qrMatrix,card:rcCardDraw,invCap:rcInvCap,free:rcFreeLand,STEPS:RC_STEPS,UNL:RC_UNLOCKS,link:rcLink,amts:rcAmts,amtText:rcAmtText,pact:rcPactUntil,quiet:rcQuiet,moments:rcMoments,momentOf:rcMomentOf,moDraw:rcMoDraw,ev:rcEv,evRead:rcEvRead,dev:rcDev,devNote:rcDevNote,noteLoad:rcNoteLoad,welcome:rcWelcomeText,traded:rcTraded,mult:rcMult,landAmt:rcLandAmt,GRAND:RC_GRAND,SHARE:RC_SHARE,GUNL:RC_GUNLOCKS,gcount:rcGCount,ulArt:rcUlArt,newUnl:rcNewUnl}),TUTL:{lists:TUT_LISTS,state:tutState,cur:tutCur,credits:tutCredits,pend:tutPend,card:n=>tutCard(n),phase:n=>tutPhase(n),picks:(n,ph)=>tutPicks(n,ph),group:(n,k)=>tutGroup(n,tutL(k)),hid:n=>tutHid(n)},locOf,clone,territory,SPX:{AT:SPX_AT,AGAIN:SPX_AGAIN,ID:SPX_ID,TEAM:SPX_TEAM,open:spOpen,due:spPreDue,pre:spPre,at:spPreAt,vet:mcVet,tourDue:spTourDue},MC:{STORY:MC_STORY,IDS:MC_IDS,TITLES:MC_TITLES,MS:MC_MS,TEAMS:MC_TEAMS,MD:MC_MD,AT:MC_AT,GATE:MC_GATE,ODDS:MC_ODDS,GUAR:MC_GUAR,SEC:MC_SEC,of:mcOf,norm:mcNorm,ctx:mcCtx,letter:mcLetter,outcome:mcOutcome,variant:mcVariant,reveal:mcReveal,ready:mcReady,next:mcNext,roll:mcRoll,done:mcDone,doneAt:mcDoneAt,has:mcHas,slots:mcSlots,active:mcActive,start:mcStart,found:mcFound,fund:mcFund,spend:mcSpend,mdState:mcMdState,sites:mcSites,siteSecs:mcSiteSecs,crew:mcCrew,manifest:mcManifest,cond:mcCond,hours:mcHours,
   SV:MC_SV,XS:MC_XS,QUEUE:MC_QUEUE,DISH:MC_DISH,FINDS:MC_FINDS,CHART_MS:MC_CHART_MS,repSecs:mcRepSecs,repKind:mcRepKind,fold:mcFold,lane:mcLane,dish:mcDish,
   finds:mcFinds,findAt:mcFindAt,bits:mcBitsList,charted:mcCharted,chartedNow:mcChartedNow,unqueue:mcUnqueue,dishBuild:mcDishBuild,bringHome:mcBringHome,
   secSite:mcSecSite,prefOk:mcPrefOk,prefTile:mcPrefTile,setPref:mcSetPref,startProblem:mcStartProblem,wfKey:mcWfKey,osKey:mcOsKey},WS:{STORY:WS_STORY,IDS:WS_IDS,AT:WS_AT,ACT1:WS_ACT1,KEEP:WS_KEEP,FACTS:WS_FACTS,ctx:wsCtx,letter:wsLetter,outcome:wsOutcome,variant:wsVariant,norm:wsNorm,due:wsDue,land:wsLand,cond:wsCond,real:wsReal,mask:wsMask,ansN:wsAnsN},syncInbox:(n,t)=>syncInbox(n,t),normalize:d=>normalize(d),commit:n=>commit(n),answer:(id,o)=>answer(id,o),dismiss:id=>dismiss(id),NEWS:{nwClean,nwUnread,nwIndex,NW,NWE,NTF,NWR,bell:now=>notifItems(now||Date.now())},BUGS:{BG,BGA,bgEnv,bgEnvText,bgEnvRows,bgWhereLabel},TIER:()=>({BTIER,bEff,bTier,bTierNext,bTierLine,tierQuote,tierProblem,cxTier,cxTrMap,tierSettle,tierReady,cxGoldNow,cxUpQuote,cxUpList,cxUps,mktSlots,mktSlotsOf,maxDeals,bldAggOf}),CX:{upgradable:cxUpgradable,mood:cxMood,def:cxDefAt,band:cxBand,events:CX_EVENTS,nationEvents:CX_NATION_EVENTS,next:cxEvNext,wait:cxEvWait,ripples:cxRipples,nwWait:cxNwWait,traits:CX_TRAITS,cityState,UG:CX_UG,LV:CX_LV,ups:cxUps,upMap:cxUpMap,extras:cxBldExtras,quote:cxUpQuote},NB:{works:nbWorks,boost:NB_BOOST,issues:NB_ISSUES,cfPct:cuCfPct,counterfeit:cuCounterfeit,hours:bHours,agg:bldAggOf,top:bldTop,effects:bldEffects,fill,buildProblem,myCityStates,ISSUES,ISSUE_BY_ID,FD_ID},frontier,battle,armyPower,allNations,myId,readiness,saveLocal,render,commit,updateMapPanel,REF,refK,AUDIT,PG:{sign:()=>pgFinishCharter(),pgAvailable,pgEligible,pgNorm,pgMerge,pgPulse,saveSoon,npcVerdict,keys:PG_KEYS},WH:{stockCap,stockNow,bCost,whQuote,whHasOwn,whExtras,whLevel,cityProblem,foundCity,claimAuto,edicts:{racking:ISSUE_BY_ID['warehouse-racking'],archives:ISSUE_BY_ID['warehouse-archives']}},UX:{UXP,uxCapture,uxKey,uxVisit,uxUnlockInfo,unlockTarget,unlockShow,unlockFresh,unlockQueue,ULK,UNLOCKS,unlocksOf,toast:m=>toast(m)},FD:{flagNorm,prvFlagNorm,flagSVG},CU:{draft:()=>CU.d,setDraft:d=>{CU.d=d;},cuDraft,dirty:czCuDirty,rebase:cuDraftRebase,coinBackSVG:cuCoinBackSVG,noteSVG:cuNoteSVG,backSVG:cuNoteBackSVG,coinSVG:cuCoinSVG,guide:cuGuideHTML,cuOf,beastKey:cuBeastKey,land:cuLand,denInk:cuDenInk},MD:{cityState,cpPop,stockRates,stockNow,claimFrontier,blockPlan,claimableBlocks,BLOCKS:()=>BLOCKS,landCredits,mpHarbourFrontier,mpClaimSequence,mpRoutePreview,centerMain,mapScale,viewOf,drawMap,sfKey,pickProblem,mpSeaReach,ringCells,cpUrban},RK:{ACH,ACH_TIER,ACH_RANKS,ACH_RANKS_V1,ID_BD,achVal,achCtx,achEvalNew,achState,stockRates:n=>stockRates(n),achPoints,achRank,achRankOf,idBdIndex,cabOf,achRankCredits,landEarned:n=>landEarned(n),earnedAt:(n,p)=>earnedAt(n,p),popNow:n=>popNow(n),nextCreditPop:n=>nextCreditPop(n)},WND:{land:n=>wndLand(n),unlocks:n=>[...unlocksOf(n)],rewarded:n=>wndRewarded(n),KEEP:WND_KEEP,art:{pat:p=>czPatSVG(p,1),framed:czFramed,emblem:czEmblemSVG,arms:czArmsSVG,arms0:czDefaultArms,pin:pnSVG,stamp:czStampArt}},SL:{seaLinks,seaIsles,prvPieces,prvCheck,prvMoveHex,prvMoveIsle,prvMerge,prvNatWith,prvState,prvSwitch,swapCheck,swapFromWhy,swapWait,claimWhy,mpHarbourReach,mpHarbours,landPatches,PRV},SHOP:{SHOP,IDS:SHOP_IDS,flagNorm:(f,n)=>flagNorm(f,n),flagSVG:(f,l)=>flagSVG(f,l),mapTip:id=>{const T=mapTerr('main'),i=T.list.findIndex(x=>x.id===id);if(i<0)return '';const cell=Array.prototype.indexOf.call(T.owner,i);return MAP_TIP.map(h=>{try{return h({kind:'main',cell,cv:null,x:0,y:0});}catch(e){return '';}}).filter(x=>typeof x==='string').join(' | ');},cap:t=>edictCapAt(t),runs:()=>VIP_RUNS,setRuns:r=>{VIP_RUNS=r;},held:()=>S.nation?shopHeld(S.nation):[],cz:n=>cz(n),fin:shopFin,PRE,CHR,chrFlush,certSVG:shopCertSVG,KEEP:EDICT_KEEP}});}catch(e){}
@@ -103979,7 +104029,7 @@ function rgcGuestNote(){
 }
 function rgcConnect(){if(hmQuiet())return;
   for(const C of RGS)try{rgwConnect(C);}catch(e){}
-  const reg=rgcOn()&&!(sgSaverOn()&&!RGC.open)?REG.id:'',now=Date.now();
+  const reg=rgcOn()&&!(sgSaverOn()&&!RGC.open)?rgcWantReg():'',now=Date.now();
   if(RGC.reg===reg&&(RGC.unsub||!reg||now<RGC.retry))return;
   if(RGC.unsub)try{RGC.unsub();}catch(e){}
   RGC.unsub=null;
@@ -104000,6 +104050,10 @@ function rgcConnect(){if(hmQuiet())return;
    author's region, flag, rank, alliance and Founding Supporter mark as the server stamped them */
 function rgcLineOf(d,w){
   const v=d.data()||{},r=v.r&&typeof v.r==='object'&&typeof v.r.id==='string'?v.r:null;
+  /* a region's line (w false): in a chat that is not the reader's own region's, or written there by a visitor from
+     another region (a mentor, an ambassador, staff: functions/regionchat.js stamps rg and the marks), it shows the
+     writer's region, flag and marks as a World chat line does (vis) */
+  const vr=!w&&typeof v.rg==='string'&&v.rg?v.rg.slice(0,40):'',vis=!w&&(!!vr&&vr!==RGC.reg||!!RGC.reg&&RGC.reg!==REG.id&&!OBS);
   return {id:d.id,a:String(v.a||''),nm:String(v.nm||'A nation').slice(0,80),x:String(v.x||'').slice(0,RGC_TEXT),t:Number(v.t)||0,st:v.st==='admin'||v.st==='mod'?v.st:'',tm:v.tm===true,wn:typeof v.wn==='string'?v.wn.slice(0,80):'',sys:!w&&v.sys==='found'?'found':!w&&v.sys==='all'&&v.tm===true?'all':w==='wac'&&v.sys==='wac'&&v.tm===true?'wac':'',
     r:r?{id:r.id,a:String(r.a||''),nm:String(r.nm||'A nation').slice(0,80),x:String(r.x||'').slice(0,90),tm:r.tm===true,im:r.im===true}:null,im:rgcImOf(v.im),
     cd:rgcCardOf(v.cd),mn:v.mn&&typeof v.mn==='object'&&!Array.isArray(v.mn)?v.mn:null,rv:v.rv&&typeof v.rv==='object'&&!Array.isArray(v.rv)?v.rv:null,
@@ -104007,7 +104061,7 @@ function rgcLineOf(d,w){
        the world chat, and (a copy there) the region's line it came from */
     ...(v.q===true?{q:true,qn:Math.max(0,Number(v.qn)|0),qb:v.qb&&typeof v.qb==='object'&&typeof v.qb.nm==='string'?{a:String(v.qb.a||''),nm:v.qb.nm.slice(0,80)}:null,up:Number(v.up)||0,
       qr:v.qr&&typeof v.qr==='object'&&typeof v.qr.reg==='string'?{reg:v.qr.reg.slice(0,40),id:String(v.qr.id||'').slice(0,40)}:null}:{}),
-    ...(w?{w:true,ch:typeof w==='string'?w:'world',rg:typeof v.rg==='string'?v.rg.slice(0,40):'',fl:typeof v.fl==='string'&&v.fl.length<=4000?v.fl:'',rk:Number.isInteger(v.rk)&&v.rk>=0?v.rk:-1,rkn:Number.isInteger(v.rkn)&&v.rkn>=0?v.rkn:0,
+    ...(w||vis?{...(w?{w:true,ch:typeof w==='string'?w:'world'}:{vis:true}),rg:vis?vr||RGC.reg:typeof v.rg==='string'?v.rg.slice(0,40):'',fl:typeof v.fl==='string'&&v.fl.length<=4000?v.fl:'',rk:Number.isInteger(v.rk)&&v.rk>=0?v.rk:-1,rkn:Number.isInteger(v.rkn)&&v.rkn>=0?v.rkn:0,
       al:v.al&&typeof v.al==='object'&&typeof v.al.n==='string'&&v.al.n?{n:v.al.n.slice(0,40),c:typeof v.al.c==='string'?v.al.c:''}:null,fd:v.fd===true}:{})};
 }
 function rgcHear(reg,qs){
@@ -104228,10 +104282,10 @@ function rgcLine(m,run,by,me,mod,memo){
   if(m.sys)return rgcSysLine(m,by,me,mod);
   /* a line the Edictum team signed (tm): the team's mark and name, never a nation's, and nothing to report or block;
      a line of the alliance channel (ally): Delete for its writer and the alliance's officers, nothing else */
-  const ally=!!m.ally,i=esc(m.id),wd=!!m.w;
+  const ally=!!m.ally,i=esc(m.id),wd=!!m.w||!!m.vis;
   const x=m.tm?null:by.get(m.a),mine=m.a===me&&!m.tm,nm=m.tm?'Edictum team':x?x.n.name:m.nm,named=!mine&&(rgcNames(m.x)||!!(m.mn&&m.mn[me])||!!(m.r&&m.r.a===me)),when=`${fmtDate(m.t)}, ${fmtTime(m.t)}`;
   /* the world chat: a nation of another region shows the flag and marks its line carries, and its region */
-  const wf=wd&&!x&&!m.tm&&m.fl?rgwFlag(m.fl,nm):'',rg=wd&&!m.tm?m.rg||(x?REG.id:''):'',from=rg&&rg!==REG.id?rgwFrom(rg):'';
+  const wf=wd&&!x&&!m.tm&&m.fl?rgwFlag(m.fl,nm):'',rg=wd&&!m.tm?m.rg||(x?REG.id:''):'',from=rg&&rg!==(m.vis?RGC.reg:REG.id)?rgwFrom(rg):'';
   /* a role colours the name, the highest of those the writer holds (admin, moderator, wiki administrator, ambassador),
      and every role's mark comes first among the marks, highest first, each a small badge */
   const rl=m.tm?'':roleOf(m.a,m.st);
@@ -104470,7 +104524,7 @@ async function rgcSend(){
   const p={x:x.slice(0,RGC_TEXT),t:Date.now(),top:C.top,id:'',...(ask?{q:true}:{}),...(P?{im:{s:P.th,w:P.w,h:P.h}}:{}),...(cd?{cd:{...cd,nm:cd.k==='nation'?(allNations().find(o=>o.id===cd.id||(o.me&&cd.id===S.uid))||{n:{name:''}}).n.name:''}}:{})},reg=wd?C.reg:RGC.reg,reo=C.re,re=reo&&reo.id||'',mn=rgcMnIds(p.x);
   RGC.busy=true;RGC.msg='';C.pend.push(p);ta.value='';C.draft='';C.re=null;RGC.pic=null;RGC.picErr='';rgcMnShow(ta);rgcGrow(ta);RGC.stick=true;rgcPaint();
   try{
-    const r=await rgcCivic({op:'rcPost',reg,x:p.x,...(ask?{q:true}:{}),...(re?{re}:{}),...(mn.length?{mn}:{}),...(P?{pic:rgcPicOut(P)}:{}),...(cd?{cd}:{}),...(wd?{rk:rgwRank(),rkn:RK_MARK_VER}:{})});
+    const r=await rgcCivic({op:'rcPost',reg,x:p.x,...(ask?{q:true}:{}),...(re?{re}:{}),...(mn.length?{mn}:{}),...(P?{pic:rgcPicOut(P)}:{}),...(cd?{cd}:{}),...(wd||rgcAway()?{rk:rgwRank(),rkn:RK_MARK_VER}:{})});
     p.id=typeof r.id==='string'?r.id:'';achPend('rch');if(re)achPend('rchr');if(mn.length)achPend('mnt');
     if(ask){RGC.q=false;achPend('qask');setTimeout(qaTick,QA_WAIT+5000);}if(r.qa===true)achPend('qans');if(!wd&&mn.length)qaWelc(mn);if(ask||r.qa===true)qaKeep();
     if(r.guest===true&&Array.isArray(r.gt))RGC.gt=r.gt.map(Number).filter(t=>t>0).slice(-RGC_GUEST);
@@ -104632,18 +104686,153 @@ function rgcCount(){return rgcUnread()+rgcAllyAllUnread()+RGS.reduce((k,C)=>k+(C
 function rgcAllyLines(){const C=AL.chat;return (C&&C.list||[]).map(m=>({id:m.id,a:m.a,nm:m.nm,x:m.x,mn:m.mn,rv:m.rv,t:m.t,st:'',ally:true}));}
 /* the alliance channel's listener (alChatConnect) calls this with every snapshot */
 function rgcAllyHeard(){if(RGC.open&&rgcTab()==='ally'){if(!document.hidden)try{alChatSeen();}catch(e){}rgcPaint();}rgcBadge();}
-function rgcTabsPaint(){
-  const el=RGC.dock&&RGC.dock.querySelector('#rgc-tabs');if(!el)return;const cur=rgcTab();
+/* the channels in categories (2026-12-05): Region; World (the world chat, Français, the Council); Staff (the
+   ambassadors' chat, the mentors'); Alliance (each alliance channel); Happenings. A category with one channel is that
+   channel's own tab, as before. One with more is a tab that opens the channel last read in it, with a ▾ beside it that
+   lists them all, with what is new in each (rgcCatMenu). Mentors, ambassadors and staff have a ▾ on Region too: their
+   own region, then every region whose chat spoke in the last three days, the busiest first (rgcActLoad: each region's
+   rchat/{reg} {t, h}, functions/regionchat.js). They read and write in any of them; a line there shows their region. */
+const RGC_CATS=[['region','Region'],['world','World'],['staff','Staff'],['ally','Alliance'],['haps','Happenings']];
+const RGC_CH_ORDER=['region','world','fr','wac','amb','mentors'];
+function rgcCatOf(k){return k==='region'?'region':k==='haps'?'haps':rgcIsAl(k)?'ally':k==='amb'||k==='mentors'?'staff':'world';}
+/* [category, its name, its channels as rgcTabs gives them], in order; a category with no channel is left out */
+function rgcCats(){
+  const rank=k=>{const i=RGC_CH_ORDER.indexOf(k);return i>=0?i:k==='haps'?99:10;};
+  const L=rgcTabs().map((t,i)=>[t,i]).sort((a,b)=>rank(a[0][0])-rank(b[0][0])||a[1]-b[1]).map(x=>x[0]);
+  return RGC_CATS.map(([c,l])=>[c,l,L.filter(t=>rgcCatOf(t[0])===c)]).filter(x=>x[2].length);
+}
+/* the channels in the order the categories show them: Alt+1…9 follow it */
+const rgcFlat=()=>rgcCats().flatMap(c=>c[2].map(t=>t[0]));
+/* the channel a category's tab opens: the one last read in it, while it is still there */
+function rgcCatPick(c,L){const k=rgcLS('edictum.rgc.cat.'+c);return L.some(t=>t[0]===k)?k:L[0][0];}
+const rgcChName=t=>t[0]==='world'?'World chat':String(t[1]||'');
+/* may this player read (and write in) every region's chat: mentors, ambassadors and staff (firestore.rules) */
+function rgcRoam(){if(PV||OBS||!S.db||S.mode!=='world'||!S.nation)return false;return !!S.isOwner||!!S.isMod||(typeof mtrMay==='function'&&mtrMay());}
+Object.assign(RGC,{pick:rgcLS('edictum.rgc.pick')||'',cat:'',act:{at:0,busy:false,list:null,err:''}});
+/* the region whose chat the Region tab reads: the player's own, or the one a roaming player chose */
+function rgcWantReg(){const p=RGC.pick;return p&&p!==REG.id&&REG_BY_ID[p]&&rgcRoam()?p:REG.id;}
+const rgcAway=()=>!!RGC.reg&&RGC.reg!==REG.id&&!OBS;
+/* the regions' activity: read when the list opens, at most every 30 seconds */
+function rgcActLoad(force){
+  const A=RGC.act,now=Date.now();if(!rgcRoam()||A.busy||!force&&A.list&&now-A.at<30000)return;
+  A.busy=true;
+  Promise.resolve().then(()=>S.db.collection('rchat').where('t','>',now-3*DAY).get()).then(qs=>{
+    const hr=Math.floor(Date.now()/3600000);
+    A.list=qs.docs.map(d=>{const v=d.data()||{},h=v.h&&typeof v.h==='object'?v.h:{};let n=0;
+      for(const [k,c] of Object.entries(h)){const x=Number(k);if(x>hr-24&&x<=hr)n+=Math.max(0,Number(c)|0);}return {reg:d.id,t:Number(v.t)||0,n};})
+      .filter(a=>REG_BY_ID[a.reg]).sort((a,b)=>b.n-a.n||b.t-a.t);A.err='';A.at=Date.now();},
+    ()=>{A.err='The regions’ chats could not be read just now.';A.list=A.list||[];})
+    .then(()=>{A.busy=false;if(RGC.cat==='region')rgcTabsPaint();});
+}
+/* read another region's chat (or come home): the Region tab follows */
+function rgcPickReg(r){
+  if(!REG_BY_ID[r]||!rgcRoam())return;RGC.pick=r===REG.id?'':r;rgcLS('edictum.rgc.pick',RGC.pick);RGC.cat='';
+  rgcConnect();if(rgcTab()!=='region')rgcSetTab('region',false);else rgcPaint();
+  const b=document.getElementById('rgc-tab-region');if(b)b.focus({preventScroll:true});
+}
+/* what is new in each channel, the one being read counting nothing */
+function rgcTabNew(cur){
   const n={region:cur==='region'?0:rgcUnread(),ally:cur==='ally'?0:rgcAllyUnread(),haps:cur==='haps'?0:rgcHapNew()};for(const C of RGS)n[C.reg]=cur===C.reg?0:rgwUnread(C);
   for(const B of rgcAllyAll())if(B.id!==AL.chat.aid)n['ally-'+B.ty]=alChatUnreadOf(B);
-  const h=rgcTabs().map(([k,l,tg,ty])=>`<button type="button" role="tab" id="rgc-tab-${k}" class="rgc-tab${k===cur?' on':''}${rgcIsAl(k)?' rgc-tab-al':''}" data-rgc="tab" data-v="${k}" aria-selected="${k===cur}" aria-controls="rgc-body" tabindex="${k===cur?0:-1}">${rgcTabLabel(k,l,tg,ty)}${n[k]?`<span class="rgc-tn" aria-label="${n[k]} new">${n[k]>99?'99+':n[k]}</span>`:''}</button>`).join('');
+  return n;
+}
+/* the channels with a help question waiting (a mentor's (!)) */
+function rgcQKeys(){const s=new Set();try{if(typeof mtrMay==='function'&&mtrMay())for(const q of mtrChatQs())s.add(rgsOf(q.rc)?q.rc:'region');}catch(e){}return s;}
+const rgcBdg=v=>v?`<span class="rgc-tn" aria-label="${v} new">${v>99?'99+':v}</span>`:'';
+const rgcQm=on=>on?'<span class="rgc-tq" role="img" aria-label="a question waiting">!</span>':'';
+function rgcTabsPaint(){
+  const el=RGC.dock&&RGC.dock.querySelector('#rgc-tabs');if(!el)return;const cur=rgcTab(),cc=rgcCatOf(cur),roam=rgcRoam(),n=rgcTabNew(cur),qk=rgcQKeys();
+  const caret=(c,l)=>`<button type="button" class="rgc-catc" id="rgc-catc-${c}" data-rgc="cat-menu" data-v="${c}" aria-haspopup="menu" aria-expanded="${RGC.cat===c}" aria-label="${esc(l)}: every channel" title="${esc(l)}: every channel"><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+  const tab=(k,l,tg,ty,sub)=>`<button type="button" role="tab" id="rgc-tab-${k}" class="rgc-tab${k===cur?' on':''}${rgcIsAl(k)?' rgc-tab-al':''}" data-rgc="tab" data-v="${k}" aria-selected="${k===cur}" aria-controls="rgc-body" tabindex="${k===cur?0:-1}">${rgcTabLabel(k,l,tg,ty)}${sub?`<span class="rgc-cs" data-no-tr="">${esc(sub)}</span>`:''}${rgcBdg(n[k])}${rgcQm(qk.has(k))}</button>`;
+  const h=rgcCats().map(([c,l,L])=>{
+    if(c==='region')return roam?`<span class="rgc-catw${cc==='region'?' on':''}">${tab('region','Region','','',rgcAway()?regName(RGC.reg):'')}${caret('region',l)}</span>`:tab(...L[0]);
+    if(L.length===1)return tab(...L[0]);
+    const on=cc===c,pick=on?cur:rgcCatPick(c,L),cl=L.find(t=>t[0]===pick)||L[0],sum=L.reduce((s,t)=>s+(n[t[0]]||0),0);
+    const sub=on&&(c==='ally'||L[0][0]!==cur)?rgcChName(cl):'';
+    return `<span class="rgc-catw${on?' on':''}"><button type="button" role="tab" id="rgc-cat-${c}" class="rgc-tab rgc-cat${on?' on':''}" data-rgc="cat" data-v="${c}" aria-selected="${on}" aria-controls="rgc-body" tabindex="${on?0:-1}" title="${esc(l)}: ${esc(rgcChName(cl))}">${l}${sub?`<span class="rgc-cs" data-no-tr="">${esc(sub)}</span>`:''}${rgcBdg(sum)}${rgcQm(L.some(t=>qk.has(t[0])))}</button>${caret(c,l)}</span>`;
+  }).join('');
   /* compared with what was last written, not innerHTML: a name with an apostrophe (escaped here, not when the browser
      reads it back) or a French label would otherwise rewrite the row on every tick */
-  if(el._h!==h){const f=document.activeElement,had=f&&el.contains(f)?f.dataset.v:'';el.innerHTML=h;el._h=h;if(had){const b=document.getElementById('rgc-tab-'+had);if(b)b.focus({preventScroll:true});}}
+  if(el._h!==h){const f=document.activeElement,had=f&&el.contains(f)?f.id:'';el.innerHTML=h;el._h=h;if(had){const b=document.getElementById(had);if(b)b.focus({preventScroll:true});}}
   /* the chosen tab is brought into view when it changes (or the drawer opens), then the arrows say what is left */
   const vis=!RGC.dock.hidden;if(vis&&el._cur!==cur){el._cur=cur;rgcTabShow(cur);}else if(!vis)el._cur='';
-  rgcTabsArrows();
+  rgcTabsArrows();rgcCatMenu(cur,n,qk);
 }
+/* a category's list, under its tab: its channels (each with what is new, a question waiting, its Alt key), or the
+   regions for Region */
+function rgcCatMenu(cur,n,qk){
+  const d=RGC.dock,w=d&&d.querySelector('.rgc-tabw');if(!w)return;let m=w.querySelector('#rgc-cmenu');
+  const c=RGC.cat,C=c?rgcCats().find(x=>x[0]===c):null,ok=!!c&&!d.hidden&&(c==='region'?rgcRoam():!!C&&C[2].length>1);
+  if(!ok){if(m)m.remove();if(c)RGC.cat='';return;}
+  cur=cur||rgcTab();n=n||rgcTabNew(cur);qk=qk||rgcQKeys();
+  const roam=rgcRoam(),flat=roam?rgcFlat():[],l=(RGC_CATS.find(x=>x[0]===c)||[c,c])[1];
+  const h=c==='region'?rgcRegMenu():`<p class="rgc-cm-h">${esc(l)}</p>`+C[2].map(([k,lb,tg,ty])=>{const i=flat.indexOf(k);
+    return `<button type="button" role="menuitemradio" id="rgc-tab-${k}" class="rgc-ci" data-rgc="ci" data-v="${k}" aria-checked="${k===cur}">${rgcTabLabel(k,k==='world'?'World chat':lb,tg,ty)}${rgcBdg(n[k])}${rgcQm(qk.has(k))}${i>=0&&i<9?`<kbd class="rgc-kn" aria-hidden="true">Alt+${i+1}</kbd>`:''}</button>`;}).join('');
+  if(!m){m=document.createElement('div');m.id='rgc-cmenu';m.className='rgc-cmenu';m.setAttribute('role','menu');w.appendChild(m);}
+  m.setAttribute('aria-label',c==='region'?'Region chats':l+' channels');
+  if(m._h!==h){const f=document.activeElement,had=f&&m.contains(f)?(f.id?'#'+CSS.escape(f.id):f.dataset.r?`[data-r="${CSS.escape(f.dataset.r)}"]`:''):'';m.innerHTML=h;m._h=h;if(had){const b=m.querySelector(had);if(b)b.focus({preventScroll:true});}}
+  const a=w.querySelector('#rgc-catc-'+c),aw=a&&a.closest('.rgc-catw'),wr=w.getBoundingClientRect(),ar=(aw||a||w).getBoundingClientRect();
+  m.style.left=Math.max(8,Math.min(ar.left-wr.left,wr.width-m.offsetWidth-8))+'px';
+}
+/* Region's list: the player's own region, then the busiest, each with its lines of the last day, a dot for lines not
+   yet read and a (!) for questions waiting there (the Mentor Desk's list, and the chat being read) */
+function rgcRegMenu(){
+  const A=RGC.act,home=REG.id,cur=RGC.reg||home,qBy=new Map();
+  try{const d=typeof MTR!=='undefined'&&MTR.desk||{};for(const q of Array.isArray(d.chatQs)?d.chatQs:[])if(q&&q.rc&&q.rc!==cur&&REG_BY_ID[q.rc])qBy.set(q.rc,(qBy.get(q.rc)||0)+1);
+    for(const q of typeof mtrChatQs==='function'&&mtrMay()?mtrChatQs():[])if(q.rc===cur)qBy.set(cur,(qBy.get(cur)||0)+1);}catch(e){}
+  const by=new Map((A.list||[]).map(a=>[a.reg,a]));
+  const row=(r,mine)=>{const R=REG_BY_ID[r];if(!R)return '';const a=by.get(r),seen=Number(rgcLS('edictum.rgc.'+r))||0,nw=!!a&&a.t>seen&&r!==cur,q=qBy.get(r)||0;
+    const info=(mine?'Your region · ':'')+(a?`${a.n} ${a.n===1?'line':'lines'} in the last day · ${rel(a.t)}`:'Quiet lately');
+    return `<button type="button" role="menuitemradio" class="rgc-ci" data-rgc="reg-pick" data-r="${esc(r)}" aria-checked="${r===cur}"><span class="rgc-ci-l"><b data-no-tr="">${esc(R.name)}</b><span class="hint">${esc(info)}</span></span>${rgcQm(q>0)}${nw?'<span class="rgc-cdot" role="img" aria-label="lines you have not read"></span>':''}</button>`;};
+  const rest=(A.list||[]).map(a=>a.reg).filter(r=>r!==home);if(cur!==home&&!rest.includes(cur))rest.unshift(cur);
+  const foot=A.busy&&!A.list?'Reading the regions’ chats…':A.err?A.err:A.list&&!rest.length?'No other region has talked in the last three days.':'';
+  return `<p class="rgc-cm-h">Region chats</p>${row(home,true)}${rest.map(r=>row(r,false)).join('')}${foot?`<p class="rgc-cm-f">${esc(foot)}</p>`:''}<p class="rgc-cm-f">As a mentor, ambassador or member of staff you read and write in every region’s chat. Your lines there show your own region.</p>`;
+}
+function rgcCatOpen(c){
+  RGC.cat=RGC.cat===c?'':c;
+  if(RGC.cat==='region'){rgcActLoad(false);try{if(typeof mtrDeskLoad==='function'&&mtrMay())mtrDeskLoad(false);}catch(e){}}
+  rgcTabsPaint();
+  if(RGC.cat){const m=document.getElementById('rgc-cmenu'),b=m&&(m.querySelector('[aria-checked="true"]')||m.querySelector('.rgc-ci'));if(b)b.focus({preventScroll:true});}
+}
+document.addEventListener('click',e=>{
+  const t=e.target,el=t.closest&&t.closest('[data-rgc="cat"],[data-rgc="cat-menu"],[data-rgc="ci"],[data-rgc="reg-pick"]');
+  if(!el){if(RGC.cat&&!(t.closest&&t.closest('#rgc-cmenu'))){RGC.cat='';rgcTabsPaint();}return;}
+  const a=el.dataset.rgc,v=el.dataset.v||'';
+  if(a==='cat'){const C=rgcCats().find(x=>x[0]===v);if(!C)return;if(rgcCatOf(rgcTab())===v)rgcCatOpen(v);else rgcSetTab(rgcCatPick(v,C[2]),true);}
+  else if(a==='cat-menu')rgcCatOpen(v);
+  else if(a==='ci')rgcSetTab(v,true);
+  else if(a==='reg-pick')rgcPickReg(el.dataset.r||'');
+});
+/* the keys of a category's list: up and down walk it, Escape closes it (and not the drawer), Tab leaves it */
+function rgcCatKeys(e){
+  const t=e.target,m=t&&t.closest&&t.closest('#rgc-cmenu');
+  if(!m){if(t&&t.dataset&&t.dataset.rgc==='cat-menu'&&e.key==='ArrowDown'){e.preventDefault();if(RGC.cat!==t.dataset.v)rgcCatOpen(t.dataset.v);return true;}
+    if(RGC.cat&&e.key==='Escape'&&t&&t.closest&&t.closest('.rgc-tabw')){e.preventDefault();e.stopPropagation();RGC.cat='';rgcTabsPaint();return true;}return false;}
+  const B=[...m.querySelectorAll('.rgc-ci')],i=B.indexOf(t);
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();const c=RGC.cat;RGC.cat='';rgcTabsPaint();const b=document.getElementById('rgc-catc-'+c);if(b)b.focus({preventScroll:true});return true;}
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const j=i<0?0:(i+(e.key==='ArrowDown'?1:B.length-1))%B.length;if(B[j])B[j].focus();return true;}
+  if(e.key==='Home'||e.key==='End'){e.preventDefault();const b=B[e.key==='Home'?0:B.length-1];if(b)b.focus();return true;}
+  if(e.key==='Tab'){RGC.cat='';setTimeout(rgcTabsPaint,0);}
+  return false;
+}
+/* choosing a channel closes the list and makes it the one its category's tab opens next time */
+rgcSetTab=(f=>function(v,focus){
+  const ok=rgcTabs().some(x=>x[0]===v),k=/^ally-/.test(v)?'ally':v,r=f.call(this,v,false);
+  if(ok){RGC.cat='';rgcLS('edictum.rgc.cat.'+rgcCatOf(v),k);rgcTabsPaint();}
+  if(focus){const t=document.getElementById('rgc-tab-'+k),el=RGC.dock&&RGC.dock.querySelector('#rgc-tabs'),b=t&&el&&el.contains(t)?t:document.getElementById('rgc-cat-'+rgcCatOf(v));if(b)b.focus({preventScroll:true});}
+  return r;})(rgcSetTab);
+/* the head, reading another region's chat: its name, and the way home */
+rgcHead=(f=>function(){const r=f.apply(this,arguments);try{
+  const d=RGC.dock;if(!d||d.hidden||rgcTab()!=='region'||!rgcAway())return r;const R=REG_BY_ID[RGC.reg];if(!R)return r;
+  const h=d.querySelector('#rgc-h'),s=d.querySelector('#rgc-sub');if(h)h.textContent=R.name;
+  if(s){const x=`<span class="rgc-away">Visiting: your lines show ${esc(REGION)}. <button type="button" class="linkish" data-rgc="reg-pick" data-r="${esc(REG.id)}">Back to ${esc(REGION)}</button></span>`;if(s._h!==x||!s.querySelector('.rgc-away')){s.innerHTML=x;s._h=x;}}
+}catch(e){}return r;})(rgcHead);
+/* @ in another region's chat offers the nations that wrote there lately, not the reader's own region's */
+rgcMnPool=(f=>function(A){
+  if(A||rgcTab()!=='region'||!rgcAway())return f.apply(this,arguments);
+  const me=myId(),have=new Set(),out=[];
+  for(let i=RGC.list.length-1;i>=0;i--){const m=RGC.list[i];if(m.tm||m.sys||m.a===me||have.has(m.a))continue;have.add(m.a);out.push({id:m.a,nm:m.nm,fl:m.fl?rgwFlagOf(m.fl):null});}
+  return out;})(rgcMnPool);
 /* the row's arrows: shown only when the tabs overflow it, each dimmed at its end */
 function rgcTabsArrows(){
   const d=RGC.dock,el=d&&d.querySelector('#rgc-tabs');if(!el)return;
@@ -104653,7 +104842,7 @@ function rgcTabsArrows(){
 }
 /* scroll the row so a tab is in full view, past the arrow that would cover its edge */
 function rgcTabShow(k){
-  const el=RGC.dock&&RGC.dock.querySelector('#rgc-tabs'),b=document.getElementById('rgc-tab-'+k);if(!el||!b)return;
+  const el=RGC.dock&&RGC.dock.querySelector('#rgc-tabs'),t=document.getElementById('rgc-tab-'+k),b=t&&el&&el.contains(t)?t:document.getElementById('rgc-cat-'+rgcCatOf(k));if(!el||!b)return;
   const r=b.getBoundingClientRect(),q=el.getBoundingClientRect(),pad=8;
   if(r.left<q.left+pad)el.scrollLeft-=q.left+pad-r.left;else if(r.right>q.right-pad)el.scrollLeft+=r.right-(q.right-pad);
 }
@@ -104854,9 +105043,10 @@ document.addEventListener('mousedown',e=>{const li=e.target.closest&&e.target.cl
 document.addEventListener('focusout',e=>{const ta=e.target;if(ta&&['rgc-x','rgc-ax','al-chat-x'].includes(ta.id))setTimeout(()=>{if(document.activeElement!==ta)rgcMnShow(ta);},0);});
 document.addEventListener('input',e=>{const el=e.target;if(!el)return;if(el.id==='rgc-x'||el.id==='al-chat-x')rgcMnShow(el);else if(el.id==='rgc-ax'){const A=rgcAllyOn();if(A)RGC.adraft[A.id]=el.value;rgcMnShow(el);rgcGrow(el);if(RGC.amsg){RGC.amsg='';rgcFoot();}}});
 document.addEventListener('submit',e=>{if(e.target&&e.target.id==='rgc-aform'){e.preventDefault();rgcAllySend();}});
-/* before the drawer's own keys: the @ list, leaving an answer, the alliance's Enter, the tabs' arrows */
+/* before the drawer's own keys: a category's list, the @ list, leaving an answer, the alliance's Enter, the tabs' arrows */
 document.addEventListener('keydown',e=>{
   const t=e.target;if(!t)return;
+  if(rgcCatKeys(e))return;
   if(['rgc-x','rgc-ax','al-chat-x'].includes(t.id)&&RGC.mn&&!e.isComposing){const M=RGC.mn,n=M.items.length;
     if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();e.stopPropagation();M.sel=(M.sel+(e.key==='ArrowDown'?1:n-1))%n;rgcMnShow(t);return;}
     if(e.key==='Enter'||e.key==='Tab'){e.preventDefault();e.stopPropagation();rgcMnPick(t,M.sel);return;}
@@ -104864,8 +105054,9 @@ document.addEventListener('keydown',e=>{
   if(!RGC.open)return;
   if(t.id==='rgc-x'&&e.key==='Escape'&&rgcCh().re){e.preventDefault();e.stopPropagation();rgcCh().re=null;rgcFoot();return;}
   if(t.id==='rgc-ax'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();e.stopPropagation();rgcAllySend();return;}
-  if(t.dataset&&t.dataset.rgc==='tab'&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();const T=rgcTabs().map(x=>x[0]),i=T.indexOf(t.dataset.v),L=T.length;
-    rgcSetTab(T[e.key==='Home'?0:e.key==='End'?L-1:(i+(e.key==='ArrowRight'?1:L-1))%L],true);}
+  if(t.dataset&&(t.dataset.rgc==='tab'||t.dataset.rgc==='cat')&&t.closest&&t.closest('#rgc-tabs')&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();
+    const B=[...RGC.dock.querySelectorAll('#rgc-tabs [role="tab"]')],i=B.indexOf(t),L=B.length,b=B[e.key==='Home'?0:e.key==='End'?L-1:(i+(e.key==='ArrowRight'?1:L-1))%L];
+    if(b){const id=b.id;b.click();const x=document.getElementById(id);if(x)x.focus({preventScroll:true});}}
 },true);
 function rgcAllianceGoto(aid,id){const A=rgcAllyAll().find(a=>a.id===aid);if(!A){toast('That alliance channel is no longer available.');return;}AL.cty=A.ty;alChatConnect();RGC.goto=id||'';RGC.tab='ally';if(!RGC.open)rgcOpen(true,true);else rgcPaint();}
 /* #chat (a push notification's link) opens the drawer once the game is in the region */
@@ -123272,7 +123463,7 @@ function qaCan(){const n=S.nation;return !!n&&!n.npc&&!OBS&&!PV&&S.mode==='world
 /* the toggle above the writing box, on the Region tab, while the player may ask */
 function qaFoot(){
   const f=RGC.dock&&RGC.dock.querySelector('#rgc-foot');if(!f)return;const form=f.querySelector('#rgc-form'),ta=f.querySelector('#rgc-x');let bar=f.querySelector('#rgc-nqa');
-  const on=rgcTab()==='region'&&!!form&&qaCan()&&!RGC.re;
+  const on=rgcTab()==='region'&&!rgcAway()&&!!form&&qaCan()&&!RGC.re;
   const root=document.documentElement;
   if(!on){if(bar)bar.remove();root.classList.remove('rgc-nqa-on');RGC.q=false;if(ta&&ta.dataset.qph){ta.placeholder=ta.dataset.qph;delete ta.dataset.qph;}return;}
   if(!bar){bar=document.createElement('div');bar.id='rgc-nqa';bar.className='rgc-nqa';form.parentNode.insertBefore(bar,form);}
@@ -123305,7 +123496,7 @@ rgcLine=(f=>function(m,run,by,me,mod,memo){
    other games a little later (each at its own moment), in case the asker has gone; each asks once in five minutes */
 function qaTick(){
   try{
-    if(!RGC.reg||OBS||PV||!S.nation||S.mode!=='world')return;const me=myId(),now=Date.now();
+    if(!RGC.reg||rgcAway()||OBS||PV||!S.nation||S.mode!=='world')return;const me=myId(),now=Date.now();
     for(const m of RGC.list){
       if(!m.q||m.qn>0||m.up)continue;const age=now-m.t,tried=QA_TRIED.get(m.id)||0;
       if(age<QA_WAIT||age>QA_MAX||now-tried<5*60000)continue;
@@ -126792,6 +126983,262 @@ tick=(f=>function(){
   if(scrollBusy()){if(!SCQ.tick){SCQ.tick=true;scrollQuiet(()=>{SCQ.tick=false;tick();});}return;}
   return f.apply(this,arguments);
 })(tick);
+/* ───────── Gerald, the cloud: a story in ten edicts, twelve hours apart (5 December 2026) ─────────
+   The owner asked (5 December 2026) for a story of ten edicts that starts small, ends huge and grows weirder and
+   funnier on the way, each edict twelve hours after the one before, with a special reward with the third, sixth, ninth
+   and tenth (an office piece, flag pieces, a passport stamp and a title) and land credits with the fifth and the tenth
+   (5, then 10). A small cloud stops over a retired postman's allotment in Little Mizzlecombe, is named Gerald, follows
+   him to the capital (and leaves a piece of itself over the leader's desk), ends a drought, greens the south, starts a
+   quarrel with a neighbour, writes in the sky, falls in love, gets a passport and comes home with 412 children.
+   Every nation gets the story once, as it gets the Office's edict: grDue (a syncInbox wrapper, inside the desk's memo,
+   which sits after this section) puts the first edict on the desk after GR_MIN decisions and each next one GR_GAP after
+   the one before was answered, straight onto the desk when there is room rather than in an arrival slot, with the
+   earlier ruling recalled (ch, prior). A veto puts the story off: the same edict comes back GR_VETO later. The rewards
+   come with every answer.
+   n.gr, shared (visitors see the cloudlet in the office and the stamp in the passport, and every player counts the land):
+   {s: the last edict answered, 1 to 10; t: when; o: the answers so far, a digit each ('-' for one not on record);
+   p: when the ninth was answered (the stamp's date); h: 1 while the cloudlet is hidden}. A commit hook keeps it up with
+   the answers on record, should an answer ever reach them by another road.
+     3  the Cloudlet over the leader's desk in the office (grOfcHTML, in ofcPic: the room as built or redecorated), which
+        the office's own pane hides and shows
+     5  5 land credits (grLand, in landEarned and earnedAt, as Willow Street's letters count theirs)
+     6  c-gerald, the Cloudlet (a charge for the arms; its twin e-gerald an emblem for the flag), and fp-rain (a flag
+        pattern), through the edict's ul
+     9  ps-cloud, an entry stamp shaped like a cloud (ul), and Gerald's own stamp on the passport's Observations page
+    10  t-cloudkeeper, the epithet "the Cloudkeeper" (ul), and 10 land credits
+   The edicts themselves (GR_ISSUES) are pushed after every other edict, at the very end of the script, so no number
+   moves. */
+const GR_MIN=12,GR_N=10,GR_GAP=12*3600e3,GR_VETO=3*DAY,GR_LAND={5:5,10:10},GR_ID=k=>'gr-cloud-'+k;
+const GR_GIFT={3:'a cloudlet for your office: a small piece of Gerald that hangs over your desk',
+  5:'5 land credits for the map, from the new green land in the south',
+  6:'Gerald for your flag and your arms: the Cloudlet, as a charge and as a flag emblem, and the Rain flag pattern',
+  9:'a stamp for your passport: Gerald’s own on its Observations page, and a cloud-shaped entry stamp for your nation',
+  10:'the epithet “the Cloudkeeper”, and 10 land credits for the map'};
+const GR_ISSUES=[
+{id:'gr-cloud-1',c:'nature',t:'The Cloud Over Little Mizzlecombe',q:'A small grey cloud, about the size of a bus, has stopped over the village of Little Mizzlecombe and has not moved for eleven days. It rains on one vegetable plot only: the allotment of Ewart Pellow-Tansley, 78, a retired postman whose leeks are now taller than he is. The rest of the village is sunny. Ewart has written to complain, in green ink, on both sides of the paper.',o:[
+ {t:'“Clouds do not stop,” says Dr. Imelda Fothergill-Rook, chief forecaster of the National Weather Office. “If this one has, I want to know why. Send me, a van of instruments and a very long ladder.”',e:{sci:2,weird:1,tax:1,b:{edu:1}},fx:'the National Weather Office has parked a van of instruments beside Ewart Pellow-Tansley’s allotment, and the cloud has not moved for that either'},
+ {t:'“It is a cloud. It will move,” says Interior Minister {INT}. “Clouds always move. Send Mr Pellow-Tansley an umbrella and a polite letter.”',e:{tax:-1,happy:-1,weird:1},fx:'Ewart Pellow-Tansley has an umbrella from the Interior Ministry and a polite letter, and the cloud has not moved'},
+ {t:'“Give the man a greenhouse,” says parish councillor Bernadette Hallowes-Pye. “If the sky will not stop watering him, at least let him choose when.”',e:{happy:2,equal:1,tax:1,b:{welfare:1}},fx:'Ewart Pellow-Tansley has a new greenhouse, and the cloud rains politely on its roof'}]},
+{id:'gr-cloud-2',c:'culture',t:'Gerald',q:'The cloud over Little Mizzlecombe has been named Gerald by the village school, after a vote that Gerald won by one over “Mr Drippy”. It has started to follow Ewart Pellow-Tansley: to the post office, to the pub and, twice, to the dentist. Coach parties now arrive every afternoon to watch a retired postman walk to the shops under his own weather, and the pub has renamed itself The Damp Postman.',o:[
+ {t:'“Every village dreams of a celebrity,” says Culture Minister {CUL}. “Sell tickets. Gerald tours, a gift shop, umbrellas with his face on. He has a face, if you squint.”',e:{tour:3,econ:1,weird:2,culture:1},fx:'Gerald tours leave Little Mizzlecombe every hour, and the gift shop has sold out of umbrellas with his face on'},
+ {t:'“Mr Pellow-Tansley deserves some peace,” says the village schoolteacher, Ondine Crabtree-Lusk. “Close the lane to coaches. A man and his cloud should be able to go to the shops in private.”',e:{happy:2,civil:1,tour:-2},fx:'the lane into Little Mizzlecombe is closed to coaches, and Ewart Pellow-Tansley walks to the shops in peace, under Gerald'},
+ {t:'“Tie a tracker to him,” says Dr. Imelda Fothergill-Rook of the Weather Office. “A small balloon, a radio and a live map. Science has never followed a cloud this closely, mostly because clouds will not let it.”',e:{sci:3,weird:2,tax:1},fx:'Gerald trails a small orange balloon wherever he goes, and his live map is the most visited page the Weather Office has ever had'}]},
+{id:'gr-cloud-3',c:'gov',t:'Gerald Comes to {CAP}',q:'Ewart Pellow-Tansley was invited to {CAP} to receive the Order of the Patient Citizen, and Gerald came too. During the ceremony Gerald drifted over the parliament and rained on the cabinet through an open skylight. Then, as Ewart left, Gerald did something no cloud has ever done: a small piece of him broke off, drifted in through the window of the {L}’s office and stopped over the desk. It is the size of a cushion. It drizzles whenever the Finance Minister speaks.',o:[
+ {t:'“Every leader has a desk ornament,” says the {L}’s private secretary, Cosimo Wetherell-Haig. “Ours has weather. Keep it, and buy a blotter.”',e:{weird:2,happy:1},fx:'a small cloud hangs over the {L}’s desk, and the state papers come back very slightly damp'},
+ {t:'“The first cloud ever kept indoors belongs in the National Museum,” says Culture Minister {CUL}. “A glass case, a brass plaque and a queue round the block.”',e:{culture:2,tour:2,tax:1},fx:'the National Museum built a glass case for the little cloud, and the little cloud drifted out of it overnight and back over the {L}’s desk'},
+ {t:'“Send it back to its father,” says Ewart Pellow-Tansley, holding the window open. “A cloud belongs with its cloud.”',e:{happy:1,civil:1,weird:1},fx:'the window of the {L}’s office was held open all afternoon, and the little cloud stayed exactly where it was, over the desk'}]},
+{id:'gr-cloud-4',c:'nature',t:'Dear Gerald',q:'It has not rained on the farms of the south for four months. The wheat is brown, the reservoirs are mud and the cows have started looking up. Gerald, who has doubled in size since his visit to {CAP}, now covers the whole of Little Mizzlecombe, which has started growing rice. The southern farmers have seen him on the news, and their union has sent a tractor full of Ewart’s favourite biscuits and a letter that begins “Dear Gerald”.',o:[
+ {t:'“Gerald follows Ewart,” says Hester Quarrendon-Bligh of the farmers’ union. “So Ewart walks south. Four hundred kilometres, and the farmers carry his bags.”',e:{happy:2,equal:1,weird:2,health:-1},fx:'Ewart Pellow-Tansley walked four hundred kilometres south with forty farmers carrying his bags, and Gerald followed'},
+ {t:'“In an emergency the state may move any weather it likes,” says Interior Minister {INT}. “Requisition the cloud. Six crop-dusters and a very long rope.”',e:{econ:2,safety:1,civil:-2,weird:2,tax:1},fx:'six crop-dusters towed Gerald south on a very long rope, with Ewart Pellow-Tansley following in a hired car'},
+ {t:'“Rain is scarce, so rain has a price,” says Finance Minister {FIN}. “Auction Gerald’s rain. The district that bids highest gets him for a month.”',e:{wealth:2,tax:-1,equal:-2,corrupt:1},fx:'Gerald’s rain went to the highest bidder, and the farms of the south paid for a month of weather'}]},
+{id:'gr-cloud-5',c:'nature',t:'The Greening',q:'Gerald went south, and the drought is over. More than over: Gerald grew to the size of a county, rained for nine days and turned the dusty badlands green for the first time in living memory. A lake last seen in 1612 has filled up again, and around it lies a stretch of good, wet, empty land that nobody ever bothered to claim. Settlers are already packing their wagons. {CAP} complains that Gerald’s shadow now reaches it at teatime.',o:[
+ {t:'“Open it to settlers,” says Works Minister {WRK}. “Roads, wells and a post office, and Ewart can cut the ribbon.”',e:{econ:2,wealth:1,env:-1,b:{transport:1}},fx:'settlers are moving onto the new green land in the south, and Ewart Pellow-Tansley cut the ribbon on its post office'},
+ {t:'“The only rainforest ever made by one cloud and one postman,” says the ecologist Dr. Rosalind Marwood-Teague. “Make it a national park, and let nobody build on it.”',e:{env:3,tour:2,culture:1},fx:'the new green land in the south is a national park, and the lake of 1612 has a ferry'},
+ {t:'“The farmers who waited through the dust come first,” says Hester Quarrendon-Bligh of the farmers’ union. “Give them the new land, field by field, by lottery.”',e:{equal:2,happy:2,econ:1},fx:'the new land in the south has gone to the farmers who waited through the drought, field by field, by lottery'}]},
+{id:'gr-cloud-6',c:'world',t:'Whose Cloud Is It?',q:'Gerald drifted over the border for an afternoon and rained on the parliament of {NB}. Its foreign ministry has since declared Gerald “a natural resource of shared airspace” and asked for half of his rain, backdated. Two other nations say they had clouds first. In {CAP} a sticker saying “Gerald is {D}” is on every lamppost, and children are drawing him onto the national flag in crayon. Asked for his view, Gerald formed what the satellites describe as a shrug.',o:[
+ {t:'“Put him on the flag,” says Culture Minister {CUL}. “Nobody argues with a flag. A grey cloud on our colours, and the matter is closed.”',e:{culture:2,happy:2,cons:1,weird:2,nb:-2,ul:['c-gerald','e-gerald','fp-rain']},fx:'Gerald is on the flag of {N}, and the children’s crayon drawings were right all along'},
+ {t:'“A citizen cannot be a shared resource,” says the constitutional lawyer Aurelia Strachan-Ferrow. “Give Gerald citizenship: a birth certificate, a vote and an identity number.”',e:{civil:2,weird:3,pol:1,ul:['c-gerald','e-gerald','fp-rain']},fx:'Gerald is a citizen of {N}, with a birth certificate, a vote and an identity number that ends in 7'},
+ {t:'“Share him by treaty,” says Foreign Minister {FOR}. “On Mondays and Thursdays he rains on them. The rest of the week he is ours, and nobody backdates anything.”',e:{nb:4,econ:1,happy:-1,ul:['c-gerald','e-gerald','fp-rain']},fx:'a treaty shares Gerald with {NB}: on Mondays and Thursdays he rains on them'}]},
+{id:'gr-cloud-7',c:'weird',t:'BORED',q:'Gerald has started making shapes. On Monday he formed a perfect arrow pointing at the Finance Ministry. On Tuesday he formed an unflattering likeness of the Finance Minister. On Wednesday, over the whole of {CAP}, in letters a kilometre high, he wrote BORED. Dr. Imelda Fothergill-Rook says clouds cannot think. Ewart Pellow-Tansley says he always knew. In the last by-election, twelve per cent of the voters wrote Gerald in.',o:[
+ {t:'“He is always right about himself,” says Dr. Imelda Fothergill-Rook, who has given up. “Make him the national weather forecaster. He writes the forecast; we read it out.”',e:{sci:2,weird:3,happy:1},fx:'Gerald writes the national weather forecast in the sky every morning, and it has been right every day'},
+ {t:'“A cloud with time on his hands is a cloud who needs a job,” says Finance Minister {FIN}, who has not forgiven Tuesday. “Public notices in the sky: tax deadlines, road closures and birthday greetings at five {Cs} a letter.”',e:{wealth:2,econ:1,weird:2,civil:-1},fx:'Gerald writes the public notices over {CAP} at five {Cs} a letter, and no tax deadline has ever been so widely seen'},
+ {t:'“If a cloud can be bored, a cloud can be negotiated with,” says Foreign Minister {FOR}. “Open talks. Somebody teach him semaphore.”',e:{weird:3,culture:1,pol:1},fx:'the Foreign Ministry is in talks with Gerald by semaphore, and the first round ended with a small rainbow'}]},
+{id:'gr-cloud-8',c:'weird',t:'Gerald in Love',q:'A large and startlingly white cloud has drifted in from the ocean, and Gerald has followed her everywhere for six days. The foreign press calls her Dolores. When the two meet there are thunderstorms of a kind meteorologists describe as “frankly private”. A double rainbow has stood over {CAP} since Sunday, and lightning has struck the cathedral spire twice, both times in the shape of a heart. Ewart Pellow-Tansley says he has not seen Gerald this happy since the leeks.',o:[
+ {t:'“Hold the wedding,” says the wedding planner Ptolemy Gascoigne-Wren. “A sky wedding over {CAP}, Ewart gives him away, and the whole nation looks up at once.”',e:{happy:3,tour:2,culture:1,tax:2},fx:'Gerald and Dolores were married over {CAP}, Ewart Pellow-Tansley gave Gerald away, and the confetti came down as hail'},
+ {t:'“Love is lovely. Lightning is not,” says Interior Minister {INT}. “A lightning rod on every roof, and the cathedral stays closed until they calm down.”',e:{safety:3,tax:1,happy:-1,b:{law:1}},fx:'every roof in {CAP} has a lightning rod, and the cathedral spire has two heart-shaped scorch marks and a fence'},
+ {t:'“Sell the rainbow,” says the hotelier Mirabel Pennyfeather-Holm. “Rooms with a view of it at double the price. Love pays for itself.”',e:{wealth:2,tour:2,corrupt:1,equal:-1},fx:'hotel rooms with a view of the double rainbow cost twice as much, and are booked until spring'}]},
+{id:'gr-cloud-9',c:'world',t:'A Passport for a Cloud',q:'Gerald and Dolores would like a honeymoon: a slow drift around the world. Eleven nations have refused to let an undocumented cloud into their airspace, and one has threatened to “disperse” him. The Passport Office has been asked to issue the first passport ever made for a cloud. Its photo booth was not built for this. Ewart Pellow-Tansley has packed Gerald a thermos.',o:[
+ {t:'“Our most famous citizen travels as an ambassador,” says Foreign Minister {FOR}. “A diplomatic passport. Let him rain on whoever he likes.”',e:{culture:2,weird:2,pol:1,ul:['ps-cloud']},fx:'Gerald travels on a diplomatic passport, and has so far rained on four presidents and a queen'},
+ {t:'“The rules are the rules,” says the passport officer Agatha Marwood-Kell. “An ordinary passport, and he queues like everyone else. Window Four. Number 40,113.”',e:{equal:2,civil:1,weird:2,ul:['ps-cloud']},fx:'Gerald queued at Window Four for an ordinary passport like everyone else, and the queue got very wet'},
+ {t:'“Clouds have crossed borders for four billion years,” says Ewart Pellow-Tansley. “Let him go without papers, and let them try to stop him.”',e:{civil:2,weird:2,mil:-1,pol:-1,ul:['ps-cloud']},fx:'Gerald left on his honeymoon without papers, and not one border on earth managed to stop him'}]},
+{id:'gr-cloud-10',c:'weird',t:'Gerald Comes Home',q:'Gerald is back from his honeymoon, with Dolores and 412 small clouds, one for every town in {N} (the Weather Office counted twice). Each has parked over one person’s garden. {N} is now the cloudiest nation on earth: sunscreen sales are down ninety per cent, the umbrella makers have opened a stock exchange and the national leek harvest is the size of a small forest. Gerald himself has settled back over one allotment in Little Mizzlecombe, above an old postman who says it is about time.',o:[
+ {t:'“Embrace it,” says Culture Minister {CUL}. “The cloudiest nation on earth: umbrellas on the coins, a day off school whenever it rains and Gerald on the stamps.”',e:{happy:3,tour:2,culture:2,weird:3,ul:['t-cloudkeeper']},fx:'{N} calls itself the cloudiest nation on earth, with umbrellas on its coins and Gerald on its stamps'},
+ {t:'“Even weather can be organised,” says Interior Minister {INT}. “One small cloud for each town, rain by rota and sunshine on Sundays.”',e:{env:2,safety:1,happy:1,b:{admin:1},ul:['t-cloudkeeper']},fx:'every town in {N} has one small cloud, it rains by rota, and on Sundays the sun comes out by law'},
+ {t:'“Leave them be,” says Ewart Pellow-Tansley, 79, from under Gerald. “All Gerald ever wanted was a garden to look after. Let every little one find a farm.”',e:{env:3,econ:2,happy:2,ul:['t-cloudkeeper']},fx:'every small cloud waters a farm, the last dry land in {N} has turned green, and Gerald still rains on one allotment in Little Mizzlecombe'}]}];
+
+/* ── the state of the story: n.gr, and the answers on record ── */
+const grStep=id=>{const m=/^gr-cloud-(\d+)$/.exec(String(id||''));return m?+m[1]:0;};
+function grOf(n){const g=n&&n.gr;return g&&typeof g==='object'&&!Array.isArray(g)?g:null;}
+function grS(n){const g=grOf(n);return g&&Number.isInteger(g.s)?clamp(g.s,0,GR_N):0;}
+/* the furthest edict of the story answered: n.gr, or an answer on record past it */
+function grProg(n){
+  const g=grOf(n);let s=grS(n),t=g&&Number.isFinite(+g.t)?+g.t:0;
+  for(const a of (n&&Array.isArray(n.answered)?n.answered:[])){const k=a&&a.o>=0?grStep(a.id):0;if(k>s||(k===s&&k&&+a.t>t)){s=k;t=+a.t||0;}}
+  return {s,t};
+}
+function grLand(n){const s=grS(n);let k=0;for(const at of Object.keys(GR_LAND))if(s>=+at)k+=GR_LAND[at];return k;}
+NORM_HOOKS.push((n,d)=>{
+  delete n.gr;const g=d&&d.gr;if(!g||typeof g!=='object'||Array.isArray(g))return;
+  const s=Number.isInteger(g.s)?clamp(g.s,0,GR_N):0;if(!s)return;
+  const v={s,t:Number.isFinite(+g.t)&&+g.t>0?+g.t:0};
+  if(typeof g.o==='string'&&/^[0-9-]{1,10}$/.test(g.o))v.o=g.o.slice(0,s);
+  if(s>=9&&Number.isFinite(+g.p)&&+g.p>0)v.p=+g.p;if(g.h===1)v.h=1;n.gr=v;
+});
+/* the answers on record never run ahead of n.gr (an answer that reached them by another road than answer()) */
+COMMIT_HOOKS.push(n=>{
+  if(!n||n.npc||!n.name)return;const p=grProg(n);if(p.s<=grS(n))return;
+  const g=grOf(n)||{};n.gr=Object.assign({},g,{s:p.s,t:p.t});if(p.s>=9&&!g.p)n.gr.p=p.t;
+});
+
+/* ── delivery: straight onto the desk, as the Office's edict comes ── */
+function grDue(n,now){
+  if(OBS||!n||n.npc||!n.name||!Array.isArray(n.inbox))return null;
+  const p=grProg(n);if(p.s>=GR_N)return null;
+  const k=p.s+1,id=GR_ID(k),is=ISSUE_BY_ID[id];if(!is||n.inbox.some(x=>x&&x.id===id))return null;
+  if(k===1&&decisions(n)<GR_MIN)return null;
+  const A=Array.isArray(n.answered)?n.answered:[];
+  let at=k===1?0:p.t+GR_GAP;
+  for(const a of A)if(a&&a.id===id&&a.o<0)at=Math.max(at,(+a.t||0)+GR_VETO);
+  if(at>now)return null;
+  if(k===1){let last=0;for(const a of A)if(a&&+a.t>last)last=+a.t;at=Math.max(at,last&&last<now?last:now);}
+  const e={id,at};
+  if(k>1){
+    let a0=null;for(const a of A)if(a&&a.id===GR_ID(p.s)&&a.o>=0&&(!a0||+a.t>+a0.t))a0=a;
+    e.ch=1;if(a0){let title='';try{title=fill(ISSUE_BY_ID[a0.id].t,n);}catch(err){}const pr=edictPriorNorm({id:a0.id,t:+a0.t,title,fx:String(a0.fx||'')});if(pr)e.prior=pr;}
+  }
+  /* the sixth names a real neighbour where there is one */
+  if(k===6){let nb=null;try{nb=pickNb(n);}catch(err){}if(nb){e.nb=nb.id;e.nbn=nb.name;}}
+  return e;
+}
+syncInbox=(f=>function(n,now){
+  const m=f.apply(this,arguments);let due=null;
+  try{if(m&&Array.isArray(m.inbox)&&deskN(m.inbox)<EDICT_KEEP&&!(typeof awayOn==='function'&&awayOn(m,now)))due=grDue(m,now);}catch(e){console.warn('gerald',e);}
+  if(!due)return m;const out=clone(m);out.inbox.push(due);return out;
+})(syncInbox);
+/* the older one-off about a family's own small cloud (Under Its Own Cloud) is no longer dealt to a nation already in
+   Gerald's story: the two would read as one matter twice */
+{const is=ISSUE_BY_ID['odd-personal-raincloud'];if(is){const r0=is.req;
+  is.req=n=>(!r0||r0(n))&&!grProg(n).s&&!(n&&Array.isArray(n.inbox)&&n.inbox.some(x=>x&&grStep(x.id)));}}
+
+/* ── an answer: the story moves on, and says what came with it ── */
+geoAfter=(f=>function(n,opt,ent,now){
+  const notes=f.apply(this,arguments)||[];const k=grStep(ent&&ent.id);
+  if(!k||!n||n.npc)return notes;
+  const is=ISSUE_BY_ID[ent.id],o=is?is.o.indexOf(opt):-1,g=grOf(n)||{};
+  if(k<=grS(n))return notes;
+  const was=typeof g.o==='string'?g.o:'';
+  n.gr={s:k,t:now,o:(was.slice(0,k-1)+'-'.repeat(Math.max(0,k-1-was.length))+(o>=0&&o<10?String(o):'-')).slice(0,GR_N)};
+  if(g.h===1)n.gr.h=1;if(k>=9)n.gr.p=k===9?now:(+g.p||now);
+  if(k===3){const r=n.ofc&&OFC_ROOMS[n.ofc.r]?ofcGo(n.ofc.r):'';
+    notes.push(['The Office',r?`A small piece of Gerald now hangs over the desk in your ${r}, and visitors see it too. You can hide it, or show it again, from the ${r} itself.`:'A small piece of Gerald will hang over your desk as soon as you have an office.']);}
+  if(GR_LAND[k])notes.push(['Land office',`${GR_LAND[k]} land credits to spend on the map, ${k===5?'from the new green land in the south':'from the dry land the little clouds turned green'}.`]);
+  if(k===9)notes.push(['Passport office','Gerald’s own stamp is on the Observations page of your passport.']);
+  notes.push(k<GR_N?['To be continued','Gerald is not finished. Expect him back on your desk in about 12 hours.']:['The end','That was the story of Gerald. He is still there, over one allotment in Little Mizzlecombe.']);
+  return notes;
+})(geoAfter);
+
+/* ── on the desk: a badge, what the edict brings, and what a veto does ── */
+edictTopicBadge=(f=>function(is){return f.apply(this,arguments)+(is&&is.gr?`<span class="edict-gr">Gerald · ${is.gr} of ${GR_N}</span>`:'');})(edictTopicBadge);
+edictRecap=(f=>function(n,x,full){
+  const h=f.apply(this,arguments),k=grStep(x&&x.id);if(!k||!full)return h;
+  const w=GR_GIFT[k]?'Whatever you decide, this edict brings '+GR_GIFT[k]+'.':k<GR_N?'Whatever you decide, Gerald will be back about twelve hours later.':'';
+  return h+(w?`<p class="gr-gift" role="note">${GR_GIFT[k]?'<span class="gr-gift-k">A gift from Gerald</span>':''}${esc(w)}</p>`:'');
+})(edictRecap);
+cvDismissHint=(f=>function(id){return grStep(id)?'A veto sends Gerald away for three days. Then he is back, with the same matter.':f.apply(this,arguments);})(cvDismissHint);
+
+/* ── land ── */
+landEarned=(f=>function(n){return f.apply(this,arguments)+grLand(n);})(landEarned);
+earnedAt=(f=>function(n){return f.apply(this,arguments)+grLand(n);})(earnedAt);
+
+/* ── what the story gives for the flag, the arms, the passport and the name (src 'edict', so the edict's ul grants
+   them; the story's own progress holds them too) ── */
+Object.assign(UNLOCKS,{'c-gerald':{k:'charge',n:'Cloudlet',src:'edict',ed:'gr-cloud-6',tw:'e-gerald',gr:6},'e-gerald':{k:'emblem',n:'Cloudlet',src:'edict',ed:'gr-cloud-6',gr:6},
+  'fp-rain':{k:'fpat',n:'Rain',src:'edict',ed:'gr-cloud-6',gr:6},'ps-cloud':{k:'ppshape',n:'Cloud',src:'edict',ed:'gr-cloud-9',gr:9},
+  't-cloudkeeper':{k:'title',n:'the Cloudkeeper',src:'edict',ed:'gr-cloud-10',gr:10}});
+UNLOCK_SOURCES.push({earned:n=>{const s=grS(n),o=[];if(s>=6)o.push('c-gerald','e-gerald','fp-rain');if(s>=9)o.push('ps-cloud');if(s>=10)o.push('t-cloudkeeper');return o;},how:()=>''});
+unlockHow=(f=>function(id){const u=UNLOCKS[id];if(u&&u.gr){const is=ISSUE_BY_ID[GR_ID(u.gr)];return `Comes with “${is?is.t:'Gerald'}”, edict ${u.gr} of ${GR_N} in the story of Gerald the cloud, whatever you decide.`;}return f.apply(this,arguments);})(unlockHow);
+if(typeof UL_NOTE==='object'){UL_NOTE.title=UL_NOTE.title||['Heralds','Customise › Epithet'];UL_NOTE.ppshape=UL_NOTE.ppshape||['Passport office','Passport › Design'];}
+
+/* a cloud's outline in a box (x, y, w, h): a flat base and three lobes along the top, the middle one the biggest */
+function grCloudD(x,y,w,h){const X=v=>PP_Q(x+v*w),Y=v=>PP_Q(y+v*h);
+  return `M${X(.12)},${Y(1)}C${X(-.02)},${Y(1)} ${X(-.03)},${Y(.62)} ${X(.1)},${Y(.6)}C${X(.08)},${Y(.3)} ${X(.28)},${Y(.16)} ${X(.38)},${Y(.32)}C${X(.42)},${Y(-.02)} ${X(.7)},${Y(-.04)} ${X(.72)},${Y(.28)}C${X(.86)},${Y(.2)} ${X(1.02)},${Y(.4)} ${X(.92)},${Y(.62)}C${X(1.04)},${Y(.7)} ${X(1)},${Y(1)} ${X(.88)},${Y(1)}Z`;}
+/* a puffy edge round a box (x0, y0)–(x1, y1): five bumps along the top and the bottom and two up each side, each bump
+   b deep, all of them bulging outwards (the path runs clockwise, every arc with the sweep flag set) */
+function grBumpy(x0,y0,x1,y1,b){
+  const q=PP_Q,W=(x1-x0)/5,H=(y1-y0)/2;let d=`M${q(x0)},${q(y0)}`;
+  for(let i=1;i<=5;i++)d+=`A${q(W/2)},${q(b)} 0 0 1 ${q(x0+W*i)},${q(y0)}`;
+  for(let i=1;i<=2;i++)d+=`A${q(b)},${q(H/2)} 0 0 1 ${q(x1)},${q(y0+H*i)}`;
+  for(let i=1;i<=5;i++)d+=`A${q(W/2)},${q(b)} 0 0 1 ${q(x1-W*i)},${q(y1)}`;
+  for(let i=1;i<=2;i++)d+=`A${q(b)},${q(H/2)} 0 0 1 ${q(x0)},${q(y1-H*i)}`;
+  return d+'Z';}
+
+/* ── the Cloudlet (not the Rain cloud of the round-five charges): Gerald, his face if you squint, and three drops of rain; a charge for the arms and, through
+   czEmblemSVG, an emblem for the flag ── */
+const GR_CL_D=grCloudD(10,22,80,44);
+function grDrop(x,y){return `M${x},${y}C${x-4},${y+8} ${x-6},${y+12} ${x-6},${y+15}A6,6 0 0 0 ${x+6},${y+15}C${x+6},${y+12} ${x+4},${y+8} ${x},${y}Z`;}
+czCharge=(f=>function(k,c,d,flat){
+  if(k!=='gerald')return f.apply(this,arguments);
+  return czSil([[GR_CL_D,0],[grDrop(31,72),0],[grDrop(50,78),0],[grDrop(69,72),0]],c,d,flat)
+    +`<path d="M41,38C43,42 44,45 44,48M68,35C67,39 66,42 65,45" fill="none" stroke="${d}" stroke-width="1.4" stroke-linecap="round"/>`
+    +`<circle cx="43" cy="53" r="2.2" fill="${d}"/><circle cx="57" cy="53" r="2.2" fill="${d}"/><path d="M45,58.5Q50,62.5 55,58.5" fill="none" stroke="${d}" stroke-width="1.5" stroke-linecap="round"/>`;
+})(czCharge);
+CZ_CHB.gerald='a cloudlet';
+EMBLEMS['e-gerald']='Cloudlet';if(!CZ_EMBS.includes('e-gerald'))CZ_EMBS.push('e-gerald');FG_EU.add('e-gerald');
+czEmblemSVG=(f=>function(e,x,y,r,col){if(e!=='e-gerald')return f.apply(this,arguments);
+  const s=r/40;return `<g transform="translate(${(x-50*s).toFixed(2)},${(y-57*s).toFixed(2)}) scale(${s.toFixed(4)})">${czCharge('gerald',col,'rgba(0,0,0,.28)',1)}</g>`;})(czEmblemSVG);
+
+/* ── Rain, a flag pattern: a bank of cloud along the top in the second colour, and rain falling across the field in
+   the third ── */
+const GR_BANK=(()=>{let d='M0,0H300V40',x=300;for(const w of [46,54,42,62,48,48]){const nx=x-w;d+=`A${w/2},${PP_Q(w*.42)} 0 0 1 ${nx},40`;x=nx;}return d+'Z';})();
+const GR_RAIN=(()=>{let d='';for(let row=0;row<4;row++)for(let i=0;i<8;i++){const x=14+i*40+(row%2?20:0),y=72+row*32;if(x<296)d+=`M${x},${y}l-7,16`;}return d;})();
+FG_PAT.rain=(a,b,c,d,R)=>{const c2=c||b;return [R(0,0,300,200,a)+`<path d="${GR_RAIN}" fill="none" stroke="${c2}" stroke-width="4.2" stroke-linecap="round"/><path d="${GR_BANK}" fill="${b}"/>`,150,124,.72];};
+PATTERNS.rain=['Rain',3];FG_PU.rain='fp-rain';FG_PFB.rain='plain';FG_UNDER.rain=0;
+
+/* ── the passport: Gerald's own stamp on the Observations page (the Cloud shape is drawn in ppStampBody) ── */
+ppObsSVG=(f=>function(n,d){
+  const h=f.apply(this,arguments);if(!(grS(n)>=9)||typeof h!=='string')return h;
+  const g=grOf(n),t=+g.p||+g.t||Date.now(),dark=/class="pp-page dark"/.test(h),txt=dark?'#d6dbea':'#4d4a40';
+  let st='';try{st=ppStampBody({sh:'ps-cloud',bd:'pb-double',ink:'pi-blue',ic:'c-gerald',t1:'GERALD',t2:'NATIONAL CLOUD',fn:''},t,'grps'+(++ppSeq),dark);}catch(e){return h;}
+  return h.replace(/<\/svg>$/,`<text x="26" y="128" font-family="'Public Sans',sans-serif" font-size="8.4" fill="${txt}">${esc('Seen and stamped for Gerald, a cloud of '+String((n&&n.name)||'').slice(0,24)+'.')}</text><g transform="translate(44 140) rotate(-7 61 33)">${st}</g></svg>`);
+})(ppObsSVG);
+
+/* ── the Cloudlet: a small piece of Gerald over the leader's desk in the office ── */
+/* where the leader sits in the picture (1280 × 800): at the first desk with a seat for the leader in a redecorated room,
+   or the room's own seat */
+function grLeadAt(n,room,dec){
+  const J=OFC_DEC.j,d=dec?ofcDecOf(n):null;
+  if(d&&J&&J.rooms[room]){const v=ofcView(n,J,d),li=ofcLeadAt(J,v);
+    if(li>=0){const q=v.p[li],P=ofcPd(J,room,q[0]);if(P&&P.lead){const a=(q[3]||0)*Math.PI/180,x=P.lead[0],y=P.lead[1];return [q[1]+x*Math.cos(a)-y*Math.sin(a),q[2]+x*Math.sin(a)+y*Math.cos(a)];}}
+    const L=J.rooms[room].leader;if(Array.isArray(L))return [L[0],L[1]];}
+  const A=OFC_ART[room];return A&&A.l?[A.l[0],A.l[1]]:[640,400];
+}
+/* the cloud itself (200 × 150): its shadow on what lies below, the drizzle, and the puffs, lit from the upper left */
+function grOfcSvg(u){
+  const P=[[64,74,24],[90,58,30],[120,54,29],[144,70,22],[104,80,28],[76,86,18],[130,86,19]];
+  return `<svg viewBox="0 0 200 150" aria-hidden="true"><defs><radialGradient id="${u}g" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e6eaf0"/><stop offset="1" stop-color="#a9b3bf"/></radialGradient>`
+   +`<radialGradient id="${u}s"><stop offset="0" stop-color="#16202b" stop-opacity=".34"/><stop offset="1" stop-color="#16202b" stop-opacity="0"/></radialGradient></defs>`
+   +`<ellipse cx="122" cy="132" rx="66" ry="15" fill="url(#${u}s)"/>`
+   +`<g class="grc-rain" fill="none" stroke="#7fa6cf" stroke-width="2.4" stroke-linecap="round" opacity=".85"><path d="M70,98l-5,22M88,104l-5,22M106,100l-5,22M124,104l-5,22M142,96l-5,22"/></g>`
+   +`<g class="grc-body"><ellipse cx="104" cy="90" rx="58" ry="15" fill="#98a3b0"/>${P.map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#${u}g)"/>`).join('')}</g></svg>`;
+}
+let GR_SEQ=0;
+function grOfcHTML(n,room,dec){
+  const [x,y]=grLeadAt(n,room,dec),L=clamp((x-100)/1280*100,0,85),T=clamp((y-128)/800*100,0,82);
+  return `<span class="ofc-grc" style="left:${L.toFixed(2)}%;top:${T.toFixed(2)}%" role="img" aria-label="Gerald’s cloudlet, over the desk">${grOfcSvg('grc'+(++GR_SEQ))}</span>`;
+}
+ofcPic=(f=>function(n,id,room,t,cls){
+  const h=f.apply(this,arguments);
+  if(!n||id==null||grS(n)<3||(grOf(n)||{}).h===1||typeof h!=='string')return h;
+  let c='';try{c=grOfcHTML(n,room,h.indexOf('ofc-dec')>=0);}catch(e){console.warn('gerald',e);return h;}
+  const i=h.indexOf('<img class="ofc-fx');return i>=0?h.slice(0,i)+c+h.slice(i):h.replace(/<\/span>$/,c+'</span>');
+})(ofcPic);
+/* in the office's own pane: what the little cloud is, and (to its owner) a way to hide it or show it again */
+ofcPaint=(f=>function(){
+  const r=f.apply(this,arguments);
+  try{if(!OFC.on||OFE.on)return r;const n=ofcNat(OFC.id);if(!n||grS(n)<3)return r;const side=document.querySelector('#ofc-st .ofc-side');if(!side)return r;
+    const me=n===S.nation,hid=(grOf(n)||{}).h===1;if(hid&&!me)return r;
+    side.insertAdjacentHTML('beforeend',`<div class="gr-ofc"><p class="hint">${esc(hid?'Gerald’s cloudlet is put away for now.':me?'The small cloud over the desk is a piece of Gerald, who came to '+(n.capital||'the capital')+' and left a little of himself behind.':'The small cloud over the desk is a piece of Gerald, the cloud of '+n.name+'.')}</p>`
+      +(me?`<div class="row"><button type="button" class="btn ghost small" data-gr="ofc">${hid?'Show the cloudlet':'Hide the cloudlet'}</button></div>`:'')+'</div>');
+  }catch(e){console.warn('gerald',e);}
+  return r;
+})(ofcPaint);
+document.addEventListener('click',e=>{
+  const b=e.target&&e.target.closest?e.target.closest('[data-gr="ofc"]'):null;if(!b||!S.nation||grS(S.nation)<3||OBS||S.mode==='readonly')return;e.preventDefault();
+  const m=clone(S.nation),g=Object.assign({},grOf(m)||{});if(g.h===1)delete g.h;else g.h=1;m.gr=g;commit(m);ofcPaint();render();
+  const x=document.querySelector('[data-gr="ofc"]');if(x)x.focus({preventScroll:true});
+});
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.GR=()=>({GR_ISSUES,GR_MIN,GR_GAP,GR_VETO,GR_LAND,grDue,grS,grProg,grLand,grLeadAt,grCloudD,grBumpy});}catch(e){}
+
 /* ───────── the desk, caught up once (Nation page speed, 30 Nov 2026) ─────────
    syncInbox brings the desk up to now: it copies the nation and draws each edict due since its clock, asking every
    edict in the game whether it may come. Nothing kept the answer, so a page asked for it three times as it was drawn
@@ -129728,7 +130175,7 @@ function mtrAssignHTML(r){
 function mtrChatQs(){
   const me=myId(),now=mtrNow(),out=[];
   try{
-    const scan=(list,rc,name)=>{for(const m of list||[])if(m&&(m.hq||m.q)&&!m.hm&&!m.tm&&!m.sys&&m.a!==me&&now-m.t<DAY)out.push({m,rc,name});};
+    const scan=(list,rc,name)=>{for(const m of list||[])if(m&&(m.hq||m.q)&&!m.hm&&!(m.qn>0)&&!m.tm&&!m.sys&&m.a!==me&&now-m.t<DAY)out.push({m,rc,name});};
     scan(RGC.list,RGC.reg||REG.id,'the region chat');
     for(const C of RGS)if(C.on===C.reg&&C!==RGM&&C!==RGA&&C!==RGK)scan(C.list,C.reg,C.tx().the);
   }catch(e){}
@@ -129904,23 +130351,27 @@ navSigOf=(f=>function(){let x='';try{x=':mt'+mtrWaiting()+'/'+MTR.mine.filter(r=
 
 /* ── the chat: a (!) on every line that asks for help, Take it, "Need a mentor?", and the mentors' tab row ── */
 rgcLineOf=(f=>function(d,w){const o=f.apply(this,arguments);try{const v=d.data()||{};if(v.hq===true)o.hq=true;
+  /* a help question answered (functions/regionchat.js counts each answerer once: qn, the first qb) is closed */
+  if(o.hq&&!o.q){o.qn=Math.max(0,Number(v.qn)|0);o.qb=v.qb&&typeof v.qb==='object'&&typeof v.qb.nm==='string'?{a:String(v.qb.a||''),nm:v.qb.nm.slice(0,80)}:null;}
   if(v.hm&&typeof v.hm==='object'&&typeof v.hm.nm==='string')o.hm={by:String(v.hm.by||''),nm:v.hm.nm.slice(0,80),r:['amb','admin'].includes(v.hm.r)?v.hm.r:'mentor',t:Number(v.hm.t)||0};}catch(e){}return o;})(rgcLineOf);
 /* the channel a line was written in, as the server names it: the region's id, or a shared chat's */
 const mtrRc=m=>m&&m.w?String(m.ch||'world'):(RGC.reg||REG.id);
 rgcBody=(f=>function(m,nm){const h=f.apply(this,arguments);
   try{if(!m||m.tm||m.sys||m.ally||m.cd||!(m.hq||m.q))return h;
-    const me=myId(),rc=mtrRc(m),foot=m.hm?`<p class="rgc-hqs">${MENTOR_SVG}<span>${esc(m.hm.by===me?'You are on it':m.hm.nm+(m.hm.r==='amb'?', an ambassador,':m.hm.r==='admin'?', of the team,':', a mentor,')+' is on it')}</span></p>`
+    const me=myId(),rc=mtrRc(m),done=m.qn>0,foot=done?(m.q?'':`<p class="rgc-hqs done"><span>Answered by ${esc(m.qb&&m.qb.nm||'a nation')}${m.qn>1?` and ${m.qn-1} more`:''}</span></p>`)
+      :m.hm?`<p class="rgc-hqs">${MENTOR_SVG}<span>${esc(m.hm.by===me?'You are on it':m.hm.nm+(m.hm.r==='amb'?', an ambassador,':m.hm.r==='admin'?', of the team,':', a mentor,')+' is on it')}</span></p>`
       :mtrMay()&&m.a!==me&&!OBS?`<p class="rgc-hqs"><button type="button" class="rgc-hqt" data-mtr="take-chat" data-rc="${esc(rc)}" data-id="${esc(m.id)}">Take it</button></p>`:'';
-    return `<div class="rgc-hqw${m.hm?' taken':''}"><span class="rgc-hq" role="img" aria-label="${m.hm?'A question a mentor has taken':'Asks for help'}" title="${m.hm?'A mentor is on it':'Asks for help: mentors see this line'}">!</span><div class="rgc-hqb">${h}${foot}</div></div>`;}
+    return `<div class="rgc-hqw${done?' done':m.hm?' taken':''}"><span class="rgc-hq" role="img" aria-label="${done?'A question that has been answered':m.hm?'A question a mentor has taken':'Asks for help'}" title="${done?'Answered: the question is closed':m.hm?'A mentor is on it':'Asks for help: mentors see this line'}">${done?'✓':'!'}</span><div class="rgc-hqb">${h}${foot}</div></div>`;}
   catch(e){return h;}})(rgcBody);
 /* the drawer's head: "Need a mentor?" for a player; for a mentor, the questions waiting across the chats */
 rgcHead=(f=>function(){const r=f.apply(this,arguments);try{mtrChatHead();}catch(e){}return r;})(rgcHead);
 function mtrChatHead(){
   const d=RGC.dock;if(!d||d.hidden)return;const ht=d.querySelector('.rgc-ht');if(!ht)return;
-  const may=mtrMay(),n=may?mtrChatQs().length:0;let b=ht.querySelector('.rgc-mtr');
+  const may=mtrMay(),n=may?mtrChatQs().length:0;let b=d.querySelector('.rgc-head .rgc-mtr');
   if(OBS||S.mode!=='world'){if(b)b.remove();return;}
   const h=may?`${MENTOR_SVG}<span>Questions waiting</span><span class="rgc-mtr-n${n?' on':''}">${n}</span>`:`${MENTOR_SVG}<span>Need a mentor?</span>`;
-  if(!b){b=document.createElement('button');b.type='button';b.className='rgc-mtr';ht.appendChild(b);}
+  const hs=d.querySelector('.rgc-hside');if(b&&hs&&b.parentNode!==hs)b.remove(),b=null;
+  if(!b){b=document.createElement('button');b.type='button';b.className='rgc-mtr';(hs||ht).appendChild(b);}
   b.dataset.mtr=may?'chat-q':'need';if(b._h!==h){b.innerHTML=h;b._h=h;}
   if(may)b.setAttribute('aria-expanded',String(!!MTR.qOpen));else b.removeAttribute('aria-expanded');
   b.title=may?'Help questions in the chats, not yet taken':'Ask a mentor on the Get help page';
@@ -129943,19 +130394,10 @@ function mtrChatPanel(){
 }
 /* the tab row, for a mentor: every channel at once (wrapped, no scrolling), a (!) on each with a question waiting, and
    Alt+1…9 to jump to the first nine */
-rgcTabsPaint=(f=>function(){const r=f.apply(this,arguments);try{mtrTabsMark();}catch(e){}return r;})(rgcTabsPaint);
-function mtrTabsMark(){
-  const d=RGC.dock,el=d&&d.querySelector('#rgc-tabs');if(!el)return;const may=mtrMay(),w=d.querySelector('.rgc-tabw');
-  if(w&&w.classList.contains('rgc-many')!==may){w.classList.toggle('rgc-many',may);try{rgcTabsArrows();}catch(e){}}
-  const by=may?new Set(mtrChatQs().map(q=>rgsOf(q.rc)?q.rc:'region')):new Set();
-  [...el.querySelectorAll('.rgc-tab')].forEach((b,i)=>{
-    const k=b.dataset.v;let q=b.querySelector('.rgc-tq');const want=by.has(k);
-    if(want&&!q){q=document.createElement('span');q.className='rgc-tq';q.setAttribute('aria-label','a question waiting');q.textContent='!';b.appendChild(q);}else if(!want&&q)q.remove();
-    if(may&&i<9){b.dataset.kn=String(i+1);b.setAttribute('aria-keyshortcuts','Alt+'+(i+1));}else{delete b.dataset.kn;b.removeAttribute('aria-keyshortcuts');}
-  });
-}
-document.addEventListener('keydown',e=>{if(!e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!RGC.open||!mtrMay())return;const n=/^Digit([1-9])$/.exec(e.code||'');if(!n)return;
-  const T=rgcTabs(),t=T[+n[1]-1];if(!t)return;e.preventDefault();rgcSetTab(t[0],true);});
+function mtrTabsMark(){rgcTabsPaint();}
+/* Alt+1…9: the first nine channels, in the order the categories show them (mentors, ambassadors and staff) */
+document.addEventListener('keydown',e=>{if(!e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!RGC.open||!rgcRoam())return;const n=/^Digit([1-9])$/.exec(e.code||'');if(!n)return;
+  const k=rgcFlat()[+n[1]-1];if(!k)return;e.preventDefault();rgcSetTab(k,true);});
 /* every few seconds, for a mentor: a new question in a chat they asked to be alerted to is said once, and the marks follow */
 setInterval(()=>{
   if(!mtrMay()||document.hidden)return;
@@ -130203,6 +130645,8 @@ render=(f=>function(){
 if(hot&&typeof hot.snapshot==='function'){try{hot.snapshot(()=>({view:S.view,openIssue:S.openIssue,result:S.result,visit:S.visit,censusKey:S.censusKey,settings:S.settings,draft:S.draft,mapViews:S.mapViews,mapSel:S.mapSel,mapPick:S.mapPick}));}catch(e){}}
 /* the lost tribes' first-contact edicts: after every other edict, so no number moves */
 for(const is of TB_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;}
+/* Gerald, the cloud: his ten edicts, after every other edict, so no number moves */
+for(const is of GR_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;is.nr=true;is.gr=grStep(is.id);}
 if(hot&&typeof hot.ready==='function')hot.ready(start);else start((hot&&hot.data)||{});
 })();
 </script>

@@ -96,8 +96,9 @@ test('the edict: crimson, never drawn at random, never for a computer nation, fi
   assert.match(src, /\.paper\.edict:has\(\.edict-ofc\)\{border-top:6px solid var\(--ofc-red\)\}/, 'the edict is printed in crimson');
   assert.match(src, /--ofc-red:#9b1b30/);
   const pushes = [...src.matchAll(/ISSUES\.push\(/g)].map(m => m.index), at = src.indexOf('for(const is of OFC_ISSUES){is.fo=1;ISSUES.push(is)');
-  assert.equal(pushes.at(-2), at + 'for(const is of OFC_ISSUES){is.fo=1;'.length, 'numbered after every older edict');
-  assert.equal(pushes.at(-1), src.indexOf('for(const is of TB_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of TB_ISSUES){is.fo=1;'.length, 'and only the lost tribes’ edicts of 4 December after it (south-reaches.test.mjs)');
+  assert.equal(pushes.at(-3), at + 'for(const is of OFC_ISSUES){is.fo=1;'.length, 'numbered after every older edict');
+  assert.equal(pushes.at(-2), src.indexOf('for(const is of TB_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of TB_ISSUES){is.fo=1;'.length, 'and only the lost tribes’ edicts of 4 December after it (south-reaches.test.mjs)');
+  assert.equal(pushes.at(-1), src.indexOf('for(const is of GR_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of GR_ISSUES){is.fo=1;'.length, 'then Gerald’s of 5 December (gerald.test.mjs)');
   assert.ok(at > src.indexOf('for(const is of GWS_ISSUES){'), 'the next wonders’ edicts of 3 December included');
 });
 
