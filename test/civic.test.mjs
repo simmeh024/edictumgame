@@ -2535,6 +2535,44 @@ test('Mentors: applying to be one, and ambassadors endorsing an application',asy
   await rejects(civic(amb,{op:'mtEndorse',uid:p.uid,v:'yes'}),'mt_no_app');
 });
 
+test('Mentors: a support ticket about playing goes on the Mentor Desk; a mentor’s answer reaches the ticket; the sweep links any the page missed',async()=>{
+  const p=await player(true),o=await player(true),m=await mentor(),now=Date.now();
+  const ticket=async(by,topic,x,extra={})=>{const ref=db.collection('support').doc();await ref.set({by:by.uid,topic,x,t:Date.now(),st:'open',name:'Ticketland',reg:'meridian',...extra});return ref.id;};
+  const t1=await ticket(p,'play','How do I get iron for my first factory?');
+  // only its own writer links it, and once
+  assert.equal((await civic(o,{op:'mtTicket',id:t1})).linked,false,'not another player’s ticket');
+  const l1=await civic(p,{op:'mtTicket',id:t1,lang:'en'});assert.equal(l1.linked,true);assert.equal(l1.id,t1);
+  assert.equal((await civic(p,{op:'mtTicket',id:t1})).linked,false,'once');
+  let R=await mtReq(t1);assert.equal(R.src,'ticket');assert.equal(R.tk,t1);assert.equal(R.st,'open');assert.equal(R.by,p.uid);assert.equal(R.nm,'Ticketland');assert.equal(R.x,'How do I get iron for my first factory?');
+  assert.equal((await db.doc('support/'+t1).get()).get('hr'),t1);
+  assert.ok((await mtBells(m.uid)).some(b=>b.ev==='new'&&b.hr===t1),'the mentors hear of it');
+  assert.equal((await civic(p,{op:'mtMine'})).open,0,'not one of the player’s five');
+  // the desk lists it; the mentor takes and answers it: the answer is on the ticket too, as the team's word, waiting for the player
+  assert.ok((await civic(m,{op:'mtDesk',refresh:true})).queue.some(q=>q.id===t1&&q.src==='ticket'));
+  await civic(m,{op:'mtTake',id:t1});
+  await civic(m,{op:'mtAnswer',id:t1,x:'Build Ore Pits on hills; the iron comes from there.'});
+  const T=(await db.doc('support/'+t1).get()).data(),last=T.m.at(-1);
+  assert.equal(T.st,'open');assert.equal(T.w,'p');assert.equal(last.a,'s');assert.equal(last.mt,1);assert.equal(last.by,m.uid);
+  assert.match(last.x,/an Edictum Mentor, answered on the Mentor Desk:\n\nBuild Ore Pits on hills/);
+  // another topic stays with the team alone
+  const t2=await ticket(p,'bug','The map does not load on my phone.');
+  assert.equal((await civic(p,{op:'mtTicket',id:t2})).linked,false);
+  // the sweep links a play ticket the page did not; not an old one, nor one the server opened itself
+  const t3=await ticket(o,'play','Where do I find the market to sell my goods?');
+  const t4=await ticket(o,'play','An old question about the market.',{t:now-20*DAY});
+  const t5=await ticket(o,'play','A help request sent on to the team.',{src:'mentor',hr:'x'});
+  await db.doc('mentorSweep/last').set({t:0,th:Date.now()});
+  await civic(m,{op:'mtDesk',refresh:true});
+  assert.equal((await mtReq(t3))?.src,'ticket','linked by the sweep');assert.equal((await db.doc('support/'+t3).get()).get('hr'),t3);
+  assert.equal(await mtReq(t4),undefined,'not an old one');assert.equal(await mtReq(t5),undefined,'not the server’s own');assert.equal(await mtReq(t2),undefined,'not another topic');
+  // a day with no answer: the ticket is with the team already, so no second one
+  await db.doc('helpReq/'+t3).update({t:Date.now()-25*3600000,due:Date.now()-1000});
+  await db.doc('mentorSweep/last').set({t:0,th:Date.now()});
+  await civic(o,{op:'mtMine'});
+  R=await mtReq(t3);assert.equal(R.st,'team');assert.equal(R.sup,t3);assert.match(R.msgs.at(-1).x,/support ticket is with the Edictum team/);
+  assert.equal((await db.collection('support').where('hr','==',t3).get()).size,1,'no second ticket');
+});
+
 test('Mentors: the sweep sends a request back to the queue after 12 hours, to the team after a day, closes a quiet week; Mentor of the Month; idle mentors; closed accounts',async()=>{
   const p=await player(true),m=await mentor(),H=3600000,now=Date.now();
   const seed=async o=>{const ref=db.collection('helpReq').doc();

@@ -54,9 +54,9 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import { FieldValue, FieldPath } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import { eligibility, refuse, registered } from './eligibility.js';
-import { serverTicket } from './support.js';
+import { serverTicket, SUPPORT, supportText } from './support.js';
 
-export const MT_PLAYER_OPS = ['mtAsk', 'mtMine', 'mtReply', 'mtSolve', 'mtClose', 'mtReport', 'mtApply', 'mtWithdraw'];
+export const MT_PLAYER_OPS = ['mtAsk', 'mtTicket', 'mtMine', 'mtReply', 'mtSolve', 'mtClose', 'mtReport', 'mtApply', 'mtWithdraw'];
 export const MT_MENTOR_OPS = ['mtDesk', 'mtTake', 'mtAnswer', 'mtRelease', 'mtEscalate', 'mtTakeChat'];
 export const MT_AMB_OPS = ['mtAssign', 'mtNudge', 'mtCoach', 'mtEndorse', 'mtBoardSolve'];
 export const MT_OPS = [...MT_PLAYER_OPS, ...MT_MENTOR_OPS, ...MT_AMB_OPS];
@@ -75,7 +75,7 @@ export const MT_LANGS = ['en', 'fr'];
 export const MT_STATES = ['open', 'claimed', 'answered', 'amb', 'team', 'solved', 'closed'];
 /* open, for the limit and the sweep: still waiting on somebody */
 export const MT_OPEN_STATES = ['open', 'claimed', 'answered', 'amb'];
-export const MT_SRCS = ['page', 'urgent', 'chat', 'board'];
+export const MT_SRCS = ['page', 'urgent', 'chat', 'board', 'ticket'];
 export const MT_TEXT = 1000, MT_MSGS = 40, MT_IN_A_ROW = 5, MT_THANK_TEXT = 300, MT_WHY_MIN = 10, MT_WHY_TEXT = 600;
 export const MT_CLAIM_WAIT = 12 * HOUR, MT_AUTO_TEAM = 24 * HOUR, MT_IDLE_CLOSE = 7 * DAY;
 export const MT_ONLINE = 5 * MIN, MT_SWEEP_GAP = MIN, MT_SWEEP_MAX = 60, MT_BELL_MAX = 60;
@@ -174,7 +174,7 @@ export function mtLastWord(r, a) {
 /* a claimed request waits on its holder since it was claimed, or since the player last wrote */
 export const mtWaitSince = r => Math.max(num(r.ct), mtLastWord(r, 'p'));
 /* counts toward the player's MT_OPEN_MAX: one they asked themselves (a chat question a mentor took does not) */
-export const mtCounts = r => !!r && MT_OPEN_STATES.includes(r.st) && r.src !== 'chat' && r.src !== 'board';
+export const mtCounts = r => !!r && MT_OPEN_STATES.includes(r.st) && r.src !== 'chat' && r.src !== 'board' && r.src !== 'ticket';
 export const mtOpenCount = list => (Array.isArray(list) ? list : []).filter(mtCounts).length;
 /* the sweep's next look at a request (ms), or 0 when there is nothing left for it to do */
 export function mtDue(r) {
@@ -352,6 +352,7 @@ export async function mtSweep(db, now = Date.now()) {
   if (!go) return false;
   const qs = await db.collection('helpReq').where('due', '<=', now).limit(MT_SWEEP_MAX).get();
   for (const d of qs.docs) await sweepOne(db, d.ref, now).catch(e => console.warn('mentors: sweep of', d.id, 'failed:', e.message));
+  await sweepTickets(db, now).catch(e => console.warn('mentors: the play tickets failed:', e.message));
   await sweepMonth(db, now).catch(e => console.warn('mentors: Mentor of the Month failed:', e.message));
   if (go.hourly) await sweepIdle(db, now).catch(e => console.warn('mentors: the idle check failed:', e.message));
   return true;
@@ -369,6 +370,10 @@ async function sweepOne(db, ref, now) {
       Object.assign(r, { st: 'open', aw: 'm', la: now });
       sys(r, 'No answer came within 12 hours, so the question is back in the queue for any mentor.', now);
       mtBell(tx, db, was, 'returned', `A request you held went back to the queue after 12 hours: ${line(r.x, 120)}`, s.id, now);
+    } else if (act === 'team' && r.src === 'ticket') {
+      delete r.m; delete r.mnm; delete r.mr;
+      Object.assign(r, { st: 'team', esc: { to: 'team', by: 'system', nm: 'Mentor Desk', why: 'No mentor answered within a day.', t: now, auto: true }, sup: r.tk, la: now });
+      sys(r, 'No mentor answered within a day. Your support ticket is with the Edictum team, who answer it on the Help page.', now);
     } else if (act === 'team') {
       const esc = { to: 'team', by: 'system', nm: 'Mentor Desk', why: 'No mentor answered within a day.', t: now, auto: true };
       r.sup = serverTicket(tx, db, { by: r.by, topic: 'play', x: mtTicketText(r, 'A help request no mentor answered within a day, sent on to the team by the Mentor Desk.'), name: r.nm, reg: r.reg, src: 'mentor', hr: s.id, now });
@@ -454,6 +459,53 @@ export async function mtForget(db, uid) {
   await dropMentor(db, uid, '', '', '', '');
   const mine = await db.collection('helpReq').where('by', '==', uid).select().get();
   for (let i = 0; i < mine.docs.length; i += 400) { const b = db.batch(); mine.docs.slice(i, i + 400).forEach(s => b.delete(s.ref)); await b.commit(); }
+}
+
+/* ── support tickets about playing (5 Dec 2026) ──
+   A ticket from the Help page about playing (support/{id}, topic 'play', written by the player's browser: src/shim.js)
+   goes on the Mentor Desk too: a help request with the ticket's id (helpReq/{id}, src 'ticket', tk: the ticket), in the
+   queue like any other; the ticket gets hr. The page asks for it as the ticket is sent (mtTicket); the sweep links any
+   it missed. A mentor's answer is added to the ticket as well, so the player and the team read it there (mtAnswer). Not
+   for tickets the server opened itself (src 'mentor': a help request sent on to the team) or mail, nor old ones. */
+export const MT_TICKET_DAYS = 14;
+export const mtTicketOk = (t, now) => !!t && t.topic === 'play' && t.st === 'open' && !t.hr && !t.src && typeof t.by === 'string' && !!uidOf(t.by)
+  && typeof t.x === 'string' && !!t.x.trim() && now - msOf(t.t) < MT_TICKET_DAYS * DAY;
+const msOf = v => v && typeof v.toMillis === 'function' ? v.toMillis() : Number(v) || 0;
+async function linkTicket(db, id, uid, lang, now) {
+  const tref = db.doc('support/' + id), ref = reqRef(db, id);
+  const r = await db.runTransaction(async tx => {
+    const [ts, rs] = await tx.getAll(tref, ref);
+    if (!ts.exists) return null;
+    const t = ts.data();
+    if (uid && t.by !== uid) return null;
+    if (rs.exists) return null;
+    if (!mtTicketOk(t, now)) return null;
+    const x = para(t.x, MT_TEXT), nm = line(t.name, 80) || 'A nation', reg = line(t.reg, 40);
+    const q = { by: t.by, nm, reg, lang: MT_LANGS.includes(lang) ? lang : 'en', topic: 'other', x, t: now, la: now, st: 'open', aw: 'm', src: 'ticket', tk: id,
+      msgs: [{ a: 'p', by: t.by, nm, x, t: now }] };
+    mtWrite(tx, ref, q);
+    tx.update(tref, { hr: id });
+    return q;
+  });
+  if (r) await bells(db, await bellList(db, r.lang, r.by), 'new', `${r.nm} asks about playing, in a support ticket: ${line(r.x, 120)}`, id, now);
+  return r;
+}
+async function mtTicket(db, who, d) {
+  const id = id20(d.id);
+  if (!id) invalid('Choose a ticket.');
+  const r = await linkTicket(db, id, who.uid, d.lang, Date.now());
+  return { ok: true, id, linked: !!r };
+}
+async function sweepTickets(db, now) {
+  const qs = await db.collection('support').where('topic', '==', 'play').where('st', '==', 'open').limit(60).get();
+  for (const d of qs.docs) if (id20(d.id) && mtTicketOk(d.data(), now)) await linkTicket(db, d.id, '', 'en', now).catch(e => console.warn('mentors: ticket', d.id, 'failed:', e.message));
+}
+/* a mentor's answer to a request from a ticket: on the ticket too, as the team's word, with who wrote it */
+const ticketOf = (tx, db, r) => id20(r && r.src === 'ticket' ? r.tk : '') ? tx.get(db.doc('support/' + r.tk)) : null;
+function ticketAnswer(tx, ts, uid, me, x, now) {
+  if (!ts || !ts.exists || ts.get('st') !== 'open' || (Array.isArray(ts.get('m')) ? ts.get('m').length : 0) >= SUPPORT.MAX_MSGS) return;
+  tx.update(ts.ref, { m: FieldValue.arrayUnion({ a: 's', x: supportText(`${me.nm}, ${me.role === 'amb' ? 'an Edictum Ambassador' : me.role === 'admin' ? 'of the Edictum team' : 'an Edictum Mentor'}, answered on the Mentor Desk:\n\n${x}`, SUPPORT.TEAM_LEN), t: now, by: uid, mt: 1 }),
+    w: 'p', pc: 0, lt: FieldValue.serverTimestamp() });
 }
 
 /* ── the player's side ── */
@@ -719,6 +771,7 @@ async function mtAnswer(db, who, d, me) {
   return db.runTransaction(async tx => {
     const { id, ref, r } = await reqGet(tx, db, d);
     if (r.by === who.uid) refuse('mt_own', 'You cannot answer your own request.');
+    const ts = await ticketOf(tx, db, r);
     const boss = me.role !== 'mentor';
     if (r.m !== who.uid && !boss) denied('Take the request before you answer it.', 'mt_not_yours');
     if (!MT_OPEN_STATES.includes(r.st)) refuse('mt_closed', 'This request is closed.');
@@ -730,6 +783,7 @@ async function mtAnswer(db, who, d, me) {
     mtWrite(tx, ref, out);
     mtStat(tx, db, who.uid, { ...(takes ? { take: 1 } : {}), ...(first ? { ans: 1, rsum: Math.max(0, now - num(r.t)), rn: 1 } : {}) }, now);
     mtBell(tx, db, r.by, 'answer', `${me.nm}: ${line(x, 120)}`, id, now);
+    ticketAnswer(tx, ts, who.uid, me, x, now);
     return { ok: true, id, st: 'answered', first };
   });
 }
@@ -888,7 +942,7 @@ async function mtBoardSolve(db, who, d, regions) {
   return out;
 }
 
-const PLAYER = { mtAsk, mtMine, mtReply, mtSolve, mtClose, mtReport, mtApply, mtWithdraw };
+const PLAYER = { mtAsk, mtTicket, mtMine, mtReply, mtSolve, mtClose, mtReport, mtApply, mtWithdraw };
 const MENTOR = { mtDesk, mtTake, mtAnswer, mtRelease, mtEscalate, mtTakeChat };
 const AMB = { mtAssign, mtNudge, mtCoach, mtEndorse };
 export async function mentors(db, who, d, regions) {

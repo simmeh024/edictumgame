@@ -2488,12 +2488,16 @@
     if (mail) doc.email = mail.slice(0, 200);
     if (supHs(s)) doc.hs = supHs(s);
     setBusy('Sending…');
-    var b = A.fs.batch();
-    b.set(A.fs.collection('support').doc(), doc);
+    var b = A.fs.batch(), tref = A.fs.collection('support').doc(), play = doc.topic === 'play';
+    b.set(tref, doc);
     b.set(A.fs.doc('slimits/' + u.uid), { s: serverTime() });
     b.commit().then(function () {
       L.set(LS_SUP, '1');
-      setBusy(''); ui.dlg.close(); toast('Your ticket is with the Edictum team. Their reply will appear on the Help page, where you can write back.');
+      setBusy(''); ui.dlg.close();
+      /* a question about playing goes on the Mentor Desk too (functions/mentors.js, mtTicket); the sweep links it if this fails */
+      if (play) call('civic', { op: 'mtTicket', id: tref.id, lang: /^fr/.test(document.documentElement.lang || '') ? 'fr' : 'en' }).catch(function () { /* the sweep links it */ });
+      toast(play ? 'Your question is with the Edictum Mentors and the team. The answer will appear on the Help page, where you can write back.'
+        : 'Your ticket is with the Edictum team. Their reply will appear on the Help page, where you can write back.');
       if (typeof s.onSent === 'function') { try { s.onSent(); } catch (e) { /* the game's own trouble */ } }
     }, function (e) {
       setBusy('');
