@@ -4071,6 +4071,7 @@ html[lang="fr"] .id-tilt{font-size:9px;letter-spacing:0}
 .ofe-ownp{display:flex;align-items:center;justify-content:center;aspect-ratio:15/11;border-radius:5px;background:var(--accent-soft);font:600 10px/1.2 Cinzel,Georgia,serif;text-align:center;padding:4px;color:var(--ink-2)}
 .ofe-sw .ofe-ownp{aspect-ratio:3/2}
 .ofe-cap{font-weight:600}.ofe-set,.ofe-earn{color:var(--ink-2);font-size:10px}.ofe-earn{color:var(--ofc-red)}
+.ofe-edn{font-weight:500;font-size:11px;color:var(--ink-2);margin-left:6px;font-variant-numeric:tabular-nums}
 .ofe-use{position:absolute;top:8px;left:8px;background:var(--accent);color:var(--accent-ink);font-size:9px;font-weight:700;padding:1px 5px;border-radius:3px;text-transform:uppercase;letter-spacing:.04em}
 .ofe-it.lk img{filter:saturate(.75)}.ofe-lock{position:absolute;top:7px;right:8px;font-size:12px;filter:drop-shadow(0 1px 1px #0008)}
 .ofe-setc{border:1px solid var(--rule);border-left:5px solid var(--sd);border-radius:8px;padding:8px 10px;margin:0 0 8px;background:linear-gradient(90deg,color-mix(in srgb,var(--sc0) 55%,var(--sheet)),var(--sheet))}
@@ -126388,9 +126389,39 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.OFC=()=>({O
    room's own, or one from the catalogue cut to the room), the paper along the inside of the wall, what is fixed to the
    floor, the furniture, the walls, the paint over them (a mask that keeps their shading), what hangs above, and over it
    all the nation's flags, arms and leader, which move with the pieces that carry them. */
-const OFC_DV='2',OFC_PMAX=48,OFC_SNAP=10;
+const OFC_DV='3',OFC_PMAX=48,OFC_SNAP=10;
 /* the six achievement sets and the achievements that open them */
 const OFC_SETS={tea:'dip-pax',launch:'sp-two',sea:'ds-seas',forum:'asm-senate',curio:'mus-wonder',bank:'eco-hard'};
+/* twenty-five pieces that come with one answer to an edict (Dec 2026): the edict, the answer (its place in o), the
+   piece's name and what the office says on its arrival ({R}: the room, “office”, “throne room”…). A nation's own are
+   listed in n.ofu, shared, so visitors see them; until then each is locked like a set's, and can be tried on. */
+const OFC_ED={
+  m_parrot:['parrot-witness',2,'Admiral, on his perch','Admiral has been given a perch in your {R} too, for the deterrent effect, and has said “Kevin” twice already.'],
+  m_bkclock:['odd-backwards-clock',1,'The backwards clock','Its maker built a second one for your {R}. It also keeps perfect time, the other way round.'],
+  m_cheese:['risk-century-cheese',1,'The Hundred-Year Cheese','The abbey has lent it to your {R} for the century. It hums, very quietly, mostly in the afternoons.'],
+  m_meteor:['mus-meteorite',2,'State meteorite','Every meteorite in the land belongs to the state now, and the state keeps this one in your {R}, on a cushion.'],
+  m_octopus:['odd-octopus-oracle',2,'Ottoline, State Seer','Ottoline gives her readings in your {R} now. Two jars, two mussels, and the cabinet waits.'],
+  m_goose:['odd-partisan-goose',1,'Constance, the opposition goose','Constance has a cushion in your {R}, so that the government is never without opposition.'],
+  m_pumpkin:['g8-veg-1',2,'The Lower Fennick pumpkin','A pip from the Lower Fennick pumpkin was planted in a pot in your {R}. The pot did not last.'],
+  m_tortoise:['tortoise-citizen',2,'Archibald, national treasure','Archibald spends his afternoons in your {R} now, on his own rug. He has not yet voted.'],
+  m_cursed:['cursed-painting',0,'The Weeping Fisherman','The National Gallery has lent the painting to your {R}, rope and all. Mind the stairs.'],
+  m_crow:['odd-crow-trade',2,'Crow and the tin of shiny things','A crow from the Weavers Market has taken a post in your {R}. She paid for it in bottle caps.'],
+  m_gseal:['risk-great-seal',2,'The old Great Seal','The old seal is void, so it came to your {R} as an ornament. Please do not seal anything with it.'],
+  m_crown:['pgt-heavy-crown',2,'The four-kilo crown','The centenary crown sits in its glass case in your {R}, where nobody has to wear it.'],
+  m_scarecrow:['pgt-scarecrow-of-the-year',0,'Scarecrow councillor','The parish council has lent your {R} its best member. He listens to everything and interrupts nobody.'],
+  m_gnomes:['ter-gnome-1',1,'Gnome circle','A circle of liberated gnomes turned up in your {R} overnight, with a typed note. Nobody saw them come in.'],
+  m_robodog:['rob-pets',1,'Robot dog','A robot dog has been registered to your {R}. It needs no walks, and it has already had a firmware update.'],
+  m_loft:['odd-pigeon-post',0,'Pigeon loft','Your {R} has its own pigeon loft. Important messages still arrive by wing.'],
+  m_bicycle:['odd-bicycle-horse',1,'The bicycle (legally a horse)','Your {R} has been issued a bicycle, which in law is a horse. It came with a nosebag and a bale of hay.'],
+  m_croctub:['exotic-pets',1,'Mr. Snuggles, in his bath','Mr. Snuggles needed a new bath, and your {R} had the room. He has never bitten anyone important.'],
+  m_sloth:['wld-owl-cafe',2,'Bernard the sloth','Bernard has moved into the fig tree in your {R}. Nobody saw him move in, or at all.'],
+  m_phone:['hx-d-first-telephone',0,'The first telephone','The telephone company has given your {R} a copy of the first telephone, sandwich included.'],
+  m_fossil:['mus-fake-fossil',1,'The Great Lizard','The Great Lizard was taken down quietly and brought to your {R}: partly lizard, partly cow, mostly plaster.'],
+  m_sorting:['odd-ghost-post',1,'Edith’s sorting frame','Edith Marrable’s old sorting frame stands in your {R} now. Every morning, your post is already sorted.'],
+  d_nevers:['meta-desk',2,'The desk that never empties','Your private secretary has found your {R} a desk for the questions. It is already full, and there is a plant on it.'],
+  s_napbench:['odd-drowsy-bench',1,'The sleeping bench','The park keeper had a bench made for your {R} from the same wood. Sit down for twenty minutes and see.'],
+  l_gaslamp:['lamplighters',0,'Gas lamp, lit by hand','The Guild of Lamplighters has fitted your {R} with gas lamps, and one of its members comes to light them every dusk.']};
+const ofcEdHas=(n,k)=>!!(n&&Array.isArray(n.ofu)&&n.ofu.includes(k));
 const OFC_DEC={j:null,wait:false,fail:0};
 function ofcDecGet(){
   if(OFC_DEC.j||OFC_DEC.wait||OFC_DEC.fail>=2||typeof fetch!=='function')return OFC_DEC.j;OFC_DEC.wait=true;
@@ -126404,12 +126435,13 @@ function ofcDecPrep(j){
   const J={rooms:{},cat:j.cat||{},floors:j.floors||[],papers:j.papers||[],paints:j.paints||[],sets:j.sets||[],floor:{},paper:{},paint:{},set:{}};
   for(const [r,R] of Object.entries(j.rooms||{})){R.by={};for(const p of R.pieces)R.by[p.id]=p;let x=0,y=0;for(const q of R.ip){x+=q[0];y+=q[1];}R.c=[x/R.ip.length,y/R.ip.length];J.rooms[r]=R;}
   for(const f of J.floors)J.floor[f.id]=f;for(const p of J.papers)J.paper[p.id]=p;for(const p of J.paints)J.paint[p.id]=p;for(const s of J.sets)J.set[s.id]=s;
+  for(const k of Object.keys(OFC_ED))if(J.cat[k])J.cat[k].ed=k;
   return J;
 }
 const ofcPd=(J,r,k)=>(J&&(J.cat[k]||(J.rooms[r]&&J.rooms[r].by[k])))||null;
-/* locked: a piece of an achievement set the nation has not earned */
+/* locked: a piece of an achievement set the nation has not earned, or one that comes with an edict it does not hold */
 const ofcHasSet=(n,s)=>!!(n&&n.ach&&OFC_SETS[s]&&n.ach[OFC_SETS[s]]);
-const ofcLk=(n,o)=>!!(o&&o.lock&&!ofcHasSet(n,o.lock));
+const ofcLk=(n,o)=>!!(o&&((o.lock&&!ofcHasSet(n,o.lock))||(o.ed&&!ofcEdHas(n,o.ed))));
 /* what NORM keeps of a nation's arrangement */
 function ofcDecClean(o,r){
   if(!o||typeof o!=='object'||Array.isArray(o)||o.r!==r||!OFC_ROOMS[r])return null;
@@ -126668,8 +126700,10 @@ function ofeOwnIn(d,R,P){const ix=R.pieces.indexOf(P);let at=0;d.p.forEach((q,i)
 function ofeSwatch(o,on,lk,act,v,inner,title){
   return `<button type="button" class="ofe-it${on?' on':''}${lk?' lk':''}" data-ofe="${act}" data-v="${esc(v)}" aria-pressed="${on}" title="${esc(title)}">${inner}${on?'<span class="ofe-use">In use</span>':''}${lk?'<span class="ofe-lock" aria-hidden="true">🔒</span>':''}</button>`;
 }
-function ofeEarn(o){const J=ofeJ(),s=o&&o.lock&&J.set[o.lock];return s?`Earn ${s.ach.name}`:'';}
-function ofeCap(o,lk){return `<span class="ofe-cap">${esc(o.label)}</span>${lk?`<span class="ofe-earn">${esc(ofeEarn(o))}</span>`:o.set?`<span class="ofe-set">${esc(o.set)}</span>`:''}`;}
+/* the title of the edict a piece comes with ('' for any other piece) */
+function ofcEdT(k){const e=OFC_ED[k],is=e&&typeof ISSUE_BY_ID==='object'&&ISSUE_BY_ID[e[0]];return is&&is.t?String(is.t):'';}
+function ofeEarn(o){const J=ofeJ(),s=o&&o.lock&&J.set[o.lock];if(o&&o.ed){const t=ofcEdT(o.ed);return t?`An answer to “${t}”`:'An answer to an edict';}return s?`Earn ${s.ach.name}`:'';}
+function ofeCap(o,lk){const t=o.ed&&ofcEdT(o.ed);return `<span class="ofe-cap">${esc(o.label)}</span>${lk?`<span class="ofe-earn">${esc(ofeEarn(o))}</span>`:t?`<span class="ofe-set">From “${esc(t)}”</span>`:o.set?`<span class="ofe-set">${esc(o.set)}</span>`:''}`;}
 function ofeTabBody(n){
   const J=ofeJ(),d=OFE.d,R=J.rooms[d.r],lk=o=>ofcLk(n,o),th=(f,a)=>`<img src="${OFC_DIR}${f}?v=${OFC_DV}" alt="" loading="lazy" decoding="async"${a||''}>`;
   const own=(act,on,lbl)=>`<button type="button" class="ofe-it ofe-own${on?' on':''}" data-ofe="${act}" data-v="" aria-pressed="${on}"><span class="ofe-ownp" aria-hidden="true">${esc(OFC_ROOMS[d.r][0])}</span><span class="ofe-cap">${esc(lbl)}</span>${on?'<span class="ofe-use">In use</span>':''}</button>`;
@@ -126693,7 +126727,11 @@ function ofeTabBody(n){
   }
   if(t==='more'){
     const gone=R.pieces.filter(p=>!d.p.some(q=>q.k===p.id));
-    return `<p class="hint ofe-hint">Each one is added to the room; drag it where you want it.</p><div class="ofe-grid">${Object.entries(J.cat).filter(([k,c])=>k.startsWith('m_')).map(([k,c])=>ofeSwatch(c,false,lk(c),'add',k,th('th_p_'+k+'.webp')+ofeCap(c,lk(c)),c.label+(lk(c)?' (try on)':''))).join('')}</div>`
+    /* the pieces that come with edicts: the nation's own first; a desk, sofa or lamp among them takes the place of the room's own */
+    const ed=Object.keys(OFC_ED).filter(k=>J.cat[k]),got=ed.filter(k=>!lk(J.cat[k])),inUse=new Set(d.p.map(q=>q.k));
+    const edAct=k=>['desk','sofa','lamp'].includes(J.cat[k].role)?'pick-'+J.cat[k].role:'add';
+    return `<p class="hint ofe-hint">Each one is added to the room; drag it where you want it.</p><div class="ofe-grid">${Object.entries(J.cat).filter(([k,c])=>k.startsWith('m_')&&!c.ed).map(([k,c])=>ofeSwatch(c,false,lk(c),'add',k,th('th_p_'+k+'.webp')+ofeCap(c,lk(c)),c.label+(lk(c)?' (try on)':''))).join('')}</div>`
+      +(ed.length?`<h4 class="ofe-h">From edicts <span class="ofe-edn">${got.length} of ${ed.length}</span></h4><p class="hint ofe-hint">Each comes with one answer to an edict. Try one on before it is yours: only you see it, and saving leaves it out.</p><div class="ofe-grid">${got.concat(ed.filter(k=>!got.includes(k))).map(k=>{const c=J.cat[k],l=lk(c),a=edAct(k);return ofeSwatch(c,a!=='add'&&inUse.has(k),l,a,k,th('th_p_'+k+'.webp')+ofeCap(c,l),c.label+(l?' (try on)':''));}).join('')}</div>`:'')
       +(gone.length?`<h4 class="ofe-h">Taken out of the room</h4><div class="ofe-gone">${gone.map(p=>`<button type="button" class="cst-b" data-ofe="restore" data-v="${esc(p.id)}">↩ ${esc(p.label||OFE_ROLE[p.role]||'Piece')}</button>`).join('')}</div>`:'');
   }
   return '';
@@ -126709,7 +126747,7 @@ function ofeSelBox(){
 function ofePaint(el,n){
   const J=ofeJ();if(!J||!J.rooms[OFE.d.r]){OFE.on=false;return false;}
   const body=el.querySelector('.ofe-body'),top=body?body.scrollTop:0,R=OFC_ROOMS[OFE.d.r],tr=ofeTryOn(n);
-  const sets=[...new Set(tr.map(o=>o.lock))].map(s=>J.set[s]&&J.set[s].name).filter(Boolean);
+  const sets=[...new Set(tr.map(o=>o.lock))].map(s=>J.set[s]&&J.set[s].name).filter(Boolean).concat(tr.some(o=>o.ed)?['edicts']:[]);
   const T=[['day','Day'],['dusk','Dusk'],['night','Night']],b=(k,l,t,dis,cls)=>`<button type="button" class="cst-b${cls?' '+cls:''}" data-ofe="${k}"${t?` title="${esc(t)}"`:''}${dis?' disabled':''}>${l}</button>`;
   el.innerHTML=`<div class="cst-bar"><h2 class="cst-h">Redecorate</h2><span class="ofc-of">${esc(R[0])}</span>
   <div class="cst-g">${b('undo','↶ Undo','Undo (Ctrl+Z)',!OFE.hist.length)}${b('redo','↷ Redo','Redo (Ctrl+Y)',!OFE.fut.length)}</div>
@@ -126797,6 +126835,24 @@ document.addEventListener('keydown',e=>{
   if(e.key==='r'||e.key==='R'){e.preventDefault();ofeTurn(OFE.sel,e.shiftKey?-45:45);ofcPaint();return;}
   if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();ofeRemove(OFE.sel);ofcPaint();}
 });
+/* ── the pieces that come with edicts (OFC_ED): given with the answer, kept in n.ofu ──
+   A nation that gave the answer before the piece existed gets it from its record of answers (n.answered) on load; a
+   gamble that failed took its g effects instead, and gives no piece. */
+const OFC_EDK=Object.keys(OFC_ED);
+function ofcEdFor(id,o){return OFC_EDK.filter(k=>OFC_ED[k][0]===id&&OFC_ED[k][1]===o);}
+NORM_HOOKS.push((n,d)=>{
+  delete n.ofu;const a=d&&d.ofu,v=new Set(Array.isArray(a)?a.filter(k=>typeof k==='string'&&OFC_ED[k]):[]);
+  if(!n.npc&&Array.isArray(n.answered))for(const r of n.answered){if(!r||!(r.o>=0)||r.g===0)continue;for(const k of ofcEdFor(r.id,r.o))v.add(k);}
+  if(v.size)n.ofu=OFC_EDK.filter(k=>v.has(k));
+});
+geoAfter=(f=>function(n,opt,ent,now){const notes=f.apply(this,arguments)||[];
+  if(!n||n.npc||!ent)return notes;const is=ISSUE_BY_ID[ent.id],o=is?is.o.indexOf(opt):-1;if(o<0)return notes;
+  const ks=ofcEdFor(ent.id,o).filter(k=>!ofcEdHas(n,k));if(!ks.length)return notes;
+  n.ofu=OFC_EDK.filter(k=>ofcEdHas(n,k)||ks.includes(k));
+  const r=n.ofc&&OFC_ROOMS[n.ofc.r]?ofcGo(n.ofc.r):'';
+  for(const k of ks){const e=OFC_ED[k],tab={d:'Desks',s:'Sofas',l:'Lamps'}[k[0]]||'More';
+    notes.push(['The Office',`New for your ${r||'office'}: ${e[2]}. ${e[3].replace(/\{R\}/g,r||'office')} ${r?`Place it with Redecorate, under ${tab}.`:'It will be waiting in Redecorate once you have an office.'}`]);}
+  return notes;})(geoAfter);
 /* ── the six offices earned: an achievement for each set, and its reward line ──
    Each asks for a run of play in one part of the game. The set is tried on in Redecorate before it is earned, and only
    furnishes the room for keeps once the achievement is on the nation's record (n.ach), which is what everyone else sees. */
