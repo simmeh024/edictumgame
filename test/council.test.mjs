@@ -61,7 +61,7 @@ test('the game keeps the same calendar, and draws the Council’s system lines a
   const G = new Function(`const WAC_FIRST='2026-12',WAC_CUT=Date.UTC(2026,11,5,14),WAC_VOTE_DAYS=5;${html.slice(a, b)}return {wacWin,wacOpenAt,wacCloseAt};`)();
   for (let t = D(2026, 11, 20); t < D(2028, 3, 1); t += 7 * 3600000) assert.deepEqual(G.wacWin(t), wacWindow(t), new Date(t).toISOString());
   assert.match(html, /w==='wac'&&v\.sys==='wac'&&v\.tm===true\?'wac'/, 'a Council chat line keeps its system mark');
-  assert.match(html, /if\(m\.sys==='all'\|\|m\.sys==='wac'\)return rgcCastLine\(m,me,mod\);/);
+  assert.match(html, /if\(m\.sys==='all'\|\|m\.sys==='wac'(\|\|m\.sys==='ct')?\)return rgcCastLine\(m,me,mod\);/);
   assert.match(html, /m\.sys==='wac'\?'System · World Assembly Council':'System · To every region'/);
 });
 

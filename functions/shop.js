@@ -261,9 +261,10 @@ async function settle(cfg, uid) {
     const comp = compDoc.exists ? { at: compDoc.get('at'), until: compDoc.get('until') } : null;
     const prizes = prizeDoc.exists ? Object.values(prizeDoc.get('m') || {}).map(Number) : [];
     const shortPrizes = prizeDoc.exists ? Object.values(prizeDoc.get('d3') || {}).map(Number) : [];
+    const weekPrizes = prizeDoc.exists ? Object.values(prizeDoc.get('d7') || {}).map(Number) : [];
     const fgift = fgDoc.exists ? { p: fgDoc.get('p'), at: Number(fgDoc.get('at')) || 0 } : null;
     const grants = grantDoc.exists ? Object.fromEntries(Object.entries(grantDoc.get('p') || {}).map(([p, g]) => [p, Number(g && g.at) || 0])) : {};
-    const now = clock(cfg), picks = shop.get('picks') || {}, facts = { txs, adjs, subs: subMap, picks, now, comp, prizes, shortPrizes, fgift, grants };
+    const now = clock(cfg), picks = shop.get('picks') || {}, facts = { txs, adjs, subs: subMap, picks, now, comp, prizes, shortPrizes, weekPrizes, fgift, grants };
     /* One Month at the Chancery: the Founder's Package's thirty days, given once per founder (shopPrize fd: when; fdr: 1 for
        a founder who bought before they were part of it) once an admin has switched them on (shopMeta/fdays on, Admin ›
        Shop: functions/admin.js founderDays, with its dry run). Kept by the key, so a webhook retried or a settle run twice
@@ -731,6 +732,21 @@ export function packState(shop, grant) {
     return { p, name: CATALOGUE.products[p].name, owned: Number(owns[p]) || 0, fg: fg === p && !!owns[p], incl: !owns[p] && includedIn(p, owns),
       given: g ? { at: Number(g.at) || 0, by: String(g.by || ''), why: String(g.why || '') } : null };
   });
+}
+
+/* a week of the Club won in Certamen (functions/certamen.js): kept by its key (ct-<edition>), so a close run twice
+   gives nothing more, then the shop is settled so the membership shows at once */
+export async function grantPrizeWeek(uid, key, at) {
+  const db = getFirestore(), ref = db.doc('shopPrize/' + uid);
+  if (typeof uid !== 'string' || !uid || !/^[a-z0-9-]{3,40}$/.test(String(key))) return { ok: false };
+  const fresh = await db.runTransaction(async tx => {
+    const s = await tx.get(ref);
+    if (s.exists && (s.get('d7') || {})[key]) return false;
+    tx.set(ref, { d7: { [key]: at } }, { merge: true });
+    return true;
+  });
+  const cfg = await settings(false), e = await settle(cfg, uid);
+  return { ok: true, fresh, vip: e.vip };
 }
 
 /* a month of the Club won in the game (the flag competition's winner). key names the win, so asking twice grants once;

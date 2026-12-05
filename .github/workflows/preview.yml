@@ -71,6 +71,8 @@ jobs:
         run: npm run test:civic
       - name: The flag competition on the emulators
         run: npm run test:flagcomp
+      - name: Certamen on the emulators
+        run: npm run test:certamen
       - name: Admin operations, region controls and the statistics job
         run: npm run test:admin
       - name: The shop's server against a stand-in for Paddle, and the support inbox against one for Resend

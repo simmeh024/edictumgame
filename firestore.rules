@@ -552,6 +552,22 @@ service cloud.firestore {
     // a design in progress, kept for the player's other devices through the civic op fcDraft
     match /fcDraft/{uid} { allow read, write: if false; }
     match /flagcTest/{id} { allow read, write: if false; }
+    // Certamen (functions/certamen.js): the plan of the seasons and each edition's summary are public; the gallery of
+    // entries opens to everyone once voting starts (the summary's pub), without a name or anything else that says whose
+    // an entry is; the hall of every entry with its owner and votes comes with the results. Whose an entry is, the
+    // ballots and the reports stay with the server. Nothing is written from a browser.
+    match /certamenPlan/{id} { allow read: if true; allow write: if false; }
+    match /certamen/{e} {
+      allow read: if true;
+      allow write: if false;
+      match /gallery/{eid} { allow read: if get(/databases/$(database)/documents/certamen/$(e)).data.get('pub', 0) == 1; allow write: if false; }
+      match /hall/{eid} { allow read: if true; allow write: if false; }
+      match /entries/{eid} { allow read, write: if false; }
+      match /mine/{uid} { allow read, write: if false; }
+      match /ballots/{uid} { allow read, write: if false; }
+      match /reps/{rid} { allow read, write: if false; }
+    }
+    match /ctTest/{id} { allow read, write: if false; }
     // @mentions in Community Board posts (functions/board.js): written only by the server; the player reads and clears their own
     match /mentions/{uid}/m/{id} {
       allow read, delete: if isSelf(uid);

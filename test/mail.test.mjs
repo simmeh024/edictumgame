@@ -180,6 +180,7 @@ test('a run the mail service stops part of the way sends nothing twice, and the 
 });
 
 test('an entrant still short of its share of scoring hears once when judging opens and once on its last day', async () => {
+  process.env.EDICTUM_FC_LAST = '';   // the monthly competition ended with November 2026: keep it running for this test
   const M = '2032-03', open = Date.UTC(2032, 2, 19), close = Date.UTC(2032, 2, 24);
   const u = await user(), to = u.uid.toLowerCase() + '@example.test', other = await user(), to2 = other.uid.toLowerCase() + '@example.test';
   for (const [x, addr, name] of [[u, to, 'Bannerholm'], [other, to2, 'Quietmere']]) {
