@@ -28529,7 +28529,7 @@ function autoPlan(T,k){
 function writeClaims(cells,msg,auto,plan){
   if(!cells.length)return false;
   /* claims read the other nations' land, so none is written before it is known (landWait) */
-  {const w=landWait();if(w){if(!auto){S.mapMsg=w==='wait'?landWaitMsg():landOffMsg();S.mpMsg=S.mapMsg;render();}return false;}}
+  {const w=landWait();if(w){if(!auto){S.mapMsg=landMsg(w);S.mpMsg=S.mapMsg;render();}return false;}}
   const checked=mpClaimSequence(territory(),cells),cr=landCredits(S.nation),room=claimRoom(S.nation);if(checked.blocked.length||checked.cost>cr||checked.cost>room){if(!auto){S.mapMsg=checked.blocked[0]?.why||claimShortWhy(checked.cost,cr,room);S.mpMsg=S.mapMsg;render();}return false;}cells=checked.cells;if(!cells.length)return false;
   const now=Date.now(),n=clone(S.nation);
   n.claims=(n.claims||[]).concat(cells.map((c,k)=>({c,t:now+k})));if(plan)delete n.mapPlan;if(auto)autoLog(n,cells,now);
@@ -58475,7 +58475,7 @@ function updateFoundLoc(){for(const k of ['found-loc','found-loc-fs']){const p=d
 function settle(){
   const cell=S.mapPick;if(cell==null||!S.nation)return;
   /* not before the other nations' land is known: waited for (landTick settles then), or refused while offline */
-  {const w=landWait();if(w){S.landQk=null;if(w==='wait'){S.landQ=cell;S.mapMsg=landWaitMsg();}else{S.landQ=null;S.mapPick=null;S.mapMsg=landOffMsg();}updateMapPanel();redrawMaps();return;}}
+  {const w=landWait();if(w){S.landQk=null;if(w==='wait'){S.landQ=cell;S.mapMsg=landWaitMsg();}else{S.landQ=null;S.mapPick=null;S.mapMsg=landMsg(w);}updateMapPanel();redrawMaps();return;}}
   S.landQ=null;S.landQk=null;
   const prob=pickProblem(cell,territory());
   if(prob){S.mapMsg=prob;S.mapPick=null;updateMapPanel();redrawMaps();return;}
@@ -58652,7 +58652,12 @@ function normalizeBase(d){
 }
 /* observing another region (OBS), this browser's copy is neither read (its cells belong to another map) nor written */
 /* a copy a newer map's page left in this browser (a tab of the new build played here since) is not read: mapStaleStop */
-function loadLocal(){if(OBS||PV)return null;try{const raw=localStorage.getItem(LS_KEY),d=raw?JSON.parse(raw):null;if(mapAhead(d)){mapStaleStop();return null;}return raw?normalize(d):null;}catch(e){return null;}}
+/* this browser's copy was saved by a page of an older map than this one (its cv or loc.m): what it holds unsaved was played
+   on a map that left out the nations the new build had saved (mapAhead), and is not sent from here (connect, the first
+   read: localOld) */
+let localOld=false;
+const mapOlder=d=>!!d&&typeof d==='object'&&(typeof d.cv==='number'&&d.cv<MAP_VER||!!d.loc&&typeof d.loc==='object'&&typeof d.loc.m==='number'&&d.loc.m<MAP_VER);
+function loadLocal(){if(OBS||PV)return null;try{const raw=localStorage.getItem(LS_KEY),d=raw?JSON.parse(raw):null;if(mapAhead(d)){mapStaleStop();return null;}localOld=mapOlder(d);return raw?normalize(d):null;}catch(e){return null;}}
 function saveLocal(n){if(OBS||PV||tabPassive)return;try{if(n)localStorage.setItem(LS_KEY,JSON.stringify(n));else localStorage.removeItem(LS_KEY);}catch(e){}}
 
 /* Saves reach the region at most once every SAVE_GAP (this browser's copy is saved at once): the first
@@ -63023,8 +63028,13 @@ async function connect(){
        the record from before it settled. The page keeps its copy and the save settles it, as when the read comes first:
        the save lands (writeRemote, landed), or a later one is refused and replayed onto it (rebaseActs) */
     const ownRead=!!(remote&&S.nation&&(remoteBusy||sentLog.some(x=>x.t===remote.updatedAt)));
-    if(remote&&!ownRead&&(!S.nation||savedAfter(remote,S.nation)||saveRev(remote)===saveRev(S.nation)&&!S.nation._dirty&&remote.updatedAt>=S.nation.updatedAt)){
-      if(S.nation&&S.nation._dirty){keepUnsaved(S.nation);toast('Another device saved your nation while you were away. The latest save has been loaded. Your unsaved copy is in your account menu.');}
+    /* changes a page of an older map left unsaved (localOld) are not sent: the server refuses that page's saves (newer_map,
+       functions/civic.js) and it reloads for this build, which would otherwise send them, land claimed on a map without
+       the nations the new build had saved among them (Tela tyhate, 4 Dec 2026: mapPeerStale). They are set aside like a
+       copy another device's save overtook. */
+    const oldDirty=!!(remote&&!ownRead&&localOld&&S.nation&&S.nation._dirty);
+    if(remote&&!ownRead&&(oldDirty||!S.nation||savedAfter(remote,S.nation)||saveRev(remote)===saveRev(S.nation)&&!S.nation._dirty&&remote.updatedAt>=S.nation.updatedAt)){
+      if(S.nation&&S.nation._dirty){keepUnsaved(S.nation);toast(oldDirty?'Edictum was updated before your last changes were saved, so your nation is as it was last saved. Your unsaved copy is in your account menu.':'Another device saved your nation while you were away. The latest save has been loaded. Your unsaved copy is in your account menu.');}
       S.nation=remote;saveLocal(remote);}
     else if(S.nation&&S.mode==='world'){carried=!!S.nation._dirty;queueRemote();}
   }catch(e){saveFailed=true;
@@ -63085,6 +63095,7 @@ async function connect(){
       if(d.id===S.uid)mineHere=true;
       if(mapAhead(raw)){if(d.id===S.uid&&!OBS&&!PV)mapStaleStop();else ahead=true;continue;}
       const x=NX[d.id],n=normalize(x&&x.d?nxJoin(raw,x.d):raw);if(n){FADE_ID.set(n,d.id);auditNation(n,raw,d.id,Date.now());w[d.id]=n;}}
+    mapPeerAhead=ahead?(mapPeerAhead||Date.now()):0;
     if(ahead&&!mapStale&&window.__edictum&&typeof window.__edictum.checkVersion==='function')window.__edictum.checkVersion();
     /* this record left the region from another device: follow it there */
     if(!OBS&&!PV&&hadMine&&!mineHere&&S.nation&&!S.moving)db.doc('nations/'+uid).get().then(s=>{const raw=s.exists?s.data():null;
@@ -63201,14 +63212,32 @@ function landWait(){
   return '';
 }
 function landWaitWhy(){
-  if(S.mode==='world')return worldHeardAt?'':'wait';
+  if(S.mode==='world')return mapPeerStale()?'stale':worldHeardAt?'':'wait';
   if(S.mode!=='local')return '';
   const E=window.__edictum;if(!E||typeof E!=='object')return '';
   if(E.off)return E.why===LAND_LOCAL||LAND_DEV?'':'off';
   return 'wait';
 }
+/* ── a page older than its region's records (5 Dec 2026) ──
+   A record saved on a newer map is left out of this page's map (mapAhead, the region's listener), so its land looks free
+   here. On 4 Dec 2026 The Wandering Isles was the first nation of Meridian saved on map 6, and in the same second a tab
+   of Tela tyhate still on map 5 lost it from its map, and its land office spent 169 credits on the land it had held: 13
+   hexes The Wandering Isles had conquered went to Tela, a claim holding against a conquest. While such a record is in
+   the region, nothing is settled or claimed here ('stale') if the server's version.json says a newer build is out, or
+   for MAP_PEER_ASK_MS while that is asked; the page reloads for the new build once the player is not busy (src/shim.js,
+   checkVersion, buildState). The server's word decides, not the record's: a player who writes a high map version into
+   their own record leaves only the others' maps, and holds up nobody's claims for longer than the question takes. The
+   save permit refuses an older map's save as well (functions/civic.js, saveInput). */
+var mapPeerAhead=0,MAP_PEER_ASK_MS=60000;
+function mapPeerStale(){
+  if(!mapPeerAhead)return false;
+  const E=window.__edictum,b=E&&typeof E.buildState==='function'?E.buildState():'same';
+  return b==='new'||b===''&&Date.now()-mapPeerAhead<MAP_PEER_ASK_MS;
+}
 function landWaitMsg(){return `One moment: the map of ${REGION} is still loading the other nations’ land.`;}
 function landOffMsg(){return `Your game can’t reach the other players just now, so it can’t see whose land is whose. Reload the page when your connection is better to place your capital or claim land.`;}
+function landStaleMsg(){return `Edictum has been updated and nations of ${REGION} already play the new version, so this page can’t see all of their land. Reload the page to place your capital or claim land.`;}
+function landMsg(w){return w==='wait'?landWaitMsg():w==='stale'?landStaleMsg():landOffMsg();}
 /* the spot chosen while the region loaded, settled once it is in (if it is still free). One of the founding edict's
    places (S.landQk: by the sea, on farmland, in the hills) was found on a map without the others' land: if it turns out
    taken, the advisors' place of the same kind on the map now takes its place (seen in the core suite, 13 Nov 2026: the
@@ -63294,10 +63323,10 @@ document.addEventListener('click',e=>{
 mapPanel=(f=>function(){
   const h=f.apply(this,arguments),n=S.nation;if(OBS||!n||cellOf(n.loc)>=0)return h;
   const w=landWait(),why=n.rsx?`<div class="dwb-again cpl-again"><p class="hint">${esc(n.capital)} had to move: it stood on land ${esc(n.rsx.by||'another nation')} had claimed first. Choose a new place; settling costs nothing.</p><button class="btn ghost small-btn" data-act="cpl-why">What happened?</button></div>`:'';
-  return h+why+(w&&!S.mapMsg?`<p class="hint land-wait" role="status">${w==='wait'?landWaitMsg():landOffMsg()}</p>`:'');
+  return h+why+(w&&!S.mapMsg?`<p class="hint land-wait" role="status">${landMsg(w)}</p>`:'');
 })(mapPanel);
 /* offline, the quick places for a new capital give way to why they wait (they were found on a map without the others) */
-fdChoices=(f=>function(n,cls){return landWait()==='off'?`<p class="hint land-wait fd-off" role="status">${landOffMsg()}</p>`:f.apply(this,arguments);})(fdChoices);
+fdChoices=(f=>function(n,cls){const lw=landWait();return lw==='off'||lw==='stale'?`<p class="hint land-wait fd-off" role="status">${landMsg(lw)}</p>`:f.apply(this,arguments);})(fdChoices);
 fdCard=(f=>function(n){const h=f.apply(this,arguments);return h&&n&&n.rsx?h.replace(/(<p class="muted">)/,`$1${esc(n.capital)} had to move: it stood on land ${esc(n.rsx.by||'another nation')} had claimed first. `):h;})(fdCard);
 /* A safety valve for a machine-translated page (see pageTranslated): the translator still keeps its own copy of
    every piece of text it translated, so a long translated session grows by a few megabytes a page. After
@@ -67134,7 +67163,7 @@ function found(){
   commit(normalize(n));
   if(held==='wait'){S.landQ=pick;S.landQk=null;}
   S.view='nation';S.mapMsg='';render();window.scrollTo(0,0);
-  toast(held==='off'?fullName(n)+' has been founded. '+landOffMsg():held?fullName(n)+' has been founded. Its capital goes up as soon as the map of '+REGION+' has loaded.':lost?fullName(n)+' has been founded, but its chosen location was just taken. Choose another on the Map page.':fullName(n)+' has been founded.');
+  toast(held==='off'||held==='stale'?fullName(n)+' has been founded. '+landMsg(held):held?fullName(n)+' has been founded. Its capital goes up as soon as the map of '+REGION+' has loaded.':lost?fullName(n)+' has been founded, but its chosen location was just taken. Choose another on the Map page.':fullName(n)+' has been founded.');
 }
 /* From the front page the region's records may not be in yet (nothing is read before the visitor starts founding:
    connect, hmEngage), and found() checks the name and the room against them: it waits for them, as settling does,
@@ -72139,7 +72168,7 @@ function swapFromWhy(T,c){
 function swapCheck(from,to){
   const n=S.nation,T=territory(),mi=T.byId[myId()];
   const why=swapFromWhy(T,from);if(why)return {why};
-  {const lw=landWait();if(lw)return {why:lw==='wait'?landWaitMsg():landOffMsg()};}
+  {const lw=landWait();if(lw)return {why:landMsg(lw)};}
   const w=swapWait(n);if(w>0)return {why:`You can swap one hex a day. The next swap is possible in ${fmtDur(w)}.`};
   if(to===from||T.owner[to]===mi)return {why:'Choose free land to take instead, not land you already hold.'};
   if(!(to>=0&&to<MAP.N)||!claimLand(to))return {why:'Open sea can’t be claimed. Choose free land or a lake.'};
@@ -73838,7 +73867,7 @@ mapFsBar=(f=>function(kind){return kind==='found'&&S.nation?`<div class="map-fs-
 answer=(f=>function(id,o){
   const n0=S.nation;if(id!==FD_ID||!n0||cellOf(n0.loc)>=0)return f.apply(this,arguments);
   /* offline, the edict stays open: its pins were drawn on a map without the other nations' land */
-  if(landWait()==='off'){toast(landOffMsg());return;}
+  {const lw=landWait();if(lw==='off'||lw==='stale'){toast(landMsg(lw));return;}}
   const T=territory(),c=fdSites(n0,T)[o];
   if(!(c>=0)||pickProblem(c,T)){S.fdSites=null;render();toast('Another nation has just settled or claimed land near that pin. The advisors have moved their pins: choose again.');return;}
   const r=f.apply(this,arguments);S.mapPick=c;settle();if(S.landQ===c)S.landQk=o;return r;
@@ -73887,7 +73916,7 @@ nationView=(f=>function(v){return fdCard(S.nation)+f.apply(this,arguments);})(na
 issuesView=(f=>function(v){return fdCard(S.nation)+f.apply(this,arguments);})(issuesView);
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act="fd-pick"]');if(!el||!S.nation)return;
   const n=S.nation,k=+el.dataset.o;if(cellOf(n.loc)>=0)return;
-  if(landWait()==='off'){toast(landOffMsg());return;}
+  {const lw=landWait();if(lw==='off'||lw==='stale'){toast(landMsg(lw));return;}}
   if((n.inbox||[]).some(x=>x.id===FD_ID)){answer(FD_ID,k);if(cellOf(S.nation.loc)>=0&&S.view!=='issues'){S.result=null;go('map');}return;}
   const T=territory(),c=fdSites(n,T)[k];
   if(!(c>=0)||pickProblem(c,T)){S.fdSites=null;render();toast('Another nation has just settled or claimed land near that place. Choose again.');return;}

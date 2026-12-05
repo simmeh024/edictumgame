@@ -70,3 +70,32 @@ test('a spot picked by hand, or with no free place of its kind, is only told it 
   const a = queued({ taken: [5] }); assert.equal(a.settled, null); assert.match(a.toast, /could not go up where you chose/);
   const b = queued({ taken: [5, 8], k: 1 }); assert.equal(b.settled, null); assert.match(b.toast, /Too close to Eastmere/);
 });
+
+/* 5 Dec 2026: a page older than its region's records (mapPeerStale). The region's listener leaves a newer map's record out of
+   this page's map, so its land looks free: Tela tyhate's land office spent 169 credits on The Wandering Isles' land that way
+   on 4 Dec, the second after The Wandering Isles was first saved on map 6. */
+test('a newer map\'s record in the region: no land while a newer build is out, or for a minute while that is asked', () => {
+  let said = '';
+  const k = kit({ heard: 1, E: { buildState: () => said } });
+  assert.equal(k.wait(), '', 'no such record: nothing');
+  k.ctx.mapPeerAhead = 1e12;
+  assert.equal(k.wait(), 'stale', 'version.json not answered yet');
+  k.later(k.ctx.MAP_PEER_ASK_MS - 1); assert.equal(k.wait(), 'stale');
+  k.later(2); assert.equal(k.wait(), '', 'no answer within the minute: the record is not trusted further');
+  said = 'new'; assert.equal(k.wait(), 'stale', 'a newer build is out');
+  k.later(100 * k.ctx.LAND_WAIT_MS); assert.equal(k.wait(), 'stale', 'until the page reloads, however long');
+  said = 'same'; assert.equal(k.wait(), '', 'this build is the latest: a high map version written into a record stops nobody');
+  said = 'new'; k.ctx.mapPeerAhead = 0; assert.equal(k.wait(), '', 'the record gone from the region: nothing');
+  const s = kit({ heard: 1, E: { buildState: () => 'new' } }); s.ctx.mapPeerAhead = 1e12; s.ctx.OBS = {};
+  assert.equal(s.wait(), '', 'an observer claims nothing anyway');
+  const q = kit({ heard: 1, E: {} }); q.ctx.mapPeerAhead = 1e12;
+  assert.equal(q.wait(), '', 'an adapter that cannot say: as before');
+});
+test('every land refusal says why, the stale page too', () => {
+  const a = src.indexOf('function landWaitMsg('), b = src.indexOf('\n', src.indexOf('function landMsg(', a));
+  const ctx = vm.createContext({ REGION: 'Meridian Reach' });
+  vm.runInContext(src.slice(a, b), ctx);
+  assert.match(ctx.landMsg('stale'), /updated[^]*Reload the page/);
+  assert.equal(ctx.landMsg('wait'), ctx.landWaitMsg()); assert.equal(ctx.landMsg('off'), ctx.landOffMsg());
+  for (const m of [...src.matchAll(/w==='wait'\?landWaitMsg\(\):landOffMsg\(\)/g)]) assert.fail('a land refusal still maps stale to the offline message: ' + m[0]);
+});
