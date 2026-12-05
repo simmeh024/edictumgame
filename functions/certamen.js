@@ -1,7 +1,9 @@
 import { HttpsError } from 'firebase-functions/v2/https';
-import { FieldValue } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { eligibility, refuse } from './eligibility.js';
-import { CT, CT_KEYS, CT_NEED, CT_REPORT, ctOk, ctEd, ctTimes, ctClock, ctPhase, ctPlanFill, ctWhere, ctPlanCheck, ctSnap, ctMask, ctOpt, ctAllow, ctBallot, ctRank, ctSuspect } from './certamen-core.js';
+import { CT, CT_KEYS, CT_NEED, CT_REPORT, ctOk, ctEd, ctTimes, ctClock, ctPhase, ctPlanFill, ctWhere, ctPlanCheck, ctSnap, ctMask, ctOpt, ctAllow, ctBallot, ctRank, ctSuspect, CT_ANN, ctAnnId, ctAnnText } from './certamen-core.js';
+import { RC_KEEP } from './regionchat.js';
+import DATA from './civic-data.json' with { type: 'json' };
 
 /* Certamen: the weekly competition of every region together (functions/certamen-core.js has the calendar and the
    rules), kept wholly here (civic ops ct*), so nobody sees whose entry they vote for, a vote total before the results,
@@ -9,7 +11,8 @@ import { CT, CT_KEYS, CT_NEED, CT_REPORT, ctOk, ctEd, ctTimes, ctClock, ctPhase,
      certamenPlan/main            public: the seasons {s: {season: {e: first edition, c: [category a week]}}}, written
                                   ahead (the season after the current one always exists); staff change weeks not opened
      certamen/{e}                 public: an edition {e, s, w, c, open, close, end, st, n: entries, pub?: 1 once the
-                                  gallery is open, res?: the results, hw?: 1 once the hall is written, cx?: why cancelled}
+                                  gallery is open, res?: the results, hw?: 1 once the hall is written, cx?: why cancelled,
+                                  ann?: when every region's chat was told the edition opened}
                                   st: scheduled | entries | voting | finalising | results | archived | cancelled
                                   res {at, all, votes, voters, top: [{e, u, nm, rg, d, v, pl}] (every entry placed 1 to 3), club?: 1}
      certamen/{e}/gallery/{eid}   public once pub: an entry as voters see it {k: its place in the shuffle, d: the design}
@@ -77,6 +80,7 @@ async function dueRun(db, now) {
         if (!again.exists) tx.set(ref, { ...head, st: clock === 'finalising' ? 'finalising' : clock, n: 0, ...(clock === 'voting' || clock === 'finalising' ? { pub: 1 } : {}) });
       });
       done.push(e + ':new');
+      if (clock === 'entries' && await announce(db, e)) done.push(e + ':ann');
       if (clock === 'finalising') { await ctFinal(db, e, now); done.push(e + ':final'); }
       continue;
     }
@@ -85,11 +89,36 @@ async function dueRun(db, now) {
     else if (clock === 'finalising' && !(sum.st === 'results' || sum.st === 'archived') || (sum.st === 'results' && !(sum.hw === 1 && sum.res && sum.res.club === 1))) {
       await ctFinal(db, e, now); done.push(e + ':final');
     }
+    if (clock === 'entries' && !sum.ann && await announce(db, e)) done.push(e + ':ann');
   }
   /* the edition before the latest one with results is archived */
   const prev = db.doc(root(cur - 2));
   if (ctOk(cur - 2)) { const p = await prev.get(); if (p.exists && p.get('st') === 'results') { await prev.set({ st: 'archived' }, { merge: true }); done.push(cur - 2 + ':archived'); } }
   return done;
+}
+
+/* ── the announcement: when an edition opens for entries, one line in every region's chat, rchat/{reg}/chat/{id}
+   {a 'certamen', nm 'Certamen', x, t, exp, st 'admin', tm: true, sys 'ct', c: the category, e: the edition}, under one id
+   (ctAnnId), written once, in the transaction that marks the summary (ann). game/edictum.html draws it with the
+   category's icon and a link to the page; a game from before draws an Edictum team line with the words. The emulators
+   announce only when a test asks (ctTest/clock {ann: 1}), so other suites' chats stay as they expect them. ── */
+const REGIONS = (DATA.regions || []).map(R => R.id);
+async function annOn(db) {
+  if (process.env.FUNCTIONS_EMULATOR !== 'true') return true;
+  const s = await db.doc('ctTest/clock').get();
+  return s.exists && s.get('ann') === 1;
+}
+async function announce(db, e) {
+  if (!REGIONS.length || !(await annOn(db))) return false;
+  const ref = db.doc(root(e)), id = ctAnnId(e);
+  return db.runTransaction(async tx => {
+    const s = await tx.get(ref), c = s.exists ? s.get('c') : '';
+    if (!s.exists || s.get('ann') || s.get('st') === 'cancelled' || !CT_ANN[c]) return false;
+    const now = Date.now(), x = ctAnnText(e, c), exp = Timestamp.fromMillis(now + RC_KEEP);
+    tx.set(ref, { ann: now }, { merge: true });
+    for (const reg of REGIONS) tx.set(db.doc('rchat/' + reg + '/chat/' + id), { a: 'certamen', nm: 'Certamen', x, t: now, exp, st: 'admin', tm: true, sys: 'ct', c, e });
+    return true;
+  });
 }
 
 /* the results: work out the places, publish them (once), grant every first place its Club week (once), then write the

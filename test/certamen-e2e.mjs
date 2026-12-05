@@ -3,11 +3,11 @@
 // votes in the anonymous gallery; then the podium, the goods, the winner's Club weeks and laurel, the achievements,
 // the Hall of Champions, the calendar and the staff's page. Certamen's clock is moved by ctTest/clock (emulators only).
 //   npm run test:certamen-e2e        CT_SHOTS=<folder> keeps a picture of every category's entry and gallery
-import { player, open, ready, found, register, until, check, finish, text, nav, clearEmulators, sleep, restListAdmin, setClaims, FS_HOST, PROJECT } from './lib.mjs';
+import { player, open, ready, found, register, until, check, finish, text, nav, chatTab, clearEmulators, sleep, restListAdmin, setClaims, FS_HOST, PROJECT } from './lib.mjs';
 import { CT, ctTimes } from '../functions/certamen-core.js';
 await clearEmulators();
 const doc = path => `http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/${path}`;
-const clockTo = t => fetch(doc('ctTest/clock'), { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields: { skew: { integerValue: String(t - Date.now()) } } }) });
+const clockTo = t => fetch(doc('ctTest/clock'), { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields: { skew: { integerValue: String(t - Date.now()) }, ann: { integerValue: '1' } } }) });   // ann: the region chats are told
 const admin = async path => { const r = await fetch(doc(path), { headers: { authorization: 'Bearer owner' } }); return r.status === 200 ? (await r.json()).fields || {} : null; };
 const H = 3600000, LABEL = { sedes: 'Sedes Potestatis', scutum: 'Scutum', vexillum: 'Vexillum', scriptura: 'Scriptura', moneta: 'Moneta', persona: 'Persona', diploma: 'Diploma' };
 const ct = p => p.evaluate(() => { const X = window.EDICTUM_PROBE.ct(); return { st: X.CT.st, ballot: X.CT.ballot, saved: X.CT.saved, saving: X.CT.saving }; });
@@ -15,6 +15,9 @@ const page = async p => { await nav(p, 'certamen'); await p.waitForSelector('.ct
 const fresh = async (p, go = true) => { await p.reload(); await ready(p); await p.waitForSelector('.layout'); if (go) await page(p); };
 const drawn = (p, sel) => until(async () => p.evaluate(s => { const l = [...document.querySelectorAll(s)]; return l.length > 0 && l.every(el => !el.hasAttribute('data-ct-k') && !!el.querySelector('svg,img')); }, sel), 15000);
 const shot = async (p, name) => { if (process.env.CT_SHOTS) { await p.evaluate(() => { const t = document.getElementById('toast'); if (t) t.hidden = true; }); await p.screenshot({ path: `${process.env.CT_SHOTS}/${name}.png`, fullPage: true }).catch(() => {}); } };
+const openChat = async p => { if (!(await p.$('#rgc-dock:not([hidden])'))) await p.click('.rgc-btn'); await p.waitForSelector('#rgc-dock:not([hidden])'); };
+const closeChat = async p => { if (await p.$('#rgc-dock:not([hidden])')) { await p.click('#rgc-dock [data-rgc="close"]'); await p.waitForSelector('#rgc-dock', { state: 'hidden' }); } };
+const icons = new Set();
 const civic = (p, data) => p.evaluate(async d => { try { return await (await window.claude.use('civic')).request(d); } catch (e) { return { err: e.code || e.message }; } }, data);
 
 await clockTo(ctTimes(1).open + 2 * H);
@@ -38,6 +41,24 @@ for (let e = 1; e <= 7; e++) {
   await clockTo(t.open + 2 * H);
   await fresh(A);
   check(`Edition ${e}: the page opens on ${LABEL[cat]}, accepting entries`, await until(async () => (await text(A, '.ct-h')).startsWith(LABEL[cat]) && /Entries/.test(await text(A, '.ct-steps li.on')), 15000), await text(A, '.ct-title') + ' | ' + await text(A, '.ct-steps'));
+  /* every region's chat is told: the category in a short line, its own icon, and a link to the page */
+  if (e === 1) await nav(A, 'nation');
+  await openChat(A); await chatTab(A, 'region');
+  const ann = `#rgc-dock .rgc-l.ct-ann-${cat}`;
+  check(`Edition ${e}: the region chat announces ${LABEL[cat]}`, await until(async () => !!(await A.$(ann)), 20000)
+    && new RegExp(`^${LABEL[cat]} is open: .+[.] Entries close .+[.] Open Certamen$`).test(await text(A, ann + ' .rgc-sx')) && (await text(A, ann + ' .rgc-sh span')) === `Certamen · Edition ${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'][e - 1]}`,
+    (await text(A, '#rgc-dock .rgc-cast:last-of-type')).slice(0, 300));
+  const icon = await A.evaluate(s => document.querySelector(s + ' .ct-ann-ic svg')?.innerHTML || '', ann);
+  check(`Edition ${e}: with an icon of its own`, !!icon && !icons.has(icon)); icons.add(icon);
+  check(`Edition ${e}: told once`, await A.locator('#rgc-dock .rgc-l.ct-ann').count() === e);
+  if (e === 1) {
+    await shot(A, 'ct-0-chat');
+    await A.click(ann + ' a[data-v="certamen"]');
+    check('the line opens Certamen', await until(async () => !!(await A.$('#main .ct-tabs')), 15000));
+  }
+  if (e === 7) await shot(A, 'ct-7-chat');
+  await closeChat(A);
+  if (e === 1) await page(A);
   if (e === 1) check('as Season I, Week I, Edition I', /Season I · Week I · Edition I\b/.test(await text(A, '.ct-title .eyebrow')), await text(A, '.ct-title'));
   if (cat === 'moneta') { await A.selectOption('#ct-opt-moneta', '6'); await sleep(300); }
   check(`Edition ${e}: the preview draws the design as voters will see it`, await drawn(A, '.ct-prev .ct-art'), await A.evaluate(() => document.querySelector('.ct-prev')?.innerHTML.slice(0, 300)));

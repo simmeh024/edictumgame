@@ -4,7 +4,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { CT, ctTimes } from '../functions/certamen-core.js';
+import { CT, ctTimes, ctAnnId, ctAnnText, roman } from '../functions/certamen-core.js';
+import DATA from '../functions/civic-data.json' with { type: 'json' };
 const require = createRequire(new URL('../functions/package.json', import.meta.url));
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
@@ -208,4 +209,41 @@ test('admins cancel an edition and reorder the weeks to come; moderators may not
   s = (await db.doc(`certamen/${E}`).get()).data();
   assert.equal(s.st, 'entries'); assert.equal(s.cx, undefined);
   assert.equal((await civic(P, { op: 'ctEnter' })).fresh, true);
+});
+
+test('when an edition opens, every region’s chat is told once, in the category’s words; never a cancelled one', async () => {
+  const E = 20, t = ctTimes(E), regs = DATA.regions.map(R => R.id);
+  const P = await player('Heraldia'), admin = await staffer('Criers', { admin: true });
+  const lines = e => db.getAll(...regs.map(r => db.doc(`rchat/${r}/chat/${ctAnnId(e)}`)));
+  const tell = (at, ann = 1) => db.doc('ctTest/clock').set({ skew: at - Date.now(), ann });
+  await tell(t.open + H);
+  const st = await civic(P, { op: 'ctState' });
+  assert.equal(st.e, E); assert.equal(st.phase, 'entries');
+  let got = await lines(E);
+  assert.equal(got.filter(s => s.exists).length, regs.length, 'a line in every region');
+  const L = got[0].data();
+  assert.equal(L.sys, 'ct'); assert.equal(L.c, st.c); assert.equal(L.e, E); assert.equal(L.tm, true); assert.equal(L.st, 'admin'); assert.equal(L.a, 'certamen'); assert.equal(L.nm, 'Certamen');
+  assert.equal(L.x, ctAnnText(E, st.c)); assert.ok(L.x.startsWith(`Certamen, Edition ${roman(E)}. `), L.x); assert.ok(L.x.length < 160, 'short');
+  assert.ok(Math.abs(L.t - Date.now()) < 60000, 'stamped with the real time, not the test clock'); assert.ok(L.exp.toMillis() > Date.now());
+  assert.ok(got.every(s => s.get('x') === L.x && s.get('t') === L.t), 'the same line in every region');
+  const ann = (await db.doc(`certamen/${E}`).get()).get('ann');
+  assert.ok(ann > 0);
+  await Promise.all([civic(P, { op: 'ctState' }), civic(P, { op: 'ctState' })]);
+  got = await lines(E);
+  assert.ok(got.every(s => s.get('t') === L.t), 'told once'); assert.equal((await db.doc(`certamen/${E}`).get()).get('ann'), ann);
+  assert.equal(new Set(CT.CATS.map(c => ctAnnText(E, c))).size, CT.CATS.length, 'each category its own words');
+  /* the next edition, cancelled before it opens: never told; put back on while it runs: told */
+  assert.deepEqual(await civic(admin, { op: 'ctCancel', e: E + 1, why: 'A fault' }), { ok: true });
+  await tell(ctTimes(E + 1).open + H);
+  assert.equal((await civic(P, { op: 'ctState' })).phase, 'cancelled');
+  assert.equal((await lines(E + 1)).filter(s => s.exists).length, 0, 'a cancelled edition is not announced');
+  assert.deepEqual(await civic(admin, { op: 'ctCancel', e: E + 1, undo: 1 }), { ok: true });
+  const st2 = await civic(P, { op: 'ctState' });
+  got = await lines(E + 1);
+  assert.equal(got.filter(s => s.exists && s.get('c') === st2.c && s.get('e') === E + 1).length, regs.length, 'announced once it is back on');
+  /* the emulators announce only when a test asks, so other suites' chats stay as they were */
+  await tell(ctTimes(E + 2).open + H, 0);
+  assert.equal((await civic(P, { op: 'ctState' })).e, E + 2);
+  assert.equal((await lines(E + 2)).filter(s => s.exists).length, 0);
+  assert.equal((await db.doc(`certamen/${E + 2}`).get()).get('ann'), undefined);
 });

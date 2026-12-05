@@ -13,7 +13,7 @@ One edition a week, in seasons of seven, one category a week. All times are UTC.
 | Saturday 00:00 | voting closes, the results are published |
 | Saturday 12:00 | the next edition opens |
 
-Edition I opened on Saturday 5 December 2026 at 12:00 (`CT.START`). Editions are numbered for good (Edition IV) and within their season (Season I, Week IV).
+Edition I opened on Saturday 5 December 2026 at 12:00 (`CT.START`). The menu calls the page "Certamen (Contest)", as it calls the Colloquium "Colloquium (AMA)". Editions are numbered for good (Edition IV) and within their season (Season I, Week IV).
 
 Season I runs in this order: Sedes Potestatis (seat of power, the office), Scutum (arms), Vexillum (flag), Scriptura (script), Moneta (banknote), Persona (portrait), Diploma (passport). Each season after that is Season I's order with one or two swaps of neighbours. The swaps are picked from the season's number, never repeat the season before, and never put the same category in two weeks running across a season's turn (`ctSeasonOrder`).
 
@@ -33,7 +33,8 @@ To add a category later, add it at the end of `CT.CATS` and `CT_KEYS` in `functi
 | Path | Who reads | What |
 | --- | --- | --- |
 | `certamenPlan/main` | everyone | `{s: {season: {e: first edition, c: [category a week]}}}` |
-| `certamen/{e}` | everyone | `{e, s, w, c, open, close, end, st, n, pub?, res?, hw?, cx?}` |
+| `certamen/{e}` | everyone | `{e, s, w, c, open, close, end, st, n, pub?, res?, hw?, cx?, ann?}` (`ann`: when the region chats were told) |
+| `rchat/{reg}/chat/certamen<e, 12 digits>` | the region | the announcement: `{a 'certamen', nm 'Certamen', x, t, exp, st 'admin', tm, sys 'ct', c, e}` |
 | `certamen/{e}/gallery/{eid}` | everyone, once `pub == 1` | `{k: place in the shuffle, d: masked copy, c}` |
 | `certamen/{e}/hall/{eid}` | everyone | written with the results: `{u, nm, rg, d, o, v, pl, t}` |
 | `certamen/{e}/entries/{eid}` | server | `{u, nm, rg, d: the copy, o: the choice, t, k, rp?}` |
@@ -43,6 +44,16 @@ To add a category later, add it at the end of `CT.CATS` and `CT_KEYS` in `functi
 | `ctTest/clock` | server | `{skew}`, honoured in the emulators only |
 
 `st` is one of `scheduled`, `entries`, `voting`, `finalising`, `results`, `archived` or `cancelled`. The phase a player sees comes from the clock (`ctPhase`). The summary's `st` only adds whether the results are out, and whether the edition was cancelled. An edition is archived once the one after it has results.
+
+## The announcement
+
+When an edition opens for entries, every region's chat gets one short line: the edition, the category in its own words (`CT_ANN` in `functions/certamen-core.js`), and when entries close. For example: "Certamen, Edition II. Scutum is open: enter your coat of arms. Entries close on Wednesday 16 December at 00:00 UTC."
+
+- `ctDue` writes it (`announce` in `functions/certamen.js`) in the transaction that sets the summary's `ann`, under one id in every region (`ctAnnId`). So an edition is told once, however many requests run at the time.
+- A cancelled edition is not told. If an admin puts it back on while entries run, it is told then.
+- The game draws the line (`ctAnnHtml`, chat `sys 'ct'`) with the category's icon and colour (`CT_ICON`, `.ct-ann-<category>`). It shows how the edition stands now: entries close at a time, voting open until a time, or results out. A link opens the page.
+- A game from before draws it as an Edictum team line with the words. Staff can remove it from a region like any line.
+- In the emulators, editions are announced only when a test asks (`ctTest/clock {ann: 1}`), so other suites' chats stay as they expect.
 
 ## Entries
 
@@ -92,6 +103,6 @@ A closed account or a removed nation leaves an open edition, and its ballots and
 ## Tests
 
 - `test/certamen.test.mjs` (in `test:fx`): the rules, and the page's copies of them.
-- `npm run test:certamen`: the server against the emulators. It covers a whole edition, an edition nobody visited, staff removal, cancelling and reordering.
-- `npm run test:certamen-e2e`: a season of seven editions in the browser. `CT_SHOTS=<folder>` keeps a picture of every category.
+- `npm run test:certamen`: the server against the emulators. It covers a whole edition, an edition nobody visited, staff removal, cancelling, reordering and the region chats' announcement.
+- `npm run test:certamen-e2e`: a season of seven editions in the browser, each announced in the region chat with its own icon. `CT_SHOTS=<folder>` keeps a picture of every category.
 - `test/rules.test.mjs`: who reads what.

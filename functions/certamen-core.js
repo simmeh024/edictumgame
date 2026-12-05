@@ -225,6 +225,28 @@ export function ctRank(entries, ballots) {
 /* the prize of a place: goods, and the Club days for first */
 export function ctPrize(pl) { return pl >= 1 && pl <= CT.PRIZES.length ? { goods: CT.PRIZES[pl - 1], club: pl === 1 ? CT.CLUB_DAYS : 0 } : null; }
 
+/* ── the announcement ──
+   When an edition opens for entries, every region's chat gets one short line (functions/certamen.js, announce): the
+   edition, the category in its own words, and when entries close. It is written under one id in every region
+   (ctAnnId: 20 letters and digits, so staff can remove it like any line). The game draws it with the category's icon
+   and a link to the page from c and e; these words are what an older game, the staff's chat view and a notice show. */
+export const CT_ANN = Object.freeze({
+  sedes: 'Sedes Potestatis is open: show the world your seat of power.',
+  scutum: 'Scutum is open: enter your coat of arms.',
+  vexillum: 'Vexillum is open: enter your national flag.',
+  scriptura: 'Scriptura is open: enter your nation’s script.',
+  moneta: 'Moneta is open: enter your finest banknote.',
+  persona: 'Persona is open: enter a portrait of your leader or a minister.',
+  diploma: 'Diploma is open: enter your passport.'
+});
+const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export const ctAnnId = e => 'certamen' + String(e).padStart(12, '0');
+export function ctAnnText(e, c) {
+  const d = new Date(ctTimes(e).close);
+  return `Certamen, Edition ${roman(e)}. ${CT_ANN[c] || 'A new contest is open.'} Entries close on ${DAY_NAMES[d.getUTCDay()]} ${d.getUTCDate()} ${MONTH_NAMES[d.getUTCMonth()]} at 00:00 UTC.`;
+}
+
 /* ── staff marks (never applied by themselves) ──
    For the staff's page: entries whose votes look gathered rather than earned. ballots: [{uid, v, f: when the voter's
    nation was founded}], at: when voting opened. An entry is marked

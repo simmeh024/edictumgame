@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { CT, CT_KEYS, CT_ANON, CT_OFC_ACH, CT_SUS, ctOk, ctEd, ctTimes, ctClock, ctPhase, roman, ctSeasonOrder, ctSeasonOk, ctPlanFill, ctWhere, ctPlanCheck, ctSnap, ctMask, ctOpt, ctAllow, ctBallot, ctRank, ctPrize, ctSuspect } from '../functions/certamen-core.js';
+import { CT, CT_KEYS, CT_ANON, CT_ANN, ctAnnId, ctAnnText, CT_OFC_ACH, CT_SUS, ctOk, ctEd, ctTimes, ctClock, ctPhase, roman, ctSeasonOrder, ctSeasonOk, ctPlanFill, ctWhere, ctPlanCheck, ctSnap, ctMask, ctOpt, ctAllow, ctBallot, ctRank, ctPrize, ctSuspect } from '../functions/certamen-core.js';
 import { entitlement } from '../functions/shop-core.js';
 
 const DAY = 86400000, H = 3600000;
@@ -173,14 +173,20 @@ test('the game’s page repeats the server’s calendar, numbers and copies', ()
   const sec = html.slice(html.indexOf('/* ───────── Certamen: the weekly competition'), html.indexOf('const CT={st:null'));
   assert.ok(sec.length > 1000, 'the page has its Certamen section');
   const sets = html.slice(html.indexOf('const OFC_SETS='), html.indexOf('\n', html.indexOf('const OFC_SETS=')));
-  const ctx = vm.createContext({ DAY, OFC_SETS: vm.runInNewContext('(' + sets.slice('const OFC_SETS='.length).replace(/;$/, '') + ')'),
+  const ctx = vm.createContext({ DAY, NAV_SVG: (p, w) => `<svg width="${w}">${p}</svg>`, FR_UI: {}, OFC_SETS: vm.runInNewContext('(' + sets.slice('const OFC_SETS='.length).replace(/;$/, '') + ')'),
     hash: s => { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; } });
-  vm.runInContext(sec + '\nthis.X={CT_RULES,CT_KEYS,CT_CAT,CT_ANON,ctEd,ctTimes,ctClock,ctPhaseOf,ctRoman,ctAllowOf,ctWhere,ctSnapLocal,ctMaskLocal,ctSame};', ctx);
+  vm.runInContext(sec + '\nthis.X={CT_RULES,CT_KEYS,CT_CAT,CT_ANON,CT_ANN,CT_ICON,ctEd,ctTimes,ctClock,ctPhaseOf,ctRoman,ctAllowOf,ctWhere,ctSnapLocal,ctMaskLocal,ctSame};', ctx);
   const X = ctx.X;
   for (const k of ['START', 'WEEK', 'ENTER_MS', 'VOTE_MS', 'VOTES', 'CLUB_DAYS', 'PAGE', 'VOTE_AGE']) assert.equal(X.CT_RULES[k], CT[k], k);
   assert.deepEqual([...X.CT_RULES.CATS], [...CT.CATS]); assert.deepEqual([...X.CT_RULES.PRIZES], [...CT.PRIZES]);
   for (const c of CT.CATS) { assert.deepEqual([...X.CT_KEYS[c]], [...CT_KEYS[c]], c); assert.ok(X.CT_CAT[c] && X.CT_CAT[c].l && X.CT_CAT[c].e, 'a name for ' + c); }
   assert.deepEqual({ ...X.CT_ANON }, { ...CT_ANON });
+  /* the region chat's announcement: the page draws the server's words, each category with an icon of its own */
+  assert.deepEqual({ ...X.CT_ANN }, { ...CT_ANN });
+  assert.equal(new Set(CT.CATS.map(c => X.CT_ICON[c])).size, CT.CATS.length, 'an icon of its own for each category');
+  for (const c of CT.CATS) { assert.ok(CT_ANN[c].startsWith(X.CT_CAT[c].l + ' is open: '), c); assert.ok(ctAnnText(1, c).length < 160, c + ' kept short'); }
+  for (const e of [1, 7, 99999]) assert.match(ctAnnId(e), /^[A-Za-z0-9]{20}$/);
+  assert.equal(ctAnnText(1, 'sedes'), 'Certamen, Edition I. Sedes Potestatis is open: show the world your seat of power. Entries close on Wednesday 9 December at 00:00 UTC.');
   assert.deepEqual(Object.values(ctx.OFC_SETS).sort(), [...CT_OFC_ACH].sort(), 'the office sets are the six whose achievements an entry keeps');
   const plan = ctPlanFill(null, 30).plan;
   for (let x = CT.START - DAY; x < CT.START + 200 * DAY; x += 7 * H + 3) {
