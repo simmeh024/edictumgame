@@ -1,12 +1,13 @@
 // The World Assembly Council (27 Nov 2026; functions/council.js, game/edictum.html "the World Assembly Council"). Every
-// region's Delegate holds that region's seat; the chair is elected by region from the 1st to the 6th of each month; motions
+// region's Delegate holds that region's seat; the chair is elected by region in the last five days of each month and takes
+// office on the 1st (the first vote, December 2026's, ran from 1 December and closed early on the 5th); motions
 // pass once more than half of the seats, and at least two, vote For; a passed edict idea goes to the admins. The ops run
 // here against a small in-memory Firestore, with the Assembly engine stood in by a table of Delegates.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
-  WAC_FIRST, WAC_VOTE_DAYS, wacMonth, wacOpenAt, wacCloseAt, wacNext, wacWindow, wacDue, wacCount, wacChairFrom, wacPasses,
+  WAC_FIRST, WAC_CUT, WAC_MOVED, WAC_VOTE_DAYS, wacMonth, wacCountLine, wacOpenAt, wacCloseAt, wacNext, wacWindow, wacDue, wacCount, wacChairFrom, wacPasses,
   wacRefresh, wacNote, council, councilAdmin, resetCouncil, isCouncilOp
 } from '../functions/council.js';
 import { RC_WAC, rcShared, rcMayUse } from '../functions/regionchat.js';
@@ -17,25 +18,62 @@ const civic = fs.readFileSync(new URL('../functions/civic.js', import.meta.url),
 const admin = fs.readFileSync(new URL('../functions/admin.js', import.meta.url), 'utf8');
 const D = (y, m, d, h = 0) => Date.UTC(y, m - 1, d, h);
 
-test('the calendar: the vote runs from the 1st to the 6th of each month, from December 2026', () => {
+test('the calendar: the vote runs the last five days of each month and closes on the 1st; the first closed early', () => {
   assert.equal(WAC_FIRST, '2026-12');
   assert.equal(WAC_VOTE_DAYS, 5);
+  assert.equal(WAC_CUT, D(2026, 12, 5, 14));
   assert.equal(wacMonth(D(2026, 12, 31, 23)), '2026-12');
   assert.equal(wacNext('2026-12'), '2027-01');
   assert.equal(wacNext('2027-01'), '2027-02');
-  assert.equal(wacOpenAt('2027-03'), D(2027, 3, 1));
-  assert.equal(wacCloseAt('2027-03'), D(2027, 3, 6));
-  // before the first vote: the first one, not yet open
-  assert.deepEqual(wacWindow(D(2026, 11, 27)), { m: '2026-12', open: D(2026, 12, 1), close: D(2026, 12, 6), on: false });
+  // the vote for a month's chair: the last five days of the month before, to 00:00 UTC on the 1st
+  assert.equal(wacOpenAt('2027-01'), D(2026, 12, 27));
+  assert.equal(wacCloseAt('2027-01'), D(2027, 1, 1));
+  assert.equal(wacOpenAt('2027-03'), D(2027, 2, 24), 'February has 28 days: the 24th to the 28th');
+  assert.equal(wacCloseAt('2027-03'), D(2027, 3, 1));
+  assert.equal(wacOpenAt('2027-05'), D(2027, 4, 26), 'a 30-day month: the 26th to the 30th');
+  // the first vote: opened on 1 December, closed early on the 5th
+  assert.equal(wacOpenAt('2026-12'), D(2026, 12, 1));
+  assert.equal(wacCloseAt('2026-12'), WAC_CUT);
+  assert.deepEqual(wacWindow(D(2026, 11, 27)), { m: '2026-12', open: D(2026, 12, 1), close: WAC_CUT, on: false });
   assert.equal(wacWindow(D(2026, 12, 1)).on, true);
-  assert.equal(wacWindow(D(2026, 12, 5, 23)).on, true);
-  // once closed, the next month's
-  assert.deepEqual(wacWindow(D(2026, 12, 6)), { m: '2027-01', open: D(2027, 1, 1), close: D(2027, 1, 6), on: false });
+  assert.equal(wacWindow(WAC_CUT - 1).on, true);
+  // once closed, January's, which opens on 27 December
+  assert.deepEqual(wacWindow(WAC_CUT), { m: '2027-01', open: D(2026, 12, 27), close: D(2027, 1, 1), on: false });
+  assert.deepEqual(wacWindow(D(2026, 12, 26, 23)), { m: '2027-01', open: D(2026, 12, 27), close: D(2027, 1, 1), on: false });
+  assert.deepEqual(wacWindow(D(2026, 12, 27)), { m: '2027-01', open: D(2026, 12, 27), close: D(2027, 1, 1), on: true });
+  assert.equal(wacWindow(D(2026, 12, 31, 23)).on, true);
+  assert.deepEqual(wacWindow(D(2027, 1, 1)), { m: '2027-02', open: D(2027, 1, 27), close: D(2027, 2, 1), on: false });
+  assert.equal(wacWindow(D(2027, 1, 15)).m, '2027-02');
+  assert.deepEqual(wacWindow(D(2027, 12, 29)), { m: '2028-01', open: D(2027, 12, 27), close: D(2028, 1, 1), on: true });
   // the votes closed and not counted, oldest first
   assert.deepEqual(wacDue('', D(2026, 12, 5)), []);
-  assert.deepEqual(wacDue('', D(2026, 12, 6)), ['2026-12']);
+  assert.deepEqual(wacDue('', WAC_CUT), ['2026-12']);
+  assert.deepEqual(wacDue('2026-12', D(2026, 12, 31, 23)), []);
+  assert.deepEqual(wacDue('2026-12', D(2027, 1, 1)), ['2027-01']);
   assert.deepEqual(wacDue('2026-12', D(2027, 2, 10)), ['2027-01', '2027-02']);
   assert.deepEqual(wacDue('2027-02', D(2027, 2, 10)), []);
+});
+
+test('the game keeps the same calendar, and draws the Council’s system lines as notices', () => {
+  const a = html.indexOf('const wacPad='), b = html.indexOf('function wacMonthName(');
+  const consts = html.match(/const WAC_FIRST='2026-12',WAC_CUT=Date\.UTC\(2026,11,5,14\),WAC_VOTE_DAYS=5,/);
+  assert.ok(a > 0 && b > a && consts, 'the calendar and its constants');
+  const G = new Function(`const WAC_FIRST='2026-12',WAC_CUT=Date.UTC(2026,11,5,14),WAC_VOTE_DAYS=5;${html.slice(a, b)}return {wacWin,wacOpenAt,wacCloseAt};`)();
+  for (let t = D(2026, 11, 20); t < D(2028, 3, 1); t += 7 * 3600000) assert.deepEqual(G.wacWin(t), wacWindow(t), new Date(t).toISOString());
+  assert.match(html, /w==='wac'&&v\.sys==='wac'&&v\.tm===true\?'wac'/, 'a Council chat line keeps its system mark');
+  assert.match(html, /if\(m\.sys==='all'\|\|m\.sys==='wac'\)return rgcCastLine\(m,me,mod\);/);
+  assert.match(html, /m\.sys==='wac'\?'System · World Assembly Council':'System · To every region'/);
+});
+
+test('each count is announced in the Council chat: who takes the chair, and when the next vote opens', () => {
+  assert.equal(wacCountLine('2027-01', { reg: 'meridian', nm: 'Selenia' }, 'gilded', { meridian: 4, gilded: 2 }),
+    'The vote for the chair of January 2027 is counted: Selenia of Meridian Reach takes the chair, with 4 ballots. The next vote opens on 27 January at 00:00 UTC.');
+  assert.match(wacCountLine('2027-03', { reg: 'northernpale', nm: 'Vask' }, 'northernpale', { northernpale: 1 }), /Vask of the Northern Pale keeps the chair, with 1 ballot\. The next vote opens on 27 March/);
+  assert.match(wacCountLine('2027-02', { reg: 'meridian', nm: 'Selenia' }, 'meridian', {}), /^No ballots were cast for the chair of February 2027, so Selenia of Meridian Reach keeps the chair\. The next vote opens on 24 February/);
+  assert.match(wacCountLine('2027-02', null, '', { gilded: 3 }), /no region at the head of the count has a Delegate, so the chair stands empty/);
+  assert.match(wacCountLine('2026-12', { reg: 'meridian', nm: 'Selenia' }, '', { meridian: 3 }), /chair of December 2026 is counted: .* takes the chair, with 3 ballots\. The next vote opens on 27 December at 00:00 UTC\.$/);
+  assert.ok(wacCountLine('2027-01', { reg: 'meridian', nm: 'N'.repeat(80) }, '', { meridian: 1 }).length <= 300, 'a chat line');
+  assert.ok(WAC_MOVED.length <= 300 && /last 5 days of every month/.test(WAC_MOVED) && /closed early/.test(WAC_MOVED));
 });
 
 test('the count: most ballots, then the region in the chair, then the first to reach its count', () => {
@@ -128,6 +166,8 @@ function world(seats) {
   return ctx;
 }
 async function at(t, fn) { const real = Date.now; Date.now = () => t; try { return await fn(); } finally { Date.now = real; } }
+/* the Council chat's lines, oldest first */
+const chat = db => [...db.docs.entries()].filter(([p]) => p.startsWith('rchat/wac/chat/')).sort((a, b) => a[1].t - b[1].t);
 
 test('the seats follow the Assembly; a new Delegate takes the seat and the chair at once', async () => {
   resetCouncil();
@@ -143,17 +183,31 @@ test('the seats follow the Assembly; a new Delegate takes the seat and the chair
   await vote('un', 'south'); await vote('ue', 'south'); await vote('us', 'west'); await vote('uw', 'north');
   await assert.rejects(vote('un', 'north'), /own region/);
   await assert.rejects(vote('un', 'empty'), /no seat to vote for/);
-  await assert.rejects(at(D(2026, 12, 7), () => council(db, { uid: 'un' }, { op: 'wacVote', v: 'south' }, ctx)), /opens at 00:00 UTC/);
+  await assert.rejects(at(D(2026, 12, 7), () => council(db, { uid: 'un' }, { op: 'wacVote', v: 'south' }, ctx)), /closes at 00:00 UTC on the 1st\. The next one opens on 27 December at 00:00 UTC/);
   await assert.rejects(at(D(2026, 12, 2), () => council(db, { uid: 'ux' }, { op: 'wacVote', v: 'south' }, ctx)), /Only a sitting Delegate/);
   // secret while open: a seat sees its own ballot and how many have voted
   const open = await at(D(2026, 12, 3), () => council(db, { uid: 'un' }, { op: 'wacState' }, ctx));
   assert.equal(open.vote.cast, 4); assert.deepEqual(open.vote.mine.v, 'south'); assert.equal(open.hist.length, 0);
   assert.deepEqual([...open.vote.who].sort(), ['east', 'north', 'south', 'west'], 'which seats have voted, for the chamber’s ticks');
   assert.ok(!/"v":/.test(JSON.stringify({ ...open.vote, mine: null })), 'but never what any seat but its own chose');
-  // counted after the close: south holds the chair, the ballots are published
+  // the first vote stays open until it is closed early on the 5th; counted then: south holds the chair, the ballots are published
   resetCouncil();
-  S = await at(D(2026, 12, 6, 1), () => wacRefresh(db, ctx.regions, ctx.all()));
+  S = await at(WAC_CUT - 60000, () => wacRefresh(db, ctx.regions, ctx.all()));
+  assert.equal(S.term, '', 'still open a minute before the cut');
+  assert.equal(chat(db).length, 0, 'nothing said in the Council chat yet');
+  resetCouncil();
+  S = await at(WAC_CUT + 3600000, () => wacRefresh(db, ctx.regions, ctx.all()));
   assert.equal(S.term, '2026-12'); assert.deepEqual(S.rank.slice(0, 1), ['south']);
+  // the Council chat hears it: first that the vote has moved, then the count, as system lines
+  let said = chat(db);
+  assert.deepEqual(said.map(([id]) => id), ['rchat/wac/chat/wac-moved', 'rchat/wac/chat/wac-count-2026-12']);
+  assert.equal(said[0][1].x, WAC_MOVED);
+  assert.match(said[1][1].x, /^The vote for the chair of December 2026 is counted: USland of south takes the chair, with 2 ballots\. The next vote opens on 27 December at 00:00 UTC\.$/);
+  for (const [, l] of said) { assert.equal(l.sys, 'wac'); assert.equal(l.tm, true); assert.equal(l.nm, 'World Assembly Council'); assert.ok(l.exp, 'the time-to-live policy takes it'); }
+  assert.ok(said[0][1].t < said[1][1].t, 'in order');
+  resetCouncil();
+  await at(WAC_CUT + 2 * 3600000, () => wacRefresh(db, ctx.regions, ctx.all()));
+  assert.equal(chat(db).length, 2, 'a count is announced once');
   assert.deepEqual(S.ch && [S.ch.reg, S.ch.id], ['south', 'us']);
   assert.deepEqual(S.hist[0].b, { north: 'south', east: 'south', south: 'west', west: 'north' });
   assert.equal(S.chairs[0].reg, 'south');
@@ -169,11 +223,17 @@ test('the seats follow the Assembly; a new Delegate takes the seat and the chair
   S = await at(D(2026, 12, 11), () => wacRefresh(db, ctx.regions, ctx.all()));
   assert.equal(S.ch.reg, S.rank.find(r => r !== 'south' && seats[r]));
   assert.equal(S.sh[0].id, '', 'the seat stands empty');
-  // nobody votes in January: the chair stays with the region that holds it
+  // nobody votes for January's chair: on 1 January the chair stays with the region that holds it, and the chat says so
   resetCouncil();
   const before = S.ch.reg;
-  S = await at(D(2027, 1, 7), () => wacRefresh(db, ctx.regions, ctx.all()));
+  S = await at(D(2026, 12, 31, 23), () => wacRefresh(db, ctx.regions, ctx.all()));
+  assert.equal(S.term, '2026-12', 'January’s vote is still open on the 31st');
+  resetCouncil();
+  S = await at(D(2027, 1, 1) + 60000, () => wacRefresh(db, ctx.regions, ctx.all()));
   assert.equal(S.term, '2027-01'); assert.equal(S.ch.reg, before);
+  said = chat(db);
+  assert.equal(said.length, 3);
+  assert.match(said[2][1].x, /^No ballots were cast for the chair of January 2027, so .* keeps the chair\. The next vote opens on 27 January at 00:00 UTC\.$/);
 });
 
 test('a region’s seat is noted from its own Assembly reads: a change at once, the same seat at most every ten minutes', async () => {
