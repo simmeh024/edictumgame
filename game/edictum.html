@@ -104189,9 +104189,6 @@ function ctSteps(e,ph){
   const at=ph==='finalising'||ph==='archived'?'results':ph;
   return `<ol class="flc-steps ct-steps" aria-label="This edition’s calendar (UTC)">${rows.map(([k,l,w])=>`<li class="${k===at?'on':ph!=='scheduled'&&ord.indexOf(k)<ord.indexOf(at)?'past':''}"${k===at?' aria-current="step"':''}><b>${l}</b><span>${esc(w)}</span></li>`).join('')}</ol>`;
 }
-const ctNeedsLink=()=>`<p class="info">Only Registered Nations vote: link a sign-in to your nation first. <button type="button" class="linkish small" data-act="acct-open">Link a sign-in</button></p>`;
-/* a guest nation enters like any other; only the voting asks for a sign-in */
-const ctGuestNote=()=>`<p class="hint ct-guest">Guest nations may enter too. To vote, link a sign-in to your nation. <button type="button" class="linkish small" data-act="acct-open">Link a sign-in</button></p>`;
 function ctOptPicker(cat){
   const n=S.nation;if(cat==='persona'){const cur=ctOptFor(cat),cab=cabOf(n)||{};
     const opts=[['l','Your head of government'+(n.ruler?' · '+n.ruler:'')]].concat(PORTFOLIOS.filter(p=>cab[p[0]]&&cab[p[0]].nm).map(p=>['m:'+p[0],p[2]+' · '+cab[p[0]].nm]));
@@ -104216,7 +104213,7 @@ function ctEnterBody(st,e,t){
   const prev=noOffice?`<div class="empty"><p class="empty-h">Choose a room</p><p>Any of the thirteen rooms may be entered, decorated just for Certamen: pick one above and decorate it, then enter it here.</p></div>`
     :`<div class="ct-prev"><div class="ct-prev-h"><b>${mine?'Your entry, as voters will see it':'Your design, as voters will see it'}</b><span class="hint">Shown under neutral names while the voting runs: your nation’s name appears only with the results.</span></div>${ctArtBox(cat,ctMaskLocal(mine&&!stale?mine.d:local),e,mine&&!stale?'me:'+e+':'+hash(mine.d):'pv:'+e+':'+hash(local||''),true)}</div>`;
   return `<section class="flc-box ct-box" aria-labelledby="ct-enter-h"><h2 class="h2" id="ct-enter-h">Enter your ${esc(C.e?C.e.toLowerCase():'design')}</h2>
-    <p>${esc(C.d||'')} Entries are open until ${esc(ctWhen(t.close))}.</p>${st.reg?'':ctGuestNote()}
+    <p>${esc(C.d||'')} Entries are open until ${esc(ctWhen(t.close))}.</p>
     ${mine?`<p class="info ct-in"><b>Your entry is in.</b> ${stale?'Your design has changed since you entered it: replace the entry to send it as it is now. ':''}You may replace it or withdraw it until entries close. ${st.n===1?'It is the only entry so far.':st.n+' entries are in so far.'}</p>`
       :`<p class="hint">${st.n?(st.n===1?'One nation has':st.n+' nations have')+' entered so far.':'Nobody has entered yet: yours could be the first.'}</p>`}
     ${cat==='sedes'?ctSedesBox(n,opt):ctOptPicker(cat)}${prev}
@@ -104231,7 +104228,6 @@ function ctCard(r,st,i){
 }
 function ctVoteBody(st,e,t){
   const allow=st.allow||ctAllowOf(st.n,!!st.mine),b=CT.ballot||[],left=Math.max(0,allow-b.length);
-  if(!st.reg)return `<section class="flc-box ct-box"><h2 class="h2">Vote for the best</h2>${ctNeedsLink()}</section>`;
   const others=Math.max(0,(st.n||0)-(st.mine?1:0));
   if(!others)return `<section class="flc-box ct-box"><h2 class="h2">Vote for the best</h2><div class="empty"><p class="empty-h">No entries to vote for</p><p>${st.mine?'Yours is the only entry this week.':'Nobody entered this week.'}</p></div></section>`;
   const sum=CT.sum[e];if(!sum||!sum.pub)return `<section class="flc-box ct-box"><h2 class="h2">Vote for the best</h2><p class="hint">The gallery is being hung. It opens in a moment.</p></section>`;
@@ -104296,7 +104292,7 @@ function ctRulesBody(){
   return `<section class="flc-box ct-box ct-rules"><h2 class="h2">How Certamen works</h2>
     <p>Every week the nations of every region meet in one competition, a category a week, seven to a season: ${CT_RULES.CATS.map(c=>`<b>${esc(CT_CAT[c].l)}</b> (${esc(CT_CAT[c].e.toLowerCase())})`).join(', ')}.</p>
     <ul><li><b>Saturday 12:00 UTC to Wednesday 00:00:</b> entries. Any nation, guest or Registered, enters its own design as it stands. It may replace or withdraw the entry until entries close; then the entry is sealed, and changing the design later changes nothing.</li>
-    <li><b>Wednesday 00:00 to Saturday 00:00:</b> voting. Every Registered Nation at least a day old may cast ${CT_RULES.VOTES} votes, for ${CT_RULES.VOTES} different entries, never its own. Every vote counts the same; the Chancery Club adds none. Entries are shown alike, without their nation and under neutral names, in an order of the voter’s own, and no total is shown until the end. A ballot can be changed until voting closes.</li>
+    <li><b>Wednesday 00:00 to Saturday 00:00:</b> voting. Every nation at least a day old, guest or Registered, may cast ${CT_RULES.VOTES} votes, for ${CT_RULES.VOTES} different entries, never its own. Every vote counts the same; the Chancery Club adds none. Entries are shown alike, without their nation and under neutral names, in an order of the voter’s own, and no total is shown until the end. A ballot can be changed until voting closes.</li>
     <li><b>Saturday 00:00:</b> the results. The entries with the most votes take the podium; entries with equal votes share their place and its prize. Twelve hours later the next edition opens.</li></ul>
     <h3 class="h3">Prizes</h3><ul><li>First place: ${CT_RULES.PRIZES[0]} goods and ${CT_RULES.CLUB_DAYS} days of the Chancery Club (after any membership you already have), and the laurel beside your flag until the next results.</li><li>Second place: ${CT_RULES.PRIZES[1]} goods. Third place: ${CT_RULES.PRIZES[2]} goods.</li><li>Every podium hangs in the Hall of Champions, and Certamen has achievements of its own.</li></ul>
     <h3 class="h3">Fair play</h3><p>Votes are counted by the server, never in your browser. The staff can take out an entry that breaks the rules (hate symbols, copies of another nation’s work, real names or personal details) and look into votes that seem gathered rather than earned. Report an entry from its larger view while voting is open.</p></section>`;
@@ -104362,22 +104358,22 @@ VIEWS_EXT.certamen=()=>ctView();
 /* the menu: a mark when entries open (until the page is seen during them, for a nation that has not entered),
    when voting opens (until seen, for one that has not voted), and when a podium waits unopened */
 function ctTodo(){
-  const e=ctCur(),now=ctNow(),d=CT.sum[e],ph=ctPhaseOf(e,now,d&&d.st),n=S.nation,reg=CT.st?!!CT.st.reg:tutReg();
+  const e=ctCur(),now=ctNow(),d=CT.sum[e],ph=ctPhaseOf(e,now,d&&d.st),n=S.nation;
   if(!n||n.npc)return '';
-  if(ph==='voting'&&reg&&d&&d.n>1&&!(n.ctv||[]).includes(e)&&ctVisited(e)!=='voting')return 'voting is open';
+  if(ph==='voting'&&d&&d.n>1&&!(n.ctv||[]).includes(e)&&ctVisited(e)!=='voting')return 'voting is open';
   for(const c of [e,e-1]){const x=CT.sum[c];if(x&&(x.st==='results'||x.st==='archived')&&x.res&&x.res.top&&x.res.top.length&&!ctRevealed(c)&&(c===e||ph==='entries'))return 'a podium to see';}
   if(ph==='entries'&&!(n.cte||[]).some(k=>k.startsWith(e+':'))&&ctVisited(e)!=='entries')return 'entries are open';
   return '';
 }
 nvxCompute=(f=>function(n,now){const out=f.apply(this,arguments);try{const w=ctTodo();if(w){const x=out.certamen||(out.certamen={k:0,w:[],at:[],e:0,d:0});x.k+=1;x.w.push(w);}}catch(e){}return out;})(nvxCompute);
-/* the bell: once voting opens, a Registered Nation that has not voted is reminded (one fixed text, so it is not new
+/* the bell: once voting opens, a nation that has not voted is reminded (one fixed text, so it is not new
    again with every visit), and on the last day of voting once more */
 BELL_ACT.add('ctvote');NOTIF_K.ctvote='Certamen';
 notifItems=(f=>function(now){const r=f.apply(this,arguments);try{const n=S.nation,e=ctCur(),t=ctNow(),d=CT.sum[e];
-  if(n&&!n.npc&&!OBS&&!PV&&d&&d.pub&&d.n>1&&ctClock(e,t)==='voting'&&(CT.st?CT.st.reg:tutReg())&&!(n.ctv||[]).includes(e)){const last=t>=ctTimes(e).end-DAY;
+  if(n&&!n.npc&&!OBS&&!PV&&d&&d.pub&&d.n>1&&ctClock(e,t)==='voting'&&!(n.ctv||[]).includes(e)){const last=t>=ctTimes(e).end-DAY;
     r.pin.push({k:'ctvote',kl:'Certamen',txt:last?`Last day to vote in Certamen, Edition ${ctRoman(e)}: ${(CT_CAT[d.c]||{}).l||''}. Your ${CT_RULES.VOTES} votes are waiting.`:`Voting is open in Certamen, Edition ${ctRoman(e)}: ${(CT_CAT[d.c]||{}).l||''}. Cast your ${CT_RULES.VOTES} votes for the best entries.`,go:'certamen'});}}catch(e){}return r;})(notifItems);
 HELP_EXT.push({k:'certamen',t:'Certamen',body:n=>`<p>Certamen is a competition every week for the nations of every region together, a different art each week, seven to a season: ${CT_RULES.CATS.map(c=>CT_CAT[c].l+' ('+CT_CAT[c].e.toLowerCase()+')').join(', ')}. Season I runs in that order; each season after shuffles it a little.</p>
-  <p>Entries open on Saturday at 12:00 UTC and close on Wednesday at 00:00. Any nation, guest or Registered, enters its own design as it stands (the server copies it from your last save) and may replace or withdraw it until then. From Wednesday to Saturday 00:00 every Registered Nation a day old may vote: ${CT_RULES.VOTES} votes for ${CT_RULES.VOTES} different entries, never its own, each worth the same. Entries are shown without their nation, and nobody sees a total before the results.</p>
+  <p>Entries open on Saturday at 12:00 UTC and close on Wednesday at 00:00. Any nation, guest or Registered, enters its own design as it stands (the server copies it from your last save) and may replace or withdraw it until then. From Wednesday to Saturday 00:00 every nation a day old, guest or Registered, may vote: ${CT_RULES.VOTES} votes for ${CT_RULES.VOTES} different entries, never its own, each worth the same. Entries are shown without their nation, and nobody sees a total before the results.</p>
   <p>The most votes win. First place wins ${CT_RULES.PRIZES[0]} goods and ${CT_RULES.CLUB_DAYS} days of the Chancery Club, second ${CT_RULES.PRIZES[1]} goods and third ${CT_RULES.PRIZES[2]}; equal votes share a place and its prize. The winners wear a laurel beside their flag until the next results, and every podium hangs in the Hall of Champions. Certamen replaced the monthly flag competition in December 2026: the flag now competes in Vexillum.</p>${n?`<p class="help-go"><button class="linkish small" data-act="go" data-v="certamen">Open Certamen →</button></p>`:''}`});
 /* the achievements, in a category of their own (before Odd and secret) */
 ACH_CATS.splice(ACH_CATS.length-1,0,['cert','Certamen']);ACH_CAT.cert='Certamen';
@@ -104401,7 +104397,7 @@ achDef('cert','ct-win3','p','Triumphator','Win three editions of Certamen.',3,x=
    seasons, whose unopened weeks admins may reorder; cancelling an edition; running what is due. All of it comes from
    the civic ops ctAdmin, ctRemove, ctDismiss, ctCancel, ctPlanEdit, ctRunNow. */
 const CTA={d:null,busy:false,err:'',e:0,ask:'',why:'',msg:'',seq:0,edit:null,cx:''};
-const CTA_NOTE={young:['Young voters','Half its votes or more come from nations founded less than three days before voting opened'],lone:['Lone ballots','Half its votes or more come from ballots that voted for nothing else']};
+const CTA_NOTE={young:['Young voters','Half its votes or more come from nations founded less than three days before voting opened'],lone:['Lone ballots','Half its votes or more come from ballots that voted for nothing else'],guest:['Guest voters','Half its votes or more come from guest nations, with no sign-in linked']};
 const CTA_WHY={hate:'A symbol of hate or extremism',copy:'A copy of another nation’s design',personal:'Real names or personal details',other:'Something else'};
 async function ctaLoad(){
   const q=++CTA.seq;CTA.busy=true;CTA.err='';if(S.view==='admin-certamen')render();

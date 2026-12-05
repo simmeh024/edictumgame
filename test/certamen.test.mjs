@@ -156,6 +156,10 @@ test('the staff’s marks: votes mostly from new nations, or from ballots that c
   assert.ok(s[id(1)] && s[id(1)].notes.includes('young') && s[id(1)].notes.includes('lone'), JSON.stringify(s[id(1)]));
   assert.ok(!s[id(2)] || !s[id(2)].notes.length, 'an entry with ordinary votes has no mark');
   assert.equal(CT_SUS.MIN, 3, 'fewer votes than this are never marked');
+  const g = ctSuspect([1, 2, 3].map(i => ({ uid: 'g' + i, v: [id(4), id(5)], f: old, g: 1 })).concat([{ uid: 'o4', v: [id(5)], f: old }, { uid: 'o5', v: [id(5), id(6)], f: old }, { uid: 'o6', v: [id(5), id(6)], f: old }]), at);
+  assert.deepEqual(g[id(4)].notes, ['guest'], 'votes mostly from guest nations are marked');
+  assert.equal(g[id(5)].guest, 3); assert.deepEqual(g[id(5)].notes, ['guest'], 'three of six is half: marked');
+  assert.deepEqual(g[id(6)].notes, [], 'votes from Registered Nations carry no guest mark');
 });
 
 test('Sedes Potestatis takes any office: the nation’s own, or a room for Certamen of any of the thirteen', () => {
