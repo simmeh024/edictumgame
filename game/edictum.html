@@ -4178,6 +4178,7 @@ html[lang="fr"] .id-tilt{font-size:9px;letter-spacing:0}
 .ofe-ownp{display:flex;align-items:center;justify-content:center;aspect-ratio:15/11;border-radius:5px;background:var(--accent-soft);font:600 10px/1.2 Cinzel,Georgia,serif;text-align:center;padding:4px;color:var(--ink-2)}
 .ofe-sw .ofe-ownp{aspect-ratio:3/2}
 .ofe-cap{font-weight:600}.ofe-set,.ofe-earn{color:var(--ink-2);font-size:10px}.ofe-earn{color:var(--ofc-red)}
+.ofe-edn{font-weight:500;font-size:11px;color:var(--ink-2);margin-left:6px;font-variant-numeric:tabular-nums}
 .ofe-use{position:absolute;top:8px;left:8px;background:var(--accent);color:var(--accent-ink);font-size:9px;font-weight:700;padding:1px 5px;border-radius:3px;text-transform:uppercase;letter-spacing:.04em}
 .ofe-it.lk img{filter:saturate(.75)}.ofe-lock{position:absolute;top:7px;right:8px;font-size:12px;filter:drop-shadow(0 1px 1px #0008)}
 .ofe-setc{border:1px solid var(--rule);border-left:5px solid var(--sd);border-radius:8px;padding:8px 10px;margin:0 0 8px;background:linear-gradient(90deg,color-mix(in srgb,var(--sc0) 55%,var(--sheet)),var(--sheet))}
@@ -28684,7 +28685,7 @@ function autoPlan(T,k){
 function writeClaims(cells,msg,auto,plan){
   if(!cells.length)return false;
   /* claims read the other nations' land, so none is written before it is known (landWait) */
-  {const w=landWait();if(w){if(!auto){S.mapMsg=w==='wait'?landWaitMsg():landOffMsg();S.mpMsg=S.mapMsg;render();}return false;}}
+  {const w=landWait();if(w){if(!auto){S.mapMsg=landMsg(w);S.mpMsg=S.mapMsg;render();}return false;}}
   const checked=mpClaimSequence(territory(),cells),cr=landCredits(S.nation),room=claimRoom(S.nation);if(checked.blocked.length||checked.cost>cr||checked.cost>room){if(!auto){S.mapMsg=checked.blocked[0]?.why||claimShortWhy(checked.cost,cr,room);S.mpMsg=S.mapMsg;render();}return false;}cells=checked.cells;if(!cells.length)return false;
   const now=Date.now(),n=clone(S.nation);
   n.claims=(n.claims||[]).concat(cells.map((c,k)=>({c,t:now+k})));if(plan)delete n.mapPlan;if(auto)autoLog(n,cells,now);
@@ -36907,6 +36908,7 @@ function regStatsSoon(maxAge){
   Promise.all(REGIONS.map(R=>sumActive(R.id,since).then(n=>[R.id,n]))).then(rs=>{
     for(const [id,n] of rs)if(n!=null)RSTAT.n[id]=n;
     RSTAT.at=Date.now();RSTAT.busy=false;
+    try{if(typeof RGC!=='undefined'&&RGC.cat==='region')rgcTabsPaint();}catch(e){}
     if(!S.nation&&foundAutoRegion())return;
     if(S.view==='world'||!S.nation)render();
   });
@@ -58630,7 +58632,7 @@ function updateFoundLoc(){for(const k of ['found-loc','found-loc-fs']){const p=d
 function settle(){
   const cell=S.mapPick;if(cell==null||!S.nation)return;
   /* not before the other nations' land is known: waited for (landTick settles then), or refused while offline */
-  {const w=landWait();if(w){S.landQk=null;if(w==='wait'){S.landQ=cell;S.mapMsg=landWaitMsg();}else{S.landQ=null;S.mapPick=null;S.mapMsg=landOffMsg();}updateMapPanel();redrawMaps();return;}}
+  {const w=landWait();if(w){S.landQk=null;if(w==='wait'){S.landQ=cell;S.mapMsg=landWaitMsg();}else{S.landQ=null;S.mapPick=null;S.mapMsg=landMsg(w);}updateMapPanel();redrawMaps();return;}}
   S.landQ=null;S.landQk=null;
   const prob=pickProblem(cell,territory());
   if(prob){S.mapMsg=prob;S.mapPick=null;updateMapPanel();redrawMaps();return;}
@@ -58807,7 +58809,12 @@ function normalizeBase(d){
 }
 /* observing another region (OBS), this browser's copy is neither read (its cells belong to another map) nor written */
 /* a copy a newer map's page left in this browser (a tab of the new build played here since) is not read: mapStaleStop */
-function loadLocal(){if(OBS||PV)return null;try{const raw=localStorage.getItem(LS_KEY),d=raw?JSON.parse(raw):null;if(mapAhead(d)){mapStaleStop();return null;}return raw?normalize(d):null;}catch(e){return null;}}
+/* this browser's copy was saved by a page of an older map than this one (its cv or loc.m): what it holds unsaved was played
+   on a map that left out the nations the new build had saved (mapAhead), and is not sent from here (connect, the first
+   read: localOld) */
+let localOld=false;
+const mapOlder=d=>!!d&&typeof d==='object'&&(typeof d.cv==='number'&&d.cv<MAP_VER||!!d.loc&&typeof d.loc==='object'&&typeof d.loc.m==='number'&&d.loc.m<MAP_VER);
+function loadLocal(){if(OBS||PV)return null;try{const raw=localStorage.getItem(LS_KEY),d=raw?JSON.parse(raw):null;if(mapAhead(d)){mapStaleStop();return null;}localOld=mapOlder(d);return raw?normalize(d):null;}catch(e){return null;}}
 function saveLocal(n){if(OBS||PV||tabPassive)return;try{if(n)localStorage.setItem(LS_KEY,JSON.stringify(n));else localStorage.removeItem(LS_KEY);}catch(e){}}
 
 /* Saves reach the region at most once every SAVE_GAP (this browser's copy is saved at once): the first
@@ -63178,8 +63185,13 @@ async function connect(){
        the record from before it settled. The page keeps its copy and the save settles it, as when the read comes first:
        the save lands (writeRemote, landed), or a later one is refused and replayed onto it (rebaseActs) */
     const ownRead=!!(remote&&S.nation&&(remoteBusy||sentLog.some(x=>x.t===remote.updatedAt)));
-    if(remote&&!ownRead&&(!S.nation||savedAfter(remote,S.nation)||saveRev(remote)===saveRev(S.nation)&&!S.nation._dirty&&remote.updatedAt>=S.nation.updatedAt)){
-      if(S.nation&&S.nation._dirty){keepUnsaved(S.nation);toast('Another device saved your nation while you were away. The latest save has been loaded. Your unsaved copy is in your account menu.');}
+    /* changes a page of an older map left unsaved (localOld) are not sent: the server refuses that page's saves (newer_map,
+       functions/civic.js) and it reloads for this build, which would otherwise send them, land claimed on a map without
+       the nations the new build had saved among them (Tela tyhate, 4 Dec 2026: mapPeerStale). They are set aside like a
+       copy another device's save overtook. */
+    const oldDirty=!!(remote&&!ownRead&&localOld&&S.nation&&S.nation._dirty);
+    if(remote&&!ownRead&&(oldDirty||!S.nation||savedAfter(remote,S.nation)||saveRev(remote)===saveRev(S.nation)&&!S.nation._dirty&&remote.updatedAt>=S.nation.updatedAt)){
+      if(S.nation&&S.nation._dirty){keepUnsaved(S.nation);toast(oldDirty?'Edictum was updated before your last changes were saved, so your nation is as it was last saved. Your unsaved copy is in your account menu.':'Another device saved your nation while you were away. The latest save has been loaded. Your unsaved copy is in your account menu.');}
       S.nation=remote;saveLocal(remote);}
     else if(S.nation&&S.mode==='world'){carried=!!S.nation._dirty;queueRemote();}
   }catch(e){saveFailed=true;
@@ -63240,6 +63252,7 @@ async function connect(){
       if(d.id===S.uid)mineHere=true;
       if(mapAhead(raw)){if(d.id===S.uid&&!OBS&&!PV)mapStaleStop();else ahead=true;continue;}
       const x=NX[d.id],n=normalize(x&&x.d?nxJoin(raw,x.d):raw);if(n){FADE_ID.set(n,d.id);auditNation(n,raw,d.id,Date.now());w[d.id]=n;}}
+    mapPeerAhead=ahead?(mapPeerAhead||Date.now()):0;
     if(ahead&&!mapStale&&window.__edictum&&typeof window.__edictum.checkVersion==='function')window.__edictum.checkVersion();
     /* this record left the region from another device: follow it there */
     if(!OBS&&!PV&&hadMine&&!mineHere&&S.nation&&!S.moving)db.doc('nations/'+uid).get().then(s=>{const raw=s.exists?s.data():null;
@@ -63356,14 +63369,32 @@ function landWait(){
   return '';
 }
 function landWaitWhy(){
-  if(S.mode==='world')return worldHeardAt?'':'wait';
+  if(S.mode==='world')return mapPeerStale()?'stale':worldHeardAt?'':'wait';
   if(S.mode!=='local')return '';
   const E=window.__edictum;if(!E||typeof E!=='object')return '';
   if(E.off)return E.why===LAND_LOCAL||LAND_DEV?'':'off';
   return 'wait';
 }
+/* ── a page older than its region's records (5 Dec 2026) ──
+   A record saved on a newer map is left out of this page's map (mapAhead, the region's listener), so its land looks free
+   here. On 4 Dec 2026 The Wandering Isles was the first nation of Meridian saved on map 6, and in the same second a tab
+   of Tela tyhate still on map 5 lost it from its map, and its land office spent 169 credits on the land it had held: 13
+   hexes The Wandering Isles had conquered went to Tela, a claim holding against a conquest. While such a record is in
+   the region, nothing is settled or claimed here ('stale') if the server's version.json says a newer build is out, or
+   for MAP_PEER_ASK_MS while that is asked; the page reloads for the new build once the player is not busy (src/shim.js,
+   checkVersion, buildState). The server's word decides, not the record's: a player who writes a high map version into
+   their own record leaves only the others' maps, and holds up nobody's claims for longer than the question takes. The
+   save permit refuses an older map's save as well (functions/civic.js, saveInput). */
+var mapPeerAhead=0,MAP_PEER_ASK_MS=60000;
+function mapPeerStale(){
+  if(!mapPeerAhead)return false;
+  const E=window.__edictum,b=E&&typeof E.buildState==='function'?E.buildState():'same';
+  return b==='new'||b===''&&Date.now()-mapPeerAhead<MAP_PEER_ASK_MS;
+}
 function landWaitMsg(){return `One moment: the map of ${REGION} is still loading the other nations’ land.`;}
 function landOffMsg(){return `Your game can’t reach the other players just now, so it can’t see whose land is whose. Reload the page when your connection is better to place your capital or claim land.`;}
+function landStaleMsg(){return `Edictum has been updated and nations of ${REGION} already play the new version, so this page can’t see all of their land. Reload the page to place your capital or claim land.`;}
+function landMsg(w){return w==='wait'?landWaitMsg():w==='stale'?landStaleMsg():landOffMsg();}
 /* the spot chosen while the region loaded, settled once it is in (if it is still free). One of the founding edict's
    places (S.landQk: by the sea, on farmland, in the hills) was found on a map without the others' land: if it turns out
    taken, the advisors' place of the same kind on the map now takes its place (seen in the core suite, 13 Nov 2026: the
@@ -63449,10 +63480,10 @@ document.addEventListener('click',e=>{
 mapPanel=(f=>function(){
   const h=f.apply(this,arguments),n=S.nation;if(OBS||!n||cellOf(n.loc)>=0)return h;
   const w=landWait(),why=n.rsx?`<div class="dwb-again cpl-again"><p class="hint">${esc(n.capital)} had to move: it stood on land ${esc(n.rsx.by||'another nation')} had claimed first. Choose a new place; settling costs nothing.</p><button class="btn ghost small-btn" data-act="cpl-why">What happened?</button></div>`:'';
-  return h+why+(w&&!S.mapMsg?`<p class="hint land-wait" role="status">${w==='wait'?landWaitMsg():landOffMsg()}</p>`:'');
+  return h+why+(w&&!S.mapMsg?`<p class="hint land-wait" role="status">${landMsg(w)}</p>`:'');
 })(mapPanel);
 /* offline, the quick places for a new capital give way to why they wait (they were found on a map without the others) */
-fdChoices=(f=>function(n,cls){return landWait()==='off'?`<p class="hint land-wait fd-off" role="status">${landOffMsg()}</p>`:f.apply(this,arguments);})(fdChoices);
+fdChoices=(f=>function(n,cls){const lw=landWait();return lw==='off'||lw==='stale'?`<p class="hint land-wait fd-off" role="status">${landMsg(lw)}</p>`:f.apply(this,arguments);})(fdChoices);
 fdCard=(f=>function(n){const h=f.apply(this,arguments);return h&&n&&n.rsx?h.replace(/(<p class="muted">)/,`$1${esc(n.capital)} had to move: it stood on land ${esc(n.rsx.by||'another nation')} had claimed first. `):h;})(fdCard);
 /* A safety valve for a machine-translated page (see pageTranslated): the translator still keeps its own copy of
    every piece of text it translated, so a long translated session grows by a few megabytes a page. After
@@ -67289,7 +67320,7 @@ function found(){
   commit(normalize(n));
   if(held==='wait'){S.landQ=pick;S.landQk=null;}
   S.view='nation';S.mapMsg='';render();window.scrollTo(0,0);
-  toast(held==='off'?fullName(n)+' has been founded. '+landOffMsg():held?fullName(n)+' has been founded. Its capital goes up as soon as the map of '+REGION+' has loaded.':lost?fullName(n)+' has been founded, but its chosen location was just taken. Choose another on the Map page.':fullName(n)+' has been founded.');
+  toast(held==='off'||held==='stale'?fullName(n)+' has been founded. '+landMsg(held):held?fullName(n)+' has been founded. Its capital goes up as soon as the map of '+REGION+' has loaded.':lost?fullName(n)+' has been founded, but its chosen location was just taken. Choose another on the Map page.':fullName(n)+' has been founded.');
 }
 /* From the front page the region's records may not be in yet (nothing is read before the visitor starts founding:
    connect, hmEngage), and found() checks the name and the room against them: it waits for them, as settling does,
@@ -70621,6 +70652,13 @@ async function supCloseMine(id){
 function supRefresh(){
   return supApi().then(a=>a?a.mine():null).then(list=>{if(Array.isArray(list)){SUP.list=list;SUP.err='';}supPoll();},()=>{});
 }
+/* opening the Help page, or choosing it again, reads the tickets again (2026-12-05): a reply from the team or a mentor's
+   answer from the Mentor Desk shows at once, not at the next minute's look. At most every 5 seconds, never while the
+   player is writing in a ticket's box */
+go=(f=>function(v){const r=f.apply(this,arguments);
+  try{if(v==='help'&&SUP.list&&!SUP.busy&&Date.now()-(SUP.rt||0)>5000){SUP.rt=Date.now();
+    supRefresh().then(()=>{const ae=document.activeElement;if(S.view==='help'&&!(ae&&ae.closest&&ae.closest('#sup-box')&&ae.matches('textarea')))supRedraw();});}}catch(e){}
+  return r;})(go);
 
 /* the admin portal's Help queries page: the tickets waiting for the team, oldest wait first, each with a box for the
    reply (kept in ADMH.dr while the page redraws); those waiting for the player; and the latest closed ones */
@@ -71342,7 +71380,8 @@ const UL_NOTE={charge:['Flag makers','the Flag Studio and the Arms Studio'],embl
 const edUl=e=>e&&Array.isArray(e.ul)?e.ul.filter(u=>UNLOCKS[u]&&UNLOCKS[u].src==='edict'):[];
 UNLOCK_SOURCES.push({earned:n=>n&&Array.isArray(n.ppx)?n.ppx.filter(id=>UNLOCKS[id]&&UNLOCKS[id].src==='edict'):[],
   how:id=>{const u=UNLOCKS[id];if(!u||u.src!=='edict')return '';const is=ISSUE_BY_ID[u.ed];return `Comes with one answer to the edict “${is?is.t:'?'}”${u.edw?', which reaches '+u.edw:''}.`;}});
-NORM_HOOKS.push((n,d)=>{const a=Array.isArray(d&&d.ppx)?[...new Set(d.ppx.filter(id=>typeof id==='string'&&UNLOCKS[id]&&UNLOCKS[id].src==='edict'))]:[];if(a.length)n.ppx=a;else delete n.ppx;});
+/* n.ppx also keeps the people sent away (objects, read by the population hooks): those stay as they are */
+NORM_HOOKS.push((n,d)=>{const a=Array.isArray(d&&d.ppx)?[...new Set(d.ppx.filter(id=>typeof id==='string'&&UNLOCKS[id]&&UNLOCKS[id].src==='edict'))]:[],o=Array.isArray(n.ppx)?n.ppx.filter(x=>x&&typeof x==='object'):[];if(a.length||o.length)n.ppx=a.concat(o);else delete n.ppx;});
 /* a nation that gave that answer before its designs existed gets them too, while the answer is on record (a gamble
    that failed took its g effects instead) */
 NORM_HOOKS.push(n=>{if(!n||n.npc||!Array.isArray(n.answered))return;
@@ -72296,7 +72335,7 @@ function swapFromWhy(T,c){
 function swapCheck(from,to){
   const n=S.nation,T=territory(),mi=T.byId[myId()];
   const why=swapFromWhy(T,from);if(why)return {why};
-  {const lw=landWait();if(lw)return {why:lw==='wait'?landWaitMsg():landOffMsg()};}
+  {const lw=landWait();if(lw)return {why:landMsg(lw)};}
   const w=swapWait(n);if(w>0)return {why:`You can swap one hex a day. The next swap is possible in ${fmtDur(w)}.`};
   if(to===from||T.owner[to]===mi)return {why:'Choose free land to take instead, not land you already hold.'};
   if(!(to>=0&&to<MAP.N)||!claimLand(to))return {why:'Open sea can’t be claimed. Choose free land or a lake.'};
@@ -73995,7 +74034,7 @@ mapFsBar=(f=>function(kind){return kind==='found'&&S.nation?`<div class="map-fs-
 answer=(f=>function(id,o){
   const n0=S.nation;if(id!==FD_ID||!n0||cellOf(n0.loc)>=0)return f.apply(this,arguments);
   /* offline, the edict stays open: its pins were drawn on a map without the other nations' land */
-  if(landWait()==='off'){toast(landOffMsg());return;}
+  {const lw=landWait();if(lw==='off'||lw==='stale'){toast(landMsg(lw));return;}}
   const T=territory(),c=fdSites(n0,T)[o];
   if(!(c>=0)||pickProblem(c,T)){S.fdSites=null;render();toast('Another nation has just settled or claimed land near that pin. The advisors have moved their pins: choose again.');return;}
   const r=f.apply(this,arguments);S.mapPick=c;settle();if(S.landQ===c)S.landQk=o;return r;
@@ -74044,7 +74083,7 @@ nationView=(f=>function(v){return fdCard(S.nation)+f.apply(this,arguments);})(na
 issuesView=(f=>function(v){return fdCard(S.nation)+f.apply(this,arguments);})(issuesView);
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act="fd-pick"]');if(!el||!S.nation)return;
   const n=S.nation,k=+el.dataset.o;if(cellOf(n.loc)>=0)return;
-  if(landWait()==='off'){toast(landOffMsg());return;}
+  {const lw=landWait();if(lw==='off'||lw==='stale'){toast(landMsg(lw));return;}}
   if((n.inbox||[]).some(x=>x.id===FD_ID)){answer(FD_ID,k);if(cellOf(S.nation.loc)>=0&&S.view!=='issues'){S.result=null;go('map');}return;}
   const T=territory(),c=fdSites(n,T)[k];
   if(!(c>=0)||pickProblem(c,T)){S.fdSites=null;render();toast('Another nation has just settled or claimed land near that place. Choose again.');return;}
@@ -103829,7 +103868,7 @@ go=(f=>function(v){if(v==='admin-flagc'&&S.view!=='admin-flagc'){FCA.d=null;FCA.
    of the Chancery Club is the server's to give. n.cte lists the editions entered ('E:category'), n.ctv those voted
    in, n.cts the last edition whose results the bell announced. */
 const CT_RULES={START:Date.UTC(2026,11,5,12),WEEK:7*DAY,ENTER_MS:3.5*DAY,VOTE_MS:3*DAY,CATS:['sedes','scutum','vexillum','scriptura','moneta','persona','diploma'],VOTES:3,PRIZES:[300,150,75],CLUB_DAYS:7,PAGE:24,VOTE_AGE:DAY};
-const CT_KEYS={sedes:['ofc','flag','cz','rpt','ruler','seed','name','founded','la','ach'],scutum:['cz','motto','scr','seed','name','animal'],vexillum:['flag'],scriptura:['scr','seed','name'],
+const CT_KEYS={sedes:['ofc','flag','cz','rpt','ruler','seed','name','founded','la','ach','ofu'],scutum:['cz','motto','scr','seed','name','animal'],vexillum:['flag'],scriptura:['scr','seed','name'],
   moneta:['cur','cuF','cuI','scr','name','seed','leader','ruler','capital','animal','motto','flag','founded','sport','cz','rpt','cab','la','cities','sp'],persona:['rpt','cpt','cdc','cz','ruler','seed','name','founded','la','flag','cab'],diploma:['pp','name','pretitle','flag','cz','founded','demonym','capital','seed']};
 const CT_CAT={
   sedes:{l:'Sedes Potestatis',e:'Seat of Power',d:'A seat of power: your own office, or any of the thirteen rooms decorated just for Certamen. The room, its floor and walls, the furniture you placed, the flags, arms and leader on show.',k:'Judge the room as a whole: the mood, the arrangement and the care in the details.',go:'nation',gol:'Redecorate on your nation’s page'},
@@ -105255,7 +105294,7 @@ function rgcWantReg(){const p=RGC.pick;return p&&p!==REG.id&&REG_BY_ID[p]&&rgcRo
 const rgcAway=()=>!!RGC.reg&&RGC.reg!==REG.id&&!OBS;
 /* the regions' activity: read when the list opens, at most every 30 seconds */
 function rgcActLoad(force){
-  const A=RGC.act,now=Date.now();if(!rgcRoam()||A.busy||!force&&A.list&&now-A.at<30000)return;
+  const A=RGC.act,now=Date.now();if(!rgcRoam())return;try{regStatsSoon(3e5);}catch(e){}if(A.busy||!force&&A.list&&now-A.at<30000)return;
   A.busy=true;
   Promise.resolve().then(()=>S.db.collection('rchat').where('t','>',now-3*DAY).get()).then(qs=>{
     const hr=Math.floor(Date.now()/3600000);
@@ -105315,18 +105354,28 @@ function rgcCatMenu(cur,n,qk){
   const a=w.querySelector('#rgc-catc-'+c),aw=a&&a.closest('.rgc-catw'),wr=w.getBoundingClientRect(),ar=(aw||a||w).getBoundingClientRect();
   m.style.left=Math.max(8,Math.min(ar.left-wr.left,wr.width-m.offsetWidth-8))+'px';
 }
-/* Region's list: the player's own region, then the busiest, each with its lines of the last day, a dot for lines not
-   yet read and a (!) for questions waiting there (the Mentor Desk's list, and the chat being read) */
+/* Region's list: the player's own region, then every other region with nations in it (RSTAT: the active nations the
+   founding page counts) or a chat that spoke in the last three days, the busiest chats first, then the most nations
+   (2026-12-05: every active region, quiet or not). Each with its lines of the last day, its nations, a dot for lines
+   not yet read and a (!) for questions waiting there (the Mentor Desk's list, and the chat being read) */
+/* the player nations of a region, as the list shows them: the founding page's count of active nations (RSTAT), or for
+   the reader's own region before it comes, the player nations on its map (never the computer's: npc-) */
+function rgcRegNations(r){try{if(RSTAT.n[r]!=null)return Math.max(0,Number(RSTAT.n[r])||0);if(r!==REG.id)return 0;
+  const all=S.worldAll||{};let k=S.nation&&!OBS?1:0;for(const id of Object.keys(all))if(id!==S.uid&&!/^npc-/.test(id)&&all[id]&&all[id].reg===r)k++;return k;}catch(e){return 0;}}
 function rgcRegMenu(){
   const A=RGC.act,home=REG.id,cur=RGC.reg||home,qBy=new Map();
   try{const d=typeof MTR!=='undefined'&&MTR.desk||{};for(const q of Array.isArray(d.chatQs)?d.chatQs:[])if(q&&q.rc&&q.rc!==cur&&REG_BY_ID[q.rc])qBy.set(q.rc,(qBy.get(q.rc)||0)+1);
     for(const q of typeof mtrChatQs==='function'&&mtrMay()?mtrChatQs():[])if(q.rc===cur)qBy.set(cur,(qBy.get(cur)||0)+1);}catch(e){}
   const by=new Map((A.list||[]).map(a=>[a.reg,a]));
   const row=(r,mine)=>{const R=REG_BY_ID[r];if(!R)return '';const a=by.get(r),seen=Number(rgcLS('edictum.rgc.'+r))||0,nw=!!a&&a.t>seen&&r!==cur,q=qBy.get(r)||0;
-    const info=(mine?'Your region · ':'')+(a?`${a.n} ${a.n===1?'line':'lines'} in the last day · ${rel(a.t)}`:'Quiet lately');
+    const k=rgcRegNations(r),info=(mine?'Your region · ':'')+(a&&a.n?`${a.n} ${a.n===1?'line':'lines'} in the last day · ${rel(a.t)}`:'Quiet lately')+(k?` · ${k} ${k===1?'nation':'nations'}`:'');
     return `<button type="button" role="menuitemradio" class="rgc-ci" data-rgc="reg-pick" data-r="${esc(r)}" aria-checked="${r===cur}"><span class="rgc-ci-l"><b data-no-tr="">${esc(R.name)}</b><span class="hint">${esc(info)}</span></span>${rgcQm(q>0)}${nw?'<span class="rgc-cdot" role="img" aria-label="lines you have not read"></span>':''}</button>`;};
-  const rest=(A.list||[]).map(a=>a.reg).filter(r=>r!==home);if(cur!==home&&!rest.includes(cur))rest.unshift(cur);
-  const foot=A.busy&&!A.list?'Reading the regions’ chats…':A.err?A.err:A.list&&!rest.length?'No other region has talked in the last three days.':'';
+  const counted=REGIONS.some(R=>R.id!==home&&RSTAT.n[R.id]!=null);
+  const live=REGIONS.filter(R=>R.id!==home&&!regDisabled(R.id)&&(RSTAT.n[R.id]||0)>0).map(R=>R.id);
+  const rest=[...new Set((A.list||[]).map(a=>a.reg).concat(live))].filter(r=>r!==home&&REG_BY_ID[r]).sort((x,y)=>{const a=by.get(x),b=by.get(y);
+    return ((b&&b.n)||0)-((a&&a.n)||0)||((b&&b.t)||0)-((a&&a.t)||0)||rgcRegNations(y)-rgcRegNations(x)||String(REG_BY_ID[x].name).localeCompare(String(REG_BY_ID[y].name));});
+  if(cur!==home&&!rest.includes(cur))rest.unshift(cur);
+  const foot=A.err?A.err:(A.busy&&!A.list)||(RSTAT.busy&&!counted)?'Reading the regions’ chats…':(A.list&&counted&&!rest.length)?'No other region has nations yet.':'';
   return `<p class="rgc-cm-h">Region chats</p>${row(home,true)}${rest.map(r=>row(r,false)).join('')}${foot?`<p class="rgc-cm-f">${esc(foot)}</p>`:''}<p class="rgc-cm-f">As a mentor, ambassador or member of staff you read and write in every region’s chat. Your lines there show your own region.</p>`;
 }
 function rgcCatOpen(c){
@@ -122853,6 +122902,9 @@ function ppRampAdd(n,p,now,k,c,f){
   L.push(e);while(L.length>16){const a=L.shift(),b=L.shift();L.unshift({p:ppN(a.p+b.p),t:a.t,u:b.u,k:b.k});}
   n.ppr=L;n.ppg=ppN(num0(n.ppg)+p);return e;
 }
+/* n.ppx holds two things: the designs that came with an edict answer (ids, strings) and the people sent away
+   (records, objects). A new record keeps every design and the last 60 records. */
+function ppxAdd(n,e){const a=Array.isArray(n.ppx)?n.ppx:[];n.ppx=a.filter(x=>typeof x==='string').concat(a.filter(x=>x&&typeof x==='object').concat(e).slice(-60));}
 /* people leaving n at once, held to a fifth of its people in any day and never below PP_FLOOR million: what left */
 function ppLose(n,p,now){
   p=ppN(p);if(!(p>0)||!n)return 0;const L=(Array.isArray(n.ppl)?n.ppl:[]).filter(x=>Array.isArray(x)&&now-x[0]<DAY);
@@ -123075,7 +123127,7 @@ NORM_HOOKS.push((n,d)=>{
   if(Array.isArray(d.ppl)){const L=d.ppl.filter(x=>Array.isArray(x)&&T(x[0])&&P(x[1])>0).slice(-40).map(x=>[T(x[0]),P(x[1])]);if(L.length)n.ppl=L;}
   if(Array.isArray(d.ppf)){const L=d.ppf.filter(k=>typeof k==='string'&&k.length<=200).slice(-300);if(L.length)n.ppf=L;}
   if(T(d.ppw))n.ppw=T(d.ppw);
-  if(Array.isArray(d.ppx)){const L=d.ppx.filter(e=>e&&ppIdOk(e.to)&&P(e.p)>0&&T(e.t)).slice(-60).map(e=>({to:e.to,p:P(e.p),t:T(e.t),k:String(e.k||'x').slice(0,8),...(Number.isInteger(e.c)&&e.c>=0?{c:e.c}:{})}));if(L.length)n.ppx=L;}
+  if(Array.isArray(d.ppx)){const L=d.ppx.filter(e=>e&&ppIdOk(e.to)&&P(e.p)>0&&T(e.t)).slice(-60).map(e=>({to:e.to,p:P(e.p),t:T(e.t),k:String(e.k||'x').slice(0,8),...(Number.isInteger(e.c)&&e.c>=0?{c:e.c}:{})}));if(L.length)n.ppx=(Array.isArray(n.ppx)?n.ppx.filter(x=>typeof x==='string'):[]).concat(L);}
   if(Array.isArray(d.ppu)&&+d.ppu[0]>0&&+d.ppu[0]<=1&&T(d.ppu[1]))n.ppu=[+(+d.ppu[0]).toFixed(5),T(d.ppu[1])];
   if(d.ppa&&typeof d.ppa==='object'&&!Array.isArray(d.ppa)){const o={};let k=0;for(const [c,a] of Object.entries(d.ppa)){if(k>=PP_ANCHOR_MAX)break;if(!/^\d{1,7}$/.test(c)||!Array.isArray(a)||!(+a[0]>=0)||!T(a[1]))continue;o[c]=[ppN(a[0]),T(a[1]),P(a[2])||0.1];k++;}if(k)n.ppa=o;}
   if(d.prt&&typeof d.prt==='object'&&!Array.isArray(d.prt)){const o={};let k=0;
@@ -123160,9 +123212,9 @@ applyEffects=(f=>function(n,e){
   const C=CC_NOW.C,how=e.ccr?'raze':e.ccs?'sack':e.ccc==='new'?'new':e.ccc?'keep':'';let p=0,T=null;
   try{T=territory();p=ppHex(T,C.c);}catch(err){}
   const r=f.apply(this,arguments);
-  try{const now=Date.now(),send=(q,k)=>{q=ppN(q);if(!(q>0))return;const cut=ppLose(n,q,now);if(cut>0)n.ppx=(Array.isArray(n.ppx)?n.ppx:[]).concat({to:C.fid,p:ppN(cut),t:now,k,c:C.c}).slice(-60);};
+  try{const now=Date.now(),send=(q,k)=>{q=ppN(q);if(!(q>0))return;const cut=ppLose(n,q,now);if(cut>0)ppxAdd(n,{to:C.fid,p:ppN(cut),t:now,k,c:C.c});};
     const P=Math.max(0.1,+n.pop||0.1),E0=n.prt&&n.prt[C.c]||{f:C.fid,fn:C.fn,n0:C.nm,fb:1,ft:now};
-    if(how==='raze'&&p>0){const cut=ppLose(n,p,now);const q=ppN(cut*0.6);if(q>0)n.ppx=(Array.isArray(n.ppx)?n.ppx:[]).concat({to:C.fid,p:q,t:now,k:'raze',c:C.c}).slice(-60);if(n.prt){const o={...n.prt};delete o[C.c];n.prt=o;}if(n.ppa){const o={...n.ppa};delete o[C.c];n.ppa=o;}}
+    if(how==='raze'&&p>0){const cut=ppLose(n,p,now);const q=ppN(cut*0.6);if(q>0)ppxAdd(n,{to:C.fid,p:q,t:now,k:'raze',c:C.c});if(n.prt){const o={...n.prt};delete o[C.c];n.prt=o;}if(n.ppa){const o={...n.ppa};delete o[C.c];n.ppa=o;}}
     else if(how==='sack'&&p>0){send(p*0.25,'sack');if(!C.fl){n.ppa={...(n.ppa||{}),[C.c]:[ppN(p*0.75),now,ppN(P)]};n.prt={...(n.prt||{}),[C.c]:{...E0,sk:now}};}}
     else if(how==='new'&&p>0){send(p*0.5,'road');n.ppa={...(n.ppa||{}),[C.c]:[ppN(p*0.5),now,ppN(P)]};n.prt={...(n.prt||{}),[C.c]:{...E0,fb:0.4,ft:now,rn:now}};}
     else if(how==='keep')n.prt={...(n.prt||{}),[C.c]:E0};
@@ -123557,7 +123609,7 @@ applyEffects=(f=>function(n,e){
     if(e.ppCrack)put({...E,cd:now});
     if(e.ppGarrison)put({...E,gr:now});
     if(e.ppIntegrate){const f0=R?R.foreign:1;put({...E,fb:+(f0*0.5).toFixed(3),ft:now});}
-    if(e.ppExpel&&R&&!R.home&&p>0){const q=p*R.foreign,cut=ppLose(n,q,now);if(cut>0&&R.f&&ppIdOk(R.f)&&R.f!=='free')n.ppx=(Array.isArray(n.ppx)?n.ppx:[]).concat({to:R.f,p:ppN(cut*0.8),t:now,k:'expel',c:C.c}).slice(-60);
+    if(e.ppExpel&&R&&!R.home&&p>0){const q=p*R.foreign,cut=ppLose(n,q,now);if(cut>0&&R.f&&ppIdOk(R.f)&&R.f!=='free')ppxAdd(n,{to:R.f,p:ppN(cut*0.8),t:now,k:'expel',c:C.c});
       n.ppa={...(n.ppa||{}),[C.c]:[ppN(Math.max(0,p-cut)),now,ppN(P-cut)]};put({...E,fb:0,ft:now,cd:now});}
     if(e.ppResettle&&ct){const mi=T.byId[myId()],cap=cityState(T).all.find(q=>q.active&&q.hi===mi&&q.cap);if(cap&&cap.c!==C.c){const cp=cpPop(cap,T),q=ppN(cp*clamp(+e.ppResettle||0,0,0.1));
       n.ppa={...(n.ppa||{}),[cap.c]:[ppN(cp-q),now,ppN(P)],[C.c]:[ppN(p+q),now,ppN(P)]};}}
@@ -127064,9 +127116,39 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.OFC=()=>({O
    room's own, or one from the catalogue cut to the room), the paper along the inside of the wall, what is fixed to the
    floor, the furniture, the walls, the paint over them (a mask that keeps their shading), what hangs above, and over it
    all the nation's flags, arms and leader, which move with the pieces that carry them. */
-const OFC_DV='2',OFC_PMAX=48,OFC_SNAP=10;
+const OFC_DV='3',OFC_PMAX=48,OFC_SNAP=10;
 /* the six achievement sets and the achievements that open them */
 const OFC_SETS={tea:'dip-pax',launch:'sp-two',sea:'ds-seas',forum:'asm-senate',curio:'mus-wonder',bank:'eco-hard'};
+/* twenty-five pieces that come with one answer to an edict (Dec 2026): the edict, the answer (its place in o), the
+   piece's name and what the office says on its arrival ({R}: the room, “office”, “throne room”…). A nation's own are
+   listed in n.ofu, shared, so visitors see them; until then each is locked like a set's, and can be tried on. */
+const OFC_ED={
+  m_parrot:['parrot-witness',2,'Admiral, on his perch','Admiral has been given a perch in your {R} too, for the deterrent effect, and has said “Kevin” twice already.'],
+  m_bkclock:['odd-backwards-clock',1,'The backwards clock','Its maker built a second one for your {R}. It also keeps perfect time, the other way round.'],
+  m_cheese:['risk-century-cheese',1,'The Hundred-Year Cheese','The abbey has lent it to your {R} for the century. It hums, very quietly, mostly in the afternoons.'],
+  m_meteor:['mus-meteorite',2,'State meteorite','Every meteorite in the land belongs to the state now, and the state keeps this one in your {R}, on a cushion.'],
+  m_octopus:['odd-octopus-oracle',2,'Ottoline, State Seer','Ottoline gives her readings in your {R} now. Two jars, two mussels, and the cabinet waits.'],
+  m_goose:['odd-partisan-goose',1,'Constance, the opposition goose','Constance has a cushion in your {R}, so that the government is never without opposition.'],
+  m_pumpkin:['g8-veg-1',2,'The Lower Fennick pumpkin','A pip from the Lower Fennick pumpkin was planted in a pot in your {R}. The pot did not last.'],
+  m_tortoise:['tortoise-citizen',2,'Archibald, national treasure','Archibald spends his afternoons in your {R} now, on his own rug. He has not yet voted.'],
+  m_cursed:['cursed-painting',0,'The Weeping Fisherman','The National Gallery has lent the painting to your {R}, rope and all. Mind the stairs.'],
+  m_crow:['odd-crow-trade',2,'Crow and the tin of shiny things','A crow from the Weavers Market has taken a post in your {R}. She paid for it in bottle caps.'],
+  m_gseal:['risk-great-seal',2,'The old Great Seal','The old seal is void, so it came to your {R} as an ornament. Please do not seal anything with it.'],
+  m_crown:['pgt-heavy-crown',2,'The four-kilo crown','The centenary crown sits in its glass case in your {R}, where nobody has to wear it.'],
+  m_scarecrow:['pgt-scarecrow-of-the-year',0,'Scarecrow councillor','The parish council has lent your {R} its best member. He listens to everything and interrupts nobody.'],
+  m_gnomes:['ter-gnome-1',1,'Gnome circle','A circle of liberated gnomes turned up in your {R} overnight, with a typed note. Nobody saw them come in.'],
+  m_robodog:['rob-pets',1,'Robot dog','A robot dog has been registered to your {R}. It needs no walks, and it has already had a firmware update.'],
+  m_loft:['odd-pigeon-post',0,'Pigeon loft','Your {R} has its own pigeon loft. Important messages still arrive by wing.'],
+  m_bicycle:['odd-bicycle-horse',1,'The bicycle (legally a horse)','Your {R} has been issued a bicycle, which in law is a horse. It came with a nosebag and a bale of hay.'],
+  m_croctub:['exotic-pets',1,'Mr. Snuggles, in his bath','Mr. Snuggles needed a new bath, and your {R} had the room. He has never bitten anyone important.'],
+  m_sloth:['wld-owl-cafe',2,'Bernard the sloth','Bernard has moved into the fig tree in your {R}. Nobody saw him move in, or at all.'],
+  m_phone:['hx-d-first-telephone',0,'The first telephone','The telephone company has given your {R} a copy of the first telephone, sandwich included.'],
+  m_fossil:['mus-fake-fossil',1,'The Great Lizard','The Great Lizard was taken down quietly and brought to your {R}: partly lizard, partly cow, mostly plaster.'],
+  m_sorting:['odd-ghost-post',1,'Edith’s sorting frame','Edith Marrable’s old sorting frame stands in your {R} now. Every morning, your post is already sorted.'],
+  d_nevers:['meta-desk',2,'The desk that never empties','Your private secretary has found your {R} a desk for the questions. It is already full, and there is a plant on it.'],
+  s_napbench:['odd-drowsy-bench',1,'The sleeping bench','The park keeper had a bench made for your {R} from the same wood. Sit down for twenty minutes and see.'],
+  l_gaslamp:['lamplighters',0,'Gas lamp, lit by hand','The Guild of Lamplighters has fitted your {R} with gas lamps, and one of its members comes to light them every dusk.']};
+const ofcEdHas=(n,k)=>!!(n&&Array.isArray(n.ofu)&&n.ofu.includes(k));
 const OFC_DEC={j:null,wait:false,fail:0};
 function ofcDecGet(){
   if(OFC_DEC.j||OFC_DEC.wait||OFC_DEC.fail>=2||typeof fetch!=='function')return OFC_DEC.j;OFC_DEC.wait=true;
@@ -127080,12 +127162,13 @@ function ofcDecPrep(j){
   const J={rooms:{},cat:j.cat||{},floors:j.floors||[],papers:j.papers||[],paints:j.paints||[],sets:j.sets||[],floor:{},paper:{},paint:{},set:{}};
   for(const [r,R] of Object.entries(j.rooms||{})){R.by={};for(const p of R.pieces)R.by[p.id]=p;let x=0,y=0;for(const q of R.ip){x+=q[0];y+=q[1];}R.c=[x/R.ip.length,y/R.ip.length];J.rooms[r]=R;}
   for(const f of J.floors)J.floor[f.id]=f;for(const p of J.papers)J.paper[p.id]=p;for(const p of J.paints)J.paint[p.id]=p;for(const s of J.sets)J.set[s.id]=s;
+  for(const k of Object.keys(OFC_ED))if(J.cat[k])J.cat[k].ed=k;
   return J;
 }
 const ofcPd=(J,r,k)=>(J&&(J.cat[k]||(J.rooms[r]&&J.rooms[r].by[k])))||null;
-/* locked: a piece of an achievement set the nation has not earned */
+/* locked: a piece of an achievement set the nation has not earned, or one that comes with an edict it does not hold */
 const ofcHasSet=(n,s)=>!!(n&&n.ach&&OFC_SETS[s]&&n.ach[OFC_SETS[s]]);
-const ofcLk=(n,o)=>!!(o&&o.lock&&!ofcHasSet(n,o.lock));
+const ofcLk=(n,o)=>!!(o&&((o.lock&&!ofcHasSet(n,o.lock))||(o.ed&&!ofcEdHas(n,o.ed))));
 /* what NORM keeps of a nation's arrangement */
 function ofcDecClean(o,r){
   if(!o||typeof o!=='object'||Array.isArray(o)||o.r!==r||!OFC_ROOMS[r])return null;
@@ -127370,8 +127453,10 @@ function ofeOwnIn(d,R,P){const ix=R.pieces.indexOf(P);let at=0;d.p.forEach((q,i)
 function ofeSwatch(o,on,lk,act,v,inner,title){
   return `<button type="button" class="ofe-it${on?' on':''}${lk?' lk':''}" data-ofe="${act}" data-v="${esc(v)}" aria-pressed="${on}" title="${esc(title)}">${inner}${on?'<span class="ofe-use">In use</span>':''}${lk?'<span class="ofe-lock" aria-hidden="true">🔒</span>':''}</button>`;
 }
-function ofeEarn(o){const J=ofeJ(),s=o&&o.lock&&J.set[o.lock];return s?`Earn ${s.ach.name}`:'';}
-function ofeCap(o,lk){return `<span class="ofe-cap">${esc(o.label)}</span>${lk?`<span class="ofe-earn">${esc(ofeEarn(o))}</span>`:o.set?`<span class="ofe-set">${esc(o.set)}</span>`:''}`;}
+/* the title of the edict a piece comes with ('' for any other piece) */
+function ofcEdT(k){const e=OFC_ED[k],is=e&&typeof ISSUE_BY_ID==='object'&&ISSUE_BY_ID[e[0]];return is&&is.t?String(is.t):'';}
+function ofeEarn(o){const J=ofeJ(),s=o&&o.lock&&J.set[o.lock];if(o&&o.ed){const t=ofcEdT(o.ed);return t?`An answer to “${t}”`:'An answer to an edict';}return s?`Earn ${s.ach.name}`:'';}
+function ofeCap(o,lk){const t=o.ed&&ofcEdT(o.ed);return `<span class="ofe-cap">${esc(o.label)}</span>${lk?`<span class="ofe-earn">${esc(ofeEarn(o))}</span>`:t?`<span class="ofe-set">From “${esc(t)}”</span>`:o.set?`<span class="ofe-set">${esc(o.set)}</span>`:''}`;}
 function ofeTabBody(n){
   const J=ofeJ(),d=OFE.d,R=J.rooms[d.r],lk=o=>ofcLk(n,o),th=(f,a)=>`<img src="${OFC_DIR}${f}?v=${OFC_DV}" alt="" loading="lazy" decoding="async"${a||''}>`;
   const own=(act,on,lbl)=>`<button type="button" class="ofe-it ofe-own${on?' on':''}" data-ofe="${act}" data-v="" aria-pressed="${on}"><span class="ofe-ownp" aria-hidden="true">${esc(OFC_ROOMS[d.r][0])}</span><span class="ofe-cap">${esc(lbl)}</span>${on?'<span class="ofe-use">In use</span>':''}</button>`;
@@ -127395,7 +127480,11 @@ function ofeTabBody(n){
   }
   if(t==='more'){
     const gone=R.pieces.filter(p=>!d.p.some(q=>q.k===p.id));
-    return `<p class="hint ofe-hint">Each one is added to the room; drag it where you want it.</p><div class="ofe-grid">${Object.entries(J.cat).filter(([k,c])=>k.startsWith('m_')).map(([k,c])=>ofeSwatch(c,false,lk(c),'add',k,th('th_p_'+k+'.webp')+ofeCap(c,lk(c)),c.label+(lk(c)?' (try on)':''))).join('')}</div>`
+    /* the pieces that come with edicts: the nation's own first; a desk, sofa or lamp among them takes the place of the room's own */
+    const ed=Object.keys(OFC_ED).filter(k=>J.cat[k]),got=ed.filter(k=>!lk(J.cat[k])),inUse=new Set(d.p.map(q=>q.k));
+    const edAct=k=>['desk','sofa','lamp'].includes(J.cat[k].role)?'pick-'+J.cat[k].role:'add';
+    return `<p class="hint ofe-hint">Each one is added to the room; drag it where you want it.</p><div class="ofe-grid">${Object.entries(J.cat).filter(([k,c])=>k.startsWith('m_')&&!c.ed).map(([k,c])=>ofeSwatch(c,false,lk(c),'add',k,th('th_p_'+k+'.webp')+ofeCap(c,lk(c)),c.label+(lk(c)?' (try on)':''))).join('')}</div>`
+      +(ed.length?`<h4 class="ofe-h">From edicts <span class="ofe-edn">${got.length} of ${ed.length}</span></h4><p class="hint ofe-hint">Each comes with one answer to an edict. Try one on before it is yours: only you see it, and saving leaves it out.</p><div class="ofe-grid">${got.concat(ed.filter(k=>!got.includes(k))).map(k=>{const c=J.cat[k],l=lk(c),a=edAct(k);return ofeSwatch(c,a!=='add'&&inUse.has(k),l,a,k,th('th_p_'+k+'.webp')+ofeCap(c,l),c.label+(l?' (try on)':''));}).join('')}</div>`:'')
       +(gone.length?`<h4 class="ofe-h">Taken out of the room</h4><div class="ofe-gone">${gone.map(p=>`<button type="button" class="cst-b" data-ofe="restore" data-v="${esc(p.id)}">↩ ${esc(p.label||OFE_ROLE[p.role]||'Piece')}</button>`).join('')}</div>`:'');
   }
   return '';
@@ -127411,7 +127500,7 @@ function ofeSelBox(){
 function ofePaint(el,n){
   const J=ofeJ();if(!J||!J.rooms[OFE.d.r]){OFE.on=false;return false;}
   const body=el.querySelector('.ofe-body'),top=body?body.scrollTop:0,R=OFC_ROOMS[OFE.d.r],tr=ofeTryOn(n);
-  const sets=[...new Set(tr.map(o=>o.lock))].map(s=>J.set[s]&&J.set[s].name).filter(Boolean);
+  const sets=[...new Set(tr.map(o=>o.lock))].map(s=>J.set[s]&&J.set[s].name).filter(Boolean).concat(tr.some(o=>o.ed)?['edicts']:[]);
   const T=[['day','Day'],['dusk','Dusk'],['night','Night']],b=(k,l,t,dis,cls)=>`<button type="button" class="cst-b${cls?' '+cls:''}" data-ofe="${k}"${t?` title="${esc(t)}"`:''}${dis?' disabled':''}>${l}</button>`;
   el.innerHTML=`<div class="cst-bar"><h2 class="cst-h">${OFE.ct?'Redecorate for Certamen':'Redecorate'}</h2><span class="ofc-of">${esc(R[0]+(OFE.ct?' · for your entry only':''))}</span>
   <div class="cst-g">${b('undo','↶ Undo','Undo (Ctrl+Z)',!OFE.hist.length)}${b('redo','↷ Redo','Redo (Ctrl+Y)',!OFE.fut.length)}</div>
@@ -127499,6 +127588,24 @@ document.addEventListener('keydown',e=>{
   if(e.key==='r'||e.key==='R'){e.preventDefault();ofeTurn(OFE.sel,e.shiftKey?-45:45);ofcPaint();return;}
   if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();ofeRemove(OFE.sel);ofcPaint();}
 });
+/* ── the pieces that come with edicts (OFC_ED): given with the answer, kept in n.ofu ──
+   A nation that gave the answer before the piece existed gets it from its record of answers (n.answered) on load; a
+   gamble that failed took its g effects instead, and gives no piece. */
+const OFC_EDK=Object.keys(OFC_ED);
+function ofcEdFor(id,o){return OFC_EDK.filter(k=>OFC_ED[k][0]===id&&OFC_ED[k][1]===o);}
+NORM_HOOKS.push((n,d)=>{
+  delete n.ofu;const a=d&&d.ofu,v=new Set(Array.isArray(a)?a.filter(k=>typeof k==='string'&&OFC_ED[k]):[]);
+  if(!n.npc&&Array.isArray(n.answered))for(const r of n.answered){if(!r||!(r.o>=0)||r.g===0)continue;for(const k of ofcEdFor(r.id,r.o))v.add(k);}
+  if(v.size)n.ofu=OFC_EDK.filter(k=>v.has(k));
+});
+geoAfter=(f=>function(n,opt,ent,now){const notes=f.apply(this,arguments)||[];
+  if(!n||n.npc||!ent)return notes;const is=ISSUE_BY_ID[ent.id],o=is?is.o.indexOf(opt):-1;if(o<0)return notes;
+  const ks=ofcEdFor(ent.id,o).filter(k=>!ofcEdHas(n,k));if(!ks.length)return notes;
+  n.ofu=OFC_EDK.filter(k=>ofcEdHas(n,k)||ks.includes(k));
+  const r=n.ofc&&OFC_ROOMS[n.ofc.r]?ofcGo(n.ofc.r):'';
+  for(const k of ks){const e=OFC_ED[k],tab={d:'Desks',s:'Sofas',l:'Lamps'}[k[0]]||'More';
+    notes.push(['The Office',`New for your ${r||'office'}: ${e[2]}. ${e[3].replace(/\{R\}/g,r||'office')} ${r?`Place it with Redecorate, under ${tab}.`:'It will be waiting in Redecorate once you have an office.'}`]);}
+  return notes;})(geoAfter);
 /* ── the six offices earned: an achievement for each set, and its reward line ──
    Each asks for a run of play in one part of the game. The set is tried on in Redecorate before it is earned, and only
    furnishes the room for keeps once the achievement is on the nation's record (n.ach), which is what everyone else sees. */
@@ -130692,6 +130799,9 @@ const MT_TABS=[['queue','Queue'],['mine','Mine'],['qs','Questions'],['stats','Yo
 const MT_AMB_TABS=[['second','Second opinion'],['all','Mentors'],['apps','Applications']];
 const MT_AMB_DESK=[['amb','Your round'],['amb-welcome','Newly founded'],['amb-rooms','Quiet rooms'],['amb-silences','Silences'],['amb-passed','Passed to staff'],['amb-praise','Commendations'],['amb-asks','What players ask']];
 function mtrQueue(){const me=myId();return MTR.queue.filter(r=>r.st==='open'&&r.by!==me).sort((a,b)=>(mtrSpeaks(b.lang)-mtrSpeaks(a.lang))||a.t-b.t);}
+/* the queue as the desk shows it: one's own open requests too, at the end, to be seen but not taken (2026-12-05: a
+   mentor or the owner trying Get help, or a support ticket about playing, saw nothing arrive); the counts leave them out */
+function mtrQueueShown(){const me=myId();return mtrQueue().concat(MTR.queue.filter(r=>r.st==='open'&&r.by===me).sort((a,b)=>a.t-b.t));}
 function mtrSecond(){const me=myId();return MTR.queue.filter(r=>r.st==='amb'&&r.by!==me);}
 function mtrHeld(){return MTR.held.filter(r=>r.st==='claimed'||r.st==='answered');}
 function mtrWaiting(){try{if(!mtrMay())return 0;return mtrQueue().filter(r=>mtrSpeaks(r.lang)).length+mtrHeld().filter(r=>r.aw==='m').length+(mtrAmb()?mtrSecond().length:0);}catch(e){return 0;}}
@@ -130725,10 +130835,11 @@ function mtrReqCard(r,mode){
   const me=myId(),i=esc(r.id),busy=!!MTR.busy,f=MTR.rx[r.id]||'',ask=MTR.ask&&MTR.ask.id===r.id?MTR.ask:null,amb=mtrAmb();
   const asker=r.reg===REG.id&&findNation(r.by)?`<button type="button" class="linkish" data-act="visit" data-id="${esc(r.by)}">${esc(r.nm)}</button>`:esc(r.nm);
   const head=`<p class="mtr-rq-h"><span class="chip">${esc(MT_TOPIC[r.topic]||'Help')}</span><span class="chip">${r.lang==='fr'?'Français':'English'}</span>${mode==='mine'?mtrStChip(r):''}
-    <span class="mtr-rq-w">${asker}${r.reg&&r.reg!==REG.id?` <span class="hint">of ${esc(regName(r.reg))}</span>`:''}</span><span class="hint">${esc(rel(r.t))}${r.src==='chat'?' · from the chat':r.src==='urgent'?' · asked you directly':''}</span></p>`;
+    <span class="mtr-rq-w">${asker}${r.reg&&r.reg!==REG.id?` <span class="hint">of ${esc(regName(r.reg))}</span>`:''}</span><span class="hint">${esc(rel(r.t))}${r.src==='chat'?' · from the chat':r.src==='urgent'?' · asked you directly':r.src==='ticket'?' · a support ticket about playing':''}</span></p>`;
   const escd=r.esc&&r.st==='amb'?`<p class="mtr-esc">Asked for a second opinion by <b>${esc(r.esc.nm||'a mentor')}</b>: “${esc(r.esc.why)}”</p>`:'';
   let acts='';
-  if(mode==='queue'||mode==='second')acts=`<div class="row"><button type="button" class="btn small" data-mtr="take" data-id="${i}"${busy?' disabled':''}>Take it</button>${amb?mtrAssignHTML(r):''}</div>`;
+  if((mode==='queue'||mode==='second')&&r.by===me)acts=`<p class="hint mtr-own">Your own request: another mentor or ambassador will take it.</p>`;
+  else if(mode==='queue'||mode==='second')acts=`<div class="row"><button type="button" class="btn small" data-mtr="take" data-id="${i}"${busy?' disabled':''}>Take it</button>${amb?mtrAssignHTML(r):''}</div>`;
   else if(ask&&(ask.k==='amb'||ask.k==='team'))acts=`<div class="mtr-ask"><p>${ask.k==='amb'?'Ask an ambassador to take this one. Say what you tried, so they need not start again.':'Send this to the Edictum team? They get the whole conversation as a support ticket, and answer the player there.'}</p>
       <label class="lbl" for="mtr-why-${i}">Why (at least a few words)</label><textarea class="input" id="mtr-why-${i}" data-mtr-f="why" data-id="${i}" rows="2" maxlength="400">${esc(ask.why||'')}</textarea>
       <div class="row"><button type="button" class="btn small" data-mtr="esc-yes" data-id="${i}" data-v="${ask.k}"${busy||String(ask.why||'').trim().length<10?' disabled':''}>${ask.k==='amb'?'Ask an ambassador':'Send to the team'}</button><button type="button" class="btn ghost small" data-mtr="ask-no">Cancel</button></div></div>`;
@@ -130809,7 +130920,7 @@ function mtrDeskView(){
   mtrDeskLoad(false);
   if(!MT_TABS.concat(mtrAmb()?MT_AMB_TABS:[]).some(x=>x[0]===MTR.tab))MTR.tab='queue';
   const t=MTR.tab;let body='';
-  if(t==='queue'){const q=mtrQueue();body=`<h2 class="mtr-h">Queue</h2><p class="hint">Requests nobody has taken yet, in your languages first, the longest waiting first. Take one and it is yours alone; if you have not answered within 12 hours, it goes back to the queue.</p>
+  if(t==='queue'){const q=mtrQueueShown();body=`<h2 class="mtr-h">Queue</h2><p class="hint">Requests nobody has taken yet, in your languages first, the longest waiting first. Take one and it is yours alone; if you have not answered within 12 hours, it goes back to the queue.</p>
     ${q.length?`<ol class="mtr-rqs">${q.map(r=>mtrReqCard(r,'queue')).join('')}</ol>`:'<p class="mtr-none">The queue is empty. Well done, all of you.</p>'}`;}
   else if(t==='mine'){const h=mtrHeld(),done=MTR.held.filter(r=>r.st==='solved'&&mtrNow()-r.la<7*DAY);body=`<h2 class="mtr-h">Your requests</h2>
     ${h.length?`<ol class="mtr-rqs">${h.map(r=>mtrReqCard(r,'mine')).join('')}</ol>`:'<p class="mtr-none">You hold no requests. Take one from the queue.</p>'}

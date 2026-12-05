@@ -124,7 +124,7 @@ export function ctPlanCheck(plan, season, list, now) {
    nation's own. A nation's name, ruler and other words that would give it away are not kept for the gallery: the page
    draws the entry under a neutral name while voting is open, and the hall says whose it was afterwards. */
 export const CT_KEYS = Object.freeze({
-  sedes: Object.freeze(['ofc', 'flag', 'cz', 'rpt', 'ruler', 'seed', 'name', 'founded', 'la', 'ach']),
+  sedes: Object.freeze(['ofc', 'flag', 'cz', 'rpt', 'ruler', 'seed', 'name', 'founded', 'la', 'ach', 'ofu']),
   scutum: Object.freeze(['cz', 'motto', 'scr', 'seed', 'name', 'animal']),
   vexillum: Object.freeze(['flag']),
   scriptura: Object.freeze(['scr', 'seed', 'name']),
@@ -157,7 +157,8 @@ export function ctHas(cat, n) {
   if (cat === 'vexillum') return !!(n && n.flag);
   return !!n;
 }
-/* the achievements that unlock the office's six furniture sets (game/edictum.html OFC_SETS): only these are kept */
+/* the achievements that unlock the office's six furniture sets (game/edictum.html OFC_SETS): only these are kept.
+   The pieces an edict's answer gave (ofu, game/edictum.html OFC_ED) are kept whole, or the gallery would leave them out */
 export const CT_OFC_ACH = Object.freeze(['dip-pax', 'sp-two', 'ds-seas', 'asm-senate', 'mus-wonder', 'eco-hard']);
 const PP_SHARED = ['c', 'g', 's', 'ds', 'hs', 'cr'];
 /* one part, as the copy keeps it: the office sets' achievements only, the city count and the Moon (all the banknote's

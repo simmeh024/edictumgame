@@ -11,7 +11,7 @@ function fixture(){
  const ctx=vm.createContext({MAP:{N,nbr,T,comp},RECL:{sig:'one'},S:{nation:n},REG:{id:'meridian'},REG_BY_ID:{meridian:{}},CITY_DISTRICT:2,YEAR_MS:2*DAY,DAY,Date:FixedDate,
   CELL_RES:{food:new Float64Array(N).fill(2),timber:new Float64Array(N).fill(1),iron:new Float64Array(N).fill(.5),oil:new Float64Array(N).fill(.1)},
   NORM_HOOKS:[],RES:['food','timber','iron','oil','goods'],BUILDINGS:{farm:{},harbour:{},rail:{}},BIOME:new Uint8Array(N).fill(1),PAINT_COL:[],paintOf:()=>0,hash:()=>1,
-  myId:()=> 'me',landWait:()=>'',landWaitMsg:()=>'still loading',landOffMsg:()=>'offline',pol:n=>n.policies||{},clamp:(x,a,b)=>Math.max(a,Math.min(b,x)),cityList:n=>n.cities||[],npcCities:()=>[],cityLabel:(n,c)=>c.nm||'Capital',
+  myId:()=> 'me',landWait:()=>'',landWaitMsg:()=>'still loading',landOffMsg:()=>'offline',landMsg:w=>w==='wait'?'still loading':w==='stale'?'stale page':'offline',pol:n=>n.policies||{},clamp:(x,a,b)=>Math.max(a,Math.min(b,x)),cityList:n=>n.cities||[],npcCities:()=>[],cityLabel:(n,c)=>c.nm||'Capital',
   freeCell:(t,c)=>Number.isInteger(c)&&c>=0&&c<N&&T[c]>=2&&t.owner[c]===-1&&!t.isCap[c]&&!t.protected?.has(c),
   cityState:()=>{throw Error('Population must not recurse into cityState');}});
  vm.runInContext(src.slice(src.indexOf('const ringMemo='),src.indexOf('function cityList('))+'\n'+src.match(/function isCoastal\(c\)\{[^\n]+/)[0]+'\n'+src.slice(src.indexOf('const CP_BLD='),src.indexOf('let cpM={')),ctx);

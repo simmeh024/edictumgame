@@ -1,14 +1,16 @@
 // The chat's categories (game/edictum.html "the channels in categories", functions/regionchat.js), on the emulators: a player
 // sees Region, World and Happenings as plain tabs, and "Need a mentor?" small under the Discord button. An admin has World ▾
 // (the World chat, the Council) and Staff ▾ (the ambassadors', the mentors'), each list with its channels. A mentor's Region ▾
-// lists their own region and every region that talked lately, the busiest first; they read another region's chat, write in
+// lists their own region and every region with nations or a chat that talked lately, the busiest chats first; they read another region's chat, write in
 // it (their line shows their own region to the nations there) and come home. A newcomer's question answered by the mentor
 // is closed for everyone (✓, no Take it, off the questions waiting), counts on the mentor's figures once, and a second
 // answer from them counts nothing more.
 //   npm run test:chat-categories
 import { player, open, ready, found, register, until, check, finish, setClaims, text, restListAdmin, clearEmulators, sleep, OUT, FS_HOST, PROJECT } from './lib.mjs';
 await clearEmulators();
-const A = await player('admin'), M = await player('mentor'), P = await player('newcomer'), F = await player('north');
+const A = await player('admin'), M = await player('mentor'), P = await player('newcomer'), F = await player('north'), Q = await player('quiet');
+/* a nation in Greywater that never says a word, founded first, so every later count of the regions has it */
+await open(Q); await Q.evaluate(() => localStorage.setItem('statehood.region', 'greywater')); await Q.reload(); await ready(Q); await found(Q, 'Hushland'); await register(Q);
 const uidA = await open(A); await found(A, 'Adminland');
 const uidM = await open(M); await found(M, 'Mentorland');
 const uidP = await open(P); await found(P, 'Newcomia');
@@ -59,6 +61,10 @@ check('the mentor’s “Questions waiting” is small, under the Discord button
 check('a mentor has a Region list', !!(await M.$('#rgc-catc-region')));
 await M.click('#rgc-catc-region');
 check('it lists their own region first, then the north with its lines', await until(async () => { const m = await menu(M); return m.length >= 2 && m[0].v === home && /Your region/.test(m[0].t) && m.some(x => x.v === 'frostmarch' && Number((/(\d+) lines in the last day/.exec(x.t) || [])[1]) >= 2); }, 15000), JSON.stringify(await menu(M)));
+check('and every region with nations, quiet ones too, after those that talked', await until(async () => { const m = await menu(M), f = m.findIndex(x => x.v === 'frostmarch'), g = m.findIndex(x => x.v === 'greywater');
+  return f > 0 && g > f && /Quiet lately · 1 nation$/.test(m[g].t) && !m.some(x => x.v === 'terra'); }, 20000), JSON.stringify(await menu(M)));
+check('the quiet region’s chat opens like any other', await (async () => { await M.click('#rgc-cmenu [data-r="greywater"]'); return until(async () => /Greywater/.test(await text(M, '#rgc-h')), 10000); })(), await text(M, '.rgc-ht'));
+await M.click('#rgc-catc-region');
 await M.click('#rgc-cmenu [data-r="frostmarch"]');
 check('choosing the north reads its chat', await until(async () => !!(await lineOf(M, 'Hello from the north')) && /Frostmarch/.test(await text(M, '#rgc-h')), 15000), await text(M, '.rgc-ht'));
 check('the Region tab names the region being read, and the head the way home', /Frostmarch/.test(await text(M, '#rgc-tab-region')) && !!(await M.$('#rgc-sub [data-rgc="reg-pick"]')), await text(M, '#rgc-tab-region'));

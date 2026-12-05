@@ -47,7 +47,7 @@ next to each other: a test pins that string.
   st: 'open'|'claimed'|'answered'|'amb'|'team'|'solved'|'closed',
   aw: 'm'|'p'            who is awaited: a mentor, or the player
   m?, mnm?, mr?: 'mentor'|'amb'|'admin', ct? (claimed at), at? (first answer at),
-  src: 'page'|'urgent'|'chat'|'board', ref?: {rc, id} | {reg, tid},
+  src: 'page'|'urgent'|'chat'|'board'|'ticket', ref?: {rc, id} | {reg, tid}, tk? (src 'ticket': the support ticket),
   esc?: {to: 'amb'|'team', by, nm, why, t, auto?: true}, sup?: support ticket id,
   th?: {t, x?}, sv? (solved at), rp? (the player's report ticket id),
   due? (ms: the sweep's next look; absent once there is nothing left for it to do),
@@ -102,6 +102,7 @@ Player ops (any nation):
 | Op | Data | Does |
 |---|---|---|
 | `mtAsk` | `{topic, x, lang, to?}` | Makes a request. With `to`, it goes to that mentor directly, provided they are on duty and seen in the last 5 minutes (st claimed, src urgent). Otherwise it is open. The bell goes to `to`, or to every mentor and ambassador who speaks `lang` (at most 60). |
+| `mtTicket` | `{id, lang}` | Puts the player's own support ticket about playing on the Mentor Desk (see below). `{ok, id, linked}`; once per ticket. |
 | `mtMine` | `{}` | The player's requests, newest first (also readable live through the rules). |
 | `mtReply` | `{id, x}` | Adds a player line. answered → claimed (aw 'm'). With no mentor, the request stays open. Bells the mentor. |
 | `mtSolve` | `{id, thank?: bool, tx?}` | Sets solved. A thank adds to the mentor's thanks (stats and the month) and bells them. |
@@ -218,7 +219,8 @@ Admin ops:
 1. A claimed request with `aw:'m'` that the holder has not answered for 12 h since it was claimed (or since the player's last
    line) goes back to open. The holder is cleared, a system line is added, and the mentor is belled "returned to the queue".
 2. A request in open, claimed or amb with no mentor answer (`at` unset) for 24 h since `t` is escalated to the team
-   automatically (`esc.auto`, with a support ticket).
+   automatically (`esc.auto`, with a support ticket). A request from a support ticket (`src:'ticket'`) is with the team
+   already: it goes to st 'team' with `sup` = that ticket, and no second ticket is made.
 3. An answered request with no word from the player for 7 days is closed.
 4. **Mentor of the Month**: if `mentorMonth/current.m` is not last month, find the winner among `mentorStats` for last month.
    Most thanks wins, then most solved, then most answered, with at least one thank needed. Write `mentorMonth/{last}` and
@@ -230,6 +232,27 @@ Admin ops:
    As built: the idle check runs at most hourly (`mentorSweep/last.th`); a lapse needs the reminder to be at least 7 days
    old, so a week's notice always comes first; `rem` is cleared once the mentor is back. A player's thanks does not count
    as the mentor's activity. Each run looks at no more than 60 due requests.
+6. **Play tickets nobody linked**: open support tickets with topic 'play' from the last 14 days (at most 60) that have no
+   `hr`, were written by a player (no `src`) and are not on the desk yet are put there, as `mtTicket` does.
+
+## Support tickets about playing (5 Dec 2026)
+
+A ticket from the support form ("Ask the team" on the Help page) with the topic **Playing the game** goes to the Mentor
+Desk as well as to the team:
+
+- The page writes the ticket as before (`support/{id}`, src/shim.js `sendTicket`), then calls `mtTicket` with its id. The
+  server makes `helpReq/{id}` (same id as the ticket) with `src:'ticket'`, `tk:id`, `topic:'other'`, st open, the
+  ticket's text as the first line, and sets the ticket's `hr`. Every mentor and ambassador who speaks the language is
+  belled ("… asks about playing, in a support ticket"). The sweep catches any ticket the page missed (step 6).
+- Only the ticket's writer can link it, only once, only a topic 'play' ticket that is open, from a player (no `src`:
+  not one the server opened for a help request, nor mail) and at most 14 days old (`mtTicketOk`, `MT_TICKET_DAYS`).
+- It does not count toward the player's five open requests (`mtCounts`).
+- On the desk it is labelled "· a support ticket about playing". A mentor takes and answers it as any other. Each mentor
+  answer is also added to the ticket as the team's word, with who wrote it ("Name, an Edictum Mentor, answered on the
+  Mentor Desk: …", `mt:1`), and the ticket then waits for the player (`w:'p'`). So the player reads the answer on the Help
+  page with the ticket, and staff see it in the inbox.
+- No mentor answer in 24 h: st 'team' (step 2), the ticket simply stays with the team.
+- The toast for a play ticket says it is with the Mentors and the team.
 
 ## Bell
 
@@ -318,7 +341,8 @@ already allow letters to any nation. Players may write back.
   - "Become a mentor": the application form, or its status.
 - **Mentor Desk** (`#mentors`, mentorish only, in the menu):
   - Mentor tabs:
-    - Queue (open requests, in the mentor's languages first)
+    - Queue (open requests, in the mentor's languages first; the viewer's own open requests are listed too, marked
+      "Your own request" with no Take, so a mentor testing the desk sees theirs)
     - Mine
     - Questions (chat help questions and board help topics, each with "Take it")
     - Stats (your own; Mentor of the Month)

@@ -62,7 +62,7 @@ A Registered Nation enters with `ctEnter`, during entries only. The server takes
 - **Sedes:** any office. The nation may enter its own office (`n.ofc`, which the crimson edict builds from five rooms fit for its government) or a room for Certamen (`n.cto {r, d?}`).
   - The room for Certamen is any of the thirteen rooms (`CT_ROOMS`), decorated in Redecorate for the competition alone (`ofeOpenCt`, saved to `n.cto`, never to the office). Every nation has the same rooms to work with, and a nation without an office yet can enter too.
   - The entry's choice `o` is `own` or `ct`. When the nation has only one of the two, that one is entered (`ctOffice`), and the entry keeps which it was.
-  - The six achievement sets stay locked to those who earned them: saving leaves locked pieces out, and only the office sets' six achievements are kept in the copy.
+  - The six achievement sets stay locked to those who earned them: saving leaves locked pieces out, and only the office sets' six achievements are kept in the copy. The pieces an edict's answer gave (`ofu`) are kept whole, so the gallery draws them.
 - **Vexillum:** needs a flag.
 - **Moneta:** the player chooses a note (`o`: an index into `CU_DENOMS`, default 10).
 - **Persona:** the player chooses the head of government (`l`) or a minister (`m:<portfolio>`).

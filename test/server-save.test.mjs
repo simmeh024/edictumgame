@@ -73,6 +73,20 @@ test('a newer map\'s record refuses an older map\'s page: newer_map', async () =
   assert.equal((await civic(p, saveOf(p, {}, { rev: 1, record: { mv: 9 } }))).rev, 2);
 });
 
+/* 5 Dec 2026: a page of an older map than the server's saves nothing, whoever saved the record last (functions/civic.js,
+   mapBehind): a tab of Tela tyhate left on map 5 claimed The Wandering Isles' land, missing from its map */
+test('a page of an older map than the server’s is refused: newer_map, even over its own map’s record', async () => {
+  const { MAP_NOW } = await import('../functions/civic.js');
+  const p = await guest();
+  await rejects(civic(p, saveOf(p, {}, { record: { mv: MAP_NOW - 1 } })), 'newer_map');
+  await civic(p, saveOf(p, {}, { record: { mv: MAP_NOW } }));
+  await sleep(1100);
+  await rejects(civic(p, saveOf(p, {}, { rev: 1, record: { mv: MAP_NOW - 1 } })), 'newer_map');
+  assert.equal((await civic(p, saveOf(p, {}, { rev: 1, record: { mv: MAP_NOW } }))).rev, 2, 'this map’s page saves over it');
+  const q = await guest();
+  assert.equal((await civic(q, saveOf(q, {}))).rev, 1, 'a save that names no map is not judged by the server’s map (only by a newer record’s)');
+});
+
 test('one save a second, as the rules held it', async () => {
   const p = await guest();
   await civic(p, saveOf(p, {}));

@@ -10,10 +10,11 @@ import fs from 'node:fs';
 
 const src = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
 const i = src.indexOf('async function connect(){'), body = src.slice(i, src.indexOf('\n}\n', i));
-const own = body.match(/\n    const ownRead=([^\n]+);\n/), take = body.match(/\n    if\((remote&&!ownRead&&[^\n]+)\)\{\n      if\(S\.nation&&S\.nation\._dirty\)\{keepUnsaved/);
+const own = body.match(/\n    const ownRead=([^\n]+);\n/), old = body.match(/\n    const oldDirty=([^\n]+);\n/), take = body.match(/\n    if\((remote&&!ownRead&&[^\n]+)\)\{\n      if\(S\.nation&&S\.nation\._dirty\)\{keepUnsaved/);
 const saveRev = n => n && Number.isSafeInteger(n._rev) ? n._rev : 0;
 const savedAfter = eval(src.match(/\nconst savedAfter=([^\n]+);\n/)[1]);
-const decide = new Function('remote', 'S', 'remoteBusy', 'sentLog', 'savedAfter', 'saveRev', `const ownRead=${own && own[1]};return !!(${take && take[1]});`);
+const decide = (remote, S, remoteBusy, sentLog, savedAfter, saveRev, localOld = false) => new Function('remote', 'S', 'remoteBusy', 'sentLog', 'savedAfter', 'saveRev', 'localOld',
+  `const ownRead=${own && own[1]};const oldDirty=${old && old[1]};return !!(${take && take[1]});`)(remote, S, remoteBusy, sentLog, savedAfter, saveRev, localOld);
 
 test('the first read works out whether the record is this page’s own save before taking it', () => {
   assert.ok(i > 0 && own && take, 'connect: ownRead, then the record taken only when it is not');
@@ -33,4 +34,19 @@ test('another device’s newer save is still taken, and a page with no nation ta
   assert.equal(decide(remote, { nation: { _rev: 1, updatedAt: Date.UTC(2026, 10, 30, 12), _dirty: true } }, false, [{ t: 1, c: 1 }], savedAfter, saveRev), true);
   assert.equal(decide(remote, { nation: null }, false, [], savedAfter, saveRev), true);
   assert.equal(decide(null, { nation: { _rev: 0 } }, false, [], savedAfter, saveRev), false, 'no record: nothing to take');
+});
+
+/* 5 Dec 2026, Tela tyhate: a tab on the map before an update claimed land of nations missing from its map. The server now
+   refuses such a page's saves (newer_map) and it reloads for the new build; what it left unsaved in this browser's copy
+   (localOld: a copy of an older map) must not go out from the new build either. It is set aside, as when another
+   device's save overtook it, even though no other device saved since. */
+test('an older map\'s unsaved copy is set aside for the record, not sent', () => {
+  assert.ok(old && take[1].includes('oldDirty'), 'connect: oldDirty, and the record taken for it');
+  const t1 = Date.UTC(2026, 11, 4, 16, 40), remote = { _rev: 5920, updatedAt: t1, loc: { c: 4, r: 5 } };
+  const page = () => ({ _rev: 5920, updatedAt: t1 + 6000, _dirty: true, loc: { c: 4, r: 5 } });
+  assert.equal(decide(remote, { nation: page() }, false, [], savedAfter, saveRev, false), false, 'this map\'s unsaved copy still goes out (no other device saved)');
+  assert.equal(decide(remote, { nation: page() }, false, [], savedAfter, saveRev, true), true, 'an older map\'s does not: the record is taken');
+  assert.equal(decide(remote, { nation: { ...page(), _dirty: false } }, false, [], savedAfter, saveRev, true), false, 'nothing unsaved and the record no newer: kept, as ever');
+  assert.equal(decide(remote, { nation: page() }, false, [{ t: t1, c: 1 }], savedAfter, saveRev, true), false, 'this page\'s own save: left to the save path');
+  assert.equal(decide(null, { nation: page() }, false, [], savedAfter, saveRev, true), false, 'no record on the server: the copy is all there is');
 });

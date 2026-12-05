@@ -176,6 +176,7 @@ test('Sedes Potestatis takes any office: the nation’s own, or a room for Certa
   assert.equal(JSON.parse(ctSnap('sedes', { ...n, ofc: own }, 'ct')).ofc.r, 'board');
   assert.equal(JSON.parse(ctSnap('sedes', { ...n, ofc: own }, 'own')).ofc.r, 'throne');
   assert.equal(ctSnap('sedes', { name: 'X' }, 'ct'), null);
+  assert.deepEqual(JSON.parse(ctSnap('sedes', { ...n, ofu: ['ed_globe'] }, 'ct')).ofu, ['ed_globe'], 'the pieces an edict gave are kept, so the gallery draws them');
 });
 
 test('a won week of the Chancery Club runs after any membership, like the won months', () => {

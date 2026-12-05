@@ -3,7 +3,9 @@
 // what is expected, and the Mentor Desk. On duty, they show to a player as online now; the player asks them directly,
 // they answer, the player hears in the bell, marks it solved and thanks them. A request for anybody waits in the queue,
 // is taken, and goes to the team with a reason. In the chat, a line that asks for help carries a (!) for everyone, and
-// a mentor takes it. A topic for the team opens the support ticket form instead.
+// a mentor takes it. A topic for the team opens the support ticket form instead. A support ticket about playing, sent
+// from the Help page, waits on the Mentor Desk too (the mentor's own marked as theirs, with no Take), and the mentor's
+// answer reaches the player on the ticket.
 //   npm run test:mentors-e2e
 import { player, open, ready, found, register, until, check, finish, setClaims, text, restListAdmin, restGet, clearEmulators, sleep, nav, OUT, FS_HOST, PROJECT } from './lib.mjs';
 await clearEmulators();
@@ -105,6 +107,31 @@ await M.fill(`#mtr-why-${rid2}`, 'Looks like a bug with the war panel.');
 await M.click(`[data-mtr="esc-yes"][data-id="${rid2}"]`);
 check('the player sees it is with the team', await until(async () => /With the Edictum team/.test(await text(P, 'main')), 15000));
 check('a support ticket carries the whole thread', await until(async () => (await restListAdmin('support')).some(d => /Why can I not attack/.test(JSON.stringify(d.fields)))));
+
+/* ── 6b. a support ticket about playing goes on the Mentor Desk; the mentor's own shows as theirs ── */
+const sendPlay = async (p, x) => {
+  await nav(p, 'help'); await p.locator('#sup-box [data-act="sup-new"]').first().click();
+  await p.waitForSelector('dialog.ed-dlg[open] [data-ed="support-yes"]');
+  await p.check('input[name="ed-topic"][value="play"]'); await p.fill('#ed-sup-x', x); await p.click('[data-ed="support-yes"]');
+};
+const deskRow = (p, x) => p.$$eval('.mtr-body .mtr-rq', (l, x) => { const li = l.find(li => li.textContent.includes(x)); return li ? { id: li.id.replace('mtr-rq-', ''), t: li.textContent, take: !!li.querySelector('[data-mtr="take"]') } : null; }, x);
+await sendPlay(M, 'Testing: does my own ticket reach the desk?');
+check('a play ticket goes on the desk, the server says', await until(async () => (await restListAdmin('helpReq')).some(d => d.fields.src?.stringValue === 'ticket' && d.fields.by?.stringValue === uidM), 15000));
+await nav(M, 'mentors'); await M.click('[data-mtr="tab"][data-v="queue"]');
+check('the mentor’s own ticket is in their queue, marked as theirs, with no Take', await until(async () => { const r = await deskRow(M, 'does my own ticket reach'); return !!r && /Your own request/.test(r.t) && /a support ticket about playing/.test(r.t) && !r.take; }, 15000), JSON.stringify(await deskRow(M, 'does my own ticket reach')));
+await sendPlay(P, 'Where do I find iron for my first factory?');
+check('the player is told the Mentors have it too', await until(async () => /with the Edictum Mentors and the team/.test(await P.evaluate(() => [...document.querySelectorAll('.toast')].map(t => t.textContent).concat(window.G && typeof G.PT === 'function' ? G.PT().toasts() : []).join(' | '))), 15000));
+await go(M, 'mentors'); await M.click('[data-mtr="tab"][data-v="queue"]');
+check('the player’s ticket waits in the queue, with Take it', await until(async () => { const r = await deskRow(M, 'iron for my first factory'); return !!r && r.take && /a support ticket about playing/.test(r.t); }, 15000), (await text(M, '.mtr-body')).slice(0, 500));
+await M.click(`#mtr-rq-${(await deskRow(M, 'iron for my first factory')).id} [data-mtr="take"]`);
+check('taken, it moves to Mine', await until(async () => /Mine/.test(await text(M, '.gv-tab.on')) && !!(await deskRow(M, 'iron for my first factory')), 15000));
+const rid3 = (await deskRow(M, 'iron for my first factory')).id;
+await M.fill(`#mtr-an-${rid3}`, 'Build Ore Pits on hills: the iron comes from there.');
+await M.click(`[data-mtr="answer"][data-id="${rid3}"]`);
+check('the answer is on the ticket too, waiting for the player', await until(async () => { const d = (await restListAdmin('support')).find(d => d.id === rid3); const m = d?.fields.m?.arrayValue?.values || []; const last = m.at(-1)?.mapValue?.fields || {};
+  return d?.fields.w?.stringValue === 'p' && /Mentorland, an Edictum Mentor, answered on the Mentor Desk/.test(last.x?.stringValue || '') && /Ore Pits/.test(last.x?.stringValue || ''); }, 15000));
+await go(P, 'nation'); await sleep(300); await nav(P, 'help'); /* coming back to the Help page reads the tickets again */
+check('the player reads it on the Help page, as the team’s reply', await until(async () => { const t = await text(P, '#sup-box'); return /The team replied/.test(t) && /answered on the Mentor Desk/.test(t) && /Ore Pits/.test(t); }, 15000), (await text(P, '#sup-box')).slice(0, 600));
 
 /* ── 7. the chat: (!) on a line that asks for help, for everyone; Take it, for the mentor ── */
 await openChat(P); await P.fill('#rgc-x', 'can someone help me with trade please'); await P.press('#rgc-x', 'Enter');
