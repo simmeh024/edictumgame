@@ -1304,6 +1304,7 @@ header.vh:has(.sg-gear)>h1,header.vh:has(.sg-gear)>.eyebrow{padding-right:44px}
 }
 /* Certamen, the weekly competition (see the section "Certamen" in the script) */
 .ai-cert{--ai:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20.5c-4.6-1.3-7.1-5.1-6.8-10.4M12 20.5c4.6-1.3 7.1-5.1 6.8-10.4M5.6 13.7c-1.5-.3-2.4-1.3-2.5-2.6 1.5-.1 2.5.5 3 1.8M5.4 10c-1.4-.6-1.9-1.9-1.6-3 1.3.4 2 1.3 2.1 2.5M18.4 13.7c1.5-.3 2.4-1.3 2.5-2.6-1.5-.1-2.5.5-3 1.8M18.6 10c1.4-.6 1.9-1.9 1.6-3-1.3.4-2 1.3-2.1 2.5'/%3E%3Cpath d='m12 4.2 1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2L8.8 6.5 11 6.2Z'/%3E%3C/svg%3E")}
+.ai-anth{--ai:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 17.5V5.5l11-2.2v12M9 9.2l11-2.2'/%3E%3Ccircle cx='6.5' cy='17.5' r='2.5'/%3E%3Ccircle cx='17.5' cy='15.3' r='2.5'/%3E%3C/svg%3E")}
 .ct-title{margin:0 0 14px}
 .ct-title .eyebrow{margin:0 0 2px}
 .ct-h{margin:0;font-size:clamp(24px,3.2vw,32px);line-height:1.15}
@@ -109485,8 +109486,10 @@ fsPaint=(f=>function(){const r=f.apply(this,arguments);sdrFlagSync();return r;})
 
 /* ── every Studio's bar can open the others ── */
 const STU_ALL=[['flag','Flag Studio'],['arms','Arms Studio'],['notes','Note Studio'],['script','Script Studio']];
+/* whether this nation may open a Studio yet (one opened by an edict is not offered before it) */
+let stuHas=k=>true;
 /* its own class: .cst-sw is a colour swatch (22 px square), which squeezed this label over Undo and Redo */
-const stuSwitch=cur=>`<label class="cst-stsw"><span class="cz-sr">Open another Studio</span><select class="cst-swsel" data-st-sw="${cur}"><option value="">Other Studios…</option>${STU_ALL.filter(s=>s[0]!==cur).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label>`;
+const stuSwitch=cur=>`<label class="cst-stsw"><span class="cz-sr">Open another Studio</span><select class="cst-swsel" data-st-sw="${cur}"><option value="">Other Studios…</option>${STU_ALL.filter(s=>s[0]!==cur&&stuHas(s[0])).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label>`;
 const stuBar=(cur,h)=>typeof h==='string'?h.replace('</h2>','</h2>'+stuSwitch(cur)):h;
 fsBar=(f=>function(){return stuBar('flag',f.apply(this,arguments));})(fsBar);
 asBar=(f=>function(){return stuBar('arms',f.apply(this,arguments));})(asBar);
@@ -109495,7 +109498,7 @@ scsBar=(f=>function(){return stuBar('script',f.apply(this,arguments));})(scsBar)
 function stuClose(k){try{if(k==='flag')fsClose();else if(k==='arms')asClose();else if(k==='notes')cstClose();else if(k==='script')scsClose();}catch(e){}}
 function stuOpen(k){try{if(k==='flag')fsOpen();else if(k==='arms')asOpen();else if(k==='notes')cstOpen('note');else if(k==='script')scsOpen();}catch(e){}}
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.stSw||!t.value||!S.nation)return;const from=t.dataset.stSw,to=t.value;
-  if(!STU_ALL.some(s=>s[0]===to))return;stuClose(from);setTimeout(()=>stuOpen(to),0);});
+  if(!STU_ALL.some(s=>s[0]===to)||!stuHas(to))return;stuClose(from);setTimeout(()=>stuOpen(to),0);});
 
 /* ── pencils on the own nation's page ── */
 const PEN_I='<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M3 13l1-3.5L11 2.5l2.5 2.5L6.5 12z"/><path d="M9.5 4l2.5 2.5"/></svg>';
@@ -128701,6 +128704,8 @@ document.addEventListener('keydown',e=>{
 
 /* ── the Studios: its card, and its place among the others ── */
 STU_ALL.push(['anthem','Anthem Studio']);STU_NAME.anthem='Anthem Studio';
+/* the other Studios' bars offer it once the edict has opened it */
+stuHas=(f=>function(k){if(k==='anthem'){try{return anOpen(S.nation);}catch(e){return false;}}return f.apply(this,arguments);})(stuHas);
 stuClose=(f=>function(k){if(k==='anthem'){try{anStClose();}catch(e){}return;}return f.apply(this,arguments);})(stuClose);
 stuOpen=(f=>function(k){if(k==='anthem'){try{anStOpen();}catch(e){}return;}return f.apply(this,arguments);})(stuOpen);
 /* the card's picture: five lines of stave and the opening notes of the nation's own anthem (its seed and key) */
