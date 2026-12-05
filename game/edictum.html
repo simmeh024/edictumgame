@@ -100892,7 +100892,7 @@ function ldProblems(E,T){
   return {out,D,ro,ri};
 }
 function ldPayRow(pre,r,label,max){
-  return `<fieldset class="ld-pay"><legend class="cz-flab">${label}</legend><div class="ld-pay-g">${RES.map(k=>`<label class="ld-res" title="${esc(resName(k))}">${resIco(k)}<input class="input ld-num" type="number" inputmode="numeric" min="0" max="${max||LD_RULES.max}" step="1" data-ld-pay="${pre}" data-res="${k}" value="${r[k]||''}" aria-label="${esc(resName(k))}"></label>`).join('')}</div></fieldset>`;
+  return `<fieldset class="ld-pay"><legend class="cz-flab">${label}</legend><div class="ld-pay-g">${RES.map(k=>`<label class="ld-res" title="${esc(resName(k))}">${resIco(k)}<input class="input ld-num" type="number" inputmode="numeric" min="0" max="${max||LD_RULES.max}" step="1" id="ld-${pre}-${k}" data-ld-pay="${pre}" data-res="${k}" value="${r[k]||''}" aria-label="${esc(resName(k))}"></label>`).join('')}</div></fieldset>`;
 }
 function ldEditorHTML(){
   const E=LD.ed;if(!E||!S.nation)return '';const me=myId(),T=territory(),now=Date.now(),busy=LD.busy?' disabled':'';
@@ -101196,13 +101196,22 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
   const t=e.target,E=LD.ed;if(!t||!E)return;
   if(t.id==='ld-with'){const v=t.value;if(v==='@list'||v==='@auction'){E.k=v.slice(1);E.to='';E.gb.clear();E.pa={};if(E.k==='auction')E.ins=false;}else{E.k='deal';if(v!==E.to){E.to=v;E.gb.clear();}}updateMapPanel();redrawMaps();return;}
-  if(t.dataset&&t.dataset.ldPay){const k=t.dataset.res,v=clamp(Math.round(+t.value||0),0,t.dataset.ldPay==='ins'?LD_RULES.perDay:LD_RULES.max),o=t.dataset.ldPay==='ins'?E.insR:t.dataset.ldPay==='pa'?E.pa:E.pb;if(v)o[k]=v;else delete o[k];updateMapPanel();return;}
+  if(t.dataset&&t.dataset.ldPay){ldKeepPay(t,E);updateMapPanel();return;}
   if(t.id==='ld-ins'){E.ins=!!t.checked;updateMapPanel();return;}
   if(t.id==='ld-insn'){const v=+t.value;E.insN=LD_RULES.days.includes(v)?v:LD_RULES.days[0];return;}
   if(t.id==='ld-vr'){E.vr=RES.includes(t.value)?t.value:'goods';updateMapPanel();return;}
   if(t.id==='ld-cur'){E.cur=RES.includes(t.value)?t.value:'goods';updateMapPanel();return;}
   if(t.id==='ld-res'){E.res=clamp(Math.round(+t.value||0),0,LD_RULES.max);updateMapPanel();return;}
   if(t.id==='ld-hours'){const v=+t.value;E.hours=LD_RULES.hours.includes(v)?v:LD_RULES.hours[0];return;}
+});
+/* a price or reserve being typed goes into the editor's record with each keystroke, without drawing the panel again. Kept
+   only on change, it was lost when a land update drew the panel again between the typing and the change (the fields are
+   drawn from the record): the land test's listing went out with no price and Send stayed disabled, CI 5 Dec 2026 */
+function ldKeepPay(t,E){const k=t.dataset.res,w=t.dataset.ldPay,v=clamp(Math.round(+t.value||0),0,w==='ins'?LD_RULES.perDay:LD_RULES.max),o=w==='ins'?E.insR:w==='pa'?E.pa:E.pb;if(v)o[k]=v;else delete o[k];}
+document.addEventListener('input',e=>{
+  const t=e.target,E=LD.ed;if(!t||!E)return;
+  if(t.dataset&&t.dataset.ldPay)ldKeepPay(t,E);
+  else if(t.id==='ld-res')E.res=clamp(Math.round(+t.value||0),0,LD_RULES.max);
 });
 
 /* ── the bell, the region's happenings, the history and the Statistics page's land prices ── */
