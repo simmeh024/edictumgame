@@ -6950,6 +6950,114 @@ button.prv-rb{cursor:pointer}button.prv-rb:hover{border-color:var(--ink-3)}
 .adm-pill.mod,.staff-pill.mod{background:#1f7a46;color:#fff}
 .staff-pill.amb{background:#1d5fa8;color:#fff}
 .staff-pill.wiki{background:linear-gradient(180deg,#e4e8ec,#b6bdc5);color:#20262c;box-shadow:inset 0 0 0 1px rgba(20,26,32,.18)}
+/* an Edictum Mentor (5 Dec 2026): light blue, beside the ambassadors' blue, one department; Mentor of the Month adds a gold star */
+.staff-pill.mentor{background:#cde6f8;color:#0d3f6b;box-shadow:inset 0 0 0 1px rgba(13,63,107,.22)}
+.staff-pill.mentor.motm{position:relative;box-shadow:inset 0 0 0 1px rgba(13,63,107,.22),0 0 0 1.5px #d6a92a}
+.staff-pill.mentor.motm::after{content:"°5";position:absolute;top:-6px;right:-5px;font:700 10px/1 var(--f-ui,system-ui);color:#d6a92a;text-shadow:0 0 2px #fff}
+.adm-pill.mentor{background:#cde6f8;color:#0d3f6b}
+/* the Mentor Desk and Get help (5 Dec 2026) */
+.mtr .staff-pill.ic,.mtr-cbm .staff-pill.ic{width:18px;height:18px;padding:0;justify-content:center;border-radius:50%;font-size:9.5px}
+.mtr .staff-pill.ic svg{width:11px;height:11px}
+.mtr-h{margin:28px 0 6px;font:650 19px/1.3 var(--f-body)}
+.mtr-body>.mtr-h:first-child,.mtr-body>.lede:first-child{margin-top:4px}
+.mtr-tabs2{margin-top:-20px}
+.mtr-tabs2 .gv-tab{min-height:38px;font-size:13px}
+.mtr-duty{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:12px 0 0}
+.mtr-sw{display:inline-flex;align-items:center;gap:9px;padding:7px 14px 7px 8px;border:1px solid var(--rule-2,var(--rule));border-radius:999px;background:var(--sheet);color:var(--ink-2);font:600 13px/1 var(--f-ui,inherit);cursor:pointer}
+.mtr-sw-k{position:relative;width:30px;height:17px;border-radius:999px;background:var(--track);transition:background .15s}
+.mtr-sw-k::after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:var(--paper,#fff);box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+.mtr-sw.on{color:var(--ink);border-color:#2f86c9}
+.mtr-sw.on .mtr-sw-k{background:#2f86c9}
+.mtr-sw.on .mtr-sw-k::after{transform:translateX(13px)}
+.mtr-sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mtr-motm{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 0;font-size:14px}
+.mtr-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--online,#2e9d57);box-shadow:0 0 0 3px color-mix(in srgb,var(--online,#2e9d57) 22%,transparent);flex:none}
+.mtr-on{list-style:none;margin:12px 0;padding:0;display:grid;gap:8px}
+.mtr-on li{display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--rule);border-radius:6px;background:var(--sheet)}
+.mtr-on-n{flex:1;min-width:0;display:grid;gap:2px}
+.mtr-urgent{border-left:3px solid #2f86c9;padding-left:16px}
+.mtr-urgent.none{border-left-color:var(--rule-2,var(--rule))}
+.mtr-form{display:grid;gap:6px;max-width:640px}
+.mtr-form .row{margin-top:8px;align-items:center}
+.mtr-lang{max-width:220px}
+.mtr-team{margin:8px 0 0;padding:12px 14px;border:1px solid var(--rule);border-radius:6px;background:var(--sheet-2)}
+.mtr-to{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px}
+.mtr-rqs{list-style:none;margin:12px 0;padding:0;display:grid;gap:12px}
+.mtr-rq,.mtr-q,.mtr-m{padding:14px 16px;border:1px solid var(--rule);border-radius:6px;background:var(--sheet)}
+.mtr-rq.new{border-left:3px solid #2f86c9}
+.mtr-rq.flash{outline:2px solid #2f86c9;outline-offset:2px}
+.mtr-rq-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 8px}
+.mtr-rq-w{font-weight:600}
+.mtr-th{list-style:none;margin:8px 0 10px;padding:0;display:grid;gap:8px}
+.mtr-ms{max-width:92%;padding:9px 12px;border-radius:10px;background:var(--sheet-2);border:1px solid var(--rule)}
+.mtr-ms.m{justify-self:end;background:color-mix(in srgb,#cde6f8 55%,var(--sheet));border-color:color-mix(in srgb,#2f86c9 30%,var(--rule))}
+.mtr-ms.s{justify-self:center;max-width:100%;background:none;border-style:dashed;font-size:13px;color:var(--ink-2);display:flex;gap:10px;align-items:baseline}
+.mtr-ms.s p{margin:0}
+.mtr-ms-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 3px;font-size:13px}
+.mtr-ms-h time,.mtr-ms.s time{font:500 11px/1 var(--f-mono);color:var(--ink-3)}
+.mtr-ms-x{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.mtr-ask{display:grid;gap:6px;margin:10px 0 0;padding:12px 14px;border:1px solid var(--rule-2,var(--rule));border-radius:6px;background:var(--sheet-2)}
+.mtr-ask p{margin:0}
+.mtr-chk{display:flex;align-items:center;gap:8px;font-size:14px}
+.mtr-langs{border:0;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 18px}
+.mtr-langs legend{padding:0;margin-bottom:4px}
+.mtr-esc{margin:0 0 8px;padding:8px 12px;border-left:3px solid var(--amb,#1d5fa8);background:var(--amb-soft,#dce9f7);font-size:14px}
+.mtr-as{max-width:220px;min-height:34px;padding-top:4px;padding-bottom:4px}
+.mtr-none{margin:12px 0;padding:16px;border:1px dashed var(--rule-2,var(--rule));border-radius:6px;color:var(--ink-2);text-align:center}
+.mtr-hq,.rgc-hq,.rgc-tq,.cb-hq{display:inline-flex;align-items:center;justify-content:center;flex:none;width:17px;height:17px;border-radius:50%;background:#c2410c;color:#fff;font:800 11px/1 var(--f-ui,system-ui)}
+.mtr-q-x{margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.mtr-kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:10px 0}
+.mtr-kpi{display:grid;gap:3px;padding:12px 14px;border:1px solid var(--rule);border-radius:6px;background:var(--sheet)}
+.mtr-kpi b{font:650 22px/1.1 var(--f-body)}
+.mtr-kpi span{font-size:12.5px;color:var(--ink-2)}
+.mtr-m-n{margin:0 0 6px;font-size:14px;color:var(--ink-2)}
+.mtr-fresh summary{cursor:pointer;font-size:13.5px}
+.mtr-fresh ul{margin:6px 0 8px;padding-left:18px;display:grid;gap:4px;font-size:13.5px}
+.mtr-app{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px;margin:6px 0 8px;font-size:14px}
+.mtr-app dt{color:var(--ink-3);font:600 11.5px/1.6 var(--f-mono);letter-spacing:.06em;text-transform:uppercase}
+.mtr-app dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.mtr-en{list-style:none;margin:6px 0 8px;padding:0;display:grid;gap:5px;font-size:14px}
+.mtr-done{margin:8px 0;padding-left:18px;display:grid;gap:6px;font-size:14px}
+.mtr-tour{margin:0 0 22px;padding:16px 18px;border:1px solid #2f86c9;border-radius:8px;background:color-mix(in srgb,#cde6f8 40%,var(--sheet))}
+.mtr-tour h2{margin:2px 0 6px;font:650 18px/1.3 var(--f-body)}
+.mtr-tour p{margin:0 0 10px;max-width:62ch}
+/* the chat: a (!) beside a line that asks for help, and who has taken it */
+.rgc-hqw{display:flex;align-items:flex-start;gap:7px;flex:1;min-width:0}
+.rgc-hqw .rgc-hq{margin-top:3px}
+.rgc-hqw.taken .rgc-hq{background:#2f86c9}
+.rgc-hqb{min-width:0;flex:1}
+.rgc-hqs{display:flex;align-items:center;gap:5px;margin:4px 0 0;font-size:12px;color:color-mix(in srgb,#2f86c9 70%,var(--ink))}
+.rgc-hqs svg{width:12px;height:12px;flex:none}
+.rgc-hqt{padding:3px 10px;border:1px solid #2f86c9;border-radius:999px;background:none;color:inherit;font:600 12px/1.2 var(--f-ui,inherit);cursor:pointer}
+.rgc-hqt:hover{background:color-mix(in srgb,#cde6f8 55%,transparent)}
+.rgc-mtr{display:inline-flex;align-items:center;gap:6px;margin:6px 0 0;padding:4px 11px 4px 8px;border:1px solid color-mix(in srgb,#2f86c9 45%,var(--rule));border-radius:999px;background:color-mix(in srgb,#cde6f8 45%,transparent);color:color-mix(in srgb,#0d3f6b 80%,var(--ink));font:600 12px/1.2 var(--f-ui,inherit);cursor:pointer}
+.rgc-mtr svg{width:13px;height:13px;flex:none}
+.rgc-mtr-n{min-width:18px;padding:2px 5px;border-radius:999px;background:var(--rule);color:var(--ink-2);font:700 11px/1 var(--f-mono);text-align:center}
+.rgc-mtr-n.on{background:#c2410c;color:#fff}
+.rgc-mtr:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.rgc-mq{padding:10px 12px;border-bottom:1px solid var(--rule);background:var(--sheet-2);max-height:45%;overflow:auto}
+.rgc-mq-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;margin:0 0 8px}
+.rgc-mq-h .linkish{margin-left:auto}
+.rgc-mq-l{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:8px}
+.rgc-mq-l li{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border:1px solid var(--rule);border-radius:6px;background:var(--sheet)}
+.rgc-mq-x{flex:1;min-width:0;font-size:13px;overflow-wrap:anywhere}
+.rgc-mq-b{display:grid;gap:4px}
+.rgc-mq-al{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0;font-size:12.5px}
+.rgc-mq-al .chip-btn{padding:3px 9px;border:1px solid var(--rule);border-radius:999px;background:var(--sheet);font-size:12px;cursor:pointer;color:var(--ink-2)}
+.rgc-mq-al .chip-btn[aria-pressed="true"]{border-color:#2f86c9;color:var(--ink);background:color-mix(in srgb,#cde6f8 50%,var(--sheet))}
+/* a mentor's tab row: every channel at once, a (!) where a question waits, the Alt number on each of the first nine */
+.rgc-tabw.rgc-many .rgc-tabs{flex-wrap:wrap;overflow:visible;row-gap:0}
+.rgc-tabw.rgc-many .rgc-tarr{display:none}
+.rgc-tabw.rgc-many .rgc-tab[data-kn]::before{content:attr(data-kn);margin-right:5px;font:600 10px/1 var(--f-mono);color:var(--ink-3)}
+.rgc-tab .rgc-tq{width:15px;height:15px;font-size:10px;margin-left:4px}
+.rgc-mtk svg{width:13px;height:13px}
+/* the board: a (!) on help topics, Answered by a mentor, Solved */
+.cb-tag.t-help{display:inline-flex;align-items:center;gap:5px}
+.cb-tag .cb-hq{width:14px;height:14px;font-size:9.5px}
+.mtr-cb{display:inline-flex;align-items:center;gap:5px;margin-left:6px}
+.mtr-cbm{border-color:color-mix(in srgb,#2f86c9 45%,var(--rule));color:color-mix(in srgb,#0d3f6b 80%,var(--ink))}
+.mtr-cbm svg{width:12px;height:12px}
+.mtr-cbsv{margin-left:auto}
 .adm-pill{display:inline-flex;align-items:center;flex:none;margin-bottom:3px;padding:3px 9px;border-radius:999px;background:var(--stamp);color:var(--stamp-ink);font:600 11px/1.3 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;text-decoration:none;white-space:nowrap}
 a.adm-pill:hover{filter:brightness(1.12)}
 a.adm-pill:focus-visible{outline:2px solid var(--stamp);outline-offset:2px}
@@ -11205,10 +11313,11 @@ button.rgc-nm{text-align:left}
 .rgc-nm.rl-mod,.cb-au-n.rl-mod{color:color-mix(in srgb,#1f7a46 65%,var(--ink))}
 .rgc-nm.rl-wiki,.cb-au-n.rl-wiki{color:color-mix(in srgb,#8b939b 65%,var(--ink))}
 .rgc-nm.rl-amb,.cb-au-n.rl-amb{color:color-mix(in srgb,#1d5fa8 65%,var(--ink))}
+.rgc-nm.rl-mentor,.cb-au-n.rl-mentor{color:color-mix(in srgb,#2f86c9 70%,var(--ink))}
 .rgc-lh .staff-pill{padding:2px 7px 2px 6px;font-size:9.5px}
 .rgc-lh .staff-pill.ic{width:18px;height:18px;padding:0;justify-content:center;border-radius:50%}
 .rgc-lh .staff-pill.ic svg{width:10px;height:12px}
-.rgc-lh .staff-pill.amb.ic svg,.rgc-lh .staff-pill.wiki.ic svg{width:11px;height:11px}
+.rgc-lh .staff-pill.amb.ic svg,.rgc-lh .staff-pill.wiki.ic svg,.rgc-lh .staff-pill.mentor.ic svg{width:11px;height:11px}
 .rgc-lh time{flex:none;font:500 11px/1 var(--f-mono);color:var(--ink-3)}
 .rgc-xw{position:relative;display:flex;align-items:flex-start;gap:4px;padding-left:31px}
 .rgc-rt{position:absolute;left:0;top:3px;width:30px;font:500 10px/1.2 var(--f-mono);color:var(--ink-3);opacity:0}
@@ -28691,7 +28800,7 @@ function xnLoad(id){
     if(d&&d.name){XN.set(id,{id,n:{name:String(d.name).slice(0,80)},far:true,reg:String(d.reg||'')});quietRender();}},()=>{});
 }
 function xnFind(q){
-  q=String(q||'').trim();if(!S.isOwner||!S.db||!q||XNF.busy)return;XNF.busy=true;XNF.err='';XNF.q=q;render();
+  q=String(q||'').trim();if(!(S.isOwner||typeof mtrMay==='function'&&mtrMay())||!S.db||!q||XNF.busy)return;XNF.busy=true;XNF.err='';XNF.q=q;render();
   Promise.resolve().then(()=>S.db.collection('summaries').where('name','==',q).limit(12).get()).then(qs=>{
     XNF.res=qs.docs.filter(d=>d.id!==myId()).map(d=>{const v=d.data()||{};const x={id:d.id,n:{name:String(v.name||'').slice(0,80)},far:true,reg:String(v.reg||'')};if(!findNation(d.id))XN.set(d.id,x);return x;});
   },e=>{XNF.err='The search failed: '+((e&&e.code)||'unknown error')+'.';}).then(()=>{XNF.busy=false;render();});
@@ -29044,7 +29153,7 @@ function dmThreads(now){
   for(const y of allNations()){if(y.npc||y.me)continue;here.add(y.id);for(const m of y.n.dm||[])if(m.w===me&&!m.i)add(y.id,{from:y.id,t:m.t,x:m.x,sub:m.sub,img:m.img,mine:false});}
   ltStart();
   const cut=x.cut||{};
-  for(const l of LT.list){if(bl.has(l.by))continue;const npc=!l.g&&NPC_SET.has(l.by)&&!!findNation(l.by);if(!here.has(l.by)&&!npc){if(l.g||!(S.isOwner||isStaff(l.by)))continue;xnLoad(l.by);}const peer=l.g?l.g.id:l.by;if(!l.g&&cut[peer]&&l.t<cut[peer])continue;
+  for(const l of LT.list){if(bl.has(l.by))continue;const npc=!l.g&&NPC_SET.has(l.by)&&!!findNation(l.by);if(!here.has(l.by)&&!npc){if(l.g||!(S.isOwner||isStaff(l.by)||typeof mtrFar==='function'&&mtrFar(l.by)))continue;xnLoad(l.by);}const peer=l.g?l.g.id:l.by;if(!l.g&&cut[peer]&&l.t<cut[peer])continue;
     if(l.g&&!LT.groups[peer])LT.groups[peer]={m:l.g.m,nm:l.g.nm||''};
     add(peer,{from:l.by,t:l.t,x:l.x,sub:l.sub,img:l.img,mine:false,id:l.id,k:l.k,r:l.r,a:l.a});}
   for(const [peer,a] of Object.entries(LT.older))for(const l of a){const mine=l.by===me;add(peer,{from:l.by,t:l.t,x:l.x,sub:l.sub,img:l.img,mine,id:l.id,k:l.k,r:l.r,a:l.a});}
@@ -29300,7 +29409,7 @@ function messagesView(){
   <div class="msg-layout${peer?' in-thread':''}">
     <aside class="convs">${dmPickHTML()}
       ${S.mode==='world'?`<button type="button" class="linkish small dm-gnew" data-act="dm-gpick">${S.dmGroupPick?'':'Write to several nations at once'}</button>`:''}${pick}
-      ${S.isOwner&&S.mode==='world'?`<form class="dm-xn" id="dm-xn-form" style="margin-top:8px"><label class="lbl" for="dm-xn">Any region (admin)</label><div style="display:flex;gap:6px"><input type="search" class="input" id="dm-xn" placeholder="Exact nation name" autocomplete="off" value="${esc(XNF.q)}"><button type="submit" class="btn ghost small" style="white-space:nowrap;flex:none"${XNF.busy?' disabled':''}>${XNF.busy?'Finding…':'Find'}</button></div>${XNF.err?`<p class="hint">${esc(XNF.err)}</p>`:XNF.res?(XNF.res.length?`<ul class="conv-list">${XNF.res.map(x=>{const R=REGIONS.find(R=>R.id===x.reg);return `<li><button type="button" class="linkish small" data-act="dm-xn-pick" data-id="${esc(x.id)}">${esc(x.n.name)} <span class="hint">· ${esc(R?R.name:x.reg)}</span></button></li>`;}).join('')}</ul>`:`<p class="hint">No nation is called “${esc(XNF.q)}”. Names must match exactly.</p>`):''}</form>`:''}
+      ${(S.isOwner||typeof mtrMay==='function'&&mtrMay())&&S.mode==='world'?`<form class="dm-xn" id="dm-xn-form" style="margin-top:8px"><label class="lbl" for="dm-xn">Any region (${S.isOwner?'admin':typeof isAmbId==='function'&&isAmbId(myId())?'ambassador':'mentor'})</label><div style="display:flex;gap:6px"><input type="search" class="input" id="dm-xn" placeholder="Exact nation name" autocomplete="off" value="${esc(XNF.q)}"><button type="submit" class="btn ghost small" style="white-space:nowrap;flex:none"${XNF.busy?' disabled':''}>${XNF.busy?'Finding…':'Find'}</button></div>${XNF.err?`<p class="hint">${esc(XNF.err)}</p>`:XNF.res?(XNF.res.length?`<ul class="conv-list">${XNF.res.map(x=>{const R=REGIONS.find(R=>R.id===x.reg);return `<li><button type="button" class="linkish small" data-act="dm-xn-pick" data-id="${esc(x.id)}">${esc(x.n.name)} <span class="hint">· ${esc(R?R.name:x.reg)}</span></button></li>`;}).join('')}</ul>`:`<p class="hint">No nation is called “${esc(XNF.q)}”. Names must match exactly.</p>`):''}</form>`:''}
       <input type="search" class="input dm-s" id="dm-s" placeholder="Search letters…" aria-label="Search your letters" autocomplete="off" value="${esc(S.dmS||'')}">${filters}
       ${peers.length?`<ul class="conv-list">${conv}</ul>`:`<p class="hint" style="margin-top:14px">${q?'No letters match.':LF||AF?`No conversation ${LF?`labelled ${esc(dmLabelName(LF))}`:''}${LF&&AF?' and ':''}${AF?`with ${esc(DM_AF.find(o=>o[0]===AF)[1].toLowerCase())}`:''}${F!=='all'?' here':''}.${LF||AF?` <button type="button" class="linkish small" data-act="dm-fclear">Show all</button>`:''}`:F==='all'?'No conversations yet.':F==='archived'?'Nothing archived.':'None here.'}</p>`}</aside>
     <section class="thread">${office||(head?`${head}${confirm}
@@ -29353,7 +29462,7 @@ document.addEventListener('click',e=>{
     S.trade={...(S.trade||{}),w:id,gr:g[0],ga:g[1],rr:r[0],ra:r[1],counter:'',touched:true};proposeDeal();}
   else if(a==='dm-gpick'){S.dmGroupPick=true;S.dmGSel=[];S.dmGName='';render();}
   else if(a==='dm-gcancel'){S.dmGroupPick=false;render();}
-  else if(a==='dm-xn-pick'){const id=el.dataset.id;if(!S.isOwner||!XN.has(id)&&!findNation(id))return;dmSetPeer(id);render();return;}
+  else if(a==='dm-xn-pick'){const id=el.dataset.id;if(!(S.isOwner||typeof mtrMay==='function'&&mtrMay())||!XN.has(id)&&!findNation(id))return;dmSetPeer(id);render();return;}
   else if(a==='dm-gstart'){const sel=(S.dmGSel||[]).filter(x=>findNation(x)).slice(0,DM_GROUP_MAX);if(sel.length<2)return;const me=myId(),m=[me,...sel],gid=dmGroupId(m);
     LT.groups[gid]={m,nm:String(S.dmGName||'').trim().slice(0,60)};S.dmGroupPick=false;S.dmF='all';dmSetPeer(gid);render();const ta=document.getElementById('dm-text');if(ta)ta.focus();}
 });
@@ -63236,7 +63345,7 @@ function shell(){
       ${OBS?obsWho():`<div class="side-who"><button class="side-nation" data-act="go" data-v="nation" aria-label="Your nation: ${esc(fullName(n))}">
         <span class="side-flag">${flagSVG(n.flag,'Flag of '+n.name)}</span>
         <span class="side-name"><span class="side-pre">The ${esc(n.pretitle)} of</span><span class="side-nm">${esc(n.name)}</span>${czSide(n)}</span>
-      </button>${S.isOwner&&S.mode!=='local'?'<a class="adm-pill" href="#admin" data-act="admin-open" title="Open the admin portal">Admin</a>':S.isMod&&S.mode!=='local'?'<a class="adm-pill mod" href="#admin-reports" data-act="admin-open" title="Open the moderator portal">Mod</a>':S.isAmb&&S.mode!=='local'&&!PV?'<a class="adm-pill amb" href="#amb" data-act="amb-open" title="Open the Ambassador&rsquo;s Desk">Ambassador</a>':''}</div>`}
+      </button>${S.isOwner&&S.mode!=='local'?'<a class="adm-pill" href="#admin" data-act="admin-open" title="Open the admin portal">Admin</a>':S.isMod&&S.mode!=='local'?'<a class="adm-pill mod" href="#admin-reports" data-act="admin-open" title="Open the moderator portal">Mod</a>':S.isAmb&&S.mode!=='local'&&!PV?'<a class="adm-pill amb" href="#mentors" data-act="go" data-v="mentors" title="Open the Mentor Desk">Ambassador</a>':typeof isMentorId==='function'&&S.mode!=='local'&&!PV&&isMentorId(myId())?'<a class="adm-pill mentor" href="#mentors" data-act="go" data-v="mentors" title="Open the Mentor Desk">Mentor</a>':''}</div>`}
     </div>
     ${navSide(nar,nav)}
   </aside>${nar?navTabs(nb):''}
@@ -63292,13 +63401,13 @@ function isAmbId(id){return !!id&&((id===S.uid&&!!S.isAmb&&!PV)||!!(S.ambs&&S.am
    Administrator". A title with no power in the game, so it goes with any other role */
 function isWikiId(id){return !!id&&!!(S.wikis&&S.wikis.has(id));}
 /* A player may hold more than one role (5 Dec 2026): every one of them shows, and the name takes the colour of the highest.
-   The order: admin, moderator, wiki administrator, ambassador. st is the role a line or post was stamped with when it was
+   The order: admin, moderator, wiki administrator, ambassador, mentor (light blue, 5 Dec 2026). st is the role a line or post was stamped with when it was
    written (the server's word), beside what the lists say now.
-   roleOf: 'st' (admin), 'mod', 'wiki', 'amb' or ''; rolePills: each role's pill, highest first */
+   roleOf: 'st' (admin), 'mod', 'wiki', 'amb', 'mentor' or ''; rolePills: each role's pill, highest first */
 function roleOf(id,st){const mod=st==='mod'||isModId(id),adm=st==='admin'||!mod&&isStaff(id);
-  return adm?'st':mod?'mod':isWikiId(id)?'wiki':isAmbId(id)?'amb':'';}
+  return adm?'st':mod?'mod':isWikiId(id)?'wiki':isAmbId(id)?'amb':typeof isMentorId==='function'&&isMentorId(id)?'mentor':'';}
 function rolePills(id,st){const mod=st==='mod'||isModId(id),adm=st==='admin'||!mod&&isStaff(id);
-  return [adm?STAFF_PILL:mod?MOD_PILL:'',isWikiId(id)?WIKI_PILL:'',isAmbId(id)?AMB_PILL:''].filter(Boolean);}
+  return [adm?STAFF_PILL:mod?MOD_PILL:'',isWikiId(id)?WIKI_PILL:'',isAmbId(id)?AMB_PILL:'',typeof mtrPillOf==='function'?mtrPillOf(id):''].filter(Boolean);}
 /* the pills beside a nation's name: every role it holds, highest first */
 function rolePillOf(id){return rolePills(id).join('');}
 /* A bare Assembly seat, in its region's colour. These colours are stable across every chat and theme.
@@ -67894,7 +68003,7 @@ function admShell(v,body){
         ${group('Today',tab('admin-triage','Needs attention',triCount()))}
         ${(!S.isOwner||modPreview())?group('Moderation',tab('admin-reports','Reports',ADM.d&&ADM.d.reports&&ADM.d.reports.length)+tab('admin-chat','Region chats')+tab('admin-ambnotes','Ambassadors&rsquo; notes',abnWaiting())+tab('admin-council','World Assembly Council')):`${group('World',tab('admin','Overview')+tab('admin-stats','Statistics')+tab('admin-shop','Shop statistics')+tab('admin-letters','Letter statistics')+tab('admin-survey','Player survey')+tab('admin-feed','Live feed')+tab('admin-players','Player search')+tab('admin-online','Online players',ADMX.online&&ADMX.online.players.length)+tab('admin-alliances','Alliances')+tab('admin-watch','Watchlist &amp; alerts',AW.unseen)+tab('admin-regions','Region control')+tab('admin-efo','Frontier Orchestrator'))}
         ${group('Moderation',tab('admin-reports','Reports',ADM.d&&ADM.d.reports&&ADM.d.reports.length)+tab('admin-chat','Region chats')+tab('admin-sus','Suspicious',AUDIT.size)+tab('admin-hidden','Hidden nations')+tab('admin-bans','Banned players'))}
-        ${group('Support',tab('admin-inbox','Inbox',admiNeeds(ADMH.d))+tab('admin-help','Help queries',n)+tab('admin-bugs','Bug reports',BGA.n)+tab('admin-ambnotes','Ambassadors&rsquo; notes',abnWaiting())+tab('admin-gone','Recently dissolved')+tab('admin-fading','Fading nations'))}
+        ${group('Support',tab('admin-inbox','Inbox',admiNeeds(ADMH.d))+tab('admin-help','Help queries',n)+tab('admin-mentors','Mentors',typeof mtaWaiting==='function'?mtaWaiting():0)+tab('admin-bugs','Bug reports',BGA.n)+tab('admin-ambnotes','Ambassadors&rsquo; notes',abnWaiting())+tab('admin-gone','Recently dissolved')+tab('admin-fading','Fading nations'))}
         ${group('Game content',tab('admin-edicts','All edicts')+tab('admin-news','Development news')+tab('admin-board','Community boards')+tab('admin-colloquium','Colloquium Conditorum',typeof ccaWaiting==='function'?ccaWaiting():0)+tab('admin-flagc','Flag competition',window.fcaRep||0)+tab('admin-council','World Assembly Council',wcaWaiting())+tab('admin-notes','Banknote design guide')+tab('admin-balance','Balance'))}
         ${group('Operations',tab('admin-health','Save health')+tab('admin-audit','Admin audit log'))}`}
       </nav>
@@ -68052,6 +68161,7 @@ ${adminCards(p)}
     <h3 class="help-h3">Moderator</h3>${adminModRole(p)}
     <h3 class="help-h3">Ambassador</h3>${adminAmbRole(p)}
     <h3 class="help-h3">Wiki administrator</h3>${adminWikiRole(p)}
+    <h3 class="help-h3">Mentor</h3>${typeof adminMentorRole==='function'?adminMentorRole(p):''}
     ${isStaff(p.uid)||isModId(p.uid)?`<h3 class="help-h3">Portal clock</h3>${adminClock(p)}`:''}
     <h3 class="help-h3">The Chancery Club</h3>${adminClub(p)}
     <h3 class="help-h3">Shop packs</h3>${adminPacks(p)}
@@ -69882,8 +69992,10 @@ const AMB_ICONS={
   'amb-asks':NAV_SVG('<circle cx="12" cy="12" r="9"/><path d="M9.4 9.2a2.7 2.7 0 1 1 3.6 2.6c-.6.2-1 .8-1 1.5v.4"/><circle cx="12" cy="17" r=".9" fill="currentColor" stroke="none"/>')};
 
 /* the same shell as the admin portal, with the ambassador's nav: the ids are the portal's, so the menu on a phone,
-   the Back to the game button and the keyboard all work exactly as they do there */
+   the Back to the game button and the keyboard all work exactly as they do there. Since 5 Dec 2026 only an admin's
+   read-only preview still draws it: an ambassador's desk is tabs of the in-game Mentor Desk (mtrFrame, below) */
 function ambShell(v,body){
+  if(typeof mtrFrame==='function'&&!(typeof rolePreview==='function'&&rolePreview()))return mtrFrame(v,body);
   const d=AMB.d,tab=(k,l,count)=>`<a href="#${k}" data-act="amb-tab" data-v="${k}"${v===k?' aria-current="page"':''}><span class="adm-nav-ic">${AMB_ICONS[k]||NAV_IC_DEF}</span><span class="adm-nav-l">${l}</span>${count?` <span class="chip">${esc(String(count))}</span>`:''}</a>`;
   const group=(label,links)=>`<section class="adm-nav-group" aria-label="${label}"><h2 class="adm-nav-label">${label}</h2>${links}</section>`;
   const left=d&&d.cred?d.cred.left:0;
@@ -70131,7 +70243,7 @@ function ambView(v){
 /* the desk stands in front of the ordinary page, the same way the portal does; anyone who is not an ambassador
    falls through to the game, so its address shows them nothing */
 shell=(f=>function(){
-  if(AMB_VIEWS.includes(S.view)&&ambOk()){if(!AMB.at&&!AMB.busy)setTimeout(()=>ambLoad(false),0);return ambView(S.view);}
+  if(AMB_VIEWS.includes(S.view)&&ambOk()&&rolePreview()){if(!AMB.at&&!AMB.busy)setTimeout(()=>ambLoad(false),0);return ambView(S.view);}
   return f.apply(this,arguments);})(shell);
 go=(f=>function(v){
   if(AMB_VIEWS.includes(v)&&!AMB_VIEWS.includes(S.view)){admMenuOpen=false;AMB.msg='';AMB.pmsg='';AMB.cmsg='';AMB.amsg='';}
@@ -103618,7 +103730,18 @@ const RGA={reg:'amb',on:'',list:[],top:0,unsub:null,err:'',retry:0,fails:0,seen:
    tab, Council, shows only to them (rgkMay: a seat in the Council's public record, council/state, as the rules read
    councilSeats/{uid}), and the Chat button counts every new line there. A mention there offers only seats and staff. */
 const RGK={reg:'wac',on:'',list:[],top:0,unsub:null,err:'',retry:0,fails:0,seen:0,mark:0,markTop:0,looked:false,ready:false,pend:[],draft:'',re:null};
-const RGS=[RGW,RGF,RGA,RGK];
+/* the mentors' chat (functions/regionchat.js, RC_MENTORS; 2026-12-05): a closed chat, rchat/mentors/chat, for Edictum
+   Mentors, ambassadors and staff, kept as the ambassadors' chat is (RGM; localStorage edictum.rgc.mentors). Its tab,
+   Mentors, shows only to them (rgmMay, the Mentor Desk below), and the Chat button counts every new line there. */
+const RGM={reg:'mentors',on:'',list:[],top:0,unsub:null,err:'',retry:0,fails:0,seen:0,mark:0,markTop:0,looked:false,ready:false,pend:[],draft:'',re:null};
+const RGS=[RGW,RGF,RGA,RGK,RGM];
+RGM.tx=()=>uiLang()==='fr'
+  ?{tab:'Mentors',eye:'Discussion des mentors',head:'Mentors et ambassadeurs',the:'the mentors’ chat',The:'The mentors’ chat',lbl:'Écrire aux mentors',ph:'Écrire aux mentors…',
+    intro:'Seuls les mentors, les ambassadeurs et l’équipe d’Edictum lisent cette discussion. Parlez des demandes d’aide, des réponses qui marchent et des joueurs à suivre. Tapez @ pour mentionner un mentor.',
+    empty:'Aucune ligne pour l’instant. Dites bonjour aux autres mentors.',sub:'Mentors, ambassadeurs et l’équipe',subN:()=>'Mentors, ambassadeurs et l’équipe'}
+  :{tab:'Mentors',eye:'Mentors’ chat',head:'Mentors and ambassadors',the:'the mentors’ chat',The:'The mentors’ chat',lbl:'Write to the mentors',ph:'Write to the mentors…',
+    intro:'Only Edictum Mentors, ambassadors and the team read this chat. Talk over help requests, answers that work and players worth a second look. Type @ to mention a mentor; a line’s menu answers it or reacts to it.',
+    empty:'No lines yet. Say hello to the other mentors.',sub:'Edictum Mentors, ambassadors and the team',subN:()=>'Edictum Mentors, ambassadors and the team'};
 RGW.tx=()=>({tab:'World',eye:'World chat',head:'Every region',the:'the world chat',The:'The world chat',lbl:'Write to every region',ph:'Write to every region…',
   intro:'The nations of every region read this chat. Be kind. Type @ to mention a nation; a line’s menu answers it, reacts to it, reports it or blocks its nation. Words between [[ and ]] are written in your nation’s own script.',
   empty:'No lines yet. Say hello to every region.',sub:'The nations of every region, in one chat',subN:k=>`${k} regions talking today`});
@@ -103739,7 +103862,7 @@ function rgaOn(){return rgcOn()&&rgaMay();}
 /* the Council tab: a seat at the World Assembly Council (wacSeatReg, from its public record) or staff */
 function rgkMay(){if(PV)return false;if(S.isOwner||S.isMod)return true;try{return !!wacSeatReg()||!!(typeof wacEnvoyReg==='function'&&wacEnvoyReg());}catch(e){return false;}}
 function rgkOn(){return rgcOn()&&rgkMay();}
-const rgsOn=C=>C===RGF?rgfOn():C===RGA?rgaOn():C===RGK?rgkOn():rgwOn();
+const rgsOn=C=>C===RGF?rgfOn():C===RGA?rgaOn():C===RGK?rgkOn():C===RGM?rgcOn()&&typeof mtrMay==='function'&&mtrMay():rgwOn();
 function rgwConnect(C){
   C=C||RGW;const k=C.reg,on=rgsOn(C)&&!(sgSaverOn()&&!RGC.open)?k:'',now=Date.now();
   if(C.on===on&&(C.unsub||!on||now<C.retry))return;
@@ -104315,6 +104438,7 @@ const RGC_AL_MAX=14;
 function rgcTabLabel(k,l,tg,ty){
   if(k==='amb'){const g=/<svg[\s\S]*<\/svg>/.exec(AMB_PILL);return `<span class="rgc-amk" aria-hidden="true">${g?g[0]:''}</span>${l}`;}
   if(k==='wac')return `<span class="rgc-amk wac-tabk" aria-hidden="true">${wacGavelSVG(13)}</span>${l}`;
+  if(k==='mentors'){const g=typeof MENTOR_SVG==='string'?MENTOR_SVG:'';return `<span class="rgc-amk rgc-mtk" aria-hidden="true">${g}</span>${l}`;}
   if(!rgcIsAl(k))return l;
   const U=ty&&AL_TY_UI[ty],nm=String(l||'').trim()||'Alliance',tip=`${esc(nm)} · ${U?esc(U.n.toLowerCase()):'alliance'} chat`;
   const mk=U?alTyMark(ty,'',true):'',sr=U?`<span class="u-sr">, ${esc(U.n.toLowerCase())}</span>`:'';
@@ -104325,7 +104449,7 @@ function rgcTab(){if(!rgcTabs().some(x=>x[0]===RGC.tab))RGC.tab='region';return 
 function rgcAllyUnread(){try{return rgcAllyOn()?alChatUnread():0;}catch(e){return 0;}}
 /* the Chat button counts the Region tab, every alliance tab, and the shared chats' lines that name the player */
 function rgcAllyAllUnread(){try{return rgcAllyOn()?rgcAllyAll().reduce((k,B)=>k+alChatUnreadOf(B),0):0;}catch(e){return 0;}}
-function rgcCount(){return rgcUnread()+rgcAllyAllUnread()+RGS.reduce((k,C)=>k+(C===RGA||C===RGK?rgwUnread(C):rgwNamedUnread(C)),0);}
+function rgcCount(){return rgcUnread()+rgcAllyAllUnread()+RGS.reduce((k,C)=>k+(C===RGA||C===RGK||C===RGM?rgwUnread(C):rgwNamedUnread(C)),0);}
 function rgcAllyLines(){const C=AL.chat;return (C&&C.list||[]).map(m=>({id:m.id,a:m.a,nm:m.nm,x:m.x,mn:m.mn,rv:m.rv,t:m.t,st:'',ally:true}));}
 /* the alliance channel's listener (alChatConnect) calls this with every snapshot */
 function rgcAllyHeard(){if(RGC.open&&rgcTab()==='ally'){if(!document.hidden)try{alChatSeen();}catch(e){}rgcPaint();}rgcBadge();}
@@ -104430,6 +104554,7 @@ function rgcMnPool(A){
     for(let i=W.list.length-1;i>=0;i--){const m=W.list[i];if(m.tm||m.a===me||have.has(m.a))continue;have.add(m.a);out.push({id:m.a,nm:m.nm,fl:m.fl?rgwFlagOf(m.fl):null});}}
   if(W===RGA)return out.filter(o=>isAmbId(o.id)||isStaff(o.id));
   if(W===RGK)return out.filter(o=>wacHolds(o.id)||isStaff(o.id));
+  if(W===RGM)return out.filter(o=>isAmbId(o.id)||isStaff(o.id)||typeof isMentorId==='function'&&isMentorId(o.id));
   return out;
 }
 /* @mentions: the word being typed after an @ offers the region's nations; the server keeps those named after an @ */
@@ -104494,6 +104619,7 @@ function rgcGoto(id,ch){
   const want=ch||(rgsOf(rgcTab())?rgcTab():'region'),W=rgsOf(want);
   if(W===RGA&&!rgaOn()){toast('Only Edictum Ambassadors and staff read the ambassadors’ chat.');return;}
   if(W===RGK&&!rgkOn()){toast('Only the Delegates on the World Assembly Council and staff read the Council chat.');return;}
+  if(W===RGM&&!rgsOn(RGM)){toast('Only Edictum Mentors, ambassadors and staff read the mentors’ chat.');return;}
   if(W&&!rgsOn(W)){toast(`Turn on ${W.tx().the} in Settings › Chat to read that line.`);return;}
   const t=W?want:'region';
   RGC.goto=id;if(rgcTab()!==t){RGC.tab=t;rgcLS('edictum.rgc.tab',t);RGC.menu='';RGC.ask=null;if(W&&RGC.open)rgwLook(W);}
@@ -104543,7 +104669,7 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
   const a=/^alliance-([\w-]{1,128})\/([A-Za-z0-9]{20})$/.exec(el.dataset.rc);if(a){setTimeout(()=>rgcAllianceGoto(a[1],a[2]),0);return;}
   const g=/^([a-z]{2,40})\/([A-Za-z0-9]{20})$/.exec(el.dataset.rc);if(!g)return;setTimeout(()=>{if(rgcOn())rgcGoto(g[2],rgsOf(g[1])?g[1]:'region');},0);},true);
 NOTIF_SOURCES.push((n,now)=>(CB.mnAll||[]).filter(m=>m.k==='chat'&&typeof m.rc==='string'&&/^[A-Za-z0-9]{20}$/.test(m.rc)&&now-m.t<30*DAY).map(m=>({t:m.t,k:'mention',kl:'Mention',go:S.view||'nation',rc:m.reg+'/'+m.rc,
-  txt:`${String(m.nm||'A nation').slice(0,80)} ${m.rp?'answered you':'mentioned you'} in ${m.reg==='amb'?'the ambassadors’ chat':m.reg==='wac'?'the Council chat':m.reg==='fr'?'the French chat':m.reg==='world'?'the world chat':'the region chat'}: ${String(m.x||'').slice(0,120)}`})));
+  txt:`${String(m.nm||'A nation').slice(0,80)} ${m.rp?'answered you':'mentioned you'} in ${m.reg==='amb'?'the ambassadors’ chat':m.reg==='mentors'?'the mentors’ chat':m.reg==='wac'?'the Council chat':m.reg==='fr'?'the French chat':m.reg==='world'?'the world chat':'the region chat'}: ${String(m.x||'').slice(0,120)}`})));
 NOTIF_SOURCES.push((n,now)=>(CB.mnAll||[]).filter(m=>m.k==='allianceChat'&&typeof m.aid==='string'&&typeof m.rc==='string'&&now-m.t<30*DAY).map(m=>({t:m.t,k:'mention',kl:'Mention',go:S.view||'nation',rc:'alliance-'+m.aid+'/'+m.rc,txt:`${String(m.nm||'A nation').slice(0,80)} mentioned you in the alliance chat: ${String(m.x||'').slice(0,120)}`})));
 document.addEventListener('mousedown',e=>{const li=e.target.closest&&e.target.closest('#rgc-mn li,#rgc-amn li,#al-chat-mn li');if(!li)return;e.preventDefault();const ta=document.querySelector('[aria-controls="'+li.parentElement.id+'"]');if(ta)rgcMnPick(ta,Number(li.dataset.k));});
 document.addEventListener('focusout',e=>{const ta=e.target;if(ta&&['rgc-x','rgc-ax','al-chat-x'].includes(ta.id))setTimeout(()=>{if(document.activeElement!==ta)rgcMnShow(ta);},0);});
@@ -110308,8 +110434,8 @@ function helpSecHTML(n,k,t,b,hit){
 function helpStuckHTML(n,k){
   const off=S.mode==='local',board=!!n&&S.mode==='world'&&typeof CB!=='undefined';
   return `<p>If this section did not answer your question, ask the people who can.</p>
-    <div class="row">${off?'':`<button type="button" class="btn small-btn" data-act="help-ticket" data-k="${k}">Ask the game’s team</button>`}${board?`<button type="button" class="btn ghost small-btn" data-act="help-board" data-k="${k}">Ask on the Community Board</button>`:''}${dcBtn('Ask on Discord',1)}<a class="btn ghost small-btn" href="${Object.hasOwn(WIKI_PAGE,k)?wikiHref(WIKI_PAGE[k]):wikiSearch(helpTxt(helpTitle(k)))}" target="_blank" rel="noopener noreferrer">Look it up on the wiki ↗</a></div>
-    <p class="hint">${off?`Support tickets need a connection to the game. You can write to <a href="mailto:${CONTACT}">${CONTACT}</a>.`:`A ticket goes to the team and says which section you read; their reply comes back on this page.${board?' The Community Board asks every player, under the Help tag.':''}`} The Edictum Wiki is written by players and opens in a new tab.</p>`;
+    <div class="row">${off?'':`<button type="button" class="btn small-btn" data-act="go" data-v="gethelp">Ask a mentor</button><button type="button" class="btn ghost small-btn" data-act="help-ticket" data-k="${k}">Ask the game’s team</button>`}${board?`<button type="button" class="btn ghost small-btn" data-act="help-board" data-k="${k}">Ask on the Community Board</button>`:''}${dcBtn('Ask on Discord',1)}<a class="btn ghost small-btn" href="${Object.hasOwn(WIKI_PAGE,k)?wikiHref(WIKI_PAGE[k]):wikiSearch(helpTxt(helpTitle(k)))}" target="_blank" rel="noopener noreferrer">Look it up on the wiki ↗</a></div>
+    <p class="hint">${off?`Support tickets need a connection to the game. You can write to <a href="mailto:${CONTACT}">${CONTACT}</a>.`:`A mentor is a player who knows the game and answers questions, often within minutes. A ticket goes to the team and says which section you read; their reply comes back on this page.${board?' The Community Board asks every player, under the Help tag.':''}`} The Edictum Wiki is written by players and opens in a new tab.</p>`;
 }
 function helpPage(n,body,secs){
   if(HLP.cap){HLP.capRes={body,secs};return '';}
@@ -129129,6 +129255,678 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.gws={plan:t
   charge:id=>czCharge(GWS_DEF[id].icon,'#333','#000'),from:t=>{if(typeof t==='number')GWS_FROM=t;gwsMemo.k='';return GWS_FROM;},reset:()=>{gwsMemo.k='';},reg:()=>REG.id,
   slots:()=>maxDeals(),train:ev=>gmTrCost(ev,0),VOTE:GWS_VOTE};}catch(e){}
 
+/* ───────── the Mentor Desk (5 Dec 2026) ─────────
+   Players ask for help in the game, and mentors answer them (docs/mentors.md, functions/mentors.js). A mentor is a player
+   with a linked sign-in account whom an admin accepted (mentors/{uid}, light blue "Edictum Mentor" pill). Ambassadors are
+   mentors and more: every mentor tool, plus their own duties, and the Ambassador's Desk is no longer a portal of its own
+   but tabs of this same desk. Admins are mentors too.
+   - Get help (#gethelp, every player, beside How to play): the mentors online now (on duty, seen in the last 5 minutes)
+     to ask straight away, else a request for whoever is free; topics a mentor cannot answer (payments, the account, a bug,
+     a report) go to the team's support ticket instead; the player's own requests, and the application to become one.
+   - Mentor Desk (#mentors, mentors, ambassadors and admins): the queue, their own requests, the questions asked in the
+     chats and on the board, their figures and the on-duty switch; for ambassadors the second opinions, every mentor,
+     the applications and the old desk's tabs.
+   - The chat: "Need a mentor?" in the drawer's head, a (!) on every line that asks for help, Take it for mentors, the
+     mentors' own channel (RGM, above), and for mentors a tab row that shows every channel at once, with (!) on those
+     with a question waiting and Alt+1…9 to jump.
+   The server keeps every rule: who may take what, the 5 open requests, the 12 h and 24 h hand-backs, the month's award.
+   The page only draws, and asks. Names start mtr (rcMentor is the recruiter's). */
+var MENTOR_SVG='<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M5.2 1.3h3.6M7 1.3v1.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M4.3 3.6h5.4l1 1.7v5.2l-1 1.9H4.3l-1-1.9V5.3Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M7 5.4c1 1 1.4 1.8 1.4 2.6a1.4 1.4 0 0 1-2.8 0c0-.8.4-1.6 1.4-2.6Z" fill="currentColor"/></svg>';
+const MT_TOPICS=[['start','Getting started'],['econ','Money, goods and buildings'],['land','Land and the map'],['war','War and armies'],['diplo','Letters, alliances and the Assembly'],['look','Customise, flags and the studios'],['other','Something else about playing']];
+/* the topics a mentor does not answer: each opens the support ticket form, with the ticket's own topic chosen */
+const MT_TEAM=[['shop','Payments or the Shop','other'],['account','My account, signing in or a lost save','account'],['bug','Something is broken','bug'],['report','Reporting a player','other']];
+const MT_TOPIC=Object.fromEntries(MT_TOPICS.concat(MT_TEAM.map(x=>[x[0],x[1]])));
+const MT_OPEN_MAX=5,MT_ONLINE=5*60e3,MT_BEAT=2*60e3,MT_X=1000,MT_LANGS=[['en','English'],['fr','Français']];
+const MT_OPEN_ST=['open','claimed','answered','amb'];
+const MT_ST={open:'Waiting for a mentor',claimed:'A mentor is on it',answered:'Answered',amb:'With the ambassadors',team:'With the Edictum team',solved:'Solved',closed:'Closed'};
+const MTR={uid:'',U:{pub:[],mine:[],desk:[]},L:{},retry:{},mentors:new Map(),duty:new Map(),month:null,mine:[],app:null,appRead:false,mail:[],queue:[],held:[],stats:null,
+  f:{topic:'start',x:'',lang:'',to:''},af:{why:'',when:'',exp:'',lang:null},busy:'',msg:'',err:'',open:'',rx:{},ask:null,tab:'queue',
+  desk:null,deskAt:0,deskBusy:false,deskErr:'',beatAt:0,seenQ:new Set(),qOpen:false,tour:0,adm:{apps:null,list:null,busy:false,err:'',msg:'',f:{}}};
+function isMentorId(id){return !!id&&!!(S.mentors&&S.mentors.has(id));}
+/* the month a mentor won is worn for the whole calendar month after it (mentorMonth/current, the server's) */
+const mtrMonthKey=t=>{const d=new Date(t);return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0');};
+const mtrLastMonth=(now=Date.now())=>{const d=new Date(now);return mtrMonthKey(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()-1,15));};
+function mtrMotm(id){const m=MTR.month;return !!id&&!!m&&m.uid===id&&m.m===mtrLastMonth();}
+function mentorPillOf(id){const m=mtrMotm(id);
+  return `<span class="staff-pill mentor${m?' motm':''}" title="${m?'Mentor of the Month: the mentor players thanked most last month':'An Edictum Mentor, who answers players’ questions about the game'}">${MENTOR_SVG}${m?'Mentor of the Month':'Edictum Mentor'}</span>`;}
+/* the light blue pill beside a name: a mentor's, and last month's winner's even when they are an ambassador */
+function mtrPillOf(id){return isMentorId(id)||mtrMotm(id)?mentorPillOf(id):'';}
+/* mentorish: an admin, an ambassador or a mentor, in their own game (never a preview, an observer or a local save) */
+function mtrMay(){if(PV||OBS||S.mode!=='world')return false;const me=myId();return !!me&&(!!S.isOwner||isAmbId(me)||isMentorId(me));}
+/* an ambassador's or admin's own tools */
+function mtrAmb(){return mtrMay()&&(!!S.isOwner||isAmbId(myId()));}
+function mtrRoleOf(id){if(!id)return '';if(isStaff(id)&&!isModId(id))return 'admin';if(isAmbId(id))return 'amb';if(isMentorId(id))return 'mentor';return '';}
+const MT_ROLE_W={admin:'Edictum staff',amb:'Edictum Ambassador',mentor:'Edictum Mentor'};
+/* a letter from another region is kept when a mentor or ambassador wrote it, or when the reader is one */
+function mtrFar(id){return mtrMay()||isMentorId(id)||isAmbId(id);}
+function mtrName(id,fb){if(!id)return fb||'A nation';const x=typeof dmFind==='function'?dmFind(id):findNation(id);if(x&&x.n&&x.n.name)return x.n.name;const m=MTR.mentors.get(id);if(m&&m.nm)return m.nm;try{xnLoad(id);}catch(e){}return fb||'A nation';}
+function mtrLangs(l){return (Array.isArray(l)?l:[]).filter(k=>MT_LANGS.some(x=>x[0]===k));}
+const mtrLangW=l=>mtrLangs(l).map(k=>k==='fr'?'Français':'English').join(' · ');
+const mtrNow=()=>Date.now();
+/* who is on duty now: switched on and seen in the last 5 minutes, and still a mentor or ambassador */
+function mtrOnline(now=mtrNow()){
+  const out=[];for(const [id,d] of MTR.duty){if(!d||!d.on||!(now-d.t<MT_ONLINE))continue;const r=mtrRoleOf(id);if(r!=='mentor'&&r!=='amb')continue;
+    const m=MTR.mentors.get(id)||{};out.push({uid:id,nm:m.nm||mtrName(id),reg:m.reg||'',lang:mtrLangs(m.lang).length?mtrLangs(m.lang):['en'],r,t:d.t});}
+  return out.sort((a,b)=>b.t-a.t);
+}
+function mtrOnDuty(){const d=MTR.duty.get(myId());return !!(d&&d.on);}
+
+/* ── listening ── */
+function mtrSub(k,ref,fn){if(MTR.L[k]||(MTR.retry[k]||0)>mtrNow())return;MTR.L[k]=true;
+  const grp=k.split(':')[0];
+  try{const off=ref.onSnapshot(fn,()=>{MTR.L[k]=false;MTR.retry[k]=mtrNow()+60e3;});(MTR.U[grp]=MTR.U[grp]||[]).push(off);}catch(e){MTR.L[k]=false;MTR.retry[k]=mtrNow()+60e3;}}
+function mtrStop(grp){for(const off of MTR.U[grp]||[])try{off();}catch(e){}MTR.U[grp]=[];for(const k of Object.keys(MTR.L))if(k.split(':')[0]===grp)delete MTR.L[k];}
+const mtrReq=d=>{const v=d.data()||{};return {id:d.id,by:String(v.by||''),nm:String(v.nm||'A nation').slice(0,80),reg:String(v.reg||''),lang:v.lang==='fr'?'fr':'en',topic:MT_TOPIC[v.topic]?v.topic:'other',
+  x:String(v.x||'').slice(0,MT_X),t:Number(v.t)||0,la:Number(v.la)||Number(v.t)||0,st:MT_ST[v.st]?v.st:'open',aw:v.aw==='p'?'p':'m',m:typeof v.m==='string'?v.m:'',mnm:String(v.mnm||'').slice(0,80),
+  mr:['mentor','amb','admin'].includes(v.mr)?v.mr:'',ct:Number(v.ct)||0,at:Number(v.at)||0,src:String(v.src||'page'),ref:v.ref&&typeof v.ref==='object'?v.ref:null,
+  esc:v.esc&&typeof v.esc==='object'?{to:v.esc.to==='team'?'team':'amb',nm:String(v.esc.nm||'').slice(0,80),why:String(v.esc.why||'').slice(0,400),t:Number(v.esc.t)||0,auto:v.esc.auto===true}:null,
+  th:v.th&&typeof v.th==='object'?{t:Number(v.th.t)||0,x:String(v.th.x||'').slice(0,300)}:null,sv:Number(v.sv)||0,
+  msgs:(Array.isArray(v.msgs)?v.msgs:[]).slice(-40).filter(m=>m&&typeof m.x==='string').map(m=>({a:m.a==='m'?'m':m.a==='s'?'s':'p',by:String(m.by||''),nm:String(m.nm||'').slice(0,80),r:String(m.r||''),x:m.x.slice(0,MT_X),t:Number(m.t)||0}))};};
+function mtrListen(){
+  if(!S.db||!S.uid||S.mode!=='world'||PV)return;
+  if(MTR.uid!==S.uid){for(const g of Object.keys(MTR.U))mtrStop(g);Object.assign(MTR,{uid:S.uid,mine:[],app:null,appRead:false,mail:[],queue:[],held:[],stats:null,desk:null,deskAt:0});}
+  const uid=S.uid;
+  mtrSub('pub:mentors',S.db.collection('mentors'),qs=>{
+    const m=new Map();for(const d of qs.docs){const v=d.data()||{};m.set(d.id,{nm:String(v.nm||'').slice(0,80),reg:String(v.reg||''),lang:mtrLangs(v.lang),t:Number(v.t)||0});}
+    MTR.mentors=m;S.mentors=new Set(m.keys());mtrRepaint(['nation','visit','region','messages','community','gethelp','mentors','admin-players','admin-mentors']);try{rgcPaint();}catch(e){}});
+  mtrSub('pub:duty',S.db.collection('mentorDuty'),qs=>{
+    const m=new Map();for(const d of qs.docs){const v=d.data()||{};m.set(d.id,{on:v.on===true,t:Number(v.t)||0});}MTR.duty=m;mtrRepaint(['gethelp','mentors']);});
+  mtrSub('pub:month',S.db.doc('mentorMonth/current'),s=>{const v=s.exists?s.data()||{}:null;
+    MTR.month=v&&typeof v.uid==='string'?{uid:v.uid,nm:String(v.nm||'').slice(0,80),m:String(v.m||''),th:Number(v.th)||0,s:Number(v.s)||0}:null;mtrRepaint(['gethelp','mentors','nation','visit']);});
+  if(OBS)return;
+  mtrSub('mine:req',S.db.collection('helpReq').where('by','==',uid).limit(40),qs=>{
+    const was=new Map(MTR.mine.map(r=>[r.id,r]));MTR.mine=qs.docs.map(mtrReq).sort((a,b)=>b.la-a.la);
+    for(const r of MTR.mine){const o=was.get(r.id);if(o&&o.msgs.length<r.msgs.length&&r.msgs[r.msgs.length-1].a==='m'&&S.view!=='gethelp')toast(`${r.mnm||'A mentor'} answered your question.`);}
+    mtrRepaint(['gethelp']);});
+  mtrSub('mine:app',S.db.doc('mentorApps/'+uid),s=>{const v=s.exists?s.data()||{}:null;MTR.appRead=true;
+    MTR.app=v?{t:Number(v.t)||0,st:['new','accepted','declined','withdrawn'].includes(v.st)?v.st:'new',dt:Number(v.dt)||0,reason:String(v.reason||'').slice(0,600),why:String(v.why||''),when:String(v.when||''),exp:String(v.exp||''),lang:mtrLangs(v.lang)}:null;mtrRepaint(['gethelp']);});
+  mtrSub('mine:mail',S.db.collection('mentorMail/'+uid+'/items').orderBy('t','desc').limit(40),qs=>{
+    MTR.mail=qs.docs.map(d=>{const v=d.data()||{};return {id:d.id,k:String(v.k||''),x:String(v.x||'').slice(0,2000),t:Number(v.t)||0,nm:String(v.nm||'').slice(0,80)};}).filter(l=>MT_MAIL[l.k]&&l.t>0);
+    mtrRepaint(['messages']);});
+  const may=mtrMay();
+  if(may){
+    mtrSub('desk:queue',S.db.collection('helpReq').where('st','in',['open','amb']).limit(150),qs=>{
+      const before=new Set(MTR.queue.map(r=>r.id));MTR.queue=qs.docs.map(mtrReq).sort((a,b)=>a.t-b.t);
+      const fresh=MTR.queue.filter(r=>!before.has(r.id)&&r.by!==uid&&before.size>0&&mtrSpeaks(r.lang)&&(r.st==='open'||mtrAmb()));
+      if(fresh.length&&mtrOnDuty()&&S.view!=='mentors')toast(fresh.length===1?`A new help request: “${fresh[0].x.slice(0,70)}”`:`${fresh.length} new help requests are waiting.`);
+      mtrRepaint(['mentors']);});
+    mtrSub('desk:held',S.db.collection('helpReq').where('m','==',uid).limit(60),qs=>{MTR.held=qs.docs.map(mtrReq).sort((a,b)=>b.la-a.la);mtrRepaint(['mentors']);});
+    mtrSub('desk:stats',S.db.doc('mentorStats/'+uid),s=>{MTR.stats=s.exists?s.data()||{}:null;mtrRepaint(['mentors']);});
+  }else if(MTR.U.desk.length||Object.keys(MTR.L).some(k=>/^desk:/.test(k))){mtrStop('desk');MTR.queue=[];MTR.held=[];MTR.stats=null;}
+}
+function mtrRepaint(views){if(views.includes(S.view)&&!(typeof mtrTyping==='function'&&mtrTyping()))quietRender();else if(views.includes(S.view))MTR.later=true;}
+/* a draft being typed is not swept away by a snapshot: the page is drawn again when the field is left */
+function mtrTyping(){const a=document.activeElement;return !!(a&&a.closest&&a.closest('.mtr')&&/^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName));}
+document.addEventListener('focusout',e=>{if(!MTR.later||!e.target.closest||!e.target.closest('.mtr'))return;setTimeout(()=>{if(MTR.later&&!mtrTyping()){MTR.later=false;quietRender();}},0);});
+function mtrSpeaks(lang){const me=myId(),m=MTR.mentors.get(me),l=m?mtrLangs(m.lang):[];return !l.length||l.includes(lang);}
+
+/* the on-duty switch: mentorDuty/{uid} {on, t}, the server's time (src/shim.js), kept fresh every 2 minutes while the
+   page is open and in front; a page closed or hidden for 5 minutes is no longer "online" */
+function mtrDutySet(on){
+  const me=myId();if(!mtrMay()||!S.db||!me)return;
+  MTR.duty.set(me,{on:!!on,t:mtrNow()});MTR.beatAt=mtrNow();
+  Promise.resolve().then(()=>S.db.doc('mentorDuty/'+me).set({on:!!on})).catch(e=>{toast('The switch did not stick: '+((e&&e.message)||'try again in a moment'));});
+  toast(on?'You are on duty. Players see you under “online now” on Get help.':'You are off duty. New requests still wait in the queue.');
+  render();
+}
+function mtrBeat(){if(!mtrMay()||document.hidden||!S.db||!mtrOnDuty())return;if(mtrNow()-MTR.beatAt<MT_BEAT)return;MTR.beatAt=mtrNow();
+  const me=myId();Promise.resolve().then(()=>S.db.doc('mentorDuty/'+me).set({on:true})).catch(()=>{});}
+setInterval(mtrBeat,30e3);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){MTR.beatAt=0;mtrBeat();}});
+
+/* ── asking the server ── */
+async function mtrCall(d){civicApi=civicApi||await window.claude.use('civic');if(!civicApi||typeof civicApi.request!=='function')throw new Error('This needs a connection to the game.');return civicApi.request(d);}
+async function mtrDo(key,d,ok,after){
+  if(MTR.busy)return;MTR.busy=key;MTR.err='';MTR.msg='';render();
+  try{const r=await mtrCall(d);MTR.msg=typeof ok==='function'?ok(r):ok||'';if(after)after(r);}
+  catch(e){MTR.err=(e&&e.message)||'That did not work. Try again in a moment.';}
+  MTR.busy='';render();
+  if(MTR.msg)toast(MTR.msg);
+}
+function mtrDeskLoad(force){
+  if(MTR.deskBusy||!mtrMay())return;if(!force&&MTR.desk&&mtrNow()-MTR.deskAt<60e3)return;
+  MTR.deskBusy=true;MTR.deskErr='';
+  mtrCall({op:'mtDesk'}).then(d=>{MTR.desk=d&&typeof d==='object'?d:{};MTR.deskAt=mtrNow();},e=>{MTR.deskErr=(e&&e.message)||'The desk could not be read just now.';})
+    .then(()=>{MTR.deskBusy=false;if(S.view==='mentors')quietRender();});
+}
+
+/* ── Get help (#gethelp) ── */
+const mtrLinked=()=>{try{return typeof scLinked==='function'?!!scLinked():!!civicRegistered();}catch(e){return false;}};
+function mtrOpenMine(){return MTR.mine.filter(r=>MT_OPEN_ST.includes(r.st));}
+/* a mentor's name with their pill, or the team's */
+function mtrWho(id,nm,r){const p=r==='admin'?STAFF_PILL:r==='amb'?AMB_PILL:r==='mentor'?mentorPillOf(id):'';return `<b>${esc(nm||mtrName(id))}</b>${p?' '+rgcRoleIc(p):''}`;}
+function mtrTopicSelect(id,cur,team){
+  return `<select class="input" id="${id}" data-mtr-f="topic">${MT_TOPICS.map(([k,l])=>`<option value="${k}"${cur===k?' selected':''}>${esc(l)}</option>`).join('')}
+    ${team?`<optgroup label="These go to the Edictum team">${MT_TEAM.map(([k,l])=>`<option value="${k}"${cur===k?' selected':''}>${esc(l)}</option>`).join('')}</optgroup>`:''}</select>`;
+}
+function mtrThread(r,mentor){
+  const me=myId(),rows=r.msgs.length?r.msgs:[{a:'p',by:r.by,nm:r.nm,x:r.x,t:r.t}];
+  return `<ol class="mtr-th">${rows.map(m=>{
+    if(m.a==='s')return `<li class="mtr-ms s"><p>${esc(m.x)}</p><time>${esc(rel(m.t))}</time></li>`;
+    const mine=m.by===me||(m.a==='p'&&r.by===me),who=m.a==='p'?(mine?'You':esc(r.nm)):mine?'You':mtrWho(m.by,m.nm,m.r||r.mr||'mentor');
+    return `<li class="mtr-ms ${m.a}${mine?' me':''}"><p class="mtr-ms-h">${who} <time title="${esc(fmtDate(m.t)+', '+fmtTime(m.t))}">${esc(rel(m.t))}</time></p><p class="mtr-ms-x">${esc(m.x)}</p></li>`;}).join('')}</ol>`;
+}
+function mtrStChip(r){const k=r.st==='claimed'&&r.aw==='p'?'answered':r.st;const cls={open:'warn',claimed:'on',answered:'ok',amb:'on',team:'warn',solved:'ok',closed:''}[k]||'';
+  return `<span class="chip ${cls}">${esc(r.st==='claimed'&&r.mnm?r.mnm+' is on it':MT_ST[k])}</span>`;}
+function mtrMineCard(r){
+  const open=MT_OPEN_ST.includes(r.st),i=esc(r.id),f=MTR.rx[r.id]||'',ask=MTR.ask&&MTR.ask.id===r.id?MTR.ask:null,busy=!!MTR.busy;
+  const head=`<p class="mtr-rq-h"><span class="chip">${esc(MT_TOPIC[r.topic]||'Help')}</span>${mtrStChip(r)}<span class="hint">asked ${esc(rel(r.t))}</span></p>`;
+  let foot='';
+  if(r.st==='team')foot=`<p class="hint">The Edictum team has it now${r.esc&&r.esc.auto?', as no mentor answered within a day':''}. Their answer comes back on the Help page, under Your tickets.</p>`;
+  else if(r.st==='solved')foot=`<p class="hint">Solved ${esc(rel(r.sv||r.la))}.${r.th?` You thanked ${esc(r.mnm||'your mentor')}.`:''}</p>`;
+  else if(open){
+    const can=r.st!=='open'||r.msgs.length<12;
+    foot=`${ask&&ask.k==='solve'?`<div class="mtr-ask"><p>Did it help? You can thank ${esc(r.mnm||'your mentor')}: it counts towards Mentor of the Month.</p>
+        <label class="mtr-chk"><input type="checkbox" data-mtr-f="thank" data-id="${i}"${ask.thank!==false?' checked':''}${r.mnm?'':' disabled'}> Thank ${esc(r.mnm||'your mentor')}</label>
+        <label class="lbl" for="mtr-tx-${i}">A word of thanks (optional)</label><input class="input" id="mtr-tx-${i}" data-mtr-f="tx" data-id="${i}" maxlength="300" value="${esc(ask.tx||'')}">
+        <div class="row"><button type="button" class="btn small" data-mtr="solve-yes" data-id="${i}"${busy?' disabled':''}>Mark it solved</button><button type="button" class="btn ghost small" data-mtr="ask-no">Not yet</button></div></div>`
+      :ask&&ask.k==='report'?`<div class="mtr-ask"><p>Report ${esc(r.mnm||'this mentor')} to the Edictum team? Say what went wrong. The team reads the whole conversation.</p>
+        <label class="lbl" for="mtr-rp-${i}">What happened</label><textarea class="input" id="mtr-rp-${i}" data-mtr-f="rp" data-id="${i}" rows="3" maxlength="600">${esc(ask.x||'')}</textarea>
+        <div class="row"><button type="button" class="btn small danger" data-mtr="report-yes" data-id="${i}"${busy?' disabled':''}>Send the report</button><button type="button" class="btn ghost small" data-mtr="ask-no">Cancel</button></div></div>`
+      :ask&&ask.k==='close'?`<div class="mtr-ask"><p>Withdraw this request? Nobody will answer it any more.</p><div class="row"><button type="button" class="btn small" data-mtr="close-yes" data-id="${i}"${busy?' disabled':''}>Withdraw it</button><button type="button" class="btn ghost small" data-mtr="ask-no">Keep it</button></div></div>`
+      :`${can?`<label class="lbl" for="mtr-re-${i}">${r.st==='open'?'Add to your question':'Write back'}</label><textarea class="input" id="mtr-re-${i}" data-mtr-f="re" data-id="${i}" rows="2" maxlength="${MT_X}">${esc(f)}</textarea>`:''}
+        <div class="row">${can?`<button type="button" class="btn small" data-mtr="reply" data-id="${i}"${busy||!f.trim()?' disabled':''}>Send</button>`:''}${r.m||r.at?`<button type="button" class="btn ghost small" data-mtr="solve" data-id="${i}">It is solved</button>`:''}<button type="button" class="btn ghost small" data-mtr="close" data-id="${i}">Withdraw</button>${r.m?`<button type="button" class="linkish small" data-mtr="report" data-id="${i}">Report this mentor</button>`:''}</div>`}`;
+  }
+  return `<li class="mtr-rq${r.aw==='p'&&r.st==='answered'?' new':''}" id="mtr-rq-${i}">${head}${mtrThread(r,false)}${foot}</li>`;
+}
+function mtrApplyHTML(){
+  const n=S.nation,me=myId(),a=MTR.app,f=MTR.af,busy=!!MTR.busy;
+  if(isMentorId(me)||isAmbId(me)||S.isOwner)return `<p>You are ${S.isOwner?'on the Edictum team':isAmbId(me)?'an Edictum Ambassador':'an Edictum Mentor'} already: the <button type="button" class="linkish" data-act="go" data-v="mentors">Mentor Desk</button> is yours.</p>`;
+  if(!MTR.appRead)return `<p class="hint">Reading your application…</p>`;
+  if(a&&a.st==='new')return `<p><span class="chip on">Under review</span> You applied ${esc(rel(a.t))}. An admin reads every application and answers by letter, with the reason, whichever way it goes.</p>
+    <div class="row"><button type="button" class="btn ghost small" data-mtr="withdraw"${busy?' disabled':''}>Withdraw my application</button></div>`;
+  const wait=a&&a.st==='declined'?a.dt+30*DAY-mtrNow():0;
+  if(wait>0)return `<p><span class="chip">Not this time</span> Your application was declined ${esc(rel(a.dt))}${a.reason?`: “${esc(a.reason)}”`:''}. You can apply again in ${Math.ceil(wait/DAY)} days.</p>`;
+  if(!mtrLinked())return `<p>Mentors answer other players’ questions in the game, and wear the light blue Edictum Mentor pill. A mentor needs a linked sign-in account, so the team knows who they are.</p>
+    <div class="row"><button type="button" class="btn small" data-act="go" data-v="settings">Link an account in Settings</button></div>`;
+  if(!f.lang)f.lang=[uiLang()==='fr'?'fr':'en'];
+  if(!MTR.applyOpen)return `<p>Mentors answer other players’ questions in the game, and wear the light blue Edictum Mentor pill. You need no special powers, only patience and a good grasp of the game. An admin reads every application.</p>
+    <div class="row"><button type="button" class="btn small" data-mtr="apply-open">Apply to become a mentor</button></div>`;
+  return `<form class="mtr-form" id="mtr-apply" data-mtr-form="apply">
+    <label class="lbl" for="mtr-a-why">Why would you like to be a mentor?</label><textarea class="input" id="mtr-a-why" data-mtr-a="why" rows="3" maxlength="600" required>${esc(f.why)}</textarea>
+    <label class="lbl" for="mtr-a-exp">What do you know well in Edictum?</label><textarea class="input" id="mtr-a-exp" data-mtr-a="exp" rows="3" maxlength="600" placeholder="For example: trade, war, the Assembly, Customise" required>${esc(f.exp)}</textarea>
+    <label class="lbl" for="mtr-a-when">When are you usually around?</label><input class="input" id="mtr-a-when" data-mtr-a="when" maxlength="200" placeholder="For example: weekday evenings, Central European time" value="${esc(f.when)}" required>
+    <fieldset class="mtr-langs"><legend class="lbl">Languages you can answer in</legend>${MT_LANGS.map(([k,l])=>`<label class="mtr-chk"><input type="checkbox" data-mtr-a="lang" value="${k}"${f.lang.includes(k)?' checked':''}> ${l}</label>`).join('')}</fieldset>
+    <p class="hint">Your nation (${esc(n?n.name:'')}) and your answers go to the admins. A mentor has no moderation powers: the team keeps those.</p>
+    <div class="row"><button type="submit" class="btn small"${busy?' disabled':''}>${MTR.busy==='apply'?'Sending…':'Send my application'}</button><button type="button" class="btn ghost small" data-mtr="apply-close">Cancel</button></div></form>`;
+}
+function mtrHelpView(){
+  mtrListen();
+  const n=S.nation,now=mtrNow(),me=myId(),live=S.mode==='world'&&!OBS&&!PV,f=MTR.f,open=mtrOpenMine(),busy=!!MTR.busy;
+  if(!f.lang)f.lang=uiLang()==='fr'?'fr':'en';
+  const on=mtrOnline(now).filter(o=>o.uid!==me),team=MT_TEAM.find(x=>x[0]===f.topic),to=f.to&&on.find(o=>o.uid===f.to);
+  if(f.to&&!to)f.to='';
+  const head=`<header class="vh"><p class="eyebrow">How to play</p><h1>Get help</h1><p>Mentors are players who know the game well and answer questions, often within minutes. Ask anything about playing. Payments, your account and bugs go to the Edictum team.</p></header>`;
+  if(!live)return head+`<section class="section"><p>Asking a mentor needs a connection to the game. ${S.mode==='local'?'This nation is saved only in this browser.':''}</p></section>`;
+  const urgent=on.length?`<section class="section mtr mtr-urgent" aria-labelledby="mtr-urg-h"><h2 id="mtr-urg-h">Need urgent help? These mentors are online now</h2>
+      <ul class="mtr-on">${on.slice(0,12).map(o=>`<li><span class="mtr-dot" aria-hidden="true"></span><span class="mtr-on-n">${mtrWho(o.uid,o.nm,o.r)}<span class="hint">${esc(mtrLangW(o.lang))}${o.reg?' · '+esc(regName(o.reg)):''}</span></span>
+        <button type="button" class="btn small${f.to===o.uid?'':' ghost'}" data-mtr="ask-to" data-id="${esc(o.uid)}" aria-pressed="${f.to===o.uid}">${f.to===o.uid?'Asking '+esc(o.nm):'Ask '+esc(o.nm)}</button></li>`).join('')}</ul>
+      <p class="hint">Your question goes straight to the mentor you choose. Nobody else answers it while they have it.</p></section>`
+    :`<section class="section mtr mtr-urgent none"><h2>No mentor is online just now</h2><p>Send a help request below: the first mentor on duty takes it, and you hear in the bell when they answer. If nobody has answered within a day, it goes to the Edictum team.</p></section>`;
+  const full=open.length>=MT_OPEN_MAX;
+  const form=`<section class="section mtr" aria-labelledby="mtr-ask-h"><h2 id="mtr-ask-h">${to?'Ask '+esc(to.nm):'Send a help request'}</h2>
+    ${to?`<p class="mtr-to">To ${mtrWho(to.uid,to.nm,to.r)} <button type="button" class="linkish small" data-mtr="ask-to" data-id="">Ask any mentor instead</button></p>`:''}
+    <form class="mtr-form" id="mtr-ask" data-mtr-form="ask">
+      <label class="lbl" for="mtr-topic">What is it about?</label>${mtrTopicSelect('mtr-topic',f.topic,true)}
+      ${team?`<p class="mtr-team">Mentors cannot help with this one: the Edictum team can, and only they can see your account. A ticket goes to them, and their answer comes back on the Help page.</p>
+        <div class="row"><button type="button" class="btn small" data-mtr="team" data-k="${team[0]}">Write to the Edictum team</button></div>`
+      :`<label class="lbl" for="mtr-x">Your question</label><textarea class="input" id="mtr-x" data-mtr-f="x" rows="4" maxlength="${MT_X}" placeholder="What are you trying to do, and what happens instead?">${esc(f.x)}</textarea>
+      <label class="lbl" for="mtr-lang">Answer me in</label><select class="input mtr-lang" id="mtr-lang" data-mtr-f="lang">${MT_LANGS.map(([k,l])=>`<option value="${k}"${f.lang===k?' selected':''}>${l}</option>`).join('')}</select>
+      <div class="row"><button type="submit" class="btn"${busy||full||!f.x.trim()?' disabled':''}>${MTR.busy==='ask'?'Sending…':to?'Ask '+esc(to.nm):'Send to the mentors'}</button><span class="hint">${open.length} of ${MT_OPEN_MAX} open</span></div>
+      ${full?`<p class="err">You have ${MT_OPEN_MAX} requests open, the most at once. Mark one solved or withdraw it to ask another.</p>`:''}`}
+    </form>${MTR.err&&!MTR.applyOpen?`<p class="err" role="alert">${esc(MTR.err)}</p>`:''}</section>`;
+  const mine=MTR.mine.filter(r=>MT_OPEN_ST.includes(r.st)||now-r.la<14*DAY);
+  const list=`<section class="section mtr" aria-labelledby="mtr-mine-h"><h2 id="mtr-mine-h">Your requests</h2>${mine.length?`<ol class="mtr-rqs">${mine.map(mtrMineCard).join('')}</ol>`:'<p class="hint">Nothing yet. Your questions and their answers stay here for two weeks.</p>'}</section>`;
+  const apply=`<section class="section mtr" aria-labelledby="mtr-app-h"><h2 id="mtr-app-h">Become a mentor</h2>${mtrApplyHTML()}${MTR.err&&MTR.applyOpen?`<p class="err" role="alert">${esc(MTR.err)}</p>`:''}</section>`;
+  return head+urgent+form+list+apply;
+}
+/* the support ticket form, from Get help: the topic chosen, and why it is the team's */
+function mtrTeam(k){
+  const t=MT_TEAM.find(x=>x[0]===k)||MT_TEAM[2];
+  const lead=k==='shop'?'About payments or the Shop. Only the team can see your purchases.':k==='account'?'About your account, signing in or a lost save. Only the team can see your account.':k==='report'?'Reporting a player. Say who it is and what happened.':'Something is broken. Say what you did and what happened.';
+  supApi().then(api=>{if(!api){toast('Support tickets need a connection to the game.');return;}
+    api.open({name:S.nation?S.nation.name:'',reg:S.nation?REG.id:'',topic:t[2],lead,onSent:()=>{try{SUP.msg={};supRefresh().then(()=>supRedraw());}catch(e){}}});});
+}
+
+/* ── the Mentor Desk (#mentors) ── */
+const MT_TABS=[['queue','Queue'],['mine','Mine'],['qs','Questions'],['stats','Your figures']];
+const MT_AMB_TABS=[['second','Second opinion'],['all','Mentors'],['apps','Applications']];
+const MT_AMB_DESK=[['amb','Your round'],['amb-welcome','Newly founded'],['amb-rooms','Quiet rooms'],['amb-silences','Silences'],['amb-passed','Passed to staff'],['amb-praise','Commendations'],['amb-asks','What players ask']];
+function mtrQueue(){const me=myId();return MTR.queue.filter(r=>r.st==='open'&&r.by!==me).sort((a,b)=>(mtrSpeaks(b.lang)-mtrSpeaks(a.lang))||a.t-b.t);}
+function mtrSecond(){const me=myId();return MTR.queue.filter(r=>r.st==='amb'&&r.by!==me);}
+function mtrHeld(){return MTR.held.filter(r=>r.st==='claimed'||r.st==='answered');}
+function mtrWaiting(){try{if(!mtrMay())return 0;return mtrQueue().filter(r=>mtrSpeaks(r.lang)).length+mtrHeld().filter(r=>r.aw==='m').length+(mtrAmb()?mtrSecond().length:0);}catch(e){return 0;}}
+function mtrCounts(){const d=MTR.desk||{};return {queue:mtrQueue().length,mine:mtrHeld().filter(r=>r.aw==='m').length,qs:mtrChatQs().length+((d.board||[]).length),second:mtrSecond().length,apps:(d.apps||[]).length};}
+/* the frame every tab of the desk draws in: the role, the on-duty switch, the tabs (an ambassador's second row is the
+   old Ambassador's Desk, whose pages draw their own body here) */
+function mtrFrame(v,body){
+  const me=myId(),role=S.isOwner?'admin':isAmbId(me)?'amb':'mentor',on=mtrOnDuty(),c=mtrCounts(),cur=v==='mentors'?MTR.tab:v;
+  const tab=(k,l,n,act)=>`<button type="button" role="tab" class="gv-tab${cur===k?' on':''}" data-mtr="${act||'tab'}" data-v="${k}" aria-selected="${cur===k}">${esc(l)}${n?` <span class="rgn-tab-n">${n>99?'99+':n}</span>`:''}</button>`;
+  const m=MTR.month&&MTR.month.uid&&MTR.month.m===mtrLastMonth()?MTR.month:null;
+  body=String(body||'').replace(/<p class="eyebrow">Ambassador&rsquo;s desk<\/p><h1 class="display">([\s\S]*?)<\/h1>/,'<h2 class="mtr-h">$1</h2>');
+  return `<div class="mtr mtr-desk" data-v="${esc(v)}"><header class="vh"><p class="eyebrow">${esc(MT_ROLE_W[role])}</p><h1>Mentor Desk</h1>
+    <div class="mtr-duty"><button type="button" class="mtr-sw${on?' on':''}" data-mtr="duty" aria-pressed="${on}"><span class="mtr-sw-k" aria-hidden="true"></span>${on?'On duty':'Off duty'}</button>
+      <span class="hint">${on?'Players see you under “online now” on Get help, and can ask you directly.':'Switch on when you have a few minutes to answer: players see who is online.'}</span></div>
+    ${m?`<p class="mtr-motm">${mentorPillOf(m.uid)} <b>${esc(m.nm||mtrName(m.uid))}</b> is Mentor of the Month, with ${m.th} ${m.th===1?'thank':'thanks'} in ${esc(mtrMonthW(m.m))}.</p>`:''}</header>
+    <div class="gv-tabs mtr-tabs" role="tablist" aria-label="Mentor Desk">${MT_TABS.map(([k,l])=>tab(k,l,c[k])).join('')}${mtrAmb()?MT_AMB_TABS.map(([k,l])=>tab(k,l,k==='second'?c.second:k==='apps'?c.apps:0)).join(''):''}</div>
+    ${typeof ambOk==='function'&&ambOk()?`<div class="gv-tabs mtr-tabs mtr-tabs2" role="tablist" aria-label="The ambassador’s round">${MT_AMB_DESK.map(([k,l])=>tab(k,l,k==='amb'&&typeof ambWaiting==='function'?ambWaiting():0,'amb')).join('')}</div>`:''}
+    ${MTR.tour&&v==='mentors'?mtrTourHTML():''}
+    <div class="mtr-body" role="tabpanel">${body}</div></div>`;
+}
+const mtrMonthW=k=>{const m=/^(\d{4})-(\d{2})$/.exec(k||'');if(!m)return 'last month';try{return new Date(Date.UTC(+m[1],+m[2]-1,15)).toLocaleDateString(uiLang()==='fr'?'fr-FR':'en-GB',{month:'long',year:'numeric',timeZone:'UTC'});}catch(e){return k;}};
+const MT_TOUR=[['Welcome to the Mentor Desk','Players ask here for help with the game, and you answer. Nothing on this desk takes anything away from anybody: mentors have no moderation powers.'],
+  ['The queue','New requests wait in Queue, those in your languages first. Take one and it is yours: nobody else answers it while you have it. If you have not answered within 12 hours, it goes back to the queue.'],
+  ['Answering','Write as yourself, kindly and plainly. When you cannot help, Ask an ambassador for a second opinion, or Send to the team (payments, accounts, bugs and reports are always theirs).'],
+  ['Questions','Players also ask in the chats and on the Community Board. A line that asks for help shows a (!). Take it, and answer there.'],
+  ['On duty','Switch on duty when you have a few minutes. Players see who is online on Get help, and can ask you directly. Thanks count towards Mentor of the Month.']];
+function mtrTourHTML(){const i=Math.max(1,Math.min(MT_TOUR.length,MTR.tour))-1,[h,x]=MT_TOUR[i];
+  return `<aside class="mtr-tour" aria-label="A tour of the Mentor Desk"><p class="eyebrow">A tour · ${i+1} of ${MT_TOUR.length}</p><h2>${esc(h)}</h2><p>${esc(x)}</p>
+    <div class="row">${i?'<button type="button" class="btn ghost small" data-mtr="tour" data-v="-1">Back</button>':''}${i<MT_TOUR.length-1?'<button type="button" class="btn small" data-mtr="tour" data-v="1">Next</button>':'<button type="button" class="btn small" data-mtr="tour" data-v="0">Start answering</button>'}<button type="button" class="linkish small" data-mtr="tour" data-v="0">Close the tour</button></div></aside>`;}
+function mtrReqCard(r,mode){
+  const me=myId(),i=esc(r.id),busy=!!MTR.busy,f=MTR.rx[r.id]||'',ask=MTR.ask&&MTR.ask.id===r.id?MTR.ask:null,amb=mtrAmb();
+  const asker=r.reg===REG.id&&findNation(r.by)?`<button type="button" class="linkish" data-act="visit" data-id="${esc(r.by)}">${esc(r.nm)}</button>`:esc(r.nm);
+  const head=`<p class="mtr-rq-h"><span class="chip">${esc(MT_TOPIC[r.topic]||'Help')}</span><span class="chip">${r.lang==='fr'?'Français':'English'}</span>${mode==='mine'?mtrStChip(r):''}
+    <span class="mtr-rq-w">${asker}${r.reg&&r.reg!==REG.id?` <span class="hint">of ${esc(regName(r.reg))}</span>`:''}</span><span class="hint">${esc(rel(r.t))}${r.src==='chat'?' · from the chat':r.src==='urgent'?' · asked you directly':''}</span></p>`;
+  const escd=r.esc&&r.st==='amb'?`<p class="mtr-esc">Asked for a second opinion by <b>${esc(r.esc.nm||'a mentor')}</b>: “${esc(r.esc.why)}”</p>`:'';
+  let acts='';
+  if(mode==='queue'||mode==='second')acts=`<div class="row"><button type="button" class="btn small" data-mtr="take" data-id="${i}"${busy?' disabled':''}>Take it</button>${amb?mtrAssignHTML(r):''}</div>`;
+  else if(ask&&(ask.k==='amb'||ask.k==='team'))acts=`<div class="mtr-ask"><p>${ask.k==='amb'?'Ask an ambassador to take this one. Say what you tried, so they need not start again.':'Send this to the Edictum team? They get the whole conversation as a support ticket, and answer the player there.'}</p>
+      <label class="lbl" for="mtr-why-${i}">Why (at least a few words)</label><textarea class="input" id="mtr-why-${i}" data-mtr-f="why" data-id="${i}" rows="2" maxlength="400">${esc(ask.why||'')}</textarea>
+      <div class="row"><button type="button" class="btn small" data-mtr="esc-yes" data-id="${i}" data-v="${ask.k}"${busy||String(ask.why||'').trim().length<10?' disabled':''}>${ask.k==='amb'?'Ask an ambassador':'Send to the team'}</button><button type="button" class="btn ghost small" data-mtr="ask-no">Cancel</button></div></div>`;
+  else acts=`<label class="lbl" for="mtr-an-${i}">Your answer</label><textarea class="input" id="mtr-an-${i}" data-mtr-f="re" data-id="${i}" rows="3" maxlength="${MT_X}">${esc(f)}</textarea>
+      <div class="row"><button type="button" class="btn small" data-mtr="answer" data-id="${i}"${busy||!f.trim()?' disabled':''}>Send the answer</button><button type="button" class="btn ghost small" data-mtr="release" data-id="${i}"${busy?' disabled':''}>Give it back</button>${amb?'':`<button type="button" class="btn ghost small" data-mtr="esc" data-v="amb" data-id="${i}">Ask an ambassador</button>`}<button type="button" class="btn ghost small" data-mtr="esc" data-v="team" data-id="${i}">Send to the team</button>${amb?mtrAssignHTML(r):''}</div>`;
+  return `<li class="mtr-rq${mode==='mine'&&r.aw==='m'?' new':''}" id="mtr-rq-${i}">${head}${escd}${mtrThread(r,true)}${acts}</li>`;
+}
+/* an ambassador gives a request to a mentor on duty (or any mentor) */
+function mtrAssignHTML(r){
+  const me=myId(),on=new Set(mtrOnline().map(o=>o.uid)),opts=[...MTR.mentors.keys()].filter(id=>id!==me&&id!==r.m&&id!==r.by).sort((a,b)=>on.has(b)-on.has(a));
+  if(!opts.length)return '';
+  return `<label class="u-sr" for="mtr-as-${esc(r.id)}">Give it to</label><select class="input mtr-as" id="mtr-as-${esc(r.id)}" data-mtr-f="assign" data-id="${esc(r.id)}"><option value="">Give it to…</option>${opts.slice(0,60).map(id=>`<option value="${esc(id)}">${esc(mtrName(id))}${on.has(id)?' · online':''}</option>`).join('')}</select>`;
+}
+/* help questions in the chats this page reads (the region's, the shared ones), not yet taken, from the last day */
+function mtrChatQs(){
+  const me=myId(),now=mtrNow(),out=[];
+  try{
+    const scan=(list,rc,name)=>{for(const m of list||[])if(m&&(m.hq||m.q)&&!m.hm&&!m.tm&&!m.sys&&m.a!==me&&now-m.t<DAY)out.push({m,rc,name});};
+    scan(RGC.list,RGC.reg||REG.id,'the region chat');
+    for(const C of RGS)if(C.on===C.reg&&C!==RGM&&C!==RGA&&C!==RGK)scan(C.list,C.reg,C.tx().the);
+  }catch(e){}
+  return out.sort((a,b)=>b.m.t-a.m.t);
+}
+function mtrQsHTML(){
+  const d=MTR.desk||{},here=mtrChatQs(),seen=new Set(here.map(q=>q.m.id)),far=(Array.isArray(d.chatQs)?d.chatQs:[]).filter(q=>q&&!seen.has(q.id)),board=Array.isArray(d.board)?d.board:[],busy=!!MTR.busy;
+  const chatRow=(id,rc,nm,x,t,where)=>`<li class="mtr-q"><p class="mtr-rq-h"><span class="mtr-hq" aria-hidden="true">!</span><b>${esc(nm)}</b> <span class="hint">${esc(where)} · ${esc(rel(t))}</span></p><p class="mtr-q-x">${esc(x)}</p>
+    <div class="row"><button type="button" class="btn small" data-mtr="take-chat" data-rc="${esc(rc)}" data-id="${esc(id)}"${busy?' disabled':''}>Take it</button>${rc===(RGC.reg||REG.id)||rgsOf(rc)?`<button type="button" class="btn ghost small" data-mtr="show-chat" data-rc="${esc(rc)}" data-id="${esc(id)}">Show in the chat</button>`:''}</div></li>`;
+  const rows=here.map(q=>chatRow(q.m.id,q.rc,q.m.nm,q.m.x,q.m.t,q.name)).concat(far.map(q=>chatRow(String(q.id||''),String(q.rc||''),String(q.nm||'A nation'),String(q.x||''),Number(q.t)||0,q.rc&&REG_BY_ID[q.rc]?'the chat of '+regName(q.rc):q.rc==='world'?'the world chat':q.rc==='fr'?'the French chat':'a chat')));
+  const brow=p=>`<li class="mtr-q"><p class="mtr-rq-h"><span class="cb-tag t-help">Help</span><b>${esc(String(p.ti||'').slice(0,140))}</b> <span class="hint">${esc(String(p.nm||''))} · ${esc(p.reg==='general'?'General board':p.reg==='chancery'?'Chancery Club board':REG_BY_ID[p.reg]?regName(p.reg)+' board':'a board')} · ${esc(rel(Number(p.t)||0))}</span></p>
+    <div class="row"><a class="btn small" href="#community/${esc(p.reg)}/${esc(p.id||p.tid)}" data-act="cb-topic" data-reg="${esc(p.reg)}" data-t="${esc(p.id||p.tid)}">Open the topic</a>${mtrAmb()?`<button type="button" class="btn ghost small" data-mtr="board-solve" data-reg="${esc(p.reg)}" data-id="${esc(p.id||p.tid)}"${busy?' disabled':''}>Mark it solved</button>`:''}</div></li>`;
+  return `<h2 class="mtr-h">Questions in the chats</h2><p class="hint">Lines that ask for help, marked (!) for everyone, from the last day and not yet taken. Take one and answer it in the chat: everyone sees that a mentor is on it.</p>
+    ${rows.length?`<ol class="mtr-rqs">${rows.join('')}</ol>`:'<p class="mtr-none">No questions waiting in the chats.</p>'}
+    <h2 class="mtr-h">Help topics on the boards</h2><p class="hint">Topics under the Help tag that nobody from the desk has answered yet, from the last two weeks.</p>
+    ${MTR.deskBusy&&!MTR.desk?'<p class="hint">Reading the boards…</p>':board.length?`<ol class="mtr-rqs">${board.slice(0,40).map(brow).join('')}</ol>`:'<p class="mtr-none">No help topic is waiting.</p>'}
+    ${MTR.deskErr?`<p class="err">${esc(MTR.deskErr)}</p>`:''}`;
+}
+function mtrStatsHTML(){
+  const st=MTR.stats||{},k=mtrMonthKey(mtrNow()),mon=st.mon&&st.mon[k]||{},avg=Number(st.rn)>0?Number(st.rsum)/Number(st.rn):0;
+  const kpi=(n,l)=>`<div class="mtr-kpi"><b>${esc(String(n))}</b><span>${esc(l)}</span></div>`;
+  const dur=ms=>!(ms>0)?'—':ms<36e5?Math.max(1,Math.round(ms/6e4))+' min':Math.round(ms/36e5*10)/10+' h';
+  const m=MTR.month&&MTR.month.m===mtrLastMonth()?MTR.month:null;
+  return `<h2 class="mtr-h">Your figures</h2><p class="hint">Only you, the ambassadors and the admins see these.</p>
+    <div class="mtr-kpis">${kpi(st.take|0,'taken')}${kpi(st.ans|0,'answered')}${kpi(st.solved|0,'solved')}${kpi(st.thanks|0,'thanks')}${kpi(dur(avg),'to a first answer, on average')}${kpi(st.esc|0,'sent on')}</div>
+    <h2 class="mtr-h">This month</h2><div class="mtr-kpis">${kpi(mon.a|0,'answered')}${kpi(mon.s|0,'solved')}${kpi(mon.th|0,'thanks')}</div>
+    <p class="hint">Mentor of the Month is the mentor players thanked most in a calendar month (then the most solved, then the most answered). They wear a gold star on the light blue pill for the whole month after, and get a letter from the team.${m?` Last month: ${esc(m.nm||mtrName(m.uid))}.`:''}</p>
+    <div class="row"><button type="button" class="btn ghost small" data-mtr="tour" data-v="start">Take the tour again</button></div>`;
+}
+function mtrAllHTML(){
+  const d=MTR.desk||{},list=Array.isArray(d.mentors)?d.mentors:[],fresh=new Map((Array.isArray(d.fresh)?d.fresh:[]).map(x=>[x.uid,x])),busy=!!MTR.busy,ask=MTR.ask;
+  if(!d.mentors)return MTR.deskBusy?'<p class="hint">Counting the mentors…</p>':`<p class="err">${esc(MTR.deskErr||'The list could not be read.')}</p>`;
+  const row=x=>{const s=x.stats||{},on=x.duty&&x.duty.on&&mtrNow()-(Number(x.duty.t)||0)<MT_ONLINE,fr=fresh.get(x.uid),u=esc(x.uid),open=ask&&ask.uid===x.uid?ask:null;
+    return `<li class="mtr-m"><p class="mtr-rq-h">${on?'<span class="mtr-dot" title="On duty now"></span>':''}${mtrWho(x.uid,x.nm,isAmbId(x.uid)?'amb':'mentor')}<span class="hint">${esc(regName(x.reg||''))} · ${esc(mtrLangW(x.lang))} · since ${esc(fmtDate(Number(x.since)||0))} · last seen ${esc(x.last?rel(x.last):'never')}</span>${fr?'<span class="chip on">First week</span>':''}</p>
+      <p class="mtr-m-n">${s.ans|0} answered · ${s.solved|0} solved · ${s.thanks|0} thanks · ${s.esc|0} sent on</p>
+      ${fr&&Array.isArray(fr.answers)&&fr.answers.length?`<details class="mtr-fresh"><summary>Their latest answers</summary><ul>${fr.answers.slice(0,5).map(a=>`<li><span class="hint">${esc(rel(Number(a.t)||0))}${a.pnm?' · to '+esc(a.pnm):''}</span>${a.q?` <i>“${esc(String(a.q).slice(0,120))}”</i>`:''} ${esc(String(a.x||'').slice(0,300))}</li>`).join('')}</ul></details>`:''}
+      ${open?`<div class="mtr-ask"><label class="lbl" for="mtr-nx-${u}">${open.k==='coach'?'Private feedback for their first week':'A note from you, by letter'}</label><textarea class="input" id="mtr-nx-${u}" data-mtr-f="nx" data-uid="${u}" rows="3" maxlength="600">${esc(open.x||'')}</textarea>
+        <div class="row"><button type="button" class="btn small" data-mtr="note-yes" data-uid="${u}" data-v="${open.k}"${busy||!String(open.x||'').trim()?' disabled':''}>Send the letter</button><button type="button" class="btn ghost small" data-mtr="ask-no">Cancel</button></div></div>`
+      :`<div class="row"><button type="button" class="btn ghost small" data-mtr="note" data-v="nudge" data-uid="${u}">Send a note</button>${fr?`<button type="button" class="btn ghost small" data-mtr="note" data-v="coach" data-uid="${u}">Coach</button>`:''}</div>`}</li>`;};
+  return `<h2 class="mtr-h">Every mentor</h2><p class="hint">Their figures, who is on duty, and the newest, in their first week, whose answers you can coach. A note or feedback goes by letter, from the team, with your name.</p>
+    ${list.length?`<ol class="mtr-rqs">${list.map(row).join('')}</ol>`:'<p class="mtr-none">No mentors yet.</p>'}`;
+}
+function mtrAppsHTML(){
+  const d=MTR.desk||{},list=Array.isArray(d.apps)?d.apps:[],busy=!!MTR.busy,ask=MTR.ask,me=myId();
+  if(!d.apps)return MTR.deskBusy?'<p class="hint">Reading the applications…</p>':`<p class="err">${esc(MTR.deskErr||'The applications could not be read.')}</p>`;
+  const row=a=>{const u=esc(a.uid),en=Array.isArray(a.en)?a.en:[],mine=en.find(e=>e.by===me),open=ask&&ask.uid===a.uid&&ask.k==='en'?ask:null;
+    return `<li class="mtr-rq"><p class="mtr-rq-h"><b>${esc(a.nm||'A nation')}</b><span class="hint">${esc(regName(a.reg||''))} · ${esc(mtrLangW(a.lang))} · applied ${esc(rel(Number(a.t)||0))}</span></p>
+      <dl class="mtr-app"><dt>Why</dt><dd>${esc(a.why)}</dd><dt>Knows well</dt><dd>${esc(a.exp)}</dd><dt>Around</dt><dd>${esc(a.when)}</dd></dl>
+      ${en.length?`<ul class="mtr-en">${en.map(e=>`<li><span class="chip ${e.v==='yes'?'ok':'warn'}">${e.v==='yes'?'Endorsed':'A concern'}</span> <b>${esc(e.nm||'An ambassador')}</b>: ${esc(e.x||'')}</li>`).join('')}</ul>`:''}
+      ${open?`<div class="mtr-ask"><label class="lbl" for="mtr-ex-${u}">${open.v==='yes'?'Why you endorse them':'Your concern'}, for the admins</label><textarea class="input" id="mtr-ex-${u}" data-mtr-f="ex" data-uid="${u}" rows="2" maxlength="300">${esc(open.x||'')}</textarea>
+        <div class="row"><button type="button" class="btn small" data-mtr="en-yes" data-uid="${u}" data-v="${open.v}"${busy||!String(open.x||'').trim()?' disabled':''}>Send</button><button type="button" class="btn ghost small" data-mtr="ask-no">Cancel</button></div></div>`
+      :`<div class="row"><button type="button" class="btn ghost small" data-mtr="en" data-v="yes" data-uid="${u}">${mine&&mine.v==='yes'?'Endorsed · change':'Endorse'}</button><button type="button" class="btn ghost small" data-mtr="en" data-v="concern" data-uid="${u}">${mine&&mine.v==='concern'?'Concern raised · change':'Raise a concern'}</button></div>`}</li>`;};
+  return `<h2 class="mtr-h">Applications</h2><p class="hint">Applications waiting for an admin. Endorse the ones you would trust with a new player, or raise a concern: the admins read both before they decide.${S.isOwner?' You decide them in the admin portal, under Support › Mentors.':''}</p>
+    ${list.length?`<ol class="mtr-rqs">${list.map(row).join('')}</ol>`:'<p class="mtr-none">No applications waiting.</p>'}`;
+}
+function mtrDeskView(){
+  mtrListen();
+  if(!mtrMay())return `<header class="vh"><p class="eyebrow">Mentors</p><h1>Mentor Desk</h1><p>The Mentor Desk is for Edictum Mentors and ambassadors: the players who answer other players’ questions.</p></header>
+    <section class="section"><p>Need help yourself? <button type="button" class="linkish" data-act="go" data-v="gethelp">Ask a mentor</button>. Would you like to answer questions? You can apply on the same page.</p></section>`;
+  mtrDeskLoad(false);
+  if(!MT_TABS.concat(mtrAmb()?MT_AMB_TABS:[]).some(x=>x[0]===MTR.tab))MTR.tab='queue';
+  const t=MTR.tab;let body='';
+  if(t==='queue'){const q=mtrQueue();body=`<h2 class="mtr-h">Queue</h2><p class="hint">Requests nobody has taken yet, in your languages first, the longest waiting first. Take one and it is yours alone; if you have not answered within 12 hours, it goes back to the queue.</p>
+    ${q.length?`<ol class="mtr-rqs">${q.map(r=>mtrReqCard(r,'queue')).join('')}</ol>`:'<p class="mtr-none">The queue is empty. Well done, all of you.</p>'}`;}
+  else if(t==='mine'){const h=mtrHeld(),done=MTR.held.filter(r=>r.st==='solved'&&mtrNow()-r.la<7*DAY);body=`<h2 class="mtr-h">Your requests</h2>
+    ${h.length?`<ol class="mtr-rqs">${h.map(r=>mtrReqCard(r,'mine')).join('')}</ol>`:'<p class="mtr-none">You hold no requests. Take one from the queue.</p>'}
+    ${done.length?`<h2 class="mtr-h">Solved this week</h2><ul class="mtr-done">${done.map(r=>`<li><b>${esc(r.nm)}</b>: ${esc(r.x.slice(0,90))}${r.th?` <span class="chip ok">Thanked you</span>${r.th.x?` “${esc(r.th.x)}”`:''}`:''}</li>`).join('')}</ul>`:''}`;}
+  else if(t==='qs')body=mtrQsHTML();
+  else if(t==='stats')body=mtrStatsHTML();
+  else if(t==='second'){const q=mtrSecond();body=`<h2 class="mtr-h">Second opinion</h2><p class="hint">Requests a mentor passed to the ambassadors. Take one to answer it yourself, or give it to a mentor who knows the subject.</p>
+    ${q.length?`<ol class="mtr-rqs">${q.map(r=>mtrReqCard(r,'second')).join('')}</ol>`:'<p class="mtr-none">Nothing waiting for a second opinion.</p>'}`;}
+  else if(t==='all')body=mtrAllHTML();
+  else if(t==='apps')body=mtrAppsHTML();
+  return mtrFrame('mentors',body+(MTR.err?`<p class="err" role="alert">${esc(MTR.err)}</p>`:''));
+}
+
+/* ── what the pages write as they are typed (kept in MTR, so a redraw keeps a draft) ── */
+document.addEventListener('input',e=>{
+  const t=e.target;if(!t||!t.closest||!t.closest('.mtr'))return;
+  const k=t.dataset.mtrF,a=t.dataset.mtrA;
+  if(a){const f=MTR.af;if(a==='lang'){const l=new Set(f.lang||[]);if(t.checked)l.add(t.value);else l.delete(t.value);f.lang=[...l];}else f[a]=t.value;return;}
+  if(!k)return;
+  if(k==='x'){MTR.f.x=t.value;const b=document.querySelector('#mtr-ask [type="submit"]');if(b)b.disabled=!!MTR.busy||!t.value.trim()||mtrOpenMine().length>=MT_OPEN_MAX;return;}
+  if(k==='re'){MTR.rx[t.dataset.id]=t.value;const b=document.querySelector(`[data-mtr="reply"][data-id="${CSS.escape(t.dataset.id)}"],[data-mtr="answer"][data-id="${CSS.escape(t.dataset.id)}"]`);if(b)b.disabled=!!MTR.busy||!t.value.trim();return;}
+  if(MTR.ask){if(k==='why'){MTR.ask.why=t.value;const b=document.querySelector('[data-mtr="esc-yes"]');if(b)b.disabled=!!MTR.busy||t.value.trim().length<10;}
+    else if(k==='tx')MTR.ask.tx=t.value;else if(k==='rp'||k==='nx'||k==='ex'){MTR.ask.x=t.value;const b=document.querySelector('[data-mtr="note-yes"],[data-mtr="en-yes"]');if(b)b.disabled=!!MTR.busy||!t.value.trim();}}
+});
+document.addEventListener('change',e=>{
+  const t=e.target;if(!t||!t.closest||!t.closest('.mtr'))return;const k=t.dataset.mtrF;
+  if(k==='topic'){MTR.f.topic=t.value;MTR.err='';render();return;}
+  if(k==='lang'){MTR.f.lang=t.value==='fr'?'fr':'en';return;}
+  if(k==='thank'&&MTR.ask){MTR.ask.thank=t.checked;return;}
+  if(k==='assign'&&t.value){const id=t.dataset.id,to=t.value;mtrDo('assign',{op:'mtAssign',id,to},`Given to ${mtrName(to)}.`);return;}
+});
+document.addEventListener('submit',e=>{
+  const fm=e.target;if(!fm||!fm.dataset||!fm.dataset.mtrForm)return;e.preventDefault();
+  if(fm.dataset.mtrForm==='ask'){const f=MTR.f,x=f.x.trim();if(!x||MT_TEAM.some(t=>t[0]===f.topic))return;
+    mtrDo('ask',{op:'mtAsk',topic:f.topic,x,lang:f.lang,...(f.to?{to:f.to}:{})},f.to?`Sent to ${mtrName(f.to)}. You hear in the bell when they answer.`:'Sent. The first mentor free takes it, and you hear in the bell when they answer.',()=>{f.x='';f.to='';});return;}
+  if(fm.dataset.mtrForm==='apply'){const f=MTR.af;
+    if(String(f.why).trim().length<20||String(f.exp).trim().length<10||!String(f.when).trim()){MTR.err='Say a little more: why, what you know well, and when you are around.';render();return;}
+    if(!(f.lang||[]).length){MTR.err='Choose at least one language.';render();return;}
+    mtrDo('apply',{op:'mtApply',why:f.why.trim(),exp:f.exp.trim(),when:f.when.trim(),lang:f.lang},'Your application is with the admins. They answer by letter.',()=>{MTR.applyOpen=false;MTR.af={why:'',when:'',exp:'',lang:null};});}
+});
+document.addEventListener('click',e=>{
+  const el=e.target.closest&&e.target.closest('[data-mtr]');if(!el)return;
+  const a=el.dataset.mtr,id=el.dataset.id||'',v=el.dataset.v||'';
+  if(a==='tab'){MTR.tab=v;MTR.ask=null;MTR.err='';if(S.view!=='mentors')go('mentors');else render();if(v==='qs'||v==='all'||v==='apps')mtrDeskLoad(v!=='qs');return;}
+  if(a==='amb'){MTR.ask=null;go(v);return;}
+  if(a==='duty'){mtrDutySet(!mtrOnDuty());return;}
+  if(a==='tour'){MTR.tour=v==='start'?1:v==='0'?0:Math.max(1,MTR.tour+(+v||0));try{localStorage.setItem('edictum.mtr.tour.'+myId(),'1');}catch(x){}if(v==='start'&&S.view!=='mentors')go('mentors');else render();return;}
+  if(a==='ask-to'){MTR.f.to=id;MTR.err='';render();const x=document.getElementById('mtr-x');if(x)x.focus();return;}
+  if(a==='team'){mtrTeam(el.dataset.k);return;}
+  if(a==='ask-no'){MTR.ask=null;MTR.err='';render();return;}
+  if(a==='apply-open'){MTR.applyOpen=true;MTR.err='';render();const f=document.getElementById('mtr-a-why');if(f)f.focus();return;}
+  if(a==='apply-close'){MTR.applyOpen=false;MTR.err='';render();return;}
+  if(a==='withdraw'){mtrDo('withdraw',{op:'mtWithdraw'},'Your application is withdrawn.');return;}
+  /* the player's own request */
+  if(a==='reply'){const x=String(MTR.rx[id]||'').trim();if(!x)return;mtrDo('reply',{op:'mtReply',id,x},'Sent.',()=>{delete MTR.rx[id];});return;}
+  if(a==='solve'){const r=MTR.mine.find(q=>q.id===id);MTR.ask={k:'solve',id,thank:!!(r&&r.mnm),tx:''};render();return;}
+  if(a==='solve-yes'){const q=MTR.ask||{};mtrDo('solve',{op:'mtSolve',id,thank:q.thank!==false,...(q.tx&&q.tx.trim()?{tx:q.tx.trim()}:{})},q.thank!==false?'Solved, and thanked. Thank you for asking.':'Marked solved.',()=>{MTR.ask=null;});return;}
+  if(a==='close'){MTR.ask={k:'close',id};render();return;}
+  if(a==='close-yes'){mtrDo('close',{op:'mtClose',id},'Withdrawn.',()=>{MTR.ask=null;});return;}
+  if(a==='report'){MTR.ask={k:'report',id,x:''};render();return;}
+  if(a==='report-yes'){const x=String((MTR.ask||{}).x||'').trim();if(x.length<10){MTR.err='Say in a sentence what went wrong.';render();return;}mtrDo('report',{op:'mtReport',id,x},'Your report is with the Edictum team.',()=>{MTR.ask=null;});return;}
+  /* the mentor's */
+  if(a==='take'){mtrDo('take',{op:'mtTake',id},'It is yours. Answer it under Mine.',()=>{MTR.tab='mine';});return;}
+  if(a==='answer'){const x=String(MTR.rx[id]||'').trim();if(!x)return;mtrDo('answer',{op:'mtAnswer',id,x},'Answer sent. The player hears in the bell.',()=>{delete MTR.rx[id];});return;}
+  if(a==='release'){mtrDo('release',{op:'mtRelease',id},'Back in the queue.');return;}
+  if(a==='esc'){MTR.ask={k:v,id,why:''};render();const f=document.getElementById('mtr-why-'+id);if(f)f.focus();return;}
+  if(a==='esc-yes'){const why=String((MTR.ask||{}).why||'').trim();if(why.length<10)return;mtrDo('esc',{op:'mtEscalate',id,to:v==='team'?'team':'amb',why},v==='team'?'Sent to the Edictum team.':'Passed to the ambassadors.',()=>{MTR.ask=null;});return;}
+  if(a==='take-chat'){const rc=el.dataset.rc;mtrDo('take',{op:'mtTakeChat',rc,id},'It is yours. Answer it in the chat: everyone sees a mentor is on it.',()=>{mtrShowChat(rc,id);});return;}
+  if(a==='show-chat'){mtrShowChat(el.dataset.rc,id);return;}
+  if(a==='board-solve'){mtrDo('bsolve',{op:'mtBoardSolve',reg:el.dataset.reg,tid:id},'Marked solved.',()=>{if(MTR.desk&&Array.isArray(MTR.desk.board))MTR.desk.board=MTR.desk.board.filter(p=>(p.id||p.tid)!==id);});return;}
+  if(a==='chat-q'){MTR.qOpen=!MTR.qOpen;mtrChatPanel();return;}
+  if(a==='chat-alert'){const k='edictum.mtr.alert.'+el.dataset.rc;try{localStorage.setItem(k,mtrAlertOn(el.dataset.rc)?'0':'1');}catch(x){}mtrChatPanel();return;}
+  /* the ambassador's */
+  if(a==='note'){MTR.ask={k:v,uid:el.dataset.uid,x:''};render();return;}
+  if(a==='note-yes'){const x=String((MTR.ask||{}).x||'').trim(),uid=el.dataset.uid;if(!x)return;mtrDo('note',{op:v==='coach'?'mtCoach':'mtNudge',uid,x},'Your letter is on its way.',()=>{MTR.ask=null;});return;}
+  if(a==='en'){MTR.ask={k:'en',v,uid:el.dataset.uid,x:''};render();return;}
+  if(a==='en-yes'){const x=String((MTR.ask||{}).x||'').trim(),uid=el.dataset.uid;if(!x)return;mtrDo('en',{op:'mtEndorse',uid,v:v==='yes'?'yes':'concern',x},'The admins will read it.',()=>{MTR.ask=null;mtrDeskLoad(true);});return;}
+});
+function mtrShowChat(rc,id){try{const C=rgsOf(rc);rgcGoto(id,C?C.reg:'region');}catch(e){}}
+
+/* ── the menu: Get help under Options, beside How to play; the Mentor Desk under News and people, for mentors ── */
+EXT_PAGES.push('gethelp','mentors',...AMB_VIEWS);
+NAV_LABELS.gethelp='Get help';NAV_LABELS.mentors='Mentor Desk';
+NAV_WORDS.gethelp='help mentor mentors ask question stuck support urgent apply become';
+NAV_WORDS.mentors='mentor desk help requests queue questions ambassador round duty';
+NAV_ICONS.gethelp=NAV_SVG('<path d="M4 5.5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-5 4v-4H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1Z"/><path d="M10 9.3a2.1 2.1 0 1 1 2.8 2c-.5.2-.8.6-.8 1.1"/><circle cx="12" cy="14.6" r=".8" fill="currentColor" stroke="none"/>');
+NAV_ICONS.mentors=NAV_SVG('<path d="M9.5 3h5M12 3v2"/><path d="M8.5 6h7l1.5 2.5v8L15.5 19h-7L7 16.5v-8Z"/><path d="M12 9.5c1.4 1.4 2 2.5 2 3.6a2 2 0 0 1-4 0c0-1.1.6-2.2 2-3.6Z"/>');
+for(const v of AMB_VIEWS)NAV_PARENT[v]='mentors';
+(()=>{const o=NAV_GROUPS.find(x=>x.k==='opts');if(o&&!o.v.includes('gethelp'))o.v.splice((o.v.indexOf('help')+1)||o.v.length,0,'gethelp');
+  const g=NAV_GROUPS.find(x=>x.k==='news');if(g&&!g.v.includes('mentors'))g.v.push('mentors');})();
+{const base=navGroups;navGroups=function(){const g=base.apply(this,arguments);if(NAVP.raw||mtrMay()||S.view==='mentors')return g;return g.map(x=>({...x,items:x.items.filter(([v])=>v!=='mentors')})).filter(x=>x.items.length);};}
+VIEWS_EXT.gethelp=()=>mtrHelpView();
+VIEWS_EXT.mentors=()=>mtrDeskView();
+for(const v of AMB_VIEWS)VIEWS_EXT[v]=()=>{if(!ambOk())return mtrDeskView();if(!AMB.at&&!AMB.busy)setTimeout(()=>ambLoad(false),0);if(v==='amb-silences'||v==='amb-passed')setTimeout(()=>ambLedgerLoad(false),0);return ambView(v);};
+go=(f=>function(v){
+  if(v==='mentors'&&S.view!=='mentors'){MTR.ask=null;MTR.err='';MTR.msg='';
+    try{if(mtrMay()&&!localStorage.getItem('edictum.mtr.tour.'+myId()))MTR.tour=1;}catch(e){}}
+  if(v==='gethelp'&&S.view!=='gethelp'){MTR.err='';MTR.msg='';MTR.ask=null;}
+  return f.apply(this,arguments);})(go);
+/* the numbers beside the menu: what waits on a mentor, and an answer waiting for the player */
+navBadges=(f=>function(){const b=f.apply(this,arguments);try{mtrListen();
+  const w=mtrWaiting();if(w)(b.mentors=b.mentors||[]).push({h:`<span class="badge" aria-hidden="true">${w>99?'99+':w}</span>`,t:w+' waiting'});
+  const ans=MTR.mine.filter(r=>r.st==='answered'&&r.aw==='p').length;if(ans)(b.gethelp=b.gethelp||[]).push({h:`<span class="badge" aria-hidden="true">${ans}</span>`,t:ans+(ans===1?' answer':' answers')+' for you'});
+}catch(e){}return b;})(navBadges);
+navSigOf=(f=>function(){let x='';try{x=':mt'+mtrWaiting()+'/'+MTR.mine.filter(r=>r.st==='answered'&&r.aw==='p').length;}catch(e){}return f.apply(this,arguments)+x;})(navSigOf);
+
+/* ── the chat: a (!) on every line that asks for help, Take it, "Need a mentor?", and the mentors' tab row ── */
+rgcLineOf=(f=>function(d,w){const o=f.apply(this,arguments);try{const v=d.data()||{};if(v.hq===true)o.hq=true;
+  if(v.hm&&typeof v.hm==='object'&&typeof v.hm.nm==='string')o.hm={by:String(v.hm.by||''),nm:v.hm.nm.slice(0,80),r:['amb','admin'].includes(v.hm.r)?v.hm.r:'mentor',t:Number(v.hm.t)||0};}catch(e){}return o;})(rgcLineOf);
+/* the channel a line was written in, as the server names it: the region's id, or a shared chat's */
+const mtrRc=m=>m&&m.w?String(m.ch||'world'):(RGC.reg||REG.id);
+rgcBody=(f=>function(m,nm){const h=f.apply(this,arguments);
+  try{if(!m||m.tm||m.sys||m.ally||m.cd||!(m.hq||m.q))return h;
+    const me=myId(),rc=mtrRc(m),foot=m.hm?`<p class="rgc-hqs">${MENTOR_SVG}<span>${esc(m.hm.by===me?'You are on it':m.hm.nm+(m.hm.r==='amb'?', an ambassador,':m.hm.r==='admin'?', of the team,':', a mentor,')+' is on it')}</span></p>`
+      :mtrMay()&&m.a!==me&&!OBS?`<p class="rgc-hqs"><button type="button" class="rgc-hqt" data-mtr="take-chat" data-rc="${esc(rc)}" data-id="${esc(m.id)}">Take it</button></p>`:'';
+    return `<div class="rgc-hqw${m.hm?' taken':''}"><span class="rgc-hq" role="img" aria-label="${m.hm?'A question a mentor has taken':'Asks for help'}" title="${m.hm?'A mentor is on it':'Asks for help: mentors see this line'}">!</span><div class="rgc-hqb">${h}${foot}</div></div>`;}
+  catch(e){return h;}})(rgcBody);
+/* the drawer's head: "Need a mentor?" for a player; for a mentor, the questions waiting across the chats */
+rgcHead=(f=>function(){const r=f.apply(this,arguments);try{mtrChatHead();}catch(e){}return r;})(rgcHead);
+function mtrChatHead(){
+  const d=RGC.dock;if(!d||d.hidden)return;const ht=d.querySelector('.rgc-ht');if(!ht)return;
+  const may=mtrMay(),n=may?mtrChatQs().length:0;let b=ht.querySelector('.rgc-mtr');
+  if(OBS||S.mode!=='world'){if(b)b.remove();return;}
+  const h=may?`${MENTOR_SVG}<span>Questions waiting</span><span class="rgc-mtr-n${n?' on':''}">${n}</span>`:`${MENTOR_SVG}<span>Need a mentor?</span>`;
+  if(!b){b=document.createElement('button');b.type='button';b.className='rgc-mtr';ht.appendChild(b);}
+  b.dataset.mtr=may?'chat-q':'need';if(b._h!==h){b.innerHTML=h;b._h=h;}
+  if(may)b.setAttribute('aria-expanded',String(!!MTR.qOpen));else b.removeAttribute('aria-expanded');
+  b.title=may?'Help questions in the chats, not yet taken':'Ask a mentor on the Get help page';
+}
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-mtr="need"]');if(!el)return;go('gethelp');try{if(!rgcFullShown()||RGC.full)rgcOpen(false);}catch(x){}},true);
+const mtrAlertOn=rc=>{try{const v=localStorage.getItem('edictum.mtr.alert.'+rc);return v==null?true:v==='1';}catch(e){return true;}};
+/* the questions panel, above the lines: every question waiting, Take it and Show, and which chats alert */
+function mtrChatPanel(){
+  const d=RGC.dock;if(!d)return;let p=d.querySelector('.rgc-mq');
+  if(!MTR.qOpen||!mtrMay()){if(p)p.remove();try{mtrChatHead();}catch(e){}return;}
+  const body=d.querySelector('#rgc-body');if(!body)return;
+  if(!p){p=document.createElement('section');p.className='rgc-mq mtr';p.setAttribute('aria-label','Questions waiting in the chats');body.parentNode.insertBefore(p,body);}
+  const qs=mtrChatQs(),chans=[['region','The region chat',RGC.reg||REG.id]].concat(RGS.filter(C=>C!==RGM&&C!==RGA&&C!==RGK&&rgsOn(C)).map(C=>[C.reg,C.tx().The,C.reg]));
+  const h=`<p class="rgc-mq-h"><b>Questions waiting</b> <span class="hint">the last day, not yet taken</span><button type="button" class="linkish small" data-mtr="tab" data-v="qs">Open the Mentor Desk</button></p>
+    ${qs.length?`<ol class="rgc-mq-l">${qs.slice(0,8).map(q=>`<li><span class="rgc-hq" aria-hidden="true">!</span><span class="rgc-mq-x"><b>${esc(q.m.nm)}</b> <span class="hint">${esc(q.name)} · ${esc(rel(q.m.t))}</span><br>${esc(q.m.x.slice(0,140))}</span>
+      <span class="rgc-mq-b"><button type="button" class="btn small" data-mtr="take-chat" data-rc="${esc(q.rc)}" data-id="${esc(q.m.id)}">Take it</button><button type="button" class="btn ghost small" data-mtr="show-chat" data-rc="${esc(q.rc)}" data-id="${esc(q.m.id)}">Show</button></span></li>`).join('')}</ol>`:'<p class="hint">No questions waiting. The (!) marks a line that asks for help.</p>'}
+    <p class="rgc-mq-al"><span class="hint">Alert me to new questions in:</span>${chans.map(([k,l,rc])=>`<button type="button" class="chip-btn" data-mtr="chat-alert" data-rc="${esc(rc)}" aria-pressed="${mtrAlertOn(rc)}">${esc(l)}</button>`).join('')}</p>`;
+  if(p._h!==h){p.innerHTML=h;p._h=h;}
+  try{mtrChatHead();}catch(e){}
+}
+/* the tab row, for a mentor: every channel at once (wrapped, no scrolling), a (!) on each with a question waiting, and
+   Alt+1…9 to jump to the first nine */
+rgcTabsPaint=(f=>function(){const r=f.apply(this,arguments);try{mtrTabsMark();}catch(e){}return r;})(rgcTabsPaint);
+function mtrTabsMark(){
+  const d=RGC.dock,el=d&&d.querySelector('#rgc-tabs');if(!el)return;const may=mtrMay(),w=d.querySelector('.rgc-tabw');
+  if(w&&w.classList.contains('rgc-many')!==may){w.classList.toggle('rgc-many',may);try{rgcTabsArrows();}catch(e){}}
+  const by=may?new Set(mtrChatQs().map(q=>rgsOf(q.rc)?q.rc:'region')):new Set();
+  [...el.querySelectorAll('.rgc-tab')].forEach((b,i)=>{
+    const k=b.dataset.v;let q=b.querySelector('.rgc-tq');const want=by.has(k);
+    if(want&&!q){q=document.createElement('span');q.className='rgc-tq';q.setAttribute('aria-label','a question waiting');q.textContent='!';b.appendChild(q);}else if(!want&&q)q.remove();
+    if(may&&i<9){b.dataset.kn=String(i+1);b.setAttribute('aria-keyshortcuts','Alt+'+(i+1));}else{delete b.dataset.kn;b.removeAttribute('aria-keyshortcuts');}
+  });
+}
+document.addEventListener('keydown',e=>{if(!e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!RGC.open||!mtrMay())return;const n=/^Digit([1-9])$/.exec(e.code||'');if(!n)return;
+  const T=rgcTabs(),t=T[+n[1]-1];if(!t)return;e.preventDefault();rgcSetTab(t[0],true);});
+/* every few seconds, for a mentor: a new question in a chat they asked to be alerted to is said once, and the marks follow */
+setInterval(()=>{
+  if(!mtrMay()||document.hidden)return;
+  let qs=[];try{qs=mtrChatQs();}catch(e){return;}
+  const fresh=qs.filter(q=>!MTR.seenQ.has(q.m.id));for(const q of qs)MTR.seenQ.add(q.m.id);
+  if(MTR.qPrimed&&mtrOnDuty()){const f=fresh.filter(q=>mtrAlertOn(q.rc)&&mtrNow()-q.m.t<10*60e3);
+    if(f.length)toast(f.length===1?`A question in ${f[0].name}: “${f[0].m.x.slice(0,70)}”`:`${f.length} new questions in the chats.`);}
+  MTR.qPrimed=true;
+  if(RGC.open){try{mtrTabsMark();mtrChatHead();if(MTR.qOpen)mtrChatPanel();}catch(e){}}
+  if(S.view==='mentors'&&MTR.tab==='qs'&&fresh.length&&!mtrTyping())quietRender();
+},4000);
+
+/* ── the Community Board: help topics carry a (!), "Answered by a mentor" and Solved ── */
+cbPost=(f=>function(id,d){const p=f.apply(this,arguments);try{if(p&&d){
+  if(d.mh&&typeof d.mh==='object'&&typeof d.mh.nm==='string')p.mh={by:String(d.mh.by||''),nm:d.mh.nm.slice(0,80),r:['amb','admin'].includes(d.mh.r)?d.mh.r:'mentor',t:Number(d.mh.t)||0};
+  if(d.sv&&typeof d.sv==='object')p.sv={by:String(d.sv.by||''),nm:String(d.sv.nm||'').slice(0,80),t:Number(d.sv.t)||0};}}catch(e){}return p;})(cbPost);
+function mtrCbMark(h,p,reg,full){
+  if(reg==='colloquium'||!h)return h;
+  const tag=/<span class="cb-tag t-help">([^<]*)<\/span>/;if(!tag.test(h))return h;
+  const mark=p.sv?`<span class="chip ok mtr-cb" title="${esc(p.sv.nm?'Marked solved by '+p.sv.nm:'Solved')}">Solved</span>`
+    :p.mh?`<span class="chip mtr-cb mtr-cbm" title="${esc(p.mh.nm)}">${MENTOR_SVG}Answered by ${p.mh.r==='amb'?'an ambassador':p.mh.r==='admin'?'the team':'a mentor'}</span>`:'';
+  h=h.replace(tag,(m0,l)=>`<span class="cb-tag t-help">${p.sv?'':'<span class="cb-hq" aria-hidden="true">!</span>'}${l}</span>${mark}`);
+  if(full&&!p.sv&&S.mode==='world'&&!OBS&&(mtrAmb()||p.a===myId()))
+    h=h.replace('</div><h2 class="cb-ti">',`<button type="button" class="linkish small mtr-cbsv" data-mtr="board-solve" data-reg="${esc(reg)}" data-id="${esc(p.id)}">Mark it solved</button></div><h2 class="cb-ti">`);
+  return h;
+}
+cbArticle=(f=>function(reg,p,tid){const h=f.apply(this,arguments);try{if(!tid&&p&&p.tg==='help')return mtrCbMark(h,p,reg,true);}catch(e){}return h;})(cbArticle);
+cbRow=(f=>function(reg,p,o){const h=f.apply(this,arguments);try{if(p&&p.tg==='help')return mtrCbMark(h,p,reg,false);}catch(e){}return h;})(cbRow);
+
+/* ── the bell: mentions/{uid}/m with k 'mentor' (functions/mentors.js) ── */
+BELL_ACT.add('mentor');NOTIF_K.mentor='Mentor Desk';
+{const g=['mentor','The Mentor Desk: help requests and their answers',['mentor']];if(!NTF_GROUPS.some(x=>x[0]==='mentor'))NTF_GROUPS.push(g);}
+const MT_BELL={new:['A new help request','Open the queue'],assigned:['An ambassador gave you a help request','Open your requests'],reply:['The player wrote back','Open your requests'],
+  answer:['A mentor answered your question','Read the answer'],thanks:['A player thanked you','See your figures'],returned:['A request went back to the queue: 12 hours without an answer','Open the queue'],
+  amb:['A mentor asks the ambassadors for a second opinion','Open Second opinion'],team:['Your question went to the Edictum team','Read more']};
+/* the server writes each notice's words whole (functions/mentors.js, bells); an answer says so first */
+function mtrBellText(m){const w=MT_BELL[m.ev]||['The Mentor Desk'],x=String(m.x||'').slice(0,160);
+  if(m.ev==='answer')return `A mentor answered your question${x?`. “${x}”`:'.'}`;
+  return x||w[0]+'.';}
+notifItems=(f=>function(now){const r=f.apply(this,arguments);try{const t=now||Date.now();if(!OBS&&!ntfMuted('mentor'))
+  for(const m of (CB.mnAll||[]))if(m.k==='mentor'&&typeof m.t==='number'&&t-m.t<30*DAY){const ev=String(m.ev||''),pl=ev==='answer'||ev==='team';
+    r.ev.push({t:m.t,k:'mentor',kl:'Mentor Desk',go:pl?'gethelp':'mentors',dl:`mt:${String(m.hr||'').replace(/[^\w-]/g,'').slice(0,40)}:${ev}`,cta:(MT_BELL[ev]||[])[1]||'Open',txt:mtrBellText({...m,ev})});}
+  r.ev.sort((a,b)=>b.t-a.t);}catch(e){}return r;})(notifItems);
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="nt-go"][data-dl^="mt:"]');if(!el)return;
+  const [,hr,ev]=el.dataset.dl.split(':');MTR.open=hr||'';
+  MTR.tab=ev==='new'||ev==='returned'?'queue':ev==='amb'?'second':ev==='thanks'?'stats':'mine';
+  if(hr)setTimeout(()=>{const c=document.getElementById('mtr-rq-'+hr);if(c){c.scrollIntoView({block:'center'});c.classList.add('flash');}},250);},true);
+
+/* ── letters from the team about the role (mentorMail/{uid}/items, written by the server) ── */
+const MT_MAIL={accepted:1,declined:1,removed:1,reminder:1,lapsed:1,motm:1,nudge:1,coach:1};
+OFFICES['office-team'].about+=' And about the Mentor Desk: an application to become a mentor, the role itself, and notes from the ambassadors.';
+function mtrLetter(n,l){
+  const x=String(l.x||'').trim(),nm=String(l.nm||'').trim(),to=`To the government of ${n.name},\n\n`,end='\n\nThe Edictum Team';
+  if(l.k==='accepted')return to+`Welcome to the Mentor Desk: your application to become an Edictum Mentor has been accepted.${x?`\n\nFrom the admin who read it: “${x}”`:''}
+
+What changes now:
+· The light blue Edictum Mentor pill stands beside your name, on your nation’s page and in the chats.
+· The Mentor Desk is in your menu, under News and people. Open it and a short tour starts: five steps.
+· You can write letters to nations in every region, and you can read the mentors’ chat.
+
+What we expect of a mentor:
+· Kindness first. Answer as yourself, plainly, and never make anyone feel foolish for asking.
+· Take only what you can answer, and answer within a few hours. A request you have not answered in 12 hours goes back to the queue.
+· Payments, accounts, bugs and reports belong to the team: send those on. Never ask anyone for a password or a code.
+· You have no moderation powers. If something is wrong, report it, or ask an ambassador.
+· Switch on duty when you have time, and off when you go. After 30 days away we send a reminder, and a week later the role lapses (you may apply again).
+
+Thank you for helping.`+end;
+  if(l.k==='declined')return to+`Thank you for applying to become an Edictum Mentor. We have not accepted the application this time.${x?`\n\nThe reason: “${x}”`:''}\n\nYou may apply again in 30 days, from the Get help page.`+end;
+  if(l.k==='removed')return to+`You are no longer an Edictum Mentor.${x?`\n\nThe reason: “${x}”`:''}\n\nIf you think this is a mistake, write to us from the Help page.`+end;
+  if(l.k==='reminder')return to+`We have not seen you on the Mentor Desk for 30 days. If you would like to stay a mentor, answer a request or switch on duty within the next week. After that the role lapses, though you may always apply again.${x?`\n\n${x}`:''}`+end;
+  if(l.k==='lapsed')return to+`After 37 days away from the Mentor Desk, your mentor role has lapsed. Thank you for the help you gave. You may apply again from the Get help page whenever you like.`+end;
+  if(l.k==='motm')return to+`You are Mentor of the Month${x?` for ${x}`:''}: the players thanked you more than anyone. For the whole of this month the light blue pill beside your name carries a gold star, and your name stands at the top of the Mentor Desk.\n\nThank you.`+end;
+  if(l.k==='nudge')return to+`A note from ${nm||'an ambassador'}, an Edictum Ambassador, about your work on the Mentor Desk${x?`:\n\n“${x}”`:'.'}\n\nYou can answer them by letter, or in the mentors’ chat.`+end;
+  if(l.k==='coach')return to+`Some feedback on your first week as a mentor, from ${nm||'an ambassador'}, an Edictum Ambassador${x?`:\n\n“${x}”`:'.'}\n\nEvery new mentor gets a little. It is meant kindly, and only you can read it.`+end;
+  return to+x+end;
+}
+DM_SOURCES.push(n=>{try{mtrListen();return MTR.mail.map(l=>({peer:'office-team',t:l.t,x:mtrLetter(n,l)}));}catch(e){return [];}});
+
+/* ── How to play: Mentors, in Your region ── */
+HELP_EXT.push({k:'mentors',t:'Mentors',body:()=>`<p><b>Mentors</b> are players who know the game well and answer other players’ questions. They wear a light blue <b>Edictum Mentor</b> pill; ambassadors, in blue, help the same way. Neither has any power over your nation.</p>
+  <p>Ask from <button type="button" class="linkish" data-act="go" data-v="gethelp">Get help</button>, in the menu. When mentors are online you can ask one of them directly; otherwise your request waits for the first one free, and the bell tells you when they answer. You may have ${MT_OPEN_MAX} requests open at once. If nobody has answered within a day, your question goes to the Edictum team.</p>
+  <p>In the chats, a line that asks for help (“can someone help me…”, “how do I…”) shows a <b>(!)</b>, so mentors see it; once one takes it, the line says so. On the Community Board, a topic under the Help tag shows when a mentor has answered it.</p>
+  <p>Payments, your account, bugs and reports go to the Edictum team, never to a mentor. No mentor will ever ask you for a password or a code.</p>
+  <p>Would you like to help? You can apply on the Get help page. Mentors need a linked sign-in account, and an admin reads every application.</p>`});
+{const c=HELP_CH.find(x=>x[0]==='reg');if(c&&!c[2].includes('mentors')){const i=c[2].indexOf('chat');c[2].splice(i<0?c[2].length:i+1,0,'mentors');}}
+for(const [k,v] of Object.entries({'Get help':'Obtenir de l’aide','Mentor Desk':'Bureau des mentors','Need a mentor?':'Besoin d’un mentor ?','Questions waiting':'Questions en attente','Take it':'Je m’en charge','On duty':'De service','Off duty':'Hors service','Mentors':'Mentors'}))if(!(k in FR_UI))FR_UI[k]=v;
+
+/* ── the admin portal: Support › Mentors (functions/admin.js mtApps, mtDecide, mtList, setMentor) ── */
+function mtaLoad(force){
+  const A=MTR.adm;if(A.busy||!S.isOwner)return;if(!force&&A.apps&&mtrNow()-(A.at||0)<60e3)return;
+  A.busy=true;A.err='';
+  Promise.all([adminRequest({op:'mtApps'}),adminRequest({op:'mtList'})]).then(([a,l])=>{
+    A.apps=Array.isArray(a&&a.apps)?a.apps:[];A.done=Array.isArray(a&&(a.decided||a.done))?(a.decided||a.done):[];
+    A.list=Array.isArray(l&&l.mentors)?l.mentors:[];A.month=l&&l.month&&typeof l.month==='object'?l.month:null;A.at=mtrNow();},
+    e=>{A.err=(e&&e.message)||'The mentors could not be read just now.';})
+    .then(()=>{A.busy=false;if(S.view==='admin-mentors')render();});
+}
+function mtaWaiting(){const A=MTR.adm;return A&&Array.isArray(A.apps)?A.apps.filter(a=>a&&a.st!=='accepted'&&a.st!=='declined'&&a.st!=='withdrawn').length:0;}
+function mtaView(){
+  const A=MTR.adm,F=A.f,busy=!!A.busy;
+  if(!A.apps&&!A.busy&&!A.err)setTimeout(()=>mtaLoad(false),0);
+  const head=`<p class="eyebrow">Support</p><h1 class="display">Mentors</h1><p class="lede">Applications to become an Edictum Mentor, every mentor with their figures, and the Mentor of the Month. Accepting or declining needs a reason: the player gets it by letter. Ambassadors endorse or raise concerns on the Mentor Desk; those show here.</p>
+    <p class="adm-fresh"><span class="adm-dot"></span> ${A.busy?'Reading…':A.at?'Read '+esc(rel(A.at)):''} <button type="button" class="linkish small" data-mta="reload">Read again</button></p>
+    ${A.err?`<p class="err" role="alert">${esc(A.err)}</p>`:''}${A.msg?`<p class="ok" role="status">${esc(A.msg)}</p>`:''}`;
+  if(!A.apps)return admShell('admin-mentors',head+(typeof admSkel==='function'?admSkel(4):''));
+  const app=a=>{const u=esc(a.uid),f=F[a.uid]||'',en=Array.isArray(a.en)?a.en:[],age=Number.isFinite(a.age)?a.age:null;
+    return `<li><p class="adm-tri-h"><b>${esc(a.nm||'A nation')}</b> <span class="adm-tri-age">${esc(regName(a.reg||''))} · applied ${esc(rel(Number(a.t)||0))}${age!=null?' · account '+age+(age===1?' day':' days')+' old':''}</span>
+        ${a.registered===false?'<span class="chip warn">No linked account</span>':'<span class="chip ok">Linked account</span>'}<span class="chip">${esc(mtrLangW(a.lang)||'English')}</span></p>
+      <dl class="mtr-app"><dt>Why</dt><dd>${esc(a.why||'')}</dd><dt>Knows well</dt><dd>${esc(a.exp||'')}</dd><dt>Around</dt><dd>${esc(a.when||'')}</dd></dl>
+      ${en.length?`<ul class="mtr-en">${en.map(e=>`<li><span class="chip ${e.v==='yes'?'ok':'warn'}">${e.v==='yes'?'Endorsed':'A concern'}</span> <b>${esc(e.nm||'An ambassador')}</b>: ${esc(e.x||'')}</li>`).join('')}</ul>`:'<p class="hint">No ambassador has endorsed this one or raised a concern yet.</p>'}
+      <label class="lbl" for="mta-r-${u}">The reason, sent to the player by letter (at least 10 characters)</label><textarea class="input" id="mta-r-${u}" data-mta-f="${u}" rows="2" maxlength="600">${esc(f)}</textarea>
+      <div class="row"><button type="button" class="btn small" data-mta="ok" data-uid="${u}"${busy||f.trim().length<10||a.registered===false?' disabled':''}>Accept</button><button type="button" class="btn ghost small" data-mta="no" data-uid="${u}"${busy||f.trim().length<10?' disabled':''}>Decline</button>
+        <button type="button" class="btn ghost small" data-act="admin-inspect" data-id="${u}">Open the player</button></div></li>`;};
+  const waiting=A.apps.filter(a=>!a.st||a.st==='new');
+  const ment=x=>{const s=x.stats||{},u=esc(x.uid),on=x.duty&&x.duty.on&&mtrNow()-(Number(x.duty.t)||0)<MT_ONLINE,f=F['rm:'+x.uid];
+    return `<li><p class="adm-tri-h">${on?'<span class="mtr-dot" title="On duty now"></span>':''}<b>${esc(x.nm||'A nation')}</b> <span class="adm-tri-age">${esc(regName(x.reg||''))} · ${esc(mtrLangW(x.lang))} · since ${esc(fmtDate(Number(x.since||x.t)||0))} · last seen ${esc(x.last?rel(x.last):'never')}</span></p>
+      <p class="hint">${s.take|0} taken · ${s.ans|0} answered · ${s.solved|0} solved · ${s.thanks|0} thanks · ${s.esc|0} sent on${Number(s.rn)>0?' · first answer in '+Math.max(1,Math.round(Number(s.rsum)/Number(s.rn)/6e4))+' min on average':''}</p>
+      ${f!=null?`<label class="lbl" for="mta-x-${u}">Why they are removed, sent by letter</label><textarea class="input" id="mta-x-${u}" data-mta-f="rm:${u}" rows="2" maxlength="600">${esc(f)}</textarea>
+        <div class="row"><button type="button" class="btn small danger" data-mta="rm-yes" data-uid="${u}"${busy||f.trim().length<10?' disabled':''}>Remove as mentor</button><button type="button" class="btn ghost small" data-mta="rm-no" data-uid="${u}">Cancel</button></div>`
+      :`<div class="row"><button type="button" class="btn ghost small" data-mta="rm" data-uid="${u}">Remove…</button><button type="button" class="btn ghost small" data-act="admin-inspect" data-id="${u}">Open the player</button></div>`}</li>`;};
+  const m=A.month&&A.month.uid?A.month:null;
+  return admShell('admin-mentors',head+`
+    <h2 class="help-h3">Applications <span class="chip">${waiting.length}</span></h2>${waiting.length?`<ol class="adm-tri">${waiting.map(app).join('')}</ol>`:'<p class="hint">No applications waiting.</p>'}
+    <h2 class="help-h3">Mentor of the Month</h2><p>${m?`${mentorPillOf(m.uid)} <b>${esc(m.nm||'')}</b>, for ${esc(mtrMonthW(m.m))}: ${m.th|0} thanks, ${m.s|0} solved.`:'Nobody yet. The first is chosen when a month ends, from the thanks players gave.'}</p>
+    <h2 class="help-h3">Mentors <span class="chip">${A.list.length}</span></h2>${A.list.length?`<ol class="adm-tri">${A.list.map(ment).join('')}</ol>`:'<p class="hint">No mentors yet. Accept an application, or appoint one on a player’s page.</p>'}
+    ${A.done.length?`<h2 class="help-h3">Decided lately</h2><ul class="adm-tri">${A.done.slice(0,30).map(a=>`<li><p class="adm-tri-h"><span class="chip ${a.st==='accepted'?'ok':''}">${esc(a.st==='accepted'?'Accepted':a.st==='withdrawn'?'Withdrawn':'Declined')}</span> <b>${esc(a.nm||'')}</b> <span class="adm-tri-age">${esc(rel(Number(a.dt)||Number(a.t)||0))}${a.dnm?' · by '+esc(a.dnm):''}</span></p>${a.reason?`<p class="hint">“${esc(a.reason)}”</p>`:''}</li>`).join('')}</ul>`:''}`);
+}
+ADM_VIEWS.push('admin-mentors');ADM_ICONS['admin-mentors']=NAV_ICONS.mentors;
+shell=(f=>function(){if(S.view==='admin-mentors'&&S.isOwner&&!(typeof modPreview==='function'&&modPreview()))return mtaView();return f.apply(this,arguments);})(shell);
+go=(f=>function(v){if(v==='admin-mentors'&&S.view!=='admin-mentors'){MTR.adm.msg='';MTR.adm.err='';setTimeout(()=>mtaLoad(true),0);}return f.apply(this,arguments);})(go);
+document.addEventListener('input',e=>{const t=e.target;if(!t||!t.dataset||t.dataset.mtaF==null)return;const k=t.dataset.mtaF;MTR.adm.f[k]=t.value;
+  const uid=k.replace(/^rm:/,''),ok=t.value.trim().length>=10;for(const b of document.querySelectorAll(`[data-uid="${CSS.escape(uid)}"][data-mta="${k.startsWith('rm:')?'rm-yes':'ok'}"],[data-uid="${CSS.escape(uid)}"][data-mta="no"]`))b.disabled=!!MTR.adm.busy||!ok;});
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-mta]');if(!el||!S.isOwner)return;const a=el.dataset.mta,uid=el.dataset.uid||'',A=MTR.adm;
+  if(a==='reload'){mtaLoad(true);return;}
+  if(a==='rm'){A.f['rm:'+uid]='';render();return;}
+  if(a==='rm-no'){delete A.f['rm:'+uid];render();return;}
+  const run=async(d,ok)=>{if(A.busy)return;A.busy=true;A.err='';A.msg='';render();try{await adminRequest(d);A.msg=ok;}catch(x){A.err='That did not work: '+((x&&x.message)||(x&&x.code)||'unknown error');}A.busy=false;mtaLoad(true);render();};
+  if(a==='ok'||a==='no'){const reason=String(A.f[uid]||'').trim();if(reason.length<10)return;run({op:'mtDecide',uid,ok:a==='ok',reason},a==='ok'?'Accepted. They have their letter, with the tour and what we expect.':'Declined. They have a letter with the reason.').then(()=>{delete A.f[uid];});return;}
+  if(a==='rm-yes'){const reason=String(A.f['rm:'+uid]||'').trim();if(reason.length<10)return;run({op:'setMentor',uid,on:false,reason},'Removed. They have a letter with the reason.').then(()=>{delete A.f['rm:'+uid];});return;}
+  if(a==='set'){const on=el.dataset.v==='on',reason=String(A.f['set:'+uid]||'').trim();if(reason.length<10){A.err='Give a reason of at least 10 characters.';render();return;}
+    run({op:'setMentor',uid,on,reason},on?'Appointed. Everyone sees the light blue Mentor pill now, and they have their letter.':'No longer a mentor. They have a letter with the reason.').then(()=>{delete A.f['set:'+uid];});return;}
+});
+/* the player page: the Mentor section beside the other roles */
+function adminMentorRole(p){
+  const on=isMentorId(p.uid),A=MTR.adm,f=A.f['set:'+p.uid]||'',u=esc(p.uid);
+  const pill=`<p>${on?mentorPillOf(p.uid):'<span class="chip">Not a mentor</span>'}</p>`;
+  if(!S.isOwner)return pill;
+  return `${pill}<label class="lbl" for="mta-s-${u}">${on?'Why they stop':'Why you appoint them'} (sent to them by letter)</label><input class="input" id="mta-s-${u}" data-mta-f="set:${u}" maxlength="600" value="${esc(f)}">
+    <div class="row"><button type="button" class="btn small${on?' ghost':''}" data-mta="set" data-v="${on?'off':'on'}" data-uid="${u}"${A.busy?' disabled':''}>${on?'Remove as mentor':'Appoint as mentor'}</button></div>
+    ${A.err&&S.view==='admin-players'?`<p class="err">${esc(A.err)}</p>`:A.msg&&S.view==='admin-players'?`<p class="ok">${esc(A.msg)}</p>`:''}
+    <p class="hint">A mentor answers players’ questions on the Mentor Desk and wears the light blue Edictum Mentor pill. They need a linked sign-in account, and have no moderation powers. Most mentors come through an application, under Support › Mentors.</p>`;
+}
+
+/* the browser tests' window into the desk (test/mentors-e2e.mjs: EDICTUM_PROBE.mtr) */
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.mtr={MTR,may:mtrMay,amb:mtrAmb,online:()=>mtrOnline(),qs:()=>mtrChatQs().map(q=>({id:q.m.id,rc:q.rc,x:q.m.x})),isMentor:isMentorId,duty:mtrOnDuty};}catch(e){}
 /* ───────── scroll speed (4 Dec 2026): endless animations rest out of sight ─────────
    An animation of a colour, a gradient angle, a shadow, an SVG part, or an SVG's own <animate>, runs on the page's
    thread: the browser works its style out and paints it again every frame, wherever it is on the page. The rank

@@ -142,6 +142,8 @@
   function encode(col, data) {
     /* presence/<uid> {t}: always the server's time (the rules insist), whatever the game passes */
     if (col === 'presence') return { t: serverTime() };
+    /* mentorDuty/<uid> {on,t}: a mentor's on-duty switch and heartbeat, always at the server's time (the rules insist) */
+    if (col === 'mentorDuty') return { on: !!(data && data.on), t: serverTime() };
     /* papers/<region>_<edition>: filed at the server's time (the rules insist) */
     if (col === 'papers') return Object.assign(JSON.parse(JSON.stringify(data == null ? {} : data)), { t: serverTime() });
     if (col !== 'nations') return JSON.parse(JSON.stringify(data == null ? {} : data));
@@ -293,6 +295,7 @@
     if (col === 'nationx' || col === 'nationp') { var x = typeof d.j === 'string' ? parse(d.j) : null; return isObj(x) ? x : null; }
     if (col === 'space') { var s = typeof d.j === 'string' ? parse(d.j) : null; return isObj(s) ? Object.assign(s, { reg: d.reg, name: d.name, updatedAt: num(d.t) }) : null; }
     if (col === 'presence') return { t: millis(d.t) || 0 };
+    if (col === 'mentorDuty') return { on: !!d.on, t: millis(d.t) || 0 };
     if (col === 'boards') {
       var post = { id: p[3], a: str(d.a, 128), t: millis(d.t) || Date.now(), x: str(d.x, 500), r: p[1] };
       if (typeof d.re === 'string' && /^[A-Za-z0-9]{20}$/.test(d.re)) post.re = d.re;
@@ -2218,8 +2221,10 @@
         row('<button type="button" class="btn" data-ed="report-yes">Send report</button><button type="button" class="btn ghost" data-ed="close">Cancel</button>');
     } else if (ui.view === 'support' && ui.support) {
       /* opened from a section of How to play (hs: its key, hsT: its title): the ticket says so, and asks about playing */
-      var hs = supHs(ui.support), pre = hs ? 'play' : 'bug';
+      /* opened from Get help (topic: one of TOPICS, lead: a line on why this goes to the team, not a mentor) */
+      var hs = supHs(ui.support), pre = hs ? 'play' : supTopic(ui.support) || 'bug', lead = supHs(ui.support) ? '' : str(ui.support.lead, 200);
       h = '<p class="eyebrow">Support</p><h2 class="ed-h" id="ed-dlg-h">Create a support ticket</h2>' +
+        (lead ? '<p class="ed-fine">' + esc(lead) + '</p>' : '') +
         (hs ? '<p class="ed-fine">About <b>' + esc(str(ui.support.hsT, 80) || hs) + '</b>, in How to play. The team will see which section you read.</p>' : '') +
         '<fieldset class="ed-reasons"><legend>What is it about?</legend>' + TOPICS.map(function (x) {
           return '<label><input type="radio" name="ed-topic" value="' + x[0] + '"' + (x[0] === pre ? ' checked' + (hs ? '' : ' data-autofocus') : '') + '> ' + esc(x[1]) + '</label>';
@@ -2467,6 +2472,7 @@
 
   var TOPICS = [['bug', 'Something is broken'], ['account', 'My account or signing in'], ['play', 'A question about playing'], ['other', 'Something else']];
   /* the key of the How to play section a ticket was opened from, if it looks like one */
+  function supTopic(s) { var k = s && typeof s.topic === 'string' ? s.topic : ''; return TOPICS.some(function (x) { return x[0] === k; }) ? k : ''; }
   function supHs(s) { var k = s && typeof s.hs === 'string' ? s.hs : ''; return /^[a-z0-9-]{1,40}$/.test(k) ? k : ''; }
   function sendTicket() {
     var s = ui.support, u = A.auth && A.auth.currentUser;

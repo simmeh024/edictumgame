@@ -3,6 +3,7 @@ import { FieldValue, FieldPath, Timestamp } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import { eligibility, refuse } from './eligibility.js';
 import { pushChatMention } from './letters.js';
+import { MT_HELP_RE, MT_OPEN_STATES, mtRole, mtStat, mtAnswered, mtWrite, mtDeskStale } from './mentors.js';
 import DATA from './civic-data.json' with { type: 'json' };
 
 /* Region chat: one live channel per region, where the region's nations talk in short lines. Written only here (civic
@@ -63,7 +64,16 @@ import DATA from './civic-data.json' with { type: 'json' };
    The Council chat (RC_WAC, rchat/wac/chat/{id}; 2026-11-27) is a fourth, closed one, for the World Assembly Council
    (functions/council.js): the Delegates holding a seat (a councilSeats/{uid} record, which the Council writes and takes
    away with the seat) and staff write, react and read there; a mention names only one of them.
+   The mentors' chat (RC_MENTORS, rchat/mentors/chat/{id}; 2026-12-05) is a fifth, closed one, for the Edictum Mentors
+   (a mentors/{uid} record, functions/mentors.js), the ambassadors and staff (firestore.rules: staff, or a mentors/{uid}
+   or ambassadors/{uid} record), paced on its own (rcPace m, mh); a mention there names only one of them.
    Together they are RC_SHARED, the chats that are no one region's.
+   Help questions (2026-12-05, functions/mentors.js): a player's line in a region's chat, the world chat or the French
+   chat that is a newcomer's question (q) or whose words ask for help (MT_HELP_RE) is marked hq, so the page draws a (!)
+   on it and the Mentor Desk lists it; never a team line, staff's, an ambassador's or a mentor's, nor in a closed chat.
+   A mentor (or an ambassador or admin) answering such a line marks it taken, hm {by, nm, r, t}, unless a mentor took it
+   already from the desk (mtTakeChat, which adds hr: the request it made); it counts as an answer in their stats, and
+   when they are the one who took it, their answer goes on that request too.
    A nation in its first week may ask the region a question (rcPost q: true, 2026-11-29): the line is marked q, at most
    RC_ASK_DAY a day (rcPace q). An answer to it (a line answering it, by anyone but the asker) counts on the question
    (qn, and qb {a, nm} the first to answer). A question still unanswered after RC_ASK_WAIT goes up to the world chat
@@ -73,27 +83,37 @@ import DATA from './civic-data.json' with { type: 'json' };
 /* RC_RANKS bounds the rank index a game may send with a line, a rank card or a nation card: a sanity bound, not the
    ladder's length, and well clear of it (the ladder was 72 ranks on 14 November 2026 and 103 on the 25th, so the top
    index is 102). A card above the bound is refused outright, so this must stay ahead of every ladder the game ships. */
-export const RC_WORLD = 'world', RC_FR = 'fr', RC_AMB = 'amb', RC_WAC = 'wac', RC_SHARED = [RC_WORLD, RC_FR, RC_AMB, RC_WAC], RC_WORLD_GAP = 4000, RC_RANKS = 299;
+export const RC_WORLD = 'world', RC_FR = 'fr', RC_AMB = 'amb', RC_WAC = 'wac', RC_MENTORS = 'mentors', RC_SHARED = [RC_WORLD, RC_FR, RC_AMB, RC_WAC, RC_MENTORS], RC_WORLD_GAP = 4000, RC_RANKS = 299;
 /* a chat that is no one region's: the world chat, the French chat or the ambassadors' chat */
 export const rcShared = reg => RC_SHARED.includes(reg);
-/* who may write, react and read in a shared chat: everyone, but the ambassadors' chat only ambassadors and staff, and the
-   Council chat only the seats of the Council (who.wac, read by withSeat) and staff */
-export const rcMayUse = (reg, who) => reg === RC_AMB ? !!(who && (who.admin || who.mod || who.amb)) : reg === RC_WAC ? !!(who && (who.admin || who.mod || who.wac)) : true;
+/* who may write, react and read in a shared chat: everyone, but the ambassadors' chat only ambassadors and staff, the
+   Council chat only the seats of the Council (who.wac, read by withSeat) and staff, and the mentors' chat only mentors
+   (who.mt, read by withSeat), ambassadors and staff */
+export const rcMayUse = (reg, who) => reg === RC_AMB ? !!(who && (who.admin || who.mod || who.amb)) : reg === RC_WAC ? !!(who && (who.admin || who.mod || who.wac))
+  : reg === RC_MENTORS ? !!(who && (who.admin || who.mod || who.amb || who.mt)) : true;
 const ambOnly = (reg, who) => {
   if (rcMayUse(reg, who)) return;
   if (reg === RC_WAC) throw new HttpsError('permission-denied', 'Only the Delegates on the World Assembly Council and staff talk in the Council chat.', { code: 'rc_wac_only' });
+  if (reg === RC_MENTORS) throw new HttpsError('permission-denied', 'Only Edictum Mentors, ambassadors and staff talk in the mentors’ chat.', { code: 'rc_mentor_only' });
   throw new HttpsError('permission-denied', 'Only Edictum Ambassadors and staff talk in the ambassadors’ chat.', { code: 'rc_amb_only' });
 };
-/* a line or a reaction in the Council chat: does this account hold a seat (councilSeats/{uid}) */
+/* a line or a reaction in the Council chat: does this account hold a seat (councilSeats/{uid}); in the mentors' chat, is
+   it a mentor (mentors/{uid}) */
 async function withSeat(db, who, d) {
+  if (d.reg === RC_MENTORS && !who.admin && !who.mod && !who.amb) {
+    const s = await db.doc('mentors/' + who.uid).get();
+    return s.exists ? { ...who, mt: true } : who;
+  }
   if (d.reg !== RC_WAC || who.admin || who.mod) return who;
   const s = await db.doc('councilSeats/' + who.uid).get();
   return s.exists ? { ...who, wac: true } : who;
 }
+/* a closed chat's readers: the records that let a nation read it, so a mention there names only them */
+const CLOSED_READERS = { [RC_AMB]: ['ambassadors/', 'staff/'], [RC_WAC]: ['councilSeats/', 'staff/'], [RC_MENTORS]: ['mentors/', 'ambassadors/', 'staff/'] };
 /* each shared chat's own pacing fields in rcPace: the time and the words of the player's last line there */
-const RC_SHARED_PACE = { [RC_WORLD]: ['w', 'wh'], [RC_FR]: ['f', 'fh'], [RC_AMB]: ['b', 'bh'], [RC_WAC]: ['c', 'ch'] };
+const RC_SHARED_PACE = { [RC_WORLD]: ['w', 'wh'], [RC_FR]: ['f', 'fh'], [RC_AMB]: ['b', 'bh'], [RC_WAC]: ['c', 'ch'], [RC_MENTORS]: ['m', 'mh'] };
 /* a shared chat's name, as messages and the audit log say it */
-const RC_SHARED_NAME = { [RC_WORLD]: 'the world chat', [RC_FR]: 'the French chat', [RC_AMB]: 'the ambassadors’ chat', [RC_WAC]: 'the Council chat' };
+const RC_SHARED_NAME = { [RC_WORLD]: 'the world chat', [RC_FR]: 'the French chat', [RC_AMB]: 'the ambassadors’ chat', [RC_WAC]: 'the Council chat', [RC_MENTORS]: 'the mentors’ chat' };
 /* a chat the browser names: a region of the game or a shared chat, or '' */
 const chatOf = (d, regions) => typeof d.reg === 'string' && (regions.has(d.reg) || rcShared(d.reg)) ? d.reg : '';
 export const RC_TEXT = 300, RC_GAP = 1500, RC_MINUTE = 12, RC_HOUR = 150, RC_GUEST_HOUR = 10, RC_SAME = 120000, RC_KEEP = 30 * 86400000;
@@ -222,7 +242,9 @@ async function rcPost(db, who, d, regions) {
   if (world) ambOnly(shared, who);
   if (d.re && !re) throw new HttpsError('invalid-argument', 'Choose a line to answer.');
   const asked = [...new Set(Array.isArray(d.mn) ? d.mn.map(uidOf).filter(u => u && u !== who.uid) : [])].slice(0, RC_MN);
-  let tell = [];
+  /* a help question (see the header): a player's words, in a chat that is open to them all */
+  const helpish = !team && !CLOSED_READERS[shared] && !who.admin && !who.mod && !who.amb && (isQ || (!!x && MT_HELP_RE.test(x)));
+  let tell = [], hmTaken = false;
   const out = await db.runTransaction(async tx => {
     /* the team writes in any region, open or not, with no nation of its own there */
     const e = await eligibility(tx, who, team ? { linked: false, nation: false, hidden: true, allowClosedRegion: true } : { linked: false });
@@ -267,11 +289,11 @@ async function rcPost(db, who, d, regions) {
       if (world || !bs.exists || bs.get('reg') !== reg) refuse('rc_card', 'That border agreement is not of this region.');
     }
     /* the line answered: in the same chat, still there */
-    let r = null;
+    let r = null, rs = null;
     /* an answer to a newcomer's question counts on it (and on the region's line, for one that went up to the world chat) */
     const qUp = [];
     if (re) {
-      const rs = await tx.get(db.doc('rchat/' + reg + '/chat/' + re));
+      rs = await tx.get(db.doc('rchat/' + reg + '/chat/' + re));
       if (!rs.exists) refuse('rc_gone', 'That line is no longer in the chat.');
       r = { id: re, a: line(rs.get('a'), 128), nm: rs.get('tm') === true ? 'Edictum team' : line(rs.get('nm'), 80) || 'A nation', x: line(rs.get('x'), 90),
         ...(rs.get('tm') === true ? { tm: true } : {}), ...(rs.get('im') ? { im: true } : {}) };
@@ -284,15 +306,31 @@ async function rcPost(db, who, d, regions) {
         }
       }
     }
+    /* help questions (functions/mentors.js): is the writer a mentor (who.mt, or their mentors record), whose own words are
+       never one; and a help question answered: marked taken (hm) by the first mentor to answer, or, for the mentor who
+       took it from the desk, their answer on its request (hr) */
+    const hqTo = rs && rs.get('hq') === true && r.a !== who.uid && !team ? rs : null;
+    const mtDoc = !who.admin && !who.amb && !who.mt && (helpish || hqTo) ? await tx.get(db.doc('mentors/' + who.uid)) : null;
+    const mtR = team ? '' : mtRole(who, who.mt === true || !!(mtDoc && mtDoc.exists)), hq = helpish && !mtR;
+    let hmSet = false, hmReq = null;
+    if (hqTo && mtR) {
+      const hm0 = hqTo.get('hm');
+      if (!hm0 || typeof hm0 !== 'object') hmSet = true;
+      else if (hm0.by === who.uid && id20(hm0.hr)) {
+        const hs = await tx.get(db.doc('helpReq/' + hm0.hr));
+        if (hs.exists && hs.get('m') === who.uid && MT_OPEN_STATES.includes(hs.get('st'))) hmReq = hs;
+      }
+    }
     /* the nations mentioned: of this region (of any, in the world chat), named after an @, not blocking the writer; and
-       the author answered. In the ambassadors' chat, only those who read it: an ambassador or a member of staff */
-    const low = x.toLowerCase(), mn = {}, toTell = new Map(), closed = shared === RC_AMB || shared === RC_WAC, k = closed ? 4 : 2;
+       the author answered. In a closed chat, only those who read it (CLOSED_READERS) */
+    const readers = CLOSED_READERS[shared] || [], closed = readers.length > 0, k = 2 + readers.length;
+    const low = x.toLowerCase(), mn = {}, toTell = new Map();
     const ask = asked.concat(r && !r.tm && r.a !== who.uid && !asked.includes(r.a) ? [r.a] : []);
-    const got = ask.length ? await tx.getAll(...ask.flatMap(u => [db.doc('nations/' + u), db.doc('lblock/' + u + '~' + who.uid), ...(closed ? [db.doc((shared === RC_WAC ? 'councilSeats/' : 'ambassadors/') + u), db.doc('staff/' + u)] : [])])) : [];
+    const got = ask.length ? await tx.getAll(...ask.flatMap(u => [db.doc('nations/' + u), db.doc('lblock/' + u + '~' + who.uid), ...readers.map(c => db.doc(c + u))])) : [];
     ask.forEach((u, i) => {
       const n = got[k * i], block = got[k * i + 1], nm = n.exists ? line(n.get('name'), 80) : '';
       if (!nm || block.exists || (!world && n.get('reg') !== reg)) return;
-      if (closed && !got[k * i + 2].exists && !got[k * i + 3].exists) return;
+      if (closed && !readers.some((c, j) => got[k * i + 2 + j].exists)) return;
       if (asked.includes(u) && low.includes('@' + nm.toLowerCase())) { mn[u] = nm; toTell.set(u, false); }
       else if (r && u === r.a) toTell.set(u, true);
     });
@@ -312,14 +350,24 @@ async function rcPost(db, who, d, regions) {
     }
     tx.set(pace, { p: recent.concat(now).slice(-RC_HOUR), ...(world ? { [pw]: now, [ph]: h } : { h }), ...(isQ ? { q: asked0.concat(now).slice(-RC_ASK_DAY) } : {}) }, { merge: true });
     const exp = Timestamp.fromMillis(now + RC_KEEP);
-    for (const [qref, first] of qUp) tx.update(qref, { qn: FieldValue.increment(1), ...(first ? { qb: { a: who.uid, nm: me } } : {}) });
-    tx.create(ref, { a: who.uid, nm: me, x, t: now, exp, ...marks, ...(isQ ? { q: true } : {}),
+    const hm = hmSet ? { hm: { by: who.uid, nm: me, r: mtR, t: now } } : {};
+    for (const [qref, first] of qUp) tx.update(qref, { qn: FieldValue.increment(1), ...(first ? { qb: { a: who.uid, nm: me } } : {}), ...(hqTo && qref.path === hqTo.ref.path ? hm : {}) });
+    if (hmSet && !qUp.some(([qref]) => qref.path === hqTo.ref.path)) tx.update(hqTo.ref, hm);
+    if (hmSet) mtStat(tx, db, who.uid, { ans: 1, rsum: Math.max(0, now - (Number(hqTo.get('t')) || now)), rn: 1 }, now);
+    if (hmReq) {
+      const { first, r: answered } = mtAnswered(hmReq.data(), { uid: who.uid, nm: me, role: mtR }, x || '📷 A picture', now);
+      mtWrite(tx, hmReq.ref, answered);
+      mtStat(tx, db, who.uid, first ? { ans: 1, rsum: Math.max(0, now - (Number(hmReq.get('t')) || now)), rn: 1 } : {}, now);
+    }
+    hmTaken = hmSet;
+    tx.create(ref, { a: who.uid, nm: me, x, t: now, exp, ...marks, ...(isQ ? { q: true } : {}), ...(hq ? { hq: true } : {}),
       ...(who.admin ? { st: 'admin' } : who.mod ? { st: 'mod' } : {}), ...(team ? { tm: true, ...(wn ? { wn } : {}) } : {}), ...(r ? { r } : {}), ...(Object.keys(mn).length ? { mn } : {}), ...(pic ? { im: pic.im } : {}), ...(cd ? { cd } : {}) });
     if (pic) tx.create(db.doc('rcimg/' + reg + '/chat/' + ref.id), { a: who.uid, d: pic.d, k: pic.kind, t: now, exp });
     for (const [u, rp] of toTell) tx.create(db.collection('mentions/' + u + '/m').doc(), { k: 'chat', by: who.uid, nm: me, reg, rc: ref.id, x: line(x, 160) || '📷 A picture', t: now, ...(rp ? { rp: true } : {}) });
     tell = [...toTell].map(([u, rp]) => ({ u, rp, nm: me }));
-    return { ok: true, id: ref.id, reg, t: now, ...(isQ ? { q: true } : {}), ...(qUp.length ? { qa: true } : {}), ...(Object.keys(mn).length ? { mn } : {}), ...(guest ? { guest: true, left: Math.max(0, RC_GUEST_HOUR - recent.length - 1), gt: recent.concat(now).slice(-RC_GUEST_HOUR) } : {}) };
+    return { ok: true, id: ref.id, reg, t: now, ...(isQ ? { q: true } : {}), ...(hq ? { hq: true } : {}), ...(hmSet ? { hm: true } : {}), ...(hmReq ? { hr: hmReq.id } : {}), ...(qUp.length ? { qa: true } : {}), ...(Object.keys(mn).length ? { mn } : {}), ...(guest ? { guest: true, left: Math.max(0, RC_GUEST_HOUR - recent.length - 1), gt: recent.concat(now).slice(-RC_GUEST_HOUR) } : {}) };
   });
+  if (hmTaken) mtDeskStale();
   /* a push notification for those not in the game; never holds the line up */
   if (tell.length) await Promise.all(tell.map(t => pushChatMention(db, t.u, who.uid, t.nm, t.rp, shared).catch(() => 0)));
   return out;

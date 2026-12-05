@@ -278,7 +278,7 @@ test('the game: Council in the menu for a Delegate and for an admin, its edicts 
   assert.match(html, /function wacAdmin\(\)\{try\{return !!S\.isOwner&&!PV&&!!S\.uid&&S\.mode!=='local';\}/, 'an admin, never in a role preview');
   assert.match(html, /const label='WAC Delegate · '\+R\.name;/);
   assert.match(html, /const label='WAC Chair · '\+R\.name;/);
-  assert.match(html, /const RGS=\[RGW,RGF,RGA,RGK\];/);
+  assert.match(html, /const RGS=\[RGW,RGF,RGA,RGK,RGM\];/);
   const ids = [...html.slice(html.indexOf('const WAC_ISSUES=[')).matchAll(/\{id:'(wac-[a-z-]+)'/g)].map(m => m[1]);
   assert.equal(ids.length, 12);
   const order = fs.readFileSync(new URL('./edict-order.txt', import.meta.url), 'utf8').trim().split('\n');

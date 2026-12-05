@@ -613,11 +613,14 @@ service cloud.firestore {
     // (rchat/fr) are read by every player with a saved nation, of any region. The ambassadors' chat (rchat/amb) is read
     // by staff and by the Edictum Ambassadors (an ambassadors/{uid} record, which setAmb writes and takes away with the
     // claim). The Council chat (rchat/wac) by staff and the Delegates holding a seat at the World Assembly Council (a
-    // councilSeats/{uid} record, which functions/council.js writes and takes away with the seat). rcPace/ (the pacing of each player's lines) is the server's alone
+    // councilSeats/{uid} record, which functions/council.js writes and takes away with the seat). The mentors' chat
+    // (rchat/mentors) by staff, the Edictum Mentors (a mentors/{uid} record, functions/mentors.js) and the ambassadors.
+    // rcPace/ (the pacing of each player's lines) is the server's alone
     match /rchat/{reg}/chat/{id} {
       allow read: if isStaff() || signedIn() && (reg in ['world', 'fr'] && exists(/databases/$(database)/documents/nations/$(request.auth.uid))
         || reg == 'amb' && exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid))
         || reg == 'wac' && exists(/databases/$(database)/documents/councilSeats/$(request.auth.uid))
+        || reg == 'mentors' && (exists(/databases/$(database)/documents/mentors/$(request.auth.uid)) || exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid)))
         || region(reg) && get(/databases/$(database)/documents/nations/$(request.auth.uid)).data.reg == reg);
     }
     // the picture an admin's line carries (rcimg/{reg}/chat/{line} {a, d, k, t, exp}): read as its line is, written only by
@@ -626,6 +629,7 @@ service cloud.firestore {
       allow read: if isStaff() || signedIn() && (reg in ['world', 'fr'] && exists(/databases/$(database)/documents/nations/$(request.auth.uid))
         || reg == 'amb' && exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid))
         || reg == 'wac' && exists(/databases/$(database)/documents/councilSeats/$(request.auth.uid))
+        || reg == 'mentors' && (exists(/databases/$(database)/documents/mentors/$(request.auth.uid)) || exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid)))
         || region(reg) && get(/databases/$(database)/documents/nations/$(request.auth.uid)).data.reg == reg);
     }
     match /rcPace/{uid} { allow read, write: if false; }
@@ -1039,6 +1043,48 @@ service cloud.firestore {
     match /commended/{uid} {
       allow read: if true;
     }
+    // Mentors (functions/mentors.js, docs/mentors.md): players ask for help, mentors answer. Mentorish is an admin, an
+    // ambassador (the claim) or a player with a mentors/{uid} record, which the server writes when an admin accepts an
+    // application or appoints one, and takes away when they step down.
+    function mentorish() {
+      return isAdmin() || signedIn() && (request.auth.token.get('amb', false) == true
+        || exists(/databases/$(database)/documents/mentors/$(request.auth.uid)));
+    }
+    // the mentors: every player reads the list, for the light blue pill and who is on duty; only the server writes it
+    match /mentors/{uid} {
+      allow read: if true;
+    }
+    // on duty: the mentor's own game says so, {on, t} and nothing else, always with the server's time, and only while
+    // they are a mentor or an ambassador; everyone reads it, for "these mentors are online now"
+    match /mentorDuty/{uid} {
+      allow read: if true;
+      allow create, update: if isSelf(uid)
+        && (exists(/databases/$(database)/documents/mentors/$(uid)) || request.auth.token.get('amb', false) == true)
+        && request.resource.data.keys().hasOnly(['on', 't']) && request.resource.data.keys().hasAll(['on', 't'])
+        && request.resource.data.on is bool && request.resource.data.t == request.time;
+    }
+    // a help request: the player who asked it, the mentor holding it and anyone mentorish read it; only the server writes
+    match /helpReq/{id} {
+      allow read: if signedIn() && (resource.data.by == request.auth.uid || resource.data.get('m', '') == request.auth.uid || mentorish());
+    }
+    // an application to be a mentor: the applicant reads their own; the server writes it, and admins decide through it
+    match /mentorApps/{uid} {
+      allow read: if isSelf(uid);
+    }
+    // a mentor's counts: the mentor, the ambassadors and the admins read them; only the server writes them
+    match /mentorStats/{uid} {
+      allow read: if isSelf(uid) || isAdmin() || signedIn() && request.auth.token.get('amb', false) == true;
+    }
+    // letters from the Edictum team about being a mentor: the player reads their own; only the server writes them
+    match /mentorMail/{uid}/items/{id} {
+      allow read: if isSelf(uid);
+    }
+    // Mentor of the Month, this month's award and every month's: public; only the server writes it
+    match /mentorMonth/{id} {
+      allow read: if true;
+    }
+    // when the mentors' sweep last ran: the server's alone
+    match /mentorSweep/{id} { allow read, write: if false; }
     // The World Assembly Council (functions/council.js). council/state is its public record (the seats, the chair, the
     // counts once closed, the chair's address, passed resolutions and edict ideas), read by every signed-in game for the
     // Council page, the Dispatch, the World and Region pages and the chair's mark. The ballots of an open vote, the

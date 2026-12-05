@@ -2275,3 +2275,290 @@ test('Alliance roles: two alliances of a type merge once both leaders agree and 
   assert.equal(K.mg, null); assert.ok(K.log.some(x => x.k === 'merged' && x.x === A2));
   assert.equal((await db.doc('allyOf/' + f2.uid).get()).get('s').research, A1, 'the seat moves to the merged alliance');
 });
+
+/* ── Mentors (functions/mentors.js, docs/mentors.md): players ask for help, Edictum Mentors answer, ambassadors are mentors
+   and more. The pure parts are in test/mentors.test.mjs; here every op runs through the real civic callable. ── */
+async function mentor(reg='meridian',lang=['en']){const m=await player(true,false,reg);await db.doc('mentors/'+m.uid).set({t:Date.now(),by:'test',nm:'Mentor '+m.uid.slice(0,6),reg,lang});return m;}
+async function ambassador(reg='meridian'){const a=await player(true,false,reg);await auth.setCustomUserClaims(a.uid,{amb:true});await db.doc('ambassadors/'+a.uid).set({t:1});return a;}
+const mtBells=async u=>(await db.collection('mentions/'+u+'/m').get()).docs.map(d=>d.data()).filter(b=>b.k==='mentor');
+const mtReq=async id=>(await db.doc('helpReq/'+id).get()).data();
+const mtLetters=async u=>(await db.collection('mentorMail/'+u+'/items').get()).docs.map(d=>d.data());
+const unpace=(...us)=>Promise.all(us.flatMap(u=>[db.doc('rcPace/'+u.uid).delete(),db.doc('cbPace/'+u.uid).delete()]));
+
+test('Mentors: a player asks, a mentor takes and answers, the player writes back, solves and thanks; a minute between asks, five open at most',async()=>{
+  const p=await player(true),m=await mentor(),m2=await mentor(),o=await player(true),H=3600000;
+  await rejects(civic(o,{op:'mtDesk'}),'mt_mentor_only');
+  await rejects(civic(o,{op:'mtAsk',topic:'shop',x:'I paid for a pack and it never came.'}),'mt_team_topic');
+  const ask=await civic(p,{op:'mtAsk',topic:'econ',x:'How do I get more iron for my factories?',lang:'en'});
+  assert.equal(ask.ok,true);assert.equal(ask.st,'open');
+  let R=await mtReq(ask.id);
+  assert.equal(R.by,p.uid);assert.equal(R.nm,p.uid);assert.equal(R.src,'page');assert.equal(R.aw,'m');assert.equal(R.msgs.length,1);
+  assert.equal(R.due,R.t+DAY,'the sweep looks again after a day');
+  assert.ok((await mtBells(m.uid)).some(b=>b.ev==='new'&&b.hr===ask.id&&b.reg==='mentor'),'every mentor who speaks English hears of it');
+  assert.equal((await mtBells(p.uid)).length,0,'never the asker');
+  await rejects(civic(p,{op:'mtAsk',topic:'econ',x:'And how do I get more timber?',lang:'en'}),'mt_paced');
+  // the desk
+  const desk=await civic(m,{op:'mtDesk'});
+  assert.equal(desk.me.role,'mentor');assert.equal(desk.me.uid,m.uid);assert.deepEqual(desk.me.lang,['en']);assert.equal(desk.me.duty.on,false);
+  assert.ok(desk.queue.some(r=>r.id===ask.id&&r.due===undefined));assert.deepEqual(desk.mine,[]);
+  assert.ok(Array.isArray(desk.board)&&Array.isArray(desk.chatQs)&&Array.isArray(desk.online)&&desk.stats);
+  assert.equal(desk.mentors,undefined,'the ambassadors’ part is theirs');assert.equal(desk.second,undefined);
+  // one mentor takes it, and no other
+  assert.equal((await civic(m,{op:'mtTake',id:ask.id})).st,'claimed');
+  assert.equal((await civic(m,{op:'mtTake',id:ask.id})).already,true);
+  await rejects(civic(m2,{op:'mtTake',id:ask.id}),'mt_taken');
+  await rejects(civic(m2,{op:'mtAnswer',id:ask.id,x:'Try the market.'}),'mt_not_yours');
+  R=await mtReq(ask.id);assert.equal(R.m,m.uid);assert.equal(R.mr,'mentor');assert.equal(R.due,R.ct+12*H,'back to the queue after 12 hours with no answer');
+  assert.ok((await civic(m,{op:'mtDesk'})).mine.some(r=>r.id===ask.id));
+  // the answer
+  const ans=await civic(m,{op:'mtAnswer',id:ask.id,x:'Build a mine on a hill tile, then a road to your city.'});
+  assert.equal(ans.st,'answered');assert.equal(ans.first,true);
+  R=await mtReq(ask.id);assert.equal(R.aw,'p');assert.ok(R.at);assert.equal(R.due,R.la+7*DAY,'closed after a quiet week');
+  assert.equal(R.msgs.at(-1).a,'m');assert.equal(R.msgs.at(-1).r,'mentor');assert.equal(R.msgs.at(-1).by,m.uid);
+  assert.ok((await mtBells(p.uid)).some(b=>b.ev==='answer'&&b.hr===ask.id));
+  // the player writes back: the mentor still holds it
+  assert.equal((await civic(p,{op:'mtReply',id:ask.id,x:'Thanks! Where do I find hill tiles?'})).st,'claimed');
+  assert.ok((await mtBells(m.uid)).some(b=>b.ev==='reply'&&b.hr===ask.id));
+  await rejects(civic(o,{op:'mtReply',id:ask.id,x:'Not my request'}),'mt_gone');
+  assert.equal((await civic(m,{op:'mtAnswer',id:ask.id,x:'The brown ones on the map.'})).first,false);
+  // solved, with thanks: the mentor's stats and this month's count
+  const sv=await civic(p,{op:'mtSolve',id:ask.id,thank:true,tx:'Very clear, thank you!'});
+  assert.equal(sv.st,'solved');assert.equal(sv.thanked,m.uid);
+  R=await mtReq(ask.id);assert.equal(R.th.x,'Very clear, thank you!');assert.equal(R.due,undefined,'nothing left for the sweep');
+  const S=(await db.doc('mentorStats/'+m.uid).get()).data(),mon=new Date().toISOString().slice(0,7);
+  assert.equal(S.take,1);assert.equal(S.ans,1);assert.equal(S.rn,1);assert.equal(S.solved,1);assert.equal(S.thanks,1);assert.ok(S.last>Date.now()-60000);
+  assert.deepEqual(S.mon[mon],{th:1,s:1,a:1});
+  assert.ok((await mtBells(m.uid)).some(b=>b.ev==='thanks'&&b.hr===ask.id));
+  await rejects(civic(p,{op:'mtReply',id:ask.id,x:'One more thing'}),'mt_closed');
+  await rejects(civic(p,{op:'mtSolve',id:ask.id}),'mt_closed');
+  // five open at most; a chat question a mentor took does not count
+  const t0=Date.now()-5*60000,seeded=[];
+  for(let i=0;i<5;i++){const ref=db.collection('helpReq').doc();seeded.push(ref.id);
+    await ref.set({by:p.uid,nm:p.uid,reg:'meridian',lang:'en',topic:'other',x:'Seeded question '+i,t:t0,la:t0,st:i%2?'claimed':'open',aw:'m',src:i===4?'chat':'page',msgs:[{a:'p',x:'Seeded question '+i,t:t0}]});}
+  await db.doc('helpReq/'+ask.id).update({t:t0});                         // the first ask five minutes back, past the pacing
+  const mine=await civic(p,{op:'mtMine'});
+  assert.equal(mine.open,4);assert.equal(mine.max,5);assert.equal(mine.app,null);assert.ok(mine.reqs.some(r=>r.id===ask.id&&r.st==='solved'&&r.due===undefined));
+  const fifth=await civic(p,{op:'mtAsk',topic:'land',x:'How can I claim the hex next to my capital?'});assert.equal(fifth.st,'open');
+  await rejects(civic(p,{op:'mtAsk',topic:'land',x:'And the one beyond it, how do I claim that?'}),'mt_limit');
+  assert.equal((await civic(p,{op:'mtClose',id:seeded[0]})).st,'closed');
+  R=await mtReq(seeded[0]);assert.equal(R.st,'closed');assert.match(R.msgs.at(-1).x,/withdrew/);
+  assert.equal((await civic(p,{op:'mtMine'})).open,4);
+  await rejects(civic(p,{op:'mtClose',id:seeded[0]}),'mt_closed');
+});
+
+test('Mentors: urgent help from a mentor on duty; a second opinion from an ambassador; the team with the whole thread; release, reassign, letters and a report',async()=>{
+  const p=await player(true),p2=await player(true),m=await mentor('meridian',['en','fr']),m2=await mentor(),amb=await ambassador();
+  await rejects(civic(p,{op:'mtAsk',topic:'war',x:'How do I defend my capital from a siege?',to:m.uid}),'mt_offline');
+  await db.doc('mentorDuty/'+m.uid).set({on:true,t:new Date()});
+  const u=await civic(p,{op:'mtAsk',topic:'war',x:'How do I defend my capital from a siege?',to:m.uid});
+  assert.equal(u.st,'claimed');
+  let R=await mtReq(u.id);assert.equal(R.src,'urgent');assert.equal(R.m,m.uid);assert.equal(R.mr,'mentor');assert.ok(R.ct);
+  assert.ok((await mtBells(m.uid)).some(b=>b.ev==='new'&&b.hr===u.id&&/asks you directly/.test(b.x)));
+  assert.ok(!(await mtBells(m2.uid)).some(b=>b.hr===u.id),'only the mentor asked hears of it');
+  assert.equal((await db.doc('mentorStats/'+m.uid).get()).get('take'),1);
+  const d0=await civic(m2,{op:'mtDesk',refresh:true});
+  assert.ok(d0.online.some(x=>x.uid===m.uid&&x.r==='mentor'&&x.lang.includes('fr')),'these mentors are online now');
+  assert.ok(!d0.queue.some(r=>r.id===u.id),'a request held is not in the queue');
+  // a second opinion: the ambassadors hear of it; a mentor can no longer take it
+  await assert.rejects(civic(m,{op:'mtEscalate',id:u.id,to:'amb',why:'no'}),e=>e.status==='INVALID_ARGUMENT');
+  await rejects(civic(m2,{op:'mtEscalate',id:u.id,to:'amb',why:'Not mine, but sending it anyway.'}),'mt_not_yours');
+  assert.equal((await civic(m,{op:'mtEscalate',id:u.id,to:'amb',why:'Sieges are beyond what I know.'})).st,'amb');
+  R=await mtReq(u.id);assert.equal(R.m,undefined);assert.equal(R.esc.to,'amb');assert.equal(R.esc.by,m.uid);assert.equal(R.esc.why,'Sieges are beyond what I know.');
+  assert.ok((await mtBells(amb.uid)).some(b=>b.ev==='amb'&&b.hr===u.id));
+  await rejects(civic(m2,{op:'mtTake',id:u.id}),'mt_amb_only');
+  await rejects(civic(m,{op:'mtEscalate',id:u.id,to:'team',why:'Let the team see it then.'}),'mt_amb_only');
+  const ad=await civic(amb,{op:'mtDesk',refresh:true});
+  assert.equal(ad.me.role,'amb');assert.ok(ad.second.some(r=>r.id===u.id));
+  assert.ok(ad.mentors.some(x=>x.uid===m.uid&&x.stats.amb===1&&x.duty.online===true));
+  assert.ok(Array.isArray(ad.apps));assert.ok(ad.fresh.some(f=>f.uid===m.uid),'mentors in their first week');
+  // the ambassador answers it, and so holds it
+  assert.equal((await civic(amb,{op:'mtAnswer',id:u.id,x:'Garrison the capital and build walls first.'})).first,true);
+  R=await mtReq(u.id);assert.equal(R.m,amb.uid);assert.equal(R.mr,'amb');assert.equal(R.st,'answered');
+  assert.equal((await db.doc('mentorStats/'+amb.uid).get()).get('ans'),1);
+  // the team: a support ticket with the whole thread, which the player follows on the Help page
+  await civic(p,{op:'mtReply',id:u.id,x:'My walls fell anyway, I think it is a bug.'});
+  const tm=await civic(amb,{op:'mtEscalate',id:u.id,to:'team',why:'This looks like a bug for the team.'});
+  assert.equal(tm.st,'team');assert.ok(tm.ticket);
+  const T=(await db.doc('support/'+tm.ticket).get()).data();
+  assert.equal(T.by,p.uid);assert.equal(T.src,'mentor');assert.equal(T.hr,u.id);assert.equal(T.st,'open');assert.equal(T.topic,'play');assert.equal(T.name,p.uid);
+  assert.match(T.x,/How do I defend my capital from a siege\?/);assert.match(T.x,/This looks like a bug for the team\./);assert.match(T.x,/My walls fell anyway/);
+  R=await mtReq(u.id);assert.equal(R.sup,tm.ticket);assert.equal(R.due,undefined);
+  assert.ok((await mtBells(p.uid)).some(b=>b.ev==='team'&&b.hr===u.id));
+  await rejects(civic(p,{op:'mtReply',id:u.id,x:'Any news?'}),'mt_closed');
+  // a report about the mentor: a ticket of its own, once
+  await assert.rejects(civic(p2,{op:'mtReport',id:u.id,x:'short'}),e=>e.status==='INVALID_ARGUMENT');
+  await rejects(civic(p2,{op:'mtReport',id:u.id,x:'Not my request at all, but still.'}),'mt_gone');
+  const rp=await civic(p,{op:'mtReport',id:u.id,x:'The answer was rude and not helpful.'});
+  const RT=(await db.doc('support/'+rp.ticket).get()).data();
+  assert.equal(RT.src,'mentor-report');assert.equal(RT.hr,u.id);assert.equal(RT.by,p.uid);assert.match(RT.x,new RegExp(amb.uid));assert.match(RT.x,/rude and not helpful/);
+  await rejects(civic(p,{op:'mtReport',id:u.id,x:'And again, the same thing.'}),'mt_reported');
+  // released by its holder, never by another mentor; given to a mentor by an ambassador
+  const q=await civic(p2,{op:'mtAsk',topic:'land',x:'How can I claim the land next to my city?'});
+  await civic(m,{op:'mtTake',id:q.id});
+  await rejects(civic(m2,{op:'mtRelease',id:q.id}),'mt_not_yours');
+  assert.equal((await civic(m,{op:'mtRelease',id:q.id})).st,'open');
+  R=await mtReq(q.id);assert.equal(R.m,undefined);assert.equal(R.ct,undefined);assert.match(R.msgs.at(-1).x,/back in the queue/);
+  await rejects(civic(m2,{op:'mtRelease',id:q.id}),'mt_not_held');
+  await rejects(civic(m,{op:'mtAssign',id:q.id,to:m2.uid}),'mt_amb_only');
+  await rejects(civic(amb,{op:'mtAssign',id:q.id,to:p.uid}),'mt_not_mentor');
+  const as=await civic(amb,{op:'mtAssign',id:q.id,to:m2.uid});assert.deepEqual(as,{ok:true,id:q.id,st:'claimed',m:m2.uid});
+  assert.ok((await mtBells(m2.uid)).some(b=>b.ev==='assigned'&&b.hr===q.id));
+  R=await mtReq(q.id);assert.equal(R.mr,'mentor');assert.ok(R.msgs.some(x=>x.a==='s'&&/given to/.test(x.x)));
+  // letters from the team: a nudge to any mentor, coaching in their first week
+  await rejects(civic(m,{op:'mtNudge',uid:m2.uid,x:'Please look in on the desk.'}),'mt_amb_only');
+  assert.deepEqual(await civic(amb,{op:'mtNudge',uid:m2.uid,x:'Please look in on the desk more often.'}),{ok:true,uid:m2.uid,k:'nudge'});
+  await civic(amb,{op:'mtCoach',uid:m2.uid,x:'Your first answers were clear, well done.',id:q.id});
+  const L=await mtLetters(m2.uid);
+  assert.ok(L.some(x=>x.k==='nudge'&&x.by===amb.uid&&x.x==='Please look in on the desk more often.'));assert.ok(L.some(x=>x.k==='coach'&&x.hr===q.id));
+  await rejects(civic(amb,{op:'mtNudge',uid:p.uid,x:'You are no mentor at all.'}),'mt_not_mentor');
+});
+
+test('Mentors: help questions in the chats and on the board, taken from the desk or answered in place; the mentors’ chat',async()=>{
+  const p=await player(true),p2=await player(true),m=await mentor(),m2=await mentor(),amb=await ambassador(),o=await player(true);
+  // a help question is marked in a region's chat and the world chat; never a mentor's words, an ambassador's or staff's
+  const a=await civic(p,{op:'rcPost',reg:'meridian',x:'Can someone help me find iron?'});
+  assert.equal(a.hq,true);assert.equal((await db.doc('rchat/meridian/chat/'+a.id).get()).get('hq'),true);
+  const plain=await civic(p2,{op:'rcPost',reg:'meridian',x:'Lovely weather in Meridian today.'});assert.equal(plain.hq,undefined);
+  const mm=await civic(m,{op:'rcPost',reg:'meridian',x:'Can someone help me test this?'});assert.equal(mm.hq,undefined,'a mentor’s words are never a question for the mentors');
+  assert.equal((await db.doc('rchat/meridian/chat/'+mm.id).get()).get('hq'),undefined);
+  const am=await civic(amb,{op:'rcPost',reg:'meridian',x:'How do I pin a line?'});assert.equal(am.hq,undefined);
+  await unpace(p2);
+  const w=await civic(p2,{op:'rcPost',reg:'world',x:'How do I build a port on the coast?'});assert.equal(w.hq,true);
+  // the desk lists those nobody took
+  let desk=await civic(m2,{op:'mtDesk',refresh:true});
+  assert.ok(desk.chatQs.some(q=>q.rc==='meridian'&&q.id===a.id&&q.a===p.uid&&q.x==='Can someone help me find iron?'));
+  assert.ok(desk.chatQs.some(q=>q.rc==='world'&&q.id===w.id&&q.rg==='meridian'));
+  assert.ok(!desk.chatQs.some(q=>q.id===plain.id||q.id===mm.id||q.id===am.id));
+  // taken from the desk: the line marked, a request made for the stats
+  await rejects(civic(p2,{op:'mtTakeChat',rc:'meridian',id:a.id}),'mt_mentor_only');
+  const tk=await civic(m,{op:'mtTakeChat',rc:'meridian',id:a.id});
+  assert.equal(tk.ok,true);assert.equal(tk.rc,'meridian');assert.equal(tk.line,a.id);assert.ok(tk.id);
+  let L=(await db.doc('rchat/meridian/chat/'+a.id).get()).data();assert.equal(L.hm.by,m.uid);assert.equal(L.hm.hr,tk.id);assert.equal(L.hm.r,'mentor');
+  let R=await mtReq(tk.id);assert.equal(R.src,'chat');assert.equal(R.st,'claimed');assert.equal(R.by,p.uid);assert.equal(R.m,m.uid);assert.deepEqual(R.ref,{rc:'meridian',id:a.id});
+  assert.equal((await civic(p,{op:'mtMine'})).open,0,'a chat question a mentor took is not one of the player’s five');
+  assert.equal((await civic(m,{op:'mtTakeChat',rc:'meridian',id:a.id})).already,true);
+  await rejects(civic(m2,{op:'mtTakeChat',rc:'meridian',id:a.id}),'mt_taken');
+  await rejects(civic(m2,{op:'mtTakeChat',rc:'meridian',id:plain.id}),'mt_not_q');
+  await rejects(civic(p,{op:'mtTakeChat',rc:'meridian',id:mm.id}),'mt_mentor_only');
+  // the mentor who took it answers in the chat: the answer goes on the request too
+  await unpace(m);
+  const an=await civic(m,{op:'rcPost',reg:'meridian',re:a.id,x:'Iron comes from mines on hills.'});
+  assert.equal(an.hr,tk.id);R=await mtReq(tk.id);assert.equal(R.st,'answered');assert.equal(R.msgs.at(-1).x,'Iron comes from mines on hills.');assert.ok(R.at);
+  assert.equal((await db.doc('mentorStats/'+m.uid).get()).get('ans'),1);
+  // answered in place by another mentor: the line marked taken, an answer in their stats
+  const an2=await civic(m2,{op:'rcPost',reg:'world',re:w.id,x:'Build a harbour on a coast tile first.'});
+  assert.equal(an2.hm,true);L=(await db.doc('rchat/world/chat/'+w.id).get()).data();assert.equal(L.hm.by,m2.uid);assert.equal(L.hm.hr,undefined);
+  assert.equal((await db.doc('mentorStats/'+m2.uid).get()).get('ans'),1);
+  await unpace(m2);
+  assert.equal((await civic(m2,{op:'rcPost',reg:'world',re:w.id,x:'And a road to it as well.'})).hm,undefined,'the first answer only');
+  assert.equal((await db.doc('mentorStats/'+m2.uid).get()).get('ans'),1);
+  desk=await civic(m2,{op:'mtDesk',refresh:true});assert.ok(!desk.chatQs.some(q=>q.id===a.id||q.id===w.id),'taken questions leave the list');
+  // the mentors' chat: mentors, ambassadors and staff; never a help question there
+  await assert.rejects(civic(o,{op:'rcPost',reg:'mentors',x:'Let me in'}),e=>e.status==='PERMISSION_DENIED'&&e.code==='rc_mentor_only');
+  await unpace(m,amb);
+  const mc=await civic(m,{op:'rcPost',reg:'mentors',x:'Can someone help me with a tricky question?'});
+  assert.equal(mc.reg,'mentors');assert.equal(mc.hq,undefined,'never a help question in a closed chat');
+  const M=(await db.doc('rchat/mentors/chat/'+mc.id).get()).data();assert.equal(M.a,m.uid);assert.equal(M.rg,'meridian');
+  assert.equal((await db.doc('rcPace/'+m.uid).get()).get('m'),M.t,'paced on its own');
+  assert.ok((await civic(amb,{op:'rcPost',reg:'mentors',x:'Happy to look.'})).id);
+  await assert.rejects(civic(o,{op:'rcReact',reg:'mentors',id:mc.id,k:'hear'}),e=>e.status==='PERMISSION_DENIED');
+  await civic(m2,{op:'rcReact',reg:'mentors',id:mc.id,k:'thanks'});assert.deepEqual((await db.doc('rchat/mentors/chat/'+mc.id).get()).get('rv'),{[m2.uid]:'thanks'},'a mentor reacts there');
+  // the board: a General topic that asks for help is tagged help and waits for a mentor
+  const t1=await civic(p,{op:'cbTopic',reg:'general',ti:'Trade routes',x:'How do I set up a trade route with another region?'});
+  let T=(await db.doc('cb/general/posts/'+t1.id).get()).data();assert.equal(T.tg,'help');assert.equal(T.ta,1);assert.equal(T.mq,T.t);
+  await unpace(p);
+  const t2=await civic(p,{op:'cbTopic',reg:'general',ti:'My flag',x:'Look at my new flag, everyone!'});
+  T=(await db.doc('cb/general/posts/'+t2.id).get()).data();assert.equal(T.tg,'general');assert.equal(T.ta,undefined);assert.equal(T.mq,undefined);
+  await unpace(p);
+  const t3=await civic(p,{op:'cbTopic',reg:'meridian',ti:'Selling iron',x:'Can someone help me sell iron?',tg:'trade'});
+  T=(await db.doc('cb/meridian/posts/'+t3.id).get()).data();assert.equal(T.tg,'trade','a topic its author tagged keeps its tag');assert.equal(T.mq,undefined);
+  desk=await civic(m,{op:'mtDesk',refresh:true});assert.ok(desk.board.some(b=>b.reg==='general'&&b.tid===t1.id&&b.a===p.uid&&b.ti==='Trade routes'));
+  assert.ok(!desk.board.some(b=>b.tid===t2.id||b.tid===t3.id));
+  // a player's reply is no mentor's; the first mentor's is, once
+  await civic(o,{op:'cbReply',reg:'general',topic:t1.id,x:'I wonder too.'});
+  assert.equal((await db.doc('cb/general/posts/'+t1.id).get()).get('mh'),undefined);
+  const before=(await db.doc('mentorStats/'+m.uid).get()).get('ans');
+  const rp=await civic(m,{op:'cbReply',reg:'general',topic:t1.id,x:'Open the Trade page and pick a partner.'});
+  assert.equal(rp.mh,true);T=(await db.doc('cb/general/posts/'+t1.id).get()).data();assert.equal(T.mh.by,m.uid);assert.equal(T.mh.r,'mentor');assert.equal(T.mq,undefined);
+  assert.equal((await db.doc('mentorStats/'+m.uid).get()).get('ans'),before+1);
+  assert.equal((await civic(m2,{op:'cbReply',reg:'general',topic:t1.id,x:'And mind the tariffs.'})).mh,undefined,'the first mentor’s only');
+  desk=await civic(m,{op:'mtDesk',refresh:true});assert.ok(!desk.board.some(b=>b.tid===t1.id),'answered topics leave the list');
+  // solved: by the author or an ambassador, nobody else
+  await rejects(civic(o,{op:'mtBoardSolve',reg:'general',tid:t1.id}),'mt_amb_only');
+  const s1=await civic(p,{op:'mtBoardSolve',reg:'general',tid:t1.id});assert.equal(s1.sv.by,p.uid);
+  assert.equal((await civic(amb,{op:'mtBoardSolve',reg:'general',tid:t1.id})).already,true);
+  await unpace(p);
+  const t4=await civic(p,{op:'cbTopic',reg:'general',ti:'Stuck',x:'I am stuck on my first edict, what should I do?'});
+  const s4=await civic(amb,{op:'mtBoardSolve',reg:'general',tid:t4.id});assert.equal(s4.sv.by,amb.uid);
+  T=(await db.doc('cb/general/posts/'+t4.id).get()).data();assert.equal(T.tg,'help');assert.equal(T.mq,undefined);assert.equal(T.sv.by,amb.uid);
+});
+
+test('Mentors: applying to be one, and ambassadors endorsing an application',async()=>{
+  const g=await player(),young=await player(true),p=await player(true),amb=await ambassador();
+  await age(p,4*DAY);
+  const form={op:'mtApply',why:'I have played for months and enjoy explaining the game to newcomers.',when:'Weekday evenings, Central European Time',exp:'I lead an alliance of twelve nations.',lang:['en','fr']};
+  await rejects(civic(g,form),'registration_required');
+  await rejects(civic(young,form),'mt_young');
+  await rejects(civic(amb,form),'mt_amb');
+  const ap=await civic(p,form);assert.equal(ap.ok,true);assert.equal(ap.st,'new');
+  const A=(await db.doc('mentorApps/'+p.uid).get()).data();
+  assert.equal(A.st,'new');assert.deepEqual(A.lang,['en','fr']);assert.equal(A.nm,p.uid);assert.equal(A.reg,'meridian');assert.equal(A.when,form.when);assert.deepEqual(A.en,[]);
+  await rejects(civic(p,form),'mt_app_open');
+  const mine=await civic(p,{op:'mtMine'});assert.equal(mine.app.st,'new');assert.equal(mine.app.why,form.why);
+  await rejects(civic(p,{op:'mtEndorse',uid:p.uid,v:'yes'}),'mt_amb_only');
+  assert.equal((await civic(amb,{op:'mtEndorse',uid:p.uid,v:'yes'})).en.length,1);
+  await assert.rejects(civic(amb,{op:'mtEndorse',uid:p.uid,v:'concern',x:'no'}),e=>e.status==='INVALID_ARGUMENT');
+  const en=(await civic(amb,{op:'mtEndorse',uid:p.uid,v:'concern',x:'Was silenced in the world chat last week.'})).en;
+  assert.equal(en.length,1,'one per ambassador: the second replaces the first');assert.equal(en[0].v,'concern');assert.equal(en[0].by,amb.uid);
+  assert.ok((await civic(amb,{op:'mtDesk',refresh:true})).apps.some(x=>x.uid===p.uid&&x.en.length===1));
+  assert.equal((await civic(p,{op:'mtWithdraw'})).st,'withdrawn');
+  await rejects(civic(p,{op:'mtWithdraw'}),'mt_no_app');
+  await rejects(civic(amb,{op:'mtEndorse',uid:p.uid,v:'yes'}),'mt_no_app');
+});
+
+test('Mentors: the sweep sends a request back to the queue after 12 hours, to the team after a day, closes a quiet week; Mentor of the Month; idle mentors; closed accounts',async()=>{
+  const p=await player(true),m=await mentor(),H=3600000,now=Date.now();
+  const seed=async o=>{const ref=db.collection('helpReq').doc();
+    await ref.set({by:p.uid,nm:'Sweepland',reg:'meridian',lang:'en',topic:'econ',x:'A question for the sweep',aw:'m',src:'page',msgs:[{a:'p',by:p.uid,x:'A question for the sweep',t:o.t}],la:o.t,...o,due:now-1000});return ref.id;};
+  const held=await seed({t:now-13*H,st:'claimed',m:m.uid,mnm:'M',mr:'mentor',ct:now-13*H});
+  const lone=await seed({t:now-25*H,st:'open'});
+  const quiet=await seed({t:now-9*DAY,st:'answered',aw:'p',at:now-8*DAY,m:m.uid,mnm:'M',mr:'mentor',ct:now-9*DAY,msgs:[{a:'p',x:'q',t:now-9*DAY},{a:'m',by:m.uid,x:'a',t:now-8*DAY}]});
+  const chat=await seed({t:now-25*H,st:'claimed',src:'chat',m:m.uid,mnm:'M',mr:'mentor',ct:now-25*H,aw:'p'});
+  const fresh=await seed({t:now-H,st:'open'});                            // its due is wrong: the sweep only puts it right
+  // last month's counts, and two mentors away from the desk: one warned 8 days ago, one not yet
+  const d=new Date(now),last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()-1,1)).toISOString().slice(0,7);
+  await db.doc('mentorStats/'+m.uid).set({mon:{[last]:{th:40,s:3,a:9}},last:now});
+  await db.doc('mentorMonth/current').delete();
+  const gone=await mentor(),away=await mentor();
+  await db.doc('mentors/'+gone.uid).update({t:now-60*DAY});await db.doc('mentorStats/'+gone.uid).set({last:now-40*DAY,rem:now-8*DAY});
+  await db.doc('mentors/'+away.uid).update({t:now-31*DAY});
+  await db.doc('mentorSweep/last').set({t:0,th:0});                        // due now, and the hourly part too
+  await civic(p,{op:'mtMine'});
+  assert.ok((await db.doc('mentorSweep/last').get()).get('t')>=now,'at most once a minute from here');
+  let R=await mtReq(held);assert.equal(R.st,'open');assert.equal(R.m,undefined);assert.equal(R.aw,'m');assert.match(R.msgs.at(-1).x,/12 hours/);assert.equal(R.due,R.t+DAY);
+  assert.ok((await mtBells(m.uid)).some(b=>b.ev==='returned'&&b.hr===held));
+  R=await mtReq(lone);assert.equal(R.st,'team');assert.equal(R.esc.auto,true);assert.equal(R.esc.by,'system');assert.ok(R.sup);assert.equal(R.due,undefined);
+  const T=(await db.doc('support/'+R.sup).get()).data();assert.equal(T.src,'mentor');assert.equal(T.hr,lone);assert.equal(T.by,p.uid);
+  assert.ok((await mtBells(p.uid)).some(b=>b.ev==='team'&&b.hr===lone));
+  R=await mtReq(quiet);assert.equal(R.st,'closed');assert.match(R.msgs.at(-1).x,/a week with no reply/);assert.equal(R.due,undefined);
+  R=await mtReq(chat);assert.equal(R.st,'closed');assert.equal(R.sup,undefined,'nobody asked the team about a chat line');
+  R=await mtReq(fresh);assert.equal(R.st,'open');assert.equal(R.due,R.t+DAY);
+  const MM=(await db.doc('mentorMonth/current').get()).data();
+  assert.equal(MM.m,last);assert.equal(MM.uid,m.uid);assert.equal(MM.th,40);assert.equal(MM.s,3);assert.equal(MM.a,9);assert.equal(MM.nm,'Mentor '+m.uid.slice(0,6));
+  assert.deepEqual((await db.doc('mentorMonth/'+last).get()).data(),MM);
+  assert.ok((await mtLetters(m.uid)).some(x=>x.k==='motm'&&x.m===last));
+  assert.equal((await db.doc('mentors/'+gone.uid).get()).exists,false,'away 37 days after a warning: no longer a mentor');
+  assert.ok((await mtLetters(gone.uid)).some(x=>x.k==='lapsed'));
+  assert.ok((await db.collection('adminAudit').where('target','==',gone.uid).get()).docs.some(s=>s.get('action')==='mentor_lapsed'&&s.get('actor')==='system'));
+  assert.ok((await db.doc('mentors/'+away.uid).get()).exists);assert.ok((await db.doc('mentorStats/'+away.uid).get()).get('rem'));
+  assert.ok((await mtLetters(away.uid)).some(x=>x.k==='reminder'));
+  // a closed account: the requests it asked go, those it held go back to the queue
+  const p3=await player(true),m3=await mentor(),c=await civic(p3,{op:'mtAsk',topic:'look',x:'How do I change my flag colours?'});
+  await civic(m3,{op:'mtTake',id:c.id});await db.doc('mentorDuty/'+m3.uid).set({on:true,t:new Date()});
+  await db.doc('nations/'+m3.uid).delete();await account(m3,{op:'close'});
+  assert.equal((await db.doc('mentors/'+m3.uid).get()).exists,false);assert.equal((await db.doc('mentorDuty/'+m3.uid).get()).exists,false);
+  assert.equal((await db.doc('mentorStats/'+m3.uid).get()).exists,false);
+  R=await mtReq(c.id);assert.equal(R.st,'open');assert.equal(R.m,undefined);assert.match(R.msgs.at(-1).x,/stepped down/);
+  await db.doc('nations/'+p3.uid).delete();await account(p3,{op:'close'});
+  assert.equal((await db.doc('helpReq/'+c.id).get()).exists,false);
+});

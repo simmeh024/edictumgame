@@ -19,6 +19,7 @@ import { jvDrop } from './ventures.js';
 import { rdForget } from './riddles.js';
 import { rmbForget, cbForget } from './board.js';
 import { rcForget } from './regionchat.js';
+import { mtForget } from './mentors.js';
 import { fcForget } from './flagcomp.js';
 import DATA from './civic-data.json' with { type: 'json' };
 import { pace, ipRule } from './pace.js';
@@ -125,6 +126,11 @@ export const accounts = onCall({ region: 'europe-west1', maxInstances: 10, memor
     await forgetShop(uid);
     // and the pacing of its posts, reports, tickets and bug reports, which players may not delete (firestore.rules)
     await Promise.all(['accountSeen/', 'recruitTrail/', 'staffNotes/', 'watch/', 'limits/', 'rlimits/', 'slimits/', 'blimits/', 'llimits/', 'cbPace/', 'rcPace/', 'rcMute/', 'rcNote/', 'rcHello/', 'ambassadors/', 'wikiAdmins/', 'ambGreet/', 'ambCred/', 'commended/', 'svy/'].map(c => db.doc(c + uid).delete()));
+    // a mentor's role, duty, application, stats and letters from the team (functions/mentors.js); the help requests it
+    // asked go, and those it held as a mentor go back to the queue
+    await Promise.all(['mentors/', 'mentorDuty/', 'mentorApps/', 'mentorStats/'].map(c => db.doc(c + uid).delete()));
+    await db.recursiveDelete(db.collection('mentorMail/' + uid + '/items'));
+    await mtForget(db, uid);
     await forgetDiscord(uid);
     await forgetMail(uid);
     // its words on its invitation and its /join/ link with the picture (functions/recruit.js)
