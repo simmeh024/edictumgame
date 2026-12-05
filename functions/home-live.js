@@ -17,6 +17,7 @@ import { runHome } from './home.js';
 import DATA from './civic-data.json' with { type: 'json' };
 import {refreshExileNPC} from './exile-npc.js';
 import { ccTick } from './colloquium.js';
+import { ctTick } from './certamen.js';
 import { efoRun } from './efo.js';
 
 export const HOME_SCHEDULE = '*/5 * * * *';
@@ -42,6 +43,10 @@ export const homeLive = !SCHEDULES_ON ? undefined : onSchedule({
      whose delivery failed goes out again; its own failure never keeps the front page's figures from being written */
   try { const cc = await ccTick(getFirestore(), new Set(homeRegions().map(R => R.id))); if (Object.keys(cc).length) logger.info('colloquium', cc); }
   catch (err) { logger.error('colloquium tick', err); }
+  /* Certamen (functions/certamen.js): the week's edition opens, its gallery opens when voting starts and its results are
+     published when voting ends, whether or not anyone has the game open */
+  try { const ct = await ctTick(getFirestore()); if (ct.length) logger.info('certamen', ct); }
+  catch (err) { logger.error('certamen tick', err); }
   /* the Frontier Orchestrator (functions/efo.js) runs on this same tick, over the counts runHome has just made: it
      measures the foundings, scores the regions, sets the frontier and, where its flags allow, prepares and opens one.
      With monitor off it returns at once, and whatever it does the front page's figures are still written. */

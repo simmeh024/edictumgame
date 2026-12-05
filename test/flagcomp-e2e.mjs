@@ -5,7 +5,7 @@
 import { player, open, ready, found, register, until, check, finish, text, nav, clearEmulators, sleep, restListAdmin, setClaims, FS_HOST, PROJECT } from './lib.mjs';
 await clearEmulators();
 const doc = path => `http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/${path}`;
-const clockTo = t => fetch(doc('flagcTest/clock'), { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields: { skew: { integerValue: String(t - Date.now()) } } }) });
+const clockTo = t => fetch(doc('flagcTest/clock'), { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields: { skew: { integerValue: String(t - Date.now()) }, live: { integerValue: '1' } } }) });
 const admin = async path => { const r = await fetch(doc(path), { headers: { authorization: 'Bearer owner' } }); return r.status === 200 ? (await r.json()).fields || {} : null; };
 const M = '2031-03', CATS = ['simple', 'colour', 'comp', 'orig', 'fly'];
 const page = async p => { await nav(p, 'flagcomp'); await p.waitForSelector('.flc-steps', { timeout: 15000 }); };
@@ -18,6 +18,8 @@ const shot = async (p, name) => { if (process.env.FC_SHOTS) { await p.evaluate((
 await clockTo(Date.UTC(2031, 2, 5, 12));   // before the 12th: nothing is open yet
 const A = await player('a'), B = await player('b'), C = await player('c'), D = await player('d'), Gp = await player('guest');
 const names = ['Aland', 'Bland', 'Cland', 'Dland'], ps = [A, B, C, D], uids = [];
+/* the monthly competition ended with November 2026 (Certamen took its place); its pages and the server go on here (live) */
+for (const p of [...ps, Gp]) await p.ctx.addInitScript(() => { window.EDICTUM_FC_LIVE = 1; });
 for (const [i, p] of ps.entries()) { uids.push(await open(p)); await found(p, names[i]); }
 await open(Gp); await found(Gp, 'Guestland');
 for (const p of ps) await register(p, { old: true });
@@ -240,6 +242,7 @@ check('How to play explains the competition', /The Flag Competition/.test(await 
 /* ── the next month, on a phone ── */
 await clockTo(Date.UTC(2031, 3, 13));
 const P = await player('phone', { vp: { width: 390, height: 844 } });
+await P.ctx.addInitScript(() => { window.EDICTUM_FC_LIVE = 1; });
 await open(P); await found(P, 'Phoneland'); await register(P, { old: true });
 await P.evaluate(() => { location.hash = '#flagcomp'; }); await P.waitForSelector('.flc-steps', { timeout: 15000 });
 check('a new month opens for entries, with the last podium still in the Hall', /Enter a flag for April 2031/.test(await text(P, '.flc-box')));

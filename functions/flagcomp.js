@@ -1,7 +1,7 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 import { FieldValue } from 'firebase-admin/firestore';
 import { eligibility, refuse, DAY } from './eligibility.js';
-import { FC, FC_REPORT, fcId, fcIdOk, fcTimes, fcPhase, fcPrev, fcStars, fcDuty, fcRank, fcDeal, fcFlagText, fcScore, fcSuspect } from './flagcomp-core.js';
+import { FC, FC_REPORT, fcId, fcIdOk, fcTimes, fcPhase as fcPhase0, fcPrev, fcStars, fcDuty, fcRank, fcDeal, fcFlagText, fcScore, fcSuspect } from './flagcomp-core.js';
 import { fcAward } from './flagcomp-prize.js';
 
 /* The flag competition: one a month for every region together, kept wholly here (civic ops fc*), so nobody can see
@@ -23,11 +23,15 @@ import { fcAward } from './flagcomp-prize.js';
 const id20 = v => typeof v === 'string' && /^[A-Za-z0-9]{20}$/.test(v) ? v : '';
 const root = id => 'flagc/' + id;
 /* the emulators may shift the competition's clock (flagcTest/clock {skew}), so a test can walk through a month */
+/* … and live: 1 keeps the monthly competition running after FC.LAST, for the tests that walk through a month of 2031 */
+let LAST = FC.LAST;
 async function clock(db) {
   if (process.env.FUNCTIONS_EMULATOR !== 'true') return Date.now();
   const s = await db.doc('flagcTest/clock').get();
+  LAST = s.exists && s.get('live') ? '' : FC.LAST;
   return Date.now() + (s.exists ? Number(s.get('skew')) || 0 : 0);
 }
+const fcPhase = (id, now) => fcPhase0(id, now, LAST);
 const stars = code => String(code || '').split('').map(Number);
 
 /* what the page needs: the month, the phase by the server's clock, how many flags are in, the caller's own entry and

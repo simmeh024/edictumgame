@@ -20,10 +20,14 @@ test('one competition a month, from the 12th: a week of entries, five days of ju
   const t = fcTimes('2026-12');
   assert.equal(t.open, Date.UTC(2026, 11, 12)); assert.equal(t.judge, Date.UTC(2026, 11, 19)); assert.equal(t.close, Date.UTC(2026, 11, 24)); assert.equal(t.end, Date.UTC(2027, 0, 12));
   assert.equal(fcTimes('2027-01').open, t.end, 'one ends where the next opens');
-  assert.equal(fcPhase('2026-12', t.open - 1), 'soon');
-  assert.equal(fcPhase('2026-12', t.open), 'enter'); assert.equal(fcPhase('2026-12', t.judge - 1), 'enter');
-  assert.equal(fcPhase('2026-12', t.judge), 'judge'); assert.equal(fcPhase('2026-12', t.close - 1), 'judge');
-  assert.equal(fcPhase('2026-12', t.close), 'done'); assert.equal(fcPhase('2026-12', t.end + 40 * DAY), 'done');
+  assert.equal(fcPhase('2026-12', t.open - 1, ''), 'soon');
+  assert.equal(fcPhase('2026-12', t.open, ''), 'enter'); assert.equal(fcPhase('2026-12', t.judge - 1, ''), 'enter');
+  assert.equal(fcPhase('2026-12', t.judge, ''), 'judge'); assert.equal(fcPhase('2026-12', t.close - 1, ''), 'judge');
+  assert.equal(fcPhase('2026-12', t.close, ''), 'done'); assert.equal(fcPhase('2026-12', t.end + 40 * DAY, ''), 'done');
+  /* the monthly competition ended with November 2026: from December the flag is Vexillum, a week of Certamen */
+  assert.equal(FC.LAST, '2026-11');
+  assert.equal(fcPhase('2026-11', Date.UTC(2026, 11, 5)), 'done', 'November’s podium stands');
+  for (const id of ['2026-12', '2027-01', '2031-03']) assert.equal(fcPhase(id, fcTimes(id).open + DAY), 'ended', id + ' never opens');
   assert.equal(fcPrev('2027-01'), '2026-12'); assert.equal(fcPrev('2026-03'), '2026-02');
   assert.equal(fcTimes('2027-02').end, Date.UTC(2027, 2, 12), 'February’s runs to 12 March');
   for (let t0 = Date.UTC(2026, 10, 1); t0 < Date.UTC(2028, 3, 1); t0 += 7 * 3600e3) { const id = fcId(t0), x = fcTimes(id); assert.ok(x.open <= t0 && t0 < x.end, 'every moment lies inside its own competition: ' + new Date(t0).toISOString()); }

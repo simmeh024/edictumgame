@@ -113,7 +113,8 @@ for (const [uid, a] of acc) {
 // 4. the flag competition: entrants still short of their share of scoring, when judging opens and on its last day
 report.fc = 0;
 const fcNow = fcId(now), fcT = fcTimes(fcNow);
-if (fcPhase(fcNow, now) === 'judge') {
+/* the monthly flag competition ended with November 2026 (Certamen took over); EDICTUM_FC_LAST='' keeps it for test/mail */
+if (fcPhase(fcNow, now, process.env.EDICTUM_FC_LAST ?? undefined) === 'judge') {
   const stage = now >= fcT.close - DAY ? 'last' : 'open', key = fcNow + ':' + stage;
   const [head, mine] = await Promise.all([db.doc('flagc/' + fcNow).get(), db.collection('flagc/' + fcNow + '/mine').get()]);
   const duty = fcDuty(head.exists ? head.get('n') || 0 : 0);
