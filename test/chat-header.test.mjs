@@ -55,10 +55,12 @@ test('the heading leaves out the reader’s own region and keeps the name from s
   const line = fn('rgcLine');
   assert.match(line, /from=rg&&rg!==REG\.id\?rgwFrom\(rg\):''/, 'no region for the reader’s own');
   assert.match(line, /<span class="rgc-lw">\$\{who\}\$\{m\.tm\?'':chatDelegateBadge\(m\.a\)\}\$\{from\}\$\{mk\?`<span class="rgc-mk">\$\{mk\}<\/span>`:''\}/, 'name, region, then the marks');
-  assert.match(line, /mk=m\.tm\?'':\(pill\?rgcRoleIc\(pill\):''\)\+marks/, 'the role’s badge leads the marks');
+  assert.match(line, /rps=m\.tm\?\[\]:rolePills\(m\.a,m\.st\),rp=rps\.map\(rgcRoleIc\)\.join\(''\)/, 'every role’s badge, highest first');
+  assert.match(line, /rgcNcHTML\(m,x,nm,[^)]*\),rps\.join\(''\)\+chatDelegateMark\(m\.a\)\+marks\)/, 'and the nation card spells out every role');
+  assert.match(line, /mk=m\.tm\?'':rp\+marks/, 'the roles’ badges lead the marks');
   assert.match(html, /\.rgc-lw \.rgc-nm\{flex:0 0 auto;max-width:100%\}/, 'the name does not shrink until it fills the row');
   assert.match(html, /\.rgc-mk\{display:flex;flex-wrap:wrap;[^}]*height:20px;[^}]*overflow:hidden\}/, 'a mark that does not fit drops out whole');
-  assert.match(html, /\.rgc-nm\.rl-st\{color:var\(--stamp\)\}/, 'a staff name in the staff colour');
+  assert.match(html, /\.rgc-nm\.rl-st,\.cb-au-n\.rl-st\{color:var\(--stamp\)\}/, 'a staff name in the staff colour, in the chats and on the Board');
 });
 
 test('a nation of this region: its card names it, its region, and opens its page', () => {

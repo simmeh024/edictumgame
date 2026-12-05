@@ -274,6 +274,37 @@ test('an admin appoints an ambassador and stands one down: the claim, the public
   assert.equal(now.claims.mod, true); assert.equal(now.claims.amb, undefined);
   assert.equal(await get('ambassadors/' + p.uid), null);
 });
+test('an admin names a wiki administrator: a public mark and the audit, no claim, and it goes with every other role', async () => {
+  const a = await user(true), m = await user(), p = await user(); await seed(p.uid, 'Wikiland');
+  const fresh = async u => { const r = await fetch(auth + '/securetoken.googleapis.com/v1/token?key=fake', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: u.refreshToken }) });
+    const token = (await r.json()).id_token; return JSON.parse(Buffer.from(token.split('.')[1], 'base64url')); };
+  await assert.rejects(call(p, { op: 'setWiki', uid: p.uid, on: true }), e => e.status === 'PERMISSION_DENIED', 'a player does not name themself');
+  await call(a, { op: 'setMod', uid: m.uid, on: true });
+  const mod = await modUser(m);
+  await assert.rejects(call(mod, { op: 'setWiki', uid: p.uid, on: true }), e => e.status === 'PERMISSION_DENIED', 'naming one is the admins’');
+  /* an ambassador may be one too, and stays an ambassador */
+  await call(a, { op: 'setAmb', uid: p.uid, on: true });
+  assert.deepEqual(await call(a, { op: 'setWiki', uid: p.uid, on: true }), { uid: p.uid, wiki: true });
+  assert.ok(await get('wikiAdmins/' + p.uid), 'every player sees the mark at once');
+  assert.ok(await get('ambassadors/' + p.uid), 'the ambassador’s mark stays');
+  const claims = await fresh(p);
+  assert.equal(claims.amb, true, 'the ambassador claim stays');
+  assert.equal(claims.wiki, undefined, 'the title is no claim: it gives no power');
+  /* so may a moderator and an admin */
+  assert.deepEqual(await call(a, { op: 'setWiki', uid: m.uid, on: true }), { uid: m.uid, wiki: true });
+  assert.equal((await fresh(m)).mod, true, 'the moderator stays a moderator');
+  assert.deepEqual(await call(a, { op: 'setWiki', uid: a.uid, on: true }), { uid: a.uid, wiki: true });
+  assert.ok((await call(a, { op: 'audit', target: p.uid })).events.some(e => e.action === 'wiki_appointed' && e.actor === a.uid && e.name === 'Wikiland'));
+  /* made a moderator, the ambassador stops being one (setMod), and stays a wiki administrator */
+  await call(a, { op: 'setMod', uid: p.uid, on: true });
+  assert.equal(await get('ambassadors/' + p.uid), null);
+  assert.ok(await get('wikiAdmins/' + p.uid), 'the title outlasts the other role changing');
+  assert.deepEqual(await call(a, { op: 'setWiki', uid: p.uid, on: false }), { uid: p.uid, wiki: false });
+  assert.equal(await get('wikiAdmins/' + p.uid), null);
+  assert.equal((await fresh(p)).mod, true, 'standing down as wiki administrator leaves the other roles');
+  assert.ok((await call(a, { op: 'audit', target: p.uid })).events.some(e => e.action === 'wiki_removed'));
+  await assert.rejects(call(a, { op: 'setWiki', uid: 'no-such-player-here', on: true }), e => e.status === 'NOT_FOUND');
+});
 test('a ban can have a term: it lifts itself when it runs out, and not a moment early', async () => {
   const a = await user(true), p = await user(); await seed(p.uid, 'Termland');
   await call(a, { op: 'moderate', action: 'ban', target: p.uid, reason: 'Spam', name: 'Termland', days: 7 });
