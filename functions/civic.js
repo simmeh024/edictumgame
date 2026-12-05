@@ -438,15 +438,27 @@ async function renamed(db, who) {
 /* a nation's holiday (n.away {a, b}, game/edictum.html holiday mode): a member on holiday abstains when nothing else
    votes for its seat (asmSeatVote) */
 const awayOf = n => { const w = n && n.away; return w && Number.isFinite(w.a) && Number.isFinite(w.b) && w.b > w.a ? { away: { a: w.a, b: w.b } } : {}; };
-/* one nation's Assembly record. valid: a Registered Nation that is not banned, hidden or removed */
-function civicRecord(reg, saved, account, actor, valid, hidden) {
+/* A Guest Nation's seat (5 Dec 2026): after its sixth edict a nation is summoned to the Assembly (game/edictum.html,
+   ASJ: the edict asj-summons), and its answer, n.asj {t, k}, saved with the nation, gives a guest a seat as any member
+   has, from the later of its answer and its first day. Not the chair: a guest cannot be Delegate, hold a post in the
+   cabinet or be endorsed (gu on the record; game/edictum.html asmDelegateAt, asmCabinetAt). The time is the page's own,
+   so it is held to the server's time of the save that carried it (lastSave) */
+export function asjAt(n, lastSave) {
+  const j = n && n.asj, t = j && typeof j === 'object' && !Array.isArray(j) && Number.isFinite(j.t) && j.t > 0 ? j.t : 0;
+  return t && lastSave > 0 ? Math.min(t, lastSave) : t;
+}
+/* one nation's Assembly record. standing: an account that is not banned, disabled, hidden or removed; linked: a
+   Registered Nation (a linked sign-in). A member is a Registered Nation in good standing, or a guest in good standing
+   that has answered the Assembly's summons (asjAt) */
+function civicRecord(reg, saved, account, actor, standing, hidden, linked) {
   const generation = saved.createTime.toMillis(), born = account.get('nationGeneration') === generation ? account.get('nationAt') : generation;
   const a = actor?.get('generation') === generation ? actor.get('record') : { r: reg, e: [], s: [], v: [] };
   const n = nationJSON(saved), ts = saved.get('ts'), lastSave = ts && typeof ts.toMillis === 'function' ? ts.toMillis() : saved.updateTime ? saved.updateTime.toMillis() : 0;
+  const joined = linked ? 0 : asjAt(n, lastSave), valid = !!standing && (!!linked || joined > 0);
   // Never import political decisions from a legacy, player-writable JSON record. lastSave, the server's time of its
   // last save, tells an absent member (game/edictum.html asmAbsentAt). hal, the nation's gifts to the region's Hall of
   // Edicts, only tells the engine whether the hall is open (one more resolution in the rulebook, asmBookMax)
-  return { id: saved.id, n: { name: saved.get('name'), reg, founded: born, s: savedStats(n), flag: n.flag || {}, civicAffinity: cabinetAffinity(n), gw: n.gw || {}, civicAt: valid ? born + DAY : 0, lastSave, asm: a, ...(n.hal && typeof n.hal === 'object' ? { hal: n.hal } : {}), ...awayOf(n) }, generation, hidden };
+  return { id: saved.id, n: { name: saved.get('name'), reg, founded: born, s: savedStats(n), flag: n.flag || {}, civicAffinity: cabinetAffinity(n), gw: n.gw || {}, civicAt: valid ? Math.max(born + DAY, joined) : 0, ...(valid && !linked ? { gu: 1 } : {}), lastSave, asm: a, ...(n.hal && typeof n.hal === 'object' ? { hal: n.hal } : {}), ...awayOf(n) }, generation, hidden };
 }
 
 /* the region's records as stored: every nation in it (dormant ones too: their endorsements and the computer
@@ -467,8 +479,8 @@ async function regionRecords(tx, db, reg) {
   const checks = nations.empty ? [] : await tx.getAll(...nations.docs.flatMap(s => ['bans/','mod/','accountIdentity/'].map(p => db.doc(p+s.id))));
   for (const [index,saved] of nations.docs.entries()) {
     const [ban, mod, account] = checks.slice(index*3,index*3+3), generation = saved.createTime.toMillis();
-    const u = auth.get(saved.id), valid = !!(u && !u.disabled && registered(u) && !ban.exists && !mod.get('hidden') && !(mod.get('removed') >= generation));
-    records.push(civicRecord(reg, saved, account, byId.get(saved.id), valid, !!mod.get('hidden')));
+    const u = auth.get(saved.id), standing = !!(u && !u.disabled && !ban.exists && !mod.get('hidden') && !(mod.get('removed') >= generation));
+    records.push(civicRecord(reg, saved, account, byId.get(saved.id), standing, !!mod.get('hidden'), !!u && registered(u)));
   }
   return { root, meta, records, actors: byId, locks: cycles.docs.map(s => s.data()), worldNations: nations.docs, haalesh: reg === 'cloudspine' ? meta.get('haalesh') || null : null };
 }
@@ -587,6 +599,13 @@ export function delegateNext(dh, id, now) {
   if (last && last.u === id) return null;
   return [...list, { u: id, t: now, ...(last ? {} : { f: 1 }) }].slice(-DH_MAX);
 }
+/* what the account may do in the Assembly: a Registered Nation from its first day; a guest once it has answered the
+   summons (joined), from the later of that and its first day (its record's civicAt, readyAt); neither while moderated */
+function accountOf(ctx, uid, now, e) {
+  if (e.kind !== 'guest') return { kind: e.kind, readyAt: e.readyAt, eligible: e.kind === 'registered' && now >= e.readyAt && !e.moderated, reason: e.moderated ? 'moderated' : '' };
+  const r = ctx.records.find(x => x.id === uid), joined = asjAt(e.n, 0) > 0, readyAt = r && r.n.civicAt ? r.n.civicAt : e.readyAt;
+  return { kind: 'guest', readyAt, eligible: joined && !!(r && r.n.civicAt) && now >= readyAt && !e.moderated, reason: e.moderated ? 'moderated' : '', ...(joined ? { joined: 1 } : {}) };
+}
 function output(ctx, uid, now, e) {
   const st = ctx.engine.state(now);
   const simpleD = D => D ? { id: D.id, k: D.k, by: D.by, np: D.np } : null;
@@ -600,7 +619,7 @@ function output(ctx, uid, now, e) {
     E: st.E || null, EV: st.EV ? { ...st.EV, rows: st.EV.rows.map(({ n, ...row }) => row) } : null, od: st.od || null, cab: st.cab, away: st.away ? 1 : 0,
     info: [...st.DD.info].map(([id, v]) => [id, { k: v.k, by: v.by, np: v.np, reach: v.reach, ...(v.ab ? { ab: 1 } : {}) }]),
     npc: st.DD.npc.map(b => ({ id: b.x.id, player: b.r?.id || '', a: b.a })),
-    account: { kind: e.kind, readyAt: e.readyAt, eligible: e.kind === 'registered' && now >= e.readyAt && !e.moderated, reason: e.moderated ? 'moderated' : '' },
+    account: accountOf(ctx, uid, now, e),
     own: ctx.records.find(r => r.id === uid)?.n.asm || { r: e.n.reg, e: [], s: [], v: [] }, dh: dhList(ctx.dh) };
 }
 
@@ -655,7 +674,7 @@ async function regionView(db, who, waited) {
   // the region's query would not find this nation: the transactional path answers, as it always has
   if (!meta || e.saved.get('reg') !== reg) return null;
   const base = await regionBase(db, reg, rootKey(meta));
-  const mine = civicRecord(reg, e.saved, e.account, base.actors.get(uid), who.registered && !e.moderated, !!e.mod.get('hidden'));
+  const mine = civicRecord(reg, e.saved, e.account, base.actors.get(uid), !e.moderated, !!e.mod.get('hidden'), who.registered);
   const records = base.records.filter(r => r.id !== uid), at = records.findIndex(r => r.id > uid);
   records.splice(at < 0 ? records.length : at, 0, mine);  // in the query's order, by document id
   const locks = base.locks.map(L => ({ ...L })), due = regionDue(reg, base.root, records, locks, now, base.haalesh, meta.get('dh'));
@@ -760,8 +779,12 @@ async function assemblyTx(db, who, d, systemNow, fresh) {
   const out = await db.runTransaction(async tx => {
     const now = who.system ? systemNow : Date.now();
     if(who.system&&d.op!=='state')throw new Error('The server clock cannot take player actions.');
-    const e = who.system ? {n:{reg:d.reg},kind:'system',readyAt:0,moderated:false} : await eligibility(tx, who, { linked: action, age: action ? DAY : 0, hidden: !action });
+    const e = who.system ? {n:{reg:d.reg},kind:'system',readyAt:0,moderated:false} : await eligibility(tx, who, { linked: false, hidden: !action });
+    /* a Guest Nation acts once it has answered the Assembly's summons (asjAt); every nation from its first day */
+    if (action && !who.registered && !asjAt(e.n, 0)) refuse('summons_required', 'A Guest Nation takes its seat in the Assembly by answering the Assembly’s summons, which comes after its sixth edict. A linked sign-in gives a seat as well.');
+    if (action && now < e.readyAt) throw new HttpsError('failed-precondition', 'Assembly participation unlocks 24 hours after your nation was founded.', { code: 'nation_too_young', readyAt: e.readyAt });
     const reg = e.n.reg, ctx = await regionState(tx, db, reg, now), mine = ctx.records.find(r => r.id === who.uid);
+    if (action && !who.registered && !(mine && mine.n.civicAt && mine.n.civicAt <= now)) refuse('summons_required', 'Your seat in the Assembly is not ready yet. Refresh the Assembly in a moment.');
     const st = ctx.engine.state(now), a = mine ? structuredClone(mine.n.asm) : {r:reg,e:[],s:[],v:[]}, previousProposal = a.p, op = d.op;
     if (action && a.o && (!a.j || a.j <= a.o) && op !== 'rejoin') refuse('resigned', 'Rejoin the Assembly before taking political actions.');
     const queue = ctx.records.filter(r => r.n.asm.p).map(r => ({ r, p: r.n.asm.p, k: ctx.engine.key(r.id, r.n.asm.p) }));
@@ -829,6 +852,8 @@ async function assemblyTx(db, who, d, systemNow, fresh) {
       const endorse = op === 'endorse', key = endorse ? 'i' : 'k', target = endorse ? d.target : d.key;
       const valid = endorse ? ctx.records.find(r => r.id === target && r.id !== who.uid && r.n.civicAt && r.n.civicAt <= now && (!r.n.asm.o || r.n.asm.j > r.n.asm.o)) : queued(target);
       if (typeof d.on !== 'boolean') throw new HttpsError('invalid-argument', 'Choose whether to support or withdraw.');
+      /* an endorsement is a vote for the chair, which a Guest Nation cannot hold (civicRecord, gu) */
+      if (d.on && endorse && valid && valid.n.gu) refuse('guest_chair', 'A Guest Nation cannot stand for Delegate, so it cannot be endorsed. Once it links a sign-in, it can.');
       if (d.on && (!valid || (!endorse && valid.r.id === who.uid))) refuse('invalid_target', 'That nation or proposal is not eligible.');
       const field = endorse ? 'e' : 's', entries = a[field] || [], active = entries.find(x => x[key] === target && !x.w);
       if (d.on === true && !active) {
@@ -846,7 +871,7 @@ async function assemblyTx(db, who, d, systemNow, fresh) {
       let added = 0;
       for (const target of ids) {
         if (target === who.uid || entries.some(x => x.i === target && !x.w)) continue;
-        const valid = ctx.records.find(r => r.id === target && r.n.civicAt && r.n.civicAt <= now && (!r.n.asm.o || r.n.asm.j > r.n.asm.o));
+        const valid = ctx.records.find(r => r.id === target && r.n.civicAt && r.n.civicAt <= now && !r.n.gu && (!r.n.asm.o || r.n.asm.j > r.n.asm.o));
         if (!valid || entries.some(x => x.i === target && now - x.w < DAY)) continue;
         if (entries.filter(x => !x.w).length >= 24) break;
         entries.push({ i: target, t: now }); added++;
@@ -923,6 +948,9 @@ async function assemblyTx(db, who, d, systemNow, fresh) {
       if (target) {
         const r = ctx.records.find(x => x.id === target);
         if (!r || target === who.uid || r.hidden || !r.n.civicAt || r.n.civicAt > now || (r.n.asm?.o && !(r.n.asm.j > r.n.asm.o)) || ctx.engine.absent(r.n, now)) refuse('invalid_target', 'Appoint a member of the Assembly who has been seen this fortnight.');
+        /* the Vice-Delegate stands in for the Delegate, the Envoy at the Council and the Herald speaks for the chair: posts of
+           the chair, which a Guest Nation cannot hold */
+        if (r.n.gu) refuse('guest_chair', 'Posts in the cabinet need a Registered Nation: that member has not linked a sign-in.');
         if (Object.keys(ctx.engine.posts).some(p => p !== post && cb[p] === target)) refuse('post_taken', 'That member already holds another post.');
         if (cb[post] && cb[post] !== target && now - (Number(cb[post + 't']) || 0) < 6 * 3600000) refuse('post_cooldown', 'A post can change hands once every six hours.');
       }

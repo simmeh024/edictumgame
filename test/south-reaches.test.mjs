@@ -205,6 +205,9 @@ test('the game keeps nations off a tribe\'s village and adds the tribes\' edicts
   /* Gerald's ten (5 December, gerald.test.mjs) came after them, and nothing after those */
   const gr = src.indexOf('for(const is of GR_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;');
   assert.equal(src.indexOf('ISSUES.push(', push + 40), gr + 'for(const is of GR_ISSUES){is.fo=1;'.length, 'the next edicts pushed are Gerald’s');
-  assert.equal(src.indexOf('ISSUES.push(', gr + 60) > boot || src.indexOf('ISSUES.push(', gr + 60) < 0, true, 'and none after them, so no edict number moves');
+  /* then only the Assembly's summons (5 December, assembly-summons.test.mjs) */
+  const asj = src.indexOf('for(const is of ASJ_ISSUES){is.fo=1;ISSUES.push(is)');
+  assert.equal(src.indexOf('ISSUES.push(', gr + 60), asj + 'for(const is of ASJ_ISSUES){is.fo=1;'.length, 'then the Assembly’s summons');
+  assert.equal(src.indexOf('ISSUES.push(', asj + 60) > boot || src.indexOf('ISSUES.push(', asj + 60) < 0, true, 'and none after it, so no edict number moves');
   assert.match(src, /const SOUTH=MAP\.N>FRONT_N,[^\n]*SOUTH_AT=Date\.UTC\(2026,11,8\);/, 'finds dealt by time come on the new land from 8 Dec 2026 00:00 UTC: not before the release');
 });
