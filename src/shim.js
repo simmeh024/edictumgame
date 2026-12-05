@@ -213,6 +213,8 @@
   /* the portraits' pieces earned in play (ptu) and the current leader's term (ptz, for the nicknames): the looks
      themselves (rpt, cpt, cdc) stay shared, since visitors see the cabinet */
   NX_KEYS.ptu = NX_KEYS.ptz = 1;
+  /* the tier II openings paid for and the Theatre upgrades counted (n.bt2): nobody else needs them */
+  NX_KEYS.bt2 = 1;
   /* the salvage ships' home ports and how their port is chosen (shp): the player's own settings. Not dsp, which is
      the Dispatch's classified advertisements and must stay shared for other readers to see them */
   NX_KEYS.shp = 1;
