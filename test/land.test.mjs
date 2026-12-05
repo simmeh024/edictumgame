@@ -130,6 +130,20 @@ test('a typed bid is kept through a redraw, and forgotten once it is placed', ()
   assert.match(html, /if\(LD\.typed\)delete LD\.typed\[id\];\n {2}toast\(`You bid /, 'a placed bid clears it');
 });
 
+/* a price being typed outlives the panel drawn again: kept only on change, a land update that drew the panel between the
+   typing and the change brought the field back empty, and the land test's listing stayed at "Set the price." (CI 5 Dec 2026) */
+test('a typed price or reserve goes into the deal being made with each keystroke, and the fields keep their focus', () => {
+  const ctx = { LD_RULES: { max: 100000, perDay: 500 }, clamp: (v, a, b) => Math.max(a, Math.min(b, v)) };
+  vm.runInNewContext(fnOf('ldKeepPay'), ctx);
+  const E = { pb: {}, pa: { iron: 3 }, insR: {} }, f = (w, k, v) => ({ dataset: { ldPay: w, res: k }, value: v });
+  ctx.ldKeepPay(f('pb', 'food', '5'), E); ctx.ldKeepPay(f('pa', 'iron', ''), E); ctx.ldKeepPay(f('ins', 'goods', '9999'), E); ctx.ldKeepPay(f('pb', 'oil', '2.6'), E);
+  assert.deepEqual(JSON.parse(JSON.stringify(E)), { pb: { food: 5, oil: 3 }, pa: {}, insR: { goods: 500 } }, 'the price, a cleared field, the daily cap and whole numbers');
+  const input = html.slice(html.indexOf("document.addEventListener('input',e=>{\n  const t=e.target,E=LD.ed;"));
+  assert.match(input, /^document\.addEventListener\('input',e=>\{\n {2}const t=e\.target,E=LD\.ed;if\(!t\|\|!E\)return;\n {2}if\(t\.dataset&&t\.dataset\.ldPay\)ldKeepPay\(t,E\);\n {2}else if\(t\.id==='ld-res'\)E\.res=clamp\(Math\.round\(\+t\.value\|\|0\),0,LD_RULES\.max\);\n\}\);/, 'each keystroke kept, without drawing the panel again');
+  assert.ok(html.includes("if(t.dataset&&t.dataset.ldPay){ldKeepPay(t,E);updateMapPanel();return;}"), 'the change does the same, then draws the panel');
+  assert.ok(lineOf('`<fieldset class="ld-pay">').includes('id="ld-${pre}-${k}" data-ld-pay="${pre}"'), 'each price field has an id, so a panel drawn again keeps its focus and caret');
+});
+
 test('the map key gains its Land for sale switch when land comes up for sale after the map page was drawn', () => {
   /* land-e2e (29 Nov 2026): an auction opened, the map page drawn before this page's copy of the market had it, and the
      snapshot only redrew the map, so the switch never came */

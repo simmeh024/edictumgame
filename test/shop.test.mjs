@@ -622,7 +622,7 @@ test('packs an admin gives: owned from then and shown to other players; a later 
 
 test('the admin page gives packs, and the Shop says they came from the Edictum team', () => {
   assert.match(src, /adminRequest\(\{op:'pack',uid,p:pk,on,reason\}\)/);
-  assert.match(src, /<h3 class="help-h3">Shop packs<\/h3>\$\{adminPacks\(p\)\}/);
+  assert.match(src, /\$\{form\('pack',adminPacks\(p\)\)\}/);
   assert.match(src, /function shopGiftFrom\(p\)\{if\(shopAg\(\)\.some\(\(\[k\]\)=>k===p\)\)return 'the Edictum team';/);
   assert.match(src, /A gift from the Edictum team: \$\{shopThe\(p\)\}/);
   assert.match(src, /\$\{d\.given\?shGiven\(d\.given,nm\):''\}/);
