@@ -24,8 +24,8 @@ import DATA from './civic-data.json' with { type: 'json' };
    An edition moves on by itself: the schedule (functions/home-live.js, every five minutes) and every request of the
    page run ctDue, which opens the gallery when voting starts and publishes the results once voting ends. Every step
    can be taken again: the results are published once, each winner's Club week is granted once (keyed ct-<e>), and
-   the hall is rewritten if a close was cut short. Entering is for Registered Nations; voting also needs a nation a
-   day old. */
+   the hall is rewritten if a close was cut short. Any nation enters, a guest nation too; voting is for Registered
+   Nations a day old, so a pile of throwaway guest accounts cannot stuff the ballots. */
 const id20 = v => typeof v === 'string' && /^[A-Za-z0-9]{20}$/.test(v) ? v : '';
 const root = e => 'certamen/' + e;
 const PLAN = 'certamenPlan/main';
@@ -186,7 +186,7 @@ async function ctEnter(db, who, d) {
   if (!CT_KEYS[cat]) refuse('ct_closed', 'There is no competition this week.');
   const o = ctOpt(cat, d.o);
   return db.runTransaction(async tx => {
-    const el = await eligibility(tx, who, { linked: true, age: CT.ENTER_AGE }), mineRef = db.doc(root(e) + '/mine/' + who.uid), mine = await tx.get(mineRef);
+    const el = await eligibility(tx, who, { linked: false, age: CT.ENTER_AGE }), mineRef = db.doc(root(e) + '/mine/' + who.uid), mine = await tx.get(mineRef);
     if (!ctHas(cat, el.n)) refuse('ct_empty', cat === 'sedes' ? 'Choose a room for Certamen first: any of the thirteen, decorated as you like.' : 'Your nation has no flag yet: design one first.');
     const oo = cat === 'sedes' ? ctOffice(el.n, o).o : o;   // the office entered: the one chosen, or the only one the nation has
     const snap = ctSnap(cat, el.n, oo), anon = snap && ctMask(snap);

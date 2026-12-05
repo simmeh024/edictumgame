@@ -20,7 +20,7 @@ export const CT = Object.freeze({
   VOTES: 3,                           // distinct votes on a ballot, when there are that many entries besides one's own
   PRIZES: Object.freeze([300, 150, 75]),   // goods for first, second and third place
   CLUB_DAYS: 7,                       // days of the Chancery Club for every first place
-  ENTER_AGE: 0,                       // how old a nation must be to enter (ms): any Registered Nation
+  ENTER_AGE: 0,                       // how old a nation must be to enter (ms): any nation, a guest one too
   VOTE_AGE: DAY,                      // and to vote: a day, as for the Assembly
   SNAP_MAX: 30000,                    // most characters of a stored entry
   REPORT_MAX: 20,                     // entries one voter may report in an edition
