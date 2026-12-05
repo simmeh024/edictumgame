@@ -3,12 +3,14 @@
 // seat. The seat belongs to the region: when endorsements make another nation Delegate, the seat passes at once, and so
 // does anything the seat holds (its ballot, its votes on motions, the chair).
 //
-// The Chair of the Council is elected by region. The vote opens at 00:00 UTC on the 1st of every month and closes at 00:00
-// UTC on the 6th (WAC_VOTE_DAYS). Each seat casts one ballot for another region with a seat (never its own). The region
-// with the most ballots holds the chair until the next close; a tie goes to the region that already holds it, then to the
-// region that reached its count first (its last ballot cast earliest), then by id. The chair is whoever is that region's
-// Delegate. A region that has no Delegate at all passes the chair down the count (rank) to the next region that has one;
-// a month with no ballots leaves the chair where it was. The first vote is WAC_FIRST.
+// The Chair of the Council is elected by region. The vote for a month's chair runs the last WAC_VOTE_DAYS days of the
+// month before: it opens at 00:00 UTC WAC_VOTE_DAYS days before the 1st and closes at 00:00 UTC on the 1st, when the new
+// chair takes office (since 5 Dec 2026; until then it ran from the 1st to the 6th of the month itself). Each seat casts
+// one ballot for another region with a seat (never its own). The region with the most ballots holds the chair until the
+// next close; a tie goes to the region that already holds it, then to the region that reached its count first (its last
+// ballot cast earliest), then by id. The chair is whoever is that region's Delegate. A region that has no Delegate at all
+// passes the chair down the count (rank) to the next region that has one; a month with no ballots leaves the chair where
+// it was. The first vote is WAC_FIRST, closed early at WAC_CUT. Each count is announced in the Council chat (wacCountLine).
 //
 // Motions: any seat tables a council resolution (k 'res', a statement to the world, printed in every region's Daily
 // Dispatch) or an idea for an edict (k 'edict'). The seat that tables it votes For at once. A motion passes the moment
@@ -31,7 +33,9 @@
 //   councilPace/{uid}    {p, r, m}: times of its agenda posts, replies and motions
 // All are written by the server alone; only council/state is read by the game directly.
 import { HttpsError } from 'firebase-functions/v2/https';
-import { FieldValue } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
+import { RC_KEEP, RC_TEXT, RC_WAC } from './regionchat.js';
+import DATA from './civic-data.json' with { type: 'json' };
 
 export const WAC_OPS = ['wacState', 'wacVote', 'wacStatement', 'wacAddress', 'wacPost', 'wacReply', 'wacPin', 'wacClose', 'wacReact',
   'wacMotion', 'wacMotionVote', 'wacWithdraw'];
@@ -58,13 +62,18 @@ const id20 = v => typeof v === 'string' && /^[A-Za-z0-9]{20}$/.test(v) ? v : '';
 const refuse = (code, message) => { throw new HttpsError('failed-precondition', message, { code }); };
 const pad = n => String(n).padStart(2, '0');
 
-/* ── the calendar: months as 'YYYY-MM' ── */
+/* ── the calendar: months as 'YYYY-MM'. The vote m elects the chair of month m: it closes at 00:00 UTC on the 1st of m and
+   opens WAC_VOTE_DAYS days before, so it runs the last WAC_VOTE_DAYS days of the month before. The first vote (WAC_FIRST,
+   December 2026) opened on 1 December under the old calendar and was closed early, at WAC_CUT, to install its chair at
+   once (the owner's call on 5 Dec 2026) ── */
+export const WAC_CUT = Date.UTC(2026, 11, 5, 14);
 export const wacMonth = t => { const d = new Date(t); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1); };
 const ym = m => { const [y, mo] = m.split('-').map(Number); return [y, mo - 1]; };
-export const wacOpenAt = m => { const [y, mo] = ym(m); return Date.UTC(y, mo, 1); };
-export const wacCloseAt = m => { const [y, mo] = ym(m); return Date.UTC(y, mo, 1 + WAC_VOTE_DAYS); };
+export const wacCloseAt = m => { if (m === WAC_FIRST) return WAC_CUT; const [y, mo] = ym(m); return Date.UTC(y, mo, 1); };
+export const wacOpenAt = m => m === WAC_FIRST ? Date.UTC(2026, 11, 1) : wacCloseAt(m) - WAC_VOTE_DAYS * DAY;
 export const wacNext = m => { const [y, mo] = ym(m); return mo === 11 ? (y + 1) + '-01' : y + '-' + pad(mo + 2); };
-/* the vote of `now`: this month's while it has not closed, else next month's; on, while its ballots are taken */
+/* the vote of `now`: this month's while it has not closed (only the first one closed inside its own month), else next
+   month's, which closes on the 1st; on, while its ballots are taken */
 export function wacWindow(now) {
   let m = wacMonth(now);
   if (now >= wacCloseAt(m)) m = wacNext(m);
@@ -99,6 +108,33 @@ export function wacChairFrom(rank, seats) {
   for (const reg of rank || []) { const s = seats && seats[reg]; if (s && s.id) return { reg, id: s.id, nm: s.nm || '' }; }
   return null;
 }
+
+/* ── the Council chat's system lines (rchat/wac/chat/{id}, sys 'wac': game/edictum.html draws them as a notice; a game
+   from before draws an Edictum team line). Written by wacRefresh in the transaction that counts a vote, under an id of
+   the vote's own, so a count is announced once ── */
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const REG_NM = new Map((DATA.regions || []).map(R => [R.id, R.name]));
+const regWords = reg => (REG_NM.get(reg) || reg).replace(/^The /, 'the ');
+const monthWords = m => { const [y, mo] = ym(m); return MONTHS[mo] + ' ' + y; };
+const dayWords = t => { const d = new Date(t); return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()]; };
+/* the words when vote m is counted: who holds the chair from now (ch, with the region that held it before, prev), the
+   ballots each region had (n), and when the next vote opens */
+export function wacCountLine(m, ch, prev, n) {
+  const mn = monthWords(m), cast = Object.values(n || {}).reduce((a, b) => a + b, 0);
+  const next = ` The next vote opens on ${dayWords(wacOpenAt(wacNext(m)))} at 00:00 UTC.`;
+  let x;
+  if (!ch) x = cast ? `The vote for the chair of ${mn} is counted, but no region at the head of the count has a Delegate, so the chair stands empty.`
+    : `No ballots were cast for the chair of ${mn}, and the chair stands empty.`;
+  else {
+    const who = `${ch.nm || 'A nation'} of ${regWords(ch.reg)}`, k = (n && n[ch.reg]) || 0;
+    x = !cast ? `No ballots were cast for the chair of ${mn}, so ${who} keeps the chair.`
+      : `The vote for the chair of ${mn} is counted: ${who} ${ch.reg === prev ? 'keeps' : 'takes'} the chair, with ${k} ${k === 1 ? 'ballot' : 'ballots'}.`;
+  }
+  return line(x + next, RC_TEXT);
+}
+/* the line that tells the seats the vote has moved, with the count of the first vote, closed early */
+export const WAC_MOVED = `The vote for the chair now runs the last ${WAC_VOTE_DAYS} days of every month and closes at 00:00 UTC on the 1st, when the new chair takes office. This first vote, for December, has been closed early so its chair can take office now.`;
+const sysLine = (x, t) => ({ a: 'council', nm: 'World Assembly Council', x, t, exp: Timestamp.fromMillis(t + RC_KEEP), st: 'admin', tm: true, sys: 'wac' });
 /* does a motion pass with these votes and this many seats: more than half of the seats, and at least two, For */
 export function wacPasses(v, seatCount) {
   const y = Object.values(v || {}).filter(x => x && x.v === 1).length;
@@ -160,10 +196,15 @@ export async function wacRefresh(db, regions, live = {}) {
     for (const id of had.keys()) if (!has.has(id)) tx.delete(db.doc('councilSeats/' + id));
     for (const [id, v] of has) { const w = had.get(id); if (!w || w.reg !== v.reg || !!w.env !== !!v.env || w.t !== v.t) tx.set(db.doc('councilSeats/' + id), v); }
     S.seats = seats;
-    // the votes closed since: counted in order, each one's ballots published
+    // the votes closed since: counted in order, each one's ballots published, each count announced in the Council chat
+    // (the first vote's with a line on the new calendar before it)
+    let lt = now;
+    const say = (id, x) => tx.set(db.doc('rchat/' + RC_WAC + '/chat/' + id), sysLine(x, lt++));
     due.forEach((m, i) => {
       const V = votes[i].exists ? votes[i].data() : {}, b = V.b && typeof V.b === 'object' ? V.b : {}, inc = S.ch ? S.ch.reg : (S.rank[0] || '');
       const { rank, n } = wacCount(b, inc), at = wacCloseAt(m), ch = wacChairFrom(rank, seats);
+      if (m === WAC_FIRST) say('wac-moved', WAC_MOVED);
+      say('wac-count-' + m, wacCountLine(m, ch, S.ch ? S.ch.reg : '', n));
       S.term = m; S.rank = rank;
       S.hist.unshift({ m, t: at, rank: rank.slice(0, 27), n, b: Object.fromEntries(Object.entries(b).filter(([, x]) => x && x.v).map(([r, x]) => [r, x.v])), c: Object.keys(b).length });
       S.chairs.unshift({ m, reg: ch ? ch.reg : '', h: ch ? [{ id: ch.id, nm: ch.nm, reg: ch.reg, t: at }] : [] });
@@ -236,7 +277,7 @@ async function wacState(db, who, ctx) {
 /* a ballot: during the vote, for another region with a seat now; v '' takes it back */
 async function wacVote(db, who, d, ctx) {
   const now = Date.now(), W = wacWindow(now);
-  if (!W.on) refuse('wac_closed', `The vote for the chair opens at 00:00 UTC on the 1st of each month and runs for ${WAC_VOTE_DAYS} days.`);
+  if (!W.on) refuse('wac_closed', `The vote for the chair runs the last ${WAC_VOTE_DAYS} days of each month and closes at 00:00 UTC on the 1st. The next one opens on ${dayWords(W.open)} at 00:00 UTC.`);
   const me = await seatOf(db, who, ctx.eligibility, ctx.delegateOf), S = await fresh(db, ctx, me);
   const v = typeof d.v === 'string' ? d.v : '';
   if (v && !ctx.regions.has(v)) throw new HttpsError('invalid-argument', 'Choose a region.');
