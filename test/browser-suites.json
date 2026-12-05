@@ -1264,6 +1264,14 @@
   "group": 11
  },
  {
+  "suite": "anthem-page",
+  "name": "The Anthem Studio: the edict after four decisions, the Studio and its sequencer, a preview that plays, drafts kept, the anthem adopted and played on the Overview",
+  "script": "test:anthem-page",
+  "functions": false,
+  "fx": false,
+  "group": 2
+ },
+ {
   "suite": "office-page",
   "name": "The Office: the crimson edict after ten decisions, the room on the Overview, its window, day, dusk and night, and Redecorate",
   "script": "test:office-page",
