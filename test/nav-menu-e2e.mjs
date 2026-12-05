@@ -16,7 +16,8 @@ await A.waitForSelector('#ed-recovery-code', { timeout: 25000 }); await A.click(
 // icons: every page in the side bar, each with its label
 const icons = await A.$$eval('.side .nav-btn', bs => bs.map(b => [b.dataset.v, !!b.querySelector('.nav-ic svg'), (b.querySelector('.nav-l') || {}).textContent || '']));
 check('every page in the side bar has an icon and its name', icons.length > 20 && icons.every(([, ic, l]) => ic && l.length > 1), JSON.stringify(icons.filter(x => !x[1] || !x[2])));
-check('no page falls back to the blank icon', await A.evaluate(() => [...document.querySelectorAll('.side .nav-ic svg')].every(s => !/r="7.5"/.test(s.innerHTML))));
+const blank = await A.evaluate(() => [...document.querySelectorAll('.side .nav-btn')].filter(b => /r="7.5"/.test(b.querySelector('.nav-ic svg')?.innerHTML || '')).map(b => b.dataset.v));
+check('no page falls back to the blank icon', !blank.length, JSON.stringify(blank));
 check('the usual groups, in the usual order', JSON.stringify((await side(A)).map(g => g.k)) === JSON.stringify(['nation', 'land', 'abroad', 'news', 'coll', 'other', 'opts']));
 await A.screenshot({ path: OUT + '/nav-icons-1366.png' });
 

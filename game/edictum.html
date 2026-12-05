@@ -129701,7 +129701,11 @@ NAV_ICONS.mentors=NAV_SVG('<path d="M9.5 3h5M12 3v2"/><path d="M8.5 6h7l1.5 2.5v
 for(const v of AMB_VIEWS)NAV_PARENT[v]='mentors';
 (()=>{const o=NAV_GROUPS.find(x=>x.k==='opts');if(o&&!o.v.includes('gethelp'))o.v.splice((o.v.indexOf('help')+1)||o.v.length,0,'gethelp');
   const g=NAV_GROUPS.find(x=>x.k==='news');if(g&&!g.v.includes('mentors'))g.v.push('mentors');})();
-{const base=navGroups;navGroups=function(){const g=base.apply(this,arguments);if(NAVP.raw||mtrMay()||S.view==='mentors')return g;return g.map(x=>({...x,items:x.items.filter(([v])=>v!=='mentors')})).filter(x=>x.items.length);};}
+/* the ambassadors' pages are EXT_PAGES only to be drawn (VIEWS_EXT): never in the menu, where the desk's own tabs lead to them */
+{const base=navGroups;navGroups=function(){const g=base.apply(this,arguments),desk=NAVP.raw||mtrMay()||S.view==='mentors';
+  return g.map(x=>({...x,items:x.items.filter(([v])=>!AMB_VIEWS.includes(v)&&(desk||v!=='mentors'))})).filter(x=>x.items.length);};}
+/* nor is the Mentor Desk in the page search for a player who is not a mentor */
+nwGoPages=(f=>function(){const l=f.apply(this,arguments);return Array.isArray(l)&&!(typeof mtrMay==='function'&&mtrMay())?l.filter(v=>v!=='mentors'):l;})(nwGoPages);
 VIEWS_EXT.gethelp=()=>mtrHelpView();
 VIEWS_EXT.mentors=()=>mtrDeskView();
 for(const v of AMB_VIEWS)VIEWS_EXT[v]=()=>{if(!ambOk())return mtrDeskView();if(!AMB.at&&!AMB.busy)setTimeout(()=>ambLoad(false),0);if(v==='amb-silences'||v==='amb-passed')setTimeout(()=>ambLedgerLoad(false),0);return ambView(v);};
