@@ -123971,7 +123971,9 @@ function fvShip(g,x,y,r,n,hostile){try{if(!fvOn())return;const e=fvImg(n,hostile
   g.save();g.shadowColor='rgba(0,0,0,.4)';g.shadowBlur=1.5;g.drawImage(e.img,x+0.5,y-r*1.3-h*1.2,h*e.ar,h);g.restore();}catch(err){}}
 MAP_LAYERS.push({stage:'top',kinds:['main','visit'],draw:M=>{
   if(!fvOn()||!M.T||!S.nation)return;const T=M.T,z=M.s*HEX_W;if(z<7)return;
-  const g=M.g,col=M.col,now=Date.now(),u=clamp(0.85+0.1*M.s,0.9,1.5),h=Math.round(8*u),B=M.boxes||[];fvOnl();FV_T.drawn=[];
+  /* the layer runs once for each turn of the globe on screen (drawMap): the record of flags drawn starts on the first,
+     or near the seam the last turn's (only the far side's Harbour, say) stood for the whole picture */
+  const g=M.g,col=M.col,now=Date.now(),u=clamp(0.85+0.1*M.s,0.9,1.5),h=Math.round(8*u),B=M.boxes||[];fvOnl();if(M.first!==false)FV_T.drawn=[];
   /* the capitals: the war flag while the nation is at war, or else the standard while its player is online */
   T.list.forEach((x,i)=>{if(!T.count[i]||x.npc||!x.n)return;const war=FV_T.war||fvAtWar(x.id);if(!war&&!FV_T.on&&!onlSeen(x,now))return;
     const [px,py]=M.scr(x.cap);if(M.off(px,py))return;const e=fvImg(x.n,war?'war':'std');if(!e)return;
