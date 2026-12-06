@@ -60,9 +60,10 @@ test('every room comes apart: its ground, floor, fixed things, walls with their 
 
 test('the catalogue: carpets, sofas, desks, lamps and more, each with its picture and its thumbnail', () => {
   const by = {}; for (const [k, c] of Object.entries(J0.cat)) (by[c.role] = by[c.role] || []).push(k);
-  /* with one desk, one sofa, one lamp and twenty-two more pieces that come with edicts (test/office-edicts.test.mjs) */
-  assert.equal(by.carpet.length, 17); assert.equal(by.sofa.length, 18); assert.equal(by.desk.length, 12); assert.equal(by.lamp.length, 12);
-  assert.equal(Object.keys(J0.cat).filter(k => k.startsWith('m_')).length, 48);
+  /* with one desk, one sofa, one lamp and twenty-two more pieces that come with edicts (test/office-edicts.test.mjs), and a
+     carpet and four more in the 400-nation gift's office pack (test/milestone-400.test.mjs) */
+  assert.equal(by.carpet.length, 18); assert.equal(by.sofa.length, 18); assert.equal(by.desk.length, 12); assert.equal(by.lamp.length, 12);
+  assert.equal(Object.keys(J0.cat).filter(k => k.startsWith('m_')).length, 52);
   for (const [k, c] of Object.entries(J0.cat)) {
     assert.match(k, /^[a-z][a-z0-9_]{0,23}$/); assert.ok(c.label && c.w && c.h, k);
     assert.ok(has(`p_${k}.webp`) && has(`th_p_${k}.webp`), `${k}: picture and thumbnail`);
