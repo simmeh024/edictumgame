@@ -42,7 +42,7 @@ await page.evaluate(() => { const b = document.querySelector('[data-ars="open"]'
 check('the Arms Studio opens', await until(() => page.evaluate(() => { const e = document.getElementById('ar-st'); return e && !e.hidden && !!e.querySelector('.as-pap svg.cz-arms'); })));
 const fit = await page.evaluate(() => { const e = document.getElementById('ar-st'); return { sh: e.scrollHeight, h: e.getBoundingClientRect().height, w: e.scrollWidth, vw: innerWidth }; });
 check('everything fits in one view on a desktop screen', fit.sh <= fit.h + 1 && fit.w <= fit.vw + 1, JSON.stringify(fit));
-check('parts, inspector, four tabs, the blazon and the in-use strip are there', await page.evaluate(() => document.querySelectorAll('#ar-st .as-lay').length === 9 && document.querySelectorAll('#ar-st .cst-tab').length === 4 && !!document.querySelector('#ar-st .as-blazon') && document.querySelectorAll('#ar-st .as-use').length === 6));
+check('parts, inspector, four tabs, the blazon and the in-use strip are there', await page.evaluate(() => document.querySelectorAll('#ar-st .as-lay').length === 11 && document.querySelectorAll('#ar-st .cst-tab').length === 4 && !!document.querySelector('#ar-st .as-blazon') && document.querySelectorAll('#ar-st .as-use').length === 6));
 const A = (sel) => page.click('#ar-st ' + sel);
 // shield: an ordinary on top of the division
 await A('[data-ars="tab"][data-v="shield"]'); await A('[data-ars="set"][data-f="d"][data-v="fess"]'); await A('[data-ars="set"][data-f="or"][data-v="chief"]');
@@ -69,6 +69,19 @@ await page.screenshot({ path: path.join(OUT, 'arms-studio.png') });
 await A('#as-save');
 const saved = await until(() => page.evaluate(() => { const a = window.__game.S.nation.cz && window.__game.S.nation.cz.a; return a && a.or === 'chief' && a.cn === 3 && a.ca === 'fess' && a.c2 === 'c-star' && a.cr === 'helm' && a.su === 'eagle' && a.mn === 1 && a.cm === 'rock' && a.mt === 'Ever Onward' ? JSON.stringify(a) : false; }));
 check('Save keeps every Studio choice on the arms', !!saved, saved);
+// heraldry plus (6 December 2026): a wavy division, a field of ermine, the lions turned, a canton, the robe of estate and
+// a sinister supporter of its own
+await A('[data-ars="tab"][data-v="shield"]'); await A('#as-ln-wavy'); await A('#as-cq-canton');
+await A('[data-ars="tab"][data-v="charges"]'); await A('[data-ars="set"][data-f="cp"][data-v="cont"]');
+await A('[data-ars="tab"][data-v="tinct"]'); await A('[data-ars="set"][data-f="t0"][data-v="ermine"]');
+await A('[data-ars="tab"][data-v="ach"]'); await A('[data-ars="set"][data-f="mn"][data-v="3"]');
+await page.selectOption('#as-sel-su2', 'lion');
+const hp = await until(() => page.evaluate(() => { const t = document.querySelector('#ar-st .as-blazon').textContent, s = document.querySelector('#ar-st .as-pap svg.cz-arms').innerHTML;
+  return /per fess wavy ermine/i.test(t) && /contourné/.test(t) && /a canton ermine/.test(t) && /dexter an eagle or, sinister a lion or/.test(t) && /<pattern id="[^"]*fermine"/.test(s) ? t : false; }));
+check('lines, furs, a canton, the charges turned and two supporters, in the blazon and the drawing', !!hp, hp);
+await page.screenshot({ path: path.join(OUT, 'arms-studio-plus.png') });
+await A('#as-save');
+check('Save keeps them', await until(() => page.evaluate(() => { const a = window.__game.S.nation.cz.a; return a.ln === 'wavy' && a.cq === 'canton' && a.cp === 'cont' && a.t[0] === 'ermine' && a.mn === 3 && a.su2 === 'lion'; })));
 await A('[data-ars="surprise"]');
 check('Surprise me makes new arms', await until(() => page.evaluate(() => !document.querySelector('#ar-st [data-ars="discard"]').disabled)));
 await A('[data-ars="discard"]');
