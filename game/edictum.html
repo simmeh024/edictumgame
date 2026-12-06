@@ -4264,6 +4264,30 @@ html[lang="fr"] .id-tilt{font-size:9px;letter-spacing:0}
 .sn-gift-pic.is-tt i{color:var(--sn-moss)}
 .sn-gift .row{margin-top:8px}
 @media (max-width:480px){.sn-gift{flex-direction:column;align-items:flex-start}.sn-gift-pic.is-tt{max-width:none}}
+/* the Bigger Hammer (game/edictum.html, "The Bigger Hammer"): its edicts in forge orange, and what each brings */
+:root{--bh-iron:#a4471b;--bh-glow:#f7e4d6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bh-iron:#f0a06c;--bh-glow:#2d1c12}}
+:root[data-theme="dark"]{--bh-iron:#f0a06c;--bh-glow:#2d1c12}
+.edict-bh{font:600 10.5px/1.4 var(--f-mono);padding:3px 6px;border-radius:9px;background:var(--bh-iron);color:var(--sheet);letter-spacing:.06em;text-transform:uppercase;margin-left:6px}
+.issue-item:has(.edict-bh) .issue-card{border-color:var(--bh-iron);box-shadow:inset 4px 0 0 var(--bh-iron);background:color-mix(in srgb,var(--bh-iron) 7%,var(--sheet))}
+.paper.edict:has(.edict-bh){border-top:5px solid var(--bh-iron)}
+.paper.edict:has(.edict-bh) .h1{color:var(--bh-iron)}
+.bh-gift{display:flex;gap:14px;align-items:center;margin:10px 0 16px;padding:10px 12px;border-radius:6px;background:var(--bh-glow);border:1px dashed var(--bh-iron);font-size:14px;line-height:1.45}
+.bh-gift p{margin:0}
+.bh-gift-k{display:block;font:600 10.5px/1.4 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--bh-iron);margin-bottom:2px}
+.bh-gift-pic{flex:0 0 auto;width:84px}
+.bh-gift-pic svg{display:block;width:100%;height:auto}
+.bh-gift-pic.is-ch{width:60px}
+.bh-gift-pic.is-st{width:auto;padding:6px 4px}
+.bh-gift-pic.is-tt{width:auto;max-width:42%;font:600 15px/1.3 var(--f-display,Georgia,serif)}
+.bh-gift-pic.is-tt i{color:var(--bh-iron)}
+.bh-gift .row{margin-top:8px}
+@media (max-width:480px){.bh-gift{flex-direction:column;align-items:flex-start}.bh-gift-pic.is-tt{max-width:none}}
+/* the stamp Again, Harder: the foreman's own, in red */
+.cz-enx.cz-enx-hrd{color:#b3261e;border:3px solid #b3261e;border-radius:2px;text-align:center;transform:rotate(-10deg);letter-spacing:.16em}
+.cz-enx.cz-enx-hrd span{display:block;margin-top:4px}
+:root[data-theme="dark"] .cz-enx.cz-enx-hrd{color:#f28b82;border-color:#f28b82}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cz-enx.cz-enx-hrd{color:#f28b82;border-color:#f28b82}}
 /* the office on the Overview, under the script; its window; the room full screen */
 .ofc-card{margin-top:22px;padding-top:16px;border-top:1px solid var(--rule)}
 .ofc-pic{position:relative;display:block;width:100%;aspect-ratio:16/10;overflow:hidden;isolation:isolate;border-radius:8px;background:#5d6b58}
@@ -129571,6 +129595,20 @@ syncInbox=(f=>function(n,now){
   const m=f.apply(this,arguments);let due=[];try{due=gwsDue(m);}catch(e){due=[];}if(!due.length)return m;
   const out=m===n?clone(m):m;for(const x of due)if(deskN(out.inbox)<EDICT_KEEP)out.inbox.push(x);return out;
 })(syncInbox);
+/* the Bigger Hammer (its section is further down, after Bartholomew's): while the game is open, a toast as each of its
+   edicts lands, once a device and only for an edict not long arrived. Here, as every tick wrapper must sit inside the
+   scroll hold below; only once the nation has decided enough edicts for the story to begin, so the tick asks nothing before */
+const BHT_KEY='edictum.bht';
+tick=(f=>function(){
+  try{const n=S.nation;
+    if(n&&!OBS&&S.mode!=='readonly'&&bhOn(n)&&bhS(n)<BH_N&&bhCount(n)>=BH_AT){
+      const now=Date.now(),v=syncInbox(n,now),x=v&&Array.isArray(v.inbox)?v.inbox.find(e=>e&&bhStep(e.id)):null;
+      if(x){const k=bhStep(x.id),sd=String(n.seed);let o={};try{o=JSON.parse(localStorage.getItem(BHT_KEY)||'{}')||{};}catch(e){}
+        if(!(o[sd]>=k)){o[sd]=k;try{const ks=Object.keys(o);for(const q of ks.slice(0,Math.max(0,ks.length-8)))if(q!==sd)delete o[q];localStorage.setItem(BHT_KEY,JSON.stringify(o));}catch(e){}
+          if(now-x.at<6*3600e3)setTimeout(()=>toast({k:'bh',m:k===1?'A road foreman has written to the government about a stone in the road. His postcard is on your desk.':`Foreman Thackeray-Plumb is back on your desk with a bigger hammer: edict ${k} of ${BH_N}.`,go:{v:'issues',l:'Open edicts'}}),0);}}}
+  }catch(e){console.warn('hammer',e);}
+  return f.apply(this,arguments);
+})(tick);
 /* Bartholomew the snail (his section is further down): while the game is open, a toast as each of his edicts lands, once
    a device and only for an edict not long arrived. Here, as every tick wrapper must sit inside the scroll hold below */
 const SNT_KEY='edictum.snt';
@@ -131163,6 +131201,232 @@ EMBLEMS['e-snail']='Snail';if(!CZ_EMBS.includes('e-snail'))CZ_EMBS.push('e-snail
 czEmblemSVG=(f=>function(e,x,y,r,col){if(e!=='e-snail')return f.apply(this,arguments);
   const s=r/40;return `<g transform="translate(${(x-53*s).toFixed(2)},${(y-50*s).toFixed(2)}) scale(${s.toFixed(4)})">${czCharge('snail',col,'rgba(0,0,0,.28)',1)}</g>`;})(czEmblemSVG);
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.SN=()=>({SN_ISSUES,SN_N,SN_GAP,SN_VETO,SN_LC,SN_FROM,SN_UL,snDue,snS,snProg,snGot,snLand,snFirst,snBld,snNew,snOld});}catch(e){}
+
+/* ───────── The Bigger Hammer: a story in five edicts, once a nation has decided 30, three hours apart (6 December 2026) ─────────
+   The owner asked (6 December 2026) for another story, five edicts long, on the old rule that when a hammer does not
+   break something the first time, you get a bigger hammer: the first edict once a nation has decided 30 edicts, each next
+   one three hours after the one before. A stone the size of a garden shed sits where the new road out of the capital is
+   meant to go. Foreman Gideon Thackeray-Plumb hits it with his hammer, then a sledgehammer, the blacksmiths' Great Hammer,
+   the shipyard's steam hammer and at last the biggest hammer in the world, which splits it like a walnut: inside is a
+   fossil snail. Each edict brings a small piece for the nation's looks and 3 land credits (15 in all), and the whole story
+   a bronze achievement, as Bartholomew's does (his section is just above).
+   Who gets it: every player's nation, whenever it was founded, once it has decided BH_AT edicts (bhCount: the decisions
+   on record, a veto not counted); a nation already past that hears from the foreman at its next visit. The browser suites
+   switch it off with Bartholomew (bhOff, EDICTUM_NO_SNAIL, test/lib.mjs).
+   Delivery (bhDue, a syncInbox wrapper inside the desk's memo, which sits after this section): the first edict as the count
+   reaches BH_AT; each next one BH_GAP after the one before was answered, with the earlier ruling recalled (ch, prior). A
+   veto puts the story off for BH_VETO, then the same edict comes back. Like a crisis, a story edict lands whatever the desk
+   holds and takes none of its room (deskN). While the game is open, a toast tells of each one as it lands (further up,
+   above Bartholomew's).
+   n.bhr, shared (every player counts the land, and visitors see the pieces): {s: the last edict answered, 1 to 5; t: when;
+   o: the answers, a digit each ('-' for one not on record)}. A commit hook keeps s up with the answers on record.
+     1  e-sledge, Crossed Sledgehammers, an emblem for the flag, and 3 land credits
+     2  c-maul, the Great Hammer, a charge for the arms, and 3 land credits
+     3  s-harder, the stamp Again, Harder, for enacted edicts, and 3 land credits
+     4  t-hammer, the epithet "the Hammer", and 3 land credits
+     5  pn-maul, the Biggest Hammer, beside the capital on the map, and 3 land credits; the achievement A Bigger Hammer (bronze)
+   The edicts (BH_ISSUES) are pushed after every other edict, at the very end of the script, so no number moves. */
+const BH_N=5,BH_AT=30,BH_GAP=3*3600e3,BH_VETO=3*3600e3,BH_LC=3,BH_ID=k=>'bh-hammer-'+k;
+const BH_UL={1:'e-sledge',2:'c-maul',3:'s-harder',4:'t-hammer',5:'pn-maul'};
+const BH_GIFT={1:'Crossed Sledgehammers for your flag, an emblem, and 3 land credits',2:'the Great Hammer for your coat of arms, a charge, and 3 land credits',
+  3:'the stamp “Again, Harder” for your enacted edicts, and 3 land credits',4:'the epithet “the Hammer”, and 3 land credits',
+  5:'the Biggest Hammer beside your capital on the map, and 3 land credits'};
+const BH_NOTE={1:['Flag makers','New for your flag: Crossed Sledgehammers, an emblem. Choose it in the Flag Studio.'],
+  2:['College of Arms','New for your coat of arms: the Great Hammer, a charge. Choose it in the Arms Studio.'],
+  3:['Stamp office','New for your edicts: the stamp “Again, Harder”. Choose it in Customise, under Decrees.'],
+  4:['Heralds','New for your name: the epithet “the Hammer”. Choose it in Customise, under Epithet.'],
+  5:['Mapmakers','New for the map: the Biggest Hammer, beside your capital. Choose it in Customise, under Map.']};
+const BH_ISSUES=[
+{id:'bh-hammer-1',c:'econ',t:'A Stone in the Road',q:'The gangs laying the new road out of {CAP} have met a stone. It is grey, round, about the size of a garden shed, and it sits exactly where the road is meant to go. Foreman Gideon Thackeray-Plumb gave it one good swing with his hammer. The hammer bounced, the foreman sat down, and the stone did not notice. This morning his plan reached the Works Ministry on a postcard. It reads, in full: GET A BIGGER HAMMER.',o:[
+ {t:'“Get him a bigger hammer,” says Works Minister {WRK}. “The biggest sledgehammer in the ironmonger’s window. A road goes in a straight line, or it is not a road.”',e:{econ:1,weird:2,tax:1},fx:'Foreman Gideon Thackeray-Plumb has been sent the biggest sledgehammer in the ironmonger’s window, and has been seen practising on a melon'},
+ {t:'“Bend the road round it,” says the town planner Marguerite Ashby-Fothergill. “Forty metres of gentle curve and nobody has to hit anything. Drivers like a bend. It keeps them awake.”',e:{env:2,civil:1,econ:-1},fx:'the new road out of {CAP} is drawn with a gentle bend round the stone, though Foreman Gideon Thackeray-Plumb has bought a sledgehammer anyway, with his own money'},
+ {t:'“Leave the stone alone,” says the geologist Dr. Rosalind Quarrington-Hale. “It has sat there for ten thousand years. It is older than the road, older than {CAP} and, if you will forgive me, older than the government.”',e:{env:2,edu:1,culture:1,weird:1},fx:'a little fence stands round the stone in the road under a sign that says PLEASE DO NOT HIT THE STONE, which Foreman Gideon Thackeray-Plumb reads every morning, very slowly'}]},
+{id:'bh-hammer-2',c:'weird',t:'A Bigger Hammer',q:'At dawn on Tuesday, before anyone could stop him, Foreman Gideon Thackeray-Plumb took a nine-kilogram sledgehammer to the stone in the road outside {CAP}. It rang like a church bell. The head of the sledgehammer flew eleven metres into a cabbage field, and the stone now has a small white scratch, which its admirers (it has admirers now) say was there before. The foreman’s second postcard has the same plan, only bigger: the blacksmiths of {CAP} will forge a Great Hammer two metres long, with a head the size of a beer barrel, for four strong people to swing.',o:[
+ {t:'“Forge it,” says Finance Minister {FIN}, signing the cheque with a heavy hand. “If we are going to hit a stone with public money, we may as well hit it properly.”',e:{econ:-1,weird:2,culture:1,tax:1},fx:'the blacksmiths of {CAP} have forged a Great Hammer two metres long, and it took six of them to carry it out of the forge'},
+ {t:'“Make a fair of it,” says Culture Minister {CUL}. “A coin a swing, anyone in {N} may try, and the takings go to the hospitals. Somebody might get lucky. Nobody will, but somebody might.”',e:{happy:2,health:1,culture:1,weird:1},fx:'anyone in {N} may swing the Great Hammer at the stone in the road for a coin, and the hospitals have never had so much money or so many sprained wrists'},
+ {t:'“Four people is three too many,” says the champion weightlifter Bronwen Tregarthen-Moss, who once lifted a carthorse to see if she could. “Give me the hammer. I will swing it on my own.”',e:{happy:1,equal:1,weird:2,safety:-1},fx:'champion weightlifter Bronwen Tregarthen-Moss swings the Great Hammer at the stone in the road on her own, twice a day, to loud applause and no effect'}]},
+{id:'bh-hammer-3',c:'tech',t:'An Even Bigger Hammer',q:'The Great Hammer has struck the stone in the road four hundred and twelve times. The stone has a second scratch, slightly longer than the first, and a name: the children of {CAP} call it Old Stubborn. The Great Hammer has a crack down its handle and has retired to a museum. The foreman, who no longer sleeps, has sent a third postcard, stamped AGAIN, HARDER in red ink. The shipyard has a steam hammer as tall as a house, which forges anchor chains and has never once been told no. It can reach Old Stubborn on a railway wagon, if the government will pay for the coal.',o:[
+ {t:'“Bring the steam hammer,” says Works Minister {WRK}. “Coal is cheap, this has gone on long enough and I would like my road.”',e:{econ:-1,weird:2,env:-1,sci:1},fx:'the shipyard’s steam hammer stands over Old Stubborn on a railway wagon, hissing'},
+ {t:'“Sell tickets,” says the impresario Lucius Partridge-Whelan. “Grandstands on both sides of the road, a brass band, hot chestnuts. The whole nation wants to see this, and the whole nation can pay.”',e:{tour:2,wealth:2,happy:1,weird:1},fx:'grandstands, a brass band and a chestnut stall surround Old Stubborn, and every seat for the steam hammer is sold'},
+ {t:'“Clear the street first,” says Health Minister {HEA}. “Something is going to break today. I would rather it were not a citizen.”',e:{safety:2,health:1,civil:1,weird:1},fx:'every house within half a kilometre of Old Stubborn was emptied for the day of the steam hammer, and its people given a picnic in the park'}]},
+{id:'bh-hammer-4',c:'gov',t:'The Biggest Hammer in the World',q:'The steam hammer came down on Old Stubborn at two minutes past eleven on Thursday with the force of forty locomotives. Windows rattled in {CAP}. A seismograph in the next region drew a short, worried line. When the steam cleared, the steam hammer had cracked in three places, the railway wagon had sunk to its axles, and Old Stubborn had rolled two metres downhill and stopped in the exact middle of the road. Foreman Thackeray-Plumb’s fourth postcard proposes the biggest hammer ever made: forty tonnes of iron on a handle of three pine trees, hung from a frame as tall as the parliament, with a cord for the {L} to pull.',o:[
+ {t:'“Build it,” says Defence Minister {DEF}. “The army has the cranes, the iron and the patience. Let it never be said that {N} lost a fight to a rock.”',e:{econ:-2,weird:3,pol:1,safety:1},fx:'army engineers are building the biggest hammer in the world beside Old Stubborn, and its frame can be seen from the next valley'},
+ {t:'“Pay for it by subscription,” says Finance Minister {FIN}. “Every citizen who gives a coin has their name stamped on the head of the hammer. Small letters. It is a large head.”',e:{equal:2,happy:2,wealth:-1,weird:2},fx:'nine hundred thousand names are stamped in small letters on the head of the biggest hammer in the world, every one of them a citizen who gave a coin'},
+ {t:'“Borrow the neighbours’ hammers,” says Foreign Minister {FOR}. “Every nation has a big hammer in a shed somewhere. Weld them together and we will have a very big hammer and a great many friends.”',e:{econ:1,civil:1,happy:1,weird:2},fx:'hammers lent by every neighbouring nation have been welded into the biggest hammer in the world, which has six handles and a great many friends'}]},
+{id:'bh-hammer-5',c:'culture',t:'The Last Swing',q:'Thirty thousand people stood in the fields outside {CAP} at noon on Sunday. Foreman Gideon Thackeray-Plumb, in his best coat, handed the {L} the cord. The biggest hammer in the world swung down from its frame, and Old Stubborn split clean in two, like a walnut. Curled in the very middle of the stone was a fossil snail as big as a cartwheel, a hundred million years old. The crowd went quiet. The foreman took off his cap. Then a child at the front asked what everyone was thinking: what now?',o:[
+ {t:'“Leave the hammer where it stands,” says Culture Minister {CUL}. “Put a plaque on it: IF IT DOES NOT BREAK THE FIRST TIME, GET A BIGGER HAMMER. Every child in {N} should read it once.”',e:{culture:2,tour:2,edu:1,weird:2},fx:'the biggest hammer in the world stands by the road out of {CAP} under a plaque that reads IF IT DOES NOT BREAK THE FIRST TIME, GET A BIGGER HAMMER'},
+ {t:'“Give the snail a museum,” says the geologist Dr. Rosalind Quarrington-Hale, who has not stopped smiling since noon. “The stone was never in the way. It was keeping something safe.”',e:{sci:2,edu:2,culture:1,tour:1},fx:'the fossil snail from Old Stubborn has a museum of its own in {CAP}, where the queue moves, fittingly, very slowly'},
+ {t:'“Finish the road,” says Foreman Gideon Thackeray-Plumb, putting his cap back on. “Straight through the middle, where it was always going to go. And then I should like a holiday somewhere with no rocks.”',e:{econ:2,happy:1,weird:1},fx:'the new road out of {CAP} runs dead straight between the two halves of Old Stubborn, and Foreman Gideon Thackeray-Plumb is on a long holiday somewhere with no rocks'}]}];
+
+/* ── the state of the story: n.bhr, and the answers on record ── */
+const bhStep=id=>{const m=/^bh-hammer-(\d)$/.exec(String(id||''));return m&&+m[1]>=1&&+m[1]<=BH_N?+m[1]:0;};
+function bhOf(n){const g=n&&n.bhr;return g&&typeof g==='object'&&!Array.isArray(g)?g:null;}
+function bhS(n){const g=bhOf(n);return g&&Number.isInteger(g.s)?clamp(g.s,0,BH_N):0;}
+/* the browser suites switch it off with Bartholomew (EDICTUM_NO_SNAIL, test/lib.mjs): an edict and a toast landing as a
+   test nation reaches its thirtieth decision would take a dialog's focus from the test, as his did (CI 6 Dec) */
+function bhOff(){return typeof window!=='undefined'&&!!window.EDICTUM_NO_SNAIL;}
+function bhOn(n){return !bhOff()&&!!n&&!n.npc&&!!n.name;}
+/* the edicts a nation has decided: the decisions tally, or the decisions on record (a veto is not a decision) */
+function bhCount(n){return n?Math.max(tallyOf(n,'iss'),decisions(n)):0;}
+/* the furthest edict of the story answered: n.bhr, or an answer on record past it */
+function bhProg(n){
+  const g=bhOf(n);let s=bhS(n),t=g&&Number.isFinite(+g.t)?+g.t:0;
+  for(const a of (n&&Array.isArray(n.answered)?n.answered:[])){const k=a&&a.o>=0?bhStep(a.id):0;if(k>s||(k===s&&k&&+a.t>t)){s=k;t=+a.t||0;}}
+  return {s,t};
+}
+/* the land the story has given: 3 an edict answered */
+function bhLand(n){return !n||n.npc?0:BH_LC*bhS(n);}
+NORM_HOOKS.push((n,d)=>{
+  delete n.bhr;const g=d&&d.bhr;if(!g||typeof g!=='object'||Array.isArray(g))return;
+  const s=Number.isInteger(g.s)?clamp(g.s,0,BH_N):0;if(!s)return;
+  const v={s,t:Number.isFinite(+g.t)&&+g.t>0?+g.t:0};if(typeof g.o==='string'&&/^[0-9-]{1,5}$/.test(g.o))v.o=g.o.slice(0,s);
+  n.bhr=v;
+});
+/* the answers on record never run ahead of n.bhr (an answer that reached them by another road than answer()) */
+COMMIT_HOOKS.push(n=>{
+  if(!n||n.npc||!n.name)return [];const p=bhProg(n);if(p.s<=bhS(n))return [];
+  n.bhr=Object.assign({},bhOf(n)||{},{s:p.s,t:p.t});return [];
+});
+
+/* ── delivery: straight onto the desk, taking none of its room ── */
+function bhDue(n,now){
+  if(OBS||!bhOn(n)||!Array.isArray(n.inbox))return null;
+  const p=bhProg(n);if(p.s>=BH_N)return null;
+  const k=p.s+1,id=BH_ID(k);if(!ISSUE_BY_ID[id]||n.inbox.some(x=>x&&x.id===id))return null;
+  let at;
+  if(k===1){if(bhCount(n)<BH_AT)return null;at=now;}else at=p.t+BH_GAP;
+  for(const a of Array.isArray(n.answered)?n.answered:[])if(a&&a.id===id&&a.o<0)at=Math.max(at,(+a.t||0)+BH_VETO);
+  if(at>now)return null;
+  const e={id,at};
+  if(k>1){
+    let a0=null;for(const a of Array.isArray(n.answered)?n.answered:[])if(a&&a.id===BH_ID(p.s)&&a.o>=0&&(!a0||+a.t>+a0.t))a0=a;
+    e.ch=1;if(a0){let title='';try{title=fill(ISSUE_BY_ID[a0.id].t,n);}catch(err){}const pr=edictPriorNorm({id:a0.id,t:+a0.t,title,fx:String(a0.fx||'')});if(pr)e.prior=pr;}
+  }
+  return e;
+}
+syncInbox=(f=>function(n,now){
+  const m=f.apply(this,arguments);let due=null;
+  try{if(m&&Array.isArray(m.inbox)&&!(typeof awayOn==='function'&&awayOn(m,now)))due=bhDue(m,now);}catch(e){console.warn('hammer',e);}
+  if(!due)return m;const out=clone(m);out.inbox.push(due);return out;
+})(syncInbox);
+/* like a crisis, a story edict takes none of the desk's room */
+deskN=(f=>function(list){let k=f.apply(this,arguments);for(const x of list||[])if(x&&!x.cr&&bhStep(x.id))k--;return Math.max(0,k);})(deskN);
+/* the desk's count line names it: the plain view counts every entry beyond the desk as a crisis, and Bartholomew's
+   wrapper (inside this one) names him; this one writes the whole tail again, with the crises, him and the hammer */
+issuesView=(f=>function(v){
+  const h=f.apply(this,arguments);
+  try{const ib=v&&Array.isArray(v.inbox)?v.inbox:[],bh=ib.filter(x=>x&&!x.cr&&bhStep(x.id)).length;if(!bh)return h;
+    const sn=typeof snStep==='function'?ib.filter(x=>x&&!x.cr&&snStep(x.id)).length:0,ex=ib.length-deskN(ib),cr=ex-sn-bh;
+    const crW=c=>c===1?'a crisis':c+' crises';
+    const was=sn?(ex-sn>0?', '+crW(ex-sn)+' and':', and')+' Bartholomew the snail</span>':', and '+crW(ex)+'</span>';
+    const parts=[];if(cr>0)parts.push(crW(cr));if(sn)parts.push('Bartholomew the snail');parts.push('the Bigger Hammer');
+    const tail=parts.length===1?', and '+parts[0]:', '+parts.slice(0,-1).join(', ')+' and '+parts[parts.length-1];
+    return h.replace(was,tail+'</span>');
+  }catch(e){return h;}
+})(issuesView);
+
+/* ── an answer: the story moves on, and says what came with it ── */
+geoAfter=(f=>function(n,opt,ent,now){
+  const notes=f.apply(this,arguments)||[];const k=bhStep(ent&&ent.id);
+  if(!k||!n||n.npc||k<=bhS(n))return notes;
+  const is=ISSUE_BY_ID[ent.id],o=is?is.o.indexOf(opt):-1,g=bhOf(n)||{},was=typeof g.o==='string'?g.o:'';
+  n.bhr=Object.assign({},g,{s:k,t:now,o:(was.slice(0,k-1)+'-'.repeat(Math.max(0,k-1-was.length))+(o>=0&&o<10?String(o):'-')).slice(0,BH_N)});
+  notes.push(BH_NOTE[k].slice());
+  notes.push(['Land office',k<BH_N?`${BH_LC} land credits to spend on the map.`:`${BH_LC} land credits to spend on the map: ${BH_N*BH_LC} from the Bigger Hammer in all.`]);
+  notes.push(k<BH_N?['To be continued','Old Stubborn is still in the road. The foreman’s next edict reaches your desk in about 3 hours.']:['The end','That was the story of the Bigger Hammer: if it does not break the first time, get a bigger hammer.']);
+  return notes;
+})(geoAfter);
+
+/* ── on the desk: a badge, the gift before the answer, and what a veto does ── */
+edictTopicBadge=(f=>function(is){return f.apply(this,arguments)+(is&&is.bhk?`<span class="edict-bh">Bigger Hammer · ${is.bhk} of ${BH_N}</span>`:'');})(edictTopicBadge);
+/* what each edict brings, as it looks: the player's own flag with the hammers, the charge, the stamp, the name with its
+   epithet, the hammer beside the capital */
+function bhGiftPic(n,k){
+  try{
+    if(k===1)return flagSVG(Object.assign({},(n&&n.flag)||{},{e:'e-sledge'}),'Your flag, with Crossed Sledgehammers');
+    if(k===2)return `<svg viewBox="0 0 100 100" role="img" aria-label="The Great Hammer, a charge for the arms">${czCharge('maul','#c9a227','#3b2f12',0)}</svg>`;
+    if(k===3)return czStampArt('s-harder',n);
+    if(k===4)return `<span class="cz-tt">${esc((n&&n.name)||'')} <i>the Hammer</i></span>`;
+    if(k===5)return pnSVG('pn-maul',n);
+  }catch(e){console.warn('hammer',e);}
+  return '';
+}
+const bhPicCls=k=>({2:' is-ch',3:' is-st',4:' is-tt',5:' is-pn'})[k]||'';
+edictRecap=(f=>function(n,x,full){
+  const h=f.apply(this,arguments),k=bhStep(x&&x.id);if(!k||!full)return h;
+  return h+`<div class="bh-gift" role="note"><div class="bh-gift-pic${bhPicCls(k)}">${bhGiftPic(n,k)}</div><p><span class="bh-gift-k">A gift from the foreman</span>${esc(`Whatever you decide, this edict brings ${BH_GIFT[k]}.${k<BH_N?' The foreman’s next edict comes about 3 hours after you answer.':''}`)}</p></div>`;
+})(edictRecap);
+cvDismissHint=(f=>function(id){return bhStep(id)?'A veto sends the foreman away for three hours. Then he is back, with the same stone.':f.apply(this,arguments);})(cvDismissHint);
+/* the result page: the gift, a way to see it where it is chosen, and when the story goes on */
+resultView=(f=>function(){
+  const h=f.apply(this,arguments),r=S.result,k=bhStep(r&&r.id),n=S.nation;
+  if(!k||!n||typeof h!=='string'||!r||r.o<0)return h;
+  const at=(+r.t||Date.now())+BH_GAP,see={1:'See it in the Flag Studio',2:'See it in the Arms Studio'}[k]||'See it in Customise';
+  const when=k<BH_N?`The foreman’s next edict reaches your desk at ${fmtTime(at)}${dayTail(at,Date.now())}.`:'That was the last of the story, and the achievement A Bigger Hammer is yours.';
+  const card=`<div class="bh-gift bh-got"><div class="bh-gift-pic${bhPicCls(k)}">${bhGiftPic(n,k)}</div><div class="bh-gift-b"><p><span class="bh-gift-k">${k<BH_N?`A gift from the foreman, ${k} of ${BH_N}`:'The last gift from the foreman'}</span>${esc(cap1(BH_GIFT[k])+'. '+when)}</p><div class="row"><button type="button" class="btn ghost small" data-bh="see" data-id="${BH_UL[k]}">${see}</button></div></div></div>`;
+  const i=h.indexOf('<p class="result-fx">'),j=i>=0?h.indexOf('</p>',i):-1;
+  return j>=0?h.slice(0,j+4)+card+h.slice(j+4):h;
+})(resultView);
+document.addEventListener('click',e=>{
+  const b=e.target&&e.target.closest?e.target.closest('[data-bh="see"]'):null;if(!b||!S.nation||OBS)return;
+  const id=b.dataset.id;if(!Object.values(BH_UL).includes(id))return;e.preventDefault();
+  try{if(typeof unlockShow==='function'&&unlockShow(id))return;}catch(err){console.warn('hammer',err);}
+  if(id==='e-sledge'&&typeof fsOpen==='function')fsOpen();else if(id==='c-maul'&&typeof asOpen==='function')asOpen();else go('customise');
+});
+
+/* ── land ── */
+landEarned=(f=>function(n){return f.apply(this,arguments)+bhLand(n);})(landEarned);
+earnedAt=(f=>function(n){return f.apply(this,arguments)+bhLand(n);})(earnedAt);
+
+/* ── what the story gives for the flag, the arms, the decrees, the name and the map (src 'edict'; the story's own
+   progress holds them) ── */
+Object.assign(UNLOCKS,{'e-sledge':{k:'emblem',n:'Crossed Sledgehammers',src:'edict',ed:BH_ID(1),bhk:1},'c-maul':{k:'charge',n:'Great Hammer',src:'edict',ed:BH_ID(2),bhk:2},
+  's-harder':{k:'stamp',n:'Again, Harder',src:'edict',ed:BH_ID(3),bhk:3},'t-hammer':{k:'title',n:'the Hammer',src:'edict',ed:BH_ID(4),bhk:4},
+  'pn-maul':{k:'pin',n:'Biggest Hammer',src:'edict',ed:BH_ID(5),bhk:5}});
+UNLOCK_SOURCES.push({earned:n=>{const s=!n||n.npc?0:bhS(n),o=[];for(let k=1;k<=s;k++)o.push(BH_UL[k]);return o;},how:()=>''});
+unlockHow=(f=>function(id){const u=UNLOCKS[id];if(u&&u.bhk){const is=ISSUE_BY_ID[BH_ID(u.bhk)];
+  return `Comes with “${is?is.t:'the Bigger Hammer'}”, edict ${u.bhk} of ${BH_N} in the story of the Bigger Hammer, whatever you decide. The story begins once your nation has decided ${BH_AT} edicts.`;}
+  return f.apply(this,arguments);})(unlockHow);
+achDef('law','bh-bigger','b','A Bigger Hammer','Break the stone in the road: answer all five edicts of the Bigger Hammer.',1,x=>bhS(x&&x.n)>=BH_N?1:0,{fm:'bool'});
+
+/* ── the Great Hammer: a sledgehammer with a long handle, its head bound with two iron bands; a charge for the arms; and
+   two sledgehammers crossed (through czEmblemSVG), an emblem for the flag ── */
+czCharge=(f=>function(k,c,d,flat){
+  if(k!=='maul')return f.apply(this,arguments);
+  return `<g transform="rotate(32 50 52)">${czSil([['M20,17L24,13H76L80,17V37L76,41H24L20,37Z',0],['M46,40H54V90Q54,94 50,94Q46,94 46,90Z',0],['M42,40H58V48H42Z',0]],c,d,flat)}`
+    +`<path d="M33,13V41M67,13V41M44,48H56" fill="none" stroke="${d}" stroke-width="1.4" stroke-linecap="round"/><path d="M46,78H54M46,83H54" fill="none" stroke="${d}" stroke-width="1" stroke-linecap="round"/></g>`;
+})(czCharge);
+CZ_CHB.maul='a great hammer';
+EMBLEMS['e-sledge']='Crossed Sledgehammers';if(!CZ_EMBS.includes('e-sledge'))CZ_EMBS.push('e-sledge');FG_EU.add('e-sledge');
+/* the emblem's two are slimmer, so their heads stand clear of each other where the handles cross */
+function bhSledge(c,d){return czSil([['M33,14L36,11H64L67,14V30L64,33H36L33,30Z',0],['M46.5,32H53.5V88Q53.5,91 50,91Q46.5,91 46.5,88Z',0],['M44,32H56V38H44Z',0]],c,d,1)
+  +`<path d="M42,11V33M58,11V33" fill="none" stroke="${d}" stroke-width="1.4" stroke-linecap="round"/>`;}
+czEmblemSVG=(f=>function(e,x,y,r,col){if(e!=='e-sledge')return f.apply(this,arguments);
+  const s=r/40,one=bhSledge(col,'rgba(0,0,0,.28)');
+  return `<g transform="translate(${(x-50*s).toFixed(2)},${(y-47*s).toFixed(2)}) scale(${s.toFixed(4)})"><g transform="rotate(-38 50 58)">${one}</g><g transform="rotate(38 50 58)">${one}</g></g>`;})(czEmblemSVG);
+/* ── the stamp Again, Harder: the foreman's own, in red ── */
+czStampArt=(f=>function(s){return s==='s-harder'?'<span class="cz-enx cz-enx-hrd">Again,<span>harder</span></span>':f.apply(this,arguments);})(czStampArt);
+/* ── the Biggest Hammer beside the capital: the hammer standing between the two halves of the stone, the fossil showing
+   in one of them; drawn in the Customise tile from this drawing and on the map from a picture made once of it (BH_PIN_IMG),
+   lower right of the capital and moved clear of its name, as the other markers are ── */
+const BH_PIN='<path d="M47,46Q45.5,39 50.5,35.5Q55.5,33 59.5,36L57.6,40.6L60.4,46Z" fill="#a9a59a" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/>'
+  +'<path d="M64,46L66.6,40.8L64.4,36Q69,33 74,35.6Q79,39.5 77.6,46Z" fill="#a9a59a" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/>'
+  +'<path d="M70.6,41.4a1.2,1.2 0 1 1 -2.4,0a2.4,2.4 0 1 1 4.8,0a3.6,3.6 0 1 1 -7.2,0" fill="none" stroke="#6d675c" stroke-width=".8" stroke-linecap="round"/>'
+  +'<path d="M60.8,46V18H63.2V46Z" fill="#9b6a3c" stroke="currentColor" stroke-width=".9" stroke-linejoin="round"/>'
+  +'<path d="M51.5,9.5L53,8H71L72.5,9.5V18L71,19.5H53L51.5,18Z" fill="#4d535b" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/>'
+  +'<path d="M55.5,8V19.5M68.5,8V19.5" stroke="#9aa3ad" stroke-width="1"/>';
+pnSVG=(f=>function(id){const h=f.apply(this,arguments);return id==='pn-maul'?h.replace('</svg>',()=>BH_PIN+'</svg>'):h;})(pnSVG);
+let BH_PIN_IMG=null;
+function bhPinImg(){if(BH_PIN_IMG)return BH_PIN_IMG.ok?BH_PIN_IMG.img:null;const img=new Image();BH_PIN_IMG={img,ok:false};img.onload=()=>{BH_PIN_IMG.ok=true;try{redrawMaps();}catch(e){}};
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="44 4 38 44" width="152" height="176" color="#1d2a2a">${BH_PIN}</svg>`);return null;}
+MAP_LAYERS.push({stage:'top',kinds:['main','visit'],draw:M=>{
+  const g=M.g,T=M.T,u=clamp(0.85+0.1*M.s,0.9,1.5),boxes=M.boxes||[];
+  T.list.forEach((x,i)=>{if(!T.count[i]||x.npc)return;let pin='';try{pin=cz(x.n).pn;}catch(e){}if(pin!=='pn-maul')return;const img=bhPinImg();if(!img)return;
+    const [px,py]=M.scr(x.cap);if(M.off(px,py))return;const bx=px+12*u;let by=py+9*u,top=by-18*u;
+    for(let k=0;k<4&&boxes.some(q=>q.x<bx+16*u&&bx-3<q.x+q.w&&q.y<by&&top-3<q.y+q.h);k++){by+=6;top+=6;}
+    const k=0.56*u;g.drawImage(img,bx+(44-48)*k,by+(4-46)*k,38*k,44*k);});
+}});
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.BH=()=>({BH_ISSUES,BH_N,BH_AT,BH_GAP,BH_VETO,BH_LC,BH_UL,bhDue,bhS,bhProg,bhCount,bhLand});}catch(e){}
 
 /* ───────── the desk, caught up once (Nation page speed, 30 Nov 2026) ─────────
    syncInbox brings the desk up to now: it copies the nation and draws each edict due since its clock, asking every
@@ -135647,6 +135911,8 @@ for(const is of AN_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_
 for(const is of ASJ_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;is.nr=true;is.asj=1;}
 /* Bartholomew the snail (6 December 2026): his three edicts, after every other edict, so no number moves */
 for(const is of SN_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;is.nr=true;is.snl=snStep(is.id);}
+/* the Bigger Hammer (6 December 2026): its five edicts, after every other edict, so no number moves */
+for(const is of BH_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;is.nr=true;is.bhk=bhStep(is.id);}
 if(hot&&typeof hot.ready==='function')hot.ready(start);else start((hot&&hot.data)||{});
 })();
 </script>
