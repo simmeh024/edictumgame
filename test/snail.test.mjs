@@ -235,6 +235,21 @@ test('on the desk: the badge, and the gift shown before the answer', () => {
   assert.equal(recap('pp-queue'), '<p>recap</p>');
 });
 
+test('the browser suites switch him off: no edict, no gift, no toast (EDICTUM_NO_SNAIL, test/lib.mjs)', () => {
+  const [, told] = ctx.COMMIT_HOOKS;
+  ctx.window.EDICTUM_NO_SNAIL = true;
+  try {
+    assert.equal(K('syncInbox')(nation(), NOW).inbox.length, 0, 'no edict after the first building');
+    const old = nation({ founded: FROM - DAY });
+    assert.deepEqual(J(told(old)), [], 'no gift toast for an older nation');
+    assert.equal(old.snl, undefined);
+    assert.equal(K('snLand')(old), 0, 'and no land credits');
+    assert.equal(K('snGot')(old), 0);
+  } finally { delete ctx.window.EDICTUM_NO_SNAIL; }
+  assert.equal(K('syncInbox')(nation(), NOW).inbox.length, 1, 'back on without it');
+  assert.equal(K('snGot')(nation({ founded: FROM - DAY })), 3);
+});
+
 test('the desk count names Bartholomew, not a crisis', () => {
   const line = inbox => K('issuesView')({ inbox }).match(/<span>(.*?)<\/span>/)[1];
   assert.equal(line([{ id: 'a' }, { id: 'b' }, { id: 'sn-snail-1' }]), '2 of 5 on your desk, and Bartholomew the snail');

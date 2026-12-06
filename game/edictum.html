@@ -130728,8 +130728,11 @@ const snStep=id=>{const m=/^sn-snail-(\d)$/.exec(String(id||''));return m&&+m[1]
 function snOf(n){const g=n&&n.snl;return g&&typeof g==='object'&&!Array.isArray(g)?g:null;}
 function snS(n){const g=snOf(n);return g&&Number.isInteger(g.s)?clamp(g.s,0,SN_N):0;}
 /* a nation founded since the story began gets it; one from before (or with no founding date on record) has its gifts */
-function snNew(n){return !!n&&!n.npc&&+n.founded>=SN_FROM;}
-function snOld(n){return !!n&&!n.npc&&!(+n.founded>=SN_FROM);}
+/* the browser suites switch him off (EDICTUM_NO_SNAIL, test/lib.mjs, as the desk and crises are): an edict, a redraw and a
+   toast landing as a test nation's first building finishes took a typed price and a dialog's focus from tests (CI 6 Dec) */
+function snOff(){return typeof window!=='undefined'&&!!window.EDICTUM_NO_SNAIL;}
+function snNew(n){return !snOff()&&!!n&&!n.npc&&+n.founded>=SN_FROM;}
+function snOld(n){return !snOff()&&!!n&&!n.npc&&!(+n.founded>=SN_FROM);}
 /* how much of the story counts for the gifts: all of it for an older nation */
 function snGot(n){return !n||n.npc?0:snOld(n)?SN_N:snS(n);}
 /* the furthest edict of the story answered: n.snl, or an answer on record past it */
