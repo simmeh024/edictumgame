@@ -13475,6 +13475,11 @@ svg:hover .cu-sheen,.cu-tilting .cu-sheen{opacity:.62}
 /* the nation page */
 .an-card-n{margin-top:20px;padding-top:14px;border-top:1px solid var(--rule)}
 .overview .an-card-n p::first-letter{float:none;font:inherit;padding:0;color:inherit;line-height:inherit}
+/* the line on the card at the top of the player's own page, from the edict on */
+.hero-an{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:10px}
+.hero-an>svg{width:16px;height:16px;flex:0 0 auto;color:var(--an-blue)}
+.hero-an-nm{font:600 15px/1.2 var(--f-display);overflow-wrap:anywhere;min-width:0}
+.hero-an-s{color:var(--ink-2);font-size:12px}
 .an-cp{display:flex;align-items:center;gap:12px;margin-top:8px}
 .an-cp-f{width:58px;flex:0 0 auto;line-height:0;border-radius:3px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.2)}
 .an-cp-f svg{width:100%;height:auto}
@@ -128892,7 +128897,7 @@ czStudios=(f=>function(n,club){
 function anCard(x){
   if(!x||!x.n||x.npc||x.n.npc)return '';const n=x.n,me=!!x.me,a=anOf(n),c=a&&anClean(a);
   if(!c){if(!me||x.prev||OBS)return '';const open=anOpen(n);
-    return `<div class="an-card-n an-card-w" id="an-card"><h3 class="scr-h">Our anthem</h3><p class="hint">${open?`${esc(n.name)} has no anthem yet. The National Academy of Music is ready when you are.`:`No anthem yet: your Minister of Culture will propose a National Academy of Music${decisions(n)<AN_MIN?` after ${AN_MIN-decisions(n)} more decision${AN_MIN-decisions(n)===1?'':'s'}`:' soon'}.`}</p>
+    return `<div class="an-card-n an-card-w" id="an-card"><h3 class="scr-h">Our anthem</h3><p class="hint">${open?`${esc(n.name)} has no anthem yet. The National Academy of Music is ready when you are.${anDrafts(n).length?` ${anDrafts(n).length===1?'One draft is':anDrafts(n).length+' drafts are'} saved there.`:''}`:`No anthem yet: your Minister of Culture will propose a National Academy of Music${decisions(n)<AN_MIN?` after ${AN_MIN-decisions(n)} more decision${AN_MIN-decisions(n)===1?'':'s'}`:' soon'}.`}</p>
       ${open?`<div class="row scr-acts"><button type="button" class="btn ghost small" data-an="open">Compose it in the Anthem Studio</button></div>`:''}</div>`;}
   const id=(me?'n:'+(myId()||'me'):'n:'+x.id),ar=anArr(c),tot=ar?ar.sec:c.du,p=ANP.paused&&ANP.paused.id===id?ANP.paused.pos:0,newer=c.v>AN_VER;
   const ly=typeof n.anthL==='string'&&n.anthL.trim()?n.anthL:'',lyWait=!ly&&a.ly&&!me;
@@ -128910,6 +128915,16 @@ function anCard(x){
 scrCard=(f=>function(x){let o='';try{o=anCard(x);}catch(e){console.warn('anthem',e);}return o+f.apply(this,arguments);})(scrCard);
 /* the player on a page drawn again keeps showing what plays */
 render=(f=>function(){const r=f.apply(this,arguments);if(ANP.id||ANP.paused)try{anMark();}catch(e){}return r;})(render);
+/* the card at the top of the player's own Nation page: from the edict on, a line into the Studio that is always there, with
+   an anthem or without one, so the Studio is found again after the edict (owner, 6 Dec 2026). The Overview's card is far
+   down the page, under the script and the Office. Visitors and "As others see it" get nothing of it: other players see
+   the anthem only once it is adopted (anCard) */
+function anHero(n){
+  if(!n||n.npc||OBS||n!==S.nation||S.view!=='nation'||!anOpen(n))return '';
+  const a=anOf(n),dn=anDrafts(n).length,w=sdrWaiting('anthem'),sub=w?'Draft waiting':dn?`${dn} draft${dn===1?'':'s'} saved`:'';
+  return `<p class="hero-an">${AN_I.note}${a?`<span class="lbl">Anthem</span><span class="hero-an-nm">“${esc(a.nm||'Untitled anthem')}”</span>`:''}<button type="button" class="linkish small" data-an="open">${a?'Anthem Studio':'Compose our anthem in the Anthem Studio'}</button>${sub?`<span class="hero-an-s">${sub}</span>`:''}</p>`;
+}
+hero=(f=>function(n){const h=f.apply(this,arguments);let o='';try{o=anHero(n);}catch(e){o='';}return o&&typeof h==='string'?h.replace('<p class="hero-blurb">',()=>o+'<p class="hero-blurb">'):h;})(hero);
 
 /* ── the Games: the gold medallist's anthem, on the podium and at the ceremony ── */
 function anGoldBtn(p){

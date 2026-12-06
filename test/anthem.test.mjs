@@ -247,6 +247,35 @@ test('every answer opens the Studio, in a style of its own that can still be cha
   assert.match(src, /S\.result\.id===AN_ID[^\n]*data-an="open">Open the Anthem Studio/, 'and the result page opens it again');
 });
 
+test('from the edict on, the card at the top of the own Nation page has a line into the Studio; nobody else sees it before an anthem is adopted', () => {
+  const fn = cut('function anHero(n){', '\nhero=(f=>function(n){');
+  const hero = vm.runInContext(`(()=>{var AN_I={note:'<svg></svg>'},WAIT=false,sdrWaiting=()=>WAIT,esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+    ${fn}
+    return (n,o={})=>{S.nation=o.other||n;S.view=o.view||'nation';OBS=o.obs||null;WAIT=!!o.wait;try{return anHero(n);}finally{OBS=null;}};})()`, ctx);
+  const t = Date.now(), fresh = { name: 'Cantoria', dec: 16, answered: [] }, opened = { ...fresh, anthU: t, anthP: 1, answered: [{ id: G.AN_ID, o: 1, t }] };
+  assert.equal(hero(fresh), '', 'before the edict: no line');
+  const h = hero(opened);
+  assert.match(h, /^<p class="hero-an">/);
+  assert.match(h, /<button type="button" class="linkish small" data-an="open">Compose our anthem in the Anthem Studio<\/button>/, 'answered, no anthem yet: the way into the Studio');
+  assert.ok(!/draft/i.test(h), 'no drafts: nothing said of them');
+  /* the edict answered but anthU not kept (an older save): the answer alone opens the Studio, and the line with it */
+  assert.match(hero({ ...fresh, answered: [{ id: G.AN_ID, o: 0, t }] }), /data-an="open"/);
+  const dr = { ...opened, anthD: [{ ...base, nm: 'A', t }, { ...base, nm: 'B', t }] };
+  assert.match(hero(dr), /<span class="hero-an-s">2 drafts saved<\/span>/);
+  assert.match(hero({ ...opened, anthD: [{ ...base, nm: 'A', t }] }), /1 draft saved</);
+  assert.match(hero(dr, { wait: true }), /<span class="hero-an-s">Draft waiting<\/span>/, 'work left unsaved on this device comes first');
+  const ad = hero({ ...opened, anth: { ...base, nm: 'Song of <the> Hills', at: t } });
+  assert.match(ad, /<span class="lbl">Anthem<\/span><span class="hero-an-nm">“Song of &#60;the&#62; Hills”<\/span><button type="button" class="linkish small" data-an="open">Anthem Studio<\/button>/, 'adopted: its name, escaped, and the Studio');
+  /* nobody else: "As others see it" and visits (another view), another nation, an observer, a computer nation */
+  assert.equal(hero(opened, { view: 'visit' }), '');
+  assert.equal(hero(opened, { other: { name: 'Elsewhere' } }), '');
+  assert.equal(hero(opened, { obs: { uid: 'x' } }), '');
+  assert.equal(hero({ ...opened, npc: true }), '');
+  /* the line goes on the card above the blurb; the Overview's card says where the drafts are kept */
+  assert.ok(src.includes(`hero=(f=>function(n){const h=f.apply(this,arguments);let o='';try{o=anHero(n);}catch(e){o='';}return o&&typeof h==='string'?h.replace('<p class="hero-blurb">',()=>o+'<p class="hero-blurb">'):h;})(hero);`));
+  assert.ok(src.includes("saved there.`:''}"), 'the Overview card counts the drafts');
+});
+
 test('the server: adopted at its own clock, Club music only in the Club, a bad recipe never saved', () => {
   const was = { anth: { ...base, nm: 'A', at: 111 } };
   let n = { anth: { ...base, nm: 'A', ins: ['piano', 'drums', 'strings', 'brass'], at: 999 } };

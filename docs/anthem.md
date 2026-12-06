@@ -25,6 +25,11 @@ Gerald's), so no edict number moves.
 The Studio is in Customise › Studios (the card before the Script Studio's) and on the nation page's Overview, above the
 script.
 
+From the edict on, the card at the top of the player's own Nation page also has a line into it (`anHero`), with an
+anthem or without one: "Compose our anthem in the Anthem Studio", then the anthem's name and "Anthem Studio" once one
+is adopted, with the drafts saved or a draft waiting on the device. Other players, and "As others see it", see neither
+the line nor the Overview card until an anthem is adopted.
+
 ## The composer
 
 `src/anthem.js` (`window.EdictumAnthem`) writes and plays the music in the player's own browser with Web Audio. All

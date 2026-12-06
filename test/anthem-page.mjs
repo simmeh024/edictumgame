@@ -70,6 +70,7 @@ async function run(theme, viewport, tag) {
     if (n.dec != null) n.dec = k; n.inbox = []; window.__game.render(); }, k);
   await decide(14);
   check(`${tag}: after fourteen decisions the edict has not come`, await G(() => !window.EDICTUM_PROBE.AN().anDue(window.__game.S.nation, Date.now())));
+  check(`${tag}: before the edict, no line into the Studio on the card at the top of the Nation page`, !!await go('nation', '#an-card') && !await page.$('.hero-an'));
   await decide(15);
   await go('customise', '#cz-studios .cz-stc-anthem');
   check(`${tag}: after the fifteenth decision the card says the edict is on the desk`, !!await until(() => G(() => /on your desk/i.test(document.querySelector('.cz-stc-anthem .cz-stc-s').textContent))));
@@ -98,6 +99,18 @@ async function run(theme, viewport, tag) {
   await page.click('[data-an="discard"]');
   await page.click('#an-close');
   check(`${tag}: closed, the edict's result offers the Studio again`, !!await until(() => page.$('#an-st[hidden]')) && !!await page.$('.row [data-an="open"]'));
+
+  /* the Nation page: from the edict on, a line into the Studio on the card at the top, anthem or none; others see nothing yet */
+  await go('nation', '#an-card');
+  check(`${tag}: the card at the top of the Nation page has a way into the Studio, though no anthem is saved`, /Compose our anthem/.test(await until(() => G(() => (document.querySelector('.hero-an [data-an="open"]') || {}).textContent || '')) || ''));
+  check(`${tag}: and the Overview's card still offers it too`, !!await page.$('#an-card.an-card-w [data-an="open"]'));
+  await page.click('.hero-an [data-an="open"]');
+  check(`${tag}: the line opens the Studio`, !!await until(() => page.$('#an-st:not([hidden]) .an-main')));
+  await page.click('#an-close');
+  await until(() => page.$('#an-st[hidden]'));
+  await page.click('[data-act="vl-preview"]');
+  check(`${tag}: “As others see it” shows neither the line nor the card before an anthem is adopted`, !!await until(() => G(() => window.__game.S.view === 'visit')) && await G(() => !document.querySelector('.hero-an') && !document.querySelector('#an-card')));
+  await page.screenshot({ path: path.join(OUT, `anthem-hero-none-${tag}.png`) });
 
   /* the Studio */
   await go('customise', '#cz-studios .cz-stc-anthem:not(.lk)');
@@ -259,6 +272,7 @@ async function run(theme, viewport, tag) {
   check(`${tag}: the Overview shows the anthem with a player`, !!await go('nation', '#an-card .an-cp'));
   const card = await G(() => { const c = document.querySelector('#an-card'); return { t: c.querySelector('.an-cp-nm').textContent, flag: !!c.querySelector('.an-cp-f svg'), date: /Adopted/.test(c.textContent), btn: !!c.querySelector('.an-pb') }; });
   check(`${tag}: its title, flag, adoption date and play button`, card.t === 'Song of the Silver Hills' && card.flag && card.date && card.btn, card);
+  check(`${tag}: the card at the top names the anthem beside the way into the Studio`, await G(() => { const l = document.querySelector('.hero-an'); return !!l && /“Song of the Silver Hills”/.test(l.textContent) && /Anthem Studio/.test(l.querySelector('[data-an="open"]').textContent); }));
   check(`${tag}: nothing plays by itself on the page`, await G(() => !window.EDICTUM_PROBE.AN().ANP.sess));
   await page.click('#an-card .an-pb');
   check(`${tag}: it plays from the Overview`, !!await until(() => G(() => { const P = window.EDICTUM_PROBE.AN(); return P.ANP.sess && /^n:/.test(P.ANP.id) && P.ANP.sess.pos() > 0.3; })));
