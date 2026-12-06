@@ -7332,6 +7332,65 @@ a.adm-pill:focus-visible{outline:2px solid var(--stamp);outline-offset:2px}
 .adm-card.warn{border-color:var(--bad,#b3261e)}
 .adm-tl{list-style:none;margin:10px 0;padding:0;max-height:420px;overflow:auto;border-left:2px solid var(--rule)}
 .adm-tl li{padding:4px 0 4px 12px;overflow-wrap:anywhere}.adm-tl time{font-size:12px;opacity:.75;margin-right:8px}
+/* the player page (5 Dec 2026): a page of its own, a header that stays at the top, what is worth a look, six tabs */
+.adm-detail.adp{margin:0 0 22px;padding:0;border:0;background:none}
+.adp-back{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;margin:0 0 12px}
+.adp-back .linkish{display:inline-flex;align-items:center;gap:6px;min-height:40px;text-decoration:none}
+.adp-head{position:sticky;top:0;z-index:6;margin:0 0 14px;background:var(--sheet);border:1px solid var(--rule);border-radius:6px;box-shadow:var(--shadow)}
+.adp-top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;padding:16px 20px 8px}
+.adp-who{flex:1 1 300px;min-width:0}
+.adp-name{margin:0;font-family:var(--f-display);font-weight:650;font-size:34px;line-height:1.05;letter-spacing:-.01em;overflow-wrap:anywhere;font-variation-settings:"opsz" 48}
+.adp-sub{margin:4px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;font-size:13.5px;color:var(--ink-2)}
+.adp-sub code{font:12px var(--f-mono);overflow-wrap:anywhere}.adp-sub .linkish{min-height:32px}
+.adp-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.adp-mw{position:relative}
+.adp-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:9;width:250px;padding:6px;background:var(--sheet);border:1px solid var(--rule-2);border-radius:6px;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.adp-menu button{min-height:40px;padding:0 12px;border:0;border-radius:4px;background:none;color:var(--ink);font:600 14px var(--f-body);text-align:left;cursor:pointer}
+.adp-menu button:hover,.adp-menu button:focus-visible{background:var(--sheet-2)}.adp-menu button.adm-danger{color:var(--down)}
+.adp-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0;padding:0 20px 12px}
+.adp-chips .chip.bad{border-color:var(--down);color:var(--down)}
+.adp-flags{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 20px;background:var(--down-soft);border-top:1px solid var(--rule);color:var(--down)}
+.adp-flags b{font-size:13.5px}
+.adp-flag{min-height:32px;padding:0 12px;border:1px solid var(--down);border-radius:999px;background:var(--sheet);color:var(--down);font:600 13px var(--f-body);cursor:pointer}
+.adp-tabs{display:flex;overflow-x:auto;gap:2px;padding:0 10px;border-top:1px solid var(--rule)}
+.adp-tab{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:0;border-bottom:3px solid transparent;background:none;color:var(--ink-2);font:600 14px var(--f-body);white-space:nowrap;cursor:pointer}
+.adp-tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.adp-n{min-width:18px;padding:1px 6px;border-radius:999px;background:var(--down);color:var(--sheet);font-size:11.5px;line-height:1.5;text-align:center}
+.adp-sec{margin:0 0 14px;padding:16px 18px;background:var(--sheet);border:1px solid var(--rule);border-radius:6px;min-width:0}
+.adp-sec>.help-h3,.adp-sh .help-h3{margin:0 0 6px}.adp-sh .help-h3{margin:0}
+.adp-sh{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+.adp-ib{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;flex:none;padding:0;border:1px solid var(--rule-2);border-radius:50%;background:none;color:var(--ink-2);cursor:pointer}
+.adp-ib[aria-expanded="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.adp-info{margin:0 0 10px;max-width:80ch}
+.adp-row{display:flex;flex-wrap:wrap;gap:14px;margin:0 0 14px}.adp-row>.adp-sec{flex:1 1 320px;margin:0}.adp-row>.adp-wide{flex-grow:2}
+.adp-sec .adm-cards{margin:0}
+.adp-panel>.adm-cards{grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 14px}
+.adp-ev li{display:grid;grid-template-columns:11em 5.4em minmax(0,1fr);align-items:baseline;gap:0 6px}
+.adp-ev time{margin:0;font-variant-numeric:tabular-nums}.adp-ev .adp-k{min-width:0;margin:0}
+.adp-roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.adp-role{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;align-content:start;gap:6px 12px;padding:12px;border:1px solid var(--rule);border-radius:4px}
+.adp-role-h{margin:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.adp-role-d,.adp-role-x,.adp-role .err,.adp-role .ok{grid-column:1/-1;margin:0}.adp-role-d{font-size:12.5px;color:var(--ink-2)}.adp-role-x .input{width:100%}.adp-role-x .lbl{display:block;margin:2px 0 4px;font:500 12.5px/1.4 var(--f-body);letter-spacing:0;text-transform:none;color:var(--ink-2)}
+.adp-sw{position:relative;width:48px;height:28px;flex:none;padding:0;border:1px solid var(--rule-2);border-radius:14px;background:var(--sheet-2);cursor:pointer}
+.adp-sw::before{content:"";position:absolute;inset:-9px -4px}
+.adp-sw::after{content:"";position:absolute;top:4px;left:4px;width:18px;height:18px;border-radius:50%;background:var(--ink-3);transition:left .15s}
+.adp-sw[aria-checked="true"]{background:var(--accent);border-color:var(--accent)}.adp-sw[aria-checked="true"]::after{left:24px;background:var(--accent-ink)}
+.adp-sw:disabled{opacity:.5;cursor:default}
+.adp-segs{display:flex;flex-wrap:wrap;margin:0 0 12px}
+.adp-seg{min-height:40px;padding:0 14px;border:1px solid var(--rule-2);background:var(--sheet);color:var(--ink-2);font:600 13.5px var(--f-body);cursor:pointer}
+.adp-seg+.adp-seg{margin-left:-1px}.adp-seg:first-child{border-radius:4px 0 0 4px}.adp-seg:last-child{border-radius:0 4px 4px 0}
+.adp-seg[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--sheet)}
+.adp-gf{max-width:680px}
+.adp-owns-h{margin:16px 0 6px}
+.adp-owns{display:flex;flex-wrap:wrap;gap:8px}
+.adp-chip{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--rule-2);border-radius:999px;font-size:13px;line-height:1.4}
+.adp-chip.ok{border-color:var(--up);color:var(--up)}.adp-chip.given{border-color:var(--stamp)}
+.adp-tlf{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 4px}
+.adp-fl{min-height:32px;padding:0 10px;border:1px solid var(--rule-2);border-radius:999px;background:var(--sheet);color:var(--ink-2);font:600 13px var(--f-body);cursor:pointer}
+.adp-fl[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.adp-k{display:inline-block;min-width:64px;margin-right:8px;font:500 10px/1.6 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.adp-k.play{color:var(--accent)}.adp-k.money{color:var(--stamp)}.adp-k.reports{color:var(--down)}
+@media (max-width:760px){.adp-panel>.adm-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.adp-ev li{grid-template-columns:auto minmax(0,1fr)}.adp-ev li>:last-child{grid-column:1/-1}.adp-head{position:static}.adp-name{font-size:27px}.adp-top{padding:14px 14px 8px}.adp-chips{padding:0 14px 10px}.adp-flags{padding:10px 14px}.adp-sec{padding:14px}}
 .adst-pick{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:18px 0 6px}
 .adst-pick .field{flex:0 1 280px;margin:0}
 /* ── the portal, round two: how old the page is, what an action would take, the case file, the queue, balance ── */
@@ -68358,8 +68417,7 @@ function adminClock(p){
   const o=ADMTZ.other;
   if(!o||o.uid!==p.uid){ADMTZ.other={uid:p.uid,z:null,busy:true,msg:''};admTzOtherLoad(p.uid);return '<p class="hint">Reading their choice…</p>';}
   if(o.z===null)return `<p class="hint">${o.msg?esc(o.msg):'Reading their choice…'}</p>`;
-  return `<div class="row"><select class="input" id="admin-tz" data-id="${esc(p.uid)}" aria-label="Their portal's times"${o.busy?' disabled':''}>${admTzOptions(o.z)}</select></div>
-    <p class="hint">The time zone their admin portal shows its times in, on every device. “This device’s clock” follows the clock of whatever they play on.${p.uid===S.uid?' This is your own: the same choice as at the foot of the admin menu.':''}</p>${o.msg?`<p class="hint" aria-live="polite">${esc(o.msg)}</p>`:''}`;
+  return `<div class="row"><select class="input" id="admin-tz" data-id="${esc(p.uid)}" aria-label="Their portal's times"${o.busy?' disabled':''}>${admTzOptions(o.z)}</select></div>${o.msg?`<p class="hint" aria-live="polite">${esc(o.msg)}</p>`:''}`;
 }
 async function admTzOtherLoad(uid){
   let z=null,msg='';try{const d=await S.db.doc('staffPrefs/'+uid).get();z=d.exists?String((d.data()||{}).tz||''):'';if(!admTzOk(z))z='';}catch(e){msg='Could not read it: '+(e.message||e.code||'unknown error');}
@@ -68449,7 +68507,7 @@ go=(f=>function(v){if(v!==S.view){admMenuOpen=false;if(ADM_EXTRA.includes(v))ADM
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;
   if(a==='admin-open'){e.preventDefault();go(S.isOwner?'admin':'admin-reports');return;}
-  if(a==='adm-tab'){e.preventDefault();go(el.dataset.v);const m=document.getElementById('adm-main');if(m)m.focus({preventScroll:true});return;}
+  if(a==='adm-tab'){e.preventDefault();if(el.dataset.v==='admin-players'&&S.isOwner){ADMX.player=null;ADMX.menu=false;}go(el.dataset.v);const m=document.getElementById('adm-main');if(m)m.focus({preventScroll:true});return;}
   if(a==='adm-menu-open'){admMenuOpen=true;admShowMenu();return;}
   if(a==='adm-menu-close'){admHideMenu();return;}
   if(a==='admin-close'){ROLE_PREVIEW.role='admin';ROLE_PREVIEW.serial++;go('nation');return;}
@@ -68574,32 +68632,82 @@ async function adminModerate(a,uid){
   try{ADMX.player=await adminRequest({op:'player',uid});}catch(e){}
   ADMX.modBusy=false;admLoad(true);render();
 }
+/* The player page (5 Dec 2026; the owner: "a mess, a long scroll", 6,328 px in nineteen sections one under another).
+   A player opens on a page of their own, with the way back to the list they came from. Their name, ID, standing and the
+   ways to act stay at the top while it scrolls, with what is worth a look before anything else, and six tabs share out
+   the rest. Every tab is drawn and the others hidden, so what is typed in one survives a switch, and each section's
+   explanation waits behind its ⓘ. A moderator keeps a short page of their own (below). */
+const ADM_PTABS=[['overview','Overview'],['nation','Nation'],['money','Account &amp; money'],['history','Reports &amp; history'],['staff','Staff tools'],['mod','Moderation']];
+const admPtab=()=>ADM_PTABS.some(t=>t[0]===ADMX.ptab)?ADMX.ptab:'overview';
+const admModState=p=>p.banned?'Banned':p.rename?'Hidden until the player chooses a new name':p.hidden?'Hidden':!p.exists&&p.removed?'Nation deleted by a moderator':'No restrictions';
+const admSeen=p=>{const a=p.account,n=p.nation;return Math.max(p.savedAt||0,a&&a.lastRefresh||0,n&&n.t||0);};
+const ADP_I='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 11v6"/><path d="M12 7h.01"/></svg>';
+/* a section of a tab: its heading, an ⓘ for what it is for (in the page, hidden until asked for), then the section */
+function admSec(k,title,body,info){
+  const open=!!(ADMX.info&&ADMX.info[k]);
+  return `<section class="adp-sec" aria-labelledby="adp-h-${k}"><div class="adp-sh"><h3 class="help-h3" id="adp-h-${k}">${title}</h3>${info?`<button type="button" class="adp-ib" data-act="adp-info" data-k="${k}" aria-expanded="${open}" aria-controls="adp-i-${k}" aria-label="About ${esc(title)}">${ADP_I}</button>`:''}</div>${info?`<p class="hint adp-info" id="adp-i-${k}"${open?'':' hidden'}>${info}</p>`:''}${body}</section>`;
+}
+/* what is worth a look before anything else, each with the tab that has it */
+function admFlags(p){
+  const now=Date.now(),R=p.reports||{},a=p.account,n=p.nation,tx=(p.purchases&&p.purchases.tx)||[],al=p.alts||[],L=[];
+  if(p.banned)L.push(['Banned','mod']);else if(p.rename)L.push(['Hidden until a new name','mod']);else if(p.hidden)L.push(['Hidden from other players','mod']);
+  const wk=(R.against||[]).filter(x=>now-x.t<7*DAY).length;
+  if(wk)L.push([`${wk} ${wk===1?'report':'reports'} in the last 7 days`,'history']);
+  if(al.length)L.push([`Same address as ${al[0].name||'an account with no nation'}${al.length>1?` and ${al.length-1} more`:''}`,'money']);
+  if(a&&a.disabled)L.push(['Account disabled','money']);
+  if(tx.some(t=>t.refund))L.push(['Refund asked','money']);
+  if(tx.some(t=>!t.ok))L.push(['A purchase not delivered','money']);
+  if(tx.some(t=>(t.adj||[]).some(x=>/chargeback/i.test(String(x.action||'')))))L.push(['Chargeback','money']);
+  if(p.rc&&(p.rc.h==='ip'||p.rc.h==='dev'))L.push([`Recruit held: same ${p.rc.h==='dev'?'device':'address'}`,'nation']);
+  if(n&&n.bq&&n.bq.st)L.push([`${n.bq.st} queued ${n.bq.st===1?'work':'works'} timed oddly`,'nation']);
+  if(p.watch)L.push(['On the watchlist','mod']);
+  return L;
+}
+/* the top of the page, which stays put while it scrolls */
+function admPlayerHead(p){
+  const a=p.account,c=p.club||{},now=Date.now(),cur=admPtab(),seen=admSeen(p),st=admModState(p),flags=admFlags(p),u=esc(p.uid);
+  const against=((p.reports||{}).against||[]).length;
+  const mi=(k,l,d)=>`<button type="button" role="menuitem" data-act="adp-mod" data-a="${k}" data-id="${u}"${d?' class="adm-danger"':''}>${l}</button>`;
+  const menu=p.uid===S.uid?'':`<div class="adp-mw"><button type="button" class="btn small" data-act="adp-menu" aria-haspopup="menu" aria-expanded="${!!ADMX.menu}"${ADMX.menu?' aria-controls="adp-menu"':''}>Moderate <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>${ADMX.menu?`<div class="adp-menu" role="menu" id="adp-menu" aria-label="Moderate ${esc(p.name)}">${p.hidden?mi('unhide',p.rename?'Unhide without a new name':'Unhide'):p.exists?mi('hide','Hide the nation…'):''}${p.exists&&!p.rename?mi('rename','Force a rename…'):''}${p.exists?mi('remove','Delete the nation…'):''}${p.banned?mi('unban','Unban'):mi('ban','Ban the player…',1)}${mi('watch',p.watch?'The watchlist…':'Add to the watchlist…')}</div>`:''}</div>`;
+  const view=p.exists?(p.reg===REG.id?`<button type="button" class="btn ghost small" data-act="visit" data-id="${u}">View nation</button>`:obsVisitBtn(p.reg,p.uid))+pvBtn(p.reg,p.uid):'';
+  const chips=[...rolePills(p.uid),a?`<span class="chip${a.disabled?' bad':''}">${a.disabled?'Disabled':a.kind==='registered'?'Registered':'Guest'}</span>`:'<span class="chip">No account</span>',
+    c.until>now?`<span class="chip ok">Club · ${c.plan==='comp'?'free':c.plan==='gift'?'gifted':'paying'}</span>`:'',
+    `<span class="chip${st==='No restrictions'?' ok':' bad'}">${esc(st)}</span>`,p.watch?'<span class="chip bad">Watched</span>':''].join('');
+  return `<header class="adp-head"><div class="adp-top"><div class="adp-who"><h1 class="adp-name">${esc(p.name)}</h1>
+      <p class="adp-sub"><span>${p.reg?esc(regName(p.reg)):'No nation'}</span><span aria-hidden="true">·</span><code>${u}</code><button type="button" class="linkish small" data-act="adp-copy" data-id="${u}">Copy ID</button><span aria-hidden="true">·</span><span>Last seen ${seen?esc(rel(seen)):'never'}</span></p></div>
+    <div class="adp-acts"><button type="button" class="btn ghost small" data-act="adp-note">Add note</button>${view}${menu}</div></div>
+    <p class="adp-chips">${chips}</p>
+    ${flags.length?`<div class="adp-flags" role="group" aria-label="Worth a look"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><b>Worth a look</b>${flags.map(([t,k])=>`<button type="button" class="adp-flag" data-act="adm-ptab" data-v="${k}">${esc(t)}</button>`).join('')}</div>`:''}
+    <div class="adp-tabs" role="tablist" aria-label="${esc(p.name)}">${ADM_PTABS.map(([k,l])=>`<button type="button" role="tab" class="adp-tab" id="adp-t-${k}" data-act="adm-ptab" data-v="${k}" aria-controls="adp-p-${k}" aria-selected="${k===cur}" tabindex="${k===cur?0:-1}">${l}${k==='history'&&against?`<span class="adp-n" title="Reports against them">${against}</span>`:''}</button>`).join('')}</div></header>`;
+}
+/* the overview: the cards, the latest staff note and the latest events */
+function admOverview(p){
+  const N=p.staffNote&&Array.isArray(p.staffNote.entries)?p.staffNote.entries:[],e=N[0],ev=admEvents(p).slice(0,5);
+  const who=by=>by===S.uid?'you':by?`<code>${esc(String(by).slice(0,8))}…</code>`:'a colleague';
+  return `${adminCards(p)}<div class="adp-row">
+    <section class="adp-sec" aria-labelledby="adp-h-ln"><h3 class="help-h3" id="adp-h-ln">Latest staff note</h3>${e?`<p class="hint">${esc(adminTime(e.t))} · ${who(e.by)}</p><div class="adm-note-x">${esc(e.text)}</div>`:'<p class="hint">Nothing written about this player yet.</p>'}
+      <div class="row"><button type="button" class="btn ghost small" data-act="adp-note">${N.length>1?`All ${N.length} notes · add one`:'Add a note'}</button></div></section>
+    <section class="adp-sec adp-wide" aria-labelledby="adp-h-le"><h3 class="help-h3" id="adp-h-le">Latest events</h3>${ev.length?admEvList(ev):'<p class="hint">Nothing recorded yet.</p>'}
+      <div class="row"><button type="button" class="btn ghost small" data-act="adm-ptab" data-v="history">Full timeline</button></div></section></div>`;
+}
 function adminPlayerDetail(p){
   if(!p)return '';
-  const mod=p.banned?'Banned':p.rename?'Hidden until the player chooses a new name':p.hidden?'Hidden':!p.exists&&p.removed?'Nation deleted by a moderator':'No restrictions';
-  return `<section class="adm-detail" aria-label="Player details"><h2 class="h2" style="margin-top:0">${esc(p.name)}</h2><dl><dt>Player ID</dt><dd><code>${esc(p.uid)}</code></dd><dt>Region</dt><dd>${p.reg?esc(regName(p.reg)):'No nation'}</dd><dt>Last confirmed save</dt><dd>${esc(adminTime(p.savedAt))}</dd><dt>Server revision</dt><dd>${p.revision}</dd><dt>Moderation</dt><dd>${mod}${p.note?': '+esc(p.note):''}</dd><dt>Reporting sessions</dt><dd>${p.sessions.length}</dd></dl>
-${adminCards(p)}
-    <h3 class="help-h3">Nation</h3>${adminNation(p)}
-    <h3 class="help-h3">Account</h3>${adminAccount(p.account)}
-    <h3 class="help-h3">One-time sign-in</h3>${adminOnce(p)}
-    <h3 class="help-h3">Same address</h3>${adminAlts(p)}
-    <h3 class="help-h3">Purchases</h3>${adminPurchases(p)}
-    <h3 class="help-h3">Reports and tickets</h3>${adminReports(p)}
-    <h3 class="help-h3">Timeline</h3>${adminTimeline(p)}
-    <div class="row"><button class="btn ghost small" data-act="admin-history" data-id="${esc(p.uid)}">View admin history</button>${p.exists?pvBtn(p.reg,p.uid):''}${p.exists&&p.reg===REG.id?`<button class="btn ghost small" data-act="visit" data-id="${esc(p.uid)}">View nation</button>`:p.exists?obsVisitBtn(p.reg,p.uid):''}</div>
-    <h3 class="help-h3">Moderator</h3>${adminModRole(p)}
-    <h3 class="help-h3">Ambassador</h3>${adminAmbRole(p)}
-    <h3 class="help-h3">Wiki administrator</h3>${adminWikiRole(p)}
-    <h3 class="help-h3">Mentor</h3>${typeof adminMentorRole==='function'?adminMentorRole(p):''}
-    ${isStaff(p.uid)||isModId(p.uid)?`<h3 class="help-h3">Portal clock</h3>${adminClock(p)}`:''}
-    <h3 class="help-h3">The Chancery Club</h3>${adminClub(p)}
-    <h3 class="help-h3">Shop packs</h3>${adminPacks(p)}
-    <h3 class="help-h3">Land credits</h3>${adminLand(p)}
-    <h3 class="help-h3">Recruiting</h3>${adminRecruit(p)}
-    <h3 class="help-h3">Staff notes</h3>${adminNotes(p)}
-    <h3 class="help-h3">Letters with other players</h3>${adminLetters(p)}
-    <h3 class="help-h3">Watchlist</h3>${adminWatch(p)}
-    <h3 class="help-h3">Moderation</h3>${adminModActions(p)}</section>`;
+  const cur=admPtab(),st=admModState(p),u=esc(p.uid);
+  const panel=(k,html)=>`<div class="adp-panel" role="tabpanel" id="adp-p-${k}" aria-labelledby="adp-t-${k}"${k===cur?'':' hidden'}>${html}</div>`;
+  return `<section class="adm-detail adp" aria-label="Player details">${admPlayerHead(p)}
+    ${panel('overview',admOverview(p))}
+    ${panel('nation',admSec('nation','Nation',adminNation(p,true))+`<div class="adp-row">${admSec('recruit','Recruiting',adminRecruit(p))}${admSec('letters','Letters with other players',adminLetters(p),'Letters are private. Open them only to look into a report or a rule break. Each list and each conversation you open is written to the admin audit log with your reason; the player is not told.')}</div>`)}
+    ${panel('money',`<div class="adp-row">${admSec('account','Account',adminAccount(p.account))}${admSec('once','One-time sign-in',adminOnce(p),'For a player who cannot get back in. The link signs whoever opens it in to this nation, once, within a day; the player is asked first, and then shown how to make sure they can get back in on their own. A new link cancels the last. The player gets a letter from the Edictum Team when it is used.')}</div>`
+      +admSec('alts','Same address',adminAlts(p),'Other accounts last seen from the same address in the last 90 days. A shared household, school or mobile network can explain this.')
+      +admSec('buy','Purchases',adminPurchases(p)))}
+    ${panel('history',admSec('reports','Reports and tickets',adminReports(p))+admSec('timeline','Timeline',adminTimeline(p)))}
+    ${panel('staff',admSec('roles','Roles',adminRoles(p),ADM_ROLES_INFO)
+      +(isStaff(p.uid)||isModId(p.uid)?admSec('clock','Portal clock',adminClock(p),'The time zone their admin portal shows its times in, on every device. “This device’s clock” follows the clock of whatever they play on.'+(p.uid===S.uid?' This is your own: the same choice as at the foot of the admin menu.':'')):'')
+      +admSec('give','Give',adminGive(p),ADM_GIVE_INFO)
+      +admSec('notes','Staff notes',adminNotes(p)))}
+    ${panel('mod',admSec('mod','Moderation',`<dl><dt>Moderation</dt><dd>${esc(st)}${p.note?': '+esc(p.note):''}</dd></dl>${adminModActions(p)}<div class="row"><button type="button" class="btn ghost small" data-act="admin-history" data-id="${u}">View admin history</button></div>`)
+      +admSec('watch','Watchlist',adminWatch(p),'The alerts job reports when this player plays again, changes name or region, is reported or loses the nation, and the watchlist compares their nation with now.'))}
+  </section>`;
 }
 /* the player page at a glance, and its panels (functions/admin.js, overview()) */
 const ADM_PRODUCT={winterpack:'Winter Pack',founder:'Founder’s Package',idpack:'Identity Card Pack',vip:'Chancery Club, monthly',vipyear:'Chancery Club, yearly',giftvip:'Gifted Club month',bfpack:'Black Friday Pack',orpack:'Old Republic Pack',sailpack:'Age of Sail Pack',cbpack:'Central Bank Pack',tulippack:'Tulip Mania Pack',cartopack:'Cartographer’s Pack',embpack:'Embassy Stationery',mayapack:'Mayan Pack',afripack:'African Kingdoms Pack',beastpack:'Bestiary Pack',sparpack:'Spartan Pack'};
@@ -68607,68 +68715,85 @@ const ADM_PRODUCT={winterpack:'Winter Pack',founder:'Founder’s Package',idpack
 const admProd=t=>Array.isArray(t.products)&&t.products.length>1?'Basket: '+t.products.map(k=>ADM_PRODUCT[k]||k).join(' + '):ADM_PRODUCT[t.product]||t.product;
 const admEdict=id=>{try{return (ISSUE_BY_ID[id]||{}).t||id;}catch(e){return id;}};
 function adminCards(p){
-  const a=p.account,c=p.club||{},n=p.nation,now=Date.now(),R=p.reports||{},against=(R.against||[]).length,alts=(p.alts||[]).length;
-  const card=(l,v,warn)=>`<div class="adm-card${warn?' warn':''}"><span>${l}</span><b>${v}</b></div>`;
-  const mod=p.banned?'Banned':p.rename?'Rename asked':p.hidden?'Hidden':!p.exists&&p.removed?'Nation deleted':'Clear';
+  const a=p.account,c=p.club||{},n=p.nation,now=Date.now(),R=p.reports||{},against=(R.against||[]).length,al=p.alts||[],seen=admSeen(p);
+  const card=(l,v,sub,warn)=>`<div class="adm-card${warn?' warn':''}"><span>${l}</span><b>${v}</b>${sub?`<span>${sub}</span>`:''}</div>`;
   return `<div class="adm-cards">${[
-    card('Account',a?(a.disabled?'Disabled':a.kind==='registered'?'Registered':'Guest'):'No account',a&&a.disabled),
-    card('Chancery Club',c.until>now?(c.plan==='comp'?'Free':c.plan==='gift'?'Gifted':'Paying')+' · '+esc(adminTime(c.until)):'No'),
-    card('Moderation',mod,mod!=='Clear'),
-    card('Last seen',esc(adminTime(Math.max(p.savedAt||0,a&&a.lastRefresh||0,n&&n.t||0)))),
-    card('Region',p.reg?esc(regName(p.reg)):'No nation'),
-    card('Population',n?esc(fmtPop(Number(n.pop)||0)):'–'),
-    card('Engagement',n&&n.eng?admEng(n.eng)+' <span class="hint">of 100</span>':'–'),
-    card('Watchlist',p.watch?'Watched':'No',!!p.watch),
-    card('Reports against',against,against>0),
-    card('Same address',alts,alts>0)].join('')}</div>`;
+    card('Account',a?(a.disabled?'Disabled':a.kind==='registered'?'Registered':'Guest'):'No account',a&&a.linked&&a.linked.length?esc(a.linked.map(k=>ADM_SIGN_IN[k]||k).join(', ')):'',a&&a.disabled),
+    card('Chancery Club',c.until>now?(c.plan==='comp'?'Free':c.plan==='gift'?'Gifted':'Paying'):'No',c.until>now?'until '+esc(adminTime(c.until)):''),
+    card('Founded',n&&n.founded?esc(fmtDate(n.founded)):'–',n?`${Number(n.dec)||0} ${n.dec===1?'ruling':'rulings'}`:''),
+    card('Population',n?esc(fmtPop(Number(n.pop)||0)):'–',n?`${n.cities} ${n.cities===1?'city':'cities'} · ${n.claims} claims`:''),
+    card('Engagement',n&&Array.isArray(n.eng)?admEng(n.eng)+' <span class="hint">of 100</span>':'–'),
+    card('Purchases',String(((p.purchases||{}).tx||[]).length)),
+    card('Reports against',against,'',against>0),
+    card('Same address',al.length,al.length?esc(al[0].name||'no nation'):'',al.length>0)].join('')}</div>`;
 }
-function adminNation(p){
-  const n=p.nation;if(!n)return '<p class="hint">No nation saved.</p>';
-  return `<dl><dt>Founded</dt><dd>${n.founded?esc(adminTime(n.founded)):'–'}</dd><dt>Rulings</dt><dd>${n.dec}${n.inbox?` · ${n.inbox} waiting`:''}</dd><dt>Cities / claims</dt><dd>${n.cities} / ${n.claims}</dd><dt>Tutorial</dt><dd>${n.tut} tasks done${n.lists?` · lists ${esc(n.lists)}`:''}</dd>${n.features&&n.features.length?`<dt>Uses</dt><dd>${esc(n.features.join(', '))}</dd>`:''}</dl>
-    ${typeof adminQueue==='function'?adminQueue(n):''}
-    ${n.rulings&&n.rulings.length?`<p class="hint">Latest rulings</p><ul class="adm-tl">${n.rulings.map(r=>`<li><time>${esc(adminTime(r.t))}</time>${esc(admEdict(r.id))}${r.o<0?' · skipped':` · option ${r.o+1}`}</li>`).join('')}</ul>`:''}`;
+function adminNation(p,own){
+  const n=p.nation,save=own?`<dt>Last confirmed save</dt><dd>${esc(adminTime(p.savedAt))}</dd><dt>Server revision</dt><dd>${p.revision}</dd><dt>Reporting sessions</dt><dd>${(p.sessions||[]).length}</dd>`:'';
+  if(!n)return '<p class="hint">No nation saved.</p>'+(own?`<dl>${save}</dl>`:'');
+  return `<dl><dt>Founded</dt><dd>${n.founded?esc(adminTime(n.founded)):'–'}</dd><dt>Rulings</dt><dd>${n.dec}${n.inbox?` · ${n.inbox} waiting`:''}</dd><dt>Cities / claims</dt><dd>${n.cities} / ${n.claims}</dd><dt>Tutorial</dt><dd>${n.tut} tasks done${n.lists?` · lists ${esc(n.lists)}`:''}</dd>${save}${n.features&&n.features.length?`<dt>Uses</dt><dd>${esc(n.features.join(', '))}</dd>`:''}</dl>
+    ${typeof adminQueue==='function'?adminQueue(n):''}`;
 }
 function adminAlts(p){
   const L=p.alts||[];if(!p.account||!p.account.ip)return '<p class="hint">No address on record (kept 90 days).</p>';
   if(!L.length)return '<p class="hint">No other account was seen from this address in the last 90 days.</p>';
-  return `<p class="hint">Other accounts last seen from the same address. A shared household, school or mobile network can explain this.</p><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Nation</th><th>Region</th><th>Seen there</th><th></th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(x.name||'No nation')}<br><code>${esc(x.uid)}</code></td><td>${x.reg?esc(regName(x.reg)):'–'}</td><td>${esc(adminTime(x.at))}</td><td><button class="btn ghost small" data-act="admin-inspect" data-id="${esc(x.uid)}">Inspect</button></td></tr>`).join('')}</tbody></table></div>`;
+  return `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Nation</th><th>Region</th><th>Seen there</th><th></th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(x.name||'No nation')}<br><code>${esc(x.uid)}</code></td><td>${x.reg?esc(regName(x.reg)):'–'}</td><td>${esc(adminTime(x.at))}</td><td><button class="btn ghost small" data-act="admin-inspect" data-id="${esc(x.uid)}">Inspect</button></td></tr>`).join('')}</tbody></table></div>`;
 }
 function adminPurchases(p){
   const P=p.purchases;if(!P)return '';
-  const owns=Object.keys(P.owns||{}).map(k=>ADM_PRODUCT[k]||k);
   const link=P.ctm?`<a href="https://${P.env==='live'?'':'sandbox-'}vendors.paddle.com/customers-v2/${encodeURIComponent(P.ctm)}" target="_blank" rel="noopener">Open customer in Paddle</a>`:'No Paddle customer yet';
-  return `<p>Owns: ${owns.length?esc(owns.join(', ')):'nothing'} · ${link}</p>${P.tx.length?`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Paid</th><th>Product</th><th>Status</th><th>Transaction</th></tr></thead><tbody>${P.tx.map(t=>`<tr><td>${esc(adminTime(t.t))}</td><td>${esc(admProd(t))}${t.gift?'<br><span class="hint">gift'+(t.payer?' from <code>'+esc(t.payer)+'</code>':'')+'</span>':''}</td><td>${esc(t.status)}${t.ok?'':' · not delivered'}${t.refund?' · refund asked ('+esc(t.refund)+')':''}${t.adj.map(a=>'<br>'+esc(a.action+' '+a.status)).join('')}</td><td><code>${esc(t.id)}</code></td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">No transactions.</p>'}`;
+  return `<p>${link}</p>${P.tx.length?`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Paid</th><th>Product</th><th>Status</th><th>Transaction</th></tr></thead><tbody>${P.tx.map(t=>`<tr><td>${esc(adminTime(t.t))}</td><td>${esc(admProd(t))}${t.gift?'<br><span class="hint">gift'+(t.payer?' from <code>'+esc(t.payer)+'</code>':'')+'</span>':''}</td><td>${esc(t.status)}${t.ok?'':' · not delivered'}${t.refund?' · refund asked ('+esc(t.refund)+')':''}${t.adj.map(a=>'<br>'+esc(a.action+' '+a.status)).join('')}</td><td><code>${esc(t.id)}</code></td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">No transactions.</p>'}`;
 }
 function adminReports(p){
   const R=p.reports||{},why=x=>`<time>${esc(adminTime(x.t))}</time>${esc(REPORT_WHY[x.reason]||x.reason)}${x.note?': '+esc(x.note):''}`;
-  const part=(h,L,f)=>`<p class="hint">${h} (${L.length})</p>${L.length?`<ul class="adm-tl">${L.map(x=>`<li>${f(x)}</li>`).join('')}</ul>`:''}`;
-  return part('Reports against this player',R.against||[],x=>`${why(x)} · by <button class="linkish" data-act="admin-inspect" data-id="${esc(x.by)}">${esc(x.by.slice(0,8))}…</button>`)
-    +part('Reports filed by this player',R.by||[],x=>`${why(x)} · about ${esc(x.name||x.target)}`)
-    +part('Support tickets',R.tickets||[],x=>`<time>${esc(adminTime(x.t))}</time>${esc(x.topic)} · ${esc(x.st)}${x.n?` · ${x.n} ${x.n===1?'reply':'replies'}`:''}${x.x?': '+esc(x.x):''}`)
-    +part('Bug reports',R.bugs||[],x=>`<time>${esc(adminTime(x.t))}</time>${esc(x.ti)} · ${esc(x.st)}`);
+  const G=[['Reports against this player',R.against||[],x=>`${why(x)} · by <button class="linkish" data-act="admin-inspect" data-id="${esc(x.by)}">${esc(x.by.slice(0,8))}…</button>`],
+    ['Reports filed by this player',R.by||[],x=>`${why(x)} · about ${esc(x.name||x.target)}`],
+    ['Support tickets',R.tickets||[],x=>`<time>${esc(adminTime(x.t))}</time>${esc(x.topic)} · ${esc(x.st)}${x.n?` · ${x.n} ${x.n===1?'reply':'replies'}`:''}${x.x?': '+esc(x.x):''}`],
+    ['Bug reports',R.bugs||[],x=>`<time>${esc(adminTime(x.t))}</time>${esc(x.ti)} · ${esc(x.st)}`]];
+  /* the kinds with nothing in them share one line */
+  const none=G.filter(g=>!g[1].length).map(g=>g[0].toLowerCase());
+  return G.filter(g=>g[1].length).map(([h,L,f])=>`<p class="hint">${h} (${L.length})</p><ul class="adm-tl">${L.map(x=>`<li>${f(x)}</li>`).join('')}</ul>`).join('')
+    +(none.length?`<p class="hint">No ${none.length>1?none.slice(0,-1).join(', ')+' or '+none[none.length-1]:none[0]}.</p>`:'');
 }
-function adminTimeline(p){
-  const ev=[],a=p.account,add=(t,txt)=>{if(t)ev.push([t,txt]);};
-  if(a){add(a.created,'Account created');add(a.lastSignIn,'Last sign-in');}
-  if(p.nation){add(p.nation.founded,'Nation founded');for(const r of p.nation.rulings||[])add(r.t,'Ruled on '+esc(admEdict(r.id)));}
-  for(const s of p.sessions||[])add(s.t,`Session report · ${esc(s.device||'device')} · ${esc(s.status||'')}`);
-  for(const t of (p.purchases||{}).tx||[])add(t.t,'Bought '+esc(admProd(t))+(t.adj.length?' · '+esc(t.adj.map(x=>x.action).join(', ')):''));
+/* everything on record about the player, newest first, as [time, kind, text]: the timeline filters by kind */
+function admEvents(p){
+  const ev=[],a=p.account,add=(t,k,txt)=>{if(t)ev.push([t,k,txt]);};
+  if(a){add(a.created,'play','Account created');add(a.lastSignIn,'play','Last sign-in');}
+  if(p.nation){add(p.nation.founded,'play','Nation founded');for(const r of p.nation.rulings||[])add(r.t,'play','Ruled on '+esc(admEdict(r.id))+(r.o<0?' · skipped':` · option ${r.o+1}`));}
+  for(const s of p.sessions||[])add(s.t,'play',`Session report · ${esc(s.device||'device')} · ${esc(s.status||'')}`);
+  for(const t of (p.purchases||{}).tx||[])add(t.t,'money','Bought '+esc(admProd(t))+(t.adj&&t.adj.length?' · '+esc(t.adj.map(x=>x.action).join(', ')):''));
   const R=p.reports||{};
-  for(const x of R.against||[])add(x.t,'Reported: '+esc(REPORT_WHY[x.reason]||x.reason));
-  for(const x of R.by||[])add(x.t,'Filed a report about '+esc(x.name||x.target));
-  for(const x of R.tickets||[])add(x.t,'Support ticket: '+esc(x.topic));
-  for(const x of R.bugs||[])add(x.t,'Bug report: '+esc(x.ti));
-  for(const x of p.actions||[])add(x.t,'Admin: '+esc(x.action.replace(/_/g,' '))+(x.reason?' · '+esc(x.reason):'')+(x.outcome==='failed'?' (failed)':''));
-  ev.sort((x,y)=>y[0]-x[0]);
-  return ev.length?`<ul class="adm-tl">${ev.slice(0,80).map(([t,x])=>`<li><time>${esc(adminTime(t))}</time>${x}</li>`).join('')}</ul>`:'<p class="hint">Nothing recorded yet.</p>';
+  for(const x of R.against||[])add(x.t,'reports','Reported: '+esc(REPORT_WHY[x.reason]||x.reason));
+  for(const x of R.by||[])add(x.t,'reports','Filed a report about '+esc(x.name||x.target));
+  for(const x of R.tickets||[])add(x.t,'reports','Support ticket: '+esc(x.topic));
+  for(const x of R.bugs||[])add(x.t,'reports','Bug report: '+esc(x.ti));
+  for(const x of p.actions||[])add(x.t,'staff','Admin: '+esc(x.action.replace(/_/g,' '))+(x.reason?' · '+esc(x.reason):'')+(x.outcome==='failed'?' (failed)':''));
+  return ev.sort((x,y)=>y[0]-x[0]);
 }
-/* a moderator: an admin appoints one here (functions/admin.js, setMod). They get the green Mod pill and badge, and a portal
-   with the report queue (close a report, remove the reported line) and every region's chat (silence, delete) */
-function adminModRole(p){
-  const on=isModId(p.uid),busy=ADMX.modRoleBusy?' disabled':'';
-  if(isStaff(p.uid)&&!on)return '<p class="hint">This player is an admin.</p>';
-  return `<p>${on?MOD_PILL:'<span class="chip">Not a moderator</span>'}</p><div class="row"><button class="btn small${on?' ghost':''}" data-act="admin-modrole" data-v="${on?'off':'on'}" data-id="${esc(p.uid)}"${busy}>${on?'Stand down as moderator':'Appoint as moderator'}</button></div>
-    <p class="hint">A moderator sees the Reports queue and every region’s chat in a small portal (the green Mod pill beside their nation), can silence players, delete chat lines, remove a reported line and close reports. Hiding, removing and banning stay with admins. They reload the game to get it.</p>${ADMX.modRoleMsg?`<p class="hint" aria-live="polite">${esc(ADMX.modRoleMsg)}</p>`:''}`;
+const ADP_TLK={play:'Play',money:'Money',reports:'Reports',staff:'Staff'};
+const admEvList=L=>`<ul class="adm-tl adp-ev">${L.map(([t,k,x])=>`<li><time>${esc(adminTime(t))}</time><span class="adp-k ${k}">${ADP_TLK[k]}</span><span>${x}</span></li>`).join('')}</ul>`;
+/* the timeline, ten at a time (up to 80), of one kind or all */
+function adminTimeline(p){
+  const ev=admEvents(p);if(!ev.length)return '<p class="hint">Nothing recorded yet.</p>';
+  const n=k=>k==='all'?ev.length:ev.filter(e=>e[1]===k).length,f=ADMX.tlF&&ADMX.tlF!=='all'&&n(ADMX.tlF)?ADMX.tlF:'all';
+  const L=ev.filter(e=>f==='all'||e[1]===f).slice(0,80),show=ADMX.tlMore?L:L.slice(0,10);
+  const fl=(k,l)=>`<button type="button" class="adp-fl" data-act="adp-tl" data-v="${k}" aria-pressed="${f===k}">${l} · ${n(k)}</button>`;
+  return `<div class="adp-tlf" role="group" aria-label="Which events">${fl('all','All')}${Object.entries(ADP_TLK).filter(([k])=>n(k)).map(([k,l])=>fl(k,l)).join('')}</div>${admEvList(show)}${L.length>show.length?`<button type="button" class="btn ghost small" data-act="adp-tl-more">Show ${L.length-show.length} more</button>`:''}`;
+}
+/* The four roles an admin hands out, one switch each (functions/admin.js setMod, setAmb, setWiki; the mentors' setMentor):
+   a moderator gets the green Mod pill and badge and a portal with the report queue and every region's chat; an Edictum
+   Ambassador the blue pill and Silence in a chat line's menu; a Wiki Administrator the silver pill and no powers; a mentor
+   the light blue pill and the Mentor Desk. Roles stack. A moderator reading a player never sees this (their own page). */
+const ADM_ROLES_INFO='A moderator sees the Reports queue and every region’s chat in a small portal, can silence players, delete chat lines, remove a reported line and close reports; hiding, removing and banning stay with admins. An ambassador has the blue pill on their nation card and beside their lines in the chats, and can silence a player from a chat line’s menu: no portal, no removing lines, no lifting a silence, and never staff or another ambassador. A wiki administrator looks after the players’ Edictum Wiki: in the game it is a title and nothing more, the silver pill on their nation card, beside their lines in the chats and on their Community Board posts. A mentor answers players’ questions on the Mentor Desk and needs a linked sign-in; most come through an application, under Support › Mentors. Roles stack: with more than one, every pill shows, and the name takes the colour of the highest: admin, then moderator, then wiki administrator, then ambassador. Moderators and ambassadors reload the game to get their tools.';
+function adminRoles(p){
+  const u=esc(p.uid),mod=isModId(p.uid),amb=isAmbId(p.uid),wiki=isWikiId(p.uid),staff=isStaff(p.uid);
+  const sw=(act,on,yes,no,busy)=>`<button type="button" role="switch" class="adp-sw" aria-checked="${on}" data-act="${act}" data-v="${on?'off':'on'}" data-id="${u}"${busy?' disabled':''}><span class="u-sr">${on?no:yes}</span></button>`;
+  const tile=(name,head,ctl,desc)=>`<div class="adp-role"><p class="adp-role-h"><b>${name}</b> ${head}</p>${ctl}<p class="adp-role-d">${desc}</p></div>`;
+  const msgs=[ADMX.modRoleMsg,ADMX.ambRoleMsg,ADMX.wikiRoleMsg].filter(Boolean).map(m=>`<p class="hint" aria-live="polite">${esc(m)}</p>`).join('');
+  return `<div class="adp-roles">
+    ${tile('Moderator',mod?MOD_PILL:'<span class="chip">Not a moderator</span>',staff&&!mod?'':sw('admin-modrole',mod,'Appoint as moderator','Stand down as moderator',ADMX.modRoleBusy),staff&&!mod?'This player is an admin.':'Reports queue and region chats: silence, delete lines, close reports.')}
+    ${tile('Ambassador',amb?AMB_PILL:'<span class="chip">Not an ambassador</span>',staff&&!amb?'':sw('admin-ambrole',amb,'Appoint as ambassador','Stand down as ambassador',ADMX.ambRoleBusy),staff&&!amb?`This player is ${mod?'a moderator':'an admin'}, and can silence players already.`:'Blue pill; can silence from a chat line. No portal.')}
+    ${tile('Wiki administrator',wiki?WIKI_PILL:'<span class="chip">Not a wiki administrator</span>',sw('admin-wikirole',wiki,'Appoint as wiki administrator','Stand down as wiki administrator',ADMX.wikiRoleBusy),'Silver pill. A title, with no powers.')}
+    ${adminMentorRole(p)}</div>${msgs}`;
 }
 async function adminModRoleSet(uid,on){
   const p=ADMX.player;if(!p||p.uid!==uid||ADMX.modRoleBusy)return;
@@ -68677,32 +68802,12 @@ async function adminModRoleSet(uid,on){
   catch(e){ADMX.modRoleMsg='That did not work: '+(e.message||e.code||'unknown error');}
   ADMX.modRoleBusy=false;render();
 }
-/* an Edictum Ambassador: an admin appoints one here (functions/admin.js, setAmb). The blue Ambassador pill on their nation
-   card and chat lines, and Silence in a chat line's menu; no portal. A moderator reading this page sees whether they are one */
-function adminAmbRole(p){
-  const on=isAmbId(p.uid),busy=ADMX.ambRoleBusy?' disabled':'';
-  if(isStaff(p.uid)&&!on)return `<p class="hint">This player is ${isModId(p.uid)?'a moderator':'an admin'}, and can silence players already.</p>`;
-  const pill=`<p>${on?AMB_PILL:'<span class="chip">Not an ambassador</span>'}</p>`;
-  if(!S.isOwner)return pill;
-  return `${pill}<div class="row"><button class="btn small${on?' ghost':''}" data-act="admin-ambrole" data-v="${on?'off':'on'}" data-id="${esc(p.uid)}"${busy}>${on?'Stand down as ambassador':'Appoint as ambassador'}</button></div>
-    <p class="hint">An ambassador has the blue Ambassador pill on their nation card and beside their lines in the chats, and can silence a player from a chat line’s menu. That is all: no portal, no removing lines, no lifting a silence (moderators and admins do that on Region chats), and they cannot silence staff or another ambassador. They reload the game to get Silence.</p>${ADMX.ambRoleMsg?`<p class="hint" aria-live="polite">${esc(ADMX.ambRoleMsg)}</p>`:''}`;
-}
 async function adminAmbRoleSet(uid,on){
   const p=ADMX.player;if(!p||p.uid!==uid||ADMX.ambRoleBusy)return;
   ADMX.ambRoleBusy=true;ADMX.ambRoleMsg='';render();
   try{await adminRequest({op:'setAmb',uid,on});if(!S.ambs)S.ambs=new Set();if(on)S.ambs.add(uid);else S.ambs.delete(uid);ADMX.ambRoleMsg=on?'Appointed. Everyone sees the blue Ambassador pill now; they can silence players once they reload the game.':'No longer an ambassador.';}
   catch(e){ADMX.ambRoleMsg='That did not work: '+(e.message||e.code||'unknown error');}
   ADMX.ambRoleBusy=false;render();
-}
-/* a Wiki Administrator: an admin names one here (functions/admin.js, setWiki). A title with no power in the game: the
-   silver pill on their nation card, beside their lines in the chats and on their Community Board posts. It goes with any
-   other role. A moderator reading this page sees whether they are one */
-function adminWikiRole(p){
-  const on=isWikiId(p.uid),busy=ADMX.wikiRoleBusy?' disabled':'';
-  const pill=`<p>${on?WIKI_PILL:'<span class="chip">Not a wiki administrator</span>'}</p>`;
-  if(!S.isOwner)return pill;
-  return `${pill}<div class="row"><button class="btn small${on?' ghost':''}" data-act="admin-wikirole" data-v="${on?'off':'on'}" data-id="${esc(p.uid)}"${busy}>${on?'Stand down as wiki administrator':'Appoint as wiki administrator'}</button></div>
-    <p class="hint">A wiki administrator looks after the players’ Edictum Wiki. In the game it is a title and nothing more: the silver Wiki Administrator pill on their nation card, beside their lines in the chats and on their Community Board posts, with no powers. It goes with any other role. With more than one, every pill shows, and the name takes the colour of the highest: admin, then moderator, then wiki administrator, then ambassador.</p>${ADMX.wikiRoleMsg?`<p class="hint" aria-live="polite">${esc(ADMX.wikiRoleMsg)}</p>`:''}`;
 }
 async function adminWikiRoleSet(uid,on){
   const p=ADMX.player;if(!p||p.uid!==uid||ADMX.wikiRoleBusy)return;
@@ -68720,7 +68825,7 @@ function adminClub(p){
   return `<p>${state}</p>${comp?`<p class="hint">Free membership granted by ${comp.by===S.uid?'you':`<code>${esc(comp.by)}</code>`} ${esc(rel(comp.at))}, until ${esc(adminTime(comp.until))}${comp.why?': '+esc(comp.why):''}.</p>`:''}
     <div class="field"><label for="admin-club-why">Reason (kept in the audit log)</label><input class="input" id="admin-club-why" maxlength="500" value="${esc(ADMX.clubWhy)}" placeholder="e.g. Tester, contest prize, support goodwill"></div>
     <div class="row"><select class="input" id="admin-club-days" aria-label="How long">${ADM_CLUB_DAYS.map(([d,l])=>`<option value="${d}"${ADMX.clubDays===d?' selected':''}>${l}</option>`).join('')}</select><button class="btn small" data-act="admin-club" data-v="on" data-id="${esc(p.uid)}"${busy}>${comp?'Change free membership':'Enable the Club'}</button>${comp?`<button class="btn ghost small adm-danger" data-act="admin-club" data-v="off" data-id="${esc(p.uid)}"${busy}>Disable the free membership</button>`:''}</div>
-    <p class="hint">A free membership starts now and runs for the chosen time, with every Club benefit and a monthly pick. It does not touch a paid membership: that is cancelled or refunded in Paddle.</p>${ADMX.clubMsg?`<p class="hint" aria-live="polite">${esc(ADMX.clubMsg)}</p>`:''}`;
+    ${ADMX.clubMsg?`<p class="hint" aria-live="polite">${esc(ADMX.clubMsg)}</p>`:''}`;
 }
 async function adminClubSet(uid,on){
   const p=ADMX.player;if(!p||p.uid!==uid||ADMX.clubBusy)return;
@@ -68736,14 +68841,28 @@ function adminPacks(p){
   const L=Array.isArray(p.packs)?p.packs:[],busy=ADMX.packBusy?' disabled':'';
   if(!L.length)return '<p class="hint">The pack list could not be read.</p>';
   const free=L.filter(k=>!k.owned&&!k.incl&&!k.given),pick=free.some(k=>k.p===ADMX.packP)?ADMX.packP:(free[0]||{}).p||'';
-  const who=g=>g.by===S.uid?'you':`<code>${esc(g.by)}</code>`;
-  const how=k=>k.given?`<span class="chip ok">Given</span> by ${who(k.given)} ${esc(rel(k.given.at))}${k.given.why?': '+esc(k.given.why):''}`
-    :k.fg?'<span class="chip ok">Owned</span> the founders’ thank-you gift':k.incl?'<span class="chip ok">Owned</span> in the Founder’s Package':k.owned?`<span class="chip ok">Owned</span> bought ${esc(adminTime(k.owned))}`:'<span class="chip">Not owned</span>';
-  return `<div class="tbl-wrap"><table class="tbl" id="admin-packs"><thead><tr><th>Pack</th><th>This player</th><th></th></tr></thead><tbody>
-    ${L.map(k=>`<tr data-pack="${esc(k.p)}"><td>${esc(k.name)}</td><td>${how(k)}</td><td>${k.given?`<button type="button" class="btn ghost small adm-danger" data-act="admin-pack" data-v="off" data-p="${esc(k.p)}" data-id="${esc(p.uid)}"${busy}>Take back</button>`:''}</td></tr>`).join('')}</tbody></table></div>
-    <div class="field"><label for="admin-pack-why">Reason (kept in the audit log)</label><input class="input" id="admin-pack-why" maxlength="500" value="${esc(ADMX.packWhy)}" placeholder="e.g. Contest prize, tester, support goodwill"></div>
-    ${free.length?`<div class="row"><select class="input" id="admin-pack-p" aria-label="Which pack">${free.map(k=>`<option value="${esc(k.p)}"${k.p===pick?' selected':''}>${esc(k.name)}</option>`).join('')}</select><button type="button" class="btn small" data-act="admin-pack" data-v="on" data-id="${esc(p.uid)}"${busy}>Give this pack</button></div>`:'<p class="hint">This player owns every pack.</p>'}
-    <p class="hint">A given pack is theirs at once, like a bought one: every piece in Customise, shown to other players. Their Shop calls it a gift from the Edictum team. The Edictum Team writes them a letter in Messages when you give a pack and when you take one back, with a short message on screen. Nothing is charged, and Shop statistics list it apart from sales. Taking it back takes its pieces off. The reason is for the audit log only; the player never sees it.</p>${ADMX.packMsg?`<p class="hint" aria-live="polite">${esc(ADMX.packMsg)}</p>`:''}`;
+  return `${free.length?`<div class="field"><label for="admin-pack-p">Which pack (${free.length} they do not have)</label><select class="input" id="admin-pack-p">${free.map(k=>`<option value="${esc(k.p)}"${k.p===pick?' selected':''}>${esc(k.name)}</option>`).join('')}</select></div>`:'<p class="hint">This player owns every pack.</p>'}
+    <div class="field"><label for="admin-pack-why">Reason (kept in the audit log; the player never sees it)</label><input class="input" id="admin-pack-why" maxlength="500" value="${esc(ADMX.packWhy)}" placeholder="e.g. Contest prize, tester, support goodwill"></div>
+    ${free.length?`<div class="row"><button type="button" class="btn small" data-act="admin-pack" data-v="on" data-id="${esc(p.uid)}"${busy}>Give this pack</button></div>`:''}${ADMX.packMsg?`<p class="hint" aria-live="polite">${esc(ADMX.packMsg)}</p>`:''}`;
+}
+/* what the player has already, bought or given: given packs can be taken back from here */
+function admOwns(p){
+  const c=p.club||{},now=Date.now(),L=Array.isArray(p.packs)?p.packs:[],own=(p.purchases||{}).owns||{},busy=ADMX.packBusy?' disabled':'',u=esc(p.uid);
+  const who=g=>g.by===S.uid?'you':`<code>${esc(String(g.by).slice(0,8))}…</code>`;
+  const lc=(Array.isArray(p.lcg)?p.lcg:[]).reduce((s,g)=>s+(Number(g.k)||0),0);
+  const all=(c.until>now?`<span class="adp-chip ok">Chancery Club · ${c.plan==='comp'?'free':c.plan==='gift'?'gifted':'paying'}, until ${esc(adminTime(c.until))}</span>`:'')
+    +(own.founder?'<span class="adp-chip">Founder’s Package · bought</span>':'')
+    +L.filter(k=>k.owned||k.incl||k.given||k.fg).map(k=>k.given?`<span class="adp-chip given">${esc(k.name)} · given by ${who(k.given)} ${esc(rel(k.given.at))}${k.given.why?': '+esc(k.given.why):''} <button type="button" class="linkish small adm-danger" data-act="admin-pack" data-v="off" data-p="${esc(k.p)}" data-id="${u}"${busy}>Take back</button></span>`
+      :`<span class="adp-chip">${esc(k.name)} · ${k.fg?'the founders’ thank-you gift':k.incl?'in the Founder’s Package':'bought '+esc(adminTime(k.owned))}</span>`).join('')
+    +(lc?`<span class="adp-chip">${lc} land ${lc===1?'credit':'credits'} granted</span>`:'');
+  return `<p class="hint adp-owns-h">Already theirs</p><div class="adp-owns" id="admin-packs">${all||'<span class="hint">Nothing yet.</span>'}</div>`;
+}
+const ADM_GIVE_INFO='Nothing is charged, and Shop statistics list gifts apart from sales. A free Club membership starts now and runs for the chosen time, with every Club benefit and a monthly pick; it does not touch a paid membership, which is cancelled or refunded in Paddle. A given pack is theirs at once, like a bought one: every piece in Customise, shown to other players, and their Shop calls it a gift from the Edictum team. The Edictum Team writes them a letter in Messages when you give a pack and when you take one back, and taking it back takes its pieces off. Land credits are added once to the nation’s bonus land credits (up to their cap) the next time its game is open, at once if it is open now, with a line in its record giving the reason. Every reason is kept in the audit log.';
+function adminGive(p){
+  const g=['club','pack','land'].includes(ADMX.give)?ADMX.give:'club';
+  const seg=(k,l)=>`<button type="button" class="adp-seg" data-act="adp-give" data-v="${k}" aria-pressed="${g===k}">${l}</button>`;
+  const form=(k,h)=>`<div class="adp-gf" id="adp-g-${k}"${g===k?'':' hidden'}>${h}</div>`;
+  return `<div class="adp-segs" role="group" aria-label="What to give">${seg('club','Club membership')}${seg('pack','A shop pack')}${seg('land','Land credits')}</div>${form('club',adminClub(p))}${form('pack',adminPacks(p))}${form('land',adminLand(p))}${admOwns(p)}`;
 }
 async function adminPackSet(uid,pk,on){
   const p=ADMX.player;if(!p||p.uid!==uid||ADMX.packBusy)return;
@@ -68771,7 +68890,6 @@ function adminOnce(p){
   const confirm={mail:`Make a one-time sign-in link for <b>${esc(p.name)}</b> and email it to <b>${esc(o.mail)}</b>, the verified address on the account?`,
     copy:`Make a one-time sign-in link for <b>${esc(p.name)}</b> to copy? Anyone who opens it can sign in to this nation, until it is used or a day has passed: send it only to the player, by a way you know is theirs.`}[ask];
   return `<p>${state}</p>
-    <p class="hint">For a player who cannot get back in. The link signs whoever opens it in to this nation, once, within a day; the player is asked first, and then shown how to make sure they can get back in on their own. A new link cancels the last. The player gets a letter from the Edictum Team when it is used.</p>
     ${confirm?`<div class="adm-ask" id="admin-once-ask"><p>${confirm}${o.live?' The link waiting now stops working.':''}</p><div class="row"><button class="btn small" data-act="admin-once-yes" data-v="${ask}" data-id="${esc(p.uid)}"${busy}>${ADMX.onceBusy?'Working…':ask==='mail'?'Yes, email it':'Yes, make the link'}</button><button class="btn ghost small" data-act="admin-once-no">Cancel</button></div></div>`
       :`<div class="row">${o.mail?`<button class="btn ghost small" data-act="admin-once" data-v="mail" data-id="${esc(p.uid)}"${busy}>Email a link to ${esc(o.mail)}</button>`:''}<button class="btn ghost small" data-act="admin-once" data-v="copy" data-id="${esc(p.uid)}"${busy}>${o.mail?'Copy a link instead':'Copy a link'}</button>${o.live?`<button class="btn ghost small" data-act="admin-once-yes" data-v="revoke" data-id="${esc(p.uid)}"${busy}>Cancel the link</button>`:''}</div>`}
     ${!o.mail?'<p class="hint">The account has no verified email address, so the link can only be copied.</p>':''}
@@ -68807,7 +68925,7 @@ function adminNotes(p){
 const ADLT={uid:'',people:null,limited:false,busy:false,msg:'',with:'',why:'',thread:null};
 function adminLetters(p){
   const L=ADLT;if(L.uid!==p.uid){L.uid=p.uid;L.people=null;L.with='';L.why='';L.thread=null;L.msg='';}
-  const note=`<p class="hint">Letters are private. Open them only to look into a report or a rule break. Each list and each conversation you open is written to the admin audit log with your reason; the player is not told.</p>`;
+  const note='';/* what letters are for: the section's ⓘ */
   const msg=L.msg?`<p class="hint" aria-live="polite">${esc(L.msg)}</p>`:'';
   if(!L.people)return `${note}<div class="row"><button class="btn ghost small" data-act="admin-lt-list" data-id="${esc(p.uid)}"${L.busy?' disabled':''}>${L.busy?'Loading…':'Show who this player writes to'}</button></div>${msg}`;
   const nm=c=>c.name?esc(c.name):`<code>${esc(c.uid)}</code>`;
@@ -68882,11 +69000,16 @@ function adminExtraView(v){
   if(!ADMX.loaded[v]&&!ADMX.busy)setTimeout(()=>adminExtraLoad(v),0);
   const title={'admin-players':'Player search','admin-online':'Online players','admin-alliances':'Alliances','admin-health':'Save health','admin-audit':'Admin audit log'}[v];
   let body='';
+  /* a player opens on a page of their own (5 Dec 2026), with the way back to where they were found */
+  if(v==='admin-players'&&ADMX.player&&S.isOwner&&!modPreview()){
+    const d=ADMX.search,list=!ADMX.from||ADMX.from==='admin-players';
+    return admShell(v,`<nav class="adp-back" aria-label="Back"><button type="button" class="linkish" data-act="adp-back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>${list?(d?'Back to the results':'Back to Player search'):'Back to '+esc(ADM_BACK[ADMX.from]||'where you were')}</button>${list&&d?`<span class="hint">${ADMX.q?`“${esc(ADMX.q)}” · `:''}${d.total} ${d.total===1?'match':'matches'} · you come back to the same place in the list</span>`:''}</nav>${ADMX.err?`<p class="err" role="alert">${esc(ADMX.err)}</p>`:''}${adminPlayerDetail(ADMX.player)}`);
+  }
   if(v==='admin-players'){
     const d=ADMX.search;
     body=`<p class="lede">Find a nation by name or player ID across every region. Inspect its latest confirmed save, the account behind it and its moderation status, keep private notes on it, and ask it for a new name, hide, delete or ban it.</p>
       <form class="adm-search" id="admin-search"><button class="btn"${ADMX.busy?' disabled':''}>Search</button><button type="button" class="btn ghost" data-act="admin-extra-refresh"${ADMX.busy?' disabled':''}>Refresh directory</button>${ADMX.q||ADMX.reg||ADMX.act||ADMX.eng?`<button type="button" class="btn ghost" data-act="admin-filter-clear"${ADMX.busy?' disabled':''}>Clear filters</button>`:''}<div class="field adin-sort"><label for="admin-sort">Sort by</label><select class="input" id="admin-sort">${[['','Name'],['eng','Engagement, highest first'],['act','Last activity, latest first'],['pop','Population, largest first']].map(([k,l])=>`<option value="${k}"${ADMX.sort===k?' selected':''}>${l}</option>`).join('')}</select></div></form>
-      ${adminPlayerDetail(ADMX.player)}${d?`<p class="hint">${d.total} ${d.total===1?'match':'matches'}${d.online!=null?` · <span class="adm-on" aria-hidden="true"></span> ${d.online} online now`:''} · directory refreshed ${esc(adminTime(d.at))}${d.engAt?` · engagement scored ${esc(rel(d.engAt))}`:' · engagement is scored when Statistics is counted and every night'}</p>`:''}<div class="tbl-wrap"><table class="tbl adm-ptbl"><thead><tr><th>Nation</th><th>Region</th><th>Last activity</th><th class="num">Engagement</th><th>Player</th></tr>
+      ${d?`<p class="hint">${d.total} ${d.total===1?'match':'matches'}${d.online!=null?` · <span class="adm-on" aria-hidden="true"></span> ${d.online} online now`:''} · directory refreshed ${esc(adminTime(d.at))}${d.engAt?` · engagement scored ${esc(rel(d.engAt))}`:' · engagement is scored when Statistics is counted and every night'}</p>`:''}<div class="tbl-wrap"><table class="tbl adm-ptbl"><thead><tr><th>Nation</th><th>Region</th><th>Last activity</th><th class="num">Engagement</th><th>Player</th></tr>
         <tr class="adm-filt"><td><label class="u-sr" for="admin-q">Filter by nation name or player ID</label><input class="input" id="admin-q" form="admin-search" maxlength="128" value="${esc(ADMX.q)}" placeholder="Name or player ID" enterkeyhint="search"></td>
         <td><label class="u-sr" for="admin-reg">Filter by region</label><select class="input" id="admin-reg" form="admin-search"><option value="">All regions</option>${REGIONS.map(r=>`<option value="${r.id}"${ADMX.reg===r.id?' selected':''}>${esc(r.name)}</option>`).join('')}</select></td>
         <td><label class="u-sr" for="admin-act">Filter by last activity</label><select class="input" id="admin-act" form="admin-search">${[['','Any time'],['online','Online now'],['h1','In the last hour'],['d1','In the last 24 hours'],['d7','In the last 7 days'],['old7','Quiet over 7 days'],['old30','Quiet over 30 days']].map(([k,l])=>`<option value="${k}"${ADMX.act===k?' selected':''}>${l}</option>`).join('')}</select></td>
@@ -68975,10 +69098,10 @@ document.addEventListener('click',async e=>{
   if(a==='admin-modrole'){adminModRoleSet(id,el.dataset.v==='on');return;}
   if(a==='admin-ambrole'){adminAmbRoleSet(id,el.dataset.v==='on');return;}
   if(a==='admin-wikirole'){adminWikiRoleSet(id,el.dataset.v==='on');return;}
-  if(a==='admin-pack'){adminPackSet(id,el.dataset.v==='on'?ADMX.packP:el.dataset.p,el.dataset.v==='on');return;}
+  if(a==='admin-pack'){ADMX.give='pack';adminPackSet(id,el.dataset.v==='on'?ADMX.packP:el.dataset.p,el.dataset.v==='on');return;}
   if(a==='admin-inspect'){
     ADMTZ.other=null;ADMX.err='';ADMX.mod=null;ADMX.modReason='';ADMX.modMsg='';ADMX.note='';ADMX.noteFor='';ADMX.noteMsg='';ADMX.clubWhy='';ADMX.clubMsg='';ADMX.modRoleMsg='';ADMX.packWhy='';ADMX.packMsg='';ADMX.packP='';ADMX.watchWhy='';ADMX.watchFor='';ADMX.watchMsg='';ADMX.onceFor='';ADMX.onceAsk='';ADMX.onceMsg='';ADMX.onceLink='';
-    try{ADMX.player=await adminRequest({op:'player',uid:id});if(S.view!=='admin-players')go('admin-players');else render();}
+    try{admShow(await adminRequest({op:'player',uid:id}));}
     catch(err){ADMX.err=err.message;render();}
   }
 });
@@ -69590,10 +69713,9 @@ document.addEventListener('change',e=>{if(e.target.id==='st-feat'&&S.isOwner){AD
 function adminWatch(p){
   const w=p.watch,busy=ADMX.watchBusy;
   const msg=ADMX.watchMsg?`<p class="hint" aria-live="polite">${esc(ADMX.watchMsg)}</p>`:'';
-  if(w)return `<p>On the watchlist since ${esc(adminTime(w.at))}${w.by?`, added by <code>${esc(w.by.slice(0,8))}…</code>`:''}: ${esc(w.why)}</p><p class="hint">The alerts job reports when this player plays again, changes name or region, is reported or loses the nation.</p>
+  if(w)return `<p>On the watchlist since ${esc(adminTime(w.at))}${w.by?`, added by <code>${esc(w.by.slice(0,8))}…</code>`:''}: ${esc(w.why)}</p>
     <div class="row"><button class="btn ghost small" data-act="adin-watch" data-v="remove" data-id="${esc(p.uid)}"${busy?' disabled':''}>${busy?'Saving…':'Take off the watchlist'}</button><button class="btn ghost small" data-act="adm-tab" data-v="admin-watch">Open the watchlist</button></div>${msg}`;
-  return `<p class="hint">Follow this player: the alerts job reports when they play again, change name or region, are reported or lose the nation, and the watchlist compares their nation with now.</p>
-    <div class="field"><label for="admin-watch-why">Why (staff only)</label><input class="input" id="admin-watch-why" data-id="${esc(p.uid)}" maxlength="200" value="${esc(ADMX.watchFor===p.uid?ADMX.watchWhy:'')}" placeholder="For example: second account of a banned player?"></div>
+  return `<div class="field"><label for="admin-watch-why">Why (staff only)</label><input class="input" id="admin-watch-why" data-id="${esc(p.uid)}" maxlength="200" value="${esc(ADMX.watchFor===p.uid?ADMX.watchWhy:'')}" placeholder="For example: second account of a banned player?"></div>
     <button class="btn ghost small" data-act="adin-watch" data-v="add" data-id="${esc(p.uid)}"${busy?' disabled':''}>${busy?'Saving…':'Add to the watchlist'}</button>${msg}`;
 }
 async function adminWatchSet(uid,action){
@@ -70248,19 +70370,74 @@ shell=(f=>function(){
   if(S.view==='admin-players'&&((!S.isOwner&&S.isMod)||modPreview()))return adminExtraView('admin-players');
   return f.apply(this,arguments);})(shell);
 /* a player's page and a stretch of the audit log can be linked to, and Back comes back to them */
-VIEW_HASH_FN['admin-players']=()=>ADMX.player?'admin-players/'+encodeURIComponent(ADMX.player.uid):'admin-players';
+VIEW_HASH_FN['admin-players']=()=>ADMX.player?'admin-players/'+encodeURIComponent(ADMX.player.uid)+(admPtab()!=='overview'?'/'+admPtab():''):'admin-players';
 VIEW_HASH_FN['admin-audit']=()=>ADMX.target?'admin-audit/'+encodeURIComponent(ADMX.target):'admin-audit';
 uxHashView=(f=>function(h){
-  const p=/^admin-players\/([\w-]{1,128})$/.exec(h||'');
-  if(p){if(!ADMX.player||ADMX.player.uid!==p[1])setTimeout(()=>admInspect(p[1]),0);return 'admin-players';}
+  const p=/^admin-players\/([\w-]{1,128})(?:\/(\w{1,12}))?$/.exec(h||'');
+  if(p){const t=p[2]&&ADM_PTABS.some(x=>x[0]===p[2])?p[2]:'overview';if(!ADMX.player||ADMX.player.uid!==p[1]){ADMX.ptabNext=t;setTimeout(()=>admInspect(p[1]),0);}else ADMX.ptab=t;return 'admin-players';}
+  /* Back from a player's page to the list: the list again */
+  if(h==='admin-players'&&ADMX.player&&S.isOwner){ADMX.player=null;ADMX.menu=false;}
   const a=/^admin-audit\/([\w-]{1,128})$/.exec(h||'');
   if(a){if(ADMX.target!==a[1]){ADMX.target=a[1];ADMX.audit=null;ADMX.loaded['admin-audit']=false;}return 'admin-audit';}
   return f.apply(this,arguments);})(uxHashView);
+/* A player's page opens on its own (5 Dec 2026): it remembers the page it was opened from, and how far down that was
+   scrolled, for Back; a different player starts on the Overview. */
+const ADM_BACK={'admin':'the overview','admin-triage':'Needs attention','admin-stats':'Statistics','admin-shop':'Shop statistics','admin-online':'Online players','admin-alliances':'Alliances','admin-letters':'Letters','admin-reports':'the reports','admin-chat':'Region chats','admin-sus':'Suspicious','admin-hidden':'Hidden nations','admin-bans':'Banned players','admin-inbox':'the inbox','admin-help':'Help queries','admin-mentors':'Mentors','admin-bugs':'Bug reports','admin-ambnotes':'the ambassadors’ notes','admin-gone':'Recently dissolved','admin-fading':'Fading nations','admin-watch':'the watchlist','admin-health':'Save health','admin-audit':'the audit log','admin-board':'Community boards','admin-council':'the Council','admin-flagc':'the flag competition','admin-colloquium':'the Colloquium','admin-edicts':'All edicts','admin-balance':'Balance'};
+function admShow(p){
+  /* opened from another page (a player can stay open behind it), it is a fresh start, and Back goes there */
+  const away=S.view!=='admin-players',fresh=away||!ADMX.player||ADMX.player.uid!==p.uid;
+  if(away||!ADMX.player){ADMX.from=S.view;ADMX.backY=window.scrollY||0;}
+  if(fresh){ADMX.ptab=ADMX.ptabNext||'overview';ADMX.menu=false;ADMX.tlF='all';ADMX.tlMore=false;ADMX.give='club';}
+  ADMX.ptabNext='';ADMX.player=p;go('admin-players');
+  if(fresh)window.scrollTo(0,0);
+}
+function admBack(){
+  const to=ADMX.from&&ADMX.from!=='admin-players'&&ADM_VIEWS.includes(ADMX.from)?ADMX.from:'admin-players',y=ADMX.backY||0;
+  ADMX.player=null;ADMX.menu=false;ADMX.from='';go(to);
+  if(to==='admin-players')requestAnimationFrame(()=>window.scrollTo(0,y));
+}
+/* a tab: its place in the link, the page scrolled back to its top if it was past it, and the focus on the tab */
+function admPtabGo(k){
+  if(!ADM_PTABS.some(t=>t[0]===k))return;
+  ADMX.ptab=k;ADMX.menu=false;
+  try{history.replaceState(history.state,'','#'+VIEW_HASH_FN['admin-players']());}catch(e){}
+  render();
+  const d=document.querySelector('.adm-detail.adp');if(d&&d.getBoundingClientRect().top<0)window.scrollTo(0,d.getBoundingClientRect().top+window.scrollY-8);
+  document.getElementById('adp-t-'+k)?.focus({preventScroll:true});
+}
+document.addEventListener('click',e=>{
+  const el=e.target.closest&&e.target.closest('[data-act]');
+  if(ADMX.menu&&!(e.target.closest&&e.target.closest('.adp-mw'))){ADMX.menu=false;if(!el||!/^(adp-|adm-ptab)/.test(el.dataset.act))render();}
+  if(!el||!ADMX.player)return;const a=el.dataset.act,p=ADMX.player;
+  if(a==='adm-ptab'){admPtabGo(el.dataset.v);return;}
+  if(a==='adp-back'){admBack();return;}
+  if(a==='adp-info'){const k=el.dataset.k;ADMX.info=Object.assign({},ADMX.info,{[k]:!(ADMX.info&&ADMX.info[k])});render();return;}
+  if(a==='adp-menu'){ADMX.menu=!ADMX.menu;render();if(ADMX.menu)document.querySelector('#adp-menu [role="menuitem"]')?.focus();return;}
+  if(a==='adp-give'){ADMX.give=el.dataset.v;render();return;}
+  if(a==='adp-tl'){ADMX.tlF=el.dataset.v;ADMX.tlMore=false;render();return;}
+  if(a==='adp-tl-more'){ADMX.tlMore=true;render();return;}
+  if(a==='adp-note'){admPtabGo('staff');document.getElementById('admin-note')?.focus();return;}
+  if(a==='adp-copy'){const id=el.dataset.id;try{navigator.clipboard.writeText(id).then(()=>toast('Player ID copied.'),()=>toast(id));}catch(x){toast(id);}return;}
+  if(a==='adp-mod'&&S.isOwner&&!modPreview()){const m=el.dataset.a;
+    if(m==='watch'){admPtabGo('mod');document.getElementById('admin-watch-why')?.focus();return;}
+    if(ADM_MOD_ASK[m]){ADMX.mod={a:m,uid:p.uid};ADMX.modMsg='';admPtabGo('mod');document.getElementById('admin-mod-reason')?.focus();}
+    else{admPtabGo('mod');adminModerate(m,p.uid);}
+    return;}
+});
+document.addEventListener('keydown',e=>{
+  if(!ADMX.player||S.view!=='admin-players')return;
+  if(ADMX.menu&&e.key==='Escape'){ADMX.menu=false;render();document.querySelector('[data-act="adp-menu"]')?.focus();return;}
+  const m=e.target.closest&&e.target.closest('#adp-menu');
+  if(m&&(e.key==='ArrowDown'||e.key==='ArrowUp')){const L=[...m.querySelectorAll('[role="menuitem"]')],i=L.indexOf(e.target);e.preventDefault();L[(i+(e.key==='ArrowDown'?1:-1)+L.length)%L.length]?.focus();return;}
+  const t=e.target.closest&&e.target.closest('.adp-tab');if(!t)return;
+  const i=ADM_PTABS.findIndex(x=>x[0]===t.dataset.v),k=e.key==='ArrowRight'?i+1:e.key==='ArrowLeft'?i-1:e.key==='Home'?0:e.key==='End'?ADM_PTABS.length-1:null;
+  if(k==null)return;e.preventDefault();admPtabGo(ADM_PTABS[(k+ADM_PTABS.length)%ADM_PTABS.length][0]);
+});
 /* opening a player: admins from anywhere in the portal, moderators from a report or a chat line */
 async function admInspect(uid){
   if(!S.isOwner&&!S.isMod)return;
   ADMX.err='';ADMX.mod=null;ADMX.modReason='';ADMX.modMsg='';ADMX.note='';ADMX.noteFor='';ADMX.noteMsg='';ADMX.noteDrop='';
-  try{ADMX.player=await adminRequest({op:'player',uid});go('admin-players');}
+  try{admShow(await adminRequest({op:'player',uid}));}
   catch(err){ADMX.err=err.message;render();}
 }
 document.addEventListener('click',e=>{
@@ -70285,7 +70462,7 @@ adminExtraView=(f=>function(v){
   const html=f.apply(this,arguments);
   if(!ADMX.busy)return html;
   /* a table that is still loading stands in for itself, so the page keeps its shape */
-  const empty={'admin-players':!ADMX.search,'admin-online':!ADMX.online,'admin-alliances':!ADMX.alls,'admin-health':!ADMX.health,'admin-audit':!ADMX.audit}[v];
+  const empty={'admin-players':!ADMX.search&&!ADMX.player,'admin-online':!ADMX.online,'admin-alliances':!ADMX.alls,'admin-health':!ADMX.health,'admin-audit':!ADMX.audit}[v];
   return empty?html.replace('</main>',admSkel(8)+'</main>'):html;})(adminExtraView);
 /* a moderator never loads the directory: their page has one player on it, the one they opened */
 adminExtraLoad=(f=>function(v){if(v==='admin-players'&&!S.isOwner)return Promise.resolve();return f.apply(this,arguments);})(adminExtraLoad);
@@ -100958,7 +101135,7 @@ function ldProblems(E,T){
   return {out,D,ro,ri};
 }
 function ldPayRow(pre,r,label,max){
-  return `<fieldset class="ld-pay"><legend class="cz-flab">${label}</legend><div class="ld-pay-g">${RES.map(k=>`<label class="ld-res" title="${esc(resName(k))}">${resIco(k)}<input class="input ld-num" type="number" inputmode="numeric" min="0" max="${max||LD_RULES.max}" step="1" data-ld-pay="${pre}" data-res="${k}" value="${r[k]||''}" aria-label="${esc(resName(k))}"></label>`).join('')}</div></fieldset>`;
+  return `<fieldset class="ld-pay"><legend class="cz-flab">${label}</legend><div class="ld-pay-g">${RES.map(k=>`<label class="ld-res" title="${esc(resName(k))}">${resIco(k)}<input class="input ld-num" type="number" inputmode="numeric" min="0" max="${max||LD_RULES.max}" step="1" id="ld-${pre}-${k}" data-ld-pay="${pre}" data-res="${k}" value="${r[k]||''}" aria-label="${esc(resName(k))}"></label>`).join('')}</div></fieldset>`;
 }
 function ldEditorHTML(){
   const E=LD.ed;if(!E||!S.nation)return '';const me=myId(),T=territory(),now=Date.now(),busy=LD.busy?' disabled':'';
@@ -101262,13 +101439,22 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
   const t=e.target,E=LD.ed;if(!t||!E)return;
   if(t.id==='ld-with'){const v=t.value;if(v==='@list'||v==='@auction'){E.k=v.slice(1);E.to='';E.gb.clear();E.pa={};if(E.k==='auction')E.ins=false;}else{E.k='deal';if(v!==E.to){E.to=v;E.gb.clear();}}updateMapPanel();redrawMaps();return;}
-  if(t.dataset&&t.dataset.ldPay){const k=t.dataset.res,v=clamp(Math.round(+t.value||0),0,t.dataset.ldPay==='ins'?LD_RULES.perDay:LD_RULES.max),o=t.dataset.ldPay==='ins'?E.insR:t.dataset.ldPay==='pa'?E.pa:E.pb;if(v)o[k]=v;else delete o[k];updateMapPanel();return;}
+  if(t.dataset&&t.dataset.ldPay){ldKeepPay(t,E);updateMapPanel();return;}
   if(t.id==='ld-ins'){E.ins=!!t.checked;updateMapPanel();return;}
   if(t.id==='ld-insn'){const v=+t.value;E.insN=LD_RULES.days.includes(v)?v:LD_RULES.days[0];return;}
   if(t.id==='ld-vr'){E.vr=RES.includes(t.value)?t.value:'goods';updateMapPanel();return;}
   if(t.id==='ld-cur'){E.cur=RES.includes(t.value)?t.value:'goods';updateMapPanel();return;}
   if(t.id==='ld-res'){E.res=clamp(Math.round(+t.value||0),0,LD_RULES.max);updateMapPanel();return;}
   if(t.id==='ld-hours'){const v=+t.value;E.hours=LD_RULES.hours.includes(v)?v:LD_RULES.hours[0];return;}
+});
+/* a price or reserve being typed goes into the editor's record with each keystroke, without drawing the panel again. Kept
+   only on change, it was lost when a land update drew the panel again between the typing and the change (the fields are
+   drawn from the record): the land test's listing went out with no price and Send stayed disabled, CI 5 Dec 2026 */
+function ldKeepPay(t,E){const k=t.dataset.res,w=t.dataset.ldPay,v=clamp(Math.round(+t.value||0),0,w==='ins'?LD_RULES.perDay:LD_RULES.max),o=w==='ins'?E.insR:w==='pa'?E.pa:E.pb;if(v)o[k]=v;else delete o[k];}
+document.addEventListener('input',e=>{
+  const t=e.target,E=LD.ed;if(!t||!E)return;
+  if(t.dataset&&t.dataset.ldPay)ldKeepPay(t,E);
+  else if(t.id==='ld-res')E.res=clamp(Math.round(+t.value||0),0,LD_RULES.max);
 });
 
 /* ── the bell, the region's happenings, the history and the Statistics page's land prices ── */
@@ -113985,12 +114171,13 @@ function adminLand(p){
   const list=L.length?`<ul class="adm-lc">${L.slice().reverse().map(g=>`<li><b>${esc(String(g.k))}</b> on ${esc(adminTime(g.t))}${g.why?': '+esc(g.why):''}</li>`).join('')}</ul>`:'<p class="hint">None granted yet.</p>';
   return `${list}<div class="field"><label for="admin-lc-why">Reason (kept in the audit log, and shown to the player)</label><input class="input" id="admin-lc-why" maxlength="300" value="${esc(ADMX.lcWhy||'')}" placeholder="e.g. Refund for land a bug freed"></div>
     <div class="row"><input class="input" type="number" id="admin-lc-k" min="1" max="20" step="1" value="${esc(String(ADMX.lcK||'3'))}" aria-label="How many land credits" style="width:6em"><button type="button" class="btn small" data-act="admin-lc" data-id="${esc(p.uid)}"${busy}>Grant land credits</button></div>
-    <p class="hint">Added once to the nation’s bonus land credits (up to their cap) the next time its game is open, at once if it is open now, with a line in its record giving the reason.</p>${ADMX.lcMsg?`<p class="hint" aria-live="polite">${esc(ADMX.lcMsg)}</p>`:''}`;
+    ${ADMX.lcMsg?`<p class="hint" aria-live="polite">${esc(ADMX.lcMsg)}</p>`:''}`;
 }
 /* the console's player page: who recruited them, how many they recruited, and their note on their invitation, which an
    admin can take down (functions/recruit.js, recruitInfo and recruitNoteClear) */
 function adminRecruit(p){
   const r=p.rc;if(!r)return '<p class="hint">Nothing to show.</p>';
+  if(!r.by&&!r.n&&!r.note)return `<p class="hint">Not recruited through a link · has recruited no one · no note on their invitation.</p>${ADMX.rcnMsg?`<p class="hint" aria-live="polite">${esc(ADMX.rcnMsg)}</p>`:''}`;
   const by=r.by?`Recruited by ${r.byName?esc(r.byName):'a nation no longer here'} ${r.t?esc(rel(r.t)):''}${r.h==='ip'||r.h==='dev'?` <span class="chip warn">held: same ${r.h==='dev'?'device':'address'}</span>`:r.h==='no'?' <span class="chip">refused</span>':''} <button class="btn ghost small" data-act="admin-inspect" data-id="${esc(r.by)}">Inspect</button>`:'Not recruited through a link.';
   const note=r.note?`<blockquote class="rc-wel-q" data-no-tr>“${esc(r.note)}”</blockquote><div class="field"><label for="admin-rcn-why">Reason (kept in the audit log)</label><input class="input" id="admin-rcn-why" maxlength="300" value="${esc(ADMX.rcnWhy||'')}"></div><div class="row"><button class="btn ghost small" data-act="admin-rcn" data-id="${esc(p.uid)}"${ADMX.rcnBusy?' disabled':''}>Take down the note</button></div>`:'<p class="hint">No note on their invitation.</p>';
   return `<p>${by}</p><p>${r.n?`Recruited ${fmt0(r.n)} ${r.n===1?'player':'players'}.`:'Has recruited no one.'}</p><h4 class="help-h3">Their note on the invitation</h4>${note}${ADMX.rcnMsg?`<p class="hint" aria-live="polite">${esc(ADMX.rcnMsg)}</p>`:''}`;
@@ -124755,7 +124942,9 @@ function fvShip(g,x,y,r,n,hostile){try{if(!fvOn())return;const e=fvImg(n,hostile
   g.save();g.shadowColor='rgba(0,0,0,.4)';g.shadowBlur=1.5;g.drawImage(e.img,x+0.5,y-r*1.3-h*1.2,h*e.ar,h);g.restore();}catch(err){}}
 MAP_LAYERS.push({stage:'top',kinds:['main','visit'],draw:M=>{
   if(!fvOn()||!M.T||!S.nation)return;const T=M.T,z=M.s*HEX_W;if(z<7)return;
-  const g=M.g,col=M.col,now=Date.now(),u=clamp(0.85+0.1*M.s,0.9,1.5),h=Math.round(8*u),B=M.boxes||[];fvOnl();FV_T.drawn=[];
+  /* the layer runs once for each turn of the globe on screen (drawMap): the record of flags drawn starts on the first,
+     or near the seam the last turn's (only the far side's Harbour, say) stood for the whole picture */
+  const g=M.g,col=M.col,now=Date.now(),u=clamp(0.85+0.1*M.s,0.9,1.5),h=Math.round(8*u),B=M.boxes||[];fvOnl();if(M.first!==false)FV_T.drawn=[];
   /* the capitals: the war flag while the nation is at war, or else the standard while its player is online */
   T.list.forEach((x,i)=>{if(!T.count[i]||x.npc||!x.n)return;const war=FV_T.war||fvAtWar(x.id);if(!war&&!FV_T.on&&!onlSeen(x,now))return;
     const [px,py]=M.scr(x.cap);if(M.off(px,py))return;const e=fvImg(x.n,war?'war':'std');if(!e)return;
@@ -132305,12 +132494,12 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
 /* the player page: the Mentor section beside the other roles */
 function adminMentorRole(p){
   const on=isMentorId(p.uid),A=MTR.adm,f=A.f['set:'+p.uid]||'',u=esc(p.uid);
-  const pill=`<p>${on?mentorPillOf(p.uid):'<span class="chip">Not a mentor</span>'}</p>`;
-  if(!S.isOwner)return pill;
-  return `${pill}<label class="lbl" for="mta-s-${u}">${on?'Why they stop':'Why you appoint them'} (sent to them by letter)</label><input class="input" id="mta-s-${u}" data-mta-f="set:${u}" maxlength="600" value="${esc(f)}">
-    <div class="row"><button type="button" class="btn small${on?' ghost':''}" data-mta="set" data-v="${on?'off':'on'}" data-uid="${u}"${A.busy?' disabled':''}>${on?'Remove as mentor':'Appoint as mentor'}</button></div>
-    ${A.err&&S.view==='admin-players'?`<p class="err">${esc(A.err)}</p>`:A.msg&&S.view==='admin-players'?`<p class="ok">${esc(A.msg)}</p>`:''}
-    <p class="hint">A mentor answers players’ questions on the Mentor Desk and wears the light blue Edictum Mentor pill. They need a linked sign-in account, and have no moderation powers. Most mentors come through an application, under Support › Mentors.</p>`;
+  const head=`<p class="adp-role-h"><b>Mentor</b> ${on?mentorPillOf(p.uid):'<span class="chip">Not a mentor</span>'}</p>`;
+  if(!S.isOwner)return `<div class="adp-role">${head}</div>`;
+  return `<div class="adp-role">${head}<button type="button" role="switch" class="adp-sw" aria-checked="${on}" data-mta="set" data-v="${on?'off':'on'}" data-uid="${u}"${A.busy?' disabled':''}><span class="u-sr">${on?'Remove as mentor':'Appoint as mentor'}</span></button>
+    <p class="adp-role-d">Light blue pill; answers on the Mentor Desk.</p>
+    <div class="adp-role-x"><label class="lbl" for="mta-s-${u}">${on?'Why they stop':'Why you appoint them'} (a letter tells them; 10 characters or more)</label><input class="input" id="mta-s-${u}" data-mta-f="set:${u}" maxlength="600" value="${esc(f)}"></div>
+    ${A.err&&S.view==='admin-players'?`<p class="err">${esc(A.err)}</p>`:A.msg&&S.view==='admin-players'?`<p class="ok">${esc(A.msg)}</p>`:''}</div>`;
 }
 
 /* the browser tests' window into the desk (test/mentors-e2e.mjs: EDICTUM_PROBE.mtr) */

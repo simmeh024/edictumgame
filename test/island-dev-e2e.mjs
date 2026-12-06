@@ -4,7 +4,7 @@
 // for one island. Played here through the desk itself, after the first island was raised the same way.
 // Run with: npm run test:island-dev, or against a static build of public/ with BROWSER_ONLY=1 BASE_URL=http://127.0.0.1:<port>
 import { player, open, found, check, finish, sleep, until, nav, text, OUT } from './lib.mjs';
-const p = await player('isle dev', { vp: { width: 1280, height: 900 }, inject: !process.env.BROWSER_ONLY });
+const p = await player('isle dev', { vp: { width: 1280, height: 900 }, inject: !process.env.BROWSER_ONLY, recovery: true });
 const errors = [];
 p.on('pageerror', e => errors.push(String(e && e.message || e)));
 await open(p);
@@ -12,6 +12,9 @@ await p.waitForSelector('#d-name');
 await p.fill('#d-name', 'Causewayland');
 await p.click('#found-btn');
 await p.waitForSelector('.layout', { timeout: 15000 });
+/* the guest's recovery code opens a few seconds after founding: put away before the map, as islands-e2e does, so it
+   cannot land in the middle of the Settle click (on CI it did, and the click waited out its 30 s; 5 Dec 2026) */
+if (!process.env.BROWSER_ONLY) { await p.waitForSelector('#ed-recovery-code', { timeout: 25000 }); await p.click('[data-ed="recovery-saved"]'); }
 await sleep(500);
 
 /* a free coastal hex beside open shallows to settle on, away from the map's edges */
@@ -31,7 +34,9 @@ await nav(p, 'map');
 const settled = () => p.evaluate(() => !!G.S.nation.loc && G.territory().byId[G.myId()] !== undefined);
 for (let k = 0; k < 4 && !(await settled()); k++) {
   await p.evaluate(c => { G.S.mapPick = c; G.render(); }, spot);
-  await p.click('[data-act="settle"]');
+  /* a redraw just then can still hold the click (CI 5 Dec 2026: "element is not stable", then detached, and the 30 s
+     throw ended the suite): give it 8 s and pick again on the next turn of the loop, as lib.mjs settle() does */
+  await p.click('[data-act="settle"]', { timeout: 8000 }).catch(e => console.log('settle click:', String(e.message).split('\n')[0]));
   await until(settled, 6000);
 }
 check('settled on the coast', await settled(), String(spot));
