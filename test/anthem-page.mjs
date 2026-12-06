@@ -4,7 +4,10 @@
 // that plays (an AudioContext running, the playhead moving, the measure lit) and stops; settings, Randomise, Randomise
 // all and Reset changing the music but writing nothing; the Club's styles heard but not kept outside the Club; a draft
 // saved and still there after a reload; the anthem adopted, on the Overview with a player, and played from there; the
-// player stopped when its page is left. On a desktop (light) and a phone (dark). Screenshots go to test/out/.
+// player stopped when its page is left; the melody's notes moved one by one (by keys, buttons and the pointer), each
+// section put back on its own, the moves left with the old tune and adopted with the anthem; rock, K-pop and cyberpunk
+// with their bands, heard; the anthem above the script, on the page and in Customise. On a desktop (light) and a phone
+// (dark). Screenshots go to test/out/.
 //   python3 build.py
 //   node test/anthem-page.mjs
 // It serves public/ itself, so the game runs in its local mode (no emulators).
@@ -54,9 +57,12 @@ async function run(theme, viewport, tag) {
 
   /* before the edict: the card is locked, and the composer is not fetched */
   check(`${tag}: Customise shows the Anthem Studio among the Studios, locked`, !!await go('customise', '#cz-studios .cz-stc-anthem.lk'));
+  check(`${tag}: its card comes just before the Script Studio's`, await G(() => { const c = document.querySelector('#cz-studios .cz-stc-anthem'); return !!c.nextElementSibling && c.nextElementSibling.classList.contains('cz-stc-script'); }));
   check(`${tag}: it says an edict opens it`, await G(() => /edict/i.test(document.querySelector('.cz-stc-anthem .cz-stc-s').textContent)));
   check(`${tag}: nothing of the composer is fetched before the Studio opens`, fetched.length === 0 && await G(() => !window.EdictumAnthem), fetched);
   check(`${tag}: the Overview tells of the anthem to come`, !!await go('nation', '#an-card.an-card-w'));
+  const order = await G(() => { const a = document.querySelector('.overview #an-card'), s = document.querySelector('.overview #scr-card'); return { a: !!a, s: !!s, before: !!(a && s && (a.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING)) }; });
+  check(`${tag}: on the Overview the anthem comes above the script`, order.a && order.s && order.before, order);
 
   /* fourteen decisions: not yet; the fifteenth: the edict is on the desk */
   const decide = k => page.evaluate(k => { const S = window.__game.S, n = S.nation, now = Date.now();
@@ -100,14 +106,80 @@ async function run(theme, viewport, tag) {
   check(`${tag}: the Studio opens over the page`, !!await until(() => page.$('#an-st:not([hidden]) .an-main')));
   check(`${tag}: the empty state invites the first anthem`, await G(() => /has no anthem yet/.test(document.querySelector('.an-of-none').textContent)));
   check(`${tag}: the composer is fetched once the Studio opens`, !!await until(() => G(() => !!window.EdictumAnthem && !!document.querySelector('#an-sc .an-tr'))) && fetched.length === 1, fetched);
-  const st = await G(() => { const P = window.EDICTUM_PROBE.AN(), d = P.AN.d; return { d: JSON.parse(JSON.stringify(d)), rows: [...document.querySelectorAll('#an-sc .an-tr')].map(r => r.dataset.i), marks: document.querySelectorAll('#an-sc .an-lane rect').length,
+  const st = await G(() => { const P = window.EDICTUM_PROBE.AN(), d = P.AN.d; return { d: JSON.parse(JSON.stringify(d)), rows: [...document.querySelectorAll('#an-sc .an-tr')].map(r => r.dataset.i), marks: document.querySelectorAll('#an-sc .an-lane:not(.an-mlane) rect').length,
     notes: Object.values(P.anArr(P.anClean(d)).tracks).reduce((s, t) => s + t.length, 0), styles: document.querySelectorAll('[data-an="set"][data-f="st"]').length, moods: document.querySelectorAll('[data-an="set"][data-f="mo"]').length,
-    keys: document.querySelectorAll('[data-an-in="k"] option').length, ins: document.querySelectorAll('[data-an-ins]').length, wave: document.querySelectorAll('#an-st .an-wave rect').length }; });
-  check(`${tag}: a lane for each instrument chosen`, JSON.stringify(st.rows) === JSON.stringify(st.d.ins), st);
+    keys: document.querySelectorAll('[data-an-in="k"] option').length, ins: document.querySelectorAll('[data-an-ins]').length, wave: document.querySelectorAll('#an-st .an-wave rect').length,
+    fams: [...document.querySelectorAll('.an-fam-h')].map(h => h.firstChild.textContent.trim()), groups: [...document.querySelectorAll('.an-seg-g')].map(g => g.textContent) }; });
+  check(`${tag}: the Melody lane, then a lane for each instrument chosen`, JSON.stringify(st.rows) === JSON.stringify(['mel', ...st.d.ins]), st);
   check(`${tag}: the sequencer draws every note of the arrangement`, st.marks === st.notes && st.notes > 40, st);
-  check(`${tag}: all the settings are there: 11 styles, 8 atmospheres, 12 keys, 12 instruments, a waveform`, st.styles === 11 && st.moods === 8 && st.keys === 12 && st.ins === 12 && st.wave > 0, st);
+  check(`${tag}: all the settings are there: 14 styles, 10 atmospheres, 12 keys, 20 instruments, a waveform`, st.styles === 14 && st.moods === 10 && st.keys === 12 && st.ins === 20 && st.wave > 0, st);
+  check(`${tag}: the styles in two groups, the instruments in five families`, st.groups.join() === 'Ceremonial,Popular' && st.fams.join() === 'Orchestra,Percussion,Band,Folk,Electronic', st);
   check(`${tag}: no sideways scrolling in the Studio`, !await wide() && await G(() => { const m = document.querySelector('#an-st .an-main'); return m.scrollWidth <= m.clientWidth + 1; }));
   await page.screenshot({ path: path.join(OUT, `anthem-studio-${tag}.png`) });
+
+  /* the melody, note by note: chosen by keys, buttons and the pointer, moved up and down, each section put back on its own */
+  const AP = () => window.EDICTUM_PROBE.AN(), mvOf = () => G(() => JSON.parse(JSON.stringify(window.EDICTUM_PROBE.AN().AN.d.mv || [])));
+  const mel0 = await G(() => { const P = window.EDICTUM_PROBE.AN(), a = P.anArr(P.anClean(P.AN.d)); return { n: a.mel.length, t: a.mel.map(x => x[0]), rects: document.querySelectorAll('#an-mel .an-mlane rect').length, hint: /Click a note/.test(document.getElementById('an-ned').textContent) }; });
+  check(`${tag}: the Melody lane draws every note of the tune, and says how to move one`, mel0.n > 10 && mel0.rects === mel0.n && mel0.hint, mel0);
+  const parts = await G(() => [...document.querySelectorAll('.an-parts span')].map(x => x.firstChild.textContent));
+  check(`${tag}: the parts are named once each, the held last chord in the coda`, parts.filter(x => x === 'Coda').length <= 1 && parts.filter(x => x === 'Intro').length <= 1, parts);
+  await page.focus('#an-mel');
+  await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowUp'); await page.keyboard.press('ArrowUp');
+  let mv = await mvOf();
+  const ed1 = await G(() => ({ on: document.querySelector('#an-mel rect.on')?.dataset.mi, mv: !!document.querySelector('#an-mel rect.on.mv'), t: document.getElementById('an-ned').textContent, badge: [...document.querySelectorAll('.an-pmv')].map(b => b.textContent).join() }));
+  check(`${tag}: arrows choose the second note and move it two steps up, marked in the lane, its part and the editor`, JSON.stringify(mv) === JSON.stringify([[mel0.t[1], 2]]) && ed1.on === '1' && ed1.mv && /note 2 of/.test(ed1.t) && /\+2 steps/.test(ed1.t) && ed1.badge === '1', { mv, ed1 });
+  await page.click('[data-an="ndn"]');
+  check(`${tag}: ▼ Lower brings it a step down`, JSON.stringify(await mvOf()) === JSON.stringify([[mel0.t[1], 1]]));
+  await page.focus('#an-mel'); await page.keyboard.press('End'); await page.click('[data-an="nup"]');
+  mv = await mvOf();
+  check(`${tag}: End chooses the last note, ▲ Higher moves it`, mv.length === 2 && mv[1][0] === mel0.t[mel0.n - 1] && mv[1][1] === 1, mv);
+  /* the pointer: a tap on a note chooses it */
+  await page.evaluate(() => document.querySelector('#an-mel rect[data-mi="4"]').scrollIntoView({ block: 'center', inline: 'center' }));
+  await page.click('#an-mel rect[data-mi="4"]', { force: true });
+  check(`${tag}: a tap on a note chooses it`, await until(() => G(() => document.querySelector('#an-mel rect.on')?.dataset.mi === '4')));
+  /* put back one section's notes: the other section keeps its move */
+  await page.focus('#an-mel'); await page.keyboard.press('Home'); await page.keyboard.press('ArrowRight');
+  const sec = await G(() => { const P = window.EDICTUM_PROBE.AN(), a = P.anArr(P.anClean(P.AN.d)); return [P.anSecOf(a, a.mel[1][0]).l, P.anSecOf(a, a.mel[a.mel.length - 1][0]).l]; });
+  await page.click('[data-an="nsec"]');
+  mv = await mvOf();
+  check(`${tag}: “Put back the ${sec[0]}’s notes” puts back only that section's (the ${sec[1]} keeps its move)`, sec[0] !== sec[1] && mv.length === 1 && mv[0][0] === mel0.t[mel0.n - 1], { sec, mv });
+  await page.click('[data-an="undo"]');
+  check(`${tag}: Undo brings them back`, (await mvOf()).length === 2);
+  /* the key and the instruments keep the moves; a new tune leaves them with the old one, and Undo brings them back */
+  await page.selectOption('[data-an-in="k"]', '7');
+  check(`${tag}: another key keeps the moved notes`, (await mvOf()).length === 2);
+  /* every toast shown from here on (another, the tutorial's, may follow it at once) */
+  await G(() => { window.__toasts = []; const t = document.getElementById('toast'); if (t) new MutationObserver(() => window.__toasts.push(t.textContent)).observe(t, { childList: true, subtree: true, characterData: true }); return true; });
+  await page.click('[data-an="seed"]');
+  /* toasts queue: it may wait behind the tutorial's, so any other toast showing is closed until it comes */
+  const said = () => G(() => { const t = document.getElementById('toast'); if (t && !t.hidden && !/went with the old one/.test(t.textContent)) t.querySelector('[data-act="toast-x"]')?.click(); return window.__toasts.slice(); });
+  await until(async () => (await said()).some(x => /went with the old one/.test(x)), 12000);
+  const gone = { mv: await G(() => window.EDICTUM_PROBE.AN().AN.d.mv), toasts: await said() };
+  check(`${tag}: a new tune leaves the moves with the old one, and says so`, !gone.mv && gone.toasts.some(x => /the 2 notes you moved went with the old one/.test(x)), gone);
+  await page.click('[data-an="undo"]');
+  check(`${tag}: Undo brings the old tune and its moves back`, (await mvOf()).length === 2);
+  await sleep(300); await page.screenshot({ path: path.join(OUT, `anthem-notes-${tag}.png`) });
+  await page.click('[data-an="nall"]');
+  check(`${tag}: “Put back every note”`, (await mvOf()).length === 0 && !await page.$('#an-mel rect.mv'));
+
+  /* rock, K-pop and cyberpunk, each with the band it suggests, heard */
+  for (const [sty, band] of [['rock', ['brass', 'guitar', 'bassgtr', 'kit']], ['kpop', ['piano', 'bassgtr', 'kit', 'synth']], ['cyberpunk', ['guitar', 'bassgtr', 'kit', 'synth']]]) {
+    await page.click(`[data-an="set"][data-f="st"][data-v="${sty}"]`);
+    const sug = await G(() => document.getElementById('an-band')?.textContent || '');
+    check(`${tag}: ${sty}: its band is suggested`, /Suggested for/.test(sug), sug);
+    await page.click('[data-an="band"]');
+    const now = await G(() => ({ ins: window.EDICTUM_PROBE.AN().AN.d.ins.slice(), rows: [...document.querySelectorAll('#an-sc .an-tr')].map(r => r.dataset.i), sug: !!document.getElementById('an-band') }));
+    check(`${tag}: ${sty}: “Use these” brings the band (the Club’s left out), and the suggestion goes`, JSON.stringify(now.ins) === JSON.stringify(band) && JSON.stringify(now.rows) === JSON.stringify(['mel', ...band]) && !now.sug, now);
+    await page.click('#an-play');
+    check(`${tag}: ${sty}: it plays`, !!await until(() => G(() => { const P = window.EDICTUM_PROBE.AN(); return P.ANP.sess && P.ANP.sess.pos() > 1.2; }), 8000));
+    await page.click('#an-play');
+    await until(() => G(() => !window.EDICTUM_PROBE.AN().ANP.sess));
+  }
+  if (Date.now() < Date.UTC(2027, 0, 6)) check(`${tag}: the newer styles and instruments are marked New`, await G(() => document.querySelectorAll('[data-f="st"] .an-new').length === 3 && document.querySelectorAll('.an-it .an-new').length === 8));
+  check(`${tag}: no sideways scrolling with the editor and the families`, !await wide() && await G(() => { const m = document.querySelector('#an-st .an-main'); return m.scrollWidth <= m.clientWidth + 1; }));
+  await page.screenshot({ path: path.join(OUT, `anthem-cyberpunk-${tag}.png`) });
+  await page.click('[data-an="discard"]');
 
   /* composing writes nothing */
   const rec0 = await G(() => { window.__anRec = window.__game.S.nation; return true; });
@@ -197,6 +269,17 @@ async function run(theme, viewport, tag) {
   check(`${tag}: leaving the page stops the music`, !!await until(() => G(() => !window.EDICTUM_PROBE.AN().ANP.sess), 3000));
   const ach = await G(() => { const P = window.EDICTUM_PROBE.AN(); return { primus: P.ach('an-primus'), harmony: P.ach('an-harmony'), voice: P.ach('an-voice'), maestro: P.ach('an-maestro') }; });
   check(`${tag}: Hymnus Primus and National Harmony are earned; Voice of the Nation and Maestro not yet`, ach.primus >= 1 && ach.harmony >= 1 && !(ach.voice >= 1) && !(ach.maestro >= 1), ach);
+
+  /* a moved note is part of the anthem adopted */
+  await go('customise', '#cz-studios .cz-stc-anthem');
+  await page.click('#cz-studios .cz-stc-anthem');
+  await until(() => page.$('#an-mel .an-mlane rect'));
+  await page.focus('#an-mel'); await page.keyboard.press('Home'); await page.keyboard.press('ArrowDown');
+  await page.click('[data-an="adopt"]');
+  const mvA = await G(() => window.__game.S.nation.anth);
+  check(`${tag}: a moved note is adopted with the anthem`, !!mvA && Array.isArray(mvA.mv) && mvA.mv.length === 1 && mvA.mv[0][1] === -1, mvA);
+  await page.click('[data-an="close"]');
+  check(`${tag}: the Overview plays the anthem as moved`, !!await go('nation', '#an-card .an-pb') && await G(() => { const P = window.EDICTUM_PROBE.AN(), a = P.anArr(P.anClean(window.__game.S.nation.anth)); return a.mel[0][3] === -1; }));
 
   check(`${tag}: no errors on the page`, errors.length === 0, errors);
   await ctx.close();
