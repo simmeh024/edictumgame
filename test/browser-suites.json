@@ -1326,5 +1326,13 @@
   "functions": true,
   "fx": false,
   "group": 6
+ },
+ {
+  "suite": "staff-page",
+  "name": "Staff page: the Edictum team as an organisation chart",
+  "script": "test:staff-page",
+  "functions": true,
+  "fx": false,
+  "group": 12
  }
 ]

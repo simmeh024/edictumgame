@@ -13768,6 +13768,53 @@ html:has(#an-st:not([hidden])) .toast{bottom:calc(84px + env(safe-area-inset-bot
   html:has(#an-st:not([hidden])) .toast{bottom:calc(118px + env(safe-area-inset-bottom,0px))}
 }
 @media (prefers-reduced-motion:reduce){.an-pb.ld::after{animation-duration:2.4s}.an-ph{box-shadow:none}}
+/* Staff (#staff, 6 Dec 2026): the Edictum team as an organisation chart, each tier in its role's colour */
+.stf{--stf-gap:28px;--stf-col:18px;max-width:940px}
+.stf-tier{position:relative;border:1px solid var(--rule);border-top:3px solid var(--stf-c);border-radius:8px;background:var(--sheet);padding:16px 18px 18px;min-width:0}
+.stf-tier.dev{--stf-c:var(--stamp);max-width:470px;margin:0 auto}
+.stf-tier.mod{--stf-c:#1f7a46}
+.stf-tier.wiki{--stf-c:#9aa3ac}
+.stf-tier.amb{--stf-c:#1d5fa8}
+.stf-tier.mentor{--stf-c:#5b9fd6}
+.stf-hd{display:flex;align-items:center;gap:10px;margin:0 0 6px}
+.stf-hd h2{margin:0;font-family:var(--f-display);font-size:21px;font-weight:650;line-height:1.15}
+.stf-k{margin-left:auto;font:600 12px/1 var(--f-mono);color:var(--ink-3);white-space:nowrap}
+.stf-x{margin:0 0 12px;color:var(--ink-2);font-size:14px;line-height:1.45}
+.staff-pill.stf-ic{width:30px;height:30px;padding:0;justify-content:center;border-radius:50%}
+.staff-pill.stf-ic svg{width:15px;height:16px}
+.stf-ppl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.stf-tier.dev .stf-ppl{grid-template-columns:1fr}
+.stf-card{display:flex;align-items:center;gap:11px;width:100%;min-height:52px;padding:9px 12px;border:1px solid var(--rule);border-radius:6px;background:var(--paper);color:var(--ink);font:inherit;text-align:left}
+button.stf-card{cursor:pointer}
+button.stf-card:hover{border-color:var(--stf-c);box-shadow:inset 3px 0 0 var(--stf-c)}
+.stf-card.wait{color:var(--ink-3)}
+.stf-tier.dev .stf-card{padding:12px 14px}
+.staff-pill.stf-av{width:34px;height:34px;padding:0;justify-content:center;border-radius:50%;font:700 15px/1 var(--f-display);letter-spacing:0;text-transform:none}
+.stf-tier.dev .staff-pill.stf-av{width:44px;height:44px;font-size:19px}
+.stf-n{display:grid;gap:2px;min-width:0}
+.stf-n b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650}
+.stf-tier.dev .stf-n b{font-family:var(--f-display);font-size:21px}
+.stf-n .hint{font-size:12.5px;line-height:1.35}
+.stf-none{margin:0}
+.stf-foot{margin:12px 0 0}
+.stf-link{width:2px;height:var(--stf-gap);margin:0 auto;background:var(--rule-2)}
+.stf-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--stf-col);align-items:stretch}
+.stf-fork{position:relative;height:var(--stf-gap)}
+.stf-fork::before{content:"";position:absolute;left:calc(50% - 1px);top:0;width:2px;height:50%;background:var(--rule-2)}
+.stf-fork i{position:absolute;left:calc((100% - var(--stf-col))/4 - 1px);right:calc((100% - var(--stf-col))/4 - 1px);top:50%;bottom:0;border:2px solid var(--rule-2);border-bottom:0;border-radius:7px 7px 0 0}
+.stf-fork.up::before{top:50%}
+.stf-fork.up i{top:0;bottom:50%;border:2px solid var(--rule-2);border-top:0;border-radius:0 0 7px 7px}
+.stf-off{color:var(--ink-2)}
+@media (max-width:700px){
+  .stf{--stf-gap:22px}
+  .stf-pair{grid-template-columns:minmax(0,1fr);gap:var(--stf-gap)}
+  .stf-pair>.stf-tier+.stf-tier::before{content:"";position:absolute;left:calc(50% - 1px);top:calc(-3px - var(--stf-gap));width:2px;height:var(--stf-gap);background:var(--rule-2)}
+  .stf-fork i{display:none}
+  .stf-fork::before,.stf-fork.up::before{top:0;height:100%}
+  .stf-tier{padding:14px 14px 16px}
+  .stf-ppl{grid-template-columns:minmax(0,1fr)}
+}
+@media (forced-colors:active){.stf-link,.stf-fork::before,.stf-pair>.stf-tier+.stf-tier::before{background:CanvasText}.stf-fork i{border-color:CanvasText}}
 </style>
 
 <div id="app"></div>
@@ -56190,10 +56237,10 @@ function navSheet(b){
 }
 /* the shell's pieces: the side bar's own list (wide), the tab bar (narrow), the page foot (narrow) */
 function navSide(nar,nav){return nar?'':`<nav class="nav" aria-label="Pages">${nav}</nav>
-    <div class="side-foot">${modeChip()}${langChip()}<p class="side-kbd">Press <kbd>/</kbd> to search, <kbd>?</kbd> for every key</p><p class="side-legal"><a href="/privacy" target="_blank" rel="noopener">Privacy</a> · <a href="/terms" target="_blank" rel="noopener">Terms</a> · <a href="/refunds" target="_blank" rel="noopener">Refunds</a></p></div>`;}
+    <div class="side-foot">${modeChip()}${langChip()}<p class="side-kbd">Press <kbd>/</kbd> to search, <kbd>?</kbd> for every key</p><p class="side-legal"><a href="/privacy" target="_blank" rel="noopener">Privacy</a> · <a href="/terms" target="_blank" rel="noopener">Terms</a> · <a href="/refunds" target="_blank" rel="noopener">Refunds</a> · <a href="#staff" data-act="go" data-v="staff">Staff</a></p></div>`;}
 function navFoot(nar,nav,b){
   if(!nar)return '';
-  return `<footer class="side-index"><p class="side-index-h" id="side-index-h">All pages</p><nav class="nav" aria-labelledby="side-index-h">${nav}</nav><div class="side-foot">${modeChip()}${langChip()}<p class="side-legal"><a href="/privacy" target="_blank" rel="noopener">Privacy</a> · <a href="/terms" target="_blank" rel="noopener">Terms</a> · <a href="/refunds" target="_blank" rel="noopener">Refunds</a></p></div></footer>${S.moreOpen&&S.moreFor===S.view?navSheet(b):''}`;
+  return `<footer class="side-index"><p class="side-index-h" id="side-index-h">All pages</p><nav class="nav" aria-labelledby="side-index-h">${nav}</nav><div class="side-foot">${modeChip()}${langChip()}<p class="side-legal"><a href="/privacy" target="_blank" rel="noopener">Privacy</a> · <a href="/terms" target="_blank" rel="noopener">Terms</a> · <a href="/refunds" target="_blank" rel="noopener">Refunds</a> · <a href="#staff" data-act="go" data-v="staff">Staff</a></p></div></footer>${S.moreOpen&&S.moreFor===S.view?navSheet(b):''}`;
 }
 /* render(): keep the side bar's scroll, keep the current page in view, settle focus, title and page classes */
 function navBefore(){
@@ -64194,20 +64241,20 @@ async function connect(){
     if(S.isOwner&&!st.has(uid))db.doc('staff/'+uid).set({t:Date.now()}).catch(()=>{});
     else if(S.isMod&&!S.staffMod.has(uid))db.doc('staff/'+uid).set({t:Date.now(),m:true}).catch(()=>{});
     else if(!S.isOwner&&!S.isMod&&st.has(uid))db.doc('staff/'+uid).delete().catch(()=>{});
-    if(['nation','visit','region','messages','community'].includes(S.view))quietRender();
+    if(['nation','visit','region','messages','community','staff'].includes(S.view))quietRender();
   },()=>{});
   /* Edictum Ambassadors (functions/admin.js, setAmb): only the server writes the list, and every player reads it for
      the blue Ambassador pill on the nation card and in the chats */
   listen(db.collection('ambassadors'),qs=>{
     S.ambs=new Set(qs.docs.map(d=>d.id));
-    if(['nation','visit','region','messages','admin-players','community'].includes(S.view))quietRender();
+    if(['nation','visit','region','messages','admin-players','community','staff'].includes(S.view))quietRender();
     try{rgcPaint();}catch(e){}
   },()=>{});
   /* Wiki Administrators (functions/admin.js, setWiki): a title with no power, read by every player for the silver
      Wiki Administrator pill on the nation card, in the chats and on the Community Board */
   listen(db.collection('wikiAdmins'),qs=>{
     S.wikis=new Set(qs.docs.map(d=>d.id));
-    if(['nation','visit','region','messages','admin-players','community'].includes(S.view))quietRender();
+    if(['nation','visit','region','messages','admin-players','community','staff'].includes(S.view))quietRender();
     try{rgcPaint();}catch(e){}
   },()=>{});
   /* commended nations (functions/ambassador.js, ambCommend): an ambassador named them, and the mark stays on the
@@ -133484,7 +133531,7 @@ function mtrListen(){
   const uid=S.uid;
   mtrSub('pub:mentors',S.db.collection('mentors'),qs=>{
     const m=new Map();for(const d of qs.docs){const v=d.data()||{};m.set(d.id,{nm:String(v.nm||'').slice(0,80),reg:String(v.reg||''),lang:mtrLangs(v.lang),t:Number(v.t)||0});}
-    MTR.mentors=m;S.mentors=new Set(m.keys());mtrRepaint(['nation','visit','region','messages','community','gethelp','mentors','admin-players','admin-mentors']);try{rgcPaint();}catch(e){}});
+    MTR.mentors=m;S.mentors=new Set(m.keys());mtrRepaint(['nation','visit','region','messages','community','gethelp','mentors','admin-players','admin-mentors','staff']);try{rgcPaint();}catch(e){}});
   mtrSub('pub:duty',S.db.collection('mentorDuty'),qs=>{
     const m=new Map();for(const d of qs.docs){const v=d.data()||{};m.set(d.id,{on:v.on===true,t:Number(v.t)||0});}MTR.duty=m;mtrRepaint(['gethelp','mentors']);});
   mtrSub('pub:month',S.db.doc('mentorMonth/current'),s=>{const v=s.exists?s.data()||{}:null;
@@ -134807,6 +134854,95 @@ settingsView=(f=>function(){const h=f.apply(this,arguments),i=h.indexOf('id="sg-
     <select class="input" id="ntr-fx" data-act="ntr-fx">${opt('','For my first ${NTR_FIRST} decisions')}${opt('1','Always')}${opt('0','Never')}</select></div>`.replace('${NTR_FIRST}',String(NTR_FIRST))+h.slice(j);})(settingsView);
 document.addEventListener('change',e=>{const t=e.target;if(!t||t.dataset.act!=='ntr-fx')return;try{if(t.value)localStorage.setItem(NTR_FX_KEY,t.value);else localStorage.removeItem(NTR_FX_KEY);}catch(x){}});
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.NTR=()=>({NTR,NTR_STARTERS,NTR_GOALS,NTR_FD,NTR_ED,NTR_TOUR,ntrGet,ntrSet,ntrReal,ntrNew,ntrGuided,ntrFxOn,ntrChips,ntrFit,ntrSplit,ntrPickHTML,ntrWaitHTML,ntrStart,ntrEnd,ntrPaint,ISSUE_BY_ID,go});}catch(e){}
+/* ───────── Staff (#staff, 6 December 2026) ─────────
+   The Edictum team as an organisation chart, opened from the link beside Refunds at the foot of the menu (and by
+   #staff, and the page search): the Developer & Founder (the admins: a staff/ mark without m) at the top, below them
+   the moderators beside the wiki administrators, then the ambassadors, then the mentors. A player with two roles is in
+   both tiers. Every list is public and the game already listens to it (connect: staff, ambassadors, wikiAdmins;
+   mtrListen: mentors). A name comes from the nation itself in this region, or from its summary (summaries/, public)
+   for a nation elsewhere; each card opens that nation's page (natGo, read-only in another region). */
+const STF={nm:new Map(),at:new Map()};
+const stfSvg=p=>{const m=/<svg[\s\S]*?<\/svg>/.exec(p);return m?m[0]:'';};
+const STF_TIERS=[
+  {k:'dev',cls:'',h:'Developer & Founder',one:'Developer & Founder',x:'Designs and builds Edictum, and runs it.',has:id=>isStaff(id)&&!isModId(id),ic:()=>stfSvg(STAFF_PILL)},
+  {k:'mod',cls:'mod',h:'Moderators',one:'Moderator',x:'Read the players’ reports and look after the chats of every region.',has:id=>isModId(id),ic:()=>stfSvg(MOD_PILL)},
+  {k:'wiki',cls:'wiki',h:'Wiki Administrators',one:'Wiki Administrator',x:'Look after the players’ Edictum Wiki.',has:id=>isWikiId(id),ic:()=>stfSvg(WIKI_PILL)},
+  {k:'amb',cls:'amb',h:'Ambassadors',one:'Ambassador',x:'Welcome new players and help keep the chats friendly.',has:id=>isAmbId(id),ic:()=>stfSvg(AMB_PILL)},
+  {k:'mentor',cls:'mentor',h:'Mentors',one:'Mentor',x:'Players who know the game well and answer other players’ questions.',has:id=>typeof isMentorId==='function'&&isMentorId(id),ic:()=>typeof MENTOR_SVG==='string'?MENTOR_SVG:''}
+];
+/* a summary read at most once a minute for each nation, and only while the page is open */
+function stfLoad(id){
+  if(!S.db||!id||Date.now()-(STF.at.get(id)||0)<60e3)return;STF.at.set(id,Date.now());
+  Promise.resolve().then(()=>S.db.doc('summaries/'+id).get()).then(sn=>{const d=sn&&sn.exists?sn.data()||{}:null;
+    STF.nm.set(id,d&&d.name?{name:String(d.name).slice(0,80),reg:String(d.reg||'')}:null);if(S.view==='staff')quietRender();},()=>{});
+}
+/* {name, reg}, null (no nation), or undefined (still being read) */
+function stfWho(id){
+  const x=findNation(id);if(x&&x.n&&x.n.name)return {name:x.n.name,reg:REG?REG.id:''};
+  const f=typeof XN!=='undefined'&&XN.get(id);if(f&&f.n&&f.n.name&&f.reg)return {name:f.n.name,reg:f.reg};
+  if(STF.nm.has(id))return STF.nm.get(id);
+  stfLoad(id);
+  const m=typeof MTR!=='undefined'&&MTR.mentors&&MTR.mentors.get(id);
+  return m&&m.nm?{name:m.nm,reg:m.reg||''}:undefined;
+}
+/* everyone on a list, and this player if their own claim says so before the lists do */
+function stfIds(){
+  const ids=new Set();for(const L of [S.staff,S.ambs,S.wikis,S.mentors])if(L)for(const id of L)if(typeof id==='string'&&id)ids.add(id);
+  if(S.uid&&!PV&&(S.isOwner||S.isMod||S.isAmb))ids.add(S.uid);
+  return [...ids];
+}
+function stfTiers(){
+  const ids=stfIds(),me=S.uid||'',out={};
+  for(const t of STF_TIERS){
+    const rows=ids.filter(id=>t.has(id)).map(id=>({id,w:stfWho(id),me:!!me&&id===me}));
+    rows.sort((a,b)=>(a.w?0:1)-(b.w?0:1)||(a.w&&b.w?a.w.name.localeCompare(b.w.name,'en',{sensitivity:'base'}):0)||(a.id<b.id?-1:1));
+    out[t.k]=rows;
+  }
+  return out;
+}
+function stfCard(t,r){
+  const av=txt=>`<span class="staff-pill ${t.cls} stf-av" aria-hidden="true">${esc(txt)}</span>`;
+  const also=STF_TIERS.filter(o=>o.k!==t.k&&o.has(r.id)).map(o=>o.one);
+  const sub=[r.w&&r.w.reg?regName(r.w.reg):'',r.me?'you':'',also.length?'also '+also.join(', '):''].filter(Boolean).join(' · ');
+  if(r.w===undefined)return `<li><span class="stf-card wait">${av('·')}<span class="stf-n"><b>Reading the name…</b></span></span></li>`;
+  if(r.w===null)return `<li><span class="stf-card">${av('?')}<span class="stf-n"><b>No nation just now</b>${sub?`<span class="hint">${esc(sub)}</span>`:''}</span></span></li>`;
+  const ini=(Array.from(r.w.name.trim())[0]||'?').toUpperCase();
+  const act=r.me?'data-act="go" data-v="nation"':`data-act="visit" data-id="${esc(r.id)}"${r.w.reg?` data-reg="${esc(r.w.reg)}"`:''}`;
+  return `<li><button type="button" class="stf-card" ${act} aria-label="${esc(r.w.name+(sub?', '+sub:'')+', open its page')}">${av(ini)}<span class="stf-n"><b>${esc(r.w.name)}</b>${sub?`<span class="hint">${esc(sub)}</span>`:''}</span></button></li>`;
+}
+function stfTier(t,rows,live){
+  const n=rows.length,id='stf-h-'+t.k;
+  const foot=t.k==='mentor'&&live?`<p class="hint stf-foot">Stuck on something? <button type="button" class="linkish" data-act="go" data-v="gethelp">Ask a mentor</button>. Know the game well? You can apply to be one on the same page.</p>`:'';
+  return `<section class="stf-tier ${t.k}" aria-labelledby="${id}" data-stf="${t.k}">
+    <div class="stf-hd"><span class="staff-pill ${t.cls} stf-ic" aria-hidden="true">${t.ic()}</span><h2 id="${id}">${esc(t.h)}</h2>${t.k==='dev'?'':`<span class="stf-k">${n}</span>`}</div>
+    <p class="stf-x">${esc(t.x)}</p>
+    ${n?`<ul class="stf-ppl">${rows.map(r=>stfCard(t,r)).join('')}</ul>`:`<p class="hint stf-none">${live?'Nobody just now.':'Shown once the game is connected.'}</p>`}${foot}</section>`;
+}
+function stfView(){
+  try{if(typeof mtrListen==='function')mtrListen();}catch(e){}
+  const live=!!S.db&&S.mode==='world',T=stfTiers(),by=k=>STF_TIERS.find(t=>t.k===k);
+  const head=`<header class="vh"><p class="eyebrow">The Edictum team</p><h1>Staff</h1><p>The people who make Edictum and look after it, from the top down. Each of them plays a nation of their own: open one to visit it.</p></header>`;
+  const off=live?'':`<p class="stf-off">${S.mode==='local'?'This game is saved only in this browser, so the team’s lists are not here. They show when you play online.':'The team’s lists show once the game is connected.'}</p>`;
+  return head+off+`<div class="stf" id="stf">
+    ${stfTier(by('dev'),T.dev,live)}
+    <div class="stf-fork" aria-hidden="true"><i></i></div>
+    <div class="stf-pair">${stfTier(by('mod'),T.mod,live)}${stfTier(by('wiki'),T.wiki,live)}</div>
+    <div class="stf-fork up" aria-hidden="true"><i></i></div>
+    ${stfTier(by('amb'),T.amb,live)}
+    <div class="stf-link" aria-hidden="true"></div>
+    ${stfTier(by('mentor'),T.mentor,live)}
+  </div>`;
+}
+EXT_PAGES.push('staff');
+NAV_LABELS.staff='Staff';
+NAV_WORDS.staff='staff team organisation organization founder developer admin moderators mods wiki administrators ambassadors mentors who runs';
+NAV_ICONS.staff=NAV_SVG('<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/>');
+VIEWS_EXT.staff=()=>stfView();
+/* in the menu's foot (beside Refunds) and the page search, not as one more button in the menu itself */
+{const base=navGroups;navGroups=function(){return base.apply(this,arguments).map(x=>({...x,items:x.items.filter(([v])=>v!=='staff')})).filter(x=>x.items.length);};}
+/* the link at the foot of the menu opens the page here; the browser does not also follow its #staff */
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('.side-legal a[data-v="staff"]');if(a&&!(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey))e.preventDefault();});
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.stf={STF,STF_TIERS,stfIds,stfTiers,stfWho,stfView,regName};}catch(e){}
 if(hot&&typeof hot.snapshot==='function'){try{hot.snapshot(()=>({view:S.view,openIssue:S.openIssue,result:S.result,visit:S.visit,censusKey:S.censusKey,settings:S.settings,draft:S.draft,mapViews:S.mapViews,mapSel:S.mapSel,mapPick:S.mapPick}));}catch(e){}}
 /* the lost tribes' first-contact edicts: after every other edict, so no number moves */
 for(const is of TB_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;}
