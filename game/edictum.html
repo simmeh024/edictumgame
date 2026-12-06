@@ -9864,6 +9864,14 @@ body:has(.shop-bagbar) .toast{top:calc(64px + env(safe-area-inset-top,0px));bott
 .cx-wall-b{align-items:center;gap:10px 14px}
 .cx-roads{list-style:none;margin:10px 0 0;padding:0}
 .cx-roads li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px;padding:8px 0;border-top:1px solid var(--rule)}
+/* transport networks and crossings (6 December 2026) */
+.mp-gains{margin:12px 0}.mp-gains .lbl-h{margin:0 0 4px}.mp-gains .cx-parts{margin:0}.mp-warn{margin:8px 0 0;font-size:13px}
+.mp-approach{margin:12px 0;padding:10px 12px;border:1px dashed var(--rule);border-radius:6px;font-size:13px;line-height:1.5}.mp-approach p{margin:0 0 8px}
+.mp-soon,.cx-soon{display:block;font-size:12px;line-height:1.45}.cx-cross .cx-roads .hint{display:block}
+.mp-nets{margin:18px 0 0}.mp-nets .h2{font-size:18px;margin:0 0 8px}.mp-nets-l{list-style:none;margin:0;padding:0}
+.mp-nets-l li{display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-bottom:1px solid var(--rule);font-size:13px;overflow-wrap:anywhere}
+.mp-net-sw{flex:none;width:14px;height:14px;margin-top:2px;border-radius:50%;border:1px solid var(--rule)}.mp-net-sw.off{background:transparent;border:2px dashed var(--down)}
+.mp-link{font-size:13px;margin:6px 0}
 @media (max-width:860px){
   .cx-stock{grid-template-columns:repeat(5,minmax(64px,1fr));overflow-x:auto}
   .cx-stk{padding:6px 8px;grid-template-columns:1fr}.cx-stk-v{text-align:left;font-size:15px}
@@ -72521,7 +72529,8 @@ const MP_BRIDGE=3,MP_SHIP_REACH=10,MP_WET=k=>k==='sea'||k==='bridge'||k==='tunne
    two hexes of the nation's own land, at a high price a hex. As with a bridge, neither end needs a city, a city at either
    end counts as on it (mpLiveCells gives its two ends), and it works while the nation holds both ends: what happens on the
    water above does not matter. A longer one, built with another nation, is a joint venture (JV_RULES.tunnel). */
-const MP_TUNNEL=6,MP_HEXEND=k=>k==='bridge'||k==='tunnel';
+/* a road may start at either end of one of the nation's bridges or sea tunnels, as at a city (mpMouth, 6 December 2026) */
+const MP_TUNNEL=6,MP_HEXEND=k=>k==='bridge'||k==='tunnel',mpMouth=(n,c)=>(Array.isArray(n&&n.infra)?n.infra:[]).some(r=>r&&MP_HEXEND(r.k)&&(r.a===c||r.b===c));
 const mpWetBy=c=>{for(let d=0;d<6;d++){const v=MAP.nbr[c*6+d];if(v>=0&&MAP.T[v]<2)return true;}return false;};
 /* railways (2026-11-22, the owner's food, timber and iron sinks): a railway's sleepers cost timber as well as its iron
    rails, an old road can be relaid as a railway for MP_RAIL_UP a hex (its roadbed is already paid for), and every hex
@@ -72621,7 +72630,7 @@ function mpRouteShape(r){
 function mpRouteStatus(r,T,hi,byCell,now=Date.now()){
   if(!r||hi===undefined)return 'Unavailable';const own=T.list[hi],a=byCell.get(r.a);
   if(r.reg!==REG.id||r.reg!==own.n.reg)return 'In another region';
-  if(!MP_HEXEND(r.k)&&(!a||!a.active||a.hi!==hi))return 'Origin city lost';
+  if(!MP_HEXEND(r.k)&&(!a||!a.active||a.hi!==hi)&&!(r.k==='road'&&!a&&mpMouth(own.n,r.a)))return 'Origin city lost';
   if(r.k==='rail'&&!a.done.includes('rail'))return 'Needs its railway station';
   if(r.k==='sea'&&!a.done.includes('harbour'))return 'Needs its harbour';
   if(r.k==='tunnel'){const ok=c=>MAP.T[c]>=2&&T.owner[c]===hi;return !ok(r.a)||!ok(r.b)?'Connection cut':r.d>now?'Under construction':'Active';}
@@ -72660,11 +72669,13 @@ function mpNetworkBonuses(T,all,agg,now){
     for(const ct of all)if(ct.hi===hi&&!ct.npc)ct.roadHexes=own.length;
   });
 }
-function mpRoutePreview(T,k,a,b){
+function mpRoutePreview(T,k,a,b,mouths){
   const hi=T.byId[myId()],ct=cityState(T).byCell.get(a),type=MP_TYPES[k];
   if(!type||hi===undefined)return {why:'Choose a valid connection.'};
   if(mpNetFull(S.nation))return {why:MP_FULL_TXT};
-  if(MP_HEXEND(k)?( !mpCell(a)||T.owner[a]!==hi||MAP.T[a]<2):(!ct||!ct.active||ct.hi!==hi))return {why:MP_HEXEND(k)?'Choose an origin on land you hold.':'Choose one of your cities as the origin.'};
+  /* a road may also start at an end of one of the nation's bridges or sea tunnels, or of one being planned (mouths) */
+  const mouth=k==='road'&&!(ct&&ct.active&&ct.hi===hi)&&(!!(mouths&&mouths.has(a))||(S.nation.infra||[]).some(r=>r&&MP_HEXEND(r.k)&&(r.a===a||r.b===a)))&&T.owner[a]===hi&&MAP.T[a]>=2;
+  if(MP_HEXEND(k)?( !mpCell(a)||T.owner[a]!==hi||MAP.T[a]<2):(!mouth&&(!ct||!ct.active||ct.hi!==hi)))return {why:MP_HEXEND(k)?'Choose an origin on land you hold.':k==='road'?'Choose one of your cities, or an end of one of your bridges or sea tunnels, as the origin.':'Choose one of your cities as the origin.'};
   if(!mpCell(b)||T.owner[b]!==hi||MAP.T[b]<2)return {why:'Choose a destination on land you hold.'};
   if(k==='rail'&&!ct.done.includes('rail'))return {why:'Complete a Railway Station in the origin city first.'};
   if(k==='sea'&&!ct.done.includes('harbour'))return {why:'Complete a coastal Harbour in the origin city first.'};
@@ -72707,10 +72718,10 @@ function mpPlanHTML(T){
 function mpTransportHTML(T){
   const hi=T.byId[myId()],CS=cityState(T),cities=CS.all.filter(c=>c.active&&c.hi===hi),kind=S.mpKind||'road';
   const preview=S.mpFrom!=null&&S.mpTo!=null?mpRoutePreview(T,kind,S.mpFrom,S.mpTo):null,stock=stockNow(S.nation,Date.now());
-  const origins=MP_HEXEND(kind)?[...T.owner.keys()].filter(c=>T.owner[c]===hi&&MAP.T[c]>=2&&(kind!=='tunnel'||mpWetBy(c))):cities.map(c=>c.c);
+  const origins=MP_HEXEND(kind)?[...T.owner.keys()].filter(c=>T.owner[c]===hi&&MAP.T[c]>=2&&(kind!=='tunnel'||mpWetBy(c))):cities.map(c=>c.c).concat(kind==='road'?mpMouthCells(T,hi,S.nation).filter(c=>!CS.byCell.has(c)):[]);
   const destinations=S.mpFrom==null?[]:[...T.owner.keys()].filter(c=>T.owner[c]===hi&&MAP.T[c]>=2&&c!==S.mpFrom&&(kind!=='tunnel'||(hexDist(S.mpFrom,c)<=MP_TUNNEL+1&&mpWetBy(c)))).sort((a,b)=>hexDist(S.mpFrom,a)-hexDist(S.mpFrom,b)||a-b);
-  const rows=(S.nation.infra||[]).map(r=>{const status=mpRouteStatus(r,T,hi,CS.byCell),ct=CS.byCell.get(r.a),dest=CS.byCell.get(r.b);return `<li><div><b>${esc(MP_TYPES[r.k]?.n||'Connection')}</b><span>${esc(ct?.nm||(MP_HEXEND(r.k)?terrName(r.a):'Former city'))} → ${esc(dest?.nm||terrName(r.b))}</span><span class="hint">${esc(status)}${status==='Under construction'?' · '+fmtDur(r.d-Date.now())+' left':''}</span>${typeof mpRailUpHTML==='function'?mpRailUpHTML(r,status,T,CS,stock):''}</div>${S.mpRemove===r.id?`<span><span class="hint">Remove without refund?</span><button class="btn danger small-btn" data-act="mp-net-remove-confirm" data-id="${esc(r.id)}">Remove connection</button><button class="linkish small" data-act="mp-net-keep">Keep</button></span>`:`<button class="linkish small" data-act="mp-net-remove" data-id="${esc(r.id)}" aria-label="Remove this connection">Remove</button>`}</li>`;}).join('');
-  return `<section class="mp-tool"><h2 class="mp-h">Transport networks</h2>${c3Strip(S.nation,Date.now(),{compact:true,need:preview&&!preview.why?preview.cost:null})}<p>Choose an origin and destination on land you hold. Bridges can cross land or water for up to three steps, and sea tunnels run under up to ${MP_TUNNEL} hexes of water; other connections start at a city. Roads and railways follow your land; shipping crosses water from a harbour.</p><label class="lbl" for="mp-net-kind">Connection</label><select class="input" id="mp-net-kind">${Object.entries(MP_TYPES).map(([k,t])=>`<option value="${k}"${k===kind?' selected':''}>${t.n}</option>`).join('')}</select><label class="lbl" for="mp-net-from">Origin</label><select class="input" id="mp-net-from"><option value="">Select an origin…</option>${origins.map(c=>`<option value="${c}"${c===S.mpFrom?' selected':''}>${esc(CS.byCell.get(c)?.nm||terrName(c))}</option>`).join('')}</select>${S.mpFrom!=null?`<label class="lbl" for="mp-net-to">Destination</label><select class="input" id="mp-net-to"><option value="">Select on the map or choose here…</option>${destinations.map(c=>{const city=CS.byCell.get(c);return `<option value="${c}"${c===S.mpTo?' selected':''}>${esc(city?.nm||terrName(c))} · ${hexDist(S.mpFrom,c)} hexes ${esc(compass(S.mpFrom,c))}</option>`;}).join('')}</select>`:''}<p class="hint">${S.mpFrom==null?MP_HEXEND(kind)?'Or select an owned origin hex directly on the map.':'Or select your origin city directly on the map.':S.mpTo==null?'Now select an owned destination hex.':'Select a different destination on the map to adjust the route.'}</p>${preview?(preview.why?`<p class="err">${esc(preview.why)}</p>`:`<dl class="mp-dl"><div><dt>Route</dt><dd>${preview.steps} steps</dd></div><div><dt>Materials</dt><dd>${esc(costText(preview.cost))}</dd></div><div><dt>Construction</dt><dd>${fmtDur(preview.ms)}</dd></div><div><dt>Local production</dt><dd>+${Math.round(preview.type.bonus*100)}% once complete</dd></div>${kind==='rail'?`<div><dt>Upkeep</dt><dd>${fmtAmt(MP_RAIL_IRON*preview.path.length)} iron a day</dd></div>`:''}</dl>${uxCostRequirements(preview.cost,stock)}<button class="btn" data-act="mp-net-build"${lacking(preview.cost,stock).length?' disabled':''}>Build connection</button>${lacking(preview.cost,stock).length?`<p class="err">Need ${esc(list(lacking(preview.cost,stock)))}.</p>`:''}`):''}<p class="hint">Each connected city's local resource output gains 4% by road, 10% by railway, 6% by ship, 8% by bridge or 12% by sea tunnel, including worked land and completed production buildings. Only its best connection counts. Supply adds 2% army strength per connected city, capped at 6%. A railway needs its origin's completed Railway Station, and every hex of working track takes ${fmtAmt(MP_RAIL_IRON)} iron a day to keep up; a road from a city with a station can be relaid as a railway. Shipping needs a completed Harbour and a water route of at most 10 steps. A sea tunnel joins two hexes of your land under at most ${MP_TUNNEL} hexes of water, and costs a great deal for every hex it runs. Connections stop working if cut or their required building is lost. Removing one gives no material refund.</p><ul class="mp-net-list">${rows||'<li>No connections built yet.</li>'}</ul></section>`;
+  const rows=(S.nation.infra||[]).map(r=>{const status=mpRouteStatus(r,T,hi,CS.byCell),ct=CS.byCell.get(r.a),dest=CS.byCell.get(r.b);return `<li><div><b>${esc(MP_TYPES[r.k]?.n||'Connection')}</b><span>${esc(ct?.nm||(MP_HEXEND(r.k)||mpMouth(S.nation,r.a)?terrName(r.a):'Former city'))} → ${esc(dest?.nm||terrName(r.b))}</span><span class="hint">${esc(status)}${status==='Under construction'?' · '+fmtDur(r.d-Date.now())+' left':''}</span>${status==='Under construction'?(t=>t?`<span class="hint mp-soon">${esc(t)}</span>`:'')(mpSoonText(T,hi,CS,r)):''}${typeof mpRailUpHTML==='function'?mpRailUpHTML(r,status,T,CS,stock):''}</div>${S.mpRemove===r.id?`<span><span class="hint">Remove without refund?</span><button class="btn danger small-btn" data-act="mp-net-remove-confirm" data-id="${esc(r.id)}">Remove connection</button><button class="linkish small" data-act="mp-net-keep">Keep</button></span>`:`<button class="linkish small" data-act="mp-net-remove" data-id="${esc(r.id)}" aria-label="Remove this connection">Remove</button>`}</li>`;}).join('');
+  return `<section class="mp-tool"><h2 class="mp-h">Transport networks</h2>${c3Strip(S.nation,Date.now(),{compact:true,need:preview&&!preview.why?preview.cost:null})}<p>Choose an origin and destination on land you hold. Bridges can cross land or water for up to three steps, and sea tunnels run under up to ${MP_TUNNEL} hexes of water: neither needs a city at either end. Railways and shipping start at a city; a road starts at a city or at an end of one of your bridges or sea tunnels. Roads and railways follow your land; shipping crosses water from a harbour.</p><label class="lbl" for="mp-net-kind">Connection</label><select class="input" id="mp-net-kind">${Object.entries(MP_TYPES).map(([k,t])=>`<option value="${k}"${k===kind?' selected':''}>${t.n}</option>`).join('')}</select><label class="lbl" for="mp-net-from">Origin</label><select class="input" id="mp-net-from"><option value="">Select an origin…</option>${origins.map(c=>`<option value="${c}"${c===S.mpFrom?' selected':''}>${esc(CS.byCell.get(c)?.nm||(kind==='road'?terrName(c)+' (end of a bridge or sea tunnel)':terrName(c)))}</option>`).join('')}</select>${S.mpFrom!=null?`<label class="lbl" for="mp-net-to">Destination</label><select class="input" id="mp-net-to"><option value="">Select on the map or choose here…</option>${destinations.map(c=>{const city=CS.byCell.get(c);return `<option value="${c}"${c===S.mpTo?' selected':''}>${esc(city?.nm||terrName(c))} · ${hexDist(S.mpFrom,c)} hexes ${esc(compass(S.mpFrom,c))}</option>`;}).join('')}</select>`:''}<p class="hint">${S.mpFrom==null?MP_HEXEND(kind)?'Or select an owned origin hex directly on the map.':kind==='road'?'Or select your origin city, or an end of one of your bridges or sea tunnels, directly on the map.':'Or select your origin city directly on the map.':S.mpTo==null?'Now select an owned destination hex.':'Select a different destination on the map to adjust the route.'}</p>${preview?(preview.why?`<p class="err">${esc(preview.why)}</p>`:`<dl class="mp-dl"><div><dt>Route</dt><dd>${preview.steps} steps</dd></div><div><dt>Materials</dt><dd>${esc(costText(preview.cost))}</dd></div><div><dt>Construction</dt><dd>${fmtDur(preview.ms)}</dd></div><div><dt>Local production</dt><dd>+${Math.round(preview.type.bonus*100)}% once complete</dd></div>${kind==='rail'?`<div><dt>Upkeep</dt><dd>${fmtAmt(MP_RAIL_IRON*preview.path.length)} iron a day</dd></div>`:''}</dl>${mpPlanGainsHTML(T,hi,CS,kind,preview)}${uxCostRequirements(preview.cost,stock)}<button class="btn" data-act="mp-net-build"${lacking(preview.cost,stock).length?' disabled':''}>Build connection</button>${lacking(preview.cost,stock).length?`<p class="err">Need ${esc(list(lacking(preview.cost,stock)))}.</p>`:''}${mpPlanApproachHTML(T,hi,CS,kind,preview,stock)}`):''}<p class="hint">Each connected city's local resource output gains 4% by road, 10% by railway, 6% by ship, 8% by bridge or 12% by sea tunnel, including worked land and completed production buildings. Only its best connection counts. Routes that share a hex form one network, and a city on your capital's network is linked to it: +${MP_NET.mood} mood. Supply adds 2% army strength per connected city, capped at 6%. A railway needs its origin's completed Railway Station, and every hex of working track takes ${fmtAmt(MP_RAIL_IRON)} iron a day to keep up; a road from a city with a station can be relaid as a railway. Shipping needs a completed Harbour and a water route of at most 10 steps. A sea tunnel joins two hexes of your land under at most ${MP_TUNNEL} hexes of water, and costs a great deal for every hex it runs; neither end needs a city, and one to any hex of the land your capital reaches ends the cut-off cost of the land it comes from. Connections stop working if cut or their required building is lost. Removing one gives no material refund.</p><ul class="mp-net-list">${rows||'<li>No connections built yet.</li>'}</ul>${mpNetsListHTML(T,hi,CS)}</section>`;
 }
 MAP_PANEL_TOP.unshift(()=>{
   if(!S.nation||cellOf(S.nation.loc)<0)return '';const T=territory();
@@ -72738,7 +72749,7 @@ MAP_CLICK.unshift(ctx=>{
   if(ctx.kind!=='main'||!S.nation||!S.mpMode||!mpCell(ctx.cell))return false;
   if(S.mpMode==='plan'){mpPlanClick(ctx.cell);return true;}
   if(S.mpMode==='transport'){const T=territory(),hi=T.byId[myId()],ct=cityState(T).byCell.get(ctx.cell);S.mpMsg='';
-    if(S.mpFrom==null){if(MP_HEXEND(S.mpKind||'road')?(T.owner[ctx.cell]!==hi||MAP.T[ctx.cell]<2):(!ct||!ct.active||ct.hi!==hi)){S.mpMsg=(MP_HEXEND(S.mpKind)?'Select an owned land hex as the origin.':'Select one of your cities as the origin.');return true;}S.mpFrom=ctx.cell;}else S.mpTo=ctx.cell;return true;}
+    if(S.mpFrom==null){const k0=S.mpKind||'road',mouth=k0==='road'&&T.owner[ctx.cell]===hi&&MAP.T[ctx.cell]>=2&&mpMouth(S.nation,ctx.cell);if(MP_HEXEND(k0)?(T.owner[ctx.cell]!==hi||MAP.T[ctx.cell]<2):(!mouth&&(!ct||!ct.active||ct.hi!==hi))){S.mpMsg=(MP_HEXEND(k0)?'Select an owned land hex as the origin.':k0==='road'?'Select one of your cities, or an end of one of your bridges or sea tunnels, as the origin.':'Select one of your cities as the origin.');return true;}S.mpFrom=ctx.cell;}else S.mpTo=ctx.cell;return true;}
   return false;
 });
 /* ───────── time-zone overlay: earned with the Keeper of the Hours achievement ───────── */
@@ -88249,7 +88260,8 @@ function cxMood(ct,now){
   if(ct.cap)add(5,'Seat of government');
   for(const k of ct.done){const tq=ct.tr&&ct.tr[k],B=tq?bEff(k,tq.t,tq.ln):BUILDINGS[k];if(!B)continue;let d=B.mood??CX_MOOD_B[k]??(B.w?5:B.c==='soc'?3:0);const u=ct.ug&&ct.ug[k];if(d>0&&u)d+=u;add(d,B.n+(u?` (${u} ${u===1?'upgrade':'upgrades'})`:''));}
   const my=rec&&cxCityExtras(rec).my;if(my){add(3,'Has a mayor');if(my.tr==='populist')add(12,'A crowd-pleasing mayor');}
-  if(cxRoadAt(ct.fn,ct.c,now,ct.tT))add(5,'A road to the rest of the nation');
+  if(cxRoadAt(ct.fn,ct.c,now,ct.tT))add(5,'On a road or other route');
+  try{const L=typeof mpLinkedLine==='function'?mpLinkedLine(ct,now):null;if(L)add(L[0],L[1]);}catch(e){}
   let R=null;try{R=cxRipples(ct,now);for(const r of R.list)add(r.d,r);if(R.soft)add(R.soft,'Several answers at once: past ±10 they count half');}catch(e){R=null;}
   {const d=asmMarkMood(ct.fid,now);if(d)add(d,d>0?'The Assembly’s laurel':'The Assembly’s censure');}
   try{const d=asmBoonMood(ct.fid,now);if(d)add(d,'The Assembly’s rulebook');const e=asmDayMood(ct.fid,now);if(e)add(e,'The region’s day');}catch(e){}
@@ -89333,11 +89345,11 @@ function cxDefence(ct,T,n,st,now,ok){
 }
 function cxRoads(ct,T,n,st,ok){
   const hi=T.byId[myId()],CS=cityState(T),routes=(n.infra||[]).filter(r=>r&&(r.a===ct.c||r.b===ct.c||(r.k!=='sea'&&Array.isArray(r.path)&&r.path.includes(ct.c))));
-  const rows=routes.map(r=>{const o=CS.byCell.get(r.a===ct.c?r.b:r.a),s=mpRouteStatus(r,T,hi,CS.byCell);const via=r.a!==ct.c&&r.b!==ct.c,nmOf=c=>{const q=CS.byCell.get(c);return q?q.nm:terrName(c);};return `<li><span>${esc((MP_TYPES[r.k]&&MP_TYPES[r.k].n)||'Connection')} ${via?`${esc(nmOf(r.a))} → ${esc(nmOf(r.b))}, passing through`:`to ${esc(o?o.nm:terrName(r.a===ct.c?r.b:r.a))}`}</span><b class="${s==='Active'?'up':s==='Under construction'?'':'down'}">${esc(s)}${s==='Under construction'?' · '+fmtDur(r.d-Date.now())+' left':''}</b></li>`;}).join('');
+  const rows=routes.map(r=>{const o=CS.byCell.get(r.a===ct.c?r.b:r.a),s=mpRouteStatus(r,T,hi,CS.byCell);const via=r.a!==ct.c&&r.b!==ct.c,nmOf=c=>{const q=CS.byCell.get(c);return q?q.nm:terrName(c);};return `<li><span>${esc((MP_TYPES[r.k]&&MP_TYPES[r.k].n)||'Connection')} ${via?`${esc(nmOf(r.a))} → ${esc(nmOf(r.b))}, passing through`:`to ${esc(o?o.nm:terrName(r.a===ct.c?r.b:r.a))}`}${s==='Under construction'?(t=>t?`<span class="hint cx-soon">${esc(t)}</span>`:'')(mpSoonText(T,hi,CS,r)):''}</span><b class="${s==='Active'?'up':s==='Under construction'?'':'down'}">${esc(s)}${s==='Under construction'?' · '+fmtDur(r.d-Date.now())+' left':''}</b></li>`;}).join('');
   const linked=new Set(routes.map(r=>r.a===ct.c?r.b:r.a));
   const can=pgAvailable(n,'map'),held=CS.all.filter(o=>o!==ct&&o.active&&o.hi===hi),others=held.filter(o=>!linked.has(o.c));
   const offers=!ok?'':!can?'<p class="hint">Roads open once your nation holds three claimed hexes.</p>':mpNetFull(n)?`<p class="err">${esc(MP_FULL_TXT)}</p>`:others.length?`<ul class="cx-roads">${others.map(o=>{const p=mpRoutePreview(T,'road',ct.c,o.c),miss=p.why?[]:lacking(p.cost,st);return `<li><span><b>To ${esc(o.nm)}</b> <span class="hint">${p.why?esc(p.why):`${p.steps} ${p.steps===1?'hex':'hexes'} · ${esc(costText(p.cost))} · ${fmtDur(p.ms)}`}</span>${miss.length?dlShortHTML(p.cost,st):''}</span>${p.why?'':`<button class="btn small-btn${miss.length?' ghost':''}" data-act="cx-road" data-a="${ct.c}" data-b="${o.c}"${miss.length?` disabled title="You need ${esc(list(miss))} more"`:''}>Build road</button>`}</li>`;}).join('')}</ul>`:held.length?'<p class="hint">Every other city you hold is already connected to this one.</p>':`<p class="hint">${esc(ct.nm)} is your only city for now. Once you hold a second one, you can build a road to it from here.</p>`;
-  return `<section class="cx-sec" id="cx-roads"><h4 class="lbl-h">Roads</h4><p class="hint">A city on a finished road, at either end or anywhere along it, builds 10% faster, its people are happier (+5 mood), and its land produces more. Road hexes that no city works yield 10% more. If part of a road is lost, the stretches still joined to a city keep working. Railways and sea lanes are built on the map, under Transport networks.</p>${rows?`<ul class="cx-parts">${rows}</ul>`:''}${offers}</section>${cxBridges(ct,T,n,st,ok,held)}${cxTunnels(ct,T,n,st,ok,held)}`;
+  return `<section class="cx-sec" id="cx-roads"><h4 class="lbl-h">Roads</h4><p class="hint">A city on a finished road, at either end or anywhere along it, builds 10% faster, its people are happier (+5 mood), and its land produces more. Routes that share a hex join into one network, and a city on your capital's network is linked to it: +${MP_NET.mood} mood more. Road hexes that no city works yield 10% more. If part of a road is lost, the stretches still joined to an end keep working. Railways and sea lanes are built on the map, under Transport networks.</p>${mpLinkHTML(ct,T)}${rows?`<ul class="cx-parts">${rows}</ul>`:''}${offers}</section>${cxCrossing(ct,T,n,st,ok)}${cxBridges(ct,T,n,st,ok,held)}${cxTunnels(ct,T,n,st,ok,held)}`;
 }
 /* bridges to the cities across the water, at most MP_BRIDGE hexes away */
 function cxBridges(ct,T,n,st,ok,held){
@@ -89353,7 +89365,7 @@ function cxTunnels(ct,T,n,st,ok,held){
   const has=new Set((n.infra||[]).filter(r=>r&&r.k==='tunnel'&&(r.a===ct.c||r.b===ct.c)).map(r=>r.a===ct.c?r.b:r.a));
   const near=held.filter(o=>!has.has(o.c)&&hexDist(ct.c,o.c)<=MP_TUNNEL+1).map(o=>[o,mpRoutePreview(T,'tunnel',ct.c,o.c)]).filter(([,p])=>!p.why);
   const t=MP_TYPES.tunnel;
-  return `<section class="cx-sec cx-tunnels"><h4 class="lbl-h">Sea tunnels</h4><p class="hint">A sea tunnel runs under the water to another of your cities, under at most ${MP_TUNNEL} hexes of it. It is very costly (${esc(costText(t.cost))} for every hex it runs) and slow to bore (${t.mins/60} hours a hex), but both cities gain +${Math.round(t.bonus*100)}% on their land, the best of any connection, and count as on a road. It works while you hold the land at both ends. A longer one, under up to ${JV_RULES.tunnel} hexes, can be built with another nation as a joint venture, on the Diplomacy page.</p>${near.length?`<ul class="cx-roads">${near.map(([o,p])=>{const miss=lacking(p.cost,st);return `<li><span><b>To ${esc(o.nm)}</b> <span class="hint">${p.steps-1} ${p.steps===2?'hex':'hexes'} under water · ${esc(costText(p.cost))} · ${fmtDur(p.ms)}</span>${miss.length?dlShortHTML(p.cost,st):''}</span><button class="btn small-btn${miss.length?' ghost':''}" data-act="cx-road" data-k="tunnel" data-a="${ct.c}" data-b="${o.c}"${miss.length?` disabled title="You need ${esc(list(miss))} more"`:''}>Bore sea tunnel</button></li>`;}).join('')}</ul>`:`<p class="hint">No city of yours lies across the water within ${MP_TUNNEL} hexes of it${has.size?' that is not joined by a tunnel already':''}.</p>`}</section>`;
+  return `<section class="cx-sec cx-tunnels"><h4 class="lbl-h">Sea tunnels</h4><p class="hint">A sea tunnel runs under at most ${MP_TUNNEL} hexes of water to another of your cities, or to any hex of your own shore: no city is needed at the far end. It is very costly (${esc(costText(t.cost))} for every hex it runs) and slow to bore (${t.mins/60} hours a hex), but a city at either end gains +${Math.round(t.bonus*100)}% on its land, the best of any connection, and counts as on a road. It works while you hold the land at both ends, and joins the land it comes from to the land it reaches. A longer one, under up to ${JV_RULES.tunnel} hexes, can be built with another nation as a joint venture, on the Diplomacy page.</p>${near.length?`<ul class="cx-roads">${near.map(([o,p])=>{const miss=lacking(p.cost,st);return `<li><span><b>To ${esc(o.nm)}</b> <span class="hint">${p.steps-1} ${p.steps===2?'hex':'hexes'} under water · ${esc(costText(p.cost))} · ${fmtDur(p.ms)}</span>${miss.length?dlShortHTML(p.cost,st):''}</span><button class="btn small-btn${miss.length?' ghost':''}" data-act="cx-road" data-k="tunnel" data-a="${ct.c}" data-b="${o.c}"${miss.length?` disabled title="You need ${esc(list(miss))} more"`:''}>Bore sea tunnel</button></li>`;}).join('')}</ul>`:`<p class="hint">No city of yours lies across the water within ${MP_TUNNEL} hexes of it${has.size?' that is not joined by a tunnel already':''}. A tunnel can end on any hex of your shore too: bore one on the Map, under Transport.</p>`}</section>`;
 }
 function cityCard(ct,T,n,st,now){
   const mine=ct.fid===myId(),holder=ct.hi>=0?T.list[ct.hi]:null,taken=mine&&!!holder&&holder.id!==myId(),occupied=mine&&(!ct.active||taken),ok=mine&&ct.active&&!taken;
@@ -114351,10 +114363,11 @@ NOTIF_SOURCES.push((n,now)=>{
     if(!(x.t<=now)||now-x.t>=WD_AGE||seen.has(wdKey(x)))continue;seen.add(wdKey(x));
     const c=cities.get(x.c);if(!c)continue;let txt='';try{txt=wdText(n,c,x);}catch(e){}if(!txt)continue;
     out.push({t:x.t,k:WD_K[x.w],kl:'Ministry of Works',txt,go:'cities',dl:x.w==='wall'?'walls:'+x.c:'bldup:'+x.c+':'+x.k});}
-  let CS=null;
+  let CS=null,T0=null;
   for(const r of Array.isArray(n.infra)?n.infra:[]){if(!r||!(r.d<=now)||now-r.d>=WD_AGE||r.reg!==REG.id||!Object.hasOwn(MP_TYPES,r.k)||!mpRouteShape(r))continue;
-    if(!CS)CS=cityState(territory());const nm=cell=>{const q=CS.byCell.get(cell);return q?q.nm:terrName(cell);};
-    out.push({t:r.d,k:'route',kl:'Ministry of Works',txt:`The ${MP_TYPES[r.k].n.toLowerCase()} from ${nm(r.a)} to ${nm(r.b)} is open.`,go:'map',dl:'hex:'+r.path[Math.floor(r.path.length/2)]});}
+    if(!CS){T0=territory();CS=cityState(T0);}const nm=cell=>{const q=CS.byCell.get(cell);return q?q.nm:terrName(cell);};
+    let tail='';try{tail=typeof mpOpenNote==='function'?mpOpenNote(T0,CS,r,now):'';}catch(e){}
+    out.push({t:r.d,k:'route',kl:'Ministry of Works',txt:`The ${MP_TYPES[r.k].n.toLowerCase()} from ${nm(r.a)} to ${nm(r.b)} is open.`+tail,go:'map',dl:'hex:'+r.path[Math.floor(r.path.length/2)]});}
   return out;
 });
 {const g=NTF_GROUPS.find(x=>x[0]==='build');if(g){g[1]='Finished buildings, upgrades, walls and roads';g[2].push('bup','retool','elup','whup','wallup','route');}}
@@ -122754,7 +122767,7 @@ document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;if(t
    back open after a reload was closed again by the click meant to open it */
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.mpr-modes [data-act="mp-mode"]');if(!b||!mprOn())return;
   if(b.dataset.v&&S.mpMode===b.dataset.v){e.preventDefault();e.stopPropagation();}},true);
-const MPR_GROUPS=[['lens','Borders and lens',/data-lens|data-mp-opt="(borders|landsale|tz)"|mp-al|data-al/],['move','Movement',/data-bind="migmap"|data-trmap|data-mp-opt="networks"|data-lndmap/],
+const MPR_GROUPS=[['lens','Borders and lens',/data-lens|data-mp-opt="(borders|landsale|tz)"|mp-al|data-al/],['move','Movement',/data-bind="migmap"|data-trmap|data-mp-opt="(networks|netview)"|data-lndmap/],
   ['war','Military',/data-wr3map|data-mp-opt="reach"|data-mpr-opt/],['eco','Economy',/data-mp-opt="(landscape|influence)"/],['world','World',/./]];
 function mprGroupToggles(html){
   let h=String(html||'').replace('<div class="nws-ctl">','').replace('</select></label></div>','</select></label>');
@@ -130451,22 +130464,24 @@ const MP_CUT={rate:{food:0.06,goods:0.04,oil:0.03},cityFood:0.4,gapMax:36,harbou
 /* land hex c counts as the nation's for the fill: one it holds, or one a plan would add */
 const mpCutIs=(T,hi,c,extra)=>mpCell(c)&&MAP.T[c]>=2&&(T.owner[c]===hi||!!(extra&&extra.has(c)));
 /* the ends an Active bridge or sea tunnel of this nation joins, each way round */
-function mpCutJumps(T,hi,CS){
-  const x=T.list[hi],out=new Map();
+function mpCutJumps(T,hi,CS,opt){
+  const x=T.list[hi],out=new Map(),pair=(a,b)=>{if(!out.has(a))out.set(a,[]);out.get(a).push(b);};
   for(const raw of (Array.isArray(x.n.infra)?x.n.infra:[]).slice(0,MP_NET_MAX)){
-    const r=mpRouteShape(raw);if(!r||!MP_HEXEND(r.k)||r.reg!==REG.id)continue;
+    const r=mpRouteShape(raw);if(!r||!MP_HEXEND(r.k)||r.reg!==REG.id||(opt&&opt.skip&&r.id===opt.skip))continue;
     let st='';try{st=mpRouteStatus(r,T,hi,CS.byCell);}catch(e){continue;}
     if(st!=='Active')continue;
     const e=mpLiveCells(r,T,hi);if(e.length!==2)continue;
-    for(const [a,b] of [[e[0],e[1]],[e[1],e[0]]]){if(!out.has(a))out.set(a,[]);out.get(a).push(b);}
+    pair(e[0],e[1]);pair(e[1],e[0]);
   }
+  /* a crossing being planned or built, counted as open by the previews (opt.add, 6 December 2026) */
+  for(const raw of (opt&&opt.add)||[]){const r=mpRouteShape(raw);if(!r||!MP_HEXEND(r.k))continue;const e=mpLiveCells(r,T,hi);if(e.length===2){pair(e[0],e[1]);pair(e[1],e[0]);}}
   return out;
 }
 /* every land hex of the nation that its capital reaches over its own land, bridges and sea tunnels included */
-function mpCutReach(T,hi,CS,extra){
+function mpCutReach(T,hi,CS,extra,opt){
   const seen=new Set(),x=T.list[hi],cap=x&&x.cap;
   if(!mpCutIs(T,hi,cap,extra))return seen;
-  const jump=mpCutJumps(T,hi,CS);
+  const jump=mpCutJumps(T,hi,CS,opt);
   seen.add(cap);const q=[cap];
   for(let i=0;i<q.length;i++){
     const c=q[i],step=v=>{if(v<0||seen.has(v)||!mpCutIs(T,hi,v,extra))return;seen.add(v);q.push(v);};
@@ -130509,9 +130524,9 @@ function mpCutBill(p,navy){
 }
 /* the nation's cut-off places, each with its gap, its cities and what it takes a day. cells is every land hex it
    would hold, extra the hexes of a plan not claimed yet (null for the land as it stands). */
-function mpCutPlaces(T,hi,CS,cells,extra){
+function mpCutPlaces(T,hi,CS,cells,extra,opt){
   const x=T.list[hi];if(!x||x.npc)return [];
-  const reach=mpCutReach(T,hi,CS,extra);if(!reach.size)return [];
+  const reach=mpCutReach(T,hi,CS,extra,opt);if(!reach.size)return [];
   const left=new Set();for(const c of cells)if(mpCutIs(T,hi,c,extra)&&!reach.has(c))left.add(c);
   if(!left.size)return [];
   const navy=!!pol(x.n).navalFleet,out=[];
@@ -130640,6 +130655,342 @@ achDef('land','land-cut2','s','Well Provisioned','Hold a place cut off from your
 
 /* the tests' window */
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.CUT=()=>({MP_CUT,mpCutIs,mpCutJumps,mpCutReach,mpCutGap,mpCutShipped,mpCutBill,mpCutPlaces,mpCutLand,mpCutMine,mpCutAt,mpCutBillText,mpCutPlaceName,territory,cityState,economy,myId,rbdParts,mpPlanHTML,mpDraft,landName});}catch(e){}
+
+/* ───────── transport networks, and joining land across the water (6 December 2026) ─────────
+   A player asked whether a sea tunnel from the city of an island colony to a plain hex of the mainland needs a road
+   on from there to a city. It did not: the open tunnel joins the island to the capital's land (the cut-off charge
+   ends) and gives the city on its end +12%. Nothing in the game said so. Of 12 ideas the owner picked 1-7, 9, 11, 12:
+   - Networks (7): routes that share a hex join into one network (mpNets). A city on the network the capital is on is
+     linked to it, MP_NET.mood more mood. Read from the finished routes and the hexes held, as cxRoadAt is, since a
+     city's mood is worked out while the city list is still being made: mpNets never asks for cityState.
+   - The mood line (5): "A road to the rest of the nation" only ever meant a route touches the city; it now says so
+     ("On a road or other route", +5 as before), and the new line "Linked to <capital>" is the one that means it.
+   - Roads from a mouth (11): a road may start at either end of one of the nation's bridges or sea tunnels, not only
+     at a city (mpMouth, beside MP_TUNNEL; mpRouteStatus and mpRoutePreview).
+   - Saying what a crossing does (1, 2): the build preview lists the cities on the route and what each gains, says a
+     plain hex at an end needs no city, warns when no city gains at all, says what cut-off land it joins to the
+     capital and what that saves a day, and which cities it links to the capital (mpRouteGains, mpGainsHTML).
+   - Being built and done (3): a route still being built says what it will do when it opens (mpSoonText), and the
+     Ministry of Works notice when it opens says what it did (mpOpenNote).
+   - The city page (4): a city on cut-off land is offered the cheapest crossing to the capital's land, plain shore or
+     not (cxCrossing); the Sea tunnels section says a tunnel can end on any shore.
+   - The approach road (6): where a crossing's far end is off the capital's network, the road from that end to the
+     nearest hex of the network is offered with it, both paid for and started in one go (mpApproach, mpBuildPair).
+   - The network view (9): each network in a colour of its own on the Map (the capital's in the accent colour), a
+     solid ring on each city linked to the capital and a dashed red one on a city on no route, while Transport is
+     open or under Network colours in the map key; and a list of the networks under Transport.
+   - Plan a crossing (12): the panel of a cut-off hex finds the cheapest bridge or sea tunnel that joins its place to
+     the capital's land (mpCrossing), what it costs, what it saves a day and how long it takes to pay for itself at
+     the Bureau's rates (GB_VAL), and opens it under Transport in one tap. */
+const MP_NET={mood:3,cols:['#c27c0e','#2f6db0','#a23a8f','#5a8a1f','#8a5a2b','#2a8a86']};
+const MP_NETS_MEMO=new WeakMap();
+/* nation hi's networks: each finished route on the hexes of it still joined to an end (mpLiveCells), joined wherever
+   two share a hex. opt.add counts planned routes as finished; opt.skip leaves one route out. */
+function mpNets(T,hi,now=Date.now(),opt){
+  const x=T&&T.list&&T.list[hi];
+  if(!x||x.npc)return {of:new Map(),cap:-1,capRoot:null,routes:[],order:[],on:()=>false,netOf:()=>null,linked:()=>false};
+  const infra=(Array.isArray(x.n.infra)?x.n.infra:[]).slice(0,MP_NET_MAX);
+  let memo=null,sig='';
+  if(!opt){
+    sig=REG.id+'|'+x.cap+'|'+infra.map(r=>!r?'':r.id+(r.d<=now?'+':'-')+(Array.isArray(r.path)?r.path.map(c=>T.owner[c]===hi&&MAP.T[c]>=2?1:0).join(''):'')).join(',');
+    memo=MP_NETS_MEMO.get(T);if(!memo)MP_NETS_MEMO.set(T,memo=new Map());
+    const hit=memo.get(hi);if(hit&&hit.sig===sig)return hit.v;
+  }
+  const par=new Map(),find=c=>{let r=c;while(par.get(r)!==r)r=par.get(r);while(c!==r){const n=par.get(c);par.set(c,r);c=n;}return r;};
+  const put=c=>{if(!par.has(c))par.set(c,c);},join=(a,b)=>{put(a);put(b);const p=find(a),q=find(b);if(p!==q)par.set(p,q);};
+  const routes=[];
+  const use=r=>{
+    const live=mpLiveCells(r,T,hi);if(!live.length)return;
+    if(MP_WET(r.k)){if(live.length!==2)return;join(live[0],live[1]);routes.push({r,live,segs:[r.path]});return;}
+    const L=new Set(live),segs=[];let run=[];
+    for(const c of r.path.concat(-1)){if(L.has(c)){put(c);if(run.length)join(run[run.length-1],c);run.push(c);continue;}if(run.length)segs.push(run);run=[];}
+    routes.push({r,live,segs});
+  };
+  for(const raw of infra){const r=mpRouteShape(raw);if(!r||r.reg!==REG.id||!(r.d<=now)||(opt&&opt.skip&&opt.skip===r.id))continue;use(r);}
+  for(const raw of (opt&&opt.add)||[]){const r=mpRouteShape(raw);if(r&&r.reg===REG.id)use(r);}
+  const cap=Number.isInteger(x.cap)?x.cap:-1,capRoot=par.has(cap)?find(cap):null,order=[];
+  for(const q of routes){q.root=find(q.live[0]);if(q.root!==capRoot&&!order.includes(q.root))order.push(q.root);}
+  const v={of:par,cap,capRoot,routes,order,on:c=>par.has(c),netOf:c=>par.has(c)?find(c):null,linked:c=>capRoot!==null&&par.has(c)&&find(c)===capRoot};
+  if(memo)memo.set(hi,{sig,v});
+  return v;
+}
+/* the mood line of a city linked to its holder's capital (cxMood) */
+function mpLinkedLine(ct,now=Date.now()){
+  if(!ct||ct.npc||!ct.tT)return null;
+  const T=ct.tT,hi=T.owner[ct.c],x=hi>=0?T.list[hi]:null;
+  if(!x||x.npc||ct.c===x.cap)return null;
+  return mpNets(T,hi,now).linked(ct.c)?[MP_NET.mood,`Linked to ${x.n.capital||'the capital'} by its routes`]:null;
+}
+/* the ends of the nation's bridges and sea tunnels on land it holds, where a road may start */
+function mpMouthCells(T,hi,n){
+  const out=new Set();
+  for(const r of Array.isArray(n&&n.infra)?n.infra:[])if(r&&MP_HEXEND(r.k)&&r.reg===REG.id)for(const c of [r.a,r.b])if(mpCell(c)&&T.owner[c]===hi&&MAP.T[c]>=2)out.add(c);
+  return [...out];
+}
+/* the best bonus a city has from the nation's working routes other than skip */
+function mpBestBut(T,hi,CS,cell,skip,now=Date.now()){
+  let b=0;
+  for(const raw of (T.list[hi].n.infra||[]).slice(0,MP_NET_MAX)){const r=mpRouteShape(raw);if(!r||r.id===skip||r.reg!==REG.id)continue;
+    const st=mpRouteStatus(r,T,hi,CS.byCell,now);if(st!=='Active'&&st!=='Partly cut')continue;
+    if(mpLiveCells(r,T,hi).includes(cell))b=Math.max(b,MP_TYPES[r.k].bonus);}
+  return b;
+}
+const mpCutSum=P=>{const o={food:0,goods:0,oil:0};for(const p of P)for(const k in o)o[k]+=p.bill[k];return o;};
+/* what route r does for nation hi once it is open, against the land as it stands without it: the cities on it and
+   what each gains, the hex ends with no city, the cut-off land it joins to the capital and what that saves a day,
+   and the cities it links to the capital */
+function mpRouteGains(T,hi,CS,r,now=Date.now()){
+  const x=T.list[hi],g={k:r.k,bonus:MP_TYPES[r.k].bonus,cities:[],plain:[],save:null,joined:[],links:[],capOn:false};
+  if(!x||x.npc)return g;
+  const seen=new Set();
+  for(const c of MP_WET(r.k)?[r.a,r.b]:r.path){if(seen.has(c))continue;seen.add(c);const ct=CS.byCell.get(c);
+    if(ct&&ct.active&&ct.hi===hi)g.cities.push({ct,was:mpBestBut(T,hi,CS,c,r.id,now)});
+    else if(c===r.a||c===r.b)g.plain.push(c);}
+  if(MP_HEXEND(r.k))try{
+    const land=mpCutLand(T)[hi]||[],before=mpCutPlaces(T,hi,CS,land,null,{skip:r.id});
+    if(before.length){
+      const after=mpCutPlaces(T,hi,CS,land,null,{skip:r.id,add:[r]}),b=mpCutSum(before),a=mpCutSum(after),save={},still=new Set();let any=false;
+      for(const k in b){save[k]=Math.max(0,b[k]-a[k]);if(save[k]>=0.005)any=true;}
+      for(const p of after)for(const c of p.cells)still.add(c);
+      g.joined=before.filter(p=>!p.cells.some(c=>still.has(c)));g.save=any?save:null;
+    }
+  }catch(e){}
+  const B=mpNets(T,hi,now,{skip:r.id}),A=mpNets(T,hi,now,{skip:r.id,add:[r]});
+  g.capOn=A.capRoot!==null;
+  g.links=(CS.all||[]).filter(ct=>ct.active&&ct.hi===hi&&ct.c!==x.cap&&A.linked(ct.c)&&!B.linked(ct.c));
+  return g;
+}
+const mpPct=v=>Math.round(v*100)+'%';
+const mpCapName=()=>(S.nation&&S.nation.capital)||'your capital';
+const mpNames=L=>list(L.map(q=>q.nm||q));
+const mpHexName=c=>{const t=String(terrName(c)||'land').toLowerCase();return (/^[aeiou]/.test(t)?'an ':'a ')+t+' hex';};
+/* the build preview's account of a route (1), with the warning when no city gains from it (2) */
+function mpGainsHTML(g,r,T){
+  const cap=mpCapName(),li=[],joinedNm=mpNames(g.joined.map(mpCutPlaceName));
+  for(const {ct,was} of g.cities)li.push(g.bonus>was?`<b>${esc(ct.nm)}</b> gains +${mpPct(g.bonus)} on its land${was?` (it has +${mpPct(was)} now)`:''}`:`<b>${esc(ct.nm)}</b> already has +${mpPct(was)} from a better connection`);
+  if(MP_HEXEND(r.k))for(const c of g.plain)li.push(`${esc(cap1(mpHexName(c)))} at ${c===r.a?'the start':'the far end'}: no city here, and none is needed`);
+  if(g.joined.length)li.push(`Joins ${esc(joinedNm)} to the land of ${esc(cap)}, ending ${g.joined.length===1?'its':'their'} cut-off cost${g.save?` of <b>${esc(mpCutBillText(g.save))}</b> a day`:''}`);
+  else if(g.save)li.push(`Brings the cost of land cut off from ${esc(cap)} down by <b>${esc(mpCutBillText(g.save))}</b> a day`);
+  if(g.links.length)li.push(`Links ${esc(mpNames(g.links))} to ${esc(cap)} through your routes (+${MP_NET.mood} mood${g.links.length===1?'':' each'})`);
+  let warn='';
+  if(!g.cities.length)warn=r.k==='road'||r.k==='rail'
+    ?`No city lies on this ${r.k==='rail'?'railway':'road'}, so no city gains its +${mpPct(g.bonus)}. Its hexes still yield ${Math.round(MP_HEX_K*100)}% more.`
+    :`No city sits on either end, so no city gains the +${mpPct(g.bonus)}.${g.joined.length?` It still joins ${joinedNm} to the land of ${cap}.`:MP_HEXEND(r.k)?' It joins no cut-off land either.':''}`;
+  return `<div class="mp-gains"><p class="lbl-h">What it does</p>${li.length?`<ul class="cx-parts">${li.map(t=>`<li><span>${t}</span></li>`).join('')}</ul>`:''}${warn?`<p class="err mp-warn">${esc(warn)}</p>`:''}</div>`;
+}
+/* one line for a route still being built (3) */
+function mpSoonText(T,hi,CS,r,now=Date.now()){
+  let g;try{g=mpRouteGains(T,hi,CS,r,now);}catch(e){return '';}
+  const cap=mpCapName(),parts=[];
+  if(g.joined.length)parts.push(`joins ${mpNames(g.joined.map(mpCutPlaceName))} to the land of ${cap}${g.save?` (saves ${mpCutBillText(g.save)} a day)`:''}`);
+  else if(g.save)parts.push(`saves ${mpCutBillText(g.save)} a day of the cut-off cost`);
+  for(const {ct,was} of g.cities)if(g.bonus>was)parts.push(`${ct.nm} +${mpPct(g.bonus)}`);
+  if(g.links.length)parts.push(`links ${mpNames(g.links)} to ${cap}`);
+  if(!parts.length&&!g.cities.length)parts.push('no city gains from it');
+  return parts.length?'When open: '+parts.join(' · '):'';
+}
+/* what the Ministry of Works notice of an opened route adds (3), worked out once a territory */
+const MP_OPEN_MEMO=new WeakMap();
+function mpOpenNote(T,CS,r,now=Date.now()){
+  const hi=T.byId[myId()];if(hi===undefined)return '';
+  let m=MP_OPEN_MEMO.get(T);if(!m)MP_OPEN_MEMO.set(T,m=new Map());if(m.has(r.id))return m.get(r.id);
+  let out='';
+  try{
+    const g=mpRouteGains(T,hi,CS,r,now),cap=mpCapName(),s=[],up=g.cities.filter(q=>g.bonus>q.was).map(q=>q.ct);
+    if(g.joined.length)s.push(`${mpNames(g.joined.map(mpCutPlaceName))} ${g.joined.length===1?'is':'are'} joined to the land of ${cap}, so ${g.joined.length===1?'its':'their'} cut-off cost has ended.`);
+    if(up.length)s.push(`${mpNames(up)} ${up.length===1?'gains':'gain'} +${mpPct(g.bonus)} on ${up.length===1?'its':'their'} land.`);
+    if(g.links.length)s.push(`${mpNames(g.links)} ${g.links.length===1?'is':'are'} now linked to ${cap}.`);
+    out=s.length?' '+s.join(' '):'';
+  }catch(e){out='';}
+  m.set(r.id,out);return out;
+}
+/* the shortest way over the nation's own land from a to any hex of targets */
+function mpNearPath(T,hi,a,targets,max=64){
+  if(targets.has(a))return null;const prev=new Map([[a,-1]]),q=[[a,0]];
+  for(let i=0;i<q.length;i++){const [c,d]=q[i];if(d>=max)continue;
+    for(let k=0;k<6;k++){const v=MAP.nbr[c*6+k];if(v<0||prev.has(v)||T.owner[v]!==hi||MAP.T[v]<2)continue;prev.set(v,c);
+      if(targets.has(v)){const p=[v];while(p[0]!==a)p.unshift(prev.get(p[0]));return p;}q.push([v,d+1]);}}
+  return null;
+}
+/* the approach road (6): from an end of crossing r over the nation's own land to the nearest hex of the capital's
+   network (or the capital itself while it is on no route), offered only when it links a city r alone does not */
+function mpApproach(T,hi,CS,r,now=Date.now()){
+  const x=T.list[hi];if(!x||x.npc||!MP_HEXEND(r.k)||(Array.isArray(x.n.infra)?x.n.infra.length:0)+2>MP_NET_MAX)return null;
+  const A=mpNets(T,hi,now,{skip:r.id,add:[r]}),targets=new Set();
+  for(const c of A.of.keys())if(A.linked(c))targets.add(c);
+  if(mpCell(x.cap)&&T.owner[x.cap]===hi)targets.add(x.cap);
+  let best=null;
+  for(const e of [r.a,r.b]){
+    if(targets.has(e))continue;const path=mpNearPath(T,hi,e,targets);if(!path)continue;
+    const to=path[path.length-1],p=mpRoutePreview(T,'road',e,to,new Set([r.a,r.b]));if(p.why)continue;
+    const road={id:'plan-road',k:'road',a:e,b:to,path:p.path,t:now,d:now+p.ms,reg:REG.id};
+    const Z=mpNets(T,hi,now,{skip:r.id,add:[r,road]});
+    const links=(CS.all||[]).filter(ct=>ct.active&&ct.hi===hi&&ct.c!==x.cap&&Z.linked(ct.c)&&!A.linked(ct.c));
+    if(links.length&&(!best||p.steps<best.p.steps))best={e,to,p,links};
+  }
+  return best;
+}
+const mpVal=o=>{let v=0;for(const r in o||{})v+=(o[r]||0)*((typeof GB_VAL!=='undefined'&&GB_VAL[r])||1);return v;};
+/* what a city's land and production buildings make a day, as the transport bonus counts it */
+function mpCityLocal(ct){const o={};for(const res of RES){const Y=CELL_RES[res],land=Y?(ct.dist||[]).reduce((s,c)=>s+Y[c],0):0,v=Math.max(0,land+((ct.buildOutput&&ct.buildOutput[res])||0));if(v)o[res]=v;}return o;}
+/* the crossing that joins a cut-off place to the land the capital reaches (12, 4): the fewest hexes of open water from
+   a shore of `from` to a shore of that land, preferring at the same length a start on a city and an end on a city or
+   on the capital's network; then a bridge where one reaches and is cheaper, else a sea tunnel */
+function mpCrossing(T,hi,CS,from,now=Date.now()){
+  const x=T.list[hi];if(!x||x.npc)return null;
+  const reach=mpCutReach(T,hi,CS,null);if(!reach.size)return null;
+  const src=from.filter(c=>mpCell(c)&&MAP.T[c]>=2&&T.owner[c]===hi&&!reach.has(c)&&mpWetBy(c));if(!src.length)return null;
+  const N=mpNets(T,hi,now),prev=new Map(),origin=new Map(),found=[];let front=src.slice();
+  for(const c of src){prev.set(c,-1);origin.set(c,c);}
+  for(let w=0;w<=MP_TUNNEL&&front.length&&!found.length;w++){
+    const next=[];
+    for(const c of front)for(let d=0;d<6;d++){const v=MAP.nbr[c*6+d];if(v<0)continue;
+      if(MAP.T[v]>=2){if(w>0&&reach.has(v)&&T.owner[v]===hi)found.push([c,v]);continue;}
+      if(w>=MP_TUNNEL||prev.has(v))continue;prev.set(v,c);origin.set(v,origin.get(c));next.push(v);}
+    front=next;
+  }
+  if(!found.length)return null;
+  const rank=([c,v])=>{const a=origin.get(c),A=CS.byCell.get(a),B=CS.byCell.get(v);return (A&&A.active&&A.hi===hi?2:0)+((B&&B.active&&B.hi===hi)||N.linked(v)?1:0);};
+  found.sort((p,q)=>rank(q)-rank(p)||p[1]-q[1]);
+  const [c,b]=found[0],a=origin.get(c),path=[b];for(let k=c;k!==-1;k=prev.get(k))path.unshift(k);
+  const water=path.length-2,opts=[];let why='';
+  for(const k of hexDist(a,b)<=MP_BRIDGE?['bridge','tunnel']:['tunnel']){const p=mpRoutePreview(T,k,a,b);if(!p.why)opts.push({k,p});else if(!why)why=p.why;}
+  if(!opts.length)return {why:why||'No crossing can be built here.',a,b,water};
+  opts.sort((p,q)=>mpVal(p.p.cost)-mpVal(q.p.cost));
+  const {k,p}=opts[0],r={id:'plan-cross',k,a,b,path:p.path,t:now,d:now+p.ms,reg:REG.id};
+  return {k,a,b,p,r,water};
+}
+/* what a crossing costs, saves and gains, and how long it takes to pay for itself at the Bureau's rates */
+function mpCrossFigures(T,hi,CS,X,now=Date.now()){
+  const g=mpRouteGains(T,hi,CS,X.r,now);let gain=0;
+  for(const {ct,was} of g.cities)if(g.bonus>was)gain+=mpVal(mpCityLocal(ct))*(g.bonus-was);
+  const day=mpVal(g.save)+gain,cost=mpVal(X.p.cost);
+  return {g,gain,day,days:day>0?Math.ceil(cost/day):Infinity};
+}
+const mpDaysText=d=>!isFinite(d)?'never pays for itself in materials':d>3650?'would take more than ten years to pay for itself in materials':`pays for itself in about <b>${fmt0(d)} ${d===1?'day':'days'}</b>`;
+/* builds a crossing and its approach road together (6): both paid for and started at once. A string says why not. */
+function mpBuildPair(k,a,b){
+  const n=S.nation,T=territory(),hi=T.byId[myId()],CS=cityState(T),now=Date.now(),p=mpRoutePreview(T,k,a,b);
+  if(hi===undefined)return 'Settle on the map first.';if(p.why)return p.why;
+  if((Array.isArray(n.infra)?n.infra.length:0)+2>MP_NET_MAX)return MP_FULL_TXT;
+  const r={id:'net-'+now.toString(36)+'-'+(n.infra||[]).length,k,a,b,path:p.path,t:now,d:now+p.ms,reg:REG.id};
+  const ap=mpApproach(T,hi,CS,r,now);if(!ap)return 'No approach road is needed for this crossing, or none can be built from its ends.';
+  const cost={};for(const q of [p.cost,ap.p.cost])for(const res in q)cost[res]=(cost[res]||0)+q[res];
+  const st=stockNow(n,now),short=lacking(cost,st);if(short.length)return 'You need '+list(short)+'.';
+  const next=clone(n);for(const res of RES)st[res]-=cost[res]||0;next.stock=roundStock(st);next.stockAt=now;next._stockSet=true;
+  const road={id:'net-'+now.toString(36)+'-'+((n.infra||[]).length+1),k:'road',a:ap.e,b:ap.to,path:ap.p.path,t:now,d:now+ap.p.ms,reg:REG.id};
+  next.infra=(next.infra||[]).concat(r,road);commit(next);saveSoon();
+  return {ms:Math.max(p.ms,ap.p.ms),type:p.type};
+}
+/* the approach road's box under a crossing's preview, with a button that builds both (6) */
+function mpApproachHTML(T,hi,CS,r,cost,stock,act){
+  let ap=null;try{ap=mpApproach(T,hi,CS,r);}catch(e){ap=null;}if(!ap)return '';
+  const tot={};for(const q of [cost,ap.p.cost])for(const res in q)tot[res]=(tot[res]||0)+q[res];
+  const miss=lacking(tot,stock),dest=CS.byCell.get(ap.to),cap=mpCapName();
+  return `<div class="mp-approach"><p><b>Approach road.</b> The ${ap.e===r.a?'start':'far end'}, ${esc(mpHexName(ap.e))}, is off ${esc(cap)}'s network. A road from there to ${esc(dest&&dest.hi===hi?dest.nm:'the nearest point of that network')} (${ap.p.steps} ${ap.p.steps===1?'hex':'hexes'}, ${esc(costText(ap.p.cost))}, ${fmtDur(ap.p.ms)}) would link ${esc(mpNames(ap.links))} to ${esc(cap)} as well.</p><div class="row"><button class="btn small-btn${miss.length?' ghost':''}" data-act="${act}" data-k="${r.k}" data-a="${r.a}" data-b="${r.b}"${miss.length?` disabled title="You need ${esc(list(miss))} more"`:''}>Build both (${esc(costText(tot))})</button></div>${miss.length?dlShortHTML(tot,stock):''}</div>`;
+}
+/* the preview's account under Transport (1, 2), and the approach road offered under its button (6) */
+const mpPlanRoute=(k,preview,now=Date.now())=>({id:'plan',k,a:S.mpFrom,b:S.mpTo,path:preview.path,t:now,d:now+preview.ms,reg:REG.id});
+function mpPlanGainsHTML(T,hi,CS,k,preview){
+  if(!preview||preview.why||S.mpFrom==null||S.mpTo==null)return '';const r=mpPlanRoute(k,preview);
+  let g;try{g=mpRouteGains(T,hi,CS,r,r.t);}catch(e){return '';}
+  return mpGainsHTML(g,r,T);
+}
+function mpPlanApproachHTML(T,hi,CS,k,preview,stock){
+  if(!preview||preview.why||!MP_HEXEND(k)||S.mpFrom==null||S.mpTo==null)return '';
+  return mpApproachHTML(T,hi,CS,mpPlanRoute(k,preview),preview.cost,stock,'mp-net-build2');
+}
+/* the networks under Transport (9) */
+function mpNetsListHTML(T,hi,CS,now=Date.now()){
+  const x=T.list[hi];if(!x)return '';const mine=(CS.all||[]).filter(ct=>ct.active&&ct.hi===hi);if(!mine.length)return '';
+  const N=mpNets(T,hi,now),cap=mpCapName(),groups=new Map(),off=[];
+  for(const ct of mine){const k=N.netOf(ct.c);if(k===null){off.push(ct);continue;}if(!groups.has(k))groups.set(k,[]);groups.get(k).push(ct);}
+  const roots=[...groups.keys()].sort((a,b)=>(b===N.capRoot)-(a===N.capRoot)||groups.get(b).length-groups.get(a).length);
+  const sw=root=>`<span class="mp-net-sw" style="background:${root===N.capRoot?'var(--accent)':MP_NET.cols[Math.max(0,N.order.indexOf(root))%MP_NET.cols.length]}" aria-hidden="true"></span>`;
+  const rows=roots.map(root=>`<li>${sw(root)}<span><b>${root===N.capRoot?`${esc(cap)}'s network`:'A network of its own'}</b> · ${esc(mpNames(groups.get(root)))}${root===N.capRoot?'':`<span class="hint"> · not linked to ${esc(cap)}</span>`}</span></li>`);
+  if(off.length)rows.push(`<li><span class="mp-net-sw off" aria-hidden="true"></span><span><b>On no route</b> · ${esc(mpNames(off))}</span></li>`);
+  return `<section class="mp-nets"><h3 class="h2">Your networks</h3><ul class="mp-nets-l">${rows.join('')}</ul><p class="hint">Routes that share a hex join into one network. A city on ${esc(cap)}'s network is linked to it: +${MP_NET.mood} mood.${N.capRoot===null?` ${esc(cap)} is on no route yet, so no city is linked to it: a road from ${esc(cap)} starts its network.`:''} The map shows each network in its own colour while Transport is open, or under Network colours in the map key.</p></section>`;
+}
+/* the city page's line on its link to the capital (5, 7) */
+function mpLinkHTML(ct,T){
+  const hi=T.byId[myId()],x=hi===undefined?null:T.list[hi];if(!x||ct.hi!==hi)return '';
+  const N=mpNets(T,hi),cap=mpCapName();
+  if(ct.c===x.cap)return N.capRoot===null?`<p class="hint mp-link">${esc(cap)} is on no route yet. A road from it starts the network your other cities link to (+${MP_NET.mood} mood each).</p>`:'';
+  if(N.linked(ct.c))return `<p class="mp-link up">Linked to ${esc(cap)} through your routes: +${MP_NET.mood} mood.</p>`;
+  return `<p class="mp-link">Not linked to ${esc(cap)}: ${N.on(ct.c)?`its routes do not reach ${esc(cap)}'s network`:'it is on no route'}${N.capRoot===null?`, and ${esc(cap)} is on no route yet`:''}. A city joined to ${esc(cap)} by roads, railways, bridges, sea tunnels or shipping gains +${MP_NET.mood} mood. <button type="button" class="linkish small" data-act="mp-netshow">Show the networks on the map</button></p>`;
+}
+/* a cut-off city's way across to the capital's land (4, 6) */
+function cxCrossing(ct,T,n,st,ok){
+  if(!ok||!pgAvailable(n,'map'))return '';let p=null;try{p=mpCutAt(ct.c,T);}catch(e){p=null;}if(!p)return '';
+  const hi=T.byId[myId()],CS=cityState(T),cap=mpCapName();let X=null;try{X=mpCrossing(T,hi,CS,[ct.c]);}catch(e){X=null;}
+  const head=`<section class="cx-sec cx-cross"><h4 class="lbl-h">Across to ${esc(cap)}'s land</h4><p class="hint">${esc(ct.nm)} stands on land cut off from ${esc(cap)}, which takes ${esc(mpCutBillText(p.bill))||'nothing'} a day to hold. A bridge or a sea tunnel to any hex of the land ${esc(cap)} reaches ends that: no city is needed at the far end.</p>`;
+  if(!X)return head+`<p class="hint">No bridge or sea tunnel can start at ${esc(ct.nm)} itself: ${mpWetBy(ct.c)?`every way across is longer than ${MP_TUNNEL} hexes of open water`:'it does not stand on the shore'}. Select a hex of ${esc(mpCutPlaceName(p))} on the Map to find the shortest crossing from anywhere on it.</p></section>`;
+  if(X.why)return head+`<p class="hint">${esc(X.why)}</p></section>`;
+  const F=mpCrossFigures(T,hi,CS,X),miss=lacking(X.p.cost,st),dest=CS.byCell.get(X.b),nm=X.k==='tunnel'?'Bore sea tunnel':'Build bridge';
+  return head+`<ul class="cx-roads"><li><span><b>To ${esc(dest&&dest.hi===hi?dest.nm:mpHexName(X.b)+` of ${cap}'s land`)}</b> <span class="hint">${X.k==='tunnel'?`sea tunnel under ${X.water} ${X.water===1?'hex':'hexes'} of water`:`bridge of ${X.p.steps} ${X.p.steps===1?'hex':'hexes'}`} · ${esc(costText(X.p.cost))} · ${fmtDur(X.p.ms)}</span><span class="hint">Saves ${esc(mpCutBillText(F.g.save||{}))||'nothing'} a day${F.gain?`, and ${esc(ct.nm)} gains +${mpPct(F.g.bonus)} on its land`:''}; it ${mpDaysText(F.days)} at the Bureau's rates.</span>${miss.length?dlShortHTML(X.p.cost,st):''}</span><button class="btn small-btn${miss.length?' ghost':''}" data-act="cx-road" data-k="${X.k}" data-a="${X.a}" data-b="${X.b}"${miss.length?` disabled title="You need ${esc(list(miss))} more"`:''}>${nm}</button></li></ul>${mpApproachHTML(T,hi,CS,X.r,X.p.cost,st,'cx-road2')}</section>`;
+}
+/* the crossing a cut-off place is offered: the cheapest from anywhere on it, or one from a city of its own where that
+   pays for itself sooner, the city's bonus counted (mpCrossFigures) */
+function mpBestCrossing(T,hi,CS,p){
+  const all=[mpCrossing(T,hi,CS,p.cells)];
+  for(const ct of (p.cities||[]).slice(0,4))if(mpWetBy(ct.c))all.push(mpCrossing(T,hi,CS,[ct.c]));
+  const ok=all.filter(X=>X&&!X.why);if(!ok.length)return all.find(X=>X&&X.why)||null;
+  for(const X of ok)X.F=mpCrossFigures(T,hi,CS,X);
+  ok.sort((a,b)=>a.F.days-b.F.days||mpVal(a.p.cost)-mpVal(b.p.cost));
+  return ok[0];
+}
+/* the cut-off hex panel: plan the crossing (12) */
+function mpCrossPanel(ctx){
+  const c=ctx.cell;if(c==null||!mpCell(c)||!S.nation||!pgAvailable(S.nation,'map'))return '';
+  let p=null,T=null;try{T=territory();p=mpCutAt(c,T);}catch(e){return '';}if(!p)return '';
+  const hi=T.byId[myId()],CS=cityState(T),cap=mpCapName();let X=null;try{X=mpBestCrossing(T,hi,CS,p);}catch(e){X=null;}
+  if(!X)return `<section class="mp-influence mp-cross"><h3 class="h2">Join it to ${esc(cap)}'s land</h3><p class="hint">No bridge or sea tunnel of your own reaches it: every way across is longer than ${MP_TUNNEL} hexes of open water. A sea tunnel built with a neighbour as a joint venture runs under up to ${JV_RULES.tunnel}, and a shipping connection lightens the cost.</p></section>`;
+  if(X.why)return `<section class="mp-influence mp-cross"><h3 class="h2">Join it to ${esc(cap)}'s land</h3><p class="hint">${esc(X.why)}</p></section>`;
+  const F=X.F||mpCrossFigures(T,hi,CS,X),A=CS.byCell.get(X.a),B=CS.byCell.get(X.b),nm=c=>{const o=CS.byCell.get(c);return o&&o.hi===hi?o.nm:mpHexName(c);};
+  const up=F.g.cities.filter(q=>F.g.bonus>q.was).map(q=>q.ct);
+  let ap=null;try{ap=mpApproach(T,hi,CS,X.r);}catch(e){ap=null;}
+  return `<section class="mp-influence mp-cross"><h3 class="h2">Join it to ${esc(cap)}'s land</h3>`
+    +`<p>Best crossing: a <b>${X.k==='tunnel'?'sea tunnel':'bridge'}</b> from ${esc(nm(X.a))} to ${esc(nm(X.b))}${X.k==='tunnel'?`, under ${X.water} ${X.water===1?'hex':'hexes'} of water`:''}. ${esc(costText(X.p.cost))} · ${fmtDur(X.p.ms)}.</p>`
+    +`<p>It would save <b>${esc(mpCutBillText(F.g.save||{}))||'nothing'}</b> a day${up.length?`, and ${esc(mpNames(up))} would gain +${mpPct(F.g.bonus)} on ${up.length===1?'its':'their'} land`:''}. At the Bureau's usual rates it ${mpDaysText(F.days)}.</p>`
+    +(!A&&!B?`<p class="hint">No city sits on either end, so no city gains the +${mpPct(F.g.bonus)}; it still joins the land.</p>`:'')
+    +(ap?`<p class="hint">Its end on ${esc(mpHexName(ap.e))} is off ${esc(cap)}'s network: a road from there to ${esc((o=>o&&o.hi===hi?o.nm:'the nearest point of that network')(CS.byCell.get(ap.to)))} would link ${esc(mpNames(ap.links))} to ${esc(cap)}, and can be built with it.</p>`:'')
+    +`<div class="row"><button class="btn small-btn" data-act="mp-cross" data-k="${X.k}" data-a="${X.a}" data-b="${X.b}">Plan this ${X.k==='tunnel'?'sea tunnel':'bridge'}</button></div></section>`;
+}
+MAP_PANEL.push(mpCrossPanel);
+/* the network view (9): bands in each network's colour, rings on the cities */
+MAP_CONTROLS.push(()=>{try{const now=Date.now();return S.nation&&pgAvailable(S.nation,'map')&&(Array.isArray(S.nation.infra)?S.nation.infra:[]).some(r=>r&&r.reg===REG.id&&r.d<=now)?`<label class="mig-tog mfx-tog" title="Colours each of your transport networks and rings the cities linked to your capital"><input type="checkbox" data-mp-opt="netview"${mapOpt('mp-netview',false)?' checked':''}> Network colours</label>`:'';}catch(e){return '';}});
+const mpNetViewOn=()=>!!S.nation&&mapOpt('mp-networks',true)&&(S.mpMode==='transport'||mapOpt('mp-netview',false));
+MAP_LAYERS.push({stage:'over',kinds:['main'],draw:M=>{
+  if(M.kind!=='main'||!mpNetViewOn())return;
+  const {g,T,s}=M,hi=T.byId[myId()];if(hi===undefined)return;let N,CS;try{N=mpNets(T,hi);CS=cityState(T);}catch(e){return;}
+  const col=root=>root===N.capRoot?M.col.accent:MP_NET.cols[Math.max(0,N.order.indexOf(root))%MP_NET.cols.length];
+  g.save();g.lineCap='round';g.lineJoin='round';g.globalAlpha=0.32;g.lineWidth=7/s;
+  for(const q of N.routes){g.strokeStyle=col(q.root);for(const seg of q.segs){if(seg.length<2)continue;g.beginPath();seg.forEach((c,i)=>i?g.lineTo(MAP.cx[c],MAP.cy[c]):g.moveTo(MAP.cx[c],MAP.cy[c]));g.stroke();}}
+  g.globalAlpha=0.95;
+  for(const ct of CS.all){if(!ct.active||ct.hi!==hi)continue;const k=N.netOf(ct.c),capC=ct.c===N.cap;
+    g.beginPath();g.arc(MAP.cx[ct.c],MAP.cy[ct.c],(capC?6:4.8)/s,0,Math.PI*2);g.lineWidth=(capC?2.4:1.8)/s;
+    if(N.linked(ct.c)){g.strokeStyle=M.col.accent;g.setLineDash([]);}else if(k!==null){g.strokeStyle=col(k);g.setLineDash([]);}else{g.strokeStyle=M.col.down;g.setLineDash([2/s,2/s]);}
+    g.stroke();}
+  g.setLineDash([]);g.restore();g.globalAlpha=1;
+}});
+MAP_LEGEND.push(()=>{try{return mpNetViewOn()?'<span class="lg mp-net-key">Coloured bands: your transport networks, the one reaching your capital in the accent colour · Solid rings: cities linked to your capital, or on a network of their own · Dashed red rings: cities on no route</span>':'';}catch(e){return '';}});
+/* the buttons: build a crossing with its approach road, plan the crossing a hex panel found, show the networks */
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act]');if(!el||!S.nation)return;const a=el.dataset.act;
+  if(a==='mp-net-build2'||a==='cx-road2'){
+    if(!pgAvailable(S.nation,'map'))return;const k=MP_HEXEND(el.dataset.k)?el.dataset.k:'tunnel',res=mpBuildPair(k,+el.dataset.a,+el.dataset.b);
+    if(typeof res==='string'){if(a==='cx-road2')S.cityMsg=res;else S.mpMsg=res;render();toast(res);return;}
+    const done=`${res.type.n} and its approach road started. Both will be finished in ${fmtDur(res.ms)}.`;
+    if(a==='cx-road2')S.cityMsg='';else{S.mpFrom=null;S.mpTo=null;S.mpMsg=done;}
+    render();toast(done);return;}
+  if(a==='mp-cross'){if(!pgAvailable(S.nation,'map'))return;S.mpMode='transport';S.mpKind=MP_HEXEND(el.dataset.k)?el.dataset.k:'tunnel';S.mpFrom=+el.dataset.a;S.mpTo=+el.dataset.b;S.mpMsg='';S.mapClaim=null;S.mapTarget=null;render();try{redrawMaps();}catch(e){}return;}
+  if(a==='mp-netshow'){if(!pgAvailable(S.nation,'map'))return;go('map');S.mpMode='transport';S.mpFrom=null;S.mpTo=null;render();return;}
+});
+/* Help › City influence, transport and island annexation */
+{const h=HELP_EXT.find(q=>q.k==='map-development');if(h&&typeof h.body==='function'){const b=h.body;h.body=function(){
+  return b.apply(this,arguments)+`<p><b>Networks.</b> Routes that share a hex join into one network: a road that ends on another road, at a city on a railway, or at the end of a sea tunnel carries on into it. A city on the network your capital is on is linked to the capital, +${MP_NET.mood} mood, on top of the +5 every city on a route has. Under <b>Transport</b> the map shows each network in its own colour and rings the cities linked to your capital; the list below it names them. A road may start at a city or at either end of one of your bridges or sea tunnels.</p><p><b>Crossings need no city at the far end.</b> A bridge or a sea tunnel to any hex of land your capital reaches joins the land it comes from, so its cut-off cost ends the moment it opens, and the city at either end gains its bonus. A road from its far end on to your capital's network is only needed to link that city to your capital as well; the build preview offers it with the crossing, and the panel of a cut-off hex finds the cheapest crossing for it.</p>`;};}}
+
+/* the tests' window */
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.NET=()=>({MP_NET,mpNets,mpLinkedLine,mpMouthCells,mpMouth,mpRouteGains,mpSoonText,mpOpenNote,mpApproach,mpCrossing,mpCrossFigures,mpBuildPair,mpNetsListHTML,mpLinkHTML,mpCrossPanel,mpBestCrossing,cxCrossing,mpRouteStatus,mpRoutePreview,mpLiveCells,cxMood,territory,cityState,myId,REG});}catch(e){}
 
 
 /* ───────── Order a parade: once a week, for mandate and 30% of a day's output (3 December 2026) ─────────
