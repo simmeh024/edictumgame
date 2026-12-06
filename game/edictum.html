@@ -27595,8 +27595,9 @@ const CITY_POP_AT=[
   100,110,115,125,150,200,225,250,275,300,325,350,400,450,500,550,600,650,700,800,900,
   ...[1,1.25,1.5,2,2.5,3,4,5,6,7,8,9,10,12,14,16,18,20,25,30,40,50,100,200,300,500,1000].map(t=>t*1e6)
 ];
-/* Nineteen land unlocks and the first-building and gold-upgrade bonuses remain available. */
-const CITY_DISTRICT=2,CITY_MIN_DIST=4,MILE_CITIES=1+CITY_POP_AT.length,MAX_CITIES=MILE_CITIES+21,CQ_MAX=10,STOCK_CAP=400,CITY_SLOTS=4,CAP_SLOTS=6;
+/* Nineteen land unlocks and the first-building and gold-upgrade bonuses remain available, and one more for each colony
+   a nation holds across the sea, up to COL_CITIES (lndCityCols, 6 December 2026; as many as LND_RULES.slots). */
+const CITY_DISTRICT=2,CITY_MIN_DIST=4,MILE_CITIES=1+CITY_POP_AT.length,COL_CITIES=6,MAX_CITIES=MILE_CITIES+21+COL_CITIES,CQ_MAX=10,STOCK_CAP=400,CITY_SLOTS=4,CAP_SLOTS=6;
 const START_STOCK={food:60,timber:45,iron:25,oil:10,goods:60};
 /* Guaranteed daily stockpile income per active city, independent of buildings, consumption and spoilage. */
 const CITY_BASE_INCOME={food:2,timber:1,goods:1};
@@ -27860,6 +27861,8 @@ function cityGoldOpen(n){try{if(cityGoldKept(n))return true;const now=Date.now()
 /* a building upgraded to at least this block: on record, or its fitting time up, or remembered by an achievement */
 function bldUgEver(n,min,ach){try{const now=Date.now();return !!n&&!n.npc&&(!!(ach&&n.ach&&n.ach[ach])||cityList(n).some(c=>(c.b||[]).some(b=>{const e=cxBldExtras(b);return e.ug>=min||e.tr>=2||!!(e.uu&&e.uu.u>=min&&e.uu.d<=now);})));}catch(e){return false;}}
 const cityGoldHint=n=>cityBonusOpen(n)&&!cityGoldOpen(n)?' Your first gold upgrade, a building’s fifth, opens one more.':'';
+/* and each colony it holds (lndCityCols, with the landing parties): named while a Harbour could still send one */
+function cityColHint(T,i){try{return lndHarbours(S.nation).length&&lndCityCols(T,i)<COL_CITIES?' Each colony you settle across the sea opens one more.':'';}catch(e){return '';}}
 function maxCities(T,i){return Math.min(MAX_CITIES,mileOf(S.nation).cities+areaCities(myArea(T,i))+(cityBonusOpen(S.nation)?1:0)+(cityGoldOpen(S.nation)?1:0));}
 function nationHas(n,key){return cityList(n).some(c=>(c.b||[]).some(b=>b.k===key));}
 function buildProblem(n,ct,key,st){
@@ -27890,7 +27893,7 @@ function citySpotProblem(cell,T){
 }
 function cityLimitProblem(T,mi){
   const lim=maxCities(T,mi),have=cityList(S.nation).filter(c=>!c.cq).length;
-  if(have>=lim)return have>=MAX_CITIES?`You have the most cities a nation can found (${MAX_CITIES}).`:cityBonusHint(S.nation)||`At its size, ${S.nation.name} can have ${lim} ${lim===1?'city':'cities'}.${nextCityWhen(S.nation,myArea(T,mi))?` The next one unlocks at ${nextCityWhen(S.nation,myArea(T,mi))}.`:''}${cityGoldHint(S.nation)}`;
+  if(have>=lim)return have>=MAX_CITIES?`You have the most cities a nation can found (${MAX_CITIES}).`:cityBonusHint(S.nation)||`At its size, ${S.nation.name} can have ${lim} ${lim===1?'city':'cities'}.${nextCityWhen(S.nation,myArea(T,mi))?` The next one unlocks at ${nextCityWhen(S.nation,myArea(T,mi))}.`:''}${cityGoldHint(S.nation)}${cityColHint(T,mi)}`;
   return '';
 }
 function cityProblem(cell,T){return citySpotProblem(cell,T)||cityLimitProblem(T,T.byId[myId()]);}
@@ -28147,7 +28150,7 @@ function catalog(ct,n,st){
 function foundCityForm(T,st){
   const mi=T.byId[myId()],lim=maxCities(T,mi),have=cityList(S.nation).filter(c=>!c.cq).length;
   if(have>=lim){
-    return `<div class="empty"><p class="empty-h">${have>=MAX_CITIES?'Every city founded':cityBonusHint(S.nation)?'A second city is one building away':nextCityWhen(S.nation,myArea(T,mi))?'No room for another city yet':'No room for another city'}</p><p>${have>=MAX_CITIES?`${esc(S.nation.name)} has ${MAX_CITIES} cities, the most a nation can found.`:cityBonusHint(S.nation)?'Put a farm, a sawmill or a market on one of your capital’s building blocks: your first building opens a second city.':`At ${fmtPop(popNow(S.nation))} people, ${esc(S.nation.name)} can have ${lim} ${lim===1?'city':'cities'}.${nextCityWhen(S.nation,myArea(T,mi))?` The next one unlocks at ${nextCityWhen(S.nation,myArea(T,mi))}.`:''}${cityGoldHint(S.nation)}`}</p></div>`;
+    return `<div class="empty"><p class="empty-h">${have>=MAX_CITIES?'Every city founded':cityBonusHint(S.nation)?'A second city is one building away':nextCityWhen(S.nation,myArea(T,mi))?'No room for another city yet':'No room for another city'}</p><p>${have>=MAX_CITIES?`${esc(S.nation.name)} has ${MAX_CITIES} cities, the most a nation can found.`:cityBonusHint(S.nation)?'Put a farm, a sawmill or a market on one of your capital’s building blocks: your first building opens a second city.':`At ${fmtPop(popNow(S.nation))} people, ${esc(S.nation.name)} can have ${lim} ${lim===1?'city':'cities'}.${nextCityWhen(S.nation,myArea(T,mi))?` The next one unlocks at ${nextCityWhen(S.nation,myArea(T,mi))}.`:''}${cityGoldHint(S.nation)}${cityColHint(T,mi)}`}</p></div>`;
   }
   const sites=citySites(T);
   if(S.citySite==null||cityProblem(S.citySite,T))S.citySite=sites.length?sites[0]:null;
@@ -32959,7 +32962,7 @@ function helpBody(n){
       <p>Some edicts for coastal and island nations offer to build a dyke, fill in a bay or raise an artificial island${rec.length?`, such as ${list(rec)}`:''}. Choose to build and shallow sea that touches only your own land becomes reclaimed land, the richest farmland there is, up to ${REC_MAX} hexes from edicts.</p>
       ${typeof ISL_AT==='object'?`<p>Three edicts raise an island of your own, the first after your ${ISL_AT[0]}th decision, the second after your ${ISL_AT[1]}th and the third after your ${ISL_AT[2]}th. Four or five hexes of free sea, a hex of water clear of every coast and no more than ${ISL_REACH} hexes out from your land, become reclaimed land, yours at once without a land credit. With no such sea near your land, the edict waits until there is.${typeof ISD_AT==='object'?` Three more build on them: after your ${ISD_AT[0]}th decision a town on one of your islands, founded free and on top of the cities you may found; after your ${ISD_AT[1]}th a land bridge across free sea from an island to your other land; after your ${ISD_AT[2]}th ${ISD_GROW} more hexes of land for one island. Where there is no room for them, the land office pays bonus land credits instead.`:''}</p>`:''}
       <p>When the land runs out (fewer than ${RECW_NEAR} free hexes on your border, or less than ${Math.round(RECW_FREE*100)}% of the region unclaimed), your own engineers can reclaim more from the Territory section of the Nation page: one hex at a time, for ${costText(RECW_COST)} and a tenth more for every hex they have already won, up to ${RECW_MAX} hexes.</p>${G(go('map','Open the map'))}`,
-    cities:`<p>Your capital is your first city. Your first building opens a second, and your first gold upgrade (a building’s fifth) opens one more. More cities unlock at population milestones and as your land grows (one at every million km² up to 9 million, then one at every 10 million up to 100 million), up to ${MAX_CITIES}. A city captured in war never counts against them. Founding one costs ${cost(CITY_COST)} from your stockpile, and it must stand on land you hold, at least ${CITY_MIN_DIST} hexes from any other city. The three best sites are numbered on the Cities page and marked on the map with numbered, dashed hexes. Select any free hex of your land on the map to see the land a city there would work, shaded, what its buildings would add and how the hex ranks. That land yields to your nation already, city or not: a city adds what its buildings make of it.</p>
+    cities:`<p>Your capital is your first city. Your first building opens a second, and your first gold upgrade (a building’s fifth) opens one more. More cities unlock at population milestones and as your land grows (one at every million km² up to 9 million, then one at every 10 million up to 100 million), and every colony you plant across the sea, of any kind, opens one more (up to ${COL_CITIES}): ${MAX_CITIES} cities at most. A city captured in war never counts against them. Founding one costs ${cost(CITY_COST)} from your stockpile, and it must stand on land you hold, at least ${CITY_MIN_DIST} hexes from any other city. The three best sites are numbered on the Cities page and marked on the map with numbered, dashed hexes. Select any free hex of your land on the map to see the land a city there would work, shaded, what its buildings would add and how the hex ranks. That land yields to your nation already, city or not: a city adds what its buildings make of it.</p>
       <p>Cities work the land within two hexes, expanding to three at two million city residents. Overlapping production areas count each hex once. ${blkHelp()} Each city builds one thing at a time, fits one upgrade and raises one level of walls; anything ordered while a crew is busy waits in the nation’s construction queue${typeof BQ_BASE==='number'?` (up to ${BQ_BASE} works, ${BQ_CLUB} for members of the Chancery Club)`:''}, paid for, and starts on its own; buildings are paid for from your stockpile and take hours to finish, wonders a day. Cancelling a project returns half the materials.</p>
       <p>${tierHelp()}</p>
       <p>Production buildings raise output; society buildings help growth, the economy and your census figures; defence buildings strengthen your army and borders; wonders do a little of everything. Some need hills, oil, a coast or high science, and more unlock at milestones. A city works for whoever holds its hex, so a captured city serves its conqueror. Army strength bonuses from buildings and their upgrades add together with no national ceiling.</p>${G(go('cities','Open cities'))}`,
@@ -121514,6 +121517,13 @@ function lndGeo(T,i){
 /* the colonies that hold land apart from the homeland, and how many more may be founded */
 function lndActive(G){return G?G.cols.filter(K=>!K.joined&&K.cells.length):[];}
 function lndSlots(G){return Math.min(LND_RULES.slots,1+lndActive(G).filter(K=>K.city).length);}
+/* ── a city for each colony (6 December 2026): every colony a nation holds, a Trading Post, a Settlement or a Garrison,
+   a beachhead too, opens one more city to found, there or at home, up to COL_CITIES, on top of those its people, its
+   land and its buildings bring. A colony counts from its landing for as long as it holds land, apart from the homeland
+   or grown into it (still a colony settled); one lost, or run into another colony's land, holds none of its own and
+   counts no more. A city founded meanwhile stands: the limit only stops the next. ── */
+function lndCityCols(T,i){try{const G=lndGeo(T,i);return G?Math.min(COL_CITIES,G.cols.filter(K=>!K.lost).length):0;}catch(e){return 0;}}
+maxCities=(f=>function(T,i){const v=f.apply(this,arguments),k=i===undefined||i<0?0:lndCityCols(T,i);return k?Math.min(MAX_CITIES,v+k):v;})(maxCities);
 const lndFar=d=>{for(const [k,f] of LND_RULES.far)if(d>k)return f;return 1;};
 
 /* ── claim reach: within LND_RULES.colReach of a colony's landing hex, as well as the capital's and every city's ── */
@@ -121756,7 +121766,7 @@ function lndEnd(id,st,r,won){
 function lndBeachhead(v,T,mi,now){
   const n=clone(S.nation),c=v.cl.find(x=>T.owner[x]===mi);
   n.cln=lndCols(n).concat({id:v.id,c,t:now,ty:'g',h:v.h,d:v.d,nm:lndStr(`${S.nation.capital||'Fort'} Beachhead`,30),hs:1}).slice(-LND_RULES.keep);
-  commit(n);render();toast(`Your troops are ashore ${placePhrase(c)}: the beachhead is a Garrison colony now.`);
+  const more=lndCityCols(T,mi)<COL_CITIES;commit(n);render();toast(`Your troops are ashore ${placePhrase(c)}: the beachhead is a Garrison colony now.${more?' It opens one more city for you to found.':''}`);
 }
 /* a peaceful landing comes ashore: the hexes that are still free (or, on an abandoned coast, still the same nation's
    and sealed by the referee), as many as the credits set aside allow */
@@ -121786,13 +121796,15 @@ async function lndLand(v){
   n.claims=(n.claims||[]).concat(cells.map((c,k)=>({c,t:now+k})));
   return lndSettle(n,vv,cells.includes(v.c)?v.c:cells[0],cells.length,now);
 }
+/* before the save that plants a colony: will it open one more city (fewer than COL_CITIES colonies held so far)? */
+function lndCityMore(){try{const T=territory(),mi=T.byId[myId()];return mi!==undefined&&lndCityCols(T,mi)<COL_CITIES;}catch(e){return false;}}
 function lndSettle(n,v,c,k,now){
   v.st='ok';v.e=now;
   n.cln=lndCols(n).concat({id:v.id,c,t:now,ty:v.ty||'t',h:v.h,d:v.d,nm:v.nm||lndNameIdea(n,c)}).slice(-LND_RULES.keep);
   n.log.unshift({t:now,k:'lndp',a:v.nm||'',b:v.ty||'t',fx:landName(c),c,d:String(k)});n.log=n.log.slice(0,60);
   lndBump(n,'lnd');if(v.d>=50)lndBump(n,'lnd:far');if(v.ab)lndBump(n,'lnd:ab');
-  commit(n);render();
-  toast(`${v.nm||'The colony'} is founded ${placePhrase(c)}: ${k===1?'one hex':k+' hexes'} ashore, ${LND_TY[v.ty||'t']}.`);
+  const more=lndCityMore();commit(n);render();
+  toast(`${v.nm||'The colony'} is founded ${placePhrase(c)}: ${k===1?'one hex':k+' hexes'} ashore, ${LND_TY[v.ty||'t']}.${more?' It opens one more city for you to found.':''}`);
 }
 
 /* ── keeping the colonies: short of food or goods for LND_RULES.short, a colony loses its outer hexes, one a day ── */
@@ -122097,7 +122109,7 @@ function lndPanelHTML(T){
       h+=`<div class="lnd-plan"><p class="eyebrow">${x?'A landing on an abandoned coast':'A new colony'}</p><p>${esc(placePhrase(c))}, ${P.sea||P.d} hexes by sea from ${esc(P.h.nm)}${P.sea?` (counted as ${P.d} in the Southern Reaches)`:''}: ${P.cells.length===1?'one hex':P.cells.length+' hexes'} ashore${x?`, from ${esc(x.n.name)}, unplayed for ${Math.floor((now-dormLast(x.n))/DAY)} days`:''}.</p>
         <fieldset class="lnd-tys"><legend>What kind of colony</legend>${tys}</fieldset>
         <label class="lnd-nm">Its name <input type="text" maxlength="30" data-lnd-nm value="${esc(S.lndNm||lndNameIdea(n,c))}"></label>
-        <ul class="lnd-facts"><li>It sails for ${esc(fmtDur(P.ms))}.</li><li>Costs ${esc(costText(cost))}${P.credits?` and ${P.credits} land ${P.credits===1?'credit':'credits'}, set aside while it sails`:''}.</li><li>Keeping it costs food and goods a day, more the larger and the further away it is. The colony claims onward within ${LND_RULES.colReach} hexes of where it lands, and from any city you found there.</li></ul>
+        <ul class="lnd-facts"><li>It sails for ${esc(fmtDur(P.ms))}.</li><li>Costs ${esc(costText(cost))}${P.credits?` and ${P.credits} land ${P.credits===1?'credit':'credits'}, set aside while it sails`:''}.</li><li>Keeping it costs food and goods a day, more the larger and the further away it is. The colony claims onward within ${LND_RULES.colReach} hexes of where it lands, and from any city you found there.</li>${lndCityCols(T,mi)<COL_CITIES?'<li>It opens one more city for your nation to found, there or at home.</li>':''}</ul>
         <div class="row"><button type="button" class="btn" data-act="lnd-send" ${S.lndBusy?'disabled':''}>Send the landing party</button><button type="button" class="linkish" data-act="lnd-cancel">Choose another coast</button></div></div>`;}
   }
   return h+'</section>';
@@ -122275,7 +122287,7 @@ achDef('war','lnd-held','s','Repelled a Landing','See a hostile landing on your 
 /* ── How to play ── */
 HELP_EXT.push({k:'landing',t:'Landing parties and colonies',body:n=>`<p>A nation that cannot grow over land (its capital on an island of up to ${LND_RULES.isle.toLocaleString('en-US')} hexes, or fewer than ${LND_RULES.box} free hexes left to claim) or a large one (${LND_RULES.big} hexes or more) can send a <b>landing party</b> across the sea from a finished Harbour, with the Map's <b>Landing parties</b> tool. A Harbour's boats sail ${LND_RULES.reach} hexes of open water, ${LND_RULES.ug} more for each upgrade (${LND_RULES.t2} for a Grand Port), ${LND_RULES.navy} more with a navy and a few more with sea-going research, up to ${LND_RULES.max}. They sail ${LND_RULES.minPer} minutes a hex and claim up to ${LND_RULES.beach} hexes of free coast when they land, a land credit each.</p>${SOUTH?`
 <p>The <b>Southern Reaches</b>, the new land in the far south, take a landing party from <b>every</b> nation with a Harbour, whatever its size and however far its Harbours lie: any coast there their boats reach by sea. A voyage there costs, sails and is kept as ${LND_RULES.max} hexes of sea at most.</p>`:''}
-<p>A <b>colony</b> claims onward within ${LND_RULES.colReach} hexes of where it landed, and from any city you found there. Each colony that grows a city opens the next, up to ${LND_RULES.slots}. Choose its kind when it sails: a <b>Trading Post</b> (${LND_TY_D.t}), a <b>Settlement</b> (${LND_TY_D.s}) or a <b>Garrison</b> (${LND_TY_D.g}). A colony may change its kind once a week, for materials by its size (<b>Change its type</b>, in the Landing parties tool); a new Garrison’s troops take ${Math.round(LND_RULES.re.wait/HOUR_MS)} hours to arrive before your army attacks from it. Every colony costs food and goods a day, more the larger and the further away it is; a nation out of food or goods for three days starts to lose its colonies' outer hexes, one a day. An attack from a colony is ${Math.round((1-LND_RULES.far[1][1])*100)}% weaker beyond ${LND_RULES.far[1][0]} hexes of sea, ${Math.round((1-LND_RULES.far[0][1])*100)}% beyond ${LND_RULES.far[0][0]}.</p>
+<p>A <b>colony</b> claims onward within ${LND_RULES.colReach} hexes of where it landed, and from any city you found there. Each colony that grows a city opens the next, up to ${LND_RULES.slots}, and every colony, whatever its kind, opens one more city for your nation to found, there or at home. Choose its kind when it sails: a <b>Trading Post</b> (${LND_TY_D.t}), a <b>Settlement</b> (${LND_TY_D.s}) or a <b>Garrison</b> (${LND_TY_D.g}). A colony may change its kind once a week, for materials by its size (<b>Change its type</b>, in the Landing parties tool); a new Garrison’s troops take ${Math.round(LND_RULES.re.wait/HOUR_MS)} hours to arrive before your army attacks from it. Every colony costs food and goods a day, more the larger and the further away it is; a nation out of food or goods for three days starts to lose its colonies' outer hexes, one a day. An attack from a colony is ${Math.round((1-LND_RULES.far[1][1])*100)}% weaker beyond ${LND_RULES.far[1][0]} hexes of sea, ${Math.round((1-LND_RULES.far[0][1])*100)}% beyond ${LND_RULES.far[0][0]}.</p>
 <p>A coast whose nation has not been played for ${Math.round(LND_RULES.away/DAY)} days takes a peaceful landing too. In a war of conquest a <b>hostile landing</b> sails up to ${LND_RULES.hReach} hexes for an enemy coast. The enemy is warned at once and the boats land 12 to 24 hours later, with a day to take up to ${LND_RULES.hHex} hexes; the defenders hold the beaches ${Math.round((LND_RULES.hDef-1)*100)}% the stronger, more behind beach defences, and land taken counts twice towards the 16 hexes a day. A <b>Shore Battery</b> keeps hostile landings ${LND_RULES.bat} hexes off its city's coast.</p>
 <p>Harbours also claim free shores across the water: up to 16 hexes, 20 with the Blue-Water Navy law.</p>`});
 
@@ -122288,7 +122300,7 @@ function stLanding(M){
 stDeep=(f=>function(M){return f.apply(this,arguments)+stLanding(M);})(stDeep);
 
 /* the browser tests' window into landings (EDICTUM_PROBE.lnd) */
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.lnd={RULES:LND_RULES,TY:LND_TY,ISSUES:LND_ISSUES,AB:LND_AB,geo:(T,i)=>lndGeo(T,i),who:(T,i)=>lndWho(T,i),harbours:n=>lndHarbours(n),targets:T=>lndTargets(T),plan:(T,c,ty)=>lndPlan(T,c,ty),
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.lnd={RULES:LND_RULES,TY:LND_TY,ISSUES:LND_ISSUES,AB:LND_AB,cities:()=>{const T=territory(),i=T.byId[myId()];return {cols:lndCityCols(T,i),max:maxCities(T,i)};},geo:(T,i)=>lndGeo(T,i),who:(T,i)=>lndWho(T,i),harbours:n=>lndHarbours(n),targets:T=>lndTargets(T),plan:(T,c,ty)=>lndPlan(T,c,ty),
   send:c=>lndSend(c),tick:now=>lndTick(now||Date.now()),threats:now=>lndThreats(now),digIn:(id,lv)=>lndDigIn(id,lv),colBlock:(T,id)=>lndColBlock(T,id),warPreview:(T,id)=>lndWarPreview(T,id),base:(C,now)=>lndBase(C,now),sourceCol:(T,i,c)=>lndSourceCol(T,i,c,lndGeo(T,i)),warControls:x=>warControls(x),due:(n,now)=>lndDue(n,now||Date.now()),blocked:T=>lndBlocked(T),reserved:n=>lndReserved(n),
   upkeep:K=>lndUpkeepOf(K),far:d=>lndFar(d),econ:()=>{const E=economy();return E.lnd;},battery:(T,j,c)=>lndBattery(T,j,c),away:(n,now)=>lndAway(n,now),path:(h,c)=>lndPath(h,c),
   seaTo:(H,c)=>lndSeaTo(H,c),whyNot:(T,c)=>lndWhyNot(T,c),stLanding,war:id=>warWith(id),frontier:T=>frontier(T),battle:(T,c,a,b,r)=>battle(T,c,a,b,r),conqCap:(n,now)=>conqCap(n,now),attack:()=>attack(),landCredits:n=>landCredits(n),fill:(t,n,x)=>fill(t,n,x),state:()=>({sel:S.lndSel,ty:S.lndTy,msg:S.lndMsg,busy:!!S.lndBusy,LND})};}catch(e){}
