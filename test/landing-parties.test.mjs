@@ -40,9 +40,10 @@ function load(over={}){
     issLast:n=>new Map((n.seen||[]).map(id=>[id,1])),deskN:a=>a.length,EDICT_KEEP:10,clone:v=>JSON.parse(JSON.stringify(v)),OBS:false,territory:()=>null,
     OUT_OF_REACH:OUT,warControls:x=>`<div class="war-box"><p>You declared this war. ${OUT} They can strike back whenever they play.</p></div>`,armyBlock:()=>`<p class="mp-note">At war. ${OUT}</p>`,enemies:()=>[],
     fmtTime:t=>'at '+t,dayTail:()=>'',HOUR_MS:3600e3,updateMapPanel:()=>{},
+    COL_CITIES:6,MAX_CITIES:82,maxCities:()=>3,
     ...over};
   ctx.globalThis=ctx;vm.createContext(ctx);
-  vm.runInContext(SEC.replace(/^const /gm,'var ').replace(/^let /gm,'var ')+'\nthis.X={LND_RULES,LND_TY,LND_AB,LND_ISSUES,lndCleanV,lndCleanC,lndGeo,lndActive,lndSlots,lndFar,lndCost,lndUpkeepOf,lndBdfCost,lndHarbours,lndDue,lndReserved,lndSourceCol,lndLandingAt,lndBdfLv,lndAway,lndThreats,lndThreatCard,lndDigIn,lndBase,lndColBlock,lndWarPreview,lndBlockHTML,lndRtNext,lndRtCost,lndRtWhy,lndRetype,lndRtForm,lndWho,lndTargets,lndPlan,lndWhyNot,lndSeaTo,lndSouth,lndSouthTo,lndSailed,lndPath,lndSend,lndBlocked};',ctx);
+  vm.runInContext(SEC.replace(/^const /gm,'var ').replace(/^let /gm,'var ')+'\nthis.X={LND_RULES,LND_TY,LND_AB,LND_ISSUES,lndCleanV,lndCleanC,lndGeo,lndActive,lndSlots,lndFar,lndCost,lndUpkeepOf,lndBdfCost,lndHarbours,lndDue,lndReserved,lndSourceCol,lndLandingAt,lndBdfLv,lndAway,lndThreats,lndThreatCard,lndDigIn,lndBase,lndColBlock,lndWarPreview,lndBlockHTML,lndRtNext,lndRtCost,lndRtWhy,lndRetype,lndRtForm,lndWho,lndTargets,lndPlan,lndWhyNot,lndSeaTo,lndSouth,lndSouthTo,lndSailed,lndPath,lndSend,lndBlocked,lndCityCols,lndCityMore,maxCities};',ctx);
   return {ctx,X:ctx.X,W,N,cell:(q,r)=>r*W+q};
 }
 
@@ -100,6 +101,48 @@ test('up to six colonies: each one with a city opens the next, never a seventh',
   assert.equal(X.lndSlots(X.lndGeo(T(4),0)),5,'four with a city: a fifth');
   assert.equal(X.lndSlots(X.lndGeo(T(5),0)),6,'five with a city: a sixth');
   assert.equal(X.lndSlots(X.lndGeo(T(7),0)),6,'and never more than six');
+});
+
+/* 6 December 2026: every colony, of whatever kind, opens one more city to found, up to six */
+test('each colony held opens one more city, whatever its kind, up to six',()=>{
+  const {ctx,X,cell,N}=load(),owner=new Int16Array(N).fill(-1),cap=cell(2,5);owner[cap]=0;
+  const at=[8,13,18,23,28,33,38].map(q=>cell(q,1)),tys=['t','s','g','t','s','g','t'];
+  const T=(k,o=owner)=>({list:[{id:'me',n:{cln:at.slice(0,k).map((c,i)=>({id:'l'+i,c,t:NOW,ty:tys[i],h:cap,d:20,nm:'Port '+i,...(i===2?{hs:1}:{})})),cities:[]},cap}],owner:o,byId:{me:0},count:[8]});
+  for(const c of at)owner[c]=0;
+  assert.equal(X.lndCityCols(T(0),0),0,'no colony, no extra city');
+  assert.equal(X.maxCities(T(0),0),3,'the limit is the people, land and buildings alone');
+  assert.equal(X.lndCityCols(T(1),0),1,'a Trading Post');
+  assert.equal(X.maxCities(T(1),0),4,'opens one more');
+  assert.equal(X.lndCityCols(T(2),0),2,'a Settlement as well');
+  assert.equal(X.lndCityCols(T(3),0),3,'and a Garrison beachhead');
+  assert.equal(X.maxCities(T(3),0),6,'with no city in any of them');
+  assert.equal(X.lndCityCols(T(6),0),6);assert.equal(X.maxCities(T(6),0),9,'six colonies: six more');
+  assert.equal(X.lndCityCols(T(7),0),6,'never more than six');assert.equal(X.maxCities(T(7),0),9);
+  /* a colony grown into the homeland was still settled: it keeps its city */
+  const o2=owner.slice();for(let q=3;q<=8;q++)o2[cell(q,1)]=0;for(let r=1;r<=5;r++)o2[cell(3,r)]=0;
+  const G=X.lndGeo(T(1,o2),0);assert.ok(G.cols[0].joined);assert.equal(X.lndActive(G).length,0);
+  assert.equal(X.lndCityCols(T(1,o2),0),1,'joined to the homeland, it still counts');
+  /* one lost (its land taken) holds none and counts no more */
+  const o3=owner.slice();o3[at[0]]=-1;
+  assert.equal(X.lndCityCols(T(2,o3),0),1,'the colony whose land is gone no longer counts');
+  assert.equal(X.maxCities(T(2,o3),-1),3,'and nothing for a nation not on the map');
+  /* never above the ceiling */
+  ctx.MAX_CITIES=5;assert.equal(X.maxCities(T(6),0),5,'the ceiling holds');ctx.MAX_CITIES=82;
+  /* the plan says so while the colony would add one, and so does the landing */
+  ctx.territory=()=>T(5);assert.equal(X.lndCityMore(),true,'five held: a sixth opens one more');
+  ctx.territory=()=>T(6);assert.equal(X.lndCityMore(),false,'six held: no more');
+  ctx.territory=()=>{throw new Error('no map');};assert.equal(X.lndCityMore(),false);
+  assert.match(source,/<li>It opens one more city for your nation to found, there or at home\.<\/li>/);
+  assert.match(source,/ashore, \$\{LND_TY\[v\.ty\|\|'t'\]\}\.\$\{more\?' It opens one more city for you to found\.':''\}/);
+  assert.match(source,/the beachhead is a Garrison colony now\.\$\{more\?' It opens one more city for you to found\.':''\}/);
+});
+
+test('the ceiling has room for the six colony cities, and the limit messages name them',()=>{
+  assert.match(source,/MILE_CITIES=1\+CITY_POP_AT\.length,COL_CITIES=6,MAX_CITIES=MILE_CITIES\+21\+COL_CITIES,/);
+  assert.match(source,/LND_RULES=\{[\s\S]*?colReach:8,slots:6,/,'as many colony cities as colonies');
+  assert.equal(source.split('${cityGoldHint(S.nation)}${cityColHint(T,mi)}').length-1,2,'both messages at the limit');
+  assert.match(source,/function cityColHint\(T,i\)\{try\{return lndHarbours\(S\.nation\)\.length&&lndCityCols\(T,i\)<COL_CITIES\?/);
+  assert.match(source,/every colony you plant across the sea, of any kind, opens one more \(up to \$\{COL_CITIES\}\): \$\{MAX_CITIES\} cities at most\./);
 });
 
 /* the Southern Reaches (4 December 2026) on the small grid: rows 0-7 the old map, row 8 open sea, rows 9-11 the new
