@@ -82,8 +82,15 @@ await A.keyboard.press('Escape');
 check('Escape puts the guide away, and leaves the edict open', await until(async () => await A.locator('#ntr-card:not([hidden])').count() === 0) && await A.evaluate(id => G.S.openIssue === id && !G.S.result, first));
 
 /* ── 4. the first decision: the result page teaches, and the recovery code comes ── */
+/* not over one of the game's own dialogs (a ceremony, a letter: anything aria-modal) that is on screen at that moment */
+await A.evaluate(() => { const d = document.createElement('div'); d.id = 'fake-cer'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;pointer-events:none'; document.body.appendChild(d); });
+const rev0 = (await localNation(A))?._rev | 0;
 await A.click('.edict [data-act="answer"][data-o="0"]');
 await A.waitForSelector('.result');
+check('the decision is saved', await until(async () => { const n = await localNation(A); return n && n._rev > rev0 && !n._dirty; }, 20000));
+await new Promise(r => setTimeout(r, 6000));
+check('while another dialog is on screen the recovery code waits', await A.locator('#ed-recovery-code').count() === 0);
+await A.evaluate(() => document.getElementById('fake-cer')?.remove());
 check('the recovery code comes once the first edict is decided', !!await A.waitForSelector('#ed-recovery-code', { timeout: 25000 }).catch(() => null));
 await A.click('[data-ed="recovery-saved"]');
 check('the biggest changes are marked, each with See it', await until(async () => { const k = await A.locator('.result .ntr-top').count(); return k >= 1 && k <= 3 && await A.locator('.result [data-act="ntr-see"]').count() === k; }));
