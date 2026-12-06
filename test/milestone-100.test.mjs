@@ -58,6 +58,6 @@ test('the regalia: the pattern as an unlock, the map colour through ctgMcOk, the
 });
 
 test('one pop-up at a time',()=>{
-  has("document.getElementById('m50')||document.getElementById('m100')||document.getElementById('m200')||document.getElementById('m300')||!fgfOpen()",'the founders’ gift waits for it');
+  has("document.getElementById('m50')||document.getElementById('m100')||document.getElementById('m200')||document.getElementById('m300')||document.getElementById('m400')||!fgfOpen()",'the founders’ gift waits for it');
   has("m50Due(n)&&!m50Later||m100Busy()",'it waits for the 50-player gift and any other open dialog');
 });

@@ -106,11 +106,32 @@ test('the onboarding funnel: each nation founded in the last eight weeks with th
   assert.deepEqual(F.steps, FUNNEL); assert.equal(F.total, 3); assert.equal(F.from, Date.parse('2026-09-14T00:00:00Z'), 'eight Mondays back');
   const by = Object.fromEntries(F.nations.map(x => [x[0], x]));
   assert.deepEqual(F.nations.map(x => x[0]), ['b', 'c', 'a'], 'the newest first');
-  assert.equal(by.a[5], 127, 'Aldoria has done every step, Google sign-in included');
+  assert.equal(by.a[5], (1 << FUNNEL.length) - 1, 'Aldoria has done every step, Google sign-in included');
   assert.equal(by.b[5], 1 << FUNNEL.indexOf('ruled'), 'Borvia decided an edict and nothing else');
   assert.equal(by.c[5], 0); assert.equal(by.a[1], 'Aldoria'); assert.equal(by.a[2], 'meridian');
-  assert.equal(funnelMask({ f: ['settled', 'land'], dec: 0, lists: '' }, true), 0b1000011);
+  assert.equal(funnelMask({ f: ['settled', 'land'], dec: 0, lists: '' }, true), 0b1000000101);
+  assert.deepEqual(FUNNEL, ['settled', 'ruled', 'land', 'build', 'ruled3', 'ruled5', 'back', 'cities', 'charter', 'registered']);
   assert.deepEqual(summarize(world(), 'frostmarch').funnel.nations.map(x => x[0]), ['c']);
+});
+
+test('the funnel counts the edicts decided after the founding one, a player back a day later, and the page they left from', () => {
+  const f0 = NOW - 3 * DAY, ed = (id, h, o = 0) => ({ id, o, t: f0 + h * 3600000 });
+  const row = (rec, p) => nationRow('n', save({ name: 'Nova', reg: 'meridian', pop: 5, updatedAt: NOW - 2 * DAY, founded: f0, loc: { c: 3, r: 4 }, ...rec }), p ? priv(p) : null, NOW);
+  const only = row({ answered: [ed('fd-settle', 0.1, 1)] }, { dec: 1, lpv: 'issues:edict' });
+  assert.equal(only.dec, 1); assert.equal(only.rd, 0, 'choosing where to settle is not deciding an edict');
+  assert.equal(funnelMask(only, false) & (1 << FUNNEL.indexOf('ruled')), 0);
+  assert.equal(only.back, false); assert.equal(only.lpv, 'issues:edict');
+  const three = row({ answered: [ed('fd-settle', 0.1, 1), ed('wage', 0.2), ed('smog', 0.3, 2), ed('zoo', 0.4, -1), ed('rent', 1)] }, { dec: 4 });
+  assert.equal(three.rd, 3, 'a dismissed edict (o −1) is not a decision');
+  const m3 = funnelMask(three, false);
+  assert.ok(m3 & (1 << FUNNEL.indexOf('ruled3'))); assert.ok(!(m3 & (1 << FUNNEL.indexOf('ruled5')))); assert.equal(three.lpv, '');
+  assert.equal(row({ answered: [ed('fd-settle', 0.1, 1), ed('wage', 21)] }).back, true, 'a ruling 21 hours after founding');
+  assert.equal(row({ answered: [ed('wage', 19)], hist: [{ t: f0 + 30 * 3600000 }] }).back, true, 'or a point of history');
+  assert.equal(row({ answered: [ed('wage', 19)], hist: [{ t: f0 + 3600000 }] }).back, false);
+  const many = row({ answered: [ed('wage', 30)] }, { dec: 90 });
+  assert.equal(many.rd, 90, 'the rulings the record no longer holds count too');
+  const d = summarize({ ...world(), rows: [only, ...world().rows] });
+  assert.equal(d.funnel.nations.find(x => x[0] === 'n')[6], 'issues:edict', 'the page left from goes with the funnel');
 });
 
 test('recruiting: who came through a link and stayed a week, beside everyone else', () => {

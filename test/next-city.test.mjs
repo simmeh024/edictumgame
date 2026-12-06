@@ -63,7 +63,7 @@ test('each requested threshold opens exactly one city, with the early thresholds
 
 test('all city unlocks fit alongside the existing land and building bonuses', () => {
   assert.equal(ctx.limits.population,55);
-  assert.equal(ctx.limits.total,76);
+  assert.equal(ctx.limits.total,82,'76, and six more for the colonies (6 December 2026)');
   ctx.S.nation={pop:1e9,bonus:true,gold:true};
   assert.equal(ctx.maxCities({area:100*M},0),76);
   ctx.S.nation={pop:900,bonus:false,gold:false};

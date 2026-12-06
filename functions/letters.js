@@ -6,6 +6,8 @@
    accounts({op: 'letters', step: 'add', sub})          → {ok: true}: keeps this device's push subscription (five a player)
    accounts({op: 'letters', step: 'remove', endpoint})  → {ok: true}
    accounts({op: 'letters', step: 'status', endpoint})  → {on}: whether that subscription is kept
+   accounts({op: 'letters', step: 'edicts', on})        → {ok: true}: notifications of new edicts too, for ED_DAYS
+       (pushSubs/<uid>.ed, the time they lapse; functions/edict-push.js sends them from homeLive)
    accounts({op: 'letters', step: 'news', post})        → {ok: true, n, players}: an admin's important development news
        post (devnews/<post> published with ip), told once by a notification on every device of every player who
        asked for notifications, unless they are in the game just now or turned news off in Settings › Letters (their
@@ -74,7 +76,7 @@ export async function pushChatMention(db, to, by, name, reply, ch = '') {
   const where = chan.startsWith('alliance/') ? 'the alliance chat' : CHAT_WHERE[chan] || 'the region chat';
   return pushTo(db, to, { title: reply ? `${name} answered you in ${where}` : `${name} mentioned you in ${where}`, body: 'Open the chat to read it.', tag: 'chat', url: chan ? '/#chat/' + chan : '/#chat' });
 }
-async function pushTo(db, uid, payload) {
+export async function pushTo(db, uid, payload) {
   const ref = db.doc('pushSubs/' + uid), s = await ref.get(), subs = s.exists && Array.isArray(s.get('s')) ? s.get('s') : [];
   if (!subs.length) return 0;
   const k = await pushKeys(db);
@@ -90,7 +92,7 @@ async function pushTo(db, uid, payload) {
     try { await webpush.sendNotification({ endpoint: x.e, keys: x.k }, JSON.stringify(payload), { TTL: 6 * 3600, urgency: 'normal' }); sent++; }
     catch (err) { if (err && (err.statusCode === 404 || err.statusCode === 410)) gone.push(x.e); }
   }
-  if (gone.length) await ref.set({ s: subs.filter(x => !gone.includes(x.e)) });
+  if (gone.length) await ref.set({ s: subs.filter(x => !gone.includes(x.e)) }, { merge: true });
   return sent;
 }
 
@@ -179,7 +181,7 @@ export async function lettersStep(uid, d) {
     const ref = db.doc('pushSubs/' + uid);
     await db.runTransaction(async tx => {
       const s = await tx.get(ref), subs = s.exists && Array.isArray(s.get('s')) ? s.get('s') : [];
-      tx.set(ref, { s: subs.filter(o => o.e !== x.e).concat(x).slice(-SUBS_MAX) });
+      tx.set(ref, { s: subs.filter(o => o.e !== x.e).concat(x).slice(-SUBS_MAX) }, { merge: true });
     });
     return { ok: true };
   }
@@ -187,10 +189,12 @@ export async function lettersStep(uid, d) {
     const e = typeof d.endpoint === 'string' ? d.endpoint : '', ref = db.doc('pushSubs/' + uid), s = await ref.get();
     const subs = s.exists && Array.isArray(s.get('s')) ? s.get('s') : [];
     if (d.step === 'status') return { on: !!e && subs.some(o => o.e === e) };
-    if (subs.some(o => o.e === e)) await ref.set({ s: subs.filter(o => o.e !== e) });
+    if (subs.some(o => o.e === e)) await ref.set({ s: subs.filter(o => o.e !== e) }, { merge: true });
     return { ok: true };
   }
   if (d.step === 'news') return newsPush(db, uid, d, now);
+  /* new edicts too, for the first days (the first steps' offer): kept with the subscriptions, read by edictPushTick */
+  if (d.step === 'edicts') { await db.doc('pushSubs/' + uid).set({ ed: d.on === true ? now + 3 * DAY : 0 }, { merge: true }); return { ok: true }; }
   if (d.step !== 'notify') throw new HttpsError('invalid-argument', 'Unknown step.');
   const ids = Array.isArray(d.ids) ? [...new Set(d.ids.filter(x => typeof x === 'string'))].slice(0, 13) : [];
   const fresh = [];

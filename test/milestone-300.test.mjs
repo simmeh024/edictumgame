@@ -65,7 +65,7 @@ test('three pieces of regalia: one unlock, the map colour through ctgMcOk and th
 
 test('one pop-up at a time: after the three gifts before it, before the founders’ gift and the anniversary',()=>{
   has("if(!m300Due(n)||document.getElementById('m300')||document.getElementById('m200')||document.getElementById('m100')||m50Due(n)&&!m50Later||m100Due(n)&&!M100.later||m200Due(n)&&!M200.later||m100Busy())return;");
-  has("document.getElementById('m200')||document.getElementById('m300')||!fgfOpen()",'the founders’ gift waits for it');
+  has("document.getElementById('m200')||document.getElementById('m300')||document.getElementById('m400')||!fgfOpen()",'the founders’ gift waits for it (and for the 400-nation gift)');
   assert.ok(readFileSync(new URL('../src/anniversary.js',import.meta.url),'utf8').includes("document.getElementById('m200')||document.getElementById('m300')||m100Busy()"),'the anniversary waits for it');
   assert.ok(at('const M300_EVERY=')>at('const M200_EVERY='),'after the 200-nation gift, whose M200 it reads');
 });
