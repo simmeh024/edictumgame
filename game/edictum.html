@@ -16754,8 +16754,10 @@ const PRETITLES = ['Republic','Kingdom','Commonwealth','Federation','Free Land',
    loads at the default. */
 const FREQS = [[30,'Every 30 minutes'],[60,'Every hour'],[240,'Every 4 hours'],[480,'Every 8 hours'],[720,'Every 12 hours'],[1440,'Once a day']],FREQ_DEF=30;
 /* a new nation's first timed edict (its fourth, after the founding edict and the two on the desk) comes EDICT_FIRST
-   minutes after founding rather than a whole slot later; the clock then keeps the nation's own pace (found) */
-const EDICT_FIRST=10;
+   minutes after founding rather than a whole slot later (found), and its fifth EDICT_NEXT minutes after that
+   (edictHead, beside syncInbox); the clock then keeps the nation's own pace. Retention, 6 December 2026: most new
+   players left before deciding anything, so the first edicts come quickly (5 and 10 minutes, were 10 and 30). */
+const EDICT_FIRST=5;
 function freqLabel(m){return (FREQS.find(x=>x[0]===m)||FREQS.find(x=>x[0]===FREQ_DEF))[1];}
 const NAME_IDEAS = ['Corvania','Halveth','Estmoor','Tirrasol','Quellan','Ardenvale','Mirozia','Sobrenna','Kestria','Varrowind','Belcaro','Ostravel','Lunmark','Dravenhal','Norvellia','Pallinor','Cassivane','Eldermoor',
   /* five hundred more for Quick Found (29 November 2026): each passes nameOk, none is a computer nation's */
@@ -25206,15 +25208,24 @@ function awayNotice(n,now){const w=awayOf(n);return awayOn(n,now)?`<button class
 /* a crisis (see "crises and gambles") lands whatever the desk holds: the desk's room counts only the other edicts.
    The crisis clock is asked through typeof, so the desk still runs where that section is not loaded (unit tests). */
 function deskN(list){let k=0;for(const x of list||[])if(!(x&&x.cr))k++;return k;}
+/* a new nation's fifth edict comes EDICT_NEXT minutes after its fourth (see EDICT_FIRST): when the fourth is drawn
+   (issueSeq 3, the founding edict not counted) within a day of founding, the clock is set back as found() sets it
+   back, a slot less EDICT_NEXT minutes, so the next slot falls EDICT_NEXT minutes on and every one after keeps the
+   pace. Kept here, inside the clock's own section, so every test that loads the desk has it. */
+const EDICT_NEXT=10;
+function edictHead(m,t,f){return m.issueSeq===3&&(+m.founded||0)>t-DAY?Math.max(0,f-EDICT_NEXT*60000):0;}
 function syncInbox(n,now){
   const f=n.freq*60000,away=awayOn(n,now);
-  const k=Math.floor((now-n.issueClock-awayIn(n,n.issueClock,now))/f),inc=away?[]:incomingShared(n),crs=typeof crsDue==='function'?crsDue(n,now):null;
+  let k=Math.floor((now-n.issueClock-awayIn(n,n.issueClock,now))/f);
+  const inc=away?[]:incomingShared(n),crs=typeof crsDue==='function'?crsDue(n,now):null;
   if(k<=0&&!inc.length&&!crs)return n;
   const m=clone(n);if(!away)sharedInto(m,now);if(crs)crsInto(m,now,crs);
   let t=m.issueClock,lost=false;
   for(let i=0;i<k;i++){
     t=awayAdd(m,t,f);
-    if(deskN(m.inbox)<edictCapAt(t)){m.issueClock=t;m.inbox.push(b1Draw(m));m.issueSeq++;lost=false;continue;}
+    if(deskN(m.inbox)<edictCapAt(t)){m.issueClock=t;m.inbox.push(b1Draw(m));m.issueSeq++;lost=false;
+      const h=edictHead(m,t,f);if(h){t-=h;m.issueClock=t;k=i+1+Math.max(0,Math.floor((now-t-awayIn(m,t,now))/f));}
+      continue;}
     lost=true;
     /* full for good, unless a paid month starts before now: then skip to just before it */
     const next=deskN(m.inbox)<EDICT_KEEP?Math.min(...VIP_RUNS.map(r=>r[0]).filter(s=>s>t&&s<now)):Infinity;
@@ -32860,7 +32871,7 @@ function helpBody(n){
       <p><b>Beyond the top.</b> No figure is wasted at the end of its scale. At 100, a rise in Prosperity carries on beyond the bar, and income per head keeps climbing the same curve; a fall takes from what lies beyond first. And whenever a good figure cannot take all of a rise (or Crime and Corruption all of a fall) because it is near or at its end, what it could not take goes into your Productivity. Some motions raise Productivity outright. The result page shows both.</p>
       <p><b>Productivity</b> multiplies your output per person and has no top. It grows a little every day while Education, Science and Economic Freedom average more than ${PD_FROM}, by up to ${Math.round(PD_DAY*100)}% a day when they average 100, more slowly the higher it already is. The Growth section of your Nation page shows what limits your output, and the Statistics page shows Productivity and how fast it grows.</p>
       ${issHelp()}
-      <p>A new edict arrives ${pace}${n?'':' by default'}. A new nation’s fourth edict comes sooner, ${EDICT_FIRST} minutes after founding. You can change the pace in Settings, from ${FREQS[0][1].toLowerCase()} to ${FREQS[FREQS.length-1][1].toLowerCase()}. Up to ${CAP_BASE} edicts wait on your desk (${CAP_VIP} for members of the Chancery Club, while the membership is paid); while it is full, no new ones arrive, and an edict that would have arrived is not kept for later.</p>
+      <p>A new edict arrives ${pace}${n?'':' by default'}. A new nation’s first edicts come sooner: the fourth ${EDICT_FIRST} minutes after founding and the fifth ${EDICT_NEXT} minutes after that. You can change the pace in Settings, from ${FREQS[0][1].toLowerCase()} to ${FREQS[FREQS.length-1][1].toLowerCase()}. Up to ${CAP_BASE} edicts wait on your desk (${CAP_VIP} for members of the Chancery Club, while the membership is paid); while it is full, no new ones arrive, and an edict that would have arrived is not kept for later.</p>
       <p>Some stories continue: a follow-up can arrive some hours after your decision. Edicts often draw on your land, your coast and your neighbours, and players next door can raise a matter with you that lands on your desk. In Settings you can ask for more or fewer edicts on each topic.</p>
       <p><b>Sackings.</b> Now and then, at most once a day and three times a week, an edict puts one of your officials in trouble by name: a minister, a governor or a mayor. Its motions are what becomes of them (a lighthouse, a pension, a trial, the backbenches), or you keep them on. Under “Another fate…” there are more, and some governments have fates of their own: only a corrupt dictatorship can quietly get rid of someone. When a minister goes, choose the successor on the result page, at no cost in loyalty. Government › Cabinet shows where your former officials are now; some write postcards, and some come back.</p>
       <p><b>Crises.</b> One to three times a week, at a random hour of your day, a crisis lands on your desk, even a full one. It has a clock of twelve hours (a holiday stops it). Decide in time and it is an edict like any other; when the clock runs out, the minister it names signs the cabinet’s motion in your name, and the bell tells you what they chose. A crisis cannot be vetoed, but you can leave it to the cabinet at once. Crises start once your nation is two days old and has made ten decisions.</p>
@@ -67716,7 +67727,8 @@ function found(){
     demonym:d.demonym.trim()||demonymOf(name),flag:clone(d.flag),...(d.fx&&d.fx.capital&&d.capital.trim()===d.fx.capital?{capA:d.fx.capital}:{}),founded:now,reg:REG.id,s,budget:b,policies:{},pop:5,popAt:now,answered:[],inbox:[],issueClock:now,issueSeq:0,freq:FREQ_DEF,
     log:[{t:now,k:'found'}],seed:String(hash(name+':'+now)),updatedAt:now,claims:[],mileAck:1,mbg:20,onb:{v:1,u:[]}};
   for(let i=0;i<2;i++){n.inbox.push({id:pickIssue(n),at:now});n.issueSeq++;}
-  /* the clock as if the last edict came a slot less EDICT_FIRST ago: the next one arrives ten minutes in, then every 30 */
+  /* the clock as if the last edict came a slot less EDICT_FIRST ago: the next one arrives five minutes in, the one
+     after ten minutes later (edictHead), then every 30 */
   n.issueClock=now-(FREQ_DEF-EDICT_FIRST)*60000;
   /* Start over (Settings › Account › Danger zone): the old nation's culture and look come along under the same name */
   const rs=sgCarry();if(rs&&nameFold(rs.name)===nameFold(name)&&rs.keep&&typeof rs.keep==='object')for(const f of SG_CARRY)if(f in rs.keep)n[f]=clone(rs.keep[f]);

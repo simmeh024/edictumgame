@@ -1,6 +1,6 @@
-// A new nation's fourth edict (the first timed one, after the founding edict and the two on the desk) arrives ten
-// minutes after founding; the clock then keeps the nation's own pace. Runs the game's own syncInbox on a nation
-// founded the way found() founds it.
+// A new nation's fourth edict (the first timed one, after the founding edict and the two on the desk) arrives five
+// minutes after founding and its fifth ten minutes after that; the clock then keeps the nation's own pace. Runs the
+// game's own syncInbox on a nation founded the way found() founds it.
 //   node --test test/edict-first.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -23,38 +23,72 @@ function game() {
     let DRAWN=[];function pickIssue(n){DRAWN.push(n.issueClock);return 'start'+n.issueSeq;}
     ${cut('const AWAY_MIN=10*60000;', 'function foundStats(')}
     /* found(), from the moment the new nation exists up to the Start over carry */
-    function found(now){const n={inbox:[],issueClock:now,issueSeq:0,freq:FREQ_DEF};DRAWN=[];
+    function found(now){const n={inbox:[],issueClock:now,issueSeq:0,freq:FREQ_DEF,founded:now};DRAWN=[];
 ${found}      return n;}
-    this.G={syncInbox,found,FREQ_DEF,EDICT_FIRST,drawn:()=>DRAWN};`, ctx);
+    this.G={syncInbox,found,FREQ_DEF,EDICT_FIRST,EDICT_NEXT,drawn:()=>DRAWN};`, ctx);
   return ctx.G;
 }
 
-test('founding: two edicts on the desk, drawn at the founding moment, and the clock set back a slot less ten minutes', () => {
+test('founding: two edicts on the desk, drawn at the founding moment, and the clock set back a slot less five minutes', () => {
   const G = game(), t0 = Date.UTC(2026, 10, 15, 9);
-  assert.equal(G.EDICT_FIRST, 10);
+  assert.equal(G.EDICT_FIRST, 5);
+  assert.equal(G.EDICT_NEXT, 10);
   assert.equal(G.FREQ_DEF, 30);
   const n = G.found(t0);
   assert.deepEqual(J(n.inbox.map(x => x.at)), [t0, t0]);
   assert.deepEqual(J(G.drawn()), [t0, t0], 'the starting edicts are drawn at the founding moment, not at the earlier clock');
-  assert.equal(n.issueClock, t0 - 20 * MIN);
+  assert.equal(n.issueClock, t0 - 25 * MIN);
 });
 
-test('the fourth edict ten minutes in, then one every 30 minutes', () => {
+test('the fourth edict five minutes in, the fifth ten minutes later, then one every 30 minutes', () => {
   const G = game(), t0 = Date.UTC(2026, 10, 15, 9), n = G.found(t0), at = m => G.syncInbox(n, t0 + m * MIN);
   assert.equal(at(0).inbox.length, 2);
-  assert.equal(at(9.9).inbox.length, 2, 'nothing before ten minutes');
-  const v = at(10);
-  assert.equal(v.inbox.length, 3, 'ten minutes after founding: one more');
-  assert.equal(v.inbox[2].at, t0 + 10 * MIN, 'drawn at its own slot');
-  assert.equal(v.issueClock, t0 + 10 * MIN, 'the clock now runs from that edict');
-  assert.equal(at(39.9).inbox.length, 3, 'the next waits a whole 30 minutes');
-  assert.equal(at(40).inbox.length, 4);
-  assert.equal(at(70).inbox.length, 5);
+  assert.equal(at(4.9).inbox.length, 2, 'nothing before five minutes');
+  const v = at(5);
+  assert.equal(v.inbox.length, 3, 'five minutes after founding: one more');
+  assert.equal(v.inbox[2].at, t0 + 5 * MIN, 'drawn at its own slot');
+  assert.equal(v.issueSeq, 3);
+  assert.equal(v.issueClock, t0 + 5 * MIN - 20 * MIN, 'the clock set back again, a slot less ten minutes');
+  assert.equal(at(14.9).inbox.length, 3, 'the fifth waits ten minutes');
+  const w = at(15);
+  assert.equal(w.inbox.length, 4, 'fifteen minutes after founding: the fifth');
+  assert.deepEqual(J(w.inbox.map(x => x.at)), [t0, t0, t0 + 5 * MIN, t0 + 15 * MIN]);
+  assert.equal(w.issueClock, t0 + 15 * MIN, 'from the fifth on the clock runs from the last edict');
+  assert.equal(at(44.9).inbox.length, 4, 'the sixth waits a whole 30 minutes');
+  assert.equal(at(45).inbox.length, 5);
 });
 
-test('a nation that changes its pace before the fourth arrives keeps the head start of 20 minutes', () => {
+test('step by step as a player who keeps the page open: the same edicts at the same moments', () => {
+  const G = game(), t0 = Date.UTC(2026, 10, 15, 9);
+  let n = G.found(t0);
+  const seen = [];
+  for (let m = 0; m <= 80; m += 0.5) { const v = G.syncInbox(n, t0 + m * MIN); if (v !== n) { seen.push(v.inbox[v.inbox.length - 1].at); n = { ...v, inbox: v.inbox.slice(-1) }; } }
+  assert.deepEqual(seen, [5, 15, 45, 75].map(m => t0 + m * MIN));
+});
+
+test('a nation away for hours catches up: the fifth still at its own slot, and no more than the desk holds', () => {
+  const G = game(), t0 = Date.UTC(2026, 10, 15, 9), n = G.found(t0);
+  const v = G.syncInbox(n, t0 + 6 * 60 * MIN);
+  assert.deepEqual(J(v.inbox.map(x => x.at)), [t0, t0, t0 + 5 * MIN, t0 + 15 * MIN, t0 + 45 * MIN], 'five on the desk (the cap)');
+  assert.equal(v.issueClock, t0 + 6 * 60 * MIN, 'the desk is full: the clock restarts at now');
+});
+
+test('only a new nation: an older one drawing its fourth edict keeps its pace', () => {
+  const G = game(), t0 = Date.UTC(2026, 10, 15, 9), n = { ...G.found(t0), founded: t0 - 3 * 864e5 };
+  const v = G.syncInbox(n, t0 + 5 * MIN);
+  assert.equal(v.issueClock, t0 + 5 * MIN, 'no head start');
+  assert.equal(G.syncInbox(v, t0 + 34.9 * MIN).inbox.length, 3);
+  assert.equal(G.syncInbox(v, t0 + 35 * MIN).inbox.length, 4);
+});
+
+test('a nation that changes its pace before the fourth arrives keeps the head starts of 25 and 20 minutes', () => {
   const G = game(), t0 = Date.UTC(2026, 10, 15, 9), n = G.found(t0);
   const hourly = { ...n, freq: 60 };
-  assert.equal(G.syncInbox(hourly, t0 + 39.9 * MIN).inbox.length, 2);
-  assert.equal(G.syncInbox(hourly, t0 + 40 * MIN).inbox.length, 3);
+  assert.equal(G.syncInbox(hourly, t0 + 34.9 * MIN).inbox.length, 2);
+  const v = G.syncInbox(hourly, t0 + 35 * MIN);
+  assert.equal(v.inbox.length, 3);
+  assert.equal(G.syncInbox(v, t0 + 44.9 * MIN).inbox.length, 3);
+  assert.equal(G.syncInbox(v, t0 + 45 * MIN).inbox.length, 4, 'the fifth ten minutes after the fourth');
+  assert.equal(G.syncInbox(v, t0 + 104.9 * MIN).inbox.length, 4);
+  assert.equal(G.syncInbox(v, t0 + 105 * MIN).inbox.length, 5, 'then the hourly pace');
 });
