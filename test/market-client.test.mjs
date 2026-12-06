@@ -16,7 +16,10 @@ const source = html.slice(start, end);
 function game() {
   const c = vm.createContext({ NORM_HOOKS: [], COMMIT_HOOKS: [], HELP_EXT: [], RES: ['food','timber','iron','oil','goods'],
     clone: structuredClone, num0: x => Number(x) || 0, stockNow: n => ({ ...n.stock }), stockCap: () => 400,
-    roundStock: x => x, connect: async () => {}, window: { addEventListener() {} },
+    roundStock: x => x, connect: async () => {},
+    /* the rare goods (gold): the game's own are in the gold section, test/gold.test.mjs; here they keep a tally */
+    RARE: ['gold'], isRare: r => r === 'gold', rareNow: (n, r) => (n.au?.v || 0) + (n._rare?.[r] || 0),
+    rareAdd: (n, r, by) => { n._rare = n._rare || {}; n._rare[r] = (n._rare[r] || 0) + by; }, window: { addEventListener() {} },
     document: { addEventListener() {}, activeElement: null }, setInterval() {}, Date, Map, Number, Math });
   vm.runInContext(source, c); return c;
 }
@@ -41,4 +44,23 @@ test('settlement never drops a payment that cannot fit and cannot credit it twic
   n.stock.goods=370; n._mkDone={id:'offer123',resource:'goods',amount:20}; c.COMMIT_HOOKS[0](n,null,11);
   assert.equal(n.stock.goods,390); assert.equal(n.mkr.length,0);
   n._mkDone={id:'offer123',resource:'goods',amount:20}; c.COMMIT_HOOKS[0](n,null,12); assert.equal(n.stock.goods,390);
+});
+const goldEntry = { id:'gold12345', role:'maker', resource:'gold', amount:4, t:1,
+  terms:{ giveResource:'gold', giveAmount:4, wantResource:'food', wantAmount:200 } };
+test('gold is reserved from the gold balance, never from the stockpile, and only when there is enough', () => {
+  const c=game();
+  assert.ok(vm.runInContext('mkTerms',c)(goldEntry.terms)); assert.ok(vm.runInContext('mkEntry',c)(goldEntry));
+  assert.ok(!vm.runInContext('mkTerms',c)({ ...goldEntry.terms, giveResource:'silver' }));
+  const poor={ stock:{ food:100 }, au:{ v:3, t:1 }, _mkReserve:structuredClone(goldEntry) };
+  c.COMMIT_HOOKS[0](poor,null,10); assert.equal(poor.mkr, undefined); assert.equal(poor._rare, undefined);
+  const n={ stock:{ food:100 }, au:{ v:6.5, t:1 }, _mkReserve:structuredClone(goldEntry) };
+  c.COMMIT_HOOKS[0](n,null,10);
+  assert.equal(n._rare.gold,-4); assert.equal(n.stock.food,100); assert.equal(n.mkr.length,1);
+  const restored={}; c.NORM_HOOKS[0](restored,n); assert.equal(restored.mkr[0].resource,'gold');
+});
+test('gold delivered by the market needs no stockpile room and is credited once', () => {
+  const c=game(), full={ stock:{ food:400 }, mkr:[{ id:'take12345', role:'taker', resource:'food', amount:200, t:1, offer:'someone_gold12345' }] };
+  full._mkDone={ id:'take12345', resource:'gold', amount:4 }; c.COMMIT_HOOKS[0](full,null,10);
+  assert.equal(full._rare.gold,4); assert.equal(full.mkr.length,0); assert.equal(full.stock.food,400);
+  full._mkDone={ id:'take12345', resource:'gold', amount:4 }; c.COMMIT_HOOKS[0](full,null,11); assert.equal(full._rare.gold,4);
 });

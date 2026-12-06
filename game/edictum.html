@@ -2389,6 +2389,14 @@ button.stk-i:hover,button.cx-stk:hover{background:var(--sheet-2)}button.stk-i:fo
 .stk-strip-h{font:500 10.5px/1 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
 .stk-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px}
 .stk-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.stk-row.stk-has-r{grid-template-columns:repeat(5,minmax(0,1fr)) auto}.stk-rare{display:flex;gap:6px}
+.stk-sq{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:64px;min-height:64px;padding:5px 4px;border:1px solid var(--rule);border-radius:6px;background:color-mix(in srgb,var(--rc) 9%,var(--sheet));color:var(--ink-2);font:inherit;cursor:pointer}
+.stk-sq:hover{border-color:var(--rc)}.stk-sq-ic{display:grid;place-items:center;color:var(--rc)}.stk-sq-ic svg{width:19px;height:19px}
+.stk-sq b{font-family:var(--f-display);font-weight:600;font-size:15px;line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}.stk-sq-l{font-size:10px;line-height:1;color:var(--ink-3)}
+.stk-c .stk-row.stk-has-r{grid-template-columns:repeat(5,minmax(0,1fr))}.stk-c .stk-rare{grid-column:1/-1}.stk-c .stk-sq{flex-direction:row;gap:6px;width:auto;min-height:0;padding:4px 9px}.stk-c .stk-sq-ic svg{width:15px;height:15px}
+@media (max-width:640px){.stk-row.stk-has-r{grid-template-columns:repeat(5,minmax(0,1fr))}.stk-rare{grid-column:1/-1}.stk-sq{flex-direction:row;gap:6px;width:auto;min-height:0;padding:4px 9px}.stk-sq-ic svg{width:15px;height:15px}}
+.cx-ss-rare{display:inline-flex;align-items:center;gap:6px}.cx-ss-sq{border-color:var(--rule);background:color-mix(in srgb,var(--rc) 9%,transparent)}.cx-ss-sq:hover{border-color:var(--rc)}.cx-mn-sq{border-radius:6px;background:color-mix(in srgb,var(--rc) 9%,var(--sheet))}
+.stk-gold{--rc:#b8860b}:root[data-theme="dark"] .stk-gold{--rc:#f0c43a}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .stk-gold{--rc:#f0c43a}}.gd-sep{display:inline-block;width:1px;height:22px;margin:0 4px;background:var(--rule-2);vertical-align:middle}.gd-idle{color:var(--stamp)}
 .stk-food{--rc:#d39b2a}.stk-timber{--rc:#9a6b3f}.stk-iron{--rc:#7d8a99}.stk-oil{--rc:#5a6bd6}.stk-goods{--rc:#c0567a}
 :root[data-theme="dark"] .stk-timber{--rc:#c08a58}:root[data-theme="dark"] .stk-iron{--rc:#a7b4c2}:root[data-theme="dark"] .stk-oil{--rc:#8a98f0}:root[data-theme="dark"] .stk-goods{--rc:#e07a9c}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .stk-timber{--rc:#c08a58}:root:not([data-theme="light"]) .stk-iron{--rc:#a7b4c2}:root:not([data-theme="light"]) .stk-oil{--rc:#8a98f0}:root:not([data-theme="light"]) .stk-goods{--rc:#e07a9c}}
@@ -4112,6 +4120,65 @@ html[lang="fr"] .id-tilt{font-size:9px;letter-spacing:0}
 .paper.edict:has(.edict-ofc) .form-code{color:color-mix(in srgb,var(--ofc-red) 70%,var(--ink-2))}
 .paper.edict:has(.edict-ofc) .opt .btn{background:var(--ofc-red);border-color:var(--ofc-gold);color:#fff7e0}
 .paper.edict:has(.edict-ofc) .opt .btn:hover{background:color-mix(in srgb,var(--ofc-red) 85%,#000)}
+/* the Assembly's summons (game/edictum.html, "The Assembly's summons"): laurel green and gold on the desk and on the page,
+   the ceremony's chamber, doors, letter and seal, the guest's box on the Assembly and the tour's card */
+:root{--asj-green:#2f5d3a;--asj-gold:#c9a227;--asj-wax:#8e1f2a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--asj-green:#7fbf8e}}
+:root[data-theme="dark"]{--asj-green:#7fbf8e}
+.edict-asj{font:600 10.5px/1.4 var(--f-mono);padding:3px 6px;border-radius:3px;background:var(--asj-green);color:#fff7e0;letter-spacing:.06em;text-transform:uppercase;margin-left:6px;box-shadow:inset 0 0 0 1px var(--asj-gold)}
+.issue-item:has(.edict-asj) .issue-card{border-color:var(--asj-green);box-shadow:inset 4px 0 0 var(--asj-green),inset 6px 0 0 var(--asj-gold);background:color-mix(in srgb,var(--asj-green) 8%,var(--sheet))}
+.paper.edict:has(.edict-asj){border-top:6px solid var(--asj-green)}
+.paper.edict:has(.edict-asj) .h1,.paper.edict:has(.edict-asj) .opt-n{color:var(--asj-green)}
+.paper.edict:has(.edict-asj) .form-code{color:color-mix(in srgb,var(--asj-green) 70%,var(--ink-2))}
+.paper.edict:has(.edict-asj) .opt .btn{background:var(--asj-green);border-color:var(--asj-gold);color:#fff7e0}
+.paper.edict:has(.edict-asj) .opt .btn:hover{background:color-mix(in srgb,var(--asj-green) 85%,#000)}
+.btn.asj-go{background:var(--asj-green);border-color:var(--asj-gold);color:#fff7e0}
+.chip.asj-gu{border-color:var(--asj-green);color:var(--asj-green)}
+.asj-box{margin:0 0 16px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--asj-green) 45%,var(--rule));border-left:4px solid var(--asj-green);border-radius:8px;background:color-mix(in srgb,var(--asj-green) 6%,var(--sheet))}
+.asj-box.on{border-left-color:var(--asj-gold);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--asj-gold) 40%,transparent)}
+.asj-box p{margin:0 0 6px}.asj-box .row{margin-top:6px}.asj-again{gap:14px}
+/* the ceremony */
+.asjc{background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--asj-green) 22%,var(--paper)),var(--paper) 70%)}
+.asjc-sess{font:600 10.5px/1.4 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--asj-green)}
+.asjc-main{position:relative;overflow:auto;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"stage letter" "stage gives";gap:14px 22px;align-content:start;padding:8px 4px 18px;max-width:1100px;width:100%;margin:0 auto}
+.asjc-stage{grid-area:stage;text-align:center;align-self:center}
+.asjc-letter{grid-area:letter;position:relative;padding:18px 20px 16px;border-radius:6px;background:color-mix(in srgb,#f3e6c4 82%,var(--sheet));color:#2b2416;border:1px solid #cdb67a;box-shadow:0 10px 30px -18px #000;font-size:14.5px;line-height:1.5;animation:asjc-up .8s 2.2s both cubic-bezier(.2,.7,.2,1)}
+.asjc-letter .eyebrow{color:#7a5d17;margin:0 0 6px}
+.asjc-gives{grid-area:gives;font-size:14px;line-height:1.5;animation:asjc-up .8s 2.9s both cubic-bezier(.2,.7,.2,1)}
+.asjc-ey{font:600 11px/1.4 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);margin:6px 0;animation:asjc-in .6s .3s both}
+.asjc-ch{margin:0 auto;max-width:520px}.asjc-ch svg{width:100%;height:auto;display:block}
+.asjc-st{fill:color-mix(in srgb,var(--ink-2) 22%,transparent);animation:asjc-lit .5s both}
+.asjc-st.me{fill:var(--asj-gold);stroke:#fff3c4;stroke-width:.6;animation:asjc-lit .5s both,asjc-glow 2.2s 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.asjc-call{font:400 15px/1.4 Georgia,serif;margin:8px 0 4px;animation:asjc-in .7s 1.9s both}
+.asjc-call b{display:block;font:700 clamp(20px,3.4vw,30px)/1.2 Cinzel,Georgia,serif;letter-spacing:.04em;color:var(--asj-green);margin-top:4px}
+.asjc-flag{width:min(150px,40%);margin:10px auto 0;animation:asjc-raise 1s 2s both cubic-bezier(.2,.7,.2,1)}.asjc-flag svg{width:100%;height:auto;display:block;box-shadow:0 6px 18px -10px #000}
+.asjc-seal{position:absolute;right:14px;bottom:-18px;width:62px;height:62px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#c24a55,var(--asj-wax) 60%,#5c1018);box-shadow:0 4px 10px -4px #000,inset 0 0 0 4px rgba(0,0,0,.18);display:grid;place-items:center;animation:asjc-stamp .5s 3s both cubic-bezier(.3,1.6,.5,1)}
+.asjc-seal span{font:700 26px/1 Cinzel,Georgia,serif;color:#f6d9a0;text-shadow:0 1px 0 rgba(0,0,0,.4)}
+.asjc-motto{font:italic 15px/1.4 Georgia,serif;text-align:center;color:#5a4314;margin:8px 0}
+.asjc-sig{display:flex;flex-wrap:wrap;gap:6px 22px;margin:12px 70px 0 0;font:italic 13px/1.4 Georgia,serif;color:#5a4314}.asjc-sig span{border-top:1px solid #b89c5a;padding-top:3px}
+.asjc-gh{font:700 13px/1.3 Cinzel,Georgia,serif;letter-spacing:.08em;text-transform:uppercase;margin:6px 0 6px}
+.asjc-l{margin:0 0 10px;padding-left:18px}.asjc-l li{margin:3px 0}
+.asjc-chair,.asjc-when{margin:8px 0;padding:8px 10px;border-radius:6px;background:color-mix(in srgb,var(--asj-green) 9%,var(--sheet));border:1px solid color-mix(in srgb,var(--asj-green) 30%,var(--rule))}
+.asjc-gives .row{margin-top:12px}
+.asjc-doors{position:absolute;inset:0;pointer-events:none;z-index:2;display:flex}
+.asjc-doors i{flex:1;background:linear-gradient(90deg,#3b2a1a,#5a3f26 40%,#3b2a1a);box-shadow:inset 0 0 0 6px #2a1d11,inset 0 0 0 9px #8a6a3a;animation:asjc-doorl 1.2s .15s forwards cubic-bezier(.6,0,.3,1)}
+.asjc-doors i.r{animation-name:asjc-doorr}
+@keyframes asjc-doorl{to{transform:translateX(-102%)}}@keyframes asjc-doorr{to{transform:translateX(102%)}}
+@keyframes asjc-in{from{opacity:0}to{opacity:1}}
+@keyframes asjc-up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes asjc-lit{from{opacity:0}to{opacity:1}}
+@keyframes asjc-glow{0%,100%{transform:scale(1)}50%{transform:scale(1.35)}}
+@keyframes asjc-raise{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
+@keyframes asjc-stamp{from{opacity:0;transform:scale(2.2) rotate(-25deg)}to{opacity:1;transform:rotate(-8deg)}}
+@media (max-width:760px){.asjc-main{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "letter" "gives"}.asjc-ch{max-width:380px}}
+@media (prefers-reduced-motion:reduce){.asjc *,.asjc-doors i{animation:none!important}.asjc-doors{display:none}}
+/* the tour */
+.asj-tour{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;width:min(460px,calc(100vw - 24px));padding:14px 16px;border-radius:10px;background:var(--sheet);color:var(--ink);border:1px solid var(--asj-green);border-top:4px solid var(--asj-green);box-shadow:0 16px 40px -18px #000}
+.asj-tour[hidden]{display:none}
+.asj-tour .eyebrow{color:var(--asj-green);margin:0 0 2px}.asj-tour-h{font:700 17px/1.3 Georgia,serif;margin:0 0 6px}.asj-tour p{margin:0 0 8px;font-size:14px;line-height:1.5}.asj-tour .row{gap:8px;align-items:center}
+[data-asj-spot]{outline:3px solid var(--asj-gold);outline-offset:3px;border-radius:6px;animation:asj-spot 1.6s ease-in-out infinite}
+@keyframes asj-spot{0%,100%{outline-color:var(--asj-gold)}50%{outline-color:color-mix(in srgb,var(--asj-gold) 35%,transparent)}}
+@media (prefers-reduced-motion:reduce){[data-asj-spot]{animation:none}}
 /* Gerald, the cloud (game/edictum.html, "Gerald, the cloud"): his edicts in rain-grey, what each brings, and the
    cloudlet over the desk in the office, drizzling */
 :root{--gr-sky:#4f6d8f;--gr-rain:#dce7f2}
@@ -26771,6 +26838,19 @@ function diplomacyView(now){
    proposer's document holds the offer, the partner's holds a mirrored acceptance. */
 const RES=['food','timber','iron','oil','goods'];
 const RES_INFO={food:['Food','Feeds your people. Shortages slow population growth.'],timber:['Timber','Builds homes, ships and bridges. Shortages drag on the economy.'],iron:['Iron','Makes weapons and tools. Shortages weaken your army.'],oil:['Oil','Fuels tanks and factories. Shortages weaken your army and economy.'],goods:['Goods','Factory output, from your economy and science. Shortages drag on prosperity.']};
+/* rare goods (6 December 2026, the owner: "gold should be able to be traded, add a small square next to the other
+   materials, eventually more rare goods will be added"). Goods apart from the five materials: no storage limit, no part
+   in the economy's flows, and kept out of the Bureau's market. A nation holds each as n[f] {v, t}; a COMMIT hook of the
+   good's own banks what it earns and lays on what rareAdd asks of it (the gold section has gold's, and fills RARE_FN with
+   how to count it). The nation market trades them beside the five, and every stockpile bar gives each a small square.
+   A new one: add it here, give it an icon in STK_ICON and a line in RES_INFO, and a hook and a RARE_FN entry of its own. */
+const RARE=['gold'];
+const RARE_INFO={gold:{f:'au',one:'bar',many:'bars'}};
+const RARE_FN={};
+const isRare=r=>RARE.includes(r);
+RES_INFO.gold=['Gold','Dug from gold deposits by a Gold Mine. It has no storage limit, can be traded at the nation market and is kept for tier III buildings.'];
+/* an amount in words: "20 goods", "1 gold bar", "5 gold bars" */
+const qtyName=(q,r)=>isRare(r)?`${q} ${resName(r)} ${q===1?RARE_INFO[r].one:RARE_INFO[r].many}`:`${q} ${resName(r)}`;
 const DEMAND={food:2.3,timber:0.8,iron:0.45,oil:0.45,goods:1};
 /* a share of the food spoils on its way to the stockpile (2026-11-12: food piled up faster than anything spends it). It is
    taken after the state's share (below, in "goods and iron, balanced") and before the top-up while food is low. Only the
@@ -38079,21 +38159,23 @@ function asmNpcBacks(x,mem,c){
 /* the Delegate at time T: the player member with the most endorsements; a tie goes to whoever reached
    that count first (computer nations' backing counts from the start of the cycle), then the older nation.
    An absent member (asmAbsentAt) is listed with the endorsements it holds (ab), but its own endorsements do
-   not count, no computer nation backs it, and it cannot hold the chair: the next in line takes it */
+   not count, no computer nation backs it, and it cannot hold the chair: the next in line takes it.
+   A Guest Nation's seat (n.gu, functions/civic.js civicRecord) votes and endorses like any other, but the chair needs a
+   linked sign-in: no computer nation backs a guest, and a guest never holds the chair */
 function asmDelegateAt(recs,T){
   const c=asmCyc(T),mem=recs.filter(r=>asmMemberAt(r.n,T)),here=mem.filter(r=>!asmAbsentAt(r.n,T));
   const info=new Map(mem.map(r=>[r.id,{r,k:0,by:[],np:[],reach:0,ab:asmAbsentAt(r.n,T)}]));
   for(const r of here){const a=asmA(r.n);if(!a||!a.e)continue;const seen=new Set();
     for(const e of a.e){if(e.i===r.id||seen.has(e.i)||!info.has(e.i)||e.t>T||(e.w&&e.w<=T))continue;seen.add(e.i);const o=info.get(e.i);o.k++;o.by.push(r.id);o.reach=Math.max(o.reach,e.t);}}
-  const npc=NPC_NATIONS.filter(x=>!x.founded||x.founded<=asmT0(c)).map(x=>asmNpcBacks(x,here,c));
+  const npc=NPC_NATIONS.filter(x=>!x.founded||x.founded<=asmT0(c)).map(x=>asmNpcBacks(x,here.filter(r=>!r.n.gu),c));
   for(const b of npc)if(b.r){const o=info.get(b.r.id);o.k++;o.np.push(b.x.id);o.reach=Math.max(o.reach,asmT0(c));}
   for(const o of info.values()){o.by.sort(asmCmp);o.np.sort(asmCmp);}
   let best=null;
-  for(const o of info.values()){if(!o.k||o.ab)continue;if(!best||o.k>best.k||(o.k===best.k&&(o.reach<best.reach||(o.reach===best.reach&&((o.r.n.founded||0)<(best.r.n.founded||0)||((o.r.n.founded||0)===(best.r.n.founded||0)&&asmCmp(o.r.id,best.r.id)<0))))))best=o;}
+  for(const o of info.values()){if(!o.k||o.ab||o.r.n.gu)continue;if(!best||o.k>best.k||(o.k===best.k&&(o.reach<best.reach||(o.reach===best.reach&&((o.r.n.founded||0)<(best.r.n.founded||0)||((o.r.n.founded||0)===(best.r.n.founded||0)&&asmCmp(o.r.id,best.r.id)<0))))))best=o;}
   /* the sitting Delegate keeps the chair on a tie or a lead of one: another member takes it with ASM_DGAP endorsements
      more. Sitting: the last Delegate the region's list had noted by T (asmIncAt) */
   const inc=asmIncAt(T),io=inc?info.get(inc):null;
-  if(best&&io&&io!==best&&io.k>0&&!io.ab&&best.k<io.k+ASM_DGAP)best=io;
+  if(best&&io&&io!==best&&io.k>0&&!io.ab&&!io.r.n.gu&&best.k<io.k+ASM_DGAP)best=io;
   return {D:best?{id:best.r.id,r:best.r,k:best.k,by:best.by,np:best.np,...(io&&best===io?{inc:1}:{})}:null,info,npc};
 }
 /* the region's Delegates one after another (dh: [{u, t}], functions/civic.js delegateNext); the server's engine has the
@@ -38275,7 +38357,7 @@ function asmOrderAt(recs,T){
 const ASM_POSTS={v:'Vice-Delegate',e:'Envoy',h:'Herald'};
 function asmCabinetAt(recs,T,D){
   const out={v:'',e:'',h:''};if(!D)return out;const a=asmA(D.r.n),cb=a&&a.cb;if(!cb||typeof cb!=='object')return out;const used=new Set([D.id]);
-  for(const p of Object.keys(ASM_POSTS)){const id=cb[p];if(typeof id!=='string'||used.has(id))continue;const r=(recs||[]).find(x=>x.id===id);if(!r||!asmMemberAt(r.n,T)||asmAbsentAt(r.n,T))continue;out[p]=id;used.add(id);}
+  for(const p of Object.keys(ASM_POSTS)){const id=cb[p];if(typeof id!=='string'||used.has(id))continue;const r=(recs||[]).find(x=>x.id===id);if(!r||!asmMemberAt(r.n,T)||asmAbsentAt(r.n,T)||r.n.gu)continue;out[p]=id;used.add(id);}
   return out;
 }
 /* away: a Delegate the server has not seen save for ASM_AWAY; the Vice-Delegate then uses its powers at home */
@@ -38844,7 +38926,7 @@ function asmEndSec(st,now){
   const nm=id=>{if(NPC_BY_ID[id])return NPC_BY_ID[id].name;const r=st.recs.find(x=>x.id===id);return r?r.n.name:'?';};
   const rows=[...info.values()].filter(o=>o.r).sort((x,y)=>(x.ab?1:0)-(y.ab?1:0)||y.k-x.k||x.reach-y.reach||asmCmp(x.r.id,y.r.id)).map(o=>{const x=o.r,isD=st.D&&st.D.id===x.id,on=act.has(x.id);
     const by=[...o.by,...o.np].map(nm);
-    return `<li class="mem${x.me?' me':''}${o.ab?' asm-ab':''}">${asmFlag(x.n)}<span class="mem-n">${nationLink(x.id,x.n.name,x.me)}${shopBadge(x.n,1)}${x.me?'<span class="chip you">You</span>':''}${isD?'<span class="chip ok">Delegate</span>':''}${(()=>{const c=st.cab||{},p=Object.keys(ASM_POSTS).find(q=>c[q]===x.id);return p?`<span class="chip">${ASM_POSTS[p]}</span>`:'';})()}${o.ab?'<span class="chip">Absent</span>':''}<span class="mem-s">${by.length?'Endorsed by '+esc(list(by)):'No endorsements yet'}${o.ab?` · not seen for ${Math.round(ASM_ABSENT/DAY)} days: its endorsements do not count, and it cannot hold the chair`:''}</span></span><span class="mem-v">${o.k}</span><span class="mem-b">${!x.me&&mem?(on?`<button class="btn small-btn" data-act="asm-unend" data-id="${esc(x.id)}" aria-pressed="true">Endorsed · withdraw</button>`:`<button class="btn ghost small-btn" data-act="asm-end" data-id="${esc(x.id)}" aria-pressed="false">Endorse</button>`):''}</span></li>`;}).join('');
+    return `<li class="mem${x.me?' me':''}${o.ab?' asm-ab':''}">${asmFlag(x.n)}<span class="mem-n">${nationLink(x.id,x.n.name,x.me)}${shopBadge(x.n,1)}${x.me?'<span class="chip you">You</span>':''}${isD?'<span class="chip ok">Delegate</span>':''}${(()=>{const c=st.cab||{},p=Object.keys(ASM_POSTS).find(q=>c[q]===x.id);return p?`<span class="chip">${ASM_POSTS[p]}</span>`:'';})()}${o.ab?'<span class="chip">Absent</span>':''}${x.n.gu?'<span class="chip asj-gu">Guest</span>':''}<span class="mem-s">${by.length?'Endorsed by '+esc(list(by)):x.n.gu?'A Guest Nation: it votes and endorses, but the chair needs a linked sign-in':'No endorsements yet'}${o.ab?` · not seen for ${Math.round(ASM_ABSENT/DAY)} days: its endorsements do not count, and it cannot hold the chair`:''}</span></span><span class="mem-v">${o.k}</span><span class="mem-b">${!x.me&&mem&&!x.n.gu?(on?`<button class="btn small-btn" data-act="asm-unend" data-id="${esc(x.id)}" aria-pressed="true">Endorsed · withdraw</button>`:`<button class="btn ghost small-btn" data-act="asm-end" data-id="${esc(x.id)}" aria-pressed="false">Endorse</button>`):''}</span></li>`;}).join('');
   const npc=st.DD.npc.map(b=>`<li>${asmFlag(b.x)}<span>${nationLink(b.x.id,b.x.name,false)} ${b.r?`backs <b>${esc(b.r.n.name)}</b> <span class="hint">(affinity ${b.a})</span>`:`<span class="hint">backs nobody${b.best?`: closest is ${esc(b.best.n.name)}, at ${b.a}`:''}</span>`}</span></li>`).join('');
   const out=st.recs.filter(r=>!asmMemberAt(r.n,now)&&now>=asmArr(r.n));
   return `<section class="section asm-es"><h2 class="h2">Endorsements</h2>${accountActionHint('leadership',true)}<p class="muted">Endorse as many members as you like. The player member with the most endorsements is Delegate; a tie goes to whoever reached that count first. Once in the chair, a Delegate keeps it until another member has ${ASM_DGAP} endorsements more. The Delegate’s vote counts 1 plus its endorsements, up to ${asmDW(ASM_DCAP)}. A member not seen for ${Math.round(ASM_ABSENT/DAY)} days keeps its seat and its vote, but its endorsements stop counting and it cannot hold the chair.</p>
@@ -39423,7 +39505,8 @@ asmMarkTrade=(f=>function(id,now){const k=f.apply(this,arguments),o=asmOrderFor(
 /* ── the cabinet ── */
 function asmCabinetBox(st,now){
   const isD=asmMeD(st),cab=st.cab||{},mine=asmMyPost(st),info=st.DD.info;
-  const cands=st.recs.filter(r=>(!st.D||r.id!==st.D.id)&&asmMemberAt(r.n,now)&&!(info.get(r.id)||{}).ab).sort((a,b)=>String(a.n.name).localeCompare(String(b.n.name)));
+  /* posts of the chair go to Registered Nations only: never a guest's seat (n.gu, functions/civic.js) */
+  const cands=st.recs.filter(r=>(!st.D||r.id!==st.D.id)&&asmMemberAt(r.n,now)&&!r.n.gu&&!(info.get(r.id)||{}).ab).sort((a,b)=>String(a.n.name).localeCompare(String(b.n.name)));
   const rows=Object.entries(ASM_POSTS).map(([p,title])=>{const id=cab[p]||'',r=id&&st.recs.find(x=>x.id===id);
     const pick=isD?`<div class="name-row asm-cab-f"><label class="u-sr" for="asm-post-${p}">${esc(title)}</label><select class="input" id="asm-post-${p}"><option value="">Nobody</option>${cands.filter(x=>x.id===id||!Object.keys(ASM_POSTS).some(q=>cab[q]===x.id)).map(x=>`<option value="${esc(x.id)}"${x.id===id?' selected':''}>${esc(x.n.name)}</option>`).join('')}</select><button class="btn ghost small-btn" type="button" data-act="asm-appoint" data-p="${p}">${id?'Change':'Appoint'}</button></div>`:'';
     return `<li class="asm-cab-r"><div class="asm-cab-b"><p class="asm-cab-t">${esc(title)}</p><p class="asm-cab-h">${id?`${asmFlag(r&&r.n)}${asmWho(id,asmNm(id))}${id===myId()?' <span class="chip you">You</span>':''}`:'<span class="hint">Empty</span>'}</p><p class="hint">${esc(ASM_POST_DO[p])}</p>${mine===p?`<button class="linkish small" data-act="asm-quitpost">Give up the post</button>`:''}</div>${pick}</li>`;}).join('');
@@ -39479,7 +39562,7 @@ let civicFails=0,civicRetry=0;
 function civicDue(now){
   if(document.visibilityState!=='visible'||now<civicRetry)return false;
   if(!S.civic||S.civic.reg!==REG.id)return true;
-  const a=S.civic.account||{},close=S.civic.t1+CIVIC_JIT,seat=a.kind==='registered'&&!a.eligible&&!a.reason&&a.readyAt?a.readyAt+5000:0;
+  const a=S.civic.account||{},close=S.civic.t1+CIVIC_JIT,seat=(a.kind==='registered'||a.joined)&&!a.eligible&&!a.reason&&a.readyAt?a.readyAt+5000:0;
   return now-civicAt>(S.view==='assembly'?CIVIC_PAGE:CIVIC_AWAY)||civicAt<close&&now>=close||!!seat&&civicAt<seat&&now>=seat;
 }
 function civicMissed(){civicRetry=Date.now()+Math.min(CIVIC_AWAY,5000*2**civicFails);civicFails++;}
@@ -39558,7 +39641,7 @@ asmDue=function(n,now){
 const civicAssemblyView=VIEWS_EXT.assembly;
 VIEWS_EXT.assembly=now=>{
   const a=S.civic&&S.civic.reg===REG.id?S.civic.account:null;
-  const reason=!a?'Connecting to the Assembly…':OBS?`You are ${obsWord(1)}: this is the Assembly as its members see it, read-only.`:a.kind==='guest'?'Guest Nations may read debates. Link a sign-in account to become a Registered Nation and take political actions.':a.reason==='moderated'?'This nation cannot take political actions while under moderation.':!a.eligible?'Assembly voting, proposals and leadership unlock 24 hours after your nation was founded.':'';
+  const reason=!a?'Connecting to the Assembly…':OBS?`You are ${obsWord(1)}: this is the Assembly as its members see it, read-only.`:a.kind==='guest'&&!a.reason?asjGuestReason(a,now):a.reason==='moderated'?'This nation cannot take political actions while under moderation.':!a.eligible?'Assembly voting, proposals and leadership unlock 24 hours after your nation was founded.':'';
   return (reason?`<p class="war-msg" role="status">${esc(reason)}</p>`:'')+civicAssemblyView(now);
 };
 window.addEventListener('edictum:linked',()=>{civicAt=0;civicFails=0;civicRetry=0;civicEpoch++;civicRefresh();});
@@ -39601,7 +39684,9 @@ function asmHonours(n,isD,id){
 }
 function asmNationLine(x,now){
   const n=x.n,mem=asmMemberAt(n,now),st=asmState(now),isD=!!(st.D&&st.D.id===x.id),o=st.DD.info.get(x.id),k=o?o.k:0,a=asmA(n);
-  return {mem,isD,k,line:`${mem?`Member of the ${esc(REG.name)} Assembly`:`Outside the ${esc(REG.name)} Assembly${a&&a.o?' since '+esc(fmtDate(a.o)):''}`}${isD?' · <b>Delegate</b>':''}${mem?` · ${k} ${k===1?'endorsement':'endorsements'}`:''}${mem&&o&&o.ab?' · absent':''}`};
+  /* a guest's seat (gu on its Assembly record): it votes, but cannot be endorsed for the chair */
+  const gu=mem&&!!(o&&o.r&&o.r.n&&o.r.n.gu);
+  return {mem,isD,k,gu,line:`${mem?`Member of the ${esc(REG.name)} Assembly${gu?' · Guest Nation':''}`:`Outside the ${esc(REG.name)} Assembly${a&&a.o?' since '+esc(fmtDate(a.o)):''}`}${isD?' · <b>Delegate</b>':''}${mem?` · ${k} ${k===1?'endorsement':'endorsements'}`:''}${mem&&o&&o.ab?' · absent':''}`};
 }
 /* a nation's voting record on its page, from the Book of Resolutions (asmArcLoad fetches it once a cycle) */
 function asmRecLine(x){
@@ -39618,7 +39703,7 @@ vsAdd('asm',(x,now)=>{
   const st=asmState(now),me=myId();
   if(x.npc){const b=st.DD.npc.find(q=>q.x.id===x.id);if(!b)return '';const mine=st.recs.find(r=>r.me);let af=0;try{af=mine?affinity(npcAt(x.id,st.t0)||x.n,mine.n):0;}catch(e){}
     return `<section class="asm-visit"><p class="eyebrow">Regional Assembly</p>${asmMarkHTML(x.id,now)}<p>${b.r?`${esc(x.n.name)} backs <b>${esc(b.r.n.name)}</b> for Delegate (affinity ${b.a}).`:`${esc(x.n.name)} backs nobody for Delegate yet.`} ${mine&&(!b.r||b.r.id!==me)?`Its affinity with you is ${af}; it backs a player at ${ASM_AFF} or more, choosing the one it likes best.`:b.r&&b.r.id===me?'That is you.':''}</p></section>`;}
-  const L=asmNationLine(x,now),h=asmHonours(x.n,L.isD,x.id),a=asmA(S.nation),on=!!(a&&a.e&&a.e.some(e=>e.i===x.id&&!e.w)),can=asmMemberAt(S.nation,now)&&L.mem;
+  const L=asmNationLine(x,now),h=asmHonours(x.n,L.isD,x.id),a=asmA(S.nation),on=!!(a&&a.e&&a.e.some(e=>e.i===x.id&&!e.w)),can=asmMemberAt(S.nation,now)&&L.mem&&!L.gu;
   return `<section class="asm-visit${L.isD?' del':''}">${L.isD?'<span class="asm-seal sm" aria-hidden="true">Delegate</span>':''}<p class="eyebrow">Regional Assembly</p><p class="asm-line">${L.line}</p>${h?`<p class="hint">${h}</p>`:''}${asmMarkHTML(x.id,now)}${asmRecLine(x)}
     ${can?`<div class="row" style="margin-top:10px">${on?`<button class="btn small-btn" data-act="asm-unend" data-id="${esc(x.id)}" aria-pressed="true">Endorsed · withdraw</button>`:`<button class="btn ghost small-btn" data-act="asm-end" data-id="${esc(x.id)}" aria-pressed="false">Endorse for Delegate</button>`}</div>`:''}</section>`;
 });
@@ -40660,7 +40745,7 @@ function cvSwayOk(n,now){
   if(!n||!n.name||S.mode==='local'||OBS)return {why:'local'};
   let st=null;try{st=asmState(now);}catch(e){}
   if(!st||!st.cur)return {why:'local'};
-  if(!civicRegistered()||!asmMemberAt(n,now))return {why:'Only members of the Assembly can lean on its votes.',st};
+  if(!(S.civic&&S.civic.reg===REG.id&&S.civic.account.eligible)||!asmMemberAt(n,now))return {why:'Only members of the Assembly can lean on its votes.',st};
   if((n.founded||0)>now-CV_NEW)return {why:`Your intelligence service is still being set up. Covert operations open 3 days after founding, on ${fmtDate((n.founded||0)+CV_NEW)}.`,st};
   const w=n.asm&&n.asm.w;if(w&&w.c===st.c&&w.k===st.cur.k)return {why:'Your agents have already leaned on this vote.',st};
   return {st,why:''};
@@ -51294,7 +51379,10 @@ const TUT_V3=27,TUT_V4=28,TUT_MILES=[[10,'pi-irongall'],[20,'ls-copper'],[30,'pt
 const tutTxt=(v,n)=>typeof v==='function'?v(n):v;
 const tutAge=n=>Date.now()-(+n.founded||0);
 const tutReg=()=>{try{if(civicRegistered())return true;}catch(e){}return !!S.google;};
-const tutAsmLock=n=>{const w=DAY-tutAge(n),age=w>0?`, and your nation must be a day old (${fmtDur(w)} to go)`:'';return !tutReg()?`Only Registered Nations act in the Assembly: link a sign-in first${age}.`:w>0?`Opens when your nation is a day old: ${fmtDur(w)} to go.`:'';};
+const tutAsmLock=n=>{const w=DAY-tutAge(n),age=w>0?`, and your nation must be a day old (${fmtDur(w)} to go)`:'';
+  /* a Guest Nation takes its seat by answering the Assembly's summons (asjTutLock, the Assembly for guests) */
+  if(!tutReg()&&typeof asjTutLock==='function')return asjTutLock(n,w);
+  return !tutReg()?`Only Registered Nations act in the Assembly: link a sign-in first${age}.`:w>0?`Opens when your nation is a day old: ${fmtDur(w)} to go.`:'';};
 const tutPopLock=(f,what)=>n=>canFeature(n,f)?'':`${what} at ${fmtPopShort(featureAt(f))} people.`;
 const tutCharterLock=n=>pgAvailable(n,'charter')?'':'Finish your charter first: it opens Customise.';
 const tutSettleLock=n=>cellOf(n.loc)<0?'Settle on the map first: your first edict asks where.':'';
@@ -55350,7 +55438,7 @@ function tutHelp(n){
       <ol class="stp-l tut-hl-l">${st.map(x=>tutRow(m,x,me)).join('')}</ol>${tutBonusLine(m,L)}`;}).join('');
   return `<p>Your Nation page shows a short main path first: settle your capital, claim land, start a building and answer three edicts, then sign the founding charter. After it, Build your future asks for any two of four ways to grow. Your region, Make the nation your own, the Bonus tasks and To the Moon are optional and open from the start (To the Moon joins your next steps once the Space Port opens), and the ledger of ambitions keeps everything else for the long game. Every bonus task done unlocks four designs for Customise. The page suggests at most three things at a time, and only things your nation can do now.</p>
     <p>Every task ticks itself off from what your nation has actually done, wherever you did it, and pays the first time: land credits to spend on the map and, for most, a gift of resources. A task keeps its reward even if it later comes undone. A finished part pays a bonus once, and an epithet for your nation under Epithet in Customise.</p>
-    <p>Some tasks wait on your nation: a second city opens with your first building, alliances at ${fmtPopShort(featureAt('alli'))}, bids for the Games at ${fmtPopShort(featureAt('host'))}, and the Assembly to Registered Nations a day old. Until then the task says what it waits for.</p>
+    <p>Some tasks wait on your nation: a second city opens with your first building, alliances at ${fmtPopShort(featureAt('alli'))}, bids for the Games at ${fmtPopShort(featureAt('host'))}, and the Assembly to nations a day old (a Guest Nation once it has answered the Assembly’s summons, after its sixth edict). Until then the task says what it waits for.</p>
     ${me&&tutHid(n)?`<div class="row"><button type="button" class="btn ghost small-btn" data-act="tut-restore">Show What’s next again</button><span class="hint">It is hidden on this device. Settings › Display has the same switch.</span></div>`:''}${groups}
     <h3 class="help-h3">Space guides</h3>
     <p>Space has guides of its own. The first time you open the Space page, a tour shows you round it: the space agency, its missions, the survey chart and what to do first. The first time the Moon opens to you, then Mars, then the asteroid belt, and again when your ship reaches the belt, a short guide walks through what is new, pointing at the Space page as it goes. Each appears once for your nation, on whichever device you play, and never while you are in the middle of something. Each body’s tab also keeps a checklist of its first five tasks, with a “?” that reopens its guide.</p>
@@ -65968,7 +66056,7 @@ function rgnPeekHTML(x,now){
     acts.push(`<button type="button" class="btn ghost sm" data-act="trade-go" data-id="${esc(x.id)}">Propose a trade</button>`);
     if(S.mode==='world'){try{const T=territory();if(jvPartners(T).some(y=>y.id===x.id))acts.push(`<button type="button" class="btn ghost sm" data-act="jv-go" data-id="${esc(x.id)}">Propose a joint venture</button>`);}catch(e){}}
     if(L){try{const a=asmA(S.nation),on=!!(a&&a.e&&a.e.some(e=>e.i===x.id&&!e.w));
-      if(asmMemberAt(S.nation,now)&&L.mem)acts.push(on?`<button type="button" class="btn sm" data-act="asm-unend" data-id="${esc(x.id)}" aria-pressed="true">Endorsed · withdraw</button>`:`<button type="button" class="btn ghost sm" data-act="asm-end" data-id="${esc(x.id)}" aria-pressed="false">Endorse for Delegate</button>`);}catch(e){}}
+      if(asmMemberAt(S.nation,now)&&L.mem&&!L.gu)acts.push(on?`<button type="button" class="btn sm" data-act="asm-unend" data-id="${esc(x.id)}" aria-pressed="true">Endorsed · withdraw</button>`:`<button type="button" class="btn ghost sm" data-act="asm-end" data-id="${esc(x.id)}" aria-pressed="false">Endorse for Delegate</button>`);}catch(e){}}
   }
   return `<div class="rgn-pk" role="region" aria-label="Quick look at ${esc(n.name)}">
     <div class="rgn-pk-flag">${flagSVG(n.flag,'Flag of '+n.name)}</div>
@@ -73478,6 +73566,8 @@ function accountCompareButton(){return '<button type="button" class="linkish sma
 function accountActionHint(key,assembly=false){
   const labels={comment:'Commenting on the development news',vote:'Assembly voting',proposal:'Submitting Assembly proposals',leadership:'Assembly leadership and endorsements',topic:'Creating community topics',alliance:'Founding an alliance',war:'Offensive wars against players'},a=accountInfo();
   if(!S.banned&&S.mode==='world'&&a&&a.kind==='registered'&&!a.reason&&(!assembly||a.eligible))return '';
+  /* a Guest Nation in the Assembly: its seat comes with the Assembly's summons, the chair with a linked sign-in (asjActionHint) */
+  if(assembly&&!S.banned&&S.mode==='world'&&a&&a.kind==='guest'&&!a.reason&&typeof asjActionHint==='function')return asjActionHint(key,a);
   let reason='',link=false;
   if(S.banned)reason='Multiplayer actions are unavailable while this account is banned. Contact support for help.';
   else if(S.mode==='local')reason='Reconnect to use '+labels[key].toLowerCase()+'.';
@@ -73492,11 +73582,11 @@ const accountHintKey=n=>'edictum.link-hint.'+String(n.seed);
 function accountLinkCard(n){
   const a=accountInfo();if(!n||!pgNew(n)||!tutLcOf(n).includes('charter')||tutHid(n)||S.google||!a||a.kind!=='guest'||accountHintHidden.has(accountHintKey(n)))return '';
   try{if(localStorage.getItem(accountHintKey(n)))return '';}catch(e){}
-  return `<section class="paper account-link-card" aria-labelledby="account-link-heading"><p class="eyebrow">Your charter is complete</p><h2 class="h2" id="account-link-heading">Keep your nation on every device</h2><p>Link Google, Discord or an email address to become a Registered Nation and sign in on another browser or device. Registration opens community and political actions; Assembly participation also requires a nation at least 24 hours old.</p>${!n.glk?`<p class="hint">First sign-in link: +${GL_CREDITS} land credits, +${GL_GIFT.iron} iron, +${GL_GIFT.timber} timber, +${GL_GIFT.goods} goods and +${GL_GIFT.oil} oil.</p>`:''}<div class="row"><button type="button" class="btn" data-act="acct-open">Link a sign-in</button>${accountCompareButton()}<button type="button" class="linkish small" data-act="account-hint-hide">Not now</button></div></section>`;
+  return `<section class="paper account-link-card" aria-labelledby="account-link-heading"><p class="eyebrow">Your charter is complete</p><h2 class="h2" id="account-link-heading">Keep your nation on every device</h2><p>Link Google, Discord or an email address to become a Registered Nation and sign in on another browser or device. Registration opens community and political actions, and the Delegate’s chair. Any nation sits in the Assembly once it answers the summons that follows its sixth edict, and votes from its first day.</p>${!n.glk?`<p class="hint">First sign-in link: +${GL_CREDITS} land credits, +${GL_GIFT.iron} iron, +${GL_GIFT.timber} timber, +${GL_GIFT.goods} goods and +${GL_GIFT.oil} oil.</p>`:''}<div class="row"><button type="button" class="btn" data-act="acct-open">Link a sign-in</button>${accountCompareButton()}<button type="button" class="linkish small" data-act="account-hint-hide">Not now</button></div></section>`;
 }
 function accountTypesHelp(){
-  const rows=[['Found and grow a nation','Yes','Yes'],['Edicts, economy and construction','Yes','Yes'],['Hex claims and discoveries','Yes','Yes'],['Customisation and achievements','Yes','Yes'],['Read Assembly debates','Yes','Yes'],['Assembly voting','Unavailable','After 24 hours'],['Submit Assembly proposals','Unavailable','After 24 hours'],['Hold Assembly leadership','Unavailable','After 24 hours'],['Create community topics','Unavailable','Yes'],['Write in the region chat','10 lines an hour','Yes'],['Found an alliance','Unavailable','Yes*'],['Declare offensive wars on players','Unavailable','Yes*'],['Reports and support','Yes','Yes'],['Recover on another device','Recovery code only','Linked sign-in']];
-  return `<p>You can start and grow a Guest Nation without linking an account. Link Google, Discord or an email address whenever you are ready to become a Registered Nation.</p><div class="tbl-wrap"><table class="tbl account-types-table"><caption>What each account type can do</caption><thead><tr><th scope="col">Feature</th><th scope="col">Guest Nation</th><th scope="col">Registered Nation</th></tr></thead><tbody>${rows.map(([feature,guest,registered])=>`<tr><th scope="row">${feature}</th><td>${guest}</td><td>${registered}</td></tr>`).join('')}</tbody></table></div><p class="hint">* Population milestones, cooldowns, treaties and moderation restrictions still apply. Guest Nations can fight computer nations and defend themselves under the normal rules.</p><h3 class="help-h3">The Assembly’s 24-hour wait</h3><p>The 24 hours are counted from founding your nation. Linking a sign-in does not restart that wait. Voting, proposals, endorsements and leadership all require registration and a nation at least 24 hours old.</p><h3 class="help-h3">Keeping access to your nation</h3><p>A Guest Nation uses its latest recovery code to recover on another device. Save it outside this browser: a lost code cannot be retrieved. While a Guest session is active, choose Regenerate recovery key in the account panel to replace it. The previous key stops working, and signed-in devices keep their sessions. Without an active session or a working code, access cannot be recovered. After signing out of a Guest Nation, enter its most recently saved recovery code to sign back in. After linking, use your linked sign-in to recover your Registered Nation; the former guest code stops working.</p><h3 class="help-h3">First-link bonus</h3><p>Your first sign-in link awards ${GL_CREDITS} land credits, ${GL_GIFT.iron} iron, ${GL_GIFT.timber} timber and ${GL_GIFT.goods} goods, once per nation.</p>`;
+  const rows=[['Found and grow a nation','Yes','Yes'],['Edicts, economy and construction','Yes','Yes'],['Hex claims and discoveries','Yes','Yes'],['Customisation and achievements','Yes','Yes'],['Read Assembly debates','Yes','Yes'],['Assembly voting','After the summons†','After 24 hours'],['Submit Assembly proposals','After the summons†','After 24 hours'],['Endorse Assembly members','After the summons†','After 24 hours'],['Hold Assembly leadership (Delegate, cabinet)','Unavailable','After 24 hours'],['Create community topics','Unavailable','Yes'],['Write in the region chat','10 lines an hour','Yes'],['Found an alliance','Unavailable','Yes*'],['Declare offensive wars on players','Unavailable','Yes*'],['Reports and support','Yes','Yes'],['Recover on another device','Recovery code only','Linked sign-in']];
+  return `<p>You can start and grow a Guest Nation without linking an account. Link Google, Discord or an email address whenever you are ready to become a Registered Nation.</p><div class="tbl-wrap"><table class="tbl account-types-table"><caption>What each account type can do</caption><thead><tr><th scope="col">Feature</th><th scope="col">Guest Nation</th><th scope="col">Registered Nation</th></tr></thead><tbody>${rows.map(([feature,guest,registered])=>`<tr><th scope="row">${feature}</th><td>${guest}</td><td>${registered}</td></tr>`).join('')}</tbody></table></div><p class="hint">* Population milestones, cooldowns, treaties and moderation restrictions still apply. Guest Nations can fight computer nations and defend themselves under the normal rules. † After its sixth edict, every nation is summoned to the Assembly; a Guest Nation takes its seat by answering the summons, and votes from its first day like any member.</p><h3 class="help-h3">The Assembly’s 24-hour wait</h3><p>The 24 hours are counted from founding your nation. Linking a sign-in does not restart that wait. Voting, proposals and endorsements need a seat (a Registered Nation, or a Guest Nation that has answered the Assembly’s summons) and a nation at least 24 hours old. The Delegate’s chair and the posts of its cabinet need a Registered Nation.</p><h3 class="help-h3">Keeping access to your nation</h3><p>A Guest Nation uses its latest recovery code to recover on another device. Save it outside this browser: a lost code cannot be retrieved. While a Guest session is active, choose Regenerate recovery key in the account panel to replace it. The previous key stops working, and signed-in devices keep their sessions. Without an active session or a working code, access cannot be recovered. After signing out of a Guest Nation, enter its most recently saved recovery code to sign back in. After linking, use your linked sign-in to recover your Registered Nation; the former guest code stops working.</p><h3 class="help-h3">First-link bonus</h3><p>Your first sign-in link awards ${GL_CREDITS} land credits, ${GL_GIFT.iron} iron, ${GL_GIFT.timber} timber and ${GL_GIFT.goods} goods, once per nation.</p>`;
 }
 HELP_EXT.push({k:'account-types',t:'Account types',top:true,body:accountTypesHelp});
 const accountStepsBase=firstStepsCard;
@@ -129203,6 +129293,260 @@ achDef('anth','an-maestro','s','Maestro','Compose an anthem for five instruments
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.AN=()=>({AN,ANP,AN_AR,anClean,anClubBits,anOpen,anDue,anStOpen,anStClose,anPlay,anStop,anLoad,anArr,anCfgOf,anFresh,anMusic,anMv,anSecOf,anTuneKey,anBandOf,
   ach:id=>{const a=ACH_BY_ID[id];return a?a.f(achCtx(S.nation,myId(),Date.now(),true)):null;}});}catch(e){}
 
+/* ───────── The Assembly's summons: a seat for every nation, guests too (5 December 2026) ─────────
+   The Assembly was for Registered Nations only. Now, after its sixth decision, every nation finds a summons on top of its
+   desk (ASJ_ID, pinned, with no veto): a herald of the region's Assembly asks it to take its seat. The three answers read
+   like a choice (accept with trumpets, accept after the small print, send the herald home) but each ends with the nation
+   in the Assembly, and saves n.asj {t: when, k: 1-3, c: when the ceremony was seen, u: when the tour was taken}, shared
+   with the nation. For a Guest Nation that is its seat: the server counts it a member from the later of its answer and
+   its first day (functions/civic.js civicRecord, asjAt), votes, proposals, support and endorsements as anyone else's. The
+   Delegate's chair is not: a guest's record carries gu, so no computer nation backs it, it is never Delegate, it holds no
+   post in the cabinet and nobody can endorse it (asmDelegateAt, asmCabinetAt). Registered Nations founded before the
+   summons began (ASJ_FROM) sit already and are not summoned; later ones are, and keep their seat from their first day as
+   before, so for them the summons is the ceremony alone.
+   Answered, the summons opens the ceremony (asjCerOpen): the chamber's doors open, the seats light up one by one and the
+   nation's own last, in gold, the Clerk reads its name and a letter of admission is sealed. "Take your seat" goes into
+   the Assembly and starts a short tour of its tabs (asjTourStart), which also starts by itself on the first visit after
+   the summons. The Assembly page tells a guest where it stands (asjBox): summoned in so many edicts, the summons on the
+   desk, the seat opening on its first day, or seated with the chair waiting on a linked sign-in. */
+const ASJ_ID='asj-summons',ASJ_MIN=6,ASJ_FROM=Date.UTC(2026,11,6);
+const ASJ_ISSUES=[{id:ASJ_ID,c:'gov',t:'{AJT}',q:'{AJQ}',o:[
+  {t:'{AJ1}',e:{asj:1,happy:2,tour:1},fx:'{AJX1}'},
+  {t:'{AJ2}',e:{asj:2,edu:1,corrupt:-1},fx:'{AJX2}'},
+  {t:'{AJ3}',e:{asj:3,mil:1,cons:1},fx:'{AJX3}'}]}];
+/* its number comes after every other edict's (pushed at the very end of the script), so no number moves */
+const ASJ_SAY=[
+  ['“Accept at once, and with trumpets,” says Foreign Minister {FOR}. “A seat among the nations is a seat at the table. Send the band, the flag and our best speech, and let {R} hear that {N} has arrived.”',
+   '{N} takes its seat in the {R} Assembly to a fanfare, and the band is asked, politely, to stop'],
+  ['“Accept, but read the small print first,” says Interior Minister {INT}, reaching for a magnifying glass. “A rulebook that binds every member binds us too. Let us know exactly what we are signing.”',
+   'the small print turns out to say “Welcome” in eleven languages, and {N} takes its seat in the {R} Assembly'],
+  ['“Send the herald home,” growls Defence Minister {DEF}. “{N} answers to nobody, and it will not be summoned like a schoolchild. Tear the scroll up.”',
+   'the herald waits politely while the scroll is torn up, produces a second copy, and {N} takes its seat in the {R} Assembly all the same: membership, it turns out, was never optional']];
+function asjText(k,n){
+  const R=REG.name;
+  if(k==='T')return 'A Summons from the '+R+' Assembly';
+  if(k==='Q')return 'A herald in the colours of the '+R+' Assembly has ridden into {CAP} with a scroll under a great wax seal. '+(n&&decisions(n)>ASJ_MIN+2?'The region has taken notice':'Six decisions into the reign, the region has taken notice')+': {N} is summoned to take its seat in the Assembly, beside every nation of '+R+'. Its members vote on the resolutions that bind them all, table their own, and choose the Delegate who holds the chair. The herald waits in the hall for an answer, and the cabinet has gathered to give one.';
+  const x=k[0]==='X',i=+(x?k.slice(1):k)-1,s=ASJ_SAY[i];
+  return s?s[x?1:0].replace(/\{R\}/g,R):'';
+}
+fill=(f=>function(s,n,x){
+  if(typeof s==='string'&&s.indexOf('{AJ')>=0)try{const m=n||S.nation;s=s.replace(/\{AJ(T|Q|X?[123])\}/g,(a,k)=>asjText(k,m));}catch(e){}
+  return f.apply(this,[s,...[].slice.call(arguments,1)]);
+})(fill);
+/* every answer is a yes: the seat, kept with the nation (n.asj) */
+applyEffects=(f=>function(n,e){
+  if(!(e&&typeof e==='object'&&'asj' in e))return f.apply(this,arguments);
+  const rest=Object.assign({},e);delete rest.asj;const r=f.call(this,n,rest);
+  try{if(n&&!n.npc&&!n.asj){const k=e.asj|0;n.asj={t:Date.now(),k:k>=1&&k<=3?k:1};}}catch(err){}
+  return r;
+})(applyEffects);
+NORM_HOOKS.push((n,d)=>{
+  delete n.asj;const j=d&&d.asj;
+  if(j&&typeof j==='object'&&!Array.isArray(j)&&Number.isFinite(+j.t)&&+j.t>0){
+    const v={t:+j.t,k:[1,2,3].includes(j.k)?j.k:1};for(const f of ['c','u'])if(Number.isFinite(+j[f])&&+j[f]>0)v[f]=+j[f];n.asj=v;}
+});
+if(typeof ADME_EXTRA==='object')ADME_EXTRA.asj='Assembly summons (1 to 3: how the nation accepts; every answer takes the seat)';
+/* the account as the Assembly answered for this region (functions/civic.js accountOf): kind, joined, eligible, readyAt */
+function asjAcct(){try{const a=accountInfo();return a&&typeof a==='object'?a:null;}catch(e){return null;}}
+/* summoned: a nation of the world (not a computer's, not watched), six decisions in, not yet seated by summons, and not a
+   Registered Nation that sat before the summons began. Asked only once the Assembly has said what the account is */
+function asjWants(n){
+  if(OBS||PV||!n||n.npc||n.asj||S.mode!=='world'||!Array.isArray(n.inbox))return false;
+  const a=asjAcct();if(!a||a.kind==='observer')return false;
+  if(decisions(n)<ASJ_MIN)return false;
+  if(a.kind==='registered'&&(+n.founded||0)<ASJ_FROM)return false;
+  return true;
+}
+function asjDue(n,now){
+  if(!asjWants(n)||n.inbox.some(x=>x&&x.id===ASJ_ID))return null;
+  return {id:ASJ_ID,at:now,pin:1};
+}
+/* on top of the desk, whether or not there is room: the first of the list, so a full desk read back keeps it */
+syncInbox=(f=>function(n,now){
+  const m=f.apply(this,arguments);let due=null;try{if(m&&Array.isArray(m.inbox))due=asjDue(m,now);}catch(e){console.warn('summons',e);}
+  if(!due)return m;const out=m===n?clone(m):m;out.inbox=[due].concat(out.inbox);return out;
+})(syncInbox);
+edictTopicBadge=(f=>function(is){return f.apply(this,arguments)+(is&&is.asj?'<span class="edict-asj">Summons</span>':'');})(edictTopicBadge);
+/* no veto: the foot says why instead */
+issueView=(f=>function(v){
+  const h=f.apply(this,arguments);if(S.openIssue!==ASJ_ID||S.result)return h;
+  return h.replace(/<div class="issue-foot">[\s\S]*?<\/div>/,`<div class="issue-foot asj-foot"><span class="hint">A summons from the ${esc(REG.name)} Assembly cannot be vetoed. The herald will wait for your answer.</span></div>`);
+})(issueView);
+dismiss=(f=>function(id){if(id===ASJ_ID){toast('A summons from the Assembly cannot be vetoed.');return;}return f.apply(this,arguments);})(dismiss);
+/* answered: the ceremony, and the Assembly asked again once the save that carries the seat has landed */
+const ASJ={cer:false,opener:null,tour:0,fresh:0,auto:false,spot:''};
+answer=(f=>function(id){
+  const had=!!(S.nation&&S.nation.asj),r=f.apply(this,arguments);
+  if(id===ASJ_ID&&!had&&S.nation&&S.nation.asj){ASJ.fresh=4;try{saveSoon();}catch(e){}
+    setTimeout(()=>{if(S.result&&S.result.id===ASJ_ID&&!ASJ.cer)asjCerOpen();},450);}
+  return r;
+})(answer);
+/* a save already on its way when the summons was answered lands first, without the seat: ask again at each of the next
+   few saves until the Assembly has seen it (a guest's account joined; a Registered Nation sat already) */
+window.addEventListener('edictum:saved',()=>{
+  if(!ASJ.fresh)return;const a=asjAcct();if(a&&(a.kind!=='guest'||a.joined)){ASJ.fresh=0;return;}
+  ASJ.fresh--;try{civicAt=0;civicRefresh();}catch(e){}
+});
+resultView=(f=>function(){
+  const h=f.apply(this,arguments);if(!(S.result&&S.result.id===ASJ_ID&&S.nation&&S.nation.asj))return h;
+  return h.replace('<div class="row">','<div class="row"><button type="button" class="btn asj-go" data-asj="cer">Enter the chamber</button>').replace('<button class="btn" data-act="open"','<button class="btn ghost" data-act="open"');
+})(resultView);
+/* a mark on the nation's seat (c: the ceremony seen, u: the tour taken), saved with it */
+function asjMark(k){
+  const n=S.nation;if(!n||!n.asj||n.asj[k]||OBS||PV)return;
+  try{const m=clone(n);m.asj=Object.assign({},m.asj,{[k]:Date.now()});commit(m);saveSoon();}catch(e){}
+}
+
+/* ── the ceremony ── */
+function asjCerSeats(n,now){
+  let recs=[];try{recs=asmRecs();}catch(e){recs=[];}
+  const me=myId(),np=NPC_NATIONS.length,seated=recs.filter(r=>r.id!==me&&r.n&&r.n.civicAt).length,total=Math.max(np+seated+1,np+recs.length,2);
+  return {seat:np+seated+1,total};
+}
+function asjCerHTML(n){
+  const now=Date.now(),R=esc(REG.name),a=asjAcct(),guest=!a||a.kind==='guest',{seat,total}=asjCerSeats(n,now);
+  const ready=a&&a.readyAt?a.readyAt:(+n.founded||now)+DAY,wait=ready-now,when=n.asj&&n.asj.t?n.asj.t:now;
+  let D=null,mo='';try{const st=asmState(now);D=st.D&&st.D.r?st.D:null;}catch(e){D=null;}
+  try{const id=asmIdent(now);if(id&&id.mo&&id.mo.x)mo=String(id.mo.x);}catch(e){mo='';}
+  /* the chamber: every seat, lit one by one, the nation's own last and in gold */
+  const pos=asmHemiPos(total),r=pos.dr,mine=Math.floor(total/2),step=Math.min(28,1300/total);
+  const dots=Array.from({length:total},(x,i)=>{const p=pos[i];if(!p)return '';const me=i===mine;
+    return `<circle cx="${p[0]}" cy="${p[1]}" r="${(me?r*1.25:r).toFixed(2)}" class="asjc-st${me?' me':''}" style="animation-delay:${me?1700:Math.round(400+i*step)}ms"></circle>`;}).join('');
+  let flag='';try{flag=flagSVG(n.flag,'Flag of '+n.name);}catch(e){flag='';}
+  const chair=guest?`<p class="asjc-chair">The Delegate’s chair and its cabinet need a linked sign-in. Until then ${esc(n.name)} votes, proposes and endorses like every member. <button type="button" class="linkish small" data-act="acct-open">Link a sign-in</button></p>`:'';
+  return `<div class="cst-bar"><h2 class="cst-h" id="asjc-h">The ${R} Assembly</h2><span class="asjc-sess">In session</span><span class="cst-sp"></span><div class="cst-g"><button type="button" class="cst-b" data-asj="close" aria-label="Close the ceremony">✕</button></div></div>
+  <div class="asjc-main">
+    <div class="asjc-doors" aria-hidden="true"><i class="l"></i><i class="r"></i></div>
+    <section class="asjc-stage">
+      <p class="asjc-ey">Order, order. The Clerk reads the roll.</p>
+      <figure class="asjc-ch"><svg viewBox="-104 -104 208 108" role="img" aria-label="The chamber of the ${R} Assembly: ${total} seats, the seat of ${esc(n.name)} lit in gold">${dots}</svg></figure>
+      <p class="asjc-call">The ${R} Assembly recognises<b>${esc(theName(n))}</b></p>
+      ${flag?`<div class="asjc-flag">${flag}</div>`:''}
+    </section>
+    <section class="asjc-letter" aria-labelledby="asjc-lt">
+      <div class="asjc-seal" aria-hidden="true"><span>${esc(String(REG.name||'A').charAt(0))}</span></div>
+      <p class="eyebrow" id="asjc-lt">Letter of admission</p>
+      <p>Be it known that ${esc(theName(n))} has answered the summons of the ${R} Assembly, and on ${esc(fmtDate(when))} takes Seat No. ${seat} among the ${total} nations of ${R}.</p>
+      ${mo?`<p class="asjc-motto">“${esc(mo)}”</p>`:''}
+      <p class="asjc-sig"><span>Clerk of the Assembly</span>${D?`<span>${esc(D.r.n.name)}, Delegate</span>`:''}</p>
+    </section>
+    <section class="asjc-gives">
+      <h3 class="asjc-gh">Your seat gives you</h3>
+      <ul class="asjc-l"><li><b>A vote</b> on every resolution, one every three days. What passes binds every member, ${esc(n.name)} too.</li><li><b>A voice</b>: table a proposal of your own, and support other members’.</li><li><b>Endorsements</b>: back the member you would see in the chair.</li></ul>
+      ${chair}${wait>0?`<p class="asjc-when">Your first vote: from ${esc(fmtDate(ready))}, ${esc(fmtTime(ready))}, when ${esc(n.name)} is a day old.</p>`:''}
+      <div class="row"><button type="button" class="btn" id="asjc-go" data-asj="seat">Take your seat</button><button type="button" class="btn ghost" data-asj="close">Later</button></div>
+    </section>
+  </div>`;
+}
+function asjCerOpen(){
+  const n=S.nation;if(!n||!n.asj)return;
+  if(!ASJ.cer)ASJ.opener=document.activeElement;ASJ.cer=true;
+  let el=document.getElementById('asj-cer');
+  if(!el){el=document.createElement('div');el.id='asj-cer';el.className='cst asjc';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','asjc-h');document.body.appendChild(el);}
+  el.innerHTML=asjCerHTML(n);el.hidden=false;document.documentElement.classList.add('cst-on');
+  requestAnimationFrame(()=>{const b=document.getElementById('asjc-go');if(b)b.focus({preventScroll:true});});
+  asjMark('c');
+}
+function asjCerClose(keepFocus){
+  if(!ASJ.cer)return;ASJ.cer=false;const el=document.getElementById('asj-cer');if(el){el.hidden=true;el.innerHTML='';}
+  document.documentElement.classList.remove('cst-on');const o=ASJ.opener;ASJ.opener=null;
+  if(!keepFocus&&o&&o.isConnected)o.focus({preventScroll:true});
+}
+
+/* ── the tour: a card at the foot of the screen, one tab at a time, the tab it speaks of marked ── */
+const ASJ_TOUR=[
+  {tab:'vote',mk:'class="asmx-tabs"',sel:'#asmx .asmx-tabs',h:'Welcome to the chamber',x:n=>`This is where the ${REG.name} Assembly meets. Every nation of the region has one seat here, the computer’s too, and now ${n.name} has its own. Its business is on these tabs.`},
+  {tab:'vote',mk:'id="asmx-tab-vote"',sel:'#asmx-tab-vote',h:'The vote',x:()=>'Every three days one resolution comes to the vote. Vote for, against or abstain, and give a reason if you like. What passes enters the rulebook and changes every member nation, yours included.'},
+  {tab:'prop',mk:'id="asmx-tab-prop"',sel:'#asmx-tab-prop',h:'Proposals',x:()=>'Table a proposal of your own, one at a time, and support other members’. The Delegate chooses the next vote; when it does not, the proposal with the most support goes first.'},
+  {tab:'mem',mk:'id="asmx-tab-mem"',sel:'#asmx-tab-mem',h:'Members and endorsements',x:()=>{const a=asjAcct();return 'Endorse the members you trust. The member with the most endorsements is Delegate: its vote counts for more, it picks the agenda and it holds the region’s seat at the World Assembly Council.'+(a&&a.kind==='guest'?' A Guest Nation endorses like anyone, but the chair needs a linked sign-in.':'');}},
+  {tab:'book',mk:'id="asmx-tab-book"',sel:'#asmx-tab-book',h:'The rulebook',x:()=>`The resolutions in force, at most ${ASM_BOOK}. Each binds every member while it stands, and any member may propose its repeal.`},
+  {tab:'rec',mk:'id="asmx-tab-rec"',sel:'#asmx-tab-rec',h:'The records',x:()=>'Every vote the Assembly has held, and how each member voted and why. Votes here are public: the region will read yours.'}];
+function asjTourStart(){if(!S.nation)return;ASJ.tour=1;if(S.view!=='assembly')go('assembly');asjTourPaint();}
+function asjTourEnd(){
+  ASJ.tour=0;ASJ.spot='';const el=document.getElementById('asj-tour');if(el){el.hidden=true;el.innerHTML='';}
+  for(const x of document.querySelectorAll('[data-asj-spot]'))x.removeAttribute('data-asj-spot');
+  asjMark('u');
+}
+function asjTourPaint(){
+  const i=ASJ.tour-1,s=ASJ_TOUR[i],n=S.nation;if(!s||!n){asjTourEnd();return;}
+  ASJ.spot=s.mk;try{asmxShow(s.tab);}catch(e){}
+  for(const x of document.querySelectorAll('[data-asj-spot]'))x.removeAttribute('data-asj-spot');
+  const t=document.querySelector(s.sel);
+  if(t){t.setAttribute('data-asj-spot','');try{t.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}catch(e){}}
+  let el=document.getElementById('asj-tour');
+  if(!el){el=document.createElement('aside');el.id='asj-tour';el.className='asj-tour';el.setAttribute('aria-labelledby','asj-tour-h');el.setAttribute('aria-live','polite');document.body.appendChild(el);}
+  const last=i===ASJ_TOUR.length-1;
+  el.innerHTML=`<p class="eyebrow">A tour of the Assembly · ${i+1} of ${ASJ_TOUR.length}</p><h2 class="asj-tour-h" id="asj-tour-h">${esc(s.h)}</h2><p>${esc(s.x(n))}</p>
+    <div class="row">${i?'<button type="button" class="btn ghost small-btn" data-asj="tour" data-v="-1">Back</button>':''}<button type="button" class="btn small-btn" id="asj-tour-next" data-asj="tour" data-v="${last?0:1}">${last?'Done':'Next'}</button>${last?'':'<button type="button" class="linkish small" data-asj="tour" data-v="0">Close the tour</button>'}</div>`;
+  el.hidden=false;requestAnimationFrame(()=>{const b=document.getElementById('asj-tour-next');if(b)b.focus({preventScroll:true});});
+}
+/* leaving the Assembly ends the tour */
+go=(f=>function(v){if(ASJ.tour&&v!=='assembly')asjTourEnd();return f.apply(this,arguments);})(go);
+window.addEventListener('hashchange',()=>{setTimeout(()=>{if(ASJ.tour&&S.view!=='assembly')asjTourEnd();},0);});
+
+/* ── where a guest stands, at the top of the Assembly ── */
+function asjCerLink(n){return n&&n.asj?`<div class="row asj-again"><button type="button" class="linkish small" data-asj="cer">${n.asj.c?'Watch the ceremony again':'Enter the chamber: your letter of admission is waiting'}</button><button type="button" class="linkish small" data-asj="tour-go">A tour of the Assembly</button></div>`:'';}
+function asjOnDesk(n,now){try{return syncInbox(n,now).inbox.some(x=>x&&x.id===ASJ_ID);}catch(e){return false;}}
+function asjBox(now){
+  const n=S.nation,a=asjAcct();if(!n||OBS||!a||a.reason)return '';
+  const R=esc(REG.name),link='<button type="button" class="linkish small" data-act="acct-open">Link a sign-in</button>';
+  if(a.kind!=='guest')return n.asj&&!n.asj.c?`<section class="asj-box"><p>${esc(n.name)} has answered the summons of the ${R} Assembly.</p>${asjCerLink(n)}</section>`:'';
+  if(!n.asj){
+    if(asjOnDesk(n,now))return `<section class="asj-box on"><p class="eyebrow">A summons</p><p><b>The ${R} Assembly has summoned ${esc(n.name)}.</b> The summons is on top of your desk: answer it to take your seat.</p><div class="row"><button type="button" class="btn" data-act="open" data-id="${ASJ_ID}">Open the summons</button></div></section>`;
+    const left=Math.max(1,ASJ_MIN-decisions(n));
+    return `<section class="asj-box"><p class="eyebrow">Guest Nation</p><p>Guest Nations read every debate here. After its sixth edict a nation is summoned to take its seat: <b>${left} ${left===1?'edict':'edicts'} to go</b>.</p><p class="hint">A linked sign-in gives a seat as well, and with it the right to stand for Delegate. ${link}</p></section>`;
+  }
+  if(!a.eligible){const t=+a.readyAt||0;
+    return `<section class="asj-box"><p class="eyebrow">Your seat</p><p><b>${esc(n.name)} has answered the summons.</b> ${t>now?`Its seat opens on ${esc(fmtDate(t))}, ${esc(fmtTime(t))}, when the nation is a day old: <span data-live="asmclose" data-t="${t}">${esc(fmtWait(t-now))}</span> to go.`:'Its seat is being made ready, and opens in a moment.'}</p>${asjCerLink(n)}</section>`;}
+  return `<section class="asj-box"><p class="eyebrow">Guest Nation</p><p>${esc(n.name)} votes, proposes and endorses like every member. The Delegate’s chair and its cabinet need a linked sign-in. ${link}</p>${asjCerLink(n)}</section>`;
+}
+function asjGuestReason(){return '';}
+/* the requirement under a locked Assembly control, for a guest (accountActionHint) */
+function asjActionHint(key,a){
+  const n=S.nation,W={vote:'Voting',proposal:'Proposals',leadership:'Endorsing members'},w=W[key]||'Taking part';
+  const box=t=>`<div class="hint account-access" id="account-${key}-requirement" data-account-action="${key}"><p>${esc(t)}</p><div class="row"><button type="button" class="linkish small" data-act="acct-open">Link a sign-in</button>${accountCompareButton()}</div></div>`;
+  if(a.eligible)return key==='leadership'?box('A Guest Nation endorses like any member, but cannot stand for Delegate or hold a post in its cabinet. Link a sign-in to stand.'):'';
+  if(!a.joined){
+    if(n&&asjOnDesk(n,Date.now()))return box(w+' opens once you answer the Assembly’s summons: it is on top of your desk.');
+    const left=n?Math.max(1,ASJ_MIN-decisions(n)):ASJ_MIN;
+    return box(`${w} opens for a Guest Nation once it answers the Assembly’s summons, which comes after its sixth edict (${left} to go). A linked sign-in opens it as well.`);
+  }
+  const t=+a.readyAt||0;return box(w+(t>Date.now()?` opens on ${fmtDate(t)}, ${fmtTime(t)}, when your nation is a day old.`:' opens in a moment.'));
+}
+/* the What's next tasks in the Assembly, for a guest (tutAsmLock) */
+function asjTutLock(n,w){
+  if(!n||!n.asj){const left=Math.max(0,ASJ_MIN-decisions(n||{}));
+    return left>0?`Guest Nations take their seat when the Assembly summons them, after the sixth edict: ${left} to go${w>0?`, and your nation must be a day old (${fmtDur(w)} to go)`:''}.`:'The Assembly’s summons is on your desk: answer it to take your seat.';}
+  return w>0?`Opens when your nation is a day old: ${fmtDur(w)} to go.`:'';
+}
+const asjAssemblyView=VIEWS_EXT.assembly;
+VIEWS_EXT.assembly=now=>{
+  let h=asjAssemblyView(now);
+  try{const b=asjBox(now||Date.now());if(b)h=h.includes('</header>')?h.replace('</header>','</header>'+b):b+h;}catch(e){}
+  /* the tab the tour speaks of keeps its mark when the page is drawn again */
+  if(ASJ.tour&&ASJ.spot&&h.includes(ASJ.spot))h=h.replace(ASJ.spot,ASJ.spot+' data-asj-spot');
+  /* the first visit after the summons: the tour, once */
+  try{const n=S.nation,a=asjAcct();if(n&&n.asj&&!n.asj.u&&!ASJ.tour&&!ASJ.auto&&!ASJ.cer&&!OBS&&a&&!a.reason){ASJ.auto=true;setTimeout(()=>{if(S.view==='assembly'&&!ASJ.tour&&!ASJ.cer&&S.nation&&S.nation.asj&&!S.nation.asj.u)asjTourStart();},700);}}catch(e){}
+  return h;
+};
+document.addEventListener('click',e=>{
+  const t=e.target&&e.target.closest?e.target:null;if(!t)return;
+  /* linking from the ceremony: the account panel opens over the page, so the ceremony steps aside */
+  if(ASJ.cer&&t.closest('#asj-cer [data-act="acct-open"]')){asjCerClose(true);return;}
+  const b=t.closest('[data-asj]');if(!b)return;const a=b.dataset.asj;
+  if(a==='cer'){e.preventDefault();asjCerOpen();}
+  else if(a==='close'){e.preventDefault();asjCerClose();}
+  else if(a==='seat'){e.preventDefault();asjCerClose(true);S.result=null;S.openIssue=null;asjTourStart();}
+  else if(a==='tour-go'){e.preventDefault();asjTourStart();}
+  else if(a==='tour'){e.preventDefault();const v=+b.dataset.v;if(!v){asjTourEnd();const tb=document.getElementById('asmx-tab-'+ASMX.tab);if(tb)tb.focus({preventScroll:true});}else{ASJ.tour=Math.max(1,Math.min(ASJ_TOUR.length,ASJ.tour+v));asjTourPaint();}}
+});
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape')return;
+  if(ASJ.cer){e.preventDefault();asjCerClose();}
+  else if(ASJ.tour){e.preventDefault();asjTourEnd();}
+});
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.ASJ=()=>({ASJ,ASJ_ID,ASJ_MIN,ASJ_FROM,ASJ_ISSUES,ASJ_TOUR,asjText,asjWants,asjDue,asjBox,asjActionHint,asjTutLock,asjCerOpen,asjCerClose,asjCerHTML,asjTourStart,asjTourEnd});}catch(e){}
+
 /* ───────── the desk, caught up once (Nation page speed, 30 Nov 2026) ─────────
    syncInbox brings the desk up to now: it copies the nation and draws each edict due since its clock, asking every
    edict in the game whether it may come. Nothing kept the answer, so a page asked for it three times as it was drawn
@@ -130047,13 +130391,16 @@ const MK={docs:new Map(),unsub:null,reg:'',ready:false,busy:false,search:'',reso
 const mkTyping=()=>!!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#nation-market')&&/^(INPUT|SELECT)$/.test(document.activeElement.tagName));
 const MK_ID=/^[a-z0-9]{6,24}$/,MK_DOC=/^[\w-]{1,128}_[a-z0-9]{6,24}$/;
 const mkEntries=n=>Array.isArray(n&&n.mkr)?n.mkr:[];
-const mkTerms=t=>!!t&&RES.includes(t.giveResource)&&RES.includes(t.wantResource)&&t.giveResource!==t.wantResource&&[t.giveAmount,t.wantAmount].every(v=>Number.isInteger(v)&&v>0&&v<=300);
-const mkEntry=e=>!!e&&MK_ID.test(e.id)&&['maker','taker'].includes(e.role)&&RES.includes(e.resource)&&Number.isInteger(e.amount)&&e.amount>0&&e.amount<=300&&Number.isFinite(e.t)&&e.t>0&&(e.role==='maker'?mkTerms(e.terms)&&e.resource===e.terms.giveResource&&e.amount===e.terms.giveAmount:typeof e.offer==='string'&&MK_DOC.test(e.offer));
+/* what the market trades: the five materials and the rare goods (gold), which are reserved from and paid into the
+   nation's own balance of them (rareAdd) and need no stockpile room */
+const mkRes=r=>RES.includes(r)||isRare(r),MK_RES=()=>RES.concat(RARE);
+const mkTerms=t=>!!t&&mkRes(t.giveResource)&&mkRes(t.wantResource)&&t.giveResource!==t.wantResource&&[t.giveAmount,t.wantAmount].every(v=>Number.isInteger(v)&&v>0&&v<=300);
+const mkEntry=e=>!!e&&MK_ID.test(e.id)&&['maker','taker'].includes(e.role)&&mkRes(e.resource)&&Number.isInteger(e.amount)&&e.amount>0&&e.amount<=300&&Number.isFinite(e.t)&&e.t>0&&(e.role==='maker'?mkTerms(e.terms)&&e.resource===e.terms.giveResource&&e.amount===e.terms.giveAmount:typeof e.offer==='string'&&MK_DOC.test(e.offer));
 NORM_HOOKS.push((n,d)=>{const a=Array.isArray(d&&d.mkr)?d.mkr.filter(mkEntry).slice(0,40):[];if(a.length)n.mkr=a.map(e=>clone(e));else delete n.mkr;});
 COMMIT_HOOKS.push((n,old,now)=>{
   const p=n._mkReserve,done=n._mkDone;delete n._mkReserve;delete n._mkDone;
-  if(p&&mkEntry(p)&&!mkEntries(n).some(e=>e.id===p.id)&&mkEntries(n).length<40){const st=stockNow(n,now);if(num0(st[p.resource])>=p.amount){st[p.resource]-=p.amount;n.stock=roundStock(st);n.stockAt=now;n.mkr=mkEntries(n).concat(p);}}
-  if(done&&typeof done.id==='string'&&RES.includes(done.resource)&&Number.isInteger(done.amount)&&done.amount>0){const e=mkEntries(n).find(x=>x.id===done.id);if(e){const st=stockNow(n,now);if(num0(st[done.resource])+done.amount<=stockCap(n,now)+1e-6){st[done.resource]+=done.amount;n.stock=roundStock(st);n.stockAt=now;n.mkr=mkEntries(n).filter(x=>x.id!==e.id);}}}
+  if(p&&mkEntry(p)&&!mkEntries(n).some(e=>e.id===p.id)&&mkEntries(n).length<40){if(isRare(p.resource)){if(rareNow(n,p.resource,now)+1e-9>=p.amount){rareAdd(n,p.resource,-p.amount);n.mkr=mkEntries(n).concat(p);}}else{const st=stockNow(n,now);if(num0(st[p.resource])>=p.amount){st[p.resource]-=p.amount;n.stock=roundStock(st);n.stockAt=now;n.mkr=mkEntries(n).concat(p);}}}
+  if(done&&typeof done.id==='string'&&mkRes(done.resource)&&Number.isInteger(done.amount)&&done.amount>0){const e=mkEntries(n).find(x=>x.id===done.id);if(e&&isRare(done.resource)){rareAdd(n,done.resource,done.amount);n.mkr=mkEntries(n).filter(x=>x.id!==e.id);}else if(e){const st=stockNow(n,now);if(num0(st[done.resource])+done.amount<=stockCap(n,now)+1e-6){st[done.resource]+=done.amount;n.stock=roundStock(st);n.stockAt=now;n.mkr=mkEntries(n).filter(x=>x.id!==e.id);}}}
   return [];
 });
 function mkConnect(){if(hmQuiet()||!S.db||S.mode!=='world'||OBS)return;const reg=REG.id;if(MK.reg===reg&&MK.unsub)return;if(MK.unsub)try{MK.unsub();}catch(e){}MK.reg=reg;MK.ready=false;
@@ -130061,9 +130408,9 @@ function mkConnect(){if(hmQuiet()||!S.db||S.mode!=='world'||OBS)return;const reg
 connect=(f=>async function(){const r=await f.apply(this,arguments);try{mkConnect();}catch(e){}return r;})(connect);
 window.addEventListener('edictum:saved',()=>{try{mkConnect();}catch(e){}});
 function mkList(){const now=Date.now(),s=MK.search.trim().toLowerCase();return [...MK.docs.values()].filter(o=>o.expiresAt>now&&mkTerms(o)&&(MK.filter==='all'||MK.filter==='mine'?MK.filter==='all'||o.owner===myId():o.owner!==myId()&&o.kind===MK.filter)&&(!MK.resource||o.giveResource===MK.resource||o.wantResource===MK.resource)&&[o.ownerName,o.giveResource,o.wantResource].some(x=>String(x||'').toLowerCase().includes(s))).sort((a,b)=>b.createdAt-a.createdAt);}
-function mkRows(){const list=mkList();return list.length?list.map(o=>{const x=findNation(o.owner),mine=o.owner===myId(),fl=x?alFlag(x):'';return `<li class="deal">${fl}<div><b>${esc(o.ownerName||'A nation')}</b> <span class="hint">${mine?'Your offer':o.kind==='sell'?'Seller':'Buyer'} · ${esc(fmtDate(o.expiresAt))}</span><p>Offers ${o.giveAmount} ${esc(resName(o.giveResource))} for ${o.wantAmount} ${esc(resName(o.wantResource))}.</p></div><button type="button" class="btn ghost small" data-act="mk-${mine?'withdraw':'accept'}" data-id="${esc(o.id)}">${mine?'Withdraw':'Accept'}</button></li>`;}).join(''):'<li class="hint">No matching open offers.</li>';}
+function mkRows(){const list=mkList();return list.length?list.map(o=>{const x=findNation(o.owner),mine=o.owner===myId(),fl=x?alFlag(x):'';return `<li class="deal">${fl}<div><b>${esc(o.ownerName||'A nation')}</b> <span class="hint">${mine?'Your offer':o.kind==='sell'?'Seller':'Buyer'} · ${esc(fmtDate(o.expiresAt))}</span><p>Offers ${esc(qtyName(o.giveAmount,o.giveResource))} for ${esc(qtyName(o.wantAmount,o.wantResource))}.</p></div><button type="button" class="btn ghost small" data-act="mk-${mine?'withdraw':'accept'}" data-id="${esc(o.id)}">${mine?'Withdraw':'Accept'}</button></li>`;}).join(''):'<li class="hint">No matching open offers.</li>';}
 function mkPaint(){const el=document.getElementById('mk-results');if(el)el.innerHTML=mkRows();}
-function mkView(){const opts=RES.map(r=>`<option value="${r}">${RES_INFO[r][0]}</option>`).join('');return `<section class="section" id="nation-market"><h3 class="lbl-h mk-h">One-time exchanges</h3><p class="hint">Make a one-time exchange from your stockpile, with no trade route. Offers last seven days; offered resources are reserved until the exchange closes.</p>${MK.msg?`<p class="war-msg">${esc(MK.msg)}</p>`:''}${S.mode!=='world'?'<p class="hint">The nation market needs the online game.</p>':`<div class="trade-grid"><div><div class="field"><label for="mk-search">Search nations or resources</label><input class="input" id="mk-search" value="${esc(MK.search)}" autocomplete="off"></div><div class="name-row"><select class="input" id="mk-filter" aria-label="Offer type">${[['all','All offers'],['buy','Buying'],['sell','Selling'],['mine','My offers']].map(([v,l])=>`<option value="${v}"${MK.filter===v?' selected':''}>${l}</option>`).join('')}</select><select class="input" id="mk-resource" aria-label="Resource"><option value="">All resources</option>${RES.map(r=>`<option value="${r}"${MK.resource===r?' selected':''}>${RES_INFO[r][0]}</option>`).join('')}</select></div><ul class="deals" id="mk-results">${MK.ready?mkRows():'<li class="hint">Loading market…</li>'}</ul></div><div><h3 class="lbl-h">Post an offer</h3><form id="mk-form" class="deal-form"><div class="field"><label for="mk-kind">Offer type</label><select class="input" id="mk-kind"><option value="buy">Buy</option><option value="sell">Sell</option></select></div><div class="field"><label for="mk-give">You offer</label><div class="name-row"><input class="input num-in" id="mk-give" type="number" min="1" max="300" step="1" value="15" required><select class="input" id="mk-giver">${opts}</select></div></div><div class="field"><label for="mk-want">You want</label><div class="name-row"><input class="input num-in" id="mk-want" type="number" min="1" max="300" step="1" value="20" required><select class="input" id="mk-wantr">${RES.map(r=>`<option value="${r}"${r==='goods'?' selected':''}>${RES_INFO[r][0]}</option>`).join('')}</select></div></div><button class="btn" type="submit">Post offer</button></form><p class="hint">You need a Registered Nation. The recipient needs stockpile room for the full exchange.</p></div></div>`}</section>`;}
+function mkView(){const opts=MK_RES().map(r=>`<option value="${r}"${r===MK.gv?' selected':''}>${RES_INFO[r][0]}</option>`).join('');return `<section class="section" id="nation-market"><h3 class="lbl-h mk-h">One-time exchanges</h3><p class="hint">Make a one-time exchange from your stockpile or your ${esc(list(RARE.map(resName)))}, with no trade route. Offers last seven days; offered resources are reserved until the exchange closes.</p>${MK.msg?`<p class="war-msg">${esc(MK.msg)}</p>`:''}${S.mode!=='world'?'<p class="hint">The nation market needs the online game.</p>':`<div class="trade-grid"><div><div class="field"><label for="mk-search">Search nations or resources</label><input class="input" id="mk-search" value="${esc(MK.search)}" autocomplete="off"></div><div class="name-row"><select class="input" id="mk-filter" aria-label="Offer type">${[['all','All offers'],['buy','Buying'],['sell','Selling'],['mine','My offers']].map(([v,l])=>`<option value="${v}"${MK.filter===v?' selected':''}>${l}</option>`).join('')}</select><select class="input" id="mk-resource" aria-label="Resource"><option value="">All resources</option>${MK_RES().map(r=>`<option value="${r}"${MK.resource===r?' selected':''}>${RES_INFO[r][0]}</option>`).join('')}</select></div><ul class="deals" id="mk-results">${MK.ready?mkRows():'<li class="hint">Loading market…</li>'}</ul></div><div><h3 class="lbl-h">Post an offer</h3><form id="mk-form" class="deal-form"><div class="field"><label for="mk-kind">Offer type</label><select class="input" id="mk-kind"><option value="buy">Buy</option><option value="sell">Sell</option></select></div><div class="field"><label for="mk-give">You offer</label><div class="name-row"><input class="input num-in" id="mk-give" type="number" min="1" max="300" step="1" value="15" required><select class="input" id="mk-giver">${opts}</select></div></div><div class="field"><label for="mk-want">You want</label><div class="name-row"><input class="input num-in" id="mk-want" type="number" min="1" max="300" step="1" value="20" required><select class="input" id="mk-wantr">${MK_RES().map(r=>`<option value="${r}"${r==='goods'?' selected':''}>${RES_INFO[r][0]}</option>`).join('')}</select></div></div><button class="btn" type="submit">Post offer</button></form><p class="hint">You need a Registered Nation. The recipient needs stockpile room for the full exchange; ${esc(list(RARE.map(r=>RES_INFO[r][0])))} ${RARE.length===1?'needs':'need'} none.</p></div></div>`}</section>`;}
 function mkId(){return (Date.now().toString(36)+Math.random().toString(36).slice(2,9)).slice(0,24);}
 function mkReserve(e){const n=clone(S.nation);n._mkReserve=e;commit(n);return mkEntries(S.nation).some(p=>p.id===e.id);}
 async function mkAct(d){return alReq(d);}
@@ -130074,20 +130421,20 @@ async function mkTick(){if(MK.busy||!S.nation||OBS||PV||tabPassive||S.mode!=='wo
     if(o&&o.status!=='open'){
       let resource=e.resource,amount=e.amount;const won=o.status==='accepted'&&(e.role==='maker'&&o.owner===myId()||e.role==='taker'&&o.acceptedBy===myId()&&o.acceptedReservation===e.id);
       if(won){resource=e.role==='maker'?o.wantResource:o.giveResource;amount=e.role==='maker'?o.wantAmount:o.giveAmount;}
-      if(!RES.includes(resource)||!Number.isInteger(amount)||amount<1||amount>300)return;
-      const st=stockNow(S.nation);if(num0(st[resource])+amount>stockCap(S.nation)+1e-6){MK.msg=`Make room for ${amount} ${resName(resource)} in your stockpile to complete a market exchange.`;return;}
+      if(!mkRes(resource)||!Number.isInteger(amount)||amount<1||amount>300)return;
+      if(!isRare(resource)){const st=stockNow(S.nation);if(num0(st[resource])+amount>stockCap(S.nation)+1e-6){MK.msg=`Make room for ${amount} ${resName(resource)} in your stockpile to complete a market exchange.`;return;}}
       const n=clone(S.nation);n._mkDone={id:e.id,resource,amount};commit(n);MK.msg=won?'Market exchange completed.':'Your reserved resources were returned.';toast(MK.msg);return;
     }
     if(o&&e.role==='maker')return;
     try{await mkAct(e.role==='maker'?{op:'marketPost',id:e.id}:{op:'marketAccept',id:e.id,offer:offerId});}
-    catch(err){const code=err&&err.details&&err.details.code||'';if(['market_gone','market_war','market_owner','market_participant','market_payment','market_old','market_reservation','market_released'].includes(code)){try{await mkAct({op:'marketRelease',id:e.id});const st=stockNow(S.nation);if(num0(st[e.resource])+e.amount<=stockCap(S.nation)+1e-6){const n=clone(S.nation);n._mkDone={id:e.id,resource:e.resource,amount:e.amount};commit(n);MK.msg='The offer could not go ahead; your resources were returned.';}}catch(x){}}}
+    catch(err){const code=err&&err.details&&err.details.code||'';if(['market_gone','market_war','market_owner','market_participant','market_payment','market_old','market_reservation','market_released'].includes(code)){try{await mkAct({op:'marketRelease',id:e.id});if(isRare(e.resource)||num0(stockNow(S.nation)[e.resource])+e.amount<=stockCap(S.nation)+1e-6){const n=clone(S.nation);n._mkDone={id:e.id,resource:e.resource,amount:e.amount};commit(n);MK.msg='The offer could not go ahead; your resources were returned.';}}catch(x){}}}
   }catch(err){}finally{MK.busy=false;if(S.view==='trade'&&TRV.tab==='market'&&!mkTyping())quietRender();}}
 setInterval(()=>{try{mkTick();}catch(e){}},10000);
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='mk-search'){MK.search=e.target.value;mkPaint();}});
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='mk-filter'){MK.filter=e.target.value;mkPaint();}if(e.target&&e.target.id==='mk-resource'){MK.resource=e.target.value;mkPaint();}});
 document.addEventListener('submit',e=>{if(!e.target||e.target.id!=='mk-form')return;e.preventDefault();const g=document.getElementById('mk-giver').value,w=document.getElementById('mk-wantr').value,terms={giveResource:g,giveAmount:Number(document.getElementById('mk-give').value),wantResource:w,wantAmount:Number(document.getElementById('mk-want').value)};if(!mkTerms(terms)){MK.msg='Choose different resources and whole amounts from 1 to 300.';render();return;}mkPrepare({id:mkId(),role:'maker',resource:g,amount:terms.giveAmount,terms,kind:document.getElementById('mk-kind').value,t:Date.now()});});
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act^="mk-"]');if(!b)return;const id=b.dataset.id,o=MK.docs.get(id);if(!o)return;if(b.dataset.act==='mk-withdraw'){mkAct({op:'marketWithdraw',offer:id}).then(()=>{MK.msg='Offer withdrawn.';render();}).catch(x=>{MK.msg=x.message||'Could not withdraw the offer.';render();});return;}if(b.dataset.act==='mk-accept'){if(!confirm(`Exchange ${o.wantAmount} ${resName(o.wantResource)} for ${o.giveAmount} ${resName(o.giveResource)} with ${o.ownerName}?`))return;mkPrepare({id:mkId(),role:'taker',offer:id,resource:o.wantResource,amount:o.wantAmount,t:Date.now()});}});
-HELP_EXT.push({k:'nation-market',t:'Nation market',body:()=>`<p>On Trade, the nation market lets Registered Nations in the same region exchange materials from their stockpiles once, without a trade route. Search for a nation or resource, filter the offers, or post your own. Nations at war cannot accept one another’s offers.</p><p>The materials you offer are reserved. An offer lasts seven days and can be withdrawn before someone accepts it. When an exchange closes, the reserved materials are delivered or returned; if your stockpile is too full, they wait until there is room.</p>`});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act^="mk-"]');if(!b)return;const id=b.dataset.id,o=MK.docs.get(id);if(!o)return;if(b.dataset.act==='mk-withdraw'){mkAct({op:'marketWithdraw',offer:id}).then(()=>{MK.msg='Offer withdrawn.';render();}).catch(x=>{MK.msg=x.message||'Could not withdraw the offer.';render();});return;}if(b.dataset.act==='mk-accept'){if(!confirm(`Exchange ${qtyName(o.wantAmount,o.wantResource)} for ${qtyName(o.giveAmount,o.giveResource)} with ${o.ownerName}?`))return;mkPrepare({id:mkId(),role:'taker',offer:id,resource:o.wantResource,amount:o.wantAmount,t:Date.now()});}});
+HELP_EXT.push({k:'nation-market',t:'Nation market',body:()=>`<p>On Trade, the nation market lets Registered Nations in the same region exchange materials from their stockpiles, and gold, once, without a trade route. Search for a nation or resource, filter the offers, or post your own. Nations at war cannot accept one another’s offers.</p><p>The materials you offer are reserved. An offer lasts seven days and can be withdrawn before someone accepts it. When an exchange closes, the reserved materials are delivered or returned; if your stockpile is too full, they wait until there is room. Gold has no storage limit, so it always arrives at once.</p>`});
 /* ───────── land cut off from your capital (1 December 2026) ─────────
    Asked by the owner: "add a small resource cost to places not connected by land hexes, the further away the
    costlier". Of 24 ideas the owner picked 2 and 3, 4, 6, 13, 19, 20, 21 and 24, and food beside goods and oil.
@@ -133093,6 +133440,247 @@ czPatSVG=(f=>function(p,seed,mini){
     {u:'t-works',us:['c-keyarch','p-scaffold']});}
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.CT2={blkOf,cityState,territory,myId,unlocksOf,unlockHow,ct2Lms,ct2TaxFree,ct2Cinema,ct2WarCut,ct2Fests,npcTr,capacityOf};}catch(e){}
 
+/* ── gold (2026-12-06, the owner: "a Gold deposit system, randomly located on the map, 12 of them at a time, they run
+   out, new building: Gold Mine, costs 500 goods, 1000 timber and 2000 food, each upgrade doubles the price, Gold is a
+   special material, required for Tier III buildings … the gold mine needs a city within reach, and the first level only
+   gives 1 gold bar per day, gold level gives 6 a day, give a notification when the gold mine has been exhausted and
+   offer the option to dismantle it, no material back"; storage "needs to be upgraded, it's part of it").
+   Deposits: GD_N lanes on every region's map, each holding one deposit at a time, so there are always GD_N of them. A
+   lane's deposits follow one another: each lasts its own GD_LIFE days (from a hash), and the next appears the moment it
+   runs out, somewhere else. Where and when follow from the region and the lane alone, so every player sees the same
+   deposits and nothing is stored. Each lane owns its own share of the land as the map was made (MAP_T0; a hex's lane
+   from its key), hills and mountains three times as likely as flat land; never water.
+   The Gold Mine is built in a city with a deposit within GD_REACH hexes, on land the nation holds. It works the deposit
+   that lay within reach when it was ordered (gdOfMine: the nearest; nothing is stored on the building) while the nation
+   holds both the city and the deposit's hex: 1 bar a day, one more for each upgrade, 6 at gold. Each upgrade costs
+   twice the one before (cxUpQuote, cxUpList). When its deposit runs out the mine stands idle: the bell says so (gdBell)
+   and its row offers to dismantle it (demolish, which gives nothing back).
+   Gold is n.au {v, t}, the bars held as at t: every save credits what the mines dug since, worked out from the record
+   as it was before the save (gdDug), so nothing is counted twice. No storage limit, no trade, no raids: it is kept for
+   tier III buildings. ── */
+const GD_N=12,GD_LIFE=[12,30],GD_REACH=4,GD_EPOCH=Date.UTC(2026,11,6),GD_RATE=1,GD_MAX_V=1e6,GD_HILLS=3;
+let GDM=null;
+/* every lane's hexes (a hill or mountain listed GD_HILLS times), worked out once for the region's map */
+function gdLanes(){
+  if(GDM&&GDM.reg===REG.id&&GDM.N===MAP.N)return GDM;
+  const L=Array.from({length:GD_N},()=>[]),N=Math.min(MAP.N,MAP_T0.length);
+  for(let c=0;c<N;c++){const t=MAP_T0[c];if(t<2)continue;const k=hash('gdl:'+cellKey(c))%GD_N;for(let i=t>=3?GD_HILLS:1;i>0;i--)L[k].push(c);}
+  return GDM={reg:REG.id,N:MAP.N,L};
+}
+/* how long the g-th deposit of lane k lasts (whole hours between GD_LIFE's days), and when the lane's first began: part
+   of the way through it at GD_EPOCH, so the first twelve do not all run out together */
+function gdLife(k,g){return (GD_LIFE[0]*24+hash('gdt:'+REG.id+':'+k+':'+g)%((GD_LIFE[1]-GD_LIFE[0])*24+1))*3600000;}
+function gdStart(k){return GD_EPOCH-Math.floor(gdLife(k,0)*(hash('gd0:'+REG.id+':'+k)%1000)/1000);}
+/* the deposit lane k holds at time t: {id, k, g, c (its hex), a (when it appeared), e (when it runs out)}, or null */
+function gdLaneAt(k,t){
+  const C=gdLanes().L[k];if(!C||!C.length||!Number.isFinite(t))return null;
+  let a=gdStart(k),g=0;if(t<a)return null;
+  for(;;){const l=gdLife(k,g);if(t<a+l)break;a+=l;g++;if(g>5000)return null;}
+  const c=C[hash('gdc:'+REG.id+':'+k+':'+g)%C.length];return {id:k+'.'+g,k,g,c,a,e:a+gdLife(k,g)};
+}
+/* the region's deposits at time t, one for each lane */
+function goldDeposits(t){const out=[];for(let k=0;k<GD_N;k++){const d=gdLaneAt(k,t);if(d&&MAP.T[d.c]>=2)out.push(d);}return out;}
+function gdAt(c,t){return goldDeposits(t).find(d=>d.c===c)||null;}
+/* the deposits within reach of a city on hex cell at time t, nearest first: [[deposit, hexes]] */
+function gdNear(cell,t){
+  const out=[];if(!(cell>=0&&cell<MAP.N))return out;const B=new Map(fsBall(MAP.nbr,cell,GD_REACH));
+  for(const d of goldDeposits(t)){const k=B.get(d.c);if(k!==undefined)out.push([d,k]);}
+  return out.sort((x,y)=>x[1]-y[1]||x[0].k-y[0].k);
+}
+/* the deposit a Gold Mine works: the nearest within reach of its city when it was ordered */
+function gdOfMine(c,b){const t=b&&(Number.isFinite(b.s)?b.s:b.d);if(!c||!(c.c>=0)||!Number.isFinite(t))return null;const L=gdNear(c.c,t);return L.length?L[0][0]:null;}
+/* where a nation stands on the map (its own record or another's, as the Warehouse finds it) */
+function gdIdx(n,T){try{if(b1Mine(n))return T.byId[myId()];const i=T.list.findIndex(x=>x.n===n||(x.n.seed===n.seed&&x.n.founded===n.founded&&x.n.name===n.name));return i<0?undefined:i;}catch(e){return undefined;}}
+/* a Gold Mine's state: 'build' (going up), 'dig' (r bars a day), 'lost' (its city or its deposit's hex not held), 'out'
+   (its deposit has run out) or 'none' (no deposit found for it) */
+function gdState(c,b,now,T,mi){
+  const d=gdOfMine(c,b);if(!d)return {st:'none'};if(!(b.d<=now))return {st:'build',d};if(now>=d.e)return {st:'out',d};
+  if(T&&(mi===undefined||T.owner[d.c]!==mi||T.owner[c.c]!==mi))return {st:'lost',d};
+  return {st:'dig',d,r:GD_RATE*(1+cxUps(b,now))};
+}
+const gdMines=n=>{const out=[];if(n&&!n.npc)for(const c of cityList(n))for(const b of (c&&c.b)||[])if(b&&b.k==='goldmine')out.push([c,b]);return out;};
+/* the bars a nation's mines dug between t0 and t1: each from when it was finished to when its deposit ran out, a bar a day
+   and one more for each upgrade block, as the blocks were at each moment; only while the nation holds the city and the
+   deposit's hex (as T has them now) */
+function gdDug(n,t0,t1,T,mi){
+  if(!n||n.npc||!(t1>t0))return 0;let v=0;
+  for(const [c,b] of gdMines(n)){
+    if(!Number.isFinite(b.d))continue;const d=gdOfMine(c,b);if(!d)continue;
+    if(T&&(mi===undefined||T.owner[d.c]!==mi||T.owner[c.c]!==mi))continue;
+    const a=Math.max(t0,b.d),z=Math.min(t1,d.e);if(!(z>a))continue;
+    const e=cxBldExtras(b,a),cut=[a,z];if(e.uu&&e.uu.d>a&&e.uu.d<z)cut.push(e.uu.d);for(const q of e.uq||[])if(q&&q.d>a&&q.d<z)cut.push(q.d);
+    cut.sort((x,y)=>x-y);for(let i=0;i+1<cut.length;i++){const s=cut[i],f=cut[i+1];if(f>s)v+=GD_RATE*(1+cxUps(b,(s+f)/2))*(f-s)/DAY;}
+  }
+  return v;
+}
+function gdHeld(n){const a=n&&n.au;return a&&Number.isFinite(a.v)&&Number.isFinite(a.t)?a:null;}
+function gdTerr(n){try{const T=territory();return {T,mi:gdIdx(n,T)};}catch(e){return {T:null,mi:undefined};}}
+/* the gold a nation holds now, and the bars a day its mines dig now */
+function goldNow(n,now){now=now||Date.now();const a=gdHeld(n);if(!a)return 0;if(n.npc)return a.v;const {T,mi}=gdTerr(n);return Math.min(GD_MAX_V,a.v+gdDug(n,a.t,now,T,mi));}
+function goldRate(n,now){now=now||Date.now();const {T,mi}=gdTerr(n);let r=0;for(const [c,b] of gdMines(n)){const s=gdState(c,b,now,T,mi);if(s.st==='dig')r+=s.r;}return r;}
+const goldShown=n=>!!n&&!n.npc&&(!!gdHeld(n)||gdMines(n).length>0);
+/* every save: the bars dug since the last, from the record as it was before (a mine dismantled in this save still dug
+   until now), then what rareAdd asked of this save (a market reservation, a delivery), never below nothing; a record
+   with no gold, no mine and nothing asked gets none */
+COMMIT_HOOKS.push((n,old,now)=>{
+  if(!n||n.npc)return [];
+  const by=rareTake(n,'gold'),a=gdHeld(old)||gdHeld(n);if(!a&&!by&&!gdMines(n).length&&!gdMines(old).length)return [];
+  let v=a?a.v:0;if(a&&old&&now>a.t){const {T,mi}=gdTerr(old);v+=gdDug(old,a.t,now,T,mi);}
+  v=Math.max(0,v+by);
+  n.au={v:Math.min(GD_MAX_V,Math.round(v*1e4)/1e4),t:Math.max(now,a?a.t:0)};return [];
+});
+NORM_HOOKS.push((n,d)=>{const a=d&&d.au;if(!a||typeof a!=='object'||Array.isArray(a))return;const v=Number(a.v),t=Number(a.t);if(Number.isFinite(v)&&v>=0&&Number.isFinite(t)&&t>0)n.au={v:Math.min(v,GD_MAX_V),t:Math.min(t,Date.now()+DAY)};});
+/* rare goods at work (see RARE): what a nation holds of one now, with a change still waiting for its save; what it earns
+   a day; and a change for the next save. rareAdd goes on a record about to be committed, or from a COMMIT hook that runs
+   before the good's own, which lays it on after banking (rareTake) */
+function rareNow(n,r,now){if(!n||!isRare(r))return 0;const F=RARE_FN[r],a=n[RARE_INFO[r].f];const v=F&&F.now?F.now(n,now):a&&Number.isFinite(a.v)?a.v:0;return Math.max(0,v+(n._rare&&+n._rare[r]||0));}
+function rareRate(n,r,now){const F=RARE_FN[r];try{return F&&F.rate?F.rate(n,now):0;}catch(e){return 0;}}
+function rareAdd(n,r,by){if(!n||!isRare(r)||!Number.isFinite(by)||!by)return;const o=n._rare&&typeof n._rare==='object'?n._rare:(n._rare={});o[r]=(+o[r]||0)+by;}
+function rareTake(n,r){const o=n&&n._rare;if(!o||typeof o!=='object')return 0;const by=+o[r]||0;delete o[r];if(!Object.keys(o).length)delete n._rare;return Number.isFinite(by)?by:0;}
+RARE_FN.gold={now:goldNow,rate:goldRate,help:'gold',bd:goldBd};
+
+/* the building */
+NEED_TXT.gold=`Needs a gold deposit within ${GD_REACH} hexes of the city, on land you hold.`;
+Object.assign(BUILDINGS,{
+  /* the owner's prices: 500 goods, 1,000 timber and 2,000 food, after the 20% that bMaterialCost adds to timber and food */
+  goldmine:{n:'Gold Mine',c:'prod',ugx:1,need:'gold',icon:'goldmine',d:`Gold bars from a gold deposit within ${GD_REACH} hexes of the city, on land you hold: 1 a day, one more for each upgrade, 6 at gold. Each upgrade costs twice the one before. A deposit runs out after a few weeks; the mine then stands idle, to be dismantled. Gold is kept for tier III buildings and can be traded at the nation market.`,
+    q:'Lanterns down the shaft at dawn, a scale that weighs to the grain, and a foreman who counts every bar twice before it goes up.',cost:{goods:500,timber:833,food:1666},h:12}
+});
+/* an upgrade costs twice the one before: the building's price × 2, 4, 8, 16, 32, all of it in the same materials (no
+   share of the timber asked in iron); the hours as for any building */
+cxUpQuote=(f=>function(n,ct,k,to,tr){const q=f.apply(this,arguments);if(k!=='goldmine'||!(to>=1))return q;const b=bCost(n,k),c={};for(const r in b)c[r]=b[r]*Math.pow(2,to);return {...q,cost:c};})(cxUpQuote);
+cxUpList=(f=>function(k,to,m,tr){if(k!=='goldmine'||!(to>=1)||m)return f.apply(this,arguments);const b=bCost(null,k),c={};for(const r in b)c[r]=b[r]*Math.pow(2,to);return c;})(cxUpList);
+nbUgLine=(f=>function(k,g,pol){if(k!=='goldmine')return f.apply(this,arguments);const r=GD_RATE*(1+(g|0));return `${r} gold ${r===1?'bar':'bars'} a day`;})(nbUgLine);
+/* why a city cannot have one: no deposit within reach, one on land the nation does not hold, or a deposit another of its
+   mines already works */
+function gdNeedWhy(n,ct,now){
+  const T=ct.tT||territory(),mi=T.byId[myId()],near=gdNear(ct.c,now);
+  if(!near.length){let best=null;for(const d of goldDeposits(now)){const k=hexDist(ct.c,d.c);if(!best||k<best)best=k;}return NEED_TXT.gold+(best?` The nearest deposit is ${best} hexes away.`:'');}
+  /* a mine works the nearest deposit in reach (gdOfMine), so that is the one that must be held */
+  const [d0,k0]=near[0],o=T.owner[d0.c];
+  if(o!==mi)return `The gold deposit ${k0===1?'1 hex':k0+' hexes'} from the city lies on ${o>=0?esc(T.list[o].n.name)+'’s land':'land nobody holds'}: hold its hex to mine it.`;
+  for(const [c,b] of gdMines(n)){const d=gdOfMine(c,b);if(d&&now<d.e&&d.id===d0.id&&c.id!==ct.id)return {have:`The Gold Mine in ${cityLabel(n,c)} already works this deposit.`};}
+  return '';
+}
+bldProblemX=(f=>function(n,ct,key){
+  if(key==='goldmine'&&!(ct.done.includes(key)||ct.prog.some(b=>b.k===key))){const w=gdNeedWhy(n,ct,Date.now());if(w)return typeof w==='string'?{k:'need',t:w}:{k:'have',t:w.have};}
+  return f.apply(this,arguments);})(bldProblemX);
+cxfCould=(f=>function(n,ct,k){if(k==='goldmine'&&!gdNear(ct.c,Date.now()).length)return false;return f.apply(this,arguments);})(cxfCould);
+/* its row on the Buildings tab: what it digs and for how long, or why it stands idle, with Dismantle once it has run out */
+function gdRowHtml(ct,now){
+  const c=ct.rec,b=c&&(c.b||[]).find(x=>x.k==='goldmine');if(!b)return '';
+  const T=ct.tT||territory(),mine=ct.fid===myId(),mi=T.byId[ct.fid],s=gdState(c,b,now,T,mi);
+  const far=s.d?hexDist(ct.c,s.d.c):0,where=s.d?(far?`the deposit ${far===1?'1 hex':far+' hexes'} away`:'the deposit under the city'):'its deposit';
+  const dm=mine?` <button class="linkish small" data-act="ct-demo-ask" data-id="${esc(ct.id)}" data-k="goldmine">Dismantle…</button> Nothing comes back.`:'';
+  if(s.st==='dig')return `<b>+${s.r} gold ${s.r===1?'bar':'bars'}</b> a day from ${where}, which runs out in ${esc(fmtDur(s.d.e-now))}.`;
+  if(s.st==='lost')return `<b class="gd-idle">Idle:</b> ${T.owner[c.c]!==mi?'the city is not held.':`${where} lies on land you no longer hold.`} It runs out in ${esc(fmtDur(s.d.e-now))}.`;
+  if(s.st==='out')return `<b class="gd-idle">Idle: ${where} has run out.</b>${dm}`;
+  return `<b class="gd-idle">Idle: no gold deposit within reach.</b>${dm}`;
+}
+bldLead=(f=>function(ct,k){if(k!=='goldmine')return f.apply(this,arguments);try{const h=gdRowHtml(ct,Date.now());if(h)return {h,d:true};}catch(e){}return f.apply(this,arguments);})(bldLead);
+bldRow=(f=>function(ct,b,mine,now){const h=f.apply(this,arguments);return (b&&(b.k||b))==='goldmine'?h.replace('>Demolish</button>','>Dismantle: nothing comes back</button>'):h;})(bldRow);
+/* a mine whose deposit has run out takes no more upgrades: it is only to be dismantled */
+function gdSpent(ct,now){try{const c=ct&&ct.rec,b=c&&(c.b||[]).find(x=>x.k==='goldmine');if(!b||!(b.d<=now))return false;const s=gdState(c,b,now,null);return s.st==='out'||s.st==='none';}catch(e){return false;}}
+cxUpProblem=(f=>function(n,ct,k,st,now){if(k==='goldmine'&&gdSpent(ct,now||Date.now()))return 'Its gold deposit has run out: dismantle it instead.';return f.apply(this,arguments);})(cxUpProblem);
+cxLvBits=(f=>function(ct,k,mine,now){if(k==='goldmine'&&gdSpent(ct,now||Date.now()))return '';return f.apply(this,arguments);})(cxLvBits);
+/* the bell: a pinned notice for each mine whose deposit has run out, until it is dismantled */
+NOTIF_K.gold='Bureau of Mines';
+function gdBell(n,now){
+  if(!n||n.npc||OBS||n!==S.nation)return [];const out=[];let T;try{T=territory();}catch(e){return out;}const mi=T.byId[myId()];if(mi===undefined)return out;
+  for(const [c,b] of gdMines(n)){if(!(b.d<=now)||T.owner[c.c]!==mi)continue;const s=gdState(c,b,now,T,mi);
+    if(s.st==='out'||s.st==='none')out.push({k:'gold',kl:'Bureau of Mines',txt:`The gold deposit by ${cityLabel(n,c)} has run out, and its Gold Mine stands idle. Dismantle it to free the block; nothing comes back.`,cx:c.id,tab:'b',go:'cities'});}
+  return out;
+}
+notifItems=(f=>function(now){const r=f.apply(this,arguments);try{if(!ntfMuted('gold'))r.pin.push(...gdBell(S.nation,now||Date.now()));}catch(e){}return r;})(notifItems);
+
+/* on the map: a gold ingot on a soft glow, drawn in screen pixels under the cities (the 'screen' stage), GD_PX to 24
+   pixels across however far the map is zoomed; close up it sits in the hex's lower right, so one under a city shows */
+const GD_PX=13;
+function gdGlyphs(M){
+  const {g,s,ox,oy,w,h}=M;let D;try{D=goldDeposits(Date.now());}catch(e){return;}if(!D.length)return;
+  const hx=HEX_W*s,W=clamp(hx*0.55,GD_PX,24),k=W/9.4,dx=hx>=24?hx*0.24:0,dy=hx>=24?hx*0.2:0;
+  for(const d of D){const x=MAP.cx[d.c]*s+ox+dx,y=MAP.cy[d.c]*s+oy+dy;if(x<-W||y<-W||x>w+W||y>h+W)continue;
+    g.save();g.translate(x,y);g.scale(k,k);
+    g.beginPath();g.arc(0,0.4,6.8,0,Math.PI*2);g.fillStyle='rgba(255,206,64,.34)';g.fill();
+    g.beginPath();g.moveTo(-4.7,2.6);g.lineTo(4.7,2.6);g.lineTo(3.1,-1.7);g.lineTo(-3.1,-1.7);g.closePath();g.fillStyle='#d9a514';g.fill();
+    g.strokeStyle='#5c3f05';g.lineWidth=1.2/k;g.lineJoin='round';g.stroke();
+    g.beginPath();g.moveTo(-3.1,-1.7);g.lineTo(3.1,-1.7);g.lineTo(2.3,-0.4);g.lineTo(-2.3,-0.4);g.closePath();g.fillStyle='#fbe48a';g.fill();
+    g.restore();}
+}
+MAP_LAYERS.push({stage:'screen',kinds:['main','visit','found'],draw:gdGlyphs});
+const GD_ICO='<svg class="lg-t" width="20" height="15" viewBox="0 0 20 15" aria-hidden="true"><circle cx="10" cy="8" r="6.6" fill="rgba(255,206,64,.35)"/><path d="M4.5 11h11l-1.9-5h-7.2Z" fill="#d9a514" stroke="#5c3f05" stroke-width="1" stroke-linejoin="round"/><path d="M6.4 6h7.2l-.9 1.5H7.3Z" fill="#fbe48a"/></svg>';
+MAP_LEGEND.push(()=>`<span class="lg">${GD_ICO}Gold deposit</span>`);
+/* what a deposit means for the player: how long it lasts, who holds it, and whether a city of theirs reaches it */
+function gdSays(d,T,now){
+  const left=`Runs out in ${fmtDur(d.e-now)}.`,mi=T.byId[myId()],o=T.owner[d.c];
+  let work='';try{for(let i=0;i<T.list.length&&!work;i++){const x=T.list[i];if(x.npc)continue;for(const [c,b] of gdMines(x.n)){const q=gdOfMine(c,b);if(q&&q.id===d.id&&b.d<=now&&T.owner[c.c]===i){work=` Worked by the Gold Mine in ${cityLabel(x.n,c)}.`;break;}}}}catch(e){}
+  if(o<0)return `${left} Unclaimed: hold its hex, with a city of yours within ${GD_REACH} hexes, to mine it.`;
+  if(o!==mi)return `${left} On ${T.list[o].n.name}’s land.${work}`;
+  if(work)return left+work;
+  let city=null;try{for(const ct of cityState(T).all)if(ct.fid===myId()&&T.owner[ct.c]===mi&&hexDist(ct.c,d.c)<=GD_REACH&&gdNear(ct.c,now).some(([x])=>x.id===d.id)){city=ct;break;}}catch(e){}
+  return city?`${left} ${city.nm} is within reach: build a Gold Mine there.`:`${left} No city of yours lies within ${GD_REACH} hexes.`;
+}
+inspectFacts=(f=>function(T,cell,noHead){const h=f.apply(this,arguments);try{const now=Date.now(),d=MAP.T[cell]>=2?gdAt(cell,now):null;if(d)return h.replace(/<\/dl>$/,`<div><dt>Gold deposit</dt><dd>${esc(gdSays(d,T,now))}</dd></div></dl>`);}catch(e){}return h;})(inspectFacts);
+MAP_TIP.push(({kind,cell})=>{if(cell<0||kind==='mini'||MAP.T[cell]<2)return '';const now=Date.now(),d=gdAt(cell,now);return d?`Gold deposit, ${fmtDur(d.e-now)} left`:'';});
+
+/* gold beside the stockpile on the Cities page: bars held, bars a day, and no limit */
+STK_ICON.gold='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18.5h18l-3-7H6Z"/><path d="M7.5 11.5 9 7.5h6l1.5 4"/></svg>';
+/* a small square for each rare good beside the five materials (the owner: "add a small square next to the other
+   materials") on every stockpile bar: the goods bar (c3Strip), and the Cities page's slim bar and build tab's mini bar.
+   Every player nation sees it, a mine or not, so gold is there to be found; it opens a card of its own (rareBdHTML). */
+const rareShown=n=>!!n&&!n.npc&&cellOf(n.loc)>=0;
+function rareTitle(n,r,now){const v=rareNow(n,r,now),d=rareRate(n,r,now),I=RARE_INFO[r];return `${RES_INFO[r][0]}: ${fmtStock(v)} ${v===1?I.one:I.many}${d>0?`, +${fmtAmt(d)} a day`:''}. No storage limit. See more`;}
+const rareB=(n,r,now)=>`<b data-live="rare" data-r="${r}">${fmtStock(rareNow(n,r,now))}</b>`;
+function rareStripSq(n,now){return `<span class="stk-rare" role="group" aria-label="Rare goods">${RARE.map(r=>`<button type="button" class="stk-sq stk-${r}" data-act="res-bd" data-r="${r}" aria-haspopup="dialog" title="${esc(rareTitle(n,r,now))}"><span class="stk-sq-ic" aria-hidden="true">${STK_ICON[r]}</span>${rareB(n,r,now)}<span class="stk-sq-l">${esc(RES_INFO[r][0])}</span></button>`).join('')}</span>`;}
+const rareSlimSq=(n,now)=>RARE.map(r=>`<button type="button" class="cx-ss-r cx-ss-sq stk-${r}" data-act="res-bd" data-r="${r}" aria-haspopup="dialog" title="${esc(rareTitle(n,r,now))}">${resIco(r,'s')}<span class="u-sr">${esc(RES_INFO[r][0])} </span>${rareB(n,r,now)}<small>${(d=>d>0?'+'+fmtAmt(d)+'/day':'no limit')(rareRate(n,r,now))}</small></button>`).join('');
+const rareMiniSq=(n,now)=>RARE.map(r=>`<button type="button" class="cx-mn cx-mn-sq stk-${r}" data-act="res-bd" data-r="${r}" aria-haspopup="dialog" title="${esc(rareTitle(n,r,now))}">${resIco(r,'s')}<span class="u-sr">${esc(RES_INFO[r][0])} </span>${rareB(n,r,now)}</button>`).join('');
+c3Strip=(f=>function(n,now){const h=f.apply(this,arguments);try{if(!h||!rareShown(n))return h;const R='<div class="stk-row">',i=h.indexOf(R),j=i<0?-1:h.indexOf('</div>',i);if(j<0)return h;
+  return h.slice(0,i)+'<div class="stk-row stk-has-r">'+h.slice(i+R.length,j)+rareStripSq(n,now||Date.now())+h.slice(j);}catch(e){return h;}})(c3Strip);
+cxStockSlim=(f=>function(n,now){const h=f.apply(this,arguments);try{if(rareShown(n))return h.replace(/<\/div>$/,`<span class="cx-ss-rare"><span class="gd-sep" aria-hidden="true"></span>${rareSlimSq(n,now||Date.now())}</span></div>`);}catch(e){}return h;})(cxStockSlim);
+cxMiniStock=(f=>function(n){const h=f.apply(this,arguments);try{if(rareShown(n))return h.replace(/<\/div>$/,`<span class="gd-sep" aria-hidden="true"></span>${rareMiniSq(n,Date.now())}</div>`);}catch(e){}return h;})(cxMiniStock);
+/* the squares keep count as the stockpile does */
+setInterval(()=>{try{if(!S.nation||document.hidden)return;const els=document.querySelectorAll('[data-live="rare"]');if(!els.length)return;const now=Date.now(),v={};
+  els.forEach(el=>{const r=el.dataset.r;if(!isRare(r))return;if(!(r in v))v[r]=rareNow(S.nation,r,now);el.textContent=fmtStock(v[r]);});}catch(e){}},10000);
+/* a rare good's card, from its square: what is held and earned, what the market holds back, and where to trade it */
+function rareBdHTML(n,r){
+  const now=Date.now(),I=RARE_INFO[r],F=RARE_FN[r]||{},nm=RES_INFO[r][0],v=rareNow(n,r,now),d=rareRate(n,r,now),u=q=>q===1?I.one:I.many;
+  const held=mkEntries(n).filter(e=>e.resource===r).reduce((a,e)=>a+e.amount,0);
+  let body='';try{body=F.bd?F.bd(n,now):'';}catch(e){body='';}
+  return `<div class="rbd-modal" role="dialog" aria-modal="true" aria-labelledby="rbd-h"><button type="button" class="rbd-scrim" data-act="rbd-close" aria-label="Close" tabindex="-1"></button>
+    <div class="rbd-sheet"><button type="button" class="rbd-x linkish small" data-act="rbd-close" id="rbd-x">Close</button>
+    <p class="eyebrow">Rare goods</p><h2 class="rbd-h" id="rbd-h">${resIco(r)}${esc(nm)}</h2>
+    <p class="rbd-sum"><b>${fmtStock(v)}</b> ${u(v)} held, with no storage limit${d>0?`, gaining <b>${fmtAmt(d)}</b> a day`:''}.${held?` ${fmtStock(held)} more ${u(held)} reserved at the nation market.`:''}</p>${body}
+    <p class="rbd-note">${esc(cap1(resName(r)))} can be traded with other nations in one-time exchanges at the nation market, and never at the Bureau’s market. It cannot be raided.</p>
+    <div class="row" style="margin-top:14px"><button type="button" class="linkish small" data-act="rare-mk" data-r="${r}">Trade ${esc(resName(r))} at the nation market</button>${F.help?`<button type="button" class="linkish small" data-act="go" data-v="help" data-dl="sel:help:#help-${F.help}">How ${esc(resName(r))} works</button>`:''}</div></div></div>`;
+}
+/* gold's part of the card: each Gold Mine and how it stands */
+function goldBd(n,now){
+  const ms=gdMines(n);if(!ms.length)return `<p class="rbd-note">No Gold Mine yet. One goes up in a city with a gold deposit within ${GD_REACH} hexes, on land you hold: look for the gold bars on the map.</p>`;
+  const {T,mi}=gdTerr(n);
+  const rows=ms.map(([c,b])=>{const s=gdState(c,b,now,T,mi),v=s.st==='dig'?`+${fmtAmt(s.r)} a day, ${fmtDur(s.d.e-now)} left`:s.st==='build'?'Being built':s.st==='lost'?'Idle: land not held':'Idle: run out';return `<tr><td>${esc(cityLabel(n,c))}</td><td>${esc(v)}</td></tr>`;}).join('');
+  return `<h3 class="rbd-sec">Gold Mines</h3><table class="rbd-t">${rows}<tr class="rbd-tot"><td>Dug a day</td><td>${rbdNum(goldRate(n,now))}</td></tr></table>`;
+}
+rbdHTML=(f=>function(n,r){return isRare(r)?rareBdHTML(n,r):f.apply(this,arguments);})(rbdHTML);
+rbdShow=(f=>function(r){if(!isRare(r))return f.apply(this,arguments);if(!S.nation)return;let el=document.getElementById('rbd-root');
+  if(!el){el=document.createElement('div');el.id='rbd-root';document.body.appendChild(el);}
+  rbdOpen=r;el.innerHTML=rbdHTML(S.nation,r);const x=document.getElementById('rbd-x');if(x)x.focus();})(rbdShow);
+/* "Trade gold at the nation market": Trade › Market, with gold offered in the form */
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="rare-mk"]');if(!el||!S.nation||!isRare(el.dataset.r))return;
+  MK.gv=el.dataset.r;TRV.want='market';go('trade');requestAnimationFrame(()=>{const m=document.getElementById('nation-market');if(m)m.scrollIntoView({block:'start'});});});
+document.addEventListener('submit',e=>{if(e.target&&e.target.id==='mk-form')MK.gv='';});
+
+/* the Cities page's picture of it, and its icon: a headframe over the shaft, a shed and a pile of bars */
+Object.assign(DC_GLYPH,{
+  goldmine:{w:5.6,h:3.9,f:(q,x)=>{q.box('face',x,2.0,1.3,{flat:1});q.rect('roof',x-0.1,-1.55,2.2,0.25);q.rect('cut',x+0.7,-0.8,0.6,0.8);
+    q.ln('ink',0.18,[[x+2.6,0],[x+3.6,-3.4]],[[x+4.6,0],[x+3.6,-3.4]],[[x+2.95,-1.2],[x+4.25,-1.2]]);q.rect('back',x+3.25,-3.85,0.7,0.7,{ol:1});
+    q.poly('fire',[[x+4.7,0],[x+5.6,0],[x+5.35,-0.45],[x+4.95,-0.45]],{ol:1});}}
+});
+Object.assign(BLD_ICO,{goldmine:'<path d="M3.5 20.5h17"/><path d="M5.5 20.5 10 6l4.5 14.5M7.4 14.5h5.2"/><circle cx="10" cy="5.5" r="1.8"/><path d="M15 20.5l1.2-3h3.6l1.2 3"/>'});
+HELP_EXT.push({k:'gold',t:'Gold deposits and the Gold Mine',body:()=>`<p>Every region always has <b>${GD_N} gold deposits</b>, drawn on the map as a gold bar. Each one runs out after ${GD_LIFE[0]} to ${GD_LIFE[1]} days, and the moment it does a new one appears somewhere else on the map. Hills and mountains hold gold more often than flat land. Select a deposit's hex to see how long it has left and who holds it.</p>
+  <p><b>The Gold Mine</b> goes up in a city with a deposit within ${GD_REACH} hexes, on land you hold, for ${esc(costText(bCost(S.nation,'goldmine')))}. It digs <b>1 gold bar a day</b>, and one more for each of its five upgrades: <b>6 a day at gold</b>. Each upgrade costs twice the one before, so the last ones need a large stockpile and Warehouses to hold it. The mine digs while you hold both its city and the deposit's hex.</p>
+  <p>When its deposit runs out, the mine stands idle and the bell tells you. Dismantle it from its row on the Cities page to free the block. Nothing comes back.</p>
+  <p><b>Gold</b> has no storage limit and cannot be raided. It sits in a small square beside the five materials on every stockpile bar; tap it to see your mines. Trade it with other nations in one-time exchanges at the nation market (Trade › Market). It is kept for <b>tier III</b> buildings.</p>`});
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.GOLD={RARE,isRare,rareNow,rareRate,rareAdd,rareTake,qtyName,mkTerms,mkEntry,mkReserve,mkView,MK,c3Strip,cxStockSlim,cxMiniStock,rbdShow,goldDeposits,gdLaneAt,gdNear,gdOfMine,gdState,gdDug,goldNow,goldRate,gdBell,gdNeedWhy,gdSays,gdRowHtml,inspectFacts,cityState,territory,myId,buildProblem,cxUpQuote,cxUpList,cxUpProblem,bCost,stockNow,MAP,centerMain};}catch(e){}
 if(hot&&typeof hot.snapshot==='function'){try{hot.snapshot(()=>({view:S.view,openIssue:S.openIssue,result:S.result,visit:S.visit,censusKey:S.censusKey,settings:S.settings,draft:S.draft,mapViews:S.mapViews,mapSel:S.mapSel,mapPick:S.mapPick}));}catch(e){}}
 /* the lost tribes' first-contact edicts: after every other edict, so no number moves */
 for(const is of TB_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;}
@@ -133100,6 +133688,8 @@ for(const is of TB_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_
 for(const is of GR_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;is.nr=true;is.gr=grStep(is.id);}
 /* the Ministry of Culture's National Academy of Music, which opens the Anthem Studio: after every other edict, so no number moves */
 for(const is of AN_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;is.nr=true;is.an=1;}
+/* the Assembly's summons (5 December 2026): after every other edict, so no number moves */
+for(const is of ASJ_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;is.nr=true;is.asj=1;}
 if(hot&&typeof hot.ready==='function')hot.ready(start);else start((hot&&hot.data)||{});
 })();
 </script>

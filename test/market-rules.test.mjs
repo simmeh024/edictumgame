@@ -8,9 +8,21 @@ const acceptance = () => ({ actor: 'b', region: 'meridian', now: 2000, atWar: fa
 
 test('only finite whole amounts of different known resources form an offer', () => {
   assert.deepEqual(marketTerms(terms), terms);
-  for (const bad of [{ giveAmount: 0 }, { giveAmount: 1.5 }, { wantAmount: Infinity }, { wantAmount: 301 }, { wantResource: 'iron' }, { giveResource: 'gold' }]) {
+  for (const bad of [{ giveAmount: 0 }, { giveAmount: 1.5 }, { wantAmount: Infinity }, { wantAmount: 301 }, { wantResource: 'iron' }, { giveResource: 'silver' }, { wantResource: 'au' }]) {
     assert.equal(marketTerms({ ...terms, ...bad }), null);
   }
+});
+test('gold, the first rare good, trades either way like a material', () => {
+  const g = { giveResource: 'gold', giveAmount: 3, wantResource: 'food', wantAmount: 240 };
+  assert.deepEqual(marketTerms(g), g);
+  assert.deepEqual(marketTerms({ ...g, giveResource: 'timber', wantResource: 'gold', wantAmount: 2 }), { giveResource: 'timber', giveAmount: 3, wantResource: 'gold', wantAmount: 2 });
+  assert.equal(marketTerms({ ...g, wantResource: 'gold' }), null);
+  assert.equal(marketTerms({ ...g, giveAmount: 301 }), null);
+  const o = marketOffer({ owner: 'a', region: 'meridian', terms: g, now: 1000 });
+  assert.deepEqual(marketAccept(o, { actor: 'b', region: 'meridian', now: 2000, atWar: false, reserved: { id: 'pay1', resource: 'food', amount: 240 } }).status, 'accepted');
+  const done = { ...o, status: 'accepted', acceptedBy: 'b', acceptedReservation: 'pay1' };
+  assert.deepEqual(marketResolution(done, { id: 'pay1', role: 'taker', actor: 'b', resource: 'food', amount: 240 }, 3000), { action: 'credit', resource: 'gold', amount: 3 });
+  assert.deepEqual(marketResolution(done, { id: 'mk1', role: 'maker', actor: 'a', resource: 'gold', amount: 3 }, 3000), { action: 'credit', resource: 'food', amount: 240 });
 });
 test('acceptance requires a live offer, a different nation in the same region, peace, and the exact reserved payment', () => {
   const o = offer(), a = acceptance();
