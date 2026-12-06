@@ -69,7 +69,8 @@ const stipend = p => p.evaluate(() => { const D = window.EDICTUM_PROBE.DLG(), n 
 const aPre = await stock(A), r0 = await rank(A), s0 = await stipend(A);
 await A.click('#sc-send');
 const a1 = await stock(A), up = (await rank(A)) - r0, s1 = await stipend(A), stipendPaid = !s0.paid && s1.paid ? s0.pay : 0, gift = { iron: 15 * up, goods: 15 * up + stipendPaid };
-check('sending closes the dialog and says it is on its way', await until(() => A.evaluate(() => !document.getElementById('sc-dlg')), 30000) && await toastHas(A, /on its way to Receivia|is packed/));
+{ const shut = await until(() => A.evaluate(() => !document.getElementById('sc-dlg')), 30000), said = shut && await toastHas(A, /on its way to Receivia|is packed/);
+  check('sending closes the dialog and says it is on its way', shut && said, shut && said ? '' : JSON.stringify(await A.evaluate(() => ({ dialog: document.getElementById('sc-dlg') ? 'open' : 'closed', button: document.getElementById('sc-send')?.textContent, shown: window.__toasts || [] })))); }
 check('the server files it, with the message', await until(async () => (await docs()).some(d => d.f === uidA && d.to === uidB && d.q === total && d.m === 'Welcome to the region, neighbour!'), 30000), JSON.stringify(await docs()));
 check('the sender’s record marks it filed, without the message', await until(() => A.evaluate(() => (G.S.nation.scx || []).length === 1 && G.S.nation.scx[0].k === 1 && !JSON.stringify(G.S.nation.scx).includes('neighbour')), 20000));
 check('the materials left the sender’s stockpile', Object.entries(give).every(([k, v]) => { const d = aPre[k] - a1[k] + (gift[k] || 0); return d >= v - 1 && d <= v + 1; }), JSON.stringify([aPre, a1, give, { ranksUp: up, stipend: stipendPaid }]));

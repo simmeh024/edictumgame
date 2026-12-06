@@ -68171,11 +68171,15 @@ function toast(msg){
   if(typeof gamesLocal!=='function'){}else if(typeof msg==='string')msg=gamesLocal(msg);else if(msg&&typeof msg==='object'&&typeof msg.m==='string')msg={...msg,m:gamesLocal(msg.m)};
   const item={m:String(msg&&typeof msg==='object'?msg.m:msg??'').trim(),links:msg&&typeof msg==='object'&&Array.isArray(msg.links)?msg.links:[],cf:!!(msg&&typeof msg==='object'&&msg.cf)};
   /* k: the toast's kind when its words do not tell it (toastKind); go: a button to a page, {v, l} */
-  if(msg&&typeof msg==='object'){if(typeof msg.k==='string'&&msg.k)item.k=msg.k;if(msg.go&&typeof msg.go.v==='string')item.go={v:msg.go.v,l:String(msg.go.l||'')};if(msg.act&&typeof msg.act.a==='string')item.act={a:msg.act.a,l:String(msg.act.l||'')};}
+  if(msg&&typeof msg==='object'){if(typeof msg.k==='string'&&msg.k)item.k=msg.k;if(msg.go&&typeof msg.go.v==='string')item.go={v:msg.go.v,l:String(msg.go.l||'')};if(msg.act&&typeof msg.act.a==='string')item.act={a:msg.act.a,l:String(msg.act.l||'')};if(msg.p)item.p=1;}
   if(!item.m)return;
   const same=x=>x&&x.m===item.m&&JSON.stringify(x.links)===JSON.stringify(item.links);
   if(same(TOASTQ.cur)||TOASTQ.q.some(same))return;
-  TOASTQ.q.push(item);if(TOASTQ.q.length>5)TOASTQ.q.splice(0,TOASTQ.q.length-5);
+  /* the queue keeps five, dropping the oldest. p: the answer to the player's own click (a Supply Cache sent), which goes
+     ahead of the notices waiting and is never the one dropped, as the rewards that click earns arrive right behind it */
+  const free=()=>TOASTQ.q.findIndex(x=>!x.p);
+  if(item.p){const i=free();TOASTQ.q.splice(i<0?TOASTQ.q.length:i,0,item);}else TOASTQ.q.push(item);
+  while(TOASTQ.q.length>5){const i=free();TOASTQ.q.splice(i<0?0:i,1);}
   toastNext();
 }
 /* the address shows a page's player-facing name where it differs from its internal one (#edicts, not #issues) */
@@ -83490,9 +83494,9 @@ async function scSendNow(){
   SC.busy=id;const btn=document.getElementById('sc-send');if(btn){btn.disabled=true;btn.textContent='Sending…';}say('');
   let res='wait';try{res=await scFile(id,true);}catch(e){}finally{SC.busy='';}
   scDlgClose();render();
-  if(res==='sent')toast(`Your Supply Cache of ${fmt0(q)} materials is on its way to ${nm}.`);
-  else if(res.startsWith('back:'))toast(`Your Supply Cache could not be sent: ${res.slice(5)} Its materials are back in your stockpile.`);
-  else{SC.waited.add(id);toast(`Your Supply Cache to ${nm} is packed. It goes as soon as your nation is saved.`);}
+  if(res==='sent')toast({m:`Your Supply Cache of ${fmt0(q)} materials is on its way to ${nm}.`,p:1});
+  else if(res.startsWith('back:'))toast({m:`Your Supply Cache could not be sent: ${res.slice(5)} Its materials are back in your stockpile.`,p:1});
+  else{SC.waited.add(id);toast({m:`Your Supply Cache to ${nm} is packed. It goes as soon as your nation is saved.`,p:1});}
   try{window.edictumStat&&window.edictumStat('supply_cache',{q});}catch(e){}
 }
 
