@@ -56,6 +56,13 @@ export function nationRow(id, shared, priv, now) {
   const days = new Set(), from = now - 14 * DAY;
   for (const h of arr(r.hist)) { const t = num(h?.t); if (t > from && t <= now + 60000) days.add(dayKey(t)); }
   for (const a of ans) if (a[0] > from) days.add(dayKey(a[0]));
+  /* for the funnel (6 December 2026): the edicts decided after the founding one (fd-settle, where the capital stands),
+     counting those the record no longer holds (it keeps its latest 80, and dec counts them all); whether the player
+     came back a day later (a ruling or a point of history 20 hours after founding); the page they last left from (lpv) */
+  const f0 = num(r.founded), backAt = f0 > 0 ? f0 + 20 * 3600000 : Infinity, late = t => num(t) >= backAt && num(t) <= now + 60000;
+  let rdIn = 0, allIn = 0;
+  for (const a of arr(r.answered)) if (a && a.o >= 0) { allIn++; if (a.id !== 'fd-settle') rdIn++; }
+  const back = arr(r.answered).some(a => late(a?.t)) || arr(r.hist).some(h => late(h?.t));
   const row = {
     id, reg: String(shared.reg || r.reg || ''), name: String(shared.name || r.name || '').slice(0, 40), pop: num(shared.pop) || num(r.pop),
     t: num(shared.updatedAt) || num(r.updatedAt) || ms(shared.ts), founded: num(r.founded),
@@ -64,6 +71,7 @@ export function nationRow(id, shared, priv, now) {
     tut: arr(tut.lc).filter(k => typeof k === 'string').slice(0, 80), lists: typeof tut.ch === 'string' ? tut.ch : '', glk: r.glk === 1, f,
     d14: days.size, r14: ans.filter(a => a[2] >= 0 && a[0] > from).length,
   };
+  row.rd = rdIn + Math.max(0, row.dec - allIn); row.back = back; row.lpv = typeof r.lpv === 'string' ? r.lpv.slice(0, 32) : '';
   row.eng = engagement(row);
   Object.assign(row, rowMore(r, now), rowActs(r, now), rowResearch(r, now), rowSack(r, now), rowQueue(r, now));
   return row;
@@ -78,11 +86,15 @@ export function engagement(x) {
   return [Math.round(40 * d / 14 + 25 * Math.min(1, r / 30) + 15 * Math.min(1, u / 8) + 20 * Math.min(1, c / 3)), d, r, u, c];
 }
 /* The steps from founding to a nation that is settled in, in the order the game leads a newcomer through them: each a
-   bit of the mask funnelMask() gives. A step is what the record shows now (land lost in a war no longer counts). */
-export const FUNNEL = ['settled', 'land', 'build', 'ruled', 'cities', 'charter', 'registered'];
+   bit of the mask funnelMask() gives. A step is what the record shows now (land lost in a war no longer counts).
+   Since 6 December 2026 (the first steps): the first edict decided comes right after settling (its result page offers
+   the next), and the founding edict itself no longer counts as one (rd); then three and five decided, and back a day later. */
+export const FUNNEL = ['settled', 'ruled', 'land', 'build', 'ruled3', 'ruled5', 'back', 'cities', 'charter', 'registered'];
 export function funnelMask(x, registered) {
-  const has = [x.f.includes('settled'), x.f.includes('land'), x.f.includes('build'), x.dec > 0, x.f.includes('cities'), x.lists.includes('c'), !!registered];
-  return has.reduce((m, ok, i) => ok ? m | (1 << i) : m, 0);
+  const f = Array.isArray(x.f) ? x.f : [], rd = Number(x.rd ?? x.dec) || 0;
+  const has = { settled: f.includes('settled'), ruled: rd > 0, land: f.includes('land'), build: f.includes('build'), ruled3: rd >= 3, ruled5: rd >= 5,
+    back: !!x.back, cities: f.includes('cities'), charter: String(x.lists || '').includes('c'), registered: !!registered };
+  return FUNNEL.reduce((m, k, i) => has[k] ? m | (1 << i) : m, 0);
 }
 /* the engagement scores of every nation, for Player search: written as ENG_PARTS documents statsEngage/<n>
    {at, m: {uid: [score, days, rulings, uses, social]}} whenever the statistics are counted (the admin portal, at most
@@ -288,7 +300,7 @@ export function summarize(g, reg = '', now = g.at) {
 const FUNNEL_MAX = 3000;
 function funnelList(R, g, from) {
   const regd = new Set(g.accts.filter(a => a.registered).map(a => a.id)), L = R.filter(x => x.founded >= from).sort((a, b) => b.founded - a.founded);
-  return { steps: FUNNEL, from, total: L.length, nations: L.slice(0, FUNNEL_MAX).map(x => [x.id, x.name, x.reg, x.founded, x.t, funnelMask(x, regd.has(x.id))]) };
+  return { steps: FUNNEL, from, total: L.length, nations: L.slice(0, FUNNEL_MAX).map(x => [x.id, x.name, x.reg, x.founded, x.t, funnelMask(x, regd.has(x.id)), x.lpv || '']) };
 }
 /* this month's players by engagement score, in quarters, and the most engaged of them */
 function engageBands(active30) {

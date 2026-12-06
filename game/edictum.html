@@ -8527,6 +8527,28 @@ html.ux-has-sections{--ux-index-height:54px}.ux-has-sections .flag-preview-row>.
 .cz-pn{width:80px;height:60px;color:var(--ink)}
 /* the founding edict's map of three pins */
 .fd-map{margin:18px 0 6px}
+.fd-own{margin:8px 0 0;padding:10px 12px;border-radius:8px;border:1px dashed var(--rule,#c8bfa8)}.fd-own p{margin:0}.fd-own.on{border-style:solid;border-color:var(--accent)}.fd-own .row{margin-top:8px;gap:10px;align-items:center}
+#fd-fs-own:empty{display:none}
+/* the first steps (a new player's first edicts) */
+.ntr-chips{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin:6px 0 8px;font-size:13px}
+.ntr-chips-k{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.ntr-chip{padding:1px 8px;border-radius:999px;border:1px solid var(--rule,#c8bfa8);white-space:nowrap}
+.ntr-chip.up{color:#1f6b3a;border-color:#7fb08f;background:#eaf5ee}.ntr-chip.down{color:#9a2a22;border-color:#d79a93;background:#fbecea}
+:root[data-theme="dark"] .ntr-chip.up{color:#9fe0b4;background:#173524;border-color:#3d7a52}:root[data-theme="dark"] .ntr-chip.down{color:#f3b3ab;background:#3b1a17;border-color:#8a3d35}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ntr-chip.up{color:#9fe0b4;background:#173524;border-color:#3d7a52}:root:not([data-theme="light"]) .ntr-chip.down{color:#f3b3ab;background:#3b1a17;border-color:#8a3d35}}
+.ntr-fit{margin:6px 0 0;font-weight:700;color:var(--asj-gold)}.opt.ntr-fits{box-shadow:inset 3px 0 0 var(--asj-gold)}
+.ntr-more{margin-left:4px}
+.ntr-pick,.ntr-offer{margin:18px 0;padding:16px 18px;border-radius:10px;background:var(--sheet);border:1px solid var(--rule,#c8bfa8);border-top:4px solid var(--asj-green)}
+.ntr-pick .eyebrow{color:var(--asj-green)}.ntr-goals{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}.btn.ghost.ntr-goal.on,.btn.ghost.ntr-goal.on:hover{background:var(--asj-green);color:#fff;border-color:var(--asj-green)}
+.ntr-pick>:first-child,.ntr-offer>:first-child{margin-top:0}
+.ntr-pick-k{margin:0 0 8px;font-weight:700}.ntr-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.ntr-ecard{display:flex;flex-direction:column;gap:4px;text-align:left;padding:12px 14px;border-radius:8px;border:1px solid var(--rule,#c8bfa8);background:var(--paper,transparent);color:var(--ink);cursor:pointer;font:inherit}
+.ntr-ecard:hover,.ntr-ecard:focus-visible{border-color:var(--accent)}.ntr-ecard b{font:700 16px/1.3 Georgia,serif}.ntr-ecard-q{font-size:13.5px;color:var(--ink-2)}.ntr-ecard-go{margin-top:auto;font-size:13px;font-weight:700;color:var(--accent)}
+.ntr-top{background:color-mix(in srgb,var(--asj-gold) 14%,transparent)}.ntr-top-k{margin:0 0 6px}.ntr-see{margin-left:6px}
+.ntr-wait{margin:14px 0 6px;padding:10px 12px;border-radius:8px;background:color-mix(in srgb,var(--asj-green) 10%,transparent)}.ntr-wait p{margin:0}.ntr-wait-m{margin-top:6px!important}
+.ntr-push{margin:10px 0}.ntr-push p{margin:0}.ntr-push-row{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}.ntr-push .hint{margin-top:4px}.ntr-task{font-size:13.5px;font-weight:700}.ntr-task.done{color:var(--asj-green)}
+[data-ntr-spot]{outline:3px solid var(--asj-gold);outline-offset:3px;border-radius:6px;animation:asj-spot 1.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){[data-ntr-spot]{animation:none}}
 .fd-map .map-wrap:not(.is-full){max-height:56vh}
 .fd-key{display:flex;flex-wrap:wrap;gap:4px 18px;margin:8px 0 0}
 .fd-key b{font-family:var(--f-display);color:var(--accent)}
@@ -33439,7 +33461,7 @@ const UNLOCKS={
   /* epithets, shown after the nation's name */
   't-lawgiver':{k:'title',n:'the Lawgiver',src:'ach'},'t-builder':{k:'title',n:'the Builder',src:'ach'},'t-explorer':{k:'title',n:'the Explorer',src:'ach'},
   't-cartographer':{k:'title',n:'the Cartographer',src:'ach'},'t-peacemaker':{k:'title',n:'the Peacemaker',src:'ach'},'t-conqueror':{k:'title',n:'the Conqueror',src:'ach'},
-  't-unbowed':{k:'title',n:'the Unbowed',src:'ach'},'t-merchant':{k:'title',n:'the Merchant',src:'ach'},'t-champion':{k:'title',n:'the Champion',src:'ach'},
+  't-unbowed':{k:'title',n:'the Unbowed',src:'ach'},'t-merchant':{k:'title',n:'the Merchant',src:'ach'},'t-champion':{k:'title',n:'the Champion',src:'ach'},'t-initiate':{k:'title',n:'the Initiate',src:'ach'},
   't-spymaster':{k:'title',n:'the Spymaster',src:'ach'},'t-diplomat':{k:'title',n:'the Diplomat',src:'ach'},'t-great':{k:'title',n:'the Great',src:'ach'},
   't-serene':{k:'title',n:'the Serene',src:'ach'},'t-eccentric':{k:'title',n:'the Eccentric',src:'ach'},'t-green':{k:'title',n:'the Green',src:'ach'},
   't-wise':{k:'title',n:'the Wise',src:'ach'},'t-pious':{k:'title',n:'the Pious',src:'ach'},'t-free':{k:'title',n:'the Free',src:'ach'},
@@ -59802,6 +59824,16 @@ if(window.__edictum)window.__edictum.reviseOwn=rev=>{if(OBS||PV||tabPassive||!S.
 /* drafts: those alone, which the reload for a newer map's record (src/shim.js, newerMap) waits for, as for typing */
 const pageDrafts=()=>!!(S.msgDraft||S.asmDraft||S.asmMsgDraft||S.dspDraft||S.flkDraft||S.rmbDraft||S.loreEdit);
 if(window.__edictum){window.__edictum.flushSaves=flushNow;window.__edictum.drafts=pageDrafts;window.__edictum.keepPage=()=>tabPassive||!S.nation||pageDrafts();}
+/* the page a new nation's player leaves from (n.lpv, private: src/shim.js NX_KEYS), for the admins' onboarding funnel
+   (functions/stats.js, "Where they were when they left"): set as the tab is put away or closed, before the save sent
+   then (flushNow, just below), and only in the nation's first week, when the page changed */
+function lpvKey(){const v=String(S.view||'');return (v==='issues'?(S.result?'issues:result':S.openIssue?'issues:edict':'issues'):v).slice(0,32);}
+function lpvKeep(){
+  const n=S.nation;if(OBS||PV||tabPassive||!n||n.npc||S.mode!=='world'||!n.name||!(+n.founded)||Date.now()-n.founded>7*DAY)return;
+  const k=lpvKey();if(!k||n.lpv===k)return;n.lpv=k;n._dirty=true;remoteDirty=true;
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')try{lpvKeep();}catch(e){}});
+window.addEventListener('pagehide',()=>{try{lpvKeep();}catch(e){}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushNow();});
 window.addEventListener('pagehide',()=>{flushNow();});
 function resumeNation(e){
@@ -69968,7 +70000,7 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
    alerts the alerts job files every fifteen minutes (functions/alerts.js), whose unseen count shows in the admin menu.
    CSS prefix adin-. */
 const ADIN={fun:null,feat:'trade'};
-const ST_FUN={settled:'Settled a capital',land:'Claimed land',build:'Started a building',ruled:'Decided an edict',cities:'Founded a second city',charter:'Finished the charter',registered:'Linked a sign-in'};
+const ST_FUN={settled:'Settled a capital',ruled:'Decided a first edict',land:'Claimed land',build:'Started a building',ruled3:'Decided three edicts',ruled5:'Decided five edicts',back:'Came back a day later',cities:'Founded a second city',charter:'Finished the charter',registered:'Linked a sign-in'};
 const adinDay=t=>new Date(t).toISOString().slice(0,10);
 /* development news by UTC day, for the charts' release markers */
 function stRelDays(d){const m={};for(const r of d.releases||[]){const k=adinDay(r.t);(m[k]=m[k]||[]).push(r.ti||'A release');}return m;}
@@ -69987,22 +70019,35 @@ function adinFunnel(F){
   const W=[];for(let w=7;w>=0;w--){const a=F.from+w*7*DAY;W.push({w:String(a),a,L:F.nations.filter(x=>x[3]>=a&&x[3]<a+7*DAY)});}
   return [{w:'all',a:F.from,L:F.nations}].concat(W);
 }
-const adinFirstGap=m=>{for(let i=0;i<7;i++)if(!(m&(1<<i)))return i;return 7;};
+const adinFirstGap=(m,n=7)=>{for(let i=0;i<n;i++)if(!(m&(1<<i)))return i;return n;};
+/* the page a nation's player last left from (functions/stats.js lpv; game: lpvKey), in words */
+const ADIN_LEFT={'issues:edict':'An edict, open','issues:result':'An edict’s result','issues':'Edicts, the list'};
+function adinPage(k){if(ADIN_LEFT[k])return ADIN_LEFT[k];let l='';try{l=navLabel(k);}catch(e){}return l||k.charAt(0).toUpperCase()+k.slice(1);}
+/* where the new players who have not been back for a day were when they left (lpv, kept since 6 December 2026) */
+function adinLeft(F,S_){
+  const gone=F.nations.filter(x=>x[6]&&x[4]&&Date.now()-x[4]>DAY);if(!gone.length)return '';
+  const r1=1<<S_.indexOf('ruled'),by=new Map();for(const x of gone){const L=by.get(x[6])||[];L.push(x);by.set(x[6],L);}
+  const L=[...by.entries()].sort((a,b)=>b[1].length-a[1].length).slice(0,15);
+  return `<details class="adst-tbl adin-left"><summary>Where they were when they left: ${stN(gone.length)} ${gone.length===1?'nation':'nations'} not back for a day</summary>
+    <p class="hint">The page each new player had open when they last put the game away or closed it, for the nations founded since 6 December that have not been played for a day (kept in their first week only).</p>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Page</th><th class="num">Nations</th><th class="num">Share</th><th class="num">Never decided an edict</th></tr></thead><tbody>
+    ${L.map(([k,X])=>`<tr><td>${esc(adinPage(k))}</td><td class="num">${stN(X.length)}</td><td class="num">${stPc(X.length,gone.length)}</td><td class="num">${r1>0?stN(X.filter(x=>!(x[5]&r1)).length):'–'}</td></tr>`).join('')}</tbody></table></div></details>`;
+}
 function stFunnel(d){
   const F=d.funnel;if(!F||!F.nations.length)return '<p class="hint">No nations founded in the last eight weeks.</p>';
   const S_=F.steps,rows=adinFunnel(F),all=rows[0].L;
   /* the step where the most of those who got that far stopped */
   let worst=null;
   S_.forEach((k,i)=>{const prev=all.filter(x=>(x[5]&((1<<i)-1))===((1<<i)-1)),go=prev.filter(x=>x[5]&(1<<i));if(prev.length>=5){const drop=1-go.length/prev.length;if(!worst||drop>worst.drop)worst={k,drop,of:prev.length};}});
-  const cell=(R,i)=>{const n=R.L.length,k=R.L.filter(x=>x[5]&(1<<i)).length,stuck=R.L.filter(x=>adinFirstGap(x[5])===i).length,p=n?k/n*100:0,on=ADIN.fun&&ADIN.fun.w===R.w&&ADIN.fun.s===i;
+  const cell=(R,i)=>{const n=R.L.length,k=R.L.filter(x=>x[5]&(1<<i)).length,stuck=R.L.filter(x=>adinFirstGap(x[5],S_.length)===i).length,p=n?k/n*100:0,on=ADIN.fun&&ADIN.fun.w===R.w&&ADIN.fun.s===i;
     if(!n)return '<td class="num hint">–</td>';
     return `<td class="num adin-fc${on?' on':''}" style="background:color-mix(in srgb,var(--accent) ${Math.round(p*.32)}%,transparent)"><button type="button" class="linkish${on?' on':''}" data-act="st-fun" data-w="${R.w}" data-s="${i}" aria-pressed="${on}" data-tip="${esc(`${k} of ${n} ${ST_FUN[S_[i]].toLowerCase()}; ${stuck} stopped just before it`)}">${Math.round(p)}%</button><span class="hint">${stuck} stuck</span></td>`;};
-  const sel=ADIN.fun&&rows.find(R=>R.w===ADIN.fun.w),pick=sel?sel.L.filter(x=>adinFirstGap(x[5])===ADIN.fun.s).sort((a,b)=>b[4]-a[4]):null;
+  const sel=ADIN.fun&&rows.find(R=>R.w===ADIN.fun.w),pick=sel?sel.L.filter(x=>adinFirstGap(x[5],S_.length)===ADIN.fun.s).sort((a,b)=>b[4]-a[4]):null;
   return `<p class="hint">Each row is the nations founded that week; each cell, how many of them have done the step (as their records show it now). A nation is <b>stuck</b> at the first step it has not done. Choose a cell to see who is stuck there.${worst?` The biggest drop: of the ${stN(worst.of)} who got as far, ${stPc(Math.round(worst.drop*worst.of),worst.of)} stopped before “${esc(ST_FUN[worst.k])}”.`:''}${F.total>F.nations.length?` Only the ${stN(F.nations.length)} newest of ${stN(F.total)} are counted.`:''}</p>
     <div class="tbl-wrap"><table class="tbl adin-fun"><thead><tr><th>Founded</th><th class="num">Nations</th>${S_.map(k=>`<th class="num">${esc(ST_FUN[k])}</th>`).join('')}</tr></thead><tbody>
     ${rows.map(R=>`<tr${R.w==='all'?' class="adin-all"':''}><td>${R.w==='all'?'<b>All eight weeks</b>':'Week of '+esc(fmtDate(R.a))}</td><td class="num">${stN(R.L.length)}</td>${S_.map((k,i)=>cell(R,i)).join('')}</tr>`).join('')}</tbody></table></div>
     ${pick?`<div class="adin-stuck" id="adin-stuck"><h3 class="help-h3">${esc(sel.w==='all'?'Founded in the last eight weeks':'Founded the week of '+fmtDate(sel.a))}, stuck before “${esc(ST_FUN[S_[ADIN.fun.s]])}” <span class="hint">· ${stN(pick.length)}</span> <button type="button" class="linkish" data-act="st-fun-close">Close</button></h3>
-      ${pick.length?`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Nation</th><th>Region</th><th>Founded</th><th>Last active</th><th>Steps done</th><th>Player</th></tr></thead><tbody>${pick.slice(0,200).map(x=>`<tr><td>${esc(x[1])}</td><td>${esc(regName(x[2]))}</td><td>${esc(rel(x[3]))}</td><td>${x[4]?esc(rel(x[4])):'–'}</td><td><span class="adin-steps">${S_.map((k,i)=>`<i class="${x[5]&(1<<i)?'y':''}" data-tip="${esc(ST_FUN[k])}${x[5]&(1<<i)?': done':': not yet'}"></i>`).join('')}</span></td><td><div class="row"><button class="btn ghost small" data-act="admin-inspect" data-id="${esc(x[0])}">Inspect player</button>${x[2]===REG.id?`<button class="btn ghost small" data-act="visit" data-id="${esc(x[0])}">View nation</button>`:obsVisitBtn(x[2],x[0])}</div></td></tr>`).join('')}</tbody></table></div>${pick.length>200?`<p class="hint">The 200 most recently active of ${stN(pick.length)}.</p>`:''}`:'<p class="hint">No one is stuck here.</p>'}</div>`:''}`;
+      ${pick.length?`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Nation</th><th>Region</th><th>Founded</th><th>Last active</th><th>Steps done</th><th>Player</th></tr></thead><tbody>${pick.slice(0,200).map(x=>`<tr><td>${esc(x[1])}</td><td>${esc(regName(x[2]))}</td><td>${esc(rel(x[3]))}</td><td>${x[4]?esc(rel(x[4])):'–'}</td><td><span class="adin-steps">${S_.map((k,i)=>`<i class="${x[5]&(1<<i)?'y':''}" data-tip="${esc(ST_FUN[k])}${x[5]&(1<<i)?': done':': not yet'}"></i>`).join('')}</span></td><td><div class="row"><button class="btn ghost small" data-act="admin-inspect" data-id="${esc(x[0])}">Inspect player</button>${x[2]===REG.id?`<button class="btn ghost small" data-act="visit" data-id="${esc(x[0])}">View nation</button>`:obsVisitBtn(x[2],x[0])}</div></td></tr>`).join('')}</tbody></table></div>${pick.length>200?`<p class="hint">The 200 most recently active of ${stN(pick.length)}.</p>`:''}`:'<p class="hint">No one is stuck here.</p>'}</div>`:''}${adinLeft(F,S_)}`;
 }
 /* ── feature use night by night (statsDays feat/act30) ── */
 function stFeatHist(d,R){
@@ -74800,32 +74845,50 @@ issueView=(f=>function(v){
   const n=S.nation;if(S.openIssue!==FD_ID||!n||cellOf(n.loc)>=0)return f.apply(this,arguments);
   const cells=fdSites(n,territory()),key=FD_KIND.map((l,i)=>`<span><b>${roman(i+1)}</b> ${esc(l)}${cells[i]>=0?' · '+esc(landName(cells[i])):''}</span>`).join('');
   return f.apply(this,arguments)
-    .replace(/(<p class="issue-q">[\s\S]*?<\/p>)/,`$1<div class="fd-map">${mapBox('found','')}<p class="hint fd-key">${key}</p></div>`)
+    .replace(/(<p class="issue-q">)/,`<div class="fd-map">${mapBox('found','')}<p class="hint fd-key">${key}</p>${fdOwnHTML(n)}</div>$1`)
     .replace(/<div class="issue-foot">[\s\S]*?<\/div>/,`<div class="issue-foot fd-foot"><button type="button" class="btn ghost" data-act="fd-reroll">Three other places</button><button type="button" class="btn ghost" data-act="fd-own">Choose a spot yourself</button><span class="hint">The capital’s place is permanent. The land around it grows with land credits.</span></div>`);
 })(issueView);
 MAP_LAYERS.push({stage:'top',kinds:['found'],draw:M=>{
   if(!S.nation||S.openIssue!==FD_ID||!S.fdSites)return;const g=M.g;g.textAlign='center';g.textBaseline='alphabetic';
   S.fdSites.cells.forEach((c,k)=>{if(c<0)return;const [x,y]=M.scr(c);if(M.off(x,y))return;drawPin(g,x,y,M.col);g.font='700 14px '+MAP_FONT;mfxLabel(g,roman(k+1),x,y-24,M.col,3);});
+  if(S.fdOwn>=0){const [x,y]=M.scr(S.fdOwn);if(!M.off(x,y)){drawPin(g,x,y,M.col);g.font='700 13px '+MAP_FONT;mfxLabel(g,'Your choice',x,y-24,M.col,3);}}
 }});
+/* a click on a pin points to its motion; a click anywhere else on the map chooses a spot of the player's own (6 Dec
+   2026: "let them choose where to settle from there"), settled with Settle here (fd-own-go), which decides the edict
+   with the motion of its kind (fdOwnKind) and puts the capital on that hex instead of the pin (S.fdUse) */
+function fdOwnKind(c){return isCoastal(c)?0:MAP.T[c]>=3?2:1;}
+function fdOwnHTML(n){
+  const c=S.fdOwn;
+  if(c>=0)return `<div class="fd-own on" id="fd-own" role="status"><p><b>Your own choice:</b> ${esc(placePhrase(c))} · ${esc(FD_KIND[fdOwnKind(c)].toLowerCase())}</p><div class="row"><button type="button" class="btn" data-act="fd-own-go">Settle ${esc(n.capital)} here</button><button type="button" class="linkish small" data-act="fd-own-x">Clear</button></div></div>`;
+  return `<div class="fd-own" id="fd-own" role="status"><p class="hint">${S.fdOwnMsg?esc(S.fdOwnMsg):`Tap a pin to hear its advisor, or tap any free hex of land to choose where ${esc(n.capital)} stands yourself.`}</p></div>`;
+}
+function fdOwnShow(){const n=S.nation;if(!n)return;const el=document.getElementById('fd-own');if(el)el.outerHTML=fdOwnHTML(n);
+  const fs=document.getElementById('fd-fs-own');if(fs)fs.innerHTML=S.fdOwn>=0?`<button type="button" class="btn small" data-act="fd-own-go">Settle here</button>`:'';redrawMaps();}
 MAP_CLICK.push(ctx=>{
-  if(ctx.kind!=='found'||!S.nation)return false;const k=((S.fdSites&&S.fdSites.cells)||[]).findIndex(c=>c>=0&&ctx.cell>=0&&hexDist(c,ctx.cell)<=1);
-  if(k>=0){const b=document.querySelector(`[data-act="answer"][data-id="${FD_ID}"][data-o="${k}"]`);if(b){b.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});b.focus({preventScroll:true});}}
+  if(ctx.kind!=='found'||!S.nation)return false;if(cellOf(S.nation.loc)>=0)return true;
+  const k=((S.fdSites&&S.fdSites.cells)||[]).findIndex(c=>c>=0&&ctx.cell>=0&&hexDist(c,ctx.cell)<=1);
+  if(k>=0){S.fdOwn=null;S.fdOwnMsg='';fdOwnShow();const b=document.querySelector(`[data-act="answer"][data-id="${FD_ID}"][data-o="${k}"]`);if(b&&!document.querySelector('.map-wrap.is-full')){b.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});b.focus({preventScroll:true});}return true;}
+  if(ctx.cell>=0){const why=pickProblem(ctx.cell,territory());S.fdOwn=why?null:ctx.cell;S.fdOwnMsg=why;fdOwnShow();}
   return true;
 });
-mapFsBar=(f=>function(kind){return kind==='found'&&S.nation?`<div class="map-fs-bar"><p class="map-fs-t">Three places for ${esc(S.nation.capital)}</p><button type="button" class="btn small" data-act="map-fs-close">Done</button></div>`:f.apply(this,arguments);})(mapFsBar);
+mapFsBar=(f=>function(kind){return kind==='found'&&S.nation?`<div class="map-fs-bar"><p class="map-fs-t">Where ${esc(S.nation.capital)} will stand: tap a pin or any free hex</p><span id="fd-fs-own">${S.fdOwn>=0&&cellOf(S.nation.loc)<0?'<button type="button" class="btn small" data-act="fd-own-go">Settle here</button>':''}</span><button type="button" class="btn small" data-act="map-fs-close">Done</button></div>`:f.apply(this,arguments);})(mapFsBar);
 /* an answer settles the capital at its pin, if the pin is still free */
 answer=(f=>function(id,o){
   const n0=S.nation;if(id!==FD_ID||!n0||cellOf(n0.loc)>=0)return f.apply(this,arguments);
   /* offline, the edict stays open: its pins were drawn on a map without the other nations' land */
   {const lw=landWait();if(lw==='off'||lw==='stale'){toast(landMsg(lw));return;}}
-  const T=territory(),c=fdSites(n0,T)[o];
+  const T=territory(),own=S.fdUse>=0?S.fdUse:-1,c=own>=0?own:fdSites(n0,T)[o];S.fdUse=null;
+  if(own>=0&&pickProblem(c,T)){S.fdOwn=null;S.fdOwnMsg=pickProblem(c,T);render();toast(S.fdOwnMsg);return;}
   if(!(c>=0)||pickProblem(c,T)){S.fdSites=null;render();toast('Another nation has just settled or claimed land near that pin. The advisors have moved their pins: choose again.');return;}
-  const r=f.apply(this,arguments);S.mapPick=c;settle();if(S.landQ===c)S.landQk=o;return r;
+  const r=f.apply(this,arguments);S.mapPick=c;settle();if(S.landQ===c)S.landQk=o;if(own>=0){S.fdOwn=null;S.fdOwnMsg='';}return r;
 })(answer);
 resultView=(f=>function(){const h=f.apply(this,arguments);return S.result&&S.result.id===FD_ID&&S.nation?h.replace('<div class="row">',`<div class="row"><button class="btn" data-act="go" data-v="map">See ${esc(S.nation.name)} on the map</button>`).replace('<button class="btn" data-act="open"','<button class="btn ghost" data-act="open"'):h;})(resultView);
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||!S.nation)return;const a=el.dataset.act;
   if(a==='fd-reroll'){S.fdSeen=(S.fdSeen||[]).concat(((S.fdSites&&S.fdSites.cells)||[]).filter(c=>c>=0));S.fdRoll=(S.fdRoll||0)+1;S.fdSites=null;render();return;}
   if(a==='fd-own'){go('map');return;}
+  if(a==='fd-own-go'){const c=S.fdOwn;if(!(c>=0)||cellOf(S.nation.loc)>=0)return;if(document.querySelector('.map-wrap.is-full')){const x=document.querySelector('[data-act="map-fs-close"]');if(x)x.click();}
+    S.fdUse=c;answer(FD_ID,fdOwnKind(c));if(S.fdUse!=null)S.fdUse=null;return;}
+  if(a==='fd-own-x'){S.fdOwn=null;S.fdOwnMsg='';fdOwnShow();return;}
 });
 /* founding puts the edict at the top of the desk and opens it; settling some other way takes it off */
 COMMIT_HOOKS.push((n,old)=>{
@@ -87200,6 +87263,8 @@ achDef('found','fs-pages20','b','Seen It All','Open twenty different pages of th
 achDef('found','fs-stats','b','Census Taker','Open the Statistics page and see your nation in figures.',1,x=>aViewed(x,'stats'),{fm:'bool'});
 achDef('land','fs-map','b','Map Reader','Open the world map.',1,x=>aViewed(x,'map'),{fm:'bool',u:'c-spyglass'});
 achDef('odd','fs-ach','b','Hall of Fame','Open the Achievements page.',1,x=>aViewed(x,'achievements'),{fm:'bool'});
+/* the first steps' tour, all five stops (game/edictum.html, "the first steps"; the tally ntour) */
+achDef('found','ntour','b','Shown Around','Take the tour of your new nation, all five stops.',1,x=>aTP(x,'ntour'),{fm:'bool',u:'t-initiate'});
 achDef('gov','fs-brief','b','First Briefing','Answer a daily briefing on the Government page.',1,x=>aT(x,'brf'),{u:'c-mace'});
 achDef('gov','fs-mandate','b','Spending Capital','Spend your mandate for the first time.',1,x=>aT(x,'mdt'));
 achDef('odd','fs-desk','b','On the Desk','Finish your first daily desk task on the Edicts page.',1,x=>aT(x,'ddt'),{u:'c-candle'});
@@ -95220,7 +95285,7 @@ const SND=(()=>{let d={};try{d=JSON.parse(localStorage.getItem('edictum.sfx.p')|
   return {v:Number.isFinite(d.v)?Math.min(100,Math.max(10,Math.round(d.v/10)*10)):100,hap:d.hap===1?1:d.hap===0?0:null,k:{stamp:k.stamp!==0,dice:k.dice!==0,letter:k.letter===1,mention:k.mention===1}};})();
 function sndSave(){try{const o={v:SND.v,k:Object.fromEntries(Object.entries(SND.k).map(([a,b])=>[a,b?1:0]))};if(SND.hap!=null)o.hap=SND.hap;localStorage.setItem('edictum.sfx.p',JSON.stringify(o));}catch(e){}}
 function sndHap(){return SND.hap===1||(SND.hap!==0&&sfxOn());}
-const SND_OF={stamp:'stamp',tick:'dice',win:'dice',lose:'dice',letter:'letter',mention:'mention'};
+const SND_OF={stamp:'stamp',tick:'dice',win:'dice',lose:'dice',letter:'letter',mention:'mention',edict:'stamp'};
 function sfxOn(){try{return localStorage.getItem(SFX.key)!=='0';}catch(e){return true;}}
 function sfxCtx(){
   if(!sfxOn()||fxAuto())return null;
@@ -95240,6 +95305,7 @@ function sfx(kind,ms=0){
     else if(kind==='lose'){tone(t,.45,220,110,'triangle',.45);tone(t+.02,.4,165,82,'sine',.5);}
     else if(kind==='letter'){tone(t,.16,660,660,'sine',.45);tone(t+.15,.26,880,880,'sine',.4);}
     else if(kind==='mention'){tone(t,.1,988,988,'triangle',.35);tone(t+.09,.18,1319,1319,'triangle',.3);}
+    else if(kind==='edict'){tone(t,.16,523,523,'sine',.4);tone(t+.14,.18,659,659,'sine',.36);tone(t+.28,.34,784,784,'sine',.32);}
   }catch(e){}
   if(sndHap()&&!fxAuto()&&(kind==='stamp'||kind==='lose'))try{if(navigator.vibrate&&matchMedia('(pointer: coarse)').matches)setTimeout(()=>{try{navigator.vibrate(kind==='stamp'?14:[10,40,10]);}catch(e){}},ms);}catch(e){}
 }
@@ -133832,6 +133898,9 @@ render=(f=>function(){const r=f.apply(this,arguments);cvAheadSoon(900);return r;
 render=(f=>function(){const r=f.apply(this,arguments);try{cvObserve();}catch(e){}return r;})(render);
 window.addEventListener('scroll',()=>{if(!CVA.t)cvAheadSoon(250);},{passive:true});
 
+/* the first steps' card (game/edictum.html, "the first steps"), painted after each draw: inside the scroll hold below,
+   which must stay the outermost wrapper of render */
+render=(f=>function(){const r=f.apply(this,arguments);try{if(typeof ntrPaint==='function')ntrPaint();}catch(e){console.warn('first steps',e);}return r;})(render);
 /* ───────── scroll speed (4 Dec 2026): nothing drawn again under a scrolling reader ─────────
    Kept at the end, outside every other wrapper of render. While the reader scrolls (scrollBusy), a page drawn again
    from a timer, the server or a promise waits for the pause and is drawn once then; the 10-second tick waits too (its
@@ -134230,6 +134299,250 @@ HELP_EXT.push({k:'gold',t:'Gold deposits and the Gold Mine',body:()=>`<p>Every r
   <p>When its deposit runs out, the mine stands idle and the bell tells you. Dismantle it from its row on the Cities page to free the block. Nothing comes back.</p>
   <p><b>Gold</b> has no storage limit and cannot be raided. It sits in a small square beside the five materials on every stockpile bar; tap it to see your mines. Trade it with other nations in one-time exchanges at the nation market (Trade › Market). It is kept for <b>tier III</b> buildings.</p>`});
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.GOLD={RARE,isRare,rareNow,rareRate,rareAdd,rareTake,qtyName,mkTerms,mkEntry,mkReserve,mkView,MK,c3Strip,cxStockSlim,cxMiniStock,rbdShow,goldDeposits,gdLaneAt,gdNear,gdOfMine,gdState,gdDug,goldNow,goldRate,gdBell,gdNeedWhy,gdSays,gdRowHtml,inspectFacts,cityState,territory,myId,buildProblem,cxUpQuote,cxUpList,cxUpProblem,bCost,stockNow,MAP,centerMain};}catch(e){}
+/* ───────── the first steps: a new player's first edicts, guided (retention, 6 December 2026) ─────────
+   Most new players left before deciding a single edict. For a new nation (ntrNew: its own, in its first three days):
+     the founding edict   a card at the foot of the screen walks through it (what an edict is, the map, the motions);
+                          the map takes a click anywhere (see the founding edict's MAP_CLICK), not only on a pin
+     effect chips         under each motion, the three figures it mainly moves (▲ up, ▼ down; green good for the
+                          people, red not), for the first NTR_FIRST decisions, or always or never (Settings › Display)
+     a goal               Rich, Free, Green or Strong, chosen after the founding edict: the motion that suits it is
+                          marked "Fits your goal" on the first edicts
+     the first pick       the founding edict's result page (and the top of the desk) offers the edicts waiting, each a
+                          card; the one chosen opens with the card walking through it
+     short speeches       on the first edicts each speech shows its first sentence, with Read more
+     the result page      the three biggest changes marked, each a link to its place in the census, where it is shown;
+                          a countdown to the next edict and one thing to do meanwhile; notifications offered
+     the tour             five stops after the first decision (desk, census, map, a building, the chat), each with a
+                          thing to do that the tutorial pays for; finishing it is a bonus task (btour, mark 't')
+     a chime              a new edict arriving while the tab is in the background, in the first day
+     starter edicts       the first edicts drawn (two at founding, the fourth and fifth) come from NTR_STARTERS: short,
+                          plain and funny, with effects that are easy to see
+   What is only this device's (the goal, how far the tour got, the chips' setting) is kept in localStorage by the
+   nation's seed (NTR_KEY). The visit statistics hear of each step (fdEvent, only when the visitor allowed them). */
+const NTR_KEY='edictum.ntr',NTR_FX_KEY='edictum.fxchips',NTR_FIRST=5,NTR_DAYS=3;
+const NTR_STARTERS=['wage','smog','satire','sugar','rent','vote','fourday','arts','phones','police','army-pay','triplicate','mammoth','lonely','rocket'];
+const NTR_GOALS=[['rich','Rich','wealth','econ','A rich nation'],['free','Free','civil','pol','A free nation'],['green','Green','env','health','A green nation'],['strong','Strong','mil','safety','A strong nation']];
+const NTR={c:null,open:new Set(),chimed:-1,spotT:0};
+function ntrGet(n){const s=String(n&&n.seed);try{const o=JSON.parse(localStorage.getItem(NTR_KEY)||'null');if(o&&o.s===s)return o;}catch(e){}return {s};}
+function ntrSet(n,p){if(!n)return null;const o=Object.assign(ntrGet(n),p);try{localStorage.setItem(NTR_KEY,JSON.stringify(o));}catch(e){}return o;}
+/* the decisions that count: every edict decided but the founding one (where the capital stands) */
+function ntrReal(n){return ((n&&n.answered)||[]).filter(a=>a&&a.o>=0&&a.id!==FD_ID).length;}
+function ntrNew(n){return !window.EDICTUM_GUIDE_OFF&&!!n&&!n.npc&&!OBS&&S.mode!=='readonly'&&!!n.name&&Date.now()-(+n.founded||0)<NTR_DAYS*DAY;}
+function ntrGuided(n){return ntrNew(n)&&ntrReal(n)<NTR_FIRST;}
+/* the chips: '1' always, '0' never, unset for the first NTR_FIRST decisions */
+function ntrFxPref(){try{return localStorage.getItem(NTR_FX_KEY)||'';}catch(e){return '';}}
+function ntrFxOn(n){const p=ntrFxPref();return p==='1'||(p!=='0'&&ntrGuided(n));}
+function ntrChips(o){
+  const e=o&&o.e;if(!e||typeof e!=='object')return [];
+  return STAT_KEYS.filter(k=>STATS[k]&&typeof e[k]==='number'&&Math.abs(e[k])>=1).map(k=>({k,v:e[k]})).sort((a,b)=>Math.abs(b.v)-Math.abs(a.v)).slice(0,3);
+}
+function ntrChipsHTML(o){
+  const L=ntrChips(o);if(!L.length)return '';
+  const say=L.map(x=>`${STATS[x.k].n} ${x.v>0?'up':'down'}`).join(', ');
+  return `<p class="ntr-chips" aria-label="Mainly moves: ${esc(say)}"><span class="ntr-chips-k" aria-hidden="true">Mainly</span>${L.map(x=>{const g=(STATS[x.k].g||0)*Math.sign(x.v);
+    return `<span class="ntr-chip${g>0?' up':g<0?' down':''}" aria-hidden="true">${x.v>0?'▲':'▼'} ${esc(STATS[x.k].n)}</span>`;}).join('')}</p>`;
+}
+const ntrGoal=n=>{const g=ntrGet(n).g;return NTR_GOALS.find(x=>x[0]===g)||null;};
+/* the motion that suits the goal best: the sum of its two figures, if it raises them at all */
+function ntrFit(is,G){
+  if(!G||!is||!Array.isArray(is.o))return -1;let best=-1,bv=0;
+  is.o.forEach((o,i)=>{const e=(o&&o.e)||{};const v=(+e[G[2]]||0)+(+e[G[3]]||0);if(v>bv){bv=v;best=i;}});return best;
+}
+/* a speech's first sentence and the rest: the first full stop (or ! ?) followed by a space, past a title such as Dr. */
+const NTR_ABBR=/(?:^|[\s“(])(?:Dr|Mr|Mrs|Ms|St|Prof|Gen|Col|Capt|Lt|Sgt|Rev|Jr|Sr|No|Mt|Fr|Sq|vs|etc|[A-Z])$/;
+function ntrSplit(t){
+  const s=String(t||'');let from=24;
+  for(;;){const m=/[.!?](?:”|’|&rdquo;)?\s+/g;m.lastIndex=from;const x=m.exec(s);if(!x)return [s,''];
+    const end=x.index;if(s[end]==='.'&&NTR_ABBR.test(s.slice(Math.max(0,end-6),end))){from=x.index+x[0].length;continue;}
+    const a=s.slice(0,x.index+x[0].length).trimEnd(),b=s.slice(x.index+x[0].length);return b.length<40?[s,'']:[a,b];}
+}
+/* ── the edict page: chips, the goal, short speeches ── */
+issueView=(f=>function(v){
+  const h=f.apply(this,arguments),n=S.nation,id=S.openIssue,is=id&&ISSUE_BY_ID[id];
+  if(!n||!is||S.result||!Array.isArray(is.o))return h;
+  const chips=ntrFxOn(n),short=ntrGuided(n),G=id===FD_ID?null:ntrGoal(n),fit=ntrGuided(n)?ntrFit(is,G):-1;
+  if(!chips&&!short&&fit<0)return h;
+  return h.replace(/<li class="opt">([\s\S]*?)<\/li>/g,(all,body)=>{
+    const m=/data-act="answer" data-id="[^"]*" data-o="(\d+)"/.exec(body);if(!m)return all;const i=+m[1],o=is.o[i];
+    let b=body;
+    if(short&&!NTR.open.has(id+':'+i))b=b.replace(/<div class="opt-b"><p>([\s\S]*?)<\/p>/,(x,t)=>{const [a,r]=ntrSplit(t);if(!r)return x;
+      return `<div class="opt-b"><p>${a} <span class="ntr-rest" hidden>${r}</span><button type="button" class="linkish small ntr-more" data-act="ntr-more" data-k="${esc(id)}:${i}" aria-expanded="false">Read more</button></p>`;});
+    const add=(i===fit?`<p class="ntr-fit"><span aria-hidden="true">★</span> Fits your goal: ${esc(G[4].toLowerCase())}</p>`:'')+(chips?ntrChipsHTML(o):'');
+    if(add)b=b.replace(/(<button class="btn" data-act="answer")/,add+'$1');
+    return `<li class="opt${i===fit?' ntr-fits':''}">${b}</li>`;
+  });
+})(issueView);
+/* ── the first pick: the goal, and the edicts waiting, as cards ── */
+function ntrPickHTML(n,v){
+  if(!ntrNew(n)||ntrReal(n)>0||cellOf(n.loc)<0)return '';
+  const G=ntrGoal(n),desk=(v.inbox||[]).filter(x=>x.id!==FD_ID&&ISSUE_BY_ID[x.id]).slice(0,3);if(!desk.length)return '';
+  const goals=NTR_GOALS.map(g=>`<button type="button" class="btn ghost ntr-goal${G&&G[0]===g[0]?' on':''}" data-act="ntr-goal" data-g="${g[0]}" aria-pressed="${G&&G[0]===g[0]?'true':'false'}">${esc(g[1])}</button>`).join('');
+  const cards=desk.map(x=>{const is=ISSUE_BY_ID[x.id];let q='';try{q=fill(is.q,n,x);}catch(e){q=is.q;}const [a]=ntrSplit(q);
+    return `<button type="button" class="ntr-ecard" data-act="ntr-open" data-id="${esc(x.id)}" data-at="${x.at}"><span class="eyebrow">${esc(edictTopic(is)[1])}</span><b>${esc(fill(is.t,n,x))}</b><span class="ntr-ecard-q">${esc(a.length>170?a.slice(0,168)+'…':a)}</span><span class="ntr-ecard-go">Decide this one →</span></button>`;}).join('');
+  return `<section class="ntr-pick" aria-labelledby="ntr-pick-h"><p class="eyebrow">Your first real decision</p><h2 class="h2" id="ntr-pick-h">What kind of nation will ${esc(n.name)} be?</h2>
+    <p class="muted">Choose a goal and the motion that suits it is marked on your first edicts. You can always choose otherwise.</p>
+    <div class="ntr-goals" role="group" aria-label="Your goal">${goals}</div>
+    <p class="ntr-pick-k">Then choose the edict to decide first:</p><div class="ntr-cards">${cards}</div></section>`;
+}
+issuesView=(f=>function(v){const h=f.apply(this,arguments),n=S.nation;if(!ntrNew(n))return h;let p='';try{p=ntrPickHTML(n,syncInbox(n,Date.now()));}catch(e){}return p?p+h:h;})(issuesView);
+/* ── the result page: the biggest changes marked, the next edict's countdown, something to do meanwhile ── */
+function ntrMeanwhile(n){
+  if(cellOf(n.loc)<0)return null;
+  if(landCredits(n)>0&&!(n.claims||[]).length)return {t:'Claim your first land',d:'Tap a free hex beside your border.',act:'go',v:'map'};
+  if(!fdBuilt(n))return {t:'Start your first building',d:'A farm, a sawmill or a market hall makes its resource every hour.',act:'go',v:'cities'};
+  if(!tutChatMine())return {t:'Say hello in the region chat',d:'Your neighbours are there.',act:'ntr-chat',v:''};
+  return {t:'Design your flag',d:'Your flag flies on the map and beside your name.',act:'go',v:'customise'};
+}
+function ntrWaitHTML(n,now){
+  if(!ntrNew(n))return '';let v;try{v=syncInbox(n,now);}catch(e){return '';}
+  const f=(v.freq||FREQ_DEF)*60000,at=awayAdd(v,v.issueClock,f)-now;if(!(at>0)||at>60*60000||awayOn(v,now)||deskN(v.inbox)>=edictCapAt(now))return '';
+  const w=deskN(v.inbox)?null:ntrMeanwhile(n);
+  return `<div class="ntr-wait" role="status"><p class="ntr-wait-t"><span aria-hidden="true">⏳</span> The next edict arrives in <b data-live="next">${esc(fmtDur(at))}</b>.</p>${w?`<p class="ntr-wait-m">While you wait: <button type="button" class="btn ghost small" data-act="${w.act}"${w.v?` data-v="${w.v}"`:''}>${esc(w.t)}</button> <span class="hint">${esc(w.d)}</span></p>`:''}</div>`;
+}
+function ntrTourOffer(n){
+  if(!ntrNew(n)||ntrReal(n)!==1||ntrGet(n).td)return '';
+  return `<section class="ntr-offer" aria-labelledby="ntr-offer-h"><h2 class="h3" id="ntr-offer-h">Take the two-minute tour?</h2><p class="muted">Five stops: your desk, your census, your land, your first building and your neighbours. Its stops show where to claim your first land and start your first building, which the tutorial pays for, and finishing it earns the Shown Around achievement and the title “the Initiate”.</p>
+    <div class="row"><button type="button" class="btn" data-act="ntr-tour" data-v="1">Start the tour</button><button type="button" class="btn ghost" data-act="ntr-tour" data-v="0">Not now</button></div></section>`;
+}
+function ntrPushOffer(n){
+  if(!ntrNew(n)||ntrReal(n)!==1||ntrGet(n).po||typeof pushOk!=='function'||!pushOk()||S.mode!=='world')return '';
+  try{if(Notification.permission==='denied')return '';}catch(e){return '';}
+  if(PUSH.st==='on'&&ntrGet(n).pe)return '';
+  return `<div class="ntr-push"><p class="ntr-push-row"><button type="button" class="btn ghost small" data-act="ntr-push">🔔 Tell me when the next edict arrives</button> <button type="button" class="linkish small" data-act="ntr-push-no">No thanks</button></p><p class="hint">A notification on this device for your next edicts, even with the game closed. Settings › Letters turns it off.</p></div>`;
+}
+resultView=(f=>function(){
+  let h=f.apply(this,arguments);const r=S.result,n=S.nation;if(!r||!n||!ntrNew(n))return h;
+  if(r.id===FD_ID){try{const p=ntrPickHTML(n,syncInbox(n,Date.now())),c=h.indexOf('<h2 class="lbl-h">Census changes</h2>'),k=h.lastIndexOf('</article>');
+    if(p&&c>=0)h=h.slice(0,c)+p+h.slice(c);else if(p&&k>=0)h=h.slice(0,k+10)+p+h.slice(k+10);}catch(e){}return h;}
+  const real=ntrReal(n);
+  if(real<=NTR_FIRST){
+    const top=STAT_KEYS.map(k=>({k,d:r.after[k]-r.before[k]})).filter(x=>Math.abs(x.d)>=0.05).sort((x,y)=>Math.abs(y.d)-Math.abs(x.d)).slice(0,3);let i=0;
+    h=h.replace(/<li class="(d-up|d-down|)"><span class="d-name">([^<]*)<\/span>/g,(m,c,nm)=>{if(i>=top.length)return m;const x=top[i++];
+      return `<li class="${c} ntr-top"><span class="d-name">${nm} <button type="button" class="linkish small ntr-see" data-act="ntr-see" data-k="${x.k}" aria-label="See ${esc(STATS[x.k].n)} in the census">See it</button></span>`;});
+    if(top.length)h=h.replace('<h2 class="lbl-h">Census changes</h2>',`<h2 class="lbl-h">Census changes</h2><p class="hint ntr-top-k">The ${top.length===1?'biggest change is':top.length+' biggest changes are'} marked. “See it” shows where it puts ${esc(n.name)} among its neighbours.</p>`);
+  }
+  const extra=ntrWaitHTML(n,Date.now())+ntrPushOffer(n)+ntrTourOffer(n);
+  return extra?h.replace(/(<div class="row">)(?![\s\S]*<div class="row">)/,extra+'$1'):h;
+})(resultView);
+/* ── the guided card at the foot of the screen (the Assembly tour's look) ── */
+const NTR_FD=[
+  {sel:'.paper.edict .h1',h:'Your first edict',x:n=>`An edict is a matter your government must decide. This one comes first: where ${n.capital} will stand.`},
+  {sel:'.fd-map',h:'Choose on the map',x:()=>'Your advisors have stuck three pins in the map. Tap a pin, or any free hex of land, to choose your own spot.'},
+  {sel:'.paper.edict .opts',h:'Or hear the advisors out',x:()=>'Each argues for one motion. Under each, what it mainly moves in your nation: ▲ up, ▼ down, green good for your people and red not. Choose one and your capital is founded there.'}];
+const NTR_ED=[
+  {sel:'.paper.edict .issue-q',h:'The matter',x:()=>'Each edict sets out a matter before your government. Read it, then hear the motions.'},
+  {sel:'.paper.edict .opts',h:'The motions',x:n=>{const G=ntrGoal(n);return 'Each speaker argues for one motion. Under each, the figures it mainly moves: ▲ up, ▼ down; green is good for your people, red is not.'+(G?` The one marked ★ suits ${G[4].toLowerCase()}.`:'');}},
+  {sel:'.paper.edict [data-act="answer"]',h:'Your decision',x:()=>'Choose one. It cannot be undone, but the next edict is never far away, and every decision moves your nation a little further.'}];
+const NTR_TOUR=[
+  {v:'issues',sel:'.nav [data-v="issues"],.vh',h:'Your desk',x:n=>{let t='';try{const v=syncInbox(n,Date.now()),at=awayAdd(v,v.issueClock,(v.freq||FREQ_DEF)*60000)-Date.now();if(at>0)t=` The next arrives in ${fmtDur(at)}.`;}catch(e){}
+    return `New edicts land here, ${freqLabel(n.freq).toLowerCase()} (sooner at first). Up to ${CAP_BASE} wait for you; when the desk is full, no more come until you decide one.${t}`;}},
+  {v:'census',sel:'.cen-group',h:'Your census',x:n=>`Every edict moves these figures, and each puts ${n.name} somewhere among its neighbours. Tap one to see who leads it.`},
+  {v:'map',sel:'canvas[data-map="main"],.map-wrap',h:'Your land',x:n=>{const c=landCredits(n);return c?`You have ${c} land credit${c===1?'':'s'}. Tap a free hex beside your border, then Claim. More credits come as your people multiply.`:'Land credits come as your people multiply. Each one claims a free hex beside your border.';},
+   task:n=>(n.claims||[]).length>0,todo:'Claim one hex'},
+  {v:'cities',sel:'.ffb,[data-act="build"],.cities',h:'Your first building',x:()=>'A farm, a sawmill or a market hall makes its resource every hour, and your first building opens a second city.',task:n=>fdBuilt(n),todo:'Start a building'},
+  {v:'',chat:1,sel:'#rgc-foot,#rgc-body',h:'Your neighbours',x:()=>`Every nation in ${REGION} talks here: neighbours trade, ally and now and then go to war. Say hello.`,task:()=>tutChatMine(),todo:'Say hello'}];
+function ntrSteps(c){return c&&c.k==='fd'?NTR_FD:c&&c.k==='ed'?NTR_ED:c&&c.k==='tour'?NTR_TOUR:null;}
+function ntrEl(sel){for(const s of String(sel).split(',')){const el=document.querySelector(s.trim());if(el&&el.getClientRects().length)return el;}return null;}
+function ntrSpot(el,ms){for(const x of document.querySelectorAll('[data-ntr-spot]'))if(x!==el)x.removeAttribute('data-ntr-spot');if(!el)return;el.setAttribute('data-ntr-spot','');
+  clearTimeout(NTR.spotT);if(ms)NTR.spotT=setTimeout(()=>el.removeAttribute('data-ntr-spot'),ms);}
+function ntrStart(k,n){NTR.c={k,i:0,id:S.openIssue||''};if(k==='tour'){ntrSet(n,{ts:0});ntrGoStop(0);}else render();try{fdEvent(n,'tour_'+k+'_start',Date.now());}catch(e){}}
+function ntrEnd(done){
+  const c=NTR.c,n=S.nation;NTR.c=null;ntrSpot(null);const el=document.getElementById('ntr-card');if(el){el.hidden=true;el.innerHTML='';}
+  if(c&&c.k==='tour'&&n){ntrSet(n,{td:done?2:1});if(done)achPend('ntour');try{fdEvent(n,done?'tour_done':'tour_skip',Date.now());}catch(e){}if(done)render();}
+}
+function ntrGoStop(i){
+  const s=NTR_TOUR[i],n=S.nation;if(!s||!n){ntrEnd(true);return;}NTR.c={k:'tour',i};ntrSet(n,{ts:i});
+  try{fdEvent(n,'tour_stop_'+(i+1),Date.now());}catch(e){}
+  if(s.chat){if(typeof rgcOpen==='function')rgcOpen(true);render();}else if(S.view!==s.v)go(s.v);else render();
+}
+/* the card above a phone's tab bar, and what it points at scrolled into the room above the card (once a step: the
+   player may scroll on); a target taller than that room shows from its top */
+function ntrPlace(el,t){
+  const tb=document.querySelector('.tabbar'),off=tb&&tb.getClientRects().length?Math.ceil(tb.getBoundingClientRect().height):0;
+  el.style.bottom=off?(off+10)+'px':'';
+  if(!t)return;
+  requestAnimationFrame(()=>{try{
+    const r=t.getBoundingClientRect(),top=innerWidth<760?76:16,room=el.getBoundingClientRect().top-12,smooth=matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';
+    let dy=0;if(r.height>room-top||r.top<top)dy=r.top-top;else if(r.bottom>room)dy=r.bottom-room;
+    if(Math.abs(dy)>4)window.scrollBy({top:dy,behavior:smooth});}catch(e){}});
+}
+/* painted after every draw: the card follows the page it speaks of, and goes when the page is no longer that one */
+function ntrPaint(){
+  const c=NTR.c,n=S.nation,L=ntrSteps(c);
+  if(c&&(c.k==='fd'||c.k==='ed')&&(S.view!=='issues'||S.result||S.openIssue!==c.id)){NTR.c=null;}
+  const el0=document.getElementById('ntr-card');
+  if(!NTR.c||!L||!n){if(el0&&!el0.hidden){el0.hidden=true;el0.innerHTML='';}for(const x of document.querySelectorAll('[data-ntr-spot]'))if(!NTR.spotT)x.removeAttribute('data-ntr-spot');return;}
+  const s=L[c.i];if(!s){ntrEnd(c.k==='tour');return;}
+  const t=ntrEl(s.sel);ntrSpot(t);
+  let el=el0;if(!el){el=document.createElement('aside');el.id='ntr-card';el.className='asj-tour ntr-card';el.setAttribute('aria-labelledby','ntr-card-h');el.setAttribute('aria-live','polite');document.body.appendChild(el);}
+  const last=c.i===L.length-1,done=s.task?(()=>{try{return !!s.task(n);}catch(e){return false;}})():false;
+  const eb=c.k==='tour'?`A tour of ${esc(n.name)} · ${c.i+1} of ${L.length}`:c.k==='fd'?`Your first edict · ${c.i+1} of ${L.length}`:`How an edict works · ${c.i+1} of ${L.length}`;
+  const key=c.k+':'+c.i+':'+(done?1:0);if(el.dataset.k===key&&!el.hidden)return;el.dataset.k=key;
+  el.innerHTML=`<p class="eyebrow">${eb}</p><h2 class="asj-tour-h" id="ntr-card-h">${esc(s.h)}</h2><p>${esc(s.x(n))}</p>${s.task?`<p class="ntr-task${done?' done':''}">${done?'✓ Done':'To do (optional): '+esc(s.todo)}</p>`:''}
+    <div class="row">${c.i?'<button type="button" class="btn ghost small-btn" data-act="ntr-step" data-v="-1">Back</button>':''}<button type="button" class="btn small-btn" id="ntr-next" data-act="ntr-step" data-v="${last?0:1}">${last?(c.k==='tour'?'Finish the tour':'Got it'):'Next'}</button>${last?'':`<button type="button" class="linkish small" data-act="ntr-step" data-v="x">${c.k==='tour'?'Skip the tour':'Skip'}</button>`}</div>`;
+  el.hidden=false;ntrPlace(el,t);
+}
+/* the founding edict opens with its card; the first edict picked from the cards, or opened while none is decided, with its */
+edictOpen=(f=>function(id){
+  const r=f.apply(this,arguments),n=S.nation;
+  if(ntrNew(n)&&!NTR.c){const g=ntrGet(n);
+    if(id===FD_ID&&cellOf(n.loc)<0&&!g.fd){ntrSet(n,{fd:1});NTR.c={k:'fd',i:0,id};render();}
+    else if(id!==FD_ID&&ntrReal(n)===0&&!g.ed){ntrSet(n,{ed:1});NTR.c={k:'ed',i:0,id};render();}}
+  return r;
+})(edictOpen);
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b||!S.nation)return;const a=b.dataset.act,n=S.nation;
+  if(a==='ntr-more'){e.preventDefault();NTR.open.add(b.dataset.k);const p=b.closest('p'),r=p&&p.querySelector('.ntr-rest');if(r)r.hidden=false;b.remove();return;}
+  if(a==='ntr-goal'){e.preventDefault();const g=b.dataset.g,cur=ntrGet(n).g;ntrSet(n,{g:cur===g?'':g});try{fdEvent(n,'goal_'+g,Date.now());}catch(x){}render();
+    const k=document.querySelector(`[data-act="ntr-goal"][data-g="${g}"]`);if(k)k.focus({preventScroll:true});return;}
+  if(a==='ntr-open'){e.preventDefault();const id=b.dataset.id,x=(syncInbox(n,Date.now()).inbox||[]).find(y=>y.id===id);if(!x)return;S.result=null;if(S.view!=='issues')go('issues');edictOpen(id,x.at);
+    try{fdEvent(n,'first_pick',Date.now());}catch(y){}return;}
+  if(a==='ntr-step'){e.preventDefault();const c=NTR.c,L=ntrSteps(c);if(!c||!L)return;const v=b.dataset.v;
+    if(v==='x'){ntrEnd(false);return;}if(v==='0'){ntrEnd(true);return;}
+    const i=Math.max(0,Math.min(L.length-1,c.i+(+v)));if(c.k==='tour')ntrGoStop(i);else{c.i=i;render();}return;}
+  if(a==='ntr-tour'){e.preventDefault();if(b.dataset.v==='1'){S.result=null;ntrStart('tour',n);}else{ntrSet(n,{td:1});try{fdEvent(n,'tour_not_now',Date.now());}catch(x){}render();}return;}
+  if(a==='ntr-see'){e.preventDefault();const k=b.dataset.k;if(!STATS[k])return;S.result=null;S.censusKey=k;go('census');
+    setTimeout(()=>{const el=document.getElementById('cen-'+k);if(el){try{el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}catch(x){}ntrSpot(el,4000);}},60);
+    try{fdEvent(n,'see_census',Date.now());}catch(x){}return;}
+  if(a==='ntr-chat'){e.preventDefault();if(typeof rgcOpen==='function')rgcOpen(true);return;}
+  if(a==='ntr-push'){e.preventDefault();ntrSet(n,{po:1});ntrPushOn(n);return;}
+  if(a==='ntr-push-no'){e.preventDefault();ntrSet(n,{po:1});render();return;}
+});
+/* Escape puts the card away and nothing else: first (capture), so the edict page's own Escape (edKeysFree skips a key
+   already handled) does not also close the edict under it */
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&NTR.c&&!document.querySelector('[aria-modal="true"]')){e.preventDefault();ntrEnd(false);}},true);
+/* notifications: the device's subscription (pushOn, Settings › Letters), and the server asked to tell it of new edicts
+   for the nation's first days (accounts op letters, step edicts: pushSubs/<uid>.ed, functions/letters.js) */
+async function ntrPushOn(n){
+  if(PUSH.st!=='on')await pushOn();
+  if(PUSH.st!=='on'){render();return;}
+  try{const api=await ltApi();if(api&&typeof api.push==='function'){await api.push('edicts',{on:true});ntrSet(n,{pe:1});toast('You will hear of your next edicts on this device.');try{fdEvent(n,'push_edicts',Date.now());}catch(e){}}}
+  catch(e){toast('Notifications for edicts could not be turned on just now.');}
+  render();
+}
+/* ── the chime: a new edict arriving while the tab is in the background, in the nation's first day ── */
+tabTitle=(f=>function(){
+  const r=f.apply(this,arguments);
+  try{const n=S.nation;if(!n||!ntrNew(n)||Date.now()-(+n.founded||0)>DAY){NTR.chimed=-1;return r;}
+    const w=tabWaiting(n,Date.now()),k=w?w.iss:0;
+    if(!document.hidden){NTR.chimed=k;return r;}
+    if(NTR.chimed<0)NTR.chimed=k;else if(k>NTR.chimed){NTR.chimed=k;sfx('edict');}}catch(e){}
+  return r;
+})(tabTitle);
+/* ── the starter edicts: the first ones drawn ── */
+pickIssue=(f=>function(n){
+  try{if(n&&!n.npc&&(n.issueSeq|0)<4&&Date.now()-(+n.founded||Date.now())<DAY){
+    const on=new Set((n.inbox||[]).map(x=>x.id)),seen=new Set((n.answered||[]).map(a=>a&&a.id));
+    const L=NTR_STARTERS.filter(id=>{const is=ISSUE_BY_ID[id];return is&&!on.has(id)&&!seen.has(id)&&regionIssueOk(is)&&safeReq(is,n);});
+    if(L.length)return L[Math.floor(rng(hash(n.seed+':st:'+(n.issueSeq|0)))()*L.length)];}}catch(e){}
+  return f.apply(this,arguments);
+})(pickIssue);
+settingsView=(f=>function(){const h=f.apply(this,arguments),i=h.indexOf('id="sg-p-edicts"');if(i<0||!S.nation)return h;const j=h.indexOf('>',i)+1;const p=ntrFxPref();
+  const opt=(v,l)=>`<option value="${v}"${p===v?' selected':''}>${l}</option>`;
+  return h.slice(0,j)+`<div class="sg-sec ntr-set"><h3 class="sub-h"><label for="ntr-fx">What each motion moves</label></h3><p class="hint">Under each motion, the three figures it mainly moves: ▲ up, ▼ down.</p>
+    <select class="input" id="ntr-fx" data-act="ntr-fx">${opt('','For my first ${NTR_FIRST} decisions')}${opt('1','Always')}${opt('0','Never')}</select></div>`.replace('${NTR_FIRST}',String(NTR_FIRST))+h.slice(j);})(settingsView);
+document.addEventListener('change',e=>{const t=e.target;if(!t||t.dataset.act!=='ntr-fx')return;try{if(t.value)localStorage.setItem(NTR_FX_KEY,t.value);else localStorage.removeItem(NTR_FX_KEY);}catch(x){}});
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.NTR=()=>({NTR,NTR_STARTERS,NTR_GOALS,NTR_FD,NTR_ED,NTR_TOUR,ntrGet,ntrSet,ntrReal,ntrNew,ntrGuided,ntrFxOn,ntrChips,ntrFit,ntrSplit,ntrPickHTML,ntrWaitHTML,ntrStart,ntrEnd,ntrPaint,ISSUE_BY_ID,go});}catch(e){}
 if(hot&&typeof hot.snapshot==='function'){try{hot.snapshot(()=>({view:S.view,openIssue:S.openIssue,result:S.result,visit:S.visit,censusKey:S.censusKey,settings:S.settings,draft:S.draft,mapViews:S.mapViews,mapSel:S.mapSel,mapPick:S.mapPick}));}catch(e){}}
 /* the lost tribes' first-contact edicts: after every other edict, so no number moves */
 for(const is of TB_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;}
