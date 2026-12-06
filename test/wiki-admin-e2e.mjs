@@ -29,6 +29,7 @@ const inspect = async uid => {
   await until(async () => !!(await A.$(`.tbl [data-act="admin-inspect"][data-id="${uid}"]`)), 15000);
   await A.click(`.tbl [data-act="admin-inspect"][data-id="${uid}"]`);
   await until(async () => (await text(A, '.adm-detail')).includes(uid), 15000);
+  await A.click('.adp-tab[data-v="staff"]');/* the roles are on the Staff tools tab (5 Dec 2026) */
 };
 
 /* ── 1. lines before any appointment ── */

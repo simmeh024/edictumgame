@@ -10,26 +10,42 @@
  *
  * play(arr, opts) performs an arrangement on a Web Audio context the page created after a click, with instruments
  * synthesised on the spot: no samples, nothing downloaded, no service paid. Brass, strings, military drums, piano,
- * organ, flute, harp (plucked strings computed once a pitch), a wordless choir (voices through formant filters), and
- * for the Chancery Club timpani, horns, bells and glockenspiel. One anthem plays at a time; stop() frees everything.
+ * organ, flute, harp (plucked strings computed once a pitch), a wordless choir (voices through formant filters), an
+ * overdriven electric guitar, a bass guitar, a drum kit and a synth lead, and for the Chancery Club timpani, horns, bells,
+ * glockenspiel, a synth pad, an electric piano (two sines, one bending the other), bagpipes and an accordion. One anthem
+ * plays at a time; stop() frees everything.
+ *
+ * Rock, K-pop and Cyberpunk (December 2026) came after the first anthems were adopted. They have chords of their own
+ * (XPROG, heard only in them), and the newer instruments stand in the older styles' lists only where no older anthem
+ * reaches, so every anthem composed before them keeps every note (the fingerprints in test/anthem.test.mjs).
  */
 (function(root){
 'use strict';
 const VERSION=1,TPB=12;
 
 /* ── what a player can choose ── */
-const STYLES=['orchestral','march','royal','medieval','folk','revolutionary','classical','modern','chorale','fanfare','waltz'];
+const STYLES=['orchestral','march','royal','medieval','folk','revolutionary','classical','modern','chorale','fanfare','waltz','rock','kpop','cyberpunk'];
 const CLUB_STYLES=['chorale','fanfare','waltz'];
-const MOODS=['triumphant','peaceful','solemn','patriotic','imperial','melancholic','heroic','mysterious'];
-const INSTS=['brass','strings','drums','piano','organ','flute','harp','choir','timpani','horns','bells','glock'];
-const CLUB_INSTS=['timpani','horns','bells','glock'];
-const PERC=['drums','timpani'];
+const MOODS=['triumphant','peaceful','solemn','patriotic','imperial','melancholic','heroic','mysterious','energetic','dark'];
+const INSTS=['brass','strings','drums','piano','organ','flute','harp','choir','timpani','horns','bells','glock','guitar','bassgtr','kit','synth','synpad','epiano','pipes','accord'];
+const CLUB_INSTS=['timpani','horns','bells','glock','synpad','epiano','pipes','accord'];
+const PERC=['drums','timpani','kit'];
 const DURS=[15,30,45,60],CLUB_DURS=[45,60];
+/* notes of the melody a player moved: at most MV_MAX, each up to MV_STEP scale steps, at ticks up to MV_T */
+const MV_MAX=400,MV_STEP=7,MV_T=6000;
 const NAMES={orchestral:'Orchestral',march:'Military march',royal:'Royal ceremonial',medieval:'Medieval',folk:'Traditional folk',
   revolutionary:'Revolutionary',classical:'Classical',modern:'Modern ceremonial',chorale:'Cathedral chorale',fanfare:'Grand fanfare',waltz:'Court waltz',
+  rock:'Rock anthem',kpop:'K-pop',cyberpunk:'Cyberpunk',
   triumphant:'Triumphant',peaceful:'Peaceful',solemn:'Solemn',patriotic:'Patriotic',imperial:'Imperial',melancholic:'Melancholic',heroic:'Heroic',mysterious:'Mysterious',
-  brass:'Brass',strings:'Strings',drums:'Military drums',piano:'Piano',organ:'Organ',flute:'Flute',harp:'Harp',choir:'Wordless choir',timpani:'Timpani',horns:'French horns',bells:'Carillon bells',glock:'Glockenspiel'};
+  energetic:'Energetic',dark:'Dark',
+  brass:'Brass',strings:'Strings',drums:'Military drums',piano:'Piano',organ:'Organ',flute:'Flute',harp:'Harp',choir:'Wordless choir',timpani:'Timpani',horns:'French horns',bells:'Carillon bells',glock:'Glockenspiel',
+  guitar:'Electric guitar',bassgtr:'Bass guitar',kit:'Drum kit',synth:'Synth lead',synpad:'Synth pad',epiano:'Electric piano',pipes:'Bagpipes',accord:'Accordion'};
 
+/* the melody's moved notes, [tick, scale steps]: in time order, each tick once, none that is not a move */
+function moves(v){if(!Array.isArray(v))return [];const m=new Map();
+  for(const x of v){if(!Array.isArray(x)||x.length!==2)continue;const t=x[0],d=x[1];
+    if(!Number.isInteger(t)||t<0||t>MV_T||!Number.isInteger(d)||d===0||d<-MV_STEP||d>MV_STEP)continue;m.set(t,d);}
+  return [...m.entries()].sort((a,b)=>a[0]-b[0]).slice(0,MV_MAX);}
 /* a saved anthem's musical part, cleaned: null when it cannot be played */
 function norm(c){
   if(!c||typeof c!=='object')return null;
@@ -37,7 +53,8 @@ function norm(c){
   const ins=Array.isArray(c.ins)?INSTS.filter(i=>c.ins.includes(i)):[];
   if(!(s>0&&s<2147483648)||!(k>=0&&k<12)||!(bpm>=60&&bpm<=160)||!DURS.includes(du)||!STYLES.includes(c.st)||!MOODS.includes(c.mo))return null;
   if(c.sc!=='major'&&c.sc!=='minor')return null;if(!ins.some(i=>!PERC.includes(i)))return null;
-  return {s,v:v>=1&&v<=VERSION?v:VERSION,st:c.st,mo:c.mo,k,sc:c.sc,bpm,du,ins};
+  const o={s,v:v>=1&&v<=VERSION?v:VERSION,st:c.st,mo:c.mo,k,sc:c.sc,bpm,du,ins},mv=moves(c.mv);if(mv.length)o.mv=mv;
+  return o;
 }
 
 /* ── chance: every choice comes from a generator seeded by the anthem's seed and what the choice is for ── */
@@ -89,6 +106,16 @@ const PROG={
   E2:[['IV I',2,'plagal royal chorale solemn peaceful'],['V7 I',3,'classic march basic orch'],['bVII I',1.5,'modal medieval heroic'],['iv I',1,'melancholic solemn'],['ii.V7 I',1.5,'classic']],
   E3:[['IV V7 I',2.5,'basic classic march orch'],['ii V7 I',2,'classic'],['IV iv I',1.5,'plagal solemn melancholic chorale'],['bVI bVII I',1.5,'heroic mysterious'],['IV I64.V I',2,'royal orch']]
 };
+/* the chords of the styles that came later (rock, K-pop, cyberpunk: ST[..].xp), offered only in them, so the older
+   styles draw from exactly the lists above */
+const XPROG={
+  A:[['I V vi IV',3,'pop rock'],['vi IV I V',3,'pop cyber'],['I IV vi V',2,'pop'],['I bVII IV I',2.2,'rock'],['vi iii IV I',1.4,'pop'],['I vi iii bVII',1.6,'cyber'],['vi V IV V',1.6,'rock cyber']],
+  C:[['I V IV.V I',3,'pop rock'],['vi IV V I',2.6,'pop cyber'],['I bVII IV I',2.2,'rock'],['vi IV ii.V I',1.5,'pop'],['vi bVI bVII I',1.6,'cyber rock']],
+  B:[['IV V iii vi',2.2,'pop'],['IV IV V V',2,'rock pop'],['vi IV I V',2.5,'pop cyber'],['bVI bVII IV V',1.6,'rock cyber'],['ii IV vi V',1.4,'pop']],
+  R:[['IV V vi I',2,'pop'],['I V vi.IV I',2.5,'pop rock'],['vi IV V I',3,'pop cyber'],['I bVII IV I',2,'rock'],['IV I V I',2,'rock pop']],
+  E2:[['V I',2,'pop rock cyber'],['IV I',2,'pop rock'],['bVII I',2,'rock cyber']],
+  E3:[['IV V I',2,'pop rock'],['bVI bVII I',2,'rock cyber'],['vi V I',1.5,'pop']]
+};
 
 /* ── the styles ── */
 const RH={
@@ -102,12 +129,16 @@ const RH={
   folk:{u:4,m:['2 1 2 1 3 3','3 2 1 3 3','2 1 2 1 2 1 2 1','3 3 2 1 3','2 1 3 2 1 3'],f:['2 1 2 1 2 1 2 1','3 3 3 3','2 1 2 1 3 3','3 2 1 2 1 3'],h:['3 3 6','6 6','2 1 3 6'],e:['12','6 6'],p:['1','2 1']},
   chorale:{u:3,m:['8 8','4 4 8','8 4 4','4 4 4 4'],f:['4 4 4 4','8 4 4','4 4 8'],h:['8 8','12 4'],e:['16'],p:['4']},
   fanfare:{u:3,m:['T T T 4 T T T 4','T T T 4 8','4 T T T 8','6 2 T T T 4','T T T 4 4 4'],f:['4 4 4 4','T T T 4 4 4','6 2 4 4','4 4 T T T 4'],h:['T T T 4 8','8 8','4 4 8'],e:['16','T T T 12'],p:['T T T','3 1']},
-  waltz:{u:3,m:['8 4','4 4 4','6 2 4','12'],f:['4 4 4','8 4','2 2 4 4','6 2 4'],h:['12','8 4'],e:['12'],p:['4']}
+  waltz:{u:3,m:['8 4','4 4 4','6 2 4','12'],f:['4 4 4','8 4','2 2 4 4','6 2 4'],h:['12','8 4'],e:['12'],p:['4']},
+  rock:{u:3,m:['4 4 4 4','6 2 4 4','2 2 4 4 4','4 2 2 8','6 6 4','3 3 2 4 4'],f:['2 2 2 2 4 4','4 4 4 4','6 6 4','4 4 2 2 4','3 3 2 8'],h:['8 8','6 6 4','12 4','4 4 8'],e:['16','8 8'],p:['4','2 2']},
+  pop:{u:3,m:['3 3 2 4 4','6 2 2 2 4','2 2 3 3 2 4','4 3 3 2 4','3 3 4 2 4'],f:['2 2 2 2 3 3 2','3 3 2 2 2 4','4 4 3 3 2','2 2 4 2 2 4'],h:['6 2 8','3 3 2 8','8 8'],e:['16','8 8'],p:['2 2','3 1','4']},
+  cyber:{u:3,m:['4 4 4 4','6 6 4','3 3 3 3 4','6 2 4 4','2 2 2 2 8'],f:['2 2 2 2 2 2 2 2','4 4 4 4','6 6 4','3 3 2 2 2 4'],h:['8 8','6 6 4','12 4'],e:['16'],p:['2 2','4']}
 };
 const rhTicks=(str,u)=>str.split(' ').map(x=>x==='T'?4:(+x)*u);
 /* each style: its metre (beats a bar, and 2 or 3 to a beat), its rhythms, the tags its harmony leans on, who leads and
    who plays the bass, what each other instrument does, its drums, its intro, how likely an upbeat (pick) and a key lift */
-const DEF_ACC={brass:'pad',strings:'pad',piano:'arp',organ:'pad',flute:'counter',harp:'arp',choir:'pad',horns:'pad',bells:'peal',glock:'dbl'};
+const DEF_ACC={brass:'pad',strings:'pad',piano:'arp',organ:'pad',flute:'counter',harp:'arp',choir:'pad',horns:'pad',bells:'peal',glock:'dbl',
+  guitar:'power',synth:'arp',synpad:'pad',epiano:'block',pipes:'drone',accord:'oompah'};
 const ST={
   orchestral:{bpb:4,sub:2,rh:'orch',tags:{orch:2,classic:1.3,royal:1.3,modern:1.2,basic:1,heroic:1.1},lead:['strings','brass','horns','flute','piano','organ','choir','harp','bells','glock'],
     bass:['strings','organ','brass','piano','horns','harp','choir'],acc:{},bp:'sust',dr:'orch',intro:'fanfare',pick:.45,peak:0,lift:.5},
@@ -130,8 +161,27 @@ const ST={
   fanfare:{bpb:4,sub:2,rh:'fanfare',tags:{royal:2,heroic:2,march:1.5,orch:1.4},lead:['brass','horns','strings','flute','organ','piano','choir','harp','bells','glock'],
     bass:['brass','strings','organ','horns','piano','harp','choir'],acc:{strings:'pad',piano:'block',horns:'pad'},bp:'march',dr:'fanfare',intro:'fanfare',pick:.6,peak:1,lift:.4,int4:1},
   waltz:{bpb:3,sub:2,rh:'waltz',tags:{classic:2.5,basic:2,royal:1},lead:['strings','flute','piano','brass','horns','harp','choir','organ','glock','bells'],
-    bass:['strings','piano','brass','horns','harp','organ','choir'],acc:{piano:'oompah',strings:'oompah',brass:'oompah',horns:'oompah',harp:'arp'},bp:'waltz',dr:'waltz',intro:'vamp',pick:.4,peak:0,lift:.3}
+    bass:['strings','piano','brass','horns','harp','organ','choir'],acc:{piano:'oompah',strings:'oompah',brass:'oompah',horns:'oompah',harp:'arp'},bp:'waltz',dr:'waltz',intro:'vamp',pick:.4,peak:0,lift:.3},
+  /* the later three: their own chords too (xp), the drum kit's grooves (kt), sixteenth-note arpeggios (arpT), repeated notes (rep) */
+  /* rock: a tune sung out over the guitar's power chords (the guitar leads only alone, and then plays its chords too) */
+  rock:{bpb:4,sub:2,rh:'rock',xp:1,tags:{rock:3,pop:1.2,heroic:1.6,modal:1.4,modern:1.2,basic:1},lead:['brass','synth','strings','horns','choir','flute','piano','epiano','organ','accord','pipes','guitar','synpad','harp','bells','glock','bassgtr'],
+    bass:['bassgtr','synth','strings','organ','piano','epiano','brass','horns','synpad','harp','choir','accord'],acc:{guitar:'power',strings:'pad',brass:'stab',horns:'pad',piano:'block',epiano:'block',organ:'pad',synth:'pad',synpad:'pad',choir:'pad'},
+    bp:'drive',dr:'rock',kt:'rock',intro:'riff',introI:['guitar','synth','brass','horns'],pick:.35,peak:1,lift:.55,rep:2},
+  kpop:{bpb:4,sub:2,rh:'pop',xp:1,tags:{pop:3,modern:1.5,heroic:1,basic:1},lead:['synth','epiano','piano','strings','guitar','flute','brass','choir','horns','synpad','bells','glock','accord','organ','harp','pipes','bassgtr'],
+    bass:['bassgtr','synth','synpad','piano','epiano','strings','organ','brass','horns','harp','choir','accord'],acc:{synth:'arp',synpad:'pad',epiano:'block',piano:'block',guitar:'stab',strings:'pad',brass:'stab',horns:'stab',harp:'arp',flute:'counter',choir:'pad'},
+    bp:'pop',dr:'pop',kt:'pop',intro:'vamp',pick:.55,peak:1,lift:.75,rep:2,arpT:3},
+  /* cyberpunk: the guitar over the synth's arpeggios, or the synth alone */
+  cyberpunk:{bpb:4,sub:2,rh:'cyber',xp:1,tags:{cyber:3,mysterious:1.6,modal:1.5,heroic:1.2,modern:1.2,rock:1},lead:['guitar','synth','epiano','strings','brass','choir','piano','synpad','horns','flute','organ','bells','glock','accord','harp','pipes','bassgtr'],
+    bass:['bassgtr','synth','synpad','organ','strings','piano','epiano','brass','horns','harp','choir','accord'],acc:{synth:'arp',synpad:'pad',guitar:'power',epiano:'pulse',piano:'pulse',strings:'pad',organ:'pad',brass:'pad',horns:'pad',choir:'pad',harp:'arp'},
+    bp:'octave',dr:'cyber',kt:'cyber',intro:'swell',pick:.25,peak:0,lift:.4,arpT:3}
 };
+/* the newer instruments in the older styles: a bass guitar always takes the bass, the others lead only after every
+   instrument the style had, and each style has a groove for the drum kit. No anthem composed before has any of them,
+   so none of its notes moves */
+for(const [k,s] of Object.entries(ST)){if(s.xp)continue;
+  s.lead=s.lead.concat(['guitar','synth','epiano','accord','pipes','synpad','bassgtr']);
+  s.bass=['bassgtr'].concat(s.bass,['synth','synpad','epiano','accord']);
+  s.kt={march:'march',revolutionary:'march',fanfare:'march',medieval:'waltz',waltz:'waltz',folk:'folk'}[k]||'ballad';}
 /* each mood: how high the tune climbs, how smooth it moves, how loud and full it is, how it ends, how much it slows */
 const MO={
   triumphant:{peak:7,wS:1,leap:.3,vel:.9,int:.1,loud:1,dens:.4,rit:.25,tags:{basic:1.3,royal:1.2,heroic:1.3,march:1.2,melancholic:.3,mysterious:.3}},
@@ -141,7 +191,9 @@ const MO={
   imperial:{peak:7,wS:1.2,leap:.2,vel:.9,int:.1,loud:1,dens:-.2,rit:.4,tags:{royal:1.8,orch:1.5,heroic:1.3,mysterious:.5}},
   melancholic:{peak:5,wS:1.4,leap:.15,vel:.6,int:-.15,loud:0,dens:-.3,rit:.45,tags:{melancholic:3,solemn:1.6,modern:1.2,basic:.7}},
   heroic:{peak:8,wS:.8,leap:.45,vel:.92,int:.1,loud:1,dens:.2,rit:.3,tags:{heroic:2.6,modern:1.3,modal:1.2,orch:1.2}},
-  mysterious:{peak:5,wS:1.2,leap:.25,vel:.55,int:-.2,loud:0,dens:-.4,rit:.4,tags:{mysterious:3,modal:2,melancholic:1.5,basic:.5}}
+  mysterious:{peak:5,wS:1.2,leap:.25,vel:.55,int:-.2,loud:0,dens:-.4,rit:.4,tags:{mysterious:3,modal:2,melancholic:1.5,basic:.5}},
+  energetic:{peak:7,wS:.9,leap:.35,vel:.95,int:.15,loud:1,dens:.5,rit:.15,tags:{pop:1.8,rock:1.8,heroic:1.4,modern:1.3,march:1.2,basic:1.1,melancholic:.3,solemn:.3,mysterious:.5}},
+  dark:{peak:5,wS:1.1,leap:.3,vel:.8,int:0,loud:0,dens:0,rit:.3,tags:{cyber:2.2,mysterious:2.2,melancholic:1.8,modal:1.6,solemn:1.2,basic:.4,royal:.5}}
 };
 
 /* where each instrument plays: the melody's range, the harmony's range and the bass's range (MIDI notes) */
@@ -149,16 +201,19 @@ const RANGE={
   brass:{lead:[58,84],pad:[48,70],bass:[33,50]},strings:{lead:[60,93],pad:[50,74],bass:[31,50]},piano:{lead:[60,88],pad:[50,76],bass:[33,52]},
   organ:{lead:[57,84],pad:[48,72],bass:[28,45]},flute:{lead:[65,98],pad:[64,86],bass:[60,72]},harp:{lead:[57,88],pad:[43,84],bass:[36,52]},
   choir:{lead:[57,79],pad:[48,70],bass:[40,55]},horns:{lead:[50,77],pad:[45,67],bass:[38,52]},bells:{lead:[62,86],pad:[60,84],bass:[55,67]},
-  glock:{lead:[79,105],pad:[79,100],bass:[79,90]}
+  glock:{lead:[79,105],pad:[79,100],bass:[79,90]},
+  guitar:{lead:[52,84],pad:[40,64],bass:[40,52]},bassgtr:{lead:[40,67],pad:[40,60],bass:[28,48]},synth:{lead:[60,91],pad:[52,79],bass:[28,48]},
+  synpad:{lead:[55,84],pad:[48,76],bass:[33,50]},epiano:{lead:[57,86],pad:[52,76],bass:[36,52]},pipes:{lead:[62,84],pad:[45,57],bass:[45,57]},
+  accord:{lead:[60,88],pad:[52,72],bass:[36,52]}
 };
-const ROLE_VEL={lead:.92,counter:.62,dbl:.58,pad:.5,stab:.56,block:.5,pulse:.46,arp:.5,alberti:.46,oompah:.55,drone:.42,bass:.72,peal:.6,fan:.8};
+const ROLE_VEL={lead:.92,counter:.62,dbl:.58,pad:.5,stab:.56,block:.5,pulse:.46,arp:.5,alberti:.46,oompah:.55,drone:.42,bass:.72,peal:.6,fan:.8,power:.56};
 /* the least intensity (0 to 1) at which each part joins in: a verse starts thin and the last chorus is full */
-const ROLE_MIN={pad:.35,stab:.3,block:.3,pulse:.5,arp:.2,alberti:.2,oompah:0,drone:0,counter:.68,dbl:.88,peal:.85,bass:0};
-const ART={lead:0,pad:1,drone:1,counter:1,dbl:0,stab:2,block:2,pulse:2,arp:3,alberti:3,oompah:2,bass:1,peal:3,fan:2};
+const ROLE_MIN={pad:.35,stab:.3,block:.3,pulse:.5,arp:.2,alberti:.2,oompah:0,drone:0,counter:.68,dbl:.88,peal:.85,bass:0,power:.2};
+const ART={lead:0,pad:1,drone:1,counter:1,dbl:0,stab:2,block:2,pulse:2,arp:3,alberti:3,oompah:2,bass:1,peal:3,fan:2,power:2};
 
 /* the drums, in sixteenths (in 12/8 eighths): x accented, o plain, - a ghost, r a roll (two strokes); lanes B bass drum,
    S snare, T tabor, F frame drum. g1 the quiet groove, g2 the full one, f the fill that ends a phrase */
-const DRUM_K={B:35,S:38,T:45,F:41,C:49,R:37};
+const DRUM_K={B:35,S:38,T:45,F:41,C:49,R:37,H:42,O:46,K:39,U:50};
 const DR={
   march:{g1:{S:'x.-- o.-. o.-- o.-.',B:'x... .... o... ....'},g2:{S:'x.oo x.o. x.oo xooo',B:'x... o... x... o...'},f:{S:'x.oo x.o. rrrr x...',B:'x... .... x... ....'},cr:1,min:0},
   rev:{g1:{S:'.... x... .... x...',B:'x... .... x... ....'},g2:{S:'o.o. x.o. o.o. x.oo',B:'x... x... x... x...'},f:{S:'x.x. x.x. rrrr rrrr',B:'x... x... x... x...'},cr:1,min:0},
@@ -170,7 +225,20 @@ const DR={
   waltz:{g1:{B:'x... .... ....'},g2:{B:'x... .... ....',S:'.... o... o...'},f:{B:'x... .... ....',S:'.... rrrr x...'},cr:0,min:.4},
   tabor:{g1:{T:'x... o.o. ....'},g2:{T:'x... o.o. x.o.'},f:{T:'x.o. x.o. xxx.'},cr:0,min:0},
   folk:{g1:{F:'x.. ... o.. ...'},g2:{F:'x.o x.. o.o x..'},f:{F:'x.o x.o x.o xxx'},cr:0,min:.25},
-  none:{g1:null,g2:{B:'o... .... .... ....'},f:null,cr:0,min:.95}
+  none:{g1:null,g2:{B:'o... .... .... ....'},f:null,cr:0,min:.95},
+  rock:{g1:{B:'x... ..x. x... ....',S:'.... x... .... x...'},g2:{B:'x... ..x. x.x. ....',S:'.... x... .... x.oo'},f:{B:'x... .... x... ....',S:'.... x... xoxo rrrr'},cr:1,min:0},
+  pop:{g1:{B:'x... .... x.x. ....'},g2:{B:'x... ..x. x.x. ....',S:'.... x... .... x...'},f:{B:'x... .... x... ....',S:'.... x... x.x. rrrr'},cr:1,min:.2},
+  cyber:{g1:{B:'x... x... x... x...'},g2:{B:'x... x... x... x...',S:'.... x... .... x...'},f:{B:'x... x... x... x...',S:'.... x... rrrr rrrr'},cr:1,min:.2}
+};
+/* the drum kit, a style's own groove (ST[..].kt): B kick, S snare, K clap, H closed hi-hat, O open hi-hat, T and U toms */
+const KIT={
+  rock:{g1:{B:'x... ..x. x... ....',S:'.... x... .... x...',H:'x.o. x.o. x.o. x.o.'},g2:{B:'x... ..x. x.x. ..x.',S:'.... x... .... x...',O:'x.o. x.o. x.o. x.o.'},f:{B:'x... .... x... ....',S:'.... x... xoxo ....',U:'.... .... .... xx..',T:'.... .... .... ..xx'},cr:1,min:0},
+  pop:{g1:{B:'x... .... x.x. ....',K:'.... x... .... x...',H:'..x. ..x. ..x. ..x.'},g2:{B:'x... ..x. x.x. ....',S:'.... x... .... x...',K:'.... x... .... x...',H:'xoxo xoxo xoxo xoxo'},f:{B:'x... .... x... ....',S:'.... x... x.x. xxxx',K:'.... x... .... ....'},cr:1,min:0},
+  cyber:{g1:{B:'x... x... x... x...',H:'..x. ..x. ..x. ..x.'},g2:{B:'x... x... x... x...',S:'.... x... .... x...',H:'..x. ..x. ..x. ..x.',O:'.... .... .... ..o.'},f:{B:'x... x... x... x...',S:'x.o. x.o. xoxo xxxx'},cr:1,min:0},
+  ballad:{g1:{B:'x... .... x... ....',H:'x.o. x.o. x.o. x.o.'},g2:{B:'x... ..x. x... ....',S:'.... x... .... x...',H:'x.o. x.o. x.o. x.o.'},f:{B:'x... .... x... ....',S:'.... x... .... xoxo',T:'.... .... xx.. ....'},cr:1,min:.3},
+  march:{g1:{B:'x... .... x... ....',S:'.... x... .... x...',H:'x.x. x.x. x.x. x.x.'},g2:{B:'x... ..x. x... ..x.',S:'o.o. x.o. o.o. x.oo'},f:{B:'x... .... x... ....',S:'x.oo x.oo xxxx xxxx'},cr:1,min:0},
+  waltz:{g1:{B:'x... .... ....',H:'.... x... x...'},g2:{B:'x... .... ....',S:'.... x... x...',H:'x.o. x.o. x.o.'},f:{B:'x... .... ....',S:'.... x.x. xxxx'},cr:0,min:.25},
+  folk:{g1:{B:'x.. ... x.. ...',H:'x.x x.x x.x x.x'},g2:{B:'x.. ..x x.. ...',S:'... x.. ... x..',H:'x.x x.x x.x x.x'},f:{B:'x.. ... x.. ...',S:'... x.. x.x xxx'},cr:0,min:.2}
 };
 
 /* ── the composer, version 1 ── */
@@ -201,9 +269,10 @@ function compose1(c){
   const pk=(pool,extra)=>wpick(Rp,pool,e=>e[1]*tagW(e[2],S.tags)*tagW(e[2],M.tags)*(extra?extra(e):1));
   const sub=s=>{if(S.mode&&sc==='minor'){if(s==='IV')return 'IVd';if(s==='V'&&Rp()<.5)return 'v';}return s;};
   const bars=str=>str.split(' ').map(b=>b.split('.').map(sub));
-  const pA=bars(pk(PROG.A)[0]),pC0=bars(pk(PROG.C)[0]),pB=bars(pk(PROG.B)[0]),pR=bars(pk(PROG.R)[0]);
+  const XP=k=>S.xp?PROG[k].concat(XPROG[k]):PROG[k];
+  const pA=bars(pk(XP('A'))[0]),pC0=bars(pk(XP('C'))[0]),pB=bars(pk(XP('B'))[0]),pR=bars(pk(XP('R'))[0]);
   const HAR={A:pA,C:q===1?pC0:[pA[0],pA[1],pC0[2],pC0[3]],B:pB,R:pR};
-  const codaH=coda===0?[]:coda===1?[['I']]:coda===2?bars(pk(PROG.E2)[0]):bars(pk(PROG.E3)[0]);
+  const codaH=coda===0?[]:coda===1?[['I']]:coda===2?bars(pk(XP('E2'))[0]):bars(pk(XP('E3'))[0]);
   const introH=intro===0?[]:intro===1?[['I']]:intro===2?(Rf()<.6?[['I'],['V']]:[['I'],['IV','V']]):[['I'],['IV'],['I'],['V']];
 
   /* the rhythms: how many notes a bar suits this tempo and mood */
@@ -318,9 +387,10 @@ function compose1(c){
   const bassI=S.bass.find(i=>mel.includes(i)&&RANGE[i].bass[0]<56)||null;
   const roleOf={};
   for(const i of mel){if(i===lead)continue;roleOf[i]=S.acc[i]||DEF_ACC[i];}
-  const harmonic=r=>['pad','stab','block','pulse','arp','alberti','oompah','drone'].includes(r);
+  const harmonic=r=>['pad','stab','block','pulse','arp','alberti','oompah','drone','power'].includes(r);
   const hasHarm=Object.values(roleOf).some(harmonic);
-  const leadAcc=!hasHarm?({piano:'arp',harp:'arp',organ:'pad',strings:'pad',choir:'pad',brass:'pad',horns:'pad',flute:'counter',bells:'peal',glock:'peal'})[lead]:null;
+  const leadAcc=!hasHarm?({piano:'arp',harp:'arp',organ:'pad',strings:'pad',choir:'pad',brass:'pad',horns:'pad',flute:'counter',bells:'peal',glock:'peal',
+    guitar:'power',synth:'arp',synpad:'pad',epiano:'block',pipes:'drone',accord:'oompah'})[lead]:null;
   const tracks={};for(const i of enabled)tracks[i]=[];
   const add=(i,t,d,m,v,a)=>{if(d<=0||!tracks[i])return;tracks[i].push([t,d,m,r2(clamp(v,.05,1)),a]);};
   const midiAt=(g,t)=>{const ch=chAt(t),cc=ch.c,k=mod(g,7);let alt=cc.g.has(k)?(cc.alt[k]||0):0;
@@ -344,9 +414,12 @@ function compose1(c){
         for(const n of tail)leadNotes.push({t:cs.b0*barT+n.t,d:n.d,g:n.g,s:cs});}}}
   /* the last note is held */
   {const ln=leadNotes[leadNotes.length-1];if(ln&&ln.t<finT){ln.d=endT-ln.t;}else if(ln)ln.d=endT-ln.t;}
+  /* the notes the player moved (c.mv): each by its own scale steps, alone. Every octave below is still chosen from the
+     tune as composed, so moving one note never moves the others; with no moves the tune is the composed one */
+  const MV=new Map(c.mv||[]),tune=MV.size?leadNotes.map(n=>MV.has(n.t)?Object.assign({},n,{g:n.g+MV.get(n.t),mv:MV.get(n.t)}):n):leadNotes;
   /* the intro's tune: a fanfare on the opening chords, built from the first motif's rhythm */
   const introNotes=[];
-  if(intro&&(S.intro==='fanfare'||(S.intro==='roll'&&!enabled.includes('drums')))){
+  if(intro&&(S.intro==='fanfare'||S.intro==='riff'||(S.intro==='roll'&&!enabled.includes('drums')))){
     for(let b=0;b<intro;b++){const t0=b*barT,ch=chords.filter(x=>x.t>=t0&&x.t<t0+barT),cc=ch[0].c;
       const rh=b===intro-1?rhTicks(RHS.h[0],RHS.u):(RHS.m[0].includes('T')?rhTicks(RHS.m[0],RHS.u):MEL._r1);
       const tones=[];for(let g=lo;g<=hi;g++)if(cc.g.has(mod(g,7)))tones.push(g);
@@ -360,10 +433,10 @@ function compose1(c){
     const ms=ns.map(n=>midiAt(n.g,n.t));const mean=ms.reduce((x,y)=>x+y,0)/ms.length,mn=Math.min(...ms),mx=Math.max(...ms);
     for(const o of [-24,-12,0,12,24]){const out=Math.max(0,a-(mn+o))+Math.max(0,(mx+o)-b);const s=out*10+Math.abs(mean+o-(a+b)/2);if(s<bs){bs=s;best=o;}}return best;};
   const leadOct=fitOct(lead,leadNotes,'lead');
-  if(introNotes.length){const ins=enabled.includes('brass')?'brass':enabled.includes('horns')?'horns':lead,o=ins===lead?leadOct:fitOct(ins,leadNotes,'lead');
+  if(introNotes.length){const ins=(S.introI||['brass','horns']).find(i=>enabled.includes(i))||lead,o=ins===lead?leadOct:fitOct(ins,leadNotes,'lead');
     for(const n of introNotes)add(ins,n.t,n.d,midiAt(n.g,n.t)+o,dyn(n.s)*.95,0);}
   const melMidi=[];
-  for(const n of leadNotes){const m=midiAt(n.g,n.t)+leadOct;melMidi.push({t:n.t,d:n.d,m});add(lead,n.t,n.d,m,dyn(n.s)*ROLE_VEL.lead*(strong(n.t)?1:.9),0);}
+  for(const n of tune){const m=midiAt(n.g,n.t)+leadOct;melMidi.push({t:n.t,d:n.d,m,mv:n.mv||0});add(lead,n.t,n.d,m,dyn(n.s)*ROLE_VEL.lead*(strong(n.t)?1:.9),0);}
   const melAt=t=>{let m=null;for(const n of melMidi){if(n.t<=t)m=n;else break;}return m;};
 
   /* voicings: close chords near the last one */
@@ -404,6 +477,9 @@ function compose1(c){
         if(S.bp==='classic'){const nx=chords.find(x=>x.t===t0+d);for(let t=0;t<d;t+=beat){let m=b;
             if(t+beat>=d&&d>=barT&&nx){const nb=bassNote(nx,lo2,hi2,b);if(nb!=null&&nb!==b){const dir=nb>b?-1:1;m=inKey(nb+dir*2,nx.lf)?nb+dir*2:nb+dir;}}
             add(i,t0+t,beat*.9,clamp(m,lo2,hi2),v*(t%(2*beat)===0?1:.8),2);}continue;}
+        /* synthwave: the root and its octave in eighths; pop: the 3-3-2 of a dance floor */
+        if(S.bp==='octave'){const st2=s.int>=.5?beat/2:beat;let j=0;for(let t=0;t<d;t+=st2,j++)add(i,t0+t,st2*.85,j%2?b+12:b,v*(j%2?.8:1),2);continue;}
+        if(S.bp==='pop'){const P2=[0,1.5*beat,3*beat],L2=[1.4*beat,1.4*beat,.9*beat];for(let bt=0;bt<d;bt+=barT)P2.forEach((o,j)=>{if(bt+o<d)add(i,t0+bt+o,Math.min(L2[j],d-bt-o),j===2&&s.int>=.7?b+12:b,v*(j?.85:1),2);});continue;}
         if(S.bp==='modern'){if(s.int>=.9&&d>=barT){add(i,t0,beat*1.4,b,v,2);add(i,t0+beat*1.5,beat*.4,b,v*.7,2);add(i,t0+beat*2.5,beat*1.4,b,v*.8,2);}else add(i,t0,d*.95,b,v,1);continue;}
         add(i,t0,d,b,v,1);continue;}
       if(role==='pad'||role==='drone'){
@@ -422,7 +498,7 @@ function compose1(c){
         const st2=role==='pulse'?beat/2:(c.bpm<80?2*beat:beat);for(let t=0;t<d;t+=st2)for(const m of vv)add(i,t0+t,st2*(role==='pulse'?.5:.9),m,v*(t%(2*beat)===0?1:.82),2);continue;}
       if(role==='arp'||role==='alberti'){const vv=voice(ch,R.pad[0],Math.min(R.pad[1],R.pad[0]+26),role==='alberti'?3:5,prevV);prevV=vv;if(!vv.length)continue;
         if(fin){vv.forEach((m,j)=>add(i,t0+j*2,d-j*2,m,v*.9,3));continue;}
-        const st2=role==='alberti'?(c.bpm<90?3:6):(S.sub===3||c.st==='fanfare'?4:c.bpm<76?3:6);
+        const st2=role==='alberti'?(c.bpm<90?3:6):(S.arpT||(S.sub===3||c.st==='fanfare'?4:c.bpm<76?3:6));
         const seq=role==='alberti'?[0,2,1,2]:(Ra()<.5?[0,1,2,3,4,3,2,1]:[0,2,4,2,1,3,4,3]);
         let j=0;for(let t=0;t<d;t+=st2,j++){const m=vv[seq[j%seq.length]%vv.length];add(i,t0+t,st2*2.2,m,v*(t%beat===0?1:.82),3);}continue;}
       if(role==='counter'){if(s.k==='intro'||s.k==='A')continue;const R2=i==='flute'?[Math.max(R.pad[0],72),R.pad[1]+6]:R.pad;
@@ -432,18 +508,22 @@ function compose1(c){
             if(sc2>bs){bs=sc2;best=m;}}
           if(best!=null){cprev=best;add(i,at,Math.min(d-t,2*beat)*.96,best,v,1);}}continue;}
       if(role==='dbl'){continue;}
+      if(role==='power'){/* power chords: root, fifth and octave. The verses chug muted eighths, the choruses ring */
+        const pc=mod(T+ch.c.pcs[0]+ch.lf,12);let r0=R.pad[0];while(mod(r0,12)!==pc)r0++;const vv=[r0,r0+7,r0+12];
+        if(fin||s.int>=.9){const st2=fin?d:Math.min(d,2*beat);for(let t=0;t<d;t+=st2)for(const m of vv)add(i,t0+t,Math.min(st2,d-t)*.95,m,v*(t%barT===0?1:.88),1);continue;}
+        for(let t=0;t<d;t+=beat/2)for(const m of vv.slice(0,2))add(i,t0+t,beat*.42,m,v*(t%beat===0?.95:.75),2);continue;}
       if(role==='peal'){if(ch.t%(2*barT)!==0&&!fin&&ch.t!==s.b0*barT)continue;const pcs=absPcs(ch);let m=R.pad[0];while(mod(m,12)!==pcs[0])m++;
         add(i,t0,Math.max(d,barT),m+12<=R.pad[1]?m+12:m,v,3);if(fin){add(i,t0+3,d,m,v*.8,3);let f5=m;while(mod(f5,12)!==pcs[2%pcs.length])f5++;add(i,t0+6,d,f5,v*.7,3);}continue;}
     }
   }
   /* doubling: an instrument that doubles the tune plays it an octave away when the music is fullest */
   for(const [i,role] of parts){if(role!=='dbl')continue;const o=fitOct(i,leadNotes,'lead');
-    for(const n of leadNotes){if(n.s.int<(ROLE_MIN.dbl||0)&&!(mel.length<=3&&n.s.int>=.6))continue;add(i,n.t,n.d,midiAt(n.g,n.t)+o,dyn(n.s)*ROLE_VEL.dbl,0);}}
+    for(const n of tune){if(n.s.int<(ROLE_MIN.dbl||0)&&!(mel.length<=3&&n.s.int>=.6))continue;add(i,n.t,n.d,midiAt(n.g,n.t)+o,dyn(n.s)*ROLE_VEL.dbl,0);}}
   /* in the last chorus the choir and the strings join the tune */
   for(const i of ['choir','strings','flute','horns']){if(i===lead||!mel.includes(i)||roleOf[i]==='dbl')continue;
     const last=segs.filter(s=>s.k==='R'&&s.v===lastV&&s.int>=.95);if(!last.length)continue;const o=fitOct(i,leadNotes,'lead');
     if(i==='choir'||(i==='strings'&&lead!=='strings'&&Ra()<.6)||(i==='flute'&&Ra()<.4)){
-      for(const n of leadNotes)if(last.includes(n.s))add(i,n.t,n.d,midiAt(n.g,n.t)+o,dyn(n.s)*ROLE_VEL.dbl,0);}}
+      for(const n of tune)if(last.includes(n.s))add(i,n.t,n.d,midiAt(n.g,n.t)+o,dyn(n.s)*ROLE_VEL.dbl,0);}}
 
   /* the drums */
   if(enabled.includes('drums')){const D=DR[S.dr]||DR.orch,per=S.sub===3?bpb*3:bpb*4,u=barT/per;
@@ -462,6 +542,18 @@ function compose1(c){
     const rl=endT-finT-(M.loud?TPB:0);for(let t=0;t<rl;t+=u/2)add('drums',finT+t,u/2,S.dr==='tabor'?DRUM_K.T:S.dr==='folk'?DRUM_K.F:DRUM_K.R,vm*(M.loud?.3+.5*t/rl:.45-.3*t/rl),4);
     if(M.loud){add('drums',endT-TPB,TPB,DRUM_K.B,vm,2);add('drums',endT-TPB,TPB,DRUM_K.S,vm,2);}
   }
+  /* the drum kit: the style's groove (KIT), hi-hats building through the intro, a fill to end each phrase, a crash on a chorus */
+  if(enabled.includes('kit')){const D=KIT[S.kt]||KIT.ballad,per=S.sub===3?bpb*3:bpb*4,u=barT/per;
+    const play=(pat,b0,vm)=>{if(!pat)return;for(const [L,str] of Object.entries(pat)){const p=str.replace(/ /g,'');for(let k=0;k<p.length&&k<per;k++){const x=p[k];if(x==='.')continue;
+      add('kit',b0+k*u,u,DRUM_K[L],vm*(x==='x'?1:x==='o'?.62:.35),2);}}};
+    for(let b=0;b<N-1;b++){const t0=b*barT,s=segAt(t0),vm=M.vel*(.72+.28*s.int)*(M.loud?1:.85);
+      if(s.k==='intro'){if(b===intro-1)play(D.f,t0,vm*.85);else play(D.g1.H?{H:D.g1.H}:{B:D.g1.B},t0,vm*(.4+.4*b/Math.max(1,intro)));continue;}
+      const inPh=b-s.b0,lastBar=inPh===3&&s.k!=='coda';
+      if(s.int<D.min&&!(lastBar&&s.int>=D.min-.25))continue;
+      play(lastBar?D.f:s.int>=.75?D.g2:D.g1,t0,vm);
+      if(D.cr&&inPh===0&&(s.k==='R'||s.k==='C')&&s.int>=.6)add('kit',t0,barT,DRUM_K.C,vm*.9,2);}
+    const vm=M.vel*(M.loud?1:.75);add('kit',finT,u,DRUM_K.B,vm,2);add('kit',finT,endT-finT,DRUM_K.C,vm*(M.loud?1:.6),2);
+    if(M.loud){add('kit',endT-TPB,TPB,DRUM_K.B,vm,2);add('kit',endT-TPB,TPB,DRUM_K.S,vm,2);}}
   /* the timpani: the tonic and the dominant, rolled at the start and the end, struck on cadences */
   if(enabled.includes('timpani')){const tp=(pc)=>{let m=41;while(mod(m,12)!==mod(pc,12))m++;return m;};
     for(const s of segs){const vm=M.vel*(.7+.3*s.int);
@@ -473,10 +565,12 @@ function compose1(c){
     const vm=M.vel*(M.loud?1:.7),m=tp(T+(liftAt>=0?lift:0));for(let t=0;t<endT-finT-(M.loud?TPB:0);t+=3)add('timpani',finT+t,3,m,vm*(M.loud?.35+.45*t/(endT-finT):.5-.3*t/(endT-finT)),4);
     if(M.loud)add('timpani',endT-TPB,TPB,m,vm,2);}
 
-  for(const i of Object.keys(tracks)){tracks[i].sort((a,b)=>a[0]-b[0]||a[2]-b[2]);if(!tracks[i].length)tracks[i].push([finT,endT-finT,i==='drums'?DRUM_K.B:T,.3,1]);}
+  for(const i of Object.keys(tracks)){tracks[i].sort((a,b)=>a[0]-b[0]||a[2]-b[2]);if(!tracks[i].length)tracks[i].push([finT,endT-finT,i==='drums'||i==='kit'?DRUM_K.B:T,.3,1]);}
   const roles2={};for(const i of enabled)roles2[i]=i===lead?'lead':PERC.includes(i)?'rhythm':i===bassI&&!roleOf[i]?'bass':roleOf[i]||'harmony';
   const arr={v:1,cfg:c,bpb,sub:S.sub,tpb:TPB,bars:N,barT,finT,endT,ferm:FERM,bpm:c.bpm,rit:{t0:Math.max(0,finT-barT),t1:finT,a:rit},
-    secs:segs.map(s=>({k:s.k,b0:s.b0,b1:s.b1,v:s.v})),chords:chords.map(x=>({t:x.t,d:x.d,s:x.s,l:x.lf})),tracks,lead,roles:roles2,tonic:T,lift:liftAt>=0?lift:0};
+    secs:segs.map(s=>({k:s.k,b0:s.b0,b1:s.b1,v:s.v})),chords:chords.map(x=>({t:x.t,d:x.d,s:x.s,l:x.lf})),tracks,lead,roles:roles2,tonic:T,lift:liftAt>=0?lift:0,
+    /* the tune as the Studio edits it: [tick, length, pitch, steps moved] */
+    mel:melMidi.map(n=>[n.t,n.d,n.m,n.mv])};
   arr.sec=secAt(arr,endT)+1.2;
   return arr;
 }
@@ -494,7 +588,7 @@ function soundingAt(a,t){const out=[];for(const [i,tr] of Object.entries(a.track
   for(let j=lo-1;j>=0&&j>=lo-24;j--){const n=tr[j];if(n[0]+Math.max(n[1],n[4]>=2?TPB:0)>t){out.push(i);break;}}}return out;}
 /* how loud the anthem is over its length, for the waveform: n values from 0 to 1 */
 function energy(a,n){const out=new Float32Array(n),T0=a.sec;if(!(T0>0))return out;const w=T0/n;
-  for(const [i,tr] of Object.entries(a.tracks)){const g=(MIX[i]||[1])[0]*(i==='drums'?.6:1);
+  for(const [i,tr] of Object.entries(a.tracks)){const g=(MIX[i]||[1])[0]*(i==='drums'||i==='kit'?.6:1);
     for(const x of tr){const s=secAt(a,x[0]),e=secAt(a,x[0]+x[1]),amp=x[3]*g*(x[4]===4?.4:1),perc=x[4]>=2;
       const b0=Math.max(0,Math.floor(s/w)),b1=Math.min(n-1,Math.floor((perc?Math.min(e,s+.5):e)/w));
       for(let b=b0;b<=b1;b++){const mid=(b+.5)*w;out[b]+=amp*(perc?Math.exp(-(mid-s)*4):1)*(x[4]===1?.55:1);}}}
@@ -504,7 +598,8 @@ function energy(a,n){const out=new Float32Array(n),T0=a.sec;if(!(T0>0))return ou
 /* ── the orchestra ── */
 /* each instrument: its level, its place left to right, how much of it reaches the hall */
 const MIX={brass:[.8,.22,.2],strings:[1,-.25,.3],drums:[.85,.08,.14],piano:[.9,-.12,.2],organ:[.7,0,.38],flute:[.8,.15,.28],harp:[.9,-.42,.3],
-  choir:[1,.05,.42],timpani:[.95,-.2,.26],horns:[.85,.35,.32],bells:[.55,.3,.42],glock:[.6,.42,.3]};
+  choir:[1,.05,.42],timpani:[.95,-.2,.26],horns:[.85,.35,.32],bells:[.55,.3,.42],glock:[.6,.42,.3],
+  guitar:[.72,-.32,.14],bassgtr:[.95,0,.05],kit:[.85,.05,.12],synth:[.7,.18,.24],synpad:[.75,-.12,.36],epiano:[.85,.14,.2],pipes:[.6,.08,.3],accord:[.72,-.2,.2]};
 const WAVES={piano:[1,.5,.32,.2,.14,.1,.07,.05,.035,.025,.018,.012],organ:[1,.6,.28,.35,0,.14,0,.12,0,.05,0,.04],flute:[1,.14,.06,.02],horn:[1,.45,.25,.15,.08,.05,.03]};
 const P={ctx:null,out:null,dry:null,rev:null,noise:null,waves:{},pl:new Map(),sess:null,vol:.9};
 const mtof=m=>440*Math.pow(2,(m-69)/12);
@@ -534,7 +629,9 @@ function env(p,t,a,peak,sus,d,rel,dec){p.setValueAtTime(0.0001,t);p.linearRampTo
 function osc(S,type,f,t,stop,det){const o=S.ctx.createOscillator();if(typeof type==='string')o.type=type;else o.setPeriodicWave(type);o.frequency.value=f;if(det)o.detune.value=det;o.start(t);o.stop(stop);S.keep(o);return o;}
 function noise(S,t,stop){const n=S.ctx.createBufferSource();n.buffer=P.noise;n.loop=true;n.start(t,(t*7.13)%1.5);n.stop(stop);S.keep(n);return n;}
 /* vibrato: one wobble an instrument, shared by its notes */
-const VIB={strings:7,flute:8,choir:14};
+const VIB={strings:7,flute:8,choir:14,guitar:9,synth:11};
+/* the electric guitar's overdrive: a soft clip, made once */
+function dist(){if(P.dist)return P.dist;const n=2048,cv=new Float32Array(n),k=4,tk=Math.tanh(k);for(let i=0;i<n;i++)cv[i]=Math.tanh(k*(i/(n-1)*2-1))/tk;return P.dist=cv;}
 function vib(S,i){if(S.vib[i])return S.vib[i];const g=S.ctx.createGain();g.gain.value=VIB[i]||6;S.lfo.connect(g);return S.vib[i]=g;}
 function filt(S,type,f,q){const b=S.ctx.createBiquadFilter();b.type=type;b.frequency.value=f;if(q!=null)b.Q.value=q;return b;}
 const V={
@@ -592,7 +689,50 @@ const V={
     if(k===45){const o=osc(S,'triangle',230,t,t+.4);o.frequency.setValueAtTime(230,t);o.frequency.exponentialRampToValueAtTime(165,t+.06);o.connect(g);g.gain.setValueAtTime(.5*v,t);g.gain.setTargetAtTime(0,t,.09);
       const ng=c.createGain(),bp=filt(S,'bandpass',1700,1);noise(S,t,t+.12).connect(bp);bp.connect(ng);ng.gain.setValueAtTime(.16*v,t);ng.gain.setTargetAtTime(0,t,.03);ng.connect(bus);return;}
     if(k===41){const o=osc(S,'sine',112,t,t+.6);o.frequency.setValueAtTime(112,t);o.frequency.exponentialRampToValueAtTime(72,t+.09);o.connect(g);g.gain.setValueAtTime(.7*v,t);g.gain.setTargetAtTime(0,t,.14);
-      const ng=c.createGain(),lp=filt(S,'lowpass',650,.7);noise(S,t,t+.08).connect(lp);lp.connect(ng);ng.gain.setValueAtTime(.18*v,t);ng.gain.setTargetAtTime(0,t,.02);ng.connect(bus);}}
+      const ng=c.createGain(),lp=filt(S,'lowpass',650,.7);noise(S,t,t+.08).connect(lp);lp.connect(ng);ng.gain.setValueAtTime(.18*v,t);ng.gain.setTargetAtTime(0,t,.02);ng.connect(bus);}},
+  /* overdriven: two saws through a soft clip and a speaker's band; muted chugs (a 2) are short and dark */
+  guitar(S,t,d,m,v,a,bus){const c=S.ctx,f=mtof(m),mute=a===2,rel=mute?.04:.2,end=t+d+rel+.1,pre=c.createGain(),ws=c.createWaveShaper(),hp=filt(S,'highpass',100,.7),pk=filt(S,'peaking',1500,1),lp=filt(S,'lowpass',mute?1800:3400,.9),g=c.createGain();
+    pk.gain.value=4;ws.curve=dist();try{ws.oversample='2x';}catch(e){}pre.gain.value=mute?3:5;
+    const vb=a===0?vib(S,'guitar'):null;for(const det of [-6,6]){const o=osc(S,'sawtooth',f,t,end,det);if(vb)vb.connect(o.detune);o.connect(pre);}
+    pre.connect(ws);ws.connect(hp);hp.connect(pk);pk.connect(lp);lp.connect(g);g.connect(bus);const lv=.05*(.4+.6*v);
+    g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(lv,t+.006);g.gain.setTargetAtTime(lv*(mute?.3:.7),t+.006,mute?.05:.9);g.gain.setTargetAtTime(0,t+Math.max(d,.02),rel/3);},
+  bassgtr(S,t,d,m,v,a,bus){const c=S.ctx,f=mtof(m),rel=.07,end=t+d+rel+.1,g=c.createGain(),lp=filt(S,'lowpass',Math.min(3000,f*(4+4*v)),1.2),sg=c.createGain();
+    lp.frequency.setTargetAtTime(Math.min(1200,f*2.2),t+.01,.12);osc(S,'sawtooth',f,t,end).connect(lp);sg.gain.value=.9;osc(S,'sine',f,t,end).connect(sg);sg.connect(g);lp.connect(g);g.connect(bus);
+    const lv=.14*(.4+.6*v);g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(lv,t+.005);g.gain.setTargetAtTime(lv*.55,t+.005,.35);g.gain.setTargetAtTime(0,t+Math.max(d,.03),rel/3);},
+  /* a saw and a square, the filter opening on each note; arpeggios (a 3) are plucks */
+  synth(S,t,d,m,v,a,bus){const c=S.ctx,f=mtof(m),short=a===2||a===3,rel=short?.06:.18,end=t+d+rel+.1,g=c.createGain(),lp=filt(S,'lowpass',f*2,3),vb=a===0&&d>.3?vib(S,'synth'):null;
+    lp.frequency.setValueAtTime(f*1.5,t);lp.frequency.linearRampToValueAtTime(Math.min(12000,f*(short?5:8)*(.5+.5*v)),t+.012);lp.frequency.setTargetAtTime(Math.min(9000,f*(short?2:3.5)),t+.012,short?.06:.25);
+    for(const [ty,det] of [['sawtooth',-7],['square',7]]){const o=osc(S,ty,f,t,end,det);if(vb)vb.connect(o.detune);o.connect(lp);}
+    lp.connect(g);g.connect(bus);env(g.gain,t,.008,.06*(.4+.6*v),short?.5:.8,d,rel,short?.08:.3);},
+  synpad(S,t,d,m,v,a,bus){const c=S.ctx,f=mtof(m),at=clamp(d*.4,.15,.7),rel=.8,end=t+d+rel+.2,g=c.createGain(),lp=filt(S,'lowpass',f*1.5,.8);
+    lp.frequency.setValueAtTime(f*1.2,t);lp.frequency.linearRampToValueAtTime(Math.min(6000,f*(2.5+3*v)),t+at*1.4);
+    for(const det of [-14,-5,5,14])osc(S,'sawtooth',f,t,end,det).connect(lp);
+    lp.connect(g);g.connect(bus);env(g.gain,t,at,.028*(.4+.6*v),1,d,rel);},
+  /* two sines, one bending the other (its brightness fading), and a tine's ping */
+  epiano(S,t,d,m,v,a,bus){const c=S.ctx,f=mtof(m),tau=clamp(3.2-(m-40)*.035,.7,3.2),end=t+Math.min(d+.6,tau*1.5),g=c.createGain();
+    const car=osc(S,'sine',f,t,end),mo=osc(S,'sine',f,t,end),mg=c.createGain();mg.gain.setValueAtTime(f*(1+2.2*v),t);mg.gain.setTargetAtTime(f*.25,t,.18);mo.connect(mg);mg.connect(car.frequency);car.connect(g);
+    const tn=osc(S,'sine',f*7,t,t+.3),tg=c.createGain();tg.gain.setValueAtTime(.12*v,t);tg.gain.setTargetAtTime(0,t,.03);tn.connect(tg);tg.connect(g);
+    const pk=.11*(.35+.65*v);g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(pk,t+.004);g.gain.setTargetAtTime(0,t+.004,tau/4);g.gain.setTargetAtTime(0,t+Math.max(d,.05),.12);g.connect(bus);},
+  /* the chanter nasal and steady (a bagpipe has no loud and soft); held chords (a 1) are the drones */
+  pipes(S,t,d,m,v,a,bus){const c=S.ctx,f=mtof(m),drone=a===1,rel=.05,end=t+d+rel+.1,g=c.createGain(),hp=filt(S,'highpass',drone?60:400,.7),pk=filt(S,'peaking',drone?600:1300,1.5),lp=filt(S,'lowpass',drone?2200:5200,.7);
+    pk.gain.value=8;for(const det of [-3,4])osc(S,drone?'sawtooth':'square',f,t,end,det).connect(hp);
+    hp.connect(pk);pk.connect(lp);lp.connect(g);g.connect(bus);const lv=(drone?.03:.05)*(.6+.4*v);
+    g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(lv,t+.015);g.gain.setTargetAtTime(0,t+Math.max(d,.03),rel/3);},
+  /* three reeds, one flat and one sharp, beating as a musette does */
+  accord(S,t,d,m,v,a,bus){const c=S.ctx,f=mtof(m),short=a===2,rel=short?.05:.1,end=t+d+rel+.1,g=c.createGain(),lp=filt(S,'lowpass',Math.min(7000,f*(4+4*v)),.6),bp=filt(S,'peaking',1800,1.2);
+    bp.gain.value=3;for(const det of [-11,0,12])osc(S,det?'sawtooth':'square',f,t,end,det).connect(lp);
+    lp.connect(bp);bp.connect(g);g.connect(bus);env(g.gain,t,short?.015:.05,.04*(.4+.6*v),.9,d,rel);},
+  kit(S,t,d,k,v,a,bus){const c=S.ctx,g=c.createGain();g.connect(bus);
+    if(k===35){const o=osc(S,'sine',150,t,t+.5);o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(48,t+.07);o.connect(g);g.gain.setValueAtTime(1.1*v,t);g.gain.setTargetAtTime(0,t+.01,.12);
+      const cg=c.createGain(),cl=filt(S,'highpass',2500,.7);noise(S,t,t+.012).connect(cl);cl.connect(cg);cg.gain.setValueAtTime(.2*v,t);cg.gain.setTargetAtTime(0,t,.004);cg.connect(bus);return;}
+    if(k===38||k===37){const roll=k===37,ng=c.createGain(),hp=filt(S,'highpass',1400,.7),bp=filt(S,'bandpass',4200,.5);noise(S,t,t+.35).connect(hp);hp.connect(bp);bp.connect(ng);
+      ng.gain.setValueAtTime((roll?.3:.5)*v,t);ng.gain.setTargetAtTime(0,t,roll?.04:.09);ng.connect(g);g.gain.value=1;
+      const o=osc(S,'triangle',220,t,t+.2);o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(170,t+.05);const bg=c.createGain();bg.gain.setValueAtTime(.38*v,t);bg.gain.setTargetAtTime(0,t,.05);o.connect(bg);bg.connect(g);return;}
+    if(k===39){const bp=filt(S,'bandpass',1200,1.6),ng=c.createGain();noise(S,t,t+.3).connect(bp);bp.connect(ng);ng.connect(g);g.gain.value=1;
+      [0,.011,.022].forEach((o,j)=>{ng.gain.setValueAtTime(.55*v,t+o);ng.gain.setTargetAtTime(0,t+o,j===2?.08:.006);});return;}
+    if(k===42||k===46){const open=k===46,hp=filt(S,'highpass',7500,.6),bp=filt(S,'bandpass',10000,.9);noise(S,t,t+(open?.6:.08)).connect(hp);hp.connect(bp);bp.connect(g);g.gain.setValueAtTime((open?.22:.18)*v,t);g.gain.setTargetAtTime(0,t,open?.16:.022);return;}
+    if(k===49){const hp=filt(S,'highpass',5000,.5);noise(S,t,t+2.5).connect(hp);hp.connect(g);g.gain.setValueAtTime(.24*v,t);g.gain.setTargetAtTime(0,t+.01,.55);return;}
+    if(k===45||k===50){const f0=k===50?190:120,o=osc(S,'sine',f0,t,t+.5);o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f0*.6,t+.15);o.connect(g);g.gain.setValueAtTime(.7*v,t);g.gain.setTargetAtTime(0,t,.13);}}
 };
 
 /* the notes of an arrangement in seconds, in order, each with a hair of human timing */
@@ -632,10 +772,13 @@ Sess.prototype.stop=function(){if(this.done)return;this.done=true;clearInterval(
 /* play an arrangement from a second (from), on a context made after a click; whatever played before stops */
 function play(a,ctx,opts){stop();if(!a||!ctx)return null;const o=opts||{};const s=new Sess(a,ctx,clamp(+o.from||0,0,Math.max(0,a.sec-.5)),o);P.sess=s;return s;}
 function stop(){if(P.sess){const s=P.sess;P.sess=null;s.stop();}}
+/* one note of an arrangement's melody instrument, heard alone (the Studio, when a note is moved) */
+function note(a,m,ctx,opts){if(!a||!ctx||!(m>=0&&m<128))return null;const d=Math.round(TPB*1.5);
+  const b={bpm:a.bpm,rit:{t0:4*TPB,t1:4*TPB+1,a:0},tracks:{[a.lead]:[[0,d,m,.85,0]]},lead:a.lead,endT:2*TPB,finT:2*TPB};b.sec=secAt(b,d)+.7;return play(b,ctx,opts);}
 function volume(v){P.vol=clamp(+v,0,1.2);if(P.out)try{P.out.gain.setTargetAtTime(P.vol,P.ctx.currentTime,.05);}catch(e){}}
 
-const API={VERSION,TPB,STYLES,CLUB_STYLES,MOODS,INSTS,CLUB_INSTS,PERC,DURS,CLUB_DURS,NAMES,norm,compose,secAt,tickAt,soundingAt,energy,play,stop,volume,
-  playing:()=>P.sess,events,_pexp:pexp,_psin:psin,_h32:h32,_rng:rng,_ST:ST,_RH:RH,_rhTicks:rhTicks,_PROG:PROG,_CH:CH,_DR:DR};
+const API={VERSION,TPB,STYLES,CLUB_STYLES,MOODS,INSTS,CLUB_INSTS,PERC,DURS,CLUB_DURS,NAMES,MV_MAX,MV_STEP,MV_T,norm,moves,compose,secAt,tickAt,soundingAt,energy,play,stop,volume,note,
+  playing:()=>P.sess,events,_pexp:pexp,_psin:psin,_h32:h32,_rng:rng,_ST:ST,_RH:RH,_rhTicks:rhTicks,_PROG:PROG,_XPROG:XPROG,_CH:CH,_DR:DR,_KIT:KIT,_V:V};
 root.EdictumAnthem=API;
 if(typeof module!=='undefined'&&module.exports)module.exports=API;
 })(typeof self!=='undefined'?self:globalThis);
