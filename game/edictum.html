@@ -8539,13 +8539,14 @@ html.ux-has-sections{--ux-index-height:54px}.ux-has-sections .flag-preview-row>.
 .ntr-fit{margin:6px 0 0;font-weight:700;color:var(--asj-gold)}.opt.ntr-fits{box-shadow:inset 3px 0 0 var(--asj-gold)}
 .ntr-more{margin-left:4px}
 .ntr-pick,.ntr-offer{margin:18px 0;padding:16px 18px;border-radius:10px;background:var(--sheet);border:1px solid var(--rule,#c8bfa8);border-top:4px solid var(--asj-green)}
-.ntr-pick .eyebrow{color:var(--asj-green)}.ntr-goals{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}.ntr-goal.on{background:var(--asj-green);color:#fff;border-color:var(--asj-green)}
+.ntr-pick .eyebrow{color:var(--asj-green)}.ntr-goals{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}.btn.ghost.ntr-goal.on,.btn.ghost.ntr-goal.on:hover{background:var(--asj-green);color:#fff;border-color:var(--asj-green)}
+.ntr-pick>:first-child,.ntr-offer>:first-child{margin-top:0}
 .ntr-pick-k{margin:0 0 8px;font-weight:700}.ntr-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
 .ntr-ecard{display:flex;flex-direction:column;gap:4px;text-align:left;padding:12px 14px;border-radius:8px;border:1px solid var(--rule,#c8bfa8);background:var(--paper,transparent);color:var(--ink);cursor:pointer;font:inherit}
 .ntr-ecard:hover,.ntr-ecard:focus-visible{border-color:var(--accent)}.ntr-ecard b{font:700 16px/1.3 Georgia,serif}.ntr-ecard-q{font-size:13.5px;color:var(--ink-2)}.ntr-ecard-go{margin-top:auto;font-size:13px;font-weight:700;color:var(--accent)}
 .ntr-top{background:color-mix(in srgb,var(--asj-gold) 14%,transparent)}.ntr-top-k{margin:0 0 6px}.ntr-see{margin-left:6px}
 .ntr-wait{margin:14px 0 6px;padding:10px 12px;border-radius:8px;background:color-mix(in srgb,var(--asj-green) 10%,transparent)}.ntr-wait p{margin:0}.ntr-wait-m{margin-top:6px!important}
-.ntr-push{margin:10px 0}.ntr-task{font-size:13.5px;font-weight:700}.ntr-task.done{color:var(--asj-green)}
+.ntr-push{margin:10px 0}.ntr-push p{margin:0}.ntr-push-row{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}.ntr-push .hint{margin-top:4px}.ntr-task{font-size:13.5px;font-weight:700}.ntr-task.done{color:var(--asj-green)}
 [data-ntr-spot]{outline:3px solid var(--asj-gold);outline-offset:3px;border-radius:6px;animation:asj-spot 1.6s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){[data-ntr-spot]{animation:none}}
 .fd-map .map-wrap:not(.is-full){max-height:56vh}
@@ -134226,11 +134227,12 @@ function ntrPushOffer(n){
   if(!ntrNew(n)||ntrReal(n)!==1||ntrGet(n).po||typeof pushOk!=='function'||!pushOk()||S.mode!=='world')return '';
   try{if(Notification.permission==='denied')return '';}catch(e){return '';}
   if(PUSH.st==='on'&&ntrGet(n).pe)return '';
-  return `<p class="ntr-push"><button type="button" class="btn ghost small" data-act="ntr-push">🔔 Tell me when the next edict arrives</button> <span class="hint">A notification on this device for your next edicts, even with the game closed. Settings › Letters turns it off.</span> <button type="button" class="linkish small" data-act="ntr-push-no">No thanks</button></p>`;
+  return `<div class="ntr-push"><p class="ntr-push-row"><button type="button" class="btn ghost small" data-act="ntr-push">🔔 Tell me when the next edict arrives</button> <button type="button" class="linkish small" data-act="ntr-push-no">No thanks</button></p><p class="hint">A notification on this device for your next edicts, even with the game closed. Settings › Letters turns it off.</p></div>`;
 }
 resultView=(f=>function(){
   let h=f.apply(this,arguments);const r=S.result,n=S.nation;if(!r||!n||!ntrNew(n))return h;
-  if(r.id===FD_ID){try{const p=ntrPickHTML(n,syncInbox(n,Date.now())),k=h.lastIndexOf('</article>');if(p&&k>=0)h=h.slice(0,k+10)+p+h.slice(k+10);}catch(e){}return h;}
+  if(r.id===FD_ID){try{const p=ntrPickHTML(n,syncInbox(n,Date.now())),c=h.indexOf('<h2 class="lbl-h">Census changes</h2>'),k=h.lastIndexOf('</article>');
+    if(p&&c>=0)h=h.slice(0,c)+p+h.slice(c);else if(p&&k>=0)h=h.slice(0,k+10)+p+h.slice(k+10);}catch(e){}return h;}
   const real=ntrReal(n);
   if(real<=NTR_FIRST){
     const top=STAT_KEYS.map(k=>({k,d:r.after[k]-r.before[k]})).filter(x=>Math.abs(x.d)>=0.05).sort((x,y)=>Math.abs(y.d)-Math.abs(x.d)).slice(0,3);let i=0;
@@ -134272,6 +134274,17 @@ function ntrGoStop(i){
   try{fdEvent(n,'tour_stop_'+(i+1),Date.now());}catch(e){}
   if(s.chat){if(typeof rgcOpen==='function')rgcOpen(true);render();}else if(S.view!==s.v)go(s.v);else render();
 }
+/* the card above a phone's tab bar, and what it points at scrolled into the room above the card (once a step: the
+   player may scroll on); a target taller than that room shows from its top */
+function ntrPlace(el,t){
+  const tb=document.querySelector('.tabbar'),off=tb&&tb.getClientRects().length?Math.ceil(tb.getBoundingClientRect().height):0;
+  el.style.bottom=off?(off+10)+'px':'';
+  if(!t)return;
+  requestAnimationFrame(()=>{try{
+    const r=t.getBoundingClientRect(),top=innerWidth<760?76:16,room=el.getBoundingClientRect().top-12,smooth=matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';
+    let dy=0;if(r.height>room-top||r.top<top)dy=r.top-top;else if(r.bottom>room)dy=r.bottom-room;
+    if(Math.abs(dy)>4)window.scrollBy({top:dy,behavior:smooth});}catch(e){}});
+}
 /* painted after every draw: the card follows the page it speaks of, and goes when the page is no longer that one */
 function ntrPaint(){
   const c=NTR.c,n=S.nation,L=ntrSteps(c);
@@ -134286,7 +134299,7 @@ function ntrPaint(){
   const key=c.k+':'+c.i+':'+(done?1:0);if(el.dataset.k===key&&!el.hidden)return;el.dataset.k=key;
   el.innerHTML=`<p class="eyebrow">${eb}</p><h2 class="asj-tour-h" id="ntr-card-h">${esc(s.h)}</h2><p>${esc(s.x(n))}</p>${s.task?`<p class="ntr-task${done?' done':''}">${done?'✓ Done':'To do (optional): '+esc(s.todo)}</p>`:''}
     <div class="row">${c.i?'<button type="button" class="btn ghost small-btn" data-act="ntr-step" data-v="-1">Back</button>':''}<button type="button" class="btn small-btn" id="ntr-next" data-act="ntr-step" data-v="${last?0:1}">${last?(c.k==='tour'?'Finish the tour':'Got it'):'Next'}</button>${last?'':`<button type="button" class="linkish small" data-act="ntr-step" data-v="x">${c.k==='tour'?'Skip the tour':'Skip'}</button>`}</div>`;
-  el.hidden=false;if(t&&c.k==='tour')try{t.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}catch(e){}
+  el.hidden=false;ntrPlace(el,t);
 }
 /* the founding edict opens with its card; the first edict picked from the cards, or opened while none is decided, with its */
 edictOpen=(f=>function(id){
