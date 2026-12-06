@@ -14,7 +14,7 @@ const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8
 const civic = readFileSync(new URL('../functions/civic.js', import.meta.url), 'utf8');
 const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.ok(i >= 0 && j > i, `source has ${a} … ${b}`); return src.slice(i, j); };
 const DAY = 864e5, NOW = Date.UTC(2026, 11, 7, 12);
-const SECTION = cut('/* ───────── The Assembly\'s summons', '/* ───────── the desk, caught up once');
+const SECTION = cut('/* ───────── The Assembly\'s summons', '/* ───────── Bartholomew the snail');
 const J = o => JSON.parse(JSON.stringify(o));
 
 /* the section over stubs: each wrapper wraps a function that answers plainly */
@@ -57,7 +57,8 @@ test('the summons: three answers that all take the seat, never drawn at random o
   assert.match(text('3', nation()), /Send the herald home/, 'one of them reads like a refusal');
   assert.match(text('X3', nation()), /never optional/);
   const code = src.slice(src.indexOf('<script>'), src.lastIndexOf('</script>')), pushes = [...code.matchAll(/ISSUES\.push\(/g)].map(m => m.index);
-  assert.equal(pushes.at(-1), code.indexOf('for(const is of ASJ_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of ASJ_ISSUES){is.fo=1;'.length, 'numbered after every older edict');
+  assert.equal(pushes.at(-2), code.indexOf('for(const is of ASJ_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of ASJ_ISSUES){is.fo=1;'.length, 'numbered after every older edict');
+  assert.equal(pushes.at(-1), code.indexOf('for(const is of SN_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of SN_ISSUES){is.fo=1;'.length, 'and only Bartholomew the snail’s after it (snail.test.mjs)');
   assert.ok(src.indexOf('/* ───────── The Assembly\'s summons') < src.indexOf('/* ───────── the desk, caught up once'), 'the desk’s memo still wraps its syncInbox wrapper');
   assert.match(src, /\.paper\.edict:has\(\.edict-asj\)\{border-top:6px solid var\(--asj-green\)\}/, 'printed in laurel green');
 });

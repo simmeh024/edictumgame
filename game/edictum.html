@@ -4246,6 +4246,24 @@ html[lang="fr"] .id-tilt{font-size:9px;letter-spacing:0}
 @keyframes grc-rain{to{stroke-dashoffset:-16}}
 @media (prefers-reduced-motion:reduce){.ofc-grc,.ofc-grc .grc-rain path{animation:none}}
 .gr-ofc{margin-top:12px;padding-top:10px;border-top:1px solid var(--rule)}
+/* Bartholomew the snail (game/edictum.html, "Bartholomew the snail"): his edicts in moss green, and what each brings */
+:root{--sn-moss:#56702f;--sn-leaf:#e9f0dc}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--sn-moss:#a9c47e;--sn-leaf:#1f2a17}}
+:root[data-theme="dark"]{--sn-moss:#a9c47e;--sn-leaf:#1f2a17}
+.edict-sn{font:600 10.5px/1.4 var(--f-mono);padding:3px 6px;border-radius:9px;background:var(--sn-moss);color:var(--sheet);letter-spacing:.06em;text-transform:uppercase;margin-left:6px}
+.issue-item:has(.edict-sn) .issue-card{border-color:var(--sn-moss);box-shadow:inset 4px 0 0 var(--sn-moss);background:color-mix(in srgb,var(--sn-moss) 7%,var(--sheet))}
+.paper.edict:has(.edict-sn){border-top:5px solid var(--sn-moss)}
+.paper.edict:has(.edict-sn) .h1{color:var(--sn-moss)}
+.sn-gift{display:flex;gap:14px;align-items:center;margin:10px 0 16px;padding:10px 12px;border-radius:6px;background:var(--sn-leaf);border:1px dashed var(--sn-moss);font-size:14px;line-height:1.45}
+.sn-gift p{margin:0}
+.sn-gift-k{display:block;font:600 10.5px/1.4 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--sn-moss);margin-bottom:2px}
+.sn-gift-pic{flex:0 0 auto;width:84px}
+.sn-gift-pic svg{display:block;width:100%;height:auto}
+.sn-gift-pic.is-ch{width:60px}
+.sn-gift-pic.is-tt{width:auto;max-width:42%;font:600 15px/1.3 var(--f-display,Georgia,serif)}
+.sn-gift-pic.is-tt i{color:var(--sn-moss)}
+.sn-gift .row{margin-top:8px}
+@media (max-width:480px){.sn-gift{flex-direction:column;align-items:flex-start}.sn-gift-pic.is-tt{max-width:none}}
 /* the office on the Overview, under the script; its window; the room full screen */
 .ofc-card{margin-top:22px;padding-top:16px;border-top:1px solid var(--rule)}
 .ofc-pic{position:relative;display:block;width:100%;aspect-ratio:16/10;overflow:hidden;isolation:isolate;border-radius:8px;background:#5d6b58}
@@ -128808,6 +128826,20 @@ syncInbox=(f=>function(n,now){
   const m=f.apply(this,arguments);let due=[];try{due=gwsDue(m);}catch(e){due=[];}if(!due.length)return m;
   const out=m===n?clone(m):m;for(const x of due)if(deskN(out.inbox)<EDICT_KEEP)out.inbox.push(x);return out;
 })(syncInbox);
+/* Bartholomew the snail (his section is further down): while the game is open, a toast as each of his edicts lands, once
+   a device and only for an edict not long arrived. Here, as every tick wrapper must sit inside the scroll hold below */
+const SNT_KEY='edictum.snt';
+tick=(f=>function(){
+  try{const n=S.nation;
+    if(n&&!OBS&&S.mode!=='readonly'&&snNew(n)&&snS(n)<SN_N){
+      const now=Date.now(),v=syncInbox(n,now),x=v&&Array.isArray(v.inbox)?v.inbox.find(e=>e&&snStep(e.id)):null;
+      if(x){const k=snStep(x.id),sd=String(n.seed);let o={};try{o=JSON.parse(localStorage.getItem(SNT_KEY)||'{}')||{};}catch(e){}
+        if(!(o[sd]>=k)){o[sd]=k;try{const ks=Object.keys(o);for(const q of ks.slice(0,Math.max(0,ks.length-8)))if(q!==sd)delete o[q];localStorage.setItem(SNT_KEY,JSON.stringify(o));}catch(e){}
+          if(now-x.at<6*3600e3){const B=BUILDINGS[snBld(v)];
+            setTimeout(()=>toast({k:'sn',m:k===1?`A snail has walked in through the door of your new ${B?B.n:'building'}. His story is on your desk.`:`Bartholomew the snail is back on your desk: edict ${k} of ${SN_N}.`,go:{v:'issues',l:'Open edicts'}}),0);}}}}
+  }catch(e){console.warn('snail',e);}
+  return f.apply(this,arguments);
+})(tick);
 /* the tick waits while the reader scrolls (scrollBusy, scroll speed 4 Dec 2026): it took 45-165 ms on a phone, a stop in
    the scroll each time; it runs once at the pause. Inside the tick's one pass (passRun, below), outside every other wrapper */
 tick=(f=>function(){
@@ -130159,6 +130191,212 @@ document.addEventListener('keydown',e=>{
   else if(ASJ.tour){e.preventDefault();asjTourEnd();}
 });
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.ASJ=()=>({ASJ,ASJ_ID,ASJ_MIN,ASJ_FROM,ASJ_ISSUES,ASJ_TOUR,asjText,asjWants,asjDue,asjBox,asjActionHint,asjTutLock,asjCerOpen,asjCerClose,asjCerHTML,asjTourStart,asjTourEnd});}catch(e){}
+
+/* ───────── Bartholomew the snail: a story in three edicts for a new nation, three hours apart (6 December 2026) ─────────
+   The owner asked (6 December 2026) for a fun story of three edicts in a new nation's first steps: the first once its
+   first building is finished, each next one three hours after the one before. Each edict brings a small piece for the
+   nation's looks and 3 land credits (9 in all), and the whole story a bronze achievement. A garden snail walks in
+   through the door of the nation's first building, sets off for the parliament, takes a lift on the Finance Minister's
+   car and falls asleep in the leader's own chair.
+   Who gets it: a nation founded from SN_FROM on gets the story (snNew). A nation founded before then, or with no
+   founding date on record, never sees it and has everything it brings already (snOld): the 9 land credits, the three
+   pieces and the achievement, told once by a toast at its next save (n.snl.g).
+   Delivery (snDue, a syncInbox wrapper inside the desk's memo, which sits after this section): the first edict once a
+   building of the nation's own stands finished, dated when it finished (snFirst); each next one SN_GAP after the one
+   before was answered, with the earlier ruling recalled (ch, prior). A veto puts the story off for SN_VETO, then the
+   same edict comes back. Like a crisis, a story edict lands whatever the desk holds and takes none of its room (deskN),
+   so a new nation's first edicts keep their pace. While the game is open, a toast tells of each one as it lands.
+   n.snl, shared (every player counts the land, and visitors see the pieces): {s: the last edict answered, 1 to 3;
+   t: when; o: the answers, a digit each ('-' for one not on record); b: the first building's key, as the story named
+   it; g: 1, an older nation told of its gifts}. A commit hook keeps s up with the answers on record.
+     1  e-snail, the Snail, an emblem for the flag, and 3 land credits
+     2  c-snail, the Snail, a charge for the arms, and 3 land credits
+     3  t-steady, the epithet "the Steady", and 3 land credits; the achievement Slow and Steady (bronze)
+   The edicts (SN_ISSUES) are pushed after every other edict, at the very end of the script, so no number moves. */
+const SN_N=3,SN_GAP=3*3600e3,SN_VETO=3*3600e3,SN_LC=3,SN_FROM=Date.UTC(2026,11,6,12),SN_ID=k=>'sn-snail-'+k;
+const SN_UL={1:'e-snail',2:'c-snail',3:'t-steady'};
+const SN_GIFT={1:'the Snail for your flag, an emblem, and 3 land credits',2:'the Snail for your coat of arms, a charge, and 3 land credits',
+  3:'the epithet “the Steady”, and 3 land credits'};
+const SN_NOTE={1:['Flag makers','New for your flag: the Snail, an emblem. Choose it in the Flag Studio.'],
+  2:['College of Arms','New for your coat of arms: the Snail, a charge. Choose it in the Arms Studio.'],
+  3:['Heralds','New for your name: the epithet “the Steady”. Choose it in Customise, under Epithet.']};
+const SN_ISSUES=[
+{id:'sn-snail-1',c:'nature',t:'The First Visitor',q:'Your new {BLD} in {CAP} had been open for four minutes when the first visitor came through the door: a garden snail, about the size of a plum, who crossed the floor, left by the back and set off down the high road. He is heading, with great purpose, for the parliament, three kilometres away. The children of {CAP} have named him Bartholomew. At fifty metres a day he will get there in about two months, and the morning news has already sent a camera crew to walk beside him.',o:[
+ {t:'“Clear his path,” says Works Minister {WRK}. “Close one lane of the high road, sweep it and put up a sign: SNAIL CROSSING. A nation keeps its promises to its first visitor.”',e:{happy:2,weird:2,econ:-1,tax:1},fx:'one lane of the high road in {CAP} is closed for Bartholomew the snail, under a sign that says SNAIL CROSSING'},
+ {t:'“Give him an escort,” says Interior Minister {INT}. “Two officers on foot, walking very slowly, one in front and one behind. If anything happens to that snail on our watch, we will never hear the end of it.”',e:{safety:2,weird:2,happy:1,tax:1},fx:'two police officers walk very slowly in front of and behind Bartholomew the snail, and are the best-rested officers in the force'},
+ {t:'“Leave him be,” says the naturalist Dr. Philippa Thrimble-Coates. “A snail knows where he is going. The surest way to stop him getting there is to help.”',e:{env:2,civil:1,weird:1},fx:'Bartholomew the snail is left to make his own way, watched by the whole nation and, through binoculars, by Dr. Philippa Thrimble-Coates'}]},
+{id:'sn-snail-2',c:'culture',t:'Bartholomew Takes a Lift',q:'Bartholomew has covered forty-one metres since he left the {BLD}, and {CAP} has stopped to watch. He is live in a corner of every television screen, every café has a chalkboard with his distance on it, and sixty thousand people have bet on the day he arrives. This morning he climbed onto the back bumper of Finance Minister {FIN}’s car at a red light and was driven 1.4 kilometres before anyone noticed. Half the nation calls it cheating. The other half calls it initiative.',o:[
+ {t:'“Put him back where he got on,” says the bookmaker Ignatius Pellingham-Vose, who stands to lose a great deal of money. “Rules are rules, and the first rule of a snail race is: no cars.”',e:{equal:2,civil:1,wealth:-1,weird:1},fx:'Bartholomew the snail was carried back 1.4 kilometres to the red light where he got on, and set off again without complaint'},
+ {t:'“He saw a chance and he took it,” says Finance Minister {FIN}, who is rather proud. “That is the spirit of this nation. My car stops at that light every morning, if he needs it.”',e:{econ:2,weird:2,happy:1,corrupt:1},fx:'the Finance Minister’s car waits at the red light on the high road every morning, in case Bartholomew the snail would like a lift'},
+ {t:'“Sell it,” says Culture Minister {CUL}. “Snail scarves, snail biscuits, snail postcards. Our first national hero travels at fifty metres a day: the merchandise can keep up.”',e:{tour:2,wealth:2,culture:1,weird:2},fx:'Bartholomew scarves, Bartholomew biscuits and Bartholomew postcards are sold all over {CAP}, and the biscuits are very slow to go stale'}]},
+{id:'sn-snail-3',c:'gov',t:'A Snail in the Chair',q:'Six days after he left the {BLD}, helped at the end by a pigeon, a tram and a very kind child, Bartholomew reached the parliament of {N}. He went up the steps, under the door of the cabinet room, across the table and onto the seat of the {L}’s own chair, where he has now been asleep for nineteen hours. The cabinet has met standing up. The constitution says nothing about a snail in the chair, and the opposition says that, on balance, he has done less harm than most.',o:[
+ {t:'“Let him stay,” says the Speaker of the House, Hyacinth Ormerod-Bayne. “Make him Honorary Speaker. Debates will be slower, and that is no bad thing.”',e:{civil:2,happy:2,weird:3,pol:1},fx:'Bartholomew the snail is Honorary Speaker of the parliament, and debates take twice as long and are half as rude'},
+ {t:'“A national hero needs a home,” says Works Minister {WRK}. “A garden of his own in front of the parliament: lettuces, a little fountain and a sign asking visitors to walk slowly.”',e:{env:2,tour:2,happy:1,culture:1},fx:'Bartholomew the snail has a garden of his own in front of the parliament, with lettuces, a fountain and a sign that asks visitors to walk slowly'},
+ {t:'“Take him home,” says Tansy Oakridge-Bellamy, aged eight, who carried him the last hundred metres. “He came all this way to see the {L}, and he has. Now he wants his lettuce.”',e:{equal:2,happy:2,weird:1},fx:'Bartholomew the snail went home to the {BLD} on a velvet cushion, carried by Tansy Oakridge-Bellamy, aged eight'}]}];
+
+/* ── the state of the story: n.snl, and the answers on record ── */
+const snStep=id=>{const m=/^sn-snail-(\d)$/.exec(String(id||''));return m&&+m[1]>=1&&+m[1]<=SN_N?+m[1]:0;};
+function snOf(n){const g=n&&n.snl;return g&&typeof g==='object'&&!Array.isArray(g)?g:null;}
+function snS(n){const g=snOf(n);return g&&Number.isInteger(g.s)?clamp(g.s,0,SN_N):0;}
+/* a nation founded since the story began gets it; one from before (or with no founding date on record) has its gifts */
+function snNew(n){return !!n&&!n.npc&&+n.founded>=SN_FROM;}
+function snOld(n){return !!n&&!n.npc&&!(+n.founded>=SN_FROM);}
+/* how much of the story counts for the gifts: all of it for an older nation */
+function snGot(n){return !n||n.npc?0:snOld(n)?SN_N:snS(n);}
+/* the furthest edict of the story answered: n.snl, or an answer on record past it */
+function snProg(n){
+  const g=snOf(n);let s=snS(n),t=g&&Number.isFinite(+g.t)?+g.t:0;
+  for(const a of (n&&Array.isArray(n.answered)?n.answered:[])){const k=a&&a.o>=0?snStep(a.id):0;if(k>s||(k===s&&k&&+a.t>t)){s=k;t=+a.t||0;}}
+  return {s,t};
+}
+function snLand(n){return SN_LC*snGot(n);}
+/* the nation's first building finished by `now`: the earliest in a city of its own (not one taken in a war) */
+function snFirst(n,now){
+  let best=null;
+  for(const c of (n&&Array.isArray(n.cities)?n.cities:[]))if(c&&!c.cq)for(const b of Array.isArray(c.b)?c.b:[]){
+    if(!b||!Object.hasOwn(BUILDINGS,b.k)||!(+b.d>0)||+b.d>now)continue;if(!best||+b.d<best.d)best={k:b.k,d:+b.d};}
+  return best;
+}
+/* the building the story names: the one it named, else the first finished, else the first begun */
+function snBld(n){
+  const g=snOf(n);if(g&&typeof g.b==='string'&&Object.hasOwn(BUILDINGS,g.b))return g.b;
+  const f=snFirst(n,Infinity);return f?f.k:'farm';
+}
+NORM_HOOKS.push((n,d)=>{
+  delete n.snl;const g=d&&d.snl;if(!g||typeof g!=='object'||Array.isArray(g))return;
+  const v={},s=Number.isInteger(g.s)?clamp(g.s,0,SN_N):0;
+  if(s){v.s=s;v.t=Number.isFinite(+g.t)&&+g.t>0?+g.t:0;if(typeof g.o==='string'&&/^[0-9-]{1,3}$/.test(g.o))v.o=g.o.slice(0,s);}
+  if(typeof g.b==='string'&&Object.hasOwn(BUILDINGS,g.b))v.b=g.b;
+  if(g.g===1)v.g=1;
+  if(Object.keys(v).length)n.snl=v;
+});
+/* the answers on record never run ahead of n.snl (an answer that reached them by another road than answer()) */
+COMMIT_HOOKS.push(n=>{
+  if(!n||n.npc||!n.name)return [];const p=snProg(n);if(p.s<=snS(n))return [];
+  n.snl=Object.assign({},snOf(n)||{},{s:p.s,t:p.t});return [];
+});
+/* a nation from before the story: told once, at its next save, of what Bartholomew left it */
+COMMIT_HOOKS.push(n=>{
+  if(!n||n.npc||!n.name||!snOld(n))return [];const g=snOf(n);if(g&&g.g===1)return [];
+  n.snl=Object.assign({},g||{},{g:1});
+  return [{k:'sn',m:`Bartholomew the snail has come through ${n.name} on his way to a parliament, and left a gift for every nation that was here before him: ${SN_N*SN_LC} land credits, the Snail for your flag and your coat of arms, the epithet “the Steady” and the achievement Slow and Steady.`,go:{v:'customise',l:'Open Customise'}}];
+});
+
+/* ── delivery: straight onto the desk, taking none of its room ── */
+function snDue(n,now){
+  if(OBS||!snNew(n)||!n.name||!Array.isArray(n.inbox))return null;
+  const p=snProg(n);if(p.s>=SN_N)return null;
+  const k=p.s+1,id=SN_ID(k);if(!ISSUE_BY_ID[id]||n.inbox.some(x=>x&&x.id===id))return null;
+  let at;
+  if(k===1){const f=snFirst(n,now);if(!f)return null;at=f.d;}else at=p.t+SN_GAP;
+  for(const a of Array.isArray(n.answered)?n.answered:[])if(a&&a.id===id&&a.o<0)at=Math.max(at,(+a.t||0)+SN_VETO);
+  if(at>now)return null;
+  const e={id,at};
+  if(k>1){
+    let a0=null;for(const a of Array.isArray(n.answered)?n.answered:[])if(a&&a.id===SN_ID(p.s)&&a.o>=0&&(!a0||+a.t>+a0.t))a0=a;
+    e.ch=1;if(a0){let title='';try{title=fill(ISSUE_BY_ID[a0.id].t,n);}catch(err){}const pr=edictPriorNorm({id:a0.id,t:+a0.t,title,fx:String(a0.fx||'')});if(pr)e.prior=pr;}
+  }
+  return e;
+}
+syncInbox=(f=>function(n,now){
+  const m=f.apply(this,arguments);let due=null;
+  try{if(m&&Array.isArray(m.inbox)&&!(typeof awayOn==='function'&&awayOn(m,now)))due=snDue(m,now);}catch(e){console.warn('snail',e);}
+  if(!due)return m;const out=clone(m);out.inbox.push(due);
+  /* the first edict names the building it came from, and the story keeps that name */
+  if(due.id===SN_ID(1)){const g=snOf(out),b=snFirst(out,now);if(b&&!(g&&g.b))out.snl=Object.assign({},g||{},{b:b.k});}
+  return out;
+})(syncInbox);
+/* like a crisis, a story edict takes none of the desk's room */
+deskN=(f=>function(list){let k=f.apply(this,arguments);for(const x of list||[])if(x&&!x.cr&&snStep(x.id))k--;return Math.max(0,k);})(deskN);
+/* the desk's count line names him: the plain view counts every entry beyond the desk as a crisis, so "2 of 5 on your
+   desk, and a crisis" while Bartholomew waits becomes "2 of 5 on your desk, and Bartholomew the snail" */
+issuesView=(f=>function(v){
+  const h=f.apply(this,arguments);
+  try{const ib=v&&Array.isArray(v.inbox)?v.inbox:[],sn=ib.filter(x=>x&&!x.cr&&snStep(x.id)).length;if(!sn)return h;
+    const ex=ib.length-deskN(ib),cr=ex-sn,was=ex===1?', and a crisis':', and '+ex+' crises';
+    return h.replace(was+'</span>',(cr>0?', '+(cr===1?'a crisis':cr+' crises')+' and':', and')+' Bartholomew the snail</span>');
+  }catch(e){return h;}
+})(issuesView);
+/* {BLD}: the nation's first building, by name */
+fill=(f=>function(t,n,x){
+  if(typeof t==='string'&&n&&t.indexOf('{BLD}')>=0){const B=BUILDINGS[snBld(n)];t=t.split('{BLD}').join(B&&B.n?B.n:'workshop');}
+  return f.call(this,t,n,x);
+})(fill);
+
+/* ── an answer: the story moves on, and says what came with it ── */
+geoAfter=(f=>function(n,opt,ent,now){
+  const notes=f.apply(this,arguments)||[];const k=snStep(ent&&ent.id);
+  if(!k||!n||n.npc||k<=snS(n))return notes;
+  const is=ISSUE_BY_ID[ent.id],o=is?is.o.indexOf(opt):-1,g=snOf(n)||{},was=typeof g.o==='string'?g.o:'';
+  n.snl=Object.assign({},g,{s:k,t:now,o:(was.slice(0,k-1)+'-'.repeat(Math.max(0,k-1-was.length))+(o>=0&&o<10?String(o):'-')).slice(0,SN_N)});
+  if(!n.snl.b)n.snl.b=snBld(n);
+  notes.push(SN_NOTE[k].slice());
+  notes.push(['Land office',k<SN_N?`${SN_LC} land credits to spend on the map.`:`${SN_LC} land credits to spend on the map: ${SN_N*SN_LC} from Bartholomew in all.`]);
+  notes.push(k<SN_N?['To be continued','Bartholomew is not there yet. His next edict reaches your desk in about 3 hours.']:['The end','That was the story of Bartholomew the snail, who got there in the end.']);
+  return notes;
+})(geoAfter);
+
+/* ── on the desk: a badge, the gift before the answer, and what a veto does ── */
+edictTopicBadge=(f=>function(is){return f.apply(this,arguments)+(is&&is.snl?`<span class="edict-sn">Bartholomew · ${is.snl} of ${SN_N}</span>`:'');})(edictTopicBadge);
+/* what each edict brings, as it looks: the player's own flag with the Snail, the charge, the name with its epithet */
+function snGiftPic(n,k){
+  try{
+    if(k===1)return flagSVG(Object.assign({},(n&&n.flag)||{},{e:'e-snail'}),'Your flag, with the Snail');
+    if(k===2)return `<svg viewBox="0 0 100 100" role="img" aria-label="The Snail, a charge for the arms">${czCharge('snail','#c9a227','#3b2f12',0)}</svg>`;
+    if(k===3)return `<span class="cz-tt">${esc((n&&n.name)||'')} <i>the Steady</i></span>`;
+  }catch(e){console.warn('snail',e);}
+  return '';
+}
+edictRecap=(f=>function(n,x,full){
+  const h=f.apply(this,arguments),k=snStep(x&&x.id);if(!k||!full)return h;
+  return h+`<div class="sn-gift" role="note"><div class="sn-gift-pic${k===3?' is-tt':k===2?' is-ch':''}">${snGiftPic(n,k)}</div><p><span class="sn-gift-k">A gift from Bartholomew</span>${esc(`Whatever you decide, this edict brings ${SN_GIFT[k]}.${k<SN_N?' His next edict comes about 3 hours after you answer.':''}`)}</p></div>`;
+})(edictRecap);
+cvDismissHint=(f=>function(id){return snStep(id)?'A veto sends Bartholomew off for three hours. Then he is back, with the same matter.':f.apply(this,arguments);})(cvDismissHint);
+/* the result page: the gift, a way to see it where it is chosen, and when the story goes on */
+resultView=(f=>function(){
+  const h=f.apply(this,arguments),r=S.result,k=snStep(r&&r.id),n=S.nation;
+  if(!k||!n||typeof h!=='string'||!r||r.o<0)return h;
+  const at=(+r.t||Date.now())+SN_GAP,see={1:'See it in the Flag Studio',2:'See it in the Arms Studio',3:'See it in Customise'}[k];
+  const when=k<SN_N?`His next edict reaches your desk at ${fmtTime(at)}${dayTail(at,Date.now())}.`:'That was the last of his story, and the achievement Slow and Steady is yours.';
+  const card=`<div class="sn-gift sn-got"><div class="sn-gift-pic${k===3?' is-tt':k===2?' is-ch':''}">${snGiftPic(n,k)}</div><div class="sn-gift-b"><p><span class="sn-gift-k">${k<SN_N?`A gift from Bartholomew, ${k} of ${SN_N}`:'The last gift from Bartholomew'}</span>${esc(cap1(SN_GIFT[k])+'. '+when)}</p><div class="row"><button type="button" class="btn ghost small" data-sn="see" data-id="${SN_UL[k]}">${see}</button></div></div></div>`;
+  const i=h.indexOf('<p class="result-fx">'),j=i>=0?h.indexOf('</p>',i):-1;
+  return j>=0?h.slice(0,j+4)+card+h.slice(j+4):h;
+})(resultView);
+document.addEventListener('click',e=>{
+  const b=e.target&&e.target.closest?e.target.closest('[data-sn="see"]'):null;if(!b||!S.nation||OBS)return;
+  const id=b.dataset.id;if(!Object.values(SN_UL).includes(id))return;e.preventDefault();
+  try{if(typeof unlockShow==='function'&&unlockShow(id))return;}catch(err){console.warn('snail',err);}
+  if(id==='e-snail'&&typeof fsOpen==='function')fsOpen();else if(id==='c-snail'&&typeof asOpen==='function')asOpen();else go('customise');
+});
+
+/* ── land ── */
+landEarned=(f=>function(n){return f.apply(this,arguments)+snLand(n);})(landEarned);
+earnedAt=(f=>function(n){return f.apply(this,arguments)+snLand(n);})(earnedAt);
+
+/* ── what the story gives for the flag, the arms and the name (src 'edict'; the story's own progress holds them, or
+   the nation's age) ── */
+Object.assign(UNLOCKS,{'e-snail':{k:'emblem',n:'Snail',src:'edict',ed:SN_ID(1),snl:1},'c-snail':{k:'charge',n:'Snail',src:'edict',ed:SN_ID(2),snl:2},
+  't-steady':{k:'title',n:'the Steady',src:'edict',ed:SN_ID(3),snl:3}});
+UNLOCK_SOURCES.push({earned:n=>{const s=snGot(n),o=[];for(let k=1;k<=s;k++)o.push(SN_UL[k]);return o;},how:()=>''});
+unlockHow=(f=>function(id){const u=UNLOCKS[id];if(u&&u.snl){const is=ISSUE_BY_ID[SN_ID(u.snl)];
+  return `Comes with “${is?is.t:'Bartholomew'}”, edict ${u.snl} of ${SN_N} in the story of Bartholomew the snail, whatever you decide. Nations founded before 6 December 2026 have it already.`;}
+  return f.apply(this,arguments);})(unlockHow);
+achDef('found','sn-steady','b','Slow and Steady','See Bartholomew the snail all the way to the parliament: answer all three of his edicts.',1,x=>snGot(x&&x.n)>=SN_N?1:0,{fm:'bool'});
+
+/* ── the Snail: a garden snail facing left, his shell a spiral; a charge for the arms and, through czEmblemSVG, an
+   emblem for the flag ── */
+const SN_SPIRAL='M60,46A3,3 0 0 1 66,46A6,6 0 0 1 54,46A9,9 0 0 1 72,46A12,12 0 0 1 48,46A15,15 0 0 1 78,46A18,18 0 0 1 42,46';
+czCharge=(f=>function(k,c,d,flat){
+  if(k!=='snail')return f.apply(this,arguments);
+  return czSil([['M12,80Q11,62 24,58Q34,56 37,66H84Q95,70 94,80Z',0],[czCirc(60,45,25),0],['M22,60L16,40',3.2],['M29,59L30,37',3.2],[czCirc(16,39,3.4),0],[czCirc(30,36,3.4),0]],c,d,flat)
+    +`<path d="${SN_SPIRAL}" fill="none" stroke="${d}" stroke-width="1.6" stroke-linecap="round"/><circle cx="24" cy="66" r="1.6" fill="${d}"/>`
+    +`<path d="M38,74H84" fill="none" stroke="${d}" stroke-width="1.1" stroke-linecap="round" opacity=".6"/>`;
+})(czCharge);
+CZ_CHB.snail='a snail';
+EMBLEMS['e-snail']='Snail';if(!CZ_EMBS.includes('e-snail'))CZ_EMBS.push('e-snail');FG_EU.add('e-snail');
+czEmblemSVG=(f=>function(e,x,y,r,col){if(e!=='e-snail')return f.apply(this,arguments);
+  const s=r/40;return `<g transform="translate(${(x-53*s).toFixed(2)},${(y-50*s).toFixed(2)}) scale(${s.toFixed(4)})">${czCharge('snail',col,'rgba(0,0,0,.28)',1)}</g>`;})(czEmblemSVG);
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.SN=()=>({SN_ISSUES,SN_N,SN_GAP,SN_VETO,SN_LC,SN_FROM,SN_UL,snDue,snS,snProg,snGot,snLand,snFirst,snBld,snNew,snOld});}catch(e){}
 
 /* ───────── the desk, caught up once (Nation page speed, 30 Nov 2026) ─────────
    syncInbox brings the desk up to now: it copies the nation and draws each edict due since its clock, asking every
@@ -134552,6 +134790,8 @@ for(const is of GR_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_
 for(const is of AN_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;is.nr=true;is.an=1;}
 /* the Assembly's summons (5 December 2026): after every other edict, so no number moves */
 for(const is of ASJ_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;is.nr=true;is.asj=1;}
+/* Bartholomew the snail (6 December 2026): his three edicts, after every other edict, so no number moves */
+for(const is of SN_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;is.nr=true;is.snl=snStep(is.id);}
 if(hot&&typeof hot.ready==='function')hot.ready(start);else start((hot&&hot.data)||{});
 })();
 </script>
