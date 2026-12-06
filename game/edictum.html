@@ -122672,7 +122672,7 @@ document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;if(t
    back open after a reload was closed again by the click meant to open it */
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.mpr-modes [data-act="mp-mode"]');if(!b||!mprOn())return;
   if(b.dataset.v&&S.mpMode===b.dataset.v){e.preventDefault();e.stopPropagation();}},true);
-const MPR_GROUPS=[['lens','Borders and lens',/data-lens|data-mp-opt="(borders|landsale|tz)"|mp-al|data-al/],['move','Movement',/data-bind="migmap"|data-trmap|data-mp-opt="networks"|data-lndmap/],
+const MPR_GROUPS=[['lens','Borders and lens',/data-lens|data-mp-opt="(borders|landsale|tz)"|mp-al|data-al/],['move','Movement',/data-bind="migmap"|data-trmap|data-mp-opt="(networks|netview)"|data-lndmap/],
   ['war','Military',/data-wr3map|data-mp-opt="reach"|data-mpr-opt/],['eco','Economy',/data-mp-opt="(landscape|influence)"/],['world','World',/./]];
 function mprGroupToggles(html){
   let h=String(html||'').replace('<div class="nws-ctl">','').replace('</select></label></div>','</select></label>');
@@ -130606,7 +130606,7 @@ function mpCrossPanel(ctx){
 }
 MAP_PANEL.push(mpCrossPanel);
 /* the network view (9): bands in each network's colour, rings on the cities */
-MAP_CONTROLS.push(()=>{try{return S.nation&&pgAvailable(S.nation,'map')?`<label class="mig-tog mfx-tog" title="Colours each of your transport networks and rings the cities linked to your capital"><input type="checkbox" data-mp-opt="netview"${mapOpt('mp-netview',false)?' checked':''}> Network colours</label>`:'';}catch(e){return '';}});
+MAP_CONTROLS.push(()=>{try{const now=Date.now();return S.nation&&pgAvailable(S.nation,'map')&&(Array.isArray(S.nation.infra)?S.nation.infra:[]).some(r=>r&&r.reg===REG.id&&r.d<=now)?`<label class="mig-tog mfx-tog" title="Colours each of your transport networks and rings the cities linked to your capital"><input type="checkbox" data-mp-opt="netview"${mapOpt('mp-netview',false)?' checked':''}> Network colours</label>`:'';}catch(e){return '';}});
 const mpNetViewOn=()=>!!S.nation&&mapOpt('mp-networks',true)&&(S.mpMode==='transport'||mapOpt('mp-netview',false));
 MAP_LAYERS.push({stage:'over',kinds:['main'],draw:M=>{
   if(M.kind!=='main'||!mpNetViewOn())return;

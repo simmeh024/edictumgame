@@ -87,7 +87,9 @@ The panel of a cut-off hex (`mpCrossPanel`) offers "Join it to <capital>'s land"
 ## The network view (9)
 
 While Transport is open, or with **Network colours** ticked in the map key (`mp-netview`), each network is drawn in a
-colour of its own; the capital's is drawn in the accent colour. Cities carry a ring:
+colour of its own; the capital's is drawn in the accent colour. The switch sits under Movement and shows once the
+nation has a finished route, as the other optional layers show only when there is something to show. Cities carry a
+ring:
 
 - solid accent: linked to the capital;
 - the network's colour: on another network;

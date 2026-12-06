@@ -127,6 +127,7 @@ const NET = (page, f, arg) => page.evaluate(([src, arg]) => { const N = window.E
   await page.evaluate(() => { for (const b of document.querySelectorAll('button,a')) if (/^Not now$/i.test(b.textContent.trim())) b.click(); });
   const panel = await page.evaluate(cell => { const G = window.__game; G.S.mapClaim = null; G.S.mapTarget = null; G.S.mapCell = cell; G.S.mapSel = cell; G.render(); const s = document.querySelector('.mp-cross'); return s ? s.textContent : null; }, isle.cells.at(-1));
   check('the hex panel plans a crossing for the island', panel && /Join it to/.test(panel) && /Best crossing: a (bridge|sea tunnel) from Wrenhaven/.test(panel) && /It would save/.test(panel), panel);
+  check('the map key offers Network colours only once a route is finished', await page.evaluate(() => document.querySelectorAll('[data-mp-opt="netview"]').length === 0));
   await page.evaluate(cell => window.__game.FS().mapAt(cell, 0.9), isle.city); await sleep(1000);
   await page.evaluate(cell => { const G = window.__game; G.S.mapCell = cell; G.S.mapSel = cell; G.render(); document.querySelector('.mp-cross')?.scrollIntoView({ block: 'center' }); }, isle.cells.at(-1)); await sleep(250);
   { const s = await page.$('.mp-cross'); if (s) await s.screenshot({ path: path.join(OUT, 'transport-networks-panel.png') }); }
