@@ -1,7 +1,9 @@
 // Gold deposits and the Gold Mine (2026-12-06): twelve deposits on the map, a Gold Mine in a city that reaches one (500
 // goods, 1,000 timber, 2,000 food), its upgrades at twice the price each, its bars a day (1, then one more a block),
 // the gold beside the stockpile, the hex card and the legend, and the end of a deposit: the bell's notice, a new
-// deposit elsewhere in the same lane, and Dismantle, which gives nothing back.
+// deposit elsewhere in the same lane, and Dismantle, which gives nothing back. Gold as the first rare good: its small
+// square beside the five materials on the goods bar (desktop and phone), its card, the way to the nation market, and a
+// market reservation and refund of gold through the game's own save.
 //   python build.py
 //   node test/gold-page.mjs
 // It serves public/ itself, so the game runs in its local mode (no emulators), and drives the nation through the
@@ -107,11 +109,50 @@ try {
   await go('cities');
   let r = await row('goldmine');
   check('its row: 1 gold bar a day, and when the deposit runs out', /\+1 gold bar a day from the deposit under the city, which runs out in/.test(r), r);
-  const chip = await page.evaluate(() => { const el = document.querySelector('.cx-ss .gd-chip'); return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; });
+  const chip = await page.evaluate(() => { const el = document.querySelector('.cx-ss .cx-ss-sq[data-r="gold"]'); return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; });
   check('gold beside the stockpile: the bars, +1/day', chip.includes('Gold ' + Math.floor(dig)) && chip.includes('+1/day'), chip);
   await edit(n => { n.mood = n.mood; });
   const g2 = await page.evaluate(() => { const n = window.__game.S.nation; return { v: n.au.v, now: window.EDICTUM_PROBE.GOLD.goldNow(n, Date.now()) }; });
   check('a save banks the bars, and counts them once', Math.abs(g2.v - dig) < 0.01 && Math.abs(g2.now - dig) < 0.01, JSON.stringify([g2, dig]));
+  check('the build tab’s mini bar has the square too', await page.evaluate(() => !!document.querySelector('.cx-mini .cx-mn-sq[data-r="gold"]') || !document.querySelector('.cx-mini')));
+
+  /* the goods bar: a small square for gold beside the five, its card, and the way to the nation market */
+  await go('trade');
+  const sq = await page.evaluate(() => { const q = document.querySelector('.stk-strip .stk-row .stk-sq[data-r="gold"]'), f = document.querySelector('.stk-strip .stk-row .stk-food'); if (!q || !f) return null;
+    const a = q.getBoundingClientRect(), b = f.getBoundingClientRect(); return { t: q.textContent.replace(/\s+/g, ' ').trim(), w: a.width, h: a.height, top: a.top, ftop: b.top, fh: b.height, right: a.right, fright: b.right }; });
+  check('the goods bar: a square for gold in the row of the five', !!sq && Math.abs(sq.top - sq.ftop) < 2 && sq.right > sq.fright, JSON.stringify(sq));
+  check('small and square', !!sq && sq.w <= 72 && Math.abs(sq.w - sq.h) <= 12, JSON.stringify(sq));
+  check('it shows the bars held', !!sq && sq.t.includes(String(Math.floor(dig))) && sq.t.includes('Gold'), sq && sq.t);
+  const strip = await page.$('.stk-strip'); if (strip) await strip.screenshot({ path: path.join(OUT, 'gold-square.png') });
+  await page.click('.stk-strip .stk-sq[data-r="gold"]'); await sleep(250);
+  const gcard = await page.evaluate(() => { const m = document.querySelector('#rbd-root .rbd-modal'); return m ? m.textContent.replace(/\s+/g, ' ').trim() : ''; });
+  check('the square opens gold’s card: held, a day, the mine', /Rare goods\s*Gold\s*\d+ bars? held, with no storage limit, gaining 1 a day\./.test(gcard) && /Gold Mines.*\+1 a day, .* left\s*Dug a day\s*\+1/.test(gcard), gcard);
+  check('with the way to the nation market', /Trade gold at the nation market/.test(gcard) && /How gold works/.test(gcard), gcard);
+  const sheet = await page.$('#rbd-root .rbd-sheet'); if (sheet) await sheet.screenshot({ path: path.join(OUT, 'gold-card.png') });
+  await page.click('#rbd-root [data-act="rare-mk"]'); await sleep(500);
+  const mk = await page.evaluate(() => ({ tab: !!document.querySelector('#trv-tab-market.on'), sec: !!document.querySelector('#nation-market'), gv: window.EDICTUM_PROBE.GOLD.MK.gv, card: !!document.querySelector('#rbd-root .rbd-modal') }));
+  check('it opens Trade › Market with gold chosen to offer', mk.tab && mk.sec && mk.gv === 'gold' && !mk.card, JSON.stringify(mk));
+  const form = await page.evaluate(() => { const G = window.__game, P = window.EDICTUM_PROBE.GOLD, m = G.S.mode; G.S.mode = 'world'; let h = ''; try { h = P.mkView(); } finally { G.S.mode = m; } return h; });
+  check('the market form offers gold, chosen, and asks for it too', /id="mk-giver">[^]*?<option value="gold" selected>Gold<\/option>/.test(form) && /id="mk-wantr">[^]*?<option value="gold">Gold<\/option>/.test(form) && /id="mk-resource"[^>]*>[^]*?<option value="gold">Gold<\/option>/.test(form));
+  check('and says gold needs no room', /Gold needs none\./.test(form) && /from your stockpile or your gold/.test(form));
+  /* a gold offer: reserved from the gold, not the stockpile, in the same save; and returned */
+  const res = await page.evaluate(() => { const G = window.__game, P = window.EDICTUM_PROBE.GOLD, now = Date.now(), g0 = P.goldNow(G.S.nation, now), f0 = P.stockNow(G.S.nation, now).food;
+    const e = { id: 'goldtest01', role: 'maker', resource: 'gold', amount: 1, terms: { giveResource: 'gold', giveAmount: 1, wantResource: 'food', wantAmount: 50 }, kind: 'sell', t: now };
+    const ok = P.mkTerms(e.terms) && P.mkEntry(e) && P.mkReserve(e), n = G.S.nation, g1 = P.goldNow(n, Date.now());
+    const big = P.mkReserve({ ...e, id: 'goldtest02', amount: 300, terms: { ...e.terms, giveAmount: 300 } });
+    return { ok, big, g0, g1, au: n.au.v, f0, f1: P.stockNow(n, Date.now()).food, mkr: (n.mkr || []).map(x => x.id), left: '_rare' in n }; });
+  check('a gold offer takes its bar from the gold, in the same save', res.ok && Math.abs(res.g0 - 1 - res.g1) < 0.01 && Math.abs(res.au - res.g1) < 0.01 && JSON.stringify(res.mkr) === '["goldtest01"]' && !res.left, JSON.stringify(res));
+  check('not from the stockpile', Math.abs(res.f1 - res.f0) <= 1, JSON.stringify(res));
+  check('and none is reserved without the gold', res.big === false, JSON.stringify(res));
+  const back = await page.evaluate(() => { const G = window.__game, P = window.EDICTUM_PROBE.GOLD, g1 = P.goldNow(G.S.nation, Date.now()), n = G.clone(G.S.nation); n._mkDone = { id: 'goldtest01', resource: 'gold', amount: 1 }; G.commit(n);
+    return { g1, g2: P.goldNow(G.S.nation, Date.now()), mkr: (G.S.nation.mkr || []).length }; });
+  check('returned or paid, the gold comes back once', Math.abs(back.g2 - back.g1 - 1) < 0.01 && back.mkr === 0, JSON.stringify(back));
+  /* on a phone the square sits on a line of its own under the five */
+  await page.setViewportSize({ width: 390, height: 844 }); await go('trade'); await sleep(300);
+  const ph = await page.evaluate(() => { const q = document.querySelector('.stk-strip .stk-sq[data-r="gold"]'), f = document.querySelector('.stk-strip .stk-food'); if (!q || !f) return null; const a = q.getBoundingClientRect(), b = f.getBoundingClientRect(), r = document.querySelector('.stk-strip').getBoundingClientRect(); return { qt: a.top, fb: b.bottom, qr: a.right, sr: r.right, h: a.height }; });
+  check('on a phone: a slim line under the five, inside the bar', !!ph && ph.qt >= ph.fb && ph.qr <= ph.sr + 1 && ph.h < 40, JSON.stringify(ph));
+  const strip2 = await page.$('.stk-strip'); if (strip2) await strip2.screenshot({ path: path.join(OUT, 'gold-square-phone.png') });
+  await page.setViewportSize({ width: 1280, height: 900 });
 
   /* the first upgrade: twice the price, and 2 bars a day */
   await fill(3);

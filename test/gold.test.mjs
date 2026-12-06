@@ -31,15 +31,19 @@ function load(map,reg){
     cxBldExtras:b=>({ug:b.ug||0,uu:b.uu||null,uq:b.uq||[]}),cxUps:(b,now)=>b.uu&&b.uu.d<=now?b.uu.u:b.ug||0,
     /* stand-ins for what the section wraps */
     cxUpQuote:()=>({cost:{timber:1},hours:6}),cxUpList:()=>({timber:1}),nbUgLine:()=>'base',bldProblemX:()=>null,cxfCould:()=>true,bldLead:()=>({h:'base',d:false}),
-    bldRow:()=>'',notifItems:()=>({pin:[]}),inspectFacts:()=>'<dl></dl>',cxStockSlim:()=>'<div></div>',cxUpProblem:()=>'',cxLvBits:()=>'base',cityState:()=>({all:[]})};
+    bldRow:()=>'',notifItems:()=>({pin:[]}),inspectFacts:()=>'<dl></dl>',cxStockSlim:()=>'<div></div>',cxUpProblem:()=>'',cxLvBits:()=>'base',cityState:()=>({all:[]}),
+    c3Strip:()=>'<div class="stk-strip"><div class="stk-row"><button>food</button></div></div><div class="gb-why"></div>',cxMiniStock:()=>'<div class="cx-mini"></div>',rbdHTML:()=>'base',rbdShow:()=>'base',
+    /* and what the rare goods' squares and card use */
+    RES_INFO:{food:['Food','']},cellOf:l=>l==null?-1:+l,cap1:s=>s[0].toUpperCase()+s.slice(1),rbdNum:v=>'+'+v,mkEntries:n=>(n&&n.mkr)||[],MK:{},TRV:{},go:()=>{},setInterval:()=>0,document:{addEventListener(){}}};
+  ctx.resName=r=>ctx.RES_INFO[r][0].toLowerCase();
   ctx.territory=()=>ctx.TERR;
   vm.createContext(ctx);
-  vm.runInContext([line('function hash('),line('function hexDist('),line('function fsBall('),line('function bMaterialCost('),line('function bCost('),
+  vm.runInContext([line('const RARE='),line('const RARE_INFO='),line('const RARE_FN='),line('const isRare='),line('RES_INFO.gold='),line('const qtyName='),line('function hash('),line('function hexDist('),line('function fsBall('),line('function bMaterialCost('),line('function bCost('),
     'const MAP_T0=MAP.T.slice();function cellKey(i){return REG.id+":"+i;}',
     /* the map's neighbours, as the game keeps them: six a hex, -1 off the edge */
     'MAP.nbr=new Int32Array(MAP.N*6).fill(-1);for(let i=0;i<MAP.N;i++){const r=Math.floor(i/MAP.COLS),c=i%MAP.COLS;let k=0;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const rr=r+dr,cc=c+dc;if((dr||dc)&&rr>=0&&cc>=0&&rr<MAP.ROWS&&cc<MAP.COLS){const j=rr*MAP.COLS+cc;if(hexDist(i,j)===1&&k<6)MAP.nbr[i*6+k++]=j;}}}',
     cut('/* ── gold (2026-12-06',"if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.GOLD=")].join('\n')+
-    '\nthis.GD={GD_N,GD_LIFE,GD_REACH,GD_EPOCH,GD_HILLS};',ctx);
+    '\nthis.GD={GD_N,GD_LIFE,GD_REACH,GD_EPOCH,GD_HILLS};this.RR={RARE,RARE_INFO,RARE_FN,isRare,qtyName};',ctx);
   return ctx;
 }
 const MAPA=makeMap(7),G=load(MAPA);vm.runInContext('Date.now=()=>'+NOW,G);
@@ -140,6 +144,49 @@ test('every save banks the bars dug since the last, from the record as it was, a
   G.S.nation=m3;assert.ok(Math.abs(G.goldNow(m3,start+2*DAY+36e5+DAY)-(3+1/24))<1e-3);assert.equal(G.goldRate(m3,start+3*DAY),1);
 });
 
+test('gold is the first rare good: a change asked of a save is laid on once, after the bars are banked, never below nothing',()=>{
+  const hook=G.COMMIT_HOOKS[0],start=Math.max(D0.a+DAY,NOW-4*DAY);G.TERR=terr([CITY,D0.c]);
+  deq(G.RR.RARE,['gold']);assert.ok(G.RR.isRare('gold')&&!G.RR.isRare('food'));assert.equal(G.RR.RARE_FN.gold.now,G.goldNow);
+  assert.equal(G.RR.qtyName(1,'gold'),'1 gold bar');assert.equal(G.RR.qtyName(5,'gold'),'5 gold bars');assert.equal(G.RR.qtyName(20,'food'),'20 food');
+  /* no mine: 10 bars, 4 reserved for the market */
+  const a0=nation([{c:CITY,b:[]}],{au:{v:10,t:start}}),a1=structuredClone(a0);G.rareAdd(a1,'gold',-4);
+  assert.equal(G.rareNow(a1,'gold',start+DAY),6,'what is waiting for the save already counts');
+  hook(a1,a0,start+DAY);deq(a1.au,{v:6,t:start+DAY});assert.equal(a1._rare,undefined,'and is gone once laid on');
+  const a2=structuredClone(a1);hook(a2,a1,start+2*DAY);deq(a2.au,{v:6,t:start+2*DAY},'not laid on twice');
+  const a3=structuredClone(a2);G.rareAdd(a3,'gold',-100);hook(a3,a2,start+3*DAY);assert.equal(a3.au.v,0,'never below nothing');
+  /* a nation that never had gold is paid some by the market */
+  const b0=nation([{c:CITY,b:[]}]),b1=structuredClone(b0);G.rareAdd(b1,'gold',3);hook(b1,b0,start);deq(b1.au,{v:3,t:start});
+  /* a digging mine: the day's bar, then the change */
+  const m=[{k:'goldmine',s:start-12*36e5,d:start}],c0=nation([{c:CITY,b:m}],{au:{v:5,t:start}}),c1=structuredClone(c0);G.rareAdd(c1,'gold',2);G.rareAdd(c1,'gold',-1);
+  hook(c1,c0,start+DAY);assert.ok(Math.abs(c1.au.v-(5+1+1))<1e-6,String(c1.au.v));
+  /* nothing asked of a good that is not a rare one */
+  const d0={};G.rareAdd(d0,'food',5);G.rareAdd(d0,'gold',NaN);G.rareAdd(d0,'gold',0);assert.equal(d0._rare,undefined);assert.equal(G.rareTake(d0,'gold'),0);
+  G.TERR=undefined;
+});
+
+test('every stockpile bar has a small square for gold, which opens a card of its own',()=>{
+  const start=Math.max(D0.a+DAY,NOW-4*DAY);G.TERR=terr([CITY,D0.c]);
+  const n=nation([{c:CITY,b:[{k:'goldmine',s:start-12*36e5,d:start}]}],{loc:CITY,au:{v:7,t:NOW}});G.S.nation=n;
+  const h=G.c3Strip(n,NOW),row=h.slice(h.indexOf('<div class="stk-row'),h.indexOf('</div>'));
+  assert.match(row,/^<div class="stk-row stk-has-r"><button>food<\/button><span class="stk-rare" role="group" aria-label="Rare goods"><button type="button" class="stk-sq stk-gold" data-act="res-bd" data-r="gold"/,'beside the five, inside their row');
+  assert.match(row,/<b data-live="rare" data-r="gold">7<\/b><span class="stk-sq-l">Gold<\/span>/);assert.match(h,/<div class="gb-why"><\/div>$/,'the rest of the bar untouched');
+  assert.match(row,/title="Gold: 7 bars, \+1 a day\. No storage limit\. See more"/);
+  assert.equal(G.c3Strip({...n,npc:1},NOW),'<div class="stk-strip"><div class="stk-row"><button>food</button></div></div><div class="gb-why"></div>','none for a computer nation');
+  assert.ok(!/stk-sq/.test(G.c3Strip({...n,loc:null},NOW)),'nor before settling');
+  assert.match(G.cxStockSlim(n,NOW),/^<div><span class="cx-ss-rare"><span class="gd-sep" aria-hidden="true"><\/span><button type="button" class="cx-ss-r cx-ss-sq stk-gold" data-act="res-bd" data-r="gold"[^>]*>.*<b data-live="rare" data-r="gold">7<\/b><small>\+1\/day<\/small><\/button><\/span><\/div>$/);
+  assert.match(G.cxMiniStock(n),/^<div class="cx-mini"><span class="gd-sep" aria-hidden="true"><\/span><button type="button" class="cx-mn cx-mn-sq stk-gold" data-act="res-bd" data-r="gold"/);
+  const fresh=nation([{c:CITY,b:[]}],{loc:CITY});assert.match(G.c3Strip(fresh,NOW),/data-r="gold">0<\/b>/,'shown with none yet, so gold is there to be found');
+  /* the card */
+  assert.equal(G.rbdHTML(n,'food'),'base');
+  const card=G.rbdHTML({...n,mkr:[{id:'x',resource:'gold',amount:2}]},'gold');
+  assert.match(card,/<b>7<\/b> bars held, with no storage limit, gaining <b>1<\/b> a day\. 2 more bars reserved at the nation market\./);
+  assert.match(card,/<h3 class="rbd-sec">Gold Mines<\/h3><table class="rbd-t"><tr><td>City 0<\/td><td>\+1 a day, \d+ h left<\/td><\/tr>/);
+  assert.match(card,/data-act="rare-mk" data-r="gold">Trade gold at the nation market<\/button>/);assert.match(card,/data-dl="sel:help:#help-gold"/);
+  assert.match(G.rbdHTML(fresh,'gold'),/No Gold Mine yet\./);
+  assert.equal(G.rbdShow('food'),'base','the five keep their own card');
+  G.S.nation=null;G.TERR=undefined;
+});
+
 test('the saved gold is cleaned when a record is read',()=>{
   const norm=G.NORM_HOOKS[0],r=d=>{const n={};norm(n,d);return n.au;};
   deq(r({au:{v:12.5,t:NOW}}),{v:12.5,t:NOW});
@@ -172,7 +219,7 @@ test('the server knows its hours, the map draws it under the cities, and How to 
   const rules=readFileSync(new URL('../functions/build-rules.js',import.meta.url),'utf8');
   assert.match(rules,/"goldmine":12[,}]/,'BQ_B has the Gold Mine’s 12 hours');
   const L=G.MAP_LAYERS.find(l=>l.draw===G.gdGlyphs);assert.equal(L.stage,'screen');deq(L.kinds,['main','visit','found']);
-  assert.ok(G.MAP_LEGEND.some(f=>/Gold deposit/.test(f())));assert.ok(G.HELP_EXT.some(h=>h.k==='gold'&&/12 gold deposits/.test(h.body())));
+  assert.ok(G.MAP_LEGEND.some(f=>/Gold deposit/.test(f())));assert.ok(G.HELP_EXT.some(h=>h.k==='gold'&&/12 gold deposits/.test(h.body())&&/Trade it with other nations/.test(h.body())));
   assert.equal(G.NOTIF_K.gold,'Bureau of Mines');assert.ok(G.BLD_ICO.goldmine&&G.DC_GLYPH.goldmine&&G.STK_ICON.gold);
   assert.match(source,/NORM_HOOKS\.push\(\(n,d\)=>\{const a=d&&d\.au;/,'the gold survives a reload');
 });

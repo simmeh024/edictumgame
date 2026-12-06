@@ -78,7 +78,7 @@ try {
   /* every city: one line of what needs you, a slim stockpile, the queue folded, the totals and the cards */
   check('Cities opens on every city', (await S()).v === 'all' && /All cities/.test(await txt('.cx-vh .eyebrow')));
   check('one "Needs you" line, with idle builders, empty blocks and cities with no mayor', /Needs you/.test(await txt('.cx-needs')) && await page.locator('.cx-needs [data-act="cx-cf"][data-v="idle"]').count() === 1 && await page.locator('.cx-needs [data-act="cx-cf"][data-v="mayor"]').count() === 1, await txt('.cx-needs'));
-  check('the stockpile is one slim line of five, each opening where it comes from', await page.locator('.cx-ss .cx-ss-r[data-act="res-bd"]').count() === 5);
+  check('the stockpile is one slim line of five, each opening where it comes from, and gold’s square', await page.locator('.cx-ss .cx-ss-r[data-act="res-bd"]:not(.cx-ss-sq)').count() === 5 && await page.locator('.cx-ss .cx-ss-sq[data-act="res-bd"][data-r="gold"]').count() === 1);
   check('the construction queue is folded to one line', /Construction Queue · 0 \/ 5/.test(await txt('.cx-ql-b') || '') && await page.locator('#bq').count() === 0, await txt('.cx-ql-b'));
   await page.click('.cx-ql-b'); await sleep(300);
   check('and opens on a click, its button saying so', await page.locator('.cx-ql #bq').count() === 1 && (await page.getAttribute('.cx-ql-b', 'aria-expanded')) === 'true');
