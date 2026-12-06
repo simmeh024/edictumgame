@@ -8527,6 +8527,28 @@ html.ux-has-sections{--ux-index-height:54px}.ux-has-sections .flag-preview-row>.
 .cz-pn{width:80px;height:60px;color:var(--ink)}
 /* the founding edict's map of three pins */
 .fd-map{margin:18px 0 6px}
+.fd-own{margin:8px 0 0;padding:10px 12px;border-radius:8px;border:1px dashed var(--rule,#c8bfa8)}.fd-own p{margin:0}.fd-own.on{border-style:solid;border-color:var(--accent)}.fd-own .row{margin-top:8px;gap:10px;align-items:center}
+#fd-fs-own:empty{display:none}
+/* the first steps (a new player's first edicts) */
+.ntr-chips{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin:6px 0 8px;font-size:13px}
+.ntr-chips-k{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.ntr-chip{padding:1px 8px;border-radius:999px;border:1px solid var(--rule,#c8bfa8);white-space:nowrap}
+.ntr-chip.up{color:#1f6b3a;border-color:#7fb08f;background:#eaf5ee}.ntr-chip.down{color:#9a2a22;border-color:#d79a93;background:#fbecea}
+:root[data-theme="dark"] .ntr-chip.up{color:#9fe0b4;background:#173524;border-color:#3d7a52}:root[data-theme="dark"] .ntr-chip.down{color:#f3b3ab;background:#3b1a17;border-color:#8a3d35}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ntr-chip.up{color:#9fe0b4;background:#173524;border-color:#3d7a52}:root:not([data-theme="light"]) .ntr-chip.down{color:#f3b3ab;background:#3b1a17;border-color:#8a3d35}}
+.ntr-fit{margin:6px 0 0;font-weight:700;color:var(--asj-gold)}.opt.ntr-fits{box-shadow:inset 3px 0 0 var(--asj-gold)}
+.ntr-more{margin-left:4px}
+.ntr-pick,.ntr-offer{margin:18px 0;padding:16px 18px;border-radius:10px;background:var(--sheet);border:1px solid var(--rule,#c8bfa8);border-top:4px solid var(--asj-green)}
+.ntr-pick .eyebrow{color:var(--asj-green)}.ntr-goals{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}.btn.ghost.ntr-goal.on,.btn.ghost.ntr-goal.on:hover{background:var(--asj-green);color:#fff;border-color:var(--asj-green)}
+.ntr-pick>:first-child,.ntr-offer>:first-child{margin-top:0}
+.ntr-pick-k{margin:0 0 8px;font-weight:700}.ntr-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.ntr-ecard{display:flex;flex-direction:column;gap:4px;text-align:left;padding:12px 14px;border-radius:8px;border:1px solid var(--rule,#c8bfa8);background:var(--paper,transparent);color:var(--ink);cursor:pointer;font:inherit}
+.ntr-ecard:hover,.ntr-ecard:focus-visible{border-color:var(--accent)}.ntr-ecard b{font:700 16px/1.3 Georgia,serif}.ntr-ecard-q{font-size:13.5px;color:var(--ink-2)}.ntr-ecard-go{margin-top:auto;font-size:13px;font-weight:700;color:var(--accent)}
+.ntr-top{background:color-mix(in srgb,var(--asj-gold) 14%,transparent)}.ntr-top-k{margin:0 0 6px}.ntr-see{margin-left:6px}
+.ntr-wait{margin:14px 0 6px;padding:10px 12px;border-radius:8px;background:color-mix(in srgb,var(--asj-green) 10%,transparent)}.ntr-wait p{margin:0}.ntr-wait-m{margin-top:6px!important}
+.ntr-push{margin:10px 0}.ntr-push p{margin:0}.ntr-push-row{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}.ntr-push .hint{margin-top:4px}.ntr-task{font-size:13.5px;font-weight:700}.ntr-task.done{color:var(--asj-green)}
+[data-ntr-spot]{outline:3px solid var(--asj-gold);outline-offset:3px;border-radius:6px;animation:asj-spot 1.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){[data-ntr-spot]{animation:none}}
 .fd-map .map-wrap:not(.is-full){max-height:56vh}
 .fd-key{display:flex;flex-wrap:wrap;gap:4px 18px;margin:8px 0 0}
 .fd-key b{font-family:var(--f-display);color:var(--accent)}
@@ -9064,6 +9086,16 @@ span.nw-tag{cursor:default}
 .m300-b2 .m50-body{background:#4e1b2a}.m300-b2 .m50-lid{background:#6e2639}.m300-b2 .m50-rib{background:#d9a24a}.m300-b2 .m50-bow{border-color:#d9a24a}
 .m300-ach{border-color:rgba(168,83,122,.7);background:linear-gradient(135deg,rgba(236,212,224,.55),rgba(244,230,237,.2))}
 .m300-ach.got{border-color:#a8537a;box-shadow:0 0 0 2px rgba(168,83,122,.35)}
+.m400{max-width:560px}
+.m400-b1 .m50-body{background:#3f2a1c}.m400-b1 .m50-lid{background:#5c3d26}
+.m400-b2 .m50-body{background:#7d8996}.m400-b2 .m50-lid{background:#b4bec8}.m400-b2 .m50-rib{background:#1f4f93}.m400-b2 .m50-bow{border-color:#1f4f93}
+.m400-b4 .m50-body{background:#173f78}.m400-b4 .m50-lid{background:#24569c}.m400-b4 .m50-rib{background:#c9d2db}.m400-b4 .m50-bow{border-color:#c9d2db}
+.m400-b8 .m50-body{background:#4a2a16}.m400-b8 .m50-lid{background:#7a4a2a}.m400-b8 .m50-rib{background:#d9b13c}.m400-b8 .m50-bow{border-color:#d9b13c}
+.m400 .m400-ach{width:auto;margin:6px auto 0!important;border-color:rgba(143,155,168,.8);background:linear-gradient(135deg,rgba(214,221,228,.6),rgba(240,243,246,.25))}
+.m400 .m400-ach.got{border-color:#8f9ba8;box-shadow:0 0 0 2px rgba(143,155,168,.3)}
+.m400 .m400-ep{background:#1f4f93;color:#eef2f6}
+.m400-ofp{width:46px;height:34px;object-fit:contain}
+@media (max-width:420px){.m400-ofp{width:34px;height:26px}}
 /* the 8.3 billion citizens gift (cz83-): one box of black volcanic glass with a violet ribbon, on the 100-nation gift's
    frame, and its line in the region's chat */
 .cz83{max-width:440px}
@@ -16819,8 +16851,10 @@ const PRETITLES = ['Republic','Kingdom','Commonwealth','Federation','Free Land',
    loads at the default. */
 const FREQS = [[30,'Every 30 minutes'],[60,'Every hour'],[240,'Every 4 hours'],[480,'Every 8 hours'],[720,'Every 12 hours'],[1440,'Once a day']],FREQ_DEF=30;
 /* a new nation's first timed edict (its fourth, after the founding edict and the two on the desk) comes EDICT_FIRST
-   minutes after founding rather than a whole slot later; the clock then keeps the nation's own pace (found) */
-const EDICT_FIRST=10;
+   minutes after founding rather than a whole slot later (found), and its fifth EDICT_NEXT minutes after that
+   (edictHead, beside syncInbox); the clock then keeps the nation's own pace. Retention, 6 December 2026: most new
+   players left before deciding anything, so the first edicts come quickly (5 and 10 minutes, were 10 and 30). */
+const EDICT_FIRST=5;
 function freqLabel(m){return (FREQS.find(x=>x[0]===m)||FREQS.find(x=>x[0]===FREQ_DEF))[1];}
 const NAME_IDEAS = ['Corvania','Halveth','Estmoor','Tirrasol','Quellan','Ardenvale','Mirozia','Sobrenna','Kestria','Varrowind','Belcaro','Ostravel','Lunmark','Dravenhal','Norvellia','Pallinor','Cassivane','Eldermoor',
   /* five hundred more for Quick Found (29 November 2026): each passes nameOk, none is a computer nation's */
@@ -25271,15 +25305,25 @@ function awayNotice(n,now){const w=awayOf(n);return awayOn(n,now)?`<button class
 /* a crisis (see "crises and gambles") lands whatever the desk holds: the desk's room counts only the other edicts.
    The crisis clock is asked through typeof, so the desk still runs where that section is not loaded (unit tests). */
 function deskN(list){let k=0;for(const x of list||[])if(!(x&&x.cr))k++;return k;}
+/* a new nation's fifth edict comes EDICT_NEXT minutes after its fourth (see EDICT_FIRST): when the fourth is drawn
+   (issueSeq 3, the founding edict not counted) at its slot in the nation's first slot after founding, the clock is set
+   back as found() sets it back, a slot less EDICT_NEXT minutes, so the next slot falls EDICT_NEXT minutes on and every
+   one after keeps the pace. A fourth that comes later (a full desk, a holiday, a clock moved by hand) keeps the pace.
+   Kept here, inside the clock's own section, so every test that loads the desk has it. */
+const EDICT_NEXT=10;
+function edictHead(m,t,f){const f0=+m.founded||0;return m.issueSeq===3&&f0>0&&t>=f0&&t<f0+f?Math.max(0,f-EDICT_NEXT*60000):0;}
 function syncInbox(n,now){
   const f=n.freq*60000,away=awayOn(n,now);
-  const k=Math.floor((now-n.issueClock-awayIn(n,n.issueClock,now))/f),inc=away?[]:incomingShared(n),crs=typeof crsDue==='function'?crsDue(n,now):null;
+  let k=Math.floor((now-n.issueClock-awayIn(n,n.issueClock,now))/f);
+  const inc=away?[]:incomingShared(n),crs=typeof crsDue==='function'?crsDue(n,now):null;
   if(k<=0&&!inc.length&&!crs)return n;
   const m=clone(n);if(!away)sharedInto(m,now);if(crs)crsInto(m,now,crs);
   let t=m.issueClock,lost=false;
   for(let i=0;i<k;i++){
     t=awayAdd(m,t,f);
-    if(deskN(m.inbox)<edictCapAt(t)){m.issueClock=t;m.inbox.push(b1Draw(m));m.issueSeq++;lost=false;continue;}
+    if(deskN(m.inbox)<edictCapAt(t)){m.issueClock=t;m.inbox.push(b1Draw(m));m.issueSeq++;lost=false;
+      const h=edictHead(m,t,f);if(h){t-=h;m.issueClock=t;k=i+1+Math.max(0,Math.floor((now-t-awayIn(m,t,now))/f));}
+      continue;}
     lost=true;
     /* full for good, unless a paid month starts before now: then skip to just before it */
     const next=deskN(m.inbox)<EDICT_KEEP?Math.min(...VIP_RUNS.map(r=>r[0]).filter(s=>s>t&&s<now)):Infinity;
@@ -25623,6 +25667,11 @@ const m200Got=n=>!!n&&!n.npc&&(m200Bits(n)&2)===2;
 const M300_N=300,M300_MC='#6E2639',M300_MCN='Porphyry';
 const m300Bits=n=>n&&Number.isInteger(n.m300)?n.m300&3:0;
 const m300Got=n=>!!n&&!n.npc&&(m300Bits(n)&2)===2;
+/* and the 400-nation gift: n.m400 bits, 1 the supplies (M400_N of every material and M400_AU gold bars), 2 the silver
+   achievement, 4 the Quadringenary regalia, 8 the office pack (OFC_M4) */
+const M400_N=400,M400_AU=2;
+const m400Bits=n=>n&&Number.isInteger(n.m400)?n.m400&15:0;
+const m400Got=n=>!!n&&!n.npc&&(m400Bits(n)&4)===4;
 /* and the 8.3 billion citizens gift: n.cz83 1 once its box is opened (the obsidian achievement and the Multitudo card
    pattern); CZ83_P is the milestone in millions of people, as the summaries keep them */
 const CZ83_P=8300;
@@ -27583,8 +27632,9 @@ const CITY_POP_AT=[
   100,110,115,125,150,200,225,250,275,300,325,350,400,450,500,550,600,650,700,800,900,
   ...[1,1.25,1.5,2,2.5,3,4,5,6,7,8,9,10,12,14,16,18,20,25,30,40,50,100,200,300,500,1000].map(t=>t*1e6)
 ];
-/* Nineteen land unlocks and the first-building and gold-upgrade bonuses remain available. */
-const CITY_DISTRICT=2,CITY_MIN_DIST=4,MILE_CITIES=1+CITY_POP_AT.length,MAX_CITIES=MILE_CITIES+21,CQ_MAX=10,STOCK_CAP=400,CITY_SLOTS=4,CAP_SLOTS=6;
+/* Nineteen land unlocks and the first-building and gold-upgrade bonuses remain available, and one more for each colony
+   a nation holds across the sea, up to COL_CITIES (lndCityCols, 6 December 2026; as many as LND_RULES.slots). */
+const CITY_DISTRICT=2,CITY_MIN_DIST=4,MILE_CITIES=1+CITY_POP_AT.length,COL_CITIES=6,MAX_CITIES=MILE_CITIES+21+COL_CITIES,CQ_MAX=10,STOCK_CAP=400,CITY_SLOTS=4,CAP_SLOTS=6;
 const START_STOCK={food:60,timber:45,iron:25,oil:10,goods:60};
 /* Guaranteed daily stockpile income per active city, independent of buildings, consumption and spoilage. */
 const CITY_BASE_INCOME={food:2,timber:1,goods:1};
@@ -27848,6 +27898,8 @@ function cityGoldOpen(n){try{if(cityGoldKept(n))return true;const now=Date.now()
 /* a building upgraded to at least this block: on record, or its fitting time up, or remembered by an achievement */
 function bldUgEver(n,min,ach){try{const now=Date.now();return !!n&&!n.npc&&(!!(ach&&n.ach&&n.ach[ach])||cityList(n).some(c=>(c.b||[]).some(b=>{const e=cxBldExtras(b);return e.ug>=min||e.tr>=2||!!(e.uu&&e.uu.u>=min&&e.uu.d<=now);})));}catch(e){return false;}}
 const cityGoldHint=n=>cityBonusOpen(n)&&!cityGoldOpen(n)?' Your first gold upgrade, a building’s fifth, opens one more.':'';
+/* and each colony it holds (lndCityCols, with the landing parties): named while a Harbour could still send one */
+function cityColHint(T,i){try{return lndHarbours(S.nation).length&&lndCityCols(T,i)<COL_CITIES?' Each colony you settle across the sea opens one more.':'';}catch(e){return '';}}
 function maxCities(T,i){return Math.min(MAX_CITIES,mileOf(S.nation).cities+areaCities(myArea(T,i))+(cityBonusOpen(S.nation)?1:0)+(cityGoldOpen(S.nation)?1:0));}
 function nationHas(n,key){return cityList(n).some(c=>(c.b||[]).some(b=>b.k===key));}
 function buildProblem(n,ct,key,st){
@@ -27878,7 +27930,7 @@ function citySpotProblem(cell,T){
 }
 function cityLimitProblem(T,mi){
   const lim=maxCities(T,mi),have=cityList(S.nation).filter(c=>!c.cq).length;
-  if(have>=lim)return have>=MAX_CITIES?`You have the most cities a nation can found (${MAX_CITIES}).`:cityBonusHint(S.nation)||`At its size, ${S.nation.name} can have ${lim} ${lim===1?'city':'cities'}.${nextCityWhen(S.nation,myArea(T,mi))?` The next one unlocks at ${nextCityWhen(S.nation,myArea(T,mi))}.`:''}${cityGoldHint(S.nation)}`;
+  if(have>=lim)return have>=MAX_CITIES?`You have the most cities a nation can found (${MAX_CITIES}).`:cityBonusHint(S.nation)||`At its size, ${S.nation.name} can have ${lim} ${lim===1?'city':'cities'}.${nextCityWhen(S.nation,myArea(T,mi))?` The next one unlocks at ${nextCityWhen(S.nation,myArea(T,mi))}.`:''}${cityGoldHint(S.nation)}${cityColHint(T,mi)}`;
   return '';
 }
 function cityProblem(cell,T){return citySpotProblem(cell,T)||cityLimitProblem(T,T.byId[myId()]);}
@@ -28135,7 +28187,7 @@ function catalog(ct,n,st){
 function foundCityForm(T,st){
   const mi=T.byId[myId()],lim=maxCities(T,mi),have=cityList(S.nation).filter(c=>!c.cq).length;
   if(have>=lim){
-    return `<div class="empty"><p class="empty-h">${have>=MAX_CITIES?'Every city founded':cityBonusHint(S.nation)?'A second city is one building away':nextCityWhen(S.nation,myArea(T,mi))?'No room for another city yet':'No room for another city'}</p><p>${have>=MAX_CITIES?`${esc(S.nation.name)} has ${MAX_CITIES} cities, the most a nation can found.`:cityBonusHint(S.nation)?'Put a farm, a sawmill or a market on one of your capital’s building blocks: your first building opens a second city.':`At ${fmtPop(popNow(S.nation))} people, ${esc(S.nation.name)} can have ${lim} ${lim===1?'city':'cities'}.${nextCityWhen(S.nation,myArea(T,mi))?` The next one unlocks at ${nextCityWhen(S.nation,myArea(T,mi))}.`:''}${cityGoldHint(S.nation)}`}</p></div>`;
+    return `<div class="empty"><p class="empty-h">${have>=MAX_CITIES?'Every city founded':cityBonusHint(S.nation)?'A second city is one building away':nextCityWhen(S.nation,myArea(T,mi))?'No room for another city yet':'No room for another city'}</p><p>${have>=MAX_CITIES?`${esc(S.nation.name)} has ${MAX_CITIES} cities, the most a nation can found.`:cityBonusHint(S.nation)?'Put a farm, a sawmill or a market on one of your capital’s building blocks: your first building opens a second city.':`At ${fmtPop(popNow(S.nation))} people, ${esc(S.nation.name)} can have ${lim} ${lim===1?'city':'cities'}.${nextCityWhen(S.nation,myArea(T,mi))?` The next one unlocks at ${nextCityWhen(S.nation,myArea(T,mi))}.`:''}${cityGoldHint(S.nation)}${cityColHint(T,mi)}`}</p></div>`;
   }
   const sites=citySites(T);
   if(S.citySite==null||cityProblem(S.citySite,T))S.citySite=sites.length?sites[0]:null;
@@ -32929,7 +32981,7 @@ function helpBody(n){
       <p><b>Beyond the top.</b> No figure is wasted at the end of its scale. At 100, a rise in Prosperity carries on beyond the bar, and income per head keeps climbing the same curve; a fall takes from what lies beyond first. And whenever a good figure cannot take all of a rise (or Crime and Corruption all of a fall) because it is near or at its end, what it could not take goes into your Productivity. Some motions raise Productivity outright. The result page shows both.</p>
       <p><b>Productivity</b> multiplies your output per person and has no top. It grows a little every day while Education, Science and Economic Freedom average more than ${PD_FROM}, by up to ${Math.round(PD_DAY*100)}% a day when they average 100, more slowly the higher it already is. The Growth section of your Nation page shows what limits your output, and the Statistics page shows Productivity and how fast it grows.</p>
       ${issHelp()}
-      <p>A new edict arrives ${pace}${n?'':' by default'}. A new nation’s fourth edict comes sooner, ${EDICT_FIRST} minutes after founding. You can change the pace in Settings, from ${FREQS[0][1].toLowerCase()} to ${FREQS[FREQS.length-1][1].toLowerCase()}. Up to ${CAP_BASE} edicts wait on your desk (${CAP_VIP} for members of the Chancery Club, while the membership is paid); while it is full, no new ones arrive, and an edict that would have arrived is not kept for later.</p>
+      <p>A new edict arrives ${pace}${n?'':' by default'}. A new nation’s first edicts come sooner: the fourth ${EDICT_FIRST} minutes after founding and the fifth ${EDICT_NEXT} minutes after that. You can change the pace in Settings, from ${FREQS[0][1].toLowerCase()} to ${FREQS[FREQS.length-1][1].toLowerCase()}. Up to ${CAP_BASE} edicts wait on your desk (${CAP_VIP} for members of the Chancery Club, while the membership is paid); while it is full, no new ones arrive, and an edict that would have arrived is not kept for later.</p>
       <p>Some stories continue: a follow-up can arrive some hours after your decision. Edicts often draw on your land, your coast and your neighbours, and players next door can raise a matter with you that lands on your desk. In Settings you can ask for more or fewer edicts on each topic.</p>
       <p><b>Sackings.</b> Now and then, at most once a day and three times a week, an edict puts one of your officials in trouble by name: a minister, a governor or a mayor. Its motions are what becomes of them (a lighthouse, a pension, a trial, the backbenches), or you keep them on. Under “Another fate…” there are more, and some governments have fates of their own: only a corrupt dictatorship can quietly get rid of someone. When a minister goes, choose the successor on the result page, at no cost in loyalty. Government › Cabinet shows where your former officials are now; some write postcards, and some come back.</p>
       <p><b>Crises.</b> One to three times a week, at a random hour of your day, a crisis lands on your desk, even a full one. It has a clock of twelve hours (a holiday stops it). Decide in time and it is an edict like any other; when the clock runs out, the minister it names signs the cabinet’s motion in your name, and the bell tells you what they chose. A crisis cannot be vetoed, but you can leave it to the cabinet at once. Crises start once your nation is two days old and has made ten decisions.</p>
@@ -32947,7 +32999,7 @@ function helpBody(n){
       <p>Some edicts for coastal and island nations offer to build a dyke, fill in a bay or raise an artificial island${rec.length?`, such as ${list(rec)}`:''}. Choose to build and shallow sea that touches only your own land becomes reclaimed land, the richest farmland there is, up to ${REC_MAX} hexes from edicts.</p>
       ${typeof ISL_AT==='object'?`<p>Three edicts raise an island of your own, the first after your ${ISL_AT[0]}th decision, the second after your ${ISL_AT[1]}th and the third after your ${ISL_AT[2]}th. Four or five hexes of free sea, a hex of water clear of every coast and no more than ${ISL_REACH} hexes out from your land, become reclaimed land, yours at once without a land credit. With no such sea near your land, the edict waits until there is.${typeof ISD_AT==='object'?` Three more build on them: after your ${ISD_AT[0]}th decision a town on one of your islands, founded free and on top of the cities you may found; after your ${ISD_AT[1]}th a land bridge across free sea from an island to your other land; after your ${ISD_AT[2]}th ${ISD_GROW} more hexes of land for one island. Where there is no room for them, the land office pays bonus land credits instead.`:''}</p>`:''}
       <p>When the land runs out (fewer than ${RECW_NEAR} free hexes on your border, or less than ${Math.round(RECW_FREE*100)}% of the region unclaimed), your own engineers can reclaim more from the Territory section of the Nation page: one hex at a time, for ${costText(RECW_COST)} and a tenth more for every hex they have already won, up to ${RECW_MAX} hexes.</p>${G(go('map','Open the map'))}`,
-    cities:`<p>Your capital is your first city. Your first building opens a second, and your first gold upgrade (a building’s fifth) opens one more. More cities unlock at population milestones and as your land grows (one at every million km² up to 9 million, then one at every 10 million up to 100 million), up to ${MAX_CITIES}. A city captured in war never counts against them. Founding one costs ${cost(CITY_COST)} from your stockpile, and it must stand on land you hold, at least ${CITY_MIN_DIST} hexes from any other city. The three best sites are numbered on the Cities page and marked on the map with numbered, dashed hexes. Select any free hex of your land on the map to see the land a city there would work, shaded, what its buildings would add and how the hex ranks. That land yields to your nation already, city or not: a city adds what its buildings make of it.</p>
+    cities:`<p>Your capital is your first city. Your first building opens a second, and your first gold upgrade (a building’s fifth) opens one more. More cities unlock at population milestones and as your land grows (one at every million km² up to 9 million, then one at every 10 million up to 100 million), and every colony you plant across the sea, of any kind, opens one more (up to ${COL_CITIES}): ${MAX_CITIES} cities at most. A city captured in war never counts against them. Founding one costs ${cost(CITY_COST)} from your stockpile, and it must stand on land you hold, at least ${CITY_MIN_DIST} hexes from any other city. The three best sites are numbered on the Cities page and marked on the map with numbered, dashed hexes. Select any free hex of your land on the map to see the land a city there would work, shaded, what its buildings would add and how the hex ranks. That land yields to your nation already, city or not: a city adds what its buildings make of it.</p>
       <p>Cities work the land within two hexes, expanding to three at two million city residents. Overlapping production areas count each hex once. ${blkHelp()} Each city builds one thing at a time, fits one upgrade and raises one level of walls; anything ordered while a crew is busy waits in the nation’s construction queue${typeof BQ_BASE==='number'?` (up to ${BQ_BASE} works, ${BQ_CLUB} for members of the Chancery Club)`:''}, paid for, and starts on its own; buildings are paid for from your stockpile and take hours to finish, wonders a day. Cancelling a project returns half the materials.</p>
       <p>${tierHelp()}</p>
       <p>Production buildings raise output; society buildings help growth, the economy and your census figures; defence buildings strengthen your army and borders; wonders do a little of everything. Some need hills, oil, a coast or high science, and more unlock at milestones. A city works for whoever holds its hex, so a captured city serves its conqueror. Army strength bonuses from buildings and their upgrades add together with no national ceiling.</p>${G(go('cities','Open cities'))}`,
@@ -33409,7 +33461,7 @@ const UNLOCKS={
   /* epithets, shown after the nation's name */
   't-lawgiver':{k:'title',n:'the Lawgiver',src:'ach'},'t-builder':{k:'title',n:'the Builder',src:'ach'},'t-explorer':{k:'title',n:'the Explorer',src:'ach'},
   't-cartographer':{k:'title',n:'the Cartographer',src:'ach'},'t-peacemaker':{k:'title',n:'the Peacemaker',src:'ach'},'t-conqueror':{k:'title',n:'the Conqueror',src:'ach'},
-  't-unbowed':{k:'title',n:'the Unbowed',src:'ach'},'t-merchant':{k:'title',n:'the Merchant',src:'ach'},'t-champion':{k:'title',n:'the Champion',src:'ach'},
+  't-unbowed':{k:'title',n:'the Unbowed',src:'ach'},'t-merchant':{k:'title',n:'the Merchant',src:'ach'},'t-champion':{k:'title',n:'the Champion',src:'ach'},'t-initiate':{k:'title',n:'the Initiate',src:'ach'},
   't-spymaster':{k:'title',n:'the Spymaster',src:'ach'},'t-diplomat':{k:'title',n:'the Diplomat',src:'ach'},'t-great':{k:'title',n:'the Great',src:'ach'},
   't-serene':{k:'title',n:'the Serene',src:'ach'},'t-eccentric':{k:'title',n:'the Eccentric',src:'ach'},'t-green':{k:'title',n:'the Green',src:'ach'},
   't-wise':{k:'title',n:'the Wise',src:'ach'},'t-pious':{k:'title',n:'the Pious',src:'ach'},'t-free':{k:'title',n:'the Free',src:'ach'},
@@ -34546,6 +34598,7 @@ achDef('odd','odd-rename','b','What’s in a Name?','Rename a city.',1,x=>aT(x,'
 achDef('odd','odd-here','g','I Was Here','Be one of the nations in Edictum when it reached 50 players, and open the gift.',1,x=>achYes(x.n.m50===1),{fm:'bool'});
 achDef('odd','odd-here200','p','I Was Here at 200','Be one of the nations in Edictum when it reached 200 nations, and open one of its gifts.',1,x=>achYes(m200Bits(x.n)>0),{fm:'bool'});
 achDef('odd','odd-here300','x','I Was Here at 300','Be one of the nations in Edictum when it reached 300 nations, and open one of its gifts.',1,x=>achYes(m300Bits(x.n)>0),{fm:'bool'});
+achDef('odd','odd-here400','s','I Was Here at 400','Be one of the nations in Edictum when it reached 400 nations, and open the gift with this achievement in it.',1,x=>achYes((m400Bits(x.n)&2)===2),{fm:'bool'});
 achDef('odd','odd-cz83','o','8.3 Billion, I Was Here','Be in Edictum when its nations passed 8.3 billion simulated citizens between them, and open the gift.',1,x=>achYes(cz83Got(x.n)),{fm:'bool',sec:'Some moments come only once. The honours office will not say which until it has passed.'});
 achDef('odd','odd-ghost','b','Ghost Town','Abandon a city.',1,x=>aT(x,'log:cityab'),{sec:'The last one out turned off the lights.'});
 achParts('odd','odd-siesta','b','Long Weekend','Have a Protected Siesta and a Four-Day Week at once.',x=>[achPP(x,'siesta'),achPP(x,'fourDay')],{sec:'Productivity is a state of mind, mostly asleep.'});
@@ -59771,6 +59824,16 @@ if(window.__edictum)window.__edictum.reviseOwn=rev=>{if(OBS||PV||tabPassive||!S.
 /* drafts: those alone, which the reload for a newer map's record (src/shim.js, newerMap) waits for, as for typing */
 const pageDrafts=()=>!!(S.msgDraft||S.asmDraft||S.asmMsgDraft||S.dspDraft||S.flkDraft||S.rmbDraft||S.loreEdit);
 if(window.__edictum){window.__edictum.flushSaves=flushNow;window.__edictum.drafts=pageDrafts;window.__edictum.keepPage=()=>tabPassive||!S.nation||pageDrafts();}
+/* the page a new nation's player leaves from (n.lpv, private: src/shim.js NX_KEYS), for the admins' onboarding funnel
+   (functions/stats.js, "Where they were when they left"): set as the tab is put away or closed, before the save sent
+   then (flushNow, just below), and only in the nation's first week, when the page changed */
+function lpvKey(){const v=String(S.view||'');return (v==='issues'?(S.result?'issues:result':S.openIssue?'issues:edict':'issues'):v).slice(0,32);}
+function lpvKeep(){
+  const n=S.nation;if(OBS||PV||tabPassive||!n||n.npc||S.mode!=='world'||!n.name||!(+n.founded)||Date.now()-n.founded>7*DAY)return;
+  const k=lpvKey();if(!k||n.lpv===k)return;n.lpv=k;n._dirty=true;remoteDirty=true;
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')try{lpvKeep();}catch(e){}});
+window.addEventListener('pagehide',()=>{try{lpvKeep();}catch(e){}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushNow();});
 window.addEventListener('pagehide',()=>{flushNow();});
 function resumeNation(e){
@@ -67938,7 +68001,8 @@ function found(){
     demonym:d.demonym.trim()||demonymOf(name),flag:clone(d.flag),...(d.fx&&d.fx.capital&&d.capital.trim()===d.fx.capital?{capA:d.fx.capital}:{}),founded:now,reg:REG.id,s,budget:b,policies:{},pop:5,popAt:now,answered:[],inbox:[],issueClock:now,issueSeq:0,freq:FREQ_DEF,
     log:[{t:now,k:'found'}],seed:String(hash(name+':'+now)),updatedAt:now,claims:[],mileAck:1,mbg:20,onb:{v:1,u:[]}};
   for(let i=0;i<2;i++){n.inbox.push({id:pickIssue(n),at:now});n.issueSeq++;}
-  /* the clock as if the last edict came a slot less EDICT_FIRST ago: the next one arrives ten minutes in, then every 30 */
+  /* the clock as if the last edict came a slot less EDICT_FIRST ago: the next one arrives five minutes in, the one
+     after ten minutes later (edictHead), then every 30 */
   n.issueClock=now-(FREQ_DEF-EDICT_FIRST)*60000;
   /* Start over (Settings › Account › Danger zone): the old nation's culture and look come along under the same name */
   const rs=sgCarry();if(rs&&nameFold(rs.name)===nameFold(name)&&rs.keep&&typeof rs.keep==='object')for(const f of SG_CARRY)if(f in rs.keep)n[f]=clone(rs.keep[f]);
@@ -69939,7 +70003,7 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
    alerts the alerts job files every fifteen minutes (functions/alerts.js), whose unseen count shows in the admin menu.
    CSS prefix adin-. */
 const ADIN={fun:null,feat:'trade'};
-const ST_FUN={settled:'Settled a capital',land:'Claimed land',build:'Started a building',ruled:'Decided an edict',cities:'Founded a second city',charter:'Finished the charter',registered:'Linked a sign-in'};
+const ST_FUN={settled:'Settled a capital',ruled:'Decided a first edict',land:'Claimed land',build:'Started a building',ruled3:'Decided three edicts',ruled5:'Decided five edicts',back:'Came back a day later',cities:'Founded a second city',charter:'Finished the charter',registered:'Linked a sign-in'};
 const adinDay=t=>new Date(t).toISOString().slice(0,10);
 /* development news by UTC day, for the charts' release markers */
 function stRelDays(d){const m={};for(const r of d.releases||[]){const k=adinDay(r.t);(m[k]=m[k]||[]).push(r.ti||'A release');}return m;}
@@ -69958,22 +70022,35 @@ function adinFunnel(F){
   const W=[];for(let w=7;w>=0;w--){const a=F.from+w*7*DAY;W.push({w:String(a),a,L:F.nations.filter(x=>x[3]>=a&&x[3]<a+7*DAY)});}
   return [{w:'all',a:F.from,L:F.nations}].concat(W);
 }
-const adinFirstGap=m=>{for(let i=0;i<7;i++)if(!(m&(1<<i)))return i;return 7;};
+const adinFirstGap=(m,n=7)=>{for(let i=0;i<n;i++)if(!(m&(1<<i)))return i;return n;};
+/* the page a nation's player last left from (functions/stats.js lpv; game: lpvKey), in words */
+const ADIN_LEFT={'issues:edict':'An edict, open','issues:result':'An edict’s result','issues':'Edicts, the list'};
+function adinPage(k){if(ADIN_LEFT[k])return ADIN_LEFT[k];let l='';try{l=navLabel(k);}catch(e){}return l||k.charAt(0).toUpperCase()+k.slice(1);}
+/* where the new players who have not been back for a day were when they left (lpv, kept since 6 December 2026) */
+function adinLeft(F,S_){
+  const gone=F.nations.filter(x=>x[6]&&x[4]&&Date.now()-x[4]>DAY);if(!gone.length)return '';
+  const r1=1<<S_.indexOf('ruled'),by=new Map();for(const x of gone){const L=by.get(x[6])||[];L.push(x);by.set(x[6],L);}
+  const L=[...by.entries()].sort((a,b)=>b[1].length-a[1].length).slice(0,15);
+  return `<details class="adst-tbl adin-left"><summary>Where they were when they left: ${stN(gone.length)} ${gone.length===1?'nation':'nations'} not back for a day</summary>
+    <p class="hint">The page each new player had open when they last put the game away or closed it, for the nations founded since 6 December that have not been played for a day (kept in their first week only).</p>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Page</th><th class="num">Nations</th><th class="num">Share</th><th class="num">Never decided an edict</th></tr></thead><tbody>
+    ${L.map(([k,X])=>`<tr><td>${esc(adinPage(k))}</td><td class="num">${stN(X.length)}</td><td class="num">${stPc(X.length,gone.length)}</td><td class="num">${r1>0?stN(X.filter(x=>!(x[5]&r1)).length):'–'}</td></tr>`).join('')}</tbody></table></div></details>`;
+}
 function stFunnel(d){
   const F=d.funnel;if(!F||!F.nations.length)return '<p class="hint">No nations founded in the last eight weeks.</p>';
   const S_=F.steps,rows=adinFunnel(F),all=rows[0].L;
   /* the step where the most of those who got that far stopped */
   let worst=null;
   S_.forEach((k,i)=>{const prev=all.filter(x=>(x[5]&((1<<i)-1))===((1<<i)-1)),go=prev.filter(x=>x[5]&(1<<i));if(prev.length>=5){const drop=1-go.length/prev.length;if(!worst||drop>worst.drop)worst={k,drop,of:prev.length};}});
-  const cell=(R,i)=>{const n=R.L.length,k=R.L.filter(x=>x[5]&(1<<i)).length,stuck=R.L.filter(x=>adinFirstGap(x[5])===i).length,p=n?k/n*100:0,on=ADIN.fun&&ADIN.fun.w===R.w&&ADIN.fun.s===i;
+  const cell=(R,i)=>{const n=R.L.length,k=R.L.filter(x=>x[5]&(1<<i)).length,stuck=R.L.filter(x=>adinFirstGap(x[5],S_.length)===i).length,p=n?k/n*100:0,on=ADIN.fun&&ADIN.fun.w===R.w&&ADIN.fun.s===i;
     if(!n)return '<td class="num hint">–</td>';
     return `<td class="num adin-fc${on?' on':''}" style="background:color-mix(in srgb,var(--accent) ${Math.round(p*.32)}%,transparent)"><button type="button" class="linkish${on?' on':''}" data-act="st-fun" data-w="${R.w}" data-s="${i}" aria-pressed="${on}" data-tip="${esc(`${k} of ${n} ${ST_FUN[S_[i]].toLowerCase()}; ${stuck} stopped just before it`)}">${Math.round(p)}%</button><span class="hint">${stuck} stuck</span></td>`;};
-  const sel=ADIN.fun&&rows.find(R=>R.w===ADIN.fun.w),pick=sel?sel.L.filter(x=>adinFirstGap(x[5])===ADIN.fun.s).sort((a,b)=>b[4]-a[4]):null;
+  const sel=ADIN.fun&&rows.find(R=>R.w===ADIN.fun.w),pick=sel?sel.L.filter(x=>adinFirstGap(x[5],S_.length)===ADIN.fun.s).sort((a,b)=>b[4]-a[4]):null;
   return `<p class="hint">Each row is the nations founded that week; each cell, how many of them have done the step (as their records show it now). A nation is <b>stuck</b> at the first step it has not done. Choose a cell to see who is stuck there.${worst?` The biggest drop: of the ${stN(worst.of)} who got as far, ${stPc(Math.round(worst.drop*worst.of),worst.of)} stopped before “${esc(ST_FUN[worst.k])}”.`:''}${F.total>F.nations.length?` Only the ${stN(F.nations.length)} newest of ${stN(F.total)} are counted.`:''}</p>
     <div class="tbl-wrap"><table class="tbl adin-fun"><thead><tr><th>Founded</th><th class="num">Nations</th>${S_.map(k=>`<th class="num">${esc(ST_FUN[k])}</th>`).join('')}</tr></thead><tbody>
     ${rows.map(R=>`<tr${R.w==='all'?' class="adin-all"':''}><td>${R.w==='all'?'<b>All eight weeks</b>':'Week of '+esc(fmtDate(R.a))}</td><td class="num">${stN(R.L.length)}</td>${S_.map((k,i)=>cell(R,i)).join('')}</tr>`).join('')}</tbody></table></div>
     ${pick?`<div class="adin-stuck" id="adin-stuck"><h3 class="help-h3">${esc(sel.w==='all'?'Founded in the last eight weeks':'Founded the week of '+fmtDate(sel.a))}, stuck before “${esc(ST_FUN[S_[ADIN.fun.s]])}” <span class="hint">· ${stN(pick.length)}</span> <button type="button" class="linkish" data-act="st-fun-close">Close</button></h3>
-      ${pick.length?`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Nation</th><th>Region</th><th>Founded</th><th>Last active</th><th>Steps done</th><th>Player</th></tr></thead><tbody>${pick.slice(0,200).map(x=>`<tr><td>${esc(x[1])}</td><td>${esc(regName(x[2]))}</td><td>${esc(rel(x[3]))}</td><td>${x[4]?esc(rel(x[4])):'–'}</td><td><span class="adin-steps">${S_.map((k,i)=>`<i class="${x[5]&(1<<i)?'y':''}" data-tip="${esc(ST_FUN[k])}${x[5]&(1<<i)?': done':': not yet'}"></i>`).join('')}</span></td><td><div class="row"><button class="btn ghost small" data-act="admin-inspect" data-id="${esc(x[0])}">Inspect player</button>${x[2]===REG.id?`<button class="btn ghost small" data-act="visit" data-id="${esc(x[0])}">View nation</button>`:obsVisitBtn(x[2],x[0])}</div></td></tr>`).join('')}</tbody></table></div>${pick.length>200?`<p class="hint">The 200 most recently active of ${stN(pick.length)}.</p>`:''}`:'<p class="hint">No one is stuck here.</p>'}</div>`:''}`;
+      ${pick.length?`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Nation</th><th>Region</th><th>Founded</th><th>Last active</th><th>Steps done</th><th>Player</th></tr></thead><tbody>${pick.slice(0,200).map(x=>`<tr><td>${esc(x[1])}</td><td>${esc(regName(x[2]))}</td><td>${esc(rel(x[3]))}</td><td>${x[4]?esc(rel(x[4])):'–'}</td><td><span class="adin-steps">${S_.map((k,i)=>`<i class="${x[5]&(1<<i)?'y':''}" data-tip="${esc(ST_FUN[k])}${x[5]&(1<<i)?': done':': not yet'}"></i>`).join('')}</span></td><td><div class="row"><button class="btn ghost small" data-act="admin-inspect" data-id="${esc(x[0])}">Inspect player</button>${x[2]===REG.id?`<button class="btn ghost small" data-act="visit" data-id="${esc(x[0])}">View nation</button>`:obsVisitBtn(x[2],x[0])}</div></td></tr>`).join('')}</tbody></table></div>${pick.length>200?`<p class="hint">The 200 most recently active of ${stN(pick.length)}.</p>`:''}`:'<p class="hint">No one is stuck here.</p>'}</div>`:''}${adinLeft(F,S_)}`;
 }
 /* ── feature use night by night (statsDays feat/act30) ── */
 function stFeatHist(d,R){
@@ -74168,7 +74245,7 @@ const ddlcOf=n=>n&&Number.isInteger(n.ddlc)&&n.ddlc>0?Math.min(n.ddlc,DD_LEG_MAX
    most any resource is over, kept while one is over and shrinking as it is used. Income adds nothing to a resource
    that is over (whAccrue) until some is used or a Warehouse raises the limit; the load check allows it (auditNation).
    Never more than those rewards can have given. */
-function xsMax(n){return DD_LEG_GIFT*ddlcOf(n)+(n&&n.m50===1&&typeof M50_N==='number'?M50_N:0)+(typeof m100Bits==='function'&&m100Bits(n)&1?M100_N:0)+(typeof m200Bits==='function'&&m200Bits(n)&1?M200_N:0)+(typeof m300Bits==='function'&&m300Bits(n)&1?M300_N:0);}
+function xsMax(n){return DD_LEG_GIFT*ddlcOf(n)+(n&&n.m50===1&&typeof M50_N==='number'?M50_N:0)+(typeof m100Bits==='function'&&m100Bits(n)&1?M100_N:0)+(typeof m200Bits==='function'&&m200Bits(n)&1?M200_N:0)+(typeof m300Bits==='function'&&m300Bits(n)&1?M300_N:0)+(typeof m400Bits==='function'&&m400Bits(n)&1?M400_N:0);}
 const xsOf=n=>n&&Number.isFinite(n.xs)&&n.xs>0?Math.min(n.xs,xsMax(n)):0;
 function xsOver(n,st,now){const cap=stockCap(n,now);let x=0;for(const r of RES)x=Math.max(x,num0(st[r])-cap);return Math.ceil(x);}
 function xsMark(n,st,now){const x=xsOver(n,st,now);if(x>0)n.xs=Math.max(Number.isFinite(n.xs)?n.xs:0,x);}
@@ -74773,32 +74850,50 @@ issueView=(f=>function(v){
   const n=S.nation;if(S.openIssue!==FD_ID||!n||cellOf(n.loc)>=0)return f.apply(this,arguments);
   const cells=fdSites(n,territory()),key=FD_KIND.map((l,i)=>`<span><b>${roman(i+1)}</b> ${esc(l)}${cells[i]>=0?' · '+esc(landName(cells[i])):''}</span>`).join('');
   return f.apply(this,arguments)
-    .replace(/(<p class="issue-q">[\s\S]*?<\/p>)/,`$1<div class="fd-map">${mapBox('found','')}<p class="hint fd-key">${key}</p></div>`)
+    .replace(/(<p class="issue-q">)/,`<div class="fd-map">${mapBox('found','')}<p class="hint fd-key">${key}</p>${fdOwnHTML(n)}</div>$1`)
     .replace(/<div class="issue-foot">[\s\S]*?<\/div>/,`<div class="issue-foot fd-foot"><button type="button" class="btn ghost" data-act="fd-reroll">Three other places</button><button type="button" class="btn ghost" data-act="fd-own">Choose a spot yourself</button><span class="hint">The capital’s place is permanent. The land around it grows with land credits.</span></div>`);
 })(issueView);
 MAP_LAYERS.push({stage:'top',kinds:['found'],draw:M=>{
   if(!S.nation||S.openIssue!==FD_ID||!S.fdSites)return;const g=M.g;g.textAlign='center';g.textBaseline='alphabetic';
   S.fdSites.cells.forEach((c,k)=>{if(c<0)return;const [x,y]=M.scr(c);if(M.off(x,y))return;drawPin(g,x,y,M.col);g.font='700 14px '+MAP_FONT;mfxLabel(g,roman(k+1),x,y-24,M.col,3);});
+  if(S.fdOwn>=0){const [x,y]=M.scr(S.fdOwn);if(!M.off(x,y)){drawPin(g,x,y,M.col);g.font='700 13px '+MAP_FONT;mfxLabel(g,'Your choice',x,y-24,M.col,3);}}
 }});
+/* a click on a pin points to its motion; a click anywhere else on the map chooses a spot of the player's own (6 Dec
+   2026: "let them choose where to settle from there"), settled with Settle here (fd-own-go), which decides the edict
+   with the motion of its kind (fdOwnKind) and puts the capital on that hex instead of the pin (S.fdUse) */
+function fdOwnKind(c){return isCoastal(c)?0:MAP.T[c]>=3?2:1;}
+function fdOwnHTML(n){
+  const c=S.fdOwn;
+  if(c>=0)return `<div class="fd-own on" id="fd-own" role="status"><p><b>Your own choice:</b> ${esc(placePhrase(c))} · ${esc(FD_KIND[fdOwnKind(c)].toLowerCase())}</p><div class="row"><button type="button" class="btn" data-act="fd-own-go">Settle ${esc(n.capital)} here</button><button type="button" class="linkish small" data-act="fd-own-x">Clear</button></div></div>`;
+  return `<div class="fd-own" id="fd-own" role="status"><p class="hint">${S.fdOwnMsg?esc(S.fdOwnMsg):`Tap a pin to hear its advisor, or tap any free hex of land to choose where ${esc(n.capital)} stands yourself.`}</p></div>`;
+}
+function fdOwnShow(){const n=S.nation;if(!n)return;const el=document.getElementById('fd-own');if(el)el.outerHTML=fdOwnHTML(n);
+  const fs=document.getElementById('fd-fs-own');if(fs)fs.innerHTML=S.fdOwn>=0?`<button type="button" class="btn small" data-act="fd-own-go">Settle here</button>`:'';redrawMaps();}
 MAP_CLICK.push(ctx=>{
-  if(ctx.kind!=='found'||!S.nation)return false;const k=((S.fdSites&&S.fdSites.cells)||[]).findIndex(c=>c>=0&&ctx.cell>=0&&hexDist(c,ctx.cell)<=1);
-  if(k>=0){const b=document.querySelector(`[data-act="answer"][data-id="${FD_ID}"][data-o="${k}"]`);if(b){b.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});b.focus({preventScroll:true});}}
+  if(ctx.kind!=='found'||!S.nation)return false;if(cellOf(S.nation.loc)>=0)return true;
+  const k=((S.fdSites&&S.fdSites.cells)||[]).findIndex(c=>c>=0&&ctx.cell>=0&&hexDist(c,ctx.cell)<=1);
+  if(k>=0){S.fdOwn=null;S.fdOwnMsg='';fdOwnShow();const b=document.querySelector(`[data-act="answer"][data-id="${FD_ID}"][data-o="${k}"]`);if(b&&!document.querySelector('.map-wrap.is-full')){b.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});b.focus({preventScroll:true});}return true;}
+  if(ctx.cell>=0){const why=pickProblem(ctx.cell,territory());S.fdOwn=why?null:ctx.cell;S.fdOwnMsg=why;fdOwnShow();}
   return true;
 });
-mapFsBar=(f=>function(kind){return kind==='found'&&S.nation?`<div class="map-fs-bar"><p class="map-fs-t">Three places for ${esc(S.nation.capital)}</p><button type="button" class="btn small" data-act="map-fs-close">Done</button></div>`:f.apply(this,arguments);})(mapFsBar);
+mapFsBar=(f=>function(kind){return kind==='found'&&S.nation?`<div class="map-fs-bar"><p class="map-fs-t">Where ${esc(S.nation.capital)} will stand: tap a pin or any free hex</p><span id="fd-fs-own">${S.fdOwn>=0&&cellOf(S.nation.loc)<0?'<button type="button" class="btn small" data-act="fd-own-go">Settle here</button>':''}</span><button type="button" class="btn small" data-act="map-fs-close">Done</button></div>`:f.apply(this,arguments);})(mapFsBar);
 /* an answer settles the capital at its pin, if the pin is still free */
 answer=(f=>function(id,o){
   const n0=S.nation;if(id!==FD_ID||!n0||cellOf(n0.loc)>=0)return f.apply(this,arguments);
   /* offline, the edict stays open: its pins were drawn on a map without the other nations' land */
   {const lw=landWait();if(lw==='off'||lw==='stale'){toast(landMsg(lw));return;}}
-  const T=territory(),c=fdSites(n0,T)[o];
+  const T=territory(),own=S.fdUse>=0?S.fdUse:-1,c=own>=0?own:fdSites(n0,T)[o];S.fdUse=null;
+  if(own>=0&&pickProblem(c,T)){S.fdOwn=null;S.fdOwnMsg=pickProblem(c,T);render();toast(S.fdOwnMsg);return;}
   if(!(c>=0)||pickProblem(c,T)){S.fdSites=null;render();toast('Another nation has just settled or claimed land near that pin. The advisors have moved their pins: choose again.');return;}
-  const r=f.apply(this,arguments);S.mapPick=c;settle();if(S.landQ===c)S.landQk=o;return r;
+  const r=f.apply(this,arguments);S.mapPick=c;settle();if(S.landQ===c)S.landQk=o;if(own>=0){S.fdOwn=null;S.fdOwnMsg='';}return r;
 })(answer);
 resultView=(f=>function(){const h=f.apply(this,arguments);return S.result&&S.result.id===FD_ID&&S.nation?h.replace('<div class="row">',`<div class="row"><button class="btn" data-act="go" data-v="map">See ${esc(S.nation.name)} on the map</button>`).replace('<button class="btn" data-act="open"','<button class="btn ghost" data-act="open"'):h;})(resultView);
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||!S.nation)return;const a=el.dataset.act;
   if(a==='fd-reroll'){S.fdSeen=(S.fdSeen||[]).concat(((S.fdSites&&S.fdSites.cells)||[]).filter(c=>c>=0));S.fdRoll=(S.fdRoll||0)+1;S.fdSites=null;render();return;}
   if(a==='fd-own'){go('map');return;}
+  if(a==='fd-own-go'){const c=S.fdOwn;if(!(c>=0)||cellOf(S.nation.loc)>=0)return;if(document.querySelector('.map-wrap.is-full')){const x=document.querySelector('[data-act="map-fs-close"]');if(x)x.click();}
+    S.fdUse=c;answer(FD_ID,fdOwnKind(c));if(S.fdUse!=null)S.fdUse=null;return;}
+  if(a==='fd-own-x'){S.fdOwn=null;S.fdOwnMsg='';fdOwnShow();return;}
 });
 /* founding puts the edict at the top of the desk and opens it; settling some other way takes it off */
 COMMIT_HOOKS.push((n,old)=>{
@@ -76588,6 +76683,147 @@ setInterval(()=>{try{const n=S.nation;
   m300Count();
   if(!m300Due(n)||document.getElementById('m300')||document.getElementById('m200')||document.getElementById('m100')||m50Due(n)&&!m50Later||m100Due(n)&&!M100.later||m200Due(n)&&!M200.later||m100Busy())return;
   m300Show();}catch(e){}},2000);
+
+/* ───────── 400-nation gift ─────────
+   The 300-nation gift again, for the first four hundred, with four boxes, each opened with a click: M400_N (400) of every
+   material (RES, above the storage limit, see xsMax) and M400_AU (2) gold bars (rareAdd); the silver achievement I Was
+   Here at 400 (odd-here400); the Quadringenary regalia, four things for Customise that cannot be had any other way (the
+   Quadringenti card pattern, the Lapis frame for the flag, the Lapis seal on enacted decisions and the epithet "of the
+   Four Hundred"); and an office pack, five pieces for Redecorate (OFC_M4, locked in the editor until this box is open).
+   n.m400 keeps the boxes opened as bits (m400Bits: 1 supplies, 2 achievement, 4 regalia, 8 office); closed with a box
+   still shut, it comes back on the next visit. Counted like the gifts before it (all nations, and those founded after
+   this one), on its own: again every M400_EVERY until the total reaches 400, then once a visit. It waits for the
+   pop-ups before it. */
+const M400_EVERY=10*60e3,M400_ALL=15;
+const M400={tot:null,after:null,f:0,at:0,busy:false,later:false};
+NORM_HOOKS.push((n,d)=>{const v=d&&Number.isInteger(d.m400)?d.m400&M400_ALL:0;if(v)n.m400=v;else delete n.m400;});
+/* one of the first four hundred: settled once a box is open, else by this visit's counts for this nation */
+function m400In(n){
+  if(m400Bits(n))return true;
+  return M400.f>0&&M400.f===Math.floor(+n.founded||0)&&M400.tot!=null&&M400.tot>=M400_N&&M400.after!=null&&M400.tot-M400.after<=M400_N;
+}
+const m400Due=n=>!!n&&!n.npc&&!!n.name&&+n.founded>0&&m400Bits(n)!==M400_ALL&&m400In(n);
+function m400Count(){
+  const n=S.nation,f=Math.floor(+(n&&n.founded)||0);
+  if(!(f>0)||m400Bits(n)||M400.busy||S.mode!=='world'||!S.db||typeof S.db.count!=='function')return;
+  if(M400.f===f&&(M400.after!=null||Date.now()-M400.at<M400_EVERY))return;
+  M400.busy=true;M400.at=Date.now();
+  Promise.resolve().then(()=>S.db.count('summaries')).then(tot=>{
+    if(!(tot>=M400_N)){M400.tot=tot;M400.after=null;M400.f=f;return;}
+    return S.db.count('summaries',[['f','>',f]]).then(after=>{M400.tot=tot;M400.after=after;M400.f=f;});
+  }).catch(()=>{}).then(()=>{M400.busy=false;});
+}
+/* the regalia's four unlocks */
+const M400_U=['p-quadringenti','f-lapis','s-lapis','t-quadringenti'];
+Object.assign(UNLOCKS,{'p-quadringenti':{k:'pattern',n:'Quadringenti',src:'m400'},'f-lapis':{k:'frame',n:'Lapis',src:'m400'},
+  's-lapis':{k:'stamp',n:'Lapis seal',src:'m400'},'t-quadringenti':{k:'title',n:'of the Four Hundred',src:'m400'}});
+UNLOCK_SOURCES.push({earned:n=>m400Got(n)?M400_U.slice():[],
+  how:id=>M400_U.includes(id)?'A gift to the nations that were here when Edictum reached 400 nations.':null});
+/* the Quadringenti card pattern: a medal with a double rim and square studs round a Roman CD (four hundred) on the right,
+   beside four hundred dots */
+function m400PatBody(seed){
+  const q=v=>(+v).toFixed(1),r=rng(seed||17),cx=835,cy=160;
+  let o=`<circle cx="${cx}" cy="${cy}" r="130"/><circle cx="${cx}" cy="${cy}" r="124" stroke-opacity=".6"/><circle cx="${cx}" cy="${cy}" r="92"/><circle cx="${cx}" cy="${cy}" r="86" stroke-opacity=".6"/>`;
+  /* forty square studs between the rims, turned to face the middle */
+  for(let i=0;i<40;i++){const a=i*Math.PI/20,x=cx+108*Math.cos(a),y=cy+108*Math.sin(a);
+    o+=`<rect x="${q(x-4)}" y="${q(y-4)}" width="8" height="8" transform="rotate(${q(a*180/Math.PI+45)} ${q(x)} ${q(y)})" stroke-width="${i%2?1:1.6}"/>`;}
+  /* CD: a Roman C and D with serifs, side by side */
+  const Ro=30,Ri=21.5,A=0.72,ca=Math.cos(A),sa=Math.sin(A),x0=cx-24,P=(rr,a)=>q(x0+rr*Math.cos(a))+','+q(cy+rr*Math.sin(a)),xo=x0+Ro*ca,xi=x0+Ri*ca;
+  o+=`<path d="M${P(Ro,-A)}A${Ro},${Ro} 0 1 0 ${P(Ro,A)}L${P(Ri,A)}A${Ri},${Ri} 0 1 1 ${P(Ri,-A)}Z" stroke-width="1.4"/>`;
+  for(const sg of [-1,1])o+=`<path d="M${q(xo)},${q(cy+sg*(Ro*sa+5))}V${q(cy+sg*Ri*sa)}H${q(xi)}" stroke-width="1.4"/>`;
+  const dx=cx+10;
+  o+=`<path d="M${dx},${cy-30}H${dx+14}A30,30 0 0 1 ${dx+14},${cy+30}H${dx}V${cy+25}H${dx+5}V${cy-25}H${dx}Z M${dx+12},${cy-22.5}H${dx+14}A22.5,22.5 0 0 1 ${dx+14},${cy+22.5}H${dx+12}Z" stroke-width="1.4" fill-rule="evenodd"/>`;
+  /* four hundred dots, twenty-five by sixteen */
+  for(let i=0;i<16;i++)for(let j=0;j<25;j++)o+=`<circle cx="${405+j*11}" cy="${77.5+i*11}" r="1.8" fill="currentColor" stroke="none"/>`;
+  /* and small four-pointed stars further off */
+  for(let i=0;i<14;i++){const x=26+r()*330,y=24+r()*272,s=3+r()*5;
+    o+=`<path d="M${q(x)},${q(y-s)}L${q(x+s*.25)},${q(y-s*.25)}L${q(x+s)},${q(y)}L${q(x+s*.25)},${q(y+s*.25)}L${q(x)},${q(y+s)}L${q(x-s*.25)},${q(y+s*.25)}L${q(x-s)},${q(y)}L${q(x-s*.25)},${q(y-s*.25)}Z" fill="currentColor" fill-opacity=".5"/>`;}
+  return o;
+}
+czPatSVG=(f=>function(p,seed,mini){
+  if(p!=='p-quadringenti')return f.apply(this,arguments);
+  return `<svg class="czp${mini?' mini':''}" viewBox="0 0 1000 320" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1">${m400PatBody(seed)}</g></svg>`;
+})(czPatSVG);
+/* the Lapis frame: lapis blue flecked with gold, a silver beaded rule, and a silver plaque with CD under the flag */
+CZ_FR['f-lapis']=[18,18,264,34];
+czFrameArt=(f=>function(fr,H,id){
+  if(fr!=='f-lapis')return f.apply(this,arguments);
+  const q=v=>(+v).toFixed(2),Rr=(x,y,w,h,sw,a)=>`<rect x="${x}" y="${y}" width="${q(w)}" height="${q(h)}" fill="none" stroke-width="${sw}"${a}/>`,py=H-21;
+  let bd='';for(const [x,y] of czPerim(9,9,282,H-18,Math.round((282+H-18)*2/9)))bd+=`<circle cx="${q(x)}" cy="${q(y)}" r="1.9" fill="#eef2f5" stroke="#2b3a52" stroke-width=".5"/>`;
+  let fl='';const rr=rng(400);for(let i=0;i<70;i++){const x=4+rr()*292,y=4+rr()*(H-8);if(x>14&&x<286&&y>14&&y<H-38)continue;fl+=`<circle cx="${q(x)}" cy="${q(y)}" r="${q(.4+rr()*.7)}" fill="#e2c46a" fill-opacity=".85"/>`;}
+  return [`<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#143a72"/><stop offset=".3" stop-color="#2a5ea8"/><stop offset=".55" stop-color="#173f7a"/><stop offset=".8" stop-color="#2f66b0"/><stop offset="1" stop-color="#112f5e"/></linearGradient></defs><rect width="300" height="${q(H)}" fill="url(#${id})"/>${fl}`
+    +Rr(1,1,298,H-2,1.2,' stroke="#cdd5dd" stroke-opacity=".8"')+Rr(3.5,3.5,293,H-7,.7,' stroke="#0b1f40" stroke-opacity=".7"')+Rr(16.5,16.5,267,179,1.4,' stroke="#d6dde4" stroke-opacity=".85"')+bd
+    +`<rect x="124" y="${q(py-8)}" width="52" height="16" rx="3" fill="#e6ecf2" stroke="#2b3a52" stroke-width=".9"/><text x="150" y="${q(py+4.3)}" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="12" letter-spacing="3" fill="#1f3a66">CD</text>`,''];
+})(czFrameArt);
+/* the Lapis seal: a lapis medal with a silver rim, the nation's name round a Roman CD */
+czStampArt=(f=>function(s,n){
+  if(s!=='s-lapis')return f.apply(this,arguments);
+  const id='czs'+(++czSeq),nm=String((n&&n.name)||''),ring=('One of the four hundred · '+theName(n||{pretitle:'Republic',name:nm})+' · ').toUpperCase(),fs=Math.max(4.2,Math.min(7,250/(ring.length*.74))).toFixed(2);
+  let bd='';for(let i=0;i<40;i++){const a=i*Math.PI/20;bd+=`<rect x="${(60+51*Math.cos(a)-1.6).toFixed(2)}" y="${(60+51*Math.sin(a)-1.6).toFixed(2)}" width="3.2" height="3.2" transform="rotate(${(a*180/Math.PI+45).toFixed(1)} ${(60+51*Math.cos(a)).toFixed(2)} ${(60+51*Math.sin(a)).toFixed(2)})" fill="#e6ecf2" stroke="#1b2f52" stroke-width=".4"/>`;}
+  return `<svg viewBox="0 0 120 120" aria-hidden="true"><defs><radialGradient id="${id}" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#5a8ad0"/><stop offset=".5" stop-color="#24569c"/><stop offset="1" stop-color="#0f2a55"/></radialGradient><path id="${id}p" d="M60,60m-41,0a41,41 0 1,1 82,0a41,41 0 1,1 -82,0"/></defs>
+<circle cx="60" cy="60" r="57" fill="url(#${id})" stroke="#c9d2db" stroke-width="2"/>${bd}<circle cx="60" cy="60" r="34" fill="none" stroke="#c9d2db" stroke-width=".9"/>
+<text class="cz-st-ring" font-size="${fs}" fill="#e6ecf2"><textPath href="#${id}p">${esc(ring)}</textPath></text><text x="60" y="70" text-anchor="middle" class="cz-st-roman" font-size="27" fill="#eef2f6" letter-spacing="1">CD</text><path d="${czEll(42,30,15,6.5,-32)}" fill="#fff" fill-opacity=".22"/></svg>`;
+})(czStampArt);
+/* the pop-up */
+const M400_BOX={1:['supplies','Supplies'],2:['the silver achievement','I Was Here at 400'],4:['the Quadringenary regalia','Quadringenary regalia'],8:['the office pack','Office pack']};
+function m400Close(){const o=document.getElementById('m400');if(o)o.remove();}
+function m400Say(){
+  const b=m400Bits(S.nation),left=[1,2,4,8].filter(k=>!(b&k)).length,say=document.getElementById('m400-say'),ok=document.getElementById('m400-ok'),go=document.getElementById('m400-go'),of=document.getElementById('m400-of'),lt=document.getElementById('m400-later');
+  if(say)say.textContent=!left?'All four gifts are yours.':left===4?'Click a box to open it.':left===1?'One more box to open.':`${left} more boxes to open.`;
+  if(ok)ok.hidden=!!left;if(go)go.hidden=!(b&4);if(of)of.hidden=!(b&8)||!(S.nation&&S.nation.ofc&&OFC_ROOMS[S.nation.ofc.r]);if(lt)lt.hidden=!left;
+}
+function m400Show(){
+  if(document.getElementById('m400'))return;const n=S.nation,b=m400Bits(n);
+  const seed=hash(String(n.seed||n.name||'m400')),ks=[1,2,4,8];
+  const box=k=>`<button type="button" class="m50-box m400-b${k}" id="m400-box${k}" aria-label="Open the ${['first','second','third','fourth'][ks.indexOf(k)]} gift: ${M400_BOX[k][0]}"><span class="m50-body"></span><span class="m50-lid"></span><span class="m50-rib"></span><span class="m50-bow"></span></button>`;
+  const li=(pic,nm,what)=>`<li><span class="m200-pic" aria-hidden="true">${pic}</span><span><b>${nm}</b><small>${what}</small></span></li>`;
+  let fl='';try{fl=czFramed('f-lapis',flagSVG(n.flag,''));}catch(e){}
+  const reg=[
+    li(`<span class="cz-pt m200-pt">${czPatSVG('p-quadringenti',seed,1)}</span>`,'Quadringenti','Card pattern'),
+    li(`<span class="m200-fr">${fl}</span>`,'Lapis','Frame for your flag'),
+    li(`<span class="m200-st">${czStampArt('s-lapis',n)}</span>`,'Lapis seal','Stamp on enacted decisions'),
+    li('<span class="m200-ep m400-ep">CD</span>','of the Four Hundred',`Epithet: ${esc(n.name)} of the Four Hundred`)].join('');
+  const ofc=Object.keys(OFC_M4).map(k=>li(`<img class="m400-ofp" src="${OFC_DIR}th_p_${k}.webp?v=${OFC_DV}" alt="" loading="lazy" decoding="async">`,esc(OFC_M4[k][0]),'For Redecorate')).join('');
+  const sup=RES.map(r=>`<li>${resIco(r)}<span>+${M400_N} ${esc(resName(r))}</span></li>`).join('')+`<li>${resIco('gold')}<span>+${M400_AU} ${esc(resName('gold'))} ${M400_AU===1?RARE_INFO.gold.one:RARE_INFO.gold.many}</span></li>`;
+  const gift=(k,inner,sub)=>`<div class="m100-gift${b&k?' open':''}" id="m400-g${k}">${box(k)}<p class="m100-n">${M400_BOX[k][1]}</p>${sub?`<p class="m200-sub">${sub}</p>`:''}<div class="m100-got">${inner}</div></div>`;
+  const o=document.createElement('div');o.id='m400';o.className='m50-bg m100-bg';
+  o.innerHTML=`<div class="m50 m100 m200 m400" role="dialog" aria-modal="true" aria-labelledby="m400-h" aria-describedby="m400-d"><p class="eyebrow">All regions · once only</p>
+  <h2 class="h2" id="m400-h">400 nations milestone reached!</h2><p id="m400-d">Edictum has 400 nations, and ${esc(n.name)} is one of them. Four gifts to celebrate: open them all.</p>
+  <div class="m100-boxes m400-boxes">
+    ${gift(1,`<p class="m100-big"><b>+${M400_N}</b> of every material</p><ul class="m100-list">${sup}</ul>`,`and ${M400_AU} gold bars`)}
+    ${gift(2,`<p class="m200-ach m400-ach got">${achMedal('s')}<span><b>I Was Here at 400</b><small>Silver achievement, earned</small></span></p>`,'A silver achievement')}
+    ${gift(4,`<ul class="m100-list m100-reg m200-reg">${reg}</ul>`,'4 new things for Customise')}
+    ${gift(8,`<ul class="m100-list m100-reg m200-reg m400-ofc">${ofc}</ul>`,'5 new pieces for your office')}
+  </div>
+  <p class="hint m100-say" id="m400-say" aria-live="polite"></p>
+  <div class="m100-foot"><button type="button" class="btn" id="m400-ok" hidden>Collect</button><button type="button" class="linkish small" id="m400-go" hidden>Try the regalia on in Customise</button><button type="button" class="linkish small" id="m400-of" hidden>Place the pieces in your office</button></div>
+  <button type="button" class="linkish small m50-later" id="m400-later">Later</button></div>`;
+  document.body.appendChild(o);m400Say();
+  const first=document.querySelector('#m400 .m100-gift:not(.open) .m50-box')||document.getElementById('m400-ok');if(first)first.focus();
+}
+function m400Open(k){
+  const n=S.nation,b=m400Bits(n);if(!m400Due(n)||![1,2,4,8].includes(k)||(b&k))return;
+  const m=clone(n),now=Date.now();
+  if(k===1){const st=stockNow(m,now);for(const r of RES)st[r]=num0(st[r])+M400_N;xsMark(m,st,now);m.stock=roundStock(st);m.stockAt=now;m._stockSet=true;rareAdd(m,'gold',M400_AU);}
+  m.m400=b|k;
+  commit(m);
+  const g=document.getElementById('m400-g'+k);if(!g)return;g.classList.add('open');m400Say();
+  const box=g.querySelector('.m50-box'),fr=document.querySelector('#m400 .m50');
+  if(box&&fr){const x=box.offsetLeft+box.offsetWidth/2,y=box.offsetTop+box.offsetHeight/2,pal={1:['#E2B13C','#5C3D26','#23804A','#C0282D','#8A5F36'],2:['#C9D2DB','#F4F7FA','#8F9BA8','#5A6672','#E6ECF2'],4:['#1F4F93','#C9D2DB','#4F7FC4','#E6ECF2','#0F2A55'],8:['#7A4A2A','#D9B13C','#1F4F93','#F4EFE4','#3E2414']}[k];
+    for(let i=0;i<24;i++){const c=document.createElement('i');c.className='m50-cf';c.style.cssText=`left:${x}px;top:${y}px;--x:${Math.round(Math.random()*260-130)}px;--y:${Math.round(-70-Math.random()*160)}px;--r:${Math.round(Math.random()*720)}deg;background:${pal[i%5]}`;fr.appendChild(c);}}
+  setTimeout(()=>{const nx=document.querySelector('#m400 .m100-gift:not(.open) .m50-box')||document.getElementById('m400-ok');if(nx&&!nx.hidden)nx.focus();},700);
+}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#m400-box1,#m400-box2,#m400-box4,#m400-box8,#m400-ok,#m400-go,#m400-of,#m400-later');if(!t)return;
+  if(t.id.startsWith('m400-box')){m400Open(+t.id.slice(8));return;}
+  if(t.id==='m400-later')M400.later=true;
+  m400Close();if(t.id==='m400-go')go('customise');else if(t.id==='m400-of'){OFE.tab='more';ofeOpen('');}else quietRender();});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!document.getElementById('m400'))return;if(m400Bits(S.nation)!==M400_ALL)M400.later=true;m400Close();quietRender();});
+/* after the 50-player and the 100-, 200- and 300-nation gifts and any other open dialog */
+setInterval(()=>{try{const n=S.nation;
+  if(M400.later||!n||n.npc||navigator.webdriver&&!window.EDICTUM_M400||document.hidden||OBS||PV||tabPassive||regBlocked()||S.mode==='readonly'||S.moving||S.db&&!RCTRL.ready||!(n.cities&&n.cities.length))return;
+  m400Count();
+  if(!m400Due(n)||document.getElementById('m400')||document.getElementById('m300')||document.getElementById('m200')||document.getElementById('m100')||m50Due(n)&&!m50Later||m100Due(n)&&!M100.later||m200Due(n)&&!M200.later||m300Due(n)&&!M300.later||m100Busy())return;
+  m400Show();}catch(e){}},2000);
 
 /* ───────── 8.3 billion citizens gift ─────────
    The people of every player nation added up (the summaries' pop, in millions) were 5.15 billion on 6 December 2026.
@@ -86018,7 +86254,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   fgfClose();});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!document.getElementById('fgf')||FGF.busy)return;if(!FGF.done){FGF.later=true;fgfSeen();}fgfClose();});
 setInterval(()=>{try{const n=S.nation;
-  if(FGF.later||!n||n.fgs===1||document.getElementById('fgf')||document.getElementById('m50')||document.getElementById('m100')||document.getElementById('m200')||document.getElementById('m300')||!fgfOpen()||SHOP.open||SHOP.wait||SHOP.gr&&Date.now()-(SHOP.gr.founder||0)<3000
+  if(FGF.later||!n||n.fgs===1||document.getElementById('fgf')||document.getElementById('m50')||document.getElementById('m100')||document.getElementById('m200')||document.getElementById('m300')||document.getElementById('m400')||!fgfOpen()||SHOP.open||SHOP.wait||SHOP.gr&&Date.now()-(SHOP.gr.founder||0)<3000
     ||navigator.webdriver&&!window.EDICTUM_FG||document.hidden||OBS||PV||tabPassive||regBlocked()||S.mode!=='world'||S.moving||S.db&&!RCTRL.ready||!(n.cities&&n.cities.length))return;
   fgfShow();}catch(e){}},2000);
 
@@ -87032,6 +87268,8 @@ achDef('found','fs-pages20','b','Seen It All','Open twenty different pages of th
 achDef('found','fs-stats','b','Census Taker','Open the Statistics page and see your nation in figures.',1,x=>aViewed(x,'stats'),{fm:'bool'});
 achDef('land','fs-map','b','Map Reader','Open the world map.',1,x=>aViewed(x,'map'),{fm:'bool',u:'c-spyglass'});
 achDef('odd','fs-ach','b','Hall of Fame','Open the Achievements page.',1,x=>aViewed(x,'achievements'),{fm:'bool'});
+/* the first steps' tour, all five stops (game/edictum.html, "the first steps"; the tally ntour) */
+achDef('found','ntour','b','Shown Around','Take the tour of your new nation, all five stops.',1,x=>aTP(x,'ntour'),{fm:'bool',u:'t-initiate'});
 achDef('gov','fs-brief','b','First Briefing','Answer a daily briefing on the Government page.',1,x=>aT(x,'brf'),{u:'c-mace'});
 achDef('gov','fs-mandate','b','Spending Capital','Spend your mandate for the first time.',1,x=>aT(x,'mdt'));
 achDef('odd','fs-desk','b','On the Desk','Finish your first daily desk task on the Edicts page.',1,x=>aT(x,'ddt'),{u:'c-candle'});
@@ -95052,7 +95290,7 @@ const SND=(()=>{let d={};try{d=JSON.parse(localStorage.getItem('edictum.sfx.p')|
   return {v:Number.isFinite(d.v)?Math.min(100,Math.max(10,Math.round(d.v/10)*10)):100,hap:d.hap===1?1:d.hap===0?0:null,k:{stamp:k.stamp!==0,dice:k.dice!==0,letter:k.letter===1,mention:k.mention===1}};})();
 function sndSave(){try{const o={v:SND.v,k:Object.fromEntries(Object.entries(SND.k).map(([a,b])=>[a,b?1:0]))};if(SND.hap!=null)o.hap=SND.hap;localStorage.setItem('edictum.sfx.p',JSON.stringify(o));}catch(e){}}
 function sndHap(){return SND.hap===1||(SND.hap!==0&&sfxOn());}
-const SND_OF={stamp:'stamp',tick:'dice',win:'dice',lose:'dice',letter:'letter',mention:'mention'};
+const SND_OF={stamp:'stamp',tick:'dice',win:'dice',lose:'dice',letter:'letter',mention:'mention',edict:'stamp'};
 function sfxOn(){try{return localStorage.getItem(SFX.key)!=='0';}catch(e){return true;}}
 function sfxCtx(){
   if(!sfxOn()||fxAuto())return null;
@@ -95072,6 +95310,7 @@ function sfx(kind,ms=0){
     else if(kind==='lose'){tone(t,.45,220,110,'triangle',.45);tone(t+.02,.4,165,82,'sine',.5);}
     else if(kind==='letter'){tone(t,.16,660,660,'sine',.45);tone(t+.15,.26,880,880,'sine',.4);}
     else if(kind==='mention'){tone(t,.1,988,988,'triangle',.35);tone(t+.09,.18,1319,1319,'triangle',.3);}
+    else if(kind==='edict'){tone(t,.16,523,523,'sine',.4);tone(t+.14,.18,659,659,'sine',.36);tone(t+.28,.34,784,784,'sine',.32);}
   }catch(e){}
   if(sndHap()&&!fxAuto()&&(kind==='stamp'||kind==='lose'))try{if(navigator.vibrate&&matchMedia('(pointer: coarse)').matches)setTimeout(()=>{try{navigator.vibrate(kind==='stamp'?14:[10,40,10]);}catch(e){}},ms);}catch(e){}
 }
@@ -97047,7 +97286,7 @@ mapBox=(f=>function(kind){const h=f.apply(this,arguments),n=S.nation;if(kind!=='
 
 /* the browser tests' window into the game: test/lib.mjs sets EDICTUM_PROBE before the page loads (a
    player's own browser can reach all of this anyway) */
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE({RPATCH,SC:()=>scProbe(),EMX:()=>emProbe(),REPX:()=>repProbe(),CUX:()=>cuShowProbe(),BT:()=>({economy,collectDeals,trOpenTaker,TR_OPEN,cbEmbedOf,cbOfferTerms}),WR3:()=>({CQ_ISSUES,cqFall,cqFalls,cqPairs,cqFallOf,cqAct,wrSackFix,MON_FIRST,monSites,monCard,monInfo,monIsFirst,monNorm,monRisen,cqDue,cqTake,cityFounded,cqBuildings,openMapAt,WAR3_ISSUES,wr3WarsSection,wr3BattleCard,wr3MapData,wr3Econ,wr3Close,wr3VetDue,wr3WindToggle,wr3MunOn,wr3Reserve,wr3Factors,wr3On,wr3DieSpin,warOfficeView,woTargets,thrHTML,warsSection,warFigs,warRow,warRank,allyWars,wwState,wwCard,wwLevers,wwCeil,wwFight,wwFightBtn,WW_OR_TOP,WW_OR_MS}),WR2:()=>({wrFallenCard,WR,WAR_GOALS,WAR2_ISSUES,wrSiege,wrSiegesOn,wrFallsAt,myFall,wrSiegeWhy,wrCapExposed,wrUnrest,wrWarsOf,wrPopFx,wrTribute,wrForts,wrFortify,wrSurrender,wrSiegeStart,wrRise,wrCarry,wrEdictDue,wrSafe,wrNotice,territory,frontier,economy,warControls,targetPanel,armyBlock,warNotice,warWith,pairWar,nationView,rgnOverview,hxCard}),HELPX:()=>({HLP,HELP_CH,HELP_SUM,HELP_FOR,WIKI,WIKI_PAGE,wikiHref,wikiSearch,GLOSS,helpFind,helpIndex,helpSecList,helpForYou,helpChapters,rgcCmd,rgcCardOf,rgcCardHTML,admhHs,admhHsCount}),MTP:()=>({MTP,MTP_PAD,TBMP_SCALE,redrawMaps,mapScale,viewOf}),CSITE:()=>({citySites,siteSpots,siteCity,siteGains,siteLand,siteValue,citySpotProblem,cityProblem,territory,cityState,mpCityPopulations}),SCR:()=>({scrOf,scrClean,scrDef,scrFamOf,scrEdParse,scrGlyphs,scrLay,scrChars,scrSVG,scrLine,scrCard,scrCharterSVG,scrFmt,scrFor,dmRich,dmPlain,scrDmWith,SCR_FAM,SCR_ABC,SCS}),BDX:()=>bdProbe(),LDX:()=>ldProbe(),FLY:()=>({flagSVG,fgSplit,fgFused,FS,fsColours,fsPaint,fsCheck,fgCantonWH,czArmsSVG,CZ_SHIELDS,czShOk,czShHow,czCleanArms}),RD:()=>rdProbe(),JV:()=>jvProbe(),M100P:()=>({M100,M100_N,M100_MC,M100_MCN,m100Bits,m100Got,m100In,m100Due,m100Count,m100Show,m100Open,ctgMcOk,nationColor,czShOk,czShieldPath,unlocksOf,czPatSVG,xsMax}),M200P:()=>({M200,M200_N,M200_MC,M200_MCN,M200_U,m200Bits,m200Got,m200In,m200Due,m200Count,m200Show,m200Open,ctgMcOk,nationColor,czShOk,czShieldPath,unlocksOf,czPatSVG,czStampArt,czFrameArt,czCharge,czFramed,flagSVG,xsMax,ACH_BY_ID,achEarnedIds}),M300P:()=>({M300,M300_N,M300_MC,M300_MCN,M300_U,m300Bits,m300Got,m300In,m300Due,m300Count,m300Show,m300Open,ctgMcOk,nationColor,czShOk,czShHow,czShieldPath,unlocksOf,czPatSVG,xsMax,ACH_BY_ID,achEarnedIds}),CZ83P:()=>({CZ83,CZ83_P,CZ83_ID,CZ83_U,CZ83_OPEN,cz83Got,cz83Can,cz83Due,cz83Read,cz83Show,cz83Open,cz83ChatMix,cz83ChatHtml,rgcLine,gmChatMix,RGC,TOASTQ,unlocksOf,czPatSVG,ACH_BY_ID,achEarnedIds}),MRN:()=>({MR,mrMap,mrHeld,mrSync,mrAt,mrOf,mrName,mrIn,mrRename,mrReset,mrNameProblem,mrTaken,mrPanel,mrLabels,mrSnowOf,MR_MIN,MRN_MAX,placePhrase,territory,MAP,HEX_W,updateMapPanel,logLine,dspEdition,dspNoOf,SITES,siteDefault,siteName,RV:()=>RV}),WTN:()=>({WN,wbMap,wnKind,wnWaters,wnSync,wnAt,wnRename,wnReset,wnNameProblem,wnTaken,wnPanel,wnLabels,lakeMap,isLake,cellAt,WN_REACH,WTN_MAX,REG,RV,rvData,hexDist,territory,MAP,HEX_W,updateMapPanel,logLine}),RVN:()=>({RV,rvCols,rvData,rvSync,rvKey,rvHeld,rvStretch,rvMost,rvEdgeHolder,rvAt,rvNameAt,rvLabelAt,rvParts,rvRename,rvReset,rvNameProblem,rvTidy,rvLabel,rvnPanel,logLine,RVN_MAX,RVN_LEN,updateMapPanel,hexDist,HEX_W,REG}),CP2:()=>({BLD_ICO,bldIco,bldLead,cxDefTotal,cxOrder,qjBuilding,BUILDINGS}),PRVC:()=>({cxPrvOf,cxPrvSeatTrial,cxOvwCols,prvSeat,prvMine,prvOfCell,prvSetAut,prvAppoint,PRV}),NPX:()=>({fbTrend,fbYesterday,heroLead,heroOpen,opOf,OPEN_TO,hnOf,hnFill,hnLine,nbSection,ppWho,ppWhoHTML,ppHash,ppCarried,economy,territory,bordersOf,fillDeal,findNation,clsHide,MAP,hexDist,STAT_KEYS,popNow,myId}),PT:()=>ptProbe(),LTH:()=>lthProbe(),DAM:()=>damProbe(),CHAT:()=>({RGC,RGW,RGF,RGA,tab:rgcTab(),count:rgcCount(),region:rgcUnread(),world:rgwUnread(),named:rgwNamedUnread(),fr:rgwUnread(RGF),frNamed:rgwNamedUnread(RGF),frOn:rgfOn(),amb:rgwUnread(RGA),ambOn:rgaOn(),tabs:rgcTabs().map(x=>x[0]),cats:rgcCats().map(c=>[c[0],c[2].map(t=>t[0])]),flat:rgcFlat(),news:rgcTabNew(rgcTab()),hidden:document.hidden}),UXP2:()=>({edictDesk,edictStep,edictOpen,fill,ISSUE_BY_ID,ACH,keysOpen,dmOthers,dmPickList,stGroups,stTabLast,navRecent,vhData,VH_KEY,VH_AFTER,QJ_DO,qjItems:q=>navQjItems(q),NAV_REC_KEY,ST_KEY}),HID:()=>({HIDN,hidMask,iAmHidden,frontier,mapPanel,warControls}),WG:()=>({wgTakers,wgForField,wgForPick,warGiveHex,warGive,occupiedFrom,attack,offerPeace,declareWar,collectConquests,dedupeConq}),WAKE:()=>({dormFresh,dormQuiet,dormWelcome,moveTo,RSTAT,REGIONS,REG,regDisabled}),HMB:()=>({RCTRL,hmBake,wrlBake,hmAutoFlag,fxDraw,capHolder,FX_DEF,DEF_FLAG,hmRle,hmLiveNorm,hmMapNorm,hmSel,hmRegions,hmBlocked,hmEngaged:()=>hmEngaged,HM,REG,MAP}),LAND:()=>({landWait,capLift,capWrong,capNote,raceKnown,RACE,worldHeardAt:()=>worldHeardAt,landQ:()=>S.landQ,landQueued,fdSites:(n,T)=>fdSites(n,T)}),BG:{gain:bldGain,html:bldGainHtml},IB:()=>({spyGiftRule,spyGiftUnseen,SPY_GIFT_GAP,agRoster,agPick,agStatus,heatOf,cvRoll,cvKey,cvBlock,cvOdds,buLv,buGap,buAll,BU,BU_KEYS,BU2,BU2_KEYS,buLine,bu2Lv,bb,bu2Cost,bu2Hours,bu2Why,buCredits,buHoldK,agRestMs,cvSwayOdds,ibTurnChance,mhChance,landEarned,ibFile,ibWanted,ibChatter,HEAT_MAX,DD_TASKS,DD_LEG,findNation,allNations,cvProtected}),VL:()=>({VL_SECS,VL_DEF,CLS,CLS_OPS,CLS_READ,vlOrder,clsOf,clsRaw,clsMax,clsSeen,clsHide,clsRead,vlSave,findNation}),IFC:()=>({plan:ifcPlan,works:ifcWorks,line:ifcLine,tab:ifcTab}),DS:()=>dsProbe(),FS:()=>({mapAt:(c,z)=>centerMain(c,NEAR_Z*(z||1.6)),isCoastal,hexDist,CX_LV,spots:fsSpots,at:fsAt,near:fsNear,harbour:fsHarbour,whales:fsWhales,says:fsSays,siteSea,cityState,territory,bldGain,bldGainHtml,inspectFacts,economy,FS_FISH_R,FS_WHALE_R,FS_FISH_FOOD,FS_WHALE_TOUR,FS_HB_GOODS,help:()=>HELP_EXT.find(h=>h.k==='deepsea')}),XP:()=>({BUILDINGS,XU,XU_KEYS,XU_TOTAL,LOST_KINDS,LOST_ORDER,XU2,XU2_KEYS,LOST2_KINDS,LOST2_ORDER,xuLine,xu2Lv,xb,xu2Cost,xu2Hours,xu2Why,xu2Start,xuCredits,xuMapsLv,xuFlK,xuFindK,xuParty,xuTimeK,xuReach,xuCostK,xuCurio,flSoon,landEarned,xuLv,xuWhy,xuHave,xuStart,xuCost,xuGear,xpSeen,expFree,xpTeamOpen,nationBuilt,expBackTeam,SITES,SITE_KINDS,expPlan,expOdds,expRuns,expRange,flRange,flAlive,flPlan,flDebug,flNow,discoveries,sendExpedition,hearReport,xpRoute,xpRivals,xpRivalText,xpFinds,flOdds,territory}),SVC:()=>({SVC,SVC_N,SVC_V,SVC_NEED,svcPlan,svcOpen,svcDig,svcShort,svcRoll,svcAmt,svcDayOf,svcRoom,svcNext}),FLC:()=>({FLC,FLC_RULES,FLC_CAT,flcId,flcTimes,flcPhase,flcPrev,flcView,flcLoad,flcChamp,flcTodo,flcClaims,flcLand,flcStreak,flcAllDone,flcSeen,flcDuty,flcDeskOn,flcDraftPush,FCA}),LK:{lakeMap,isLake,claimLand,lakeShore,fillHeld,LAKE_MAX,LAKE_A,freeCell,claimFrontier,blockPlan,autoPlan,terrCount,placePhrase,claimWhy,swapCheck,inspectPanel,writeClaims,landCredits:n=>landCredits(n)},PST:()=>({PST,PST_LOOKS,PST_SHAPES,PST_SIZES,pstBar,pstKm,pstView,pstBox,pstPlace,pstKeyOf,pstRender,pstShow,pstHide,pstLocked,pstOffered,pstSizeOffered,pstPrintK,pstSealId,pstPhys,pstCrc}),DIG:()=>({DIG_SETS,DIG_FIRST,DIG_POOL,DIG_SITES,DIG_LEN,DIG_EVENTS,DIG_SCH,digSet,digHeld,digDone,digRew,digCredits,digOrder,digActive,digRetired,digOpenedAt,digPlan,digSend,digOpen,digChoose,digMod,digEvent,digPity,digGround,digInvites,digJoin,digJointOn,digGiftsIn,digTake,digGiveSpare,digSellSpare,digHire,digRegionFinds,digFirsts,landEarned:n=>landEarned(n),REG,REGIONS,COL_BY_ID}),MW:()=>({mwOf,mwLeft,mwDue,mwPoints,mwVisitors,mwTakings,mwExhibit,mwExhibitItems,mwRanking,mwWorn,mwSlots,mwOnShow,COL_BY_ID,COL_ITEMS,DIG_SETS,MW_FLOORS}),GM:()=>({gamesResults,edOf,b1Now,gevWhy,baseScores,entryOf,medalsIn,gamesRecords,gamesCeremony,unlocksOf,myId,formOf,GAME_EVENTS,clone,commit}),GM2:()=>({GAMES_V2,GTAC,TRAIN_PTS,TRAIN_MAX,BOY_GW,edOf,edStart,entryOf,gamesHost,gamesBids,edEvents,edDrawn,gmSwapOf,gmMascOf,gmChatLines,gmChatLine,gmTrCost,gevWhy,formOf,gamesResults,dspBuild,dspNoOf,c3MyBid,gcerSeen,stockNow,stockCap,canFeature,myId,clone,commit}),GB:()=>({IRON_DEP,IRON_DEP_YIELD,CELL_RES,MAP_T:MAP.T,mapAt:c=>{centerMain(c,NEAR_Z*1.6);},stockRates,stockNow,stockCap,gbQuote,gbWhy,BUILDINGS,MILESTONES,DEMAND,GB,GB_MIN,FOOD_SPOIL,FOOD_EAT,FOOD_TIERS,FOOD_LAND,foodTier,TIMBER_BURN,foodGrowth,economy}),LH:()=>({paused:lcPaused,stored:lcStored,credits:n=>landCredits(n),msg:lcPauseMsg}),DSP:()=>({dspShown,dspRegShown,dspRegs,dspPic,dspLocator,dspHtDefs,pressLoad,dspCbLoad,dspCanFreeze,dspEdition,dspBuild,dspPack,dspThaw,dspView,dspFreeze,dspFetchPaper,dspPaperState,dspFrozen,dspTitle,dspScopesFor,dspAdsFor,dspBoxed,dspPoOf,dspBuryOk,dspNoOf,dspStartOf,PRESS,PAPERS,DSP_CB,DSP_AD_CATS,DSP_KEEP,DSP_BACK,pressClean,MD_COST}),ASMX:()=>({ASMX,ASMX_TABS,asmBookAt,asmState,asmArcLoad,REG}),ASM3:()=>({asmAdvice,asmForYou,asmBoons,asmIdent,asmIdentLoad,asmStrip,asmSuggest,asmSeatVote,ASM_IDENT}),RGNX:()=>({RGN,RGN_PAGE,notifItems,ONL,onlRefresh}),ALX:()=>({AL,alFx,alCalls,alNorm,alLevel,alPlaces,AL_RULES,AL_TYPES,politics,alMine,alRoleOf,alCan,alWaitCount,dpView,alTick,maxDeals,seatsOf,alliancesOf,alMineAll,alClashes,alFest,alWornOf,alGuardsOf,alSeatsFor,allianceOf,AL_TY_UI,alStripHTML,alArmsSVG,alArmsAuto,alPzKeys,alMoCheck,alOpenPage,alWeekData,alLvOpens}),TYX:()=>({TY,TY_RULES,TY_K,tyOf,tyList,tyWarBlock,tyIncoming,affinity,alPactLive,alRelationsHTML,econOf,armyPower,armyRaw,attackMult,readyMs,drWords,drNote,drBroken,relationCard}),LTR:()=>({LT,dmThreads,dmx,dmTrim,dmFlush,dmUnread,npcIdea,npcIdeaNow,npcDealFor,npcAsk,npcReply,npcVerdict,npcTradeTalk,dealSlots,maxDeals,OFFICES,PUSH,DM_NOTES,markThreadRead}),GV:()=>({parl:gvParl,seats:gvSeatCount,md:mdNow,mdCost,MD_CAP,brief:gvBriefState,BRIEF:GV_BRIEF,aph:gvAph,ldr:gvLdr,recent:gvRecent,polTopic:gvPolTopic,tab:()=>GV.tab}),S,MAP,achRankCredits,achTierCredits,RC:()=>({gift:rcGift,stock:stockNow,land:rcLand,credits:landCredits,poll:rcPoll,claim:rcClaim,pending:rcPending,section:rcSection,state:RC,step:rcStepCheck,head:rcHead,sponsoring:rcSponsoring,qr:qrMatrix,card:rcCardDraw,invCap:rcInvCap,free:rcFreeLand,STEPS:RC_STEPS,UNL:RC_UNLOCKS,link:rcLink,amts:rcAmts,amtText:rcAmtText,pact:rcPactUntil,quiet:rcQuiet,moments:rcMoments,momentOf:rcMomentOf,moDraw:rcMoDraw,ev:rcEv,evRead:rcEvRead,dev:rcDev,devNote:rcDevNote,noteLoad:rcNoteLoad,welcome:rcWelcomeText,traded:rcTraded,mult:rcMult,landAmt:rcLandAmt,GRAND:RC_GRAND,SHARE:RC_SHARE,GUNL:RC_GUNLOCKS,gcount:rcGCount,ulArt:rcUlArt,newUnl:rcNewUnl}),TUTL:{lists:TUT_LISTS,state:tutState,cur:tutCur,credits:tutCredits,pend:tutPend,card:n=>tutCard(n),phase:n=>tutPhase(n),picks:(n,ph)=>tutPicks(n,ph),group:(n,k)=>tutGroup(n,tutL(k)),hid:n=>tutHid(n)},locOf,clone,territory,SPX:{AT:SPX_AT,AGAIN:SPX_AGAIN,ID:SPX_ID,TEAM:SPX_TEAM,open:spOpen,due:spPreDue,pre:spPre,at:spPreAt,vet:mcVet,tourDue:spTourDue},MC:{STORY:MC_STORY,IDS:MC_IDS,TITLES:MC_TITLES,MS:MC_MS,TEAMS:MC_TEAMS,MD:MC_MD,AT:MC_AT,GATE:MC_GATE,ODDS:MC_ODDS,GUAR:MC_GUAR,SEC:MC_SEC,of:mcOf,norm:mcNorm,ctx:mcCtx,letter:mcLetter,outcome:mcOutcome,variant:mcVariant,reveal:mcReveal,ready:mcReady,next:mcNext,roll:mcRoll,done:mcDone,doneAt:mcDoneAt,has:mcHas,slots:mcSlots,active:mcActive,start:mcStart,found:mcFound,fund:mcFund,spend:mcSpend,mdState:mcMdState,sites:mcSites,siteSecs:mcSiteSecs,crew:mcCrew,manifest:mcManifest,cond:mcCond,hours:mcHours,
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE({RPATCH,SC:()=>scProbe(),EMX:()=>emProbe(),REPX:()=>repProbe(),CUX:()=>cuShowProbe(),BT:()=>({economy,collectDeals,trOpenTaker,TR_OPEN,cbEmbedOf,cbOfferTerms}),WR3:()=>({CQ_ISSUES,cqFall,cqFalls,cqPairs,cqFallOf,cqAct,wrSackFix,MON_FIRST,monSites,monCard,monInfo,monIsFirst,monNorm,monRisen,cqDue,cqTake,cityFounded,cqBuildings,openMapAt,WAR3_ISSUES,wr3WarsSection,wr3BattleCard,wr3MapData,wr3Econ,wr3Close,wr3VetDue,wr3WindToggle,wr3MunOn,wr3Reserve,wr3Factors,wr3On,wr3DieSpin,warOfficeView,woTargets,thrHTML,warsSection,warFigs,warRow,warRank,allyWars,wwState,wwCard,wwLevers,wwCeil,wwFight,wwFightBtn,WW_OR_TOP,WW_OR_MS}),WR2:()=>({wrFallenCard,WR,WAR_GOALS,WAR2_ISSUES,wrSiege,wrSiegesOn,wrFallsAt,myFall,wrSiegeWhy,wrCapExposed,wrUnrest,wrWarsOf,wrPopFx,wrTribute,wrForts,wrFortify,wrSurrender,wrSiegeStart,wrRise,wrCarry,wrEdictDue,wrSafe,wrNotice,territory,frontier,economy,warControls,targetPanel,armyBlock,warNotice,warWith,pairWar,nationView,rgnOverview,hxCard}),HELPX:()=>({HLP,HELP_CH,HELP_SUM,HELP_FOR,WIKI,WIKI_PAGE,wikiHref,wikiSearch,GLOSS,helpFind,helpIndex,helpSecList,helpForYou,helpChapters,rgcCmd,rgcCardOf,rgcCardHTML,admhHs,admhHsCount}),MTP:()=>({MTP,MTP_PAD,TBMP_SCALE,redrawMaps,mapScale,viewOf}),CSITE:()=>({citySites,siteSpots,siteCity,siteGains,siteLand,siteValue,citySpotProblem,cityProblem,territory,cityState,mpCityPopulations}),SCR:()=>({scrOf,scrClean,scrDef,scrFamOf,scrEdParse,scrGlyphs,scrLay,scrChars,scrSVG,scrLine,scrCard,scrCharterSVG,scrFmt,scrFor,dmRich,dmPlain,scrDmWith,SCR_FAM,SCR_ABC,SCS}),BDX:()=>bdProbe(),LDX:()=>ldProbe(),FLY:()=>({flagSVG,fgSplit,fgFused,FS,fsColours,fsPaint,fsCheck,fgCantonWH,czArmsSVG,CZ_SHIELDS,czShOk,czShHow,czCleanArms}),RD:()=>rdProbe(),JV:()=>jvProbe(),M100P:()=>({M100,M100_N,M100_MC,M100_MCN,m100Bits,m100Got,m100In,m100Due,m100Count,m100Show,m100Open,ctgMcOk,nationColor,czShOk,czShieldPath,unlocksOf,czPatSVG,xsMax}),M200P:()=>({M200,M200_N,M200_MC,M200_MCN,M200_U,m200Bits,m200Got,m200In,m200Due,m200Count,m200Show,m200Open,ctgMcOk,nationColor,czShOk,czShieldPath,unlocksOf,czPatSVG,czStampArt,czFrameArt,czCharge,czFramed,flagSVG,xsMax,ACH_BY_ID,achEarnedIds}),M300P:()=>({M300,M300_N,M300_MC,M300_MCN,M300_U,m300Bits,m300Got,m300In,m300Due,m300Count,m300Show,m300Open,ctgMcOk,nationColor,czShOk,czShHow,czShieldPath,unlocksOf,czPatSVG,xsMax,ACH_BY_ID,achEarnedIds}),M400P:()=>({M400,M400_N,M400_AU,M400_U,M400_ALL,OFC_M4,m400Bits,m400Got,m400In,m400Due,m400Count,m400Show,m400Open,ofcM4Has,ofcLk,ofcDecGet,OFE,ofeOpen,unlocksOf,czPatSVG,czFramed,czFrameArt,czStampArt,flagSVG,ACH_BY_ID,achEarnedIds,stockNow,stockCap,rareNow,xsMax}),CZ83P:()=>({CZ83,CZ83_P,CZ83_ID,CZ83_U,CZ83_OPEN,cz83Got,cz83Can,cz83Due,cz83Read,cz83Show,cz83Open,cz83ChatMix,cz83ChatHtml,rgcLine,gmChatMix,RGC,TOASTQ,unlocksOf,czPatSVG,ACH_BY_ID,achEarnedIds}),MRN:()=>({MR,mrMap,mrHeld,mrSync,mrAt,mrOf,mrName,mrIn,mrRename,mrReset,mrNameProblem,mrTaken,mrPanel,mrLabels,mrSnowOf,MR_MIN,MRN_MAX,placePhrase,territory,MAP,HEX_W,updateMapPanel,logLine,dspEdition,dspNoOf,SITES,siteDefault,siteName,RV:()=>RV}),WTN:()=>({WN,wbMap,wnKind,wnWaters,wnSync,wnAt,wnRename,wnReset,wnNameProblem,wnTaken,wnPanel,wnLabels,lakeMap,isLake,cellAt,WN_REACH,WTN_MAX,REG,RV,rvData,hexDist,territory,MAP,HEX_W,updateMapPanel,logLine}),RVN:()=>({RV,rvCols,rvData,rvSync,rvKey,rvHeld,rvStretch,rvMost,rvEdgeHolder,rvAt,rvNameAt,rvLabelAt,rvParts,rvRename,rvReset,rvNameProblem,rvTidy,rvLabel,rvnPanel,logLine,RVN_MAX,RVN_LEN,updateMapPanel,hexDist,HEX_W,REG}),CP2:()=>({BLD_ICO,bldIco,bldLead,cxDefTotal,cxOrder,qjBuilding,BUILDINGS}),PRVC:()=>({cxPrvOf,cxPrvSeatTrial,cxOvwCols,prvSeat,prvMine,prvOfCell,prvSetAut,prvAppoint,PRV}),NPX:()=>({fbTrend,fbYesterday,heroLead,heroOpen,opOf,OPEN_TO,hnOf,hnFill,hnLine,nbSection,ppWho,ppWhoHTML,ppHash,ppCarried,economy,territory,bordersOf,fillDeal,findNation,clsHide,MAP,hexDist,STAT_KEYS,popNow,myId}),PT:()=>ptProbe(),LTH:()=>lthProbe(),DAM:()=>damProbe(),CHAT:()=>({RGC,RGW,RGF,RGA,tab:rgcTab(),count:rgcCount(),region:rgcUnread(),world:rgwUnread(),named:rgwNamedUnread(),fr:rgwUnread(RGF),frNamed:rgwNamedUnread(RGF),frOn:rgfOn(),amb:rgwUnread(RGA),ambOn:rgaOn(),tabs:rgcTabs().map(x=>x[0]),cats:rgcCats().map(c=>[c[0],c[2].map(t=>t[0])]),flat:rgcFlat(),news:rgcTabNew(rgcTab()),hidden:document.hidden}),UXP2:()=>({edictDesk,edictStep,edictOpen,fill,ISSUE_BY_ID,ACH,keysOpen,dmOthers,dmPickList,stGroups,stTabLast,navRecent,vhData,VH_KEY,VH_AFTER,QJ_DO,qjItems:q=>navQjItems(q),NAV_REC_KEY,ST_KEY}),HID:()=>({HIDN,hidMask,iAmHidden,frontier,mapPanel,warControls}),WG:()=>({wgTakers,wgForField,wgForPick,warGiveHex,warGive,occupiedFrom,attack,offerPeace,declareWar,collectConquests,dedupeConq}),WAKE:()=>({dormFresh,dormQuiet,dormWelcome,moveTo,RSTAT,REGIONS,REG,regDisabled}),HMB:()=>({RCTRL,hmBake,wrlBake,hmAutoFlag,fxDraw,capHolder,FX_DEF,DEF_FLAG,hmRle,hmLiveNorm,hmMapNorm,hmSel,hmRegions,hmBlocked,hmEngaged:()=>hmEngaged,HM,REG,MAP}),LAND:()=>({landWait,capLift,capWrong,capNote,raceKnown,RACE,worldHeardAt:()=>worldHeardAt,landQ:()=>S.landQ,landQueued,fdSites:(n,T)=>fdSites(n,T)}),BG:{gain:bldGain,html:bldGainHtml},IB:()=>({spyGiftRule,spyGiftUnseen,SPY_GIFT_GAP,agRoster,agPick,agStatus,heatOf,cvRoll,cvKey,cvBlock,cvOdds,buLv,buGap,buAll,BU,BU_KEYS,BU2,BU2_KEYS,buLine,bu2Lv,bb,bu2Cost,bu2Hours,bu2Why,buCredits,buHoldK,agRestMs,cvSwayOdds,ibTurnChance,mhChance,landEarned,ibFile,ibWanted,ibChatter,HEAT_MAX,DD_TASKS,DD_LEG,findNation,allNations,cvProtected}),VL:()=>({VL_SECS,VL_DEF,CLS,CLS_OPS,CLS_READ,vlOrder,clsOf,clsRaw,clsMax,clsSeen,clsHide,clsRead,vlSave,findNation}),IFC:()=>({plan:ifcPlan,works:ifcWorks,line:ifcLine,tab:ifcTab}),DS:()=>dsProbe(),FS:()=>({mapAt:(c,z)=>centerMain(c,NEAR_Z*(z||1.6)),isCoastal,hexDist,CX_LV,spots:fsSpots,at:fsAt,near:fsNear,harbour:fsHarbour,whales:fsWhales,says:fsSays,siteSea,cityState,territory,bldGain,bldGainHtml,inspectFacts,economy,FS_FISH_R,FS_WHALE_R,FS_FISH_FOOD,FS_WHALE_TOUR,FS_HB_GOODS,help:()=>HELP_EXT.find(h=>h.k==='deepsea')}),XP:()=>({BUILDINGS,XU,XU_KEYS,XU_TOTAL,LOST_KINDS,LOST_ORDER,XU2,XU2_KEYS,LOST2_KINDS,LOST2_ORDER,xuLine,xu2Lv,xb,xu2Cost,xu2Hours,xu2Why,xu2Start,xuCredits,xuMapsLv,xuFlK,xuFindK,xuParty,xuTimeK,xuReach,xuCostK,xuCurio,flSoon,landEarned,xuLv,xuWhy,xuHave,xuStart,xuCost,xuGear,xpSeen,expFree,xpTeamOpen,nationBuilt,expBackTeam,SITES,SITE_KINDS,expPlan,expOdds,expRuns,expRange,flRange,flAlive,flPlan,flDebug,flNow,discoveries,sendExpedition,hearReport,xpRoute,xpRivals,xpRivalText,xpFinds,flOdds,territory}),SVC:()=>({SVC,SVC_N,SVC_V,SVC_NEED,svcPlan,svcOpen,svcDig,svcShort,svcRoll,svcAmt,svcDayOf,svcRoom,svcNext}),FLC:()=>({FLC,FLC_RULES,FLC_CAT,flcId,flcTimes,flcPhase,flcPrev,flcView,flcLoad,flcChamp,flcTodo,flcClaims,flcLand,flcStreak,flcAllDone,flcSeen,flcDuty,flcDeskOn,flcDraftPush,FCA}),LK:{lakeMap,isLake,claimLand,lakeShore,fillHeld,LAKE_MAX,LAKE_A,freeCell,claimFrontier,blockPlan,autoPlan,terrCount,placePhrase,claimWhy,swapCheck,inspectPanel,writeClaims,landCredits:n=>landCredits(n)},PST:()=>({PST,PST_LOOKS,PST_SHAPES,PST_SIZES,pstBar,pstKm,pstView,pstBox,pstPlace,pstKeyOf,pstRender,pstShow,pstHide,pstLocked,pstOffered,pstSizeOffered,pstPrintK,pstSealId,pstPhys,pstCrc}),DIG:()=>({DIG_SETS,DIG_FIRST,DIG_POOL,DIG_SITES,DIG_LEN,DIG_EVENTS,DIG_SCH,digSet,digHeld,digDone,digRew,digCredits,digOrder,digActive,digRetired,digOpenedAt,digPlan,digSend,digOpen,digChoose,digMod,digEvent,digPity,digGround,digInvites,digJoin,digJointOn,digGiftsIn,digTake,digGiveSpare,digSellSpare,digHire,digRegionFinds,digFirsts,landEarned:n=>landEarned(n),REG,REGIONS,COL_BY_ID}),MW:()=>({mwOf,mwLeft,mwDue,mwPoints,mwVisitors,mwTakings,mwExhibit,mwExhibitItems,mwRanking,mwWorn,mwSlots,mwOnShow,COL_BY_ID,COL_ITEMS,DIG_SETS,MW_FLOORS}),GM:()=>({gamesResults,edOf,b1Now,gevWhy,baseScores,entryOf,medalsIn,gamesRecords,gamesCeremony,unlocksOf,myId,formOf,GAME_EVENTS,clone,commit}),GM2:()=>({GAMES_V2,GTAC,TRAIN_PTS,TRAIN_MAX,BOY_GW,edOf,edStart,entryOf,gamesHost,gamesBids,edEvents,edDrawn,gmSwapOf,gmMascOf,gmChatLines,gmChatLine,gmTrCost,gevWhy,formOf,gamesResults,dspBuild,dspNoOf,c3MyBid,gcerSeen,stockNow,stockCap,canFeature,myId,clone,commit}),GB:()=>({IRON_DEP,IRON_DEP_YIELD,CELL_RES,MAP_T:MAP.T,mapAt:c=>{centerMain(c,NEAR_Z*1.6);},stockRates,stockNow,stockCap,gbQuote,gbWhy,BUILDINGS,MILESTONES,DEMAND,GB,GB_MIN,FOOD_SPOIL,FOOD_EAT,FOOD_TIERS,FOOD_LAND,foodTier,TIMBER_BURN,foodGrowth,economy}),LH:()=>({paused:lcPaused,stored:lcStored,credits:n=>landCredits(n),msg:lcPauseMsg}),DSP:()=>({dspShown,dspRegShown,dspRegs,dspPic,dspLocator,dspHtDefs,pressLoad,dspCbLoad,dspCanFreeze,dspEdition,dspBuild,dspPack,dspThaw,dspView,dspFreeze,dspFetchPaper,dspPaperState,dspFrozen,dspTitle,dspScopesFor,dspAdsFor,dspBoxed,dspPoOf,dspBuryOk,dspNoOf,dspStartOf,PRESS,PAPERS,DSP_CB,DSP_AD_CATS,DSP_KEEP,DSP_BACK,pressClean,MD_COST}),ASMX:()=>({ASMX,ASMX_TABS,asmBookAt,asmState,asmArcLoad,REG}),ASM3:()=>({asmAdvice,asmForYou,asmBoons,asmIdent,asmIdentLoad,asmStrip,asmSuggest,asmSeatVote,ASM_IDENT}),RGNX:()=>({RGN,RGN_PAGE,notifItems,ONL,onlRefresh}),ALX:()=>({AL,alFx,alCalls,alNorm,alLevel,alPlaces,AL_RULES,AL_TYPES,politics,alMine,alRoleOf,alCan,alWaitCount,dpView,alTick,maxDeals,seatsOf,alliancesOf,alMineAll,alClashes,alFest,alWornOf,alGuardsOf,alSeatsFor,allianceOf,AL_TY_UI,alStripHTML,alArmsSVG,alArmsAuto,alPzKeys,alMoCheck,alOpenPage,alWeekData,alLvOpens}),TYX:()=>({TY,TY_RULES,TY_K,tyOf,tyList,tyWarBlock,tyIncoming,affinity,alPactLive,alRelationsHTML,econOf,armyPower,armyRaw,attackMult,readyMs,drWords,drNote,drBroken,relationCard}),LTR:()=>({LT,dmThreads,dmx,dmTrim,dmFlush,dmUnread,npcIdea,npcIdeaNow,npcDealFor,npcAsk,npcReply,npcVerdict,npcTradeTalk,dealSlots,maxDeals,OFFICES,PUSH,DM_NOTES,markThreadRead}),GV:()=>({parl:gvParl,seats:gvSeatCount,md:mdNow,mdCost,MD_CAP,brief:gvBriefState,BRIEF:GV_BRIEF,aph:gvAph,ldr:gvLdr,recent:gvRecent,polTopic:gvPolTopic,tab:()=>GV.tab}),S,MAP,achRankCredits,achTierCredits,RC:()=>({gift:rcGift,stock:stockNow,land:rcLand,credits:landCredits,poll:rcPoll,claim:rcClaim,pending:rcPending,section:rcSection,state:RC,step:rcStepCheck,head:rcHead,sponsoring:rcSponsoring,qr:qrMatrix,card:rcCardDraw,invCap:rcInvCap,free:rcFreeLand,STEPS:RC_STEPS,UNL:RC_UNLOCKS,link:rcLink,amts:rcAmts,amtText:rcAmtText,pact:rcPactUntil,quiet:rcQuiet,moments:rcMoments,momentOf:rcMomentOf,moDraw:rcMoDraw,ev:rcEv,evRead:rcEvRead,dev:rcDev,devNote:rcDevNote,noteLoad:rcNoteLoad,welcome:rcWelcomeText,traded:rcTraded,mult:rcMult,landAmt:rcLandAmt,GRAND:RC_GRAND,SHARE:RC_SHARE,GUNL:RC_GUNLOCKS,gcount:rcGCount,ulArt:rcUlArt,newUnl:rcNewUnl}),TUTL:{lists:TUT_LISTS,state:tutState,cur:tutCur,credits:tutCredits,pend:tutPend,card:n=>tutCard(n),phase:n=>tutPhase(n),picks:(n,ph)=>tutPicks(n,ph),group:(n,k)=>tutGroup(n,tutL(k)),hid:n=>tutHid(n)},locOf,clone,territory,SPX:{AT:SPX_AT,AGAIN:SPX_AGAIN,ID:SPX_ID,TEAM:SPX_TEAM,open:spOpen,due:spPreDue,pre:spPre,at:spPreAt,vet:mcVet,tourDue:spTourDue},MC:{STORY:MC_STORY,IDS:MC_IDS,TITLES:MC_TITLES,MS:MC_MS,TEAMS:MC_TEAMS,MD:MC_MD,AT:MC_AT,GATE:MC_GATE,ODDS:MC_ODDS,GUAR:MC_GUAR,SEC:MC_SEC,of:mcOf,norm:mcNorm,ctx:mcCtx,letter:mcLetter,outcome:mcOutcome,variant:mcVariant,reveal:mcReveal,ready:mcReady,next:mcNext,roll:mcRoll,done:mcDone,doneAt:mcDoneAt,has:mcHas,slots:mcSlots,active:mcActive,start:mcStart,found:mcFound,fund:mcFund,spend:mcSpend,mdState:mcMdState,sites:mcSites,siteSecs:mcSiteSecs,crew:mcCrew,manifest:mcManifest,cond:mcCond,hours:mcHours,
   SV:MC_SV,XS:MC_XS,QUEUE:MC_QUEUE,DISH:MC_DISH,FINDS:MC_FINDS,CHART_MS:MC_CHART_MS,repSecs:mcRepSecs,repKind:mcRepKind,fold:mcFold,lane:mcLane,dish:mcDish,
   finds:mcFinds,findAt:mcFindAt,bits:mcBitsList,charted:mcCharted,chartedNow:mcChartedNow,unqueue:mcUnqueue,dishBuild:mcDishBuild,bringHome:mcBringHome,
   secSite:mcSecSite,prefOk:mcPrefOk,prefTile:mcPrefTile,setPref:mcSetPref,startProblem:mcStartProblem,wfKey:mcWfKey,osKey:mcOsKey},WS:{STORY:WS_STORY,IDS:WS_IDS,AT:WS_AT,ACT1:WS_ACT1,KEEP:WS_KEEP,FACTS:WS_FACTS,ctx:wsCtx,letter:wsLetter,outcome:wsOutcome,variant:wsVariant,norm:wsNorm,due:wsDue,land:wsLand,cond:wsCond,real:wsReal,mask:wsMask,ansN:wsAnsN},syncInbox:(n,t)=>syncInbox(n,t),normalize:d=>normalize(d),commit:n=>commit(n),answer:(id,o)=>answer(id,o),dismiss:id=>dismiss(id),NEWS:{nwClean,nwUnread,nwIndex,NW,NWE,NTF,NWR,bell:now=>notifItems(now||Date.now())},BUGS:{BG,BGA,bgEnv,bgEnvText,bgEnvRows,bgWhereLabel},TIER:()=>({BTIER,bEff,bTier,bTierNext,bTierLine,tierQuote,tierProblem,cxTier,cxTrMap,tierSettle,tierReady,cxGoldNow,cxUpQuote,cxUpList,cxUps,mktSlots,mktSlotsOf,maxDeals,bldAggOf}),CX:{upgradable:cxUpgradable,mood:cxMood,def:cxDefAt,band:cxBand,events:CX_EVENTS,nationEvents:CX_NATION_EVENTS,next:cxEvNext,wait:cxEvWait,ripples:cxRipples,nwWait:cxNwWait,traits:CX_TRAITS,cityState,UG:CX_UG,LV:CX_LV,ups:cxUps,upMap:cxUpMap,extras:cxBldExtras,quote:cxUpQuote},NB:{works:nbWorks,boost:NB_BOOST,issues:NB_ISSUES,cfPct:cuCfPct,counterfeit:cuCounterfeit,hours:bHours,agg:bldAggOf,top:bldTop,effects:bldEffects,fill,buildProblem,myCityStates,ISSUES,ISSUE_BY_ID,FD_ID},frontier,battle,armyPower,allNations,myId,readiness,saveLocal,render,commit,updateMapPanel,REF,refK,AUDIT,PG:{sign:()=>pgFinishCharter(),pgAvailable,pgEligible,pgNorm,pgMerge,pgPulse,saveSoon,npcVerdict,keys:PG_KEYS},WH:{stockCap,stockNow,bCost,whQuote,whHasOwn,whExtras,whLevel,cityProblem,foundCity,claimAuto,edicts:{racking:ISSUE_BY_ID['warehouse-racking'],archives:ISSUE_BY_ID['warehouse-archives']}},UX:{UXP,uxCapture,uxKey,uxVisit,uxUnlockInfo,unlockTarget,unlockShow,unlockFresh,unlockQueue,ULK,UNLOCKS,unlocksOf,toast:m=>toast(m)},FD:{flagNorm,prvFlagNorm,flagSVG},CU:{draft:()=>CU.d,setDraft:d=>{CU.d=d;},cuDraft,dirty:czCuDirty,rebase:cuDraftRebase,coinBackSVG:cuCoinBackSVG,noteSVG:cuNoteSVG,backSVG:cuNoteBackSVG,coinSVG:cuCoinSVG,guide:cuGuideHTML,cuOf,beastKey:cuBeastKey,land:cuLand,denInk:cuDenInk},MD:{cityState,cpPop,stockRates,stockNow,claimFrontier,blockPlan,claimableBlocks,BLOCKS:()=>BLOCKS,landCredits,mpHarbourFrontier,mpClaimSequence,mpRoutePreview,centerMain,mapScale,viewOf,drawMap,sfKey,pickProblem,mpSeaReach,ringCells,cpUrban},RK:{ACH,ACH_TIER,ACH_RANKS,ACH_RANKS_V1,ID_BD,achVal,achCtx,achEvalNew,achState,stockRates:n=>stockRates(n),achPoints,achRank,achRankOf,idBdIndex,cabOf,achRankCredits,landEarned:n=>landEarned(n),earnedAt:(n,p)=>earnedAt(n,p),popNow:n=>popNow(n),nextCreditPop:n=>nextCreditPop(n)},WND:{land:n=>wndLand(n),unlocks:n=>[...unlocksOf(n)],rewarded:n=>wndRewarded(n),KEEP:WND_KEEP,art:{pat:p=>czPatSVG(p,1),framed:czFramed,emblem:czEmblemSVG,arms:czArmsSVG,arms0:czDefaultArms,pin:pnSVG,stamp:czStampArt}},SL:{seaLinks,seaIsles,prvPieces,prvCheck,prvMoveHex,prvMoveIsle,prvMerge,prvNatWith,prvState,prvSwitch,swapCheck,swapFromWhy,swapWait,claimWhy,mpHarbourReach,mpHarbours,landPatches,PRV},SHOP:{SHOP,IDS:SHOP_IDS,flagNorm:(f,n)=>flagNorm(f,n),flagSVG:(f,l)=>flagSVG(f,l),mapTip:id=>{const T=mapTerr('main'),i=T.list.findIndex(x=>x.id===id);if(i<0)return '';const cell=Array.prototype.indexOf.call(T.owner,i);return MAP_TIP.map(h=>{try{return h({kind:'main',cell,cv:null,x:0,y:0});}catch(e){return '';}}).filter(x=>typeof x==='string').join(' | ');},cap:t=>edictCapAt(t),runs:()=>VIP_RUNS,setRuns:r=>{VIP_RUNS=r;},held:()=>S.nation?shopHeld(S.nation):[],cz:n=>cz(n),fin:shopFin,PRE,CHR,chrFlush,certSVG:shopCertSVG,KEEP:EDICT_KEEP}});}catch(e){}
@@ -121513,6 +121752,13 @@ function lndGeo(T,i){
 /* the colonies that hold land apart from the homeland, and how many more may be founded */
 function lndActive(G){return G?G.cols.filter(K=>!K.joined&&K.cells.length):[];}
 function lndSlots(G){return Math.min(LND_RULES.slots,1+lndActive(G).filter(K=>K.city).length);}
+/* ── a city for each colony (6 December 2026): every colony a nation holds, a Trading Post, a Settlement or a Garrison,
+   a beachhead too, opens one more city to found, there or at home, up to COL_CITIES, on top of those its people, its
+   land and its buildings bring. A colony counts from its landing for as long as it holds land, apart from the homeland
+   or grown into it (still a colony settled); one lost, or run into another colony's land, holds none of its own and
+   counts no more. A city founded meanwhile stands: the limit only stops the next. ── */
+function lndCityCols(T,i){try{const G=lndGeo(T,i);return G?Math.min(COL_CITIES,G.cols.filter(K=>!K.lost).length):0;}catch(e){return 0;}}
+maxCities=(f=>function(T,i){const v=f.apply(this,arguments),k=i===undefined||i<0?0:lndCityCols(T,i);return k?Math.min(MAX_CITIES,v+k):v;})(maxCities);
 const lndFar=d=>{for(const [k,f] of LND_RULES.far)if(d>k)return f;return 1;};
 
 /* ── claim reach: within LND_RULES.colReach of a colony's landing hex, as well as the capital's and every city's ── */
@@ -121755,7 +122001,7 @@ function lndEnd(id,st,r,won){
 function lndBeachhead(v,T,mi,now){
   const n=clone(S.nation),c=v.cl.find(x=>T.owner[x]===mi);
   n.cln=lndCols(n).concat({id:v.id,c,t:now,ty:'g',h:v.h,d:v.d,nm:lndStr(`${S.nation.capital||'Fort'} Beachhead`,30),hs:1}).slice(-LND_RULES.keep);
-  commit(n);render();toast(`Your troops are ashore ${placePhrase(c)}: the beachhead is a Garrison colony now.`);
+  const more=lndCityCols(T,mi)<COL_CITIES;commit(n);render();toast(`Your troops are ashore ${placePhrase(c)}: the beachhead is a Garrison colony now.${more?' It opens one more city for you to found.':''}`);
 }
 /* a peaceful landing comes ashore: the hexes that are still free (or, on an abandoned coast, still the same nation's
    and sealed by the referee), as many as the credits set aside allow */
@@ -121785,13 +122031,15 @@ async function lndLand(v){
   n.claims=(n.claims||[]).concat(cells.map((c,k)=>({c,t:now+k})));
   return lndSettle(n,vv,cells.includes(v.c)?v.c:cells[0],cells.length,now);
 }
+/* before the save that plants a colony: will it open one more city (fewer than COL_CITIES colonies held so far)? */
+function lndCityMore(){try{const T=territory(),mi=T.byId[myId()];return mi!==undefined&&lndCityCols(T,mi)<COL_CITIES;}catch(e){return false;}}
 function lndSettle(n,v,c,k,now){
   v.st='ok';v.e=now;
   n.cln=lndCols(n).concat({id:v.id,c,t:now,ty:v.ty||'t',h:v.h,d:v.d,nm:v.nm||lndNameIdea(n,c)}).slice(-LND_RULES.keep);
   n.log.unshift({t:now,k:'lndp',a:v.nm||'',b:v.ty||'t',fx:landName(c),c,d:String(k)});n.log=n.log.slice(0,60);
   lndBump(n,'lnd');if(v.d>=50)lndBump(n,'lnd:far');if(v.ab)lndBump(n,'lnd:ab');
-  commit(n);render();
-  toast(`${v.nm||'The colony'} is founded ${placePhrase(c)}: ${k===1?'one hex':k+' hexes'} ashore, ${LND_TY[v.ty||'t']}.`);
+  const more=lndCityMore();commit(n);render();
+  toast(`${v.nm||'The colony'} is founded ${placePhrase(c)}: ${k===1?'one hex':k+' hexes'} ashore, ${LND_TY[v.ty||'t']}.${more?' It opens one more city for you to found.':''}`);
 }
 
 /* ── keeping the colonies: short of food or goods for LND_RULES.short, a colony loses its outer hexes, one a day ── */
@@ -122096,7 +122344,7 @@ function lndPanelHTML(T){
       h+=`<div class="lnd-plan"><p class="eyebrow">${x?'A landing on an abandoned coast':'A new colony'}</p><p>${esc(placePhrase(c))}, ${P.sea||P.d} hexes by sea from ${esc(P.h.nm)}${P.sea?` (counted as ${P.d} in the Southern Reaches)`:''}: ${P.cells.length===1?'one hex':P.cells.length+' hexes'} ashore${x?`, from ${esc(x.n.name)}, unplayed for ${Math.floor((now-dormLast(x.n))/DAY)} days`:''}.</p>
         <fieldset class="lnd-tys"><legend>What kind of colony</legend>${tys}</fieldset>
         <label class="lnd-nm">Its name <input type="text" maxlength="30" data-lnd-nm value="${esc(S.lndNm||lndNameIdea(n,c))}"></label>
-        <ul class="lnd-facts"><li>It sails for ${esc(fmtDur(P.ms))}.</li><li>Costs ${esc(costText(cost))}${P.credits?` and ${P.credits} land ${P.credits===1?'credit':'credits'}, set aside while it sails`:''}.</li><li>Keeping it costs food and goods a day, more the larger and the further away it is. The colony claims onward within ${LND_RULES.colReach} hexes of where it lands, and from any city you found there.</li></ul>
+        <ul class="lnd-facts"><li>It sails for ${esc(fmtDur(P.ms))}.</li><li>Costs ${esc(costText(cost))}${P.credits?` and ${P.credits} land ${P.credits===1?'credit':'credits'}, set aside while it sails`:''}.</li><li>Keeping it costs food and goods a day, more the larger and the further away it is. The colony claims onward within ${LND_RULES.colReach} hexes of where it lands, and from any city you found there.</li>${lndCityCols(T,mi)<COL_CITIES?'<li>It opens one more city for your nation to found, there or at home.</li>':''}</ul>
         <div class="row"><button type="button" class="btn" data-act="lnd-send" ${S.lndBusy?'disabled':''}>Send the landing party</button><button type="button" class="linkish" data-act="lnd-cancel">Choose another coast</button></div></div>`;}
   }
   return h+'</section>';
@@ -122274,7 +122522,7 @@ achDef('war','lnd-held','s','Repelled a Landing','See a hostile landing on your 
 /* ── How to play ── */
 HELP_EXT.push({k:'landing',t:'Landing parties and colonies',body:n=>`<p>A nation that cannot grow over land (its capital on an island of up to ${LND_RULES.isle.toLocaleString('en-US')} hexes, or fewer than ${LND_RULES.box} free hexes left to claim) or a large one (${LND_RULES.big} hexes or more) can send a <b>landing party</b> across the sea from a finished Harbour, with the Map's <b>Landing parties</b> tool. A Harbour's boats sail ${LND_RULES.reach} hexes of open water, ${LND_RULES.ug} more for each upgrade (${LND_RULES.t2} for a Grand Port), ${LND_RULES.navy} more with a navy and a few more with sea-going research, up to ${LND_RULES.max}. They sail ${LND_RULES.minPer} minutes a hex and claim up to ${LND_RULES.beach} hexes of free coast when they land, a land credit each.</p>${SOUTH?`
 <p>The <b>Southern Reaches</b>, the new land in the far south, take a landing party from <b>every</b> nation with a Harbour, whatever its size and however far its Harbours lie: any coast there their boats reach by sea. A voyage there costs, sails and is kept as ${LND_RULES.max} hexes of sea at most.</p>`:''}
-<p>A <b>colony</b> claims onward within ${LND_RULES.colReach} hexes of where it landed, and from any city you found there. Each colony that grows a city opens the next, up to ${LND_RULES.slots}. Choose its kind when it sails: a <b>Trading Post</b> (${LND_TY_D.t}), a <b>Settlement</b> (${LND_TY_D.s}) or a <b>Garrison</b> (${LND_TY_D.g}). A colony may change its kind once a week, for materials by its size (<b>Change its type</b>, in the Landing parties tool); a new Garrison’s troops take ${Math.round(LND_RULES.re.wait/HOUR_MS)} hours to arrive before your army attacks from it. Every colony costs food and goods a day, more the larger and the further away it is; a nation out of food or goods for three days starts to lose its colonies' outer hexes, one a day. An attack from a colony is ${Math.round((1-LND_RULES.far[1][1])*100)}% weaker beyond ${LND_RULES.far[1][0]} hexes of sea, ${Math.round((1-LND_RULES.far[0][1])*100)}% beyond ${LND_RULES.far[0][0]}.</p>
+<p>A <b>colony</b> claims onward within ${LND_RULES.colReach} hexes of where it landed, and from any city you found there. Each colony that grows a city opens the next, up to ${LND_RULES.slots}, and every colony, whatever its kind, opens one more city for your nation to found, there or at home. Choose its kind when it sails: a <b>Trading Post</b> (${LND_TY_D.t}), a <b>Settlement</b> (${LND_TY_D.s}) or a <b>Garrison</b> (${LND_TY_D.g}). A colony may change its kind once a week, for materials by its size (<b>Change its type</b>, in the Landing parties tool); a new Garrison’s troops take ${Math.round(LND_RULES.re.wait/HOUR_MS)} hours to arrive before your army attacks from it. Every colony costs food and goods a day, more the larger and the further away it is; a nation out of food or goods for three days starts to lose its colonies' outer hexes, one a day. An attack from a colony is ${Math.round((1-LND_RULES.far[1][1])*100)}% weaker beyond ${LND_RULES.far[1][0]} hexes of sea, ${Math.round((1-LND_RULES.far[0][1])*100)}% beyond ${LND_RULES.far[0][0]}.</p>
 <p>A coast whose nation has not been played for ${Math.round(LND_RULES.away/DAY)} days takes a peaceful landing too. In a war of conquest a <b>hostile landing</b> sails up to ${LND_RULES.hReach} hexes for an enemy coast. The enemy is warned at once and the boats land 12 to 24 hours later, with a day to take up to ${LND_RULES.hHex} hexes; the defenders hold the beaches ${Math.round((LND_RULES.hDef-1)*100)}% the stronger, more behind beach defences, and land taken counts twice towards the 16 hexes a day. A <b>Shore Battery</b> keeps hostile landings ${LND_RULES.bat} hexes off its city's coast.</p>
 <p>Harbours also claim free shores across the water: up to 16 hexes, 20 with the Blue-Water Navy law.</p>`});
 
@@ -122287,7 +122535,7 @@ function stLanding(M){
 stDeep=(f=>function(M){return f.apply(this,arguments)+stLanding(M);})(stDeep);
 
 /* the browser tests' window into landings (EDICTUM_PROBE.lnd) */
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.lnd={RULES:LND_RULES,TY:LND_TY,ISSUES:LND_ISSUES,AB:LND_AB,geo:(T,i)=>lndGeo(T,i),who:(T,i)=>lndWho(T,i),harbours:n=>lndHarbours(n),targets:T=>lndTargets(T),plan:(T,c,ty)=>lndPlan(T,c,ty),
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.lnd={RULES:LND_RULES,TY:LND_TY,ISSUES:LND_ISSUES,AB:LND_AB,cities:()=>{const T=territory(),i=T.byId[myId()];return {cols:lndCityCols(T,i),max:maxCities(T,i)};},geo:(T,i)=>lndGeo(T,i),who:(T,i)=>lndWho(T,i),harbours:n=>lndHarbours(n),targets:T=>lndTargets(T),plan:(T,c,ty)=>lndPlan(T,c,ty),
   send:c=>lndSend(c),tick:now=>lndTick(now||Date.now()),threats:now=>lndThreats(now),digIn:(id,lv)=>lndDigIn(id,lv),colBlock:(T,id)=>lndColBlock(T,id),warPreview:(T,id)=>lndWarPreview(T,id),base:(C,now)=>lndBase(C,now),sourceCol:(T,i,c)=>lndSourceCol(T,i,c,lndGeo(T,i)),warControls:x=>warControls(x),due:(n,now)=>lndDue(n,now||Date.now()),blocked:T=>lndBlocked(T),reserved:n=>lndReserved(n),
   upkeep:K=>lndUpkeepOf(K),far:d=>lndFar(d),econ:()=>{const E=economy();return E.lnd;},battery:(T,j,c)=>lndBattery(T,j,c),away:(n,now)=>lndAway(n,now),path:(h,c)=>lndPath(h,c),
   seaTo:(H,c)=>lndSeaTo(H,c),whyNot:(T,c)=>lndWhyNot(T,c),stLanding,war:id=>warWith(id),frontier:T=>frontier(T),battle:(T,c,a,b,r)=>battle(T,c,a,b,r),conqCap:(n,now)=>conqCap(n,now),attack:()=>attack(),landCredits:n=>landCredits(n),fill:(t,n,x)=>fill(t,n,x),state:()=>({sel:S.lndSel,ty:S.lndTy,msg:S.lndMsg,busy:!!S.lndBusy,LND})};}catch(e){}
@@ -128021,7 +128269,7 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.OFC=()=>({O
    room's own, or one from the catalogue cut to the room), the paper along the inside of the wall, what is fixed to the
    floor, the furniture, the walls, the paint over them (a mask that keeps their shading), what hangs above, and over it
    all the nation's flags, arms and leader, which move with the pieces that carry them. */
-const OFC_DV='3',OFC_PMAX=48,OFC_SNAP=10;
+const OFC_DV='4',OFC_PMAX=48,OFC_SNAP=10;
 /* the six achievement sets and the achievements that open them */
 const OFC_SETS={tea:'dip-pax',launch:'sp-two',sea:'ds-seas',forum:'asm-senate',curio:'mus-wonder',bank:'eco-hard'};
 /* twenty-five pieces that come with one answer to an edict (Dec 2026): the edict, the answer (its place in o), the
@@ -128053,6 +128301,15 @@ const OFC_ED={
   d_nevers:['meta-desk',2,'The desk that never empties','Your private secretary has found your {R} a desk for the questions. It is already full, and there is a plant on it.'],
   s_napbench:['odd-drowsy-bench',1,'The sleeping bench','The park keeper had a bench made for your {R} from the same wood. Sit down for twenty minutes and see.'],
   l_gaslamp:['lamplighters',0,'Gas lamp, lit by hand','The Guild of Lamplighters has fitted your {R} with gas lamps, and one of its members comes to light them every dusk.']};
+/* five pieces in the 400-nation gift's office pack (the fourth box, n.m400 bit 8): the piece's name and a line on it.
+   Locked like a set's until that box is open, and can be tried on. */
+const OFC_M4={
+  c_cd400:['Carpet of the Four Hundred','Lapis wool, a silver border and four hundred silver knots round the medallion.'],
+  m_globe4:['Globe of the Four Hundred','A pin for every nation, and room for more.'],
+  m_cake4:['The 400-candle cake','Four hundred candles. The fire brigade has been told.'],
+  m_cup4:['The Four Hundred Cup','A silver loving cup, engraved CD. Nobody has drunk from it yet.'],
+  m_roll4:['Roll of the Four Hundred','Every nation’s name in the order it was founded, sealed in lapis.']};
+const ofcM4Has=n=>!!n&&Number.isInteger(n.m400)&&(n.m400&8)===8;
 const ofcEdHas=(n,k)=>!!(n&&Array.isArray(n.ofu)&&n.ofu.includes(k));
 const OFC_DEC={j:null,wait:false,fail:0};
 function ofcDecGet(){
@@ -128068,12 +128325,13 @@ function ofcDecPrep(j){
   for(const [r,R] of Object.entries(j.rooms||{})){R.by={};for(const p of R.pieces)R.by[p.id]=p;let x=0,y=0;for(const q of R.ip){x+=q[0];y+=q[1];}R.c=[x/R.ip.length,y/R.ip.length];J.rooms[r]=R;}
   for(const f of J.floors)J.floor[f.id]=f;for(const p of J.papers)J.paper[p.id]=p;for(const p of J.paints)J.paint[p.id]=p;for(const s of J.sets)J.set[s.id]=s;
   for(const k of Object.keys(OFC_ED))if(J.cat[k])J.cat[k].ed=k;
+  for(const k of Object.keys(OFC_M4))if(J.cat[k])J.cat[k].m4=1;
   return J;
 }
 const ofcPd=(J,r,k)=>(J&&(J.cat[k]||(J.rooms[r]&&J.rooms[r].by[k])))||null;
 /* locked: a piece of an achievement set the nation has not earned, or one that comes with an edict it does not hold */
 const ofcHasSet=(n,s)=>!!(n&&n.ach&&OFC_SETS[s]&&n.ach[OFC_SETS[s]]);
-const ofcLk=(n,o)=>!!(o&&((o.lock&&!ofcHasSet(n,o.lock))||(o.ed&&!ofcEdHas(n,o.ed))));
+const ofcLk=(n,o)=>!!(o&&((o.lock&&!ofcHasSet(n,o.lock))||(o.ed&&!ofcEdHas(n,o.ed))||(o.m4&&!ofcM4Has(n))));
 /* what NORM keeps of a nation's arrangement */
 function ofcDecClean(o,r){
   if(!o||typeof o!=='object'||Array.isArray(o)||o.r!==r||!OFC_ROOMS[r])return null;
@@ -128360,7 +128618,7 @@ function ofeSwatch(o,on,lk,act,v,inner,title){
 }
 /* the title of the edict a piece comes with ('' for any other piece) */
 function ofcEdT(k){const e=OFC_ED[k],is=e&&typeof ISSUE_BY_ID==='object'&&ISSUE_BY_ID[e[0]];return is&&is.t?String(is.t):'';}
-function ofeEarn(o){const J=ofeJ(),s=o&&o.lock&&J.set[o.lock];if(o&&o.ed){const t=ofcEdT(o.ed);return t?`An answer to “${t}”`:'An answer to an edict';}return s?`Earn ${s.ach.name}`:'';}
+function ofeEarn(o){const J=ofeJ(),s=o&&o.lock&&J.set[o.lock];if(o&&o.m4)return 'A gift to the first 400 nations';if(o&&o.ed){const t=ofcEdT(o.ed);return t?`An answer to “${t}”`:'An answer to an edict';}return s?`Earn ${s.ach.name}`:'';}
 function ofeCap(o,lk){const t=o.ed&&ofcEdT(o.ed);return `<span class="ofe-cap">${esc(o.label)}</span>${lk?`<span class="ofe-earn">${esc(ofeEarn(o))}</span>`:t?`<span class="ofe-set">From “${esc(t)}”</span>`:o.set?`<span class="ofe-set">${esc(o.set)}</span>`:''}`;}
 function ofeTabBody(n){
   const J=ofeJ(),d=OFE.d,R=J.rooms[d.r],lk=o=>ofcLk(n,o),th=(f,a)=>`<img src="${OFC_DIR}${f}?v=${OFC_DV}" alt="" loading="lazy" decoding="async"${a||''}>`;
@@ -128388,8 +128646,10 @@ function ofeTabBody(n){
     /* the pieces that come with edicts: the nation's own first; a desk, sofa or lamp among them takes the place of the room's own */
     const ed=Object.keys(OFC_ED).filter(k=>J.cat[k]),got=ed.filter(k=>!lk(J.cat[k])),inUse=new Set(d.p.map(q=>q.k));
     const edAct=k=>['desk','sofa','lamp'].includes(J.cat[k].role)?'pick-'+J.cat[k].role:'add';
-    return `<p class="hint ofe-hint">Each one is added to the room; drag it where you want it.</p><div class="ofe-grid">${Object.entries(J.cat).filter(([k,c])=>k.startsWith('m_')&&!c.ed).map(([k,c])=>ofeSwatch(c,false,lk(c),'add',k,th('th_p_'+k+'.webp')+ofeCap(c,lk(c)),c.label+(lk(c)?' (try on)':''))).join('')}</div>`
+    const m4=Object.keys(OFC_M4).filter(k=>J.cat[k]),m4Act=k=>['carpet','desk','sofa','lamp'].includes(J.cat[k].role)?'pick-'+J.cat[k].role:'add';
+    return `<p class="hint ofe-hint">Each one is added to the room; drag it where you want it.</p><div class="ofe-grid">${Object.entries(J.cat).filter(([k,c])=>k.startsWith('m_')&&!c.ed&&!c.m4).map(([k,c])=>ofeSwatch(c,false,lk(c),'add',k,th('th_p_'+k+'.webp')+ofeCap(c,lk(c)),c.label+(lk(c)?' (try on)':''))).join('')}</div>`
       +(ed.length?`<h4 class="ofe-h">From edicts <span class="ofe-edn">${got.length} of ${ed.length}</span></h4><p class="hint ofe-hint">Each comes with one answer to an edict. Try one on before it is yours: only you see it, and saving leaves it out.</p><div class="ofe-grid">${got.concat(ed.filter(k=>!got.includes(k))).map(k=>{const c=J.cat[k],l=lk(c),a=edAct(k);return ofeSwatch(c,a!=='add'&&inUse.has(k),l,a,k,th('th_p_'+k+'.webp')+ofeCap(c,l),c.label+(l?' (try on)':''));}).join('')}</div>`:'')
+      +(m4.length?`<h4 class="ofe-h">From the 400-nation gift <span class="ofe-edn">${ofcM4Has(n)?m4.length:0} of ${m4.length}</span></h4><p class="hint ofe-hint">${ofcM4Has(n)?'The office pack from the gift to the first 400 nations.':'The office pack in the gift to the first 400 nations. Try one on: only you see it, and saving leaves it out.'}</p><div class="ofe-grid">${m4.map(k=>{const c=J.cat[k],l=lk(c),a=m4Act(k);return ofeSwatch(c,a!=='add'&&inUse.has(k),l,a,k,th('th_p_'+k+'.webp')+ofeCap(c,l),c.label+(l?' (try on)':''));}).join('')}</div>`:'')
       +(gone.length?`<h4 class="ofe-h">Taken out of the room</h4><div class="ofe-gone">${gone.map(p=>`<button type="button" class="cst-b" data-ofe="restore" data-v="${esc(p.id)}">↩ ${esc(p.label||OFE_ROLE[p.role]||'Piece')}</button>`).join('')}</div>`:'');
   }
   return '';
@@ -128405,7 +128665,7 @@ function ofeSelBox(){
 function ofePaint(el,n){
   const J=ofeJ();if(!J||!J.rooms[OFE.d.r]){OFE.on=false;return false;}
   const body=el.querySelector('.ofe-body'),top=body?body.scrollTop:0,R=OFC_ROOMS[OFE.d.r],tr=ofeTryOn(n);
-  const sets=[...new Set(tr.map(o=>o.lock))].map(s=>J.set[s]&&J.set[s].name).filter(Boolean).concat(tr.some(o=>o.ed)?['edicts']:[]);
+  const sets=[...new Set(tr.map(o=>o.lock))].map(s=>J.set[s]&&J.set[s].name).filter(Boolean).concat(tr.some(o=>o.ed)?['edicts']:[]).concat(tr.some(o=>o.m4)?['the 400-nation gift']:[]);
   const T=[['day','Day'],['dusk','Dusk'],['night','Night']],b=(k,l,t,dis,cls)=>`<button type="button" class="cst-b${cls?' '+cls:''}" data-ofe="${k}"${t?` title="${esc(t)}"`:''}${dis?' disabled':''}>${l}</button>`;
   el.innerHTML=`<div class="cst-bar"><h2 class="cst-h">${OFE.ct?'Redecorate for Certamen':'Redecorate'}</h2><span class="ofc-of">${esc(R[0]+(OFE.ct?' · for your entry only':''))}</span>
   <div class="cst-g">${b('undo','↶ Undo','Undo (Ctrl+Z)',!OFE.hist.length)}${b('redo','↷ Redo','Redo (Ctrl+Y)',!OFE.fut.length)}</div>
@@ -129953,6 +130213,8 @@ function siSig(n,now){
 }
 syncInbox=(f=>function(n,now){
   if(!n||typeof n!=='object'||!Array.isArray(n.inbox)||typeof now!=='number'||!isFinite(now))return f.apply(this,arguments);
+  /* before its fourth edict a new nation's next slots are not the clock's even ones (edictHead): asked afresh */
+  if((n.issueSeq|0)<3&&now-(+n.founded||0)<DAY)return f.apply(this,arguments);
   let sig;try{sig=siSig(n,now);}catch(e){return f.apply(this,arguments);}
   const w=S.world,c=S.civic,h=passHid(),m=SI_KEEP.get(n);
   if(m&&m.sig===sig&&m.w===w&&m.c===c&&m.h===h)return siApply(n,m,now);
@@ -133648,6 +133910,9 @@ render=(f=>function(){const r=f.apply(this,arguments);cvAheadSoon(900);return r;
 render=(f=>function(){const r=f.apply(this,arguments);try{cvObserve();}catch(e){}return r;})(render);
 window.addEventListener('scroll',()=>{if(!CVA.t)cvAheadSoon(250);},{passive:true});
 
+/* the first steps' card (game/edictum.html, "the first steps"), painted after each draw: inside the scroll hold below,
+   which must stay the outermost wrapper of render */
+render=(f=>function(){const r=f.apply(this,arguments);try{if(typeof ntrPaint==='function')ntrPaint();}catch(e){console.warn('first steps',e);}return r;})(render);
 /* ───────── scroll speed (4 Dec 2026): nothing drawn again under a scrolling reader ─────────
    Kept at the end, outside every other wrapper of render. While the reader scrolls (scrollBusy), a page drawn again
    from a timer, the server or a promise waits for the pause and is drawn once then; the 10-second tick waits too (its
@@ -134046,6 +134311,250 @@ HELP_EXT.push({k:'gold',t:'Gold deposits and the Gold Mine',body:()=>`<p>Every r
   <p>When its deposit runs out, the mine stands idle and the bell tells you. Dismantle it from its row on the Cities page to free the block. Nothing comes back.</p>
   <p><b>Gold</b> has no storage limit and cannot be raided. It sits in a small square beside the five materials on every stockpile bar; tap it to see your mines. Trade it with other nations in one-time exchanges at the nation market (Trade › Market). It is kept for <b>tier III</b> buildings.</p>`});
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.GOLD={RARE,isRare,rareNow,rareRate,rareAdd,rareTake,qtyName,mkTerms,mkEntry,mkReserve,mkView,MK,c3Strip,cxStockSlim,cxMiniStock,rbdShow,goldDeposits,gdLaneAt,gdNear,gdOfMine,gdState,gdDug,goldNow,goldRate,gdBell,gdNeedWhy,gdSays,gdRowHtml,inspectFacts,cityState,territory,myId,buildProblem,cxUpQuote,cxUpList,cxUpProblem,bCost,stockNow,MAP,centerMain};}catch(e){}
+/* ───────── the first steps: a new player's first edicts, guided (retention, 6 December 2026) ─────────
+   Most new players left before deciding a single edict. For a new nation (ntrNew: its own, in its first three days):
+     the founding edict   a card at the foot of the screen walks through it (what an edict is, the map, the motions);
+                          the map takes a click anywhere (see the founding edict's MAP_CLICK), not only on a pin
+     effect chips         under each motion, the three figures it mainly moves (▲ up, ▼ down; green good for the
+                          people, red not), for the first NTR_FIRST decisions, or always or never (Settings › Display)
+     a goal               Rich, Free, Green or Strong, chosen after the founding edict: the motion that suits it is
+                          marked "Fits your goal" on the first edicts
+     the first pick       the founding edict's result page (and the top of the desk) offers the edicts waiting, each a
+                          card; the one chosen opens with the card walking through it
+     short speeches       on the first edicts each speech shows its first sentence, with Read more
+     the result page      the three biggest changes marked, each a link to its place in the census, where it is shown;
+                          a countdown to the next edict and one thing to do meanwhile; notifications offered
+     the tour             five stops after the first decision (desk, census, map, a building, the chat), each with a
+                          thing to do that the tutorial pays for; finishing it is a bonus task (btour, mark 't')
+     a chime              a new edict arriving while the tab is in the background, in the first day
+     starter edicts       the first edicts drawn (two at founding, the fourth and fifth) come from NTR_STARTERS: short,
+                          plain and funny, with effects that are easy to see
+   What is only this device's (the goal, how far the tour got, the chips' setting) is kept in localStorage by the
+   nation's seed (NTR_KEY). The visit statistics hear of each step (fdEvent, only when the visitor allowed them). */
+const NTR_KEY='edictum.ntr',NTR_FX_KEY='edictum.fxchips',NTR_FIRST=5,NTR_DAYS=3;
+const NTR_STARTERS=['wage','smog','satire','sugar','rent','vote','fourday','arts','phones','police','army-pay','triplicate','mammoth','lonely','rocket'];
+const NTR_GOALS=[['rich','Rich','wealth','econ','A rich nation'],['free','Free','civil','pol','A free nation'],['green','Green','env','health','A green nation'],['strong','Strong','mil','safety','A strong nation']];
+const NTR={c:null,open:new Set(),chimed:-1,spotT:0};
+function ntrGet(n){const s=String(n&&n.seed);try{const o=JSON.parse(localStorage.getItem(NTR_KEY)||'null');if(o&&o.s===s)return o;}catch(e){}return {s};}
+function ntrSet(n,p){if(!n)return null;const o=Object.assign(ntrGet(n),p);try{localStorage.setItem(NTR_KEY,JSON.stringify(o));}catch(e){}return o;}
+/* the decisions that count: every edict decided but the founding one (where the capital stands) */
+function ntrReal(n){return ((n&&n.answered)||[]).filter(a=>a&&a.o>=0&&a.id!==FD_ID).length;}
+function ntrNew(n){return !window.EDICTUM_GUIDE_OFF&&!!n&&!n.npc&&!OBS&&S.mode!=='readonly'&&!!n.name&&Date.now()-(+n.founded||0)<NTR_DAYS*DAY;}
+function ntrGuided(n){return ntrNew(n)&&ntrReal(n)<NTR_FIRST;}
+/* the chips: '1' always, '0' never, unset for the first NTR_FIRST decisions */
+function ntrFxPref(){try{return localStorage.getItem(NTR_FX_KEY)||'';}catch(e){return '';}}
+function ntrFxOn(n){const p=ntrFxPref();return p==='1'||(p!=='0'&&ntrGuided(n));}
+function ntrChips(o){
+  const e=o&&o.e;if(!e||typeof e!=='object')return [];
+  return STAT_KEYS.filter(k=>STATS[k]&&typeof e[k]==='number'&&Math.abs(e[k])>=1).map(k=>({k,v:e[k]})).sort((a,b)=>Math.abs(b.v)-Math.abs(a.v)).slice(0,3);
+}
+function ntrChipsHTML(o){
+  const L=ntrChips(o);if(!L.length)return '';
+  const say=L.map(x=>`${STATS[x.k].n} ${x.v>0?'up':'down'}`).join(', ');
+  return `<p class="ntr-chips" aria-label="Mainly moves: ${esc(say)}"><span class="ntr-chips-k" aria-hidden="true">Mainly</span>${L.map(x=>{const g=(STATS[x.k].g||0)*Math.sign(x.v);
+    return `<span class="ntr-chip${g>0?' up':g<0?' down':''}" aria-hidden="true">${x.v>0?'▲':'▼'} ${esc(STATS[x.k].n)}</span>`;}).join('')}</p>`;
+}
+const ntrGoal=n=>{const g=ntrGet(n).g;return NTR_GOALS.find(x=>x[0]===g)||null;};
+/* the motion that suits the goal best: the sum of its two figures, if it raises them at all */
+function ntrFit(is,G){
+  if(!G||!is||!Array.isArray(is.o))return -1;let best=-1,bv=0;
+  is.o.forEach((o,i)=>{const e=(o&&o.e)||{};const v=(+e[G[2]]||0)+(+e[G[3]]||0);if(v>bv){bv=v;best=i;}});return best;
+}
+/* a speech's first sentence and the rest: the first full stop (or ! ?) followed by a space, past a title such as Dr. */
+const NTR_ABBR=/(?:^|[\s“(])(?:Dr|Mr|Mrs|Ms|St|Prof|Gen|Col|Capt|Lt|Sgt|Rev|Jr|Sr|No|Mt|Fr|Sq|vs|etc|[A-Z])$/;
+function ntrSplit(t){
+  const s=String(t||'');let from=24;
+  for(;;){const m=/[.!?](?:”|’|&rdquo;)?\s+/g;m.lastIndex=from;const x=m.exec(s);if(!x)return [s,''];
+    const end=x.index;if(s[end]==='.'&&NTR_ABBR.test(s.slice(Math.max(0,end-6),end))){from=x.index+x[0].length;continue;}
+    const a=s.slice(0,x.index+x[0].length).trimEnd(),b=s.slice(x.index+x[0].length);return b.length<40?[s,'']:[a,b];}
+}
+/* ── the edict page: chips, the goal, short speeches ── */
+issueView=(f=>function(v){
+  const h=f.apply(this,arguments),n=S.nation,id=S.openIssue,is=id&&ISSUE_BY_ID[id];
+  if(!n||!is||S.result||!Array.isArray(is.o))return h;
+  const chips=ntrFxOn(n),short=ntrGuided(n),G=id===FD_ID?null:ntrGoal(n),fit=ntrGuided(n)?ntrFit(is,G):-1;
+  if(!chips&&!short&&fit<0)return h;
+  return h.replace(/<li class="opt">([\s\S]*?)<\/li>/g,(all,body)=>{
+    const m=/data-act="answer" data-id="[^"]*" data-o="(\d+)"/.exec(body);if(!m)return all;const i=+m[1],o=is.o[i];
+    let b=body;
+    if(short&&!NTR.open.has(id+':'+i))b=b.replace(/<div class="opt-b"><p>([\s\S]*?)<\/p>/,(x,t)=>{const [a,r]=ntrSplit(t);if(!r)return x;
+      return `<div class="opt-b"><p>${a} <span class="ntr-rest" hidden>${r}</span><button type="button" class="linkish small ntr-more" data-act="ntr-more" data-k="${esc(id)}:${i}" aria-expanded="false">Read more</button></p>`;});
+    const add=(i===fit?`<p class="ntr-fit"><span aria-hidden="true">★</span> Fits your goal: ${esc(G[4].toLowerCase())}</p>`:'')+(chips?ntrChipsHTML(o):'');
+    if(add)b=b.replace(/(<button class="btn" data-act="answer")/,add+'$1');
+    return `<li class="opt${i===fit?' ntr-fits':''}">${b}</li>`;
+  });
+})(issueView);
+/* ── the first pick: the goal, and the edicts waiting, as cards ── */
+function ntrPickHTML(n,v){
+  if(!ntrNew(n)||ntrReal(n)>0||cellOf(n.loc)<0)return '';
+  const G=ntrGoal(n),desk=(v.inbox||[]).filter(x=>x.id!==FD_ID&&ISSUE_BY_ID[x.id]).slice(0,3);if(!desk.length)return '';
+  const goals=NTR_GOALS.map(g=>`<button type="button" class="btn ghost ntr-goal${G&&G[0]===g[0]?' on':''}" data-act="ntr-goal" data-g="${g[0]}" aria-pressed="${G&&G[0]===g[0]?'true':'false'}">${esc(g[1])}</button>`).join('');
+  const cards=desk.map(x=>{const is=ISSUE_BY_ID[x.id];let q='';try{q=fill(is.q,n,x);}catch(e){q=is.q;}const [a]=ntrSplit(q);
+    return `<button type="button" class="ntr-ecard" data-act="ntr-open" data-id="${esc(x.id)}" data-at="${x.at}"><span class="eyebrow">${esc(edictTopic(is)[1])}</span><b>${esc(fill(is.t,n,x))}</b><span class="ntr-ecard-q">${esc(a.length>170?a.slice(0,168)+'…':a)}</span><span class="ntr-ecard-go">Decide this one →</span></button>`;}).join('');
+  return `<section class="ntr-pick" aria-labelledby="ntr-pick-h"><p class="eyebrow">Your first real decision</p><h2 class="h2" id="ntr-pick-h">What kind of nation will ${esc(n.name)} be?</h2>
+    <p class="muted">Choose a goal and the motion that suits it is marked on your first edicts. You can always choose otherwise.</p>
+    <div class="ntr-goals" role="group" aria-label="Your goal">${goals}</div>
+    <p class="ntr-pick-k">Then choose the edict to decide first:</p><div class="ntr-cards">${cards}</div></section>`;
+}
+issuesView=(f=>function(v){const h=f.apply(this,arguments),n=S.nation;if(!ntrNew(n))return h;let p='';try{p=ntrPickHTML(n,syncInbox(n,Date.now()));}catch(e){}return p?p+h:h;})(issuesView);
+/* ── the result page: the biggest changes marked, the next edict's countdown, something to do meanwhile ── */
+function ntrMeanwhile(n){
+  if(cellOf(n.loc)<0)return null;
+  if(landCredits(n)>0&&!(n.claims||[]).length)return {t:'Claim your first land',d:'Tap a free hex beside your border.',act:'go',v:'map'};
+  if(!fdBuilt(n))return {t:'Start your first building',d:'A farm, a sawmill or a market hall makes its resource every hour.',act:'go',v:'cities'};
+  if(!tutChatMine())return {t:'Say hello in the region chat',d:'Your neighbours are there.',act:'ntr-chat',v:''};
+  return {t:'Design your flag',d:'Your flag flies on the map and beside your name.',act:'go',v:'customise'};
+}
+function ntrWaitHTML(n,now){
+  if(!ntrNew(n))return '';let v;try{v=syncInbox(n,now);}catch(e){return '';}
+  const f=(v.freq||FREQ_DEF)*60000,at=awayAdd(v,v.issueClock,f)-now;if(!(at>0)||at>60*60000||awayOn(v,now)||deskN(v.inbox)>=edictCapAt(now))return '';
+  const w=deskN(v.inbox)?null:ntrMeanwhile(n);
+  return `<div class="ntr-wait" role="status"><p class="ntr-wait-t"><span aria-hidden="true">⏳</span> The next edict arrives in <b data-live="next">${esc(fmtDur(at))}</b>.</p>${w?`<p class="ntr-wait-m">While you wait: <button type="button" class="btn ghost small" data-act="${w.act}"${w.v?` data-v="${w.v}"`:''}>${esc(w.t)}</button> <span class="hint">${esc(w.d)}</span></p>`:''}</div>`;
+}
+function ntrTourOffer(n){
+  if(!ntrNew(n)||ntrReal(n)!==1||ntrGet(n).td)return '';
+  return `<section class="ntr-offer" aria-labelledby="ntr-offer-h"><h2 class="h3" id="ntr-offer-h">Take the two-minute tour?</h2><p class="muted">Five stops: your desk, your census, your land, your first building and your neighbours. Its stops show where to claim your first land and start your first building, which the tutorial pays for, and finishing it earns the Shown Around achievement and the title “the Initiate”.</p>
+    <div class="row"><button type="button" class="btn" data-act="ntr-tour" data-v="1">Start the tour</button><button type="button" class="btn ghost" data-act="ntr-tour" data-v="0">Not now</button></div></section>`;
+}
+function ntrPushOffer(n){
+  if(!ntrNew(n)||ntrReal(n)!==1||ntrGet(n).po||typeof pushOk!=='function'||!pushOk()||S.mode!=='world')return '';
+  try{if(Notification.permission==='denied')return '';}catch(e){return '';}
+  if(PUSH.st==='on'&&ntrGet(n).pe)return '';
+  return `<div class="ntr-push"><p class="ntr-push-row"><button type="button" class="btn ghost small" data-act="ntr-push">🔔 Tell me when the next edict arrives</button> <button type="button" class="linkish small" data-act="ntr-push-no">No thanks</button></p><p class="hint">A notification on this device for your next edicts, even with the game closed. Settings › Letters turns it off.</p></div>`;
+}
+resultView=(f=>function(){
+  let h=f.apply(this,arguments);const r=S.result,n=S.nation;if(!r||!n||!ntrNew(n))return h;
+  if(r.id===FD_ID){try{const p=ntrPickHTML(n,syncInbox(n,Date.now())),c=h.indexOf('<h2 class="lbl-h">Census changes</h2>'),k=h.lastIndexOf('</article>');
+    if(p&&c>=0)h=h.slice(0,c)+p+h.slice(c);else if(p&&k>=0)h=h.slice(0,k+10)+p+h.slice(k+10);}catch(e){}return h;}
+  const real=ntrReal(n);
+  if(real<=NTR_FIRST){
+    const top=STAT_KEYS.map(k=>({k,d:r.after[k]-r.before[k]})).filter(x=>Math.abs(x.d)>=0.05).sort((x,y)=>Math.abs(y.d)-Math.abs(x.d)).slice(0,3);let i=0;
+    h=h.replace(/<li class="(d-up|d-down|)"><span class="d-name">([^<]*)<\/span>/g,(m,c,nm)=>{if(i>=top.length)return m;const x=top[i++];
+      return `<li class="${c} ntr-top"><span class="d-name">${nm} <button type="button" class="linkish small ntr-see" data-act="ntr-see" data-k="${x.k}" aria-label="See ${esc(STATS[x.k].n)} in the census">See it</button></span>`;});
+    if(top.length)h=h.replace('<h2 class="lbl-h">Census changes</h2>',`<h2 class="lbl-h">Census changes</h2><p class="hint ntr-top-k">The ${top.length===1?'biggest change is':top.length+' biggest changes are'} marked. “See it” shows where it puts ${esc(n.name)} among its neighbours.</p>`);
+  }
+  const extra=ntrWaitHTML(n,Date.now())+ntrPushOffer(n)+ntrTourOffer(n);
+  return extra?h.replace(/(<div class="row">)(?![\s\S]*<div class="row">)/,extra+'$1'):h;
+})(resultView);
+/* ── the guided card at the foot of the screen (the Assembly tour's look) ── */
+const NTR_FD=[
+  {sel:'.paper.edict .h1',h:'Your first edict',x:n=>`An edict is a matter your government must decide. This one comes first: where ${n.capital} will stand.`},
+  {sel:'.fd-map',h:'Choose on the map',x:()=>'Your advisors have stuck three pins in the map. Tap a pin, or any free hex of land, to choose your own spot.'},
+  {sel:'.paper.edict .opts',h:'Or hear the advisors out',x:()=>'Each argues for one motion. Under each, what it mainly moves in your nation: ▲ up, ▼ down, green good for your people and red not. Choose one and your capital is founded there.'}];
+const NTR_ED=[
+  {sel:'.paper.edict .issue-q',h:'The matter',x:()=>'Each edict sets out a matter before your government. Read it, then hear the motions.'},
+  {sel:'.paper.edict .opts',h:'The motions',x:n=>{const G=ntrGoal(n);return 'Each speaker argues for one motion. Under each, the figures it mainly moves: ▲ up, ▼ down; green is good for your people, red is not.'+(G?` The one marked ★ suits ${G[4].toLowerCase()}.`:'');}},
+  {sel:'.paper.edict [data-act="answer"]',h:'Your decision',x:()=>'Choose one. It cannot be undone, but the next edict is never far away, and every decision moves your nation a little further.'}];
+const NTR_TOUR=[
+  {v:'issues',sel:'.nav [data-v="issues"],.vh',h:'Your desk',x:n=>{let t='';try{const v=syncInbox(n,Date.now()),at=awayAdd(v,v.issueClock,(v.freq||FREQ_DEF)*60000)-Date.now();if(at>0)t=` The next arrives in ${fmtDur(at)}.`;}catch(e){}
+    return `New edicts land here, ${freqLabel(n.freq).toLowerCase()} (sooner at first). Up to ${CAP_BASE} wait for you; when the desk is full, no more come until you decide one.${t}`;}},
+  {v:'census',sel:'.cen-group',h:'Your census',x:n=>`Every edict moves these figures, and each puts ${n.name} somewhere among its neighbours. Tap one to see who leads it.`},
+  {v:'map',sel:'canvas[data-map="main"],.map-wrap',h:'Your land',x:n=>{const c=landCredits(n);return c?`You have ${c} land credit${c===1?'':'s'}. Tap a free hex beside your border, then Claim. More credits come as your people multiply.`:'Land credits come as your people multiply. Each one claims a free hex beside your border.';},
+   task:n=>(n.claims||[]).length>0,todo:'Claim one hex'},
+  {v:'cities',sel:'.ffb,[data-act="build"],.cities',h:'Your first building',x:()=>'A farm, a sawmill or a market hall makes its resource every hour, and your first building opens a second city.',task:n=>fdBuilt(n),todo:'Start a building'},
+  {v:'',chat:1,sel:'#rgc-foot,#rgc-body',h:'Your neighbours',x:()=>`Every nation in ${REGION} talks here: neighbours trade, ally and now and then go to war. Say hello.`,task:()=>tutChatMine(),todo:'Say hello'}];
+function ntrSteps(c){return c&&c.k==='fd'?NTR_FD:c&&c.k==='ed'?NTR_ED:c&&c.k==='tour'?NTR_TOUR:null;}
+function ntrEl(sel){for(const s of String(sel).split(',')){const el=document.querySelector(s.trim());if(el&&el.getClientRects().length)return el;}return null;}
+function ntrSpot(el,ms){for(const x of document.querySelectorAll('[data-ntr-spot]'))if(x!==el)x.removeAttribute('data-ntr-spot');if(!el)return;el.setAttribute('data-ntr-spot','');
+  clearTimeout(NTR.spotT);if(ms)NTR.spotT=setTimeout(()=>el.removeAttribute('data-ntr-spot'),ms);}
+function ntrStart(k,n){NTR.c={k,i:0,id:S.openIssue||''};if(k==='tour'){ntrSet(n,{ts:0});ntrGoStop(0);}else render();try{fdEvent(n,'tour_'+k+'_start',Date.now());}catch(e){}}
+function ntrEnd(done){
+  const c=NTR.c,n=S.nation;NTR.c=null;ntrSpot(null);const el=document.getElementById('ntr-card');if(el){el.hidden=true;el.innerHTML='';}
+  if(c&&c.k==='tour'&&n){ntrSet(n,{td:done?2:1});if(done)achPend('ntour');try{fdEvent(n,done?'tour_done':'tour_skip',Date.now());}catch(e){}if(done)render();}
+}
+function ntrGoStop(i){
+  const s=NTR_TOUR[i],n=S.nation;if(!s||!n){ntrEnd(true);return;}NTR.c={k:'tour',i};ntrSet(n,{ts:i});
+  try{fdEvent(n,'tour_stop_'+(i+1),Date.now());}catch(e){}
+  if(s.chat){if(typeof rgcOpen==='function')rgcOpen(true);render();}else if(S.view!==s.v)go(s.v);else render();
+}
+/* the card above a phone's tab bar, and what it points at scrolled into the room above the card (once a step: the
+   player may scroll on); a target taller than that room shows from its top */
+function ntrPlace(el,t){
+  const tb=document.querySelector('.tabbar'),off=tb&&tb.getClientRects().length?Math.ceil(tb.getBoundingClientRect().height):0;
+  el.style.bottom=off?(off+10)+'px':'';
+  if(!t)return;
+  requestAnimationFrame(()=>{try{
+    const r=t.getBoundingClientRect(),top=innerWidth<760?76:16,room=el.getBoundingClientRect().top-12,smooth=matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';
+    let dy=0;if(r.height>room-top||r.top<top)dy=r.top-top;else if(r.bottom>room)dy=r.bottom-room;
+    if(Math.abs(dy)>4)window.scrollBy({top:dy,behavior:smooth});}catch(e){}});
+}
+/* painted after every draw: the card follows the page it speaks of, and goes when the page is no longer that one */
+function ntrPaint(){
+  const c=NTR.c,n=S.nation,L=ntrSteps(c);
+  if(c&&(c.k==='fd'||c.k==='ed')&&(S.view!=='issues'||S.result||S.openIssue!==c.id)){NTR.c=null;}
+  const el0=document.getElementById('ntr-card');
+  if(!NTR.c||!L||!n){if(el0&&!el0.hidden){el0.hidden=true;el0.innerHTML='';}for(const x of document.querySelectorAll('[data-ntr-spot]'))if(!NTR.spotT)x.removeAttribute('data-ntr-spot');return;}
+  const s=L[c.i];if(!s){ntrEnd(c.k==='tour');return;}
+  const t=ntrEl(s.sel);ntrSpot(t);
+  let el=el0;if(!el){el=document.createElement('aside');el.id='ntr-card';el.className='asj-tour ntr-card';el.setAttribute('aria-labelledby','ntr-card-h');el.setAttribute('aria-live','polite');document.body.appendChild(el);}
+  const last=c.i===L.length-1,done=s.task?(()=>{try{return !!s.task(n);}catch(e){return false;}})():false;
+  const eb=c.k==='tour'?`A tour of ${esc(n.name)} · ${c.i+1} of ${L.length}`:c.k==='fd'?`Your first edict · ${c.i+1} of ${L.length}`:`How an edict works · ${c.i+1} of ${L.length}`;
+  const key=c.k+':'+c.i+':'+(done?1:0);if(el.dataset.k===key&&!el.hidden)return;el.dataset.k=key;
+  el.innerHTML=`<p class="eyebrow">${eb}</p><h2 class="asj-tour-h" id="ntr-card-h">${esc(s.h)}</h2><p>${esc(s.x(n))}</p>${s.task?`<p class="ntr-task${done?' done':''}">${done?'✓ Done':'To do (optional): '+esc(s.todo)}</p>`:''}
+    <div class="row">${c.i?'<button type="button" class="btn ghost small-btn" data-act="ntr-step" data-v="-1">Back</button>':''}<button type="button" class="btn small-btn" id="ntr-next" data-act="ntr-step" data-v="${last?0:1}">${last?(c.k==='tour'?'Finish the tour':'Got it'):'Next'}</button>${last?'':`<button type="button" class="linkish small" data-act="ntr-step" data-v="x">${c.k==='tour'?'Skip the tour':'Skip'}</button>`}</div>`;
+  el.hidden=false;ntrPlace(el,t);
+}
+/* the founding edict opens with its card; the first edict picked from the cards, or opened while none is decided, with its */
+edictOpen=(f=>function(id){
+  const r=f.apply(this,arguments),n=S.nation;
+  if(ntrNew(n)&&!NTR.c){const g=ntrGet(n);
+    if(id===FD_ID&&cellOf(n.loc)<0&&!g.fd){ntrSet(n,{fd:1});NTR.c={k:'fd',i:0,id};render();}
+    else if(id!==FD_ID&&ntrReal(n)===0&&!g.ed){ntrSet(n,{ed:1});NTR.c={k:'ed',i:0,id};render();}}
+  return r;
+})(edictOpen);
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b||!S.nation)return;const a=b.dataset.act,n=S.nation;
+  if(a==='ntr-more'){e.preventDefault();NTR.open.add(b.dataset.k);const p=b.closest('p'),r=p&&p.querySelector('.ntr-rest');if(r)r.hidden=false;b.remove();return;}
+  if(a==='ntr-goal'){e.preventDefault();const g=b.dataset.g,cur=ntrGet(n).g;ntrSet(n,{g:cur===g?'':g});try{fdEvent(n,'goal_'+g,Date.now());}catch(x){}render();
+    const k=document.querySelector(`[data-act="ntr-goal"][data-g="${g}"]`);if(k)k.focus({preventScroll:true});return;}
+  if(a==='ntr-open'){e.preventDefault();const id=b.dataset.id,x=(syncInbox(n,Date.now()).inbox||[]).find(y=>y.id===id);if(!x)return;S.result=null;if(S.view!=='issues')go('issues');edictOpen(id,x.at);
+    try{fdEvent(n,'first_pick',Date.now());}catch(y){}return;}
+  if(a==='ntr-step'){e.preventDefault();const c=NTR.c,L=ntrSteps(c);if(!c||!L)return;const v=b.dataset.v;
+    if(v==='x'){ntrEnd(false);return;}if(v==='0'){ntrEnd(true);return;}
+    const i=Math.max(0,Math.min(L.length-1,c.i+(+v)));if(c.k==='tour')ntrGoStop(i);else{c.i=i;render();}return;}
+  if(a==='ntr-tour'){e.preventDefault();if(b.dataset.v==='1'){S.result=null;ntrStart('tour',n);}else{ntrSet(n,{td:1});try{fdEvent(n,'tour_not_now',Date.now());}catch(x){}render();}return;}
+  if(a==='ntr-see'){e.preventDefault();const k=b.dataset.k;if(!STATS[k])return;S.result=null;S.censusKey=k;go('census');
+    setTimeout(()=>{const el=document.getElementById('cen-'+k);if(el){try{el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}catch(x){}ntrSpot(el,4000);}},60);
+    try{fdEvent(n,'see_census',Date.now());}catch(x){}return;}
+  if(a==='ntr-chat'){e.preventDefault();if(typeof rgcOpen==='function')rgcOpen(true);return;}
+  if(a==='ntr-push'){e.preventDefault();ntrSet(n,{po:1});ntrPushOn(n);return;}
+  if(a==='ntr-push-no'){e.preventDefault();ntrSet(n,{po:1});render();return;}
+});
+/* Escape puts the card away and nothing else: first (capture), so the edict page's own Escape (edKeysFree skips a key
+   already handled) does not also close the edict under it */
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&NTR.c&&!document.querySelector('[aria-modal="true"]')){e.preventDefault();ntrEnd(false);}},true);
+/* notifications: the device's subscription (pushOn, Settings › Letters), and the server asked to tell it of new edicts
+   for the nation's first days (accounts op letters, step edicts: pushSubs/<uid>.ed, functions/letters.js) */
+async function ntrPushOn(n){
+  if(PUSH.st!=='on')await pushOn();
+  if(PUSH.st!=='on'){render();return;}
+  try{const api=await ltApi();if(api&&typeof api.push==='function'){await api.push('edicts',{on:true});ntrSet(n,{pe:1});toast('You will hear of your next edicts on this device.');try{fdEvent(n,'push_edicts',Date.now());}catch(e){}}}
+  catch(e){toast('Notifications for edicts could not be turned on just now.');}
+  render();
+}
+/* ── the chime: a new edict arriving while the tab is in the background, in the nation's first day ── */
+tabTitle=(f=>function(){
+  const r=f.apply(this,arguments);
+  try{const n=S.nation;if(!n||!ntrNew(n)||Date.now()-(+n.founded||0)>DAY){NTR.chimed=-1;return r;}
+    const w=tabWaiting(n,Date.now()),k=w?w.iss:0;
+    if(!document.hidden){NTR.chimed=k;return r;}
+    if(NTR.chimed<0)NTR.chimed=k;else if(k>NTR.chimed){NTR.chimed=k;sfx('edict');}}catch(e){}
+  return r;
+})(tabTitle);
+/* ── the starter edicts: the first ones drawn ── */
+pickIssue=(f=>function(n){
+  try{if(n&&!n.npc&&(n.issueSeq|0)<4&&Date.now()-(+n.founded||Date.now())<DAY){
+    const on=new Set((n.inbox||[]).map(x=>x.id)),seen=new Set((n.answered||[]).map(a=>a&&a.id));
+    const L=NTR_STARTERS.filter(id=>{const is=ISSUE_BY_ID[id];return is&&!on.has(id)&&!seen.has(id)&&regionIssueOk(is)&&safeReq(is,n);});
+    if(L.length)return L[Math.floor(rng(hash(n.seed+':st:'+(n.issueSeq|0)))()*L.length)];}}catch(e){}
+  return f.apply(this,arguments);
+})(pickIssue);
+settingsView=(f=>function(){const h=f.apply(this,arguments),i=h.indexOf('id="sg-p-edicts"');if(i<0||!S.nation)return h;const j=h.indexOf('>',i)+1;const p=ntrFxPref();
+  const opt=(v,l)=>`<option value="${v}"${p===v?' selected':''}>${l}</option>`;
+  return h.slice(0,j)+`<div class="sg-sec ntr-set"><h3 class="sub-h"><label for="ntr-fx">What each motion moves</label></h3><p class="hint">Under each motion, the three figures it mainly moves: ▲ up, ▼ down.</p>
+    <select class="input" id="ntr-fx" data-act="ntr-fx">${opt('','For my first ${NTR_FIRST} decisions')}${opt('1','Always')}${opt('0','Never')}</select></div>`.replace('${NTR_FIRST}',String(NTR_FIRST))+h.slice(j);})(settingsView);
+document.addEventListener('change',e=>{const t=e.target;if(!t||t.dataset.act!=='ntr-fx')return;try{if(t.value)localStorage.setItem(NTR_FX_KEY,t.value);else localStorage.removeItem(NTR_FX_KEY);}catch(x){}});
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.NTR=()=>({NTR,NTR_STARTERS,NTR_GOALS,NTR_FD,NTR_ED,NTR_TOUR,ntrGet,ntrSet,ntrReal,ntrNew,ntrGuided,ntrFxOn,ntrChips,ntrFit,ntrSplit,ntrPickHTML,ntrWaitHTML,ntrStart,ntrEnd,ntrPaint,ISSUE_BY_ID,go});}catch(e){}
 if(hot&&typeof hot.snapshot==='function'){try{hot.snapshot(()=>({view:S.view,openIssue:S.openIssue,result:S.result,visit:S.visit,censusKey:S.censusKey,settings:S.settings,draft:S.draft,mapViews:S.mapViews,mapSel:S.mapSel,mapPick:S.mapPick}));}catch(e){}}
 /* the lost tribes' first-contact edicts: after every other edict, so no number moves */
 for(const is of TB_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;}

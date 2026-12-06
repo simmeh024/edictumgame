@@ -88,6 +88,8 @@ check('C\'s save times moved back fifteen days', (await backdate(uc, 15 * DAY)) 
 const abCells = () => A.evaluate(([P0, c]) => { const L = eval(P0), T = G.territory(); return [...L.targets(T)].filter(([, t]) => t.kind === 'ab' && T.list[t.j].id === c).map(([x]) => x); }, [P, uc]);
 check('A\'s page offers C\'s abandoned coast for a peaceful landing', await until(async () => (await abCells()).length > 0, 30000), await A.evaluate(id => { const x = G.allNations().find(y => y.id === id); return x && { u: x.n.updatedAt, ts: x.n._ts }; }, uc));
 const abAt = (await abCells())[0];
+const mc0 = await A.evaluate(P0 => eval(P0).cities(), P);
+check('no colony yet: no colony city', mc0.cols === 0, mc0);
 await A.evaluate(([P0, c]) => { G.S.lndTy = 't'; G.S.lndNm = 'Corrow Landing'; return eval(P0).send(c); }, [P, abAt]);
 const v1 = await A.evaluate(() => (G.S.nation.lnd || []).find(v => v.ab));
 check('the landing party sails for C\'s coast', !!v1 && v1.st === 'sea' && v1.cl.length >= 1, [v1, await A.evaluate(() => G.S.lndMsg)]);
@@ -99,6 +101,9 @@ const sealedAb = await A.evaluate(() => (G.S.nation.conq || []).filter(e => e.w 
 check('each hex sealed by the referee as a landing on an abandoned coast', sealedAb.length >= 1 && sealedAb.every(e => typeof e.s2 === 'string' && e.d), sealedAb);
 check('the hexes are A\'s on A\'s map', await until(() => A.evaluate(cs => { const T = G.territory(), i = T.byId[G.myId()]; return cs.length > 0 && cs.every(c => T.owner[c] === i); }, sealedAb.map(e => e.c)), 15000));
 check('and on B\'s map: the seal holds, no war needed', await until(() => B.evaluate(([a, cs]) => { const T = G.territory(), i = T.byId[a]; return i !== undefined && cs.length > 0 && cs.every(c => T.owner[c] === i); }, [ua, sealedAb.map(e => e.c)]), 30000));
+
+/* 6 December 2026: each colony opens one more city to found, there or at home */
+check('the colony opens one more city to found', await until(() => A.evaluate(([P0, m]) => { const x = eval(P0).cities(); return x.cols === 1 && x.max >= m + 1; }, [P, mc0.max]), 10000), [mc0, await A.evaluate(P0 => eval(P0).cities(), P)]);
 
 /* a city in the colony opens a second */
 await A.evaluate(c => { const n = G.clone(G.S.nation); n.cities.push({ id: 'cx' + Date.now().toString(36), c, nm: 'Corrowport', t: Date.now(), b: [] }); G.commit(n); }, col1.c);
@@ -134,6 +139,7 @@ await until(() => A.evaluate(c => { const T = G.territory(); return T.owner[c] =
 await A.evaluate(P0 => eval(P0).tick(Date.now()), P);
 const beach = await until(() => A.evaluate(id => (G.S.nation.cln || []).find(c => c.id === id && c.hs === 1), v2.id), 15000) && await A.evaluate(id => (G.S.nation.cln || []).find(c => c.id === id), v2.id);
 check('the beachhead becomes a Garrison colony', !!beach && beach.ty === 'g' && beach.c === hAt, beach);
+check('and opens one more city as well: two colonies, two more', await until(() => A.evaluate(P0 => eval(P0).cities().cols === 2, P), 10000), await A.evaluate(P0 => eval(P0).cities(), P));
 check('B\'s map shows the beach as A\'s', await until(() => B.evaluate(([a, c]) => { const T = G.territory(); return T.owner[c] === T.byId[a]; }, [ua, hAt]), 30000));
 check('the landing counts twice towards the sixteen hexes a day', await A.evaluate(P0 => { const L = eval(P0), n = G.clone(G.S.nation), now = Date.now(), k0 = n.conq.filter(e => e && !e.n && e.t >= now - 864e5).length; for (let k = k0; k < 15; k++) n.conq.push({ c: 900000 + k, t: now - k * 1000, d: 'x' }); return /counts twice/.test(L.conqCap(n, now)); }, P));
 /* a colony's type changed (30 November 2026): the beachhead made a Settlement from the Landing parties tool */

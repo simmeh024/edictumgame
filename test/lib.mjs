@@ -61,12 +61,14 @@ export async function player(tag, opts = {}) {
      (phone-google and once, 19 Nov 2026: the page's load event never came) */
   await ctx.route(/^https:\/\/(fonts\.(googleapis|gstatic)\.com|unpkg\.com)\//, r => r.abort());
   if (opts.block) await ctx.route(opts.block, r => r.abort());
-  await ctx.addInitScript(([cap, gap, desk, crisis]) => {
+  await ctx.addInitScript(([cap, gap, desk, crisis, guide]) => {
+    /* the first steps' guide (game/edictum.html, ntrNew) has tests of its own; elsewhere its card and panels stay away */
+    if (!guide) window.EDICTUM_GUIDE_OFF = 1;
     window.EDICTUM_SAVE_GAP = gap; window.EDICTUM_REF_EPOCH = Date.UTC(2026, 0, 1); window.EDICTUM_SEAL2_AT = Date.UTC(2026, 0, 2); /* conquests checked by the seal that names the defender */ if (cap) window.EDICTUM_REGION_CAP = cap; if (!desk) window.EDICTUM_NO_DESK = true; if (!crisis) window.EDICTUM_NO_CRISIS = true;
     window.EDICTUM_PROBE = g => { window.G = g; };
     // reward pop-ups as they always were; the quiet first hour has tests of its own
     try { if (!localStorage.getItem('statehood.notif')) localStorage.setItem('statehood.notif', JSON.stringify({ rw: 'on' })); } catch (e) {}
-  }, [opts.cap || 0, opts.saveGap ?? 1500, !!opts.desk, !!opts.crisis]);
+  }, [opts.cap || 0, opts.saveGap ?? 1500, !!opts.desk, !!opts.crisis, !!opts.guide]);
   if (opts.inject !== false) await ctx.addInitScript(([c, e]) => { window.EDICTUM_FIREBASE_CONFIG = c; window.EDICTUM_EMULATORS = e; }, [CONFIG, EMULATORS]);
   const p = await ctx.newPage();
   p.on('pageerror', e => errors.push(tag + ' PAGEERROR ' + e.message));
@@ -78,6 +80,10 @@ export async function player(tag, opts = {}) {
   });
   p.ctx = ctx; p.tag = tag;
   if(!opts.recovery)await p.addLocatorHandler(p.locator('[data-ed="recovery-saved"]'),async locator=>{await locator.click();});
+  /* every player but one that waits for it sees the recovery code's dialog at founding, as before its wait (src/shim.js
+     recoveryWait): one that does not keep it has it put away there, not over whatever its first real decision opens
+     (the Assembly's summons ceremony took the focus from its dialog, CI 6 Dec) */
+  if(!opts.recoveryWait)await ctx.addInitScript(()=>{window.EDICTUM_RECOVERY_NOW=1;});
   /* a new Delegate's letter of appointment (game/edictum.html asmLetter) opens once a term over whatever is on screen */
   await p.addLocatorHandler(p.locator('#dl-appt [data-act="dl-close"]'),async locator=>{await locator.click();});
   return p;
