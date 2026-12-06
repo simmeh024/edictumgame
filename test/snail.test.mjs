@@ -12,7 +12,7 @@ const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8
 const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.ok(i >= 0 && j > i, `source has ${a} … ${b}`); return src.slice(i, j); };
 const H = 3600e3, DAY = 864e5, FROM = Date.UTC(2026, 11, 6, 12), NOW = Date.UTC(2026, 11, 7, 9);
 const HEAD = '/* ───────── Bartholomew the snail: a story in three edicts';
-const SECTION = cut(HEAD, '/* ───────── the desk, caught up once');
+const SECTION = cut(HEAD, '/* ───────── The Bigger Hammer');
 const TOAST = cut('/* Bartholomew the snail (his section is further down)', '/* the tick waits while the reader scrolls');
 const J = o => JSON.parse(JSON.stringify(o));
 
@@ -96,9 +96,10 @@ test('the people of the story are its own: no name is used anywhere else in the 
 test('the story comes after every older edict, so no edict number moves', () => {
   const code = src.slice(src.indexOf('<script>'), src.lastIndexOf('</script>'));
   const pushes = [...code.matchAll(/ISSUES\.push\(/g)].map(m => m.index);
-  assert.equal(pushes.at(-3), code.indexOf('for(const is of ASJ_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of ASJ_ISSUES){is.fo=1;'.length, 'after the Assembly’s summons');
-  assert.equal(pushes.at(-2), code.indexOf('for(const is of SN_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of SN_ISSUES){is.fo=1;'.length, 'then his');
-  assert.equal(pushes.at(-1), code.indexOf('for(const is of CNL_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of CNL_ISSUES){is.fo=1;'.length, 'and only the canal edict after him (canals.test.mjs)');
+  assert.equal(pushes.at(-4), code.indexOf('for(const is of ASJ_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of ASJ_ISSUES){is.fo=1;'.length, 'after the Assembly’s summons');
+  assert.equal(pushes.at(-3), code.indexOf('for(const is of SN_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of SN_ISSUES){is.fo=1;'.length, 'then his');
+  assert.equal(pushes.at(-2), code.indexOf('for(const is of BH_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of BH_ISSUES){is.fo=1;'.length, 'then the Bigger Hammer’s (bigger-hammer.test.mjs)');
+  assert.equal(pushes.at(-1), code.indexOf('for(const is of CNL_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of CNL_ISSUES){is.fo=1;'.length, 'and only the canal edict after them (canals.test.mjs)');
   assert.ok(src.indexOf(HEAD) < src.indexOf('/* ───────── the desk, caught up once'), 'the desk’s memo still wraps its syncInbox wrapper');
   assert.ok(src.indexOf('/* ───────── The Assembly\'s summons') < src.indexOf(HEAD), 'after the Assembly’s section, whose tests end at this one');
   assert.deepEqual(J(SN.map(is => is.snl)), [1, 2, 3]);
