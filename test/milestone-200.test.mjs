@@ -72,7 +72,7 @@ test('eight pieces of regalia: seven unlocks, the map colour through ctgMcOk and
 });
 
 test('one pop-up at a time: after the 50-player and 100-nation gifts, before the founders’ gift',()=>{
-  has("document.getElementById('m100')||document.getElementById('m200')||document.getElementById('m300')||!fgfOpen()",'the founders’ gift waits for it');
+  has("document.getElementById('m100')||document.getElementById('m200')||document.getElementById('m300')||document.getElementById('m400')||!fgfOpen()",'the founders’ gift waits for it');
   has("document.getElementById('m200')||document.getElementById('m100')||m50Due(n)&&!m50Later||m100Due(n)&&!M100.later||m100Busy()",'it waits for the others');
   assert.ok(at('const M200_EVERY=')>at('const m100Busy='),'after the 100-nation gift, whose m100Busy it uses');
 });

@@ -144,7 +144,7 @@ test('locked until held: visitors never see a piece the nation does not hold, an
 test('Redecorate lists them under More, the nation’s own first, each with the edict it comes with', () => {
   const n = nation(['m_crown', 'l_gaslamp']); ctx.S.nation = n; const O = K('OFE');
   Object.assign(O, { on: true, d: K('ofeFrom')(K('ofcDefault')(D, 'oval')), sel: -1, hist: [], fut: [], tab: 'more' });
-  const h = K('ofeTabBody')(n), [mine, ed] = h.split('<h4 class="ofe-h">From edicts ');
+  const h = K('ofeTabBody')(n), [mine, edAll] = h.split('<h4 class="ofe-h">From edicts '), ed = (edAll || '').split('<h4 class="ofe-h">From the 400-nation gift ')[0];
   assert.ok(ed, 'its own heading');
   assert.equal((mine.match(/data-ofe="add"/g) || []).length, 26, 'the free pieces as before, without the edicts’');
   assert.ok(ed.startsWith('<span class="ofe-edn">2 of 25</span></h4>'));
