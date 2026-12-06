@@ -86,7 +86,7 @@ test('a nation that gave the answer before today gets them on load, and a locked
 test('Past Green: a tincture painted with its own shimmer, and an accent colour for light and dark', () => {
   assert.match(html, /pgreen:\['Past Green','#34B58E'\]\};/);
   assert.match(html, /CZ_TN_U=\{[^}]*pgreen:'tn-pgreen'\},CZ_TN_FB=\{[^}]*pgreen:'vert'\};/, 'locked, and shown as vert where not held');
-  assert.match(html, /F=t=>t==='gilt'\?`url\(#\$\{id\}au\)`:t==='pgreen'\?`url\(#\$\{id\}pg\)`:CZ_TINCT\[t\]\[1\]/);
+  assert.match(html, /F=t=>t==='gilt'\?`url\(#\$\{id\}au\)`:t==='pgreen'\?`url\(#\$\{id\}pg\)`:CZ_FUR\[t\]\?`url\(#\$\{id\}f\$\{t\}\)`:CZ_TINCT\[t\]\[1\]/);
   assert.match(html, /\(uses\('pgreen'\)\?czPgDef\(id\+'pg',!o\.label\):''\)/);
   const def = new Function('const mfxRM=()=>false;' + fn('czPgDef') + 'return czPgDef;')();
   assert.match(def('x', false), /^<linearGradient id="x"[^>]*>(<stop [^>]*\/>){6}<animateTransform /);

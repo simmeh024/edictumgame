@@ -123,6 +123,29 @@ await A.click('#al-charter button[type="submit"]');
 check('the second colour and the arms are saved', await until(async () => { const f = await alDoc(D); return f?.ac?.stringValue === ac && f?.ar?.mapValue?.fields?.c?.stringValue === 'lion' && f.ar.mapValue.fields.t.arrayValue.values[0].stringValue === 'gules'; }, 10000));
 check('and worn by the head', await until(async () => (await A.$eval('.al-head', el => el.style.getPropertyValue('--alc2')).catch(() => '')).toUpperCase() === ac.toUpperCase(), 8000));
 
+// the banner designed in the Flag Studio (heraldry plus, 6 Dec 2026): opened from the charter, the nation's own draft put
+// aside, the patterns and emblems above the alliance's level locked, saved as the alliance's (fj, with the simple banner
+// it stands for), and the nation's flag untouched
+const natFlag = await A.evaluate(() => JSON.stringify(G.S.nation.flag));
+await A.click('[data-act="al-fs"]');
+check('the Flag Studio opens for the banner', await until(async () => /the banner of The Iron Shield/.test(await text(A, '.fs-bar')), 6000));
+check('the banner keeps to its own tabs (no meaning, versions or sharing)', !(await A.$('.cst-tab[data-v="mean"]')) && !(await A.$('.cst-tab[data-v="hist"]')) && await shown(A, '.cst-tab[data-v="stripes"]'));
+check('patterns above level 5 are locked, with the level they open at', await count(A, '.fs-ptiles [aria-label*="Opens at alliance level 9"]') > 0 && await shown(A, '#c-p-tri-v'));
+await A.click('#c-p-tri-v');
+await A.evaluate(() => { const f = G.S.czFlag; f.c = ['#123456', '#FFFFFF', '#AA0000']; f.bd = 'frame'; f.bdc = '#111111'; f.e = 'star'; });
+await A.click('#c-p-tri-v');
+check('the banner draft is the Studio’s, not the nation’s', await A.evaluate(() => G.ALX().fsAlNow() && G.S.czFlag.p === 'tri-v'));
+await A.click('#c-flag-save');
+check('the banner is saved as the alliance’s design, with the simple banner it stands for', await until(async () => { const f = await alDoc(D); if (!f?.fj?.stringValue) return false; const j = JSON.parse(f.fj.stringValue); return j.p === 'tri-v' && j.c[0] === '#123456' && j.bd === 'frame' && f.em?.mapValue?.fields?.p?.stringValue === 'tri-v'; }, 10000));
+await shot(A, 'banner-studio');
+await A.click('#fs-close');
+check('closing gives the nation its own draft back, its flag untouched', await until(async () => !(await A.evaluate(() => G.ALX().fsAlNow())) && await A.evaluate(f => JSON.stringify(G.S.nation.flag) === f, natFlag), 4000));
+check('the charter shows the designed banner and the way back to a simple one', await until(async () => await shown(A, '[data-act="al-fs-plain"]') && !(await A.$('#al-ed-p')), 8000));
+check('the head’s banner is drawn from the design (its border)', await until(async () => await A.evaluate(aid => { const A = G.ALX().politics().al.get(aid); const f = G.ALX().alFlagOf(A.doc); return f.p === 'tri-v' && f.bd === 'frame'; }, D), 8000));
+await shot(A, 'banner-charter');
+await A.click('[data-act="al-fs-plain"]');
+check('back to a simple banner', await until(async () => { const f = await alDoc(D); return f && (!f.fj || 'nullValue' in f.fj); }, 10000) && await until(async () => await shown(A, '#al-ed-p'), 8000));
+
 // the channel: its band, titles in colour, and its events between the messages
 await subTo(B, 'channel');
 await B.fill('#al-chat-x', 'Shields up, friends.'); await B.click('#al-chat-form button[type="submit"]');

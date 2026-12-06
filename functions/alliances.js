@@ -23,6 +23,9 @@ import { SC_KEEP, SC_AL_MAX, SC_MSG, scDay, scContents, scTotal } from './supply
                             ac its second colour (beside col; without it the game takes one from the banner) and ar its
                             coat of arms {s, d, t: [field, second], c, ct} (without it the game draws arms from the
                             banner); the game keeps only the shields, divisions, tinctures and charges it knows
+                            fj? the banner as the Flag Studio designs it (a flag's JSON, at most AL_FJ characters; em
+                            stays the simple banner it stands for, for the arms and the second colour); the game keeps
+                            only the patterns and emblems the alliance's level opens
                             mem {uid: {t: joined, r?: an office (AL_OFFICES) or 'o' an officer from before}}; ld the
                             leader (a member); fd who founded it
                             npc {id: t} computer members; iv {uid: t} invitations, ivb {uid: inviter} who sent each (for
@@ -75,6 +78,7 @@ const COL = v => typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v.toUppe
 const KEY = v => typeof v === 'string' && /^[a-z0-9-]{1,24}$/.test(v) ? v : '';
 const day = t => new Date(t).toISOString().slice(0, 10);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+export const AL_FJ = 6000;
 export const AL_NAME = 40, AL_TAG = 4, AL_MOTTO = 80, AL_NOTE = 200, AL_POST = 1000, AL_GAP = 8000, AL_HOUR = 40;
 const AWAY = 7 * DAY, TALLY_EVERY = 20 * 3600000, TALLY_WINDOW = 2 * DAY, PEACE_WAIT = 3 * DAY;
 const ROLE = { m: 1, o: 2, s: 2, p: 2, g: 2, w: 2, x: 2, ld: 3 };
@@ -85,6 +89,14 @@ function emblem(e) {
   const p = KEY(e.p);
   if (!p || c.length !== 3 || c.some(x => !x)) return null;
   return { p, c, e: KEY(e.e) || 'none', ec: COL(e.ec) || '#F2C230' };
+}
+/* the banner as the Flag Studio designs it: a flag's JSON (an object with a pattern and colours), no longer than
+   AL_FJ and with no markup; the game draws it through its own flag code, which keeps only what it knows */
+function flagJSON(x) {
+  if (typeof x !== 'string' || x.length < 2 || x.length > AL_FJ || /[<>]/.test(x)) return null;
+  let o; try { o = JSON.parse(x); } catch (e) { return null; }
+  if (!o || typeof o !== 'object' || Array.isArray(o) || typeof o.p !== 'string' || !Array.isArray(o.c)) return null;
+  return x;
 }
 /* an alliance's coat of arms: a shield, a division, two tinctures, a charge (or none) and its tincture, each a key the
    game knows (it shows the banner's arms in place of one it does not) */
@@ -374,6 +386,8 @@ async function alEdit(db, who, d) {
     }
     if (d.mo !== undefined) ch.mo = line(d.mo, AL_MOTTO);
     if (d.em !== undefined) { const em = emblem(d.em); if (!em) throw new HttpsError('invalid-argument', 'That banner cannot be used.'); ch.em = em; }
+    /* the Flag Studio's design of the banner (null goes back to the simple banner) */
+    if (d.fj !== undefined) { const fj = d.fj === null ? null : flagJSON(d.fj); if (fj === null && d.fj !== null) throw new HttpsError('invalid-argument', 'That banner cannot be used.'); ch.fj = fj; }
     if (d.col !== undefined) { const c = COL(d.col); if (!c) throw new HttpsError('invalid-argument', 'Choose a colour.'); ch.col = c; }
     /* the second colour ('' goes back to the banner's), and the coat of arms (null goes back to the banner's) */
     if (d.ac !== undefined) { const c = d.ac === '' ? '' : COL(d.ac); if (c === '' && d.ac !== '') throw new HttpsError('invalid-argument', 'Choose a second colour.'); ch.ac = c; }
