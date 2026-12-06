@@ -347,8 +347,9 @@ test('where it is kept, and how the composer reaches the page', () => {
   assert.ok(!/NX_KEYS\.anth\b(?!L|U|D)/.test(shim), 'the adopted anthem stays shared');
   assert.equal(src.split("/*ANTHEM_URL*/''").length, 2, 'one place for the engine’s address');
   assert.ok(/hashed\(out, 'anthem', 'js'/.test(build) && /\/\*ANTHEM_URL\*\/''/.test(build), 'the build writes the engine as a cached file and puts its address in the game');
-  /* the edict comes after every older edict, so no number moves; only the Assembly's summons came after it (assembly-summons.test.mjs) */
+  /* the edict comes after every older edict, so no number moves; only the Assembly's summons (assembly-summons.test.mjs) and Bartholomew the snail's (snail.test.mjs) came after it */
   const pushes = [...src.matchAll(/ISSUES\.push\(/g)].map(m => m.index);
-  assert.equal(pushes.at(-2), src.indexOf('for(const is of AN_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of AN_ISSUES){is.fo=1;'.length, 'the anthem edict is pushed after every older one');
-  assert.equal(pushes.at(-1), src.indexOf('for(const is of ASJ_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of ASJ_ISSUES){is.fo=1;'.length, 'then only the Assembly’s summons');
+  assert.equal(pushes.at(-3), src.indexOf('for(const is of AN_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of AN_ISSUES){is.fo=1;'.length, 'the anthem edict is pushed after every older one');
+  assert.equal(pushes.at(-2), src.indexOf('for(const is of ASJ_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of ASJ_ISSUES){is.fo=1;'.length, 'then the Assembly’s summons');
+  assert.equal(pushes.at(-1), src.indexOf('for(const is of SN_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of SN_ISSUES){is.fo=1;'.length, 'then only Bartholomew the snail’s');
 });
