@@ -7730,6 +7730,10 @@ svg.cu-note.cu-note-v{width:28%!important;min-width:56px;height:auto!important;m
 .as-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:5px}.as-tile{position:relative;padding:3px;border:1px solid var(--rule);border-radius:6px;background:var(--sheet);cursor:pointer;aspect-ratio:5/6;display:grid;place-items:center}
 .as-tile svg{width:100%;height:100%;display:block}.as-tile.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}.as-tile.lk{opacity:.55}.as-tile .lock,.as-tile>svg+svg{position:absolute;right:2px;top:2px;width:12px;height:12px}
 .as-none{font-size:11px;color:var(--ink-2)}
+.as-sel{width:100%;font-size:12.5px;padding:4px 6px}
+.al-ban-st{display:flex;flex-wrap:wrap;gap:8px;align-items:center;grid-column:1/-1}.al-ban-st .hint{flex-basis:100%}
+.fs-alh{font:500 13px/1.2 var(--f-body);color:var(--ink-2);letter-spacing:0;text-transform:none}.fs-alnote{margin:0 0 4px}
+.as-tn .cz-tsw{display:block}
 .as-tincs{display:flex;flex-wrap:wrap;gap:4px}.as-tn{padding:2px;border:1px solid var(--rule);border-radius:50%;background:none;cursor:pointer;line-height:0}.as-tn.on{outline:2px solid var(--accent);outline-offset:1px}.as-tn.lk{opacity:.5}
 .as-use svg{width:72px!important;height:auto}.ast .cst-lay{grid-template-columns:22px 1fr 22px!important}
 .cst-out{border-color:var(--rule)!important}.cst-fx{font:inherit;font-size:11px;background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-radius:4px;padding:1px;width:100%}
@@ -35045,6 +35049,9 @@ const czShGot=(n,s)=>CZ_SH_GIFT[s]===300?m300Got(n):CZ_SH_GIFT[s]===200?m200Got(
 const czShOk=(n,s)=>CZ_SH_SHOP[s]?(!!n&&(czMine().has(CZ_SH_SHOP[s])||!!(cz(n).a&&cz(n).a.s===s))):CZ_SH_GIFT[s]?!!n&&(czShGot(n,s)||!!(cz(n).a&&cz(n).a.s===s)):!CZ_SH_CITY[s]||(!!n&&((n.cities||[]).length>=CZ_SH_CITY[s]||!!(cz(n).a&&cz(n).a.s===s)));
 const czShHow=s=>s==='snowcap'||(CZ_SH_SHOP[s]&&UNLOCKS[CZ_SH_SHOP[s]]&&UNLOCKS[CZ_SH_SHOP[s]].src==='ach')?unlockHow(CZ_SH_SHOP[s]):s==='midnight'?'Part of the Black Friday Pack in the Shop.':s==='scutum'?'Part of the Old Republic Pack in the Shop.':s==='rope'?'Part of the Age of Sail Pack in the Shop.':s==='gable'?'Part of the Tulip Mania Pack in the Shop.':s==='zimbabwe'?'Part of the African Kingdoms Pack in the Shop.':s==='hoplon'?'Part of the Spartan Pack in the Shop.':s==='icicle'?unlockHow('sh-icicle'):CZ_SH_GIFT[s]?`The ${CZ_SHIELDS[s]} shield was a gift to the nations that were here when Edictum reached ${CZ_SH_GIFT[s]===50?'50 players':CZ_SH_GIFT[s]+' nations'}.`:`Found ${CZ_SH_CITY[s]===5?'five':CZ_SH_CITY[s]} cities to use the ${CZ_SHIELDS[s]} shield.`;
 const CZ_TINCT={or:['Or','#E2B13C'],argent:['Argent','#F2F1EA'],gules:['Gules','#C0282D'],azure:['Azure','#2457A6'],vert:['Vert','#23804A'],purpure:['Purpure','#743A8E'],rose:['Rose','#E07AAA'],tenne:['Tenné','#D0671F'],celeste:['Celeste','#6FA8DC'],murrey:['Murrey','#8A2846'],cendree:['Cendrée','#9EA3A8'],brunatre:['Brunâtre','#7A4A28'],carnation:['Carnation','#EDB68F'],sable:['Sable','#1E1E1E'],
+  /* the furs (CZ_FUR): a ground strewn with ermine spots, vair bells or potent crutches, painted as a pattern (czFurDef),
+     and neither metal nor colour, so they sit on either */
+  ermine:['Ermine','#F0EFE6'],ermines:['Ermines','#2A2A2A'],erminois:['Erminois','#D9AD45'],pean:['Pean','#2B2620'],vair:['Vair','#8FA6CF'],potent:['Potent','#7F98C4'],
   lime:['Lime','#7CC93A'],turq:['Turquoise','#1FA6A0'],nuit:['Night blue','#17224D'],gilt:['Shining gold','#E6B640'],plat:['Platinum','#C3CCD6'],
   /* the colour the physicists found (the edict “Somewhere Past Green”): painted with a slow shimmer (czPgDef) */
   pgreen:['Past Green','#34B58E']};
@@ -35056,16 +35063,61 @@ const CZ_TN_U={lime:'tn-lime',turq:'tn-turq',nuit:'tn-nuit',gilt:'tn-gilt',plat:
 const czTnOk=t=>!CZ_TN_U[t]||czMine().has(CZ_TN_U[t]);
 const czTnKey=id=>Object.keys(CZ_TN_U).find(t=>CZ_TN_U[t]===id)||'';
 /* swap any earned tincture a nation does not hold for its free neighbour (holds: id => bool) */
-function czTnKeep(a,holds){if(!a)return a;const f=t=>CZ_TN_U[t]&&!holds(CZ_TN_U[t])?CZ_TN_FB[t]:t;a.t=[f(a.t[0]),f(a.t[1])];a.ct=f(a.ct);for(const k of ['ot','ct2','sut'])if(a[k])a[k]=f(a[k]);return a;}
-const czTnCls=t=>(CZ_METAL[t]?' met':'')+(t==='gilt'?' gilt':'')+(t==='pgreen'?' pgreen':'');
+function czTnKeep(a,holds){if(!a)return a;const f=t=>CZ_TN_U[t]&&!holds(CZ_TN_U[t])?CZ_TN_FB[t]:t;a.t=[f(a.t[0]),f(a.t[1])];a.ct=f(a.ct);for(const k of ['ot','ct2','sut','sut2','smt','cqt','cqct','crt'])if(a[k])a[k]=f(a[k]);if(Array.isArray(a.cx))a.cx=a.cx.map(t=>t?f(t):t);return a;}
+/* each fur: its ground, the colour of its spots, bells or crutches, and which they are (e ermine, v vair, p potent) */
+const CZ_FUR={ermine:['#F2F1EA','#1E1E1E','e'],ermines:['#1E1E1E','#F2F1EA','e'],erminois:['#E2B13C','#1E1E1E','e'],pean:['#1E1E1E','#E2B13C','e'],vair:['#F2F1EA','#2457A6','v'],potent:['#F2F1EA','#2457A6','p']};
+/* one tile of a fur, [width, height, shapes]: two ermine spots a tile; vair bells and potent crutches a row of them over a
+   row set half a step along. No brackets or quotes in the shapes, so a swatch can carry them in a CSS url() as they are. */
+function czFurTile(t){
+  const [g,k,w]=CZ_FUR[t],q=v=>Math.round(v*100)/100;
+  if(w==='e'){const spot=(x,y)=>`<circle cx="${x}" cy="${q(y-3.4)}" r="1.15"/><circle cx="${q(x-2.3)}" cy="${q(y-1.8)}" r="1.15"/><circle cx="${q(x+2.3)}" cy="${q(y-1.8)}" r="1.15"/><path d="M${x},${q(y-1.2)}C${q(x-1.4)},${q(y+1.2)} ${q(x-2.7)},${q(y+3.8)} ${q(x-2.6)},${y+6}L${q(x-1.1)},${q(y+4.6)}L${x},${q(y+6.8)}L${q(x+1.1)},${q(y+4.6)}L${q(x+2.6)},${y+6}C${q(x+2.7)},${q(y+3.8)} ${q(x+1.4)},${q(y+1.2)} ${x},${q(y-1.2)}Z"/>`;
+    return [20,22,`<rect width="20" height="22" fill="${g}"/><g fill="${k}">${spot(5,6)}${spot(15,17)}</g>`];}
+  const one=w==='v'?(x,y)=>`M${x},${y+10}L${x+2},${y+8}V${y+3}L${x+5},${q(y+.6)}L${x+8},${y+3}V${y+8}L${x+10},${y+10}Z`:(x,y)=>`M${x},${y+10}V${y+5}H${x+3}V${y}H${x+7}V${y+5}H${x+10}V${y+10}Z`;
+  return [10,20,`<rect width="10" height="20" fill="${g}"/><path d="${one(0,0)}${one(-5,10)}${one(5,10)}" fill="${k}"/>`];
+}
+/* a fur as an SVG pattern, laid on the shield's own units (spots about six across a shield, bells about seven) */
+function czFurDef(gid,t){const [w,h,art]=czFurTile(t);return `<pattern id="${gid}" patternUnits="userSpaceOnUse" width="${w}" height="${h}" patternTransform="scale(${CZ_FUR[t][2]==='e'?.8:1.5})">${art}</pattern>`;}
+/* the CSS background of a tincture's swatch: its colour, or a fur's ground with its tile on top */
+const czTnBg=t=>{if(!CZ_FUR[t])return CZ_TINCT[t][1];const [w,h,art]=czFurTile(t),k=CZ_FUR[t][2]==='e'?.55:.7;return `${CZ_FUR[t][0]} url(data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${art}</svg>`)}) 0 0/${Math.round(w*k*100)/100}px ${Math.round(h*k*100)/100}px`;};
+/* the dark line round a charge: grey on the darkest tinctures, so it still shows */
+const czDk=t=>t==='sable'||t==='nuit'||t==='ermines'||t==='pean'?'#8d8d8d':'#151515';
+const czTnCls=t=>(CZ_METAL[t]?' met':'')+(t==='gilt'?' gilt':'')+(t==='pgreen'?' pgreen':'')+(CZ_FUR[t]?' fur':'');
 /* a round swatch of a tincture; Shining gold's paint and glint come from the stylesheet */
-const czTnSw=t=>`<span class="cz-tsw${czTnCls(t)}"${t==='gilt'?'':` style="background:${CZ_TINCT[t][1]}"`} aria-hidden="true"></span>`;
+const czTnSw=t=>`<span class="cz-tsw${czTnCls(t)}"${t==='gilt'?'':` style="background:${czTnBg(t)}"`} aria-hidden="true"></span>`;
+/* lines of partition (a.ln for the division, a.lo for the ordinary): [period, depth, points a period] for each */
+const CZ_LN={wavy:'Wavy',indented:'Indented',dancetty:'Dancetty',embattled:'Embattled',engrailed:'Engrailed',invected:'Invected'};
+const CZ_LNP={wavy:[16,2.6,10],indented:[8,2.4,2],dancetty:[25,5.5,2],embattled:[12,3.2,2],engrailed:[10,3,8],invected:[10,3,8]};
+/* a plain field, a bordure, chequy and gyronny take no line */
+const CZ_LN_NO={plain:1,bordure:1,chequy:1,gyronny:1};
+const czLnOk=d=>typeof d==='string'&&!czHas(CZ_LN_NO,d)&&(czHas(CZ_DIVS,d)||czHas(CZ_ORD,d));
+/* the charges turned (a.cp): the Studio's name, the blazon's word, and the turn inside the charge's 100-unit box */
+const CZ_CP={cont:['Turned','contourné','matrix(-1 0 0 1 100 0)'],bend:['Bendwise','bendwise','translate(50 50) rotate(45) scale(.86) translate(-50 -50)'],bendsin:['Bendwise sinister','bendwise sinister','translate(50 50) rotate(-45) scale(.86) translate(-50 -50)'],rev:['Upside down','reversed','matrix(1 0 0 -1 0 100)']};
+/* a canton in dexter chief or an inescutcheon in the middle (a.cq) */
+const CZ_CQ={canton:['Canton','a canton'],inesc:['Inescutcheon','an inescutcheon']};
+/* mantling (a.mn) in four styles */
+const CZ_MN={1:'In the shield’s tinctures',2:'Leafy',3:'Robe of estate',4:'Ribbons'};
+/* beasts among the charges that may stand as supporters, each with the charge held (c-<key>) */
+const CZ_SUP_B=['horse','wolf','bear','bull','swan','cockerel','hare','owl','dove','elephant','reindeer','dragon','griffin','unicorn','phoenix','pegasus','seahorse','cockatrice','hydra','salamander'];
+const czSupOk=k=>typeof k==='string'&&CZ_SUP_B.includes(k)&&czHas(UNLOCKS,'c-'+k);
+/* drop from arms what a nation does not hold (holds: id => bool): the second charge, the semé, the canton's charge, the
+   crest's charge and beast supporters (the sinister one stands in for a dexter one that is gone) */
+function czArmsKeep(a,holds){
+  if(!a)return a;
+  if(a.c2&&!holds(a.c2)){delete a.c2;delete a.ct2;}
+  if(a.sm&&!holds(a.sm)){delete a.sm;delete a.smt;}
+  if(a.cqc&&!holds(a.cqc)){delete a.cqc;delete a.cqct;}
+  if(a.crc&&!holds(a.crc)){delete a.crc;delete a.crt;if(a.cr==='ch')delete a.cr;}
+  const ok=k=>!k||czHas(CZ_SUP,k)||holds('c-'+k);
+  if(!ok(a.su2))delete a.su2;
+  if(!ok(a.su)){if(a.su2){a.su=a.su2;delete a.su2;}else{for(const k of ['su','sut','su2','sut2','san'])delete a[k];}}
+  return a;
+}
 const CZ_DIVS={plain:'Plain',pale:'Per pale',fess:'Per fess',bend:'Per bend',bendsin:'Per bend sinister',quarterly:'Quarterly',perchev:'Per chevron',persalt:'Per saltire',chief:'Chief',fessb:'Fess',paleb:'Pale',bendb:'Bend',cross:'Cross',saltire:'Saltire',chevron:'Chevron',bordure:'Bordure',paly:'Paly',barry:'Barry',chequy:'Chequy',gyronny:'Gyronny',pile:'Pile'};
-const CZ_CREST={helm:'a helm',crown:'a crown',coronet:'a coronet',mural:'a mural crown',star:'a star on a wreath',wreath:'a wreath of the colours'};
+const CZ_CREST={helm:'a helm',crown:'a crown',coronet:'a coronet',mural:'a mural crown',star:'a star on a wreath',wreath:'a wreath of the colours',plumes:'three ostrich plumes',cap:'a cap of maintenance',wings:'a pair of wings on a wreath',ch:'a charge on a wreath'};
 const CZ_SUP={lion:'two lions',eagle:'two eagles',stag:'two stags',animal:'two of the national animal'};
 /* supporters only alliances' arms take (alArmsFull): a trade bloc's elephants, a cultural union's doves, an accord's owls */
 const CZ_SUP_X={elephant:'two elephants',dove:'two doves',owl:'two owls'};
-const CZ_COMP={grass:'a grassy mount',rock:'a rock',waves:'waves of the sea'};
+const CZ_COMP={grass:'a grassy mount',rock:'a rock',waves:'waves of the sea',walls:'a wall embattled',ice:'a floe of ice',dunes:'dunes of sand',clouds:'clouds',books:'a pile of books',coins:'a heap of coins'};
 const CZ_ORD={chief:'a chief',fessb:'a fess',paleb:'a pale',bendb:'a bend',cross:'a cross',saltire:'a saltire',chevron:'a chevron',bordure:'a bordure',pile:'a pile'};
 const CZ_CHB={lion:'a lion rampant',eagle:'an eagle displayed',tower:'a tower',sheaf:'a garb',star:'a mullet',sun:'a sun in splendour',tree:'an oak tree',rose:'a rose',crown:'a crown',book:'a book open',hammer:'a hammer',key:'a key',owl:'an owl',ship:'a ship',anchor:'an anchor',fish:'a fish naiant',stag:'a stag’s head caboshed',bee:'a bee volant',moon:'a crescent',fleur:'a fleur-de-lis',mount:'a trimount',sword:'a sword erect',bell:'a bell',harp:'a harp',acorn:'an acorn slipped',torch:'a torch inflamed',scales:'a pair of scales',hourglass:'an hourglass',quill:'a quill pen',helm:'a ship’s wheel',grapes:'a bunch of grapes',lighthouse:'a lighthouse',dove:'a dove volant',pine:'a pine tree',horseshoe:'a horseshoe',heart:'a heart',compass:'a compass rose',axe:'an axe erect',
   spyglass:'a spyglass bendwise',letter:'a letter sealed',candle:'a candle in a chamberstick',lantern:'a lantern',signpost:'a signpost',spade:'a spade erect',mace:'a mace of office',
@@ -35122,8 +35174,22 @@ function czCleanArms(a,u){
   const num=(v,lo,hi)=>typeof v==='number'&&Number.isFinite(v)?Math.round(Math.min(hi,Math.max(lo,v))*10)/10:null;
   if(c&&num(a.px,0,100)!==null&&num(a.py,0,120)!==null){o.px=num(a.px,0,100);o.py=num(a.py,0,120);}if(c&&num(a.ps,.5,1.8)!==null&&a.ps!==1)o.ps=num(a.ps,.5,1.8);
   let c2=czU(a.c2)&&UNLOCKS[a.c2].k==='charge'?a.c2:'';if(c2&&u&&UNLOCKS[c2].src!=='free'&&!u.includes(c2))c2='';if(c2){o.c2=c2;o.ct2=T(a.ct2)||'or';}
-  if(CZ_CREST[a.cr])o.cr=a.cr;if(CZ_SUP[a.su]){o.su=a.su;o.sut=T(a.sut)||'or';if(a.su==='animal'&&typeof a.san==='string'){const sn=a.san.replace(/[<>"`\\{}]/g,'').trim().slice(0,30);if(sn)o.san=sn;}}
-  if(a.mn===1)o.mn=1;if(CZ_COMP[a.cm])o.cm=a.cm;if(typeof a.mt==='string'){const mt=czText(a.mt,60);if(mt)o.mt=mt;}
+  /* the crest's own charge on a wreath (cr ch: crc, crt); supporters, the sinister one a beast or a tincture of its own
+     where su2, sut2 say (a beast among the charges held, CZ_SUP_B); mantling in four styles (CZ_MN) */
+  const chOk=k=>czU(k)&&UNLOCKS[k].k==='charge'&&!(u&&UNLOCKS[k].src!=='free'&&!u.includes(k))?k:'';
+  if(czHas(CZ_CREST,a.cr)){const crc=a.cr==='ch'?chOk(a.crc):'';if(a.cr!=='ch'||crc){o.cr=a.cr;if(crc){o.crc=crc;o.crt=T(a.crt)||o.t[1];}}}
+  const sOk=k=>czHas(CZ_SUP,k)||czSupOk(k)&&!!chOk('c-'+k);
+  if(sOk(a.su)){o.su=a.su;o.sut=T(a.sut)||'or';if(a.su2!==a.su&&sOk(a.su2))o.su2=a.su2;if(T(a.sut2)&&a.sut2!==o.sut)o.sut2=a.sut2;
+    if((o.su==='animal'||o.su2==='animal')&&typeof a.san==='string'){const sn=a.san.replace(/[<>"`\\{}]/g,'').trim().slice(0,30);if(sn)o.san=sn;}}
+  if([1,2,3,4].includes(a.mn))o.mn=a.mn;if(czHas(CZ_COMP,a.cm))o.cm=a.cm;if(typeof a.mt==='string'){const mt=czText(a.mt,60);if(mt)o.mt=mt;}
+  /* lines of partition for the division and the ordinary (ln, lo); the charges turned (cp), the second and third in
+     tinctures of their own (cx, '' for the first's); a field semé of a small charge (sm, smt); a canton or an
+     inescutcheon, plain or charged (cq, cqt, cqc, cqct) */
+  if(czHas(CZ_LN,a.ln)&&czLnOk(o.d))o.ln=a.ln;if(o.or&&czHas(CZ_LN,a.lo)&&czLnOk(o.or))o.lo=a.lo;
+  if(c&&czHas(CZ_CP,a.cp))o.cp=a.cp;
+  if(o.cn&&Array.isArray(a.cx)){const cx=a.cx.slice(0,o.cn-1).map(v=>T(v)||'');if(cx.some(Boolean))o.cx=cx;}
+  const sm=chOk(a.sm);if(sm){o.sm=sm;o.smt=T(a.smt)||'or';}
+  if(czHas(CZ_CQ,a.cq)){o.cq=a.cq;o.cqt=T(a.cqt)||'ermine';const q=chOk(a.cqc);if(q){o.cqc=q;o.cqct=T(a.cqct)||'or';}}
   return u?czTnKeep(o,id=>u.includes(id)):o;
 }
 function czCleanSym(s){
@@ -35171,7 +35237,7 @@ function cz(n){
   const key=UNLOCK_SOURCES.length+':'+czVer+':'+(n===S.nation?czMine().size:'x'),m=CZ_MEMO.get(n);if(m&&m.k===key)return m.v;
   const raw=n.cz&&typeof n.cz==='object'?n.cz:{},v={};
   for(const f of Object.keys(CZ_KIND)){const id=raw[f];v[f]=czU(id)&&UNLOCKS[id].k===CZ_KIND[f]&&czHolds(n,id,raw)?id:CZ_DEF[f];}
-  v.a=czTnKeep(czCleanArms(raw.a,null),id=>czHolds(n,id,raw));if(v.a&&v.a.c&&!czHolds(n,v.a.c,raw))v.a.c='';
+  v.a=czTnKeep(czCleanArms(raw.a,null),id=>czHolds(n,id,raw));if(v.a&&v.a.c&&!czHolds(n,v.a.c,raw))v.a.c='';czArmsKeep(v.a,id=>czHolds(n,id,raw));
   if(!v.a&&n.npc)v.a=czDefaultArms(n,1);
   v.sy=czCleanSym(raw.sy)||{};
   v.ds=dsMode(n);
@@ -35188,16 +35254,28 @@ function czDefaultArms(n,on){
 }
 function czDate(hd){if(!hd)return '';const m=+hd.slice(0,2),d=+hd.slice(3);return d+' '+CZ_MON[m-1];}
 function czBlazon(a){
-  const T=k=>CZ_TINCT[k][0].toLowerCase(),t0=T(a.t[0]),t1=T(a.t[1]),d=a.d;
-  let s=d==='plain'?t0:CZ_ORD[d]?`${t0}, ${CZ_ORD[d]} ${t1}`:d==='paly'?`paly of six ${t0} and ${t1}`:d==='barry'?`barry of eight ${t0} and ${t1}`:d==='gyronny'?`gyronny of eight ${t0} and ${t1}`:`${CZ_DIVS[d].toLowerCase()} ${t0} and ${t1}`;
-  if(a.or&&CZ_ORD[a.or])s+=`, ${CZ_ORD[a.or]} ${T(a.ot||'or')}`;
-  if(a.c&&czU(a.c)){const one=CZ_CHB[a.c.slice(2)]||'a '+UNLOCKS[a.c].n.toLowerCase(),k=a.cn>1?a.cn:1;
+  const T=k=>CZ_TINCT[k][0].toLowerCase(),t0=T(a.t[0]),t1=T(a.t[1]),d=a.d,L=(ln,x)=>ln&&czHas(CZ_LN,ln)&&czLnOk(x)?' '+CZ_LN[ln].toLowerCase():'',ln=L(a.ln,d);
+  const nm=id=>CZ_CHB[id.slice(2)]||'a '+UNLOCKS[id].n.toLowerCase();
+  let s=d==='plain'?t0:CZ_ORD[d]?`${t0}, ${CZ_ORD[d]}${ln} ${t1}`:d==='paly'?`paly${ln} of six ${t0} and ${t1}`:d==='barry'?`barry${ln} of eight ${t0} and ${t1}`:d==='gyronny'?`gyronny of eight ${t0} and ${t1}`:`${CZ_DIVS[d].toLowerCase()}${ln} ${t0} and ${t1}`;
+  if(a.sm&&czU(a.sm))s+=`${d==='plain'?'':','} semé of ${plural(UNLOCKS[a.sm].n.toLowerCase())} ${T(a.smt||'or')}`;
+  if(a.or&&CZ_ORD[a.or])s+=`, ${CZ_ORD[a.or]}${L(a.lo,a.or)} ${T(a.ot||'or')}`;
+  if(a.c&&czU(a.c)){const one=nm(a.c),k=a.cn>1?a.cn:1,cp=czHas(CZ_CP,a.cp)?' '+CZ_CP[a.cp][1]:'';
     const many=k>1?(['','','two ','three '][k]+plural(UNLOCKS[a.c].n.toLowerCase())+(a.ca==='fess'?' in fess':a.ca==='pale'?' in pale':'')):one;
-    s+=`, ${(CZ_ORD[d]&&d!=='chief'&&d!=='bordure')||a.or&&a.or!=='chief'&&a.or!=='bordure'?'over all ':''}${many} ${T(a.ct)}`;}
-  if(a.c2&&czU(a.c2))s+=`, in chief ${CZ_CHB[a.c2.slice(2)]||'a '+UNLOCKS[a.c2].n.toLowerCase()} ${T(a.ct2||'or')}`;
-  const ext=[a.cr&&CZ_CREST[a.cr]?'for a crest, '+CZ_CREST[a.cr]:'',a.su&&CZ_SUP[a.su]?'supporters, '+(a.su==='animal'&&a.san?'two '+plural(a.san.toLowerCase()):CZ_SUP[a.su])+' '+T(a.sut||'or'):'',a.cm&&CZ_COMP[a.cm]?'on '+CZ_COMP[a.cm]:''].filter(Boolean);
+    const cx=k>1&&Array.isArray(a.cx)?a.cx.slice(0,k-1).map(t=>t||a.ct):[],tn=cx.some(t=>t!==a.ct)?[a.ct,...cx].map(T).join(', ').replace(/, ([^,]*)$/,' and $1'):T(a.ct);
+    s+=`, ${(CZ_ORD[d]&&d!=='chief'&&d!=='bordure')||a.or&&a.or!=='chief'&&a.or!=='bordure'?'over all ':''}${many}${cp} ${tn}`;}
+  if(a.c2&&czU(a.c2))s+=`, in chief ${nm(a.c2)} ${T(a.ct2||'or')}`;
+  if(a.cq&&czHas(CZ_CQ,a.cq)){s+=`, ${CZ_CQ[a.cq][1]} ${T(a.cqt||'ermine')}`;if(a.cqc&&czU(a.cqc))s+=` charged with ${nm(a.cqc)} ${T(a.cqct||'or')}`;}
+  const crest=a.cr&&czHas(CZ_CREST,a.cr)?(a.cr==='ch'&&a.crc&&czU(a.crc)?'on a wreath of the colours '+nm(a.crc)+' '+T(a.crt||a.t[1]):CZ_CREST[a.cr]):'';
+  const ext=[crest?'for a crest, '+crest:'',a.su&&(czHas(CZ_SUP,a.su)||czSupOk(a.su))?'supporters, '+czSupW(a):'',a.cm&&czHas(CZ_COMP,a.cm)?'on '+CZ_COMP[a.cm]:''].filter(Boolean);
   if(ext.length)s+='; '+ext.join('; ');
   return cap1(s);
+}
+/* the supporters in words: “two lions or”, or each side its own (“dexter a lion or, sinister a unicorn argent”) */
+function czSupW(a){
+  const T=k=>CZ_TINCT[k][0].toLowerCase(),nm=k=>k==='animal'?(a.san?a.san.toLowerCase():'national animal'):czU('c-'+k)?UNLOCKS['c-'+k].n.toLowerCase():k,an=w=>(/^[aeiou]/.test(w)?'an ':'a ')+w;
+  const s1=a.su,s2=a.su2&&(czHas(CZ_SUP,a.su2)||czSupOk(a.su2))?a.su2:a.su,t1=a.sut||'or',t2=a.sut2||t1;
+  if(s1===s2&&t1===t2)return (s1==='animal'&&!a.san?CZ_SUP.animal:'two '+plural(nm(s1)))+' '+T(t1);
+  return `dexter ${an(nm(s1))} ${T(t1)}, sinister ${an(nm(s2))} ${T(t2)}`;
 }
 
 /* ── drawing: charges (in a 100 × 100 box) ── */
@@ -35450,6 +35528,72 @@ function czDivBody(d,b,sp){
   }
   return '';
 }
+/* ── lines of partition: the edges of a division or an ordinary drawn wavy, indented, embattled… ──
+   Each shape is a list of corners [x, y, shaped], shaped saying whether the edge to the next corner takes the line. The
+   line's step is measured along the edge's own direction (left to right, or downwards), so the two edges of a fess and
+   the stripes of paly run in step; engrailed bites into the shape and invected bulges out of it. At a corner inside the
+   shield (a chevron's point, the middle of quarterly) the line eases to nothing, so the edges meet cleanly. */
+function czLnSeg(A,B,ln,inw){
+  const [P,Am,Q]=CZ_LNP[ln],dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy);if(L<.01)return [[A[0],A[1]],[B[0],B[1]]];
+  const ux=dx/L,uy=dy/L,fl=ux<-1e-9||(Math.abs(ux)<=1e-9&&uy<0),cx=fl?-ux:ux,cy=fl?-uy:uy;
+  const arc=ln==='engrailed'||ln==='invected',sg=ln==='invected'?-1:1,nx=arc?inw[0]*sg:-cy,ny=arc?inw[1]*sg:cx;
+  const s0=A[0]*cx+A[1]*cy,s1=B[0]*cx+B[1]*cy,ds=s1-s0;
+  const prof=v=>{const t=v/P-Math.floor(v/P);return ln==='wavy'?Math.sin(2*Math.PI*t):ln==='embattled'?(t<.5?1:-1):arc?Math.sqrt(Math.max(0,1-(2*t-1)**2)):(t<.5?4*t-1:3-4*t);};
+  const inS=p=>p[0]>1&&p[0]<99&&p[1]>1&&p[1]<119,ea=inS(A),eb=inS(B),tw=P*.6;
+  const pt=(u,v)=>{let w=1;if(ea)w=Math.min(w,u*L/tw);if(eb)w=Math.min(w,(1-u)*L/tw);const o=Am*prof(v)*Math.max(0,w);return [A[0]+dx*u+nx*o,A[1]+dy*u+ny*o];};
+  const st=P/Q,lo=Math.min(s0,s1),hi=Math.max(s0,s1),ks=[];for(let k=Math.ceil((lo+1e-6)/st);k*st<hi-1e-6;k++)ks.push(k*st);if(ds<0)ks.reverse();
+  const out=[pt(0,s0)];
+  for(const v of ks){const u=(v-s0)/ds;if(ln==='embattled'){const e=1e-4*Math.sign(ds);out.push(pt(u,v-e),pt(u,v+e));}else out.push(pt(u,v));}
+  out.push(pt(1,s1));return out;
+}
+function czLnPath(poly,ln){
+  let ar=0;for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length];ar+=a[0]*b[1]-b[0]*a[1];}
+  const q=v=>Math.round(v*10)/10,P=p=>q(p[0])+','+q(p[1]);let d='M'+P(poly[0]);
+  for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length];
+    if(a[2]){const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1;d+=czLnSeg(a,b,ln,ar>0?[-dy/L,dx/L]:[dy/L,-dx/L]).map(p=>'L'+P(p)).join('');}
+    else d+='L'+P(b);}
+  return d+'Z';
+}
+/* a band h either side of the line A–B, run on past the shield; a chevron's band, mitred at its point */
+function czBand(A,B,h){const dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,nx=-uy*h,ny=ux*h,a=[A[0]-ux*15,A[1]-uy*15],b=[B[0]+ux*15,B[1]+uy*15];return [[a[0]+nx,a[1]+ny,1],[b[0]+nx,b[1]+ny,0],[b[0]-nx,b[1]-ny,1],[a[0]-nx,a[1]-ny,0]];}
+function czChevPoly(h){
+  const L=[-8,108],T=[50,52],R=[108,108],u=(p,q)=>{const l=Math.hypot(q[0]-p[0],q[1]-p[1]);return [(q[0]-p[0])/l,(q[1]-p[1])/l];},d1=u(L,T),d2=u(T,R),n1=[-d1[1],d1[0]],n2=[-d2[1],d2[0]],k=1+n1[0]*n2[0]+n1[1]*n2[1],m=[(n1[0]+n2[0])/k,(n1[1]+n2[1])/k];
+  const Le=[L[0]-d1[0]*15,L[1]-d1[1]*15],Re=[R[0]+d2[0]*15,R[1]+d2[1]*15],o=(p,n,s)=>[p[0]+n[0]*h*s,p[1]+n[1]*h*s];
+  return [[...o(Le,n1,1),1],[...o(T,m,1),1],[...o(Re,n2,1),0],[...o(Re,n2,-1),1],[...o(T,m,-1),1],[...o(Le,n1,-1),0]];
+}
+function czDivPolys(d){
+  const R=(x0,y0,x1,y1,f)=>[[x0,y0,f[0]],[x1,y0,f[1]],[x1,y1,f[2]],[x0,y1,f[3]]];
+  switch(d){
+    case 'pale':return [R(50,-5,105,125,[0,0,0,1])];
+    case 'fess':return [R(-5,57,105,125,[1,0,0,0])];
+    case 'bend':return [[[-5,-5,1],[105,105,0],[105,125,0],[-5,125,0]]];
+    case 'bendsin':return [[[105,-5,1],[-5,105,0],[-5,125,0],[105,125,0]]];
+    case 'quarterly':return [R(50,-5,105,57,[0,0,1,1]),R(-5,57,50,125,[1,1,0,0])];
+    case 'perchev':return [[[-5,102,1],[50,46,1],[105,102,0],[105,125,0],[-5,125,0]]];
+    case 'persalt':return [[[-5,-5,1],[50,58,1],[-5,125,0]],[[105,-5,1],[50,58,1],[105,125,0]]];
+    case 'chief':return [R(-5,-5,105,34,[0,0,1,0])];
+    case 'fessb':return [R(-5,44,105,71,[1,0,1,0])];
+    case 'paleb':return [R(36,-5,64,125,[0,1,0,1])];
+    case 'bendb':return [czBand([-5,-5],[105,115],12)];
+    case 'cross':return [R(40,-5,60,125,[0,1,0,1]),R(-5,45,105,65,[1,0,1,0])];
+    case 'saltire':return [czBand([-5,-6],[105,126],8.5),czBand([105,-6],[-5,126],8.5)];
+    case 'chevron':return [czChevPoly(9.5)];
+    case 'pile':return [[[14,-5,0],[86,-5,1],[50,104,1]]];
+    case 'paly':return [1,3,5].map(i=>R(i*100/6,-5,(i+1)*100/6,125,[0,1,0,1]));
+    case 'barry':return [1,3,5,7].map(i=>R(-5,i*15,105,i*15+15,[1,0,1,0]));
+  }
+  return [];
+}
+/* a division or an ordinary with its line, each piece a path of its own (so overlapping pieces never cancel) */
+function czDivLn(d,b,ln){return czDivPolys(d).map(p=>`<path d="${czLnPath(p,ln)}" fill="${b}"/>`).join('');}
+/* a field semé: the small charge strewn in staggered rows, drawn once and used again */
+function czSeme(k,col,dk,id){let u='';for(let r=0;r<9;r++)for(let c=0;c<7;c++){const x=(r%2?14:6)+c*16,y=4+r*15;if(x<=102)u+=`<use href="#${id}sm" x="${x-6.5}" y="${y-6.5}"/>`;}return `<defs><g id="${id}sm" transform="scale(.13)">${czCharge(k,col,dk)}</g></defs>${u}`;}
+/* a canton in dexter chief, or an inescutcheon (the shield's own shape, small) in the middle; either may bear a charge */
+function czCanton(a,F,sp){
+  const t=a.cqt||'ermine',ct=a.cqct||'or',art=a.cqc&&czU(a.cqc)?czCharge(a.cqc.slice(2),F(ct),czDk(ct)):'';
+  if(a.cq==='canton')return `<rect x="-5" y="-5" width="41" height="41" fill="${F(t)}" stroke="#151515" stroke-width=".8"/>${art?`<g transform="translate(9 9) scale(.24)">${art}</g>`:''}`;
+  const s=.34;return `<g transform="translate(${50-50*s} ${+(58-60*s).toFixed(2)}) scale(${s})"><path d="${sp}" fill="${F(t)}" stroke="#151515" stroke-width="2.6"/>${art?`<g transform="translate(22 28) scale(.56)">${art}</g>`:''}</g>`;
+}
 function czChargePos(a){
   let [x,y,s]={gable:[50,60,.54],zimbabwe:[50,61,.54],lozenge:[50,60,.46],oval:[50,60,.54],iberian:[50,55,.56],banner:[50,60,.6],swiss:[50,58,.54]}[a.s]||[50,56,.56];
   if(a.d==='chief'){y+=13;s*=.8;}else if(a.d==='bordure')s*=.8;else if(CZ_ORD[a.d])s*=.92;
@@ -35466,32 +35610,60 @@ function czChargeSpots(a){
 }
 /* the full achievement round the shield: mantling behind, a crest above, supporters beside, a compartment beneath */
 function czArmsExt(a,id,F,c1,c2){
-  const dk='#151515',sup=CZ_SUP[a.su]||CZ_SUP_X[a.su]?a.su:'',cr=CZ_CREST[a.cr]?a.cr:'',cm=CZ_COMP[a.cm]?a.cm:'';let back='',front='';
-  if(a.mn===1)back+=`<path d="M50,-12C14,-8 -24,12 -32,58C-26,48 -16,45 -8,51C-18,68 -22,88 -12,104C-4,82 0,52 6,22Z" fill="${c1}" stroke="${dk}" stroke-width="1"/><path d="M50,-12C86,-8 124,12 132,58C126,48 116,45 108,51C118,68 122,88 112,104C104,82 100,52 94,22Z" fill="${c1}" stroke="${dk}" stroke-width="1"/><path d="M-32,58C-26,48 -16,45 -8,51M132,58C126,48 116,45 108,51M-12,104C-6,90 -6,74 -2,60M112,104C106,90 106,74 102,60" fill="none" stroke="${c2}" stroke-width="4" stroke-linecap="round"/>`;
+  const dk='#151515',sup=czHas(CZ_SUP,a.su)||czHas(CZ_SUP_X,a.su)||czSupOk(a.su)?a.su:'',cr=czHas(CZ_CREST,a.cr)?a.cr:'',cm=czHas(CZ_COMP,a.cm)?a.cm:'',mn=czHas(CZ_MN,String(a.mn))?a.mn:0;let back='',front='';
+  /* mantling, each style drawn on the dexter side and mirrored: 1 in the shield's tinctures, 2 leafy, 3 a robe of estate
+     (crimson, lined with ermine, hung from a gold cord), 4 ribbons */
+  const MR='transform="matrix(-1 0 0 1 100 0)"',both=g=>g+`<g ${MR}>${g}</g>`;
+  if(mn===1)back+=`<path d="M50,-12C14,-8 -24,12 -32,58C-26,48 -16,45 -8,51C-18,68 -22,88 -12,104C-4,82 0,52 6,22Z" fill="${c1}" stroke="${dk}" stroke-width="1"/><path d="M50,-12C86,-8 124,12 132,58C126,48 116,45 108,51C118,68 122,88 112,104C104,82 100,52 94,22Z" fill="${c1}" stroke="${dk}" stroke-width="1"/><path d="M-32,58C-26,48 -16,45 -8,51M132,58C126,48 116,45 108,51M-12,104C-6,90 -6,74 -2,60M112,104C106,90 106,74 102,60" fill="none" stroke="${c2}" stroke-width="4" stroke-linecap="round"/>`;
+  else if(mn===2)back+=both(`<path d="M50,-12C30,-12 6,-6 -10,8C-2,8 2,12 2,18C-10,20 -20,28 -26,42C-18,38 -10,38 -6,44C-16,52 -24,64 -24,80C-16,72 -8,70 -4,74C-10,84 -12,96 -8,108C-2,98 2,90 6,84C4,70 6,40 14,18C24,4 38,-6 50,-6Z" fill="${c1}" stroke="${dk}" stroke-width="1"/><path d="M2,18C-4,24 -8,32 -10,38M-6,44C-12,52 -16,60 -18,68M-4,74C-6,82 -8,90 -8,100M14,18C8,30 6,44 6,60" fill="none" stroke="${c2}" stroke-width="3.2" stroke-linecap="round"/>`);
+  else if(mn===3)back+=`<path d="M50,-14C34,-10 20,6 10,26C-4,60 -16,100 -26,140H126C116,100 104,60 90,26C80,6 66,-10 50,-14Z" fill="${F('ermine')}" stroke="${dk}" stroke-width=".8"/>`+both(`<path d="M50,-24C24,-24 -24,-18 -44,-6C-50,40 -54,96 -56,140H-26C-16,100 -4,60 10,26C20,6 34,-10 50,-14Z" fill="#8E1B2B" stroke="${dk}" stroke-width="1"/><path d="M10,26C-4,60 -16,100 -26,140H-14C-6,102 4,64 16,30Z" fill="${F('ermine')}" stroke="${dk}" stroke-width=".8"/><circle cx="-44" cy="-6" r="3" fill="#E2B13C" stroke="${dk}" stroke-width=".8"/>`)+`<path d="M-44,-6Q50,-36 144,-6" fill="none" stroke="#E2B13C" stroke-width="2.6"/>`;
+  else if(mn===4){const rb=`M44,-6C24,-2 0,8 -14,30C-22,44 -26,62 -22,84C-18,98 -24,110 -32,118M40,0C26,10 12,24 4,46C-2,64 0,84 -6,102`;back+=both(`<path d="${rb}" fill="none" stroke="${dk}" stroke-width="9.6" stroke-linecap="round"/><path d="${rb}" fill="none" stroke="${c1}" stroke-width="7.6" stroke-linecap="round"/><path d="${rb}" fill="none" stroke="${c2}" stroke-width="2.4" stroke-linecap="round"/>`);}
   if(cm==='grass')back+=`<path d="M-58,134Q50,106 158,134V150H-58Z" fill="#3F7A3A" stroke="${dk}" stroke-width="1"/><path d="M-40,128l3,-6l3,6M-10,121l3,-7l3,7M104,121l3,-7l3,7M134,128l3,-6l3,6" fill="none" stroke="#2C5A28" stroke-width="1.2"/>`;
   else if(cm==='rock')back+=`<path d="M-58,150L-44,124L-20,118L8,112L40,116L72,110L104,116L132,120L150,128L158,150Z" fill="#8A8D90" stroke="${dk}" stroke-width="1"/><path d="M-20,118L-12,132M40,116L46,134M104,116L98,132" stroke="#5E6164" stroke-width="1"/>`;
   else if(cm==='waves')back+=`<path d="M-58,128Q-44,120 -30,128T-2,128T26,128T54,128T82,128T110,128T138,128T158,126V150H-58Z" fill="#2E6FA6" stroke="${dk}" stroke-width="1"/><path d="M-58,138Q-44,130 -30,138T-2,138T26,138T54,138T82,138T110,138T138,138" fill="none" stroke="#BFE0F2" stroke-width="1.4"/>`;
-  if(sup){const col=F(a.sut||'or'),one=sup==='animal'?(typeof cuBeastArt==='function'?cuBeastArt(id+'s',a.san||'otter',dk,col,0,0,58,1,1):''):czCharge(sup,col,a.sut==='sable'?'#8d8d8d':dk);
-    front+=sup==='animal'?`<g transform="translate(-34 56) scale(.8)">${one}</g><g transform="translate(134 56) scale(-.8 .8)">${one}</g>`:`<g transform="translate(-66 22) scale(.64)">${one}</g><g transform="translate(166 22) scale(-.64 .64)">${one}</g>`;}
+  else if(cm==='walls'){let p='M-58,150V126';for(let x=-58;x<158;x+=18)p+=`H${x+9}V119H${Math.min(158,x+18)}V126`;back+=`<path d="${p}V150Z" fill="#B9A588" stroke="${dk}" stroke-width="1"/><path d="M-58,134H158M-58,142H158M-40,126V134M-4,126V134M32,126V134M68,126V134M104,126V134M140,126V134M-22,134V142M14,134V142M50,134V142M86,134V142M122,134V142" fill="none" stroke="#8F7D62" stroke-width=".8"/>`;}
+  else if(cm==='ice')back+=`<path d="M-58,150L-50,126L-30,120L-10,128L14,118L40,124L66,116L92,124L118,118L140,126L158,122V150Z" fill="#DDEFF7" stroke="${dk}" stroke-width="1"/><path d="M-30,120L-24,136M14,118L10,134M66,116L72,132M118,118L112,136" fill="none" stroke="#9CC7DD" stroke-width="1"/>`;
+  else if(cm==='dunes')back+=`<path d="M-58,150V132Q-30,112 0,128Q30,140 60,120Q90,106 120,126Q140,136 158,124V150Z" fill="#D9B36C" stroke="${dk}" stroke-width="1"/><path d="M-40,138Q-26,132 -12,138M70,132Q86,124 102,132M124,142Q136,138 148,142" fill="none" stroke="#B48C45" stroke-width="1"/>`;
+  else if(cm==='clouds')back+=`<path d="M-58,150V134A12,12 0 0 1 -38,124A14,14 0 0 1 -12,120A14,14 0 0 1 14,122A15,15 0 0 1 42,118A14,14 0 0 1 68,120A15,15 0 0 1 96,120A14,14 0 0 1 122,124A12,12 0 0 1 146,126A10,10 0 0 1 158,132V150Z" fill="#F4F6F8" stroke="${dk}" stroke-width="1"/><path d="M-30,136A10,10 0 0 1 -12,132M60,134A10,10 0 0 1 78,130M118,138A9,9 0 0 1 134,134" fill="none" stroke="#B8C3CC" stroke-width="1"/>`;
+  else if(cm==='books'){const bk=(x,y,w,c)=>`<rect x="${x}" y="${y}" width="${w}" height="8" rx="1.5" fill="${c}" stroke="${dk}" stroke-width=".8"/><path d="M${x+3},${y+4}H${x+w-3}" stroke="#E2B13C" stroke-width=".8"/>`;back+=`<path d="M-58,134H158V150H-58Z" fill="#6B4A2A" stroke="${dk}" stroke-width="1"/>`+bk(-56,126,50,'#8A2846')+bk(-52,118,44,'#2457A6')+bk(-55,110,48,'#23804A')+bk(106,126,50,'#23804A')+bk(110,118,44,'#8A2846')+bk(107,110,48,'#2457A6');}
+  else if(cm==='coins')back+=`<path d="M-58,150C-40,126 -20,122 0,134C20,126 80,126 100,134C120,122 140,126 158,150Z" fill="#E2B13C" stroke="${dk}" stroke-width="1"/>${[[-40,140],[-24,132],[-10,142],[40,140],[60,140],[110,142],[124,132],[140,140]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="6" ry="2.6" fill="#F0C75A" stroke="#A8771E" stroke-width=".8"/>`).join('')}`;
+  /* supporters: the dexter one (su, sut) and the sinister one, its own beast or tincture where su2, sut2 say */
+  if(sup){const s2=a.su2&&(czHas(CZ_SUP,a.su2)||czSupOk(a.su2))?a.su2:sup,t1=a.sut||'or',t2=a.sut2||t1;
+    const art=(k,t,sid)=>k==='animal'?(typeof cuBeastArt==='function'?cuBeastArt(sid,a.san||'otter',dk,F(t),0,0,58,1,1):''):czCharge(k,F(t),czDk(t));
+    const one=art(sup,t1,id+'s'),two=s2===sup&&t2===t1?one:art(s2,t2,id+'s2');
+    const at=(k,r,g)=>k==='animal'?`<g transform="translate(${r?134:-34} 56) scale(${r?'-.8 .8':'.8'})">${g}</g>`:`<g transform="translate(${r?166:-66} 22) scale(${r?'-.64 .64':'.64'})">${g}</g>`;
+    front+=at(sup,0,one)+at(s2,1,two);}
+  const wreath=`<path d="M28,-4Q50,-12 72,-4L72,-10Q50,-18 28,-10Z" fill="${c1}" stroke="${dk}" stroke-width="1"/>${[33,43,53,63].map(x=>`<path d="M${x},-6l5,-6" stroke="${c2}" stroke-width="3"/>`).join('')}`;
   if(cr==='helm')front+=`<path d="M37,-4Q37,-33 50,-35Q63,-33 63,-4Z" fill="#9AA3AA" stroke="${dk}" stroke-width="1.2"/><path d="M40,-22H60M41,-16H59M42,-10H58" stroke="${dk}" stroke-width="1"/><path d="M33,-39Q50,-47 67,-39L63,-33Q50,-39 37,-33Z" fill="${c2}" stroke="${dk}" stroke-width="1"/>`;
   else if(cr==='crown')front+=`<path d="M30,-4L27,-30L39,-18L50,-36L61,-18L73,-30L70,-4Z" fill="#E2B13C" stroke="${dk}" stroke-width="1.2"/><circle cx="27" cy="-31" r="2.6" fill="#E2B13C" stroke="${dk}"/><circle cx="50" cy="-37" r="2.6" fill="#E2B13C" stroke="${dk}"/><circle cx="73" cy="-31" r="2.6" fill="#E2B13C" stroke="${dk}"/><rect x="30" y="-10" width="40" height="6" fill="#C0282D" stroke="${dk}"/>`;
   else if(cr==='coronet')front+=`<rect x="28" y="-12" width="44" height="8" rx="2" fill="#E2B13C" stroke="${dk}" stroke-width="1.2"/>${[32,41,50,59,68].map(x=>`<circle cx="${x}" cy="-15" r="3" fill="#F2F1EA" stroke="${dk}" stroke-width=".8"/>`).join('')}`;
   else if(cr==='mural')front+=`<path d="M28,-4V-22H34V-28H40V-22H46V-28H54V-22H60V-28H66V-22H72V-4Z" fill="#B9A588" stroke="${dk}" stroke-width="1.2"/><path d="M28,-13H72M40,-22V-13M60,-22V-13M50,-13V-4" stroke="${dk}" stroke-width=".8"/>`;
-  else if(cr==='star'||cr==='wreath'){front+=`<path d="M28,-4Q50,-12 72,-4L72,-10Q50,-18 28,-10Z" fill="${c1}" stroke="${dk}" stroke-width="1"/>${[33,43,53,63].map(x=>`<path d="M${x},-6l5,-6" stroke="${c2}" stroke-width="3"/>`).join('')}`;if(cr==='star')front+=`<path d="${czStarPts(50,-26,5,12,5,-90)}" fill="${c2}" stroke="${dk}" stroke-width="1"/>`;}
-  return {back,front,top:cr?-50:a.mn===1?-16:-4,bot:cm?152:124,side:sup||a.mn===1||cm};
+  else if(cr==='star'||cr==='wreath'){front+=wreath;if(cr==='star')front+=`<path d="${czStarPts(50,-26,5,12,5,-90)}" fill="${c2}" stroke="${dk}" stroke-width="1"/>`;}
+  else if(cr==='plumes'){const pl=`<path d="M50,-10C44,-22 44,-36 50,-48C54,-44 56,-40 53,-36C57,-32 56,-26 53,-22C55,-18 53,-14 50,-10Z" fill="#F2F1EA" stroke="${dk}" stroke-width="1"/><path d="M50,-11C48,-24 48,-36 50,-45" fill="none" stroke="#9EA3A8" stroke-width=".8"/>`;front+=`<g transform="rotate(-26 50 -10)">${pl}</g><g transform="rotate(26 50 -10)">${pl}</g>${pl}<rect x="41" y="-11" width="18" height="7" rx="2" fill="#E2B13C" stroke="${dk}" stroke-width="1"/>`;}
+  else if(cr==='cap')front+=`<path d="M34,-12Q34,-38 50,-40Q66,-38 66,-12Z" fill="#C0282D" stroke="${dk}" stroke-width="1.2"/><path d="M28,-4V-14Q50,-22 72,-14V-4Q50,-12 28,-4Z" fill="${F('ermine')}" stroke="${dk}" stroke-width="1"/>`;
+  else if(cr==='wings'){const wg=`<path d="M48,-12C40,-14 30,-22 26,-42C32,-38 36,-39 38,-44C40,-38 44,-37 46,-42C47,-32 49,-22 48,-12Z" fill="${c2}" stroke="${dk}" stroke-width="1"/><path d="M46,-16C40,-20 34,-26 31,-34M47,-22C44,-26 42,-30 41,-36" fill="none" stroke="${dk}" stroke-width=".7"/>`;front+=wreath+wg+`<g ${MR}>${wg}</g>`;}
+  else if(cr==='ch'&&a.crc&&czU(a.crc)){const t=a.crt||a.t[1];front+=wreath+`<g transform="translate(34 -44) scale(.32)">${czCharge(a.crc.slice(2),F(t),czDk(t))}</g>`;}
+  return {back,front,top:cr?-50:mn===3?-28:mn?-16:-4,bot:cm?152:mn===3?142:124,side:!!(sup||mn||cm)};
 }
 function czArmsSVG(a,o){
-  o=o||{};const id='cza'+(++czSeq),sp=czShieldPath(a.s),F=t=>t==='gilt'?`url(#${id}au)`:t==='pgreen'?`url(#${id}pg)`:CZ_TINCT[t][1],c1=F(a.t[0]),c2=F(a.t[1]),mot0=a.m&&a.mt?a.mt:o.motto,mot=mot0?czText(mot0,80):'';
-  let ch='';if(a.c&&czU(a.c)){const col=F(a.ct),dk=a.ct==='sable'||a.ct==='nuit'?'#8d8d8d':'#151515',art=czCharge(a.c.slice(2),col,dk);ch=czChargeSpots(a).map(([x,y,s])=>`<g transform="translate(${(x-50*s).toFixed(2)},${(y-50*s).toFixed(2)}) scale(${s.toFixed(3)})">${art}</g>`).join('');}
-  if(a.c2&&czU(a.c2)){const s=.24;ch+=`<g transform="translate(${(50-50*s).toFixed(2)},${(17-50*s).toFixed(2)}) scale(${s})">${czCharge(a.c2.slice(2),F(a.ct2||'or'),a.ct2==='sable'||a.ct2==='nuit'?'#8d8d8d':'#151515')}</g>`;}
-  const ord=a.or&&CZ_ORD[a.or]?czDivBody(a.or,F(a.ot||'or'),sp):'';
-  const uses=k=>a.t[0]===k||(a.d!=='plain'&&a.t[1]===k)||(ch&&a.ct===k)||a.ot===k||a.ct2===k||a.sut===k;
+  o=o||{};const id='cza'+(++czSeq),sp=czShieldPath(a.s),F=t=>t==='gilt'?`url(#${id}au)`:t==='pgreen'?`url(#${id}pg)`:CZ_FUR[t]?`url(#${id}f${t})`:CZ_TINCT[t][1],c1=F(a.t[0]),c2=F(a.t[1]),mot0=a.m&&a.mt?a.mt:o.motto,mot=mot0?czText(mot0,80):'';
+  /* the charges: the second and third in tinctures of their own where a.cx gives them, all turned as a.cp says */
+  const cpT=czHas(CZ_CP,a.cp)?CZ_CP[a.cp][2]:'',cxt=i=>i&&Array.isArray(a.cx)&&a.cx[i-1]?a.cx[i-1]:a.ct;
+  let ch='';if(a.c&&czU(a.c)){const arts={};ch=czChargeSpots(a).map(([x,y,s],i)=>{const t=cxt(i),art=arts[t]||(arts[t]=czCharge(a.c.slice(2),F(t),czDk(t)));return `<g transform="translate(${(x-50*s).toFixed(2)},${(y-50*s).toFixed(2)}) scale(${s.toFixed(3)})">${cpT?`<g transform="${cpT}">${art}</g>`:art}</g>`;}).join('');}
+  if(a.c2&&czU(a.c2)){const s=.24;ch+=`<g transform="translate(${(50-50*s).toFixed(2)},${(17-50*s).toFixed(2)}) scale(${s})">${czCharge(a.c2.slice(2),F(a.ct2||'or'),czDk(a.ct2))}</g>`;}
+  const div=a.ln&&czHas(CZ_LN,a.ln)&&czLnOk(a.d)?czDivLn(a.d,c2,a.ln):czDivBody(a.d,c2,sp);
+  const ord=a.or&&CZ_ORD[a.or]?(a.lo&&czHas(CZ_LN,a.lo)&&czLnOk(a.or)?czDivLn(a.or,F(a.ot||'or'),a.lo):czDivBody(a.or,F(a.ot||'or'),sp)):'';
+  /* a field semé, under the ordinary and the charges; a canton or an inescutcheon over all */
+  const sm=a.sm&&czU(a.sm)?czSeme(a.sm.slice(2),F(a.smt||'or'),czDk(a.smt||'or'),id):'',cq=a.cq&&czHas(CZ_CQ,a.cq)?czCanton(a,F,sp):'';
+  const uses=k=>a.t[0]===k||(a.d!=='plain'&&a.t[1]===k)||(ch&&a.ct===k)||(ch&&Array.isArray(a.cx)&&a.cx.includes(k))||a.ot===k||a.ct2===k||a.sut===k||a.sut2===k||(sm&&(a.smt||'or')===k)||(cq&&((a.cqt||'ermine')===k||a.cqc&&(a.cqct||'or')===k))||(a.cr==='ch'&&(a.crt||a.t[1])===k);
   const au=(uses('gilt')?czGiltDef(id+'au',!o.label):'')+(uses('pgreen')?czPgDef(id+'pg',!o.label):'');
   /* the full achievement shows where the arms stand as themselves (with a label, or o.full); small places keep the shield */
-  const X=(o.label||o.full)&&!o.shield&&(a.cr||a.su||a.mn===1||a.cm)?czArmsExt(a,id,F,c1,c2):null;
+  const X=(o.label||o.full)&&!o.shield&&(a.cr||a.su||a.mn||a.cm)?czArmsExt(a,id,F,c1,c2):null;
+  /* the furs, each a pattern of its own: those the arms use, and ermine for the cap of maintenance and the robe's lining */
+  const fu=Object.keys(CZ_FUR).filter(k=>uses(k)||k==='ermine'&&X&&(a.cr==='cap'||a.mn===3)).map(k=>czFurDef(id+'f'+k,k)).join('');
   const vb=X?`${X.side?-66:-16} ${X.top} ${X.side?232:132} ${Math.max(mot?162:X.bot,X.bot)-X.top}`:mot?'-16 -3 132 164':'-3 -3 106 126';
-  return `<svg class="cz-arms${o.cls?' '+o.cls:''}" viewBox="${vb}" ${o.label?`role="img" aria-label="${esc(o.label)}"`:'aria-hidden="true"'}><defs>${au}<clipPath id="${id}"><path d="${sp}"/></clipPath><radialGradient id="${id}g" cx=".3" cy=".2" r=".95"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".24"/></radialGradient></defs>
-${X?X.back:''}<g clip-path="url(#${id})"><rect x="-5" y="-5" width="110" height="130" fill="${c1}"/>${czDivBody(a.d,c2,sp)}${ord}${ch}<rect x="-5" y="-5" width="110" height="130" fill="url(#${id}g)"/></g><path d="${sp}" class="cz-ol" fill="none" stroke-width="2.6" stroke-linejoin="round"/>${X?X.front:''}${mot?czScroll(mot,id,o.scr):''}</svg>`;
+  return `<svg class="cz-arms${o.cls?' '+o.cls:''}" viewBox="${vb}" ${o.label?`role="img" aria-label="${esc(o.label)}"`:'aria-hidden="true"'}><defs>${au}${fu}<clipPath id="${id}"><path d="${sp}"/></clipPath><radialGradient id="${id}g" cx=".3" cy=".2" r=".95"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".24"/></radialGradient></defs>
+${X?X.back:''}<g clip-path="url(#${id})"><rect x="-5" y="-5" width="110" height="130" fill="${c1}"/>${div}${sm}${ord}${ch}${cq}<rect x="-5" y="-5" width="110" height="130" fill="url(#${id}g)"/></g><path d="${sp}" class="cz-ol" fill="none" stroke-width="2.6" stroke-linejoin="round"/>${X?X.front:''}${mot?czScroll(mot,id,o.scr):''}</svg>`;
 }
 /* Shining gold: gold shaded like metal, its highlight sweeping slowly across the shield. The gradient repeats every
    220×260 units, so a translate of one period loops without a seam. Only the arms shown as themselves (with a label:
@@ -35676,11 +35848,14 @@ function czArm(f,v){
   if(f==='ct')try{UXP.data.folds['native:customise:cz-ctpop']=true;}catch(e){}
   czSave(o=>{o.a=a;},'the coat of arms');return true;
 }
-/* the flag designer lives here: it edits a draft (S.czFlag, flag scope 'c'), and Save flies it */
-const czFlagDirty=()=>!!(S.nation&&S.czFlag&&JSON.stringify(S.czFlag)!==JSON.stringify(S.nation.flag));
+/* the flag designer lives here: it edits a draft (S.czFlag, flag scope 'c'), and Save flies it. While the Flag Studio
+   designs an alliance's banner (fsAl: the alliance, its level, the banner as saved and the nation's draft put aside),
+   the draft is the banner's and dirty means changed from the banner. */
+let fsAl=null;
+const czFlagDirty=()=>fsAl?!!(S.czFlag&&JSON.stringify(S.czFlag)!==fsAl.base):!!(S.nation&&S.czFlag&&JSON.stringify(S.czFlag)!==JSON.stringify(S.nation.flag));
 function czFlagBody(n){
   /* an untouched draft follows the saved flag, which another device may have changed */
-  const saved=JSON.stringify(n.flag);if(!S.czFlag||JSON.stringify(S.czFlag)===S.czFlagBase&&S.czFlagBase!==saved){S.czFlag=clone(n.flag);S.czFlagBase=saved;}
+  const saved=JSON.stringify(n.flag);if(!fsAl&&(!S.czFlag||JSON.stringify(S.czFlag)===S.czFlagBase&&S.czFlagBase!==saved)){S.czFlag=clone(n.flag);S.czFlagBase=saved;}
   const dirty=czFlagDirty();
   /* the flag is designed only in the Flag Studio; a draft left there unsaved can still be flown or dropped here */
   return `<div class="cu-st-open cz-st-top"><button type="button" class="btn" data-fst="open">Design in the Flag Studio</button><span class="hint">Your flag is designed in the Studio: every part on one screen, layers, a canton, borders, proportions, traditions, a vexillology check and your flag in use.</span></div>
@@ -56893,7 +57068,7 @@ function prvFlagPicker(n,q){
   const f=prvFlagOf(n,q),id=q.id,open=PRV.ui.open==='f'+id,mine=czMine(),has=k=>{const u=czU(k);return !u||u.src==='free'||mine.has(k);};
   const B=(fl,v,inner,label,on)=>`<button type="button" class="prv-t${on?' on':''}" id="prv-f-${fl}-${esc(String(v||'none').replace(/[^\w-]/g,'_'))}" data-act="prv-flag" data-id="${id}" data-f="${fl}" data-v="${esc(v)}" aria-pressed="${on}" title="${esc(label)}"><span class="prv-tv" aria-hidden="true">${inner}</span><span class="u-sr">${esc(label)}</span></button>`;
   const SW=(fl,cur,lab)=>`<div class="prv-sw" role="group" aria-label="${esc(lab)}">${Object.keys(COLORS).map(c=>`<button type="button" class="sw${cur===c?' on':''}" style="--sw:${c}" id="prv-f-${fl}-${c.slice(1)}" data-act="prv-flag" data-id="${id}" data-f="${fl}" data-v="${c}" aria-pressed="${cur===c}" aria-label="${esc(lab)}: ${COLORS[c]}" title="${COLORS[c]}"></button>`).join('')}</div>`;
-  const TI=(fl,cur,lab)=>`<div class="prv-sw" role="group" aria-label="${esc(lab)}">${Object.keys(CZ_TINCT).filter(t=>t===cur||czTnOk(t)).map(t=>`<button type="button" class="sw${cur===t?' on':''}${t==='gilt'?' gilt':t==='pgreen'?' pgreen':''}" style="--sw:${CZ_TINCT[t][1]}" id="prv-f-${fl}-${t}" data-act="prv-flag" data-id="${id}" data-f="${fl}" data-v="${t}" aria-pressed="${cur===t}" aria-label="${esc(lab)}: ${CZ_TINCT[t][0]}" title="${CZ_TINCT[t][0]}"></button>`).join('')}</div>`;
+  const TI=(fl,cur,lab)=>`<div class="prv-sw" role="group" aria-label="${esc(lab)}">${Object.keys(CZ_TINCT).filter(t=>t===cur||czTnOk(t)).map(t=>`<button type="button" class="sw${cur===t?' on':''}${t==='gilt'?' gilt':t==='pgreen'?' pgreen':''}" style="--sw:${czTnBg(t)}" id="prv-f-${fl}-${t}" data-act="prv-flag" data-id="${id}" data-f="${fl}" data-v="${t}" aria-pressed="${cur===t}" aria-label="${esc(lab)}: ${CZ_TINCT[t][0]}" title="${CZ_TINCT[t][0]}"></button>`).join('')}</div>`;
   let body='';
   if(f.k==='f'&&prvFgOn()){prvFgScope();if(!PRV.fd||PRV.fd.id!==id){const g=Object.assign({},f);delete g.k;PRV.fd={id,f:g};}body=flagDesignerHTML(PRV.fd.f,'prf');}
   else if(f.k==='f'){const g=Object.assign({},f);delete g.k;const uses=(PATTERNS[f.p]||[0,3])[1],pats=typeof fgPatKeys==='function'?fgPatKeys(f):Object.keys(PATTERNS);
@@ -61920,8 +62095,12 @@ function fsOpen(){
   let el=document.getElementById('fg-st');if(!el){el=document.createElement('div');el.id='fg-st';el.className='cst fst';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Flag Studio');document.body.appendChild(el);}
   el.hidden=false;document.documentElement.classList.add('cst-on');fsPaint();requestAnimationFrame(()=>{const b=document.getElementById('fs-close');if(b)b.focus({preventScroll:true});});
 }
-function fsClose(){FS.on=false;const el=document.getElementById('fg-st');if(el){el.hidden=true;el.innerHTML='';}document.documentElement.classList.remove('cst-on');render();const o=FS.opener;if(o&&o.isConnected)o.focus({preventScroll:true});}
-const fsLay=()=>!!(S.nation&&pgAvailable(S.nation,'charter'));
+function fsClose(){FS.on=false;const el=document.getElementById('fg-st');if(el){el.hidden=true;el.innerHTML='';}if(fsAl){S.czFlag=fsAl.stash.f;S.czFlagBase=fsAl.stash.b;fsAl=null;}document.documentElement.classList.remove('cst-on');render();const o=FS.opener;if(o&&o.isConnected)o.focus({preventScroll:true});}
+const fsLay=()=>!!fsAl||!!(S.nation&&pgAvailable(S.nation,'charter'));
+/* an emblem the designer may use: held by the nation, or open at the alliance's level for its banner */
+const fsEmbOk=e=>fsAl?alEmbOk(e,fsAl.lv):(!czU(e)||fgHeld(e));
+/* a tile locked until the alliance reaches a level */
+const fsAlLk=(inner,nm,lv)=>`<span class="tile cz-tl" role="img" aria-label="${esc(nm)}, locked. Opens at alliance level ${lv}" title="${esc(nm)}: opens at alliance level ${lv}">${inner}${CZ_LOCK}</span>`;
 /* ── where things are (flag units, 300 × 200) ── */
 /* the emblem's anchor (x, y, where dragging moves it from) and the box round everything it draws (x0, y0, x1, y1):
    one charge, an arrangement, a ring or the arms (round four: the box used to be one charge wide, whatever was drawn) */
@@ -61949,7 +62128,7 @@ function fsCheck(f){
   if(f.tx)out.push({t:'Words are hard to read from afar',fx:'words',fl:'Remove them'});
   const tiny=f.e!=='none'&&(f.es==='s'||(f.esc||1)<.6||(f.ea&&(f.ek||6)>12));out.push(tiny?{t:'The emblem is lost at 16 pixels',fx:'tiny',fl:'Make it bigger'}:{ok:1,t:'Reads at 16 pixels'});
   const A=FS.alike;if(A&&A.k===fsAlikeKey(f))out.push({t:`Looks a lot like the flag of ${A.nm}`,fx:'alike',fl:FS.cmpN&&FS.cmpN.id===A.id?'Stop comparing':'Compare'});
-  if(fsMeanAsk(true))out.push({t:'Nobody knows yet what your colours stand for',fx:'mean',fl:'Say what they mean'});
+  if(!fsAl&&fsMeanAsk(true))out.push({t:'Nobody knows yet what your colours stand for',fx:'mean',fl:'Say what they mean'});
   return out;
 }
 /* ── the flag in the world, and its variants ── */
@@ -61975,19 +62154,19 @@ function fsBar(n,f){
   const b=(k,l,on,t,v)=>`<button type="button" class="cst-b${on?' on':''}" data-fst="${k}"${v!=null?` data-v="${esc(String(v))}"`:''}${on!=null?` aria-pressed="${!!on}"`:''}${t?` title="${esc(t)}"`:''}>${l}</button>`,V=Array.isArray(n.fgV)?n.fgV:[],rem=fsRemixList();
   /* on a phone (max 600 px) Undo/Redo and Discard/Save sit in a bar at the foot of the screen and the rest folds
      behind More, so the flag comes first */
-  return `<div class="cst-bar fs-bar"><h2 class="cst-h">Flag Studio</h2>
+  return `<div class="cst-bar fs-bar"><h2 class="cst-h">Flag Studio${fsAl?` <span class="fs-alh">· the banner of ${esc(fsAl.name)}</span>`:''}</h2>
   <div class="cst-g fs-ess">${b('undo','↶ Undo',null,'Undo (Ctrl+Z)').replace('<button',FS.hist.length?'<button':'<button disabled')}${b('redo','↷ Redo',null,'Redo (Ctrl+Y)').replace('<button',FS.fut.length?'<button':'<button disabled')}</div>
   <button type="button" class="cst-b fs-morebtn" data-fst="more" aria-expanded="${FS.more}" aria-controls="fs-more">${FS.more?'Less ▴':'More ▾'}</button>
   <div class="fs-more${FS.more?' on':''}" id="fs-more">
   <div class="cst-g">${b('guides','Guides',FS.guides)}${b('check','Vexillology check',FS.check)}</div>
   <label class="cst-g cst-sel"><span>See it</span><select data-fst-sel="see">${Object.entries(FS_SEE).map(([k,l])=>`<option value="${k}"${FS.see===k?' selected':''}>${l}</option>`).join('')}</select></label>
   <span class="cst-sp"></span>
-  <div class="cst-g">${b('tab','Versions'+(V.length?` (${V.length})`:''),null,'Saved versions, and the flags flown before','hist')}
-  <label class="cst-sel"><span class="u-sr">Remix</span><select data-fst-sel="remix"${rem.length?'':' disabled'}><option value="">${rem.length?'Remix a neighbour’s flag…':'No flags to remix yet'}</option>${rem.map(x=>`<option value="${esc(x.id)}">${esc(x.n.name)}</option>`).join('')}</select></label>${b('surprise','🎲 Surprise me',null,'A new flag from your nation’s seed; locked parts stay')}${b('guide','✦ Guide me',FS.guide>=0,'Design a flag in five steps')}</div>
+  <div class="cst-g">${fsAl?'':`${b('tab','Versions'+(V.length?` (${V.length})`:''),null,'Saved versions, and the flags flown before','hist')}
+  <label class="cst-sel"><span class="u-sr">Remix</span><select data-fst-sel="remix"${rem.length?'':' disabled'}><option value="">${rem.length?'Remix a neighbour’s flag…':'No flags to remix yet'}</option>${rem.map(x=>`<option value="${esc(x.id)}">${esc(x.n.name)}</option>`).join('')}</select></label>`}${b('surprise','🎲 Surprise me',null,fsAl?'A new banner; locked parts stay':'A new flag from your nation’s seed; locked parts stay')}${fsAl?'':b('guide','✦ Guide me',FS.guide>=0,'Design a flag in five steps')}</div>
   <div class="cst-g">${b('svg','Export SVG')}${b('png','PNG')}${b('keys','⌨ Keys',FS.keys,'Keyboard shortcuts (?)')}</div>
-  <div class="cst-g">${b('comp','Use in the competition',null,'Make this the design you enter in the monthly flag competition')}</div>
+  ${fsAl?'':`<div class="cst-g">${b('comp','Use in the competition',null,'Make this the design you enter in the monthly flag competition')}</div>`}
   </div>
-  <div class="cst-g fs-save"><button type="button" class="cst-b" data-fst="discard"${czFlagDirty()?'':' disabled'}>Discard</button><button type="button" class="cst-b cst-pri" id="c-flag-save" data-fst="save">Save flag</button></div><button type="button" class="cst-b" id="fs-close" data-fst="close" aria-label="Close the Flag Studio">✕</button></div>`;
+  <div class="cst-g fs-save"><button type="button" class="cst-b" data-fst="discard"${czFlagDirty()?'':' disabled'}>Discard</button><button type="button" class="cst-b cst-pri" id="c-flag-save" data-fst="save">${fsAl?'Save banner':'Save flag'}</button></div><button type="button" class="cst-b" id="fs-close" data-fst="close" aria-label="Close the Flag Studio">✕</button></div>`;
 }
 function fsLeft(n,f){
   fsSelFix(f);
@@ -62000,7 +62179,7 @@ function fsLeft(n,f){
   else if(sel==='cn'&&f.cn)insp=fsCantonInsp(f);
   else if(l){insp=`<div class="cst-grid">${fsNum('lx','Across %',l.x,0,100)}${fsNum('ly','Down %',l.y,0,100)}${fsNum('lw','Width %',l.w,2,150)}${fsNum('lh','Height %',l.h,2,150)}${fsNum('lr','Turn °',l.r,-180,180,5)}</div>
     <div class="cst-grid"><label for="fs-l-c">Colour</label><input type="color" id="fs-l-c" data-fst-lc="1" value="${safeColor(l.c,'#F2C230').toLowerCase()}">
-    ${l.k==='emblem'?`<label for="fs-l-e">Emblem</label><select id="fs-l-e" data-fst-le="1">${Object.keys(EMBLEMS).filter(e=>e!=='none'&&(!czU(e)||fgHeld(e))).map(e=>`<option value="${e}"${l.e===e?' selected':''}>${esc(EMBLEMS[e])}</option>`).join('')}</select>`:''}
+    ${l.k==='emblem'?`<label for="fs-l-e">Emblem</label><select id="fs-l-e" data-fst-le="1">${Object.keys(EMBLEMS).filter(e=>e!=='none'&&(fsEmbOk(e)||l.e===e)).map(e=>`<option value="${e}"${l.e===e?' selected':''}>${esc(EMBLEMS[e])}</option>`).join('')}</select>`:''}
     ${FGL_LINE[l.k]?fsNum('lb','Line',l.b,1,FGL_LINE[l.k][1]):''}${FGL_PTS[l.k]?fsNum('ln',l.k==='rays'?'Rays':'Points',l.n,FGL_PTS[l.k][1],FGL_PTS[l.k][2]):''}</div>
     <div class="cst-seg"><button type="button" class="cst-b cst-out" id="fs-front" data-fst="front"${li===L.length-1?' disabled':''}>To the front</button><button type="button" class="cst-b cst-out" id="fs-back" data-fst="back"${li===0?' disabled':''}>To the back</button><button type="button" class="cst-b cst-out" id="fs-fx" data-fst="flipx" aria-pressed="${!!l.fx}">Flip ↔</button><button type="button" class="cst-b cst-out" id="fs-fy" data-fst="flipy" aria-pressed="${!!l.fy}">Flip ↕</button></div>
     <div class="cst-seg"><button type="button" class="cst-b cst-out" id="fs-dup" data-fst="dup"${L.length>=FGL_MAX?' disabled':''}>Duplicate</button><button type="button" class="cst-b cst-out" id="fs-alx" data-fst="alx">Centre across</button><button type="button" class="cst-b cst-out" id="fs-aly" data-fst="aly">Centre down</button></div>
@@ -62061,8 +62240,10 @@ function fsStage(n,f){
   ${pole?`<div class="fs-tools" role="group" aria-label="View"><button type="button" class="cst-b" id="fs-zout" data-fst="zout" aria-label="Zoom out"${z<=1?' disabled':''}>−</button><button type="button" class="cst-b fs-zv" id="fs-z0" data-fst="z0" title="Back to 100%">${Math.round(z*100)}%</button><button type="button" class="cst-b" id="fs-zin" data-fst="zin" aria-label="Zoom in"${z>=4?' disabled':''}>+</button><span class="fs-tsep"></span><button type="button" class="cst-b${FS.drop?' on':''}" id="fs-drop" data-fst="drop" aria-pressed="${FS.drop}" title="Click a part of the flag to pick its colour (I)">⌖ Pick a colour</button>${FS.drop?'<span class="hint">Click the flag where the colour is.</span>':''}</div>`:''}
   <div class="cst-hist" aria-label="History"><span class="hint">History</span>${FS.hist.length?FS.hist.map((h,i)=>`<button type="button" class="cst-b" data-fst="jump" data-i="${i}">${esc(h.l)}</button>`).join(''):'<span class="hint">Your changes will be listed here; click one to go back to before it.</span>'}</div>${FS.keys?fsKeysHTML():''}`;
 }
-function fsFilm(n,f){const U=fsUses(f);return `<span class="cst-film-l">In use</span>${Object.entries(FS_SEE).map(([k,l])=>`<button type="button" class="cst-card fs-use${FS.see===k?' on':''}" data-fst="see" data-v="${k}" aria-pressed="${FS.see===k}">${U[k]}<span>${esc(l)}</span></button>`).join('')}<span class="cst-film-l">Variants</span>${fsVariants(f,n).map(([k,l,,s])=>`<button type="button" class="cst-card fs-var" data-fst="tab" data-v="var">${s.replace('<svg','<svg class="fs-vsvg"')}<span>${esc(l)}</span></button>`).join('')}`;}
+function fsFilm(n,f){const U=fsUses(f);return `<span class="cst-film-l">In use</span>${Object.entries(FS_SEE).map(([k,l])=>`<button type="button" class="cst-card fs-use${FS.see===k?' on':''}" data-fst="see" data-v="${k}" aria-pressed="${FS.see===k}">${U[k]}<span>${esc(l)}</span></button>`).join('')}${fsAl?'':`<span class="cst-film-l">Variants</span>${fsVariants(f,n).map(([k,l,,s])=>`<button type="button" class="cst-card fs-var" data-fst="tab" data-v="var">${s.replace('<svg','<svg class="fs-vsvg"')}<span>${esc(l)}</span></button>`).join('')}`}`;}
 const FS_TABS={style:'Style',stripes:'Stripes',colour:'Colour',charges:'Charges',words:'Words',mean:'Meaning',var:'Variants',hist:'Versions',share:'Share'};
+/* the tabs an alliance's banner takes (meaning, variants, versions and sharing are a nation's flag's) */
+const FS_AL_TABS=['style','stripes','colour','charges','words'];
 function fsSeg(lab,f,opts,cur){return `<div class="cst-row"><span class="cst-lab">${lab}</span><div class="cst-seg">${opts.map(([v,l,locked,how])=>`<button type="button" class="cst-b${String(cur)===String(v)?' on':''}${locked?' lk':''}" data-fst="${locked?'locked':'set'}" data-f="${f}" data-v="${esc(String(v))}" aria-pressed="${String(cur)===String(v)}"${locked?` title="${esc(how||'')}"`:''}>${locked?CZ_LOCK:''}${esc(l)}</button>`).join('')}</div></div>`;}
 function fsLk(id,inner,nm){return `<span data-ux-unlock="${esc(id)}" class="tile cz-tl" role="img" aria-label="${esc(nm)}, locked. ${esc(unlockHow(id))}" title="${esc(nm)}: ${esc(unlockHow(id))}">${inner}${CZ_LOCK}</span>`;}
 /* the patterns, grouped and named (round four: 44 of them in one unlabelled grid were hard to find) */
@@ -62070,17 +62251,17 @@ const FS_PGRP=[['Stripes and bands',['tri-h','tri-v','tri-w','bi-h','bi-v','stri
   ['Crosses',['cross','centre','saltire','saltire-b','quart-cross','per-saltire','pall']],['Triangles and chevrons',['chevron','hoist','hoist-s','serrated','pile','chev3','lozenge']],
   ['Quarters and cantons',['quarters','canton','str-canton','bord-canton','checky','gyronny']],['Borders and more',['border','orle','compony','plain','sunburst','hsun','embattled','peaks','serpent','fdawn','fcharter','camo']]];
 function fsPatTiles(f){
-  const held=new Set(fgPatKeys(f)),grp=FS_PGRP.map(([h,ks])=>[h,ks.filter(k=>PATTERNS[k])]),rest=Object.keys(PATTERNS).filter(k=>!grp.some(g=>g[1].includes(k)));if(rest.length)grp[grp.length-1][1].push(...rest);
+  const held=new Set(fsAl?Object.keys(PATTERNS).filter(p=>alPatOk(p,fsAl.lv)||f.p===p):fgPatKeys(f)),grp=FS_PGRP.map(([h,ks])=>[h,ks.filter(k=>PATTERNS[k])]),rest=Object.keys(PATTERNS).filter(k=>!grp.some(g=>g[1].includes(k)));if(rest.length)grp[grp.length-1][1].push(...rest);
   const tile=p=>{const nm=PATTERNS[p][0],art=flagSVG({p,c:f.c,e:'none',c4:f.c4},'')+`<span class="fs-tn">${esc(nm)}</span>`;
-    return held.has(p)?`<button type="button" id="c-p-${p}" class="tile${f.p===p?' on':''}" data-fst="set" data-f="p" data-v="${p}" aria-pressed="${f.p===p}" aria-label="${esc(nm)}" title="${esc(nm)}">${art}</button>`:FG_PU[p]?fsLk(FG_PU[p],art,nm):'';};
+    return held.has(p)?`<button type="button" id="c-p-${p}" class="tile${f.p===p?' on':''}" data-fst="set" data-f="p" data-v="${p}" aria-pressed="${f.p===p}" aria-label="${esc(nm)}" title="${esc(nm)}">${art}</button>`:fsAl?fsAlLk(art,nm,AL_PAT_LV[p]||9):FG_PU[p]?fsLk(FG_PU[p],art,nm):'';};
   return `<div class="cst-row"><span class="cst-lab">Pattern</span>${grp.map(([h,ks])=>{const t=ks.map(tile).join('');return t?`<span class="fs-pg">${esc(h)}</span><div class="tiles fs-tiles fs-ptiles" role="group" aria-label="${esc(h)}">${t}</div>`:'';}).join('')}</div>`;
 }
-function fsEmbTiles(f){const embs=fgEmbKeys(f),lockE=CZ_EMBS.filter(e=>!embs.includes(e));
-  return `<div class="cst-row"><span class="cst-lab">Emblem</span><div class="tiles fs-tiles">${embs.map(e=>`<button type="button" id="c-e-${e}" class="tile${f.e===e?' on':''}" data-fst="set" data-f="e" data-v="${e}" aria-pressed="${f.e===e}" aria-label="${EMBLEMS[e]}" title="${EMBLEMS[e]}">${flagSVG({p:'plain',c:[f.c[0]],e,ec:f.ec},'',{emb:1.75})}</button>`).join('')}${lockE.map(e=>fsLk(e,flagSVG({p:'plain',c:[f.c[0]],e,ec:f.ec},'',{emb:1.75}),EMBLEMS[e])).join('')}</div></div>`;}
+function fsEmbTiles(f){const embs=fsAl?Object.keys(EMBLEMS).filter(e=>alEmbOk(e,fsAl.lv)||f.e===e):fgEmbKeys(f),lockE=(fsAl?Object.keys(EMBLEMS):CZ_EMBS).filter(e=>!embs.includes(e));
+  return `<div class="cst-row"><span class="cst-lab">Emblem</span><div class="tiles fs-tiles">${embs.map(e=>`<button type="button" id="c-e-${e}" class="tile${f.e===e?' on':''}" data-fst="set" data-f="e" data-v="${e}" aria-pressed="${f.e===e}" aria-label="${EMBLEMS[e]}" title="${EMBLEMS[e]}">${flagSVG({p:'plain',c:[f.c[0]],e,ec:f.ec},'',{emb:1.75})}</button>`).join('')}${lockE.map(e=>fsAl?fsAlLk(flagSVG({p:'plain',c:[f.c[0]],e,ec:f.ec},'',{emb:1.75}),EMBLEMS[e],AL_EMB_LV[e]||9):fsLk(e,flagSVG({p:'plain',c:[f.c[0]],e,ec:f.ec},'',{emb:1.75}),EMBLEMS[e])).join('')}</div></div>`;}
 function fsRight(n,f){
   const tab=FS.tab;let b='';
   const pats=Object.keys(PATTERNS).map(k=>{const u=FG_PU[k];return [k,PATTERNS[k][0],!!u&&!czHolds(n,u,n.cz),u?unlockHow(u):''];});
-  const embs=Object.keys(EMBLEMS).map(k=>{const u=czU(k)?k:null;return [k,EMBLEMS[k],!!u&&!fgHeld(k),u?unlockHow(u):''];});
+  const embs=Object.keys(EMBLEMS).map(k=>{if(fsAl)return [k,EMBLEMS[k],!alEmbOk(k,fsAl.lv),'Opens at alliance level '+(AL_EMB_LV[k]||9)];const u=czU(k)?k:null;return [k,EMBLEMS[k],!!u&&!fgHeld(k),u?unlockHow(u):''];});
   if(tab==='style')b=`<div class="cst-row"><span class="cst-lab">Traditions</span><div class="cst-seg">${Object.entries(FS_TRAD).map(([k,t])=>`<button type="button" class="cst-b cst-out" data-fst="trad" data-v="${k}">${esc(t.nm)}</button>`).join('')}</div></div>
     ${fsPatTiles(f)}${fsSeg('Proportion','pr',Object.entries(FS_PR),f.pr||'')}
     ${fsSeg('Canton','cnon',[['0','None'],['1','A canton']],f.cn?'1':'0')}
@@ -62090,16 +62271,16 @@ function fsRight(n,f){
     ${f.bd?`<div class="cst-row"><label class="cst-lab" for="fs-c-bdc">Border colour</label><input type="color" id="fs-c-bdc" data-fst-col="bdc" value="${safeColor(f.bdc,safeColor(f.c4,'#C9961A')).toLowerCase()}"></div>`:''}
     ${fsSeg('Cloth','fb',[['','Flat'],['woven','Woven'],['seams','Sewn seams'],['silk','Silk']],f.fb||'')}
     ${f.rx?`<p class="hint">Remixed from the flag of ${esc(f.rx)}. <button type="button" class="linkish small" data-fst="unrx">Drop the credit</button></p>`:''}`;
-  else if(tab==='colour'){const A=cz(n).a,arms=A&&Array.isArray(A.t)?A.t.map(t=>CZ_TINCT[t]&&CZ_TINCT[t][1]).filter(Boolean):[],note=(()=>{try{const N=cuOf(n).note;return [N.c1,N.c2];}catch(e){return [];}})(),sw=[...new Set(arms.concat(note).map(h=>safeColor(h,'')).filter(Boolean))];
+  else if(tab==='colour'){const A=cz(n).a,arms=A&&Array.isArray(A.t)?A.t.map(t=>CZ_TINCT[t]&&CZ_TINCT[t][1]).filter(Boolean):[],note=(()=>{try{const N=cuOf(n).note;return [N.c1,N.c2];}catch(e){return [];}})(),alD=fsAl&&alById(fsAl.aid),sw=fsAl?[...new Set((alD?[alD.doc.col,alAccOf(alD.doc)]:[]).map(h=>safeColor(h,'')).filter(Boolean))]:[...new Set(arms.concat(note).map(h=>safeColor(h,'')).filter(Boolean))];
     const col=(k,l,v)=>`<div class="cst-row"><label class="cst-lab" for="fs-c-${k}">${l} <b class="cst-mono">${esc(v)}</b></label><div class="cst-sws"><input type="color" id="fs-c-${k}" data-fst-col="${k}" value="${v.toLowerCase()}">${sw.map(h=>`<button type="button" class="cst-sw" style="background:${h}" data-fst="sw" data-k="${k}" data-v="${h}" aria-label="${h}"></button>`).join('')}</div></div>`;
     const C=fsColours(f);
     b=`<div class="cst-row"><span class="cst-lab">Every colour in this flag <span class="hint">change one to change it everywhere it is used</span></span><div class="fs-every">${C.map(x=>`<label class="fs-ev${FS.pickC===x.c?' on':''}" title="${esc(x.c)}"><input type="color" id="fs-ev-${x.c.slice(1)}" data-fst-every="${x.c}" value="${x.c.toLowerCase()}" aria-label="${esc(x.c)}, in the ${esc(list(x.w))}"><span class="cst-mono">${x.c}</span><span class="hint">${esc(x.w.join(', '))}</span></label>`).join('')}</div><button type="button" class="cst-b cst-out" data-fst="drop" aria-pressed="${FS.drop}">⌖ Pick a colour from the flag</button></div>
     ${col('c0','First colour',f.c[0])}${col('c1','Second colour',f.c[1])}${col('c2','Third colour',f.c[2])}${col('ec','Emblem colour',safeColor(f.ec,'#F2C230'))}
     <div class="cst-row"><span class="cst-lab">Second colour from the first</span><div class="cst-seg">${[['comp','Complement'],['triad','Triad'],['split','Split'],['analog','Neighbour']].map(([k,l])=>`<button type="button" class="cst-b cst-out" data-fst="harm" data-v="${k}"><i class="cst-dot" style="background:${cstHarm(f.c[0],k)}"></i>${l}</button>`).join('')}</div></div>
-    <p class="hint">The swatches come from your coat of arms and your banknotes.</p>
-    <div class="cst-row"><span class="cst-lab">Palettes</span><div class="cst-seg">${(n.cuP||[]).map((P,i)=>`<button type="button" class="cst-b cst-out" data-fst="pal" data-v="${i}"><i class="cst-dot" style="background:${P.c1}"></i><i class="cst-dot" style="background:${P.c2}"></i>${esc(P.nm)}</button>`).join('')}<button type="button" class="cst-b cst-out" data-fst="palsave">Save the first two</button></div><span class="hint">Shared with the Note Studio.</span></div>
+    <p class="hint">${fsAl?'The swatches are the alliance’s colours on the map.':'The swatches come from your coat of arms and your banknotes.'}</p>
+    ${fsAl?'':`<div class="cst-row"><span class="cst-lab">Palettes</span><div class="cst-seg">${(n.cuP||[]).map((P,i)=>`<button type="button" class="cst-b cst-out" data-fst="pal" data-v="${i}"><i class="cst-dot" style="background:${P.c1}"></i><i class="cst-dot" style="background:${P.c2}"></i>${esc(P.nm)}</button>`).join('')}<button type="button" class="cst-b cst-out" data-fst="palsave">Save the first two</button></div><span class="hint">Shared with the Note Studio.</span></div>`}
     <div class="cst-row"><span class="cst-lab">Surprise me keeps</span><div class="cst-seg">${[['p','The pattern'],['c','The colours'],['e','The emblem']].map(([k,l])=>`<button type="button" class="cst-b cst-out${FS.locks[k]?' on':''}" data-fst="slock" data-v="${k}" aria-pressed="${FS.locks[k]}">${FS.locks[k]?'🔒':'🔓'} ${l}</button>`).join('')}</div></div>`;}
-  else if(tab==='charges')b=`${fsSeg('Your coat of arms on the flag','ar',[['','No'],['shield','The shield'],['full','The full arms']],f.ar||'')}${f.ar?'<p class="hint">The arms take the emblem’s place and follow when you change them in the Arms Studio or on Customise.</p>':''}
+  else if(tab==='charges')b=`${fsAl?'':fsSeg('Your coat of arms on the flag','ar',[['','No'],['shield','The shield'],['full','The full arms']],f.ar||'')}${f.ar&&!fsAl?'<p class="hint">The arms take the emblem’s place and follow when you change them in the Arms Studio or on Customise.</p>':''}
     ${cstRange('Turn the emblem','er',f.er||0,-180,180,5,(f.er||0)+'°').replace(/data-cst-in/g,'data-fst-in').replace(/cst-r-/g,'fs-r-').replace(/cst-v-/g,'fs-v-')}${fsSeg('Shadow','esh',[['','None'],['1','A soft shadow']],f.esh?'1':'')}
     ${fsEmbTiles(f)}
     ${f.e!=='none'?fsSeg('Arrangement','arr',[['one','One'],['ring','A ring'],['row','A row'],['cons','Constellation'],['scat','Scattered']],f.ea||(f.en>1?'ring':'one'))
@@ -62126,12 +62307,12 @@ function fsRight(n,f){
     <div class="cst-row"><span class="cst-lab">One look</span><button type="button" class="cst-b cst-out" data-fst="look">Give the banknotes and coins this flag’s colours</button><span class="hint">The notes take the first two colours, and the coins carry the flag.</span></div>
     <div class="cst-row"><span class="cst-lab">Export</span><div class="cst-seg"><button type="button" class="cst-b cst-out" data-fst="svg">SVG</button><button type="button" class="cst-b cst-out" data-fst="png">PNG</button></div></div>
     ${fsShareRow()}`;
-  if(FS.guide>=0)return fsGuideHTML(n,f);
-  return `<div class="cst-tabs" role="tablist">${Object.entries(FS_TABS).map(([k,l])=>`<button type="button" role="tab" class="cst-tab${k===tab?' on':''}" data-fst="tab" data-v="${k}" aria-selected="${k===tab}">${l}</button>`).join('')}</div><div class="cst-tp">${fsGuideOffer(n)}${b}</div>`;
+  if(FS.guide>=0&&!fsAl)return fsGuideHTML(n,f);
+  return `<div class="cst-tabs" role="tablist">${Object.entries(FS_TABS).filter(([k])=>!fsAl||FS_AL_TABS.includes(k)).map(([k,l])=>`<button type="button" role="tab" class="cst-tab${k===tab?' on':''}" data-fst="tab" data-v="${k}" aria-selected="${k===tab}">${l}</button>`).join('')}</div><div class="cst-tp">${fsAl?`<p class="hint fs-alnote">Level ${fsAl.lv} of the alliance: patterns and emblems open as it grows. Any colour, stripes of your own, a canton, a border, layers and words are open now.</p>`:fsGuideOffer(n)}${b}</div>`;
 }
 function fsPaint(only){
   const el=document.getElementById('fg-st');if(!el||!FS.on)return;const n=fsN();if(!n){fsClose();return;}const f=fsDraft();fgCanon(f);
-  const live=()=>{try{FLAG_SCOPES.c.live(f);}catch(e){}};
+  const live=()=>{if(fsAl)return;try{FLAG_SCOPES.c.live(f);}catch(e){}};
   if(only==='stage'){const s=document.getElementById('fs-stage'),fm=document.getElementById('fs-film'),l=document.getElementById('fs-left'),bar=document.getElementById('fs-bar');const cv0=document.getElementById('fs-cv'),sl=cv0?[cv0.scrollLeft,cv0.scrollTop]:null;if(s)s.innerHTML=fsStage(n,f);const cv1=document.getElementById('fs-cv');if(cv1&&sl){cv1.scrollLeft=sl[0];cv1.scrollTop=sl[1];}if(fm)fm.innerHTML=fsFilm(n,f);if(l&&!l.contains(document.activeElement))l.innerHTML=fsLeft(n,f);if(bar&&!bar.contains(document.activeElement))bar.innerHTML=fsBar(n,f);live();fsAlikeSoon();return;}
   const foc=document.activeElement&&el.contains(document.activeElement)?document.activeElement.id:'';
   const cv0=document.getElementById('fs-cv'),sl=cv0?[cv0.scrollLeft,cv0.scrollTop]:null;
@@ -62164,7 +62345,7 @@ function fsSet(k,v,label){
 function fsEmbOrigin(f){const P=FG_POS[f.ep];return P?[P[0],P[1]]:(()=>{const v=flagSVG(Object.assign({},f,{ex:undefined,ey:undefined}),'');return [150,100];})();}
 function fsSurprise(){
   const n=fsN(),r=rng(hash(String(n.seed||n.name)+':fs:'+Date.now())),pick=a=>a[Math.floor(r()*a.length)];
-  const pats=Object.keys(PATTERNS).filter(k=>!FG_PU[k]||czHolds(n,FG_PU[k],n.cz)),embs=Object.keys(EMBLEMS).filter(k=>k!=='none'&&(!czU(k)||fgHeld(k)));
+  const pats=Object.keys(PATTERNS).filter(k=>fsAl?alPatOk(k,fsAl.lv):!FG_PU[k]||czHolds(n,FG_PU[k],n.cz)),embs=Object.keys(EMBLEMS).filter(k=>k!=='none'&&fsEmbOk(k));
   const pal=FS_PALS.map(x=>x[1]);
   fsDo('Surprise me',f=>{if(!FS.locks.p)f.p=pick(pats);if(!FS.locks.c){f.c=pick(pal).slice();if(r()<.5)f.c.reverse();f.ec=r()<.5?'#FFFFFF':'#F2C230';}
     if(!FS.locks.e){f.e=r()<.25?'none':pick(embs);delete f.ea;delete f.en;delete f.ex;delete f.ey;delete f.esc;if(r()<.25&&f.e!=='none'){f.ea=pick(FG_EA);f.ek=3+Math.floor(r()*6);}}
@@ -62176,7 +62357,7 @@ function fsRemixList(){let T;try{T=territory();}catch(e){return [];}const me=S.n
 function fsRemix(id){const x=fsRemixList().find(r=>r.id===id);if(!x)return;const g=flagNorm(clone(x.n.flag),S.nation);fsDo('Remixed the flag of '+x.n.name,f=>{for(const k of Object.keys(f))delete f[k];Object.assign(f,g,{rx:x.n.name});});toast(`The flag of ${x.n.name} is your starting point, without the parts your nation has not unlocked. Its name stays as credit until you drop it.`);fsPaint();}
 function fsVersions(fn){const n=fsN(),m=clone(n);m.fgV=fn(Array.isArray(n.fgV)?n.fgV.slice():[]).slice(-FSV_MAX);if(!m.fgV.length)delete m.fgV;commit(m);}
 function fsExport(kind){
-  const f=S.czFlag,n=fsN(),svg=flagSVG(f,'Flag of '+n.name).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '),base=String(n.name||'flag').toLowerCase().replace(/[^a-z0-9]+/g,'-');
+  const f=S.czFlag,n=fsN(),nm=fsAl?fsAl.name:n.name,svg=flagSVG(f,(fsAl?'Banner of ':'Flag of ')+nm).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '),base=String(nm||'flag').toLowerCase().replace(/[^a-z0-9]+/g,'-');
   if(kind==='svg'){cstDown(new Blob([svg],{type:'image/svg+xml'}),base+'-flag.svg');toast('The flag is saved as an SVG.');return;}
   const vb=(svg.match(/viewBox="[\d.]+ [\d.]+ ([\d.]+) ([\d.]+)"/)||[0,300,200]).slice(1).map(Number),k=1200/Math.max(vb[0],vb[1]),img=new Image(),u=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
   img.onload=()=>{const cv=document.createElement('canvas');cv.width=Math.round(vb[0]*k);cv.height=Math.round(vb[1]*k);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(u);cv.toBlob(b=>{if(b){cstDown(b,base+'-flag.png');toast('The flag is saved as a picture.');}},'image/png');};
@@ -62261,12 +62442,14 @@ document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('[data-fst]');if(!el||!S.nation)return;const a=el.dataset.fst,v=el.dataset.v,k=el.dataset.k;
   if(a==='open'){e.preventDefault();fsOpen();return;}if(!FS.on)return;
   const L=()=>S.czFlag.layers||(S.czFlag.layers=[]);
+  /* a banner keeps none of a nation's flag's own things: versions, the competition, palettes, the guide */
+  if(fsAl&&['comp','look','vsave','vload','vcmp','vdel','hload','pal','palsave','guide','gpal'].includes(a))return;
   switch(a){
     case 'close':fsClose();break;case 'undo':fsUndo();break;case 'redo':fsRedo();break;case 'jump':while(FS.hist.length>+el.dataset.i)fsUndo();break;
     case 'guides':case 'check':FS[a]=!FS[a];fsPaint();break;
     case 'see':FS.see=v;fsPaint('stage');break;
     case 'tab':FS.tab=v;FS.guide=-1;fsPaint();break;
-    case 'save':if(czFlagSave()){S.czFlag=clone(S.nation.flag);S.czFlagBase=JSON.stringify(S.nation.flag);FS.hist=[];FS.fut=[];if(FS.guide>=0)fsGuideDone();fsPaint();}break;
+    case 'save':if(fsAl){alFsSave();break;}if(czFlagSave()){S.czFlag=clone(S.nation.flag);S.czFlagBase=JSON.stringify(S.nation.flag);FS.hist=[];FS.fut=[];if(FS.guide>=0)fsGuideDone();fsPaint();}break;
     case 'svg':fsExport('svg');break;case 'png':fsExport('png');break;case 'xs':fsShareSize(v);break;
     case 'surprise':fsSurprise();break;case 'slock':FS.locks[v]=!FS.locks[v];fsPaint();break;
     case 'comp':fsComp();break;case 'look':fsLook();break;
@@ -62292,7 +62475,7 @@ document.addEventListener('click',e=>{
     case 'tog':if(k==='emb')fsSet('e',S.czFlag.e==='none'?'star':'none',S.czFlag.e==='none'?'Emblem: Star':'Emblem: none');else if(k==='cn')fsSet('cnon',S.czFlag.cn?'0':'1',S.czFlag.cn?'Canton off':'Canton on');else if(k==='bd')fsSet('bd',S.czFlag.bd?'':'edge',S.czFlag.bd?'Border off':'Border: Edging');else if(/^l\d+$/.test(k)){fsDo('Deleted layer '+(+k.slice(1)+1),f=>{f.layers.splice(+k.slice(1),1);if(!f.layers.length)delete f.layers;});FS.sel='emb';FS.multi.clear();fsPaint();}break;
     case 'set':{const lab={cs:'Canton shape',ar:'Arms on the flag',snon:'Own stripes',q4on:'Quarters',so:'Stripes run',sv:'Stripe edges',cp:'Canton stands',tp:'Words where',tf:'Typeface',fb:'Cloth',esh:'Shadow',p:'Pattern',pr:'Proportion',cnon:'Canton',ca:'Canton charges',ce:'Canton charge',bd:'Border',e:'Emblem',arr:'Arrangement',es:'Size',eo:'Frame'}[el.dataset.f]||el.dataset.f;fsSet(el.dataset.f,v,`${lab}: ${el.textContent.trim()||el.getAttribute('aria-label')||v}`);break;}
     case 'locked':toast('Locked. '+(el.title||''));break;
-    case 'trad':{const T=FS_TRAD[v];if(T)fsDo('Tradition: '+T.nm,f=>{const keep=f.layers;for(const q of Object.keys(f))delete f[q];Object.assign(f,clone(T.f));if(keep)f.layers=keep;});fsPaint();if(FS.guide===0)document.querySelector(`#fg-st [data-fst="trad"][data-v="${v}"]`)?.focus({preventScroll:true});break;}
+    case 'trad':{const T=FS_TRAD[v];if(T)fsDo('Tradition: '+T.nm,f=>{const keep=f.layers;for(const q of Object.keys(f))delete f[q];Object.assign(f,clone(T.f));if(keep)f.layers=keep;if(fsAl)alFlagGate(f,fsAl.lv);});fsPaint();if(FS.guide===0)document.querySelector(`#fg-st [data-fst="trad"][data-v="${v}"]`)?.focus({preventScroll:true});break;}
     case 'sw':fsColour(k,v);break;
     case 'harm':fsColour('c1',cstHarm(S.czFlag.c[0],v));break;
     case 'pal':{const P=(S.nation.cuP||[])[+v];if(P)fsDo('Palette: '+P.nm,f=>{f.c[0]=P.c1;f.c[1]=P.c2;});fsPaint();break;}
@@ -62304,7 +62487,7 @@ document.addEventListener('click',e=>{
     case 'up':case 'down':{FS.multi.clear();const i=+k,j=a==='up'?i-1:i+1;fsDo('Reordered the layers',f=>{const a2=f.layers;if(!a2||j<0||j>=a2.length)return;[a2[i],a2[j]]=[a2[j],a2[i]];});FS.sel='l'+j;fsPaint();break;}
     case 'dup':{FS.multi.clear();const i=+FS.sel.slice(1);if((S.czFlag.layers||[]).length>=FGL_MAX)break;fsDo('Duplicated layer '+(i+1),f=>{const c=clone(f.layers[i]);delete c.g;f.layers.splice(i+1,0,c);});FS.sel='l'+(i+1);fsPaint();break;}
     case 'alx':case 'aly':{const i=+FS.sel.slice(1);fsDo('Centred layer '+(i+1),f=>{const l=f.layers[i];if(a==='alx')l.x=50;else l.y=50;});fsPaint();break;}
-    case 'discard':if(!czFlagDirty())break;S.czFlag=clone(S.nation.flag);S.czFlagBase=JSON.stringify(S.nation.flag);FS.hist=[];FS.fut=[];fsPaint();toast('Back to the flag you fly.');break;
+    case 'discard':if(!czFlagDirty())break;if(fsAl){S.czFlag=JSON.parse(fsAl.base);FS.hist=[];FS.fut=[];fsPaint();toast('Back to the banner as it flies.');break;}S.czFlag=clone(S.nation.flag);S.czFlagBase=JSON.stringify(S.nation.flag);FS.hist=[];FS.fut=[];fsPaint();toast('Back to the flag you fly.');break;
     case 'hide':{const i=+k;fsDo((S.czFlag.layers[i].hd?'Showed':'Hid')+' layer '+(i+1),f=>{const l=f.layers[i];if(l.hd)delete l.hd;else l.hd=1;});fsPaint();break;}
     case 'split':{if(!fsLay())break;let moved=[];fsDo('Separated into layers',f=>{moved=fgSplit(f);});const FU={field:'the field',canton:'the canton',border:'the border',emblem:'the emblem'};
       if(moved.length){FS.sel='l'+(S.czFlag.layers.length-1);toast(`${cap1(list(moved.map(x=>FU[x])))} ${moved.length===1?'is':'are'} now layers of ${moved.length===1?'its':'their'} own.`);}else{FS.hist.pop();toast(`Nothing more to separate: a flag holds at most ${FGL_MAX} layers.`);}fsPaint();break;}
@@ -62414,7 +62597,7 @@ function fsSame(a,b){if(!a||!b||a.length!==b.length)return 0;let n=0,t=0;for(let
 const FS_ALIKE=.88;
 function fsAlikeOthers(){let T;try{T=territory();}catch(e){return [];}const me=S.nation;return T&&T.list?T.list.filter(x=>x&&x.n&&x.n!==me&&!x.me&&!x.hid&&x.n.flag&&x.id).slice(0,60):[];}
 function fsAlikeSoon(){
-  if(!FS.on||!S.czFlag)return;const k=fsAlikeKey(S.czFlag);if(k===FSA.key)return;FSA.key=k;clearTimeout(FSA.tm);
+  if(!FS.on||!S.czFlag||fsAl)return;const k=fsAlikeKey(S.czFlag);if(k===FSA.key)return;FSA.key=k;clearTimeout(FSA.tm);
   FSA.tm=setTimeout(async()=>{
     const run=++FSA.run,f=clone(S.czFlag),me=await fsSig(f);if(run!==FSA.run||!me)return;
     let best=null;for(const x of fsAlikeOthers()){let g;try{g=flagNorm(clone(x.n.flag));}catch(e){continue;}const sg=await fsSig(g);if(run!==FSA.run)return;const v=fsSame(me,sg);if(v>=FS_ALIKE&&(!best||v>best.v))best={id:x.id,nm:x.n.name,f:g,v};}
@@ -62529,17 +62712,18 @@ function asOpen(){
 function asClose(){AS.on=false;const el=document.getElementById('ar-st');if(el){el.hidden=true;el.innerHTML='';}document.documentElement.classList.remove('cst-on');render();const o=AS.opener;if(o&&o.isConnected)o.focus({preventScroll:true});}
 const asDirty=()=>!!(AS.d&&S.nation&&JSON.stringify(czCleanArms(AS.d))!==JSON.stringify(czCleanArms(cz(S.nation).a||czDefaultArms(S.nation,1))));
 function asSave(){
-  const n=asN(),a=czCleanArms(Object.assign({},AS.d,AS.d.su==='animal'?{san:n.animal||''}:{}));if(!a)return;
+  const n=asN(),a=czCleanArms(Object.assign({},AS.d,AS.d.su==='animal'||AS.d.su2==='animal'?{san:n.animal||''}:{}));if(!a)return;
   if(!asDirty()){toast('Your arms are already as they are here.');return;}
   czSave(o=>{o.a=a;},'the coat of arms',true);AS.d=clone(a);AS.hist=[];AS.fut=[];toast('Your coat of arms is saved.');asPaint();
 }
 /* ── heraldry's rules, as a check ── */
 function asCheck(a){
-  const out=[],M=t=>!!CZ_METAL[t],nm=t=>CZ_TINCT[t][0],ground=a.or&&a.or!=='bordure'&&a.or!=='chief'?a.ot:a.t[0];
-  if(a.c){const ok=M(a.ct)!==M(ground);out.push(ok?{ok:1,t:`${M(a.ct)?'Metal on colour':'Colour on metal'}: the charges stand out`}:{t:`${nm(a.ct)} on ${nm(ground)}: put metal on colour or colour on metal`});}
-  if(a.or&&M(a.ot)===M(a.t[0]))out.push({t:`The ${CZ_ORD[a.or].replace(/^an? /,'')} and the field are both ${M(a.ot)?'metals':'colours'}`});
-  if(a.c2&&a.or==='chief'&&M(a.ct2)===M(a.ot))out.push({t:'The charge in chief does not stand out on the chief'});
-  const used=new Set([a.t[0]].concat(a.d!=='plain'?[a.t[1]]:[],a.or?[a.ot]:[],a.c?[a.ct]:[],a.c2?[a.ct2]:[]));
+  const out=[],M=t=>!!CZ_METAL[t],Fu=t=>!!CZ_FUR[t],nm=t=>CZ_TINCT[t][0],ground=a.or&&a.or!=='bordure'&&a.or!=='chief'?a.ot:a.t[0];
+  if(a.c){const fur=Fu(a.ct)||Fu(ground),ok=fur||M(a.ct)!==M(ground);out.push(ok?{ok:1,t:fur?'A fur sits on metal or colour: the charges stand out':`${M(a.ct)?'Metal on colour':'Colour on metal'}: the charges stand out`}:{t:`${nm(a.ct)} on ${nm(ground)}: put metal on colour or colour on metal`});}
+  if(a.or&&!Fu(a.ot)&&!Fu(a.t[0])&&M(a.ot)===M(a.t[0]))out.push({t:`The ${CZ_ORD[a.or].replace(/^an? /,'')} and the field are both ${M(a.ot)?'metals':'colours'}`});
+  if(a.c2&&a.or==='chief'&&!Fu(a.ct2)&&!Fu(a.ot)&&M(a.ct2)===M(a.ot))out.push({t:'The charge in chief does not stand out on the chief'});
+  if(a.cq&&a.cqc&&!Fu(a.cqct||'or')&&!Fu(a.cqt||'ermine')&&M(a.cqct||'or')===M(a.cqt||'ermine'))out.push({t:`The charge on the ${CZ_CQ[a.cq][0].toLowerCase()} does not stand out on it`});
+  const used=new Set([a.t[0]].concat(a.d!=='plain'?[a.t[1]]:[],a.or?[a.ot]:[],a.c?[a.ct]:[],a.c&&Array.isArray(a.cx)?a.cx.filter(Boolean):[],a.c2?[a.ct2]:[],a.sm?[a.smt||'or']:[],a.cq?[a.cqt||'ermine']:[],a.cq&&a.cqc?[a.cqct||'or']:[]));
   out.push(used.size<=4?{ok:1,t:`${used.size} tincture${used.size===1?'':'s'}: simple and strong`}:{t:`${used.size} tinctures: good arms use three or four`});
   return out;
 }
@@ -62562,10 +62746,11 @@ function asBar(n,a){
   <div class="cst-g">${b('surprise','🎲 Surprise me',null,'New arms from your nation’s seed')}${b('svg','Export SVG')}${b('png','PNG')}</div>
   <div class="cst-g"><button type="button" class="cst-b" data-ars="discard"${asDirty()?'':' disabled'}>Discard</button><button type="button" class="cst-b cst-pri" id="as-save" data-ars="save">Save arms</button><button type="button" class="cst-b" id="as-close" data-ars="close" aria-label="Close the Arms Studio">✕</button></div></div>`;
 }
-const AS_PARTS=[['m','Motto'],['su','Supporters'],['cr','Crest'],['mn','Mantling'],['cm','Compartment'],['c2','Charge in chief'],['ch','Charges'],['or','Ordinary'],['fd','Field']];
+const AS_PARTS=[['m','Motto'],['su','Supporters'],['cr','Crest'],['mn','Mantling'],['cm','Compartment'],['cq','Canton or inescutcheon'],['c2','Charge in chief'],['ch','Charges'],['sm','Semé'],['or','Ordinary'],['fd','Field']];
 function asLeft(n,a){
-  const on={m:!!a.m,su:!!a.su,cr:!!a.cr,mn:a.mn===1,cm:!!a.cm,c2:!!a.c2,ch:!!a.c,or:!!a.or,fd:true};
-  const nm={ch:a.c?'Charges · '+(a.cn>1?a.cn+' × ':'')+UNLOCKS[a.c].n:'Charges (none)',or:a.or?'Ordinary · '+CZ_ORD[a.or].replace(/^an? /,''):'Ordinary (none)',fd:'Field · '+CZ_DIVS[a.d].toLowerCase(),c2:a.c2?'In chief · '+UNLOCKS[a.c2].n:'Charge in chief (none)'};
+  const on={m:!!a.m,su:!!a.su,cr:!!a.cr,mn:!!a.mn,cm:!!a.cm,cq:!!a.cq,c2:!!a.c2,ch:!!a.c,sm:!!a.sm,or:!!a.or,fd:true},lw=(ln,x)=>ln&&czLnOk(x)?' '+CZ_LN[ln].toLowerCase():'';
+  const nm={ch:a.c?'Charges · '+(a.cn>1?a.cn+' × ':'')+UNLOCKS[a.c].n:'Charges (none)',or:a.or?'Ordinary · '+CZ_ORD[a.or].replace(/^an? /,'')+lw(a.lo,a.or):'Ordinary (none)',fd:'Field · '+CZ_DIVS[a.d].toLowerCase()+lw(a.ln,a.d),c2:a.c2?'In chief · '+UNLOCKS[a.c2].n:'Charge in chief (none)',
+    cq:a.cq?CZ_CQ[a.cq][0]+(a.cqc&&czU(a.cqc)?' · '+UNLOCKS[a.cqc].n:''):'Canton or inescutcheon (none)',sm:a.sm&&czU(a.sm)?'Semé · '+UNLOCKS[a.sm].n:'Semé (none)'};
   const rows=AS_PARTS.map(([k,l])=>`<div class="cst-lay as-lay${AS.sel===k?' sel':''}">${k==='fd'?'<span></span>':`<button type="button" class="cst-ic" data-ars="tog" data-k="${k}" aria-pressed="${on[k]}" aria-label="${on[k]?'Remove':'Add'} the ${esc(l.toLowerCase())}">${on[k]?'◉':'○'}</button>`}<button type="button" class="cst-lnm" data-ars="pick" data-k="${k}">${esc(nm[k]||l)}</button><button type="button" class="cst-ic" data-ars="lock" data-k="${k}" aria-pressed="${!!AS.lock[k]}" aria-label="${AS.lock[k]?'Unlock':'Lock'} the ${esc(l.toLowerCase())}">${AS.lock[k]?'🔒':'🔓'}</button></div>`).join('');
   let insp='';
   if(a.c){const p=czChargePos(a),x=typeof a.px==='number'?a.px:p.x,y=typeof a.py==='number'?a.py:p.y;
@@ -62576,6 +62761,12 @@ function asLeft(n,a){
   return `<div class="cst-ph">Parts</div><div class="cst-lays">${rows}</div><div class="cst-ph">Inspector · Charges</div><div class="cst-insp">${insp}</div>`;
 }
 function asSeg(lab,f,opts,cur){return `<div class="cst-row"><span class="cst-lab">${lab}</span><div class="cst-seg">${opts.map(([v,l,locked,how])=>`<button type="button" class="cst-b${String(cur)===String(v)?' on':''}${locked?' lk':''}" data-ars="${locked?'locked':'set'}" data-f="${f}" data-v="${esc(String(v))}" aria-pressed="${String(cur)===String(v)}"${locked?` title="${esc(how||'')}"`:''}>${locked?CZ_LOCK:''}${esc(l)}</button>`).join('')}</div></div>`;}
+function asSel(f,lab,cur,none,keys,name){
+  keys=keys||Object.keys(UNLOCKS).filter(k=>UNLOCKS[k].k==='charge').sort((x,y)=>(asHas(y)-asHas(x))||UNLOCKS[x].n.localeCompare(UNLOCKS[y].n));name=name||(k=>UNLOCKS[k].n);
+  return `<label class="cst-row"><span class="cst-lab">${esc(lab)}</span><select class="input as-sel" id="as-sel-${f}" data-ars-sel="${f}">${none!=null?`<option value="">${esc(none)}</option>`:''}${keys.map(k=>{const id=f==='su'||f==='su2'?(czHas(CZ_SUP,k)?(k==='stag'?'c-stag':''):'c-'+k):k,lk=!!id&&!asHas(id);return `<option value="${esc(k)}"${cur===k?' selected':''}${lk&&cur!==k?' disabled':''}>${esc(name(k))}${lk?' (locked)':''}</option>`;}).join('')}</select></label>`;
+}
+/* the beasts that may stand as supporters: those among the charges, held ones first */
+const asBeasts=()=>CZ_SUP_B.filter(k=>czHas(UNLOCKS,'c-'+k)).sort((x,y)=>(asHas('c-'+y)-asHas('c-'+x))||UNLOCKS['c-'+x].n.localeCompare(UNLOCKS['c-'+y].n));
 function asOverlay(a,vb){
   if(!a.c)return '';const sp=czChargeSpots(a);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const [x,y,s] of sp){x0=Math.min(x0,x-46*s);y0=Math.min(y0,y-46*s);x1=Math.max(x1,x+46*s);y1=Math.max(y1,y+46*s);}
   const sn=AS.snap||{};
@@ -62591,25 +62782,35 @@ function asStage(n,a){
 function asFilm(n,a){const U=asUses(n,a);return `<span class="cst-film-l">In use</span>${Object.entries(AS_SEE).map(([k,l])=>`<button type="button" class="cst-card as-use${AS.see===k?' on':''}" data-ars="see" data-v="${k}" aria-pressed="${AS.see===k}">${U[k]}<span>${esc(l)}</span></button>`).join('')}`;}
 const AS_TABS={shield:'Shield',tinct:'Tinctures',charges:'Charges',ach:'Achievement'};
 function asTiles(f,keys,cur,draw,locked,how,label){return `<div class="as-tiles">${keys.map(k=>{const lk=locked(k);return `<button type="button" class="as-tile${String(cur)===String(k)?' on':''}${lk?' lk':''}" id="as-${f}-${k||'none'}" data-ars="${lk?'locked':'set'}" data-f="${f}" data-v="${esc(k)}" aria-pressed="${String(cur)===String(k)}" title="${esc(label(k)+(lk?': '+how(k):''))}" aria-label="${esc(label(k)+(lk?', locked. '+how(k):''))}">${draw(k)}${lk?CZ_LOCK:''}</button>`;}).join('')}</div>`;}
-function asTinc(f,cur,lab){return `<div class="cst-row"><span class="cst-lab">${lab} <b>${esc(CZ_TINCT[cur]?CZ_TINCT[cur][0]:'')}</b></span><div class="as-tincs">${Object.keys(CZ_TINCT).map(t=>{const lk=!czTnOk(t),nm=CZ_TINCT[t][0];return `<button type="button" class="as-tn${cur===t?' on':''}${lk?' lk':''}" data-ars="${lk?'locked':'set'}" data-f="${f}" data-v="${t}" aria-pressed="${cur===t}" title="${esc(nm+(lk?': '+unlockHow(CZ_TN_U[t]):CZ_METAL[t]?' (a metal)':' (a colour)'))}" aria-label="${esc(nm)}">${czTnSw(t)}</button>`;}).join('')}</div></div>`;}
+function asTinc(f,cur,lab){return `<div class="cst-row"><span class="cst-lab">${lab} <b>${esc(CZ_TINCT[cur]?CZ_TINCT[cur][0]:'')}</b></span><div class="as-tincs">${Object.keys(CZ_TINCT).map(t=>{const lk=!czTnOk(t),nm=CZ_TINCT[t][0];return `<button type="button" class="as-tn${cur===t?' on':''}${lk?' lk':''}" data-ars="${lk?'locked':'set'}" data-f="${f}" data-v="${t}" aria-pressed="${cur===t}" title="${esc(nm+(lk?': '+unlockHow(CZ_TN_U[t]):CZ_METAL[t]?' (a metal)':CZ_FUR[t]?' (a fur)':' (a colour)'))}" aria-label="${esc(nm)}">${czTnSw(t)}</button>`;}).join('')}</div></div>`;}
 function asRight(n,a){
   const tab=AS.tab,charges=Object.keys(UNLOCKS).filter(k=>UNLOCKS[k].k==='charge');let b='';
   const mini=x=>czArmsSVG(x,{shield:1});
   if(tab==='shield')b=`<div class="cst-row"><span class="cst-lab">Shape</span>${asTiles('s',Object.keys(CZ_SHIELDS),a.s,k=>mini({...a,s:k,c:'',c2:'',or:''}),k=>!czShOk(n,k),k=>czShHow(k),k=>CZ_SHIELDS[k])}</div>
-    <div class="cst-row"><span class="cst-lab">Division</span>${asTiles('d',Object.keys(CZ_DIVS),a.d,k=>mini({...a,d:k,c:'',c2:'',or:''}),()=>false,()=>'',k=>CZ_DIVS[k])}</div>
-    <div class="cst-row"><span class="cst-lab">An ordinary on top</span>${asTiles('or',[''].concat(Object.keys(CZ_ORD)),a.or||'',k=>k?mini({...a,c:'',c2:'',or:k,ot:a.ot||'or'}):'<span class="as-none">None</span>',()=>false,()=>'',k=>k?cap1(CZ_ORD[k].replace(/^an? /,'')):'No ordinary')}</div>`;
-  else if(tab==='tinct')b=`${asTinc('t0',a.t[0],'Field')}${a.d!=='plain'?asTinc('t1',a.t[1],'Second tincture'):''}${a.or?asTinc('ot',a.ot||'or','Ordinary'):''}${a.c?asTinc('ct',a.ct,'Charges'):''}${a.c2?asTinc('ct2',a.ct2||'or','Charge in chief'):''}${a.su?asTinc('sut',a.sut||'or','Supporters'):''}
-    <p class="hint">Or and argent (gold and silver) are the metals. Heraldry puts metal on colour and colour on metal, so everything stands out.</p>`;
+    <div class="cst-row"><span class="cst-lab">Division</span>${asTiles('d',Object.keys(CZ_DIVS),a.d,k=>mini({...a,d:k,c:'',c2:'',or:'',sm:'',cq:''}),()=>false,()=>'',k=>CZ_DIVS[k])}</div>
+    ${czLnOk(a.d)?`<div class="cst-row"><span class="cst-lab">Line of the division</span>${asTiles('ln',[''].concat(Object.keys(CZ_LN)),a.ln||'',k=>mini({...a,ln:k,c:'',c2:'',or:'',sm:'',cq:''}),()=>false,()=>'',k=>k?CZ_LN[k]:'Straight')}</div>`:''}
+    <div class="cst-row"><span class="cst-lab">An ordinary on top</span>${asTiles('or',[''].concat(Object.keys(CZ_ORD)),a.or||'',k=>k?mini({...a,c:'',c2:'',sm:'',cq:'',or:k,ot:a.ot||'or'}):'<span class="as-none">None</span>',()=>false,()=>'',k=>k?cap1(CZ_ORD[k].replace(/^an? /,'')):'No ordinary')}</div>
+    ${a.or&&czLnOk(a.or)?`<div class="cst-row"><span class="cst-lab">Line of the ordinary</span>${asTiles('lo',[''].concat(Object.keys(CZ_LN)),a.lo||'',k=>mini({...a,lo:k,c:'',c2:'',sm:'',cq:''}),()=>false,()=>'',k=>k?CZ_LN[k]:'Straight')}</div>`:''}
+    <div class="cst-row"><span class="cst-lab">A canton or an inescutcheon</span>${asTiles('cq',['','canton','inesc'],a.cq||'',k=>k?mini({...a,c:'',c2:'',sm:'',cq:k,cqt:a.cqt||'ermine'}):'<span class="as-none">None</span>',()=>false,()=>'',k=>k?CZ_CQ[k][0]:'No canton or inescutcheon')}</div>`;
+  else if(tab==='tinct'){const many=a.c&&(a.cn||1)>1,cx=i=>Array.isArray(a.cx)&&a.cx[i]||a.ct;b=`${asTinc('t0',a.t[0],'Field')}${a.d!=='plain'?asTinc('t1',a.t[1],'Second tincture'):''}${a.sm?asTinc('smt',a.smt||'or','Semé'):''}${a.or?asTinc('ot',a.ot||'or','Ordinary'):''}${a.c?asTinc('ct',a.ct,many?'First charge':'Charges'):''}${many?asTinc('cx0',cx(0),'Second charge'):''}${a.c&&a.cn===3?asTinc('cx1',cx(1),'Third charge'):''}${a.c2?asTinc('ct2',a.ct2||'or','Charge in chief'):''}${a.cq?asTinc('cqt',a.cqt||'ermine',CZ_CQ[a.cq][0]):''}${a.cq&&a.cqc?asTinc('cqct',a.cqct||'or','Charge on the '+CZ_CQ[a.cq][0].toLowerCase()):''}${a.su?asTinc('sut',a.sut||'or','Dexter supporter')+asTinc('sut2',a.sut2||a.sut||'or','Sinister supporter'):''}${a.cr==='ch'?asTinc('crt',a.crt||a.t[1],'The crest’s charge'):''}
+    <p class="hint">Or and argent (gold and silver) are the metals. Heraldry puts metal on colour and colour on metal, so everything stands out. The furs (ermine, vair, potent and their kin) sit on either.</p>`;}
   else if(tab==='charges')b=`<div class="cst-row"><span class="cst-lab">Charge</span>${asTiles('c',[''].concat(charges),a.c||'',k=>k?mini({...a,d:'plain',or:'',c2:'',c:k,cn:1,px:undefined,py:undefined,ps:undefined,s:'heater'}):'<span class="as-none">None</span>',k=>!!k&&!asHas(k),k=>unlockHow(k),k=>k?UNLOCKS[k].n:'No charge')}</div>
     ${a.c?asSeg('How many','cn',[[1,'One'],[2,'Two'],[3,'Three']],a.cn||1):''}
-    <div class="cst-row"><span class="cst-lab">A second charge, in chief</span>${asTiles('c2',[''].concat(charges),a.c2||'',k=>k?mini({...a,d:'plain',or:'chief',ot:a.ot||'or',c:'',c2:k,ct2:a.ct2||'gules',s:'heater'}):'<span class="as-none">None</span>',k=>!!k&&!asHas(k),k=>unlockHow(k),k=>k?UNLOCKS[k].n:'None')}</div>`;
-  else b=`${asSeg('Crest','cr',[['','None']].concat(Object.keys(CZ_CREST).map(k=>[k,cap1(CZ_CREST[k].replace(/^an? /,''))])),a.cr||'')}
+    ${a.c?asSeg('Facing','cp',[['','As drawn']].concat(Object.entries(CZ_CP).map(([k,v])=>[k,v[0]])),a.cp||''):''}
+    <div class="cst-row"><span class="cst-lab">A second charge, in chief</span>${asTiles('c2',[''].concat(charges),a.c2||'',k=>k?mini({...a,d:'plain',or:'chief',ot:a.ot||'or',c:'',c2:k,ct2:a.ct2||'gules',s:'heater',sm:'',cq:''}):'<span class="as-none">None</span>',k=>!!k&&!asHas(k),k=>unlockHow(k),k=>k?UNLOCKS[k].n:'None')}</div>
+    ${asSel('sm','Semé: the field strewn with',a.sm||'','Nothing')}
+    ${a.cq?asSel('cqc','On the '+CZ_CQ[a.cq][0].toLowerCase(),a.cqc||'','Nothing'):'<p class="hint">Add a canton or an inescutcheon in the Shield tab to put a charge on it.</p>'}`;
+  else{const anm=n.animal?'Your '+n.animal:'Your national animal',snm=k=>k==='animal'?anm:czHas(CZ_SUP,k)?cap1(k):UNLOCKS['c-'+k].n,sups=['lion','eagle','stag','animal'].concat(asBeasts());
+    b=`${asSeg('Crest','cr',[['','None']].concat(Object.keys(CZ_CREST).map(k=>[k,cap1(CZ_CREST[k].replace(/^an? /,''))])),a.cr||'')}
+    ${a.cr==='ch'?asSel('crc','The crest’s charge',a.crc||'',null):''}
     ${asSeg('Supporters','su',[['','None'],['lion','Lions'],['eagle','Eagles'],['stag','Stags',!asHas('c-stag'),unlockHow('c-stag')],['animal',n.animal?'Your '+n.animal+(/s$/.test(n.animal)?'':'s'):'Your national animal']],a.su||'')}
-    ${asSeg('Mantling','mn',[['','None'],[1,'In the shield’s tinctures']],a.mn===1?1:'')}
+    ${asSel('su','Or a beast from your charges',czSupOk(a.su)?a.su:'','Choose a beast',asBeasts(),k=>UNLOCKS['c-'+k].n)}
+    ${a.su?asSel('su2','The sinister supporter',a.su2||'','The same as the dexter',sups.filter(k=>k!==a.su),snm):''}
+    ${asSeg('Mantling','mn',[['','None']].concat(Object.entries(CZ_MN).map(([k,v])=>[+k,v])),a.mn||'')}
     ${asSeg('Compartment','cm',[['','None']].concat(Object.keys(CZ_COMP).map(k=>[k,cap1(CZ_COMP[k].replace(/^an? /,''))])),a.cm||'')}
     ${asSeg('Motto scroll','m',[[0,'None'],[1,'Shown']],a.m?1:0)}
     <div class="cst-row"><label class="cst-lab" for="as-t-mt">Words on the scroll</label><input class="input" id="as-t-mt" data-ars-txt="mt" maxlength="60" value="${esc(a.mt||'')}" placeholder="${esc(n.motto||'Your nation’s motto')}"></div>
-    <p class="hint">The full achievement shows where your arms stand alone, as on your nation page. Coins, notes and other small places keep the shield.</p>`;
+    <p class="hint">The full achievement shows where your arms stand alone, as on your nation page. Coins, notes and other small places keep the shield. Any beast among your charges can stand as a supporter.</p>`;}
   return `<div class="cst-tabs" role="tablist">${Object.entries(AS_TABS).map(([k,l])=>`<button type="button" role="tab" class="cst-tab${k===tab?' on':''}" data-ars="tab" data-v="${k}" aria-selected="${k===tab}">${l}</button>`).join('')}</div><div class="cst-tp">${b}</div>`;
 }
 function asPaint(only){
@@ -62620,17 +62821,25 @@ function asPaint(only){
   if(foc){const x=document.getElementById(foc);if(x)x.focus({preventScroll:true});}
 }
 /* ── the actions ── */
-const AS_LAB={s:'Shield',d:'Division',or:'Ordinary',t0:'Field',t1:'Second tincture',ot:'Ordinary tincture',ct:'Charge tincture',ct2:'Chief charge tincture',sut:'Supporters tincture',c:'Charge',c2:'Charge in chief',cn:'How many',ca:'Arranged',cr:'Crest',su:'Supporters',mn:'Mantling',cm:'Compartment',m:'Motto scroll'};
+const AS_LAB={s:'Shield',d:'Division',or:'Ordinary',t0:'Field',t1:'Second tincture',ot:'Ordinary tincture',ct:'Charge tincture',ct2:'Chief charge tincture',sut:'Supporters tincture',c:'Charge',c2:'Charge in chief',cn:'How many',ca:'Arranged',cr:'Crest',su:'Supporters',mn:'Mantling',cm:'Compartment',m:'Motto scroll',
+  ln:'Line of the division',lo:'Line of the ordinary',cp:'Facing',cx0:'Second charge tincture',cx1:'Third charge tincture',sm:'Semé',smt:'Semé tincture',cq:'Canton or inescutcheon',cqt:'Canton tincture',cqc:'Charge on the canton',cqct:'Its charge’s tincture',su2:'Sinister supporter',sut2:'Sinister supporter tincture',crc:'Crest’s charge',crt:'Crest’s charge tincture'};
 function asSet(f,v,label){
   asDo(label,a=>{
     if(f==='t0'||f==='t1')a.t[+f[1]]=v;
-    else if(f==='or'){if(v){a.or=v;a.ot=a.ot||(CZ_METAL[a.t[0]]?'gules':'or');}else{delete a.or;delete a.ot;}}
-    else if(f==='c'){a.c=v;if(!v){for(const k of ['cn','ca','px','py','ps'])delete a[k];}}
+    else if(f==='cx0'||f==='cx1'){const cx=Array.isArray(a.cx)?a.cx.slice(0,2):[];while(cx.length<2)cx.push('');cx[+f[2]]=v===a.ct?'':v;if(cx.some(Boolean))a.cx=cx;else delete a.cx;}
+    else if(f==='or'){if(v){a.or=v;a.ot=a.ot||(CZ_METAL[a.t[0]]?'gules':'or');}else{delete a.or;delete a.ot;delete a.lo;}}
+    else if(f==='c'){a.c=v;if(!v){for(const k of ['cn','ca','px','py','ps','cp','cx'])delete a[k];}}
     else if(f==='c2'){if(v){a.c2=v;a.ct2=a.ct2||'or';}else{delete a.c2;delete a.ct2;}}
-    else if(f==='cn'){const k=+v;if(k>1)a.cn=k;else{delete a.cn;delete a.ca;}}
-    else if(['ca','cr','cm'].includes(f)){if(v)a[f]=v;else delete a[f];}
-    else if(f==='su'){if(v){a.su=v;a.sut=a.sut||'or';}else{delete a.su;delete a.sut;delete a.san;}}
-    else if(f==='mn'){if(v)a.mn=1;else delete a.mn;}
+    else if(f==='cn'){const k=+v;if(k>1)a.cn=k;else{delete a.cn;delete a.ca;delete a.cx;}}
+    else if(['ca','cr','cm','ln','lo','cp'].includes(f)){if(v)a[f]=v;else delete a[f];if(f==='cr'){if(v==='ch'){a.crc=a.crc||a.c||'c-lion';a.crt=a.crt||a.t[1];}else{delete a.crc;delete a.crt;}}}
+    else if(f==='sm'){if(v){a.sm=v;a.smt=a.smt||(CZ_METAL[a.t[0]]?'gules':'or');}else{delete a.sm;delete a.smt;}}
+    else if(f==='cq'){if(v){a.cq=v;a.cqt=a.cqt||'ermine';}else{for(const k of ['cq','cqt','cqc','cqct'])delete a[k];}}
+    else if(f==='cqc'){if(v){a.cqc=v;a.cqct=a.cqct||'or';}else{delete a.cqc;delete a.cqct;}}
+    else if(f==='crc'){if(v)a.crc=v;}
+    else if(f==='su'){if(v){a.su=v;a.sut=a.sut||'or';if(a.su2===v)delete a.su2;}else{for(const k of ['su','sut','su2','sut2','san'])delete a[k];}}
+    else if(f==='su2'){if(v&&v!==a.su)a.su2=v;else delete a.su2;}
+    else if(f==='sut2'){if(v&&v!==(a.sut||'or'))a.sut2=v;else delete a.sut2;}
+    else if(f==='mn'){if(v)a.mn=+v;else delete a.mn;}
     else if(f==='m')a.m=+v?1:0;
     else a[f]=v;
   });
@@ -62639,10 +62848,10 @@ function asSet(f,v,label){
 function asSurprise(){
   const n=asN(),r=rng(hash(String(n.seed||n.name)+':as:'+Date.now())),pk=x=>x[Math.floor(r()*x.length)],met=['or','argent'],col=['gules','azure','vert','purpure','sable'];
   const shields=Object.keys(CZ_SHIELDS).filter(k=>czShOk(n,k)),charges=Object.keys(UNLOCKS).filter(k=>UNLOCKS[k].k==='charge'&&asHas(k));
-  asDo('Surprise me',a=>{if(!AS.lock.fd){a.s=pk(shields);a.d=pk(Object.keys(CZ_DIVS).slice(0,9));const m=pk(met),c=pk(col);a.t=r()<.5?[c,m]:[m,c];}
+  asDo('Surprise me',a=>{if(!AS.lock.fd){a.s=pk(shields);a.d=pk(Object.keys(CZ_DIVS).slice(0,9));const m=pk(met),c=pk(col);a.t=r()<.5?[c,m]:[m,c];if(r()<.3)a.ln=pk(Object.keys(CZ_LN));else delete a.ln;}
     if(!AS.lock.or){if(r()<.4){a.or=pk(Object.keys(CZ_ORD));a.ot=CZ_METAL[a.t[0]]?pk(col):pk(met);}else{delete a.or;delete a.ot;}}
     if(!AS.lock.ch){a.c=pk(charges);a.ct=CZ_METAL[a.t[0]]?pk(col):pk(met);a.cn=pk([1,1,2,3]);if(a.cn===1)delete a.cn;delete a.ca;delete a.px;delete a.py;delete a.ps;}
-    if(!AS.lock.cr)a.cr=pk(['',...Object.keys(CZ_CREST)])||undefined;if(!AS.lock.su)a.su=pk(['','lion','eagle','animal'])||undefined;if(a.su)a.sut=a.sut||'or';if(!AS.lock.cm)a.cm=pk(['',...Object.keys(CZ_COMP)])||undefined;if(!AS.lock.mn)a.mn=r()<.5?1:undefined;
+    if(!AS.lock.cr)a.cr=pk(['',...Object.keys(CZ_CREST)])||undefined;if(!AS.lock.su)a.su=pk(['','lion','eagle','animal'])||undefined;if(a.su)a.sut=a.sut||'or';if(!AS.lock.cm)a.cm=pk(['',...Object.keys(CZ_COMP)])||undefined;if(!AS.lock.mn)a.mn=r()<.5?pk([1,2,3,4]):undefined;
     for(const k of Object.keys(a))if(a[k]===undefined)delete a[k];});
   asPaint();
 }
@@ -62662,10 +62871,10 @@ document.addEventListener('click',e=>{
     case 'see':AS.see=v;asPaint('stage');break;case 'tab':AS.tab=v;asPaint();break;
     case 'save':asSave();break;case 'discard':AS.d=clone(cz(S.nation).a||czDefaultArms(S.nation,1));AS.hist=[];AS.fut=[];asPaint();toast('Back to your saved arms.');break;
     case 'svg':asExport('svg');break;case 'png':asExport('png');break;case 'surprise':asSurprise();break;
-    case 'pick':AS.sel=k;if(k==='ch'||k==='c2')AS.tab='charges';else if(k==='or'||k==='fd')AS.tab='shield';else AS.tab='ach';asPaint();break;
+    case 'pick':AS.sel=k;if(k==='ch'||k==='c2'||k==='sm')AS.tab='charges';else if(k==='or'||k==='fd'||k==='cq')AS.tab='shield';else AS.tab='ach';asPaint();break;
     case 'lock':AS.lock[k]=!AS.lock[k];asPaint();break;
-    case 'tog':{const d=AS.d,on={m:!!d.m,su:!!d.su,cr:!!d.cr,mn:d.mn===1,cm:!!d.cm,c2:!!d.c2,ch:!!d.c,or:!!d.or}[k];
-      const add={m:['m',1],su:['su','lion'],cr:['cr','helm'],mn:['mn',1],cm:['cm','grass'],c2:['c2','c-star'],ch:['c','c-lion'],or:['or','chief']}[k];if(!add)break;
+    case 'tog':{const d=AS.d,on={m:!!d.m,su:!!d.su,cr:!!d.cr,mn:!!d.mn,cm:!!d.cm,cq:!!d.cq,c2:!!d.c2,ch:!!d.c,sm:!!d.sm,or:!!d.or}[k];
+      const add={m:['m',1],su:['su','lion'],cr:['cr','helm'],mn:['mn',1],cm:['cm','grass'],cq:['cq','canton'],c2:['c2','c-star'],ch:['c','c-lion'],sm:['sm','c-star'],or:['or','chief']}[k];if(!add)break;
       asSet(add[0],on?(add[0]==='m'?0:''):add[1],`${on?'Removed':'Added'} the ${AS_PARTS.find(p=>p[0]===k)[1].toLowerCase()}`);break;}
     case 'set':asSet(el.dataset.f,el.dataset.f==='cn'||el.dataset.f==='m'||el.dataset.f==='mn'?(v===''?'':+v):v,`${AS_LAB[el.dataset.f]||el.dataset.f}: ${(el.getAttribute('title')||el.textContent).trim().split(':')[0]}`);break;
     case 'locked':toast('Locked. '+((el.getAttribute('title')||'').split(': ').slice(1).join(': ')||''));break;
@@ -62679,7 +62888,9 @@ document.addEventListener('input',e=>{
   asDo('Charges '+{px:'across',py:'down',ps:'size'}[k],a=>{const p=czChargePos(a);if(k==='ps'){const s=Math.min(1.8,Math.max(.5,v/100));if(s===1)delete a.ps;else a.ps=s;}else{if(typeof a.px!=='number'){a.px=p.x;a.py=p.y;}a[k]=Math.min(k==='px'?100:120,Math.max(0,v));}});
   asPaint('stage');
 });
-document.addEventListener('change',e=>{if(!AS.on)return;const t=e.target;if(t.dataset&&t.dataset.arsSel==='see'){AS.see=cuHas(AS_SEE,t.value)?t.value:'page';asPaint('stage');}});
+document.addEventListener('change',e=>{if(!AS.on)return;const t=e.target,f=t.dataset&&t.dataset.arsSel;if(!f)return;
+  if(f==='see'){AS.see=cuHas(AS_SEE,t.value)?t.value:'page';asPaint('stage');return;}
+  if(['sm','cqc','crc','su','su2'].includes(f)){const o=t.selectedOptions&&t.selectedOptions[0];if(f==='su'&&!t.value)return;asSet(f,t.value,`${AS_LAB[f]}: ${t.value&&o?o.textContent.replace(/ \(locked\)$/,''):'none'}`);}});
 /* dragging the charges, nudging them with the keys */
 document.addEventListener('pointerdown',e=>{
   if(!AS.on||e.button>0)return;const ov=e.target.closest&&e.target.closest('#ar-st .cst-ov');if(!ov)return;const hit=e.target.closest('[data-apart]'),hd=e.target.closest('[data-ah]');if(!hit&&!hd)return;
@@ -90017,7 +90228,7 @@ function cxCrest(ct,ok){
   const f=ccOf(ct.fn,ct.rec),own=ccHas(ct.rec),id=esc(ct.id),n=ct.fn,mine=n===S.nation?czMine():new Set(),has=k=>{const u=czU(k);return !!u&&(u.src==='free'||mine.has(k));};
   if(!ok)return `<section class="cx-sec cc-wrap"><figure class="cc-fig">${ccSVG(ct,'cc-big')}<figcaption class="cz-blazon">${esc(czBlazon(f))}</figcaption></figure></section>`;
   const B=(fl,v,inner,label,on)=>`<button type="button" class="prv-t${on?' on':''}" id="cc-${fl}-${esc(String(v||'none').replace(/[^\w-]/g,'_'))}" data-act="cx-cr" data-id="${id}" data-f="${fl}" data-v="${esc(v)}" aria-pressed="${on}" title="${esc(label)}"><span class="prv-tv" aria-hidden="true">${inner}</span><span class="u-sr">${esc(label)}</span></button>`;
-  const TI=(fl,cur,lab)=>`<div class="prv-sw" role="group" aria-label="${esc(lab)}">${Object.keys(CZ_TINCT).filter(t=>t===cur||czTnOk(t)).map(t=>`<button type="button" class="sw${cur===t?' on':''}${t==='gilt'?' gilt':t==='pgreen'?' pgreen':''}" style="--sw:${CZ_TINCT[t][1]}" id="cc-${fl}-${t}" data-act="cx-cr" data-id="${id}" data-f="${fl}" data-v="${t}" aria-pressed="${cur===t}" aria-label="${esc(lab)}: ${CZ_TINCT[t][0]}" title="${CZ_TINCT[t][0]}"></button>`).join('')}</div>`;
+  const TI=(fl,cur,lab)=>`<div class="prv-sw" role="group" aria-label="${esc(lab)}">${Object.keys(CZ_TINCT).filter(t=>t===cur||czTnOk(t)).map(t=>`<button type="button" class="sw${cur===t?' on':''}${t==='gilt'?' gilt':t==='pgreen'?' pgreen':''}" style="--sw:${czTnBg(t)}" id="cc-${fl}-${t}" data-act="cx-cr" data-id="${id}" data-f="${fl}" data-v="${t}" aria-pressed="${cur===t}" aria-label="${esc(lab)}: ${CZ_TINCT[t][0]}" title="${CZ_TINCT[t][0]}"></button>`).join('')}</div>`;
   const ch=Object.keys(UNLOCKS).filter(k=>UNLOCKS[k].k==='charge'&&has(k));
   return `<section class="cx-sec cc-wrap"><figure class="cc-fig">${ccSVG(ct,'cc-big')}<figcaption><span class="lbl">Blazon</span> <span class="cz-blazon">${esc(czBlazon(f))}</span></figcaption>
     <div class="row cc-acts"><button type="button" class="btn ghost small-btn" id="cc-nat" data-act="cx-cr" data-id="${id}" data-f="nat" data-v="1">Copy the nation’s arms</button>${own?`<button type="button" class="btn ghost small-btn" id="cc-reset" data-act="cx-cr" data-id="${id}" data-f="reset" data-v="1">Back to the default</button>`:''}</div></figure>
@@ -97281,7 +97492,7 @@ mapBox=(f=>function(kind){const h=f.apply(this,arguments),n=S.nation;if(kind!=='
 
 /* the browser tests' window into the game: test/lib.mjs sets EDICTUM_PROBE before the page loads (a
    player's own browser can reach all of this anyway) */
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE({RPATCH,SC:()=>scProbe(),EMX:()=>emProbe(),REPX:()=>repProbe(),CUX:()=>cuShowProbe(),BT:()=>({economy,collectDeals,trOpenTaker,TR_OPEN,cbEmbedOf,cbOfferTerms}),WR3:()=>({CQ_ISSUES,cqFall,cqFalls,cqPairs,cqFallOf,cqAct,wrSackFix,MON_FIRST,monSites,monCard,monInfo,monIsFirst,monNorm,monRisen,cqDue,cqTake,cityFounded,cqBuildings,openMapAt,WAR3_ISSUES,wr3WarsSection,wr3BattleCard,wr3MapData,wr3Econ,wr3Close,wr3VetDue,wr3WindToggle,wr3MunOn,wr3Reserve,wr3Factors,wr3On,wr3DieSpin,warOfficeView,woTargets,thrHTML,warsSection,warFigs,warRow,warRank,allyWars,wwState,wwCard,wwLevers,wwCeil,wwFight,wwFightBtn,WW_OR_TOP,WW_OR_MS}),WR2:()=>({wrFallenCard,WR,WAR_GOALS,WAR2_ISSUES,wrSiege,wrSiegesOn,wrFallsAt,myFall,wrSiegeWhy,wrCapExposed,wrUnrest,wrWarsOf,wrPopFx,wrTribute,wrForts,wrFortify,wrSurrender,wrSiegeStart,wrRise,wrCarry,wrEdictDue,wrSafe,wrNotice,territory,frontier,economy,warControls,targetPanel,armyBlock,warNotice,warWith,pairWar,nationView,rgnOverview,hxCard}),HELPX:()=>({HLP,HELP_CH,HELP_SUM,HELP_FOR,WIKI,WIKI_PAGE,wikiHref,wikiSearch,GLOSS,helpFind,helpIndex,helpSecList,helpForYou,helpChapters,rgcCmd,rgcCardOf,rgcCardHTML,admhHs,admhHsCount}),MTP:()=>({MTP,MTP_PAD,TBMP_SCALE,redrawMaps,mapScale,viewOf}),CSITE:()=>({citySites,siteSpots,siteCity,siteGains,siteLand,siteValue,citySpotProblem,cityProblem,territory,cityState,mpCityPopulations}),SCR:()=>({scrOf,scrClean,scrDef,scrFamOf,scrEdParse,scrGlyphs,scrLay,scrChars,scrSVG,scrLine,scrCard,scrCharterSVG,scrFmt,scrFor,dmRich,dmPlain,scrDmWith,SCR_FAM,SCR_ABC,SCS}),BDX:()=>bdProbe(),LDX:()=>ldProbe(),FLY:()=>({flagSVG,fgSplit,fgFused,FS,fsColours,fsPaint,fsCheck,fgCantonWH,czArmsSVG,CZ_SHIELDS,czShOk,czShHow,czCleanArms}),RD:()=>rdProbe(),JV:()=>jvProbe(),M100P:()=>({M100,M100_N,M100_MC,M100_MCN,m100Bits,m100Got,m100In,m100Due,m100Count,m100Show,m100Open,ctgMcOk,nationColor,czShOk,czShieldPath,unlocksOf,czPatSVG,xsMax}),M200P:()=>({M200,M200_N,M200_MC,M200_MCN,M200_U,m200Bits,m200Got,m200In,m200Due,m200Count,m200Show,m200Open,ctgMcOk,nationColor,czShOk,czShieldPath,unlocksOf,czPatSVG,czStampArt,czFrameArt,czCharge,czFramed,flagSVG,xsMax,ACH_BY_ID,achEarnedIds}),M300P:()=>({M300,M300_N,M300_MC,M300_MCN,M300_U,m300Bits,m300Got,m300In,m300Due,m300Count,m300Show,m300Open,ctgMcOk,nationColor,czShOk,czShHow,czShieldPath,unlocksOf,czPatSVG,xsMax,ACH_BY_ID,achEarnedIds}),M400P:()=>({M400,M400_N,M400_AU,M400_U,M400_ALL,OFC_M4,m400Bits,m400Got,m400In,m400Due,m400Count,m400Show,m400Open,ofcM4Has,ofcLk,ofcDecGet,OFE,ofeOpen,unlocksOf,czPatSVG,czFramed,czFrameArt,czStampArt,flagSVG,ACH_BY_ID,achEarnedIds,stockNow,stockCap,rareNow,xsMax}),CZ83P:()=>({CZ83,CZ83_P,CZ83_ID,CZ83_U,CZ83_OPEN,cz83Got,cz83Can,cz83Due,cz83Read,cz83Show,cz83Open,cz83ChatMix,cz83ChatHtml,rgcLine,gmChatMix,RGC,TOASTQ,unlocksOf,czPatSVG,ACH_BY_ID,achEarnedIds}),MRN:()=>({MR,mrMap,mrHeld,mrSync,mrAt,mrOf,mrName,mrIn,mrRename,mrReset,mrNameProblem,mrTaken,mrPanel,mrLabels,mrSnowOf,MR_MIN,MRN_MAX,placePhrase,territory,MAP,HEX_W,updateMapPanel,logLine,dspEdition,dspNoOf,SITES,siteDefault,siteName,RV:()=>RV}),WTN:()=>({WN,wbMap,wnKind,wnWaters,wnSync,wnAt,wnRename,wnReset,wnNameProblem,wnTaken,wnPanel,wnLabels,lakeMap,isLake,cellAt,WN_REACH,WTN_MAX,REG,RV,rvData,hexDist,territory,MAP,HEX_W,updateMapPanel,logLine}),RVN:()=>({RV,rvCols,rvData,rvSync,rvKey,rvHeld,rvStretch,rvMost,rvEdgeHolder,rvAt,rvNameAt,rvLabelAt,rvParts,rvRename,rvReset,rvNameProblem,rvTidy,rvLabel,rvnPanel,logLine,RVN_MAX,RVN_LEN,updateMapPanel,hexDist,HEX_W,REG}),CP2:()=>({BLD_ICO,bldIco,bldLead,cxDefTotal,cxOrder,qjBuilding,BUILDINGS}),PRVC:()=>({cxPrvOf,cxPrvSeatTrial,cxOvwCols,prvSeat,prvMine,prvOfCell,prvSetAut,prvAppoint,PRV}),NPX:()=>({fbTrend,fbYesterday,heroLead,heroOpen,opOf,OPEN_TO,hnOf,hnFill,hnLine,nbSection,ppWho,ppWhoHTML,ppHash,ppCarried,economy,territory,bordersOf,fillDeal,findNation,clsHide,MAP,hexDist,STAT_KEYS,popNow,myId}),PT:()=>ptProbe(),LTH:()=>lthProbe(),DAM:()=>damProbe(),CHAT:()=>({RGC,RGW,RGF,RGA,tab:rgcTab(),count:rgcCount(),region:rgcUnread(),world:rgwUnread(),named:rgwNamedUnread(),fr:rgwUnread(RGF),frNamed:rgwNamedUnread(RGF),frOn:rgfOn(),amb:rgwUnread(RGA),ambOn:rgaOn(),tabs:rgcTabs().map(x=>x[0]),cats:rgcCats().map(c=>[c[0],c[2].map(t=>t[0])]),flat:rgcFlat(),news:rgcTabNew(rgcTab()),hidden:document.hidden}),UXP2:()=>({edictDesk,edictStep,edictOpen,fill,ISSUE_BY_ID,ACH,keysOpen,dmOthers,dmPickList,stGroups,stTabLast,navRecent,vhData,VH_KEY,VH_AFTER,QJ_DO,qjItems:q=>navQjItems(q),NAV_REC_KEY,ST_KEY}),HID:()=>({HIDN,hidMask,iAmHidden,frontier,mapPanel,warControls}),WG:()=>({wgTakers,wgForField,wgForPick,warGiveHex,warGive,occupiedFrom,attack,offerPeace,declareWar,collectConquests,dedupeConq}),WAKE:()=>({dormFresh,dormQuiet,dormWelcome,moveTo,RSTAT,REGIONS,REG,regDisabled}),HMB:()=>({RCTRL,hmBake,wrlBake,hmAutoFlag,fxDraw,capHolder,FX_DEF,DEF_FLAG,hmRle,hmLiveNorm,hmMapNorm,hmSel,hmRegions,hmBlocked,hmEngaged:()=>hmEngaged,HM,REG,MAP}),LAND:()=>({landWait,capLift,capWrong,capNote,raceKnown,RACE,worldHeardAt:()=>worldHeardAt,landQ:()=>S.landQ,landQueued,fdSites:(n,T)=>fdSites(n,T)}),BG:{gain:bldGain,html:bldGainHtml},IB:()=>({spyGiftRule,spyGiftUnseen,SPY_GIFT_GAP,agRoster,agPick,agStatus,heatOf,cvRoll,cvKey,cvBlock,cvOdds,buLv,buGap,buAll,BU,BU_KEYS,BU2,BU2_KEYS,buLine,bu2Lv,bb,bu2Cost,bu2Hours,bu2Why,buCredits,buHoldK,agRestMs,cvSwayOdds,ibTurnChance,mhChance,landEarned,ibFile,ibWanted,ibChatter,HEAT_MAX,DD_TASKS,DD_LEG,findNation,allNations,cvProtected}),VL:()=>({VL_SECS,VL_DEF,CLS,CLS_OPS,CLS_READ,vlOrder,clsOf,clsRaw,clsMax,clsSeen,clsHide,clsRead,vlSave,findNation}),IFC:()=>({plan:ifcPlan,works:ifcWorks,line:ifcLine,tab:ifcTab}),DS:()=>dsProbe(),FS:()=>({mapAt:(c,z)=>centerMain(c,NEAR_Z*(z||1.6)),isCoastal,hexDist,CX_LV,spots:fsSpots,at:fsAt,near:fsNear,harbour:fsHarbour,whales:fsWhales,says:fsSays,siteSea,cityState,territory,bldGain,bldGainHtml,inspectFacts,economy,FS_FISH_R,FS_WHALE_R,FS_FISH_FOOD,FS_WHALE_TOUR,FS_HB_GOODS,help:()=>HELP_EXT.find(h=>h.k==='deepsea')}),XP:()=>({BUILDINGS,XU,XU_KEYS,XU_TOTAL,LOST_KINDS,LOST_ORDER,XU2,XU2_KEYS,LOST2_KINDS,LOST2_ORDER,xuLine,xu2Lv,xb,xu2Cost,xu2Hours,xu2Why,xu2Start,xuCredits,xuMapsLv,xuFlK,xuFindK,xuParty,xuTimeK,xuReach,xuCostK,xuCurio,flSoon,landEarned,xuLv,xuWhy,xuHave,xuStart,xuCost,xuGear,xpSeen,expFree,xpTeamOpen,nationBuilt,expBackTeam,SITES,SITE_KINDS,expPlan,expOdds,expRuns,expRange,flRange,flAlive,flPlan,flDebug,flNow,discoveries,sendExpedition,hearReport,xpRoute,xpRivals,xpRivalText,xpFinds,flOdds,territory}),SVC:()=>({SVC,SVC_N,SVC_V,SVC_NEED,svcPlan,svcOpen,svcDig,svcShort,svcRoll,svcAmt,svcDayOf,svcRoom,svcNext}),FLC:()=>({FLC,FLC_RULES,FLC_CAT,flcId,flcTimes,flcPhase,flcPrev,flcView,flcLoad,flcChamp,flcTodo,flcClaims,flcLand,flcStreak,flcAllDone,flcSeen,flcDuty,flcDeskOn,flcDraftPush,FCA}),LK:{lakeMap,isLake,claimLand,lakeShore,fillHeld,LAKE_MAX,LAKE_A,freeCell,claimFrontier,blockPlan,autoPlan,terrCount,placePhrase,claimWhy,swapCheck,inspectPanel,writeClaims,landCredits:n=>landCredits(n)},PST:()=>({PST,PST_LOOKS,PST_SHAPES,PST_SIZES,pstBar,pstKm,pstView,pstBox,pstPlace,pstKeyOf,pstRender,pstShow,pstHide,pstLocked,pstOffered,pstSizeOffered,pstPrintK,pstSealId,pstPhys,pstCrc}),DIG:()=>({DIG_SETS,DIG_FIRST,DIG_POOL,DIG_SITES,DIG_LEN,DIG_EVENTS,DIG_SCH,digSet,digHeld,digDone,digRew,digCredits,digOrder,digActive,digRetired,digOpenedAt,digPlan,digSend,digOpen,digChoose,digMod,digEvent,digPity,digGround,digInvites,digJoin,digJointOn,digGiftsIn,digTake,digGiveSpare,digSellSpare,digHire,digRegionFinds,digFirsts,landEarned:n=>landEarned(n),REG,REGIONS,COL_BY_ID}),MW:()=>({mwOf,mwLeft,mwDue,mwPoints,mwVisitors,mwTakings,mwExhibit,mwExhibitItems,mwRanking,mwWorn,mwSlots,mwOnShow,COL_BY_ID,COL_ITEMS,DIG_SETS,MW_FLOORS}),GM:()=>({gamesResults,edOf,b1Now,gevWhy,baseScores,entryOf,medalsIn,gamesRecords,gamesCeremony,unlocksOf,myId,formOf,GAME_EVENTS,clone,commit}),GM2:()=>({GAMES_V2,GTAC,TRAIN_PTS,TRAIN_MAX,BOY_GW,edOf,edStart,entryOf,gamesHost,gamesBids,edEvents,edDrawn,gmSwapOf,gmMascOf,gmChatLines,gmChatLine,gmTrCost,gevWhy,formOf,gamesResults,dspBuild,dspNoOf,c3MyBid,gcerSeen,stockNow,stockCap,canFeature,myId,clone,commit}),GB:()=>({IRON_DEP,IRON_DEP_YIELD,CELL_RES,MAP_T:MAP.T,mapAt:c=>{centerMain(c,NEAR_Z*1.6);},stockRates,stockNow,stockCap,gbQuote,gbWhy,BUILDINGS,MILESTONES,DEMAND,GB,GB_MIN,FOOD_SPOIL,FOOD_EAT,FOOD_TIERS,FOOD_LAND,foodTier,TIMBER_BURN,foodGrowth,economy}),LH:()=>({paused:lcPaused,stored:lcStored,credits:n=>landCredits(n),msg:lcPauseMsg}),DSP:()=>({dspShown,dspRegShown,dspRegs,dspPic,dspLocator,dspHtDefs,pressLoad,dspCbLoad,dspCanFreeze,dspEdition,dspBuild,dspPack,dspThaw,dspView,dspFreeze,dspFetchPaper,dspPaperState,dspFrozen,dspTitle,dspScopesFor,dspAdsFor,dspBoxed,dspPoOf,dspBuryOk,dspNoOf,dspStartOf,PRESS,PAPERS,DSP_CB,DSP_AD_CATS,DSP_KEEP,DSP_BACK,pressClean,MD_COST}),ASMX:()=>({ASMX,ASMX_TABS,asmBookAt,asmState,asmArcLoad,REG}),ASM3:()=>({asmAdvice,asmForYou,asmBoons,asmIdent,asmIdentLoad,asmStrip,asmSuggest,asmSeatVote,ASM_IDENT}),RGNX:()=>({RGN,RGN_PAGE,notifItems,ONL,onlRefresh}),ALX:()=>({AL,alFx,alCalls,alNorm,alLevel,alPlaces,AL_RULES,AL_TYPES,politics,alMine,alRoleOf,alCan,alWaitCount,dpView,alTick,maxDeals,seatsOf,alliancesOf,alMineAll,alClashes,alFest,alWornOf,alGuardsOf,alSeatsFor,allianceOf,AL_TY_UI,alStripHTML,alArmsSVG,alArmsAuto,alPzKeys,alMoCheck,alOpenPage,alWeekData,alLvOpens}),TYX:()=>({TY,TY_RULES,TY_K,tyOf,tyList,tyWarBlock,tyIncoming,affinity,alPactLive,alRelationsHTML,econOf,armyPower,armyRaw,attackMult,readyMs,drWords,drNote,drBroken,relationCard}),LTR:()=>({LT,dmThreads,dmx,dmTrim,dmFlush,dmUnread,npcIdea,npcIdeaNow,npcDealFor,npcAsk,npcReply,npcVerdict,npcTradeTalk,dealSlots,maxDeals,OFFICES,PUSH,DM_NOTES,markThreadRead}),GV:()=>({parl:gvParl,seats:gvSeatCount,md:mdNow,mdCost,MD_CAP,brief:gvBriefState,BRIEF:GV_BRIEF,aph:gvAph,ldr:gvLdr,recent:gvRecent,polTopic:gvPolTopic,tab:()=>GV.tab}),S,MAP,achRankCredits,achTierCredits,RC:()=>({gift:rcGift,stock:stockNow,land:rcLand,credits:landCredits,poll:rcPoll,claim:rcClaim,pending:rcPending,section:rcSection,state:RC,step:rcStepCheck,head:rcHead,sponsoring:rcSponsoring,qr:qrMatrix,card:rcCardDraw,invCap:rcInvCap,free:rcFreeLand,STEPS:RC_STEPS,UNL:RC_UNLOCKS,link:rcLink,amts:rcAmts,amtText:rcAmtText,pact:rcPactUntil,quiet:rcQuiet,moments:rcMoments,momentOf:rcMomentOf,moDraw:rcMoDraw,ev:rcEv,evRead:rcEvRead,dev:rcDev,devNote:rcDevNote,noteLoad:rcNoteLoad,welcome:rcWelcomeText,traded:rcTraded,mult:rcMult,landAmt:rcLandAmt,GRAND:RC_GRAND,SHARE:RC_SHARE,GUNL:RC_GUNLOCKS,gcount:rcGCount,ulArt:rcUlArt,newUnl:rcNewUnl}),TUTL:{lists:TUT_LISTS,state:tutState,cur:tutCur,credits:tutCredits,pend:tutPend,card:n=>tutCard(n),phase:n=>tutPhase(n),picks:(n,ph)=>tutPicks(n,ph),group:(n,k)=>tutGroup(n,tutL(k)),hid:n=>tutHid(n)},locOf,clone,territory,SPX:{AT:SPX_AT,AGAIN:SPX_AGAIN,ID:SPX_ID,TEAM:SPX_TEAM,open:spOpen,due:spPreDue,pre:spPre,at:spPreAt,vet:mcVet,tourDue:spTourDue},MC:{STORY:MC_STORY,IDS:MC_IDS,TITLES:MC_TITLES,MS:MC_MS,TEAMS:MC_TEAMS,MD:MC_MD,AT:MC_AT,GATE:MC_GATE,ODDS:MC_ODDS,GUAR:MC_GUAR,SEC:MC_SEC,of:mcOf,norm:mcNorm,ctx:mcCtx,letter:mcLetter,outcome:mcOutcome,variant:mcVariant,reveal:mcReveal,ready:mcReady,next:mcNext,roll:mcRoll,done:mcDone,doneAt:mcDoneAt,has:mcHas,slots:mcSlots,active:mcActive,start:mcStart,found:mcFound,fund:mcFund,spend:mcSpend,mdState:mcMdState,sites:mcSites,siteSecs:mcSiteSecs,crew:mcCrew,manifest:mcManifest,cond:mcCond,hours:mcHours,
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE({RPATCH,SC:()=>scProbe(),EMX:()=>emProbe(),REPX:()=>repProbe(),CUX:()=>cuShowProbe(),BT:()=>({economy,collectDeals,trOpenTaker,TR_OPEN,cbEmbedOf,cbOfferTerms}),WR3:()=>({CQ_ISSUES,cqFall,cqFalls,cqPairs,cqFallOf,cqAct,wrSackFix,MON_FIRST,monSites,monCard,monInfo,monIsFirst,monNorm,monRisen,cqDue,cqTake,cityFounded,cqBuildings,openMapAt,WAR3_ISSUES,wr3WarsSection,wr3BattleCard,wr3MapData,wr3Econ,wr3Close,wr3VetDue,wr3WindToggle,wr3MunOn,wr3Reserve,wr3Factors,wr3On,wr3DieSpin,warOfficeView,woTargets,thrHTML,warsSection,warFigs,warRow,warRank,allyWars,wwState,wwCard,wwLevers,wwCeil,wwFight,wwFightBtn,WW_OR_TOP,WW_OR_MS}),WR2:()=>({wrFallenCard,WR,WAR_GOALS,WAR2_ISSUES,wrSiege,wrSiegesOn,wrFallsAt,myFall,wrSiegeWhy,wrCapExposed,wrUnrest,wrWarsOf,wrPopFx,wrTribute,wrForts,wrFortify,wrSurrender,wrSiegeStart,wrRise,wrCarry,wrEdictDue,wrSafe,wrNotice,territory,frontier,economy,warControls,targetPanel,armyBlock,warNotice,warWith,pairWar,nationView,rgnOverview,hxCard}),HELPX:()=>({HLP,HELP_CH,HELP_SUM,HELP_FOR,WIKI,WIKI_PAGE,wikiHref,wikiSearch,GLOSS,helpFind,helpIndex,helpSecList,helpForYou,helpChapters,rgcCmd,rgcCardOf,rgcCardHTML,admhHs,admhHsCount}),MTP:()=>({MTP,MTP_PAD,TBMP_SCALE,redrawMaps,mapScale,viewOf}),CSITE:()=>({citySites,siteSpots,siteCity,siteGains,siteLand,siteValue,citySpotProblem,cityProblem,territory,cityState,mpCityPopulations}),SCR:()=>({scrOf,scrClean,scrDef,scrFamOf,scrEdParse,scrGlyphs,scrLay,scrChars,scrSVG,scrLine,scrCard,scrCharterSVG,scrFmt,scrFor,dmRich,dmPlain,scrDmWith,SCR_FAM,SCR_ABC,SCS}),BDX:()=>bdProbe(),LDX:()=>ldProbe(),FLY:()=>({flagSVG,fgSplit,fgFused,FS,fsColours,fsPaint,fsCheck,fgCantonWH,czArmsSVG,CZ_SHIELDS,czShOk,czShHow,czCleanArms}),RD:()=>rdProbe(),JV:()=>jvProbe(),M100P:()=>({M100,M100_N,M100_MC,M100_MCN,m100Bits,m100Got,m100In,m100Due,m100Count,m100Show,m100Open,ctgMcOk,nationColor,czShOk,czShieldPath,unlocksOf,czPatSVG,xsMax}),M200P:()=>({M200,M200_N,M200_MC,M200_MCN,M200_U,m200Bits,m200Got,m200In,m200Due,m200Count,m200Show,m200Open,ctgMcOk,nationColor,czShOk,czShieldPath,unlocksOf,czPatSVG,czStampArt,czFrameArt,czCharge,czFramed,flagSVG,xsMax,ACH_BY_ID,achEarnedIds}),M300P:()=>({M300,M300_N,M300_MC,M300_MCN,M300_U,m300Bits,m300Got,m300In,m300Due,m300Count,m300Show,m300Open,ctgMcOk,nationColor,czShOk,czShHow,czShieldPath,unlocksOf,czPatSVG,xsMax,ACH_BY_ID,achEarnedIds}),M400P:()=>({M400,M400_N,M400_AU,M400_U,M400_ALL,OFC_M4,m400Bits,m400Got,m400In,m400Due,m400Count,m400Show,m400Open,ofcM4Has,ofcLk,ofcDecGet,OFE,ofeOpen,unlocksOf,czPatSVG,czFramed,czFrameArt,czStampArt,flagSVG,ACH_BY_ID,achEarnedIds,stockNow,stockCap,rareNow,xsMax}),CZ83P:()=>({CZ83,CZ83_P,CZ83_ID,CZ83_U,CZ83_OPEN,cz83Got,cz83Can,cz83Due,cz83Read,cz83Show,cz83Open,cz83ChatMix,cz83ChatHtml,rgcLine,gmChatMix,RGC,TOASTQ,unlocksOf,czPatSVG,ACH_BY_ID,achEarnedIds}),MRN:()=>({MR,mrMap,mrHeld,mrSync,mrAt,mrOf,mrName,mrIn,mrRename,mrReset,mrNameProblem,mrTaken,mrPanel,mrLabels,mrSnowOf,MR_MIN,MRN_MAX,placePhrase,territory,MAP,HEX_W,updateMapPanel,logLine,dspEdition,dspNoOf,SITES,siteDefault,siteName,RV:()=>RV}),WTN:()=>({WN,wbMap,wnKind,wnWaters,wnSync,wnAt,wnRename,wnReset,wnNameProblem,wnTaken,wnPanel,wnLabels,lakeMap,isLake,cellAt,WN_REACH,WTN_MAX,REG,RV,rvData,hexDist,territory,MAP,HEX_W,updateMapPanel,logLine}),RVN:()=>({RV,rvCols,rvData,rvSync,rvKey,rvHeld,rvStretch,rvMost,rvEdgeHolder,rvAt,rvNameAt,rvLabelAt,rvParts,rvRename,rvReset,rvNameProblem,rvTidy,rvLabel,rvnPanel,logLine,RVN_MAX,RVN_LEN,updateMapPanel,hexDist,HEX_W,REG}),CP2:()=>({BLD_ICO,bldIco,bldLead,cxDefTotal,cxOrder,qjBuilding,BUILDINGS}),PRVC:()=>({cxPrvOf,cxPrvSeatTrial,cxOvwCols,prvSeat,prvMine,prvOfCell,prvSetAut,prvAppoint,PRV}),NPX:()=>({fbTrend,fbYesterday,heroLead,heroOpen,opOf,OPEN_TO,hnOf,hnFill,hnLine,nbSection,ppWho,ppWhoHTML,ppHash,ppCarried,economy,territory,bordersOf,fillDeal,findNation,clsHide,MAP,hexDist,STAT_KEYS,popNow,myId}),PT:()=>ptProbe(),LTH:()=>lthProbe(),DAM:()=>damProbe(),CHAT:()=>({RGC,RGW,RGF,RGA,tab:rgcTab(),count:rgcCount(),region:rgcUnread(),world:rgwUnread(),named:rgwNamedUnread(),fr:rgwUnread(RGF),frNamed:rgwNamedUnread(RGF),frOn:rgfOn(),amb:rgwUnread(RGA),ambOn:rgaOn(),tabs:rgcTabs().map(x=>x[0]),cats:rgcCats().map(c=>[c[0],c[2].map(t=>t[0])]),flat:rgcFlat(),news:rgcTabNew(rgcTab()),hidden:document.hidden}),UXP2:()=>({edictDesk,edictStep,edictOpen,fill,ISSUE_BY_ID,ACH,keysOpen,dmOthers,dmPickList,stGroups,stTabLast,navRecent,vhData,VH_KEY,VH_AFTER,QJ_DO,qjItems:q=>navQjItems(q),NAV_REC_KEY,ST_KEY}),HID:()=>({HIDN,hidMask,iAmHidden,frontier,mapPanel,warControls}),WG:()=>({wgTakers,wgForField,wgForPick,warGiveHex,warGive,occupiedFrom,attack,offerPeace,declareWar,collectConquests,dedupeConq}),WAKE:()=>({dormFresh,dormQuiet,dormWelcome,moveTo,RSTAT,REGIONS,REG,regDisabled}),HMB:()=>({RCTRL,hmBake,wrlBake,hmAutoFlag,fxDraw,capHolder,FX_DEF,DEF_FLAG,hmRle,hmLiveNorm,hmMapNorm,hmSel,hmRegions,hmBlocked,hmEngaged:()=>hmEngaged,HM,REG,MAP}),LAND:()=>({landWait,capLift,capWrong,capNote,raceKnown,RACE,worldHeardAt:()=>worldHeardAt,landQ:()=>S.landQ,landQueued,fdSites:(n,T)=>fdSites(n,T)}),BG:{gain:bldGain,html:bldGainHtml},IB:()=>({spyGiftRule,spyGiftUnseen,SPY_GIFT_GAP,agRoster,agPick,agStatus,heatOf,cvRoll,cvKey,cvBlock,cvOdds,buLv,buGap,buAll,BU,BU_KEYS,BU2,BU2_KEYS,buLine,bu2Lv,bb,bu2Cost,bu2Hours,bu2Why,buCredits,buHoldK,agRestMs,cvSwayOdds,ibTurnChance,mhChance,landEarned,ibFile,ibWanted,ibChatter,HEAT_MAX,DD_TASKS,DD_LEG,findNation,allNations,cvProtected}),VL:()=>({VL_SECS,VL_DEF,CLS,CLS_OPS,CLS_READ,vlOrder,clsOf,clsRaw,clsMax,clsSeen,clsHide,clsRead,vlSave,findNation}),IFC:()=>({plan:ifcPlan,works:ifcWorks,line:ifcLine,tab:ifcTab}),DS:()=>dsProbe(),FS:()=>({mapAt:(c,z)=>centerMain(c,NEAR_Z*(z||1.6)),isCoastal,hexDist,CX_LV,spots:fsSpots,at:fsAt,near:fsNear,harbour:fsHarbour,whales:fsWhales,says:fsSays,siteSea,cityState,territory,bldGain,bldGainHtml,inspectFacts,economy,FS_FISH_R,FS_WHALE_R,FS_FISH_FOOD,FS_WHALE_TOUR,FS_HB_GOODS,help:()=>HELP_EXT.find(h=>h.k==='deepsea')}),XP:()=>({BUILDINGS,XU,XU_KEYS,XU_TOTAL,LOST_KINDS,LOST_ORDER,XU2,XU2_KEYS,LOST2_KINDS,LOST2_ORDER,xuLine,xu2Lv,xb,xu2Cost,xu2Hours,xu2Why,xu2Start,xuCredits,xuMapsLv,xuFlK,xuFindK,xuParty,xuTimeK,xuReach,xuCostK,xuCurio,flSoon,landEarned,xuLv,xuWhy,xuHave,xuStart,xuCost,xuGear,xpSeen,expFree,xpTeamOpen,nationBuilt,expBackTeam,SITES,SITE_KINDS,expPlan,expOdds,expRuns,expRange,flRange,flAlive,flPlan,flDebug,flNow,discoveries,sendExpedition,hearReport,xpRoute,xpRivals,xpRivalText,xpFinds,flOdds,territory}),SVC:()=>({SVC,SVC_N,SVC_V,SVC_NEED,svcPlan,svcOpen,svcDig,svcShort,svcRoll,svcAmt,svcDayOf,svcRoom,svcNext}),FLC:()=>({FLC,FLC_RULES,FLC_CAT,flcId,flcTimes,flcPhase,flcPrev,flcView,flcLoad,flcChamp,flcTodo,flcClaims,flcLand,flcStreak,flcAllDone,flcSeen,flcDuty,flcDeskOn,flcDraftPush,FCA}),LK:{lakeMap,isLake,claimLand,lakeShore,fillHeld,LAKE_MAX,LAKE_A,freeCell,claimFrontier,blockPlan,autoPlan,terrCount,placePhrase,claimWhy,swapCheck,inspectPanel,writeClaims,landCredits:n=>landCredits(n)},PST:()=>({PST,PST_LOOKS,PST_SHAPES,PST_SIZES,pstBar,pstKm,pstView,pstBox,pstPlace,pstKeyOf,pstRender,pstShow,pstHide,pstLocked,pstOffered,pstSizeOffered,pstPrintK,pstSealId,pstPhys,pstCrc}),DIG:()=>({DIG_SETS,DIG_FIRST,DIG_POOL,DIG_SITES,DIG_LEN,DIG_EVENTS,DIG_SCH,digSet,digHeld,digDone,digRew,digCredits,digOrder,digActive,digRetired,digOpenedAt,digPlan,digSend,digOpen,digChoose,digMod,digEvent,digPity,digGround,digInvites,digJoin,digJointOn,digGiftsIn,digTake,digGiveSpare,digSellSpare,digHire,digRegionFinds,digFirsts,landEarned:n=>landEarned(n),REG,REGIONS,COL_BY_ID}),MW:()=>({mwOf,mwLeft,mwDue,mwPoints,mwVisitors,mwTakings,mwExhibit,mwExhibitItems,mwRanking,mwWorn,mwSlots,mwOnShow,COL_BY_ID,COL_ITEMS,DIG_SETS,MW_FLOORS}),GM:()=>({gamesResults,edOf,b1Now,gevWhy,baseScores,entryOf,medalsIn,gamesRecords,gamesCeremony,unlocksOf,myId,formOf,GAME_EVENTS,clone,commit}),GM2:()=>({GAMES_V2,GTAC,TRAIN_PTS,TRAIN_MAX,BOY_GW,edOf,edStart,entryOf,gamesHost,gamesBids,edEvents,edDrawn,gmSwapOf,gmMascOf,gmChatLines,gmChatLine,gmTrCost,gevWhy,formOf,gamesResults,dspBuild,dspNoOf,c3MyBid,gcerSeen,stockNow,stockCap,canFeature,myId,clone,commit}),GB:()=>({IRON_DEP,IRON_DEP_YIELD,CELL_RES,MAP_T:MAP.T,mapAt:c=>{centerMain(c,NEAR_Z*1.6);},stockRates,stockNow,stockCap,gbQuote,gbWhy,BUILDINGS,MILESTONES,DEMAND,GB,GB_MIN,FOOD_SPOIL,FOOD_EAT,FOOD_TIERS,FOOD_LAND,foodTier,TIMBER_BURN,foodGrowth,economy}),LH:()=>({paused:lcPaused,stored:lcStored,credits:n=>landCredits(n),msg:lcPauseMsg}),DSP:()=>({dspShown,dspRegShown,dspRegs,dspPic,dspLocator,dspHtDefs,pressLoad,dspCbLoad,dspCanFreeze,dspEdition,dspBuild,dspPack,dspThaw,dspView,dspFreeze,dspFetchPaper,dspPaperState,dspFrozen,dspTitle,dspScopesFor,dspAdsFor,dspBoxed,dspPoOf,dspBuryOk,dspNoOf,dspStartOf,PRESS,PAPERS,DSP_CB,DSP_AD_CATS,DSP_KEEP,DSP_BACK,pressClean,MD_COST}),ASMX:()=>({ASMX,ASMX_TABS,asmBookAt,asmState,asmArcLoad,REG}),ASM3:()=>({asmAdvice,asmForYou,asmBoons,asmIdent,asmIdentLoad,asmStrip,asmSuggest,asmSeatVote,ASM_IDENT}),RGNX:()=>({RGN,RGN_PAGE,notifItems,ONL,onlRefresh}),ALX:()=>({AL,alFx,alCalls,alNorm,alLevel,alPlaces,AL_RULES,AL_TYPES,politics,alMine,alRoleOf,alCan,alWaitCount,dpView,alTick,maxDeals,seatsOf,alliancesOf,alMineAll,alClashes,alFest,alWornOf,alGuardsOf,alSeatsFor,allianceOf,AL_TY_UI,alStripHTML,alArmsSVG,alArmsAuto,alPzKeys,alMoCheck,alOpenPage,alWeekData,alLvOpens,alFlagOf,alFlagGate,alEmFromFlag,fsAlNow:()=>fsAl}),TYX:()=>({TY,TY_RULES,TY_K,tyOf,tyList,tyWarBlock,tyIncoming,affinity,alPactLive,alRelationsHTML,econOf,armyPower,armyRaw,attackMult,readyMs,drWords,drNote,drBroken,relationCard}),LTR:()=>({LT,dmThreads,dmx,dmTrim,dmFlush,dmUnread,npcIdea,npcIdeaNow,npcDealFor,npcAsk,npcReply,npcVerdict,npcTradeTalk,dealSlots,maxDeals,OFFICES,PUSH,DM_NOTES,markThreadRead}),GV:()=>({parl:gvParl,seats:gvSeatCount,md:mdNow,mdCost,MD_CAP,brief:gvBriefState,BRIEF:GV_BRIEF,aph:gvAph,ldr:gvLdr,recent:gvRecent,polTopic:gvPolTopic,tab:()=>GV.tab}),S,MAP,achRankCredits,achTierCredits,RC:()=>({gift:rcGift,stock:stockNow,land:rcLand,credits:landCredits,poll:rcPoll,claim:rcClaim,pending:rcPending,section:rcSection,state:RC,step:rcStepCheck,head:rcHead,sponsoring:rcSponsoring,qr:qrMatrix,card:rcCardDraw,invCap:rcInvCap,free:rcFreeLand,STEPS:RC_STEPS,UNL:RC_UNLOCKS,link:rcLink,amts:rcAmts,amtText:rcAmtText,pact:rcPactUntil,quiet:rcQuiet,moments:rcMoments,momentOf:rcMomentOf,moDraw:rcMoDraw,ev:rcEv,evRead:rcEvRead,dev:rcDev,devNote:rcDevNote,noteLoad:rcNoteLoad,welcome:rcWelcomeText,traded:rcTraded,mult:rcMult,landAmt:rcLandAmt,GRAND:RC_GRAND,SHARE:RC_SHARE,GUNL:RC_GUNLOCKS,gcount:rcGCount,ulArt:rcUlArt,newUnl:rcNewUnl}),TUTL:{lists:TUT_LISTS,state:tutState,cur:tutCur,credits:tutCredits,pend:tutPend,card:n=>tutCard(n),phase:n=>tutPhase(n),picks:(n,ph)=>tutPicks(n,ph),group:(n,k)=>tutGroup(n,tutL(k)),hid:n=>tutHid(n)},locOf,clone,territory,SPX:{AT:SPX_AT,AGAIN:SPX_AGAIN,ID:SPX_ID,TEAM:SPX_TEAM,open:spOpen,due:spPreDue,pre:spPre,at:spPreAt,vet:mcVet,tourDue:spTourDue},MC:{STORY:MC_STORY,IDS:MC_IDS,TITLES:MC_TITLES,MS:MC_MS,TEAMS:MC_TEAMS,MD:MC_MD,AT:MC_AT,GATE:MC_GATE,ODDS:MC_ODDS,GUAR:MC_GUAR,SEC:MC_SEC,of:mcOf,norm:mcNorm,ctx:mcCtx,letter:mcLetter,outcome:mcOutcome,variant:mcVariant,reveal:mcReveal,ready:mcReady,next:mcNext,roll:mcRoll,done:mcDone,doneAt:mcDoneAt,has:mcHas,slots:mcSlots,active:mcActive,start:mcStart,found:mcFound,fund:mcFund,spend:mcSpend,mdState:mcMdState,sites:mcSites,siteSecs:mcSiteSecs,crew:mcCrew,manifest:mcManifest,cond:mcCond,hours:mcHours,
   SV:MC_SV,XS:MC_XS,QUEUE:MC_QUEUE,DISH:MC_DISH,FINDS:MC_FINDS,CHART_MS:MC_CHART_MS,repSecs:mcRepSecs,repKind:mcRepKind,fold:mcFold,lane:mcLane,dish:mcDish,
   finds:mcFinds,findAt:mcFindAt,bits:mcBitsList,charted:mcCharted,chartedNow:mcChartedNow,unqueue:mcUnqueue,dishBuild:mcDishBuild,bringHome:mcBringHome,
   secSite:mcSecSite,prefOk:mcPrefOk,prefTile:mcPrefTile,setPref:mcSetPref,startProblem:mcStartProblem,wfKey:mcWfKey,osKey:mcOsKey},WS:{STORY:WS_STORY,IDS:WS_IDS,AT:WS_AT,ACT1:WS_ACT1,KEEP:WS_KEEP,FACTS:WS_FACTS,ctx:wsCtx,letter:wsLetter,outcome:wsOutcome,variant:wsVariant,norm:wsNorm,due:wsDue,land:wsLand,cond:wsCond,real:wsReal,mask:wsMask,ansN:wsAnsN},syncInbox:(n,t)=>syncInbox(n,t),normalize:d=>normalize(d),commit:n=>commit(n),answer:(id,o)=>answer(id,o),dismiss:id=>dismiss(id),NEWS:{nwClean,nwUnread,nwIndex,NW,NWE,NTF,NWR,bell:now=>notifItems(now||Date.now())},BUGS:{BG,BGA,bgEnv,bgEnvText,bgEnvRows,bgWhereLabel},TIER:()=>({BTIER,bEff,bTier,bTierNext,bTierLine,tierQuote,tierProblem,cxTier,cxTrMap,tierSettle,tierReady,cxGoldNow,cxUpQuote,cxUpList,cxUps,mktSlots,mktSlotsOf,maxDeals,bldAggOf}),CX:{upgradable:cxUpgradable,mood:cxMood,def:cxDefAt,band:cxBand,events:CX_EVENTS,nationEvents:CX_NATION_EVENTS,next:cxEvNext,wait:cxEvWait,ripples:cxRipples,nwWait:cxNwWait,traits:CX_TRAITS,cityState,UG:CX_UG,LV:CX_LV,ups:cxUps,upMap:cxUpMap,extras:cxBldExtras,quote:cxUpQuote},NB:{works:nbWorks,boost:NB_BOOST,issues:NB_ISSUES,cfPct:cuCfPct,counterfeit:cuCounterfeit,hours:bHours,agg:bldAggOf,top:bldTop,effects:bldEffects,fill,buildProblem,myCityStates,ISSUES,ISSUE_BY_ID,FD_ID},frontier,battle,armyPower,allNations,myId,readiness,saveLocal,render,commit,updateMapPanel,REF,refK,AUDIT,PG:{sign:()=>pgFinishCharter(),pgAvailable,pgEligible,pgNorm,pgMerge,pgPulse,saveSoon,npcVerdict,keys:PG_KEYS},WH:{stockCap,stockNow,bCost,whQuote,whHasOwn,whExtras,whLevel,cityProblem,foundCity,claimAuto,edicts:{racking:ISSUE_BY_ID['warehouse-racking'],archives:ISSUE_BY_ID['warehouse-archives']}},UX:{UXP,uxCapture,uxKey,uxVisit,uxUnlockInfo,unlockTarget,unlockShow,unlockFresh,unlockQueue,ULK,UNLOCKS,unlocksOf,toast:m=>toast(m)},FD:{flagNorm,prvFlagNorm,flagSVG},CU:{draft:()=>CU.d,setDraft:d=>{CU.d=d;},cuDraft,dirty:czCuDirty,rebase:cuDraftRebase,coinBackSVG:cuCoinBackSVG,noteSVG:cuNoteSVG,backSVG:cuNoteBackSVG,coinSVG:cuCoinSVG,guide:cuGuideHTML,cuOf,beastKey:cuBeastKey,land:cuLand,denInk:cuDenInk},MD:{cityState,cpPop,stockRates,stockNow,claimFrontier,blockPlan,claimableBlocks,BLOCKS:()=>BLOCKS,landCredits,mpHarbourFrontier,mpClaimSequence,mpRoutePreview,centerMain,mapScale,viewOf,drawMap,sfKey,pickProblem,mpSeaReach,ringCells,cpUrban},RK:{ACH,ACH_TIER,ACH_RANKS,ACH_RANKS_V1,ID_BD,achVal,achCtx,achEvalNew,achState,stockRates:n=>stockRates(n),achPoints,achRank,achRankOf,idBdIndex,cabOf,achRankCredits,landEarned:n=>landEarned(n),earnedAt:(n,p)=>earnedAt(n,p),popNow:n=>popNow(n),nextCreditPop:n=>nextCreditPop(n)},WND:{land:n=>wndLand(n),unlocks:n=>[...unlocksOf(n)],rewarded:n=>wndRewarded(n),KEEP:WND_KEEP,art:{pat:p=>czPatSVG(p,1),framed:czFramed,emblem:czEmblemSVG,arms:czArmsSVG,arms0:czDefaultArms,pin:pnSVG,stamp:czStampArt}},SL:{seaLinks,seaIsles,prvPieces,prvCheck,prvMoveHex,prvMoveIsle,prvMerge,prvNatWith,prvState,prvSwitch,swapCheck,swapFromWhy,swapWait,claimWhy,mpHarbourReach,mpHarbours,landPatches,PRV},SHOP:{SHOP,IDS:SHOP_IDS,flagNorm:(f,n)=>flagNorm(f,n),flagSVG:(f,l)=>flagSVG(f,l),mapTip:id=>{const T=mapTerr('main'),i=T.list.findIndex(x=>x.id===id);if(i<0)return '';const cell=Array.prototype.indexOf.call(T.owner,i);return MAP_TIP.map(h=>{try{return h({kind:'main',cell,cv:null,x:0,y:0});}catch(e){return '';}}).filter(x=>typeof x==='string').join(' | ');},cap:t=>edictCapAt(t),runs:()=>VIP_RUNS,setRuns:r=>{VIP_RUNS=r;},held:()=>S.nation?shopHeld(S.nation):[],cz:n=>cz(n),fin:shopFin,PRE,CHR,chrFlush,certSVG:shopCertSVG,KEEP:EDICT_KEEP}});}catch(e){}
@@ -99070,10 +99281,31 @@ const alLevel=xp=>{let l=1;AL_RULES.levels.forEach((v,i)=>{if((xp||0)>=v)l=i+1;}
 const alPlaces=D=>AL_RULES.places+2*(alLevel(D.xp)-1)+2*Math.max(0,Math.min(3,num0(D.pj&&D.pj.hall)));
 function alCount(A){return A.srv?Object.keys(A.doc.mem).filter(id=>!A.doc.rs[id]).length+Object.keys(A.doc.npc).length:A.members.length;}
 function alFull(A){return !!(A&&A.srv&&alCount(A)>=alPlaces(A.doc));}
+/* patterns and emblems open by level (as in the charter's lists): one without a level of its own opens at 9 */
+const alPatOk=(p,lv)=>(AL_PAT_LV[p]||9)<=lv,alEmbOk=(e,lv)=>e==='none'||(AL_EMB_LV[e]||9)<=lv;
+/* the most characters of a banner's design (functions/alliances.js AL_FJ) */
+const AL_FJ_MAX=6000;
+/* a design kept to what the alliance's level opens; a nation's own things (its arms, a remix credit, meanings) left out */
+function alFlagGate(f,lv){
+  if(!alPatOk(f.p,lv))f.p='plain';
+  if(!alEmbOk(f.e,lv)){f.e='none';for(const k of ['ea','ek','en'])delete f[k];}
+  if(f.ce&&!alEmbOk(f.ce,lv))delete f.ce;
+  if(f.layers){f.layers=f.layers.filter(l=>l.k!=='emblem'||alEmbOk(l.e,lv));if(!f.layers.length)delete f.layers;}
+  for(const k of ['ar','arm','rx','mn'])delete f[k];
+  return f;
+}
+const AL_FLAG_MEMO=new WeakMap();
+function alFlagOf(D){
+  if(D&&typeof D.fj==='string'&&D.fj){const lv=alLevel(D.xp),m=AL_FLAG_MEMO.get(D);if(m&&m.fj===D.fj&&m.lv===lv)return m.f;
+    try{const o=JSON.parse(D.fj);if(o&&typeof o==='object'&&!Array.isArray(o)){const f=alFlagGate(flagNorm(o),lv);AL_FLAG_MEMO.set(D,{fj:D.fj,lv,f});return f;}}catch(e){}}
+  return alEmOf(D&&D.em);
+}
+/* the simple banner a design stands for, where the game draws the alliance from its banner (arms, its second colour) */
+function alEmFromFlag(f){return alEmOf({p:f.p,c:[0,1,2].map(i=>f.c[i]||f.c[0]),e:f.e,ec:f.ec});}
 function alEmOf(f){const c=Array.isArray(f&&f.c)&&f.c.length===3?f.c:AL_DEF_EM.c;return {p:czHas(PATTERNS,f&&f.p)?f.p:AL_DEF_EM.p,c:c.map((x,i)=>safeColor(x,AL_DEF_EM.c[i])),e:czHas(EMBLEMS,f&&f.e)?f.e:AL_DEF_EM.e,ec:safeColor(f&&f.ec,AL_DEF_EM.ec)};}
 /* the banner; from level 4 in its frame of bronze, silver (7) or gold (10), and, drawn large, the level's medallion and
    at gold a laurel (alliance looks, 22 November 2026: alTier) */
-function alBanner(D,cls){const em=alEmOf(D&&D.em),ban=`<span class="al-ban${cls?' '+cls:''}" style="--alc:${esc(safeColor(D&&D.col,'#3A8FD1'))}" aria-hidden="true">${flagSVG(em,'')}</span>`;
+function alBanner(D,cls){const em=alFlagOf(D),ban=`<span class="al-ban${cls?' '+cls:''}" style="--alc:${esc(safeColor(D&&D.col,'#3A8FD1'))}" aria-hidden="true">${flagSVG(em,'')}</span>`;
   const t=D&&typeof D.xp==='number'?alTier(alLevel(D.xp)):'';if(!t)return ban;
   const sz=/\blg\b/.test(cls||'')?'lg':/\bsm\b/.test(cls||'')?'sm':'md',l=alLevel(D.xp);
   return `<span class="al-bf al-bf-${t} al-bf-${sz}" title="${esc(AL_TIER_N[t])} frame: level ${l}"><span class="al-bf-m">${ban}</span>${sz==='lg'?`${t==='g'?alLaurelSVG():''}<span class="al-bf-lv" aria-hidden="true">${roman(l)}</span>`:''}</span>`;}
@@ -99083,12 +99315,39 @@ function alNorm(id,d){
   const rq={};for(const [k,v] of Object.entries(o(d.rq)))rq[k]={t:n(o(v).t),x:str(o(v).x,200)};
   const num=src=>{const r={};for(const [k,v] of Object.entries(o(src)))if(typeof v==='number'&&isFinite(v))r[k]=v;return r;};
   const dn={};for(const [k,v] of Object.entries(o(d.dn))){dn[k]={};for(const r of RES)dn[k][r]=n(o(v)[r]);dn[k].lt=n(o(v).lt);}
-  return {id,reg:str(d.reg,40),name:str(d.name,40)||'An alliance',tg:AL_TG_RE.test(d.tg||'')?d.tg:'',mo:str(d.mo,80),em:alEmOf(o(d.em)),col:safeColor(d.col,'#3A8FD1'),ac:typeof d.ac==='string'&&/^#[0-9a-fA-F]{6}$/.test(d.ac)?d.ac.toUpperCase():'',ar:alArmsNorm(d.ar),ty:AL_TYPES[d.ty]?d.ty:'def',acc:AL_ACCESS[d.acc]?d.acc:'apply',
+  return {id,reg:str(d.reg,40),name:str(d.name,40)||'An alliance',tg:AL_TG_RE.test(d.tg||'')?d.tg:'',mo:str(d.mo,80),em:alEmOf(o(d.em)),col:safeColor(d.col,'#3A8FD1'),ac:typeof d.ac==='string'&&/^#[0-9a-fA-F]{6}$/.test(d.ac)?d.ac.toUpperCase():'',ar:alArmsNorm(d.ar),fj:typeof d.fj==='string'&&d.fj.length<=AL_FJ_MAX?d.fj:'',ty:AL_TYPES[d.ty]?d.ty:'def',acc:AL_ACCESS[d.acc]?d.acc:'apply',
     t:n(d.t),fd:str(d.fd,128),ld:str(d.ld,128),tyAt:n(d.tyAt),mem,npc:num(d.npc),iv:num(d.iv),rq,xp:n(d.xp),tt:n(d.tt),tr:Object.fromEntries(RES.map(r=>[r,n(o(d.tr)[r])])),dn,pj:num(d.pj),rel:alRelNorm(d.rel),
     cl:num(d.cl),ct:d.ct===true,ctl:AL_RULES.ctLevels.includes(d.ctl)?d.ctl:20,tv:d.tv&&typeof d.tv==='object'&&AL_TYPES[d.tv.ty]?{ty:d.tv.ty,t:n(d.tv.t),end:n(d.tv.end),by:str(d.tv.by,128),y:num(d.tv.y),n:num(d.tv.n)}:null,
     sd:d.sd&&typeof d.sd==='object'&&AL_RULES.studies[d.sd.k]?{k:d.sd.k,t:n(d.sd.t),end:n(d.sd.end),by:str(d.sd.by,128)}:null,
     log:(Array.isArray(d.log)?d.log:[]).filter(e=>e&&typeof e==='object').slice(0,40).map(e=>({t:n(e.t),k:str(e.k,12),a:str(e.a,128),b:str(e.b,400),x:str(e.x,200)})),...alNormRoles(d)};
 }
+
+/* ── the alliance's banner in the Flag Studio (the leader's, or the acting second's) ──
+   The Studio edits the banner as its draft, the nation's own draft put aside until it closes; Save keeps the design
+   (fj) with the simple banner it stands for (em). */
+function alFsOpen(A){
+  if(!A||!A.srv||!S.nation||!alActs(A,myId()))return;
+  const D=A.doc,dr=AL.edit&&AL.edit.aid===A.id?AL.edit:null,start=D.fj?clone(alFlagOf(D)):flagNorm(alEmOf(dr||D.em));
+  fsAl={aid:A.id,name:A.name,lv:alLevel(D.xp),base:'',stash:{f:S.czFlag,b:S.czFlagBase}};
+  S.czFlag=start;fgCanon(S.czFlag);fsAl.base=JSON.stringify(S.czFlag);S.czFlagBase=fsAl.base;
+  Object.assign(FS,{tab:'style',guide:-1,sel:'emb',lock:{}});fsOpen();
+}
+function alFsSave(){
+  const A=fsAl&&alById(fsAl.aid);if(!A||!A.srv){toast('The alliance could not be found.');return;}
+  if(!czFlagDirty()&&A.doc.fj){toast('The banner is already as it is here.');return;}
+  /* angle brackets written as escapes (the server takes no markup; the words read the same) */
+  const f0=flagNorm(clone(S.czFlag)),cut=JSON.stringify(f0),f=alFlagGate(f0,fsAl.lv),lost=JSON.stringify(f)!==cut,fj=JSON.stringify(f).replace(/[<>]/g,c=>'\\u00'+c.charCodeAt(0).toString(16));
+  if(fj.length>AL_FJ_MAX){toast('This banner holds too much to keep: take away a layer or two.');return;}
+  const em=alEmFromFlag(f);
+  alAct('alEdit',{aid:A.id,fj,em},()=>{if(!fsAl)return;S.czFlag=f;fgCanon(S.czFlag);fsAl.base=JSON.stringify(S.czFlag);FS.hist=[];FS.fut=[];
+    if(AL.edit&&AL.edit.aid===A.id)Object.assign(AL.edit,{p:em.p,c:em.c.slice(),e:em.e,ec:em.ec});toast(`The banner of ${A.name} is saved.`+(lost?' What the alliance’s level does not open yet was left out.':''));fsPaint();});
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('[data-act="al-fs"],[data-act="al-fs-plain"]');if(!b)return;e.preventDefault();
+  const A=alById(b.dataset.id);if(!A||!A.srv||!alActs(A,myId()))return;
+  if(b.dataset.act==='al-fs'){alFsOpen(A);return;}
+  alAct('alEdit',{aid:A.id,fj:null},()=>toast('The banner is a pattern, three colours and an emblem again.'));
+});
 
 /* ── the region's alliances, and the member's channel ── */
 function alConnect(){if(hmQuiet())return;
@@ -99594,14 +99853,19 @@ function alTagInput(t,pre,f){
   if(pv)pv.textContent=alCode(f.name,f.tg);if(inp)inp.placeholder=rgcTag(f.name);
 }
 function alDraft(A){const D=A.doc;if(!AL.edit||AL.edit.aid!==A.id)AL.edit={aid:A.id,name:D.name,tg:D.tg||'',mo:D.mo,ty:D.ty,acc:D.acc,col:D.col,ac:D.ac||'',ar:D.ar?{...D.ar,t:D.ar.t.slice()}:null,p:D.em.p,c:D.em.c.slice(),e:D.em.e,ec:D.em.ec,ot:{...D.ot}};return AL.edit;}
-function alBannerFields(f,lv,pre){
+function alBannerFields(f,lv,pre,A){
   const sel=(id,opts,v,lbl)=>`<label class="field"><span class="cz-flab">${lbl}</span><select class="input" id="${pre}-${id}">${opts.map(([k,l,dis])=>`<option value="${esc(k)}"${k===v?' selected':''}${dis?' disabled':''}>${esc(l)}</option>`).join('')}</select></label>`;
-  const cols=Object.entries(COLORS);
+  /* the colours listed, with the one in use first where it is a colour of the Flag Studio's own */
+  const cols=Object.entries(COLORS),colOpts=v=>(cols.some(([k])=>k===v)?[]:[[v,v+' (your own)']]).concat(cols.map(([k,l])=>[k,l]));
+  /* the charter (A): the banner can be designed in the Flag Studio, and a design from there replaces the lists */
+  const st=A?`<div class="al-ban-st"><button type="button" class="btn ghost" data-act="al-fs" data-id="${esc(A.id)}">Design the banner in the Flag Studio</button>${A.doc.fj?`<button type="button" class="btn ghost" data-act="al-fs-plain" data-id="${esc(A.id)}">Back to a simple banner</button>`:''}<p class="hint">${A.doc.fj?'The banner is the Flag Studio’s design. Open the Studio to change it, or go back to a pattern, three colours and an emblem.':'Any colour, stripes of your own, a canton, a border, layers and words. Patterns and emblems open with the alliance’s level, as here.'}</p></div>`:'';
+  if(A&&A.doc.fj)return `<div class="al-ban-f"><div class="al-ban-pv">${alBanner(A.doc,'lg')}</div><div class="al-ban-g">${st}</div></div>
+    <fieldset class="al-cols"><legend class="cz-flab">Colour on the map</legend>${AL_COLS.map(([k,l])=>`<button type="button" class="al-col${f.col===k?' on':''}" style="--c:${k}" data-act="dp-col" data-pre="${pre}" data-v="${k}" aria-pressed="${f.col===k}" title="${esc(l)}"><span class="sr">${esc(l)}</span></button>`).join('')}</fieldset>${alAccField(f,pre)}`;
   return `<div class="al-ban-f"><div class="al-ban-pv">${alBanner({em:alEmOf(f),col:f.col},'lg')}</div><div class="al-ban-g">
     ${sel('p',Object.entries(PATTERNS).map(([k,v])=>[k,v[0]+((AL_PAT_LV[k]||9)>lv?' (level '+(AL_PAT_LV[k]||9)+')':''),(AL_PAT_LV[k]||9)>lv]),f.p,'Pattern')}
-    ${[0,1,2].map(i=>sel('c'+i,cols.map(([k,l])=>[k,l]),f.c[i],'Colour '+(i+1))).join('')}
+    ${[0,1,2].map(i=>sel('c'+i,colOpts(f.c[i]),f.c[i],'Colour '+(i+1))).join('')}
     ${sel('e',Object.entries(EMBLEMS).map(([k,l])=>[k,l+((AL_EMB_LV[k]||9)>lv?' (level '+(AL_EMB_LV[k]||9)+')':''),(AL_EMB_LV[k]||9)>lv]),f.e,'Emblem')}
-    ${sel('ec',cols.map(([k,l])=>[k,l]),f.ec,'Emblem colour')}</div></div>
+    ${sel('ec',colOpts(f.ec),f.ec,'Emblem colour')}${st}</div></div>
     <fieldset class="al-cols"><legend class="cz-flab">Colour on the map</legend>${AL_COLS.map(([k,l])=>`<button type="button" class="al-col${f.col===k?' on':''}" style="--c:${k}" data-act="dp-col" data-pre="${pre}" data-v="${k}" aria-pressed="${f.col===k}" title="${esc(l)}"><span class="sr">${esc(l)}</span></button>`).join('')}</fieldset>${alAccField(f,pre)}`;
 }
 function alTypePick(f,pre,lock,A){return `<fieldset class="al-types"><legend class="cz-flab">Type</legend>${Object.entries(AL_TYPES).map(([k,t])=>`<button type="button" class="al-type al-th-${k}${f.ty===k?' on':''}" data-act="dp-ty" data-pre="${pre}" data-v="${k}" aria-pressed="${f.ty===k}"${lock&&f.ty!==k?' disabled':''}><b>${alTyMark(k,'',true)}${esc(t.n)}</b><span>${esc(t.d)}</span>${A&&k!==A.doc.ty?`<span class="al-type-c">${esc(alVoteClashWords(A,k))}</span>`:''}</button>`).join('')}</fieldset>`;}
@@ -99615,7 +99879,7 @@ function alCharterHTML(A){
     ${alTagField(f,'al-ed')}
     <div class="field"><label class="cz-flab" for="al-ed-mo">Motto</label><input class="input" id="al-ed-mo" maxlength="80" value="${esc(f.mo)}" placeholder="Strength in numbers" autocomplete="off"></div>
     ${sec?`<p class="info">You act for the ${esc(alTitle(D,'ld'))}, away ${Math.floor(alLeaderAway(A)/DAY)} days: the charter is yours to keep, but only the ${esc(alTitle(D,'ld'))} proposes a new type.</p>`:''}${alTypePick(f,'ed',!!wait||voting||sec,A)}<p class="hint">${voting?`The members are voting on becoming a ${esc(AL_TY_UI[D.tv.ty].n.toLowerCase())} until ${esc(fmtDate(D.tv.end))}.`:wait?`The type changed recently: it can change again on ${esc(fmtDate(wait))}.`:players>1?'A new type is put to the members’ vote for two days, and passes once more than half say yes. The type can change once every 7 days.':'You are its only player, so a new type takes effect at once. The type can change once every 7 days.'}</p>
-    ${alOfficeNamesHTML(A,f)}${alAccessPick(f,'ed')}${alBannerFields(f,lv,'al-ed')}${alArmsFields(f,D)}
+    ${alOfficeNamesHTML(A,f)}${alAccessPick(f,'ed')}${alBannerFields(f,lv,'al-ed',A)}${alArmsFields(f,D)}
     <div class="row"><button class="btn" type="submit"${alBusy('alEdit')}>${f.ty!==D.ty&&players>1?'Save, and put the type to a vote':'Save the charter'}</button><button type="button" class="btn ghost" data-act="dp-ed-reset">Undo changes</button></div></form>`;
 }
 const AL_LOG={found:e=>`${e.b?esc(e.b):'A nation'} founded ${esc(e.x||'the alliance')}.`,join:e=>`${esc(e.b||nameOf(e.a))} joined.`,admit:e=>`${esc(e.b||nameOf(e.a))} was admitted.`,npc:e=>`${esc(e.b||nameOf(e.a))} (a computer nation) joined.`,
@@ -100200,7 +100464,7 @@ function alLaurelSVG(){
    and compartment, a crest that rises with the frame (a wreath, a helm, a coronet, a crown), mantling from silver, and
    the motto on its scroll ── */
 const AL_AR_SH=()=>Object.keys(CZ_SHIELDS).filter(k=>!CZ_SH_SHOP[k]&&!CZ_SH_GIFT[k]&&!CZ_SH_CITY[k]);
-const AL_AR_TN=()=>Object.keys(CZ_TINCT).filter(k=>!CZ_TN_U[k]);
+const AL_AR_TN=()=>Object.keys(CZ_TINCT).filter(k=>!CZ_TN_U[k]&&!CZ_FUR[k]);
 const AL_AR_CH=()=>Object.keys(UNLOCKS).filter(id=>UNLOCKS[id].k==='charge'&&UNLOCKS[id].src==='free').map(id=>id.slice(2));
 function alArmsNorm(v){
   if(!v||typeof v!=='object'||Array.isArray(v))return null;
@@ -100301,7 +100565,7 @@ function alSeatSVG(A){
     hs+=`<g class="als-house${npc?' npc':''}"><title>${esc(nameOf(id))}</title>${R(x,G-h,w,h,'als-hw')}${P(`M${x-2},${G-h}L${x+w/2},${G-h-8-Math.floor(r()*4)}L${x+w+2},${G-h}Z`,npc?'als-slate':i%4<2?'als-rf':'als-rf2')}${R(x+w/2-2,G-h+4,4,5,'als-win')}</g>`;});
   const tree=x=>`<g class="als-tree"><path d="M${x},${G}v-8"/><circle cx="${x}" cy="${G-13}" r="7"/></g>`;
   let trees='';for(let i=0;i<9;i++)trees+=tree(Math.round(r()*W));
-  const em=alEmOf(D.em),label=`The seat of ${A.name}: a ${AL_SEAT_W[ty]}${hall?` grown with ${hall} ${hall===1?'level':'levels'} of the Alliance Hall`:''}, its banner flying, and ${A.members.length} ${A.members.length===1?'house':'houses'} for its members`;
+  const em=alFlagOf(D),label=`The seat of ${A.name}: a ${AL_SEAT_W[ty]}${hall?` grown with ${hall} ${hall===1?'level':'levels'} of the Alliance Hall`:''}, its banner flying, and ${A.members.length} ${A.members.length===1?'house':'houses'} for its members`;
   return `<svg class="al-seat al-th-${esc(ty)}" viewBox="0 0 ${W} 150" preserveAspectRatio="xMidYMax slice" role="img" aria-label="${esc(label)}" style="${alVars(D)}">
     <defs><linearGradient id="als-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="als-sky1"/><stop offset="1" class="als-sky2"/></linearGradient>
     <linearGradient id="als-sh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".18"/><stop offset=".3" stop-color="#fff" stop-opacity=".22"/><stop offset=".55" stop-color="#000" stop-opacity=".12"/><stop offset=".8" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient></defs>
@@ -110244,10 +110508,10 @@ const sdrBase={flag:n=>JSON.stringify(n.flag),arms:n=>JSON.stringify(cz(n).a||nu
 /* a draft on this device only counts while the design it started from is still the saved one */
 function sdrValid(k){const n=S.nation,s=n&&sdrLoad(k);if(!s)return null;try{if(s.b===sdrBase[k](n))return s;}catch(e){}sdrDrop(k);return null;}
 function sdrWaiting(k){
-  try{if(k==='flag')return !!(S.czFlag&&czFlagDirty())||!!sdrValid('flag');if(k==='arms')return !!sdrValid('arms');if(k==='script')return !!sdrValid('script');if(k==='notes')return czCuDirty()||!!sdrValid('notes');}catch(e){}return false;
+  try{if(k==='flag')return !!(!fsAl&&S.czFlag&&czFlagDirty())||!!sdrValid('flag');if(k==='arms')return !!sdrValid('arms');if(k==='script')return !!sdrValid('script');if(k==='notes')return czCuDirty()||!!sdrValid('notes');}catch(e){}return false;
 }
 function sdrFlagRestore(){const n=S.nation;if(!n||S.czFlag)return;const s=sdrValid('flag');if(s&&s.d&&typeof s.d==='object'){S.czFlag=s.d;S.czFlagBase=s.b;}}
-function sdrFlagSync(){const n=S.nation;if(!n)return;try{if(S.czFlag&&czFlagDirty())sdrKeep('flag',S.czFlag,sdrBase.flag(n));else if(!S.czFlag||!czFlagDirty())sdrDrop('flag');}catch(e){}}
+function sdrFlagSync(){const n=S.nation;if(!n||fsAl)return;try{if(S.czFlag&&czFlagDirty())sdrKeep('flag',S.czFlag,sdrBase.flag(n));else if(!S.czFlag||!czFlagDirty())sdrDrop('flag');}catch(e){}}
 function czStudios(n,club){
   let note='',arms='',scr='',pt='',pp='';
   try{note=cuNoteSVG(n,cuOf(n),{mini:1});}catch(e){}
@@ -110277,7 +110541,7 @@ function czMatchFlag(){
   const m=clone(syncInbox(n0,Date.now())),said=[];
   czUndoPush({cz:n0.cz?clone(n0.cz):null,cur:n0.cur?clone(n0.cur):null,pp:n0.pp?clone(n0.pp):null},'the colours, before Match my flag');
   /* the arms: the nearest heraldic tinctures held */
-  try{const tn=Object.keys(CZ_TINCT).filter(t=>czTnOk(t)).map(t=>[t,CZ_TINCT[t][1]]),a=clone(cz(n0).a||czDefaultArms(n0,1));a.t=Array.isArray(a.t)?a.t.slice():['or','azure'];
+  try{const tn=Object.keys(CZ_TINCT).filter(t=>czTnOk(t)&&!CZ_FUR[t]).map(t=>[t,CZ_TINCT[t][1]]),a=clone(cz(n0).a||czDefaultArms(n0,1));a.t=Array.isArray(a.t)?a.t.slice():['or','azure'];
     a.t[0]=czNearest(cols[0],tn)||a.t[0];a.t[1]=czNearest(cols[1]||cols[0],tn,[a.t[0]])||a.t[1];if(a.c)a.ct=czNearest(cols[2]||cols[1]||cols[0],tn,[a.t[0]])||a.ct;
     m.cz=Object.assign({},m.cz||{},{a});said.push(`arms in ${CZ_TINCT[a.t[0]][0].toLowerCase()} and ${CZ_TINCT[a.t[1]][0].toLowerCase()}`);}catch(e){}
   /* the wax seal: the nearest held colour */

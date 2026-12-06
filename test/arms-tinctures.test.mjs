@@ -49,7 +49,8 @@ test('four new tinctures, each with an unlock of its own and a free neighbour', 
   /* after them Platinum, the 200-nation gift's (test/milestone-200.test.mjs), held the same way and falling back to Argent,
      then Past Green, which comes with an edict (test/edict-designs.test.mjs) and falls back to Vert */
   assert.deepEqual(Object.keys(X.CZ_TINCT).slice(-6), [...TN, 'plat', 'pgreen'], 'the earned ones sit at the end of the row');
-  assert.equal(Object.keys(X.CZ_TINCT).length, 20);
+  /* with the six furs (test/heraldry-plus.test.mjs) before them */
+  assert.equal(Object.keys(X.CZ_TINCT).length, 26);
   assert.equal(X.CZ_TN_U.pgreen, 'tn-pgreen'); assert.equal(X.CZ_TN_FB.pgreen, 'vert');
   assert.equal(X.CZ_TN_U.plat, 'tn-plat');
   assert.equal(X.CZ_TN_FB.plat, 'argent');
