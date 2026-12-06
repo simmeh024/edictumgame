@@ -62211,7 +62211,7 @@ function fsBar(n,f){
   <div class="cst-g">${fsAl?'':`${b('tab','Versions'+(V.length?` (${V.length})`:''),null,'Saved versions, and the flags flown before','hist')}
   <label class="cst-sel"><span class="u-sr">Remix</span><select data-fst-sel="remix"${rem.length?'':' disabled'}><option value="">${rem.length?'Remix a neighbour’s flag…':'No flags to remix yet'}</option>${rem.map(x=>`<option value="${esc(x.id)}">${esc(x.n.name)}</option>`).join('')}</select></label>`}${b('surprise','🎲 Surprise me',null,fsAl?'A new banner; locked parts stay':'A new flag from your nation’s seed; locked parts stay')}${fsAl?'':b('guide','✦ Guide me',FS.guide>=0,'Design a flag in five steps')}</div>
   <div class="cst-g">${b('svg','Export SVG')}${b('png','PNG')}${b('keys','⌨ Keys',FS.keys,'Keyboard shortcuts (?)')}</div>
-  ${fsAl?'':`<div class="cst-g">${b('comp','Use in the competition',null,'Make this the design you enter in the monthly flag competition')}</div>`}
+  ${fsAl||(typeof flcGone==='function'&&flcGone())?'':`<div class="cst-g">${b('comp','Use in the competition',null,'Make this the design you enter in the monthly flag competition')}</div>`}
   </div>
   <div class="cst-g fs-save"><button type="button" class="cst-b" data-fst="discard"${czFlagDirty()?'':' disabled'}>Discard</button><button type="button" class="cst-b cst-pri" id="c-flag-save" data-fst="save">${fsAl?'Save banner':'Save flag'}</button></div><button type="button" class="cst-b" id="fs-close" data-fst="close" aria-label="Close the Flag Studio">✕</button></div>`;
 }
@@ -62350,7 +62350,7 @@ function fsRight(n,f){
     <div class="cst-ph">Flown before</div><p class="hint">Every flag your nation has flown before this one. Open one to fly it again (Save flag keeps it).</p>${H.length?`<div class="fs-hist">${H.slice().reverse().map((h,i)=>{const j=H.length-1-i;return `<figure class="fs-hfig">${flagSVG(flagNorm(h.f,n),'')}<figcaption>${esc(h.a?fmtDate(h.a):'From the founding')} – ${esc(fmtDate(h.b))}<br><button type="button" class="cst-b cst-out" data-fst="hload" data-v="${j}">Open this flag</button></figcaption></figure>`;}).join('')}</div>`:'<p class="hint">Your nation has flown only this flag so far.</p>'}`;}
   else if(tab==='mean')b=fsMeanHTML(f,n);
   else if(tab==='var')b=`<p class="hint">Each variant comes from your flag and follows it when you change it.</p>${fsVariants(f,n).map(([k,l,d,s])=>`<figure class="fs-vfig">${s.replace('<svg','<svg class="fs-vbig"')}<figcaption><b>${esc(l)}</b><br><span class="hint">${esc(d)}</span></figcaption></figure>`).join('')}`;
-  else b=`<div class="cst-row"><span class="cst-lab">The flag competition</span><button type="button" class="cst-b cst-pri" data-fst="comp">Use this design in the competition</button><span class="hint">It becomes your entry’s draft on the Flag Competition page, where you enter it. Judging is blind, so it must differ from the flag your nation flies.</span></div>
+  else b=`${typeof flcGone==='function'&&flcGone()?`<div class="cst-row"><span class="cst-lab">Certamen</span><button type="button" class="cst-b cst-out" data-fst="ct">Open Certamen</button><span class="hint">Flags now compete in Vexillum, one week of every Certamen season, which enters the flag your nation flies. Save this design to fly it.</span></div>`:`<div class="cst-row"><span class="cst-lab">The flag competition</span><button type="button" class="cst-b cst-pri" data-fst="comp">Use this design in the competition</button><span class="hint">It becomes your entry’s draft on the Flag Competition page, where you enter it. Judging is blind, so it must differ from the flag your nation flies.</span></div>`}
     <div class="cst-row"><span class="cst-lab">One look</span><button type="button" class="cst-b cst-out" data-fst="look">Give the banknotes and coins this flag’s colours</button><span class="hint">The notes take the first two colours, and the coins carry the flag.</span></div>
     <div class="cst-row"><span class="cst-lab">Export</span><div class="cst-seg"><button type="button" class="cst-b cst-out" data-fst="svg">SVG</button><button type="button" class="cst-b cst-out" data-fst="png">PNG</button></div></div>
     ${fsShareRow()}`;
@@ -62499,7 +62499,7 @@ document.addEventListener('click',e=>{
     case 'save':if(fsAl){alFsSave();break;}if(czFlagSave()){S.czFlag=clone(S.nation.flag);S.czFlagBase=JSON.stringify(S.nation.flag);FS.hist=[];FS.fut=[];if(FS.guide>=0)fsGuideDone();fsPaint();}break;
     case 'svg':fsExport('svg');break;case 'png':fsExport('png');break;case 'xs':fsShareSize(v);break;
     case 'surprise':fsSurprise();break;case 'slock':FS.locks[v]=!FS.locks[v];fsPaint();break;
-    case 'comp':fsComp();break;case 'look':fsLook();break;
+    case 'comp':fsComp();break;case 'ct':fsClose();go('certamen');break;case 'look':fsLook();break;
     case 'pick':if(/^l\d+$/.test(k))fsPickLayer(fsLI(k),e.shiftKey||e.ctrlKey||e.metaKey);else{FS.sel=k;FS.multi.clear();}fsPaint();break;case 'lock':FS.lock[k]=!FS.lock[k];fsPaint();break;
     /* round four */
     case 'more':FS.more=!FS.more;fsPaint();document.querySelector('#fg-st [data-fst="more"]')?.focus({preventScroll:true});break;
@@ -68218,11 +68218,15 @@ function toast(msg){
   if(typeof gamesLocal!=='function'){}else if(typeof msg==='string')msg=gamesLocal(msg);else if(msg&&typeof msg==='object'&&typeof msg.m==='string')msg={...msg,m:gamesLocal(msg.m)};
   const item={m:String(msg&&typeof msg==='object'?msg.m:msg??'').trim(),links:msg&&typeof msg==='object'&&Array.isArray(msg.links)?msg.links:[],cf:!!(msg&&typeof msg==='object'&&msg.cf)};
   /* k: the toast's kind when its words do not tell it (toastKind); go: a button to a page, {v, l} */
-  if(msg&&typeof msg==='object'){if(typeof msg.k==='string'&&msg.k)item.k=msg.k;if(msg.go&&typeof msg.go.v==='string')item.go={v:msg.go.v,l:String(msg.go.l||'')};if(msg.act&&typeof msg.act.a==='string')item.act={a:msg.act.a,l:String(msg.act.l||'')};}
+  if(msg&&typeof msg==='object'){if(typeof msg.k==='string'&&msg.k)item.k=msg.k;if(msg.go&&typeof msg.go.v==='string')item.go={v:msg.go.v,l:String(msg.go.l||'')};if(msg.act&&typeof msg.act.a==='string')item.act={a:msg.act.a,l:String(msg.act.l||'')};if(msg.p)item.p=1;}
   if(!item.m)return;
   const same=x=>x&&x.m===item.m&&JSON.stringify(x.links)===JSON.stringify(item.links);
   if(same(TOASTQ.cur)||TOASTQ.q.some(same))return;
-  TOASTQ.q.push(item);if(TOASTQ.q.length>5)TOASTQ.q.splice(0,TOASTQ.q.length-5);
+  /* the queue keeps five, dropping the oldest. p: the answer to the player's own click (a Supply Cache sent), which goes
+     ahead of the notices waiting and is never the one dropped, as the rewards that click earns arrive right behind it */
+  const free=()=>TOASTQ.q.findIndex(x=>!x.p);
+  if(item.p){const i=free();TOASTQ.q.splice(i<0?TOASTQ.q.length:i,0,item);}else TOASTQ.q.push(item);
+  while(TOASTQ.q.length>5){const i=free();TOASTQ.q.splice(i<0?0:i,1);}
   toastNext();
 }
 /* the address shows a page's player-facing name where it differs from its internal one (#edicts, not #issues) */
@@ -68230,7 +68234,10 @@ const VIEW_HASH={issues:'edicts'},HASH_VIEW={edicts:'issues'};
 /* a view whose address carries what it is looking at, so it can be linked to and Back returns to where it was. Each
    entry gives the hash for the view as it stands now; uxHashView reads them back. */
 const VIEW_HASH_FN={};
+/* a page that has closed, and the page that took its place: go() and an old address (#flagcomp) land there instead */
+const VIEW_MOVED={};
 function go(v){
+  v=VIEW_MOVED[v]||v;
   uxBeforeNavigation(v);
   S.mpMode='';S.mpRemove=null;S.lsw=null;
   S.rewardHash=location.hash;
@@ -73679,7 +73686,9 @@ function uxAfter(plan,rewardJump,focus){
     if(plan.explicit?.target){if(!uxJump(plan.explicit.target))window.scrollTo({top:0,left:0,behavior:'instant'});}else{if(plan.y>0){if(plan.h){cvHold(plan.h);cvStill();}else cvFull();}window.scrollTo({top:plan.y,left:0,behavior:'instant'});}uxCapture();});
 }
 function uxHashView(hash){const m=/^visit\/([\w-]{1,60})$/.exec(hash);if(m){S.visit=m[1];return 'visit';}
-  const nw=/^devnews\/([A-Za-z0-9]{20})$/.exec(hash);if(nw){NW.focus=nw[1];NW.oneErr='';return 'devnews';}return HASH_VIEW[hash]||hash;}
+  const nw=/^devnews\/([A-Za-z0-9]{20})$/.exec(hash);if(nw){NW.focus=nw[1];NW.oneErr='';return 'devnews';}
+  const v=HASH_VIEW[hash]||hash,to=VIEW_MOVED[v];if(!to)return v;
+  try{history.replaceState(null,'','#'+(VIEW_HASH[to]||to));}catch(e){}return to;}
 function uxOpen(view,setup,target){uxCapture();UXP.pending={view,setup,target};go(view);}
 function uxVisit(id){if(id===myId()){go('nation');return;}uxCapture();S.visit=id;uxOpen('visit',()=>{S.visit=id;},'.hero');}
 /* a nation's page, wherever it lives (2026-12-03, the owner: a name in the chat opens that nation's page, a nation of
@@ -83532,9 +83541,9 @@ async function scSendNow(){
   SC.busy=id;const btn=document.getElementById('sc-send');if(btn){btn.disabled=true;btn.textContent='Sending…';}say('');
   let res='wait';try{res=await scFile(id,true);}catch(e){}finally{SC.busy='';}
   scDlgClose();render();
-  if(res==='sent')toast(`Your Supply Cache of ${fmt0(q)} materials is on its way to ${nm}.`);
-  else if(res.startsWith('back:'))toast(`Your Supply Cache could not be sent: ${res.slice(5)} Its materials are back in your stockpile.`);
-  else{SC.waited.add(id);toast(`Your Supply Cache to ${nm} is packed. It goes as soon as your nation is saved.`);}
+  if(res==='sent')toast({m:`Your Supply Cache of ${fmt0(q)} materials is on its way to ${nm}.`,p:1});
+  else if(res.startsWith('back:'))toast({m:`Your Supply Cache could not be sent: ${res.slice(5)} Its materials are back in your stockpile.`,p:1});
+  else{SC.waited.add(id);toast({m:`Your Supply Cache to ${nm} is packed. It goes as soon as your nation is saved.`,p:1});}
   try{window.edictumStat&&window.edictumStat('supply_cache',{q});}catch(e){}
 }
 
@@ -97004,7 +97013,7 @@ function start(data){
   S.nation=OBS?obsNation():PV?null:loadLocal();
   S.draft=data.draft||(!S.nation&&draftRestore())||newDraft();
   if(data.view){
-    S.view=data.view;S.openIssue=data.openIssue||null;S.result=data.result||null;S.visit=data.visit||null;
+    S.view=VIEW_MOVED[data.view]||data.view;S.openIssue=data.openIssue||null;S.result=data.result||null;S.visit=data.visit||null;
     S.censusKey=data.censusKey||'happy';S.settings=data.settings||null;
     S.mapViews=data.mapViews||{};S.mapSel=data.mapSel==null?null:data.mapSel;S.mapPick=data.mapPick==null?null:data.mapPick;
   }else{
@@ -105051,7 +105060,11 @@ function flcHallBody(){
   return `<section class="flc-box"><h2 class="h2">The Hall of Flags</h2><p>The podium of every month, the latest first.</p>${done.map(c=>{const d=FLC.sum[c];
     return `<article class="flc-month"><h3 class="h3">${esc(flcMonth(c))}<span class="hint"> · ${d.n} ${d.n===1?'flag':'flags'}</span></h3><ol class="flc-row">${d.res.top.map((r,i)=>{const f=flcFlag(r.fl),nm=r.nm||'A former nation';return `<li${r.u===me?' class="me"':''}><span class="medal m${i}">${i+1}</span><span class="flc-fl">${f?flagSVG(f,'Flag by '+nm):''}</span><span class="flc-nm"><b>${esc(nm)}</b><span class="hint num">${(+r.s||0).toFixed(2)}</span></span></li>`;}).join('')}</ol></article>`;}).join('')}</section>`;
 }
-const flcEnded=()=>flcPhase(flcCur(),flcNow())==='ended';
+/* the monthly competition is gone once its last month (FLC_RULES.LAST, November 2026) has closed: the menu drops it, and
+   every way in (a link, a notice, an old #flagcomp address) lands on Certamen instead (VIEW_MOVED). The tests that keep
+   it running (window.EDICTUM_FC_LIVE) clear FLC_RULES.LAST, so the page stays theirs. */
+const flcGone=()=>!!FLC_RULES.LAST&&flcNow()>=flcTimes(FLC_RULES.LAST).close;
+const flcEnded=()=>flcGone()||flcPhase(flcCur(),flcNow())==='ended';
 const flcEndedBody=()=>`<section class="flc-box flc-ended"><h2 class="h2">The flag competition is now part of Certamen</h2><p>The monthly competition ended with November 2026. Flags now compete in Vexillum, one week of every Certamen season, beside the seat of power, the shield, the script, the banknote, the portrait and the passport: entered on a Saturday, voted on from the Wednesday, and crowned the Saturday after. Every podium of the monthly competition still hangs in the Hall of Flags.</p><div class="row"><button type="button" class="btn" data-act="go" data-v="certamen">Open Certamen</button><button type="button" class="btn ghost" data-act="flc-tab" data-t="hall">See the Hall of Flags</button></div></section>`;
 function flcView(){
   const head=flcEnded()?`<header class="vh"><p class="eyebrow">Office of Heraldry · every region together</p><h1>The Flag Competition</h1><p>From November 2026 the nations of every region met each month in a flag competition. It lives on as Vexillum, a week of every Certamen season; its podiums hang here.</p></header>`
@@ -105093,8 +105106,11 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{const t=e.target;if(!t)return;if(t.id==='flc-rep-note')FLC.repNote=String(t.value||'').slice(0,300);
   if(t.name==='flc-rep'&&t.checked){FLC.repWhy=t.value;const b=document.getElementById('flc-rep-send');if(b)b.disabled=!!FLC.busy;}});
-EXT_PAGES.push('flagcomp');NAV_LABELS.flagcomp='Flag Competition';
-/* the menu shows it while a monthly competition runs; from December 2026 Certamen takes its place (the page stays, for the Hall of Flags) */
+/* the menu shows it while a monthly competition runs. Once the last has closed it is no page at all (as one of
+   EXT_PAGES the menu would file it under Other pages): Certamen takes its place, in the menu and for anyone who still
+   finds it (VIEW_MOVED) */
+if(flcGone())VIEW_MOVED.flagcomp='certamen';else EXT_PAGES.push('flagcomp');
+NAV_LABELS.flagcomp='Flag Competition';
 (()=>{const g=NAV_GROUPS.find(x=>x.k==='abroad');if(g&&!g.v.includes('flagcomp')&&!flcEnded())g.v.splice(g.v.indexOf('games')+1,0,'flagcomp');})();
 NAV_WORDS.flagcomp='flag competition contest design enter score stars judge podium winner prize heraldry hall of flags';
 NAV_ICONS.flagcomp=NAV_SVG('<path d="M5 21V3.5"/><path d="M5 4.5h13l-2.6 4 2.6 4H5"/><path d="m11.2 15.2.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3Z"/>');
@@ -105157,9 +105173,9 @@ ddCard=(f=>function(now){const h=f.apply(this,arguments);try{const n=S.nation;if
   const done=!!F.p,c=Math.min(F.g,F.c||0);
   const row=`<li class="dd-t dd-fc${done?' done':''}"><span class="dd-i" aria-hidden="true"></span><span class="dd-x"><b><span class="dd-fc-tag">Judging</span> Score ${F.g} flags in the flag competition</b><span class="hint">${done?'Done':`${c} of ${F.g}`} · +${FLC_DESK.gift.iron} iron, +${FLC_DESK.gift.goods} goods</span></span>${done?'':`<button type="button" class="btn ghost small-btn" data-act="go" data-v="flagcomp">Score flags</button>`}</li>`;
   const a=h.indexOf('dd-l-day');if(a<0)return h;const i=h.indexOf('</ol>',a);return i<0?h:h.slice(0,i)+row+h.slice(i);}catch(e){return h;}})(ddCard);
-HELP_EXT.push({k:'flagcomp',t:'The Flag Competition',body:n=>`${flcEnded()?`<p><b>The monthly competition ended with November 2026: flags now compete in Vexillum, a week of every ${n?`<button class="linkish" data-act="go" data-v="certamen">Certamen</button>`:'Certamen'} season.</b> What follows is how it ran; its podiums still hang in the Hall of Flags.</p>`:''}<p>Every month the nations of every region meet in one flag competition, which opens on the ${FLC_RULES.START_DAY}th. For its first ${FLC_RULES.ENTER_DAYS} days you design a flag for the occasion on the Flag Competition page and enter it: it is not your national flag, which stays as it is, and it should not look like it, because the judging is blind.</p>
+HELP_EXT.push({k:'flagcomp',t:'The Flag Competition',body:n=>`${flcEnded()?`<p><b>The monthly competition ended with November 2026: flags now compete in Vexillum, a week of every ${n?`<button class="linkish" data-act="go" data-v="certamen">Certamen</button>`:'Certamen'} season.</b> What follows is how it ran.</p>`:''}<p>Every month the nations of every region meet in one flag competition, which opens on the ${FLC_RULES.START_DAY}th. For its first ${FLC_RULES.ENTER_DAYS} days you design a flag for the occasion on the Flag Competition page and enter it: it is not your national flag, which stays as it is, and it should not look like it, because the judging is blind.</p>
   <p>For the ${FLC_RULES.JUDGE_DAYS} days after that, every Registered Nation at least a day old may score the flags. Each is shown without a name, and gets one to five stars for ${list(FLC_RULES.CATS.map(c=>FLC_CAT[c][0].replace('?','').toLowerCase()))}. A flag’s score is the average its judges gave it, leaving out the kindest and the harshest once it has five. To stay in the running an entrant scores ${FLC_RULES.DUTY} flags, or every other flag when there are fewer. Judging pays in land as well: every ${FLC_RULES.JUDGE_PER} flags scored earn a land credit, ${FLC_RULES.JUDGE_LAND} at most, and after that a judge may score as many more as they like.</p>
-  <p>The best flag wins ${FLC_RULES.PRIZES[0]} goods and a month of the Chancery Club, which begins when any membership its nation already has runs out. Second place wins ${FLC_RULES.PRIZES[1]} goods and third ${FLC_RULES.PRIZES[2]}. The winner wears a rosette beside its flag until the next podium, and every podium hangs in the Hall of Flags.</p>${n?`<p class="help-go"><button class="linkish small" data-act="go" data-v="flagcomp">Open the Flag Competition →</button></p>`:''}`});
+  <p>The best flag wins ${FLC_RULES.PRIZES[0]} goods and a month of the Chancery Club, which begins when any membership its nation already has runs out. Second place wins ${FLC_RULES.PRIZES[1]} goods and third ${FLC_RULES.PRIZES[2]}. The winner wears a rosette beside its flag until the next podium, and every podium hangs in the Hall of Flags.</p>${n?`<p class="help-go">${flcEnded()?`<button class="linkish small" data-act="go" data-v="certamen">Open Certamen →</button>`:`<button class="linkish small" data-act="go" data-v="flagcomp">Open the Flag Competition →</button>`}</p>`:''}`});
 /* the competition's achievements, in a category of their own (before Odd and secret, like the others added later) */
 ACH_CATS.splice(ACH_CATS.length-1,0,['flag','The Flag Competition']);ACH_CAT.flag='The Flag Competition';
 const flcPlaces=x=>Array.isArray(x.n.fcp)?x.n.fcp:[];
@@ -105700,7 +105716,7 @@ const CT_PH={scheduled:'Scheduled',entries:'Accepting entries',voting:'Voting',f
 function ctHallBody(){
   const e=ctCur();ctPastLoad(18);
   const done=[];for(let c=e;c>=1&&done.length<18;c--){const d=CT.sum[c];if(d&&(d.st==='results'||d.st==='archived')&&d.res&&d.res.top&&d.res.top.length&&(c<e||ctRevealed(c)))done.push(c);}
-  const flags=`<p class="hint">The monthly flag competition that ran before Certamen keeps its podiums in the <button type="button" class="linkish small" data-act="ct-flags">Hall of Flags</button>.</p>`;
+  const flags=typeof flcGone==='function'&&flcGone()?'':`<p class="hint">The monthly flag competition that ran before Certamen keeps its podiums in the <button type="button" class="linkish small" data-act="ct-flags">Hall of Flags</button>.</p>`;
   if(!done.length)return `<section class="flc-box ct-box"><h2 class="h2">The Hall of Champions</h2><div class="empty"><p class="empty-h">No champions yet</p><p>Each edition’s podium hangs here once its results are in.</p></div>${flags}</section>`;
   const me=myId();
   return `<section class="flc-box ct-box"><h2 class="h2">The Hall of Champions</h2><p>The podium of every edition, the latest first.</p>${done.map(c=>{const d=CT.sum[c];
@@ -105770,7 +105786,7 @@ document.addEventListener('input',e=>{const t=e.target;if(!t)return;if(t.id==='c
   if(t.name==='ct-rep'&&t.checked){CT.repWhy=t.value;const b=document.getElementById('ct-rep-send');if(b)b.disabled=!!CT.busy;}});
 EXT_PAGES.push('certamen');NAV_LABELS.certamen='Certamen (Contest)';
 (()=>{const g=NAV_GROUPS.find(x=>x.k==='abroad');if(g&&!g.v.includes('certamen')){const i=g.v.indexOf('flagcomp')>=0?g.v.indexOf('flagcomp'):g.v.indexOf('games');g.v.splice(i+1,0,'certamen');}})();
-NAV_WORDS.certamen='certamen competition contest weekly enter vote ballot gallery podium laurel winner prize season edition office seat of power shield arms flag vexillum script banknote portrait passport hall of champions';
+NAV_WORDS.certamen='certamen competition contest flag competition weekly enter vote ballot gallery podium laurel winner prize season edition office seat of power shield arms flag vexillum script banknote portrait passport hall of champions';
 NAV_ICONS.certamen=NAV_SVG('<path d="M12 20.5c-4.6-1.3-7.1-5.1-6.8-10.4"/><path d="M12 20.5c4.6-1.3 7.1-5.1 6.8-10.4"/><path d="M5.6 13.7c-1.5-.3-2.4-1.3-2.5-2.6 1.5-.1 2.5.5 3 1.8M5.4 10c-1.4-.6-1.9-1.9-1.6-3 1.3.4 2 1.3 2.1 2.5M18.4 13.7c1.5-.3 2.4-1.3 2.5-2.6-1.5-.1-2.5.5-3 1.8M18.6 10c1.4-.6 1.9-1.9 1.6-3-1.3.4-2 1.3-2.1 2.5"/><path d="m12 4.2 1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2L8.8 6.5 11 6.2Z"/>');
 VIEWS_EXT.certamen=()=>ctView();
 /* the menu: a mark when entries open (until the page is seen during them, for a nation that has not entered),
@@ -112707,7 +112723,7 @@ const HELP_SUM={
   games:'The weekly Games: events, scoring, training and hosting.',
   riddle:'A weekly riddle that points at one hex of your region.',
   certamen:'The weekly competition of every region: categories, entering, voting, prizes and the calendar.',
-  flagcomp:'The monthly flag competition that ran until November 2026, and its Hall of Flags.',
+  flagcomp:'The monthly flag competition that ran until November 2026, before Certamen took its place.',
   wonder:'The region’s Great Statue, built together in ten phases.',
   lighthouse:'The second wonder, after the Statue: the Great Lighthouse.',
   dam:'The third wonder, after the Lighthouse: the Great Dam.',
@@ -113088,7 +113104,7 @@ H('glossary','Glossary',()=>`<p>The game’s own words, a sentence each. Where a
   <dl class="help-tbl help-gls">${GLOSS.map((g,i)=>[g,i]).sort((a,b)=>a[0][1].localeCompare(b[0][1])).map(([g,i])=>`<div><dt>${esc(g[1])}</dt><dd>${esc(glossDef(i))} ${to(g[3],esc(helpTxt(helpTitle(g[3])))+' →')}</dd></div>`).join('')}</dl>`);
 H('studios','The Studios',()=>`<p>Each part of your nation’s look has a studio of its own, where you design it on one screen. Open them from the <b>Studios</b> row at the top of the Customise page, from each part of Customise, or with the pencils on your own nation page; the menu at the top of a studio switches to another. Every studio has Undo and Redo (Ctrl+Z and Ctrl+Y), a history you can click back through, Discard and Save. Work you have not saved waits on this device, and its card says “Draft waiting”.</p>
   <ul class="help-ul">
-  <li><b>Flag Studio.</b> Tradition presets, pattern and proportions (from square to swallowtail and pennant), canton, border, stripes, colours, an emblem or your coat of arms, words, and variants: civil and naval ensigns, a war flag and the leader’s standard. Up to ${num(typeof FGL_MAX!=='undefined'?FGL_MAX:0,24)} ${to('flag-layers','layers')}, Surprise me, a remix of a neighbour’s flag, ${num(typeof FSV_MAX!=='undefined'?FSV_MAX:0,6)} saved versions and a check against the rules of good flag design. Export it as SVG or PNG, or send it to the Flag Competition.</li>
+  <li><b>Flag Studio.</b> Tradition presets, pattern and proportions (from square to swallowtail and pennant), canton, border, stripes, colours, an emblem or your coat of arms, words, and variants: civil and naval ensigns, a war flag and the leader’s standard. Up to ${num(typeof FGL_MAX!=='undefined'?FGL_MAX:0,24)} ${to('flag-layers','layers')}, Surprise me, a remix of a neighbour’s flag, ${num(typeof FSV_MAX!=='undefined'?FSV_MAX:0,6)} saved versions and a check against the rules of good flag design. Export it as SVG or PNG${typeof flcGone==='function'&&flcGone()?'':', or send it to the Flag Competition'}.</li>
   <li><b>Arms Studio.</b> The shield and its tinctures, one to three charges and where they stand, and the full achievement: crest, supporters, mantling, compartment and a motto of your own. It checks your heraldry and writes the blazon out in words. Your arms appear on your nation page, banknotes, coins, passport and city crests, and on your flag if you like.</li>
   <li><b>Note Studio.</b> Banknotes, front and back, horizontal or vertical, and coins: style and era, colour for the whole series or one value, type, guilloché, ornament, security features and effects. ${typeof CU_DENOMS!=='undefined'?CU_DENOMS.length:10} notes and ${typeof CU_COINS!=='undefined'?CU_COINS.length:6} coins make a series, and a new series can be issued once a day. Some eras open as you grow: Deco with three cities, Polymer with six (or after two weeks), Future on the Moon. See ${to('currency','Currencies')}.</li>
   <li><b>Script Studio.</b> Your nation’s own alphabet: 36 signs, A to Z and 0 to 9, from a family of signs, blended with a second if you like, written with the pen and ink you choose; draw any letter yourself. It shows on your nation page and, if you wish, under your name, on the motto scroll of your arms, on your banknotes, and in your letters and chat lines, where words between [[ and ]] are written in it, with a Translate button beside them.</li></ul>
@@ -113104,7 +113120,7 @@ H('chat','Chat',()=>`<p>The <b>Chat</b> button (beside the bell, unless Settings
   <p>Moderators (MOD) keep the chats friendly and can silence a player for a while, and so can ambassadors, with a blue pill; DEV and TEAM mark the game’s own team. An alliance’s channel is for its members, with a Registered Nation. Settings › Chat turns the region chat, the World and Français tabs and mention notices on or off, and moves the button.</p>`);
 H('board','Message boards',()=>`<p>Every region has one board, and <b>General discussion</b> is one more for every nation, for whatever belongs to no one region. The <b>Community Board</b>, under News and people, holds their topics, each with a title, up to 4,000 characters and a kind: ${and(CB_TAGS.map(t=>t[1]))}; the Region page’s <b>Board</b> tab shows the same topics. <b>Latest on every board</b> lists the newest topics of all the regions; the buttons above it show one kind, the unanswered topics, your own or those you follow. Follow a topic to hear of new replies, and press Reply under any post to answer its author. What you are writing is kept on this device until you post it. Ask a question under the Help kind, or with <b>Still stuck?</b> at the end of any section of this guide.</p>
   <p>Under the topics on the Region page, <b>Quick messages</b> are short notes to the whole region, up to 400 characters, with replies under them; everyone, guests too, can react. A reply to your message rings your bell. You can remove your own messages and report anyone else’s.</p>`);
-H('events','Seasonal events',()=>{const X=typeof XM_EV!=='undefined'?XM_EV:null;return `<p>Some things come round with the calendar: ${to('games','the Games')} every week, ${to('riddle','the riddle')} every Monday and ${to('flagcomp','the Flag Competition')} every month. Others come once a year and have a page of their own while they last.</p>
+H('events','Seasonal events',()=>{const X=typeof XM_EV!=='undefined'?XM_EV:null;return `<p>Some things come round with the calendar: ${typeof flcGone==='function'&&flcGone()?`${to('games','the Games')} and ${to('certamen','Certamen')} every week, and ${to('riddle','the riddle')} every Monday`:`${to('games','the Games')} every week, ${to('riddle','the riddle')} every Monday and ${to('flagcomp','the Flag Competition')} every month`}. Others come once a year and have a page of their own while they last.</p>
   ${X?`<h3 class="help-h3">The Twenty-Five Lights (Christmas)</h3>
   <p>On ${dm(X.pre)} a note arrives from Mara Bell: answer it, any way you like, for ${typeof XM_LAND==='number'?XM_LAND:5} land credits. From ${dm(X.start)} to ${dm(X.start+(X.days-1)*DAY)} a new letter comes each day at midnight UTC, on the Christmas page in the menu and as a card on the Edicts page. Answer them in order, each with one of three replies; letters that have arrived can be answered at once, and they never take a place on your desk. Each answer lights a window, adds a keepsake to the Museum’s Christmas case and brings some materials, even above your storage. ${typeof XM_CZD!=='undefined'?`Days ${and(XM_CZD.map(String))} bring designs for Customise. `:''}The calendar closes on ${dm(X.close)}; the letters stay to read.</p>`:''}`;});
 H('achievements','Achievements and rank',()=>{let n=0;try{n=ACH.filter(a=>achOn(a)).length;}catch(e){}const T=Object.values(ACH_TIER),R=ACH_RANKS;

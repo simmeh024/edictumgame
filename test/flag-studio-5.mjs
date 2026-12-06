@@ -139,12 +139,11 @@ await page.click('#c-flag-save');
 const mn = await until(() => page.evaluate(() => { const m = window.__game.S.nation.flag.mn; return m && m._ ? m : null; }));
 check('saved with the flag, cleaned of markup', mn && mn[c0] === 'The sea that feeds us' && mn['e-horse'] === 'The bherds/b of the plains' && mn._ === 'One people, many roads', JSON.stringify(mn));
 check('the Studio’s check no longer asks', await page.evaluate(() => ![...document.querySelectorAll('#fg-st .cst-proof li')].some(l => /stand for/.test(l.textContent))));
-/* the competition never sees what it means */
+/* the monthly competition closed with November 2026: Share sends flags to Certamen instead */
 await page.click('#fg-st [data-fst="tab"][data-v="share"]');
 const share = await page.evaluate(() => [...document.querySelectorAll('#fg-st [data-fst="xs"]')].map(b => b.dataset.v));
-await page.click('#fg-st [data-fst="comp"]');
-{ const cd = await page.evaluate(() => { const L = window.__game.FLC().FLC, d = L && L.draft; return { has: !!L, keys: L ? Object.keys(L).join() : '', d: d ? JSON.stringify(d).slice(0, 200) : null, mn: !!window.__game.S.nation.flag.mn }; });
-  check('the competition draft leaves the words out (judging is blind)', cd.d && !/"mn"/.test(cd.d) && cd.mn, JSON.stringify(cd)); }
+{ const sh = await page.evaluate(() => ({ comp: document.querySelectorAll('#fg-st [data-fst="comp"]').length, ct: document.querySelectorAll('#fg-st [data-fst="ct"]').length }));
+  check('the closed competition has no button; Share points to Certamen', sh.comp === 0 && sh.ct === 1, JSON.stringify(sh)); }
 check('Share offers four sizes', JSON.stringify(share) === JSON.stringify(['avatar', 'wall', 'banner', 'emoji']), JSON.stringify(share));
 
 /* ── 20: the share sizes ── */
