@@ -102,7 +102,7 @@ A closed account or a removed nation leaves an open edition, and its ballots and
 
 ## The monthly flag competition
 
-`FC.LAST = '2026-11'` (`functions/flagcomp-core.js`) and `FLC_RULES.LAST` in the game end it. Later months are `ended`: they never open, and nothing is paid. The Hall of Flags, November's podium and the achievements stay, and November's champion keeps the rosette until January. The tests keep the monthly code alive through `flagcTest/clock {live: 1}` (server), `window.EDICTUM_FC_LIVE` (page) and `EDICTUM_FC_LAST=''` (mail job).
+`FC.LAST = '2026-11'` (`functions/flagcomp-core.js`) and `FLC_RULES.LAST` in the game end it. Later months are `ended`: they never open, and nothing is paid. The achievements stay, and November's champion keeps the rosette until January. Once November's competition closed (24 November 2026, `flcGone` in the game) the Flag Competition left the menu, and every way to its page (a link, a notice, an old `#flagcomp` address) lands on Certamen instead (`VIEW_MOVED` in the game); the Hall of Flags went with it, and Certamen's Hall of Champions no longer links to it. The tests keep the monthly code alive through `flagcTest/clock {live: 1}` (server), `window.EDICTUM_FC_LIVE` (page) and `EDICTUM_FC_LAST=''` (mail job).
 
 ## Tests
 

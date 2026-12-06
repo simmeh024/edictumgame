@@ -90,7 +90,8 @@ test('the game, the server and the composer know the same choices', () => {
   assert.deepEqual(AN.INSTS, E.INSTS); assert.deepEqual(AN.CLUB_INSTS, E.CLUB_INSTS); assert.deepEqual(AN.DURS, E.DURS); assert.equal(AN.VERSION, E.VERSION);
   for (const k of [...E.STYLES, ...E.MOODS, ...E.INSTS]) assert.equal(G.AN_NM[k], E.NAMES[k], k);
   /* the free studio: the spec's eight styles and eight instruments, then rock, K-pop and cyberpunk with a rock band and a synth; 15 and 30 seconds */
-  assert.deepEqual(E.STYLES.filter(s => !E.CLUB_STYLES.includes(s)), ['orchestral', 'march', 'royal', 'medieval', 'folk', 'revolutionary', 'classical', 'modern', 'rock', 'kpop', 'cyberpunk']);
+  assert.deepEqual(E.STYLES.filter(s => !E.CLUB_STYLES.includes(s)), ['orchestral', 'march', 'royal', 'medieval', 'folk', 'revolutionary', 'classical', 'modern', 'rock', 'kpop', 'cyberpunk',
+    'baroque', 'shanty', 'lullaby', 'opera', 'bigband', 'tango']);
   assert.deepEqual(E.INSTS.filter(s => !E.CLUB_INSTS.includes(s)), ['brass', 'strings', 'drums', 'piano', 'organ', 'flute', 'harp', 'choir', 'guitar', 'bassgtr', 'kit', 'synth']);
   assert.deepEqual(AN.PERC, E.PERC); assert.deepEqual(J(G.AN_PERC), ['drums', 'timpani', 'kit']);
   assert.equal(G.AN_MV_MAX, E.MV_MAX); assert.equal(G.AN_MV_STEP, E.MV_STEP); assert.equal(G.AN_MV_T, E.MV_T);
@@ -124,6 +125,49 @@ test('the newer styles, atmospheres and instruments, each playing as its kind', 
   for (const st of ['rock', 'kpop', 'cyberpunk']) assert.equal(E._ST[st].xp, 1);
   for (const st of E.STYLES.filter(s => !['rock', 'kpop', 'cyberpunk'].includes(s))) { assert.ok(!E._ST[st].xp, st); assert.ok(E._KIT[E._ST[st].kt], st + ': a groove for the kit'); }
   for (const i of E.INSTS) assert.equal(typeof E._V[i], 'function', i);
+});
+
+test('the Conservatory’s six styles: their own chords, metres and grooves, pinned like the rest', () => {
+  const CV = ['baroque', 'shanty', 'lullaby', 'opera', 'bigband', 'tango'];
+  assert.deepEqual(E.STYLES.slice(-6), CV, 'last in the list, after every older style');
+  const R = {
+    baroque: [{ s: 71, v: 1, st: 'baroque', mo: 'imperial', k: 2, sc: 'major', bpm: 104, du: 30, ins: ['strings', 'organ', 'flute', 'harp'] }, 'd92cbf73ecb374bd'],
+    shanty: [{ s: 72, v: 1, st: 'shanty', mo: 'patriotic', k: 9, sc: 'minor', bpm: 100, du: 30, ins: ['choir', 'accord', 'strings', 'drums'] }, '7053d2ac60b7468e'],
+    lullaby: [{ s: 73, v: 1, st: 'lullaby', mo: 'peaceful', k: 5, sc: 'major', bpm: 66, du: 45, ins: ['harp', 'flute', 'glock', 'strings'] }, '00329804fa20d7a0'],
+    opera: [{ s: 74, v: 1, st: 'opera', mo: 'heroic', k: 7, sc: 'major', bpm: 80, du: 45, ins: ['choir', 'strings', 'brass', 'harp', 'timpani'] }, 'd7561a1431f1a454'],
+    bigband: [{ s: 75, v: 1, st: 'bigband', mo: 'energetic', k: 10, sc: 'major', bpm: 132, du: 30, ins: ['brass', 'horns', 'piano', 'bassgtr', 'kit'] }, '48403bb177cf7bcc'],
+    tango: [{ s: 76, v: 1, st: 'tango', mo: 'melancholic', k: 4, sc: 'minor', bpm: 118, du: 60, ins: ['accord', 'strings', 'piano', 'bassgtr'] }, '73c955273b8cef54'],
+  };
+  for (const st of CV) {
+    const S = E._ST[st];
+    assert.equal(S.yp, 1, st + ': chords of its own'); assert.ok(!S.xp, st);
+    assert.ok(E._KIT[S.kt] && E._DR[S.dr], st + ': drums and a kit groove');
+    assert.equal(S.bass[0], 'bassgtr', st + ': a bass guitar takes the bass, as in the older styles');
+    for (const i of E.INSTS.filter(i => !E.PERC.includes(i))) assert.ok(S.lead.includes(i) && (i === 'glock' || i === 'bells' || i === 'flute' || i === 'pipes' || S.bass.includes(i) || i === 'guitar'), `${st} names ${i}`);
+    /* every progression is four bars, of chords the composer has, A and B ending on the dominant, the rest on the tonic */
+    const P = E._YPROG[st];
+    for (const k of ['A', 'C', 'B', 'R', 'E2', 'E3']) for (const [str] of P[k]) {
+      const bars = str.split(' '), last = bars[bars.length - 1].split('.').pop();
+      assert.equal(bars.length, k === 'E2' ? 2 : k === 'E3' ? 3 : 4, `${st} ${k} ${str}`);
+      for (const b of bars) for (const c of b.split('.')) assert.ok(E._CH[c], `${st}: ${c}`);
+      assert.ok(k === 'A' || k === 'B' ? ['V', 'V7'].includes(last) : last === 'I', `${st} ${k} ${str} ends where its kind ends`);
+    }
+    /* each bar of each rhythm fills its bar */
+    const rh = E._RH[S.rh], barT = S.bpb * E.TPB;
+    for (const kind of ['m', 'f', 'h', 'e']) for (const r of rh[kind]) assert.equal(E._rhTicks(r, rh.u).reduce((a, b) => a + b, 0), barT, `${st} ${kind} ${r}`);
+    const [cfg, f] = R[st], a = E.compose(cfg);
+    assert.equal(fp(a), f, st + ' keeps its notes');
+    assert.equal(a.bpb, S.bpb); assert.equal(a.sub, S.sub);
+  }
+  /* twelve to the bar in the shanty and the big band, three in the lullaby */
+  assert.equal(E._ST.shanty.sub, 3); assert.equal(E._ST.bigband.sub, 3); assert.equal(E._ST.lullaby.bpb, 3);
+  /* the big band's kit rides a swung cymbal; the tango's bass plays its 3-3-2 */
+  const bb = E.compose(R.bigband[0]), tg = E.compose(R.tango[0]);
+  assert.ok(bb.tracks.kit.some(x => x[2] === 42), 'the ride');
+  const bar0 = tg.tracks.bassgtr.filter(x => x[0] >= 4 * tg.barT && x[0] < 5 * tg.barT).map(x => x[0] - 4 * tg.barT);
+  assert.deepEqual(bar0.slice(0, 3), [0, 18, 36], 'three, three and two');
+  /* the older styles draw from the older chords, never these */
+  for (const st of E.STYLES.slice(0, -6)) assert.ok(!E._ST[st].yp, st);
 });
 
 test('a melody’s notes moved up and down: only those notes change, and the server takes the moves', () => {

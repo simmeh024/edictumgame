@@ -26,8 +26,15 @@ const uids = [];
 for (const [p, nm] of [[A, 'Aland'], [B, 'Bland'], [C, 'Cland']]) { uids.push(await open(p)); await found(p, nm); }
 await open(Gp); await found(Gp, 'Guestland');
 for (const p of [A, B, C]) await register(p, { old: true });
-/* (the Flag Competition stays in the menu while November's podium stands, to 12 December 2026) */
 check('Certamen sits under Abroad', /Certamen/.test(await text(A, '.side .nav-grp[data-g="abroad"]')), await text(A, '.side .nav-grp[data-g="abroad"]'));
+/* the monthly flag competition has left the menu, and anyone still finding its page lands on Certamen */
+check('the Flag Competition has left the menu', !/Flag Competition/.test(await text(A, '.side .nav')), await text(A, '.side .nav-grp[data-g="abroad"]'));
+await A.evaluate(() => { location.hash = '#flagcomp'; });
+check('an old #flagcomp address opens Certamen', await until(async () => await A.evaluate(() => G.S.view === 'certamen' && location.hash === '#certamen') && !!(await A.$('.ct-tabs')), 15000), await A.evaluate(() => location.hash));
+await nav(A, 'nation');
+/* a button such as an old notice draws (data-act go, data-v flagcomp) */
+await A.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'go'; b.dataset.v = 'flagcomp'; document.body.append(b); b.click(); b.remove(); });
+check('and so does a link to the old page', await until(async () => await A.evaluate(() => G.S.view === 'certamen' && location.hash === '#certamen') && !!(await A.$('.ct-tabs')), 15000), await A.evaluate(() => location.hash));
 /* Aland has its office (the crimson edict gives it after ten decisions) */
 await A.evaluate(() => { const X = window.EDICTUM_PROBE.ct(), n = X.clone(G.S.nation); n.ofc = { r: 'throne', t: Date.now(), c: 0 }; X.commit(n); X.render(); });
 await page(Gp);

@@ -36,3 +36,15 @@ test('toasts retain links, escape text, deduplicate and pause while a link is fo
  c.toast('Ordinary message');assert.equal(c.Q.q.length,1);el.matches=()=>true;c.Q.cur.at=0;c.toastNext();assert.equal(c.Q.q.length,1);assert.equal(timers.at(-1),250);
  el.matches=()=>false;c.toastNext();assert.match(el.innerHTML,/Ordinary message/);assert.ok(!el.innerHTML.includes('reward-links'));
 });
+test('the answer to a click (p) goes ahead of waiting notices, and a burst of rewards behind it cannot push it out',()=>{
+ const c=context(),el={hidden:true,innerHTML:'',matches:()=>false,classList:{remove(){},toggle(){}}};
+ Object.assign(c,{document:{getElementById:()=>el},setTimeout:()=>1,clearTimeout:()=>{},clamp:(v,a,b)=>Math.max(a,Math.min(b,v))});
+ vm.runInContext(src.slice(src.indexOf('const TOASTQ='),src.indexOf('/* The bell:'))+'\n'+src.slice(src.indexOf('function toast(msg){'),src.indexOf('/* the address shows'))+'\nthis.Q=TOASTQ;',c);
+ c.toast('Shown now');for(let i=1;i<=5;i++)c.toast('Waiting '+i);
+ c.toast({m:'Your Supply Cache is on its way.',p:1});
+ assert.equal(c.Q.q.length,5);assert.equal(c.Q.q[0].m,'Your Supply Cache is on its way.','next to show');assert.ok(!c.Q.q.some(x=>x.m==='Waiting 1'),'the oldest plain notice made room');
+ for(let i=1;i<=6;i++)c.toast('Reward '+i);
+ assert.equal(c.Q.q.length,5);assert.equal(c.Q.q[0].m,'Your Supply Cache is on its way.','still first after the burst');
+ c.toast({m:'Second answer',p:1});assert.equal(JSON.stringify(c.Q.q.slice(0,2).map(x=>x.m)),JSON.stringify(['Your Supply Cache is on its way.','Second answer']),'answers keep their order');
+ c.toast('Plain');assert.equal(c.Q.q.at(-1).m,'Plain');assert.equal(c.Q.q.length,5);
+});
