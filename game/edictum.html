@@ -25209,11 +25209,12 @@ function awayNotice(n,now){const w=awayOf(n);return awayOn(n,now)?`<button class
    The crisis clock is asked through typeof, so the desk still runs where that section is not loaded (unit tests). */
 function deskN(list){let k=0;for(const x of list||[])if(!(x&&x.cr))k++;return k;}
 /* a new nation's fifth edict comes EDICT_NEXT minutes after its fourth (see EDICT_FIRST): when the fourth is drawn
-   (issueSeq 3, the founding edict not counted) within a day of founding, the clock is set back as found() sets it
-   back, a slot less EDICT_NEXT minutes, so the next slot falls EDICT_NEXT minutes on and every one after keeps the
-   pace. Kept here, inside the clock's own section, so every test that loads the desk has it. */
+   (issueSeq 3, the founding edict not counted) at its slot in the nation's first slot after founding, the clock is set
+   back as found() sets it back, a slot less EDICT_NEXT minutes, so the next slot falls EDICT_NEXT minutes on and every
+   one after keeps the pace. A fourth that comes later (a full desk, a holiday, a clock moved by hand) keeps the pace.
+   Kept here, inside the clock's own section, so every test that loads the desk has it. */
 const EDICT_NEXT=10;
-function edictHead(m,t,f){return m.issueSeq===3&&(+m.founded||0)>t-DAY?Math.max(0,f-EDICT_NEXT*60000):0;}
+function edictHead(m,t,f){const f0=+m.founded||0;return m.issueSeq===3&&f0>0&&t>=f0&&t<f0+f?Math.max(0,f-EDICT_NEXT*60000):0;}
 function syncInbox(n,now){
   const f=n.freq*60000,away=awayOn(n,now);
   let k=Math.floor((now-n.issueClock-awayIn(n,n.issueClock,now))/f);
@@ -129606,6 +129607,8 @@ function siSig(n,now){
 }
 syncInbox=(f=>function(n,now){
   if(!n||typeof n!=='object'||!Array.isArray(n.inbox)||typeof now!=='number'||!isFinite(now))return f.apply(this,arguments);
+  /* before its fourth edict a new nation's next slots are not the clock's even ones (edictHead): asked afresh */
+  if((n.issueSeq|0)<3&&now-(+n.founded||0)<DAY)return f.apply(this,arguments);
   let sig;try{sig=siSig(n,now);}catch(e){return f.apply(this,arguments);}
   const w=S.world,c=S.civic,h=passHid(),m=SI_KEEP.get(n);
   if(m&&m.sig===sig&&m.w===w&&m.c===c&&m.h===h)return siApply(n,m,now);

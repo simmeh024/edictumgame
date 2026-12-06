@@ -81,6 +81,13 @@ test('only a new nation: an older one drawing its fourth edict keeps its pace', 
   assert.equal(G.syncInbox(v, t0 + 35 * MIN).inbox.length, 4);
 });
 
+test('a clock moved back past founding (a test, a repair) gets no head start', () => {
+  const G = game(), t0 = Date.UTC(2026, 10, 15, 9), n = { ...G.found(t0), issueClock: t0 - 190 * MIN };
+  const v = G.syncInbox(n, t0 - 160 * MIN + 1);
+  assert.equal(v.inbox.length, 3);
+  assert.equal(v.issueClock, t0 - 160 * MIN, 'the slot came before founding: no head start');
+});
+
 test('a nation that changes its pace before the fourth arrives keeps the head starts of 25 and 20 minutes', () => {
   const G = game(), t0 = Date.UTC(2026, 10, 15, 9), n = G.found(t0);
   const hourly = { ...n, freq: 60 };
