@@ -977,7 +977,7 @@ await found(FS, 'Fullview', { newPlayer: true });
 await FS.waitForSelector('#ed-recovery-code', { timeout: 25000 }); await FS.click('[data-ed="recovery-saved"]');
 await FS.click('.fd-map [data-act="map-fs"]');
 check('the first edict’s map has a Full screen button that fills the window', await until(fills));
-check('its bar names the three places for the capital', /Three places for/.test(await text(FS, '.map-fs-bar')));
+check('its bar says to tap a pin or any free hex for the capital', /will stand: tap a pin or any free hex/.test(await text(FS, '.map-fs-bar')), await text(FS, '.map-fs-bar'));
 await FS.keyboard.press('Escape');
 check('Esc leaves full screen', await until(async () => !(await FS.$('.map-wrap.is-full')) && !(await FS.evaluate(() => document.documentElement.classList.contains('map-full-open')))));
 await FS.click('[data-act="answer"][data-id="fd-settle"][data-o="0"]'); await FS.waitForSelector('.result'); await establish(FS); await nav(FS, 'nation');

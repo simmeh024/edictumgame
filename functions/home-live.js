@@ -20,6 +20,7 @@ import { ccTick } from './colloquium.js';
 import { ctTick } from './certamen.js';
 import { efoRun } from './efo.js';
 import { citizensTick } from './citizens.js';
+import { edictPushTick } from './edict-push.js';
 
 export const HOME_SCHEDULE = '*/5 * * * *';
 
@@ -52,6 +53,9 @@ export const homeLive = !SCHEDULES_ON ? undefined : onSchedule({
      with its line in every region's chat, marked once, the first run that finds it passed */
   try { const cz = await citizensTick(getFirestore(), { regions: homeRegions().map(R => R.id) }); if (cz.m83) logger.info('citizens milestone', cz); }
   catch (err) { logger.error('citizens tick', err); }
+  /* new edicts told to the new players who asked (functions/edict-push.js) */
+  try { const ep = await edictPushTick(getFirestore()); if (ep.sent) logger.info('edict notifications', ep); }
+  catch (err) { logger.error('edict notifications', err); }
   /* the Frontier Orchestrator (functions/efo.js) runs on this same tick, over the counts runHome has just made: it
      measures the foundings, scores the regions, sets the frontier and, where its flags allow, prepares and opens one.
      With monitor off it returns at once, and whatever it does the front page's figures are still written. */

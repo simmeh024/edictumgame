@@ -213,6 +213,8 @@
   /* the portraits' pieces earned in play (ptu) and the current leader's term (ptz, for the nicknames): the looks
      themselves (rpt, cpt, cdc) stay shared, since visitors see the cabinet */
   NX_KEYS.ptu = NX_KEYS.ptz = 1;
+  /* the page a new nation's player last left from (game/edictum.html, lpvKeep), for the admins' funnel */
+  NX_KEYS.lpv = 1;
   /* the tier II openings paid for and the Theatre upgrades counted (n.bt2): nobody else needs them */
   NX_KEYS.bt2 = 1;
   /* the salvage ships' home ports and how their port is chosen (shp): the player's own settings. Not dsp, which is
@@ -1196,7 +1198,7 @@
       return call('accounts', { op: 'letters', step: 'news', post: post });
     },
     push: function (step, data) {
-      if (A.frozen || observing() || ['key', 'add', 'remove', 'status'].indexOf(step) < 0) return Promise.reject(new Error('no'));
+      if (A.frozen || observing() || ['key', 'add', 'remove', 'status', 'edicts'].indexOf(step) < 0) return Promise.reject(new Error('no'));
       return call('accounts', Object.assign({}, isObj(data) ? data : {}, { op: 'letters', step: step }));
     }
   });
@@ -2403,10 +2405,34 @@
       setBusy('');setMsg(uncertain&&recoveryRotation(uid)?'Your replacement is pending. Stay signed in and retry Regenerate recovery key to finish saving the new key.':e.message,true);
     }
   }
+  /* The code is issued at the first save, as before, but its dialog waits (6 Dec 2026, retention): it used to open over
+     the founding edict a few seconds after founding, before the player had decided anything. It opens after the first
+     edict decided other than the founding one (that save runs this check again), or RECOVERY_WAIT after founding,
+     whichever comes first; a reload in between keeps the wait (edictum.recovery.due.<uid>). The emulator tests that
+     expect the dialog at founding set window.EDICTUM_RECOVERY_NOW (test/lib.mjs, recovery: true). */
+  var RECOVERY_WAIT = 10 * 60000;
+  function recoveryWait() {
+    if (window.EDICTUM_RECOVERY_NOW) return 0;
+    var n = localNation(); if (!n) return 0;
+    var age = Date.now() - (+n.founded || 0);
+    if (!(age >= 0 && age < RECOVERY_WAIT)) return 0;
+    var real = (Array.isArray(n.answered) ? n.answered : []).some(function (a) { return a && a.o >= 0 && a.id !== 'fd-settle'; });
+    return real ? 0 : RECOVERY_WAIT - age;
+  }
+  function recoveryLater(uid, ms) {
+    L.set('edictum.recovery.due.' + uid, '1');
+    clearTimeout(ui.recoveryT); ui.recoveryT = setTimeout(recoveryCheck, Math.max(1000, Math.min(ms, RECOVERY_WAIT)) + 500);
+  }
   async function recoveryCheck() {
     var u = A.auth && A.auth.currentUser;
     if (!u || !A.online || A.frozen || ui.busy || !localNation() || linkedUser(u) || checkingRecovery) return;
     var key = 'edictum.recovery.pending.' + u.uid, pending = L.get(key),intent=recoveryRotation(u.uid),epoch=recoveryEpoch;
+    /* a code issued while the dialog waited: shown once the wait is over, without asking the server again */
+    if (pending && !intent && L.get('edictum.recovery.due.' + u.uid)) {
+      var w = recoveryWait(); if (w) { recoveryLater(u.uid, w); return; }
+      if (ui.dlg && ui.dlg.open) return;
+      L.set('edictum.recovery.due.' + u.uid, null); recoveryChecked = u.uid; open('recovery-code'); return;
+    }
     if (recoveryChecked === u.uid && !pending && !intent) return;
     checkingRecovery = true;
     try {
@@ -2420,7 +2446,11 @@
       }
       if (pending) {
         await call('accounts', { op: 'issue', code: pending });
-        if (epoch===recoveryEpoch && A.uid === u.uid && L.get(key) === pending && !linkedUser(A.auth.currentUser) && !A.leaving && (!ui.dlg || !ui.dlg.open)) open('recovery-code');
+        if (epoch===recoveryEpoch && A.uid === u.uid && L.get(key) === pending && !linkedUser(A.auth.currentUser) && !A.leaving) {
+          var wait = recoveryWait();
+          if (wait) recoveryLater(u.uid, wait);
+          else if (!ui.dlg || !ui.dlg.open) open('recovery-code');
+        }
       }
       recoveryChecked = u.uid;
     } catch(e) {

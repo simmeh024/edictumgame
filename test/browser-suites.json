@@ -1318,5 +1318,13 @@
   "functions": false,
   "fx": false,
   "group": 9
+ },
+ {
+  "suite": "new-player",
+  "name": "A new player's first steps: the guided founding edict, a capital chosen on its map, the first pick, the tour and edict notifications",
+  "script": "test:new-player",
+  "functions": true,
+  "fx": false,
+  "group": 6
  }
 ]
