@@ -33,7 +33,8 @@ import { riddle, isRiddleOp } from './riddles.js';
 import { colloquium, isColloquiumOp } from './colloquium.js';
 import { xmSettle, xmNowMs } from './xmas-rules.js';
 import { rsSettle } from './research-rules.js';
-import { bqSettle, bqCapAt, bqWaitingCount, BQ_BASE } from './build-rules.js';
+import { bqSettle, bqCapAt, bqClubAt, bqWaitingCount, BQ_BASE } from './build-rules.js';
+import { anSettle, anNeedsClub } from './anthem-rules.js';
 import { efoCfg, efoRoom, efoFound, efoRefuseFull, efoSalt } from './efo.js';
 
 const regions = new Set(DATA.regions.map(r => r.id));
@@ -203,15 +204,24 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
   const rsKept = rsSettle(n, before, now, e.saved.exists && e.saved.get('ts')?.toMillis ? e.saved.get('ts').toMillis() : 0);
   /* the construction queue (functions/build-rules.js): its room and its works' times, by this clock. The Club's runs are
      read only when more than the base room's works wait */
-  let bqKept = { ok: true };
+  let bqKept = { ok: true }, shopDoc = null;
+  const shopRead = async () => shopDoc || (shopDoc = await read('shop/' + who.uid));
   if (e.saved.exists) {
     let cap = BQ_BASE;
-    if (bqWaitingCount(n, now) > BQ_BASE) { const shop = await read('shop/' + who.uid); cap = bqCapAt(shop.exists ? shop.get('vip') : null, now); }
+    if (bqWaitingCount(n, now) > BQ_BASE) { const shop = await shopRead(); cap = bqCapAt(shop.exists ? shop.get('vip') : null, now); }
     /* a record these rules cannot read is saved as it came: the queue's checks never stand between a player and a save */
     const was = JSON.stringify({ c: n.cities, s: n.stock });
     try { bqKept = bqSettle(n, before, now, e.saved.get('ts')?.toMillis ? e.saved.get('ts').toMillis() : 0, cap); }
     catch (x) { console.error('build-rules', who.uid, x && x.message); const w = JSON.parse(was); n.cities = w.c; if (w.s === undefined) delete n.stock; else n.stock = w.s; bqKept = { ok: true }; }
   }
+  /* the adopted anthem (functions/anthem-rules.js): adopted at this clock, and new Chancery Club music only in the Club,
+     which is read only for such music */
+  try {
+    let club = false;
+    if (anNeedsClub(n, before)) { const shop = await shopRead(); club = bqClubAt(shop.exists ? shop.get('vip') : null, now); }
+    const k = anSettle(n, before, now, club);
+    if (k === 'club' || k === 'refused') console.warn('anthem-rules', who.uid, k);
+  } catch (x) { console.error('anthem-rules', who.uid, x && x.message); if (before && before.anth) n.anth = before.anth; else delete n.anth; }
   let most = Infinity, pop = p.pop, carry = null;
   if (!e.saved.exists) {
     const c = await createCap(tx, db, who, e, p, d.from, carryHash(d.fk), now);

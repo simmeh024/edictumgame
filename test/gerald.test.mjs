@@ -17,7 +17,7 @@ function fn(name) {
   return src.slice(at + 1, i + 1);
 }
 const DAY = 864e5, H = 3600e3, NOW = Date.UTC(2026, 11, 5, 12);
-const SECTION = cut('/* ───────── Gerald, the cloud: a story in ten edicts', "/* ───────── The Assembly's summons");
+const SECTION = cut('/* ───────── Gerald, the cloud: a story in ten edicts', '/* ───────── the Anthem Studio: Hymnus Nationalis');
 const J = o => JSON.parse(JSON.stringify(o));
 
 /* the section over stubs: every wrapper it puts round the game's own functions wraps one that answers plainly */
@@ -91,12 +91,12 @@ test('the people and places of the story are its own: no name is used anywhere e
   for (const m of names) assert.ok(!rest.includes(m), m + ' is Gerald’s alone');
 });
 
-test('the story comes after every other edict, so no edict number moves', () => {
+test('the story comes after every older edict, so no edict number moves', () => {
   const code = src.slice(src.indexOf('<script>'), src.lastIndexOf('</script>'));
   const pushes = [...code.matchAll(/ISSUES\.push\(/g)].map(m => m.index);
-  assert.equal(pushes[pushes.length - 2], code.indexOf('for(const is of GR_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of GR_ISSUES){is.fo=1;'.length);
-  /* only the Assembly's summons of 5 December came after them (assembly-summons.test.mjs) */
-  assert.equal(pushes[pushes.length - 1], code.indexOf('for(const is of ASJ_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of ASJ_ISSUES){is.fo=1;'.length);
+  assert.equal(pushes[pushes.length - 3], code.indexOf('for(const is of GR_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of GR_ISSUES){is.fo=1;'.length);
+  assert.equal(pushes[pushes.length - 2], code.indexOf('for(const is of AN_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of AN_ISSUES){is.fo=1;'.length, 'then the Academy of Music’s (6 December, anthem.test.mjs)');
+  assert.equal(pushes[pushes.length - 1], code.indexOf('for(const is of ASJ_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of ASJ_ISSUES){is.fo=1;'.length, 'then only the Assembly’s summons (assembly-summons.test.mjs)');
   assert.ok(src.indexOf('/* ───────── Gerald, the cloud') < src.indexOf('/* ───────── the desk, caught up once'), 'the desk’s memo still wraps every syncInbox wrapper');
   assert.deepEqual(J(GR.map(is => is.gr)), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   assert.deepEqual(J(GR.map(is => is.no)), J(GR.map((_, i) => i + 1)), 'numbered in the order they are pushed');

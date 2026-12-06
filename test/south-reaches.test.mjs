@@ -202,12 +202,13 @@ test('the game keeps nations off a tribe\'s village and adds the tribes\' edicts
   const boot = src.indexOf("if(hot&&typeof hot.ready==='function')hot.ready(start);");
   const push = src.indexOf('for(const is of TB_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;');
   assert.ok(push > 0 && push < boot, 'the first-contact edicts are pushed');
-  /* Gerald's ten (5 December, gerald.test.mjs) came after them, and nothing after those */
+  /* Gerald's ten (5 December, gerald.test.mjs) came after them, then the Academy of Music's (6 December, anthem.test.mjs), then the Assembly's summons, and nothing after those */
   const gr = src.indexOf('for(const is of GR_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;');
   assert.equal(src.indexOf('ISSUES.push(', push + 40), gr + 'for(const is of GR_ISSUES){is.fo=1;'.length, 'the next edicts pushed are Gerald’s');
-  /* then only the Assembly's summons (5 December, assembly-summons.test.mjs) */
+  const an = src.indexOf('for(const is of AN_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;');
+  assert.equal(src.indexOf('ISSUES.push(', gr + 60), an + 'for(const is of AN_ISSUES){is.fo=1;'.length, 'then the Academy of Music’s');
   const asj = src.indexOf('for(const is of ASJ_ISSUES){is.fo=1;ISSUES.push(is)');
-  assert.equal(src.indexOf('ISSUES.push(', gr + 60), asj + 'for(const is of ASJ_ISSUES){is.fo=1;'.length, 'then the Assembly’s summons');
+  assert.equal(src.indexOf('ISSUES.push(', an + 60), asj + 'for(const is of ASJ_ISSUES){is.fo=1;'.length, 'then the Assembly’s summons (assembly-summons.test.mjs)');
   assert.equal(src.indexOf('ISSUES.push(', asj + 60) > boot || src.indexOf('ISSUES.push(', asj + 60) < 0, true, 'and none after it, so no edict number moves');
   assert.match(src, /const SOUTH=MAP\.N>FRONT_N,[^\n]*SOUTH_AT=Date\.UTC\(2026,11,8\);/, 'finds dealt by time come on the new land from 8 Dec 2026 00:00 UTC: not before the release');
 });

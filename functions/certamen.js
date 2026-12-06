@@ -19,13 +19,13 @@ import DATA from './civic-data.json' with { type: 'json' };
      certamen/{e}/hall/{eid}      public, written with the results: {u, nm, rg, d, v, pl, t}
      certamen/{e}/entries/{eid}   server only: {u, nm, rg, d: the design as JSON, o: the choice, t, k}
      certamen/{e}/mine/{uid}      server only: {e: the entry of this player}
-     certamen/{e}/ballots/{uid}   server only: {v: [entry ids], t, f: when the voter's nation was founded, rp?: reports sent}
+     certamen/{e}/ballots/{uid}   server only: {v: [entry ids], t, f: when the voter's nation was founded, g: 1 from a guest nation, rp?: reports sent}
      certamen/{e}/reps/{eid~uid}  server only: a voter's report {e, by, why, note, t}; the entry keeps the count in rp
    An edition moves on by itself: the schedule (functions/home-live.js, every five minutes) and every request of the
    page run ctDue, which opens the gallery when voting starts and publishes the results once voting ends. Every step
    can be taken again: the results are published once, each winner's Club week is granted once (keyed ct-<e>), and
-   the hall is rewritten if a close was cut short. Any nation enters, a guest nation too; voting is for Registered
-   Nations a day old, so a pile of throwaway guest accounts cannot stuff the ballots. */
+   the hall is rewritten if a close was cut short. Any nation enters and votes, a guest nation too (voting needs a
+   nation a day old); a ballot from a guest nation is marked g, so the staff see when an entry's votes come mostly from guests. */
 const id20 = v => typeof v === 'string' && /^[A-Za-z0-9]{20}$/.test(v) ? v : '';
 const root = e => 'certamen/' + e;
 const PLAN = 'certamenPlan/main';
@@ -231,7 +231,7 @@ async function voting(db) {
 async function ctVote(db, who, d) {
   const { now, e, n } = await voting(db);
   return db.runTransaction(async tx => {
-    const el = oldEnough(await eligibility(tx, who, { linked: true }));
+    const el = oldEnough(await eligibility(tx, who, { linked: false }));
     const mine = await tx.get(db.doc(root(e) + '/mine/' + who.uid)), own = mine.exists ? mine.get('e') : '';
     const v = ctBallot(d.v, ctAllow(n, !!own), own);
     if (!v) throw new HttpsError('invalid-argument', `Choose up to ${ctAllow(n, !!own)} different entries, not your own.`);
@@ -239,7 +239,7 @@ async function ctVote(db, who, d) {
     if (docs.some(x => !x.exists)) refuse('ct_gone', 'An entry you chose is no longer in the competition. Choose again.');
     if (docs.some(x => x.get('u') === who.uid)) refuse('ct_own', 'You cannot vote for your own entry.');
     const bRef = db.doc(root(e) + '/ballots/' + who.uid), had = await tx.get(bRef);
-    tx.set(bRef, { v, t: now, f: el.born || 0 }, { merge: true });
+    tx.set(bRef, { v, t: now, f: el.born || 0, g: who.registered ? 0 : 1 }, { merge: true });
     return { ok: true, v, first: !(had.exists && (had.get('v') || []).length) };
   });
 }
@@ -249,7 +249,7 @@ async function ctReport(db, who, d) {
   if (!eid || !why) throw new HttpsError('invalid-argument', 'Choose an entry and a reason.');
   const { now, e } = await voting(db);
   return db.runTransaction(async tx => {
-    oldEnough(await eligibility(tx, who, { linked: true }));
+    oldEnough(await eligibility(tx, who, { linked: false }));
     const xRef = db.doc(root(e) + '/entries/' + eid), rRef = db.doc(root(e) + '/reps/' + eid + '~' + who.uid), bRef = db.doc(root(e) + '/ballots/' + who.uid);
     const [x, r, b] = await Promise.all([tx.get(xRef), tx.get(rRef), tx.get(bRef)]);
     if (!x.exists) refuse('ct_gone', 'That entry is no longer in the competition.');
@@ -274,7 +274,7 @@ async function ctAdmin(db, who, d) {
   const plan = await planFor(db, cur);
   const [sum, entries, ballots, reps] = await Promise.all([db.doc(root(e)).get(), db.collection(root(e) + '/entries').get(), db.collection(root(e) + '/ballots').get(),
     db.collection(root(e) + '/reps').orderBy('t', 'desc').limit(300).get()]);
-  const B = ballots.docs.map(b => ({ uid: b.id, v: b.get('v') || [], f: b.get('f') || 0 }));
+  const B = ballots.docs.map(b => ({ uid: b.id, v: b.get('v') || [], f: b.get('f') || 0, g: b.get('g') ? 1 : 0 }));
   const live = ctRank(entries.docs.map(x => ({ id: x.id, uid: x.get('u'), t: x.get('t') })), B), sus = ctSuspect(B, ctTimes(e).close);
   const by = new Map(live.ranked.map(r => [r.id, r]));
   const names = new Map(entries.docs.map(x => [x.get('u'), line(x.get('nm'), 80)]));

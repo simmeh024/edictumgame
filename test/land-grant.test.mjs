@@ -73,7 +73,7 @@ test('the console: what was granted, and a grant with a reason', async () => {
   G.ADMX.lcK = '3';await G.adminLandSet('u1');
   assert.deepEqual(J(sent), [{ op: 'landCredits', uid: 'u1', k: 3, reason: 'Refund' }]);assert.match(G.ADMX.lcMsg, /3 land credits granted/);
   assert.match(G.adminLand(p), /<b>3<\/b> on T5: Refund/);
-  assert.match(src, /<h3 class="help-h3">Shop packs<\/h3>\$\{adminPacks\(p\)\}\n    <h3 class="help-h3">Land credits<\/h3>\$\{adminLand\(p\)\}/, 'on the player page, after the packs');
+  assert.match(src, /\$\{form\('pack',adminPacks\(p\)\)\}\$\{form\('land',adminLand\(p\)\)\}/, 'on the player page, in the Give panel after the packs');
 });
 test('the server: admins only, 1 to 20 credits with a reason, written by the console alone and read by the player alone', () => {
   assert.ok(admin.indexOf("if (d.op === 'landCredits') return landCredits(db, actor, d);") > admin.indexOf("if (req.auth.token.admin !== true) {"), 'after the admin check');

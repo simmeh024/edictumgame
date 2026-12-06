@@ -31,7 +31,7 @@ check('Certamen sits under Abroad', /Certamen/.test(await text(A, '.side .nav-gr
 /* Aland has its office (the crimson edict gives it after ten decisions) */
 await A.evaluate(() => { const X = window.EDICTUM_PROBE.ct(), n = X.clone(G.S.nation); n.ofc = { r: 'throne', t: Date.now(), c: 0 }; X.commit(n); X.render(); });
 await page(Gp);
-check('a guest may enter, and is told voting needs a sign-in', /Guest nations may enter too/.test(await text(Gp, '.ct-box')) && !/Only Registered Nations/.test(await text(Gp, '.ct-box')), await text(Gp, '.ct-box'));
+check('a guest is not asked for a sign-in to enter or vote', !/Registered Nations|link a sign-in/i.test(await text(Gp, '.ct-box')), await text(Gp, '.ct-box'));
 check('and the server takes a guest\'s entry like any other (Guestland has no room yet)', (await civic(Gp, { op: 'ctEnter' })).err === 'ct_empty');
 
 const plan = [...CT.CATS];
