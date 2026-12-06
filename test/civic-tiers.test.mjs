@@ -36,7 +36,7 @@ function load(){
     cut('const BLK_MAX=','/* a city population, in millions'),
     line('function achDef('),line('function achUs('),line('function achTwin('),
     cut('function czSil(','function czCharge('),
-    cut('/* ── tier II for Farm Estates',"if(hot&&typeof hot.snapshot==='function'){")
+    cut('/* ── tier II for Farm Estates','/* ── gold (2026-12-06')
   ].join('\n')+'\nthis.BUILDINGS=BUILDINGS;this.BTIER=BTIER;this.CX_LV=CX_LV;this.NPC_TR=NPC_TR;this.CT2_WW_MAX=CT2_WW_MAX;',ctx);
   return ctx;
 }

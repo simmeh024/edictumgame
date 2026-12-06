@@ -68,13 +68,51 @@ test('chat delegate lookup reaches the real callable and follows protected leade
 
 test('Guest and young Registered Nations can read, but cannot bypass the 24-hour Assembly gate',async()=>{
   const g=await player(), r=await player(true);
-  const gs=await civic(g,{op:'state'});assert.equal(gs.account.kind,'guest');assert.ok(gs.cur);
-  await rejects(civic(g,proposal),'registration_required');
+  const gs=await civic(g,{op:'state'});assert.equal(gs.account.kind,'guest');assert.ok(gs.cur);assert.equal(gs.account.joined,undefined);
+  await rejects(civic(g,proposal),'summons_required');
   await rejects(civic(r,proposal),'nation_too_young');
   const s=await db.doc('nations/'+r.uid).get(),n=JSON.parse(s.get('j'));n.founded=1;n.asm={v:[{c:gs.c,k:gs.cur.k,v:1,t:1}],p:{...proposal,t:1}};
   await s.ref.update({j:JSON.stringify(n)});
   await rejects(civic(r,{op:'vote',cycle:gs.c,key:gs.cur.k,vote:1}),'nation_too_young');
   assert.equal((await civic(g,{op:'state'})).recs.find(x=>x.id===r.uid).n.asm.p,undefined);
+});
+
+/* the Assembly's summons (game/edictum.html, ASJ; functions/civic.js, asjAt): a guest that answered it, n.asj in its saved
+   nation, sits as any member does from the later of its answer and its first day, but never in the chair */
+async function summoned(p,t=Date.now()-60000){const s=await db.doc('nations/'+p.uid).get(),n=JSON.parse(s.get('j'));n.asj={t,k:3};await s.ref.update({j:JSON.stringify(n),ts:new Date()});}
+test('A Guest Nation that answered the summons votes, proposes and endorses, but is never endorsed, appointed or Delegate',async()=>{
+  const reg='jadeterraces',g=await player(false,true,reg),P=await Promise.all([0,1].map(()=>player(true,true,reg)));
+  const before=await civic(g,{op:'state'});assert.equal(before.account.eligible,false);assert.equal(before.recs.find(x=>x.id===g.uid).n.civicAt,0);
+  await rejects(civic(g,proposal),'summons_required');
+  await summoned(g);
+  const st=await civic(g,{op:'state'}),me=st.recs.find(x=>x.id===g.uid);
+  assert.equal(st.account.kind,'guest');assert.equal(st.account.joined,1);assert.equal(st.account.eligible,true);
+  assert.ok(me.n.civicAt>0&&me.n.civicAt<=Date.now());assert.equal(me.n.gu,1);
+  assert.equal(st.recs.find(x=>x.id===P[0].uid).n.gu,undefined,'a Registered Nation is no guest');
+  await civic(g,{op:'vote',cycle:st.c,key:st.cur.k,vote:1});
+  const votes=await db.collection(`assemblyRegions/${reg}/cycles/${st.c}/votes`).where('uid','==',g.uid).get();assert.equal(votes.size,1);
+  assert.ok((await civic(g,{...proposal,title:'A resolution from a guest'})).recs.find(x=>x.id===g.uid).n.asm.p);
+  /* the guest endorses a Registered Nation; nobody endorses the guest, alone or in a batch */
+  await civic(g,{op:'endorse',target:P[0].uid,on:true});
+  await rejects(civic(P[1],{op:'endorse',target:g.uid,on:true}),'guest_chair');
+  const st1=await civic(P[1],{op:'endorse',target:P[0].uid,on:true});
+  assert.ok(st1.D);assert.notEqual(st1.D.id,g.uid,'a guest never holds the chair');
+  assert.ok(!st1.npc.some(b=>b.player===g.uid),'no computer nation backs a guest');
+  /* nor a post of the chair */
+  const lead=P.find(p=>p.uid===st1.D.id);
+  if(lead)await rejects(civic(lead,{op:'cabinet',post:'h',target:g.uid}),'guest_chair');
+  /* linked, it may stand: the next view drops the guest's mark */
+  await auth.updateUser(g.uid,{email:`seated-${crypto.randomUUID()}@example.test`,emailVerified:true,password:'test-only-password'});
+  const linked=await civic(g,{op:'state'});assert.equal(linked.account.kind,'registered');assert.equal(linked.recs.find(x=>x.id===g.uid).n.gu,undefined);
+});
+
+test('A young guest that answered the summons sits from its first day; an answer dated ahead counts from its save',async()=>{
+  const g=await player(false,false,'lanterncoast');await summoned(g);
+  const st=await civic(g,{op:'state'});assert.equal(st.account.joined,1);assert.equal(st.account.eligible,false);assert.ok(st.account.readyAt>Date.now()+DAY-60000);
+  await rejects(civic(g,proposal),'nation_too_young');
+  const o=await player(false,true,'lanterncoast');await summoned(o,Date.now()+30*DAY);
+  const so=await civic(o,{op:'state'});assert.equal(so.account.eligible,true,"the page’s clock cannot push the seat away");
+  assert.ok(so.recs.find(x=>x.id===o.uid).n.civicAt<=Date.now());
 });
 
 test('Protected votes have a fixed voter, one record per cycle, and reject stale votes',async()=>{
@@ -225,7 +263,7 @@ test('An initially issued hashed code recovers the original Guest UID, never reg
   const a=await db.doc('accountIdentity/'+g.uid).get();assert.match(a.get('recoveryHash'),/^[a-f0-9]{64}$/);
   const s=await db.doc('guestRecovery/'+a.get('recoveryHash')).get();assert.equal(s.get('code'),undefined);assert.equal(s.get('uid'),g.uid);
   const recovered=await account(visitor,{op:'recover',code:secret.toLowerCase()});const session=await sign('signInWithCustomToken',{token:recovered.token});assert.equal(session.uid,g.uid);
-  assert.equal((await account(session,{op:'status'})).kind,'guest');await rejects(civic(session,proposal),'registration_required');
+  assert.equal((await account(session,{op:'status'})).kind,'guest');await rejects(civic(session,proposal),'summons_required');
   await rejects(account(visitor,{op:'recover',code:code()}),'invalid_recovery');
 });
 
@@ -339,7 +377,7 @@ test('maintenance allows an administrator to save without granting political pri
     assert.ok((await civic(p,{op:'authorizeSave',rev:1,record})).permit);
     await rejects(civic(p,proposal),'region_disabled');
   }finally{await db.doc('regionStatus/meridian').delete();}
-  await rejects(civic(p,proposal),'registration_required');
+  await rejects(civic(p,proposal),'summons_required');
 });
 
 test('Community Board: any Registered Nation posts in any region; the server writes the author and the counts',async()=>{
