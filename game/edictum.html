@@ -2749,7 +2749,7 @@ header.vh:has(>.sg-gear):has(>.hlp-q)>.eyebrow,header.vh:has(>.sg-gear):has(>.hl
 .ach-ladder[open] summary::after{transform:translateY(1px) rotate(225deg)}
 .ach-ladder summary:hover{color:var(--ink);text-decoration-color:var(--accent)}
 .ach-ladder ol{list-style:none;margin:4px 0 0;padding:0}
-.ach-ladder li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;padding:7px 0;border-top:1px solid var(--rule);color:var(--ink-2)}
+.ach-ladder ol>li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;padding:7px 0;border-top:1px solid var(--rule);color:var(--ink-2)}
 .ach-ladder li.done{color:var(--ink)}
 .ach-ladder li.done .num{color:var(--accent)}
 .ach-ladder .num{font-family:var(--f-mono);font-size:12px;padding-top:2px}
@@ -2830,7 +2830,56 @@ header.vh:has(>.sg-gear):has(>.hlp-q)>.eyebrow,header.vh:has(>.sg-gear):has(>.hl
 .ach-card.on .ach-meta b,.ach-meta b.due{color:var(--up);font-weight:600}
 .ach-rw{font-size:12.5px;color:var(--stamp);margin-top:5px;line-height:1.45}
 .ach-rw .linkish{margin-left:4px}
+.ach-card .ach-rw::before{content:"";display:inline-block;width:13px;height:13px;margin-right:6px;vertical-align:-2px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 4.5l4.5 4.5L9.5 19H5v-4.5z'/%3E%3Cpath d='M12.8 6.7l4.5 4.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 4.5l4.5 4.5L9.5 19H5v-4.5z'/%3E%3Cpath d='M12.8 6.7l4.5 4.5'/%3E%3C/svg%3E") center/contain no-repeat}
 .ach-rw .linkish,.ach-lb .linkish,.ach-recent .linkish,.ach-hs .linkish{padding-block:11px;margin-block:-11px}
+/* what an honour pays: one kind of chip for every reward, and the box that says how honours pay (5 Dec 2026) */
+.hr-chips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:5px 6px;min-width:0}
+.hr-c{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:3px 9px 3px 7px;border:1px solid var(--rule);border-radius:999px;background:var(--sheet-2);color:var(--ink);font-size:12.5px;line-height:1.3}
+.hr-c>span{min-width:0;overflow-wrap:anywhere}
+.hr-i{flex:none;width:14px;height:14px}
+.hr-ri{display:inline-grid;place-items:center;color:var(--rc)}.hr-ri svg{width:14px;height:14px}
+.hr-pr .hr-i{color:color-mix(in srgb,var(--ach-g) 75%,var(--ink))}
+.hr-land .hr-i{color:var(--accent)}
+.hr-bd .hr-i,.hr-des .hr-i{color:var(--stamp)}
+.hr-c.hr-up{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 40%,transparent)}.hr-c.hr-up .hr-i{color:var(--accent)}
+.hr-sm .hr-c{font-size:12px;padding:2px 8px 2px 6px}
+.hr-xs .hr-c{font-size:11.5px}
+.hr-l{font:500 10.5px/1.2 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.hr-gv{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin-top:9px}
+.hr-rk{display:flex;align-items:flex-start;gap:6px;margin-top:8px;font-size:12.5px;line-height:1.45;color:var(--ink-2)}
+.hr-rk .hr-i{color:var(--accent);margin-top:2px}.hr-rk b{color:var(--ink);font-weight:650}
+.ach-card.on.at-o .hr-c{background:rgba(255,255,255,.07);border-color:rgba(203,191,232,.3);color:#efe8ff}.ach-card.on.at-o .hr-l{color:#cbbfe8}
+.ach-mini .hr-chips{margin-top:-1px}
+.hr-nx{display:flex;align-items:flex-start;gap:14px;margin-top:10px}
+.hr-nx-t{flex:1;min-width:0}
+.hr-nx .hr-l{margin:0 0 6px}
+.hr-nx .bdz-btn{margin-top:2px}
+.ach-ladder .hr-chips{margin-top:5px}
+.ach-ladder ol.hr-win li.hr-far{display:none}
+.ach-ladder li.hr-cur{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent);padding-left:8px;padding-right:6px}
+.hr-you{display:inline-block;font:600 10px/1 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--accent-ink);background:var(--accent);padding:3px 6px;border-radius:3px;margin-left:4px;vertical-align:2px}
+.hr-all{margin-top:10px}
+.hr-how{margin:0 0 22px;padding:16px 18px 18px;border:1px solid var(--rule);border-radius:4px;background:var(--sheet)}
+.hr-how-h{font-family:var(--f-display);font-weight:600;font-size:19px;line-height:1.2;margin:0 0 12px}
+.hr-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.9fr) minmax(0,1.2fr);gap:16px 26px}
+.hr-steps>li{min-width:0}
+.hr-st{display:flex;align-items:center;gap:8px;font-weight:650;font-size:14.5px;line-height:1.3;margin:0 0 9px}
+.hr-n{display:inline-grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font:600 12px/1 var(--f-mono)}
+.hr-steps .hint{margin-top:9px;font-size:12.5px;line-height:1.45}
+.hr-st+.hint{margin-top:0}
+.hr-tt{width:100%;border-collapse:collapse;font-size:12.5px}
+.hr-tt th,.hr-tt td{padding:3px 6px;border-top:1px solid var(--rule);text-align:left;font-weight:400;white-space:nowrap}
+.hr-tt thead th{border-top:0;font:500 10px/1.2 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);padding-bottom:5px}
+.hr-tt th[scope="row"]{font-weight:550}.hr-tt th[scope="row"] .ach-medal{margin-right:7px}
+.hr-tt .num{text-align:right;font-family:var(--f-mono)}
+.hr-none{color:var(--ink-3)}
+.ach-fbar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:0 22px;border-bottom:1px solid var(--rule);margin-bottom:18px}
+.ach-fbar>.stabs{border-bottom:0;margin-bottom:0;min-width:0;max-width:100%}
+.hr-rtabs{align-items:center}.hr-rtabs .hr-l{flex:none;padding:0 2px 0 2px}
+.hr-soon{display:block;margin-top:6px}
+@media (max-width:860px){.hr-steps{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){.hr-how{padding:14px 14px 16px}.hr-nx{gap:10px}}
+:root[data-size="large"] .hr-c{font-size:14px}:root[data-size="large"] .hr-sm .hr-c{font-size:13.5px}:root[data-size="large"] .hr-l{font-size:12px}:root[data-size="large"] .hr-tt,:root[data-size="large"] .hr-rk{font-size:14px}
 .ach-lb{list-style:none;margin:0;padding:0;border:1px solid var(--rule);border-radius:4px;background:var(--sheet);overflow:hidden}
 .ach-lb li{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 14px;border-top:1px solid var(--rule)}
 .ach-lb li:first-child{border-top:0}
@@ -29132,7 +29181,7 @@ function claimPanel(T){
 function landBox(n){
   const cr=landCredits(n);
   return `<div class="lc-box${cr?' has':''}"><div class="lc-top"><span class="lbl">Land credits</span><span class="lc-v">${cr}</span></div>
-    <p>${cr?`Choose where ${esc(n.name)} grows: select any highlighted block next to your borders, or a dotted shore your harbours reach across the water.`:(()=>{const np=nextCreditPop(n);return np?`Your next land credit arrives at <b>${fmtPop(np)}</b> people.`:'You have used every land credit your population allows.';})()}${landDeficitNote(n)}</p>
+    <p>${cr?`Choose where ${esc(n.name)} grows: select any highlighted block next to your borders, or a dotted shore your harbours reach across the water.`:(()=>{const np=nextCreditPop(n);return (np?`Your next land credit arrives at <b>${fmtPop(np)}</b> people.`:'You have used every land credit your population allows.')+hrLandSoon(n);})()}${landDeficitNote(n)}</p>
     ${cr?`<div class="row"><button class="btn small-btn" data-act="lc-auto">Spend ${cr===1?'it':'them'} for me</button></div>`:''}
     <label class="tog"><input type="checkbox" data-act="lc-autotoggle"${n.autoLand?' checked':''}> Spend new credits automatically</label>${landExtras(n)}</div>`;
 }
@@ -34558,6 +34607,8 @@ COMMIT_HOOKS.push((n,old,now)=>{
   {const lc=got.reduce((s,a)=>s+(ACH_TIER_LC[a.t]||0),0);if(lc)txt+=got.length===1?` It pays ${lc} land credits.`:` Between them they pay ${lc} land credits.`;}
   if(r1.i>r0.i){const k=r1.i-r0.i;try{const st=stockNow(n,now);for(const r in RANK_GIFT)st[r]=stockLimit(n,r,num0(st[r])+RANK_GIFT[r]*k,st[r]);n.stock=roundStock(st);n.stockAt=now;}catch(e){}
     txt+=` Your rank is now ${r1.name}, worth ${k*ACH_RANK_CREDITS} land credits, ${k*RANK_GIFT.iron} iron and ${k*RANK_GIFT.goods} goods.`;}
+  /* and the next step, every time (5 Dec 2026): Bronze to Gold toasts said only the prestige, never what it leads to */
+  {const nx=r1.next,togo=nx?nx.at-after:0;if(nx&&togo>0)txt+=r1.i>r0.i?` Next: ${nx.name}, ${fmt0(togo)} prestige away.`:` ${fmt0(togo)} more prestige to ${nx.name}, which brings ${hrRankWords()}.`;}
   return [{m:txt,links:rewardRefs('achievement',got)}];
 });
 /* An achievement this build does not know (a newer build's) is kept as it was, never counted or shown here
@@ -34656,6 +34707,81 @@ function achRarity(){
   for(const y of pl)for(const id of achEarnedIds(y.n))cnt[id]=(cnt[id]||0)+1;
   return {cnt,players:pl.length};
 }
+/* ───────── what an honour pays: one set of reward chips (5 December 2026) ───────── */
+/* The page told what an achievement or a rank pays in several ways and left parts out: Bronze to Gold cards showed a bare
+   number, and the ranks list and the next rank named land credits and designs but never the iron and goods every rank
+   brings (only the toast and Help did). Every reward is now drawn as one kind of chip: prestige, land credits, iron,
+   goods, a card border or a design, on the cards, the Next up strip, the next rank, the ranks list and the box that
+   says how honours pay. */
+const HR_SVG=d=>`<svg class="hr-i" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${d}</svg>`;
+const HR_ICO={pr:'<path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/>',land:'<path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z"/>',
+  bd:'<rect x="3.5" y="5" width="17" height="14" rx="2"/><rect x="7" y="8.5" width="10" height="7" rx="1"/>',des:'<path d="M15 4.5l4.5 4.5L9.5 19H5v-4.5z"/><path d="M12.8 6.7l4.5 4.5"/>',up:'<path d="M12 19V5"/><path d="M6 11l6-6 6 6"/>'};
+function hrIco(k){return (k==='iron'||k==='goods')&&STK_ICON[k]?`<span class="hr-i hr-ri stk-${k}" aria-hidden="true">${STK_ICON[k]}</span>`:HR_SVG(HR_ICO[k]||HR_ICO.des);}
+function hrLand(k){return `${fmt0(k)} land ${k===1?'credit':'credits'}`;}
+/* a design's name for a chip: "Ring of stars flag frame", "Title ‘the Venerable’" */
+function hrWords(u){
+  const U=UNLOCKS[u]||{};let w=String(achUnlockWords(u)||'').replace(/^the /,'');
+  /* a kind achUnlockWords has no words for comes back as the bare name ("Marbled"): say what it is */
+  if(w&&w===U.n){const k=HR_KW[U.k]||(typeof TUT_KW==='object'&&TUT_KW[U.k])||'design';w+=` (${k})`;}
+  return w.charAt(0).toUpperCase()+w.slice(1);
+}
+const HR_KW={paper:'letter paper',seal:'wax seal for letters',sign:'signature for letters',card:'card design'};
+function hrChips(items,cls,label){const it=(items||[]).filter(Boolean);if(!it.length)return '';
+  return `<ul class="hr-chips${cls?' '+cls:''}"${label?` aria-label="${esc(label)}"`:''}>${it.map(([k,t])=>`<li class="hr-c hr-${k}">${hrIco(k)}<span>${esc(t)}</span></li>`).join('')}</ul>`;}
+/* what one achievement pays */
+function hrAchGives(a){const T=ACH_TIER[a.t],lc=ACH_TIER_LC[a.t]||0,o=[['pr',`${fmt0(T.p)} prestige`]];if(lc)o.push(['land',hrLand(lc)]);return o;}
+/* designs reached on the way to rank i: those of ACH_PRESTIGE (borders apart) and HR_EXTRA, at more prestige than the
+   rank below needs and no more than rank i needs */
+const HR_EXTRA={'p-aurora':1000};
+function hrRankDesigns(i){
+  if(i<1||!ACH_RANKS[i])return [];const lo=ACH_RANKS[i-1][0],hi=ACH_RANKS[i][0],bd=new Set(ID_BD.map(b=>b[0])),o=[];
+  for(const [u,t] of Object.entries(ACH_PRESTIGE).concat(Object.entries(HR_EXTRA)))if(t>lo&&t<=hi&&!bd.has(u)&&UNLOCKS[u])o.push(u);
+  return o;
+}
+/* what rank i pays, or the k ranks up to and including it, as chips */
+function hrRankGives(i,k){
+  k=Math.max(1,k|0);if(!(i>=1)||!ACH_RANKS[i])return [];
+  const o=[['land',hrLand(ACH_RANK_CREDITS*k)],['iron',`${fmt0(RANK_GIFT.iron*k)} iron`],['goods',`${fmt0(RANK_GIFT.goods*k)} goods`]];
+  for(let j=Math.max(1,i-k+1);j<=i;j++){if(ID_BD[j])o.push(['bd',hrWords(ID_BD[j][0])]);for(const u of hrRankDesigns(j))o.push(['des',hrWords(u)]);}
+  return o;
+}
+/* what the k ranks up to rank i pay, in a line: "10 land credits, 15 iron, 15 goods, a new card border and 3 designs" */
+function hrRankLine(i,k){
+  k=Math.max(1,k|0);let d=0;for(let j=Math.max(1,i-k+1);j<=i;j++)d+=hrRankDesigns(j).length;
+  const bd=k>1?`${k} new card borders`:'a new card border';
+  return `${hrLand(ACH_RANK_CREDITS*k)}, ${fmt0(RANK_GIFT.iron*k)} iron, ${fmt0(RANK_GIFT.goods*k)} goods${d?`, ${bd} and ${d===1?'a design':d+' designs'}`:` and ${bd}`}`;
+}
+/* the same in words, for a toast: "10 land credits, 15 iron, 15 goods and a new card border" */
+function hrRankWords(){return `${hrLand(ACH_RANK_CREDITS)}, ${fmt0(RANK_GIFT.iron)} iron, ${fmt0(RANK_GIFT.goods)} goods and a new card border`;}
+/* the rank `add` more prestige would bring the reader to, if it is above the one held: {r, k ranks up} */
+function hrRankUp(ctx,add){
+  if(!ctx||!ctx.me||!ctx.n||!ctx.rk||!ctx.rk.next)return null;
+  const after=(+ctx.pts||0)+add;if(after<ctx.rk.next.at)return null;
+  const r=achRankOf(ctx.n,after),k=r.i-ctx.rk.i;return k>0?{r,k}:null;
+}
+/* does this achievement unlock a design (its own, or a whole office in Redecorate)? */
+const hrDesign=a=>achUs(a).some(u=>UNLOCKS[u])||!!(a.ofs&&typeof OFC_SET_NAME==='object'&&OFC_SET_NAME[a.ofs]);
+/* the box at the top of the page: achievements give prestige, prestige makes rank, every rank pays */
+function hrHow(){
+  const T=['b','s','g','p','x','o'],first=ACH_RANKS[0][1],last=ACH_RANKS[ACH_RANKS.length-1][1];
+  return `<section class="hr-how" aria-labelledby="hr-how-h"><h2 class="hr-how-h" id="hr-how-h">How honours pay</h2><ol class="hr-steps">
+    <li><p class="hr-st"><span class="hr-n" aria-hidden="true">1</span>Achievements give prestige</p>
+      <table class="hr-tt"><thead><tr><th scope="col">Tier</th><th scope="col" class="num">Prestige</th><th scope="col" class="num">Land credits</th></tr></thead><tbody>${T.map(t=>`<tr class="at-${t}"><th scope="row">${achMedal(t)}${ACH_TIER[t].n}</th><td class="num">${fmt0(ACH_TIER[t].p)}</td><td class="num">${ACH_TIER_LC[t]?'+'+ACH_TIER_LC[t]:'<span class="hr-none" aria-hidden="true">–</span><span class="u-sr">none</span>'}</td></tr>`).join('')}</tbody></table></li>
+    <li><p class="hr-st"><span class="hr-n" aria-hidden="true">2</span>Prestige raises your rank</p><p class="hint">${ACH_RANKS.length} ranks, from ${esc(first)} to ${esc(last)}. Each needs a little more prestige than the one before.</p></li>
+    <li><p class="hr-st"><span class="hr-n" aria-hidden="true">3</span>Every new rank pays</p>${hrChips([['land',hrLand(ACH_RANK_CREDITS)],['iron',`${fmt0(RANK_GIFT.iron)} iron`],['goods',`${fmt0(RANK_GIFT.goods)} goods`],['bd','A new card border']],'hr-sm')}
+      <p class="hint">A few ranks also bring a title or a design. Beyond these rewards, prestige adds no strength to your economy or your armies.</p></li></ol></section>`;
+}
+/* the map's land box: honours pay land credits too, so the nearest of them is named beside the next credit from population */
+function hrLandSoon(n){
+  try{
+    if(!n||n.npc||!n.name)return '';
+    const st=achState({id:myId(),n,me:true}),rk=st.rank,bits=[];
+    if(rk.next&&rk.next.at>st.pts)bits.push(`<b>${fmt0(rk.next.at-st.pts)}</b> prestige to the rank of <a href="#achievements">${esc(rk.next.name)}</a> (${hrLand(ACH_RANK_CREDITS)})`);
+    let best=null;for(const q of st.rows){const lc=ACH_TIER_LC[q.a.t];if(!lc||q.on||q.a.sec)continue;const p=q.due?100:achPct(q.a,q.r);if(p>0&&(!best||p>best.p))best={q,p,lc};}
+    if(best)bits.push(`the ${ACH_TIER[best.q.a.t].n} achievement <a href="#achievements/${esc(best.q.a.id)}">${esc(achQ(best.q.a.n))}</a> (${hrLand(best.lc)}, ${best.q.due?'done, recorded at your next decision':Math.floor(best.p)+'% done'})`);
+    return bits.length?` <span class="hr-soon">Honours pay land credits too: ${bits.join(', or ')}.</span>`:'';
+  }catch(e){return '';}
+}
 function achCard(q,ctx){
   const {a,r,on,t,due}=q,hide=a.sec&&!on,mine=ctx.mine,vis=!ctx.me;
   const hideMine=vis&&a.sec&&on&&!(mine&&mine[a.id]);
@@ -34673,14 +34799,20 @@ function achCard(q,ctx){
   if(ctx.players>1){const h=ctx.rar[a.id]||0;meta.push(h?`Held by ${h} of ${ctx.players} player nations`:`No player nation holds it yet`);}
   if(a.mp&&!on&&!hide)meta.push('Needs another player nation');
   const rw=hide?'':achUs(a).filter(u=>UNLOCKS[u]).map(u=>`<p class="ach-rw">${on?'Reward':'Unlocks'}: ${esc(achUnlockWords(u))}${ctx.me?` <button class="linkish small" ${/^pp/.test(UNLOCKS[u].k)?'data-act="go" data-v="passport"':`data-act="cz-show" data-id="${esc(u)}"`}>${(/^pp/.test(UNLOCKS[u].k)?['Use it on the Passport page','See it on the Passport page']:UNLOCKS[u].k==='accent'?['Use it in Settings','See it in Settings']:['Use it on the Customise page','See it on the Customise page'])[on?0:1]}</button>`:''}</p>`).join('');
+  /* what it pays, in chips, and the rank it would bring the reader to (5 Dec 2026) */
+  const gv=`<div class="hr-gv"><span class="hr-l">${on?'Gave':'Gives'}</span>${hrChips(hrAchGives(a),'hr-sm')}</div>`;
+  const up=on?null:hrRankUp(ctx,ACH_TIER[a.t].p);
+  /* one line, not a list: near a rank almost every card would carry it, and the next rank above lists it all in chips */
+  const upH=up?`<p class="hr-rk">${HR_SVG(HR_ICO.up)}<span>${due?'Recorded at your next decision, this takes you':'Earning this takes you'}${up.k>1?` up ${up.k} ranks,`:''} to <b>${esc(up.r.name)}</b>: ${esc(hrRankLine(up.r.i,up.k))}.</span></p>`:'';
   return `<article id="ach-${a.id}" tabindex="-1" class="ach-card at-${a.t}${on?' on':''}${hide||hideMine?' sec':''}" aria-label="${esc(nm)}${on?', earned':''}">
     <div class="ach-badge ai-${hide||hideMine?'lock':a.c}" aria-hidden="true"></div>
-    <div class="ach-main"><div class="ach-top"><h3 class="ach-n">${esc(nm)}</h3><span class="ach-tier">${achMedal(a.t)}${ACH_TIER[a.t].n} · ${ACH_TIER[a.t].p}${ACH_TIER_LC[a.t]?` · +${ACH_TIER_LC[a.t]} land`:''}</span></div>
-    ${ds}${prog}${meta.length?`<p class="ach-meta">${meta.join(' · ')}</p>`:''}${rw}</div></article>`;
+    <div class="ach-main"><div class="ach-top"><h3 class="ach-n">${esc(nm)}</h3><span class="ach-tier">${achMedal(a.t)}${ACH_TIER[a.t].n}</span></div>
+    ${ds}${prog}${gv}${upH}${meta.length?`<p class="ach-meta">${meta.join(' · ')}</p>`:''}${rw}</div></article>`;
 }
-function achMiniCard(q,kind){
-  const {a,r,on,t}=q;
+function achMiniCard(q,kind,ctx){
+  const {a,r,on,t}=q,up=kind==='next'?hrRankUp(ctx,ACH_TIER[a.t].p):null;
   return `<li class="ach-mini at-${a.t}${on?' on':''}"><div class="ach-mini-h">${achMedal(a.t)}<b>${esc(a.n)}</b></div>
+    ${hrChips(hrAchGives(a).concat(up?[['up',`Takes you to ${up.r.name}`]]:[]),'hr-sm hr-xs',on?'Gave':'Gives')}
     ${kind==='next'?`<p class="ach-mini-d">${esc(a.d)}</p><div class="ach-prog"><span class="bar"><i style="width:${achPct(a,r).toFixed(1)}%"></i></span><span class="ach-nums">${r.parts?`${r.v} of ${r.g} conditions`:esc(achNum(a,r))}</span></div>`:`<p class="ach-mini-d">${esc(ACH_CAT[a.c])} · ${t?fmtDate(t):'at the next save'}</p>`}</li>`;
 }
 let achLadderRows=()=>'';
@@ -34689,11 +34821,25 @@ let achLadderRows=()=>'';
 const achLadderFill=d=>{const ol=d&&d.querySelector('ol[data-lazy]');if(ol){ol.innerHTML=achLadderRows();ol.removeAttribute('data-lazy');}};
 document.addEventListener('click',e=>{const s=e.target.closest&&e.target.closest('.ach-ladder>summary');if(s)achLadderFill(s.parentElement);},true);
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.open&&d.classList&&d.classList.contains('ach-ladder'))achLadderFill(d);},true);
-function achLadder(pts,held){
+/* The ranks list opens around the rank held (5 Dec 2026): HR_BELOW ranks under it and HR_ABOVE over it, the rest
+   behind "Show all", which S.hrAll remembers. Every row is still drawn (hidden ones by CSS), so a border opened from
+   the list, or stepped to in its dialog, always has its row. Each row lists all its rank pays, iron and goods included. */
+const HR_BELOW=2,HR_ABOVE=5;
+const hrFar=(i,held)=>i<held-HR_BELOW||i>held+HR_ABOVE;
+function achLadder(pts,held,me){
   /* the ladder (every rank with its border swatch, ~1,500 elements) is only built when the fold is opened */
-  achLadderRows=()=>ACH_RANKS.map(([at,nm,bl],i)=>{const u=Object.entries(ACH_PRESTIGE).filter(([,t])=>t===at).map(([u])=>achUnlockWords(u));return `<li class="${pts>=at||i<=held?'done':''}"><span class="num">${fmt0(at)}</span><span><b>${esc(nm)}</b> <span class="hint">${esc(bl)}</span>${i||u.length?`<span class="ach-rw">Reward: ${esc(list((i?[ACH_RANK_CREDITS+' land credits']:[]).concat(u)))}</span>`:''}</span>${(k=>`<button type="button" class="bdz-btn" data-act="bd-zoom" data-i="${k}" title="See this border larger" aria-label="See the ${esc(ID_BD[k][1])} border larger">${idBdSwatch(k)}</button>`)(Math.min(i,ID_BD.length-1))}</li>`;}).join('');
-  return `<details class="ach-ladder"><summary>All ranks and prestige rewards</summary><p class="hint ach-ladder-tip">Select a border to see it larger.</p><ol data-lazy="1"></ol></details>`;
+  achLadderRows=()=>ACH_RANKS.map(([at,nm,bl],i)=>{const cur=i===held;return `<li class="${pts>=at||i<=held?'done':''}${cur?' hr-cur':''}${hrFar(i,held)?' hr-far':''}"${cur?' aria-current="true"':''}><span class="num">${fmt0(at)}</span><span><b>${esc(nm)}</b>${cur?` <span class="hr-you">${me===false?'Their rank':'Your rank'}</span>`:''} <span class="hint">${esc(bl)}</span>${hrChips(hrRankGives(i),'hr-sm',i?'This rank pays':'')}</span>${(k=>`<button type="button" class="bdz-btn" data-act="bd-zoom" data-i="${k}" title="See this border larger" aria-label="See the ${esc(ID_BD[k][1])} border larger">${idBdSwatch(k)}</button>`)(Math.min(i,ID_BD.length-1))}</li>`;}).join('');
+  const far=ACH_RANKS.some((_,i)=>hrFar(i,held)),all=!far||!!S.hrAll,w=me===false?'theirs':'yours';
+  return `<details class="ach-ladder"><summary>All ranks and prestige rewards</summary><p class="hint ach-ladder-tip">Select a border to see it larger.</p><ol data-lazy="1"${all?'':' class="hr-win"'}></ol>${far?`<button type="button" class="linkish small hr-all" data-act="hr-ladder-all" data-w="${w}" aria-expanded="${all}">${hrAllLabel(all,w)}</button>`:''}</details>`;
 }
+const hrAllLabel=(all,w)=>all?`Show only the ranks near ${w}`:`Show all ${ACH_RANKS.length} ranks`;
+/* "Show all": the list and the button change in place, so the fold stays open where it is */
+function hrLadderAll(d,on){
+  const ol=d&&d.querySelector('ol'),b=d&&d.querySelector('[data-act="hr-ladder-all"]');if(!ol)return;
+  S.hrAll=on==null?!S.hrAll:!!on;ol.classList.toggle('hr-win',!S.hrAll);
+  if(b){b.setAttribute('aria-expanded',String(S.hrAll));b.textContent=hrAllLabel(S.hrAll,b.dataset.w||'yours');}
+}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act="hr-ladder-all"]');if(b)hrLadderAll(b.closest('.ach-ladder'));});
 function achLeaders(cur){
   const pl=allNations().filter(y=>!y.npc).map(y=>({y,p:achPoints(y.n),c:achEarnedIds(y.n).length})).sort((a,b)=>b.p-a.p||b.c-a.c||(a.y.n.name<b.y.n.name?-1:1));
   return `<ol class="ach-lb">${pl.map((q,i)=>`<li class="${q.y.me?'me':''}${q.y.id===cur?' cur':''}"><span class="ach-lb-i num">${i+1}</span><span class="ach-lb-n"><span class="mflag">${flagSVG(q.y.n.flag,'Flag of '+q.y.n.name)}</span><span>${nationLink(q.y.id,q.y.n.name,q.y.me)}<span class="ach-lb-r">${esc(achRankOf(q.y.n,q.p).name)} · ${q.c} ${q.c===1?'achievement':'achievements'}</span></span></span><span class="ach-lb-p num">${fmt0(q.p)}</span></li>`).join('')}</ol>${pl.length<2?`<p class="hint" style="margin-top:8px">Other players’ nations join this table when you play in the shared region.</p>`:''}`;
@@ -34724,32 +34870,43 @@ VIEWS_EXT.achievements=now=>{
   if(S.achFor&&S.achFor!==myId()){const y=findNation(S.achFor);if(!y||y.npc)S.achFor=null;else x=y;}
   if(x.me&&!S.nation.ach&&!S.achBoot){S.achBoot=true;setTimeout(()=>{if(S.nation&&!S.nation.ach){commit(clone(S.nation));render();}},0);}
   const st=achState(x),rar=achRarity(),mine=x.me?null:(S.nation.ach||{}),rows=st.rows;
-  const cat=ACH_CAT[S.achCat]&&rows.some(q=>q.a.c===S.achCat)?S.achCat:'all',F=['all','earned','prog','locked'].includes(S.achF)?S.achF:'all';
+  const cat=ACH_CAT[S.achCat]&&rows.some(q=>q.a.c===S.achCat)?S.achCat:'all',F=['all','earned','prog','locked','land','design'].includes(S.achF)?S.achF:'all';
   const kindOf=q=>q.on?'earned':(q.a.sec||achPct(q.a,q.r)<=0)?'locked':'prog';
-  const inCat=rows.filter(q=>cat==='all'||q.a.c===cat),cnt={all:inCat.length,earned:0,prog:0,locked:0};for(const q of inCat)cnt[kindOf(q)]++;
-  const shown=inCat.filter(q=>F==='all'||kindOf(q)===F);
+  /* two filters by reward (5 Dec 2026): the achievements that pay land credits, and those that unlock a design (never a
+     secret one not yet earned, whose reward stays hidden) */
+  const payLand=q=>!!ACH_TIER_LC[q.a.t],payDes=q=>hrDesign(q.a)&&!(q.a.sec&&!q.on);
+  const inCat=rows.filter(q=>cat==='all'||q.a.c===cat),cnt={all:inCat.length,earned:0,prog:0,locked:0,land:0,design:0};for(const q of inCat){cnt[kindOf(q)]++;if(payLand(q))cnt.land++;if(payDes(q))cnt.design++;}
+  const shown=inCat.filter(q=>F==='all'||(F==='land'?payLand(q):F==='design'?payDes(q):kindOf(q)===F));
   const tiers=['b','s','g','p','x','o'].map(t=>{const all=rows.filter(q=>q.a.t===t);return `<li>${achMedal(t)}<span>${ACH_TIER[t].n}</span><b class="num">${all.filter(q=>q.on).length}<span> / ${all.length}</span></b></li>`;}).join('');
   const rk=st.rank,unl=Object.keys(UNLOCKS).filter(u=>UNLOCKS[u].src==='ach'||UNLOCKS[u].src==='prestige'),have=x.me?unlocksOf(x.n):null;
   const nm=esc(x.n.name),pctAll=rows.length?st.earned/rows.length*100:0;
-  const head=`<header class="vh"><p class="eyebrow">${x.me?'The Honours Register':'Honours register of '+nm}</p><h1>${x.me?'Achievements':nm}</h1><p>${x.me?`Every decision, war, treaty and odd little law goes on the record, and the record is kept by people who notice things. ${rows.length} achievements in ${new Set(rows.map(q=>q.a.c)).size} categories, a few of them secret. Points make prestige, prestige makes rank, and rank comes with rewards for the Customise page. Every rank pays ${ACH_RANK_CREDITS} land credits, and every Platinum, Prismatic or Obsidian achievement ${ACH_TIER_LC.p}, ${ACH_TIER_LC.x} or ${ACH_TIER_LC.o} more.`:`Read-only. ${nm} has earned ${st.earned} of ${rows.length} achievements.`}</p></header>
-    ${x.me?'':`<div class="row" style="margin:-8px 0 22px"><button class="btn ghost" data-act="visit" data-id="${esc(x.id)}">Back to ${nm}</button><button class="btn ghost" data-act="ach-mine">Your own achievements</button></div>`}`;
+  /* the header says what the register is; the box under it (hrHow) says how it pays, which the header once tried to
+     say in one long sentence (5 Dec 2026) */
+  const head=`<header class="vh"><p class="eyebrow">${x.me?'The Honours Register':'Honours register of '+nm}</p><h1>${x.me?'Achievements':nm}</h1><p>${x.me?`Every decision, war, treaty and odd little law goes on the record, and the record is kept by people who notice things. ${rows.length} achievements in ${new Set(rows.map(q=>q.a.c)).size} categories, a few of them secret.`:`Read-only. ${nm} has earned ${st.earned} of ${rows.length} achievements.`}</p></header>
+    ${x.me?hrHow():`<div class="row" style="margin:-8px 0 22px"><button class="btn ghost" data-act="visit" data-id="${esc(x.id)}">Back to ${nm}</button><button class="btn ghost" data-act="ach-mine">Your own achievements</button></div>`}`;
+  /* the next rank, with all it pays and its border, which opens larger */
+  const ni=rk.i+1,nk=Math.min(ni,ID_BD.length-1);
+  const nextH=rk.next?`<div class="ach-next"><span class="bar"><i style="width:${rk.pct.toFixed(1)}%"></i></span><p class="hint"><b>${fmt0(rk.next.at-st.pts)}</b> to ${esc(rk.next.name)} at ${fmt0(rk.next.at)}.</p>
+      <div class="hr-nx"><div class="hr-nx-t"><p class="hr-l">${esc(rk.next.name)} brings</p>${hrChips(hrRankGives(ni),'hr-sm')}</div><button type="button" class="bdz-btn" data-act="bd-zoom" data-i="${nk}" title="See this border larger" aria-label="See the ${esc(ID_BD[nk][1])} border larger">${idBdSwatch(nk)}</button></div></div>`:`<p class="hint">The top of the ladder. There is no higher rank, only more achievements.</p>`;
   const panel=`<section class="ach-head" aria-label="Prestige">
     <div class="ach-hp"><p class="eyebrow">Prestige</p><p class="ach-pp"><span class="ach-big num">${fmt0(st.pts)}</span><span class="ach-rank">${esc(rk.name)}</span></p><p class="hint">${esc(rk.blurb)}</p>
-      ${rk.next?`<div class="ach-next"><span class="bar"><i style="width:${rk.pct.toFixed(1)}%"></i></span><p class="hint"><b>${fmt0(rk.next.at-st.pts)}</b> to ${esc(rk.next.name)} at ${fmt0(rk.next.at)}${(()=>{const u=Object.entries(ACH_PRESTIGE).filter(([,t])=>t===rk.next.at).map(([u])=>achUnlockWords(u));return u.length?`, which unlocks ${esc(list(u))}`:'';})()}.</p></div>`:`<p class="hint">The top of the ladder. There is no higher rank, only more achievements.</p>`}
-      ${achLadder(st.pts,rk.i)}</div>
+      ${nextH}
+      ${achLadder(st.pts,rk.i,!!x.me)}</div>
     <div class="ach-hs"><p class="eyebrow">Achievements</p><p class="ach-pp"><span class="ach-big num">${st.earned}</span><span class="ach-of">of ${rows.length}</span></p>
       <span class="bar ach-all"><i style="width:${pctAll.toFixed(1)}%"></i></span><ul class="ach-tiers">${tiers}</ul>
       ${x.me?`<p class="hint">Rewards unlocked: <b>${unl.filter(u=>have.has(u)).length} of ${unl.length}</b>. <button class="linkish small" data-act="go" data-v="customise">Open Customise</button></p>`:''}
       ${st.pending?'<p class="hint">These are being written into the register now.</p>':''}</div></section>`;
   const next=!x.me?[]:rows.filter(q=>!q.on&&!q.due&&!q.a.sec).map(q=>({q,p:achPct(q.a,q.r)})).sort((a,b)=>b.p-a.p||ACH_TIER[a.q.a.t].p-ACH_TIER[b.q.a.t].p).slice(0,4).map(z=>z.q);
   const recent=rows.filter(q=>q.on&&!(mine&&q.a.sec&&!mine[q.a.id])).sort((a,b)=>b.t-a.t||ACH_TIER[b.a.t].p-ACH_TIER[a.a.t].p).slice(0,4);
-  const strips=`<div class="ach-strips">${next.length?`<section><h2 class="lbl-h">Next up</h2><ul class="ach-strip">${next.map(q=>achMiniCard(q,'next')).join('')}</ul></section>`:''}
-    ${recent.length?`<section><h2 class="lbl-h">Recently earned</h2><ul class="ach-strip">${recent.map(q=>achMiniCard(q,'recent')).join('')}</ul></section>`:''}</div>`;
+  const ctx={me:!!x.me,mine,rar:rar.cnt,players:rar.players,n:x.n,pts:st.pts,rk};
+  const strips=`<div class="ach-strips">${next.length?`<section><h2 class="lbl-h">Next up</h2><ul class="ach-strip">${next.map(q=>achMiniCard(q,'next',ctx)).join('')}</ul></section>`:''}
+    ${recent.length?`<section><h2 class="lbl-h">Recently earned</h2><ul class="ach-strip">${recent.map(q=>achMiniCard(q,'recent',ctx)).join('')}</ul></section>`:''}</div>`;
   const cats=`<section class="section ach-catsec"><h2 class="h2">Categories</h2><div class="ach-cats" role="group" aria-label="Choose a category">
     <button class="ach-cat${cat==='all'?' on':''}" data-act="ach-cat" data-c="all" aria-pressed="${cat==='all'}">${achIco('all','ach-cico')}<span class="ach-cat-n">Everything</span><span class="ach-cat-c num">${st.earned}/${rows.length}</span><span class="bar"><i style="width:${pctAll.toFixed(1)}%"></i></span></button>
     ${ACH_CATS.filter(([k])=>rows.some(q=>q.a.c===k)).map(([k,l])=>{const cr=rows.filter(q=>q.a.c===k),e=cr.filter(q=>q.on).length;return `<button class="ach-cat${cat===k?' on':''}" data-act="ach-cat" data-c="${k}" aria-pressed="${cat===k}">${achIco(k,'ach-cico')}<span class="ach-cat-n">${esc(l)}</span><span class="ach-cat-c num">${e}/${cr.length}</span><span class="bar"><i style="width:${(e/cr.length*100).toFixed(1)}%"></i></span></button>`;}).join('')}</div></section>`;
-  const tabs=`<div class="stabs ach-tabs" role="group" aria-label="Filter">${[['all','All'],['earned','Earned'],['prog','In progress'],['locked','Locked']].map(([k,l])=>`<button class="stab${F===k?' on':''}" data-act="ach-f" data-f="${k}" aria-pressed="${F===k}">${l} <span class="ach-tc num">${cnt[k]}</span></button>`).join('')}</div>`;
-  const ctx={me:!!x.me,mine,rar:rar.cnt,players:rar.players};
+  const tab=([k,l])=>`<button class="stab${F===k?' on':''}" data-act="ach-f" data-f="${k}" aria-pressed="${F===k}">${l} <span class="ach-tc num">${cnt[k]}</span></button>`;
+  const tabs=`<div class="ach-fbar"><div class="stabs ach-tabs" role="group" aria-label="Filter">${[['all','All'],['earned','Earned'],['prog','In progress'],['locked','Locked']].map(tab).join('')}</div>
+    <div class="stabs ach-tabs hr-rtabs" role="group" aria-label="Filter by reward"><span class="hr-l" aria-hidden="true">Rewards</span>${[['land','Pays land credits'],['design','Unlocks a design']].map(tab).join('')}</div></div>`;
   /* "Everything": the first groups at once, the others' cards in idle moments just after (achFillNext). A page entered
      afresh, or another register or filter, starts again with only the first groups */
   const lazy=cat==='all',sig=x.id+'|'+F;
@@ -34760,7 +34917,7 @@ VIEWS_EXT.achievements=now=>{
     if(lazy){if(now_){early+=g.length;ACHF.done.add(k);}else ACHF.todo.set(k,cards);}
     return `<section class="ach-group"${now_?'':` data-ach-fill="${k}"`}>${cat==='all'?`<h3 class="ach-gh">${achIco(k,'ach-gico')}${esc(ACH_CAT[k])}<span class="hint num">${rows.filter(q=>q.a.c===k&&q.on).length} of ${rows.filter(q=>q.a.c===k).length} earned</span></h3>`:''}<div class="ach-grid">${now_?cards():''}</div></section>`;}).join('');
   if(lazy&&ACHF.todo.size)setTimeout(achFillSoon,0);
-  const list_=`<section class="section" id="ach-list"><h2 class="h2">${cat==='all'?'The register':esc(ACH_CAT[cat])}</h2>${tabs}${groups||`<div class="empty"><p class="empty-h">Nothing here</p><p>${F==='earned'?'None of these has been earned yet.':F==='prog'?'Nothing in this category is under way yet.':'Everything here is either earned or under way.'}</p></div>`}</section>`;
+  const list_=`<section class="section" id="ach-list"><h2 class="h2">${cat==='all'?'The register':esc(ACH_CAT[cat])}</h2>${tabs}${groups||`<div class="empty"><p class="empty-h">Nothing here</p><p>${F==='earned'?'None of these has been earned yet.':F==='prog'?'Nothing in this category is under way yet.':F==='land'?'Nothing in this category pays land credits: only Platinum, Prismatic and Obsidian achievements do.':F==='design'?'Nothing in this category unlocks a design.':'Everything here is either earned or under way.'}</p></div>`}</section>`;
   const lb=`<section class="section"><h2 class="h2">Prestige table</h2><p class="muted" style="margin-bottom:14px">Player nations of ${REGION}, by prestige. Computer nations do not keep a register; they consider themselves above it.</p>${achLeaders(x.id)}</section>`;
   return `${head}${panel}${strips}${cats}${list_}${lb}`;
 };
@@ -35713,7 +35870,11 @@ function bdzShow(i,keep){
 /* closing puts the focus back on the swatch of the border last shown (the list may have been redrawn meanwhile) */
 function bdzHide(){
   const el=document.getElementById('bdz-root'),i=bdzOpen;if(el)el.innerHTML='';bdzOpen=-1;
-  const b=document.querySelector(`.ach-ladder [data-act="bd-zoom"][data-i="${i}"]`)||bdzBack;bdzBack=null;if(b&&b.isConnected)try{b.focus();}catch(e){}
+  /* opened from beside the next rank (not the list), the focus goes back there; a row the list hides (hr-win) is shown first */
+  const back=bdzBack&&bdzBack.isConnected&&!bdzBack.closest('.ach-ladder')?bdzBack:null;
+  const b=back||document.querySelector(`.ach-ladder [data-act="bd-zoom"][data-i="${i}"]`)||bdzBack;bdzBack=null;
+  if(b&&!back&&b.closest('li.hr-far')&&b.closest('ol.hr-win'))hrLadderAll(b.closest('.ach-ladder'),true);
+  if(b&&b.isConnected)try{b.focus();}catch(e){}
 }
 document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;
@@ -51722,6 +51883,28 @@ const FR_UI={
    {n?un|des} picks a word by the same rule (with a digit, {n2?s}). Each pattern needs words of its own besides the
    slots, or a {c}. build.py cuts the object between the FR_MORE marks into a file only a page in French downloads. */
 /*FR_MORE*/const FR_MORE={d:{
+"How honours pay":"Ce que rapportent les distinctions",
+"Achievements give prestige":"Les succès donnent du prestige",
+"Prestige raises your rank":"Le prestige élève votre rang",
+"Every new rank pays":"Chaque nouveau rang rapporte",
+"Tier":"Niveau",
+"Land credits":"Crédits de terre",
+"A new card border":"Une nouvelle bordure de carte",
+"A few ranks also bring a title or a design. Beyond these rewards, prestige adds no strength to your economy or your armies.":"Quelques rangs apportent aussi un titre ou un motif. Au-delà de ces récompenses, le prestige ne renforce ni votre économie ni vos armées.",
+"Gives":"Rapporte",
+"Gave":"A rapporté",
+"Rewards":"Récompenses",
+"Pays land credits":"Rapporte des crédits de terre",
+"Unlocks a design":"Débloque un motif",
+"Your rank":"Votre rang",
+"Their rank":"Leur rang",
+"Show only the ranks near yours":"Ne montrer que les rangs proches du vôtre",
+"Show only the ranks near theirs":"Ne montrer que les rangs proches du leur",
+"Earning this takes you to":"Ce succès vous fait passer au rang",
+"Recorded at your next decision, this takes you to":"Enregistré à votre prochaine décision, ce succès vous fait passer au rang",
+"Honours pay land credits too:":"Les distinctions rapportent aussi des crédits de terre :",
+"Nothing in this category pays land credits: only Platinum, Prismatic and Obsidian achievements do.":"Rien dans cette catégorie ne rapporte de crédits de terre : seuls les succès Platine, Prismatique et Obsidienne en rapportent.",
+"Nothing in this category unlocks a design.":"Rien dans cette catégorie ne débloque de motif.",
 "Drill Ground":"Terrain d’exercice",
 "Game words":"Mots du jeu",
 "Explain game words where they appear":"Expliquer les mots du jeu là où ils paraissent",
@@ -53724,6 +53907,21 @@ const FR_UI={
 "Alliances · this week":"Alliances · cette semaine",
 "1 share waiting for you":"1 part vous attend"
 },p:[
+["Earning this takes you up {n} ranks, to","Ce succès vous fait monter de {n} rangs, jusqu’au rang"],
+["Recorded at your next decision, this takes you up {n} ranks, to","Enregistré à votre prochaine décision, ce succès vous fait monter de {n} rangs, jusqu’au rang"],
+["{n} ranks, from {x1} to {x2}. Each needs a little more prestige than the one before.","{n} rangs, de {x1} à {x2}. Chacun demande un peu plus de prestige que le précédent."],
+["Show all {n} ranks","Afficher les {n} rangs"],
+[": {n1} land credits, {n2} iron, {n3} goods and a new card border.",": {n1} crédits de terre, {n2} fer, {n3} biens et une nouvelle bordure de carte."],
+[": {n1} land credits, {n2} iron, {n3} goods, a new card border and a design.",": {n1} crédits de terre, {n2} fer, {n3} biens, une nouvelle bordure de carte et un motif."],
+[": {n1} land credits, {n2} iron, {n3} goods, a new card border and {n4} designs.",": {n1} crédits de terre, {n2} fer, {n3} biens, une nouvelle bordure de carte et {n4} motifs."],
+[": {n1} land credits, {n2} iron, {n3} goods and {n4} new card borders.",": {n1} crédits de terre, {n2} fer, {n3} biens et {n4} nouvelles bordures de carte."],
+[": {n1} land credits, {n2} iron, {n3} goods, {n4} new card borders and a design.",": {n1} crédits de terre, {n2} fer, {n3} biens, {n4} nouvelles bordures de carte et un motif."],
+[": {n1} land credits, {n2} iron, {n3} goods, {n4} new card borders and {n5} designs.",": {n1} crédits de terre, {n2} fer, {n3} biens, {n4} nouvelles bordures de carte et {n5} motifs."],
+["Takes you to {x}","Vous fait passer au rang {x}"],
+["{x} brings","Ce que rapporte {x}"],
+["{n} prestige","{n} de prestige"],
+["{n} land credits","{n} crédits de terre"],
+["{n} land credit","{n} crédit de terre"],
 ["{t} {n} a day for {n2} days","{t} {n} par jour pendant {n2} jours"],["{t} {n} a day for {n2} day","{t} {n} par jour pendant {n2} jour"],["{n} {t} now","{n} {t} tout de suite"],["{x}: loyalty {n}","{x} : loyauté {n}"],["{t} {n} a day until {x}","{t} {n} par jour jusqu’à {x}"],
 ["{n1} alliance goals · {n2} reached","{n1} objectifs d’alliance · {n2} atteint{n2?s}"],
 ["{n} shares waiting for you","{n} parts vous attendent"],

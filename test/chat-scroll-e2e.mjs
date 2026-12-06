@@ -33,8 +33,12 @@ const s = v => ({ stringValue: v }), n = v => ({ integerValue: String(v) });
 const chatLine = (x, t, extra = {}) => ({ a: s(uidB), nm: s('Chatterly'), x: s(x), t: n(t), exp: { timestampValue: new Date(t + 30 * 864e5).toISOString() }, ...extra });
 const words = i => `Line ${i}: the harbour master reports ${i % 3 ? 'a quiet tide' : 'a long queue of grain ships waiting for a berth, and asks every nation to be patient with the cranes'}.`;
 const T0 = Date.now() - 70 * 60000;
-await Promise.all(Array.from({ length: 60 }, (_, i) => put(`rchat/${reg}/chat/seed${String(i).padStart(3, '0')}`, chatLine(words(i), T0 + i * 60000))));
-await Promise.all(Array.from({ length: 60 }, (_, i) => put(`rchat/world/chat/wseed${String(i).padStart(3, '0')}`, chatLine('World ' + words(i), T0 + i * 60000, { rg: s(reg) }))));
+const seeded = (await Promise.all([
+  ...Array.from({ length: 60 }, (_, i) => put(`rchat/${reg}/chat/seed${String(i).padStart(3, '0')}`, chatLine(words(i), T0 + i * 60000))),
+  ...Array.from({ length: 60 }, (_, i) => put(`rchat/world/chat/wseed${String(i).padStart(3, '0')}`, chatLine('World ' + words(i), T0 + i * 60000, { rg: s(reg) })))
+].map(p => p.then(r => r.status, e => String(e && e.message || e))))).filter(x => x !== 200);
+/* a failed write once looked like a chat that would not load (6 Dec 2026): say so here instead */
+check('the 120 test lines are written', !seeded.length, JSON.stringify(seeded.slice(0, 5)));
 
 /* how far the box is from its bottom, and whether the newest line is in sight */
 const gap = (p, sel) => p.$eval(sel, el => Math.round(el.scrollHeight - el.scrollTop - el.clientHeight)).catch(() => -1);

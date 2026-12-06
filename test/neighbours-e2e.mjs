@@ -49,7 +49,7 @@ check('the gift is saved with the record', await until(async () => ((await natio
 
 /* ── 2. the newcomer takes it in ── */
 check('the newcomer takes the parcel in, once, and is told', await until(() => N.evaluate(v => (G.S.nation.wlr || []).some(g => g.f === v && g.k === 'timber'), uidV), 120000), JSON.stringify(await N.evaluate(() => G.S.nation.wlr)));
-check('with a notice naming the giver and the note', /Veterania put 20 timber in your welcome basket: “Ask us anything in the chat\.”/.test(await told(N)), await told(N));
+check('with a notice naming the giver and the note', await until(async () => /Veterania put 20 timber in your welcome basket: “Ask us anything in the chat\.”/.test(await told(N)), 45000), await told(N)); // behind the founding's toasts
 check('and noted in the log, for the bell', await N.evaluate(() => (G.S.nation.log || []).some(l => l.k === 'wlget')));
 await nav(N, 'region');
 check('the Region page shows the newcomer its basket, with a way to thank them', await until(async () => /Welcome basket/.test(await text(N, '.rgn-wlb')) && /Veterania/.test(await text(N, '.rgn-wlb')) && !!(await N.$('.rgn-wlb [data-act="wlb-thanks"]'))), await text(N, '.rgn-wlb'));
