@@ -27504,7 +27504,7 @@ const BUILDINGS={
   university:{n:'University',c:'soc',d:'Education +4 and Science +3 when completed, then goods +1 a day.',cost:{timber:15,goods:20},h:6,res:{goods:[0,1]},once:{edu:4,sci:3}},
   hospital:{n:'Hospital',c:'soc',d:'Public Health +4 when completed. Population growth +5%.',cost:{timber:12,goods:15},h:4,growth:0.05,once:{health:4}},
   housing:{n:'Housing Estates',c:'soc',d:'Population growth +8%. Uses 1 food a day. Upgraded to gold, its high-rise flats give the city one more building block.',cost:{timber:20,goods:5},h:3,growth:0.08,up:{food:1}},
-  theatre:{n:'Theatre',c:'soc',d:'Culture +4, Happiness +2 and Tourism +1 when completed.',cost:{timber:10,goods:15},h:3,once:{culture:4,happy:2,tour:1}},
+  theatre:{n:'Theatre',c:'soc',ugx:1,d:'Culture +4, Happiness +2 and Tourism +1 when completed. Each of its five upgrades lifts the city’s mood by 1 more, and each new one is Tourism +1.',cost:{timber:10,goods:15},h:3,once:{culture:4,happy:2,tour:1}},
   barracks:{n:'Barracks',c:'def',d:'Army strength +6%. Uses 1 food and 0.5 iron a day.',cost:{timber:15,iron:10},h:4,army:0.06,up:{food:1,iron:0.5}},
   fortress:{n:'Fortress',c:'def',d:'Your hexes within 3 of the city are 30% harder to take. Uses 0.5 iron a day.',cost:{timber:10,iron:20},h:6,fort:0.3,up:{iron:0.5}},
   cathedral:{n:'Grand Cathedral',c:'won',w:1,d:'Religiousness +6, Happiness +3 and Tourism +3 when completed. Pilgrims add 4% to your economy.',cost:{timber:60,goods:50,iron:20},h:24,prosper:0.04,once:{relig:6,happy:3,tour:3}},
@@ -27561,7 +27561,7 @@ const bEffMemo=new Map();
 function bEff(k,t,ln){
   const B=BUILDINGS[k];if(!B||!(t>=2))return B;const L=bTierLine(k,t,ln);if(!L)return B;
   const key=k+'|'+t+'|'+ln;let v=bEffMemo.get(key);
-  if(!v){v=Object.assign({},B,{n:L.n,d:L.d,res:L.res||null,up:L.up||null,army:L.army||0,prosper:L.prosper||0,slots:L.slots||0,mood:L.mood,upFlat:1,tier:t,line:bTierLineKey(k,t,ln),base:B.n});bEffMemo.set(key,v);}
+  if(!v){v=Object.assign({},B,{n:L.n,d:L.d,res:L.res||null,up:L.up||null,army:L.army||0,prosper:L.prosper||0,slots:L.slots||0,mood:L.mood,growth:L.growth!=null?L.growth:(B.growth||0),room:L.room!=null?L.room:(B.room||0),xl:L,upFlat:1,tier:t,line:bTierLineKey(k,t,ln),base:B.n});bEffMemo.set(key,v);}
   return v;
 }
 const NEED_TXT={flat:'For cities with no hills nearby: where there are hills, build an Iron Mine.',hills:'Needs hills, mountains or an iron deposit near the city.',oil:'Needs an oil deposit near the city.',coast:'Coastal cities only.',sci:'Needs Science & Technology of 60 or more.'};
@@ -27640,7 +27640,7 @@ function cityState(T){
   if(cityMemo.v&&cityMemo.T===T&&cityMemo.k===k)return cityMemo.v;
   const all=[];
   for(const x of T.list){
-    if(x.npc){for(const c of npcCities(x.id)){if(typeof npcGone==='function'&&npcGone(x.id,c))continue;all.push({id:c.id,c:c.c,nm:c.nm,cap:!!c.cap,fid:x.id,fn:x.n,npc:true,done:c.b.slice(),prog:[]});}continue;}
+    if(x.npc){for(const c of npcCities(x.id)){if(typeof npcGone==='function'&&npcGone(x.id,c))continue;all.push({id:c.id,c:c.c,nm:c.nm,cap:!!c.cap,fid:x.id,fn:x.n,npc:true,done:c.b.slice(),prog:[],ntr:c.cap&&typeof npcTr==='function'?npcTr(x.id,c.b):null});}continue;}
     for(const c of cityList(x.n)){
       const done=[],prog=[];for(const b of c.b||[]){if(!BUILDINGS[b.k])continue;if(b.d<=now)done.push(b.k);else prog.push(b);}
       const ct={id:c.id,c:c.c,nm:cityLabel(x.n,c),cap:c.c===x.cap,fid:x.id,fn:x.n,npc:false,done,prog,rec:c,ug:cxUpMap(c,now),tr:cxTrMap(c,now),el:elMap(c,now)};Object.defineProperty(ct,'tT',{value:T});cxMoodOn(ct,now);all.push(ct);
@@ -27660,6 +27660,8 @@ function cityState(T){
     for(const key of ct.done){
       const tq=ct.tr&&ct.tr[key],B=tq?bEff(key,tq.t,tq.ln):BUILDINGS[key];a.dev++;if(B.w)a.wonders.push(B.n);if(bldAgg(a,B,key,T.list[ct.hi]))continue;
       const lm=ct.ug&&ct.ug[key]?CX_LV[ct.ug[key]]:1,om=lm*(ct.mk||1);
+      /* tier II lines (2026-12-05): a Garden Suburb's room grows with its blocks; a Newcomers’ Quarter's immigration, the best one */
+      if(B.xl){if(B.xl.room&&lm>1)a.room=(a.room||0)+B.xl.room*(lm-1);if(B.xl.mig){const v=B.xl.mig*lm;if(v>(a.t2mig||0)){a.mig=(a.mig||0)+v-(a.t2mig||0);a.t2mig=v;}}}
       if(B.res)for(const r in B.res){const [m,f]=B.res[r];a.add[r]+=(m*yieldOf(r)+f)*om;}
       /* a Harbour's fishing grounds and its purple or gold goods (fsHarbour), flat */
       if(key==='harbour'){const x=fsHarbour(ct);a.add.food+=x.food;a.add.goods+=x.goods;}
@@ -31693,7 +31695,7 @@ function sizeRate(p){p=Math.max(0.1,+p||0);return (1+(GROW_BOOM-1)*Math.min(1,Ma
 function newRate(n,now){const f=+(n&&n.founded)||0;return f>0&&(now||Date.now())-f<NEW_DAYS*864e5?NEW_BOOST:1;}
 function newNote(n,now){now=now||Date.now();if(newRate(n,now)===1)return '';const h=Math.max(1,Math.ceil((+n.founded+NEW_DAYS*864e5-now)/36e5));return `<p class="hint">A new nation: growing ${Math.round((NEW_BOOST-1)*100)}% faster for ${h} more hour${h===1?'':'s'}.</p>`;}
 function sizeNote(p){const f=sizeRate(p);return f>1.005?`<p class="hint">A young nation: growing ${fmt1(f)}× as fast until ${fmtPopShort(BOOM_TO)} people.</p>`:f<0.995?`<p class="hint">At this size, growth runs at ${Math.round(f*100)}% of its usual pace.</p>`:'';}
-function rateOf(n,now){const s=n.s;return Math.min(RATE_TOP,0.06*(0.55+s.health/250+s.safety/400+s.happy/400+s.wealth/500)*(n.gm||1)*(1-Math.max(0,s.tax-50)/150)*sizeRate(n.pop)*newRate(n,now));}
+function rateOf(n,now){const s=n.s;return Math.min(RATE_TOP,0.06*(0.55+s.health/250+s.safety/400+s.happy/400+s.wealth/500)*(n.gm||1)*(1-Math.max(0,s.tax-50-(typeof ct2TaxFree==='function'?ct2TaxFree(n,now):0))/150)*sizeRate(n.pop)*newRate(n,now));}
 function npcPop(n,now){const P0=n.pop,K=P0*(NPC_ROOM[n.id]||1.5),t=Math.max(0,(now||Date.now())-NPC_EPOCH)/DAY;return K/(1+(K-P0)/P0*Math.exp(-0.012*t));}
 function logistic(P0,K,r,dt){return P0<=K?K/(1+(K-P0)/P0*Math.exp(-r*dt)):K+(P0-K)*Math.exp(-0.02*dt);}
 function popNow(n,now){
@@ -31715,10 +31717,10 @@ function growthText(n){const d=totalGrowth(n);if(Math.abs(d)<0.00005)return 'Sta
 function capacityOf(id,n){
   const T=territory(),i=T.byId[id];if(i===undefined)return Math.max(50,(n.pop||5)*1.5);
   const P=geoProfile(id);let k=0;if(P)P.cnt.forEach((v,b)=>{k+=v*(LAND_CAP[b]||1);});
-  let cities=0,blds=0;try{for(const ct of cityState(T).all){if(!ct.active||ct.hi!==i)continue;cities++;blds+=ct.done.length+bldRoom(ct,T);}}catch(e){}
-  const s=n.s,tech=0.8+s.sci/250+s.health/500;
+  const q={phi:0,stores:0};let cities=0,blds=0;try{for(const ct of cityState(T).all){if(!ct.active||ct.hi!==i)continue;cities++;blds+=ct.done.length+bldRoom(ct,T);if(ct.tr&&typeof ct2Cap==='function')ct2Cap(ct,q);}}catch(e){}
+  const s=n.s,tech=0.8+s.sci/250+s.health/500*(1+q.phi);
   let food=1;try{const E=economy(),j=E.T.byId[id];if(j!==undefined)food=Math.min(1,E.ratio.food[j]);}catch(e){}
-  return Math.round(Math.max(10,(k+cities*6+blds)*tech*(0.5+0.5*food)*densOf(n,Date.now()))*100)/100;
+  return Math.round(Math.max(10,(k+cities*6+blds)*tech*(q.stores?0.75+0.25*food:0.5+0.5*food)*densOf(n,Date.now()))*100)/100;
 }
 function growthSnap(n){if(!n||n.npc)return;gcAdvance(n,Date.now());try{const e=econOf(n);if(e)n.gm=Math.round(e.growth*1000)/1000;}catch(err){}n.pk=cellOf(n.loc)>=0?capacityOf(myId(),n):Math.max(50,n.pop*1.5);n.pr=Math.round(rateOf(n)*1e5)/1e5;n.peak=Math.max(n.peak||0,n.pop||0);}
 
@@ -34105,7 +34107,9 @@ const ACH_RANKS=[[0,'Unregistered','Not yet in any ledger, though one clerk has 
   [44400,'The Open Book','Nothing is hidden, nothing is finished, and the next page is already turning.']];
 const ACH_PRESTIGE={'a-gold':500,'f-stars':1000,'t-venerable':1500,'t-legendary':2500,'t-mythic':5000,'t-eternal':5500,...Object.fromEntries(ID_BD.slice(1).map(([id],i)=>[id,ACH_RANKS[i+1][0]]))};
 const ACH=[],ACH_BY_ID={},ACH_BY_U={};
-function achDef(c,id,t,n,d,g,f,o){const a=Object.assign({c,id,t,n,d,g,f},o||{});ACH.push(a);ACH_BY_ID[id]=a;if(a.u){ACH_BY_U[a.u]=a;const tw=achTwin(a.u);if(tw)ACH_BY_U[tw]=a;}return a;}
+function achDef(c,id,t,n,d,g,f,o){const a=Object.assign({c,id,t,n,d,g,f},o||{});ACH.push(a);ACH_BY_ID[id]=a;if(a.u){ACH_BY_U[a.u]=a;const tw=achTwin(a.u);if(tw)ACH_BY_U[tw]=a;}for(const u of a.us||[])ACH_BY_U[u]=a;return a;}
+/* an achievement's unlocks: u, and since 2026-12-05 any more it gives (us) */
+function achUs(a){return a?(a.u?[a.u]:[]).concat(Array.isArray(a.us)?a.us:[]):[];}
 /* an unlock that comes with a twin: the charge and the same icon as a flag emblem, both from one achievement */
 function achTwin(u){const U=UNLOCKS[u];return U&&U.tw&&UNLOCKS[U.tw]?U.tw:'';}
 
@@ -34424,7 +34428,7 @@ achDef('bld','bld-ug-city','g','Gilded City','Give every building in one city al
 achDef('bld','bld-ug-gold25','p','Midas Touch','Have 25 buildings with the gold block.',25,x=>aCxLv(x,5));
 /* building tiers (2026-11-16): the first retool past gold, five of them, and a tier II building at gold again */
 const aTiers=x=>achM(x,'tiers',()=>{const o=[];for(const c of x.n.cities||[])for(const b of c.b||[]){try{if(b.d<=x.now&&BUILDINGS[b.k]){const t=cxTier(b,x.now);if(t.t>=2)o.push(cxUps(b,x.now));}}catch(e){}}return o;});
-achDef('bld','bld-tier2','s','Second Shift','Retool a building with all five upgrades to tier II: a Factory, a Market Hall or a Sawmill.',1,x=>aTiers(x).length,{fm:'bool'});
+achDef('bld','bld-tier2','s','Second Shift','Retool a building with all five upgrades to tier II.',1,x=>aTiers(x).length,{fm:'bool'});
 achDef('bld','bld-tier5','g','Smokestack Skyline','Have five buildings at tier II.',5,x=>aTiers(x).length);
 achDef('bld','bld-tier-gold','p','Gold on Gold','Give a tier II building all five of its new upgrades.',1,x=>achYes(aTiers(x).some(u=>u>=5)),{fm:'bool'});
 achDef('law','law-1500','p','Statute Book of Babel','Make 1,500 decisions. Nobody has read all of them, including you.',1500,aDec);
@@ -34512,7 +34516,7 @@ COMMIT_HOOKS.push((n,old,now)=>{
   if(!got.length)return [];
   const pts=got.reduce((s,a)=>s+ACH_TIER[a.t].p,0),after=before+pts,r0=achRankOf(n,before),r1=achRankOf(n,after);
   if(quiet)return [{links:rewardRefs('achievement',got),m:`The honours office has caught up with your record: ${got.length} ${got.length===1?'achievement':'achievements'} already earned, worth ${fmt0(pts)} prestige. See the Achievements page.`}];
-  const ul=got.filter(a=>a.u).map(a=>achUnlockWords(a.u)).concat(Object.entries(ACH_PRESTIGE).filter(([u,t])=>{const k=ID_BD.findIndex(q=>q[0]===u);return k>0?k>r0.i&&k<=r1.i:before<t&&after>=t;}).map(([u])=>achUnlockWords(u))).filter(Boolean);
+  const ul=got.flatMap(achUs).map(achUnlockWords).concat(Object.entries(ACH_PRESTIGE).filter(([u,t])=>{const k=ID_BD.findIndex(q=>q[0]===u);return k>0?k>r0.i&&k<=r1.i:before<t&&after>=t;}).map(([u])=>achUnlockWords(u))).filter(Boolean);
   const best=got.slice().sort((a,b)=>ACH_TIER[b.t].p-ACH_TIER[a.t].p);
   let txt=got.length===1?`Achievement earned: ${achQ(got[0].n)} (${achTierWord(got[0].t)}, ${pts} prestige).`:got.length<=3?`${got.length} achievements earned: ${list(got.map(a=>achQ(a.n)))} (+${pts} prestige).`:`${got.length} achievements earned, among them ${list(best.slice(0,2).map(a=>achQ(a.n)))} (+${fmt0(pts)} prestige).`;
   if(ul.length)txt+=` Unlocked: ${ul.length<=3?list(ul):ul.slice(0,2).join(', ')+' and '+(ul.length-2)+' more'}.`;
@@ -34547,7 +34551,7 @@ NOTIF_SOURCES.push((n,now)=>{
     const nm=a=>a.sec?'a secret achievement':achQ(a.n);
     let txt=g.as.length===1?`Achievement earned: ${nm(g.as[0])} (${achTierWord(g.as[0].t)}, ${pts} prestige).`:g.as.length<=3?`Achievements earned: ${list(g.as.map(nm))} (+${pts} prestige).`:`${g.as.length} achievements recorded, worth ${fmt0(pts)} prestige, among them ${nm(g.as[0])}.`;
     if(r1.i>r0.i)txt+=` Your rank rose to ${r1.name}.`;
-    out.push({t:g.t,k:'ach',kl:'Honours',txt,go:'achievements',links:rewardRefs('achievement',g.as).concat(g.as.filter(a=>a.u&&UNLOCKS[a.u]).map(a=>({kind:'unlock',id:a.u})))});}
+    out.push({t:g.t,k:'ach',kl:'Honours',txt,go:'achievements',links:rewardRefs('achievement',g.as).concat(g.as.flatMap(achUs).filter(u=>UNLOCKS[u]).map(u=>({kind:'unlock',id:u})))});}
   return out;
 });
 HAP_SOURCES.push((x,now)=>{
@@ -34564,7 +34568,7 @@ HAP_SOURCES.push((x,now)=>{
 
 /* ───────── rewards ───────── */
 UNLOCK_SOURCES.push({
-  earned:n=>{const out=[];if(!n||!n.ach)return out;for(const id of achEarnedIds(n)){const a=ACH_BY_ID[id];if(a.u){out.push(a.u);const tw=achTwin(a.u);if(tw)out.push(tw);}}const p=achPoints(n);for(const [u,t] of Object.entries(ACH_PRESTIGE))if(p>=t)out.push(u);
+  earned:n=>{const out=[];if(!n||!n.ach)return out;for(const id of achEarnedIds(n)){const a=ACH_BY_ID[id];if(a.u){out.push(a.u);const tw=achTwin(a.u);if(tw)out.push(tw);}if(a.us)for(const u of a.us)out.push(u);}const p=achPoints(n);for(const [u,t] of Object.entries(ACH_PRESTIGE))if(p>=t)out.push(u);
     /* and the border of every rank held, also one kept from before the ladder was stretched */
     for(let i=1,rk=Math.min(ID_BD.length-1,achRankOf(n,p).i);i<=rk;i++)if(!out.includes(ID_BD[i][0]))out.push(ID_BD[i][0]);return out;},
   how:u=>{const a=ACH_BY_U[u];if(a)return `Earn the ${achTierWord(a.t)} achievement ${achQ(a.n)}.`;const t=ACH_PRESTIGE[u];if(t!=null){const r=ACH_RANKS.find(q=>q[0]===t);return `Reach ${fmt0(t)} prestige${r?`, the rank of ${r[1]}`:''}.`;}return null;}
@@ -34633,7 +34637,7 @@ function achCard(q,ctx){
   else if(!hide&&a.fm==='bool')meta.push('Not yet');
   if(ctx.players>1){const h=ctx.rar[a.id]||0;meta.push(h?`Held by ${h} of ${ctx.players} player nations`:`No player nation holds it yet`);}
   if(a.mp&&!on&&!hide)meta.push('Needs another player nation');
-  const rw=a.u&&!hide&&UNLOCKS[a.u]?`<p class="ach-rw">${on?'Reward':'Unlocks'}: ${esc(achUnlockWords(a.u))}${ctx.me?` <button class="linkish small" ${/^pp/.test(UNLOCKS[a.u].k)?'data-act="go" data-v="passport"':`data-act="cz-show" data-id="${esc(a.u)}"`}>${(/^pp/.test(UNLOCKS[a.u].k)?['Use it on the Passport page','See it on the Passport page']:UNLOCKS[a.u].k==='accent'?['Use it in Settings','See it in Settings']:['Use it on the Customise page','See it on the Customise page'])[on?0:1]}</button>`:''}</p>`:'';
+  const rw=hide?'':achUs(a).filter(u=>UNLOCKS[u]).map(u=>`<p class="ach-rw">${on?'Reward':'Unlocks'}: ${esc(achUnlockWords(u))}${ctx.me?` <button class="linkish small" ${/^pp/.test(UNLOCKS[u].k)?'data-act="go" data-v="passport"':`data-act="cz-show" data-id="${esc(u)}"`}>${(/^pp/.test(UNLOCKS[u].k)?['Use it on the Passport page','See it on the Passport page']:UNLOCKS[u].k==='accent'?['Use it in Settings','See it in Settings']:['Use it on the Customise page','See it on the Customise page'])[on?0:1]}</button>`:''}</p>`).join('');
   return `<article id="ach-${a.id}" tabindex="-1" class="ach-card at-${a.t}${on?' on':''}${hide||hideMine?' sec':''}" aria-label="${esc(nm)}${on?', earned':''}">
     <div class="ach-badge ai-${hide||hideMine?'lock':a.c}" aria-hidden="true"></div>
     <div class="ach-main"><div class="ach-top"><h3 class="ach-n">${esc(nm)}</h3><span class="ach-tier">${achMedal(a.t)}${ACH_TIER[a.t].n} · ${ACH_TIER[a.t].p}${ACH_TIER_LC[a.t]?` · +${ACH_TIER_LC[a.t]} land`:''}</span></div>
@@ -44507,7 +44511,7 @@ function bldAgg(a,B,key,x){
   return false;
 }
 /* extra capacity units from a city: room from working buildings, and dormant ones stop counting */
-function bldRoom(ct,T){const x=T.list[ct.hi],g=x?ldrWork(x.n):[];let r=0;for(const k of ct.done){const B=BUILDINGS[k];if(!B)continue;if(B.lead&&!g.includes(B.lead))r-=1;else if(B.room)r+=B.room;}return r;}
+function bldRoom(ct,T){const x=T.list[ct.hi],g=x?ldrWork(x.n):[];let r=0;for(const k of ct.done){const tq=ct.tr&&ct.tr[k],B=tq?bEff(k,tq.t,tq.ln):BUILDINGS[k];if(!B)continue;if(B.lead&&!g.includes(B.lead))r-=1;else if(B.room)r+=B.room*(B.xl&&B.xl.room&&ct.ug&&ct.ug[k]?CX_LV[ct.ug[k]]:1);}return r;}
 let bfxBusy=false,BFX_HAND=null;const BFX_MEMO=new WeakMap();
 /* a nation's city aggregate, reused while cityState has not been recomputed (and for a second at most);
    economy() hands over the ones it has (BFX_HAND, with the cityState they came from) */
@@ -49751,7 +49755,8 @@ function blkMs(ct,doc,now){
   if(t0>0){const y=Math.max(0,(now-t0)/YEAR_MS),g=BLK_AGE.filter(a=>y>=a).length;o.age={g,have:y,nx:g<BLK_AGE.length?t0+BLK_AGE[g]*YEAR_MS:null};}
   const ug=ct.ug||{},done=ct.done||[],gold=done.filter(k=>ug[k]>=5||!!(ct.tr&&ct.tr[k])).length,gg=Math.min(BLK_GOLD_MAX,Math.floor(gold/BLK_GOLD));
   o.gold={g:gg,have:gold,nx:gg<BLK_GOLD_MAX?(gg+1)*BLK_GOLD:null};
-  const hs=done.includes('housing');o.high={g:hs&&ug.housing>=5?1:0,have:hs?ug.housing||0:-1};
+  const hs=done.includes('housing'),hq=!!(ct.tr&&ct.tr.housing),tw=hq&&typeof ct2LineOf==='function'&&ct2LineOf(ct,'housing')==='tower'?1:0;
+  o.high={g:hs&&(hq||ug.housing>=5)?1+(tw?(ug.housing>=5?2:1):0):0,have:hs?(hq?5:ug.housing||0):-1};if(tw){o.high.tw=1;o.high.g2=ug.housing||0;}
   const ti=blkTi(ct.rec);o.ti={g:ti,have:ti,nx:ti<BLK_TI.length?BLK_TI[ti]:null};
   if(ct.cap){const d=doc?decisions(doc):0,g=BLK_DEC.filter(a=>d>=a).length;o.dec={g,have:d,nx:g<BLK_DEC.length?BLK_DEC[g]:null};}
   for(const k of ['age','gold','high','ti','dec'])if(o[k])o.v+=o[k].g;
@@ -49762,7 +49767,7 @@ function blkMsGot(ms){
   const out=[];if(!ms)return out;
   if(ms.age&&ms.age.g)out.push(`${BLK_AGE[ms.age.g-1]} years standing`);
   if(ms.gold&&ms.gold.g)out.push(`${ms.gold.g*BLK_GOLD} buildings in gold`);
-  if(ms.high&&ms.high.g)out.push('high-rise flats');
+  if(ms.high&&ms.high.g)out.push(ms.high.tw?'towers':'high-rise flats');
   if(ms.ti&&ms.ti.g)out.push(ms.ti.g===1?'the title Town':`the titles ${list(BLK_TI.slice(0,ms.ti.g).map(t=>t.n))}`);
   if(ms.dec&&ms.dec.g)out.push(`${fmt0(BLK_DEC[ms.dec.g-1])} edicts decided`);
   return out;
@@ -49773,7 +49778,7 @@ function blkMsRows(ct,ms){
   const rows=[],nm=ct.nm,n=v=>v===1?'one':String(v);
   if(ms.age){const a=ms.age,y=Math.floor(a.have);rows.push([`Age: +1 at ${list(BLK_AGE.map(String))} years (${list(BLK_AGE.map(v=>String(blkYrDays(v))))} days). ${nm} is ${y} ${y===1?'year':'years'} old${a.nx?`; the next block comes on ${fmtDate(a.nx)}`:''}.`,a.g,BLK_AGE.length]);}
   if(ms.gold){const g=ms.gold;rows.push([`Buildings in gold: +1 for every ${BLK_GOLD} upgraded to gold, up to +${BLK_GOLD_MAX}. ${g.have?`${cap1(n(g.have))} so far`:'None yet'}${g.nx?`; the next block comes at ${g.nx} in gold`:''}.`,g.g,BLK_GOLD_MAX]);}
-  if(ms.high){const h=ms.high;rows.push([`High-rise flats: +1 while the Housing Estates here are upgraded to gold. ${h.have<0?'No Housing Estates yet.':h.g?'Done.':`${h.have?`${h.have} of 5 upgrades so far`:'Not upgraded yet'}.`}`,h.g,1]);}
+  if(ms.high){const h=ms.high;rows.push(h.tw?[`High-rise flats and towers: +1 for the Housing Estates upgraded to gold, +1 for the Tower Estate, and +1 more when it reaches gold II. ${h.g>=3?'Done.':`${h.g2} of 5 tier II upgrades so far.`}`,h.g,3]:[`High-rise flats: +1 while the Housing Estates here are upgraded to gold. ${h.have<0?'No Housing Estates yet.':h.g?'Done.':`${h.have?`${h.have} of 5 upgrades so far`:'Not upgraded yet'}.`}`,h.g,1]);}
   if(ms.ti){const t=ms.ti;rows.push([`Titles: ${list(BLK_TI.map(q=>q.n))}, +1 each. A city earns the next when a finished building stands on every block, with at least ${list(BLK_TI.map(q=>String(q.at)))} buildings. ${t.nx?`Next: ${t.nx.n}, with at least ${t.nx.at} buildings.`:`${nm} holds every title.`}`,t.g,BLK_TI.length]);}
   if(ms.dec){const d=ms.dec;rows.push([`Edicts decided, for the capital: +1 at ${list(BLK_DEC.map(v=>fmt0(v)))}. ${fmt0(d.have)} so far.`,d.g,BLK_DEC.length]);}
   return rows;
@@ -89197,9 +89202,9 @@ function cxLvBits(ct,k,mine,now){
   if(e.uu&&e.uu.d>now)return `<span class="cx-lv">Fitting the ${CX_UG[e.uu.u-1].c} upgrade, ${e.uu.u} of ${CX_UG_MAX}: <span data-live="build" data-d="${e.uu.d}">${fmtDur(e.uu.d-now)}</span> left. <button class="linkish small" data-act="cx-up-no" data-id="${esc(ct.id)}" data-k="${k}">Stop</button></span>${qb}`;
   const tb=tierBits(ct,k,b,e,now);if(tb)return tb;
   if(qb&&(cxUpBusy(ct.rec,now)||e.uq&&e.uq.length)&&cxUps(b,now)<CX_UG_MAX)return qb;
-  const g=cxUps(b,now);if(g>=CX_UG_MAX)return `<span class="cx-lv">All five upgrades done: ${k==='granary'?'no food spoils at all':nbUgLine(k,g,S.nation.policies)||'it works at double strength'}${k==='housing'?', and its high-rise flats give the city one more block':''}.</span>`;
+  const g=cxUps(b,now);if(g>=CX_UG_MAX)return `<span class="cx-lv">All five upgrades done: ${k==='granary'?'no food spoils at all':nbUgLine(k,g,S.nation.policies)||'it works at double strength'}${k==='housing'?(typeof ct2HsWords==='function'?ct2HsWords(ct,b,now):', and its high-rise flats give the city one more block'):''}.</span>`;
   const U=CX_UG[g],st=stockNow(S.nation,now),q=cxUpQuote(S.nation,ct,k,g+1,cxTier(b,now).t),p=cxUpProblem(S.nation,ct,k,st,now);
-  return `<span class="cx-lv"><button class="linkish small" data-act="cx-up" data-id="${esc(ct.id)}" data-k="${k}"${p?' disabled':''}><i class="ugb-dot ugb-${U.c}" aria-hidden="true"></i>Upgrade to ${U.c}</button> <span class="cx-lv-c">${g+1} of ${CX_UG_MAX}, ${U.r} · ${esc(costText(q.cost))} · ${q.hours} h · ${k==='granary'?esc(granaryLine(g+1).replace(/ instead of .*/,'')):nbUgLine(k,g+1)?esc(nbUgLine(k,g+1,S.nation.policies)):`+${Math.round(U.fx*100)}% of its base effect`}${k==='housing'&&g+1===CX_UG_MAX?' and one more building block':''}${p&&!/^You need/.test(p)?' · '+esc(p):''}</span></span>${p?'':qb}`;
+  return `<span class="cx-lv"><button class="linkish small" data-act="cx-up" data-id="${esc(ct.id)}" data-k="${k}"${p?' disabled':''}><i class="ugb-dot ugb-${U.c}" aria-hidden="true"></i>Upgrade to ${U.c}</button> <span class="cx-lv-c">${g+1} of ${CX_UG_MAX}, ${U.r} · ${esc(costText(q.cost))} · ${q.hours} h · ${k==='granary'?esc(granaryLine(g+1).replace(/ instead of .*/,'')):nbUgLine(k,g+1)?esc(nbUgLine(k,g+1,S.nation.policies)):`+${Math.round(U.fx*100)}% of its base effect`}${k==='housing'&&g+1===CX_UG_MAX&&(cxTier(b,now).t<2||(typeof ct2LineOf==='function'&&ct2LineOf(ct,'housing')==='tower'))?' and one more building block':''}${p&&!/^You need/.test(p)?' · '+esc(p):''}</span></span>${p?'':qb}`;
 }
 function cxCatBar(n,ct){
   const cur=S.cxCat||'all';
@@ -89501,7 +89506,7 @@ cxLvBits=(f=>function(ct,k,mine,now){return f.apply(this,arguments)+elBits(ct,k,
    cabinet's and the city's builders' bonuses apply), counts as the city's one upgrade at a time, and the building keeps
    working at gold meanwhile. Stop gives back half, as for an upgrade. When it is done (a save's COMMIT_HOOKS, or
    tierSettle before an upgrade starts) the record gets tr and ln and its blocks start again. */
-const tierA=s=>(/^[AEIOU]/i.test(s)?'an ':'a ')+s;
+const tierA=s=>(/^[AEIOU]/i.test(s)&&!/^(uni|use|eu|one)/i.test(s)?'an ':'a ')+s;
 /* "each costing twice as much and taking half as long again", from a tier's ug and uh */
 const tierUgWords=T=>`each costing ${T.ug===2?'twice':T.ug+' times'} as much and taking ${T.uh===1.5?'half as long again':T.uh+' times as long'}`;
 function tierBadge(k,tq){const L=bTierLine(k,tq.t,tq.ln);return `<span class="tier-b" role="img" aria-label="Tier ${TIER_ROMAN[tq.t]}" title="Tier ${TIER_ROMAN[tq.t]}${L?': '+esc(L.n)+', '+esc(tierA(BUILDINGS[k].n))+' retooled':''}">${TIER_ROMAN[tq.t]}</span>`;}
@@ -89535,7 +89540,7 @@ function tierBits(ct,k,b,e,now){
   const T=bTier(k,to),q=tierQuote(S.nation,ct,k,to),st=stockNow(S.nation,now),p=tierProblem(S.nation,ct,k,st,now),open=S.tierPick===ct.id+':'+k;
   const missing=lacking(q.cost,st),reasons=[p];if(missing.length&&(!p||!/^You need /.test(p)))reasons.push('You need '+list(missing)+' more.');
   const why=reasons.filter(Boolean).join(' '),whyId='tier-why-'+ct.id+'-'+k;
-  const head=`<span class="cx-lv">All five upgrades done: it works at double strength. <button class="linkish small" data-act="tier-pick" data-id="${esc(ct.id)}" data-k="${k}" aria-expanded="${open}">${open?'Not now':`Retool to tier ${TIER_ROMAN[to]}`}</button> <span class="cx-lv-c">${esc(T.n)} · ${esc(costText(q.cost))} · ${q.hours} h · its five upgrades start again</span>${why?` <span class="tier-why" id="${esc(whyId)}">${esc(why)}</span>`:''}</span>`;
+  const head=`<span class="cx-lv">All five upgrades done: ${esc((typeof nbUgLine==='function'&&nbUgLine(k,CX_UG_MAX,S.nation.policies))||'it works at double strength')}. <button class="linkish small" data-act="tier-pick" data-id="${esc(ct.id)}" data-k="${k}" aria-expanded="${open}">${open?'Not now':`Retool to tier ${TIER_ROMAN[to]}`}</button> <span class="cx-lv-c">${esc(T.n)} · ${esc(costText(q.cost))} · ${q.hours} h · its five upgrades start again</span>${why?` <span class="tier-why" id="${esc(whyId)}">${esc(why)}</span>`:''}</span>`;
   if(!open)return head;
   return head+`<div class="tier-pick" id="tier-${esc(ct.id)}-${k}" role="group" aria-label="What the ${esc(BUILDINGS[k].n)} becomes"><p class="hint">Choose what it becomes; the choice is for good. Its five upgrades then start again, ${tierUgWords(T)}, and its upkeep stays the same however many it has.</p><ul class="tier-l">${Object.entries(T.lines).map(([ln,L])=>`<li><b>${esc(L.n)}</b><span class="hint">${esc(L.d)}</span><button type="button" class="btn small-btn" data-act="tier-go" data-id="${esc(ct.id)}" data-k="${k}" data-ln="${ln}"${why?` aria-disabled="true" aria-describedby="${esc(whyId)}" title="${esc(why)}"`:''}>Retool as ${esc(tierA(L.n))}</button></li>`).join('')}</ul></div>`;
 }
@@ -89559,7 +89564,7 @@ function tierHelp(){
   const K=Object.keys(BTIER).filter(k=>BUILDINGS[k]&&bTier(k,2)),T=K.length?bTier(K[0],2):null;if(!T)return '';
   const orList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+(a.length>2?',':'')+' or '+a[a.length-1];
   const NUM=['','one','two','three','four','five'];
-  const one=k=>{const Q=bTier(k,2),L=Object.values(Q.lines);return `${tierA(BUILDINGS[k].n)}’s tier II is ${Q.n}, for ${costText(Q.cost)} and ${Q.h} hours’ work, in one of ${NUM[L.length]||L.length} lines: ${orList(L.map(L=>`${tierA(L.n)} (${L.s})`))}`;};
+  const one=k=>{const Q=bTier(k,2),L=Object.values(Q.lines),bn=BUILDINGS[k].n;return `${/s$/.test(bn)?bn+'’':tierA(bn)+'’s'} tier II is ${Q.n}, for ${costText(Q.cost)} and ${Q.h} hours’ work, in one of ${NUM[L.length]||L.length} lines: ${orList(L.map(L=>`${tierA(L.n)} (${L.s})`))}`;};
   return `Buildings that make or boost something take five upgrades, grey to gold, each adding a little more until they work at double strength. Some can then be retooled to tier II, and keep working while it is done; the line is chosen for good. ${K.map(k=>cap1(one(k))+'.').join(' ')} Their five upgrades then start again, ${tierUgWords(T)}, while upkeep stays the same however many there are; a building past tier I counts as gold wherever gold counts.`;
 }
 cxLvChip=(f=>function(ct,k){let lv=0;try{const now=Date.now(),b=ct.rec&&(ct.rec.b||[]).find(x=>x.k===k);lv=b&&b.d<=now&&elOn(k)?elLv(b,now):0;}catch(e){}return f.apply(this,arguments)+(lv?` <span class="chip el-chip" title="Economy level ${lv}">Lv ${lv}</span>`:'');})(cxLvChip);
@@ -112463,7 +112468,7 @@ function wrUpkeep(T,CSt,dem,L){
 }
 /* the worst shortage a nation has, 0..1 (1: none), from the last economy worked out (cities read it while the economy is
    still being made, so they take the one before) */
-function wrShort(n,id){const E=econMemo&&econMemo.v;if(!E||!n)return {q:1,r:''};let i=E.byDoc.get(n);if(i===undefined&&id)i=E.T.byId[id];if(i===undefined)return {q:1,r:''};let q=1,r='';for(const k of RES){const v=Math.min(1,E.ratio[k][i]);if(v<q){q=v;r=k;}}return {q,r};}
+function wrShort(n,id,skip){const E=econMemo&&econMemo.v;if(!E||!n)return {q:1,r:''};let i=E.byDoc.get(n);if(i===undefined&&id)i=E.T.byId[id];if(i===undefined)return {q:1,r:''};let q=1,r='';for(const k of RES){if(k===skip)continue;const v=Math.min(1,E.ratio[k][i]);if(v<q){q=v;r=k;}}return {q,r};}
 /* Weariness runs 0 to 100. A government may overrule the call for peace with a decree (wwFight below): the people
    will then bear WW_OR_TOP, and the ceiling bleeds back to 100 across WW_OR_DAYS, so the room bought drains away. */
 const WW_OR_TOP=120,WW_OR_EXTRA=WW_OR_TOP-100,WW_OR_DAYS=3,WW_OR_MS=WW_OR_DAYS*DAY;
@@ -112481,8 +112486,8 @@ function wrCityMood(ct,now){
   const fi=T.byId[ct.fid];
   if(fi!==hi&&!ct.npc){const tk=(T.tk&&T.tk[ct.c])||0;out.push([now-tk<7*DAY?-20:-10,'Under occupation']);}
   if(!wrWarsOf(x.id).length)return out;
-  const sh=wrShort(x.n,x.id);if(sh.q<0.995)out.push([-Math.round(40*(1-sh.q)),`Wartime shortages (${sh.r})`]);
-  const ww=wrWeary(x.n);if(ww>=5)out.push([-Math.round(ww/5),'War weariness']);
+  const t2=typeof ct2LineOf==='function',sh=wrShort(x.n,x.id,t2&&ct2LineOf(ct,'farm')==='stores'?'food':'');if(sh.q<0.995)out.push([-Math.round(40*(1-sh.q)),`Wartime shortages (${sh.r})`]);
+  const ww=wrWeary(x.n);if(ww>=5){const hf=t2&&ct2LineOf(ct,'theatre')==='people';out.push([-Math.round(ww/(hf?10:5)),hf?'War weariness, halved by the People’s Theatre':'War weariness']);}
   const b=x.n.wmb;if(b&&b.u>now&&b.v)out.push([clamp(Math.round(b.v),-20,20),'How the government met the war’s complaints']);
   return out;
 }
@@ -112507,7 +112512,7 @@ function wrUnrest(){
 COMMIT_HOOKS.push((n,old,now)=>{
   const out=[];if(!n||n.npc||OBS||S.mode==='readonly'||cellOf(n.loc)<0)return out;
   const at=+n.wwyAt||now,dt=Math.max(0,Math.min(30,(now-at)/DAY)),wl=wrWarWeight(myId());let v=wrWeary(n);
-  v=wl>0?v+dt*WW_DAY*wl:v-dt*WW_PEACE;
+  v=wl>0?v+dt*WW_DAY*wl*(1-(typeof ct2Cinema==='function'?ct2Cinema(n,now):0)):v-dt*WW_PEACE;
   try{const T=territory(),mi=T.byId[myId()];if(mi!==undefined){const lost=T.lost[mi]||0,prev=+n.wwL||0;if(lost>prev&&wl>0)v+=lost-prev;if(lost!==prev)n.wwL=lost;}}catch(e){}
   const cl=wwCeil(n,now),or=cl>100;
   v=Math.round(clamp(v,0,or?WW_OR_TOP:100)*100)/100;if(v>0||n.wwy)n.wwy=v;else delete n.wwy;n.wwyAt=now;
@@ -113239,12 +113244,12 @@ function wwState(n,now){
   const v=wrWeary(n),wars=[];
   try{for(const w of wrWarsOf(myId())){const G=WAR_GOALS[w.g]||WAR_GOALS.c;wars.push({id:w.id,gn:G.n,w:G.w});}}catch(e){}
   wars.sort((a,b)=>b.w-a.w);
-  const s=wars.reduce((a,x)=>a+x.w,0),at=s>0,mult=at?Math.pow(s,WW_POW):0,rate=at?WW_DAY*mult:-WW_PEACE;
+  const s=wars.reduce((a,x)=>a+x.w,0),at=s>0,mult=at?Math.pow(s,WW_POW):0,slow=at&&typeof ct2Cinema==='function'?ct2Cinema(n,now):0,rate=at?WW_DAY*mult*(1-slow):-WW_PEACE;
   /* while an overrule holds, the ceiling is coming down to meet the number as the number climbs towards it */
   const cl=wwCeil(n,now),or=cl>100,fall=or?WW_OR_EXTRA/WW_OR_DAYS:0;
   const ms=at?(v>=cl?0:(cl-v)/(rate+fall)*DAY):(v>0?v/WW_PEACE*DAY:0);
   /* the mood and the people are only taken while the nation is at war: at peace the number is a scar, not a cost */
-  return {v,wars,s,mult,rate,at,ms,cl,or,fall,orAt:+n.wwo||0,max:or?WW_OR_TOP:100,
+  return {v,wars,s,mult,rate,slow,at,ms,cl,or,fall,orAt:+n.wwo||0,max:or?WW_OR_TOP:100,
     lost:Math.round(+n.wwL||0),warn:at&&v>=WW_WARN,mood:at?Math.round(v/5):0,pop:at?v/100:0};
 }
 /* the meter, with the mark where the mothers march and the mark where the warning begins */
@@ -113257,7 +113262,7 @@ function wwMeter(W,cls){
 /* what would bring it down: ending each war, priced, and the war edicts that carry a reduction */
 function wwLevers(W){
   const out=[];
-  for(const w of W.wars.slice(0,3)){const s2=W.s-w.w,r2=s2>0?WW_DAY*Math.pow(s2,WW_POW):-WW_PEACE;
+  for(const w of W.wars.slice(0,3)){const s2=W.s-w.w,r2=s2>0?WW_DAY*Math.pow(s2,WW_POW)*(1-(W.slow||0)):-WW_PEACE;
     out.push([`Peace with ${esc(nameOf(w.id))}`,s2>0?`${fmt1(W.rate)} → ${fmt1(r2)} a day`:`−${WW_PEACE} a day`]);}
   if(W.wars.length>1)out.push(['Peace with every enemy',`−${WW_PEACE} a day`]);
   const ed=[];
@@ -126811,7 +126816,7 @@ function cxTile(ct,k,b,ok,now,st,T){
   const B=BUILDINGS[k],id='bld-'+ct.id+'-'+k,on=S.cxBp===ct.id+':'+k,open=`data-act="cx-bp" data-id="${esc(ct.id)}" data-k="${k}" aria-haspopup="dialog" aria-expanded="${on}"`;
   if(b&&b.d>now){const q=b.s>now,pct=q?0:clamp((now-b.s)/Math.max(1,b.d-b.s)*100,0,100);
     return `<li class="cx-tile ${q?'q':'wip'}${on?' on':''}" id="${id}"><button type="button" class="cx-tl" ${open}><span class="cx-th">${bldIco(k,'b-ic-s')}<b>${esc(B.n)}</b></span><span class="cx-ts">${q?`Queued · starts ${esc(c3When(b.s))}`:`Going up · <span data-live="build" data-d="${b.d}">${fmtDur(b.d-now)}</span> left`}</span>${q?'':`<span class="bar cx-tbar"><i data-live="buildbar" data-s="${b.s}" data-d="${b.d}" style="width:${pct.toFixed(1)}%"></i></span>`}</button></li>`;}
-  const rec=ct.rec&&(ct.rec.b||[]).find(x=>x.k===k),e=rec?cxBldExtras(rec,now):{},upg=cxUpgradable(k)&&!ct.npc&&!!rec,g=upg?cxUps(rec,now):0,tq=rec?cxTier(rec,now):{t:1,ln:''},BN=tq.t>=2?bEff(k,tq.t,tq.ln):B;
+  const rec=ct.rec&&(ct.rec.b||[]).find(x=>x.k===k),e=rec?cxBldExtras(rec,now):{},upg=cxUpgradable(k)&&!ct.npc&&!!rec,g=upg?cxUps(rec,now):0,tq=rec?cxTier(rec,now):(ct.npc&&ct.ntr&&ct.ntr[k])||{t:1,ln:''},BN=tq.t>=2?bEff(k,tq.t,tq.ln):B;
   const wip=e.uu&&e.uu.d>now?e.uu.u:0,tu=e.tu&&e.tu.d>now?e.tu:null;let gain='';try{const G=bldGain(ct,k,T);if(G&&!G.dorm){const o={};for(const q of G.res||[])if(q.v>0)o[q.r]=(o[q.r]||0)+q.v;gain=cxGainIco(o,'Makes ');}}catch(err){}
   let stt='',act='';
   if(tu)stt=`Retooling · <span data-live="build" data-d="${tu.d}">${fmtDur(tu.d-now)}</span> left`;
@@ -126826,7 +126831,7 @@ function cxTile(ct,k,b,ok,now,st,T){
     if(wr&&!(wr.d>now)){const lv=whLevel(wr,now),u=whBusy(ct,now),q=lv<4?whQuote(S.nation,lv+1):null;
       stt=u?`Tier ${u.l+1} going up · <span data-live="build" data-d="${u.d}">${fmtDur(u.d-now)}</span>`:`Tier ${lv+1} · +${WH_BONUS[lv]} storage of each`;
       if(ok&&!u&&q){const why=whUpgradeProblem(S.nation,ct,st,now),say=`Tier ${lv+2}: ${costText(q.cost)}, ${q.hours} h${why?'. '+why:''}`;act=`<button type="button" class="cx-ta" data-act="wh-upgrade" data-id="${esc(ct.id)}"${why?' disabled':''} title="${esc(say)}" aria-label="${esc(say)}">↑ Tier ${lv+2}</button>`;}}}
-  else stt=B.w?'A wonder':'Takes no upgrades';
+  else stt=B.w?'A wonder':tq.t>=2?`Retooled · tier ${TIER_ROMAN[tq.t]}`:'Takes no upgrades';
   if(!gain)gain=`<span class="cx-td">${esc(String(BN.d||'').replace(/\.\s.*$/,'.'))}</span>`;
   return `<li class="cx-tile${on?' on':''}${wip||tu?' up':''}" id="${id}"><button type="button" class="cx-tl" ${open}><span class="cx-th">${bldIco(k,'b-ic-s')}<b>${esc(BN.n)}</b>${tq.t>=2?tierBadge(k,tq):''}</span>${upg?cxUgBar(g,wip):''}<span class="cx-tg">${gain}</span><span class="cx-ts">${stt}</span></button>${act}</li>`;
 }
@@ -132914,6 +132919,151 @@ render=(f=>function(){
   if(scrollBusy()&&!scqByHand()){if(!SCQ.held){SCQ.held=true;scrollQuiet(()=>{if(SCQ.held){SCQ.held=false;render();}});}return;}
   SCQ.held=false;return f.apply(this,arguments);
 })(render);
+
+/* ── tier II for Farm Estates, the Hospital, Housing Estates and the Theatre (2026-12-05) ──
+   Four more buildings can be retooled once they have all five upgrades: Model Farms (five lines), the General Hospital
+   (four), the New Town (five) and the Theatre District (four). As with the others, each line starts near what gold tier I
+   gives and doubles again by gold II (CX_LV). bEff lays a line's growth and room over the building as well, and keeps
+   the line itself (xl) for the fields that do their own thing:
+   - mig: immigration, times its blocks, the best one only (cityState);
+   - room: room for people, times its blocks (bldRoom; a.room for the economy's list);
+   - stores: a food shortage costs the land half as much room for people (capacityOf), and wartime shortages of food do
+     not sour its city's mood (wrCityMood);
+   - phi: Public Health counts phi × CX_LV more towards the room for people, the best one (capacityOf);
+   - warcut: that share fewer people lost to war for each, at most CT2_WAR_MAX (wrPopFx);
+   - blk: building blocks on top of the high-rise flats, one more at gold II (blkMs);
+   - taxfree: points of income tax above 50 that no longer slow growth, times its blocks, the best one (rateOf);
+   - wwhalf: war weariness costs its city half as much mood (wrCityMood);
+   - ww: war weariness grows that share slower, times its blocks; two count, at most CT2_WW_MAX (the weariness hook and
+     wwState);
+   - fest: one day a week, set by its city's id, every city of the nation within CT2_FEST_R hexes is in a better mood;
+   - once (with ow, the same in words): figures moved when it opens, once for each one standing. n.bt2['o:k:ln'] keeps
+     how many have paid, so a city abandoned and built again does not pay twice.
+   The Theatre now takes the five upgrades too: each lifts its city's mood by 1 more, like the Brewery's, and each new
+   one is Tourism +1. n.bt2.th keeps the most upgrades ever counted across the nation's Theatres (a retooled one counts
+   its five), so only a new high pays.
+   The rates (rateOf, the weariness hook, wrPopFx) read the nation's own records (ct2Lms), not cityState: popNow calls
+   rateOf while the cities are being worked out. A computer-run nation's capital shows its buildings at tier II, for
+   looks (npcTr): its economy stays as it was. */
+Object.assign(BTIER,{
+  farm:{2:{n:'Model Farms',cost:{timber:140,goods:80,iron:40},h:24,ug:2,uh:1.5,lines:{
+    grain:{n:'Grain Belt',s:'food from its land +200% and 4 more a day, doubling again by gold II',d:'Food from the land around the city +200%, and 4 more a day.',res:{food:[2,4]}},
+    orchard:{n:'Orchard Estate',s:'food from its land +150% and 3 more a day, and goods +3 a day from fruit and wine',d:'Food from the land around the city +150% and 3 more a day, and goods +3 a day from fruit and wine.',res:{food:[1.5,3],goods:[0,3]}},
+    ranch:{n:'Cattle Ranch',s:'food from its land +150% and 3 more a day, and army strength +1% from horses and leather',d:'Food from the land around the city +150% and 3 more a day. Horses and leather for the army: army strength +1%.',res:{food:[1.5,3]},army:0.01},
+    fertiliser:{n:'Fertiliser Works',s:'food from its land +300% and 6 more a day, for a flat 1 oil and 1 mood',d:'Food from the land around the city +300%, and 6 more a day. Uses 1 oil a day, however many upgrades it has, and the smell costs the city 1 mood.',res:{food:[3,6]},up:{oil:1},mood:-1},
+    stores:{n:'Grain Reserve',s:'food from its land +150% and 3 more a day, and stores that soften a famine and keep wartime hunger from the city’s mood',d:'Food from the land around the city +150% and 3 more a day. Its stores soften a famine: a food shortage takes half as much room for people from your land, and wartime shortages of food do not sour this city’s mood.',res:{food:[1.5,3]},stores:1}}}},
+  /* the Hospital's own mood (CX_MOOD_B 6) is 11 at gold; every line keeps that */
+  hospital:{2:{n:'General Hospital',cost:{timber:120,goods:140,iron:40},h:24,ug:2,uh:1.5,lines:{
+    teaching:{n:'University Hospital',s:'population growth +10%, doubling by gold II, and Public Health +4 and Education +3 when it opens',d:'Population growth +10%. Public Health +4 and Education +3 when it opens.',growth:0.10,mood:11,once:{health:4,edu:3},ow:'Public Health +4 and Education +3'},
+    military:{n:'Veterans’ Hospital',s:'population growth +5% and army strength +2%, and a quarter fewer people lost to war',d:'Population growth +5% and army strength +2%. A quarter fewer people are lost to war, half with two.',growth:0.05,army:0.02,mood:11,warcut:0.25},
+    spa:{n:'Spa Sanatorium',s:'population growth +5% and goods +3 a day from visitors, and Tourism +4 and Happiness +2 when it opens',d:'Population growth +5%, and goods +3 a day from visitors. Tourism +4 and Happiness +2 when it opens.',growth:0.05,res:{goods:[0,3]},mood:11,once:{tour:4,happy:2},ow:'Tourism +4 and Happiness +2'},
+    institute:{n:'Public Health Institute',s:'population growth +8%, and Public Health counts 50% more towards the room your land has for people, 100% at gold II',d:'Population growth +8%. Public Health counts 50% more towards how many people your land can hold, rising to 100% at gold II. The best one counts.',growth:0.08,mood:11,phi:0.5}}}},
+  /* Housing Estates: growth +16% and mood 9 at gold; the lines' food upkeep is flat (upFlat) */
+  housing:{2:{n:'New Town',cost:{timber:180,goods:60,iron:60},h:24,ug:2,uh:1.5,lines:{
+    tower:{n:'Tower Estate',s:'population growth +16%, and one more building block on top of the high-rise flats, two at gold II',d:'Population growth +16%. On top of the high-rise flats, the towers give the city one more building block, two at gold II. Uses 3 food a day, however many upgrades it has.',growth:0.16,up:{food:3},mood:7,blk:1},
+    garden:{n:'Garden Suburb',s:'population growth +12%, a happier city, and room for as many people as a new city brings, twice as many at gold II',d:'Population growth +12%, and the parks lift the city’s mood. Room for as many more people as a new city brings, twice as many at gold II. Uses 2 food a day, however many upgrades it has.',growth:0.12,up:{food:2},mood:13,room:6},
+    company:{n:'Company Town',s:'population growth +8%, and goods +3 and iron +1 a day from the works beside it',d:'Population growth +8%, and goods +3 and iron +1 a day from the works beside it. Uses 2 food a day, however many upgrades it has.',growth:0.08,res:{goods:[0,3],iron:[0,1]},up:{food:2},mood:9},
+    coop:{n:'Housing Co-operative',s:'population growth +10%, Happiness +3 when it opens, and income tax up to 55% no longer slows growth, 60% at gold II',d:'Population growth +10%, and Happiness +3 when it opens. Tenants who own their homes shrug off taxes: income tax up to 55% no longer slows population growth, 60% at gold II. The best one counts. Uses 2 food a day, however many upgrades it has.',growth:0.10,up:{food:2},mood:9,once:{happy:3},ow:'Happiness +3',taxfree:5},
+    welcome:{n:'Newcomers’ Quarter',s:'population growth +8%, and immigration +4%, +8% at gold II',d:'Population growth +8%, and homes for newcomers: immigration +4%, rising to +8% at gold II. The best one counts. Uses 2 food a day, however many upgrades it has.',growth:0.08,up:{food:2},mood:9,mig:0.04}}}},
+  /* the Theatre's own mood (CX_MOOD_B 10) is 15 with its five upgrades */
+  theatre:{2:{n:'Theatre District',cost:{timber:120,goods:160,iron:30},h:24,ug:2,uh:1.5,lines:{
+    opera:{n:'Opera House',s:'the city’s mood +15, goods +3 a day, and Culture +6 and Tourism +4 when it opens',d:'The city’s mood +15, and goods +3 a day from the box office. Culture +6 and Tourism +4 when it opens.',res:{goods:[0,3]},mood:15,once:{culture:6,tour:4},ow:'Culture +6 and Tourism +4'},
+    people:{n:'People’s Theatre',s:'the city’s mood +20, and war weariness costs the city half as much mood',d:'The city’s mood +20, and war weariness costs this city half as much mood.',mood:20,wwhalf:1},
+    cinema:{n:'Newsreel Cinema',s:'the city’s mood +15, and war weariness grows 10% slower, 20% at gold II',d:'The city’s mood +15. Its newsreels keep spirits up: war weariness grows 10% slower, 20% at gold II. Two count, up to 35% in all.',mood:15,ww:0.1},
+    festival:{n:'Festival Park',s:'the city’s mood +15, Tourism +6 when it opens, and a festival one day a week that lifts every city of yours within 5 hexes by 10',d:'The city’s mood +15, and Tourism +6 when it opens. One day a week it holds a festival: that day every city of yours within 5 hexes, this one too, is in a better mood, +10.',mood:15,once:{tour:6},ow:'Tourism +6',fest:1}}}}
+});
+const CT2_WW_MAX=0.35,CT2_WAR_MAX=0.5,CT2_FEST_R=5,CT2_FEST_MOOD=10;
+/* a city's line for building k at tier II or more ('' for none), from cityState's tr */
+function ct2LineOf(ct,k){const q=ct&&ct.tr&&ct.tr[k];return q&&q.t>=2?bTierLineKey(k,q.t,q.ln):'';}
+/* CX_LV of each finished building of kind k a nation's records hold at tier II or more in line ln, largest first */
+function ct2Lms(n,k,ln,now){
+  const out=[];if(!n||n.npc||!Array.isArray(n.cities))return out;now=now||Date.now();
+  for(const c of n.cities)for(const b of (c&&c.b)||[]){if(!b||b.k!==k||!(b.d<=now))continue;const t=cxTier(b,now);if(t.t<2||bTierLineKey(k,t.t,t.ln)!==ln)continue;out.push(CX_LV[clamp(cxUps(b,now)|0,0,CX_UG_MAX)]);}
+  return out.sort((a,b)=>b-a);
+}
+function ct2TaxFree(n,now){const l=ct2Lms(n,'housing','coop',now);return l.length?Math.round(BTIER.housing[2].lines.coop.taxfree*l[0]*10)/10:0;}
+function ct2Cinema(n,now){const w=BTIER.theatre[2].lines.cinema.ww,l=ct2Lms(n,'theatre','cinema',now).slice(0,2);return Math.min(CT2_WW_MAX,Math.round(l.reduce((s,v)=>s+w*v,0)*1000)/1000);}
+/* capacityOf, for each city of the nation: a Grain Reserve softens a famine (q.stores); a Public Health Institute makes
+   Public Health count for more, the best one (q.phi) */
+function ct2Cap(ct,q){if(ct2LineOf(ct,'farm')==='stores')q.stores=1;if(ct2LineOf(ct,'hospital')==='institute')q.phi=Math.max(q.phi,BTIER.hospital[2].lines.institute.phi*CX_LV[clamp((ct.ug&&ct.ug.hospital)|0,0,CX_UG_MAX)]);}
+function ct2WarCut(n,now){return Math.min(CT2_WAR_MAX,BTIER.hospital[2].lines.military.warcut*ct2Lms(n,'hospital','military',now).length);}
+/* Veterans' Hospitals: fewer people lost to war (after the Military Hospital's cut) */
+wrPopFx=(f=>function(n){const x=f.apply(this,arguments);try{const c=x&&x.l>0?ct2WarCut(n):0;if(c>0)return Object.assign({},x,{l:Math.round(x.l*(1-c)*1e5)/1e5});}catch(e){}return x;})(wrPopFx);
+/* Festival Parks: the ones a nation holds whose festival is today, kept for the day and the territory */
+const ct2FestMemo=new WeakMap();
+function ct2FestDay(fid,cid,now){return (Math.floor(now/DAY)+hash(fid+':'+cid+':fest'))%7===0;}
+function ct2Fests(fid,n,T,now){
+  if(!n||n.npc||!Array.isArray(n.cities))return [];const d=Math.floor(now/DAY),m=ct2FestMemo.get(n);if(m&&m.d===d&&m.T===T)return m.v;
+  const v=[],me=T?T.byId[fid]:undefined;
+  for(const c of n.cities){const b=((c&&c.b)||[]).find(x=>x&&x.k==='theatre');if(!b||!(b.d<=now))continue;const t=cxTier(b,now);if(t.t<2||bTierLineKey('theatre',t.t,t.ln)!=='festival')continue;
+    if(T&&me!==undefined&&T.owner[c.c]!==me)continue;if(ct2FestDay(fid,c.id,now))v.push({c:c.c,nm:cityLabel(n,c)});}
+  ct2FestMemo.set(n,{d,T,v});return v;
+}
+cxMood=(f=>function(ct,now){
+  const m=f.apply(this,arguments);
+  try{if(!ct||ct.npc||!ct.fn)return m;now=now||Date.now();const T=ct.tT;if(T&&T.owner[ct.c]!==T.byId[ct.fid])return m;
+    const F=ct2Fests(ct.fid,ct.fn,T,now).filter(x=>hexDist(x.c,ct.c)<=CT2_FEST_R);if(!F.length)return m;
+    m.parts.push([CT2_FEST_MOOD,`Festival day at ${F[0].nm}`]);let v=55;for(const [d] of m.parts)v+=d;m.v=clamp(Math.round(v),0,100);}catch(e){}
+  return m;
+})(cxMood);
+/* the Housing Estates' blocks, in words, for a building with all five upgrades */
+function ct2HsWords(ct,b,now){const t=cxTier(b,now);if(t.t>=2&&bTierLineKey('housing',t.t,t.ln)==='tower')return ', and with its towers it gives the city three more blocks';return ', and its high-rise flats give the city one more block';}
+/* the Theatre's upgrades, in words */
+nbUgLine=(f=>function(k,g,pol){if(k==='theatre'){g=clamp(g|0,0,CX_UG_MAX);return `the city’s mood +${g}${g?', and Tourism +1 for each new one':''}`;}return f.apply(this,arguments);})(nbUgLine);
+/* a computer-run nation's capital, at tier II: the line each shows (the first eight nations' own; any other by its id) */
+const NPC_TR={'npc-brennoch':{hospital:'military',farm:'stores'},'npc-oskaloo':{theatre:'opera',farm:'orchard',market:'trading'},'npc-karvesk':{hospital:'teaching',factory:'steel'},
+  'npc-lucanto':{theatre:'festival',hospital:'spa',market:'covered'},'npc-marrowmere':{farm:'grain',theatre:'people',market:'covered'},'npc-ilsund':{farm:'ranch',harbour:'fleet'},
+  'npc-vellmark':{factory:'steel'},'npc-tarrow':{market:'trading',factory:'asm'}};
+function npcTr(id,keys){
+  const o={},pick=NPC_TR[id]||{};let k0=0;
+  for(const k of keys||[]){const T=bTier(k,2);if(!T||!BUILDINGS[k])continue;const L=Object.keys(T.lines),ln=Object.hasOwn(T.lines,pick[k])?pick[k]:L[hash(id+':'+k)%L.length];o[k]={t:2,ln};k0++;}
+  return k0?o:null;
+}
+/* the opening figures of a tier II line, and the Theatre's upgrades, at each save */
+COMMIT_HOOKS.push((n,old,now)=>{
+  const out=[];if(!n||n.npc||!Array.isArray(n.cities))return out;
+  const bt=Object.assign({},n.bt2&&typeof n.bt2==='object'&&!Array.isArray(n.bt2)?n.bt2:{}),lines={};let th=0,ch=false;
+  for(const c of n.cities)for(const b of (c&&c.b)||[]){
+    if(!b||!(b.d<=now)||!BUILDINGS[b.k])continue;const t=cxTier(b,now);
+    if(b.k==='theatre')th+=(t.t>=2?CX_UG_MAX:0)+clamp(cxUps(b,now)|0,0,CX_UG_MAX);
+    if(t.t>=2){const L=bTierLine(b.k,t.t,t.ln);if(L&&L.once){const key='o:'+b.k+':'+bTierLineKey(b.k,t.t,t.ln);(lines[key]||(lines[key]={L,c:[]})).c.push(cityLabel(n,c));}}
+  }
+  const was=bt.th|0;
+  if(th>was){applyEffects(n,{tour:th-was});bt.th=Math.min(999,th);ch=true;out.push(`Tourism +${th-was}: audiences flock to the newly upgraded ${th-was===1?'Theatre':'Theatres'}.`);}
+  for(const key of Object.keys(lines)){const {L,c}=lines[key],paid=bt[key]|0;if(c.length<=paid)continue;const k=c.length-paid;for(let i=0;i<k;i++)applyEffects(n,L.once);bt[key]=Math.min(999,c.length);ch=true;
+    out.push(k===1?`The ${L.n} in ${c[c.length-1]} opens its doors: ${L.ow}.`:`${k} new ${L.n} lines open their doors: ${L.ow}, ${k} times over.`);}
+  if(ch)n.bt2=bt;return out;
+});
+NORM_HOOKS.push((n,d)=>{
+  const s=d&&d.bt2;if(!s||typeof s!=='object'||Array.isArray(s)){delete n.bt2;return;}
+  const o={};let k=0;for(const key of Object.keys(s).slice(0,200)){const v=s[key];if(k>=100||key.length>40||!Number.isInteger(v)||v<1||v>999)continue;o[key]=v;k++;}
+  if(k)n.bt2=o;else delete n.bt2;
+});
+/* ── honours: Master of Works, for one of every building that can be retooled standing at tier II at once. Its title,
+   a keystone arch for the arms and scaffolding for the banner ── */
+Object.assign(UNLOCKS,{'t-works':{k:'title',n:'Master of Works',src:'ach'},'c-keyarch':{k:'charge',n:'Keystone Arch',src:'ach'},'p-scaffold':{k:'pattern',n:'Scaffolding',src:'ach'}});
+CZ_CHB.keyarch='a keystone arch';
+czCharge=(f=>function(k,c,d,flat){
+  if(k!=='keyarch')return f.apply(this,arguments);
+  const L=(p,w)=>`<path d="${p}" fill="none" stroke="${d}" stroke-width="${w||1.5}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  return czSil([['M20,84V62A30,30 0 0 1 80,62V84H67V62A17,17 0 0 0 33,62V84Z',0],['M42.5,26H57.5L54.6,47H45.4Z',0],['M14,84H86V90H14Z',0]],c,d,flat)
+    +L('M42.5,26H57.5L54.6,47H45.4Z',1.2)+L('M35.3,53.5L24,47M41.5,47.3L35,36M58.5,47.3L65,36M64.7,53.5L76,47M20,62H33M67,62H80M20,84H80',1.1);
+})(czCharge);
+czPatSVG=(f=>function(p,seed,mini){
+  if(p!=='p-scaffold')return f.apply(this,arguments);
+  const X=[560,660,760,860,960],Y=[40,110,180,250,316];let o='';
+  for(const x of X)o+=`<path d="M${x},28V316"/>`;
+  for(const y of Y.slice(0,4))o+=`<path d="M540,${y}H980"/><path d="M540,${y-7}H980" stroke-opacity=".5"/>`;
+  for(let i=0;i<X.length-1;i++)for(let j=0;j<Y.length-1;j++){const x1=X[i],x2=X[i+1],y1=Y[j],y2=Y[j+1];o+=`<path d="${(i+j)%2?`M${x1},${y1}L${x2},${y2}`:`M${x1},${y2}L${x2},${y1}`}" stroke-opacity=".45"/>`;}
+  for(const x of X)for(const y of Y.slice(0,4))o+=`<circle cx="${x}" cy="${y}" r="3.5"/>`;
+  o+='<path d="M560,28H490"/><circle cx="498" cy="35" r="7"/><path d="M498,42V150"/><rect x="484" y="150" width="28" height="20"/><path d="M470,316H1000" stroke-opacity=".5"/>';
+  return `<svg class="czp${mini?' mini':''}" viewBox="0 0 1000 320" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.2">${o}</g></svg>`;
+})(czPatSVG);
+{const K=Object.keys(BTIER).filter(k=>BUILDINGS[k]&&bTier(k,2));
+  achDef('bld','bld-works','p','Master of Works',`Have one of every building that can be retooled standing at tier II at the same time: ${list(K.map(k=>BUILDINGS[k].n))}.`,K.length,
+    x=>achM(x,'tierKinds',()=>{const s=new Set();for(const c of x.n.cities||[])for(const b of (c&&c.b)||[]){try{if(b&&b.d<=x.now&&K.includes(b.k)&&cxTier(b,x.now).t>=2)s.add(b.k);}catch(e){}}return s.size;}),
+    {u:'t-works',us:['c-keyarch','p-scaffold']});}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.CT2={blkOf,cityState,territory,myId,unlocksOf,unlockHow,ct2Lms,ct2TaxFree,ct2Cinema,ct2WarCut,ct2Fests,npcTr,capacityOf};}catch(e){}
 
 if(hot&&typeof hot.snapshot==='function'){try{hot.snapshot(()=>({view:S.view,openIssue:S.openIssue,result:S.result,visit:S.visit,censusKey:S.censusKey,settings:S.settings,draft:S.draft,mapViews:S.mapViews,mapSel:S.mapSel,mapPick:S.mapPick}));}catch(e){}}
 /* the lost tribes' first-contact edicts: after every other edict, so no number moves */
