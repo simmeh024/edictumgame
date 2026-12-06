@@ -207,21 +207,23 @@ function asmNpcBacks(x,mem,c){
 /* the Delegate at time T: the player member with the most endorsements; a tie goes to whoever reached
    that count first (computer nations' backing counts from the start of the cycle), then the older nation.
    An absent member (asmAbsentAt) is listed with the endorsements it holds (ab), but its own endorsements do
-   not count, no computer nation backs it, and it cannot hold the chair: the next in line takes it */
+   not count, no computer nation backs it, and it cannot hold the chair: the next in line takes it.
+   A Guest Nation's seat (n.gu, functions/civic.js civicRecord) votes and endorses like any other, but the chair needs a
+   linked sign-in: no computer nation backs a guest, and a guest never holds the chair */
 function asmDelegateAt(recs,T){
   const c=asmCyc(T),mem=recs.filter(r=>asmMemberAt(r.n,T)),here=mem.filter(r=>!asmAbsentAt(r.n,T));
   const info=new Map(mem.map(r=>[r.id,{r,k:0,by:[],np:[],reach:0,ab:asmAbsentAt(r.n,T)}]));
   for(const r of here){const a=asmA(r.n);if(!a||!a.e)continue;const seen=new Set();
     for(const e of a.e){if(e.i===r.id||seen.has(e.i)||!info.has(e.i)||e.t>T||(e.w&&e.w<=T))continue;seen.add(e.i);const o=info.get(e.i);o.k++;o.by.push(r.id);o.reach=Math.max(o.reach,e.t);}}
-  const npc=NPC_NATIONS.filter(x=>!x.founded||x.founded<=asmT0(c)).map(x=>asmNpcBacks(x,here,c));
+  const npc=NPC_NATIONS.filter(x=>!x.founded||x.founded<=asmT0(c)).map(x=>asmNpcBacks(x,here.filter(r=>!r.n.gu),c));
   for(const b of npc)if(b.r){const o=info.get(b.r.id);o.k++;o.np.push(b.x.id);o.reach=Math.max(o.reach,asmT0(c));}
   for(const o of info.values()){o.by.sort(asmCmp);o.np.sort(asmCmp);}
   let best=null;
-  for(const o of info.values()){if(!o.k||o.ab)continue;if(!best||o.k>best.k||(o.k===best.k&&(o.reach<best.reach||(o.reach===best.reach&&((o.r.n.founded||0)<(best.r.n.founded||0)||((o.r.n.founded||0)===(best.r.n.founded||0)&&asmCmp(o.r.id,best.r.id)<0))))))best=o;}
+  for(const o of info.values()){if(!o.k||o.ab||o.r.n.gu)continue;if(!best||o.k>best.k||(o.k===best.k&&(o.reach<best.reach||(o.reach===best.reach&&((o.r.n.founded||0)<(best.r.n.founded||0)||((o.r.n.founded||0)===(best.r.n.founded||0)&&asmCmp(o.r.id,best.r.id)<0))))))best=o;}
   /* the sitting Delegate keeps the chair on a tie or a lead of one: another member takes it with ASM_DGAP endorsements
      more. Sitting: the last Delegate the region's list had noted by T (asmIncAt) */
   const inc=asmIncAt(T),io=inc?info.get(inc):null;
-  if(best&&io&&io!==best&&io.k>0&&!io.ab&&best.k<io.k+ASM_DGAP)best=io;
+  if(best&&io&&io!==best&&io.k>0&&!io.ab&&!io.r.n.gu&&best.k<io.k+ASM_DGAP)best=io;
   return {D:best?{id:best.r.id,r:best.r,k:best.k,by:best.by,np:best.np,...(io&&best===io?{inc:1}:{})}:null,info,npc};
 }
 /* the region's Delegates one after another (dh: [{u, t}], functions/civic.js delegateNext); the server's engine has the
@@ -399,7 +401,7 @@ function asmOrderAt(recs,T){
 const ASM_POSTS={v:'Vice-Delegate',e:'Envoy',h:'Herald'};
 function asmCabinetAt(recs,T,D){
   const out={v:'',e:'',h:''};if(!D)return out;const a=asmA(D.r.n),cb=a&&a.cb;if(!cb||typeof cb!=='object')return out;const used=new Set([D.id]);
-  for(const p of Object.keys(ASM_POSTS)){const id=cb[p];if(typeof id!=='string'||used.has(id))continue;const r=(recs||[]).find(x=>x.id===id);if(!r||!asmMemberAt(r.n,T)||asmAbsentAt(r.n,T))continue;out[p]=id;used.add(id);}
+  for(const p of Object.keys(ASM_POSTS)){const id=cb[p];if(typeof id!=='string'||used.has(id))continue;const r=(recs||[]).find(x=>x.id===id);if(!r||!asmMemberAt(r.n,T)||asmAbsentAt(r.n,T)||r.n.gu)continue;out[p]=id;used.add(id);}
   return out;
 }
 /* away: a Delegate the server has not seen save for ASM_AWAY; the Vice-Delegate then uses its powers at home */
