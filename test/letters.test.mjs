@@ -32,6 +32,33 @@ test('a delivered computer-nation letter appears in its thread and respects bloc
   c.S.nation.dmx={bl:['npc-cloudspine-saaveri']};assert.equal(c.dmThreads(200).size,0);
 });
 
+test('the unread count holds only letters the list shows, so opening them always clears it',()=>{
+  /* the owner, 6 December 2026: "it shows I have an unread message but I do not, all is read" */
+  const th=new Map([
+    ['bob',[{from:'bob',t:10,mine:false},{from:'bob',t:20,mine:false}]],
+    ['muted',[{from:'muted',t:10,mine:false}]],
+    ['shelved',[{from:'shelved',t:10,mine:false}]],
+    ['gone',[{from:'gone',t:10,mine:false}]],
+    ['npc-old-region',[{from:'npc-old-region',t:10,mine:false}]],
+    ['office:treasury',[{from:'office:treasury',t:10,mine:false}]],
+    ['gr:abc-3',[{from:'dan',t:10,mine:false},{from:'me',t:12,mine:true}]]]);
+  const nations=new Set(['bob','muted','shelved']);
+  const c=vm.createContext({S:{nation:{seenDm:{},dmx:{mu:{muted:1},arc:{shelved:15}}}},dmThreads:()=>th,dmx:n=>n.dmx||{},dmMuted:id=>!!(c.S.nation.dmx.mu||{})[id],
+    dmFind:id=>nations.has(id)?{id}:null,isOffice:id=>id.startsWith('office:'),dmIsGroup:id=>id.startsWith('gr:')});
+  vm.runInContext([line('function dmArchived('),line('function dmUnreadIn('),line('function dmListed('),line('function dmUnread(')].join('\n'),c);
+  assert.equal(c.dmUnread(100),4,'bob’s two, the office’s and the group’s: not the muted, the archived, a nation since gone or a computer nation left behind');
+  for(const id of ['gone','npc-old-region'])assert.equal(c.dmListed(id),false,id+' has no row in the list');
+  for(const id of ['bob','office:treasury','gr:abc-3'])assert.equal(c.dmListed(id),true,id);
+  /* reading what the list shows clears the count */
+  c.S.nation.seenDm={bob:20,'office:treasury':10,'gr:abc-3':12};assert.equal(c.dmUnread(100),0);
+  /* an archived conversation comes back, and counts, with its next letter */
+  th.get('shelved').push({from:'shelved',t:30,mine:false});assert.equal(c.dmUnread(100),2);
+  /* marked unread by hand: one, until read */
+  c.S.nation.seenDm.shelved=30;c.S.nation.dmx.ur={bob:1};assert.equal(c.dmUnread(100),1);
+  /* the list itself keeps to the same rule */
+  assert.match(src,/const peers=\[\.\.\.th\.keys\(\)\]\.filter\(dmListed\)\.filter\(/);
+});
+
 test('the own copy keeps a letter’s note, answer, attachment and group, and nothing else', () => {
   const m = dmNorm({ w: 'bob', t: 5, x: 'Hello', q: 1, k: 'protest', r: { t: 2, x: 'Your letter', m: 1, junk: 1 }, a: { k: 'deal', id: 'd1', html: '<b>' }, evil: 1 });
   assert.deepEqual(plain(m), { w: 'bob', t: 5, x: 'Hello', q: 1, k: 'protest', r: { t: 2, x: 'Your letter', m: 1 }, a: { k: 'deal', id: 'd1' } });

@@ -29694,7 +29694,13 @@ function dmThreads(now){
   return th;
 }
 function dmUnreadIn(peer,a,seen){return a.filter(m=>!m.mine&&m.t>(seen[peer]||0)).length||((dmx(S.nation).ur||{})[peer]?1:0);}
-function dmUnread(now){const th=dmThreads(now),seen=(S.nation&&S.nation.seenDm)||{};let c=0;for(const [peer,a] of th)if(!dmMuted(peer))c+=dmUnreadIn(peer,a,seen);return c;}
+/* a conversation the list can show: a nation it can find (here, or a far one once loaded), an office or a group */
+function dmListed(id){return !!(dmFind(id)||isOffice(id)||dmIsGroup(id));}
+/* the letters the badges count (Messages, the tab's title, What's waiting): only those the list shows and opening clears.
+   Not a muted conversation; not one archived unread, which comes back with its next letter; and not one with a nation
+   the game cannot find (deleted since, or a computer nation of a region left behind), which has no row to open. The
+   owner, 6 December 2026: "it shows I have an unread message but I do not, all is read" */
+function dmUnread(now){const th=dmThreads(now),seen=(S.nation&&S.nation.seenDm)||{};let c=0;for(const [peer,a] of th)if(!dmMuted(peer)&&!dmArchived(peer,a)&&dmListed(peer))c+=dmUnreadIn(peer,a,seen);return c;}
 function dmPending(peer,now){return ((S.nation&&S.nation.dm)||[]).some(m=>m.i&&m.w===peer&&m.t>now&&!(m.a&&m.a.k==='idea'));}
 function dmArchived(peer,a){const t=(dmx(S.nation).arc||{})[peer];return !!t&&!!a&&a.length>0&&a[a.length-1].t<=t;}
 function markThreadRead(peer){
@@ -29871,7 +29877,7 @@ function messagesView(){
   const al=dmAlliance();if(al&&!th.has(al.id)&&!(x.del&&x.del[al.id]))th.set(al.id,[]);
   const F=S.dmF||'all',q=String(S.dmS||'').trim().toLowerCase(),pin=x.pin||{},LF=DM_LABELS.some(l=>l[0]===S.dmL)?S.dmL:'',AF=DM_AF.some(o=>o[0]===S.dmA)?S.dmA:'',E=AF==='deal'?economy():null;
   for(const id of th.keys())xnLoad(id);
-  const peers=[...th.keys()].filter(id=>dmFind(id)||isOffice(id)||dmIsGroup(id)).filter(id=>{
+  const peers=[...th.keys()].filter(dmListed).filter(id=>{
     const a=th.get(id),arc=dmArchived(id,a);
     if(LF&&!dmLabels(id).includes(LF))return false;
     if(AF&&!a.some(m=>m.a&&m.a.k===AF&&dmAttOpen(m.a,m,id,E)))return false;
