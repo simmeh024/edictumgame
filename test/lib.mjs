@@ -80,8 +80,10 @@ export async function player(tag, opts = {}) {
   });
   p.ctx = ctx; p.tag = tag;
   if(!opts.recovery)await p.addLocatorHandler(p.locator('[data-ed="recovery-saved"]'),async locator=>{await locator.click();});
-  /* a player that waits for the recovery code's dialog sees it at founding, as before its wait (src/shim.js recoveryWait) */
-  else if(!opts.recoveryWait)await ctx.addInitScript(()=>{window.EDICTUM_RECOVERY_NOW=1;});
+  /* every player but one that waits for it sees the recovery code's dialog at founding, as before its wait (src/shim.js
+     recoveryWait): one that does not keep it has it put away there, not over whatever its first real decision opens
+     (the Assembly's summons ceremony took the focus from its dialog, CI 6 Dec) */
+  if(!opts.recoveryWait)await ctx.addInitScript(()=>{window.EDICTUM_RECOVERY_NOW=1;});
   /* a new Delegate's letter of appointment (game/edictum.html asmLetter) opens once a term over whatever is on screen */
   await p.addLocatorHandler(p.locator('#dl-appt [data-act="dl-close"]'),async locator=>{await locator.click();});
   return p;
