@@ -1,0 +1,203 @@
+// Transport networks and crossings in the browser (6 December 2026): raise a real artificial island off the nation's
+// coast, found a city on it, and follow the player's question through the running page. The cut-off hex panel finds
+// the cheapest crossing (12); the city page offers it (4); the Transport preview says what it does and that a plain
+// far end needs no city (1, 2), and offers the approach road with it (6); both are built in one go; a route being
+// built says what it will do (3); once open, the island is joined, the city is linked to the capital with a mood line
+// of its own (5, 7), the notice says so (3), the networks are listed and drawn (9), and a road may start at the
+// crossing's mouth (11). Light on a desktop, dark on a phone.
+//   python3 build.py
+//   node test/transport-networks-page.mjs
+// It serves public/ itself, so the game runs in its local mode (no emulators). Screenshots go to test/out/.
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url))), PUB = path.join(ROOT, 'public');
+const OUT = process.env.TEST_OUT || path.join(ROOT, 'test', 'out');
+if (!fs.existsSync(path.join(PUB, 'index.html'))) throw new Error('build the site first: python3 build.py');
+fs.mkdirSync(OUT, { recursive: true });
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.ico': 'image/x-icon' };
+const server = http.createServer((q, r) => {
+  let f = path.join(PUB, decodeURIComponent(new URL(q.url, 'http://x').pathname));
+  if (!f.startsWith(PUB)) { r.writeHead(403).end(); return; }
+  if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html');
+  if (!fs.existsSync(f)) { r.writeHead(404).end(); return; }
+  r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
+});
+await new Promise(res => server.listen(0, '127.0.0.1', res));
+const BASE = `http://127.0.0.1:${server.address().port}/`;
+const pw = await import(process.env.PLAYWRIGHT_MODULE ? pathToFileURL(process.env.PLAYWRIGHT_MODULE).href : 'playwright');
+const browser = await pw.chromium.launch();
+
+let failed = 0;
+const check = (name, ok, info) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${ok || info === undefined ? '' : ' :: ' + JSON.stringify(info)}`); if (!ok) failed++; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function until(f, ms = 10000) { const t = Date.now(); for (;;) { let v; try { v = await f(); } catch (e) { v = false; } if (v || Date.now() - t > ms) return v; await sleep(150); } }
+
+/* a founded, settled nation */
+async function start(theme, viewport) {
+  const ctx = await browser.newContext({ viewport, colorScheme: theme }), page = await ctx.newPage(), errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.addInitScript(() => { window.EDICTUM_PROBE = g => { window.__game = g; }; });
+  await page.goto(BASE);
+  await page.fill('#d-name', 'Tunnelmere');
+  await page.click('#found-btn');
+  await page.waitForFunction(() => window.__game && window.__game.S.nation && window.__game.S.view);
+  const go = async v => { await page.evaluate(v => { location.hash = '#' + v; }, v); await until(() => page.evaluate(v => window.__game.S.view === v, v)); await sleep(400); };
+  const act = (a, data = {}) => page.evaluate(([a, data]) => { const b = document.createElement('button'); b.dataset.act = a; Object.assign(b.dataset, data); document.body.appendChild(b); b.click(); b.remove(); }, [a, data]);
+  await go('map');
+  await act('map-suggest'); await act('settle'); await until(() => page.evaluate(() => (window.__game.S.nation.cities || []).length > 0)); await sleep(300);
+  await page.evaluate(() => { for (const b of document.querySelectorAll('[role="dialog"] button')) if (/^(Later|I have saved it)$/i.test(b.textContent.trim())) b.click(); });
+  return { ctx, page, errors, go, act };
+}
+/* give the nation a coast of its own (it may have settled inland: claim the shortest way over free land to the sea,
+   as test/sea-tunnel-e2e.mjs claims its far shore), then raise a real artificial island two or three hexes of open
+   water off that coast, as the island edict does (n.isl), and found a city on its hex nearest the coast */
+const raise = (page, name, city) => page.evaluate(([name, city]) => {
+  const G = window.__game, C = window.EDICTUM_PROBE.CUT(), MAP = G.MAP;
+  const nbrs = c => { const o = []; for (let d = 0; d < 6; d++) { const v = MAP.nbr[c * 6 + d]; if (v >= 0) o.push(v); } return o; };
+  const sea = c => MAP.T[c] < 2 && !G.LK.isLake(c);
+  let T = C.territory();
+  const idx = T.byId[C.myId()], mine = c => T.owner[c] === idx && MAP.T[c] >= 2, coastal = c => nbrs(c).some(sea);
+  let coast = null;
+  {
+    const prev = new Map(), q = [];
+    for (let c = 0; c < MAP.N; c++) if (mine(c)) { prev.set(c, -1); q.push(c); if (coast === null && coastal(c)) coast = c; }
+    for (let i = 0; i < q.length && coast === null; i++) for (const v of nbrs(q[i])) {
+      if (prev.has(v) || MAP.T[v] < 2 || T.owner[v] >= 0 || T.isCap?.[v]) continue; prev.set(v, q[i]);
+      if (coastal(v)) { coast = v; break; } q.push(v);
+    }
+    if (coast === null) return null;
+    const path = []; for (let c = coast; c !== -1 && !mine(c); c = prev.get(c)) path.push(c);
+    if (path.length) {
+      const n = G.clone(G.S.nation), now = Date.now();
+      n.claims = (n.claims || []).concat(path.map(c => ({ c, t: now - 1000 }))); n.lcb = (n.lcb || 0) + path.length;
+      G.commit(n); G.render(); T = C.territory();
+    }
+    if (!mine(coast)) return null;
+  }
+  const depth = new Map([[coast, 0]]), q2 = [coast];
+  for (let i = 0; i < q2.length; i++) { const c = q2[i], d = depth.get(c); if (d >= 6) continue; for (const v of nbrs(c)) { if (depth.has(v) || !sea(v)) continue; depth.set(v, d + 1); q2.push(v); } }
+  const open = c => sea(c) && T.owner[c] < 0 && nbrs(c).every(v => T.owner[v] !== idx);
+  let cells = null;
+  for (const want of [3, 4, 2]) {
+    for (const [c, d] of depth) {
+      if (d !== want || !open(c)) continue;
+      const g = [c]; for (const v of nbrs(c)) { if (g.length >= 4) break; if (open(v) && (depth.get(v) ?? 9) >= want) g.push(v); }
+      if (g.length >= 4) { cells = g; break; }
+    }
+    if (cells) break;
+  }
+  if (!cells) return null;
+  const n = G.clone(G.S.nation), now = Date.now();
+  n.isl = cells.map((c, j) => ({ c, t: now + j, i: 1 }));
+  n.isn = { 1: name };
+  G.commit(n); G.render();
+  const c0 = cells[0], m = G.clone(G.S.nation), t = Date.now();
+  m.cities = (m.cities || []).concat({ id: 'c' + t.toString(36), c: c0, nm: city, t: t - 60000, b: [] });
+  m.stock = { food: 390, timber: 390, iron: 390, oil: 390, goods: 390 }; m.stockAt = t; m._stockSet = true;
+  delete m.onb; /* every page open, as test/build-queue-page.mjs does */
+  G.commit(m); G.render();
+  return { cells, city: c0, coast, water: depth.get(c0) - 1 };
+}, [name, city]);
+const NET = (page, f, arg) => page.evaluate(([src, arg]) => { const N = window.EDICTUM_PROBE.NET(); return (0, eval)(src)(N, window.__game, arg); }, [f.toString(), arg]);
+
+{
+  const { ctx, page, errors, go } = await start('light', { width: 1280, height: 900 });
+  check('the probe has the networks', await page.evaluate(() => typeof window.EDICTUM_PROBE.NET === 'function' && window.EDICTUM_PROBE.NET().MP_NET.mood === 3));
+  const isle = await raise(page, 'Wrenholm', 'Wrenhaven');
+  check('an island rose within a tunnel\'s reach, with a city on it', !!isle && isle.cells.includes(isle.city), isle);
+  await sleep(400);
+  const city = await NET(page, (N, G) => { const T = N.territory(), CS = N.cityState(T), ct = CS.all.find(c => c.nm === 'Wrenhaven'); return ct ? { id: ct.id, c: ct.c, active: ct.active } : null; });
+  check('Wrenhaven is an active city of the nation', city && city.active, city);
+
+  /* the city page offers the crossing (4) */
+  const openCity = async id => { await go('cities'); if (!(await page.$(`.cx-card[data-id="${id}"]`))) { await page.click('[data-act="cx-view"][data-v="all"]'); await sleep(300); } await page.click(`.cx-card[data-id="${id}"]`); await sleep(400); await page.click('.cx-tabs [data-act="cx-tab"][data-k="def"]'); await sleep(300); };
+  await openCity(city.id);
+  const cx = await page.evaluate(() => { const s = document.querySelector('.cx-cross'); return s ? s.textContent : null; });
+  check('the city page offers a way across to the capital\'s land', cx && /Across to/.test(cx) && /no city is needed at the far end/.test(cx) && /(Bore sea tunnel|Build bridge)/.test(cx), cx);
+  check('…with what it saves and when it pays for itself', cx && /Saves /.test(cx) && /(pays for itself|ten years|never pays)/.test(cx), cx);
+  check('…and the city is not linked to the capital yet', await page.evaluate(() => /Not linked to/.test(document.querySelector('.mp-link')?.textContent || '')));
+  await page.evaluate(() => document.querySelector('.cx-cross')?.scrollIntoView({ block: 'center' })); await sleep(250);
+  { const s = await page.$('.cx-cross'); if (s) await s.screenshot({ path: path.join(OUT, 'transport-networks-city.png') }); }
+
+  /* the cut-off hex panel finds the cheapest crossing and opens it under Transport (12) */
+  await go('map');
+  await page.evaluate(() => { for (const b of document.querySelectorAll('button,a')) if (/^Not now$/i.test(b.textContent.trim())) b.click(); });
+  const panel = await page.evaluate(cell => { const G = window.__game; G.S.mapClaim = null; G.S.mapTarget = null; G.S.mapCell = cell; G.S.mapSel = cell; G.render(); const s = document.querySelector('.mp-cross'); return s ? s.textContent : null; }, isle.cells.at(-1));
+  check('the hex panel plans a crossing for the island', panel && /Join it to/.test(panel) && /Best crossing: a (bridge|sea tunnel) from Wrenhaven/.test(panel) && /It would save/.test(panel), panel);
+  check('the map key offers Network colours only once a route is finished', await page.evaluate(() => document.querySelectorAll('[data-mp-opt="netview"]').length === 0));
+  await page.evaluate(cell => window.__game.FS().mapAt(cell, 0.9), isle.city); await sleep(1000);
+  await page.evaluate(cell => { const G = window.__game; G.S.mapCell = cell; G.S.mapSel = cell; G.render(); document.querySelector('.mp-cross')?.scrollIntoView({ block: 'center' }); }, isle.cells.at(-1)); await sleep(250);
+  { const s = await page.$('.mp-cross'); if (s) await s.screenshot({ path: path.join(OUT, 'transport-networks-panel.png') }); }
+  await page.click('.mp-cross [data-act="mp-cross"]'); await sleep(400);
+  const plan = await page.evaluate(() => { const G = window.__game; return { mode: G.S.mpMode, k: G.S.mpKind, a: G.S.mpFrom, b: G.S.mpTo, gains: document.querySelector('.mp-gains')?.textContent || null, ap: document.querySelector('.mp-approach')?.textContent || null }; });
+  check('Plan opens it under Transport, origin and destination filled in', plan.mode === 'transport' && /^(tunnel|bridge)$/.test(plan.k) && plan.a === isle.city && Number.isInteger(plan.b), plan);
+  check('the preview says what it does: the city gains and the island is joined (1)', plan.gains && /What it does/.test(plan.gains) && /Wrenhaven gains \+\d+% on its land/.test(plan.gains) && /Joins Wrenholm to the land of/.test(plan.gains), plan.gains);
+  const plain = await NET(page, (N, G, b) => { const CS = N.cityState(N.territory()); return !CS.byCell.has(b); }, plan.b);
+  if (plain) check('…and a plain far end needs no city', /no city here, and none is needed/.test(plan.gains), plan.gains);
+  check('the approach road is offered with it, linking Wrenhaven (6)', plan.ap && /Approach road/.test(plan.ap) && /would link Wrenhaven to/.test(plan.ap) && /Build both/.test(plan.ap), plan.ap);
+  await page.evaluate(() => document.querySelector('.mp-gains')?.scrollIntoView({ block: 'start' })); await sleep(250);
+  await page.screenshot({ path: path.join(OUT, 'transport-networks-preview.png') });
+
+  /* build both */
+  const before = await page.evaluate(() => (window.__game.S.nation.infra || []).length);
+  await page.click('.mp-approach [data-act="mp-net-build2"]'); await sleep(500);
+  const built = await page.evaluate(() => (window.__game.S.nation.infra || []).map(r => ({ k: r.k, a: r.a, b: r.b, d: r.d, n: r.path.length })));
+  check('both are paid for and started at once', built.length === before + 2 && /^(tunnel|bridge)$/.test(built.at(-2).k) && built.at(-1).k === 'road', built);
+  check('the road starts at the crossing\'s mouth, where no city stands (11)', built.at(-1).a === plan.b || built.at(-1).a === plan.a, { road: built.at(-1), plan });
+  const status = await NET(page, (N, G) => { const T = N.territory(), CS = N.cityState(T), hi = T.byId[N.myId()]; return G.S.nation.infra.map(r => N.mpRouteStatus(r, T, hi, CS.byCell)); });
+  check('…and the road from the mouth is a working route (being built)', status.at(-1) === 'Under construction' || status.at(-1) === 'Active', status);
+  const soon = await page.evaluate(() => [...document.querySelectorAll('.mp-soon')].map(e => e.textContent));
+  check('a route being built says what it will do when it opens (3)', soon.some(t => /^When open: joins Wrenholm to the land of/.test(t)), soon);
+
+  /* open them: move their times into the past, as a day or two later */
+  await page.evaluate(() => { const G = window.__game, n = G.clone(G.S.nation), now = Date.now(); n.infra = n.infra.map(r => { const len = r.d - r.t; return { ...r, t: now - len - 60000, d: now - 60000 }; }); G.commit(n); G.render(); });
+  await sleep(400);
+  const open = await NET(page, (N, G, cell) => {
+    const T = N.territory(), CS = N.cityState(T), hi = T.byId[N.myId()], ct = CS.all.find(c => c.c === cell), m = N.cxMood(ct, Date.now());
+    const C = window.EDICTUM_PROBE.CUT(), tun = G.S.nation.infra.find(r => r.k !== 'road');
+    return { cut: C.mpCutMine(T).length, linked: N.mpNets(T, hi).linked(cell), parts: m.parts.map(p => [p[0], String(p[1])]), note: N.mpOpenNote(T, CS, tun) };
+  }, isle.city);
+  check('once open the island is no longer cut off', open.cut === 0, open);
+  check('Wrenhaven is linked to the capital (7)', open.linked, open);
+  check('its mood has "On a road or other route" (+5) and its own line for the link (+3) (5)', open.parts.some(p => p[0] === 5 && p[1] === 'On a road or other route') && open.parts.some(p => p[0] === 3 && /^Linked to .+ by its routes$/.test(p[1])), open.parts);
+  check('the notice says what the crossing did (3)', /Wrenholm is joined to the land of .+, so its cut-off cost has ended\./.test(open.note) && /Wrenhaven gains \+\d+% on its land\./.test(open.note) && /Wrenhaven is now linked to /.test(open.note), open.note);
+
+  /* the networks: listed under Transport and drawn on the map (9) */
+  await page.evaluate(() => { const G = window.__game; G.S.mpFrom = null; G.S.mpTo = null; G.render(); });
+  const nets = await page.evaluate(() => ({ list: document.querySelector('.mp-nets')?.textContent || null, key: !!document.querySelector('.mp-net-key'), tog: document.querySelectorAll('[data-mp-opt="netview"]').length }));
+  check('Transport lists the capital\'s network with Wrenhaven on it', nets.list && /Your networks/.test(nets.list) && /'s network · [^·]*Wrenhaven/.test(nets.list), nets.list);
+  check('the legend explains the colours, and the map key has Network colours', nets.key && nets.tog === 1, nets);
+  const origins = await page.evaluate(() => { const G = window.__game; G.S.mpKind = 'road'; G.S.mpFrom = null; G.render(); return [...document.querySelectorAll('#mp-net-from option')].map(o => o.textContent); });
+  if (plain) check('a road may be started at a crossing\'s end (11)', origins.some(t => /\(end of a bridge or sea tunnel\)$/.test(t)), origins);
+  await page.evaluate(cell => { const G = window.__game; G.S.mpKind = 'tunnel'; G.render(); window.__game.FS().mapAt(cell, 0.9); }, isle.city); await sleep(1200);
+  await page.screenshot({ path: path.join(OUT, 'transport-networks-map.png') });
+  await openCity(city.id);
+  const link = await page.evaluate(() => ({ link: document.querySelector('.mp-link')?.textContent || '', cross: !!document.querySelector('.cx-cross') }));
+  check('the city page says Wrenhaven is linked, and offers no crossing now', /^Linked to .+ through your routes: \+3 mood\.$/.test(link.link) && !link.cross, link);
+  check('no page errors', errors.length === 0, errors);
+  await ctx.close();
+}
+
+/* dark, and a phone: the hex panel's crossing */
+{
+  const { ctx, page, errors, go } = await start('dark', { width: 390, height: 844 });
+  const isle = await raise(page, 'Nightholm', 'Lanternport');
+  check('an island off the dark coast too', !!isle, isle);
+  await sleep(400);
+  await go('map');
+  await page.evaluate(() => { for (const b of document.querySelectorAll('button,a')) if (/^Not now$/i.test(b.textContent.trim())) b.click(); });
+  const dark = await page.evaluate(cell => { const G = window.__game; G.S.mapClaim = null; G.S.mapTarget = null; G.S.mapCell = cell; G.S.mapSel = cell; G.render(); const s = document.querySelector('.mp-cross'); if (s) s.scrollIntoView({ block: 'center' }); return s ? s.textContent : null; }, isle && isle.city);
+  check('dark, on a phone: the crossing in the hex panel', dark && /Join it to/.test(dark), dark);
+  await sleep(250);
+  await page.screenshot({ path: path.join(OUT, 'transport-networks-dark.png') });
+  check('no page errors in dark', errors.length === 0, errors);
+  await ctx.close();
+}
+
+await browser.close();
+server.close();
+console.log(failed ? `\n${failed} failed` : '\nall ok');
+process.exit(failed ? 1 : 0);

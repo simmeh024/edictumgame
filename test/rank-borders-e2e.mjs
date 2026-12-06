@@ -80,7 +80,7 @@ check('a Prismatic tier worth 200 and a secret Obsidian tier worth 500',tiers.x&
 /* the nation has earned everything by now: take one Obsidian back to see it hidden */
 await A.evaluate(()=>{const n=G.clone(G.S.nation);delete n.ach['obs-pop'];G.commit(n);G.render();});await sleep(500);
 const obs=await A.evaluate(()=>{const n=G.S.nation;const c=document.querySelector('#ach-obs-pop');return c?{t:c.textContent.replace(/\s+/g,' ').trim(),has:!!(n.ach&&n.ach['obs-pop'])}:null;});
-check('an unearned Obsidian achievement shows only as “Obsidian (?)”',!!obs&&(obs.has||/Obsidian \(\?\)/.test(obs.t)&&!/Uncountable/.test(obs.t)&&/Obsidian · 500/.test(obs.t)),JSON.stringify(obs));
+check('an unearned Obsidian achievement shows only as “Obsidian (?)”, and what it gives',!!obs&&(obs.has||/Obsidian \(\?\)/.test(obs.t)&&!/Uncountable/.test(obs.t)&&/Gives\s*500 prestige\s*20 land credits/.test(obs.t)),JSON.stringify(obs));
 check('the tier summary counts Prismatic and Obsidian',/Prismatic/.test(await A.evaluate(()=>document.body.textContent))&&/Obsidian/.test(await A.evaluate(()=>document.body.textContent)));
 await A.evaluate(()=>{const c=document.querySelector('#ach-obs-pop');if(c)c.scrollIntoView({block:'center'});});await sleep(200);
 await A.screenshot({path:path.join(OUT,'ach-obsidian.png')});
@@ -91,6 +91,14 @@ await A.screenshot({path:path.join(OUT,'ach-prismatic.png')});
 /* the ranks list shows every border, and the borders not yet reached are dimmed */
 await nav(A,'achievements');await A.locator('.ach-ladder summary').click();
 check('the ranks list shows a border beside every rank',await A.locator('.ach-ladder li .id-bdsw').count()===info.ranks);
+/* the list opens around the rank held (5 Dec 2026): two ranks below it and five above (none above the top), the rest
+   behind Show all; every row says all its rank pays, iron and goods included */
+const win=await A.evaluate(()=>{const L=[...document.querySelectorAll('.ach-ladder ol>li')];return {shown:L.filter(li=>li.offsetParent).length,cur:(document.querySelector('.ach-ladder li.hr-cur')||{}).textContent||'',
+  all:(document.querySelector('.ach-ladder [data-act="hr-ladder-all"]')||{}).textContent||'',one:(L[1]||{}).textContent||''};});
+check('the ranks list opens at the rank held, the rest behind Show all',win.shown===3&&/Your rank/.test(win.cur)&&win.all===`Show all ${info.ranks} ranks`,JSON.stringify(win));
+check('each rank lists all it pays',/10 land credits/.test(win.one)&&/15 iron/.test(win.one)&&/15 goods/.test(win.one)&&/card border/.test(win.one),win.one);
+await A.click('.ach-ladder [data-act="hr-ladder-all"]');
+check('Show all shows every rank',await A.evaluate(()=>[...document.querySelectorAll('.ach-ladder ol>li')].filter(li=>li.offsetParent).length)===info.ranks);
 await shot('.ach-ladder','rank-ladder.png');
 /* a border in the list opens larger: on a card with the nation's flag, with its rank and where the nation stands;
    the arrows step through the borders, and closing returns to the list */

@@ -139,7 +139,7 @@ try {
   const locked = await page.evaluate(() => [...document.querySelectorAll('#cat-later li.opt')].map(li => li.querySelector('.opt-why').textContent));
   check('locked buildings say what unlocks them', locked.length > 3 && locked.every(t => t.length > 5), JSON.stringify(locked.slice(0, 4)));
   check('the cards carry an icon and their kind', await page.locator('#cat-ready ~ .opts .opt .b-ic, #cat-cost ~ .opts .opt .b-ic').count() > 0);
-  check('the stockpile rides along in the sticky bar', await page.locator('.cx-cats .cx-mini .cx-mn').count() === 5 && await page.evaluate(() => getComputedStyle(document.querySelector('.cx-cats')).position === 'sticky'));
+  check('the stockpile rides along in the sticky bar', await page.locator('.cx-cats .cx-mini .cx-mn:not(.cx-mn-sq)').count() === 5 && await page.locator('.cx-cats .cx-mini .cx-mn-sq[data-r="gold"]').count() === 1 && await page.evaluate(() => getComputedStyle(document.querySelector('.cx-cats')).position === 'sticky'));
   /* search's jump to a locked building opens Coming later on it */
   const lk = await page.evaluate(() => document.querySelector('#cat-later li.opt')?.id.slice(3));
   await go('nation');
@@ -247,7 +247,7 @@ try {
   await swipe(120, 300); await sleep(300);
   check('and one to the right goes back', await page.evaluate(() => window.__game.S.cxSel) === s1.sel);
   check('without the page scrolling sideways', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
-  check('the stockpile is one slim line of five, the rates hidden', await page.locator('.cx-ss .cx-ss-r').count() === 5 && await page.evaluate(() => getComputedStyle(document.querySelector('.cx-ss-r small')).display === 'none'));
+  check('the stockpile is one slim line of five, the rates hidden, and gold’s square', await page.locator('.cx-ss .cx-ss-r:not(.cx-ss-sq)').count() === 5 && await page.locator('.cx-ss .cx-ss-sq[data-r="gold"]').count() === 1 && await page.evaluate(() => getComputedStyle(document.querySelector('.cx-ss-r small')).display === 'none'));
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: path.join(OUT, 'city-page-phone.png'), fullPage: true });
 

@@ -1,6 +1,8 @@
 /* Pure rules for one-time nation-to-nation barter. Persistence and delivery are
    deliberately separate: the caller must apply transitions in a transaction. */
-export const MARKET_RESOURCES = Object.freeze(['food', 'timber', 'iron', 'oil', 'goods']);
+/* The five materials, then the rare goods (gold, 6 December 2026; more are to come). A rare good is reserved from and
+   paid into the nation's own balance of it rather than its stockpile, and has no storage limit. */
+export const MARKET_RESOURCES = Object.freeze(['food', 'timber', 'iron', 'oil', 'goods', 'gold']);
 export const MARKET_LIFETIME = 7 * 24 * 60 * 60 * 1000;
 export const MARKET_MAX_AMOUNT = 300;
 

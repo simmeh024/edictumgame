@@ -108,6 +108,7 @@ test('the gift: n.cz83, the obsidian achievement and the Multitudo pattern, from
   assert.ok(at('const cz83Got=') < at("achDef('odd','odd-cz83'"), 'defined before the achievement reads it');
   has("achDef('odd','odd-cz83','o','8.3 Billion, I Was Here',");
   assert.equal((game.match(/achDef\('[a-z]+','odd-cz83'/g) || []).length, 1, 'defined once');
+  assert.match(game, /achDef\('odd','odd-cz83','o',[^\n]*\{fm:'bool',sec:'[^']+'\}\);/, 'secret, like every Obsidian (rank-borders checks that)');
   has("NORM_HOOKS.push((n,d)=>{if(d&&d.cz83===1)n.cz83=1;else delete n.cz83;});");
   assert.ok(!/['"]cz83['"]/.test(readFileSync(new URL('../src/shim.js', import.meta.url), 'utf8')), 'cz83 stays in the public half, for other players to see the pattern worn');
   has("UNLOCKS['p-multitudo']={k:'pattern',n:'Multitudo',src:'cz83'};");

@@ -1294,5 +1294,21 @@
   "functions": true,
   "fx": false,
   "group": 3
+ },
+ {
+  "suite": "assembly-summons",
+  "name": "The Assembly's summons: a guest's seat after the sixth edict, the ceremony and the tour",
+  "script": "test:assembly-summons",
+  "functions": true,
+  "fx": false,
+  "group": 2
+ },
+ {
+  "suite": "transport-networks",
+  "name": "Transport networks and crossings: the island colony's tunnel, approach road and network view",
+  "script": "test:transport-networks",
+  "functions": false,
+  "fx": false,
+  "group": 9
  }
 ]

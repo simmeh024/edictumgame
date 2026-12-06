@@ -236,7 +236,7 @@ try {
   await edit(() => {});
   st2 = await stock();
   note = await page.evaluate(() => (window.__game.S.nation.bqn || [])[0]);
-  check('a work in a city out of the nation’s hands stays a moment: the map may not know yet', foreign >= 0 && (await waiting()).includes('cz:market') && !/Lostport/.test((note && note.x || []).join()) && await page.evaluate(() => window.EDICTUM_PROBE.BQ().BQ_OUT.has('cz')), JSON.stringify({ foreign, note, st, st2 }));
+  check('a work in a city out of the nation’s hands stays a moment: the map may not know yet', foreign >= 0 && (await waiting()).includes('cz:market') && !/Lostport/.test((note && note.x || []).join()) && await page.evaluate(() => window.EDICTUM_PROBE.BQ().BQ_OUT.has('cz')), JSON.stringify({ foreign, note, st, st2, cz: await page.evaluate(() => (window.__game.S.nation.cities || []).filter(c => c.id === 'cz').map(c => ({ c: c.c, b: (c.b || []).map(x => x.k) }))), out: await page.evaluate(() => [...window.EDICTUM_PROBE.BQ().BQ_OUT.keys()]), waiting: await waiting() }));
   await page.evaluate(() => { window.__dt += window.EDICTUM_PROBE.BQ().BQ_OUT_MS + 1000; });
   st = await stock();
   await until(() => page.evaluate(() => !window.EDICTUM_PROBE.BQ().bqWaiting(window.__game.S.nation, Date.now()).some(w => w.id === 'cz:market')), 25000);
