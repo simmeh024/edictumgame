@@ -72,6 +72,20 @@ Since 4 December 2026 (game/edictum.html, "landing parties and colonies"):
   before; on the new land open to all), and the referee: peaceful landings never went through it, and its
   `abandon` seal checks only how long the coast's nation has gone unplayed.
 
+### A city for each colony (6 December 2026)
+
+Every colony a nation holds opens one more city to found, whatever its kind (Trading Post, Settlement or Garrison,
+a hostile landing's beachhead too), up to `COL_CITIES` (6, as many as `LND_RULES.slots`). The city may be founded in
+the colony or at home. `lndCityCols(T,i)` counts the colonies in `lndGeo` that still hold land: one apart from the
+homeland, or one grown into it (still a colony settled). A colony that has lost its land, or run into another
+colony's, counts no more; a city founded with its place stands, and only the next is stopped. A `maxCities` wrapper
+in the landing section adds the count. `MAX_CITIES` is `MILE_CITIES + 21 + COL_CITIES`: 82, up from 76, so the six
+fit on top of every other unlock. Colonies on the Moon or Mars are not landing-party colonies and add nothing.
+
+Where players see it: the help on cities and on landing parties, the landing plan ("It opens one more city…" while
+fewer than six are held), the toast when a colony is founded or a beachhead becomes a Garrison, and the limit
+messages on the Cities page and the map (`cityColHint`, shown while a Harbour could send another landing party).
+
 ## The server's copy of the game
 
 The referee's model of the game (`functions/exile-world.js`) runs the page in a VM with a 30-second limit, and making

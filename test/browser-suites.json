@@ -776,6 +776,14 @@
   "group": 4
  },
  {
+  "suite": "milestone-400",
+  "name": "The 400-nation gift, its four boxes: supplies and gold, I Was Here at 400, the Quadringenary regalia and the office pack",
+  "script": "test:milestone-400",
+  "functions": false,
+  "fx": false,
+  "group": 4
+ },
+ {
   "suite": "milestone-cz83",
   "name": "The 8.3 billion citizens gift: its chat line and button, the box, 8.3 Billion, I Was Here and the Multitudo pattern",
   "script": "test:milestone-cz83",
