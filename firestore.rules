@@ -48,6 +48,10 @@ rules_version = '2';
 //                            like the region boards, so the same checks and pacing apply
 //   devnewsImg/{id}          an image in a post, {d: base64, m, w, h, by, t}, resized in the admin's browser
 //   devnewsMeta/latest       {p: [{i, t}]}: the latest published posts, which every game listens to for its count
+//   flagUp/{id}              a picture a player uploaded in the Flag Studio, {a, nm, reg, k, w, h, sz, hs, t, st, ...}
+//                            (functions/flagup.js): read by its uploader and by staff, written only by the server;
+//                            flagImg/{id} {a, d, k, t} the picture itself, served at /fu/<id> by the server (no client
+//                            reads it), and fuPace/{uid} {p} the times of a player's uploads; both server only
 //   shop/{uid}               what the player owns from the Bureau of National Finery (the shop): written only by
 //                            functions/shop.js from Paddle's verified reports, and read only by the player
 //   finery/{uid}             {c: [cosmetic ids], reg}: the shop cosmetics a player owns, which every game checks
@@ -657,6 +661,15 @@ service cloud.firestore {
           || exists(/databases/$(database)/documents/mentors/$(request.auth.uid)) || exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid))));
     }
     match /rcPace/{uid} { allow read, write: if false; }
+    // Flag Studio uploads (functions/flagup.js, docs/flag-uploads.md): a player's game reads the records of its own
+    // uploads (a picture a moderator removed comes off its flag), staff read them all (the portal counts the new ones);
+    // nobody writes one but the server. The pictures and the pacing are the server's alone.
+    match /flagUp/{id} {
+      allow read: if isStaff() || signedIn() && resource.data.a == request.auth.uid;
+      allow write: if false;
+    }
+    match /flagImg/{id} { allow read, write: if false; }
+    match /fuPace/{uid} { allow read, write: if false; }
     // rcNote/{uid} {t}: when the player was last sent a push about a chat mention (functions/letters.js), server-only
     match /rcNote/{uid} { allow read, write: if false; }
     // rcHello/{uid} {g, t} and rcHello/~{reg} {w}: when a new nation was last welcomed in the region chat, per account and

@@ -122,7 +122,7 @@ await page.click('#fg-st [data-fst="tab"][data-v="charges"]');
 await page.click('#fg-st #c-e-e-horse');
 
 /* ── 4: what the flag means ── */
-check('nine tabs, Meaning among them', await page.locator('#fg-st .cst-tab').count() === 9 && await page.locator('#fg-st [data-fst="tab"][data-v="mean"]').count() === 1);
+check('ten tabs, Meaning among them', await page.locator('#fg-st .cst-tab').count() === 10 && await page.locator('#fg-st [data-fst="tab"][data-v="mean"]').count() === 1);
 await page.click('#fg-st [data-fst="tab"][data-v="mean"]');
 const ins = await page.evaluate(() => [...document.querySelectorAll('#fg-st [data-fst-mn]')].map(i => i.dataset.fstMn));
 check('a line for each colour, the emblem and the flag as a whole', ins.length >= 4 && ins.includes('e-horse') && ins.includes('_') && ins.filter(k => /^#[0-9A-F]{6}$/.test(k)).length >= 2, JSON.stringify(ins));
