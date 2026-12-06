@@ -34,7 +34,9 @@ await nav(p, 'map');
 const settled = () => p.evaluate(() => !!G.S.nation.loc && G.territory().byId[G.myId()] !== undefined);
 for (let k = 0; k < 4 && !(await settled()); k++) {
   await p.evaluate(c => { G.S.mapPick = c; G.render(); }, spot);
-  await p.click('[data-act="settle"]');
+  /* a redraw just then can still hold the click (island-dev on CI 5 Dec 2026: "element is not stable", then detached, and
+     the 30 s throw ended the suite): give it 8 s and pick again on the next turn of the loop, as lib.mjs settle() does */
+  await p.click('[data-act="settle"]', { timeout: 8000 }).catch(e => console.log('settle click:', String(e.message).split('\n')[0]));
   await until(settled, 6000);
 }
 check('settled on the coast', await settled(), String(spot));

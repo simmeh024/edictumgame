@@ -91,7 +91,7 @@ if (c2 != null) {
   await A.selectOption('#ld-with', '@list'); await sleep(150);
   await setField(A, '.ld-ed [data-ld-pay="pb"][data-res="food"]', 5);
   await send();
-  check('listed on the land market', await until(async () => { const D = await newest(); return D && D.st === 'listed' && D.k === 'list' && D.b === ''; }, 10000));
+  check('listed on the land market', await until(async () => { const D = await newest(); return D && D.st === 'listed' && D.k === 'list' && D.b === ''; }, 10000), (await text(A, '#map-panel')).slice(0, 500));
   const id2 = (await newest()).id;
   check('a for-sale sign on the buyer’s map', await until(() => B.evaluate(c => G.LDX().ldIndex().has(c), c2), 10000));
   await openLand(B);

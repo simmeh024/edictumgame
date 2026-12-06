@@ -68,7 +68,9 @@ check('viewing a requirement does not apply the locked design',JSON.stringify((a
 await search(A,'<img onerror=bad>');check('search treats unknown input as text',await A.locator('.qj-none').count()===1&&await A.locator('.qj-none img').count()===0);await A.keyboard.press('Escape');
 /* Customise around the Studios (19 Nov 2026): the Studio cards, Map, Match my flag, the Studios' search, the switcher, drafts, pencils */
 await move(A,'customise');
-check('Customise opens with a card for each Studio, each showing the design as it is',await A.locator('#cz-studios .cz-stc').count()===6&&await A.locator('#cz-studios .cz-stc-flag svg').count()>0);
+check('Customise opens with a card for each Studio, each showing the design as it is',await A.locator('#cz-studios .cz-stc').count()===7&&await A.locator('#cz-studios .cz-stc-flag svg').count()>0);
+/* the Anthem Studio's card (5 Dec 2026, anthem-page.mjs) is locked until its edict, and the other Studios' bars do not offer it yet */
+check('the Anthem Studio waits, locked, for its edict',await A.locator('#cz-studios .cz-stc-anthem.lk').count()===1);
 check('Finery is gone and Map is a section of its own',!(await A.$('#cz-sec-z'))&&!!(await A.$('#cz-go-g')));
 await A.click('#cz-go-g');check('Map holds the colour of the land, the capital marker and the land',await A.locator('#cz-sec-g .cz-mapc').isVisible()&&!!(await A.$('#cz-sec-g .cz-g-pn'))&&!(await A.$('#cz-sec-b .cz-g-pn')));
 await A.click('#cz-sec-g .cz-mapc [data-act="mlk-mc"][data-val="#D1495B"]');check('a map colour is worn at once',await until(async()=>(await localNation(A)).mapc==='#D1495B'));
@@ -76,7 +78,7 @@ await A.click('[data-act="cz-undo"]');check('and Undo takes it back',await until
 await A.click('[data-act="cz-match"]');check('Match my flag gives the arms and the passport the flag’s colours',await until(async()=>{const n=await localNation(A);return !!(n.cz&&n.cz.a&&Array.isArray(n.cz.a.t)&&n.pp&&n.pp.c&&n.pp.c.col);}));
 await A.fill('#cz-q','cross');check('the search finds what the Studios offer',await until(async()=>(await A.locator('.cz-res-stl [data-act="st-find"]').count())>0));
 await A.locator('.cz-res-stl [data-act="st-find"]').first().click();check('and opens that Studio there',await until(()=>A.locator('#fg-st').isVisible()));
-check('every Studio’s bar can open the others',await A.locator('#fg-st .cst-swsel option').count()===4);
+check('every Studio’s bar can open the others',await A.locator('#fg-st .cst-swsel option').count()===4&&await A.locator('#fg-st .cst-swsel option[value="anthem"]').count()===0);
 await A.selectOption('#fg-st .cst-swsel','arms');check('the switch closes one Studio and opens the other',await until(async()=>await A.locator('#ar-st').isVisible()&&!(await A.locator('#fg-st').isVisible())));
 await A.evaluate(()=>{const b=[...document.querySelectorAll('#ar-st [id^="as-s-"]')].find(x=>x.localName==='button'&&!x.classList.contains('on')&&!x.classList.contains('locked'));if(b)b.click();});await sleep(300);
 await A.click('#as-close');await A.fill('#cz-q','');await sleep(300);
