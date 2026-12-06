@@ -97,12 +97,13 @@ test('a whole edition: enter, replace, withdraw, vote blind, change a ballot, re
   await clockTo(t.open + H);
   let st = await civic(A, { op: 'ctState' });
   assert.equal(st.e, E); assert.equal(st.c, 'vexillum'); assert.equal(st.w, 3); assert.equal(st.phase, 'entries'); assert.equal(st.mine, null);
-  await rejects(civic(guest, { op: 'ctEnter' }), 'registration_required');
   await rejects(civic(A, { op: 'ctVote', v: [] }), 'ct_not_voting');
   const firsts = [];
   for (const p of [A, B, C, D, Ee, F]) firsts.push((await civic(p, { op: 'ctEnter' })).first);
   assert.deepEqual(firsts, [true, false, false, false, false, false], 'the server says whose entry was the first one in');
   assert.equal((await civic(young, { op: 'ctEnter' })).first, false, 'a new nation may enter');
+  assert.equal((await civic(guest, { op: 'ctEnter' })).fresh, true, 'a guest nation may enter too');
+  assert.deepEqual(await civic(guest, { op: 'ctWithdraw' }), { ok: true });
   const again = await civic(A, { op: 'ctEnter' });
   assert.equal(again.first, false); assert.equal(again.fresh, false, 'entering again replaces the entry');
   assert.deepEqual(await civic(F, { op: 'ctWithdraw' }), { ok: true });
@@ -120,7 +121,9 @@ test('a whole edition: enter, replace, withdraw, vote blind, change a ballot, re
   assert.equal((await db.doc(`certamen/${E}`).get()).get('pub'), 1, 'the gallery opens with the voting');
   await rejects(civic(F, { op: 'ctEnter' }), 'ct_closed');
   await rejects(civic(A, { op: 'ctWithdraw' }), 'ct_closed');
-  await rejects(civic(guest, { op: 'ctVote', v: [] }), 'registration_required');
+  const gv = await civic(guest, { op: 'ctVote', v: [] });
+  assert.equal(gv.ok, true, 'a guest nation may vote too');
+  assert.equal((await db.doc(`certamen/${E}/ballots/${guest.uid}`).get()).get('g'), 1, 'its ballot is marked for the staff');
   await rejects(civic(young, { op: 'ctVote', v: [] }), 'nation_too_young');
   const own = await ids(E), e = p => own.get(p.uid);
   await rejects(civic(A, { op: 'ctVote', v: [e(A)] }), 'INVALID_ARGUMENT');

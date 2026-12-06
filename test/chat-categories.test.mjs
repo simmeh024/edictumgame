@@ -96,3 +96,12 @@ test('the page reads the regions’ activity, and only roaming roles see the Reg
   assert.match(html, /function rgcRoam\(\)\{if\(PV\|\|OBS[^}]*mtrMay\(\)\)/);
   assert.match(html, /\.rgc-hside \.rgc-mtr\{/, '“Questions waiting” is small, under the Discord button');
 });
+
+test('the mentor pill has its own colours in dark and light, and turns orange while questions wait', () => {
+  assert.match(html, /\.rgc-mtr\{--mtr-fg:#0b3a63;--mtr-bg:#e4f0fa;/, 'light colours');
+  assert.match(html, /@media \(prefers-color-scheme:dark\)\{:root:not\(\[data-theme="light"\]\) \.rgc-mtr\{--mtr-fg:#d2e9fc;--mtr-bg:#11304a;/, 'dark colours when the device is dark');
+  assert.match(html, /:root\[data-theme="dark"\] \.rgc-mtr\{--mtr-fg:#d2e9fc;--mtr-bg:#11304a;/, 'dark colours when dark is picked in Settings');
+  assert.doesNotMatch(html, /\.rgc-mtr\{[^}]*#0d3f6b 80%,var\(--ink\)/, 'no navy mixed into the dark theme’s light ink');
+  assert.match(html, /\.rgc-mtr\.on\{color:var\(--mtr-hot-fg\)/);
+  assert.match(html, /b\.classList\.toggle\('on',!!\(may&&n\)\)/);
+});

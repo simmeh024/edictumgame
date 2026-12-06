@@ -236,6 +236,12 @@
   /* the parties ever given a name of the player's own, for the achievement (game/edictum.html, "party names"); the
      names themselves (pty) and their history (ptyH) stay shared, since visitors see the parliament and the Museum */
   NX_KEYS.ptyE = 1;
+  /* the Anthem Studio (game/edictum.html, "the Anthem Studio"): the adopted anthem's lyrics (anthL), read with the rest of
+     the private half when its nation's page is opened, and when the edict opened the Studio (anthU). The adopted anthem
+     itself (anth) stays shared, so the region can play it; the drafts (anthD) and the edict's answer (anthP, the style a new anthem starts in) are the own half's,
+     which nobody else reads */
+  NX_KEYS.anthL = NX_KEYS.anthU = 1;
+  OWN_KEYS.anthD = OWN_KEYS.anthP = 1;
   /* fields this build's game kept without knowing them (a newer build's: game/edictum.html, normalize, d._fk) go to the
      private half, so a newer build's private field never turns public by way of an older tab; _fk itself is not saved */
   function splitNation(d) {

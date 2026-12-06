@@ -205,7 +205,9 @@ answered one (`mt_answered`). Who is credited:
 - a request a mentor took from the chat (`hm.hr`): solved by their own answer, or closed by anyone else's answer with a
   note on the request ("X answered it in the chat, so it is closed", `mtChatSolved`).
 
-"Questions waiting" (and "Need a mentor?" for players) is a small pill under the Discord button.
+"Questions waiting" (and "Need a mentor?" for players) is a small pill under the Discord button. It has its own blue
+colours for each theme (`--mtr-*` on `.rgc-mtr`, set again under dark), so its words stay readable on dark and light, and it
+turns orange (`.rgc-mtr.on`) while questions are waiting.
 
 Tests: `test/chat-categories.test.mjs` (unit), `test/chat-categories-e2e.mjs` (`npm run test:chat-categories`), and the
 rules in `test/rules.test.mjs`. Other suites open a channel with `chatTab(p, k)` from `test/lib.mjs`, which clicks the tab or
