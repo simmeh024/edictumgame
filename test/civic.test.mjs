@@ -925,6 +925,20 @@ test('Alliances: founded by a Registered Nation of 10 million, joined on request
   for (const p of [b, c, f]) assert.equal((await db.doc('allyOf/' + p.uid).get()).exists, false);
 });
 
+test('Alliance banner: a design from the Flag Studio (fj, a flag’s JSON) is kept beside the simple banner; a bad one is refused, null gives it back', async () => {
+  const h = await player(true, true), name = 'Banner ' + crypto.randomUUID().slice(0, 8);
+  const { aid } = await civic(h, { op: 'alFound', name, ty: 'trade', acc: 'apply', col: '#2a9d8f' });
+  let A;
+  const fj = JSON.stringify({ p: 'tri-v', c: ['#123456', '#FFFFFF', '#AA0000'], e: 'star', ec: '#F2C230', bd: 'frame', bdc: '#000000' });
+  await civic(h, { op: 'alEdit', aid, fj, em: { p: 'tri-v', c: ['#123456', '#FFFFFF', '#AA0000'], e: 'star', ec: '#F2C230' } });
+  A = await allianceOf(aid); assert.equal(A.fj, fj); assert.equal(A.em.p, 'tri-v');
+  for (const bad of ['{}', 'flag', '{"p":"plain","c":["<b>"]}', JSON.stringify({ p: 'plain', c: [], x: 'y'.repeat(6000) }), 42, ['a'], '[1,2]'])
+    await assert.rejects(civic(h, { op: 'alEdit', aid, fj: bad }), e => e.status === 'INVALID_ARGUMENT', String(bad).slice(0, 40));
+  assert.equal((await allianceOf(aid)).fj, fj, 'a refused design leaves the one before');
+  await civic(h, { op: 'alEdit', aid, fj: null });
+  assert.equal((await allianceOf(aid)).fj, null);
+});
+
 test('Alliances: pledges are credited once, projects need the level and the treasury, and the daily tally earns renown and replaces an absent leader', async () => {
   const f = await player(true, true), b = await player(true, true), now = Date.now();
   const { aid } = await civic(f, { op: 'alFound', name: 'Treasury ' + crypto.randomUUID().slice(0, 8), ty: 'trade', acc: 'open' });
