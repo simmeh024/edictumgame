@@ -99,3 +99,53 @@ test('a nation that changes its pace before the fourth arrives keeps the head st
   assert.equal(G.syncInbox(v, t0 + 104.9 * MIN).inbox.length, 4);
   assert.equal(G.syncInbox(v, t0 + 105 * MIN).inbox.length, 5, 'then the hourly pace');
 });
+
+/* "Tell me when the next edict arrives" (functions/edict-push.js): the server works the arrival times out from the saved
+   record (functions/edict-arrivals.js); they must be the times the game's own syncInbox draws */
+import { edictArrivals, edictNote, DESK } from '../functions/edict-arrivals.js';
+
+test('the server sees the edicts arrive when the game draws them: 5 and 15 minutes, then the pace, up to a full desk', () => {
+  const G = game(), t0 = Date.UTC(2026, 10, 15, 9), n = G.found(t0), end = t0 + 300 * MIN;
+  const drawn = J(G.syncInbox(n, end).inbox.map(x => x.at)).slice(n.inbox.length);
+  assert.deepEqual(drawn, [t0 + 5 * MIN, t0 + 15 * MIN, t0 + 45 * MIN], 'the game: three more, then the desk is full');
+  assert.equal(DESK, 5);
+  assert.deepEqual(edictArrivals(J(n), t0, end), drawn, 'the server: the same three');
+  assert.deepEqual(edictArrivals(J(n), t0 + 5 * MIN, end), drawn.slice(1), 'only those after the last notification');
+  assert.deepEqual(edictArrivals(J(n), t0, t0 + 14.9 * MIN), [t0 + 5 * MIN], 'none from the future');
+});
+
+test('the server agrees after an answer, at the hourly pace, and sends nothing on a full desk or on holiday', () => {
+  const G = game(), t0 = Date.UTC(2026, 10, 15, 9), n = G.found(t0);
+  const after = J(G.syncInbox(n, t0 + 15 * MIN));
+  after.inbox.splice(0, 2);
+  const end = t0 + 200 * MIN, d = J(G.syncInbox(after, end).inbox.map(x => x.at)).slice(after.inbox.length);
+  assert.deepEqual(edictArrivals(after, t0 + 15 * MIN, end), d, 'two answered: the same arrivals as the game');
+  assert.ok(d.length >= 3);
+  const slow = J(n);
+  slow.freq = 60;
+  slow.issueClock = t0 - 55 * MIN;
+  const ds = J(G.syncInbox(slow, end).inbox.map(x => x.at)).slice(slow.inbox.length);
+  assert.deepEqual(edictArrivals(slow, t0, end), ds, 'hourly: the same as the game');
+  const full = J(n);
+  full.inbox = Array.from({ length: 5 }, (_, i) => ({ id: 'x' + i }));
+  assert.deepEqual(edictArrivals(full, t0, end), []);
+  const crisis = J(full);
+  crisis.inbox[4].cr = 1;
+  assert.equal(edictArrivals(crisis, t0, end).length, 1, 'a crisis takes no place on the desk');
+  const away = J(n);
+  away.away = { a: t0, b: t0 + 1440 * MIN };
+  assert.deepEqual(edictArrivals(away, t0, end), []);
+  const back = J(after);
+  back.away = { a: t0 + 20 * MIN, b: t0 + 100 * MIN };
+  const db = J(G.syncInbox(back, end).inbox.map(x => x.at)).slice(back.inbox.length);
+  assert.deepEqual(edictArrivals(back, t0 + 15 * MIN, end), db, 'a holiday over: the slots moved on as the game moves them');
+  assert.ok(db.length && db[0] > t0 + 100 * MIN);
+  assert.deepEqual(edictArrivals(null, t0, end), []);
+  assert.deepEqual(edictArrivals({ name: 'x' }, t0, end), []);
+});
+
+test('the notification names the nation and counts the edicts', () => {
+  assert.deepEqual(edictNote('Corvana', 1), { title: 'A new edict is on your desk', body: 'Corvana awaits your decision.', tag: 'edict', url: '/#issues' });
+  assert.equal(edictNote('Corvana', 3).title, '3 new edicts are on your desk');
+  assert.equal(edictNote('', 1).body, 'Your nation awaits your decision.');
+});
