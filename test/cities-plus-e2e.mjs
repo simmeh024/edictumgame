@@ -16,7 +16,7 @@ const city=()=>A.evaluate(id=>{const T=G.territory();return G.CX.cityState(T).al
 await set(()=>{const c=n.cities[0];c.b=[{k:'farm',s:t-2*864e5,d:t-864e5,a:1}];n.stock={food:390,timber:390,iron:390,oil:390,goods:390};n.stockAt=t;});
 await nav(A,'cities');
 check('the page lists the cities beside one open city',await A.locator('.cx-list .cx-item').count()>=2&&await A.locator(`#city-${cid}.cx-detail`).count()===1);
-check('the stockpile is one slim row',await A.locator('.cx-ss .cx-ss-r').count()===5);
+check('the stockpile is one slim row',await A.locator('.cx-ss .cx-ss-r:not(.cx-ss-sq)').count()===5&&await A.locator('.cx-ss .cx-ss-sq[data-r="gold"]').count()===1);
 check('the city opens in four tabs',(await A.locator(`#city-${cid} .cx-tabs .stab`).allTextContents()).map(t=>t.replace(/\d|!/g,'').trim()).join()==='Buildings,People,Defence,More');
 
 /* the city's crest: its own coat of arms, saved in the city's record, shown in the header, the list and the map panel */

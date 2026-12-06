@@ -2389,6 +2389,14 @@ button.stk-i:hover,button.cx-stk:hover{background:var(--sheet-2)}button.stk-i:fo
 .stk-strip-h{font:500 10.5px/1 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
 .stk-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px}
 .stk-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.stk-row.stk-has-r{grid-template-columns:repeat(5,minmax(0,1fr)) auto}.stk-rare{display:flex;gap:6px}
+.stk-sq{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:64px;min-height:64px;padding:5px 4px;border:1px solid var(--rule);border-radius:6px;background:color-mix(in srgb,var(--rc) 9%,var(--sheet));color:var(--ink-2);font:inherit;cursor:pointer}
+.stk-sq:hover{border-color:var(--rc)}.stk-sq-ic{display:grid;place-items:center;color:var(--rc)}.stk-sq-ic svg{width:19px;height:19px}
+.stk-sq b{font-family:var(--f-display);font-weight:600;font-size:15px;line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}.stk-sq-l{font-size:10px;line-height:1;color:var(--ink-3)}
+.stk-c .stk-row.stk-has-r{grid-template-columns:repeat(5,minmax(0,1fr))}.stk-c .stk-rare{grid-column:1/-1}.stk-c .stk-sq{flex-direction:row;gap:6px;width:auto;min-height:0;padding:4px 9px}.stk-c .stk-sq-ic svg{width:15px;height:15px}
+@media (max-width:640px){.stk-row.stk-has-r{grid-template-columns:repeat(5,minmax(0,1fr))}.stk-rare{grid-column:1/-1}.stk-sq{flex-direction:row;gap:6px;width:auto;min-height:0;padding:4px 9px}.stk-sq-ic svg{width:15px;height:15px}}
+.cx-ss-rare{display:inline-flex;align-items:center;gap:6px}.cx-ss-sq{border-color:var(--rule);background:color-mix(in srgb,var(--rc) 9%,transparent)}.cx-ss-sq:hover{border-color:var(--rc)}.cx-mn-sq{border-radius:6px;background:color-mix(in srgb,var(--rc) 9%,var(--sheet))}
+.stk-gold{--rc:#b8860b}:root[data-theme="dark"] .stk-gold{--rc:#f0c43a}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .stk-gold{--rc:#f0c43a}}.gd-sep{display:inline-block;width:1px;height:22px;margin:0 4px;background:var(--rule-2);vertical-align:middle}.gd-idle{color:var(--stamp)}
 .stk-food{--rc:#d39b2a}.stk-timber{--rc:#9a6b3f}.stk-iron{--rc:#7d8a99}.stk-oil{--rc:#5a6bd6}.stk-goods{--rc:#c0567a}
 :root[data-theme="dark"] .stk-timber{--rc:#c08a58}:root[data-theme="dark"] .stk-iron{--rc:#a7b4c2}:root[data-theme="dark"] .stk-oil{--rc:#8a98f0}:root[data-theme="dark"] .stk-goods{--rc:#e07a9c}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .stk-timber{--rc:#c08a58}:root:not([data-theme="light"]) .stk-iron{--rc:#a7b4c2}:root:not([data-theme="light"]) .stk-oil{--rc:#8a98f0}:root:not([data-theme="light"]) .stk-goods{--rc:#e07a9c}}
@@ -26822,6 +26830,19 @@ function diplomacyView(now){
    proposer's document holds the offer, the partner's holds a mirrored acceptance. */
 const RES=['food','timber','iron','oil','goods'];
 const RES_INFO={food:['Food','Feeds your people. Shortages slow population growth.'],timber:['Timber','Builds homes, ships and bridges. Shortages drag on the economy.'],iron:['Iron','Makes weapons and tools. Shortages weaken your army.'],oil:['Oil','Fuels tanks and factories. Shortages weaken your army and economy.'],goods:['Goods','Factory output, from your economy and science. Shortages drag on prosperity.']};
+/* rare goods (6 December 2026, the owner: "gold should be able to be traded, add a small square next to the other
+   materials, eventually more rare goods will be added"). Goods apart from the five materials: no storage limit, no part
+   in the economy's flows, and kept out of the Bureau's market. A nation holds each as n[f] {v, t}; a COMMIT hook of the
+   good's own banks what it earns and lays on what rareAdd asks of it (the gold section has gold's, and fills RARE_FN with
+   how to count it). The nation market trades them beside the five, and every stockpile bar gives each a small square.
+   A new one: add it here, give it an icon in STK_ICON and a line in RES_INFO, and a hook and a RARE_FN entry of its own. */
+const RARE=['gold'];
+const RARE_INFO={gold:{f:'au',one:'bar',many:'bars'}};
+const RARE_FN={};
+const isRare=r=>RARE.includes(r);
+RES_INFO.gold=['Gold','Dug from gold deposits by a Gold Mine. It has no storage limit, can be traded at the nation market and is kept for tier III buildings.'];
+/* an amount in words: "20 goods", "1 gold bar", "5 gold bars" */
+const qtyName=(q,r)=>isRare(r)?`${q} ${resName(r)} ${q===1?RARE_INFO[r].one:RARE_INFO[r].many}`:`${q} ${resName(r)}`;
 const DEMAND={food:2.3,timber:0.8,iron:0.45,oil:0.45,goods:1};
 /* a share of the food spoils on its way to the stockpile (2026-11-12: food piled up faster than anything spends it). It is
    taken after the state's share (below, in "goods and iron, balanced") and before the top-up while food is low. Only the
@@ -130357,13 +130378,16 @@ const MK={docs:new Map(),unsub:null,reg:'',ready:false,busy:false,search:'',reso
 const mkTyping=()=>!!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#nation-market')&&/^(INPUT|SELECT)$/.test(document.activeElement.tagName));
 const MK_ID=/^[a-z0-9]{6,24}$/,MK_DOC=/^[\w-]{1,128}_[a-z0-9]{6,24}$/;
 const mkEntries=n=>Array.isArray(n&&n.mkr)?n.mkr:[];
-const mkTerms=t=>!!t&&RES.includes(t.giveResource)&&RES.includes(t.wantResource)&&t.giveResource!==t.wantResource&&[t.giveAmount,t.wantAmount].every(v=>Number.isInteger(v)&&v>0&&v<=300);
-const mkEntry=e=>!!e&&MK_ID.test(e.id)&&['maker','taker'].includes(e.role)&&RES.includes(e.resource)&&Number.isInteger(e.amount)&&e.amount>0&&e.amount<=300&&Number.isFinite(e.t)&&e.t>0&&(e.role==='maker'?mkTerms(e.terms)&&e.resource===e.terms.giveResource&&e.amount===e.terms.giveAmount:typeof e.offer==='string'&&MK_DOC.test(e.offer));
+/* what the market trades: the five materials and the rare goods (gold), which are reserved from and paid into the
+   nation's own balance of them (rareAdd) and need no stockpile room */
+const mkRes=r=>RES.includes(r)||isRare(r),MK_RES=()=>RES.concat(RARE);
+const mkTerms=t=>!!t&&mkRes(t.giveResource)&&mkRes(t.wantResource)&&t.giveResource!==t.wantResource&&[t.giveAmount,t.wantAmount].every(v=>Number.isInteger(v)&&v>0&&v<=300);
+const mkEntry=e=>!!e&&MK_ID.test(e.id)&&['maker','taker'].includes(e.role)&&mkRes(e.resource)&&Number.isInteger(e.amount)&&e.amount>0&&e.amount<=300&&Number.isFinite(e.t)&&e.t>0&&(e.role==='maker'?mkTerms(e.terms)&&e.resource===e.terms.giveResource&&e.amount===e.terms.giveAmount:typeof e.offer==='string'&&MK_DOC.test(e.offer));
 NORM_HOOKS.push((n,d)=>{const a=Array.isArray(d&&d.mkr)?d.mkr.filter(mkEntry).slice(0,40):[];if(a.length)n.mkr=a.map(e=>clone(e));else delete n.mkr;});
 COMMIT_HOOKS.push((n,old,now)=>{
   const p=n._mkReserve,done=n._mkDone;delete n._mkReserve;delete n._mkDone;
-  if(p&&mkEntry(p)&&!mkEntries(n).some(e=>e.id===p.id)&&mkEntries(n).length<40){const st=stockNow(n,now);if(num0(st[p.resource])>=p.amount){st[p.resource]-=p.amount;n.stock=roundStock(st);n.stockAt=now;n.mkr=mkEntries(n).concat(p);}}
-  if(done&&typeof done.id==='string'&&RES.includes(done.resource)&&Number.isInteger(done.amount)&&done.amount>0){const e=mkEntries(n).find(x=>x.id===done.id);if(e){const st=stockNow(n,now);if(num0(st[done.resource])+done.amount<=stockCap(n,now)+1e-6){st[done.resource]+=done.amount;n.stock=roundStock(st);n.stockAt=now;n.mkr=mkEntries(n).filter(x=>x.id!==e.id);}}}
+  if(p&&mkEntry(p)&&!mkEntries(n).some(e=>e.id===p.id)&&mkEntries(n).length<40){if(isRare(p.resource)){if(rareNow(n,p.resource,now)+1e-9>=p.amount){rareAdd(n,p.resource,-p.amount);n.mkr=mkEntries(n).concat(p);}}else{const st=stockNow(n,now);if(num0(st[p.resource])>=p.amount){st[p.resource]-=p.amount;n.stock=roundStock(st);n.stockAt=now;n.mkr=mkEntries(n).concat(p);}}}
+  if(done&&typeof done.id==='string'&&mkRes(done.resource)&&Number.isInteger(done.amount)&&done.amount>0){const e=mkEntries(n).find(x=>x.id===done.id);if(e&&isRare(done.resource)){rareAdd(n,done.resource,done.amount);n.mkr=mkEntries(n).filter(x=>x.id!==e.id);}else if(e){const st=stockNow(n,now);if(num0(st[done.resource])+done.amount<=stockCap(n,now)+1e-6){st[done.resource]+=done.amount;n.stock=roundStock(st);n.stockAt=now;n.mkr=mkEntries(n).filter(x=>x.id!==e.id);}}}
   return [];
 });
 function mkConnect(){if(hmQuiet()||!S.db||S.mode!=='world'||OBS)return;const reg=REG.id;if(MK.reg===reg&&MK.unsub)return;if(MK.unsub)try{MK.unsub();}catch(e){}MK.reg=reg;MK.ready=false;
@@ -130371,9 +130395,9 @@ function mkConnect(){if(hmQuiet()||!S.db||S.mode!=='world'||OBS)return;const reg
 connect=(f=>async function(){const r=await f.apply(this,arguments);try{mkConnect();}catch(e){}return r;})(connect);
 window.addEventListener('edictum:saved',()=>{try{mkConnect();}catch(e){}});
 function mkList(){const now=Date.now(),s=MK.search.trim().toLowerCase();return [...MK.docs.values()].filter(o=>o.expiresAt>now&&mkTerms(o)&&(MK.filter==='all'||MK.filter==='mine'?MK.filter==='all'||o.owner===myId():o.owner!==myId()&&o.kind===MK.filter)&&(!MK.resource||o.giveResource===MK.resource||o.wantResource===MK.resource)&&[o.ownerName,o.giveResource,o.wantResource].some(x=>String(x||'').toLowerCase().includes(s))).sort((a,b)=>b.createdAt-a.createdAt);}
-function mkRows(){const list=mkList();return list.length?list.map(o=>{const x=findNation(o.owner),mine=o.owner===myId(),fl=x?alFlag(x):'';return `<li class="deal">${fl}<div><b>${esc(o.ownerName||'A nation')}</b> <span class="hint">${mine?'Your offer':o.kind==='sell'?'Seller':'Buyer'} · ${esc(fmtDate(o.expiresAt))}</span><p>Offers ${o.giveAmount} ${esc(resName(o.giveResource))} for ${o.wantAmount} ${esc(resName(o.wantResource))}.</p></div><button type="button" class="btn ghost small" data-act="mk-${mine?'withdraw':'accept'}" data-id="${esc(o.id)}">${mine?'Withdraw':'Accept'}</button></li>`;}).join(''):'<li class="hint">No matching open offers.</li>';}
+function mkRows(){const list=mkList();return list.length?list.map(o=>{const x=findNation(o.owner),mine=o.owner===myId(),fl=x?alFlag(x):'';return `<li class="deal">${fl}<div><b>${esc(o.ownerName||'A nation')}</b> <span class="hint">${mine?'Your offer':o.kind==='sell'?'Seller':'Buyer'} · ${esc(fmtDate(o.expiresAt))}</span><p>Offers ${esc(qtyName(o.giveAmount,o.giveResource))} for ${esc(qtyName(o.wantAmount,o.wantResource))}.</p></div><button type="button" class="btn ghost small" data-act="mk-${mine?'withdraw':'accept'}" data-id="${esc(o.id)}">${mine?'Withdraw':'Accept'}</button></li>`;}).join(''):'<li class="hint">No matching open offers.</li>';}
 function mkPaint(){const el=document.getElementById('mk-results');if(el)el.innerHTML=mkRows();}
-function mkView(){const opts=RES.map(r=>`<option value="${r}">${RES_INFO[r][0]}</option>`).join('');return `<section class="section" id="nation-market"><h3 class="lbl-h mk-h">One-time exchanges</h3><p class="hint">Make a one-time exchange from your stockpile, with no trade route. Offers last seven days; offered resources are reserved until the exchange closes.</p>${MK.msg?`<p class="war-msg">${esc(MK.msg)}</p>`:''}${S.mode!=='world'?'<p class="hint">The nation market needs the online game.</p>':`<div class="trade-grid"><div><div class="field"><label for="mk-search">Search nations or resources</label><input class="input" id="mk-search" value="${esc(MK.search)}" autocomplete="off"></div><div class="name-row"><select class="input" id="mk-filter" aria-label="Offer type">${[['all','All offers'],['buy','Buying'],['sell','Selling'],['mine','My offers']].map(([v,l])=>`<option value="${v}"${MK.filter===v?' selected':''}>${l}</option>`).join('')}</select><select class="input" id="mk-resource" aria-label="Resource"><option value="">All resources</option>${RES.map(r=>`<option value="${r}"${MK.resource===r?' selected':''}>${RES_INFO[r][0]}</option>`).join('')}</select></div><ul class="deals" id="mk-results">${MK.ready?mkRows():'<li class="hint">Loading market…</li>'}</ul></div><div><h3 class="lbl-h">Post an offer</h3><form id="mk-form" class="deal-form"><div class="field"><label for="mk-kind">Offer type</label><select class="input" id="mk-kind"><option value="buy">Buy</option><option value="sell">Sell</option></select></div><div class="field"><label for="mk-give">You offer</label><div class="name-row"><input class="input num-in" id="mk-give" type="number" min="1" max="300" step="1" value="15" required><select class="input" id="mk-giver">${opts}</select></div></div><div class="field"><label for="mk-want">You want</label><div class="name-row"><input class="input num-in" id="mk-want" type="number" min="1" max="300" step="1" value="20" required><select class="input" id="mk-wantr">${RES.map(r=>`<option value="${r}"${r==='goods'?' selected':''}>${RES_INFO[r][0]}</option>`).join('')}</select></div></div><button class="btn" type="submit">Post offer</button></form><p class="hint">You need a Registered Nation. The recipient needs stockpile room for the full exchange.</p></div></div>`}</section>`;}
+function mkView(){const opts=MK_RES().map(r=>`<option value="${r}"${r===MK.gv?' selected':''}>${RES_INFO[r][0]}</option>`).join('');return `<section class="section" id="nation-market"><h3 class="lbl-h mk-h">One-time exchanges</h3><p class="hint">Make a one-time exchange from your stockpile or your ${esc(list(RARE.map(resName)))}, with no trade route. Offers last seven days; offered resources are reserved until the exchange closes.</p>${MK.msg?`<p class="war-msg">${esc(MK.msg)}</p>`:''}${S.mode!=='world'?'<p class="hint">The nation market needs the online game.</p>':`<div class="trade-grid"><div><div class="field"><label for="mk-search">Search nations or resources</label><input class="input" id="mk-search" value="${esc(MK.search)}" autocomplete="off"></div><div class="name-row"><select class="input" id="mk-filter" aria-label="Offer type">${[['all','All offers'],['buy','Buying'],['sell','Selling'],['mine','My offers']].map(([v,l])=>`<option value="${v}"${MK.filter===v?' selected':''}>${l}</option>`).join('')}</select><select class="input" id="mk-resource" aria-label="Resource"><option value="">All resources</option>${MK_RES().map(r=>`<option value="${r}"${MK.resource===r?' selected':''}>${RES_INFO[r][0]}</option>`).join('')}</select></div><ul class="deals" id="mk-results">${MK.ready?mkRows():'<li class="hint">Loading market…</li>'}</ul></div><div><h3 class="lbl-h">Post an offer</h3><form id="mk-form" class="deal-form"><div class="field"><label for="mk-kind">Offer type</label><select class="input" id="mk-kind"><option value="buy">Buy</option><option value="sell">Sell</option></select></div><div class="field"><label for="mk-give">You offer</label><div class="name-row"><input class="input num-in" id="mk-give" type="number" min="1" max="300" step="1" value="15" required><select class="input" id="mk-giver">${opts}</select></div></div><div class="field"><label for="mk-want">You want</label><div class="name-row"><input class="input num-in" id="mk-want" type="number" min="1" max="300" step="1" value="20" required><select class="input" id="mk-wantr">${MK_RES().map(r=>`<option value="${r}"${r==='goods'?' selected':''}>${RES_INFO[r][0]}</option>`).join('')}</select></div></div><button class="btn" type="submit">Post offer</button></form><p class="hint">You need a Registered Nation. The recipient needs stockpile room for the full exchange; ${esc(list(RARE.map(r=>RES_INFO[r][0])))} ${RARE.length===1?'needs':'need'} none.</p></div></div>`}</section>`;}
 function mkId(){return (Date.now().toString(36)+Math.random().toString(36).slice(2,9)).slice(0,24);}
 function mkReserve(e){const n=clone(S.nation);n._mkReserve=e;commit(n);return mkEntries(S.nation).some(p=>p.id===e.id);}
 async function mkAct(d){return alReq(d);}
@@ -130384,20 +130408,20 @@ async function mkTick(){if(MK.busy||!S.nation||OBS||PV||tabPassive||S.mode!=='wo
     if(o&&o.status!=='open'){
       let resource=e.resource,amount=e.amount;const won=o.status==='accepted'&&(e.role==='maker'&&o.owner===myId()||e.role==='taker'&&o.acceptedBy===myId()&&o.acceptedReservation===e.id);
       if(won){resource=e.role==='maker'?o.wantResource:o.giveResource;amount=e.role==='maker'?o.wantAmount:o.giveAmount;}
-      if(!RES.includes(resource)||!Number.isInteger(amount)||amount<1||amount>300)return;
-      const st=stockNow(S.nation);if(num0(st[resource])+amount>stockCap(S.nation)+1e-6){MK.msg=`Make room for ${amount} ${resName(resource)} in your stockpile to complete a market exchange.`;return;}
+      if(!mkRes(resource)||!Number.isInteger(amount)||amount<1||amount>300)return;
+      if(!isRare(resource)){const st=stockNow(S.nation);if(num0(st[resource])+amount>stockCap(S.nation)+1e-6){MK.msg=`Make room for ${amount} ${resName(resource)} in your stockpile to complete a market exchange.`;return;}}
       const n=clone(S.nation);n._mkDone={id:e.id,resource,amount};commit(n);MK.msg=won?'Market exchange completed.':'Your reserved resources were returned.';toast(MK.msg);return;
     }
     if(o&&e.role==='maker')return;
     try{await mkAct(e.role==='maker'?{op:'marketPost',id:e.id}:{op:'marketAccept',id:e.id,offer:offerId});}
-    catch(err){const code=err&&err.details&&err.details.code||'';if(['market_gone','market_war','market_owner','market_participant','market_payment','market_old','market_reservation','market_released'].includes(code)){try{await mkAct({op:'marketRelease',id:e.id});const st=stockNow(S.nation);if(num0(st[e.resource])+e.amount<=stockCap(S.nation)+1e-6){const n=clone(S.nation);n._mkDone={id:e.id,resource:e.resource,amount:e.amount};commit(n);MK.msg='The offer could not go ahead; your resources were returned.';}}catch(x){}}}
+    catch(err){const code=err&&err.details&&err.details.code||'';if(['market_gone','market_war','market_owner','market_participant','market_payment','market_old','market_reservation','market_released'].includes(code)){try{await mkAct({op:'marketRelease',id:e.id});if(isRare(e.resource)||num0(stockNow(S.nation)[e.resource])+e.amount<=stockCap(S.nation)+1e-6){const n=clone(S.nation);n._mkDone={id:e.id,resource:e.resource,amount:e.amount};commit(n);MK.msg='The offer could not go ahead; your resources were returned.';}}catch(x){}}}
   }catch(err){}finally{MK.busy=false;if(S.view==='trade'&&TRV.tab==='market'&&!mkTyping())quietRender();}}
 setInterval(()=>{try{mkTick();}catch(e){}},10000);
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='mk-search'){MK.search=e.target.value;mkPaint();}});
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='mk-filter'){MK.filter=e.target.value;mkPaint();}if(e.target&&e.target.id==='mk-resource'){MK.resource=e.target.value;mkPaint();}});
 document.addEventListener('submit',e=>{if(!e.target||e.target.id!=='mk-form')return;e.preventDefault();const g=document.getElementById('mk-giver').value,w=document.getElementById('mk-wantr').value,terms={giveResource:g,giveAmount:Number(document.getElementById('mk-give').value),wantResource:w,wantAmount:Number(document.getElementById('mk-want').value)};if(!mkTerms(terms)){MK.msg='Choose different resources and whole amounts from 1 to 300.';render();return;}mkPrepare({id:mkId(),role:'maker',resource:g,amount:terms.giveAmount,terms,kind:document.getElementById('mk-kind').value,t:Date.now()});});
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act^="mk-"]');if(!b)return;const id=b.dataset.id,o=MK.docs.get(id);if(!o)return;if(b.dataset.act==='mk-withdraw'){mkAct({op:'marketWithdraw',offer:id}).then(()=>{MK.msg='Offer withdrawn.';render();}).catch(x=>{MK.msg=x.message||'Could not withdraw the offer.';render();});return;}if(b.dataset.act==='mk-accept'){if(!confirm(`Exchange ${o.wantAmount} ${resName(o.wantResource)} for ${o.giveAmount} ${resName(o.giveResource)} with ${o.ownerName}?`))return;mkPrepare({id:mkId(),role:'taker',offer:id,resource:o.wantResource,amount:o.wantAmount,t:Date.now()});}});
-HELP_EXT.push({k:'nation-market',t:'Nation market',body:()=>`<p>On Trade, the nation market lets Registered Nations in the same region exchange materials from their stockpiles once, without a trade route. Search for a nation or resource, filter the offers, or post your own. Nations at war cannot accept one another’s offers.</p><p>The materials you offer are reserved. An offer lasts seven days and can be withdrawn before someone accepts it. When an exchange closes, the reserved materials are delivered or returned; if your stockpile is too full, they wait until there is room.</p>`});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act^="mk-"]');if(!b)return;const id=b.dataset.id,o=MK.docs.get(id);if(!o)return;if(b.dataset.act==='mk-withdraw'){mkAct({op:'marketWithdraw',offer:id}).then(()=>{MK.msg='Offer withdrawn.';render();}).catch(x=>{MK.msg=x.message||'Could not withdraw the offer.';render();});return;}if(b.dataset.act==='mk-accept'){if(!confirm(`Exchange ${qtyName(o.wantAmount,o.wantResource)} for ${qtyName(o.giveAmount,o.giveResource)} with ${o.ownerName}?`))return;mkPrepare({id:mkId(),role:'taker',offer:id,resource:o.wantResource,amount:o.wantAmount,t:Date.now()});}});
+HELP_EXT.push({k:'nation-market',t:'Nation market',body:()=>`<p>On Trade, the nation market lets Registered Nations in the same region exchange materials from their stockpiles, and gold, once, without a trade route. Search for a nation or resource, filter the offers, or post your own. Nations at war cannot accept one another’s offers.</p><p>The materials you offer are reserved. An offer lasts seven days and can be withdrawn before someone accepts it. When an exchange closes, the reserved materials are delivered or returned; if your stockpile is too full, they wait until there is room. Gold has no storage limit, so it always arrives at once.</p>`});
 /* ───────── land cut off from your capital (1 December 2026) ─────────
    Asked by the owner: "add a small resource cost to places not connected by land hexes, the further away the
    costlier". Of 24 ideas the owner picked 2 and 3, 4, 6, 13, 19, 20, 21 and 24, and food beside goods and oil.
@@ -133065,6 +133089,247 @@ czPatSVG=(f=>function(p,seed,mini){
     {u:'t-works',us:['c-keyarch','p-scaffold']});}
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.CT2={blkOf,cityState,territory,myId,unlocksOf,unlockHow,ct2Lms,ct2TaxFree,ct2Cinema,ct2WarCut,ct2Fests,npcTr,capacityOf};}catch(e){}
 
+/* ── gold (2026-12-06, the owner: "a Gold deposit system, randomly located on the map, 12 of them at a time, they run
+   out, new building: Gold Mine, costs 500 goods, 1000 timber and 2000 food, each upgrade doubles the price, Gold is a
+   special material, required for Tier III buildings … the gold mine needs a city within reach, and the first level only
+   gives 1 gold bar per day, gold level gives 6 a day, give a notification when the gold mine has been exhausted and
+   offer the option to dismantle it, no material back"; storage "needs to be upgraded, it's part of it").
+   Deposits: GD_N lanes on every region's map, each holding one deposit at a time, so there are always GD_N of them. A
+   lane's deposits follow one another: each lasts its own GD_LIFE days (from a hash), and the next appears the moment it
+   runs out, somewhere else. Where and when follow from the region and the lane alone, so every player sees the same
+   deposits and nothing is stored. Each lane owns its own share of the land as the map was made (MAP_T0; a hex's lane
+   from its key), hills and mountains three times as likely as flat land; never water.
+   The Gold Mine is built in a city with a deposit within GD_REACH hexes, on land the nation holds. It works the deposit
+   that lay within reach when it was ordered (gdOfMine: the nearest; nothing is stored on the building) while the nation
+   holds both the city and the deposit's hex: 1 bar a day, one more for each upgrade, 6 at gold. Each upgrade costs
+   twice the one before (cxUpQuote, cxUpList). When its deposit runs out the mine stands idle: the bell says so (gdBell)
+   and its row offers to dismantle it (demolish, which gives nothing back).
+   Gold is n.au {v, t}, the bars held as at t: every save credits what the mines dug since, worked out from the record
+   as it was before the save (gdDug), so nothing is counted twice. No storage limit, no trade, no raids: it is kept for
+   tier III buildings. ── */
+const GD_N=12,GD_LIFE=[12,30],GD_REACH=4,GD_EPOCH=Date.UTC(2026,11,6),GD_RATE=1,GD_MAX_V=1e6,GD_HILLS=3;
+let GDM=null;
+/* every lane's hexes (a hill or mountain listed GD_HILLS times), worked out once for the region's map */
+function gdLanes(){
+  if(GDM&&GDM.reg===REG.id&&GDM.N===MAP.N)return GDM;
+  const L=Array.from({length:GD_N},()=>[]),N=Math.min(MAP.N,MAP_T0.length);
+  for(let c=0;c<N;c++){const t=MAP_T0[c];if(t<2)continue;const k=hash('gdl:'+cellKey(c))%GD_N;for(let i=t>=3?GD_HILLS:1;i>0;i--)L[k].push(c);}
+  return GDM={reg:REG.id,N:MAP.N,L};
+}
+/* how long the g-th deposit of lane k lasts (whole hours between GD_LIFE's days), and when the lane's first began: part
+   of the way through it at GD_EPOCH, so the first twelve do not all run out together */
+function gdLife(k,g){return (GD_LIFE[0]*24+hash('gdt:'+REG.id+':'+k+':'+g)%((GD_LIFE[1]-GD_LIFE[0])*24+1))*3600000;}
+function gdStart(k){return GD_EPOCH-Math.floor(gdLife(k,0)*(hash('gd0:'+REG.id+':'+k)%1000)/1000);}
+/* the deposit lane k holds at time t: {id, k, g, c (its hex), a (when it appeared), e (when it runs out)}, or null */
+function gdLaneAt(k,t){
+  const C=gdLanes().L[k];if(!C||!C.length||!Number.isFinite(t))return null;
+  let a=gdStart(k),g=0;if(t<a)return null;
+  for(;;){const l=gdLife(k,g);if(t<a+l)break;a+=l;g++;if(g>5000)return null;}
+  const c=C[hash('gdc:'+REG.id+':'+k+':'+g)%C.length];return {id:k+'.'+g,k,g,c,a,e:a+gdLife(k,g)};
+}
+/* the region's deposits at time t, one for each lane */
+function goldDeposits(t){const out=[];for(let k=0;k<GD_N;k++){const d=gdLaneAt(k,t);if(d&&MAP.T[d.c]>=2)out.push(d);}return out;}
+function gdAt(c,t){return goldDeposits(t).find(d=>d.c===c)||null;}
+/* the deposits within reach of a city on hex cell at time t, nearest first: [[deposit, hexes]] */
+function gdNear(cell,t){
+  const out=[];if(!(cell>=0&&cell<MAP.N))return out;const B=new Map(fsBall(MAP.nbr,cell,GD_REACH));
+  for(const d of goldDeposits(t)){const k=B.get(d.c);if(k!==undefined)out.push([d,k]);}
+  return out.sort((x,y)=>x[1]-y[1]||x[0].k-y[0].k);
+}
+/* the deposit a Gold Mine works: the nearest within reach of its city when it was ordered */
+function gdOfMine(c,b){const t=b&&(Number.isFinite(b.s)?b.s:b.d);if(!c||!(c.c>=0)||!Number.isFinite(t))return null;const L=gdNear(c.c,t);return L.length?L[0][0]:null;}
+/* where a nation stands on the map (its own record or another's, as the Warehouse finds it) */
+function gdIdx(n,T){try{if(b1Mine(n))return T.byId[myId()];const i=T.list.findIndex(x=>x.n===n||(x.n.seed===n.seed&&x.n.founded===n.founded&&x.n.name===n.name));return i<0?undefined:i;}catch(e){return undefined;}}
+/* a Gold Mine's state: 'build' (going up), 'dig' (r bars a day), 'lost' (its city or its deposit's hex not held), 'out'
+   (its deposit has run out) or 'none' (no deposit found for it) */
+function gdState(c,b,now,T,mi){
+  const d=gdOfMine(c,b);if(!d)return {st:'none'};if(!(b.d<=now))return {st:'build',d};if(now>=d.e)return {st:'out',d};
+  if(T&&(mi===undefined||T.owner[d.c]!==mi||T.owner[c.c]!==mi))return {st:'lost',d};
+  return {st:'dig',d,r:GD_RATE*(1+cxUps(b,now))};
+}
+const gdMines=n=>{const out=[];if(n&&!n.npc)for(const c of cityList(n))for(const b of (c&&c.b)||[])if(b&&b.k==='goldmine')out.push([c,b]);return out;};
+/* the bars a nation's mines dug between t0 and t1: each from when it was finished to when its deposit ran out, a bar a day
+   and one more for each upgrade block, as the blocks were at each moment; only while the nation holds the city and the
+   deposit's hex (as T has them now) */
+function gdDug(n,t0,t1,T,mi){
+  if(!n||n.npc||!(t1>t0))return 0;let v=0;
+  for(const [c,b] of gdMines(n)){
+    if(!Number.isFinite(b.d))continue;const d=gdOfMine(c,b);if(!d)continue;
+    if(T&&(mi===undefined||T.owner[d.c]!==mi||T.owner[c.c]!==mi))continue;
+    const a=Math.max(t0,b.d),z=Math.min(t1,d.e);if(!(z>a))continue;
+    const e=cxBldExtras(b,a),cut=[a,z];if(e.uu&&e.uu.d>a&&e.uu.d<z)cut.push(e.uu.d);for(const q of e.uq||[])if(q&&q.d>a&&q.d<z)cut.push(q.d);
+    cut.sort((x,y)=>x-y);for(let i=0;i+1<cut.length;i++){const s=cut[i],f=cut[i+1];if(f>s)v+=GD_RATE*(1+cxUps(b,(s+f)/2))*(f-s)/DAY;}
+  }
+  return v;
+}
+function gdHeld(n){const a=n&&n.au;return a&&Number.isFinite(a.v)&&Number.isFinite(a.t)?a:null;}
+function gdTerr(n){try{const T=territory();return {T,mi:gdIdx(n,T)};}catch(e){return {T:null,mi:undefined};}}
+/* the gold a nation holds now, and the bars a day its mines dig now */
+function goldNow(n,now){now=now||Date.now();const a=gdHeld(n);if(!a)return 0;if(n.npc)return a.v;const {T,mi}=gdTerr(n);return Math.min(GD_MAX_V,a.v+gdDug(n,a.t,now,T,mi));}
+function goldRate(n,now){now=now||Date.now();const {T,mi}=gdTerr(n);let r=0;for(const [c,b] of gdMines(n)){const s=gdState(c,b,now,T,mi);if(s.st==='dig')r+=s.r;}return r;}
+const goldShown=n=>!!n&&!n.npc&&(!!gdHeld(n)||gdMines(n).length>0);
+/* every save: the bars dug since the last, from the record as it was before (a mine dismantled in this save still dug
+   until now), then what rareAdd asked of this save (a market reservation, a delivery), never below nothing; a record
+   with no gold, no mine and nothing asked gets none */
+COMMIT_HOOKS.push((n,old,now)=>{
+  if(!n||n.npc)return [];
+  const by=rareTake(n,'gold'),a=gdHeld(old)||gdHeld(n);if(!a&&!by&&!gdMines(n).length&&!gdMines(old).length)return [];
+  let v=a?a.v:0;if(a&&old&&now>a.t){const {T,mi}=gdTerr(old);v+=gdDug(old,a.t,now,T,mi);}
+  v=Math.max(0,v+by);
+  n.au={v:Math.min(GD_MAX_V,Math.round(v*1e4)/1e4),t:Math.max(now,a?a.t:0)};return [];
+});
+NORM_HOOKS.push((n,d)=>{const a=d&&d.au;if(!a||typeof a!=='object'||Array.isArray(a))return;const v=Number(a.v),t=Number(a.t);if(Number.isFinite(v)&&v>=0&&Number.isFinite(t)&&t>0)n.au={v:Math.min(v,GD_MAX_V),t:Math.min(t,Date.now()+DAY)};});
+/* rare goods at work (see RARE): what a nation holds of one now, with a change still waiting for its save; what it earns
+   a day; and a change for the next save. rareAdd goes on a record about to be committed, or from a COMMIT hook that runs
+   before the good's own, which lays it on after banking (rareTake) */
+function rareNow(n,r,now){if(!n||!isRare(r))return 0;const F=RARE_FN[r],a=n[RARE_INFO[r].f];const v=F&&F.now?F.now(n,now):a&&Number.isFinite(a.v)?a.v:0;return Math.max(0,v+(n._rare&&+n._rare[r]||0));}
+function rareRate(n,r,now){const F=RARE_FN[r];try{return F&&F.rate?F.rate(n,now):0;}catch(e){return 0;}}
+function rareAdd(n,r,by){if(!n||!isRare(r)||!Number.isFinite(by)||!by)return;const o=n._rare&&typeof n._rare==='object'?n._rare:(n._rare={});o[r]=(+o[r]||0)+by;}
+function rareTake(n,r){const o=n&&n._rare;if(!o||typeof o!=='object')return 0;const by=+o[r]||0;delete o[r];if(!Object.keys(o).length)delete n._rare;return Number.isFinite(by)?by:0;}
+RARE_FN.gold={now:goldNow,rate:goldRate,help:'gold',bd:goldBd};
+
+/* the building */
+NEED_TXT.gold=`Needs a gold deposit within ${GD_REACH} hexes of the city, on land you hold.`;
+Object.assign(BUILDINGS,{
+  /* the owner's prices: 500 goods, 1,000 timber and 2,000 food, after the 20% that bMaterialCost adds to timber and food */
+  goldmine:{n:'Gold Mine',c:'prod',ugx:1,need:'gold',icon:'goldmine',d:`Gold bars from a gold deposit within ${GD_REACH} hexes of the city, on land you hold: 1 a day, one more for each upgrade, 6 at gold. Each upgrade costs twice the one before. A deposit runs out after a few weeks; the mine then stands idle, to be dismantled. Gold is kept for tier III buildings and can be traded at the nation market.`,
+    q:'Lanterns down the shaft at dawn, a scale that weighs to the grain, and a foreman who counts every bar twice before it goes up.',cost:{goods:500,timber:833,food:1666},h:12}
+});
+/* an upgrade costs twice the one before: the building's price × 2, 4, 8, 16, 32, all of it in the same materials (no
+   share of the timber asked in iron); the hours as for any building */
+cxUpQuote=(f=>function(n,ct,k,to,tr){const q=f.apply(this,arguments);if(k!=='goldmine'||!(to>=1))return q;const b=bCost(n,k),c={};for(const r in b)c[r]=b[r]*Math.pow(2,to);return {...q,cost:c};})(cxUpQuote);
+cxUpList=(f=>function(k,to,m,tr){if(k!=='goldmine'||!(to>=1)||m)return f.apply(this,arguments);const b=bCost(null,k),c={};for(const r in b)c[r]=b[r]*Math.pow(2,to);return c;})(cxUpList);
+nbUgLine=(f=>function(k,g,pol){if(k!=='goldmine')return f.apply(this,arguments);const r=GD_RATE*(1+(g|0));return `${r} gold ${r===1?'bar':'bars'} a day`;})(nbUgLine);
+/* why a city cannot have one: no deposit within reach, one on land the nation does not hold, or a deposit another of its
+   mines already works */
+function gdNeedWhy(n,ct,now){
+  const T=ct.tT||territory(),mi=T.byId[myId()],near=gdNear(ct.c,now);
+  if(!near.length){let best=null;for(const d of goldDeposits(now)){const k=hexDist(ct.c,d.c);if(!best||k<best)best=k;}return NEED_TXT.gold+(best?` The nearest deposit is ${best} hexes away.`:'');}
+  /* a mine works the nearest deposit in reach (gdOfMine), so that is the one that must be held */
+  const [d0,k0]=near[0],o=T.owner[d0.c];
+  if(o!==mi)return `The gold deposit ${k0===1?'1 hex':k0+' hexes'} from the city lies on ${o>=0?esc(T.list[o].n.name)+'’s land':'land nobody holds'}: hold its hex to mine it.`;
+  for(const [c,b] of gdMines(n)){const d=gdOfMine(c,b);if(d&&now<d.e&&d.id===d0.id&&c.id!==ct.id)return {have:`The Gold Mine in ${cityLabel(n,c)} already works this deposit.`};}
+  return '';
+}
+bldProblemX=(f=>function(n,ct,key){
+  if(key==='goldmine'&&!(ct.done.includes(key)||ct.prog.some(b=>b.k===key))){const w=gdNeedWhy(n,ct,Date.now());if(w)return typeof w==='string'?{k:'need',t:w}:{k:'have',t:w.have};}
+  return f.apply(this,arguments);})(bldProblemX);
+cxfCould=(f=>function(n,ct,k){if(k==='goldmine'&&!gdNear(ct.c,Date.now()).length)return false;return f.apply(this,arguments);})(cxfCould);
+/* its row on the Buildings tab: what it digs and for how long, or why it stands idle, with Dismantle once it has run out */
+function gdRowHtml(ct,now){
+  const c=ct.rec,b=c&&(c.b||[]).find(x=>x.k==='goldmine');if(!b)return '';
+  const T=ct.tT||territory(),mine=ct.fid===myId(),mi=T.byId[ct.fid],s=gdState(c,b,now,T,mi);
+  const far=s.d?hexDist(ct.c,s.d.c):0,where=s.d?(far?`the deposit ${far===1?'1 hex':far+' hexes'} away`:'the deposit under the city'):'its deposit';
+  const dm=mine?` <button class="linkish small" data-act="ct-demo-ask" data-id="${esc(ct.id)}" data-k="goldmine">Dismantle…</button> Nothing comes back.`:'';
+  if(s.st==='dig')return `<b>+${s.r} gold ${s.r===1?'bar':'bars'}</b> a day from ${where}, which runs out in ${esc(fmtDur(s.d.e-now))}.`;
+  if(s.st==='lost')return `<b class="gd-idle">Idle:</b> ${T.owner[c.c]!==mi?'the city is not held.':`${where} lies on land you no longer hold.`} It runs out in ${esc(fmtDur(s.d.e-now))}.`;
+  if(s.st==='out')return `<b class="gd-idle">Idle: ${where} has run out.</b>${dm}`;
+  return `<b class="gd-idle">Idle: no gold deposit within reach.</b>${dm}`;
+}
+bldLead=(f=>function(ct,k){if(k!=='goldmine')return f.apply(this,arguments);try{const h=gdRowHtml(ct,Date.now());if(h)return {h,d:true};}catch(e){}return f.apply(this,arguments);})(bldLead);
+bldRow=(f=>function(ct,b,mine,now){const h=f.apply(this,arguments);return (b&&(b.k||b))==='goldmine'?h.replace('>Demolish</button>','>Dismantle: nothing comes back</button>'):h;})(bldRow);
+/* a mine whose deposit has run out takes no more upgrades: it is only to be dismantled */
+function gdSpent(ct,now){try{const c=ct&&ct.rec,b=c&&(c.b||[]).find(x=>x.k==='goldmine');if(!b||!(b.d<=now))return false;const s=gdState(c,b,now,null);return s.st==='out'||s.st==='none';}catch(e){return false;}}
+cxUpProblem=(f=>function(n,ct,k,st,now){if(k==='goldmine'&&gdSpent(ct,now||Date.now()))return 'Its gold deposit has run out: dismantle it instead.';return f.apply(this,arguments);})(cxUpProblem);
+cxLvBits=(f=>function(ct,k,mine,now){if(k==='goldmine'&&gdSpent(ct,now||Date.now()))return '';return f.apply(this,arguments);})(cxLvBits);
+/* the bell: a pinned notice for each mine whose deposit has run out, until it is dismantled */
+NOTIF_K.gold='Bureau of Mines';
+function gdBell(n,now){
+  if(!n||n.npc||OBS||n!==S.nation)return [];const out=[];let T;try{T=territory();}catch(e){return out;}const mi=T.byId[myId()];if(mi===undefined)return out;
+  for(const [c,b] of gdMines(n)){if(!(b.d<=now)||T.owner[c.c]!==mi)continue;const s=gdState(c,b,now,T,mi);
+    if(s.st==='out'||s.st==='none')out.push({k:'gold',kl:'Bureau of Mines',txt:`The gold deposit by ${cityLabel(n,c)} has run out, and its Gold Mine stands idle. Dismantle it to free the block; nothing comes back.`,cx:c.id,tab:'b',go:'cities'});}
+  return out;
+}
+notifItems=(f=>function(now){const r=f.apply(this,arguments);try{if(!ntfMuted('gold'))r.pin.push(...gdBell(S.nation,now||Date.now()));}catch(e){}return r;})(notifItems);
+
+/* on the map: a gold ingot on a soft glow, drawn in screen pixels under the cities (the 'screen' stage), GD_PX to 24
+   pixels across however far the map is zoomed; close up it sits in the hex's lower right, so one under a city shows */
+const GD_PX=13;
+function gdGlyphs(M){
+  const {g,s,ox,oy,w,h}=M;let D;try{D=goldDeposits(Date.now());}catch(e){return;}if(!D.length)return;
+  const hx=HEX_W*s,W=clamp(hx*0.55,GD_PX,24),k=W/9.4,dx=hx>=24?hx*0.24:0,dy=hx>=24?hx*0.2:0;
+  for(const d of D){const x=MAP.cx[d.c]*s+ox+dx,y=MAP.cy[d.c]*s+oy+dy;if(x<-W||y<-W||x>w+W||y>h+W)continue;
+    g.save();g.translate(x,y);g.scale(k,k);
+    g.beginPath();g.arc(0,0.4,6.8,0,Math.PI*2);g.fillStyle='rgba(255,206,64,.34)';g.fill();
+    g.beginPath();g.moveTo(-4.7,2.6);g.lineTo(4.7,2.6);g.lineTo(3.1,-1.7);g.lineTo(-3.1,-1.7);g.closePath();g.fillStyle='#d9a514';g.fill();
+    g.strokeStyle='#5c3f05';g.lineWidth=1.2/k;g.lineJoin='round';g.stroke();
+    g.beginPath();g.moveTo(-3.1,-1.7);g.lineTo(3.1,-1.7);g.lineTo(2.3,-0.4);g.lineTo(-2.3,-0.4);g.closePath();g.fillStyle='#fbe48a';g.fill();
+    g.restore();}
+}
+MAP_LAYERS.push({stage:'screen',kinds:['main','visit','found'],draw:gdGlyphs});
+const GD_ICO='<svg class="lg-t" width="20" height="15" viewBox="0 0 20 15" aria-hidden="true"><circle cx="10" cy="8" r="6.6" fill="rgba(255,206,64,.35)"/><path d="M4.5 11h11l-1.9-5h-7.2Z" fill="#d9a514" stroke="#5c3f05" stroke-width="1" stroke-linejoin="round"/><path d="M6.4 6h7.2l-.9 1.5H7.3Z" fill="#fbe48a"/></svg>';
+MAP_LEGEND.push(()=>`<span class="lg">${GD_ICO}Gold deposit</span>`);
+/* what a deposit means for the player: how long it lasts, who holds it, and whether a city of theirs reaches it */
+function gdSays(d,T,now){
+  const left=`Runs out in ${fmtDur(d.e-now)}.`,mi=T.byId[myId()],o=T.owner[d.c];
+  let work='';try{for(let i=0;i<T.list.length&&!work;i++){const x=T.list[i];if(x.npc)continue;for(const [c,b] of gdMines(x.n)){const q=gdOfMine(c,b);if(q&&q.id===d.id&&b.d<=now&&T.owner[c.c]===i){work=` Worked by the Gold Mine in ${cityLabel(x.n,c)}.`;break;}}}}catch(e){}
+  if(o<0)return `${left} Unclaimed: hold its hex, with a city of yours within ${GD_REACH} hexes, to mine it.`;
+  if(o!==mi)return `${left} On ${T.list[o].n.name}’s land.${work}`;
+  if(work)return left+work;
+  let city=null;try{for(const ct of cityState(T).all)if(ct.fid===myId()&&T.owner[ct.c]===mi&&hexDist(ct.c,d.c)<=GD_REACH&&gdNear(ct.c,now).some(([x])=>x.id===d.id)){city=ct;break;}}catch(e){}
+  return city?`${left} ${city.nm} is within reach: build a Gold Mine there.`:`${left} No city of yours lies within ${GD_REACH} hexes.`;
+}
+inspectFacts=(f=>function(T,cell,noHead){const h=f.apply(this,arguments);try{const now=Date.now(),d=MAP.T[cell]>=2?gdAt(cell,now):null;if(d)return h.replace(/<\/dl>$/,`<div><dt>Gold deposit</dt><dd>${esc(gdSays(d,T,now))}</dd></div></dl>`);}catch(e){}return h;})(inspectFacts);
+MAP_TIP.push(({kind,cell})=>{if(cell<0||kind==='mini'||MAP.T[cell]<2)return '';const now=Date.now(),d=gdAt(cell,now);return d?`Gold deposit, ${fmtDur(d.e-now)} left`:'';});
+
+/* gold beside the stockpile on the Cities page: bars held, bars a day, and no limit */
+STK_ICON.gold='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18.5h18l-3-7H6Z"/><path d="M7.5 11.5 9 7.5h6l1.5 4"/></svg>';
+/* a small square for each rare good beside the five materials (the owner: "add a small square next to the other
+   materials") on every stockpile bar: the goods bar (c3Strip), and the Cities page's slim bar and build tab's mini bar.
+   Every player nation sees it, a mine or not, so gold is there to be found; it opens a card of its own (rareBdHTML). */
+const rareShown=n=>!!n&&!n.npc&&cellOf(n.loc)>=0;
+function rareTitle(n,r,now){const v=rareNow(n,r,now),d=rareRate(n,r,now),I=RARE_INFO[r];return `${RES_INFO[r][0]}: ${fmtStock(v)} ${v===1?I.one:I.many}${d>0?`, +${fmtAmt(d)} a day`:''}. No storage limit. See more`;}
+const rareB=(n,r,now)=>`<b data-live="rare" data-r="${r}">${fmtStock(rareNow(n,r,now))}</b>`;
+function rareStripSq(n,now){return `<span class="stk-rare" role="group" aria-label="Rare goods">${RARE.map(r=>`<button type="button" class="stk-sq stk-${r}" data-act="res-bd" data-r="${r}" aria-haspopup="dialog" title="${esc(rareTitle(n,r,now))}"><span class="stk-sq-ic" aria-hidden="true">${STK_ICON[r]}</span>${rareB(n,r,now)}<span class="stk-sq-l">${esc(RES_INFO[r][0])}</span></button>`).join('')}</span>`;}
+const rareSlimSq=(n,now)=>RARE.map(r=>`<button type="button" class="cx-ss-r cx-ss-sq stk-${r}" data-act="res-bd" data-r="${r}" aria-haspopup="dialog" title="${esc(rareTitle(n,r,now))}">${resIco(r,'s')}<span class="u-sr">${esc(RES_INFO[r][0])} </span>${rareB(n,r,now)}<small>${(d=>d>0?'+'+fmtAmt(d)+'/day':'no limit')(rareRate(n,r,now))}</small></button>`).join('');
+const rareMiniSq=(n,now)=>RARE.map(r=>`<button type="button" class="cx-mn cx-mn-sq stk-${r}" data-act="res-bd" data-r="${r}" aria-haspopup="dialog" title="${esc(rareTitle(n,r,now))}">${resIco(r,'s')}<span class="u-sr">${esc(RES_INFO[r][0])} </span>${rareB(n,r,now)}</button>`).join('');
+c3Strip=(f=>function(n,now){const h=f.apply(this,arguments);try{if(!h||!rareShown(n))return h;const R='<div class="stk-row">',i=h.indexOf(R),j=i<0?-1:h.indexOf('</div>',i);if(j<0)return h;
+  return h.slice(0,i)+'<div class="stk-row stk-has-r">'+h.slice(i+R.length,j)+rareStripSq(n,now||Date.now())+h.slice(j);}catch(e){return h;}})(c3Strip);
+cxStockSlim=(f=>function(n,now){const h=f.apply(this,arguments);try{if(rareShown(n))return h.replace(/<\/div>$/,`<span class="cx-ss-rare"><span class="gd-sep" aria-hidden="true"></span>${rareSlimSq(n,now||Date.now())}</span></div>`);}catch(e){}return h;})(cxStockSlim);
+cxMiniStock=(f=>function(n){const h=f.apply(this,arguments);try{if(rareShown(n))return h.replace(/<\/div>$/,`<span class="gd-sep" aria-hidden="true"></span>${rareMiniSq(n,Date.now())}</div>`);}catch(e){}return h;})(cxMiniStock);
+/* the squares keep count as the stockpile does */
+setInterval(()=>{try{if(!S.nation||document.hidden)return;const els=document.querySelectorAll('[data-live="rare"]');if(!els.length)return;const now=Date.now(),v={};
+  els.forEach(el=>{const r=el.dataset.r;if(!isRare(r))return;if(!(r in v))v[r]=rareNow(S.nation,r,now);el.textContent=fmtStock(v[r]);});}catch(e){}},10000);
+/* a rare good's card, from its square: what is held and earned, what the market holds back, and where to trade it */
+function rareBdHTML(n,r){
+  const now=Date.now(),I=RARE_INFO[r],F=RARE_FN[r]||{},nm=RES_INFO[r][0],v=rareNow(n,r,now),d=rareRate(n,r,now),u=q=>q===1?I.one:I.many;
+  const held=mkEntries(n).filter(e=>e.resource===r).reduce((a,e)=>a+e.amount,0);
+  let body='';try{body=F.bd?F.bd(n,now):'';}catch(e){body='';}
+  return `<div class="rbd-modal" role="dialog" aria-modal="true" aria-labelledby="rbd-h"><button type="button" class="rbd-scrim" data-act="rbd-close" aria-label="Close" tabindex="-1"></button>
+    <div class="rbd-sheet"><button type="button" class="rbd-x linkish small" data-act="rbd-close" id="rbd-x">Close</button>
+    <p class="eyebrow">Rare goods</p><h2 class="rbd-h" id="rbd-h">${resIco(r)}${esc(nm)}</h2>
+    <p class="rbd-sum"><b>${fmtStock(v)}</b> ${u(v)} held, with no storage limit${d>0?`, gaining <b>${fmtAmt(d)}</b> a day`:''}.${held?` ${fmtStock(held)} more ${u(held)} reserved at the nation market.`:''}</p>${body}
+    <p class="rbd-note">${esc(cap1(resName(r)))} can be traded with other nations in one-time exchanges at the nation market, and never at the Bureau’s market. It cannot be raided.</p>
+    <div class="row" style="margin-top:14px"><button type="button" class="linkish small" data-act="rare-mk" data-r="${r}">Trade ${esc(resName(r))} at the nation market</button>${F.help?`<button type="button" class="linkish small" data-act="go" data-v="help" data-dl="sel:help:#help-${F.help}">How ${esc(resName(r))} works</button>`:''}</div></div></div>`;
+}
+/* gold's part of the card: each Gold Mine and how it stands */
+function goldBd(n,now){
+  const ms=gdMines(n);if(!ms.length)return `<p class="rbd-note">No Gold Mine yet. One goes up in a city with a gold deposit within ${GD_REACH} hexes, on land you hold: look for the gold bars on the map.</p>`;
+  const {T,mi}=gdTerr(n);
+  const rows=ms.map(([c,b])=>{const s=gdState(c,b,now,T,mi),v=s.st==='dig'?`+${fmtAmt(s.r)} a day, ${fmtDur(s.d.e-now)} left`:s.st==='build'?'Being built':s.st==='lost'?'Idle: land not held':'Idle: run out';return `<tr><td>${esc(cityLabel(n,c))}</td><td>${esc(v)}</td></tr>`;}).join('');
+  return `<h3 class="rbd-sec">Gold Mines</h3><table class="rbd-t">${rows}<tr class="rbd-tot"><td>Dug a day</td><td>${rbdNum(goldRate(n,now))}</td></tr></table>`;
+}
+rbdHTML=(f=>function(n,r){return isRare(r)?rareBdHTML(n,r):f.apply(this,arguments);})(rbdHTML);
+rbdShow=(f=>function(r){if(!isRare(r))return f.apply(this,arguments);if(!S.nation)return;let el=document.getElementById('rbd-root');
+  if(!el){el=document.createElement('div');el.id='rbd-root';document.body.appendChild(el);}
+  rbdOpen=r;el.innerHTML=rbdHTML(S.nation,r);const x=document.getElementById('rbd-x');if(x)x.focus();})(rbdShow);
+/* "Trade gold at the nation market": Trade › Market, with gold offered in the form */
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="rare-mk"]');if(!el||!S.nation||!isRare(el.dataset.r))return;
+  MK.gv=el.dataset.r;TRV.want='market';go('trade');requestAnimationFrame(()=>{const m=document.getElementById('nation-market');if(m)m.scrollIntoView({block:'start'});});});
+document.addEventListener('submit',e=>{if(e.target&&e.target.id==='mk-form')MK.gv='';});
+
+/* the Cities page's picture of it, and its icon: a headframe over the shaft, a shed and a pile of bars */
+Object.assign(DC_GLYPH,{
+  goldmine:{w:5.6,h:3.9,f:(q,x)=>{q.box('face',x,2.0,1.3,{flat:1});q.rect('roof',x-0.1,-1.55,2.2,0.25);q.rect('cut',x+0.7,-0.8,0.6,0.8);
+    q.ln('ink',0.18,[[x+2.6,0],[x+3.6,-3.4]],[[x+4.6,0],[x+3.6,-3.4]],[[x+2.95,-1.2],[x+4.25,-1.2]]);q.rect('back',x+3.25,-3.85,0.7,0.7,{ol:1});
+    q.poly('fire',[[x+4.7,0],[x+5.6,0],[x+5.35,-0.45],[x+4.95,-0.45]],{ol:1});}}
+});
+Object.assign(BLD_ICO,{goldmine:'<path d="M3.5 20.5h17"/><path d="M5.5 20.5 10 6l4.5 14.5M7.4 14.5h5.2"/><circle cx="10" cy="5.5" r="1.8"/><path d="M15 20.5l1.2-3h3.6l1.2 3"/>'});
+HELP_EXT.push({k:'gold',t:'Gold deposits and the Gold Mine',body:()=>`<p>Every region always has <b>${GD_N} gold deposits</b>, drawn on the map as a gold bar. Each one runs out after ${GD_LIFE[0]} to ${GD_LIFE[1]} days, and the moment it does a new one appears somewhere else on the map. Hills and mountains hold gold more often than flat land. Select a deposit's hex to see how long it has left and who holds it.</p>
+  <p><b>The Gold Mine</b> goes up in a city with a deposit within ${GD_REACH} hexes, on land you hold, for ${esc(costText(bCost(S.nation,'goldmine')))}. It digs <b>1 gold bar a day</b>, and one more for each of its five upgrades: <b>6 a day at gold</b>. Each upgrade costs twice the one before, so the last ones need a large stockpile and Warehouses to hold it. The mine digs while you hold both its city and the deposit's hex.</p>
+  <p>When its deposit runs out, the mine stands idle and the bell tells you. Dismantle it from its row on the Cities page to free the block. Nothing comes back.</p>
+  <p><b>Gold</b> has no storage limit and cannot be raided. It sits in a small square beside the five materials on every stockpile bar; tap it to see your mines. Trade it with other nations in one-time exchanges at the nation market (Trade › Market). It is kept for <b>tier III</b> buildings.</p>`});
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.GOLD={RARE,isRare,rareNow,rareRate,rareAdd,rareTake,qtyName,mkTerms,mkEntry,mkReserve,mkView,MK,c3Strip,cxStockSlim,cxMiniStock,rbdShow,goldDeposits,gdLaneAt,gdNear,gdOfMine,gdState,gdDug,goldNow,goldRate,gdBell,gdNeedWhy,gdSays,gdRowHtml,inspectFacts,cityState,territory,myId,buildProblem,cxUpQuote,cxUpList,cxUpProblem,bCost,stockNow,MAP,centerMain};}catch(e){}
 if(hot&&typeof hot.snapshot==='function'){try{hot.snapshot(()=>({view:S.view,openIssue:S.openIssue,result:S.result,visit:S.visit,censusKey:S.censusKey,settings:S.settings,draft:S.draft,mapViews:S.mapViews,mapSel:S.mapSel,mapPick:S.mapPick}));}catch(e){}}
 /* the lost tribes' first-contact edicts: after every other edict, so no number moves */
 for(const is of TB_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;}
