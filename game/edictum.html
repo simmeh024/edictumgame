@@ -11889,6 +11889,7 @@ button.rgc-nm{text-align:left}
 .rgc-sh time{letter-spacing:0;text-transform:none;color:var(--ink-3)}
 .rgc-sw{display:flex;align-items:flex-start;gap:7px}
 .rgc-sw .mflag{flex:none;width:24px;margin-top:2px}
+.cb3-pm .rgc-sx{flex:1;min-width:0}.cb3-pm .cb3-pb{flex:none;align-self:center}
 .rgc-sx .rgc-nm{display:inline;white-space:normal;overflow:visible;padding:0;font-size:inherit}
 .rgc-ch{font-weight:600;color:var(--accent);overflow-wrap:anywhere}
 .rgc-sb{margin:6px 0 1px 31px}
@@ -28124,7 +28125,7 @@ function bldGain(ct,k,T){
     let w=[];try{w=fsNear(ct.c).w;}catch(e){w=[];}
     if(w.length){const d=w[0][1],v=FS_WHALE_TOUR*w.length,far=`${w.length===1?'the whales':'whales'} ${d} ${d===1?'hex':'hexes'} out`;xs.push({t:built?`whale-watching boats sail out to ${far} (Tourism +${v}, once)`:`${far} would bring Tourism +${v}, once`});}
   }
-  if((k==='cbank'||k==='observ'||k==='diplo')&&built&&ct.ug&&ct.ug[k])xs.push({t:nbUgLine(k,ct.ug[k],pol)});
+  if((k==='cbank'||k==='observ'||k==='diplo'||k==='conserv')&&built&&ct.ug&&ct.ug[k])xs.push({t:nbUgLine(k,ct.ug[k],pol)});
   return {lm,mk,res,up,x:xs,sx};
 }
 /* the same in words, or '' for a building that makes nothing, keeps nothing up and saves nothing here */
@@ -53212,7 +53213,7 @@ const FR_UI={
 "Protectorate":"Protectorat",
 "Provinces are switched off":"Les provinces sont désactivées",
 "Psychotic Dictatorship":"Dictature psychotique",
-"Public Baths":"Bains publics",
+"Public Baths":"Bains publics","Aqueduct":"Aqueduc","Philosophers’ Hall":"Maison des philosophes","Conservatory":"Conservatoire",
 "Public debt":"Dette publique",
 "Public Health":"Santé publique",
 "Public Transport":"Transports publics",
@@ -76146,6 +76147,145 @@ notifItems=(f=>function(now){const r=f.apply(this,arguments);try{const n=S.natio
   if(k)r.ev.sort((a,b)=>b.t-a.t);}}catch(e){}return r;})(notifItems);
 /* either opens that post on its own: this runs before the bell's own click, which opens the page */
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="nt-go"][data-nw]');if(!el)return;const id=el.dataset.nw;if(NW_ID.test(id)){NW.focus=id;NW.oneErr='';NW.keepFocus=true;}},true);
+
+/* ───────── three more buildings (6 December 2026): the Aqueduct, the Temple or the Philosophers’ Hall, and the Conservatory ─────────
+   The owner picked these three from a list of ideas on 6 December 2026.
+   Aqueduct (Society): only in a city with a river or a lake within CB3_WATER hexes (need 'water': a river's hex, a lake
+     of the river network, or a lake of the map; cb3Water). Public Health +3 when completed and population growth +5%,
+     more with its upgrades. With Farm Estates in the same city it irrigates the fields: food from the land around the
+     city +30% (CB3_IRRIGATE, through nbCity). Nothing to keep it running.
+   Temple and Philosophers’ Hall (Society): a city has one or the other, chosen when it is built. The Temple gives
+     Religiousness +3 when completed (+4 under the stateReligion law) for the nation's first CB3_RELIG Temples only
+     (counted from the Temples it had finished before), Happiness +1, and pilgrims add 1% to the economy, more with its
+     upgrades. Until now only the Grand Cathedral gave Religiousness. The Hall gives Culture +2, Education +1 and Civil
+     Rights +1 when completed, then goods +1 a day.
+   Conservatory (Society, one per nation): Culture +3, Happiness +1 and Tourism +1 when completed. It opens the Anthem
+     Studio's six Conservatory styles (AN_CV, anCvWhy): Baroque with the building, then Sea shanty, Lullaby, Opera, Big
+     band and Tango with its five upgrades (ugx: its upgrades do only that; nbUg keeps the best one the nation holds).
+     A nation of the region with a working Conservatory and an adopted anthem has it premiered in the region's chat
+     (cb3PremLines): a line every player's game draws from the records it already reads, at the later of the two
+     moments, for CB3_PREM_DAYS, with a button that plays the anthem. Nothing is written for it.
+   The server knows only the build queue's hours (functions/build-rules.js BQ_B) and the styles (functions/anthem-rules.js).
+   Tests: test/city-buildings.test.mjs (npm run test:fx). Probe: window.EDICTUM_PROBE.CB3. */
+const CB3_WATER=3,CB3_IRRIGATE=0.3,CB3_RELIG=5,CB3_PREM_DAYS=3;
+NEED_TXT.water=`Needs a river or a lake within ${CB3_WATER} hexes of the city.`;
+Object.assign(BUILDINGS,{
+  aqueduct:{n:'Aqueduct',c:'soc',need:'water',icon:'aqueduct',d:`Carries fresh water from a river or a lake within ${CB3_WATER} hexes. Public Health +3 when completed, and population growth +5%. With Farm Estates in the city it irrigates the fields: food from the land around the city +30%. Costs nothing to run.`,
+    q:'Forty arches of grey stone, a channel the width of a goat, and an engineer who swears the water arrives colder than it left.',cost:{timber:20,iron:10,goods:8},h:5,growth:0.05,once:{health:3}},
+  temple:{n:'Temple',c:'soc',icon:'shrine',d:`Religiousness +3 when completed (+4 under a state religion), for your first ${CB3_RELIG} Temples, and Happiness +1. Pilgrims add 1% to your economy, more with each upgrade. A city has a Temple or a Philosophers’ Hall, not both.`,
+    q:'Incense, candle wax, and a collection box emptied by the same family for nine generations.',cost:{timber:12,goods:10},h:3,prosper:0.01,once:{happy:1}},
+  philo:{n:'Philosophers’ Hall',c:'soc',icon:'stoa',d:'Culture +2, Education +1 and Civil Rights +1 when completed, then goods +1 a day from lectures and pamphlets. A city has a Temple or a Philosophers’ Hall, not both.',
+    q:'A public debate every evening at seven. Last week’s question was whether the debate should start at eight.',cost:{timber:12,goods:10},h:3,res:{goods:[0,1]},once:{culture:2,edu:1,civil:1}},
+  conserv:{n:'Conservatory',c:'soc',one:1,ugx:1,icon:'concert',d:'Culture +3, Happiness +1 and Tourism +1 when completed. Opens the Anthem Studio’s Conservatory styles: Baroque at once, then Sea shanty, Lullaby, Opera, Big band and Tango, one with each upgrade. Once you have adopted an anthem, its premiere is announced in your region’s chat. One per nation.',
+    q:'Ninety practice rooms, one good piano, and a cellist who has practised the same four bars since the building opened.',cost:{timber:20,iron:5,goods:30},h:6,once:{culture:3,happy:1,tour:1}}
+});
+/* where they unlock (the milestones stay where they are) */
+{const add=(p,...k)=>{const m=MILESTONES.find(m=>m.p===p);if(m)m.b=(m.b||[]).concat(k);};add(7,'temple','philo');add(8.5,'aqueduct');add(12.5,'conserv');}
+
+/* whether a city on this hex has a river, a lake of the river network or a lake of the map within CB3_WATER hexes.
+   Kept once known: RIVERS(true) makes the rivers on the spot, as riverOf does; should that fail, the map's lakes alone
+   count and nothing is kept */
+const CB3_WM=new Map();
+function cb3Water(cell){
+  if(!(cell>=0&&cell<MAP.N))return false;const key=(typeof REG==='object'&&REG?REG.id:'')+':'+cell;let v=CB3_WM.get(key);if(v!==undefined)return v;
+  let R=null;try{R=RIVERS(true);}catch(e){R=null;}
+  v=false;for(const [c] of ringCells(cell,CB3_WATER)){if(isLake(c)||R&&(R.at.has(c)||R.lake.has(c))){v=true;break;}}
+  if(R)CB3_WM.set(key,v);return v;
+}
+/* the Temple and the Philosophers’ Hall: a city has one or the other */
+const CB3_PAIR={temple:'philo',philo:'temple'};
+const cb3Here=(ct,k)=>!!ct&&((ct.done||[]).includes(k)||(ct.prog||[]).some(b=>b.k===k));
+bldProblemX=(f=>function(n,ct,key){
+  if(!cb3Here(ct,key)){
+    if(key==='aqueduct'&&!cb3Water(ct.c))return {k:'need',t:NEED_TXT.water};
+    const o=CB3_PAIR[key];if(o&&cb3Here(ct,o))return {k:'have',t:`${ct.nm||'This city'} has ${o==='temple'?'a Temple':'a Philosophers’ Hall'}: a city keeps one or the other.`};
+  }
+  return f.apply(this,arguments);})(bldProblemX);
+cxfCould=(f=>function(n,ct,k){if(k==='aqueduct'&&!cb3Water(ct.c))return false;if(CB3_PAIR[k]&&cb3Here(ct,CB3_PAIR[k]))return false;return f.apply(this,arguments);})(cxfCould);
+/* in each working city: the Aqueduct's irrigation (with Farm Estates there), and the best Conservatory's upgrades */
+nbCity=(f=>function(a,ct,x,yieldOf){
+  f.apply(this,arguments);
+  const has=k=>ct.done.includes(k);
+  if(has('aqueduct')&&has('farm')){const v=yieldOf('food')*CB3_IRRIGATE*(ct.mk||1);if(v>0){a.add.food+=v;a.cb3Irr=(a.cb3Irr||0)+v;}}
+  if(has('conserv')){const o=a.nbUg||(a.nbUg={}),u=clamp((ct.ug&&ct.ug.conserv)|0,0,CX_UG_MAX);if(!('conserv' in o)||u>o.conserv)o.conserv=u;}
+})(nbCity);
+bldEffectsX=(f=>function(a){const b=f(a);if(a&&a.cb3Irr)b.push('aqueducts irrigate '+fmtAmt(a.cb3Irr)+' more food a day');return b;})(bldEffectsX);
+/* the Aqueduct's row: the food its irrigation brings, or what it would bring with Farm Estates */
+bldGain=(f=>function(ct,k,T){
+  const g=f.apply(this,arguments);if(k!=='aqueduct'||!g||g.dorm)return g;
+  try{const farm=(ct.done||[]).includes('farm'),v=farm?bldLandYield(ct,'food')*CB3_IRRIGATE*(ct.mk||1):0;
+    if(v>0){g.res.push({r:'food',m:0,f:0,land:0,v});(g.sx||(g.sx=[])).push(`+${fmtAmt(v)} food from the irrigated fields of the Farm Estates`);}
+    else if(!farm)(g.x||(g.x=[])).push({t:'with Farm Estates in the city, it would irrigate the fields: food from the land +30%'});}catch(e){}
+  return g;})(bldGain);
+/* the Temple's Religiousness, for the nation's first CB3_RELIG: paid as the building's opening effects are (once, keyed
+   by city in n.bonce), counting the Temples the nation had finished before */
+syncBuildings=(f=>function(n,now){
+  let pend=[];try{pend=pendingCompletions(n,now||Date.now()).filter(q=>q.b.k==='temple');}catch(e){pend=[];}
+  if(!pend.length)return f.apply(this,arguments);
+  const was=new Set(n.bonce||[]);let before=0;
+  for(const c of cityList(n))for(const b of c.b||[])if(b.k==='temple'&&b.a)before++;
+  const r=f.apply(this,arguments),got=new Set(n.bonce||[]);let i=0;
+  for(const {c} of pend){const key=c.id+':temple';if(was.has(key)||!got.has(key))continue;if(before+i<CB3_RELIG)applyEffects(n,{relig:nbPol(n,'stateReligion')?4:3});i++;}
+  return r;
+})(syncBuildings);
+/* the Conservatory's upgrades, in words: the style each one opens */
+nbUgLine=(f=>function(k,g,pol){
+  if(k!=='conserv')return f.apply(this,arguments);g=clamp(g|0,0,CX_UG_MAX);
+  return g>=CX_UG_MAX?`all ${AN_CV.length} Conservatory styles open in the Anthem Studio, ${AN_NM[AN_CV[CX_UG_MAX]]} the last`:`opens ${AN_NM[AN_CV[g]]} in the Anthem Studio (${g+1} of ${AN_CV.length} Conservatory styles)`;
+})(nbUgLine);
+
+/* the Cities page's pictures: arches under a water channel, a domed temple, a colonnade, a concert hall with a lyre */
+Object.assign(DC_GLYPH,{
+  aqueduct:{w:5.6,h:3.1,f:(q,x)=>{q.box('face',x,5.6,2.6);
+    for(let i=0;i<4;i++){const a=x+0.3+i*1.35;q.path('cut',(p,M)=>{p.moveTo(...M(a,0));p.lineTo(...M(a,-1.3));p.quadraticCurveTo(...M(a+0.38,-1.95),...M(a+0.76,-1.3));p.lineTo(...M(a+0.76,0));p.closePath();});}
+    for(let i=0;i<8;i++){const a=x+0.27+i*0.68;q.path('cut',(p,M)=>{p.moveTo(...M(a,-2.0));p.lineTo(...M(a,-2.18));p.quadraticCurveTo(...M(a+0.17,-2.4),...M(a+0.34,-2.18));p.lineTo(...M(a+0.34,-2.0));p.closePath();});}
+    q.rect('roof',x-0.1,-2.85,5.8,0.25);q.rect('glass',x,-3.05,5.6,0.2);}},
+  shrine:{w:4.4,h:5.4,f:(q,x)=>{q.rect('back',x,-0.4,4.4,0.4,{ol:1});q.box('face',x+0.4,3.6,2.4);for(let i=0;i<3;i++)q.rect('cut',x+0.85+i*1.1,-1.75,0.42,1.35);
+    q.rect('face',x+0.25,-2.7,3.9,0.3,{ol:1});q.dome('roof',x+2.2,-2.7,1.45,1.5,{ol:1});q.ln('ink',-0.8,[[x+2.2,-4.2],[x+2.2,-4.95]]);q.ell('fire',x+2.2,-5.12,0.22,0.22,{ol:1});}},
+  stoa:{w:5.4,h:3.7,f:(q,x)=>{q.rect('back',x+0.2,-2.5,5,2.2);q.rect('back',x,-0.32,5.4,0.32,{ol:1});for(let i=0;i<6;i++)q.rect('face',x+0.3+i*0.9,-2.5,0.32,2.18,{ol:1});
+    q.rect('face',x+0.05,-2.9,5.3,0.4,{ol:1});q.rect('roof',x-0.05,-3.15,5.5,0.25);q.poly('roof',[[x+2.35,-3.15],[x+2.7,-3.7],[x+3.05,-3.15]],{ol:1});}},
+  concert:{w:4.8,h:4.9,f:(q,x)=>{q.box('face',x,4.8,2.8);
+    for(let i=0;i<3;i++){const a=x+0.6+i*1.35;q.path('glass',(p,M)=>{p.moveTo(...M(a,-0.5));p.lineTo(...M(a,-1.7));p.quadraticCurveTo(...M(a+0.4,-2.3),...M(a+0.8,-1.7));p.lineTo(...M(a+0.8,-0.5));p.closePath();},{ol:1});}
+    q.path('roof',(p,M)=>{p.moveTo(...M(x-0.15,-2.8));p.quadraticCurveTo(...M(x+2.4,-4.2),...M(x+4.95,-2.8));p.closePath();},{ol:1});
+    q.ln('ink',-0.8,[[x+2.0,-3.5],[x+2.0,-4.75]],[[x+2.8,-3.5],[x+2.8,-4.75]],[[x+1.85,-4.75],[x+2.95,-4.75]]);q.ln('ink',-0.6,[[x+2.27,-3.55],[x+2.27,-4.7]],[[x+2.53,-3.55],[x+2.53,-4.7]]);}}
+});
+
+/* How to play */
+HELP_EXT.push({k:'cb3',t:'The Aqueduct, the Temple, the Philosophers’ Hall and the Conservatory',body:()=>`<p><b>The Aqueduct</b> goes up only in a city with a river or a lake within ${CB3_WATER} hexes. It gives Public Health +3 and population growth +5%, and costs nothing to run. With Farm Estates in the same city it irrigates the fields: food from the land around the city +30%.</p>
+  <p><b>A Temple or a Philosophers’ Hall:</b> each city may have one of the two. A Temple gives Religiousness +3 (+4 under a state religion) for your first ${CB3_RELIG} Temples, Happiness +1, and pilgrims add 1% to your economy. A Philosophers’ Hall gives Culture +2, Education +1 and Civil Rights +1, then goods +1 a day.</p>
+  <p><b>The Conservatory</b> (one per nation) gives Culture +3, Happiness +1 and Tourism +1, and opens the Anthem Studio’s Conservatory styles: Baroque at once, then Sea shanty, Lullaby, Opera, Big band and Tango, one with each of its five upgrades. Once you have adopted an anthem, its premiere is announced in your region’s chat for ${CB3_PREM_DAYS} days.</p>`});
+
+/* the premieres: a line in the region's chat for each nation of the region with a working Conservatory and an adopted
+   anthem this page can play, at the later of the two moments (the Conservatory finished, the anthem adopted), for
+   CB3_PREM_DAYS. Drawn from the records the game already reads, like the Games' lines: nothing is written */
+let CB3_PM={k:'',v:[]};
+function cb3PremLines(now){
+  const k=Math.floor(now/60000)+'#'+(typeof dspSig==='function'?dspSig():'');if(CB3_PM.k===k)return CB3_PM.v;const out=[];
+  try{for(const x of allNations()){if(!x||x.npc||!x.n||x.n.npc)continue;const a=anOf(x.n),c=a&&anClean(a);if(!c||c.v>AN_VER)continue;
+    let done=0;for(const ct of cityList(x.n))for(const b of ct.b||[])if(b&&b.k==='conserv'&&Number.isFinite(b.d)&&b.d<=now&&(!done||b.d<done))done=b.d;
+    if(!done)continue;const t=Math.max(done,Number.isFinite(+a.at)?+a.at:0);if(t>now||now-t>CB3_PREM_DAYS*DAY)continue;
+    out.push({id:'cb3-pm-'+x.id+'-'+t,t,sys:'prem',a:x.me?myId():x.id,nm:x.n.name,an:c.nm||''});}}catch(e){}
+  out.sort((p,q)=>p.t-q.t);CB3_PM={k,v:out};return out;
+}
+gmChatMix=(f=>function(list){
+  const L=f.apply(this,arguments);
+  try{if(!Array.isArray(L)||!S.nation)return L;const P=cb3PremLines(Date.now());if(!P.length)return L;
+    /* a full window of lines (RGC_SHOW) reaches back only so far: nothing of ours goes above its first line */
+    const floor=L.length>=RGC_SHOW&&L[0]?L[0].t:0,out=L.filter(m=>!(m&&m.sys==='prem'));
+    for(const m of P){if(m.t<floor)continue;const i=out.findIndex(y=>y&&y.t>m.t);out.splice(i<0?out.length:i,0,m);}
+    return out;}catch(e){return L;}
+})(gmChatMix);
+function cb3PremLine(m){
+  const me=myId(),X=m.a===me?{n:S.nation}:findNation(m.a),nm=X&&X.n?X.n.name:m.nm||'A nation',when=`${fmtDate(m.t)}, ${fmtTime(m.t)}`;
+  const who=m.a===me?`<b>${esc(nm)}</b>`:`<button type="button" class="linkish rgc-nm" data-act="visit" data-id="${esc(m.a)}">${esc(nm)}</button>`;
+  let fl='';try{fl=X&&X.n?flagSVG(X.n.flag,'Flag of '+nm):'';}catch(e){}
+  const id='n:'+(m.a||'me'),lb=(m.an||'the anthem')+', the anthem of '+nm;
+  return `<li class="rgc-l rgc-sys cb3-pm${RGC.goto===m.id?' flash':''}" data-id="${esc(m.id)}"><p class="rgc-sh"><span>The Conservatory · Premiere</span><time datetime="${new Date(m.t).toISOString()}" title="${esc(when)}">${esc(fmtTime(m.t))}</time></p>`
+    +`<div class="rgc-sw"><span class="mflag sm">${fl}</span><p class="rgc-x rgc-sx">The Conservatory of ${who} premieres its national anthem${m.an?`, <b>“${esc(m.an)}”</b>`:''}.</p>`
+    +`<button type="button" class="an-pb an-pb-s cb3-pb" data-anp="${esc(id)}" data-anp-l="${esc(lb)}" aria-pressed="false" aria-label="${esc('Play '+lb)}">${AN_I.play}${AN_I.pause}</button></div></li>`;
+}
+rgcLine=(f=>function(m){if(m&&m.sys==='prem')return cb3PremLine(m);return f.apply(this,arguments);})(rgcLine);
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.CB3=()=>({CB3_WATER,CB3_IRRIGATE,CB3_RELIG,CB3_PREM_DAYS,AN_CV,cb3Water,cb3PremLines,cb3PremLine,anCvWhy,nbUg,nbWorks,buildProblem,bldGain,cityState,territory,myId,BUILDINGS,MILESTONES,mileUnlocks,syncBuildings,commit,clone,S,go});}catch(e){}
 
 /* ───────── development news achievements (2026-11-11) ─────────
    Reading posts (n.nwr, counted by nwCountRead), reading one on the day it comes out (n.nwd), and voting in polls (n.nwvn;
@@ -109458,6 +109598,10 @@ const BLD_ICO={
   cbank:'<ellipse cx="12" cy="6.5" rx="7" ry="2.5"/><path d="M5 6.5v4c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-4"/><path d="M5 10.5v4c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-4"/><path d="M5 14.5v3c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-3"/>',
   court:'<path d="M12 4v16.5M7 20.5h10M5 7h14"/><path d="M5 7l-2.5 6a2.5 2.5 0 0 0 5 0Z"/><path d="M19 7l-2.5 6a2.5 2.5 0 0 0 5 0Z"/>',
   baths:'<path d="M3 16c1.5 0 1.5 1 3 1s1.5-1 3-1 1.5 1 3 1 1.5-1 3-1 1.5 1 3 1 1.5-1 3-1"/><path d="M3 20c1.5 0 1.5 1 3 1s1.5-1 3-1 1.5 1 3 1 1.5-1 3-1 1.5 1 3 1 1.5-1 3-1"/><path d="M8 12c-1-1.3 1-2.2 0-3.5s1-2.2 0-3.5M12 12c-1-1.3 1-2.2 0-3.5s1-2.2 0-3.5M16 12c-1-1.3 1-2.2 0-3.5s1-2.2 0-3.5"/>',
+  aqueduct:'<path d="M3 20.5h18"/><path d="M3 8.5h18M3 11h18M4 11v5.5M20 11v5.5"/><path d="M4 20.5v-4a2.65 2.65 0 0 1 5.3 0v4M9.3 20.5v-4a2.7 2.7 0 0 1 5.4 0v4M14.7 20.5v-4a2.65 2.65 0 0 1 5.3 0v4"/><path d="M6 5.5c.7-.8 1.3-.8 2 0s1.3.8 2 0 1.3-.8 2 0 1.3.8 2 0 1.3-.8 2 0"/>',
+  temple:'<path d="M3.5 20.5h17"/><path d="M5 20.5V19h14v1.5"/><path d="M6.5 19v-7M10 19v-7M14 19v-7M17.5 19v-7"/><path d="M5 12h14"/><path d="M5.5 12a6.5 5.2 0 0 1 13 0"/><path d="M12 6.8V4"/><path d="M11 3.3a1 1 0 1 0 2 0 1 1 0 1 0-2 0"/>',
+  philo:'<path d="M3.5 20.5h17"/><path d="M4 18.5h16M4 11h16M3.5 9h17"/><path d="M6 18.5V11M10 18.5V11M14 18.5V11M18 18.5V11"/><path d="M12 6.8c-1.5-.9-3.5-1.1-5-.7V3.6c1.5-.4 3.5-.2 5 .7 1.5-.9 3.5-1.1 5-.7v2.5c-1.5-.4-3.5-.2-5 .7ZM12 4.3v2.5"/>',
+  conserv:'<path d="M3.5 20.5h17"/><path d="M5 20.5V11h14v9.5"/><path d="M4 11c2-3.5 14-3.5 16 0"/><path d="M8 20.5V17a1.2 1.2 0 0 1 2.4 0v3.5M13.6 20.5V17a1.2 1.2 0 0 1 2.4 0v3.5"/><path d="M13.1 6V2.5l2.6.8"/><path d="M11 6a1.05 1.05 0 1 0 2.1 0 1.05 1.05 0 1 0-2.1 0"/>',
   recycle:'<path d="M19 12a7 7 0 0 1-12 4.9"/><path d="M5 12a7 7 0 0 1 12-4.9"/><path d="M17 3.5v3.6h-3.6M7 20.5v-3.6h3.6"/>',
   reserve:'<path d="M12 3 6.5 10.5h3L5.5 16h13l-4-5.5h3Z"/><path d="M12 16v4.5"/>',
   observ:'<path d="M4 20.5h16"/><path d="M5.5 20.5v-6a6.5 6.5 0 0 1 13 0v6M5.5 14.5h13"/><path d="M11 8.2 15.5 3.5"/>',
@@ -129088,16 +129232,16 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.GR=()=>({GR
    Work not yet saved is kept on the device (sdrKeep 'anthem'), as in the other Studios. Composing, randomising and
    listening write nothing: only Save draft and Adopt commit. */
 const AN_ID='an-academy',AN_MIN=15,AN_TL=60,AN_LY=2000,AN_DRAFTS=[1,5],AN_VER=1,AN_FROM=Date.UTC(2026,11,6);
-const AN_STY=['orchestral','march','royal','medieval','folk','revolutionary','classical','modern','chorale','fanfare','waltz','rock','kpop','cyberpunk'],AN_STY_C=['chorale','fanfare','waltz'];
+const AN_STY=['orchestral','march','royal','medieval','folk','revolutionary','classical','modern','chorale','fanfare','waltz','rock','kpop','cyberpunk','baroque','shanty','lullaby','opera','bigband','tango'],AN_STY_C=['chorale','fanfare','waltz'];
 const AN_MOOD=['triumphant','peaceful','solemn','patriotic','imperial','melancholic','heroic','mysterious','energetic','dark'];
 const AN_INS=['brass','strings','drums','piano','organ','flute','harp','choir','timpani','horns','bells','glock','guitar','bassgtr','kit','synth','synpad','epiano','pipes','accord'],
   AN_INS_C=['timpani','horns','bells','glock','synpad','epiano','pipes','accord'],AN_PERC=['drums','timpani','kit'];
 /* the Studio's second edition (December 2026): rock, K-pop and cyberpunk, two atmospheres and eight instruments, marked
    New until AN_NEW_TO */
-const AN_NEW=['rock','kpop','cyberpunk','energetic','dark','guitar','bassgtr','kit','synth','synpad','epiano','pipes','accord'],AN_NEW_TO=Date.UTC(2027,0,6);
+const AN_NEW=['rock','kpop','cyberpunk','baroque','shanty','lullaby','opera','bigband','tango','energetic','dark','guitar','bassgtr','kit','synth','synpad','epiano','pipes','accord'],AN_NEW_TO=Date.UTC(2027,0,6);
 const anIsNew=k=>AN_NEW.includes(k)&&Date.now()<AN_NEW_TO;
 /* the styles and the instruments as the Studio groups them */
-const AN_STY_G=[['Ceremonial',['orchestral','march','royal','medieval','folk','revolutionary','classical','modern','chorale','fanfare','waltz']],['Popular',['rock','kpop','cyberpunk']]];
+const AN_STY_G=[['Ceremonial',['orchestral','march','royal','medieval','folk','revolutionary','classical','modern','chorale','fanfare','waltz']],['Popular',['rock','kpop','cyberpunk']],['Conservatory',['baroque','shanty','lullaby','opera','bigband','tango']]];
 const AN_FAM=[['Orchestra',['strings','brass','horns','flute','harp','choir','organ','piano']],['Percussion',['drums','timpani','bells','glock']],
   ['Band',['guitar','bassgtr','kit','epiano']],['Folk',['accord','pipes']],['Electronic',['synth','synpad']]];
 const AN_DUR=[15,30,45,60],AN_DUR_C=[45,60];
@@ -129106,6 +129250,7 @@ const AN_MV_MAX=400,AN_MV_STEP=7,AN_MV_T=6000;
 const AN_NM={orchestral:'Orchestral',march:'Military march',royal:'Royal ceremonial',medieval:'Medieval',folk:'Traditional folk',
   revolutionary:'Revolutionary',classical:'Classical',modern:'Modern ceremonial',chorale:'Cathedral chorale',fanfare:'Grand fanfare',waltz:'Court waltz',
   rock:'Rock anthem',kpop:'K-pop',cyberpunk:'Cyberpunk',
+  baroque:'Baroque',shanty:'Sea shanty',lullaby:'Lullaby',opera:'Opera',bigband:'Big band',tango:'Tango',
   triumphant:'Triumphant',peaceful:'Peaceful',solemn:'Solemn',patriotic:'Patriotic',imperial:'Imperial',melancholic:'Melancholic',heroic:'Heroic',mysterious:'Mysterious',
   energetic:'Energetic',dark:'Dark',
   brass:'Brass',strings:'Strings',drums:'Military drums',piano:'Piano',organ:'Organ',flute:'Flute',harp:'Harp',choir:'Wordless choir',timpani:'Timpani',horns:'French horns',bells:'Carillon bells',glock:'Glockenspiel',
@@ -129113,18 +129258,22 @@ const AN_NM={orchestral:'Orchestral',march:'Military march',royal:'Royal ceremon
 const AN_STY_SUB={orchestral:'The full orchestra, broad and stirring',march:'Brass, drums and a firm step',royal:'Grand chords at a stately pace',medieval:'Old modes over a drone and a tabor',
   folk:'A plain tune anyone can sing',revolutionary:'Driving rhythm and dramatic turns',classical:'Balanced phrases, light accompaniment',modern:'Clean lines and bright harmony',
   chorale:'Voices and organ, like a hymn in a cathedral',fanfare:'Trumpet calls over timpani',waltz:'Three beats to the bar, ballroom grace',
-  rock:'Power chords, a driving beat and a chorus to shout',kpop:'Bright synths, a dance beat and a key change',cyberpunk:'Neon arpeggios over a pulsing bass'};
+  rock:'Power chords, a driving beat and a chorus to shout',kpop:'Bright synths, a dance beat and a key change',cyberpunk:'Neon arpeggios over a pulsing bass',
+  baroque:'A running bass and ornamented lines, like a court concerto',shanty:'A rolling sea song for the whole crew to bellow',lullaby:'Soft and slow, in a gentle three',
+  opera:'A soaring aria over the full pit orchestra',bigband:'Swinging brass, a walking bass and a ride cymbal',tango:'Sharp accents, a dragging step and the accordion’s sigh'};
 const AN_INS_SUB={brass:'Trumpets and trombones',strings:'Violins to double bass',drums:'Snare, bass drum, cymbals',piano:'Grand piano',organ:'Pipe organ',flute:'Flutes and piccolo',
   harp:'Concert harp',choir:'Voices without words',timpani:'Kettle drums',horns:'Warm, heroic horns',bells:'Tower bells',glock:'Bright steel bars',
   guitar:'Overdriven, power chords',bassgtr:'Four strings, low and round',kit:'Kick, snare and hi-hats',synth:'A bright analogue lead',synpad:'Wide, glowing chords',
   epiano:'Bell-like keys',pipes:'A chanter over drones',accord:'Reeds and bellows'};
 /* the tempo each style starts from when it is picked (the slider still goes anywhere from 60 to 160) */
-const AN_BPM={orchestral:92,march:112,royal:72,medieval:88,folk:96,revolutionary:126,classical:100,modern:104,chorale:66,fanfare:108,waltz:138,rock:120,kpop:124,cyberpunk:108};
+const AN_BPM={orchestral:92,march:112,royal:72,medieval:88,folk:96,revolutionary:126,classical:100,modern:104,chorale:66,fanfare:108,waltz:138,rock:120,kpop:124,cyberpunk:108,baroque:104,shanty:100,lullaby:66,opera:80,bigband:132,tango:118};
 /* each style's own band, offered under the style (the Club's instruments only to its members) */
 const AN_BAND={orchestral:['strings','brass','drums','harp','horns','timpani'],march:['brass','drums','flute','horns','timpani'],royal:['brass','organ','strings','timpani','bells'],
   medieval:['flute','strings','harp','drums','pipes'],folk:['flute','strings','harp','accord','pipes'],revolutionary:['brass','strings','drums','piano','choir'],
   classical:['strings','piano','flute','horns'],modern:['strings','piano','brass','drums','synpad'],chorale:['organ','choir','brass','bells'],fanfare:['brass','horns','timpani','drums'],
-  waltz:['strings','piano','flute','harp','glock'],rock:['guitar','bassgtr','kit','brass'],kpop:['synth','bassgtr','kit','piano','epiano','synpad'],cyberpunk:['synth','bassgtr','kit','guitar','synpad']};
+  waltz:['strings','piano','flute','harp','glock'],rock:['guitar','bassgtr','kit','brass'],kpop:['synth','bassgtr','kit','piano','epiano','synpad'],cyberpunk:['synth','bassgtr','kit','guitar','synpad'],
+  baroque:['strings','organ','flute','harp'],shanty:['accord','choir','strings','drums','flute'],lullaby:['harp','flute','glock','strings'],
+  opera:['choir','strings','brass','harp','timpani'],bigband:['brass','horns','piano','bassgtr','kit'],tango:['accord','strings','piano','bassgtr']};
 const anBandOf=(st,mem)=>AN_INS.filter(i=>(AN_BAND[st]||[]).includes(i)&&(mem||!AN_INS_C.includes(i)));
 /* where a new anthem starts after each of the edict's three answers (AN_ISSUES): its style, atmosphere and instruments,
    none of them the Club's. Everything can be changed in the Studio. by: who asked for it, as the edict has it */
@@ -129165,6 +129314,17 @@ const anTuneKey=x=>x?[x.s,x.st,x.mo,x.sc,x.bpm,x.du].join('|'):'';
 function anClubBits(a){
   if(!a)return [];const o=[];if(AN_STY_C.includes(a.st))o.push(AN_NM[a.st]);
   for(const i of a.ins||[])if(AN_INS_C.includes(i))o.push(AN_NM[i]);if(AN_DUR_C.includes(a.du))o.push(a.du+' seconds');return o;
+}
+/* the Conservatory's six styles (city buildings, 6 December 2026): Baroque opens with a working Conservatory, each of the
+   others with one more of its upgrades (AN_CV_UG, CX_UG's colours; nbUg keeps the nation's best). Anyone may listen;
+   a nation saves or adopts one only once it is open, unless it is the anthem already adopted. anCvWhy: why a style is
+   closed to nation n, '' when it is open */
+const AN_CV=['baroque','shanty','lullaby','opera','bigband','tango'],AN_CV_UG=['grey','green','blue','purple','gold'];
+function anCvWhy(st,n){
+  const i=AN_CV.indexOf(st);if(i<0)return '';n=n||S.nation;let has=false,ug=0;
+  try{has=typeof nbWorks==='function'&&!!n&&nbWorks(n,'conserv');ug=has&&typeof nbUg==='function'?nbUg(n,'conserv'):0;}catch(e){}
+  if(has&&ug>=i)return '';const nm=AN_NM[st];
+  return !has?`${nm} opens with a Conservatory${i?` and its ${AN_CV_UG[i-1]} upgrade`:''}`:`${nm} opens with your Conservatory’s ${AN_CV_UG[i-1]} upgrade`;
 }
 const anClub=()=>{try{return shopMember();}catch(e){return false;}};
 /* the Studio is open to a nation once the edict has been answered (any of its three answers: a veto is not one) */
@@ -129459,8 +129619,8 @@ function anOffH(n){
 }
 function anSeg(f,opts,cur,club,label,groups){
   const mem=anClub(),G=groups?new Map(groups.map(([l,v])=>[v[0],l])):null;
-  return `<div class="cst-row an-f"><span class="cst-lab">${label}</span><div class="an-seg" role="radiogroup" aria-label="${esc(label)}">${opts.map(v=>{const c=club&&club.includes(v),on=cur===v;
-    return `${G&&G.has(v)?`<span class="an-seg-g" aria-hidden="true">${esc(G.get(v))}</span>`:''}<button type="button" class="an-opt${on?' on':''}${c&&!mem?' lk':''}" role="radio" aria-checked="${on}" data-an="set" data-f="${f}" data-v="${v}"${f==='st'?` title="${esc(AN_STY_SUB[v])}"`:''}>${esc(f==='du'?v+' s':AN_NM[v])}${anIsNew(v)?'<span class="an-new">New</span>':''}${c?`<span class="an-cl" title="Chancery Club">${mem?'Club':CZ_LOCK}</span>`:''}</button>`;}).join('')}</div></div>`;
+  return `<div class="cst-row an-f"><span class="cst-lab">${label}</span><div class="an-seg" role="radiogroup" aria-label="${esc(label)}">${opts.map(v=>{const c=club&&club.includes(v),on=cur===v,cv=f==='st'?anCvWhy(v):'';
+    return `${G&&G.has(v)?`<span class="an-seg-g" aria-hidden="true">${esc(G.get(v))}</span>`:''}<button type="button" class="an-opt${on?' on':''}${c&&!mem||cv?' lk':''}" role="radio" aria-checked="${on}" data-an="set" data-f="${f}" data-v="${v}"${f==='st'?` title="${esc(AN_STY_SUB[v]+(cv?'. '+cv+'.':''))}"`:''}>${esc(f==='du'?v+' s':AN_NM[v])}${anIsNew(v)?'<span class="an-new">New</span>':''}${c?`<span class="an-cl" title="Chancery Club">${mem?'Club':CZ_LOCK}</span>`:''}${cv?`<span class="an-cl an-cv" title="${esc(cv)}">${CZ_LOCK}</span>`:''}</button>`;}).join('')}</div></div>`;
 }
 /* the band the style suggests, while the instruments are not it already */
 function anBandH(d){
@@ -129636,12 +129796,12 @@ function anClubH(){
 }
 function anFootH(n,d){
   const c=anWork(d),a=anOf(n),same=!!(c&&a&&anMusic(c)===anMusic(anClean(a))&&c.nm===(a.nm||'')&&(c.ly||'')===(n.anthL||'')),bits=anClubBits(c),blk=bits.length&&!anClub();
-  const keepOld=blk&&a&&anMusic(c)===anMusic(anClean(a));
-  const say=!c?'This composition cannot be saved.':same?'This is your adopted anthem, exactly as it is saved.':blk&&!keepOld?`Uses the Chancery Club’s ${list(bits)}: listen as often as you like; to keep it, join the Club or change ${bits.length===1?'it':'them'}.`
+  const keepOld=blk&&a&&anMusic(c)===anMusic(anClean(a)),cvw=c?anCvWhy(c.st,n):'',cvb=!!cvw&&!(a&&anMusic(c)===anMusic(anClean(a)));
+  const say=!c?'This composition cannot be saved.':same?'This is your adopted anthem, exactly as it is saved.':cvb?`${cvw}: listen as often as you like; to keep it, choose another style.`:blk&&!keepOld?`Uses the Chancery Club’s ${list(bits)}: listen as often as you like; to keep it, join the Club or change ${bits.length===1?'it':'them'}.`
     :anDirty()?'Not saved: listening and changing settings save nothing.':AN.slot>=0?'Saved as a draft.':'Nothing here is saved until you press a button.';
-  return `<div class="an-foot"><button type="button" class="an-pb an-pb-s an-foot-pb" data-anp="st" data-anp-l="the composition"${c?'':' disabled'}>${AN_I.play}${AN_I.pause}</button><p class="an-say${blk&&!keepOld?' an-say-c':''}" role="status">${esc(say)}</p>
-    <button type="button" class="btn ghost" data-an="draft"${!c||blk&&!keepOld?' disabled':''}>${AN.slot>=0?'Save draft':'Save as draft'}</button>
-    <button type="button" class="btn an-adopt" data-an="adopt"${!c||same||blk&&!keepOld?' disabled':''}>Adopt anthem</button></div>`;
+  return `<div class="an-foot"><button type="button" class="an-pb an-pb-s an-foot-pb" data-anp="st" data-anp-l="the composition"${c?'':' disabled'}>${AN_I.play}${AN_I.pause}</button><p class="an-say${blk&&!keepOld||cvb?' an-say-c':''}" role="status">${esc(say)}</p>
+    <button type="button" class="btn ghost" data-an="draft"${!c||blk&&!keepOld||cvb?' disabled':''}>${AN.slot>=0?'Save draft':'Save as draft'}</button>
+    <button type="button" class="btn an-adopt" data-an="adopt"${!c||same||blk&&!keepOld||cvb?' disabled':''}>Adopt anthem</button></div>`;
 }
 /* what a control is, to give the focus back to it once the Studio is drawn again */
 const anFk=y=>y.id?'#'+y.id:y.dataset.an?'a:'+y.dataset.an+':'+(y.dataset.f||'')+':'+(y.dataset.v||y.dataset.i||''):y.dataset.anIn?'i:'+y.dataset.anIn:y.dataset.anIns?'c:'+y.dataset.anIns:y.dataset.anp?'p:'+y.dataset.anp:y.dataset.anpW?'w:'+y.dataset.anpW:'';
@@ -129667,15 +129827,16 @@ function anPaintLive(){
 /* ── what the buttons do ── */
 function anRandAll(d,n){
   const mem=anClub(),R=Math.random,pick=a=>a[Math.floor(R()*a.length)];
-  const sts=AN_STY.filter(s=>mem||!AN_STY_C.includes(s)),st=pick(sts),s=anRand();
+  const sts=AN_STY.filter(s=>(mem||!AN_STY_C.includes(s))&&!anCvWhy(s,n)),st=pick(sts),s=anRand();
   const pool=AN_INS.filter(i=>mem||!AN_INS_C.includes(i)),mel=pool.filter(i=>!AN_PERC.includes(i));
-  const band=AN_STY_G[1][1].includes(st)?anBandOf(st,mem):[],k=3+Math.floor(R()*3),ins=new Set(band.length?band:[pick(mel)]);while(ins.size<k)ins.add(pick(pool));
+  const band=AN_STY_G[1][1].includes(st)||AN_CV.includes(st)?anBandOf(st,mem):[],k=3+Math.floor(R()*3),ins=new Set(band.length?band:[pick(mel)]);while(ins.size<k)ins.add(pick(pool));
   Object.assign(d,{s,st,mo:pick(AN_MOOD),k:Math.floor(R()*12),sc:R()<.62?'major':'minor',bpm:Math.max(60,Math.min(160,AN_BPM[st]+Math.round((R()-.5)*24))),
     du:pick(AN_DUR.filter(x=>mem||!AN_DUR_C.includes(x))),ins:AN_INS.filter(i=>ins.has(i)),nm:anTitleIdea(n,s)});
 }
 function anSaveDraft(over){
   const n=S.nation,c=anWork(AN.d);if(!n||!c)return;
   const bits=anClubBits(c),a=anOf(n);if(bits.length&&!anClub()&&!(a&&anMusic(c)===anMusic(anClean(a)))){toast(`This composition uses the Chancery Club’s ${list(bits)}.`);return;}
+  {const w=anCvWhy(c.st,n);if(w&&!(a&&anMusic(c)===anMusic(anClean(a)))){toast(w+'.');return;}}
   const L=anDrafts(n).map(x=>clone(x)),cap=anDraftCap();let i=over!=null?over:AN.slot;
   if(!(i>=0&&i<L.length)){if(L.length>=cap){AN.ask='over';anPaint();return;}i=L.length;}
   const x=Object.assign(clone(c),{t:Date.now()});if(!x.ly)delete x.ly;if(!x.nm)x.nm=anTitleIdea(n,x.s);
@@ -129687,6 +129848,7 @@ function anAdopt(){
   const n=S.nation,c=anWork(AN.d);if(!n||!c||OBS)return;
   const a0=anOf(n),bits=anClubBits(c),keep=a0&&anMusic(c)===anMusic(anClean(a0));
   if(bits.length&&!anClub()&&!keep){toast(`This composition uses the Chancery Club’s ${list(bits)}.`);return;}
+  {const w=anCvWhy(c.st,n);if(w&&!keep){toast(w+'.');return;}}
   const nm=c.nm||anTitleIdea(n,c.s),ly=c.ly||'';
   const m=clone(n),an={nm,s:c.s,v:c.v,st:c.st,mo:c.mo,k:c.k,sc:c.sc,bpm:c.bpm,du:c.du,ins:c.ins.slice(),at:keep&&a0.at&&nm===a0.nm?a0.at:Date.now()};if(c.mv&&c.mv.length)an.mv=clone(c.mv);
   if(ly.trim())an.ly=1;m.anth=an;if(ly.trim())m.anthL=ly;else delete m.anthL;m.anthem=nm;
