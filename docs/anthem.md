@@ -69,6 +69,19 @@ of them the Club's).
   the older styles' lists only where no older anthem reaches. 9,504 recipes in the older styles composed identically
   before and after, and the fingerprints are pinned for the newer styles too.
 
+### The Conservatory's styles (6 December 2026)
+
+- **Baroque, Sea shanty, Lullaby, Opera, Big band and Tango**, under *Conservatory* in the style list. A nation opens
+  them with the Conservatory, a city building: Baroque with the building, then one more with each of its five upgrades
+  (`AN_CV`, `anCvWhy`; see `docs/city-buildings.md`). Anyone may listen; a closed style cannot be saved or adopted.
+- Each has its own chords (`YPROG`, keyed by style; `yp:1` in `ST`), rhythms (`RH`) and metre. Baroque runs its lines
+  over a walking continuo; the shanty stomps in twelve with a bass drum (`DR.shanty`); the lullaby rocks in a soft 3/4
+  with no drums; opera holds an aria's long notes over a swelling orchestra; big band swings its eighths with brass on
+  the off-beats and a ride cymbal (`DR.swing`, `KIT.swing`); the tango puts its 3-3-2 in the bass (`DR.tango`,
+  `KIT.tango`). The bass guitar leads every bass list, as in the older styles.
+- The six are marked **New** until 6 January 2027. No older recipe can hold them, so no adopted anthem changes. Their
+  fingerprints are pinned in `test/anthem.test.mjs`.
+
 ### Moving the melody's notes
 
 The sequencer's first lane is the **Melody**, every note of the tune. A player chooses a note by a tap, a click or the

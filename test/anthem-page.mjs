@@ -125,8 +125,8 @@ async function run(theme, viewport, tag) {
     fams: [...document.querySelectorAll('.an-fam-h')].map(h => h.firstChild.textContent.trim()), groups: [...document.querySelectorAll('.an-seg-g')].map(g => g.textContent) }; });
   check(`${tag}: the Melody lane, then a lane for each instrument chosen`, JSON.stringify(st.rows) === JSON.stringify(['mel', ...st.d.ins]), st);
   check(`${tag}: the sequencer draws every note of the arrangement`, st.marks === st.notes && st.notes > 40, st);
-  check(`${tag}: all the settings are there: 14 styles, 10 atmospheres, 12 keys, 20 instruments, a waveform`, st.styles === 14 && st.moods === 10 && st.keys === 12 && st.ins === 20 && st.wave > 0, st);
-  check(`${tag}: the styles in two groups, the instruments in five families`, st.groups.join() === 'Ceremonial,Popular' && st.fams.join() === 'Orchestra,Percussion,Band,Folk,Electronic', st);
+  check(`${tag}: all the settings are there: 20 styles (the Conservatory's six among them), 10 atmospheres, 12 keys, 20 instruments, a waveform`, st.styles === 20 && st.moods === 10 && st.keys === 12 && st.ins === 20 && st.wave > 0, st);
+  check(`${tag}: the styles in three groups, the instruments in five families`, st.groups.join() === 'Ceremonial,Popular,Conservatory' && st.fams.join() === 'Orchestra,Percussion,Band,Folk,Electronic', st);
   check(`${tag}: no sideways scrolling in the Studio`, !await wide() && await G(() => { const m = document.querySelector('#an-st .an-main'); return m.scrollWidth <= m.clientWidth + 1; }));
   await page.screenshot({ path: path.join(OUT, `anthem-studio-${tag}.png`) });
 
@@ -189,7 +189,7 @@ async function run(theme, viewport, tag) {
     await page.click('#an-play');
     await until(() => G(() => !window.EDICTUM_PROBE.AN().ANP.sess));
   }
-  if (Date.now() < Date.UTC(2027, 0, 6)) check(`${tag}: the newer styles and instruments are marked New`, await G(() => document.querySelectorAll('[data-f="st"] .an-new').length === 3 && document.querySelectorAll('.an-it .an-new').length === 8));
+  if (Date.now() < Date.UTC(2027, 0, 6)) check(`${tag}: the newer styles (Rock, K-pop, Cyberpunk and the Conservatory's six) and instruments are marked New`, await G(() => document.querySelectorAll('[data-f="st"] .an-new').length === 9 && document.querySelectorAll('.an-it .an-new').length === 8));
   check(`${tag}: no sideways scrolling with the editor and the families`, !await wide() && await G(() => { const m = document.querySelector('#an-st .an-main'); return m.scrollWidth <= m.clientWidth + 1; }));
   await page.screenshot({ path: path.join(OUT, `anthem-cyberpunk-${tag}.png`) });
   await page.click('[data-an="discard"]');

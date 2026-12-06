@@ -18,13 +18,19 @@
  * Rock, K-pop and Cyberpunk (December 2026) came after the first anthems were adopted. They have chords of their own
  * (XPROG, heard only in them), and the newer instruments stand in the older styles' lists only where no older anthem
  * reaches, so every anthem composed before them keeps every note (the fingerprints in test/anthem.test.mjs).
+ *
+ * Baroque, Sea shanty, Lullaby, Opera, Big band and Tango (6 December 2026) are the Conservatory's: a nation opens the
+ * first by building one, and one more with each of its five upgrades (game/edictum.html, "the Conservatory"). Each has
+ * chords of its own (YPROG, by style), rhythms, drums and a kit groove of its own, and is added to the style table after
+ * the older styles were given the newer instruments, so nothing an older style or an older anthem reads has moved.
  */
 (function(root){
 'use strict';
 const VERSION=1,TPB=12;
 
 /* ── what a player can choose ── */
-const STYLES=['orchestral','march','royal','medieval','folk','revolutionary','classical','modern','chorale','fanfare','waltz','rock','kpop','cyberpunk'];
+const STYLES=['orchestral','march','royal','medieval','folk','revolutionary','classical','modern','chorale','fanfare','waltz','rock','kpop','cyberpunk',
+  'baroque','shanty','lullaby','opera','bigband','tango'];
 const CLUB_STYLES=['chorale','fanfare','waltz'];
 const MOODS=['triumphant','peaceful','solemn','patriotic','imperial','melancholic','heroic','mysterious','energetic','dark'];
 const INSTS=['brass','strings','drums','piano','organ','flute','harp','choir','timpani','horns','bells','glock','guitar','bassgtr','kit','synth','synpad','epiano','pipes','accord'];
@@ -36,6 +42,7 @@ const MV_MAX=400,MV_STEP=7,MV_T=6000;
 const NAMES={orchestral:'Orchestral',march:'Military march',royal:'Royal ceremonial',medieval:'Medieval',folk:'Traditional folk',
   revolutionary:'Revolutionary',classical:'Classical',modern:'Modern ceremonial',chorale:'Cathedral chorale',fanfare:'Grand fanfare',waltz:'Court waltz',
   rock:'Rock anthem',kpop:'K-pop',cyberpunk:'Cyberpunk',
+  baroque:'Baroque',shanty:'Sea shanty',lullaby:'Lullaby',opera:'Opera',bigband:'Big band',tango:'Tango',
   triumphant:'Triumphant',peaceful:'Peaceful',solemn:'Solemn',patriotic:'Patriotic',imperial:'Imperial',melancholic:'Melancholic',heroic:'Heroic',mysterious:'Mysterious',
   energetic:'Energetic',dark:'Dark',
   brass:'Brass',strings:'Strings',drums:'Military drums',piano:'Piano',organ:'Organ',flute:'Flute',harp:'Harp',choir:'Wordless choir',timpani:'Timpani',horns:'French horns',bells:'Carillon bells',glock:'Glockenspiel',
@@ -116,6 +123,52 @@ const XPROG={
   E2:[['V I',2,'pop rock cyber'],['IV I',2,'pop rock'],['bVII I',2,'rock cyber']],
   E3:[['IV V I',2,'pop rock'],['bVI bVII I',2,'rock cyber'],['vi V I',1.5,'pop']]
 };
+/* the Conservatory's styles' chords (ST[..].yp), each style drawing from its own lists alone: A and B end on the
+   dominant, C, R and the codas on the tonic, as above */
+const YPROG={
+  baroque:{
+    A:[['I.V vi.iii IV.I IV.V',2.5,'baroque'],['I.IV vii.iii vi.ii V',2,'baroque'],['I V6 vi V',1.5,'baroque']],
+    C:[['vi ii V7 I',2.5,'baroque'],['IV.vii iii.vi ii.V I',2,'baroque'],['I V6 IV6.V7 I',1.5,'baroque']],
+    B:[['vi.iii IV.I ii V',2,'baroque'],['ii V iii vi.V',1.5,'baroque'],['IV I6 ii V',1.5,'baroque']],
+    R:[['vi.iii IV.I ii.V7 I',2.5,'baroque'],['I.IV vii.iii vi.V7 I',2,'baroque']],
+    E2:[['V7 I',2,'baroque'],['IV.V7 I',1.5,'baroque']],
+    E3:[['ii V7 I',2,'baroque'],['IV I64.V7 I',1.5,'baroque']]},
+  shanty:{
+    A:[['I I V V',2,'shanty'],['I bVII I V',2,'shanty'],['I IV I V',2,'shanty']],
+    C:[['I bVII I.V I',2.5,'shanty'],['I IV V I',2,'shanty'],['IV I V I',1.5,'shanty']],
+    B:[['IV I IV V',2,'shanty'],['bVII bVII I V',1.5,'shanty'],['IV IV I V',1.5,'shanty']],
+    R:[['I bVII I.V I',2,'shanty'],['I IV I.V I',2,'shanty']],
+    E2:[['V I',2,'shanty'],['bVII I',1.5,'shanty']],
+    E3:[['IV V I',2,'shanty'],['bVII V I',1.5,'shanty']]},
+  lullaby:{
+    A:[['I IV I V',2,'lullaby'],['I vi IV V',2,'lullaby'],['I I6 IV V',1.5,'lullaby']],
+    C:[['I IV V I',2,'lullaby'],['IV I V7 I',2,'lullaby'],['I vi IV.V I',1.5,'lullaby']],
+    B:[['IV I IV V',2,'lullaby'],['vi IV I V',2,'lullaby']],
+    R:[['I IV I.V I',2,'lullaby'],['IV iv I I',1.2,'lullaby']],
+    E2:[['IV I',2.5,'lullaby'],['V7 I',1.5,'lullaby']],
+    E3:[['IV iv I',2,'lullaby'],['IV V I',1.5,'lullaby']]},
+  opera:{
+    A:[['I iii IV V',2,'opera'],['I V6 vi IV.V',2,'opera'],['I bVI IV V',1.5,'opera'],['I vi ii7 V',1.5,'opera']],
+    C:[['IV V7 vi.IV I',2,'opera'],['I vi IV.V7 I',2,'opera'],['IV iv I64.V7 I',2,'opera']],
+    B:[['vi iii IV V',2,'opera'],['iv I bVI V',1.5,'opera'],['vi IV ii V',1.5,'opera']],
+    R:[['IV iv I64.V7 I',2,'opera'],['I vi IV.V7 I',2,'opera'],['I bVI bVII.V I',1.5,'opera']],
+    E2:[['V7 I',2,'opera'],['iv I',1.5,'opera']],
+    E3:[['IV I64.V7 I',2,'opera'],['bVI V7 I',1.5,'opera']]},
+  bigband:{
+    A:[['I vi ii7 V7',3,'swing'],['ii7 V7 I V',2,'swing'],['I IV I V7',1.5,'swing'],['I VV ii7 V7',2,'swing']],
+    C:[['I vi ii7.V7 I',3,'swing'],['ii7 V7 I I',2,'swing'],['I VV ii7.V7 I',2,'swing']],
+    B:[['VV VV ii7 V7',2,'swing'],['IV iv iii vi.V',1.5,'swing'],['ii7 V7 iii vi.V',1.5,'swing']],
+    R:[['I vi ii7.V7 I',2.5,'swing'],['I VV ii7.V7 I',2,'swing']],
+    E2:[['V7 I',2.5,'swing'],['ii7.V7 I',2,'swing']],
+    E3:[['ii7 V7 I',2.5,'swing'],['VV ii7.V7 I',2,'swing']]},
+  tango:{
+    A:[['I iv V V',2,'tango'],['I bVII bVI V',2.5,'tango'],['I iv I V',1.5,'tango']],
+    C:[['I iv V7 I',2.5,'tango'],['bVI bVII.V7 I I',2,'tango'],['I bVII bVI.V7 I',2,'tango']],
+    B:[['iv iv I V',2,'tango'],['bVI bVI V V',1.5,'tango']],
+    R:[['I bVII bVI.V7 I',2.5,'tango'],['iv I V7 I',2,'tango']],
+    E2:[['V7 I',2.5,'tango'],['iv I',1.5,'tango']],
+    E3:[['iv V7 I',2.5,'tango'],['bVI V7 I',2,'tango']]}
+};
 
 /* ── the styles ── */
 const RH={
@@ -132,7 +185,14 @@ const RH={
   waltz:{u:3,m:['8 4','4 4 4','6 2 4','12'],f:['4 4 4','8 4','2 2 4 4','6 2 4'],h:['12','8 4'],e:['12'],p:['4']},
   rock:{u:3,m:['4 4 4 4','6 2 4 4','2 2 4 4 4','4 2 2 8','6 6 4','3 3 2 4 4'],f:['2 2 2 2 4 4','4 4 4 4','6 6 4','4 4 2 2 4','3 3 2 8'],h:['8 8','6 6 4','12 4','4 4 8'],e:['16','8 8'],p:['4','2 2']},
   pop:{u:3,m:['3 3 2 4 4','6 2 2 2 4','2 2 3 3 2 4','4 3 3 2 4','3 3 4 2 4'],f:['2 2 2 2 3 3 2','3 3 2 2 2 4','4 4 3 3 2','2 2 4 2 2 4'],h:['6 2 8','3 3 2 8','8 8'],e:['16','8 8'],p:['2 2','3 1','4']},
-  cyber:{u:3,m:['4 4 4 4','6 6 4','3 3 3 3 4','6 2 4 4','2 2 2 2 8'],f:['2 2 2 2 2 2 2 2','4 4 4 4','6 6 4','3 3 2 2 2 4'],h:['8 8','6 6 4','12 4'],e:['16'],p:['2 2','4']}
+  cyber:{u:3,m:['4 4 4 4','6 6 4','3 3 3 3 4','6 2 4 4','2 2 2 2 8'],f:['2 2 2 2 2 2 2 2','4 4 4 4','6 6 4','3 3 2 2 2 4'],h:['8 8','6 6 4','12 4'],e:['16'],p:['2 2','4']},
+  /* the Conservatory's: running notes, a sea stomp in twelve, a cradle's three, an aria's held notes, swung eighths and the tango's 3-3-2 */
+  baroque:{u:3,m:['2 2 2 2 4 4','4 2 2 4 4','2 2 2 2 2 2 4','6 2 2 2 4','4 4 2 2 4'],f:['2 2 2 2 2 2 2 2','4 2 2 2 2 4','2 2 4 2 2 4','4 4 4 4'],h:['4 4 8','6 2 8','2 2 4 8'],e:['16','12 4'],p:['2 2','4']},
+  shanty:{u:4,m:['3 3 3 3','2 1 2 1 3 3','3 2 1 6','6 3 3','2 1 3 2 1 3'],f:['3 3 2 1 3','2 1 2 1 3 3','3 3 3 3','3 2 1 3 3'],h:['6 6','3 3 6','9 3'],e:['12','6 6'],p:['3','2 1']},
+  lullaby:{u:3,m:['8 4','4 4 4','6 2 4','12','4 8'],f:['4 4 4','8 4','6 2 4'],h:['12','8 4'],e:['12'],p:['4']},
+  aria:{u:3,m:['12 2 2','6 2 8','8 4 4','4 4 8','12 4'],f:['6 2 4 4','4 4 4 4','8 4 4','2 2 4 8'],h:['16','12 4','8 8'],e:['16'],p:['4','2 2']},
+  swing:{u:4,m:['2 1 2 1 2 1 3','3 2 1 3 3','2 1 3 2 1 3','6 2 1 3','2 1 2 1 6'],f:['2 1 2 1 2 1 2 1','3 3 2 1 3','2 1 2 1 3 3'],h:['3 3 6','6 6','2 1 9'],e:['12','6 6'],p:['2 1','1']},
+  tango:{u:3,m:['3 3 2 4 4','6 6 4','4 2 2 4 4','3 3 2 8','2 2 2 2 4 4'],f:['3 3 2 2 2 4','6 2 4 4','3 3 2 4 4'],h:['6 6 4','12 4','3 3 10'],e:['16','12 4'],p:['2 2','3 1']}
 };
 const rhTicks=(str,u)=>str.split(' ').map(x=>x==='T'?4:(+x)*u);
 /* each style: its metre (beats a bar, and 2 or 3 to a beat), its rhythms, the tags its harmony leans on, who leads and
@@ -182,6 +242,34 @@ for(const [k,s] of Object.entries(ST)){if(s.xp)continue;
   s.lead=s.lead.concat(['guitar','synth','epiano','accord','pipes','synpad','bassgtr']);
   s.bass=['bassgtr'].concat(s.bass,['synth','synpad','epiano','accord']);
   s.kt={march:'march',revolutionary:'march',fanfare:'march',medieval:'waltz',waltz:'waltz',folk:'folk'}[k]||'ballad';}
+/* the Conservatory's six (6 December 2026), added after the loop above: their chords are their own (yp: YPROG), and so are
+   their lists, which name every instrument, a bass guitar first in every bass list as in the older styles */
+Object.assign(ST,{
+  /* baroque: running lines over a walking continuo, the keyboard in broken chords and the strings pulsing in eighths */
+  baroque:{bpb:4,sub:2,rh:'baroque',yp:1,tags:{baroque:3},lead:['strings','organ','flute','brass','piano','harp','choir','horns','bells','glock','epiano','synth','accord','pipes','guitar','synpad','bassgtr'],
+    bass:['bassgtr','organ','strings','piano','harp','brass','horns','choir','epiano','synpad','synth','accord'],acc:{organ:'pad',piano:'alberti',harp:'arp',strings:'pulse',brass:'pad',horns:'pad',flute:'counter',choir:'pad',epiano:'alberti'},
+    bp:'classic',dr:'classic',kt:'ballad',intro:'arp',pick:.45,peak:0,lift:.3},
+  /* sea shanty: twelve to the bar, a stamp on the deck, the accordion's oom-pah and voices in the chorus */
+  shanty:{bpb:4,sub:3,rh:'shanty',yp:1,tags:{shanty:3},lead:['choir','accord','flute','strings','pipes','brass','horns','piano','guitar','harp','organ','epiano','synth','bells','glock','synpad','bassgtr'],
+    bass:['bassgtr','strings','accord','piano','horns','brass','harp','organ','choir','epiano','synth','synpad'],acc:{accord:'oompah',strings:'pad',harp:'arp',piano:'oompah',guitar:'stab',choir:'pad',brass:'stab',horns:'pad',pipes:'drone',flute:'dbl'},
+    bp:'folk',dr:'shanty',kt:'folk',intro:'vamp',pick:.6,peak:0,lift:.3},
+  /* lullaby: three soft beats, a music box and a harp, nothing struck */
+  lullaby:{bpb:3,sub:2,rh:'lullaby',yp:1,tags:{lullaby:3},lead:['glock','harp','flute','piano','bells','strings','epiano','choir','horns','organ','synpad','synth','accord','brass','guitar','pipes','bassgtr'],
+    bass:['bassgtr','harp','piano','strings','organ','horns','choir','epiano','synpad','brass','synth','accord'],acc:{harp:'arp',piano:'arp',strings:'pad',glock:'dbl',bells:'peal',choir:'pad',epiano:'arp',synpad:'pad',organ:'pad',horns:'pad'},
+    bp:'sust',dr:'none',kt:'waltz',intro:'arp',pick:.2,peak:-1,lift:0},
+  /* opera: the voice holds its high notes over pulsing strings, and climbs */
+  opera:{bpb:4,sub:2,rh:'aria',yp:1,tags:{opera:3},lead:['choir','strings','brass','flute','horns','organ','piano','harp','epiano','synth','bells','glock','accord','guitar','pipes','synpad','bassgtr'],
+    bass:['bassgtr','strings','piano','organ','brass','horns','harp','choir','epiano','synpad','synth','accord'],acc:{strings:'pulse',piano:'arp',harp:'arp',brass:'pad',horns:'pad',flute:'counter',organ:'pad',choir:'pad',epiano:'arp'},
+    bp:'sust',dr:'orch',kt:'ballad',intro:'swell',pick:.5,peak:1,lift:.6},
+  /* big band: swung eighths, brass stabs on the off-beats and a walking bass */
+  bigband:{bpb:4,sub:3,rh:'swing',yp:1,tags:{swing:3},lead:['brass','horns','epiano','piano','flute','strings','guitar','organ','choir','synth','accord','harp','bells','glock','pipes','synpad','bassgtr'],
+    bass:['bassgtr','strings','piano','epiano','organ','brass','horns','harp','choir','synth','synpad','accord'],acc:{brass:'stab',horns:'stab',piano:'stab',epiano:'block',strings:'pad',guitar:'stab',organ:'pad',flute:'counter',synpad:'pad',choir:'pad'},
+    bp:'classic',dr:'swing',kt:'swing',intro:'vamp',pick:.5,peak:1,lift:.5},
+  /* tango: the 3-3-2 in the bass, the accordion's pulse and sharp stabs from the piano and strings */
+  tango:{bpb:4,sub:2,rh:'tango',yp:1,tags:{tango:3},lead:['accord','strings','piano','flute','guitar','brass','horns','epiano','organ','choir','harp','synth','bells','glock','pipes','synpad','bassgtr'],
+    bass:['bassgtr','piano','strings','accord','organ','brass','horns','harp','choir','synth','epiano','synpad'],acc:{piano:'stab',strings:'stab',accord:'pulse',guitar:'stab',harp:'arp',brass:'stab',horns:'stab',flute:'counter',organ:'pad',epiano:'stab'},
+    bp:'pop',dr:'tango',kt:'tango',intro:'vamp',pick:.6,peak:0,lift:.3}
+});
 /* each mood: how high the tune climbs, how smooth it moves, how loud and full it is, how it ends, how much it slows */
 const MO={
   triumphant:{peak:7,wS:1,leap:.3,vel:.9,int:.1,loud:1,dens:.4,rit:.25,tags:{basic:1.3,royal:1.2,heroic:1.3,march:1.2,melancholic:.3,mysterious:.3}},
@@ -228,7 +316,10 @@ const DR={
   none:{g1:null,g2:{B:'o... .... .... ....'},f:null,cr:0,min:.95},
   rock:{g1:{B:'x... ..x. x... ....',S:'.... x... .... x...'},g2:{B:'x... ..x. x.x. ....',S:'.... x... .... x.oo'},f:{B:'x... .... x... ....',S:'.... x... xoxo rrrr'},cr:1,min:0},
   pop:{g1:{B:'x... .... x.x. ....'},g2:{B:'x... ..x. x.x. ....',S:'.... x... .... x...'},f:{B:'x... .... x... ....',S:'.... x... x.x. rrrr'},cr:1,min:.2},
-  cyber:{g1:{B:'x... x... x... x...'},g2:{B:'x... x... x... x...',S:'.... x... .... x...'},f:{B:'x... x... x... x...',S:'.... x... rrrr rrrr'},cr:1,min:.2}
+  cyber:{g1:{B:'x... x... x... x...'},g2:{B:'x... x... x... x...',S:'.... x... .... x...'},f:{B:'x... x... x... x...',S:'.... x... rrrr rrrr'},cr:1,min:.2},
+  shanty:{g1:{B:'x.. ... x.. ...'},g2:{B:'x.. ... x.. ...',F:'... x.. ... x..'},f:{B:'x.. ... x.. ...',F:'... x.x x.x xxx'},cr:0,min:.2},
+  swing:{g1:{S:'... x.. ... x..'},g2:{B:'x.. ... x.. ...',S:'... x.o ... x.o'},f:{B:'x.. ... x.. ...',S:'... x.x x.x xxx'},cr:1,min:.3},
+  tango:{g1:{B:'x... .... x... ....'},g2:{B:'x..x ..x. x... ....',S:'.... .... .... x...'},f:{B:'x..x ..x. x... ....',S:'.... x... x.x. rrrr'},cr:0,min:.3}
 };
 /* the drum kit, a style's own groove (ST[..].kt): B kick, S snare, K clap, H closed hi-hat, O open hi-hat, T and U toms */
 const KIT={
@@ -238,7 +329,9 @@ const KIT={
   ballad:{g1:{B:'x... .... x... ....',H:'x.o. x.o. x.o. x.o.'},g2:{B:'x... ..x. x... ....',S:'.... x... .... x...',H:'x.o. x.o. x.o. x.o.'},f:{B:'x... .... x... ....',S:'.... x... .... xoxo',T:'.... .... xx.. ....'},cr:1,min:.3},
   march:{g1:{B:'x... .... x... ....',S:'.... x... .... x...',H:'x.x. x.x. x.x. x.x.'},g2:{B:'x... ..x. x... ..x.',S:'o.o. x.o. o.o. x.oo'},f:{B:'x... .... x... ....',S:'x.oo x.oo xxxx xxxx'},cr:1,min:0},
   waltz:{g1:{B:'x... .... ....',H:'.... x... x...'},g2:{B:'x... .... ....',S:'.... x... x...',H:'x.o. x.o. x.o.'},f:{B:'x... .... ....',S:'.... x.x. xxxx'},cr:0,min:.25},
-  folk:{g1:{B:'x.. ... x.. ...',H:'x.x x.x x.x x.x'},g2:{B:'x.. ..x x.. ...',S:'... x.. ... x..',H:'x.x x.x x.x x.x'},f:{B:'x.. ... x.. ...',S:'... x.. x.x xxx'},cr:0,min:.2}
+  folk:{g1:{B:'x.. ... x.. ...',H:'x.x x.x x.x x.x'},g2:{B:'x.. ..x x.. ...',S:'... x.. ... x..',H:'x.x x.x x.x x.x'},f:{B:'x.. ... x.. ...',S:'... x.. x.x xxx'},cr:0,min:.2},
+  swing:{g1:{B:'x.. ... x.. ...',H:'x.. x.x x.. x.x'},g2:{B:'x.. ... x.. ...',S:'... x.. ... x..',H:'x.. x.x x.. x.x'},f:{B:'x.. ... x.. ...',S:'..x ..x x.x xxx'},cr:1,min:.2},
+  tango:{g1:{B:'x..x ..x. x... ....',H:'x.x. x.x. x.x. x.x.'},g2:{B:'x..x ..x. x..x ..x.',S:'.... x... .... x...',H:'x.x. x.x. x.x. x.x.'},f:{B:'x... .... x... ....',S:'.... x... x.x. xxxx'},cr:0,min:.2}
 };
 
 /* ── the composer, version 1 ── */
@@ -269,7 +362,7 @@ function compose1(c){
   const pk=(pool,extra)=>wpick(Rp,pool,e=>e[1]*tagW(e[2],S.tags)*tagW(e[2],M.tags)*(extra?extra(e):1));
   const sub=s=>{if(S.mode&&sc==='minor'){if(s==='IV')return 'IVd';if(s==='V'&&Rp()<.5)return 'v';}return s;};
   const bars=str=>str.split(' ').map(b=>b.split('.').map(sub));
-  const XP=k=>S.xp?PROG[k].concat(XPROG[k]):PROG[k];
+  const XP=k=>S.yp?YPROG[c.st][k]:S.xp?PROG[k].concat(XPROG[k]):PROG[k];
   const pA=bars(pk(XP('A'))[0]),pC0=bars(pk(XP('C'))[0]),pB=bars(pk(XP('B'))[0]),pR=bars(pk(XP('R'))[0]);
   const HAR={A:pA,C:q===1?pC0:[pA[0],pA[1],pC0[2],pC0[3]],B:pB,R:pR};
   const codaH=coda===0?[]:coda===1?[['I']]:coda===2?bars(pk(XP('E2'))[0]):bars(pk(XP('E3'))[0]);
@@ -778,7 +871,7 @@ function note(a,m,ctx,opts){if(!a||!ctx||!(m>=0&&m<128))return null;const d=Math
 function volume(v){P.vol=clamp(+v,0,1.2);if(P.out)try{P.out.gain.setTargetAtTime(P.vol,P.ctx.currentTime,.05);}catch(e){}}
 
 const API={VERSION,TPB,STYLES,CLUB_STYLES,MOODS,INSTS,CLUB_INSTS,PERC,DURS,CLUB_DURS,NAMES,MV_MAX,MV_STEP,MV_T,norm,moves,compose,secAt,tickAt,soundingAt,energy,play,stop,volume,note,
-  playing:()=>P.sess,events,_pexp:pexp,_psin:psin,_h32:h32,_rng:rng,_ST:ST,_RH:RH,_rhTicks:rhTicks,_PROG:PROG,_XPROG:XPROG,_CH:CH,_DR:DR,_KIT:KIT,_V:V};
+  playing:()=>P.sess,events,_pexp:pexp,_psin:psin,_h32:h32,_rng:rng,_ST:ST,_RH:RH,_rhTicks:rhTicks,_PROG:PROG,_XPROG:XPROG,_YPROG:YPROG,_CH:CH,_DR:DR,_KIT:KIT,_V:V};
 root.EdictumAnthem=API;
 if(typeof module!=='undefined'&&module.exports)module.exports=API;
 })(typeof self!=='undefined'?self:globalThis);

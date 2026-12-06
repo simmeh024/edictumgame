@@ -9,6 +9,8 @@
  *  - music that uses the Chancery Club's styles, instruments or lengths is adopted only by a member: a nation outside the
  *    Club keeps the anthem it had. An anthem adopted in the Club is kept, and plays, after the membership ends: only new
  *    music is held to it (anNeedsClub says when the Club must be read, so an ordinary save reads nothing more).
+ * The Conservatory's six styles (baroque to tango, 6 December 2026) are opened in the game by a nation's Conservatory and
+ * its upgrades; the server takes them as it takes any free style (a building's unlocks are the game's to show).
  * The melody's moved notes (mv: [tick, scale steps], the Studio's note editor) are part of the music: in time order, each
  * tick once, each a move of 1 to MV_STEP steps, at most MV_MAX of them.
  * The lyrics (anthL) and the drafts (anthD) live in the private and own halves, which only their player writes and
@@ -16,7 +18,8 @@
  */
 export const AN = {
   VERSION: 1,
-  STYLES: ['orchestral', 'march', 'royal', 'medieval', 'folk', 'revolutionary', 'classical', 'modern', 'chorale', 'fanfare', 'waltz', 'rock', 'kpop', 'cyberpunk'],
+  STYLES: ['orchestral', 'march', 'royal', 'medieval', 'folk', 'revolutionary', 'classical', 'modern', 'chorale', 'fanfare', 'waltz', 'rock', 'kpop', 'cyberpunk',
+    'baroque', 'shanty', 'lullaby', 'opera', 'bigband', 'tango'],
   CLUB_STYLES: ['chorale', 'fanfare', 'waltz'],
   MOODS: ['triumphant', 'peaceful', 'solemn', 'patriotic', 'imperial', 'melancholic', 'heroic', 'mysterious', 'energetic', 'dark'],
   INSTS: ['brass', 'strings', 'drums', 'piano', 'organ', 'flute', 'harp', 'choir', 'timpani', 'horns', 'bells', 'glock',
