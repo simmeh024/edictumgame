@@ -2409,8 +2409,24 @@
      the founding edict a few seconds after founding, before the player had decided anything. It opens after the first
      edict decided other than the founding one (that save runs this check again), or RECOVERY_WAIT after founding,
      whichever comes first; a reload in between keeps the wait (edictum.recovery.due.<uid>). The emulator tests that
-     expect the dialog at founding set window.EDICTUM_RECOVERY_NOW (test/lib.mjs, recovery: true). */
-  var RECOVERY_WAIT = 10 * 60000;
+     expect the dialog at founding set window.EDICTUM_RECOVERY_NOW (test/lib.mjs: every player but one with recoveryWait).
+     Once due it still waits while one of the game's own dialogs is on screen (a ceremony, a letter, a gift: anything
+     aria-modal, as the game's m100Busy, or a modal <dialog>): it used to open over the Assembly's summons ceremony and
+     take its focus (CI, 6 Dec). EDICTUM_RECOVERY_NOW opens it as before the wait, over whatever is there. */
+  var RECOVERY_WAIT = 10 * 60000, RECOVERY_RETRY = 3000;
+  function recoveryBlocked() {
+    if (window.EDICTUM_RECOVERY_NOW) return false;
+    try {
+      var app = document.getElementById('app'); if (app && app.inert) return true;
+      var m = document.querySelectorAll('[aria-modal="true"],dialog[open]');
+      for (var i = 0; i < m.length; i++) {
+        var e = m[i]; if (e === ui.dlg || !e.getClientRects().length) continue;
+        if (e.tagName === 'DIALOG') { var modal = false; try { modal = e.matches(':modal'); } catch (x) { modal = true; } if (!modal) continue; }
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
   function recoveryWait() {
     if (window.EDICTUM_RECOVERY_NOW) return 0;
     var n = localNation(); if (!n) return 0;
@@ -2431,6 +2447,7 @@
     if (pending && !intent && L.get('edictum.recovery.due.' + u.uid)) {
       var w = recoveryWait(); if (w) { recoveryLater(u.uid, w); return; }
       if (ui.dlg && ui.dlg.open) return;
+      if (recoveryBlocked()) { recoveryLater(u.uid, RECOVERY_RETRY); return; }
       L.set('edictum.recovery.due.' + u.uid, null); recoveryChecked = u.uid; open('recovery-code'); return;
     }
     if (recoveryChecked === u.uid && !pending && !intent) return;
@@ -2449,6 +2466,7 @@
         if (epoch===recoveryEpoch && A.uid === u.uid && L.get(key) === pending && !linkedUser(A.auth.currentUser) && !A.leaving) {
           var wait = recoveryWait();
           if (wait) recoveryLater(u.uid, wait);
+          else if (recoveryBlocked()) recoveryLater(u.uid, RECOVERY_RETRY);
           else if (!ui.dlg || !ui.dlg.open) open('recovery-code');
         }
       }
