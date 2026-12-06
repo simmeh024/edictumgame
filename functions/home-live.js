@@ -19,6 +19,7 @@ import {refreshExileNPC} from './exile-npc.js';
 import { ccTick } from './colloquium.js';
 import { ctTick } from './certamen.js';
 import { efoRun } from './efo.js';
+import { citizensTick } from './citizens.js';
 
 export const HOME_SCHEDULE = '*/5 * * * *';
 
@@ -47,6 +48,10 @@ export const homeLive = !SCHEDULES_ON ? undefined : onSchedule({
      published when voting ends, whether or not anyone has the game open */
   try { const ct = await ctTick(getFirestore()); if (ct.length) logger.info('certamen', ct); }
   catch (err) { logger.error('certamen tick', err); }
+  /* the gamewide citizens (functions/citizens.js): every player nation's people added up, and the 8.3 billion milestone
+     with its line in every region's chat, marked once, the first run that finds it passed */
+  try { const cz = await citizensTick(getFirestore(), { regions: homeRegions().map(R => R.id) }); if (cz.m83) logger.info('citizens milestone', cz); }
+  catch (err) { logger.error('citizens tick', err); }
   /* the Frontier Orchestrator (functions/efo.js) runs on this same tick, over the counts runHome has just made: it
      measures the foundings, scores the regions, sets the frontier and, where its flags allow, prepares and opens one.
      With monitor off it returns at once, and whatever it does the front page's figures are still written. */
