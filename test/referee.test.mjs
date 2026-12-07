@@ -66,10 +66,10 @@ test('the referee rolls each battle, keeps the army’s readiness and seals ever
   const g = await guest();
   await nation(g.uid, { policies: {} });
   const won = [];
-  for (let i = 0; i < 7; i++) {                                  // 6 points, and one for a master spy’s gift
+  for (let i = 0; i < 15; i++) {                                 // 14 points, and one for a master spy’s gift
     const t0 = Date.now(), r = await battle(g, { c: 100 + i, w: i === 3 ? 'ally-1' : '' });
     assert.equal(r.ok, true);
-    assert.equal(r.r, 6 - i);
+    assert.equal(r.r, 14 - i);
     assert.ok(r.t >= t0 - 1000 && r.t <= Date.now() + 1000, 'the server’s time');
     assert.equal(r.p, 0.95);
     assert.equal(typeof r.s === 'string', r.win, 'a seal comes with a victory only');
@@ -81,7 +81,7 @@ test('the referee rolls each battle, keeps the army’s readiness and seals ever
   assert.equal(no.ok, false);
   assert.equal(no.why, 'ready');
   assert.ok(no.next > 0 && no.next <= 15 * 60000, 'the next point within 15 minutes');
-  assert.ok(won.length > 0, 'at 95%, seven battles win at least once');
+  assert.ok(won.length > 0, 'at 95%, fifteen battles win at least once');
   const ok = await checker();
   for (const e of won) {
     assert.equal(await ok(g.uid, e.c, e.t, e.w, e.s), true);
@@ -94,15 +94,15 @@ test('the referee rolls each battle, keeps the army’s readiness and seals ever
     assert.equal(await ok(g.uid, e.c, e.t, e.w, e.s2, 'someone-else'), false, 'a player for a computer nation');
   }
   const army = await read('armies/' + g.uid);
-  assert.equal(Number(army.fields.n.integerValue), 7);
+  assert.equal(Number(army.fields.n.integerValue), 15);
   assert.equal(Number(army.fields.w.integerValue), won.length);
-  assert.equal((await list(`armies/${g.uid}/log`)).length, 7);
+  assert.equal((await list(`armies/${g.uid}/log`)).length, 15);
 });
 
 test('an Army Reserve holds two more points, and Rapid Mobilisation brings them back in 10 minutes', async () => {
   const g = await guest();
   await nation(g.uid, { policies: { reservists: true, rapidMobilisation: true } });
-  for (let i = 0; i < 9; i++) assert.equal((await battle(g)).ok, true);
+  for (let i = 0; i < 17; i++) assert.equal((await battle(g)).ok, true);
   const no = await battle(g);
   assert.equal(no.why, 'ready');
   assert.ok(no.next > 0 && no.next <= 10 * 60000);
@@ -112,7 +112,7 @@ test('an Army Reserve holds two more points, and Rapid Mobilisation brings them 
 test('an Arsenal holds one more point, and a Drill Ground brings a point back 20% sooner', async () => {
   const g = await guest(), now = Date.now(), b = (k, x = {}) => ({ k, s: now - 2 * 86400000, d: now - 86400000, ...x });
   await nation(g.uid, { policies: {}, cities: [{ id: 'cap', c: 10, b: [b('barracks'), b('armoury')] }] });
-  for (let i = 0; i < 8; i++) assert.equal((await battle(g, { c: 300 + i })).ok, true, 'point ' + (i + 1));   // 6, the Arsenal's, the slack
+  for (let i = 0; i < 16; i++) assert.equal((await battle(g, { c: 300 + i })).ok, true, 'point ' + (i + 1));   // 14, the Arsenal's, the slack
   assert.equal((await battle(g)).why, 'ready');
   const v = x => Number.isInteger(x) ? { integerValue: String(x) } : { doubleValue: x };
   const spent = () => doc('armies/' + g.uid, { method: 'PATCH', body: JSON.stringify({ fields: { r: v(0), at: v(Date.now() - 12.5 * 60000), n: v(1), w: v(0) } }) });
@@ -134,7 +134,7 @@ test('a master spy’s readiness point is credited from the saved report: once, 
   const intel = [];
   const spy = (t, rp) => { intel.unshift({ t, k: 'master', tg: NPC, r: 20, m: 0, ...(rp === undefined ? {} : { rp }) });
     return doc('nationx/' + g.uid, { method: 'PATCH', body: JSON.stringify({ fields: { j: { stringValue: JSON.stringify({ intel }) }, t: { integerValue: String(Date.now()) } } }) }); };
-  for (let i = 0; i < 7; i++) assert.equal((await battle(g, { c: 400 + i })).ok, true, 'point ' + (i + 1));
+  for (let i = 0; i < 15; i++) assert.equal((await battle(g, { c: 400 + i })).ok, true, 'point ' + (i + 1));
   let no = await battle(g);
   assert.equal(no.why, 'ready');
   assert.equal(no.gt, 0, 'no gift credited yet');

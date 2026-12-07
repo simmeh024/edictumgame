@@ -2025,7 +2025,7 @@ html.map-full-open,html.map-full-open body{overflow:hidden}
 .war-box .row{margin-top:10px}
 .war-k{font-weight:700;color:var(--down);margin-bottom:4px}
 .army{margin-top:22px}
-.pips{display:inline-flex;gap:4px;vertical-align:middle}
+.pips{display:inline-flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;vertical-align:middle}.pips.many{gap:3px}.pips.many .pip{width:8px;height:8px}
 /* war, round two: aims, sieges, surrender, weariness, fortified hexes, the fallen nation's screen */
 .wr-goals{border:0;margin:10px 0 4px;padding:0;display:grid;gap:6px}.wr-goals legend{font-weight:600;margin-bottom:4px;padding:0}
 .wr-goal{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:start;padding:8px 10px;border:1px solid var(--rule);border-radius:3px;background:var(--paper,transparent);cursor:pointer}
@@ -25837,7 +25837,9 @@ const NPC_SET=new Set(NPC_NATIONS.map(n=>n.id));
 const NPC_BY_ID=Object.fromEntries(NPC_NATIONS.map(n=>[n.id,n]));
 /* TRUCE_MS: after peace, neither side may declare war again for 72 hours; PEACE_AUTO_MS: a peace offer the other
    side leaves unanswered for 24 hours takes effect on its own (jobs/fx/engine.mjs PEACE_AUTO_MS matches) */
-const READY_BASE=6,MAX_READY=11,TRUCE_MS=72*3600000,PEACE_AUTO_MS=24*3600000,TERR_DEF=[1,1,1,1.25,1.6],AGENT_MS=30*60000,ALLY_MIN=65;
+/* 7 December 2026 (owner): readiness 6 -> 14 points (the referee's READY_BASE too), and mountains 20% harder to take
+   (1.6 -> 1.92; Mountain Troops still halve the advantage) */
+const READY_BASE=14,MAX_READY=19,TRUCE_MS=72*3600000,PEACE_AUTO_MS=24*3600000,TERR_DEF=[1,1,1,1.25,1.92],AGENT_MS=30*60000,ALLY_MIN=65;
 /* Peace with a nation that has stopped playing (1 December 2026): the side that owes the answer is given less time the
    further it has faded, in hours by its stage (the dormant section's fadeStage), because there is nobody there to
    answer. PEACE_AUTO_MS is the wait for a nation still being played; functions/war-rules.js PEACE_WAIT_H matches. */
@@ -25906,7 +25908,7 @@ function auditNation(n,raw,id,now,keep){
     if(un.length){why.push(refWhy(un.length,false));n.conq=n.conq.filter(e=>!un.includes(e));}
     if(fk.length)why.push(refWhy(fk.length,true));
   }
-  if(Array.isArray(n.conq)){const t=n.conq.filter(e=>!e.n).map(e=>e.t).sort((a,b)=>a-b);let j=0,most=0,cap=16;for(let i=0;i<t.length;i++){while(t[i]-t[j]>DAY)j++;const k=i-j+1,c=typeof gsCapAt==='function'?gsCapAt(n,t[i]):16;if(k-c>most-cap){most=k;cap=c;}}if(most>cap)why.push(`It has ${most} conquests within a day; the game allows ${cap}.`);}
+  if(Array.isArray(n.conq)){const t=n.conq.filter(e=>!e.n).map(e=>e.t).sort((a,b)=>a-b);let j=0,most=0,cap=28,hw=21;for(let i=0;i<t.length;i++){const w=typeof gsWin==='function'?gsWin(t[i]):21*3600000;while(t[i]-t[j]>w)j++;const k=i-j+1,c=typeof gsCapAt==='function'?gsCapAt(n,t[i]):28;if(k-c>most-cap){most=k;cap=c;hw=Math.round(w/3600000);}}if(most>cap)why.push(`It has ${most} conquests within ${hw} hours; the game allows ${cap}.`);}
   if(keep!==false){if(why.length)AUDIT.set(id,{why,name:n.name});else AUDIT.delete(id);}
   return why;
 }
@@ -26269,7 +26271,7 @@ function territory(extra){
       else if(!warCovers(e.src,vid,e.t)&&!(e.w&&(warCovers(e.src,e.w,e.t)||warCovers(e.w,vid,e.t))))continue;
       /* nothing is taken from a nation in its grace after coming back, or in the days after it rose again (wrShielded) */
       if(wrShielded(list[cur].n,e.t))continue;
-      const q=rate.get(e.src)||[];while(q.length&&q[0]<e.t-DAY)q.shift();{const sx=list[byId[e.src]];if(q.length>=(typeof gsCapAt==='function'?gsCapAt(sx&&sx.n,e.t):16))continue;}q.push(e.t);rate.set(e.src,q);
+      const q=rate.get(e.src)||[];{const w=typeof gsWin==='function'?gsWin(e.t):21*3600000;while(q.length&&q[0]<e.t-w)q.shift();}{const sx=list[byId[e.src]];if(q.length>=(typeof gsCapAt==='function'?gsCapAt(sx&&sx.n,e.t):28))continue;}q.push(e.t);rate.set(e.src,q);
     }
     if(cur===oi&&!over.has(e.c))continue;
     over.set(e.c,oi);how.set(e.c,2);tk[e.c]=e.t;moved=true;
@@ -26560,7 +26562,7 @@ async function attack(){
     if(!res||!res.ok){
       const why=res&&res.why;
       if(why==='ready'){const n=clone(S.nation),ms=readyMs(n);n.ready=0;n.readyAt=Date.now()+clamp(Number(res.next)||ms,0,ms)-ms;commit(n);}
-      S.warMsg=why==='cap'?`The referee counts ${Number(res.cap)||16} hexes taken in the last 24 hours. Your army must hold its gains before it advances again.`:why==='fade'?`Nobody has given an order in ${en.n.name} for ${FADE.neglect} days or more, so there is nobody to fight: its war is over. Hexes beside your land can be taken over without one.`:why==='coming_soon'?COMING_SOON:why==='maintenance'?MAINTENANCE:why==='ready'?'Your army is not ready: the referee counts no readiness left. It returns as usual.':why==='banned'?'This account is banned, so its army cannot fight.':why==='hidden'?(iAmHidden()?HID_WAR:`The moderators have hidden ${en.n.name} while they look into a report, so the battle was not fought.`):why==='rcpact'?'The referee refused the battle: the recruits’ pact binds the two of you for a month after one recruited the other.':why==='pact'?'The referee refused the battle: a pact binds the two sides. It must be ended or broken first.':why==='nation'?'Your nation has not reached the region yet. Try again in a moment.':why==='gone'?`${en.n.name} is no longer a nation of this region, so the battle was not fought.`:why==='again'?'That attack was already settled by the referee. Press Attack again for a new one.':why==='unavailable'?'The referee could not be reached. Press Attack again in a moment: this attack is fought once and costs one readiness point, however many tries it takes.':'The battle was not fought: the referee could not be reached. Try again in a moment.';
+      S.warMsg=why==='cap'?`The referee counts ${Number(res.cap)||gsCapOf(0)} hexes taken in the last ${gsWinH()} hours. Your army must hold its gains before it advances again.`:why==='fade'?`Nobody has given an order in ${en.n.name} for ${FADE.neglect} days or more, so there is nobody to fight: its war is over. Hexes beside your land can be taken over without one.`:why==='coming_soon'?COMING_SOON:why==='maintenance'?MAINTENANCE:why==='ready'?'Your army is not ready: the referee counts no readiness left. It returns as usual.':why==='banned'?'This account is banned, so its army cannot fight.':why==='hidden'?(iAmHidden()?HID_WAR:`The moderators have hidden ${en.n.name} while they look into a report, so the battle was not fought.`):why==='rcpact'?'The referee refused the battle: the recruits’ pact binds the two of you for a month after one recruited the other.':why==='pact'?'The referee refused the battle: a pact binds the two sides. It must be ended or broken first.':why==='nation'?'Your nation has not reached the region yet. Try again in a moment.':why==='gone'?`${en.n.name} is no longer a nation of this region, so the battle was not fought.`:why==='again'?'That attack was already settled by the referee. Press Attack again for a new one.':why==='unavailable'?'The referee could not be reached. Press Attack again in a moment: this attack is fought once and costs one readiness point, however many tries it takes.':'The battle was not fought: the referee could not be reached. Try again in a moment.';
       /* the line dropped: the hex stays selected, so the readiness line stays in view and pressing Attack again sends the same
          attack (k), which the referee settles once (bug report, 4 Dec 2026) */
       if(why!=='unavailable')S.mapTarget=null;updateMapPanel();redrawMaps();return;
@@ -26672,7 +26674,7 @@ function allianceNotice(){
   if(!bits.length)return '';
   return `<button class="notice" data-act="go" data-v="diplomacy"><span class="notice-k">Foreign office</span><span>${esc(bits.join('. '))}.</span><span class="notice-go">Open diplomacy →</span></button>`;
 }
-function pips(r,max){max=max||READY_BASE;return `<span class="pips" role="img" aria-label="${r} of ${max} ready">${Array.from({length:max},(_,k)=>`<i class="pip${k<r?' on':''}"></i>`).join('')}</span>`;}
+function pips(r,max){max=max||READY_BASE;return `<span class="pips${max>10?' many':''}" role="img" aria-label="${r} of ${max} ready">${Array.from({length:max},(_,k)=>`<i class="pip${k<r?' on':''}"></i>`).join('')}</span>`;}
 function armyBlock(T,mi){
   const rd=readiness(S.nation,Date.now()),en=enemies(),lost=T.lost[mi]||0;
   const enLinks=en.map(e=>{const w=warWith(e.id);return `<button class="linkish" data-act="map-select" data-id="${esc(e.id)}">${esc(e.n.name)}</button>${w.direct&&w.theyOffered&&!w.iOffered?' (offers peace)':''}`;});
@@ -26712,7 +26714,7 @@ function targetPanel(T,cell,reach){
   const notes=[];
   if(od.terr>1)notes.push(`${MAP.T[cell]===4?'Mountains':'Hills'} give the defender a ${Math.round((od.terr-1)*100)}% advantage.`);
   notes.push(...cityDefNotes(T,bi,cell));
-  {const l=x&&!x.npc?gsLvAt(x.n,Date.now()):0;if(l)notes.push(`${x.n.name} has a ${gsName(l)}: its army may take up to ${gsCapOf(l)} hexes in any 24 hours.`);}
+  {const l=x&&!x.npc?gsLvAt(x.n,Date.now()):0;if(l)notes.push(`${x.n.name} has a ${gsName(l)}: its army may take up to ${gsCapOf(l)} hexes in any ${gsWinH()} hours.`);}
   if(reach.gap)notes.push(`Your troops must cross ${reach.gap} ${reach.gap===1?'hex':'hexes'} of open ground or sea to reach it, losing 15% of their strength for each.`);
   if(reach.amph&&!pol(S.nation).navalFleet)notes.push('Part of the route is by sea, which costs another 25%.');
   notes.push(`${od.kA} of your or your allies’ hexes border it, against ${od.kB} of theirs.`);
@@ -33199,7 +33201,7 @@ function helpBody(n){
       <h3 class="help-h3">What a war is for</h3>
       <p>When you declare war you choose its aim. A <b>border war</b> takes up to ${BORDER_CAP} hexes, and the enemy capital is safe. A <b>conquest</b> has no limit and may end in a siege of the enemy capital; it costs happiness at home and a little goodwill with every other nation of the region. A <b>raid</b> takes no land: each victory brings back materials, and the hex raided yields nothing for a day. Whoever declared the war set its aim, and the other side fights back as it likes.</p>
       <h3 class="help-h3">Attacking</h3>
-      <p>Select an enemy hex outlined in red on the map. You can strike hexes next to your land or your allies’ land, or up to 3 hexes beyond across unclaimed land or shallow sea, losing 15% of your strength for each hex crossed and 25% more by sea unless you have a Blue-Water Navy. A capital can only be taken at the end of a siege. The panel shows your chance, between 5% and 95%: hills and mountains, fortresses, walls, defence policies and the hexes around the target all count, and spies can tip it. A computer nation may strike back at once. Your army may take 16 hexes in any 24 hours (land taken in a hostile landing counts twice); a General Staff raises that to 21, and High Command to 26.</p>
+      <p>Select an enemy hex outlined in red on the map. You can strike hexes next to your land or your allies’ land, or up to 3 hexes beyond across unclaimed land or shallow sea, losing 15% of your strength for each hex crossed and 25% more by sea unless you have a Blue-Water Navy. A capital can only be taken at the end of a siege. The panel shows your chance, between 5% and 95%: hills and mountains, fortresses, walls, defence policies and the hexes around the target all count, and spies can tip it. A computer nation may strike back at once. Your army may take 28 hexes in any 21 hours (land taken in a hostile landing counts twice); a General Staff raises that to 33, and High Command to 38.</p>
       <h3 class="help-h3">Sieges and the fall of a nation</h3>
       <p>In a war of conquest, an enemy capital can be besieged once it is all the land its nation has left, or once every hex around it is held by you or your allies. The besieged player is told at once, by post as well if they take war letters. After ${hrs(SIEGE_MS)} your army may make the final assault (a capital’s Economic Defence adds three hours per level), until ${hrs(SIEGE_MAX)} after the siege began; the capital’s last defenders make it ${Math.round((CAP_DEF-1)*100)}% harder to take. If it falls and the nation has another city, its government moves to the biggest (the one with the most finished buildings) and the war goes on: the attacker must lay siege to the new capital. Only when the last capital falls does the nation fall with it: it leaves the map, the land its enemies took stays theirs, and the rest lies open. A fallen nation gains nothing more: its people, economy and stores stand as they were on the day it fell, it gets no edicts, and it is marked Fallen wherever its name appears. Its player can rise again in the same region, with 3 bonus land credits, a quarter of its materials and ${SHIELD_MS/DAY} days in which nobody may attack it, or start anew in another region. Either way they keep their achievements, portrait, flag, coat of arms, currency, script and history. The conqueror decides the fallen capital’s fate in an edict: every such edict offers to take it over as a city of its own (a captured city never counts against the cities a nation may found) or to raze it, and each also offers one or two other fates of its own, such as plundering it, setting it free or leaving it in ruins. Any other city on land you take in war, a computer nation’s too, brings an edict the moment you take it: keep it as a captured city, raze it, sack it and hold it under occupation, or give it back. Until you decide, it stays under your occupation. If its nation falls before you decide, the edict still waits for you, but nobody is left to hold a sacked city for, so it is left in ruins, and a city you give back becomes a free city. A computer nation’s capital can never be taken.</p>
       <p>A nation under siege may surrender instead: the war ends on current lines, it pays ${Math.round(TRIB_SHARE*100)}% of its spare materials to the besieger for ${TRIB_MS/DAY} days, and a truce holds for ${SURR_TRUCE/DAY} days.</p>
@@ -33207,7 +33209,7 @@ function helpBody(n){
       <p>The defender can act too. Spend a point of readiness to fortify one of your hexes for ${hrs(FORT_MS)} (${Math.round((FORT_DEF-1)*100)}% harder to take, ${FORT_MAX} at a time). Your troops fight ${Math.round((RALLY-1)*100)}% harder to win back a hex lost within the day, and a city rises ${Math.round((LIBERATE-1)*100)}% stronger to free itself from an occupier. If enemies took your land while you were away for more than ${hrs(GRACE_AWAY)}, your people rally when you come back: nobody may attack you for ${GRACE_MS/DAY} days, at most once every ${GRACE_GAP/DAY} days. The grace ends if your army attacks land that was never yours.</p>
       <h3 class="help-h3">Military buildings</h3>
       <p>Besides the Barracks (army strength) and the Fortress (hexes near the city harder to take), four buildings help a nation at war. A <b>Drill Ground</b> brings readiness back 20% sooner (30% with all five upgrades), and an <b>Arsenal</b> holds one more point of readiness (two with all five) and adds 2% to your army; each needs a Barracks, and a nation has one of each. A <b>Naval Dockyard</b>, in a coastal city, lets your troops cross the water without the 25% loss, and makes your coastal hexes within 3 of the city 25% harder to take (35% with all five). A <b>Military Hospital</b> cuts the people a war costs by 20% (30% with all five), and when a war ends, a quarter of the people it cost come home over the next week. Like any building, the Dockyard and the Hospital work for whoever holds their city; the Drill Ground and the Arsenal count only in a city of your own that you hold.</p>
-      <p>At 25 million people a <b>General Staff</b> (one per nation; it needs a Barracks and an Arsenal) lets your army take 21 hexes in any 24 hours instead of 16, and adds 2.5% to your army (5% with all five upgrades); it uses 2 iron and 1 oil a day, and its city’s mood drops 3. With all five upgrades, retool it to <b>High Command</b> for 26 hexes a day, in one of three lines: Blitz Command (readiness 10% sooner), Occupation Command (land you took in the last day 15% harder to win back) or Combined Operations (land taken in a landing counts once). It counts while you hold its city, other nations can see it, and each hex past the sixteenth in a day adds to war weariness.</p>
+      <p>At 25 million people a <b>General Staff</b> (one per nation; it needs a Barracks and an Arsenal) lets your army take 33 hexes in any 21 hours instead of 28, and adds 2.5% to your army (5% with all five upgrades); it uses 2 iron and 1 oil a day, and its city’s mood drops 3. With all five upgrades, retool it to <b>High Command</b> for 38 hexes in any 21 hours, in one of three lines: Blitz Command (readiness 10% sooner), Occupation Command (land you took in the last day 15% harder to win back) or Combined Operations (land taken in a landing counts once). It counts while you hold its city, other nations can see it, and each hex past the twenty-eighth in 21 hours adds to war weariness.</p>
       <h3 class="help-h3">The cost of war</h3>
       <p>A war uses food, timber, iron, oil and goods every day, on top of what the nation needs in peacetime, and each war costs more than the last: two at once cost nearly three times one, three cost five times. Every occupied city needs a garrison. Short of materials, cities grow restless and produce less, and a city at war whose mood falls under ${STRIKE_AT} goes on strike and produces nothing. War also slows population growth, and several wars at once, hunger and war weariness make the population shrink. Weariness builds every day at war, and faster with more wars, wars of conquest and land lost; at 100 the government sues for peace on current lines with every enemy. While cities complain or strike, war edicts land on your desk until there is peace.</p>
       <h3 class="help-h3">Seeing the war</h3>
@@ -56562,10 +56564,11 @@ const b2Days=k=>k<1?'less than a day':k===1?'one day':k+' days';
   try{window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',b2Theme);}catch(e){}}
 /* territory() accepts at most 16 conquests a day from one record and ignores the rest, so a seventeenth victory
    reported a hex taken that never changed hands. The army now waits until the oldest of the day's 16 is a day old.
-   Since 28 November a General Staff raises the 16 to 21, and High Command to 26 (gsCap; the map: gsCapAt) */
+   Since 28 November a General Staff raises the 16 to 21, and High Command to 26 (gsCap; the map: gsCapAt).
+   Since 7 December the base is 28 in any 21 hours, 33 and 38 with them (gsBaseAt, gsWin) */
 function conqCap(n,now){
-  now=now||Date.now();const cap=typeof gsCap==='function'?gsCap(n,now):16,t=((n&&n.conq)||[]).filter(e=>e&&!e.n&&e.t>=FIX_EPOCH&&e.t>=now-DAY).map(e=>e.t).sort((a,b)=>b-a);
-  return t.length<cap?'':`Your army has taken ${cap} hexes in the last 24 hours and must hold its gains before it advances again. The next attack is possible in ${fmtDur(t[cap-1]+DAY-now)}.`;
+  now=now||Date.now();const cap=typeof gsCap==='function'?gsCap(n,now):28,w=typeof gsWin==='function'?gsWin(now):21*3600000,t=((n&&n.conq)||[]).filter(e=>e&&!e.n&&e.t>=FIX_EPOCH&&e.t>=now-w).map(e=>e.t).sort((a,b)=>b-a);
+  return t.length<cap?'':`Your army has taken ${cap} hexes in the last ${Math.round(w/3600000)} hours and must hold its gains before it advances again. The next attack is possible in ${fmtDur(t[cap-1]+w-now)}.`;
 }
 /* clicks and tips go to what is drawn on top: a fleeting find's marker, then a news pin, then a trade route. The
    route's handlers ran first, so a pin or marker beside a capital (where routes begin) opened the route instead.
@@ -104818,7 +104821,7 @@ DISPATCH_SOURCES.push(ctx=>{
       else if(l.k==='bgold')out.push({k,t:l.t,sec:'business',kick:'Cities',h:`${dspClean(l.b,60)||'A building'} in ${dspClean(l.a,60)||CAP} goes gold`,b:`${N} has fitted the last, gold upgrade to the ${dspClean(l.b,60)||'building'} in ${dspClean(l.a,60)||CAP}, which now works at double strength. A ribbon was cut, then framed.`,who:[x.id],w:4,go:'cities'});
       else if(l.k==='cxm'){const A=dspClean(l.a,60)||CAP,won=l.c===1;out.push({k,t:l.t,sec:'society',kick:'Cities',h:won?`A gamble pays off in ${A}`:`A gamble goes wrong in ${A}`,b:`${dspClean(l.fx,240)}. ${N} chose “${dspClean(l.b,60)}”, and it ${won?'paid off':'went badly'}. The city talks of nothing else.`,who:[x.id],w:2,go:'cities'});}
       else if(l.k==='cxn'){const how=l.b==='1'?' It paid off.':l.b==='0'?' It went badly.':'';out.push({k,t:l.t,sec:'politics',kick:'The nation',h:`${N} decides: “${dspClean(l.a,60)}”`,b:`${dspClean(l.fx,240)}. The government of ${N} chose “${dspClean(l.a,60)}”, and every city will feel it.${how}`,who:[x.id],w:3,go:'cities'});}
-      else if(l.k==='gsopen'||l.k==='gs2'){const A=dspClean(l.a,60)||CAP,two=l.k==='gs2';out.push({k,t:l.t,sec:'politics',kick:'Defence',h:two?`${N}’s General Staff becomes High Command`:`${N} opens a General Staff in ${A}`,b:two?`The generals in ${A} have moved their maps into bigger rooms: ${N}’s High Command${l.b?`, a ${dspClean(l.b,60)},`:''} lets its army take up to 26 hexes in any 24 hours. Its neighbours have been counting the boots.`:`Maps on every wall in ${A}: ${N}’s new General Staff lets its army take up to 21 hexes in any 24 hours, where most armies may take 16. Its neighbours have noticed.`,who:[x.id],w:4,go:'cities'});}
+      else if(l.k==='gsopen'||l.k==='gs2'){const A=dspClean(l.a,60)||CAP,two=l.k==='gs2',gsCp=k=>typeof gsCapOf==='function'?gsCapOf(k,l.t):28+5*k,gsWh=typeof gsWinH==='function'?gsWinH(l.t):21;out.push({k,t:l.t,sec:'politics',kick:'Defence',h:two?`${N}’s General Staff becomes High Command`:`${N} opens a General Staff in ${A}`,b:two?`The generals in ${A} have moved their maps into bigger rooms: ${N}’s High Command${l.b?`, a ${dspClean(l.b,60)},`:''} lets its army take up to ${gsCp(2)} hexes in any ${gsWh} hours. Its neighbours have been counting the boots.`:`Maps on every wall in ${A}: ${N}’s new General Staff lets its army take up to ${gsCp(1)} hexes in any ${gsWh} hours, where most armies may take ${gsCp(0)}. Its neighbours have noticed.`,who:[x.id],w:4,go:'cities'});}
       else if(l.k==='cwall')out.push({k,t:l.t,sec:'society',kick:'Cities',h:`New walls for ${dspClean(l.a,60)||CAP}`,b:`The walls of ${dspClean(l.a,60)||CAP} in ${N} have reached level ${dspClean(l.b,2)||'1'}. Residents report feeling safer and slightly more enclosed.`,who:[x.id],w:3,go:'cities'});
     }
   }
@@ -122329,7 +122332,7 @@ stockRates=bfWrapRates(stockRates);stockNow=bfWrapNow(stockNow);
    boats arrive 12 to 24 hours later and have a day to take up to LND_RULES.hHex hexes (they join the frontier), with
    the defenders LND_RULES.hDef the stronger on the beaches, more with the beach defences they buy (n.bdf). A Shore
    Battery keeps hostile landings LND_RULES.bat hexes off its coast. Land taken in a landing counts twice towards the
-   sixteen hexes a day; once a hex is taken the beachhead is a Garrison colony.
+   hexes an army may take (28 in any 21 hours since 7 December 2026); once a hex is taken the beachhead is a Garrison colony.
 
    A peaceful landing may also come ashore on the coast of a nation not played for LND_RULES.away: the referee checks
    the time of its last save and seals each hex as a conquest without a war (w '~abandoned', which territory() takes
@@ -122906,14 +122909,14 @@ BATTLE_MODS.push((T,cell,ai,bi)=>{
   const K=lndSourceCol(T,ai,cell,lndGeo(T,ai));if(!K)return null;const f=lndFar(K.col.d);if(f>=1)return null;
   return {att:f,note:`This attack comes from ${K.col.nm||'a colony'}, ${K.col.d} hexes across the sea from home: ${Math.round((1-f)*100)}% weaker.`};
 });
-/* land taken in a hostile landing counts twice towards the sixteen hexes a day */
+/* land taken in a hostile landing counts twice towards the hexes an army may take (28 in any 21 hours) */
 conqCap=(f=>function(n,now){
   const r=f.apply(this,arguments);if(r)return r;now=now||Date.now();const L=lndList(n).filter(v=>v.k==='h');if(!L.length)return r;
   /* a General Staff's cap (gsCap), and High Command's Combined Operations counts a landing once (gsCombined) */
-  if(typeof gsCombined==='function'&&gsCombined(n,now))return r;const cap=typeof gsCap==='function'?gsCap(n,now):16;
-  const t=[];for(const e of (n&&n.conq)||[]){if(!e||e.n||!(e.t>=FIX_EPOCH)||e.t<now-DAY)continue;t.push(e.t);if(L.some(v=>v.cl.includes(e.c)&&e.t>=v.a&&e.t<=v.a+LND_RULES.hWin))t.push(e.t);}
+  if(typeof gsCombined==='function'&&gsCombined(n,now))return r;const cap=typeof gsCap==='function'?gsCap(n,now):28,w=typeof gsWin==='function'?gsWin(now):21*3600000;
+  const t=[];for(const e of (n&&n.conq)||[]){if(!e||e.n||!(e.t>=FIX_EPOCH)||e.t<now-w)continue;t.push(e.t);if(L.some(v=>v.cl.includes(e.c)&&e.t>=v.a&&e.t<=v.a+LND_RULES.hWin))t.push(e.t);}
   if(t.length<cap)return '';t.sort((a,b)=>b-a);
-  return `Your army has taken ${cap} hexes in the last 24 hours (land taken in a landing counts twice) and must hold its gains before it advances again. The next attack is possible in ${fmtDur(t[cap-1]+DAY-now)}.`;
+  return `Your army has taken ${cap} hexes in the last ${Math.round(w/3600000)} hours (land taken in a landing counts twice) and must hold its gains before it advances again. The next attack is possible in ${fmtDur(t[cap-1]+w-now)}.`;
 })(conqCap);
 
 /* ── the Shore Battery: no hostile landing comes ashore within LND_RULES.bat hexes of its city ── */
@@ -123007,7 +123010,7 @@ function lndPanelHTML(T){
     else if(stop)h+=`<p class="hint">${stop}</p><div class="row"><button type="button" class="linkish" data-act="lnd-cancel">Choose another coast</button></div>`;
     else if(P.kind==='h'){const x=T.list[P.j];
       h+=`<div class="lnd-plan lnd-hostile"><p class="eyebrow">Hostile landing</p><p>On the coast of <b>${esc(x.n.name)}</b>, ${esc(placePhrase(c))}: ${P.d} hexes by sea from ${esc(P.h.nm)}.</p>
-        <ul class="lnd-facts"><li>It sails for ${esc(fmtDur(P.ms))}, and ${esc(x.n.name)} is warned at once.</li><li>Ashore, your army has a day to take ${P.cells.length===1?'this hex':`these ${P.cells.length} hexes`}, one attack at a time; the defenders hold the beaches ${Math.round((LND_RULES.hDef-1)*100)}% the stronger, more if they dig in.</li><li>Land taken counts twice towards the 16 hexes a day. The beachhead becomes a Garrison colony.</li></ul>
+        <ul class="lnd-facts"><li>It sails for ${esc(fmtDur(P.ms))}, and ${esc(x.n.name)} is warned at once.</li><li>Ashore, your army has a day to take ${P.cells.length===1?'this hex':`these ${P.cells.length} hexes`}, one attack at a time; the defenders hold the beaches ${Math.round((LND_RULES.hDef-1)*100)}% the stronger, more if they dig in.</li><li>Land taken counts twice towards the 28 hexes your army may take in any 21 hours. The beachhead becomes a Garrison colony.</li></ul>
         <p>Costs ${esc(costText(P.cost))} and one point of readiness.</p>
         <div class="row"><button type="button" class="btn" data-act="lnd-send" ${S.lndBusy?'disabled':''}>Launch the landing</button><button type="button" class="linkish" data-act="lnd-cancel">Choose another coast</button></div></div>`;}
     else{const tys=Object.keys(LND_TY).map(k=>`<label class="lnd-ty"><input type="radio" name="lnd-ty" data-lndty value="${k}"${k===ty?' checked':''}> <b>${esc(LND_TY[k])}</b> <span class="hint">${esc(LND_TY_D[k])}</span></label>`).join('');
@@ -123194,7 +123197,7 @@ achDef('war','lnd-held','s','Repelled a Landing','See a hostile landing on your 
 HELP_EXT.push({k:'landing',t:'Landing parties and colonies',body:n=>`<p>A nation that cannot grow over land (its capital on an island of up to ${LND_RULES.isle.toLocaleString('en-US')} hexes, or fewer than ${LND_RULES.box} free hexes left to claim) or a large one (${LND_RULES.big} hexes or more) can send a <b>landing party</b> across the sea from a finished Harbour, with the Map's <b>Landing parties</b> tool. A Harbour's boats sail ${LND_RULES.reach} hexes of open water, ${LND_RULES.ug} more for each upgrade (${LND_RULES.t2} for a Grand Port), ${LND_RULES.navy} more with a navy and a few more with sea-going research, up to ${LND_RULES.max}. They sail ${LND_RULES.minPer} minutes a hex and claim up to ${LND_RULES.beach} hexes of free coast when they land, a land credit each.</p>${SOUTH?`
 <p>The <b>Southern Reaches</b>, the new land in the far south, take a landing party from <b>every</b> nation with a Harbour, whatever its size and however far its Harbours lie: any coast there their boats reach by sea. A voyage there costs, sails and is kept as ${LND_RULES.max} hexes of sea at most.</p>`:''}
 <p>A <b>colony</b> claims onward within ${LND_RULES.colReach} hexes of where it landed, and from any city you found there. Each colony that grows a city opens the next, up to ${LND_RULES.slots}, and every colony, whatever its kind, opens one more city for your nation to found, there or at home. Choose its kind when it sails: a <b>Trading Post</b> (${LND_TY_D.t}), a <b>Settlement</b> (${LND_TY_D.s}) or a <b>Garrison</b> (${LND_TY_D.g}). A colony may change its kind once a week, for materials by its size (<b>Change its type</b>, in the Landing parties tool); a new Garrison’s troops take ${Math.round(LND_RULES.re.wait/HOUR_MS)} hours to arrive before your army attacks from it. Every colony costs food and goods a day, more the larger and the further away it is; a nation out of food or goods for three days starts to lose its colonies' outer hexes, one a day. An attack from a colony is ${Math.round((1-LND_RULES.far[1][1])*100)}% weaker beyond ${LND_RULES.far[1][0]} hexes of sea, ${Math.round((1-LND_RULES.far[0][1])*100)}% beyond ${LND_RULES.far[0][0]}.</p>
-<p>A coast whose nation has not been played for ${Math.round(LND_RULES.away/DAY)} days takes a peaceful landing too. In a war of conquest a <b>hostile landing</b> sails up to ${LND_RULES.hReach} hexes for an enemy coast. The enemy is warned at once and the boats land 12 to 24 hours later, with a day to take up to ${LND_RULES.hHex} hexes; the defenders hold the beaches ${Math.round((LND_RULES.hDef-1)*100)}% the stronger, more behind beach defences, and land taken counts twice towards the 16 hexes a day. A <b>Shore Battery</b> keeps hostile landings ${LND_RULES.bat} hexes off its city's coast.</p>
+<p>A coast whose nation has not been played for ${Math.round(LND_RULES.away/DAY)} days takes a peaceful landing too. In a war of conquest a <b>hostile landing</b> sails up to ${LND_RULES.hReach} hexes for an enemy coast. The enemy is warned at once and the boats land 12 to 24 hours later, with a day to take up to ${LND_RULES.hHex} hexes; the defenders hold the beaches ${Math.round((LND_RULES.hDef-1)*100)}% the stronger, more behind beach defences, and land taken counts twice towards the 28 hexes your army may take in any 21 hours. A <b>Shore Battery</b> keeps hostile landings ${LND_RULES.bat} hexes off its city's coast.</p>
 <p>Harbours also claim free shores across the water: up to 16 hexes, 20 with the Blue-Water Navy law.</p>`});
 
 /* ── the admins' Statistics › Content: colonies and landings (functions/stats-more.js, content.lnd) ── */
@@ -124522,17 +124525,25 @@ shell=(f=>function(){if(modPreview()&&typeof S.view==='string'&&S.view.startsWit
    - The referee refuses a battle once its own log has the attacker's conquests of the last 24 hours at what the record's
      General Staff allows, plus a margin (functions/war-rules.js conqCapOf, CONQ_SLACK): never stricter than the game.
      Blitz Command's readiness is the referee's too (milReady bcut).
-   - Each hex past the sixteenth within a day adds 1 to war weariness. Rivals see it: the attack panel, the visit page,
+   - 7 December 2026 (owner): the base rose from 16 to 28 hexes and the window shrank from 24 hours to 21, so 33 with a
+     General Staff and 38 with High Command (gsBaseAt, gsWin; the referee's CONQ_BASE, CONQ_WIN). A conquest from before
+     GS_V2 keeps the old rule, so the map's replay of the past never changes.
+   - Each hex past the base within the window adds 1 to war weariness. Rivals see it: the attack panel, the visit page,
      the Dispatch, and a notice to every nation at war with it. A meter of the day's hexes, achievements, two edicts
      (pushed at the very end of the script, so no edict number moves). ── */
 const GS_K='staffhq',GS_POP=25,GS_BLITZ=0.1,GS_OCC=0.15,GS_WEARY=1;
-/* the cap for a tier: literals, as territory() may ask before this section has run */
-function gsCapOf(l){l=l|0;return 16+5*(l<0?0:l>2?2:l);}
+/* the cap for a tier at time t (now when left out): literals, as territory() may ask before this section has run.
+   From GS_V2 (7 December 2026, 14:00 UTC) the base is 28 in any 21 hours; before, 16 in any 24. */
+function gsV2(t){return !(t<1796652000000);}
+function gsBaseAt(t){return gsV2(t===undefined?Date.now():t)?28:16;}
+function gsWin(t){return gsV2(t===undefined?Date.now():t)?21*3600000:86400000;}
+function gsWinH(t){return Math.round(gsWin(t)/3600000);}
+function gsCapOf(l,t){l=l|0;return gsBaseAt(t)+5*(l<0?0:l>2?2:l);}
 /* the periods on the record, cleaned: [{a, b?, l}], up to twelve */
 function gsPeriods(n){const P=n&&n.gsp;return Array.isArray(P)?P.filter(p=>p&&typeof p==='object'&&Number.isFinite(p.a)&&(p.l===1||p.l===2)&&(p.b===undefined||Number.isFinite(p.b)&&p.b>p.a)).slice(-12):[];}
 /* the tier a nation's General Staff had at time t, and so its cap then */
 function gsLvAt(n,t){let l=0;for(const p of gsPeriods(n))if(p.a<=t&&(p.b===undefined||t<p.b)&&p.l>l)l=p.l;return l;}
-function gsCapAt(n,t){return gsCapOf(gsLvAt(n,t));}
+function gsCapAt(n,t){return gsCapOf(gsLvAt(n,t),t);}
 /* the best finished General Staff in a nation's cities, {l tier, ln line, b, c}; with a territory and an index, only in
    cities that nation holds there */
 function gsBest(n,now,T,i){
@@ -124547,29 +124558,29 @@ function gsOwn(n,now){
   let T=null,i;if(S.nation&&n&&(n===S.nation||n.founded===S.nation.founded&&n.seed===S.nation.seed))try{T=territory();i=T.byId[myId()];if(i===undefined)return {l:0,ln:'',b:null,c:null};}catch(e){T=null;}
   return gsBest(n,now,T,i);
 }
-function gsCap(n,now){try{return gsCapOf(gsOwn(n,now).l);}catch(e){return 16;}}
+function gsCap(n,now){try{return gsCapOf(gsOwn(n,now).l,now);}catch(e){return gsBaseAt(now);}}
 function gsCombined(n,now){try{const g=gsOwn(n,now);return g.l>=2&&g.ln==='combined';}catch(e){return false;}}
-/* the hexes the attack gate counts in the last 24 hours (a hostile landing's twice, unless Combined Operations), newest first */
+/* the hexes the attack gate counts in the window (a hostile landing's twice, unless Combined Operations), newest first */
 function gsDay(n,now){
-  now=now||Date.now();const cap=gsCap(n,now);let L=[];
+  now=now||Date.now();const cap=gsCap(n,now),w=gsWin(now);let L=[];
   if(!gsCombined(n,now))try{L=lndList(n).filter(v=>v.k==='h');}catch(e){L=[];}
-  const t=[];for(const e of (n&&n.conq)||[]){if(!e||e.n||!(e.t>=FIX_EPOCH)||e.t<now-DAY)continue;t.push(e.t);if(L.some(v=>v.cl.includes(e.c)&&e.t>=v.a&&e.t<=v.a+LND_RULES.hWin))t.push(e.t);}
-  t.sort((a,b)=>b-a);return {k:t.length,t,cap};
+  const t=[];for(const e of (n&&n.conq)||[]){if(!e||e.n||!(e.t>=FIX_EPOCH)||e.t<now-w)continue;t.push(e.t);if(L.some(v=>v.cl.includes(e.c)&&e.t>=v.a&&e.t<=v.a+LND_RULES.hWin))t.push(e.t);}
+  t.sort((a,b)=>b-a);return {k:t.length,t,cap,w};
 }
-/* the most conquests a nation made within any 24 hours (its record's own) */
-function gsBestDay(n){const t=((n&&n.conq)||[]).filter(e=>e&&!e.n&&Number.isFinite(e.t)).map(e=>e.t).sort((a,b)=>a-b);let j=0,most=0;for(let i=0;i<t.length;i++){while(t[i]-t[j]>DAY)j++;most=Math.max(most,i-j+1);}return most;}
+/* the most conquests a nation made within any window (24 hours, 21 from GS_V2; its record's own) */
+function gsBestDay(n){const t=((n&&n.conq)||[]).filter(e=>e&&!e.n&&Number.isFinite(e.t)).map(e=>e.t).sort((a,b)=>a-b);let j=0,most=0;for(let i=0;i<t.length;i++){const w=gsWin(t[i]);while(t[i]-t[j]>w)j++;most=Math.max(most,i-j+1);}return most;}
 const gsName=l=>l>=2?'High Command':'General Staff';
 
 Object.assign(BUILDINGS,{
   staffhq:{n:'General Staff',c:'def',one:1,ugx:1,icon:'staffhq',needB:['barracks','armoury'],mood:-3,army:0.025,
-    d:'Your army may take 21 hexes in any 24 hours instead of 16. Army strength +2.5%, +5% with all five upgrades. With all five it can be retooled to High Command: 26 hexes a day. Uses 2 iron and 1 oil a day. The city’s mood −3. Needs a Barracks and an Arsenal. One per nation.',
+    d:'Your army may take 33 hexes in any 21 hours instead of 28. Army strength +2.5%, +5% with all five upgrades. With all five it can be retooled to High Command: 38 hexes in 21 hours. Uses 2 iron and 1 oil a day. The city’s mood −3. Needs a Barracks and an Arsenal. One per nation.',
     q:'Maps on every wall, pins in every map, and a general who has not seen daylight since the Tuesday before last.',cost:{timber:60,iron:60,oil:30,goods:40},h:12,up:{iron:2,oil:1}}
 });
-/* tier II, High Command: each line 26 hexes a day and army +5% (what gold tier I gives), doubling by gold II */
+/* tier II, High Command: each line 38 hexes in 21 hours (26 a day before 7 December 2026) and army +5% (what gold tier I gives), doubling by gold II */
 BTIER.staffhq={2:{n:'High Command',cost:{timber:200,iron:150,oil:80,goods:100},h:24,ug:2,uh:1.5,lines:{
-  blitz:{n:'Blitz Command',s:'26 hexes a day, army +5% rising to +10% at gold II, and readiness back 10% sooner',d:'26 hexes a day, and readiness back 10% sooner. Army +5%. Uses 4 iron and 2 oil a day.',army:0.05,up:{iron:4,oil:2},mood:-3},
-  occupy:{n:'Occupation Command',s:'26 hexes a day, army +5% rising to +10% at gold II, and the land you took in the last day 15% harder to win back',d:'26 hexes a day, and land taken in the last day 15% harder to win back. Army +5%. Uses 4 iron and 2 oil a day.',army:0.05,up:{iron:4,oil:2},mood:-3},
-  combined:{n:'Combined Operations',s:'26 hexes a day, army +5% rising to +10% at gold II, and land taken in a landing counts once, not twice',d:'26 hexes a day, and a landing’s hexes count once, not twice. Army +5%. Uses 4 iron and 2 oil a day.',army:0.05,up:{iron:4,oil:2},mood:-3}}}};
+  blitz:{n:'Blitz Command',s:'38 hexes in 21 hours, army +5% rising to +10% at gold II, and readiness back 10% sooner',d:'38 hexes in 21 hours, and readiness back 10% sooner. Army +5%. Uses 4 iron and 2 oil a day.',army:0.05,up:{iron:4,oil:2},mood:-3},
+  occupy:{n:'Occupation Command',s:'38 hexes in 21 hours, army +5% rising to +10% at gold II, and the land you took in the last day 15% harder to win back',d:'38 hexes in 21 hours, and land taken in the last day 15% harder to win back. Army +5%. Uses 4 iron and 2 oil a day.',army:0.05,up:{iron:4,oil:2},mood:-3},
+  combined:{n:'Combined Operations',s:'38 hexes in 21 hours, army +5% rising to +10% at gold II, and land taken in a landing counts once, not twice',d:'38 hexes in 21 hours, and a landing’s hexes count once, not twice. Army +5%. Uses 4 iron and 2 oil a day.',army:0.05,up:{iron:4,oil:2},mood:-3}}}};
 {const m=MILESTONES.find(m=>m.p===GS_POP);if(m)m.b=(m.b||[]).concat(GS_K);}
 /* High Command needs 25 million people too */
 tierProblem=(f=>function(n,ct,k,st,now){if(k===GS_K&&popNow(n)<GS_POP-1e-9)return `High Command needs ${GS_POP} million people.`;return f.apply(this,arguments);})(tierProblem);
@@ -124581,7 +124592,7 @@ Object.assign(DC_GLYPH,{
 BLD_ICO.staffhq='<path d="M3.5 20.5h17"/><path d="M4.5 9.5 12 4.5l7.5 5Z"/><path d="M5 12h14"/><path d="M6.5 20.5V12M10.5 20.5V12M13.5 20.5V12M17.5 20.5V12"/>';
 /* what it does, in words, on the Cities page */
 function gsLine(b,now){const t=b?cxTier(b,now):{t:1,ln:''},L=t.t>=2?bTierLine(GS_K,2,t.ln):null;
-  return `your army may take ${gsCapOf(t.t>=2?2:1)} hexes in any 24 hours instead of 16${L&&t.ln==='blitz'?', and readiness comes back 10% sooner':L&&t.ln==='occupy'?', and the land it took in the last day is 15% harder to win back':L&&t.ln==='combined'?', and land taken in a landing counts once':''}`;}
+  return `your army may take ${gsCapOf(t.t>=2?2:1,now)} hexes in any ${gsWinH(now)} hours instead of ${gsBaseAt(now)}${L&&t.ln==='blitz'?', and readiness comes back 10% sooner':L&&t.ln==='occupy'?', and the land it took in the last day is 15% harder to win back':L&&t.ln==='combined'?', and land taken in a landing counts once':''}`;}
 bldGain=(f=>function(ct,k,T){const g=f.apply(this,arguments);if(!g||g.dorm||k!==GS_K)return g;
   try{const b=ct.rec&&(ct.rec.b||[]).find(x=>x&&x.k===GS_K);g.x.push({t:gsLine(b,Date.now())});}catch(e){}return g;})(bldGain);
 
@@ -124606,7 +124617,7 @@ COMMIT_HOOKS.push((n,old,now)=>{
   if(L>ever){
     const nm=String(cityLabel(n,g.c)).slice(0,60),ln=L>=2?bTierLine(GS_K,2,g.ln):null;
     n.log=[{t:at,k:L>=2?'gs2':'gsopen',a:nm,b:ln?String(ln.n).slice(0,60):''}].concat(n.log||[]).slice(0,60);
-    out.push(L>=2?`The General Staff in ${nm} is now High Command${ln?', '+ln.n:''}: your army may take 26 hexes in any 24 hours.`:`The General Staff in ${nm} is at work: your army may take 21 hexes in any 24 hours instead of 16.`);
+    out.push(L>=2?`The General Staff in ${nm} is now High Command${ln?', '+ln.n:''}: your army may take ${gsCapOf(2,now)} hexes in any ${gsWinH(now)} hours.`:`The General Staff in ${nm} is at work: your army may take ${gsCapOf(1,now)} hexes in any ${gsWinH(now)} hours instead of ${gsBaseAt(now)}.`);
   }
   return out;
 });
@@ -124619,30 +124630,31 @@ BATTLE_MODS.push((T,cell,ai,bi)=>{
   let g;try{g=gsBest(B.n,now,T,bi);}catch(e){return null;}if(!(g.l>=2&&g.ln==='occupy'))return null;
   return {def:1+GS_OCC,note:`${B.me?'Your':B.n.name+'’s'} Occupation Command holds the land it took in the last day ${Math.round(GS_OCC*100)}% the stronger.`};
 });
-/* each hex past the sixteenth within a day wears the nation down */
-function gsWeary(n,now){let k=0;for(const e of (n&&n.conq)||[])if(e&&!e.n&&e.t>=FIX_EPOCH&&e.t>=now-DAY)k++;if(k>16)n.wwy=clamp((+n.wwy||0)+GS_WEARY,0,100);}
+/* each hex past the base within the window wears the nation down */
+function gsWeary(n,now){const w=gsWin(now);let k=0;for(const e of (n&&n.conq)||[])if(e&&!e.n&&e.t>=FIX_EPOCH&&e.t>=now-w)k++;if(k>gsBaseAt(now))n.wwy=clamp((+n.wwy||0)+GS_WEARY,0,100);}
 
 /* the day's meter: hexes taken against the cap, and when the oldest stops counting */
 function gsMeter(n,now){
   if(!n)return '';now=now||Date.now();let D;try{D=gsDay(n,now);}catch(e){return '';}
   const pc=Math.min(100,Math.round(D.k/D.cap*100)),old=D.k?D.t[Math.min(D.k,D.cap)-1]:0;
-  return `<div class="gs-meter"><p class="hint">Hexes taken in the last 24 hours: <b>${Math.min(D.k,D.cap)} of ${D.cap}</b>${D.cap>16?` (your ${gsName(D.cap>21?2:1)})`:''}${D.k?`. The oldest counts until ${esc(c3Until(old+DAY))}.`:'.'}</p><span class="bar gs-bar${D.k>=D.cap?' full':''}" aria-hidden="true"><i style="width:${pc}%"></i></span></div>`;
+  const b0=gsBaseAt(now);
+  return `<div class="gs-meter"><p class="hint">Hexes taken in the last ${Math.round(D.w/3600000)} hours: <b>${Math.min(D.k,D.cap)} of ${D.cap}</b>${D.cap>b0?` (your ${gsName(D.cap>b0+5?2:1)})`:''}${D.k?`. The oldest counts until ${esc(c3Until(old+D.w))}.`:'.'}</p><span class="bar gs-bar${D.k>=D.cap?' full':''}" aria-hidden="true"><i style="width:${pc}%"></i></span></div>`;
 }
 /* rivals see it: the visit page, and a notice to every nation at war with its owner */
 vsAdd('ter',(x,now)=>{
-  if(!x||x.npc||!x.n)return '';const l=gsLvAt(x.n,now||Date.now());if(!l)return '';
-  return `<section class="section gs-vs"><h2 class="h2">${gsName(l)}</h2><p>${esc(x.n.name)}’s army may take up to <b>${gsCapOf(l)} hexes</b> in any 24 hours, where most may take 16.</p></section>`;
+  if(!x||x.npc||!x.n)return '';now=now||Date.now();const l=gsLvAt(x.n,now);if(!l)return '';
+  return `<section class="section gs-vs"><h2 class="h2">${gsName(l)}</h2><p>${esc(x.n.name)}’s army may take up to <b>${gsCapOf(l,now)} hexes</b> in any ${gsWinH(now)} hours, where most may take ${gsBaseAt(now)}.</p></section>`;
 });
 NOTIF_SOURCES.push((n,now)=>{
   const out=[];if(!n||n.npc)return out;let foes=[];try{foes=wrWarsOf(myId());}catch(e){foes=[];}
   for(const w of foes){const x=findNation(w.id);if(!x||x.npc||!x.n)continue;
-    for(const l of x.n.log||[])if(l&&(l.k==='gsopen'||l.k==='gs2')&&now-l.t<5*DAY)out.push({t:l.t,k:'war',kl:'War',txt:`${x.n.name}, at war with you, has ${l.k==='gs2'?'raised its General Staff to High Command':'opened a General Staff'}: its army may now take up to ${l.k==='gs2'?26:21} hexes in any 24 hours.`,go:'map'});}
+    for(const l of x.n.log||[])if(l&&(l.k==='gsopen'||l.k==='gs2')&&now-l.t<5*DAY)out.push({t:l.t,k:'war',kl:'War',txt:`${x.n.name}, at war with you, has ${l.k==='gs2'?'raised its General Staff to High Command':'opened a General Staff'}: its army may now take up to ${gsCapOf(l.k==='gs2'?2:1,now)} hexes in any ${gsWinH(now)} hours.`,go:'map'});}
   return out;
 });
 /* honours */
-achDef('war','war-gs21','g','Twenty-One Guns','Take 21 hexes within 24 hours.',21,x=>Math.min(21,gsBestDay(x.n)));
+achDef('war','war-gs21','g','Twenty-One Guns','Take 33 hexes within 21 hours.',33,x=>Math.min(33,gsBestDay(x.n)));
 achDef('war','war-gs2','g','Supreme Command','Retool a General Staff to High Command, tier II.',1,x=>gsPeriods(x.n).some(p=>p.l>=2)||gsBest(x.n,Date.now()).l>=2?1:0);
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.gs={gsCapOf,gsPeriods,gsLvAt,gsCapAt,gsBest,gsOwn,gsCap,gsDay,gsBestDay,gsMeter,gsWeary,GS_K};}catch(e){}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.gs={gsCapOf,gsBaseAt,gsWin,gsPeriods,gsLvAt,gsCapAt,gsBest,gsOwn,gsCap,gsDay,gsBestDay,gsMeter,gsWeary,GS_K};}catch(e){}
 
 /* ───────── the General Staff's edicts (28 November 2026): after every edict before them, so no number moves ───────── */
 const GS_ISSUES=[
@@ -127402,7 +127414,7 @@ COMMIT_HOOKS.push((n,old,now)=>{
 /* ── taking over a hex a neglected nation still holds ── */
 const FADE_WHY={active:'That nation has been heard from: its land is its own again.',fade:'That nation has been heard from: its land is its own again.',hidden:'That nation is hidden while the moderators look into a report.',
   gone:'That nation is no longer in this region.',banned:'Your account is banned.',coming_soon:'This region is not open yet.',maintenance:'This region is closed for maintenance.',nation:'Found your nation first.'};
-function fadeToday(n,now){return (Array.isArray(n&&n.conq)?n.conq:[]).filter(e=>e&&!e.n&&e.t>now-DAY).length;}
+function fadeToday(n,now){const w=typeof gsWin==='function'?gsWin(now):21*3600000;return (Array.isArray(n&&n.conq)?n.conq:[]).filter(e=>e&&!e.n&&e.t>now-w).length;}
 function fadeTakeWhy(T,c,now){
   now=now||Date.now();const o=T.owner[c];if(o<0)return 'Nobody holds this hex.';
   const x=T.list[o],mi=T.byId[myId()];if(mi===undefined||!S.nation)return 'Settle on the map first.';if(o===mi||x.npc||x.hid)return 'Only a neglected nation’s land can be taken over.';
@@ -127412,7 +127424,7 @@ function fadeTakeWhy(T,c,now){
   let joins=false;for(let d=0;d<6&&!joins;d++){const nb=MAP.nbr[c*6+d];if(nb>=0&&T.owner[nb]===mi)joins=true;}
   if(!joins)return 'Only a hex beside your own land can be taken over.';
   if(landCredits(S.nation)<1)return 'Taking over a hex costs a land credit, and you have none to spare.';
-  const cap=typeof gsCapAt==='function'?gsCapAt(S.nation,now):16;if(fadeToday(S.nation,now)>=cap)return `You have taken ${cap} hexes in the last 24 hours, the most the referee allows. Try again later.`;
+  const cap=typeof gsCapAt==='function'?gsCapAt(S.nation,now):28;if(fadeToday(S.nation,now)>=cap)return `You have taken ${cap} hexes in the last ${typeof gsWinH==='function'?gsWinH(now):21} hours, the most the referee allows. Try again later.`;
   return '';
 }
 async function fadeTake(c){

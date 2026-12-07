@@ -33,7 +33,7 @@ function load(now,over={}){
     ppLose:(n,p)=>{const cut=Math.min(p,0.2*n.pop);n.pop-=cut;return cut;},ppRampAdd:(n,p,t,k,c,f)=>{(n.ppr=n.ppr||[]).push({p,k,c,f});return {p};},popNow:n=>n.pop,cpFmt:v=>v+'M',
     S:{nation:null,uid:'me',mode:'world',world:{}},OBS:false,PV:false,myId:()=>'me',REG:{id:'meridian'},
     DORM:{w:{},waking:false},FC:{docs:new Map(),ready:true,busy:''},fcFreeAt:()=>false,fcAsk:async()=>null,fcNear:()=>0,PP_NEAR:6,
-    territory:()=>null,cityState:()=>({all:[],byCell:new Map()}),landCredits:()=>3,gsCapAt:()=>16,findNation:()=>null,docOf:id=>ctx.S.world[id]||null,hidDoc:()=>null,
+    territory:()=>null,cityState:()=>({all:[],byCell:new Map()}),landCredits:()=>3,gsCapAt:()=>28,findNation:()=>null,docOf:id=>ctx.S.world[id]||null,hidDoc:()=>null,
     nameOf:id=>'N:'+id,awayWhen:t=>'@'+t,fmtDate:t=>'#'+t,fullName:n=>'The '+n.name,list:a=>a.join(', '),toast:stub,render:stub,go:stub,updateMapPanel:stub,redrawMaps:stub,passForget:stub,
     passGet:(q,k,make)=>make(),flagNorm:f=>f,landName:()=>'Land',placePhrase:()=>'here',refSig:()=>null,refK:()=>'',REF:{ok:new Map()},dedupeConq:a=>a,
     claimOk:()=>true,claimsUsed:(n,T,i)=>T.claimUsed[i],mpClaimSequence:(T,cells)=>({cells:cells.slice(),blocked:[],cost:cells.length}),
@@ -157,7 +157,7 @@ test('taking over a hex: only a neglected nation’s, beside your land, not its 
   assert.match(X.fadeTakeWhy(T,cell(21,12),now),/heartland/);assert.match(X.fadeTakeWhy(T,cell(23,12),now),/beside your own land/);
   ctx.cityState=()=>({all:[],byCell:new Map([[cell(24,12),{}]])});assert.match(X.fadeTakeWhy(T,cell(24,12),now),/A city/);ctx.cityState=()=>({all:[],byCell:new Map()});
   ctx.landCredits=()=>0;assert.match(X.fadeTakeWhy(T,cell(24,12),now),/land credit/);ctx.landCredits=()=>3;
-  ctx.S.nation.conq=Array.from({length:16},(_,i)=>({c:i,t:now-i*1000}));assert.match(X.fadeTakeWhy(T,cell(24,12),now),/16 hexes/);
+  ctx.S.nation.conq=Array.from({length:28},(_,i)=>({c:i,t:now-i*1000}));assert.match(X.fadeTakeWhy(T,cell(24,12),now),/taken 28 hexes in the last 21 hours/);
 });
 
 test('cities break away from day 50, five days apart, later for a happy free nation and sooner for a harsh one; the game agrees with the server',()=>{

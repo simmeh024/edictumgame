@@ -245,12 +245,12 @@ test('beach defences: each level costs what its price is above the levels alread
   assert.deepEqual(J(X.lndBdfCost(1,3)),Object.fromEntries(Object.entries(J(B[2].cost)).map(([r,v])=>[r,v-(B[0].cost[r]||0)]).filter(([,v])=>v>0)));
 });
 
-test('land taken in a hostile landing counts twice towards the sixteen hexes a day',()=>{
+test('land taken in a hostile landing counts twice towards the hexes an army may take (28 in any 21 hours)',()=>{
   const {ctx}=load(),v={id:'h1',k:'h',c:5,h:1,d:20,s:NOW-20*3600e3,a:NOW-3600e3,st:'sea',cl:[5,6],w:'foe'};
-  const conq=[];for(let k=0;k<13;k++)conq.push({c:100+k,t:NOW-k*60000,d:'foe'});
-  assert.equal(ctx.conqCap({conq,lnd:[v]},NOW),'','thirteen hexes');
+  const conq=[];for(let k=0;k<25;k++)conq.push({c:100+k,t:NOW-k*60000,d:'foe'});
+  assert.equal(ctx.conqCap({conq,lnd:[v]},NOW),'','twenty-five hexes');
   conq.push({c:5,t:NOW-30*60000,d:'foe'},{c:6,t:NOW-20*60000,d:'foe'});
-  assert.match(ctx.conqCap({conq,lnd:[v]},NOW),/counts twice/,'fifteen hexes, two of them from the landing: seventeen');
+  assert.match(ctx.conqCap({conq,lnd:[v]},NOW),/taken 28 hexes in the last 21 hours \(land taken in a landing counts twice\)/,'twenty-seven hexes, two of them from the landing: twenty-nine');
 });
 
 test('battle: the defenders hold a landing\'s beaches half as strong again, more behind defences; an attack from a far colony is weaker',()=>{

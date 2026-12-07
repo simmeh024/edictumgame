@@ -67,7 +67,7 @@ import { trId, trLive, trVoid, trReadyMs, TR_FX, TR_RECORD } from './treaty-rule
 import { alRelLive } from './alliance-rules.js';
 import { rcPactUntil } from './recruit-rules.js';
 import { warWord, fadeWord } from './letters.js';
-import { warOf, shielded, num, SIEGE_MS, SIEGE_MAX, milReady, milMs, memorial, successor, builtKeys, spyGifts, conqCapOf, raidOf, CONQ_SLACK, siegeDefence, siegeReady } from './war-rules.js';
+import { warOf, shielded, num, SIEGE_MS, SIEGE_MAX, milReady, milMs, memorial, successor, builtKeys, spyGifts, conqCapOf, raidOf, CONQ_SLACK, CONQ_WIN, siegeDefence, siegeReady } from './war-rules.js';
 import { wacForget } from './council.js';
 import { ppHeld, ppText } from './people-rules.js';
 import { freeCity } from './free-cities.js';
@@ -81,7 +81,7 @@ const SEAL = 'edictum-battle-1', SEAL2 = 'edictum-battle-2';
 const P_MIN = 0.05, P_MAX = 0.95;      // the game's own bounds on the odds (battle() in game/edictum.html)
 /* readiness as the game keeps it, plus one point of slack (it stood in for a master spy's gift until the referee credited
    the gifts themselves: spyGifts, functions/war-rules.js) */
-const READY_BASE = 6, SLACK = 1;
+const READY_BASE = 14, SLACK = 1;   // 6 until 7 December 2026 (the game's READY_BASE)
 /* The most the game's own factors can tilt a battle beyond the two armies: borders held around the hex,
    distance from each capital, terrain, spies, policies, buildings. Claimed odds above that are cut to it. */
 const TILT = 20;
@@ -119,7 +119,7 @@ const isId = v => typeof v === 'string' && /^[\w-]{1,128}$/.test(v);
 
 /* the game's readiness (readiness() and spendReady() in game/edictum.html): a point returns every 15
    minutes (10 with Rapid Mobilisation), 5% sooner for each pact of joint military training in force (drills; the game
-   counts only those at work, so never more than here), up to 6 (8 with an Army Reserve); a Drill Ground, an Arsenal
+   counts only those at work, so never more than here), up to 14 (16 with an Army Reserve); a Drill Ground, an Arsenal
    and veterans in the reserve as the record has them (milReady, functions/war-rules.js) */
 function readiness(state, pol, now, drills, mil) {
   const m = mil || { cut: 0, extra: 0 };
@@ -213,9 +213,9 @@ async function battle(uid, data) {
     const gf = spyGifts(record(px).intel, prev.gt, now);
     if (gf.k) rd.r = Math.min(rd.max, rd.r + gf.k);
     if (rd.r < 1) return { ok: false, why: 'ready', next: rd.at + (rd.g + 1) * rd.ms - now, gt: num(prev.gt) };
-    /* the General Staff (functions/war-rules.js conqCapOf): no more conquests in any 24 hours than the attacker's record
-       allows, counted from this log (q) with CONQ_SLACK to spare, never stricter than the game */
-    const lim = conqCapOf(mine, now), day = await tx.get(armyRef.collection('log').where('t', '>=', now - 86400000));
+    /* the General Staff (functions/war-rules.js conqCapOf): no more conquests in any CONQ_WIN (21 hours) than the
+       attacker's record allows, counted from this log (q) with CONQ_SLACK to spare, never stricter than the game */
+    const lim = conqCapOf(mine, now), day = await tx.get(armyRef.collection('log').where('t', '>=', now - CONQ_WIN));
     if (day.docs.filter(s => s.get('q') === 1).length >= lim + CONQ_SLACK) return { ok: false, why: 'cap', cap: lim };
     /* the odds: the attacker's own, within the game's bounds, and no better than its army, with its allies'
        help, could make them against the defender's, both as their last saves declared */

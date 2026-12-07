@@ -78,12 +78,15 @@ export function milReady(rec, now) {
 }
 
 /* The General Staff (28 November 2026; game/edictum.html, "the General Staff"): an army may take CONQ_BASE hexes in any
-   24 hours, CONQ_STEP more with a General Staff and CONQ_STEP more again with High Command (tier II), whose Blitz
+   CONQ_WIN, CONQ_STEP more with a General Staff and CONQ_STEP more again with High Command (tier II), whose Blitz
    Command line brings readiness back GS_BLITZ sooner. Read from the record whoever holds the city, so never less than
    the game allows (it counts only one in a city it holds). The referee counts the conquests its own log has for the
-   last 24 hours (q: a battle won that took land), with CONQ_SLACK to spare: a hex taken twice in a day counts once in
-   the game, and a won battle whose save never landed is not on the record at all. */
-export const CONQ_BASE = 16, CONQ_STEP = 5, CONQ_SLACK = 2, GS_BLITZ = 0.1;
+   last CONQ_WIN (q: a battle won that took land), with CONQ_SLACK to spare: a hex taken twice in a day counts once in
+   the game, and a won battle whose save never landed is not on the record at all.
+   7 December 2026 (owner): CONQ_BASE 16 -> 28 and the window CONQ_WIN 24 hours -> 21, so 33 with a General Staff and 38
+   with High Command. The game keeps the old rule for conquests before then (gsV2); here the new one holds at once,
+   which is only ever more generous than the game. */
+export const CONQ_BASE = 28, CONQ_STEP = 5, CONQ_SLACK = 2, GS_BLITZ = 0.1, CONQ_WIN = 21 * 3600000;
 /* the best finished General Staff in a record's cities: its tier (0 none, 1, 2) and line */
 export function gsTier(rec, now) {
   const out = { t: 0, ln: '' };
