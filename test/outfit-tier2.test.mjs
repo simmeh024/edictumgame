@@ -13,7 +13,7 @@ const line=a=>{const s=source.indexOf(a);assert.ok(s>0,a);return source.slice(s,
 const XUB=section('/* ── the outfitters: upgrades to the explorers\' kit','/* the blocks in words');
 const WORDS=section('/* the blocks in words','function siteDefault(');
 const LOSTK=section('const LOST_KINDS={','\n{\n');
-const SEC=section('/* ───────── the outfitters, tier II (23 November 2026)','/* ───────── Round 11, K');
+const SEC=section('/* ───────── the outfitters, tier II (23 November 2026)','/* ───────── the outfitters, tier III');
 const CRED=section('/* the outfitters (2026-11-23): every purple and gold block','/* population marks');
 const OUTCOME=section('const EXP_TABLE=','function resolveExp(');
 const NORMX=section('NORM_HOOKS.push((n,d)=>{\n  if(d&&d.xu&&','\n/* why the next block of a track');
@@ -26,7 +26,7 @@ function game(){
   const ctx=vm.createContext({NORM_HOOKS,COMMIT_HOOKS,EXP_MODS,HELP_EXT,COL_SETS,COL_ITEMS,COL_SET_BY_ID:{},COL_BY_ID:{},UNLOCKS:{},XP_IC:{},
     DAY,Math,Number,Object,String,Array,Set,Map,JSON,Date,RES:['food','timber','iron','oil','goods'],SITE_KINDS:{},BUILDINGS:{},
     clamp:(v,a,b)=>Math.min(b,Math.max(a,v)),list:a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1],cap1:s=>s?s[0].toUpperCase()+s.slice(1):s,
-    esc:v=>String(v),fmtDur:ms=>Math.round(ms/60000)+' min',colF:f=>f,xuDeskOk:()=>false,myId:()=>'me',alliancesOf:()=>[]});
+    esc:v=>String(v),fmtDur:ms=>Math.round(ms/60000)+' min',colF:f=>f,xuDeskOk:()=>false,x3:()=>0,xu3Norm:()=>{},xu3NormJob:()=>null,myId:()=>'me',alliancesOf:()=>[]});
   vm.runInContext([HASH,PAID,LOSTK,'Object.assign(SITE_KINDS,LOST_KINDS,LOST2_KINDS);',XUB,WORDS,CRED,OUTCOME,SEC,NORMX,
     'this.X={XU,XU_KEYS,XU_COL,XU_MUL,XU_H,xuCost,xuHours,xuLv,XU2,XU2_KEYS,XU2_UG,XU2_UH,XU2_REFIT_MUL,XU2_REFIT_H,XU_CR_MAX,xuLine,xu2Lv,xb,xu2Cost,xu2Hours,xuJobCost,xuJobName,xuSettle,xu2LvText,xu2NowText,xuDoneText,xuCredits,xuMapsLv,xuTimeK,xuReach,xuCostK,xuCurio,xuParty,xuGwK,xuGreatAt,xuFindK,xuWayK,xuCharm,xuFlK,xuAlmMs,expOutcome,LOST_KINDS,LOST_ORDER,LOST2_KINDS,LOST2_ORDER,XP_IC,xuPl};'].join('\n'),ctx);
   return {...ctx.X,NORM_HOOKS,COMMIT_HOOKS,EXP_MODS,HELP_EXT,COL_SETS,ctx};
@@ -58,7 +58,7 @@ test('the refit costs three times the base and takes 12 hours; tier II blocks tw
   assert.deepEqual({...G.xuJobCost({k:'gear',u:3})},{...G.xuCost('gear',2)});
 });
 
-test('a land credit for every purple and gold block, tier I and tier II: 28 in all',()=>{
+test('a land credit for every purple and gold block, tier I and tier II: 28 in all (42 with tier III, outfit-tier3.test.mjs)',()=>{
   const c=n=>G.xuCredits(n);
   assert.equal(c({xu:{gear:3}}),0,'blue pays nothing');
   assert.equal(c({xu:{gear:4}}),1,'purple pays one');
@@ -67,8 +67,8 @@ test('a land credit for every purple and gold block, tier I and tier II: 28 in a
   assert.equal(c(at()),14,'gold everywhere');
   assert.equal(c(at({gear:'path'},3)),14,'blue II pays nothing more');
   assert.equal(c(at({gear:'path'},4)),15);
-  assert.equal(c(at(Object.fromEntries(G.XU2_KEYS.map(k=>[k,Object.keys(G.XU2[k].lines)[0]])),5)),G.XU_CR_MAX);
-  assert.equal(G.XU_CR_MAX,28);
+  assert.equal(c(at(Object.fromEntries(G.XU2_KEYS.map(k=>[k,Object.keys(G.XU2[k].lines)[0]])),5)),28);
+  assert.equal(G.XU_CR_MAX,42,'tier III adds 14 more');
   assert.equal(c({xu:{gear:5},x2:{gear:5}}),2,'tier II blocks without a line count nothing');
   assert.equal(c({xu:{gear:3},xuw:{k:'gear',u:4,s:NOW-2e3,d:NOW-1e3}}),1,'a block whose time is up counts');
   assert.equal(c({xu:{gear:3},xuw:{k:'gear',u:4,s:NOW,d:NOW+1e6}}),0,'one still in the workshop does not');
