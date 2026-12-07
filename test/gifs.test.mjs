@@ -304,6 +304,7 @@ test('Settings › Chat has a GIFs card; the admin portal has the key card', () 
   const on = B.gifAdminHTML();
   assert.match(on, /GIFs are on[^<]*…2345, rating G, set D5\./); assert.match(on, /data-gifadm="off"/); assert.match(on, /value="g" checked/);
   assert.doesNotMatch(on, /goodkey/);
+  assert.match(on, /^<section class="acx-gif" id="acx-gif"/, 'a class of its own: .acx-cast is the To every region card');
   B.GIF.adm.cfg = { on: false, has: true, tail: '2345', rating: 'pg', at: 5 };
   const off = B.gifAdminHTML();
   assert.match(off, /GIFs are switched off\. The key ending in …2345 is kept/); assert.match(off, />Save and switch GIFs on</); assert.doesNotMatch(off, /data-gifadm="off"/);

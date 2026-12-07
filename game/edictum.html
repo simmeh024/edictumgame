@@ -12085,7 +12085,9 @@ button.rgc-pic:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .gif-gone::after{content:'This GIF is no longer on GIPHY';position:absolute;inset:0;display:grid;place-items:center;padding:6px;font-size:12px;line-height:1.3;color:var(--ink-2);text-align:center}
 .gif-qm{padding:0 4px;border:1px solid currentColor;border-radius:3px;font:700 9px/1.5 var(--f-mono);letter-spacing:.06em;opacity:.8}
 .al-msg .gif-l{margin-top:4px}
-.acx-gif{border-left-color:var(--accent)}
+/* a card of its own (not .acx-cast, which the region chat test screenshots), drawn like it with the accent's border */
+.acx-gif{margin:0 0 26px;padding:14px 16px;border:1px solid var(--rule);border-left:3px solid var(--accent);border-radius:6px;background:var(--sheet)}
+.acx-gif .h3{margin:0 0 4px}
 .acx-gif-st{margin:8px 0;font-size:14px}
 .acx-gif-r{margin:10px 0;padding:0;border:0}
 .acx-gif-r .tog{display:block;margin:4px 0}
@@ -136612,7 +136614,7 @@ function gifAdminHTML(){
     :c.on?`GIFs are on: players see a GIF button beside the writing box. Key ending in …${esc(c.tail)}, rating ${c.rating.toUpperCase()}${c.at?`, set ${esc(fmtDate(c.at))}`:''}.`
     :c.has?`GIFs are switched off. The key ending in …${esc(c.tail)} is kept: leave the box empty and choose Save and switch GIFs on to bring them back.`
     :'GIFs are off: there is no GIPHY key yet.';
-  return `<section class="acx-cast acx-gif" id="acx-gif" aria-labelledby="acx-gif-h"><h2 class="h3" id="acx-gif-h">GIFs in the chats</h2>
+  return `<section class="acx-gif" id="acx-gif" aria-labelledby="acx-gif-h"><h2 class="h3" id="acx-gif-h">GIFs in the chats</h2>
     <p class="hint">Players search GIPHY from a GIF button beside the writing box: in every region’s chat, the World and French chats and the alliance channels. Their searches go through our server, which keeps each one for a day (what is trending, for an hour), so a free key’s 100 searches an hour go a long way; each player may search 60 times an hour. A GIF that GIPHY rates above what you choose here never shows. To get a key: sign in at developers.giphy.com, choose Create an API key, pick API (not SDK), and paste the key here. It is kept on the server, and only its last four characters show again.</p>
     <p class="acx-gif-st" role="status">${st}</p>
     <form class="acx-f" id="acx-gif-f" novalidate><label class="lbl" for="acx-gif-k">GIPHY API key</label><div class="acx-fr"><input class="input" id="acx-gif-k" type="text" maxlength="64" autocomplete="off" spellcheck="false" placeholder="${c&&c.has?'Paste a new key to replace the kept one':'Paste the key from your GIPHY dashboard'}" value="${esc(A.k)}"${A.busy?' readonly':''}></div>
