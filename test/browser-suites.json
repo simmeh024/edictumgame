@@ -1304,6 +1304,14 @@
   "group": 2
  },
  {
+  "suite": "anthem-recorded-page",
+  "name": "Recorded anthems: an admin adopts a recording on their own nation page, it plays and seeks, others see it, and the composed anthem comes back",
+  "script": "test:anthem-recorded-page",
+  "functions": false,
+  "fx": false,
+  "group": 10
+ },
+ {
   "suite": "office-page",
   "name": "The Office: the crimson edict after ten decisions, the room on the Overview, its window, day, dusk and night, and Redecorate",
   "script": "test:office-page",

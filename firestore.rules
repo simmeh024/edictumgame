@@ -782,6 +782,14 @@ service cloud.firestore {
           && d.pl.o is list && d.pl.o.size() >= 2 && d.pl.o.size() <= 6 && (!('end' in d.pl) || d.pl.end is number)
           && (!('m' in d.pl) || (d.pl.m is int && d.pl.m >= 1 && d.pl.m <= d.pl.o.size()))));
     }
+    // the Hall of Anthems: how many nations of a region stand for each adopted anthem {s: {uid: [adopted at, count]}},
+    // and the anthems a player stood for {k: ['uid@at']}: written only by civic() (anStand); the counts are public
+    match /anHall/{reg} {
+      allow read: if true;
+    }
+    match /anHallMe/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+    }
     match /devnews/{pid} {
       allow read: if resource.data.pub == true || isAdmin();
       allow create, update: if isAdmin() && validNews(request.resource.data);
