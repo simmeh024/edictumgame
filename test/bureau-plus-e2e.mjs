@@ -34,7 +34,7 @@ await nav(A, 'stats');
 await tab(A, 'population');
 const pop = await text(A, '#main');
 check('a Population tab, free for everyone', /Natural change a day/.test(pop) && /Births a day \(est\.\)/.test(pop) && /Deaths a day \(est\.\)/.test(pop));
-check('with an estimated age pyramid of sixteen bands', (await A.evaluate(() => document.querySelectorAll('.pp-pyr .pp-m').length)) === 16);
+check('with an estimated age pyramid of a row a game year, eighty of them (the echo of war, war-echo-page.mjs)', (await A.evaluate(() => document.querySelectorAll('.ec-pyr .pp-m').length)) === 80);
 check('a line over time from the nation’s history', !!(await A.$('.st-card svg.sb-chart')));
 check('the estimates say they are estimates', /estimated from the age shares/.test(pop));
 await shot(A, '#main', 'bureau-population.png');

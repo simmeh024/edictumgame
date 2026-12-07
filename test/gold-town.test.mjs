@@ -314,6 +314,6 @@ test('the gold rush edict: once the first town stands, three choices that last',
   const q={stock:{goods:30}};ctx.applyEffects(q,{gtr:2});assert.equal(q.stock.goods,0,'never below nothing');
   const o={};ctx.applyEffects(o,{happy:-2,safety:-2,gtr:1});deq(o.gtr,{k:'open',t:NOW});deq(o.applied,{happy:-2,safety:-2});
   const c={answered:[{id:'gru-rush',o:2,t:NOW-H}]};ctx.COMMIT_HOOKS[0](c);deq(c.gtr,{k:'licence',t:NOW-H},'kept up with the answer on record');
-  const fx=source.indexOf("for(const is of GRU_ISSUES){is.fo=1;ISSUES.push(is)");assert.ok(fx>source.indexOf('for(const is of BH_ISSUES){is.fo=1;ISSUES.push(is)')&&fx>source.indexOf('for(const is of CNL_ISSUES){is.fo=1;ISSUES.push(is)'),'pushed last, after the canal edict too, so no number moves');
+  const fx=source.indexOf("for(const is of GRU_ISSUES){is.fo=1;ISSUES.push(is)");assert.ok(['BH','CNL','EC','CSG'].every(k=>fx>source.indexOf('for(const is of '+k+'_ISSUES){is.fo=1;ISSUES.push(is)')),'pushed last, after the canal, echo of war and siege edicts too, so no number moves');
   assert.match(readFileSync(new URL('../scripts/split-content.mjs',import.meta.url),'utf8'),/'GRU_ISSUES'/);
 });

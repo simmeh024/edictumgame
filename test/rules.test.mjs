@@ -150,6 +150,23 @@ test('the World Ranking is public to read and the weekly job’s alone to write'
     await assertFails(db.doc('rankWorld/meta').delete());
   }
 });
+test('the Hall of Anthems: who stands for each anthem is public, what a player stood for is theirs; only the server writes', async () => {
+  await env.withSecurityRulesDisabled(async ctx => {
+    await ctx.firestore().doc('anHall/meridian').set({ s: { bob: [5, 2] } });
+    await ctx.firestore().doc('anHallMe/alice').set({ k: ['bob@5'] });
+  });
+  await assertSucceeds(anon().doc('anHall/meridian').get());
+  await assertSucceeds(as('carol').doc('anHall/meridian').get());
+  await assertSucceeds(as('alice').doc('anHallMe/alice').get());
+  await assertFails(as('carol').doc('anHallMe/alice').get());
+  await assertFails(anon().doc('anHallMe/alice').get());
+  for (const db of [anon(), as('alice'), as('bob'), as('mod', { admin: true })]) {
+    await assertFails(db.doc('anHall/meridian').set({ s: { bob: [5, 999] } }));
+    await assertFails(db.doc('anHall/meridian').update({ 's.bob': [5, 3] }));
+    await assertFails(db.doc('anHall/meridian').delete());
+    await assertFails(db.doc('anHallMe/alice').set({ k: [] }));
+  }
+});
 test('a region whose status says only that it is the default (no enabled) keeps saves open, as the console writes it whole', async () => {
   await env.withSecurityRulesDisabled(ctx => ctx.firestore().doc('regionStatus/meridian').set({ def: true, enabled: true, mode: 'enabled' }));
   await assertSucceeds(save(as('alice'), 'alice', nation('Aliceland')));

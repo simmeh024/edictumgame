@@ -141,7 +141,7 @@ const beach = await until(() => A.evaluate(id => (G.S.nation.cln || []).find(c =
 check('the beachhead becomes a Garrison colony', !!beach && beach.ty === 'g' && beach.c === hAt, beach);
 check('and opens one more city as well: two colonies, two more', await until(() => A.evaluate(P0 => eval(P0).cities().cols === 2, P), 10000), await A.evaluate(P0 => eval(P0).cities(), P));
 check('B\'s map shows the beach as A\'s', await until(() => B.evaluate(([a, c]) => { const T = G.territory(); return T.owner[c] === T.byId[a]; }, [ua, hAt]), 30000));
-check('the landing counts twice towards the sixteen hexes a day', await A.evaluate(P0 => { const L = eval(P0), n = G.clone(G.S.nation), now = Date.now(), k0 = n.conq.filter(e => e && !e.n && e.t >= now - 864e5).length; for (let k = k0; k < 15; k++) n.conq.push({ c: 900000 + k, t: now - k * 1000, d: 'x' }); return /counts twice/.test(L.conqCap(n, now)); }, P));
+check('the landing counts twice towards the 28 hexes in any 21 hours', await A.evaluate(P0 => { const L = eval(P0), n = G.clone(G.S.nation), now = Date.now(), k0 = n.conq.filter(e => e && !e.n && e.t >= now - 21 * 36e5).length; for (let k = k0; k < 27; k++) n.conq.push({ c: 900000 + k, t: now - k * 1000, d: 'x' }); return /counts twice/.test(L.conqCap(n, now)); }, P));
 /* a colony's type changed (30 November 2026): the beachhead made a Settlement from the Landing parties tool */
 const colState = () => A.evaluate(([P0, b, id]) => {
   const L = eval(P0), T = G.territory(), mi = T.byId[G.myId()], bi = T.byId[b], fr = L.frontier(T), via = [];

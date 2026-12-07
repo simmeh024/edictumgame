@@ -66,10 +66,10 @@ test('the referee rolls each battle, keeps the army’s readiness and seals ever
   const g = await guest();
   await nation(g.uid, { policies: {} });
   const won = [];
-  for (let i = 0; i < 7; i++) {                                  // 6 points, and one for a master spy’s gift
+  for (let i = 0; i < 15; i++) {                                 // 14 points, and one for a master spy’s gift
     const t0 = Date.now(), r = await battle(g, { c: 100 + i, w: i === 3 ? 'ally-1' : '' });
     assert.equal(r.ok, true);
-    assert.equal(r.r, 6 - i);
+    assert.equal(r.r, 14 - i);
     assert.ok(r.t >= t0 - 1000 && r.t <= Date.now() + 1000, 'the server’s time');
     assert.equal(r.p, 0.95);
     assert.equal(typeof r.s === 'string', r.win, 'a seal comes with a victory only');
@@ -81,7 +81,7 @@ test('the referee rolls each battle, keeps the army’s readiness and seals ever
   assert.equal(no.ok, false);
   assert.equal(no.why, 'ready');
   assert.ok(no.next > 0 && no.next <= 15 * 60000, 'the next point within 15 minutes');
-  assert.ok(won.length > 0, 'at 95%, seven battles win at least once');
+  assert.ok(won.length > 0, 'at 95%, fifteen battles win at least once');
   const ok = await checker();
   for (const e of won) {
     assert.equal(await ok(g.uid, e.c, e.t, e.w, e.s), true);
@@ -94,15 +94,15 @@ test('the referee rolls each battle, keeps the army’s readiness and seals ever
     assert.equal(await ok(g.uid, e.c, e.t, e.w, e.s2, 'someone-else'), false, 'a player for a computer nation');
   }
   const army = await read('armies/' + g.uid);
-  assert.equal(Number(army.fields.n.integerValue), 7);
+  assert.equal(Number(army.fields.n.integerValue), 15);
   assert.equal(Number(army.fields.w.integerValue), won.length);
-  assert.equal((await list(`armies/${g.uid}/log`)).length, 7);
+  assert.equal((await list(`armies/${g.uid}/log`)).length, 15);
 });
 
-test('an Army Reserve holds two more points, and Rapid Mobilisation brings them back in 10 minutes', async () => {
+test('an Army Reserve holds four more points, and Rapid Mobilisation brings them back in 10 minutes', async () => {
   const g = await guest();
   await nation(g.uid, { policies: { reservists: true, rapidMobilisation: true } });
-  for (let i = 0; i < 9; i++) assert.equal((await battle(g)).ok, true);
+  for (let i = 0; i < 19; i++) assert.equal((await battle(g)).ok, true);   // 14, the Reserve's 4, the slack
   const no = await battle(g);
   assert.equal(no.why, 'ready');
   assert.ok(no.next > 0 && no.next <= 10 * 60000);
@@ -112,7 +112,7 @@ test('an Army Reserve holds two more points, and Rapid Mobilisation brings them 
 test('an Arsenal holds one more point, and a Drill Ground brings a point back 20% sooner', async () => {
   const g = await guest(), now = Date.now(), b = (k, x = {}) => ({ k, s: now - 2 * 86400000, d: now - 86400000, ...x });
   await nation(g.uid, { policies: {}, cities: [{ id: 'cap', c: 10, b: [b('barracks'), b('armoury')] }] });
-  for (let i = 0; i < 8; i++) assert.equal((await battle(g, { c: 300 + i })).ok, true, 'point ' + (i + 1));   // 6, the Arsenal's, the slack
+  for (let i = 0; i < 16; i++) assert.equal((await battle(g, { c: 300 + i })).ok, true, 'point ' + (i + 1));   // 14, the Arsenal's, the slack
   assert.equal((await battle(g)).why, 'ready');
   const v = x => Number.isInteger(x) ? { integerValue: String(x) } : { doubleValue: x };
   const spent = () => doc('armies/' + g.uid, { method: 'PATCH', body: JSON.stringify({ fields: { r: v(0), at: v(Date.now() - 12.5 * 60000), n: v(1), w: v(0) } }) });
@@ -134,7 +134,7 @@ test('a master spy’s readiness point is credited from the saved report: once, 
   const intel = [];
   const spy = (t, rp) => { intel.unshift({ t, k: 'master', tg: NPC, r: 20, m: 0, ...(rp === undefined ? {} : { rp }) });
     return doc('nationx/' + g.uid, { method: 'PATCH', body: JSON.stringify({ fields: { j: { stringValue: JSON.stringify({ intel }) }, t: { integerValue: String(Date.now()) } } }) }); };
-  for (let i = 0; i < 7; i++) assert.equal((await battle(g, { c: 400 + i })).ok, true, 'point ' + (i + 1));
+  for (let i = 0; i < 15; i++) assert.equal((await battle(g, { c: 400 + i })).ok, true, 'point ' + (i + 1));
   let no = await battle(g);
   assert.equal(no.why, 'ready');
   assert.equal(no.gt, 0, 'no gift credited yet');
@@ -170,8 +170,8 @@ test('the dice are fair: about half of the battles at 50% are won', async () => 
   assert.ok(wins >= 8 && wins <= 34, wins + ' of 42');
 });
 
-test('a day’s conquests: 16, 21 with a General Staff in the record, refused past them with two to spare', async () => {
-  for (const [rec, lim] of [[{}, 16], [{ cities: [{ id: 'cap', c: 1, nm: '', t: 1, b: [{ k: 'staffhq', s: 1, d: Date.now() - 864e5 }] }] }, 21]]) {
+test('conquests in 21 hours: 28, 33 with a General Staff in the record, refused past them with two to spare', async () => {
+  for (const [rec, lim] of [[{}, 28], [{ cities: [{ id: 'cap', c: 1, nm: '', t: 1, b: [{ k: 'staffhq', s: 1, d: Date.now() - 864e5 }] }] }, 33]]) {
     const g = await guest();
     await nation(g.uid, rec);
     let won = 0;
@@ -407,6 +407,73 @@ test('no siege in a border war or a raid, against a nation risen again or in its
   const gave = await mk({ wars: { [g.uid]: { t: now - 7200000, g: 'c' } }, surr: { [g.uid]: now - 3600000 } });
   assert.deepEqual(await siege(g, { d: gave.uid, c: 1 }), { ok: false, why: 'war' }, 'surrendered');
   assert.deepEqual(await battle(g, { d: gave.uid, c: 1, cap: 1 }), { ok: false, why: 'surr' }, 'and no final assault on it');
+});
+
+/* city sieges (7 December 2026; functions/war-rules.js csgMs): every city but a capital is besieged before the battle that
+   takes it, for as long as its people say; the forced edict's answer hastens it or draws it out, once */
+const csiege = (who, d) => call(who, { op: 'csiege', ...d });
+const csAdj = (who, d) => call(who, { op: 'csiegeAdj', ...d });
+const csAgo = (id, ms) => doc('csieges/' + id + '?updateMask.fieldPaths=t', { method: 'PATCH', body: JSON.stringify({ fields: { t: { integerValue: String(Date.now() - ms) } } }) });
+test('a city is besieged before it is taken: as long as its people say, hastened or drawn out once, over when taken', async () => {
+  const g = await guest(), foe = await guest(), now = Date.now();
+  await nation(g.uid, {}, 1000);
+  await nation(foe.uid, { name: 'Vesad', cities: [{ c: 70, nm: 'Adler' }, { c: 72, nm: 'Brill' }], wars: { [g.uid]: { t: now - 3600000, g: 'c' } } }, 1);
+  await clearLog(g.uid);
+  assert.deepEqual(await battle(g, { d: foe.uid, c: 72 }), { ok: false, why: 'csiege' }, 'a city the defender’s record lists, whatever the game says');
+  assert.deepEqual(await battle(g, { d: foe.uid, c: 73, ct: 1 }), { ok: false, why: 'csiege' }, 'a city the game says is there');
+  await assert.rejects(csiege(g, { d: foe.uid, c: 72 }), e => e.status === 'INVALID_ARGUMENT', 'a siege needs the city’s people');
+  const s = await csiege(g, { d: foe.uid, c: 72, p: 2.2, cn: 'Brill' });
+  assert.equal(s.ok, true);assert.deepEqual([s.doc.a, s.doc.d, s.doc.c, s.doc.ms, s.doc.p, s.doc.st, s.doc.cn, s.doc.dn, s.doc.reg], [g.uid, foe.uid, 72, 3600000, 2.2, 'on', 'Brill', 'Vesad', 'meridian']);
+  const again = await csiege(g, { d: foe.uid, c: 72, p: 0.1 });
+  assert.equal(again.id, s.id, 'asked again: the same siege, its time unchanged');assert.equal(again.again, true);assert.equal(again.doc.ms, 3600000);
+  assert.deepEqual(await battle(g, { d: foe.uid, c: 72, ct: 1 }), { ok: false, why: 'csiege' }, 'not before it has stood');
+  /* the edict's answer: the besieger's, once, before it is ready */
+  await assert.rejects(csAdj(g, { id: s.id, m: 2 }), e => e.status === 'INVALID_ARGUMENT', 'a half or a half again');
+  assert.deepEqual(await csAdj(foe, { id: s.id, m: 0.5 }), { ok: false, why: 'gone' }, 'only the besieger');
+  const h = await csAdj(g, { id: s.id, m: 0.5 });
+  assert.equal(h.ok, true);assert.equal(h.doc.m, 0.5);assert.ok(h.doc.mt >= now);
+  const h2 = await csAdj(g, { id: s.id, m: 1.5 });
+  assert.equal(h2.again, true);assert.equal(h2.doc.m, 0.5, 'once only');
+  /* hastened, an hour's siege stands after half an hour */
+  await csAgo(s.id, 29 * 60000);
+  assert.deepEqual(await battle(g, { d: foe.uid, c: 72, ct: 1 }), { ok: false, why: 'csiege' }, 'not quite');
+  await csAgo(s.id, 31 * 60000);
+  assert.deepEqual(await battle(g, { d: foe.uid, c: 70 }), { ok: false, why: 'csiege' }, 'only the city besieged');
+  let r;for (let i = 0; i < 6 && !(r && r.win); i++) r = await battle(g, { d: foe.uid, c: 72, ct: 1 });
+  assert.equal(r.win, true, 'won at 95%: ' + JSON.stringify(r));
+  assert.equal((await read('csieges/' + s.id)).fields.st.stringValue, 'took', 'the siege is over');
+  assert.deepEqual(await battle(g, { d: foe.uid, c: 72, ct: 1 }), { ok: false, why: 'csiege' }, 'taken back, it needs a siege of its own');
+  /* a siege of a city of more than three million: two and a half hours; drawn out, three and three quarters */
+  const big = await csiege(g, { d: foe.uid, c: 70, p: 3.5, cn: 'Adler' });
+  assert.equal(big.doc.ms, 9000000);assert.equal((await csAdj(g, { id: big.id, m: 1.5 })).doc.m, 1.5);
+  await csAgo(big.id, 9000000 + 60000);
+  assert.deepEqual(await battle(g, { d: foe.uid, c: 70 }), { ok: false, why: 'csiege' }, 'drawn out, it stands later');
+  /* a raid needs none, nor does any hex that is no city */
+  const raider = await guest();await nation(raider.uid, { wars: { [foe.uid]: { t: now - 3600000, g: 'r' } } }, 1000);
+  /* (neither is a Registered Nation: the war is the defender's to have declared, as above) */
+  await nation(foe.uid, { name: 'Vesad', cities: [{ c: 70, nm: 'Adler' }, { c: 72, nm: 'Brill' }], wars: { [g.uid]: { t: now - 3600000, g: 'c' }, [raider.uid]: { t: now - 3600000, g: 'r' } } }, 1);
+  assert.deepEqual(await csiege(raider, { d: foe.uid, c: 72, p: 1 }), { ok: false, why: 'raid' }, 'a raid takes no land');
+  const rr = await battle(raider, { d: foe.uid, c: 72, ct: 1 });assert.equal(rr.ok, true, 'and the raid goes ahead: ' + JSON.stringify(rr));
+  const rf = await battle(g, { d: foe.uid, c: 80 });assert.equal(rf.ok, true, 'a field: ' + JSON.stringify(rf));
+});
+test('a computer nation’s city too, when the game says so; no siege without a war, and eight at most', async () => {
+  const g = await guest(), now = Date.now();
+  await nation(g.uid, { wars: { [NPC]: { t: now - 3600000 } } }, 1000);
+  await clearLog(g.uid);
+  const rf = await battle(g, { c: 300 });assert.equal(rf.ok, true, 'a hex the game calls no city: ' + JSON.stringify(rf));
+  assert.deepEqual(await battle(g, { c: 301, ct: 1 }), { ok: false, why: 'csiege' });
+  const s = await csiege(g, { d: NPC, c: 301, p: 0.4, cn: 'Vellport', dn: 'Vellmark' });
+  assert.equal(s.ok, true);assert.deepEqual([s.doc.ms, s.doc.cn, s.doc.dn], [1800000, 'Vellport', 'Vellmark'], 'under a million: half an hour');
+  await csAgo(s.id, 31 * 60000);
+  assert.deepEqual(await csAdj(g, { id: s.id, m: 0.5 }), { ok: false, why: 'late' }, 'too late to change it once it is ready');
+  const b = await battle(g, { c: 301, ct: 1 });assert.equal(b.ok, true, JSON.stringify(b));
+  const none = await guest();await nation(none.uid, {}, 1000);
+  assert.deepEqual(await csiege(none, { d: NPC, c: 301, p: 1 }), { ok: false, why: 'war' }, 'no war, no siege');
+  /* Vellport's siege still stands unless the battle took the city (a won battle ends it) */
+  const more = [];for (let i = 0; i < (b.win ? 8 : 7); i++) { const x = await csiege(g, { d: NPC, c: 310 + i, p: 1 });assert.equal(x.ok, true, JSON.stringify(x));more.push(x.id); }
+  assert.deepEqual(await csiege(g, { d: NPC, c: 320, p: 1 }), { ok: false, why: 'many' }, 'eight standing at once at most');
+  await csAgo(more[0], 60 * 60000 + 25 * 3600000);
+  assert.equal((await csiege(g, { d: NPC, c: 320, p: 1 })).ok, true, 'one more once a siege has had its day');
 });
 
 /* one attack, one ruling (bug report, 4 Dec 2026): the game sends each attack's own id (k) with every try, so an answer

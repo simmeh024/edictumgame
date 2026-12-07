@@ -67,7 +67,7 @@ import { trId, trLive, trVoid, trReadyMs, TR_FX, TR_RECORD } from './treaty-rule
 import { alRelLive } from './alliance-rules.js';
 import { rcPactUntil } from './recruit-rules.js';
 import { warWord, fadeWord } from './letters.js';
-import { warOf, shielded, num, SIEGE_MS, SIEGE_MAX, milReady, milMs, memorial, successor, builtKeys, spyGifts, conqCapOf, raidOf, CONQ_SLACK, siegeDefence, siegeReady } from './war-rules.js';
+import { warOf, shielded, num, SIEGE_MS, SIEGE_MAX, milReady, milMs, memorial, successor, builtKeys, spyGifts, conqCapOf, raidOf, CONQ_SLACK, CONQ_WIN, siegeDefence, siegeReady, csgMs, csgReady, csgLive, csgCityAt, CSG_MULTS, CSG_MAX_ON } from './war-rules.js';
 import { wacForget } from './council.js';
 import { ppHeld, ppText } from './people-rules.js';
 import { freeCity } from './free-cities.js';
@@ -81,7 +81,7 @@ const SEAL = 'edictum-battle-1', SEAL2 = 'edictum-battle-2';
 const P_MIN = 0.05, P_MAX = 0.95;      // the game's own bounds on the odds (battle() in game/edictum.html)
 /* readiness as the game keeps it, plus one point of slack (it stood in for a master spy's gift until the referee credited
    the gifts themselves: spyGifts, functions/war-rules.js) */
-const READY_BASE = 6, SLACK = 1;
+const READY_BASE = 14, RESERVE = 4, SLACK = 1;   // 6 and 2 until 7 December 2026 (the game's READY_BASE, RESERVE_READY)
 /* The most the game's own factors can tilt a battle beyond the two armies: borders held around the hex,
    distance from each capital, terrain, spies, policies, buildings. Claimed odds above that are cut to it. */
 const TILT = 20;
@@ -119,11 +119,11 @@ const isId = v => typeof v === 'string' && /^[\w-]{1,128}$/.test(v);
 
 /* the game's readiness (readiness() and spendReady() in game/edictum.html): a point returns every 15
    minutes (10 with Rapid Mobilisation), 5% sooner for each pact of joint military training in force (drills; the game
-   counts only those at work, so never more than here), up to 6 (8 with an Army Reserve); a Drill Ground, an Arsenal
+   counts only those at work, so never more than here), up to 14 (18 with an Army Reserve); a Drill Ground, an Arsenal
    and veterans in the reserve as the record has them (milReady, functions/war-rules.js) */
 function readiness(state, pol, now, drills, mil) {
   const m = mil || { cut: 0, extra: 0 };
-  const max = READY_BASE + (pol.reservists ? 2 : 0) + m.extra + SLACK, ms = milMs(milMs(milMs(trReadyMs((pol.rapidMobilisation ? 10 : 15) * 60000, drills || 0), m.rcut || 0), m.cut), m.bcut || 0);
+  const max = READY_BASE + (pol.reservists ? RESERVE : 0) + m.extra + SLACK, ms = milMs(milMs(milMs(trReadyMs((pol.rapidMobilisation ? 10 : 15) * 60000, drills || 0), m.rcut || 0), m.cut), m.bcut || 0);
   if (!Number.isInteger(state.r) || typeof state.at !== 'number') return { r: max, max, ms, g: 0, at: now };
   const g = Math.max(0, Math.floor((now - state.at) / ms));
   return { r: Math.min(max, state.r + g), max, ms, g, at: state.at };
@@ -153,6 +153,10 @@ async function battle(uid, data) {
     const sieges = data.cap === 1 && !npc ? await tx.get(db.collection('sieges').where('a', '==', uid).where('d', '==', d)) : null;
     /* and every siege of d by anyone: the capitals it lost before, which its next capital cannot be */
     const besieged = data.cap === 1 && !npc ? await tx.get(db.collection('sieges').where('d', '==', d)) : null;
+    /* city sieges (functions/war-rules.js): a battle for a city but a capital (ct: 1, the game's word, or a city the
+       defender's record lists on the hex) needs this nation's siege of it, ready and still standing */
+    const ctHit = data.cap !== 1 && (data.ct === 1 || (!npc && !!rest[0] && csgCityAt(record(rest[0]), c)));
+    const csq = ctHit ? await tx.get(db.collection('csieges').where('a', '==', uid).where('d', '==', d)) : null;
     const ixs = await tx.getAll(...[uid, ...help].map(id => db.doc('allyOf/' + id))), alliances = ixs.map(ixDef);
     /* a non-aggression pact or joint military training between the two (functions/treaties.js), and the defender's
        alliance (for a pact between the two alliances, functions/alliances.js) */
@@ -207,15 +211,21 @@ async function battle(uid, data) {
       sg = sieges.docs.find(s => { const x = s.data(); return x.st === 'on' && x.c === c && num(x.df) === num(them.founded) && now >= siegeReady(x) && now - num(x.t) <= SIEGE_MAX; }) || null;
       if (!sg) return { ok: false, why: 'siege' };
     }
+    /* a raid takes no land, so it needs no siege */
+    let cs = null;
+    if (ctHit && (npc || !raidOf(mine, uid, record(foe), d, now, { foe: fadeStageOf(foe, holdFoe, now) }))) {
+      cs = csq.docs.find(s => { const x = s.data(); return x.c === c && csgLive(x, now) && now >= csgReady(x); }) || null;
+      if (!cs) return { ok: false, why: 'csiege' };
+    }
     const drills = mineTr.docs.filter(s => { const T = s.data(); return T.k === 'drill' && trLive(T, now) && !trVoid(T, { [uid]: mine }); }).length;
     const rd = readiness(st.exists ? st.data() : {}, mine.policies || {}, now, drills, milReady(mine, now)), prev = st.exists ? st.data() : {};
     /* the readiness points master spies gave since the last battle (functions/war-rules.js spyGifts), up to the most it holds */
     const gf = spyGifts(record(px).intel, prev.gt, now);
     if (gf.k) rd.r = Math.min(rd.max, rd.r + gf.k);
     if (rd.r < 1) return { ok: false, why: 'ready', next: rd.at + (rd.g + 1) * rd.ms - now, gt: num(prev.gt) };
-    /* the General Staff (functions/war-rules.js conqCapOf): no more conquests in any 24 hours than the attacker's record
-       allows, counted from this log (q) with CONQ_SLACK to spare, never stricter than the game */
-    const lim = conqCapOf(mine, now), day = await tx.get(armyRef.collection('log').where('t', '>=', now - 86400000));
+    /* the General Staff (functions/war-rules.js conqCapOf): no more conquests in any CONQ_WIN (21 hours) than the
+       attacker's record allows, counted from this log (q) with CONQ_SLACK to spare, never stricter than the game */
+    const lim = conqCapOf(mine, now), day = await tx.get(armyRef.collection('log').where('t', '>=', now - CONQ_WIN));
     if (day.docs.filter(s => s.get('q') === 1).length >= lim + CONQ_SLACK) return { ok: false, why: 'cap', cap: lim };
     /* the odds: the attacker's own, within the game's bounds, and no better than its army, with its allies'
        help, could make them against the defender's, both as their last saves declared */
@@ -275,6 +285,8 @@ async function battle(uid, data) {
     tx.set(armyRef, { r: rd.r - 1, at: rd.r >= rd.max ? now : rd.at + rd.g * rd.ms, n: (prev.n || 0) + 1, w: (prev.w || 0) + (win ? 1 : 0), last: now, ...(gf.gt ? { gt: gf.gt } : {}) });
     /* q: a battle won that took land (not a raid), for the day's count above */
     const took = win && (npc || !raidOf(mine, uid, recs[d], d, now, { foe: fadeStageOf(foe, holdFoe, now) }));
+    /* the city taken: its siege is over */
+    if (took && cs) tx.set(cs.ref, { ...cs.data(), st: 'took', tt: now });
     /* people of the place (functions/people-rules.js): the people living on a player's hex go with it, as many as the
        attacker's game counted and the defender's record allows, sealed so every game subtracts the same */
     if (took && !npc && typeof data.pp === 'number') { const pp = ppHeld(recs[d], c, data.pp, now, !!sg); if (pp > 0) { out.pp = pp; out.s3 = sign(ppText(uid, c, now, d, pp)); } }
@@ -325,6 +337,71 @@ async function siege(uid, data) {
   });
   if (r && r._word) { const w = r._word; delete r._word; try { await warWord(db, w.to, 'siege', w); } catch (e) { /* the game shows it anyway */ } }
   return r;
+}
+
+/* city sieges (7 December 2026; functions/war-rules.js): lay siege to a city of nation d (a player or a computer nation)
+   on hex c, which holds p million people as the attacker's game counts them, in a war with d that is not a raid.
+   -> {ok: true, id, doc, again?} or {ok: false, why}: 'war', 'raid', 'grace', 'many' (CSG_MAX_ON standing), and the
+   battle's 'banned', 'nation', 'hidden', 'gone', 'fade', 'coming_soon', 'maintenance'. The same city's siege still
+   standing is the answer (again). This nation's sieges more than three days old are cleared.
+   csiegeAdj({id, m}): the forced edict's answer, once, before the siege is ready: m 0.5 hastens it, 1.5 draws it out
+   -> {ok: true, id, doc, again?} or {ok: false, why: 'gone' | 'late'}.
+   csieges/{a}_{d}_{c}_{t} {reg, a, d, c, t, ms, p, st: 'on'|'took', an, dn, cn, m?, mt?, tt?} */
+async function csiege(uid, data) {
+  const who = await identity(uid);
+  const d = data.d, c = data.c, p = data.p;
+  if (!isId(d) || d === uid || !Number.isInteger(c) || c < 0 || c > 1e6 || typeof p !== 'number' || !isFinite(p) || p < 0 || p > 1e5)
+    throw new HttpsError('invalid-argument', 'A siege needs a nation, a city and its people.');
+  if (d === EXILE_ID) await refreshExileNPC(db);
+  const npc = DATA.regions.some(r => r.npcs.some(n => n.id === d)), other = npc ? uid : d;
+  return db.runTransaction(async tx => {
+    const [me, ban, modMe, foe, modFoe, holdFoe] = await tx.getAll(db.doc('nations/' + uid), db.doc('bans/' + uid), db.doc('mod/' + uid),
+      db.doc('nations/' + other), db.doc('mod/' + other), db.doc('fadeHold/' + other));
+    const q = await tx.get(db.collection('csieges').where('a', '==', uid));
+    if (ban.exists) return { ok: false, why: 'banned' };
+    if (!me.exists) return { ok: false, why: 'nation' };
+    if (modMe.get('hidden') === true || (!npc && modFoe.get('hidden') === true)) return { ok: false, why: 'hidden' };
+    const myReg = me.get('reg') || 'meridian';
+    if (npc ? !DATA.regions.some(r => r.id === myReg && r.npcs.some(n => n.id === d)) : !foe.exists || (foe.get('reg') || 'meridian') !== myReg)
+      return { ok: false, why: 'gone' };
+    const rs = await tx.get(db.doc('regionStatus/' + myReg));
+    if (regionClosed(rs, myReg)) return { ok: false, why: !rs.exists || rs.get('mode') === 'coming_soon' ? 'coming_soon' : 'maintenance' };
+    const now = Date.now();
+    if (!npc && fadeOff(foe, holdFoe, now)) return { ok: false, why: 'fade' };
+    await eligibility(tx, who, { linked: false });
+    const mine = record(me), them = npc ? {} : record(foe), stages = npc ? undefined : { foe: fadeStageOf(foe, holdFoe, now) };
+    if (!npc && !who.registered && !them.wars?.[uid]) refuse('registration_required', 'A Registered Nation is required for offensive wars against players.');
+    const w = warOf(mine, uid, them, d, now, stages);
+    if (!w || w.surr) return { ok: false, why: 'war' };
+    if (!npc && raidOf(mine, uid, them, d, now, stages)) return { ok: false, why: 'raid' };
+    if (!npc && shielded(them, now)) return { ok: false, why: 'grace' };
+    let on = 0;
+    for (const s of q.docs) {
+      const x = s.data();
+      if (csgLive(x, now)) { if (x.d === d && x.c === c) return { ok: true, id: s.id, doc: x, again: true }; on++; }
+      else if (now - num(x.t) > 3 * 86400000) tx.delete(s.ref);
+    }
+    if (on >= CSG_MAX_ON) return { ok: false, why: 'many' };
+    const rc = Array.isArray(them.cities) ? them.cities.find(x => x && x.c === c) : null;
+    const id = `${uid}_${d}_${c}_${now}`;
+    const doc = { reg: myReg, a: uid, d, c, t: now, ms: csgMs(p), p: Math.round(p * 1e4) / 1e4, st: 'on', an: str(mine.name), dn: str(npc ? data.dn : them.name), cn: str(data.cn) || str(rc && rc.nm) };
+    tx.set(db.doc('csieges/' + id), doc);
+    return { ok: true, id, doc };
+  });
+}
+async function csiegeAdj(uid, data) {
+  const id = data.id, m = data.m;
+  if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{3,200}$/.test(id) || !CSG_MULTS.includes(m)) throw new HttpsError('invalid-argument', 'A siege, and how to change it.');
+  return db.runTransaction(async tx => {
+    const s = await tx.get(db.doc('csieges/' + id));
+    if (!s.exists || s.get('a') !== uid) return { ok: false, why: 'gone' };
+    const x = s.data(), now = Date.now();
+    if (CSG_MULTS.includes(x.m)) return { ok: true, id, doc: x, again: true };
+    if (x.st !== 'on' || now >= csgReady(x)) return { ok: false, why: 'late' };
+    const doc = { ...x, m, mt: now };
+    tx.set(s.ref, doc);
+    return { ok: true, id, doc };
+  });
 }
 
 /* landing parties (27 November 2026, game/edictum.html "landing parties and colonies"). A hostile landing is sent in a
@@ -430,6 +507,8 @@ export const referee = onCall({ region: REGION, maxInstances: 20, cpu: 1, memory
     return r;
   }
   if (data.op === 'siege') { pace([['rs:' + uid, 10, 1 / 60]]); return siege(uid, data); }
+  if (data.op === 'csiege') { pace([['rq:' + uid, 20, 1 / 20]]); return csiege(uid, data); }
+  if (data.op === 'csiegeAdj') { pace([['rj:' + uid, 20, 1 / 20]]); return csiegeAdj(uid, data); }
   if (data.op === 'forget') { pace([['rf:' + uid, 3, 1 / 60]]); return forget(uid); }
   if (data.op === 'landing') { pace([['rl:' + uid, 6, 1 / 600]]); return landing(uid, data); }
   if (data.op === 'abandon') { pace([['ra:' + uid, 10, 1 / 60]]); return abandon(uid, data); }
