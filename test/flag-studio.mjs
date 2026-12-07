@@ -42,7 +42,7 @@ await page.evaluate(() => { const x = document.createElement('button'); x.datase
 check('the Flag Studio opens', await until(() => page.evaluate(() => { const e = document.getElementById('fg-st'); return e && !e.hidden && !!e.querySelector('.fs-flag svg'); })));
 const fit = await page.evaluate(() => { const e = document.getElementById('fg-st'); return { sh: e.scrollHeight, h: e.getBoundingClientRect().height, w: e.scrollWidth, vw: innerWidth }; });
 check('everything fits in one view on a desktop screen', fit.sh <= fit.h + 1 && fit.w <= fit.vw + 1, JSON.stringify(fit));
-check('layers, inspector, five tabs, the check and the in-use strip are there', await page.evaluate(() => document.querySelectorAll('#fg-st .cst-lay').length >= 4 && document.querySelectorAll('#fg-st .cst-tab').length === 9 && document.querySelectorAll('#fg-st .cst-proof li').length >= 3 && document.querySelectorAll('#fg-st .fs-use').length === 6 && document.querySelectorAll('#fg-st .fs-var').length === 4));
+check('layers, inspector, five tabs, the check and the in-use strip are there', await page.evaluate(() => document.querySelectorAll('#fg-st .cst-lay').length >= 4 && document.querySelectorAll('#fg-st .cst-tab').length === 10 && document.querySelectorAll('#fg-st .cst-proof li').length >= 3 && document.querySelectorAll('#fg-st .fs-use').length === 6 && document.querySelectorAll('#fg-st .fs-var').length === 4));
 // the layer tools, as test/flag-layers-e2e.mjs drives them with the emulators
 const fdraft = () => page.evaluate(() => JSON.parse(JSON.stringify(window.__game.S.czFlag)));
 const fval = async (k, v) => { const el = page.locator(`#fs-i-${k}`); await el.fill(String(v)); await el.press('Tab'); };
@@ -291,7 +291,7 @@ await F('#fs-gnext'); await F('.fs-guide [data-fst="set"][data-f="e"][data-v="su
 await F('#fs-gnext'); check('step 4 shows the check', await page.locator('#fg-st .fs-gchk li').count() >= 3);
 await F('#fs-gnext');
 { const h1 = await page.evaluate(() => (window.__game.S.nation.fgH || []).length); await F('.fs-guide [data-fst="save"]');
-  check('step 5 flies it and the guide closes', await until(() => page.evaluate(h => (window.__game.S.nation.fgH || []).length === Math.min(12, h + 1) && window.__game.S.nation.flag.e === 'sun' && window.__game.S.nation.flag.p === 'cross', h1)) && await page.locator('#fg-st .cst-tab').count() === 9); }
+  check('step 5 flies it and the guide closes', await until(() => page.evaluate(h => (window.__game.S.nation.fgH || []).length === Math.min(12, h + 1) && window.__game.S.nation.flag.e === 'sun' && window.__game.S.nation.flag.p === 'cross', h1)) && await page.locator('#fg-st .cst-tab').count() === 10); }
 await page.keyboard.press('Escape');
 check('Escape closes it', await until(() => page.evaluate(() => document.getElementById('fg-st').hidden)));
 // 18: Happenings shows a new flag beside the one it replaced (the page drawn directly: this new nation's tutorial holds the menu)
