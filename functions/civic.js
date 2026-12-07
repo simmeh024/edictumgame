@@ -1173,12 +1173,39 @@ async function newsUpvote(db, who, d) {
   });
 }
 
+/* The Hall of Anthems (game/edictum.html, anHall): a nation stands for another nation's adopted anthem in its own region,
+   or sits down again. The counts are anHall/<region> s.<uid>: [the adoption they count for (anth.at), the count], so an
+   anthem adopted anew starts again from nothing; the anthems a player stood for are their anHallMe document's k
+   ('<uid>@<at>', the latest 300). Not for one's own anthem, nor one of another region. */
+async function anStand(db, who, d) {
+  const to = typeof d.to === 'string' && /^[\w-]{1,128}$/.test(d.to) ? d.to : '';
+  if (!to) throw new HttpsError('invalid-argument', 'Choose an anthem.');
+  if (to === who.uid) refuse('an_own', 'You cannot stand for your own anthem.');
+  return db.runTransaction(async tx => {
+    const e = await eligibility(tx, who, { linked: false }), reg = e.n.reg;
+    if (!reg) refuse('an_region', 'Found your nation in a region first.');
+    const hallRef = db.doc('anHall/' + reg), meRef = db.doc('anHallMe/' + who.uid);
+    const [t, h, m] = await Promise.all([tx.get(db.doc('nations/' + to)), tx.get(hallRef), tx.get(meRef)]);
+    const x = nationJSON(t), a = x && x.anth;
+    if (!t.exists || !a || typeof a !== 'object' || !(Number(a.at) > 0)) refuse('an_missing', 'That nation has no anthem now.');
+    if (x.reg !== reg) refuse('an_region', 'Stand for the anthems of your own region.');
+    const at = Number(a.at), key = to + '@' + at;
+    const mine = m.exists && Array.isArray(m.get('k')) ? m.get('k').filter(v => typeof v === 'string') : [], on = !mine.includes(key);
+    const was = h.exists && h.get('s') && Array.isArray(h.get('s')[to]) ? h.get('s')[to] : null;
+    const n0 = was && was[0] === at ? Math.max(0, Number(was[1]) || 0) : 0, count = Math.max(0, n0 + (on ? 1 : -1));
+    tx.set(hallRef, { s: { [to]: [at, count] } }, { merge: true });
+    const next = on ? mine.filter(v => !v.startsWith(to + '@')).concat(key).slice(-300) : mine.filter(v => v !== key);
+    if (next.length) tx.set(meRef, { k: next }); else tx.delete(meRef);
+    return { n: count, on, at };
+  });
+}
+
 /* what civic answers: anything else is refused before it reads a thing. An Assembly action reads every nation of the
    region in its transaction (only a Registered Nation a day old gets that far), so it is paced more closely (functions/pace.js) */
 const ASSEMBLY_ACTS = new Set(['vote', 'propose', 'withdraw', 'endorse', 'endorseMany', 'standing', 'proxy', 'support', 'agenda', 'message', 'paper', 'resign', 'rejoin', 'sway', 'veto', 'emergency', 'order', 'cabinet', 'quitpost']);
 const VETO_GAP = 4;
 const CIVIC_OPS = new Set(['authorizeSave', 'save', 'carryKey', 'newsComment', 'newsModerate', 'newsReact', 'newsVote', 'newsClick', 'newsUpvote', 'renamed',
-  'cbTopic', 'cbReply', 'cbEdit', 'cbDelete', 'cbMod', 'cbPost', 'cbFollow', 'cbReact', 'cbSig', 'topic', 'topicReact', 'state', 'book', 'online', 'chatDelegates', 'xmClock', ...ASSEMBLY_ACTS]);
+  'cbTopic', 'cbReply', 'cbEdit', 'cbDelete', 'cbMod', 'cbPost', 'cbFollow', 'cbReact', 'cbSig', 'topic', 'topicReact', 'state', 'book', 'online', 'chatDelegates', 'xmClock', 'anStand', ...ASSEMBLY_ACTS]);
 
 /* One vCPU serves up to 80 requests at once; a smaller share of one serves a single request, and every nation
    save asks here for its permit. maxInstances still caps the bill. */
@@ -1232,7 +1259,9 @@ export const civic = onCall({ region: 'europe-west1', maxInstances: 10, cpu: 1, 
     // who of a region is online (presence.js): the Region page asks every two minutes; six at once, then one in 20 s
     ...(op === 'online' ? [['con:' + uid, 6, 1 / 20]] : []),
     // the Christmas calendar's clock: asked when the page opens, then every half hour at most
-    ...(op === 'xmClock' ? [['xc:' + uid, 6, 1 / 30]] : [])]);
+    ...(op === 'xmClock' ? [['xc:' + uid, 6, 1 / 30]] : []),
+    // standing for an anthem in the Hall of Anthems: a row of them at once, then one every three seconds
+    ...(op === 'anStand' ? [['as:' + uid, 20, 1 / 3]] : [])]);
   /* the server's time, for the Christmas calendar's countdown and its answers (game/edictum.html, xmSync) */
   if (op === 'xmClock') return { now: xmNowMs() };
   /* read-only and public (the green dot on the Region page), so asked before the account is looked up */
@@ -1264,6 +1293,7 @@ export const civic = onCall({ region: 'europe-west1', maxInstances: 10, cpu: 1, 
   if (d.op === 'newsVote') return newsTally(db, who, d, 'v');
   if (d.op === 'newsClick') return newsClick(db, who, d);
   if (d.op === 'newsUpvote') return newsUpvote(db, who, d);
+  if (d.op === 'anStand') return anStand(db, who, d);
   if (d.op === 'renamed') return renamed(db, who);
   if (d.op === 'cbTopic') return cbTopic(db, who, d, regions);
   if (d.op === 'cbReply') return cbReply(db, who, d, regions);

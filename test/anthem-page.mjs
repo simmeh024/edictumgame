@@ -6,8 +6,10 @@
 // saved and still there after a reload; the anthem adopted, on the Overview with a player, and played from there; the
 // player stopped when its page is left; the melody's notes moved one by one (by keys, buttons and the pointer), each
 // section put back on its own, the moves left with the old tune and adopted with the anthem; rock, K-pop and cyberpunk
-// with their bands, heard; the anthem above the script, on the page and in Customise. On a desktop (light) and a phone
-// (dark). Screenshots go to test/out/.
+// with their bands, heard; the anthem above the script, on the page and in Customise. The third edition: every instrument's
+// voice rendered offline and heard; the eight new styles with their bands, heard; a time signature; the mixer (mute, solo
+// and a level, heard as it plays); the order of the parts; who plays when; Show me four; 45 seconds free and 75 and 90 the
+// Club's; the Hall of Anthems from the anthem's card. On a desktop (light) and a phone (dark). Screenshots go to test/out/.
 //   python3 build.py
 //   node test/anthem-page.mjs
 // It serves public/ itself, so the game runs in its local mode (no emulators).
@@ -51,7 +53,7 @@ async function run(theme, viewport, tag) {
   await page.fill('#d-name', 'Cantoria');
   await page.click('#found-btn');
   await page.waitForFunction(() => window.__game && window.__game.S.nation && window.__game.S.view && window.EDICTUM_PROBE.AN);
-  const G = f => page.evaluate(f);
+  const G = (f, x) => page.evaluate(f, x);
   const go = async (v, sel) => { await page.evaluate(v => { const S = window.__game.S; S.result = null; S.openIssue = null; S.notifOpen = false; S.view = v; location.hash = '#' + v; window.__game.render(); }, v); return sel ? until(() => page.$(sel)) : true; };
   const wide = () => page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
 
@@ -125,8 +127,12 @@ async function run(theme, viewport, tag) {
     fams: [...document.querySelectorAll('.an-fam-h')].map(h => h.firstChild.textContent.trim()), groups: [...document.querySelectorAll('.an-seg-g')].map(g => g.textContent) }; });
   check(`${tag}: the Melody lane, then a lane for each instrument chosen`, JSON.stringify(st.rows) === JSON.stringify(['mel', ...st.d.ins]), st);
   check(`${tag}: the sequencer draws every note of the arrangement`, st.marks === st.notes && st.notes > 40, st);
-  check(`${tag}: all the settings are there: 20 styles (the Conservatory's six among them), 10 atmospheres, 12 keys, 20 instruments, a waveform`, st.styles === 20 && st.moods === 10 && st.keys === 12 && st.ins === 20 && st.wave > 0, st);
-  check(`${tag}: the styles in three groups, the instruments in five families`, st.groups.join() === 'Ceremonial,Popular,Conservatory' && st.fams.join() === 'Orchestra,Percussion,Band,Folk,Electronic', st);
+  check(`${tag}: all the settings are there: 28 styles (the Conservatory's six and the third edition's eight among them), 15 atmospheres, 12 keys, 33 instruments, a waveform`, st.styles === 28 && st.moods === 15 && st.keys === 12 && st.ins === 33 && st.wave > 0, st);
+  check(`${tag}: the styles in five groups, the instruments in six families`, st.groups.join() === 'Ceremonial,Popular,World,Screen,Conservatory' && st.fams.join() === 'Orchestra,Percussion,Band,Folk,World,Electronic', st);
+  const tsr = await G(() => [...document.querySelectorAll('[data-an="set"][data-f="ts"]')].map(b => b.textContent));
+  check(`${tag}: the time signatures: the style's own, 6/8, 5/4 and 7/8`, tsr.length === 4 && /The style’s own/.test(tsr[0]) && tsr.slice(1).join() === '6/8,5/4,7/8', tsr);
+  const dus = await G(() => [...document.querySelectorAll('[data-an="set"][data-f="du"]')].map(b => b.textContent.replace(/New|Club/g, '').trim() + (b.querySelector('.an-cl') ? '*' : '')));
+  check(`${tag}: six lengths, the last three the Club's`, dus.join() === '15 s,30 s,45 s,60 s*,75 s*,90 s*', dus);
   check(`${tag}: no sideways scrolling in the Studio`, !await wide() && await G(() => { const m = document.querySelector('#an-st .an-main'); return m.scrollWidth <= m.clientWidth + 1; }));
   await page.screenshot({ path: path.join(OUT, `anthem-studio-${tag}.png`) });
 
@@ -189,9 +195,118 @@ async function run(theme, viewport, tag) {
     await page.click('#an-play');
     await until(() => G(() => !window.EDICTUM_PROBE.AN().ANP.sess));
   }
-  if (Date.now() < Date.UTC(2027, 0, 6)) check(`${tag}: the newer styles (Rock, K-pop, Cyberpunk and the Conservatory's six) and instruments are marked New`, await G(() => document.querySelectorAll('[data-f="st"] .an-new').length === 9 && document.querySelectorAll('.an-it .an-new').length === 8));
+  if (Date.now() < Date.UTC(2027, 0, 6)) check(`${tag}: the newer styles (Rock, K-pop, Cyberpunk, the Conservatory's six and the third edition's eight) and instruments are marked New`, await G(() => document.querySelectorAll('[data-f="st"] .an-new').length === 17 && document.querySelectorAll('.an-it .an-new').length === 21));
   check(`${tag}: no sideways scrolling with the editor and the families`, !await wide() && await G(() => { const m = document.querySelector('#an-st .an-main'); return m.scrollWidth <= m.clientWidth + 1; }));
   await page.screenshot({ path: path.join(OUT, `anthem-cyberpunk-${tag}.png`) });
+  await page.click('[data-an="discard"]');
+
+  /* the third edition: every instrument's voice, rendered offline alone (its own anthem, soloed): sound, and no error */
+  const voices = await G(async () => { const E = window.EdictumAnthem, out = {}, errs = [];
+    for (const i of E.INSTS) {
+      const f = E._V[i]; E._V[i] = function () { try { return f.apply(this, arguments); } catch (e) { errs.push(i + ': ' + e.message); throw e; } };
+      const a = E.compose({ s: 777, v: 2, st: 'orchestral', mo: 'triumphant', k: 2, sc: 'major', bpm: 120, du: 15, ins: E.PERC.includes(i) ? [i, 'piano'] : [i] });
+      const ctx = new OfflineAudioContext(2, 22050 * 3, 22050); E.play(a, ctx, { offline: true, solo: i });
+      const buf = await ctx.startRendering(); E.stop(); E._V[i] = f;
+      let pk = 0, bad = false; for (let c = 0; c < 2; c++) for (const x of buf.getChannelData(c)) { if (!Number.isFinite(x)) bad = true; else if (Math.abs(x) > pk) pk = Math.abs(x); }
+      out[i] = bad ? 'NaN' : +pk.toFixed(4);
+    }
+    return { out, errs }; });
+  const quiet = Object.entries(voices.out).filter(([, v]) => !(v > 0.002 && v < 4));
+  check(`${tag}: all ${Object.keys(voices.out).length} instruments sound alone, every one of the thirteen new among them, with no error`, Object.keys(voices.out).length === 33 && !quiet.length && !voices.errs.length, { quiet, errs: voices.errs });
+
+  /* the eight new styles, each with its band, heard */
+  for (const sty of ['mariachi', 'samba', 'reggae', 'reel', 'gospel', 'chiptune', 'epic', 'space']) {
+    await page.click(`[data-an="set"][data-f="st"][data-v="${sty}"]`);
+    if (await page.$('[data-an="band"]')) await page.click('[data-an="band"]');
+    const v2 = await G(() => { const d = window.EDICTUM_PROBE.AN().AN.d; return { v: d.v, st: d.st, ins: d.ins.slice() }; });
+    await page.click('#an-play');
+    check(`${tag}: ${sty} with its band (${v2.ins.join(', ')}) plays, a version 2 anthem`, v2.st === sty && v2.v === 2 && !!await until(() => G(() => { const P = window.EDICTUM_PROBE.AN(); return P.ANP.sess && P.ANP.sess.pos() > 0.8; }), 8000), v2);
+    await page.click('#an-play');
+    await until(() => G(() => !window.EDICTUM_PROBE.AN().ANP.sess));
+  }
+  await page.click('[data-an="discard"]');
+  check(`${tag}: discarded, the anthem is version 1 again`, await G(() => window.EDICTUM_PROBE.AN().AN.d.v === 1));
+
+  /* a time signature over the style */
+  await page.click('[data-an="set"][data-f="ts"][data-v="7/8"]');
+  const t78 = await G(() => { const P = window.EDICTUM_PROBE.AN(), d = P.AN.d, a = P.anArr(P.anClean(d)); return { ts: d.ts, v: d.v, bpb: a.bpb, on: document.querySelector('[data-an="set"][data-f="ts"].on')?.dataset.v }; });
+  check(`${tag}: 7/8: the bars are three and a half beats, and the anthem needs version 2`, t78.ts === '7/8' && t78.v === 2 && t78.bpb === 3.5 && t78.on === '7/8', t78);
+  await page.click('[data-an="set"][data-f="ts"][data-v=""]');
+  check(`${tag}: the style's own again: no time signature kept, version 1`, await G(() => { const d = window.EDICTUM_PROBE.AN().AN.d; return !('ts' in d) && d.v === 1; }));
+
+  /* the mixer: a row for each instrument; mute, solo and a level, heard while it plays (nothing composed again) */
+  const mx0 = await G(() => ({ rows: document.querySelectorAll('.an-mx-r').length, ins: window.EDICTUM_PROBE.AN().AN.d.ins.slice() }));
+  check(`${tag}: the mixer has a row for each instrument`, mx0.rows === mx0.ins.length && mx0.rows >= 2, mx0);
+  const [i0, i1] = mx0.ins;
+  await page.click('#an-play');
+  await until(() => G(() => { const P = window.EDICTUM_PROBE.AN(); return P.ANP.sess && P.ANP.sess.pos() > 0.3; }));
+  const sess0 = await G(() => { window.__anSess = window.EDICTUM_PROBE.AN().ANP.sess; return !!window.__anSess; });
+  await page.click(`[data-an="mute"][data-v="${i0}"]`);
+  const gain = i => G(i => +window.__anSess.bus[i].gain.value.toFixed(3), i);
+  check(`${tag}: M mutes the ${i0}: saved as level 0, silent at once, the same performance going on`, sess0 && !!await until(async () => (await gain(i0)) < 0.01, 3000) && await G(([i, s]) => { const P = window.EDICTUM_PROBE.AN(); return P.AN.d.mx[i][0] === 0 && P.ANP.sess === window.__anSess && P.AN.d.v === 2; }, [i0]), { g: await gain(i0) });
+  await page.click(`[data-an="solo"][data-v="${i1}"]`);
+  const alone = () => G(() => { const P = window.EDICTUM_PROBE.AN(), B = window.__anSess.bus; return { solo: P.AN.solo, same: P.ANP.sess === window.__anSess, saved: JSON.stringify(P.AN.d).includes('solo'), g: Object.fromEntries(Object.entries(B).map(([k, b]) => [k, +b.gain.value.toFixed(3)])) }; });
+  const al = await until(async () => { const x = await alone(); return x.solo === i1 && x.g[i1] > 0.05 && Object.entries(x.g).every(([k, v]) => k === i1 || v < 0.02) && x; }, 3000) || await alone();
+  check(`${tag}: S lets the ${i1} be heard alone (the others fade out), and is not saved`, al.solo === i1 && al.same && !al.saved && al.g[i1] > 0.05 && Object.entries(al.g).every(([k, v]) => k === i1 || v < 0.02), al);
+  await page.click(`[data-an="solo"][data-v="${i1}"]`);
+  await page.click(`[data-an="mute"][data-v="${i0}"]`);
+  check(`${tag}: and both undone: the ${i0} at its own level again, nothing of the mix kept`, !!await until(async () => (await gain(i0)) > 0.05, 3000) && await G(() => { const P = window.EDICTUM_PROBE.AN(); return !P.AN.solo && !P.AN.d.mx; }));
+  await page.locator(`[data-an-mx="lv"][data-v="${i1}"]`).fill('50');
+  await page.locator(`[data-an-mx="pn"][data-v="${i1}"]`).fill('-60');
+  const lv = await G(i => ({ mx: window.EDICTUM_PROBE.AN().AN.d.mx, l: document.getElementById('an-mxl-' + i).textContent, p: document.getElementById('an-mxp-' + i).textContent }), i1);
+  check(`${tag}: a level and a place, as the sliders say`, lv.mx && lv.mx[i1] && lv.mx[i1][0] === 50 && lv.mx[i1][1] === -60 && lv.l === '50%' && lv.p === 'Left 60', lv);
+  await page.click('#an-play');
+  await until(() => G(() => !window.EDICTUM_PROBE.AN().ANP.sess));
+  await page.click('[data-an="mx-reset"]');
+  check(`${tag}: Reset the mix`, await G(() => !window.EDICTUM_PROBE.AN().AN.d.mx));
+
+  /* the order of the parts: moved, left out, back to the composer's */
+  const fm0 = await G(() => { const P = window.EDICTUM_PROBE.AN(); return { L: P.anFmList(P.AN.d), chips: document.querySelectorAll('.an-fm-c[data-fj]').length }; });
+  check(`${tag}: the order of the parts lists the composer's`, fm0.L.length >= 2 && fm0.chips === fm0.L.length, fm0);
+  await page.click('[data-an="fm-r"][data-i="0"]');
+  const fm1 = await G(() => { const P = window.EDICTUM_PROBE.AN(), d = P.AN.d, a = P.anArr(P.anClean(d)); return { fm: d.fm, v: d.v, form: a.form, focus: document.activeElement?.dataset?.an + ':' + document.activeElement?.dataset?.i }; });
+  check(`${tag}: › moves the first part later, the arrangement follows, the focus stays with it`, fm1.fm && fm1.fm[0] === fm0.L[1] && fm1.fm[1] === fm0.L[0] && JSON.stringify(fm1.form) === JSON.stringify(fm1.fm.slice(0, fm1.form.length)) && fm1.v === 2 && /:1$/.test(fm1.focus), fm1);
+  await page.click('[data-an="fm-x"][data-i="0"]');
+  const fm2 = await G(() => { const P = window.EDICTUM_PROBE.AN(); return { fm: P.AN.d.fm, say: document.querySelector('.an-fm-say').textContent }; });
+  await (await page.$('.an-fm')).screenshot({ path: path.join(OUT, `anthem-order-${tag}.png`) });
+  await (await page.$('.an-mx')).screenshot({ path: path.join(OUT, `anthem-mixer-${tag}.png`) });
+  check(`${tag}: ✕ leaves a part out, and says what the length holds`, fm2.fm.length === fm0.L.length - 1 && /seconds hold/.test(fm2.say), fm2);
+  await page.click('[data-an="fm-reset"]');
+  check(`${tag}: the composer's order again`, await G(() => !window.EDICTUM_PROBE.AN().AN.d.fm));
+
+  /* who plays when: one instrument sits the refrain out */
+  const sxK = await G(() => [...document.querySelectorAll('.an-sx-t thead th')].map(t => t.textContent));
+  const notes = i => G(i => { const P = window.EDICTUM_PROBE.AN(); return P.anArr(P.anClean(P.AN.d)).tracks[i].length; }, i);
+  const n0 = await notes(i0);
+  await page.click(`[data-an="sx"][data-f="C"][data-v="${i0}"]`);
+  const sx1 = await G(i => { const P = window.EDICTUM_PROBE.AN(), b = document.querySelector(`[data-an="sx"][data-f="C"][data-v="${i}"]`); return { sx: P.AN.d.sx, pressed: b.getAttribute('aria-pressed'), lane: document.querySelectorAll(`#an-sc .an-tr[data-i="${i}"] rect`).length }; }, i0);
+  const n1 = await notes(i0);
+  check(`${tag}: who plays when: a column for each part (${sxK.join(', ')}); the ${i0} sits out the refrain, fewer of its notes drawn`, sxK.includes('Refrain') && JSON.stringify(sx1.sx) === JSON.stringify({ C: [i0] }) && sx1.pressed === 'false' && n1 < n0 && sx1.lane === n1, { sx1, n0, n1 });
+  await page.click('[data-an="sx-reset"]');
+  check(`${tag}: everyone everywhere again`, await G(() => !window.EDICTUM_PROBE.AN().AN.d.sx) && (await notes(i0)) === n0);
+
+  /* Show me four: four tunes, each heard, one kept */
+  const s0 = await G(() => window.EDICTUM_PROBE.AN().AN.d.s);
+  await page.click('[data-an="four"]');
+  check(`${tag}: Show me four: four tunes with these settings`, await G(() => document.querySelectorAll('#an-four .an-4c').length === 4 && window.EDICTUM_PROBE.AN().AN.four.length === 4));
+  if (theme === 'light') await (await page.$('#an-four')).screenshot({ path: path.join(OUT, `anthem-four-${tag}.png`) });
+  await page.click('[data-anp="f1"]');
+  check(`${tag}: tune B plays`, !!await until(() => G(() => { const P = window.EDICTUM_PROBE.AN(); return P.ANP.id === 'f1' && P.ANP.sess && P.ANP.sess.pos() > 0.3; })));
+  const seeds = await G(() => window.EDICTUM_PROBE.AN().AN.four.slice());
+  await page.click('[data-an="four-use"][data-i="1"]');
+  check(`${tag}: “Use tune B” makes it the tune, stops it and closes the four`, await G(s => { const P = window.EDICTUM_PROBE.AN(); return P.AN.d.s === s && !P.AN.four && !document.getElementById('an-four') && !P.ANP.sess; }, seeds[1]) && seeds[1] !== s0);
+  await page.click('[data-an="undo"]');
+  check(`${tag}: Undo brings the old tune back`, await G(s => window.EDICTUM_PROBE.AN().AN.d.s === s, s0));
+
+  /* the lengths: 45 seconds is everyone's, 90 the Club's */
+  await page.click('[data-an="set"][data-f="du"][data-v="45"]');
+  const d45 = await G(() => ({ du: window.EDICTUM_PROBE.AN().AN.d.du, draft: document.querySelector('[data-an="draft"]').disabled }));
+  check(`${tag}: 45 seconds can be saved outside the Club`, d45.du === 45 && !d45.draft, d45);
+  await page.click('[data-an="set"][data-f="du"][data-v="90"]');
+  const d90 = await G(() => ({ du: window.EDICTUM_PROBE.AN().AN.d.du, v: window.EDICTUM_PROBE.AN().AN.d.v, draft: document.querySelector('[data-an="draft"]').disabled, say: document.querySelector('.an-say').textContent }));
+  check(`${tag}: 90 seconds is the Club's, heard but not kept outside it`, d90.du === 90 && d90.v === 2 && d90.draft && /Chancery Club/.test(d90.say), d90);
+  check(`${tag}: no sideways scrolling with the mixer, the order of the parts and who plays when`, !await wide() && await G(() => { const m = document.querySelector('#an-st .an-main'); return m.scrollWidth <= m.clientWidth + 1; }));
+  await page.screenshot({ path: path.join(OUT, `anthem-third-${tag}.png`), fullPage: true });
   await page.click('[data-an="discard"]');
 
   /* composing writes nothing */
@@ -274,6 +389,23 @@ async function run(theme, viewport, tag) {
   check(`${tag}: its title, flag, adoption date and play button`, card.t === 'Song of the Silver Hills' && card.flag && card.date && card.btn, card);
   check(`${tag}: the card at the top names the anthem beside the way into the Studio`, await G(() => { const l = document.querySelector('.hero-an'); return !!l && /“Song of the Silver Hills”/.test(l.textContent) && /Anthem Studio/.test(l.querySelector('[data-an="open"]').textContent); }));
   check(`${tag}: nothing plays by itself on the page`, await G(() => !window.EDICTUM_PROBE.AN().ANP.sess));
+
+  /* the Hall of Anthems, from the anthem's card: the nation's own anthem listed, heard, never stood for by itself */
+  await page.click('#an-card [data-an="hall"]');
+  check(`${tag}: the card opens the Hall of Anthems`, !!await until(() => page.$('dialog#an-hall[open] .an-hl')));
+  const hall = await G(() => { const d = document.getElementById('an-hall'); return { h: d.querySelector('h2').textContent, me: d.querySelectorAll('.an-hl.me').length, yours: /Yours/.test(d.querySelector('.an-hl.me')?.textContent || ''), stand: d.querySelectorAll('.an-hl.me [data-ah="stand"]').length,
+    n: d.querySelector('.an-hl.me .an-hl-n')?.textContent, say: d.querySelector('#an-hall-s').textContent, wide: d.scrollWidth > d.clientWidth + 1 }; });
+  check(`${tag}: its own anthem, marked Yours, a count and no button to stand for itself; offline, nobody stands`, /The anthems of/.test(hall.h) && hall.me === 1 && hall.yours && hall.stand === 0 && hall.n === '0 standing' && /Only the nations of this region stand/.test(hall.say) && !hall.wide, hall);
+  await page.click('#an-hall .an-hl.me [data-anp^="h:"]');
+  check(`${tag}: it plays in the Hall`, !!await until(() => G(() => { const P = window.EDICTUM_PROBE.AN(); return /^h:/.test(P.ANP.id) && P.ANP.sess && P.ANP.sess.pos() > 0.3; })));
+  await page.locator('#an-hall [data-ah-q]').fill('zzzz no such anthem');
+  check(`${tag}: a search that finds nothing says so`, await G(() => /No anthem matches/.test(document.querySelector('#an-hll-w').textContent)));
+  await page.locator('#an-hall [data-ah-q]').fill('');
+  await page.click('#an-hall [data-ah="sort"][data-v="az"]');
+  check(`${tag}: the order can be changed`, await G(() => document.querySelector('#an-hall [data-ah="sort"][data-v="az"]').getAttribute('aria-checked') === 'true'));
+  await page.screenshot({ path: path.join(OUT, `anthem-hall-${tag}.png`) });
+  await page.click('#an-hall [data-ah="close"]');
+  check(`${tag}: closing the Hall stops its music`, !!await until(() => G(() => !document.getElementById('an-hall') && !window.EDICTUM_PROBE.AN().ANP.sess), 3000));
   await page.click('#an-card .an-pb');
   check(`${tag}: it plays from the Overview`, !!await until(() => G(() => { const P = window.EDICTUM_PROBE.AN(); return P.ANP.sess && /^n:/.test(P.ANP.id) && P.ANP.sess.pos() > 0.3; })));
   await page.evaluate(() => document.querySelector('#an-card').scrollIntoView({ block: 'center' }));
