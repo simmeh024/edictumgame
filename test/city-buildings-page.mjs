@@ -71,7 +71,7 @@ try {
   for (const o of offer) check(`the Build tab offers the ${o.k}`, o.b, JSON.stringify(o));
   check('each with an icon', offer.every(o => o.icon), JSON.stringify(offer.map(o => [o.k, o.icon])));
   const water = await P(X => { const T = X.territory(), ct = X.cityState(T).all.find(c => c.fid === X.myId()); const n = window.__game.S.nation; return { w: X.cb3Water(ct.c), p: X.buildProblem(n, ct, 'aqueduct', window.EDICTUM_PROBE.GOLD.stockNow(n, Date.now())) }; });
-  check('a seaside city by the sea is judged on its river or lake, and told why', water.w ? !water.p || water.p.k !== 'need' : water.p && water.p.k === 'need' && /river or a lake within 3 hexes/.test(water.p.t), JSON.stringify(water));
+  check('a seaside city by the sea is judged on its river or lake, and told why', water.w ? !water.p || water.p.k !== 'need' : water.p && water.p.k === 'need' && /river, a lake or a finished canal within 3 hexes/.test(water.p.t), JSON.stringify(water));
   const opts = await page.$('.ct-build, .cx-build, [data-act="ct-build"]'); if (opts) await page.evaluate(() => { const b = document.querySelector('[data-act="ct-build"][data-k="temple"]'); if (b) b.scrollIntoView({ block: 'center' }); });
   await sleep(300); await page.screenshot({ path: path.join(OUT, 'city-buildings-build.png') });
 

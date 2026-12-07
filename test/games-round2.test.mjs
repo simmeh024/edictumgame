@@ -139,8 +139,12 @@ test('the host\'s swap: one drawn event for one not drawn, set before its week, 
   const run = (e, sw, st) => {
     const C = ctx(`
       const BIDS=${JSON.stringify(sw ? [{ id: 'h', sw, st }] : [])},gamesBids=()=>BIDS,rng=s=>{let x=s||1;return ()=>((x=Math.imul(x^x>>>15,2246822507)>>>0)%1e6)/1e6;};
+      ${line('const GAMES_V3=')}
+      ${line('const gmPool=')}
+      ${line('const gmDrawN=')}
       ${fn('edDrawn')}
       ${fn('gmSwapOf')}
+      ${fn('gmSwapFits')}
       ${fn('edEvents')}
       this.r={d:edDrawn(${e}),v:edEvents(${e})};`);
     return C.r;

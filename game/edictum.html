@@ -48,6 +48,19 @@ p{margin:0}
 .boot p{margin:0;max-width:56ch}
 .boot-seal{display:block;margin-bottom:8px}
 .boot-mark{font:italic 600 44px/1 var(--f-display);color:var(--ink)}
+/* the festive logos (data-fest on <html>, set by src/stub.js on their days of the year; not on the loading screen,
+   whose seal is enough): a picture on a clear ground stands in for the word, which stays in the page for screen
+   readers. Its letters are the word's own size (3.59em wide, as the type sets it), in the ink of the theme: each
+   picture comes in a light (dark letters) and a dark version (cream letters), src/logo/<name>-<light|dark>.webp */
+:root[data-fest] .wordmark{display:inline-block;width:var(--fest-w);max-width:100%;height:auto;aspect-ratio:var(--fest-r);background:var(--fest-l) center/contain no-repeat;color:transparent;white-space:nowrap;overflow:hidden;text-indent:110%;vertical-align:middle;flex:none}
+:root[data-fest] .found-head .wordmark{align-self:center}
+:root[data-fest="christmas"]{--fest-w:3.69em;--fest-r:640/165;--fest-l:url(/logo/christmas-light.webp);--fest-d:url(/logo/christmas-dark.webp)}
+:root[data-fest="newyear"]{--fest-w:4.16em;--fest-r:640/204;--fest-l:url(/logo/newyear-light.webp);--fest-d:url(/logo/newyear-dark.webp)}
+:root[data-fest="valentine"]{--fest-w:4.65em;--fest-r:640/202;--fest-l:url(/logo/valentine-light.webp);--fest-d:url(/logo/valentine-dark.webp)}
+:root[data-fest="independence"]{--fest-w:3.63em;--fest-r:640/213;--fest-l:url(/logo/independence-light.webp);--fest-d:url(/logo/independence-dark.webp)}
+:root[data-fest="mexico"]{--fest-w:3.62em;--fest-r:640/192;--fest-l:url(/logo/mexico-light.webp);--fest-d:url(/logo/mexico-dark.webp)}
+:root[data-fest][data-theme="dark"] .wordmark{background-image:var(--fest-d)}
+@media (prefers-color-scheme: dark){:root[data-fest]:not([data-theme="light"]) .wordmark{background-image:var(--fest-d)}}
 .boot-rule{width:48px;height:1px;margin:8px 0;background:var(--accent)}
 .boot-sub,.boot-load{color:var(--ink-2)}
 .boot-legal{margin-top:20px!important;font-size:13px;color:var(--ink-3)}
@@ -1959,6 +1972,17 @@ header.vh:has(.sg-gear)>h1,header.vh:has(.sg-gear)>.eyebrow{padding-right:44px}
 .mp-nat{display:flex;align-items:center;gap:10px}
 .mp-nat .mflag{width:40px}
 .mp-dl{margin:12px 0 0}
+/* canals (game/edictum.html, "canals"): the canal under its border edict and on the result, and the notes under Transport */
+.cnl-box{margin:10px 0 16px;padding:10px 12px;border-radius:6px;border:1px dashed var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--sheet));font-size:14px;line-height:1.45}
+.cnl-box p{margin:0 0 6px}
+.cnl-box ul{list-style:none;margin:0 0 6px;padding-left:2px}
+.cnl-box li.ok b{color:var(--up)}
+.cnl-box li.no b{color:var(--down)}
+.cnl-box .row{margin-top:8px}
+.cnl-box-k{display:block;font:600 10.5px/1.4 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:2px}
+.cnl-panel{margin:8px 0 12px;padding:8px 10px;border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 5%,var(--sheet));font-size:14px;line-height:1.45}
+.cnl-panel p{margin:0 0 6px}
+.cnl-panel .cx-parts li{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .mp-dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0;border-top:1px solid var(--rule);font-size:13.5px}
 .mp-dl dt{color:var(--ink-2);flex:none}
 .mp-dl dd{margin:0;font-weight:600;text-align:right;min-width:0;overflow-wrap:anywhere}
@@ -28582,6 +28606,8 @@ const GAMES_EPOCH=Date.UTC(2026,0,5),GAMES_WEEK=7*DAY,HOST_BONUS=8,FOCUS_BONUS=1
 const BID_COST={timber:60,goods:50,iron:20};
 const NPC_SPORT={'npc-vellmark':'fencing','npc-karvesk':'ice hockey','npc-oskaloo':'frisbee','npc-brennoch':'bell ringing','npc-lucanto':'rowing','npc-tarrow':'polo','npc-marrowmere':'croquet','npc-ilsund':'sea swimming'};
 const NPC_HOSTS=['npc-lucanto','npc-tarrow','npc-marrowmere','npc-vellmark','npc-oskaloo','npc-brennoch','npc-ilsund','npc-karvesk'];
+/* points from buildings (ctxOf counts them): w for each, at most 15 */
+const gevB=(x,k,w)=>Math.min(15,w*((x&&x[k])||0));
 const GAME_EVENTS={
   national:{n:'',sport:1,f:s=>0.4*s.health+0.3*s.happy+0.15*s.weird+0.15*(100-s.corrupt)},
   athletics:{n:'Athletics',sport:1,f:s=>0.45*s.health+0.35*s.happy+0.2*(100-s.corrupt)},
@@ -28593,9 +28619,17 @@ const GAME_EVENTS={
   strongman:{n:'Strongman',sport:1,f:s=>0.5*s.mil+0.3*s.health+0.2*s.cons},
   architecture:{n:'Architecture Prize',f:(s,x)=>0.45*s.culture+0.35*s.wealth+Math.min(20,1.5*x.dev)},
   debate:{n:'Great Debate',f:s=>0.4*s.pol+0.3*s.civil+0.3*s.edu},
-  tattoo:{n:'Military Tattoo',f:(s,x)=>0.6*s.mil+0.2*s.cons+Math.min(15,5*(x.forts+x.barracks))}
+  tattoo:{n:'Military Tattoo',f:(s,x)=>0.6*s.mil+0.2*s.cons+Math.min(15,5*(x.forts+x.barracks))},
+  /* seven more, drawn from GAMES_V3 on (round three) */
+  marathon:{n:'Marathon',sport:1,f:(s,x)=>0.4*s.health+0.3*s.env+0.3*s.safety+gevB(x,'cities',3)},
+  flowers:{n:'Flower Show',f:(s,x)=>0.5*s.env+0.3*s.culture+0.2*s.happy+gevB(x,'farm',3)},
+  fire:{n:'Fire Brigade Games',sport:1,f:(s,x)=>0.4*s.safety+0.3*s.health+0.3*(100-s.crime)+gevB(x,'hospital',5)},
+  tug:{n:'Tug of War',sport:1,f:(s,x)=>0.4*s.equal+0.3*s.health+0.3*s.cons+gevB(x,'barracks',5)},
+  choir:{n:'Choir Festival',f:(s,x)=>0.4*s.relig+0.4*s.culture+0.2*s.happy+gevB(x,'halls',5)},
+  inventors:{n:'Inventors’ Fair',f:(s,x)=>0.4*s.sci+0.3*s.econ+0.3*s.weird+gevB(x,'works',3)},
+  paperwork:{n:'Paperwork Pentathlon',f:(s,x)=>0.4*(100-s.corrupt)+0.3*s.tax+0.3*s.edu+gevB(x,'univ',5)}
 };
-const EV_HINT={national:'health, happiness and a little weirdness',athletics:'health, happiness and clean sport',olympiad:'science and education',cookery:'culture and tourism',song:'culture, weirdness and happiness',chess:'education and science',regatta:'wealth, tourism and a harbour',strongman:'military, health and tradition',architecture:'culture, wealth and buildings',debate:'political freedom, civil rights and education',tattoo:'military, fortresses and barracks'};
+const EV_HINT={national:'health, happiness and a little weirdness',athletics:'health, happiness and clean sport',olympiad:'science and education',cookery:'culture and tourism',song:'culture, weirdness and happiness',chess:'education and science',regatta:'wealth, tourism and a harbour',strongman:'military, health and tradition',architecture:'culture, wealth and buildings',debate:'political freedom, civil rights and education',tattoo:'military, fortresses and barracks',marathon:'health, clean air, safety and cities to run through',flowers:'eco-friendliness, culture and farms',fire:'safety, health, low crime and hospitals',tug:'income equality, health, tradition and barracks',choir:'religion, culture and great halls to sing in',inventors:'science, economic freedom, weirdness and factories',paperwork:'clean government, income tax, education and universities'};
 /* Games, round two (2026-11-23). Training sessions paid for in materials (TRAIN_PTS each, TRAIN_MAX a week, each dearer
    by TRAIN_STEP of the first: en.tr {event: sessions}); tactics for the day (en.m {event: 's' play safe | 'b' go for
    broke}) against a roll on the day that nobody sees until the Games end (GTAC: how far it can swing, steady without a
@@ -28604,8 +28638,16 @@ const EV_HINT={national:'health, happiness and a little weirdness',athletics:'he
    with its mascot (bid ms, mn). GAMES_V2: the first edition with the roll on the day, so every podium before it stays
    exactly as it was. */
 const GAMES_V2=46,TRAIN_PTS=3,TRAIN_MAX=3,TRAIN_STEP=0.5,BOY_GW=5,BOY_TOUR=4;
-const TRAIN_COST={national:{food:30,goods:10},athletics:{food:30,goods:10},olympiad:{goods:20},cookery:{food:40},song:{goods:20},chess:{goods:20},regatta:{timber:20,goods:10},strongman:{food:30,iron:5},architecture:{timber:30,goods:10},debate:{goods:20},tattoo:{food:20,iron:10}};
-const TRAIN_WHAT={national:'kit and meals for the squad',athletics:'kit and meals for the squad',olympiad:'textbooks and laboratory time',cookery:'ingredients to practise with',song:'studio time and costumes',chess:'books, boards and a coach',regatta:'boats and sails',strongman:'meals and iron weights',architecture:'models and timber',debate:'books and speech coaching',tattoo:'drill and brass polish'};
+/* Games, round three (2026-12-07): seven more events (GEV_NEW) and five drawn a week instead of four, so six events with
+   the host's national sport, both from GAMES_V3 (the week of Mon 14 Dec 2026). Every earlier edition draws four from the
+   first ten exactly as before (the new keys come last, so the shuffle is the same), and no older podium moves */
+const GAMES_V3=49,GEV_NEW=['marathon','flowers','fire','tug','choir','inventors','paperwork'];
+/* the events week e may draw (and a host may swap in), and how many it draws besides the national sport */
+const gmPool=e=>Object.keys(GAME_EVENTS).filter(k=>k!=='national'&&(e>=GAMES_V3||!GEV_NEW.includes(k)));
+const gmDrawN=e=>e>=GAMES_V3?5:4;
+const gmNumW=k=>['no','one','two','three','four','five','six','seven','eight'][k]||String(k);
+const TRAIN_COST={national:{food:30,goods:10},athletics:{food:30,goods:10},olympiad:{goods:20},cookery:{food:40},song:{goods:20},chess:{goods:20},regatta:{timber:20,goods:10},strongman:{food:30,iron:5},architecture:{timber:30,goods:10},debate:{goods:20},tattoo:{food:20,iron:10},marathon:{food:30,goods:10},flowers:{food:20,timber:10},fire:{goods:20,iron:5},tug:{food:30,goods:10},choir:{goods:20},inventors:{goods:10,iron:10},paperwork:{goods:20}};
+const TRAIN_WHAT={national:'kit and meals for the squad',athletics:'kit and meals for the squad',olympiad:'textbooks and laboratory time',cookery:'ingredients to practise with',song:'studio time and costumes',chess:'books, boards and a coach',regatta:'boats and sails',strongman:'meals and iron weights',architecture:'models and timber',debate:'books and speech coaching',tattoo:'drill and brass polish',marathon:'running shoes and a great many bananas',flowers:'seeds, compost and a greenhouse',fire:'hoses, ladders and a practice fire',tug:'a long rope and hearty meals',choir:'sheet music and throat sweets',inventors:'spare parts and a shed to tinker in',paperwork:'forms, carbon paper and sharp pencils'};
 const GTAC={'':{n:'Steady',d:4,h:'a little luck either way'},s:{n:'Play safe',d:1,h:'almost no luck either way'},b:{n:'Go for broke',d:14,h:'a big swing, up or down'}};
 const edOf=t=>Math.floor((t-GAMES_EPOCH)/GAMES_WEEK);
 const edStart=e=>GAMES_EPOCH+e*GAMES_WEEK;
@@ -28616,13 +28658,15 @@ const GAMES_WORD={meridian:'Meridian',frostmarch:'Frostmarch',northernpale:'Pale
 function gamesWord(){const r=typeof REG!=='undefined'&&REG?REG:null;if(!r)return 'Meridian';return GAMES_WORD[r.id]||String(r.name||'Meridian').replace(/^The\s+/i,'').split(/\s+/)[0]||'Meridian';}
 function gamesLocal(t){const w=gamesWord();return w==='Meridian'||typeof t!=='string'?t:t.replace(/Meridian Games/g,w+' Games');}
 const edName=e=>'the '+ordinal(e+1)+' '+gamesWord()+' Games';
-/* the week's draw: the host's national sport and four more; the host may swap one of the four (gmSwapOf) */
-function edDrawn(e){const r=rng(hash('games:'+e)),pool=Object.keys(GAME_EVENTS).filter(k=>k!=='national');for(let i=pool.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}return ['national'].concat(pool.slice(0,4));}
+/* the week's draw: the host's national sport and four more (five from GAMES_V3); the host may swap one of them (gmSwapOf) */
+function edDrawn(e){const r=rng(hash('games:'+e)),pool=gmPool(e);for(let i=pool.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}return ['national'].concat(pool.slice(0,gmDrawN(e)));}
 function edEvents(e){const d=edDrawn(e);try{const s=gmSwapOf(e);if(s){const i=d.indexOf(s[0]);if(i>0&&!d.includes(s[1]))d[i]=s[1];}}catch(x){}return d;}
 /* a swap the winning bid asked for ('out>in'), set before its week began */
 const gmEvOk=k=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(GAME_EVENTS,k);
 function gmSwapParse(sw){if(typeof sw!=='string')return null;const p=sw.split('>');return p.length===2&&p[0]!==p[1]&&gmEvOk(p[0])&&gmEvOk(p[1])&&p[0]!=='national'&&p[1]!=='national'?p:null;}
-function gmSwapOf(e){if(e<GAMES_V2)return null;const b=gamesBids(e)[0];return b&&b.sw&&b.st<edStart(e)?gmSwapParse(b.sw):null;}
+function gmSwapOf(e){if(e<GAMES_V2)return null;const b=gamesBids(e)[0],p=b&&b.sw&&b.st<edStart(e)?gmSwapParse(b.sw):null;return gmSwapFits(e,p)?p:null;}
+/* a swap that week e can hold: drops one of its drawn events for one it may draw and has not */
+function gmSwapFits(e,p){if(!p)return false;const d=edDrawn(e);return d.indexOf(p[0])>0&&!d.includes(p[1])&&gmPool(e).includes(p[1]);}
 function gamesBids(e){
   const out=[];
   for(const x of allNations()){if(x.npc)continue;const bs=(x.n.games&&x.n.games.bids)||[];const b=bs.find(q=>q.e===e&&q.t<edStart(e));if(b)out.push({id:x.id,n:x.n,s:b.s,t:b.t,me:!!x.me,sw:b.sw||'',st:b.st||0,ms:b.ms||'',mn:b.mn||''});}
@@ -28633,11 +28677,13 @@ function npcHost(e){const L=NPC_HOSTS.length;return L?NPC_HOSTS[((e%L)+L)%L]:nul
 function gamesHost(e){const b=gamesBids(e);if(b.length)return {id:b[0].id,n:b[0].n,player:true};const id=npcHost(e);return {id,n:NPC_BY_ID[id],player:false};}
 function evName(ev,host){if(ev!=='national')return GAME_EVENTS[ev].n;const s=host.player?(host.n.sport||'football'):NPC_SPORT[host.id];return cap1(s);}
 function ctxOf(id){
-  const z={coast:0,dev:0,forts:0,barracks:0};
-  if(NPC_SET.has(id)){for(const c of npcCities(id)){z.dev+=c.b.length;if(c.b.includes('harbour'))z.coast=1;if(c.b.includes('fortress'))z.forts++;if(c.b.includes('barracks'))z.barracks++;}return z;}
+  const z={coast:0,dev:0,forts:0,barracks:0,cities:0,farm:0,hospital:0,halls:0,works:0,univ:0};
+  /* the buildings the round-three events count, city by city */
+  const more=b=>{z.cities++;for(const k of b){if(k==='farm')z.farm++;else if(k==='hospital')z.hospital++;else if(k==='cathedral'||k==='theatre')z.halls++;else if(k==='factory'||k==='asm')z.works++;else if(k==='university')z.univ++;}};
+  if(NPC_SET.has(id)){for(const c of npcCities(id)){z.dev+=c.b.length;if(c.b.includes('harbour'))z.coast=1;if(c.b.includes('fortress'))z.forts++;if(c.b.includes('barracks'))z.barracks++;more(c.b);}return z;}
   const T=territory(),i=T.byId[id];if(i===undefined)return z;
   const CS=cityState(T);z.dev=CS.agg[i].dev;
-  for(const ct of CS.all){if(!ct.active||ct.hi!==i)continue;if(ct.done.includes('harbour'))z.coast=1;else if(isCoastal(ct.c))z.coast=Math.max(z.coast,0.5);if(ct.done.includes('fortress'))z.forts++;if(ct.done.includes('barracks'))z.barracks++;}
+  for(const ct of CS.all){if(!ct.active||ct.hi!==i)continue;if(ct.done.includes('harbour'))z.coast=1;else if(isCoastal(ct.c))z.coast=Math.max(z.coast,0.5);if(ct.done.includes('fortress'))z.forts++;if(ct.done.includes('barracks'))z.barracks++;more(ct.done);}
   return z;
 }
 function baseScores(n,id,focus,tr){
@@ -28758,7 +28804,7 @@ function medalTable(cur){
 function gamesView(){
   const n=S.nation,now=Date.now(),e=edOf(now),host=gamesHost(e),evs=edEvents(e),en=entryOf(n,e),id=myId(),v2=e>=GAMES_V2,away=!!(en&&en.bo&&host.id!==id);
   const msg=S.gamesMsg?`<p class="war-msg">${esc(S.gamesMsg)}</p>`:'';
-  const head=`<header class="vh"><p class="eyebrow">Meridian Games Committee</p><h1>The Meridian Games</h1><p>Every week the nations of ${REGION} send teams to five events. Your scores come from your census figures, your Minister of Culture and Sport, your buildings, the training you pay for and a dash of luck on the day. Your team enters automatically whenever you make a decision during the week, and its scores are updated each time. Medals lift your people’s spirits, and hosting brings the crowds.</p></header>`;
+  const head=`<header class="vh"><p class="eyebrow">Meridian Games Committee</p><h1>The Meridian Games</h1><p>Every week the nations of ${REGION} send teams to ${gmNumW(evs.length)} events. Your scores come from your census figures, your Minister of Culture and Sport, your buildings, the training you pay for and a dash of luck on the day. Your team enters automatically whenever you make a decision during the week, and its scores are updated each time. Medals lift your people’s spirits, and hosting brings the crowds.</p></header>`;
   const live=gamesResults(e),mine=en?en.sc:baseScores(n,id,null),st=stockNow(n,now),used=gmTrUsed(en&&en.tr);
   const evRows=evs.map(ev=>{
     const rows=live.res[ev],myRank=rows.findIndex(r=>r.p.id===id),focus=en&&en.f===ev;
@@ -28790,8 +28836,8 @@ function gamesView(){
   ${gamesRecordsHTML(hideLast?e-1:e)}${OBS?'':gamesCabinetHTML(n)}
   <section class="section"><h2 class="h2">Host ${esc(edName(e+1))}</h2>
     <p class="muted">Hosting adds ${HOST_BONUS} points to every event for your team, and brings tourism, culture and happiness once the Games are over, at a small cost to incomes. A bid costs ${costText(BID_COST)}, all returned if you lose. Until this week’s Games end you can raise your bid, or withdraw it and get three quarters of your stake back. The strongest bid wins: culture, tourism, wealth, cities and buildings all count.</p>
-    ${nextBids.length?`<ul class="bids">${nextBids.map((b,i)=>{const p=gmSwapParse(b.sw);return `<li><span>${i===0?'<span class="pill up">Leading</span> ':''}${b.me?'<b>'+esc(b.n.name)+'</b>':esc(b.n.name)}${p?`<span class="hint gm-bsw"> · would swap the ${esc(evName(p[0],{player:true,n:b.n}))} for the ${esc(evName(p[1],{player:true,n:b.n}))}</span>`:''}</span><span class="num">Bid strength ${b.s}</span></li>`;}).join('')}</ul>`:`<p class="hint" style="margin-top:10px">No bids yet.${NPC_BY_ID[npcHost(e+1)]?` Without one, ${esc(NPC_BY_ID[npcHost(e+1)].name)} hosts.`:''}</p>`}
-    <p class="hint gm-draw">Next week’s draw: the host’s national sport, ${esc(list(edDrawn(e+1).slice(1).map(k=>GAME_EVENTS[k].n)))}. The winning host may swap one of those four for another event.</p>
+    ${nextBids.length?`<ul class="bids">${nextBids.map((b,i)=>{const p0=gmSwapParse(b.sw),p=gmSwapFits(e+1,p0)?p0:null;return `<li><span>${i===0?'<span class="pill up">Leading</span> ':''}${b.me?'<b>'+esc(b.n.name)+'</b>':esc(b.n.name)}${p?`<span class="hint gm-bsw"> · would swap the ${esc(evName(p[0],{player:true,n:b.n}))} for the ${esc(evName(p[1],{player:true,n:b.n}))}</span>`:''}</span><span class="num">Bid strength ${b.s}</span></li>`;}).join('')}</ul>`:`<p class="hint" style="margin-top:10px">No bids yet.${NPC_BY_ID[npcHost(e+1)]?` Without one, ${esc(NPC_BY_ID[npcHost(e+1)].name)} hosts.`:''}</p>`}
+    <p class="hint gm-draw">Next week’s draw: the host’s national sport, ${esc(list(edDrawn(e+1).slice(1).map(k=>GAME_EVENTS[k].n)))}. The winning host may swap one of those ${gmNumW(gmDrawN(e+1))} for another event.</p>
     <div class="row" style="margin-top:14px"${OBS?' hidden':''}>${myBid?c3BidTools(n,myBid,st):!canFeature(n,'host')?`<span class="pill">Unlocks at ${fmtPopShort(featureAt('host'))} people</span>`:`<button class="btn" data-act="g-bid"${miss.length?' disabled':''}>Bid to host (strength ${bidStrength(n)})</button>`}</div>
     ${!OBS&&myBid?c3BidNote(n,myBid,st)+gmSwapHTML(e+1,myBid)+`<div class="gm-bidm"><p class="lbl">If you win: your mascot</p>${gmPickHTML(e+1,myBid,{player:true,id,n})}</div>`:''}${!OBS&&!myBid&&miss.length?`<p class="hint" style="margin-top:8px">You need ${esc(list(miss))} more in your stockpile.</p>`:''}
   </section>`;
@@ -28809,13 +28855,24 @@ const GEV_PARTS={
   strongman:[['mil',.5],['health',.3],['cons',.2]],
   architecture:[['culture',.45],['wealth',.35],['dev',1.5]],
   debate:[['pol',.4],['civil',.3],['edu',.3]],
-  tattoo:[['mil',.6],['cons',.2],['forts',5]]
+  tattoo:[['mil',.6],['cons',.2],['forts',5]],
+  marathon:[['health',.4],['env',.3],['safety',.3],['cities',3]],
+  flowers:[['env',.5],['culture',.3],['happy',.2],['farm',3]],
+  fire:[['safety',.4],['health',.3],['lawful',.3],['hospital',5]],
+  tug:[['equal',.4],['health',.3],['cons',.3],['barracks',5]],
+  choir:[['relig',.4],['culture',.4],['happy',.2],['halls',5]],
+  inventors:[['sci',.4],['econ',.3],['weird',.3],['works',3]],
+  paperwork:[['clean',.4],['tax',.3],['edu',.3],['univ',5]]
 };
+/* the buildings each round-three event counts (gevB), in words */
+const GEV_BLD={cities:'Cities on the route',farm:'Farm Estates',hospital:'Hospitals',barracks:'Barracks',halls:'Grand Cathedrals and Theatres',works:'Factories and Assembly Plants',univ:'Universities'};
 function gevPart(k,w,s,x){
   if(k==='clean')return [`${Math.round(w*100)}% of clean government (100 − corruption ${Math.round(s.corrupt)})`,w*(100-s.corrupt)];
   if(k==='coast')return [x.coast>=1?'A harbour in one of your cities':x.coast>0?'A coastal city (a harbour scores more)':'No coastal city or harbour',w*x.coast];
   if(k==='dev')return [`Buildings in your cities (${x.dev}, at most 20 points)`,Math.min(20,w*x.dev)];
   if(k==='forts')return [`Fortresses and barracks (${x.forts+x.barracks}, at most 15 points)`,Math.min(15,w*(x.forts+x.barracks))];
+  if(k==='lawful')return [`${Math.round(w*100)}% of low crime (100 − crime ${Math.round(s.crime)})`,w*(100-s.crime)];
+  if(GEV_BLD[k])return [`${GEV_BLD[k]} (${x[k]||0}, ${w} points each, at most 15)`,gevB(x,k,w)];
   return [`${Math.round(w*100)}% of ${STATS[k]?STATS[k].n:k} (${Math.round(s[k]||0)})`,w*(s[k]||0)];
 }
 /* rows of [words, points] and the total, which is the score shown for the event */
@@ -28968,9 +29025,9 @@ function gmBoyHTML(e,host,en){
   if(S.gmBoyAsk)return `<div class="war-box calm gm-boy" role="group" aria-labelledby="gm-boy-h"><p id="gm-boy-h"><b>Boycott ${esc(edName(e))} in ${C}?</b> Your team stays home this week: it competes in nothing and wins no medals. Each nation that stays away costs the host 1 tourism of what hosting brings (up to ${BOY_TOUR}), and the whole region hears of it.${npc?` ${H} will think less of you (−${BOY_GW} goodwill).`:''} You can change your mind until the Games end.</p><div class="row"><button class="btn danger" data-act="g-boy">Boycott the Games</button><button class="btn ghost" data-act="g-boy-no">Keep competing</button></div></div>`;
   return `<p class="gm-boy-l"><button type="button" class="linkish small" data-act="g-boy-ask">Boycott these Games…</button></p>`;
 }
-/* the host's pick: swap one of next week's four drawn events for another, set on the bid */
+/* the host's pick: swap one of next week's drawn events (four, five from GAMES_V3) for another, set on the bid */
 function gmSwapHTML(e1,b){
-  const d=edDrawn(e1),cur=gmSwapParse(b.sw),ins=Object.keys(GAME_EVENTS).filter(k=>k!=='national'&&!d.includes(k));
+  const d=edDrawn(e1),p0=gmSwapParse(b.sw),cur=gmSwapFits(e1,p0)?p0:null,ins=gmPool(e1).filter(k=>!d.includes(k));
   return `<div class="gm-swap" role="group" aria-labelledby="gm-sw-h"><p class="lbl" id="gm-sw-h">If you win: swap one event</p>
     <div class="row gm-sw-row"><div class="field"><label for="gm-sw-o">Drop</label><select class="input" id="gm-sw-o"><option value="">Choose…</option>${d.slice(1).map(k=>`<option value="${k}"${cur&&cur[0]===k?' selected':''}>${esc(GAME_EVENTS[k].n)}</option>`).join('')}</select></div>
     <div class="field"><label for="gm-sw-i">Hold instead</label><select class="input" id="gm-sw-i"><option value="">Choose…</option>${ins.map(k=>`<option value="${k}"${cur&&cur[1]===k?' selected':''}>${esc(GAME_EVENTS[k].n)}</option>`).join('')}</select></div>
@@ -29013,7 +29070,7 @@ function gmSetSwap(clear){
   let sw='';
   if(!clear){const o=(document.getElementById('gm-sw-o')||{}).value||'',i=(document.getElementById('gm-sw-i')||{}).value||'',d=edDrawn(e1);
     if(!o||!i){S.gamesMsg='Choose the event to drop and the one to hold instead.';render();return;}
-    if(!d.includes(o)||d.includes(i)||!gmSwapParse(o+'>'+i))return;sw=o+'>'+i;}
+    if(!d.includes(o)||d.includes(i)||!gmSwapFits(e1,gmSwapParse(o+'>'+i)))return;sw=o+'>'+i;}
   const n=clone(n0),b=c3MyBid(n,e1);if(sw){b.sw=sw;b.st=now;}else{delete b.sw;delete b.st;}
   commit(n);S.gamesMsg='';render();
   const f=document.querySelector('#main [data-act="g-swap"]');if(f)try{f.focus({preventScroll:true});}catch(x){}
@@ -33185,10 +33242,10 @@ function helpBody(n){
       <p>The expedition rolls a twenty-sided die against the site’s difficulty, from ${Math.min(...dcs)} on farmland to ${Math.max(...dcs)} on mountains. Science, education, a genius in the cabinet and earlier traces help, as do mountain troops in high country and a navy on islets; foreign soil and long journeys hurt.</p>
       <dl class="help-tbl">${EXP_TABLE.map(([r,l])=>`<div><dt>${r}</dt><dd>${l}</dd></div>`).join('')}</dl>
       <p>The first nation to make a discovery names the site and gains its rewards, and a follow-up edict may come of it. A remarkable discovery gives half as much again and a bonus land credit. Exploring a site on another nation’s land costs goodwill with it.</p>${G(go('explore','Open expeditions'))}`,
-    games:`<p>Every week the nations of ${REGION} meet at the Meridian Games in five events: the host’s national sport and four more drawn for that week. Your team enters automatically whenever you make a decision during the week.</p>
+    games:`<p>Every week the nations of ${REGION} meet at the Meridian Games in ${num(gmDrawN(edOf(Date.now()))+1)} events: the host’s national sport and ${num(gmDrawN(edOf(Date.now())))} more drawn for that week, from ${num(gmPool(edOf(Date.now())).length)} in all. Your team enters automatically whenever you make a decision during the week.</p>
       <p>Scores come from your census figures, your Minister of Culture and Sport, your buildings and luck on the day. Focus your training on one event for ${FOCUS_BONUS} more points, and book up to ${num(TRAIN_MAX)} training sessions a week at ${num(TRAIN_PTS)} points each, paid for in the materials each event needs. On the day itself every event adds a roll that nobody sees until the Games end: play safe and it hardly moves, go for broke and it can swing ${num(GTAC.b.d)} points either way. Medals lift happiness, and gold medals culture too.</p>
       <p>Each week opens with the host’s ceremony: its flag, its motto and a mascot it chooses. A nation at war with the host stays home, and any nation may boycott a host’s Games: it wins nothing that week, and every nation that stays away costs the host part of the tourism hosting brings.</p>
-      <p>From ${fp('host')} people you can bid to host next week’s Games for ${cost(BID_COST)}, returned if you lose. The strongest bid wins${typeof C3_RAISE_MAX==='number'?`; you can raise your bid up to ${num(C3_RAISE_MAX)} times, or withdraw it, though the committee keeps part of the stake`:''}. The winning bid may swap one of the four drawn events for another. The host’s team scores ${HOST_BONUS} more in every event, and hosting brings tourism, culture and happiness at a small cost to incomes. Enhanced Sport makes your team score 10% more, but one Games in four it is disqualified.</p>${G(go('games','Open the Games'))}`,
+      <p>From ${fp('host')} people you can bid to host next week’s Games for ${cost(BID_COST)}, returned if you lose. The strongest bid wins${typeof C3_RAISE_MAX==='number'?`; you can raise your bid up to ${num(C3_RAISE_MAX)} times, or withdraw it, though the committee keeps part of the stake`:''}. The winning bid may swap one of the ${num(gmDrawN(edOf(Date.now())+1))} drawn events for another. The host’s team scores ${HOST_BONUS} more in every event, and hosting brings tourism, culture and happiness at a small cost to incomes. Enhanced Sport makes your team score 10% more, but one Games in four it is disqualified.</p>${G(go('games','Open the Games'))}`,
     navy:`<p>A Blue-Water Navy is a policy. With it your troops cross the sea without losing strength, and your explorers travel 15 hexes further and do better on remote islets. It comes from edicts: coastal nations meet them most often${navy.length?`, among them ${list(navy)}`:''}${lake?', and even a landlocked nation may be offered a fleet on its lakes':''}. Coastal Batteries, from similar edicts, make your coastal hexes 25% harder to take.</p>`,
     cab:`<p>Seven ministers run your departments. Each has a skill from 1 to 5, one or two traits and a loyalty score. Skill above 3 helps their department and skill below 3 hurts it: the economy, the army, affinity with computer nations, your defences, building speed, growth or Games scores. Traits add quirks.</p>
       <p>Loyalty rises and falls with the edicts you decide and the ministers you sack. Below 20 a minister is plotting: their skill counts half, and every ${hrs(RESIGN_SLOT)} there is a one-in-five chance they resign. You can replace a minister on the Government page once every ${hrs(SACK_MS)}, but sacking upsets the rest of the cabinet.</p>
@@ -33672,6 +33729,9 @@ const colF=f=>({f});
 const colB=k=>colT('build:'+k,1);
 const colMile=i=>colT('mile:'+i,1);
 const colMed=ev=>({f:n=>['g','s','b'].some(c=>tallyOf(n,'medal:'+ev+':'+c)>0)});
+/* the same for an event added later: nw, when it was added (edStart(GAMES_V3), Mon 14 Dec 2026), so a set finished
+   before then stays finished (colSetDone) */
+const colMedNew=ev=>({...colMed(ev),nw:Date.UTC(2026,11,14)});
 const colCoin=id=>colAny('trade:'+id,'dm:'+id,'deal:'+id);
 const colSite=k=>colT('site:'+k,1);
 const colAge=d=>({f:(n,X)=>!!n.founded&&X.now-n.founded>=d*DAY,p:(n,X)=>[Math.max(0,Math.floor((X.now-(n.founded||X.now))/YEAR_MS)),Math.round(d/2)]});
@@ -33723,6 +33783,13 @@ const COL_SETS=[
   ['me-architecture','The Plumb Line','dividers','#9C6B3F','u','From the Architecture Prize. It hangs perfectly straight, which is more than can be said for the winning tower.','Win a medal at the Architecture Prize.',colMed('architecture')],
   ['me-debate','The Gavel of Reason','gavel','#7A4A2A','u','From the Great Debate, which your team won by agreeing with everyone in turn.','Win a medal at the Great Debate.',colMed('debate')],
   ['me-tattoo','The Bugle of the Tattoo','bugle','#C9961A','u','From the Military Tattoo. It plays one note, very loudly, at dawn.','Win a medal at the Military Tattoo.',colMed('tattoo')],
+  ['me-marathon','The Running Shoe','boot','#E07A2E','u','From the Marathon. Worn for forty-two kilometres and never washed since, by order of the Ministry of Culture and Sport.','Win a medal in the Marathon.',colMedNew('marathon')],
+  ['me-flowers','The Silver Trowel','spade','#8FA3A8','u','From the Flower Show. The winning rose was measured, photographed and briefly sniffed by a minister.','Win a medal at the Flower Show.',colMedNew('flowers')],
+  ['me-fire','The Fire Bell','bell','#C0392B','u','From the Fire Brigade Games. It is rung only for real fires and on the anniversary of the win.','Win a medal at the Fire Brigade Games.',colMedNew('fire')],
+  ['me-tug','The Anchor’s Medal','anchor','#6B7B8C','u','From the Tug of War, for the last puller on the rope, who is called the anchor and did not move all afternoon.','Win a medal in the Tug of War.',colMedNew('tug')],
+  ['me-choir','The Golden Hymn Sheet','music','#D4AF37','u','From the Choir Festival. The altos were magnificent. The tenors have asked not to be mentioned.','Win a medal at the Choir Festival.',colMedNew('choir')],
+  ['me-inventors','The Cog of Genius','gear','#7F8C8D','u','From the Inventors’ Fair, where your machine peeled an apple in only eleven steps.','Win a medal at the Inventors’ Fair.',colMedNew('inventors')],
+  ['me-paperwork','The Seal of Prompt Approval','seal','#A93226','u','From the Paperwork Pentathlon: a tax return, a planning form, a parking appeal, a passport renewal and a dog licence, all in triplicate before lunch.','Win a medal at the Paperwork Pentathlon.',colMedNew('paperwork')],
   ['me-gold','The Golden Haul','medallion','#D4A52A','l','Ten gold medals, melted into one larger gold medal by a jeweller who misunderstood the brief.','A great weight of gold, won over many Games.',colT('medal:g',10)]]},
  {id:'treaty',n:'The Treaty Room',d:'War and peace in the order they happened, signed in triplicate and filed by a clerk who has seen everything twice.',u:['c-anchor'],fx:{safety:1},items:[
   ['tr-war','The Declaration of War','scroll','#B3302A','c','Signed in a hurry and read aloud slowly. The tea ring on the original is believed to be nerves.','Declare war on another nation.',colT('log:war',1)],
@@ -34027,7 +34094,7 @@ const colName=(a,n)=>colFill(a.n,n);
 const colIn=(a,n)=>colName(a,n).replace(/^(The|A|An) /,w=>w.toLowerCase());
 const colSetThe=s=>/^The /.test(s.n)?s.n.replace(/^The /,'the '):'the '+s.n;
 function colOwned(n){return (n&&n.coll&&typeof n.coll==='object')?n.coll:{};}
-function colSetDone(n,s){const c=colOwned(n);return s.items.every(a=>c[a.id]);}
+function colSetDone(n,s){const c=colOwned(n),t=n&&n.colS&&+n.colS[s.id]||0;return s.items.every(a=>c[a.id]||(t>0&&a.q&&a.q.nw>t));}
 function collCount(n){const c=colOwned(n);let k=0;for(const id in c)if(COL_BY_ID[id])k++;return k;}
 function collSetsDone(n){let k=0;for(const s of COL_SETS)if(colSetDone(n,s))k++;return k;}
 function collTotal(){return COL_ITEMS.length;}
@@ -53211,6 +53278,19 @@ const FR_UI={
 "Military statistics":"Statistiques militaires",
 "Military Tattoo":"Parade militaire",
 "military, fortresses and barracks":"armée, forteresses et casernes",
+"Flower Show":"Concours floral",
+"Fire Brigade Games":"Jeux des pompiers",
+"Tug of War":"Tir à la corde",
+"Choir Festival":"Festival de chorales",
+"Inventors’ Fair":"Foire des inventeurs",
+"Paperwork Pentathlon":"Pentathlon administratif",
+"health, clean air, safety and cities to run through":"santé, air pur, sécurité et villes à traverser",
+"eco-friendliness, culture and farms":"écologie, culture et fermes",
+"safety, health, low crime and hospitals":"sécurité, santé, faible criminalité et hôpitaux",
+"income equality, health, tradition and barracks":"égalité des revenus, santé, tradition et casernes",
+"religion, culture and great halls to sing in":"religion, culture et grandes salles où chanter",
+"science, economic freedom, weirdness and factories":"science, liberté économique, bizarrerie et usines",
+"clean government, income tax, education and universities":"gouvernement intègre, impôt sur le revenu, éducation et universités",
 "Mills, docks, drizzle and gin along a grey estuary":"Moulins, docks, crachin et gin le long d’un estuaire gris",
 "Minimum wage":"Salaire minimum",
 "Minister of Culture and Sport":"Ministre de la Culture et des Sports",
@@ -54345,6 +54425,7 @@ const FR_UI={
 ["{n} desk tasks left today","{n} tâches du bureau restent aujourd’hui"],
 ["Pick one event to focus your training on for {n1} more points, and book up to {n2} extra training sessions a week at +{n3} each, paid for in materials, each dearer than the last ({n4} left this week). On the day each event adds a roll nobody sees until the Games end: choose play safe (±{n5}), steady (±{n6}) or go for broke (±{n7}). Scores shown include this week’s form, but not the day itself.", "Choisissez une épreuve sur laquelle concentrer l’entraînement pour {n1} points de plus, et réservez jusqu’à {n2} séances d’entraînement supplémentaires par semaine à +{n3} chacune, payées en matériaux, chacune plus chère que la précédente ({n4} restante{n4?s} cette semaine). Le jour J, chaque épreuve ajoute un tirage que personne ne voit avant la fin des Jeux : choisissez jouer la sécurité (±{n5}), stable (±{n6}) ou tout risquer (±{n7}). Les scores affichés incluent la forme de la semaine, mais pas le jour J."],
 ["Next week’s draw: the host’s national sport, {x}. The winning host may swap one of those four for another event.", "Tirage de la semaine prochaine : le sport national de l’hôte, {x}. L’hôte retenu peut échanger l’une de ces quatre épreuves contre une autre."],
+["Next week’s draw: the host’s national sport, {x}. The winning host may swap one of those five for another event.", "Tirage de la semaine prochaine : le sport national de l’hôte, {x}. L’hôte retenu peut échanger l’une de ces cinq épreuves contre une autre."],
 ["The {n}st {x1} Games open in {x2}", "Ouverture des {n}{n?ers|es} Jeux de {x1} à {x2}"],
 ["The {n}nd {x1} Games open in {x2}", "Ouverture des {n}es Jeux de {x1} à {x2}"],
 ["The {n}rd {x1} Games open in {x2}", "Ouverture des {n}es Jeux de {x1} à {x2}"],
@@ -54356,6 +54437,7 @@ const FR_UI={
 ["Trained ×{n}", "Entraînée ×{n}"],
 ["Training sessions ({n})", "Séances d’entraînement ({n})"],
 ["Every week the nations of {x} send teams to five events. Your scores come from your census figures, your Minister of Culture and Sport, your buildings, the training you pay for and a dash of luck on the day. Your team enters automatically whenever you make a decision during the week, and its scores are updated each time. Medals lift your people’s spirits, and hosting brings the crowds.","Chaque semaine, les nations de {x} envoient des équipes à cinq épreuves. Vos scores dépendent de vos chiffres du recensement, de votre ministre de la Culture et des Sports, de vos bâtiments, de l’entraînement que vous payez et d’un brin de chance le jour J. Votre équipe est inscrite automatiquement dès que vous prenez une décision dans la semaine, et ses scores sont mis à jour à chaque fois. Les médailles remontent le moral de votre peuple, et accueillir les Jeux attire les foules."],
+["Every week the nations of {x} send teams to six events. Your scores come from your census figures, your Minister of Culture and Sport, your buildings, the training you pay for and a dash of luck on the day. Your team enters automatically whenever you make a decision during the week, and its scores are updated each time. Medals lift your people’s spirits, and hosting brings the crowds.","Chaque semaine, les nations de {x} envoient des équipes à six épreuves. Vos scores dépendent de vos chiffres du recensement, de votre ministre de la Culture et des Sports, de vos bâtiments, de l’entraînement que vous payez et d’un brin de chance le jour J. Votre équipe est inscrite automatiquement dès que vous prenez une décision dans la semaine, et ses scores sont mis à jour à chaque fois. Les médailles remontent le moral de votre peuple, et accueillir les Jeux attire les foules."],
 ["{n1} of {n2} stamps · {n3} of {n4} land credits earned (the next at {n5} stamps). Open another nation’s page to collect its entry stamp: it goes in the first free place, and you choose where it stays. Richer covers, inks and prints unlock with the Passport achievements, the Passport Office in the museum and a Diplomata in one of your cities.","{n1} tampon{n1?s} sur {n2} · {n3} crédit{n3?s} de terre sur {n4} obtenu{n3?s} (le prochain à {n5} tampons). Ouvrez la page d’une autre nation pour récolter son tampon d’entrée : il se place au premier emplacement libre, et vous choisissez où il reste. Des couvertures, encres et impressions plus riches se débloquent avec les succès Passeport, le Bureau des passeports du musée et un Diplomata dans l’une de vos villes."],
 ["Once a day your press office can lean on the editor about one story that mentions {x}. Push it up the paper for {n1} mandate, or try to bury it for {n2} mandate and a little corruption: the editor usually buries it at the back of the paper, but now and then prints, on the front page, that you asked. You have {n3} of {n4} mandate.","Une fois par jour, votre service de presse peut faire pression sur le rédacteur en chef au sujet d’un article qui mentionne {x}. Faites-le remonter dans le journal pour {n1} de mandat, ou tentez de l’enterrer pour {n2} de mandat et un peu de corruption : le rédacteur l’enterre généralement en dernière page, mais il lui arrive d’imprimer en une que vous l’avez demandé. Vous avez {n3} de mandat sur {n4}."],
 ["Founds {x} again from the beginning, under the same name. Population, laws, land, cities, achievements and stories start afresh. The flag, particulars, culture, factbook, map colour, currency, edict pace and topics, and Customise choices come along, and Shop purchases stay with your account.","Refonde {x} depuis le début, sous le même nom. Population, lois, terres, villes, succès et histoires repartent de zéro. Le drapeau, les informations, la culture, la fiche descriptive, la couleur sur la carte, la monnaie, le rythme et les thèmes des édits, et les choix de Personnaliser sont conservés, et les achats de la Boutique restent attachés à votre compte."],
@@ -58783,7 +58865,7 @@ function muCollection(x,now,vis){
   const sets=COL_SETS.filter(s=>!F.set||F.set===s.id).map(s=>{
     const items=s.items.filter(a=>(F.own==='all'||(F.own==='own')===!!own[a.id])&&(!F.rar||a.r===F.rar));
     if(!items.length)return '';
-    const got=s.items.filter(a=>own[a.id]).length,doneT=n.colS&&n.colS[s.id],done=got===s.items.length;
+    const got=s.items.filter(a=>own[a.id]).length,doneT=n.colS&&n.colS[s.id],done=colSetDone(n,s);
     return `<section class="col-set${done?' done':''}" id="col-${s.id}"><header class="col-set-h"><div><p class="eyebrow">Set ${COL_SETS.indexOf(s)+1} of ${COL_SETS.length}</p><h2 class="h2">${esc(s.n)}</h2><p class="col-set-d">${esc(s.d)}</p></div><div class="col-set-p"><span class="col-set-k">${got} / ${s.items.length}</span><span class="bar"><i style="width:${(got/s.items.length*100).toFixed(1)}%"></i></span></div></header>
       <p class="col-reward${done?' on':''}">${done?`Complete${doneT&&doneT!==n.colB?' since '+muDate(doneT):''}. ${vis?'Reward':'Unlocked'}: `:'Complete the set for '}${esc(colRewardWords(s))}.</p>
       <div class="mu-cases col-tray">${items.map(a=>colCase(a,n,own[a.id],vis)).join('')}</div></section>`;
@@ -73164,7 +73246,7 @@ const MP_CITY_GROW=2,MP_CITY_MAX=3,MP_SEA_REACH=14,MP_PLAN_MAX=48,MP_NET_MAX=320
    mostly add their road hexes (MP_HEX_K of the yield of each hex a route works outside a boosted city). */
 const mpNetFull=n=>(n&&Array.isArray(n.infra)?n.infra.length:0)>=MP_NET_MAX;
 const MP_FULL_TXT=`Your transport network is full: ${MP_NET_MAX} connections, the most a nation can keep. Remove an old one on the Map, under Transport networks, to build another.`;
-const MP_TYPES={road:{n:'Road',cost:{timber:2,goods:1},mins:15,bonus:0.04},rail:{n:'Railway',cost:{timber:2,iron:3,goods:2},mins:30,bonus:0.10},sea:{n:'Shipping connection',cost:{timber:3,goods:2,oil:1},mins:20,bonus:0.06},bridge:{n:'Bridge',cost:{iron:18,timber:14,goods:10},mins:180,bonus:0.08},tunnel:{n:'Sea tunnel',cost:{iron:50,goods:30,oil:15,timber:20},mins:360,bonus:0.12}};
+const MP_TYPES={road:{n:'Road',cost:{timber:2,goods:1},mins:15,bonus:0.04},rail:{n:'Railway',cost:{timber:2,iron:3,goods:2},mins:30,bonus:0.10},sea:{n:'Shipping connection',cost:{timber:3,goods:2,oil:1},mins:20,bonus:0.06},bridge:{n:'Bridge',cost:{iron:18,timber:14,goods:10},mins:180,bonus:0.08},tunnel:{n:'Sea tunnel',cost:{iron:50,goods:30,oil:15,timber:20},mins:360,bonus:0.12},canal:{n:'Canal',cost:{goods:15,timber:12,iron:6,food:40},mins:120,bonus:0.08}};
 /* Bridges connect owned land up to MP_BRIDGE steps apart, across land or water. */
 const MP_BRIDGE=3,MP_SHIP_REACH=10,MP_WET=k=>k==='sea'||k==='bridge'||k==='tunnel';
 /* sea tunnels (29 November 2026, the owner's): bored under at most MP_TUNNEL hexes of water, and nothing but water, between
@@ -73220,6 +73302,59 @@ function mpTunnelPath(T,hi,a,b){
       if(MAP.T[v]>=2||wet>=MP_TUNNEL)continue;prev.set(v,c);q.push([v,wet+1]);}}
   return null;
 }
+/* canals (7 December 2026, the owner's: "allow nations from 30m people to dig canals, max 15 hexes, add 55m a 2nd canal,
+   and at 100m a 3rd canal, if a canal stops at a border the other nation gets an edict and can also continue the canal if
+   he meets all the requirements"). A canal is dug through the nation's own land, MP_CNL.len hexes at most, end to end. It
+   starts from water (a hex beside the sea or a lake, or on a river), from an end of one of the nation's own canals, or
+   from its border beside the end of a neighbour's canal it has agreed to dig on (n.cnl.ok, the edict "A Canal at the
+   Border", in the canals section further down). How many a nation may keep goes by its people (MP_CNL.tiers: 1 from 30
+   million, 2 from 55, 3 from 100); one dug when it was bigger stays. Otherwise it is a route like a road: a city on it
+   gains MP_TYPES.canal.bonus, its hexes count as route hexes, it joins networks, and the land along it is watered
+   (MP_CNL.irr, further down). The numbers other than the owner's three are mine: tune them freely. */
+const MP_CNL={len:15,tiers:[[30,1],[55,2],[100,3]],irr:0.25};
+const cnlCap=pop=>{let k=0;for(const [p,c] of MP_CNL.tiers)if(pop>=p)k=c;return k;};
+const cnlNext=pop=>MP_CNL.tiers.find(([p])=>pop<p)||null;
+const cnlOf=n=>(Array.isArray(n&&n.infra)?n.infra:[]).filter(r=>r&&r.k==='canal');
+const cnlPop=n=>{try{return typeof popNow==='function'?popNow(n):Math.max(0,+(n&&n.pop)||0);}catch(e){return Math.max(0,+(n&&n.pop)||0);}};
+/* why this nation may not dig another canal now ('' when it may) */
+function cnlRoomWhy(n){
+  const pop=cnlPop(n),cap=cnlCap(pop),have=cnlOf(n).length,nx=cnlNext(pop),M=v=>Math.round(v)+' million';
+  if(!cap)return `Canals open at ${M(MP_CNL.tiers[0][0])} people. ${(n&&n.name)||'Your nation'} has ${typeof fmtPop==='function'?fmtPop(pop):M(pop)}.`;
+  if(have>=cap)return `At its size ${(n&&n.name)||'your nation'} may keep ${cap===1?'one canal':cap+' canals'}, and has ${have===1?'it':'them'}.${nx?` A ${nx[1]===2?'second':'third'} opens at ${M(nx[0])} people.`:''} Remove one under Transport to dig another.`;
+  return '';
+}
+/* a hex a canal may start from by water: beside the sea or a lake, or on a river */
+function cnlWet(c){if(!mpCell(c)||MAP.T[c]<2)return false;if(mpWetBy(c))return true;try{return typeof riverOf==='function'&&!!riverOf(c);}catch(e){return false;}}
+/* the ends of the nation's own canals on land it holds */
+function cnlEnds(T,hi,n){const out=new Set();for(const r of cnlOf(n))if(r.reg===REG.id)for(const c of [r.a,r.b])if(mpCell(c)&&T.owner[c]===hi&&MAP.T[c]>=2)out.add(c);return out;}
+/* the ends of neighbours' canals this nation has agreed to dig on from (n.cnl.ok), still dug and still theirs: each hex of
+   its own land beside one, with whose canal it is */
+function cnlJoins(T,hi,n,now=Date.now()){
+  const out=new Map(),ok=n&&n.cnl&&Array.isArray(n.cnl.ok)?n.cnl.ok:[];
+  for(const q of ok){if(!q||(q.reg&&q.reg!==REG.id))continue;const j=T.byId[q.nb];if(j===undefined||j===hi)continue;const x=T.list[j];if(!x||x.npc)continue;
+    const raw=cnlOf(x.n).find(r=>r.id===q.id),r=raw&&mpRouteShape(raw);if(!r||r.reg!==REG.id||!(r.d<=now)||(r.a!==q.e&&r.b!==q.e)||T.owner[q.e]!==j||MAP.T[q.e]<2)continue;
+    for(let d=0;d<6;d++){const v=MAP.nbr[q.e*6+d];if(v>=0&&T.owner[v]===hi&&MAP.T[v]>=2&&!out.has(v))out.set(v,{nb:q.nb,nbn:String(x.n.name||''),id:q.id,e:q.e});}}
+  return out;
+}
+/* why a canal may not start at c ('' when it may) */
+function cnlOriginWhy(T,hi,n,c){
+  if(!mpCell(c)||T.owner[c]!==hi||MAP.T[c]<2)return 'Choose an origin on land you hold.';
+  if(cnlWet(c)||cnlEnds(T,hi,n).has(c)||cnlJoins(T,hi,n).has(c))return '';
+  return 'A canal starts from water: a hex beside the sea or a lake, or on a river. It may also start at an end of one of your canals, or at your border beside a neighbour’s canal you have agreed to dig on.';
+}
+/* every hex a canal may start from, joins and canal ends first */
+function cnlOrigins(T,hi,n){
+  const ends=cnlEnds(T,hi,n),joins=cnlJoins(T,hi,n),out=[...joins.keys(),...[...ends].filter(c=>!joins.has(c))];
+  for(let c=0;c<MAP.N;c++)if(T.owner[c]===hi&&!ends.has(c)&&!joins.has(c)&&cnlWet(c))out.push(c);
+  return out;
+}
+function cnlOriginLabel(T,hi,n,c){
+  const j=cnlJoins(T,hi,n).get(c);if(j)return `${terrName(c)} (the border, by ${j.nbn||'a neighbour'}’s canal)`;
+  if(cnlEnds(T,hi,n).has(c))return `${terrName(c)} (end of one of your canals)`;
+  return `${terrName(c)} (${mpWetBy(c)?'beside the water':'on a river'})`;
+}
+/* the shortest canal through the nation's own land, MP_CNL.len hexes at most */
+const cnlPath=(T,hi,a,b)=>mpLandPath(T,hi,a,b,MP_CNL.len-1);
 const MP_SEA_CACHE=new Map();
 function mpSeaReach(a,reach=MP_SEA_REACH){
   const key=RECL.sig+'|'+a+'|'+reach,hit=MP_SEA_CACHE.get(key);if(hit)return hit;
@@ -73264,7 +73399,7 @@ function mpClaimSequence(T,input){
   }return {cells,blocked,cost:cells.length};
 }
 function mpRouteShape(r){
-  if(!r||!Object.hasOwn(MP_TYPES,r.k)||typeof r.id!=='string'||r.id.length>60||!mpCell(r.a)||!mpCell(r.b)||r.a===r.b||!Array.isArray(r.path)||r.path.length<2||r.path.length>(r.k==='sea'?MP_SEA_REACH+1:r.k==='bridge'?MP_BRIDGE+1:r.k==='tunnel'?MP_TUNNEL+2:65)||(r.k==='tunnel'&&r.path.length<3))return null;
+  if(!r||!Object.hasOwn(MP_TYPES,r.k)||typeof r.id!=='string'||r.id.length>60||!mpCell(r.a)||!mpCell(r.b)||r.a===r.b||!Array.isArray(r.path)||r.path.length<2||r.path.length>(r.k==='sea'?MP_SEA_REACH+1:r.k==='bridge'?MP_BRIDGE+1:r.k==='tunnel'?MP_TUNNEL+2:r.k==='canal'?MP_CNL.len:65)||(r.k==='tunnel'&&r.path.length<3))return null;
   if(r.path[0]!==r.a||r.path.at(-1)!==r.b||!r.path.every(mpCell)||new Set(r.path).size!==r.path.length||r.path.some((c,i)=>i&&!mpAdjacent(r.path[i-1],c)))return null;
   if(!Number.isFinite(r.t)||r.t<=0||!Number.isFinite(r.d)||r.d<r.t+(r.path.length-1)*MP_TYPES[r.k].mins*60000||r.d-r.t>7*DAY||!REG_BY_ID[r.reg])return null;
   return {id:r.id,k:r.k,a:r.a,b:r.b,path:r.path.slice(),t:r.t,d:r.d,reg:r.reg};
@@ -73272,7 +73407,7 @@ function mpRouteShape(r){
 function mpRouteStatus(r,T,hi,byCell,now=Date.now()){
   if(!r||hi===undefined)return 'Unavailable';const own=T.list[hi],a=byCell.get(r.a);
   if(r.reg!==REG.id||r.reg!==own.n.reg)return 'In another region';
-  if(!MP_HEXEND(r.k)&&(!a||!a.active||a.hi!==hi)&&!(r.k==='road'&&!a&&mpMouth(own.n,r.a)))return 'Origin city lost';
+  if(!MP_HEXEND(r.k)&&r.k!=='canal'&&(!a||!a.active||a.hi!==hi)&&!(r.k==='road'&&!a&&mpMouth(own.n,r.a)))return 'Origin city lost';
   if(r.k==='rail'&&!a.done.includes('rail'))return 'Needs its railway station';
   if(r.k==='sea'&&!a.done.includes('harbour'))return 'Needs its harbour';
   if(r.k==='tunnel'){const ok=c=>MAP.T[c]>=2&&T.owner[c]===hi;return !ok(r.a)||!ok(r.b)?'Connection cut':r.d>now?'Under construction':'Active';}
@@ -73317,14 +73452,15 @@ function mpRoutePreview(T,k,a,b,mouths){
   if(mpNetFull(S.nation))return {why:MP_FULL_TXT};
   /* a road may also start at an end of one of the nation's bridges or sea tunnels, or of one being planned (mouths) */
   const mouth=k==='road'&&!(ct&&ct.active&&ct.hi===hi)&&(!!(mouths&&mouths.has(a))||(S.nation.infra||[]).some(r=>r&&MP_HEXEND(r.k)&&(r.a===a||r.b===a)))&&T.owner[a]===hi&&MAP.T[a]>=2;
-  if(MP_HEXEND(k)?( !mpCell(a)||T.owner[a]!==hi||MAP.T[a]<2):(!mouth&&(!ct||!ct.active||ct.hi!==hi)))return {why:MP_HEXEND(k)?'Choose an origin on land you hold.':k==='road'?'Choose one of your cities, or an end of one of your bridges or sea tunnels, as the origin.':'Choose one of your cities as the origin.'};
+  if(k==='canal'){const w=cnlRoomWhy(S.nation)||cnlOriginWhy(T,hi,S.nation,a);if(w)return {why:w};}
+  else if(MP_HEXEND(k)?( !mpCell(a)||T.owner[a]!==hi||MAP.T[a]<2):(!mouth&&(!ct||!ct.active||ct.hi!==hi)))return {why:MP_HEXEND(k)?'Choose an origin on land you hold.':k==='road'?'Choose one of your cities, or an end of one of your bridges or sea tunnels, as the origin.':'Choose one of your cities as the origin.'};
   if(!mpCell(b)||T.owner[b]!==hi||MAP.T[b]<2)return {why:'Choose a destination on land you hold.'};
   if(k==='rail'&&!ct.done.includes('rail'))return {why:'Complete a Railway Station in the origin city first.'};
   if(k==='sea'&&!ct.done.includes('harbour'))return {why:'Complete a coastal Harbour in the origin city first.'};
   if(k==='bridge'&&hexDist(a,b)>MP_BRIDGE)return {why:`A bridge can reach at most ${MP_BRIDGE} hexes away.`};
   if(k==='tunnel'&&hexDist(a,b)>MP_TUNNEL+1)return {why:`A sea tunnel runs under at most ${MP_TUNNEL} hexes of water, so it reaches at most ${MP_TUNNEL+1} hexes away.`};
-  const path=k==='sea'?mpSeaReach(a,MP_SHIP_REACH).get(b):k==='bridge'?mpBridgePath(T,hi,a,b):k==='tunnel'?mpTunnelPath(T,hi,a,b):mpLandPath(T,hi,a,b);
-  if(!path)return {why:k==='tunnel'?`No sea tunnel joins these hexes: it must run under water the whole way, ${MP_TUNNEL} hexes of it at most.`:k==='bridge'?'No bridge route connects these hexes within 3 steps.':k==='sea'?'No water route reaches that coast within 10 steps.':'No route through your own land connects these locations (maximum 64 steps).'};
+  const path=k==='sea'?mpSeaReach(a,MP_SHIP_REACH).get(b):k==='bridge'?mpBridgePath(T,hi,a,b):k==='tunnel'?mpTunnelPath(T,hi,a,b):k==='canal'?cnlPath(T,hi,a,b):mpLandPath(T,hi,a,b);
+  if(!path)return {why:k==='canal'?`No canal joins these hexes: it runs through your own land, ${MP_CNL.len} hexes at most from end to end.`:k==='tunnel'?`No sea tunnel joins these hexes: it must run under water the whole way, ${MP_TUNNEL} hexes of it at most.`:k==='bridge'?'No bridge route connects these hexes within 3 steps.':k==='sea'?'No water route reaches that coast within 10 steps.':'No route through your own land connects these locations (maximum 64 steps).'};
   if((S.nation.infra||[]).some(r=>r.k===k&&((r.a===a&&r.b===b)||(r.a===b&&r.b===a))))return {why:'That connection already exists.'};
   const steps=path.length-1,cost=Object.fromEntries(Object.entries(type.cost).map(([r,v])=>[r,v*steps]));
   return {path,cost,ms:steps*type.mins*60000,steps,ct,type};
@@ -73360,10 +73496,10 @@ function mpPlanHTML(T){
 function mpTransportHTML(T){
   const hi=T.byId[myId()],CS=cityState(T),cities=CS.all.filter(c=>c.active&&c.hi===hi),kind=S.mpKind||'road';
   const preview=S.mpFrom!=null&&S.mpTo!=null?mpRoutePreview(T,kind,S.mpFrom,S.mpTo):null,stock=stockNow(S.nation,Date.now());
-  const origins=MP_HEXEND(kind)?[...T.owner.keys()].filter(c=>T.owner[c]===hi&&MAP.T[c]>=2&&(kind!=='tunnel'||mpWetBy(c))):cities.map(c=>c.c).concat(kind==='road'?mpMouthCells(T,hi,S.nation).filter(c=>!CS.byCell.has(c)):[]);
-  const destinations=S.mpFrom==null?[]:[...T.owner.keys()].filter(c=>T.owner[c]===hi&&MAP.T[c]>=2&&c!==S.mpFrom&&(kind!=='tunnel'||(hexDist(S.mpFrom,c)<=MP_TUNNEL+1&&mpWetBy(c)))).sort((a,b)=>hexDist(S.mpFrom,a)-hexDist(S.mpFrom,b)||a-b);
-  const rows=(S.nation.infra||[]).map(r=>{const status=mpRouteStatus(r,T,hi,CS.byCell),ct=CS.byCell.get(r.a),dest=CS.byCell.get(r.b);return `<li><div><b>${esc(MP_TYPES[r.k]?.n||'Connection')}</b><span>${esc(ct?.nm||(MP_HEXEND(r.k)||mpMouth(S.nation,r.a)?terrName(r.a):'Former city'))} → ${esc(dest?.nm||terrName(r.b))}</span><span class="hint">${esc(status)}${status==='Under construction'?' · '+fmtDur(r.d-Date.now())+' left':''}</span>${status==='Under construction'?(t=>t?`<span class="hint mp-soon">${esc(t)}</span>`:'')(mpSoonText(T,hi,CS,r)):''}${typeof mpRailUpHTML==='function'?mpRailUpHTML(r,status,T,CS,stock):''}</div>${S.mpRemove===r.id?`<span><span class="hint">Remove without refund?</span><button class="btn danger small-btn" data-act="mp-net-remove-confirm" data-id="${esc(r.id)}">Remove connection</button><button class="linkish small" data-act="mp-net-keep">Keep</button></span>`:`<button class="linkish small" data-act="mp-net-remove" data-id="${esc(r.id)}" aria-label="Remove this connection">Remove</button>`}</li>`;}).join('');
-  return `<section class="mp-tool"><h2 class="mp-h">Transport networks</h2>${c3Strip(S.nation,Date.now(),{compact:true,need:preview&&!preview.why?preview.cost:null})}<p>Choose an origin and destination on land you hold. Bridges can cross land or water for up to three steps, and sea tunnels run under up to ${MP_TUNNEL} hexes of water: neither needs a city at either end. Railways and shipping start at a city; a road starts at a city or at an end of one of your bridges or sea tunnels. Roads and railways follow your land; shipping crosses water from a harbour.</p><label class="lbl" for="mp-net-kind">Connection</label><select class="input" id="mp-net-kind">${Object.entries(MP_TYPES).map(([k,t])=>`<option value="${k}"${k===kind?' selected':''}>${t.n}</option>`).join('')}</select><label class="lbl" for="mp-net-from">Origin</label><select class="input" id="mp-net-from"><option value="">Select an origin…</option>${origins.map(c=>`<option value="${c}"${c===S.mpFrom?' selected':''}>${esc(CS.byCell.get(c)?.nm||(kind==='road'?terrName(c)+' (end of a bridge or sea tunnel)':terrName(c)))}</option>`).join('')}</select>${S.mpFrom!=null?`<label class="lbl" for="mp-net-to">Destination</label><select class="input" id="mp-net-to"><option value="">Select on the map or choose here…</option>${destinations.map(c=>{const city=CS.byCell.get(c);return `<option value="${c}"${c===S.mpTo?' selected':''}>${esc(city?.nm||terrName(c))} · ${hexDist(S.mpFrom,c)} hexes ${esc(compass(S.mpFrom,c))}</option>`;}).join('')}</select>`:''}<p class="hint">${S.mpFrom==null?MP_HEXEND(kind)?'Or select an owned origin hex directly on the map.':kind==='road'?'Or select your origin city, or an end of one of your bridges or sea tunnels, directly on the map.':'Or select your origin city directly on the map.':S.mpTo==null?'Now select an owned destination hex.':'Select a different destination on the map to adjust the route.'}</p>${preview?(preview.why?`<p class="err">${esc(preview.why)}</p>`:`<dl class="mp-dl"><div><dt>Route</dt><dd>${preview.steps} steps</dd></div><div><dt>Materials</dt><dd>${esc(costText(preview.cost))}</dd></div><div><dt>Construction</dt><dd>${fmtDur(preview.ms)}</dd></div><div><dt>Local production</dt><dd>+${Math.round(preview.type.bonus*100)}% once complete</dd></div>${kind==='rail'?`<div><dt>Upkeep</dt><dd>${fmtAmt(MP_RAIL_IRON*preview.path.length)} iron a day</dd></div>`:''}</dl>${mpPlanGainsHTML(T,hi,CS,kind,preview)}${uxCostRequirements(preview.cost,stock)}<button class="btn" data-act="mp-net-build"${lacking(preview.cost,stock).length?' disabled':''}>Build connection</button>${lacking(preview.cost,stock).length?`<p class="err">Need ${esc(list(lacking(preview.cost,stock)))}.</p>`:''}${mpPlanApproachHTML(T,hi,CS,kind,preview,stock)}`):''}<p class="hint">Each connected city's local resource output gains 4% by road, 10% by railway, 6% by ship, 8% by bridge or 12% by sea tunnel, including worked land and completed production buildings. Only its best connection counts. Routes that share a hex form one network, and a city on your capital's network is linked to it: +${MP_NET.mood} mood. Supply adds 2% army strength per connected city, capped at 6%. A railway needs its origin's completed Railway Station, and every hex of working track takes ${fmtAmt(MP_RAIL_IRON)} iron a day to keep up; a road from a city with a station can be relaid as a railway. Shipping needs a completed Harbour and a water route of at most 10 steps. A sea tunnel joins two hexes of your land under at most ${MP_TUNNEL} hexes of water, and costs a great deal for every hex it runs; neither end needs a city, and one to any hex of the land your capital reaches ends the cut-off cost of the land it comes from. Connections stop working if cut or their required building is lost. Removing one gives no material refund.</p><ul class="mp-net-list">${rows||'<li>No connections built yet.</li>'}</ul>${mpNetsListHTML(T,hi,CS)}</section>`;
+  const origins=kind==='canal'?cnlOrigins(T,hi,S.nation):MP_HEXEND(kind)?[...T.owner.keys()].filter(c=>T.owner[c]===hi&&MAP.T[c]>=2&&(kind!=='tunnel'||mpWetBy(c))):cities.map(c=>c.c).concat(kind==='road'?mpMouthCells(T,hi,S.nation).filter(c=>!CS.byCell.has(c)):[]);
+  const destinations=S.mpFrom==null?[]:[...T.owner.keys()].filter(c=>T.owner[c]===hi&&MAP.T[c]>=2&&c!==S.mpFrom&&(kind!=='tunnel'||(hexDist(S.mpFrom,c)<=MP_TUNNEL+1&&mpWetBy(c)))&&(kind!=='canal'||hexDist(S.mpFrom,c)<MP_CNL.len)).sort((a,b)=>hexDist(S.mpFrom,a)-hexDist(S.mpFrom,b)||a-b);
+  const rows=(S.nation.infra||[]).map(r=>{const status=mpRouteStatus(r,T,hi,CS.byCell),ct=CS.byCell.get(r.a),dest=CS.byCell.get(r.b);return `<li><div><b>${esc(MP_TYPES[r.k]?.n||'Connection')}</b><span>${esc(ct?.nm||(MP_HEXEND(r.k)||r.k==='canal'||mpMouth(S.nation,r.a)?terrName(r.a):'Former city'))} → ${esc(dest?.nm||terrName(r.b))}</span><span class="hint">${esc(status)}${status==='Under construction'?' · '+fmtDur(r.d-Date.now())+' left':''}</span>${status==='Under construction'?(t=>t?`<span class="hint mp-soon">${esc(t)}</span>`:'')(mpSoonText(T,hi,CS,r)):''}${typeof mpRailUpHTML==='function'?mpRailUpHTML(r,status,T,CS,stock):''}</div>${S.mpRemove===r.id?`<span><span class="hint">Remove without refund?</span><button class="btn danger small-btn" data-act="mp-net-remove-confirm" data-id="${esc(r.id)}">Remove connection</button><button class="linkish small" data-act="mp-net-keep">Keep</button></span>`:`<button class="linkish small" data-act="mp-net-remove" data-id="${esc(r.id)}" aria-label="Remove this connection">Remove</button>`}</li>`;}).join('');
+  return `<section class="mp-tool"><h2 class="mp-h">Transport networks</h2>${c3Strip(S.nation,Date.now(),{compact:true,need:preview&&!preview.why?preview.cost:null})}<p>Choose an origin and destination on land you hold. Bridges can cross land or water for up to three steps, and sea tunnels run under up to ${MP_TUNNEL} hexes of water: neither needs a city at either end. Railways and shipping start at a city; a road starts at a city or at an end of one of your bridges or sea tunnels. Roads and railways follow your land; shipping crosses water from a harbour.</p><label class="lbl" for="mp-net-kind">Connection</label><select class="input" id="mp-net-kind">${Object.entries(MP_TYPES).map(([k,t])=>`<option value="${k}"${k===kind?' selected':''}>${t.n}</option>`).join('')}</select><label class="lbl" for="mp-net-from">Origin</label><select class="input" id="mp-net-from"><option value="">Select an origin…</option>${origins.map(c=>`<option value="${c}"${c===S.mpFrom?' selected':''}>${esc(CS.byCell.get(c)?.nm||(kind==='canal'?cnlOriginLabel(T,hi,S.nation,c):kind==='road'?terrName(c)+' (end of a bridge or sea tunnel)':terrName(c)))}</option>`).join('')}</select>${S.mpFrom!=null?`<label class="lbl" for="mp-net-to">Destination</label><select class="input" id="mp-net-to"><option value="">Select on the map or choose here…</option>${destinations.map(c=>{const city=CS.byCell.get(c);return `<option value="${c}"${c===S.mpTo?' selected':''}>${esc(city?.nm||terrName(c))} · ${hexDist(S.mpFrom,c)} hexes ${esc(compass(S.mpFrom,c))}</option>`;}).join('')}</select>`:''}<p class="hint">${S.mpFrom==null?kind==='canal'?'Or select the origin on the map: a hex of yours beside the sea or a lake or on a river, an end of one of your canals, or a border hex where you may dig on from a neighbour’s canal.':MP_HEXEND(kind)?'Or select an owned origin hex directly on the map.':kind==='road'?'Or select your origin city, or an end of one of your bridges or sea tunnels, directly on the map.':'Or select your origin city directly on the map.':S.mpTo==null?'Now select an owned destination hex.':'Select a different destination on the map to adjust the route.'}</p>${preview?(preview.why?`<p class="err">${esc(preview.why)}</p>`:`<dl class="mp-dl"><div><dt>Route</dt><dd>${preview.steps} steps</dd></div><div><dt>Materials</dt><dd>${esc(costText(preview.cost))}</dd></div><div><dt>Construction</dt><dd>${fmtDur(preview.ms)}</dd></div><div><dt>Local production</dt><dd>+${Math.round(preview.type.bonus*100)}% once complete</dd></div>${kind==='rail'?`<div><dt>Upkeep</dt><dd>${fmtAmt(MP_RAIL_IRON*preview.path.length)} iron a day</dd></div>`:''}</dl>${mpPlanGainsHTML(T,hi,CS,kind,preview)}${uxCostRequirements(preview.cost,stock)}<button class="btn" data-act="mp-net-build"${lacking(preview.cost,stock).length?' disabled':''}>Build connection</button>${lacking(preview.cost,stock).length?`<p class="err">Need ${esc(list(lacking(preview.cost,stock)))}.</p>`:''}${mpPlanApproachHTML(T,hi,CS,kind,preview,stock)}`):''}<p class="hint">Each connected city's local resource output gains 4% by road, 10% by railway, 6% by ship, 8% by bridge or 12% by sea tunnel, including worked land and completed production buildings. Only its best connection counts. Routes that share a hex form one network, and a city on your capital's network is linked to it: +${MP_NET.mood} mood. Supply adds 2% army strength per connected city, capped at 6%. A railway needs its origin's completed Railway Station, and every hex of working track takes ${fmtAmt(MP_RAIL_IRON)} iron a day to keep up; a road from a city with a station can be relaid as a railway. Shipping needs a completed Harbour and a water route of at most 10 steps. A sea tunnel joins two hexes of your land under at most ${MP_TUNNEL} hexes of water, and costs a great deal for every hex it runs; neither end needs a city, and one to any hex of the land your capital reaches ends the cut-off cost of the land it comes from. Connections stop working if cut or their required building is lost. Removing one gives no material refund.</p><ul class="mp-net-list">${rows||'<li>No connections built yet.</li>'}</ul>${mpNetsListHTML(T,hi,CS)}</section>`;
 }
 MAP_PANEL_TOP.unshift(()=>{
   if(!S.nation||cellOf(S.nation.loc)<0)return '';const T=territory();
@@ -73391,7 +73527,7 @@ MAP_CLICK.unshift(ctx=>{
   if(ctx.kind!=='main'||!S.nation||!S.mpMode||!mpCell(ctx.cell))return false;
   if(S.mpMode==='plan'){mpPlanClick(ctx.cell);return true;}
   if(S.mpMode==='transport'){const T=territory(),hi=T.byId[myId()],ct=cityState(T).byCell.get(ctx.cell);S.mpMsg='';
-    if(S.mpFrom==null){const k0=S.mpKind||'road',mouth=k0==='road'&&T.owner[ctx.cell]===hi&&MAP.T[ctx.cell]>=2&&mpMouth(S.nation,ctx.cell);if(MP_HEXEND(k0)?(T.owner[ctx.cell]!==hi||MAP.T[ctx.cell]<2):(!mouth&&(!ct||!ct.active||ct.hi!==hi))){S.mpMsg=(MP_HEXEND(k0)?'Select an owned land hex as the origin.':k0==='road'?'Select one of your cities, or an end of one of your bridges or sea tunnels, as the origin.':'Select one of your cities as the origin.');return true;}S.mpFrom=ctx.cell;}else S.mpTo=ctx.cell;return true;}
+    if(S.mpFrom==null){const k0=S.mpKind||'road',mouth=k0==='road'&&T.owner[ctx.cell]===hi&&MAP.T[ctx.cell]>=2&&mpMouth(S.nation,ctx.cell);if(k0==='canal'){const w=cnlOriginWhy(T,hi,S.nation,ctx.cell);if(w){S.mpMsg=w;return true;}S.mpFrom=ctx.cell;return true;}if(MP_HEXEND(k0)?(T.owner[ctx.cell]!==hi||MAP.T[ctx.cell]<2):(!mouth&&(!ct||!ct.active||ct.hi!==hi))){S.mpMsg=(MP_HEXEND(k0)?'Select an owned land hex as the origin.':k0==='road'?'Select one of your cities, or an end of one of your bridges or sea tunnels, as the origin.':'Select one of your cities as the origin.');return true;}S.mpFrom=ctx.cell;}else S.mpTo=ctx.cell;return true;}
   return false;
 });
 /* ───────── time-zone overlay: earned with the Keeper of the Hours achievement ───────── */
@@ -73408,7 +73544,7 @@ MAP_LAYERS.push({stage:'screen',kinds:['main','visit'],draw:M=>{
       g.fillStyle=dk?'rgba(230,236,255,.75)':'rgba(20,40,90,.7)';g.fillText(lb,x+bw/2,6);}}
 }});
 MAP_CONTROLS.push(()=>`<label class="mig-tog mfx-tog"><input type="checkbox" data-mp-opt="landscape"${mapOpt('mp-landscape',true)?' checked':''}> Policy landscapes</label>${pgAvailable(S.nation,'map')?`<label class="mig-tog mfx-tog"><input type="checkbox" data-mp-opt="networks"${mapOpt('mp-networks',true)?' checked':''}> Transport networks</label>`:''}<label class="mig-tog mfx-tog"><input type="checkbox" data-mp-opt="influence"${mapOpt('mp-influence',false)?' checked':''}> City production areas</label>`);
-MAP_LEGEND.push(()=>pgAvailable(S.nation,'map')?'<span class="lg mp-key">Dotted shores: land your harbours reach ·Numbered hexes: expansion plan · Solid lines: roads · Double lines: rail · Dotted lines: shipping · Faint bands with round ends: sea tunnels · Dashed lines: construction · Red lines: cut connection</span>':'');
+MAP_LEGEND.push(()=>pgAvailable(S.nation,'map')?'<span class="lg mp-key">Dotted shores: land your harbours reach ·Numbered hexes: expansion plan · Solid lines: roads · Double lines: rail · Dotted lines: shipping · Faint bands with round ends: sea tunnels · Blue lines between banks: canals · Dashed lines: construction · Red lines: cut connection</span>':'');
 function mpForestGlyphVisible(n,c){return !n.policies?.clearFelling||hash('fell:'+c)%4===0;}
 function mpLandscape(n,c,industrial=false){
   const p=n.policies||{},out=[];if(BIOME[c]===2||PAINT_COL[paintOf(c)]==='forest'){
@@ -73432,6 +73568,7 @@ MAP_LAYERS.push({stage:'over',kinds:['main','visit'],draw:M=>{
   const {g,T,s}=M,mi=T.byId[myId()],CS=cityState(T),stroke=(path,color,dash,width=1.8)=>{g.beginPath();path.forEach((c,i)=>i?g.lineTo(MAP.cx[c],MAP.cy[c]):g.moveTo(MAP.cx[c],MAP.cy[c]));g.strokeStyle=color;g.lineWidth=width/s;g.setLineDash(dash.map(v=>v/s));g.stroke();g.setLineDash([]);};
   if(mapOpt('mp-networks',true))T.list.forEach((x,hi)=>{for(const raw of (x.n.infra||[]).slice(0,MP_NET_MAX)){const r=mpRouteShape(raw);if(!r||r.reg!==REG.id)continue;const status=mpRouteStatus(r,T,hi,CS.byCell),cut=!['Active','Under construction'].includes(status);const color=cut?M.col.down:status==='Under construction'?M.col.stamp:r.k==='sea'?M.col.accent:M.col.ink;
     if(r.k==='tunnel'&&status==='Active'){mpTunnelDraw(M,r.path,stroke);continue;}
+    if(r.k==='canal'&&(status==='Active'||status==='Partly cut')&&typeof cnlDraw==='function'){cnlDraw(M,r,status,T,hi,stroke);continue;}
     stroke(r.path,color,cut||status==='Under construction'?[4,4]:r.k==='sea'?[2,4]:[],r.k==='rail'||r.k==='bridge'?(r.k==='bridge'?4.4:3.6):1.8);if((r.k==='rail'||r.k==='bridge')&&!cut)stroke(r.path,M.col.sheet,r.k==='bridge'?[1,3]:[],r.k==='bridge'?1.6:1);
     /* a partly cut route: the stretches still joined to an end are drawn whole over the dashed red line */
     if(status==='Partly cut'){const live=new Set(mpLiveCells(r,T,hi));let run=[];for(const c of r.path.concat(-1)){if(live.has(c)){run.push(c);continue;}if(run.length>1){stroke(run,M.col.ink,[],r.k==='rail'?3.6:1.8);if(r.k==='rail')stroke(run,M.col.sheet,[],1);}run=[];}}}});
@@ -76511,7 +76648,7 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
 const CB3_WATER=3,CB3_IRRIGATE=0.3,CB3_RELIG=5,CB3_PREM_DAYS=3;
 NEED_TXT.water=`Needs a river or a lake within ${CB3_WATER} hexes of the city.`;
 Object.assign(BUILDINGS,{
-  aqueduct:{n:'Aqueduct',c:'soc',need:'water',icon:'aqueduct',d:`Carries fresh water from a river or a lake within ${CB3_WATER} hexes. Public Health +3 when completed, and population growth +5%. With Farm Estates in the city it irrigates the fields: food from the land around the city +30%. Costs nothing to run.`,
+  aqueduct:{n:'Aqueduct',c:'soc',need:'water',icon:'aqueduct',d:`Carries fresh water from a river, a lake or a canal within ${CB3_WATER} hexes. Public Health +3 when completed, and population growth +5%. With Farm Estates in the city it irrigates the fields: food from the land around the city +30%. Costs nothing to run.`,
     q:'Forty arches of grey stone, a channel the width of a goat, and an engineer who swears the water arrives colder than it left.',cost:{timber:20,iron:10,goods:8},h:5,growth:0.05,once:{health:3}},
   temple:{n:'Temple',c:'soc',icon:'shrine',d:`Religiousness +3 when completed (+4 under a state religion), for your first ${CB3_RELIG} Temples, and Happiness +1. Pilgrims add 1% to your economy, more with each upgrade. A city has a Temple or a Philosophers’ Hall, not both.`,
     q:'Incense, candle wax, and a collection box emptied by the same family for nine generations.',cost:{timber:12,goods:10},h:3,prosper:0.01,once:{happy:1}},
@@ -97762,7 +97899,7 @@ mapBox=(f=>function(kind){const h=f.apply(this,arguments),n=S.nation;if(kind!=='
 
 /* the browser tests' window into the game: test/lib.mjs sets EDICTUM_PROBE before the page loads (a
    player's own browser can reach all of this anyway) */
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE({RPATCH,SC:()=>scProbe(),EMX:()=>emProbe(),REPX:()=>repProbe(),CUX:()=>cuShowProbe(),BT:()=>({economy,collectDeals,trOpenTaker,TR_OPEN,cbEmbedOf,cbOfferTerms}),WR3:()=>({CQ_ISSUES,cqFall,cqFalls,cqPairs,cqFallOf,cqAct,wrSackFix,MON_FIRST,monSites,monCard,monInfo,monIsFirst,monNorm,monRisen,cqDue,cqTake,cityFounded,cqBuildings,openMapAt,WAR3_ISSUES,wr3WarsSection,wr3BattleCard,wr3MapData,wr3Econ,wr3Close,wr3VetDue,wr3WindToggle,wr3MunOn,wr3Reserve,wr3Factors,wr3On,wr3DieSpin,warOfficeView,woTargets,thrHTML,warsSection,warFigs,warRow,warRank,allyWars,wwState,wwCard,wwLevers,wwCeil,wwFight,wwFightBtn,WW_OR_TOP,WW_OR_MS}),WR2:()=>({wrFallenCard,WR,WAR_GOALS,WAR2_ISSUES,wrSiege,wrSiegesOn,wrFallsAt,myFall,wrSiegeWhy,wrCapExposed,wrUnrest,wrWarsOf,wrPopFx,wrTribute,wrForts,wrFortify,wrSurrender,wrSiegeStart,wrRise,wrCarry,wrEdictDue,wrSafe,wrNotice,territory,frontier,economy,warControls,targetPanel,armyBlock,warNotice,warWith,pairWar,nationView,rgnOverview,hxCard}),HELPX:()=>({HLP,HELP_CH,HELP_SUM,HELP_FOR,WIKI,WIKI_PAGE,wikiHref,wikiSearch,GLOSS,helpFind,helpIndex,helpSecList,helpForYou,helpChapters,rgcCmd,rgcCardOf,rgcCardHTML,admhHs,admhHsCount}),MTP:()=>({MTP,MTP_PAD,TBMP_SCALE,redrawMaps,mapScale,viewOf}),CSITE:()=>({citySites,siteSpots,siteCity,siteGains,siteLand,siteValue,citySpotProblem,cityProblem,territory,cityState,mpCityPopulations}),SCR:()=>({scrOf,scrClean,scrDef,scrFamOf,scrEdParse,scrGlyphs,scrLay,scrChars,scrSVG,scrLine,scrCard,scrCharterSVG,scrFmt,scrFor,dmRich,dmPlain,scrDmWith,SCR_FAM,SCR_ABC,SCS}),BDX:()=>bdProbe(),LDX:()=>ldProbe(),FLY:()=>({flagSVG,fgSplit,fgFused,FS,fsColours,fsPaint,fsCheck,fgCantonWH,czArmsSVG,CZ_SHIELDS,czShOk,czShHow,czCleanArms}),RD:()=>rdProbe(),JV:()=>jvProbe(),M100P:()=>({M100,M100_N,M100_MC,M100_MCN,m100Bits,m100Got,m100In,m100Due,m100Count,m100Show,m100Open,ctgMcOk,nationColor,czShOk,czShieldPath,unlocksOf,czPatSVG,xsMax}),M200P:()=>({M200,M200_N,M200_MC,M200_MCN,M200_U,m200Bits,m200Got,m200In,m200Due,m200Count,m200Show,m200Open,ctgMcOk,nationColor,czShOk,czShieldPath,unlocksOf,czPatSVG,czStampArt,czFrameArt,czCharge,czFramed,flagSVG,xsMax,ACH_BY_ID,achEarnedIds}),M300P:()=>({M300,M300_N,M300_MC,M300_MCN,M300_U,m300Bits,m300Got,m300In,m300Due,m300Count,m300Show,m300Open,ctgMcOk,nationColor,czShOk,czShHow,czShieldPath,unlocksOf,czPatSVG,xsMax,ACH_BY_ID,achEarnedIds}),M400P:()=>({M400,M400_N,M400_AU,M400_U,M400_ALL,OFC_M4,m400Bits,m400Got,m400In,m400Due,m400Count,m400Show,m400Open,ofcM4Has,ofcLk,ofcDecGet,OFE,ofeOpen,unlocksOf,czPatSVG,czFramed,czFrameArt,czStampArt,flagSVG,ACH_BY_ID,achEarnedIds,stockNow,stockCap,rareNow,xsMax}),CZ83P:()=>({CZ83,CZ83_P,CZ83_ID,CZ83_U,CZ83_OPEN,cz83Got,cz83Can,cz83Due,cz83Read,cz83Show,cz83Open,cz83ChatMix,cz83ChatHtml,rgcLine,gmChatMix,RGC,TOASTQ,unlocksOf,czPatSVG,ACH_BY_ID,achEarnedIds}),MRN:()=>({MR,mrMap,mrHeld,mrSync,mrAt,mrOf,mrName,mrIn,mrRename,mrReset,mrNameProblem,mrTaken,mrPanel,mrLabels,mrSnowOf,MR_MIN,MRN_MAX,placePhrase,territory,MAP,HEX_W,updateMapPanel,logLine,dspEdition,dspNoOf,SITES,siteDefault,siteName,RV:()=>RV}),WTN:()=>({WN,wbMap,wnKind,wnWaters,wnSync,wnAt,wnRename,wnReset,wnNameProblem,wnTaken,wnPanel,wnLabels,lakeMap,isLake,cellAt,WN_REACH,WTN_MAX,REG,RV,rvData,hexDist,territory,MAP,HEX_W,updateMapPanel,logLine}),RVN:()=>({RV,rvCols,rvData,rvSync,rvKey,rvHeld,rvStretch,rvMost,rvEdgeHolder,rvAt,rvNameAt,rvLabelAt,rvParts,rvRename,rvReset,rvNameProblem,rvTidy,rvLabel,rvnPanel,logLine,RVN_MAX,RVN_LEN,updateMapPanel,hexDist,HEX_W,REG}),CP2:()=>({BLD_ICO,bldIco,bldLead,cxDefTotal,cxOrder,qjBuilding,BUILDINGS}),PRVC:()=>({cxPrvOf,cxPrvSeatTrial,cxOvwCols,prvSeat,prvMine,prvOfCell,prvSetAut,prvAppoint,PRV}),NPX:()=>({fbTrend,fbYesterday,heroLead,heroOpen,opOf,OPEN_TO,hnOf,hnFill,hnLine,nbSection,ppWho,ppWhoHTML,ppHash,ppCarried,economy,territory,bordersOf,fillDeal,findNation,clsHide,MAP,hexDist,STAT_KEYS,popNow,myId}),PT:()=>ptProbe(),LTH:()=>lthProbe(),DAM:()=>damProbe(),CHAT:()=>({RGC,RGW,RGF,RGA,tab:rgcTab(),count:rgcCount(),region:rgcUnread(),world:rgwUnread(),named:rgwNamedUnread(),fr:rgwUnread(RGF),frNamed:rgwNamedUnread(RGF),frOn:rgfOn(),amb:rgwUnread(RGA),ambOn:rgaOn(),tabs:rgcTabs().map(x=>x[0]),cats:rgcCats().map(c=>[c[0],c[2].map(t=>t[0])]),flat:rgcFlat(),news:rgcTabNew(rgcTab()),hidden:document.hidden}),UXP2:()=>({edictDesk,edictStep,edictOpen,fill,ISSUE_BY_ID,ACH,keysOpen,dmOthers,dmPickList,stGroups,stTabLast,navRecent,vhData,VH_KEY,VH_AFTER,QJ_DO,qjItems:q=>navQjItems(q),NAV_REC_KEY,ST_KEY}),HID:()=>({HIDN,hidMask,iAmHidden,frontier,mapPanel,warControls}),WG:()=>({wgTakers,wgForField,wgForPick,warGiveHex,warGive,occupiedFrom,attack,offerPeace,declareWar,collectConquests,dedupeConq}),WAKE:()=>({dormFresh,dormQuiet,dormWelcome,moveTo,RSTAT,REGIONS,REG,regDisabled}),HMB:()=>({RCTRL,hmBake,wrlBake,hmAutoFlag,fxDraw,capHolder,FX_DEF,DEF_FLAG,hmRle,hmLiveNorm,hmMapNorm,hmSel,hmRegions,hmBlocked,hmEngaged:()=>hmEngaged,HM,REG,MAP}),LAND:()=>({landWait,capLift,capWrong,capNote,raceKnown,RACE,worldHeardAt:()=>worldHeardAt,landQ:()=>S.landQ,landQueued,fdSites:(n,T)=>fdSites(n,T)}),BG:{gain:bldGain,html:bldGainHtml},IB:()=>({spyGiftRule,spyGiftUnseen,SPY_GIFT_GAP,agRoster,agPick,agStatus,heatOf,cvRoll,cvKey,cvBlock,cvOdds,buLv,buGap,buAll,BU,BU_KEYS,BU2,BU2_KEYS,buLine,bu2Lv,bb,bu2Cost,bu2Hours,bu2Why,buCredits,buHoldK,agRestMs,cvSwayOdds,ibTurnChance,mhChance,landEarned,ibFile,ibWanted,ibChatter,HEAT_MAX,DD_TASKS,DD_LEG,findNation,allNations,cvProtected}),VL:()=>({VL_SECS,VL_DEF,CLS,CLS_OPS,CLS_READ,vlOrder,clsOf,clsRaw,clsMax,clsSeen,clsHide,clsRead,vlSave,findNation}),IFC:()=>({plan:ifcPlan,works:ifcWorks,line:ifcLine,tab:ifcTab}),DS:()=>dsProbe(),FS:()=>({mapAt:(c,z)=>centerMain(c,NEAR_Z*(z||1.6)),isCoastal,hexDist,CX_LV,spots:fsSpots,at:fsAt,near:fsNear,harbour:fsHarbour,whales:fsWhales,says:fsSays,siteSea,cityState,territory,bldGain,bldGainHtml,inspectFacts,economy,FS_FISH_R,FS_WHALE_R,FS_FISH_FOOD,FS_WHALE_TOUR,FS_HB_GOODS,help:()=>HELP_EXT.find(h=>h.k==='deepsea')}),XP:()=>({BUILDINGS,XU,XU_KEYS,XU_TOTAL,LOST_KINDS,LOST_ORDER,XU2,XU2_KEYS,LOST2_KINDS,LOST2_ORDER,xuLine,xu2Lv,xb,xu2Cost,xu2Hours,xu2Why,xu2Start,xuCredits,xuMapsLv,xuFlK,xuFindK,xuParty,xuTimeK,xuReach,xuCostK,xuCurio,flSoon,landEarned,xuLv,xuWhy,xuHave,xuStart,xuCost,xuGear,xpSeen,expFree,xpTeamOpen,nationBuilt,expBackTeam,SITES,SITE_KINDS,expPlan,expOdds,expRuns,expRange,flRange,flAlive,flPlan,flDebug,flNow,discoveries,sendExpedition,hearReport,xpRoute,xpRivals,xpRivalText,xpFinds,flOdds,territory}),SVC:()=>({SVC,SVC_N,SVC_V,SVC_NEED,svcPlan,svcOpen,svcDig,svcShort,svcRoll,svcAmt,svcDayOf,svcRoom,svcNext}),FLC:()=>({FLC,FLC_RULES,FLC_CAT,flcId,flcTimes,flcPhase,flcPrev,flcView,flcLoad,flcChamp,flcTodo,flcClaims,flcLand,flcStreak,flcAllDone,flcSeen,flcDuty,flcDeskOn,flcDraftPush,FCA}),LK:{lakeMap,isLake,claimLand,lakeShore,fillHeld,LAKE_MAX,LAKE_A,freeCell,claimFrontier,blockPlan,autoPlan,terrCount,placePhrase,claimWhy,swapCheck,inspectPanel,writeClaims,landCredits:n=>landCredits(n)},PST:()=>({PST,PST_LOOKS,PST_SHAPES,PST_SIZES,pstBar,pstKm,pstView,pstBox,pstPlace,pstKeyOf,pstRender,pstShow,pstHide,pstLocked,pstOffered,pstSizeOffered,pstPrintK,pstSealId,pstPhys,pstCrc}),DIG:()=>({DIG_SETS,DIG_FIRST,DIG_POOL,DIG_SITES,DIG_LEN,DIG_EVENTS,DIG_SCH,digSet,digHeld,digDone,digRew,digCredits,digOrder,digActive,digRetired,digOpenedAt,digPlan,digSend,digOpen,digChoose,digMod,digEvent,digPity,digGround,digInvites,digJoin,digJointOn,digGiftsIn,digTake,digGiveSpare,digSellSpare,digHire,digRegionFinds,digFirsts,landEarned:n=>landEarned(n),REG,REGIONS,COL_BY_ID}),MW:()=>({mwOf,mwLeft,mwDue,mwPoints,mwVisitors,mwTakings,mwExhibit,mwExhibitItems,mwRanking,mwWorn,mwSlots,mwOnShow,COL_BY_ID,COL_ITEMS,DIG_SETS,MW_FLOORS}),GM:()=>({gamesResults,edOf,b1Now,gevWhy,baseScores,entryOf,medalsIn,gamesRecords,gamesCeremony,unlocksOf,myId,formOf,GAME_EVENTS,clone,commit}),GM2:()=>({GAMES_V2,GTAC,TRAIN_PTS,TRAIN_MAX,BOY_GW,edOf,edStart,entryOf,gamesHost,gamesBids,edEvents,edDrawn,gmSwapOf,gmMascOf,gmChatLines,gmChatLine,gmTrCost,gevWhy,formOf,gamesResults,dspBuild,dspNoOf,c3MyBid,gcerSeen,stockNow,stockCap,canFeature,myId,clone,commit}),GB:()=>({IRON_DEP,IRON_DEP_YIELD,CELL_RES,MAP_T:MAP.T,mapAt:c=>{centerMain(c,NEAR_Z*1.6);},stockRates,stockNow,stockCap,gbQuote,gbWhy,BUILDINGS,MILESTONES,DEMAND,GB,GB_MIN,FOOD_SPOIL,FOOD_EAT,FOOD_TIERS,FOOD_LAND,foodTier,TIMBER_BURN,foodGrowth,economy}),LH:()=>({paused:lcPaused,stored:lcStored,credits:n=>landCredits(n),msg:lcPauseMsg}),DSP:()=>({dspShown,dspRegShown,dspRegs,dspPic,dspLocator,dspHtDefs,pressLoad,dspCbLoad,dspCanFreeze,dspEdition,dspBuild,dspPack,dspThaw,dspView,dspFreeze,dspFetchPaper,dspPaperState,dspFrozen,dspTitle,dspScopesFor,dspAdsFor,dspBoxed,dspPoOf,dspBuryOk,dspNoOf,dspStartOf,PRESS,PAPERS,DSP_CB,DSP_AD_CATS,DSP_KEEP,DSP_BACK,pressClean,MD_COST}),ASMX:()=>({ASMX,ASMX_TABS,asmBookAt,asmState,asmArcLoad,REG}),ASM3:()=>({asmAdvice,asmForYou,asmBoons,asmIdent,asmIdentLoad,asmStrip,asmSuggest,asmSeatVote,ASM_IDENT}),RGNX:()=>({RGN,RGN_PAGE,notifItems,ONL,onlRefresh}),ALX:()=>({AL,alFx,alCalls,alNorm,alLevel,alPlaces,AL_RULES,AL_TYPES,politics,alMine,alRoleOf,alCan,alWaitCount,dpView,alTick,maxDeals,seatsOf,alliancesOf,alMineAll,alClashes,alFest,alWornOf,alGuardsOf,alSeatsFor,allianceOf,AL_TY_UI,alStripHTML,alArmsSVG,alArmsAuto,alPzKeys,alMoCheck,alOpenPage,alWeekData,alLvOpens,alFlagOf,alFlagGate,alEmFromFlag,fsAlNow:()=>fsAl}),TYX:()=>({TY,TY_RULES,TY_K,tyOf,tyList,tyWarBlock,tyIncoming,affinity,alPactLive,alRelationsHTML,econOf,armyPower,armyRaw,attackMult,readyMs,drWords,drNote,drBroken,relationCard}),LTR:()=>({LT,dmThreads,dmx,dmTrim,dmFlush,dmUnread,npcIdea,npcIdeaNow,npcDealFor,npcAsk,npcReply,npcVerdict,npcTradeTalk,dealSlots,maxDeals,OFFICES,PUSH,DM_NOTES,markThreadRead}),GV:()=>({parl:gvParl,seats:gvSeatCount,md:mdNow,mdCost,MD_CAP,brief:gvBriefState,BRIEF:GV_BRIEF,aph:gvAph,ldr:gvLdr,recent:gvRecent,polTopic:gvPolTopic,tab:()=>GV.tab}),S,MAP,achRankCredits,achTierCredits,RC:()=>({gift:rcGift,stock:stockNow,land:rcLand,credits:landCredits,poll:rcPoll,claim:rcClaim,pending:rcPending,section:rcSection,state:RC,step:rcStepCheck,head:rcHead,sponsoring:rcSponsoring,qr:qrMatrix,card:rcCardDraw,invCap:rcInvCap,free:rcFreeLand,STEPS:RC_STEPS,UNL:RC_UNLOCKS,link:rcLink,amts:rcAmts,amtText:rcAmtText,pact:rcPactUntil,quiet:rcQuiet,moments:rcMoments,momentOf:rcMomentOf,moDraw:rcMoDraw,ev:rcEv,evRead:rcEvRead,dev:rcDev,devNote:rcDevNote,noteLoad:rcNoteLoad,welcome:rcWelcomeText,traded:rcTraded,mult:rcMult,landAmt:rcLandAmt,GRAND:RC_GRAND,SHARE:RC_SHARE,GUNL:RC_GUNLOCKS,gcount:rcGCount,ulArt:rcUlArt,newUnl:rcNewUnl}),TUTL:{lists:TUT_LISTS,state:tutState,cur:tutCur,credits:tutCredits,pend:tutPend,card:n=>tutCard(n),phase:n=>tutPhase(n),picks:(n,ph)=>tutPicks(n,ph),group:(n,k)=>tutGroup(n,tutL(k)),hid:n=>tutHid(n)},locOf,clone,territory,SPX:{AT:SPX_AT,AGAIN:SPX_AGAIN,ID:SPX_ID,TEAM:SPX_TEAM,open:spOpen,due:spPreDue,pre:spPre,at:spPreAt,vet:mcVet,tourDue:spTourDue},MC:{STORY:MC_STORY,IDS:MC_IDS,TITLES:MC_TITLES,MS:MC_MS,TEAMS:MC_TEAMS,MD:MC_MD,AT:MC_AT,GATE:MC_GATE,ODDS:MC_ODDS,GUAR:MC_GUAR,SEC:MC_SEC,of:mcOf,norm:mcNorm,ctx:mcCtx,letter:mcLetter,outcome:mcOutcome,variant:mcVariant,reveal:mcReveal,ready:mcReady,next:mcNext,roll:mcRoll,done:mcDone,doneAt:mcDoneAt,has:mcHas,slots:mcSlots,active:mcActive,start:mcStart,found:mcFound,fund:mcFund,spend:mcSpend,mdState:mcMdState,sites:mcSites,siteSecs:mcSiteSecs,crew:mcCrew,manifest:mcManifest,cond:mcCond,hours:mcHours,
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE({RPATCH,SC:()=>scProbe(),EMX:()=>emProbe(),REPX:()=>repProbe(),CUX:()=>cuShowProbe(),BT:()=>({economy,collectDeals,trOpenTaker,TR_OPEN,cbEmbedOf,cbOfferTerms}),WR3:()=>({CQ_ISSUES,cqFall,cqFalls,cqPairs,cqFallOf,cqAct,wrSackFix,MON_FIRST,monSites,monCard,monInfo,monIsFirst,monNorm,monRisen,cqDue,cqTake,cityFounded,cqBuildings,openMapAt,WAR3_ISSUES,wr3WarsSection,wr3BattleCard,wr3MapData,wr3Econ,wr3Close,wr3VetDue,wr3WindToggle,wr3MunOn,wr3Reserve,wr3Factors,wr3On,wr3DieSpin,warOfficeView,woTargets,thrHTML,warsSection,warFigs,warRow,warRank,allyWars,wwState,wwCard,wwLevers,wwCeil,wwFight,wwFightBtn,WW_OR_TOP,WW_OR_MS}),WR2:()=>({wrFallenCard,WR,WAR_GOALS,WAR2_ISSUES,wrSiege,wrSiegesOn,wrFallsAt,myFall,wrSiegeWhy,wrCapExposed,wrUnrest,wrWarsOf,wrPopFx,wrTribute,wrForts,wrFortify,wrSurrender,wrSiegeStart,wrRise,wrCarry,wrEdictDue,wrSafe,wrNotice,territory,frontier,economy,warControls,targetPanel,armyBlock,warNotice,warWith,pairWar,nationView,rgnOverview,hxCard}),HELPX:()=>({HLP,HELP_CH,HELP_SUM,HELP_FOR,WIKI,WIKI_PAGE,wikiHref,wikiSearch,GLOSS,helpFind,helpIndex,helpSecList,helpForYou,helpChapters,rgcCmd,rgcCardOf,rgcCardHTML,admhHs,admhHsCount}),MTP:()=>({MTP,MTP_PAD,TBMP_SCALE,redrawMaps,mapScale,viewOf}),CSITE:()=>({citySites,siteSpots,siteCity,siteGains,siteLand,siteValue,citySpotProblem,cityProblem,territory,cityState,mpCityPopulations}),SCR:()=>({scrOf,scrClean,scrDef,scrFamOf,scrEdParse,scrGlyphs,scrLay,scrChars,scrSVG,scrLine,scrCard,scrCharterSVG,scrFmt,scrFor,dmRich,dmPlain,scrDmWith,SCR_FAM,SCR_ABC,SCS}),BDX:()=>bdProbe(),LDX:()=>ldProbe(),FLY:()=>({flagSVG,fgSplit,fgFused,FS,fsColours,fsPaint,fsCheck,fgCantonWH,czArmsSVG,CZ_SHIELDS,czShOk,czShHow,czCleanArms}),RD:()=>rdProbe(),JV:()=>jvProbe(),M100P:()=>({M100,M100_N,M100_MC,M100_MCN,m100Bits,m100Got,m100In,m100Due,m100Count,m100Show,m100Open,ctgMcOk,nationColor,czShOk,czShieldPath,unlocksOf,czPatSVG,xsMax}),M200P:()=>({M200,M200_N,M200_MC,M200_MCN,M200_U,m200Bits,m200Got,m200In,m200Due,m200Count,m200Show,m200Open,ctgMcOk,nationColor,czShOk,czShieldPath,unlocksOf,czPatSVG,czStampArt,czFrameArt,czCharge,czFramed,flagSVG,xsMax,ACH_BY_ID,achEarnedIds}),M300P:()=>({M300,M300_N,M300_MC,M300_MCN,M300_U,m300Bits,m300Got,m300In,m300Due,m300Count,m300Show,m300Open,ctgMcOk,nationColor,czShOk,czShHow,czShieldPath,unlocksOf,czPatSVG,xsMax,ACH_BY_ID,achEarnedIds}),M400P:()=>({M400,M400_N,M400_AU,M400_U,M400_ALL,OFC_M4,m400Bits,m400Got,m400In,m400Due,m400Count,m400Show,m400Open,ofcM4Has,ofcLk,ofcDecGet,OFE,ofeOpen,unlocksOf,czPatSVG,czFramed,czFrameArt,czStampArt,flagSVG,ACH_BY_ID,achEarnedIds,stockNow,stockCap,rareNow,xsMax}),CZ83P:()=>({CZ83,CZ83_P,CZ83_ID,CZ83_U,CZ83_OPEN,cz83Got,cz83Can,cz83Due,cz83Read,cz83Show,cz83Open,cz83ChatMix,cz83ChatHtml,rgcLine,gmChatMix,RGC,TOASTQ,unlocksOf,czPatSVG,ACH_BY_ID,achEarnedIds}),MRN:()=>({MR,mrMap,mrHeld,mrSync,mrAt,mrOf,mrName,mrIn,mrRename,mrReset,mrNameProblem,mrTaken,mrPanel,mrLabels,mrSnowOf,MR_MIN,MRN_MAX,placePhrase,territory,MAP,HEX_W,updateMapPanel,logLine,dspEdition,dspNoOf,SITES,siteDefault,siteName,RV:()=>RV}),WTN:()=>({WN,wbMap,wnKind,wnWaters,wnSync,wnAt,wnRename,wnReset,wnNameProblem,wnTaken,wnPanel,wnLabels,lakeMap,isLake,cellAt,WN_REACH,WTN_MAX,REG,RV,rvData,hexDist,territory,MAP,HEX_W,updateMapPanel,logLine}),RVN:()=>({RV,rvCols,rvData,rvSync,rvKey,rvHeld,rvStretch,rvMost,rvEdgeHolder,rvAt,rvNameAt,rvLabelAt,rvParts,rvRename,rvReset,rvNameProblem,rvTidy,rvLabel,rvnPanel,logLine,RVN_MAX,RVN_LEN,updateMapPanel,hexDist,HEX_W,REG}),CP2:()=>({BLD_ICO,bldIco,bldLead,cxDefTotal,cxOrder,qjBuilding,BUILDINGS}),PRVC:()=>({cxPrvOf,cxPrvSeatTrial,cxOvwCols,prvSeat,prvMine,prvOfCell,prvSetAut,prvAppoint,PRV}),NPX:()=>({fbTrend,fbYesterday,heroLead,heroOpen,opOf,OPEN_TO,hnOf,hnFill,hnLine,nbSection,ppWho,ppWhoHTML,ppHash,ppCarried,economy,territory,bordersOf,fillDeal,findNation,clsHide,MAP,hexDist,STAT_KEYS,popNow,myId}),PT:()=>ptProbe(),LTH:()=>lthProbe(),DAM:()=>damProbe(),CHAT:()=>({RGC,RGW,RGF,RGA,tab:rgcTab(),count:rgcCount(),region:rgcUnread(),world:rgwUnread(),named:rgwNamedUnread(),fr:rgwUnread(RGF),frNamed:rgwNamedUnread(RGF),frOn:rgfOn(),amb:rgwUnread(RGA),ambOn:rgaOn(),tabs:rgcTabs().map(x=>x[0]),cats:rgcCats().map(c=>[c[0],c[2].map(t=>t[0])]),flat:rgcFlat(),news:rgcTabNew(rgcTab()),hidden:document.hidden}),UXP2:()=>({edictDesk,edictStep,edictOpen,fill,ISSUE_BY_ID,ACH,keysOpen,dmOthers,dmPickList,stGroups,stTabLast,navRecent,vhData,VH_KEY,VH_AFTER,QJ_DO,qjItems:q=>navQjItems(q),NAV_REC_KEY,ST_KEY}),HID:()=>({HIDN,hidMask,iAmHidden,frontier,mapPanel,warControls}),WG:()=>({wgTakers,wgForField,wgForPick,warGiveHex,warGive,occupiedFrom,attack,offerPeace,declareWar,collectConquests,dedupeConq}),WAKE:()=>({dormFresh,dormQuiet,dormWelcome,moveTo,RSTAT,REGIONS,REG,regDisabled}),HMB:()=>({RCTRL,hmBake,wrlBake,hmAutoFlag,fxDraw,capHolder,FX_DEF,DEF_FLAG,hmRle,hmLiveNorm,hmMapNorm,hmSel,hmRegions,hmBlocked,hmEngaged:()=>hmEngaged,HM,REG,MAP}),LAND:()=>({landWait,capLift,capWrong,capNote,raceKnown,RACE,worldHeardAt:()=>worldHeardAt,landQ:()=>S.landQ,landQueued,fdSites:(n,T)=>fdSites(n,T)}),BG:{gain:bldGain,html:bldGainHtml},IB:()=>({spyGiftRule,spyGiftUnseen,SPY_GIFT_GAP,agRoster,agPick,agStatus,heatOf,cvRoll,cvKey,cvBlock,cvOdds,buLv,buGap,buAll,BU,BU_KEYS,BU2,BU2_KEYS,buLine,bu2Lv,bb,bu2Cost,bu2Hours,bu2Why,buCredits,buHoldK,agRestMs,cvSwayOdds,ibTurnChance,mhChance,landEarned,ibFile,ibWanted,ibChatter,HEAT_MAX,DD_TASKS,DD_LEG,findNation,allNations,cvProtected}),VL:()=>({VL_SECS,VL_DEF,CLS,CLS_OPS,CLS_READ,vlOrder,clsOf,clsRaw,clsMax,clsSeen,clsHide,clsRead,vlSave,findNation}),IFC:()=>({plan:ifcPlan,works:ifcWorks,line:ifcLine,tab:ifcTab}),DS:()=>dsProbe(),FS:()=>({mapAt:(c,z)=>centerMain(c,NEAR_Z*(z||1.6)),isCoastal,hexDist,CX_LV,spots:fsSpots,at:fsAt,near:fsNear,harbour:fsHarbour,whales:fsWhales,says:fsSays,siteSea,cityState,territory,bldGain,bldGainHtml,inspectFacts,economy,FS_FISH_R,FS_WHALE_R,FS_FISH_FOOD,FS_WHALE_TOUR,FS_HB_GOODS,help:()=>HELP_EXT.find(h=>h.k==='deepsea')}),XP:()=>({BUILDINGS,XU,XU_KEYS,XU_TOTAL,LOST_KINDS,LOST_ORDER,XU2,XU2_KEYS,LOST2_KINDS,LOST2_ORDER,xuLine,xu2Lv,xb,xu2Cost,xu2Hours,xu2Why,xu2Start,xuCredits,xuMapsLv,xuFlK,xuFindK,xuParty,xuTimeK,xuReach,xuCostK,xuCurio,flSoon,landEarned,xuLv,xuWhy,xuHave,xuStart,xuCost,xuGear,xpSeen,expFree,xpTeamOpen,nationBuilt,expBackTeam,SITES,SITE_KINDS,expPlan,expOdds,expRuns,expRange,flRange,flAlive,flPlan,flDebug,flNow,discoveries,sendExpedition,hearReport,xpRoute,xpRivals,xpRivalText,xpFinds,flOdds,territory}),SVC:()=>({SVC,SVC_N,SVC_V,SVC_NEED,svcPlan,svcOpen,svcDig,svcShort,svcRoll,svcAmt,svcDayOf,svcRoom,svcNext}),FLC:()=>({FLC,FLC_RULES,FLC_CAT,flcId,flcTimes,flcPhase,flcPrev,flcView,flcLoad,flcChamp,flcTodo,flcClaims,flcLand,flcStreak,flcAllDone,flcSeen,flcDuty,flcDeskOn,flcDraftPush,FCA}),LK:{lakeMap,isLake,claimLand,lakeShore,fillHeld,LAKE_MAX,LAKE_A,freeCell,claimFrontier,blockPlan,autoPlan,terrCount,placePhrase,claimWhy,swapCheck,inspectPanel,writeClaims,landCredits:n=>landCredits(n)},PST:()=>({PST,PST_LOOKS,PST_SHAPES,PST_SIZES,pstBar,pstKm,pstView,pstBox,pstPlace,pstKeyOf,pstRender,pstShow,pstHide,pstLocked,pstOffered,pstSizeOffered,pstPrintK,pstSealId,pstPhys,pstCrc}),DIG:()=>({DIG_SETS,DIG_FIRST,DIG_POOL,DIG_SITES,DIG_LEN,DIG_EVENTS,DIG_SCH,digSet,digHeld,digDone,digRew,digCredits,digOrder,digActive,digRetired,digOpenedAt,digPlan,digSend,digOpen,digChoose,digMod,digEvent,digPity,digGround,digInvites,digJoin,digJointOn,digGiftsIn,digTake,digGiveSpare,digSellSpare,digHire,digRegionFinds,digFirsts,landEarned:n=>landEarned(n),REG,REGIONS,COL_BY_ID}),MW:()=>({mwOf,mwLeft,mwDue,mwPoints,mwVisitors,mwTakings,mwExhibit,mwExhibitItems,mwRanking,mwWorn,mwSlots,mwOnShow,COL_BY_ID,COL_ITEMS,DIG_SETS,MW_FLOORS}),GM:()=>({gamesResults,edOf,b1Now,gevWhy,baseScores,entryOf,medalsIn,gamesRecords,gamesCeremony,unlocksOf,myId,formOf,GAME_EVENTS,clone,commit}),GM2:()=>({GAMES_V2,GAMES_V3,GEV_NEW,gmPool,gmDrawN,gmSwapFits,GAME_EVENTS,GTAC,TRAIN_PTS,TRAIN_MAX,BOY_GW,edOf,edStart,entryOf,gamesHost,gamesBids,edEvents,edDrawn,gmSwapOf,gmMascOf,gmChatLines,gmChatLine,gmTrCost,gevWhy,formOf,gamesResults,dspBuild,dspNoOf,c3MyBid,gcerSeen,stockNow,stockCap,canFeature,myId,clone,commit}),GB:()=>({IRON_DEP,IRON_DEP_YIELD,CELL_RES,MAP_T:MAP.T,mapAt:c=>{centerMain(c,NEAR_Z*1.6);},stockRates,stockNow,stockCap,gbQuote,gbWhy,BUILDINGS,MILESTONES,DEMAND,GB,GB_MIN,FOOD_SPOIL,FOOD_EAT,FOOD_TIERS,FOOD_LAND,foodTier,TIMBER_BURN,foodGrowth,economy}),LH:()=>({paused:lcPaused,stored:lcStored,credits:n=>landCredits(n),msg:lcPauseMsg}),DSP:()=>({dspShown,dspRegShown,dspRegs,dspPic,dspLocator,dspHtDefs,pressLoad,dspCbLoad,dspCanFreeze,dspEdition,dspBuild,dspPack,dspThaw,dspView,dspFreeze,dspFetchPaper,dspPaperState,dspFrozen,dspTitle,dspScopesFor,dspAdsFor,dspBoxed,dspPoOf,dspBuryOk,dspNoOf,dspStartOf,PRESS,PAPERS,DSP_CB,DSP_AD_CATS,DSP_KEEP,DSP_BACK,pressClean,MD_COST}),ASMX:()=>({ASMX,ASMX_TABS,asmBookAt,asmState,asmArcLoad,REG}),ASM3:()=>({asmAdvice,asmForYou,asmBoons,asmIdent,asmIdentLoad,asmStrip,asmSuggest,asmSeatVote,ASM_IDENT}),RGNX:()=>({RGN,RGN_PAGE,notifItems,ONL,onlRefresh}),ALX:()=>({AL,alFx,alCalls,alNorm,alLevel,alPlaces,AL_RULES,AL_TYPES,politics,alMine,alRoleOf,alCan,alWaitCount,dpView,alTick,maxDeals,seatsOf,alliancesOf,alMineAll,alClashes,alFest,alWornOf,alGuardsOf,alSeatsFor,allianceOf,AL_TY_UI,alStripHTML,alArmsSVG,alArmsAuto,alPzKeys,alMoCheck,alOpenPage,alWeekData,alLvOpens,alFlagOf,alFlagGate,alEmFromFlag,fsAlNow:()=>fsAl}),TYX:()=>({TY,TY_RULES,TY_K,tyOf,tyList,tyWarBlock,tyIncoming,affinity,alPactLive,alRelationsHTML,econOf,armyPower,armyRaw,attackMult,readyMs,drWords,drNote,drBroken,relationCard}),LTR:()=>({LT,dmThreads,dmx,dmTrim,dmFlush,dmUnread,npcIdea,npcIdeaNow,npcDealFor,npcAsk,npcReply,npcVerdict,npcTradeTalk,dealSlots,maxDeals,OFFICES,PUSH,DM_NOTES,markThreadRead}),GV:()=>({parl:gvParl,seats:gvSeatCount,md:mdNow,mdCost,MD_CAP,brief:gvBriefState,BRIEF:GV_BRIEF,aph:gvAph,ldr:gvLdr,recent:gvRecent,polTopic:gvPolTopic,tab:()=>GV.tab}),S,MAP,achRankCredits,achTierCredits,RC:()=>({gift:rcGift,stock:stockNow,land:rcLand,credits:landCredits,poll:rcPoll,claim:rcClaim,pending:rcPending,section:rcSection,state:RC,step:rcStepCheck,head:rcHead,sponsoring:rcSponsoring,qr:qrMatrix,card:rcCardDraw,invCap:rcInvCap,free:rcFreeLand,STEPS:RC_STEPS,UNL:RC_UNLOCKS,link:rcLink,amts:rcAmts,amtText:rcAmtText,pact:rcPactUntil,quiet:rcQuiet,moments:rcMoments,momentOf:rcMomentOf,moDraw:rcMoDraw,ev:rcEv,evRead:rcEvRead,dev:rcDev,devNote:rcDevNote,noteLoad:rcNoteLoad,welcome:rcWelcomeText,traded:rcTraded,mult:rcMult,landAmt:rcLandAmt,GRAND:RC_GRAND,SHARE:RC_SHARE,GUNL:RC_GUNLOCKS,gcount:rcGCount,ulArt:rcUlArt,newUnl:rcNewUnl}),TUTL:{lists:TUT_LISTS,state:tutState,cur:tutCur,credits:tutCredits,pend:tutPend,card:n=>tutCard(n),phase:n=>tutPhase(n),picks:(n,ph)=>tutPicks(n,ph),group:(n,k)=>tutGroup(n,tutL(k)),hid:n=>tutHid(n)},locOf,clone,territory,SPX:{AT:SPX_AT,AGAIN:SPX_AGAIN,ID:SPX_ID,TEAM:SPX_TEAM,open:spOpen,due:spPreDue,pre:spPre,at:spPreAt,vet:mcVet,tourDue:spTourDue},MC:{STORY:MC_STORY,IDS:MC_IDS,TITLES:MC_TITLES,MS:MC_MS,TEAMS:MC_TEAMS,MD:MC_MD,AT:MC_AT,GATE:MC_GATE,ODDS:MC_ODDS,GUAR:MC_GUAR,SEC:MC_SEC,of:mcOf,norm:mcNorm,ctx:mcCtx,letter:mcLetter,outcome:mcOutcome,variant:mcVariant,reveal:mcReveal,ready:mcReady,next:mcNext,roll:mcRoll,done:mcDone,doneAt:mcDoneAt,has:mcHas,slots:mcSlots,active:mcActive,start:mcStart,found:mcFound,fund:mcFund,spend:mcSpend,mdState:mcMdState,sites:mcSites,siteSecs:mcSiteSecs,crew:mcCrew,manifest:mcManifest,cond:mcCond,hours:mcHours,
   SV:MC_SV,XS:MC_XS,QUEUE:MC_QUEUE,DISH:MC_DISH,FINDS:MC_FINDS,CHART_MS:MC_CHART_MS,repSecs:mcRepSecs,repKind:mcRepKind,fold:mcFold,lane:mcLane,dish:mcDish,
   finds:mcFinds,findAt:mcFindAt,bits:mcBitsList,charted:mcCharted,chartedNow:mcChartedNow,unqueue:mcUnqueue,dishBuild:mcDishBuild,bringHome:mcBringHome,
   secSite:mcSecSite,prefOk:mcPrefOk,prefTile:mcPrefTile,setPref:mcSetPref,startProblem:mcStartProblem,wfKey:mcWfKey,osKey:mcOsKey},WS:{STORY:WS_STORY,IDS:WS_IDS,AT:WS_AT,ACT1:WS_ACT1,KEEP:WS_KEEP,FACTS:WS_FACTS,ctx:wsCtx,letter:wsLetter,outcome:wsOutcome,variant:wsVariant,norm:wsNorm,due:wsDue,land:wsLand,cond:wsCond,real:wsReal,mask:wsMask,ansN:wsAnsN},syncInbox:(n,t)=>syncInbox(n,t),normalize:d=>normalize(d),commit:n=>commit(n),answer:(id,o)=>answer(id,o),dismiss:id=>dismiss(id),NEWS:{nwClean,nwUnread,nwIndex,NW,NWE,NTF,NWR,bell:now=>notifItems(now||Date.now())},BUGS:{BG,BGA,bgEnv,bgEnvText,bgEnvRows,bgWhereLabel},TIER:()=>({BTIER,bEff,bTier,bTierNext,bTierLine,tierQuote,tierProblem,cxTier,cxTrMap,tierSettle,tierReady,cxGoldNow,cxUpQuote,cxUpList,cxUps,mktSlots,mktSlotsOf,maxDeals,bldAggOf}),CX:{upgradable:cxUpgradable,mood:cxMood,def:cxDefAt,band:cxBand,events:CX_EVENTS,nationEvents:CX_NATION_EVENTS,next:cxEvNext,wait:cxEvWait,ripples:cxRipples,nwWait:cxNwWait,traits:CX_TRAITS,cityState,UG:CX_UG,LV:CX_LV,ups:cxUps,upMap:cxUpMap,extras:cxBldExtras,quote:cxUpQuote},NB:{works:nbWorks,boost:NB_BOOST,issues:NB_ISSUES,cfPct:cuCfPct,counterfeit:cuCounterfeit,hours:bHours,agg:bldAggOf,top:bldTop,effects:bldEffects,fill,buildProblem,myCityStates,ISSUES,ISSUE_BY_ID,FD_ID},frontier,battle,armyPower,allNations,myId,readiness,saveLocal,render,commit,updateMapPanel,REF,refK,AUDIT,PG:{sign:()=>pgFinishCharter(),pgAvailable,pgEligible,pgNorm,pgMerge,pgPulse,saveSoon,npcVerdict,keys:PG_KEYS},WH:{stockCap,stockNow,bCost,whQuote,whHasOwn,whExtras,whLevel,cityProblem,foundCity,claimAuto,edicts:{racking:ISSUE_BY_ID['warehouse-racking'],archives:ISSUE_BY_ID['warehouse-archives']}},UX:{UXP,uxCapture,uxKey,uxVisit,uxUnlockInfo,unlockTarget,unlockShow,unlockFresh,unlockQueue,ULK,UNLOCKS,unlocksOf,toast:m=>toast(m)},FD:{flagNorm,prvFlagNorm,flagSVG},CU:{draft:()=>CU.d,setDraft:d=>{CU.d=d;},cuDraft,dirty:czCuDirty,rebase:cuDraftRebase,coinBackSVG:cuCoinBackSVG,noteSVG:cuNoteSVG,backSVG:cuNoteBackSVG,coinSVG:cuCoinSVG,guide:cuGuideHTML,cuOf,beastKey:cuBeastKey,land:cuLand,denInk:cuDenInk},MD:{cityState,cpPop,stockRates,stockNow,claimFrontier,blockPlan,claimableBlocks,BLOCKS:()=>BLOCKS,landCredits,mpHarbourFrontier,mpClaimSequence,mpRoutePreview,centerMain,mapScale,viewOf,drawMap,sfKey,pickProblem,mpSeaReach,ringCells,cpUrban},RK:{ACH,ACH_TIER,ACH_RANKS,ACH_RANKS_V1,ID_BD,achVal,achCtx,achEvalNew,achState,stockRates:n=>stockRates(n),achPoints,achRank,achRankOf,idBdIndex,cabOf,achRankCredits,landEarned:n=>landEarned(n),earnedAt:(n,p)=>earnedAt(n,p),popNow:n=>popNow(n),nextCreditPop:n=>nextCreditPop(n)},WND:{land:n=>wndLand(n),unlocks:n=>[...unlocksOf(n)],rewarded:n=>wndRewarded(n),KEEP:WND_KEEP,art:{pat:p=>czPatSVG(p,1),framed:czFramed,emblem:czEmblemSVG,arms:czArmsSVG,arms0:czDefaultArms,pin:pnSVG,stamp:czStampArt}},SL:{seaLinks,seaIsles,prvPieces,prvCheck,prvMoveHex,prvMoveIsle,prvMerge,prvNatWith,prvState,prvSwitch,swapCheck,swapFromWhy,swapWait,claimWhy,mpHarbourReach,mpHarbours,landPatches,PRV},SHOP:{SHOP,IDS:SHOP_IDS,flagNorm:(f,n)=>flagNorm(f,n),flagSVG:(f,l)=>flagSVG(f,l),mapTip:id=>{const T=mapTerr('main'),i=T.list.findIndex(x=>x.id===id);if(i<0)return '';const cell=Array.prototype.indexOf.call(T.owner,i);return MAP_TIP.map(h=>{try{return h({kind:'main',cell,cv:null,x:0,y:0});}catch(e){return '';}}).filter(x=>typeof x==='string').join(' | ');},cap:t=>edictCapAt(t),runs:()=>VIP_RUNS,setRuns:r=>{VIP_RUNS=r;},held:()=>S.nation?shopHeld(S.nation):[],cz:n=>cz(n),fin:shopFin,PRE,CHR,chrFlush,certSVG:shopCertSVG,KEEP:EDICT_KEEP}});}catch(e){}
@@ -129629,6 +129766,217 @@ tick=(f=>function(){
   if(scrollBusy()){if(!SCQ.tick){SCQ.tick=true;scrollQuiet(()=>{SCQ.tick=false;tick();});}return;}
   return f.apply(this,arguments);
 })(tick);
+/* ───────── canals: watering the land, and the edict when one stops at a border (7 December 2026) ─────────
+   The digging rules sit with the other routes (MP_CNL, cnlRoomWhy, cnlOriginWhy, beside mpTunnelPath). Here:
+   - the land along a canal is watered (cnlIrrigate, on the city aggregate as a.cnlIrr): food +MP_CNL.irr from each hex a
+     finished canal runs through, and each hex of the nation's land beside one, that one of its cities works, each once;
+   - a finished canal waters an Aqueduct as a river or a lake does (cb3Water, within CB3_WATER hexes);
+   - a canal that stops at a border: a finished canal of another player's nation, whole, whose far end (r.b, where it
+     stops) touches this nation's land, with no canal of this nation ending beside it, brings this nation the edict "A
+     Canal at the Border" (CNL_ID), once for each canal end (n.cnl.s keeps those answered or vetoed). It comes like any
+     edict, when the desk has room. Its first answer, Dig on, lets the nation dig a canal from its own hexes beside that
+     end (n.cnl.ok) while the canal is there, once it meets the rules every canal meets: its people (MP_CNL.tiers), a
+     canal free, MP_CNL.len hexes at most. Its own canal may stop at another border in turn;
+   - the nation whose canal is dug on hears of it (a Ministry of Works notice);
+   - Transport, with Canal chosen, says all of this: what a nation may dig, its canals and where they stop, and where it
+     may dig on from a neighbour's.
+   n.cnl, the nation's own: {s: up to CNL_S canal ends answered ('region|nation|canal|hex'), ok: up to CNL_OK {nb, id, e,
+   reg}}. The edict's desk entry carries its canal (cnl: {id, e, reg}) beside nb and nbn. Nothing on the server: like
+   every route, a canal is worked out from the records of the region's nations. */
+const CNL_ID='cnl-border',CNL_S=40,CNL_OK=12;
+const CNL_ISSUES=[
+{id:CNL_ID,c:'econ',t:'A Canal at the Border',q:'The {NBD} canal has been dug right up to our border, and there it stops, at a muddy bank with a lock gate and a sign that reads SORRY, THIS IS AS FAR AS WE GO. Engineers from {NB} say the water would be glad to go further. They have sent their plans across, rolled up in a bottle and floated over the last few metres, and Works Minister {WRK} has spread them out on the cabinet table.',o:[
+ {t:'“Dig on from our side,” says Works Minister {WRK}. “Their water, our spades, one canal from end to end. Barges could sail from {NB} to {CAP}, and nobody would have to carry anything up a hill ever again.”',e:{nb:6,econ:1,b:{transport:2}},fx:'surveyors from {N} and {NB} have shaken hands at the end of the {NBD} canal, and {D} spades stand ready to dig on'},
+ {t:'“Build a quay at the border and leave it there,” says trade envoy Odile Varenne-Marsh. “Their barges unload, our carts load, and a little customs house takes a coin from each. No digging, and everybody gets paid.”',e:{nb:3,wealth:1,tax:1},fx:'a quay and a little customs house stand where the {NBD} canal meets the border, and {D} carters meet every barge'},
+ {t:'“A canal at the border is a moat with good manners,” says Defence Minister {DEF}. “A fence along our bank and a sentry in a hut. Water that wishes to enter {N} may apply for a visa.”',e:{nb:-5,mil:1,safety:1},fx:'a fence runs along the {D} bank of the {NBD} canal, and a sentry in a hut asks every passing duck for its papers'}]}];
+function cnlState(n){const g=n&&n.cnl;return {s:g&&Array.isArray(g.s)?g.s:[],ok:g&&Array.isArray(g.ok)?g.ok:[]};}
+const cnlKey=(nb,id,e)=>REG.id+'|'+nb+'|'+id+'|'+e;
+function cnlMark(n,nb,id,e){const st=cnlState(n),k=cnlKey(nb,id,e);n.cnl={s:st.s.filter(x=>x!==k).concat(k).slice(-CNL_S),ok:st.ok.slice()};return n.cnl;}
+NORM_HOOKS.push((n,d)=>{
+  delete n.cnl;const g=d&&d.cnl;
+  if(g&&typeof g==='object'&&!Array.isArray(g)){
+    const s=(Array.isArray(g.s)?g.s:[]).filter(k=>typeof k==='string'&&k.length<=160).slice(-CNL_S);
+    const ok=(Array.isArray(g.ok)?g.ok:[]).filter(q=>q&&typeof q.nb==='string'&&q.nb.length>0&&q.nb.length<=60&&typeof q.id==='string'&&q.id.length>0&&q.id.length<=60&&mpCell(q.e)).slice(-CNL_OK)
+      .map(q=>({nb:q.nb,id:q.id,e:q.e,reg:typeof q.reg==='string'?q.reg.slice(0,40):''}));
+    if(s.length||ok.length)n.cnl={s,ok};
+  }
+  /* the canal an edict on the desk is about, kept with it */
+  const src=Array.isArray(d&&d.inbox)?d.inbox:[];
+  for(const x of Array.isArray(n.inbox)?n.inbox:[]){if(!x||x.id!==CNL_ID)continue;const y=src.find(z=>z&&z.id===CNL_ID&&z.at===x.at),c=y&&y.cnl;
+    if(c&&typeof c.id==='string'&&c.id.length>0&&c.id.length<=60&&mpCell(c.e))x.cnl={id:c.id,e:c.e,reg:typeof c.reg==='string'?c.reg.slice(0,40):''};}
+});
+/* the hexes a canal waters: those it runs through and those beside them, of the nation's own land */
+function cnlWatered(T,hi,cells){
+  const W=new Set();
+  for(const c of cells){if(T.owner[c]===hi&&MAP.T[c]>=2)W.add(c);for(let d=0;d<6;d++){const v=MAP.nbr[c*6+d];if(v>=0&&T.owner[v]===hi&&MAP.T[v]>=2)W.add(v);}}
+  return W;
+}
+function cnlWorked(all,hi){const s=new Set();for(const ct of all||[])if(ct&&ct.active&&ct.hi===hi)for(const c of ct.dist||[])s.add(c);return s;}
+function cnlIrrigate(T,all,agg,now){
+  T.list.forEach((x,hi)=>{
+    const a=agg[hi];if(!a||!x||x.npc)return;delete a.cnlIrr;delete a.cnlHx;const cs=cnlOf(x.n);if(!cs.length)return;
+    const live=[];for(const raw of cs){const r=mpRouteShape(raw);if(!r||r.reg!==REG.id||!(r.d<=now))continue;live.push(...mpLiveCells(r,T,hi));}
+    const Y=CELL_RES.food;if(!live.length||!Y)return;
+    const W=cnlWatered(T,hi,live),worked=cnlWorked(all,hi);let v=0;for(const c of W)if(worked.has(c))v+=Y[c]||0;
+    for(const k in RES_POL)if(x.n.policies&&x.n.policies[k]&&RES_POL[k].food)v*=RES_POL[k].food;
+    v*=MP_CNL.irr;a.cnlHx=W.size;if(v>0){a.add.food=(a.add.food||0)+v;a.cnlIrr=v;}
+  });
+}
+mpNetworkBonuses=(f=>function(T,all,agg,now){const r=f.apply(this,arguments);try{cnlIrrigate(T,all,agg,now);}catch(e){console.warn('canals',e);}return r;})(mpNetworkBonuses);
+bldEffectsX=(f=>function(a){const b=f.apply(this,arguments);if(a&&a.cnlIrr>0&&Array.isArray(b))b.push('canals water '+fmtAmt(a.cnlIrr)+' more food a day');return b;})(bldEffectsX);
+/* an Aqueduct may draw on a finished canal of the nation's within CB3_WATER hexes */
+cb3Water=(f=>function(cell){
+  if(f.apply(this,arguments))return true;
+  try{const n=S.nation,now=Date.now();if(!n||!mpCell(cell))return false;
+    for(const raw of cnlOf(n)){const r=mpRouteShape(raw);if(r&&r.reg===REG.id&&r.d<=now&&r.path.some(c=>hexDist(c,cell)<=CB3_WATER))return true;}}catch(e){}
+  return false;
+})(cb3Water);
+NEED_TXT.water=`Needs a river, a lake or a finished canal within ${CB3_WATER} hexes of the city.`;
+
+/* ── a canal that stops at a border ── */
+/* the nations whose land touches a canal's far end, and what has come of it: dug on, or asked */
+function cnlAtBorder(T,hi,r,now=Date.now()){
+  const e=r.b,by=new Set();for(let d=0;d<6;d++){const v=MAP.nbr[e*6+d];if(v<0||MAP.T[v]<2)continue;const j=T.owner[v];if(j>=0&&j!==hi)by.add(j);}
+  const out=[];
+  for(const j of by){const x=T.list[j];if(!x)continue;const name=(x.n&&x.n.name)||'another nation';
+    const on=!x.npc&&cnlOf(x.n).some(q=>{const s=mpRouteShape(q);return s&&s.reg===REG.id&&(mpAdjacent(s.a,e)||mpAdjacent(s.b,e));});
+    out.push(on?`dug on by ${name}`:x.npc?`stops at the border with ${name}`:r.d>now?`will stop at the border with ${name}, who will be asked whether to dig on`:`stops at the border with ${name}, who is asked whether to dig on`);}
+  return out.join('; ');
+}
+/* the finished canals of other players' nations that stop at this nation's border (their far end beside its land), whole,
+   not answered here and not joined by a canal of its own: [{nb, nbn, r, e, at}], oldest first */
+function cnlBorder(T,hi,n,now=Date.now()){
+  const out=[],me=T.list[hi];if(!me||me.npc)return out;
+  const st=cnlState(n),done=new Set(st.s.concat(st.ok.map(q=>cnlKey(q.nb,q.id,q.e)))),mine=cnlEnds(T,hi,n);
+  T.list.forEach((x,j)=>{
+    if(j===hi||!x||x.npc||!x.n)return;
+    for(const raw of cnlOf(x.n)){
+      const r=mpRouteShape(raw);if(!r||r.reg!==REG.id||!(r.d<=now)||mpLiveCells(r,T,j).length!==r.path.length)continue;
+      const e=r.b,by=[];for(let d=0;d<6;d++){const v=MAP.nbr[e*6+d];if(v>=0&&T.owner[v]===hi&&MAP.T[v]>=2)by.push(v);}
+      if(!by.length||by.some(v=>mine.has(v))||done.has(cnlKey(x.id,r.id,e)))continue;
+      out.push({nb:x.id,nbn:String(x.n.name||''),r,e,by,at:r.d});
+    }
+  });
+  return out.sort((a,b)=>a.at-b.at);
+}
+/* the edict due now, if any: one at a time, and only when the desk has room for it, as for any edict */
+function cnlDue(n,now){
+  if(OBS||!n||n.npc||!n.name||!S.nation||n.seed!==S.nation.seed||!Array.isArray(n.inbox))return null;
+  if(n.inbox.some(x=>x&&x.id===CNL_ID)||deskN(n.inbox)>=edictCapAt(now))return null;
+  const T=territory(),hi=T.byId[myId()];if(hi===undefined)return null;
+  const b=cnlBorder(T,hi,n,now)[0];if(!b)return null;
+  return {id:CNL_ID,at:Math.min(now,Math.max(b.at,+n.founded||0)),nb:b.nb,nbn:b.nbn.slice(0,40),cnl:{id:b.r.id,e:b.e,reg:REG.id}};
+}
+syncInbox=(f=>function(n,now){
+  const m=f.apply(this,arguments);let due=null;
+  try{if(m&&Array.isArray(m.inbox)&&!(typeof awayOn==='function'&&awayOn(m,now)))due=cnlDue(m,now);}catch(e){console.warn('canals',e);}
+  if(!due)return m;const out=m===n?clone(m):m;out.inbox.push(due);return out;
+})(syncInbox);
+/* what the nation may do with a canal it agreed to dig on from */
+function cnlDigOnText(n){
+  const w=cnlRoomWhy(n);
+  return w?`You may dig on from your border beside the end of their canal once you meet the rules every canal meets. ${w} The right stays while their canal does.`
+    :`You may dig on from your border beside the end of their canal, up to ${MP_CNL.len} hexes through your land: on the Map, under Transport, choose Canal.`;
+}
+geoAfter=(f=>function(n,opt,ent,now){
+  const notes=f.apply(this,arguments)||[];
+  if(!ent||ent.id!==CNL_ID||!n||n.npc||!ent.cnl||!ent.nb)return notes;
+  try{
+    const is=ISSUE_BY_ID[CNL_ID],o=is?is.o.indexOf(opt):-1,c=ent.cnl,g=cnlMark(n,ent.nb,c.id,c.e);
+    if(o===0){g.ok=g.ok.filter(q=>!(q.nb===ent.nb&&q.id===c.id)).concat({nb:ent.nb,id:c.id,e:c.e,reg:REG.id}).slice(-CNL_OK);notes.push(['Canal',cnlDigOnText(n)]);}
+  }catch(e){console.warn('canals',e);}
+  return notes;
+})(geoAfter);
+/* a veto: the canal stays where it stops, and this one is not asked about again */
+dismiss=(f=>function(id){
+  if(id===CNL_ID&&S.nation&&!OBS)try{const v=syncInbox(S.nation,Date.now()),ent=v.inbox.find(x=>x&&x.id===CNL_ID);
+    if(ent&&ent.cnl&&ent.nb){const n=clone(v);cnlMark(n,ent.nb,ent.cnl.id,ent.cnl.e);commit(n);}}catch(e){console.warn('canals',e);}
+  return f.apply(this,arguments);
+})(dismiss);
+cvDismissHint=(f=>function(id){return id===CNL_ID?'A veto leaves the canal where it stops, and you will not be asked about it again.':f.apply(this,arguments);})(cvDismissHint);
+/* under the edict: the canal, and what digging on from this side needs */
+function cnlEdictBox(n,x){
+  const T=territory(),j=x.nb?T.byId[x.nb]:undefined,o=j!==undefined?T.list[j]:null,c=x.cnl;
+  const raw=o&&c?cnlOf(o.n).find(r=>r.id===c.id):null,r=raw&&mpRouteShape(raw);
+  const pop=cnlPop(n),cap=cnlCap(pop),have=cnlOf(n).length,M=v=>Math.round(v)+' million',p0=MP_CNL.tiers[0][0];
+  const need=[[`${M(p0)} people`,pop>=p0,`${n.name} has ${fmtPop(pop)}`],['a canal free',cap>have,cap?`${have} of ${cap} dug`:'one opens at '+M(p0)]];
+  return `<div class="cnl-box" role="note"><span class="cnl-box-k">The canal</span><p>${esc(r?`${o.n.name}’s canal runs ${r.path.length} hexes and stops at your border, on ${terrName(r.b)}.`:'The canal has changed since this edict arrived.')}</p><p>To dig on from your side you need:</p><ul>${need.map(([t,ok,s])=>`<li class="${ok?'ok':'no'}"><b aria-hidden="true">${ok?'✓':'✗'}</b> ${esc(t)} <span class="hint">(${ok?'':'not yet: '}${esc(s)})</span></li>`).join('')}</ul><p class="hint">${esc(`Agree, and the right to dig on stays while their canal does, so you may dig later. Your canal may run ${MP_CNL.len} hexes through your land, and stop at another border in turn.`)}</p></div>`;
+}
+edictRecap=(f=>function(n,x,full){
+  const h=f.apply(this,arguments);if(!full||!x||x.id!==CNL_ID||!n)return h;
+  try{return h+cnlEdictBox(n,x);}catch(e){console.warn('canals',e);return h;}
+})(edictRecap);
+/* the result of Dig on: where, and a button to plan it when the nation may */
+function cnlResultCard(n){
+  const T=territory(),hi=T.byId[myId()];if(hi===undefined)return '';
+  const q=cnlState(n).ok.at(-1),c=q?[...cnlJoins(T,hi,n)].find(([,v])=>v.nb===q.nb&&v.id===q.id):null;if(!c)return '';
+  const w=cnlRoomWhy(n),where=`from ${terrName(c[0])}, at your border beside the end of ${c[1].nbn||'their'}’s canal`;
+  return `<div class="cnl-box"><span class="cnl-box-k">Dig on</span><p>${esc(w?`You may dig on ${where}, once you meet the rules. ${w}`:`You may dig on ${where}, up to ${MP_CNL.len} hexes through your land.`)}</p>${w?'':`<div class="row"><button type="button" class="btn small" data-cnl="from" data-c="${c[0]}">Plan the canal</button></div>`}</div>`;
+}
+resultView=(f=>function(){
+  const h=f.apply(this,arguments),r=S.result,n=S.nation;
+  if(!r||r.id!==CNL_ID||r.o!==0||!n||typeof h!=='string')return h;
+  let card='';try{card=cnlResultCard(n);}catch(e){console.warn('canals',e);}if(!card)return h;
+  const i=h.indexOf('<p class="result-fx">'),j=i>=0?h.indexOf('</p>',i):-1;
+  return j>=0?h.slice(0,j+4)+card+h.slice(j+4):h+card;
+})(resultView);
+document.addEventListener('click',e=>{
+  const b=e.target&&e.target.closest?e.target.closest('[data-cnl="from"]'):null;if(!b||!S.nation||OBS)return;
+  const c=+b.dataset.c;if(!mpCell(c))return;e.preventDefault();
+  if(S.view!=='map')go('map');S.mpMode='transport';S.mpKind='canal';S.mpFrom=c;S.mpTo=null;S.mpMsg='';S.mapClaim=null;S.mapTarget=null;render();try{redrawMaps();}catch(err){}
+});
+/* the nation whose canal is dug on hears of it */
+NOTIF_SOURCES.push((n,now)=>{
+  if(!n||n.npc||n!==S.nation||!cnlOf(n).length)return [];
+  let T;try{T=territory();}catch(e){return [];}const hi=T.byId[myId()];if(hi===undefined)return [];
+  const ends=[...cnlEnds(T,hi,n)],out=[];if(!ends.length)return out;
+  T.list.forEach((x,j)=>{if(j===hi||!x||x.npc)return;for(const raw of cnlOf(x.n)){const r=mpRouteShape(raw);if(!r||r.reg!==REG.id||!(r.t<=now)||now-r.t>=WD_AGE)continue;
+    const e=ends.find(c=>mpAdjacent(c,r.a));if(e===undefined)continue;
+    out.push({t:r.t,k:'route',kl:'Ministry of Works',txt:`${x.n.name||'A neighbour'} is digging on from your canal at ${terrName(e)}: ${r.path.length} hexes through its own land.`,go:'map',dl:'hex:'+r.a});}});
+  return out;
+});
+
+/* ── on the Map: Transport with Canal chosen, the preview, and the canal drawn as water between two banks ── */
+function cnlPanelHTML(T){
+  const n=S.nation,hi=T.byId[myId()];if(hi===undefined||!n)return '';
+  const now=Date.now(),pop=cnlPop(n),cap=cnlCap(pop),mine=cnlOf(n).filter(r=>r.reg===REG.id),nx=cnlNext(pop),M=v=>Math.round(v)+' million';
+  const tiers=MP_CNL.tiers.map(([p,c])=>`${c===1?'one':c===2?'a second':'a third'} from ${M(p)}`).join(', ');
+  const J=cnlJoins(T,hi,n,now),B=cnlBorder(T,hi,n,now),CS=cityState(T),nm=c=>{const q=CS.byCell.get(c);return q?q.nm:terrName(c);};
+  const rows=mine.map(r=>{const at=cnlAtBorder(T,hi,r,now);return `<li><span><b>${esc(nm(r.a))} → ${esc(nm(r.b))}</b> <span class="hint">${r.path.length} hexes${r.d>now?' · being dug':''}${at?' · '+esc(at):''}</span></span></li>`;}).join('');
+  const joins=[...J].map(([c,v])=>`<li><span>${esc(terrName(c))}, beside the end of ${esc(v.nbn||'a neighbour')}’s canal</span><button type="button" class="btn small-btn ghost" data-cnl="from" data-c="${c}">Start here</button></li>`).join('');
+  const irr=(()=>{try{const a=bldAggOf(n);return a&&a.cnlIrr>0?a.cnlIrr:0;}catch(e){return 0;}})();
+  return `<div class="cnl-panel"><p><b>Canals.</b> ${esc(`A canal is dug through your own land, ${MP_CNL.len} hexes at most from end to end. It starts from water (a hex beside the sea or a lake, or on a river), from an end of one of your canals, or from your border beside a neighbour’s canal you have agreed to dig on. A city on it gains +${Math.round(MP_TYPES.canal.bonus*100)}% on its land, and the land along it is watered: food +${Math.round(MP_CNL.irr*100)}% from each hex it runs through, and each hex beside it, that one of your cities works. It also waters an Aqueduct as a river does. A canal that stops at another nation’s border brings that nation an edict, and it may dig on.`)}</p>`
+    +`<p>${esc(`A nation may keep ${tiers} people. ${n.name} has ${fmtPop(pop)}: ${cap?`${cap===1?'one canal':cap+' canals'} allowed, ${mine.length} dug`:'no canal yet'}.${nx?` ${nx[1]===1?'The first':nx[1]===2?'A second':'A third'} opens at ${M(nx[0])}.`:''}${irr?` Your canals water ${fmtAmt(irr)} more food a day.`:''}`)}</p>`
+    +(rows?`<ul class="cx-parts">${rows}</ul>`:'')
+    +(joins?`<p class="lbl-h">Dig on from a neighbour’s canal</p><ul class="cx-parts">${joins}</ul>`:'')
+    +(B.length?`<p class="hint">${esc(B.map(b=>`${b.nbn||'A neighbour'}’s canal stops at your border on ${terrName(b.e)}`).join('; '))}: an edict about it comes to your desk when there is room.</p>`:'')
+    +'</div>';
+}
+mpTransportHTML=(f=>function(T){
+  const h=f.apply(this,arguments);if((S.mpKind||'road')!=='canal'||typeof h!=='string')return h;
+  let box='';try{box=cnlPanelHTML(T);}catch(e){console.warn('canals',e);}
+  const k='<label class="lbl" for="mp-net-from">',i=h.indexOf(k);return i>=0?h.slice(0,i)+box+h.slice(i):h;
+})(mpTransportHTML);
+function cnlPreviewHTML(T,hi,CS,p){
+  const W=cnlWatered(T,hi,p.path),worked=cnlWorked(CS.all,hi),Y=CELL_RES.food;let k=0,food=0;for(const c of W)if(worked.has(c)){k++;food+=Y?Y[c]||0:0;}
+  const at=cnlAtBorder(T,hi,{a:p.path[0],b:p.path[p.path.length-1],path:p.path,d:Infinity},Date.now());
+  return `<p class="hint cnl-pre">${esc(`Watered land: ${W.size} ${W.size===1?'hex':'hexes'} along it, ${k} worked by your cities, about +${fmtAmt(food*MP_CNL.irr)} food a day.`+(at?` It ${at}.`:''))}</p>`;
+}
+mpPlanGainsHTML=(f=>function(T,hi,CS,k,p){
+  const h=f.apply(this,arguments);if(k!=='canal'||!p||p.why||!Array.isArray(p.path))return h;
+  let x='';try{x=cnlPreviewHTML(T,hi,CS,p);}catch(e){console.warn('canals',e);}return h+x;
+})(mpPlanGainsHTML);
+/* a finished canal: river blue between two darker banks; a partly cut one keeps the stretches still joined to an end */
+function cnlDraw(M,r,status,T,hi,stroke){
+  let C;try{C=rvCols(M.col);}catch(e){C=null;}if(!C||!C.w)C={w:'#8dbccd',b:'#6f98a6'};
+  const runs=[];
+  if(status==='Partly cut'){stroke(r.path,M.col.down,[4,4],1.8);const live=new Set(mpLiveCells(r,T,hi));let run=[];for(const c of r.path.concat(-1)){if(live.has(c)){run.push(c);continue;}if(run.length>1)runs.push(run);run=[];}}
+  else runs.push(r.path);
+  const g=M.g;g.save();g.lineCap='round';g.lineJoin='round';for(const p of runs){stroke(p,C.b,[],4.6);stroke(p,C.w,[],2.6);}g.restore();
+}
+{const h=HELP_EXT.find(h=>h.k==='map-development');if(h&&typeof h.body==='function'){const b=h.body;h.body=function(){return b.apply(this,arguments)+`<p><b>Canals.</b> A nation of ${MP_CNL.tiers[0][0]} million people may dig a canal, a second from ${MP_CNL.tiers[1][0]} million and a third from ${MP_CNL.tiers[2][0]} million. A canal runs through your own land, ${MP_CNL.len} hexes at most, and starts from water (a hex beside the sea or a lake, or on a river), from an end of one of your canals, or from your border beside a neighbour’s canal. It costs ${esc(costText(MP_TYPES.canal.cost))} a hex and takes ${MP_TYPES.canal.mins/60} hours a hex to dig. A city on it gains +${Math.round(MP_TYPES.canal.bonus*100)}% on its land; the land along it is watered, food +${Math.round(MP_CNL.irr*100)}% from each hex it runs through and each beside it that your cities work; and it waters an Aqueduct as a river does. When a finished canal stops at another player’s border, that nation gets the edict “A Canal at the Border”. If it agrees to dig on, it may start its own canal from its hexes beside the end of yours, once it meets the same rules.</p>`;};}}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.CNL=()=>({MP_CNL,CNL_ID,cnlCap,cnlRoomWhy,cnlOriginWhy,cnlOrigins,cnlJoins,cnlBorder,cnlDue,cnlAtBorder,cnlState});}catch(e){}
+
 /* ───────── Gerald, the cloud: a story in ten edicts, twelve hours apart (5 December 2026) ─────────
    The owner asked (5 December 2026) for a story of ten edicts that starts small, ends huge and grows weirder and
    funnier on the way, each edict twelve hours after the one before, with a special reward with the third, sixth, ninth
@@ -135913,6 +136261,8 @@ for(const is of ASJ_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY
 for(const is of SN_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;is.nr=true;is.snl=snStep(is.id);}
 /* the Bigger Hammer (6 December 2026): its five edicts, after every other edict, so no number moves */
 for(const is of BH_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;is.nr=true;is.bhk=bhStep(is.id);}
+/* canals (7 December 2026): the edict when a neighbour's canal stops at the border, after every other edict, so no number moves */
+for(const is of CNL_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;is.nr=true;}
 if(hot&&typeof hot.ready==='function')hot.ready(start);else start((hot&&hot.data)||{});
 })();
 </script>
