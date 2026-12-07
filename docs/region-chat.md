@@ -422,3 +422,10 @@ card instead of words, in the region chat and the world chat. The writer's game 
 it as `cd` after `rcCardIn` has kept only its fields in range, and a nation card's nation must be in the region (any
 region in the world chat), named as saved. `/help` and an unknown command show what there is and send nothing. Tests:
 `npm run test:chat-commands`, `test/regionchat.test.mjs`.
+
+## GIFs (7 Dec 2026)
+
+A GIF button beside the writing box (region, World, Français and the alliance channel) searches GIPHY through the
+server (functions/gifs.js, gifFind, cached) and sends the chosen GIF at once with the words in the box; rcPost and alPost
+keep it as `gf {id, w, h}`, only if the server showed it to the writer. An admin sets the GIPHY key on Admin portal ›
+Region chats. Everything else: [docs/gifs.md](gifs.md).

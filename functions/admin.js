@@ -1,4 +1,5 @@
 // Staff-only operations. Audit events use authenticated identities and server time; clients cannot edit them.
+import { GIF_RATINGS, GIF_BASE, gifCfgReset } from './gifs.js';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
@@ -532,6 +533,38 @@ async function setAmb(db, actor, data) {
     reason: on ? 'Appointed as ambassador' : 'No longer an ambassador', outcome: 'completed', at: FieldValue.serverTimestamp() });
   return { uid, amb: on };
 }
+/* GIFs in the chats (functions/gifs.js): an admin pastes the GIPHY API key and chooses the rating (G, or PG) on the admin
+   portal's Region chats page. The key is kept in authConfig/giphy, which only the server reads; whether GIFs are on goes
+   to home/gifs, which every game reads. A new key is tried once on GIPHY before it is kept, so a mistyped one is caught
+   here. Switching GIFs off keeps the key, so switching them on again needs no new one. Never returned: the page sees
+   the key's last four characters. The audit log notes each change, without the key. */
+async function gifCfgRead(db) {
+  const s = await db.doc('authConfig/giphy').get(), d = s.exists ? s.data() : {}, key = typeof d.key === 'string' ? d.key : '';
+  return { on: !!key && d.off !== true, has: !!key, tail: key ? key.slice(-4) : '', rating: GIF_RATINGS.includes(d.rating) ? d.rating : 'pg', at: Number(d.at) || 0 };
+}
+async function gifKeySet(db, actor, data) {
+  const ref = db.doc('authConfig/giphy'), s = await ref.get(), was = s.exists ? s.data() : {}, now = Date.now();
+  const old = typeof was.key === 'string' ? was.key : '', off = data.off === true;
+  const rating = GIF_RATINGS.includes(data.rating) ? data.rating : GIF_RATINGS.includes(was.rating) ? was.rating : 'pg';
+  const typed = !off && typeof data.key === 'string' ? data.key.trim() : '', key = typed || old;
+  if (!off && !/^[A-Za-z0-9]{8,64}$/.test(key)) throw new HttpsError('invalid-argument', typed ? 'That does not look like a GIPHY API key: paste the key from your GIPHY dashboard (letters and numbers only).' : 'Paste the API key from your GIPHY dashboard first.');
+  /* in the emulators only, the tests' stand-in for GIPHY: sent, or kept from before */
+  const emu = process.env.FUNCTIONS_EMULATOR === 'true', isBase = v => typeof v === 'string' && /^http:\/\/127\.0\.0\.1:\d{2,5}$/.test(v);
+  const base = emu && isBase(data.base) ? data.base : emu && isBase(was.base) ? was.base : '';
+  if (typed) {
+    let res = null;
+    try { res = await fetch((base || GIF_BASE) + '/v1/gifs/trending?' + new URLSearchParams({ api_key: key, limit: '1', rating }), { signal: AbortSignal.timeout(8000) }); } catch (e) { res = null; }
+    if (res && (res.status === 401 || res.status === 403)) throw new HttpsError('failed-precondition', 'GIPHY did not accept that key. Check it on your GIPHY dashboard and paste it again.', { code: 'gif_key' });
+    if (!res || !res.ok && res.status !== 429) throw new HttpsError('unavailable', 'GIPHY could not be reached to check the key. Try again in a minute.', { code: 'gif_down' });
+  }
+  await ref.set({ key, rating, off, at: now, by: actor, ...(base ? { base } : {}) });
+  await db.doc('home/gifs').set({ on: !!key && !off, at: now });
+  /* this instance's copy of the settings (gifs.js); others read them again within a minute */
+  gifCfgReset();
+  const action = off ? 'gifs_off' : typed ? 'gifs_key' : was.off === true ? 'gifs_on' : 'gifs_rating';
+  await db.collection('adminAudit').doc().set({ actor, action, target: 'giphy', reason: off ? 'GIFs switched off in the chats (the key is kept)' : (typed ? 'GIPHY key set (…' + key.slice(-4) + '), ' : action === 'gifs_on' ? 'GIFs switched on again, ' : '') + 'rating ' + rating.toUpperCase(), outcome: 'completed', at: FieldValue.serverTimestamp() });
+  return gifCfgRead(db);
+}
 /* an admin names a Wiki Administrator, or stands one down (5 Dec 2026): a player who looks after the players' Edictum
    Wiki (edictum.fandom.com). It is a title and nothing more: no claim, no power in the game, so it goes with any other
    role (an admin, a moderator or an ambassador may be one too). wikiAdmins/<uid> {t} shows every player the silver
@@ -846,6 +879,8 @@ export const adminConsole = onCall({ region: 'europe-west1', maxInstances: 5, me
   if (d.op === 'setMod') return setMod(db, actor, d);
   if (d.op === 'setAmb') return setAmb(db, actor, d);
   if (d.op === 'setWiki') return setWiki(db, actor, d);
+  if (d.op === 'gifCfg') return gifCfgRead(db);
+  if (d.op === 'gifKey') return gifKeySet(db, actor, d);
   /* Mentors (functions/mentors.js): the applications and the decision on each, appointing or removing a mentor
      directly (a mentors/{uid} record, no claim), and every mentor with their stats */
   if (MT_ADMIN_OPS.includes(d.op)) return mentorAdmin(db, actor, d);
