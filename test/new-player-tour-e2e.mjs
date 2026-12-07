@@ -104,6 +104,8 @@ check('No thanks puts the offer away for good', await until(async () => await A.
 const seeK = await A.getAttribute('.result [data-act="ntr-see"]', 'data-k');
 await A.click('.result [data-act="ntr-see"]');
 check('See it opens the census at that figure, lit', await until(() => A.evaluate(k => G.S.view === 'census' && !!document.querySelector('#cen-' + k + '[data-ntr-spot]'), seeK)), seeK);
+/* the page drawn again (a save come back from the server, say) builds the figure anew: the mark is put back on it */
+check('and it stays lit when the page is drawn again', await A.evaluate(k => { G.render(); G.render(); return !!document.querySelector('#cen-' + k + '[data-ntr-spot]'); }, seeK), seeK);
 
 /* the server: new edicts told to this device for three days (accounts op letters, step edicts) */
 await A.evaluate(async () => { const api = await window.claude.use('letters'); await api.push('edicts', { on: true }); });
