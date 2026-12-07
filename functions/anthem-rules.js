@@ -45,6 +45,8 @@ export const AN = {
   FM_MAX: 24,
   SX_KEYS: ['intro', 'A', 'C', 'B', 'R', 'coda'],
   MX_LV: 150,
+  /* the recorded anthems (src/anthems/, AN_REC in the game): only an admin adopts one (anRecSettle) */
+  REC: ['boomboom'],
 };
 const V2 = { st: AN.STYLES.slice(20), mo: AN.MOODS.slice(10), ins: AN.INSTS.slice(20), du: [75, 90] };
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -151,5 +153,20 @@ export function anSettle(n, before, now, club = false) {
   const same = wasOk && anWhole(a) === anWhole(wasOk) && Number.isFinite(was.at) && was.at > 0;
   a.at = same ? was.at : now;
   n.anth = a;
+  return same ? 'kept' : 'stamped';
+}
+
+/* a recorded anthem (n.anthR = {id, at}, the owner's ask of 7 December 2026): adopted only by an admin, for their own
+   nation; at is this server's clock when the recording is new, else the time saved before. Anyone may take theirs off.
+   Anyone else's save keeps what was saved before. Returns what was done, for the logs: 'kept', 'stamped', 'off', 'refused', '' */
+export function anRecSettle(n, before, now, admin = false) {
+  if (!isObj(n)) return '';
+  const ok = r => isObj(r) && typeof r.id === 'string' && AN.REC.includes(r.id);
+  const was = before && ok(before.anthR) ? { id: before.anthR.id, at: Number.isFinite(before.anthR.at) && before.anthR.at > 0 ? before.anthR.at : now } : null;
+  if (!('anthR' in n) || n.anthR == null) { delete n.anthR; return was ? 'off' : ''; }
+  const r = n.anthR;
+  if (!ok(r) || (!admin && (!was || r.id !== was.id))) { if (was) n.anthR = was; else delete n.anthR; return 'refused'; }
+  const same = !!was && was.id === r.id;
+  n.anthR = { id: r.id, at: same ? was.at : now };
   return same ? 'kept' : 'stamped';
 }
