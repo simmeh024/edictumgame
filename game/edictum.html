@@ -136513,14 +136513,15 @@ DISPATCH_SOURCES.push(ctx=>{
   return out;
 });
 
-/* Old Prospector: a gold town of the nation's has worked out 5 deposits. A pickaxe for the arms, gold dust for the banner */
-Object.assign(UNLOCKS,{'c-pickaxe':{k:'charge',n:'Pickaxe',src:'ach'},'p-golddust':{k:'pattern',n:'Gold Dust',src:'ach'}});
-CZ_CHB.pickaxe='a pickaxe';
+/* Old Prospector: a gold town of the nation's has worked out 5 deposits. A gold pan for the arms, gold dust for the banner.
+   Its own charge, c-goldpan: the Pickaxe (c-pickaxe) is Flag Studio round five's, earned with the Lode and flown through tw */
+Object.assign(UNLOCKS,{'c-goldpan':{k:'charge',n:'Gold pan',src:'ach'},'p-golddust':{k:'pattern',n:'Gold Dust',src:'ach'}});
+CZ_CHB.goldpan='a prospector’s pan';
 czCharge=(f=>function(k,c,d,flat){
-  if(k!=='pickaxe')return f.apply(this,arguments);
-  const L=(p,w)=>`<path d="${p}" fill="none" stroke="${d}" stroke-width="${w||1.5}" stroke-linecap="round" stroke-linejoin="round"/>`;
-  return czSil([['M31,86L61,32',8],['M12,47C30,22 64,12 90,22C70,22 46,30 24,52Z',0],['M54,26L66,36L61,42L50,32Z',0]],c,d,flat)
-    +L('M24,48C38,32 58,23 78,22',1.1)+L('M41,68L46,59M36,77L39,72',1);
+  if(k!=='goldpan')return f.apply(this,arguments);
+  const L=(p,w)=>`<path d="${p}" fill="none" stroke="${d}" stroke-width="${w||1.5}" stroke-linecap="round" stroke-linejoin="round"/>`,D=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${d}"/>`;
+  return czSil([['M9,43L21,66Q50,78 79,66L91,43Z',0],[czEll(50,42,41,13,0),0]],c,d,flat)
+    +L(czEll(50,42,33,8.5,0),1.3)+L('M24,57Q50,65 76,57M29,63Q50,70 71,63',1)+D(43,42,2.6)+D(53,45,2)+D(60,39.5,2.3)+D(36,45.5,1.5);
 })(czCharge);
 czPatSVG=(f=>function(p,seed,mini){
   if(p!=='p-golddust')return f.apply(this,arguments);
@@ -136529,7 +136530,7 @@ czPatSVG=(f=>function(p,seed,mini){
   for(let i=0;i<9;i++){const x=620+rnd()*360,y=30+rnd()*260,s=5+rnd()*7;o+=`<path d="M${(x-s).toFixed(1)},${y.toFixed(1)}H${(x+s).toFixed(1)}M${x.toFixed(1)},${(y-s).toFixed(1)}V${(y+s).toFixed(1)}" fill="none" stroke="currentColor" stroke-width="1.2"/>`;}
   return `<svg class="czp${mini?' mini':''}" viewBox="0 0 1000 320" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><g fill="currentColor" fill-opacity=".85">${o}</g></svg>`;
 })(czPatSVG);
-achDef('eco','eco-prospector','g','Old Prospector','Have one gold town work out 5 gold deposits, following the gold from one to the next.',5,x=>Math.max(0,...gtList(x.n).map(gtWorked)),{u:'c-pickaxe',us:['p-golddust']});
+achDef('eco','eco-prospector','g','Old Prospector','Have one gold town work out 5 gold deposits, following the gold from one to the next.',5,x=>Math.max(0,...gtList(x.n).map(gtWorked)),{u:'c-goldpan',us:['p-golddust']});
 
 HELP_EXT.push({k:'goldtown',t:'Gold towns',body:()=>`<p>A <b>gold town</b> is gold without a city. It stands on a gold deposit on land you hold, counts toward no city limit and has no building blocks. Found one from the deposit’s hex on the map, from the bell when gold is struck on your land, or from the gold card: ${esc(costText(gtCost(S.nation)))}. It takes ${gtDur(GT_SETUP)} to set up.</p>
   <p>A <b>Camp</b> digs half a bar a day. Two upgrades make it a <b>Town</b> (1 a day) and a <b>Boomtown</b> (1.5): ${esc(costText(gtUpCost(S.nation,0)))}, then ${esc(costText(gtUpCost(S.nation,1)))}. Each deposit it works out adds a quarter of a bar a day (old hands), up to ${GT_MAXR} in all. While it digs it eats ${GT_UPKEEP.food} food and ${GT_UPKEEP.oil} oil a day.</p>

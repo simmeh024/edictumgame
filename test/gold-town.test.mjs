@@ -40,7 +40,7 @@ function load(){
     num0:v=>typeof v==='number'&&isFinite(v)?v:0,popNow:n=>(n&&n.pop)||1,landName:c=>'the hills at '+c,landCredits:n=>(n&&n.lc)||0,findNation:id=>({n:{name:'Nation '+id}}),
     alliancesOf:id=>ctx.ALLY[id]||[],mpNets:()=>({on:()=>false,netOf:()=>null}),c3CleanName:(v,max)=>String(v==null?'':v).replace(/[<>]/g,'').replace(/\s+/g,' ').trim().slice(0,max),
     cityState:()=>ctx.CS,STOCK_ADDS:[],stockRates:n=>{const o={food:0,timber:0,iron:0,oil:0,goods:0};for(const g of ctx.STOCK_ADDS){const v=g(n);if(v)for(const r in v)o[r]+=v[r];}return o;},rbdParts:()=>({made:[],used:[],trade:[],stock:[]}),economy:()=>ctx.ECON,
-    vsAdd:(k,f)=>{ctx.VS.push([k,f]);return f;},VS:[],DSP_LOG:{},DISPATCH_SOURCES:[],UNLOCKS:{},CZ_CHB:{},czCharge:()=>'base',czPatSVG:()=>'base',czSil:()=>'<path/>',
+    vsAdd:(k,f)=>{ctx.VS.push([k,f]);return f;},VS:[],DSP_LOG:{},DISPATCH_SOURCES:[],UNLOCKS:{},CZ_CHB:{},czCharge:()=>'base',czPatSVG:()=>'base',czSil:()=>'<path/>',czEll:()=>'M0,0Z',
     achDef:(c,id,t,n,d,g,f,o)=>{ctx.ACHS.push({c,id,t,n,d,g,f,...o});},ACHS:[],ALLY:{},rbdOpen:null,
     lacking:(cost,st)=>Object.keys(cost).filter(r=>cost[r]&&st[r]+1e-6<cost[r]).map(r=>Math.ceil(cost[r]-st[r])+' '+r),
     roundStock:st=>Object.fromEntries(['food','timber','iron','oil','goods'].map(r=>[r,Math.round((st[r]||0)*100)/100])),stockNow:n=>({...(n.stock||{})}),clone:o=>JSON.parse(JSON.stringify(o)),
@@ -279,11 +279,11 @@ test('the map’s side panel, the gold card, a visit and the Dispatch',()=>{
   vm.runInContext('Date.now=()=>'+NOW,G);G.S.nation=null;
 });
 
-test('Old Prospector, its pickaxe and gold dust, How to play, and a record read back',()=>{
-  const A=G.ACHS.find(a=>a.id==='eco-prospector');assert.equal(A.c,'eco');assert.equal(A.t,'g');assert.equal(A.g,5);assert.equal(A.u,'c-pickaxe');deq(A.us,['p-golddust']);
+test('Old Prospector, its gold pan and gold dust, How to play, and a record read back',()=>{
+  const A=G.ACHS.find(a=>a.id==='eco-prospector');assert.equal(A.c,'eco');assert.equal(A.t,'g');assert.equal(A.g,5);assert.equal(A.u,'c-goldpan');deq(A.us,['p-golddust']);
   assert.equal(A.f({n:nation({gt:[town(D0,NOW,{w:4,L:[{c:1,dp:'',s:NOW,a:NOW,x:1}]})]})}),5);
-  assert.equal(G.UNLOCKS['c-pickaxe'].k,'charge');assert.equal(G.UNLOCKS['p-golddust'].k,'pattern');assert.equal(G.CZ_CHB.pickaxe,'a pickaxe');
-  assert.match(G.czPatSVG('p-golddust',3,false),/^<svg class="czp" viewBox="0 0 1000 320"/);assert.equal(G.czPatSVG('p-other'),'base');assert.match(G.czCharge('pickaxe','#000','#fff'),/<path/);
+  assert.equal(G.UNLOCKS['c-goldpan'].k,'charge');assert.equal(G.UNLOCKS['p-golddust'].k,'pattern');assert.equal(G.CZ_CHB.goldpan,'a prospector’s pan');assert.ok(!('c-pickaxe' in G.UNLOCKS)&&!('pickaxe' in G.CZ_CHB),'Flag Studio’s Pickaxe (the Lode’s) is left alone');assert.equal(G.czCharge('pickaxe','#000','#fff'),'base','nor redrawn');
+  assert.match(G.czPatSVG('p-golddust',3,false),/^<svg class="czp" viewBox="0 0 1000 320"/);assert.equal(G.czPatSVG('p-other'),'base');assert.match(G.czCharge('goldpan','#000','#fff'),/<path/);
   G.S.nation=nation();const h=G.HELP_EXT.find(x=>x.k==='goldtown').body();assert.match(h,/follows the gold/);assert.match(h,/150 goods, 240 timber, 360 food, 80 oil/);assert.match(h,/re-sink the shaft/);G.S.nation=null;
   const norm=G.NORM_HOOKS.find(f=>/delete n\.gt;/.test(f.toString())),r=d=>{const n={};norm(n,d);return plain(n);};
   const good={gt:[{id:'1',nm:'Glint',f:NOW,u:[{s:NOW,d:NOW+H}],fo:1,w:2,L:[{c:5,dp:'3.4',s:NOW,a:NOW+H,z:NOW+DAY,x:1,b:2.5},{c:9,dp:'',s:NOW+DAY,a:NOW+DAY,on:'host'}]}],gtr:{k:'open',t:NOW},gmr:['a','b']};
