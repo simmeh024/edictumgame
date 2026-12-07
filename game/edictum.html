@@ -2025,7 +2025,7 @@ html.map-full-open,html.map-full-open body{overflow:hidden}
 .war-box .row{margin-top:10px}
 .war-k{font-weight:700;color:var(--down);margin-bottom:4px}
 .army{margin-top:22px}
-.pips{display:inline-flex;gap:4px;vertical-align:middle}
+.pips{display:inline-flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;vertical-align:middle}.pips.many{gap:3px}.pips.many .pip{width:8px;height:8px}
 /* war, round two: aims, sieges, surrender, weariness, fortified hexes, the fallen nation's screen */
 .wr-goals{border:0;margin:10px 0 4px;padding:0;display:grid;gap:6px}.wr-goals legend{font-weight:600;margin-bottom:4px;padding:0}
 .wr-goal{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:start;padding:8px 10px;border:1px solid var(--rule);border-radius:3px;background:var(--paper,transparent);cursor:pointer}
@@ -16913,7 +16913,7 @@ navalFleet:['Blue-Water Navy','A fleet escorts every crossing. Your troops cross
 mountainTroops:['Mountain Troops','Specialist units fight in high country. Hills and mountains give defenders only half their usual advantage against you.'],
 militaryAcademy:['Military Academy','Officers are trained to a high standard. Your army is 10% stronger.'],
 drones:['Combat Drones','Unmanned aircraft support every assault. Your attacks are 10% stronger.'],
-reservists:['Army Reserve','Trained reservists can be called up at short notice. Your army holds 2 extra readiness points.'],
+reservists:['Army Reserve','Trained reservists can be called up at short notice. Your army holds 4 extra readiness points.'],
 rapidMobilisation:['Rapid Mobilisation','Rail and road networks are built for moving troops. Readiness returns every 10 minutes instead of 15.'],
 spyAgency:['Foreign Intelligence Service','A professional spy agency. Your spies roll with +2 and you train one extra agent.'],
 counterIntel:['Counter-Intelligence Bureau','Foreign agents are watched closely. Enemy spies roll with −2 against you.'],
@@ -25942,7 +25942,9 @@ const NPC_SET=new Set(NPC_NATIONS.map(n=>n.id));
 const NPC_BY_ID=Object.fromEntries(NPC_NATIONS.map(n=>[n.id,n]));
 /* TRUCE_MS: after peace, neither side may declare war again for 72 hours; PEACE_AUTO_MS: a peace offer the other
    side leaves unanswered for 24 hours takes effect on its own (jobs/fx/engine.mjs PEACE_AUTO_MS matches) */
-const READY_BASE=6,MAX_READY=11,TRUCE_MS=72*3600000,PEACE_AUTO_MS=24*3600000,TERR_DEF=[1,1,1,1.25,1.6],AGENT_MS=30*60000,ALLY_MIN=65;
+/* 7 December 2026 (owner): readiness 6 -> 14 points (the referee's READY_BASE too), an Army Reserve +4 (was +2), and
+   mountains 20% harder to take (1.6 -> 1.92; Mountain Troops still halve the advantage) */
+const READY_BASE=14,RESERVE_READY=4,MAX_READY=21,TRUCE_MS=72*3600000,PEACE_AUTO_MS=24*3600000,TERR_DEF=[1,1,1,1.25,1.92],AGENT_MS=30*60000,ALLY_MIN=65;
 /* Peace with a nation that has stopped playing (1 December 2026): the side that owes the answer is given less time the
    further it has faded, in hours by its stage (the dormant section's fadeStage), because there is nobody there to
    answer. PEACE_AUTO_MS is the wait for a nation still being played; functions/war-rules.js PEACE_WAIT_H matches. */
@@ -26011,7 +26013,7 @@ function auditNation(n,raw,id,now,keep){
     if(un.length){why.push(refWhy(un.length,false));n.conq=n.conq.filter(e=>!un.includes(e));}
     if(fk.length)why.push(refWhy(fk.length,true));
   }
-  if(Array.isArray(n.conq)){const t=n.conq.filter(e=>!e.n).map(e=>e.t).sort((a,b)=>a-b);let j=0,most=0,cap=16;for(let i=0;i<t.length;i++){while(t[i]-t[j]>DAY)j++;const k=i-j+1,c=typeof gsCapAt==='function'?gsCapAt(n,t[i]):16;if(k-c>most-cap){most=k;cap=c;}}if(most>cap)why.push(`It has ${most} conquests within a day; the game allows ${cap}.`);}
+  if(Array.isArray(n.conq)){const t=n.conq.filter(e=>!e.n).map(e=>e.t).sort((a,b)=>a-b);let j=0,most=0,cap=28,hw=21;for(let i=0;i<t.length;i++){const w=typeof gsWin==='function'?gsWin(t[i]):21*3600000;while(t[i]-t[j]>w)j++;const k=i-j+1,c=typeof gsCapAt==='function'?gsCapAt(n,t[i]):28;if(k-c>most-cap){most=k;cap=c;hw=Math.round(w/3600000);}}if(most>cap)why.push(`It has ${most} conquests within ${hw} hours; the game allows ${cap}.`);}
   if(keep!==false){if(why.length)AUDIT.set(id,{why,name:n.name});else AUDIT.delete(id);}
   return why;
 }
@@ -26374,7 +26376,7 @@ function territory(extra){
       else if(!warCovers(e.src,vid,e.t)&&!(e.w&&(warCovers(e.src,e.w,e.t)||warCovers(e.w,vid,e.t))))continue;
       /* nothing is taken from a nation in its grace after coming back, or in the days after it rose again (wrShielded) */
       if(wrShielded(list[cur].n,e.t))continue;
-      const q=rate.get(e.src)||[];while(q.length&&q[0]<e.t-DAY)q.shift();{const sx=list[byId[e.src]];if(q.length>=(typeof gsCapAt==='function'?gsCapAt(sx&&sx.n,e.t):16))continue;}q.push(e.t);rate.set(e.src,q);
+      const q=rate.get(e.src)||[];{const w=typeof gsWin==='function'?gsWin(e.t):21*3600000;while(q.length&&q[0]<e.t-w)q.shift();}{const sx=list[byId[e.src]];if(q.length>=(typeof gsCapAt==='function'?gsCapAt(sx&&sx.n,e.t):28))continue;}q.push(e.t);rate.set(e.src,q);
     }
     if(cur===oi&&!over.has(e.c))continue;
     over.set(e.c,oi);how.set(e.c,2);tk[e.c]=e.t;moved=true;
@@ -26412,7 +26414,7 @@ function drillOf(n){const e=econMine(n);return (e&&e.drill)||0;}
 function econMine(n){return econOf(n)||(n&&!n.npc&&S.nation&&n!==S.nation&&n.founded===S.nation.founded&&n.name===S.nation.name?econOf(S.nation):null);}
 const brigades=n=>Math.max(1,Math.round(armyPower(n)*10));
 const brig=n=>{const b=brigades(n);return b.toLocaleString('en-US')+(b===1?' brigade':' brigades');};
-function maxReady(n){return READY_BASE+(pol(n).reservists?2:0);}
+function maxReady(n){return READY_BASE+(pol(n).reservists?RESERVE_READY:0);}
 function readyMs(n){const ms=(pol(n).rapidMobilisation?10:15)*60000,e=econMine(n),k=(e&&e.drillN)||0;return k?drReadyMs(ms,k):ms;}
 function readiness(n,now){
   const max=maxReady(n),ms=readyMs(n);
@@ -26654,7 +26656,7 @@ async function attack(){
        "could not be reached", so pressing Attack again settles that battle: one readiness point and one roll of the dice,
        however many tries (bug report, 4 Dec 2026) */
     const P=S.wrPend&&S.wrPend.c===cell&&S.wrPend.d===en.id&&Date.now()-S.wrPend.t<5*60000?S.wrPend:null,k=P?P.k:nwId();
-    const ask=async()=>{try{const api=await window.claude.use('referee');return api?await api.battle({d:en.id,c:cell,p:od.p,w,k,h:od.attHelp.map(h=>h.id),...(capHit?{cap:1,occ:wrOccIds(T,en.id)}:{}),...(ppAsk>0&&!en.npc?{pp:ppAsk}:{})}):{ok:false,why:'none'};}catch(e){return {ok:false,why:(e&&e.code)||'unavailable'};}};
+    const ask=async()=>{try{const api=await window.claude.use('referee');return api?await api.battle({d:en.id,c:cell,p:od.p,w,k,h:od.attHelp.map(h=>h.id),...(capHit?{cap:1,occ:wrOccIds(T,en.id)}:{}),...(!capHit&&!raid&&typeof csgCity==='function'&&csgCity(T,cell)?{ct:1}:{}),...(ppAsk>0&&!en.npc?{pp:ppAsk}:{})}):{ok:false,why:'none'};}catch(e){return {ok:false,why:(e&&e.code)||'unavailable'};}};
     let res=await ask();
     /* a master spy's gift the referee has not credited: its report was still waiting to be saved (or landed just after the
        referee read the record). Send the save, and ask once more */
@@ -26665,7 +26667,7 @@ async function attack(){
     if(!res||!res.ok){
       const why=res&&res.why;
       if(why==='ready'){const n=clone(S.nation),ms=readyMs(n);n.ready=0;n.readyAt=Date.now()+clamp(Number(res.next)||ms,0,ms)-ms;commit(n);}
-      S.warMsg=why==='cap'?`The referee counts ${Number(res.cap)||16} hexes taken in the last 24 hours. Your army must hold its gains before it advances again.`:why==='fade'?`Nobody has given an order in ${en.n.name} for ${FADE.neglect} days or more, so there is nobody to fight: its war is over. Hexes beside your land can be taken over without one.`:why==='coming_soon'?COMING_SOON:why==='maintenance'?MAINTENANCE:why==='ready'?'Your army is not ready: the referee counts no readiness left. It returns as usual.':why==='banned'?'This account is banned, so its army cannot fight.':why==='hidden'?(iAmHidden()?HID_WAR:`The moderators have hidden ${en.n.name} while they look into a report, so the battle was not fought.`):why==='rcpact'?'The referee refused the battle: the recruits’ pact binds the two of you for a month after one recruited the other.':why==='pact'?'The referee refused the battle: a pact binds the two sides. It must be ended or broken first.':why==='nation'?'Your nation has not reached the region yet. Try again in a moment.':why==='gone'?`${en.n.name} is no longer a nation of this region, so the battle was not fought.`:why==='again'?'That attack was already settled by the referee. Press Attack again for a new one.':why==='unavailable'?'The referee could not be reached. Press Attack again in a moment: this attack is fought once and costs one readiness point, however many tries it takes.':'The battle was not fought: the referee could not be reached. Try again in a moment.';
+      S.warMsg=why==='cap'?`The referee counts ${Number(res.cap)||gsCapOf(0)} hexes taken in the last ${gsWinH()} hours. Your army must hold its gains before it advances again.`:why==='csiege'?'The referee counts no siege of this city ready for the assault. Lay siege to it first, and storm it once the siege has stood; the referee’s clock may run a moment behind yours.':why==='fade'?`Nobody has given an order in ${en.n.name} for ${FADE.neglect} days or more, so there is nobody to fight: its war is over. Hexes beside your land can be taken over without one.`:why==='coming_soon'?COMING_SOON:why==='maintenance'?MAINTENANCE:why==='ready'?'Your army is not ready: the referee counts no readiness left. It returns as usual.':why==='banned'?'This account is banned, so its army cannot fight.':why==='hidden'?(iAmHidden()?HID_WAR:`The moderators have hidden ${en.n.name} while they look into a report, so the battle was not fought.`):why==='rcpact'?'The referee refused the battle: the recruits’ pact binds the two of you for a month after one recruited the other.':why==='pact'?'The referee refused the battle: a pact binds the two sides. It must be ended or broken first.':why==='nation'?'Your nation has not reached the region yet. Try again in a moment.':why==='gone'?`${en.n.name} is no longer a nation of this region, so the battle was not fought.`:why==='again'?'That attack was already settled by the referee. Press Attack again for a new one.':why==='unavailable'?'The referee could not be reached. Press Attack again in a moment: this attack is fought once and costs one readiness point, however many tries it takes.':'The battle was not fought: the referee could not be reached. Try again in a moment.';
       /* the line dropped: the hex stays selected, so the readiness line stays in view and pressing Attack again sends the same
          attack (k), which the referee settles once (bug report, 4 Dec 2026) */
       if(why!=='unavailable')S.mapTarget=null;updateMapPanel();redrawMaps();return;
@@ -26777,7 +26779,7 @@ function allianceNotice(){
   if(!bits.length)return '';
   return `<button class="notice" data-act="go" data-v="diplomacy"><span class="notice-k">Foreign office</span><span>${esc(bits.join('. '))}.</span><span class="notice-go">Open diplomacy →</span></button>`;
 }
-function pips(r,max){max=max||READY_BASE;return `<span class="pips" role="img" aria-label="${r} of ${max} ready">${Array.from({length:max},(_,k)=>`<i class="pip${k<r?' on':''}"></i>`).join('')}</span>`;}
+function pips(r,max){max=max||READY_BASE;return `<span class="pips${max>10?' many':''}" role="img" aria-label="${r} of ${max} ready">${Array.from({length:max},(_,k)=>`<i class="pip${k<r?' on':''}"></i>`).join('')}</span>`;}
 function armyBlock(T,mi){
   const rd=readiness(S.nation,Date.now()),en=enemies(),lost=T.lost[mi]||0;
   const enLinks=en.map(e=>{const w=warWith(e.id);return `<button class="linkish" data-act="map-select" data-id="${esc(e.id)}">${esc(e.n.name)}</button>${w.direct&&w.theyOffered&&!w.iOffered?' (offers peace)':''}`;});
@@ -26817,7 +26819,7 @@ function targetPanel(T,cell,reach){
   const notes=[];
   if(od.terr>1)notes.push(`${MAP.T[cell]===4?'Mountains':'Hills'} give the defender a ${Math.round((od.terr-1)*100)}% advantage.`);
   notes.push(...cityDefNotes(T,bi,cell));
-  {const l=x&&!x.npc?gsLvAt(x.n,Date.now()):0;if(l)notes.push(`${x.n.name} has a ${gsName(l)}: its army may take up to ${gsCapOf(l)} hexes in any 24 hours.`);}
+  {const l=x&&!x.npc?gsLvAt(x.n,Date.now()):0;if(l)notes.push(`${x.n.name} has a ${gsName(l)}: its army may take up to ${gsCapOf(l)} hexes in any ${gsWinH()} hours.`);}
   if(reach.gap)notes.push(`Your troops must cross ${reach.gap} ${reach.gap===1?'hex':'hexes'} of open ground or sea to reach it, losing 15% of their strength for each.`);
   if(reach.amph&&!pol(S.nation).navalFleet)notes.push('Part of the route is by sea, which costs another 25%.');
   notes.push(`${od.kA} of your or your allies’ hexes border it, against ${od.kB} of theirs.`);
@@ -33301,19 +33303,21 @@ function helpBody(n){
       <p>Computer nations count goodwill (up to 20 points either way) in their affinity with you, and a hawkish computer neighbour that dislikes you may go to war.</p>`,
     war:`<p>Declaring war unlocks at ${fp('war')} people. Player nations below that size are protected: nobody can declare war on them, computer nations leave them alone, and they are not drawn into their allies’ wars. A Pacifist Constitution forbids declaring war, though an edict may let you change it.</p>
       <h3 class="help-h3">Your army</h3>
-      <p>Strength, in brigades, comes from your population, military score, defence spending, science, policies and supplies of iron and oil. Your army has ${READY_BASE} readiness points (${READY_BASE+2} with an Army Reserve), and one returns every 15 minutes (10 with Rapid Mobilisation, and 5% sooner for each joint military training pact at work). Each attack uses one point and costs a little wealth and happiness.</p>
+      <p>Strength, in brigades, comes from your population, military score, defence spending, science, policies and supplies of iron and oil. Your army has ${READY_BASE} readiness points (${READY_BASE+RESERVE_READY} with an Army Reserve), and one returns every 15 minutes (10 with Rapid Mobilisation, and 5% sooner for each joint military training pact at work). Each attack uses one point and costs a little wealth and happiness.</p>
       <h3 class="help-h3">What a war is for</h3>
       <p>When you declare war you choose its aim. A <b>border war</b> takes up to ${BORDER_CAP} hexes, and the enemy capital is safe. A <b>conquest</b> has no limit and may end in a siege of the enemy capital; it costs happiness at home and a little goodwill with every other nation of the region. A <b>raid</b> takes no land: each victory brings back materials, and the hex raided yields nothing for a day. Whoever declared the war set its aim, and the other side fights back as it likes.</p>
       <h3 class="help-h3">Attacking</h3>
-      <p>Select an enemy hex outlined in red on the map. You can strike hexes next to your land or your allies’ land, or up to 3 hexes beyond across unclaimed land or shallow sea, losing 15% of your strength for each hex crossed and 25% more by sea unless you have a Blue-Water Navy. A capital can only be taken at the end of a siege. The panel shows your chance, between 5% and 95%: hills and mountains, fortresses, walls, defence policies and the hexes around the target all count, and spies can tip it. A computer nation may strike back at once. Your army may take 16 hexes in any 24 hours (land taken in a hostile landing counts twice); a General Staff raises that to 21, and High Command to 26.</p>
+      <p>Select an enemy hex outlined in red on the map. You can strike hexes next to your land or your allies’ land, or up to 3 hexes beyond across unclaimed land or shallow sea, losing 15% of your strength for each hex crossed and 25% more by sea unless you have a Blue-Water Navy. A capital can only be taken at the end of a siege. The panel shows your chance, between 5% and 95%: hills and mountains, fortresses, walls, defence policies and the hexes around the target all count, and spies can tip it. A computer nation may strike back at once. Your army may take 28 hexes in any 21 hours (land taken in a hostile landing counts twice); a General Staff raises that to 33, and High Command to 38.</p>
       <h3 class="help-h3">Sieges and the fall of a nation</h3>
       <p>In a war of conquest, an enemy capital can be besieged once it is all the land its nation has left, or once every hex around it is held by you or your allies. The besieged player is told at once, by post as well if they take war letters. After ${hrs(SIEGE_MS)} your army may make the final assault (a capital’s Economic Defence adds three hours per level), until ${hrs(SIEGE_MAX)} after the siege began; the capital’s last defenders make it ${Math.round((CAP_DEF-1)*100)}% harder to take. If it falls and the nation has another city, its government moves to the biggest (the one with the most finished buildings) and the war goes on: the attacker must lay siege to the new capital. Only when the last capital falls does the nation fall with it: it leaves the map, the land its enemies took stays theirs, and the rest lies open. A fallen nation gains nothing more: its people, economy and stores stand as they were on the day it fell, it gets no edicts, and it is marked Fallen wherever its name appears. Its player can rise again in the same region, with 3 bonus land credits, a quarter of its materials and ${SHIELD_MS/DAY} days in which nobody may attack it, or start anew in another region. Either way they keep their achievements, portrait, flag, coat of arms, currency, script and history. The conqueror decides the fallen capital’s fate in an edict: every such edict offers to take it over as a city of its own (a captured city never counts against the cities a nation may found) or to raze it, and each also offers one or two other fates of its own, such as plundering it, setting it free or leaving it in ruins. Any other city on land you take in war, a computer nation’s too, brings an edict the moment you take it: keep it as a captured city, raze it, sack it and hold it under occupation, or give it back. Until you decide, it stays under your occupation. If its nation falls before you decide, the edict still waits for you, but nobody is left to hold a sacked city for, so it is left in ruins, and a city you give back becomes a free city. A computer nation’s capital can never be taken.</p>
       <p>A nation under siege may surrender instead: the war ends on current lines, it pays ${Math.round(TRIB_SHARE*100)}% of its spare materials to the besieger for ${TRIB_MS/DAY} days, and a truce holds for ${SURR_TRUCE/DAY} days.</p>
+      <h3 class="help-h3">Sieges of cities</h3>
+      <p>Every enemy city but a capital is besieged before it is stormed. Select it on the map and lay siege: it uses no readiness, and the assault can go in once the siege has stood as long as the city’s people say: 30 minutes for a city of under a million, an hour for one to three million, two and a half hours above three million. The siege then holds for a day of assaults. When it begins, an edict lands on your desk at once, one of fifty: each answer hastens the siege by half or draws it out by half again, and some are a gamble between the two. A raid takes no land, so it needs no siege.</p>
       <h3 class="help-h3">Defending</h3>
       <p>The defender can act too. Spend a point of readiness to fortify one of your hexes for ${hrs(FORT_MS)} (${Math.round((FORT_DEF-1)*100)}% harder to take, ${FORT_MAX} at a time). Your troops fight ${Math.round((RALLY-1)*100)}% harder to win back a hex lost within the day, and a city rises ${Math.round((LIBERATE-1)*100)}% stronger to free itself from an occupier. If enemies took your land while you were away for more than ${hrs(GRACE_AWAY)}, your people rally when you come back: nobody may attack you for ${GRACE_MS/DAY} days, at most once every ${GRACE_GAP/DAY} days. The grace ends if your army attacks land that was never yours.</p>
       <h3 class="help-h3">Military buildings</h3>
       <p>Besides the Barracks (army strength) and the Fortress (hexes near the city harder to take), four buildings help a nation at war. A <b>Drill Ground</b> brings readiness back 20% sooner (30% with all five upgrades), and an <b>Arsenal</b> holds one more point of readiness (two with all five) and adds 2% to your army; each needs a Barracks, and a nation has one of each. A <b>Naval Dockyard</b>, in a coastal city, lets your troops cross the water without the 25% loss, and makes your coastal hexes within 3 of the city 25% harder to take (35% with all five). A <b>Military Hospital</b> cuts the people a war costs by 20% (30% with all five), and when a war ends, a quarter of the people it cost come home over the next week. Like any building, the Dockyard and the Hospital work for whoever holds their city; the Drill Ground and the Arsenal count only in a city of your own that you hold.</p>
-      <p>At 25 million people a <b>General Staff</b> (one per nation; it needs a Barracks and an Arsenal) lets your army take 21 hexes in any 24 hours instead of 16, and adds 2.5% to your army (5% with all five upgrades); it uses 2 iron and 1 oil a day, and its city’s mood drops 3. With all five upgrades, retool it to <b>High Command</b> for 26 hexes a day, in one of three lines: Blitz Command (readiness 10% sooner), Occupation Command (land you took in the last day 15% harder to win back) or Combined Operations (land taken in a landing counts once). It counts while you hold its city, other nations can see it, and each hex past the sixteenth in a day adds to war weariness.</p>
+      <p>At 25 million people a <b>General Staff</b> (one per nation; it needs a Barracks and an Arsenal) lets your army take 33 hexes in any 21 hours instead of 28, and adds 2.5% to your army (5% with all five upgrades); it uses 2 iron and 1 oil a day, and its city’s mood drops 3. With all five upgrades, retool it to <b>High Command</b> for 38 hexes in any 21 hours, in one of three lines: Blitz Command (readiness 10% sooner), Occupation Command (land you took in the last day 15% harder to win back) or Combined Operations (land taken in a landing counts once). It counts while you hold its city, other nations can see it, and each hex past the twenty-eighth in 21 hours adds to war weariness.</p>
       <h3 class="help-h3">The cost of war</h3>
       <p>A war uses food, timber, iron, oil and goods every day, on top of what the nation needs in peacetime, and each war costs more than the last: two at once cost nearly three times one, three cost five times. Every occupied city needs a garrison. Short of materials, cities grow restless and produce less, and a city at war whose mood falls under ${STRIKE_AT} goes on strike and produces nothing. War also slows population growth, and several wars at once, hunger and war weariness make the population shrink. Weariness builds every day at war, and faster with more wars, wars of conquest and land lost; at 100 the government sues for peace on current lines with every enemy. While cities complain or strike, war edicts land on your desk until there is peace.</p>
       <h3 class="help-h3">Seeing the war</h3>
@@ -56668,10 +56672,11 @@ const b2Days=k=>k<1?'less than a day':k===1?'one day':k+' days';
   try{window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',b2Theme);}catch(e){}}
 /* territory() accepts at most 16 conquests a day from one record and ignores the rest, so a seventeenth victory
    reported a hex taken that never changed hands. The army now waits until the oldest of the day's 16 is a day old.
-   Since 28 November a General Staff raises the 16 to 21, and High Command to 26 (gsCap; the map: gsCapAt) */
+   Since 28 November a General Staff raises the 16 to 21, and High Command to 26 (gsCap; the map: gsCapAt).
+   Since 7 December the base is 28 in any 21 hours, 33 and 38 with them (gsBaseAt, gsWin) */
 function conqCap(n,now){
-  now=now||Date.now();const cap=typeof gsCap==='function'?gsCap(n,now):16,t=((n&&n.conq)||[]).filter(e=>e&&!e.n&&e.t>=FIX_EPOCH&&e.t>=now-DAY).map(e=>e.t).sort((a,b)=>b-a);
-  return t.length<cap?'':`Your army has taken ${cap} hexes in the last 24 hours and must hold its gains before it advances again. The next attack is possible in ${fmtDur(t[cap-1]+DAY-now)}.`;
+  now=now||Date.now();const cap=typeof gsCap==='function'?gsCap(n,now):28,w=typeof gsWin==='function'?gsWin(now):21*3600000,t=((n&&n.conq)||[]).filter(e=>e&&!e.n&&e.t>=FIX_EPOCH&&e.t>=now-w).map(e=>e.t).sort((a,b)=>b-a);
+  return t.length<cap?'':`Your army has taken ${cap} hexes in the last ${Math.round(w/3600000)} hours and must hold its gains before it advances again. The next attack is possible in ${fmtDur(t[cap-1]+w-now)}.`;
 }
 /* clicks and tips go to what is drawn on top: a fleeting find's marker, then a news pin, then a trade route. The
    route's handlers ran first, so a pin or marker beside a capital (where routes begin) opened the route instead.
@@ -104927,7 +104932,7 @@ DISPATCH_SOURCES.push(ctx=>{
       else if(l.k==='bgold')out.push({k,t:l.t,sec:'business',kick:'Cities',h:`${dspClean(l.b,60)||'A building'} in ${dspClean(l.a,60)||CAP} goes gold`,b:`${N} has fitted the last, gold upgrade to the ${dspClean(l.b,60)||'building'} in ${dspClean(l.a,60)||CAP}, which now works at double strength. A ribbon was cut, then framed.`,who:[x.id],w:4,go:'cities'});
       else if(l.k==='cxm'){const A=dspClean(l.a,60)||CAP,won=l.c===1;out.push({k,t:l.t,sec:'society',kick:'Cities',h:won?`A gamble pays off in ${A}`:`A gamble goes wrong in ${A}`,b:`${dspClean(l.fx,240)}. ${N} chose “${dspClean(l.b,60)}”, and it ${won?'paid off':'went badly'}. The city talks of nothing else.`,who:[x.id],w:2,go:'cities'});}
       else if(l.k==='cxn'){const how=l.b==='1'?' It paid off.':l.b==='0'?' It went badly.':'';out.push({k,t:l.t,sec:'politics',kick:'The nation',h:`${N} decides: “${dspClean(l.a,60)}”`,b:`${dspClean(l.fx,240)}. The government of ${N} chose “${dspClean(l.a,60)}”, and every city will feel it.${how}`,who:[x.id],w:3,go:'cities'});}
-      else if(l.k==='gsopen'||l.k==='gs2'){const A=dspClean(l.a,60)||CAP,two=l.k==='gs2';out.push({k,t:l.t,sec:'politics',kick:'Defence',h:two?`${N}’s General Staff becomes High Command`:`${N} opens a General Staff in ${A}`,b:two?`The generals in ${A} have moved their maps into bigger rooms: ${N}’s High Command${l.b?`, a ${dspClean(l.b,60)},`:''} lets its army take up to 26 hexes in any 24 hours. Its neighbours have been counting the boots.`:`Maps on every wall in ${A}: ${N}’s new General Staff lets its army take up to 21 hexes in any 24 hours, where most armies may take 16. Its neighbours have noticed.`,who:[x.id],w:4,go:'cities'});}
+      else if(l.k==='gsopen'||l.k==='gs2'){const A=dspClean(l.a,60)||CAP,two=l.k==='gs2',gsCp=k=>typeof gsCapOf==='function'?gsCapOf(k,l.t):28+5*k,gsWh=typeof gsWinH==='function'?gsWinH(l.t):21;out.push({k,t:l.t,sec:'politics',kick:'Defence',h:two?`${N}’s General Staff becomes High Command`:`${N} opens a General Staff in ${A}`,b:two?`The generals in ${A} have moved their maps into bigger rooms: ${N}’s High Command${l.b?`, a ${dspClean(l.b,60)},`:''} lets its army take up to ${gsCp(2)} hexes in any ${gsWh} hours. Its neighbours have been counting the boots.`:`Maps on every wall in ${A}: ${N}’s new General Staff lets its army take up to ${gsCp(1)} hexes in any ${gsWh} hours, where most armies may take ${gsCp(0)}. Its neighbours have noticed.`,who:[x.id],w:4,go:'cities'});}
       else if(l.k==='cwall')out.push({k,t:l.t,sec:'society',kick:'Cities',h:`New walls for ${dspClean(l.a,60)||CAP}`,b:`The walls of ${dspClean(l.a,60)||CAP} in ${N} have reached level ${dspClean(l.b,2)||'1'}. Residents report feeling safer and slightly more enclosed.`,who:[x.id],w:3,go:'cities'});
     }
   }
@@ -113100,6 +113105,416 @@ achDef('mus','mus-digall','g','Down to Bedrock','Complete both field dig collect
 achDef('odd','odd-move','b','New Horizons','Move your nation to another region.',1,x=>Math.max(aT(x,'log:move'),x.npc?0:num0(x.n.mvN)));
 
 const hot=window.claude&&window.claude.hot;
+/* ───────── city sieges (7 December 2026) ─────────
+   The owner: "each city to take over needs a siege, but base this on the population of the city, <1m only 30m, between
+   1 and 3m 1hr, above 3m 2,5 hours. Force push an edict that can add or delay the timer with 50%, write 50 different
+   edicts to make it more random".
+   Every enemy city but a capital (whose siege is the day-long one of war, round two) is besieged before the battle that
+   takes it. Selected on the map, its panel offers "Lay siege" where Attack was. The referee keeps the siege
+   (functions/index.js csiege, csieges/), timed by the people living on the hex as this game counts them (ppHex, the
+   panel's "People living here"): under a million 30 minutes, one to three million an hour, more than three million two
+   and a half hours (csgMsFor; functions/war-rules.js csgMs). Once it is ready the Attack button is back for CSG_HOLD; the
+   referee refuses a battle for the city without it (why 'csiege'). A raid takes no land and needs no siege; a battle
+   for a city says so (ct: 1, attack()).
+   Laying a siege puts one of 50 edicts (CSG_ISSUES) on the besieger's desk at once, drawn by the siege's id from those
+   not answered lately. Each motion hastens the siege by half (sg 0.5) or draws it out by half again (sg 1.5); a gamble
+   carries one for its win (sg) and one for its loss (g.sg). The answer goes to the referee (csiegeAdj), once, before the
+   siege is ready; an edict still on the desk when its siege is ready, or taken, is struck off unanswered (syncInbox).
+   The desk entry carries its siege: sg the id, sc the city, sn its nation, s0 when it began, ms how long it takes.
+   A local game keeps its sieges in this browser (localStorage CSG_LS). */
+const CSG_HOLD=24*3600000,CSG_MULTS=[0.5,1.5],CSG_MAX_ON=8,CSG_LS='edictum-csg';
+const CSG_IC='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 21V9h2.5V6h2v3h1.5V6h2v3h1.5V6h2v3H19v12z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M10 21v-4.5a2 2 0 0 1 4 0V21" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>';
+function csgMsFor(p){p=+p||0;return p<1?30*60000:p<=3?3600000:2.5*3600000;}
+function csgDurWord(ms){return ms<=30*60000?'30 minutes':ms<=3600000?'an hour':'two and a half hours';}
+function csgReady(s){return (+(s&&s.t)||0)+(+(s&&s.ms)||0)*(s&&CSG_MULTS.includes(s.m)?s.m:1);}
+function csgLive(s,now){return !!s&&s.st==='on'&&now<=csgReady(s)+CSG_HOLD;}
+const CSG={docs:new Map(),rev:0,unsub:null,reg:'',busy:-1,timer:0,loaded:false,key:''};
+function csgNorm(id,d){
+  if(typeof id!=='string'||!id||!d||typeof d.a!=='string'||typeof d.d!=='string'||!Number.isInteger(d.c))return null;
+  const x={id:id.slice(0,200),a:d.a,d:d.d,c:d.c,t:+d.t||0,ms:clamp(+d.ms||0,0,3*DAY),p:Math.max(0,+d.p||0),st:d.st==='took'?'took':'on',
+    an:String(d.an||'').slice(0,40),dn:String(d.dn||'').slice(0,40),cn:String(d.cn||'').slice(0,40),reg:String(d.reg||'').slice(0,40)};
+  if(CSG_MULTS.includes(d.m))x.m=d.m;return x;
+}
+/* a local game's sieges, kept in this browser */
+function csgAll(){if(!CSG.loaded){CSG.loaded=true;if(!S.db)try{const a=JSON.parse(localStorage.getItem(CSG_LS)||'[]');if(Array.isArray(a))for(const d of a){const x=csgNorm(d&&d.id,d);if(x&&x.reg==='local')CSG.docs.set(x.id,x);}}catch(e){}}return CSG.docs;}
+function csgLocalSave(){try{const now=Date.now();localStorage.setItem(CSG_LS,JSON.stringify([...CSG.docs.values()].filter(x=>x.reg==='local'&&csgLive(x,now))));}catch(e){}}
+function csgPut(x){if(!x)return;CSG.docs=new Map(csgAll());CSG.docs.set(x.id,x);CSG.rev++;if(x.reg==='local')csgLocalSave();csgArm();}
+/* the city a siege is for on hex c: an active city, not a capital, on its holder's own hex */
+function csgCity(T,c){if(!T||!(c>=0)||T.isCap[c])return null;const o=T.owner[c];if(!(o>=0))return null;const ct=cityState(T).byCell.get(c);return ct&&ct.hi===o?ct:null;}
+function csgPeople(T,c){try{return Math.max(0,+ppHex(T,c)||0);}catch(e){return 0;}}
+function csgLocal(x){return (x.reg==='local')===!S.db;}
+/* this nation's siege of hex c of nation d still standing (the latest), or null */
+function csgOf(d,c,now){now=now||Date.now();const me=myId();let best=null;for(const x of csgAll().values()){if(x.a!==me||x.d!==d||x.c!==c||!csgLive(x,now)||!csgLocal(x))continue;if(!best||x.t>best.t)best=x;}return best;}
+function csgOn(now){const me=myId();return [...csgAll().values()].filter(x=>x.a===me&&csgLive(x,now)&&csgLocal(x));}
+function csgAgainstMe(now){const me=myId();return [...csgAll().values()].filter(x=>x.d===me&&x.reg!=='local'&&csgLive(x,now));}
+/* why the assault on hex c must wait for a siege, or '' */
+function csgBlock(T,c,now){
+  const ct=csgCity(T,c);if(!ct)return '';const x=T.list[T.owner[c]];if(!x||x.me)return '';try{if(wrRaidOn(x))return '';}catch(e){}
+  const s=csgOf(x.id,c,now);if(!s)return `${ct.nm} is a city: lay siege to it before your army can storm it.`;
+  const r=csgReady(s);return now<r?`The siege of ${ct.nm} is under way: the assault can go in at ${fmtTime(r)}${dayTail(r,now)}.`:'';
+}
+/* the region's city sieges, as the referee keeps them */
+function csgConnect(){
+  if(typeof hmQuiet==='function'&&hmQuiet())return;
+  if(!S.db||S.mode!=='world'&&!(typeof OBS!=='undefined'&&OBS&&S.obsOn))return;
+  const reg=REG.id;if(CSG.reg===reg&&CSG.unsub)return;
+  if(CSG.unsub)try{CSG.unsub();}catch(e){}
+  CSG.reg=reg;CSG.loaded=true;
+  try{CSG.unsub=S.db.collection('csieges').where('reg','==',reg).onSnapshot(qs=>{
+    const m=new Map();for(const d of qs.docs){try{const x=csgNorm(d.id,d.data()||{});if(x)m.set(d.id,x);}catch(e){}}
+    CSG.docs=m;CSG.rev++;csgArm();
+    /* the page is drawn again only when a siege of this nation's, either way, changed */
+    const me=myId(),k=[...m.values()].filter(x=>x.a===me||x.d===me).map(x=>x.id+x.st+(x.m||'')).sort().join('|');
+    if(k===CSG.key)return;CSG.key=k;
+    try{if(S.view==='map')updateMapPanel();else if(typeof alTyping!=='function'||!alTyping())quietRender();}catch(e){}
+  },e=>{console.warn('city sieges',e&&e.message);});}catch(e){}
+}
+wrConnect=(f=>function(){const r=f.apply(this,arguments);try{csgConnect();}catch(e){}return r;})(wrConnect);
+/* the map's panel drawn again when this nation's next siege is ready */
+function csgArm(){
+  clearTimeout(CSG.timer);const now=Date.now();let next=Infinity;
+  for(const x of csgOn(now)){const r=csgReady(x);if(r>now)next=Math.min(next,r);}
+  if(next<Infinity)CSG.timer=setTimeout(()=>{try{if(S.view==='map')updateMapPanel();else quietRender();}catch(e){}csgArm();},Math.min(next-now+500,2147483000));
+}
+function csgWhyText(why,x){
+  return why==='war'?`You are not at war with ${x.n.name}, so its cities cannot be besieged.`:why==='raid'?'This is a raid: your army takes no land, so it needs no siege.'
+    :why==='grace'?`${x.n.name} may not be attacked just now.`:why==='many'?`Your army already holds ${CSG_MAX_ON} sieges. Storm one of them first.`
+    :why==='fade'?`Nobody has given an order in ${x.n.name} for ${FADE.neglect} days or more, so there is nobody to fight.`
+    :why==='coming_soon'?COMING_SOON:why==='maintenance'?MAINTENANCE:why==='banned'?'This account is banned, so its army cannot fight.'
+    :why==='hidden'?(iAmHidden()?HID_WAR:`The moderators have hidden ${x.n.name} while they look into a report.`):why==='nation'?'Your nation has not reached the region yet. Try again in a moment.'
+    :why==='gone'?`${x.n.name} is no longer a nation of this region.`:'The referee could not be reached, so the siege has not begun. Try again in a moment.';
+}
+async function csgStart(cell){
+  if(CSG.busy>=0||!S.nation||OBS)return;
+  if(iAmHidden()){toast(HID_WAR);return;}
+  const T=territory(),fr=frontier(T),ct=csgCity(T,cell),now=Date.now();
+  if(!ct||!fr.has(cell)){toast('That city can no longer be besieged.');updateMapPanel();return;}
+  const x=T.list[T.owner[cell]];if(!x||x.me)return;
+  {const why=wrAttackWhy(x);if(why){toast(why);return;}}
+  if(wrRaidOn(x)||csgOf(x.id,cell,now)){updateMapPanel();return;}
+  if(csgOn(now).length>=CSG_MAX_ON){toast(`Your army already holds ${CSG_MAX_ON} sieges. Storm one of them first.`);return;}
+  const p=Math.round(csgPeople(T,cell)*1e4)/1e4;let res;
+  if(S.db){
+    CSG.busy=cell;updateMapPanel();
+    const ask=async()=>{try{const api=await window.claude.use('referee');return api&&api.csiege?await api.csiege({d:x.id,c:cell,p,cn:ct.nm,dn:x.n.name}):{ok:false,why:'none'};}catch(e){return {ok:false,why:(e&&e.code)||'unavailable'};}};
+    res=await ask();
+    /* a war declared a moment ago may still be waiting to be saved, so the referee reads no war yet: send the save, and
+       ask once more (as attack() does for a master spy's gift) */
+    if(res&&!res.ok&&res.why==='war'&&S.nation&&warWith(x.id).war){await flushNow();if(S.nation)res=await ask();}
+    CSG.busy=-1;if(!S.nation)return;
+    if(!res||!res.ok){const t=csgWhyText(res&&res.why,x);S.warMsg=t;toast(t);updateMapPanel();return;}
+  }else res={ok:true,id:`${myId()}_${x.id}_${cell}_${now}`,doc:{reg:'local',a:myId(),d:x.id,c:cell,t:now,ms:csgMsFor(p),p,st:'on',an:S.nation.name,dn:x.n.name,cn:ct.nm}};
+  const s=csgNorm(res.id,res.doc);if(!s){updateMapPanel();return;}
+  csgPut(s);
+  let ent=null;
+  if(!res.again){const n=clone(S.nation);n.log.unshift({t:s.t,k:'csiege',a:x.id,b:x.n.name,fx:ct.nm,c:cell});n.log=n.log.slice(0,60);ent=csgDesk(n,s,Date.now());commit(n);}
+  const r=csgReady(s),t2=Date.now();
+  S.warMsg=`Your army has laid siege to ${ct.nm}. The assault can go in at ${fmtTime(r)}${dayTail(r,t2)}.${ent?' An edict about the siege is on your desk: your answer may hasten it or draw it out.':''}`;
+  toast(`The siege of ${ct.nm} has begun.`);updateMapPanel();redrawMaps();
+}
+document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-act="csg-start"]');if(!b||b.disabled)return;e.preventDefault();csgStart(+b.dataset.c);});
+/* the attack: a city waits for its siege */
+attack=(f=>async function(){
+  try{const cell=S.mapTarget;if(cell!=null&&S.nation&&!S.attacking){const why=csgBlock(territory(),cell,Date.now());if(why){S.warMsg=why;toast(why);updateMapPanel();return;}}}catch(e){}
+  return f.apply(this,arguments);
+})(attack);
+/* the attack panel: Lay siege, the siege's clock, or the assault */
+targetPanel=(f=>function(T,cell,reach){
+  let h=f.apply(this,arguments);
+  try{
+    const ct=csgCity(T,cell),x=ct&&T.list[T.owner[cell]];if(!ct||!x||x.me||wrRaidOn(x))return h;
+    const now=Date.now(),s=csgOf(x.id,cell,now),btn=/<button class="btn danger solid" data-act="attack"[^>]*>[^<]*<\/button>/;
+    if(!btn.test(h))return h;
+    if(!s){
+      const p=csgPeople(T,cell),ms=csgMsFor(p),busy=CSG.busy===cell,full=csgOn(now).length>=CSG_MAX_ON;
+      h=h.replace(btn,`<button class="btn danger solid" data-act="csg-start" data-c="${cell}"${busy||full||OBS?' disabled':''}>${busy?'Laying siege…':'Lay siege to '+esc(ct.nm)}</button>`);
+      h=h.replace('</dl>',`</dl><p class="mp-note csg-tp"><b>A city is besieged before it is stormed.</b> ${esc(ct.nm)} has ${esc(cpFmt(p))} people, so its siege takes ${csgDurWord(ms)}; laying it uses no readiness. An edict on your desk will ask whether to hasten it by half or draw it out by half again.${full?` Your army already holds ${CSG_MAX_ON} sieges: storm one of them first.`:''}</p>`);
+      h=h.replace('>Uses 1 readiness point.','>Laying the siege uses none; the assault, once it has stood, uses 1 readiness point.');
+    }else{
+      const r=csgReady(s);
+      if(now<r){
+        h=h.replace(btn,`<button class="btn danger solid" data-act="attack" disabled>Besieged until ${esc(fmtTime(r))}</button>`);
+        h=h.replace('</dl>',`</dl><p class="mp-note csg-tp"><b>Your army besieges ${esc(ct.nm)}.</b> The assault can go in at ${esc(fmtTime(r))}${esc(dayTail(r,now))}, in ${esc(fmtDur(r-now))}${s.m?` (${s.m<1?'hastened':'drawn out'} by your edict)`:''}.</p>`);
+        h=h.replace('>Uses 1 readiness point.','>The assault, once the siege has stood, uses 1 readiness point.');
+      }else h=h.replace('</dl>',`</dl><p class="mp-note csg-tp"><b>The siege of ${esc(ct.nm)} has stood.</b> Storm it now: the siege holds until ${esc(fmtTime(r+CSG_HOLD))}${esc(dayTail(r+CSG_HOLD,now))}.</p>`);
+    }
+  }catch(e){}
+  return h;
+})(targetPanel);
+/* the defender: a notice, and the bell */
+function csgNotice(){
+  if(!S.nation||S.mode!=='world')return '';const now=Date.now(),L=csgAgainstMe(now).sort((a,b)=>csgReady(a)-csgReady(b));if(!L.length)return '';
+  const s=L[0],r=csgReady(s),more=L.length-1;
+  return `<button class="notice war csg-n" data-act="go" data-v="map"><span class="notice-k">Siege</span><span>${esc(s.an||nameOf(s.a))} has laid siege to ${esc(s.cn||'one of your cities')}. ${now<r?`Its assault can come from ${esc(peaceWhen(r,now))}.`:'Its assault can come at any moment.'}${more===1?' One more of your cities is under siege.':more>1?` ${more} more of your cities are under siege.`:''} Win back land around it, or fortify it.</span><span class="notice-go">Open the map →</span></button>`;
+}
+warNotice=(f=>function(){let h='';try{h=csgNotice();}catch(e){}return h+f.apply(this,arguments);})(warNotice);
+NOTIF_SOURCES.push((n,now)=>{const out=[];if(!n||S.mode!=='world')return out;for(const s of csgAgainstMe(now))out.push({t:s.t,k:'war',kl:'War office',txt:`${s.an||nameOf(s.a)} has laid siege to ${s.cn||'one of your cities'}. The assault can come from ${peaceWhen(csgReady(s),now)}.`,go:'map'});return out;});
+logLine=(f=>function(l,n,id){if(l&&l.k==='csiege')return `${n&&n.name||'The nation'} laid siege to ${l.fx||'a city'} of ${l.b||'its enemy'}.`;return f.apply(this,arguments);})(logLine);
+
+/* ── the siege's edict ── */
+/* one not on the desk and not answered lately, drawn by the siege's id */
+function csgPick(n,sid){
+  const desk=new Set((n.inbox||[]).map(e=>e&&e.id)),seen=new Set((n.answered||[]).slice(-60).map(a=>a&&a.id));
+  let P=CSG_ISSUES.filter(i=>!desk.has(i.id)&&!seen.has(i.id));if(!P.length)P=CSG_ISSUES.filter(i=>!desk.has(i.id));if(!P.length)return null;
+  return P[Math.floor(rng(hash('csg:'+sid))()*P.length)];
+}
+function csgDesk(n,s,now){
+  const is=csgPick(n,s.id);if(!is)return null;
+  const ent={id:is.id,at:now,sg:s.id,sc:s.cn||'the city',sn:s.dn||'the enemy',s0:s.t,ms:s.ms};
+  n.inbox=(Array.isArray(n.inbox)?n.inbox:[]).filter(e=>e&&e.id!==is.id).concat(ent);return ent;
+}
+/* an edict whose siege is ready, or over, is struck off (the desk's wrapper sits before the desk's memo, csgStale) */
+function csgStale(x,now){
+  const is=x&&ISSUE_BY_ID[x.id];if(!is||!is.csg)return false;if(typeof x.sg!=='string'||!(x.s0>0))return true;
+  const s=CSG.docs.get(x.sg);if(s&&s.st!=='on')return true;
+  return now>=x.s0+(x.ms||0);
+}
+NORM_HOOKS.push((n,d)=>{
+  const src=Array.isArray(d&&d.inbox)?d.inbox:[];
+  for(const x of Array.isArray(n.inbox)?n.inbox:[]){const is=x&&ISSUE_BY_ID[x.id];if(!is||!is.csg)continue;const y=src.find(z=>z&&z.id===x.id&&z.at===x.at);if(!y)continue;
+    if(typeof y.sg==='string'&&y.sg.length<=200)x.sg=y.sg;x.sc=String(y.sc||'').slice(0,40);x.sn=String(y.sn||'').slice(0,40);
+    if(Number.isFinite(y.s0)&&y.s0>0)x.s0=y.s0;if(Number.isFinite(y.ms))x.ms=clamp(y.ms,0,3*DAY);}
+});
+fill=(f=>function(t,n,x){
+  if(typeof t==='string'&&(t.indexOf('{SC}')>=0||t.indexOf('{SN}')>=0))t=t.replace(/\{SC\}/g,()=>x&&x.sc||'the city').replace(/\{SN\}/g,()=>x&&x.sn||'the enemy');
+  return f.call(this,t,n,x);
+})(fill);
+/* under each motion: what it does to the siege's clock */
+function csgOptLine(o,x){
+  if(!o||!x||!(x.s0>0)||!(x.ms>0)||!CSG_MULTS.includes(o.sg))return '';const now=Date.now(),at=m=>{const t=x.s0+x.ms*m;return fmtTime(t)+dayTail(t,now);};
+  const word=m=>m<1?'hastened by half':'drawn out by half again';
+  const txt=o.g&&CSG_MULTS.includes(o.g.sg)?`If it comes off, the siege is ${word(o.sg)} (the assault at ${at(o.sg)}); if not, ${word(o.g.sg)} (at ${at(o.g.sg)}). It is due at ${at(1)}.`
+    :`The siege is ${word(o.sg)}: the assault at ${at(o.sg)} instead of ${at(1)}.`;
+  return `<p class="opt-odds csg-opt"><span class="gm-ic">${CSG_IC}</span><span>${esc(txt)}</span></p>`;
+}
+gmbOdds=(f=>function(o,n,x){const h=f.apply(this,arguments);try{const is=x&&ISSUE_BY_ID[x.id];if(is&&is.csg)return csgOptLine(o,x)+h;}catch(e){}return h;})(gmbOdds);
+/* the answer: the referee hastens the siege or draws it out, once */
+async function csgAdjust(ent,m){
+  if(!ent||!CSG_MULTS.includes(m))return;
+  const say=s=>{const r=csgReady(s);toast(`The siege of ${s.cn||ent.sc||'the city'} is ${s.m<1?'hastened':'drawn out'}: the assault can go in at ${fmtTime(r)}${dayTail(r,Date.now())}.`);try{if(S.view==='map')updateMapPanel();}catch(e){}};
+  if(!S.db){const s0=csgAll().get(ent.sg);if(s0&&s0.st==='on'&&!s0.m&&Date.now()<csgReady(s0)){const s={...s0,m};csgPut(s);say(s);}return;}
+  let res=null;
+  for(let i=0;i<2;i++){
+    try{const api=await window.claude.use('referee');res=api&&api.csiegeAdj?await api.csiegeAdj({id:ent.sg,m}):{ok:false,why:'none'};}catch(e){res={ok:false,why:(e&&e.code)||'unavailable'};}
+    if(res&&res.why==='unavailable'&&i===0){await sleep(4000);continue;}break;
+  }
+  if(res&&res.ok&&res.doc){const s=csgNorm(res.id||ent.sg,res.doc);if(s){csgPut(s);say(s);}return;}
+  toast(res&&res.why==='late'?`The siege of ${ent.sc||'the city'} was already ready, so the edict did not change it.`:res&&res.why==='gone'?`The siege of ${ent.sc||'the city'} is over, so the edict did not change it.`:'The referee could not be reached, so the siege keeps its time.');
+}
+answer=(f=>function(id,o,how){
+  const is=ISSUE_BY_ID[id];if(!is||!is.csg||!S.nation)return f.apply(this,arguments);
+  const ent=(S.nation.inbox||[]).find(x=>x&&x.id===id),op=is.o[o];let m=0;
+  try{if(ent&&ent.sg&&op){const gm=op.g?gmbRoll(S.nation,id,ent,op.g.p):null;m=gm&&!gm.ok?op.g.sg:op.sg;}}catch(e){m=0;}
+  const r=f.apply(this,arguments);
+  try{if(m&&ent&&S.nation&&!(S.nation.inbox||[]).some(x=>x&&x.id===id&&x.at===ent.at))csgAdjust(ent,m);}catch(e){}
+  return r;
+})(answer);
+
+/* the fifty edicts of a siege: every motion hastens it (sg 0.5) or draws it out (sg 1.5); a gamble's loss carries its own */
+const CSG_ISSUES=[
+{id:'csg-ladders',c:'world',t:'The Ladder Question',q:'The engineers have measured the walls of {SC} with a long piece of string and found them taller than every ladder the army owns. Nobody has told the defenders, who have been watching the measuring with interest.',o:[
+ {t:'“Tie the ladders together two by two,” says Defence Minister {DEF}. “Wobbly, yes. Tall, certainly.”',e:{mil:1,health:-1,safety:-1},fx:'{D} soldiers went up the walls of {SC} on ladders tied two by two, and most of them came down on the right side',sg:0.5},
+ {t:'“Order proper ladders from the joiners of {CAP},” says Works Minister {WRK}. “Seasoned oak, brass fittings and a guarantee.”',e:{econ:1,wealth:-1,mil:1},fx:'the army outside {SC} is waiting for a delivery of very fine oak ladders from {CAP}',sg:1.5},
+ {t:'“Build a ramp of earth against the wall,” says chief sapper Bertil Augenmole. “If the rain holds off, we walk in.”',e:{mil:2,env:-1},fx:'a great ramp of earth rose against the walls of {SC} in one dry afternoon',sg:0.5,g:{p:0.5,w:'the rain holds off',l:'the rain comes and the ramp turns to soup',e:{mil:-1,env:-2,happy:-1},fx:'the earth ramp at {SC} slid back into the fields in the rain, and the army is digging it out again',sg:1.5}}]},
+{id:'csg-well',c:'world',t:'The Well Outside the Walls',q:'{SC} draws its water from a single well just outside its walls, and every morning a line of water carriers walks out to it under a white flag. A colonel has noticed.',o:[
+ {t:'“Leave the well alone,” says Health Minister {HEA}. “We are besieging a city, not a kettle.”',e:{health:1,civil:1},fx:'the well outside {SC} stays open, and {D} sentries wave at the water carriers every morning',sg:1.5},
+ {t:'“Cap the well,” says Defence Minister {DEF}. “Thirsty cities open their gates.”',e:{mil:1,health:-1,happy:-1},fx:'{D} engineers capped the well outside {SC}, and the water carts of the city stand empty',sg:0.5},
+ {t:'“Sell them the water at a fair price,” says Finance Minister {FIN}. “Paid in the keys to the gate.”',e:{wealth:2,econ:1},fx:'{SC} bought its water from {N} with the keys to its east gate',sg:0.5,g:{p:0.33,w:'the city pays in keys',l:'the city digs a well of its own',e:{wealth:-1,happy:-1},fx:'{SC} dug a new well in its main square, and the {D} water stall outside sold nothing all week',sg:1.5}}]},
+{id:'csg-band',c:'culture',t:'The Regimental Band',q:'The army’s band has offered to play outside the walls of {SC}. It knows eleven marches, two waltzes and one song about a goat, and it is willing to play all of them as often as it takes.',o:[
+ {t:'“Play all night,” says Defence Minister {DEF}. “Nobody can hold a wall on no sleep.”',e:{culture:1,happy:-1,mil:1},fx:'the {D} army band played outside {SC} all night, and the defenders yawn on the walls',sg:0.5},
+ {t:'“Play their own anthem, badly,” says bandmaster Clement Brassington. “They will come out to make us stop.”',e:{weird:2,mil:1},fx:'the {D} band played the anthem of {SN} so badly under the walls of {SC} that the gate opened to make it stop',sg:0.5,g:{p:0.5,w:'they come out to make it stop',l:'they sing it back, louder and in tune',e:{weird:1,mil:-1},fx:'the defenders of {SC} sang their anthem back at the {D} band, in four parts, and morale on the walls has never been higher',sg:1.5}},
+ {t:'“A concert at teatime and not a note after,” says Culture Minister {CUL}. “A siege is no reason to forget our manners.”',e:{culture:2,happy:1},fx:'the {D} army band plays a short concert outside {SC} every afternoon at four',sg:1.5}]},
+{id:'csg-tunnel',c:'world',t:'Under the Walls',q:'The sappers say the ground under {SC} is soft, sandy and perfect for a tunnel. They have already started, unofficially, and would now like it to be official.',o:[
+ {t:'“Dig straight for the city cellars,” says chief sapper Bertil Augenmole. “We come up in their wine and they never see us coming.”',e:{mil:2,sci:1},fx:'the tunnel came up in a wine cellar inside {SC}, and the defenders were too surprised to argue',sg:0.5,g:{p:0.5,w:'the tunnel comes up in the right cellar',l:'the tunnel comes up in our own camp',e:{mil:-1,safety:-1,weird:1},fx:'the sappers’ tunnel came up behind the {D} camp’s own latrines, and everyone has agreed not to speak of it',sg:1.5}},
+ {t:'“Forget tunnels,” says Defence Minister {DEF}. “Storm the gate tonight, above ground, like civilised people.”',e:{mil:1,health:-2},fx:'{D} troops stormed the gate of {SC} by night, above ground',sg:0.5},
+ {t:'“A proper tunnel, with props, lamps and a tea room,” says Works Minister {WRK}. “Nobody is buried on my watch.”',e:{safety:1,sci:1,econ:-1},fx:'a tunnel with props, lamps and a small tea room creeps towards {SC}',sg:1.5}]},
+{id:'csg-letters',c:'rights',t:'Letters Over the Wall',q:'People inside {SC} have been throwing letters over the walls, wrapped round stones and addressed to cousins in {N}. Some of the stones have been quite large.',o:[
+ {t:'“Deliver every one, unopened,” says Interior Minister {INT}. “A cousin is a cousin.”',e:{civil:2,happy:1},fx:'the {D} post delivers the letters thrown from the walls of {SC}, and some answers have gone back over',sg:1.5},
+ {t:'“Read them first,” says Defence Minister {DEF}. “Somebody in there will complain about a rotten gate.”',e:{civil:-2,mil:1},fx:'{D} officers read every letter thrown from {SC}, and one about a rotten gate was very useful',sg:0.5},
+ {t:'“Throw back leaflets promising cake to whoever opens a gate,” says Finance Minister {FIN}. “Everyone has a price, and it is usually cake.”',e:{wealth:-1,weird:1},fx:'somebody in {SC} wanted cake badly enough to open the north gate',sg:0.5,g:{p:0.67,w:'somebody wants cake badly enough',l:'the defenders take the offer of cake as an insult',e:{wealth:-1,mil:-1},fx:'the defenders of {SC} took the {D} cake leaflets as a grave insult and have sworn never to surrender to bakers',sg:1.5}}]},
+{id:'csg-goats',c:'weird',t:'Three Hundred Goats',q:'A farmer from the hills above {SC} has arrived in the camp with three hundred goats. She says they can knock down any gate in the region and would like to be paid per goat.',o:[
+ {t:'“Drive the goats at the gate,” says the farmer, Mabli Hornbeck. “They have done it before. Ask anyone.”',e:{weird:2,mil:1},fx:'three hundred goats butted the gate of {SC} until it gave way, and Mabli Hornbeck was paid per goat',sg:0.5,g:{p:0.33,w:'the goats butt the gate open',l:'the goats eat the siege engines',e:{weird:2,mil:-1,wealth:-1},fx:'the goats ate two siege towers and a general’s hat, and the siege of {SC} starts again at the rope stage',sg:1.5}},
+ {t:'“Buy the goats and feed the army,” says Defence Minister {DEF}. “A well-fed soldier climbs faster.”',e:{mil:1,health:1,wealth:-1},fx:'the {D} army outside {SC} ate very well this week, and climbed faster for it',sg:0.5},
+ {t:'“Send her home with a thank-you note,” says Interior Minister {INT}. “This is a war, not a petting farm.”',e:{civil:1,happy:1},fx:'Mabli Hornbeck and her goats went home with a thank-you note from the government of {N}',sg:1.5}]},
+{id:'csg-fog',c:'nature',t:'Fog on the River',q:'A thick fog has rolled up the river and settled round {SC}. The sentries cannot see the walls, the walls cannot see the sentries, and a heron has walked into the general’s tent twice.',o:[
+ {t:'“Attack in the fog,” says Defence Minister {DEF}. “They cannot shoot what they cannot see.”',e:{mil:1,safety:-1},fx:'{D} troops crept up to the walls of {SC} under cover of fog',sg:0.5},
+ {t:'“Send the boats up the river under it,” says Admiral Fenwick Salt. “Quietly. Mind the heron.”',e:{mil:2},fx:'{D} boats slipped up the river under the fog and landed below the walls of {SC}',sg:0.5,g:{p:0.5,w:'the fog hides the boats',l:'the fog lifts halfway up the river',e:{mil:-2,happy:-1},fx:'the fog lifted with the {D} boats halfway up the river, in full view of {SC}, and they rowed back very fast',sg:1.5}},
+ {t:'“Wait for it to lift,” says Health Minister {HEA}. “Half the army has a cold already.”',e:{health:2,mil:-1},fx:'the {D} army waits out the fog round {SC} with hot drinks and handkerchiefs',sg:1.5}]},
+{id:'csg-lunch',c:'world',t:'An Invitation to Lunch',q:'The mayor of {SC} has sent out a note on good paper, inviting the commander of our army to discuss terms “over lunch, at one, in the town hall, smart casual”.',o:[
+ {t:'“Go to lunch,” says Foreign Minister {FOR}. “Nobody ever surrendered on an empty stomach.”',e:{civil:1,happy:1,mil:-1},fx:'the commander of the {D} army lunched with the mayor of {SC}, and the talks go on over pudding',sg:1.5},
+ {t:'“Lunch is a trick,” says Defence Minister {DEF}. “Tell the mayor the gates open at noon or we open them.”',e:{mil:1,civil:-1},fx:'the mayor of {SC} was told the gates open at noon or the army opens them',sg:0.5},
+ {t:'“Go to lunch, and bring the cavalry,” says the commander, General Ottoline Grieve. “Smart casual.”',e:{mil:1,weird:1},fx:'the mayor of {SC} was so charmed at lunch that nobody shut the gate behind the cavalry',sg:0.5,g:{p:0.5,w:'the gate is left open after lunch',l:'the mayor sees the cavalry and keeps the pudding',e:{civil:-1,mil:-1},fx:'the mayor of {SC} spotted the {D} cavalry from the town hall window, cancelled the pudding and barred every gate',sg:1.5}}]},
+{id:'csg-bells',c:'culture',t:'The Bells of the City',q:'The bells of {SC} ring every hour, day and night, to keep the spirits of the city up. They are also keeping the {D} army awake.',o:[
+ {t:'“Bribe the bell-ringer to ring the all-clear at midnight,” says Finance Minister {FIN}. “When they come out to celebrate, we go in.”',e:{corrupt:1,wealth:-1},fx:'the bells of {SC} rang the all-clear at midnight, and the {D} army walked in on the celebrations',sg:0.5,g:{p:0.5,w:'the bell-ringer takes the money and rings the all-clear',l:'the bell-ringer takes the money and rings the alarm',e:{corrupt:2,wealth:-1,mil:-1},fx:'the bell-ringer of {SC} took the {D} money and rang the alarm, and is now the richest man in the city',sg:1.5}},
+ {t:'“Let them ring,” says Culture Minister {CUL}. “We will set our watches by them.”',e:{relig:1,culture:1},fx:'the {D} army round {SC} keeps time by the city’s bells',sg:1.5},
+ {t:'“Shoot through the bell ropes,” says Defence Minister {DEF}. “A city that cannot ring its bells cannot call its guard.”',e:{mil:1,relig:-2},fx:'{D} marksmen shot through the bell ropes of {SC}, and the city fell silent',sg:0.5}]},
+{id:'csg-rations',c:'welfare',t:'The Army Cook',q:'The army’s cook reports that the stores outside {SC} are running low. He has two plans, one involving very small portions and one involving a feast, and he has already made the gravy for the second.',o:[
+ {t:'“Short rations, short siege,” says Defence Minister {DEF}. “Hungry soldiers do not dawdle.”',e:{health:-1,happy:-1,mil:1},fx:'the {D} army outside {SC} is on short rations, and in a hurry',sg:0.5},
+ {t:'“A feast every night,” says the cook, Gustave Ladlewright. “A happy army is a patient army.”',e:{happy:2,wealth:-1},fx:'the {D} army outside {SC} feasts every night, and is in no hurry at all',sg:1.5},
+ {t:'“Roast an ox where they can smell it,” says Interior Minister {INT}. “Then open the gate for dinner.”',e:{weird:1,wealth:-1},fx:'the smell of roast ox drifted over the walls of {SC}, and the gate opened for dinner',sg:0.5,g:{p:0.67,w:'the smell drifts over the walls',l:'the wind blows the other way',e:{wealth:-1,happy:-1},fx:'the wind blew the smell of roast ox back over the {D} camp, and the army ate the whole thing in one sitting',sg:1.5}}]},
+{id:'csg-trebuchet',c:'tech',t:'The Big Trebuchet',q:'The army’s engineers have drawn up a trebuchet so large that the plans need three tables. They say it will throw a piano over the walls of {SC}. Nobody has asked why a piano.',o:[
+ {t:'“Build the big one,” says chief engineer Ottilie Countermass. “Pianos are only the beginning.”',e:{sci:2,mil:1},fx:'the great {D} trebuchet threw a piano over the walls of {SC}, and the defenders lost their nerve',sg:0.5,g:{p:0.5,w:'the counterweight drops true',l:'the counterweight drops on the trebuchet',e:{sci:1,econ:-1,mil:-1},fx:'the counterweight of the great {D} trebuchet dropped onto the trebuchet, and the piano is now firewood',sg:1.5}},
+ {t:'“Use the cannons we already have,” says Defence Minister {DEF}. “They work, and nobody has to carry a piano.”',e:{mil:1,env:-1},fx:'the {D} cannons pound the walls of {SC} the ordinary way',sg:0.5},
+ {t:'“Hold a competition for the best siege engine,” says Works Minister {WRK}. “The prize is a medal and the first shot.”',e:{sci:2,edu:1},fx:'{N} holds a competition for the best siege engine, and the entries are still arriving outside {SC}',sg:1.5}]},
+{id:'csg-press',c:'rights',t:'The Press Arrives',q:'Reporters from every newspaper in {N} have arrived at the siege of {SC}, with notebooks, cameras and a great many questions about the coffee in the officers’ tent.',o:[
+ {t:'“Keep them back and hold briefings,” says Interior Minister {INT}. “Long ones, every morning.”',e:{safety:1,civil:-1},fx:'reporters at the siege of {SC} attend a very long briefing every morning',sg:1.5},
+ {t:'“Let them interview the defenders,” says Foreign Minister {FOR}. “On air, the defenders will admit they are bored.”',e:{civil:2},fx:'the defenders of {SC} admitted on the evening news that they were bored, and opened the gate the next day',sg:0.5,g:{p:0.5,w:'the defenders admit they are bored',l:'the defenders become heroes overnight',e:{civil:1,happy:-2},fx:'the defenders of {SC} were national heroes by the evening news, and every reporter now wants to interview the mayor',sg:1.5}},
+ {t:'“Put them with the front ranks,” says Defence Minister {DEF}. “Nothing hurries a soldier like a camera.”',e:{mil:1,civil:1},fx:'reporters march with the front ranks at {SC}, and the soldiers have never moved faster',sg:0.5}]},
+{id:'csg-gatehouse',c:'world',t:'A Friend in the Gatehouse',q:'One of our spies has found work in the gatehouse of {SC}, making the guards’ tea. She sends word that the gate key hangs on a nail beside the kettle.',o:[
+ {t:'“Have her open the gate tonight,” says Defence Minister {DEF}. “Then make the tea as usual.”',e:{mil:1,civil:-1},fx:'the gate of {SC} swung open at midnight, and the guards’ tea was ready as usual',sg:0.5},
+ {t:'“Keep her where she is,” says Foreign Minister {FOR}. “One city is not worth our best tea-maker.”',e:{safety:1,mil:-1},fx:'a {D} spy still makes the tea in the gatehouse of {SC}, and still listens',sg:1.5},
+ {t:'“Open the gate and get out,” says the spymaster, Hollis Underwood. “If she is quick, both.”',e:{mil:2},fx:'the gate of {SC} swung open and a tea-maker slipped out through it',sg:0.5,g:{p:0.5,w:'she slips out as the gate swings',l:'she is caught with the key',e:{mil:-1,happy:-1},fx:'a {D} spy was caught in the gatehouse of {SC} with the key in her hand, and the city now makes its own tea',sg:1.5}}]},
+{id:'csg-market',c:'econ',t:'Market Day',q:'It is market day in {SC}, and a line of traders with carts of cheese, onions and lamp oil has formed on the road through the {D} lines. They would like to pass, and have offered samples.',o:[
+ {t:'“Let the market run,” says Finance Minister {FIN}. “We can sell to both sides.”',e:{econ:2,wealth:1},fx:'market day goes on in {SC}, and {D} traders sell cheese on both sides of the walls',sg:1.5},
+ {t:'“Close the roads,” says Defence Minister {DEF}. “Not one onion goes in.”',e:{econ:-1,mil:1},fx:'not one onion reached market day in {SC}',sg:0.5},
+ {t:'“Send soldiers in dressed as cheese sellers,” says Interior Minister {INT}. “Nobody questions a cheese seller.”',e:{weird:2,mil:1},fx:'{D} soldiers dressed as cheese sellers walked through the gate of {SC} and nobody questioned the cheese',sg:0.5,g:{p:0.5,w:'nobody questions the cheese',l:'the cheese is questioned',e:{weird:1,mil:-1},fx:'a guard at {SC} asked a {D} cheese seller about the cheese, and the answers were not convincing',sg:1.5}}]},
+{id:'csg-stars',c:'weird',t:'What the Stars Say',q:'The court astrologer has cast the stars of the siege of {SC} and reports that they favour an attack on Thursday, or else never. Today is not Thursday.',o:[
+ {t:'“Stars or no stars, attack before Thursday,” says Defence Minister {DEF}. “I do not take orders from planets.”',e:{mil:1,relig:-1},fx:'the {D} army attacked {SC} without waiting for the stars',sg:0.5},
+ {t:'“Wait for a lucky day,” says the astrologer, Morwenna Starcrossed. “Thursday, or one like it.”',e:{relig:1,weird:1},fx:'the {D} army waits outside {SC} for a lucky day',sg:1.5},
+ {t:'“Read the defenders’ stars aloud from the walls,” says Culture Minister {CUL}. “Make them very gloomy stars.”',e:{weird:2},fx:'the defenders of {SC} heard their stars read aloud, and gave up before Thursday',sg:0.5,g:{p:0.5,w:'the defenders believe every word',l:'the defenders have an astrologer of their own',e:{weird:2,mil:-1},fx:'the astrologer of {SC} read the {D} army’s stars back over the walls, and they were even gloomier',sg:1.5}}]},
+{id:'csg-pigeons',c:'nature',t:'The Pigeon Post',q:'{SC} sends its messages out by carrier pigeon, a steady stream of them over the {D} camp every morning. One landed on the general’s breakfast.',o:[
+ {t:'“Release the falcons,” says Defence Minister {DEF}. “No pigeon leaves that city.”',e:{mil:1,env:-1},fx:'{D} falcons patrol the sky over {SC}, and no pigeon gets out',sg:0.5},
+ {t:'“Catch one, and send it home with an order to surrender,” says Foreign Minister {FOR}. “In their own commander’s hand.”',e:{mil:1,corrupt:1},fx:'a pigeon flew into {SC} with a forged order to surrender, and the garrison obeyed it',sg:0.5,g:{p:0.5,w:'the forgery passes',l:'they spot our spelling',e:{mil:-1},fx:'the garrison of {SC} spotted three spelling mistakes in the forged order and sent the pigeon back with corrections',sg:1.5}},
+ {t:'“Let the pigeons fly,” says Interior Minister {INT}. “Their mothers will want to know they are well.”',e:{env:1,civil:1},fx:'the pigeons of {SC} fly freely over the {D} camp, and the general eats breakfast indoors',sg:1.5}]},
+{id:'csg-monastery',c:'culture',t:'The Monastery on the Hill',q:'An old monastery stands on the hill above {SC}, with a view straight into the city’s streets. The monks have offered the army their prayers, their honey and, for a small donation, the view.',o:[
+ {t:'“Leave the monks in peace,” says Culture Minister {CUL}. “Buy the honey.”',e:{relig:2,culture:1},fx:'the monks above {SC} pray in peace, and the {D} army buys their honey',sg:1.5},
+ {t:'“Ask the abbot to talk to the mayor,” says Foreign Minister {FOR}. “Monks are very persuasive. It is their whole job.”',e:{relig:1,civil:1},fx:'the abbot of the monastery above {SC} talked the mayor round in an afternoon',sg:0.5,g:{p:0.5,w:'the abbot talks the mayor round',l:'the abbot takes the city’s side',e:{relig:1,mil:-1},fx:'the abbot came down from the hill and joined the defenders of {SC}, and the monks now pray for the other side',sg:1.5}},
+ {t:'“Put the guns on the monastery roof,” says Defence Minister {DEF}. “Best view in the region.”',e:{mil:2,relig:-2},fx:'{D} guns on the monastery roof look down into every street of {SC}',sg:0.5}]},
+{id:'csg-fireworks',c:'weird',t:'The New Year Fireworks',q:'The fireworks for the New Year celebrations in {CAP} are in a store behind the camp at {SC}. A colonel has been looking at them in a thoughtful way.',o:[
+ {t:'“Save them for the victory,” says Culture Minister {CUL}. “We will want something to set off.”',e:{happy:1,culture:1},fx:'the {D} fireworks wait in their store for the fall of {SC}',sg:1.5},
+ {t:'“Fire them over the walls,” says the colonel, Ambrose Petardsby. “They will think the whole army has arrived.”',e:{weird:1,mil:1},fx:'the defenders of {SC} took the {D} fireworks for a great army arriving, and fled the walls',sg:0.5,g:{p:0.5,w:'the defenders think a great army has arrived',l:'the defenders think it is a party',e:{happy:1,mil:-1,weird:1},fx:'the defenders of {SC} thought the {D} fireworks were a party and danced on the walls till dawn',sg:1.5}},
+ {t:'“Fire them at the gate,” says Defence Minister {DEF}. “Rockets are rockets.”',e:{mil:1,safety:-1},fx:'the New Year fireworks of {N} went off against the gate of {SC}, several months early',sg:0.5}]},
+{id:'csg-bonds',c:'econ',t:'Paying for the Siege',q:'The siege of {SC} is costing more than the Treasury planned for, mostly in boots, ropes and tea. The Finance Ministry has some ideas, and has costed all of them.',o:[
+ {t:'“A siege tax buys more guns,” says Finance Minister {FIN}. “Short, sharp and over by spring.”',e:{tax:2,happy:-1,mil:1},fx:'a siege tax buys the guns now firing on {SC}',sg:0.5},
+ {t:'“Sell war bonds, paid out when the city falls,” says the Treasury’s bond clerk, Perpetua Ledgerwood. “Everyone likes a sure thing.”',e:{wealth:1,econ:1},fx:'{D} war bonds on the fall of {SC} sold out in a day, and paid for the last push',sg:0.5,g:{p:0.5,w:'the bonds sell out in a day',l:'nobody buys a bond on a city that has not fallen',e:{wealth:-1,econ:-1},fx:'nobody bought the {D} war bonds on {SC}, and the Treasury has a great many of them left',sg:1.5}},
+ {t:'“No new taxes in wartime,” says Interior Minister {INT}. “The army can make do with fewer ropes.”',e:{happy:1,mil:-1},fx:'the army outside {SC} makes do with what it has',sg:1.5}]},
+{id:'csg-volunteers',c:'society',t:'Volunteers From Home',q:'A train of volunteers has arrived at the siege of {SC} from {CAP}: shop assistants, retired teachers, a choir and a man who says he once saw a castle.',o:[
+ {t:'“Make them a regiment of their own,” says Interior Minister {INT}. “Under a volunteer colonel.”',e:{mil:1,civil:1},fx:'the volunteers from {CAP} fought like veterans at the walls of {SC}',sg:0.5,g:{p:0.67,w:'the volunteers fight like veterans',l:'the volunteers argue about who is colonel',e:{happy:-1,mil:-1},fx:'the volunteers at {SC} are still arguing about which of them is colonel, and the choir has formed a faction',sg:1.5}},
+ {t:'“Put them on the ladders,” says Defence Minister {DEF}. “Enthusiasm climbs walls.”',e:{mil:1,health:-1,happy:-1},fx:'volunteers from {CAP} went up the ladders at {SC} beside the regulars',sg:0.5},
+ {t:'“Put them in the kitchens and the field hospital,” says Health Minister {HEA}. “And the choir can sing to the wounded.”',e:{health:2,happy:1},fx:'volunteers from {CAP} run the kitchens and the hospital at {SC}, and the choir sings every evening',sg:1.5}]},
+{id:'csg-ballad',c:'culture',t:'A Ballad of the Siege',q:'A poet in the camp has written a ballad about the siege of {SC}. It has forty verses, a chorus about mud and a very sad part about a horse.',o:[
+ {t:'“Publish it at home first,” says Culture Minister {CUL}. “Forty verses deserve a proper book.”',e:{culture:2,happy:1},fx:'a ballad of the siege of {SC} is the best-selling book in {N}',sg:1.5},
+ {t:'“Sing it at the walls, in their own dialect,” says the poet, Aurelio Quillfeather. “The part about the horse will break them.”',e:{culture:2,weird:1},fx:'the defenders of {SC} wept at the part about the horse and opened the gate',sg:0.5,g:{p:0.33,w:'the defenders weep and open the gate',l:'the defenders write a better one',e:{culture:1,happy:-1},fx:'the defenders of {SC} answered with a ballad of fifty verses, and critics in {CAP} prefer theirs',sg:1.5}},
+ {t:'“Sing it on the march,” says Defence Minister {DEF}. “It is very good for keeping step.”',e:{mil:1,culture:1},fx:'the {D} army marches on {SC} to forty verses and a chorus about mud',sg:0.5}]},
+{id:'csg-cat',c:'weird',t:'The Cat From the City',q:'A ginger cat has walked out of {SC}, through the {D} lines and into the general’s tent, where it has eaten his sausage and fallen asleep on the map.',o:[
+ {t:'“Tie a message to its collar,” says Foreign Minister {FOR}. “Cats always go home.”',e:{weird:2},fx:'a ginger cat carried a {D} message to the mayor of {SC}, who surrendered to it',sg:0.5,g:{p:0.5,w:'the cat takes the message to the mayor',l:'the cat takes it to a fishmonger',e:{weird:2,mil:-1},fx:'the cat took the {D} message to a fishmonger in {SC}, who wrapped a herring in it',sg:1.5}},
+ {t:'“Adopt it as the regiment’s mascot,” says Culture Minister {CUL}. “Look at it. It is clearly on our side.”',e:{happy:2},fx:'a ginger cat is the new mascot of the {D} army outside {SC}, and sleeps on the map',sg:1.5},
+ {t:'“Follow it back,” says Defence Minister {DEF}. “A cat always knows a way in.”',e:{mil:1,weird:1},fx:'{D} scouts followed a ginger cat back into {SC} through a hole nobody had noticed',sg:0.5}]},
+{id:'csg-camp',c:'society',t:'A Town Outside the Town',q:'The {D} camp outside {SC} has grown into a town of its own, with shops, a newspaper, a barber and a small but lively debating society that meets in the latrine queue.',o:[
+ {t:'“Give it a mayor,” says Interior Minister {INT}. “If we are staying, we may as well vote.”',e:{civil:1,econ:1},fx:'the camp outside {SC} has elected a mayor, and a parking warden',sg:1.5},
+ {t:'“Pack it all up and attack,” says Defence Minister {DEF}. “We came for their town, not to build ours.”',e:{mil:1,econ:-1},fx:'the town outside {SC} was packed into carts in one morning and the army moved up',sg:0.5},
+ {t:'“Offer the people of the city jobs in ours,” says Finance Minister {FIN}. “Better pay, shorter queues.”',e:{econ:1,wealth:-1},fx:'half of {SC} walked out to work in the {D} camp, and the gate was left open behind them',sg:0.5,g:{p:0.5,w:'half the city walks out to work',l:'they come out for lunch and go back',e:{wealth:-1},fx:'the people of {SC} came out to the {D} camp for lunch every day and went home every evening',sg:1.5}}]},
+{id:'csg-cheese',c:'weird',t:'Out of Stones',q:'The catapults outside {SC} have run out of stones. The quartermaster reports, however, a large surplus of very hard cheese, bought cheaply from a dairy that has stopped answering letters.',o:[
+ {t:'“Launch the cheese,” says Defence Minister {DEF}. “It is harder than their walls.”',e:{weird:2,mil:1},fx:'the {D} catapults bombarded {SC} with very hard cheese, and the walls gave first',sg:0.5,g:{p:0.5,w:'the cheese is harder than the walls',l:'the defenders eat it',e:{weird:2,happy:-1},fx:'the defenders of {SC} ate every cheese the {D} catapults threw, and sent a note asking for crackers',sg:1.5}},
+ {t:'“Wait for a cart of proper stones,” says Finance Minister {FIN}. “I will not have the army throwing food.”',e:{wealth:-1,econ:1},fx:'the catapults outside {SC} wait for a cart of proper stones',sg:1.5},
+ {t:'“Pull down the old field walls for stones,” says Works Minister {WRK}. “The farmers can have new ones after.”',e:{mil:1,env:-1},fx:'the old field walls round {SC} went into the catapults one stone at a time',sg:0.5}]},
+{id:'csg-feast',c:'culture',t:'A Feast Day in the City',q:'Tomorrow is the great feast day of {SC}. The defenders have sent out a polite request for a day of truce, so that they can eat, dance and ring the bells in peace.',o:[
+ {t:'“Grant the truce,” says Foreign Minister {FOR}. “We are not monsters, and it is only a day.”',e:{relig:1,civil:1,happy:1},fx:'the {D} army kept a day of truce for the feast of {SC}',sg:1.5},
+ {t:'“Attack while they feast,” says Defence Minister {DEF}. “Full stomachs, slow feet.”',e:{mil:1,relig:-2},fx:'the {D} army struck {SC} in the middle of its feast day',sg:0.5},
+ {t:'“Grant it, and join the feast,” says Culture Minister {CUL}. “By the second bottle the mayor will agree to anything.”',e:{culture:1,happy:1},fx:'by the second bottle at the feast of {SC}, the mayor had agreed to terms',sg:0.5,g:{p:0.5,w:'the mayor agrees to terms',l:'our officers agree to theirs',e:{happy:1,mil:-1},fx:'by the second bottle at the feast of {SC}, the {D} officers had agreed to the city’s terms, and nobody can remember what they were',sg:1.5}}]},
+{id:'csg-generals',c:'gov',t:'Two Generals',q:'The two generals outside {SC} cannot agree. General Ironsby wants to storm the walls at dawn; General Mossgrave wants to sit tight until the city runs out of jam. They have stopped speaking and communicate by note.',o:[
+ {t:'“General Ironsby is right,” says Defence Minister {DEF}. “Dawn. Walls. Done.”',e:{mil:1,health:-1},fx:'General Ironsby’s men stormed the walls of {SC} at dawn',sg:0.5},
+ {t:'“General Mossgrave is right,” says Health Minister {HEA}. “Nobody holds out without jam.”',e:{safety:1,mil:-1},fx:'General Mossgrave’s army sits outside {SC} and waits for the jam to run out',sg:1.5},
+ {t:'“Let both try at once, at different gates,” says Interior Minister {INT}. “The city cannot watch two generals.”',e:{mil:2},fx:'the city of {SC} could not watch two generals at two gates',sg:0.5,g:{p:0.5,w:'the city cannot watch both gates',l:'the generals get in each other’s way',e:{mil:-1,happy:-1},fx:'Generals Ironsby and Mossgrave met in the middle outside {SC}, each blocking the other, and are writing notes again',sg:1.5}}]},
+{id:'csg-moat',c:'nature',t:'The Moat',q:'{SC} has a deep moat full of something green that nobody wants to name. A sergeant who fell in has been given a week off and a medal.',o:[
+ {t:'“Fill it with sandbags,” says Works Minister {WRK}. “A great many sandbags.”',e:{mil:1,econ:-1},fx:'the moat of {SC} is filled with {D} sandbags',sg:0.5},
+ {t:'“Float across on a pontoon of barrels,” says Admiral Fenwick Salt. “Empty barrels. Check they are empty.”',e:{mil:1,sci:1},fx:'a pontoon of empty barrels carried the {D} army over the moat of {SC}',sg:0.5,g:{p:0.33,w:'the barrels float',l:'the barrels were full',e:{weird:1,mil:-1},fx:'the barrels of the {D} pontoon were full of pickled herring and sank at once into the moat of {SC}',sg:1.5}},
+ {t:'“Drain it slowly into the river,” says Health Minister {HEA}. “Slowly. Nobody else falls in.”',e:{env:1,health:1},fx:'the moat of {SC} drains slowly into the river, and nobody else has fallen in',sg:1.5}]},
+{id:'csg-defector',c:'world',t:'The Officer Who Came Over',q:'An officer of the garrison of {SC} has slipped out at night and come over to the {D} lines with a rolled-up plan of the walls and a request for a pension.',o:[
+ {t:'“Pay him and use the plans,” says Defence Minister {DEF}. “Pensions are cheaper than ladders.”',e:{mil:1,corrupt:1,wealth:-1},fx:'an officer of {SC} drew the {D} army a plan of the walls in return for a pension',sg:0.5},
+ {t:'“Check every line before we trust it,” says Foreign Minister {FOR}. “A man who changes sides once can draw a map twice.”',e:{safety:1},fx:'{D} officers are checking a plan of the walls of {SC} line by line',sg:1.5},
+ {t:'“Use the plans tonight,” says the colonel, Ambrose Petardsby. “No time like the present.”',e:{mil:2},fx:'the {D} army used a defector’s plan to find the weak wall of {SC} the same night',sg:0.5,g:{p:0.5,w:'the plans are true',l:'the plans are of another city',e:{mil:-1,weird:1},fx:'the defector’s plan turned out to be of a different city altogether, and the {D} army spent a night attacking a duck pond',sg:1.5}}]},
+{id:'csg-medals',c:'gov',t:'Medals in Advance',q:'The army outside {SC} has asked for the victory medals to be struck now, “for morale”. The Mint has a design ready: a castle, a laurel wreath and the date left blank.',o:[
+ {t:'“No medal before the victory,” says Finance Minister {FIN}. “That is what victories are for.”',e:{wealth:1,happy:-1},fx:'the medals for the fall of {SC} wait at the Mint, the date still blank',sg:1.5},
+ {t:'“Strike them now,” says Defence Minister {DEF}. “A soldier who has his medal fights to deserve it.”',e:{mil:1,wealth:-1},fx:'every soldier outside {SC} wears a victory medal, and fights to deserve it',sg:0.5},
+ {t:'“Strike them and show them to the defenders,” says Culture Minister {CUL}. “They will want one too.”',e:{culture:1,weird:1},fx:'the defenders of {SC} wanted a {D} medal so badly they surrendered to get one',sg:0.5,g:{p:0.67,w:'the defenders want one too',l:'the defenders laugh at the design',e:{culture:-1,mil:-1},fx:'the defenders of {SC} laughed so hard at the {D} medal that it is now sold as a joke in their shops',sg:1.5}}]},
+{id:'csg-banners',c:'culture',t:'Banners on the Hills',q:'The army proposes to hang great banners in the colours of {N} on every hill round {SC}, so that the city wakes to see itself surrounded by flags.',o:[
+ {t:'“One banner, beautifully made,” says Culture Minister {CUL}. “Quality, not quantity.”',e:{culture:2},fx:'a single beautiful {D} banner hangs on the hill above {SC}, and the city admires it',sg:1.5},
+ {t:'“Hang their own flag upside down on our camp,” says Interior Minister {INT}. “They will come out in a fury, and the gate will be open.”',e:{weird:1,mil:1},fx:'the defenders of {SC} rushed out in fury at their upside-down flag, leaving the gate open behind them',sg:0.5,g:{p:0.5,w:'they rush out in fury',l:'they take it as our surrender',e:{weird:1,mil:-1},fx:'the defenders of {SC} took the upside-down flag as a {D} surrender and have been celebrating for two days',sg:1.5}},
+ {t:'“Every hill, every colour,” says Defence Minister {DEF}. “Let them count how many we are.”',e:{mil:1,culture:1},fx:'{D} banners fly from every hill round {SC}',sg:0.5}]},
+{id:'csg-postern',c:'culture',t:'The Forgotten Gate',q:'A museum in {CAP} has found an old map of {SC} that shows a small postern gate in the north wall, bricked up two hundred years ago and forgotten by everyone but the map.',o:[
+ {t:'“Find the forgotten gate,” says Culture Minister {CUL}. “History is on our side, and so is the map.”',e:{culture:1,mil:1},fx:'the forgotten postern gate of {SC} was still there, and still bricked up very badly',sg:0.5,g:{p:0.5,w:'the postern gate is still there',l:'the postern gate is now a bakery',e:{weird:1,mil:-1},fx:'the forgotten gate of {SC} turned out to be a bakery, and the {D} soldiers who broke in bought buns and left',sg:1.5}},
+ {t:'“Have the historians study it properly first,” says the museum keeper, Philippa Dustwhistle. “Old maps lie.”',e:{edu:1,culture:1},fx:'historians in {CAP} are studying an old map of {SC} with a magnifying glass',sg:1.5},
+ {t:'“Ignore old maps,” says Defence Minister {DEF}. “Take the main road and the main gate.”',e:{mil:1,health:-1},fx:'the {D} army ignored the old map and took the main road to {SC}',sg:0.5}]},
+{id:'csg-bribe',c:'econ',t:'A Quiet Word With the Commander',q:'A merchant who trades with {SC} says the garrison commander is short of money and fond of horses, and could be persuaded to look the other way for the right price, or the right horse.',o:[
+ {t:'“Pay him,” says Finance Minister {FIN}. “It is cheaper than a battle.”',e:{corrupt:2,wealth:-1},fx:'the commander of {SC} looked the other way, and owns a fine new horse',sg:0.5},
+ {t:'“We do not buy cities,” says Interior Minister {INT}. “We take them honestly, or not at all.”',e:{corrupt:-1,civil:1},fx:'{N} refused to bribe the commander of {SC}',sg:1.5},
+ {t:'“Half now, half when the gate opens,” says the merchant, Silvio Purseworth. “Commanders love an instalment plan.”',e:{corrupt:1,wealth:-1},fx:'the commander of {SC} opened the gate for the second instalment',sg:0.5,g:{p:0.5,w:'the commander likes the arithmetic',l:'the commander keeps the first half',e:{corrupt:2,wealth:-1},fx:'the commander of {SC} kept the first instalment and bought a horse with it, and the gate stays shut',sg:1.5}}]},
+{id:'csg-farms',c:'nature',t:'The Farms Round the Walls',q:'The farmers round {SC} have come to the {D} camp with their hats in their hands. Their harvest is in the fields between the army and the walls, and they would like to keep it.',o:[
+ {t:'“Spare the fields, and pay for what we eat,” says Finance Minister {FIN}. “We may own these farms next week.”',e:{wealth:-1,civil:1,happy:1},fx:'the {D} army pays for every turnip it eats round {SC}',sg:1.5},
+ {t:'“Hire them to dig our trenches,” says Works Minister {WRK}. “Nobody digs like a farmer.”',e:{econ:1},fx:'the farmers round {SC} dug the {D} trenches in a week',sg:0.5,g:{p:0.5,w:'they dig like moles',l:'they dig very slowly on purpose',e:{econ:-1,mil:-1},fx:'the farmers round {SC} are digging the {D} trenches very, very slowly, and charging by the hour',sg:1.5}},
+ {t:'“Take what the army needs,” says Defence Minister {DEF}. “Soldiers must eat.”',e:{mil:1,civil:-2},fx:'the {D} army took the harvest round {SC}',sg:0.5}]},
+{id:'csg-wedding',c:'society',t:'A Wedding in the Camp',q:'Two soldiers in the camp outside {SC} have fallen in love and would like to marry, now, in the camp, with the whole regiment as guests and the walls of the city as a backdrop.',o:[
+ {t:'“A proper wedding, cake and all,” says Culture Minister {CUL}. “The siege can wait an afternoon.”',e:{happy:2,culture:1},fx:'two soldiers were married outside {SC}, and the cake was very large',sg:1.5},
+ {t:'“After the siege,” says Defence Minister {DEF}. “Then a double celebration.”',e:{mil:1,happy:-1},fx:'a wedding in the {D} camp waits for the fall of {SC}',sg:0.5},
+ {t:'“Marry them in front of the gate and invite the defenders,” says Foreign Minister {FOR}. “Everybody comes to a wedding.”',e:{happy:1,weird:1},fx:'the defenders of {SC} came out for the wedding cake and did not go back',sg:0.5,g:{p:0.5,w:'the defenders come out for the cake',l:'the defenders throw rice, then rocks',e:{happy:-1,mil:-1},fx:'the defenders of {SC} threw rice at the {D} wedding, then rocks, and the bride has asked for the war to go on',sg:1.5}}]},
+{id:'csg-clock',c:'weird',t:'The Siege Clock',q:'An officer has built a giant clock on a tower facing {SC}, with a single hand counting down to the assault. The whole city can see it. Half the army thinks it is genius; the other half thinks it rather gives the game away.',o:[
+ {t:'“Set it an hour early,” says Defence Minister {DEF}. “Then come an hour earlier than that.”',e:{mil:1,weird:1},fx:'the siege clock outside {SC} runs an hour fast, and so does the army',sg:0.5},
+ {t:'“Stop the clock, and let them guess,” says Interior Minister {INT}. “A city that cannot count down cannot sleep.”',e:{weird:2},fx:'the siege clock of {SC} stopped at five to midnight, and the city has not slept since',sg:0.5,g:{p:0.5,w:'the city panics',l:'the city relaxes',e:{weird:1,mil:-1},fx:'the people of {SC} decided a stopped clock meant the {D} army had given up, and are holding a fair',sg:1.5}},
+ {t:'“Set it a day slow, and keep to it,” says Foreign Minister {FOR}. “Honesty unsettles people.”',e:{safety:1,civil:1},fx:'the siege clock outside {SC} keeps honest time, a day slow',sg:1.5}]},
+{id:'csg-cannon',c:'culture',t:'Naming the Big Gun',q:'The army’s largest gun, hauled into place before {SC} by forty horses, cannot be fired until it has a name. That is tradition, and the gunners will not budge.',o:[
+ {t:'“Call it anything, and fire it now,” says Defence Minister {DEF}. “Gun. Call it Gun.”',e:{mil:1,culture:-1},fx:'a gun called Gun opened fire on {SC}',sg:0.5},
+ {t:'“Let the soldiers name it,” says Interior Minister {INT}. “They will choose something rousing.”',e:{happy:1},fx:'the soldiers named the great gun Big Bertrand, and it hit the gate of {SC} first time',sg:0.5,g:{p:0.33,w:'they name it something rousing',l:'they name it after the general’s mother',e:{happy:1,mil:-1},fx:'the soldiers named the great gun after the general’s mother, and he refuses to give the order to fire her',sg:1.5}},
+ {t:'“A national competition to name it,” says Culture Minister {CUL}. “Entries close in a week.”',e:{culture:1,happy:2},fx:'all of {N} is naming the great gun outside {SC}, and entries close next week',sg:1.5}]},
+{id:'csg-bees',c:'nature',t:'The Beekeeper',q:'A beekeeper from a nearby village has offered the army twenty hives of bees, which she says are very bad-tempered and have never liked {SC}.',o:[
+ {t:'“Throw the hives over the walls,” says the beekeeper, Hesketh Waxley. “They know what to do.”',e:{mil:1,env:-1},fx:'twenty hives of bad-tempered bees cleared the walls of {SC} in minutes',sg:0.5,g:{p:0.5,w:'the bees go for the defenders',l:'the wind changes',e:{health:-1,mil:-1},fx:'the wind changed, and twenty hives of bad-tempered bees went for the {D} army instead',sg:1.5}},
+ {t:'“Leave the bees out of it,” says Health Minister {HEA}. “Bees did nothing to deserve a war.”',e:{env:1,health:1},fx:'the bees near {SC} stay in their hives, and the beekeeper sells the army honey',sg:1.5},
+ {t:'“Borrow her smoke instead,” says Defence Minister {DEF}. “Smoke the defenders off the walls.”',e:{mil:1,env:-1},fx:'{D} smoke pots cleared the walls of {SC}, beekeeper-style',sg:0.5}]},
+{id:'csg-chess',c:'culture',t:'A Game of Chess',q:'The commander of {SC} has sent out a chessboard and a challenge: one game against our general, and the loser gives way. He has, he mentions, never lost.',o:[
+ {t:'“Accept,” says Culture Minister {CUL}. “Our general has been practising since school.”',e:{culture:1,edu:1},fx:'the {D} general won at chess in thirty moves, and the commander of {SC} kept his word',sg:0.5,g:{p:0.5,w:'our general wins in thirty moves',l:'their commander wins in twelve',e:{culture:1,mil:-1},fx:'the commander of {SC} won in twelve moves, and the {D} army is honour-bound to wait',sg:1.5}},
+ {t:'“Accept, and attack while he thinks,” says Defence Minister {DEF}. “Chess players think for a very long time.”',e:{mil:1,civil:-1},fx:'the {D} army stormed {SC} while its commander thought about his ninth move',sg:0.5},
+ {t:'“Decline politely and send him a better chessboard,” says Foreign Minister {FOR}. “Good manners cost nothing.”',e:{civil:1,edu:1},fx:'the commander of {SC} has a fine new chessboard from {N}, and no game to play on it',sg:1.5}]},
+{id:'csg-rats',c:'welfare',t:'Rats in the Stores',q:'Rats have got into the army’s grain store outside {SC}. They are large, well organised and appear to have a leader.',o:[
+ {t:'“Build proper granaries, of stone,” says Works Minister {WRK}. “It takes a week, and keeps out any rat.”',e:{econ:1,health:1},fx:'stone granaries rise in the {D} camp outside {SC}, and the rats are leaving',sg:1.5},
+ {t:'“Herd the rats towards the city,” says the rat-catcher, Oswin Whiskerley. “With the right whistle, they go where you point.”',e:{weird:2,health:-1},fx:'the rats of the {D} camp marched into {SC} to a whistled tune, and the city could think of nothing else',sg:0.5,g:{p:0.5,w:'the rats go where he points',l:'the rats follow the whistler instead',e:{weird:2,health:-1},fx:'the rats followed Oswin Whiskerley’s whistle round and round the {D} camp, and so, eventually, did the army',sg:1.5}},
+ {t:'“Eat faster, attack sooner,” says Defence Minister {DEF}. “No grain, no rats.”',e:{mil:1,health:-1},fx:'the {D} army ate its grain before the rats could, and moved on {SC}',sg:0.5}]},
+{id:'csg-whiteflag',c:'world',t:'A White Flag, Briefly',q:'A white flag was seen on a tower of {SC} this morning. It was taken down again after a few minutes. Nobody on our side is sure whether it was a surrender or the washing.',o:[
+ {t:'“Treat it as a surrender and march in,” says Defence Minister {DEF}. “They raised it. That counts.”',e:{mil:1,civil:-1},fx:'the {D} army marched on {SC} under the city’s own white flag',sg:0.5},
+ {t:'“Send an envoy to ask what it meant,” says Foreign Minister {FOR}. “Politely, and with a bag for the washing.”',e:{civil:1},fx:'a {D} envoy has gone to {SC} to ask about a white flag',sg:1.5},
+ {t:'“Raise a white flag of our own and see what happens,” says Interior Minister {INT}. “Two can be confusing.”',e:{weird:2},fx:'{SC} opened its gate to accept the {D} surrender, and the {D} army walked in',sg:0.5,g:{p:0.5,w:'they open the gate to accept our surrender',l:'they think we have surrendered',e:{weird:1,mil:-1},fx:'{SC} thinks {N} has surrendered, and has sent a list of demands',sg:1.5}}]},
+{id:'csg-mud',c:'nature',t:'The Mud',q:'The roads round {SC} have turned to a mud so deep that a cannon sank in it to the axles overnight and a colonel lost a boot that has not been seen since.',o:[
+ {t:'“Lay planks and push on,” says Defence Minister {DEF}. “Every plank in the region.”',e:{mil:1,econ:-1},fx:'the {D} army laid planks across the mud and pushed on to {SC}',sg:0.5},
+ {t:'“Wait for the frost,” says Works Minister {WRK}. “Frozen mud is a road.”',e:{safety:1,econ:-1},fx:'the {D} army waits for frost outside {SC}',sg:1.5},
+ {t:'“Put the guns on sledges,” says the colonel, Ambrose Petardsby, in one boot. “Mud is only wet snow.”',e:{mil:1,sci:1},fx:'the {D} guns glided to the walls of {SC} on sledges',sg:0.5,g:{p:0.5,w:'the sledges glide',l:'the sledges sink',e:{mil:-1,econ:-1},fx:'the {D} sledges sank in the mud outside {SC}, and the colonel lost his other boot',sg:1.5}}]},
+{id:'csg-ghost',c:'weird',t:'The Ghost on the Walls',q:'Sentries report a pale figure walking the walls of {SC} every night at midnight, carrying a lantern and wailing. The defenders say it is the city’s founder, who has never liked visitors.',o:[
+ {t:'“There are no ghosts,” says Defence Minister {DEF}. “Attack at midnight and find out.”',e:{mil:1,relig:-1},fx:'the {D} army attacked {SC} at midnight, ghost or no ghost',sg:0.5},
+ {t:'“Dress one of ours as a bigger ghost,” says Interior Minister {INT}. “With two lanterns.”',e:{weird:2},fx:'the defenders of {SC} fled from two ghosts, one of them theirs',sg:0.5,g:{p:0.5,w:'the defenders flee both ghosts',l:'their ghost is the better actor',e:{weird:1,mil:-1},fx:'the ghost of {SC} out-wailed the {D} ghost, and the {D} sentries now refuse night duty',sg:1.5}},
+ {t:'“Fetch a priest and wait for daylight,” says Culture Minister {CUL}. “Some things one does not rush.”',e:{relig:2,weird:1},fx:'a priest blessed the {D} lines outside {SC}, and the army attacks only by day',sg:1.5}]},
+{id:'csg-reserves',c:'gov',t:'More Soldiers',q:'The general outside {SC} writes that the walls are long and the army is not. He asks for more soldiers, “as many as possible, by Tuesday”.',o:[
+ {t:'“Offer every recruit a free hat,” says Finance Minister {FIN}. “A good hat. Nobody can resist a good hat.”',e:{mil:1,wealth:-1},fx:'thousands of {D} recruits in new hats reached {SC} by Tuesday',sg:0.5,g:{p:0.67,w:'the hat is very popular',l:'everyone takes the hat and goes home',e:{wealth:-1,mil:-1},fx:'thousands of people took the free {D} hat and went home, and the general outside {SC} is still waiting',sg:1.5}},
+ {t:'“No more call-ups,” says Interior Minister {INT}. “The army has what it has.”',e:{happy:1,econ:1},fx:'no more {D} soldiers are called up for {SC}',sg:1.5},
+ {t:'“Call up the reserves,” says Defence Minister {DEF}. “All of them.”',e:{mil:2,econ:-1,happy:-1},fx:'the reserves of {N} marched to {SC}',sg:0.5}]},
+{id:'csg-kites',c:'tech',t:'Kites Over the Walls',q:'Children of the camp followers have been flying kites outside {SC}, and one drifted right over the walls. An engineer has been staring at the sky ever since.',o:[
+ {t:'“Big kites, with soldiers on them,” says the engineer, Ottilie Countermass. “Light soldiers.”',e:{sci:2,weird:1},fx:'{D} soldiers sailed over the walls of {SC} on great kites',sg:0.5,g:{p:0.5,w:'the wind is kind',l:'the wind is not',e:{weird:1,mil:-1},fx:'the wind took the {D} kite soldiers three valleys away from {SC}, and they are walking back',sg:1.5}},
+ {t:'“Use kites to spy on the weak walls,” says Defence Minister {DEF}. “Small ones, with eyes.”',e:{sci:1,mil:1},fx:'{D} kites found a weak wall in {SC}',sg:0.5},
+ {t:'“Let the children fly them, and hold a kite festival,” says Culture Minister {CUL}. “Both sides can watch.”',e:{happy:2,culture:1},fx:'a kite festival is held outside {SC}, and the defenders watch from the walls',sg:1.5}]},
+{id:'csg-archives',c:'culture',t:'The Archives',q:'{SC} holds old archives: charters, ledgers and a letter said to be the first ever complaint about the weather. Historians beg the army to be careful.',o:[
+ {t:'“Go carefully, street by street,” says Culture Minister {CUL}. “History is in there.”',e:{culture:2,edu:1},fx:'the {D} army advances on {SC} street by street, round the archives',sg:1.5},
+ {t:'“History will forgive a quick siege,” says Defence Minister {DEF}. “It always does.”',e:{mil:1,culture:-2},fx:'the {D} army pressed hard on {SC}, archives or not',sg:0.5},
+ {t:'“Promise to keep the archives safe if they surrender,” says Foreign Minister {FOR}. “Archivists are very persuasive people.”',e:{culture:1,civil:1},fx:'the archivists of {SC} persuaded the mayor to surrender, for the sake of the first complaint about the weather',sg:0.5,g:{p:0.5,w:'the archivists persuade the mayor',l:'the archivists barricade the library',e:{culture:1,mil:-1},fx:'the archivists of {SC} have barricaded themselves in the library with every charter, and will not come out',sg:1.5}}]},
+{id:'csg-birthday',c:'gov',t:'A National Birthday',q:'Today is the anniversary of the founding of {N}, and the army outside {SC} would like to mark it somehow. Suggestions have been arriving all morning.',o:[
+ {t:'“A salute of every gun at once, at the walls,” says the master gunner, Rosalind Brassbound. “Happy birthday, {N}.”',e:{mil:1,happy:1},fx:'every {D} gun fired at once on the anniversary of {N}, and the walls of {SC} cracked',sg:0.5,g:{p:0.5,w:'the walls crack',l:'the guns all jam at once',e:{mil:-1,happy:-1},fx:'every {D} gun jammed at once in the birthday salute outside {SC}, and the defenders sang happy birthday back',sg:1.5}},
+ {t:'“Take the city as a birthday present,” says Defence Minister {DEF}. “Before the cake.”',e:{mil:1,happy:1,health:-1},fx:'the {D} army stormed {SC} on the birthday of {N}',sg:0.5},
+ {t:'“A day of rest and a parade in the camp,” says Culture Minister {CUL}. “The city will still be there tomorrow.”',e:{happy:2,culture:1},fx:'the {D} army held a birthday parade outside {SC}',sg:1.5}]},
+{id:'csg-union',c:'rights',t:'The Ladder Carriers’ Union',q:'The ladder carriers outside {SC} have formed a union. They are asking for overtime, a tea break every hour and a ruling on who carries the heavy end.',o:[
+ {t:'“Pay the overtime,” says Finance Minister {FIN}. “Happy carriers carry faster.”',e:{equal:1,wealth:-1},fx:'the ladder carriers outside {SC} are on overtime, and carry very fast',sg:0.5},
+ {t:'“Hold talks,” says Interior Minister {INT}. “Proper talks, with minutes.”',e:{civil:1,equal:1},fx:'talks with the ladder carriers outside {SC} are in their third day, with minutes',sg:1.5},
+ {t:'“Let the soldiers carry their own ladders,” says Defence Minister {DEF}. “Every one of them has two arms.”',e:{mil:1,equal:-1},fx:'the soldiers outside {SC} carry their own ladders',sg:0.5,g:{p:0.5,w:'the soldiers shrug and carry them',l:'the soldiers join the union',e:{equal:1,mil:-1},fx:'the soldiers outside {SC} have joined the ladder carriers’ union, and want to talk about the heavy end',sg:1.5}}]},
+{id:'csg-dog',c:'weird',t:'The Regiment’s Dog',q:'The regiment’s dog, a large and enthusiastic animal called Brigadier, has found a gap under the wall of {SC} and keeps going in and coming back with sausages.',o:[
+ {t:'“Follow Brigadier,” says Defence Minister {DEF}. “Wherever the dog goes, we go.”',e:{mil:1,weird:1},fx:'{D} soldiers followed Brigadier the dog through a gap under the wall of {SC}',sg:0.5,g:{p:0.5,w:'the gap is wide enough for soldiers',l:'the gap is just wide enough for a dog',e:{weird:2,mil:-1},fx:'a {D} sergeant followed Brigadier the dog under the wall of {SC} and is stuck there, and the dog keeps bringing him sausages',sg:1.5}},
+ {t:'“Promote the dog,” says Culture Minister {CUL}. “He has done more than some colonels.”',e:{happy:2},fx:'Brigadier the dog was promoted outside {SC}, and still fetches sausages',sg:1.5},
+ {t:'“Widen the gap,” says Works Minister {WRK}. “Quietly. Tell the dog to keep going.”',e:{mil:1,sci:1},fx:'{D} sappers widened the gap Brigadier the dog found under the wall of {SC}',sg:0.5}]},
+{id:'csg-tourists',c:'econ',t:'Siege Tourism',q:'Tourists from {CAP} have started coming out to watch the siege of {SC} from the hills, with picnics and opera glasses. A tour company is running coaches twice a day.',o:[
+ {t:'“Charge them,” says Finance Minister {FIN}. “A viewing fee, and a programme.”',e:{tour:2,wealth:1},fx:'tourists pay to watch the siege of {SC} from the hills, programme included',sg:1.5},
+ {t:'“Send them home,” says Defence Minister {DEF}. “A war is not a show.”',e:{mil:1,tour:-1},fx:'the tour coaches to {SC} have been sent back to {CAP}',sg:0.5},
+ {t:'“Give them a show,” says Culture Minister {CUL}. “An assault at three, with commentary.”',e:{tour:2,culture:1},fx:'the assault on {SC} went in at three sharp, with commentary, and the tourists applauded',sg:0.5,g:{p:0.5,w:'the assault goes in on time',l:'the commentary gives the plan away',e:{tour:1,mil:-1},fx:'the commentator at {SC} read out the whole plan of attack to the crowd, and the defenders were listening',sg:1.5}}]},
+{id:'csg-prophet',c:'weird',t:'A Prophet in the Camp',q:'A wandering prophet has arrived in the camp outside {SC} and announced that the city will fall “when the third crow sits on the gate”. Soldiers have begun counting crows.',o:[
+ {t:'“Release three crows at the gate,” says Interior Minister {INT}. “Prophecy is a matter of logistics.”',e:{weird:2},fx:'three crows sat on the gate of {SC}, and the city believed the prophecy',sg:0.5,g:{p:0.5,w:'the crows sit on the gate',l:'the crows fly into our camp',e:{weird:2,mil:-1},fx:'the three crows settled on the {D} general’s tent instead, and the prophet has begun to look worried',sg:1.5}},
+ {t:'“Send the prophet away,” says Defence Minister {DEF}. “My soldiers count enemies, not crows.”',e:{mil:1,relig:-1},fx:'the prophet left the camp outside {SC}, and the soldiers stopped counting crows',sg:0.5},
+ {t:'“Let him stay and wait for the crows,” says Culture Minister {CUL}. “It would be rude to rush a prophecy.”',e:{relig:1,weird:1},fx:'the {D} army outside {SC} waits for the third crow',sg:1.5}]}
+];
+const CSG_SET=new Set(CSG_ISSUES.map(i=>i.id));
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.csg={CSG,CSG_ISSUES,CSG_HOLD,CSG_MULTS,CSG_MAX_ON,csgMsFor,csgDurWord,csgReady,csgLive,csgNorm,csgCity,csgPeople,csgOf,csgOn,csgAgainstMe,csgBlock,csgPick,csgDesk,csgStale,csgOptLine,csgNotice,csgStart,csgAdjust,csgPut};}catch(e){}
 /* The questions a pass keeps (see passRun), wrapped here at the very end, after every section and before the game
    starts, so that each wraps every hook added before it; and the passes themselves: a page drawn (render, round all of
    its hooks), the map panel drawn on its own (updateMapPanel) and a map drawn (drawMap, plates included). */
@@ -122458,7 +122873,7 @@ stockRates=bfWrapRates(stockRates);stockNow=bfWrapNow(stockNow);
    boats arrive 12 to 24 hours later and have a day to take up to LND_RULES.hHex hexes (they join the frontier), with
    the defenders LND_RULES.hDef the stronger on the beaches, more with the beach defences they buy (n.bdf). A Shore
    Battery keeps hostile landings LND_RULES.bat hexes off its coast. Land taken in a landing counts twice towards the
-   sixteen hexes a day; once a hex is taken the beachhead is a Garrison colony.
+   hexes an army may take (28 in any 21 hours since 7 December 2026); once a hex is taken the beachhead is a Garrison colony.
 
    A peaceful landing may also come ashore on the coast of a nation not played for LND_RULES.away: the referee checks
    the time of its last save and seals each hex as a conquest without a war (w '~abandoned', which territory() takes
@@ -123035,14 +123450,14 @@ BATTLE_MODS.push((T,cell,ai,bi)=>{
   const K=lndSourceCol(T,ai,cell,lndGeo(T,ai));if(!K)return null;const f=lndFar(K.col.d);if(f>=1)return null;
   return {att:f,note:`This attack comes from ${K.col.nm||'a colony'}, ${K.col.d} hexes across the sea from home: ${Math.round((1-f)*100)}% weaker.`};
 });
-/* land taken in a hostile landing counts twice towards the sixteen hexes a day */
+/* land taken in a hostile landing counts twice towards the hexes an army may take (28 in any 21 hours) */
 conqCap=(f=>function(n,now){
   const r=f.apply(this,arguments);if(r)return r;now=now||Date.now();const L=lndList(n).filter(v=>v.k==='h');if(!L.length)return r;
   /* a General Staff's cap (gsCap), and High Command's Combined Operations counts a landing once (gsCombined) */
-  if(typeof gsCombined==='function'&&gsCombined(n,now))return r;const cap=typeof gsCap==='function'?gsCap(n,now):16;
-  const t=[];for(const e of (n&&n.conq)||[]){if(!e||e.n||!(e.t>=FIX_EPOCH)||e.t<now-DAY)continue;t.push(e.t);if(L.some(v=>v.cl.includes(e.c)&&e.t>=v.a&&e.t<=v.a+LND_RULES.hWin))t.push(e.t);}
+  if(typeof gsCombined==='function'&&gsCombined(n,now))return r;const cap=typeof gsCap==='function'?gsCap(n,now):28,w=typeof gsWin==='function'?gsWin(now):21*3600000;
+  const t=[];for(const e of (n&&n.conq)||[]){if(!e||e.n||!(e.t>=FIX_EPOCH)||e.t<now-w)continue;t.push(e.t);if(L.some(v=>v.cl.includes(e.c)&&e.t>=v.a&&e.t<=v.a+LND_RULES.hWin))t.push(e.t);}
   if(t.length<cap)return '';t.sort((a,b)=>b-a);
-  return `Your army has taken ${cap} hexes in the last 24 hours (land taken in a landing counts twice) and must hold its gains before it advances again. The next attack is possible in ${fmtDur(t[cap-1]+DAY-now)}.`;
+  return `Your army has taken ${cap} hexes in the last ${Math.round(w/3600000)} hours (land taken in a landing counts twice) and must hold its gains before it advances again. The next attack is possible in ${fmtDur(t[cap-1]+w-now)}.`;
 })(conqCap);
 
 /* ── the Shore Battery: no hostile landing comes ashore within LND_RULES.bat hexes of its city ── */
@@ -123136,7 +123551,7 @@ function lndPanelHTML(T){
     else if(stop)h+=`<p class="hint">${stop}</p><div class="row"><button type="button" class="linkish" data-act="lnd-cancel">Choose another coast</button></div>`;
     else if(P.kind==='h'){const x=T.list[P.j];
       h+=`<div class="lnd-plan lnd-hostile"><p class="eyebrow">Hostile landing</p><p>On the coast of <b>${esc(x.n.name)}</b>, ${esc(placePhrase(c))}: ${P.d} hexes by sea from ${esc(P.h.nm)}.</p>
-        <ul class="lnd-facts"><li>It sails for ${esc(fmtDur(P.ms))}, and ${esc(x.n.name)} is warned at once.</li><li>Ashore, your army has a day to take ${P.cells.length===1?'this hex':`these ${P.cells.length} hexes`}, one attack at a time; the defenders hold the beaches ${Math.round((LND_RULES.hDef-1)*100)}% the stronger, more if they dig in.</li><li>Land taken counts twice towards the 16 hexes a day. The beachhead becomes a Garrison colony.</li></ul>
+        <ul class="lnd-facts"><li>It sails for ${esc(fmtDur(P.ms))}, and ${esc(x.n.name)} is warned at once.</li><li>Ashore, your army has a day to take ${P.cells.length===1?'this hex':`these ${P.cells.length} hexes`}, one attack at a time; the defenders hold the beaches ${Math.round((LND_RULES.hDef-1)*100)}% the stronger, more if they dig in.</li><li>Land taken counts twice towards the 28 hexes your army may take in any 21 hours. The beachhead becomes a Garrison colony.</li></ul>
         <p>Costs ${esc(costText(P.cost))} and one point of readiness.</p>
         <div class="row"><button type="button" class="btn" data-act="lnd-send" ${S.lndBusy?'disabled':''}>Launch the landing</button><button type="button" class="linkish" data-act="lnd-cancel">Choose another coast</button></div></div>`;}
     else{const tys=Object.keys(LND_TY).map(k=>`<label class="lnd-ty"><input type="radio" name="lnd-ty" data-lndty value="${k}"${k===ty?' checked':''}> <b>${esc(LND_TY[k])}</b> <span class="hint">${esc(LND_TY_D[k])}</span></label>`).join('');
@@ -123323,7 +123738,7 @@ achDef('war','lnd-held','s','Repelled a Landing','See a hostile landing on your 
 HELP_EXT.push({k:'landing',t:'Landing parties and colonies',body:n=>`<p>A nation that cannot grow over land (its capital on an island of up to ${LND_RULES.isle.toLocaleString('en-US')} hexes, or fewer than ${LND_RULES.box} free hexes left to claim) or a large one (${LND_RULES.big} hexes or more) can send a <b>landing party</b> across the sea from a finished Harbour, with the Map's <b>Landing parties</b> tool. A Harbour's boats sail ${LND_RULES.reach} hexes of open water, ${LND_RULES.ug} more for each upgrade (${LND_RULES.t2} for a Grand Port), ${LND_RULES.navy} more with a navy and a few more with sea-going research, up to ${LND_RULES.max}. They sail ${LND_RULES.minPer} minutes a hex and claim up to ${LND_RULES.beach} hexes of free coast when they land, a land credit each.</p>${SOUTH?`
 <p>The <b>Southern Reaches</b>, the new land in the far south, take a landing party from <b>every</b> nation with a Harbour, whatever its size and however far its Harbours lie: any coast there their boats reach by sea. A voyage there costs, sails and is kept as ${LND_RULES.max} hexes of sea at most.</p>`:''}
 <p>A <b>colony</b> claims onward within ${LND_RULES.colReach} hexes of where it landed, and from any city you found there. Each colony that grows a city opens the next, up to ${LND_RULES.slots}, and every colony, whatever its kind, opens one more city for your nation to found, there or at home. Choose its kind when it sails: a <b>Trading Post</b> (${LND_TY_D.t}), a <b>Settlement</b> (${LND_TY_D.s}) or a <b>Garrison</b> (${LND_TY_D.g}). A colony may change its kind once a week, for materials by its size (<b>Change its type</b>, in the Landing parties tool); a new Garrison’s troops take ${Math.round(LND_RULES.re.wait/HOUR_MS)} hours to arrive before your army attacks from it. Every colony costs food and goods a day, more the larger and the further away it is; a nation out of food or goods for three days starts to lose its colonies' outer hexes, one a day. An attack from a colony is ${Math.round((1-LND_RULES.far[1][1])*100)}% weaker beyond ${LND_RULES.far[1][0]} hexes of sea, ${Math.round((1-LND_RULES.far[0][1])*100)}% beyond ${LND_RULES.far[0][0]}.</p>
-<p>A coast whose nation has not been played for ${Math.round(LND_RULES.away/DAY)} days takes a peaceful landing too. In a war of conquest a <b>hostile landing</b> sails up to ${LND_RULES.hReach} hexes for an enemy coast. The enemy is warned at once and the boats land 12 to 24 hours later, with a day to take up to ${LND_RULES.hHex} hexes; the defenders hold the beaches ${Math.round((LND_RULES.hDef-1)*100)}% the stronger, more behind beach defences, and land taken counts twice towards the 16 hexes a day. A <b>Shore Battery</b> keeps hostile landings ${LND_RULES.bat} hexes off its city's coast.</p>
+<p>A coast whose nation has not been played for ${Math.round(LND_RULES.away/DAY)} days takes a peaceful landing too. In a war of conquest a <b>hostile landing</b> sails up to ${LND_RULES.hReach} hexes for an enemy coast. The enemy is warned at once and the boats land 12 to 24 hours later, with a day to take up to ${LND_RULES.hHex} hexes; the defenders hold the beaches ${Math.round((LND_RULES.hDef-1)*100)}% the stronger, more behind beach defences, and land taken counts twice towards the 28 hexes your army may take in any 21 hours. A <b>Shore Battery</b> keeps hostile landings ${LND_RULES.bat} hexes off its city's coast.</p>
 <p>Harbours also claim free shores across the water: up to 16 hexes, 20 with the Blue-Water Navy law.</p>`});
 
 /* ── the admins' Statistics › Content: colonies and landings (functions/stats-more.js, content.lnd) ── */
@@ -124651,17 +125066,25 @@ shell=(f=>function(){if(modPreview()&&typeof S.view==='string'&&S.view.startsWit
    - The referee refuses a battle once its own log has the attacker's conquests of the last 24 hours at what the record's
      General Staff allows, plus a margin (functions/war-rules.js conqCapOf, CONQ_SLACK): never stricter than the game.
      Blitz Command's readiness is the referee's too (milReady bcut).
-   - Each hex past the sixteenth within a day adds 1 to war weariness. Rivals see it: the attack panel, the visit page,
+   - 7 December 2026 (owner): the base rose from 16 to 28 hexes and the window shrank from 24 hours to 21, so 33 with a
+     General Staff and 38 with High Command (gsBaseAt, gsWin; the referee's CONQ_BASE, CONQ_WIN). A conquest from before
+     GS_V2 keeps the old rule, so the map's replay of the past never changes.
+   - Each hex past the base within the window adds 1 to war weariness. Rivals see it: the attack panel, the visit page,
      the Dispatch, and a notice to every nation at war with it. A meter of the day's hexes, achievements, two edicts
      (pushed at the very end of the script, so no edict number moves). ── */
 const GS_K='staffhq',GS_POP=25,GS_BLITZ=0.1,GS_OCC=0.15,GS_WEARY=1;
-/* the cap for a tier: literals, as territory() may ask before this section has run */
-function gsCapOf(l){l=l|0;return 16+5*(l<0?0:l>2?2:l);}
+/* the cap for a tier at time t (now when left out): literals, as territory() may ask before this section has run.
+   From GS_V2 (7 December 2026, 14:00 UTC) the base is 28 in any 21 hours; before, 16 in any 24. */
+function gsV2(t){return !(t<1796652000000);}
+function gsBaseAt(t){return gsV2(t===undefined?Date.now():t)?28:16;}
+function gsWin(t){return gsV2(t===undefined?Date.now():t)?21*3600000:86400000;}
+function gsWinH(t){return Math.round(gsWin(t)/3600000);}
+function gsCapOf(l,t){l=l|0;return gsBaseAt(t)+5*(l<0?0:l>2?2:l);}
 /* the periods on the record, cleaned: [{a, b?, l}], up to twelve */
 function gsPeriods(n){const P=n&&n.gsp;return Array.isArray(P)?P.filter(p=>p&&typeof p==='object'&&Number.isFinite(p.a)&&(p.l===1||p.l===2)&&(p.b===undefined||Number.isFinite(p.b)&&p.b>p.a)).slice(-12):[];}
 /* the tier a nation's General Staff had at time t, and so its cap then */
 function gsLvAt(n,t){let l=0;for(const p of gsPeriods(n))if(p.a<=t&&(p.b===undefined||t<p.b)&&p.l>l)l=p.l;return l;}
-function gsCapAt(n,t){return gsCapOf(gsLvAt(n,t));}
+function gsCapAt(n,t){return gsCapOf(gsLvAt(n,t),t);}
 /* the best finished General Staff in a nation's cities, {l tier, ln line, b, c}; with a territory and an index, only in
    cities that nation holds there */
 function gsBest(n,now,T,i){
@@ -124676,29 +125099,29 @@ function gsOwn(n,now){
   let T=null,i;if(S.nation&&n&&(n===S.nation||n.founded===S.nation.founded&&n.seed===S.nation.seed))try{T=territory();i=T.byId[myId()];if(i===undefined)return {l:0,ln:'',b:null,c:null};}catch(e){T=null;}
   return gsBest(n,now,T,i);
 }
-function gsCap(n,now){try{return gsCapOf(gsOwn(n,now).l);}catch(e){return 16;}}
+function gsCap(n,now){try{return gsCapOf(gsOwn(n,now).l,now);}catch(e){return gsBaseAt(now);}}
 function gsCombined(n,now){try{const g=gsOwn(n,now);return g.l>=2&&g.ln==='combined';}catch(e){return false;}}
-/* the hexes the attack gate counts in the last 24 hours (a hostile landing's twice, unless Combined Operations), newest first */
+/* the hexes the attack gate counts in the window (a hostile landing's twice, unless Combined Operations), newest first */
 function gsDay(n,now){
-  now=now||Date.now();const cap=gsCap(n,now);let L=[];
+  now=now||Date.now();const cap=gsCap(n,now),w=gsWin(now);let L=[];
   if(!gsCombined(n,now))try{L=lndList(n).filter(v=>v.k==='h');}catch(e){L=[];}
-  const t=[];for(const e of (n&&n.conq)||[]){if(!e||e.n||!(e.t>=FIX_EPOCH)||e.t<now-DAY)continue;t.push(e.t);if(L.some(v=>v.cl.includes(e.c)&&e.t>=v.a&&e.t<=v.a+LND_RULES.hWin))t.push(e.t);}
-  t.sort((a,b)=>b-a);return {k:t.length,t,cap};
+  const t=[];for(const e of (n&&n.conq)||[]){if(!e||e.n||!(e.t>=FIX_EPOCH)||e.t<now-w)continue;t.push(e.t);if(L.some(v=>v.cl.includes(e.c)&&e.t>=v.a&&e.t<=v.a+LND_RULES.hWin))t.push(e.t);}
+  t.sort((a,b)=>b-a);return {k:t.length,t,cap,w};
 }
-/* the most conquests a nation made within any 24 hours (its record's own) */
-function gsBestDay(n){const t=((n&&n.conq)||[]).filter(e=>e&&!e.n&&Number.isFinite(e.t)).map(e=>e.t).sort((a,b)=>a-b);let j=0,most=0;for(let i=0;i<t.length;i++){while(t[i]-t[j]>DAY)j++;most=Math.max(most,i-j+1);}return most;}
+/* the most conquests a nation made within any window (24 hours, 21 from GS_V2; its record's own) */
+function gsBestDay(n){const t=((n&&n.conq)||[]).filter(e=>e&&!e.n&&Number.isFinite(e.t)).map(e=>e.t).sort((a,b)=>a-b);let j=0,most=0;for(let i=0;i<t.length;i++){const w=gsWin(t[i]);while(t[i]-t[j]>w)j++;most=Math.max(most,i-j+1);}return most;}
 const gsName=l=>l>=2?'High Command':'General Staff';
 
 Object.assign(BUILDINGS,{
   staffhq:{n:'General Staff',c:'def',one:1,ugx:1,icon:'staffhq',needB:['barracks','armoury'],mood:-3,army:0.025,
-    d:'Your army may take 21 hexes in any 24 hours instead of 16. Army strength +2.5%, +5% with all five upgrades. With all five it can be retooled to High Command: 26 hexes a day. Uses 2 iron and 1 oil a day. The city’s mood −3. Needs a Barracks and an Arsenal. One per nation.',
+    d:'Your army may take 33 hexes in any 21 hours instead of 28. Army strength +2.5%, +5% with all five upgrades. With all five it can be retooled to High Command: 38 hexes in 21 hours. Uses 2 iron and 1 oil a day. The city’s mood −3. Needs a Barracks and an Arsenal. One per nation.',
     q:'Maps on every wall, pins in every map, and a general who has not seen daylight since the Tuesday before last.',cost:{timber:60,iron:60,oil:30,goods:40},h:12,up:{iron:2,oil:1}}
 });
-/* tier II, High Command: each line 26 hexes a day and army +5% (what gold tier I gives), doubling by gold II */
+/* tier II, High Command: each line 38 hexes in 21 hours (26 a day before 7 December 2026) and army +5% (what gold tier I gives), doubling by gold II */
 BTIER.staffhq={2:{n:'High Command',cost:{timber:200,iron:150,oil:80,goods:100},h:24,ug:2,uh:1.5,lines:{
-  blitz:{n:'Blitz Command',s:'26 hexes a day, army +5% rising to +10% at gold II, and readiness back 10% sooner',d:'26 hexes a day, and readiness back 10% sooner. Army +5%. Uses 4 iron and 2 oil a day.',army:0.05,up:{iron:4,oil:2},mood:-3},
-  occupy:{n:'Occupation Command',s:'26 hexes a day, army +5% rising to +10% at gold II, and the land you took in the last day 15% harder to win back',d:'26 hexes a day, and land taken in the last day 15% harder to win back. Army +5%. Uses 4 iron and 2 oil a day.',army:0.05,up:{iron:4,oil:2},mood:-3},
-  combined:{n:'Combined Operations',s:'26 hexes a day, army +5% rising to +10% at gold II, and land taken in a landing counts once, not twice',d:'26 hexes a day, and a landing’s hexes count once, not twice. Army +5%. Uses 4 iron and 2 oil a day.',army:0.05,up:{iron:4,oil:2},mood:-3}}}};
+  blitz:{n:'Blitz Command',s:'38 hexes in 21 hours, army +5% rising to +10% at gold II, and readiness back 10% sooner',d:'38 hexes in 21 hours, and readiness back 10% sooner. Army +5%. Uses 4 iron and 2 oil a day.',army:0.05,up:{iron:4,oil:2},mood:-3},
+  occupy:{n:'Occupation Command',s:'38 hexes in 21 hours, army +5% rising to +10% at gold II, and the land you took in the last day 15% harder to win back',d:'38 hexes in 21 hours, and land taken in the last day 15% harder to win back. Army +5%. Uses 4 iron and 2 oil a day.',army:0.05,up:{iron:4,oil:2},mood:-3},
+  combined:{n:'Combined Operations',s:'38 hexes in 21 hours, army +5% rising to +10% at gold II, and land taken in a landing counts once, not twice',d:'38 hexes in 21 hours, and a landing’s hexes count once, not twice. Army +5%. Uses 4 iron and 2 oil a day.',army:0.05,up:{iron:4,oil:2},mood:-3}}}};
 {const m=MILESTONES.find(m=>m.p===GS_POP);if(m)m.b=(m.b||[]).concat(GS_K);}
 /* High Command needs 25 million people too */
 tierProblem=(f=>function(n,ct,k,st,now){if(k===GS_K&&popNow(n)<GS_POP-1e-9)return `High Command needs ${GS_POP} million people.`;return f.apply(this,arguments);})(tierProblem);
@@ -124710,7 +125133,7 @@ Object.assign(DC_GLYPH,{
 BLD_ICO.staffhq='<path d="M3.5 20.5h17"/><path d="M4.5 9.5 12 4.5l7.5 5Z"/><path d="M5 12h14"/><path d="M6.5 20.5V12M10.5 20.5V12M13.5 20.5V12M17.5 20.5V12"/>';
 /* what it does, in words, on the Cities page */
 function gsLine(b,now){const t=b?cxTier(b,now):{t:1,ln:''},L=t.t>=2?bTierLine(GS_K,2,t.ln):null;
-  return `your army may take ${gsCapOf(t.t>=2?2:1)} hexes in any 24 hours instead of 16${L&&t.ln==='blitz'?', and readiness comes back 10% sooner':L&&t.ln==='occupy'?', and the land it took in the last day is 15% harder to win back':L&&t.ln==='combined'?', and land taken in a landing counts once':''}`;}
+  return `your army may take ${gsCapOf(t.t>=2?2:1,now)} hexes in any ${gsWinH(now)} hours instead of ${gsBaseAt(now)}${L&&t.ln==='blitz'?', and readiness comes back 10% sooner':L&&t.ln==='occupy'?', and the land it took in the last day is 15% harder to win back':L&&t.ln==='combined'?', and land taken in a landing counts once':''}`;}
 bldGain=(f=>function(ct,k,T){const g=f.apply(this,arguments);if(!g||g.dorm||k!==GS_K)return g;
   try{const b=ct.rec&&(ct.rec.b||[]).find(x=>x&&x.k===GS_K);g.x.push({t:gsLine(b,Date.now())});}catch(e){}return g;})(bldGain);
 
@@ -124735,7 +125158,7 @@ COMMIT_HOOKS.push((n,old,now)=>{
   if(L>ever){
     const nm=String(cityLabel(n,g.c)).slice(0,60),ln=L>=2?bTierLine(GS_K,2,g.ln):null;
     n.log=[{t:at,k:L>=2?'gs2':'gsopen',a:nm,b:ln?String(ln.n).slice(0,60):''}].concat(n.log||[]).slice(0,60);
-    out.push(L>=2?`The General Staff in ${nm} is now High Command${ln?', '+ln.n:''}: your army may take 26 hexes in any 24 hours.`:`The General Staff in ${nm} is at work: your army may take 21 hexes in any 24 hours instead of 16.`);
+    out.push(L>=2?`The General Staff in ${nm} is now High Command${ln?', '+ln.n:''}: your army may take ${gsCapOf(2,now)} hexes in any ${gsWinH(now)} hours.`:`The General Staff in ${nm} is at work: your army may take ${gsCapOf(1,now)} hexes in any ${gsWinH(now)} hours instead of ${gsBaseAt(now)}.`);
   }
   return out;
 });
@@ -124748,30 +125171,31 @@ BATTLE_MODS.push((T,cell,ai,bi)=>{
   let g;try{g=gsBest(B.n,now,T,bi);}catch(e){return null;}if(!(g.l>=2&&g.ln==='occupy'))return null;
   return {def:1+GS_OCC,note:`${B.me?'Your':B.n.name+'’s'} Occupation Command holds the land it took in the last day ${Math.round(GS_OCC*100)}% the stronger.`};
 });
-/* each hex past the sixteenth within a day wears the nation down */
-function gsWeary(n,now){let k=0;for(const e of (n&&n.conq)||[])if(e&&!e.n&&e.t>=FIX_EPOCH&&e.t>=now-DAY)k++;if(k>16)n.wwy=clamp((+n.wwy||0)+GS_WEARY,0,100);}
+/* each hex past the base within the window wears the nation down */
+function gsWeary(n,now){const w=gsWin(now);let k=0;for(const e of (n&&n.conq)||[])if(e&&!e.n&&e.t>=FIX_EPOCH&&e.t>=now-w)k++;if(k>gsBaseAt(now))n.wwy=clamp((+n.wwy||0)+GS_WEARY,0,100);}
 
 /* the day's meter: hexes taken against the cap, and when the oldest stops counting */
 function gsMeter(n,now){
   if(!n)return '';now=now||Date.now();let D;try{D=gsDay(n,now);}catch(e){return '';}
   const pc=Math.min(100,Math.round(D.k/D.cap*100)),old=D.k?D.t[Math.min(D.k,D.cap)-1]:0;
-  return `<div class="gs-meter"><p class="hint">Hexes taken in the last 24 hours: <b>${Math.min(D.k,D.cap)} of ${D.cap}</b>${D.cap>16?` (your ${gsName(D.cap>21?2:1)})`:''}${D.k?`. The oldest counts until ${esc(c3Until(old+DAY))}.`:'.'}</p><span class="bar gs-bar${D.k>=D.cap?' full':''}" aria-hidden="true"><i style="width:${pc}%"></i></span></div>`;
+  const b0=gsBaseAt(now);
+  return `<div class="gs-meter"><p class="hint">Hexes taken in the last ${Math.round(D.w/3600000)} hours: <b>${Math.min(D.k,D.cap)} of ${D.cap}</b>${D.cap>b0?` (your ${gsName(D.cap>b0+5?2:1)})`:''}${D.k?`. The oldest counts until ${esc(c3Until(old+D.w))}.`:'.'}</p><span class="bar gs-bar${D.k>=D.cap?' full':''}" aria-hidden="true"><i style="width:${pc}%"></i></span></div>`;
 }
 /* rivals see it: the visit page, and a notice to every nation at war with its owner */
 vsAdd('ter',(x,now)=>{
-  if(!x||x.npc||!x.n)return '';const l=gsLvAt(x.n,now||Date.now());if(!l)return '';
-  return `<section class="section gs-vs"><h2 class="h2">${gsName(l)}</h2><p>${esc(x.n.name)}’s army may take up to <b>${gsCapOf(l)} hexes</b> in any 24 hours, where most may take 16.</p></section>`;
+  if(!x||x.npc||!x.n)return '';now=now||Date.now();const l=gsLvAt(x.n,now);if(!l)return '';
+  return `<section class="section gs-vs"><h2 class="h2">${gsName(l)}</h2><p>${esc(x.n.name)}’s army may take up to <b>${gsCapOf(l,now)} hexes</b> in any ${gsWinH(now)} hours, where most may take ${gsBaseAt(now)}.</p></section>`;
 });
 NOTIF_SOURCES.push((n,now)=>{
   const out=[];if(!n||n.npc)return out;let foes=[];try{foes=wrWarsOf(myId());}catch(e){foes=[];}
   for(const w of foes){const x=findNation(w.id);if(!x||x.npc||!x.n)continue;
-    for(const l of x.n.log||[])if(l&&(l.k==='gsopen'||l.k==='gs2')&&now-l.t<5*DAY)out.push({t:l.t,k:'war',kl:'War',txt:`${x.n.name}, at war with you, has ${l.k==='gs2'?'raised its General Staff to High Command':'opened a General Staff'}: its army may now take up to ${l.k==='gs2'?26:21} hexes in any 24 hours.`,go:'map'});}
+    for(const l of x.n.log||[])if(l&&(l.k==='gsopen'||l.k==='gs2')&&now-l.t<5*DAY)out.push({t:l.t,k:'war',kl:'War',txt:`${x.n.name}, at war with you, has ${l.k==='gs2'?'raised its General Staff to High Command':'opened a General Staff'}: its army may now take up to ${gsCapOf(l.k==='gs2'?2:1,now)} hexes in any ${gsWinH(now)} hours.`,go:'map'});}
   return out;
 });
 /* honours */
-achDef('war','war-gs21','g','Twenty-One Guns','Take 21 hexes within 24 hours.',21,x=>Math.min(21,gsBestDay(x.n)));
+achDef('war','war-gs21','g','Twenty-One Guns','Take 33 hexes within 21 hours.',33,x=>Math.min(33,gsBestDay(x.n)));
 achDef('war','war-gs2','g','Supreme Command','Retool a General Staff to High Command, tier II.',1,x=>gsPeriods(x.n).some(p=>p.l>=2)||gsBest(x.n,Date.now()).l>=2?1:0);
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.gs={gsCapOf,gsPeriods,gsLvAt,gsCapAt,gsBest,gsOwn,gsCap,gsDay,gsBestDay,gsMeter,gsWeary,GS_K};}catch(e){}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.gs={gsCapOf,gsBaseAt,gsWin,gsPeriods,gsLvAt,gsCapAt,gsBest,gsOwn,gsCap,gsDay,gsBestDay,gsMeter,gsWeary,GS_K};}catch(e){}
 
 /* ───────── the General Staff's edicts (28 November 2026): after every edict before them, so no number moves ───────── */
 const GS_ISSUES=[
@@ -127531,7 +127955,7 @@ COMMIT_HOOKS.push((n,old,now)=>{
 /* ── taking over a hex a neglected nation still holds ── */
 const FADE_WHY={active:'That nation has been heard from: its land is its own again.',fade:'That nation has been heard from: its land is its own again.',hidden:'That nation is hidden while the moderators look into a report.',
   gone:'That nation is no longer in this region.',banned:'Your account is banned.',coming_soon:'This region is not open yet.',maintenance:'This region is closed for maintenance.',nation:'Found your nation first.'};
-function fadeToday(n,now){return (Array.isArray(n&&n.conq)?n.conq:[]).filter(e=>e&&!e.n&&e.t>now-DAY).length;}
+function fadeToday(n,now){const w=typeof gsWin==='function'?gsWin(now):21*3600000;return (Array.isArray(n&&n.conq)?n.conq:[]).filter(e=>e&&!e.n&&e.t>now-w).length;}
 function fadeTakeWhy(T,c,now){
   now=now||Date.now();const o=T.owner[c];if(o<0)return 'Nobody holds this hex.';
   const x=T.list[o],mi=T.byId[myId()];if(mi===undefined||!S.nation)return 'Settle on the map first.';if(o===mi||x.npc||x.hid)return 'Only a neglected nation’s land can be taken over.';
@@ -127541,7 +127965,7 @@ function fadeTakeWhy(T,c,now){
   let joins=false;for(let d=0;d<6&&!joins;d++){const nb=MAP.nbr[c*6+d];if(nb>=0&&T.owner[nb]===mi)joins=true;}
   if(!joins)return 'Only a hex beside your own land can be taken over.';
   if(landCredits(S.nation)<1)return 'Taking over a hex costs a land credit, and you have none to spare.';
-  const cap=typeof gsCapAt==='function'?gsCapAt(S.nation,now):16;if(fadeToday(S.nation,now)>=cap)return `You have taken ${cap} hexes in the last 24 hours, the most the referee allows. Try again later.`;
+  const cap=typeof gsCapAt==='function'?gsCapAt(S.nation,now):28;if(fadeToday(S.nation,now)>=cap)return `You have taken ${cap} hexes in the last ${typeof gsWinH==='function'?gsWinH(now):21} hours, the most the referee allows. Try again later.`;
   return '';
 }
 async function fadeTake(c){
@@ -132493,6 +132917,14 @@ MAP_LAYERS.push({stage:'top',kinds:['main','visit'],draw:M=>{
 }});
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.BH=()=>({BH_ISSUES,BH_N,BH_AT,BH_GAP,BH_VETO,BH_LC,BH_UL,bhDue,bhS,bhProg,bhCount,bhLand});}catch(e){}
 
+/* city sieges (7 December 2026; the section is at the end of the page): a siege's edict still on the desk when its siege is
+   ready, or taken, is struck off unanswered (csgStale). Here, as every desk wrapper must sit inside the desk's memo below */
+syncInbox=(f=>function(n,now){
+  const v=f.apply(this,arguments);
+  try{if(typeof csgStale==='function'&&v&&Array.isArray(v.inbox)){const t=typeof now==='number'&&isFinite(now)?now:Date.now();
+    if(v.inbox.some(x=>csgStale(x,t))){const o=v===n?clone(v):v;o.inbox=o.inbox.filter(x=>!csgStale(x,t));return o;}}}catch(e){}
+  return v;
+})(syncInbox);
 /* ───────── the desk, caught up once (Nation page speed, 30 Nov 2026) ─────────
    syncInbox brings the desk up to now: it copies the nation and draws each edict due since its clock, asking every
    edict in the game whether it may come. Nothing kept the answer, so a page asked for it three times as it was drawn
@@ -137456,6 +137888,8 @@ for(const is of BH_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_
 for(const is of CNL_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;is.nr=true;}
 /* the echo of war (7 December 2026): its six edicts, after every other edict, so no number moves */
 for(const is of EC_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;is.nr=true;}
+/* the siege's edicts (7 December 2026): after every other edict, so no number moves */
+for(const is of CSG_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;is.nr=true;is.csg=1;}
 if(hot&&typeof hot.ready==='function')hot.ready(start);else start((hot&&hot.data)||{});
 })();
 </script>

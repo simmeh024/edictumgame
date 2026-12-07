@@ -57,11 +57,12 @@ test('the summons: three answers that all take the seat, never drawn at random o
   assert.match(text('3', nation()), /Send the herald home/, 'one of them reads like a refusal');
   assert.match(text('X3', nation()), /never optional/);
   const code = src.slice(src.indexOf('<script>'), src.lastIndexOf('</script>')), pushes = [...code.matchAll(/ISSUES\.push\(/g)].map(m => m.index);
-  assert.equal(pushes.at(-5), code.indexOf('for(const is of ASJ_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of ASJ_ISSUES){is.fo=1;'.length, 'numbered after every older edict');
-  assert.equal(pushes.at(-4), code.indexOf('for(const is of SN_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of SN_ISSUES){is.fo=1;'.length, 'then Bartholomew the snail’s (snail.test.mjs)');
-  assert.equal(pushes.at(-3), code.indexOf('for(const is of BH_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of BH_ISSUES){is.fo=1;'.length, 'then the Bigger Hammer’s (bigger-hammer.test.mjs)');
-  assert.equal(pushes.at(-2), code.indexOf('for(const is of CNL_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of CNL_ISSUES){is.fo=1;'.length, 'then the canal edict (canals.test.mjs)');
-  assert.equal(pushes.at(-1), code.indexOf('for(const is of EC_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of EC_ISSUES){is.fo=1;'.length, 'then only the echo of war’s (war-echo.test.mjs)');
+  assert.equal(pushes.at(-6), code.indexOf('for(const is of ASJ_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of ASJ_ISSUES){is.fo=1;'.length, 'numbered after every older edict');
+  assert.equal(pushes.at(-5), code.indexOf('for(const is of SN_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of SN_ISSUES){is.fo=1;'.length, 'then Bartholomew the snail’s (snail.test.mjs)');
+  assert.equal(pushes.at(-4), code.indexOf('for(const is of BH_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of BH_ISSUES){is.fo=1;'.length, 'then the Bigger Hammer’s (bigger-hammer.test.mjs)');
+  assert.equal(pushes.at(-3), code.indexOf('for(const is of CNL_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of CNL_ISSUES){is.fo=1;'.length, 'then the canal edict (canals.test.mjs)');
+  assert.equal(pushes.at(-2), code.indexOf('for(const is of EC_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of EC_ISSUES){is.fo=1;'.length, 'then the echo of war’s (war-echo.test.mjs)');
+  assert.equal(pushes.at(-1), code.indexOf('for(const is of CSG_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of CSG_ISSUES){is.fo=1;'.length, 'and only the siege edicts after them (city-sieges.test.mjs)');
   assert.ok(src.indexOf('/* ───────── The Assembly\'s summons') < src.indexOf('/* ───────── the desk, caught up once'), 'the desk’s memo still wraps its syncInbox wrapper');
   assert.match(src, /\.paper\.edict:has\(\.edict-asj\)\{border-top:6px solid var\(--asj-green\)\}/, 'printed in laurel green');
 });
