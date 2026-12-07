@@ -39,13 +39,27 @@ A live chat for each region: the nations of a region talk to each other in short
   limit is 150 an hour, which no one is told of.
 - **Words in the nation's own script.** Words between `[[` and `]]` are drawn in the writer's own alphabet (the
   Script Studio), as in a letter, with a small **Translate** button beside them that shows the words and turns into
-  **Hide**. The button beside the writing box puts the marks around the chosen words, or around the line being
-  written, and takes them off again; the letters' formatting bar has the same button (`scrFmt`). The line is kept and
+  **Hide**. The script button beside the writing box (**In your script** in the + menu, when there is more to add)
+  puts the marks around the chosen words, or around the line being written, and takes them off again; the letters' formatting bar has the same button (`scrFmt`). The line is kept and
   sent with the marks, so it reads plainly everywhere else: the server's copy, a quoted answer, a notice, the admin
   portal and a moderator's report. The drawing carries the plain words as its accessible name and tooltip. A line
   whose nation this page does not hold reads plainly: one from another region in the world chat, a computer nation,
   or the Edictum team. It works in every tab of the drawer (region, world, French, alliance) and in the alliance
   channel on the Diplomacy page.
+- **The + menu** (7 December 2026; the owner, of the script, GIF and picture buttons beside Send: "lets turn this into
+  a dropdown as well"). When a writing box has more than the script marks to add (GIFs are on, or the writer is an
+  admin), one **+** button beside Send holds them: **In your script**, **GIF** and, for an admin, **Picture**, each with
+  a line saying what it does. With the script marks alone, they stay one button, as before.
+  - The menu opens above the +, its right edge with the +'s (below it when there is no room). It is fixed in place, so
+    a phone's scrolling foot does not clip it.
+  - Keys: Down or Up on the + opens it at the first or the last item; the arrows, Home and End walk it; Escape closes it
+    (and not the drawer) and gives the focus back to the +; Tab leaves it. A click elsewhere closes it. It moves
+    with the + when the window changes size or the foot scrolls (a phone's keyboard going away resizes the window as
+    the + is tapped).
+  - Each item does what its button did (`data-rgc="scr"`, `data-gif="open"`, `data-pic="pick"`), then the menu closes;
+    the picture's file input stays outside the menu. Closing the GIF search gives the focus back to the +.
+  - Code: `rgcAddHTML(to, pic)` in `rgcFoot`, `rgcAddSet` and `rgcAddPlace` (after the GIF block); probe
+    `EDICTUM_PROBE.ADD`. Tests: `test/gifs.test.mjs` and `test/chat-gifs-e2e.mjs`.
 - **Alliance reactions.** Both alliance channel views offer eight reactions; selecting another replaces yours, and selecting it again removes it.
 - **Alliance mentions.** In either view of an alliance channel, type @ to choose a fellow member. The member receives a bell notice and, subject to chat notification settings, a push; the server checks membership and blocks before notifying.
 - **Mentions.** A line that names the player's nation (as a word of its own, with or without @) is highlighted,
@@ -97,12 +111,12 @@ A live chat for each region: the nations of a region talk to each other in short
 - **The tutorial**: "Say hello in the region chat" (Take your place in the region, an optional group): 4 land credits
   and 10 food, timber and goods for a first line. Its button opens the chat. A guest nation may do it too.
 
-- **Pictures from admins.** An admin's line may carry a picture: the picture button beside Send (a PNG, JPEG, WebP or
-  GIF), a picture pasted into the writing box, or one dropped on the drawer. It is prepared at once (a bar above the box
+- **Pictures from admins.** An admin's line may carry a picture: **Picture** in the + menu beside Send (a PNG, JPEG, WebP
+  or GIF), a picture pasted into the writing box, or one dropped on the drawer. It is prepared at once (a bar above the box
   shows a small copy, its size and an × to take it away) and goes with the words, or alone. Everyone sees a small copy
   under the line's words (at most 240 × 200 pixels on the page); a click shows the picture over the page, fitted to the
   window, with who posted it, when and its words, and a click on it shows it at its own size. Escape or a click beside it
-  closes it. Players, moderators and guests have no picture button, and the server refuses theirs. Answering a picture
+  closes it. Players, moderators and guests have no Picture item, and the server refuses theirs. Answering a picture
   quotes it as "📷 A picture"; a mention in a line with only a picture reads the same in the bell.
 
 ## World chat
@@ -409,8 +423,8 @@ repo's `firestore.indexes.json` leaves TTL out, so deploys leave the policy alon
   Reports queue, blocking and unblocking, deleting, staff removal, a phone, and the setting; words in the nation's own
   script (the button marks the chosen words and unmarks them, the line is stored with the marks, the reader sees the
   drawing with the plain words as its label, and Translate shows them and hides them again); every nation founded is
-  welcomed once, and a nation founded later shows its welcome line with Welcome and Say hello. Pictures: only an admin has the
-  picture button; a picture chosen, pasted, taken away and sent with words or alone; the small copy in the others'
+  welcomed once, and a nation founded later shows its welcome line with Welcome and Say hello. Pictures: only an admin has
+  Picture in the + menu; a picture chosen, pasted, taken away and sent with words or alone; the small copy in the others'
   drawers and on a phone; opening it (fetched at full size, then at its own size) and closing it; answering it; the
   server refusing a player's; the admin portal's log, its newest-line preview and the team's picture; removing a line
   takes its picture.
@@ -425,7 +439,7 @@ region in the world chat), named as saved. `/help` and an unknown command show w
 
 ## GIFs (7 Dec 2026)
 
-A GIF button beside the writing box (region, World, Français and the alliance channel) searches GIPHY through the
+**GIF** in the writing box's + menu (region, World, Français and the alliance channel) searches GIPHY through the
 server (functions/gifs.js, gifFind, cached) and sends the chosen GIF at once with the words in the box; rcPost and alPost
 keep it as `gf {id, w, h}`, only if the server showed it to the writer. An admin sets the GIPHY key on Admin portal ›
 Region chats. Everything else: [docs/gifs.md](gifs.md).

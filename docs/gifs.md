@@ -6,7 +6,8 @@ GIPHY searched straight from each browser; or Klipy, a smaller service. Tenor's 
 
 ## What players get
 
-- **A GIF button** beside the writing box, wherever a player can write: the region's chat, the World and Français
+- **GIF** in the + menu beside the writing box, with the script marks and, for an admin, a picture
+  ([docs/region-chat.md](region-chat.md), "The + menu"), wherever a player can write: the region's chat, the World and Français
   tabs, and the alliance channel in the chat drawer. It shows only when an admin has switched GIFs on (`home/gifs`). It
   never shows for an observer or for a reader who may not write there. The alliance tab on the Diplomacy page still has
   plain words only, but it shows the GIFs posted from the drawer.
@@ -15,7 +16,8 @@ GIPHY searched straight from each browser; or Klipy, a smaller service. Tenor's 
     Enter searches at once. **More GIFs** loads the next page, three pages at most.
   - Each GIF is labelled with its title on GIPHY, minus GIPHY's "GIF by …" ending, for screen readers.
   - "Powered by GIPHY" shows at its foot, as GIPHY's terms ask.
-  - Keys: Escape closes the search and not the drawer, whether the focus is in the search or in the writing box. Down
+  - Keys: Escape closes the search and not the drawer, whether the focus is in the search or in the writing box, and
+    gives the focus back to the + button. Down
     goes from the words to the GIFs, the arrows walk the grid three to a row, and Up from the first row goes back to the
     words.
   - It closes when the tab changes or the drawer closes.
@@ -94,7 +96,8 @@ every player shares one cache.
     GIF.
   - The line keeps `gf`, and an answer's quote keeps `gf: true`. The same GIF twice in a row counts as a repeat.
 - **The game** (game/edictum.html, the "GIFs in the chats" block after the chat drawer's wrappers):
-  - `gifBtnHTML` draws the button inside `rgcFoot` (the foot's key changes when GIFs go on or off).
+  - `gifBtnHTML` says whether GIFs show; `rgcAddHTML` draws the GIF item of the + menu inside `rgcFoot` (the foot's
+    key changes when GIFs go on or off).
   - `gifOpen`, `gifMount`, `gifLoad`, `gifPaint` and `gifClose` run the search; `gifSend` sets `RGC.gfOut` and calls
     `rgcSend` or `rgcAllySend`, which read and clear it first.
   - `gifHTML` draws a line's GIF in the three Settings modes.
@@ -133,7 +136,8 @@ Hosting.
   anyone and written by the server only.
 - `test/chat-gifs-e2e.mjs` (`npm run test:chat-gifs`, browser group 5) runs on the emulators with a stand-in GIPHY. It
   covers:
-  - no key, no button;
+  - no key, no GIF and no + menu (the script button alone);
+  - the + menu: its items, the keys, a click elsewhere, In your script, an admin's Picture, and a phone;
   - a refused key, then a good one (kept server-side and audited without the key);
   - trending (G only), words and More;
   - sending with words and alone;

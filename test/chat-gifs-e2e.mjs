@@ -46,6 +46,11 @@ check('both nations share a region', reg && reg === await A.evaluate(() => G.S.n
 const lines = async () => (await restListAdmin(`rchat/${reg}/chat`)).map(d => ({ id: d.id, a: d.fields.a?.stringValue, x: d.fields.x?.stringValue ?? '', gf: d.fields.gf?.mapValue?.fields || null, t: Number(d.fields.t?.integerValue || 0) }));
 const openChat = async p => { if (!(await p.$('#rgc-dock:not([hidden])'))) await p.click('.rgc-btn'); await p.waitForSelector('#rgc-dock:not([hidden])'); };
 const tiles = p => p.$$eval('#gif-pk .gif-pk-i', l => l.map(b => b.getAttribute('aria-label')));
+/* the writing box's + menu: the script marks, a GIF and (admins) a picture */
+const ADD = '#rgc-addb-rgc', MENU = '#rgc-addm-rgc';
+const menuOpen = p => p.evaluate(m => { const el = document.querySelector(m); return !!el && !el.hidden && el.getBoundingClientRect().height > 0; }, MENU);
+const focusIs = (p, sel) => p.evaluate(sel => document.activeElement === document.querySelector(sel), sel);
+const openGif = async p => { if (!(await menuOpen(p))) await p.click(ADD); await p.waitForSelector(MENU + ' [data-gif="open"]', { state: 'visible' }); await p.click(MENU + ' [data-gif="open"]'); };
 const civic = (p, d) => p.evaluate(async d => { try { const api = await window.claude.use('civic'), r = await api.request(d); return r && r.data && !('ok' in r) ? r.data : r; } catch (e) { return { err: e.details?.code || e.code || String(e) }; } }, d);
 const gifTrend = () => hits.filter(h => h.path === '/v1/gifs/trending' && h.api_key === GOOD && h.limit === '24');
 
@@ -53,6 +58,7 @@ const gifTrend = () => hits.filter(h => h.path === '/v1/gifs/trending' && h.api_
 await openChat(B); await sleep(1500);
 check('with no key, the chat has no GIF button', !(await B.$('#rgc-foot [data-gif="open"]')) && await B.evaluate(() => window.EDICTUM_PROBE.GIF().GIF.on === false));
 check('and GIPHY has heard nothing', hits.length === 0);
+check('with only the script marks to add, they stay one button and there is no + menu', !(await B.$(ADD)) && !!(await B.$('#rgc-form .rgc-scrb')));
 
 /* ── 2. the admin's key ── */
 await A.click('.side-who .adm-pill'); await A.click('.adm-nav [data-v="admin-chat"]');
@@ -71,11 +77,36 @@ await A.screenshot({ path: OUT + '/chat-gifs-admin.png' });
 
 /* ── 3. a player searches ── */
 await B.evaluate(() => window.EDICTUM_PROBE.GIF().gifFlag(true));
-check('the GIF button appears beside the writing box', await until(async () => !!(await B.$('#rgc-form [data-gif="open"]'))));
+check('a + menu takes the place of the script button beside the writing box', await until(async () => !!(await B.$('#rgc-form ' + ADD))) && !(await B.$('#rgc-form > .rgc-scrb')) && !(await menuOpen(B)));
+check('the + says it opens a menu, and its name says what is in it', (await B.getAttribute(ADD, 'aria-haspopup')) === 'menu' && (await B.getAttribute(ADD, 'aria-expanded')) === 'false' && (await B.getAttribute(ADD, 'aria-label')) === 'Add script or a GIF');
 await B.fill('#rgc-x', 'hello cats');
-await B.click('#rgc-form [data-gif="open"]');
+await B.click(ADD);
+const items = await B.$$eval(MENU + ' [role="menuitem"]', l => l.map(b => b.querySelector('b').textContent));
+check('the + opens the menu: In your script and GIF, the first with the focus', await menuOpen(B) && (await B.getAttribute(ADD, 'aria-expanded')) === 'true' && items.join('|') === 'In your script|GIF' && await focusIs(B, MENU + ' [data-rgc="scr"]'), items.join('|'));
+check('it opens above the +, inside the drawer', await B.evaluate(([a, m]) => { const r = document.querySelector(a).getBoundingClientRect(), q = document.querySelector(m).getBoundingClientRect(), d = document.getElementById('rgc-dock').getBoundingClientRect(); return q.bottom <= r.top + 1 && q.left >= d.left - 1 && q.right <= d.right + 1 && q.top >= 0; }, [ADD, MENU]));
+await B.screenshot({ path: OUT + '/chat-gifs-menu.png' });
+await B.keyboard.press('ArrowDown');
+const k1 = await focusIs(B, MENU + ' [data-gif="open"]');
+await B.keyboard.press('ArrowDown');
+const k2 = await focusIs(B, MENU + ' [data-rgc="scr"]');
+await B.keyboard.press('End');
+const k3 = await focusIs(B, MENU + ' [data-gif="open"]');
+await B.keyboard.press('Home');
+check('Down, Up, Home and End walk the menu, round from the last to the first', k1 && k2 && k3 && await focusIs(B, MENU + ' [data-rgc="scr"]'));
+await B.keyboard.press('Escape');
+check('Escape closes the menu, not the drawer, and the + has the focus again', !(await menuOpen(B)) && (await B.getAttribute(ADD, 'aria-expanded')) === 'false' && await focusIs(B, ADD) && !!(await B.$('#rgc-dock:not([hidden])')));
+await B.keyboard.press('ArrowUp');
+check('Up on the + opens it at the last item', await menuOpen(B) && await focusIs(B, MENU + ' [data-gif="open"]'));
+await B.keyboard.press('Tab');
+check('Tab leaves it closed', !(await menuOpen(B)));
+await B.click(ADD); await B.click('#rgc-x');
+check('a click elsewhere closes it', !(await menuOpen(B)) && (await B.getAttribute(ADD, 'aria-expanded')) === 'false');
+await B.click(ADD); await B.click(MENU + ' [data-rgc="scr"]');
+check('In your script puts the line between [[ and ]], closes the menu and goes back to the box', /^\[\[hello cats\]\]$/.test(await B.inputValue('#rgc-x')) && !(await menuOpen(B)) && await focusIs(B, '#rgc-x'), await B.inputValue('#rgc-x'));
+await B.fill('#rgc-x', 'hello cats');
+await openGif(B);
 check('the search opens above the box with what is trending, rated G only', await until(async () => (await tiles(B)).length === 4 && /Trending on GIPHY\. Choose one to send it with the words in the box\./.test(await text(B, '#gif-pk-s'))), JSON.stringify(await tiles(B)) + ' ' + await text(B, '#gif-pk-s'));
-check('its words box has the focus, the button says it is open, and GIPHY’s attribution shows', await B.evaluate(() => document.activeElement?.id === 'gif-q') && (await B.getAttribute('#rgc-form [data-gif="open"]', 'aria-expanded')) === 'true' && /Powered by GIPHY/.test(await text(B, '#gif-pk')));
+check('its words box has the focus, the menu has closed, and GIPHY’s attribution shows', await B.evaluate(() => document.activeElement?.id === 'gif-q') && !(await menuOpen(B)) && /Powered by GIPHY/.test(await text(B, '#gif-pk')));
 check('each GIF is labelled by its title', (await tiles(B))[0] === 'Trending 0');
 check('the server asked GIPHY for trending with the key, rating G, 24 and the messaging bundle', gifTrend().length === 1 && gifTrend()[0].rating === 'g' && gifTrend()[0].bundle === 'messaging_non_clips', JSON.stringify(gifTrend()));
 await B.fill('#gif-q', 'cats');
@@ -96,12 +127,14 @@ check('fetched from GIPHY’s media servers, never its API', media.some(u => /\/
 await B.screenshot({ path: OUT + '/chat-gifs-line.png' });
 
 /* ── 4. the cache, Escape, a GIF alone ── */
-await A.click('#rgc-form [data-gif="open"]');
+await A.click(ADD);
+check('an admin’s menu has the picture too', (await A.$$eval(MENU + ' [role="menuitem"] b', l => l.map(b => b.textContent))).join('|') === 'In your script|GIF|Picture' && (await A.getAttribute(ADD, 'aria-label')) === 'Add script, a GIF or a picture');
+await openGif(A);
 check('another player’s trending comes from the server’s cache, not GIPHY', await until(async () => (await tiles(A)).length === 4) && gifTrend().length === 1, String(gifTrend().length));
 await A.keyboard.press('Escape');
-check('Escape closes the search, gives the focus back to the GIF button, and the drawer stays', await until(async () => !(await A.$('#gif-pk')) && await A.evaluate(() => document.activeElement?.dataset?.gif === 'open')) && !!(await A.$('#rgc-dock:not([hidden])')));
+check('Escape closes the search, gives the focus back to the +, and the drawer stays', await until(async () => !(await A.$('#gif-pk')) && await focusIs(A, ADD)) && !!(await A.$('#rgc-dock:not([hidden])')));
 await sleep(1700);
-await B.click('#rgc-form [data-gif="open"]'); await until(async () => (await tiles(B)).length === 4);
+await openGif(B); await until(async () => (await tiles(B)).length === 4);
 await B.click('#gif-pk .gif-pk-i >> nth=0');
 const alone = await until(async () => (await lines()).find(l => l.a === uidB && l.gf?.id?.stringValue === 'trendGif0'), 15000);
 check('a GIF goes alone too, with no words', alone && alone.x === '', JSON.stringify(alone));
@@ -144,7 +177,7 @@ check('the admin’s chat log shows the GIF', await until(() => A.$$eval('#acx-l
 await A.click('#acx-gif [data-gifadm="off"]');
 check('Switch GIFs off keeps the key and turns GIFs off', await until(async () => /GIFs are switched off\. The key is kept/.test(await text(A, '#acx-gif')), 15000) && (await adminGet('home/gifs'))?.on?.booleanValue === false && (await adminGet('authConfig/giphy'))?.key?.stringValue === GOOD);
 await B.evaluate(() => window.EDICTUM_PROBE.GIF().gifFlag(true));
-check('the GIF button goes from the chat', await until(async () => !(await B.$('#rgc-form [data-gif="open"]'))));
+check('the GIF goes from the chat, and the script button stands alone again', await until(async () => !(await B.$('#rgc-form [data-gif="open"]')) && !(await B.$(ADD)) && !!(await B.$('#rgc-form .rgc-scrb'))));
 check('GIF lines already sent still show', !!(await B.$(`#rgc-list .rgc-l[data-id="${line?.id}"] .gif-l`)));
 check('the search says GIFs are off (each server reads the settings again within a minute)', await until(async () => (await civic(B, { op: 'gifFind', q: 'dogs' })).on === false, 75000, 5000));
 await A.click('#acx-gif-f button[type="submit"]');
@@ -155,8 +188,11 @@ check('the audit log notes off and on', await until(async () => { const a = awai
 await B.setViewportSize({ width: 390, height: 844 });
 await B.evaluate(() => window.EDICTUM_PROBE.GIF().gifFlag(true));
 await openChat(B);
-await until(async () => !!(await B.$('#rgc-form [data-gif="open"]')));
-await B.click('#rgc-form [data-gif="open"]');
+await until(async () => !!(await B.$(ADD)));
+await B.click(ADD);
+check('on a phone the menu opens whole above the +, not clipped by the box', await menuOpen(B) && await B.evaluate(([a, m]) => { const r = document.querySelector(a).getBoundingClientRect(), el = document.querySelector(m), q = el.getBoundingClientRect(), hit = document.elementFromPoint(q.left + q.width / 2, q.top + 8); return q.left >= 0 && q.right <= innerWidth + 1 && q.top >= 0 && q.bottom <= r.top + 1 && !!hit && el.contains(hit); }, [ADD, MENU]));
+await B.screenshot({ path: OUT + '/chat-gifs-phone-menu.png' });
+await B.click(MENU + ' [data-gif="open"]');
 check('on a phone the search fits above the box', await until(async () => (await tiles(B)).length === 4) && await B.evaluate(() => { const r = document.getElementById('gif-pk').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1 && r.width > 300; }));
 await B.screenshot({ path: OUT + '/chat-gifs-phone.png' });
 

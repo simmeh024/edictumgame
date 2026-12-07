@@ -503,7 +503,9 @@ await openChat(B); await openChat(C); await openChat(A);
 // the reader was left on its Alliance tab (section 12)
 await C.click('#rgc-tab-region');
 check('a player has no picture button', !(await B.$('#rgc-foot [data-pic="pick"]')) && !(await B.$('#rgc-file')));
-check('an admin has one beside Send', await A.isVisible('#rgc-foot [data-pic="pick"]'));
+await A.click('#rgc-addb-rgc');
+check('an admin has one beside Send, in the + menu', await A.isVisible('#rgc-addm-rgc [data-pic="pick"]'));
+await A.keyboard.press('Escape');
 await A.setInputFiles('#rgc-file', { name: 'harbour.png', mimeType: 'image/png', buffer: await pngOf(A, 1600, 900, 200) });
 check('a picture chosen is prepared and shown above the box, with its size', await until(async () => /Picture added/.test(await text(A, '#rgc-picbar')) && /1600 × 900/.test(await text(A, '#rgc-picbar')) && !(await A.$eval('#rgc-picbar', e => e.hidden)), 15000), await text(A, '#rgc-foot'));
 await sleep(1700);
