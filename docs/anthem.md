@@ -144,6 +144,32 @@ keeps playing after the membership ends, and may be renamed; only new Club music
 The winner's anthem gets a gold play button on the podium and in the medal ceremony (`anGoldBtn`). It plays only when
 tapped, at the game's sound volume.
 
+## Recorded anthems (7 December 2026)
+
+The owner asked for a song of their own as their nation's anthem: "make this song my national anthem, because I am the
+admin, and admin says so, other players can play it of course". So a nation can also have a **recording** as its
+anthem, an audio file that ships with the site.
+
+- **The files.** Each recording is an MP3 in `src/anthems/`. The build writes it as a long-cached
+  `/assets/anthems/<name>.<hash>.mp3` and fills in the game's `AN_REC_URLS`. The game lists the recordings in `AN_REC`
+  (name, artist, file, length, lyrics), and the server lists their ids in `AN.REC`. A test checks that the two lists
+  agree and that every file is there. The first recording is *Diplomatic Boom Boom* (`boomboom`, 4:30), the owner's own
+  song.
+- **Who adopts one.** Only an admin, for their own nation. Their own Overview card lists the recordings, each with a
+  preview button and **Make it our anthem**. This sets `n.anthR = {id, at}` in the shared half and names the nation's
+  anthem after the song (`n.anthem`). The server settles it in every save (`anRecSettle`, after `anSettle`): it is kept
+  only from a save by an account with the `admin` claim, and `at` is the server's clock. Anyone else's save keeps what was
+  saved before. Anyone may take theirs off.
+- **Who hears it.** Every player. The nation page's card shows the recording, with the artist, its length, the date it
+  was adopted, a player (play, pause, a click or the arrow keys to seek) and the lyrics. The Games' gold button and the
+  Conservatory's premiere line play it too. The own Nation page's top line names it, with a play button. Everything
+  plays through the same player as a composed anthem (`ANP`, with one `<audio>` for the whole page), so one anthem plays
+  at a time and leaving its page stops it. The file is downloaded only when someone presses play.
+- **The composed anthem stays.** `n.anth` is left as it was. **Back to our composed anthem** (or **Stop using the
+  recording**, when there is none) takes the recording off, and so does adopting an anthem in the Studio. The Studio says
+  when a recording is the anthem.
+- A recording does not count for the anthem achievements, which are about composing.
+
 ## Achievements (category The National Anthem)
 
 - Hymnus Primus (bronze): adopt a first anthem.
@@ -170,3 +196,9 @@ added to the category `anth`.
   a preview that really plays, drafts kept over a reload, adoption, the Overview player, and stopping when the page is left;
   the note editor (keys, buttons, a tap, one section put back, moves left with an old tune and brought back by Undo,
   adopted), rock, K-pop and cyberpunk with their bands, played, and the anthem's card before the script's.
+- `test/anthem-recorded.test.mjs` (in `npm run test:fx`) covers the server's rule for recordings, the game's cleaning, the
+  card for visitors and for the admin, adopting and taking off, and the files and the build.
+- `test/anthem-recorded-page.mjs` (`npm run test:anthem-recorded-page`, browser group 10) runs the recording in a real
+  browser. It previews and adopts a recording, plays, pauses and seeks it, stops it when the page is left, checks "As
+  others see it" and a reload, and takes it off again. It also checks that a player who is not an admin is offered
+  nothing and that the file is downloaded only once play is pressed.

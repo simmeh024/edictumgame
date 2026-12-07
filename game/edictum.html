@@ -13813,6 +13813,13 @@ svg:hover .cu-sheen,.cu-tilting .cu-sheen{opacity:.62}
 .an-gold{width:26px;height:26px;margin-left:6px}
 .an-gold svg{width:10px;height:10px}
 .an-gc{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:12.5px;color:var(--ink-2)}
+/* recorded anthems: the admin's list on their own card, the Studio's note */
+.an-rec-adm{margin-top:12px;padding:10px 12px;border:1px dashed var(--rule);border-radius:10px;display:grid;gap:8px}
+.an-rec-adm .an-ey,.an-rec-adm .hint{margin:0}
+.an-rec-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.an-rec-t{flex:1 1 160px;min-width:0;display:grid}
+.an-rec-note{display:flex;align-items:center;gap:8px;margin:0;padding:8px 12px;border-radius:10px;background:var(--accent-soft);font-size:13px}
+.an-rec-note>svg{width:18px;height:18px;flex:0 0 auto;color:var(--an-blue)}
 /* the edict */
 @media (max-width:1000px){.cst.anst{display:grid;overflow:hidden}}
 .an-foot-pb{display:none}
@@ -131075,6 +131082,316 @@ gamesCeremony=(f=>function(e){
     d.addEventListener('close',()=>{if(/^g:/.test(ANP.id))anStop();},{once:true});anMark();}}catch(err){console.warn('anthem',err);}
   return r;
 })(gamesCeremony);
+
+/* ── recorded anthems (7 December 2026) ──
+   The owner asked for a song of their own as their nation's anthem ("make this song my national anthem, because I am the
+   admin … other players can play it of course"). A recorded anthem is an audio file that ships with the site: src/anthems/,
+   built as a long-cached /assets/anthems/<name>.<hash>.mp3 (build.py, AN_REC_URLS), listed here in AN_REC. Only an admin
+   adopts one, for their own nation: n.anthR = {id, at}, in the shared half (functions/anthem-rules.js, anRecSettle, keeps
+   it out of anyone else's save). Every player can hear it. The nation page's card, the Games' gold button and the premiere
+   line play the recording in place of the composed anthem, through the same player (ANP: one anthem at a time, stopped
+   when its page goes). Nobody downloads the file until they press play. The composed anthem (n.anth) is left as it was:
+   adopting an anthem in the Studio, or "Back to our composed anthem", takes the recording off. */
+const AN_REC={
+  boomboom:{nm:'Diplomatic Boom Boom',by:'funksymphonies133',f:'diplomatic-boom-boom.mp3',sec:270,ly:` [Male – Very deep voice]
+I am government.
+[Silence]
+[Female]
+What?
+[Male]
+Government.
+[Heavy bass drop]
+[Chorus]
+Edi-edi-edi-dum!
+Diplomatic boom boom!
+Edi-edi-edi-dum!
+Everybody in my room!
+Bada-bada constitution!
+Bada-bada revolution!
+Edi-edi-edi-dum!
+Diplomatic boom boom!
+[Instrumental – Aggressive folk flute]
+[Verse 1 – Deadpan male]
+Big country.
+Small chair.
+Big army.
+No healthcare.
+Big flag.
+Small brain.
+Build a railway.
+Where is train?
+[Female]
+Where is train?
+[Male]
+No train.
+[Female]
+WHERE IS TRAIN?!
+[Beat drop]
+[Chorus]
+Edi-edi-edi-dum!
+Diplomatic boom boom!
+Edi-edi-edi-dum!
+Everybody in my room!
+Bada-bada constitution!
+Bada-bada revolution!
+Edi-edi-edi-dum!
+Diplomatic boom boom!
+[Choir screaming]
+AAAAAA!
+[Final bass hit]
+EDICTUM.
+[Whisper]
+Boom boom.
+[Male]
+Tax the cow.
+[Choir]
+MOO!
+[Male]
+Tax the chicken.
+[Choir]
+CLUCK!
+[Male]
+Tax the tax.
+[Silence]
+[Female]
+What the...
+[Bass drop]
+[Verse 2]
+I have passport.
+I have border.
+I have very strange world order.
+I have money.
+I have debt.
+I have seventeen ministers
+I have never met.
+[Female – Sweetly]
+Do you want democracy?
+[Male]
+Nyet.
+[Female]
+Do you want bureaucracy?
+[Male]
+YES!
+[Choir]
+PAPER! PAPER! PAPER!
+STAMP! STAMP! STAMP!
+[Electronic dance break]
+Stamp it left!
+Stamp it right!
+Stamp your documents all night!
+Shake your country!
+Shake your state!
+Everybody legislate!
+[Chorus]
+Edi-edi-edi-dum!
+Diplomatic boom boom!
+Edi-edi-edi-dum!
+Everybody in my room!
+Bada-bada constitution!
+Bada-bada revolution!
+Edi-edi-edi-dum!
+Diplomatic boom boom!
+[Breakdown – Beautiful traditional folk vocals]
+Ой, у полі, ой, у полі,
+Ми танцюємо на волі.
+Гей, країно, гей, країно,
+Хай лунає пісня дивна!
+[Male – Whispering]
+New couch.
+[Female]
+New couch?
+[Male]
+New couch.
+[Choir – Increasing intensity]
+NEW COUCH!
+NEW COUCH!
+NEW COUCH!
+[Enormous hardbass drop]
+[Verse 3 – Robotic]
+Red couch.
+Blue couch.
+Very governmental couch.
+Gold couch.
+Green couch.
+Internationally recognized couch.
+[Female]
+Your economy is collapsing.
+[Male]
+But look at my couch.
+[Accordion solo]
+[Bridge – Call and response]
+Who is president?
+ME!
+Who is parliament?
+ME!
+Who is opposition?
+ALSO ME!
+Who is responsible?
+[Long silence]
+NEXT QUESTION!
+[Final chorus – Maximum energy]
+Edi-edi-edi-dum!
+Diplomatic boom boom!
+Edi-edi-edi-dum!
+Everybody in my room!
+Bada-bada constitution!
+Bada-bada revolution!
+Edi-edi-edi-dum!
+Diplomatic boom boom!
+[Female]
+Make a flag!
+[Male]
+Boom boom!
+[Female]
+Build a state!
+[Male]
+Boom boom!
+[Female]
+Write a law!
+[Male]
+Boom boom!
+[Female]
+Go to bed!
+[Male – Deadpan]
+I am a peaceful nation.
+[Explosion]
+[Female]
+Pascal, another update?!
+[Male]
+Small bug fix. `},
+};
+const AN_REC_URL=/*AN_REC_URLS*/{};
+const anRecUrl=r=>AN_REC_URL[r.f]||'/src/anthems/'+r.f;
+const anRecHas=id=>typeof id==='string'&&Object.prototype.hasOwnProperty.call(AN_REC,id);
+/* the recording nation n has adopted, or null */
+function anRecOf(n){const r=n&&!n.npc&&n.anthR;return r&&typeof r==='object'&&anRecHas(r.id)?AN_REC[r.id]:null;}
+/* whether this page may adopt one: an admin, on their own nation, not observing or previewing a player */
+const anRecMine=()=>!!(S.isOwner&&!PV&&!OBS);
+NORM_HOOKS.push((n,d)=>{
+  delete n.anthR;const r=d&&d.anthR;
+  if(r&&typeof r==='object'&&!Array.isArray(r)&&anRecHas(r.id))n.anthR={id:r.id,at:Number.isFinite(+r.at)&&+r.at>0?+r.at:0};
+});
+
+/* the player: [data-anp] ids as for a composed anthem (n:<nation>, g:<nation>), and r:<recording> for the admin's
+   preview; one <audio> for the whole page, made at the first tap */
+let AN_RA=null;
+function anRecFor(id){
+  let m=/^r:(\w{1,40})$/.exec(id||'');if(m)return anRecHas(m[1])?AN_REC[m[1]]:null;
+  m=/^[ng]:([\w-]{1,128})$/.exec(id||'');if(!m)return null;
+  const x=m[1]===myId()||m[1]==='me'?{n:S.nation}:findNation(m[1]);return x&&x.n?anRecOf(x.n):null;
+}
+const anRecSec=r=>AN_RA&&AN_RA.dataset.f===r.f&&Number.isFinite(AN_RA.duration)&&AN_RA.duration>0?AN_RA.duration:r.sec;
+anHalt=(f=>function(){if(AN_RA)try{AN_RA.pause();}catch(e){}return f.apply(this,arguments);})(anHalt);
+anPlay=(f=>function(id,from,again){
+  const r=anRecFor(id);if(!r)return f.apply(this,arguments);
+  if(!again&&ANP.id===id&&(ANP.sess||ANP.busy===id)){anPause();return;}
+  const pos=from!=null?from:ANP.paused&&ANP.paused.id===id?ANP.paused.pos:0;
+  anHalt();ANP.id=id;ANP.busy=id;ANP.paused=null;anMark();
+  let au=AN_RA;
+  try{
+    if(!au){au=AN_RA=new Audio();au.preload='none';}
+    if(au.dataset.f!==r.f){au.dataset.f=r.f;au.src=anRecUrl(r);}
+    au.volume=Math.max(0,Math.min(1,(+SND.v||0)/100*.9));
+    const tot=anRecSec(r);au.currentTime=pos>=tot-.4?0:pos;
+  }catch(e){if(!au){ANP.busy='';ANP.id='';anMark();toast('This browser cannot play music.');return;}}
+  const s={pos:()=>{try{return au.currentTime||0;}catch(e){return 0;}},rec:r.f};
+  au.onended=()=>{if(ANP.sess===s){ANP.sess=null;ANP.id='';ANP.paused=null;ANP.bar=-1;anMark();}};
+  let p;try{p=au.play();}catch(e){p=Promise.reject(e);}
+  Promise.resolve(p).then(()=>{
+    if(ANP.busy!==id){try{if(!ANP.sess||ANP.sess.rec!==r.f)au.pause();}catch(e){}return;}
+    ANP.busy='';ANP.arr={sec:anRecSec(r)};ANP.sess=s;ANP.bar=-1;ANP.snd='';anMark();anLoop();
+  },()=>{if(ANP.busy===id){ANP.busy='';ANP.id='';anMark();toast('The recording could not be played. Check your connection and press play again.');}});
+})(anPlay);
+anSeek=(f=>function(id,fr){
+  const r=anRecFor(id);if(!r)return f.apply(this,arguments);
+  const tot=anRecSec(r),pos=Math.max(0,Math.min(tot-.4,fr*tot));
+  if(ANP.id===id&&ANP.sess&&AN_RA){try{AN_RA.currentTime=pos;}catch(e){}return;}
+  ANP.paused={id,pos};anMark();
+})(anSeek);
+/* a recording's time and progress, where the composed anthem's would be shown */
+anMark=(f=>function(){
+  const out=f.apply(this,arguments);
+  try{for(const el of document.querySelectorAll('[data-anp-t],[data-anp-w]')){
+    const id=el.dataset.anpT||el.dataset.anpW;if(ANP.id===id&&ANP.sess)continue;const r=anRecFor(id);if(!r)continue;
+    const p=ANP.paused&&ANP.paused.id===id?ANP.paused.pos:0,tot=anRecSec(r);
+    if(el.dataset.anpT)el.textContent=anClock(p)+' / '+anClock(tot);else el.style.setProperty('--anp',tot?(p/tot).toFixed(4):'0');}}catch(e){}
+  return out;
+})(anMark);
+/* the arrow keys on a recording's progress line, before the composed anthem's handler sees them */
+document.addEventListener('keydown',e=>{
+  const w=e.target&&e.target.dataset&&e.target.dataset.anpSeek&&e.target;if(!w||!/^(ArrowLeft|ArrowRight|Home)$/.test(e.key))return;
+  const id=w.dataset.anpW,r=anRecFor(id);if(!r)return;e.preventDefault();e.stopPropagation();
+  const tot=anRecSec(r),cur=ANP.id===id&&ANP.sess?ANP.sess.pos():ANP.paused&&ANP.paused.id===id?ANP.paused.pos:0;
+  anSeek(id,e.key==='Home'?0:Math.max(0,Math.min(1,(cur+(e.key==='ArrowLeft'?-5:5))/tot)));
+},true);
+
+/* the nation page: the recording's card, for every player; the admin's own card offers the recordings */
+const anRecMeta=r=>`Recording · ${esc(r.by)} · ${anClock(r.sec)}`;
+function anRecAdmH(){
+  if(!anRecMine())return '';const L=Object.entries(AN_REC);if(!L.length)return '';
+  return `<div class="an-rec-adm"><p class="an-ey">Admin · recorded anthems</p>${L.map(([id,r])=>`<div class="an-rec-row"><button type="button" class="an-pb an-pb-s" data-anp="r:${id}" data-anp-l="${esc(r.nm)}" aria-pressed="false">${AN_I.play}${AN_I.pause}</button><span class="an-rec-t"><b>${esc(r.nm)}</b><span class="an-meta">${anRecMeta(r)}</span></span><button type="button" class="btn small" data-an-rec="${id}">Make it our anthem</button></div>`).join('')}
+    <p class="hint">Only an admin can adopt a recording, for their own nation. Every player can play it on your nation page.</p></div>`;
+}
+anCard=(f=>function(x){
+  const n=x&&x.n,r=n&&!x.npc&&!n.npc?anRecOf(n):null,own=!!(x&&x.me&&!x.prev&&!OBS);
+  if(!r){
+    const h=f.apply(this,arguments),adm=own?anRecAdmH():'';if(!adm)return h;
+    if(!h)return `<div class="an-card-n" id="an-card"><h3 class="scr-h">Our anthem</h3>${adm}</div>`;
+    const i=h.lastIndexOf('</div>');return i>0?h.slice(0,i)+adm+h.slice(i):h+adm;
+  }
+  const me=!!x.me,id=me?'n:'+(myId()||'me'):'n:'+x.id,p=ANP.paused&&ANP.paused.id===id?ANP.paused.pos:0,at=n.anthR.at;
+  return `<div class="an-card-n an-card-rec" id="an-card"><h3 class="scr-h">${me?'Our anthem':'The anthem of '+esc(n.name)}</h3>
+    <div class="an-cp"><span class="an-cp-f">${flagSVG(n.flag,'')}</span><div class="an-cp-t"><b class="an-cp-nm">${esc(r.nm)}</b>
+      <span class="an-meta">${anRecMeta(r)}</span>${at?`<span class="an-meta an-mono">Adopted ${esc(fmtDate(at))}</span>`:''}</div>
+      <span class="an-stamp an-stamp-s" aria-hidden="true">Adopted</span></div>
+    <div class="an-cpp"><button type="button" class="an-pb" data-anp="${esc(id)}" data-anp-l="${esc(r.nm+', the anthem of '+n.name)}" aria-pressed="false">${AN_I.play}${AN_I.pause}</button>
+      <div class="an-prog" data-anp-w="${esc(id)}" data-anp-seek="1" tabindex="0" role="slider" aria-label="Position in the anthem" style="--anp:0"><i></i></div><span class="an-time an-mono" data-anp-t="${esc(id)}">${anClock(p)} / ${anClock(anRecSec(r))}</span></div>
+    ${r.ly?`<details class="an-lyd"><summary>Lyrics</summary><div class="an-lyx">${esc(r.ly)}</div></details>`:''}
+    ${own?`<div class="row scr-acts"><button type="button" class="btn ghost small" data-an-rec="off">${anOf(n)?'Back to our composed anthem':'Stop using the recording'}</button>${anOpen(n)?'<button type="button" class="btn ghost small" data-an="open">Open the Anthem Studio</button>':''}</div>`:''}</div>`;
+})(anCard);
+/* the line at the top of the own Nation page: the recording's name and a play button */
+anHero=(f=>function(n){
+  const r=anRecOf(n);if(!r||n.npc||OBS||n!==S.nation||S.view!=='nation')return f.apply(this,arguments);const id='n:'+(myId()||'me');
+  return `<p class="hero-an">${AN_I.note}<span class="lbl">Anthem</span><span class="hero-an-nm">“${esc(r.nm)}”</span><button type="button" class="an-pb an-pb-s an-gold" data-anp="${esc(id)}" data-anp-l="${esc(r.nm)}" aria-pressed="false">${AN_I.play}${AN_I.pause}</button>${anOpen(n)?'<button type="button" class="linkish small" data-an="open">Anthem Studio</button>':''}</p>`;
+})(anHero);
+/* the Games: a gold medallist with a recording gets its button */
+anGoldBtn=(f=>function(p){
+  if(!p||!p.id||p.npc)return f.apply(this,arguments);
+  const x=p.id===myId()?{n:S.nation}:findNation(p.id),r=x&&x.n&&anRecOf(x.n);if(!r)return f.apply(this,arguments);
+  return `<button type="button" class="an-pb an-pb-s an-gold" data-anp="g:${esc(p.id)}" data-anp-l="${esc(r.nm+', the anthem of '+x.n.name)}" aria-pressed="false">${AN_I.play}${AN_I.pause}</button>`;
+})(anGoldBtn);
+/* the Studio says when a recording is the anthem; adopting a composition there takes the recording off */
+anOffH=(f=>function(n){
+  const h=f.apply(this,arguments),r=anRecOf(n);if(!r)return h;
+  return `<p class="an-rec-note">${AN_I.note}<span>${esc(n.name)}’s anthem is the recording “${esc(r.nm)}”. Adopting an anthem here makes it the anthem instead.</span></p>`+h;
+})(anOffH);
+anAdopt=(f=>function(){
+  const n0=S.nation,out=f.apply(this,arguments);
+  try{const n=S.nation;if(n0&&n0.anthR&&n&&n!==n0&&n.anthR&&anOf(n)){const m=clone(n);delete m.anthR;commit(m);try{saveSoon();}catch(e){}anPaint();}}catch(e){console.warn('anthem',e);}
+  return out;
+})(anAdopt);
+/* adopt a recording (an admin) or take it off (the nation's player) */
+function anRecSet(id){
+  const n=S.nation;if(!n||OBS||PV)return;const r=id&&anRecHas(id)?AN_REC[id]:null,was=anRecOf(n);
+  if(id&&(!r||!anRecMine())){toast('Only an admin can adopt a recorded anthem.');return;}
+  if(!r&&!was)return;
+  const m=clone(n);
+  if(r){m.anthR={id,at:Date.now()};m.anthem=r.nm;}
+  else{delete m.anthR;const a=anOf(n);if(m.anthem===was.nm){if(a&&a.nm)m.anthem=a.nm;else delete m.anthem;}}
+  if(/^[ngr]:/.test(ANP.id))anStop();
+  commit(m);
+  const now=S.nation&&anRecOf(S.nation);if(r?now!==r:!!now){toast('The anthem could not be changed here.');return;}
+  try{saveSoon();}catch(e){}
+  if(r){try{sfx('stamp',0);}catch(e){}toast(`“${r.nm}” is now the national anthem of ${n.name}. Every player can play it on your nation page.`);}
+  else{const a=anOf(S.nation);toast(a?`“${a.nm||'Untitled anthem'}” is the national anthem of ${n.name} again.`:`${n.name} has no anthem until you adopt one.`);}
+  try{render();}catch(e){}
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('[data-an-rec]');if(!b||b.disabled)return;
+  e.preventDefault();e.stopPropagation();anRecSet(b.dataset.anRec==='off'?'':b.dataset.anRec);
+});
+/* the browser tests' window (EDICTUM_PROBE, ANR: test/anthem-recorded-page.mjs) */
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.ANR=()=>({AN_REC,ANP,audio:()=>AN_RA,anRecOf,anRecFor,anRecSet,anCard,myId});}catch(e){}
 
 /* ── the edict: The Sound of a Nation ── */
 /* every answer founds the Academy and opens the Studio: the answer chooses the style the anthem starts in (AN_PICK) */

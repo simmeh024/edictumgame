@@ -35,7 +35,7 @@ import { colloquium, isColloquiumOp } from './colloquium.js';
 import { xmSettle, xmNowMs } from './xmas-rules.js';
 import { rsSettle } from './research-rules.js';
 import { bqSettle, bqCapAt, bqClubAt, bqWaitingCount, BQ_BASE } from './build-rules.js';
-import { anSettle, anNeedsClub } from './anthem-rules.js';
+import { anSettle, anNeedsClub, anRecSettle } from './anthem-rules.js';
 import { efoCfg, efoRoom, efoFound, efoRefuseFull, efoSalt } from './efo.js';
 
 const regions = new Set(DATA.regions.map(r => r.id));
@@ -222,7 +222,12 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
     if (anNeedsClub(n, before)) { const shop = await shopRead(); club = bqClubAt(shop.exists ? shop.get('vip') : null, now); }
     const k = anSettle(n, before, now, club);
     if (k === 'club' || k === 'refused') console.warn('anthem-rules', who.uid, k);
-  } catch (x) { console.error('anthem-rules', who.uid, x && x.message); if (before && before.anth) n.anth = before.anth; else delete n.anth; }
+    /* a recorded anthem: an admin's alone */
+    if (anRecSettle(n, before, now, who.admin === true) === 'refused') console.warn('anthem-rules', who.uid, 'recording refused');
+  } catch (x) {
+    console.error('anthem-rules', who.uid, x && x.message); if (before && before.anth) n.anth = before.anth; else delete n.anth;
+    if (before && before.anthR) n.anthR = before.anthR; else delete n.anthR;
+  }
   let most = Infinity, pop = p.pop, carry = null;
   if (!e.saved.exists) {
     const c = await createCap(tx, db, who, e, p, d.from, carryHash(d.fk), now);
