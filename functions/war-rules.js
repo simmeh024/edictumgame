@@ -20,6 +20,17 @@ export function siegeReady(s) {
   const level = Number.isInteger(s?.ed) ? Math.max(0, Math.min(3, s.ed)) : 0;
   return (Number(s?.t) || 0) + SIEGE_MS + level * 3 * 3600000;
 }
+/* City sieges (7 December 2026; game/edictum.html "city sieges"). Every city but a capital is besieged before the battle
+   that takes it, for as long as its people say: under a million 30 minutes, one to three million an hour, more than
+   three million two and a half hours (csgMs, p in millions, the game's count of the people living on the hex). A forced
+   edict on the besieger's desk may hasten it by half (m 0.5) or draw it out by half again (m 1.5), once. A siege stands
+   CSG_HOLD after it is ready; then the army lays it again. A nation keeps no more than CSG_MAX_ON standing at once. */
+export const CSG_HOLD = 24 * 3600000, CSG_MULTS = [0.5, 1.5], CSG_MAX_ON = 8;
+export function csgMs(p) { const v = typeof p === 'number' && isFinite(p) ? p : 0; return v < 1 ? 30 * 60000 : v <= 3 ? 3600000 : 2.5 * 3600000; }
+export function csgReady(s) { return (Number(s?.t) || 0) + (Number(s?.ms) || 0) * (CSG_MULTS.includes(s?.m) ? s.m : 1); }
+export function csgLive(s, now) { return !!s && s.st === 'on' && now <= csgReady(s) + CSG_HOLD; }
+/* a city of a player's record on hex c (its capital is besieged the old way: the battle says cap: 1) */
+export function csgCityAt(n, c) { return Array.isArray(n?.cities) && n.cities.some(x => x && x.c === c); }
 const GRACE_MS = 3 * 86400000, SHIELD_MS = 7 * 86400000;
 export const num = v => typeof v === 'number' && isFinite(v) ? v : 0;
 /* the war between two records as the game reads it (pairWar): declared by either side and not ended since, by both

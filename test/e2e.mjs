@@ -687,7 +687,7 @@ const war = await A.evaluate(() => {
       G.S.nation = n;
       const T = G.territory(), mi = T.byId[G.myId()];let best = null;
       if (mi === undefined) continue;
-      for (const [cell, reach] of G.frontier(T)) { const bi = T.owner[cell], o = T.list[bi]; if (!o || !o.npc) continue; const p = G.battle(T, cell, mi, bi, reach).p; if (!best || p > best.p) best = { cell, p, npc: o.id }; }
+      for (const [cell, reach] of G.frontier(T)) { const bi = T.owner[cell], o = T.list[bi]; if (!o || !o.npc) continue; if (window.EDICTUM_PROBE?.csg?.csgCity(T, cell)) continue; const p = G.battle(T, cell, mi, bi, reach).p; if (!best || p > best.p) best = { cell, p, npc: o.id }; }
       if (best && best.p >= 0.7) { n.wars = { [best.npc]: { t: now - 60000 } }; n.apw = Math.round(G.armyPower(n) * 1000) / 1000; return { n, keep: G.clone(keep), ...best }; }
     }
     return null;
@@ -701,7 +701,9 @@ await putA(war.n);
 await A.evaluate(n => { G.S.nation = n; G.saveLocal(n); G.render(); }, war.n);
 await nav(A, 'map');
 const pick = () => A.evaluate(npc => { const T = G.territory(), mi = T.byId[G.myId()];let best = null;
-  for (const [cell, reach] of G.frontier(T)) { const bi = T.owner[cell], o = T.list[bi]; if (!o || o.id !== npc) continue; const p = G.battle(T, cell, mi, bi, reach).p; if (!best || p > best.p) best = { cell, p }; }
+  /* a city is besieged before it is stormed (7 December 2026, city-sieges.test.mjs): the plain hexes only here */
+  const P = window.EDICTUM_PROBE && window.EDICTUM_PROBE.csg;
+  for (const [cell, reach] of G.frontier(T)) { const bi = T.owner[cell], o = T.list[bi]; if (!o || o.id !== npc) continue; if (P && P.csgCity(T, cell)) continue; const p = G.battle(T, cell, mi, bi, reach).p; if (!best || p > best.p) best = { cell, p }; }
   return best; }, war.npc);
 const fight = async cell => {
   await A.evaluate(c => { G.S.mapTarget = c; G.S.warMsg = ''; G.updateMapPanel(); }, cell);
