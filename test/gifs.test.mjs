@@ -215,8 +215,8 @@ test('both privacy notices say where GIFs come from and what GIPHY sees', () => 
   assert.match(en, /Last updated 7 December 2026/); assert.match(es, /7 de diciembre de 2026/);
 });
 test('the game sends a chosen GIF with the words in the box, and draws one wherever lines are drawn', () => {
-  assert.match(src, /\$\{rgcScrBtn\('rgc-x'\)\}\$\{gifBtnHTML\('rgc'\)\}/);
-  assert.match(src, /\$\{rgcScrBtn\('rgc-ax'\)\}\$\{gifBtnHTML\('ally'\)\}/);
+  assert.match(src, /<\/textarea>\$\{rgcAddHTML\('rgc',pk\)\}<button class="btn" type="submit" id="rgc-send">/, "the region's writing box: one + menu beside Send");
+  assert.match(src, /<\/textarea>\$\{rgcAddHTML\('ally',false\)\}<button class="btn" type="submit" id="rgc-asend">/, "and the alliance's");
   assert.match(src, /async function rgcSend\(\)\{\n  \/\*[^\n]*\*\/\n  const G=RGC\.gfOut\|\|null;RGC\.gfOut=null;/);
   assert.match(src, /if\(!x&&!P&&!G\)return;/);
   assert.match(src, /\.\.\.\(P\?\{pic:rgcPicOut\(P\)\}:\{\}\),\.\.\.\(G\?\{gf:G\}:\{\}\)/);
@@ -308,4 +308,42 @@ test('Settings › Chat has a GIFs card; the admin portal has the key card', () 
   B.GIF.adm.cfg = { on: false, has: true, tail: '2345', rating: 'pg', at: 5 };
   const off = B.gifAdminHTML();
   assert.match(off, /GIFs are switched off\. The key ending in …2345 is kept/); assert.match(off, />Save and switch GIFs on</); assert.doesNotMatch(off, /data-gifadm="off"/);
+});
+
+/* ── the writing box's + menu (script, GIF, picture), run on its own ── */
+function addBlock({ gif = false, add = '' } = {}) {
+  const a = src.indexOf("/* the writing box's + menu (7 December 2026"), b = src.indexOf("if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.ADD");
+  assert.ok(a > 0 && b > a, 'the + menu block');
+  const listeners = {};
+  const ctx = {
+    window: { addEventListener() {} }, document: { addEventListener: (k, f, c) => { (listeners[k] = listeners[k] || []).push({ f, c: !!c }); }, querySelectorAll: () => [], getElementById: () => null },
+    RGC: { add, open: true }, RGC_PIC_ACCEPT: 'image/png', RGC_SCR_SVG: '<svg>s</svg>', RGC_PIC_SVG: '<svg>p</svg>',
+    rgcScrBtn: to => `<button data-rgc="scr" data-for="${to}">`, gifBtnHTML: to => gif ? `<button data-gif="open" data-for="${to}">` : '', rgcFoot() {},
+  };
+  vm.createContext(ctx);
+  return { ...vm.runInContext(src.slice(a, b) + '\n;({rgcAddHTML,rgcAddSet,rgcAddPlace})', ctx), listeners };
+}
+test('the writing box has one + menu for the script marks, a GIF and (admins) a picture', () => {
+  assert.equal(addBlock().rgcAddHTML('rgc', false), '<button data-rgc="scr" data-for="rgc-x">', 'with the script marks alone, they stay one button');
+  assert.equal(addBlock().rgcAddHTML('ally', false), '<button data-rgc="scr" data-for="rgc-ax">');
+  const g = addBlock({ gif: true }).rgcAddHTML('rgc', false);
+  assert.match(g, /^<span class="rgc-addw"><button type="button" class="rgc-hb rgc-addb" id="rgc-addb-rgc" data-rgc="add" data-for="rgc" aria-haspopup="menu" aria-expanded="false" aria-controls="rgc-addm-rgc" aria-label="Add script or a GIF"/);
+  assert.match(g, /<div class="rgc-addm" id="rgc-addm-rgc" role="menu" aria-label="Add to your line" hidden>/);
+  assert.match(g, /role="menuitem" class="rgc-ci rgc-addi" data-rgc="scr" data-for="rgc-x" tabindex="-1">[\s\S]*<b>In your script<\/b>/, 'the script item keeps the old button\'s action');
+  assert.match(g, /role="menuitem" class="rgc-ci rgc-addi" data-gif="open" data-for="rgc" tabindex="-1">[\s\S]*<b>GIF<\/b><span class="hint">Search GIPHY and send one/);
+  assert.doesNotMatch(g, /data-pic|rgc-file/, 'no picture for a player');
+  const p = addBlock({ gif: true }).rgcAddHTML('rgc', true);
+  assert.match(p, /aria-label="Add script, a GIF or a picture"/);
+  assert.match(p, /data-pic="pick" data-box="rgc" tabindex="-1">[\s\S]*<b>Picture<\/b>/);
+  assert.match(p, /<\/div><\/span><input type="file" class="rgc-file" id="rgc-file" data-box="rgc" accept="image\/png" tabindex="-1" aria-hidden="true" hidden>$/, 'the file input stays outside the menu');
+  assert.match(addBlock().rgcAddHTML('rgc', true), /aria-label="Add script or a picture"/, 'an admin with GIFs off still gets the menu');
+  const al = addBlock({ gif: true }).rgcAddHTML('ally', false);
+  assert.match(al, /id="rgc-addb-ally" data-rgc="add" data-for="ally"/); assert.match(al, /data-rgc="scr" data-for="rgc-ax"/); assert.match(al, /data-gif="open" data-for="ally"/);
+  const open = addBlock({ gif: true, add: 'rgc' }).rgcAddHTML('rgc', false);
+  assert.match(open, /aria-expanded="true"/); assert.doesNotMatch(open, /role="menu" aria-label="Add to your line" hidden/, 'drawn again while open, it stays open');
+  const B = addBlock({ gif: true });
+  assert.equal(B.listeners.keydown.length, 1); assert.equal(B.listeners.keydown[0].c, true, 'its keys come before the drawer\'s Escape');
+  assert.match(src, /e\.key==='Escape'\)\{e\.preventDefault\(\);e\.stopPropagation\(\);rgcAddSet\('',false\);const x=document\.getElementById\('rgc-addb-'\+to\)/, 'Escape closes the menu, not the drawer, and goes back to the +');
+  assert.match(src, /w=b&&b\.closest\('\.rgc-addw'\),f=w\?w\.querySelector\('\[data-rgc="add"\]'\):b/, 'closing the GIF search goes back to the + when the GIF item is in the menu');
+  assert.match(src, /\.rgc-addm\{position:fixed;/, 'fixed, so the phone\'s scrolling foot does not clip it');
 });
