@@ -68,6 +68,8 @@ await A.evaluate(()=>{const n=G.clone(G.S.nation);n.ach={...n.ach,'games-g1':Dat
 await nav(A,'customise');await flagStudio(A);await pick(A,1);
 check('earned emblems join the layer picker',await A.locator('#fs-l-e option[value="e-wreath"]').count()===1);
 await A.selectOption('#fs-l-e','e-wreath');await save(A);await A.reload();await A.waitForSelector('.layout');
-check('earned layer emblems persist with their shared ownership proof',(await localNation(A)).flag.layers[1].e==='e-wreath'&&(await nationDoc(uid)).shared.cz.u.includes('e-wreath'));
+/* after the reload the page and the server copy may still be settling: wait for both, rather than read them at once */
+const wreath=async()=>{const n=await localNation(A),d=await nationDoc(uid);return {local:n?.flag?.layers?.[1]?.e,proof:!!d?.shared?.cz?.u?.includes('e-wreath')};};
+check('earned layer emblems persist with their shared ownership proof',!!await until(async()=>{const w=await wreath();return w.local==='e-wreath'&&w.proof;},15000),JSON.stringify(await wreath()));
 await nav(A,'customise');await flagStudio(A);await A.evaluate(()=>{document.activeElement?.blur();document.querySelector('#toast')?.style.setProperty('visibility','hidden');});await A.screenshot({path:OUT+'/flag-layers-1280.png'});
 check('no page errors',errors.length===0,errors.join('; '));await finish();
