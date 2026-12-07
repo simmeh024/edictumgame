@@ -131093,7 +131093,7 @@ function anPaint(){
   const el=document.getElementById('an-st');if(!el||!AN.on)return;const n=S.nation;if(!n){anStClose();return;}const d=AN.d;if(AN.solo&&!(d.ins||[]).includes(AN.solo))AN.solo='';
   const sc=document.getElementById('an-sc'),left=sc?sc.scrollLeft:0,main=el.querySelector('.an-main'),top=main?main.scrollTop:0;
   const foc=document.activeElement&&el.contains(document.activeElement)?document.activeElement:null,fk=foc?anFk(foc):'';
-  el.innerHTML=`<div id="an-bar">${anBarH()}</div><div class="an-main">${anOffH(n)}<div class="an-cols"><div class="an-col">${anSetH(d)}${anInsH(d)}${anMixH(d)}${anClubH()}</div><div class="an-col">${anSeqH(d)}${anFormH(d)}${anSitsH(d)}${anLyH(d)}${anDraftsH(n)}</div></div></div>${anFootH(n,d)}`;
+  el.innerHTML=`<div id="an-bar">${anBarH()}</div><div class="an-main">${anOffH(n)}<div class="an-cols"><div class="an-col">${anSetH(d)}${anInsH(d)}${anClubH()}</div><div class="an-col">${anSeqH(d)}${anFormH(d)}${anSitsH(d)}${anLyH(d)}${anMixH(d)}${anDraftsH(n)}</div></div></div>${anFootH(n,d)}`;
   const sc2=document.getElementById('an-sc');if(sc2)sc2.scrollLeft=left;const m2=el.querySelector('.an-main');if(m2)m2.scrollTop=top;
   if(fk){const x=[...el.querySelectorAll('[id],[data-an],[data-an-in],[data-an-ins],[data-an-mx],[data-anp],[data-anp-seek]')].find(y=>anFk(y)===fk);if(x)x.focus({preventScroll:true});}
   ANP.snd='-';anMark();

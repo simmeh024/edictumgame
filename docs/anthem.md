@@ -110,7 +110,7 @@ Club).
   an octave apart), and only its last bar fits what follows.
 - **Who plays when** (`sx`, `{part: [instruments]}` for intro, A, C, B, R, coda): a grid of dots; an instrument sitting a
   part out has no notes there, and nothing else changes.
-- **Mixer** (`mx`, `{instrument: [level 0–150 per cent, place −100 left to 100 right]}`): M mutes (level 0), S solos
+- **Mixer** (below the lyrics; `mx`, `{instrument: [level 0–150 per cent, place −100 left to 100 right]}`): M mutes (level 0), S solos
   (heard alone while listening, in the Studio only, never saved), a level and a place for each. The mix is applied as
   the anthem plays (each lane's gain and stereo panner in `Sess`; `E.mix` while it plays), so moving it composes nothing
   again (`anArrKey` leaves it out) but it is part of the music (`anMusic`), so a new mix is a new adoption.
