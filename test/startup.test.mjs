@@ -46,5 +46,7 @@ test('the festive logos come on their days of every year, by the local date',()=
   assert.equal(on(2026,12,26),'christmas');assert.equal(on(2026,12,27),'');assert.equal(on(2026,12,30),'');
   assert.equal(on(2026,12,31),'newyear');assert.equal(on(2027,1,1),'newyear');assert.equal(on(2027,1,2),'');
   assert.equal(on(2027,2,13),'');assert.equal(on(2027,2,14),'valentine');assert.equal(on(2027,2,15),'');
-  assert.equal(on(2031,12,25),'christmas');assert.equal(on(2032,2,14),'valentine');
+  assert.equal(on(2027,7,3),'');assert.equal(on(2027,7,4),'independence');assert.equal(on(2027,7,5),'');
+  assert.equal(on(2027,9,14),'');assert.equal(on(2027,9,15),'mexico');assert.equal(on(2027,9,16),'mexico');assert.equal(on(2027,9,17),'');
+  assert.equal(on(2031,12,25),'christmas');assert.equal(on(2032,2,14),'valentine');assert.equal(on(2032,7,4),'independence');
 });

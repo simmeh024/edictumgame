@@ -30,11 +30,27 @@ LUMB = .3 * B[0] + .59 * B[1] + .11 * B[2]
 TEXT_EM = 3.59
 OUT_W = 640
 # name: glow zones (x0,y0,x1,y1) where light is unmixed from the green; 'all' = everywhere
-FESTS = [('christmas', []), ('newyear', 'all'), ('valentine', [(1100, 0, 1990, 340), (770, 170, 910, 300)])]
-# flat cream that is not a letter: the Santa hat's fur (a component inside this box is dropped)
-NOT_LETTER = {'christmas': [(160, 70, 505, 195)]}
+FESTS = [('christmas', []), ('newyear', 'all'), ('valentine', [(1100, 0, 1990, 340), (770, 170, 910, 300)]),
+         ('independence', [(815, 160, 930, 275)]), ('mexico', [])]
+# a picture whose green and cream differ from the first three's (B, L above). Independence Day's file also carries
+# a blurred, half-made transparency, which is ignored: its colours alone are a clean picture on the green
+COLOURS = {'independence': ((1, 33, 26), (250, 242, 226)), 'mexico': ((2, 34, 32), (251, 244, 232))}
+# pictures on a clear ground of their own (Mexico's): laid on the green first, so the same cutting applies
+ON_GREEN = {'mexico'}
+# flat cream that is not a letter: the Santa hat's fur, the bunting's white stripes (a component inside a box is dropped)
+NOT_LETTER = {'christmas': [(160, 70, 505, 195)], 'independence': [(840, 460, 1170, 610)]}
+# zones where clear pixels shut inside a decoration are made solid (Independence Day's bunting: its navy band)
+HOLES = {'independence': [(840, 470, 1170, 610)]}
+# the faintest glow kept, as alpha (a pale ring round the gold dot reads as dirt on the light page)
+GLOW_MIN = {'independence': 0.2}
 # how warm a pixel must be to count as the letters' cream when spreading along hairlines (snow is a cooler white)
-WARM = {'christmas': 7}
+WARM = {'christmas': 7, 'mexico': 15}
+# letters whose cream is warmer than a white beside it (Mexico's ribbons): a bright pixel must be this warm (red minus
+# blue) to be letter at all, and hairlines are followed however thin and faint
+WARM_CORE = {'mexico': 15}
+WARM_EDGE = {'mexico': 12}   # the same for a bright pixel at a letter's edge (the ribbon's white is 5-11, letters 15-19)
+MIN_COMP = {'mexico': 200}   # a letter's piece cut off by a ribbon (the E's arm) is small
+HAIRLINE = {'mexico'}
 
 def clamp(v, lo=0.0, hi=1.0):
     return lo if v < lo else hi if v > hi else v
@@ -50,9 +66,16 @@ def c2a(c):
     return a
 
 info = {}
+B0, L0 = B, L
 for name, glow in FESTS:
+    B, L = COLOURS.get(name, (B0, L0))
+    LD = tuple(L[i] - B[i] for i in range(3)); LD2 = sum(v * v for v in LD)
+    LUMB = .3 * B[0] + .59 * B[1] + .11 * B[2]
     if ONLY and name not in ONLY: continue
-    im = Image.open(SRC % name).convert('RGB')
+    im = Image.open(SRC % name)
+    if name in ON_GREEN:
+        g = Image.new('RGBA', im.size, B + (255,)); g.alpha_composite(im.convert('RGBA')); im = g
+    im = im.convert('RGB')
     W, H = im.size; N = W * H
     px = flat(im)
     lum = im.convert('L')
@@ -64,7 +87,7 @@ for name, glow in FESTS:
         a = (v0 * LD[0] + v1 * LD[1] + v2 * LD[2]) / LD2
         e0, e1, e2 = v0 - a * LD[0], v1 - a * LD[1], v2 - a * LD[2]
         A[i] = a; RES[i] = (e0 * e0 + e1 * e1 + e2 * e2) ** .5
-        if ((r - L[0]) ** 2 + (g - L[1]) ** 2 + (b - L[2]) ** 2) < 169 and rng5[i] < 14:
+        if ((r - L[0]) ** 2 + (g - L[1]) ** 2 + (b - L[2]) ** 2) < 169 and rng5[i] < 14 and r - b >= WARM_CORE.get(name, -999):
             core[i] = 1
     def nbrs(p):
         x = p % W
@@ -85,7 +108,7 @@ for name, glow in FESTS:
             sizes.append(len(comp))
             xs = [p % W for p in comp]; ys = [p // W for p in comp]
             inside = any(z[0] <= min(xs) and max(xs) <= z[2] and z[1] <= min(ys) and max(ys) <= z[3] for z in NOT_LETTER.get(name, []))
-            if len(comp) >= 1000 and not inside:
+            if len(comp) >= MIN_COMP.get(name, 1000) and not inside:
                 for p in comp: letter[p] = 1
     # grow them through smooth shaded cream (the hat's shadow on the E), up to 25 px
     q = deque((p, 0) for p in range(N) if letter[p])
@@ -100,11 +123,11 @@ for name, glow in FESTS:
     q = deque((p, 0) for p in range(N) if letter[p])
     while q:
         p, dep = q.popleft()
-        if dep >= 40: continue
+        if dep >= (200 if name in HAIRLINE else 40): continue
         for n in nbrs(p):
-            if letter[n] or RES[n] >= 22 or A[n] <= 0.6: continue
+            if letter[n] or RES[n] >= 22 or A[n] <= (0.15 if name in HAIRLINE else 0.6): continue
             r, g, b = px[n]
-            if r - b < WARM.get(name, -999): continue
+            if (A[n] >= 0.85 or name not in HAIRLINE) and r - b < WARM.get(name, -999): continue
             x, y = n % W, n // W
             if any(z[0] <= x < z[2] and z[1] <= y < z[3] for z in boxes): continue
             letter[n] = 1; q.append((n, dep + 1))
@@ -114,7 +137,7 @@ for name, glow in FESTS:
     for i, c in enumerate(px):
         if letter[i]:
             alpha[i] = 1.0; kind[i] = 1; continue
-        if near5[i] and RES[i] < 22 and A[i] > 0.03:
+        if near5[i] and RES[i] < 22 and A[i] > 0.03 and (A[i] < 0.85 or c[0] - c[2] >= WARM_EDGE.get(name, -999)):
             alpha[i] = clamp((A[i] - 0.03) / 0.92); kind[i] = 1; continue
         r, g, b = c
         v0, v1, v2 = r - B[0], g - B[1], b - B[2]
@@ -125,13 +148,40 @@ for name, glow in FESTS:
         if in_glow and not pigment:
             glowed[i] = 1
             al = c2a(c) if d >= 26 else 0.0
-            if al < 0.06: al = 0.0
+            if al < GLOW_MIN.get(name, 0.06): al = 0.0
         else:
             lumc = .3 * r + .59 * g + .11 * b
             al = 0.0 if (lumc < LUMB + 3 and d < 45) else clamp((d - 26) / 44)
         if al <= 0: continue
         alpha[i] = al; kind[i] = 2
         col[i] = (clamp(B[0] + v0 / al, 0, 255), clamp(B[1] + v1 / al, 0, 255), clamp(B[2] + v2 / al, 0, 255))
+    # whatever a solid decoration shuts in (the shadowed folds of the bunting's navy band) is part of it, however close
+    # to the green it is
+    for z in HOLES.get(name, []):
+        zx0, zy0, zx1, zy1 = z; zw, zh = zx1 - zx0, zy1 - zy0
+        clear = bytes(255 if alpha[(zy0 + k // zw) * W + zx0 + k % zw] < 0.999 and kind[(zy0 + k // zw) * W + zx0 + k % zw] != 1 else 0
+                      for k in range(zw * zh))
+        # the outside is flooded in past walls thickened by 2 px (so a pixel-wide gap in the rim does not let it in),
+        # then given back the 2 px it could not reach
+        wall = flat(Image.frombytes('L', (zw, zh), bytes(255 - v for v in clear)).filter(ImageFilter.MaxFilter(5)))
+        out_ = bytearray(zw * zh)
+        q = deque()
+        for k in range(zw * zh):
+            x, y = k % zw, k // zw
+            if (x in (0, zw - 1) or y in (0, zh - 1)) and not wall[k]:
+                out_[k] = 255; q.append(k)
+        while q:
+            k = q.popleft(); x, y = k % zw, k // zw
+            for xx, yy in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+                if 0 <= xx < zw and 0 <= yy < zh:
+                    n = yy * zw + xx
+                    if not out_[n] and not wall[n]:
+                        out_[n] = 255; q.append(n)
+        out_ = flat(Image.frombytes('L', (zw, zh), bytes(out_)).filter(ImageFilter.MaxFilter(5)))
+        for k in range(zw * zh):
+            if clear[k] and not out_[k]:
+                i = (zy0 + k // zw) * W + zx0 + k % zw
+                alpha[i] = 1.0; kind[i] = 2; col[i] = px[i]; glowed[i] = 0
     # a solid decoration's edge against the green: its own colour, partly transparent, not a dark mix of the two
     bgm = bytes(255 if alpha[i] <= 0 else 0 for i in range(N))
     nearbg = flat(Image.frombytes('L', (W, H), bgm).filter(ImageFilter.MaxFilter(5)))
@@ -186,6 +236,18 @@ for name, glow in FESTS:
         if best and best[1] > 0.04:
             t, F = best[1], best[2]
             lightcol[i] = tuple(t * INK[k] + (1 - t) * F[k] for k in range(3))
+    # a speck inside a letter (a pixel a shade cooler than the rest) is letter: one left behind shows on the light page
+    if name in HAIRLINE:
+        for _ in range(2):
+            flip = []
+            for i in range(N):
+                if kind[i] != 2: continue
+                x, y = i % W, i // W
+                if not (0 < x < W - 1 and 0 < y < H - 1): continue
+                n8 = sum(kind[j] == 1 and alpha[j] > 0.5 for j in (i - W - 1, i - W, i - W + 1, i - 1, i + 1, i + W - 1, i + W, i + W + 1))
+                if n8 >= 5 and max(col[i]) - min(col[i]) < 40: flip.append(i)
+            for i in flip:
+                kind[i] = 1; alpha[i] = max(alpha[i], A[i]) if A[i] < 1 else 1.0
     # tiny white or grey specks (Christmas's stars) read as dirt on a light page: left out of the light version
     specks = set(); seen = bytearray(N)
     for s0 in range(N):
