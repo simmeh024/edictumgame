@@ -37,20 +37,23 @@ instruments are synthesised. Nothing is rendered on a server, no audio file is s
 writes it as its own hashed file (`build.py`, `/*ANTHEM_URL*/`). The game fetches it only when the Studio opens or an
 anthem is played (`anLoad`, 25 s time-out, retried on failure).
 
-- **A recipe, not a recording.** An anthem is `{s, v, st, mo, k, sc, bpm, du, ins, mv?}`: a seed, the composer's
-  version, a style, an atmosphere, a key and scale, a tempo (60–160), a length (15/30/45/60 s, always ending on a held
-  chord), the instruments (at least one that plays notes) and the melody's moved notes.
+- **A recipe, not a recording.** An anthem is `{s, v, st, mo, k, sc, bpm, du, ins, mv?, ts?, fm?, sx?, mx?}`: a seed,
+  the composer's version, a style, an atmosphere, a key and scale, a tempo (60–160), a length (15 to 90 s, always ending
+  on a held chord), the instruments (at least one that plays notes), the melody's moved notes, and from the third edition
+  a time signature, the order of the parts, who sits which part out and the mix.
 - **The same recipe gives the same notes everywhere.** The seeded generator uses its own `exp` and `sin` (`pexp`,
   `psin`), never the browser's, so every browser makes the same choices. `test/anthem.test.mjs` pins fingerprints of
   version 1.
-- **Versions are kept for good.** `COMPOSERS = {1: compose1}`. A composer that writes differently is a new version
-  (`COMPOSERS[2]`), never an edit of an old one, so an adopted anthem never changes. The game keeps an anthem from a
-  newer version as it came, and plays it once the page is reloaded with the newer build.
+- **Versions are kept for good.** `COMPOSERS = {1: compose1, 2: compose1}`. A composer that writes differently is a new
+  version, never an edit of an old one, so an adopted anthem never changes. The game keeps an anthem from a newer
+  version as it came, and plays it once the page is reloaded with the newer build. Version 2 (the third edition, below)
+  is the same composer with more to read: a recipe is version 2 exactly when it uses something of the third edition.
 - **Playing.** The AudioContext is created only after a tap. One anthem plays at a time (`ANP`). Leaving its page,
   closing the Studio or closing the tab stops it. Nothing ever plays by itself.
 
-Fourteen styles (three of them the Club's), ten atmospheres, twelve keys in major or minor, twenty instruments (eight
-of them the Club's).
+Twenty-eight styles (three of them the Club's, six opened by the Conservatory), fifteen atmospheres, twelve keys in major
+or minor, four time signatures (the style's own, 6/8, 5/4, 7/8), thirty-three instruments (eight of them the Club's) and
+six lengths (60, 75 and 90 s the Club's).
 
 ### The second edition (December 2026)
 
@@ -82,6 +85,48 @@ of them the Club's).
 - The six are marked **New** until 6 January 2027. No older recipe can hold them, so no adopted anthem changes. Their
   fingerprints are pinned in `test/anthem.test.mjs`.
 
+### The third edition (7 December 2026): composer version 2
+
+Everything here is open to every nation, except the 60, 75 and 90 second lengths, which are the Club's (45 s left the
+Club).
+
+- **Eight styles**: Mariachi (in three, trumpets and an oompah), Samba (a surdo on the second beat, chords chopped around the beat), Reggae (the chords on
+  the off-beats, a one-drop), Celtic reel (a reel's eighths and a bodhrán), Gospel (in twelve, organ, choir and claps),
+  Chiptune (an 8-bit square lead), Film epic (strings, brass and taiko) and Space ambient (no drums, long pads). The
+  style list groups them under *Popular* (reggae, gospel, chiptune), *World* (mariachi, samba, reel) and *Screen* (epic,
+  space). Each has its own chords (`YPROG`), rhythms (`RH`), metre, drum pattern (`DR`) and kit groove (`KIT`), and a
+  suggested band (`AN_BAND`).
+- **Five atmospheres**: Playful, Hopeful, Nostalgic, Defiant and Romantic.
+- **Thirteen instruments**: trumpet, saxophone, harpsichord, marimba, steel drum, banjo, mandolin (tremolo), sitar (a
+  drone and a buzzing pluck), koto, pan flute, taiko (a great and a small drum), handclaps and an 8-bit chip (a pulse
+  wave). Taiko and handclaps are percussion, so they never carry an anthem alone. The families gain *World* (steel drum,
+  sitar, koto).
+- **Time signature** (`ts`: `'6/8'`, `'5/4'` or `'7/8'`) over any style (`MT`, `metred`): its own bar, beat and rhythms,
+  the style's chords and instruments kept. Left out, the style keeps its own (shown as *The style's own · 4/4*).
+- **Order of the parts** (`fm`, up to 24 of Theme `A`, Refrain `C`, Bridge `B`, Reprise `R`): the parts after the intro
+  in the player's order, dragged or moved with the arrows, with *+ Theme* and the like, *Leave out the bridge* and *The
+  refrain once more*. The length holds a number of parts (`a.q`): more are shown dashed and left out, fewer make a shorter
+  anthem. A part moved takes its tune with it: its first three bars are the same notes wherever it stands (now and then
+  an octave apart), and only its last bar fits what follows.
+- **Who plays when** (`sx`, `{part: [instruments]}` for intro, A, C, B, R, coda): a grid of dots; an instrument sitting a
+  part out has no notes there, and nothing else changes.
+- **Mixer** (`mx`, `{instrument: [level 0–150 per cent, place −100 left to 100 right]}`): M mutes (level 0), S solos
+  (heard alone while listening, in the Studio only, never saved), a level and a place for each. The mix is applied as
+  the anthem plays (each lane's gain and stereo panner in `Sess`; `E.mix` while it plays), so moving it composes nothing
+  again (`anArrKey` leaves it out) but it is part of the music (`anMusic`), so a new mix is a new adoption.
+- **Show me four**: four new tunes with the same settings side by side, each with a player; *Use tune B* makes it the
+  tune (Undo brings the old one back).
+- **The Hall of Anthems** (below).
+- **Versions.** `need` (`E.need`, the game's `anNeed`, the server's `anNeed`) says 2 for a recipe that holds a third
+  edition style, atmosphere, instrument, 75 or 90 s, `ts`, `fm`, `sx` or `mx`, else 1. The Studio sets `v` to exactly
+  that after every change (`anTidy`), so an anthem that drops the third edition's choices is version 1 again and an
+  older page still plays it. The server refuses a recipe whose `v` is below what it needs, and checks `ts`, `fm`, `sx`
+  and `mx` strictly (unknown parts or instruments, duplicates, values out of range).
+- **No adopted anthem changes.** 9,600 version 1 recipes (every older style, atmosphere and length, six instrument sets,
+  moved notes) composed identically before and after. The new styles, atmospheres, metres and the order of the parts
+  have pinned fingerprints in `test/anthem.test.mjs`.
+- The new choices are marked **New** until 6 January 2027.
+
 ### Moving the melody's notes
 
 The sequencer's first lane is the **Melody**, every note of the tune. A player chooses a note by a tap, a click or the
@@ -104,7 +149,7 @@ own when nothing is playing.
 
 | Field | Half | Who reads it | What |
 | --- | --- | --- | --- |
-| `anth` | shared (`nations/{uid}`) | everyone | the adopted anthem: `{nm, s, v, st, mo, k, sc, bpm, du, ins, at, ly?}` |
+| `anth` | shared (`nations/{uid}`) | everyone | the adopted anthem: `{nm, s, v, st, mo, k, sc, bpm, du, ins, mv?, ts?, fm?, sx?, mx?, at}` |
 | `anthL` | private (`nationx/{uid}`) | anyone who opens the nation page | its lyrics, up to 2,000 characters |
 | `anthU` | private | as above | when the edict opened the Studio |
 | `anthD` | own (`nationp/{uid}`) | the player | the saved drafts, each a recipe with its own lyrics and time |
@@ -131,13 +176,29 @@ The drafts and lyrics are in halves only their player writes, and the save alrea
 
 |  | Everyone | Club |
 | --- | --- | --- |
-| Lengths | 15 and 30 s | also 45 and 60 s |
-| Styles | 11 | also Cathedral chorale, Grand fanfare, Court waltz |
-| Instruments | 12 | also timpani, French horns, carillon bells, glockenspiel, synth pad, electric piano, bagpipes, accordion |
+| Lengths | 15, 30 and 45 s | also 60, 75 and 90 s |
+| Styles | 25 (the Conservatory's six once its building opens them) | also Cathedral chorale, Grand fanfare, Court waltz |
+| Instruments | 25 | also timpani, French horns, carillon bells, glockenspiel, synth pad, electric piano, bagpipes, accordion |
 | Drafts | 1 | 5 |
 
 Anyone can hear the Club's choices in the Studio. Only a member can keep or adopt them. An anthem adopted in the Club
 keeps playing after the membership ends, and may be renamed; only new Club music needs the Club.
+
+## The Hall of Anthems
+
+Every anthem adopted in the region, to hear and to stand for. It opens from the Studio's bar and from the anthem card on
+any nation page, observers included (`anHallOpen`, a dialog). The list is every player nation of the region with an
+adopted anthem (`allNations`), each with its flag, title, style, length and a player; it sorts by *Most stood for*,
+*Newest* or *A to Z* and searches by nation or title. Closing it stops what it plays.
+
+- **Stand for it.** A nation stands for (or sits down again for) another nation's anthem in its own region, never its
+  own: the civic op `anStand {to}` (`functions/civic.js`), in a transaction, with the usual eligibility (guests too),
+  paced like the other reactions. It refuses `an_own`, `an_missing` and `an_region`.
+- **A count for each adoption.** `anHall/{region}` is `{s: {uid: [at, count]}}`: when a nation adopts anew (a new
+  `at`), its count starts again from nothing. What a player stood for is `anHallMe/{uid}` (`{k: ['uid@at', …]}`, the
+  latest 300).
+- `firestore.rules`: `anHall` is public to read, `anHallMe` only to its player; only the server writes either.
+- Offline (local mode), the Hall lists and plays the anthems, and nobody stands.
 
 ## The Games
 
@@ -195,7 +256,14 @@ added to the category `anth`.
   covers the locked card, the edict (blue, after 15 decisions), the Studio opening in the answer's style, the sequencer,
   a preview that really plays, drafts kept over a reload, adoption, the Overview player, and stopping when the page is left;
   the note editor (keys, buttons, a tap, one section put back, moves left with an old tune and brought back by Undo,
-  adopted), rock, K-pop and cyberpunk with their bands, played, and the anthem's card before the script's.
+  adopted), rock, K-pop and cyberpunk with their bands, played, and the anthem's card before the script's. The third
+  edition: every one of the 33 instruments rendered alone offline (sound, no error), the eight new styles with their
+  bands played, a time signature, the mixer (mute and solo heard on the playing lanes, a level and a place), the order of
+  the parts, who plays when, Show me four, 45 s free and 90 s the Club's, and the Hall from the anthem card.
+- `test/anthem.test.mjs` also pins the third edition: the new styles' chords end where their kind ends and every rhythm
+  fills its bar, every style composes in every time signature, a moved part keeps its tune, a part sat out loses only
+  its notes, the mix changes no note, and the composer, the game and the server agree on the version each recipe needs
+  and on its music string.
 - `test/anthem-recorded.test.mjs` (in `npm run test:fx`) covers the server's rule for recordings, the game's cleaning, the
   card for visitors and for the admin, adopting and taking off, and the files and the build.
 - `test/anthem-recorded-page.mjs` (`npm run test:anthem-recorded-page`, browser group 10) runs the recording in a real

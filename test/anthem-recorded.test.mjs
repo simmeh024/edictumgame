@@ -118,6 +118,7 @@ test('every player sees and plays the recording on the nation page; the composed
   assert.match(card, /<summary>Lyrics<\/summary>/);
   assert.match(card, /Edi-edi-edi-dum!/);
   assert.doesNotMatch(card, /data-an-rec/, 'a visitor gets no button to change it');
+  assert.match(card, /data-an="hall"/, 'the Hall of Anthems, as on every anthem card');
   assert.equal(ctx.anCard({ id: 'p2', n: plain, me: false }), '<div class="an-card-n" id="an-card"><h3>composed</h3></div>');
   assert.equal(ctx.anRecFor('n:p1'), ctx.AN_REC.boomboom);
   assert.equal(ctx.anRecFor('g:p1'), ctx.AN_REC.boomboom);
