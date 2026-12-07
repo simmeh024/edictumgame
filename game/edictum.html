@@ -3464,6 +3464,24 @@ canvas.wr-map:not([data-done]){background:linear-gradient(100deg,var(--sea) 30%,
 .sb-mood{font:600 13px var(--f-mono)}.sb-mood.up{color:var(--up)}.sb-mood.dn{color:var(--down)}
 .st-scroll{overflow-x:auto}
 .pp-pyr{display:block;width:100%;max-width:340px;height:auto;margin:0 auto}.pp-pyr .pp-m{fill:var(--accent);opacity:.75}.pp-pyr .pp-f{fill:var(--accent);opacity:.45}
+/* the echo of war: the age pyramid year by year, its year groups, births each year (game script, "the echo of war") */
+.ec-pyr-box{display:flex;flex-direction:column;gap:8px}
+.ec-pyr{display:block;width:100%;max-width:380px;height:auto;margin:0 auto}.ec-pyr .pp-m{fill:var(--accent);opacity:.75}.ec-pyr .pp-f{fill:var(--accent);opacity:.45}
+.ec-pyr .ec-base{fill:none;stroke:var(--ink-3);stroke-width:1;stroke-dasharray:3 3}
+.ec-pyr .ec-band{fill:var(--stamp);opacity:0;transition:opacity .15s}.ec-pyr .ec-band.on{opacity:.18}
+.ec-pyr .ec-mk{font:600 10px var(--f-mono);fill:var(--ink-2)}.ec-pyr .ec-mk.k-war,.ec-pyr .ec-mk.k-echo,.ec-pyr .ec-mk.k-echo2{fill:var(--down)}.ec-pyr .ec-mk.k-boom,.ec-pyr .ec-mk.k-eboom{fill:var(--up)}
+.ec-pyr .ec-hit{fill:transparent;cursor:pointer}
+.ec-cap{min-height:2.7em;margin:0;font-size:14px;line-height:1.35;color:var(--ink)}
+.ec-notes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.ec-note{display:flex;gap:8px;align-items:baseline;width:100%;min-height:40px;padding:6px 10px;border:1px solid var(--rule);border-radius:6px;background:var(--sheet);color:var(--ink);font:inherit;font-size:13px;line-height:1.35;text-align:left;cursor:pointer}
+.ec-note:hover{border-color:var(--rule-2)}.ec-note.on{border-color:var(--stamp);box-shadow:inset 3px 0 0 var(--stamp)}
+.ec-note .ec-n{flex:none;min-width:1.3em;font:600 12px var(--f-mono);color:var(--ink-3)}.ec-note.k-war .ec-n,.ec-note.k-echo .ec-n,.ec-note.k-echo2 .ec-n{color:var(--down)}.ec-note.k-boom .ec-n,.ec-note.k-eboom .ec-n{color:var(--up)}
+.ec-due{margin:0;font-size:13px;color:var(--ink-2)}
+.ec-chart .ec-bar{fill:var(--accent);opacity:.75}.ec-chart .ec-bar.est{opacity:.38}
+.ec-chart .ec-war{fill:var(--down);opacity:.16}.ec-chart .ec-echo{fill:var(--stamp);fill-opacity:.08;stroke:var(--stamp);stroke-width:1;stroke-dasharray:4 3}
+.ec-chart .ec-now{stroke:var(--ink-3);stroke-width:1;stroke-dasharray:2 3}.ec-chart .ec-lab{fill:var(--ink-2);font:600 10px var(--f-mono)}
+.ec-k::before{content:'';display:inline-block;width:14px;height:10px;margin-right:6px;vertical-align:-1px;border-radius:2px}
+.ec-k-bar::before{background:var(--accent);opacity:.75}.ec-k-fc::before{height:0;border-top:2px dashed var(--stamp);border-radius:0;vertical-align:3px}.ec-k-war::before{background:var(--down);opacity:.3}.ec-k-echo::before{border:1px dashed var(--stamp);background:transparent}
 .sb-hon{display:inline-block;padding:2px 8px;margin:2px 4px 0 0;border:1px dashed var(--rule-2);border-radius:999px;font-size:12px;color:var(--ink-3)}.sb-hon.on{border-style:solid;border-color:var(--accent);color:var(--ink)}
 .sb-subs{flex-wrap:wrap;margin-bottom:16px}.sb-subs .seg-b{min-height:40px}
 .sb-lede{font-family:var(--f-display);font-size:19px;line-height:1.35;margin:0 0 6px}
@@ -30435,7 +30453,7 @@ function almanac(x){
   const crimeRate=clamp(250+s.crime*55,200,7000);
   const cb={violent:10+s.crime*0.1+(100-s.safety)*0.05,property:40+(100-s.wealth)*0.1,white:8+s.corrupt*0.2+s.econ*0.05,cyber:4+s.sci*0.12,smuggling:3+(p.importTariffs?5:0)+black*0.3};
   const cbt=Object.values(cb).reduce((a,b)=>a+b,0);
-  const brig=brigades(n),pers=brig*2400+(p.conscription?people*0.004:0);
+  const brig=brigades(n),pers=brig*2400+(p.conscription?people*0.004*ecConscripts(n):0);
   const renew=clamp(5+s.env*0.6+s.sci*0.1-(p.oilDrilling?8:0)+(p.fossilPhaseOut?15:0),2,96),nuclear=clamp(s.sci>60?(s.sci-60)*0.6:0,0,30)*(p.fossilPhaseOut?1.2:1),fossil=Math.max(0,100-renew-nuclear);
   const parties=partiesOf(n);
   return {x,n,s,p,now,pop,people,hexes,area,cities,cl,urban,medAge,kids,old,work,life,devout,occ,secular,capShare,income0,g,perCap,unemp,infl,gov,stateInd,black,priv,debt,credit,ind,indTot,weekHours,approval,crimeRate,cb,cbt,brig,pers,renew,nuclear,fossil,parties,agg,eff,ei,E};
@@ -32450,7 +32468,8 @@ function fundOf(s){return clamp(s.tax/20,0,1);}
    the rows add up. */
 function vitalRows(A){
   const n=A.n,P=A.pop,yr=YEAR_MS/DAY,nat=growth(n),tot=totalGrowth(n);
-  const deaths=Math.max(P*clamp(4+A.medAge*0.15+(100-A.s.health)*0.05,3,20)/1000/yr,P*4/1000/yr-nat),births=deaths+nat;
+  /* the echo of war: births follow this year's wars, booms and parents (ecVital); deaths are what is left of the natural change */
+  const d0=Math.max(P*clamp(4+A.medAge*0.15+(100-A.s.health)*0.05,3,20)/1000/yr,P*4/1000/yr-nat),EV=ecVital(A.x||{id:'',n},P,d0,nat,Date.now()),deaths=EV.deaths,births=EV.births;
   const u=popUnit(Math.max(births,Math.abs(tot))),r=v=>Math.round(v*u.q)/u.q,dR=r(deaths),nR=r(nat),tR=r(tot),mR=tR-nR;
   const sg=v=>Math.abs(v)<0.5/u.q?'None':(v>0?'+':'−')+u.f(Math.abs(v));
   return [['Population growth',Math.abs(tR)<0.5/u.q?'Stable':sg(tR)+' a day','growth'],['Births a day',u.f(dR+nR)],['Deaths a day',u.f(dR)],['Natural change a day',sg(nR)],['Net migration a day',sg(mR)]];
@@ -66353,7 +66372,7 @@ function armyCensusMath(n){
   const order=typeof asmOrderFor==='function'?asmOrderFor(id,now):null,assembly=1+((order&&order.army)||0),rations=typeof ratSteps==='function'?1+RAT.k*ratSteps(n,now):1;
   const fleeting=typeof flFx==='function'&&!(typeof flOff0!=='undefined'&&flOff0)?1+(flFx(id,n,typeof flNow==='function'?flNow():now).army||0):1;
   const other=e.army/(supplies*build*transport*cabinet*munitions*alliance*research*assembly*rations*fleeting),num=v=>Number(v).toLocaleString('en-US',{maximumFractionDigits:4}),pct=v=>num(v*100)+'%';
-  const factors=[['Population (millions), square root',Math.sqrt(Math.max(0.1,popNow(n)))],['Military score',0.4+1.2*n.s.mil/100],['Defence budget ('+num(def)+'% of budget)',0.6+def/15],['Science score',0.85+n.s.sci/300],['Military policies',armyMult(n)],['Iron and oil supplies',supplies],['Buildings ('+pct(a.army)+')',build],['Transport network',transport],['Cabinet and provincial officials',cabinet],['Munitions',munitions],['Alliance',alliance],['National research',research],['Assembly orders',assembly],['Field rations',rations],['Fleeting finds',fleeting],['Other effects',other],['Joint training',1+(e.drill||0)]];
+  const factors=[['Population (millions), square root',Math.sqrt(Math.max(0.1,popNow(n)))],['Military score',0.4+1.2*n.s.mil/100],['Defence budget ('+num(def)+'% of budget)',0.6+def/15],['Science score',0.85+n.s.sci/300],['Military policies',armyMult(n)/ecArmy(n)],...(ecArmy(n)<1?[['Call-up years (a hollow class)',ecArmy(n)]]:[]),['Iron and oil supplies',supplies],['Buildings ('+pct(a.army)+')',build],['Transport network',transport],['Cabinet and provincial officials',cabinet],['Munitions',munitions],['Alliance',alliance],['National research',research],['Assembly orders',assembly],['Field rations',rations],['Fleeting finds',fleeting],['Other effects',other],['Joint training',1+(e.drill||0)]];
   return `<details class="cen-army-math"><summary>How your brigades are calculated</summary><p class="hint">Multiply these factors, then multiply by 10 and round to the nearest brigade (minimum 1). Figures below are rounded for display.</p><dl class="mp-dl">${factors.map(([label,value])=>`<div><dt>${esc(label)}</dt><dd>× ${num(value)}</dd></div>`).join('')}<div><dt>Army</dt><dd>${brig(n)}</dd></div></dl><p class="hint">Working buildings and their upgrades all count towards army strength, with no ceiling. Captured cities count for their current holder. Attacks and defence can have additional situational modifiers.</p></details>`;
 }
 function censusView(now){
@@ -70143,6 +70162,7 @@ function adminStatsView(){
     ${d.sk&&d.sk.nations?sec('Sackings','What players do with the officials sacking edicts put in front of them.',stSack(d)):''}
     ${d.bq&&d.bq.nations?sec('Construction queue','How nations plan their works ahead: the queue’s use, its length, members of the Chancery Club against everyone else, and what came of the works.',stQueue(d)):''}`,
       research:()=>stResearch(d),
+      births:()=>stBirths(d),
       regions:()=>`${d.more?sec(all?'Regions and social':'Region and social','',stSocial(d)):''}${all?sec('Regions','Choose a region to see its figures and its nations.',stRegions(d)):''}`,
       ops:()=>d.more?sec('Operations','Save health, pages, bug reports and support.',stOps(d)):'<p class="hint">Count again to see the operations figures.</p>',
     };
@@ -88205,10 +88225,11 @@ function sbLeague(x){
 /* ── free: Population. Growth split into natural change and migration, births and deaths, an age pyramid, room left,
    and the line over time. The census keeps age shares, health and growth, not births and deaths as such: those, and
    the pyramid's five-year bands, are the Bureau's estimates from them, and are labelled so. ── */
-function popEst(n,A){
+function popEst(n,A,x){
   const P=popNow(n),nat=growth(n),old=(A&&A.old)||15,kids=(A&&A.kids)||25,h=(n.s&&n.s.health)||50;
-  /* a year passes every YEAR_MS: deaths a real day are the yearly rate times the game years in a day */
-  const deathRate=(0.0045+0.00045*old+0.00006*(100-h))*DAY/YEAR_MS,deaths=P*deathRate,births=Math.max(0,nat+deaths);
+  /* a year passes every YEAR_MS: deaths a real day are the yearly rate times the game years in a day; births follow the
+     echo of war (ecVital), and deaths are what is left of the natural change */
+  const deathRate=(0.0045+0.00045*old+0.00006*(100-h))*DAY/YEAR_MS,EV=ecVital(x||(A&&A.x)||{id:'',n},P,P*deathRate,nat,Date.now()),deaths=EV.deaths,births=EV.births;
   return {P,nat,mig:migNet(n)||0,births,deaths,kids,old,work:Math.max(0,100-kids-old)};
 }
 function popPyramid(E){
@@ -88221,7 +88242,7 @@ function popPyramid(E){
   return `<svg class="pp-pyr" viewBox="0 0 ${W} ${H}" role="img" aria-label="Estimated age pyramid: ${Math.round(E.kids)}% children, ${Math.round(E.work)}% of working age, ${Math.round(E.old)}% retired">${rows}<text class="sb-at" x="${W/2-6}" y="${H-2}" text-anchor="end">Men</text><text class="sb-at" x="${W/2+6}" y="${H-2}">Women</text></svg>`;
 }
 function popTab(x,A){
-  const n=x.n,E=popEst(n,A),day=v=>(v>=0?'+':'−')+fmtPeople(Math.abs(v)),cap=n.npc?null:n.pk||null,ser=sbSeries({...x,me:x.me&&shopMember()}),last=ser[ser.length-1],sel=ser.filter(q=>q.t>=last.t-90*DAY);
+  const n=x.n,E=popEst(n,A,x),day=v=>(v>=0?'+':'−')+fmtPeople(Math.abs(v)),cap=n.npc?null:n.pk||null,ser=sbSeries({...x,me:x.me&&shopMember()}),last=ser[ser.length-1],sel=ser.filter(q=>q.t>=last.t-90*DAY);
   const tot=E.nat+E.mig,left=cap?Math.max(0,cap-E.P):null,mc=n.mgc||{i:0,o:0};
   const tiles=[['People',fmtPop(E.P)],['Change a day',day(tot)],['Natural change a day',day(E.nat)],['Net migration a day',day(E.mig)],['Births a day (est.)',fmtPeople(E.births)],['Deaths a day (est.)',fmtPeople(E.deaths)]];
   const share=Math.abs(E.nat)+Math.abs(E.mig)>0?Math.abs(E.mig)/(Math.abs(E.nat)+Math.abs(E.mig))*100:0;
@@ -88229,7 +88250,8 @@ function popTab(x,A){
   const room=cap?stCard('Room to grow',`<p>${esc(n.name)} has room for about ${esc(fmtPop(cap))} on its land, with its cities, buildings, food and science. It is ${Math.round(Math.min(100,E.P/cap*100))}% full.${left>0&&tot>0?` At today’s pace it fills up in ${esc(sbDays(left/tot*DAY))}.`:''}</p><div class="bar" role="img" aria-label="${Math.round(E.P/cap*100)}% full"><i style="width:${Math.min(100,E.P/cap*100).toFixed(1)}%"></i></div><p class="hint">More land, cities and buildings, food and science raise it.</p>`):'';
   return `<p class="sb-lede">${lede}</p><div class="st-tiles">${tiles.map(([l,v])=>`<div class="fig"><span class="lbl">${l}</span><span class="fig-v st-v">${esc(v)}</span></div>`).join('')}</div>
     <div class="st-grid">${stCard('Population over time',sbChart(sel,'pop',null,{w:640,h:200}),true)}
-    ${stCard('Age pyramid (estimated)',popPyramid(E)+`<p class="hint">From the census’s age shares: ${Math.round(E.kids)}% children, ${Math.round(E.work)}% of working age, ${Math.round(E.old)}% retired.</p>`)}
+    ${stCard('Age pyramid (estimated)',ecPyramid(x,E,Date.now())+`<p class="hint">From the census’s age shares: ${Math.round(E.kids)}% children, ${Math.round(E.work)}% of working age, ${Math.round(E.old)}% retired.</p>`)}
+    ${stCard('Births each year',ecBirthsChart(x,Date.now()),true)}
     ${stCard('Where the change comes from',hbars([['Births (est.)',E.births,fmtPeople(E.births)+' a day'],['Deaths (est.)',E.deaths,fmtPeople(E.deaths)+' a day'],['Arriving',Math.max(0,E.mig),E.mig>0?fmtPeople(E.mig)+' net a day':'—'],['Leaving',Math.max(0,-E.mig),E.mig<0?fmtPeople(-E.mig)+' net a day':'—']].map(([l,v,t],_,arr)=>[l,v/Math.max(...arr.map(r=>r[1]),1e-9)*100,t]))+'<p class="hint">Births and deaths are estimated from the age shares, health and natural growth. The Migration tab shows who comes and goes.</p>')}
     ${room}${n.npc?'':stCard('Since founding',stTable([['Born abroad, arrived',fmtPeople(mc.i||0)],['Emigrated',fmtPeople(mc.o||0)],['Highest population',fmtPop(Math.max(n.peak||0,E.P))]]))}</div>`;
 }
@@ -114139,7 +114161,7 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.dl={dlPlan,
 NORM_HOOKS.push((n,d)=>{
   const ok=v=>typeof v==='number'&&isFinite(v)&&v>=0,s=(v,k)=>String(v||'').slice(0,k),mat=m=>{const o={};if(m&&typeof m==='object')for(const r of RES)if(ok(m[r])&&m[r]>0)o[r]=Math.round(Math.min(m[r],1e7)*10)/10;return o;};
   if(d.wst&&typeof d.wst==='object'){const o={};for(const k of Object.keys(d.wst).slice(0,40)){const w=d.wst[k];if(!w||k.length>128||!ok(w.t))continue;o[k]={t:w.t,a:Math.round(+w.a||0),w:Math.round(+w.w||0),r:Math.round(+w.r||0),m:mat(w.m),p:ok(w.p)?Math.round(w.p*1e4)/1e4:0};}if(Object.keys(o).length)n.wst=o;}
-  if(Array.isArray(d.wrp)){const L=d.wrp.filter(x=>x&&typeof x.id==='string'&&x.id.length<=128&&ok(x.t0)&&ok(x.t1)).slice(-WR3_KEEP).map(x=>({id:x.id,nm:s(x.nm,40),t0:x.t0,t1:x.t1,how:s(x.how,12),g:s(x.g,1),a:Math.round(+x.a||0),w:Math.round(+x.w||0),r:Math.round(+x.r||0),tk:Math.round(+x.tk||0),ls:Math.round(+x.ls||0),m:mat(x.m),p:ok(x.p)?Math.round(x.p*1e4)/1e4:0,res:s(x.res,8)}));if(L.length)n.wrp=L;}
+  if(Array.isArray(d.wrp)){const L=d.wrp.filter(x=>x&&typeof x.id==='string'&&x.id.length<=128&&ok(x.t0)&&ok(x.t1)).slice(-WR3_KEEP).map(x=>({id:x.id,nm:s(x.nm,40),t0:x.t0,t1:x.t1,how:s(x.how,12),g:s(x.g,1),a:Math.round(+x.a||0),w:Math.round(+x.w||0),r:Math.round(+x.r||0),tk:Math.round(+x.tk||0),ls:Math.round(+x.ls||0),m:mat(x.m),p:ok(x.p)?Math.round(x.p*1e4)/1e4:0,res:s(x.res,8),...(ok(x.bl)&&x.bl>0?{bl:Math.round(x.bl*1e4)/1e4}:{})}));if(L.length)n.wrp=L;}
   if(d.vet&&ok(d.vet.t)&&ok(d.vet.u)&&['pen','res'].includes(d.vet.k)&&d.vet.u-d.vet.t<=VET_MS+60000)n.vet={k:d.vet.k,t:d.vet.t,u:d.vet.u};
   if(Array.isArray(d.mem)){const L=d.mem.filter(x=>x&&ok(x.t)).slice(-12).map(x=>({t:x.t,nm:s(x.nm,40)}));if(L.length)n.mem=L;}
   if(d.wind===true)n.wind=true;if(ok(d.windAt))n.windAt=d.windAt;if(ok(d.vck))n.vck=d.vck;
@@ -135537,6 +135559,480 @@ settingsView=(f=>function(){const h=f.apply(this,arguments),i=h.indexOf('id="sg-
     <select class="input" id="ntr-fx" data-act="ntr-fx">${opt('','For my first ${NTR_FIRST} decisions')}${opt('1','Always')}${opt('0','Never')}</select></div>`.replace('${NTR_FIRST}',String(NTR_FIRST))+h.slice(j);})(settingsView);
 document.addEventListener('change',e=>{const t=e.target;if(!t||t.dataset.act!=='ntr-fx')return;try{if(t.value)localStorage.setItem(NTR_FX_KEY,t.value);else localStorage.removeItem(NTR_FX_KEY);}catch(x){}});
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.NTR=()=>({NTR,NTR_STARTERS,NTR_GOALS,NTR_FD,NTR_ED,NTR_TOUR,ntrGet,ntrSet,ntrReal,ntrNew,ntrGuided,ntrFxOn,ntrChips,ntrFit,ntrSplit,ntrPickHTML,ntrWaitHTML,ntrStart,ntrEnd,ntrPaint,ISSUE_BY_ID,go});}catch(e){}
+/* ───────── the echo of war (7 December 2026) ─────────
+   The owner's list "the echo of war" (7 Dec 2026), picked 1, 2, 3, 5, 7, 8, 9, 14, 18, 21, 22 and 24. A war leaves a gap
+   in the births. The missing children grow up and have fewer children of their own, so a generation later a second, smaller
+   gap shows, and an echo of the echo after that. A boom after peace echoes the same way. docs/war-echo.md has the rest.
+   - Time: a game year is YEAR_MS (2 days). It is one slot of the births ledger and one row of the age pyramid.
+   - Cohorts (ecCohorts): C, the size of each year's births against a nation whose history had no wars (1). C = F × P:
+     F from that year's wars (EC_CUT fewer births for each war, at least EC_FLOOR; a war's k weighs it, 1 unless set) and the
+     boom after one (EC_BOOM more, fading over EC_BOOM_Y years, after a war of EC_BOOM_MIN or longer); P from the parents,
+     the cohorts born EC_PAR_LO to EC_PAR_HI years before, weighted round EC_PAR_C (EC_W), of which EC_DAMP counts: the
+     members of a small generation each have a few more children (they find work and room more easily). So the echo comes
+     out of the cohorts themselves, and fades a little each generation.
+   - The births ledger, n.bl (in the shared half): {s: the slot (ecSlot) of its first entry; f: each year's C, per mille;
+     b: its births, in thousands; w: the wars it remembers, the last EC_WN, {a, b (0 while it goes on), nm, id}; t: when it
+     was last brought up to date; k: the years at its start filled in from the war history instead of counted (idea 3)}.
+     A commit hook (ecRecord) brings it up to date. The years finished before its last update keep their C for good, so a
+     war's scar outlives the war reports (WR3_KEEP) that told of it; the years after come from the war history (n.wrp, n.wst,
+     n.wh, and the player's own wars on now).
+   - Births and deaths a day (vitalRows, popEst): births are the nation's usual births (deaths, plus the growth of a nation
+     at peace) times this moment's factor (ecBirthFactor); deaths are what is left of the natural change, so the rows still
+     add up to the growth the rest of the game shows. A nation no war ever touched keeps the split as it was.
+   - The peace boom also speeds growth: growthSnap takes the rate times 1 + the boom, under RATE_TOP (idea 5).
+   - The hollow classes (ecArmy, idea 14): a small generation at call-up age (EC_CALL) weakens the army a little, more
+     under conscription (never below EC_HOLLOW_MIN, or EC_HOLLOW_PRO without it). It only ever lowers an army.
+   - Computer nations have old wars of their own (ecLore, idea 21): two between the region's computer nations, so their
+     pyramids show scars and echoes from the start, and an echo of an echo already.
+   - Seen: the age pyramid year by year with its notches named (Statistics › Population, ideas 1 and 7), births each year
+     with the wars shaded and the echo due (idea 8), births lost and the echo due in each war report (idea 9), the call-up
+     years among the army's factors.
+   - Six edicts (EC_ISSUES, idea 18) come through the chain when the ledger says so (ecDue): the boom babies, the missing
+     men, the empty classrooms, the demographer's warning, the hollow class and the echo boom. n.ech: {k: what was sent,
+     t: when the last went}.
+   - The Demographer honours (idea 22, n.dmg {o, x, e}): spot an echo on your own pyramid (bronze), on another nation's
+     (silver), and an echo's echo (gold).
+   - Admin portal › Statistics › Births (idea 24): every ledger of a region or the world added up year by year, with the
+     nations at war and a CSV (functions/stats-births.js). */
+const EC_Y=YEAR_MS,EC_N=80,EC_WN=16,EC_CUT=0.3,EC_FLOOR=0.4,EC_BOOM=0.15,EC_BOOM_Y=1.5,EC_BOOM_MIN=12*3600e3,EC_BOOM_TOP=0.3,
+  EC_PAR_C=27,EC_PAR_SD=2.5,EC_PAR_LO=21,EC_PAR_HI=33,EC_DAMP=0.7,EC_CALL=[18,21],EC_SCHOOL=6,EC_HOLLOW_MIN=0.94,EC_HOLLOW_PRO=0.97,
+  EC_GAP=12*3600e3,EC_AHEAD=30;
+const EC_W=(()=>{const w=[];let s=0;for(let a=EC_PAR_LO;a<=EC_PAR_HI;a++){const v=Math.exp(-((a-EC_PAR_C)**2)/(2*EC_PAR_SD*EC_PAR_SD));w.push([a,v]);s+=v;}return w.map(([a,v])=>[a,v/s]);})();
+const ecSlot=t=>Math.floor(t/EC_Y);
+function ecName(id){try{return id?nameOf(id):'';}catch(e){return '';}}
+/* the browser suites switch the story edicts off (EDICTUM_NO_SNAIL, test/lib.mjs); the echo's edicts go with them */
+function ecQuiet(){return typeof window!=='undefined'&&!!window.EDICTUM_NO_SNAIL;}
+
+/* ── the computer nations' old wars (idea 21) ── */
+const EC_LORE_NM=['the Salt Roads','the Three Bridges','the Herring Banks','the Bell Tower','the Long Winter','the Ferry Tolls','the Chestnut Groves','the Border Stones',
+  'the Lighthouse','the Wool Tax','the Mill Race','the Boundary Oak','the Copper Pass','the Goose Fair','the Iron Ford','the Pepper Fleet','the Clockmakers','the Silver Weir',
+  'the Hollow Hill','the Seven Lanterns'];
+let EC_LORE=null;
+/* two wars for each region, between two of its computer nations each: a great one about 33 game years before NPC_EPOCH (its
+   echo is grown up now, and the echo of its echo is being born) and a smaller one about 14 years before (its echo is being
+   born now) */
+function ecLore(){
+  if(EC_LORE)return EC_LORE;
+  const L=(typeof NPC_NATIONS!=='undefined'?NPC_NATIONS:[]).filter(n=>n&&n.id&&!(+n.founded>0));EC_LORE=[];if(L.length<2)return EC_LORE;
+  const h=hash('echo-lore:'+((typeof REG!=='undefined'&&REG&&REG.id)||''));
+  const pair=k=>{const i=(h>>>k)%L.length;let j=(h>>>(k+5))%(L.length-1);if(j>=i)j++;return [L[i],L[j]];};
+  const n1=h%EC_LORE_NM.length;let n2=(h>>>13)%EC_LORE_NM.length;if(n2===n1)n2=(n2+1)%EC_LORE_NM.length;
+  const mk=([x,y],ago,len,nm,k)=>({x:x.id,y:y.id,xn:x.name,yn:y.name,a:NPC_EPOCH-ago*EC_Y,b:NPC_EPOCH-(ago-len)*EC_Y,nm:'the War of '+nm,k});
+  EC_LORE.push(mk(pair(0),33+h%3,4+(h>>>3)%3,EC_LORE_NM[n1],1.5));
+  EC_LORE.push(mk(pair(11),14+(h>>>7)%3,3+(h>>>9)%2,EC_LORE_NM[n2],1.2));
+  return EC_LORE;
+}
+
+/* ── the ledger ── */
+function ecLedgerOf(n){const L=n&&n.bl;return L&&Number.isInteger(L.s)&&Array.isArray(L.f)&&Array.isArray(L.b)&&L.f.length===L.b.length&&L.f.length?L:null;}
+NORM_HOOKS.push((n,d)=>{
+  delete n.bl;const L=d&&d.bl;if(!L||typeof L!=='object'||Array.isArray(L))return;
+  const s=+L.s,f=Array.isArray(L.f)?L.f:null,b=Array.isArray(L.b)?L.b:null;
+  if(!Number.isInteger(s)||s<0||s>1e7||!f||!b||!f.length||f.length!==b.length||f.length>EC_N)return;
+  if(!f.every(v=>Number.isInteger(v)&&v>=0&&v<=3000)||!b.every(v=>typeof v==='number'&&isFinite(v)&&v>=0&&v<=1e10))return;
+  const o={s,f:f.slice(),b:b.map(v=>Math.round(v*10)/10),t:Number.isFinite(+L.t)&&+L.t>0?+L.t:0,k:Number.isInteger(L.k)?clamp(L.k,0,f.length):0,w:[]};
+  for(const w of Array.isArray(L.w)?L.w.slice(-EC_WN):[]){
+    if(!w||!(+w.a>0)||!(+w.b>=0)||(+w.b>0&&+w.b<+w.a))continue;
+    const e={a:+w.a,b:+w.b,nm:String(w.nm||'').slice(0,40)};if(typeof w.id==='string'&&w.id.length<=128)e.id=w.id;o.w.push(e);
+  }
+  n.bl=o;
+});
+/* the honours and the edicts sent */
+NORM_HOOKS.push((n,d)=>{
+  delete n.dmg;delete n.ech;
+  const g=d&&d.dmg;if(g&&typeof g==='object'&&!Array.isArray(g)){const o={};for(const k of ['o','x','e'])if(Number.isFinite(+g[k])&&+g[k]>0)o[k]=+g[k];if(Object.keys(o).length)n.dmg=o;}
+  const e=d&&d.ech;if(e&&typeof e==='object'&&!Array.isArray(e)){const k=(Array.isArray(e.k)?e.k:[]).filter(s=>typeof s==='string'&&s.length<=40).slice(-30);const t=Number.isFinite(+e.t)&&+e.t>0?+e.t:0;if(k.length||t)n.ech={k,t};}
+});
+
+/* ── the wars a nation remembers ── */
+/* {a, b, nm, id, on, k, lore}: b is now for a war still on. From the ledger, the war reports, the running tallies, the old
+   wars and (for the player's own nation) the wars on now, one entry for each war */
+function ecWarList(n,id,now){
+  if(!n)return [];
+  if(n.npc){const me=id||n.id;return ecLore().filter(w=>w.x===me||w.y===me).map(w=>({a:w.a,b:w.b,nm:w.x===me?w.yn:w.xn,id:w.x===me?w.y:w.x,on:false,k:w.k,lore:`${w.nm}, ${w.xn} against ${w.yn}`}));}
+  const L=[];
+  const add=(a,b,nm,wid,on)=>{
+    a=+a;b=+b;if(!(a>0)||!(b>=a)||a>now)return;b=Math.min(b,now);
+    const o=L.find(w=>((wid&&w.id===wid)||(nm&&w.nm===nm))&&Math.abs(w.a-a)<DAY);
+    if(o){o.b=Math.max(o.b,b);if(on)o.on=true;if(!o.nm&&nm)o.nm=nm;if(!o.id&&wid)o.id=wid;return;}
+    L.push({a,b,nm:nm||'',id:wid||'',on:!!on});
+  };
+  const bl=ecLedgerOf(n);for(const w of bl?bl.w:[])add(w.a,w.b||now,w.nm,w.id||'',!w.b);
+  for(const r of Array.isArray(n.wrp)?n.wrp:[])if(r)add(r.t0,r.t1,r.nm,r.id,false);
+  for(const [wid,s] of Object.entries(n.wst&&typeof n.wst==='object'?n.wst:{}))if(s)add(s.t,now,ecName(wid),wid,true);
+  for(const w of Array.isArray(n.wh)?n.wh:[])if(w)add(w.a,w.b,ecName(w.w),w.w,false);
+  if(id&&typeof myId==='function'&&id===myId()&&typeof wrWarsOf==='function')for(const w of wrWarsOf(id)){let since=0;try{since=pairWar(id,w.id).since||0;}catch(e){}if(since)add(since,now,ecName(w.id),w.id,true);}
+  /* a war still on never stays on in a record older than its end: a closed report or old war ends it */
+  return L.sort((p,q)=>p.a-q.a);
+}
+/* the factor F of slot s: the wars of that year and the booms after them */
+function ecF(wars,s){
+  const t0=s*EC_Y,t1=t0+EC_Y;let k=0,bm=0;
+  for(const w of wars){
+    const ov=Math.max(0,Math.min(t1,w.b)-Math.max(t0,w.a));if(ov>0)k+=(w.k||1)*ov/EC_Y;
+    if(!w.on&&w.b-w.a>=EC_BOOM_MIN){const B0=w.b,B1=w.b+EC_BOOM_Y*EC_Y,u0=Math.max(t0,B0),u1=Math.min(t1,B1);
+      if(u1>u0){const fd=t=>1-(t-B0)/(B1-B0);bm+=EC_BOOM*(fd(u0)+fd(u1))/2*(u1-u0)/EC_Y;}}
+  }
+  return Math.max(EC_FLOOR,1-EC_CUT*k)*(1+Math.min(EC_BOOM_TOP,bm));
+}
+/* F at one moment: the wars on now and the boom of those just over */
+function ecFNow(wars,now){
+  let k=0,bm=0;
+  for(const w of wars){if(w.a<=now&&(w.on||w.b>now))k+=w.k||1;bm+=ecBoomOf(w,now);}
+  return Math.max(EC_FLOOR,1-EC_CUT*k)*(1+Math.min(EC_BOOM_TOP,bm));
+}
+function ecBoomOf(w,now){return !w.on&&w.b-w.a>=EC_BOOM_MIN&&now>=w.b&&now<w.b+EC_BOOM_Y*EC_Y?EC_BOOM*(1-(now-w.b)/(EC_BOOM_Y*EC_Y)):0;}
+/* the cohorts of a nation x ({id, n}): {sA, sN, c, f, p, wars}, from slot sA to EC_AHEAD years ahead (the years ahead as if
+   at peace from now). Kept for ten minutes for each record. */
+const EC_MEMO=new WeakMap();
+function ecCohorts(x,now){
+  const n=x&&x.n;if(!n)return null;now=now||Date.now();
+  const key=(x.id||'')+'|'+Math.floor(now/6e5),m=EC_MEMO.get(n);if(m&&m.k===key)return m.v;
+  const sN=ecSlot(now),wars=ecWarList(n,x.id,now),bl=ecLedgerOf(n),fixed=bl?Math.min(sN,ecSlot(bl.t||0)):-Infinity;
+  let sA=sN-EC_N-EC_PAR_HI;for(const w of wars)sA=Math.min(sA,ecSlot(w.a));if(bl)sA=Math.min(sA,bl.s);
+  const sZ=sN+EC_AHEAD,len=sZ-sA+1,c=new Float64Array(len),f=new Float64Array(len),p=new Float64Array(len);
+  for(let s=sA;s<=sZ;s++){
+    const i=s-sA;let P=0;for(const [g,w] of EC_W){const j=i-g;P+=w*(j>=0?c[j]:1);}
+    P=1-EC_DAMP*(1-P);if(Math.abs(P-1)<1e-9)P=1;p[i]=P;f[i]=ecF(wars,s);
+    const j=bl?s-bl.s:-1;c[i]=bl&&s<fixed&&j>=0&&j<bl.f.length?bl.f[j]/1000:f[i]*P;
+  }
+  const v={sA,sN,sZ,c,f,p,wars};EC_MEMO.set(n,{k:key,v});return v;
+}
+const ecAt=(v,arr,s)=>s<v.sA?1:s>v.sZ?1:arr[s-v.sA];
+const ecC=(v,s)=>ecAt(v,v.c,s);
+/* this moment's births against a nation at peace with an even history */
+function ecBirthFactor(x,now){const v=ecCohorts(x,now);return v?ecFNow(v.wars,now)*ecAt(v,v.p,v.sN):1;}
+/* the boom now, for the growth rate */
+function ecBoomNow(n,id,now){let bm=0;for(const w of ecWarList(n,id,now))bm+=ecBoomOf(w,now);return Math.min(EC_BOOM_TOP,bm);}
+
+/* ── births and deaths a day ── */
+/* deaths a day (millions), as the Population tab counts them: a game year's deaths every YEAR_MS */
+function ecD0(n,P,A){const old=(A&&A.old)||15,h=(n.s&&n.s.health)||50;return P*(0.0045+0.00045*old+0.00006*(100-h))*DAY/YEAR_MS;}
+/* births and deaths a day, in millions: the usual births (deaths d0, plus the natural growth of a nation at peace) times
+   this moment's factor; deaths what is left of the natural change nat, so births less deaths is still nat */
+function ecVital(x,P,d0,nat,now){
+  const n=x.n;let base=d0,f=1;try{f=ecBirthFactor(x,now);}catch(e){}
+  /* an even history (no war ever touched it): the split as it always was */
+  if(f===1)return {births:Math.max(0,d0+nat),deaths:d0,f,base:d0+Math.max(0,nat)};
+  try{if(n.npc)base+=Math.max(0,nat);else{const K=n.pk||Math.max(50,P*1.5),r=rateOf(n,now);base+=P<K?r*P*(1-P/K):0;}}catch(e){base+=Math.max(0,nat);}
+  let births=base*f,deaths=births-nat;
+  if(deaths<0.3*d0){deaths=0.3*d0;births=nat+deaths;}
+  return {births:Math.max(0,births),deaths,f,base};
+}
+function ecVitalOf(x,now,A){const n=x.n,P=popNow(n,now),nat=growth(n);return ecVital(x,P,ecD0(n,P,A),nat,now);}
+
+/* ── bringing the ledger up to date (ideas 2 and 3) ── */
+/* the population at t: the record's history, and before it a young nation's fast growth backwards */
+function ecPopAt(n,t,now){
+  if(n.npc)return npcPop(n,t);
+  const H=(Array.isArray(n.hist)?n.hist:[]).filter(h=>h&&Number.isFinite(h.t)&&Number.isFinite(h.p)&&h.p>0).sort((a,b)=>a.t-b.t);
+  if(!H.length||t>=now)return popNow(n,now);
+  if(t<=H[0].t)return Math.max(1,H[0].p*Math.exp(-0.08*(H[0].t-t)/DAY));
+  let best=H[0];for(const h of H){if(h.t>t)break;best=h;}return best.p;
+}
+function ecRecord(n,id,now){
+  const x={id,n},sN=ecSlot(now),f0=+n.founded||now,old=ecLedgerOf(n);
+  EC_MEMO.delete(n);const v=ecCohorts(x,now),V=ecVitalOf(x,now),perDay=V.births*1000,base=V.base*1000;
+  let L;
+  if(!old){
+    const s0=Math.max(sN-EC_N+1,ecSlot(f0)),P0=Math.max(0.1,popNow(n,now));
+    L={s:s0,f:[],b:[],t:now,k:sN-s0,w:[]};
+    for(let s=s0;s<=sN;s++){
+      const c=ecC(v,s),t0=Math.max(s*EC_Y,f0),t1=Math.min((s+1)*EC_Y,now),days=Math.max(0,t1-t0)/DAY;
+      L.f.push(Math.round(clamp(c,0,3)*1000));L.b.push(Math.round(base*c*ecPopAt(n,(t0+t1)/2,now)/P0*days*10)/10);
+    }
+  }else{
+    L={s:old.s,f:old.f.slice(),b:old.b.slice(),t:old.t||now,k:old.k||0,w:[]};
+    while(L.s+L.f.length-1<sN){L.f.push(1000);L.b.push(0);}
+    const from=Math.max(L.t,f0);
+    for(let s=ecSlot(from);s<=sN;s++){const a=Math.max(from,s*EC_Y),b=Math.min(now,(s+1)*EC_Y),j=s-L.s;if(b>a&&j>=0&&j<L.b.length)L.b[j]=Math.round((L.b[j]+perDay*(b-a)/DAY)*10)/10;}
+    for(let s=Math.max(L.s,ecSlot(L.t));s<=sN;s++)L.f[s-L.s]=Math.round(clamp(ecC(v,s),0,3)*1000);
+    if(L.f.length>EC_N){const drop=L.f.length-EC_N;L.f=L.f.slice(drop);L.b=L.b.slice(drop);L.s+=drop;L.k=Math.max(0,L.k-drop);}
+    L.t=now;
+  }
+  L.w=v.wars.slice(-EC_WN).map(w=>{const e={a:w.a,b:w.on?0:w.b,nm:String(w.nm||'').slice(0,40)};if(w.id)e.id=w.id;return e;});
+  n.bl=L;EC_MEMO.delete(n);
+  return L;
+}
+
+/* ── the notches (idea 7) ── */
+/* the wars grouped where their years touch: {a, b (slots), t0, t1, w (the wars), on, boom} */
+function ecEvents(v){
+  const ev=[];
+  for(const w of v.wars){
+    const a=ecSlot(w.a),b=ecSlot(Math.max(w.a,w.b-1));const e=ev.find(e=>a<=e.b+1&&b>=e.a-1);
+    if(e){e.a=Math.min(e.a,a);e.b=Math.max(e.b,b);e.w.push(w);e.t0=Math.min(e.t0,w.a);e.t1=Math.max(e.t1,w.b);e.on=e.on||w.on;}
+    else ev.push({a,b,w:[w],t0:w.a,t1:w.b,on:w.on});
+  }
+  for(const e of ev)e.boom=e.w.some(w=>!w.on&&w.b-w.a>=EC_BOOM_MIN);
+  return ev;
+}
+function ecWho(e){
+  const L=[...new Set(e.w.map(w=>w.lore||w.nm).filter(Boolean))];
+  if(e.w.some(w=>w.lore))return list(L);
+  return L.length?`the ${L.length>1?'wars':'war'} with ${list(L)}`:`a war`;
+}
+/* deepest dip (sign −1) or highest rise (+1) of C over the years s0..s1 born by now: {d, lo, hi} with lo..hi the years
+   where it is at least half as deep */
+/* the deepest (sign -1) or highest (+1) year between s0 and s1, and the years round it at least half as far off: of the
+   whole cohort C (arr v.c, for a war or a boom), or of the parents' share P alone (v.p, for an echo, so a war that falls
+   in the same years as an echo is not counted as the echo) */
+function ecDev(v,s0,s1,sign,arr){
+  const A=arr||v.c,q_=s=>ecAt(v,A,s)-1;let d=0,at=-1;s1=Math.min(s1,v.sN);
+  for(let s=s0;s<=s1;s++){const q=q_(s);if(sign<0?q<d:q>d){d=q;at=s;}}
+  if(at<0)return {d:0,lo:0,hi:-1};
+  let lo=at,hi=at;while(lo-1>=s0&&q_(lo-1)*sign>=Math.abs(d)/2)lo--;while(hi+1<=s1&&q_(hi+1)*sign>=Math.abs(d)/2)hi++;
+  return {d,lo,hi};
+}
+/* every notch on the pyramid: {k: war, boom, echo, echo2 or eboom; lo, hi (slots); d; e (the event)}, and the echoes still
+   to come: {k, due: when it begins, deep: when it is deepest, d (the dip ahead, from the parents already born)} */
+function ecNotches(x,now){
+  const v=ecCohorts(x,now);if(!v)return {v:null,list:[],ahead:[]};
+  const out=[],ahead=[];
+  for(const e of ecEvents(v)){
+    const war=ecDev(v,e.a,e.b,-1);if(war.d<=-0.03)out.push({k:'war',...war,e});
+    const sb=ecSlot(e.t1);if(e.boom){const bm=ecDev(v,sb,sb+Math.ceil(EC_BOOM_Y),1);if(bm.d>=0.02)out.push({k:'boom',...bm,e});}
+    for(const [k,g,sign,min] of [['echo',1,-1,-0.01],['echo2',2,-1,-0.01],['eboom',1,1,0.01]]){
+      if(k==='eboom'&&!e.boom)continue;
+      const a=(k==='eboom'?sb:e.a)+g*EC_PAR_LO,b=(k==='eboom'?sb+1:e.b)+g*EC_PAR_HI;
+      if(a<=v.sN){const q=ecDev(v,a,b,sign,v.p);if(q.d*sign>=Math.abs(min))out.push({k,...q,e});}
+      else if(k!=='echo2'||a<=v.sZ){
+        let d=0;for(let s=a;s<=Math.min(b,v.sZ);s++){const q=ecAt(v,v.p,s)-1;if(sign<0?q<d:q>d)d=q;}
+        if(d*sign>=Math.abs(min))ahead.push({k,due:a*EC_Y,deep:((k==='eboom'?sb:(e.a+e.b)/2)+g*EC_PAR_C)*EC_Y,d,e});
+      }
+    }
+  }
+  out.sort((p,q)=>q.hi-p.hi);ahead.sort((p,q)=>p.due-q.due);
+  return {v,list:out,ahead};
+}
+const EC_KIND={war:'Born during',boom:'The peace babies',echo:'The echo',echo2:'The echo of the echo',eboom:'The echo boom'};
+function ecAges(v,o){const a0=v.sN-o.hi,a1=v.sN-o.lo;return a0===a1?`Age ${a0}`:`Ages ${a0}–${a1}`;}
+function ecSay(v,o){
+  const pc=Math.max(1,Math.round(Math.abs(o.d)*100)),who=ecWho(o.e),when=`${fmtDate(o.e.t0)}${o.e.on?' to now':' to '+fmtDate(o.e.t1)}`;
+  if(o.k==='war')return `Born during ${who}, ${when}: ${pc}% fewer than in peace.`;
+  if(o.k==='boom')return `The peace babies, born after ${who}: ${pc}% more.`;
+  if(o.k==='echo')return `The children of the war generation, a generation after ${who}: ${pc}% fewer.`;
+  if(o.k==='echo2')return `The grandchildren of the war generation, two generations after ${who}: ${pc}% fewer. An echo of the echo.`;
+  return `The children of the peace babies, after ${who}: ${pc}% more.`;
+}
+function ecSayAhead(o){
+  const pc=Math.max(1,Math.round(Math.abs(o.d)*100)),who=ecWho(o.e);
+  const what=o.k==='echo'?`the echo of ${who}`:o.k==='echo2'?`the echo of the echo of ${who}`:`the echo boom after ${who}`;
+  return `Coming: ${what}, from about ${fmtDate(o.due)}, deepest about ${fmtDate(o.deep)} (${o.k==='eboom'?'+':'−'}${pc}% births).`;
+}
+
+/* ── the age pyramid, year by year (ideas 1 and 7) ── */
+/* the year group last chosen, so a redraw (a save, the clock) keeps it lit: {id: the nation, i: its number less one} */
+let EC_PICK={id:null,i:-1};
+function ecPyramid(x,E,now){
+  const N=ecNotches(x,now),v=N.v;if(!v)return popPyramid(E);
+  /* the expected shape: the census's sixteen bands, a year each, smoothed */
+  const groups=[[0,3,E.kids],[3,13,E.work],[13,16,E.old]],bands=[];
+  for(const [a,b,share] of groups){const w=[];for(let j=a;j<b;j++)w.push(Math.exp(-((j-a)/(b-a))*(b-a>4?0.9:0.6)));const s=w.reduce((p,q)=>p+q,0);w.forEach((q,j)=>bands[a+j]=share*q/s);}
+  let base=[];for(let a=0;a<80;a++)base.push(bands[Math.min(15,Math.floor(a/5))]/5);
+  for(let k=0;k<2;k++)base=base.map((q,a)=>(base[Math.max(0,a-1)]+q+base[Math.min(79,a+1)])/3);
+  const act0=base.map((q,a)=>q*ecC(v,v.sN-a)),sb=base.reduce((p,q)=>p+q,0),sa=act0.reduce((p,q)=>p+q,0)||1,act=act0.map(q=>q*sb/sa);
+  const max=Math.max(...act,...base),W=360,R=3,T=8,H=T+80*R+20,half=W/2-40,y=a=>T+(79-a)*R;
+  const bars=act.map((q,a)=>{const w=q/max*half,m=w*0.49,f=w*0.51;return `<rect class="pp-m" x="${(W/2-m).toFixed(1)}" y="${y(a)}" width="${m.toFixed(1)}" height="${R-0.4}"/><rect class="pp-f" x="${W/2}" y="${y(a)}" width="${f.toFixed(1)}" height="${R-0.4}"/>`;}).join('');
+  const side=sg=>'M'+base.map((q,a)=>{const w=q/max*half*(sg<0?0.49:0.51),X=(W/2+sg*w).toFixed(1);return `${X},${y(a)+R} ${X},${y(a)}`;}).join(' L');
+  const ticks=[0,10,20,30,40,50,60,70].map(a=>`<text class="sb-at" x="4" y="${y(a)+R}">${a}</text>`).join('');
+  const L=N.list,pk=EC_PICK.id===(x.id||'')&&EC_PICK.i<L.length?EC_PICK.i:-1,bandsH=L.map((o,i)=>{const a0=v.sN-o.hi,a1=v.sN-o.lo,y0=y(a1),h=(a1-a0+1)*R;return `<rect class="ec-band${i===pk?' on':''}" data-ec-b="${i}" x="24" y="${y0}" width="${W-48}" height="${h}"/>`;}).join('');
+  const placed=[],marks=L.map((o,i)=>{const a0=v.sN-o.hi,a1=v.sN-o.lo,ym=(y(a1)+y(a0)+R)/2;let X=W-6;while(placed.some(p=>p.x===X&&Math.abs(p.y-ym)<11))X-=12;placed.push({x:X,y:ym});return `<text class="ec-mk k-${o.k}" x="${X}" y="${(ym+3.5).toFixed(1)}" text-anchor="end">${i+1}</text>`;}).join('');
+  const hits=L.map((o,i)=>{const a0=v.sN-o.hi,a1=v.sN-o.lo,y0=y(a1),h=Math.max(6,(a1-a0+1)*R);return `<rect class="ec-hit" data-ec-i="${i}" x="24" y="${(y0-(h>(a1-a0+1)*R?(h-(a1-a0+1)*R)/2:0)).toFixed(1)}" width="${W-30}" height="${h}"><title>${esc(ecAges(v,o)+': '+ecSay(v,o))}</title></rect>`;}).join('');
+  const label=`Age pyramid, year by year: ${Math.round(E.kids)}% children, ${Math.round(E.work)}% of working age, ${Math.round(E.old)}% retired${L.length?`; ${L.length} ${L.length===1?'year group stands':'year groups stand'} out, listed below`:''}`;
+  const svg=`<svg class="ec-pyr" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">${bandsH}${bars}<path class="ec-base" d="${side(-1)}"/><path class="ec-base" d="${side(1)}"/>${ticks}${marks}${hits}<text class="sb-at" x="${W/2-6}" y="${H-3}" text-anchor="end">Men</text><text class="sb-at" x="${W/2+6}" y="${H-3}">Women</text></svg>`;
+  const items=L.map((o,i)=>`<li><button type="button" class="ec-note k-${o.k}${i===pk?' on':''}" data-ec-i="${i}" data-k="${o.k}" aria-pressed="${i===pk}"><span class="ec-n">${i+1}</span><span><b>${esc(ecAges(v,o))}</b> ${esc(ecSay(v,o))}</span></button></li>`).join('');
+  const due=N.ahead.slice(0,3).map(o=>`<p class="ec-due">${esc(ecSayAhead(o))}</p>`).join('');
+  const cap=pk>=0?ecAges(v,L[pk])+' '+ecSay(v,L[pk]):L.length?'Tap a numbered year group to read about it.':(v.wars.length?'No year group stands out yet: the wars so far were short, or too recent to have grown up.':'No war has marked this nation’s people yet.');
+  return `<div class="ec-pyr-box" data-id="${esc(x.id||'')}">${svg}<p class="ec-cap" aria-live="polite">${esc(cap)}</p>${items?`<ol class="ec-notes">${items}</ol>`:''}${due}
+    <p class="hint">Bars are each year’s people; the dashed line is the shape of a nation that never fought. A war thins the births of its years, and a generation later its children have fewer children of their own: the echo.</p></div>`;
+}
+/* choosing a year group: the caption, the band, and the Demographer honours */
+document.addEventListener('click',e=>{
+  const el=e.target&&e.target.closest&&e.target.closest('[data-ec-i]');if(!el)return;const box=el.closest('.ec-pyr-box');if(!box)return;
+  const i=+el.dataset.ecI;ecPick(box,i);
+});
+function ecPick(box,i){
+  EC_PICK={id:box.dataset.id||'',i};
+  box.querySelectorAll('.ec-note').forEach(b=>{const on=+b.dataset.ecI===i;b.setAttribute('aria-pressed',on?'true':'false');b.classList.toggle('on',on);});
+  box.querySelectorAll('.ec-band').forEach(r=>r.classList.toggle('on',+r.dataset.ecB===i));
+  const btn=box.querySelector(`.ec-note[data-ec-i="${i}"]`),cap=box.querySelector('.ec-cap');if(cap&&btn)cap.textContent=btn.textContent.replace(/^\d+/,'').trim();
+  const k=btn&&btn.dataset.k;if(k==='echo'||k==='echo2')ecSpot(box.dataset.id,k);
+}
+const EC_HON={o:['Demographer','bronze'],x:['Reading the Generations','silver'],e:['Grandchildren of the War','gold']};
+function ecSpot(id,k){
+  if(!S.nation||OBS||S.mode==='readonly'||!S.nation.name)return;
+  const me=myId(),d=S.nation.dmg||{},want=[id===me?'o':'x'].concat(k==='echo2'?['e']:[]),fresh=want.filter(w=>!d[w]);if(!fresh.length)return;
+  const n=clone(S.nation),now=Date.now();n.dmg={...(n.dmg||{})};for(const w of fresh)n.dmg[w]=now;commit(n);
+  toast(`You spotted ${k==='echo2'?'an echo of an echo':'the echo of a war'}. ${fresh.map(w=>`Honour earned: ${EC_HON[w][0]} (${EC_HON[w][1]})`).join('. ')}.`);
+}
+
+/* ── births each year, with the wars and the echo due (idea 8) ── */
+function ecSeries(x,now){
+  const v=ecCohorts(x,now),n=x.n,L=ecLedgerOf(n),V=ecVitalOf(x,now),base=V.base,P0=Math.max(0.1,popNow(n,now)),f0=n.npc?0:+n.founded||0,out=[];
+  for(let s=v.sN-39;s<=v.sN+EC_AHEAD;s++){
+    const t0=s*EC_Y,t1=t0+EC_Y;let val=null,kind='m';
+    if(s>v.sN)kind='f',val=base*ecAt(v,v.p,s);
+    else if(t1<=f0)continue;
+    else if(L&&s>=L.s&&s<L.s+L.b.length){const j=s-L.s,a=Math.max(t0,f0),b=s===v.sN?Math.min(now,L.t||now):t1,days=(b-a)/DAY;if(days>0.05){val=L.b[j]/1000/days;kind=j<L.k?'e':'l';}}
+    if(val==null&&s<=v.sN){val=base*ecC(v,s)*ecPopAt(n,(t0+t1)/2,now)/P0;kind='m';}
+    out.push({s,t:t0,v:val,k:kind});
+  }
+  return {v,out};
+}
+function ecBirthsChart(x,now){
+  const {v,out}=ecSeries(x,now);if(!out.length)return '<p class="hint">Not enough history yet.</p>';
+  const W=640,H=210,P={l:54,r:10,t:18,b:22},s0=v.sN-39,s1=v.sN+EC_AHEAD,X=t=>P.l+(t/EC_Y-s0)/(s1+1-s0)*(W-P.l-P.r),bw=(W-P.l-P.r)/(s1+1-s0);
+  const max=Math.max(...out.map(q=>q.v||0))*1.12||1,Y=val=>P.t+(1-val/max)*(H-P.t-P.b),x0=s0*EC_Y,x1=(s1+1)*EC_Y,clip=t=>Math.max(x0,Math.min(x1,t));
+  const wars=v.wars.filter(w=>w.b>x0&&w.a<x1).map(w=>`<rect class="ec-war" x="${X(clip(w.a)).toFixed(1)}" y="${P.t}" width="${Math.max(1.5,X(clip(w.b))-X(clip(w.a))).toFixed(1)}" height="${H-P.t-P.b}"><title>${esc((w.lore||('War with '+(w.nm||'another nation')))+': '+fmtDate(w.a)+(w.on?' to now':' to '+fmtDate(w.b)))}</title></rect>`).join('');
+  const echoes=[];for(const e of ecEvents(v))for(const g of [1,2]){const a=(e.a+g*EC_PAR_LO)*EC_Y,b=(e.b+g*EC_PAR_HI+1)*EC_Y;if(b<=x0||a>=x1)continue;const xa=X(clip(a)),xb=X(clip(b));
+    echoes.push(`<rect class="ec-echo" x="${xa.toFixed(1)}" y="${P.t}" width="${(xb-xa).toFixed(1)}" height="${H-P.t-P.b}"><title>${esc(`${g===1?'Echo':'Echo of the echo'} of ${ecWho(e)}: ${fmtDate(a)} to ${fmtDate(b)}`)}</title></rect><text class="ec-lab" x="${(xa+3).toFixed(1)}" y="${P.t-5}">${g===1?'echo':'2nd echo'}</text>`);}
+  const bars=out.filter(q=>q.k!=='f').map(q=>`<rect class="ec-bar${q.k==='e'||q.k==='m'?' est':''}" x="${(X(q.t)+0.6).toFixed(1)}" y="${Y(q.v).toFixed(1)}" width="${Math.max(1,bw-1.2).toFixed(1)}" height="${(H-P.b-Y(q.v)).toFixed(1)}"><title>${esc(fmtDate(q.t)+': '+fmtPeople(q.v)+' births a day'+(q.k==='l'?'':' (estimated)'))}</title></rect>`).join('');
+  const fc=out.filter(q=>q.k==='f'),line=fc.length?`<path class="sb-l2" d="${fc.map((q,i)=>(i?'L':'M')+(X(q.t)+bw/2).toFixed(1)+','+Y(q.v).toFixed(1)).join('')}"/>`:'';
+  const xn=X(now),lab=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  const axis=`<line class="sb-g" x1="${P.l}" x2="${W-P.r}" y1="${H-P.b}" y2="${H-P.b}"/><text class="sb-at" x="${P.l-6}" y="${P.t+4}" text-anchor="end">${esc(fmtPeople(max/1.12).replace(' thousand','k').replace(' million','m'))}</text><text class="sb-at" x="${P.l-6}" y="${H-P.b}" text-anchor="end">0</text>
+    <text class="sb-at" x="${P.l}" y="${H-5}">${esc(lab(x0))}</text><text class="sb-at" x="${xn.toFixed(1)}" y="${H-5}" text-anchor="middle">today</text><text class="sb-at" x="${W-P.r}" y="${H-5}" text-anchor="end">${esc(lab(x1))}</text>`;
+  const N=ecNotches(x,now),big=N.list.filter(o=>o.k==='war').sort((a,b)=>a.d-b.d)[0],next=N.ahead[0];
+  const say=[big?`Births fell ${Math.round(-big.d*100)}% during ${ecWho(big.e)}.`:'',next?ecSayAhead(next):''].filter(Boolean).join(' ');
+  return `<svg class="sb-chart ec-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc('Births a day, each game year, from '+lab(x0)+' to '+lab(x1)+(say?'. '+say:''))}">${wars}${echoes.join('')}${bars}${line}<line class="ec-now" x1="${xn.toFixed(1)}" x2="${xn.toFixed(1)}" y1="${P.t}" y2="${H-P.b}"/>${axis}</svg>
+    <p class="sb-legend"><span class="ec-k ec-k-bar">Births a day</span><span class="ec-k ec-k-fc">Ahead, at today’s size</span><span class="ec-k ec-k-war">At war</span><span class="ec-k ec-k-echo">Echo due</span></p>
+    ${say?`<p class="hint">${esc(say)}</p>`:''}<p class="hint">One bar for each game year (two days). A generation is about ${EC_PAR_C} game years, so a war’s echo comes ${EC_PAR_LO*2}–${EC_PAR_HI*2} days after it. Paler bars are estimated from the nation’s history before its births were counted.</p>`;
+}
+
+/* ── the war report: births lost and the echo due (idea 9) ── */
+let EC_RX=null;
+wr3WarsSection=(f=>function(x){EC_RX=x;try{return f.apply(this,arguments);}finally{EC_RX=null;}})(wr3WarsSection);
+function ecReportRows(r,x,now){
+  if(!r||!(r.t1>r.t0))return '';
+  let lost=Number.isFinite(+r.bl)&&+r.bl>0?+r.bl:0;
+  if(!lost&&x&&x.n){try{lost=ecVitalOf(x,now).base*(r.t1-r.t0)/DAY*EC_CUT;}catch(e){}}
+  const a=r.t0+EC_PAR_LO*EC_Y,deep=(r.t0+r.t1)/2+EC_PAR_C*EC_Y,b=r.t1+EC_PAR_HI*EC_Y;
+  const echo=now<a?`due from about ${fmtDate(a)}, deepest about ${fmtDate(deep)}`:now<b?`under way, deepest about ${fmtDate(deep)}`:`came ${fmtDate(a)} to ${fmtDate(b)}`;
+  return `<div><dt>Births lost</dt><dd>${lost>0?'about '+esc(fmtPeople(lost)):'none counted'}</dd></div><div><dt>Echo</dt><dd>${esc(cap1(echo))}</dd></div>`;
+}
+wr3ReportHTML=(f=>function(r){const h=f.apply(this,arguments);try{const e=ecReportRows(r,EC_RX,Date.now());if(e&&h.includes('</dl></li>'))return h.replace('</dl></li>',e+'</dl></li>');}catch(err){}return h;})(wr3ReportHTML);
+/* the births a war cost, kept in its report as it closes (the report's bl) */
+wr3Close=(f=>function(n){const r=f.apply(this,arguments);try{if(r&&n&&!n.npc&&r.t1>r.t0){const V=ecVitalOf({id:myId(),n},Date.now());r.bl=Math.round(V.base*(r.t1-r.t0)/DAY*EC_CUT*1e4)/1e4;}}catch(e){}return r;})(wr3Close);
+
+/* ── the peace boom speeds growth (idea 5) ── */
+growthSnap=(f=>function(n){f.apply(this,arguments);try{if(n&&!n.npc&&n.pr>0){const bm=ecBoomNow(n,myId(),Date.now());if(bm>0)n.pr=Math.round(Math.min(RATE_TOP,n.pr*(1+bm))*1e5)/1e5;}}catch(e){}})(growthSnap);
+
+/* ── the hollow classes (idea 14) ── */
+/* the call-up years (ages EC_CALL) against an even history */
+function ecCallUp(x,now){const v=ecCohorts(x,now);if(!v)return 1;let s=0,k=0;for(let a=EC_CALL[0];a<=EC_CALL[1];a++){s+=ecC(v,v.sN-a);k++;}return s/k;}
+/* a record with no war in it anywhere (most of them) has no hollow class to look for */
+function ecHasWars(n){const L=ecLedgerOf(n);return !!n&&((L&&L.f.some(v=>v!==1000))||(Array.isArray(n.wrp)&&n.wrp.length>0)||(Array.isArray(n.wh)&&n.wh.length>0)||(!!n.wst&&Object.keys(n.wst).length>0));}
+function ecIdOf(n){return S.nation&&n&&!n.npc&&(n===S.nation||n.name===S.nation.name)?myId():(n&&n.id)||'';}
+function ecArmy(n){
+  try{if(!n||n.npc||!n.s||!ecHasWars(n))return 1;const H=ecCallUp({id:ecIdOf(n),n},Date.now());if(!(H<1))return 1;
+    const p=pol(n);return Math.max(p.conscription?EC_HOLLOW_MIN:EC_HOLLOW_PRO,1-(p.conscription?0.25:0.1)*(1-H));}catch(e){return 1;}
+}
+function ecConscripts(n){try{return n&&!n.npc&&ecHasWars(n)?Math.min(1,ecCallUp({id:ecIdOf(n),n},Date.now())):1;}catch(e){return 1;}}
+armyMult=(f=>function(n){return f.apply(this,arguments)*ecArmy(n);})(armyMult);
+
+/* ── six edicts the ledger sets off (idea 18) ── */
+const EC_ISSUES=[
+{id:'ec-boom-babies',c:'welfare',t:'The Boom Babies',q:'The soldiers are home from the war with {NB}, and the maternity wards of {CAP} are full. Midwives deliver babies in the corridors, the hospital laundry has run out of small blankets, and the registry office now opens on Sundays. The Census Office calls it a peace boom. It expects to see it in {N}’s classrooms in six years, and in its maternity wards again in a generation.',o:[
+ {t:'“Build the maternity wing now and the schools after it,” says Minister of Health and Education {HEA}. “These children will need a bed, then a desk, then a job. Let us be ready for all three.”',e:{health:3,edu:2,tax:2,b:{health:3}},fx:'a new maternity wing is going up beside {CAP} General, and the foundations of a primary school are already marked out next door'},
+ {t:'“Pay a bonus for every peace baby,” says Finance Minister {FIN}. “A grateful nation, a small cheque and a commemorative rattle.”',e:{happy:3,equal:1,tax:3,p:{babyBonus:1}},fx:'every baby born since the war receives a commemorative rattle and a cheque, and the rattle is the more popular of the two'},
+ {t:'“Babies were being born long before there was a ministry,” says Interior Minister {INT}. “Open a few more corridors and let nature take its course.”',e:{econ:2,health:-2,happy:-1},fx:'babies in {CAP} are still born in the corridors, now with better signposting'}]},
+{id:'ec-missing-men',c:'society',t:'The Missing Men',q:'The war with {NB} took far more young men than young women. At the dance halls of {CAP} the women now outnumber the men three to two, the matchmakers’ guild has raised its fees, and a factory in the north has advertised for “a foreman, a welder and, if at all possible, a husband.” The Census Office says the gap will follow this generation all its life.',o:[
+ {t:'“Then the jobs the men left go to the women who are already doing them,” says Interior Minister {INT}. “Equal pay and equal titles, starting with that factory in the north.”',e:{equal:4,econ:2,civil:2,cons:-3},fx:'women hold the jobs the war left empty, on equal pay, and the factory in the north has a forewoman'},
+ {t:'“A pension for every widow, and a free place at the war college for every orphan,” says Defence Minister {DEF}. “It is the least we owe them.”',e:{equal:2,happy:2,mil:1,tax:3,b:{welfare:3}},fx:'war widows draw a state pension, and the orphans of the war study free at the war college'},
+ {t:'“Open the borders to young men from abroad,” says the matchmaker Ludmila Fairweather-Okafor. “Carpenters, poets, anyone who can dance a waltz without counting out loud.”',e:{culture:2,econ:2,cons:-2,p:{openBorders:1}},fx:'young men from abroad arrive in {CAP} with work permits and dancing shoes'}]},
+{id:'ec-classrooms',c:'welfare',t:'The Empty Classrooms',q:'The children born during the war with {NB} have started school, and there are not many of them. In {CAP} whole classrooms stand empty. One village school has two pupils, a teacher, a caretaker and a hamster, and the hamster is the only one who has never missed a day. The Ministry wants to know what to do with all the space.',o:[
+ {t:'“Merge the small schools and spend the savings on the big ones,” says Finance Minister {FIN}. “A bus costs less than a building.”',e:{econ:2,tax:-2,edu:-1,happy:-1},fx:'the small village schools have closed, and a fleet of yellow buses carries the war generation to bigger ones'},
+ {t:'“Keep every school open and halve the classes,” says Minister of Health and Education {HEA}. “A child in a class of twelve learns twice as much. This generation is small, so let it be well taught.”',e:{edu:4,tax:2,b:{edu:3}},fx:'the war generation is taught in classes of twelve, and the hamster has been promoted to class pet'},
+ {t:'“Fill the empty classrooms with grown-ups,” says Culture Minister {CUL}. “Free evening classes in anything from carpentry to Latin.”',e:{edu:2,culture:3,happy:1},fx:'the empty classrooms of {CAP} hold free evening classes for adults, and the Latin course has a waiting list'}]},
+{id:'ec-warning',c:'gov',t:'The Demographer’s Warning',q:'Dr. Eudora Blackwood-Mensah of the Census Office has brought the cabinet a chart with a dent in it. The children born during the war with {NB} are nearly grown up. Because there are fewer of them, there will soon be fewer babies too: an echo of the war, a generation after it. “It has happened everywhere there has ever been a war,” she says. “The only question is what you do about it.”',o:[
+ {t:'“Help young families before the dent arrives,” says Minister of Health and Education {HEA}. “Cheap nurseries, longer parental leave and a bonus for every newborn.”',e:{happy:2,equal:2,tax:3,p:{babyBonus:1},b:{welfare:2}},fx:'young families in {N} get cheap nurseries and longer parental leave, and the Census Office has pinned the chart to the wall'},
+ {t:'“Invite young workers from abroad to fill the gap,” says Finance Minister {FIN}. “People are the one thing you cannot build in a factory.”',e:{econ:3,culture:1,cons:-2},fx:'the Census Office’s chart now appears on a recruiting poster for young workers from abroad'},
+ {t:'“A chart is not a crisis,” says Interior Minister {INT}. “Thank the doctor, file the chart and see what happens.”',e:{econ:1,sci:-1,weird:1},fx:'the chart with the dent in it has been filed under “later”, which the Census Office points out is exactly where the dent is'}]},
+{id:'ec-hollow',c:'world',t:'The Hollow Class',q:'This year’s call-up papers have gone out to the young {D} citizens born during the war with {NB}, and the army has noticed that there are not many of them. Barracks built for a full intake stand half empty. The generals call it a hollow class, the old name for a call-up year that a war has thinned.',o:[
+ {t:'“Call them up a year younger,” says Defence Minister {DEF}. “Seventeen is old enough to march.”',e:{mil:3,civil:-3,happy:-2,edu:-1,p:{conscription:1}},fx:'the call-up age is now seventeen, and the barracks are full of young people who still ask permission to leave the table'},
+ {t:'“Hire the soldiers we cannot raise,” says Finance Minister {FIN}. “Contractors arrive trained, and they never ask for leave at harvest time.”',e:{mil:2,tax:3,civil:-1,p:{mercenaries:1}},fx:'private soldiers fill the empty bunks in {D} barracks, and the canteen has added three new cuisines'},
+ {t:'“A smaller class, better trained,” says General Teodora Ashgrove. “Give every recruit twice the drill and the best kit we have.”',e:{mil:1,sci:1,tax:2,p:{militaryAcademy:1}},fx:'the hollow class trains in small squads with the best kit in the army, and the instructors know every recruit by name'}]},
+{id:'ec-echo-boom',c:'society',t:'Echo Boom',q:'The peace babies born after the war with {NB} have grown up, and now they are having babies of their own. The maternity wards of {CAP} are as full as they were a generation ago, the same midwives are back in the same corridors, and one of them says she has now delivered a mother and her daughter. The Census Office calls it an echo boom.',o:[
+ {t:'“This time we are ready,” says Minister of Health and Education {HEA}. “Open the maternity wing we built last time, and dust off the cots.”',e:{health:3,happy:2,tax:1,b:{health:2}},fx:'the maternity wing built for the peace babies is busy again, delivering their children'},
+ {t:'“Every grandparent of the boom gets a week off work,” says Culture Minister {CUL}. “Two generations of peace deserve a holiday.”',e:{happy:4,culture:2,econ:-2},fx:'the grandparents of the echo boom have a week off work, and the parks of {CAP} are full of prams pushed by proud veterans'},
+ {t:'“Twice the babies means twice the taxpayers, eventually,” says Finance Minister {FIN}. “Put a little aside for each child now and collect in twenty years.”',e:{econ:2,wealth:2,tax:1},fx:'every child of the echo boom has a small savings account, opened by the state and to be closed, it hopes, at a profit'}]},
+];
+/* the edict due now, if any: {id, key, nb, nbn}. Each war sends each edict once (n.ech.k), and EC_GAP apart. */
+function ecDue(n,id,now){
+  if(ecQuiet()||!n||n.npc||!n.name)return null;
+  const E=n.ech||{k:[],t:0};if(now-(+E.t||0)<EC_GAP)return null;
+  const v=ecCohorts({id,n},now);if(!v)return null;
+  const sent=new Set(E.k||[]),busy=new Set([...(n.inbox||[]),...(n.chain||[])].map(e=>e&&e.id)),Y=EC_Y,P=Math.max(0.1,popNow(n,now));
+  for(const e of ecEvents(v).reverse()){
+    const key=Math.round(e.t0/60000).toString(36),last=e.w[e.w.length-1],mid=(e.t0+e.t1)/2,done=!e.on,len=e.t1-e.t0;
+    let cMin=1;for(let s=e.a;s<=e.b;s++)cMin=Math.min(cMin,ecC(v,s));
+    const lost=(Array.isArray(n.wrp)?n.wrp:[]).filter(r=>r&&e.w.some(w=>w.id&&w.id===r.id&&Math.abs(w.a-r.t0)<DAY)).reduce((a,r)=>a+(+r.p||0),0);
+    let ahead=0;for(let s=e.a+EC_PAR_LO;s<=e.b+EC_PAR_HI;s++)ahead=Math.min(ahead,ecAt(v,v.p,s)-1);
+    const C=[
+      ['ec-boom-babies',done&&e.boom&&now>=e.t1+3*3600e3&&now<e.t1+2*DAY],
+      ['ec-missing-men',done&&(len>=3*DAY||(len>=DAY&&lost>=0.01*P))&&now>=e.t1+DAY&&now<e.t1+4*DAY],
+      ['ec-classrooms',cMin<=0.92&&now>=mid+EC_SCHOOL*Y&&now<mid+(EC_SCHOOL+4)*Y],
+      ['ec-warning',ahead<=-0.02&&now>=mid+(EC_PAR_LO-6)*Y&&now<mid+EC_CALL[0]*Y],
+      ['ec-hollow',cMin<=0.92&&now>=mid+EC_CALL[0]*Y&&now<mid+(EC_CALL[0]+3)*Y],
+      ['ec-echo-boom',done&&e.boom&&now>=e.t1+(EC_PAR_C-3)*Y&&now<e.t1+(EC_PAR_C+3)*Y],
+    ];
+    for(const [eid,ok] of C){if(!ok||busy.has(eid)||sent.has(eid+':'+key)||!ISSUE_BY_ID[eid])continue;return {id:eid,key,nb:last.id||'',nbn:String(last.nm||'').slice(0,40)};}
+  }
+  return null;
+}
+/* the ledger and the edicts, at every save of the player's own nation */
+COMMIT_HOOKS.push((n,old,now)=>{
+  if(!n||n.npc||!n.name||OBS)return [];
+  try{ecRecord(n,myId(),now);}catch(e){console.warn('echo ledger',e);}
+  try{const due=ecDue(n,myId(),now);if(due){const c={id:due.id,at:now};if(due.nb){c.nb=due.nb;c.nbn=due.nbn;}n.chain=(Array.isArray(n.chain)?n.chain:[]).concat(c).slice(-12);
+    const E=n.ech||{k:[],t:0};n.ech={k:(E.k||[]).concat(due.id+':'+due.key).slice(-30),t:now};}}catch(e){console.warn('echo edicts',e);}
+  return [];
+});
+
+/* ── the Demographer honours (idea 22) ── */
+function ecDmg(n,k){return n&&n.dmg&&+n.dmg[k]>0?1:0;}
+achDef('soc','soc-demog','b','Demographer','Spot the echo of a war on your own age pyramid (Statistics › Population).',1,x=>ecDmg(x&&x.n,'o'),{fm:'bool'});
+achDef('soc','soc-demog-far','s','Reading the Generations','Spot the echo of a war on another nation’s age pyramid.',1,x=>ecDmg(x&&x.n,'x'),{fm:'bool'});
+achDef('soc','soc-demog-two','g','Grandchildren of the War','Spot an echo of an echo: the second dip, two generations after a war.',1,x=>ecDmg(x&&x.n,'e'),{fm:'bool'});
+
+/* ── Admin portal › Statistics › Births (idea 24): functions/stats-births.js counts it ── */
+ST_TABS.splice(ST_TABS.findIndex(t=>t[0]==='regions'),0,['births','Births']);
+ST_GLOSSARY.births='world.bt and regions.*.bt: the Births tab (functions/stats-births.js), from every nation’s births ledger (n.bl). y = the game year in ms (2 days), s0 = the first year (slot × y = its start), b = births in thousands, f = the mean cohort factor per mille (1000 = a year untouched by war), n = nations counted, est = of them estimated from war history, war = nations at war that year.';
+function stBirthsEchoes(B){
+  /* where the echo of the years at war falls: each year's share of nations at war, a generation on (EC_W) */
+  const out=Array(B.b.length+EC_AHEAD).fill(0);
+  B.war.forEach((w,i)=>{const sh=B.n[i]?w/B.n[i]:0;if(!sh)return;for(const [g,q] of EC_W){const j=i+g;if(j<out.length)out[j]+=sh*q;}});
+  return out;
+}
+function stBirths(d){
+  const B=d.bt;if(!B||!Array.isArray(B.b))return '<p class="hint">Count again to see the births.</p>';
+  const L=B.b.length,lab=i=>new Date((B.s0+i)*B.y).toLocaleDateString('en-GB',{day:'numeric',month:'short'}),last=L-2>=0?L-2:0;
+  const echo=stBirthsEchoes(B),em=Math.max(0.0001,...echo);
+  const W=720,H=230,P={l:46,r:10,t:16,b:22},N=L+EC_AHEAD,X=i=>P.l+i/N*(W-P.l-P.r),bw=(W-P.l-P.r)/N;
+  const fv=B.f.map((f,i)=>B.n[i]?f/1000:null),lo=Math.min(0.9,...fv.filter(v=>v!=null)),hi=Math.max(1.05,...fv.filter(v=>v!=null)),Y=v=>P.t+(1-(v-lo)/(hi-lo))*(H-P.t-P.b);
+  const war=B.war.map((w,i)=>w&&B.n[i]?`<rect class="ec-war" x="${X(i).toFixed(1)}" y="${P.t}" width="${bw.toFixed(1)}" height="${H-P.t-P.b}" style="opacity:${(0.06+0.5*w/B.n[i]).toFixed(2)}"><title>${esc(`${lab(i)}: ${w} of ${B.n[i]} nations at war`)}</title></rect>`:'').join('');
+  const ech=echo.map((q,i)=>q>em*0.15?`<rect class="ec-echo" x="${X(i).toFixed(1)}" y="${(H-P.b-8).toFixed(1)}" width="${bw.toFixed(1)}" height="8" style="fill-opacity:${(0.1+0.6*q/em).toFixed(2)};stroke:none"><title>${esc(`${i<L?lab(i):'Ahead'}: where the echo of the years at war falls`)}</title></rect>`:'').join('');
+  const pts=fv.map((v,i)=>v==null?null:`${(X(i)+bw/2).toFixed(1)},${Y(v).toFixed(1)}`).filter(Boolean);
+  const chart=`<figure class="adst-fig"><h3>Births against a year of peace</h3><p class="hint">The mean cohort factor of the nations counted (1 = a year no war touched), each game year (two days). Red: nations at war that year. The dashes under it: where the echo of those years falls, about ${EC_PAR_C} game years (${EC_PAR_C*2} days) later.</p>
+    <svg class="sb-chart ec-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`Mean cohort factor from ${lab(0)} to ${lab(L-1)}, with the years at war and where their echo falls`)}">${war}${ech}<line class="sb-g" x1="${P.l}" x2="${W-P.r}" y1="${Y(1).toFixed(1)}" y2="${Y(1).toFixed(1)}"/><text class="sb-at" x="${P.l-6}" y="${(Y(1)+3).toFixed(1)}" text-anchor="end">1.00</text><text class="sb-at" x="${P.l-6}" y="${(Y(lo)+3).toFixed(1)}" text-anchor="end">${lo.toFixed(2)}</text>
+    ${pts.length>1?`<path class="sb-l1" d="M${pts.join('L')}"/>`:''}<line class="ec-now" x1="${X(L).toFixed(1)}" x2="${X(L).toFixed(1)}" y1="${P.t}" y2="${H-P.b}"/><text class="sb-at" x="${P.l}" y="${H-5}">${esc(lab(0))}</text><text class="sb-at" x="${X(L).toFixed(1)}" y="${H-5}" text-anchor="middle">today</text></svg></figure>`;
+  const rows=B.b.map((v,i)=>[lab(i),Math.round(v/((B.y/864e5)))]);
+  return `<div class="adm-kpis"><div class="adm-kpi"><b>${stN(B.nations)}</b><span>nations with a births ledger</span></div><div class="adm-kpi"><b>${esc(fmtPeople((B.b[last]||0)/1000/(B.y/864e5)))}</b><span>births a day, last full game year</span></div><div class="adm-kpi"><b>${stN(B.war[L-1]||0)}</b><span>nations at war this game year</span></div></div>
+    ${stSec('Births and the echo of war','Every nation’s births ledger, added up. A war thins the births of its years; a generation later the children of that thin year have fewer children of their own. Years before a nation’s ledger began are estimated from its war history.',`<div class="adst-grid">${chart}${stCols('Births a day, each game year','In thousands, every nation counted that year (more nations, more births); the game year under way is left out until it ends.',rows.slice(0,-1),'thousand births a day')}</div>
+      <p><button type="button" class="btn" data-act="st-births-csv">Download as CSV</button></p>
+      <details class="adst-tbl"><summary>Show as a table</summary><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Game year from</th><th class="num">Births (thousands)</th><th class="num">Cohort factor</th><th class="num">Nations</th><th class="num">Estimated</th><th class="num">At war</th></tr></thead><tbody>${B.b.map((v,i)=>`<tr><td>${esc(lab(i))}</td><td class="num">${stN(v)}</td><td class="num">${B.n[i]?(B.f[i]/1000).toFixed(3):'–'}</td><td class="num">${stN(B.n[i])}</td><td class="num">${stN(B.est[i])}</td><td class="num">${stN(B.war[i])}</td></tr>`).reverse().join('')}</tbody></table></div></details>`)}`;
+}
+function stBirthsCsv(){
+  const d=ADMST.d[ADMST.reg],B=d&&d.bt;if(!B)return;
+  const rows=[['game_year_start_utc','births_thousands','mean_cohort_factor','nations_counted','nations_estimated','nations_at_war']];
+  B.b.forEach((v,i)=>rows.push([new Date((B.s0+i)*B.y).toISOString(),v,B.n[i]?(B.f[i]/1000).toFixed(3):'',B.n[i],B.est[i],B.war[i]]));
+  const url=URL.createObjectURL(new Blob([rows.map(r=>r.join(',')).join('\n')+'\n'],{type:'text/csv'})),a=document.createElement('a');
+  a.href=url;a.download=`edictum-births-${ADMST.reg||'world'}-${new Date().toISOString().slice(0,10)}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+document.addEventListener('click',e=>{const el=e.target&&e.target.closest&&e.target.closest('[data-act="st-births-csv"]');if(el&&S.isOwner)stBirthsCsv();});
+
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.echo={ecCohorts,ecNotches,ecRecord,ecDue,ecLore,ecArmy,ecVitalOf,ecBirthsChart,ecPyramid,ecSeries,EC_ISSUES,EC_W,stBirths};}catch(e){}
+
 /* ───────── Staff (#staff, 6 December 2026) ─────────
    The Edictum team as an organisation chart, opened from the link beside Refunds at the foot of the menu (and by
    #staff, and the page search): the Developer & Founder (the admins: a staff/ mark without m) at the top, below them
@@ -135639,6 +136135,8 @@ for(const is of ASJ_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY
 for(const is of SN_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;is.nr=true;is.snl=snStep(is.id);}
 /* the Bigger Hammer (6 December 2026): its five edicts, after every other edict, so no number moves */
 for(const is of BH_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;is.nr=true;is.bhk=bhStep(is.id);}
+/* the echo of war (7 December 2026): its six edicts, after every other edict, so no number moves */
+for(const is of EC_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;is.nr=true;}
 if(hot&&typeof hot.ready==='function')hot.ready(start);else start((hot&&hot.data)||{});
 })();
 </script>
