@@ -99,10 +99,10 @@ test('the referee rolls each battle, keeps the army’s readiness and seals ever
   assert.equal((await list(`armies/${g.uid}/log`)).length, 15);
 });
 
-test('an Army Reserve holds two more points, and Rapid Mobilisation brings them back in 10 minutes', async () => {
+test('an Army Reserve holds four more points, and Rapid Mobilisation brings them back in 10 minutes', async () => {
   const g = await guest();
   await nation(g.uid, { policies: { reservists: true, rapidMobilisation: true } });
-  for (let i = 0; i < 17; i++) assert.equal((await battle(g)).ok, true);
+  for (let i = 0; i < 19; i++) assert.equal((await battle(g)).ok, true);   // 14, the Reserve's 4, the slack
   const no = await battle(g);
   assert.equal(no.why, 'ready');
   assert.ok(no.next > 0 && no.next <= 10 * 60000);

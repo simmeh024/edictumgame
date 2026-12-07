@@ -16808,7 +16808,7 @@ navalFleet:['Blue-Water Navy','A fleet escorts every crossing. Your troops cross
 mountainTroops:['Mountain Troops','Specialist units fight in high country. Hills and mountains give defenders only half their usual advantage against you.'],
 militaryAcademy:['Military Academy','Officers are trained to a high standard. Your army is 10% stronger.'],
 drones:['Combat Drones','Unmanned aircraft support every assault. Your attacks are 10% stronger.'],
-reservists:['Army Reserve','Trained reservists can be called up at short notice. Your army holds 2 extra readiness points.'],
+reservists:['Army Reserve','Trained reservists can be called up at short notice. Your army holds 4 extra readiness points.'],
 rapidMobilisation:['Rapid Mobilisation','Rail and road networks are built for moving troops. Readiness returns every 10 minutes instead of 15.'],
 spyAgency:['Foreign Intelligence Service','A professional spy agency. Your spies roll with +2 and you train one extra agent.'],
 counterIntel:['Counter-Intelligence Bureau','Foreign agents are watched closely. Enemy spies roll with −2 against you.'],
@@ -25837,9 +25837,9 @@ const NPC_SET=new Set(NPC_NATIONS.map(n=>n.id));
 const NPC_BY_ID=Object.fromEntries(NPC_NATIONS.map(n=>[n.id,n]));
 /* TRUCE_MS: after peace, neither side may declare war again for 72 hours; PEACE_AUTO_MS: a peace offer the other
    side leaves unanswered for 24 hours takes effect on its own (jobs/fx/engine.mjs PEACE_AUTO_MS matches) */
-/* 7 December 2026 (owner): readiness 6 -> 14 points (the referee's READY_BASE too), and mountains 20% harder to take
-   (1.6 -> 1.92; Mountain Troops still halve the advantage) */
-const READY_BASE=14,MAX_READY=19,TRUCE_MS=72*3600000,PEACE_AUTO_MS=24*3600000,TERR_DEF=[1,1,1,1.25,1.92],AGENT_MS=30*60000,ALLY_MIN=65;
+/* 7 December 2026 (owner): readiness 6 -> 14 points (the referee's READY_BASE too), an Army Reserve +4 (was +2), and
+   mountains 20% harder to take (1.6 -> 1.92; Mountain Troops still halve the advantage) */
+const READY_BASE=14,RESERVE_READY=4,MAX_READY=21,TRUCE_MS=72*3600000,PEACE_AUTO_MS=24*3600000,TERR_DEF=[1,1,1,1.25,1.92],AGENT_MS=30*60000,ALLY_MIN=65;
 /* Peace with a nation that has stopped playing (1 December 2026): the side that owes the answer is given less time the
    further it has faded, in hours by its stage (the dormant section's fadeStage), because there is nobody there to
    answer. PEACE_AUTO_MS is the wait for a nation still being played; functions/war-rules.js PEACE_WAIT_H matches. */
@@ -26309,7 +26309,7 @@ function drillOf(n){const e=econMine(n);return (e&&e.drill)||0;}
 function econMine(n){return econOf(n)||(n&&!n.npc&&S.nation&&n!==S.nation&&n.founded===S.nation.founded&&n.name===S.nation.name?econOf(S.nation):null);}
 const brigades=n=>Math.max(1,Math.round(armyPower(n)*10));
 const brig=n=>{const b=brigades(n);return b.toLocaleString('en-US')+(b===1?' brigade':' brigades');};
-function maxReady(n){return READY_BASE+(pol(n).reservists?2:0);}
+function maxReady(n){return READY_BASE+(pol(n).reservists?RESERVE_READY:0);}
 function readyMs(n){const ms=(pol(n).rapidMobilisation?10:15)*60000,e=econMine(n),k=(e&&e.drillN)||0;return k?drReadyMs(ms,k):ms;}
 function readiness(n,now){
   const max=maxReady(n),ms=readyMs(n);
@@ -33197,7 +33197,7 @@ function helpBody(n){
       <p>Computer nations count goodwill (up to 20 points either way) in their affinity with you, and a hawkish computer neighbour that dislikes you may go to war.</p>`,
     war:`<p>Declaring war unlocks at ${fp('war')} people. Player nations below that size are protected: nobody can declare war on them, computer nations leave them alone, and they are not drawn into their allies’ wars. A Pacifist Constitution forbids declaring war, though an edict may let you change it.</p>
       <h3 class="help-h3">Your army</h3>
-      <p>Strength, in brigades, comes from your population, military score, defence spending, science, policies and supplies of iron and oil. Your army has ${READY_BASE} readiness points (${READY_BASE+2} with an Army Reserve), and one returns every 15 minutes (10 with Rapid Mobilisation, and 5% sooner for each joint military training pact at work). Each attack uses one point and costs a little wealth and happiness.</p>
+      <p>Strength, in brigades, comes from your population, military score, defence spending, science, policies and supplies of iron and oil. Your army has ${READY_BASE} readiness points (${READY_BASE+RESERVE_READY} with an Army Reserve), and one returns every 15 minutes (10 with Rapid Mobilisation, and 5% sooner for each joint military training pact at work). Each attack uses one point and costs a little wealth and happiness.</p>
       <h3 class="help-h3">What a war is for</h3>
       <p>When you declare war you choose its aim. A <b>border war</b> takes up to ${BORDER_CAP} hexes, and the enemy capital is safe. A <b>conquest</b> has no limit and may end in a siege of the enemy capital; it costs happiness at home and a little goodwill with every other nation of the region. A <b>raid</b> takes no land: each victory brings back materials, and the hex raided yields nothing for a day. Whoever declared the war set its aim, and the other side fights back as it likes.</p>
       <h3 class="help-h3">Attacking</h3>

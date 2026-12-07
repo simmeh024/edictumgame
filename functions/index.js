@@ -81,7 +81,7 @@ const SEAL = 'edictum-battle-1', SEAL2 = 'edictum-battle-2';
 const P_MIN = 0.05, P_MAX = 0.95;      // the game's own bounds on the odds (battle() in game/edictum.html)
 /* readiness as the game keeps it, plus one point of slack (it stood in for a master spy's gift until the referee credited
    the gifts themselves: spyGifts, functions/war-rules.js) */
-const READY_BASE = 14, SLACK = 1;   // 6 until 7 December 2026 (the game's READY_BASE)
+const READY_BASE = 14, RESERVE = 4, SLACK = 1;   // 6 and 2 until 7 December 2026 (the game's READY_BASE, RESERVE_READY)
 /* The most the game's own factors can tilt a battle beyond the two armies: borders held around the hex,
    distance from each capital, terrain, spies, policies, buildings. Claimed odds above that are cut to it. */
 const TILT = 20;
@@ -119,11 +119,11 @@ const isId = v => typeof v === 'string' && /^[\w-]{1,128}$/.test(v);
 
 /* the game's readiness (readiness() and spendReady() in game/edictum.html): a point returns every 15
    minutes (10 with Rapid Mobilisation), 5% sooner for each pact of joint military training in force (drills; the game
-   counts only those at work, so never more than here), up to 14 (16 with an Army Reserve); a Drill Ground, an Arsenal
+   counts only those at work, so never more than here), up to 14 (18 with an Army Reserve); a Drill Ground, an Arsenal
    and veterans in the reserve as the record has them (milReady, functions/war-rules.js) */
 function readiness(state, pol, now, drills, mil) {
   const m = mil || { cut: 0, extra: 0 };
-  const max = READY_BASE + (pol.reservists ? 2 : 0) + m.extra + SLACK, ms = milMs(milMs(milMs(trReadyMs((pol.rapidMobilisation ? 10 : 15) * 60000, drills || 0), m.rcut || 0), m.cut), m.bcut || 0);
+  const max = READY_BASE + (pol.reservists ? RESERVE : 0) + m.extra + SLACK, ms = milMs(milMs(milMs(trReadyMs((pol.rapidMobilisation ? 10 : 15) * 60000, drills || 0), m.rcut || 0), m.cut), m.bcut || 0);
   if (!Number.isInteger(state.r) || typeof state.at !== 'number') return { r: max, max, ms, g: 0, at: now };
   const g = Math.max(0, Math.floor((now - state.at) / ms));
   return { r: Math.min(max, state.r + g), max, ms, g, at: state.at };
