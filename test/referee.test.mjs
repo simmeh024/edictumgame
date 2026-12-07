@@ -170,8 +170,8 @@ test('the dice are fair: about half of the battles at 50% are won', async () => 
   assert.ok(wins >= 8 && wins <= 34, wins + ' of 42');
 });
 
-test('a day’s conquests: 16, 21 with a General Staff in the record, refused past them with two to spare', async () => {
-  for (const [rec, lim] of [[{}, 16], [{ cities: [{ id: 'cap', c: 1, nm: '', t: 1, b: [{ k: 'staffhq', s: 1, d: Date.now() - 864e5 }] }] }, 21]]) {
+test('conquests in 21 hours: 28, 33 with a General Staff in the record, refused past them with two to spare', async () => {
+  for (const [rec, lim] of [[{}, 28], [{ cities: [{ id: 'cap', c: 1, nm: '', t: 1, b: [{ k: 'staffhq', s: 1, d: Date.now() - 864e5 }] }] }, 33]]) {
     const g = await guest();
     await nation(g.uid, rec);
     let won = 0;
