@@ -1350,5 +1350,13 @@
   "functions": true,
   "fx": false,
   "group": 12
+ },
+ {
+  "suite": "canals",
+  "name": "Canals: digging from the water at 30 million people, the map, and the edict when a neighbour's canal stops at the border",
+  "script": "test:canals",
+  "functions": false,
+  "fx": false,
+  "group": 13
  }
 ]

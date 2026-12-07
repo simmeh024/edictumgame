@@ -93,7 +93,9 @@ await A.fill('#rgc-ax', 'Caravans leave at dawn.'); await A.press('#rgc-ax', 'En
 check('a line in the channel not being read is counted on it, and on the Alliance tab', await until(async () => (await B.evaluate(() => G.CHAT().news))['ally-trade'] === 1 && (await text(B, '#rgc-cat-ally .rgc-tn')).trim() === '1', 20000) && !(await B.evaluate(() => G.CHAT().news)).ally);
 await chatTab(B, 'ally'); await B.fill('#rgc-ax', 'A draft for the shield');
 await chatTab(B, 'ally-trade');
-check('choosing it reads it, the Alliance tab names it, and its count is gone', await until(async () => /Caravans leave at dawn/.test(await text(B, '#rgc-list')) && /The Amber Road/.test(await text(B, '#rgc-cat-ally .rgc-cs')) && !(await B.$('#rgc-tabs .rgc-tn')), 10000), await text(B, '#rgc-tabs'));
+/* the Alliance tab's own count and the channel's: a count on another tab (the World chat had two lines once, PR #745's
+   run of 6 Dec 2026) is not this check's business */
+check('choosing it reads it, the Alliance tab names it, and its count is gone', await until(async () => /Caravans leave at dawn/.test(await text(B, '#rgc-list')) && /The Amber Road/.test(await text(B, '#rgc-cat-ally .rgc-cs')) && !(await B.$('#rgc-cat-ally .rgc-tn')) && !(await B.evaluate(() => G.CHAT().news))['ally-trade'], 10000), await text(B, '#rgc-tabs'));
 check('each channel keeps its own draft', (await B.inputValue('#rgc-ax')) === '');
 await B.focus('#rgc-catc-ally'); await B.keyboard.press('ArrowDown');
 check('the list opens from the keyboard, on the channel being read', await until(() => B.evaluate(() => !!document.activeElement?.closest('#rgc-cmenu') && document.activeElement.getAttribute('aria-checked') === 'true'), 4000));
