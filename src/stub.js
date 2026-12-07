@@ -33,14 +33,17 @@
   /* The festive logos: on these days of every year, by the player's own clock, the wordmark is a picture
      (src/logo/<name>-<light|dark>.webp, which build.py serves as /logo/…; the styles beside .wordmark in
      game/edictum.html read data-fest on <html>): Christmas from 1 to 26 December, the New Year on 31 December and
-     1 January, Valentine's Day on 14 February. The picture for this page's theme is asked for now, so it is in by the
-     time the stylesheet wants it; an open tab looks at the date again when it comes back into view, and just after
-     midnight. */
+     1 January, Valentine's Day on 14 February, the United States' Independence Day on 4 July, Mexico's on 15 and
+     16 September (the Grito on the night of the 15th). The picture for this page's theme is asked for now, so it is in
+     by the time the stylesheet wants it; an open tab looks at the date again when it comes back into view, and just
+     after midnight. */
   function festOn(d) {
     var m = d.getMonth() + 1, day = d.getDate();
     if (m === 12 && day <= 26) return 'christmas';
     if ((m === 12 && day === 31) || (m === 1 && day === 1)) return 'newyear';
     if (m === 2 && day === 14) return 'valentine';
+    if (m === 7 && day === 4) return 'independence';
+    if (m === 9 && (day === 15 || day === 16)) return 'mexico';
     return '';
   }
   var festTimer = 0;
