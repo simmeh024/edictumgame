@@ -30,6 +30,39 @@
     document.querySelectorAll('.boot-load').forEach(function (p) { p.textContent = 'The game files could not be downloaded. Reload the page to try again.'; p.setAttribute('role', 'alert'); });
   }
   window.__edictum = { settle: settle, ready: ready, started: false, hostTheme: hostTheme, painted: painted, bootError: bootError, state: 'wait', off: false, why: '' };
+  /* The festive logos: on these days of every year, by the player's own clock, the wordmark is a picture
+     (src/logo/<name>-<light|dark>.webp, which build.py serves as /logo/…; the styles beside .wordmark in
+     game/edictum.html read data-fest on <html>): Christmas from 1 to 26 December, the New Year on 31 December and
+     1 January, Valentine's Day on 14 February. The picture for this page's theme is asked for now, so it is in by the
+     time the stylesheet wants it; an open tab looks at the date again when it comes back into view, and just after
+     midnight. */
+  function festOn(d) {
+    var m = d.getMonth() + 1, day = d.getDate();
+    if (m === 12 && day <= 26) return 'christmas';
+    if ((m === 12 && day === 31) || (m === 1 && day === 1)) return 'newyear';
+    if (m === 2 && day === 14) return 'valentine';
+    return '';
+  }
+  var festTimer = 0;
+  function fest() {
+    var now = new Date(), k = festOn(now);
+    if (k !== (root.getAttribute('data-fest') || '')) {
+      if (k) {
+        root.setAttribute('data-fest', k);
+        try {
+          var t = root.getAttribute('data-theme'), dark = t ? t === 'dark' : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+          new Image().src = '/logo/' + k + (dark ? '-dark' : '-light') + '.webp';
+        } catch (e) {}
+      } else root.removeAttribute('data-fest');
+    }
+    clearTimeout(festTimer);
+    festTimer = setTimeout(fest, new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now + 1000);
+  }
+  window.__edictum.festOn = festOn;
+  try {
+    fest();
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) fest(); });
+  } catch (e) {}
   window.claude = Object.freeze({
     use: function (name) {
       return ready.then(function (api) {

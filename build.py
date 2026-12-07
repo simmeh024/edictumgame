@@ -456,6 +456,11 @@ def main():
             if f.endswith('.webp'):
                 write(os.path.join(out, 'home', sub, f), read(os.path.join(SRC, 'home', sub, f), 'rb'))
 
+    # the festive logos, /logo/<name>.webp, which the wordmark shows on their days of the year (src/stub.js, festOn)
+    for f in sorted(os.listdir(os.path.join(SRC, 'logo'))):
+        if f.endswith('.webp'):
+            write(os.path.join(out, 'logo', f), read(os.path.join(SRC, 'logo', f), 'rb'))
+
     # the nations' offices (The Office, ofcPic): /office/<room>.webp, the light of the hour /office/fx_<room>_<k>.svg
     # and the leader from above /office/leader-core.json, /office/leader-<ink>.json, fetched only when a room is shown;
     # Redecorate's rooms in layers and pieces, /office/decor.json with /office/<room>_<layer>.webp, p_<piece>.webp,

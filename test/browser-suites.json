@@ -528,6 +528,14 @@
   "group": 8
  },
  {
+  "suite": "games-round3",
+  "name": "Games round three: seven more events, six a week from GAMES_V3, the swap, the ceremony",
+  "script": "test:games-round3",
+  "functions": false,
+  "fx": false,
+  "group": 8
+ },
+ {
   "suite": "museum-plus",
   "name": "Museum floors, cases, takings and loans",
   "script": "test:museum-plus",
