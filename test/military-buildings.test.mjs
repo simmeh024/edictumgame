@@ -78,7 +78,7 @@ test('the Drill Ground and the Arsenal: readiness back sooner and held longer, o
   /* still being built */
   const m = nation([{ id: 'cap', c: 10, b: [bld('drillyard', now, { d: now + DAY })] }]);c.S.nation = m;
   assert.equal(c.readyMs(m), 15 * MIN);assert.equal(c.maxReady(m), 6);
-  assert.match(src, /const READY_BASE=6,MAX_READY=11,/, 'a record keeps up to 11 points (6 + Reserve 2 + veterans 1 + Arsenal 2)');
+  assert.match(src, /const READY_BASE=14,RESERVE_READY=4,MAX_READY=21,/, 'a record keeps up to 21 points (14 + Reserve 4 + veterans 1 + Arsenal 2)');
 });
 
 test('the referee allows at least what the game does: same blocks, every city of the record, veterans too', () => {

@@ -536,10 +536,11 @@ test('where it is kept, and how the composer reaches the page', () => {
   assert.ok(/hashed\(out, 'anthem', 'js'/.test(build) && /\/\*ANTHEM_URL\*\/''/.test(build), 'the build writes the engine as a cached file and puts its address in the game');
   /* the edict comes after every older edict, so no number moves; only the Assembly's summons (assembly-summons.test.mjs), Bartholomew the snail's (snail.test.mjs), the Bigger Hammer's (bigger-hammer.test.mjs) and the canal edict (canals.test.mjs) came after it */
   const pushes = [...src.matchAll(/ISSUES\.push\(/g)].map(m => m.index);
-  assert.equal(pushes.at(-6), src.indexOf('for(const is of AN_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of AN_ISSUES){is.fo=1;'.length, 'the anthem edict is pushed after every older one');
-  assert.equal(pushes.at(-5), src.indexOf('for(const is of ASJ_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of ASJ_ISSUES){is.fo=1;'.length, 'then the Assembly’s summons');
-  assert.equal(pushes.at(-4), src.indexOf('for(const is of SN_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of SN_ISSUES){is.fo=1;'.length, 'then Bartholomew the snail’s');
-  assert.equal(pushes.at(-3), src.indexOf('for(const is of BH_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of BH_ISSUES){is.fo=1;'.length, 'then the Bigger Hammer’s (bigger-hammer.test.mjs)');
-  assert.equal(pushes.at(-2), src.indexOf('for(const is of CNL_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of CNL_ISSUES){is.fo=1;'.length, 'then the canal edict (canals.test.mjs)');
-  assert.equal(pushes.at(-1), src.indexOf('for(const is of EC_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of EC_ISSUES){is.fo=1;'.length, 'then only the echo of war’s (war-echo.test.mjs)');
+  assert.equal(pushes.at(-7), src.indexOf('for(const is of AN_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of AN_ISSUES){is.fo=1;'.length, 'the anthem edict is pushed after every older one');
+  assert.equal(pushes.at(-6), src.indexOf('for(const is of ASJ_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of ASJ_ISSUES){is.fo=1;'.length, 'then the Assembly’s summons');
+  assert.equal(pushes.at(-5), src.indexOf('for(const is of SN_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of SN_ISSUES){is.fo=1;'.length, 'then Bartholomew the snail’s');
+  assert.equal(pushes.at(-4), src.indexOf('for(const is of BH_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of BH_ISSUES){is.fo=1;'.length, 'then the Bigger Hammer’s (bigger-hammer.test.mjs)');
+  assert.equal(pushes.at(-3), src.indexOf('for(const is of CNL_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of CNL_ISSUES){is.fo=1;'.length, 'then the canal edict (canals.test.mjs)');
+  assert.equal(pushes.at(-2), src.indexOf('for(const is of EC_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of EC_ISSUES){is.fo=1;'.length, 'then the echo of war’s (war-echo.test.mjs)');
+  assert.equal(pushes.at(-1), src.indexOf('for(const is of CSG_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of CSG_ISSUES){is.fo=1;'.length, 'and only the siege edicts after them (city-sieges.test.mjs)');
 });

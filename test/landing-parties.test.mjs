@@ -245,12 +245,12 @@ test('beach defences: each level costs what its price is above the levels alread
   assert.deepEqual(J(X.lndBdfCost(1,3)),Object.fromEntries(Object.entries(J(B[2].cost)).map(([r,v])=>[r,v-(B[0].cost[r]||0)]).filter(([,v])=>v>0)));
 });
 
-test('land taken in a hostile landing counts twice towards the sixteen hexes a day',()=>{
+test('land taken in a hostile landing counts twice towards the hexes an army may take (28 in any 21 hours)',()=>{
   const {ctx}=load(),v={id:'h1',k:'h',c:5,h:1,d:20,s:NOW-20*3600e3,a:NOW-3600e3,st:'sea',cl:[5,6],w:'foe'};
-  const conq=[];for(let k=0;k<13;k++)conq.push({c:100+k,t:NOW-k*60000,d:'foe'});
-  assert.equal(ctx.conqCap({conq,lnd:[v]},NOW),'','thirteen hexes');
+  const conq=[];for(let k=0;k<25;k++)conq.push({c:100+k,t:NOW-k*60000,d:'foe'});
+  assert.equal(ctx.conqCap({conq,lnd:[v]},NOW),'','twenty-five hexes');
   conq.push({c:5,t:NOW-30*60000,d:'foe'},{c:6,t:NOW-20*60000,d:'foe'});
-  assert.match(ctx.conqCap({conq,lnd:[v]},NOW),/counts twice/,'fifteen hexes, two of them from the landing: seventeen');
+  assert.match(ctx.conqCap({conq,lnd:[v]},NOW),/taken 28 hexes in the last 21 hours \(land taken in a landing counts twice\)/,'twenty-seven hexes, two of them from the landing: twenty-nine');
 });
 
 test('battle: the defenders hold a landing\'s beaches half as strong again, more behind defences; an attack from a far colony is weaker',()=>{
@@ -278,23 +278,24 @@ test('the colonial edicts: nine, never drawn at random, the last added; each com
      the Office's crimson edict (office.test.mjs), the lost tribes' (south-reaches.test.mjs), Gerald's (gerald.test.mjs),
      the Academy of Music's (anthem.test.mjs), the Assembly's summons (assembly-summons.test.mjs), Bartholomew the snail's (snail.test.mjs), the Bigger Hammer's (bigger-hammer.test.mjs)
      and the canal edict (canals.test.mjs) */
-  assert.equal(pushes[pushes.length-17],code.indexOf('for(const is of LND_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of LND_ISSUES){is.fo=1;'.length,'added after every older edict');
-  assert.equal(pushes[pushes.length-16],code.indexOf('for(const is of WAC_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of WAC_ISSUES){is.fo=1;'.length,'then the Council’s');
-  assert.equal(pushes[pushes.length-15],code.indexOf('for(const is of GS_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of GS_ISSUES){is.fo=1;'.length,'then the General Staff’s');
-  assert.equal(pushes[pushes.length-14],code.indexOf('for(const is of PP_ISSUES){ISSUES.push(is)')+'for(const is of PP_ISSUES){'.length,'then the edicts about places');
-  assert.equal(pushes[pushes.length-13],code.indexOf('for(const is of TX_CRS){ISSUES.push(is)')+'for(const is of TX_CRS){'.length,'then the tax revolts');
-  assert.equal(pushes[pushes.length-12],code.indexOf('for(const is of PTY_ISSUES){ISSUES.push(is)')+'for(const is of PTY_ISSUES){'.length,'then the party names’ rebrand edict');
-  assert.equal(pushes[pushes.length-11],code.indexOf('for(const is of SX_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of SX_ISSUES){is.fo=1;'.length,'then the sanctions edicts (1 December, sanctions.test.mjs)');
-  assert.equal(pushes[pushes.length-10],code.indexOf('for(const is of GWS_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of GWS_ISSUES){is.fo=1;'.length,'then the next wonders’ edicts (3 December, wonder-vote.test.mjs)');
-  assert.equal(pushes[pushes.length-9],code.indexOf('for(const is of OFC_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of OFC_ISSUES){is.fo=1;'.length,'then the Office’s crimson edict (4 December, office.test.mjs)');
-  assert.equal(pushes[pushes.length-8],code.indexOf('for(const is of TB_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of TB_ISSUES){is.fo=1;'.length,'then the lost tribes’ first-contact edicts (4 December, south-reaches.test.mjs)');
-  assert.equal(pushes[pushes.length-7],code.indexOf('for(const is of GR_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of GR_ISSUES){is.fo=1;'.length,'then Gerald’s ten (5 December, gerald.test.mjs)');
-  assert.equal(pushes[pushes.length-6],code.indexOf('for(const is of AN_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of AN_ISSUES){is.fo=1;'.length,'then the Academy of Music’s (6 December, anthem.test.mjs)');
-  assert.equal(pushes[pushes.length-5],code.indexOf('for(const is of ASJ_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of ASJ_ISSUES){is.fo=1;'.length,'then the Assembly’s summons (assembly-summons.test.mjs)');
-  assert.equal(pushes[pushes.length-4],code.indexOf('for(const is of SN_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of SN_ISSUES){is.fo=1;'.length,'then Bartholomew the snail’s (snail.test.mjs)');
-  assert.equal(pushes[pushes.length-3],code.indexOf('for(const is of BH_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of BH_ISSUES){is.fo=1;'.length,'then the Bigger Hammer’s (bigger-hammer.test.mjs)');
-  assert.equal(pushes[pushes.length-2],code.indexOf('for(const is of CNL_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of CNL_ISSUES){is.fo=1;'.length,'then the canal edict (7 December, canals.test.mjs)');
-  assert.equal(pushes[pushes.length-1],code.indexOf('for(const is of EC_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of EC_ISSUES){is.fo=1;'.length,'then only the echo of war’s (war-echo.test.mjs)');
+  assert.equal(pushes[pushes.length-18],code.indexOf('for(const is of LND_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of LND_ISSUES){is.fo=1;'.length,'added after every older edict');
+  assert.equal(pushes[pushes.length-17],code.indexOf('for(const is of WAC_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of WAC_ISSUES){is.fo=1;'.length,'then the Council’s');
+  assert.equal(pushes[pushes.length-16],code.indexOf('for(const is of GS_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of GS_ISSUES){is.fo=1;'.length,'then the General Staff’s');
+  assert.equal(pushes[pushes.length-15],code.indexOf('for(const is of PP_ISSUES){ISSUES.push(is)')+'for(const is of PP_ISSUES){'.length,'then the edicts about places');
+  assert.equal(pushes[pushes.length-14],code.indexOf('for(const is of TX_CRS){ISSUES.push(is)')+'for(const is of TX_CRS){'.length,'then the tax revolts');
+  assert.equal(pushes[pushes.length-13],code.indexOf('for(const is of PTY_ISSUES){ISSUES.push(is)')+'for(const is of PTY_ISSUES){'.length,'then the party names’ rebrand edict');
+  assert.equal(pushes[pushes.length-12],code.indexOf('for(const is of SX_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of SX_ISSUES){is.fo=1;'.length,'then the sanctions edicts (1 December, sanctions.test.mjs)');
+  assert.equal(pushes[pushes.length-11],code.indexOf('for(const is of GWS_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of GWS_ISSUES){is.fo=1;'.length,'then the next wonders’ edicts (3 December, wonder-vote.test.mjs)');
+  assert.equal(pushes[pushes.length-10],code.indexOf('for(const is of OFC_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of OFC_ISSUES){is.fo=1;'.length,'then the Office’s crimson edict (4 December, office.test.mjs)');
+  assert.equal(pushes[pushes.length-9],code.indexOf('for(const is of TB_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of TB_ISSUES){is.fo=1;'.length,'then the lost tribes’ first-contact edicts (4 December, south-reaches.test.mjs)');
+  assert.equal(pushes[pushes.length-8],code.indexOf('for(const is of GR_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of GR_ISSUES){is.fo=1;'.length,'then Gerald’s ten (5 December, gerald.test.mjs)');
+  assert.equal(pushes[pushes.length-7],code.indexOf('for(const is of AN_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of AN_ISSUES){is.fo=1;'.length,'then the Academy of Music’s (6 December, anthem.test.mjs)');
+  assert.equal(pushes[pushes.length-6],code.indexOf('for(const is of ASJ_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of ASJ_ISSUES){is.fo=1;'.length,'then the Assembly’s summons (assembly-summons.test.mjs)');
+  assert.equal(pushes[pushes.length-5],code.indexOf('for(const is of SN_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of SN_ISSUES){is.fo=1;'.length,'then Bartholomew the snail’s (snail.test.mjs)');
+  assert.equal(pushes[pushes.length-4],code.indexOf('for(const is of BH_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of BH_ISSUES){is.fo=1;'.length,'then the Bigger Hammer’s (bigger-hammer.test.mjs)');
+  assert.equal(pushes[pushes.length-3],code.indexOf('for(const is of CNL_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of CNL_ISSUES){is.fo=1;'.length,'then the canal edict (7 December, canals.test.mjs)');
+  assert.equal(pushes[pushes.length-2],code.indexOf('for(const is of EC_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of EC_ISSUES){is.fo=1;'.length,'then the echo of war’s (war-echo.test.mjs)');
+  assert.equal(pushes[pushes.length-1],code.indexOf('for(const is of CSG_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of CSG_ISSUES){is.fo=1;'.length,'and only the siege edicts after them (city-sieges.test.mjs)');
   assert.match(readFileSync(new URL('../scripts/split-content.mjs',import.meta.url),'utf8'),/'LND_ISSUES'/);
   const pinned=readFileSync(new URL('./edict-order.txt',import.meta.url),'utf8').trim().split(/\r?\n/);
   assert.deepEqual(pinned.slice(-23,-14),J(L.map(x=>x.id)),'pinned in edict-order.txt, before the Council’s twelve and the General Staff’s two');
