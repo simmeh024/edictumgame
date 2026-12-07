@@ -141,7 +141,7 @@ try {
   check('a master result below full readiness gives a point, and says so', m.k === 'master' && m.rp === 1 && m.ready === 3 && /gave your army an extra readiness point/.test(m.txt), m);
   m = await masterRun((n, now) => { n.ready = 2; n.readyAt = now; });
   check('another within 30 minutes gives none, and says why', m.k === 'master' && m.rp === -1 && m.ready === 2 && /in the last 30 minutes/.test(m.txt), m);
-  m = await masterRun((n, now) => { n.intel = []; n.ready = 11; n.readyAt = now; });
+  m = await masterRun((n, now) => { n.intel = []; n.ready = 40; n.readyAt = now; }); /* above any army's most (21), so full */
   check('at full readiness none, and the report says the army is already fully ready', m.k === 'master' && m.rp === 0 && /already fully ready/.test(m.txt), m);
   await shot(page, 'desktop-master');
   await fresh(d); await d.go('intel'); await page.click('[data-act="ib-tab"][data-t="ops"]'); await sleep(100);

@@ -24,6 +24,7 @@ import { flagUpOp, isFlagUpOp } from './flagup.js';
 import { pace, ipRule, ipOf } from './pace.js';
 import { regionOnline } from './presence.js';
 import { regionChat, isRegionChatOp } from './regionchat.js';
+import { gifs, isGifOp } from './gifs.js';
 import { ambassador, isAmbOp } from './ambassador.js';
 import { mentors, isMtOp } from './mentors.js';
 import { supply, isSupplyOp } from './supply.js';
@@ -35,7 +36,7 @@ import { colloquium, isColloquiumOp } from './colloquium.js';
 import { xmSettle, xmNowMs } from './xmas-rules.js';
 import { rsSettle } from './research-rules.js';
 import { bqSettle, bqCapAt, bqClubAt, bqWaitingCount, BQ_BASE } from './build-rules.js';
-import { anSettle, anNeedsClub } from './anthem-rules.js';
+import { anSettle, anNeedsClub, anRecSettle } from './anthem-rules.js';
 import { efoCfg, efoRoom, efoFound, efoRefuseFull, efoSalt } from './efo.js';
 
 const regions = new Set(DATA.regions.map(r => r.id));
@@ -222,7 +223,12 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
     if (anNeedsClub(n, before)) { const shop = await shopRead(); club = bqClubAt(shop.exists ? shop.get('vip') : null, now); }
     const k = anSettle(n, before, now, club);
     if (k === 'club' || k === 'refused') console.warn('anthem-rules', who.uid, k);
-  } catch (x) { console.error('anthem-rules', who.uid, x && x.message); if (before && before.anth) n.anth = before.anth; else delete n.anth; }
+    /* a recorded anthem: an admin's alone */
+    if (anRecSettle(n, before, now, who.admin === true) === 'refused') console.warn('anthem-rules', who.uid, 'recording refused');
+  } catch (x) {
+    console.error('anthem-rules', who.uid, x && x.message); if (before && before.anth) n.anth = before.anth; else delete n.anth;
+    if (before && before.anthR) n.anthR = before.anthR; else delete n.anthR;
+  }
   let most = Infinity, pop = p.pop, carry = null;
   if (!e.saved.exists) {
     const c = await createCap(tx, db, who, e, p, d.from, carryHash(d.fk), now);
@@ -1173,19 +1179,46 @@ async function newsUpvote(db, who, d) {
   });
 }
 
+/* The Hall of Anthems (game/edictum.html, anHall): a nation stands for another nation's adopted anthem in its own region,
+   or sits down again. The counts are anHall/<region> s.<uid>: [the adoption they count for (anth.at), the count], so an
+   anthem adopted anew starts again from nothing; the anthems a player stood for are their anHallMe document's k
+   ('<uid>@<at>', the latest 300). Not for one's own anthem, nor one of another region. */
+async function anStand(db, who, d) {
+  const to = typeof d.to === 'string' && /^[\w-]{1,128}$/.test(d.to) ? d.to : '';
+  if (!to) throw new HttpsError('invalid-argument', 'Choose an anthem.');
+  if (to === who.uid) refuse('an_own', 'You cannot stand for your own anthem.');
+  return db.runTransaction(async tx => {
+    const e = await eligibility(tx, who, { linked: false }), reg = e.n.reg;
+    if (!reg) refuse('an_region', 'Found your nation in a region first.');
+    const hallRef = db.doc('anHall/' + reg), meRef = db.doc('anHallMe/' + who.uid);
+    const [t, h, m] = await Promise.all([tx.get(db.doc('nations/' + to)), tx.get(hallRef), tx.get(meRef)]);
+    const x = nationJSON(t), a = x && x.anth;
+    if (!t.exists || !a || typeof a !== 'object' || !(Number(a.at) > 0)) refuse('an_missing', 'That nation has no anthem now.');
+    if (x.reg !== reg) refuse('an_region', 'Stand for the anthems of your own region.');
+    const at = Number(a.at), key = to + '@' + at;
+    const mine = m.exists && Array.isArray(m.get('k')) ? m.get('k').filter(v => typeof v === 'string') : [], on = !mine.includes(key);
+    const was = h.exists && h.get('s') && Array.isArray(h.get('s')[to]) ? h.get('s')[to] : null;
+    const n0 = was && was[0] === at ? Math.max(0, Number(was[1]) || 0) : 0, count = Math.max(0, n0 + (on ? 1 : -1));
+    tx.set(hallRef, { s: { [to]: [at, count] } }, { merge: true });
+    const next = on ? mine.filter(v => !v.startsWith(to + '@')).concat(key).slice(-300) : mine.filter(v => v !== key);
+    if (next.length) tx.set(meRef, { k: next }); else tx.delete(meRef);
+    return { n: count, on, at };
+  });
+}
+
 /* what civic answers: anything else is refused before it reads a thing. An Assembly action reads every nation of the
    region in its transaction (only a Registered Nation a day old gets that far), so it is paced more closely (functions/pace.js) */
 const ASSEMBLY_ACTS = new Set(['vote', 'propose', 'withdraw', 'endorse', 'endorseMany', 'standing', 'proxy', 'support', 'agenda', 'message', 'paper', 'resign', 'rejoin', 'sway', 'veto', 'emergency', 'order', 'cabinet', 'quitpost']);
 const VETO_GAP = 4;
 const CIVIC_OPS = new Set(['authorizeSave', 'save', 'carryKey', 'newsComment', 'newsModerate', 'newsReact', 'newsVote', 'newsClick', 'newsUpvote', 'renamed',
-  'cbTopic', 'cbReply', 'cbEdit', 'cbDelete', 'cbMod', 'cbPost', 'cbFollow', 'cbReact', 'cbSig', 'topic', 'topicReact', 'state', 'book', 'online', 'chatDelegates', 'xmClock', ...ASSEMBLY_ACTS]);
+  'cbTopic', 'cbReply', 'cbEdit', 'cbDelete', 'cbMod', 'cbPost', 'cbFollow', 'cbReact', 'cbSig', 'topic', 'topicReact', 'state', 'book', 'online', 'chatDelegates', 'xmClock', 'anStand', ...ASSEMBLY_ACTS]);
 
 /* One vCPU serves up to 80 requests at once; a smaller share of one serves a single request, and every nation
    save asks here for its permit. maxInstances still caps the bill. */
 export const civic = onCall({ region: 'europe-west1', maxInstances: 10, cpu: 1, memory: '512MiB', concurrency: 80, timeoutSeconds: 60 }, async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const d = req.data && typeof req.data === 'object' ? req.data : {}, uid = req.auth.uid, op = typeof d.op === 'string' ? d.op : '';
-  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isFlagOp(op) && !isRegionChatOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isFlagUpOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
+  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isFlagOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isFlagUpOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
   // a nation saves at most once a second (firestore.rules), so 30 at once and one a second is more than any game sends
   // a reaction rewrites a message every reader of the region's board listens to: 20 at once, then one every 4 seconds
   pace([['c:' + uid, 30, 1], ...ipRule(req, 'ci', 300, 15), ...(ASSEMBLY_ACTS.has(op) ? [['ca:' + uid, 20, 1 / 3]] : []), ...(op === 'topicReact' || op === 'cbReact' || op === 'newsUpvote' ? [['cr:' + uid, 20, 1 / 4]] : []),
@@ -1203,6 +1236,8 @@ export const civic = onCall({ region: 'europe-west1', maxInstances: 10, cpu: 1, 
     // a page of the Book of Resolutions: ten at once, then one every five seconds
     ...(op === 'book' ? [['cbk:' + uid, 10, 1 / 5]] : []),
     // a line in the region chat: the transaction paces it exactly (regionchat.js); this only stops a flood before it reads
+    // a GIF search (gifs.js): the player's hour is counted exactly there; this stops a flood of key presses before it reads
+    ...(isGifOp(op) ? [['gf:' + uid, 8, 1 / 2]] : []),
     ...(isRegionChatOp(op) ? [['rc:' + uid, 15, 1]] : []), ...(op === 'rcReact' ? [['rcr:' + uid, 20, 1 / 2]] : []), ...(op === 'rcAskUp' ? [['rcq:' + uid, 8, 1 / 20]] : []),
     // the Ambassador's Desk (ambassador.js): the round is read on every page and kept a minute, the rest are a few
     // presses an hour, so ten at once and then one every two seconds is far more than a person can use
@@ -1232,7 +1267,9 @@ export const civic = onCall({ region: 'europe-west1', maxInstances: 10, cpu: 1, 
     // who of a region is online (presence.js): the Region page asks every two minutes; six at once, then one in 20 s
     ...(op === 'online' ? [['con:' + uid, 6, 1 / 20]] : []),
     // the Christmas calendar's clock: asked when the page opens, then every half hour at most
-    ...(op === 'xmClock' ? [['xc:' + uid, 6, 1 / 30]] : [])]);
+    ...(op === 'xmClock' ? [['xc:' + uid, 6, 1 / 30]] : []),
+    // standing for an anthem in the Hall of Anthems: a row of them at once, then one every three seconds
+    ...(op === 'anStand' ? [['as:' + uid, 20, 1 / 3]] : [])]);
   /* the server's time, for the Christmas calendar's countdown and its answers (game/edictum.html, xmSync) */
   if (op === 'xmClock') return { now: xmNowMs() };
   /* read-only and public (the green dot on the Region page), so asked before the account is looked up */
@@ -1264,6 +1301,7 @@ export const civic = onCall({ region: 'europe-west1', maxInstances: 10, cpu: 1, 
   if (d.op === 'newsVote') return newsTally(db, who, d, 'v');
   if (d.op === 'newsClick') return newsClick(db, who, d);
   if (d.op === 'newsUpvote') return newsUpvote(db, who, d);
+  if (d.op === 'anStand') return anStand(db, who, d);
   if (d.op === 'renamed') return renamed(db, who);
   if (d.op === 'cbTopic') return cbTopic(db, who, d, regions);
   if (d.op === 'cbReply') return cbReply(db, who, d, regions);
@@ -1283,6 +1321,7 @@ export const civic = onCall({ region: 'europe-west1', maxInstances: 10, cpu: 1, 
   if (isCertamenOp(d.op)) return certamenOp(db, who, d);
   if (isFlagUpOp(d.op)) return flagUpOp(db, who, d);
   if (isRegionChatOp(d.op)) return regionChat(db, who, d, regions);
+  if (isGifOp(d.op)) return gifs(db, who, d);
   if (isAmbOp(d.op)) return ambassador(db, who, d, regions);
   if (isMtOp(d.op)) return mentors(db, who, d, regions);
   if (isCouncilOp(d.op)) return council(db, who, d, { regions, eligibility, delegateOf: reg => councilDelegate(db, reg), flagsOf: ids => councilFlags(db, ids) });

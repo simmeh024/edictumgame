@@ -157,7 +157,7 @@ try {
   /* a win, then a loss, from the page's own roll */
   for (const [name, r] of [['battle-won', 0.08], ['battle-lost', 0.97]]) {
     /* a hex of theirs still on the front: the one just taken is ours now */
-    const c = await ev(p => { const G = window.__game, T = G.territory(), di = T.byId[p.D]; for (const q of G.frontier(T).keys()) if (T.owner[q] === di) return q; return -1; }, plan);
+    const c = await ev(p => { const G = window.__game, T = G.territory(), di = T.byId[p.D], P = window.EDICTUM_PROBE && window.EDICTUM_PROBE.csg; for (const q of G.frontier(T).keys()) if (T.owner[q] === di && !(P && P.csgCity(T, q))) return q; return -1; }, plan);
     if (!(c >= 0)) { console.log('no hex left to attack for ' + name); break; }
     await ev(c => { const G = window.__game, n = G.clone(G.S.nation); n.ready = 3; n.readyAt = Date.now(); G.commit(n); G.S.mapTarget = c; G.updateMapPanel(); }, c);
     await ev(v => { const r = Math.random; Math.random = () => v; window.__restoreRandom = () => { Math.random = r; }; }, r);

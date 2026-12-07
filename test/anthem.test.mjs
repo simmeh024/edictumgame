@@ -7,13 +7,14 @@ import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AN, anNorm, anSettle, anNeedsClub, anPremium, anMusic } from '../functions/anthem-rules.js';
+import { AN, anNorm, anSettle, anNeedsClub, anPremium, anMusic, anNeed } from '../functions/anthem-rules.js';
 
 const E = createRequire(import.meta.url)('../src/anthem.js');
 const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
 const shim = readFileSync(new URL('../src/shim.js', import.meta.url), 'utf8');
 const build = readFileSync(new URL('../build.py', import.meta.url), 'utf8');
 const civic = readFileSync(new URL('../functions/civic.js', import.meta.url), 'utf8');
+const rules = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
 const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.ok(i >= 0 && j > i, `source has ${a} … ${b}`); return src.slice(i, j); };
 const DAY = 864e5;
 const base = { s: 829104, v: 1, st: 'orchestral', mo: 'triumphant', k: 2, sc: 'major', bpm: 96, du: 30, ins: ['brass', 'strings', 'drums', 'piano'] };
@@ -89,11 +90,21 @@ test('the game, the server and the composer know the same choices', () => {
   assert.deepEqual(AN.STYLES, E.STYLES); assert.deepEqual(AN.CLUB_STYLES, E.CLUB_STYLES); assert.deepEqual(AN.MOODS, E.MOODS);
   assert.deepEqual(AN.INSTS, E.INSTS); assert.deepEqual(AN.CLUB_INSTS, E.CLUB_INSTS); assert.deepEqual(AN.DURS, E.DURS); assert.equal(AN.VERSION, E.VERSION);
   for (const k of [...E.STYLES, ...E.MOODS, ...E.INSTS]) assert.equal(G.AN_NM[k], E.NAMES[k], k);
-  /* the free studio: the spec's eight styles and eight instruments, then rock, K-pop and cyberpunk with a rock band and a synth; 15 and 30 seconds */
+  /* the free studio: the spec's eight styles and eight instruments, then rock, K-pop and cyberpunk with a rock band and a synth,
+     the Conservatory's six, and the third edition's eight styles and thirteen instruments; 15, 30 and 45 seconds */
   assert.deepEqual(E.STYLES.filter(s => !E.CLUB_STYLES.includes(s)), ['orchestral', 'march', 'royal', 'medieval', 'folk', 'revolutionary', 'classical', 'modern', 'rock', 'kpop', 'cyberpunk',
-    'baroque', 'shanty', 'lullaby', 'opera', 'bigband', 'tango']);
-  assert.deepEqual(E.INSTS.filter(s => !E.CLUB_INSTS.includes(s)), ['brass', 'strings', 'drums', 'piano', 'organ', 'flute', 'harp', 'choir', 'guitar', 'bassgtr', 'kit', 'synth']);
-  assert.deepEqual(AN.PERC, E.PERC); assert.deepEqual(J(G.AN_PERC), ['drums', 'timpani', 'kit']);
+    'baroque', 'shanty', 'lullaby', 'opera', 'bigband', 'tango', 'mariachi', 'samba', 'reggae', 'reel', 'gospel', 'chiptune', 'epic', 'space']);
+  assert.deepEqual(E.INSTS.filter(s => !E.CLUB_INSTS.includes(s)), ['brass', 'strings', 'drums', 'piano', 'organ', 'flute', 'harp', 'choir', 'guitar', 'bassgtr', 'kit', 'synth',
+    'trumpet', 'sax', 'harpsi', 'marimba', 'steeldr', 'banjo', 'mandolin', 'sitar', 'koto', 'panflute', 'taiko', 'claps', 'chip']);
+  assert.deepEqual(E.DURS.filter(d => !E.CLUB_DURS.includes(d)), [15, 30, 45], 'up to 45 seconds for everyone'); assert.deepEqual(E.CLUB_DURS, [60, 75, 90]);
+  assert.deepEqual(AN.PERC, E.PERC); assert.deepEqual(J(G.AN_PERC), ['drums', 'timpani', 'kit', 'taiko', 'claps']);
+  assert.deepEqual(AN.CLUB_DURS, E.CLUB_DURS);
+  /* the third edition: time signatures, the parts, the mix, and what makes a recipe version 2 */
+  assert.deepEqual(J(G.AN_TS), E.METRES); assert.deepEqual(AN.METRES, E.METRES); assert.deepEqual(E.METRES, ['6/8', '5/4', '7/8']);
+  assert.deepEqual(J(G.AN_FM), E.FM_KEYS); assert.deepEqual(AN.FM_KEYS, E.FM_KEYS); assert.equal(G.AN_FM_MAX, E.FM_MAX); assert.equal(AN.FM_MAX, E.FM_MAX);
+  assert.deepEqual(J(G.AN_SX), E.SX_KEYS); assert.deepEqual(AN.SX_KEYS, E.SX_KEYS); assert.equal(G.AN_MX_LV, E.MX_LV); assert.equal(AN.MX_LV, E.MX_LV);
+  assert.deepEqual(J(G.AN_V2), { st: E.V2_STY, mo: E.V2_MOOD, ins: E.V2_INS, du: E.V2_DURS });
+  assert.deepEqual(E.V2_STY, E.STYLES.slice(20)); assert.deepEqual(E.V2_MOOD, E.MOODS.slice(10)); assert.deepEqual(E.V2_INS, E.INSTS.slice(20)); assert.deepEqual(E.V2_DURS, [75, 90]);
   assert.equal(G.AN_MV_MAX, E.MV_MAX); assert.equal(G.AN_MV_STEP, E.MV_STEP); assert.equal(G.AN_MV_T, E.MV_T);
   assert.equal(AN.MV_MAX, E.MV_MAX); assert.equal(AN.MV_STEP, E.MV_STEP); assert.equal(AN.MV_T, E.MV_T);
 });
@@ -129,7 +140,7 @@ test('the newer styles, atmospheres and instruments, each playing as its kind', 
 
 test('the Conservatory’s six styles: their own chords, metres and grooves, pinned like the rest', () => {
   const CV = ['baroque', 'shanty', 'lullaby', 'opera', 'bigband', 'tango'];
-  assert.deepEqual(E.STYLES.slice(-6), CV, 'last in the list, after every older style');
+  assert.deepEqual(E.STYLES.slice(14, 20), CV, 'after every older style, before the third edition');
   const R = {
     baroque: [{ s: 71, v: 1, st: 'baroque', mo: 'imperial', k: 2, sc: 'major', bpm: 104, du: 30, ins: ['strings', 'organ', 'flute', 'harp'] }, 'd92cbf73ecb374bd'],
     shanty: [{ s: 72, v: 1, st: 'shanty', mo: 'patriotic', k: 9, sc: 'minor', bpm: 100, du: 30, ins: ['choir', 'accord', 'strings', 'drums'] }, '7053d2ac60b7468e'],
@@ -143,7 +154,8 @@ test('the Conservatory’s six styles: their own chords, metres and grooves, pin
     assert.equal(S.yp, 1, st + ': chords of its own'); assert.ok(!S.xp, st);
     assert.ok(E._KIT[S.kt] && E._DR[S.dr], st + ': drums and a kit groove');
     assert.equal(S.bass[0], 'bassgtr', st + ': a bass guitar takes the bass, as in the older styles');
-    for (const i of E.INSTS.filter(i => !E.PERC.includes(i))) assert.ok(S.lead.includes(i) && (i === 'glock' || i === 'bells' || i === 'flute' || i === 'pipes' || S.bass.includes(i) || i === 'guitar'), `${st} names ${i}`);
+    for (const i of E.INSTS.slice(0, 20).filter(i => !E.PERC.includes(i))) assert.ok(S.lead.includes(i) && (i === 'glock' || i === 'bells' || i === 'flute' || i === 'pipes' || S.bass.includes(i) || i === 'guitar'), `${st} names ${i}`);
+    for (const i of E.V2_INS.filter(i => !E.PERC.includes(i))) assert.ok(S.lead.includes(i), `${st} lets the ${i} lead`);
     /* every progression is four bars, of chords the composer has, A and B ending on the dominant, the rest on the tonic */
     const P = E._YPROG[st];
     for (const k of ['A', 'C', 'B', 'R', 'E2', 'E3']) for (const [str] of P[k]) {
@@ -167,7 +179,175 @@ test('the Conservatory’s six styles: their own chords, metres and grooves, pin
   const bar0 = tg.tracks.bassgtr.filter(x => x[0] >= 4 * tg.barT && x[0] < 5 * tg.barT).map(x => x[0] - 4 * tg.barT);
   assert.deepEqual(bar0.slice(0, 3), [0, 18, 36], 'three, three and two');
   /* the older styles draw from the older chords, never these */
-  for (const st of E.STYLES.slice(0, -6)) assert.ok(!E._ST[st].yp, st);
+  for (const st of E.STYLES.slice(0, 14)) assert.ok(!E._ST[st].yp, st);
+});
+
+const fp3 = {
+  mariachi: [{ s: 81, v: 2, st: 'mariachi', mo: 'playful', k: 7, sc: 'major', bpm: 126, du: 30, ins: ['trumpet', 'strings', 'mandolin', 'harp', 'bassgtr'] }, '83aaa4cd91906a19'],
+  samba: [{ s: 82, v: 2, st: 'samba', mo: 'energetic', k: 2, sc: 'major', bpm: 100, du: 30, ins: ['trumpet', 'mandolin', 'kit', 'claps', 'bassgtr'] }, '30b33e12014da0c0'],
+  reggae: [{ s: 83, v: 2, st: 'reggae', mo: 'hopeful', k: 9, sc: 'minor', bpm: 76, du: 45, ins: ['organ', 'epiano', 'bassgtr', 'kit', 'sax'] }, '0fb7e9f4834b43f1'],
+  reel: [{ s: 84, v: 2, st: 'reel', mo: 'playful', k: 2, sc: 'major', bpm: 112, du: 30, ins: ['strings', 'flute', 'banjo', 'mandolin', 'drums'] }, '6e7989292850766a'],
+  gospel: [{ s: 85, v: 2, st: 'gospel', mo: 'hopeful', k: 5, sc: 'major', bpm: 72, du: 45, ins: ['choir', 'organ', 'piano', 'bassgtr', 'claps'] }, 'd3b7610f716acde9'],
+  chiptune: [{ s: 86, v: 2, st: 'chiptune', mo: 'playful', k: 0, sc: 'major', bpm: 140, du: 30, ins: ['chip', 'kit'] }, '3bef84d3d903db4e'],
+  epic: [{ s: 87, v: 2, st: 'epic', mo: 'defiant', k: 2, sc: 'minor', bpm: 84, du: 60, ins: ['strings', 'brass', 'choir', 'taiko', 'timpani'] }, 'c84a42b2ddceed66'],
+  space: [{ s: 88, v: 2, st: 'space', mo: 'nostalgic', k: 4, sc: 'minor', bpm: 66, du: 45, ins: ['synth', 'choir', 'piano', 'koto'] }, '6c256811667eabb1'],
+};
+test('the third edition: eight styles, five atmospheres and thirteen instruments, pinned like the rest', () => {
+  for (const [st, [cfg, f]] of Object.entries(fp3)) {
+    const a = E.compose(cfg), S = E._ST[st];
+    assert.equal(fp(a), f, st + ' keeps its notes'); assert.equal(E.need(cfg), 2, st + ': version 2');
+    assert.equal(S.yp, 1, st + ': chords of its own'); assert.ok(E._KIT[S.kt], st + ': a groove for the kit');
+    const P = E._YPROG[st];
+    for (const k of ['A', 'C', 'B', 'R', 'E2', 'E3']) for (const [str] of P[k]) {
+      const bars = str.split(' '), last = bars[bars.length - 1].split('.').pop();
+      assert.equal(bars.length, k === 'E2' ? 2 : k === 'E3' ? 3 : 4, `${st} ${k} ${str}`);
+      for (const b of bars) for (const c of b.split('.')) assert.ok(E._CH[c], `${st}: ${c}`);
+      assert.ok(k === 'A' || k === 'B' ? ['V', 'V7'].includes(last) : last === 'I', `${st} ${k} ${str} ends where its kind ends`);
+    }
+    const rh = E._RH[S.rh], barT = S.bpb * E.TPB;
+    for (const kind of ['m', 'f', 'h', 'e']) for (const r of rh[kind]) assert.equal(E._rhTicks(r, rh.u).reduce((x, y) => x + y, 0), barT, `${st} ${kind} ${r}`);
+    for (const [i, tr] of Object.entries(a.tracks)) for (const x of tr) assert.ok(x[0] >= 0 && x[1] > 0 && x[0] + x[1] <= a.endT + 1 && x[2] >= 24 && x[2] <= 108, `${st} ${i}`);
+  }
+  /* each plays as its kind: the mariachi in three, the gospel in twelve, the reggae's and the samba's off-beat chords */
+  assert.equal(E._ST.mariachi.bpb, 3); assert.equal(E._ST.gospel.sub, 3);
+  const rg = E.compose(fp3.reggae[0]), sb = E.compose(fp3.samba[0]);
+  assert.equal(rg.roles.epiano, 'comp'); assert.equal(sb.roles.mandolin, 'comp');
+  const last = Math.max(...rg.tracks.epiano.map(x => x[0]));
+  assert.ok(rg.tracks.epiano.every(x => x[0] === last || x[0] % E.TPB !== 0), 'the reggae’s chords off the beat, up to the held last one');
+  /* the taiko's great drum and small one, the claps' one sound, never a pitch */
+  const ep = E.compose(fp3.epic[0]), gs = E.compose(fp3.gospel[0]);
+  assert.ok(ep.tracks.taiko.length > 10 && ep.tracks.taiko.every(x => x[2] === 36 || x[2] === 47));
+  assert.ok(gs.tracks.claps.length > 10 && gs.tracks.claps.every(x => x[2] === 39));
+  /* every new instrument with a tune carries an anthem alone, in every style; the drums alone never */
+  for (const i of E.V2_INS.filter(i => !E.PERC.includes(i))) for (const st of E.STYLES) assert.ok(E.compose({ ...base, v: 2, st, ins: [i] }), `${st}: the ${i}`);
+  for (const i of ['taiko', 'claps']) { assert.equal(E.norm({ ...base, v: 2, ins: [i] }), null); assert.equal(anNorm({ ...base, v: 2, ins: [i, 'kit'] }), null); }
+  for (const i of E.INSTS) { assert.equal(typeof E._V[i], 'function', i); const m = E.MIX[i]; assert.ok(m && m[0] > 0 && m[0] <= 1 && Math.abs(m[1]) <= 1 && m[2] >= 0, i + ': a place in the orchestra'); }
+  /* the new atmospheres each write their own music */
+  const sig = c => fp(E.compose(c)), b0 = sig({ ...base, v: 2 });
+  for (const mo of E.V2_MOOD) assert.notEqual(sig({ ...base, v: 2, mo }), b0, mo);
+  /* the older styles draw from the older chords, the third edition from its own */
+  for (const st of E.V2_STY) assert.ok(E._YPROG[st], st);
+});
+
+test('a time signature over any style: every bar full, and the beat it asks for', () => {
+  const R = { '6/8': ['cac2d335f8b380d6', 2, 3], '5/4': ['ebbc6b245589200a', 5, 2], '7/8': ['7fb48a2b86386c18', 3.5, 2] };
+  for (const ts of E.METRES) {
+    const M = E._MT[ts], rh = E._RH[M.rh], barT = M.bpb * E.TPB, a = E.compose({ ...base, v: 2, ts });
+    assert.equal(fp(a), R[ts][0], ts + ' keeps its notes'); assert.equal(a.bpb, R[ts][1]); assert.equal(a.sub, R[ts][2]); assert.equal(a.ts, ts);
+    for (const kind of ['m', 'f', 'h', 'e']) for (const r of rh[kind]) assert.equal(E._rhTicks(r, rh.u).reduce((x, y) => x + y, 0), barT, `${ts} ${kind} ${r}`);
+    for (const st of E.STYLES) for (const du of [15, 45, 90]) {
+      const c = E.compose({ ...base, v: 2, st, ts, du, s: 3000 + du });
+      assert.ok(c && c.bars >= 4 && c.barT === barT, `${st} in ${ts}`);
+      for (const [i, tr] of Object.entries(c.tracks)) for (const x of tr) assert.ok(x[0] >= 0 && x[1] > 0 && x[0] + x[1] <= c.endT + 1, `${st} ${ts} ${du} ${i}`);
+      /* one note of the tune at a time */
+      for (let j = 1; j < c.mel.length; j++) assert.ok(c.mel[j][0] >= c.mel[j - 1][0] + c.mel[j - 1][1] - 1e-9, `${st} ${ts}: the tune sings one note at a time`);
+    }
+  }
+  assert.equal(E.need({ ...base, ts: '5/4' }), 2); assert.equal(E.norm({ ...base, ts: '4/4' }).ts, undefined, 'only the three');
+});
+
+test('the order of the parts, who plays when and the mix', () => {
+  /* the order: the parts played as listed, as many as the length holds */
+  const c60 = { ...base, v: 2, du: 60 }, a0 = E.compose(c60);
+  assert.ok(a0.q >= 4, 'a minute holds four parts');
+  const a1 = E.compose({ ...c60, fm: ['C', 'C', 'R', 'A', 'B', 'B', 'A'] });
+  assert.deepEqual(J(a1.form), ['C', 'C', 'R', 'A', 'B', 'B', 'A'].slice(0, a0.q)); assert.equal(a1.q, a0.q);
+  assert.deepEqual(a1.secs.filter(s => s.k !== 'intro' && s.k !== 'coda').map(s => s.k), J(a1.form));
+  /* fewer parts, a shorter anthem */
+  const a2 = E.compose({ ...c60, fm: ['C'] });
+  assert.ok(a2.sec < a0.sec * .6 && a2.form.length === 1);
+  /* a part moved takes its tune: the first three bars of the middle parts are the same notes wherever they stand */
+  const part = (a, k) => { const s = a.secs.find(x => x.k === k); return a.mel.filter(n => n[0] >= s.b0 * a.barT && n[0] < (s.b0 + 3) * a.barT).map(n => [n[0] - s.b0 * a.barT, n[2]]); };
+  for (let s = 1; s < 40; s++) {
+    const c = { ...c60, s: s * 977, st: E.STYLES[s % E.STYLES.length], mo: E.MOODS[s % E.MOODS.length] };
+    const x = E.compose({ ...c, fm: ['A', 'C', 'B', 'R'] }), y = E.compose({ ...c, fm: ['A', 'B', 'C', 'R'] });
+    for (const k of ['B', 'C']) { const p = part(x, k), q = part(y, k); assert.ok(p.length === q.length && p.every((n, j) => n[0] === q[j][0] && (n[1] - q[j][1]) % 12 === 0), `${c.st}: the ${k} keeps its tune`); }
+  }
+  assert.deepEqual(E.form(['A', 'X', 'C', 3]), ['A', 'C']); assert.equal(E.norm({ ...c60, fm: Array(30).fill('C') }).fm.length, E.FM_MAX);
+  /* who plays when: an instrument sitting a part out has no notes there, and nothing else changes */
+  const b = E.compose({ ...base, v: 2 }), sx = E.compose({ ...base, v: 2, sx: { C: ['strings'] } }), C = b.secs.find(s => s.k === 'C'), inC = x => x[0] >= C.b0 * b.barT && x[0] < C.b1 * b.barT;
+  assert.ok(b.tracks.strings.some(inC) && !sx.tracks.strings.some(inC), 'the strings sit out the refrain');
+  assert.deepEqual(J(sx.tracks.strings), J(b.tracks.strings.filter(x => !inC(x))));
+  for (const i of ['brass', 'drums', 'piano']) assert.deepEqual(J(sx.tracks[i]), J(b.tracks[i]), i);
+  assert.deepEqual(J(E.sits({ C: ['strings', 'kazoo', 'organ'], Z: ['brass'], A: [] }, base.ins)), { C: ['strings'] }, 'only parts there are, instruments that play');
+  /* the mix: what is composed is the same, the mix is applied as it plays */
+  const mx = { brass: [120, -40], drums: [0, 0] };
+  assert.deepEqual(J(E.compose({ ...base, v: 2, mx }).tracks), J(b.tracks));
+  assert.deepEqual(J(E.mixOf({ ...mx, piano: [151, 0], strings: [50, 101], organ: [50, 0] }, base.ins)), mx, 'whole numbers in range, instruments that play');
+  assert.equal(E.mixLv('brass', mx), E.MIX.brass[0] * 1.2); assert.equal(E.mixLv('drums', mx), 0, 'level 0: muted');
+  assert.equal(E.mixPan('brass', mx), -.4); assert.equal(E.mixPan('piano', mx), E.MIX.piano[1], 'not set: its own place');
+  assert.equal(E.mixLv('piano', mx, 'brass'), 0, 'another played alone'); assert.equal(E.mixLv('brass', mx, 'brass'), E.MIX.brass[0] * 1.2);
+  /* the game: the mix composes nothing again (anArrKey), but it is music to save (anMusic) */
+  const g = G.anClean({ ...base, v: 2, mx });
+  assert.equal(G.anArrKey(g), G.anArrKey(G.anClean({ ...base, v: 2 }))); assert.notEqual(G.anMusic(g), G.anMusic(G.anClean({ ...base, v: 2 })));
+  /* a change of order or time signature writes another tune (moved notes go with the old one); the mix and who plays when do not */
+  const k0 = G.anTuneKey(base);
+  for (const [k, v] of [['ts', '7/8'], ['fm', ['C', 'A']]]) assert.notEqual(G.anTuneKey({ ...base, [k]: v }), k0, k);
+  for (const [k, v] of [['mx', mx], ['sx', { C: ['brass'] }]]) assert.equal(G.anTuneKey({ ...base, [k]: v }), k0, k);
+});
+
+test('the version a recipe needs: composer, game and server agree, and an anthem without the third edition stays version 1', () => {
+  const v1 = [base, { ...base, du: 45 }, { ...base, du: 60 }, { ...base, st: 'tango', ins: ['accord', 'strings'] }, { ...base, mo: 'dark' }, { ...base, ins: ['guitar', 'synpad'] }, { ...base, mv: [[3, 1]] }];
+  const v2 = [{ ...base, st: 'samba' }, { ...base, mo: 'romantic' }, { ...base, du: 75 }, { ...base, du: 90 }, { ...base, ins: ['brass', 'chip'] }, { ...base, ins: ['piano', 'claps'] },
+    { ...base, ts: '6/8' }, { ...base, fm: ['C', 'A'] }, { ...base, sx: { A: ['brass'] } }, { ...base, mx: { brass: [80, 0] } }];
+  for (const c of v1) {
+    assert.equal(E.need(c), 1, JSON.stringify(c)); assert.equal(G.anNeed(G.anClean(c)), 1); assert.equal(anNeed(anNorm(c)), 1);
+    /* the music string an older page and server wrote: unchanged */
+    assert.equal(G.anMusic(G.anClean(c)), JSON.stringify([c.s, 1, c.st, c.mo, c.k, c.sc, c.bpm, c.du, E.INSTS.filter(i => c.ins.includes(i))].concat(c.mv ? [c.mv] : [])));
+  }
+  for (const c of v2) {
+    const c2 = { ...c, v: 2 };
+    assert.equal(E.need(c), 2, JSON.stringify(c)); assert.equal(G.anNeed(G.anClean(c2)), 2); assert.equal(anNeed(anNorm(c2)), 2);
+    assert.equal(anNorm(c), null, 'version 1 holding the third edition: not a recipe the server takes'); assert.ok(anNorm(c2));
+    assert.equal(G.anClean(c).v, 2, 'the game reads it as the version it needs');
+    assert.equal(G.anMusic(G.anClean(c2)), anMusic(anNorm(c2)), 'the game and the server write its music alike');
+    assert.ok(E.compose(c2));
+  }
+  /* the server is strict: the parts and the mix as the page writes them, else nothing */
+  for (const bad of [{ ts: '4/4' }, { fm: [] }, { fm: ['X'] }, { fm: Array(25).fill('A') }, { sx: { A: ['organ'] } }, { sx: { Z: ['brass'] } }, { sx: { A: [] } }, { sx: { A: ['brass', 'brass'] } },
+    { mx: { brass: [151, 0] } }, { mx: { brass: [10, -101] } }, { mx: { organ: [10, 0] } }, { mx: { brass: [1.5, 0] } }, { mx: [] }])
+    assert.equal(anNorm({ ...base, v: 2, ...bad }), null, JSON.stringify(bad));
+  assert.deepEqual(anNorm({ ...base, v: 2, sx: { C: ['piano', 'brass'] } }).sx, { C: ['brass', 'piano'] }, 'in the list’s order');
+  /* the Studio's composition: tidied after every change, version 1 again once the third edition is gone from it */
+  const d = { ...base, ins: ['brass', 'chip', 'piano'], sx: { A: ['chip'], C: ['piano'] }, mx: { chip: [50, 0], brass: [80, 10] }, ts: '7/8', fm: ['A'] };
+  G.anTidy(d); assert.equal(d.v, 2);
+  d.ins = ['brass', 'piano']; delete d.ts; delete d.fm; delete d.mx.brass; G.anTidy(d);
+  assert.deepEqual(J(d.sx), { C: ['piano'] }); assert.ok(!('mx' in d), 'the mix of an instrument taken out goes'); assert.equal(d.v, 2);
+  delete d.sx; G.anTidy(d); assert.equal(d.v, 1, 'nothing of the third edition left: version 1, which an older page still plays');
+  assert.equal(G.anFresh({ name: 'N' }).v, 1, 'a new anthem starts at version 1');
+  /* an older page keeps a version 2 anthem as it came; this one plays it */
+  assert.equal(G.AN_VER, 2); assert.ok(src.includes("else if(+a.v>AN_VER){try{const j=JSON.stringify(a);if(j.length<4000)n.anth=JSON.parse(j);}catch(e){}}"));
+  const full = { ...base, v: 2, nm: 'All', st: 'epic', ts: '5/4', fm: ['A', 'C', 'C'], sx: { C: ['piano'] }, mx: { brass: [120, -20] }, at: 9 };
+  const n = norm({ anth: full });
+  assert.deepEqual(J(n.anth), { nm: 'All', s: base.s, v: 2, st: 'epic', mo: base.mo, k: base.k, sc: base.sc, bpm: base.bpm, du: base.du, ins: base.ins, ts: '5/4', fm: ['A', 'C', 'C'], sx: { C: ['piano'] }, mx: { brass: [120, -20] }, at: 9 });
+  /* settled by the server like any other: the mix changed is a new adoption */
+  const was = { anth: { ...full, at: 111 } };
+  let m = { anth: { ...full } }; assert.equal(anSettle(m, was, 5000), 'kept');
+  m = { anth: { ...full, mx: { brass: [100, -20] } } }; assert.equal(anSettle(m, was, 5000), 'stamped');
+});
+
+test('the Hall of Anthems: a nation stands for the anthems of its own region, counted for each adoption', () => {
+  /* civic's anStand, paced, in the list of what civic answers */
+  assert.ok(/'xmClock', 'anStand', \.\.\.ASSEMBLY_ACTS\]/.test(civic), 'civic answers it');
+  assert.ok(civic.includes("...(op === 'anStand' ? [['as:' + uid, 20, 1 / 3]] : [])"), 'paced');
+  assert.ok(civic.includes("if (d.op === 'anStand') return anStand(db, who, d);"));
+  const fn = civic.slice(civic.indexOf('async function anStand('), civic.indexOf('/* what civic answers'));
+  assert.ok(/if \(to === who\.uid\) refuse\('an_own'/.test(fn), 'never for its own');
+  assert.ok(/eligibility\(tx, who, \{ linked: false \}\)/.test(fn), 'a guest stands too');
+  assert.ok(/if \(x\.reg !== reg\) refuse\('an_region'/.test(fn), 'only its own region');
+  assert.ok(/was\[0\] === at \?/.test(fn) && fn.includes("key = to + '@' + at"), 'a count for one adoption');
+  assert.ok(fn.includes('.slice(-300)'), 'the latest 300 remembered');
+  /* the counts are public and written by the server alone; what a player stood for is theirs */
+  assert.match(rules, /match \/anHall\/\{reg\} \{\n      allow read: if true;\n    \}/);
+  assert.match(rules, /match \/anHallMe\/\{uid\} \{\n      allow read: if signedIn\(\) && request\.auth\.uid == uid;\n    \}/);
+  /* the page: from the Studio's bar and every anthem's card, open to observers too; its players stop when it closes */
+  assert.ok(src.includes(`if(a==='hall'){e.preventDefault();e.stopPropagation();anHallOpen();return;}\n  if(!n)return;`));
+  assert.ok(/data-an="hall">Hall of Anthems<\/button><\/div><\/div>`;/.test(src), 'on the anthem card');
+  assert.ok(src.includes("${b('hall','Hall of Anthems',"), 'on the Studio bar');
+  assert.ok(src.includes("const m=/^[ngh]:([\\w-]{1,128})$/.exec(id);"), 'its players play the nation’s anthem');
+  assert.ok(src.includes("d.addEventListener('close',()=>{if(/^h:/.test(ANP.id)||ANP.paused&&/^h:/.test(ANP.paused.id))anStop();d.remove();},{once:true});"));
+  assert.ok(src.includes("if(!AN.on)return;if(e.target&&e.target.closest&&e.target.closest('#an-hall'))return;"), 'the Studio’s keys leave the Hall alone');
+  assert.ok(src.includes("cbCall({op:'anStand',to:id})"));
 });
 
 test('a melody’s notes moved up and down: only those notes change, and the server takes the moves', () => {
@@ -199,7 +379,9 @@ test('a melody’s notes moved up and down: only those notes change, and the ser
 });
 
 test('the Studio groups the styles and instruments, and offers each style its band', () => {
-  assert.deepEqual(J(G.AN_STY_G.flatMap(g => g[1])), J(G.AN_STY), 'every style once, in order');
+  const grp = J(G.AN_STY_G.flatMap(g => g[1]));
+  assert.deepEqual([...grp].sort(), [...J(G.AN_STY)].sort(), 'every style in a group'); assert.equal(new Set(grp).size, grp.length, 'once');
+  assert.deepEqual(J(G.AN_STY_G[0][1]), J(G.AN_STY.slice(0, 11)), 'the ceremonial styles first, in order');
   const fam = G.AN_FAM.flatMap(g => g[1]);
   assert.deepEqual([...fam].sort(), [...J(G.AN_INS)].sort(), 'every instrument in one family'); assert.equal(new Set(fam).size, fam.length);
   for (const st of G.AN_STY) {
@@ -213,7 +395,7 @@ test('the Studio groups the styles and instruments, and offers each style its ba
   }
   const ic = vm.runInNewContext(cut('const AN_IC={', '\nconst anIco=').replace('const AN_IC=', 'AN_IC='), {});
   for (const i of G.AN_INS) assert.ok(G.AN_INS_SUB[i] && ic[i], i + ': a picture and a line');
-  assert.ok(G.AN_NEW.every(k => G.AN_NM[k]), 'what is marked New exists');
+  assert.ok(G.AN_NEW.every(k => G.AN_NM[k] || G.AN_DUR.includes(k) || ['ts', 'mix', 'form', 'sits', 'four', 'hall'].includes(k)), 'what is marked New exists');
   /* the Club's offer names every instrument that is the Club's */
   const offer = cut('with eight more instruments (', ')');
   for (const i of G.AN_INS_C) assert.ok(offer.toLowerCase().includes(G.AN_NM[i].toLowerCase()), i + ' named in the Club’s offer');
@@ -231,14 +413,19 @@ test('a saved anthem, its lyrics and drafts are cleaned on every read', () => {
   assert.equal(norm({ anthL: 'x'.repeat(5000) }).anthL.length, 2000);
   assert.equal(norm({ anth: { ...base, nm: 'y'.repeat(200) } }).anth.nm.length, 60);
   /* a newer composer's anthem is kept as it came, to be played once the page is reloaded */
-  const later = { ...base, v: 2, st: 'nocturne', at: 5 };
+  const later = { ...base, v: 3, st: 'nocturne', at: 5 };
   assert.deepEqual(J(norm({ anth: later }).anth), later);
 });
 
 test('what is the Chancery Club’s', () => {
   assert.deepEqual(J(G.anClubBits(base)), []);
   assert.deepEqual(J(G.anClubBits({ ...base, st: 'waltz', ins: ['brass', 'bells'], du: 60 })), ['Court waltz', 'Carillon bells', '60 seconds']);
-  assert.ok(!anPremium(anNorm(base)) && anPremium(anNorm({ ...base, du: 45 })) && anPremium(anNorm({ ...base, ins: ['glock'] })) && anPremium(anNorm({ ...base, st: 'chorale' })));
+  assert.ok(!anPremium(anNorm(base)) && anPremium(anNorm({ ...base, du: 60 })) && anPremium(anNorm({ ...base, ins: ['glock'] })) && anPremium(anNorm({ ...base, st: 'chorale' })));
+  /* 45 seconds is everyone's now; 75 and 90 are the Club's, as 60 is. The third edition's styles and instruments are free */
+  assert.ok(!anPremium(anNorm({ ...base, du: 45 })), '45 seconds: free');
+  for (const du of [75, 90]) assert.ok(anPremium(anNorm({ ...base, v: 2, du })), du + ' seconds: the Club’s');
+  assert.deepEqual(J(G.anClubBits({ ...base, v: 2, du: 90 })), ['90 seconds']); assert.deepEqual(J(G.anClubBits({ ...base, du: 45 })), []);
+  assert.ok(!anPremium(anNorm({ ...base, v: 2, st: 'samba', mo: 'playful', ins: [...E.V2_INS] })), 'the third edition is free');
 });
 
 test('the edict: after the fifteenth decision, back after a veto, never once answered; printed in royal blue', () => {
@@ -349,9 +536,12 @@ test('where it is kept, and how the composer reaches the page', () => {
   assert.ok(/hashed\(out, 'anthem', 'js'/.test(build) && /\/\*ANTHEM_URL\*\/''/.test(build), 'the build writes the engine as a cached file and puts its address in the game');
   /* the edict comes after every older edict, so no number moves; only the Assembly's summons (assembly-summons.test.mjs), Bartholomew the snail's (snail.test.mjs), the Bigger Hammer's (bigger-hammer.test.mjs) and the canal edict (canals.test.mjs) came after it */
   const pushes = [...src.matchAll(/ISSUES\.push\(/g)].map(m => m.index);
-  assert.equal(pushes.at(-5), src.indexOf('for(const is of AN_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of AN_ISSUES){is.fo=1;'.length, 'the anthem edict is pushed after every older one');
-  assert.equal(pushes.at(-4), src.indexOf('for(const is of ASJ_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of ASJ_ISSUES){is.fo=1;'.length, 'then the Assembly’s summons');
-  assert.equal(pushes.at(-3), src.indexOf('for(const is of SN_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of SN_ISSUES){is.fo=1;'.length, 'then Bartholomew the snail’s');
-  assert.equal(pushes.at(-2), src.indexOf('for(const is of BH_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of BH_ISSUES){is.fo=1;'.length, 'then the Bigger Hammer’s (bigger-hammer.test.mjs)');
-  assert.equal(pushes.at(-1), src.indexOf('for(const is of CNL_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of CNL_ISSUES){is.fo=1;'.length, 'then only the canal edict (canals.test.mjs)');
+  assert.equal(pushes.at(-8), src.indexOf('for(const is of AN_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of AN_ISSUES){is.fo=1;'.length, 'the anthem edict is pushed after every older one');
+  assert.equal(pushes.at(-7), src.indexOf('for(const is of ASJ_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of ASJ_ISSUES){is.fo=1;'.length, 'then the Assembly’s summons');
+  assert.equal(pushes.at(-6), src.indexOf('for(const is of SN_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of SN_ISSUES){is.fo=1;'.length, 'then Bartholomew the snail’s');
+  assert.equal(pushes.at(-5), src.indexOf('for(const is of BH_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of BH_ISSUES){is.fo=1;'.length, 'then the Bigger Hammer’s (bigger-hammer.test.mjs)');
+  assert.equal(pushes.at(-4), src.indexOf('for(const is of CNL_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of CNL_ISSUES){is.fo=1;'.length, 'then the canal edict (canals.test.mjs)');
+  assert.equal(pushes.at(-3), src.indexOf('for(const is of EC_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of EC_ISSUES){is.fo=1;'.length, 'then the echo of war’s (war-echo.test.mjs)');
+  assert.equal(pushes.at(-2), src.indexOf('for(const is of CSG_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of CSG_ISSUES){is.fo=1;'.length, 'then the siege edicts (city-sieges.test.mjs)');
+  assert.equal(pushes.at(-1), src.indexOf('for(const is of GRU_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of GRU_ISSUES){is.fo=1;'.length, 'and only the gold rush’s after them (gold-town.test.mjs)');
 });

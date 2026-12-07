@@ -150,6 +150,23 @@ test('the World Ranking is public to read and the weekly job’s alone to write'
     await assertFails(db.doc('rankWorld/meta').delete());
   }
 });
+test('the Hall of Anthems: who stands for each anthem is public, what a player stood for is theirs; only the server writes', async () => {
+  await env.withSecurityRulesDisabled(async ctx => {
+    await ctx.firestore().doc('anHall/meridian').set({ s: { bob: [5, 2] } });
+    await ctx.firestore().doc('anHallMe/alice').set({ k: ['bob@5'] });
+  });
+  await assertSucceeds(anon().doc('anHall/meridian').get());
+  await assertSucceeds(as('carol').doc('anHall/meridian').get());
+  await assertSucceeds(as('alice').doc('anHallMe/alice').get());
+  await assertFails(as('carol').doc('anHallMe/alice').get());
+  await assertFails(anon().doc('anHallMe/alice').get());
+  for (const db of [anon(), as('alice'), as('bob'), as('mod', { admin: true })]) {
+    await assertFails(db.doc('anHall/meridian').set({ s: { bob: [5, 999] } }));
+    await assertFails(db.doc('anHall/meridian').update({ 's.bob': [5, 3] }));
+    await assertFails(db.doc('anHall/meridian').delete());
+    await assertFails(db.doc('anHallMe/alice').set({ k: [] }));
+  }
+});
 test('a region whose status says only that it is the default (no enabled) keeps saves open, as the console writes it whole', async () => {
   await env.withSecurityRulesDisabled(ctx => ctx.firestore().doc('regionStatus/meridian').set({ def: true, enabled: true, mode: 'enabled' }));
   await assertSucceeds(save(as('alice'), 'alice', nation('Aliceland')));
@@ -1460,6 +1477,22 @@ test('a region chat is read by the nations of that region and by admins, and wri
   await assertFails(as('bob').doc('rcHello/bob').set({ g: 1, t: 1 }));
   await assertFails(as('bob').doc('rcHello/~meridian').get());
   await assertFails(as('bob').doc('rchat/meridian/chat/l3').set({ a: 'bob', nm: 'Bobland', x: 'Bobland has been founded', t: 3, sys: 'found' }));
+  // GIFs (functions/gifs.js): the GIPHY key, the shared cache of searches and each player's searches and GIFs shown are
+  // the server's alone; whether GIFs are on is public, and only the server writes it
+  await env.withSecurityRulesDisabled(async ctx => {
+    await ctx.firestore().doc('authConfig/giphy').set({ key: 'secretkey123', rating: 'g' });
+    await ctx.firestore().doc('gifs/cache/chat/abc').set({ k: 'trend:g:0:', r: [], t: 1 });
+    await ctx.firestore().doc('gifPace/bob').set({ p: [], s: ['abcde'] });
+    await ctx.firestore().doc('home/gifs').set({ on: true, at: 1 });
+  });
+  await assertFails(as('bob').doc('authConfig/giphy').get());
+  await assertFails(as('admin', { admin: true }).doc('authConfig/giphy').get());
+  await assertFails(as('bob').doc('gifs/cache/chat/abc').get());
+  await assertFails(as('bob').doc('gifs/cache/chat/new').set({ k: 'q:g:0:cat', r: [{ id: 'evil1', w: 1, h: 1 }], t: 9 }));
+  await assertFails(as('bob').doc('gifPace/bob').get());
+  await assertFails(as('bob').doc('gifPace/bob').set({ p: [], s: ['forged1'] }));
+  await assertSucceeds(anon().doc('home/gifs').get());
+  await assertFails(as('admin', { admin: true }).doc('home/gifs').set({ on: false, at: 2 }));
 });
 
 test('mentors, ambassadors and staff read every region’s chat and how lively each is; players read neither', async () => {

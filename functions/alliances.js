@@ -1,4 +1,5 @@
 import { HttpsError } from 'firebase-functions/v2/https';
+import { gifIn, gifShown } from './gifs.js';
 import { FieldValue, FieldPath } from 'firebase-admin/firestore';
 import { randomBytes } from 'node:crypto';
 import { pushChatMention } from './letters.js';
@@ -839,13 +840,15 @@ async function alBuild(db, who, d) {
 
 /* ── the members' channel ── */
 async function alPost(db, who, d) {
-  const x = body(d.x, AL_POST);
-  if (!x) throw new HttpsError('invalid-argument', 'Write something first.');
+  /* words, a GIF from the GIF search (functions/gifs.js), or both */
+  const x = body(d.x, AL_POST), gf = d.gf != null ? gifIn(d.gf) : null;
+  if (!x && !gf) throw new HttpsError('invalid-argument', 'Write something first.');
   let tell = [], channel = '';
   const result = await db.runTransaction(async tx => {
     const e = await eligibility(tx, who);
     const { aid, A } = await load(tx, db, d);need(A, who.uid, 'm');
     channel = aid;
+    if (gf) await gifShown(tx, db, who.uid, gf);
     const asked = [...new Set(Array.isArray(d.mn) ? d.mn.filter(u => isUid(u) && u !== who.uid && A.mem[u]) : [])].slice(0, 5);
     const got = asked.length ? await tx.getAll(...asked.flatMap(u => [db.doc('nations/' + u), db.doc('lblock/' + u + '~' + who.uid)])) : [];
     const mn = {};
@@ -857,8 +860,8 @@ async function alPost(db, who, d) {
     const ref = db.collection('alliances/' + aid + '/chat').doc();
     tx.set(pace, { p: p.concat(now).slice(-AL_HOUR) });
     const me = nameOf(e.saved);
-    tx.create(ref, { a: who.uid, nm: me, x, t: now, ...(Object.keys(mn).length ? { mn } : {}) });
-    for (const u of Object.keys(mn)) tx.create(db.collection('mentions/' + u + '/m').doc(), { k: 'allianceChat', by: who.uid, nm: me, aid, rc: ref.id, x: line(x, 160), t: now });
+    tx.create(ref, { a: who.uid, nm: me, x, t: now, ...(Object.keys(mn).length ? { mn } : {}), ...(gf ? { gf } : {}) });
+    for (const u of Object.keys(mn)) tx.create(db.collection('mentions/' + u + '/m').doc(), { k: 'allianceChat', by: who.uid, nm: me, aid, rc: ref.id, x: line(x, 160) || 'A GIF', t: now });
     tell = Object.keys(mn).map(u => ({ u, me }));
     return { ok: true, id: ref.id };
   });
