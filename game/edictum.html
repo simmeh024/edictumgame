@@ -13892,6 +13892,26 @@ button.stf-card:hover{border-color:var(--stf-c);box-shadow:inset 3px 0 0 var(--s
   .stf-ppl{grid-template-columns:minmax(0,1fr)}
 }
 @media (forced-colors:active){.stf-link,.stf-fork::before,.stf-pair>.stf-tier+.stf-tier::before{background:CanvasText}.stf-fork i{border-color:CanvasText}}
+/* Flag Studio uploads (6 December 2026): the Upload tab's drop zone and pictures, the portal's Flag uploads page */
+.fu-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;margin-top:8px;padding:18px 12px;border:2px dashed var(--rule-2);border-radius:6px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
+.fu-drop:hover,.fu-drop:focus-within,.fu-drop.over{border-color:var(--accent,currentColor);background:color-mix(in srgb,var(--accent,#888) 8%,transparent)}
+.fu-drop:focus-within{outline:2px solid var(--accent,currentColor);outline-offset:2px}
+.fu-drop b{font-size:15px}.fu-drop .hint{margin:0}
+.fu-drop.busy{cursor:progress;opacity:.75}.fu-drop.off{cursor:not-allowed;opacity:.5}
+.fu-pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-top:6px}
+.fu-pic{margin:0;padding:6px;border:1px solid var(--rule);border-radius:4px}.fu-pic.on{border-color:var(--accent,currentColor);box-shadow:0 0 0 1px var(--accent,currentColor)}
+.fu-pic img{display:block;width:100%;aspect-ratio:3/2;object-fit:contain;background:repeating-conic-gradient(#0000 0 25%,#8882 0 50%) 0 0/12px 12px}
+.fu-pic figcaption{font-size:12px;margin-top:4px;line-height:1.5}
+.fua-count{display:flex;flex-wrap:wrap;gap:8px 22px;margin:16px 0 0;padding:12px 14px;border:1px solid var(--rule);border-radius:6px}
+.fua-count b{font-size:22px;font-variant-numeric:tabular-nums;margin-right:4px}
+.fua-grid{list-style:none;margin:18px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.fua-card{display:flex;flex-direction:column;border:1px solid var(--rule);border-radius:6px;overflow:hidden}.fua-card.st-new{border-color:var(--accent,var(--rule-2))}
+.fua-pic{display:flex;align-items:center;justify-content:center;aspect-ratio:3/2;background:repeating-conic-gradient(#0000 0 25%,#8882 0 50%) 0 0/14px 14px}
+.fua-pic a{display:block;width:100%;height:100%}.fua-pic img{display:block;width:100%;height:100%;object-fit:contain}
+.fua-gone{font-weight:600;color:var(--down)}
+.fua-meta{padding:10px 12px 12px}.fua-meta .adm-rep-h{margin:0 0 4px}.fua-meta .hint{margin:4px 0 8px}.fua-meta .row{display:flex;flex-wrap:wrap;gap:6px}
+.fua-st-new{background:var(--accent,#2a6);color:#fff}.fua-st-gone{color:var(--down)}
+@media (forced-colors:active){.fu-drop,.fua-card,.fua-count{border-color:CanvasText}}
 </style>
 
 <div id="app"></div>
@@ -36463,9 +36483,9 @@ try{if(ID.mq&&ID.mq.addEventListener)ID.mq.addEventListener('change',()=>{idStil
 
 /* ───────── the passport card: drawn on a canvas, shown as an image the player can save ───────── */
 function idImg(svg,w,h){
-  return new Promise(res=>{let done=false;const im=new Image(),end=v=>{if(!done){done=true;res(v);}};im.onload=()=>end(im);im.onerror=()=>end(null);setTimeout(()=>end(null),2500);
+  return fuReady(svg).then(svg=>new Promise(res=>{let done=false;const im=new Image(),end=v=>{if(!done){done=true;res(v);}};im.onload=()=>end(im);im.onerror=()=>end(null);setTimeout(()=>end(null),2500);
     const s=String(svg).replace(/^<svg /,`<svg ${/^<svg[^>]*xmlns=/.test(svg)?'':'xmlns="http://www.w3.org/2000/svg" '}width="${w}" height="${h}" `).replace(/(<svg[^>]*>)/,'$1<style>.cz-ol{stroke:#262626}.cz-sc{fill:#f4eedd;stroke:#8b7650;stroke-width:.8}.cz-sc-e{fill:#d6c8a5;stroke:#8b7650;stroke-width:.8}.cz-sc-t{fill:#3b2f17;font-family:Georgia,serif;font-weight:700;letter-spacing:.06em}<\/style>');
-    try{im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);}catch(e){end(null);}});
+    try{im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);}catch(e){end(null);}}));
 }
 function idRR(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
 /* lines of at most maxW, breaking long words; the last line ends in an ellipsis if text is left over */
@@ -58193,7 +58213,11 @@ document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.datas
 document.addEventListener('click',e=>{const sm=e.target.closest&&e.target.closest('summary');const d=sm&&sm.parentElement;if(!d||d.tagName!=='DETAILS'||sm!==d.querySelector(':scope>summary'))return;if(d.dataset.fgg)FG.open[d.dataset.fgg]=!d.open;if(d.closest('#main')&&S.nation){UXP.data.folds[uxDetailKey(d)]=d.open;uxPersist();}},true);
 
 /* ── independent flag layers: bounded vector shapes, shared by all flag scopes ── */
-const FGL_MAX=24,FGL_KINDS={emblem:'Emblem',stripe:'Stripe',border:'Border',disc:'Disc',tri:'Triangle',corner:'Corner',cross:'Cross',saltire:'Saltire',ring:'Ring',chevron:'Chevron',crescent:'Crescent',star:'Star',rays:'Rays'};
+const FGL_MAX=24,FGL_KINDS={emblem:'Emblem',stripe:'Stripe',border:'Border',disc:'Disc',tri:'Triangle',corner:'Corner',cross:'Cross',saltire:'Saltire',ring:'Ring',chevron:'Chevron',crescent:'Crescent',star:'Star',rays:'Rays',img:'Picture'};
+/* Flag Studio uploads (6 December 2026): a picture the player uploaded is a layer of its own, kind img, with u the
+   upload's id and sl 1 to fill its box (cropped at the edges), else fitted inside it. Only uploading adds one: the add
+   buttons offer FGL_ADDS. The picture is served at /fu/<id> (functions/flagup.js, docs/flag-uploads.md). */
+const FU_ID=/^[A-Za-z0-9]{20}$/,FGL_ADDS=Object.keys(FGL_KINDS).filter(k=>k!=='img'),fuSrc=id=>'/fu/'+id;
 /* Flag Studio round four (2026-11-27): the classic building blocks as shapes of their own. Lines (b, flag units) are
    the border's and the cross's, saltire's, ring's and chevron's, each with its own default and limit; points (n) are a
    star's or the rays'. A layer may belong to a group (g), which selects and moves as one. New layers start at their
@@ -58208,8 +58232,9 @@ function fglNorm(raw,n){
   for(const l of raw.slice(0,FGL_MAX)){
     if(!l||typeof l!=='object'||!Object.hasOwn(FGL_KINDS,l.k))continue;
     if(l.k==='emblem'&&(!czHas(EMBLEMS,l.e)||l.e==='none'||(n&&czU(l.e)&&!czHolds(n,l.e,n.cz))))continue;
+    if(l.k==='img'&&!(typeof l.u==='string'&&FU_ID.test(l.u)))continue;
     const LN=FGL_LINE[l.k],PT=FGL_PTS[l.k];
-    out.push({k:l.k,...(l.k==='emblem'?{e:l.e}:{}),x:fglNum(l.x,0,100,50),y:fglNum(l.y,0,100,50),w:fglNum(l.w,2,150,30),h:fglNum(l.h,2,150,30),r:fglNum(l.r,-180,180,0),c:safeColor(l.c,'#F2C230'),...(LN?{b:fglNum(l.b,1,LN[1],LN[0])}:{}),...(PT?{n:typeof l.n==='number'&&Number.isFinite(l.n)?clamp(Math.round(l.n),PT[1],PT[2]):PT[0]}:{}),...(typeof l.o==='number'&&l.o<1?{o:fglNum(l.o,.1,1,1)}:{}),...(l.fx===1?{fx:1}:{}),...(l.fy===1?{fy:1}:{}),...(l.hd===1?{hd:1}:{}),...(Number.isInteger(l.g)&&l.g>=1&&l.g<=99?{g:l.g}:{})});
+    out.push({k:l.k,...(l.k==='emblem'?{e:l.e}:{}),...(l.k==='img'?{u:l.u}:{}),x:fglNum(l.x,0,100,50),y:fglNum(l.y,0,100,50),w:fglNum(l.w,2,150,30),h:fglNum(l.h,2,150,30),r:fglNum(l.r,-180,180,0),c:safeColor(l.c,'#F2C230'),...(LN?{b:fglNum(l.b,1,LN[1],LN[0])}:{}),...(PT?{n:typeof l.n==='number'&&Number.isFinite(l.n)?clamp(Math.round(l.n),PT[1],PT[2]):PT[0]}:{}),...(typeof l.o==='number'&&l.o<1?{o:fglNum(l.o,.1,1,1)}:{}),...(l.fx===1?{fx:1}:{}),...(l.fy===1?{fy:1}:{}),...(l.hd===1?{hd:1}:{}),...(l.k==='img'&&l.sl===1?{sl:1}:{}),...(Number.isInteger(l.g)&&l.g>=1&&l.g<=99?{g:l.g}:{})});
   }return out;
 }
 const fglTransform=l=>`translate(${l.x*3} ${l.y*2}) rotate(${l.r})`;
@@ -58217,7 +58242,7 @@ function fglArt(raw){
   const layers=fglNorm(raw);if(!layers.length)return '';
   return `<svg x="0" y="0" width="300" height="200" viewBox="0 0 300 200" overflow="hidden" aria-hidden="true">${layers.map((l,i)=>{
     if(l.hd)return '';
-    const w=l.w*3,h=l.h*2,fl=l.fx||l.fy?` transform="scale(${l.fx?-1:1} ${l.fy?-1:1})"`:'',shape=FGL_ART[l.k]?FGL_ART[l.k](l,w,h,fl):l.k==='emblem'?`<g transform="scale(${(l.fx?-1:1)*w/100} ${(l.fy?-1:1)*h/100})">${emblemSVG(l.e,0,0,50,l.c)}</g>`:l.k==='disc'?`<ellipse rx="${w/2}" ry="${h/2}" fill="${l.c}"/>`:l.k==='tri'?`<polygon points="${fgF(-w/2)},${fgF(-h/2)} ${fgF(w/2)},0 ${fgF(-w/2)},${fgF(h/2)}" fill="${l.c}"${fl}/>`:l.k==='corner'?`<polygon points="${fgF(w/2)},${fgF(-h/2)} ${fgF(w/2)},${fgF(h/2)} ${fgF(-w/2)},${fgF(h/2)}" fill="${l.c}"${fl}/>`:`<rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" fill="${l.k==='border'?'none':l.c}"${l.k==='border'?` stroke="${l.c}" stroke-width="${l.b}"`:''}/>`;
+    const w=l.w*3,h=l.h*2,fl=l.fx||l.fy?` transform="scale(${l.fx?-1:1} ${l.fy?-1:1})"`:'',shape=FGL_ART[l.k]?FGL_ART[l.k](l,w,h,fl):l.k==='img'?`<image href="${fuSrc(l.u)}" x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid ${l.sl?'slice':'meet'}"${fl}/>`:l.k==='emblem'?`<g transform="scale(${(l.fx?-1:1)*w/100} ${(l.fy?-1:1)*h/100})">${emblemSVG(l.e,0,0,50,l.c)}</g>`:l.k==='disc'?`<ellipse rx="${w/2}" ry="${h/2}" fill="${l.c}"/>`:l.k==='tri'?`<polygon points="${fgF(-w/2)},${fgF(-h/2)} ${fgF(w/2)},0 ${fgF(-w/2)},${fgF(h/2)}" fill="${l.c}"${fl}/>`:l.k==='corner'?`<polygon points="${fgF(w/2)},${fgF(-h/2)} ${fgF(w/2)},${fgF(h/2)} ${fgF(-w/2)},${fgF(h/2)}" fill="${l.c}"${fl}/>`:`<rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" fill="${l.k==='border'?'none':l.c}"${l.k==='border'?` stroke="${l.c}" stroke-width="${l.b}"`:''}/>`;
     return `<g data-fgl-layer="${i}" transform="${fglTransform(l)}"${l.o?` opacity="${l.o}"`:''}>${shape}</g>`;
   }).join('')}</svg>`;
 }
@@ -58242,7 +58267,7 @@ function fglCanvas(f,sc){
 function fglEditor(f,sc){
   const a=f.layers||[],i=fglSelected(f,sc),l=a[i],button=(act,label,disabled=false)=>`<button type="button" class="btn ghost" id="${sc}-fgl-${act}" data-act="fgl-${act}" data-scope="${sc}"${disabled?' disabled':''}>${label}</button>`;
   const field=(key,label,min,max,step=1)=>`<label class="fgl-field" for="${sc}-fgl-${key}"><span>${label}</span><input class="input" id="${sc}-fgl-${key}" type="number" inputmode="decimal" min="${min}" max="${max}" step="${step}" value="${l[key]}" data-fgl-field="${key}" data-scope="${sc}"></label>`;
-  return `<div class="fgl-editor" data-fgl-editor="${sc}"><p class="hint">Add up to ${FGL_MAX} layers over your existing flag. The list runs from front to back. Select a layer, then drag it or use the precise controls. Undo restores your last edit.</p><div class="fgl-stage"><svg class="fgl-canvas" id="${sc}-fgl-canvas" data-fgl-canvas="${sc}" viewBox="0 0 300 200" tabindex="0" role="group" aria-label="Flag layer canvas. Arrow keys move the selected layer; hold Shift for larger steps.">${fglCanvas(f,sc)}</svg><p class="hint">Dashed frame: selected layer · Crosshair: flag centre</p></div><div class="row fgl-add">${Object.entries(FGL_KINDS).map(([k,v])=>`<button type="button" class="btn ghost" id="${sc}-fgl-add-${k}" data-act="fgl-add" data-scope="${sc}" data-kind="${k}"${a.length>=FGL_MAX?' disabled':''}>Add ${v.toLowerCase()}</button>`).join('')}</div>${a.length?`<div class="fgl-list" role="group" aria-label="Flag layers, front to back">${a.map((v,j)=>`<button type="button" id="${sc}-fgl-layer-${j}" class="fgl-row${j===i?' on':''}" data-act="fgl-select" data-scope="${sc}" data-index="${j}" aria-pressed="${j===i}"><span class="fgl-chip" style="--layer-col:${v.c}"></span><span>${esc(fglName(v))} <small>Layer ${j+1}${j===a.length-1?' · front':j===0?' · back':''}</small></span></button>`).reverse().join('')}</div>`:'<p class="hint">Your pattern and original emblem stay beneath these layers.</p>'}${l?`<div class="fgl-controls"><h3 class="sub-h">${esc(fglName(l))} · Layer ${i+1}</h3><div class="row">${button('forward','Bring forward',i===a.length-1)}${button('back','Send backward',i===0)}${button('duplicate','Duplicate',a.length>=FGL_MAX)}${button('remove','Remove')}</div>${l.k==='emblem'?`<label class="fgl-field" for="${sc}-fgl-e"><span>Symbol</span><select class="input" id="${sc}-fgl-e" data-fgl-field="e" data-scope="${sc}">${fgEmbKeys({e:l.e}).filter(e=>e!=='none').map(e=>`<option value="${e}"${e===l.e?' selected':''}>${esc(EMBLEMS[e])}</option>`).join('')}</select></label>`:''}<div class="fgl-fields">${field('x','Horizontal (%)',0,100,.1)}${field('y','Vertical (%)',0,100,.1)}${field('w','Width (%)',2,150,.1)}${field('h','Height (%)',2,150,.1)}${field('r','Rotation (°)',-180,180)}${FGL_LINE[l.k]?field('b',l.k==='border'?'Border thickness':'Line',1,FGL_LINE[l.k][1],.1):''}${FGL_PTS[l.k]?field('n',l.k==='rays'?'Rays':'Points',FGL_PTS[l.k][1],FGL_PTS[l.k][2]):''}<label class="fgl-field" for="${sc}-fgl-c"><span>Layer colour</span><input id="${sc}-fgl-c" type="color" value="${l.c}" data-fgl-field="c" data-scope="${sc}"></label></div><div class="fgl-align" role="group" aria-label="Align selected layer">${['left','centre-x','right','top','centre-y','bottom'].map(k=>`<button type="button" class="btn ghost" id="${sc}-fgl-align-${k}" data-act="fgl-align" data-scope="${sc}" data-align="${k}">${{'centre-x':'Centre X','centre-y':'Centre Y'}[k]||cap1(k)}</button>`).join('')}</div><div class="row fgl-nudge" role="group" aria-label="Move selected layer one percent">${[['left','←'],['up','↑'],['down','↓'],['right','→']].map(([dir,icon])=>`<button type="button" class="btn ghost" id="${sc}-fgl-nudge-${dir}" aria-label="Move layer ${dir}" data-act="fgl-nudge" data-scope="${sc}" data-dir="${dir}">${icon}</button>`).join('')}<span class="hint">1% per step</span></div><label class="hint fgl-snap"><input type="checkbox" data-fgl-snap="${sc}"${FGL.snap[sc]!==false?' checked':''}> Snap dragging to a 5% grid</label></div>`:''}</div>`;
+  return `<div class="fgl-editor" data-fgl-editor="${sc}"><p class="hint">Add up to ${FGL_MAX} layers over your existing flag. The list runs from front to back. Select a layer, then drag it or use the precise controls. Undo restores your last edit.</p><div class="fgl-stage"><svg class="fgl-canvas" id="${sc}-fgl-canvas" data-fgl-canvas="${sc}" viewBox="0 0 300 200" tabindex="0" role="group" aria-label="Flag layer canvas. Arrow keys move the selected layer; hold Shift for larger steps.">${fglCanvas(f,sc)}</svg><p class="hint">Dashed frame: selected layer · Crosshair: flag centre</p></div><div class="row fgl-add">${FGL_ADDS.map(k=>[k,FGL_KINDS[k]]).map(([k,v])=>`<button type="button" class="btn ghost" id="${sc}-fgl-add-${k}" data-act="fgl-add" data-scope="${sc}" data-kind="${k}"${a.length>=FGL_MAX?' disabled':''}>Add ${v.toLowerCase()}</button>`).join('')}</div>${a.length?`<div class="fgl-list" role="group" aria-label="Flag layers, front to back">${a.map((v,j)=>`<button type="button" id="${sc}-fgl-layer-${j}" class="fgl-row${j===i?' on':''}" data-act="fgl-select" data-scope="${sc}" data-index="${j}" aria-pressed="${j===i}"><span class="fgl-chip" style="--layer-col:${v.c}"></span><span>${esc(fglName(v))} <small>Layer ${j+1}${j===a.length-1?' · front':j===0?' · back':''}</small></span></button>`).reverse().join('')}</div>`:'<p class="hint">Your pattern and original emblem stay beneath these layers.</p>'}${l?`<div class="fgl-controls"><h3 class="sub-h">${esc(fglName(l))} · Layer ${i+1}</h3><div class="row">${button('forward','Bring forward',i===a.length-1)}${button('back','Send backward',i===0)}${button('duplicate','Duplicate',a.length>=FGL_MAX)}${button('remove','Remove')}</div>${l.k==='emblem'?`<label class="fgl-field" for="${sc}-fgl-e"><span>Symbol</span><select class="input" id="${sc}-fgl-e" data-fgl-field="e" data-scope="${sc}">${fgEmbKeys({e:l.e}).filter(e=>e!=='none').map(e=>`<option value="${e}"${e===l.e?' selected':''}>${esc(EMBLEMS[e])}</option>`).join('')}</select></label>`:''}<div class="fgl-fields">${field('x','Horizontal (%)',0,100,.1)}${field('y','Vertical (%)',0,100,.1)}${field('w','Width (%)',2,150,.1)}${field('h','Height (%)',2,150,.1)}${field('r','Rotation (°)',-180,180)}${FGL_LINE[l.k]?field('b',l.k==='border'?'Border thickness':'Line',1,FGL_LINE[l.k][1],.1):''}${FGL_PTS[l.k]?field('n',l.k==='rays'?'Rays':'Points',FGL_PTS[l.k][1],FGL_PTS[l.k][2]):''}<label class="fgl-field" for="${sc}-fgl-c"><span>Layer colour</span><input id="${sc}-fgl-c" type="color" value="${l.c}" data-fgl-field="c" data-scope="${sc}"></label></div><div class="fgl-align" role="group" aria-label="Align selected layer">${['left','centre-x','right','top','centre-y','bottom'].map(k=>`<button type="button" class="btn ghost" id="${sc}-fgl-align-${k}" data-act="fgl-align" data-scope="${sc}" data-align="${k}">${{'centre-x':'Centre X','centre-y':'Centre Y'}[k]||cap1(k)}</button>`).join('')}</div><div class="row fgl-nudge" role="group" aria-label="Move selected layer one percent">${[['left','←'],['up','↑'],['down','↓'],['right','→']].map(([dir,icon])=>`<button type="button" class="btn ghost" id="${sc}-fgl-nudge-${dir}" aria-label="Move layer ${dir}" data-act="fgl-nudge" data-scope="${sc}" data-dir="${dir}">${icon}</button>`).join('')}<span class="hint">1% per step</span></div><label class="hint fgl-snap"><input type="checkbox" data-fgl-snap="${sc}"${FGL.snap[sc]!==false?' checked':''}> Snap dragging to a 5% grid</label></div>`:''}</div>`;
 }
 function fglPaint(sc){const f=fgTarget(sc);if(!f)return;const cv=document.querySelector(`[data-fgl-canvas="${sc}"]`);if(cv)cv.innerHTML=fglCanvas(f,sc);const pv=document.getElementById(sc+'-fgd-pv');if(pv)pv.innerHTML=flagSVG(f,'');const undo=document.getElementById(sc+'-fg-undo');if(undo&&FG.hist.get(f)?.length){undo.disabled=false;undo.removeAttribute('aria-disabled');}const chip=document.querySelector(`#${sc}-fgl-layer-${fglSelected(f,sc)} .fgl-chip`);if(chip&&f.layers?.length)chip.style.setProperty('--layer-col',f.layers[FGL.sel[sc]].c);FLAG_SCOPES[sc]?.live?.(f);}
 function fglDone(sc,focus,write=true){FGL.input=null;FG.open[sc+':layers']=true;if(write)fgDone(sc);else render();if(focus){const el=document.getElementById(focus);(el&&!el.disabled?el:document.getElementById(sc+'-fgl-canvas'))?.focus({preventScroll:true});}}
@@ -58250,7 +58275,7 @@ function fglEdit(sc,act,value){
   if(!pgAvailable(S.nation,'charter'))return;
   const f=fgTarget(sc);if(!f)return false;fgCanon(f);const before=JSON.stringify(f),a=f.layers||[];let i=fglSelected(f,sc),l=a[i];
   if(act==='add'){
-    if(a.length>=FGL_MAX||!Object.hasOwn(FGL_KINDS,value))return false;
+    if(a.length>=FGL_MAX||!Object.hasOwn(FGL_KINDS,value)||value==='img')return false;
     l=fglNew(value,safeColor(f.ec,'#F2C230'));a.push(l);FGL.sel[sc]=a.length-1;
   }else if(!l)return false;
   else if(act==='set'){
@@ -62360,7 +62385,7 @@ function fsLeft(n,f){
   else if(sel==='emb'){const B=fsEmbBox(f);insp=`<div class="cst-grid">${fsNum('ex','Across %',Math.round(B.x/3),0,100)}${fsNum('ey','Down %',Math.round(B.y/2),0,100)}${fsNum('esc','Size %',Math.round((f.esc||1)*100),40,250,5)}</div><button type="button" class="cst-b cst-out" data-fst="emb0">Back to its usual place</button>${f.ea||f.en>1?'<p class="hint">The box holds every charge of the arrangement.</p>':''}`;}
   else if(sel==='cn'&&f.cn)insp=fsCantonInsp(f);
   else if(l){insp=`<div class="cst-grid">${fsNum('lx','Across %',l.x,0,100)}${fsNum('ly','Down %',l.y,0,100)}${fsNum('lw','Width %',l.w,2,150)}${fsNum('lh','Height %',l.h,2,150)}${fsNum('lr','Turn °',l.r,-180,180,5)}</div>
-    <div class="cst-grid"><label for="fs-l-c">Colour</label><input type="color" id="fs-l-c" data-fst-lc="1" value="${safeColor(l.c,'#F2C230').toLowerCase()}">
+    <div class="cst-grid">${l.k==='img'?`<span>Picture</span><div class="cst-seg" role="group" aria-label="How the picture sits in its box"><button type="button" class="cst-b cst-out${l.sl?' on':''}" id="fs-up-fill" data-fst="upsl" data-v="1" aria-pressed="${!!l.sl}">Fill the box</button><button type="button" class="cst-b cst-out${l.sl?'':' on'}" id="fs-up-fit" data-fst="upsl" data-v="0" aria-pressed="${!l.sl}">Fit inside</button></div>`:`<label for="fs-l-c">Colour</label><input type="color" id="fs-l-c" data-fst-lc="1" value="${safeColor(l.c,'#F2C230').toLowerCase()}">`}
     ${l.k==='emblem'?`<label for="fs-l-e">Emblem</label><select id="fs-l-e" data-fst-le="1">${Object.keys(EMBLEMS).filter(e=>e!=='none'&&(fsEmbOk(e)||l.e===e)).map(e=>`<option value="${e}"${l.e===e?' selected':''}>${esc(EMBLEMS[e])}</option>`).join('')}</select>`:''}
     ${FGL_LINE[l.k]?fsNum('lb','Line',l.b,1,FGL_LINE[l.k][1]):''}${FGL_PTS[l.k]?fsNum('ln',l.k==='rays'?'Rays':'Points',l.n,FGL_PTS[l.k][1],FGL_PTS[l.k][2]):''}</div>
     <div class="cst-seg"><button type="button" class="cst-b cst-out" id="fs-front" data-fst="front"${li===L.length-1?' disabled':''}>To the front</button><button type="button" class="cst-b cst-out" id="fs-back" data-fst="back"${li===0?' disabled':''}>To the back</button><button type="button" class="cst-b cst-out" id="fs-fx" data-fst="flipx" aria-pressed="${!!l.fx}">Flip ↔</button><button type="button" class="cst-b cst-out" id="fs-fy" data-fst="flipy" aria-pressed="${!!l.fy}">Flip ↕</button></div>
@@ -62370,7 +62395,7 @@ function fsLeft(n,f){
   else insp='<p class="hint">Pick the emblem, the canton or a layer to place it exactly.</p>';
   const fu=lay?fgFused(f):[],FU={field:'the field',canton:'the canton',border:'the border',emblem:'the emblem'};
   return `<div class="cst-ph">Parts and layers <span class="fs-opt" title="Extra layers">${L.length} / ${FGL_MAX} extra</span></div>${fu.length?`<div class="cst-insp fs-split"><button type="button" class="cst-b cst-pri" id="fs-split" data-fst="split">⧉ Separate into layers</button><p class="hint">${cap1(list(fu.map(x=>FU[x])))} ${fu.length===1?'is':'are'} part of the base. Separate ${fu.length===1?'it':'them'} to move, turn, recolour and reorder each part on its own.</p></div>`:''}<div class="cst-lays">${rows}</div>
-  ${lay?`<div class="cst-insp"><div class="cst-seg">${Object.entries(FGL_KINDS).map(([k,v])=>`<button type="button" class="cst-b cst-out" data-fst="add" data-v="${k}"${L.length>=FGL_MAX?' disabled':''}>+ ${esc(v)}</button>`).join('')}</div></div>`:'<p class="hint" style="padding:0 10px">Extra layers open with the Founding Charter.</p>'}
+  ${lay?`<div class="cst-insp"><div class="cst-seg">${FGL_ADDS.map(k=>[k,FGL_KINDS[k]]).map(([k,v])=>`<button type="button" class="cst-b cst-out" data-fst="add" data-v="${k}"${L.length>=FGL_MAX?' disabled':''}>+ ${esc(v)}</button>`).join('')}</div></div>`:'<p class="hint" style="padding:0 10px">Extra layers open with the Founding Charter.</p>'}
   <div class="cst-ph">Inspector</div><div class="cst-insp">${insp}<p class="hint">Drag the emblem or a layer on the flag; the corner square resizes it and the round handle turns it. Shift-click picks several layers to move, line up or group. It snaps to the centre, the thirds, the canton, the edges and the other layers (hold Alt to place freely); arrow keys nudge it (Shift for 5). Press ? for every shortcut.</p></div>`;
 }
 /* ── several layers at once (round four) ── */
@@ -62423,7 +62448,7 @@ function fsStage(n,f){
   <div class="cst-hist" aria-label="History"><span class="hint">History</span>${FS.hist.length?FS.hist.map((h,i)=>`<button type="button" class="cst-b" data-fst="jump" data-i="${i}">${esc(h.l)}</button>`).join(''):'<span class="hint">Your changes will be listed here; click one to go back to before it.</span>'}</div>${FS.keys?fsKeysHTML():''}`;
 }
 function fsFilm(n,f){const U=fsUses(f);return `<span class="cst-film-l">In use</span>${Object.entries(FS_SEE).map(([k,l])=>`<button type="button" class="cst-card fs-use${FS.see===k?' on':''}" data-fst="see" data-v="${k}" aria-pressed="${FS.see===k}">${U[k]}<span>${esc(l)}</span></button>`).join('')}${fsAl?'':`<span class="cst-film-l">Variants</span>${fsVariants(f,n).map(([k,l,,s])=>`<button type="button" class="cst-card fs-var" data-fst="tab" data-v="var">${s.replace('<svg','<svg class="fs-vsvg"')}<span>${esc(l)}</span></button>`).join('')}`}`;}
-const FS_TABS={style:'Style',stripes:'Stripes',colour:'Colour',charges:'Charges',words:'Words',mean:'Meaning',var:'Variants',hist:'Versions',share:'Share'};
+const FS_TABS={style:'Style',stripes:'Stripes',colour:'Colour',charges:'Charges',words:'Words',up:'Upload',mean:'Meaning',var:'Variants',hist:'Versions',share:'Share'};
 /* the tabs an alliance's banner takes (meaning, variants, versions and sharing are a nation's flag's) */
 const FS_AL_TABS=['style','stripes','colour','charges','words'];
 function fsSeg(lab,f,opts,cur){return `<div class="cst-row"><span class="cst-lab">${lab}</span><div class="cst-seg">${opts.map(([v,l,locked,how])=>`<button type="button" class="cst-b${String(cur)===String(v)?' on':''}${locked?' lk':''}" data-fst="${locked?'locked':'set'}" data-f="${f}" data-v="${esc(String(v))}" aria-pressed="${String(cur)===String(v)}"${locked?` title="${esc(how||'')}"`:''}>${locked?CZ_LOCK:''}${esc(l)}</button>`).join('')}</div></div>`;}
@@ -62484,6 +62509,7 @@ function fsRight(n,f){
     ${V.length?`<div class="fs-hist fs-vers">${V.map((v,i)=>`<figure class="fs-hfig fs-vf${FS.cmp===i?' on':''}">${flagSVG(flagNorm(v.f,n),v.nm)}<figcaption><b>${esc(v.nm)}</b>${v.t?' · '+esc(fmtDate(v.t)):''}<br><button type="button" class="linkish small" data-fst="vload" data-v="${i}">Open</button> · <button type="button" class="linkish small" data-fst="vcmp" data-v="${i}" aria-pressed="${FS.cmp===i}">${FS.cmp===i?'Stop comparing':'Compare'}</button> · <button type="button" class="linkish small" data-fst="vdel" data-v="${i}" aria-label="Delete ${esc(v.nm)}">Delete</button></figcaption></figure>`).join('')}</div>`:'<p class="hint">Keep up to six designs to come back to, or to compare beside the flag.</p>'}
     <div class="cst-ph">Flown before</div><p class="hint">Every flag your nation has flown before this one. Open one to fly it again (Save flag keeps it).</p>${H.length?`<div class="fs-hist">${H.slice().reverse().map((h,i)=>{const j=H.length-1-i;return `<figure class="fs-hfig">${flagSVG(flagNorm(h.f,n),'')}<figcaption>${esc(h.a?fmtDate(h.a):'From the founding')} – ${esc(fmtDate(h.b))}<br><button type="button" class="cst-b cst-out" data-fst="hload" data-v="${j}">Open this flag</button></figcaption></figure>`;}).join('')}</div>`:'<p class="hint">Your nation has flown only this flag so far.</p>'}`;}
   else if(tab==='mean')b=fsMeanHTML(f,n);
+  else if(tab==='up')b=fuTabHTML(f,n);
   else if(tab==='var')b=`<p class="hint">Each variant comes from your flag and follows it when you change it.</p>${fsVariants(f,n).map(([k,l,d,s])=>`<figure class="fs-vfig">${s.replace('<svg','<svg class="fs-vbig"')}<figcaption><b>${esc(l)}</b><br><span class="hint">${esc(d)}</span></figcaption></figure>`).join('')}`;
   else b=`${typeof flcGone==='function'&&flcGone()?`<div class="cst-row"><span class="cst-lab">Certamen</span><button type="button" class="cst-b cst-out" data-fst="ct">Open Certamen</button><span class="hint">Flags now compete in Vexillum, one week of every Certamen season, which enters the flag your nation flies. Save this design to fly it.</span></div>`:`<div class="cst-row"><span class="cst-lab">The flag competition</span><button type="button" class="cst-b cst-pri" data-fst="comp">Use this design in the competition</button><span class="hint">It becomes your entry’s draft on the Flag Competition page, where you enter it. Judging is blind, so it must differ from the flag your nation flies.</span></div>`}
     <div class="cst-row"><span class="cst-lab">One look</span><button type="button" class="cst-b cst-out" data-fst="look">Give the banknotes and coins this flag’s colours</button><span class="hint">The notes take the first two colours, and the coins carry the flag.</span></div>
@@ -62538,8 +62564,8 @@ function fsSurprise(){
 function fsRemixList(){let T;try{T=territory();}catch(e){return [];}const me=S.nation;return T&&T.list?T.list.filter(x=>x&&x.n&&!x.npc&&!x.me&&!x.hid&&x.n!==me&&x.n.flag&&x.id).slice(0,40):[];}
 function fsRemix(id){const x=fsRemixList().find(r=>r.id===id);if(!x)return;const g=flagNorm(clone(x.n.flag),S.nation);fsDo('Remixed the flag of '+x.n.name,f=>{for(const k of Object.keys(f))delete f[k];Object.assign(f,g,{rx:x.n.name});});toast(`The flag of ${x.n.name} is your starting point, without the parts your nation has not unlocked. Its name stays as credit until you drop it.`);fsPaint();}
 function fsVersions(fn){const n=fsN(),m=clone(n);m.fgV=fn(Array.isArray(n.fgV)?n.fgV.slice():[]).slice(-FSV_MAX);if(!m.fgV.length)delete m.fgV;commit(m);}
-function fsExport(kind){
-  const f=S.czFlag,n=fsN(),nm=fsAl?fsAl.name:n.name,svg=flagSVG(f,(fsAl?'Banner of ':'Flag of ')+nm).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '),base=String(nm||'flag').toLowerCase().replace(/[^a-z0-9]+/g,'-');
+async function fsExport(kind){
+  const f=S.czFlag,n=fsN(),nm=fsAl?fsAl.name:n.name,svg=await fuReady(flagSVG(f,(fsAl?'Banner of ':'Flag of ')+nm).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ')),base=String(nm||'flag').toLowerCase().replace(/[^a-z0-9]+/g,'-');
   if(kind==='svg'){cstDown(new Blob([svg],{type:'image/svg+xml'}),base+'-flag.svg');toast('The flag is saved as an SVG.');return;}
   const vb=(svg.match(/viewBox="[\d.]+ [\d.]+ ([\d.]+) ([\d.]+)"/)||[0,300,200]).slice(1).map(Number),k=1200/Math.max(vb[0],vb[1]),img=new Image(),u=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
   img.onload=()=>{const cv=document.createElement('canvas');cv.width=Math.round(vb[0]*k);cv.height=Math.round(vb[1]*k);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(u);cv.toBlob(b=>{if(b){cstDown(b,base+'-flag.png');toast('The flag is saved as a picture.');}},'image/png');};
@@ -62665,7 +62691,13 @@ document.addEventListener('click',e=>{
     case 'emb0':fsDo('Emblem back in place',f=>{delete f.ex;delete f.ey;delete f.esc;});fsPaint();break;
     case 'hload':{const h=(S.nation.fgH||[])[+v];if(h)fsDo('Opened an old flag',f=>{const g=flagNorm(clone(h.f),S.nation);for(const q of Object.keys(f))delete f[q];Object.assign(f,g);});fsPaint();break;}
     case 'unrx':fsDo('Dropped the remix credit',f=>{delete f.rx;});fsPaint();break;
-    case 'add':if(!fsLay()||!FGL_KINDS[v])break;fsDo('Added a '+FGL_KINDS[v].toLowerCase(),f=>{const a2=f.layers||(f.layers=[]);if(a2.length>=FGL_MAX)return;a2.push(fglNew(v,safeColor(f.ec,'#F2C230')));FS.sel='l'+(a2.length-1);});FS.multi.clear();fsPaint();break;
+    /* Flag Studio uploads: where a new picture goes, a picture's fill or fit, picking or deleting one from the Upload tab */
+    case 'upfit':FUP.fit=v==='emb'?'emb':'cover';fsPaint();break;
+    case 'upfile':document.getElementById('fs-up-file')?.click();break;
+    case 'upsl':{const i=fsLI(FS.sel);fsDo(v==='1'?'Picture fills its box':'Picture fits its box',f=>{const l=(f.layers||[])[i];if(!l||l.k!=='img')return;if(v==='1')l.sl=1;else delete l.sl;});fsPaint();break;}
+    case 'uppick':{const i=+k;if((S.czFlag.layers||[])[i]){FS.sel='l'+i;FS.multi.clear();}fsPaint();break;}
+    case 'updel':{const i=+k;FS.multi.clear();fsDo('Took a picture off the flag',f=>{const a2=f.layers||[];if(!a2[i]||a2[i].k!=='img')return;a2.splice(i,1);if(!a2.length)delete f.layers;});FS.sel='emb';fsPaint();break;}
+    case 'add':if(!fsLay()||!FGL_KINDS[v]||v==='img')break;fsDo('Added a '+FGL_KINDS[v].toLowerCase(),f=>{const a2=f.layers||(f.layers=[]);if(a2.length>=FGL_MAX)return;a2.push(fglNew(v,safeColor(f.ec,'#F2C230')));FS.sel='l'+(a2.length-1);});FS.multi.clear();fsPaint();break;
     case 'up':case 'down':{FS.multi.clear();const i=+k,j=a==='up'?i-1:i+1;fsDo('Reordered the layers',f=>{const a2=f.layers;if(!a2||j<0||j>=a2.length)return;[a2[i],a2[j]]=[a2[j],a2[i]];});FS.sel='l'+j;fsPaint();break;}
     case 'dup':{FS.multi.clear();const i=+FS.sel.slice(1);if((S.czFlag.layers||[]).length>=FGL_MAX)break;fsDo('Duplicated layer '+(i+1),f=>{const c=clone(f.layers[i]);delete c.g;f.layers.splice(i+1,0,c);});FS.sel='l'+(i+1);fsPaint();break;}
     case 'alx':case 'aly':{const i=+FS.sel.slice(1);fsDo('Centred layer '+(i+1),f=>{const l=f.layers[i];if(a==='alx')l.x=50;else l.y=50;});fsPaint();break;}
@@ -62733,7 +62765,7 @@ function fsColours(f){
   if(f.cn){add(f.cn,'canton');add(safeColor(f.cec,'#FFFFFF'),'canton');}
   if(f.bd)add(safeColor(f.bdc,safeColor(f.c4,'#C9961A')),'border');
   if(f.tx)add(safeColor(f.tc,'#FFFFFF'),'words');
-  for(const l of f.layers||[])if(!l.hd)add(l.c,'layers');
+  for(const l of f.layers||[])if(!l.hd&&l.k!=='img')add(l.c,'layers');
   return [...m.values()];
 }
 /* one colour becomes another everywhere it is used, defaults included */
@@ -69278,8 +69310,8 @@ function admShell(v,body){
       <div class="adm-brand"><span class="wordmark">Edictum</span>${S.isOwner&&!modPreview()?'<span class="adm-pill">Admin</span>':'<span class="adm-pill mod">Mod</span>'}<button type="button" class="btn ghost small adm-menu-close" data-act="adm-menu-close" aria-label="Close admin menu">Close</button></div>
       ${rolePicker()}<nav class="adm-nav" aria-label="Admin portal">
         ${group('Today',tab('admin-triage','Needs attention',triCount()))}
-        ${(!S.isOwner||modPreview())?group('Moderation',tab('admin-reports','Reports',ADM.d&&ADM.d.reports&&ADM.d.reports.length)+tab('admin-chat','Region chats')+tab('admin-ambnotes','Ambassadors&rsquo; notes',abnWaiting())+tab('admin-council','World Assembly Council')):`${group('World',tab('admin','Overview')+tab('admin-stats','Statistics')+tab('admin-shop','Shop statistics')+tab('admin-letters','Letter statistics')+tab('admin-survey','Player survey')+tab('admin-feed','Live feed')+tab('admin-players','Player search')+tab('admin-online','Online players',ADMX.online&&ADMX.online.players.length)+tab('admin-alliances','Alliances')+tab('admin-watch','Watchlist &amp; alerts',AW.unseen)+tab('admin-regions','Region control')+tab('admin-efo','Frontier Orchestrator'))}
-        ${group('Moderation',tab('admin-reports','Reports',ADM.d&&ADM.d.reports&&ADM.d.reports.length)+tab('admin-chat','Region chats')+tab('admin-sus','Suspicious',AUDIT.size)+tab('admin-hidden','Hidden nations')+tab('admin-bans','Banned players'))}
+        ${(!S.isOwner||modPreview())?group('Moderation',tab('admin-reports','Reports',ADM.d&&ADM.d.reports&&ADM.d.reports.length)+tab('admin-chat','Region chats')+tab('admin-flagup','Flag uploads',fuaNew())+tab('admin-ambnotes','Ambassadors&rsquo; notes',abnWaiting())+tab('admin-council','World Assembly Council')):`${group('World',tab('admin','Overview')+tab('admin-stats','Statistics')+tab('admin-shop','Shop statistics')+tab('admin-letters','Letter statistics')+tab('admin-survey','Player survey')+tab('admin-feed','Live feed')+tab('admin-players','Player search')+tab('admin-online','Online players',ADMX.online&&ADMX.online.players.length)+tab('admin-alliances','Alliances')+tab('admin-watch','Watchlist &amp; alerts',AW.unseen)+tab('admin-regions','Region control')+tab('admin-efo','Frontier Orchestrator'))}
+        ${group('Moderation',tab('admin-reports','Reports',ADM.d&&ADM.d.reports&&ADM.d.reports.length)+tab('admin-chat','Region chats')+tab('admin-flagup','Flag uploads',fuaNew())+tab('admin-sus','Suspicious',AUDIT.size)+tab('admin-hidden','Hidden nations')+tab('admin-bans','Banned players'))}
         ${group('Support',tab('admin-inbox','Inbox',admiNeeds(ADMH.d))+tab('admin-help','Help queries',n)+tab('admin-mentors','Mentors',typeof mtaWaiting==='function'?mtaWaiting():0)+tab('admin-bugs','Bug reports',BGA.n)+tab('admin-ambnotes','Ambassadors&rsquo; notes',abnWaiting())+tab('admin-gone','Recently dissolved')+tab('admin-fading','Fading nations'))}
         ${group('Game content',tab('admin-edicts','All edicts')+tab('admin-news','Development news')+tab('admin-board','Community boards')+tab('admin-colloquium','Colloquium Conditorum',typeof ccaWaiting==='function'?ccaWaiting():0)+tab('admin-flagc','Flag competition',window.fcaRep||0)+tab('admin-certamen','Certamen',window.ctaRep||0)+tab('admin-council','World Assembly Council',wcaWaiting())+tab('admin-notes','Banknote design guide')+tab('admin-balance','Balance'))}
         ${group('Operations',tab('admin-health','Save health')+tab('admin-audit','Admin audit log'))}`}
@@ -69316,7 +69348,7 @@ document.addEventListener('click',e=>{
 /* ───────── staff operations ───────── */
 setInterval(()=>{if(S.isOwner&&S.view==='admin-online'&&!document.hidden&&!ADMX.busy)adminExtraLoad('admin-online');},30000);
 const ADMX={loaded:{},busy:false,err:'',q:'',reg:'',act:'',eng:'',sort:'',watchWhy:'',watchFor:'',watchBusy:false,watchMsg:'',onceFor:'',onceAsk:'',onceBusy:false,onceMsg:'',onceLink:'',query:null,search:null,player:null,health:null,audit:null,target:'',ask:null,reasons:{},modes:{},regionBusy:'',message:'',mod:null,modReason:'',modBusy:false,modMsg:'',note:'',noteFor:'',noteBusy:false,noteMsg:'',noteDrop:'',clubDays:30,clubWhy:'',clubBusy:false,clubMsg:'',packP:'',packWhy:'',packBusy:false,packMsg:''};
-async function adminRequest(data){const api=await window.claude.use('admin');if(!api)throw new Error('The admin service needs a connection.');if(modPreview()){if(!['player','ambNotes'].includes(data.op))throw new Error('The moderator preview is read-only.');data={...data,previewRole:'moderator'};}return api.request(data);}
+async function adminRequest(data){const api=await window.claude.use('admin');if(!api)throw new Error('The admin service needs a connection.');if(modPreview()){if(!['player','ambNotes','flagUps'].includes(data.op))throw new Error('The moderator preview is read-only.');data={...data,previewRole:'moderator'};}return api.request(data);}
 const adminTime=t=>t?new Date(t).toLocaleString():'No confirmed save';
 async function adminExtraLoad(v,more=false,refresh=false){
   if(ADMX.busy)return;ADMX.busy=true;ADMX.err='';ADMX.loaded[v]=true;render();
@@ -97597,8 +97629,8 @@ function pstInset(g,x,y,w,h,L,T,mi,k){
 }
 /* the arms and the flag are the game's own drawings (SVG), turned into pictures the canvas can take */
 function pstImg(svg,w,h){
-  return new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);
-    im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(String(svg).replace(/^<svg\b/,`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"`));});
+  return fuReady(svg).then(svg=>new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);
+    im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(String(svg).replace(/^<svg\b/,`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"`));}));
 }
 /* the seal the Chancery look presses beside its foot: the member's own, as shown beside the name, else the wax one */
 function pstSealId(){let x=null;try{x=clubSealOf(S.nation);}catch(e){x=null;}return x&&SEAL_INFO[x.id]?x.id:'csl-member';}
@@ -98672,7 +98704,8 @@ async function rcDrawCard(cv,o){
   g.fillStyle=paper;g.fillRect(0,0,W,H);
   g.strokeStyle=ink;g.lineWidth=3;g.strokeRect(18,18,W-36,H-36);g.lineWidth=1;g.strokeRect(28,28,W-56,H-56);
   /* the flag, from the same SVG as everywhere else */
-  const img=await new Promise(res=>{try{const s=flagSVG(n.flag,'').replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" '),im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);}catch(e){res(null);}});
+  const fsv=await fuReady(flagSVG(n.flag,''));
+  const img=await new Promise(res=>{try{const s=fsv.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" '),im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);}catch(e){res(null);}});
   const fx=80,fy=96,fw=270,fh=180;
   if(img){g.drawImage(img,fx,fy,fw,fh);}g.strokeStyle=ink;g.lineWidth=2;g.strokeRect(fx,fy,fw,fh);
   const fit=(t,size,max,font)=>{let s=size;g.font=font(s);while(s>18&&g.measureText(t).width>max){s-=2;g.font=font(s);}return s;};
@@ -126219,8 +126252,8 @@ document.addEventListener('click',e=>{
 const FS_SIZES=[['avatar','Discord avatar','512 × 512, round','avatar'],['wall','Phone wallpaper','1080 × 2340','wallpaper'],['banner','Profile banner','1500 × 500','banner'],['emoji','Emoji set','16, 32 and 64 pixels, in a zip','emoji']];
 function fsShareRow(){return `<div class="cst-row"><span class="cst-lab">Share sizes</span><div class="cst-seg fs-xs">${FS_SIZES.map(([k,l,d])=>`<button type="button" class="cst-b cst-out" data-fst="xs" data-v="${k}" title="${esc(d)}">${esc(l)}</button>`).join('')}</div><span class="hint">Made to fit where people share them. The wallpaper and the banner carry edictumgame.com small in a corner.</span></div>`;}
 /* the flag as a picture W × H (its viewBox sliced to fill it, so a square crops the middle) */
-function fsSvgImg(svg,W,H){return new Promise((ok,no)=>{const s=svg.replace('<svg ',`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" `),u=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'})),img=new Image();
-  img.onload=()=>{URL.revokeObjectURL(u);ok(img);};img.onerror=()=>{URL.revokeObjectURL(u);no(new Error('svg'));};img.src=u;});}
+function fsSvgImg(svg,W,H){return fuReady(svg).then(svg=>new Promise((ok,no)=>{const s=svg.replace('<svg ',`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" `),u=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'})),img=new Image();
+  img.onload=()=>{URL.revokeObjectURL(u);ok(img);};img.onerror=()=>{URL.revokeObjectURL(u);no(new Error('svg'));};img.src=u;}));}
 const fsVB=svg=>(svg.match(/viewBox="[\d.-]+ [\d.-]+ ([\d.]+) ([\d.]+)"/)||[0,300,200]).slice(1).map(Number);
 const fsFont=k=>{try{return getComputedStyle(document.documentElement).getPropertyValue(k).trim()||'serif';}catch(e){return 'serif';}};
 function fsShade(h,k){const v=safeColor(h,'#333333'),c=[1,3,5].map(i=>Math.round(parseInt(v.slice(i,i+2),16)*k));return `rgb(${c.join(',')})`;}
@@ -126289,6 +126322,8 @@ function fvImg(n,k){
   const fl=n&&n.flag;if(!fl||typeof fl!=='object')return null;let w=FV_W.get(fl);if(!w){w={};FV_W.set(fl,w);}
   if(w[k]===undefined){let svg='';try{svg=fgVariantSVG(fl,n,k);}catch(e){svg='';}
     if(!svg){w[k]=null;return null;}
+    /* an uploaded picture on the flag: drawn into the SVG once fetched (fuFetch redraws the map), until then not yet */
+    svg=fuIn(svg);if(fuPending(svg))return null;
     const key=k+'|'+hash(svg)+'|'+svg.length;let e=FV_IMG.get(key);
     if(!e){const [vw,vh]=fsVB(svg),W=k==='std'?64:96,H=Math.round(W*vh/vw);e={img:new Image(),ok:false,ar:vw/vh};FV_IMG.set(key,e);if(FV_IMG.size>FV_MAX)FV_IMG.delete(FV_IMG.keys().next().value);
       e.img.onload=()=>{e.ok=true;fvRedraw();};e.img.onerror=()=>{e.bad=true;};
@@ -126345,6 +126380,245 @@ for(const [k,v] of Object.entries({'Meaning':'Signification','What the flag mean
   'Made to fit where people share them. The wallpaper and the banner carry edictumgame.com small in a corner.':'Faits pour les endroits où l’on partage. Le fond d’écran et la bannière portent edictumgame.com en petit dans un coin.',
   'Flags':'Drapeaux','Bestiary Pack':'Pack Bestiaire'}))if(!(k in FR_UI))FR_UI[k]=v;
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.FG5={FG5_ART,FG5_NAMES,FG5_FREE,FG5_ACH,FG5_SHOP,fgVariantSVG,fgMeanParts,fgMeanList,fgMeanHero,fsSizeCanvas,fsZip,fsShareSize,fvImg,fvAtWar,fvOn,FV_T,emblems:()=>({...EMBLEMS}),drawEmb:id=>czEmblemSVG(id,50,50,40,'#000'),lostEmblems:()=>Object.getOwnPropertyNames(UNLOCKS).filter(id=>UNLOCKS[id]&&UNLOCKS[id].k==='emblem'&&!EMBLEMS[id]),unlock:id=>UNLOCKS[id]||null,ach:id=>{const A=ACH_BY_ID[id];return A?{u:A.u,n:A.n}:null;},achBy:u=>{const A=ACH_BY_U[u];return A?A.id:null;},blazon:k=>CZ_CHB[k],charge:(k,c,d,fl)=>czCharge(k,c||'#e8b730',d||'#5a3a00',fl),shopIds:()=>SHOP_IDS.beastpack.slice(),shopBeastPack:()=>shopBeastPack(S.nation),fgOpt,emblemSVG:(...a)=>emblemSVG(...a),icons:()=>({emb:Object.entries(EMBLEMS).filter(([k])=>k!=='none').map(([k,n])=>({k,n,src:(UNLOCKS[k]||{}).src||'base',fg:FG_EMB[k]!==undefined})),ch:Object.getOwnPropertyNames(UNLOCKS).filter(id=>UNLOCKS[id]&&UNLOCKS[id].k==='charge').map(id=>({k:id,n:UNLOCKS[id].n,src:UNLOCKS[id].src}))})};}catch(e){}
+/* ═════════ Flag Studio uploads (6 December 2026) ═════════
+   The owner asked for an upload in the Flag Studio: a picture of the player's own on the flag, safely kept, seen by
+   everyone at once, which an admin or a moderator can remove, with a page in the portal that counts the new ones; and
+   compressed without losing quality. The Upload tab takes a PNG, JPEG, WebP or GIF, makes it smaller in the browser
+   (fuShrink: pixel for pixel whenever that fits), sends it to the server (functions/flagup.js, civic op fuUp), and puts
+   it on the flag as a layer {k: 'img', u: its id} (fglNorm, fglArt). Every game draws it from /fu/<id>, which Firebase
+   Hosting caches. docs/flag-uploads.md. */
+const FUP={busy:'',err:'',fit:'cover',last:null,checked:new Set(),send:null};
+const FU_SIDE_MAX=2048,FU_MIN_SIDE=1024,FU_BYTES=740*1024,FU_FILE_MAX=25*1024*1024;
+const FU_ACCEPT='image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp';
+const fuKB=b=>b>=1048576?(b/1048576).toFixed(1).replace(/\.0$/,'')+' MB':Math.max(1,Math.round(b/1024))+' KB';
+const fuErr=(code,msg)=>Object.assign(new Error(msg||code),{code});
+
+/* ── a picture inside an SVG drawn on a canvas loads nothing from an address, so where a flag becomes a picture (the
+   PNG and share sizes, the map's flags, the identity card, the poster, the office) its uploads are written into the
+   SVG: FU_DATA keeps each one fetched as a data URL ('' once it is gone), fuIn puts in those it has and asks for the
+   rest, fuReady waits for them first. A fetch that failed is not tried again for a minute (FU_FAIL) ── */
+const FU_DATA=new Map(),FU_WAIT=new Map(),FU_FAIL=new Map(),FU_HREF=/href="\/fu\/([A-Za-z0-9]{20})"/g;
+const fuDataURL=b=>new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result||''));fr.onerror=()=>no(fuErr('fu_read'));fr.readAsDataURL(b);});
+function fuKeep(id,d){if(!FU_DATA.has(id)&&FU_DATA.size>=48)FU_DATA.delete(FU_DATA.keys().next().value);FU_DATA.set(id,/^data:image\/(png|webp|jpeg);base64,/.test(d)?d:'');return FU_DATA.get(id);}
+function fuFetch(id){
+  if(FU_DATA.has(id))return Promise.resolve(FU_DATA.get(id));
+  let p=FU_WAIT.get(id);if(p)return p;
+  if(Date.now()-(FU_FAIL.get(id)||0)<60000)return Promise.resolve('');
+  p=fetch(fuSrc(id)).then(r=>r.status===404?null:r.ok?r.blob():Promise.reject(new Error('HTTP '+r.status))).then(b=>b?fuDataURL(b):'')
+    .then(d=>{FU_WAIT.delete(id);const v=fuKeep(id,d);try{if(typeof fvRedraw==='function')fvRedraw();}catch(e){}return v;},()=>{FU_WAIT.delete(id);FU_FAIL.set(id,Date.now());return '';});
+  FU_WAIT.set(id,p);return p;
+}
+function fuIn(svg){return String(svg).replace(FU_HREF,(m,id)=>{if(FU_DATA.has(id)){const d=FU_DATA.get(id);return d?`href="${d}"`:'href=""';}if(Date.now()-(FU_FAIL.get(id)||0)<60000)return 'href=""';fuFetch(id);return m;});}
+const fuPending=svg=>/href="\/fu\/[A-Za-z0-9]{20}"/.test(svg);
+async function fuReady(svg){const s=String(svg),ids=[...new Set([...s.matchAll(FU_HREF)].map(m=>m[1]))];if(ids.length)await Promise.all(ids.map(fuFetch));return fuIn(s);}
+
+/* ── made smaller without losing quality ──
+   The picture is drawn anew on a canvas (nothing a camera wrote into the file goes with it, where a photo was taken
+   included), at most FU_SIDE_MAX pixels on its long side, which is more than any flag, share size or export shows.
+   Then the smaller of a PNG and a lossless WebP is kept if it fits FU_BYTES, each first read back to check it gives
+   exactly the pixels drawn. Only a photograph too detailed for that goes as a WebP of very high quality (95%, then
+   92%, 90%; a JPEG where the browser writes no WebP and nothing in it is see-through), and only if even that does not
+   fit is it drawn smaller, never under FU_MIN_SIDE. Answers {d, w, h, size, lossless, q, kind, from} */
+async function fuDecode(file){
+  try{return await createImageBitmap(file);}catch(e){}
+  return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);ok(im);};im.onerror=()=>{URL.revokeObjectURL(u);no(fuErr('fu_read'));};im.src=u;});
+}
+/* the blob gives back the pixels drawn (px), exactly where they are opaque, within 3 of 255 where they are partly
+   see-through (the canvas keeps those premultiplied), and wholly see-through ones are alike whatever their colour */
+async function fuSame(b,px,w,h){
+  try{const im=await createImageBitmap(b);if(im.width!==w||im.height!==h)return false;
+    const cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d');g.drawImage(im,0,0);const q=g.getImageData(0,0,w,h).data;
+    for(let i=0;i<q.length;i+=4){const a=px[i+3];if(a===0&&q[i+3]===0)continue;const t=a===255?0:3;
+      if(Math.abs(q[i]-px[i])>t||Math.abs(q[i+1]-px[i+1])>t||Math.abs(q[i+2]-px[i+2])>t||Math.abs(q[i+3]-a)>t)return false;}
+    return true;}catch(e){return false;}
+}
+async function fuShrink(file){
+  const bmp=await fuDecode(file),W0=bmp.width,H0=bmp.height;if(!W0||!H0)throw fuErr('fu_read');
+  const blob=(cv,type,q)=>new Promise(ok=>{try{cv.toBlob(b=>ok(b&&b.type===type?b:null),type,q);}catch(e){ok(null);}});
+  const out=async(b,w,h,lossless,q)=>({d:await fuDataURL(b),w,h,size:b.size,lossless,q,kind:b.type.slice(6),from:file.size||0});
+  let side=Math.min(FU_SIDE_MAX,Math.max(W0,H0));
+  for(;;){
+    const k=side/Math.max(W0,H0),w=Math.max(1,Math.round(W0*k)),h=Math.max(1,Math.round(H0*k)),cv=document.createElement('canvas');cv.width=w;cv.height=h;
+    const g=cv.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(bmp,0,0,w,h);
+    const px=g.getImageData(0,0,w,h).data;let alpha=false;for(let i=3;i<px.length;i+=4)if(px[i]<255){alpha=true;break;}
+    const kept=[];
+    for(const [type,q] of [['image/png'],['image/webp',1]]){const b=await blob(cv,type,q);if(b&&b.size<=FU_BYTES&&await fuSame(b,px,w,h))kept.push(b);}
+    kept.sort((a,b)=>a.size-b.size);
+    if(kept.length)return out(kept[0],w,h,true,1);
+    for(const q of [.95,.92,.9]){const b=await blob(cv,'image/webp',q)||(alpha?null:await blob(cv,'image/jpeg',q));if(b&&b.size<=FU_BYTES)return out(b,w,h,false,q);}
+    if(side<=FU_MIN_SIDE)throw fuErr('fu_big');
+    side=Math.max(FU_MIN_SIDE,Math.round(side*.8));
+  }
+}
+
+/* ── sending it, and putting it on the flag ── */
+async function fuSend(pic){
+  if(typeof FUP.send==='function')return FUP.send(pic);
+  const api=await Promise.resolve(window.claude&&typeof window.claude.use==='function'?window.claude.use('civic'):null);
+  if(!api||typeof api.request!=='function')throw fuErr('unavailable');
+  return api.request({op:'fuUp',pic:{d:pic.d,w:pic.w,h:pic.h}});
+}
+function fuErrText(e){
+  const c=(e&&(e.code||(e.details&&e.details.code)))||'',m=(e&&e.message)||'';
+  if(c==='fu_big')return `That picture is too detailed to keep at a good quality within ${fuKB(FU_BYTES)}. Try a smaller picture, or one with fewer colours.`;
+  if(c==='fu_read')return 'That file could not be read as a picture. Choose a PNG, JPEG, WebP or GIF.';
+  if(c==='unavailable'||/network|failed to fetch|offline|internal/i.test(m))return 'The server could not be reached. Check your connection and try again.';
+  return m||'The picture could not be uploaded. Try again in a moment.';
+}
+/* a new picture goes in front of the rest: over the whole flag, filling it (the edges that do not fit are cropped),
+   or whole in the middle as an emblem about half the flag's height */
+function fuAddLayer(id,w,h){
+  const ar=w>0&&h>0?w/h:1.5,emb=FUP.fit==='emb';let W=300,H=200;
+  if(emb){H=96;W=H*ar;if(W>200){W=200;H=W/ar;}}
+  fsDo('Uploaded a picture',f=>{const a=f.layers||(f.layers=[]);if(a.length>=FGL_MAX)return;
+    a.push({k:'img',u:id,x:50,y:50,w:Math.round(W/3*10)/10,h:Math.round(H/2*10)/10,r:0,c:'#FFFFFF',...(emb?{}:{sl:1})});FS.sel='l'+(a.length-1);});
+  FS.multi.clear();
+}
+async function fuTake(file){
+  if(FUP.busy||!FS.on||!S.czFlag)return;
+  if(typeof OBS!=='undefined'&&OBS||typeof PV!=='undefined'&&PV){toast('Nothing can be changed while looking on.');return;}
+  const fail=t=>{FUP.err=t;fsPaint();};
+  if(fsAl)return fail('An alliance’s banner takes no uploaded picture. Upload one on your nation’s flag.');
+  if(S.mode!=='world'&&typeof FUP.send!=='function')return fail('Uploading a picture needs the online game.');
+  if(!file||!/^image\//.test(file.type||'')||/svg/i.test(file.type))return fail('Choose a picture: a PNG, JPEG, WebP or GIF.');
+  if(file.size>FU_FILE_MAX)return fail(`That picture is ${fuKB(file.size)}. Choose one of at most ${fuKB(FU_FILE_MAX)}.`);
+  if((S.czFlag.layers||[]).length>=FGL_MAX)return fail(`A flag holds at most ${FGL_MAX} layers. Delete one first.`);
+  FUP.err='';FUP.busy='shrink';fsPaint();
+  try{
+    const pic=await fuShrink(file);
+    FUP.busy='send';fsPaint();
+    const r=await fuSend(pic);
+    if(!r||!FU_ID.test(String(r.id||'')))throw fuErr('fu_answer','The server did not take the picture. Try again in a moment.');
+    fuKeep(r.id,pic.d);
+    FUP.last={id:r.id,w:pic.w,h:pic.h,size:pic.size,from:pic.from,lossless:pic.lossless,q:pic.q,kind:pic.kind};
+    if(FS.on&&S.czFlag){fuAddLayer(r.id,pic.w,pic.h);toast(FUP.fit==='emb'?'Your picture is on the flag as an emblem. Save flag to fly it.':'Your picture covers the flag. Save flag to fly it.');}
+  }catch(e){FUP.err=fuErrText(e);}
+  finally{FUP.busy='';if(FS.on)fsPaint();}
+}
+/* the Upload tab */
+function fuTabHTML(f,n){
+  const L=f.layers||[],pics=L.map((l,i)=>[l,i]).filter(([l])=>l.k==='img'),full=L.length>=FGL_MAX,busy=FUP.busy,last=FUP.last;
+  const seg=(v,l,d)=>`<button type="button" class="cst-b${FUP.fit===v?' on':''}" id="fs-up-${v}" data-fst="upfit" data-v="${v}" aria-pressed="${FUP.fit===v}" title="${esc(d)}">${esc(l)}</button>`;
+  return `<div class="cst-row"><span class="cst-lab">Upload a picture</span>
+    <div class="cst-seg" role="group" aria-label="Where the picture goes">${seg('cover','Cover the whole flag','The picture fills the flag; the edges that do not fit are cropped')}${seg('emb','As an emblem','The picture sits whole in the middle of your flag')}</div>
+    <label class="fu-drop${busy?' busy':''}${full?' off':''}" for="fs-up-file" data-fu-drop="1"><input type="file" id="fs-up-file" class="u-sr" accept="${FU_ACCEPT}" data-fu-file="1"${busy||full?' disabled':''}><b>${busy==='shrink'?'Making it smaller…':busy==='send'?'Uploading…':'Choose a picture'}</b><span class="hint">${busy?'One moment.':'or drop one here · PNG, JPEG, WebP or GIF, up to '+fuKB(FU_FILE_MAX)}</span></label>
+    ${FUP.err?`<p class="err" role="alert">${esc(FUP.err)}</p>`:''}
+    ${last&&!busy&&!FUP.err?`<p class="hint" role="status">Uploaded: ${last.w} × ${last.h} pixels, ${fuKB(last.size)}${last.from>last.size?` (from ${fuKB(last.from)})`:''}, ${last.lossless?'kept pixel for pixel':`at ${Math.round(last.q*100)}% quality, with no visible loss`}.</p>`:''}
+    ${full?`<p class="hint">A flag holds at most ${FGL_MAX} layers: delete one to add a picture.</p>`:''}</div>
+  <div class="cst-row"><span class="cst-lab">Pictures on this flag</span>${pics.length?`<div class="fu-pics">${pics.map(([l,i])=>`<figure class="fu-pic${FS.sel==='l'+i?' on':''}"><img src="${fuSrc(l.u)}" alt="Uploaded picture, layer ${i+1}" loading="lazy"><figcaption>Layer ${i+1} · ${l.sl?'fills its box':'fits its box'}<br><button type="button" class="linkish small" data-fst="uppick" data-k="${i}">Place it</button> · <button type="button" class="linkish small" data-fst="updel" data-k="${i}">Take it off</button></figcaption></figure>`).join('')}</div>`:'<p class="hint">None yet. A picture becomes a layer of its own: move it, size it, turn it and make it see-through like any other layer.</p>'}</div>
+  <p class="hint">Pictures are made smaller in your browser before they are sent, without losing quality: kept pixel for pixel whenever they fit (as PNG or lossless WebP), never wider than ${FU_SIDE_MAX} pixels, more than any flag shows, and anything a camera wrote into the file, where a photo was taken included, stays behind. Everyone sees the picture on your flag as soon as you save it. Upload only pictures you have the right to use and nothing offensive: Edictum’s moderators look at every upload and remove any that break the rules.</p>`;
+}
+document.addEventListener('change',e=>{const t=e.target;if(!FS.on||!t||!t.matches||!t.matches('[data-fu-file]'))return;const fl=t.files&&t.files[0];t.value='';if(fl)fuTake(fl);});
+document.addEventListener('dragover',e=>{const z=e.target.closest&&e.target.closest('[data-fu-drop]');if(!z||!FS.on)return;e.preventDefault();z.classList.add('over');});
+document.addEventListener('dragleave',e=>{const z=e.target.closest&&e.target.closest('[data-fu-drop]');if(z)z.classList.remove('over');});
+document.addEventListener('drop',e=>{const z=e.target.closest&&e.target.closest('[data-fu-drop]');if(!z||!FS.on)return;e.preventDefault();z.classList.remove('over');const fl=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(fl)fuTake(fl);});
+
+/* ── a picture a moderator removed comes off the player's own flag ──
+   Asked once a session for each picture the flag flies (its uploader may read flagUp), when the Studio opens and after
+   the nation's first save. The flag is saved without it, the draft and its base follow, and the player is told. */
+async function fuCheckMine(){
+  const n=S.nation;if(!n||S.mode!=='world'||!S.db||typeof S.db.doc!=='function'||typeof OBS!=='undefined'&&OBS||typeof PV!=='undefined'&&PV)return;
+  const ids=[...new Set(((n.flag&&n.flag.layers)||[]).filter(l=>l&&l.k==='img'&&FU_ID.test(String(l.u||''))).map(l=>l.u))].filter(id=>!FUP.checked.has(id));
+  if(!ids.length)return;ids.forEach(id=>FUP.checked.add(id));
+  const gone=[];
+  await Promise.all(ids.map(id=>S.db.doc('flagUp/'+id).get().then(s=>{const d=s&&s.exists?s.data():null;if(d&&d.a===S.uid&&d.st==='gone')gone.push(id);},()=>{})));
+  if(!gone.length||!S.nation)return;
+  const strip=f=>{if(!f||!Array.isArray(f.layers))return false;const k=f.layers.length;f.layers=f.layers.filter(l=>!(l&&l.k==='img'&&gone.includes(l.u)));const ch=f.layers.length!==k;if(!f.layers.length)delete f.layers;return ch;};
+  const m=clone(S.nation);if(strip(m.flag))commit(m);
+  if(S.czFlag)strip(S.czFlag);
+  if(S.czFlagBase){try{const b=JSON.parse(S.czFlagBase);if(strip(b))S.czFlagBase=JSON.stringify(b);}catch(e){}}
+  gone.forEach(id=>fuKeep(id,''));
+  toast(gone.length===1?'A moderator removed a picture you uploaded, so it is off your flag.':'A moderator removed pictures you uploaded, so they are off your flag.');
+  if(FS.on)fsPaint();else render();
+}
+fsOpen=(f=>function(){const r=f.apply(this,arguments);fuCheckMine();return r;})(fsOpen);
+window.addEventListener('edictum:saved',()=>{setTimeout(()=>{try{fuCheckMine();}catch(e){}},0);});
+
+/* ── the portal's Flag uploads page ──
+   Every picture players uploaded, newest first; the new ones (no one of the staff has looked yet) unless another
+   filter is chosen. Admins and moderators mark each seen, back to new, every new one seen at once, or remove one with
+   a reason: its picture is deleted at once and comes off every flag (browsers that already have it keep it at most an
+   hour), the record stays with who removed it and why, and the audit log says so (functions/flagup.js). The count
+   beside the page in the menu, and a row in Needs attention, is the new ones. */
+const FUA={list:null,n:null,f:'new',busy:false,err:'',act:'',ask:'',why:{},more:'',seen:0,serial:0};
+const FUA_F={new:'New',seen:'Seen',gone:'Removed',all:'All'};
+/* a function, so the menu may ask before this block has run */
+function fuaNew(){try{return FUA.n&&FUA.n.new||0;}catch(e){return 0;}}
+function fuaLoad(more){
+  if(FUA.busy)return;FUA.busy=true;FUA.err='';const f=FUA.f,serial=++FUA.serial;
+  adminRequest({op:'flagUps',f,...(more&&FUA.more?{after:FUA.more}:{})}).then(r=>{FUA.busy=false;if(serial!==FUA.serial||f!==FUA.f)return;
+    const rows=Array.isArray(r&&r.rows)?r.rows:[];FUA.list=more&&FUA.list?FUA.list.concat(rows.filter(x=>!FUA.list.some(y=>y.id===x.id))):rows;FUA.more=r&&r.more||'';FUA.n=r&&r.n||FUA.n;
+    if(ADM_VIEWS.includes(S.view))render();},
+    e=>{FUA.busy=false;FUA.err=(e&&e.message)||'The uploads could not be loaded.';if(S.view==='admin-flagup')render();});
+}
+/* the count of new uploads for the menu, read straight from Firestore (staff may count flagUp), as the bug reports' is */
+function fuaCount(){
+  if(!S.db||typeof S.db.count!=='function'||!(S.isOwner||S.isMod))return;
+  S.db.count('flagUp',[['st','==','new']]).then(k=>{if(k==null)return;const n=Object.assign({new:0,seen:0,gone:0},FUA.n||{});if(n.new!==k){n.new=k;FUA.n=n;if(ADM_VIEWS.includes(S.view))render();}},()=>{});
+}
+function fuaWho(uid){return uid&&uid===S.uid?'you':'a staff member';}
+function fuaCard(u){
+  const id=esc(u.id),gone=u.st==='gone',ask=FUA.ask===u.id;
+  const btn=(act,l,cls)=>`<button type="button" class="btn ghost small${cls?' '+cls:''}" data-act="${act}" data-id="${id}">${l}</button>`;
+  return `<li class="fua-card st-${esc(u.st)}" id="fua-${id}">
+    <div class="fua-pic">${gone?'<span class="fua-gone">Removed</span>':`<a href="${fuSrc(u.id)}" target="_blank" rel="noopener" title="Open the picture full size"><img src="${fuSrc(u.id)}" alt="Uploaded by ${esc(u.nm||'a nation')}" loading="lazy"></a>`}</div>
+    <div class="fua-meta"><p class="adm-rep-h"><span class="chip fua-st-${esc(u.st)}">${{new:'New',seen:'Seen',gone:'Removed'}[u.st]||'New'}</span> ${esc(rel(u.t))}</p>
+      <b>${esc(u.nm||'A nation')}</b>${u.reg?` · ${esc(regName(u.reg))}`:''}${u.g?' · <span class="hint">guest</span>':''}
+      <p class="hint">${u.w} × ${u.h} px · ${fuKB(u.sz)} · ${esc(String(u.k||'').toUpperCase())}${u.st==='seen'&&u.sb?` · seen by ${fuaWho(u.sb)}`:''}${gone?` · removed by ${fuaWho(u.gby)} ${esc(rel(u.gt))}${u.why?`: “${esc(u.why)}”`:''}`:''}</p>
+      <div class="row">${u.st==='new'?btn('fua-seen','Mark as seen'):''}${u.st==='seen'?btn('fua-new','Back to new'):''}${gone?'':btn('fua-rm','Remove','adm-danger')}<button type="button" class="btn ghost small" data-act="admin-inspect" data-id="${esc(u.a)}">Inspect player</button></div>
+      ${ask?`<div class="adm-ask"><label class="admh-lbl" for="fua-why-${id}">Why it is removed (kept with the record and in the audit log)</label><input class="input" id="fua-why-${id}" data-fua-why="${id}" maxlength="300" value="${esc(FUA.why[u.id]||'')}" placeholder="Offensive, someone else’s work, personal details…"><p>Remove this picture? It comes off every flag that shows it, and cannot be uploaded again.</p><div class="row"><button type="button" class="btn danger small" data-act="fua-rm-yes" data-id="${id}">Yes, remove it</button><button type="button" class="btn ghost small" data-act="fua-rm-no">Cancel</button></div></div>`:''}
+    </div></li>`;
+}
+function fuaView(){
+  const now0=Date.now();if(!FUA.busy&&(FUA.list==null||now0-FUA.seen>3e4))fuaLoad();FUA.seen=now0;
+  const L=FUA.list,N=Object.assign({new:0,seen:0,gone:0},FUA.n||{}),cnt=k=>k==='all'?N.new+N.seen+N.gone:N[k]||0;
+  return admShell('admin-flagup',`
+    <p class="eyebrow">Admin portal</p><h1 class="display">Flag uploads</h1>
+    <p class="lede">Pictures players uploaded in the Flag Studio, newest first. Each one flies on its nation’s flag as soon as it is saved: mark it seen once you have looked, or remove it if it breaks the rules, and it comes off every flag at once. <button type="button" class="linkish" data-act="fua-refresh"${FUA.busy?' disabled':''}>${FUA.busy?'Loading…':'Load again'}</button></p>
+    <div class="fua-count" role="status"><span><b>${N.new}</b> new</span><span><b>${N.seen}</b> seen</span><span><b>${N.gone}</b> removed</span><span><b>${cnt('all')}</b> uploaded in all</span></div>
+    ${FUA.err?`<p class="err" role="alert">${esc(FUA.err)}</p>`:''}${FUA.act?`<p class="hint" role="status">${esc(FUA.act)}</p>`:''}
+    <div class="adme-cats" role="group" aria-label="Show">${Object.entries(FUA_F).map(([k,l])=>`<button type="button" class="btn ghost small" data-act="fua-f" data-f="${k}" aria-pressed="${FUA.f===k}">${l} <span class="chip">${cnt(k)}</span></button>`).join('')}
+      ${FUA.f==='new'&&L&&L.length?`<button type="button" class="btn small" data-act="fua-allseen">Mark all ${N.new} as seen</button>`:''}</div>
+    ${!L?(FUA.busy?admSkel(4):''):!L.length?`<p class="hint">${FUA.f==='new'?'No new uploads: every picture has been looked at.':'No uploads here.'}</p>`:`<ul class="fua-grid">${L.map(fuaCard).join('')}</ul>`}
+    ${FUA.more?`<button type="button" class="btn ghost" data-act="fua-more"${FUA.busy?' disabled':''}>Show older uploads</button>`:''}`);
+}
+/* a row changed state: the list and the counts follow without another load (a row leaves the New list once seen) */
+function fuaMove(u,st,extra){
+  const N=Object.assign({new:0,seen:0,gone:0},FUA.n||{});if(N[u.st]>0)N[u.st]--;N[st]=(N[st]||0)+1;FUA.n=N;
+  Object.assign(u,{st},extra||{});if(FUA.f!=='all'&&FUA.f!==st)FUA.list=(FUA.list||[]).filter(x=>x.id!==u.id);
+}
+document.addEventListener('input',e=>{const id=e.target&&e.target.dataset&&e.target.dataset.fuaWhy;if(id)FUA.why[id]=e.target.value;});
+document.addEventListener('click',async e=>{
+  const el=e.target.closest&&e.target.closest('[data-act^="fua-"]');if(!el||S.view!=='admin-flagup'||!portalOk('admin-flagup'))return;
+  const a=el.dataset.act,id=el.dataset.id||'',u=(FUA.list||[]).find(x=>x.id===id);e.preventDefault();
+  if(a==='fua-refresh'){FUA.act='';fuaLoad();render();return;}
+  if(a==='fua-more'){fuaLoad(true);render();return;}
+  if(a==='fua-f'){FUA.f=FUA_F[el.dataset.f]?el.dataset.f:'new';FUA.list=null;FUA.more='';FUA.act='';FUA.ask='';FUA.busy=false;fuaLoad();render();return;}
+  if(a==='fua-rm'){FUA.ask=id;FUA.act='';render();document.getElementById('fua-why-'+id)?.focus();return;}
+  if(a==='fua-rm-no'){FUA.ask='';render();return;}
+  if(modPreview()){FUA.act='The moderator preview is read-only.';render();return;}
+  try{
+    if(a==='fua-allseen'){const upTo=Math.max(0,...(FUA.list||[]).map(x=>x.t||0))||Date.now();const r=await adminRequest({op:'flagUp',action:'allSeen',upTo});
+      FUA.act=`${r.n} ${r.n===1?'upload':'uploads'} marked as seen.${r.more?' There are more: mark them too.':''}`;FUA.list=null;FUA.more='';fuaLoad();render();return;}
+    if(!u)return;
+    if(a==='fua-seen'){const r=await adminRequest({op:'flagUp',action:'seen',id});fuaMove(u,'seen',{sb:r.sb||S.uid,sat:r.sat||Date.now()});FUA.act=`The picture from ${u.nm||'a nation'} is marked as seen.`;}
+    else if(a==='fua-new'){await adminRequest({op:'flagUp',action:'new',id});fuaMove(u,'new',{sb:'',sat:0});FUA.act=`The picture from ${u.nm||'a nation'} is back among the new ones.`;}
+    else if(a==='fua-rm-yes'){const why=String(FUA.why[id]||document.getElementById('fua-why-'+id)?.value||'').trim().slice(0,300);
+      const r=await adminRequest({op:'flagUp',action:'remove',id,why});FUA.ask='';delete FUA.why[id];fuaMove(u,'gone',{gby:r.gby||S.uid,gt:r.gt||Date.now(),why:r.why||why});fuKeep(id,'');
+      FUA.act=`The picture from ${u.nm||'a nation'} is removed. It is off every flag.`;}
+  }catch(err){FUA.act='That did not work: '+((err&&err.message)||(err&&err.code)||'unknown error')+'.';}
+  render();
+});
+ADM_VIEWS.push('admin-flagup');MOD_VIEWS.push('admin-flagup');
+try{ADM_ICONS['admin-flagup']=NAV_SVG('<path d="M5 21V3.5"/><path d="M5 4.5h13l-2.6 4 2.6 4H5"/><path d="M14.5 15.5v6M11.8 18.2l2.7-2.7 2.7 2.7"/>');}catch(e){}
+shell=(f=>function(){if(S.view==='admin-flagup'&&portalOk('admin-flagup'))return fuaView();return f.apply(this,arguments);})(shell);
+/* counted with the rest when the portal loads its queues, and in Needs attention as one row */
+admLoad=(f=>function(){const was=ADM.busy,r=f.apply(this,arguments);if(!was&&ADM.busy)fuaCount();return r;})(admLoad);
+TRI_SRC.flagup=['Flag uploads','admin-flagup'];
+triRows=(f=>function(){const out=f.apply(this,arguments),k=fuaNew();if(k){const old=(FUA.f==='new'&&FUA.list&&FUA.list.length)?FUA.list[FUA.list.length-1].t:0;
+  out.push({k:'flagup',id:'flagup',t:old||Date.now(),ti:`${k} new flag ${k===1?'upload':'uploads'}`,x:'Pictures players put on their flags: look at them, and remove any that break the rules'});out.sort((a,b)=>(a.t||0)-(b.t||0));}return out;})(triRows);
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.FU={FUP,FUA,FU_DATA,FU_BYTES,FU_SIDE_MAX,FGL_ADDS,fuSrc,fuIn,fuReady,fuPending,fuShrink,fuSame,fuTake,fuAddLayer,fuTabHTML,fuCheckMine,fuaView,fuaCard,fuaNew,fglNorm,fglArt,flagSVG,fsExport,fsSvgImg,fvImg};}catch(e){}
+
 /* ═════════ the icon pass (30 November 2026) ═════════
    Every flag emblem and arms charge drawn side by side, at full size and at 16 pixels; seventeen that read poorly are
    redrawn (the owner took all seventeen from the comparison page). Three are round five's own and changed in FG5_ART
@@ -129005,7 +129279,7 @@ function ofcView(n,J,d){
 
 /* ── the nation's own pieces for the picture: its flag, its standard (the arms on the main colour), its arms, its leader ── */
 const OFC_BL=new Map();
-function ofcBlob(svg){return URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));}
+function ofcBlob(svg){return URL.createObjectURL(new Blob([fuIn(svg)],{type:'image/svg+xml'}));}
 function ofcBl(n,id){
   const none={flag:OFC_BLANK,std:OFC_BLANK,arms:'',lead:OFC_BLANK,sig:''};
   if(typeof Blob!=='function'||typeof URL==='undefined'||!URL.createObjectURL)return none;

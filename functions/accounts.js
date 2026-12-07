@@ -22,6 +22,7 @@ import { rcForget } from './regionchat.js';
 import { mtForget } from './mentors.js';
 import { fcForget } from './flagcomp.js';
 import { ctForget } from './certamen.js';
+import { fuForget } from './flagup.js';
 import DATA from './civic-data.json' with { type: 'json' };
 import { pace, ipRule } from './pace.js';
 import { supportStep } from './support.js';
@@ -173,6 +174,8 @@ export const accounts = onCall({ region: 'europe-west1', maxInstances: 10, memor
     // its flag in an open competition, its ratings, and its name in the halls (functions/flagcomp.js)
     await fcForget(db, uid);
     await ctForget(db, uid).catch(() => {});
+    // the pictures it uploaded for its flag, and their pacing (functions/flagup.js)
+    await fuForget(db, uid);
     // the region newspapers: a Delegate's signature on a paper's name (functions/civic.js, paper) and the account
     // that printed an edition into the archive (papers/, firestore.rules); the name and the editions stay
     const [named, printed] = await Promise.all([db.collection('press').where('by', '==', uid).get(), db.collection('papers').where('by', '==', uid).get()]);

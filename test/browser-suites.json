@@ -736,6 +736,14 @@
   "group": 5
  },
  {
+  "suite": "flag-upload",
+  "name": "Flag Studio uploads: a picture made smaller without loss, on the flag and in every image of it, and the portal's Flag uploads page",
+  "script": "test:flag-upload",
+  "functions": false,
+  "fx": false,
+  "group": 7
+ },
+ {
   "suite": "flag-studio-5",
   "name": "Flag Studio round five: thirty charges, what the flag means, share sizes, flags on the map",
   "script": "test:flag-studio-5",
