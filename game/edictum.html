@@ -137957,7 +137957,7 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.GOLDTOWN={G
 const NTR_KEY='edictum.ntr',NTR_FX_KEY='edictum.fxchips',NTR_FIRST=5,NTR_DAYS=3;
 const NTR_STARTERS=['wage','smog','satire','sugar','rent','vote','fourday','arts','phones','police','army-pay','triplicate','mammoth','lonely','rocket'];
 const NTR_GOALS=[['rich','Rich','wealth','econ','A rich nation'],['free','Free','civil','pol','A free nation'],['green','Green','env','health','A green nation'],['strong','Strong','mil','safety','A strong nation']];
-const NTR={c:null,open:new Set(),chimed:-1,spotT:0};
+const NTR={c:null,open:new Set(),chimed:-1,spotT:0,spotId:'',spotTo:0};
 function ntrGet(n){const s=String(n&&n.seed);try{const o=JSON.parse(localStorage.getItem(NTR_KEY)||'null');if(o&&o.s===s)return o;}catch(e){}return {s};}
 function ntrSet(n,p){if(!n)return null;const o=Object.assign(ntrGet(n),p);try{localStorage.setItem(NTR_KEY,JSON.stringify(o));}catch(e){}return o;}
 /* the decisions that count: every edict decided but the founding one (where the capital stands) */
@@ -138078,8 +138078,11 @@ const NTR_TOUR=[
   {v:'',chat:1,sel:'#rgc-foot,#rgc-body',h:'Your neighbours',x:()=>`Every nation in ${REGION} talks here: neighbours trade, ally and now and then go to war. Say hello.`,task:()=>tutChatMine(),todo:'Say hello'}];
 function ntrSteps(c){return c&&c.k==='fd'?NTR_FD:c&&c.k==='ed'?NTR_ED:c&&c.k==='tour'?NTR_TOUR:null;}
 function ntrEl(sel){for(const s of String(sel).split(',')){const el=document.querySelector(s.trim());if(el&&el.getClientRects().length)return el;}return null;}
-function ntrSpot(el,ms){for(const x of document.querySelectorAll('[data-ntr-spot]'))if(x!==el)x.removeAttribute('data-ntr-spot');if(!el)return;el.setAttribute('data-ntr-spot','');
-  clearTimeout(NTR.spotT);if(ms)NTR.spotT=setTimeout(()=>el.removeAttribute('data-ntr-spot'),ms);}
+/* a mark for ms (See it on the census): kept by its element's id until then, so a page drawn again meanwhile, which builds
+   that element anew, has it put back (ntrPaint) */
+function ntrSpot(el,ms){for(const x of document.querySelectorAll('[data-ntr-spot]'))if(x!==el)x.removeAttribute('data-ntr-spot');NTR.spotId='';NTR.spotTo=0;if(!el)return;el.setAttribute('data-ntr-spot','');
+  clearTimeout(NTR.spotT);if(ms){if(el.id){NTR.spotId=el.id;NTR.spotTo=Date.now()+ms;}
+    NTR.spotT=setTimeout(()=>{const x=NTR.spotId?document.getElementById(NTR.spotId):null;NTR.spotId='';NTR.spotTo=0;el.removeAttribute('data-ntr-spot');if(x)x.removeAttribute('data-ntr-spot');},ms);}}
 function ntrStart(k,n){NTR.c={k,i:0,id:S.openIssue||''};if(k==='tour'){ntrSet(n,{ts:0});ntrGoStop(0);}else render();try{fdEvent(n,'tour_'+k+'_start',Date.now());}catch(e){}}
 function ntrEnd(done){
   const c=NTR.c,n=S.nation;NTR.c=null;ntrSpot(null);const el=document.getElementById('ntr-card');if(el){el.hidden=true;el.innerHTML='';}
@@ -138106,7 +138109,8 @@ function ntrPaint(){
   const c=NTR.c,n=S.nation,L=ntrSteps(c);
   if(c&&(c.k==='fd'||c.k==='ed')&&(S.view!=='issues'||S.result||S.openIssue!==c.id)){NTR.c=null;}
   const el0=document.getElementById('ntr-card');
-  if(!NTR.c||!L||!n){if(el0&&!el0.hidden){el0.hidden=true;el0.innerHTML='';}for(const x of document.querySelectorAll('[data-ntr-spot]'))if(!NTR.spotT)x.removeAttribute('data-ntr-spot');return;}
+  if(!NTR.c||!L||!n){if(el0&&!el0.hidden){el0.hidden=true;el0.innerHTML='';}for(const x of document.querySelectorAll('[data-ntr-spot]'))if(!NTR.spotT)x.removeAttribute('data-ntr-spot');
+    if(NTR.spotId&&Date.now()<NTR.spotTo){const x=document.getElementById(NTR.spotId);if(x&&!x.hasAttribute('data-ntr-spot'))x.setAttribute('data-ntr-spot','');}return;}
   const s=L[c.i];if(!s){ntrEnd(c.k==='tour');return;}
   const t=ntrEl(s.sel);ntrSpot(t);
   let el=el0;if(!el){el=document.createElement('aside');el.id='ntr-card';el.className='asj-tour ntr-card';el.setAttribute('aria-labelledby','ntr-card-h');el.setAttribute('aria-live','polite');document.body.appendChild(el);}
