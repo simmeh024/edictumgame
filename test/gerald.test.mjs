@@ -94,11 +94,12 @@ test('the people and places of the story are its own: no name is used anywhere e
 test('the story comes after every older edict, so no edict number moves', () => {
   const code = src.slice(src.indexOf('<script>'), src.lastIndexOf('</script>'));
   const pushes = [...code.matchAll(/ISSUES\.push\(/g)].map(m => m.index);
-  assert.equal(pushes[pushes.length - 6], code.indexOf('for(const is of GR_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of GR_ISSUES){is.fo=1;'.length);
-  assert.equal(pushes[pushes.length - 5], code.indexOf('for(const is of AN_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of AN_ISSUES){is.fo=1;'.length, 'then the Academy of Music’s (6 December, anthem.test.mjs)');
-  assert.equal(pushes[pushes.length - 4], code.indexOf('for(const is of ASJ_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of ASJ_ISSUES){is.fo=1;'.length, 'then the Assembly’s summons (assembly-summons.test.mjs)');
-  assert.equal(pushes[pushes.length - 3], code.indexOf('for(const is of SN_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of SN_ISSUES){is.fo=1;'.length, 'then Bartholomew the snail’s (snail.test.mjs)');
-  assert.equal(pushes[pushes.length - 2], code.indexOf('for(const is of BH_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of BH_ISSUES){is.fo=1;'.length, 'then the Bigger Hammer’s (bigger-hammer.test.mjs)');
+  assert.equal(pushes[pushes.length - 7], code.indexOf('for(const is of GR_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of GR_ISSUES){is.fo=1;'.length);
+  assert.equal(pushes[pushes.length - 6], code.indexOf('for(const is of AN_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of AN_ISSUES){is.fo=1;'.length, 'then the Academy of Music’s (6 December, anthem.test.mjs)');
+  assert.equal(pushes[pushes.length - 5], code.indexOf('for(const is of ASJ_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of ASJ_ISSUES){is.fo=1;'.length, 'then the Assembly’s summons (assembly-summons.test.mjs)');
+  assert.equal(pushes[pushes.length - 4], code.indexOf('for(const is of SN_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of SN_ISSUES){is.fo=1;'.length, 'then Bartholomew the snail’s (snail.test.mjs)');
+  assert.equal(pushes[pushes.length - 3], code.indexOf('for(const is of BH_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of BH_ISSUES){is.fo=1;'.length, 'then the Bigger Hammer’s (bigger-hammer.test.mjs)');
+  assert.equal(pushes[pushes.length - 2], code.indexOf('for(const is of CNL_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of CNL_ISSUES){is.fo=1;'.length, 'then the canal edict (canals.test.mjs)');
   assert.equal(pushes[pushes.length - 1], code.indexOf('for(const is of EC_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of EC_ISSUES){is.fo=1;'.length, 'then only the echo of war’s (war-echo.test.mjs)');
   assert.ok(src.indexOf('/* ───────── Gerald, the cloud') < src.indexOf('/* ───────── the desk, caught up once'), 'the desk’s memo still wraps every syncInbox wrapper');
   assert.deepEqual(J(GR.map(is => is.gr)), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);

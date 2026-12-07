@@ -189,6 +189,26 @@ reactions and Take it all work there unchanged. The head names the region and sa
 to X". A visitor's lines carry their own region (`rg`, with flag, rank and alliance, as in the World chat), so the
 nations there read "of X" after the name. Newcomer questions (Ask the region) stay in the player's own region.
 
+**Each region's chat stays its own** (7 December 2026; the owner, visiting the Sunken Kingdoms, saw the Meridian Reach's
+Conservatory premieres there). While a roaming reader reads another region's chat (`rgcAway`):
+- The writing box ("Write to the Sunken Kingdoms…"), its label, the intro, the empty chat's words, a new nation's welcome
+  line ("welcome to #Sunken Kingdoms!") and a Welcome's words name that region (`rgcIn`, `rgcChan`, `rgcChatR`). The
+  writing box is drawn again when another region is picked (its key has `RGC.reg`), and an answer begun, an open nation
+  card or the team's card of the last region do not come along.
+- The lines each game draws from its own region's records are left out: the Games (`gmChatLines`), the Conservatory's
+  premieres (`cb3PremLines`) and the milestone gift's line (`cz83ChatMix`). They are the reader's own region's, so another
+  region's chat shows none of them (a wrapper of `gmChatMix`). The Christmas line is the same everywhere and stays.
+- A nation of that region shows its flag: `rcPost` now keeps the writer's flag (`fl`, `rcFlagOf`) and rank (`rk`, which
+  the game sends with every line) on every region line, not only a visitor's, and `rcHello` keeps the new nation's flag on
+  its welcome line. No more reads: the nation's record is open in the transaction already. The page draws a line's own
+  flag wherever it does not hold the nation (`rgcLine`, `rgcSysLine`). Lines written before this have no flag.
+- A line meant for the reader's own region brings them home first (`rgcHome`): a Welcome from Happenings (the Happenings
+  tab is always the reader's own region's, `rgcHomeIn`), thanks for a welcome basket, the tutorial's Say hello and the
+  Note Studio's question on banknotes. A mention in the bell opens the chat of the region its line is in: home, or,
+  for a roaming reader, that region.
+
+Tests: `test/region-chat-away.test.mjs` (in `test:fx`) and `test/chat-categories-e2e.mjs`.
+
 **Activity.** Every region line updates `rchat/{reg}` `{t: newest line, h: {hour: lines}}`, keeping only the last 24 hours
 (`rcActNext`). The list reads `rchat` where `t` is within the last three days, and only roaming roles may read it
 (firestore.rules). The rules also let a `mentors` or `ambassadors` record read any region's lines (staff could already).
@@ -260,8 +280,10 @@ opens its category's list first. The probe's `G.CHAT()` gives `cats`, `flat` and
   - `rcPost {x, reg?}`: `eligibility()` (not banned, not under moderation, region open; a guest too). The
     region is the one in the player's saved record; a `reg` from the browser must match it. The server cleans the
     text (one line, no control characters, at most 300 characters) and writes
-    `rchat/{reg}/chat/{id} {a, nm, x, t, exp, st?}`: the author's uid, their nation's name, the words, the server's
-    time, `exp` 30 days on, and `st` 'admin' or 'mod' for staff. Nothing else from the browser is kept.
+    `rchat/{reg}/chat/{id} {a, nm, x, t, exp, st?, fl?, rk?}`: the author's uid, their nation's name, the words, the
+    server's time, `exp` 30 days on, `st` 'admin' or 'mod' for staff, and (since 7 December 2026) the nation's flag from
+    its record and the rank index the game sent, for a reader visiting from another region. Nothing else from the browser
+    is kept.
   - Pacing in the same transaction (`rcPace/{uid} {p, h}`): 1.5 seconds after the last line, at most 12 lines in any
     minute and 150 in any hour (`rcWait`), and never the same words twice within two minutes (a hash of the words
     without spaces, punctuation or case). A guest writes `RC_GUEST_HOUR` (10) lines in any hour: the eleventh is
@@ -344,7 +366,8 @@ every player in the game, of every region; a world line's transaction also reads
 A line with a picture weighs up to about 65 KB more (its small copy) for every reader; the picture itself (up to about
 930 KB) is one read, and only for whoever opens it. Every open game of the region listens to the newest 60 lines: opening the game reads up to 60 documents, and each new
 line is one read for every player of the region with the game open (a region holds at most 250 or 300 nations). A
-player who turns the chat off reads nothing. Each line is one callable call, one transaction (the player's record,
+player who turns the chat off reads nothing. Each region line carries its writer's flag (its JSON, a few hundred characters as a rule, at most 4,000), so
+every reader of the region reads that much more with each line. Each line is one callable call, one transaction (the player's record,
 ban, moderation and account documents, the region's status and the pacing document) and two writes.
 
 ## Owner setup (once per project)

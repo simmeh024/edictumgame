@@ -1502,11 +1502,15 @@ test('Swaying a vote: the server rolls it, keeps it in the member’s record onc
 test('Region chat: a Registered Nation writes in its own region, paced and never twice the same; authors delete their own lines, staff any, audited',async()=>{
   const r=await player(true),o=await player(true),far=await player(true,false,'frostmarch');
   await assert.rejects(civic(r,{op:'rcPost',x:'   '}),e=>e.status==='INVALID_ARGUMENT');
-  // the author, name, staff mark and time are the server's, whatever the browser sends
-  const a=await civic(r,{op:'rcPost',reg:'meridian',x:'  Hello\n  <b>region</b>   all ',a:'forged',nm:'Forged',st:'admin',t:1});
+  // the author, name, staff mark and time are the server's, whatever the browser sends; the nation's flag (from its
+  // record) and the rank its game sent go with the line, for a reader visiting from another region (2026-12-07), but no
+  // region or alliance of its own: it is a line of the region's own
+  await record(r,{flag:{c:['#aa0000','#ffffff'],p:'h2'}});
+  const a=await civic(r,{op:'rcPost',reg:'meridian',x:'  Hello\n  <b>region</b>   all ',a:'forged',nm:'Forged',st:'admin',t:1,rk:4,fl:'{"c":["#000000"]}',rg:'gilded'});
   assert.equal(a.reg,'meridian');
   const line=(await db.doc('rchat/meridian/chat/'+a.id).get()).data();
   assert.equal(line.a,r.uid);assert.equal(line.nm,r.uid);assert.equal(line.x,'Hello <b>region</b> all');assert.equal(line.st,undefined);
+  assert.deepEqual(JSON.parse(line.fl),{c:['#aa0000','#ffffff'],p:'h2'});assert.equal(line.rk,4);assert.equal(line.rg,undefined);assert.equal(line.al,undefined);assert.equal(line.fd,undefined);
   assert.ok(line.t>Date.now()-60000&&line.exp.toMillis()>Date.now()+29*DAY);
   await rejects(civic(r,{op:'rcPost',x:'Too fast'}),'rc_paced');
   await new Promise(res=>setTimeout(res,1600));
@@ -1536,9 +1540,11 @@ test('Region chat: a Registered Nation writes in its own region, paced and never
 
 test('Region chat welcome: a nation founded in the last hour is welcomed once in its region’s chat, never again, never when old, renamed alike, silenced or in a busy hour',async()=>{
   const g=await player(),now=Date.now();
+  await record(g,{flag:{c:['#123456','#fedcba'],p:'v2'}});
   const h=await civic(g,{op:'rcHello',reg:'frostmarch',nm:'Forged',x:'Forged words'});
   assert.equal(h.ok,true);assert.equal(h.reg,'meridian');assert.ok(h.id);
   const line=(await db.doc('rchat/meridian/chat/'+h.id).get()).data();
+  assert.deepEqual(JSON.parse(line.fl),{c:['#123456','#fedcba'],p:'v2'},'the new nation’s flag, for a reader visiting the region');
   assert.equal(line.a,g.uid);assert.equal(line.nm,g.uid);assert.equal(line.sys,'found');assert.equal(line.x,g.uid+' has been founded, welcome to #Meridian Reach!');
   assert.ok(line.t>=now-60000&&line.exp.toMillis()>Date.now()+29*DAY);assert.equal(line.st,undefined);assert.equal(line.tm,undefined);
   // once: asked again (another device, a reload), nothing more is written

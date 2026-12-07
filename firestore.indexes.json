@@ -321,9 +321,28 @@
           "order": "ASCENDING"
         }
       ]
+    },
+    {
+      "collectionGroup": "flagUp",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "st",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "t",
+          "order": "DESCENDING"
+        }
+      ]
     }
   ],
   "fieldOverrides": [
+    {
+      "collectionGroup": "flagImg",
+      "fieldPath": "d",
+      "indexes": []
+    },
     {
       "collectionGroup": "nations",
       "fieldPath": "j",

@@ -20,6 +20,7 @@ import { jvDrop } from './ventures.js';
 import { rdForget } from './riddles.js';
 import { fcForget } from './flagcomp.js';
 import { ctForget } from './certamen.js';
+import { flagUpAdmin, FU_ADMIN_OPS, fuStrike } from './flagup.js';
 import { shopSummary, founderGiftSummary, grantSummary, funnelSummary, parseEcb, ECB_URL } from './shop-stats.js';
 import { gatherMore, moreSummary, buyerTiming } from './stats-more.js';
 import { supportAdmin } from './support.js';
@@ -637,6 +638,8 @@ async function mutate(db, actor, data) {
     await rcForget(db, target, REGIONS);
       await fcForget(db, target);
       await ctForget(db, target).catch(() => {});
+      // the pictures it uploaded for its flag (functions/flagup.js): removed, so they cannot come back on another account
+      await fuStrike(db, target, actor, reason).catch(e => console.error('flag uploads of', target, e.message));
     }
     // a reported comment on development news is news:<post>:<comment>; anything else is a region board post
     const news = action === 'delete_post' && /^news:([A-Za-z0-9]{20}):([A-Za-z0-9]{20})$/.exec(target);
@@ -828,6 +831,8 @@ export const adminConsole = onCall({ region: 'europe-west1', maxInstances: 5, me
     /* the World Assembly Council (functions/council.js): a moderator reads it and clears words; voiding a ballot and
        deciding an edict idea are an admin's */
     if (req.auth.token.mod === true && (d.op === 'wacAdmin' || d.op === 'wacMod')) return councilAdmin(db, actor, d, 'mod');
+    /* the pictures players uploaded for their flags (functions/flagup.js): a moderator marks them seen or removes them */
+    if (req.auth.token.mod === true && FU_ADMIN_OPS.includes(d.op)) return flagUpAdmin(db, actor, d);
     throw new HttpsError('permission-denied', 'Only Edictum admins can use the console.');
   }
   /* An admin may inspect the moderator's reduced, read-only view. */
@@ -835,6 +840,7 @@ export const adminConsole = onCall({ region: 'europe-west1', maxInstances: 5, me
     if (d.op === 'player') return modPlayer(db, id(d.uid));
     if (d.op === 'ambNotes') return ambNotesList(db);
     if (d.op === 'wacAdmin') return councilAdmin(db, actor, d, 'mod');
+    if (d.op === 'flagUps') return flagUpAdmin(db, actor, d);
     throw new HttpsError('permission-denied', 'The moderator preview is read-only.');
   }
   if (d.op === 'setMod') return setMod(db, actor, d);
@@ -847,6 +853,7 @@ export const adminConsole = onCall({ region: 'europe-west1', maxInstances: 5, me
   if (d.op === 'ambNotes') return ambNotesList(db);
   if (d.op === 'ambNote') return ambNoteAct(db, actor, d);
   if (WAC_ADMIN_OPS.includes(d.op)) return councilAdmin(db, actor, d, 'admin');
+  if (FU_ADMIN_OPS.includes(d.op)) return flagUpAdmin(db, actor, d);
   if (d.op === 'search') return players(db, d);
   if (d.op === 'player') { const uid = id(d.uid), [p, lcg, rc] = await Promise.all([player(db, uid), grantsOf(db, uid), recruitInfo(db, uid).catch(() => null)]); return { ...p, lcg, rc }; }
   if (d.op === 'landCredits') return landCredits(db, actor, d);
