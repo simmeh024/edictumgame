@@ -29123,9 +29123,14 @@ function gamesCeremony(e){
 /* The host's mascot: a shape from GM_MASC and a name from GM_NAMES, both chosen from lists (nothing typed, so nothing to
    moderate), kept on the host's bid (ms, mn); without a choice, one by the week and the host. Drawn in the host's
    colours */
-const GM_MASC={blob:{n:'Blob'},star:{n:'Star'},ball:{n:'Ball'},drop:{n:'Raindrop'},sun:{n:'Sun'},flame:{n:'Flame'},cloud:{n:'Cloud'},box:{n:'Parcel'},bowl:{n:'Dish'}};
+const GM_MASC={blob:{n:'Blob'},star:{n:'Star'},ball:{n:'Ball'},drop:{n:'Raindrop'},sun:{n:'Sun'},flame:{n:'Flame'},cloud:{n:'Cloud'},box:{n:'Parcel'},bowl:{n:'Dish'},bear:{n:'Bear'},cat:{n:'Cat'},rabbit:{n:'Rabbit'},owl:{n:'Owl'},medal:{n:'Medal'},trophy:{n:'Trophy'},planet:{n:'Planet'},heart:{n:'Heart'},acorn:{n:'Acorn'},mushroom:{n:'Mushroom'},teapot:{n:'Teapot'},cactus:{n:'Cactus'},stamp:{n:'Rubber Stamp'},pigeon:{n:'Giant Pigeon'},duck:{n:'Concrete Duck'},cabinet:{n:'Filing Cabinet'},pothole:{n:'Pothole'}};
 const gmMsOk=k=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(GM_MASC,k);
-const GM_NAMES=['Champ','Momentum','Pip','Dash','Bolt','Medley','Hopper','Laurel','Goldie','Sprint','Ziggy','Pebble','Rally','Tempo','Nimbus','Biscuit'];
+const GM_NAMES=['Champ','Momentum','Pip','Dash','Bolt','Medley','Hopper','Laurel','Goldie','Sprint','Ziggy','Pebble','Rally','Tempo','Nimbus','Biscuit','Sunny','Comet','Clover','Noodle','Waffle','Juniper','Zippy','Buttons','Fizz','Bramble','Marbles','Truffle','Jubilee','Scamper','Maple','Hurrah'];
+/* the default mascot (no choice on the bid) is drawn from every shape and name from GM_MASC_V (Mon 14 Dec 2026); before
+   it from the first nine shapes and sixteen names, as it always was, so no past week's mascot changes */
+const GM_MASC_V=49;
+const gmMsPool=e=>{const ks=Object.keys(GM_MASC);return e>=GM_MASC_V?ks:ks.slice(0,9);};
+const gmMnPool=e=>e>=GM_MASC_V?GM_NAMES:GM_NAMES.slice(0,16);
 const GM_MEDAL_SVG='<svg viewBox="0 0 24 16" aria-hidden="true"><path d="M8.5 0h3l1 6-2.6.8zM15.5 0h-3l-1 6 2.6.8z" fill="#C0392B"/><circle cx="12" cy="10" r="5.2" fill="#E4B83C" stroke="#A5821F" stroke-width=".8"/><path d="M12 7.3l.8 1.7 1.9.2-1.4 1.3.4 1.9-1.7-1-1.7 1 .4-1.9-1.4-1.3 1.9-.2z" fill="#FFF3C4"/></svg>';
 /* normalising a record's training and tactics: known events only, at most TRAIN_MAX sessions in all */
 function gmTrClean(v){if(!v||typeof v!=='object')return null;const o={};let left=TRAIN_MAX;for(const k of Object.keys(v).filter(gmEvOk)){const c=Math.min(left,Math.max(0,Math.floor(+v[k]||0)));if(c>0){o[k]=c;left-=c;}}return Object.keys(o).length?o:null;}
@@ -29133,16 +29138,16 @@ function gmTacClean(v){if(!v||typeof v!=='object')return null;const o={};for(con
 function gmDish(n){return typeof (n&&n.dish)==='string'&&n.dish.trim()?n.dish.trim().slice(0,40):'fish stew';}
 /* week e's mascot; b: the bid to read (else the winning bid, when a player hosts) */
 function gmMascOf(e,host,b){
-  const ks=Object.keys(GM_MASC),h=hash(String(host&&host.id||'')+':masc:'+e);
+  const ks=gmMsPool(e),nms=gmMnPool(e),h=hash(String(host&&host.id||'')+':masc:'+e);
   if(b===undefined&&host&&host.player){const w=gamesBids(e)[0];b=w&&w.id===host.id?w:null;}
-  const k=b&&gmMsOk(b.ms)?b.ms:ks[h%ks.length],nm=b&&GM_NAMES.includes(b.mn)?b.mn:GM_NAMES[Math.floor(h/ks.length)%GM_NAMES.length];
+  const k=b&&gmMsOk(b.ms)?b.ms:ks[h%ks.length],nm=b&&GM_NAMES.includes(b.mn)?b.mn:nms[Math.floor(h/ks.length)%nms.length];
   return {k,nm,label:k==='bowl'?`${nm}, a bowl of ${gmDish(host&&host.n)}`:`${nm} the ${GM_MASC[k].n}`};
 }
 /* the host's colours: its map colour and the first other colour of its flag */
 function gmCols(n){let a='#57A6DE';try{a=nationColor(n)||a;}catch(x){}let b='';for(const c of (n&&n.flag&&Array.isArray(n.flag.c))?n.flag.c:[]){const v=safeColor(c,'');if(v&&v!==String(a).toUpperCase()){b=v;break;}}return [a,b||'#F2C94C'];}
 function gmStar(cx,cy,r){let p='';for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.5:r;p+=(i?'L':'M')+(cx+rr*Math.cos(a)).toFixed(1)+' '+(cy+rr*Math.sin(a)).toFixed(1);}return p+'Z';}
 function gmMascotSVG(k,c1,c2,label){
-  const ink='#1D2430',ln=`stroke="${ink}" stroke-opacity=".3" stroke-width="2.2" stroke-linejoin="round"`;let b='',fy=50;
+  const ink='#1D2430',ln=`stroke="${ink}" stroke-opacity=".3" stroke-width="2.2" stroke-linejoin="round"`;let b='',fy=50,mo=1;
   if(k==='star'){b=`<path d="${gmStar(50,54,46)}" fill="${c1}" stroke="${c1}" stroke-width="10" stroke-linejoin="round"/>`;fy=56;}
   else if(k==='ball'){b=`<circle cx="50" cy="52" r="40" fill="${c1}" ${ln}/><path d="M22 24Q38 52 22 80M78 24Q62 52 78 80" fill="none" stroke="${c2}" stroke-width="5" stroke-linecap="round"/>`;fy=48;}
   else if(k==='drop'){b=`<path d="M50 6C50 6 86 46 86 63A36 36 0 0 1 14 63C14 46 50 6 50 6Z" fill="${c1}" ${ln}/><path d="M30 58Q30 46 38 38" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="4" stroke-linecap="round"/>`;fy=60;}
@@ -29151,9 +29156,26 @@ function gmMascotSVG(k,c1,c2,label){
   else if(k==='cloud'){b=`<path d="M26 82A20 20 0 0 1 22 43A24 24 0 0 1 68 30A22 22 0 0 1 80 82Z" fill="${c1}" ${ln}/>`;fy=56;}
   else if(k==='box'){b=`<rect x="14" y="24" width="72" height="66" rx="10" fill="${c1}" ${ln}/><rect x="45" y="24" width="10" height="66" fill="${c2}"/><path d="M50 24C40 8 26 14 34 24ZM50 24C60 8 74 14 66 24Z" fill="${c2}" ${ln}/>`;fy=54;}
   else if(k==='bowl'){b=`<path d="M16 52C18 26 82 26 84 52Z" fill="${c2}" ${ln}/><circle cx="36" cy="40" r="3" fill="#fff" opacity=".6"/><circle cx="58" cy="36" r="2.5" fill="#fff" opacity=".6"/><path d="M8 50H92C92 76 74 92 50 92C26 92 8 76 8 50Z" fill="${c1}" ${ln}/>`;fy=66;}
+  else if(k==='bear'){b=`<circle cx="23" cy="26" r="14" fill="${c1}" ${ln}/><circle cx="77" cy="26" r="14" fill="${c1}" ${ln}/><circle cx="23" cy="26" r="7" fill="${c2}"/><circle cx="77" cy="26" r="7" fill="${c2}"/><circle cx="50" cy="56" r="38" fill="${c1}" ${ln}/><ellipse cx="50" cy="70" rx="15" ry="11" fill="#fff" opacity=".35"/><ellipse cx="50" cy="62" rx="4.5" ry="3" fill="${ink}"/>`;fy=52;}
+  else if(k==='cat'){b=`<path d="M14 44L20 6L46 28Z" fill="${c1}" ${ln}/><path d="M86 44L80 6L54 28Z" fill="${c1}" ${ln}/><path d="M21 34L24 16L37 28Z" fill="${c2}"/><path d="M79 34L76 16L63 28Z" fill="${c2}"/><ellipse cx="50" cy="58" rx="40" ry="35" fill="${c1}" ${ln}/><path d="M20 64L4 60M20 69L4 72M80 64L96 60M80 69L96 72" stroke="${ink}" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/><path d="M46 62.5H54L50 66.5Z" fill="${c2}"/>`;fy=54;}
+  else if(k==='rabbit'){b=`<ellipse cx="35" cy="26" rx="10" ry="24" transform="rotate(-10 35 26)" fill="${c1}" ${ln}/><ellipse cx="65" cy="26" rx="10" ry="24" transform="rotate(10 65 26)" fill="${c1}" ${ln}/><ellipse cx="35" cy="28" rx="4.5" ry="16" transform="rotate(-10 35 28)" fill="${c2}"/><ellipse cx="65" cy="28" rx="4.5" ry="16" transform="rotate(10 65 28)" fill="${c2}"/><circle cx="50" cy="64" r="32" fill="${c1}" ${ln}/><path d="M46 68H54L50 71.5Z" fill="#FF9AA2"/>`;fy=60;}
+  else if(k==='owl'){b=`<path d="M22 30L18 4L40 20ZM78 30L82 4L60 20Z" fill="${c1}" ${ln}/><ellipse cx="50" cy="56" rx="38" ry="40" fill="${c1}" ${ln}/><path d="M14 52C4 64 8 82 22 88C18 76 18 64 14 52ZM86 52C96 64 92 82 78 88C82 76 82 64 86 52Z" fill="${c2}" ${ln}/><circle cx="37" cy="46" r="12" fill="${c2}"/><circle cx="63" cy="46" r="12" fill="${c2}"/><ellipse cx="50" cy="80" rx="18" ry="11" fill="#fff" opacity=".3"/><path d="M42 78l4 4 4-4 4 4 4-4" fill="none" stroke="${ink}" stroke-opacity=".3" stroke-width="2" stroke-linejoin="round"/>`;fy=46;}
+  else if(k==='medal'){b=`<path d="M26 0H44L56 34L42 40Z" fill="${c2}" ${ln}/><path d="M74 0H56L44 34L58 40Z" fill="${c2}" ${ln}/><path d="M74 0H56L44 34L58 40Z" fill="${ink}" opacity=".15"/><circle cx="50" cy="62" r="34" fill="${c1}" ${ln}/><circle cx="50" cy="62" r="30.5" fill="none" stroke="${c2}" stroke-width="2.5" stroke-opacity=".8"/>`;fy=58;}
+  else if(k==='trophy'){b=`<path d="M20 20C4 20 4 46 24 48M80 20C96 20 96 46 76 48" fill="none" stroke="${c2}" stroke-width="6" stroke-linecap="round"/><rect x="43" y="66" width="14" height="14" fill="${c2}" ${ln}/><rect x="28" y="78" width="44" height="14" rx="4" fill="${c2}" ${ln}/><path d="M14 10H86C86 50 72 72 50 72C28 72 14 50 14 10Z" fill="${c1}" ${ln}/><rect x="12" y="7" width="76" height="7" rx="3" fill="${c2}" ${ln}/>`;fy=34;}
+  else if(k==='planet'){const rg=w=>`<path d="M2 72A48 11 0 0 ${w} 98 72" fill="none" stroke="${c2}" stroke-width="6" transform="rotate(-8 50 72)"/>`;b=`${rg(1)}<circle cx="50" cy="50" r="34" fill="${c1}" ${ln}/><circle cx="62" cy="25" r="4.5" fill="#fff" opacity=".2"/><circle cx="77" cy="37" r="3" fill="#fff" opacity=".2"/>${rg(0)}`;fy=44;}
+  else if(k==='heart'){b=`<path d="M50 92C20 72 6 56 6 36C6 20 18 10 31 10C40 10 46 15 50 23C54 15 60 10 69 10C82 10 94 20 94 36C94 56 80 72 50 92Z" fill="${c1}" ${ln}/><path d="M18 30C18 24 23 19 29 19" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="4" stroke-linecap="round"/>`;fy=44;}
+  else if(k==='acorn'){b=`<path d="M16 42C16 78 36 96 50 96C64 96 84 78 84 42Z" fill="${c1}" ${ln}/><path d="M50 24C50 15 53 10 58 6" fill="none" stroke="#8A5A2B" stroke-width="4" stroke-linecap="round"/><path d="M10 46C10 18 90 18 90 46C90 50 10 50 10 46Z" fill="${c2}" ${ln}/><path d="M22 40L32 30M36 42L48 28M52 42L64 28M68 42L78 32" stroke="${ink}" stroke-opacity=".2" stroke-width="2" stroke-linecap="round"/>`;fy=62;}
+  else if(k==='mushroom'){b=`<path d="M24 46H76C78 66 82 84 72 94H28C18 84 22 66 24 46Z" fill="#F4E9D8" ${ln}/><path d="M4 52C4 22 26 6 50 6C74 6 96 22 96 52C96 56 4 56 4 52Z" fill="${c1}" ${ln}/><circle cx="28" cy="30" r="7" fill="${c2}"/><circle cx="54" cy="18" r="5.5" fill="${c2}"/><circle cx="74" cy="34" r="7.5" fill="${c2}"/><circle cx="46" cy="40" r="4.5" fill="${c2}"/>`;fy=68;}
+  else if(k==='teapot'){b=`<path d="M20 50C4 48 2 74 22 76" fill="none" stroke="${c1}" stroke-width="7" stroke-linecap="round"/><path d="M78 64C90 60 92 46 97 38L91 35C87 44 85 50 76 52Z" fill="${c1}" ${ln}/><ellipse cx="50" cy="62" rx="35" ry="30" fill="${c1}" ${ln}/><ellipse cx="50" cy="33" rx="21" ry="6.5" fill="${c2}" ${ln}/><circle cx="50" cy="24" r="5.5" fill="${c2}" ${ln}/>`;fy=60;}
+  else if(k==='cactus'){const arm='M24 64H12V40M76 54H88V30';b=`<path d="${arm}" fill="none" stroke="${ink}" stroke-opacity=".3" stroke-width="17.4" stroke-linecap="round" stroke-linejoin="round"/><path d="${arm}" fill="none" stroke="${c1}" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><rect x="22" y="14" width="56" height="84" rx="28" fill="${c1}" ${ln}/><path d="M36 26V34M64 26V34M50 18V24M30 82V88M70 82V88M50 86V92" stroke="${ink}" stroke-opacity=".3" stroke-width="2" stroke-linecap="round"/><circle cx="44" cy="12" r="5" fill="${c2}"/><circle cx="56" cy="12" r="5" fill="${c2}"/><circle cx="50" cy="7" r="5" fill="${c2}"/><circle cx="50" cy="16" r="5" fill="${c2}"/><circle cx="50" cy="11.5" r="3" fill="#FFF3C4"/>`;fy=52;}
+  else if(k==='stamp'){const ik='#B3261E';b=`<circle cx="50" cy="13" r="10.5" fill="${c2}" ${ln}/><path d="M43 21H57L61 35H39Z" fill="${c2}" ${ln}/><rect x="14" y="33" width="72" height="48" rx="8" fill="${c1}" ${ln}/><rect x="10" y="80" width="80" height="11" rx="3" fill="${ik}" ${ln}/><circle cx="6" cy="93" r="3" fill="${ik}"/><circle cx="13" cy="97.5" r="1.8" fill="${ik}"/><circle cx="94" cy="91" r="2.6" fill="${ik}"/><circle cx="87" cy="97" r="2" fill="${ik}"/><path d="M3 76L8 79M97 74L92 78" stroke="${ink}" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/>`;fy=55;}
+  else if(k==='pigeon'){b=`<path d="M16 70L2 88L24 84Z" fill="${c1}" ${ln}/><path d="M38 90L34 98M38 90L38 98M38 90L42 98M62 90L58 98M62 90L62 98M62 90L66 98" stroke="#E58A8A" stroke-width="3" stroke-linecap="round"/><ellipse cx="50" cy="56" rx="38" ry="37" fill="${c1}" ${ln}/><path d="M15 64Q50 86 85 64Q85 74 80 79Q50 96 20 79Q15 74 15 64Z" fill="${c2}" opacity=".85"/><path d="M67 60C84 62 87 78 74 87C78 77 76 69 67 60Z" fill="${ink}" opacity=".14"/><path d="M52 61L73 57L75 66L54 70Z" fill="#E2B66B" stroke="#A8772F" stroke-width="1.5" stroke-linejoin="round"/><path d="M44 56Q50 51 56 56L50 68Z" fill="#4A4A52" ${ln}/><ellipse cx="50" cy="55" rx="5" ry="2.6" fill="#EDEDED"/>`;fy=44;mo=0;}
+  else if(k==='duck'){const cc='#A9AEB4',cd='#8C9198';b=`<path d="M86 76L99 62L93 84Z" fill="${cc}" ${ln}/><ellipse cx="54" cy="81" rx="42" ry="15" fill="${cc}" ${ln}/><circle cx="50" cy="42" r="31" fill="${cc}" ${ln}/><circle cx="30" cy="27" r="1.6" fill="${cd}"/><circle cx="64" cy="20" r="1.4" fill="${cd}"/><circle cx="78" cy="88" r="1.6" fill="${cd}"/><circle cx="34" cy="90" r="1.4" fill="${cd}"/><circle cx="66" cy="31" r="1.2" fill="${cd}"/><path d="M71 22L65 30L69 36M22 85L31 81L35 87M58 76L62 82" fill="none" stroke="${ink}" stroke-opacity=".4" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="50" cy="56" rx="17" ry="6.5" fill="${cd}" ${ln}/><circle cx="45" cy="54.5" r="1.2" fill="${ink}" opacity=".5"/><circle cx="55" cy="54.5" r="1.2" fill="${ink}" opacity=".5"/><path d="M50 73L36 65V81ZM50 73L64 65V81Z" fill="${c1}" ${ln}/><circle cx="50" cy="73" r="4" fill="${c2}" ${ln}/>`;fy=40;mo=0;}
+  else if(k==='cabinet'){b=`<rect x="16" y="32" width="68" height="64" rx="6" fill="${c1}" ${ln}/><rect x="26" y="3" width="22" height="22" rx="1" transform="rotate(-9 37 14)" fill="#fff" stroke="${ink}" stroke-opacity=".3"/><rect x="47" y="1" width="24" height="23" rx="1" transform="rotate(7 59 12)" fill="#FBF6E9" stroke="${ink}" stroke-opacity=".3"/><path d="M51 7H66M51 11H64M51 15H67" stroke="${ink}" stroke-opacity=".25" stroke-width="1.4" transform="rotate(7 59 12)"/><path d="M80 40L97 46L91 61L76 54Z" fill="#fff" stroke="${ink}" stroke-opacity=".3"/><rect x="10" y="13" width="80" height="22" rx="4" fill="${c1}" ${ln}/><rect x="10" y="13" width="80" height="22" rx="4" fill="#fff" opacity=".12"/><rect x="42" y="21" width="16" height="5" rx="2" fill="${c2}"/><rect x="16" y="35" width="68" height="4" fill="${ink}" opacity=".15"/><rect x="42" y="77" width="16" height="6" rx="1" fill="#fff" opacity=".8"/><rect x="40" y="86" width="20" height="5" rx="2" fill="${c2}"/>`;fy=52;}
+  else if(k==='pothole'){b=`<rect x="6" y="22" width="88" height="72" rx="16" fill="#5B616B" ${ln}/><rect x="14" y="84" width="14" height="4" rx="1" fill="${c2}"/><rect x="43" y="84" width="14" height="4" rx="1" fill="${c2}"/><rect x="72" y="84" width="14" height="4" rx="1" fill="${c2}"/><path d="M30 60L18 56L12 60M70 64L82 68L88 63M47 77L45 83" fill="none" stroke="#2A2E35" stroke-width="1.8" stroke-linejoin="round"/><path d="M30 60C32 50 46 48 56 50C68 52 72 58 70 66C68 74 52 78 40 75C32 73 28 67 30 60Z" fill="#16191E" stroke="#3A3F47" stroke-width="2"/><ellipse cx="50" cy="69" rx="11" ry="3" fill="#3E6E9E" opacity=".75"/><path d="M24 70l3-3 3 2-1 3ZM74 54l3-2 2 3-3 1Z" fill="#7A808A"/><path d="M50 1L61 22H39Z" fill="${c1}" ${ln}/><path d="M45.6 9.5H54.4L56.6 14H43.4Z" fill="#fff"/><rect x="33" y="20" width="34" height="5" rx="2" fill="${c1}" ${ln}/>`;fy=40;mo=0;}
   else{b=`<path d="M52 10C75 8 92 28 90 52C88 77 71 92 48 91C25 90 8 73 10 49C12 27 29 12 52 10Z" fill="${c1}" ${ln}/><path d="M28 28C34 21 43 18 50 18" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="4" stroke-linecap="round"/>`;fy=48;}
   const eye=x=>`<ellipse cx="${x}" cy="${fy}" rx="6.5" ry="7.5" fill="#fff" ${ln}/><circle cx="${x+1}" cy="${fy+1}" r="3.8" fill="${ink}"/><circle cx="${x+2.4}" cy="${fy-1.2}" r="1.3" fill="#fff"/>`;
-  const face=eye(37)+eye(63)+`<path d="M40 ${fy+12}Q50 ${fy+21} 60 ${fy+12}" fill="none" stroke="${ink}" stroke-width="3.4" stroke-linecap="round"/><circle cx="27" cy="${fy+11}" r="4.2" fill="#FF7A7A" opacity=".45"/><circle cx="73" cy="${fy+11}" r="4.2" fill="#FF7A7A" opacity=".45"/>`;
+  const face=eye(37)+eye(63)+(mo?`<path d="M40 ${fy+12}Q50 ${fy+21} 60 ${fy+12}" fill="none" stroke="${ink}" stroke-width="3.4" stroke-linecap="round"/>`:'')+`<circle cx="27" cy="${fy+11}" r="4.2" fill="#FF7A7A" opacity=".45"/><circle cx="73" cy="${fy+11}" r="4.2" fill="#FF7A7A" opacity=".45"/>`;
   return `<svg viewBox="0 0 100 100" role="img" aria-label="${esc(label)}">${b}${face}</svg>`;
 }
 /* the opening ceremony that heads the Games page all week: the host's flag, motto and mascot; the host changes the mascot here */
@@ -29170,8 +29192,8 @@ function gmOpeningHTML(e,host){
 }
 function gmPickHTML(e,b,host){
   const M=gmMascOf(e,host,b),[c1,c2]=gmCols(host&&host.n);
-  return `<div class="gm-pick" role="group" aria-label="Your Games mascot"><div class="field"><label for="gm-ms-${e}">Mascot</label><select class="input" id="gm-ms-${e}" data-gm="ms" data-e="${e}">${Object.keys(GM_MASC).map(k=>`<option value="${k}"${k===M.k?' selected':''}>${esc(GM_MASC[k].n)}</option>`).join('')}</select></div>
-    <div class="field"><label for="gm-mn-${e}">Name</label><select class="input" id="gm-mn-${e}" data-gm="mn" data-e="${e}">${GM_NAMES.map(v=>`<option value="${v}"${v===M.nm?' selected':''}>${v}</option>`).join('')}</select></div>
+  return `<div class="gm-pick" role="group" aria-label="Your Games mascot"><div class="field"><label for="gm-ms-${e}">Mascot</label><select class="input" id="gm-ms-${e}" data-gm="ms" data-e="${e}">${Object.keys(GM_MASC).sort((x,y)=>GM_MASC[x].n.localeCompare(GM_MASC[y].n)).map(k=>`<option value="${k}"${k===M.k?' selected':''}>${esc(GM_MASC[k].n)}</option>`).join('')}</select></div>
+    <div class="field"><label for="gm-mn-${e}">Name</label><select class="input" id="gm-mn-${e}" data-gm="mn" data-e="${e}">${[...GM_NAMES].sort().map(v=>`<option value="${v}"${v===M.nm?' selected':''}>${v}</option>`).join('')}</select></div>
     <span class="gm-pv" aria-hidden="true">${gmMascotSVG(M.k,c1,c2,M.label)}</span><p class="hint">${esc(M.label)}. Everyone in ${esc(REG.the||REGION)} sees it at the opening ceremony.</p></div>`;
 }
 /* one event's training and tactics */
@@ -54407,6 +54429,20 @@ const FR_UI={
 "Cloud":"Nuage",
 "Parcel":"Colis",
 "Dish":"Plat",
+"Bear":"Ours",
+"Cat":"Chat",
+"Rabbit":"Lapin",
+"Owl":"Hibou",
+"Medal":"Médaille",
+"Trophy":"Trophée",
+"Planet":"Planète",
+"Mushroom":"Champignon",
+"Teapot":"Théière",
+"Rubber Stamp":"Tampon encreur",
+"Giant Pigeon":"Pigeon géant",
+"Concrete Duck":"Canard en béton",
+"Filing Cabinet":"Classeur à tiroirs",
+"Pothole":"Nid-de-poule",
 "Play safe":"Jouer la sécurité",
 "Go for broke":"Tout risquer",
 "Pick one event to focus your training on for 10 more points, and book up to 3 extra training sessions a week at +3 each, paid for in materials, each dearer than the last. On the day each event adds a roll nobody sees until the Games end: choose play safe (±1), steady (±4) or go for broke (±14). Scores shown include this week’s form, but not the day itself.":"Choisissez une épreuve sur laquelle concentrer l’entraînement pour 10 points de plus, et réservez jusqu’à 3 séances d’entraînement supplémentaires par semaine à +3 chacune, payées en matériaux, chacune plus chère que la précédente. Le jour J, chaque épreuve ajoute un tirage que personne ne voit avant la fin des Jeux : choisissez jouer la sécurité (±1), stable (±4) ou tout risquer (±14). Les scores affichés incluent la forme de la semaine, mais pas le jour J.",
