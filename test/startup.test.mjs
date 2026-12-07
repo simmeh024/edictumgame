@@ -39,3 +39,12 @@ test('blocked storage preserves startup and a failed download reveals one action
   assert.ok(!b.classes.has('ed-boot-pending'));
   assert.equal(b.ctx.__edictum.settle(null),true);assert.equal(await b.ctx.claude.use('db'),null);
 });
+test('the festive logos come on their days of every year, by the local date',()=>{
+  const {festOn}=boot().ctx.__edictum;
+  const on=(y,m,d)=>festOn(new Date(y,m-1,d,12));
+  assert.equal(on(2026,11,30),'');assert.equal(on(2026,12,1),'christmas');assert.equal(on(2026,12,7),'christmas');
+  assert.equal(on(2026,12,26),'christmas');assert.equal(on(2026,12,27),'');assert.equal(on(2026,12,30),'');
+  assert.equal(on(2026,12,31),'newyear');assert.equal(on(2027,1,1),'newyear');assert.equal(on(2027,1,2),'');
+  assert.equal(on(2027,2,13),'');assert.equal(on(2027,2,14),'valentine');assert.equal(on(2027,2,15),'');
+  assert.equal(on(2031,12,25),'christmas');assert.equal(on(2032,2,14),'valentine');
+});

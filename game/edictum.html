@@ -48,6 +48,17 @@ p{margin:0}
 .boot p{margin:0;max-width:56ch}
 .boot-seal{display:block;margin-bottom:8px}
 .boot-mark{font:italic 600 44px/1 var(--f-display);color:var(--ink)}
+/* the festive logos (data-fest on <html>, set by src/stub.js on their days of the year; not on the loading screen,
+   whose seal is enough): a picture on a clear ground stands in for the word, which stays in the page for screen
+   readers. Its letters are the word's own size (3.59em wide, as the type sets it), in the ink of the theme: each
+   picture comes in a light (dark letters) and a dark version (cream letters), src/logo/<name>-<light|dark>.webp */
+:root[data-fest] .wordmark{display:inline-block;width:var(--fest-w);max-width:100%;height:auto;aspect-ratio:var(--fest-r);background:var(--fest-l) center/contain no-repeat;color:transparent;white-space:nowrap;overflow:hidden;text-indent:110%;vertical-align:middle;flex:none}
+:root[data-fest] .found-head .wordmark{align-self:center}
+:root[data-fest="christmas"]{--fest-w:3.69em;--fest-r:640/165;--fest-l:url(/logo/christmas-light.webp);--fest-d:url(/logo/christmas-dark.webp)}
+:root[data-fest="newyear"]{--fest-w:4.16em;--fest-r:640/204;--fest-l:url(/logo/newyear-light.webp);--fest-d:url(/logo/newyear-dark.webp)}
+:root[data-fest="valentine"]{--fest-w:4.65em;--fest-r:640/202;--fest-l:url(/logo/valentine-light.webp);--fest-d:url(/logo/valentine-dark.webp)}
+:root[data-fest][data-theme="dark"] .wordmark{background-image:var(--fest-d)}
+@media (prefers-color-scheme: dark){:root[data-fest]:not([data-theme="light"]) .wordmark{background-image:var(--fest-d)}}
 .boot-rule{width:48px;height:1px;margin:8px 0;background:var(--accent)}
 .boot-sub,.boot-load{color:var(--ink-2)}
 .boot-legal{margin-top:20px!important;font-size:13px;color:var(--ink-3)}
