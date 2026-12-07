@@ -259,7 +259,8 @@ test('the admin Births tab: every ledger added up, the nations at war, a table a
 
 test('its edicts go after every other edict, and their text is cached with the rest', () => {
   const pushes = [...src.matchAll(/for\(const is of [A-Z_]+\)\{is\.fo=1;ISSUES\.push\(is\)/g)].map(m => m.index);
-  assert.equal(pushes.at(-1), src.indexOf('for(const is of EC_ISSUES){is.fo=1;ISSUES.push(is)'), 'last of all');
+  assert.equal(pushes.at(-2), src.indexOf('for(const is of EC_ISSUES){is.fo=1;ISSUES.push(is)'), 'after every older edict');
+  assert.equal(pushes.at(-1), src.indexOf('for(const is of CSG_ISSUES){is.fo=1;ISSUES.push(is)'), 'and only the siege edicts after them (city-sieges.test.mjs)');
   assert.match(readFileSync(new URL('../scripts/split-content.mjs', import.meta.url), 'utf8'), /'EC_ISSUES'/);
   assert.match(readFileSync(new URL('../functions/stats.js', import.meta.url), 'utf8'), /bt: birthsSummary\(R, now\)/);
 });

@@ -806,6 +806,10 @@
        the coast of a nation not played for 14 days (functions/index.js) */
     landing: function (d) { return A.frozen ? hang() : call('referee', Object.assign({}, isObj(d) ? d : {}, { op: 'landing' })); },
     abandon: function (d) { return A.frozen ? hang() : call('referee', Object.assign({}, isObj(d) ? d : {}, { op: 'abandon' })); },
+    /* city sieges: csiege({d, c, p, cn, dn}) lays siege to a city of nation d on hex c holding p million people;
+       csiegeAdj({id, m}) hastens it (m 0.5) or draws it out (1.5), the forced edict's answer (functions/index.js) */
+    csiege: function (d) { return A.frozen ? hang() : call('referee', Object.assign({}, isObj(d) ? d : {}, { op: 'csiege' })); },
+    csiegeAdj: function (d) { return A.frozen ? hang() : call('referee', Object.assign({}, isObj(d) ? d : {}, { op: 'csiegeAdj' })); },
     /* people of the place: fc({k, ...}) frees, courts, buys, votes on, claims or raises a free city or settlement
        (functions/free-cities.js) */
     fc: function (d) { return A.frozen ? hang() : call('referee', Object.assign({}, isObj(d) ? d : {}, { op: 'fc' })); }

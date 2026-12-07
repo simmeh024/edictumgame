@@ -151,7 +151,7 @@ test('the Conservatory: the best upgrades held, and each opens one more style',(
 });
 
 test('the Anthem Studio’s Conservatory styles open with the building and its upgrades',()=>{
-  deq(G.K.AN_CV,E.STYLES.slice(-6),'the composer’s last six styles');deq(G.K.AN_CV,['baroque','shanty','lullaby','opera','bigband','tango']);
+  deq(G.K.AN_CV,E.STYLES.slice(14,20),'the composer’s six after the older styles, before the third edition’s');deq(G.K.AN_CV,['baroque','shanty','lullaby','opera','bigband','tango']);
   const ug=[...cut('const CX_UG=[','];').matchAll(/c:'(\w+)'/g)].map(m=>m[1]);deq(G.K.AN_CV_UG,ug,'the upgrades’ colours');
   const n={};
   G.CV={has:false,ug:0};

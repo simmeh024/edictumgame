@@ -155,9 +155,15 @@ check('the ledger of ambitions offers the Bureau and the currency’s design at 
 const lockedT = async (f, v) => !!(await T.$(`#cu-st [data-cst="locked"][data-f="${f}"][data-v="${v}"]`));
 check('the designs still to be earned are locked', await (async () => { await nav(T, 'customise'); await czSection(T, 'c'); await studio(T, 'note'); const a = await lockedT('note.pat', 'moire') && await lockedT('note.strip', '3'); await T.click('[data-cst="mode"][data-v="coin"]'); await T.click('[data-cst="ctab"][data-v="metal"]'); const b = await lockedT('coin.met', 'platinum'); await unstudio(T); return a && b; })());
 const c0 = await credits(), o0 = await oil();
+/* every notice shown from here on is kept (the page shows one at a time from a queue, and holds the one under the
+   pointer): read only while on screen, the step's notice was missed in CI on 7 Dec 2026, with the step paid. The
+   pointer is moved off the notice too, so the queue moves on */
+await T.evaluate(() => { window.__fxToasts = []; new MutationObserver(() => { const t = document.getElementById('toast'); if (t && !t.hidden && !window.__fxToasts.includes(t.textContent)) window.__fxToasts.push(t.textContent); }).observe(document.body, { subtree: true, childList: true, characterData: true }); });
+await T.mouse.move(2, 2);
+const toastsSeenT = () => T.evaluate(() => (window.__fxToasts || []).join(' | '));
 await nav(T, 'exchange');
 check('visiting the Bureau pays the first step: 6 land credits and 10 oil', await until(async () => (await localNation(T)).tut && (await localNation(T)).tut.lc.includes('fxv'))
-  && await until(async () => /Visit the Foreign Exchange Bureau\. \+6 land credits and 10 oil/.test(await toastsT()), 30000)
+  && await until(async () => /Visit the Foreign Exchange Bureau\. \+6 land credits and 10 oil/.test(await toastsSeenT() + ' | ' + await toastsT()), 30000)
   && await until(async () => (await credits()) === c0 + 6) && Math.abs((await oil()) - o0 - 10) < 0.01, `credits ${c0} → ${await credits()}, oil ${o0} → ${await oil()}`);
 check('and earns Bureau de Change and the Bureau’s First Ledger', await until(async () => { const n = await localNation(T); return n.ach && n.ach['cur-bureau'] && n.coll && n.coll['mi-ledger']; }));
 await nav(T, 'exchange'); await nav(T, 'help');

@@ -66,7 +66,7 @@ try {
     n.cities[0].b = [{ k: 'barracks', s: now - 9 * d, d: now - 8 * d, a: 1 }];
     n.stock = { food: 390, timber: 390, iron: 390, oil: 390, goods: 390 }; n.stockAt = now; n._stockSet = true; });
   const base = { max: await mil('maxReady'), ms: await mil('readyMs') };
-  check('readiness before: 6 points, one every 15 minutes', base.max === 6 && base.ms === 15 * MIN, JSON.stringify(base));
+  check('readiness before: 14 points, one every 15 minutes', base.max === 14 && base.ms === 15 * MIN, JSON.stringify(base));
 
   /* the plans */
   await go('cities');
@@ -87,14 +87,14 @@ try {
   await edit((n, now) => { const c = n.cities.find(c => c.b.some(b => b.k === 'drillyard')); const d = 864e5;
     c.b = c.b.filter(b => !['drillyard', 'armoury', 'dockyard', 'milhosp'].includes(b.k)).concat(['drillyard', 'armoury', 'dockyard', 'milhosp'].map(k => ({ k, s: now - 2 * d, d: now - d, a: 1 }))); });
   const after = { max: await mil('maxReady'), ms: await mil('readyMs') };
-  check('the Drill Ground readies a point in 12 minutes; the Arsenal holds a seventh', after.max === 7 && after.ms === 12 * MIN, JSON.stringify(after));
+  check('the Drill Ground readies a point in 12 minutes; the Arsenal holds a fifteenth', after.max === 15 && after.ms === 12 * MIN, JSON.stringify(after));
   check('the Hospital works for whoever holds its city', await mil('milLv', 'milhosp') === 0);
   const cut = await mil('milHospCut');
   check('the Hospital cuts the war\'s losses by 20%', Math.abs(cut - 0.2) < 1e-9, cut);
   /* gold: 30% sooner and two more points */
   await edit(n => { for (const c of n.cities) for (const b of c.b) if (b.k === 'drillyard' || b.k === 'armoury' || b.k === 'milhosp') b.ug = 5; });
   const gold = { max: await mil('maxReady'), ms: await mil('readyMs'), cut: await mil('milHospCut') };
-  check('with all five upgrades: 10.5 minutes, two more points, 30% fewer lost', gold.max === 8 && gold.ms === Math.round(15 * MIN * 0.7) && Math.abs(gold.cut - 0.3) < 1e-9, JSON.stringify(gold));
+  check('with all five upgrades: 10.5 minutes, two more points, 30% fewer lost', gold.max === 16 && gold.ms === Math.round(15 * MIN * 0.7) && Math.abs(gold.cut - 0.3) < 1e-9, JSON.stringify(gold));
 
   /* the rows: icons, and what each does here */
   await go('nation'); await go('cities');

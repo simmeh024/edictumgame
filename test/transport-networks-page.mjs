@@ -77,14 +77,19 @@ const raise = (page, name, city) => page.evaluate(([name, city]) => {
     }
     if (!mine(coast)) return null;
   }
-  const depth = new Map([[coast, 0]]), q2 = [coast];
+  /* the water's distance from ALL the nation's coast, and the city's hex the one nearest it, every other hex of the
+     island farther out: so the best crossing starts at the city. (Counted from the one coast hex, with the rest of the
+     island as near, another hex's crossing could come out shorter or as short, and the game rightly chose that one:
+     CI, 7 Dec 2026, "a bridge from a reclaimed land hex") */
+  const depth = new Map(), q2 = [];
+  for (let c = 0; c < MAP.N; c++) if (mine(c) && coastal(c)) { depth.set(c, 0); q2.push(c); }
   for (let i = 0; i < q2.length; i++) { const c = q2[i], d = depth.get(c); if (d >= 6) continue; for (const v of nbrs(c)) { if (depth.has(v) || !sea(v)) continue; depth.set(v, d + 1); q2.push(v); } }
   const open = c => sea(c) && T.owner[c] < 0 && nbrs(c).every(v => T.owner[v] !== idx);
   let cells = null;
   for (const want of [3, 4, 2]) {
     for (const [c, d] of depth) {
       if (d !== want || !open(c)) continue;
-      const g = [c]; for (const v of nbrs(c)) { if (g.length >= 4) break; if (open(v) && (depth.get(v) ?? 9) >= want) g.push(v); }
+      const g = [c]; for (let k = 0; k < g.length && g.length < 4; k++) for (const v of nbrs(g[k])) { if (g.length >= 4) break; if (!g.includes(v) && open(v) && (depth.get(v) ?? 9) > want) g.push(v); }
       if (g.length >= 4) { cells = g; break; }
     }
     if (cells) break;
