@@ -12058,6 +12058,39 @@ button.rgc-pic:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .rgc-pbt.err{color:var(--down)}
 .rgc-picbar .rgc-hb{width:28px;height:28px}
 .rgc-f .rgc-picb,.rgc-f .rgc-scrb{margin-bottom:3px}
+/* GIFs in the chats (GIF block, by the chat drawer's wrappers): the GIF button, the GIPHY search above the writing box,
+   a line's GIF (a still or an empty frame to tap, by Settings › Chat › GIFs) and the admin portal's key card */
+.rgc-f .gif-b{margin-bottom:3px}
+.gif-b{font:800 10px/1 var(--f-mono);letter-spacing:.04em}
+.gif-b[aria-expanded="true"]{border-color:var(--accent);color:var(--accent)}
+.gif-pk{margin:0 0 8px;padding:8px;border:1px solid var(--rule-2);border-radius:6px;background:var(--sheet)}
+.gif-pk-h{display:flex;align-items:center;gap:6px}
+.gif-pk-h .input{flex:1;min-width:0;height:36px}
+.gif-pk-s{margin:6px 0;font-size:12.5px;line-height:1.35;color:var(--ink-2)}
+.gif-pk-s.err{color:var(--down)}
+.gif-pk-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;max-height:min(38vh,280px);margin:0;padding:0;list-style:none;overflow-y:auto;overscroll-behavior:contain}
+.gif-pk-g:empty{display:none}
+.gif-pk-g li[hidden]{display:none}
+.gif-pk-i{display:block;width:100%;height:86px;padding:0;border:1px solid var(--rule);border-radius:4px;background:var(--sheet-2);overflow:hidden;cursor:pointer}
+.gif-pk-i img{display:block;width:100%;height:100%;object-fit:cover}
+.gif-pk-i:hover{border-color:var(--accent)}
+.gif-pk-i:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.gif-pk-f{display:flex;align-items:center;gap:8px;margin-top:6px}
+.gif-by{margin-left:auto;font:700 9.5px/1.4 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.gif-tap{cursor:pointer}
+.gif-pl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:3px 9px;border-radius:12px;background:rgba(0,0,0,.62);color:#fff;font:700 11px/1.4 var(--f-mono);letter-spacing:.06em;white-space:nowrap}
+.gif-tap[aria-pressed="true"] .gif-pl{left:5px;top:auto;bottom:5px;transform:none;padding:1px 5px;border-radius:3px;font-size:9.5px;line-height:1.5}
+.gif-ph{display:block;max-width:100%;height:auto;color:var(--ink-2)}
+.gif-gone img{visibility:hidden}
+.gif-gone::after{content:'This GIF is no longer on GIPHY';position:absolute;inset:0;display:grid;place-items:center;padding:6px;font-size:12px;line-height:1.3;color:var(--ink-2);text-align:center}
+.gif-qm{padding:0 4px;border:1px solid currentColor;border-radius:3px;font:700 9px/1.5 var(--f-mono);letter-spacing:.06em;opacity:.8}
+.al-msg .gif-l{margin-top:4px}
+.acx-gif{border-left-color:var(--accent)}
+.acx-gif-st{margin:8px 0;font-size:14px}
+.acx-gif-r{margin:10px 0;padding:0;border:0}
+.acx-gif-r .tog{display:block;margin:4px 0}
+.gif-set{margin:0;padding:0;border:0}
+.gif-set .tog{display:block;margin:4px 0}
 .acx-x .rgc-pic{display:block;width:max-content;margin-top:4px}
 .acx-picbar{margin:4px 0 6px}
 .acx-fr .rgc-picb{margin-bottom:6px}
@@ -89255,7 +89288,7 @@ function obsChat(A){
   const C=AL.chat;if(C.aid!==A.id)return '<p class="hint" role="status">Opening the channel…</p>';
   if(C.err)return `<p class="err">${esc(C.err)}</p>`;
   if(!C.list.length)return '<p class="hint">No messages in this channel yet.</p>';
-  return `<ol class="al-chat" data-stick="alo:${esc(A.id)}">${C.list.map(m=>`<li class="al-msg"><p class="al-msg-h"><b>${nationLink(m.a,findNation(m.a)?findNation(m.a).n.name:m.nm,false)}</b>${chatDelegateBadge(m.a)}<span class="hint">${esc(rel(m.t))}</span></p><p class="al-msg-x">${esc(m.x)}</p></li>`).join('')}</ol>`;
+  return `<ol class="al-chat" data-stick="alo:${esc(A.id)}">${C.list.map(m=>`<li class="al-msg"><p class="al-msg-h"><b>${nationLink(m.a,findNation(m.a)?findNation(m.a).n.name:m.nm,false)}</b>${chatDelegateBadge(m.a)}<span class="hint">${esc(rel(m.t))}</span></p>${m.x||!m.gf?`<p class="al-msg-x">${esc(m.x)}</p>`:''}${m.gf?gifHTML(m.gf,{small:true,nm:m.nm}):''}</li>`).join('')}</ol>`;
 }
 alPageView=(f=>function(){const h=f.apply(this,arguments);if(!obsStaff())return h;const A=politics().al.get(AL.view);if(!A||!A.srv)return h;
   try{alChatConnect();}catch(e){}
@@ -99896,7 +99929,7 @@ function alChatConnect(){
   alChatBgSync();
   if(!aid||!S.db)return;
   try{C.unsub=S.db.collection('alliances/'+aid+'/chat').orderBy('t','desc').limit(60).onSnapshot(qs=>{
-    C.list=qs.docs.map(d=>{const v=d.data()||{};return {id:d.id,a:String(v.a||''),nm:String(v.nm||'A nation').slice(0,80),x:String(v.x||'').slice(0,1000),mn:v.mn||null,rv:v.rv||null,t:Number(v.t)||0};}).sort((a,b)=>a.t-b.t);C.err='';
+    C.list=qs.docs.map(d=>{const v=d.data()||{};return {id:d.id,a:String(v.a||''),nm:String(v.nm||'A nation').slice(0,80),x:String(v.x||'').slice(0,1000),mn:v.mn||null,rv:v.rv||null,gf:gifOf(v.gf),t:Number(v.t)||0};}).sort((a,b)=>a.t-b.t);C.err='';
     try{if(typeof rgcAllyHeard==='function')rgcAllyHeard();}catch(e){}
     if(OBS){if(S.view==='alliance'&&!alTyping())quietRender();return;}
     if(S.view==='diplomacy'&&AL.tab==='alliance'&&AL.sub==='channel'){alChatSeen();if(!alTyping())quietRender();}else NVX.ver++;
@@ -100304,7 +100337,7 @@ function alNextLeader(A){const D=A.doc;return Object.entries(D.mem).filter(([id]
 function alChannelHTML(A){
   const C=AL.chat,me=myId(),mod=alMay(A,me,'mod'),reg=civicRegistered(),U=AL_TY_UI[A.doc.ty]||AL_TY_UI.def,now=Date.now();
   const role=id=>{const r=alRoleOf(A,id);return r&&r!=='m'?r:'';};
-  const msg=m=>{const r=role(m.a),notice=m.id==='dhaluun-customs-v1'&&m.a==='npc-cloudspine-dhaluun';return `<li class="al-msg${notice?' dh-warning':''}${m.a===me?' me':''}${r?' al-r-'+(r==='ld'?'ld':'o'):''}${(A.doc.pin||[]).includes(m.id)?' al-pinned':''}"><p class="al-msg-h">${notice?'<span class="dh-warning-label"><span aria-hidden="true">⚠</span> Imperial customs notice</span>':''}<b>${m.a===me?'You':nationLink(m.a,findNation(m.a)?findNation(m.a).n.name:m.nm,false)}</b>${chatDelegateBadge(m.a)}${r?`<span class="al-msg-r">${r==='ld'?alGlyph('leader'):''}${esc(alTitle(A.doc,r))}</span>`:''}<span class="hint">${esc(rel(m.t))}</span>${m.a===me||mod?`<button type="button" class="linkish small" data-act="dp-chat-del" data-id="${esc(m.id)}" aria-label="Delete this message">Delete</button>`:''}${alPinBtn(A,m)}</p><p class="al-msg-x">${scrChatWith(m.a,()=>rgcText(m.x,m.mn)).replace(/\n/g,'<br>')}</p><div class="al-react" role="group" aria-label="React to this message">${RGC_RX.slice(0,8).map(([k,e,l])=>{const count=Object.values(m.rv||{}).filter(v=>v===k).length,mine=m.rv&&m.rv[me]===k;return `<button type="button" data-act="dp-react" data-id="${esc(m.id)}" data-k="${k}" aria-label="${esc(l)}" title="${esc(l)}" aria-pressed="${!!mine}">${e}${count?' '+count:''}</button>`;}).join('')}</div></li>`;};
+  const msg=m=>{const r=role(m.a),notice=m.id==='dhaluun-customs-v1'&&m.a==='npc-cloudspine-dhaluun';return `<li class="al-msg${notice?' dh-warning':''}${m.a===me?' me':''}${r?' al-r-'+(r==='ld'?'ld':'o'):''}${(A.doc.pin||[]).includes(m.id)?' al-pinned':''}"><p class="al-msg-h">${notice?'<span class="dh-warning-label"><span aria-hidden="true">⚠</span> Imperial customs notice</span>':''}<b>${m.a===me?'You':nationLink(m.a,findNation(m.a)?findNation(m.a).n.name:m.nm,false)}</b>${chatDelegateBadge(m.a)}${r?`<span class="al-msg-r">${r==='ld'?alGlyph('leader'):''}${esc(alTitle(A.doc,r))}</span>`:''}<span class="hint">${esc(rel(m.t))}</span>${m.a===me||mod?`<button type="button" class="linkish small" data-act="dp-chat-del" data-id="${esc(m.id)}" aria-label="Delete this message">Delete</button>`:''}${alPinBtn(A,m)}</p>${m.x||!m.gf?`<p class="al-msg-x">${scrChatWith(m.a,()=>rgcText(m.x,m.mn)).replace(/\n/g,'<br>')}</p>`:''}${m.gf?gifHTML(m.gf,{nm:m.nm}):''}<div class="al-react" role="group" aria-label="React to this message">${RGC_RX.slice(0,8).map(([k,e,l])=>{const count=Object.values(m.rv||{}).filter(v=>v===k).length,mine=m.rv&&m.rv[me]===k;return `<button type="button" data-act="dp-react" data-id="${esc(m.id)}" data-k="${k}" aria-label="${esc(l)}" title="${esc(l)}" aria-pressed="${!!mine}">${e}${count?' '+count:''}</button>`;}).join('')}</div></li>`;};
   const ev=alEvents(A,alEvSince(C.list,now)).map(e=>({t:e.t,e}));
   const list=C.list.map(m=>({t:m.t,m})).concat(ev).sort((a,b)=>a.t-b.t).map(o=>o.m?msg(o.m):alEvLI(o.e)).join('');
   return `${alChanHead(A)}${alPinsHTML(A)}${A.doc.ty==='def'?alHornHTML(now,'ch'):''}<p class="hint">Only members of ${esc(A.name)} can read this channel. Its events stand between the messages.</p>${C.err?`<p class="err">${esc(C.err)}</p>`:''}
@@ -106901,7 +106934,7 @@ function rgcPaint(){
       if(tab!=='ally'&&!fresh&&C.mark&&m.t>C.mark&&m.t<=C.markTop&&m.a!==me){fresh=true;h+='<li class="rgc-new" role="separator"><span>New</span></li>';prev=null;}
       h+=rgcLine(m,!!prev&&prev.a===m.a&&!prev.tm===!m.tm&&!prev.sys&&!m.sys&&!m.r&&m.t-prev.t<RGC_RUN,by,me,mod,memo);prev=m;
     }
-    if(tab!=='ally')for(const p of C.pend)h+=`<li class="rgc-l me pend"><div class="rgc-xw">${p.cd?rgcCardHTML(rgcCardOf(p.cd),p,S.nation?S.nation.name:''):p.im?`<div class="rgc-xc">${p.x?`<p class="rgc-x">${esc(p.x)}</p>`:''}${rgcPicHTML(p.im,'',S.nation?S.nation.name:'')}</div>`:`<p class="rgc-x">${esc(p.x)}</p>`}<span class="rgc-wait">Sending…</span></div></li>`;
+    if(tab!=='ally')for(const p of C.pend)h+=`<li class="rgc-l me pend"><div class="rgc-xw">${p.cd?rgcCardHTML(rgcCardOf(p.cd),p,S.nation?S.nation.name:''):p.im?`<div class="rgc-xc">${p.x?`<p class="rgc-x">${esc(p.x)}</p>`:''}${rgcPicHTML(p.im,'',S.nation?S.nation.name:'')}</div>`:p.gf?`<div class="rgc-xc">${p.x?`<p class="rgc-x">${esc(p.x)}</p>`:''}${gifHTML(p.gf)}</div>`:`<p class="rgc-x">${esc(p.x)}</p>`}<span class="rgc-wait">Sending…</span></div></li>`;
     const err=tab==='ally'?(AL.chat&&AL.chat.err)||'':C.err;
     /* the lines each game draws (the Games, the festive season) are not talk: with only those, the chat still asks for a hello */
     if(!vis0.length&&(tab==='ally'||!C.pend.length))h+=`<li class="rgc-empty">${err?esc(err):tab==='ally'?'No messages yet. Say hello to your allies.':C.ready?(W?esc(W.tx().empty):`No lines yet. Say hello to ${esc(rgcIn())}.`):'Opening the chat…'}</li>`;
@@ -106941,9 +106974,9 @@ function rgcFoot(){
   if(tab==='haps'){if(RGC.foot!=='haps'){RGC.foot='haps';f.innerHTML='';}f.hidden=true;return;}
   f.hidden=false;
   if(tab==='ally'){
-    const A=rgcAllyOn(),reg=civicRegistered(),key='ally|'+(A?A.id:'')+'|'+reg;
+    const A=rgcAllyOn(),reg=civicRegistered(),key='ally|'+(A?A.id:'')+'|'+reg+'|'+(gifBtnHTML('ally')?'G':'');
     if(RGC.foot!==key){RGC.foot=key;
-      f.innerHTML=!A?'':reg?`<ul class="rgc-mn" id="rgc-amn" role="listbox" aria-label="Allies to mention" hidden></ul><form class="rgc-f" id="rgc-aform" novalidate><label class="sr" for="rgc-ax">Write to ${esc(A.name)}</label><textarea class="input" id="rgc-ax" rows="1" maxlength="1000" placeholder="Write to ${esc(A.name)}…" enterkeyhint="send" autocomplete="off" spellcheck="true" aria-autocomplete="list" aria-controls="rgc-amn" aria-expanded="false"></textarea>${rgcScrBtn('rgc-ax')}<button class="btn" type="submit" id="rgc-asend">Send</button></form><p class="rgc-msg" id="rgc-amsg" role="status"></p>`
+      f.innerHTML=!A?'':reg?`<ul class="rgc-mn" id="rgc-amn" role="listbox" aria-label="Allies to mention" hidden></ul><form class="rgc-f" id="rgc-aform" novalidate><label class="sr" for="rgc-ax">Write to ${esc(A.name)}</label><textarea class="input" id="rgc-ax" rows="1" maxlength="1000" placeholder="Write to ${esc(A.name)}…" enterkeyhint="send" autocomplete="off" spellcheck="true" aria-autocomplete="list" aria-controls="rgc-amn" aria-expanded="false"></textarea>${rgcScrBtn('rgc-ax')}${gifBtnHTML('ally')}<button class="btn" type="submit" id="rgc-asend">Send</button></form><p class="rgc-msg" id="rgc-amsg" role="status"></p>`
         :'<p class="rgc-ro">Writing in the alliance channel needs a Registered Nation. Link a sign-in to join in.</p>';
       const ta=f.querySelector('#rgc-ax');if(ta){ta.value=RGC.adraft[A.id]||'';rgcGrow(ta);}}
     const m=f.querySelector('#rgc-amsg');if(m){m.textContent=RGC.amsg;m.classList.toggle('err',!!RGC.amsg);}
@@ -106951,12 +106984,12 @@ function rgcFoot(){
     return;
   }
   const C=rgcCh(),W=rgsOf(tab),lbl=W?W.tx().lbl:'Write to '+rgcIn(),ph=W?W.tx().ph:`Write to ${rgcIn()}…`;
-  const w=rgcWrite(),gq=!w&&rgcGuest(),pk=!w&&rgcPicCan(),key=(w?'r:'+w.why:'w')+'|'+REGION+'|'+RGC.reg+'|'+tab+'|'+(gq?'g':'')+(pk?'p':'');
+  const w=rgcWrite(),gq=!w&&rgcGuest(),pk=!w&&rgcPicCan(),key=(w?'r:'+w.why:'w')+'|'+REGION+'|'+RGC.reg+'|'+tab+'|'+(gq?'g':'')+(pk?'p':'')+(gifBtnHTML('rgc')?'G':'');
   if(RGC.foot!==key){
     RGC.foot=key;RGC.mn=null;
     if(!pk){RGC.pic=null;RGC.picErr='';}
     f.innerHTML=w?`<p class="rgc-ro">${esc(w.why)}</p>${w.link?'<div class="row"><button type="button" class="btn small" data-act="acct-open">Link a sign-in</button><button type="button" class="linkish small" data-act="account-compare">Compare account types</button></div>':''}`
-      :`<div class="rgc-rebar" id="rgc-rebar" hidden></div>${pk?'<div class="rgc-picbar" id="rgc-picbar" hidden></div>':''}<ul class="rgc-mn" id="rgc-mn" role="listbox" aria-label="Nations to mention" hidden></ul><form class="rgc-f" id="rgc-form" novalidate><label class="sr" for="rgc-x">${esc(lbl)}</label><textarea class="input" id="rgc-x" rows="1" maxlength="${RGC_TEXT}" placeholder="${esc(ph)}" enterkeyhint="send" autocomplete="off" spellcheck="true" aria-autocomplete="list" aria-controls="rgc-mn" aria-expanded="false"></textarea>${rgcScrBtn('rgc-x')}${pk?rgcPicPicker('rgc'):''}<button class="btn" type="submit" id="rgc-send">Send</button></form><p class="rgc-msg" id="rgc-msg" role="status"></p>${gq?'<p class="rgc-gq" id="rgc-gq"></p>':''}`;
+      :`<div class="rgc-rebar" id="rgc-rebar" hidden></div>${pk?'<div class="rgc-picbar" id="rgc-picbar" hidden></div>':''}<ul class="rgc-mn" id="rgc-mn" role="listbox" aria-label="Nations to mention" hidden></ul><form class="rgc-f" id="rgc-form" novalidate><label class="sr" for="rgc-x">${esc(lbl)}</label><textarea class="input" id="rgc-x" rows="1" maxlength="${RGC_TEXT}" placeholder="${esc(ph)}" enterkeyhint="send" autocomplete="off" spellcheck="true" aria-autocomplete="list" aria-controls="rgc-mn" aria-expanded="false"></textarea>${rgcScrBtn('rgc-x')}${gifBtnHTML('rgc')}${pk?rgcPicPicker('rgc'):''}<button class="btn" type="submit" id="rgc-send">Send</button></form><p class="rgc-msg" id="rgc-msg" role="status"></p>${gq?'<p class="rgc-gq" id="rgc-gq"></p>':''}`;
     const ta=f.querySelector('#rgc-x');if(ta){ta.value=C.draft;rgcGrow(ta);}
   }
   const rb=f.querySelector('#rgc-rebar');
@@ -107014,19 +107047,21 @@ async function rgcCivic(d){
   const r=await api.request(d);return r&&typeof r==='object'&&r.data&&typeof r.data==='object'&&!('ok' in r)?r.data:r||{};
 }
 async function rgcSend(){
+  /* a GIF chosen in the GIF search (gifSend) goes with the words in the box, or alone */
+  const G=RGC.gfOut||null;RGC.gfOut=null;
   const ta=document.getElementById('rgc-x'),C=rgcCh(),wd=C!==RGC;if(!ta||RGC.busy||!(wd?C.on:RGC.reg))return;
   /* an admin's picture goes with the words, or alone */
   if(RGC.pic&&RGC.pic.busy){RGC.msg='The picture is still being prepared. Send it in a moment.';rgcFoot();return;}
   const P=RGC.pic&&rgcPicCan()?RGC.pic:null;
-  const x=ta.value.replace(/\s+/g,' ').trim();if(!x&&!P)return;
-  const cmd=!P?rgcCmd(x):null;if(cmd&&cmd.err){RGC.msg=cmd.err;rgcFoot();return;}
+  const x=ta.value.replace(/\s+/g,' ').trim();if(!x&&!P&&!G)return;
+  const cmd=!P&&!G?rgcCmd(x):null;if(cmd&&cmd.err){RGC.msg=cmd.err;rgcFoot();return;}
   const cd=cmd?cmd.cd:null;
   /* a newcomer's question (neighbours, below): words alone, in the region's chat, not an answer */
-  const ask=!!RGC.q&&!wd&&!(C.re&&C.re.id)&&!P&&!cmd&&qaCan();
-  const p={x:x.slice(0,RGC_TEXT),t:Date.now(),top:C.top,id:'',...(ask?{q:true}:{}),...(P?{im:{s:P.th,w:P.w,h:P.h}}:{}),...(cd?{cd:{...cd,nm:cd.k==='nation'?(allNations().find(o=>o.id===cd.id||(o.me&&cd.id===S.uid))||{n:{name:''}}).n.name:''}}:{})},reg=wd?C.reg:RGC.reg,reo=C.re,re=reo&&reo.id||'',mn=rgcMnIds(p.x);
+  const ask=!!RGC.q&&!wd&&!(C.re&&C.re.id)&&!P&&!G&&!cmd&&qaCan();
+  const p={x:x.slice(0,RGC_TEXT),t:Date.now(),top:C.top,id:'',...(ask?{q:true}:{}),...(P?{im:{s:P.th,w:P.w,h:P.h}}:{}),...(G?{gf:G}:{}),...(cd?{cd:{...cd,nm:cd.k==='nation'?(allNations().find(o=>o.id===cd.id||(o.me&&cd.id===S.uid))||{n:{name:''}}).n.name:''}}:{})},reg=wd?C.reg:RGC.reg,reo=C.re,re=reo&&reo.id||'',mn=rgcMnIds(p.x);
   RGC.busy=true;RGC.msg='';C.pend.push(p);ta.value='';C.draft='';C.re=null;RGC.pic=null;RGC.picErr='';rgcMnShow(ta);rgcGrow(ta);RGC.stick=true;rgcPaint();
   try{
-    const r=await rgcCivic({op:'rcPost',reg,x:p.x,...(ask?{q:true}:{}),...(re?{re}:{}),...(mn.length?{mn}:{}),...(P?{pic:rgcPicOut(P)}:{}),...(cd?{cd}:{}),rk:rgwRank(),rkn:RK_MARK_VER});
+    const r=await rgcCivic({op:'rcPost',reg,x:p.x,...(ask?{q:true}:{}),...(re?{re}:{}),...(mn.length?{mn}:{}),...(P?{pic:rgcPicOut(P)}:{}),...(G?{gf:G}:{}),...(cd?{cd}:{}),rk:rgwRank(),rkn:RK_MARK_VER});
     p.id=typeof r.id==='string'?r.id:'';achPend('rch');if(re)achPend('rchr');if(mn.length)achPend('mnt');
     if(ask){RGC.q=false;achPend('qask');setTimeout(qaTick,QA_WAIT+5000);}if(r.qa===true)achPend('qans');if(!wd&&mn.length)qaWelc(mn);if(ask||r.qa===true)qaKeep();
     if(r.guest===true&&Array.isArray(r.gt))RGC.gt=r.gt.map(Number).filter(t=>t>0).slice(-RGC_GUEST);
@@ -107066,7 +107101,7 @@ function rgcReport(m){
   Promise.resolve(window.claude&&typeof window.claude.use==='function'?window.claude.use('report'):null).then(r=>{
     /* a shared chat's line: rc:world:<line> or rc:fr:<line>, filed under its author's region */
     const reg=m.w&&m.rg&&REG_BY_ID[m.rg]?m.rg:RGC.reg||REG.id;
-    if(r&&typeof r.open==='function')r.open({kind:'chat',target:m.a,post:'rc:'+rgcRegOf(m)+':'+m.id,reg,name:rgcName(m),x:m.im?('(a picture) '+m.x).trim():m.x});
+    if(r&&typeof r.open==='function')r.open({kind:'chat',target:m.a,post:'rc:'+rgcRegOf(m)+':'+m.id,reg,name:rgcName(m),x:m.im?('(a picture) '+m.x).trim():m.gf?('(a GIF) '+m.x).trim():m.x});
     else toast('Reporting needs a connection to the region.');
   },()=>toast('Reporting needs a connection to the region.'));
 }
@@ -107185,7 +107220,7 @@ function rgcAllyUnread(){try{return rgcAllyOn()?alChatUnread():0;}catch(e){retur
 /* the Chat button counts the Region tab, every alliance tab, and the shared chats' lines that name the player */
 function rgcAllyAllUnread(){try{return rgcAllyOn()?rgcAllyAll().reduce((k,B)=>k+alChatUnreadOf(B),0):0;}catch(e){return 0;}}
 function rgcCount(){return rgcUnread()+rgcAllyAllUnread()+RGS.reduce((k,C)=>k+(C===RGA||C===RGK||C===RGM?rgwUnread(C):rgwNamedUnread(C)),0);}
-function rgcAllyLines(){const C=AL.chat;return (C&&C.list||[]).map(m=>({id:m.id,a:m.a,nm:m.nm,x:m.x,mn:m.mn,rv:m.rv,t:m.t,st:'',ally:true}));}
+function rgcAllyLines(){const C=AL.chat;return (C&&C.list||[]).map(m=>({id:m.id,a:m.a,nm:m.nm,x:m.x,mn:m.mn,rv:m.rv,gf:m.gf||null,t:m.t,st:'',ally:true}));}
 /* the alliance channel's listener (alChatConnect) calls this with every snapshot */
 function rgcAllyHeard(){if(RGC.open&&rgcTab()==='ally'){if(!document.hidden)try{alChatSeen();}catch(e){}rgcPaint();}rgcBadge();}
 /* the channels in categories (2026-12-05): Region; World (the world chat, Français, the Council); Staff (the
@@ -107398,7 +107433,7 @@ function rgcHapsHTML(){
 /* the line a line answers: its writer and a few of its words; a click shows it */
 function rgcQuote(r){
   const blocked=r.a&&r.a!==myId()&&dmBlocked(r.a),nm=r.tm?'Edictum team':rgcName({a:r.a,nm:r.nm});
-  return `<button type="button" class="rgc-q" data-rgc="goto" data-id="${esc(r.id)}" title="Show the line it answers"><span class="rgc-qn">${esc(nm)}</span> ${blocked?'<i>a line from a nation you blocked</i>':r.im?`📷 ${esc(r.x||'A picture')}`:esc(r.x)}</button>`;
+  return `<button type="button" class="rgc-q" data-rgc="goto" data-id="${esc(r.id)}" title="Show the line it answers"><span class="rgc-qn">${esc(nm)}</span> ${blocked?'<i>a line from a nation you blocked</i>':r.im?`📷 ${esc(r.x||'A picture')}`:r.gf?`<span class="gif-qm">GIF</span> ${esc(r.x)}`:esc(r.x)}</button>`;
 }
 function rgcRxs(m,me){
   const rv=m.rv;if(!rv)return '';const by={};
@@ -107477,10 +107512,11 @@ async function rgcReact(m,k){
   catch(e){const r={...(m.rv||{})};if(had)r[me]=had;else delete r[me];m.rv=r;if(m.ally){const orig=AL.chat.list.find(x=>x.id===m.id);if(orig)orig.rv=r;}rgcPaint();toast(alErrText(e));}
 }
 async function rgcAllySend(){
+  const G=RGC.gfOut||null;RGC.gfOut=null;
   const ta=document.getElementById('rgc-ax'),A=rgcAllyOn();if(!ta||!A||RGC.abusy)return;
-  const x=ta.value.trim();if(!x)return;
+  const x=ta.value.trim();if(!x&&!G)return;
   RGC.abusy=true;RGC.amsg='';rgcFoot();
-  try{await alReq({op:'alPost',aid:A.id,x,mn:rgcMnIds(x,A)});achPend('rch');ta.value='';delete RGC.adraft[A.id];rgcGrow(ta);RGC.stick=true;}
+  try{await alReq({op:'alPost',aid:A.id,x,mn:rgcMnIds(x,A),...(G?{gf:G}:{})});achPend('rch');ta.value='';delete RGC.adraft[A.id];rgcGrow(ta);RGC.stick=true;}
   catch(e){RGC.amsg=alErrText(e);}
   finally{RGC.abusy=false;rgcFoot();const t=document.getElementById('rgc-ax');if(t&&RGC.open)t.focus({preventScroll:true});}
 }
@@ -107529,7 +107565,7 @@ document.addEventListener('click',e=>{
     r._tgt=to;r._tgtAt=now;try{r.scrollTo({left:to,behavior:'smooth'});}catch(err){r.scrollLeft=to;}}}
   else if(a==='dock'){RGC.docked=!RGC.docked;rgcLS('edictum.rgc.dock',RGC.docked?'1':'0');rgcDockApply();}
   else if(a==='full')rgcFull(!RGC.full);
-  else if(a==='reply'&&m){RGC.menu='';rgcCh().re={id:m.id,nm:rgcName(m),x:(m.im?(m.x?'📷 '+m.x:'📷 A picture'):m.x).replace(DM_SCR,'$1').slice(0,90)};rgcPaint();const f=document.getElementById('rgc-x');if(f)f.focus({preventScroll:true});}
+  else if(a==='reply'&&m){RGC.menu='';rgcCh().re={id:m.id,nm:rgcName(m),x:(m.im?(m.x?'📷 '+m.x:'📷 A picture'):m.gf?(m.x?'GIF · '+m.x:'A GIF'):m.x).replace(DM_SCR,'$1').slice(0,90)};rgcPaint();const f=document.getElementById('rgc-x');if(f)f.focus({preventScroll:true});}
   else if(a==='re-no'){rgcCh().re=null;rgcFoot();const f=document.getElementById('rgc-x');if(f)f.focus({preventScroll:true});}
   else if(a==='scr'){const ta=document.getElementById(el.dataset.for||'rgc-x');if(ta)rgcScrApply(ta);}
   else if(a==='react'&&m){if(RGC.menu){RGC.menu='';}rgcReact(m,el.dataset.k);const b=document.querySelector(`#rgc-list .rgc-more[data-id="${CSS.escape(id)}"]`);if(b&&!document.activeElement.closest('.rgc-rxs'))b.focus({preventScroll:true});}
@@ -107988,7 +108024,7 @@ function acxLogHTML(){
     const acts=ask&&ACX.ask.all?`<button type="button" class="btn danger small" data-act="acx-uncast-yes" data-id="${esc(m.id)}">Remove everywhere</button><button type="button" class="btn ghost small" data-act="acx-ask-no">Keep</button>`
       :ask?`<button type="button" class="btn danger small" data-act="acx-del-yes" data-id="${esc(m.id)}">Remove it</button><button type="button" class="btn ghost small" data-act="acx-ask-no">Keep</button>`
       :`<button type="button" class="linkish small" data-act="acx-del" data-id="${esc(m.id)}">${all?'Remove here':'Remove'}</button>${all?`<button type="button" class="linkish small" data-act="acx-uncast" data-id="${esc(m.id)}">Remove from every region</button>`:''}${staff?'':`<button type="button" class="linkish small" data-act="acx-mute-ask" data-id="${esc(m.id)}">Silence…</button><button type="button" class="linkish small" data-act="admin-inspect" data-id="${esc(m.a)}">Inspect</button>`}`;
-    return d+`<li class="acx-l${m.tm?' tm':''}" data-id="${esc(m.id)}"><time class="acx-t" datetime="${new Date(m.t).toISOString()}" title="${esc(fmtDate(m.t)+', '+fmtTime(m.t))}">${esc(fmtTime(m.t))}</time><span class="acx-w"><b>${esc(m.nm)}</b>${m.tm?'':chatDelegateBadge(m.a)}${m.rg&&acxShared(ACX.reg)?` <span class="hint acx-rg">${esc(regName(m.rg))}</span>`:''}${pill}${sil.has(m.a)&&!staff?' <span class="chip acx-sil">Silenced</span>':''}</span><span class="acx-x">${esc(m.x)}${m.im?rgcPicHTML(m.im,`data-pic="open" data-box="acx" data-id="${esc(m.id)}"`,m.tm?'Edictum team':m.nm,true):''}</span><span class="acx-b">${acts}</span></li>`;
+    return d+`<li class="acx-l${m.tm?' tm':''}" data-id="${esc(m.id)}"><time class="acx-t" datetime="${new Date(m.t).toISOString()}" title="${esc(fmtDate(m.t)+', '+fmtTime(m.t))}">${esc(fmtTime(m.t))}</time><span class="acx-w"><b>${esc(m.nm)}</b>${m.tm?'':chatDelegateBadge(m.a)}${m.rg&&acxShared(ACX.reg)?` <span class="hint acx-rg">${esc(regName(m.rg))}</span>`:''}${pill}${sil.has(m.a)&&!staff?' <span class="chip acx-sil">Silenced</span>':''}</span><span class="acx-x">${esc(m.x)}${m.im?rgcPicHTML(m.im,`data-pic="open" data-box="acx" data-id="${esc(m.id)}"`,m.tm?'Edictum team':m.nm,true):''}${m.gf?gifHTML(m.gf,{small:true,nm:m.nm}):''}</span><span class="acx-b">${acts}</span></li>`;
   }).join('');
 }
 /* the chat and the region list again, in place */
@@ -108034,7 +108070,7 @@ function acxView(){
     ${R?(()=>{const pk=rgcPicCan(),pb=pk?rgcPicBarHTML(ACX,'acx'):'';return `<form class="acx-f" id="acx-f" novalidate><label class="lbl" for="acx-x">Write to ${esc(R.the||R.name)} as the Edictum team</label><div class="rgc-picbar acx-picbar" id="acx-picbar"${pb?'':' hidden'}>${pb}</div><div class="acx-fr"><textarea class="input" id="acx-x" rows="2" maxlength="${RGC_TEXT}" placeholder="Players see it at once, signed Edictum team.${pk?' Paste or drop a picture to add one.':''}">${esc(ACX.x)}</textarea>${pk?rgcPicPicker('acx'):''}<button class="btn" type="submit" id="acx-go"${ACX.busy?' disabled':''}>${ACX.busy?'Sending…':'Send'}</button></div>${ACX.msg?`<p class="err" role="alert">${esc(ACX.msg)}</p>`:''}</form>`;})():''}</section>`;
   const M=ACX.mutes,mutes=`<h2 class="h3 acx-mh">Silenced players</h2>${ACX.merr?`<p class="err">${esc(ACX.merr)}</p>`:!M?'<p class="hint">Fetching them…</p>':!M.length?'<p class="hint">Nobody is silenced.</p>'
     :`<div class="tbl-wrap"><table class="tbl acx-mt"><thead><tr><th>Nation</th><th>Region</th><th>Until</th><th>Reason</th><th>Since</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${M.map(x=>`<tr data-uid="${esc(x.uid)}"><td>${esc(x.nm||'A nation')}</td><td>${esc(x.reg?regName(x.reg):'—')}</td><td>${x.perm?'Until lifted':esc(fmtDate(x.until)+', '+fmtTime(x.until))}</td><td>${esc(x.why||'—')}</td><td>${esc(rel(x.t))}</td><td class="acx-mb"><button type="button" class="btn ghost small" data-act="acx-lift" data-id="${esc(x.uid)}">Lift</button><button type="button" class="linkish small" data-act="admin-inspect" data-id="${esc(x.uid)}">Inspect</button></td></tr>`).join('')}</tbody></table></div>`}`;
-  return admShell('admin-chat',head+`<div class="acx">${regs}${chat}</div>`+(S.isOwner&&!modPreview()?acxCastHTML():'')+mutes);
+  return admShell('admin-chat',head+`<div class="acx">${regs}${chat}</div>`+(S.isOwner&&!modPreview()?acxCastHTML()+gifAdminHTML():'')+mutes);
 }
 document.addEventListener('click',async e=>{
   const el=e.target.closest&&e.target.closest('[data-act]');if(!el||!portalOk('admin-chat'))return;const a=el.dataset.act,id=el.dataset.id||'';
@@ -135964,6 +136000,214 @@ rgcBody=(f=>function(m,nm){const h=f.apply(this,arguments);
       :mtrMay()&&m.a!==me&&!OBS?`<p class="rgc-hqs"><button type="button" class="rgc-hqt" data-mtr="take-chat" data-rc="${esc(rc)}" data-id="${esc(m.id)}">Take it</button></p>`:'';
     return `<div class="rgc-hqw${done?' done':m.hm?' taken':''}"><span class="rgc-hq" role="img" aria-label="${done?'A question that has been answered':m.hm?'A question a mentor has taken':'Asks for help'}" title="${done?'Answered: the question is closed':m.hm?'A mentor is on it':'Asks for help: mentors see this line'}">${done?'✓':'!'}</span><div class="rgc-hqb">${h}${foot}</div></div>`;}
   catch(e){return h;}})(rgcBody);
+/* GIFs in the chats (7 December 2026: the owner asked "can we add giphy to the chat somehow?", then chose "GIPHY,
+   cached"). The GIF button beside the writing box (the region's chat, the World and Français tabs, the alliance
+   channel) opens a GIPHY search above it. The search goes through the server (functions/gifs.js, gifFind), which keeps
+   the API key and a shared cache: this page never asks GIPHY's API itself. Choosing a GIF sends it at once, with the
+   words in the box if there are any (rcPost or alPost gf {id, w, h}); the server takes only a GIF it showed this
+   player. A line's GIF is drawn from GIPHY's servers by its id (gifHTML). Settings › Chat › GIFs, kept on this device:
+   play them, show a still until tapped, or ask GIPHY for nothing until tapped (a still by default where the device asks
+   for reduced motion). home/gifs says whether an admin has switched GIFs on: Admin portal › Region chats, the owner's
+   GIF card (the key, the rating, off and on again). */
+const GIF={on:false,readAt:0,pk:null,memo:new Map(),play:new Set(),adm:{cfg:null,busy:false,err:'',msg:'',k:'',r:'',asked:false}};
+const GIF_ID_RE=/^[A-Za-z0-9]{5,40}$/,GIF_MEDIA='https://media.giphy.com/media/';
+const gifSrc=(id,k)=>GIF_MEDIA+id+'/'+k;
+function gifOf(g){
+  if(!g||typeof g!=='object'||Array.isArray(g)||typeof g.id!=='string'||!GIF_ID_RE.test(g.id))return null;
+  const w=Math.round(Number(g.w)),h=Math.round(Number(g.h));
+  return w>=1&&w<=1000&&h>=1&&h<=1000?{id:g.id,w,h}:null;
+}
+const gifReduced=()=>{try{return window.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return false;}};
+function gifShowMode(){const v=rgcLS('edictum.gif.show');return v==='play'||v==='still'||v==='tap'?v:gifReduced()?'still':'play';}
+/* a line's GIF: playing; or, by Settings, a still or an empty frame of its size, which plays when tapped and stops when
+   tapped again */
+function gifHTML(g,o){
+  o=o||{};const [w,h]=rgcPicFit(g.w,g.h,o.small?180:240,o.small?140:200),mode=gifShowMode(),from=o.nm?' from '+o.nm:'';
+  if(mode==='play')return `<span class="rgc-pic gif-l"><img class="gif-img" src="${esc(gifSrc(g.id,'200w.webp'))}" width="${w}" height="${h}" alt="${esc('A GIF'+from)}" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span class="rgc-gif" aria-hidden="true">GIF</span></span>`;
+  const on=GIF.play.has(g.id);
+  return `<button type="button" class="rgc-pic gif-l gif-tap" data-gif="play" data-id="${esc(g.id)}" data-w="${w}" data-h="${h}" aria-pressed="${on}" aria-label="${esc('Play the GIF'+from)}" title="${on?'Stop the GIF':'Play the GIF'}">${gifTapInner(g.id,w,h,on,mode)}</button>`;
+}
+function gifTapInner(id,w,h,on,mode){
+  const pic=on?`<img class="gif-img" src="${esc(gifSrc(id,'200w.webp'))}" width="${w}" height="${h}" alt="" decoding="async" referrerpolicy="no-referrer">`
+    :mode==='still'?`<img class="gif-img" src="${esc(gifSrc(id,'200w_s.gif'))}" width="${w}" height="${h}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
+    :`<svg class="gif-ph" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><rect width="${w}" height="${h}" fill="currentColor" opacity=".1"/></svg>`;
+  return pic+`<span class="gif-pl" aria-hidden="true">${on?'GIF':'▶ GIF'}</span>`;
+}
+/* the GIF button, where GIFs are on and the reader may write */
+function gifBtnHTML(to){
+  try{return GIF.on&&!OBS?`<button type="button" class="rgc-hb gif-b" data-gif="open" data-for="${to}" aria-label="Add a GIF" title="Add a GIF from GIPHY" aria-expanded="${!!GIF.pk&&GIF.pk.to===to}"><span aria-hidden="true">GIF</span></button>`:'';}catch(e){return '';}
+}
+/* whether GIFs are on: read when the drawer opens, at most once in two minutes */
+function gifFlag(force){
+  if(OBS||!S.db)return;const now=Date.now();if(!force&&GIF.readAt&&now-GIF.readAt<120000)return;GIF.readAt=now;
+  S.db.doc('home/gifs').get().then(s=>{const v=s&&s.exists?s.data()||{}:{},on=v.on===true;if(on===GIF.on)return;GIF.on=on;if(!on)gifClose(false);rgcFoot();})
+    .catch(()=>{GIF.readAt=Date.now()-60000;});
+}
+/* the search: above the writing box it belongs to, until a GIF is chosen, Escape, the tab changes or the drawer closes */
+function gifForm(to){const f=RGC.dock&&RGC.dock.querySelector('#rgc-foot');return f?f.querySelector(to==='ally'?'#rgc-aform':'#rgc-form'):null;}
+function gifOpen(to){
+  if(!GIF.on||OBS)return;
+  if(GIF.pk&&GIF.pk.to===to){gifClose(true);return;}
+  gifClose(false);
+  GIF.pk={to,tab:rgcTab(),q:'',shown:'',r:[],more:false,page:0,busy:false,moreBusy:false,err:'',seq:0,timer:0,done:false};
+  gifMount();if(!GIF.pk)return;gifLoad(false);
+  const q=document.getElementById('gif-q');if(q)q.focus({preventScroll:true});
+}
+function gifMount(){
+  const P=GIF.pk;if(!P)return;const form=gifForm(P.to);if(!form){gifClose(false);return;}
+  if(!document.getElementById('gif-pk')){
+    const el=document.createElement('div');el.className='gif-pk';el.id='gif-pk';el.setAttribute('role','group');el.setAttribute('aria-label','GIF search');
+    el.innerHTML=`<div class="gif-pk-h"><label class="sr" for="gif-q">Search GIPHY</label><input class="input" id="gif-q" type="search" maxlength="50" placeholder="Search GIPHY" autocomplete="off" spellcheck="false" enterkeyhint="search"><button type="button" class="rgc-hb" data-gif="close" aria-label="Close the GIF search" title="Close the GIF search">${RGC_X_SVG}</button></div><p class="gif-pk-s" id="gif-pk-s" role="status"></p><ul class="gif-pk-g" id="gif-pk-g" aria-label="GIFs"></ul><div class="gif-pk-f"><button type="button" class="linkish small" data-gif="more" hidden>More GIFs</button><span class="gif-by">Powered by GIPHY</span></div>`;
+    el.querySelector('#gif-q').value=P.q;form.parentNode.insertBefore(el,form);gifPaint();
+  }
+  for(const b of document.querySelectorAll('[data-gif="open"]'))b.setAttribute('aria-expanded',String(b.dataset.for===P.to));
+}
+function gifClose(focus){
+  const P=GIF.pk;GIF.pk=null;if(P)clearTimeout(P.timer);
+  const el=document.getElementById('gif-pk');if(el)el.remove();
+  for(const b of document.querySelectorAll('[data-gif="open"]'))b.setAttribute('aria-expanded','false');
+  if(focus&&P){const b=document.querySelector(`#rgc-foot [data-gif="open"][data-for="${P.to}"]`);if(b)b.focus({preventScroll:true});}
+}
+function gifDraft(to){const t=document.getElementById(to==='ally'?'rgc-ax':'rgc-x');return t?t.value.trim():'';}
+function gifPaint(){
+  const P=GIF.pk,el=document.getElementById('gif-pk');if(!P||!el)return;
+  const s=el.querySelector('#gif-pk-s'),g=el.querySelector('#gif-pk-g'),m=el.querySelector('[data-gif="more"]'),q=P.shown;
+  const txt=P.err||(P.busy?(P.moreBusy?'Fetching more GIFs…':P.q.trim()?'Searching GIPHY…':'Fetching what is trending on GIPHY…')
+    :P.done?(P.r.length?(q?`GIFs for “${q}”.`:'Trending on GIPHY.')+(gifDraft(P.to)?' Choose one to send it with the words in the box.':' Choose one to send it.'):q?`No GIFs for “${q}”. Try other words.`:'Nothing is trending just now.'):'');
+  if(s&&s.textContent!==txt)s.textContent=txt;if(s)s.classList.toggle('err',!!P.err);
+  if(g){const still=gifReduced(),sig=P.r.map(x=>x.id).join(',')+'|'+still;
+    if(g.dataset.sig!==sig){g.dataset.sig=sig;g.innerHTML=P.r.map((x,i)=>`<li><button type="button" class="gif-pk-i" data-gif="pick" data-i="${i}" aria-label="${esc(x.t||'A GIF')}"${x.t?` title="${esc(x.t)}"`:''}><img class="gif-pk-img" src="${esc(gifSrc(x.id,still?'200w_s.gif':'giphy-preview.webp'))}" width="${x.w}" height="${x.h}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></button></li>`).join('');}}
+  if(m){m.hidden=!P.more;m.disabled=!!P.busy;m.textContent=P.moreBusy?'Fetching more…':'More GIFs';}
+  el.setAttribute('aria-busy',String(!!P.busy));
+}
+/* a page of GIFs: the words in the search (none: trending), from this page's memory for ten minutes, else the server */
+async function gifLoad(more){
+  const P=GIF.pk;if(!P||more&&(!P.more||P.busy))return;
+  const q=P.q.replace(/\s+/g,' ').trim().slice(0,50),page=more?P.page+1:0,k=q.toLowerCase()+'|'+page,seq=++P.seq;
+  clearTimeout(P.timer);
+  const put=(r,mo)=>{if(GIF.pk!==P||seq!==P.seq)return;P.r=more?P.r.concat(r.filter(g=>!P.r.some(x=>x.id===g.id))):r;P.more=mo;P.page=page;P.busy=P.moreBusy=false;P.err='';P.done=true;P.shown=q;gifPaint();
+    if(!more){const g=document.getElementById('gif-pk-g');if(g)g.scrollTop=0;}};
+  const hit=GIF.memo.get(k);if(hit&&Date.now()-hit.at<600000){put(hit.r,hit.more);return;}
+  P.busy=true;P.moreBusy=!!more;P.err='';gifPaint();
+  try{
+    const r=await rgcCivic({op:'gifFind',...(q?{q}:{}),page});
+    if(r&&r.on===false){GIF.on=false;gifClose(false);rgcFoot();toast('GIFs are switched off for now.');return;}
+    const list=(Array.isArray(r&&r.r)?r.r:[]).map(g=>{const o=gifOf(g);return o?{...o,t:typeof g.t==='string'?g.t.slice(0,80):''}:null;}).filter(Boolean),mo=!!(r&&r.more);
+    GIF.memo.set(k,{r:list,more:mo,at:Date.now()});if(GIF.memo.size>60)GIF.memo.delete(GIF.memo.keys().next().value);
+    put(list,mo);
+  }catch(e){if(GIF.pk!==P||seq!==P.seq)return;P.busy=P.moreBusy=false;P.err=alErrText(e);gifPaint();}
+}
+/* a GIF chosen: it goes at once, to the chat whose box the search is above */
+function gifSend(g){
+  const P=GIF.pk;if(!P||!g)return;const ally=P.to==='ally';
+  if(ally?RGC.abusy:RGC.busy){toast('Your last line is still on its way. Choose the GIF again in a moment.');return;}
+  if(!ally&&RGC.pic){toast('A GIF goes on a line of its own: remove the picture first.');return;}
+  gifClose(false);RGC.gfOut={id:g.id,w:g.w,h:g.h};
+  if(ally)rgcAllySend();else rgcSend();
+}
+document.addEventListener('click',e=>{
+  const el=e.target&&e.target.closest&&e.target.closest('[data-gif]');if(!el)return;const a=el.dataset.gif;
+  if(a==='play'){e.preventDefault();const id=el.dataset.id||'';if(!GIF_ID_RE.test(id))return;const on=!GIF.play.has(id);if(on)GIF.play.add(id);else GIF.play.delete(id);
+    for(const b of document.querySelectorAll(`[data-gif="play"][data-id="${CSS.escape(id)}"]`)){b.setAttribute('aria-pressed',String(on));b.title=on?'Stop the GIF':'Play the GIF';b.innerHTML=gifTapInner(id,Number(b.dataset.w)||200,Number(b.dataset.h)||150,on,gifShowMode());}}
+  else if(a==='open')gifOpen(el.dataset.for==='ally'?'ally':'rgc');
+  else if(a==='close')gifClose(true);
+  else if(a==='more')gifLoad(true);
+  else if(a==='pick'){const P=GIF.pk;if(P)gifSend(P.r[Number(el.dataset.i)]);}
+});
+document.addEventListener('input',e=>{
+  const t=e.target,P=GIF.pk;if(!t||t.id!=='gif-q'||!P)return;P.q=t.value;clearTimeout(P.timer);
+  if(P.q.trim().length===1){P.seq++;P.busy=P.moreBusy=false;P.err='';const s=document.getElementById('gif-pk-s');if(s){s.textContent='Type at least two letters.';s.classList.remove('err');}return;}
+  P.timer=setTimeout(()=>{if(GIF.pk===P)gifLoad(false);},450);
+});
+/* keys: Escape closes the search (in it, or in the writing box under it) and not the drawer; Enter searches at once;
+   the arrows walk the GIFs, three to a row, and Up from the first row goes back to the words */
+document.addEventListener('keydown',e=>{
+  const P=GIF.pk,el=P&&document.getElementById('gif-pk'),t=e.target;if(!el||!t)return;
+  const inside=el.contains(t);
+  if(e.key==='Escape'&&(inside||t.id==='rgc-x'||t.id==='rgc-ax')&&!document.querySelector('dialog[open]')){e.preventDefault();e.stopPropagation();gifClose(inside);return;}
+  if(!inside)return;
+  if(t.id==='gif-q'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();e.stopPropagation();clearTimeout(P.timer);if(P.q.trim().length!==1)gifLoad(false);return;}
+  if(t.id==='gif-q'&&e.key==='ArrowDown'){const b=el.querySelector('.gif-pk-i');if(b){e.preventDefault();e.stopPropagation();b.focus();}return;}
+  if(t.classList&&t.classList.contains('gif-pk-i')&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key)){
+    e.preventDefault();e.stopPropagation();
+    const B=[...el.querySelectorAll('.gif-pk-i')],i=B.indexOf(t),L=B.length;
+    const j=e.key==='Home'?0:e.key==='End'?L-1:e.key==='ArrowLeft'?i-1:e.key==='ArrowRight'?i+1:e.key==='ArrowUp'?i-3:Math.min(L-1,i+3);
+    if(j<0){if(e.key==='ArrowUp'){const q=el.querySelector('#gif-q');if(q)q.focus();}return;}
+    if(B[j])B[j].focus();
+  }
+},true);
+/* a GIF GIPHY no longer has: its frame says so; in the search, it drops out */
+document.addEventListener('error',e=>{
+  const t=e.target;if(!t||t.tagName!=='IMG'||!t.classList)return;
+  if(t.classList.contains('gif-img')){const l=t.closest('.gif-l');if(l)l.classList.add('gif-gone');}
+  else if(t.classList.contains('gif-pk-img')){const li=t.closest('li');if(li)li.hidden=true;}
+},true);
+rgcFoot=(f=>function(){const r=f.apply(this,arguments);
+  try{if(!GIF.readAt)gifFlag();const P=GIF.pk;if(P){if(!RGC.open||rgcTab()!==P.tab)gifClose(false);else gifMount();}}catch(e){}
+  return r;})(rgcFoot);
+rgcOpen=(f=>function(on){const r=f.apply(this,arguments);try{if(RGC.open)gifFlag();else gifClose(false);}catch(e){}return r;})(rgcOpen);
+/* a line keeps its GIF; an answer to one says so in its quote */
+rgcLineOf=(f=>function(d,w){const o=f.apply(this,arguments);try{const v=d.data()||{},g=gifOf(v.gf);if(g)o.gf=g;if(o.r&&v.r&&v.r.gf===true)o.r.gf=true;}catch(e){}return o;})(rgcLineOf);
+rgcBody=(f=>function(m,nm){
+  if(!m||!m.gf||m.cd||m.im)return f.apply(this,arguments);
+  return `<div class="rgc-xc">${m.x?f.apply(this,arguments):''}${gifHTML(m.gf,{nm})}</div>`;})(rgcBody);
+acxLine=(f=>function(d){const o=f.apply(this,arguments);try{const g=gifOf((d.data()||{}).gf);if(g)o.gf=g;}catch(e){}return o;})(acxLine);
+/* Settings › Chat › GIFs */
+function gifSetHTML(){
+  const m=gifShowMode(),o=[['play','Play them'],['still','Show a still picture; tap a GIF to play it'],['tap','Show nothing until I tap a GIF']];
+  return `<section class="sg-card" id="set-chat-gif"><h3 class="sg-ch">GIFs</h3><fieldset class="gif-set"><legend class="sr">GIFs in the chats</legend>${o.map(([v,l])=>`<label class="tog"><input type="radio" name="gif-show" value="${v}"${m===v?' checked':''}> ${esc(l)}</label>`).join('')}</fieldset>
+    <p class="hint">GIFs come from GIPHY. Your device fetches each one from GIPHY’s servers, so GIPHY sees your IP address, as with any picture from another site; with “Show nothing until I tap a GIF”, GIPHY is asked for one only when you tap it. Your searches go through Edictum’s server, never straight to GIPHY. ${gifReduced()&&!rgcLS('edictum.gif.show')?'Your device asks for reduced motion, so GIFs start still. ':''}Kept on this device.</p></section>`;
+}
+rgcSetPane=(f=>function(n){const h=f.apply(this,arguments);try{return h+gifSetHTML();}catch(e){return h;}})(rgcSetPane);
+document.addEventListener('change',e=>{
+  const t=e.target;if(!t||t.name!=='gif-show'||!t.checked||!['play','still','tap'].includes(t.value))return;
+  rgcLS('edictum.gif.show',t.value);GIF.play.clear();try{if(RGC.open)rgcPaint();}catch(err){}
+  toast(t.value==='play'?'GIFs play in the chats.':t.value==='still'?'GIFs show still until you tap them.':'GIFs show nothing until you tap them.');
+});
+try{SG_SCOPE['set-chat-gif']='dev';SG_WORDS['set-chat-gif']='gif gifs giphy animated moving pictures play still tap reduced motion';}catch(e){}
+UX_SETTINGS.push({v:'focus:set-chat-gif',l:'GIFs',g:'Settings',words:'gif gifs giphy animated moving pictures play still tap reduced motion chat',view:'settings',target:'#set-chat-gif'});
+/* Admin portal › Region chats: the owner's GIF card (functions/admin.js, gifCfg and gifKey) */
+const gifCfgOf=r=>({on:!!(r&&r.on),has:!!(r&&r.has),tail:String(r&&r.tail||'').slice(-4),rating:r&&r.rating==='g'?'g':'pg',at:Number(r&&r.at)||0});
+async function gifAdmLoad(){
+  const A=GIF.adm;A.busy=true;A.err='';
+  try{A.cfg=gifCfgOf(await adminRequest({op:'gifCfg'}));}catch(e){A.err=alErrText(e);}
+  A.busy=false;gifAdmPaint();
+}
+function gifAdminHTML(){
+  const A=GIF.adm,c=A.cfg;if(!c&&!A.busy&&!A.asked){A.asked=true;setTimeout(gifAdmLoad,0);}
+  const r=A.r||(c?c.rating:'pg'),lock=A.busy?' disabled':'';
+  const st=!c?(A.err?'':'Fetching the GIF settings…')
+    :c.on?`GIFs are on: players see a GIF button beside the writing box. Key ending in …${esc(c.tail)}, rating ${c.rating.toUpperCase()}${c.at?`, set ${esc(fmtDate(c.at))}`:''}.`
+    :c.has?`GIFs are switched off. The key ending in …${esc(c.tail)} is kept: leave the box empty and choose Save and switch GIFs on to bring them back.`
+    :'GIFs are off: there is no GIPHY key yet.';
+  return `<section class="acx-cast acx-gif" id="acx-gif" aria-labelledby="acx-gif-h"><h2 class="h3" id="acx-gif-h">GIFs in the chats</h2>
+    <p class="hint">Players search GIPHY from a GIF button beside the writing box: in every region’s chat, the World and French chats and the alliance channels. Their searches go through our server, which keeps each one for a day (what is trending, for an hour), so a free key’s 100 searches an hour go a long way; each player may search 60 times an hour. A GIF that GIPHY rates above what you choose here never shows. To get a key: sign in at developers.giphy.com, choose Create an API key, pick API (not SDK), and paste the key here. It is kept on the server, and only its last four characters show again.</p>
+    <p class="acx-gif-st" role="status">${st}</p>
+    <form class="acx-f" id="acx-gif-f" novalidate><label class="lbl" for="acx-gif-k">GIPHY API key</label><div class="acx-fr"><input class="input" id="acx-gif-k" type="text" maxlength="64" autocomplete="off" spellcheck="false" placeholder="${c&&c.has?'Paste a new key to replace the kept one':'Paste the key from your GIPHY dashboard'}" value="${esc(A.k)}"${A.busy?' readonly':''}></div>
+      <fieldset class="acx-gif-r"><legend class="lbl">Rating</legend><label class="tog"><input type="radio" name="acx-gif-r" value="g"${r==='g'?' checked':''}${lock}> G: suitable for everyone</label><label class="tog"><input type="radio" name="acx-gif-r" value="pg"${r==='pg'?' checked':''}${lock}> PG: as G, and mild language or gestures may appear</label></fieldset>
+      <div class="row"><button class="btn" type="submit"${lock}>${A.busy?'Saving…':c&&c.on?'Save':'Save and switch GIFs on'}</button>${c&&c.on?`<button type="button" class="btn ghost" data-gifadm="off"${lock}>Switch GIFs off</button>`:''}</div>
+      ${A.err?`<p class="err" role="alert">${esc(A.err)}</p>`:''}${A.msg?`<p class="hint" role="status">${esc(A.msg)}</p>`:''}</form></section>`;
+}
+function gifAdmPaint(){
+  const el=document.getElementById('acx-gif');if(!el||S.view!=='admin-chat')return;
+  const fa=document.activeElement,keep=fa&&el.contains(fa)?fa.id||(fa.dataset&&fa.dataset.gifadm?'gifadm:'+fa.dataset.gifadm:''):'';
+  el.outerHTML=gifAdminHTML();
+  if(keep){const n=keep.startsWith('gifadm:')?document.querySelector(`#acx-gif [data-gifadm="${CSS.escape(keep.slice(7))}"]`):document.getElementById(keep);if(n&&!n.disabled)n.focus({preventScroll:true});}
+}
+async function gifAdmSave(off){
+  const A=GIF.adm;if(A.busy)return;const key=off?'':A.k.trim(),rating=A.r||(A.cfg&&A.cfg.rating)||'pg';
+  A.busy=true;A.err='';A.msg='';gifAdmPaint();
+  try{A.cfg=gifCfgOf(await adminRequest({op:'gifKey',...(off?{off:true}:{}),...(key?{key}:{}),rating}));A.k='';A.r='';
+    A.msg=off?'GIFs are switched off. The key is kept for switching them on again.':key?'GIPHY accepted the key. GIFs are on in every chat.':A.cfg.on?'Saved. GIFs are on in every chat.':'Saved.';
+    GIF.on=A.cfg.on;GIF.readAt=Date.now();if(!GIF.on)gifClose(false);try{rgcFoot();}catch(e){}}
+  catch(e){A.err=alErrText(e);}
+  A.busy=false;gifAdmPaint();
+}
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='acx-gif-k')GIF.adm.k=t.value;});
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.name==='acx-gif-r'&&t.checked&&(t.value==='g'||t.value==='pg'))GIF.adm.r=t.value;});
+document.addEventListener('submit',e=>{if(e.target&&e.target.id==='acx-gif-f'){e.preventDefault();if(portalOk('admin-chat'))gifAdmSave(false);}});
+document.addEventListener('click',e=>{const el=e.target&&e.target.closest&&e.target.closest('[data-gifadm="off"]');if(el&&!el.disabled&&portalOk('admin-chat'))gifAdmSave(true);});
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.GIF=()=>({GIF,gifOf,gifHTML,gifShowMode,gifBtnHTML,gifOpen,gifClose,gifLoad,gifSend,gifFlag,gifSetHTML,gifAdminHTML,rgcBody,rgcQuote,rgcAllyLines,alChannelHTML});}catch(e){}
 /* the drawer's head: "Need a mentor?" for a player; for a mentor, the questions waiting across the chats */
 rgcHead=(f=>function(){const r=f.apply(this,arguments);try{mtrChatHead();}catch(e){}return r;})(rgcHead);
 function mtrChatHead(){
