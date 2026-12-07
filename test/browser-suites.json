@@ -1366,5 +1366,13 @@
   "functions": false,
   "fx": false,
   "group": 13
+ },
+ {
+  "suite": "war-echo-page",
+  "name": "The echo of war: the age pyramid year by year, births each year, a computer nation's old wars and the Demographer honours",
+  "script": "test:war-echo-page",
+  "functions": false,
+  "fx": false,
+  "group": 7
  }
 ]

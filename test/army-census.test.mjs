@@ -37,7 +37,7 @@ test('the city cache key changes when a retool or upgrade completes within the m
 test('census math shows the whole building bonus, uncapped, and the final brigades',()=>{
   const n={budget:{defence:10,other:90},s:{mil:50,sci:50},policies:{}},a={army:1.38,transportArmy:0},e={army:2.38,drill:0};
   const E={byDoc:new Map([[n,0]]),T:{list:[{id:"me"}]},ratio:{iron:[1],oil:[1]},wr3:null};
-  const ctx=vm.createContext({econOf:()=>e,economy:()=>E,cityState:()=>({agg:[a]}),cabFx:()=>({army:0}),BUDGET:[['defence'],['other']],pol:n=>n.policies,popNow:()=>100,armyMult:()=>1,brig:()=> '31 brigades',esc:String});
+  const ctx=vm.createContext({ecArmy:()=>1,econOf:()=>e,economy:()=>E,cityState:()=>({agg:[a]}),cabFx:()=>({army:0}),BUDGET:[['defence'],['other']],pol:n=>n.policies,popNow:()=>100,armyMult:()=>1,brig:()=> '31 brigades',esc:String});
   vm.runInContext(cut('function armyCensusMath(n){','\nfunction censusView('),ctx);
   const html=ctx.armyCensusMath(n);assert.match(html,/Buildings \(138%\)/);assert.doesNotMatch(html,/cap/,'no ceiling is claimed any more');assert.match(html,/31 brigades/);assert.match(html,/× 2\.38/);
 });

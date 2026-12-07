@@ -10,6 +10,7 @@ import { rowMore } from './stats-more.js';
 import { rowActs, actSummary, actDay } from './stats-acts.js';
 import { rowResearch, researchSummary } from './stats-research.js';
 import { rowSack, sackSummary } from './stats-sack.js';
+import { rowBirths, birthsSummary } from './stats-births.js';
 import { rowQueue, queueSummary } from './stats-queue.js';
 
 export const DAY = 86400000;
@@ -73,7 +74,7 @@ export function nationRow(id, shared, priv, now) {
   };
   row.rd = rdIn + Math.max(0, row.dec - allIn); row.back = back; row.lpv = typeof r.lpv === 'string' ? r.lpv.slice(0, 32) : '';
   row.eng = engagement(row);
-  Object.assign(row, rowMore(r, now), rowActs(r, now), rowResearch(r, now), rowSack(r, now), rowQueue(r, now));
+  Object.assign(row, rowMore(r, now), rowActs(r, now), rowResearch(r, now), rowSack(r, now), rowQueue(r, now), rowBirths(r));
   return row;
 }
 /* How engaged a player is, 0 to 100, from four parts: the days of the last fortnight they played (40), the edicts they
@@ -295,6 +296,8 @@ export function summarize(g, reg = '', now = g.at) {
     /* sacking edicts: the fates players choose for the officials they sack (functions/stats-sack.js) */
     sk: sackSummary(R),
     bq: queueSummary(R),
+    /* the echo of war: every births ledger added up, game year by game year (functions/stats-births.js) */
+    bt: birthsSummary(R, now),
   };
 }
 const FUNNEL_MAX = 3000;
