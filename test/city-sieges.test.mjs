@@ -232,7 +232,8 @@ test('the page sends a city’s battle with ct: 1, and the referee, the rules an
   assert.match(shim, /csiege: function \(d\) \{ return A\.frozen \? hang\(\) : call\('referee', Object\.assign\(\{\}, isObj\(d\) \? d : \{\}, \{ op: 'csiege' \}\)\); \}/);
   assert.match(shim, /csiegeAdj: function \(d\)/);
   assert.match(readFileSync(new URL('../scripts/split-content.mjs', import.meta.url), 'utf8'), /'CSG_ISSUES'/);
-  /* the edicts are the last pushed, so no number moves */
+  /* the edicts are the last pushed, after the echo of war's (war-echo.test.mjs), so no number moves */
   const pushes = [...src.matchAll(/ISSUES\.push\(/g)].map(m => m.index);
-  assert.equal(pushes.at(-1), src.indexOf('for(const is of CSG_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of CSG_ISSUES){is.fo=1;'.length);
+  assert.equal(pushes.at(-2), src.indexOf('for(const is of EC_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of EC_ISSUES){is.fo=1;'.length);
+  assert.equal(pushes.at(-1),src.indexOf('for(const is of CSG_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of CSG_ISSUES){is.fo=1;'.length);
 });

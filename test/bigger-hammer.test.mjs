@@ -110,10 +110,11 @@ test('the people of the story are its own: no name is used anywhere else in the 
 test('the story comes after every older edict, so no edict number moves', () => {
   const code = src.slice(src.indexOf('<script>'), src.lastIndexOf('</script>'));
   const pushes = [...code.matchAll(/ISSUES\.push\(/g)].map(m => m.index);
-  assert.equal(pushes.at(-4), code.indexOf('for(const is of SN_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of SN_ISSUES){is.fo=1;'.length, 'after Bartholomew the snail’s');
-  assert.equal(pushes.at(-3), code.indexOf('for(const is of BH_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of BH_ISSUES){is.fo=1;'.length, 'then its own');
-  assert.equal(pushes.at(-2), code.indexOf('for(const is of CNL_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of CNL_ISSUES){is.fo=1;'.length, 'and only the canal edict after it (canals.test.mjs)');
-  assert.equal(pushes.at(-1), code.indexOf('for(const is of CSG_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of CSG_ISSUES){is.fo=1;'.length, 'and only the siege edicts after it (city-sieges.test.mjs)');
+  assert.equal(pushes.at(-5), code.indexOf('for(const is of SN_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of SN_ISSUES){is.fo=1;'.length, 'after Bartholomew the snail’s');
+  assert.equal(pushes.at(-4), code.indexOf('for(const is of BH_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of BH_ISSUES){is.fo=1;'.length, 'then its own');
+  assert.equal(pushes.at(-3), code.indexOf('for(const is of CNL_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of CNL_ISSUES){is.fo=1;'.length, 'then the canal edict (canals.test.mjs)');
+  assert.equal(pushes.at(-2), code.indexOf('for(const is of EC_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of EC_ISSUES){is.fo=1;'.length, 'then the echo of war’s (war-echo.test.mjs)');
+  assert.equal(pushes.at(-1), code.indexOf('for(const is of CSG_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of CSG_ISSUES){is.fo=1;'.length, 'and only the siege edicts after them (city-sieges.test.mjs)');
   assert.ok(src.indexOf(HEAD) < src.indexOf('/* ───────── the desk, caught up once'), 'the desk’s memo still wraps its syncInbox wrapper');
   assert.ok(src.indexOf('/* ───────── Bartholomew the snail') < src.indexOf(HEAD), 'after Bartholomew’s section, whose tests end at this one');
   assert.ok(src.indexOf('/* the Bigger Hammer (its section is further down') < src.indexOf('/* the tick waits while the reader scrolls'), 'the toast’s tick wrapper sits inside the scroll hold');

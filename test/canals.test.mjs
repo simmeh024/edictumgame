@@ -313,8 +313,9 @@ test('Transport, with Canal chosen, says what the nation may dig and where it ma
 test('the edict and the canal are wired into the page', () => {
   /* the edict is pushed after every other, so no number moves */
   const pushes = [...src.matchAll(/ISSUES\.push\(/g)].map(m => m.index);
-  assert.equal(pushes.at(-2), src.indexOf('for(const is of CNL_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of CNL_ISSUES){is.fo=1;'.length);
-  assert.equal(pushes.at(-1), src.indexOf('for(const is of CSG_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of CSG_ISSUES){is.fo=1;'.length, 'and only the siege edicts after it (city-sieges.test.mjs)');
+  assert.equal(pushes.at(-3), src.indexOf('for(const is of CNL_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of CNL_ISSUES){is.fo=1;'.length);
+  assert.equal(pushes.at(-2), src.indexOf('for(const is of EC_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of EC_ISSUES){is.fo=1;'.length, 'then the echo of war’s (war-echo.test.mjs)');
+  assert.equal(pushes.at(-1), src.indexOf('for(const is of CSG_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of CSG_ISSUES){is.fo=1;'.length, 'and only the siege edicts after them (city-sieges.test.mjs)');
   /* the desk wrapper sits before the desk's memo, which must wrap every other (nation-speed.test.mjs) */
   assert.ok(src.indexOf('due=cnlDue(m,now)') < src.indexOf('const SI_KEEP=new WeakMap(),SI_GONE={};'));
   /* drawn as water between banks, in the key, and on the Aqueduct */

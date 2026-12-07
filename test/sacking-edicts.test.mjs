@@ -79,7 +79,7 @@ test('the page builds them all, numbered after every older edict', () => {
      city-sieges.test.mjs) */
   const after = ids.slice(k + SK.length + GEN.length);
   assert.deepEqual(ids.slice(k, k + SK.length + GEN.length), SK.concat(GEN).map(i => i.id), 'the sacking edicts, then the generic follow-ups');
-  assert.ok(after.every(id => /^(lnd|wac|gs|pp|crs-tax|pty|sx|arena|mint|exch|ofc|tb|gr|an|asj|sn|bh|cnl|csg)-/.test(id)), 'then only the colonial, Council, General Staff, place, tax revolt, party, sanctions, next-wonder, Office, lost-tribe, Gerald, Academy of Music, summons, snail, hammer, canal and siege edicts: ' + after.filter(id => !/^(lnd|wac|gs|pp|crs-tax|pty|sx|arena|mint|exch|ofc|tb|gr|an|asj|sn|bh|cnl|csg)-/.test(id)).join(', '));
+  assert.ok(after.every(id => /^(lnd|wac|gs|pp|crs-tax|pty|sx|arena|mint|exch|ofc|tb|gr|an|asj|sn|bh|cnl|ec|csg)-/.test(id)), 'then only the colonial, Council, General Staff, place, tax revolt, party, sanctions, next-wonder, Office, lost-tribe, Gerald, Academy of Music, summons, snail, hammer, canal, echo of war and siege edicts: ' + after.filter(id => !/^(lnd|wac|gs|pp|crs-tax|pty|sx|arena|mint|exch|ofc|tb|gr|an|asj|sn|bh|cnl|ec|csg)-/.test(id)).join(', '));
   assert.equal(run('ISSUES_RANDOM.filter(i=>i.skx).length'), base.length, 'only the base edicts are drawn at random');
 });
 
