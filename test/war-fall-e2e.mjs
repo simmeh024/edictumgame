@@ -228,9 +228,15 @@ const takeHex = (c, w, k) => A.evaluate(([d, c, s, s2, t, k]) => { const n = G.c
 check('(the probe has the capital moves)', await A.evaluate(() => !!window.EDICTUM_PROBE.CMV));
 
 /* a city taken in war: its fate on A's desk. Every city but a capital is besieged first (7 December 2026,
-   city-sieges.test.mjs): A lays the siege, and the owner's clock has it stand at once */
-const cs = await A.evaluate(([d, c]) => (async () => (await window.claude.use('referee')).csiege({ d, c, p: 0.5, cn: 'Corve' }))(), [ud, cCorve]);
-check('A lays siege to Corve: half an hour, for a city of under a million', !!(cs && cs.ok && cs.doc && cs.doc.ms === 1800000), cs);
+   city-sieges.test.mjs): A lays the siege, and the owner's clock has it stand at once. The referee reads the war from
+   A's saved record, so the siege waits for the save (CI, 7 Dec 2026: laid 20 ms after the war, it was refused 'war') */
+check('(A’s war with D is saved)', await until(async () => { const a = await nationDoc(ua); return !!a?.rec?.wars?.[ud]; }, 20000));
+let cs = null;
+for (let i = 0; i < 6 && !(cs && cs.ok); i++) {
+  if (i) await sleep(1500);
+  cs = await A.evaluate(([d, c]) => (async () => (await window.claude.use('referee')).csiege({ d, c, p: 0.5, cn: 'Corve' }))(), [ud, cCorve]);
+}
+check('A lays siege to Corve: half an hour, for a city of under a million', !!(cs && cs.ok && cs.doc && cs.doc.ms === 1800000), JSON.stringify(cs));
 if (cs && cs.id) await admin('csieges/' + cs.id, { t: { integerValue: String(Date.now() - 31 * 60000) } });
 const wc = await fight(ud, cCorve, { ct: 1 });
 check('A takes Corve in battle', !!(wc && wc.win), wc);

@@ -113109,7 +113109,11 @@ async function csgStart(cell){
   const p=Math.round(csgPeople(T,cell)*1e4)/1e4;let res;
   if(S.db){
     CSG.busy=cell;updateMapPanel();
-    try{const api=await window.claude.use('referee');res=api&&api.csiege?await api.csiege({d:x.id,c:cell,p,cn:ct.nm,dn:x.n.name}):{ok:false,why:'none'};}catch(e){res={ok:false,why:(e&&e.code)||'unavailable'};}
+    const ask=async()=>{try{const api=await window.claude.use('referee');return api&&api.csiege?await api.csiege({d:x.id,c:cell,p,cn:ct.nm,dn:x.n.name}):{ok:false,why:'none'};}catch(e){return {ok:false,why:(e&&e.code)||'unavailable'};}};
+    res=await ask();
+    /* a war declared a moment ago may still be waiting to be saved, so the referee reads no war yet: send the save, and
+       ask once more (as attack() does for a master spy's gift) */
+    if(res&&!res.ok&&res.why==='war'&&S.nation&&warWith(x.id).war){await flushNow();if(S.nation)res=await ask();}
     CSG.busy=-1;if(!S.nation)return;
     if(!res||!res.ok){const t=csgWhyText(res&&res.why,x);S.warMsg=t;toast(t);updateMapPanel();return;}
   }else res={ok:true,id:`${myId()}_${x.id}_${cell}_${now}`,doc:{reg:'local',a:myId(),d:x.id,c:cell,t:now,ms:csgMsFor(p),p,st:'on',an:S.nation.name,dn:x.n.name,cn:ct.nm}};

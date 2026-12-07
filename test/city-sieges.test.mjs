@@ -34,6 +34,7 @@ function page({ people = 0.5, db = null, raid = false } = {}) {
     ppHex: (T, c) => c === TOWN ? people : 0.01, cpFmt: v => v + ' million', fmtTime: t => new Date(t).toISOString().slice(11, 16), dayTail: () => '',
     fmtDur: ms => Math.round(ms / MIN) + ' min', peaceWhen: t => new Date(t).toISOString().slice(11, 16), nameOf: id => id,
     wrRaidOn: () => raid, wrAttackWhy: () => '', iAmHidden: () => false, toast: m => toasts.push(m), updateMapPanel() {}, redrawMaps() {}, quietRender() {},
+    warWith: () => ({ war: ctx.atWar }), atWar: true, flushNow: async () => { ctx.flushed++; }, flushed: 0,
     commit: x => { S.nation = x; }, sleep: () => Promise.resolve(), setTimeout: () => 0, clearTimeout() {},
     localStorage: { getItem: k => ls[k] ?? null, setItem: (k, v) => { ls[k] = v; } }, document: { addEventListener() {} }, window: {},
     NOTIF_SOURCES: [], NORM_HOOKS: [], ISSUES: [], ISSUE_BY_ID: {}, gmbRoll: () => ({ ok: ctx.gamble }), gamble: true,
@@ -151,6 +152,30 @@ test('a raid needs no siege, and an army holds at most eight', async () => {
     const h = run(`targetPanel(territory(),${TOWN},{})`);
     assert.match(h, /data-act="csg-start" data-c="5" disabled>/); assert.match(h, /Your army already holds 8 sieges: storm one of them first\./);
     await run(`csgStart(${TOWN})`); assert.match(toasts.at(-1), /already holds 8 sieges/); }
+});
+
+test('a war declared a moment ago: the page sends its save and asks the referee once more (CI, 7 Dec 2026)', async () => {
+  const mk = (whys, atWar) => {
+    const P = page({ people: 2, db: {} }), asked = [];
+    P.ctx.atWar = atWar;
+    P.ctx.window.claude = { use: async () => ({ csiege: async d => { asked.push(P.ctx.flushed);
+      const why = whys.shift(); return why ? { ok: false, why } : { ok: true, id: 'me_nb_5_' + NOW, doc: { reg: 'meridian', a: 'me', d: d.d, c: d.c, t: NOW, ms: H, p: d.p, st: 'on', cn: d.cn, dn: d.dn } }; } }) };
+    return { ...P, asked };
+  };
+  { const { run, S, ctx, asked } = mk(['war'], true);
+    await run(`csgStart(${TOWN})`);
+    assert.deepEqual(asked, [0, 1], 'refused before the save, laid after it');
+    assert.equal(ctx.flushed, 1); assert.equal(run('csgOn(Date.now())').length, 1); assert.equal(S.nation.inbox.length, 1); }
+  { const { run, ctx, toasts, asked } = mk(['war', 'war'], true);
+    await run(`csgStart(${TOWN})`);
+    assert.deepEqual(asked, [0, 1], 'once more only'); assert.equal(ctx.flushed, 1);
+    assert.match(toasts.at(-1), /You are not at war with Bramble/); assert.equal(run('csgOn(Date.now())').length, 0); }
+  { const { run, ctx, asked } = mk(['war'], false);
+    await run(`csgStart(${TOWN})`);
+    assert.deepEqual(asked, [0], 'no war here either: no save to wait for'); assert.equal(ctx.flushed, 0); }
+  { const { run, ctx, asked } = mk(['grace'], true);
+    await run(`csgStart(${TOWN})`);
+    assert.deepEqual(asked, [0], 'any other refusal stands'); assert.equal(ctx.flushed, 0); }
 });
 
 test('the edict: drawn by the siege, under each motion its clock, the answer hastens or draws out once', async () => {
