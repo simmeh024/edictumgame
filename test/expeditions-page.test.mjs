@@ -96,7 +96,8 @@ test('n.xb survives a load only when it names a real site and a time',()=>{
   const G=game({sites:10}),norm=d=>{const n={};for(const h of G.NORM_HOOKS)h(n,d);return n.xb;};
   const pl=v=>v&&[...v].map(x=>({...x}));
   assert.deepEqual(pl(norm({xb:{s:3,t:NOW,r:20}})),[{s:3,t:NOW}],'an older record’s one entry, and never the roll');
-  assert.deepEqual(pl(norm({xb:[{s:3,t:NOW},{s:9,t:NOW+1},{s:4,t:NOW+2}]})),[{s:3,t:NOW},{s:9,t:NOW+1}],'one entry for each team, two at most');
+  assert.deepEqual(pl(norm({xb:[{s:3,t:NOW},{s:9,t:NOW+1},{s:4,t:NOW+2}]})),[{s:3,t:NOW},{s:9,t:NOW+1},{s:4,t:NOW+2}],'one entry for each team, three at most (a third team, 7 Dec 2026)');
+  assert.equal(norm({xb:[{s:3,t:NOW},{s:9,t:NOW+1},{s:4,t:NOW+2},{s:5,t:NOW+3}]}).length,3);
   for(const xb of [{s:10,t:NOW},{s:-1,t:NOW},{s:1.5,t:NOW},{s:2,t:NaN},{s:2,t:0},{s:'2',t:NOW},'x',null])assert.equal(norm({xb}),undefined,JSON.stringify(xb));
   assert.equal(norm({}),undefined);
 });
@@ -131,7 +132,7 @@ test('a fleeting party’s odds: five tiers in fives, and arriving first adds 2'
 const XUS=section("/* ── the outfitters: upgrades to the explorers' kit",'function siteDefault(si)');
 const LOSTS=section('const LOST_KINDS={','const LOST_ORDER=');
 function outfit({cities=[],now=NOW}={}){
-  const ctx=vm.createContext({Math,Object,Number,String,Date:{now:()=>now},xb:()=>0,
+  const ctx=vm.createContext({Math,Object,Number,String,Date:{now:()=>now},xb:()=>0,x3:()=>0,
     clamp:(v,a,b)=>Math.min(b,Math.max(a,v)),cap1:s=>s?s[0].toUpperCase()+s.slice(1):s,
     list:a=>a.length<2?(a[0]||''):a.length===2?a[0]+' and '+a[1]:a.slice(0,-1).join(', ')+', and '+a[a.length-1],
     BUILDINGS:{sawmill:{n:'Sawmill'},mine:{n:'Iron Mine'},orepit:{n:'Ore Pits'},outfit:{n:'Outfitters’ Guild'},farm:{n:'Farm Estates'},caravan:{n:'Caravanserai'},rail:{n:'Railway Station'},
@@ -254,6 +255,6 @@ test('lost places: five kinds, each shown by its own block of Old maps, harder t
 
 test('the second team is kept private like the first, and named in the shared half only by where and when',()=>{
   const nx=shim.slice(shim.indexOf('var NX_KEYS'),shim.indexOf('function splitNation'));
-  assert.match(nx,/'exp', 'exp2'/);
-  assert.match(source,/COMMIT_HOOKS\.push\(\(n\)=>\{if\(!n\)return \[\];const L=\[n\.exp,n\.exp2\]\.filter\(Boolean\)\.map\(e=>\(\{s:e\.s,t:e\.t1\}\)\);/);
+  assert.match(nx,/'exp', 'exp2', 'exp3'/);
+  assert.match(source,/COMMIT_HOOKS\.push\(\(n\)=>\{if\(!n\)return \[\];const L=\[n\.exp,n\.exp2,n\.exp3\]\.filter\(Boolean\)\.map\(e=>\(\{s:e\.s,t:e\.t1\}\)\);/);
 });

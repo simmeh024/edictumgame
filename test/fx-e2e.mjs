@@ -161,10 +161,13 @@ const c0 = await credits(), o0 = await oil();
 await T.evaluate(() => { window.__fxToasts = []; new MutationObserver(() => { const t = document.getElementById('toast'); if (t && !t.hidden && !window.__fxToasts.includes(t.textContent)) window.__fxToasts.push(t.textContent); }).observe(document.body, { subtree: true, childList: true, characterData: true }); });
 await T.mouse.move(2, 2);
 const toastsSeenT = () => T.evaluate(() => (window.__fxToasts || []).join(' | '));
+/* and the notices still waiting their turn: in CI (8 Dec 2026, #759) the step was paid but its notice not seen in 30 s,
+   behind the founding's own notices, each of which stays a few seconds on a slow runner; one waiting is shown in time */
+const toastsWaitT = () => T.evaluate(() => { const Q = G.CZ83P().TOASTQ; return [Q.cur && Q.cur.m, ...Q.q.map(x => x.m)].filter(Boolean).join(' | '); });
 await nav(T, 'exchange');
 check('visiting the Bureau pays the first step: 6 land credits and 10 oil', await until(async () => (await localNation(T)).tut && (await localNation(T)).tut.lc.includes('fxv'))
-  && await until(async () => /Visit the Foreign Exchange Bureau\. \+6 land credits and 10 oil/.test(await toastsSeenT() + ' | ' + await toastsT()), 30000)
-  && await until(async () => (await credits()) === c0 + 6) && Math.abs((await oil()) - o0 - 10) < 0.01, `credits ${c0} → ${await credits()}, oil ${o0} → ${await oil()}`);
+  && await until(async () => /Visit the Foreign Exchange Bureau\. \+6 land credits and 10 oil/.test(await toastsSeenT() + ' | ' + await toastsT() + ' | ' + await toastsWaitT()), 30000)
+  && await until(async () => (await credits()) === c0 + 6) && Math.abs((await oil()) - o0 - 10) < 0.01, `credits ${c0} → ${await credits()}, oil ${o0} → ${await oil()}; shown: ${await toastsSeenT()}; waiting: ${await toastsWaitT()}`);
 check('and earns Bureau de Change and the Bureau’s First Ledger', await until(async () => { const n = await localNation(T); return n.ach && n.ach['cur-bureau'] && n.coll && n.coll['mi-ledger']; }));
 await nav(T, 'exchange'); await nav(T, 'help');
 check('a second visit pays nothing more', (await credits()) === c0 + 6 && Math.abs((await oil()) - o0 - 10) < 0.01);
