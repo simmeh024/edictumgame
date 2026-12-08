@@ -118,20 +118,25 @@ warning letters, the admin's Fading list and the active counts read `summaries.t
 
 The Forbidden Reach role works like the other roles. An admin ticks it on a player's page in the portal (Staff tools ›
 Roles), and unticks it to take it away. There is no invitation to accept. Only a registered nation can hold it: the
-test nation hangs off the player's own account, and a guest's account is lost with the browser. The role is two things,
-written and removed together by the admin console (`functions/forbidden.js`):
+test nation hangs off the player's own account, and a guest's account is lost with the browser. The role is three
+things, written and removed together by the admin console (`functions/forbidden.js`):
 
 - **the claim `fr`** on the account, merged with its other claims. The server and the database rules check it;
 - **`frRole/{uid}`** `{t, name, ok?}`, the holder's own record. Only the server writes it, except one field: the
   holder stamps `ok` once, at the server's time, when they press "I understand" under the Ministry's letter.
+- **its copy, `frRole/{uid}` `{t, name}` in the `forbidden` database** (PR 3), which that database's rules look for.
+  Nobody but the server reads or writes it.
 
 A token keeps its claims for up to an hour, so the record is what closes the Reach at once:
 
 - The holder's game listens to its record (only a holder's game does: everybody else reads nothing). When the record
   goes, the page, the letter and the menu entry go too, in an open tab, and the game fetches a fresh token.
 - Every op of the Reach (`frEnter` and later) checks the record as well as the claim.
-- From PR 3 on, giving and taking the role also writes and deletes the holder's mirror record in the `forbidden`
-  database, and its rules check that record, so a stale token opens nothing there either.
+- The copy in the `forbidden` database is written last when the role is given (if it cannot be written, the grant is
+  undone and the admin is told to try again) and deleted first when it is taken away (if it cannot be deleted, nothing
+  else changes). Its rules check the copy on every request, so a stale token opens nothing there either. Giving the
+  role again mends a missing copy, and the admin portal's list of holders brings the copies up to date each time it is
+  fetched: a holder without one gets it, and a copy with no role behind it is deleted. Closing an account deletes it.
 - Taking the role away also disables the holder's test account and revokes its sessions (PR 6).
 
 ### Where the region's data lives: a second Firestore database (decided: yes)
@@ -151,10 +156,30 @@ accounts without changing a line of the real rules.
   for the caller. It uses AsyncLocalStorage, set at the top of each callable from the token's `frt` claim. The fifteen
   modules that call `getFirestore()` import it from there. Scheduled functions stay on `(default)`.
 - **The rules.** `tools/forbidden-rules.mjs` generates `firestore.forbidden.rules` from `firestore.rules`: every `allow`
-  gains `frIn() &&` (an admin or a test account), and `region()` names `forbidden` alone. CI checks the file is current,
-  as it does `functions/civic-data.json`.
-- **Owner setup.** Create the database `forbidden` in staging and live (Firebase console › Firestore › Add database),
-  in the same location as `(default)`. Billing is already on; a region of 30 testers costs a few cents a day.
+  gains `frIn() &&`, and `region()` names `forbidden` alone. `frIn()` lets in an admin, or a test account (the claim
+  `frt`, naming its holder) whose holder's copy of the role, `frRole/{holder}`, is in that database. Rules read only
+  their own database, which is why the copy lives there. CI checks the file is current, as it does
+  `functions/civic-data.json`. After any change to `firestore.rules`, run `node tools/forbidden-rules.mjs` and commit
+  both files.
+- **Deploying it.** `firebase.json` names the `(default)` database only, and `firebase.forbidden.json` names both, with
+  `(default)` first. Deploy and Preview deploy the real rules as before, then the wall with
+  `firebase deploy --config firebase.forbidden.json --only firestore:forbidden`. Two things about the Firebase CLI shape
+  this:
+  - The Firestore emulator loads no rules at all when `firebase.json` names more than one database ("does not support
+    multiple databases yet"), so every emulator suite would run wide open. `firebase.json` therefore stays as it was,
+    and `test/forbidden-db-rules.test.mjs` loads the wall onto the emulator's `forbidden` database itself.
+  - A deploy creates the first database it is given if that database is missing (in its default location, `nam5`). With
+    `(default)` first, it never creates `forbidden`.
+- **The database must exist first.** Before anything is deployed, Deploy and Preview run `scripts/forbidden-db.mjs`,
+  which asks Firestore for the `forbidden` database with the deploy's own service account. If it is missing, or cannot
+  be checked, the workflow stops there with an error saying what to do, so nothing is half-deployed. The service account
+  needs leave to read database metadata (`datastore.databases.getMetadata`). Nothing in the workflows creates a
+  database.
+- **Owner setup (done 8 December 2026).** The database `forbidden` exists in staging (`edictum-staging`) and live
+  (`edictum-b30de`): Native mode, Standard edition, `eur3` like `(default)`. To make it again:
+  Firebase console › Firestore › Add database, or
+  `gcloud firestore databases create --database=forbidden --location=eur3 --type=firestore-native --project=<project>`.
+  Billing is already on; a region of 30 testers costs a few cents a day.
 
 ### Test identities: a second account by custom token
 
@@ -319,7 +344,7 @@ GitHub issue.
 
 **Depends on** nothing.
 
-### 2. The ship-dark gate (this PR, #763)
+### 2. The ship-dark gate (merged, #763)
 
 - **Scope.**
   - the parts and their keys (`CA_PARTS`), one switch each;
@@ -340,19 +365,29 @@ GitHub issue.
     deliberately ungated marker, field and op.
 - **Depends on** nothing.
 
-### 3. The Forbidden Reach database and its wall (#764)
+### 3. The Forbidden Reach database and its wall (this PR, #764)
 
 - **Scope.**
-  - `firebase.json` names both databases.
-  - `tools/forbidden-rules.mjs` generates `firestore.forbidden.rules`, with a `--check` in CI.
-  - Deploy and Preview deploy both rules files, and the emulators load both.
-  - `setFr` writes and deletes the holder's mirror record in `forbidden`.
+  - `firebase.forbidden.json` names both databases, `(default)` first; `firebase.json` and the emulators keep the real
+    rules alone (see "Deploying it" above for why).
+  - `tools/forbidden-rules.mjs` generates `firestore.forbidden.rules`, with a `--check` in CI (Preview's rules job, and
+    a predeploy hook in `firebase.forbidden.json`).
+  - Deploy and Preview check that the database exists (`scripts/forbidden-db.mjs`) before deploying anything, then
+    deploy both rules files.
+  - `setFr` writes and deletes the holder's copy of the role in `forbidden`; listing the holders brings the copies up to
+    date, and the portal says when it did; closing an account deletes the copy.
+  - Tests: `test/forbidden-db.test.mjs` (the generator, the configs and the workflows), `test/forbidden-db-rules.test.mjs`
+    (the wall on the emulator's second database) and `test/forbidden-role.test.mjs` (the copy).
+  - Nothing joins the gate's registry: the database is part 0, the ground every later part stands on, and no player
+    sees anything of it.
 - **Acceptance.**
   - In the `forbidden` database, every read and write is refused for anyone but an admin, or a test account whose
-    holder's mirror record is there. Rules tests run against the emulator's second database.
-  - A test account cannot write a record naming a real region there.
+    holder's copy of the role is there, at every path the rules name, including those the real rules open to everyone.
+    Behind the wall, an admin and a test account may do just what the real rules let them do.
+  - A test account cannot write a record naming a real region there, and neither can an admin.
+  - Taking the copy away shuts the test account out at once.
   - The real rules are unchanged byte for byte, and the Preview deploy to staging is green.
-- **Depends on** the owner creating the database in staging and live. Behind the gate.
+- **Depends on** the owner creating the database in staging and live (done). Behind the gate.
 
 ### 4. The server picks the database by caller (#764)
 

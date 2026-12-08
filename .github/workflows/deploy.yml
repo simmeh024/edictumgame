@@ -78,6 +78,19 @@ jobs:
         if: steps.settings.outputs.ready == 'true' && steps.newest.outputs.go == 'true'
         run: python3 build.py --site-url "${SITE_URL:-https://$PROJECT_ID.web.app}"
 
+      # The Forbidden Reach's own Firestore database, forbidden (docs/forbidden-reach.md, PR 3): its rules go out with the
+      # others below, so a project without it stops here, before anything is deployed, with an error that says what to
+      # create (scripts/forbidden-db.mjs). Nothing creates the database here.
+      - name: Check the Forbidden Reach database
+        if: steps.settings.outputs.ready == 'true' && steps.newest.outputs.go == 'true'
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          key="$RUNNER_TEMP/service-account.json"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$key"
+          GOOGLE_APPLICATION_CREDENTIALS="$key" node scripts/forbidden-db.mjs --project "$PROJECT_ID"
+
       # the service account needs Cloud Functions Admin, Service Account User and Artifact Registry Reader
       # besides the roles above (README.md, Owner setup, step 5). --force: a function taken out of functions/
       # is deleted, and without the image clean-up policy (Owner setup, step 5.4) the deploy warns, not fails.
@@ -108,6 +121,9 @@ jobs:
           trap 'rm -f "$key"' EXIT
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$key"
           GOOGLE_APPLICATION_CREDENTIALS="$key" npx firebase deploy --only firestore:rules,firestore:indexes --project "$PROJECT_ID" --non-interactive
+          # and the Forbidden Reach's database (firebase.forbidden.json: its walled rules, generated from firestore.rules,
+          # and the same indexes; (default) comes first there, so the Firebase CLI never creates a database of its own)
+          GOOGLE_APPLICATION_CREDENTIALS="$key" npx firebase deploy --config firebase.forbidden.json --only firestore:forbidden --project "$PROJECT_ID" --non-interactive
 
       - name: Deploy the site to Firebase Hosting
         if: steps.settings.outputs.ready == 'true' && steps.newest.outputs.go == 'true'

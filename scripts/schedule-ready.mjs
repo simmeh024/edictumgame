@@ -45,7 +45,7 @@ export function warning(project, why) {
     + `(https://console.cloud.google.com/iam-admin/iam?project=${project}; README.md, Owner setup, step 5.2). The next deploy adds it.`;
 }
 
-async function retry(what, fn, tries = 3) {
+export async function retry(what, fn, tries = 3) {
   for (let i = 1; ; i++) {
     try { return await fn(); } catch (e) {
       if (i >= tries || e.final) throw e;
@@ -54,15 +54,16 @@ async function retry(what, fn, tries = 3) {
     }
   }
 }
-async function call(url, init) {
+export async function call(url, init) {
   const r = await fetch(url, init);
   if (r.ok) return r.json();
   const e = new Error(`HTTP ${r.status} from ${new URL(url).host}: ${(await r.text()).slice(0, 300).replace(/\s+/g, ' ')}`);
   e.final = r.status >= 400 && r.status < 500 && r.status !== 429;
   throw e;
 }
-/* an access token for the service account key: a signed JWT exchanged at Google's token endpoint */
-async function accessToken(key) {
+/* an access token for the service account key: a signed JWT exchanged at Google's token endpoint (also
+   scripts/forbidden-db.mjs) */
+export async function accessToken(key) {
   const now = Math.floor(Date.now() / 1000), b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
   const aud = key.token_uri || 'https://oauth2.googleapis.com/token';
   const body = b64({ alg: 'RS256', typ: 'JWT' }) + '.' + b64({ iss: key.client_email, scope: 'https://www.googleapis.com/auth/cloud-platform', aud, iat: now, exp: now + 600 });
