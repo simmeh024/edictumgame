@@ -29,7 +29,11 @@ import {
 } from './efo-rules.js';
 
 export const REGIONS = DATA.regions.map(R => ({ id: R.id, name: R.name, soon: !!R.soon, cap: Number(R.cap) > 0 ? Number(R.cap) : 0, land: Number(R.land) > 0 ? Number(R.land) : 0 }));
-const BY_ID = new Map(REGIONS.map(R => [R.id, R]));
+/* The Forbidden Reach is in no list of regions, so it is in neither REGIONS above nor any evaluation, label or report
+   (docs/forbidden-reach.md; part 0, PR 5). A founding in its own database does name it, though, so its room and its
+   name are known here by id alone. */
+const FR = DATA.hidden ? [{ id: DATA.hidden.id, name: DATA.hidden.name, soon: false, cap: Number(DATA.hidden.cap) > 0 ? Number(DATA.hidden.cap) : 0, land: Number(DATA.hidden.land) > 0 ? Number(DATA.hidden.land) : 0 }] : [];
+const BY_ID = new Map(REGIONS.concat(FR).map(R => [R.id, R]));
 const num = v => typeof v === 'number' && Number.isFinite(v) ? v : 0;
 const ms = v => typeof v === 'number' ? v : v?.toMillis?.() || 0;
 const txt = (v, n) => typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '';

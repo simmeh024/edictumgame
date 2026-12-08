@@ -79,7 +79,9 @@
   var LS_EMAIL = 'edictum.emailLink';     // {email, mode} while a sign-in link is on its way to that address
   var LS_DISCORD = 'edictum.discord';      // src/discord.html's answer from Discord's window: {state, code, error}
   var A = { fb: null, auth: null, fs: null, uid: null, admin: false, online: false, why: '', frozen: false, leaving: false, sw: null, rest: '', projectId: '', raceAt: {},
-    claims: null, claimsUid: '' };
+    /* dbPath: the database A.fs is, as the REST reads below name it — '(default)', or 'forbidden' in a tab observing
+       the Forbidden Reach (docs/forbidden-reach.md; see boot) */
+    dbPath: '(default)', claims: null, claimsUid: '' };
 
   /* ───────── small helpers ───────── */
   function storeOf(name) { try { return window[name] || null; } catch (e) { return null; } }
@@ -98,6 +100,10 @@
      newspaper edition back to be filed again from the records (papers/, which only an admin may delete; the game files
      none while observing, and the rules want a nation of that region). */
   var SS_OBSERVE = 'edictum.observe', OBS_WRITE = ['staff', 'staffPrefs', 'devnews', 'devnewsImg', 'devnewsMeta', 'boards', 'papers'];
+  /* the Forbidden Reach's id and its own Firestore database (docs/forbidden-reach.md): a tab observing it reads that
+     database and nothing of the real world's (see boot) */
+  var FR_REGION = 'forbidden';
+  function observingFr() { return SS.get(SS_OBSERVE) === FR_REGION && !pviewing(); }
   /* An admin viewing the game as a player (game/edictum.html, PV: sessionStorage edictum.pview = "<uid>|<region>") sees
      that player's nation, pages and settings and may do nothing at all: every write, board post, callable and letter is
      refused, the admin's own team posts included; only the Assembly's read-only state (civic state with obs) is asked. */
@@ -633,7 +639,7 @@
   async function revisionOf(uid) {
     var headers = {}, u = A.auth.currentUser;
     if (u) headers.authorization = 'Bearer ' + await u.getIdToken();
-    var url = A.rest + '/projects/' + A.projectId + '/databases/(default)/documents/nations/' + encodeURIComponent(uid) + '?mask.fieldPaths=rev&mask.fieldPaths=updatedAt';
+    var url = A.rest + '/projects/' + A.projectId + '/databases/' + A.dbPath + '/documents/nations/' + encodeURIComponent(uid) + '?mask.fieldPaths=rev&mask.fieldPaths=updatedAt';
     var r = await within(fetch(url, { headers: headers, cache: 'no-store' }), 10000);
     if (r.status === 404) return null;
     if (!r.ok) throw mapError({ code: r.status === 403 ? 'permission-denied' : r.status === 429 ? 'resource-exhausted' : 'unavailable', message: 'revision: HTTP ' + r.status });
@@ -666,7 +672,7 @@
   }
   async function count(path, wheres) {
     var segs = String(path).split('/').filter(Boolean), cid = segs.pop();
-    var parent = 'projects/' + A.projectId + '/databases/(default)/documents' + (segs.length ? '/' + segs.join('/') : '');
+    var parent = 'projects/' + A.projectId + '/databases/' + A.dbPath + '/documents' + (segs.length ? '/' + segs.join('/') : '');
     var filters = (wheres || []).map(function (w) { return { fieldFilter: { field: { fieldPath: w[0] }, op: OPS[w[1]], value: restValue(w[2]) } }; });
     var query = { from: [{ collectionId: cid }] };
     if (filters.length === 1) query.where = filters[0];
@@ -1767,6 +1773,16 @@
     }
     A.fb = fb; A.auth = auth; A.fs = fs; A.projectId = String(cfg.projectId);
     A.app = app; A.emuFs = emu && emu.firestore ? String(emu.firestore) : ''; /* for the Reach's database (namedDb) */
+    A.dbPath = '(default)'; /* the database the REST reads below name: the same one A.fs is */
+    /* Observing the Forbidden Reach (docs/forbidden-reach.md; part 0, PR 5). An admin opens the region read-only from
+       Admin › Forbidden Reach, and this tab then reads the region's own database, forbidden, through PR 4's handle,
+       and never (default): its nations, its boards, its Assembly records are all there. The wall lets an admin in
+       (firestore.forbidden.rules, frIn), so the session key alone opens nothing for anybody else — it reads an empty
+       database. Writes are already shut in an observing tab (shut, post, call), and the game saves nothing there. */
+    if (observingFr()) {
+      var frFs = E.frDb(app);
+      if (frFs) { A.fs = fs = frFs; A.dbPath = FR_REGION; }
+    }
     var t2 = performance.now(), fresh = false;
     A.rest = emu && emu.firestore ? 'http://' + String(emu.firestore) + '/v1' : 'https://firestore.googleapis.com/v1';
     A.fn = emu && emu.functions ? 'http://' + String(emu.functions) + '/' + A.projectId + '/' + FN_REGION : 'https://' + FN_REGION + '-' + A.projectId + '.cloudfunctions.net';

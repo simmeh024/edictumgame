@@ -38,7 +38,10 @@ const tc0=src.indexOf('/* tribes-core */'),tc1=src.indexOf('/* tribes-core end *
 if(tc0<0||tc1<tc0)throw new Error('build-civic: the tribes-core marks are missing from game/edictum.html');
 const BIOME_KEY=vm.runInNewContext(src.match(/^const BIOME_KEY=(\[[^\n]+\]);/m)[1]);
 const TRIBES=new Function(src.match(/^function hash\(str\)\{[^\n]+/m)[0]+'\n'+src.slice(tc0,tc1)+'\nreturn {tribeDraw,tribePpOf,hash};')();
-for(const region of world.regions){
+/* the Forbidden Reach is measured and drawn like any other region, but stays apart in `hidden` (jobs/fx/world.mjs):
+   nothing that reads DATA.regions can reach it (docs/forbidden-reach.md; part 0, PR 5) */
+const everyRegion=world.regions.concat([world.hidden]);
+for(const region of everyRegion){
   const kit=mapKit(src,region.id,{},true);
   if(kit.REG.id!==region.id)throw new Error('build-civic: could not set up region '+region.id);
   const M=kit.generate(),T=M.T;let land=0;for(const t of T)if(t>=2)land++;
@@ -46,7 +49,7 @@ for(const region of world.regions){
   region.land=land;
   region.tribes=TRIBES.tribeDraw(M,kit.BIOME,BIOME_KEY,region.id,TRIBES.hash,kit.FRONT_N).map(t=>[t.c,t.k,t.x,TRIBES.tribePpOf(region.id,t.c,t.k,TRIBES.hash)]);
 }
-for(const region of world.regions)for(const npc of region.npcs)npc.s=Object.fromEntries(statKeys.map((key,i)=>[key,npc.s[i]]));
+for(const region of everyRegion)for(const npc of region.npcs)npc.s=Object.fromEntries(statKeys.map((key,i)=>[key,npc.s[i]]));
 const dhaluun=vm.runInNewContext('('+src.match(/const DH_HAALESH=(\{[^\n]+\});/)[1]+')');
 const exile=vm.runInNewContext('('+src.match(/const DH_EXILE_SPEC=(\{[^\n]+\});/)[1]+')');
 /* the map version the page numbers hexes on (MAP_VER): the save permit refuses a save from a page of an older map

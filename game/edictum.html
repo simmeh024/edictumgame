@@ -16343,8 +16343,113 @@ const REGION_MER={id:'meridian',name:'Meridian Reach',the:'the Meridian Reach',s
   south:['the Southern Meridian','Austral Reach','the Long Anchorage','Solstice Isle','Karvesk Minor','the Trade Winds Shelf','Ilsund Major','Equinox Point','the Compass Rose','Farmeridian','the Doldrums','Tropic Holm'],
   frontierSea:true,
   outer:['Farhaven','the Brine Marches','Corvel','Sundermark','the Wending Isles','Halloway','Estmere','Greyhallow','the Ninefold Isles','Kestrel Point','Morrow Land','Ashby Reach','Tallowmere','the Outer Shoals','Pellam','Dunraven','Ostermoor','Wyke','the Gannet Rocks','Saltmarrow','Fennick Major','the Lees of Aire']};
+/* ── the Forbidden Reach (docs/forbidden-reach.md; part 0, PR 5) ──
+   The private test region, kept out of REGIONS on purpose: only REG_BY_ID knows it, so none of the fifty places that
+   walk REGIONS can list it, count it, offer it or rank it. Its map is generated in the page (scripts/bake-maps.mjs
+   bakes REGIONS alone, so there is no baked entry and bakedMap() answers nothing for it) and its land and computer
+   nations are the page's own. jobs/fx/world.mjs returns it apart, as world.hidden, and functions/civic-data.json
+   carries it apart in the same way; the server's regions, the currency job, the World Ranking and the statistics never
+   see it. Only a Forbidden Reach test account may save into it, and only into the forbidden database (functions/db.js,
+   functions/civic.js). The geography and the computer nations are written up in docs/forbidden-reach.md, under
+   "5. The region itself, hidden", so they can be changed there. */
+const REGION_FR={
+  id:'forbidden',
+  name:'the Forbidden Reach',
+  the:'the Forbidden Reach',
+  short:'A region that appears on no map: broken continents, long archipelagos and open water',
+  desc:'The sheets the cartographers threw away, stitched into a sea. Nothing here was ever surveyed twice, and the few states that admit to existing take their names from the parts of a map that are not the map: the margin, the legend, the fold. Operation Citadel Ares is tried here before the world hears of it.',
+  /* room for about 30 testers and, from PR 10, about 40 computer nations, with land to spare: cap 350 sizes the grid
+     (regGrid) to 443 x 278 hexes, about 41,900 of them land — more than Terra's 36,000, and plenty for seventy
+     nations of some 120 hexes each. land 0.34 with isles 1.2 and 28 small cores breaks it into three large landmasses,
+     a dozen lesser ones and some thirty islands rather than one continent; relief 0.38 keeps the mountains to the
+     spines. The latitudes cross the equator, so a tester meets every climate the game has without leaving the region.
+     The page generates all of it in about half a second, which is why there is no baked map. */
+  geo:{land:0.34, cores:28, size:0.035, isles:1.2, relief:0.38, wet:0.45, forest:0.6, lat:[34,-22]},
+  cap:350,
+  /* no frontier and no Southern Reaches: the Reach is wide enough already, and a grid that never grows is one thing
+     less for a test region to carry */
+  lands:['Nullmark','The Blank','The Margin','The Fold','Erratum','Omission','Cartouche','The Creased Shore','Terra Expuncta','Watermark','Palimpsest','The Dotted Line','Redaction','Addendum','Marginalia','The Errata Skerries','The Legend','Scale Bar','Compass Rose','The Gutter','Draft','Proof','Appendix','Footnote Isle','The Keyline','Overleaf','Verso','The Bleed','Hatching','The Deckle Edge','Colophon','Tracing','The Overprint','Ellipsis','Sic','Asterisk Isle','The Fair Copy','Stet','Obelus','The Pencil Line','Offcut','The Trim','Ibidem','The Last Sheet'],
+  npcs:[
+   {id:'npc-forbidden-nullmark', name:'Nullmark', pretitle:'Unlisted Republic', motto:'Officially, Nowhere', capital:'Blankhaven',
+    leader:'Registrar', currency:'blank', animal:'grey heron', demonym:'Nullmarker',
+    flag:{p:'bi-h', c:['#152450','#E8E4D8','#152450'], e:'none', ec:'#E8E4D8'},
+    pop:96.5,
+    s:[62,58,55,56,60,64,66,72,22,58,15,40,58,38,30,55,52,18,64,70],
+    pol:['dataPrivacy','idCards','secularism','nameRegister'],
+    fx:['the national census records the population as “approximately”','every official map of Nullmark is printed blank, at considerable expense','citizens are issued with a number at birth and a name only on request'],
+    home:'coast', hawk:0.2, room:1.4,
+    sport:'orienteering', dish:'bread and unlabelled cheese', faith:'none declared', lang:'Nullmarkish',
+    voice:{sign:'Office of the Registrar, Blankhaven', open:'Your letter reached an address that does not exist, which is how we know it was meant for us.',
+     lines:['The Registrar acknowledges your letter and has filed it under nothing in particular.','We are not on your map. We would be grateful if it stayed that way.','Visitors are welcome, so long as they do not write any of it down.']},
+    cities:{names:['Ledgerton','Quietport'], cap:['harbour','library','market','hospital'], extra:[['harbour','library'],['market']]}},
+
+   {id:'npc-forbidden-errata', name:'Errata', pretitle:'Corrected Commonwealth', motto:'See Previous Edition', capital:'Amendhall',
+    leader:'Corrector General', currency:'emendation', animal:'magpie', demonym:'Erratan',
+    flag:{p:'stripes', c:['#C8102E','#E8E4D8','#C8102E'], e:'star', ec:'#E8E4D8'},
+    pop:14.2,
+    s:[70,52,74,48,72,66,78,58,28,54,20,18,66,15,25,60,70,42,74,80],
+    pol:['proportionalRep','freeUniversity','whistleblowerProtection','rightToRepair','votesAt16'],
+    fx:['every law is published with a list of the mistakes in the law before it','the constitution has been corrected eleven times and is now shorter than its errata','a minister who is wrong in public is thanked, in writing, by the Corrector General'],
+    home:'isle', hawk:0.06, room:1.6,
+    sport:'proofreading, competitively', dish:'second-attempt fish stew', faith:'the Benefit of the Doubt', lang:'Erratan',
+    voice:{sign:'The Corrector General, Amendhall', open:'Your letter has been read twice. The second reading was the useful one.',
+     lines:['We found four errors in our own reply and have enclosed them separately.','Errata does not hold grudges. It holds a very long list, which is different.','Should you visit, bring a pencil. Everyone here has one and nobody will lend you theirs.']},
+    cities:{names:['Secondprint','Marginsend'], cap:['harbour','university','theatre'], extra:[['harbour','university'],['library']]}},
+
+   {id:'npc-forbidden-palimpsest', name:'Palimpsest', pretitle:'Twice-Written Kingdom', motto:'What Was Here Before', capital:'Scrapeton',
+    leader:'the Overwriter', currency:'scrape', animal:'moth', demonym:'Palimpseste',
+    flag:{p:'border', c:['#5A2D82','#F2C230','#5A2D82'], e:'crown', ec:'#F2C230'},
+    pop:214.8,
+    s:[38,46,30,50,34,52,48,62,40,42,70,88,46,58,52,48,82,56,36,66],
+    pol:['monarchy','stateReligion','flagProtection','censorship','artisanProtection'],
+    fx:['the kingdom has been founded four times and counts them all as the first','every new palace is built from the stones of the last one, which was also a palace','the royal archive keeps only the documents that were written over something else'],
+    home:'inland', hawk:0.4, room:1.3,
+    sport:'relic carrying', dish:'yesterday’s stew, improved', faith:'the Older Faith', lang:'Old Palimpsestine',
+    voice:{sign:'The Overwriter’s Scriptorium, Scrapeton', open:'Your letter was written upon an older letter, as all letters here are. We hope you do not mind that we could still read the first one.',
+     lines:['The Overwriter has considered your request, as three earlier Overwriters considered it before.','Nothing is new in Palimpsest. This is meant kindly.','If you visit, do not ask what the palace used to be. It takes an afternoon.']},
+    cities:{names:['Undertext','Vellum'], cap:['cathedral','fortress','market','housing'], extra:[['cathedral','market'],['housing']]}},
+
+   {id:'npc-forbidden-marginalia', name:'Marginalia', pretitle:'Free Cities of the Margin', motto:'Written in the Space Left Over', capital:'Sidenote',
+    leader:'First Annotator', currency:'gloss', animal:'wren', demonym:'Marginal',
+    flag:{p:'pale', c:['#1E7B3C','#F2C230','#1E7B3C'], e:'tree', ec:'#E8E4D8'},
+    pop:41.6,
+    s:[78,70,76,62,74,68,70,66,20,76,25,22,80,8,18,50,86,74,58,88],
+    pol:['directDemocracy','artsCouncil','carFree','openBorders','fourDay','marriageEquality'],
+    fx:['the city council meets in the margins of the market square, and only when there is room','every public building carries the opinions of whoever last used it, in ink','the national anthem is a footnote to somebody else’s national anthem'],
+    home:'coast', hawk:0.04, room:1.55,
+    sport:'kite flying', dish:'small plates, many of them', faith:'the Hundred Small Gods', lang:'Marginal',
+    voice:{sign:'The First Annotator, Sidenote', open:'Your letter arrived and has already been commented on by nine people, four of whom live here.',
+     lines:['Marginalia agrees with you, mostly, and has written why in the margin.','We are a small country in the gap between larger ones. It suits us.','Visitors are welcome. Please add something to the wall before you leave.']},
+    cities:{names:['Glosshaven','Asidebury'], cap:['harbour','theatre','market','university'], extra:[['harbour','theatre'],['market']]}},
+
+   {id:'npc-forbidden-keyline', name:'Keyline', pretitle:'Surveyors’ Directorate', motto:'Measure Twice, Mention Never', capital:'Benchmark',
+    leader:'Chief Surveyor', currency:'chain', animal:'sand ibis', demonym:'Keyliner',
+    flag:{p:'cross', c:['#4A4A4A','#E8E4D8','#0F6E67'], e:'diamond', ec:'#E8E4D8'},
+    pop:132.9,
+    s:[30,64,26,62,44,58,72,78,18,38,12,66,44,72,38,62,34,10,86,44],
+    pol:['conscription','surveillance','counterIntel','industrialStrategy','spyAgency','fortifications'],
+    fx:['the national border is accurate to a hand’s breadth and is remeasured every spring','publishing a map of Keyline carries a fine the size of the map','the Chief Surveyor’s hat is a theodolite and is treated as one'],
+    home:'inland', hawk:0.6, room:1.35,
+    sport:'levelling', dish:'ration bread with precisely measured butter', faith:'a professional respect for the horizon', lang:'Keyline Standard',
+    voice:{sign:'Office of the Chief Surveyor, Benchmark', open:'Your letter arrived at 11.42, having travelled 214 miles. We have logged both figures.',
+     lines:['The Directorate notes your position and has marked it, lightly, in pencil.','We have no comment on our military. We have measured it, but we have no comment.','Visitors must stay on the marked line. There is a marked line.']},
+    cities:{names:['Triangulation','Datum'], cap:['barracks','fortress','factory','university'], extra:[['barracks','factory'],['mine']]}},
+
+   {id:'npc-forbidden-overleaf', name:'Overleaf', pretitle:'Archipelagic Union', motto:'Continued on the Other Side', capital:'Turnpage',
+    leader:'Speaker of the Verso', currency:'leaf', animal:'flying fish', demonym:'Overleafer',
+    flag:{p:'canton', c:['#57A6DE','#1C4D9E','#FFFFFF'], e:'anchor', ec:'#1C4D9E'},
+    pop:7.8,
+    s:[74,62,72,58,66,72,68,70,16,84,28,26,78,12,14,46,64,86,60,58],
+    pol:['navalFleet','fishingQuotas','wildlife','freeTransit','whalingBan','universalHealth'],
+    fx:['every island takes the chair of the Union for one week, in no fixed order','a law passed on one island must be read aloud on the next before it counts','the Union has 61 islands, 62 ferries and one timetable, which is aspirational'],
+    home:'isle', hawk:0.05, room:1.65,
+    sport:'open-water swimming', dish:'flying fish with lime', faith:'the Turning Tide', lang:'Overleaf Creole',
+    voice:{sign:'The Speaker of the Verso, Turnpage', open:'Your letter came by ferry, then by a second ferry, and was read on the way.',
+     lines:['The Union thanks you. The chair changes on Thursday, so please write again then as well.','We are a great many small places pretending to be one large one, and it works.','If you visit, take the early ferry. There is only the early ferry.']},
+    cities:{names:['Recto','Latefolio'], cap:['harbour','market','hospital'], extra:[['harbour'],['harbour','farm']]}}
+  ]};
 const REGIONS=[REGION_MER].concat(REGIONS_EXTRA);
-const REG_BY_ID=Object.fromEntries(REGIONS.map(r=>[r.id,r]));
+const REG_BY_ID=Object.fromEntries(REGIONS.concat([REGION_FR]).map(r=>[r.id,r]));
 /* the region a newcomer who has chosen none starts in, and the first in the founding lists (the owner, 15 Nov 2026:
    the Sunken Kingdoms rather than the crowded Meridian Reach; 17 Nov the Saffron Coast; 19 Nov Greywater); Meridian on
    local test hosts, where the browser suites expect it, and wherever there is no location (the map bake) */
@@ -89744,9 +89849,11 @@ function obsNation(){const now=Date.now();return normalize({name:'Observer',pret
 /* may this tab observe or visit another region: online and signed in, an admin, or a player with a nation (the
    server's Assembly asks the same, functions/civic.js mayObserve); not from the player view */
 function obsCan(){return S.mode!=='local'&&!!S.db&&!!S.uid&&!PV&&!S.banned&&(!!S.isOwner||!!OBS||!!(S.nation&&S.nation.name&&!S.nation.npc));}
-/* into a region (and to one of its nations), or back to the reader's own when it is theirs */
+/* into a region (and to one of its nations), or back to the reader's own when it is theirs. The Forbidden Reach is
+   the admins' alone (docs/forbidden-reach.md; part 0, PR 5): this is the one door into it, and its own database's
+   rules refuse everybody else in any case (firestore.forbidden.rules, frIn) */
 async function obsEnter(id,visit){
-  if(!obsCan()||!REG_BY_ID[id]||obsGoing||regDisabled(id)&&!S.isOwner&&id!==HOME_REG.id)return;obsGoing=true;
+  if(!obsCan()||!REG_BY_ID[id]||obsGoing||id===REGION_FR.id&&!S.isOwner||regDisabled(id)&&!S.isOwner&&id!==HOME_REG.id)return;obsGoing=true;
   try{await flushNow();}catch(e){}
   try{if(id===HOME_REG.id){sessionStorage.removeItem(OBS_KEY);sessionStorage.removeItem(OBS_KEY+'.adm');}else{sessionStorage.setItem(OBS_KEY,id);if(S.isOwner)sessionStorage.setItem(OBS_KEY+'.adm','1');else sessionStorage.removeItem(OBS_KEY+'.adm');}}
   catch(e){obsGoing=false;toast('This browser keeps no session storage, which visiting a region needs.');return;}
@@ -139247,7 +139354,11 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.echo={ecCoh
    the page #forbidden: the rules again, and the way in, locked until "I understand" and, until the test nations of a
    later PR, not open yet. Without the role there is no menu entry, no letter and no office in Settings › Letters, and
    the page itself goes back to the nation. The region is nowhere in REGIONS, so no picker, list, count or ranking of the
-   real world can name it. */
+   real world can name it.
+   Part 0, PR 5 adds the region itself: REGION_FR, kept out of REGIONS, with its geography, its map generated in the
+   page and its first computer nations, and the way an admin observes it from this page (fbrObsSection). */
+/* the region's id, as functions/forbidden.js FR_REGION and functions/ca-gate.js CA_REG have it */
+const FBR_REG='forbidden';
 const FBR={uid:'',live:null,doc:null,ackBusy:false,ackErr:'',adm:null,busy:false,err:'',ask:'',act:'',roleBusy:false,roleMsg:'',roleFor:''};
 const fbrFr=()=>uiLang()==='fr';
 /* the holder: the claim on this load's token, and their record still there once read; never while an admin views
@@ -139410,7 +139521,24 @@ async function fbrRoleSet(uid,on){
 }
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="fbr-role"]');if(!el||!S.isOwner)return;fbrRoleSet(el.dataset.id||'',el.dataset.v==='on');});
 
-/* ── Admin portal › Forbidden Reach: the holders ── */
+/* ── Admin portal › Forbidden Reach: the region itself, and the holders ── */
+/* The way into the region (docs/forbidden-reach.md; part 0, PR 5), for an admin alone. Observing it is observing as
+   any region is observed, read-only, except that the tab reads the Forbidden Reach's own Firestore database rather
+   than the real world's: while the observe key names the Reach, src/shim.js points the tab's Firestore at the handle
+   PR 4 built, window.__edictum.frDb, and an admin passes that database's wall (firestore.forbidden.rules, frIn). The
+   game itself never asks for that handle; the shim does it once, in boot. Its map is generated in the page (no
+   region of it is baked), and with no test nations yet it shows the map and the region's computer nations. */
+function fbrObsSection(){
+  const R=REG_BY_ID[FBR_REG];
+  if(!S.isOwner||!R)return '';
+  const n=R.npcs.length;
+  return `<section class="section fbra-obs" aria-labelledby="fbra-obs-h"><h2 class="h2" id="fbra-obs-h">The region</h2>
+    <p>${esc(cap1(R.name))} is in no list of regions: nobody can see it, found in it or move to it, and nothing of it counts anywhere. Its map is drawn in the page, and everything saved in it lives in the Reach&rsquo;s own Firestore database, which only admins and test accounts may read. Observing opens it read-only, and reads that database; nothing is saved from that tab.</p>
+    <ul class="fbra-facts"><li><b>${fmt0(n)}</b> computer ${n===1?'nation':'nations'}${n?`: ${esc(R.npcs.map(x=>x.name).join(', '))}`:''}</li>
+    <li><b>${esc(regClimate(R))}</b> &middot; ${esc(R.short)}</li>
+    <li>Room for <b>${fmt0(regCap(FBR_REG))}</b> active nations</li></ul>
+    <div class="row"><button type="button" class="btn" data-act="fbra-observe">Observe the Forbidden Reach</button><span class="hint" id="fbra-obs-hint">Read-only. Return to your nation from the banner at the top of the page.</span></div></section>`;
+}
 ADM_ICONS['admin-forbidden']=NAV_SVG('<circle cx="10" cy="10" r="7"/><circle cx="10" cy="10" r="3"/><path d="M10 1.5v3M10 15.5v3M1.5 10h3M15.5 10h3"/>');
 async function fbrAdmLoad(){
   if(FBR.busy)return;FBR.busy=true;FBR.err='';if(S.view==='admin-forbidden')render();
@@ -139430,7 +139558,7 @@ function fbrAdmView(){
   const rows=D&&Array.isArray(D.rows)?D.rows:[],n=D?Number(D.count)||rows.length:0,busy=!!FBR.act;
   const head=`<p class="eyebrow">Admin portal</p><h1 class="display">Forbidden Reach</h1>
     <p class="lede">The private test region where Operation Citadel Ares is built and tried first. The role is the access: give it on a player’s page (Player search, then the player’s Staff tools › Roles), and take it away there or here. A holder finds the Forbidden Reach in their menu and the Ministry of Secret Development’s letter at their next load, and the way in stays locked until they press “I understand”. Taking the role away closes the Reach to them at once. Only registered nations can hold it, and every change is in the audit log.</p>
-    <div class="row"><button type="button" class="btn ghost small" data-act="fbra-reload"${FBR.busy?' disabled':''}>${FBR.busy?'Fetching…':'Fetch again'}</button>${D?`<span class="hint" id="fbra-count">${n} ${n===1?'tester':'testers'} · checked ${esc(adminTime(D.at))}</span>`:''}</div>`;
+    <div class="row"><button type="button" class="btn ghost small" data-act="fbra-reload"${FBR.busy?' disabled':''}>${FBR.busy?'Fetching…':'Fetch again'}</button>${D?`<span class="hint" id="fbra-count">${n} ${n===1?'tester':'testers'} · checked ${esc(adminTime(D.at))}</span>`:''}</div>`+fbrObsSection();
   const act=r=>FBR.ask===r.uid?`<span class="adm-ask"><button type="button" class="btn small" data-act="fbra-yes" data-id="${esc(r.uid)}"${busy?' disabled':''}>Take it from ${esc(r.name||'them')}</button> <button type="button" class="btn ghost small" data-act="fbra-no">Cancel</button></span>`
     :`<button type="button" class="btn ghost small" data-act="fbra-ask" data-id="${esc(r.uid)}"${busy?' disabled':''}>Take the role away…</button>`;
   const list=`<section class="section" aria-labelledby="fbra-list-h"><h2 class="h2" id="fbra-list-h">Testers</h2>${fbrSyncNote(D)}${FBR.err?`<p class="err" role="alert">${esc(FBR.err)}</p>`:!D?'<p class="hint">Fetching the list…</p>':!rows.length?'<p class="hint">Nobody holds the role yet.</p>'
@@ -139442,6 +139570,7 @@ function fbrAdmView(){
 document.addEventListener('click',async e=>{
   const el=e.target.closest&&e.target.closest('[data-act]');if(!el||!S.isOwner)return;const a=el.dataset.act,id=el.dataset.id||'';if(!/^fbra-/.test(a))return;
   if(a==='fbra-reload'){fbrAdmLoad();return;}
+  if(a==='fbra-observe'){obsEnter(FBR_REG);return;}
   if(a==='fbra-ask'){FBR.ask=id;render();return;}
   if(a==='fbra-no'){FBR.ask='';render();return;}
   if(a==='fbra-yes'&&!FBR.act){
