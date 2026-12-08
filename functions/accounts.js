@@ -3,6 +3,7 @@ import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { getFirestore, Timestamp, FieldValue } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import { identity, eligibility, refuse, registered, nationJSON, banMarks, DAY } from './eligibility.js';
+import { frForget } from './forbidden.js';
 import { liftBan } from './bans.js';
 import { forgetDiscord, discordStep } from './discord.js';
 import { shopStep, forgetShop } from './shop.js';
@@ -132,8 +133,10 @@ export const accounts = onCall({ region: 'europe-west1', maxInstances: 10, memor
     await forgetShop(uid);
     // and the pacing of its posts, reports, tickets and bug reports, which players may not delete (firestore.rules)
     await Promise.all(['accountSeen/', 'recruitTrail/', 'staffNotes/', 'watch/', 'limits/', 'rlimits/', 'slimits/', 'blimits/', 'llimits/', 'cbPace/', 'rcPace/', 'gifPace/', 'rcMute/', 'rcNote/', 'rcHello/', 'ambassadors/', 'wikiAdmins/', 'ambGreet/', 'ambCred/', 'commended/', 'svy/'].map(c => db.doc(c + uid).delete()));
-    // its Forbidden Reach role's record, the private test region's (functions/forbidden.js)
+    // its Forbidden Reach role's record, the private test region's, and its copy in that region's own database
+    // (functions/forbidden.js)
     await db.doc('frRole/' + uid).delete();
+    await frForget(uid);
     // a mentor's role, duty, application, stats and letters from the team (functions/mentors.js); the help requests it
     // asked go, and those it held as a mentor go back to the queue
     await Promise.all(['mentors/', 'mentorDuty/', 'mentorApps/', 'mentorStats/'].map(c => db.doc(c + uid).delete()));

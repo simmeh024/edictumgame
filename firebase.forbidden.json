@@ -1,0 +1,11 @@
+{
+  "firestore": [
+    { "database": "(default)" },
+    {
+      "database": "forbidden",
+      "rules": "firestore.forbidden.rules",
+      "indexes": "firestore.indexes.json",
+      "predeploy": ["node tools/forbidden-rules.mjs --check"]
+    }
+  ]
+}

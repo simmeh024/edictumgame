@@ -235,6 +235,16 @@ test('Admin portal › Forbidden Reach lists the holders with a count, and when 
   assert.match(g.shell(),/1 tester · checked/);
   g.FBR.adm={at:1,count:0,rows:[]};
   assert.match(g.shell(),/Nobody holds the role yet\./);
+  // listing the holders brings their copies in the Forbidden Reach's database up to date (PR 3): said when it did something
+  g.FBR.adm={at:1,count:1,rows:[rows[0]],synced:{added:2,removed:1}};
+  assert.match(g.shell(),/<p class="hint" id="fbra-sync">The Forbidden Reach’s database is up to date again: 2 testers let in, 1 copy of a role that had gone taken away\.<\/p>/);
+  g.FBR.adm={at:1,count:1,rows:[rows[0]],synced:{added:1,removed:0}};
+  assert.match(g.shell(),/up to date again: 1 tester let in\.<\/p>/);
+  g.FBR.adm={at:1,count:1,rows:[rows[0]],synced:{added:0,removed:0}};
+  assert.doesNotMatch(g.shell(),/fbra-sync|role="alert"/);
+  g.FBR.adm={at:1,count:1,rows:[rows[0]],synced:{err:'The Forbidden Reach’s database could not be brought up to date: <down>'}};
+  assert.match(g.shell(),/<p class="err" role="alert">The Forbidden Reach’s database could not be brought up to date: &lt;down&gt;<\/p>/);
+  assert.match(g.shell(),/<b>Alphaland<\/b>/,'and the list is still shown');
 });
 
 test('the game reads the role from the token it already fetches, and the shim answers from the claim',()=>{
