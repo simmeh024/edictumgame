@@ -48,28 +48,36 @@ function load(now,over={}){
 }
 const at=days=>EPOCH+days*DAY;
 
-test('the game keeps the server’s numbers, and the rules the owner asked for: 100 days, land from 30, cities from 50',()=>{
+test('the game keeps the server’s numbers, and the rules the owner asked for: 50 days (8 December 2026, was 100), land from 25, cities from 35',()=>{
   const {X}=load(at(10));
   assert.deepEqual(J(X.FADE),J(SFADE),'game/edictum.html FADE equals functions/fade-rules.js FADE');
-  assert.equal(SFADE.dormant,100);assert.equal(SFADE.neglect,30);assert.equal(SFADE.unrest,50);assert.equal(SFADE.quiet,14);assert.equal(SFADE.driveBy,30);assert.equal(SFADE.played,3);
-  assert.deepEqual(SFADE.warn,[21,45,90]);assert.equal(SFADE.dibs,2);assert.equal(SFADE.reclaim,7);assert.equal(SFADE.gw,30);assert.equal(SFADE.revoltGap,5);assert.equal(SFADE.shift,15);
-  assert.equal(SFADE.epoch,Date.UTC(2026,10,30));
+  assert.equal(SFADE.dormant,50);assert.equal(SFADE.neglect,25);assert.equal(SFADE.unrest,35);assert.equal(SFADE.quiet,14);assert.equal(SFADE.driveBy,30);assert.equal(SFADE.played,3);
+  assert.deepEqual(SFADE.warn,[21,30,45]);assert.equal(SFADE.dibs,2);assert.equal(SFADE.reclaim,7);assert.equal(SFADE.gw,30);assert.equal(SFADE.revoltGap,5);assert.equal(SFADE.shift,7);
+  assert.equal(SFADE.old,250);assert.equal(SFADE.epoch,Date.UTC(2026,10,30));
+  /* the stages in order, and the first revolt, however happy or harsh the nation, after Neglected and before Dormant */
+  assert.ok(SFADE.quiet<SFADE.neglect&&SFADE.neglect<SFADE.unrest&&SFADE.unrest<SFADE.dormant&&SFADE.dormant<SFADE.old);
+  assert.ok(SFADE.unrest-SFADE.shift>SFADE.neglect&&SFADE.unrest+SFADE.shift<SFADE.dormant);
+  /* each letter before the stage it warns of: the land, the cities, the long sleep */
+  assert.ok(SFADE.warn[0]<SFADE.neglect&&SFADE.warn[1]<SFADE.unrest&&SFADE.warn[2]<SFADE.dormant&&SFADE.warn[1]>SFADE.neglect&&SFADE.warn[2]>SFADE.unrest);
+  /* the first of each stage, counted from the epoch: Neglected on Christmas Day, Unrest on 4 January, Dormant on 19 January */
+  const iso=d=>new Date(Date.UTC(2026,10,30)+d*DAY).toISOString().slice(0,10);
+  assert.deepEqual([SFADE.neglect,SFADE.unrest,SFADE.dormant].map(iso),['2026-12-25','2027-01-04','2027-01-19']);
 });
 
 test('the clock: soft start from the epoch, the old 250 days where sooner, a holiday stops it, a hold counts as seen',()=>{
   const founded=at(-300),rec={founded};
-  /* idle 120 days before the rules came in: dormant 100 days after the epoch, not at once */
+  /* idle 120 days before the rules came in: dormant 50 days after the epoch, not at once */
   let c=sClock(rec,at(-120),0,at(10));assert.equal(Math.round(c.real),130);assert.equal(Math.round(c.d),10);assert.equal(sStage(c,at(10)),'quiet');
-  assert.equal(c.dz,at(100),'the soft start: a hundred days from the epoch');
-  /* idle 200 days before: the old 250 days come first */
-  c=sClock(rec,at(-200),0,at(10));assert.equal(c.dz,at(50));assert.equal(sStage(sClock(rec,at(-200),0,at(49)),at(49)),'neglect');assert.equal(sStage(sClock(rec,at(-200),0,at(51)),at(51)),'dormant');
-  /* after the epoch: Quiet 14, Neglected 30, Unrest 50, Dormant 100 */
-  const t0=at(5);for(const [d,st] of [[13,'active'],[15,'quiet'],[31,'neglect'],[51,'unrest'],[99,'unrest'],[100,'dormant']])assert.equal(sStage(sClock(rec,t0,0,t0+d*DAY),t0+d*DAY),st,d+' days');
+  assert.equal(c.dz,at(50),'the soft start: fifty days from the epoch');
+  /* idle 220 days before: the old 250 days come first */
+  c=sClock(rec,at(-220),0,at(10));assert.equal(c.dz,at(30));assert.equal(sStage(sClock(rec,at(-220),0,at(29)),at(29)),'neglect');assert.equal(sStage(sClock(rec,at(-220),0,at(31)),at(31)),'dormant');
+  /* after the epoch: Quiet 14, Neglected 25, Unrest 35, Dormant 50 */
+  const t0=at(5);for(const [d,st] of [[13,'active'],[15,'quiet'],[24,'quiet'],[26,'neglect'],[34,'neglect'],[36,'unrest'],[49,'unrest'],[50,'dormant']])assert.equal(sStage(sClock(rec,t0,0,t0+d*DAY),t0+d*DAY),st,d+' days');
   /* a holiday of 20 days pushes everything by 20 days */
-  c=sClock({founded,away:{a:t0,b:t0+20*DAY}},t0,0,t0+45*DAY);assert.equal(Math.round(c.d),25);assert.equal(sStage(c,t0+45*DAY),'quiet');assert.equal(c.dz,t0+120*DAY);
+  c=sClock({founded,away:{a:t0,b:t0+20*DAY}},t0,0,t0+40*DAY);assert.equal(Math.round(c.d),20);assert.equal(sStage(c,t0+40*DAY),'quiet');assert.equal(c.dz,t0+70*DAY);
   /* a hold: seen until it ends, then the clock starts again */
   c=sClock(rec,t0,t0+60*DAY,t0+50*DAY);assert.ok(c.held);assert.equal(sStage(c,t0+50*DAY),'active');
-  c=sClock(rec,t0,t0+60*DAY,t0+95*DAY);assert.ok(!c.held);assert.equal(Math.round(c.d),35);assert.equal(sStage(c,t0+95*DAY),'neglect');
+  c=sClock(rec,t0,t0+60*DAY,t0+90*DAY);assert.ok(!c.held);assert.equal(Math.round(c.d),30);assert.equal(sStage(c,t0+90*DAY),'neglect');
   /* played on fewer than 3 days: dormant after 30 */
   c=sClock({founded:t0-DAY},t0,0,t0+31*DAY);assert.ok(c.drive);assert.equal(sStage(c,t0+31*DAY),'dormant');
   c=sClock({founded:t0-DAY,dorm:[{a:1,b:2}]},t0,0,t0+31*DAY);assert.ok(!c.drive,'a nation that slept and woke is no drive-by');
@@ -78,15 +86,15 @@ test('the clock: soft start from the epoch, the old 250 days where sooner, a hol
 });
 
 test('the game’s clock and stages agree with the server’s, holds and summaries included',()=>{
-  const t0=at(3),cases=[[{founded:t0-40*DAY},t0,0,[1,15,31,52,101]],[{founded:t0-DAY},t0,0,[10,29,31]],[{founded:at(-400)},at(-170),0,[0,20,40,80,90]],[{founded:t0-90*DAY,away:{a:t0,b:t0+25*DAY}},t0,0,[20,40,60,126]],[{founded:t0-9*DAY},t0,t0+40*DAY,[30,60,75,141]]];
+  const t0=at(3),cases=[[{founded:t0-40*DAY},t0,0,[1,15,26,36,51]],[{founded:t0-DAY},t0,0,[10,29,31]],[{founded:at(-400)},at(-170),0,[0,20,40,80,90]],[{founded:t0-90*DAY,away:{a:t0,b:t0+25*DAY}},t0,0,[20,40,60,126]],[{founded:t0-9*DAY},t0,t0+40*DAY,[30,60,75,141]]];
   for(const [rec,last,hold,days] of cases)for(const d of days){
     const now=t0+d*DAY,{X}=load(now),n={...rec,updatedAt:last,name:'X'};X.FADE_ID.set(n,'x');if(hold)X.FH.u.x=hold;
     const a=X.fadeClock(n,now),b=sClock(rec,last,hold,now);
     assert.equal(a.dz,b.dz,'sleeps at the same time');assert.ok(Math.abs(a.d-b.d)<1e-9);assert.equal(a.drive,b.drive);
     assert.equal(X.fadeStage(n,now),sStage(b,now),JSON.stringify(rec)+' at '+d);assert.equal(X.isDormant(n,now),sStage(b,now)==='dormant');
   }
-  const {X}=load(at(120));assert.equal(X.dormSince(at(120)),at(20));assert.equal(sSince(at(120)),at(20));assert.equal(sSince(at(50)),at(50)-250*DAY,'before a hundred days have passed the old rule counts');
-  assert.ok(X.fadeSumAsleep({t:at(15)},'a',at(120)),'a summary from 105 days ago sleeps');assert.ok(!X.fadeSumAsleep({t:at(15),e:at(40)},'a',at(120)),'a holiday keeps it');
+  const {X}=load(at(120));assert.equal(X.dormSince(at(120)),at(70));assert.equal(sSince(at(120)),at(70));assert.equal(sSince(at(40)),at(40)-250*DAY,'before fifty days have passed the old rule counts');
+  assert.ok(X.fadeSumAsleep({t:at(69)},'a',at(120)),'a summary from 51 days ago sleeps');assert.ok(!X.fadeSumAsleep({t:at(69),e:at(80)},'a',at(120)),'a holiday keeps it');
   assert.ok(X.fadeSumAsleep({t:at(80),f:at(79)},'a',at(111)),'a drive-by summary sleeps after 30 days');X.FH.u.a=at(200);assert.ok(!X.fadeSumAsleep({t:at(15)},'a',at(120)),'a hold keeps it');
 });
 
@@ -105,15 +113,15 @@ test('the lapse order: outermost province first, then the farthest hexes; the ca
   assert.equal(m.pv.get(cell(30,12)).id,3);
 });
 
-test('the lapse schedule: from day 30, 1.5% a day and at least one hex, all gone before the long sleep',()=>{
+test('the lapse schedule: from day 25, 1.5% a day and at least one hex, until the long sleep takes the rest',()=>{
   const {X,cell}=load(at(200)),cap=cell(20,12),claims=[];for(let q=0;q<40;q++)for(let r=0;r<24;r++){const c=cell(q,r);if(Math.abs(q-20)+Math.abs(r-12)>6&&claims.length<300)claims.push({c,t:at(-5)});}
   const n={name:'F',updatedAt:at(1),founded:at(-90),loc:{r:12,c:20},claims,cities:[{c:cap}]};
   const plan=d=>X.fadePlan(n,cap,at(1)+d*DAY);
-  assert.equal(plan(29.9),null,'nothing before day 30');
-  const p30=plan(30),M=p30.M;assert.equal(p30.pd,Math.ceil(M*0.015));assert.equal(p30.k,p30.pd,'the first day’s share at once');assert.equal(p30.z,at(31));
-  assert.equal(plan(31).k,2*p30.pd);assert.equal(p30.at(p30.pd),at(32),'the next batch a day later');assert.equal(p30.next,at(32));
-  assert.equal(plan(99).k,M,'everything has lapsed by the long sleep');assert.equal(plan(100),null,'asleep: the old rules take over');
-  const small={...n,claims:claims.slice(0,10)},q=X.fadePlan(small,cap,at(1)+30*DAY);assert.equal(q.pd,1,'at least a hex a day');
+  assert.equal(plan(24.9),null,'nothing before day 25');
+  const p25=plan(25),M=p25.M;assert.equal(p25.pd,Math.ceil(M*0.015));assert.equal(p25.k,p25.pd,'the first day’s share at once');assert.equal(p25.z,at(26));
+  assert.equal(plan(26).k,2*p25.pd);assert.equal(p25.at(p25.pd),at(27),'the next batch a day later');assert.equal(p25.next,at(27));
+  assert.equal(plan(49.9).k,Math.min(M,25*p25.pd),'twenty-five days’ worth by the long sleep');assert.ok(plan(49.9).k<M,'the rest goes with the sleep');assert.equal(plan(50),null,'asleep: the old rules take over');
+  const small={...n,claims:claims.slice(0,10)},q=X.fadePlan(small,cap,at(1)+25*DAY);assert.equal(q.pd,1,'at least a hex a day');
   /* a hold stops it, and a nation played on fewer than three days sleeps at thirty instead */
   X.FADE_ID.set(n,'f');X.FH.u.f=at(200);assert.equal(X.fadePlan(n,cap,at(50)),null);
 });
@@ -129,10 +137,10 @@ test('first pick: for two days only the fading nation’s neighbours may claim a
 });
 
 test('no man’s land: marked with where it lapsed from, every second hex free, and some of its people come with it',()=>{
-  const now=at(60),{X,ctx,N,cell}=load(now),cap=cell(20,12),cs=[cell(30,12),cell(31,12),cell(32,12),cell(33,12)];
+  const now=at(35),{X,ctx,N,cell}=load(now),cap=cell(20,12),cs=[cell(30,12),cell(31,12),cell(32,12),cell(33,12)];
   const F={name:'F',updatedAt:at(1),founded:at(-90),loc:{r:12,c:20},pop:40,claims:cs.map(c=>({c,t:at(0)})),cities:[{c:cap}]};
   ctx.S.world.f=F;ctx.findNation=id=>id==='f'?{id:'f',n:F}:null;
-  const p=X.fadePlan(F,cap,now);assert.equal(p.k,4,'all four lapsed by day 59');
+  const p=X.fadePlan(F,cap,now);assert.equal(p.k,4,'all four lapsed by day 34');
   const owner=new Int16Array(N).fill(-1),lap=new Map(p.cells.map((c,j)=>[c,{id:'f',t:p.at(j)}]));
   const T={owner,list:[{id:'f'},{id:'me'}],byId:{f:0,me:1},claimUsed:[0,0],fade:{lap,plans:new Map()},isCap:new Uint8Array(N)};ctx.territory=()=>T;
   ctx.S.nation={name:'Me',claims:[]};
@@ -153,22 +161,25 @@ test('taking over a hex: only a neglected nation’s, beside your land, not its 
   for(const q of [18,19,20,21,22,23,24])owner[cell(q,12)]=0;owner[cell(25,12)]=1;owner[cell(26,12)]=1;
   const T={owner,list:[{id:'f',n:F,cap},{id:'me',n:{}}],byId:{f:0,me:1},isCap:new Uint8Array(N)};T.isCap[cap]=1;ctx.S.nation={name:'Me',conq:[]};
   F.updatedAt=at(40);assert.match(X.fadeTakeWhy(T,cell(24,12),now),/not been neglected long enough/,'seen 20 days ago');
-  T.list[0].n={...F,updatedAt:at(10)};assert.equal(X.fadeTakeWhy(T,cell(24,12),now),'');
+  T.list[0].n={...F,updatedAt:at(30)};assert.equal(X.fadeTakeWhy(T,cell(24,12),now),'');
   assert.match(X.fadeTakeWhy(T,cell(21,12),now),/heartland/);assert.match(X.fadeTakeWhy(T,cell(23,12),now),/beside your own land/);
   ctx.cityState=()=>({all:[],byCell:new Map([[cell(24,12),{}]])});assert.match(X.fadeTakeWhy(T,cell(24,12),now),/A city/);ctx.cityState=()=>({all:[],byCell:new Map()});
   ctx.landCredits=()=>0;assert.match(X.fadeTakeWhy(T,cell(24,12),now),/land credit/);ctx.landCredits=()=>3;
   ctx.S.nation.conq=Array.from({length:28},(_,i)=>({c:i,t:now-i*1000}));assert.match(X.fadeTakeWhy(T,cell(24,12),now),/taken 28 hexes in the last 21 hours/);
 });
 
-test('cities break away from day 50, five days apart, later for a happy free nation and sooner for a harsh one; the game agrees with the server',()=>{
+test('cities break away from day 35, five days apart, later for a happy free nation and sooner for a harsh one; the game agrees with the server',()=>{
   const t0=at(2);
-  for(const [s,shift] of [[{happy:50,civil:50},0],[{happy:100,civil:100},15],[{happy:0,civil:0},-15],[{happy:80,civil:40},3],[undefined,0]]){
+  for(const [s,shift] of [[{happy:50,civil:50},0],[{happy:100,civil:100},7],[{happy:0,civil:0},-7],[{happy:80,civil:40},1],[undefined,0]]){
     const rec={founded:at(-60),s};assert.equal(revoltShift(rec),shift);
     const {X}=load(t0);assert.equal(X.fadeShift(rec),shift);
-    for(const d of [40,49,50,54,55,64,70,90,99]){const now=t0+d*DAY,c=sClock(rec,t0,0,now);const {X:G}=load(now),n={...rec,updatedAt:t0,name:'F'};
+    for(const d of [25,27,28,33,34,35,39,40,42,46,47,49,50]){const now=t0+d*DAY,c=sClock(rec,t0,0,now);const {X:G}=load(now),n={...rec,updatedAt:t0,name:'F'};
       assert.equal(G.fadeRevoltsDue(n,G.fadeClock(n,now),now),revoltsDue(c,rec,now),`shift ${shift}, day ${d}`);}
   }
-  const c=sClock({founded:at(-60)},t0,0,t0+50*DAY);assert.equal(revoltsDue(c,{},t0+50*DAY),1);assert.equal(revoltsDue(sClock({founded:at(-60)},t0,0,t0+56*DAY),{},t0+56*DAY),2);
+  const c=sClock({founded:at(-60)},t0,0,t0+35*DAY);assert.equal(revoltsDue(c,{},t0+35*DAY),1);assert.equal(revoltsDue(sClock({founded:at(-60)},t0,0,t0+41*DAY),{},t0+41*DAY),2);
+  /* the harshest nation's first city goes on day 28, after Neglected; the happiest's on day 42, before the long sleep */
+  const hr={founded:at(-60),s:{happy:0,civil:0}},hp={founded:at(-60),s:{happy:100,civil:100}},due=(r,d)=>revoltsDue(sClock(r,t0,0,t0+d*DAY),r,t0+d*DAY);
+  assert.deepEqual([27,28,49,50].map(d=>due(hr,d)),[0,1,5,0]);assert.deepEqual([41,42,47,49,50].map(d=>due(hp,d)),[0,1,2,2,0]);
   /* the next city: the smallest, then the farthest from the capital; never the capital nor one already free */
   const {X,ctx}=load(t0+60*DAY),T={byId:{f:0},list:[{id:'f'}]};
   ctx.cityState=()=>({all:[{c:5,hi:0,fid:'f',active:true,cap:true,population:0.1},{c:300,hi:0,fid:'f',active:true,population:2},{c:30,hi:0,fid:'f',active:true,population:1},{c:35,hi:0,fid:'f',active:true,population:1},{c:40,hi:0,fid:'f',active:true,population:0.5}],byCell:new Map()});
@@ -182,10 +193,10 @@ test('a breakaway city: a title and its old nation’s flag, its colours turned 
 });
 
 test('coming back before the long sleep: lapsed land and breakaway cities leave the record, the people with them, and the page is kept',()=>{
-  const now=at(33),{X,ctx,cell}=load(now),cap=cell(20,12),far=[cell(35,12),cell(36,12),cell(5,12),cell(4,12)],near=cell(25,12);
+  const now=at(28),{X,ctx,cell}=load(now),cap=cell(20,12),far=[cell(35,12),cell(36,12),cell(5,12),cell(4,12)],near=cell(25,12);
   const prev={name:'F',updatedAt:at(2),founded:at(-60),pop:50,loc:{r:12,c:20},claims:far.concat(near).map(c=>({c,t:at(0)})),conq:[{c:cell(37,12),t:at(0),d:'x'}],
     cities:[{c:cap},{c:cell(20,20),nm:'Gone'}],wars:{x:{t:at(1)}},peace:{},deals:[{w:'y'}],allyOf:'z',log:[]};
-  ctx.S.nation=prev;ctx.FC.docs=new Map([['r1',{id:'r1',from:'me',k:'revolt',t:at(32),c:cell(20,20),nm:'Gone',pop:3,st:'free'}]]);
+  ctx.S.nation=prev;ctx.FC.docs=new Map([['r1',{id:'r1',from:'me',k:'revolt',t:at(27),c:cell(20,20),nm:'Gone',pop:3,st:'free'}]]);
   const p=X.fadePlan(prev,cap,now);const n=JSON.parse(JSON.stringify(prev));X.fadeBack(n,prev);
   const lost=p.cells.slice(0,p.k);assert.ok(lost.length>0&&lost.length<6);
   assert.ok(n.claims.every(e=>!lost.includes(e.c)),'the lapsed claims leave');assert.ok(n.claims.some(e=>e.c===near),'what had not lapsed stays');
@@ -199,11 +210,16 @@ test('coming back before the long sleep: lapsed land and breakaway cities leave 
   const fresh={...prev,updatedAt:at(50)},m=JSON.parse(JSON.stringify(fresh));X.fadeBack(m,fresh);assert.equal(m.fade,undefined);
 });
 
-test('the warnings by post: 21, 45 and 90 days, the latest only, and a letter for each',()=>{
+test('the warnings by post: 21, 30 and 45 days, the latest only, and a letter for each',()=>{
   const t0=at(1),rec={founded:at(-30)},w=d=>warnDue(sClock(rec,t0,0,t0+d*DAY),t0+d*DAY);
-  assert.deepEqual([10,21,30,45,60,90,99,101].map(w),[0,21,21,45,45,90,90,0]);
-  for(const stage of [21,45,90]){const L=fadeLetter({site:'https://x'},{to:'a@b.c',nation:'Eternia',days:stage,stage,at:at(40),tok:'t'});assert.ok(L.subject.includes('Eternia'));assert.ok(L.html.includes('Take your seat again'));}
-  assert.equal(fadeLetter({site:'x'},{to:'a',stage:7}),null);
+  assert.deepEqual([10,21,29,30,44,45,49,51].map(w),[0,21,21,30,30,45,45,0]);
+  const L=SFADE.warn.map(stage=>fadeLetter({site:'https://x'},{to:'a@b.c',nation:'Eternia',days:stage,stage,at:at(40),tok:'t'}));
+  for(const x of L){assert.ok(x.subject.includes('Eternia'));assert.ok(x.html.includes('Take your seat again'));assert.ok(x.html.includes('The Herald writes at 21, 30 and 45 days'));}
+  /* in order: the land before it lapses, the cities before they go, the long sleep */
+  assert.match(L[0].text,/outer land starts to go back to the wild/);assert.match(L[1].text,/cities will start to break away/);assert.match(L[2].text,/goes dormant/);
+  /* without a date, the day from FADE */
+  assert.match(fadeLetter({site:'x'},{to:'a',nation:'E',days:45,stage:45,tok:'t'}).text,/On day 50 it goes dormant/);
+  assert.equal(fadeLetter({site:'x'},{to:'a',stage:7}),null);assert.equal(fadeLetter({site:'x'},{to:'a',stage:90}),null,'the old 90-day letter is gone');
 });
 
 test('the referee and the servers use the same rules: take-over, battles, revolts, alliances, admin, front page',()=>{

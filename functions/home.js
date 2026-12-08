@@ -14,7 +14,7 @@
 import { nationText } from './nationtext.js';
 
 export const HOME_V = 1, DAY = 864e5, WEEK = 7 * DAY, EV_KEEP = 7 * DAY, EV_MAX = 40;
-/* a nation sleeps after 100 days now (dormant decay, functions/fade-rules.js), counted from FADE.epoch for those idle then */
+/* a nation sleeps after FADE.dormant days now, 50 (dormant decay, functions/fade-rules.js), counted from FADE.epoch for those idle then */
 import { dormSince } from './fade-rules.js';
 /* the kinds of a record's log entry the front page tells of, and the words beside the nation's name (x) */
 const ALLY = l => str(l.b, 60);

@@ -2,14 +2,14 @@
 // emulators, with the soft start's epoch moved back (EDICTUM_FADE_EPOCH for the referee, window.EDICTUM_FADE_EPOCH for the
 // pages) so that a nation can fade today. F settles, claims a band of land and has a second city; N settles beside it and
 // claims up to its border. F goes unplayed (its page closed, its record's save times moved back):
-//   40 days: N's page shows F Neglected, its outer land lapsed and free; N, a neighbour, claims two lapsed hexes for one
+//   34 days: N's page shows F Neglected, its outer land lapsed and free; N, a neighbour, claims two lapsed hexes for one
 //            credit, each marked with where it lapsed from; N takes over a hex F still holds through the referee ('~fade')
 //            and N's war declaration is refused;
-//   57 days: N's game asks the referee to let F's city break away, and it is a free city with a title, a flag and goodwill
+//   42 days: N's game asks the referee to let F's city break away, and it is a free city with a title, a flag and goodwill
 //            towards F;
 //   F comes back: its first save marks the return, then drops the lapsed land and the city, keeps the rest, and opens the
 //            "While you were away" page; N's claims and take-over stand;
-//  101 days: F sleeps, and N's game leaves its cities behind as settlements.
+//   51 days: F sleeps, and N's game leaves its cities behind as settlements.
 // Run with: npm run test:dormant (CI's bash passes EDICTUM_FADE_EPOCH; locally in Git Bash, as the script does)
 import { deflateRawSync } from 'node:zlib';
 import { check as check0, finish, until, player, clearEmulators, sleep, nav, establish, open, restGet, fieldsText, FS_HOST, PROJECT } from './lib.mjs';
@@ -41,7 +41,7 @@ async function foundAt(p, name, args, spot) {
   return spot;
 }
 /* a nation's last save moved back by ms: the record's own time, the document's and the server's (ts); its happiness and
-   civil rights set to the middle, so its cities break away on day 50 */
+   civil rights set to the middle, so its cities break away on day 35 (FADE.unrest) */
 async function backdate(uid, ms) {
   const r = await restGet('nations/' + uid), f = r.body.fields, rec = JSON.parse(fieldsText(f)), t = Date.now() - ms;
   /* every time in the record moves back by the same amount, as if it had been played that long ago: its founding,
@@ -123,10 +123,10 @@ const touch = await N.evaluate(city => {
 check('N\'s land reaches F\'s border', touch.ok, touch);
 await N.evaluate(() => G.PG.saveSoon()); await sleep(1500);
 
-/* F goes quiet: its page closed, its last save forty days back */
+/* F goes quiet: its page closed, its last save thirty-four days back (Neglected from 25, Unrest from 35) */
 const before = await N.evaluate(() => window.EDICTUM_PROBE.FADE().landCredits(G.S.nation));
 await F.close();
-check('F\'s record is moved back forty days', (await backdate(uf, 40 * DAY)) === 200);
+check('F\'s record is moved back thirty-four days', (await backdate(uf, 34 * DAY)) === 200);
 const neglected = await until(() => N.evaluate(id => { const X = window.EDICTUM_PROBE.FADE(), n = G.S.world[id]; return !!n && X.fadeStage(n) === 'neglect'; }, uf), 15000);
 check('N sees F Neglected', neglected, neglected ? '' : await N.evaluate(id => { const X = window.EDICTUM_PROBE.FADE(), n = G.S.world[id], d = X && G.S && window.EDICTUM_PROBE; const c = n && X.fadeClock(n);
   return { inWorld: !!n, epoch: X.FADE.epoch, win: window.EDICTUM_FADE_EPOCH, upd: n && n.updatedAt, now: Date.now(), founded: n && n.founded, c: c && { d: c.d, real: c.real, dz: c.dz, drive: c.drive, held: c.held }, stage: n && X.fadeStage(n), hold: X.FH.u[id] || 0 }; }, uf));
@@ -135,7 +135,7 @@ const lap = await N.evaluate(id => {
   const L = T.fade ? [...T.fade.lap].filter(([, v]) => v.id === id).map(([c]) => c) : [];
   return { k: p && p.k, M: p && p.M, n: L.length, free: L.every(c => T.owner[c] === -1), cap: T.list[T.byId[id]].cap, far: L.map(c => window.EDICTUM_PROBE.FADE().hexDist(c, T.list[T.byId[id]].cap)) };
 }, uf);
-check('F\'s outer land has lapsed, eleven days\' worth, and is free', lap.k > 0 && lap.n === lap.k && lap.free && lap.k === Math.min(lap.M, Math.max(1, Math.ceil(lap.M * 0.015)) * 11), lap);
+check('F\'s outer land has lapsed, ten days\' worth, and is free', lap.k > 0 && lap.n === lap.k && lap.free && lap.k === Math.min(lap.M, Math.max(1, Math.ceil(lap.M * 0.015)) * 10), lap);
 /* what the border looks like from N's side, for the record */
 const border = await N.evaluate(id => {
   const X = window.EDICTUM_PROBE.FADE(), T = G.territory(), M = G.MAP, me = T.byId[G.myId()], fi = T.byId[id], L = T.fade ? T.fade.lap : new Map();
@@ -174,8 +174,8 @@ const office = await N.evaluate(() => !!document.querySelector('.fade-office') &
 check('the Region page\'s Land office lists F', office);
 await nav(N, 'map');
 
-/* 57 days: a city breaks away */
-check('F\'s record is moved back fifty-seven days', (await backdate(uf, 57 * DAY)) === 200);
+/* 42 days: a city breaks away */
+check('F\'s record is moved back forty-two days', (await backdate(uf, 42 * DAY)) === 200);
 await until(() => N.evaluate(id => window.EDICTUM_PROBE.FADE().fadeStage(G.S.world[id]) === 'unrest', uf), 15000);
 await N.evaluate(() => window.EDICTUM_PROBE.FADE().tickNow());
 const rv = await N.evaluate(async ([id, city]) => {
@@ -200,16 +200,16 @@ const fb = !back ? { back, fadeP: await F2.evaluate(() => G.S.nation.fadeP || nu
   return { h: e.h.length, r: e.r, gone: !n.cities.some(c => c.c === city), claims: n.claims.length, lapsedGone: e.h.every(c => !n.claims.some(q => q.c === c)), view: G.S.view,
     nHolds: [c1, c2, tk].map(c => T.owner[c] !== me && T.owner[c] >= 0), page: !!document.querySelector('.fade-back') };
 }, [cityF, nml.c1, nml.c2, take.c]);
-check('F comes back: the lapsed land and the city leave its record, the rest stays, and the page says what happened', back && fb.h === Math.min(lap.M, Math.max(1, Math.ceil(lap.M * 0.015)) * 28) && fb.r === 1 && fb.gone && fb.lapsedGone && fb.claims > 0 && fb.nHolds.every(Boolean) && fb.view === 'fadeback' && fb.page, fb);
+check('F comes back: the lapsed land and the city leave its record, the rest stays, and the page says what happened', back && fb.h === Math.min(lap.M, Math.max(1, Math.ceil(lap.M * 0.015)) * 18) && fb.r === 1 && fb.gone && fb.lapsedGone && fb.claims > 0 && fb.nHolds.every(Boolean) && fb.view === 'fadeback' && fb.page, fb);
 await F2.evaluate(() => G.PG.saveSoon()); await sleep(2500);
 const nAfter = await until(() => N.evaluate(([id, c1, c2, tk]) => { const T = G.territory(), me = T.byId[G.myId()], X = window.EDICTUM_PROBE.FADE(); return X.fadeStage(G.S.world[id]) === 'active' && [c1, c2, tk].every(c => T.owner[c] === me); }, [uf, nml.c1, nml.c2, take.c]), 15000);
 check('N\'s claims and its take-over stand once F is back', nAfter);
 const credits = await N.evaluate(() => window.EDICTUM_PROBE.FADE().landCredits(G.S.nation));
 check('N\'s half price stands too: the two hexes still cost one credit', credits === before - 1 - 1, { before, credits });
 
-/* 101 days: F sleeps, and its cities stay behind as settlements */
+/* 51 days: F sleeps, and its cities stay behind as settlements */
 await F2.close();
-check('F\'s record is moved back a hundred and one days', (await backdate(uf, 101 * DAY)) === 200);
+check('F\'s record is moved back fifty-one days', (await backdate(uf, 51 * DAY)) === 200);
 await until(() => N.evaluate(id => !G.S.world[id], uf), 15000);
 await N.evaluate(() => window.EDICTUM_PROBE.FADE().tickNow());
 const st = await N.evaluate(async id => {

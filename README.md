@@ -127,7 +127,7 @@ the browser's own copy is saved straight away), because every save is read by ev
 the region.
 
 **Regions fill up.** A region takes no new nations once 250 active nations live there (dormant ones,
-unsaved for 250 days, not counting a holiday, do not count). A newcomer who has not chosen a region and lands in a full one
+unsaved for 50 days, not counting a holiday, do not count; see docs/fading.md). A newcomer who has not chosen a region and lands in a full one
 is sent to the fullest region that still has room, so players gather rather than spread thin. The
 cap is `REGION_CAP` in the game. Each region's map is sized for that: its grid gives about 30,000
 land hexes (`REGION_LAND`; some 120 per player besides the computer nations), so a watery region has
@@ -298,8 +298,9 @@ tokens fly to the bar; after a task's button the thing to press on the page it o
 with every task done the card keeps a laurel, the epithets and designs earned, what waits now and what comes next.
 Tests: `test/tutorial.test.mjs` and `npm run test:onboarding`.
 
-**Dormant nations.** A player nation unsaved for 250 days (not counting a holiday) falls dormant: every other
-player's game leaves it out, and its land is open to anyone with land credits. Its owner finds the Office of
+**Dormant nations.** A player nation unsaved for 50 days (not counting a holiday; it fades in stages before that, see
+docs/fading.md) falls dormant: every other player's game leaves it out, and its land is open to anyone with land
+credits. Its owner finds the Office of
 dormant nations and wakes it by typing its name. Waking keeps everything but the land, which starts again: a
 **welcome back** (`dormWelcome`) says how long it slept and that its land went back to the wild, and offers two
 ways on: choose a place on this region's map (the old capital's hex is proposed while it is still free), or
