@@ -5,6 +5,15 @@ import { OUT, check, finish, sleep, until, player, open, found, nav, text, local
 await clearEmulators();
 const shown = (p, sel) => p.locator(sel).isVisible();
 const tab = p => p.evaluate(() => document.getElementById('sg')?.dataset.tab || '');
+/* A reload with a save still on its way leaves it to chance which copy the page keeps: the save can land with the
+   answer lost, so the page that loads finds the server's copy a revision ahead and takes it over its own (keeping its
+   own as an unsaved copy in the account menu). On CI (8 December 2026, twice) the beliefs saved 4 ms before the first
+   reload below, and the culture saved a second before them, were gone by Start over, while the edict pace saved earlier
+   stayed: most likely that. So every reload waits for Synced, and the culture is checked after the first and before
+   Start over, so a loss shows where it happens */
+const synced = (p = A) => until(() => p.evaluate(() => window.__edictum && window.__edictum.syncStatus === 'synced' && !!G.S.nation && !G.S.nation._dirty), 20000);
+const culture = n => n && { motto: n.motto, ruler: n.ruler, lang: n.lang, faith: n.faith, beliefOutlook: n.beliefOutlook, freq: n.freq, rev: n._rev, dirty: n._dirty };
+const cultureKept = n => !!n && n.motto === 'Order in Every Column' && n.ruler === 'Ada Brook' && n.lang === 'Tabular' && n.beliefOutlook === 'agnostic' && n.faith === 'The Lantern Way';
 /* the guest recovery dialog takes focus when it opens, so it is acknowledged first */
 const A = await player('settings desktop', { recovery: true, vp: { width: 1366, height: 900 } });
 const uidA = await open(A); await found(A, 'Tabularia');
@@ -61,7 +70,8 @@ await A.fill('#s-beliefWords','We welcome questions.');await A.fill('#s-beliefOc
 check('beliefs stay in the draft until saved', !(await localNation(A)).beliefOutlook && /changes not saved/.test(await text(A, '[data-sg-sub="nation"]')));
 await A.click('#settings-form button[type="submit"]');
 check('beliefs and the existing religion save together', await until(async()=>{const n=await localNation(A);return n.beliefOutlook==='agnostic'&&n.beliefGov==='secular'&&n.beliefWords==='We welcome questions.'&&n.beliefOccasion==='Day of Inquiry'&&n.faith==='The Lantern Way';}));
-await A.reload();await A.waitForSelector('#sg');
+await synced(); await A.reload();await A.waitForSelector('#sg');
+check('the culture and beliefs are still the nation’s once the reloaded page has heard from the server', await synced() && cultureKept(await localNation(A)), JSON.stringify(culture(await localNation(A))));
 check('belief choices survive reload',await A.inputValue('#s-beliefOutlook')==='agnostic'&&await A.inputValue('#s-beliefGov')==='secular'&&await A.inputValue('#s-faith')==='The Lantern Way');
 await nav(A,'nation');
 check('the nation factbook shows outlook, government, description and occasion',await until(async()=>{const t=await text(A,'.factbook');return ['Agnostic','Secular government','We welcome questions.','Day of Inquiry','The Lantern Way'].every(x=>t.includes(x));}));
@@ -82,7 +92,7 @@ check('turning them off is kept on this device, and the tab line follows', await
 await A.click('[data-act="sg-sfx"]');
 check('and on again', await A.evaluate(() => localStorage.getItem('edictum.sfx')) === '1' && /Sounds on/.test(await text(A, '[data-sg-sub="sound"]')));
 await A.click('#sg-tab-display');
-await A.reload(); await A.waitForSelector('#sg');
+await synced(); await A.reload(); await A.waitForSelector('#sg');
 check('and still does after a reload', await tab(A) === 'display' && await shown(A, '[data-act="theme"][data-v="dark"]'));
 await A.evaluate(() => { location.hash = '#nation'; }); await sleep(300); await A.evaluate(() => { location.hash = '#settings'; }); await sleep(400);
 check('#settings opens Your nation', await tab(A) === 'nation');
@@ -105,7 +115,7 @@ check('the bell has no land to spend', await A.evaluate(() => !G.RGNX().notifIte
 // the reload must come after the pause has reached the server: reloading within the save gap (80 ms after the click, as
 // this did) left it to chance which copy the page kept, and on CI the server's older one sometimes won
 check('the pause reaches the server', await until(async () => { const d = await nationDoc(uidA); return !!(d && d.rec && d.rec.lcp > 0); }, 15000));
-await A.reload(); await A.waitForSelector('#sg');
+await synced(); await A.reload(); await A.waitForSelector('#sg');
 check('the pause holds after a reload', await tab(A) === 'land' && await A.$eval('#lh-pause', e => e.checked) && (await lh()).credits === 0);
 await nav(A, 'map');
 check('the map’s land office shows what is stored', await until(() => shown(A, '.lc-box.lc-paused'), 5000) && (await text(A, '.lc-box.lc-paused .lc-v')) === String(lh0.credits) && !await A.$('[data-act="lc-auto"]'));
@@ -168,15 +178,21 @@ check('and the one before that', await tab(A) === 'display' && await A.evaluate(
 await A.screenshot({ path: OUT + '/settings-display-1366.png' });
 
 // Start over: the founding page with the same name, the culture, look and edict settings carried, the rest afresh
-await A.click('#sg-tab-account'); const old = await localNation(A);
+await A.click('#sg-tab-account'); await synced(); const old = await localNation(A);
+check('before Start over the nation still has the culture and beliefs saved at the start', cultureKept(old), JSON.stringify(culture(old)));
 await A.click('[data-act="restart-ask"]'); await A.fill('#dz-type', 'Tabularia');
 await A.locator('#set-danger').screenshot({ path: OUT + '/settings-danger-1366.png' });
 await A.click('#dz-go'); await A.waitForSelector('#found-btn');
 check('Start over opens the founding page with the name filled in and says what comes along', await A.inputValue('#d-name') === 'Tabularia' && /Starting over as Tabularia/.test(await text(A, '.sg-rs')) && !await localNation(A));
 check('the old record is cleared from the region first', await until(async () => !(await nationDoc(uidA)) && await A.evaluate(() => !G.S.dissolving), 15000));
+/* what founding will use (CI, 8 December 2026: the nation came back with the default motto and without its culture, the
+   draft and the carry both gone; a 300-letter slice of the record could not say which): the draft and the carry just
+   before the click, and the very fields the checks compare */
+const before = await A.evaluate(() => { const d = G.S.draft || {}; let c = null; try { c = JSON.parse(localStorage.getItem('edictum.restart') || 'null'); } catch (e) {} return { draft: { name: d.name, motto: d.motto, leader: d.leader }, carry: c ? { name: c.name, keep: Object.keys(c.keep || {}) } : null, view: G.S.view }; });
 await A.click('#found-btn');
-check('founded again, it keeps the culture, look and edict pace, and starts the rest afresh', await until(async () => { const n = await localNation(A); return n && n.name === 'Tabularia' && n.lang === 'Tabular' && n.ruler === 'Ada Brook' && n.freq === 240 && n.founded > old.founded && !(n.answered || []).length; }), JSON.stringify(await localNation(A))?.slice(0, 300));
-check('and the region has the new nation', await until(async () => { const d = await nationDoc(uidA); return !!d && d.name === 'Tabularia' && d.rec && d.rec.founded > old.founded && d.rec.lang === 'Tabular'; }, 20000));
+const got = n => n && { name: n.name, lang: n.lang, ruler: n.ruler, freq: n.freq, motto: n.motto, founded: n.founded, old: old.founded, answered: (n.answered || []).length, rev: n._rev, dirty: n._dirty };
+check('founded again, it keeps the culture, look and edict pace, and starts the rest afresh', await until(async () => { const n = await localNation(A); return n && n.name === 'Tabularia' && n.lang === 'Tabular' && n.ruler === 'Ada Brook' && n.freq === 240 && n.founded > old.founded && !(n.answered || []).length; }), JSON.stringify({ now: got(await localNation(A)), before }));
+check('and the region has the new nation', await until(async () => { const d = await nationDoc(uidA); return !!d && d.name === 'Tabularia' && d.rec && d.rec.founded > old.founded && d.rec.lang === 'Tabular'; }, 20000), JSON.stringify(got((await nationDoc(uidA))?.rec) || 'no record'));
 check('nothing is left waiting to be carried', await A.evaluate(() => !localStorage.getItem('edictum.restart')));
 // the new parts (18 Nov 2026): the search, the badges, the grid, Undo and Reset, Privacy, a gear on a page
 await nav(A, 'settings'); await A.waitForSelector('#sg-q');

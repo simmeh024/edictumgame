@@ -237,6 +237,7 @@ async function run(theme, viewport, tag) {
   /* the mixer: a row for each instrument; mute, solo and a level, heard while it plays (nothing composed again) */
   const mx0 = await G(() => ({ rows: document.querySelectorAll('.an-mx-r').length, ins: window.EDICTUM_PROBE.AN().AN.d.ins.slice() }));
   check(`${tag}: the mixer has a row for each instrument`, mx0.rows === mx0.ins.length && mx0.rows >= 2, mx0);
+  check(`${tag}: the mixer comes directly below the lyrics`, await G(() => { const m = document.querySelector('#an-st .an-mx'), l = m && m.previousElementSibling; return !!l && l.matches('.an-ly, [aria-labelledby="an-ly-h"]'); }), await G(() => document.querySelector('#an-st .an-mx')?.previousElementSibling?.className));
   const [i0, i1] = mx0.ins;
   await page.click('#an-play');
   await until(() => G(() => { const P = window.EDICTUM_PROBE.AN(); return P.ANP.sess && P.ANP.sess.pos() > 0.3; }));

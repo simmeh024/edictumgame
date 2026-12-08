@@ -76746,11 +76746,20 @@ go=(f=>function(v){
   /* coming back to the portal page: the list, unless the editor holds unsaved changes */
   if(v==='admin-news'&&S.view!=='admin-news'){if(NWE.node&&!NWE.dirty)NWE.node=null;if(!NWE.node)NWE.list=null;}
   return f.apply(this,arguments);})(go);
+/* what the next letters typed will be, with the caret alone (nothing selected): the browser keeps it only while the caret
+   stays put */
+const NWE_TYPE=['bold','italic','underline','strikeThrough'];
 render=(f=>function(){
-  /* keep the editor's element, and its caret, across the redraw */
+  /* keep the editor's element, and its caret, across the redraw; and with the caret alone, the bold, italic, underline and
+     strike set for the next letters. A redraw moves the caret, which forgets them: a word typed after Bold was turned off
+     came out bold when anything drew the page in between (CI, 8 December 2026: the rest of the post in bold) */
   const ed=NWE.node,foc=!!(ed&&ed.isConnected&&ed.contains(document.activeElement)),sel=foc?nweCaret():null;
+  let ty=null;if(sel&&sel[0]===sel[2]&&sel[1]===sel[3])ty=NWE_TYPE.map(c=>{try{return document.queryCommandState(c);}catch(e){return null;}});
   const out=f.apply(this,arguments),host=ed&&document.getElementById('nwe-host');
-  if(host){host.appendChild(ed);if(foc)try{ed.focus({preventScroll:true});nweAt(sel);}catch(e){}}
+  if(host){host.appendChild(ed);if(foc)try{ed.focus({preventScroll:true});nweAt(sel);
+    if(ty){let back=false;NWE_TYPE.forEach((c,i)=>{if(ty[i]==null)return;let now=null;try{now=document.queryCommandState(c);}catch(e){}
+      if(now!=null&&now!==ty[i]){try{document.execCommand('styleWithCSS',false,false);document.execCommand(c);back=true;}catch(e){}}});if(back)nweState();}
+  }catch(e){}}
   return out;})(render);
 document.addEventListener('input',e=>{
   const t=e.target,id=t&&t.id||'';
@@ -131626,7 +131635,7 @@ function anPaint(){
   const el=document.getElementById('an-st');if(!el||!AN.on)return;const n=S.nation;if(!n){anStClose();return;}const d=AN.d;if(AN.solo&&!(d.ins||[]).includes(AN.solo))AN.solo='';
   const sc=document.getElementById('an-sc'),left=sc?sc.scrollLeft:0,main=el.querySelector('.an-main'),top=main?main.scrollTop:0;
   const foc=document.activeElement&&el.contains(document.activeElement)?document.activeElement:null,fk=foc?anFk(foc):'';
-  el.innerHTML=`<div id="an-bar">${anBarH()}</div><div class="an-main">${anOffH(n)}<div class="an-cols"><div class="an-col">${anSetH(d)}${anInsH(d)}${anMixH(d)}${anClubH()}</div><div class="an-col">${anSeqH(d)}${anFormH(d)}${anSitsH(d)}${anLyH(d)}${anDraftsH(n)}</div></div></div>${anFootH(n,d)}`;
+  el.innerHTML=`<div id="an-bar">${anBarH()}</div><div class="an-main">${anOffH(n)}<div class="an-cols"><div class="an-col">${anSetH(d)}${anInsH(d)}${anClubH()}</div><div class="an-col">${anSeqH(d)}${anFormH(d)}${anSitsH(d)}${anLyH(d)}${anMixH(d)}${anDraftsH(n)}</div></div></div>${anFootH(n,d)}`;
   const sc2=document.getElementById('an-sc');if(sc2)sc2.scrollLeft=left;const m2=el.querySelector('.an-main');if(m2)m2.scrollTop=top;
   if(fk){const x=[...el.querySelectorAll('[id],[data-an],[data-an-in],[data-an-ins],[data-an-mx],[data-anp],[data-anp-seek]')].find(y=>anFk(y)===fk);if(x)x.focus({preventScroll:true});}
   ANP.snd='-';anMark();
