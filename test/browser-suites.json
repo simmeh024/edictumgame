@@ -1376,6 +1376,14 @@
   "group": 12
  },
  {
+  "suite": "ca-dark",
+  "name": "The ship-dark gate: a real-region nation sees and sends nothing of Citadel Ares on any page, one switch turned on and off under the open page, and a self-test",
+  "script": "test:ca-dark",
+  "functions": true,
+  "fx": false,
+  "group": 6
+ },
+ {
   "suite": "forbidden",
   "name": "The Forbidden Reach: the role from the admin portal, the Ministry’s letter, and closing it in an open tab",
   "script": "test:forbidden",

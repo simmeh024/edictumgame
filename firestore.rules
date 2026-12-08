@@ -115,6 +115,17 @@ service cloud.firestore {
       return isAdmin() || (!exists(/databases/$(database)/documents/regionStatus/$(r)) ? !(r in ['terra'])
         : get(/databases/$(database)/documents/regionStatus/$(r)).data.enabled != false);
     }
+    // The ship-dark gate (functions/ca-gate.js, docs/forbidden-reach.md): a part of Operation Citadel Ares, Pax Aeterna or
+    // Doctrina Imperii is on in the Forbidden Reach, and in a real region only once its switch is on: regionStatus/_ca
+    // {parts: {<part>: true}, t}, written by the server alone. For the collections the update adds that a client writes,
+    // with the region of the record written. The game and the server answer the same (test/ca-dark.test.mjs).
+    function caParts() {
+      return ['ca1', 'ca2', 'ca3', 'ca4', 'ca5', 'ca6', 'ca7', 'pa1', 'pas', 'pa2', 'pal', 'di1', 'di2', 'dil'];
+    }
+    function caOn(r, part) {
+      return part in caParts() && (r == 'forbidden' || (exists(/databases/$(database)/documents/regionStatus/_ca)
+        && get(/databases/$(database)/documents/regionStatus/_ca).data.get('parts', {}).get(part, false) == true));
+    }
     // at most once per `secs` seconds: the document's previous server time is far enough back
     function paced(secs) {
       return !('ts' in resource.data) || request.time > resource.data.ts + duration.value(secs, 's');
@@ -1177,7 +1188,8 @@ service cloud.firestore {
         && request.resource.data.ok == request.time;
     }
 
-    // Availability defaults to enabled. Only the audited staff Cloud Function changes it.
+    // Availability defaults to enabled. Only the audited staff Cloud Function changes it. Beside the regions, _ca holds
+    // the ship-dark gate's switches (functions/ca-gate.js), which every page reads with the regions' status
     match /regionStatus/{reg} {
       allow read: if true;
       allow write: if false;

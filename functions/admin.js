@@ -38,6 +38,7 @@ import { mentorAdmin, MT_ADMIN_OPS } from './mentors.js';
 import { surveyAdmin } from './survey.js';
 import { FADE, DAY, fadeClock, fadeStage } from './fade-rules.js';
 import { frAdmin, FR_ADMIN_OPS } from './forbidden.js';
+import { caGateOp } from './ca-gate.js';
 import DATA from './civic-data.json' with { type: 'json' };
 
 /* every region, from the same list the save permit checks (civic-data.json): a list of its own here missed Terra */
@@ -850,6 +851,9 @@ async function allianceChat(db, actor, data) {
 export const adminConsole = onCall({ region: 'europe-west1', maxInstances: 5, memory: '512MiB', timeoutSeconds: 300 }, async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const d = req.data || {}, db = getFirestore(), actor = req.auth.uid;
+  // the ship-dark gate (functions/ca-gate.js): an op of Operation Citadel Ares is refused outside the Forbidden Reach while
+  // its part is off (an admin's own test account is in the Reach); any other op reads nothing here
+  await caGateOp(db, req.auth, d.op);
   if (d.previewRole && req.auth.token.admin !== true) throw new HttpsError('permission-denied', 'Only admins can use role previews.');
   /* a moderator (claim mod, appointed below with op 'setMod') uses the console's moderation part only: the report queue
      (close a report, remove the reported post or chat line). Silencing and the region chats are functions/regionchat.js's */

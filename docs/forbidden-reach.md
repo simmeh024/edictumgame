@@ -35,7 +35,7 @@ The owner's answers in round eleven:
 
 And the owner's rule for building it: **"once we start building, make sure PRs only for this update get deployed to the
 test region"**. Merging to `main` deploys to the live game, so every part of the update ships dark. It runs in the
-Forbidden Reach and nowhere else until the go-live switch (PR 2, the gate).
+Forbidden Reach and nowhere else until its part's switch is turned on (the gate is PR 2, the go-live switch PR 15).
 
 ## What the code does today
 
@@ -186,29 +186,96 @@ How it works:
 
 ### The ship-dark gate
 
-One gate covers every part of the update, in the game, the server and the rules:
+One gate covers every part of the update, in the game, the server and the rules. The parts go live at different times
+(the owner's round eleven put Citadel Ares 2 and 3, the Pax Aeterna stretch set and Doctrina Imperii R2 each behind
+their own switch), so **each part has its own switch**.
 
-- **The game.** `caOn(reg)` is true for `'forbidden'`, and for every region once the switch is on (`CA.live`, read with
-  the other global flags the game already loads). Every new page, button, field, timer and edict of the update asks it.
-- **The server.** `functions/ca-gate.js` has `caOn(region)` and `caGate(region)`. `caGate` refuses (`ca_off`) every
-  callable op of the update unless the caller's region is the Forbidden Reach or the switch is on. The switch is
-  `caSwitch/live`, written only by the audited go-live op.
-- **The rules.** A `caOn(r)` function guards any collection the update adds that a client writes.
-- **The registry.** Each part lists what it adds: record fields (`CA_FIELDS`), page markers (`data-ca` on its UI) and
-  ops (`CA_OPS`).
-- **The proof.** `test/ca-dark.test.mjs` (in `test:fx`) checks that every registered op refuses a real region with the
-  switch off, and that every gated helper answers "off" there. The browser suite `ca-dark` plays a real-region nation
-  with the switch off and checks that no `[data-ca]` element shows, no `CA_FIELDS` key is saved and no `CA_OPS` op is
-  called. Each later PR registers what it adds, so the proof grows with the update.
+**The parts.** A part's key is stored in the switches' document, so it never changes: a part is added, never renamed.
+An issue's milestone tells its part.
+
+| Key | Part | Milestones |
+|---|---|---|
+| `ca1` | Citadel Ares R1: parts 0 and 1, with the pieces moved into it | Citadel Ares 0, 1a to 1f |
+| `ca2` | Citadel Ares 2: campaigns, air and sea | Citadel Ares 2 |
+| `ca3` | Citadel Ares 3: intelligence and war channels | Citadel Ares 3 |
+| `ca4` | Citadel Ares 4: industry, the Defence Fund and aid | Citadel Ares 4 |
+| `ca5` | Citadel Ares 5: the Military Wing and Expositio Militaris | Citadel Ares 5 |
+| `ca6` | Citadel Ares 6: peacetime uses, world reactions and extras | Citadel Ares 6 |
+| `ca7` | Citadel Ares 7: tier waves IV to X | Citadel Ares 7 |
+| `pa1` | Pax Aeterna R1: neutrality, appeals and Humanitas | Pax Aeterna R1 |
+| `pas` | Pax Aeterna R1 stretch: centres, vehicles, teams and Pax Day | Pax Aeterna R1 stretch |
+| `pa2` | Pax Aeterna R2: centres in full, teams, hosts and the Peace Prize | Pax Aeterna R2 |
+| `pal` | Pax Aeterna later: eras IV to X, neutral missions and exports | Pax Aeterna later |
+| `di1` | Doctrina Imperii R1: identity | Doctrina Imperii R1 |
+| `di2` | Doctrina Imperii R2: doctrines and modifiers | Doctrina Imperii R2 |
+| `dil` | Doctrina Imperii later: deeper pools and the 2027 foundations | Doctrina Imperii later |
+
+- **The switches.** One server-written document, `regionStatus/_ca` `{parts: {<key>: true}, t}`.
+  - Only `true` turns a part on. No document, no key or any other value is off.
+  - It sits beside the regions' status, which every page already reads and follows. So it costs players no read while
+    it is absent, and one document while it exists, and a switch turned on reaches open pages at once.
+  - The rules let no client write it. Only the go-live op (PR 15) will, part by part, audited.
+- **The game.**
+  - `caOn(reg, part)` is true in the Forbidden Reach for every known part, and in a real region only when that part's
+    switch is on. An unknown key is off everywhere, so a misspelt key shows nothing.
+  - `caHere(part)` asks it for the nation on the page.
+  - Admin portal › Forbidden Reach lists the switches, read only.
+- **The server.** `functions/ca-gate.js` has:
+  - `caOn(reg, part, parts)`, which answers as the game does;
+  - `caParts(db)`, the switches, read at most every 30 seconds by an instance;
+  - `caGate(db, reg, part)`, which refuses with `ca_off`.
+
+  The four callables (`civic`, `accounts`, `adminConsole` and the referee) call `caGateOp` before they dispatch. An op
+  registered under a part is refused unless the caller is in the Forbidden Reach (a test account) or the part's switch
+  is on. Any other op returns at once, having read nothing.
+- **The rules.** `caOn(r, part)` and `caParts()` in `firestore.rules`, for the collections the update adds that a client
+  writes.
+- **The registry.** Each part lists what it adds: callable ops (`CA_OPS`), fields of a nation's record (`CA_FIELDS`)
+  and page markers (`data-ca="<key>"` on its UI). The game, the server and the rules hold the same registry.
+- **The proof.**
+  - `test/ca-dark.test.mjs` (in `test:fx`) checks that:
+    - the game, the server and the rules hold one registry;
+    - with no switch document every part is dark in all 27 real regions and on in the Forbidden Reach;
+    - the game and the server answer the same for every region, part and switch document;
+    - every registered op is refused in a real region, and an op outside the registry reads nothing;
+    - every callable calls the gate before it dispatches;
+    - every `data-ca` marker names a registered part.
+  - `test/ca-rules.test.mjs` (in `test:rules`) checks that the rules answer as the server does, and that no client
+    writes the switches.
+  - The browser suite `ca-dark` plays a real-region nation with no switch document. It checks that no `[data-ca]`
+    element shows on any page, no `CA_FIELDS` key is saved and no `CA_OPS` op is called. Then it turns one switch on
+    and off under the open page. Its self-test adds a deliberately ungated marker, field and op, and checks that each
+    check catches its own.
+  - Each later PR registers what it adds, so the proof grows with the update.
+
+### How to gate a feature
+
+For anyone building a part of the update:
+
+1. **Find your part's key** from your issue's milestone, in the table above.
+2. **On the page**, draw the feature only when `caHere('<key>')` is true (or `caOn(reg, '<key>')` for another region's
+   nation). Put `data-ca="<key>"` on its outermost element: a page, a section, a button, a menu entry or a popup.
+3. **On the server**, add each new callable op to `CA_OPS` under your key, in `functions/ca-gate.js` and in the game.
+   The callable then refuses it outside the Forbidden Reach while the part is off: you need no check of your own. A
+   scheduled job, or code that has the region at hand, asks `caOn(reg, '<key>', await caParts(db))`.
+4. **In the record**, add each new field of a nation's record to `CA_FIELDS` under your key, in both places, and write
+   it only while the part is on.
+5. **In the rules**, a new collection that a client writes checks `caOn(<the region written>, '<key>')`.
+6. **Changed numbers** (timers, prices, caps and edicts that the update changes) keep their old values while the part
+   is off.
+7. **Run** `test:fx` and the browser suite `ca-dark`. A test fails if the registries differ, or if a marker names a key
+   that is not registered.
+
+Turning a part off again keeps what players built while it was on: the gate hides and refuses, it never deletes.
 
 ## The pull requests of part 0
 
-Each PR is small and merges on its own. **Every PR from 3 on sits behind the gate of PR 2:** with the switch off, it
-changes nothing for anyone outside the Forbidden Reach, and the `ca-dark` checks prove it. PR 1 needs no gate. Only
+Each PR is small and merges on its own. **Every PR from 3 on sits behind the gate of PR 2:** with its part's switch
+off, it changes nothing for anyone outside the Forbidden Reach, and the `ca-dark` checks prove it. PR 1 needs no gate. Only
 admins and role holders see it, through their own claim, and nothing of the update itself is in it. Each PR names its
 GitHub issue.
 
-### 1. The role and the Ministry's letter (this PR, #765)
+### 1. The role and the Ministry's letter (merged, #765)
 
 **Scope.**
 
@@ -252,20 +319,26 @@ GitHub issue.
 
 **Depends on** nothing.
 
-### 2. The ship-dark gate (#763)
+### 2. The ship-dark gate (this PR, #763)
 
 - **Scope.**
-  - `caOn`/`CA` in the game, `functions/ca-gate.js` and `caOn(r)` in the rules;
-  - the registry;
-  - `caSwitch/live`: server-written, public read, absent means off;
-  - `test/ca-dark.test.mjs` and the browser suite `ca-dark`.
+  - the parts and their keys (`CA_PARTS`), one switch each;
+  - in the game, `caOn(reg, part)`, `caHere` and `caLive`;
+  - on the server, `functions/ca-gate.js` (`caOn`, `caParts`, `caGate`, `caGateOp`), and the gate in the four callables
+    before they dispatch;
+  - in the rules, `caOn(r, part)` and `caParts()`;
+  - the registry (`CA_OPS`, `CA_FIELDS`, `data-ca`), empty today;
+  - the switches in `regionStatus/_ca`: server-written, public read, absent means off. Admin › Forbidden Reach lists
+    them, read only;
+  - `test/ca-dark.test.mjs`, `test/ca-rules.test.mjs` and the browser suite `ca-dark`.
 - **Acceptance.**
-  - With no switch document, `caOn` is false for all 27 real regions and true for `forbidden`, in the game and on the
-    server.
-  - A registered op is refused with `ca_off` for a real region.
-  - The dark suite passes on `main` unchanged (nothing is registered yet), and fails when a deliberately ungated marker
-    is added (a self-test).
-- **Depends on** nothing; it can be built beside PR 1.
+  - With no switch document, every part is off in all 27 real regions and on in `forbidden`, in the game, on the server
+    and in the rules.
+  - One part's switch turns on that part only.
+  - A registered op is refused with `ca_off` for a real region, and an op outside the registry costs no read.
+  - The dark suite passes on `main` unchanged (nothing is registered yet). Its self-test fails each check on a
+    deliberately ungated marker, field and op.
+- **Depends on** nothing.
 
 ### 3. The Forbidden Reach database and its wall (#764)
 
@@ -457,12 +530,12 @@ GitHub issue.
 - **Scope.**
   - Admin › Forbidden Reach › "Put Armed Forces live": first a dry run (how many nations, what each gets on Muster Day,
     whether the referee is ready), then one confirmation, now or at a time.
-  - It writes `caSwitch/live` (audited).
+  - It turns on the chosen parts' switches in `regionStatus/_ca` (audited), one part or several at once.
   - Wars running at that moment pause for 12 hours.
-  - For 48 hours the switch can be turned back, because the old army fields are kept.
+  - For 48 hours a switch can be turned back, because the old army fields are kept.
 - **Acceptance.**
   - The dry run writes nothing.
-  - Turning the switch on and back off in the emulators leaves every real record as it was, apart from the new fields.
+  - Turning a switch on and back off in the emulators leaves every real record as it was, apart from the new fields.
   - The `ca-dark` suite passes again once it is off.
 - **Depends on** 2, and on the parts chosen for release.
 

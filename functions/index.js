@@ -72,6 +72,7 @@ import { wacForget } from './council.js';
 import { ppHeld, ppText } from './people-rules.js';
 import { freeCity } from './free-cities.js';
 import { FADE, fadeClock, fadeStage } from './fade-rules.js';
+import { caGateOp } from './ca-gate.js';
 
 initializeApp();
 const db = getFirestore();
@@ -499,6 +500,9 @@ export const referee = onCall({ region: REGION, maxInstances: 20, cpu: 1, memory
   const uid = req.auth && req.auth.uid;
   if (!uid) throw new HttpsError('unauthenticated', 'Sign in first.');
   const data = req.data && typeof req.data === 'object' ? req.data : {};
+  // the ship-dark gate (functions/ca-gate.js): an op of Operation Citadel Ares is refused outside the Forbidden Reach while
+  // its part is off; any other op reads nothing here
+  await caGateOp(db, req.auth, data.op);
   // functions/pace.js: battles are held back by readiness anyway; forgetting (many deletes and queries) is rare
   if (data.op === 'battle') {
     pace([['rb:' + uid, 60, 1], ...ipRule(req, 'ri', 300, 10)]);
