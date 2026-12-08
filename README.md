@@ -51,6 +51,10 @@ or an email address if they like), and **Firestore** holds the shared world.
   plus those saved earlier whose `e` is still within them.
 - `staff/<uid>`: `{t}`, this player is Edictum staff (an admin). Only the admin can write their own,
   and their page clears it once the right is gone.
+- `frRole/<uid>`: `{t, name, ok?}`, the record of the Forbidden Reach role, the private test region of the Armed
+  Forces update ([docs/forbidden-reach.md](docs/forbidden-reach.md)), beside the claim `fr` on the account. The admin
+  console's server writes and removes both (`functions/forbidden.js`, a player's page › Roles). The holder reads their
+  own and stamps `ok` once, at the server's time, with “I understand” under the Ministry's letter.
 - `space/<uid>`: `{reg, name, t, j, ts}`, the nation's Moon, Mars and asteroid belt data, only for
   nations that have any. Those are shared by every region, so every player reads them.
 - `colloquium/<n>`, `colloquiumMeta/now`, `colloquiumStat/<n>`, `ccVotes/<question>~<uid>`, `ccPart/<n>~<uid>`:

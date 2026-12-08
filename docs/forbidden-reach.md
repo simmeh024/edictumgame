@@ -1,0 +1,496 @@
+# The Forbidden Reach (part 0 of Operation Citadel Ares)
+
+On 8 December 2026 the owner asked for "a testing region only visible to me and open to invite". It is where the Armed
+Forces update is built and tried first: Operation Citadel Ares, with Pax Aeterna and Doctrina Imperii, first released on
+28 February 2027. Each small piece is its own pull request. The region was first called the Proving Grounds; the owner
+renamed it **the Forbidden Reach** the same day. (The **Test Range** is something else: the in-game simulator of idea 280.)
+
+The design is in the owner's `armed-forces-design.md`:
+
+- section AR (ideas 334–345): the test region and the one switch;
+- AT (349–352): every timer at 4×, about 40 computer nations, scenario buttons;
+- AV (356–359): one switch between real and test, the go-live switch, two ways back, the cleanup;
+- BF (697–703, round eleven): the role, the switcher, the Ministry's letter and the bug report.
+
+A review on 8 December changed it:
+
+- The Forbidden Reach **stays open after go-live** until the last part of the update ships. It is **reset, not wiped**.
+- **Test nations never fade** (Quiet, Neglected, Unrest, Dormant: `FADE` in the game, `functions/fade-rules.js`).
+- **Playing a linked test nation counts for the real nation's fade clock**, so testing never lets the real one decay.
+- **Nothing from the Forbidden Reach may appear in, or count towards, anything real.** That covers:
+  - region pickers and lists;
+  - the World Ranking, statistics and the Statistics Bureau;
+  - milestone tallies (the citizens and nation-count gifts) and the front page's figures (`functions/home-live.js`);
+  - Certamen entries and votes, and chat outside the region;
+  - referrals, and Paddle and Shop revenue.
+- **Shop unlocks are free inside the Forbidden Reach only**, without Paddle, and never carry over to the real nation.
+
+The owner's answers in round eleven:
+
+- **35.** Yes, the Forbidden Reach gets its own Firestore database.
+- **36.** Invitations are replaced by a **Forbidden Reach role** given in the admin portal. Holders get a switcher, a
+  letter from The Ministry of Secret Development with the rules, and a bug report on every page (697–703).
+- **37.** Yes, the owner's own test nation gets admin tools, in the Forbidden Reach only.
+- **38.** Yes, testers are told the codename: Operation Citadel Ares, with Pax Aeterna and Doctrina Imperii.
+
+And the owner's rule for building it: **"once we start building, make sure PRs only for this update get deployed to the
+test region"**. Merging to `main` deploys to the live game, so every part of the update ships dark. It runs in the
+Forbidden Reach and nowhere else until the go-live switch (PR 2, the gate).
+
+## What the code does today
+
+**Regions.** A region is an entry in `REGIONS_EXTRA` (or `REGION_MER`) in `game/edictum.html`. `REGIONS` lists them all,
+and `REG_BY_ID` finds one by id. About fifty places walk `REGIONS`:
+
+- the founding list (`regionsForFounding`, `regionsByAvail`) and the World page;
+- the newcomer's region (`FIRST_REG`, the "Quieter regions" offer) and region counts (`RSTAT`, `sumActive`);
+- the Dispatch's regions (`dspRegs`) and the Community Board's "post on every board";
+- the World Assembly Council's seats, and the admin portal's region filters and overview.
+
+The page's own region is `HOME_REG`, from the `reg` of the nation saved in this browser. Observing (`OBS`) and the admin's
+player view (`PV`) pick another by id. The server learns the regions from `functions/civic-data.json`, which
+`tools/build-civic.mjs` writes from the game through `jobs/fx/world.mjs` (`loadWorld`, which evaluates `REGIONS_EXTRA`).
+The save refuses any other region (`functions/civic.js`, `regions.has(p.reg)`), and so do the rules (`region()` in
+`firestore.rules`). `regionStatus/<id>` disables a region, and a region marked `soon` (Terra) is closed until an admin
+opens it. `build.py` bakes every region's map (`scripts/bake-maps.mjs`).
+
+**Identity.** One nation per Firebase account: `nations/{uid}` (shared half), `nationx/{uid}` (private half),
+`nationp/{uid}`, `summaries/{uid}`, `space/{uid}`, and dozens of collections keyed by the same uid. The rules check
+`request.auth.uid == uid` (`isSelf`), and every callable identifies the caller with `identity(uid)`
+(`functions/eligibility.js`). A newcomer is an anonymous guest at once. Linking Google, Discord (a custom claim, `dc`) or
+an email address makes a Registered Nation (`registered()`).
+
+**Roles.** Roles are custom claims:
+
+- `admin`, set by `tools/admin/set-admin.mjs`;
+- `mod` and `amb`, set from a player's page in the portal (Staff tools › Roles) by `setMod`/`setAmb` in
+  `functions/admin.js`, which merge the account's other claims.
+
+The rules have `isAdmin()`, `isMod()` and `isStaff()`. The callables check `req.auth.token.admin`. The game asks
+`user.isOwner()` (which fetches a fresh token on every load), `isMod()` and `isAmb()`. Who is staff is public through
+`staff/`, `ambassadors/` and `wikiAdmins/`.
+
+**The admin portal.** Pages are views named `admin-…`, drawn inside `admShell` (whose menu groups are written out there)
+and listed in `ADM_VIEWS`. A page added later registers its icon (`ADM_ICONS`), pushes its view onto `ADM_VIEWS` and
+wraps `shell` and `go` (as Fading nations does). Its server side is an op of the existing `adminConsole` callable,
+audited in `adminAudit/`. A player's page builds its role tiles in `adminRoles`; the mentor tile is added the same way
+from its own section.
+
+**Letters from offices.** An office is an entry of `OFFICES` (a name, a seal, a line for Settings › Letters), and a
+source in `DM_SOURCES` gives its letters. The game writes them from what it already knows, as the Edictum Team's letters
+about the Mentor Desk do (`mentorMail/`). Offices take no replies, and each can be switched off in Settings › Letters.
+
+**The bug report.** `bugs/{id}` holds what happened, where, how often, the device line and whether a picture is
+attached. The player writes it under the rules' limits. The admin portal's bug page lists reports and sets their status
+(new, seen, fixed, closed). The first change to fixed writes the reporter a letter (`bugLetters/`).
+
+**The server's clock and jobs.** `homeLive` (every 5 minutes, `functions/home-live.js`) runs the Colloquium, Certamen,
+citizens and front-page ticks. `homeRegions()` walks `DATA.regions`, but `runHome` (`functions/home.js`) also reads whole
+collections: nations saved since the last run, and counts and foundings over all summaries. `haaleshExileClock` runs
+every minute. GitHub workflows run:
+
+- the staff alerts (every 15 minutes) and letters by post (hourly);
+- the currency job (daily, over `loadWorld`) and statistics (daily, every nation and account);
+- the region maps (nightly, all nations grouped by region) and the riddle (weekly);
+- the World Ranking (Mondays, every nation; a region the page does not know fails the whole run).
+
+Most of these read whole collections. So do the citizens tally (`sum('pop')` over every summary), the client's
+nation-count gifts (counts over every summary), the game's listener on every `space/` record, and name searches.
+
+**The Shop.** `shop/{uid}` (the owner reads it) and `finery/{uid}` (public) are written only by `functions/shop.js`,
+from Paddle's verified reports. The game holds the first in `SHOP.doc` (`shopConnect`, `shopTake`) and answers from it
+(`shopOwns`, `shopVip`, `shopMember`, `shopHeld`). It judges other nations' cosmetics by `finery/` (`czHolds`). A
+checkout is `shopBuy` → `src/shim.js` `Paddle.Checkout.open`, prepared by the server in `shopStep`. The rules'
+`chanceryMember()` reads `shop/{uid}`.
+
+**Guest nations and one-time links.** The server already mints custom tokens, all from the existing `accounts`
+callable: guest recovery, one-time sign-in links (`functions/once.js`) and Discord sign-in. Discord moved into
+`accounts` because a brand-new public function needs a Cloud Run invoker binding that the deploy's service account may
+not set. So new server operations go into existing callables (`accounts`, `civic`, `adminConsole`).
+
+**Fading.** The clock runs from the last save (`nations.ts` on the server, `updatedAt` in the game).
+`fadeHold/{uid}` `{u}` stands it still until `u` (admin op `fadeHold`), and `fadeClock` counts a hold as being seen. The
+warning letters, the admin's Fading list and the active counts read `summaries.t` instead.
+
+## Decisions
+
+### The role is the access
+
+The Forbidden Reach role works like the other roles. An admin ticks it on a player's page in the portal (Staff tools ›
+Roles), and unticks it to take it away. There is no invitation to accept. Only a registered nation can hold it: the
+test nation hangs off the player's own account, and a guest's account is lost with the browser. The role is two things,
+written and removed together by the admin console (`functions/forbidden.js`):
+
+- **the claim `fr`** on the account, merged with its other claims. The server and the database rules check it;
+- **`frRole/{uid}`** `{t, name, ok?}`, the holder's own record. Only the server writes it, except one field: the
+  holder stamps `ok` once, at the server's time, when they press "I understand" under the Ministry's letter.
+
+A token keeps its claims for up to an hour, so the record is what closes the Reach at once:
+
+- The holder's game listens to its record (only a holder's game does: everybody else reads nothing). When the record
+  goes, the page, the letter and the menu entry go too, in an open tab, and the game fetches a fresh token.
+- Every op of the Reach (`frEnter` and later) checks the record as well as the claim.
+- From PR 3 on, giving and taking the role also writes and deletes the holder's mirror record in the `forbidden`
+  database, and its rules check that record, so a stale token opens nothing there either.
+- Taking the role away also disables the holder's test account and revokes its sessions (PR 6).
+
+### Where the region's data lives: a second Firestore database (decided: yes)
+
+Everything of the Forbidden Reach lives in a **named Firestore database, `forbidden`**, in the same project. Real
+players' pages, the server's jobs and every statistic read the `(default)` database, so nothing of the Forbidden Reach
+can appear in them, whatever reads them now or later. Whole-collection reads, the space listener, name searches, the
+World Ranking's run and the citizens tally all stay as they are, with nothing to filter. Resetting the Forbidden Reach
+means clearing that database, which cannot touch a real record. Its rules can refuse everyone but admins and test
+accounts without changing a line of the real rules.
+
+- **The page.** The compat SDK has no public call for a named database, but the modular provider behind it does:
+  `app.container.getProvider('firestore').getImmediate({identifier: 'forbidden'})`, wrapped in
+  `firebase.firestore.Firestore`. PR 4 tries that first. If it proves brittle, a small modular bundle
+  (`getFirestore(app, 'forbidden')`, built by esbuild in `build.py`) is loaded for test sessions only.
+- **The server.** `functions/db.js` exports a `getFirestore()` that answers the `(default)` or the `forbidden` database
+  for the caller. It uses AsyncLocalStorage, set at the top of each callable from the token's `frt` claim. The fifteen
+  modules that call `getFirestore()` import it from there. Scheduled functions stay on `(default)`.
+- **The rules.** `tools/forbidden-rules.mjs` generates `firestore.forbidden.rules` from `firestore.rules`: every `allow`
+  gains `frIn() &&` (an admin or a test account), and `region()` names `forbidden` alone. CI checks the file is current,
+  as it does `functions/civic-data.json`.
+- **Owner setup.** Create the database `forbidden` in staging and live (Firebase console › Firestore › Add database),
+  in the same location as `(default)`. Billing is already on; a region of 30 testers costs a few cents a day.
+
+### Test identities: a second account by custom token
+
+Three ways were weighed:
+
+1. **A second nation document for the same uid** (`nations/<uid>~fr`). Too much, and too easy to miss one: every rule
+   that checks `isSelf(uid)` and every server path that keys by `request.auth.uid` would have to learn a second key. That
+   is the referee, saves, letters, alliances, treaties, the market and about ninety modules.
+2. **A second account, signed in by a custom token** (chosen). The test nation is then an ordinary nation of an
+   ordinary account, and all that code works unchanged. The codebase already mints custom tokens from the `accounts`
+   callable (guest recovery, one-time links, Discord), so no new function is needed.
+3. Guest nations and one-time links are the machinery for 2, not an alternative.
+
+How it works:
+
+- **Entering.** The real account calls `accounts` op `frEnter`. It must hold the role (the claim `fr` and the record,
+  with `ok` set by "I understand") and not be banned.
+- **The test account.** The server makes or finds it: a random uid, kept in the server-only `frAcct/{realUid}` and
+  `frOf/{testUid}`. It sets the account's claims, then returns a custom token. The claims are:
+  - `frt: <realUid>`;
+  - `frr: 1`, so `registered()` treats it as registered (every holder is);
+  - for an admin's own test account (decision 37), `fra: 1`. That gives admin tools in the Forbidden Reach only: only
+    the `forbidden` database's rules and the Reach's own ops honour it. Never the claims `admin` or `mod`.
+- **The second app.** The page signs the token in on a **second Firebase app instance** (`forbidden`), so the real
+  session is never signed out. Switching is a reload with a session flag; switching back needs no token. There is no
+  new sign-in, as the design asks.
+- **Leaving.** Taking the role away disables the test account and revokes its sessions; giving it again enables it.
+  Closing the real account deletes the test account and its Forbidden Reach records.
+
+### The ship-dark gate
+
+One gate covers every part of the update, in the game, the server and the rules:
+
+- **The game.** `caOn(reg)` is true for `'forbidden'`, and for every region once the switch is on (`CA.live`, read with
+  the other global flags the game already loads). Every new page, button, field, timer and edict of the update asks it.
+- **The server.** `functions/ca-gate.js` has `caOn(region)` and `caGate(region)`. `caGate` refuses (`ca_off`) every
+  callable op of the update unless the caller's region is the Forbidden Reach or the switch is on. The switch is
+  `caSwitch/live`, written only by the audited go-live op.
+- **The rules.** A `caOn(r)` function guards any collection the update adds that a client writes.
+- **The registry.** Each part lists what it adds: record fields (`CA_FIELDS`), page markers (`data-ca` on its UI) and
+  ops (`CA_OPS`).
+- **The proof.** `test/ca-dark.test.mjs` (in `test:fx`) checks that every registered op refuses a real region with the
+  switch off, and that every gated helper answers "off" there. The browser suite `ca-dark` plays a real-region nation
+  with the switch off and checks that no `[data-ca]` element shows, no `CA_FIELDS` key is saved and no `CA_OPS` op is
+  called. Each later PR registers what it adds, so the proof grows with the update.
+
+## The pull requests of part 0
+
+Each PR is small and merges on its own. **Every PR from 3 on sits behind the gate of PR 2:** with the switch off, it
+changes nothing for anyone outside the Forbidden Reach, and the `ca-dark` checks prove it. PR 1 needs no gate. Only
+admins and role holders see it, through their own claim, and nothing of the update itself is in it. Each PR names its
+GitHub issue.
+
+### 1. The role and the Ministry's letter (this PR, #765)
+
+**Scope.**
+
+- **The role.** A Forbidden Reach tile among the roles on a player's page in the admin portal (Staff tools › Roles). It
+  uses the `adminConsole` ops `setFr` and `frRoles` in `functions/forbidden.js`:
+  - the claim `fr` (merged) and `frRole/{uid}` `{t, name}`, written and removed together;
+  - audited (`fr_granted`, `fr_removed`);
+  - registered accounts only;
+  - refused for a banned player, a player with no nation, or a test account.
+- **The holders' list.** Admin portal › Forbidden Reach (`#admin-forbidden`, World group, after Region control) lists the
+  holders with a count, when each was given the role and when they pressed "I understand". It can take the role away,
+  after a confirmation.
+- **The holder's game.** It learns of the role from the token it already fetches (`user.frRole()`), and only then
+  listens to its record.
+- **The letter.** The holder gets a sealed letter from **The Ministry of Secret Development**: an office of their
+  letters, with its own seal, and of nobody else's. It is the owner's draft, in English or French with the game's
+  language, and has "I understand" under it. Pressing it stamps `ok` at the server's time, once.
+- **The page.** `#forbidden` in the holder's menu repeats the rules, and has the way in: locked until "I understand",
+  then "Opens soon" until PR 6.
+- **Taking it away** closes the page, the letter and the menu entry at once, in an open tab.
+- **Closing an account** deletes its record.
+- **The region's id** is in no list of real regions.
+
+**Acceptance.**
+
+- Only admins give or take the role or list the holders: players, holders, moderators and ambassadors are refused.
+- A guest, a banned player, a player with no nation and a test account cannot hold it.
+- The claim keeps the account's other claims. Given twice, it is given once; given again later, it writes a new letter.
+- Only the holder reads their record. They write nothing to it but `ok`, once, at the server's time, with the claim on
+  their token.
+- No save of the real world may name `forbidden`.
+- A player without the role sees no menu entry, letter, office or page, and their game reads nothing more.
+- Taking the role away closes it in an open tab.
+
+**Tests.**
+
+- `test/forbidden-role.test.mjs` (in `test:admin`);
+- `test/rules.test.mjs`;
+- `test/forbidden-reach.test.mjs` (in `test:fx`);
+- the browser suite `forbidden` (`test/forbidden-e2e.mjs`, group 12).
+
+**Depends on** nothing.
+
+### 2. The ship-dark gate (#763)
+
+- **Scope.**
+  - `caOn`/`CA` in the game, `functions/ca-gate.js` and `caOn(r)` in the rules;
+  - the registry;
+  - `caSwitch/live`: server-written, public read, absent means off;
+  - `test/ca-dark.test.mjs` and the browser suite `ca-dark`.
+- **Acceptance.**
+  - With no switch document, `caOn` is false for all 27 real regions and true for `forbidden`, in the game and on the
+    server.
+  - A registered op is refused with `ca_off` for a real region.
+  - The dark suite passes on `main` unchanged (nothing is registered yet), and fails when a deliberately ungated marker
+    is added (a self-test).
+- **Depends on** nothing; it can be built beside PR 1.
+
+### 3. The Forbidden Reach database and its wall (#764)
+
+- **Scope.**
+  - `firebase.json` names both databases.
+  - `tools/forbidden-rules.mjs` generates `firestore.forbidden.rules`, with a `--check` in CI.
+  - Deploy and Preview deploy both rules files, and the emulators load both.
+  - `setFr` writes and deletes the holder's mirror record in `forbidden`.
+- **Acceptance.**
+  - In the `forbidden` database, every read and write is refused for anyone but an admin, or a test account whose
+    holder's mirror record is there. Rules tests run against the emulator's second database.
+  - A test account cannot write a record naming a real region there.
+  - The real rules are unchanged byte for byte, and the Preview deploy to staging is green.
+- **Depends on** the owner creating the database in staging and live. Behind the gate.
+
+### 4. The server picks the database by caller (#764)
+
+- **Scope.**
+  - `functions/db.js` (AsyncLocalStorage); every callable runs in its caller's context;
+  - the modules import `getFirestore` from it, and `index.js`'s module-level `db` becomes a getter;
+  - the page side (the second database in the shim) is prototyped here.
+- **Acceptance.** An emulator test with both databases: every op called by a real account reads and writes `(default)`
+  only, and a test account's ops land in `forbidden` only. Every existing suite is green unchanged.
+- **Depends on** 3. Behind the gate.
+
+### 5. The region itself, hidden (#764)
+
+- **Scope.**
+  - `REGION_FR` in the game, kept **out of `REGIONS`** (only `REG_BY_ID` knows it), so none of the fifty enumerations
+    can list it.
+  - Its geography, a map generated in the page (not baked into the real maps file), and a handful of computer nations
+    to start.
+  - `loadWorld` returns it apart (`world.hidden`), so the currency job and the region lists never see it, and
+    `civic-data.json` carries it apart.
+  - The save accepts `forbidden` only from a test account, in the `forbidden` database.
+  - The admin can observe it from Admin › Forbidden Reach.
+- **Acceptance.**
+  - `REGIONS`, the founding list, the World page, region counts, the Dispatch, the Council and every admin region
+    filter are unchanged (a snapshot test of their region ids).
+  - A real account's save naming `forbidden` is refused by the server and the rules.
+  - The admin's observer view of the region opens.
+- **Depends on** 4. Behind the gate.
+
+### 6. Test nations linked to the account (#766)
+
+- **Scope.**
+  - `accounts` ops `frEnter` and `frLeave`, and the second app instance in `src/shim.js`.
+  - Founding the test nation, its name proposed from the real one.
+  - The page's Enter button opens once "I understand" is pressed.
+  - Taking the role away disables the test account; closing the real account deletes it.
+  - An admin's test account gets the Forbidden Reach's admin tools (decision 37).
+- **Acceptance.** A browser suite checks:
+  - a holder enters with no new sign-in, founds, plays and comes back;
+  - the real nation is untouched, and a registered session survives the round trip;
+  - a player without the role, or before "I understand", cannot enter (server refusal);
+  - a test account cannot save into `(default)` or a real region;
+  - an admin's test account has the tools there and nowhere else.
+- **Depends on** 3, 4, 5. Behind the gate.
+
+### 7. The switcher, the banner and the watermark (#767)
+
+- **Scope.**
+  - A small switch in the top bar beside the nation's name, "My nation / Forbidden Reach". It is also in the menu and
+    in Settings › Account. One tap swaps, and switching back returns to where you were in your real nation.
+  - Inside the Reach:
+    - a different frame colour;
+    - a banner that always shows "Forbidden Reach: test region" and which nation is being played, on phones too;
+    - a faint, repeating watermark of the tester's nation name on every page (one switch turns it off).
+  - Without the role there is no switch and no hint that the Reach exists. Before "I understand", the switch is locked.
+- **Acceptance.**
+  - The switch, banner and watermark show on every page of a test session, on a phone too.
+  - A player without the role has no switch, and nothing changes for them.
+  - Switching back lands on the page they left.
+- **Depends on** 6. Behind the gate.
+
+### 8. Kept apart: the Shop free inside, fading, and every real tally (#768, #769)
+
+- **Scope.**
+  - **The Shop.** In a test session the game's `shopOwns`, `shopVip`, `shopMember` and `shopHeld` answer yes, and
+    checkout is hidden. The server's `shopStep` and `checkout` refuse a test account, and gifts to one. Nothing is
+    written to the real `shop/` or `finery/`.
+  - **Fading.** Test nations never fade (`FADE` stages off in the Forbidden Reach, in the game and `fade-rules.js`). A
+    test nation's save credits its real nation: the server writes `fadeHold/{realUid}` `{u: now, reg, fr: 1}` in
+    `(default)`, at most once an hour and never shortening an admin's hold. The warning letters, the admin's Fading list
+    and the active counts learn to read holds.
+  - **Everything else real.** World and French chat, Certamen entries and votes, referrals and the Paddle webhook refuse
+    or ignore test accounts.
+- **Acceptance.** There is a test per item:
+  - free unlocks in the Forbidden Reach, and none outside; no checkout possible;
+  - a real nation idle for 40 days whose test nation saved yesterday is Active;
+  - a test nation idle for 120 days does not fade;
+  - statistics, the World Ranking, the front page's figures, the citizens tally and the gift counts are the same with
+    and without a busy Forbidden Reach.
+- **Depends on** 6. Behind the gate.
+
+### 9. The region clock: 4× in the Forbidden Reach, 1× everywhere else (#770, #771, #772, #773)
+
+- **Scope.**
+  - One helper in the game and one on the server, `regionNow(reg)` and `regionMs(reg, ms)`: 4× for `forbidden`
+    (`FR_SPEED`) and 1× elsewhere.
+  - Every timer goes through it: edicts, growth, building, research, the Moon, gold, and the war timers as they are
+    built.
+  - Too large for one PR, so it comes in three:
+    - 9a: the helpers, the server, and a lint test listing every raw `Date.now()` that feeds a timer;
+    - 9b: edicts, growth and building;
+    - 9c: research, the Moon and gold.
+  - The daily jobs read only `(default)`, so they never run the Forbidden Reach.
+- **Acceptance.**
+  - A test proves every helper returns real time for all 27 real regions (and with the switch on).
+  - A week of the Forbidden Reach passes in 42 hours.
+  - The lint list only shrinks.
+- **Depends on** 5. Behind the gate.
+
+### 10. A crowded region: about 40 computer nations (#774)
+
+- **Scope.** Computer nations of every size and every tier from I to X, seeded into the `forbidden` database by an
+  admin op. The bases, divisions, designs, pacts, stalls and wars of idea 350 are added by the parts that build them.
+- **Acceptance.** Seeding twice gives the same region, and nothing is written to `(default)`.
+- **Depends on** 5, 9. Behind the gate.
+
+### 11. The Forbidden Reach's own tick (#772)
+
+- **Scope.**
+  - The server work the region needs at 4× (every 75 s instead of every 5 minutes), run from the existing every-minute
+    `haaleshExileClock`, so no new scheduled function is needed.
+  - Computer nations acting (idea 351), as their systems land.
+- **Acceptance.** The tick touches only the `forbidden` database, and with no test nation it costs one read.
+- **Depends on** 4, 9. Behind the gate.
+
+### 12. Tester tools (#775)
+
+- **Scope.** Admin tools for the Forbidden Reach, in the portal and for an admin's test account: move a tester to any
+  era and tier, grant materials, rare materials and units, and reset a nation.
+- **Acceptance.** Each tool acts in the `forbidden` database only, and is refused for a real account and a real region.
+- **Depends on** 6. Behind the gate.
+
+### 13. Scenario buttons (#776)
+
+- **Scope.** Scenario buttons for testers, as `civic` op `frScenario`, refused outside the Forbidden Reach:
+  - "Start a war with me";
+  - "Besiege my capital";
+  - "Send me a convoy";
+  - "Spy on me";
+  - "Offer me a pact".
+- **Acceptance.** Each button sets its situation up at once in the `forbidden` database, and every op is refused for a
+  real account and a real region.
+- **Depends on** 6, and on the systems each button uses (part 1 onwards). Behind the gate.
+
+### 14. Report a bug on every page (#929)
+
+- **Scope.**
+  - **The button.** In the Forbidden Reach, a "Report a bug" button sits on every page and in every popup, always in the
+    same corner.
+  - **The screenshot is mandatory.** Pressing the button takes a picture of the screen as it is, before the form opens,
+    and the report cannot be sent without one. The tester may draw a box or an arrow on it, or swap in their own
+    picture.
+  - **The form.** It asks:
+    - what happened (required);
+    - what they expected;
+    - how bad it is: "I can't go on", "Something is wrong", "It looks wrong" or "An idea".
+  - **Technical data, attached by itself:**
+    - the build of the game and of the server;
+    - the region, the page and any popup that is open;
+    - the device: browser, system, screen size, language, time zone, and touch or mouse;
+    - the latest console errors and warnings, with where they happened;
+    - the last 30 things the tester did (buttons pressed and pages opened), with times;
+    - failed server calls in the session: which call, the error and the time, but not what was sent;
+    - the load time, and the memory used where the browser gives it;
+    - the Reach's clock, and a summary of the nation: its tier, its wars and its marches under way.
+  - **Never sent:** passwords, sign-in tokens, letters or chat text. A "What we send" link shows the exact data before
+    sending. The list of recent actions is kept in the tab's memory only, and leaves only inside a report.
+  - **The team's side.** Reports go to the existing bug page in the admin portal, tagged Forbidden Reach, with a filter.
+    Each has its picture, its data in a panel that opens, and a status: New, Seen, Fixed, or Won't fix (the page's
+    closed). The tester is told in the game when theirs is fixed, by the existing letter. Reports are never copied into
+    the public GitHub issues; a fix names only the report's number.
+  - **Kept until 30 days after go-live**, then deleted with the rest of the Forbidden Reach.
+  - The bug report in real regions stays exactly as it is.
+- **Acceptance.**
+  - A report cannot be sent without a picture.
+  - "What we send" matches what is sent, byte for byte. A test that seeds a password field, a token, a letter and a chat
+    line finds none of them in a report.
+  - No storage key holds the recent actions.
+  - The bug page filters Reach reports and sets their status, and Fixed tells the tester.
+  - Outside the Forbidden Reach, the bug report is unchanged (the gate's checks).
+- **Depends on** 6, 7. Behind the gate.
+
+### 15. The go-live switch (#777, #778)
+
+- **Scope.**
+  - Admin › Forbidden Reach › "Put Armed Forces live": first a dry run (how many nations, what each gets on Muster Day,
+    whether the referee is ready), then one confirmation, now or at a time.
+  - It writes `caSwitch/live` (audited).
+  - Wars running at that moment pause for 12 hours.
+  - For 48 hours the switch can be turned back, because the old army fields are kept.
+- **Acceptance.**
+  - The dry run writes nothing.
+  - Turning the switch on and back off in the emulators leaves every real record as it was, apart from the new fields.
+  - The `ca-dark` suite passes again once it is off.
+- **Depends on** 2, and on the parts chosen for release.
+
+### 16. The rollback export and the cleanup (#779)
+
+- **Scope.**
+  - An export of every nation just before the switch, with an admin restore (dry run first, audited).
+  - The export is deleted after 48 hours.
+  - The old army fields are removed a week later, in a PR of their own.
+- **Acceptance.** A restore in the emulators brings back the exact records, and the export is gone after 48 hours.
+- **Depends on** 15.
+
+### 17. After go-live: reset, not wiped (#780)
+
+- **Scope.**
+  - The Forbidden Reach stays open until the last part of the update ships.
+  - An admin reset puts test nations back to a seeded state.
+  - The final closing comes only after the last part: read-only for 24 hours with a thank-you, then the database is
+    cleared, with the role taken from every holder.
+  - Testers get a "Forbidden Reach Veteran" badge on their real nation.
+- **Depends on** 6, 15.
+
+## Open points for the owner
+
+1. **The French names.** In French the region is *les Confins interdits* and the Ministry is *le ministère du
+   Développement secret*. Change them if you prefer others.
+2. **When to give the role.** The letter tells testers about the switch at the top of the screen and the Report a bug
+   button. Those arrive with PRs 7 and 14. Until then, the role is best kept for the team.
+3. **A ban.** A ban does not take the role away by itself: an admin takes it away on the holders' list (a banned player
+   cannot be given it). Should a ban take it away by itself?
+4. **Admins.** An admin may hold the role, like any registered player, and then gets the letter and the page too.
