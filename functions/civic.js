@@ -24,6 +24,7 @@ import { flagUpOp, isFlagUpOp } from './flagup.js';
 import { pace, ipRule, ipOf } from './pace.js';
 import { regionOnline } from './presence.js';
 import { regionChat, isRegionChatOp } from './regionchat.js';
+import { gifs, isGifOp } from './gifs.js';
 import { ambassador, isAmbOp } from './ambassador.js';
 import { mentors, isMtOp } from './mentors.js';
 import { supply, isSupplyOp } from './supply.js';
@@ -35,7 +36,7 @@ import { colloquium, isColloquiumOp } from './colloquium.js';
 import { xmSettle, xmNowMs } from './xmas-rules.js';
 import { rsSettle } from './research-rules.js';
 import { bqSettle, bqCapAt, bqClubAt, bqWaitingCount, BQ_BASE } from './build-rules.js';
-import { anSettle, anNeedsClub } from './anthem-rules.js';
+import { anSettle, anNeedsClub, anRecSettle } from './anthem-rules.js';
 import { efoCfg, efoRoom, efoFound, efoRefuseFull, efoSalt } from './efo.js';
 
 const regions = new Set(DATA.regions.map(r => r.id));
@@ -222,7 +223,12 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
     if (anNeedsClub(n, before)) { const shop = await shopRead(); club = bqClubAt(shop.exists ? shop.get('vip') : null, now); }
     const k = anSettle(n, before, now, club);
     if (k === 'club' || k === 'refused') console.warn('anthem-rules', who.uid, k);
-  } catch (x) { console.error('anthem-rules', who.uid, x && x.message); if (before && before.anth) n.anth = before.anth; else delete n.anth; }
+    /* a recorded anthem: an admin's alone */
+    if (anRecSettle(n, before, now, who.admin === true) === 'refused') console.warn('anthem-rules', who.uid, 'recording refused');
+  } catch (x) {
+    console.error('anthem-rules', who.uid, x && x.message); if (before && before.anth) n.anth = before.anth; else delete n.anth;
+    if (before && before.anthR) n.anthR = before.anthR; else delete n.anthR;
+  }
   let most = Infinity, pop = p.pop, carry = null;
   if (!e.saved.exists) {
     const c = await createCap(tx, db, who, e, p, d.from, carryHash(d.fk), now);
@@ -1212,7 +1218,7 @@ const CIVIC_OPS = new Set(['authorizeSave', 'save', 'carryKey', 'newsComment', '
 export const civic = onCall({ region: 'europe-west1', maxInstances: 10, cpu: 1, memory: '512MiB', concurrency: 80, timeoutSeconds: 60 }, async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const d = req.data && typeof req.data === 'object' ? req.data : {}, uid = req.auth.uid, op = typeof d.op === 'string' ? d.op : '';
-  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isFlagOp(op) && !isRegionChatOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isFlagUpOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
+  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isFlagOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isFlagUpOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
   // a nation saves at most once a second (firestore.rules), so 30 at once and one a second is more than any game sends
   // a reaction rewrites a message every reader of the region's board listens to: 20 at once, then one every 4 seconds
   pace([['c:' + uid, 30, 1], ...ipRule(req, 'ci', 300, 15), ...(ASSEMBLY_ACTS.has(op) ? [['ca:' + uid, 20, 1 / 3]] : []), ...(op === 'topicReact' || op === 'cbReact' || op === 'newsUpvote' ? [['cr:' + uid, 20, 1 / 4]] : []),
@@ -1230,6 +1236,8 @@ export const civic = onCall({ region: 'europe-west1', maxInstances: 10, cpu: 1, 
     // a page of the Book of Resolutions: ten at once, then one every five seconds
     ...(op === 'book' ? [['cbk:' + uid, 10, 1 / 5]] : []),
     // a line in the region chat: the transaction paces it exactly (regionchat.js); this only stops a flood before it reads
+    // a GIF search (gifs.js): the player's hour is counted exactly there; this stops a flood of key presses before it reads
+    ...(isGifOp(op) ? [['gf:' + uid, 8, 1 / 2]] : []),
     ...(isRegionChatOp(op) ? [['rc:' + uid, 15, 1]] : []), ...(op === 'rcReact' ? [['rcr:' + uid, 20, 1 / 2]] : []), ...(op === 'rcAskUp' ? [['rcq:' + uid, 8, 1 / 20]] : []),
     // the Ambassador's Desk (ambassador.js): the round is read on every page and kept a minute, the rest are a few
     // presses an hour, so ten at once and then one every two seconds is far more than a person can use
@@ -1313,6 +1321,7 @@ export const civic = onCall({ region: 'europe-west1', maxInstances: 10, cpu: 1, 
   if (isCertamenOp(d.op)) return certamenOp(db, who, d);
   if (isFlagUpOp(d.op)) return flagUpOp(db, who, d);
   if (isRegionChatOp(d.op)) return regionChat(db, who, d, regions);
+  if (isGifOp(d.op)) return gifs(db, who, d);
   if (isAmbOp(d.op)) return ambassador(db, who, d, regions);
   if (isMtOp(d.op)) return mentors(db, who, d, regions);
   if (isCouncilOp(d.op)) return council(db, who, d, { regions, eligibility, delegateOf: reg => councilDelegate(db, reg), flagsOf: ids => councilFlags(db, ids) });

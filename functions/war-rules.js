@@ -20,6 +20,17 @@ export function siegeReady(s) {
   const level = Number.isInteger(s?.ed) ? Math.max(0, Math.min(3, s.ed)) : 0;
   return (Number(s?.t) || 0) + SIEGE_MS + level * 3 * 3600000;
 }
+/* City sieges (7 December 2026; game/edictum.html "city sieges"). Every city but a capital is besieged before the battle
+   that takes it, for as long as its people say: under a million 30 minutes, one to three million an hour, more than
+   three million two and a half hours (csgMs, p in millions, the game's count of the people living on the hex). A forced
+   edict on the besieger's desk may hasten it by half (m 0.5) or draw it out by half again (m 1.5), once. A siege stands
+   CSG_HOLD after it is ready; then the army lays it again. A nation keeps no more than CSG_MAX_ON standing at once. */
+export const CSG_HOLD = 24 * 3600000, CSG_MULTS = [0.5, 1.5], CSG_MAX_ON = 8;
+export function csgMs(p) { const v = typeof p === 'number' && isFinite(p) ? p : 0; return v < 1 ? 30 * 60000 : v <= 3 ? 3600000 : 2.5 * 3600000; }
+export function csgReady(s) { return (Number(s?.t) || 0) + (Number(s?.ms) || 0) * (CSG_MULTS.includes(s?.m) ? s.m : 1); }
+export function csgLive(s, now) { return !!s && s.st === 'on' && now <= csgReady(s) + CSG_HOLD; }
+/* a city of a player's record on hex c (its capital is besieged the old way: the battle says cap: 1) */
+export function csgCityAt(n, c) { return Array.isArray(n?.cities) && n.cities.some(x => x && x.c === c); }
 const GRACE_MS = 3 * 86400000, SHIELD_MS = 7 * 86400000;
 export const num = v => typeof v === 'number' && isFinite(v) ? v : 0;
 /* the war between two records as the game reads it (pairWar): declared by either side and not ended since, by both
@@ -78,12 +89,15 @@ export function milReady(rec, now) {
 }
 
 /* The General Staff (28 November 2026; game/edictum.html, "the General Staff"): an army may take CONQ_BASE hexes in any
-   24 hours, CONQ_STEP more with a General Staff and CONQ_STEP more again with High Command (tier II), whose Blitz
+   CONQ_WIN, CONQ_STEP more with a General Staff and CONQ_STEP more again with High Command (tier II), whose Blitz
    Command line brings readiness back GS_BLITZ sooner. Read from the record whoever holds the city, so never less than
    the game allows (it counts only one in a city it holds). The referee counts the conquests its own log has for the
-   last 24 hours (q: a battle won that took land), with CONQ_SLACK to spare: a hex taken twice in a day counts once in
-   the game, and a won battle whose save never landed is not on the record at all. */
-export const CONQ_BASE = 16, CONQ_STEP = 5, CONQ_SLACK = 2, GS_BLITZ = 0.1;
+   last CONQ_WIN (q: a battle won that took land), with CONQ_SLACK to spare: a hex taken twice in a day counts once in
+   the game, and a won battle whose save never landed is not on the record at all.
+   7 December 2026 (owner): CONQ_BASE 16 -> 28 and the window CONQ_WIN 24 hours -> 21, so 33 with a General Staff and 38
+   with High Command. The game keeps the old rule for conquests before then (gsV2); here the new one holds at once,
+   which is only ever more generous than the game. */
+export const CONQ_BASE = 28, CONQ_STEP = 5, CONQ_SLACK = 2, GS_BLITZ = 0.1, CONQ_WIN = 21 * 3600000;
 /* the best finished General Staff in a record's cities: its tier (0 none, 1, 2) and line */
 export function gsTier(rec, now) {
   const out = { t: 0, ln: '' };

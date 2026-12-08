@@ -77,7 +77,8 @@ try {
   const st0 = await ev(() => { const G = window.__game; return { ...G.S.nation.stock, ww: G.S.nation.wwy || 0 }; });
   const dbg = await ev(p => { const G = window.__game, T = G.territory(), fr = G.frontier(T), mi = T.byId[G.myId()]; return { front: fr.has(p.c), size: fr.size, mine: T.owner[p.free] === mi, capMine: T.list[mi] && T.list[mi].cap, free: p.free, w: G.WR2().warWith(p.D) }; }, plan);
   /* the hex to raid: one of theirs on the front, now that our land has grown round the new capital */
-  plan.c = await ev(p => { const G = window.__game, T = G.territory(), di = T.byId[p.D]; for (const c of G.frontier(T).keys()) if (T.owner[c] === di) return c; return -1; }, plan);
+  /* (no city: a city is besieged before it is stormed, 7 December 2026, city-sieges.test.mjs) */
+  plan.c = await ev(p => { const G = window.__game, T = G.territory(), di = T.byId[p.D], P = window.EDICTUM_PROBE && window.EDICTUM_PROBE.csg; for (const c of G.frontier(T).keys()) if (T.owner[c] === di && !(P && P.csgCity(T, c))) return c; return -1; }, plan);
   check('one of their hexes is on the front', plan.c >= 0, dbg);
   await ev(c => { const G = window.__game; G.S.mapTarget = c; G.S.mapSel = null; G.updateMapPanel(); }, plan.c);
   check('the attack panel says it is a raid', /A raid\. Victory takes no land/.test(await ev(() => document.querySelector('#map-panel .wr-tp')?.textContent || '')));

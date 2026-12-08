@@ -600,6 +600,8 @@ service cloud.firestore {
     match /rsLic/{lid} { allow read: if request.auth != null && request.auth.uid in resource.data.p; }
     // war, round two: sieges and falls, written by the referee only (functions/index.js)
     match /sieges/{sid} { allow read: if true; }
+    // city sieges (7 December 2026): a siege of a city but a capital, written by the referee only (functions/index.js csiege)
+    match /csieges/{sid} { allow read: if true; }
     // free cities and settlements (functions/free-cities.js): read by every game, written only by the referee
     match /freeCities/{fid} { allow read: if true; }
     // holds on a nation's fade clock (dormant decay, functions/admin.js fadeHoldSet): written only by the server, read by
@@ -661,6 +663,10 @@ service cloud.firestore {
           || exists(/databases/$(database)/documents/mentors/$(request.auth.uid)) || exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid))));
     }
     match /rcPace/{uid} { allow read, write: if false; }
+    // GIFs in the chats (functions/gifs.js): the shared cache of GIPHY searches (gifs/cache/chat/{hash}) and each player's
+    // searches and the GIFs shown to them (gifPace/{uid}) are the server's alone; home/gifs says whether GIFs are on
+    match /gifs/{doc=**} { allow read, write: if false; }
+    match /gifPace/{uid} { allow read, write: if false; }
     // Flag Studio uploads (functions/flagup.js, docs/flag-uploads.md): a player's game reads the records of its own
     // uploads (a picture a moderator removed comes off its flag), staff read them all (the portal counts the new ones);
     // nobody writes one but the server. The pictures and the pacing are the server's alone.

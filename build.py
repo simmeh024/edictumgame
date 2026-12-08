@@ -489,6 +489,15 @@ def main():
     anthem_js = read(os.path.join(SRC, 'anthem.js'))
     anthem_url = hashed(out, 'anthem', 'js', esbuild(anthem_js, 'js', True) if minify else anthem_js)
     script = script.replace("/*ANTHEM_URL*/''", json.dumps(anthem_url))
+    # the recorded anthems (src/anthems/*.mp3, AN_REC in the game): each a long-cached file of its own, which a browser
+    # downloads only when a player presses play on it
+    if script.count('/*AN_REC_URLS*/{}') != 1:
+        fail('the game no longer marks once where the recorded anthems\' addresses go (/*AN_REC_URLS*/{})')
+    rec_urls = {}
+    for f in sorted(os.listdir(os.path.join(SRC, 'anthems'))):
+        if f.endswith('.mp3'):
+            rec_urls[f] = hashed(out, 'anthems/' + f[:-4], 'mp3', read(os.path.join(SRC, 'anthems', f), 'rb'))
+    script = script.replace('/*AN_REC_URLS*/{}', json.dumps(rec_urls, separators=(',', ':')))
     if script.count(RV_MARK) != 1:
         fail('the game no longer marks the rivers\' fingerprint once (%s)' % RV_MARK)
     script = script.replace(RV_MARK, "'%s'" % rv_sig(script))

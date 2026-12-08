@@ -220,7 +220,9 @@ const prize = async (p, i, amt) => until(async () => { const s = await stock(p),
 check('the winner is paid 300 goods', await prize(B, 1, 300), JSON.stringify([before[1].goods, (await stock(B)).goods, rank0[1], await rank(B)]));
 check('second place 150', await prize(C, 2, 150), JSON.stringify([before[2].goods, (await stock(C)).goods, rank0[2], await rank(C)]));
 check('third place 75', await prize(D, 3, 75), JSON.stringify([before[3].goods, (await stock(D)).goods, rank0[3], await rank(D)]));
-check('and each place is on the nation’s record', await B.evaluate(m => (G.S.nation.fcp || []).includes(m + '/1'), M) && await C.evaluate(m => (G.S.nation.fcp || []).includes(m + '/2'), M) && await D.evaluate(m => (G.S.nation.fcp || []).includes(m + '/3'), M));
+/* (waited for, as the prizes are: read once, the record missed a place in CI on 7 Dec 2026 with every prize paid) */
+const fcps = () => Promise.all([B, C, D].map(p => p.evaluate(() => G.S.nation && G.S.nation.fcp || null)));
+check('and each place is on the nation’s record', await until(async () => { const [b, c, d] = await fcps(); return (b || []).includes(M + '/1') && (c || []).includes(M + '/2') && (d || []).includes(M + '/3'); }, 10000), JSON.stringify(await fcps()));
 const gB = (await stock(B)).goods; await fresh(B); await sleep(1500);
 check('never twice', Math.abs((await stock(B)).goods - gB) < 5 && await B.evaluate(() => (G.S.nation.fcp || []).length === 1));
 check('fourth place is paid nothing, and the bell says the results are in', (await stock(A)).goods < await want(A, 0, 0) + 20 && await A.evaluate(() => (G.S.nation.log || []).some(l => l.k === 'fcres')) && !(await A.evaluate(() => G.S.nation.fcp)));
