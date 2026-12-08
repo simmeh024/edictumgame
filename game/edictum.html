@@ -38302,14 +38302,15 @@ function foundRegionBox(){
    - Nothing is ever deleted. There is no “found a new nation instead”: the clues grow until the name is
      found. Malformed or missing updatedAt counts as active. One dated more than a day ahead (the rules no longer take
    one) counts from the server's time of its last save (_ts), so it falls dormant like any other. */
-/* Dormant decay (29 November 2026): a nation now fades in stages before it sleeps, and sleeps after 100 days, not 250
+/* Dormant decay (29 November 2026): a nation now fades in stages before it sleeps, and sleeps after 50 days, not 250
    (functions/fade-rules.js has the same numbers, and the server's side; test/dormant-decay.test.mjs holds them equal).
-   Quiet after 14 days, Neglected after 30 (its countryside lapses), Unrest after 50 (its cities break away), Dormant
-   after 100, or 30 for a nation played on fewer than 3 days. The clock began on FADE.epoch for everyone: a nation idle
-   before then counts from that day, and the old 250 days still apply where they come sooner. An admin may hold the
-   clock (fadeHold/{uid}: FH.u). The rest of it is in "dormant decay" near the end of the script. */
-const FADE={epoch:(typeof window!=='undefined'&&Number(window.EDICTUM_FADE_EPOCH))||Date.UTC(2026,10,30),quiet:14,neglect:30,unrest:50,dormant:100,old:250,driveBy:30,played:3,
-  warn:[21,45,90],rate:0.015,ring:2,revoltGap:5,shift:15,dibs:2,reclaim:7,gw:30,revoltMax:12,settleMax:12};
+   Quiet after 14 days, Neglected after 25 (its countryside lapses), Unrest after 35 (its cities break away), Dormant
+   after 50, or 30 for a nation played on fewer than 3 days (until 8 December 2026: 30, 50 and 100). The clock began on
+   FADE.epoch for everyone: a nation idle before then counts from that day, and the old 250 days still apply where they
+   come sooner. An admin may hold the clock (fadeHold/{uid}: FH.u). The rest of it is in "dormant decay" near the end
+   of the script. */
+const FADE={epoch:(typeof window!=='undefined'&&Number(window.EDICTUM_FADE_EPOCH))||Date.UTC(2026,10,30),quiet:14,neglect:25,unrest:35,dormant:50,old:250,driveBy:30,played:3,
+  warn:[21,30,45],rate:0.015,ring:2,revoltGap:5,shift:7,dibs:2,reclaim:7,gw:30,revoltMax:12,settleMax:12};
 const DORMANT_DAYS=FADE.dormant,DORM_MS=DORMANT_DAYS*DAY,DORM_KEEP=12,DORM_LS='statehood.wake.v1';
 const DORM={w:{},all:{},waking:false,boot:Date.now(),tries:null,msg:'',draft:'',help:false,rs:0,letters:0,offered:false};
 /* the admins' holds on the clock: uid → until (fadeHold, read by everyone) */
@@ -128337,7 +128338,7 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.WFZ=()=>({W
    A nation its founder stops playing now fades in stages (FADE, fadeClock and fadeStage in the dormant section; the
    server's side in functions/fade-rules.js):
    - Quiet (14 days): its coasts take peaceful landings, as before (landing parties).
-   - Neglected (30 days): its countryside lapses, FADE.rate of it a day, outermost province first and the farthest hexes
+   - Neglected (25 days): its countryside lapses, FADE.rate of it a day, outermost province first and the farthest hexes
      first (fadePlan); territory() lets go of each lapsed claim and conquest (TERR_LAP), so the hex is no man's land.
      For FADE.dibs days after a hex lapses only nations whose land touches the fading nation may claim it (fadeDibs);
      every second hex of no man's land a nation claims costs nothing (a claim carries lp, the nation it lapsed from:
@@ -128345,19 +128346,20 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.WFZ=()=>({W
      beside your own land, for a land credit (the referee's 'abandon' with k 'fade', sealed as w '~fade'), within the
      daily conquest cap. Its wars end (pairWar), its deals lapse and nobody may declare a new war on it; the alliances'
      daily tally lets it go (functions/alliances.js).
-   - Unrest (50 days, up to 15 sooner or later by its happiness and civil rights at the last save): a city breaks away
+   - Unrest (35 days, up to 7 sooner or later by its happiness and civil rights at the last save): a city breaks away
      every 5 days, smallest and farthest first, as a free city with a title and flag of its own (the referee's fc
      'revolt', asked by the first game in the region to see one is due); the capital never does.
-   - Dormant (100 days, 30 for a nation played on fewer than 3 days): as before, it leaves the map; what is left of its
+   - Dormant (50 days, 30 for a nation played on fewer than 3 days): as before, it leaves the map; what is left of its
      cities stays behind as settlements (fc 'sleep').
    At every stage a peace offer it leaves unanswered takes effect sooner than the 24 hours a nation still being played
    is given: 16 hours quiet, 8 neglected, 1 in unrest, none dormant (PEACE_WAIT_H and peaceWaitMs, read by pairWar for
    the side that owes the answer; functions/war-rules.js and jobs/fx/engine.mjs hold the same figures).
-   A founder who comes back before 100 days keeps whatever has not lapsed (fadeBack, on the first save): the lapsed
+   A founder who comes back before 50 days keeps whatever has not lapsed (fadeBack, on the first save): the lapsed
    claims and conquests and the cities that broke away leave the record, the people who went with them are counted
    out, and the "While you were away" page says what happened. For FADE.reclaim days its own lapsed hexes that are still
    free cost half (as no man's land does), and the breakaway cities start with FADE.gw goodwill towards it.
-   Founders are warned by post at 21, 45 and 90 days (jobs/mail), and admins may hold the clock (Admin › Fading). */
+   Founders are warned by post at 21, 30 and 45 days (jobs/mail), and admins may hold the clock (Admin › Fading).
+   Until 8 December 2026 the stages came at 30, 50 and 100 days, the shift was 15 and the letters went at 21, 45 and 90. */
 const FADE_PP=0.5,FADE_PP_MAX=0.25,FADE_H=600,FADE_KEEP=3,FADE_ST={active:'Active',quiet:'Quiet',neglect:'Neglected',unrest:'Unrest',dormant:'Dormant'};
 const FADE_UI={busy:false,msg:'',show:false,back:null,adm:null,admBusy:false,admErr:'',admAsk:'',admNote:'',admDays:14};
 
@@ -128539,7 +128541,7 @@ function fadeHoldConnect(){
 }
 
 /* ── coming back before the long sleep ── */
-/* the founder's first save after 30 days or more: what lapsed leaves the record (and the cities that broke away), the
+/* the founder's first save after 25 days or more: what lapsed leaves the record (and the cities that broke away), the
    people who went with them are counted out, and the time is kept (n.fade) for the reclamation week and the page */
 function fadeBack(n,prev,now){
   now=now||Date.now();const k=fadeClock(prev,now);if(!k||k.held||k.d<FADE.neglect||now>=k.dz)return;
@@ -128628,7 +128630,7 @@ logLine=(f=>function(l,n){
 })(logLine);
 Object.assign(ST_LOG,{fadeback:['world','Back after {a} days'],fadetk:['world','Took over a hex from {b}']});
 
-/* ── the ties that end at 30 days, and no new wars ── */
+/* ── the ties that end at 25 days (FADE.neglect), and no new wars ── */
 pairWar=(f=>function(a,b){
   const r=f.apply(this,arguments);if(!r||!r.war)return r;
   try{for(const id of [a,b]){if(NPC_SET.has(id))continue;const d=docOf(id);const k=d&&fadeClock(d);if(k&&!k.held&&k.d>=FADE.neglect){const t=k.at(FADE.neglect);if(t>r.since)return {war:false,peaceAt:t,truceUntil:t,fade:id};}}}catch(e){}

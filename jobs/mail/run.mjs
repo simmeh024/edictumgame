@@ -11,7 +11,7 @@
 //     way leaves the rest for the next run without sending anyone the same news twice. Each post counts the letters
 //     that carried it in devnewsStat/<post>.m, for the admin portal's list.
 //  3. one reminder when a nation has not been visited for AWAY_DAYS (mailAccounts/<uid>.away remembers it).
-//  5. dormant decay: a warning when a nation has gone unvisited for 21, 45 and 90 days (functions/fade-rules.js, warnDue),
+//  5. dormant decay: a warning when a nation has gone unvisited for 21, 30 and 45 days (functions/fade-rules.js, warnDue),
 //     to those who keep the away letters on; mailAccounts/<uid>.fw remembers '<last save>:<days>'.
 //  4. the flag competition: while judging is open, an entrant that has not scored the flags it must hears once when
 //     judging opens and once in its last day (mailAccounts/<uid>.fc remembers '<month>:open' or '<month>:last').
@@ -97,7 +97,7 @@ for (const [uid, a] of acc) {
   report.away++;
 }
 
-// 5. dormant decay: the founder of a fading nation, at 21, 45 and 90 days (only the latest due, once each)
+// 5. dormant decay: the founder of a fading nation, at FADE.warn days, now 21, 30 and 45 (only the latest due, once each)
 report.fade = 0;
 for (const [uid, a] of acc) {
   if (!a.p || !a.p.away) continue;
@@ -105,7 +105,7 @@ for (const [uid, a] of acc) {
   const h = await db.doc('fadeHold/' + uid).get(), e = Number(s.e) || 0;
   const c = fadeClock({ founded: Number(s.f) || 0, ...(e > t ? { away: { a: t, b: e } } : {}) }, t, h.exists ? Number(h.get('u')) || 0 : 0, now), w = warnDue(c, now);
   if (!w || a.fw === t + ':' + w) continue;
-  const at = w === 21 ? c.at(FADE.neglect) : w === 45 ? c.at(FADE.unrest) : c.dz;
+  const i = FADE.warn.indexOf(w), at = i === 0 ? c.at(FADE.neglect) : i === 1 ? c.at(FADE.unrest) : c.dz;
   const letter = fadeLetter(cfg, { to: a.e, nation: s.name, days: Math.floor(c.real), stage: w, at, tok: a.tok });
   if (letter) { add(letter, uid, { fw: t + ':' + w }); report.fade++; }
 }

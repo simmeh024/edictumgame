@@ -413,7 +413,7 @@ async function csiegeAdj(uid, data) {
 const LND_NOTICE_MIN = 12 * 3600000 - 120000, LND_NOTICE_MAX = 24 * 3600000 + 120000, LND_AWAY = 14 * 86400000, LND_AB = '~abandoned', LND_FADE = '~fade';
 const lndLastSave = s => { const ts = s.get('ts'); return ts && typeof ts.toMillis === 'function' ? ts.toMillis() : s.updateTime ? s.updateTime.toMillis() : Date.now(); };
 /* dormant decay (functions/fade-rules.js): the fade clock of a nation from its saved record, the server's time of its last
-   save and an admin's hold (fadeHold/{uid} {u}); fadeOff when it has been Neglected (30 days) and is not yet asleep */
+   save and an admin's hold (fadeHold/{uid} {u}); fadeOff when it has been Neglected (FADE.neglect, 25 days) and is not yet asleep */
 const holdOf = h => (h && h.exists ? num(h.get('u')) : 0);
 function fadeOf(snap, hold, now) { return snap && snap.exists ? fadeClock(record(snap), lndLastSave(snap), holdOf(hold), now) : null; }
 function fadeOff(snap, hold, now) { const c = fadeOf(snap, hold, now); return !!c && !c.held && c.d >= FADE.neglect && now < c.dz; }

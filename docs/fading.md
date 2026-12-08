@@ -2,8 +2,11 @@
 
 Built 29 November 2026 from the owner's request: "dormant countries should be brought down to 100 days instead of 250
 and slowly lose land, population should revolt and other nations could take over these lands without war". The owner
-picked all 23 ideas. The code is in `game/edictum.html` (the numbers and the clock in the dormant section, "Round 9 (E):
-dormant nations"; the rest in "dormant decay", the last section before the start, and a few lines in `territory()`),
+picked all 23 ideas. Shortened on 8 December 2026 from the owner's "Lower the 100 day counter to 50": Dormant came at
+100 days and now comes at 50, and the stages before it moved up with it (Neglected 30 → 25, Unrest 50 → 35, its shift
+±15 → ±7, the letters 21/45/90 → 21/30/45). The code is in `game/edictum.html` (the numbers and the clock in the
+dormant section, "Round 9 (E): dormant nations"; the rest in "dormant decay", the last section before the start, and a
+few lines in `territory()`),
 `functions/fade-rules.js` (the same numbers and clock for the server), the referee (`functions/index.js`),
 `functions/free-cities.js`, `functions/alliances.js`, `functions/admin.js`, `functions/home.js`, `functions/war-rules.js`
 and `jobs/fx/engine.mjs` (the peace wait below) and the mail job (`jobs/mail/run.mjs`, `functions/mail-core.js`). It is tested in `test/dormant-decay.test.mjs` (in `test:fx`) and
@@ -17,13 +20,16 @@ holiday (`n.away`) does not count, and an admin's hold (`fadeHold/{uid}.u`) coun
 | Stage | When | What happens |
 | --- | --- | --- |
 | Quiet | 14 days | Its coasts take peaceful landings (landing parties, as before). A peace offer it leaves unanswered takes effect in 16 hours, not 24. |
-| Neglected | 30 days | Its outer land lapses. Neighbours may take over its border hexes without a war. Its wars end, its trade deals lapse, it leaves its alliances, and nobody may declare war on it. |
-| Unrest | 50 days, ±15 | A city breaks away every 5 days. A happy nation with civil rights holds out up to 15 days longer, a harsh one up to 15 days less. |
-| Dormant | 100 days (30 for a nation played on fewer than 3 days) | It leaves the map, as before, and its cities stay behind as settlements. |
+| Neglected | 25 days | Its outer land lapses. Neighbours may take over its border hexes without a war. Its wars end, its trade deals lapse, it leaves its alliances, and nobody may declare war on it. |
+| Unrest | 35 days, ±7 | A city breaks away every 5 days. A happy nation with civil rights holds out up to 7 days longer, a harsh one up to 7 days less, so the first city goes between day 28 and day 42: never before Neglected, always before Dormant. |
+| Dormant | 50 days (30 for a nation played on fewer than 3 days) | It leaves the map, as before, and its cities stay behind as settlements. |
 
 **Soft start.** The clock began on `FADE.epoch`, 30 November 2026, for everyone. A nation already idle then counts from
 that day, so nothing was lost overnight when the rules came in. The old 250 days still apply where they come sooner.
-The first land therefore lapses on 30 December 2026, and the first nation sleeps under the new rule on 10 March 2027.
+The first nations are therefore Neglected (their land starts to lapse) on 25 December 2026, the first are in Unrest on
+4 January 2027 (a harsh nation's first city may go from 28 December), and the first sleep under the new rule on
+19 January 2027. A nation played on fewer than 3 days still sleeps after 30 days, so the first of those sleep on
+30 December 2026, as before. (With the 100 days these dates were 30 December, 19 January and 10 March.)
 The browser test moves the epoch back with `EDICTUM_FADE_EPOCH` (server) and `window.EDICTUM_FADE_EPOCH` (pages).
 
 "Played on fewer than 3 days" means the last save came within 3 days of the founding, and the nation never slept and
@@ -33,9 +39,11 @@ woke before.
 
 **What lapses.** `fadePlan` lists the nation's claims and its own conquests. It leaves out the capital, the two rings
 round it and its cities. Hexes go province by province, the province whose seat is farthest from the capital first.
-Within a province (or without provinces) the farthest hexes go first. From day 30, `max(1, ceil(1.5% of them))` lapse
-each day, so all of them are gone by about day 97. Every viewer works this out from the same record and clock. Nothing
-is written for the sleeper.
+Within a province (or without provinces) the farthest hexes go first. From day 25, `max(1, ceil(1.5% of them))` lapse
+each day, so by the long sleep on day 50 about 38% of them (25 days' worth) have gone, and the rest goes with the sleep.
+(With the 100 days all of them were gone by about day 97.) `FADE.rate` stays at 1.5%: on 8 December 2026 the owner
+chose to keep the pace as it is rather than speed it up (issue #782), so most of a sleeper's outer land goes with the
+sleep, not before it. Every viewer works this out from the same record and clock. Nothing is written for the sleeper.
 
 **`territory()`.** Every territory call takes the lapsed hexes from `fadeLapFor`, which is memoised by each fading
 nation's count. A fading nation's own claim on a lapsed hex holds nothing. Its own conquest of one is skipped, so the
@@ -70,7 +78,7 @@ told by push. The game picks the smallest city first, then the farthest.
 
 ## Coming back
 
-The first save after 30 days or more marks the return (`n.fadeP {a, b}`). Once the free cities and the holds have been
+The first save after 25 days or more marks the return (`n.fadeP {a, b}`). Once the free cities and the holds have been
 read, `fadeBackDue` works out what happened as of the return:
 
 - lapsed claims and conquests leave the record, and so do the cities that broke away;
@@ -93,7 +101,7 @@ made on its old land stay half price. A war declared before a return no longer c
 - The bell tells neighbours when a nation turns Neglected, and nearby players when a city breaks away. The Daily
   Dispatch reports Neglected nations, provinces drifting away and breakaway cities. The Region's happenings list
   revolts and take-overs.
-- The alliances' daily tally lets go of a member neglected for 30 days (`x: 'quiet'`). A leader away for 7 days
+- The alliances' daily tally lets go of a member neglected for 25 days (`x: 'quiet'`). A leader away for 7 days
   already handed over.
 - Battles, sieges and hostile landings against a neglected nation are refused (`why: 'fade'`).
 
@@ -125,9 +133,10 @@ tells the wait that actually applied rather than a fixed figure, so the letter a
 
 ## Warnings, holds, counts
 
-- **Mail** (`jobs/mail/run.mjs` step 5, kind `away`): at 21, 45 and 90 days, only the latest due, once per absence
-  (`mailAccounts/<uid>.fw`).
+- **Mail** (`jobs/mail/run.mjs` step 5, kind `away`): at 21, 30 and 45 days (`FADE.warn`), only the latest due, once
+  per absence (`mailAccounts/<uid>.fw`). The three letters go in that order: before the land lapses (day 25), before
+  the cities break away (day 35) and the last call before the sleep (day 50).
 - **Admin › Fading nations** (`adminConsole` `fading`, `fadeHold`): every region's nations idle 21 days or more, with
   stage and sleep date. A hold for 7 to 90 days, or a release, goes in the audit log.
-- **Counts of a region's active nations** (the game's `RSTAT`, `functions/home.js`) use `dormSince(now)`: 100 days once
-  the soft start is over, 250 before.
+- **Counts of a region's active nations** (the game's `RSTAT`, `functions/home.js`) use `dormSince(now)`: 50 days once
+  the soft start is over (from 19 January 2027), 250 before.
