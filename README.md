@@ -55,6 +55,10 @@ or an email address if they like), and **Firestore** holds the shared world.
   Forces update ([docs/forbidden-reach.md](docs/forbidden-reach.md)), beside the claim `fr` on the account. The admin
   console's server writes and removes both (`functions/forbidden.js`, a player's page › Roles). The holder reads their
   own and stamps `ok` once, at the server's time, with “I understand” under the Ministry's letter.
+- `regionStatus/_ca`: `{parts: {<key>: true}, t}`, the ship-dark gate's switches, one for each part of the Armed Forces
+  update ([docs/forbidden-reach.md](docs/forbidden-reach.md), `functions/ca-gate.js`). Every page reads it with the
+  regions' status. Absent, or a part's key not `true`, means that part is on only in the Forbidden Reach. No client
+  writes it.
 - `space/<uid>`: `{reg, name, t, j, ts}`, the nation's Moon, Mars and asteroid belt data, only for
   nations that have any. Those are shared by every region, so every player reads them.
 - `colloquium/<n>`, `colloquiumMeta/now`, `colloquiumStat/<n>`, `ccVotes/<question>~<uid>`, `ccPart/<n>~<uid>`:

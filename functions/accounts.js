@@ -28,6 +28,7 @@ import { pace, ipRule } from './pace.js';
 import { supportStep } from './support.js';
 import { recruit, recruitOpen, recruitStep, recruitMine, recruitNote, joinLink, joinCard, recruitForget } from './recruit.js';
 import { surveyStep } from './survey.js';
+import { caGateOp } from './ca-gate.js';
 
 const clean = value => typeof value === 'string' ? value.toUpperCase().replace(/[\s-]/g, '') : '';
 /* Recruiting: functions/recruit.js (the ops below pass through) */
@@ -56,6 +57,9 @@ export const accounts = onCall({ region: 'europe-west1', maxInstances: 10, memor
   const db = getFirestore(), uid = req.auth.uid, d = req.data || {};
   // functions/pace.js: a game opens with a step or two here; settings, sign-ins and the shop add a few more
   pace([['a:' + uid, 20, 0.5], ...ipRule(req, 'ai', 200, 10)]);
+  // the ship-dark gate (functions/ca-gate.js): an op of Operation Citadel Ares is refused outside the Forbidden Reach while
+  // its part is off; any other op reads nothing here
+  await caGateOp(db, req.auth, d.op);
   if (d.op === 'recover') {
     // Both a caller and IP budget: creating fresh anonymous accounts does not bypass guessing limits.
     const ip = digest(String(req.rawRequest.ip || 'unknown'));

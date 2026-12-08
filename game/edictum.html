@@ -38089,6 +38089,61 @@ async function regionControls(pre){
   try{const q=S.db.collection('regionStatus');apply(await(pre&&typeof pre.then==='function'?pre:q.get()));rctrlListen();}
   catch(e){RCTRL.err='Region availability could not be checked. Please reconnect.';render();}
 }
+/* ───────── the ship-dark gate (Operation Citadel Ares; docs/forbidden-reach.md › The ship-dark gate, 8 December 2026) ─────────
+   Every piece of Operation Citadel Ares, Pax Aeterna and Doctrina Imperii ships dark: merged and deployed as usual, but on
+   only in the Forbidden Reach until its part's switch is turned on, one switch per part. The switches are one
+   server-written document, regionStatus/_ca {parts: {<part>: true}, t}, which comes with the regions' status this page
+   already reads and follows (regionControls): no read of its own, nothing at all while it is absent, and a switch turned
+   on reaches an open page at once. No document, or no key for a part, is off. The registry is the same as
+   functions/ca-gate.js's and the rules' caParts(); test/ca-dark.test.mjs keeps them equal.
+   For a builder: draw a part's UI only when caHere(part) (or caOn(reg, part) for another region's nation) and mark it
+   data-ca="<part>"; register the fields it adds to a nation's record in CA_FIELDS and its callable ops in CA_OPS, under
+   its part. The browser suite ca-dark looks for all three in a real region with every switch off */
+/* ca-core */
+const CA_REG='forbidden',CA_DOC='_ca';
+/* the parts, one switch each. The keys are stored in the switches' document, so they never change: a part is added, never
+   renamed */
+const CA_PARTS=Object.freeze({
+  ca1:'Citadel Ares R1: parts 0 and 1 (1a to 1f), with the pieces moved into it',
+  ca2:'Citadel Ares 2: campaigns, air and sea',
+  ca3:'Citadel Ares 3: intelligence and war channels',
+  ca4:'Citadel Ares 4: industry, the Defence Fund and aid',
+  ca5:'Citadel Ares 5: the Military Wing and Expositio Militaris',
+  ca6:'Citadel Ares 6: peacetime uses, world reactions and extras',
+  ca7:'Citadel Ares 7: tier waves IV to X',
+  pa1:'Pax Aeterna R1: neutrality, appeals and Humanitas',
+  pas:'Pax Aeterna R1 stretch: centres, vehicles, teams and Pax Day',
+  pa2:'Pax Aeterna R2: centres in full, teams, hosts and the Peace Prize',
+  pal:'Pax Aeterna later: eras IV to X, neutral missions and exports',
+  di1:'Doctrina Imperii R1: identity',
+  di2:'Doctrina Imperii R2: doctrines and modifiers',
+  dil:'Doctrina Imperii later: deeper pools and the 2027 foundations'
+});
+const caEach=f=>Object.freeze(Object.fromEntries(Object.keys(CA_PARTS).map(k=>[k,Object.freeze(f(k))])));
+/* what each part adds: the callable ops (the server refuses them outside the Forbidden Reach while the part is off) and the
+   fields of a nation's record */
+const CA_OPS=caEach(()=>[]),CA_FIELDS=caEach(()=>[]);
+const caHas=(o,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k);
+/* the switches from the document's data: only parts.<key> === true is on, anything else is off */
+function caPartsOf(data){const p=data&&typeof data==='object'&&data.parts&&typeof data.parts==='object'&&!Array.isArray(data.parts)?data.parts:null;
+  return Object.freeze(Object.fromEntries(Object.keys(CA_PARTS).map(k=>[k,!!p&&caHas(p,k)&&p[k]===true])));}
+/* whether a part is on in a region: always in the Forbidden Reach, elsewhere only with its switch on. An unknown part is off
+   everywhere, so a misspelt key shows nothing rather than everything */
+function caOn(reg,part,parts=caLive()){if(!caHas(CA_PARTS,part))return false;return reg===CA_REG||(!!parts&&typeof parts==='object'&&caHas(parts,part)&&parts[part]===true);}
+/* ca-core end */
+/* the switches as this page last heard them, worked out again only when the document changes */
+const CA_SEEN={d:undefined,p:caPartsOf(null)};
+function caLive(){const d=typeof RCTRL==='object'&&RCTRL.states?RCTRL.states[CA_DOC]:undefined;if(d!==CA_SEEN.d){CA_SEEN.d=d;CA_SEEN.p=caPartsOf(d);}return CA_SEEN.p;}
+/* whether a part is on for the nation on this page (an observed region's, in observing and the player view) */
+function caHere(part){return caOn(REG&&REG.id,part);}
+/* Admin portal › Forbidden Reach: the switches, read only (the go-live switch that turns them on is part 0, PR 15) */
+function caAdmSection(){
+  const L=caLive(),keys=Object.keys(CA_PARTS),on=keys.filter(k=>L[k]);
+  return `<section class="section ca-adm" aria-labelledby="ca-adm-h"><h2 class="h2" id="ca-adm-h">The switches</h2>
+    <p class="hint" id="ca-adm-sum">Every part of the update is on in the Forbidden Reach. In the real regions a part stays dark until its switch is turned on. ${on.length?`On in the real regions: ${on.length} of ${keys.length}.`:'All of them are off in the real regions.'}</p>
+    <div class="tbl-wrap"><table class="tbl ca-adm-t"><thead><tr><th>Part</th><th>Key</th><th>Real regions</th></tr></thead><tbody>${keys.map(k=>`<tr data-ca-part="${k}"><td>${esc(CA_PARTS[k])}</td><td><code>${k}</code></td><td>${L[k]?'<b>On</b>':'Off'}</td></tr>`).join('')}</tbody></table></div></section>`;
+}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.ca={CA_REG,CA_DOC,CA_PARTS,CA_OPS,CA_FIELDS,caPartsOf,caOn,caLive,caHere};}catch(e){}
 function maintenanceView(){return `<div class="found maintenance"><header class="found-head"><span class="wordmark">Edictum</span></header><p class="eyebrow">${esc(REG.name)}</p><h1 class="display">${regMode(REG.id)==='coming_soon'?'Coming soon':'Region maintenance'}</h1><p class="lede" role="status">${regionMessage(REG.id)}</p><p>Your nation and its saved progress are kept. This page will reopen when the region is enabled.</p><div class="row"><button class="btn" data-act="region-recheck">Check again</button><button class="btn ghost" data-act="sup-new">Contact support</button></div><div class="side-foot maintenance-account"></div>${RCTRL.err?`<p class="err">${esc(RCTRL.err)}</p>`:''}</div>`;}
 /* a region's active players from summaries: saved since `since`, and saved before it but kept awake by a
    holiday after that save (holiday mode: e is the time the nation counts as active until). null if the
@@ -139374,7 +139429,7 @@ function fbrAdmView(){
     :`<div class="tbl-wrap"><table class="tbl fbra-t"><thead><tr><th>Nation</th><th>Region</th><th>Since</th><th>Pressed “I understand”</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${rows.map(r=>`<tr data-fbr="${esc(r.uid)}">
       <td><b>${esc(r.name||'Unnamed')}</b>${r.gone?'<br><span class="hint">No nation just now</span>':''}</td><td>${esc(r.reg?regName(r.reg):'—')}</td><td>${esc(adminTime(r.t))}</td><td>${r.ok?esc(adminTime(r.ok)):'<span class="hint">Not yet</span>'}</td>
       <td>${act(r)} <button type="button" class="linkish small" data-act="admin-inspect" data-id="${esc(r.uid)}">Open the player</button></td></tr>`).join('')}</tbody></table></div>`}</section>`;
-  return admShell('admin-forbidden',head+list);
+  return admShell('admin-forbidden',head+list+(typeof caAdmSection==='function'?caAdmSection():''));
 }
 document.addEventListener('click',async e=>{
   const el=e.target.closest&&e.target.closest('[data-act]');if(!el||!S.isOwner)return;const a=el.dataset.act,id=el.dataset.id||'';if(!/^fbra-/.test(a))return;
