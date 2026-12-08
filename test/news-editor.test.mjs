@@ -54,3 +54,32 @@ test('a poll’s closing day reads back as the day it was saved, west and east o
 test('the editor reads the closing day with nweDay', () => {
   assert.match(fn('nweOpen'), /pend:p&&p\.pl&&p\.pl\.end\?nweDay\(p\.pl\.end\):''/);
 });
+test('a redraw keeps what the next letters will be: Bold turned off stays off (CI, 8 December 2026)', () => {
+  /* the render wrapper as written, against a browser that forgets the typing state when the caret moves (Chrome does:
+     the post came out bold from the next heading on) */
+  const at = html.indexOf('const NWE_TYPE='), end = html.indexOf('})(render);', at) + '})(render);'.length;
+  assert.ok(at > 0 && end > at, 'the wrapper is there');
+  const run = (sel, typed) => {
+    const ctx = vm.createContext({ log: [] });
+    vm.runInContext(`
+      const st={bold:false,italic:false,underline:false,strikeThrough:false},dom={bold:true,italic:false,underline:false,strikeThrough:false};
+      Object.assign(st,${JSON.stringify(typed)});
+      const ed={isConnected:true,contains:()=>true,focus:()=>{}},host={appendChild:()=>{}};
+      const NWE={node:ed};let render=()=>log.push('drawn');
+      const nweCaret=()=>${JSON.stringify(sel)},nweAt=()=>{Object.assign(st,dom);log.push('caret back');},nweState=()=>log.push('toolbar');
+      const document={activeElement:{},getElementById:id=>id==='nwe-host'?host:null,queryCommandState:c=>st[c],
+        execCommand:(c,u,v)=>{if(c in st)st[c]=!st[c];}};
+      ${html.slice(at, end)}
+      render();this.out={st,log};`, ctx);
+    return ctx.out;
+  };
+  /* the caret alone after "Bold news", Bold turned off: off again once the page is drawn, and the toolbar says so */
+  let r = run(['t', 9, 't', 9], { bold: false });
+  assert.equal(r.st.bold, false); assert.deepEqual(r.log, ['drawn', 'caret back', 'toolbar']);
+  /* Bold turned on before a plain word: on again */
+  r = run(['t', 3, 't', 3], { bold: true });
+  assert.equal(r.st.bold, true);
+  /* text selected: the selection's own formatting, nothing set */
+  r = run(['t', 1, 't', 6], { bold: false });
+  assert.equal(r.st.bold, true); assert.deepEqual(r.log, ['drawn', 'caret back']);
+});

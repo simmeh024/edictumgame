@@ -85,10 +85,19 @@ const raise = (page, name, city) => page.evaluate(([name, city]) => {
   for (let c = 0; c < MAP.N; c++) if (mine(c) && coastal(c)) { depth.set(c, 0); q2.push(c); }
   for (let i = 0; i < q2.length; i++) { const c = q2[i], d = depth.get(c); if (d >= 6) continue; for (const v of nbrs(c)) { if (depth.has(v) || !sea(v)) continue; depth.set(v, d + 1); q2.push(v); } }
   const open = c => sea(c) && T.owner[c] < 0 && nbrs(c).every(v => T.owner[v] !== idx);
+  /* …and away from the capital: a crossing that lands on the capital's hex links the city to it by itself, and the game
+     rightly offers no approach road (CI, 8 Dec 2026: "the approach road is offered with it" found the crossing's far end
+     on the capital). The water is kept at least two hexes nearer some other stretch of the nation's coast than the
+     capital and the land beside it; where no water is, the island goes where it went before */
+  const cap = T.list[idx].cap, capD = new Map(), q3 = [];
+  for (const c of [cap, ...nbrs(cap)]) if (mine(c) && coastal(c) && !capD.has(c)) { capD.set(c, 0); q3.push(c); }
+  for (let i = 0; i < q3.length; i++) { const c = q3[i], d = capD.get(c); if (d >= 8) continue; for (const v of nbrs(c)) { if (capD.has(v) || !sea(v)) continue; capD.set(v, d + 1); q3.push(v); } }
+  const far = c => (capD.get(c) ?? 99) >= depth.get(c) + 2;
   let cells = null;
-  for (const want of [3, 4, 2]) {
+  for (const away of [true, false]) for (const want of [3, 4, 2]) {
+    if (cells) break;
     for (const [c, d] of depth) {
-      if (d !== want || !open(c)) continue;
+      if (d !== want || !open(c) || (away && !far(c))) continue;
       const g = [c]; for (let k = 0; k < g.length && g.length < 4; k++) for (const v of nbrs(g[k])) { if (g.length >= 4) break; if (!g.includes(v) && open(v) && (depth.get(v) ?? 9) > want) g.push(v); }
       if (g.length >= 4) { cells = g; break; }
     }
@@ -142,7 +151,12 @@ const NET = (page, f, arg) => page.evaluate(([src, arg]) => { const N = window.E
   check('the preview says what it does: the city gains and the island is joined (1)', plan.gains && /What it does/.test(plan.gains) && /Wrenhaven gains \+\d+% on its land/.test(plan.gains) && /Joins Wrenholm to the land of/.test(plan.gains), plan.gains);
   const plain = await NET(page, (N, G, b) => { const CS = N.cityState(N.territory()); return !CS.byCell.has(b); }, plan.b);
   if (plain) check('…and a plain far end needs no city', /no city here, and none is needed/.test(plan.gains), plan.gains);
-  check('the approach road is offered with it, linking Wrenhaven (6)', plan.ap && /Approach road/.test(plan.ap) && /would link Wrenhaven to/.test(plan.ap) && /Build both/.test(plan.ap), plan.ap);
+  /* why no approach road, if none is offered: each end of the crossing as mpApproach sees it */
+  const apWhy = () => NET(page, (N, G, r0) => { const T = N.territory(), hi = T.byId[N.myId()], CS = N.cityState(T), x = T.list[hi], now = Date.now();
+    const r = { id: 'plan', k: r0.k, a: r0.a, b: r0.b, path: [], t: now, d: now, reg: N.REG.id }, A = N.mpNets(T, hi, now, { skip: r.id, add: [r] }), tg = new Set();
+    for (const c of A.of.keys()) if (A.linked(c)) tg.add(c); if (T.owner[x.cap] === hi) tg.add(x.cap);
+    return { cap: x.cap, infra: (x.n.infra || []).length, targets: tg.size, ends: [r.a, r.b].map(e => ({ e, own: T.owner[e] === hi, target: tg.has(e) })) }; }, { k: plan.k, a: plan.a, b: plan.b });
+  check('the approach road is offered with it, linking Wrenhaven (6)', plan.ap && /Approach road/.test(plan.ap) && /would link Wrenhaven to/.test(plan.ap) && /Build both/.test(plan.ap), plan.ap || JSON.stringify(await apWhy()));
   await page.evaluate(() => document.querySelector('.mp-gains')?.scrollIntoView({ block: 'start' })); await sleep(250);
   await page.screenshot({ path: path.join(OUT, 'transport-networks-preview.png') });
 

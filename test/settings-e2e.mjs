@@ -174,9 +174,14 @@ await A.locator('#set-danger').screenshot({ path: OUT + '/settings-danger-1366.p
 await A.click('#dz-go'); await A.waitForSelector('#found-btn');
 check('Start over opens the founding page with the name filled in and says what comes along', await A.inputValue('#d-name') === 'Tabularia' && /Starting over as Tabularia/.test(await text(A, '.sg-rs')) && !await localNation(A));
 check('the old record is cleared from the region first', await until(async () => !(await nationDoc(uidA)) && await A.evaluate(() => !G.S.dissolving), 15000));
+/* what founding will use (CI, 8 December 2026: the nation came back with the default motto and without its culture, the
+   draft and the carry both gone; a 300-letter slice of the record could not say which): the draft and the carry just
+   before the click, and the very fields the checks compare */
+const before = await A.evaluate(() => { const d = G.S.draft || {}; let c = null; try { c = JSON.parse(localStorage.getItem('edictum.restart') || 'null'); } catch (e) {} return { draft: { name: d.name, motto: d.motto, leader: d.leader }, carry: c ? { name: c.name, keep: Object.keys(c.keep || {}) } : null, view: G.S.view }; });
 await A.click('#found-btn');
-check('founded again, it keeps the culture, look and edict pace, and starts the rest afresh', await until(async () => { const n = await localNation(A); return n && n.name === 'Tabularia' && n.lang === 'Tabular' && n.ruler === 'Ada Brook' && n.freq === 240 && n.founded > old.founded && !(n.answered || []).length; }), JSON.stringify(await localNation(A))?.slice(0, 300));
-check('and the region has the new nation', await until(async () => { const d = await nationDoc(uidA); return !!d && d.name === 'Tabularia' && d.rec && d.rec.founded > old.founded && d.rec.lang === 'Tabular'; }, 20000));
+const got = n => n && { name: n.name, lang: n.lang, ruler: n.ruler, freq: n.freq, motto: n.motto, founded: n.founded, old: old.founded, answered: (n.answered || []).length, rev: n._rev, dirty: n._dirty };
+check('founded again, it keeps the culture, look and edict pace, and starts the rest afresh', await until(async () => { const n = await localNation(A); return n && n.name === 'Tabularia' && n.lang === 'Tabular' && n.ruler === 'Ada Brook' && n.freq === 240 && n.founded > old.founded && !(n.answered || []).length; }), JSON.stringify({ now: got(await localNation(A)), before }));
+check('and the region has the new nation', await until(async () => { const d = await nationDoc(uidA); return !!d && d.name === 'Tabularia' && d.rec && d.rec.founded > old.founded && d.rec.lang === 'Tabular'; }, 20000), JSON.stringify(got((await nationDoc(uidA))?.rec) || 'no record'));
 check('nothing is left waiting to be carried', await A.evaluate(() => !localStorage.getItem('edictum.restart')));
 // the new parts (18 Nov 2026): the search, the badges, the grid, Undo and Reset, Privacy, a gear on a page
 await nav(A, 'settings'); await A.waitForSelector('#sg-q');
