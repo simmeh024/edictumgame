@@ -24,6 +24,9 @@ const AUTH = 'http://' + (process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:
 const FN = `http://${process.env.FUNCTIONS_EMULATOR_HOST || '127.0.0.1:5001'}/${PROJECT}/europe-west1/`;
 const OWNER = { 'content-type': 'application/json', authorization: 'Bearer owner' };
 const REG = 'mistral', NPC = 'npc-mistral-calvessa';
+/* the region a save may name: a real one for a real account, the Forbidden Reach for a test account (functions/civic.js,
+   saveRegion; part 0, PR 5). Which region a battle's nation is of is the referee's business, not the save's. */
+const FR_REG = 'forbidden';
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const tag = () => Math.random().toString(36).slice(2, 8);
@@ -69,10 +72,10 @@ const run = (u, name, data, ip = '10.0.0.' + (1 + Math.floor(Math.random() * 200
 /* ── what each op writes ── */
 const sid = () => Array.from(webcrypto.getRandomValues(new Uint8Array(12)), v => v.toString(16).padStart(2, '0')).join('');
 /* a first save as src/shim.js sends it: a founding */
-function saveOf(u, name) {
-  const nation = { reg: REG, name, pop: 5, claims: [] };
+function saveOf(u, name, reg = u.claims && u.claims.frt ? FR_REG : REG) {
+  const nation = { reg, name, pop: 5, claims: [] };
   return { op: 'save', sid: sid(), rev: 0, zip: 1, cap: 1, x: JSON.stringify({ inbox: [] }), o: JSON.stringify({}), s: '', sum: { f: Date.now() - 1000 }, rk: [],
-    record: { j: JSON.stringify(nation), reg: REG, name, pop: 5, army: 1, cl: 0, updatedAt: Date.now() } };
+    record: { j: JSON.stringify(nation), reg, name, pop: 5, army: 1, cl: 0, updatedAt: Date.now() } };
 }
 const recoveryCode = () => 'EDC' + Array.from(webcrypto.getRandomValues(new Uint8Array(20)), v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
 /* a nation as the referee's own test writes it, ready to fight */
@@ -309,11 +312,14 @@ test('the gate’s switches and the exiles’ computer nation are the real world
   } finally { await reach.doc('worldEvents/' + EXILE_EVENT).delete(); }
 });
 
-test('the page’s prototype of the second database: nothing in the game calls it yet', () => {
+test('the page’s handle on the second database: the shim alone calls it, for a tab observing the Reach', () => {
   const shim = read('src/shim.js'), game = read('game/edictum.html');
   assert.match(shim, /E\.frDb = function \(app\)/, 'src/shim.js has it');
   assert.match(shim, /app\.container\.getProvider\('firestore'\)\.getImmediate\(\{ identifier: id \}\)/, 'through the compat SDK’s provider');
-  assert.equal((shim.match(/\bfrDb\(/g) || []).length, 0, 'the shim never calls it');
-  assert.equal((shim.match(/namedDb\(/g) || []).length, 2, 'its helper is called by it alone');
-  assert.doesNotMatch(game, /\bfrDb\b|namedDb/, 'nor does the game');
+  /* PR 5: boot points an admin's tab observing the Forbidden Reach at that database; nothing else in the page uses it */
+  assert.equal((shim.match(/\bfrDb\(/g) || []).length, 1, 'the shim calls it once');
+  assert.match(shim, /if \(observingFr\(\)\) \{/, 'for a tab observing the Reach, and nowhere else');
+  assert.equal((shim.match(/namedDb\(/g) || []).length, 2, 'its helper is called by frDb alone');
+  assert.equal(/frDb\s*\(/.test(game), false, 'the game never calls it');
+  assert.doesNotMatch(game, /namedDb/, 'nor reaches past it');
 });

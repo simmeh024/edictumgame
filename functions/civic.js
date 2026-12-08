@@ -1,6 +1,6 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
-import { getFirestore, inCaller, perDb } from './db.js';
+import { getFirestore, inCaller, perDb, dbName, FR_DB } from './db.js';
 import { getAuth } from 'firebase-admin/auth';
 import { createHash } from 'node:crypto';
 import { inflateRawSync } from 'node:zlib';
@@ -42,6 +42,14 @@ import { efoCfg, efoRoom, efoFound, efoRefuseFull, efoSalt } from './efo.js';
 import { caGateOp } from './ca-gate.js';
 
 const regions = new Set(DATA.regions.map(r => r.id));
+/* The region a save may name (docs/forbidden-reach.md; part 0, PR 5). The real world's regions for a real caller; the
+   Forbidden Reach alone for one of its test accounts, whose every call reads and writes the forbidden database
+   (functions/db.js: isTestCaller picks it from the caller's verified token, never from what the request sends). So a
+   real account's save naming forbidden is refused, and a test account's save naming a real region is refused. The
+   rules say the same thing in each database: region() in firestore.rules lists the 27 real regions and never
+   forbidden, and firestore.forbidden.rules lists forbidden alone. */
+const FR_REG = (DATA.hidden && DATA.hidden.id) || '';
+const saveRegion = (db, reg) => dbName(db) === FR_DB ? !!FR_REG && reg === FR_REG : regions.has(reg);
 const statKeys = Object.keys(DATA.regions[0].npcs[0].s);
 const savedStats = n => Object.fromEntries(statKeys.map(k=>[k,Number.isFinite(n.s?.[k])?Math.max(0,Math.min(100,n.s[k])):50]));
 const npcIds = new Set(DATA.regions.flatMap(r => r.npcs.map(n => n.id)));
@@ -118,7 +126,7 @@ export function mapBehind(p, now = MAP_NOW) {
    (serverSave) the promise of it, looked up meanwhile; only a new record waits for it here */
 async function saveInput(db, who, d) {
   const p = d.record;
-  if (!p || typeof p.j !== 'string' || p.j.length > 700000 || typeof p.name !== 'string' || p.name.length > 80 || !['pop','army','cl','updatedAt'].every(k=>Number.isFinite(p[k])) || !regions.has(p.reg) || !Number.isSafeInteger(d.rev) || d.rev < 0)
+  if (!p || typeof p.j !== 'string' || p.j.length > 700000 || typeof p.name !== 'string' || p.name.length > 80 || !['pop','army','cl','updatedAt'].every(k=>Number.isFinite(p[k])) || !saveRegion(db, p.reg) || !Number.isSafeInteger(d.rev) || d.rev < 0)
     throw new HttpsError('invalid-argument', 'Invalid nation save.');
   let n;
   try { n = JSON.parse(p.j); } catch { throw new HttpsError('invalid-argument', 'Invalid nation JSON.'); }

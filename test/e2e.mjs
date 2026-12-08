@@ -48,12 +48,14 @@ check('B’s Region page lists both nations', !!regionB);
 /* ── 2. the region message board ────────────────────────────────────────── */
 await regionTab(A, 'board');
 await A.fill('#rmb-text', 'Greetings from Aldoria');
-await A.click('#rmb-form button[type="submit"]');
+/* founding earns achievements, whose toast sits over the board's Post button until it is dismissed (CI group 1,
+   8 December 2026: "2 achievements earned" intercepted the click for the whole 30 s) */
+await clickPast(A, '#rmb-form button[type="submit"]');
 check('B sees A’s post on the board', await until(async () => /Greetings from Aldoria/.test(await text(B, '.posts'))));
 const postsM = await restList('boards/meridian/posts');
 check('the post is its own document in boards/meridian/posts', postsM.some(p => p.fields.a.stringValue === uidA && p.fields.x.stringValue === 'Greetings from Aldoria' && p.fields.t.timestampValue));
 await A.fill('#rmb-text', 'Too soon');
-await A.click('#rmb-form button[type="submit"]');
+await clickPast(A, '#rmb-form button[type="submit"]');
 /* what the player is being told: the toast on screen and those queued behind it (G.PT().toasts(): the one showing and the
    queue). Toasts show one at a time, several seconds each, so a message can wait behind founding's and a battle's for
    longer than a check's patience; it counts once it is on its way (CI, 22 Nov 2026: the board's "every 20 seconds" toast
@@ -651,8 +653,18 @@ await nav(B, 'region');
 await regionTab(B, 'board');
 check('an admin’s board posts carry the staff pill', await until(async () => B.$$eval('.post', ps => ps.some(p => /Aldoria/.test((p.querySelector('.post-h') || {}).textContent || '') && !!p.querySelector('.staff-pill'))), 15000));
 await nav(A, 'messages');
-/* a letter's addressee is chosen in the one picker (UX polish, 2026-11-12): open it, then click the nation */
-const pickPeer = async (p, id) => { const o = `#dm-pk-l .dm-pk-o[data-id="${id}"]`; await until(async () => { if (await p.$(o)) return true; await p.focus('#dm-to'); await p.press('#dm-to', 'ArrowDown'); return !!await p.$(o); }, 20000); await p.click(o); };
+/* A letter's addressee is chosen in the one picker (UX polish, 2026-11-12): open it, then click the nation. The list is
+   repainted whole whenever presence or a "last letter" time ticks, so click the row in the page rather than waiting for
+   Playwright to find it stable, and wait until the conversation is open (as test/letters-e2e.mjs does). */
+const pickPeer = async (p, id) => {
+  const o = `#dm-pk-l .dm-pk-o[data-id="${id}"]`;
+  const got = await until(async () => {
+    if (!(await p.$(o))) { await p.focus('#dm-to'); await p.press('#dm-to', 'ArrowDown'); return false; }
+    await p.evaluate(s => { const el = document.querySelector(s); if (el) el.click(); }, o);
+    return p.evaluate(x => G.S.msgPeer === x, id);
+  }, 20000);
+  if (!got) throw new Error('the letter picker never opened the conversation with ' + id);
+};
 await pickPeer(A, uidB); await A.waitForSelector('#dm-text');
 await A.fill('#dm-text', 'Hello from the Edictum team.'); await A.click('#dm-form button[type="submit"]');
 await nav(B, 'messages');

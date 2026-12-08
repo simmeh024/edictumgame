@@ -280,6 +280,7 @@ test('a nation must have the stored shape', async () => {
     nation('Aliceland', { j: 'x'.repeat(750001) }),                                       // too large
     nation('x'.repeat(81)),                                                               // name too long
     nation('Aliceland', { reg: 'atlantis' }),                                             // not a region
+    nation('Aliceland', { reg: 'forbidden' }),                                            // the Forbidden Reach is no region of the real world
     nation('Aliceland', { updatedAt: 'today' }),
     nation('Aliceland', { ts: AGO(5000) })                                                // ts must be the server's time
   ];

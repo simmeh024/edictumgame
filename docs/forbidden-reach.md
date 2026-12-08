@@ -48,7 +48,8 @@ and `REG_BY_ID` finds one by id. About fifty places walk `REGIONS`:
 - the World Assembly Council's seats, and the admin portal's region filters and overview.
 
 The page's own region is `HOME_REG`, from the `reg` of the nation saved in this browser. Observing (`OBS`) and the admin's
-player view (`PV`) pick another by id. The server learns the regions from `functions/civic-data.json`, which
+player view (`PV`) pick another by id. One region is outside all of this: `REGION_FR`, the Forbidden Reach, which only
+`REG_BY_ID` knows (PR 5 below). The server learns the regions from `functions/civic-data.json`, which
 `tools/build-civic.mjs` writes from the game through `jobs/fx/world.mjs` (`loadWorld`, which evaluates `REGIONS_EXTRA`).
 The save refuses any other region (`functions/civic.js`, `regions.has(p.reg)`), and so do the rules (`region()` in
 `firestore.rules`). `regionStatus/<id>` disables a region, and a region marked `soon` (Terra) is closed until an admin
@@ -153,8 +154,9 @@ accounts without changing a line of the real rules.
   `firebase.firestore.Firestore`. PR 4 built it as a prototype, `window.__edictum.frDb(app)` in `src/shim.js`: one
   instance for each app, sent to the emulators as the page's own database is, never terminated (that would take the
   app's own database with it) and with no offline cache. The browser suite `forbidden-db-page` proves it reaches the
-  emulator's `forbidden` database behind its wall. Nothing in the game calls it until PR 6 signs the test account in on
-  its own app. Had it proved brittle, a small modular bundle (`getFirestore(app, 'forbidden')`, built by esbuild in
+  emulator's `forbidden` database behind its wall. PR 5 made the shim its only caller: a tab observing the Forbidden
+  Reach boots with `A.fs` pointed at it (`observingFr()`), so the observer's every read is of the Reach's database. The
+  game itself never calls it; PR 6 signs the test account in on its own app. Had it proved brittle, a small modular bundle (`getFirestore(app, 'forbidden')`, built by esbuild in
   `build.py`) would have been loaded for test sessions only; it was not needed.
 - **The server** (PR 4). `functions/db.js` exports a `getFirestore()` that answers the database of the call it is in:
   `forbidden` when the caller's verified token carries a non-empty string claim `frt` (a test account), `(default)` for
@@ -306,6 +308,58 @@ For anyone building a part of the update:
 
 Turning a part off again keeps what players built while it was on: the gate hides and refuses, it never deletes.
 
+### The region itself: its geography and its computer nations (decided: PR 5)
+
+**Kept out of `REGIONS`.** The region is `REGION_FR` in `game/edictum.html`, written next to `REGIONS` and left out of
+it; only `REG_BY_ID` is built from `REGIONS.concat([REGION_FR])`. Every one of the fifty enumerations above walks
+`REGIONS`, and nothing in the game walks `REG_BY_ID` (all 129 uses look a region up by key, and `test/forbidden-region.test.mjs`
+holds that line). So the region is reachable by id and invisible to every list, count, filter and page. Its id is
+`forbidden`, its name "the Forbidden Reach", in French "les Confins interdits".
+
+**Its geography.** A region "that appears on no map": the sheets the cartographers threw away, stitched into a sea.
+Broken continents, long archipelagos and open water, and every landmass named for a part of a map that is not the map
+(Nullmark, The Margin, The Fold, Erratum, Cartouche, Palimpsest, Marginalia, Colophon, The Last Sheet). The parameters
+are `land: 0.34`, `cores: 28`, `size: 0.035`, `isles: 1.2`, `relief: 0.38`, `wet: 0.45`, `forest: 0.6`,
+`lat: [34, -22]`, which generate, on the charted grid of 443 × 278 hexes:
+
+- **41,872 hexes of land** in **136 landmasses**, of which 44 are named;
+- three large ones (10,112, 9,255 and 8,506 hexes) and nothing that takes the region over: the biggest is 24% of the
+  land, where a one-continent region is most of it;
+- **34 islands** between 16 and 420 hexes, so there is somewhere to put a tester who wants an island.
+
+Low relief (0.38) was chosen over the more dramatic 0.55 of the first drafts because the Reach is a place to try
+features, not to fight the terrain: most of the land is usable. Room is `cap: 350`, which at about 120 hexes a nation is
+the 30 testers and the 40 computer nations of PR 10 several times over, with no squeeze to confuse a test.
+
+**No frontier, no Southern Reaches.** `MAP_COLS == CHART_COLS` and `MAP_ROWS == FRONT_ROWS` for the Reach: its grid
+never grows, so there is no record to remap (`remapFront`) and no lost tribes (`tribes: []`, as Terra has). One less
+moving part behind the wall.
+
+**Generated in the page, never baked.** `scripts/bake-maps.mjs` bakes `REGIONS.map(r => r.id)`, so the maps file
+(`public/assets/maps.*.js`) has no entry for the Reach, `bakedMap()` answers nothing for it, and `genMap()` runs in the
+page (about half a second). That is deliberate twice over: the real maps file is byte-identical to what it was, and the
+Reach's shape is not shipped to every player's browser.
+
+**Its computer nations: six to start.** `npc-forbidden-nullmark` (Nullmark, the Unlisted Republic), `-errata` (Errata,
+the Corrected Commonwealth), `-palimpsest` (Palimpsest, the Twice-Written Kingdom), `-marginalia` (Marginalia, the Free
+Cities of the Margin), `-keyline` (Keyline, the Surveyors' Directorate) and `-overleaf` (Overleaf, the Archipelagic
+Union) — two coastal, two inland, two island, so a tester has every kind of neighbour to try a feature against. Their
+ids are prefixed `npc-forbidden-`, they are in `REGION_FR.npcs` alone, and they appear in no real region's list on the
+page or on the server. PR 10 brings the region to about 40.
+
+**The referee learns them in PR 6, not now (decided).** `functions/alliances.js` builds its table of computer nations
+from `DATA.regions.flatMap(...)` into a Map that belongs to the whole instance: one table serves real and test callers
+alike. Making it caller-aware is the same work as `perDb`, and it is only needed once a test account can fight — which
+is PR 6, the first PR that creates one. Until then the Reach's computer nations are the page's alone, and the referee
+never knows them for any caller, real or test. `test/forbidden-region.test.mjs` holds that: the table is built from
+`DATA.regions` and never from `DATA.hidden`.
+
+**What a real caller may name.** The save's region check is by database (`saveRegion` in `functions/civic.js`): the 27
+real regions for a real caller, the Forbidden Reach alone for a test account, whose every call reads and writes
+`forbidden`. So a real account's save naming `forbidden` is refused and a test account's save naming a real region is
+refused, and the rules say the same thing in each database. `functions/efo.js` keeps `REGIONS` (its evaluations, labels
+and reports) to the real world and knows the Reach by id alone, for its room and its name.
+
 ## The pull requests of part 0
 
 Each PR is small and merges on its own. **Every PR from 3 on sits behind the gate of PR 2:** with its part's switch
@@ -402,7 +456,7 @@ GitHub issue.
   - The real rules are unchanged byte for byte, and the Preview deploy to staging is green.
 - **Depends on** the owner creating the database in staging and live (done). Behind the gate.
 
-### 4. The server picks the database by caller (this PR, #764)
+### 4. The server picks the database by caller (merged, #1021)
 
 - **Scope.**
   - `functions/db.js`: `getFirestore()` by caller (see "The server" above), `defaultDb()`, `frDb()`, `isTestCaller`,
@@ -455,22 +509,67 @@ GitHub issue.
 - **Known gap, for PR 11:** a write in `forbidden` fires no trigger (see "Triggers" above).
 - **Depends on** 3. Behind the gate.
 
-### 5. The region itself, hidden (#764)
+### 5. The region itself, hidden (this PR, #764)
+
+The region and its map, its computer nations, the server's view of it and the admin's way in. Nothing of it is in any
+list, so no real player meets it. See "The region itself" under Decisions above for the geography and the computer
+nations, and why the referee learns them in PR 6.
 
 - **Scope.**
-  - `REGION_FR` in the game, kept **out of `REGIONS`** (only `REG_BY_ID` knows it), so none of the fifty enumerations
-    can list it.
-  - Its geography, a map generated in the page (not baked into the real maps file), and a handful of computer nations
-    to start.
-  - `loadWorld` returns it apart (`world.hidden`), so the currency job and the region lists never see it, and
-    `civic-data.json` carries it apart.
-  - The save accepts `forbidden` only from a test account, in the `forbidden` database.
-  - The admin can observe it from Admin › Forbidden Reach.
+  - **The region** (`game/edictum.html`): `REGION_FR`, written next to `REGIONS` and kept **out of** it;
+    `REG_BY_ID` is the only thing that knows it (`REGIONS.concat([REGION_FR])`). Id `forbidden`, name "the Forbidden
+    Reach", French "les Confins interdits", 44 named landmasses, six computer nations, `cap: 350`.
+  - **Its map**, generated in the page from `REGION_FR.geo`: no frontier, no Southern Reaches, and never baked
+    (`scripts/bake-maps.mjs` walks `REGIONS`, so the maps file is unchanged).
+  - **The server's view** (`jobs/fx/world.mjs`): `loadWorld` evaluates `REGION_FR` beside `REGIONS_EXTRA` and returns it
+    apart, as `world.hidden`. `world.regions` is exactly what it was, and `loadWorld` throws if the Reach ever turns up
+    in it. `tools/build-civic.mjs` measures and draws the Reach like any other region but writes it apart, so
+    `functions/civic-data.json` gains `hidden` and its `regions` is byte-identical. The currency job, the World
+    Ranking, statistics and every region list see the regions they saw before.
+  - **The save** (`functions/civic.js`): `saveRegion(db, reg)` replaces `regions.has(p.reg)` in `saveInput` and asks the
+    database the call is in (`functions/db.js`): the real regions for a real caller, the Forbidden Reach alone for a
+    test account. `functions/efo.js` knows the Reach by id (its room, 350, and its name) while its `REGIONS` stays the
+    real world's, so no evaluation, label or report gains it.
+  - **The admin's way in** (`fbrObsSection` on `admin-forbidden`): a section that says what the region is, names its
+    computer nations and offers "Observe the Forbidden Reach", which calls `obsEnter('forbidden')`. `obsEnter` refuses
+    the Reach to anyone who is not an admin, and that button is the only door: it is on no other page, and the World
+    page offers neither a move to the Reach nor a visit, because the region is in no list.
+  - **The observer's data** (`src/shim.js`): `boot()` asks `observingFr()` whether this tab is observing the Reach
+    (`sessionStorage` `edictum.observe`, and not the player view) and, if it is, points `A.fs` at `E.frDb(app)` and sets
+    `A.dbPath` to `forbidden`, which the two REST reads (`revisionOf`, `count`) now use instead of a hard-coded
+    `(default)`. So an observing tab reads the Reach's database and nothing else; the shim is the only caller of
+    `frDb`, and the game never calls it.
+  - Nothing joins the gate's registry: no player-visible addition, and the admin-only section needs no gate.
+- **Known gaps, for PR 6.** An admin observing the Reach is a *real* account, so its `civic` calls still run in
+  `(default)` and the ops that name a region (`state`, `online`) are refused there for `forbidden` ("Choose a region.").
+  The page swallows it: the map, the computer nations, the region's description and its lists are page-side and work.
+  The Assembly's records and who is online stay empty until PR 6 brings the test accounts whose calls reach the Reach's
+  own database. Writes in `forbidden` still fire no trigger (PR 4; PR 11).
 - **Acceptance.**
-  - `REGIONS`, the founding list, the World page, region counts, the Dispatch, the Council and every admin region
-    filter are unchanged (a snapshot test of their region ids).
-  - A real account's save naming `forbidden` is refused by the server and the rules.
-  - The admin's observer view of the region opens.
+  - `REGIONS`, the founding list, the World page and region counts, the Dispatch's regions, the Council, every admin
+    region filter, `loadWorld().regions` and `civic-data.json`'s regions are exactly the lists they were before the
+    region existed, id for id (the snapshot was taken from `main` first).
+  - A real account's save naming `forbidden` is refused by the server and by the rules, and writes nothing in either
+    database; a test account's save naming a real region is refused the same way; a test account's save naming
+    `forbidden` founds a nation in `forbidden` alone.
+  - The admin's observer view opens, draws the region's generated map and shows its six computer nations, reading the
+    `forbidden` database and asking the real one for nothing while it observes.
+  - A player's game has the 27 regions it always had and nothing in it names the Forbidden Reach.
+  - Every existing suite passes unchanged, and the `ca-dark` checks stay green.
+- **Tests.**
+  - `test/region-ids.json`: the nine lists of region ids, taken from `main` before anything changed, and compared with
+    the live ones by `test/forbidden-region.test.mjs`.
+  - `test/forbidden-region.test.mjs` (in `test:fx`): the snapshot; `REGION_FR` out of `REGIONS` and nothing walking
+    `REG_BY_ID`; the geography through `mapKit` (land, landmasses, islands, capitals, and that `bakeMaps` never bakes
+    it); the computer nations, and that the referee's table is built from `DATA.regions` alone; `loadWorld`'s `hidden`
+    and `civic-data.json`'s; `obsEnter` run in a `vm`, which lets an admin into the Reach and nobody else; and the
+    shim's boot block.
+  - `test/forbidden-region-save.test.mjs` (in `test:admin`): the three save cases through the Functions emulator, with
+    both databases snapshot whole before and after.
+  - `test/rules.test.mjs` and `test/forbidden-db-rules.test.mjs`: a record naming `forbidden` refused under the real
+    rules, and one naming a real region refused behind the wall.
+  - The browser suite `forbidden-region` (`test/forbidden-region-e2e.mjs`, group 11): a player's game, the admin's
+    section, the observer's map and computer nations, which database each tab asks, and the way home.
 - **Depends on** 4. Behind the gate.
 
 ### 6. Test nations linked to the account (#766)
@@ -660,3 +759,7 @@ GitHub issue.
 3. **A ban.** A ban does not take the role away by itself: an admin takes it away on the holders' list (a banned player
    cannot be given it). Should a ban take it away by itself?
 4. **Admins.** An admin may hold the role, like any registered player, and then gets the letter and the page too.
+5. **The Reach's geography** (PR 5). Broken continents, long archipelagos and open water: 41,872 hexes of land in 136
+   landmasses, three of them large, 34 islands, room for 350 nations. It is generated from eight numbers in
+   `REGION_FR.geo`, so another shape is a one-line change and a rebuild. Say the word if you want more land, fewer
+   islands, or one continent.

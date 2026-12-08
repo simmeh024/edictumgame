@@ -23,7 +23,10 @@ const flush=()=>new Promise(r=>setImmediate(r));
 function page({frRole=false,isOwner=false,pv=null,obs='',view='nation',lang='en',answers={},fresh=false,player=null}={}){
   const calls=[],toasts=[],snaps=[],merges=[],timers=[],went=[];
   const S={uid:'me',view,frRole,isOwner,nation:{name:'Testland'},msgPeer:null};
+  /* the region itself (PR 5): REG_BY_ID alone knows it, and the admin page's "The region" section reads it */
+  const FR_R={id:'forbidden',name:'the Forbidden Reach',short:'A region that appears on no map',geo:{lat:[34,-22]},npcs:[{name:'Nullmark'},{name:'Errata'}]};
   const ctx={S,PV:pv,OBS:obs,esc,regName:id=>({greywater:'Greywater',terra:'Terra'})[id]||'a distant region',adminTime:t=>'T'+t,fmtDate:t=>'D'+t,
+    REG_BY_ID:{forbidden:FR_R},regClimate:()=>'Warm to subtropical',regCap:()=>350,fmt0:v=>String(v),cap1:x=>String(x).charAt(0).toUpperCase()+String(x).slice(1),obsEnter:()=>{},
     uiLang:()=>lang,FR_UI:{},OFFICES:{},DM_SOURCES:[],dmSeal:(b,i,p)=>`<svg data-b="${b}">${p}</svg>`,dmSetPeer:id=>{S.msgPeer=id;},
     messagesView:()=>'<ol class="bubs">letters</ol><p class="hint dm-note">Offices write…</p>',
     adminMentorRole:()=>'<div class="adp-role">Mentor</div>',ADMX:{player},
@@ -52,7 +55,11 @@ test('the Forbidden Reach is in no list of real regions: not the game’s, not t
   assert.ok(!inRules[1].includes('forbidden'),'not among the regions a save may name');
   const data=JSON.parse(readFileSync(new URL('../functions/civic-data.json',import.meta.url),'utf8'));
   assert.ok(!data.regions.some(r=>r.id==='forbidden'),'not among the regions the server saves');
-  assert.ok(!/id:'forbidden'/.test(game),'no region of that id in the game yet');
+  /* PR 5 added the region itself (REGION_FR), kept out of REGIONS: REG_BY_ID alone knows it, so no list, count,
+     picker or ranking of the real world can reach it (test/forbidden-region.test.mjs holds the snapshot) */
+  assert.ok(/^const REGION_FR=\{$/m.test(game),'the region itself is in the game');
+  assert.ok(/^const REGIONS=\[REGION_MER\]\.concat\(REGIONS_EXTRA\);$/m.test(game),'and REGIONS is the real regions alone');
+  assert.ok(!loadWorld(game).regions.some(r=>r.id==='forbidden'),'nor is it among the regions the jobs read');
 });
 
 test('without the role there is nothing: no menu entry, no letter, no Ministry among the offices, no read, and the page goes back to the nation',()=>{
