@@ -18,6 +18,7 @@
      - a field the update adds to a nation's record goes into CA_FIELDS under its part.
      - a scheduled job, or any code that has the region at hand, asks caOn(reg, part, await caParts(db)). */
 import { HttpsError } from 'firebase-functions/v2/https';
+import { defaultDb, dbName, DEFAULT_DB, isTestCaller } from './db.js';
 
 /* the region's id: the Forbidden Reach (functions/forbidden.js FR_REGION), where every part is always on */
 export const CA_REG = 'forbidden';
@@ -66,12 +67,14 @@ export function caOn(reg, part, parts) {
   return reg === CA_REG || (!!parts && typeof parts === 'object' && has(parts, part) && parts[part] === true);
 }
 
-/* the switches, read at most every 30 seconds by an instance: a switch turned on reaches the server within that */
+/* the switches, read at most every 30 seconds by an instance: a switch turned on reaches the server within that. They
+   are the real world's, so they are read from (default) whoever calls (functions/db.js): given the Forbidden Reach's
+   database, caParts reads (default)'s, and what it keeps is always theirs */
 const TTL = 30e3;
 let kept = null;
 export async function caParts(db, now = Date.now()) {
   if (kept && now - kept.at < TTL) return kept.parts;
-  const s = await db.doc(CA_DOC).get();
+  const s = await (dbName(db) === DEFAULT_DB ? db : defaultDb()).doc(CA_DOC).get();
   kept = { at: now, parts: caPartsOf(s.exists ? s.data() : null) };
   return kept.parts;
 }
@@ -86,9 +89,9 @@ export async function caGate(db, reg, part) {
 }
 
 /* the caller's region: a Forbidden Reach test account's is the Forbidden Reach (its claim frt, part 0, PR 6), anyone
-   else's is their nation's */
+   else's is their nation's. The same test as the one that picks the caller's database (functions/db.js) */
 export async function caRegionOf(db, auth) {
-  if (auth && auth.token && auth.token.frt) return CA_REG;
+  if (isTestCaller(auth)) return CA_REG;
   if (!auth || !auth.uid) return '';
   const [n] = await db.getAll(db.doc('nations/' + auth.uid), { fieldMask: ['reg'] });
   const reg = n && n.exists ? n.get('reg') : '';

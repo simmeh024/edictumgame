@@ -18,7 +18,7 @@
    kept when the nation is renamed so links already shared still work. joinCard/<uid> {s, img?, h?, at?}: the player's
    slug and picture. Server only (firestore.rules); both go with the account (functions/accounts.js, close). A banned
    player's link still opens the game, without their name, picture or recruiting. */
-import { getFirestore } from 'firebase-admin/firestore';
+import { getFirestore } from './db.js';
 import DATA from './civic-data.json' with { type: 'json' };
 
 export const JOIN_SLUG = /^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$/, JOIN_VIA = /^[a-z]{1,8}$/;

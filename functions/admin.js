@@ -1,7 +1,8 @@
 // Staff-only operations. Audit events use authenticated identities and server time; clients cannot edit them.
 import { GIF_RATINGS, GIF_BASE, gifCfgReset } from './gifs.js';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
-import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
+import { getFirestore, inCaller, perDb } from './db.js';
 import { getAuth } from 'firebase-admin/auth';
 import { registered, banMarks, regionClosed } from './eligibility.js';
 import { nationText } from './nationtext.js';
@@ -49,17 +50,20 @@ const text = (v, max = 128) => typeof v === 'string' ? v.trim().slice(0, max) : 
 const id = v => { const s = text(v); if (!s || s.includes('/')) throw new HttpsError('invalid-argument', 'A valid record ID is required.'); return s; };
 const ms = v => v?.toMillis?.() || 0;
 const key = s => String(s || '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
-let directory = null, directoryAt = 0, onlineSet = null, onlineAt = 0;
+/* the directory, who is online, the engagement scores and the Statistics page's count, kept for each database
+   (functions/db.js), so the Forbidden Reach's never answer for the real world */
+const kept = perDb(() => ({ directory: null, directoryAt: 0, onlineSet: null, onlineAt: 0, engaged: null, engagedAt: 0, counted: null, counting: null }));
 /* Online now: a game tab in front reports its save health at least once a minute (src/shim.js, healthSoon), so a
    player with a report in the last ONLINE_MS has the game open. Cached briefly, like the directory. */
 const ONLINE_MS = 3 * 60000;
 async function online(db, refresh) {
-  if (!onlineSet || refresh || Date.now() - onlineAt > 20000) {
+  const K = kept(db);
+  if (!K.onlineSet || refresh || Date.now() - K.onlineAt > 20000) {
     const qs = await db.collection('saveHealth').where('t', '>', Timestamp.fromMillis(Date.now() - ONLINE_MS)).select('uid').get();
-    onlineSet = new Set(qs.docs.map(d => d.get('uid')).filter(Boolean));
-    onlineAt = Date.now();
+    K.onlineSet = new Set(qs.docs.map(d => d.get('uid')).filter(Boolean));
+    K.onlineAt = Date.now();
   }
-  return onlineSet;
+  return K.onlineSet;
 }
 /* last activity filters: within the last hour, day or week, or quiet for over a week or a month */
 const ACT = { h1: t => t >= Date.now() - 3600000, d1: t => t >= Date.now() - 86400000, d7: t => t >= Date.now() - 7 * 86400000, old7: t => t < Date.now() - 7 * 86400000, old30: t => t < Date.now() - 30 * 86400000 };
@@ -70,22 +74,23 @@ const SORTS = { eng: (a, b) => (b.eng?.[0] ?? -1) - (a.eng?.[0] ?? -1), act: (a,
 const tOf = p => typeof p.t === 'number' ? p.t : ms(p.t);
 /* the engagement scores the statistics last wrote (statsEngage, eight small documents), kept a minute per instance
    like the directory, so a count made on another instance shows soon */
-let engaged = null, engagedAt = 0;
 async function engagement(db, refresh) {
-  if (!engaged || refresh || Date.now() - engagedAt > 60000) { engaged = await loadEngage(db).catch(() => ({ at: 0, m: new Map() })); engagedAt = Date.now(); }
-  return engaged;
+  const K = kept(db);
+  if (!K.engaged || refresh || Date.now() - K.engagedAt > 60000) { K.engaged = await loadEngage(db).catch(() => ({ at: 0, m: new Map() })); K.engagedAt = Date.now(); }
+  return K.engaged;
 }
 async function players(db, data) {
   // Read only the small public summaries, cached for a minute. Legacy nations need no migration.
-  if (!directory || data.refresh === true || Date.now() - directoryAt > 60000) {
+  const K = kept(db);
+  if (!K.directory || data.refresh === true || Date.now() - K.directoryAt > 60000) {
     const qs = await db.collection('summaries').select('name', 'reg', 'pop', 't').get();
-    directory = qs.docs.map(d => ({ uid: d.id, ...d.data() })).sort((a, b) => String(a.name).localeCompare(String(b.name)));
-    directoryAt = Date.now();
+    K.directory = qs.docs.map(d => ({ uid: d.id, ...d.data() })).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    K.directoryAt = Date.now();
   }
   const q = key(text(data.q, 128)), reg = text(data.reg, 40), act = text(data.act, 8), en = text(data.eng, 8), sort = text(data.sort, 8);
   const [on, E] = await Promise.all([online(db, data.refresh === true), engagement(db, data.refresh === true)]);
   const eng = p => E.m.get(p.uid) || null;
-  let matches = directory.filter(p => (!reg || p.reg === reg) && (!q || key(p.name).includes(q) || key(p.uid).includes(q))
+  let matches = K.directory.filter(p => (!reg || p.reg === reg) && (!q || key(p.name).includes(q) || key(p.uid).includes(q))
     && (act !== 'online' || on.has(p.uid)) && (!ACT[act] || ACT[act](tOf(p))) && (!ENG[en] || ENG[en](eng(p))));
   if (q && !text(data.q).includes('/') && !matches.some(p => p.uid === text(data.q))) {
     const direct = await db.doc('summaries/' + text(data.q)).get();
@@ -94,7 +99,7 @@ async function players(db, data) {
   if (SORTS[sort]) matches = matches.map(p => ({ ...p, eng: eng(p) })).sort((a, b) => SORTS[sort](a, b) || String(a.name).localeCompare(String(b.name)));
   const offset = Number.isSafeInteger(data.offset) && data.offset >= 0 ? data.offset : 0;
   const page = matches.slice(offset, offset + 50).map(p => ({ ...p, on: on.has(p.uid), eng: eng(p) }));
-  return { players: page, total: matches.length, online: on.size, next: offset + 50 < matches.length ? offset + 50 : null, at: directoryAt, engAt: E.at };
+  return { players: page, total: matches.length, online: on.size, next: offset + 50 < matches.length ? offset + 50 : null, at: K.directoryAt, engAt: E.at };
 }
 // Who is behind a nation, from Firebase Authentication itself, never from the nation's shared record.
 // Email link sign-in is Firebase's 'password' provider; Discord is a custom claim (functions/discord.js).
@@ -348,15 +353,15 @@ async function audit(db, data) {
 }
 /* The Statistics page (functions/stats.js): every nation and account is read once and kept for ten minutes per
    instance, so moving between regions costs nothing; 'refresh' counts again. Two requests at once share one count. */
-let counted = null, counting = null;
 async function stats(db, data) {
-  const reg = text(data.reg, 40);
+  const reg = text(data.reg, 40), K = kept(db);
   if (reg && !REGIONS.has(reg)) throw new HttpsError('invalid-argument', 'Choose a region.');
-  if (!counted || data.refresh === true || Date.now() - counted.at > 600000) {
-    counting = counting || gather(db, (max, token) => getAuth().listUsers(max, token), { regions: [...REGIONS] })
-      .then(async g => { counted = g; await saveEngage(db, g).then(() => { engaged = null; }, () => {}); return g; }).finally(() => { counting = null; });
-    await counting;
+  if (!K.counted || data.refresh === true || Date.now() - K.counted.at > 600000) {
+    K.counting = K.counting || gather(db, (max, token) => getAuth().listUsers(max, token), { regions: [...REGIONS] })
+      .then(async g => { K.counted = g; await saveEngage(db, g).then(() => { K.engaged = null; }, () => {}); return g; }).finally(() => { K.counting = null; });
+    await K.counting;
   }
+  const counted = K.counted;
   if (!counted.more) counted.more = await gatherMore(db, counted.at);
   return { ...summarize(counted, reg), more: moreSummary(counted, counted.more, reg) };
 }
@@ -380,7 +385,7 @@ async function statsExport(db) {
   const world = await stats(db, {});
   const regions = {};
   for (const r of REGIONS) regions[r] = await stats(db, { reg: r });
-  const shop = await shopStats(db);
+  const shop = await shopStats(db), counted = kept(db).counted;
   const nations = counted.rows.map(x => ({ id: x.id, reg: x.reg, name: x.name, pop: x.pop, founded: x.founded, lastActive: x.t, decided: x.dec,
     decided14d: x.r14, daysPlayed14d: x.d14, cities: x.cities, claims: x.claims, edictPace: x.freq, inbox: x.inbox, engagement: x.eng?.[0] ?? null,
     tutorialSteps: x.tut.length, tutorialLists: x.lists, features: x.f.concat(x.f2 || []), edictsInForce: x.pol || [], achievements: x.ach || [],
@@ -407,6 +412,7 @@ async function balance(db, data) {
   const reg = text(data.reg, 40);
   if (reg && !REGIONS.has(reg)) throw new HttpsError('invalid-argument', 'Choose a region.');
   await stats(db, { refresh: data.refresh === true });
+  const counted = kept(db).counted;
   return { ...balanceOf(counted.rows.filter(r => !reg || r.reg === reg), counted.at), reg };
 }
 /* The Shop statistics page (functions/shop-stats.js): the shop's billing records are few, so they are read whole
@@ -427,8 +433,8 @@ async function shopStats(db) {
   const uids = [...new Set([...out.recent.flatMap(r => [r.uid, r.payer]), ...out.fgift.recent.map(r => r.uid), ...out.given.recent.map(r => r.uid)].filter(Boolean))];
   const names = {};
   if (uids.length) for (const n of await db.getAll(...uids.map(u => db.doc('nations/' + u)), { fieldMask: ['name'] })) if (n.exists) names[n.id] = text(n.get('name'), 80);
-  if (!counted) await stats(db, {});
-  return { ...out, on: cfg.exists, names, timing: buyerTiming(all(tx), counted.rows), fx };
+  if (!kept(db).counted) await stats(db, {});
+  return { ...out, on: cfg.exists, names, timing: buyerTiming(all(tx), kept(db).counted.rows), fx };
 }
 /* The page shows money in euro and Mexican peso: the ECB's rates (functions/shop-stats.js, parseEcb), fetched at most every
    six hours and kept in shopMeta/ecb, so when the ECB cannot be reached the last rates still serve (marked stale). Null when
@@ -721,7 +727,7 @@ async function mutate(db, actor, data) {
     }
     if (text(data.report)) await db.doc('reports/' + id(data.report)).delete();
     await db.collection('adminAudit').add({ ...common, name, outcome: 'completed', at: FieldValue.serverTimestamp() });
-    directoryAt = 0;
+    kept(db).directoryAt = 0;
     return { ok: true };
   } catch (e) {
     await db.collection('adminAudit').add({ ...common, outcome: 'failed', error: text(e.code || 'unknown', 64), at: FieldValue.serverTimestamp() });
@@ -848,7 +854,9 @@ async function allianceChat(db, actor, data) {
   await db.collection('adminAudit').doc().set({ actor, action: 'alliance_chat_read', target: aid, name: text(A.get('name'), 80), outcome: 'completed', at: FieldValue.serverTimestamp() });
   return { aid, name: text(A.get('name'), 80), limited: qs.size === 300, posts };
 }
-export const adminConsole = onCall({ region: 'europe-west1', maxInstances: 5, memory: '512MiB', timeoutSeconds: 300 }, async req => {
+/* run in its caller's context (functions/db.js): a Forbidden Reach test account's call reads and writes the Reach's
+   own database, anyone else's (default) */
+export const adminConsole = onCall({ region: 'europe-west1', maxInstances: 5, memory: '512MiB', timeoutSeconds: 300 }, inCaller(async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const d = req.data || {}, db = getFirestore(), actor = req.auth.uid;
   // the ship-dark gate (functions/ca-gate.js): an op of Operation Citadel Ares is refused outside the Forbidden Reach while
@@ -920,7 +928,7 @@ export const adminConsole = onCall({ region: 'europe-west1', maxInstances: 5, me
   if (d.op === 'region') return setRegion(db, actor, d);
   if (d.op === 'regionDefault') return setDefaultRegion(db, actor, d);
   // the Forbidden Reach role (functions/forbidden.js): give it to a player, take it away, list the holders
-  if (FR_ADMIN_OPS.includes(d.op)) return frAdmin(db, actor, d);
+  if (FR_ADMIN_OPS.includes(d.op)) return frAdmin(actor, d);
   if (d.op === 'moderate') return mutate(db, actor, d);
   if (d.op === 'note') return note(db, actor, d);
   if (d.op === 'letters') return lettersOp(db, actor, d);
@@ -941,6 +949,6 @@ export const adminConsole = onCall({ region: 'europe-west1', maxInstances: 5, me
   if (EFO_OPS.includes(d.op)) return efoAdmin(db, actor, d);
   // Recently dissolved, and putting one back (functions/gone.js)
   if (d.op === 'gone') return goneList(db);
-  if (d.op === 'restore') { const r = await goneRestore(db, actor, d); directoryAt = 0; return r; }
+  if (d.op === 'restore') { const r = await goneRestore(db, actor, d); kept(db).directoryAt = 0; return r; }
   throw new HttpsError('invalid-argument', 'Unknown console request.');
-});
+}));

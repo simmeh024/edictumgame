@@ -3,6 +3,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { eligibility, refuse, DAY } from './eligibility.js';
 import { FC, FC_REPORT, fcId, fcIdOk, fcTimes, fcPhase as fcPhase0, fcPrev, fcStars, fcDuty, fcRank, fcDeal, fcFlagText, fcScore, fcSuspect } from './flagcomp-core.js';
 import { fcAward } from './flagcomp-prize.js';
+import { dbName } from './db.js';
 
 /* The flag competition: one a month for every region together, kept wholly here (civic ops fc*), so nobody can see
    whose flag they are scoring, read a score before the end, or write one.
@@ -240,13 +241,15 @@ async function fcCloseNow(db, who) {
   return { ok: true };
 }
 
-/* close this month's competition once its judging is over, and last month's if nobody came by in time */
+/* close this month's competition once its judging is over, and last month's if nobody came by in time (one closing at a
+   time in each database: functions/db.js) */
 const closing = new Map();
 async function closeDue(db, now) {
   const id = fcId(now);
   for (const c of [fcPrev(id), id]) if (fcPhase(c, now) === 'done') {
-    if (!closing.has(c)) closing.set(c, fcClose(db, c, now).finally(() => closing.delete(c)));
-    await closing.get(c);
+    const k = dbName(db) + '|' + c;
+    if (!closing.has(k)) closing.set(k, fcClose(db, c, now).finally(() => closing.delete(k)));
+    await closing.get(k);
   }
 }
 /* the results: work out the order, publish the podium (once), grant the winner's Club month (once), then write the

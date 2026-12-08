@@ -1,7 +1,7 @@
 // Opt in per Firebase project so existing deployments do not need a Discord secret.
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import { defineSecret } from 'firebase-functions/params';
-import { getFirestore } from 'firebase-admin/firestore';
+import { getFirestore } from './db.js';
 import { randomUUID } from 'node:crypto';
 import { dispatchMessages, isPublication, nonceFor, sendPart } from './discord-dispatch-core.js';
 

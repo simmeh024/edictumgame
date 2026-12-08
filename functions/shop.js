@@ -76,7 +76,8 @@
    In the emulators (FUNCTIONS_EMULATOR) authConfig/paddle may also carry api (a stand-in for Paddle's API that the
    tests run) and skew (ms added to the server's clock), and env 'fake', with which the page skips Paddle.js. */
 import { onRequest, HttpsError } from 'firebase-functions/v2/https';
-import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
+import { getFirestore } from './db.js';
 import { refuse, eligibility, identity, DAY } from './eligibility.js';
 import { nationText } from './nationtext.js';
 import { joinPath, joinPage } from './join.js';

@@ -45,6 +45,7 @@ import { pace } from './pace.js';
 import { rcPicData } from './regionchat.js';
 import { slugOf, JOIN_SLUG, JOIN_VIA } from './join.js';
 import DATA from './civic-data.json' with { type: 'json' };
+import { perDb } from './db.js';
 
 export const RECRUIT_DAYS = 30, RECRUIT_WEEK = 7 * DAY, RECRUIT_GOAL = 14 * DAY, NOTE_MAX = 140;
 const RC_UID = /^[A-Za-z0-9_-]{6,128}$/;
@@ -90,14 +91,16 @@ export function quietRegion(reg, counts, open) {
   const avg = open.reduce((s, id) => s + (counts[id] || 0), 0) / open.length;
   return avg > 0 && (counts[reg] || 0) <= avg * RC_QUIET;
 }
-let QUIET = { at: 0, counts: null, open: null };
+/* kept 5 minutes (for each database: functions/db.js) */
+const quietIn = perDb(() => ({ q: { at: 0, counts: null, open: null } }));
 export async function regionCounts(db, now = Date.now()) {
+  const Q = quietIn(db), QUIET = Q.q;
   if (QUIET.counts && now - QUIET.at < 5 * 60e3) return QUIET;
   const ids = DATA.regions.map(r => r.id);
   const [live, ...status] = await db.getAll(db.doc('home/live'), ...ids.map(id => db.doc('regionStatus/' + id)));
   const r = live.exists && live.get('r') && typeof live.get('r') === 'object' ? live.get('r') : null;
-  QUIET = { at: now, counts: r ? Object.fromEntries(ids.map(id => [id, Number(r[id]?.n) || 0])) : null, open: ids.filter((id, i) => !regionClosed(status[i], id)) };
-  return QUIET;
+  Q.q = { at: now, counts: r ? Object.fromEntries(ids.map(id => [id, Number(r[id]?.n) || 0])) : null, open: ids.filter((id, i) => !regionClosed(status[i], id)) };
+  return Q.q;
 }
 
 /* the first mark of each kind on this account's trail, naming the first recruiter only; extra fields go with the first */

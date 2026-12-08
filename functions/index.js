@@ -49,7 +49,8 @@
    when the hex was d's. s stays for builds older than that, which check only it. */
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { initializeApp } from 'firebase-admin/app';
-import { getFirestore, FieldValue, FieldPath } from 'firebase-admin/firestore';
+import { FieldValue, FieldPath } from 'firebase-admin/firestore';
+import { getFirestore, dbName, inCaller } from './db.js';
 import crypto from 'node:crypto';
 export { adminConsole } from './admin.js';
 export { accounts } from './accounts.js';
@@ -75,7 +76,8 @@ import { FADE, fadeClock, fadeStage } from './fade-rules.js';
 import { caGateOp } from './ca-gate.js';
 
 initializeApp();
-const db = getFirestore();
+/* each request reads and writes its caller's database (functions/db.js): a Forbidden Reach test account's is the Reach's
+   own, anyone else's (default). So every function below asks getFirestore() for it */
 
 const REGION = 'europe-west1';  // beside Firestore (eur3); src/shim.js calls it here
 const SEAL = 'edictum-battle-1', SEAL2 = 'edictum-battle-2';
@@ -88,9 +90,11 @@ const READY_BASE = 14, RESERVE = 4, SLACK = 1;   // 6 and 2 until 7 December 202
 const TILT = 20;
 const str = (v, k = 40) => typeof v === 'string' ? v.slice(0, k) : '';
 
-let KEY = null;
+/* the key, once read, for each database (functions/db.js) */
+const KEY = new Map();
 async function signingKey() {
-  if (KEY) return KEY;
+  const db = getFirestore(), name = dbName(db);
+  if (KEY.has(name)) return KEY.get(name);
   const ref = db.doc('referee/key');
   let s = await ref.get();
   if (!s.exists) {
@@ -100,8 +104,9 @@ async function signingKey() {
     try { await db.batch().create(ref, { priv, pub, at }).set(db.doc('referee/pub'), { k: pub, at }).commit(); } catch (e) { /* made meanwhile */ }
     s = await ref.get();
   }
-  KEY = crypto.createPrivateKey(s.get('priv'));
-  return KEY;
+  const key = crypto.createPrivateKey(s.get('priv'));
+  KEY.set(name, key);
+  return key;
 }
 function sealText(uid, c, t, w) { return [SEAL, uid, c, t, w || ''].join('|'); }
 function sealText2(uid, c, t, w, d) { return [SEAL2, uid, c, t, w || '', d].join('|'); }
@@ -131,11 +136,12 @@ function readiness(state, pol, now, drills, mil) {
 }
 
 async function battle(uid, data) {
+  const db = getFirestore();
   const who = await identity(uid);
   const c = data.c, d = data.d, w = isId(data.w) ? data.w : '';
   if (!Number.isInteger(c) || c < 0 || c > 1e6 || !isId(d) || d === uid || typeof data.p !== 'number' || !isFinite(data.p))
     throw new HttpsError('invalid-argument', 'A battle needs a hex, a nation and the odds.');
-  if(d===EXILE_ID)await refreshExileNPC(db);
+  if(d===EXILE_ID)await refreshExileNPC();
   const npc = DATA.regions.some(r => r.npcs.some(n => n.id === d));
   const help = [...new Set(Array.isArray(data.h) ? data.h.filter(isId) : [])].filter(id => id !== uid && id !== d && !id.startsWith('npc-')).slice(0, 8);
   /* k: the attack's own id (game/edictum.html, attack), its log entry's: asked again after the answer was lost on the way,
@@ -299,6 +305,7 @@ async function battle(uid, data) {
 
 /* lay siege to a player's capital (war, round two): see the top of this file */
 async function siege(uid, data) {
+  const db = getFirestore();
   const who = await identity(uid);
   const d = data.d, c = data.c;
   if (!isId(d) || d === uid || d.startsWith('npc-') || !Number.isInteger(c) || c < 0 || c > 1e6)
@@ -349,11 +356,12 @@ async function siege(uid, data) {
    -> {ok: true, id, doc, again?} or {ok: false, why: 'gone' | 'late'}.
    csieges/{a}_{d}_{c}_{t} {reg, a, d, c, t, ms, p, st: 'on'|'took', an, dn, cn, m?, mt?, tt?} */
 async function csiege(uid, data) {
+  const db = getFirestore();
   const who = await identity(uid);
   const d = data.d, c = data.c, p = data.p;
   if (!isId(d) || d === uid || !Number.isInteger(c) || c < 0 || c > 1e6 || typeof p !== 'number' || !isFinite(p) || p < 0 || p > 1e5)
     throw new HttpsError('invalid-argument', 'A siege needs a nation, a city and its people.');
-  if (d === EXILE_ID) await refreshExileNPC(db);
+  if (d === EXILE_ID) await refreshExileNPC();
   const npc = DATA.regions.some(r => r.npcs.some(n => n.id === d)), other = npc ? uid : d;
   return db.runTransaction(async tx => {
     const [me, ban, modMe, foe, modFoe, holdFoe] = await tx.getAll(db.doc('nations/' + uid), db.doc('bans/' + uid), db.doc('mod/' + uid),
@@ -391,6 +399,7 @@ async function csiege(uid, data) {
   });
 }
 async function csiegeAdj(uid, data) {
+  const db = getFirestore();
   const id = data.id, m = data.m;
   if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{3,200}$/.test(id) || !CSG_MULTS.includes(m)) throw new HttpsError('invalid-argument', 'A siege, and how to change it.');
   return db.runTransaction(async tx => {
@@ -422,6 +431,7 @@ function fadeOff(snap, hold, now) { const c = fadeOf(snap, hold, now); return !!
    peaceWaitMs). The nation asking counts as active: it is playing this very moment. */
 function fadeStageOf(snap, hold, now) { return fadeStage(fadeOf(snap, hold, now), now); }
 async function lndPair(uid, d) {
+  const db = getFirestore();
   const [me, foe, ban, modMe, modFoe] = await db.getAll(db.doc('nations/' + uid), db.doc('nations/' + d), db.doc('bans/' + uid), db.doc('mod/' + uid), db.doc('mod/' + d));
   if (ban.exists) return { why: 'banned' };
   if (!me.exists) return { why: 'nation' };
@@ -433,6 +443,7 @@ async function lndPair(uid, d) {
   return { me, foe };
 }
 async function landing(uid, data) {
+  const db = getFirestore();
   const who = await identity(uid);
   const d = data.d, c = data.c, at = data.at;
   if (!isId(d) || d === uid || d.startsWith('npc-') || !Number.isInteger(c) || c < 0 || c > 1e6 || typeof at !== 'number' || !isFinite(at))
@@ -451,6 +462,7 @@ async function landing(uid, data) {
   return { ok: true, t: now };
 }
 async function abandon(uid, data) {
+  const db = getFirestore();
   const who = await identity(uid);
   const d = data.d, c = data.c;
   if (!isId(d) || d === uid || d.startsWith('npc-') || !Number.isInteger(c) || c < 0 || c > 1e6)
@@ -471,6 +483,7 @@ async function abandon(uid, data) {
 }
 
 async function forget(uid) {
+  const db = getFirestore();
   if ((await db.doc('nations/' + uid).get()).exists) return { ok: false, why: 'nation' };
   /* dormant decay: a hold on its clock and the time it was last told, for a nation that is gone */
   await Promise.all(['fadeHold/', 'fadeNote/'].map(c => db.doc(c + uid).delete().catch(() => {})));
@@ -495,11 +508,11 @@ async function forget(uid) {
 }
 
 /* one vCPU serves up to 80 battles at once (a smaller share of one serves a single request); KEY, the only state
-   kept between requests, is the same key for all of them */
-export const referee = onCall({ region: REGION, maxInstances: 20, cpu: 1, memory: '512MiB', concurrency: 80, timeoutSeconds: 20 }, async req => {
+   kept between requests, is the same key for all of them in one database. Run in its caller's context (functions/db.js) */
+export const referee = onCall({ region: REGION, maxInstances: 20, cpu: 1, memory: '512MiB', concurrency: 80, timeoutSeconds: 20 }, inCaller(async req => {
   const uid = req.auth && req.auth.uid;
   if (!uid) throw new HttpsError('unauthenticated', 'Sign in first.');
-  const data = req.data && typeof req.data === 'object' ? req.data : {};
+  const db = getFirestore(), data = req.data && typeof req.data === 'object' ? req.data : {};
   // the ship-dark gate (functions/ca-gate.js): an op of Operation Citadel Ares is refused outside the Forbidden Reach while
   // its part is off; any other op reads nothing here
   await caGateOp(db, req.auth, data.op);
@@ -525,4 +538,4 @@ export const referee = onCall({ region: REGION, maxInstances: 20, cpu: 1, memory
     return r;
   }
   throw new HttpsError('invalid-argument', 'Unknown request.');
-});
+}));

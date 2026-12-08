@@ -1,5 +1,5 @@
 import {onSchedule} from 'firebase-functions/v2/scheduler';
-import {getFirestore} from 'firebase-admin/firestore';
+import {getFirestore} from './db.js';
 import {logger} from 'firebase-functions';
 import {runExileTimer} from './haalesh-exile.js';
 import {runGreywaterTide} from './greywater-tide.js';

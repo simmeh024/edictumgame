@@ -2,6 +2,7 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import { Timestamp } from 'firebase-admin/firestore';
 import { createHash } from 'node:crypto';
 import { refuse } from './eligibility.js';
+import { perDb } from './db.js';
 
 /* GIFs in the chats (7 December 2026: the owner asked "can we add giphy to the chat somehow?", then chose "GIPHY,
    cached"). A player searches GIPHY through this server, never from their own browser, so the API key stays here and
@@ -59,18 +60,19 @@ export function gifTrim(body, rating) {
 export const gifKey = (rating, q, page) => (q ? 'q' : 'trend') + ':' + rating + ':' + page + ':' + q;
 const hashOf = k => createHash('sha256').update(k).digest('hex').slice(0, 40);
 
-/* the GIPHY settings, read once a minute at most */
-let cfgMemo = null, cfgAt = 0;
-export function gifCfgReset() { cfgMemo = null; cfgAt = 0; }
+/* the GIPHY settings, read once a minute at most (for each database: functions/db.js) */
+const cfgs = perDb(() => ({ memo: null, at: 0 }));
+export function gifCfgReset() { cfgs.clear(); }
 async function gifCfg(db) {
-  if (cfgMemo && Date.now() - cfgAt < 60000) return cfgMemo;
+  const C = cfgs(db);
+  if (C.memo && Date.now() - C.at < 60000) return C.memo;
   const s = await db.doc('authConfig/giphy').get(), d = s.exists ? s.data() : {};
   const key = typeof d.key === 'string' && /^[A-Za-z0-9]{8,64}$/.test(d.key) ? d.key : '';
   /* another address for GIPHY only in the emulators (the tests' stand-in) */
   const base = process.env.FUNCTIONS_EMULATOR === 'true' && typeof d.base === 'string' && /^http:\/\/127\.0\.0\.1:\d{2,5}$/.test(d.base) ? d.base : GIF_BASE;
-  cfgMemo = { on: !!key && d.off !== true, key, rating: GIF_RATINGS.includes(d.rating) ? d.rating : 'pg', base };
-  cfgAt = Date.now();
-  return cfgMemo;
+  C.memo = { on: !!key && d.off !== true, key, rating: GIF_RATINGS.includes(d.rating) ? d.rating : 'pg', base };
+  C.at = Date.now();
+  return C.memo;
 }
 
 /* the player's searches in the last hour, and the GIFs they have been shown */

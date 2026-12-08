@@ -25,7 +25,7 @@
    straight back with a code that stands for that Discord account, so the tests need no Discord. */
 import { HttpsError } from 'firebase-functions/v2/https';
 import { getAuth } from 'firebase-admin/auth';
-import { getFirestore } from 'firebase-admin/firestore';
+import { getFirestore } from './db.js';
 import { refuse } from './eligibility.js';
 
 const API = 'https://discord.com/api/v10';

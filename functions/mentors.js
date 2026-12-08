@@ -55,6 +55,7 @@ import { FieldValue, FieldPath } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import { eligibility, refuse, registered } from './eligibility.js';
 import { serverTicket, SUPPORT, supportText } from './support.js';
+import { perDb } from './db.js';
 
 export const MT_PLAYER_OPS = ['mtAsk', 'mtTicket', 'mtMine', 'mtReply', 'mtSolve', 'mtClose', 'mtReport', 'mtApply', 'mtWithdraw'];
 export const MT_MENTOR_OPS = ['mtDesk', 'mtTake', 'mtAnswer', 'mtRelease', 'mtEscalate', 'mtTakeChat'];
@@ -664,13 +665,14 @@ const dutyOut = (s, now) => { const d = s && s.exists ? s.data() : null; return 
 const monthOut = s => s && s.exists ? { m: line(s.get('m'), 7), uid: s.get('uid') || null, nm: line(s.get('nm'), 80), th: num(s.get('th')), s: num(s.get('s')), a: num(s.get('a')), t: num(s.get('t')) } : null;
 
 /* what every desk shows alike (the questions on the boards and in the chats, and who is on duty), kept 30 seconds an
-   instance; a take or a solve here throws it away */
-let shared = null;
-export const mtDeskStale = () => { shared = null; };
+   instance (for each database: functions/db.js); a take or a solve here throws them away */
+const sharedIn = perDb(() => ({ kept: null }));
+export const mtDeskStale = () => { sharedIn.clear(); };
 async function deskShared(db, regions, now, refresh) {
+  const S = sharedIn(db), shared = S.kept;
   if (shared && !refresh && now - shared.at < 30000) return shared.v;
   const v = await Promise.all([deskBoard(db, regions, now), deskChats(db, regions, now), deskOnline(db, now)]).then(([board, chatQs, online]) => ({ board, chatQs, online }));
-  shared = { at: now, v };
+  S.kept = { at: now, v };
   return v;
 }
 /* help topics no mentor has answered or solved yet, younger than MT_BOARD_AGE, on every region's board and General
