@@ -177,9 +177,12 @@ await T.click('#help-tut [data-k="fxd"] [data-act="go"]'); await sleep(300);
 check('its other step opens the currency designer', /#customise(\/currency)?$/.test(T.url()) && !!(await T.$('#cz-sec-c')));
 await T.fill('#cu-f-cd', 'T1'); await T.click('#cu-form button[type="submit"]');
 check('a code that is not three to five letters is refused: the field keeps it, focused, and nothing is saved', await until(async () => await T.evaluate(() => document.activeElement?.id === 'cu-f-cd' && document.activeElement.value === 'T1'), 5000) && !((await localNation(T)).cur || {}).cd);
-// the reason comes as a toast, after any reward toasts already queued (each stays its reading time; a pointer on it holds it)
+// the reason comes as a toast, after any reward toasts already queued (each stays its reading time; a pointer on it holds it).
+// Counted as shown, on screen or waiting its turn, as the step's notice is: in CI (8 Dec 2026, #813) it was still
+// queued behind the reward notices after 30 s on a slow runner
 await T.mouse.move(1, 1);
-check('and says why', await until(async () => /cannot be a currency code: a code is three to five letters/.test(await toastsT()), 30000), await toastsT());
+const whyT = async () => await toastsSeenT() + ' | ' + await toastsT() + ' | ' + await toastsWaitT();
+check('and says why', await until(async () => /cannot be a currency code: a code is three to five letters/.test(await whyT()), 30000), `shown: ${await toastsSeenT()}; waiting: ${await toastsWaitT()}`);
 await T.fill('#cu-f-cd', 'TRS'); await T.click('#cu-form button[type="submit"]'); await sleep(400);
 check('three letters are saved as typed', await until(async () => ((await localNation(T)).cur || {}).cd === 'TRS', 5000));
 check('designing the currency pays the second: 6 more land credits and 10 more oil', await until(async () => (await credits()) === c0 + 12) && Math.abs((await oil()) - o0 - 20) < 0.01, `credits ${await credits()}, oil ${await oil()}`);
