@@ -1377,7 +1377,7 @@
  },
  {
   "suite": "forbidden",
-  "name": "The Forbidden Reach: inviting a nation from the admin portal, and the invitation in the game",
+  "name": "The Forbidden Reach: the role from the admin portal, the Ministry’s letter, and closing it in an open tab",
   "script": "test:forbidden",
   "functions": true,
   "fx": false,

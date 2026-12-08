@@ -146,6 +146,9 @@
     if (col === 'mentorDuty') return { on: !!(data && data.on), t: serverTime() };
     /* papers/<region>_<edition>: filed at the server's time (the rules insist) */
     if (col === 'papers') return Object.assign(JSON.parse(JSON.stringify(data == null ? {} : data)), { t: serverTime() });
+    /* frRole/<uid>: the holder's one write, "I understand" under the Ministry's letter, at the server's time (the rules
+       insist), whatever the game passes */
+    if (col === 'frRole') return { ok: serverTime() };
     if (col !== 'nations') return JSON.parse(JSON.stringify(data == null ? {} : data));
     var j = JSON.stringify(data == null ? {} : data);
     if (j.length > MAX_JSON) throw mapError({ code: 'too_large', message: 'This nation is too large to save (' + j.length + ' characters).' });
@@ -306,6 +309,7 @@
     if (col === 'space') { var s = typeof d.j === 'string' ? parse(d.j) : null; return isObj(s) ? Object.assign(s, { reg: d.reg, name: d.name, updatedAt: num(d.t) }) : null; }
     if (col === 'presence') return { t: millis(d.t) || 0 };
     if (col === 'mentorDuty') return { on: !!d.on, t: millis(d.t) || 0 };
+    if (col === 'frRole') return { t: num(d.t) || 0, ok: millis(d.ok) || 0 };
     if (col === 'boards') {
       var post = { id: p[3], a: str(d.a, 128), t: millis(d.t) || Date.now(), x: str(d.x, 500), r: p[1] };
       if (typeof d.re === 'string' && /^[A-Za-z0-9]{20}$/.test(d.re)) post.re = d.re;
@@ -941,11 +945,17 @@
       var u = A.auth && A.auth.currentUser;
       return Promise.resolve(!!(u && A.claimsUid === u.uid && A.claims && A.claims.amb === true));
     },
-    /* invited to the Forbidden Reach, the private test region (custom claim fri, set from the admin portal by
+    /* the Forbidden Reach role, for the private test region (custom claim fr, given from the admin portal by
        functions/forbidden.js); read from the token isOwner() fetched, so knowing costs no read */
-    frInvited: function () {
+    frRole: function () {
       var u = A.auth && A.auth.currentUser;
-      return Promise.resolve(!!(u && A.claimsUid === u.uid && A.claims && A.claims.fri === true));
+      return Promise.resolve(!!(u && A.claimsUid === u.uid && A.claims && A.claims.fr === true));
+    },
+    /* the role again from a fresh token: the game asks when the role's record (frRole/<uid>) comes or goes */
+    frRefresh: function () {
+      var u = A.auth && A.auth.currentUser;
+      if (!u) return Promise.resolve(false);
+      return u.getIdTokenResult(true).then(function (r) { keepClaims(u, r); return !!(r && r.claims && r.claims.fr === true); });
     },
     can: function (what) { return Promise.resolve(what === 'data.write' ? !!(A.auth && A.auth.currentUser) : false); }
   });

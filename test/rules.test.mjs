@@ -1826,26 +1826,49 @@ test('mentors (functions/mentors.js): the list and who is on duty are public; a 
   await assertFails(as('mia').doc('rchat/mentors/chat/c1').delete());
 });
 
-// The Forbidden Reach (docs/forbidden-reach.md, part 0 PR 1). The guest list, frInvites/{uid}, is read and written by the
-// server alone (functions/forbidden.js): the invited player learns of it from the fri claim on their token. And the
-// region's id is in no list of real regions, so no save of the real world may name it, whoever saves.
-test('the Forbidden Reach: the guest list is the server’s alone, and no save of the real world may name the region', async () => {
-  await env.withSecurityRulesDisabled(ctx => ctx.firestore().doc('frInvites/alice').set({ name: 'Aliceland', reg: 'meridian', t: 1, by: 'owner' }));
-  for (const db of [anon(), as('alice'), as('alice', { fri: true }), as('owner', { admin: true }), as('mo', { mod: true })]) {
-    await assertFails(db.doc('frInvites/alice').get());
-    await assertFails(db.collection('frInvites').limit(5).get());
+// The Forbidden Reach (docs/forbidden-reach.md, part 0 PR 1). The role is the claim fr and frRole/{uid}, both written by
+// the server (functions/forbidden.js). The holder reads their own record and stamps "I understand" (ok) once, at the
+// server's time, with the claim on their token; nobody else reads or writes it. And the region's id is in no list of real
+// regions, so no save of the real world may name it, whoever saves.
+test('the Forbidden Reach: the role’s record is the holder’s to read, and theirs to stamp once; no save of the real world may name the region', async () => {
+  await env.withSecurityRulesDisabled(async ctx => {
+    await ctx.firestore().doc('frRole/alice').set({ t: 1, name: 'Aliceland' });
+    await ctx.firestore().doc('frRole/carol').set({ t: 1, name: 'Caroland', ok: new Date(5) });
+  });
+  const holder = () => as('alice', { fr: true });
+  // the holder reads their own record; nobody else reads it, nor lists the holders, admins included
+  await assertSucceeds(holder().doc('frRole/alice').get());
+  await assertSucceeds(as('alice').doc('frRole/alice').get());
+  for (const db of [anon(), as('bob'), as('bob', { fr: true }), as('owner', { admin: true }), as('mo', { mod: true })]) {
+    await assertFails(db.doc('frRole/alice').get());
+    await assertFails(db.collection('frRole').limit(5).get());
   }
-  const invite = { name: 'Aliceland', reg: 'meridian', t: Date.now(), by: 'owner' };
-  await assertFails(as('alice').doc('frInvites/alice').set(invite));                      // nobody invites themself
-  await assertFails(as('owner', { admin: true }).doc('frInvites/dave').set(invite));      // the console does it
-  await assertFails(as('alice', { fri: true }).doc('frInvites/alice').delete());
-  await assertFails(as('owner', { admin: true }).doc('frInvites/alice').delete());
-  // a nation, summary or space record in the Forbidden Reach is refused in the real database, invited or admin alike
-  await assertFails(save(as('alice', { fri: true }), 'alice', nation('Aliceland', { reg: 'forbidden' })));
+  await assertFails(holder().collection('frRole').limit(5).get());
+  // nobody gives themself the role, nor writes another's record; only the server does
+  await assertFails(as('bob', { fr: true }).doc('frRole/bob').set({ t: 1, name: 'Bobland' }));
+  await assertFails(as('owner', { admin: true }).doc('frRole/dave').set({ t: 1, name: 'Daveland' }));
+  await assertFails(as('owner', { admin: true }).doc('frRole/alice').update({ ok: NOW() }));
+  await assertFails(holder().doc('frRole/alice').delete());
+  await assertFails(as('owner', { admin: true }).doc('frRole/alice').delete());
+  // "I understand": only the ok field, only at the server's time, only with the claim, and only once
+  await assertFails(as('alice').doc('frRole/alice').update({ ok: NOW() }), 'not without the claim on the token');
+  await assertFails(holder().doc('frRole/alice').update({ ok: new Date(7) }), 'not a time of the player’s choosing');
+  await assertFails(holder().doc('frRole/alice').update({ ok: NOW(), t: 2 }), 'nothing else with it');
+  await assertFails(holder().doc('frRole/alice').set({ ok: NOW() }), 'not the record replaced');
+  await assertFails(as('bob', { fr: true }).doc('frRole/alice').update({ ok: NOW() }), 'not another holder’s');
+  await assertSucceeds(holder().doc('frRole/alice').set({ ok: NOW() }, { merge: true }));
+  await assertFails(holder().doc('frRole/alice').update({ ok: NOW() }), 'and once');
+  await assertFails(as('carol', { fr: true }).doc('frRole/carol').update({ ok: NOW() }), 'once, whenever it was');
+  // no record, no stamp: the role is the server's to give
+  await assertFails(as('erin', { fr: true }).doc('frRole/erin').set({ ok: NOW() }, { merge: true }));
+  // the guest list of the first draft is gone: nothing of it may be written
+  await assertFails(as('owner', { admin: true }).doc('frInvites/alice').set({ t: 1 }));
+  // a nation, summary or space record in the Forbidden Reach is refused in the real database, holder or admin alike
+  await assertFails(save(holder(), 'alice', nation('Aliceland', { reg: 'forbidden' })));
   await assertFails(save(as('owner', { admin: true }), 'owner', nation('Ownerland', { reg: 'forbidden' })));
   const here = nation('Aliceland');
-  await assertFails(save(as('alice', { fri: true }), 'alice', here, { space: spaceOf(here, { reg: 'forbidden' }) }));
-  await assertFails(save(as('bob', { fri: true }), 'bob', nation('Bobland', { ts: AGO(60000), reg: 'forbidden' })), 'nor may a nation move there');
+  await assertFails(save(holder(), 'alice', here, { space: spaceOf(here, { reg: 'forbidden' }) }));
+  await assertFails(save(as('bob', { fr: true }), 'bob', nation('Bobland', { ts: AGO(60000), reg: 'forbidden' })), 'nor may a nation move there');
   // the same founding in a real region goes through: the refusal is the region's
-  await assertSucceeds(save(as('alice', { fri: true }), 'alice', nation('Aliceland')));
+  await assertSucceeds(save(holder(), 'alice', nation('Aliceland')));
 });

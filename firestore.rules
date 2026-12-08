@@ -37,8 +37,8 @@ rules_version = '2';
 //                            carries the mark until `until`; only the server writes it (functions/ambassador.js)
 //   ambGreet/, ambNotes/,    the rest of the Ambassador's Desk: who has been greeted, what is waiting for a
 //   ambAsks/, ambCred/       moderator, the questions tallied, the week's commendations. Server only, both ways.
-//   frInvites/{uid}          {name, reg, t, by}: a nation the owner invited to the Forbidden Reach, the private test
-//                            region (functions/forbidden.js); server only, both ways
+//   frRole/{uid}             {t, name, ok?}: the Forbidden Reach role (functions/forbidden.js, beside the claim fr):
+//                            the holder reads their own; the server writes it, but for the holder's "I understand" (ok)
 //   staffPrefs/{uid}         {tz, t}: a staff member's own portal settings (tz: the time zone its times show in);
 //                            read by them and the admins, written by them or an admin, never seen by players
 //   fx/{reg}                 the region's currencies: value, Currency Prestige, rank and history summary
@@ -1164,10 +1164,18 @@ service cloud.firestore {
       allow delete: if isAdmin() || isSelf(uid);
     }
 
-    // The Forbidden Reach's guest list (functions/forbidden.js, docs/forbidden-reach.md): frInvites/{uid} {name, reg, t, by},
-    // written and read only by the admin console's server. The invited player learns of it from the fri claim on their
-    // own sign-in token, so nobody reads this list but the server, admins included.
-    match /frInvites/{uid} { allow read, write: if false; }
+    // The Forbidden Reach role (functions/forbidden.js, docs/forbidden-reach.md): frRole/{uid} {t, name}, written by the
+    // admin console's server beside the claim fr, and deleted with it. The holder reads their own (their game listens, so
+    // taking the role away closes the Reach in an open tab); nobody else reads it, admins included (the portal asks the
+    // server). One write is the holder's: under the Ministry's letter, "I understand" stamps ok, once, at the server's
+    // time, and only with the claim on their token.
+    match /frRole/{uid} {
+      allow read: if isSelf(uid);
+      allow update: if isSelf(uid) && request.auth.token.get('fr', false) == true
+        && !('ok' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ok'])
+        && request.resource.data.ok == request.time;
+    }
 
     // Availability defaults to enabled. Only the audited staff Cloud Function changes it.
     match /regionStatus/{reg} {

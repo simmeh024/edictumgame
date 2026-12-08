@@ -64826,8 +64826,8 @@ async function connect(){
     mod:OBS||PV?null:ask(()=>db.doc('mod/'+uid).get()),me:OBS||PV?null:ask(()=>db.doc('nations/'+uid).get())}))(f=>{const q=Promise.resolve().then(f);q.catch(()=>{});return q;});
   S.isMod=!S.isOwner&&typeof user.isMod==='function'&&await user.isMod();
   S.isAmb=!S.isOwner&&!S.isMod&&typeof user.isAmb==='function'&&await user.isAmb();
-  /* invited to the Forbidden Reach (the claim fri on the same token: no read; the Forbidden Reach section) */
-  S.frInv=!PV&&typeof user.frInvited==='function'&&await user.frInvited();
+  /* the Forbidden Reach role (the claim fr on the same token: no read here; the Forbidden Reach section) */
+  S.frRole=!PV&&typeof user.frRole==='function'&&await user.frRole();
   if(PV&&!S.isOwner)return quit();
   if(PV){S.uid=PV.uid;try{if(!(await pvLoad(db)))return;}catch(e){S.pvErr=e&&e.message||'unknown';render();return;}}
   await regionControls(early.rs);
@@ -139177,101 +139177,218 @@ document.addEventListener('click',e=>{const el=e.target&&e.target.closest&&e.tar
 
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.echo={ecCohorts,ecNotches,ecRecord,ecDue,ecLore,ecArmy,ecVitalOf,ecBirthsChart,ecPyramid,ecSeries,EC_ISSUES,EC_W,stBirths};}catch(e){}
 
-/* ───────── the Forbidden Reach: the invitation (8 December 2026) ─────────
-   The Forbidden Reach is a private test region where the Armed Forces update is built and tried before anyone else
-   sees it (docs/forbidden-reach.md). Part 0, PR 1 is the guest list: the owner invites existing nations from Admin
-   portal › Forbidden Reach (functions/forbidden.js: frInvites/{uid} and the claim fri on the account), and an invited
-   player finds the invitation here: a pinned notice in the bell and the page #forbidden, in the menu for them alone.
-   Entering needs the test accounts of a later PR, so the page says it opens soon. Nothing here reads anything: the
-   invitation comes with the sign-in token the game already fetches on every load (S.frInv, user.frInvited()).
-   The region itself is nowhere in REGIONS, so no picker, list, count or ranking of the real world can name it. */
-const FBR={adm:null,busy:false,err:'',q:'',found:null,fbusy:false,ferr:'',ask:'',act:''};
-/* the invited player (never while an admin views another player's game, or observes another region), and the admin */
-function fbrInvited(){return !!S.frInv&&!PV&&!OBS;}
-function fbrMay(){return fbrInvited()||!!S.isOwner&&!PV;}
-function fbrView(){
-  if(!fbrMay())return `<header class="vh"><p class="eyebrow">By invitation</p><h1>The Forbidden Reach</h1><p>A private test region, open only to the nations the Edictum team invites.</p></header>`;
-  const admin=!fbrInvited();
-  return `<header class="vh"><p class="eyebrow">By invitation</p><h1>The Forbidden Reach</h1>
-    <p>${admin?'Invited players see this page.':'You are invited to the Forbidden Reach'}: a private test region where the next big update is built and tried before anyone else sees it. Only the Edictum team and the players they invite can see it.</p></header>
-    <section class="section fbr-how" aria-labelledby="fbr-how-h"><h2 class="h2" id="fbr-how-h">How it will work</h2>
-    <ul class="fbr-list">
-      <li>You keep your nation. Beside it you get a test nation in the Forbidden Reach, on the same sign-in: nothing new to set up.</li>
-      <li>One button switches between the two, and a banner always says which one you are playing.</li>
-      <li>Time runs faster there, so a few days of testing cover weeks of play.</li>
-      <li>Nothing there touches your real nation: no rankings, no statistics, no chat outside the region. Shop items are free to try there, and stay there.</li>
-      <li>Your real nation does not fade while you are testing.</li>
-    </ul></section>
-    <section class="section fbr-enter" aria-labelledby="fbr-enter-h"><h2 class="h2" id="fbr-enter-h">It opens soon</h2>
-    <p>The Forbidden Reach is being built. This page will say when you can enter.</p>
-    <div class="row"><button type="button" class="btn" disabled aria-describedby="fbr-soon">Enter the Forbidden Reach</button><span class="hint" id="fbr-soon">Opens soon</span></div>
-    ${admin?`<p class="hint">You see this page as an admin. <button type="button" class="linkish" data-act="go" data-v="admin-forbidden">Invite nations in the admin portal</button>.</p>`:''}</section>`;
+/* ───────── the Forbidden Reach: the role and the Ministry's letter (8 December 2026) ─────────
+   The Forbidden Reach is a private test region where Operation Citadel Ares, with Pax Aeterna and Doctrina Imperii, is
+   built and tried before anyone else sees it (docs/forbidden-reach.md). Part 0, PR 1: an admin gives a player the
+   Forbidden Reach role on the player's page in the admin portal (Staff tools › Roles, beside moderator and ambassador)
+   and takes it away there or from Admin portal › Forbidden Reach, which lists the holders (functions/forbidden.js: the
+   claim fr and frRole/{uid}). The holder's game knows from the sign-in token it already fetches on every load (S.frRole,
+   user.frRole()); only then does it listen to frRole/{uid}, so a player without the role reads nothing more, and taking
+   the role away closes everything here at once, in an open tab too.
+   A holder gets a sealed letter from The Ministry of Secret Development (an office of their letters, there for them
+   alone), in English or French, with the rules; "I understand" under it stamps frRole/{uid}.ok, once. Their menu has
+   the page #forbidden: the rules again, and the way in, locked until "I understand" and, until the test nations of a
+   later PR, not open yet. Without the role there is no menu entry, no letter and no office in Settings › Letters, and
+   the page itself goes back to the nation. The region is nowhere in REGIONS, so no picker, list, count or ranking of the
+   real world can name it. */
+const FBR={uid:'',live:null,doc:null,ackBusy:false,ackErr:'',adm:null,busy:false,err:'',ask:'',act:'',roleBusy:false,roleMsg:'',roleFor:''};
+const fbrFr=()=>uiLang()==='fr';
+/* the holder: the claim on this load's token, and their record still there once read; never while an admin views
+   another player's game, or a tab observes another region */
+function fbrHolds(){return !!S.frRole&&FBR.live!==false&&!PV&&!OBS;}
+function fbrMay(){return fbrHolds()||!!S.isOwner&&!PV;}
+const fbrOk=()=>fbrHolds()&&!!(FBR.doc&&FBR.doc.ok);
+/* the rules, in the letter and on the page (the owner's draft, 8 December 2026) */
+const FBR_TX={
+  en:{rules:[['No screenshots.','The only pictures that leave the Reach are the ones sent with the Report a bug button, and they come only to us.'],
+    ['No sharing.','Nothing you see in the Reach is mentioned in chat, on Discord, on social media or anywhere else, until the Ministry announces it.'],
+    ['Nothing is final.','What you see may change or vanish, and all you build there is wiped at the end. Your own nation is untouched.'],
+    ['Report everything.','The Report a bug button is on every page. It takes a picture of your screen and adds technical details about your device and the game, so we can find the fault. You can see exactly what is sent before you send it.']],
+    ends:'Breaking these rules ends your access.'},
+  fr:{rules:[['Aucune capture d’écran.','Les seules images qui quittent les Confins sont celles envoyées avec le bouton Signaler un bug, et elles ne parviennent qu’à nous.'],
+    ['Aucun partage.','Rien de ce que vous voyez dans les Confins n’est évoqué dans le chat, sur Discord, sur les réseaux sociaux ni ailleurs, tant que le ministère ne l’a pas annoncé.'],
+    ['Rien n’est définitif.','Ce que vous voyez peut changer ou disparaître, et tout ce que vous y bâtissez est effacé à la fin. Votre propre nation n’est pas touchée.'],
+    ['Signalez tout.','Le bouton Signaler un bug se trouve sur chaque page. Il prend une image de votre écran et y joint des détails techniques sur votre appareil et sur le jeu, pour que nous trouvions la panne. Vous voyez exactement ce qui est envoyé avant de l’envoyer.']],
+    ends:'Enfreindre ces règles met fin à votre accès.'}};
+function fbrLetter(n,fr=fbrFr()){
+  const T=FBR_TX[fr?'fr':'en'],nm=String(n&&n.name||''),rules=T.rules.map(([h,b],i)=>`${i+1}. ${h} ${b}`).join('\n\n');
+  return fr?`LE MINISTÈRE DU DÉVELOPPEMENT SECRET
+Classifié. Réservé au destinataire.
+
+Au dirigeant de ${nm},
+
+Le ministère vous a choisi pour un programme confidentiel. Une région qui ne figure sur aucune carte, les Confins interdits, vous est désormais ouverte. Vous y trouverez l’opération Citadel Ares, avec ses œuvres sœurs Pax Aeterna et Doctrina Imperii : des entreprises d’État que le monde ne connaît pas encore.
+
+Nous vous demandons de tout essayer, de casser ce qui peut l’être, et de nous le dire.
+
+LES RÈGLES DES CONFINS
+
+${rules}
+
+${T.ends}
+
+Pour passer de votre nation aux Confins, utilisez l’interrupteur en haut de l’écran.
+
+Cette lettre ne s’autodétruira pas, mais faites comme si.
+
+Par ordre du ministre,
+Le ministère du Développement secret`:`THE MINISTRY OF SECRET DEVELOPMENT
+Classified. For the addressee only.
+
+To the leader of ${nm},
+
+The Ministry has chosen you for a confidential programme. A region that appears on no map, the Forbidden Reach, is now open to you. In it you will find Operation Citadel Ares, with its sister works Pax Aeterna and Doctrina Imperii: undertakings of state not yet announced to the world.
+
+You are asked to try everything, break what can be broken, and tell us.
+
+THE RULES OF THE REACH
+
+${rules}
+
+${T.ends}
+
+To go between your nation and the Reach, use the switch at the top of the screen.
+
+This letter will not self-destruct, but please act as if it might.
+
+By order of the Minister,
+The Ministry of Secret Development`;
 }
+/* the Ministry: an office of the holder's letters, and of nobody else's (nor of their Settings › Letters) */
+const FBR_OFFICE={name:'The Ministry of Secret Development',chip:'Classified',go:['forbidden','Open the Forbidden Reach'],
+  note:'The Ministry writes only to the testers of the Forbidden Reach, and does not answer letters.',
+  about:'Writes to the testers of the Forbidden Reach: the rules of the Reach.',
+  seal:dmSeal('#26212d','#c9a85a','<circle cx="12" cy="8.5" r="3.6"/><path d="M10.4 11.6 9.3 19.5h5.4l-1.1-7.9"/>')};
+function fbrOffice(){if(fbrHolds())OFFICES['office-secret']=FBR_OFFICE;else delete OFFICES['office-secret'];}
+/* the role again from a fresh token, when the record comes or goes */
+function fbrRefresh(){
+  try{Promise.resolve(window.claude.use('user')).then(u=>u&&typeof u.frRefresh==='function'?u.frRefresh():null)
+    .then(v=>{if(typeof v==='boolean'&&v!==!!S.frRole){S.frRole=v;fbrOffice();render();}},()=>{});}catch(e){}
+}
+/* the role taken away: the page, the letter and the menu entry go at once */
+function fbrClosed(){
+  if(S.msgPeer==='office-secret')S.msgPeer=null;
+  if(S.view==='forbidden')go('nation');
+  fbrRefresh();
+}
+/* the holder's own record, listened to only by a holder */
+function fbrListen(){
+  if(!S.frRole||PV||OBS||!S.db||!S.uid||FBR.uid===S.uid)return;
+  FBR.uid=S.uid;
+  try{S.db.collection('frRole').doc(S.uid).onSnapshot(s=>{
+    const was=FBR.live;FBR.live=!!s.exists;FBR.doc=s.exists?(s.data()||{}):null;fbrOffice();
+    if(was!==false&&!FBR.live)fbrClosed();
+    else if(FBR.live&&!S.frRole)fbrRefresh();
+    render();
+  },()=>{FBR.uid='';});}catch(e){FBR.uid='';}
+}
+DM_SOURCES.push(n=>{fbrListen();fbrOffice();const d=FBR.doc;
+  return fbrHolds()&&d&&d.t?[{peer:'office-secret',t:Math.min(d.t,Date.now()),x:fbrLetter(n)}]:[];});
+/* "I understand", under the letter and on the page: once, at the server's time (firestore.rules) */
+function fbrAckHTML(){
+  const d=FBR.doc||{},fr=fbrFr();
+  if(d.ok)return `<p class="hint fbr-ack-done" data-no-tr>${fr?`Vous avez appuyé sur « J’ai compris » le ${esc(fmtDate(d.ok))}.`:`You pressed “I understand” on ${esc(fmtDate(d.ok))}.`}</p>`;
+  return `<div class="row fbr-ack" data-no-tr><button type="button" class="btn" data-act="fbr-ack"${FBR.ackBusy?' disabled':''}>${fr?'J’ai compris':'I understand'}</button></div>${FBR.ackErr?`<p class="err" role="alert">${esc(FBR.ackErr)}</p>`:''}`;
+}
+async function fbrAck(){
+  if(!fbrHolds()||FBR.ackBusy||!FBR.doc||FBR.doc.ok)return;
+  FBR.ackBusy=true;FBR.ackErr='';render();
+  try{await S.db.collection('frRole').doc(S.uid).merge({ok:1});}
+  catch(e){FBR.ackErr=(fbrFr()?'Cela n’a pas fonctionné : ':'That did not work: ')+((e&&(e.message||e.code))||'unknown error');}
+  FBR.ackBusy=false;render();
+}
+messagesView=(f=>function(){const h=f.apply(this,arguments);
+  return S.msgPeer==='office-secret'&&fbrHolds()&&FBR.doc?h.replace('<p class="hint dm-note">',fbrAckHTML()+'<p class="hint dm-note">'):h;})(messagesView);
+function fbrView(){
+  if(!fbrMay()){
+    /* nothing to see: once the token is read, back to the nation (before it, nothing at all) */
+    if(S.frRole!==undefined)setTimeout(()=>{if(S.view==='forbidden'&&!fbrMay())go('nation');},0);
+    return '<div class="empty fbr-none" aria-busy="true"></div>';
+  }
+  const fr=fbrFr(),T=FBR_TX[fr?'fr':'en'],holder=fbrHolds(),ok=fbrOk(),w=(en,f)=>fr?f:en;
+  const intro=holder?w('A region that appears on no map, where Operation Citadel Ares, with Pax Aeterna and Doctrina Imperii, is tried before the world hears of it. You hold the Forbidden Reach role, and the Ministry of Secret Development has written to you.',
+      'Une région qui ne figure sur aucune carte, où l’opération Citadel Ares, avec Pax Aeterna et Doctrina Imperii, est mise à l’épreuve avant que le monde n’en entende parler. Vous détenez le rôle des Confins interdits, et le ministère du Développement secret vous a écrit.')
+    :'The private test region of Operation Citadel Ares, with Pax Aeterna and Doctrina Imperii. Players who hold the Forbidden Reach role see this page, with the rules and the way in, and get the Ministry of Secret Development’s letter.';
+  return `<header class="vh" data-no-tr><p class="eyebrow">${w('Classified','Classifié')}</p><h1>${w('The Forbidden Reach','Les Confins interdits')}</h1>
+    <p>${intro}${holder&&FBR.doc?` <button type="button" class="linkish" data-act="fbr-letter">${w('Read the Ministry’s letter','Lire la lettre du ministère')}</button>`:''}</p></header>
+    <section class="section fbr-rules" aria-labelledby="fbr-rules-h" data-no-tr><h2 class="h2" id="fbr-rules-h">${w('The rules of the Reach','Les règles des Confins')}</h2>
+    <ol class="fbr-list">${T.rules.map(([h,b])=>`<li><b>${esc(h)}</b> ${esc(b)}</li>`).join('')}</ol><p><b>${esc(T.ends)}</b></p>
+    ${holder&&FBR.doc?fbrAckHTML():''}</section>
+    <section class="section fbr-enter" aria-labelledby="fbr-enter-h" data-no-tr><h2 class="h2" id="fbr-enter-h">${w('The way in','L’entrée')}</h2>
+    <p>${holder&&!ok?w('The way in opens once you press “I understand”.','L’entrée s’ouvre une fois que vous avez appuyé sur « J’ai compris ».'):w('The Forbidden Reach is being built. This page will say when you can enter.','Les Confins interdits sont en construction. Cette page dira quand vous pourrez entrer.')}</p>
+    <div class="row"><button type="button" class="btn" disabled aria-describedby="fbr-soon">${w('Enter the Forbidden Reach','Entrer dans les Confins interdits')}</button><span class="hint" id="fbr-soon">${holder&&!ok?w('Press “I understand” first','Appuyez d’abord sur « J’ai compris »'):w('Opens soon','Ouverture prochaine')}</span></div>
+    ${!holder?`<p class="hint">You see this page as an admin. <button type="button" class="linkish" data-act="go" data-v="admin-forbidden">The holders, in the admin portal</button>.</p>`:''}</section>`;
+}
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="fbr-ack"],[data-act="fbr-letter"]');if(!el||!fbrHolds())return;
+  if(el.dataset.act==='fbr-ack'){fbrAck();return;}
+  dmSetPeer('office-secret');go('messages');});
 EXT_PAGES.push('forbidden');
 NAV_LABELS.forbidden='Forbidden Reach';
-NAV_WORDS.forbidden='forbidden reach test region invitation invited';
+NAV_WORDS.forbidden='forbidden reach test region classified ministry secret development';
 NAV_ICONS.forbidden=NAV_SVG('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/>');
 VIEWS_EXT.forbidden=()=>fbrView();
-/* in the menu and the page search for the invited and the admin only */
-{const base=navGroups;navGroups=function(){const g=base.apply(this,arguments);if(fbrMay())return g;return g.map(x=>({...x,items:x.items.filter(([v])=>v!=='forbidden')})).filter(x=>x.items.length);};}
-/* the invitation waits in the bell, pinned, as an alliance's does */
-notifItems=(f=>function(now){const r=f.apply(this,arguments);
-  if(fbrInvited()&&S.nation&&r&&Array.isArray(r.pin))r.pin.push({k:'fbr',txt:'You are invited to the Forbidden Reach, the private test region. It opens soon.',go:'forbidden'});
-  return r;})(notifItems);
+for(const [k,v] of Object.entries({'Forbidden Reach':'Confins interdits','The Ministry of Secret Development':'Le ministère du Développement secret','Classified':'Classifié','Open the Forbidden Reach':'Ouvrir les Confins interdits'}))if(!(k in FR_UI))FR_UI[k]=v;
+/* in the menu and the page search for the holder and the admin only */
+{const base=navGroups;navGroups=function(){fbrListen();fbrOffice();const g=base.apply(this,arguments);if(fbrMay())return g;return g.map(x=>({...x,items:x.items.filter(([v])=>v!=='forbidden')})).filter(x=>x.items.length);};}
 
-/* ── Admin portal › Forbidden Reach: the guest list ── */
+/* ── the player's page in the admin portal: the role, beside the others (Staff tools › Roles) ── */
+function fbrRoleTile(p){
+  if(!S.isOwner||!p||!p.uid)return '';
+  if(FBR.roleFor!==p.uid){FBR.roleFor=p.uid;FBR.roleMsg='';}
+  const a=p.account||null,on=!!(a&&a.fr),u=esc(p.uid);
+  const why=on?'':!a?'No account stands behind this nation.':a.kind!=='registered'?'Only a registered nation can hold it: this player has no linked sign-in.':!p.exists?'This player has no nation just now.':p.banned?'This player is banned.':'';
+  const sw=`<button type="button" role="switch" class="adp-sw" aria-checked="${on}" data-act="fbr-role" data-v="${on?'off':'on'}" data-id="${u}"${FBR.roleBusy||why?' disabled':''}><span class="u-sr">${on?'Take the Forbidden Reach role away':'Give the Forbidden Reach role'}</span></button>`;
+  return `<div class="adp-role fbr-role"><p class="adp-role-h"><b>Forbidden Reach</b> ${on?'<span class="chip ok">Tester</span>':'<span class="chip">Not a tester</span>'}</p>${sw}
+    <p class="adp-role-d">${why?esc(why):'The private test region: its page in their menu, and the Ministry of Secret Development’s letter with the rules. Taking it away closes the Reach to them at once.'}</p>
+    ${FBR.roleMsg?`<p class="hint" aria-live="polite">${esc(FBR.roleMsg)}</p>`:''}</div>`;
+}
+adminMentorRole=(f=>function(p){return f.apply(this,arguments)+fbrRoleTile(p);})(adminMentorRole);
+async function fbrRoleSet(uid,on){
+  const p=ADMX.player;if(!p||p.uid!==uid||FBR.roleBusy)return;
+  FBR.roleBusy=true;FBR.roleMsg='';render();
+  try{const r=await adminRequest({op:'setFr',uid,on});if(p.account)p.account.fr=on;FBR.adm=null;
+    FBR.roleMsg=on?(r&&r.already?'They hold the role already.':'Given. At their next load they find the Forbidden Reach in their menu, and the Ministry’s letter in their letters.'):'Taken away. The Forbidden Reach is closed to them, in an open tab too.';}
+  catch(e){FBR.roleMsg='That did not work: '+((e&&(e.message||e.code))||'unknown error');}
+  FBR.roleBusy=false;render();
+}
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="fbr-role"]');if(!el||!S.isOwner)return;fbrRoleSet(el.dataset.id||'',el.dataset.v==='on');});
+
+/* ── Admin portal › Forbidden Reach: the holders ── */
 ADM_ICONS['admin-forbidden']=NAV_SVG('<circle cx="10" cy="10" r="7"/><circle cx="10" cy="10" r="3"/><path d="M10 1.5v3M10 15.5v3M1.5 10h3M15.5 10h3"/>');
 async function fbrAdmLoad(){
   if(FBR.busy)return;FBR.busy=true;FBR.err='';if(S.view==='admin-forbidden')render();
-  try{FBR.adm=await adminRequest({op:'frList'});}catch(e){FBR.err=e.message||'The list could not be fetched.';}
+  try{FBR.adm=await adminRequest({op:'frRoles'});}catch(e){FBR.err=e.message||'The list could not be fetched.';}
   FBR.busy=false;if(S.view==='admin-forbidden')render();
-}
-async function fbrFind(){
-  const q=FBR.q.trim();if(!q){FBR.found=null;FBR.ferr='';render();return;}
-  FBR.fbusy=true;FBR.ferr='';render();
-  try{const r=await adminRequest({op:'search',q});FBR.found=(r&&Array.isArray(r.players)?r.players:[]).slice(0,10);}
-  catch(e){FBR.found=null;FBR.ferr=e.message||'The search did not work.';}
-  FBR.fbusy=false;if(S.view==='admin-forbidden')render();
 }
 function fbrAdmView(){
   const D=FBR.adm;if(!D&&!FBR.busy&&!FBR.err)setTimeout(fbrAdmLoad,0);
-  const rows=D&&Array.isArray(D.rows)?D.rows:[],inv=new Set(rows.map(r=>r.uid)),busy=!!FBR.act;
+  const rows=D&&Array.isArray(D.rows)?D.rows:[],n=D?Number(D.count)||rows.length:0,busy=!!FBR.act;
   const head=`<p class="eyebrow">Admin portal</p><h1 class="display">Forbidden Reach</h1>
-    <p class="lede">A private test region where the coming update is built and tried first. Only you and the nations you invite can see it, and nothing there counts in anything real. An invited player sees the invitation at their next load: a notice in the bell and a page in their menu. Entering opens with the test accounts, in a later release; until then the page says it opens soon.</p>
-    <div class="row"><button type="button" class="btn ghost small" data-act="fbra-reload"${FBR.busy?' disabled':''}>${FBR.busy?'Fetching…':'Fetch again'}</button>${D?`<span class="hint">${rows.length} of ${D.cap} invited · checked ${esc(adminTime(D.at))}</span>`:''}</div>`;
-  const found=FBR.found;
-  const invite=`<section class="section" aria-labelledby="fbra-inv-h"><h2 class="h2" id="fbra-inv-h">Invite a nation</h2>
-    <form id="fbra-find" class="row" role="search"><label class="u-sr" for="fbra-q">Nation name</label><input class="input" id="fbra-q" maxlength="80" value="${esc(FBR.q)}" placeholder="The nation’s name" autocomplete="off">
-      <button type="submit" class="btn small"${FBR.fbusy?' disabled':''}>${FBR.fbusy?'Searching…':'Search'}</button></form>
-    ${FBR.ferr?`<p class="err" role="alert">${esc(FBR.ferr)}</p>`:''}
-    ${found?(found.length?`<ul class="fbra-found">${found.map(p=>`<li><b>${esc(p.name||'Unnamed')}</b> <span class="hint">${esc(regName(p.reg))}</span> ${inv.has(p.uid)?'<span class="chip">Invited</span>':`<button type="button" class="btn small" data-act="fbra-invite" data-id="${esc(p.uid)}"${busy?' disabled':''}>Invite</button>`}</li>`).join('')}</ul>`
-      :'<p class="hint" role="status">No nation by that name.</p>'):''}</section>`;
-  const act=r=>FBR.ask===r.uid?`<span class="adm-ask"><button type="button" class="btn small" data-act="fbra-yes" data-id="${esc(r.uid)}"${busy?' disabled':''}>Uninvite ${esc(r.name||'it')}</button> <button type="button" class="btn ghost small" data-act="fbra-no">Cancel</button></span>`
-    :`<button type="button" class="btn ghost small" data-act="fbra-ask" data-id="${esc(r.uid)}"${busy?' disabled':''}>Uninvite…</button>`;
-  const list=`<section class="section" aria-labelledby="fbra-list-h"><h2 class="h2" id="fbra-list-h">Invited nations</h2>${FBR.err?`<p class="err" role="alert">${esc(FBR.err)}</p>`:!D?'<p class="hint">Fetching the list…</p>':!rows.length?'<p class="hint">Nobody is invited yet.</p>'
-    :`<div class="tbl-wrap"><table class="tbl fbra-t"><thead><tr><th>Nation</th><th>Region</th><th>Invited</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${rows.map(r=>`<tr data-fbr="${esc(r.uid)}">
-      <td><b>${esc(r.name||'Unnamed')}</b>${r.gone?'<br><span class="hint">No nation just now</span>':''}</td><td>${esc(r.reg?regName(r.reg):'—')}</td><td>${esc(adminTime(r.t))}</td>
-      <td>${act(r)} <button type="button" class="linkish small" data-act="admin-inspect" data-id="${esc(r.uid)}">Inspect</button></td></tr>`).join('')}</tbody></table></div>`}</section>`;
-  return admShell('admin-forbidden',head+invite+list);
+    <p class="lede">The private test region where Operation Citadel Ares is built and tried first. The role is the access: give it on a player’s page (Player search, then the player’s Staff tools › Roles), and take it away there or here. A holder finds the Forbidden Reach in their menu and the Ministry of Secret Development’s letter at their next load, and the way in stays locked until they press “I understand”. Taking the role away closes the Reach to them at once. Only registered nations can hold it, and every change is in the audit log.</p>
+    <div class="row"><button type="button" class="btn ghost small" data-act="fbra-reload"${FBR.busy?' disabled':''}>${FBR.busy?'Fetching…':'Fetch again'}</button>${D?`<span class="hint" id="fbra-count">${n} ${n===1?'tester':'testers'} · checked ${esc(adminTime(D.at))}</span>`:''}</div>`;
+  const act=r=>FBR.ask===r.uid?`<span class="adm-ask"><button type="button" class="btn small" data-act="fbra-yes" data-id="${esc(r.uid)}"${busy?' disabled':''}>Take it from ${esc(r.name||'them')}</button> <button type="button" class="btn ghost small" data-act="fbra-no">Cancel</button></span>`
+    :`<button type="button" class="btn ghost small" data-act="fbra-ask" data-id="${esc(r.uid)}"${busy?' disabled':''}>Take the role away…</button>`;
+  const list=`<section class="section" aria-labelledby="fbra-list-h"><h2 class="h2" id="fbra-list-h">Testers</h2>${FBR.err?`<p class="err" role="alert">${esc(FBR.err)}</p>`:!D?'<p class="hint">Fetching the list…</p>':!rows.length?'<p class="hint">Nobody holds the role yet.</p>'
+    :`<div class="tbl-wrap"><table class="tbl fbra-t"><thead><tr><th>Nation</th><th>Region</th><th>Since</th><th>Pressed “I understand”</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${rows.map(r=>`<tr data-fbr="${esc(r.uid)}">
+      <td><b>${esc(r.name||'Unnamed')}</b>${r.gone?'<br><span class="hint">No nation just now</span>':''}</td><td>${esc(r.reg?regName(r.reg):'—')}</td><td>${esc(adminTime(r.t))}</td><td>${r.ok?esc(adminTime(r.ok)):'<span class="hint">Not yet</span>'}</td>
+      <td>${act(r)} <button type="button" class="linkish small" data-act="admin-inspect" data-id="${esc(r.uid)}">Open the player</button></td></tr>`).join('')}</tbody></table></div>`}</section>`;
+  return admShell('admin-forbidden',head+list);
 }
 document.addEventListener('click',async e=>{
   const el=e.target.closest&&e.target.closest('[data-act]');if(!el||!S.isOwner)return;const a=el.dataset.act,id=el.dataset.id||'';if(!/^fbra-/.test(a))return;
   if(a==='fbra-reload'){fbrAdmLoad();return;}
   if(a==='fbra-ask'){FBR.ask=id;render();return;}
   if(a==='fbra-no'){FBR.ask='';render();return;}
-  if((a==='fbra-invite'||a==='fbra-yes')&&!FBR.act){
-    const on=a==='fbra-invite';FBR.act=id;render();
-    try{const r=await adminRequest({op:on?'frInvite':'frUninvite',uid:id});FBR.ask='';
-      toast(on?`${r&&r.name||'The nation'} is invited. Its player sees the invitation at their next load.`:`${r&&r.name||'The nation'} is no longer invited.`);}
+  if(a==='fbra-yes'&&!FBR.act){
+    FBR.act=id;render();
+    try{const r=await adminRequest({op:'setFr',uid:id,on:false});FBR.ask='';toast(`${r&&r.name||'The nation'} no longer holds the Forbidden Reach role.`);}
     catch(err){toast(err.message||'That did not work.');}
     FBR.act='';await fbrAdmLoad();}
 });
-document.addEventListener('submit',e=>{if(e.target&&e.target.id==='fbra-find'&&S.isOwner){e.preventDefault();fbrFind();}});
-document.addEventListener('input',e=>{if(e.target&&e.target.id==='fbra-q')FBR.q=e.target.value.slice(0,80);});
 ADM_VIEWS.push('admin-forbidden');
 shell=(f=>function(){if(S.view==='admin-forbidden'&&S.isOwner)return fbrAdmView();return f.apply(this,arguments);})(shell);
-go=(f=>function(v){if(v==='admin-forbidden'&&S.view!=='admin-forbidden')Object.assign(FBR,{adm:null,err:'',ask:'',found:null,ferr:''});return f.apply(this,arguments);})(go);
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.fbr={FBR,fbrInvited,fbrMay,fbrView,fbrAdmView};}catch(e){}
+go=(f=>function(v){if(v==='admin-forbidden'&&S.view!=='admin-forbidden')Object.assign(FBR,{adm:null,err:'',ask:''});return f.apply(this,arguments);})(go);
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.fbr={FBR,fbrHolds,fbrMay,fbrView,fbrAdmView,fbrLetter};}catch(e){}
 
 /* ───────── Staff (#staff, 6 December 2026) ─────────
    The Edictum team as an organisation chart, opened from the link beside Refunds at the foot of the menu (and by

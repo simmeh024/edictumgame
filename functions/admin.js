@@ -105,7 +105,7 @@ async function account(db, uid) {
   const at = t => Date.parse(t || '') || 0, claims = u.customClaims || {};
   const linked = u.providerData.map(p => p.providerId === 'password' && !u.emailVerified ? 'email_unverified' : SIGN_INS[p.providerId] || p.providerId);
   if (claims.dc) linked.push('discord');
-  return { kind: registered(u) ? 'registered' : 'guest', linked, admin: claims.admin === true, disabled: u.disabled, created: at(u.metadata.creationTime), lastSignIn: at(u.metadata.lastSignInTime), lastRefresh: at(u.metadata.lastRefreshTime), ip: s.get('ip') || '', ipAt: s.get('at') || 0 };
+  return { kind: registered(u) ? 'registered' : 'guest', linked, admin: claims.admin === true, fr: claims.fr === true, disabled: u.disabled, created: at(u.metadata.creationTime), lastSignIn: at(u.metadata.lastSignInTime), lastRefresh: at(u.metadata.lastRefreshTime), ip: s.get('ip') || '', ipAt: s.get('at') || 0 };
 }
 async function player(db, uid) {
   const [n, ban, mod, sessions, acct, notes, shop, comp, watch, grant] = await Promise.all([db.doc('nations/' + uid).get(), db.doc('bans/' + uid).get(), db.doc('mod/' + uid).get(), db.collection('saveHealth').where('uid', '==', uid).limit(30).get(), account(db, uid), db.doc('staffNotes/' + uid).get(), db.doc('shop/' + uid).get(), db.doc('shopComp/' + uid).get(), db.doc('watch/' + uid).get(), db.doc('shopGrant/' + uid).get()]);
@@ -915,8 +915,8 @@ export const adminConsole = onCall({ region: 'europe-west1', maxInstances: 5, me
   if (d.op === 'audit') return audit(db, d);
   if (d.op === 'region') return setRegion(db, actor, d);
   if (d.op === 'regionDefault') return setDefaultRegion(db, actor, d);
-  // the Forbidden Reach's guest list (functions/forbidden.js): invite an existing nation by name, or take it back
-  if (FR_ADMIN_OPS.includes(d.op)) return frAdmin(db, actor, d, q => players(db, { q }));
+  // the Forbidden Reach role (functions/forbidden.js): give it to a player, take it away, list the holders
+  if (FR_ADMIN_OPS.includes(d.op)) return frAdmin(db, actor, d);
   if (d.op === 'moderate') return mutate(db, actor, d);
   if (d.op === 'note') return note(db, actor, d);
   if (d.op === 'letters') return lettersOp(db, actor, d);
