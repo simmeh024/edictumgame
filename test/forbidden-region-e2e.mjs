@@ -27,13 +27,20 @@ const wall = await fetch(`http://${FS_HOST}/emulator/v1/projects/${PROJECT}/data
 check('the Reach’s wall is on the emulator’s database forbidden', wall.status === 200, String(wall.status));
 
 const O = await player('owner'), P = await player('player');
-/* which database each page asks for anything, so what the observing tab reads can be told apart */
-const seen = { O: [], P: [] };
-const watch = (p, k) => p.on('request', r => { const m = /databases(?:\/|%2F)([-\w()]+)/.exec(r.url()); if (m) seen[k].push({ db: m[1], url: r.url().slice(0, 180) }); });
+/* Which database each page asks for anything, so what the observing tab reads can be told apart. Entering the Reach
+   reloads the tab, and the page it leaves behind is still listening to the real database as it goes, so every request
+   is counted against the document that made it (doc, bumped when the main frame navigates): asking about the observing
+   document alone is the only way to ask about the observer. */
+const seen = { O: [], P: [] }, doc = { O: 0, P: 0 };
+const watch = (p, k) => {
+  p.on('framenavigated', f => { if (f === p.mainFrame()) doc[k]++; });
+  p.on('request', r => { const m = /databases(?:\/|%2F)([-\w()]+)/.exec(r.url()); if (m) seen[k].push({ db: m[1], doc: doc[k], url: r.url().slice(0, 180) }); });
+};
 watch(O, 'O'); watch(P, 'P');
-const count = (k, db) => seen[k].filter(x => x.db === db).length;
+const asks = (k, db, d) => seen[k].filter(x => x.db === db && (d === undefined || x.doc === d));
+const count = (k, db, d) => asks(k, db, d).length;
 /* what a failing count was looking at, so a future failure names the request and not just the database */
-const asked = (k, db) => seen[k].filter(x => x.db === db).map(x => x.url).join(' | ');
+const asked = (k, db, d) => asks(k, db, d).map(x => x.url).join(' | ');
 
 const uidO = await open(O); await found(O, 'Ownerland');
 const uidP = await open(P); await found(P, 'Playerland');
@@ -69,9 +76,9 @@ await O.screenshot({ path: OUT + '/forbidden-region-admin.png' });
 check('and the admin’s own game, before observing, asked the database forbidden for nothing', count('O', FR) === 0, asked('O', FR));
 
 /* ── 3. observing: the region’s own page, read from its own database ── */
-seen.O.length = 0;
 await Promise.all([O.waitForEvent('load'), O.click('[data-act="fbra-observe"]')]);
 await ready(O);
+const obsDoc = doc.O; /* the document that is observing: not the nation page it replaced */
 check('the tab reloads into the Reach', await until(async () => (await reg(O)).id === FR, 25000), JSON.stringify(await reg(O)));
 check('under its name', (await reg(O)).name === FR_NAME, (await reg(O)).name);
 check('read-only, with the way home in the banner', await until(async () => /Observing the Forbidden Reach/.test(await says(O, '.obs-bar')) && !!(await O.$('.obs-bar [data-act="obs-exit"]')), 20000), await says(O, '.obs-bar'));
@@ -107,10 +114,10 @@ check('and in the region’s own lists', await until(async () => {
 await O.screenshot({ path: OUT + '/forbidden-region-nations.png' });
 
 /* where the region's data comes from */
-check('the observing tab reads the Reach from the database forbidden', count('O', FR) > 0);
-/* src/shim.js points the whole tab at the Reach's database and leaves (default)'s offline cache alone (boot), so an
-   observing tab asks the real database for nothing at all: not a document, not a channel of its own */
-check('and asks the real database for nothing while it observes', count('O', '(default)') === 0, asked('O', '(default)'));
+check('the observing tab reads the Reach from the database forbidden', count('O', FR, obsDoc) > 0);
+/* src/shim.js points the whole tab at the Reach's database, and prepares no cache of the real one, so the observing
+   document asks the real database for nothing at all: not a document of it, not a channel to it */
+check('and asks the real database for nothing while it observes', count('O', '(default)', obsDoc) === 0, asked('O', '(default)', obsDoc));
 
 /* ── 4. the way home ── */
 await Promise.all([O.waitForEvent('load'), O.click('.obs-bar [data-act="obs-exit"]')]);
