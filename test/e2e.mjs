@@ -48,12 +48,14 @@ check('B’s Region page lists both nations', !!regionB);
 /* ── 2. the region message board ────────────────────────────────────────── */
 await regionTab(A, 'board');
 await A.fill('#rmb-text', 'Greetings from Aldoria');
-await A.click('#rmb-form button[type="submit"]');
+/* founding earns achievements, whose toast sits over the board's Post button until it is dismissed (CI group 1,
+   8 December 2026: "2 achievements earned" intercepted the click for the whole 30 s) */
+await clickPast(A, '#rmb-form button[type="submit"]');
 check('B sees A’s post on the board', await until(async () => /Greetings from Aldoria/.test(await text(B, '.posts'))));
 const postsM = await restList('boards/meridian/posts');
 check('the post is its own document in boards/meridian/posts', postsM.some(p => p.fields.a.stringValue === uidA && p.fields.x.stringValue === 'Greetings from Aldoria' && p.fields.t.timestampValue));
 await A.fill('#rmb-text', 'Too soon');
-await A.click('#rmb-form button[type="submit"]');
+await clickPast(A, '#rmb-form button[type="submit"]');
 /* what the player is being told: the toast on screen and those queued behind it (G.PT().toasts(): the one showing and the
    queue). Toasts show one at a time, several seconds each, so a message can wait behind founding's and a battle's for
    longer than a check's patience; it counts once it is on its way (CI, 22 Nov 2026: the board's "every 20 seconds" toast

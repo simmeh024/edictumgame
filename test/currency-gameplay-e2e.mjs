@@ -67,12 +67,15 @@ check('reloaded operation stays a counterfeit operation',/Counterfeit currency/.
 const attackAt=Date.now()-60000, forged={id:'counterfeit',k:'c',tg:uidD,tn:'Noteland',t:attackAt,rg:'meridian',p:0.9,x:0.3};
 const victim=await localNation(D),attacker=await localNation(C);
 while(!counterfeitsOf(new Map([[uidC,{...attacker,cov:[forged]}],[uidD,victim]]),Date.now(),'meridian').has(uidD))forged.id+='a';
-await C.evaluate(op=>{const n=G.clone(G.S.nation);n.cov=[op,{...op,id:op.id+'b'}];G.commit(n);G.render();},forged);
-// The victim learns of it from the attacker's next save, which a busy runner can delay past the default wait,
-// and the Bureau shows it on its next draw: wait for the save, then revisit the page as it arrives.
+await C.evaluate(op=>{const n=G.clone(G.S.nation);n.cov=[op,{...op,id:op.id+'b'}];G.commit(n);G.PG.saveSoon();G.render();},forged);
+// The victim learns of it from the attacker's next save, and the Bureau shows it on its next draw: ask for the save
+// rather than waiting on the background timer, wait for it to land, then revisit the page as it arrives. A busy runner
+// can still take a while over both (CI group 8, 8 December 2026), so each wait is a generous one and says which half
+// of it ran out.
+const forgedLanded=await until(async()=>(await nationDoc(uidC))?.rec.cov?.some(o=>o.id===forged.id),30000);
 check('the victim sees a bounded 4% verification premium when the operation reaches the region',
-  await until(async()=>(await nationDoc(uidC))?.rec.cov?.some(o=>o.id===forged.id),20000)
-  &&await until(async()=>{await nav(D,'exchange');return /Verification adds 4%/.test(await text(D,'.cu-connections'));},20000));
+  forgedLanded&&await until(async()=>{await nav(D,'exchange');return /Verification adds 4%/.test(await text(D,'.cu-connections'));},30000),
+  forgedLanded?await text(D,'.cu-connections'):'the attacker’s save never carried the operation');
 await nav(D,'trade');await D.selectOption('#tr-w',uidC);
 check('currency trouble affects new trade quotes visibly',/counterfeit checks/.test(await text(D,'#deal-preview')));
 check('existing resource contract quantities survive the incident',(await localNation(D)).deals.some(x=>x.w===uidC&&x.g[1]===1&&x.r[1]===2));
