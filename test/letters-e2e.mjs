@@ -18,8 +18,20 @@ const letters = async () => (await restListAdmin('letters')).map(d => ({ id: d.i
   a: d.fields.a?.mapValue?.fields, r: d.fields.r?.mapValue?.fields, g: d.fields.g?.mapValue?.fields, exp: d.fields.exp?.timestampValue }));
 const find = async (by, to, x) => (await letters()).find(l => l.by === by && l.to === to && (typeof x === 'string' ? l.x === x : x.test(l.x)));
 const hasOption = (p, id) => until(() => p.evaluate(id => G.allNations().some(y => y.id === id), id), 20000);
-/* a letter's addressee is chosen in the one picker (UX polish, 2026-11-12): open it, then click the nation */
-const pickPeer = async (p, id) => { const o = `#dm-pk-l .dm-pk-o[data-id="${id}"]`; await until(async () => { if (await p.$(o)) return true; await p.focus('#dm-to'); await p.press('#dm-to', 'ArrowDown'); return !!await p.$(o); }, 20000); await p.click(o); };
+/* A letter's addressee is chosen in the one picker (UX polish, 2026-11-12): open it, then click the nation. The list is
+   repainted whole (dmPickPaint in the game) every time presence or a "last letter" time ticks, and opening the picker
+   asks the server who is online, so Playwright's own click can still find the row detached from the page while it waits
+   for it to be stable (CI group 6, 8 December 2026). So click the row in the page and wait until the conversation is
+   open; if a repaint swallowed the click, click again. */
+const pickPeer = async (p, id) => {
+  const o = `#dm-pk-l .dm-pk-o[data-id="${id}"]`;
+  const open = await until(async () => {
+    if (!(await p.$(o))) { await p.focus('#dm-to'); await p.press('#dm-to', 'ArrowDown'); return false; }
+    await clickJs(p, o);
+    return p.evaluate(x => G.S.msgPeer === x, id);
+  }, 20000);
+  if (!open) throw new Error('the letter picker never opened the conversation with ' + id);
+};
 const write = async (p, peer, x) => { await nav(p, 'messages'); await hasOption(p, peer); await pickPeer(p, peer); await p.waitForSelector('#dm-text'); await p.fill('#dm-text', x); await p.click('#dm-form button[type="submit"]'); };
 const openThread = async (p, id) => { await nav(p, 'messages'); await until(() => p.$(`[data-act="dm-peer"][data-id="${id}"]`), 25000); await p.click(`[data-act="dm-peer"][data-id="${id}"]`); await sleep(300); };
 const clickJs = (p, sel) => p.evaluate(s => { const el = document.querySelector(s); if (el) el.click(); return !!el; }, sel);
