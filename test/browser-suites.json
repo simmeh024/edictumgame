@@ -1392,6 +1392,14 @@
   "group": 12
  },
  {
+  "suite": "forbidden-db-page",
+  "name": "The Forbidden Reach's own database from the page: the prototype reaches forbidden behind its wall, beside the page's own, and no player's game uses it",
+  "script": "test:forbidden-db-page",
+  "functions": true,
+  "fx": false,
+  "group": 13
+ },
+ {
   "suite": "canals",
   "name": "Canals: digging from the water at 30 million people, the map, and the edict when a neighbour's canal stops at the border",
   "script": "test:canals",

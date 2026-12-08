@@ -10,10 +10,12 @@
    index saveHealth (reg, t) in firestore.indexes.json. The answer gives each online player's seconds since their
    last report, never the reports themselves (their device, errors and pages stay with the staff). */
 import { Timestamp } from 'firebase-admin/firestore';
+import { perDb } from './db.js';
 
 /* in the emulators a second, so the tests see a new report at once */
 export const ONLINE_MS = 15 * 60000, ONLINE_MEMO_MS = process.env.FUNCTIONS_EMULATOR === 'true' ? 1000 : 60000, ONLINE_MAX = 3000;
-const memo = new Map();
+/* each region's answer, kept ONLINE_MEMO_MS (for each database: functions/db.js) */
+const memos = perDb(() => new Map());
 
 /* the reports [{uid, t (ms), ho}] as {uid: last seen (ms)}: the newest report of each player, unless it hides them */
 export function lastSeen(reports) {
@@ -43,6 +45,7 @@ async function query(db, reg, now) {
 
 /* {reg, u: {uid: seconds ago}}: asked at once by many players, the region is read once */
 export async function regionOnline(db, reg, now = Date.now()) {
+  const memo = memos(db);
   let hit = memo.get(reg);
   if (!hit || now - hit.at >= ONLINE_MEMO_MS) {
     hit = { at: now, p: query(db, reg, now) };
@@ -53,4 +56,4 @@ export async function regionOnline(db, reg, now = Date.now()) {
 }
 
 /* for the tests */
-export const resetOnline = () => memo.clear();
+export const resetOnline = () => memos.clear();

@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
-import { getFirestore, Timestamp, FieldValue } from 'firebase-admin/firestore';
+import { Timestamp, FieldValue } from 'firebase-admin/firestore';
+import { getFirestore, defaultDb, isTestCaller, inCaller } from './db.js';
 import { getAuth } from 'firebase-admin/auth';
 import { identity, eligibility, refuse, registered, nationJSON, banMarks, DAY } from './eligibility.js';
 import { frForget } from './forbidden.js';
@@ -51,7 +52,9 @@ function address(raw) {
   const ip = String(hops.at(-1) || raw.ip || '').replace(/^::ffff:/, '');
   return /^[\da-f.:]{2,45}$/i.test(ip) ? ip : '';
 }
-export const accounts = onCall({ region: 'europe-west1', maxInstances: 10, memory: '256MiB' }, async req => {
+/* run in its caller's context (functions/db.js): a Forbidden Reach test account's call reads and writes the Reach's
+   own database, anyone else's (default) */
+export const accounts = onCall({ region: 'europe-west1', maxInstances: 10, memory: '256MiB' }, inCaller(async req => {
   // the stop-these-letters link in every letter (src/mail.html) works without signing in
   if (req.data && req.data.op === 'mail' && req.data.step === 'unsub') return mailUnsub(req.data);
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
@@ -134,9 +137,12 @@ export const accounts = onCall({ region: 'europe-west1', maxInstances: 10, memor
     // and the pacing of its posts, reports, tickets and bug reports, which players may not delete (firestore.rules)
     await Promise.all(['accountSeen/', 'recruitTrail/', 'staffNotes/', 'watch/', 'limits/', 'rlimits/', 'slimits/', 'blimits/', 'llimits/', 'cbPace/', 'rcPace/', 'gifPace/', 'rcMute/', 'rcNote/', 'rcHello/', 'ambassadors/', 'wikiAdmins/', 'ambGreet/', 'ambCred/', 'commended/', 'svy/'].map(c => db.doc(c + uid).delete()));
     // its Forbidden Reach role's record, the private test region's, and its copy in that region's own database
-    // (functions/forbidden.js)
-    await db.doc('frRole/' + uid).delete();
-    await frForget(uid);
+    // (functions/forbidden.js). The record is the real world's, in (default) whoever calls (functions/db.js), and a
+    // Forbidden Reach test account holds no role
+    if (!isTestCaller(req.auth)) {
+      await defaultDb().doc('frRole/' + uid).delete();
+      await frForget(uid);
+    }
     // a mentor's role, duty, application, stats and letters from the team (functions/mentors.js); the help requests it
     // asked go, and those it held as a mentor go back to the queue
     await Promise.all(['mentors/', 'mentorDuty/', 'mentorApps/', 'mentorStats/'].map(c => db.doc(c + uid).delete()));
@@ -238,4 +244,4 @@ export const accounts = onCall({ region: 'europe-west1', maxInstances: 10, memor
     });
   }
   throw new HttpsError('invalid-argument', 'Unknown account operation.');
-});
+}));

@@ -3,6 +3,7 @@ import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { eligibility, refuse } from './eligibility.js';
 import { CT, CT_KEYS, CT_REPORT, ctHas, ctOffice, ctOk, ctEd, ctTimes, ctClock, ctPhase, ctPlanFill, ctWhere, ctPlanCheck, ctSnap, ctMask, ctOpt, ctAllow, ctBallot, ctRank, ctSuspect, CT_ANN, ctAnnId, ctAnnText } from './certamen-core.js';
 import { RC_KEEP } from './regionchat.js';
+import { perDb, dbName } from './db.js';
 import DATA from './civic-data.json' with { type: 'json' };
 
 /* Certamen: the weekly competition of every region together (functions/certamen-core.js has the calendar and the
@@ -39,16 +40,18 @@ export async function ctClockNow(db) {
   return Date.now() + (s.exists ? Number(s.get('skew')) || 0 : 0);
 }
 
-/* the plan, made whole up to the season after now's (written once when a season is added), kept a minute here */
-let planMemo = null;
+/* the plan, made whole up to the season after now's (written once when a season is added), kept a minute here (for each
+   database: functions/db.js) */
+const planMemos = perDb(() => ({ m: null }));
 async function planFor(db, e, fresh) {
+  const M = planMemos(db), planMemo = M.m;
   if (!fresh && planMemo && Date.now() - planMemo.at < 60000 && ctWhere(planMemo.plan, e + CT.CATS.length)) return planMemo.plan;
   const plan = await db.runTransaction(async tx => {
     const s = await tx.get(db.doc(PLAN)), have = s.exists ? s.data() : {}, out = ctPlanFill(have, e);
     if (out.added) tx.set(db.doc(PLAN), { s: out.plan.s, at: Date.now() }, { merge: true });
     return out.plan;
   });
-  planMemo = { at: Date.now(), plan };
+  M.m = { at: Date.now(), plan };
   return plan;
 }
 /* an edition's summary as the calendar and the plan make it (the category is fixed once the summary is written) */
@@ -61,7 +64,7 @@ function headOf(plan, e) {
    voting starts, its results published when voting ends; the one before archived once a later one has results */
 const running = new Map();
 export async function ctDue(db, now) {
-  const key = 'due';
+  const key = dbName(db) + '|due';
   if (!running.has(key)) running.set(key, dueRun(db, now).finally(() => running.delete(key)));
   return running.get(key);
 }
@@ -345,7 +348,7 @@ async function ctPlanEdit(db, who, d) {
   for (let i = 0; i < list.length; i++) if (ctClock(S.e + i, now) === 'scheduled' && list[i] !== S.c[i]) b.set(db.doc(root(S.e + i)), { c: list[i] }, { merge: true });
   audit(b, db, who, 'certamen_plan', { season, from: S.c.join(','), to: list.join(',') });
   await b.commit();
-  planMemo = null;
+  planMemos(db).m = null;
   return { ok: true };
 }
 /* staff run whatever is due now (it runs by itself every few minutes too) */

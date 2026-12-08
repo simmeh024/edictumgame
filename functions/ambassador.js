@@ -25,6 +25,7 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { regionOnline } from './presence.js';
+import { perDb } from './db.js';
 import { RC_TEXT, RC_KEEP } from './regionchat.js';
 
 export const AMB_OPS = ['ambDesk', 'ambGreet', 'ambPass', 'ambCommend', 'ambAsk', 'ambLedger'];
@@ -132,16 +133,17 @@ async function deskAsks(db) {
   return qs.docs.map(s => ({ key: s.id, x: line(s.get('x'), AMB_ASK_TEXT), n: num(s.get('n')), la: num(s.get('la')) }));
 }
 
-/* the whole round in one read, kept a minute per instance so a desk left open costs nothing to watch */
-const desks = new Map();
-export const resetDesk = () => desks.clear();
+/* the whole round in one read, kept a minute per instance so a desk left open costs nothing to watch (for each database:
+   functions/db.js) */
+const desksOf = perDb(() => new Map());
+export const resetDesk = () => desksOf.clear();
 async function ambDesk(db, who, d, regions) {
   if (!(d.preview === true && who.admin === true)) ambOnly(who);
   const now = Date.now(), me = await meOf(db, who.uid);
   const asked = line(d.reg, 40);
   const reg = regions.has(asked) ? asked : regions.has(me.reg) ? me.reg : [...regions][0] || '';
   if (!reg) throw new HttpsError('failed-precondition', 'There is no region to walk round yet.');
-  const key = who.uid + '|' + reg + (d.preview === true ? '|preview' : ''), hit = desks.get(key);
+  const desks = desksOf(db), key = who.uid + '|' + reg + (d.preview === true ? '|preview' : ''), hit = desks.get(key);
   if (hit && now - hit.at < 60000 && d.refresh !== true) return hit.d;
   /* the region's own chat is read once: it says who has written since being founded and how alive the room is */
   const recent = await safe(db.collection('rchat/' + reg + '/chat').where('t', '>', now - AMB_NEW).limit(400).select('a').get(), { docs: [] });
@@ -175,7 +177,7 @@ async function ambGreet(db, who, d) {
     tx.create(ref, { by: who.uid, nm: me.name, t: now, reg: line(them.get('reg'), 40), wrote });
     return { taken: true };
   });
-  if (got.taken) desks.clear();
+  if (got.taken) desksOf(db).clear();
   return { ok: true, uid, ...got };
 }
 
@@ -236,7 +238,7 @@ async function ambCommend(db, who, d, regions) {
       target: uid, name: nm, reg, role: 'amb', reason: AMB_CRED_WHY[why] });
     return { ok: true, uid, name: nm, left: AMB_CRED - used - 1, until: now + AMB_CRED_KEEP };
   /* the cached rounds are thrown away once, after the transaction has actually gone through, never on a retry */
-  }).then(r => { desks.clear(); return r; });
+  }).then(r => { desksOf(db).clear(); return r; });
 }
 
 /* ── what players keep asking ── */

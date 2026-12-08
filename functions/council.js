@@ -35,6 +35,7 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { RC_KEEP, RC_TEXT, RC_WAC } from './regionchat.js';
+import { perDb } from './db.js';
 import DATA from './civic-data.json' with { type: 'json' };
 
 export const WAC_OPS = ['wacState', 'wacVote', 'wacStatement', 'wacAddress', 'wacPost', 'wacReply', 'wacPin', 'wacClose', 'wacReact',
@@ -149,11 +150,13 @@ export function wacTally(v) {
    a region's seat is noted whenever its Delegate is read anyway, when a nation of the region loads its Assembly (civic.js,
    assembly → wacNote; every game asks every ten minutes, and at once after an endorsement) or a seat acts here (its own
    region, read afresh). A region nobody plays in keeps its seat as last noted. wacNote writes only when the seat changed,
-   or WAC_NOTE_MS after this instance last noted it (to bring the chair and a closed vote up to date) ── */
-const noted = new Map();
-export const resetCouncil = () => noted.clear();
+   or WAC_NOTE_MS after this instance last noted it (to bring the chair and a closed vote up to date). Noted for each
+   database (functions/db.js) ── */
+const notedIn = perDb(() => new Map());
+export const resetCouncil = () => notedIn.clear();
 export async function wacNote(db, regions, reg, D) {
   if (!regions.has(reg)) return null;
+  const noted = notedIn(db);
   /* the seat and the Delegate's Envoy (env: game/edictum.html asmCabinetAt), who speaks at the Council without a vote */
   const id = D && D.id ? D.id : '', key = id + '|' + (D && D.env && D.env.id ? D.env.id : ''), was = noted.get(reg), now = Date.now();
   if (was && was.key === key && now - was.t < WAC_NOTE_MS) return null;

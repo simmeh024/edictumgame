@@ -1,5 +1,6 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
-import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
+import { getFirestore, inCaller, perDb } from './db.js';
 import { getAuth } from 'firebase-admin/auth';
 import { createHash } from 'node:crypto';
 import { inflateRawSync } from 'node:zlib';
@@ -322,7 +323,7 @@ export const saveReads = (uid, reg) => ['nations/', 'bans/', 'mod/', 'accountIde
 /* the exiled nation of Haalesh's world event (functions/exile-npc.js), once it has passed: a computer nation for a
    request that names it, or a record that mentions it */
 async function exileSync(db, d) {
-  if ([d.id, d.to, d.d].includes(EXILE_ID) || (typeof d.record?.j === 'string' && d.record.j.includes(EXILE_ID))) { const n = await refreshExileNPC(db); if (n) { syncNPCTable(); npcIds.add(EXILE_ID); } }
+  if ([d.id, d.to, d.d].includes(EXILE_ID) || (typeof d.record?.j === 'string' && d.record.j.includes(EXILE_ID))) { const n = await refreshExileNPC(); if (n) { syncNPCTable(); npcIds.add(EXILE_ID); } }
 }
 /* whoP: the account (identity), looked up while the documents are read */
 export async function serverSave(db, whoP, uid, d, ctx = {}) {
@@ -646,11 +647,12 @@ function output(ctx, uid, now, e) {
    every action and every cycle closed or locked writes it in the same transaction. Other nations' saves,
    registrations and moderation reach the view within that minute; the caller's own record and account are
    read on every call. Nothing binding uses it: actions and the closing of a cycle run in a transaction on
-   fresh records, as before. Shared by concurrent requests, so nothing here changes a cached record. */
-const REGION_TTL = 60000, regionCache = new Map(), closing = new Map();
+   fresh records, as before. Shared by concurrent requests, so nothing here changes a cached record. Kept for each
+   database (functions/db.js), so the Forbidden Reach's never answer a real request, nor the other way round. */
+const REGION_TTL = 60000, regionCaches = perDb(() => new Map()), closings = perDb(() => new Map());
 const rootKey = meta => meta.exists ? String(meta.updateTime.valueOf()) : '';
 function regionBase(db, reg, key) {
-  const hit = regionCache.get(reg);
+  const regionCache = regionCaches(db), hit = regionCache.get(reg);
   if (hit && hit.key === key && Date.now() - hit.at < REGION_TTL) return hit.p;
   const entry = { key, at: Date.now() };
   // read-only: one consistent snapshot of the region, without the locks a transaction holds against saves
@@ -669,10 +671,11 @@ async function councilDelegate(db, reg) {
   const r = base.records.find(x => x.id === D.id), ev = eng.cabinet(now, D).e, er = ev && base.records.find(x => x.id === ev);
   return { id: D.id, nm: r ? text(r.n.name, 80) : '', k: D.k || 0, env: er ? { id: er.id, nm: text(er.n.name, 80) } : null };
 }
-/* the seats' flags, for the Council's page: read from their saved nations, kept ten minutes in this instance */
-const flagMemo = new Map();
+/* the seats' flags, for the Council's page: read from their saved nations, kept ten minutes in this instance (for each
+   database) */
+const flagMemos = perDb(() => new Map());
 async function councilFlags(db, ids) {
-  const now = Date.now(), want = [...new Set(ids)].filter(id => typeof id === 'string' && /^[\w-]{1,128}$/.test(id)), out = {};
+  const flagMemo = flagMemos(db), now = Date.now(), want = [...new Set(ids)].filter(id => typeof id === 'string' && /^[\w-]{1,128}$/.test(id)), out = {};
   const miss = want.filter(id => { const m = flagMemo.get(id); if (m && now - m.t < 600000) { out[id] = m.f; return false; } return true; });
   if (miss.length) for (const s of await db.getAll(...miss.map(id => db.doc('nations/' + id)))) {
     const n = nationJSON(s), f = n.flag && typeof n.flag === 'object' ? n.flag : null;
@@ -699,7 +702,7 @@ async function regionView(db, who, waited) {
   const chair = delegateNext(meta.get('dh'), due.engine.state(now).D?.id || '', now);
   if (!due.pending.length && !chair) return output({ records, locks, engine: due.engine, dh: meta.get('dh') }, uid, now, e);
   // a cycle to close or lock: one transaction per region at a time here, and the rest read what it wrote
-  const busy = closing.get(reg);
+  const closing = closings(db), busy = closing.get(reg);
   if (busy && !waited) { await busy.catch(() => {}); return regionView(db, who, true); }
   /* fresh: the chair this cached view saw change is read again after, whether or not the transaction found it so */
   const run = assemblyTx(db, who, { op: 'state' }, undefined, !due.pending.length);
@@ -1047,7 +1050,7 @@ async function assemblyTx(db, who, d, systemNow, fresh) {
     return output({ ...ctx, dh: dh || ctx.meta.get('dh') }, who.uid, now, e);
   });
   // other instances see the root document change; this one need not wait for the read
-  if (written || fresh && seen) regionCache.delete(written || seen);
+  if (written || fresh && seen) regionCaches(db).delete(written || seen);
   return out;
 }
 
@@ -1215,8 +1218,9 @@ const CIVIC_OPS = new Set(['authorizeSave', 'save', 'carryKey', 'newsComment', '
   'cbTopic', 'cbReply', 'cbEdit', 'cbDelete', 'cbMod', 'cbPost', 'cbFollow', 'cbReact', 'cbSig', 'topic', 'topicReact', 'state', 'book', 'online', 'chatDelegates', 'xmClock', 'anStand', ...ASSEMBLY_ACTS]);
 
 /* One vCPU serves up to 80 requests at once; a smaller share of one serves a single request, and every nation
-   save asks here for its permit. maxInstances still caps the bill. */
-export const civic = onCall({ region: 'europe-west1', maxInstances: 10, cpu: 1, memory: '512MiB', concurrency: 80, timeoutSeconds: 60 }, async req => {
+   save asks here for its permit. maxInstances still caps the bill. Run in its caller's context (functions/db.js): a
+   Forbidden Reach test account's call reads and writes the Reach's own database, anyone else's (default). */
+export const civic = onCall({ region: 'europe-west1', maxInstances: 10, cpu: 1, memory: '512MiB', concurrency: 80, timeoutSeconds: 60 }, inCaller(async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const d = req.data && typeof req.data === 'object' ? req.data : {}, uid = req.auth.uid, op = typeof d.op === 'string' ? d.op : '';
   if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isFlagOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isFlagUpOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
@@ -1353,4 +1357,4 @@ export const civic = onCall({ region: 'europe-west1', maxInstances: 10, cpu: 1, 
     return { id: ref.id };
   });
   return assembly(db, who, d);
-});
+}));

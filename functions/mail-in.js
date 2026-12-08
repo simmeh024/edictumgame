@@ -27,7 +27,8 @@
    tools/admin/set-mail.mjs --inbound. `api` replaces Resend's address in the emulators only (the tests' stand-in). */
 import crypto from 'node:crypto';
 import { HttpsError } from 'firebase-functions/v2/https';
-import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
+import { getFirestore } from './db.js';
 import { getAuth } from 'firebase-admin/auth';
 import { SUPPORT, supportText, msOf, thread, opening } from './support.js';
 import { mailConfig, sendOne, digest } from './mail-core.js';

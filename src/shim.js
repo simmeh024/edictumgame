@@ -1727,6 +1727,21 @@
       strayLast = 'left'; return 'left';
     } catch (e) { strayAt = 0; return ''; /* asked again by a later refused save */ }
   };
+  /* The Forbidden Reach's own Firestore database, forbidden (docs/forbidden-reach.md › Where the region's data lives; part
+     0, PR 4). A prototype: nothing in the game calls it yet. The compat SDK has no call for a named database, but the
+     modular provider behind it does: an app's 'firestore' provider gives the instance for a database's id, and the compat
+     class wraps it. It is signed in as its app is (the test account's own app, from PR 6) and, on the emulators, goes to
+     them as the page's own database does. One for each app and database. Never terminate() it: that would take the app's
+     own database with it. It keeps no offline cache. */
+  var NAMED_DB = {};
+  function namedDb(app, id) {
+    var k = app.name + '/' + id;
+    if (NAMED_DB[k]) return NAMED_DB[k];
+    var inner = app.container.getProvider('firestore').getImmediate({ identifier: id }), db = new A.fb.firestore.Firestore(app, inner);
+    if (A.emuFs) { var i = A.emuFs.lastIndexOf(':'); db.useEmulator(A.emuFs.slice(0, i), Number(A.emuFs.slice(i + 1))); }
+    return (NAMED_DB[k] = db);
+  }
+  E.frDb = function (app) { app = app || A.app; return A.fb && app ? namedDb(app, 'forbidden') : null; };
   async function boot() {
     var fb = window.firebase, t0 = performance.now();
     if (!fb || typeof fb.initializeApp !== 'function' || typeof fb.auth !== 'function' || typeof fb.firestore !== 'function') return goOffline('the Firebase scripts did not load');
@@ -1751,6 +1766,7 @@
       try { await within(fs.enablePersistence({ synchronizeTabs: true }), 5000); } catch (e) { /* no cache */ }
     }
     A.fb = fb; A.auth = auth; A.fs = fs; A.projectId = String(cfg.projectId);
+    A.app = app; A.emuFs = emu && emu.firestore ? String(emu.firestore) : ''; /* for the Reach's database (namedDb) */
     var t2 = performance.now(), fresh = false;
     A.rest = emu && emu.firestore ? 'http://' + String(emu.firestore) + '/v1' : 'https://firestore.googleapis.com/v1';
     A.fn = emu && emu.functions ? 'http://' + String(emu.functions) + '/' + A.projectId + '/' + FN_REGION : 'https://' + FN_REGION + '-' + A.projectId + '.cloudfunctions.net';

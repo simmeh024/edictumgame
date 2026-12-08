@@ -21,6 +21,7 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import { createHash, randomBytes } from 'node:crypto';
 import { refuse } from './eligibility.js';
 import { dormSince } from './fade-rules.js';
+import { perDb } from './db.js';
 import DATA from './civic-data.json' with { type: 'json' };
 import {
   MIN, HOUR, DAY, EFO_WINDOW_MAX, EFO_FOUND_KEEP, EFO_LOG_KEEP, MODES, MODE_NAME, EFO_DEFAULTS, EFO_FLAGS,
@@ -41,10 +42,12 @@ export const nameOf = reg => (BY_ID.get(reg) || {}).name || reg;
 /* ── the configuration ──
    adminCfg/efo, read through efoConfig() so a malformed document can never widen a threshold. The founding path asks
    for it at every create, so it is kept for a minute in the instance's memory: a flag changed in the dashboard takes
-   effect within a minute, and a founding costs no read for it. The evaluation always reads it afresh. */
-const CFG = { at: 0, p: null };
+   effect within a minute, and a founding costs no read for it. The evaluation always reads it afresh. Kept for each
+   database (functions/db.js). */
+const CFGS = perDb(() => ({ at: 0, p: null }));
 export const CFG_MS = process.env.FUNCTIONS_EMULATOR === 'true' ? 1000 : 60000;
 export async function efoCfg(db, fresh = false) {
+  const CFG = CFGS(db);
   if (!fresh && CFG.p && Date.now() - CFG.at < CFG_MS) return CFG.p;
   const p = db.doc('adminCfg/efo').get().then(s => efoConfig(s.exists ? s.data() : null), () => efoConfig(null));
   CFG.at = Date.now(); CFG.p = p;
@@ -53,14 +56,16 @@ export async function efoCfg(db, fresh = false) {
   if (fresh) { CFG.at = Date.now(); CFG.p = Promise.resolve(cfg); }
   return cfg;
 }
-export const efoCfgReset = () => { CFG.at = 0; CFG.p = null; };
+export const efoCfgReset = () => CFGS.clear();
 
 /* ── the grouping hashes ──
    The ledger groups foundings by address and by account without storing either. efo/salt holds a random salt the
    server keeps and nothing else reads; eight hex characters of a salted SHA-256 of the value is enough to tell one
-   group from another and cannot be turned back into an address, an account or a person. It is read once an instance. */
-const SALT = { p: null };
+   group from another and cannot be turned back into an address, an account or a person. It is read once an instance (for
+   each database: functions/db.js, so the Forbidden Reach has a salt of its own). */
+const SALTS = perDb(() => ({ p: null }));
 export async function efoSalt(db) {
+  const SALT = SALTS(db);
   if (SALT.p) return SALT.p;
   SALT.p = (async () => {
     const ref = db.doc('efo/salt');
@@ -73,7 +78,7 @@ export async function efoSalt(db) {
   SALT.p.catch(() => { SALT.p = null; });
   return SALT.p;
 }
-export const efoSaltReset = () => { SALT.p = null; };
+export const efoSaltReset = () => SALTS.clear();
 export const efoHash = (salt, kind, v) => !v ? '' : createHash('sha256').update('efo:' + kind + ':' + salt + ':' + String(v)).digest('hex').slice(0, 8);
 
 /* ── the founding chokepoint ──

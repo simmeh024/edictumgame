@@ -24,7 +24,7 @@
    subject}, set by the owner with tools/admin/set-push.mjs. Without them nothing is pushed: in the emulators each
    notification is written to pushOutbox/<id> instead, so the tests can read it. */
 import { HttpsError } from 'firebase-functions/v2/https';
-import { getFirestore } from 'firebase-admin/firestore';
+import { getFirestore, perDb } from './db.js';
 import webpush from 'web-push';
 import { mailConfig, send, nowLetter, warLetter } from './mail-core.js';
 import { identity } from './eligibility.js';
@@ -35,13 +35,15 @@ const ms = v => typeof v === 'number' ? v : v && typeof v.toMillis === 'function
 const isId = v => typeof v === 'string' && /^[\w-]{1,128}$/.test(v);
 const LETTER_ID = /^([\w-]{1,128})~([\w-]{1,128})~(\d{1,16})$/;
 
-let keysAt = 0, keys = null;
+/* the push keys, read at most every 5 minutes (for each database: functions/db.js) */
+const keysIn = perDb(() => ({ keys: null, at: 0 }));
 async function pushKeys(db) {
-  if (keys && Date.now() - keysAt < 300000) return keys;
+  const K = keysIn(db);
+  if (K.keys && Date.now() - K.at < 300000) return K.keys;
   const s = await db.doc('authConfig/push').get();
-  keys = s.exists && s.get('pub') && s.get('priv') ? { pub: s.get('pub'), priv: s.get('priv'), subject: s.get('subject') || 'mailto:herald@edictumgame.com' } : null;
-  keysAt = Date.now();
-  return keys;
+  K.keys = s.exists && s.get('pub') && s.get('priv') ? { pub: s.get('pub'), priv: s.get('priv'), subject: s.get('subject') || 'mailto:herald@edictumgame.com' } : null;
+  K.at = Date.now();
+  return K.keys;
 }
 function cleanSub(sub) {
   if (!sub || typeof sub !== 'object') return null;

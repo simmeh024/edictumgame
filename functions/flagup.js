@@ -13,7 +13,8 @@
    The flag keeps only the upload's id, in a layer {k: 'img', u: id, ...} (game/edictum.html, fglNorm), so every copy
    of the flag (the region's flag, chat lines, versions) points at the same picture, and a removed one shows nowhere. */
 import { HttpsError } from 'firebase-functions/v2/https';
-import { getFirestore, FieldValue } from 'firebase-admin/firestore';
+import { FieldValue } from 'firebase-admin/firestore';
+import { getFirestore } from './db.js';
 import { eligibility, refuse } from './eligibility.js';
 import { FU_STATES, FU_PAGE, FU_WHY, FU_TYPE, FU_MISS, fuId, fuPath, fuPicIn, fuWait, fuHeaders, fuRow } from './flagup-rules.js';
 

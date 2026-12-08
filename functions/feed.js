@@ -5,6 +5,7 @@
 // for FEED_KEEP once mailed), and the rest are the purchases, reports, tickets, bug reports, board posts, recruits
 // and admin actions as stored. Private letters are left out: a ping of kind 'msg' never becomes an event.
 import { Timestamp } from 'firebase-admin/firestore';
+import { perDb } from './db.js';
 
 export const HOUR = 3600000, DAY = 24 * HOUR, FEED_KEEP = 7 * DAY;
 export const SPANS = { h1: HOUR, h6: 6 * HOUR, d1: DAY, d7: FEED_KEEP };
@@ -57,10 +58,11 @@ export function countGroups(events) {
   return c;
 }
 
-/* names and regions of everyone the events mention, from the public summaries, kept a minute per instance */
-const names = new Map();
+/* names and regions of everyone the events mention, from the public summaries, kept a minute per instance (for each
+   database: functions/db.js) */
+const namesIn = perDb(() => new Map());
 async function nameAll(db, uids) {
-  const now = Date.now(), want = [...new Set(uids)].filter(u => u && !u.includes('/') && !(names.get(u)?.at > now - 60000));
+  const names = namesIn(db), now = Date.now(), want = [...new Set(uids)].filter(u => u && !u.includes('/') && !(names.get(u)?.at > now - 60000));
   for (let i = 0; i < want.length; i += 300) {
     const docs = await db.getAll(...want.slice(i, i + 300).map(u => db.doc('summaries/' + u)), { fieldMask: ['name', 'reg'] });
     for (const d of docs) names.set(d.id, { at: now, name: d.exists ? txt(d.get('name'), 40) : '', reg: d.exists ? String(d.get('reg') || '') : '' });
@@ -119,10 +121,10 @@ export async function gatherFeed(db, { since, now = Date.now() }) {
   return { at: now, since, events, counts: countGroups(events) };
 }
 /* The feed is read at most every 20 seconds per span and instance; filters by region, group or player are applied to
-   the cached events, so changing them costs nothing. */
-const cache = new Map();
+   the cached events, so changing them costs nothing. Kept for each database (functions/db.js). */
+const caches = perDb(() => new Map());
 export async function feed(db, { span = 'h6', reg = '', groups = null, uids = null, refresh = false } = {}) {
-  const width = SPANS[span] || SPANS.h6, now = Date.now(), hit = cache.get(span);
+  const cache = caches(db), width = SPANS[span] || SPANS.h6, now = Date.now(), hit = cache.get(span);
   let d = hit && !refresh && now - hit.at < 20000 ? hit : null;
   if (!d) { d = await gatherFeed(db, { since: now - width, now }); cache.set(span, d); }
   const want = groups && groups.length ? new Set(groups) : null, mine = uids ? new Set(uids) : null;

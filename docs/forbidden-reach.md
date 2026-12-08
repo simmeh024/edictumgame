@@ -150,11 +150,24 @@ accounts without changing a line of the real rules.
 
 - **The page.** The compat SDK has no public call for a named database, but the modular provider behind it does:
   `app.container.getProvider('firestore').getImmediate({identifier: 'forbidden'})`, wrapped in
-  `firebase.firestore.Firestore`. PR 4 tries that first. If it proves brittle, a small modular bundle
-  (`getFirestore(app, 'forbidden')`, built by esbuild in `build.py`) is loaded for test sessions only.
-- **The server.** `functions/db.js` exports a `getFirestore()` that answers the `(default)` or the `forbidden` database
-  for the caller. It uses AsyncLocalStorage, set at the top of each callable from the token's `frt` claim. The fifteen
-  modules that call `getFirestore()` import it from there. Scheduled functions stay on `(default)`.
+  `firebase.firestore.Firestore`. PR 4 built it as a prototype, `window.__edictum.frDb(app)` in `src/shim.js`: one
+  instance for each app, sent to the emulators as the page's own database is, never terminated (that would take the
+  app's own database with it) and with no offline cache. The browser suite `forbidden-db-page` proves it reaches the
+  emulator's `forbidden` database behind its wall. Nothing in the game calls it until PR 6 signs the test account in on
+  its own app. Had it proved brittle, a small modular bundle (`getFirestore(app, 'forbidden')`, built by esbuild in
+  `build.py`) would have been loaded for test sessions only; it was not needed.
+- **The server** (PR 4). `functions/db.js` exports a `getFirestore()` that answers the database of the call it is in:
+  `forbidden` when the caller's verified token carries a non-empty string claim `frt` (a test account), `(default)` for
+  everyone else, and `(default)` with no caller at all (the scheduled functions, the Discord trigger, the Paddle and
+  mail webhooks). The four callables (`accounts`, `adminConsole`, `civic`, `referee`) run each request in its caller's
+  context (`inCaller`, AsyncLocalStorage), decided from `request.auth.token` alone, never from what the request sends.
+  The fifteen modules that called the SDK's `getFirestore()` import it from there instead, and `index.js` asks for it in
+  each function rather than once at load. `defaultDb()` and `frDb()` name a database outright, for the few things that
+  are the real world's whoever calls (see PR 4 below). Every cache a module keeps of Firestore data is kept for each
+  database (`perDb`), so what the Reach's calls read never answers a real one, nor the other way round.
+- **Triggers.** A trigger listens to one database, and every trigger here listens to `(default)`. So a write in
+  `forbidden` fires none: the Reach posts nothing to Discord (`discordDispatch` follows `(default)`'s `devnews/` only).
+  A known gap, left to PR 11 if the Reach needs it.
 - **The rules.** `tools/forbidden-rules.mjs` generates `firestore.forbidden.rules` from `firestore.rules`: every `allow`
   gains `frIn() &&`, and `region()` names `forbidden` alone. `frIn()` lets in an admin, or a test account (the claim
   `frt`, naming its holder) whose holder's copy of the role, `frRole/{holder}`, is in that database. Rules read only
@@ -365,7 +378,7 @@ GitHub issue.
     deliberately ungated marker, field and op.
 - **Depends on** nothing.
 
-### 3. The Forbidden Reach database and its wall (this PR, #764)
+### 3. The Forbidden Reach database and its wall (merged, #1020)
 
 - **Scope.**
   - `firebase.forbidden.json` names both databases, `(default)` first; `firebase.json` and the emulators keep the real
@@ -389,14 +402,57 @@ GitHub issue.
   - The real rules are unchanged byte for byte, and the Preview deploy to staging is green.
 - **Depends on** the owner creating the database in staging and live (done). Behind the gate.
 
-### 4. The server picks the database by caller (#764)
+### 4. The server picks the database by caller (this PR, #764)
 
 - **Scope.**
-  - `functions/db.js` (AsyncLocalStorage); every callable runs in its caller's context;
-  - the modules import `getFirestore` from it, and `index.js`'s module-level `db` becomes a getter;
-  - the page side (the second database in the shim) is prototyped here.
-- **Acceptance.** An emulator test with both databases: every op called by a real account reads and writes `(default)`
-  only, and a test account's ops land in `forbidden` only. Every existing suite is green unchanged.
+  - `functions/db.js`: `getFirestore()` by caller (see "The server" above), `defaultDb()`, `frDb()`, `isTestCaller`,
+    `inCaller` and `perDb`. `accounts`, `adminConsole`, `civic` and `referee` run in their caller's context. The modules
+    import `getFirestore` from it (`FieldValue` and `Timestamp` still come from `firebase-admin/firestore`), and
+    `index.js`'s module-level `db` is gone: each function asks for it. No module calls `.settings()`, so there is
+    nothing to mirror.
+  - **Always `(default)`, whoever calls:**
+    - the gate's switches, `regionStatus/_ca` (`caParts` in `functions/ca-gate.js`): they are the real world's, and the
+      Reach has every part on anyway. Given the Reach's database, `caParts` reads `(default)`'s;
+    - the Forbidden Reach role (`functions/forbidden.js`): its record `frRole/{uid}`, the claim and the audit, on
+      `(default)` for the admin console's `frRoles` and `setFr`; the copy is always on `frDb()`. Closing an account
+      deletes the record and the copy for a real account only: a test account holds no role, and its uid's records in
+      `(default)` are not its own to delete;
+    - the exiles of Haalesh as a computer nation (`refreshExileNPC` in `functions/exile-npc.js`): the computer nations
+      are the whole instance's, so their event is read from `(default)`, and a call from the Reach can neither add them
+      nor miss them.
+  - **Caches, kept for each database** (`perDb`, or the database's name in the key): the admin console's directory,
+    online set, engagement scores and statistics count (`admin.js`); the Assembly's region views, closings and the
+    Council's flags (`civic.js`); the Ambassador's desk (`ambassador.js`); Certamen's plan and its due run
+    (`certamen.js`); the Council's noted seats (`council.js`); the founding checks' configuration and salt (`efo.js`, so
+    the Reach groups its foundings with a salt of its own); the activity feed and its names (`feed.js`); the flag
+    competition's closing (`flagcomp.js`); the GIPHY settings (`gifs.js`); the push keys (`letters.js`); the Mentor
+    Desk (`mentors.js`); who is online (`presence.js`); the recruiting counts (`recruit.js`); and the referee's state
+    kept between requests (`index.js`).
+  - **Not kept by database, and why:** the gate's switches (pinned to `(default)`, above); the computer nations'
+    tables (`alliances.js`, `civic.js`), filled from `civic-data.json` and the pinned exiles' event; the exiles' world
+    script (`exile-world.js`, from a file); the flag competition's test clock (`flagcomp.js`, emulator only); the mail
+    webhook's secret (`mail-in.js`, from Resend, not Firestore); and the rate limits (`pace.js`), kept by account and by
+    address, so a tester's real and test accounts share the address's.
+  - **Configuration is read from the caller's database.** `authConfig/…` and `adminCfg/…` are not in `forbidden`, so
+    for a test account the features they switch on (Paddle checkout, GIPHY, push, Discord linking, the mail settings)
+    are off, and the founding checks use their defaults. PR 8 decides which of these the Reach gets.
+  - **The page's prototype** of the second database (see "The page" above).
+  - Nothing joins the gate's registry (`CA_OPS`, `CA_FIELDS`): players see no change.
+- **Acceptance.**
+  - With both databases on the emulator, every op called by a real account reads and writes `(default)` only, and each
+    test account's op lands in `forbidden` only, for ops of `civic`, `accounts` and the referee. Each database is
+    snapshot whole before and after.
+  - Real and test accounts' calls at once, interleaved, each keep to their own database, and a cache filled by one kind
+    of caller never answers the other.
+  - With no caller, `getFirestore()` answers `(default)`.
+  - Every existing suite passes unchanged.
+- **Tests.**
+  - `test/forbidden-db-caller.test.mjs` (in `test:admin`): `db.js` itself; the ops through the Functions emulator, with
+    both databases snapshot; closing a test account; the interleaved calls and the caches, on the handlers in one
+    process (the Functions emulator gives calls made at once workers of their own, so they share no cache); the pins.
+  - The browser suite `forbidden-db-page` (`test/forbidden-db-page-e2e.mjs`, group 13): the page's prototype behind the
+    wall, and a player's game that never asks `forbidden` for anything.
+- **Known gap, for PR 11:** a write in `forbidden` fires no trigger (see "Triggers" above).
 - **Depends on** 3. Behind the gate.
 
 ### 5. The region itself, hidden (#764)
@@ -500,6 +556,8 @@ GitHub issue.
   - The server work the region needs at 4× (every 75 s instead of every 5 minutes), run from the existing every-minute
     `haaleshExileClock`, so no new scheduled function is needed.
   - Computer nations acting (idea 351), as their systems land.
+  - Writes in `forbidden` fire no trigger (PR 4): whatever the Reach needs of `discordDispatch` and any later
+    trigger, the tick does itself, or the trigger is added on `forbidden`.
 - **Acceptance.** The tick touches only the `forbidden` database, and with no test nation it costs one read.
 - **Depends on** 4, 9. Behind the gate.
 

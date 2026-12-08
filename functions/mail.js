@@ -22,7 +22,8 @@
    A code goes only to a player with a nation, and its letter names no nation: the address's owner never asked for
    it, so it carries no words a player chose. */
 import { HttpsError } from 'firebase-functions/v2/https';
-import { getFirestore, Timestamp } from 'firebase-admin/firestore';
+import { Timestamp } from 'firebase-admin/firestore';
+import { getFirestore } from './db.js';
 import crypto from 'node:crypto';
 import { refuse } from './eligibility.js';
 import { getAuth } from 'firebase-admin/auth';
