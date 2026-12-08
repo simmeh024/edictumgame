@@ -29,9 +29,11 @@ check('the Reach’s wall is on the emulator’s database forbidden', wall.statu
 const O = await player('owner'), P = await player('player');
 /* which database each page asks for anything, so what the observing tab reads can be told apart */
 const seen = { O: [], P: [] };
-const watch = (p, k) => p.on('request', r => { const m = /databases(?:\/|%2F)([-\w()]+)/.exec(r.url()); if (m) seen[k].push(m[1]); });
+const watch = (p, k) => p.on('request', r => { const m = /databases(?:\/|%2F)([-\w()]+)/.exec(r.url()); if (m) seen[k].push({ db: m[1], url: r.url().slice(0, 180) }); });
 watch(O, 'O'); watch(P, 'P');
-const count = (k, db) => seen[k].filter(x => x === db).length;
+const count = (k, db) => seen[k].filter(x => x.db === db).length;
+/* what a failing count was looking at, so a future failure names the request and not just the database */
+const asked = (k, db) => seen[k].filter(x => x.db === db).map(x => x.url).join(' | ');
 
 const uidO = await open(O); await found(O, 'Ownerland');
 const uidP = await open(P); await found(P, 'Playerland');
@@ -52,7 +54,7 @@ await nav(P, 'world');
 check('the World page lists the regions it always listed', await until(async () => /Meridian/.test(await says(P)), 15000), (await says(P)).slice(0, 200));
 check('and offers neither a move to the Reach nor a visit', !(await P.$(`[data-act="wr-sel"][data-id="${FR}"]`)) && !(await P.$(`[data-act="obs-go"][data-id="${FR}"]`)) && !/Forbidden Reach/.test(await says(P)));
 check('the player has no door to it', !(await P.$('[data-act="fbra-observe"]')));
-check('and a game not observing asked the database forbidden for nothing', count('P', FR) === 0, seen.P.filter(x => x === FR).join(' '));
+check('and a game not observing asked the database forbidden for nothing', count('P', FR) === 0, asked('P', FR));
 
 /* ── 2. the admin’s Forbidden Reach page offers the way in ── */
 await O.evaluate(() => { location.hash = '#admin-forbidden'; });
@@ -64,7 +66,7 @@ check('and the room it has', /Room for 350 active nations/.test(facts), facts);
 check('the way in is a button', !!(await O.$('[data-act="fbra-observe"]')));
 await O.locator('.fbra-obs').scrollIntoViewIfNeeded();
 await O.screenshot({ path: OUT + '/forbidden-region-admin.png' });
-check('and the admin’s own game, before observing, asked the database forbidden for nothing', count('O', FR) === 0, seen.O.filter(x => x === FR).join(' '));
+check('and the admin’s own game, before observing, asked the database forbidden for nothing', count('O', FR) === 0, asked('O', FR));
 
 /* ── 3. observing: the region’s own page, read from its own database ── */
 seen.O.length = 0;
@@ -106,7 +108,9 @@ await O.screenshot({ path: OUT + '/forbidden-region-nations.png' });
 
 /* where the region's data comes from */
 check('the observing tab reads the Reach from the database forbidden', count('O', FR) > 0);
-check('and asks the real database for nothing while it observes', count('O', '(default)') === 0, seen.O.filter(x => x === '(default)').slice(0, 6).join(' '));
+/* src/shim.js points the whole tab at the Reach's database and leaves (default)'s offline cache alone (boot), so an
+   observing tab asks the real database for nothing at all: not a document, not a channel of its own */
+check('and asks the real database for nothing while it observes', count('O', '(default)') === 0, asked('O', '(default)'));
 
 /* ── 4. the way home ── */
 await Promise.all([O.waitForEvent('load'), O.click('.obs-bar [data-act="obs-exit"]')]);

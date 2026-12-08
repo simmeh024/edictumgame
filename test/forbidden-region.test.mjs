@@ -187,6 +187,12 @@ test('the shim sends an observing tab to the Reach’s database, and only that t
      reads the Reach */
   assert.doesNotMatch(shim, /databases\/\(default\)\/documents/, 'no read is pinned to (default) any more');
   assert.equal((shim.match(/databases\/' \+ A\.dbPath \+ '\/documents/g) || []).length, 2, 'both REST reads follow A.fs');
+  /* the real database's offline cache is prepared only for a tab that uses that database: an observing tab would
+     otherwise join its coordination between tabs and take up the write queue the player's own tab left in it, which is
+     a request to (default) that such a tab must never make */
+  assert.ok(shim.indexOf('if (observingFr()) {') < shim.indexOf('enablePersistence('), 'the database is picked before the cache is prepared');
+  assert.match(shim, /EDICTUM_PERSISTENCE !== false && A\.dbPath === '\(default\)'/, 'and the cache is the real database’s alone');
+  assert.equal((shim.match(/enablePersistence\(/g) || []).length, 1, 'one offline cache, and it is never the Reach’s');
   /* and nothing else of the game reaches for it: the admin's observer is the only reader, through the shim */
   assert.equal(/frDb\s*\(/.test(game), false, 'the game itself never calls frDb: the shim does it once, in boot');
 });

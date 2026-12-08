@@ -1767,10 +1767,6 @@
       if (emu && emu.auth) auth.useEmulator(String(emu.auth), { disableWarnings: true });
       if (emu && emu.firestore) { var hp = String(emu.firestore), i = hp.lastIndexOf(':'); fs.useEmulator(hp.slice(0, i), Number(hp.slice(i + 1))); }
     } catch (e) { return goOffline('Firebase did not start', e); }
-    if (window.EDICTUM_PERSISTENCE !== false) {
-      /* offline cache shared by every open tab; a browser without IndexedDB simply goes without */
-      try { await within(fs.enablePersistence({ synchronizeTabs: true }), 5000); } catch (e) { /* no cache */ }
-    }
     A.fb = fb; A.auth = auth; A.fs = fs; A.projectId = String(cfg.projectId);
     A.app = app; A.emuFs = emu && emu.firestore ? String(emu.firestore) : ''; /* for the Reach's database (namedDb) */
     A.dbPath = '(default)'; /* the database the REST reads below name: the same one A.fs is */
@@ -1778,10 +1774,19 @@
        Admin › Forbidden Reach, and this tab then reads the region's own database, forbidden, through PR 4's handle,
        and never (default): its nations, its boards, its Assembly records are all there. The wall lets an admin in
        (firestore.forbidden.rules, frIn), so the session key alone opens nothing for anybody else — it reads an empty
-       database. Writes are already shut in an observing tab (shut, post, call), and the game saves nothing there. */
+       database. Writes are already shut in an observing tab (shut, post, call), and the game saves nothing there.
+       Decided before the offline cache below, because that tab is to have none. */
     if (observingFr()) {
       var frFs = E.frDb(app);
       if (frFs) { A.fs = fs = frFs; A.dbPath = FR_REGION; }
+    }
+    if (window.EDICTUM_PERSISTENCE !== false && A.dbPath === '(default)') {
+      /* Offline cache shared by every open tab; a browser without IndexedDB simply goes without. Never in a tab
+         observing the Forbidden Reach: the Reach's own handle is deliberately without a cache (PR 4), and preparing
+         (default)'s here would have an observing tab join the real database's coordination between tabs and take up
+         the write queue the player's own tab left in it (CI group 11, 8 December 2026: an observing tab asked
+         (default) for something). That queue is left untouched and goes on when the admin returns to their nation. */
+      try { await within(fs.enablePersistence({ synchronizeTabs: true }), 5000); } catch (e) { /* no cache */ }
     }
     var t2 = performance.now(), fresh = false;
     A.rest = emu && emu.firestore ? 'http://' + String(emu.firestore) + '/v1' : 'https://firestore.googleapis.com/v1';
