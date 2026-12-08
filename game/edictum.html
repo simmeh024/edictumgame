@@ -123308,6 +123308,7 @@ async function lndTick(now){
   }
   if(lndSupply(T,mi,now))return true;
   if(lndProvinceTry(T,mi))return true;
+  if(lndProvinceHome(T,mi))return true;
   if(lndSeeOff(n0,now,false))return true;
   return false;
 }
@@ -123389,16 +123390,41 @@ function lndSupply(T,mi,now){
     C.rl=(C.rl|0)+out.length;n.log.unshift({t:now,k:'lndx',a:C.nm,b:String(out.length),fx:landName(C.c),c:C.c});}
   n.log=n.log.slice(0,60);commit(n);render();return true;
 }
-/* a colony's province, once, where the nation has divisions (Customise) and room for one more */
+/* a colony's province, once, where the nation has divisions (Customise) and room for one more. Only for a colony apart
+   from the homeland: a division grows from its seat through all the land joined to it, so one seated on a colony that
+   joins the capital's land runs across the homeland (7 December 2026: San Lorenzo's "Overseas Territory" covered the
+   land beside its capital). A colony joined already is marked tried and gets none */
+const LND_OVS='Overseas Territory of ';
 function lndProvinceTry(T,mi){
   const n0=S.nation;if(!n0||!n0.prov||!prvOnRec(n0))return false;
-  const C=lndCols(n0).find(x=>!x.pv&&T.owner[x.c]===mi);if(!C)return false;
+  /* the record's own colonies for pv (lndGeo's are cached by land and landings, not by pv) */
+  const C=lndCols(n0).find(x=>!x.pv&&T.owner[x.c]===mi),G=C&&lndGeo(T,mi),K=G&&G.cols.find(K=>K.col.id===C.id);if(!K)return false;
   const n=clone(n0),P=n.prov,cc=lndCols(n).find(x=>x.id===C.id);cc.pv=1;
-  try{const N=prvNatWith(T,mi,P),act=N.prov.filter(p=>!p.dorm).length,here=prvOfCell(N,C.c);
+  if(!K.joined)try{const N=prvNatWith(T,mi,P),act=N.prov.filter(p=>!p.dorm).length,here=prvOfCell(N,C.c);
     if(act<N.max&&P.l.length<PRV_MAXL&&!(here&&here.src.includes(C.c))){
-      P.l.push(prvNew(n,P,C.c,lndStr(`Overseas Territory of ${n0.name}`,30),Date.now()));
+      P.l.push(prvNew(n,P,C.c,lndStr(LND_OVS+n0.name,30),Date.now()));
       if(prvCheckOld(T,mi,P,'A new division here'))P.l.pop();else prvPrune(T,mi,P);}}catch(e){}
   commit(n);return true;
+}
+/* a colony's division whose seat is joined to the capital's land now (the nation grew into the colony, or the colony
+   was joined from the start, before the rule above) is overseas no more: it takes a name of the homeland's, once, as
+   the name it was given is the only sign of it. A division the nation renamed itself keeps its name */
+const lndOvs=q=>!!q&&typeof q.nm==='string'&&q.nm.startsWith(LND_OVS);
+function lndProvinceHome(T,mi){
+  const n0=S.nation;if(!n0||!prvOnRec(n0)||!n0.prov.l.some(lndOvs))return false;
+  /* the nation's islands, cached on the territory: the capital's is the homeland */
+  const I=seaIsles(T,mi),pid=I.id,home=I.main;if(!(home>=0))return false;
+  /* tried once a page load: a save refused (a second tab, a region closed) is not tried, and said, every tick */
+  const done=LND.pvHome||(LND.pvHome=new Set()),key=q=>n0.seed+':'+q.id;
+  const N=prvNatWith(T,mi,n0.prov),ids=n0.prov.l.filter(q=>{if(!lndOvs(q)||done.has(key(q)))return false;const p=N.byId.get(q.id);return !!p&&!p.dorm&&p.seat>=0&&pid.get(p.seat)===home;}).map(q=>q.id);
+  if(!ids.length)return false;for(const id of ids)done.add(n0.seed+':'+id);
+  const n=clone(n0),P=n.prov,now=Date.now(),got=[];
+  for(const id of ids){const q=P.l.find(v=>v.id===id),p=N.byId.get(id),C=lndCols(n).find(x=>x.c===q.s),ct=cityList(n).find(x=>x.c===p.seat);
+    const was=q.nm;q.nm=prvNameIdea(n,p.seat,P,ct?cityLabel(n,ct):C?C.nm:'');got.push([was,q.nm]);
+    n.log.unshift({t:now,k:'lndj',a:q.nm,b:was,fx:landName(p.seat),c:p.seat});}
+  n.log=n.log.slice(0,60);commit(n);render();
+  toast(got.length===1?`${got[0][0]} is joined to your homeland by land, so it is overseas no more: it is called ${got[0][1]} now.`:`${got.length} ${prvLow(prvT2(n))} once overseas are joined to your homeland by land, and have homeland names now.`);
+  return true;
 }
 /* landings on the player's coast that ended without a hex taken: seen off, once each (Repelled a Landing) */
 function lndSeeOff(n,now,peek){
@@ -123614,7 +123640,7 @@ function lndThreatCard(t,now){
     <div class="row"><button type="button" class="linkish" data-act="lnd-see" data-c="${v.c}">Show it on the map</button></div></div>`;
 }
 NOTIF_SOURCES.push((n,now)=>{try{return lndThreats(now).map(({x,v})=>({t:v.s,k:'lndh',kl:'War office',txt:`${x.n.name} is sending a landing party to your coast ${placePhrase(v.c)}: it comes ashore ${v.a>now?'in '+fmtDur(v.a-now):'now'}. Dig in on the beaches.`,go:'map'}));}catch(e){return [];}});
-Object.assign(NOTIF_K,{lndh:'War office',lnds:'Colonies',lndp:'Colonies',lndw:'War office',lndf:'War office',lndb:'War office',lndr:'War office',lndt:'Colonies',lndx:'Colonies',lndsh:'Colonies',lndbd:'War office',lndrt:'Colonies'});
+Object.assign(NOTIF_K,{lndh:'War office',lnds:'Colonies',lndp:'Colonies',lndw:'War office',lndf:'War office',lndb:'War office',lndr:'War office',lndt:'Colonies',lndx:'Colonies',lndsh:'Colonies',lndbd:'War office',lndrt:'Colonies',lndj:'Colonies'});
 warNotice=(f=>function(){
   let pre='';try{const now=Date.now(),th=lndThreats(now);if(th.length){const t=th[0];pre=`<div class="notice war lnd-n" role="alert"><p><b>${t.v.a>now?'A landing is coming.':'A landing is ashore.'}</b> ${esc(t.x.n.name)} ${t.v.a>now?`lands ${esc(placePhrase(t.v.c))} in ${esc(fmtDur(t.v.a-now))}`:`has troops on your beaches ${esc(placePhrase(t.v.c))}`}. <button type="button" class="linkish" data-act="lnd-see" data-c="${t.v.c}">Dig in on the beaches</button></p></div>`;}}catch(e){}
   return pre+f.apply(this,arguments);
@@ -123829,6 +123855,7 @@ logLine=(f=>function(l,n,id){
       case 'lndr':return `A landing from ${b} at ${fx} was driven back into the sea.`;
       case 'lndbd':return `Beach defences went up at ${fx} against a landing from ${b}.`;
       case 'lndrt':return `${a||'A colony'} became a ${esc(ty.toLowerCase())}.`;
+      case 'lndj':return `${b||'A colony’s province'} is joined to the homeland by land, and is called ${a||'by a homeland name'} now.`;
       case 'lndsh':return `${a||'A colony'} ran short of food or goods.`;
       case 'lndx':return `${a||'A colony'} lost ${l.b==='1'?'a hex':b+' hexes'} for want of food and goods.`;}}
   return f.apply(this,arguments);
