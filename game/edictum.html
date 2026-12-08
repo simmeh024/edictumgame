@@ -11688,6 +11688,17 @@ button.ds-pr:hover{border-color:var(--accent)}
 .xu-pick{margin-top:8px}
 .xu-pick .tier-l li{grid-template-columns:minmax(0,1fr)}.xu-pick .tier-l li .btn{grid-column:1;grid-row:auto;justify-self:start;margin-top:4px}
 .xu-row.xu-t2 .xu-t b{display:inline-flex;align-items:center;gap:2px}
+/* tier III (2026-12-07): a gold rim on its blocks and badge, and gold bars on the price */
+.tier-b.tier-b3{background:color-mix(in srgb,#d4a52a 20%,var(--sheet));color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,#d4a52a 65%,transparent)}
+.xu-row.xu-t3 .xu-blk i{box-shadow:0 0 0 1.5px var(--sheet),0 0 0 2.5px #d4a52a}
+.xu-row.xu-t3 .xu-ic{border-color:#d4a52a}
+.xu-gold{display:inline-flex;align-items:center;gap:3px;padding:0 5px;border-radius:3px;background:color-mix(in srgb,#d4a52a 16%,var(--sheet));border:1px solid color-mix(in srgb,#d4a52a 45%,var(--rule));color:var(--ink);white-space:nowrap}
+.xu-gold .r-ic{margin:0}
+.xp-rc{margin-top:12px}
+.xp-rc-l{list-style:none;margin:6px 0 0;padding:0}
+.xp-rc-r{padding:7px 0;border-top:1px solid var(--rule);font-size:13px;line-height:1.45}
+.xp-rc-r.race{color:var(--ink)}
+.xp-fl2{margin:8px 0 0}
 .xp-alm{opacity:.82}.xp-alm .xp-glyph{opacity:.7}
 .xp-pill.gold{background:color-mix(in srgb,#d4a52a 18%,var(--sheet));border-color:color-mix(in srgb,#d4a52a 50%,var(--rule));color:var(--ink)}
 .xp-glyph.gold{background:color-mix(in srgb,#d4a52a 18%,var(--sheet));border-color:color-mix(in srgb,#d4a52a 50%,var(--rule));color:#a87a10}
@@ -16805,7 +16816,7 @@ function remapLate(d){
   if(Array.isArray(d.brg))o.brg=d.brg.map(b=>here(b)&&old(b.s)?{...b,c:m(b.c)}:b);
   if(Array.isArray(d.ew))o.ew=d.ew.map(w=>w&&typeof w==='object'&&old(w.t)?{...w,c:m(w.c)}:w);
   if(Array.isArray(d.disc))o.disc=d.disc.map(e=>e&&typeof e==='object'&&since(e.t)?{...e,s:sf(e.s)}:e);
-  for(const k of ['exp','exp2'])if(d[k]&&typeof d[k]==='object'&&since(d[k].t0))o[k]={...d[k],s:sf(d[k].s)};
+  for(const k of ['exp','exp2','exp3'])if(d[k]&&typeof d[k]==='object'&&since(d[k].t0))o[k]={...d[k],s:sf(d[k].s)};
   if(d.xb)o.xb=[].concat(d.xb).map(x=>x&&typeof x==='object'&&since(x.t)?{...x,s:sf(x.s)}:x);
   o.fz=1;return o;
 }
@@ -29462,12 +29473,12 @@ NORM_HOOKS.push((n,d)=>{const k=d&&d.prpk;if(Number.isInteger(k)&&k>0)n.prpk=Mat
    gold, 4 at gold II, 28 in all. Counted from the blocks on record (and one whose time in the workshop is up), so blocks
    fitted before this rule pay at once. A function declaration with its own numbers (XU_CR_TRACKS, the purple block at
    4), as land credits are counted long before the outfitters' part of the script has run; test/outfit-tier2.test.mjs
-   keeps the tracks equal to XU's */
+   keeps the tracks equal to XU's. Since 2026-12-07 tier III's purple and gold blocks pay too (n.xl3, n.x3): 42 in all */
 function xuCredits(n){
-  try{if(!n||n.npc)return 0;const K=['gear','mules','depots','rations','nat','maps','swift'],u=n.xu||{},v=n.x2||{},L=n.xl||{},w=n.xuw,now=Date.now();let c=0;
-    for(const k of K){let a=u[k]|0,b=typeof L[k]==='string'?v[k]|0:0;
-      if(w&&w.k===k&&w.d<=now){if(w.x!==2)a=Math.max(a,w.u|0);else if(w.u>0&&typeof L[k]==='string')b=Math.max(b,w.u|0);}
-      a=Math.min(a,5);b=Math.min(b,5);c+=(a>=4)+(a>=5)+(b>=4)+(b>=5);}
+  try{if(!n||n.npc)return 0;const K=['gear','mules','depots','rations','nat','maps','swift'],u=n.xu||{},v=n.x2||{},L=n.xl||{},v3=n.x3||{},L3=n.xl3||{},w=n.xuw,now=Date.now();let c=0;
+    for(const k of K){let a=u[k]|0,b=typeof L[k]==='string'?v[k]|0:0,b3=typeof L3[k]==='string'?v3[k]|0:0;
+      if(w&&w.k===k&&w.d<=now){if(!w.x)a=Math.max(a,w.u|0);else if(w.x===2&&w.u>0&&typeof L[k]==='string')b=Math.max(b,w.u|0);else if(w.x===3&&w.u>0&&typeof L3[k]==='string')b3=Math.max(b3,w.u|0);}
+      a=Math.min(a,5);b=Math.min(b,5);b3=Math.min(b3,5);c+=(a>=4)+(a>=5)+(b>=4)+(b>=5)+(b3>=4)+(b3>=5);}
     return c;}catch(e){return 0;}
 }
 /* the bureau (2026-11-23), likewise: every purple and gold block of its six departments, tier I and tier II, 24 in all;
@@ -31518,7 +31529,7 @@ const XU={
 };
 const XU_KEYS=Object.keys(XU),xuMax=k=>XU[k].max||5,XU_TOTAL=XU_KEYS.reduce((a,k)=>a+xuMax(k),0);
 /* blocks fitted, counting one whose time in the workshop is up before the save that writes it */
-function xuLv(n,k,now){if(!n||!XU[k])return 0;let L=(n.xu&&n.xu[k])|0;const w=n.xuw;if(w&&w.k===k&&w.x!==2&&w.d<=(now||Date.now()))L=Math.max(L,w.u|0);return clamp(L,0,xuMax(k));}
+function xuLv(n,k,now){if(!n||!XU[k])return 0;let L=(n.xu&&n.xu[k])|0;const w=n.xuw;if(w&&w.k===k&&!w.x&&w.d<=(now||Date.now()))L=Math.max(L,w.u|0);return clamp(L,0,xuMax(k));}
 const xuAll=(n,now)=>XU_KEYS.reduce((a,k)=>a+xuLv(n,k,now),0);
 function xuCost(k,i){const U=XU[k],m=(U.mul||XU_MUL)[i],o={};for(const r in U.base)o[r]=Math.max(1,Math.round(U.base[r]*m));return o;}
 const xuHours=(k,i)=>(XU[k].h||XU_H)[i];
@@ -31538,12 +31549,15 @@ function xuHave(n,req,now){
 /* the effects */
 const XU_TERR=[['farmland','polder','hills'],['forest','marsh'],['mountain'],['arid','islet']];
 function xuGear(n,tr){const L=xuLv(n,'gear');if(!L)return 0;const g=XU_TERR.findIndex(a=>a.includes(tr));return (g>=0&&g<Math.min(L,4)?1:0)+(L>=5?1:0);}
-/* tier II (xb: the blocks of a line, "the outfitters, tier II" below) adds to some of them */
-const xuTimeK=n=>1-0.06*xuLv(n,'mules')-0.03*xb(n,'mules','camel');
-const xuReach=n=>3*xuLv(n,'depots')+2*xb(n,'depots','long')+xb(n,'depots','allied');
+/* tier II (xb: the blocks of a line, "the outfitters, tier II" below) and tier III (x3, "the outfitters, tier III") add to
+   some of them */
+const xuTimeK=n=>1-0.06*xuLv(n,'mules')-0.03*xb(n,'mules','camel')-0.03*x3(n,'mules','engine');
+const xuReach=n=>3*xuLv(n,'depots')+2*xb(n,'depots','long')+xb(n,'depots','allied')+x3(n,'depots','colony');
 const xuCostK=n=>1-0.08*xuLv(n,'rations')-0.04*xb(n,'rations','hard');
-const xuCurio=n=>0.06*xuLv(n,'nat')+0.03*xb(n,'nat','coll');
-function xuParty(n){const L=xuLv(n,'swift');return {t:(L>=3?0.8:L>=1?0.9:1)-0.04*xb(n,'swift','out'),cd:((L>=4?20:L>=2?25:30)-2*xb(n,'swift','turn'))*60000,roll:L>=5?1:0};}
+/* an expedition's price of one supply: Field Kitchens take 3% more off the food for each block, and all of the oil at gold III */
+function xuResK(n,r){const k=xuCostK(n),f=x3(n,'rations','kitchen');return r==='food'?k-0.03*f:r==='oil'&&f>=5?0:k;}
+const xuCurio=n=>0.06*xuLv(n,'nat')+0.03*xb(n,'nat','coll')+0.02*x3(n,'nat','cur');
+function xuParty(n){const L=xuLv(n,'swift');return {t:(L>=3?0.8:L>=1?0.9:1)-0.04*xb(n,'swift','out')-0.04*x3(n,'swift','air'),cd:Math.max(5,(L>=4?20:L>=2?25:30)-2*xb(n,'swift','turn')-x3(n,'swift','twin'))*60000,roll:L>=5?1:0};}
 /* the blocks in words: what the block at index i adds, and what the track does now with L blocks */
 function xuLvText(k,i){
   switch(k){
@@ -31582,14 +31596,18 @@ function discoveries(){
 }
 function siteName(si){const r=discoveries().get(si);return r&&r.nm?r.nm:siteDefault(si);}
 function siteLabel(si){return discoveries().has(si)?siteName(si):'Rumoured '+SITE_KINDS[SITES[si].k].n.toLowerCase();}
-function explored(n){return ((n&&n.disc)||[]).length+((n&&n.discArc)||[]).length+(n&&n.exp?1:0)+(n&&n.exp2?1:0);}
+function explored(n){return ((n&&n.disc)||[]).length+((n&&n.discArc)||[]).length+(n&&n.exp?1:0)+(n&&n.exp2?1:0)+(n&&n.exp3?1:0);}
 function discovered(n){return ((n&&n.disc)||[]).filter(e=>e.f).length+((n&&n.discArc)||[]).filter(e=>e.f).length;}
 function expBack(n,now){return !!expBackTeam(n,now);}
-/* the team that is home with a report: 1, 2 (the second team) or 0 */
-function expBackTeam(n,now){now=now||Date.now();if(!n)return 0;if(n.exp&&n.exp.t1<=now)return 1;if(n.exp2&&n.exp2.t1<=now)return 2;return 0;}
+/* the team that is home with a report: 1, 2 (the second team), 3 (the third, tier III) or 0 */
+function expBackTeam(n,now){now=now||Date.now();if(!n)return 0;if(n.exp&&n.exp.t1<=now)return 1;if(n.exp2&&n.exp2.t1<=now)return 2;if(n.exp3&&n.exp3.t1<=now)return 3;return 0;}
 const xpTeamOpen=n=>xuLv(n,'team')>=1;
-/* the team free to set out: 1, 2 or 0 when every team is out */
-function expFree(n){if(!n)return 0;if(!n.exp)return 1;if(xpTeamOpen(n)&&!n.exp2)return 2;return 0;}
+/* the third team: tier III's one block for A second team ("the outfitters, tier III") */
+const xpTeam3Open=n=>xpTeamOpen(n)&&xu3Lv(n,'team')>=1;
+/* a team's field on the record: 1 exp, 2 exp2, 3 exp3 */
+const XP_TEAM_F=['','exp','exp2','exp3'];
+/* the team free to set out: 1, 2, 3 or 0 when every team is out */
+function expFree(n){if(!n)return 0;if(!n.exp)return 1;if(xpTeamOpen(n)&&!n.exp2)return 2;if(xpTeam3Open(n)&&!n.exp3)return 3;return 0;}
 /* distance from a nation's land to a cell, in hexes */
 function expDist(T,i,cell){let best=Infinity;for(let c=0;c<MAP.N;c++)if(T.owner[c]===i){const d=hexDist(c,cell);if(d<best)best=d;if(!d)break;}return best;}
 function expRange(n){return EXP_RANGE+(pol(n).navalFleet?15:0)+xuReach(n);}
@@ -31611,27 +31629,27 @@ function expParts(n,si,T){
 function expPlan(n,si){
   const T=territory(),mi=T.byId[myId()],st=SITES[si];if(mi===undefined)return {why:'Settle on the map first.'};
   /* the outfitters: rations make it cheaper, mules quicker (dc: a lost place has its own difficulty) */
-  const d=xuDist(n,T,mi,st.c),ck=xuCostK(n),cost=Object.fromEntries(Object.entries(expCost(d)).map(([r,v])=>[r,Math.max(1,Math.round(v*ck))])),mins=Math.max(10,Math.round(expMinutes(d)*xuTimeK(n)*xuWayK(n,d))),parts=expParts(n,si,T),mod=parts.reduce((a,p)=>a+p[1],0),dc=SITE_KINDS[st.k].dc||SITE_DC[siteTerr(si)]||10,g=xuGreatAt(n);
+  const d=xuDist(n,T,mi,st.c),cost=Object.fromEntries(Object.entries(expCost(d)).map(([r,v])=>{const ck=xuResK(n,r);return [r,ck>0?Math.max(1,Math.round(v*ck)):0];})),mins=Math.max(10,Math.round(expMinutes(d)*xuTimeK(n)*xuWayK(n,d))),parts=expParts(n,si,T),mod=parts.reduce((a,p)=>a+p[1],0),dc=SITE_KINDS[st.k].dc||SITE_DC[siteTerr(si)]||10,g=xuGreatAt(n),al=x3(n,'gear','alpine');
   const o=T.owner[st.c],owner=o>=0&&o!==mi?T.list[o]:null,lack=lacking(cost,stockNow(n));
   let why='';
   if(discoveries().has(si)&&discoveries().get(si).id===myId())why='You discovered this yourself.';
   else if(!xpSeen(si,n))why='None of your maps shows the way there.';
-  else if(!expFree(n))why=xpTeamOpen(n)?'Both your teams are out. One can set out again when it is home.':'Your expedition is still out. Only one can travel at a time.';
-  else if((n.exp&&n.exp.s===si)||(n.exp2&&n.exp2.s===si))why='One of your teams is already bound there.';
+  else if(!expFree(n))why=xpTeam3Open(n)?'All three of your teams are out. One can set out again when it is home.':xpTeamOpen(n)?'Both your teams are out. One can set out again when it is home.':'Your expedition is still out. Only one can travel at a time.';
+  else if((n.exp&&n.exp.s===si)||(n.exp2&&n.exp2.s===si)||(n.exp3&&n.exp3.s===si))why='One of your teams is already bound there.';
   else if(d>expRange(n))why=`Out of reach: ${d} hexes away, and your explorers can travel ${expRange(n)}.${pol(n).navalFleet?'':' A navy would add 15.'}`;
   else if(lack.length)why=`You need ${list(lack)} more.`;
   else if(owner&&warWith(owner.id).war)why=`You are at war with ${owner.n.name}, so your explorers cannot cross its land until there is peace.`;
-  return {d,cost,mins,parts,mod,dc,g,owner,why,T};
+  return {d,cost,mins,parts,mod,dc,g,al,owner,why,T};
 }
 function sendExpedition(si){
   const n0=S.nation;if(!n0||!SITES[si])return;
   const P=expPlan(n0,si);if(P.why){toast(P.why);return;}
   const team=expFree(n0),now=Date.now(),n=clone(n0),st=stockNow(n0,now);
   for(const r of RES)st[r]-=P.cost[r]||0;n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
-  n[team===2?'exp2':'exp']={s:si,t0:now,t1:now+P.mins*60000,r:1+Math.floor(Math.random()*20),m:P.mod,dc:P.dc,f:P.owner?P.owner.id:'',...(P.g===5?{g:5}:{}),c:{food:P.cost.food|0,oil:P.cost.oil|0}};
+  n[XP_TEAM_F[team]]={s:si,t0:now,t1:now+P.mins*60000,r:1+Math.floor(Math.random()*20),m:P.mod,dc:P.dc,f:P.owner?P.owner.id:'',...(P.g===5?{g:5}:{}),...(P.al?{al:P.al}:{}),c:{food:P.cost.food|0,oil:P.cost.oil|0}};
   const hold=expHold(n0,si,P);xphAdd(n,hold,now);
   commit(n);S.expShow=null;S.mapSite=null;render();
-  toast(`${team===2?'Your second team':'The expedition'} has set out for ${siteLabel(si).replace(/^Rumoured /,'the rumoured ')}. It returns in ${fmtDur(P.mins*60000)}.${xphSaid(hold.length)}`);
+  toast(`${team===3?'Your third team':team===2?'Your second team':'The expedition'} has set out for ${siteLabel(si).replace(/^Rumoured /,'the rumoured ')}. It returns in ${fmtDur(P.mins*60000)}.${xphSaid(hold.length)}`);
 }
 /* the recent claims an expedition needs to reach site si (xpHoldFor), measured as expPlan measures it */
 function expHold(n,si,P){const T=P&&P.T,mi=T&&T.byId[myId()],c=SITES[si]&&SITES[si].c;if(mi===undefined||c==null)return [];return xpHoldFor(T,c,expRange(n),T2=>xuDist(n,T2,mi,c));}
@@ -31639,11 +31657,14 @@ function expHold(n,si,P){const T=P&&P.T,mi=T&&T.byId[myId()],c=SITES[si]&&SITES[
 const xphSaid=k=>k?` ${k===1?'The hex':`The ${k} hexes`} you claimed to reach it ${k===1?'stays':'stay'} yours now and can no longer be released.`:'';
 const xphHint=k=>k?`<p class="hint" style="margin-top:10px">Only land you claimed in the last 24 hours brings this within reach. Send a team and ${k===1?'that hex stays':`those ${k} hexes stay`} yours: ${k===1?'it':'they'} can no longer be released.</p>`:'';
 const EXP_TABLE=[['1','Lost in the wilds','lost'],['5 or more short','Came home empty-handed','lost'],['1 to 4 short','Found traces: +2 next time','traces'],['Level, or up to 5 over','Discovery','found'],['6 or more over, or a 20','Remarkable discovery','great']];
-/* g: how far over is remarkable, 6 (5 with Surveyors' Kit at gold II, stamped on the expedition when it sets out) */
-function expOutcome(e){const eff=e.r+e.m;return e.r===1?'lost':e.r===20||eff>=e.dc+(e.g===5?5:6)?'great':eff>=e.dc?'found':eff>=e.dc-4?'traces':'lost';}
+/* g: how far over is remarkable, 6 (5 with Surveyors' Kit at gold II, stamped on the expedition when it sets out); al: the
+   Alpine Kit's blocks (tier III), stamped likewise: a roll 1 short is found all the same on a 10% chance for each block
+   (xuAlpine, from the expedition's own seed), and up to 2 short always at gold III */
+function expOutcome(e){const eff=e.r+e.m;if(e.r===1)return 'lost';if(e.r===20||eff>=e.dc+(e.g===5?5:6))return 'great';if(eff>=e.dc)return 'found';
+  if(e.al>0&&xuAlpine(e,e.dc-eff))return 'found';return eff>=e.dc-4?'traces':'lost';}
 function resolveExp(n,e,now){
   const si=e.s,st=SITES[si],K=SITE_KINDS[st.k],o=expOutcome(e),R=discoveries(),prev=R.get(si),first=(o==='found'||o==='great')&&(!prev||prev.t>e.t1||(prev.t===e.t1&&prev.id===myId()));
-  const rep={s:si,r:e.r,m:e.m,dc:e.dc,g:e.g,o,first,by:prev&&!first?prev.name:'',notes:[]};
+  const rep={s:si,r:e.r,m:e.m,dc:e.dc,g:e.g,al:e.al,o,first,by:prev&&!first?prev.name:'',notes:[]};
   const owner=e.f?findNation(e.f):null,oname=owner?owner.n.name:'';
   const entry={s:si,t:e.t1,o,nm:''};if(first)entry.f=1;
   if(o==='found'||o==='great'){
@@ -31655,12 +31676,15 @@ function resolveExp(n,e,now){
       xuNotes(n,si,now,rep);
       if(K.land||o==='great'){const want=(K.land||0)+(o==='great'?1:0),add=addBonusCredits(n,want);rep.notes.push(add?`${add===1?'A bonus land credit':add+' bonus land credits'} for the map.`:'No bonus land credit: your nation already holds the most bonus credits allowed.');}
       /* a curio for the Museum: always from a lost place, otherwise by the Field naturalists' chance */
-      {const ch=K.lost?1:K.tribe?0:xuCurio(n);if(ch>0&&Math.random()<ch&&!(n.xcu||[]).includes(st.k)){n.xcu=(n.xcu||[]).concat(st.k);const it=typeof COL_BY_ID!=='undefined'&&COL_BY_ID['xc-'+st.k];rep.curio=st.k;rep.notes.push(`A curio for the Museum of Progress: ${it?it.n:'a souvenir of the find'}.`);}}
+      {const ch=K.lost?1:K.tribe?0:xuCurio(n);if(ch>0&&Math.random()<ch){if(!(n.xcu||[]).includes(st.k)){n.xcu=(n.xcu||[]).concat(st.k);const it=typeof COL_BY_ID!=='undefined'&&COL_BY_ID['xc-'+st.k];rep.curio=st.k;rep.notes.push(`A curio for the Museum of Progress: ${it?it.n:'a souvenir of the find'}.`);xuCurio2(n,e,rep);}
+        /* tier III: Specimen Trade sells one the Museum already has */
+        else xuSpecimen(n,e,now,rep);}}
       const fo=ISSUES.find(i=>i.fo&&i.site===st.k);if(fo){n.chain=(n.chain||[]).filter(c=>c.id!==fo.id).concat({id:fo.id,at:now+2*3600e3,si});rep.notes.push('Word of the find is spreading. Expect the consequences on your desk within a couple of hours.');}
       n.log.unshift({t:now,k:'disc',a:String(si),fx:siteDefault(si)});
     }else if(!(n.disc||[]).some(x=>x.s===si&&(x.o==='found'||x.o==='great')))applyEffects(n,{tour:1,culture:1});else rep.notes.push('Your explorers had been here before, so nobody was much impressed.');
-    xuPacks(n,now,rep);
+    xuPacks(n,now,rep);xuProspect(n,e,o,rep);
   }
+  xuHome(n,now,rep);
   /* Emergency Stores (tier II rations): a lost expedition gives back some of its food and oil, and from blue II nobody minds */
   if(o==='lost'){xuStores(n,e,now,rep);if(!xuCalm(n))applyEffects(n,{happy:-1});}
   if(owner){const hit=Math.round((o==='lost'?-8:o==='traces'?-4:-3)*xuGwK(n));
@@ -31670,7 +31694,7 @@ function resolveExp(n,e,now){
   return rep;
 }
 function hearReport(team){
-  const n0=S.nation,now=Date.now();if(S.expRolling)return;team=team===2||team===1?team:expBackTeam(n0,now);const f=team===2?'exp2':'exp';
+  const n0=S.nation,now=Date.now();if(S.expRolling)return;team=team===3||team===2||team===1?team:expBackTeam(n0,now);const f=XP_TEAM_F[team]||'exp';
   if(!n0||!n0[f]||n0[f].t1>now)return;
   const n=clone(n0),rep=resolveExp(n,n[f],now);rep.team=team;n[f]=null;commit(n);
   S.expShow=rep;S.siteName=rep.first?siteDefault(rep.s):'';S.expRolling=true;render();
@@ -31729,11 +31753,14 @@ function xpPath(k){return XP_P2D[k]||(XP_P2D[k]=new Path2D(XP_IC[k]||XP_IC.stone
 /* the outcomes in order, with their short names and the colour of their part of the bar */
 const XP_ORDER=['lost','traces','found','great'],XP_OUT={lost:['Lost','xp-z0'],traces:['Traces','xp-z1'],found:['Discovery','xp-z2'],great:['Remarkable','xp-z3']};
 /* the chance of each outcome for a d20 plus mod against dc, in whole percents (each face is 5%), and of finding it */
-function expOdds(mod,dc,g){const o={lost:0,traces:0,found:0,great:0};for(let r=1;r<=20;r++)o[expOutcome({r,m:mod,dc,g})]+=5;o.find=o.found+o.great;return o;}
+function expOdds(mod,dc,g,al){const o={lost:0,traces:0,found:0,great:0};for(let r=1;r<=20;r++){const k=expOutcome({r,m:mod,dc,g,al:al>=5?5:0});
+    /* the Alpine Kit's chance on a roll 1 short, below gold III */
+    if(al>0&&al<5&&r>1&&r+mod===dc-1&&k!=='found'){const f=0.5*al;o.found+=f;o[k]+=5-f;}else o[k]+=5;}
+  for(const k in o)o[k]=Math.round(o[k]);o.find=o.found+o.great;return o;}
 /* the die's faces in runs of one outcome, lowest face first: [[outcome, faces]] */
-function expRuns(mod,dc,g){const out=[];for(let r=1;r<=20;r++){const k=expOutcome({r,m:mod,dc,g}),l=out[out.length-1];if(l&&l[0]===k)l[1]++;else out.push([k,1]);}return out;}
-function xpOddsHTML(mod,dc,g){
-  const o=expOdds(mod,dc,g),R=expRuns(mod,dc,g),K=XP_ORDER.filter(k=>o[k]),words=K.map(k=>`${XP_OUT[k][0].toLowerCase()} ${o[k]}%`);
+function expRuns(mod,dc,g,al){const out=[];for(let r=1;r<=20;r++){const k=expOutcome({r,m:mod,dc,g,al:al>=5?5:0}),l=out[out.length-1];if(l&&l[0]===k)l[1]++;else out.push([k,1]);}return out;}
+function xpOddsHTML(mod,dc,g,al){
+  const o=expOdds(mod,dc,g,al),R=expRuns(mod,dc,g,al),K=XP_ORDER.filter(k=>o[k]),words=K.map(k=>`${XP_OUT[k][0].toLowerCase()} ${o[k]}%`);
   return `<div class="xp-odds"><span class="xp-pct">${o.find}%</span><span class="xp-bar" role="img" aria-label="${o.find}% to find it: ${words.join(', ')}">${R.map(([k,f])=>`<i class="${XP_OUT[k][1]}" style="flex-grow:${f}"></i>`).join('')}</span><span class="xp-pl">to find it</span><span class="xp-ot" aria-hidden="true">${K.map(k=>`${XP_OUT[k][0].toLowerCase()} ${o[k]}`).join(' · ')}</span></div>`;
 }
 /* what a first find brings: its effects on the census, goods and land; a remarkable find multiplies the effects and goods by 1.5 */
@@ -31759,7 +31786,7 @@ function xpRivalText(R,mine,now,would){
   if(r.t<=mine)return {warn:true,t:`${r.name}’s expedition${more} is bound here too, and gets back ${fmtDur(mine-r.t)} before yours${would?' would':''}`};
   return {warn:false,t:`${r.name}’s expedition is bound here too, but yours ${would?'would get':'gets'} back ${fmtDur(r.t-mine)} sooner`};
 }
-NORM_HOOKS.push((n,d)=>{const L=[].concat((d&&d.xb)||[]).filter(x=>x&&typeof x==='object'&&Number.isInteger(x.s)&&x.s>=0&&x.s<SITES.length&&Number.isFinite(x.t)&&x.t>0).slice(0,2).map(x=>({s:x.s,t:x.t}));if(L.length)n.xb=L;});
+NORM_HOOKS.push((n,d)=>{const L=[].concat((d&&d.xb)||[]).filter(x=>x&&typeof x==='object'&&Number.isInteger(x.s)&&x.s>=0&&x.s<SITES.length&&Number.isFinite(x.t)&&x.t>0).slice(0,3).map(x=>({s:x.s,t:x.t}));if(L.length)n.xb=L;});
 /* the route on the expedition card: one curve from the capital to the site (two cubic Béziers in a 600 by 96 box),
    cut where the party is by the share of its length travelled */
 let XPR=null;
@@ -31790,18 +31817,18 @@ const xpPill=(t,cls)=>`<span class="xp-pill${cls?' '+cls:''}">${t}</span>`;
 const xpDur=ms=>fmtDur(ms).replace(/ /g,' ');
 /* the expedition's card: at base camp (with the best odds within reach), in the field, back home, or the report */
 /* the best rumour to send a free team to: the highest chance, then the nearest */
-function xpBest(plans){return plans.filter(x=>!x.P.why).map(x=>({...x,o:expOdds(x.P.mod,x.P.dc,x.P.g)})).sort((a,b)=>b.o.find-a.o.find||a.P.d-b.P.d)[0]||null;}
+function xpBest(plans){return plans.filter(x=>!x.P.why).map(x=>({...x,o:expOdds(x.P.mod,x.P.dc,x.P.g,x.P.al)})).sort((a,b)=>b.o.find-a.o.find||a.P.d-b.P.d)[0]||null;}
 const xpSendTo=b=>`<button class="btn" type="button" data-act="exp-send" data-s="${b.si}">Send to ${esc(xpThe(b.si).replace(/^the rumoured /,'the '))}</button>`;
 /* the expedition's card: the first team at base camp (with the best odds within reach), in the field, back home, or
    the report; and, once the outfitters have raised one, the second team underneath */
 function xpExpCard(n,now,plans,line){
-  const rg=expRange(n),two=xpTeamOpen(n),hd=`<div class="xp-hd"><p class="eyebrow">${two?'Your expeditions':'Your expedition'}</p>${xpPill(`${two?'Two teams':'One at a time'} · ${rg}-hex reach`)}</div>`,pl=line?`<p class="xp-pline">${line}</p>`:'';
+  const rg=expRange(n),two=xpTeamOpen(n),three=xpTeam3Open(n),hd=`<div class="xp-hd"><p class="eyebrow">${two?'Your expeditions':'Your expedition'}</p>${xpPill(`${three?'Three teams':two?'Two teams':'One at a time'} · ${rg}-hex reach`)}</div>`,pl=line?`<p class="xp-pline">${line}</p>`:'';
   if(S.expRolling||S.expShow)return `<section class="xp-card xp-exp xp-wide" aria-labelledby="xp-exp-h">${hd}${xpReportHTML(S.expShow,S.expRolling)}</section>`;
   const b=xpBest(plans);let st,more='';
   if(n.exp){const e=n.exp,si=e.s;
     if(e.t1<=now){st=`<div class="xp-st">${xpSealed('xp-back')}<div class="xp-st-t"><p class="eyebrow xp-eb-s">Back home</p><h2 class="xp-h" id="xp-exp-h">The expedition to ${esc(xpThe(si))} has returned</h2><p class="xp-lede">Its leader is waiting with a sunburn and a notebook. The seal on the result is still unbroken.</p></div></div>`;
       more=`<div class="xp-acts"><button class="btn xp-btn-s" type="button" data-act="exp-report" data-t="1">Break the seal and hear the report</button></div>`;}
-    else{const T=territory(),mi=T.byId[myId()],d=mi===undefined?0:xuDist(n,T,mi,SITES[si].c),p=clamp((now-e.t0)/Math.max(1,e.t1-e.t0),0,1),o=expOdds(e.m,e.dc,e.g),rv=xpRivalText(xpRivals(si,now),e.t1,now,false);
+    else{const T=territory(),mi=T.byId[myId()],d=mi===undefined?0:xuDist(n,T,mi,SITES[si].c),p=clamp((now-e.t0)/Math.max(1,e.t1-e.t0),0,1),o=expOdds(e.m,e.dc,e.g,e.al),rv=xpRivalText(xpRivals(si,now),e.t1,now,false);
       st=`<div class="xp-st">${xpSealed('')}<div class="xp-st-t"><p class="eyebrow xp-eb-a">In the field</p><h2 class="xp-h" id="xp-exp-h">Bound for ${esc(xpThe(si))}</h2><p class="xp-lede">Back in <b data-live="exp" data-t="${e.t1}">${fmtDur(e.t1-now)}</b>, at ${fmtTime(e.t1)}. The die was cast when they left, and the seal breaks when they come home.</p></div></div>`;
       more=xpRouteSVG(n,e,now,d)+`<div class="xp-pills">${xpPill(`<span data-live="xphx" data-s="${e.t0}" data-d="${e.t1}" data-hx="${d}">${xpHexes(p,d)}</span>`)}${xpPill(o.find+'% to find it','rew')}${xpPill(`d20 ${e.m>=0?'+':'−'} ${Math.abs(e.m)} against ${e.dc}`)}${rv?xpPill(esc(rv.t),rv.warn?'warn':'rew'):''}</div>`;}}
   else{
@@ -31811,16 +31838,16 @@ function xpExpCard(n,now,plans,line){
       :`No undiscovered site lies within reach. ${esc(navyReach(n))}`;
     st=`<div class="xp-st">${dieHTML(null,'')}<div class="xp-st-t"><p class="eyebrow xp-eb-a">At base camp</p><h2 class="xp-h" id="xp-exp-h">Your explorers are packed and ready</h2><p class="xp-lede">${lede}</p></div></div>`;
     more=`<div class="xp-acts">${b?xpSendTo(b):near.length?`<button class="btn ghost" type="button" data-act="gb-market">The Bureau’s market</button>`:''}<button class="btn ghost" type="button" data-act="go" data-v="map">Choose on the map</button></div>`;}
-  return `<section class="xp-card xp-exp" aria-labelledby="xp-exp-h">${hd}${st}${more}${two?xpTeam2(n,now,b):''}${pl}</section>`;
+  return `<section class="xp-card xp-exp" aria-labelledby="xp-exp-h">${hd}${st}${more}${two?xpTeam2(n,now,b):''}${three?xpTeam2(n,now,b,3):''}${pl}</section>`;
 }
-/* the second team, in a line or two under the first */
-function xpTeam2(n,now,b){
-  const e=n.exp2;let txt,act='',bar='';
-  if(e&&e.t1<=now){txt=`is back from ${esc(xpThe(e.s))}, with the seal unbroken.`;act=`<button class="btn xp-btn-s" type="button" data-act="exp-report" data-t="2">Hear its report</button>`;}
+/* the second team (t 2), or the third (t 3, tier III), in a line or two under the first */
+function xpTeam2(n,now,b,t){
+  t=t===3?3:2;const e=n[XP_TEAM_F[t]],nm=t===3?'third':'second';let txt,act='',bar='';
+  if(e&&e.t1<=now){txt=`is back from ${esc(xpThe(e.s))}, with the seal unbroken.`;act=`<button class="btn xp-btn-s" type="button" data-act="exp-report" data-t="${t}">Hear its report</button>`;}
   else if(e){txt=`is bound for ${esc(xpThe(e.s))}, back in <b data-live="exp" data-t="${e.t1}">${fmtDur(e.t1-now)}</b>.`;bar=`<span class="bar exp-bar"><i data-live="expbar" data-s="${e.t0}" data-d="${e.t1}" style="width:${clamp((now-e.t0)/Math.max(1,e.t1-e.t0)*100,0,100).toFixed(1)}%"></i></span>`;}
-  else if(n.exp){txt=b?`is at base camp. Best odds nearby: ${esc(xpThe(b.si))}, <b>${b.o.find}% to find it</b>.`:'is at base camp, with nowhere within reach to go.';act=b?xpSendTo(b):'';}
-  else txt='is at base camp, and sets out once the first team has gone.';
-  return `<div class="xp-t2"><p class="xp-t2-x"><b>The second team</b> ${txt}</p>${bar}${act?`<div class="xp-acts">${act}</div>`:''}</div>`;
+  else if(expFree(n)===t){txt=b?`is at base camp. Best odds nearby: ${esc(xpThe(b.si))}, <b>${b.o.find}% to find it</b>.`:'is at base camp, with nowhere within reach to go.';act=b?xpSendTo(b):'';}
+  else txt=`is at base camp, and sets out once the ${t===3?'other teams have':'first team has'} gone.`;
+  return `<div class="xp-t2"><p class="xp-t2-x"><b>The ${nm} team</b> ${txt}</p>${bar}${act?`<div class="xp-acts">${act}</div>`:''}</div>`;
 }
 /* the die's faces as a strip, coloured by outcome, with a pin on the face that came up */
 function xpTrack(runs,cls,face,eff,lab){
@@ -31834,7 +31861,7 @@ function xpReportHTML(rep,rolling){
   const head=rolling?'Hearing the report':again?'Already discovered':{lost:'Lost in the wilds',traces:'Traces, but no discovery',found:'Discovery',great:'A remarkable discovery'}[rep.o];
   const tone=again?'again':rep.o,stamp=again?XP_STAMP.again:rep.o==='lost'?(rep.r===1?XP_STAMP.lost:XP_STAMP.empty):XP_STAMP[rep.o];
   const die=dieHTML(rolling?'…':rep.r,rolling?'rolling':rep.r===20?'crit-hi':rep.r===1?'crit-lo':'');
-  if(rolling)return `<div class="xp-rep"><div class="xp-st">${die}<div class="xp-st-t"><p class="eyebrow xp-eb-s">${rep.team===2?'The second team’s report':'The report'}</p><h2 class="xp-h" id="xp-exp-h">${head}</h2><p class="xp-lede">The expedition leader clears her throat…</p></div></div><div id="exp-result" aria-live="polite"></div></div>`;
+  if(rolling)return `<div class="xp-rep"><div class="xp-st">${die}<div class="xp-st-t"><p class="eyebrow xp-eb-s">${rep.team===3?'The third team’s report':rep.team===2?'The second team’s report':'The report'}</p><h2 class="xp-h" id="xp-exp-h">${head}</h2><p class="xp-lede">The expedition leader clears her throat…</p></div></div><div id="exp-result" aria-live="polite"></div></div>`;
   let body;
   if(rep.o==='lost')body=rep.r===1?'The expedition’s compass turned out to be a decorative brooch. The explorers came home thin, cross and three weeks late, and the nation is a little gloomier for it.':'The explorers searched for days and found mud, midges and each other. The nation is a little gloomier for it.';
   else if(rep.o==='traces')body=`They found signs of ${esc(K.d)}: a path, a sketch, a local who almost remembered. Your next expedition here rolls +2.`;
@@ -31843,8 +31870,8 @@ function xpReportHTML(rep,rolling){
   const fx=rep.first&&won?xpFinds(SITES[si].k,rep.fk||(rep.o==='great'?1.5:1),rep.o==='great'?1.5:1).filter(f=>!f.r&&!f.land):[];
   const acts=`<div class="xp-acts">${rep.first&&won?`<button class="btn ghost" type="button" data-act="xp-card" data-s="${si}">Save the postcard</button>`:''}<button class="btn ghost" type="button" data-act="site-map" data-s="${si}">See it on the map</button><button class="btn ghost" type="button" data-act="xp-close">Close the report</button><span class="hint">Your explorers can set out again.</span></div>`;
   return `<div class="xp-rep xp-o-${tone}"><p class="xp-stamp" aria-hidden="true"><b>${esc(stamp)}</b><span>Society of Explorers</span></p>
-    <div class="xp-st">${die}<div class="xp-st-t"><p class="eyebrow xp-eb-s">${rep.team===2?'The second team’s report':'The report'}</p><h2 class="xp-h" id="xp-exp-h">${head}</h2><p class="xp-rl">Rolled ${rep.r}${rep.m?` ${rep.m>0?'+':'−'} ${Math.abs(rep.m)} = ${eff}`:''} against difficulty ${rep.dc}</p></div></div>
-    <div id="exp-result" aria-live="polite">${xpTrack(expRuns(rep.m,rep.dc,rep.g),k=>XP_OUT[k][1],rep.r,eff,k=>XP_OUT[k][0])}<p class="xp-rb">${body}</p>
+    <div class="xp-st">${die}<div class="xp-st-t"><p class="eyebrow xp-eb-s">${rep.team===3?'The third team’s report':rep.team===2?'The second team’s report':'The report'}</p><h2 class="xp-h" id="xp-exp-h">${head}</h2><p class="xp-rl">Rolled ${rep.r}${rep.m?` ${rep.m>0?'+':'−'} ${Math.abs(rep.m)} = ${eff}`:''} against difficulty ${rep.dc}</p></div></div>
+    <div id="exp-result" aria-live="polite">${xpTrack(expRuns(rep.m,rep.dc,rep.g,rep.al),k=>XP_OUT[k][1],rep.r,eff,k=>XP_OUT[k][0])}<p class="xp-rb">${body}</p>
     ${fx.length?`<div class="xp-pills">${fx.map(f=>xpPill(esc(f.t),f.neg?'warn':'rew')).join('')}</div>`:''}${rep.notes.length?`<ul class="exp-notes">${rep.notes.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}
     ${rep.first&&won&&!SITE_KINDS[SITES[si].k].tribe?siteNameForm(si):''}${acts}</div></div>`;
 }
@@ -31865,7 +31892,7 @@ function xpRumour(n,si,P,now){
   const cost=RES.filter(r=>P.cost[r]).map(r=>`<span>${resIco(r,'s')}${P.cost[r]} ${esc(resName(r))}</span>`).join('');
   return `<li class="xp-item${lost?' xp-lost':''}${S.xpSel===id?' is-sel':''}" id="${xpItemId(id)}" tabindex="-1">${xpGlyph(st.k,lost?'gold':'')}<div class="xp-ib">
     <div class="xp-it"><div class="xp-tt">${lost?'<p class="eyebrow xp-eb-g">Lost place · shown by your old maps</p>':''}<h3>${esc(siteLabel(si))}</h3><p class="xp-meta">${esc(cap1(terrName(st.c).toLowerCase()))} on ${esc(landName(st.c))} · ${P.d} ${P.d===1?'hex':'hexes'} · back in ${xpDur(P.mins*60000)}${lost?` · difficulty ${P.dc}`:''}${P.owner?` · in ${esc(P.owner.n.name)}, which costs goodwill`:''}</p></div><div class="xp-go">${go}</div></div>
-    ${xpOddsHTML(P.mod,P.dc,P.g)}
+    ${xpOddsHTML(P.mod,P.dc,P.g,P.al)}
     <div class="xp-rw">${xpFinds(st.k).map(f=>xpPill(esc(f.t),f.neg?'warn':'rew')).join('')}${lost?xpPill('Its curio for the Museum','gold'):''}${xpPill('You name it','seal')}${wx?xpPill(esc(cap1(wx)),'warn'):''}${rv?xpPill(esc(rv.t),rv.warn?'warn':'rew'):''}<span class="xp-cost">${cost}</span></div></div></li>`;
 }
 /* how the roll works: the modifiers that apply everywhere, the ones that depend on the site, and the full tables */
@@ -31927,7 +31954,7 @@ function exploreView(now){
   if(F==='all'||F==='ds')list+=dsListHTML(n,t,ds,F);
   const dest=`<section class="xp-s xp-s-next" aria-labelledby="xp-dest-h"><div class="xp-sh"><div><h2 class="h2" id="xp-dest-h">Where to next</h2><p class="xp-sub">Rumours wait until somebody finds them. Fleeting finds, on land and out at sea, are gone within hours.</p></div>
     <div class="xp-segs" role="group" aria-label="Show">${seg('all',`All ${plans.length+fl.count+ds.count}`)}${seg('rum',`Rumours ${plans.length}`)}${nLost||F==='lost'?seg('lost',`Lost places ${nLost}`):''}${seg('fl',`Fleeting ${fl.count}`)}${seg('ds',`Deep sea ${ds.count}`)}<button type="button" class="xp-seg" data-act="xp-near" aria-pressed="${!!S.xpNear}">In reach only</button></div></div>
-    <div class="xp-dest"><div class="xp-side">${xpOutfitters(n,now)}${xpMapFig(n)}</div><ul class="xp-list">${list}</ul></div></section>`;
+    <div class="xp-dest"><div class="xp-side">${xpOutfitters(n,now)}${xpRivalCharts(n,now)}${xpMapFig(n)}</div><ul class="xp-list">${list}</ul></div></section>`;
   const tabs=`<div class="xp-tabs" role="group" aria-label="Show">${[['next','Where to next'],['reg','Register'],['log','Logbook']].map(([v,l])=>`<button type="button" class="xp-tab" data-act="xp-tab" data-v="${v}" aria-pressed="${tab===v}">${l}</button>`).join('')}</div>`;
   return head+`<div class="xp" data-tab="${tab}"><div class="xp-top">${xpExpCard(n,now,plans,[party.line,ship.line].filter(Boolean).join('<br>'))}${party.html}${ship.html}</div>${c3Strip(n,now)}${tabs}${dest}${xpRollCard(n,plans)}${xpRegister(n)}${xpLogbook(n,t)}</div>`;
 }
@@ -31966,7 +31993,7 @@ async function xpPostcard(si){
 function sitePanel(si){
   const n=S.nation,st=SITES[si],K=SITE_KINDS[st.k],R=discoveries().get(si),P=expPlan(n,si);
   return `<p class="eyebrow">${R?'Discovery':'Rumour'}</p><h2 class="mp-h">${esc(siteLabel(si))}</h2><p class="muted">${esc(cap1(K.d))}${R?`. Discovered by ${esc(R.name)} on ${fmtDate(R.t)}.`:'. Nobody has found it yet.'}</p>
-    <dl class="mp-dl"><div><dt>Where</dt><dd>${esc(terrName(st.c))} on ${esc(landName(st.c))}</dd></div>${P.owner?`<div><dt>Held by</dt><dd>${esc(P.owner.n.name)}</dd></div>`:''}${P.d!=null?`<div><dt>Distance</dt><dd>${P.d} ${P.d===1?'hex':'hexes'}</dd></div><div><dt>Chance</dt><dd>${expOdds(P.mod,P.dc,P.g).find}% to find it <span class="hint">(d20 ${P.mod>=0?'+':'−'} ${Math.abs(P.mod)} against ${P.dc})</span></dd></div>${R?'':`<div><dt>Finds</dt><dd>${esc(list(xpFinds(st.k).map(f=>f.t)))}</dd></div>`}<div><dt>Cost</dt><dd>${esc(costText(P.cost))}</dd></div><div><dt>Journey</dt><dd>${fmtDur(P.mins*60000)}</dd></div>`:''}</dl>
+    <dl class="mp-dl"><div><dt>Where</dt><dd>${esc(terrName(st.c))} on ${esc(landName(st.c))}</dd></div>${P.owner?`<div><dt>Held by</dt><dd>${esc(P.owner.n.name)}</dd></div>`:''}${P.d!=null?`<div><dt>Distance</dt><dd>${P.d} ${P.d===1?'hex':'hexes'}</dd></div><div><dt>Chance</dt><dd>${expOdds(P.mod,P.dc,P.g,P.al).find}% to find it <span class="hint">(d20 ${P.mod>=0?'+':'−'} ${Math.abs(P.mod)} against ${P.dc})</span></dd></div>${R?'':`<div><dt>Finds</dt><dd>${esc(list(xpFinds(st.k).map(f=>f.t)))}</dd></div>`}<div><dt>Cost</dt><dd>${esc(costText(P.cost))}</dd></div><div><dt>Journey</dt><dd>${fmtDur(P.mins*60000)}</dd></div>`:''}</dl>
     ${!R&&!P.why?(r=>r?`<p class="hint" style="margin-top:10px">${esc(r.t)}.</p>`:'')(xpRivalText(xpRivals(si,Date.now()),Date.now()+P.mins*60000,Date.now(),true)):''}
     ${P.why?`<p class="hint" style="margin-top:10px">${esc(P.why)}</p>`:xphHint(expHold(n,si,P).length)}
     <div class="row" style="margin-top:14px">${P.why?'':`<button class="btn" data-act="exp-send" data-s="${si}">${R?'Send an expedition anyway':'Send an expedition'}</button>`}<button class="btn ghost" data-act="go" data-v="explore">Expeditions</button>${P.owner&&!P.owner.me?`<button class="btn ghost" data-act="map-select" data-id="${esc(P.owner.id)}">${esc(P.owner.n.name)}</button>`:''}<button class="btn ghost" data-act="map-desel">Close</button></div>`;
@@ -32134,8 +32161,8 @@ function normalizeWorld(d){
   const now=Date.now(),num=(v,f)=>typeof v==='number'&&isFinite(v)?v:f,siOk=v=>Number.isInteger(v)&&v>=0&&v<SITES.length;
   const ib=Array.isArray(d.inbox)?d.inbox.filter(x=>x&&ISSUE_BY_ID[x.id]&&x.cr!==1).slice(0,EDICT_KEEP).concat(d.inbox.filter(x=>x&&x.cr===1&&ISSUE_BY_ID[x.id]&&ISSUE_BY_ID[x.id].crs).slice(0,CRS_KEEP)):[];n.inbox.forEach((x,i)=>{if(ib[i]&&siOk(ib[i].si))x.si=ib[i].si;});
   const ch=Array.isArray(d.chain)?d.chain.filter(c=>c&&ISSUE_BY_ID[c.id]).slice(-12):[];n.chain.forEach((x,i)=>{if(ch[i]&&siOk(ch[i].si))x.si=ch[i].si;});
-  const ex=e=>e&&siOk(e.s)&&typeof e.t0==='number'&&typeof e.t1==='number'?{s:e.s,t0:e.t0,t1:e.t1,r:clamp(Math.round(num(e.r,10)),1,20),m:clamp(Math.round(num(e.m,0)),-10,20),dc:clamp(Math.round(num(e.dc,10)),1,30),f:typeof e.f==='string'?e.f.slice(0,60):'',...(e.g===5?{g:5}:{}),...(e.c&&typeof e.c==='object'?{c:{food:clamp(Math.round(num(e.c.food,0)),0,999),oil:clamp(Math.round(num(e.c.oil,0)),0,999)}}:{})}:null;
-  n.exp=ex(d.exp);n.exp2=ex(d.exp2);if(!n.exp2)delete n.exp2;
+  const ex=e=>e&&siOk(e.s)&&typeof e.t0==='number'&&typeof e.t1==='number'?{s:e.s,t0:e.t0,t1:e.t1,r:clamp(Math.round(num(e.r,10)),1,20),m:clamp(Math.round(num(e.m,0)),-10,20),dc:clamp(Math.round(num(e.dc,10)),1,30),f:typeof e.f==='string'?e.f.slice(0,60):'',...(e.g===5?{g:5}:{}),...(Number.isInteger(e.al)&&e.al>0&&e.al<=5?{al:e.al}:{}),...(e.c&&typeof e.c==='object'?{c:{food:clamp(Math.round(num(e.c.food,0)),0,999),oil:clamp(Math.round(num(e.c.oil,0)),0,999)}}:{})}:null;
+  n.exp=ex(d.exp);n.exp2=ex(d.exp2);if(!n.exp2)delete n.exp2;n.exp3=ex(d.exp3);if(!n.exp3)delete n.exp3;
   n.disc=Array.isArray(d.disc)?d.disc.filter(x=>x&&siOk(x.s)&&typeof x.t==='number'&&['lost','traces','found','great'].includes(x.o)).slice(0,200).map(x=>{const o={s:x.s,t:x.t,o:x.o,nm:cleanName(x.nm)};if(x.f)o.f=1;return o;}):[];
   const m=d.mig;if(m&&typeof m==='object'){const nn=v=>clamp(num(v,0),0,1e6);n.mig={i:nn(m.i),o:nn(m.o),r:nn(m.r),si:nn(m.si),so:nn(m.so),src:typeof m.src==='string'?m.src.slice(0,60):'',dst:typeof m.dst==='string'?m.dst.slice(0,60):''};}else delete n.mig;
   n.mgc=d.mgc&&typeof d.mgc==='object'?{i:clamp(num(d.mgc.i,0),0,1e6),o:clamp(num(d.mgc.o,0),0,1e6)}:{i:0,o:0};
@@ -38005,7 +38032,7 @@ async function moveTo(rid,wake){
   n.wars={};n.peace={};delete n.pterm;
   if(n.alli){n.log.unshift({t:now,k:'aldisband',a:myId(),b:n.alli.name});delete n.alli;}
   if(n.allyOf){n.allyOf='';n.alLeft=now;}
-  n.deals=[];n.dealNo=[];n.intel=[];n.exp=null;delete n.exp2;delete n.xb;n.sent=[];n.gw={};
+  n.deals=[];n.dealNo=[];n.intel=[];n.exp=null;delete n.exp2;delete n.exp3;delete n.xb;n.sent=[];n.gw={};
   n.chain=(n.chain||[]).filter(c=>!c.nb);n.inbox=(n.inbox||[]).filter(e=>!e.nb&&!e.sh);
   delete n.alNpc;delete n.wck;delete n.mig;delete n.geo;
   n.discArc=(n.discArc||[]).concat((n.disc||[]).map(e=>({t:e.t,o:e.o,f:e.f?1:0,k:SITES[e.s]?SITES[e.s].k:'',nm:e.f?(e.nm||(SITES[e.s]?siteDefault(e.s):'')):'',reg:REG.id}))).slice(-200);n.disc=[];
@@ -38426,7 +38453,7 @@ function dormWake(){
   n.wars={};n.peace={};delete n.pterm;
   if(n.alli){n.log.unshift({t:now,k:'aldisband',a:myId(),b:n.alli.name});delete n.alli;}
   if(n.allyOf){n.allyOf='';n.alLeft=now;}
-  n.deals=[];n.dealNo=[];n.intel=[];n.exp=null;delete n.exp2;delete n.xb;n.sent=[];n.gw={};
+  n.deals=[];n.dealNo=[];n.intel=[];n.exp=null;delete n.exp2;delete n.exp3;delete n.xb;n.sent=[];n.gw={};
   n.chain=(n.chain||[]).filter(c=>!c.nb);n.inbox=(n.inbox||[]).filter(e=>!e.nb&&!e.sh);
   delete n.alNpc;delete n.wck;delete n.mig;delete n.geo;
   n.discArc=(n.discArc||[]).concat((n.disc||[]).map(e=>({t:e.t,o:e.o,f:e.f?1:0,k:SITES[e.s]?SITES[e.s].k:'',nm:e.f?(e.nm||(SITES[e.s]?siteDefault(e.s):'')):'',reg:REG.id}))).slice(-200);n.disc=[];
@@ -49213,7 +49240,7 @@ function flDist(T,mi){
   while(h<tl){const c=q[h++],v=d[c]+1;for(let k=0;k<6;k++){const j=MAP.nbr[c*6+k];if(j>=0&&d[j]<0){d[j]=v;q[tl++]=j;}}}
   flDM={T,i:mi,d};return d;
 }
-function flRange(n){return expRange(n)+10;}
+function flRange(n){return expRange(n)+10+2*x3(n,'swift','air');}
 function flMins(d,rg){return Math.round(10+80*Math.min(1,d/Math.max(1,rg)));}
 function flCost(d){return {food:4+Math.round(d*0.2),goods:2+Math.round(d*0.1)};}
 /* the roll's modifiers, as for an expedition: science (with any fading bonus), education, the navy for coastal finds,
@@ -49235,17 +49262,22 @@ function flParts(n,s,T,ta){
 function flParties(n){return ((n&&n.fl)||[]).filter(e=>e&&e.hb==null).sort((a,b)=>a.s-b.s);}
 function flOut(n,t){return flParties(n).find(e=>e.a>t)||null;}
 function flReady(n,t){const P=flParties(n);if(!P.length)return 0;const last=Math.max(...P.map(e=>e.a)),cd=xuParty(n).cd;return last+cd>t?last+cd:0;}
+/* how many parties may be out or resting at once: two with Twin Parties at gold III ("the outfitters, tier III"), else one;
+   and when each party that is out or resting frees its place, soonest first */
+function flSlots(n){return x3(n,'swift','twin')>=5?2:1;}
+function flBusy(n,t){const cd=xuParty(n).cd;return flParties(n).map(e=>e.a+cd).filter(f=>f>t).sort((a,b)=>a-b);}
 function flPlan(n,s,t){
   t=t==null?flNow():t;const T=territory(),mi=T.byId[myId()];if(mi===undefined)return {why:'Settle on the map first.'};
   const D=xuFlDist(n,T,mi),d=Math.max(0,D[s.c]),rg=flRange(n),mins=Math.max(10,Math.round(flMins(d,rg)*xuParty(n).t*xuWayK(n,d))),ta=t+mins*60000,cost=flCost(d),parts=flParts(n,s,T,ta),mod=parts.reduce((a,p)=>a+p[1],0);
   const o=T.owner[s.c],owner=o>=0&&o!==mi?T.list[o]:null,st=flState(s,t),P=(n&&n.fl)||[],me=myId();
   const ahead=st.list.filter(e=>e.id!==me&&e.place>=0&&e.a<=ta).length;
-  let why='';const out=flOut(n,t),rd=flReady(n,t);
+  let why='';const out=flOut(n,t),rd=flReady(n,t),two=flSlots(n)>1,bz=two?flBusy(n,t):null;
   if(t>=s.e)why='It has gone.';
   else if(P.some(e=>e.k===s.key)){const e=st.list.find(q=>q.id===me);why=!e?'Your party has been here already. Each nation may claim a find once.':e.a>t?`Your party is on its way here, arriving in ${fmtDur(e.a-t)}.`:e.place>0?`You hold the ${FL_ORD[e.place]} of its five places.`:'Your party found it picked clean. Each nation may try a find once.';}
   else if(st.full)why='Picked clean: all five places are taken.';
-  else if(out)why=`Your party is still out, and arrives in ${fmtDur(out.a-t)}. One fleeting party travels at a time.`;
-  else if(rd)why=`Your last party is resting. The next can set out in ${fmtDur(rd-t)}.`;
+  else if(two&&bz.length>=2)why=`Both your parties are out or resting. The next can set out in ${fmtDur(bz[0]-t)}.`;
+  else if(!two&&out)why=`Your party is still out, and arrives in ${fmtDur(out.a-t)}. One fleeting party travels at a time.`;
+  else if(!two&&rd)why=`Your last party is resting. The next can set out in ${fmtDur(rd-t)}.`;
   else if(d>rg)why=`Out of reach: ${d} hexes away, and a fleeting party travels ${rg}.${pol(n).navalFleet?'':' A navy adds 15.'}`;
   else if(ta>=s.e)why=`It vanishes in ${fmtDur(s.e-t)}, and your party needs ${fmtDur(mins*60000)} to get there.`;
   else{const lack=lacking(cost,stockNow(n,Date.now()));if(lack.length)why=`You need ${list(lack)} more.`;
@@ -49450,7 +49482,7 @@ function flPartyCard(n,t){
 }
 /* one live find in the list: its time left as a ring, its places, the odds of a fair share, its bonus and the cost */
 function flItemHTML(s,P,n,t){
-  const st=flState(s,t),K=flKindOf(s),left=s.e-t,why=P.why||'',far=/^Out of reach/.test(why),lack=/^You need/.test(why),busy=/^Your party is still out|^Your last party is resting/.test(why),id='f'+s.key,me=myId();
+  const st=flState(s,t),K=flKindOf(s),left=s.e-t,why=P.why||'',far=/^Out of reach/.test(why),lack=/^You need/.test(why),busy=/^Your party is still out|^Your last party is resting|^Both your parties/.test(why),id='f'+s.key,me=myId();
   const tmr=`<span class="xp-tmr${left<FL_H?' warn':''}" aria-hidden="true"><svg viewBox="0 0 48 48"><circle class="xp-tm-t" cx="24" cy="24" r="20"/><circle class="xp-tm-a" cx="24" cy="24" r="20" pathLength="100" stroke-dasharray="${(clamp(left/s.L,0.03,1)*100).toFixed(1)} 100" transform="rotate(-90 24 24)"/></svg>${flIconSVG(s,'fl-svg xp-tm-i')}</span>`;
   const go=!why?`<button class="linkish small" type="button" data-act="fl-map" data-k="${esc(s.key)}">Map</button><button class="btn" type="button" data-act="fl-send" data-k="${esc(s.key)}">Send</button>`
     :`${busy?'':xpPill(esc(far?`Out of reach: your parties go ${P.rg} hexes`:why),far||lack||/^Picked|vanishes|gone/.test(why)?'warn':'')}${lack?`<button class="linkish small" type="button" data-act="gb-market">Buy at the market</button>`:''}<button class="linkish small" type="button" data-act="fl-map" data-k="${esc(s.key)}">Map</button>`;
@@ -49512,7 +49544,7 @@ function xpMapClick(cv,e){
   return true;
 }
 /* n.xb (the shared word of where an expedition is and when it gets back) goes with the expedition */
-COMMIT_HOOKS.push((n)=>{if(!n)return [];const L=[n.exp,n.exp2].filter(Boolean).map(e=>({s:e.s,t:e.t1}));if(L.length)n.xb=L;else delete n.xb;return [];});
+COMMIT_HOOKS.push((n)=>{if(!n)return [];const L=[n.exp,n.exp2,n.exp3].filter(Boolean).map(e=>({s:e.s,t:e.t1}));if(L.length)n.xb=L;else delete n.xb;return [];});
 
 function flAgo(t0){const d=flNow()-t0;return d<45e3?'just now':d<FL_H?Math.max(1,Math.round(d/60000))+' min ago':d<DAY?Math.round(d/FL_H)+' h ago':fmtDate(t0);}
 /* ── the Nation page: each fading bonus as a bar that drains ── */
@@ -50145,8 +50177,12 @@ NORM_HOOKS.push((n,d)=>{
   const w=d&&d.xuw;if(w&&XU[w.k]&&Number.isFinite(w.s)&&Number.isFinite(w.d)&&w.d>w.s&&w.d-w.s<=2*DAY){
     /* tier II (x 2): a block u 1-5 of the track's line, or the refit itself (u 0, ln the line chosen) */
     if(w.x===2){if(XU2[w.k]&&Number.isInteger(w.u)&&w.u>=0&&w.u<=5&&(w.u>0||Object.hasOwn(XU2[w.k].lines,w.ln))){const o={k:w.k,u:w.u,s:w.s,d:w.d,x:2};if(!w.u)o.ln=w.ln;const p=paidClean(w.p,xuJobCost(o));if(p)o.p=p;n.xuw=o;}}
-    else if(Number.isInteger(w.u)&&w.u>=1&&w.u<=xuMax(w.k)){const o={k:w.k,u:w.u,s:w.s,d:w.d};const p=paidClean(w.p,xuCost(w.k,w.u-1));if(p)o.p=p;n.xuw=o;}}
-  const l=d&&d.xul;if(l&&XU[l.k]&&Number.isInteger(l.u)&&Number.isFinite(l.t)){n.xul={k:l.k,u:l.u,t:l.t};if(l.x===2&&XU2[l.k]){n.xul.x=2;if(!l.u&&Object.hasOwn(XU2[l.k].lines,l.ln))n.xul.ln=l.ln;}}
+    /* tier III (x 3): as tier II, with the gold paid (g, no more than the job's price); the third team is k team, u 1 */
+    else if(w.x===3){const o=xu3NormJob(w);if(o)n.xuw=o;}
+    else if(!w.x&&Number.isInteger(w.u)&&w.u>=1&&w.u<=xuMax(w.k)){const o={k:w.k,u:w.u,s:w.s,d:w.d};const p=paidClean(w.p,xuCost(w.k,w.u-1));if(p)o.p=p;n.xuw=o;}}
+  const l=d&&d.xul;if(l&&XU[l.k]&&Number.isInteger(l.u)&&Number.isFinite(l.t)){n.xul={k:l.k,u:l.u,t:l.t};if(l.x===2&&XU2[l.k]){n.xul.x=2;if(!l.u&&Object.hasOwn(XU2[l.k].lines,l.ln))n.xul.ln=l.ln;}
+    else if(l.x===3&&(XU3[l.k]||l.k==='team')){n.xul.x=3;if(!l.u&&XU3[l.k]&&Object.hasOwn(XU3[l.k].lines,l.ln))n.xul.ln=l.ln;}}
+  xu3Norm(n,d);
   /* the lines chosen and their tier II blocks */
   if(d&&d.xl&&typeof d.xl==='object'&&!Array.isArray(d.xl)){const o={},b={};for(const k of Object.keys(XU2)){const ln=d.xl[k];if(typeof ln!=='string'||!Object.hasOwn(XU2[k].lines,ln))continue;o[k]=ln;const v=d.x2&&d.x2[k];if(Number.isInteger(v)&&v>0)b[k]=Math.min(v,5);}
     if(Object.keys(o).length)n.xl=o;if(Object.keys(b).length)n.x2=b;}
@@ -50171,8 +50207,9 @@ function xuStart(k){
 }
 function xuCancel(){
   const n0=S.nation,now=Date.now();if(!n0||!n0.xuw||n0.xuw.d<=now)return;const n=clone(n0),w=n.xuw,st=stockNow(n0,now),p=paidClean(w.p,xuJobCost(w))||xuJobCost(w);
-  for(const r of RES)if(p[r])st[r]=stockLimit(n,r,st[r]+p[r],st[r]);n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;delete n.xuw;commit(n);render();
-  toast(`${cap1(xuJobName(w))} is off the workbench, and its materials are back in the stockpile.`);
+  for(const r of RES)if(p[r])st[r]=stockLimit(n,r,st[r]+p[r],st[r]);n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
+  const g=w.x===3?xu3PaidGold(w):0;if(g>0)rareAdd(n,'gold',g);delete n.xuw;commit(n);render();
+  toast(g>0?`${cap1(xuJobName(w,n0))} is off the workbench. Its materials are back in the stockpile, and its ${g} gold ${g===1?'bar is':'bars are'} back too.`:`${cap1(xuJobName(w,n0))} is off the workbench, and its materials are back in the stockpile.`);
 }
 /* the bell: an upgrade finished */
 NOTIF_SOURCES.push((n,now)=>{if(!n||n.npc)return [];const out=[],w=n.xuw,l=n.xul;
@@ -50234,10 +50271,11 @@ function xuLostOk(n){if(!expFree(n))return false;const T=territory(),mi=T.byId[m
   return SITES.some((st,si)=>st.lost&&!R.has(si)&&xpSeen(si,n)&&D[st.c]>=0&&D[st.c]<=rg);}
 /* the outfitters' card, above the small map */
 function xpOutfitters(n,now){
-  const w=n.xuw&&n.xuw.d>now?n.xuw:null,have=xuAll(n,now),have2=xu2All(n,now),open=S.xuOpen!=null?S.xuOpen:!navNarrow(),cr=xuCredits(n);
+  const w=n.xuw&&n.xuw.d>now?n.xuw:null,have=xuAll(n,now),have2=xu2All(n,now),have3=xu3All(n,now),open=S.xuOpen!=null?S.xuOpen:!navNarrow(),cr=xuCredits(n);
   const sum=[];{const g=xuLv(n,'gear',now);if(g)sum.push(`+1 roll in ${[3,5,6,8][Math.min(g,4)-1]} kinds of land${g>=5?', +1 more everywhere':''}`);}
   for(const [k,f] of [['mules',L=>`−${6*L}% journey time`],['depots',L=>`+${3*L} hexes of reach`],['rations',L=>`−${8*L}% food and oil`],['nat',L=>`${6*L}% chance of a curio`],['maps',L=>`${L} ${L===1?'kind':'kinds'} of lost place`],['swift',()=>'quicker fleeting parties'],['team',()=>'a second team']]){const L=xuLv(n,k,now);if(L)sum.push(f(L));}
-  for(const k of XU2_KEYS){const ln=xuLine(n,k,now),b=xu2Lv(n,k,now);if(ln)sum.push(`${XU2[k].lines[ln].n}${b?`, ${b} of 5 tier II`:''}`);}
+  for(const k of XU2_KEYS){const ln=xuLine(n,k,now),b=xu2Lv(n,k,now),l3=xu3Line(n,k,now),b3=l3?xu3Lv(n,k,now):0;if(l3)sum.push(`${XU3[k].lines[l3].n}${b3?`, ${b3} of 5 tier III`:''}`);else if(ln)sum.push(`${XU2[k].lines[ln].n}${b?`, ${b} of 5 tier II`:''}`);}
+  if(xpTeam3Open(n))sum.push('a third team');
   const crTag=i=>i>=3?' · +1 land credit':'';
   const rows=XU_KEYS.map(k=>{
     const U=XU[k],L=xuLv(n,k,now),max=xuMax(k),wip=w&&w.k===k,T2=XU2[k]&&L>=max,ln=T2?xuLine(n,k,now):'',b=ln?xu2Lv(n,k,now):0,refit=wip&&w.x===2&&!w.u;
@@ -50249,12 +50287,15 @@ function xpOutfitters(n,now){
       if(nx>=0)need=!q?'<span class="xu-need ok">Open to everyone</span>':hv?`<span class="xu-need ok">Needs ${esc(xuReqText(q))}: ${esc(cityLabel(n,hv.c))} has one</span>`
         :`<span class="xu-need no">Needs ${esc(xuReqText(q))}${q.k.every(b=>!bldUnlocked(n,b))?`, which opens at ${esc(fmtPopShort(Math.min(...q.k.map(bldUnlockAt))))} people`:''}. ${dlReqBtn(n,q)}</span>`;
       const btn=nx<0?'':wip?'<span class="xp-pill sm">In the workshop</span>':`<button type="button" class="btn${why?' ghost':''} xu-btn" data-act="xu-up" data-k="${k}"${why?` aria-disabled="true" title="${esc(why)}"`:''}>Upgrade</button>`;
-      return `<li class="xu-row${L>=max?' done':''}" data-k="${k}">${ic}<div class="xu-b">
-      <div class="xu-t"><b>${esc(U.n)}</b><span class="ugb xu-blk" role="img" aria-label="${L} of ${max} ${max===1?'block':'blocks'}">${blocks}</span></div>
-      ${L?`<p class="xu-now">${esc(xuNowText(n,k,L))}</p>`:''}
-      ${nx>=0?`<p class="xu-next">${esc(cap1(XU_COL[nx]))}: ${esc(xuLvText(k,nx))} · ${esc(costText(xuCost(k,nx)))} · ${xuHours(k,nx)} h${max===5?crTag(nx):''}</p><div class="xu-f">${need}${btn}</div>${/^You need/.test(why)?dlShortHTML(xuCost(k,nx),stockNow(n,now)):''}`:'<p class="xu-next">Every block fitted.</p>'}</div></li>`;}
+      const t3=k==='team'&&L>=max?xu3TeamRow(n,now,w):null;
+      return `<li class="xu-row${L>=max&&!(t3&&!t3.done)?' done':''}${t3&&t3.on?' xu-t3':''}" data-k="${k}">${ic}<div class="xu-b">
+      <div class="xu-t"><b>${esc(t3&&t3.on?XU3_TEAM.n:U.n)}${t3&&t3.on?' <span class="tier-b tier-b3" role="img" aria-label="Tier III">III</span>':''}</b><span class="ugb xu-blk" role="img" aria-label="${L} of ${max} ${max===1?'block':'blocks'}">${blocks}</span></div>
+      ${L?`<p class="xu-now">${esc(t3&&t3.on?'Three expeditions can be out at once.':xuNowText(n,k,L))}</p>`:''}
+      ${nx>=0?`<p class="xu-next">${esc(cap1(XU_COL[nx]))}: ${esc(xuLvText(k,nx))} · ${esc(costText(xuCost(k,nx)))} · ${xuHours(k,nx)} h${max===5?crTag(nx):''}</p><div class="xu-f">${need}${btn}</div>${/^You need/.test(why)?dlShortHTML(xuCost(k,nx),stockNow(n,now)):''}`:t3?t3.body:'<p class="xu-next">Every block fitted.</p>'}</div></li>`;}
     /* tier II: the refit's lines, then the line's five blocks */
     const T=XU2[k],LN=ln?T.lines[ln]:null,why=xu2Why(n,k,now),short=/^You need/.test(why);
+    /* tier III, once gold II is fitted: the refit to one of two lines, then five blocks bought with gold too */
+    if(ln&&b>=5){const R=xu3Row(n,k,now,w,L,ln,ic);if(R)return R;}
     const blocks=ln?Array.from({length:5},(_,i)=>`<i class="ugb-${XU_COL[i]}${i<b?' on':wip&&w.x===2&&w.u===i+1?' wip':''}"></i>`).join(''):Array.from({length:5},(_,i)=>`<i class="ugb-${XU_COL[i]} on"></i>`).join('');
     const head=`<div class="xu-t"><b>${esc(ln?LN.n:U.n)}${ln?` <span class="tier-b" role="img" aria-label="Tier II" title="Tier II: ${esc(U.n)} refitted as ${esc(LN.n)}">II</span>`:''}</b><span class="ugb xu-blk" role="img" aria-label="${ln?`${b} of 5 tier II blocks`:'5 of 5 blocks'}">${blocks}</span></div>`;
     const now1=`<p class="xu-now">${esc(xuNowText(n,k,L))}${ln&&b?' '+esc(xu2NowText(k,ln,b)):''}</p>`;
@@ -50269,8 +50310,8 @@ function xpOutfitters(n,now){
     else body='<p class="xu-next">Every block fitted, tier II too.</p>';
     return `<li class="xu-row${ln?' xu-t2':''}${b>=5?' done':''}" data-k="${k}">${ic}<div class="xu-b">${head}${now1}${body}</div></li>`;}).join('');
   const ws=w?`<div class="xu-ws"><div class="xu-ws-t"><span><b>In the workshop:</b> ${esc(xuJobName(w,n))}</span><b data-live="exp" data-t="${w.d}">${fmtDur(w.d-now)}</b></div><span class="bar exp-bar"><i data-live="expbar" data-s="${w.s}" data-d="${w.d}" style="width:${clamp((now-w.s)/(w.d-w.s)*100,0,100).toFixed(1)}%"></i></span><div class="xu-ws-f"><span class="hint">One upgrade at a time.</span><button type="button" class="linkish small" data-act="xu-cancel">Cancel</button></div></div>`:'';
-  return `<details class="xu" id="xu"${open?' open':''}><summary><span class="eyebrow">The outfitters</span><span class="xp-ot">${have} of ${XU_TOTAL} blocks${have2?` · ${have2} tier II`:''}${w?' · one in the workshop':''}</span></summary>
-    <p class="xu-intro">Upgrade your explorers’ kit. The first block is open to everyone; better ones need the right buildings in your cities. Every purple and gold block is worth a land credit${cr?` (${cr} so far)`:''}, and a track with all five can be refitted to tier II.</p>
+  return `<details class="xu" id="xu"${open?' open':''}><summary><span class="eyebrow">The outfitters</span><span class="xp-ot">${have} of ${XU_TOTAL} blocks${have2?` · ${have2} tier II`:''}${have3?` · ${have3} tier III`:''}${w?' · one in the workshop':''}</span></summary>
+    <p class="xu-intro">Upgrade your explorers’ kit. The first block is open to everyone; better ones need the right buildings in your cities. Every purple and gold block is worth a land credit${cr?` (${cr} so far)`:''}. A track with all five can be refitted to tier II, and at gold II to tier III, which costs gold bars too.</p>
     ${sum.length?`<div class="xp-pills">${sum.map(t=>xpPill(esc(t),'rew')).join('')}</div>`:''}${ws}<ul class="xu-list">${rows}</ul></details>`;
 }
 document.addEventListener('toggle',e=>{const el=e.target;if(el&&el.id==='xu')S.xuOpen=el.open;},true);
@@ -50282,6 +50323,10 @@ document.addEventListener('click',e=>{
   if(a==='xu-refit'){const k=el.dataset.k;S.xuPick=S.xuPick===k?null:k;render();if(S.xuPick)setTimeout(()=>{const b=document.querySelector(`[data-act="xu-fit"][data-k="${CSS.escape(k)}"]`);if(b)try{b.focus({preventScroll:false});}catch(err){}},0);return;}
   if(a==='xu-fit'){if(el.getAttribute('aria-disabled')==='true'){toast(el.title);return;}xu2Start(el.dataset.k,el.dataset.ln);return;}
   if(a==='xu-up2'){if(el.getAttribute('aria-disabled')==='true'){toast(el.title);return;}xu2Start(el.dataset.k);return;}
+  /* tier III: open its two lines (xu-refit3), refit as one (xu-fit3), the next block or the third team (xu-up3) */
+  if(a==='xu-refit3'){const k=el.dataset.k;S.xuPick3=S.xuPick3===k?null:k;render();if(S.xuPick3)setTimeout(()=>{const b=document.querySelector(`[data-act="xu-fit3"][data-k="${CSS.escape(k)}"]`);if(b)try{b.focus({preventScroll:false});}catch(err){}},0);return;}
+  if(a==='xu-fit3'){if(el.getAttribute('aria-disabled')==='true'){toast(el.title);return;}xu3Start(el.dataset.k,el.dataset.ln);return;}
+  if(a==='xu-up3'){if(el.getAttribute('aria-disabled')==='true'){toast(el.title);return;}xu3Start(el.dataset.k);return;}
 });
 /* ───────── the outfitters, tier II (23 November 2026) ─────────
    A track with all five blocks can be refitted to tier II, in one of three lines chosen for good (as a Factory is
@@ -50291,8 +50336,9 @@ document.addEventListener('click',e=>{
    Record: n.xl {track: line} (the refits done), n.x2 {track: blocks 1-5}; the workshop's n.xuw carries x 2 for a tier
    II job, u 0 and ln for the refit itself; n.xul the same for the last one finished. Every purple and gold block, tier I
    and tier II, is worth a land credit (xuCredits, next to the other land credits); n.xcr counts the ones the nation has
-   been told of. The second team has no tier II. */
-const XU2_UG=2,XU2_UH=1.5,XU2_REFIT_MUL=3,XU2_REFIT_H=12,XU_CR_MAX=28;
+   been told of. The second team has no tier II. Tier III (7 December 2026) follows below, with gold on the price, and
+   raises the credits to XU_CR_MAX, 42. */
+const XU2_UG=2,XU2_UH=1.5,XU2_REFIT_MUL=3,XU2_REFIT_H=12,XU_CR_MAX=42;
 const XU2={
   gear:{n:'Expedition Kit',lines:{
     path:{n:'Pathfinders’ Kit',s:'+1 roll at one kind of lost place for each block, from pirate coves to lost observatories.'},
@@ -50343,16 +50389,17 @@ const xu2All=(n,now)=>XU2_KEYS.reduce((a,k)=>a+xu2Lv(n,k,now),0);
 /* a tier II job's price and hours: i a block (0-4), or -1 for the refit */
 function xu2Cost(k,i){const U=XU[k],m=i<0?XU2_REFIT_MUL:(U.mul||XU_MUL)[i]*XU2_UG,o={};for(const r in U.base)o[r]=Math.max(1,Math.round(U.base[r]*m));return o;}
 function xu2Hours(k,i){return i<0?XU2_REFIT_H:Math.round((XU[k].h||XU_H)[i]*XU2_UH*10)/10;}
-function xuJobCost(w){return w&&w.x===2?xu2Cost(w.k,w.u>0?w.u-1:-1):xuCost(w.k,w.u-1);}
+function xuJobCost(w){return w&&w.x===3?xu3Cost(w.k,w.u>0?w.u-1:-1):w&&w.x===2?xu2Cost(w.k,w.u>0?w.u-1:-1):xuCost(w.k,w.u-1);}
 /* a job in words: "Trekking gear, green", "the refit of Trekking gear as Envoys’ Kit", "Envoys’ Kit, purple II" */
 function xuJobName(w,n){
-  if(!w||!XU[w.k])return 'an upgrade';if(w.x!==2)return `${XU[w.k].n}, ${XU_COL[w.u-1]}`;
+  if(!w||!XU[w.k])return 'an upgrade';if(w.x===3)return xu3JobName(w,n);if(w.x!==2)return `${XU[w.k].n}, ${XU_COL[w.u-1]}`;
   if(!w.u){const L=XU2[w.k]&&XU2[w.k].lines[w.ln];return `the refit of ${XU[w.k].n}${L?' as '+L.n:''}`;}
   const ln=n?xuLine(n,w.k):'',L=ln&&XU2[w.k].lines[ln];return `${L?L.n:XU2[w.k].n}, ${XU_COL[w.u-1]} II`;
 }
 /* a finished job written into the record (the save's COMMIT_HOOKS, and before a new job starts) */
 function xuSettle(n,now){
   const w=n&&n.xuw;if(!w||!(w.d<=now)||!XU[w.k])return;
+  if(w.x===3){xu3Settle(n,w,now);delete n.xuw;return;}
   if(w.x===2){const k=w.k;if(XU2[k]){
     if(!w.u){if(Object.hasOwn(XU2[k].lines,w.ln)){n.xl=Object.assign({},n.xl||{},{[k]:w.ln});n.xul={k,u:0,t:w.d,x:2,ln:w.ln};}}
     else if(xuLine(n,k,now)){n.x2=Object.assign({},n.x2||{});n.x2[k]=Math.max(n.x2[k]|0,clamp(w.u|0,1,5));n.xul={k,u:n.x2[k],t:w.d,x:2};}}}
@@ -50400,6 +50447,7 @@ function xu2NowText(k,ln,b){
 }
 /* the bell's words for a finished job, with the land credit a purple or gold block brings */
 function xuDoneText(n,w){
+  if(w.x===3)return xu3DoneText(n,w);
   if(w.x===2){const L=XU2[w.k]&&(w.ln?XU2[w.k].lines[w.ln]:XU2[w.k].lines[xuLine(n,w.k)]);if(!L)return `The outfitters have finished work on ${XU[w.k].n}.`;
     if(!w.u)return `The outfitters have refitted ${XU[w.k].n} as ${L.n}. Its five tier II blocks can begin.`;
     return `The outfitters have finished ${L.n}, ${XU_COL[w.u-1]} II: ${xu2LvText(w.k,w.ln||xuLine(n,w.k),w.u-1)}.${w.u>=4?' And a land credit for the map.':''}`;}
@@ -50519,6 +50567,326 @@ Object.assign(XP_IC,{
 {const h=HELP_EXT.find(x=>x.k==='outfitters');if(h){const f=h.body;h.body=n=>f(n)+`<p><b>Tier II.</b> A track with all five blocks can be refitted to tier II, in one of three lines; the choice is for good. The refit takes ${XU2_REFIT_H} hours in the workshop, and five more blocks follow (grey II to gold II), each costing twice its tier I block and taking half as long again. No building is needed for them. The track keeps everything tier I gave it, and the line adds a little more of its own: ${esc(XU2_KEYS.map(k=>XU[k].n+' becomes '+XU2[k].n+' ('+Object.values(XU2[k].lines).map(L=>L.n).join(', ')+')').join('; '))}.</p>
 <p><b>Land credits.</b> Every purple and gold block at the outfitters, tier I and tier II, is worth a land credit: two for each track at gold, four at gold II, ${XU_CR_MAX} in all. Blocks fitted before this rule were paid at once.</p>
 <p><b>The Lost Atlas.</b> Old maps refitted as the Lost Atlas show ${LOST2_ORDER.length} more kinds of lost place, one for each tier II block: ${esc(list(LOST2_ORDER.map(xuPl)))}. Each region hides about ${LOST_PER} of each. They are harder still (difficulty ${Math.min(...LOST2_ORDER.map(k=>LOST2_KINDS[k].dc))} to ${Math.max(...LOST2_ORDER.map(k=>LOST2_KINDS[k].dc))}), and each brings home a curio for the Museum.</p>`;}}
+
+/* ───────── the outfitters, tier III (7 December 2026) ─────────
+   The owner: "lets add Tier III outfittery buildings, each give 2 choices, requires gold as well … go for the cheaper
+   option for gold, Tier IV will have the more expensive requirements, T3 is just to get the gold going".
+   A track at gold II can be refitted to tier III, once and for good, in one of two lines, and five more blocks follow
+   (grey III to gold III). Every price carries gold bars: XU3_REFIT_GOLD for the refit and XU3_GOLD for the blocks (13 a
+   track, 91 for all seven). In materials the refit costs XU3_REFIT_MUL times the track's base and takes XU3_REFIT_H
+   hours; each block costs XU3_UG times its tier I block and takes XU3_UH times as long. Tier III needs an Explorers' Club
+   (XU3_REQ). Tiers I and II keep everything they give, and a line adds a little more of its own, block by block (x3).
+   Purple III and gold III are a land credit each (xuCredits), 42 from the outfitters in all. With every other track
+   refitted to tier III, a nation with a second team may raise a third (XU3_TEAM: one block, gold on its price too).
+   Record: n.xl3 {track: line}, n.x3 {track: blocks 1-5, team: 1}; the workshop's n.xuw carries x 3 and g, the bars paid
+   (u 0 and ln for the refit, k team and u 1 for the third team); n.xul likewise. Gold is spent with rareAdd on the
+   record before its save, which the gold section's COMMIT hook lays on n.au after banking what the mines dug; a
+   cancelled job gives its bars back the same way. */
+const XU3_GOLD=[1,1,2,2,3],XU3_REFIT_GOLD=4,XU3_UG=3,XU3_UH=2,XU3_REFIT_MUL=4,XU3_REFIT_H=18,XU3_REQ={k:['xclub']};
+const XU3_TEAM={n:'A third team',gold:30,mul:3,h:24};
+const XU3={
+  gear:{n:'Summit Gear',lines:{
+    alpine:{n:'Alpine Kit',s:'A roll 1 short of the mark is a find all the same, on a 10% chance for each block. At gold III, a roll up to 2 short is always a find.'},
+    prosp:{n:'Prospectors’ Kit',s:'Every expedition that finds something has a 3% chance for each block of bringing home a gold bar. From blue III, a remarkable find always brings one.'}}},
+  mules:{n:'Steam Wagons',lines:{
+    engine:{n:'Road Engines',s:'Journeys 3% quicker for each block, on top of the mules’ and tier II’s.'},
+    trade:{n:'Trade Caravans',s:'Every expedition that comes home sells what is left of its stores: 4 goods for each block, whatever it found.'}}},
+  depots:{n:'Base Camps',lines:{
+    colony:{n:'Colonial Depots',s:'+1 hex of reach for each block. At gold III, distances count from every place your explorers discovered first as well.'},
+    sea:{n:'Sea Depots',s:'Hexes over water count 10% less for each block, half at gold III, so islets and far coasts come into reach.'}}},
+  rations:{n:'Commissariat',lines:{
+    kitchen:{n:'Field Kitchens',s:'3% less food per expedition for each block. At gold III, expeditions take no oil at all.'},
+    forage:{n:'Foragers',s:'Every expedition brings home 8 food for each block, whatever it found.'}}},
+  nat:{n:'National Academy',lines:{
+    cur:{n:'Curators',s:'2% more chance of a curio on each first find for each block. At gold III, a curio comes home with a second: one you lack, from a kind of place you found before.'},
+    spec:{n:'Specimen Trade',s:'A curio the Museum already has is sold to a foreign museum for 25 goods for each block. At gold III it fetches a gold bar instead.'}}},
+  maps:{n:'Great Atlas',lines:{
+    gchart:{n:'Prospectors’ Charts',s:'Gold deposits show on your map 6 hours before they appear for each block, 30 hours at gold III.'},
+    rival:{n:'Rival Charts',s:'See where other nations’ expeditions are bound: those within your reach at grey III, all of them from green III, when they get back from blue III, their fleeting parties from purple III, and +1 on your roll when you race one at gold III.'}}},
+  swift:{n:'Mounted Rangers',lines:{
+    air:{n:'Airships',s:'Fleeting parties travel 4% faster and reach 2 hexes further for each block.'},
+    twin:{n:'Twin Parties',s:'Parties rest 1 minute less for each block. At gold III, two fleeting parties can be out at once.'}}}
+};
+const XU3_KEYS=Object.keys(XU3);
+/* the line a track was refitted as at tier III ('' for none), counting a refit whose time is up before the save */
+function xu3Line(n,k,now){
+  if(!n||!XU3[k])return '';const w=n.xuw;
+  if(w&&w.k===k&&w.x===3&&!w.u&&typeof w.ln==='string'&&Object.hasOwn(XU3[k].lines,w.ln)&&w.d<=(now||Date.now()))return w.ln;
+  const l=n.xl3&&n.xl3[k];return typeof l==='string'&&Object.hasOwn(XU3[k].lines,l)?l:'';
+}
+/* tier III blocks fitted, 0 to 5; for the third team, 0 or 1 */
+function xu3Lv(n,k,now){
+  if(!n)return 0;const w=n.xuw,due=!!(w&&w.k===k&&w.x===3&&w.u>0&&w.d<=(now||Date.now()));
+  if(k==='team')return (n.x3&&n.x3.team)>=1||due?1:0;
+  if(!xu3Line(n,k,now))return 0;let b=(n.x3&&n.x3[k])|0;if(due)b=Math.max(b,w.u|0);return clamp(b,0,5);
+}
+/* the blocks of one tier III line: 0 when the track was refitted as the other, or not at all */
+function x3(n,k,ln){return n&&(n.xl3||n.xuw&&n.xuw.x===3)?(xu3Line(n,k)===ln?xu3Lv(n,k):0):0;}
+const xu3All=(n,now)=>XU3_KEYS.reduce((a,k)=>a+xu3Lv(n,k,now),0);
+/* a tier III job's materials, gold bars and hours: i a block (0-4), or -1 for the refit; the third team is k 'team' */
+function xu3Cost(k,i){
+  const U=XU[k],o={};if(!U)return o;const m=k==='team'?XU3_TEAM.mul:i<0?XU3_REFIT_MUL:(U.mul||XU_MUL)[i]*XU3_UG;
+  for(const r in U.base)o[r]=Math.max(1,Math.round(U.base[r]*m));return o;
+}
+function xu3Gold(k,i){return k==='team'?XU3_TEAM.gold:i<0?XU3_REFIT_GOLD:XU3_GOLD[i]||0;}
+function xu3Hours(k,i){return k==='team'?XU3_TEAM.h:i<0?XU3_REFIT_H:(XU[k].h||XU_H)[i]*XU3_UH;}
+const xu3JobI=w=>w.k==='team'?0:w.u>0?w.u-1:-1;
+function xu3JobGold(w){return w&&w.x===3&&XU[w.k]?xu3Gold(w.k,xu3JobI(w)):0;}
+/* the bars a job in the workshop was paid with, never more than its price */
+function xu3PaidGold(w){const g=Number(w&&w.g);return Number.isFinite(g)&&g>0?Math.min(Math.round(g),xu3JobGold(w)):0;}
+/* a track's name at tier II: its line's, or the track's own */
+function xu2Name(n,k){const l=n?xuLine(n,k):'';return l&&XU2[k]?XU2[k].lines[l].n:XU[k].n;}
+/* a job in words: "the refit of Envoys’ Kit as Alpine Kit", "Alpine Kit, purple III", "a third team" */
+function xu3JobName(w,n){
+  if(w.k==='team')return 'a third team';const T=XU3[w.k];if(!T)return 'an upgrade';
+  if(!w.u){const L=T.lines[w.ln];return `the refit of ${xu2Name(n,w.k)}${L?' as '+L.n:''}`;}
+  const ln=n?xu3Line(n,w.k):'',L=ln&&T.lines[ln];return `${L?L.n:T.n}, ${XU_COL[w.u-1]} III`;
+}
+/* a finished tier III job written into the record (xuSettle, which deletes the job) */
+function xu3Settle(n,w,now){
+  const k=w.k;
+  if(k==='team'){n.x3=Object.assign({},n.x3||{},{team:1});n.xul={k,u:1,t:w.d,x:3};return;}
+  if(!XU3[k])return;
+  if(!w.u){if(Object.hasOwn(XU3[k].lines,w.ln)){n.xl3=Object.assign({},n.xl3||{},{[k]:w.ln});n.xul={k,u:0,t:w.d,x:3,ln:w.ln};}}
+  else if(xu3Line(n,k,now)){n.x3=Object.assign({},n.x3||{});n.x3[k]=Math.max(n.x3[k]|0,clamp(w.u|0,1,5));n.xul={k,u:n.x3[k],t:w.d,x:3};}
+}
+/* a tier III job as the save reads it back (the outfitters' NORM hook has checked its k and times) */
+function xu3NormJob(w){
+  const team=w.k==='team';
+  if(team){if(w.u!==1)return null;}
+  else if(!XU3[w.k]||!Number.isInteger(w.u)||w.u<0||w.u>5||!w.u&&!Object.hasOwn(XU3[w.k].lines,w.ln))return null;
+  const o={k:w.k,u:w.u,s:w.s,d:w.d,x:3};if(!team&&!w.u)o.ln=w.ln;
+  const p=paidClean(w.p,xuJobCost(o));if(p)o.p=p;const g=xu3PaidGold({...o,g:w.g});if(g)o.g=g;return o;
+}
+/* the lines chosen and their blocks, and the third team */
+function xu3Norm(n,d){
+  if(!d)return;const o={},b={};
+  if(d.xl3&&typeof d.xl3==='object'&&!Array.isArray(d.xl3))for(const k of XU3_KEYS){const ln=d.xl3[k];if(typeof ln!=='string'||!Object.hasOwn(XU3[k].lines,ln))continue;o[k]=ln;const v=d.x3&&d.x3[k];if(Number.isInteger(v)&&v>0)b[k]=Math.min(v,5);}
+  if(d.x3&&typeof d.x3==='object'&&d.x3.team===1)b.team=1;
+  if(Object.keys(o).length)n.xl3=o;if(Object.keys(b).length)n.x3=b;
+}
+/* what tier III block i of a line adds, and what the line does with b blocks */
+function xu3LvText(k,ln,i){
+  const b=i+1;
+  switch(ln){
+    case 'alpine':return b>=5?'a roll up to 2 short is always a find':`a roll 1 short is a find on a ${10*b}% chance`;
+    case 'prosp':return `a ${3*b}% chance of a gold bar from every find${b>=3?'; a remarkable find always brings one':''}`;
+    case 'engine':return `−3% journey time, ${3*b}% in all from Road Engines`;
+    case 'trade':return `${4*b} goods from every expedition home`;
+    case 'colony':return `+1 hex of reach${b>=5?', and distances count from your first finds':''}`;
+    case 'sea':return `hexes over water count ${10*b}% less`;
+    case 'kitchen':return `−3% food, ${3*b}% in all from Field Kitchens${b>=5?'; no oil at all':''}`;
+    case 'forage':return `${8*b} food from every expedition home`;
+    case 'cur':return `${2*b}% more chance of a curio${b>=5?'; a second curio with each':''}`;
+    case 'spec':return b>=5?'a curio already in the Museum fetches a gold bar':`a curio already in the Museum sells for ${25*b} goods`;
+    case 'gchart':return `gold deposits show ${6*b} hours before they appear`;
+    case 'rival':return ['rival expeditions within your reach on your charts','every rival expedition in the region','when each rival expedition gets back','rivals’ fleeting parties too','+1 on the roll when you race a rival'][i]||'';
+    case 'air':return `fleeting parties ${4*b}% faster and ${2*b} ${b===1?'hex':'hexes'} further`;
+    case 'twin':return b>=5?'parties rest 5 minutes less, and two can be out at once':`parties rest ${b} ${b===1?'minute':'minutes'} less`;
+  }
+  return '';
+}
+function xu3NowText(k,ln,b){
+  if(!b)return 'No tier III blocks yet.';
+  if(ln==='rival')return `Your charts show ${b>=2?'every rival expedition in the region':'rival expeditions within your reach'}${b>=3?', when each gets back':''}${b>=4?', and rivals’ fleeting parties':''}${b>=5?'; +1 on the roll when you race one':''}.`;
+  return cap1(xu3LvText(k,ln,b-1))+'.';
+}
+/* the bell's words for a finished tier III job, with the land credit a purple or gold block brings */
+function xu3DoneText(n,w){
+  if(w.k==='team')return 'The outfitters have raised a third team: three expeditions can be out at once.';
+  const T=XU3[w.k];if(!T)return `The outfitters have finished work on ${XU[w.k].n}.`;
+  const ln=w.ln||xu3Line(n,w.k),L=T.lines[ln];if(!L)return `The outfitters have finished work on ${XU[w.k].n}.`;
+  if(!w.u)return `The outfitters have refitted ${xu2Name(n,w.k)} as ${L.n}. Its five tier III blocks can begin.`;
+  return `The outfitters have finished ${L.n}, ${XU_COL[w.u-1]} III: ${xu3LvText(w.k,ln,w.u-1)}.${w.u>=4?' And a land credit for the map.':''}`;
+}
+/* why a track's next tier III job (the refit, its next block, or the third team) cannot go into the workshop now, or '' */
+function xu3Why(n,k,now){
+  now=now||Date.now();
+  if(k==='team'){if(!xpTeamOpen(n))return 'Raise a second team first.';if(xu3Lv(n,'team',now))return 'The third team is raised.';
+    const left=XU3_KEYS.filter(q=>!xu3Line(n,q,now)).length;if(left)return `Refit every other upgrade to tier III first: ${left} still to go.`;}
+  else{if(!XU3[k])return 'This upgrade has no tier III.';if(!xuLine(n,k,now)||xu2Lv(n,k,now)<5)return 'Fit all five tier II blocks first.';
+    if(xu3Line(n,k,now)&&xu3Lv(n,k,now)>=5)return 'Every block is fitted, tier III too.';}
+  const w=n.xuw&&n.xuw.d>now?n.xuw:null;if(w)return w.k===k?'This one is in the workshop.':`The workshop is busy with ${xuJobName(w,n)} for ${fmtDur(w.d-now)}.`;
+  if(!xuHave(n,XU3_REQ,now))return `Tier III needs ${xuReqText(XU3_REQ)} in one of your cities.`;
+  const i=k==='team'?0:xu3Line(n,k,now)?xu3Lv(n,k,now):-1,miss=lacking(xu3Cost(k,i),stockNow(n,now)),g=xu3Gold(k,i),gm=xu3GoldShort(n,g,now);
+  if(miss.length||gm)return `You need ${list(miss.concat(gm?[`${gm} gold ${gm===1?'bar':'bars'}`]:[]))} more.`;
+  return '';
+}
+/* the bars still missing for a price of g */
+function xu3GoldShort(n,g,now){const h=rareNow(n,'gold',now);return g>0&&h+1e-9<g?Math.ceil(g-h):0;}
+/* the refit as a line (ln), the next tier III block (no ln), or the third team (k 'team') */
+function xu3Start(k,ln){
+  const n0=S.nation,now=Date.now();if(!n0||!(XU3[k]||k==='team'))return;
+  const cur=k==='team'?'':xu3Line(n0,k,now);if(k!=='team'&&(ln?(cur||!Object.hasOwn(XU3[k].lines,ln)):!cur))return;
+  const why=xu3Why(n0,k,now);if(why){toast(why);return;}
+  const n=clone(n0),i=k==='team'?0:ln?-1:xu3Lv(n0,k,now),cost=xu3Cost(k,i),g=xu3Gold(k,i),h=xu3Hours(k,i),st=stockNow(n0,now);
+  xuSettle(n,now);for(const r of RES)st[r]-=cost[r]||0;n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
+  if(g>0)rareAdd(n,'gold',-g);
+  n.xuw={k,u:k==='team'?1:ln?0:i+1,s:now,d:now+h*3600e3,p:cost,x:3,g};if(ln)n.xuw.ln=ln;S.xuPick3=null;commit(n);render();
+  const ready=` Ready in ${fmtDur(h*3600e3)}.`,paid=` It took ${g} gold ${g===1?'bar':'bars'}.`;
+  toast(k==='team'?`The outfitters have started raising a third team.${paid}${ready}`:ln?`The outfitters have started refitting ${xu2Name(n0,k)} as ${XU3[k].lines[ln].n}, tier III.${paid}${ready}`:`The outfitters have started on ${XU3[k].lines[cur].n}, ${XU_COL[i]} III.${paid}${ready}`);
+}
+/* ── on the card ── */
+/* a price in gold bars, as a small gold square beside the materials */
+const xu3GoldTag=g=>`<span class="xu-gold" title="${g} gold ${g===1?'bar':'bars'}">${resIco('gold','s')}${g} gold</span>`;
+/* "Short of 3 gold", with the way to the nation market (rare-mk, in the gold section) */
+function xu3GoldShortHTML(n,g,now){const m=xu3GoldShort(n,g,now);return m?`<span class="ux-short">Short of ${m} gold.<button type="button" class="linkish small" data-act="rare-mk" data-r="gold">Trade for gold</button></span>`:'';}
+const xu3ReqNeed=(n,now)=>{const h=xuHave(n,XU3_REQ,now);return h?`<span class="xu-need ok">Needs ${esc(xuReqText(XU3_REQ))}: ${esc(cityLabel(n,h.c))} has one</span>`:`<span class="xu-need no">Needs ${esc(xuReqText(XU3_REQ))}. ${dlReqBtn(n,XU3_REQ)}</span>`;};
+/* a track at gold II: its tier III refit and lines, then the line's five blocks */
+function xu3Row(n,k,now,w,L,ln,ic){
+  const T3=XU3[k];if(!T3)return null;
+  const wip=w&&w.k===k&&w.x===3,l3=xu3Line(n,k,now),b3=l3?xu3Lv(n,k,now):0,refit=wip&&!w.u,LN2=XU2[k].lines[ln],L3=l3?T3.lines[l3]:null,why=xu3Why(n,k,now),short=/^You need/.test(why);
+  const blocks=l3?Array.from({length:5},(_,i)=>`<i class="ugb-${XU_COL[i]}${i<b3?' on':wip&&w.u===i+1?' wip':''}"></i>`).join(''):Array.from({length:5},(_,i)=>`<i class="ugb-${XU_COL[i]} on"></i>`).join('');
+  const head=`<div class="xu-t"><b>${esc(L3?L3.n:LN2.n)} <span class="tier-b${L3?' tier-b3':''}" role="img" aria-label="Tier ${L3?'III':'II'}" title="${L3?`Tier III: ${esc(LN2.n)} refitted as ${esc(L3.n)}`:`Tier II: ${esc(XU[k].n)} refitted as ${esc(LN2.n)}`}">${L3?'III':'II'}</span></b><span class="ugb xu-blk" role="img" aria-label="${L3?`${b3} of 5 tier III blocks`:'5 of 5 tier II blocks'}">${blocks}</span></div>`;
+  const now1=`<p class="xu-now">${esc(xuNowText(n,k,L))} ${esc(xu2NowText(k,ln,5))}${L3&&b3?' '+esc(xu3NowText(k,l3,b3)):''}</p>`;
+  const shortH=(c,g)=>short?dlShortHTML(c,stockNow(n,now))+xu3GoldShortHTML(n,g,now):'';
+  let body='';
+  if(refit){const RL=T3.lines[w.ln];body=`<p class="xu-next">Refitting as ${esc(RL?RL.n:T3.n)}, tier III.</p><div class="xu-f"><span class="xu-need ok">${esc(T3.n)}: its five blocks start when the refit is done</span><span class="xp-pill sm">In the workshop</span></div>`;}
+  else if(!L3){const pk=S.xuPick3===k,c=xu3Cost(k,-1),g=xu3Gold(k,-1),soft=why&&!short;
+    body=`<p class="xu-next">Tier III: ${esc(T3.n)} · ${esc(costText(c))} + ${xu3GoldTag(g)} · ${XU3_REFIT_H} h · five more blocks follow</p><div class="xu-f">${xu3ReqNeed(n,now)}<button type="button" class="btn xu-btn${soft?' ghost':''}" data-act="xu-refit3" data-k="${k}" aria-expanded="${pk}">${pk?'Not now':'Refit to tier III'}</button></div>`
+      +(pk?`<div class="tier-pick xu-pick" id="xu-pick3-${k}" role="group" aria-label="What ${esc(LN2.n)} becomes"><p class="hint">Choose one of two lines; the choice is for good. Its five tier III blocks then follow, each costing three times its tier I block and gold bars (${XU3_GOLD.join(', ')}), and the track keeps everything it does now.${soft?' '+esc(why):''}</p><ul class="tier-l">${Object.entries(T3.lines).map(([lk,LL])=>`<li><b>${esc(LL.n)}</b><span class="hint">${esc(LL.s)}</span><button type="button" class="btn small-btn" data-act="xu-fit3" data-k="${k}" data-ln="${lk}"${why?` aria-disabled="true" title="${esc(why)}"`:''}>Refit as ${esc(LL.n)}</button></li>`).join('')}</ul>${shortH(c,g)}</div>`:'');}
+  else if(b3<5){const c=xu3Cost(k,b3),g=xu3Gold(k,b3),bw=wip&&w.u===b3+1;
+    const btn=bw?'<span class="xp-pill sm">In the workshop</span>':`<button type="button" class="btn${why?' ghost':''} xu-btn" data-act="xu-up3" data-k="${k}"${why?` aria-disabled="true" title="${esc(why)}"`:''}>Upgrade</button>`;
+    body=`<p class="xu-next">${esc(cap1(XU_COL[b3]))} III: ${esc(xu3LvText(k,l3,b3))} · ${esc(costText(c))} + ${xu3GoldTag(g)} · ${xu3Hours(k,b3)} h${b3>=3?' · +1 land credit':''}</p><div class="xu-f">${xu3ReqNeed(n,now)}${btn}</div>${shortH(c,g)}`;}
+  else body='<p class="xu-next">Every block fitted, tier III too.</p>';
+  return `<li class="xu-row xu-t2${L3?' xu-t3':''}${b3>=5?' done':''}" data-k="${k}">${ic}<div class="xu-b">${head}${now1}${body}</div></li>`;
+}
+/* the second team's row, once some track has reached gold II: the third team ({on, done, body}), or null */
+function xu3TeamRow(n,now,w){
+  const on=xu3Lv(n,'team',now)>=1;if(on)return {on:true,done:true,body:'<p class="xu-next">Every block fitted, tier III too.</p>'};
+  if(!XU3_KEYS.some(k=>xu2Lv(n,k,now)>=5))return null;
+  const wip=w&&w.k==='team'&&w.x===3,why=xu3Why(n,'team',now),short=/^You need/.test(why),c=xu3Cost('team',0),g=xu3Gold('team',0),got=XU3_KEYS.filter(q=>xu3Line(n,q,now)).length;
+  const need=got>=XU3_KEYS.length?xu3ReqNeed(n,now):`<span class="xu-need no">Needs every other upgrade refitted to tier III: ${got} of ${XU3_KEYS.length}</span>`;
+  const btn=wip?'<span class="xp-pill sm">In the workshop</span>':`<button type="button" class="btn${why?' ghost':''} xu-btn" data-act="xu-up3" data-k="team"${why?` aria-disabled="true" title="${esc(why)}"`:''}>Raise it</button>`;
+  return {on:false,done:false,body:`<p class="xu-next">Tier III: ${esc(XU3_TEAM.n.toLowerCase())}, so three expeditions can be out at once · ${esc(costText(c))} + ${xu3GoldTag(g)} · ${XU3_TEAM.h} h</p><div class="xu-f">${need}${btn}</div>${short?dlShortHTML(c,stockNow(n,now))+xu3GoldShortHTML(n,g,now):''}`};
+}
+
+/* ── the effects ── */
+/* Alpine Kit: whether a roll short of the mark (by short) is a find all the same: up to 2 short at gold III, else 1 short
+   on a chance of 10% a block from the expedition's own seed (when it set out, and where to) */
+function xuAlpine(e,short){if(!(short>=1)||!(e.al>0))return false;if(e.al>=5)return short<=2;if(short!==1)return false;return hash(`${e.t0}|${e.s}|alpine`)%100<10*e.al;}
+/* Prospectors' Kit: a gold bar from a find, on the expedition's own seed; from blue III always from a remarkable one */
+function xuProspect(n,e,o,rep){
+  const b=x3(n,'gear','prosp');if(!b)return;if(!(o==='great'&&b>=3)&&hash(`${e.t0}|${e.s}|prospect`)%1000>=30*b)return;
+  rareAdd(n,'gold',1);rep.notes.push('Prospectors’ Kit: your explorers panned a gold bar on the way home.');
+}
+/* Trade Caravans and Foragers: what every expedition brings home, whatever it found */
+function xuHome(n,now,rep){
+  const t=x3(n,'mules','trade'),f=x3(n,'rations','forage');if(!t&&!f)return;const sk=stockNow(n,now);
+  if(t)sk.goods=stockLimit(n,'goods',sk.goods+4*t,sk.goods);if(f)sk.food=stockLimit(n,'food',sk.food+8*f,sk.food);
+  n.stock=roundStock(sk);n.stockAt=now;n._stockSet=true;
+  if(t)rep.notes.push(`Trade Caravans: what was left of the stores sold for ${4*t} goods.`);
+  if(f)rep.notes.push(`Foragers: your explorers brought home ${8*f} food.`);
+}
+/* Curators at gold III: with a curio from a first find, a second one the Museum lacks, from a kind of place the nation
+   found before (in this region's record), chosen by the expedition's own seed */
+function xuCurio2(n,e,rep){
+  if(x3(n,'nat','cur')<5||typeof COL_BY_ID==='undefined')return;const have=new Set(n.xcu||[]);
+  const ks=[...new Set((n.disc||[]).filter(x=>x&&(x.o==='found'||x.o==='great')&&SITES[x.s]).map(x=>SITES[x.s].k))].filter(k=>!have.has(k)&&SITE_KINDS[k]&&!SITE_KINDS[k].tribe&&COL_BY_ID['xc-'+k]);
+  if(!ks.length)return;const k=ks[hash(`${e.t0}|${e.s}|curator`)%ks.length],it=COL_BY_ID['xc-'+k];n.xcu=(n.xcu||[]).concat(k);
+  rep.notes.push(`Curators: a second curio for the Museum, ${it.n}, from the ${sitePl(SITE_KINDS[k].n)} you found before.`);
+}
+/* Specimen Trade: a curio the Museum already has, sold for goods, or at gold III for a gold bar */
+function xuSpecimen(n,e,now,rep){
+  const b=x3(n,'nat','spec');if(!b)return;
+  if(b>=5){rareAdd(n,'gold',1);rep.notes.push('Specimen Trade: the Museum already had this curio, so a foreign museum paid a gold bar for it.');return;}
+  const v=25*b,sk=stockNow(n,now);sk.goods=stockLimit(n,'goods',sk.goods+v,sk.goods);n.stock=roundStock(sk);n.stockAt=now;n._stockSet=true;
+  rep.notes.push(`Specimen Trade: the Museum already had this curio, so it was sold to a foreign museum for ${v} goods.`);
+}
+/* Colonial Depots at gold III: the places the nation discovered first, as base camps distances also count from */
+function xu3Camps(n){if(x3(n,'depots','colony')<5)return [];const out=new Set();for(const e of (n&&n.disc)||[])if(e&&e.f&&SITES[e.s])out.add(SITES[e.s].c);return [...out].sort((a,b)=>a-b);}
+/* distances from the nation's land (base: its distance map, 0 on its own hexes and its allies' with Allied Depots at gold
+   II) and the base camps, a hex over water costing 1 − sea/10 (Sea Depots): Dial's buckets on tenths of a hex. A cell
+   keeps base's distance where that is shorter */
+function xu3Field(base,camps,sea){
+  const N=MAP.N,W=10,ww=W-sea,INF=0x3fffffff,dist=new Int32Array(N).fill(INF),B=Array.from({length:W+1},()=>[]);let left=0;
+  for(let c=0;c<N;c++)if(base[c]===0){dist[c]=0;B[0].push(c);left++;}
+  for(const c of camps)if(c>=0&&c<N&&dist[c]){dist[c]=0;B[0].push(c);left++;}
+  for(let cur=0;left>0;cur++){const q=B[cur%(W+1)];
+    while(q.length){const c=q.pop();left--;if(dist[c]!==cur)continue;
+      for(let k=0;k<6;k++){const j=MAP.nbr[c*6+k];if(j<0)continue;const nd=cur+(MAP.T[j]<2?ww:W);if(nd<dist[j]){dist[j]=nd;B[nd%(W+1)].push(j);left++;}}}}
+  const out=new Int16Array(N);
+  for(let c=0;c<N;c++){const v=dist[c]>=INF?-1:Math.round(dist[c]/W),b=base[c];out[c]=b>=0&&(v<0||b<v)?b:v;}
+  return out;
+}
+let XU3D={T:null,k:'',base:null,d:null};
+xuFlDist=(f=>function(n,T,mi){
+  const base=f.apply(this,arguments),sea=x3(n,'depots','sea'),camps=xu3Camps(n);if(!sea&&!camps.length)return base;
+  const key=mi+'|'+sea+'|'+camps.join(',');if(XU3D.T===T&&XU3D.k===key&&XU3D.base===base&&XU3D.d)return XU3D.d;
+  const d=xu3Field(base,camps,sea);XU3D={T,k:key,base,d};return d;
+})(xuFlDist);
+xuDist=(f=>function(n,T,mi,cell){
+  const d=f.apply(this,arguments);if(!x3(n,'depots','sea')&&x3(n,'depots','colony')<5)return d;
+  try{const v=xuFlDist(n,T,mi)[cell];return v>=0&&v<d?v:d;}catch(e){return d;}
+})(xuDist);
+/* Prospectors' Charts: the deposits about to appear within the forecast, soonest first ({…deposit, a: when}) */
+function xu3GoldSoon(n,t){
+  const b=x3(n,'maps','gchart');if(!b)return [];const ms=6*3600e3*b,out=[];
+  for(let k=0;k<GD_N;k++){const d=gdLaneAt(k,t);let at;if(d){if(d.e-t>ms)continue;at=d.e;}else{at=gdStart(k);if(!(at>t&&at-t<=ms))continue;}
+    const nx=gdLaneAt(k,at);if(nx&&nx.a>t&&MAP.T[nx.c]>=2)out.push(nx);}
+  return out.sort((a,b)=>a.a-b.a);
+}
+function xu3SoonAt(cell,t){try{return xu3GoldSoon(S.nation,t).find(d=>d.c===cell)||null;}catch(e){return null;}}
+/* on the map: the coming deposits as a dashed outline of the gold bar, where the bar will be */
+function xu3GoldGlyphs(M){
+  const n=S.nation;if(!n||n.npc)return;let L;try{L=xu3GoldSoon(n,Date.now());}catch(e){return;}if(!L.length)return;
+  const {g,s,ox,oy,w,h}=M,hx=HEX_W*s,W=clamp(hx*0.55,GD_PX,24),k=W/9.4,dx=hx>=24?hx*0.24:0,dy=hx>=24?hx*0.2:0;
+  for(const d of L){const x=MAP.cx[d.c]*s+ox+dx,y=MAP.cy[d.c]*s+oy+dy;if(x<-W||y<-W||x>w+W||y>h+W)continue;
+    g.save();g.translate(x,y);g.scale(k,k);
+    g.beginPath();g.arc(0,0.4,6.8,0,Math.PI*2);g.fillStyle='rgba(255,206,64,.14)';g.fill();
+    g.beginPath();g.moveTo(-4.7,2.6);g.lineTo(4.7,2.6);g.lineTo(3.1,-1.7);g.lineTo(-3.1,-1.7);g.closePath();g.fillStyle='rgba(217,165,20,.3)';g.fill();
+    g.setLineDash([1.5,1.1]);g.strokeStyle='#7a5606';g.lineWidth=1.1/k;g.lineJoin='round';g.stroke();g.restore();}
+}
+MAP_LAYERS.push({stage:'screen',kinds:['main','visit','found'],draw:xu3GoldGlyphs});
+MAP_TIP.push(({kind,cell})=>{if(cell<0||kind==='mini')return '';const now=Date.now(),d=xu3SoonAt(cell,now);return d?`Gold deposit in ${fmtDur(d.a-now)} (Prospectors’ Charts)`:'';});
+inspectFacts=(f=>function(T,cell,noHead){const h=f.apply(this,arguments);try{const now=Date.now(),d=xu3SoonAt(cell,now);if(d)return h.replace(/<\/dl>$/,`<div><dt>Gold to come</dt><dd>${esc(`Prospectors’ Charts: a gold deposit appears here in ${fmtDur(d.a-now)}, and lasts ${fmtDur(d.e-d.a)}.`)}</dd></div></dl>`);}catch(e){}return h;})(inspectFacts);
+/* and on gold's own card (the gold section's goldBd, wrapped before it is handed to RARE_FN) */
+goldBd=(f=>function(n,now){const h=f.apply(this,arguments);try{const L=xu3GoldSoon(n,now);if(!x3(n,'maps','gchart'))return h;
+  return h+`<h3 class="rbd-sec">Prospectors’ Charts</h3>${L.length?`<table class="rbd-t">${L.map(d=>`<tr><td>${esc(cap1(terrName(d.c).toLowerCase()))} on ${esc(landName(d.c))}</td><td>in ${esc(fmtDur(d.a-now))}</td></tr>`).join('')}</table>`:`<p class="rbd-note">No new deposit appears in the next ${6*x3(n,'maps','gchart')} hours.</p>`}`;}catch(e){return h;}})(goldBd);
+/* Rival Charts: other nations' expeditions (n.xb, in the shared half) and, from purple III, their fleeting parties */
+function xu3Rivals(n,now){
+  const b=x3(n,'maps','rival');if(!b)return [];const T=territory(),mi=T.byId[myId()],rg=expRange(n),me=myId(),out=[];
+  for(const [id,d] of tradeDocs()){if(id===me||!d)continue;const nm=String(d.name||'Another nation');
+    for(const x of [].concat(d.xb||[])){if(!x||!Number.isInteger(x.s)||!SITES[x.s]||!Number.isFinite(x.t)||x.t<=now)continue;
+      if(b<2){if(mi===undefined)continue;let dd;try{dd=xuDist(n,T,mi,SITES[x.s].c);}catch(e){continue;}if(!(dd<=rg))continue;}
+      out.push({id,nm,t:x.t,si:x.s});}
+    if(b>=4)for(const e of [].concat(d.fl||[])){if(!e||e.hb!=null||typeof e.k!=='string'||!(e.a>now))continue;const s=flByKey(e.k);if(s)out.push({id,nm,t:e.a,fl:s});}}
+  return out.sort((a,b)=>a.t-b.t||(a.nm<b.nm?-1:1));
+}
+function xpRivalCharts(n,now){
+  const b=x3(n,'maps','rival');if(!b)return '';let R=[];try{R=xu3Rivals(n,now);}catch(e){R=[];}
+  const mine=new Set([n.exp,n.exp2,n.exp3].filter(Boolean).map(e=>e.s)),open=S.rcOpen!=null?S.rcOpen:!navNarrow();
+  const rows=R.slice(0,12).map(r=>{const when=b>=3?` · ${r.fl?'arrives':'back'} in <b data-live="exp" data-t="${r.t}">${fmtDur(r.t-now)}</b>`:'';
+    if(r.fl)return `<li class="xp-rc-r"><b>${esc(r.nm)}</b>’s party is bound for ${esc(flKindOf(r.fl).a)} ${esc(placePhrase(r.fl.c))}${when}</li>`;
+    return `<li class="xp-rc-r${mine.has(r.si)?' race':''}"><b>${esc(r.nm)}</b>’s expedition is bound for ${esc(xpThe(r.si))}${when}${mine.has(r.si)?` ${xpPill(b>=5?'You are racing it: +1 on your roll':'Your team is bound there too','warn sm')}`:''}</li>`;}).join('');
+  return `<details class="xu xp-rc" id="xp-rc"${open?' open':''}><summary><span class="eyebrow">Rival Charts</span><span class="xp-ot">${R.length?`${R.length} in the field`:'Nobody in the field'}</span></summary>
+    <p class="xu-intro">${esc(xu3NowText('maps','rival',b))}</p>${rows?`<ul class="xp-rc-l">${rows}</ul>${R.length>12?`<p class="hint">And ${R.length-12} more.</p>`:''}`:`<p class="hint">No other nation has ${b>=4?'an expedition or a party':'an expedition'} out${b<2?' to a place within your reach':''} just now.</p>`}</details>`;
+}
+document.addEventListener('toggle',e=>{const el=e.target;if(el&&el.id==='xp-rc')S.rcOpen=el.open;},true);
+/* Rival Charts at gold III, and the Alpine Kit's stamp: on an expedition's roll */
+EXP_MODS.push((n,si,T)=>{
+  if(!n||!(si>=0)||x3(n,'maps','rival')<5)return [];const now=Date.now();
+  return xpRivals(si,now).some(r=>r.t>now)?[['racing a rival (rival charts)',1]]:[];
+});
+/* Twin Parties at gold III: the party card says how the second party stands */
+flPartyCard=(f=>function(n,t){
+  const r=f.apply(this,arguments);
+  try{if(!r||!r.html||flSlots(n)<2||S.flRolling||S.flShow)return r;
+    const out=flParties(n).filter(e=>e.a>t),bz=flBusy(n,t);let x='';
+    if(out.length>=2){const e=out[1],s=flByKey(e.k);x=`<b>The second party</b> is bound for ${esc(s?flKindOf(s).a:'a fleeting find')}, arriving in <b data-live="exp" data-t="${e.a}">${fmtDur(e.a-t)}</b>.`;}
+    else if(bz.length===1)x='<b>Twin Parties:</b> a second party is packed and can set out now.';
+    else if(bz.length>=2)x=`<b>Twin Parties:</b> both parties are resting. The next can set out in <b data-live="exp" data-t="${bz[0]}">${fmtDur(bz[0]-t)}</b>.`;
+    if(!x)return r;return Object.assign({},r,{html:r.html.replace('<div class="xp-pills xp-foot">',`<p class="xp-t2-x xp-fl2">${x}</p><div class="xp-pills xp-foot">`)});}catch(e){return r;}
+})(flPartyCard);
+/* the daily desk may ask for a tier III job too */
+xuDeskOk=(f=>function(n){if(f.apply(this,arguments))return true;try{const now=Date.now();if(n.xuw&&n.xuw.d>now||!xuHave(n,XU3_REQ,now))return false;return XU3_KEYS.some(k=>xu2Lv(n,k,now)>=5&&!(xu3Line(n,k,now)&&xu3Lv(n,k,now)>=5));}catch(e){return false;}})(xuDeskOk);
+/* achievements */
+achDef('exp','exp-kit3','g','The Gilded Kit','Take an upgrade at the outfitters to gold III.',1,x=>achYes(XU3_KEYS.some(k=>xu3Lv(x.n,k)>=5)),{fm:'bool'});
+achDef('exp','exp-kit3-all','p','Kitted in Gold',`Take all ${XU3_KEYS.length} upgrades at the outfitters to gold III.`,XU3_KEYS.length,x=>XU3_KEYS.filter(k=>xu3Lv(x.n,k)>=5).length);
+/* How to play: tier III, after tier II */
+{const h=HELP_EXT.find(x=>x.k==='outfitters');if(h){const f=h.body;h.body=n=>f(n)+`<p><b>Tier III.</b> A track with all five tier II blocks can be refitted to tier III, in one of two lines, once your nation has ${esc(xuReqText(XU3_REQ))}. The choice is for good. Tier III is the first to cost <b>gold bars</b>: ${XU3_REFIT_GOLD} for the refit, then ${esc(list(XU3_GOLD.map(String)))} for its five blocks (grey III to gold III), ${XU3_REFIT_GOLD+XU3_GOLD.reduce((a,v)=>a+v,0)} a track. It also costs materials (${XU3_REFIT_MUL} times the track’s base for the refit, ${XU3_UG} times a tier I block for each block) and time (${XU3_REFIT_H} hours for the refit, twice a tier I block’s for each block). Cancel a job and its gold comes back with its materials. Purple III and gold III are a land credit each, ${XU_CR_MAX} from the outfitters in all. The lines: ${esc(XU3_KEYS.map(k=>XU2[k].n+' becomes '+XU3[k].n+' ('+Object.values(XU3[k].lines).map(L=>L.n).join(' or ')+')').join('; '))}.</p>
+<p><b>A third team.</b> Once every other track is refitted to tier III, a nation with a second team can raise a third, so three expeditions can be out at once: ${XU3_TEAM.gold} gold bars, ${esc(costText(xu3Cost('team',0)))} and ${XU3_TEAM.h} hours.</p>`;}}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.XU3={XU3,XU3_KEYS,XU3_GOLD,XU3_REFIT_GOLD,XU3_TEAM,XU_CR_MAX,xu3Line,xu3Lv,x3,xu3Cost,xu3Gold,xu3Hours,xu3Why,xu3Start,xuSettle,xuCredits,xuJobCost,xuJobName,xu3GoldSoon,xu3Rivals,xuFlDist,xuDist,flSlots,flBusy,flPlan,flRange,expFree,expPlan,expOdds,expOutcome,xpTeam3Open,rareNow,xpOutfitters,territory,myId,SITES,MAP,stockNow,xuCurio,xuParty,xuTimeK,xuReach,xuResK};}catch(e){}
 
 /* ───────── Round 11, K: city populations, and building blocks that grow with them ─────────
    Every city has its own population. A nation's cities hold its urban share (the almanac's “living in
@@ -74837,7 +75205,7 @@ function ddStdOk(n){try{return pgAvailable(n,'charter');}catch(e){return false;}
    {w, k ('' when there was nothing new to offer), c, p}; n.ddnc counts them. */
 const DD_NEW_GIFT=25,DD_NEW_CR=2;
 const DD_EVER={
-  exp:n=>!!n.exp||!!n.exp2||(n.disc||[]).length>0||tallyOf(n,'exp')>0,
+  exp:n=>!!n.exp||!!n.exp2||!!n.exp3||(n.disc||[]).length>0||tallyOf(n,'exp')>0,
   road:n=>(n.infra||[]).some(r=>r&&r.k==='road'),
   claim:n=>tallyOf(n,'claim')>0||(n.claims||[]).length>0,
   dm:n=>tallyOf(n,'dm')>0||(n.dm||[]).some(m=>m&&!m.i),
@@ -74985,7 +75353,7 @@ function ddDelta(n,old,k,o){
   const tl=key=>tallyOf(n,key)-tallyOf(old,key),flNew=()=>{const had=new Set((old.fl||[]).map(e=>e&&e.k+'|'+e.s));return (n.fl||[]).filter(e=>e&&!had.has(e.k+'|'+e.s)).length;};
   if(k==='iss'||k==='claim'||k==='dm')return tl(k);
   if(k==='deal')return tl('deal')+tl('dealok');
-  if(k==='exp')return ['exp','exp2'].filter(f=>n[f]&&n[f].t0&&!(old[f]&&old[f].t0===n[f].t0)).length+flNew();
+  if(k==='exp')return ['exp','exp2','exp3'].filter(f=>n[f]&&n[f].t0&&!(old[f]&&old[f].t0===n[f].t0)).length+flNew();
   if(k==='road'){const had=new Set((old.infra||[]).map(r=>r&&r.id));return (n.infra||[]).filter(r=>r&&r.k==='road'&&!had.has(r.id)).length;}
   if(k==='build'){const had=ddBlds(old,ddAt(old,now));let m=0;for(const id of ddBlds(n,now).keys())if(!had.has(id))m++;return m-ddGone(n,old,now,since);}
   if(k==='xu')return ddJob(n.xuw,old.xuw,now,since);
@@ -74994,7 +75362,7 @@ function ddDelta(n,old,k,o){
       const u=cxBldExtras(b).uu,ou=cxBldExtras(o).uu,w=whExtras(b).wu,ow=whExtras(o).wu;
       if(u&&Number.isFinite(u.s)&&!(ou&&ou.s===u.s))m++;else if(w&&Number.isFinite(w.s)&&!(ow&&ow.s===w.s))m++;}
     return m-ddGone(n,old,now,since,hb)-ddGone(n,old,now,since,hb,true,true);}
-  if(k==='lost')return ['exp','exp2'].filter(f=>n[f]&&n[f].t0&&!(old[f]&&old[f].t0===n[f].t0)&&SITES[n[f].s]&&SITES[n[f].s].lost).length;
+  if(k==='lost')return ['exp','exp2','exp3'].filter(f=>n[f]&&n[f].t0&&!(old[f]&&old[f].t0===n[f].t0)&&SITES[n[f].s]&&SITES[n[f].s].lost).length;
   if(k==='fleet')return flNew();
   if(k==='ugb'){const was=new Map();for(const c of old.cities||[])for(const b of c.b||[])was.set(c.id+'|'+b.k,b);let m=0;
     for(const c of n.cities||[])for(const b of c.b||[]){const o=was.get(c.id+'|'+b.k);if(!o)continue;const u=cxBldExtras(b).uu,ou=cxBldExtras(o).uu;if(u&&Number.isFinite(u.s)&&!(ou&&ou.s===u.s))m++;}return m-ddGone(n,old,now,since,null,true);}
@@ -124828,7 +125196,7 @@ function mprActivity(){
   try{for(const v of lndAtSea(n)){if(v.k==='h'){if(v.a>now)add(v.a,`Your landing on ${v.wn||'the enemy'}`,v.a,v.s,v.c,'down');else add(v.a+LND_RULES.hWin,`Ashore on ${v.wn||'the enemy'}'s coast: attack until`,v.a+LND_RULES.hWin,v.a,v.c,'down');}else add(v.a,`Landing party to ${v.nm||landName(v.c)}`,v.a,v.s,v.c,'');}}catch(e){}
   try{for(const e of dsVoyages(n)){let c=null;try{const s=flByKey(e.k);c=s&&s.c>=0?s.c:null;}catch(x){}add(e.a,'Salvage ship at sea',e.a,e.s,c,'sea');}}catch(e){}
   try{for(const e of flParties(n)){let c=null;try{const s=flByKey(e.k);c=s&&s.c>=0?s.c:null;}catch(x){}add(e.a,'A party to a fleeting find',e.a,e.s,c,'find');}}catch(e){}
-  try{for(const k of ['exp','exp2']){const e=n[k];if(e&&e.t1>now)add(e.t1,'Expedition',e.t1,e.t0||e.s||e.t||null,null,'find');}}catch(e){}
+  try{for(const k of ['exp','exp2','exp3']){const e=n[k];if(e&&e.t1>now)add(e.t1,'Expedition',e.t1,e.t0||e.s||e.t||null,null,'find');}}catch(e){}
   try{for(const d of WR.docs.values()){if(d.st!=='on'||d.a!==myId())continue;const at=wrSiegeReady(d);add(at>now?at:now+1,`Your siege of ${d.dn||nameOf(d.d)}: final assault from`,at,d.t,d.c,'down');}}catch(e){}
   rows.sort((a,b)=>a.t-b.t);
   if(!rows.length)return `<p class="hint">Nothing under way. Landing parties, salvage ships, expeditions and sieges show here while they last.</p>`;
@@ -124842,7 +125210,7 @@ mapPanel=(f=>function(){
   const content=tab==='nation'?mprNation():tab==='activity'?mprActivity():mprActions()+body;
   return grab+mprDock()+mprTip()+tabs+`<div class="mpr-tabp" role="tabpanel">${content}</div>`;
 })(mapPanel);
-function mprActivityCount(){const n=S.nation,now=Date.now();let k=0;try{k+=lndThreats(now).length+lndAtSea(n).length+dsVoyages(n).filter(e=>e.a>now).length+flParties(n).filter(e=>e.a>now).length;for(const x of ['exp','exp2'])if(n[x]&&n[x].t1>now)k++;}catch(e){}
+function mprActivityCount(){const n=S.nation,now=Date.now();let k=0;try{k+=lndThreats(now).length+lndAtSea(n).length+dsVoyages(n).filter(e=>e.a>now).length+flParties(n).filter(e=>e.a>now).length;for(const x of ['exp','exp2','exp3'])if(n[x]&&n[x].t1>now)k++;}catch(e){}
   try{for(const d of WR.docs.values())if(d.st==='on'&&d.a===myId())k++;}catch(e){}return k;}
 /* what in Activity has to do with a war: landings coming, the nation's own hostile landings, its sieges and those on it */
 function mprWarCount(){const n=S.nation,now=Date.now();let k=mprWar(now).sg.length;try{k+=lndThreats(now).length+lndAtSea(n).filter(v=>v.k==='h').length;}catch(e){}return k;}
