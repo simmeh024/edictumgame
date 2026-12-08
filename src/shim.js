@@ -941,6 +941,12 @@
       var u = A.auth && A.auth.currentUser;
       return Promise.resolve(!!(u && A.claimsUid === u.uid && A.claims && A.claims.amb === true));
     },
+    /* invited to the Forbidden Reach, the private test region (custom claim fri, set from the admin portal by
+       functions/forbidden.js); read from the token isOwner() fetched, so knowing costs no read */
+    frInvited: function () {
+      var u = A.auth && A.auth.currentUser;
+      return Promise.resolve(!!(u && A.claimsUid === u.uid && A.claims && A.claims.fri === true));
+    },
     can: function (what) { return Promise.resolve(what === 'data.write' ? !!(A.auth && A.auth.currentUser) : false); }
   });
   /* the game opens the report dialog: open({kind:'post'|'letter'|'chat'|'nation', target:<uid>, post, reg, name, x}); a region

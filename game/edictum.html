@@ -64458,6 +64458,8 @@ async function connect(){
     mod:OBS||PV?null:ask(()=>db.doc('mod/'+uid).get()),me:OBS||PV?null:ask(()=>db.doc('nations/'+uid).get())}))(f=>{const q=Promise.resolve().then(f);q.catch(()=>{});return q;});
   S.isMod=!S.isOwner&&typeof user.isMod==='function'&&await user.isMod();
   S.isAmb=!S.isOwner&&!S.isMod&&typeof user.isAmb==='function'&&await user.isAmb();
+  /* invited to the Forbidden Reach (the claim fri on the same token: no read; the Forbidden Reach section) */
+  S.frInv=!PV&&typeof user.frInvited==='function'&&await user.frInvited();
   if(PV&&!S.isOwner)return quit();
   if(PV){S.uid=PV.uid;try{if(!(await pvLoad(db)))return;}catch(e){S.pvErr=e&&e.message||'unknown';render();return;}}
   await regionControls(early.rs);
@@ -69505,7 +69507,7 @@ function admShell(v,body){
       <div class="adm-brand"><span class="wordmark">Edictum</span>${S.isOwner&&!modPreview()?'<span class="adm-pill">Admin</span>':'<span class="adm-pill mod">Mod</span>'}<button type="button" class="btn ghost small adm-menu-close" data-act="adm-menu-close" aria-label="Close admin menu">Close</button></div>
       ${rolePicker()}<nav class="adm-nav" aria-label="Admin portal">
         ${group('Today',tab('admin-triage','Needs attention',triCount()))}
-        ${(!S.isOwner||modPreview())?group('Moderation',tab('admin-reports','Reports',ADM.d&&ADM.d.reports&&ADM.d.reports.length)+tab('admin-chat','Region chats')+tab('admin-flagup','Flag uploads',fuaNew())+tab('admin-ambnotes','Ambassadors&rsquo; notes',abnWaiting())+tab('admin-council','World Assembly Council')):`${group('World',tab('admin','Overview')+tab('admin-stats','Statistics')+tab('admin-shop','Shop statistics')+tab('admin-letters','Letter statistics')+tab('admin-survey','Player survey')+tab('admin-feed','Live feed')+tab('admin-players','Player search')+tab('admin-online','Online players',ADMX.online&&ADMX.online.players.length)+tab('admin-alliances','Alliances')+tab('admin-watch','Watchlist &amp; alerts',AW.unseen)+tab('admin-regions','Region control')+tab('admin-efo','Frontier Orchestrator'))}
+        ${(!S.isOwner||modPreview())?group('Moderation',tab('admin-reports','Reports',ADM.d&&ADM.d.reports&&ADM.d.reports.length)+tab('admin-chat','Region chats')+tab('admin-flagup','Flag uploads',fuaNew())+tab('admin-ambnotes','Ambassadors&rsquo; notes',abnWaiting())+tab('admin-council','World Assembly Council')):`${group('World',tab('admin','Overview')+tab('admin-stats','Statistics')+tab('admin-shop','Shop statistics')+tab('admin-letters','Letter statistics')+tab('admin-survey','Player survey')+tab('admin-feed','Live feed')+tab('admin-players','Player search')+tab('admin-online','Online players',ADMX.online&&ADMX.online.players.length)+tab('admin-alliances','Alliances')+tab('admin-watch','Watchlist &amp; alerts',AW.unseen)+tab('admin-regions','Region control')+tab('admin-forbidden','Forbidden Reach')+tab('admin-efo','Frontier Orchestrator'))}
         ${group('Moderation',tab('admin-reports','Reports',ADM.d&&ADM.d.reports&&ADM.d.reports.length)+tab('admin-chat','Region chats')+tab('admin-flagup','Flag uploads',fuaNew())+tab('admin-sus','Suspicious',AUDIT.size)+tab('admin-hidden','Hidden nations')+tab('admin-bans','Banned players'))}
         ${group('Support',tab('admin-inbox','Inbox',admiNeeds(ADMH.d))+tab('admin-help','Help queries',n)+tab('admin-mentors','Mentors',typeof mtaWaiting==='function'?mtaWaiting():0)+tab('admin-bugs','Bug reports',BGA.n)+tab('admin-ambnotes','Ambassadors&rsquo; notes',abnWaiting())+tab('admin-gone','Recently dissolved')+tab('admin-fading','Fading nations'))}
         ${group('Game content',tab('admin-edicts','All edicts')+tab('admin-news','Development news')+tab('admin-board','Community boards')+tab('admin-colloquium','Colloquium Conditorum',typeof ccaWaiting==='function'?ccaWaiting():0)+tab('admin-flagc','Flag competition',window.fcaRep||0)+tab('admin-certamen','Certamen',window.ctaRep||0)+tab('admin-council','World Assembly Council',wcaWaiting())+tab('admin-notes','Banknote design guide')+tab('admin-balance','Balance'))}
@@ -138806,6 +138808,102 @@ function stBirthsCsv(){
 document.addEventListener('click',e=>{const el=e.target&&e.target.closest&&e.target.closest('[data-act="st-births-csv"]');if(el&&S.isOwner)stBirthsCsv();});
 
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.echo={ecCohorts,ecNotches,ecRecord,ecDue,ecLore,ecArmy,ecVitalOf,ecBirthsChart,ecPyramid,ecSeries,EC_ISSUES,EC_W,stBirths};}catch(e){}
+
+/* ───────── the Forbidden Reach: the invitation (8 December 2026) ─────────
+   The Forbidden Reach is a private test region where the Armed Forces update is built and tried before anyone else
+   sees it (docs/forbidden-reach.md). Part 0, PR 1 is the guest list: the owner invites existing nations from Admin
+   portal › Forbidden Reach (functions/forbidden.js: frInvites/{uid} and the claim fri on the account), and an invited
+   player finds the invitation here: a pinned notice in the bell and the page #forbidden, in the menu for them alone.
+   Entering needs the test accounts of a later PR, so the page says it opens soon. Nothing here reads anything: the
+   invitation comes with the sign-in token the game already fetches on every load (S.frInv, user.frInvited()).
+   The region itself is nowhere in REGIONS, so no picker, list, count or ranking of the real world can name it. */
+const FBR={adm:null,busy:false,err:'',q:'',found:null,fbusy:false,ferr:'',ask:'',act:''};
+/* the invited player (never while an admin views another player's game, or observes another region), and the admin */
+function fbrInvited(){return !!S.frInv&&!PV&&!OBS;}
+function fbrMay(){return fbrInvited()||!!S.isOwner&&!PV;}
+function fbrView(){
+  if(!fbrMay())return `<header class="vh"><p class="eyebrow">By invitation</p><h1>The Forbidden Reach</h1><p>A private test region, open only to the nations the Edictum team invites.</p></header>`;
+  const admin=!fbrInvited();
+  return `<header class="vh"><p class="eyebrow">By invitation</p><h1>The Forbidden Reach</h1>
+    <p>${admin?'Invited players see this page.':'You are invited to the Forbidden Reach'}: a private test region where the next big update is built and tried before anyone else sees it. Only the Edictum team and the players they invite can see it.</p></header>
+    <section class="section fbr-how" aria-labelledby="fbr-how-h"><h2 class="h2" id="fbr-how-h">How it will work</h2>
+    <ul class="fbr-list">
+      <li>You keep your nation. Beside it you get a test nation in the Forbidden Reach, on the same sign-in: nothing new to set up.</li>
+      <li>One button switches between the two, and a banner always says which one you are playing.</li>
+      <li>Time runs faster there, so a few days of testing cover weeks of play.</li>
+      <li>Nothing there touches your real nation: no rankings, no statistics, no chat outside the region. Shop items are free to try there, and stay there.</li>
+      <li>Your real nation does not fade while you are testing.</li>
+    </ul></section>
+    <section class="section fbr-enter" aria-labelledby="fbr-enter-h"><h2 class="h2" id="fbr-enter-h">It opens soon</h2>
+    <p>The Forbidden Reach is being built. This page will say when you can enter.</p>
+    <div class="row"><button type="button" class="btn" disabled aria-describedby="fbr-soon">Enter the Forbidden Reach</button><span class="hint" id="fbr-soon">Opens soon</span></div>
+    ${admin?`<p class="hint">You see this page as an admin. <button type="button" class="linkish" data-act="go" data-v="admin-forbidden">Invite nations in the admin portal</button>.</p>`:''}</section>`;
+}
+EXT_PAGES.push('forbidden');
+NAV_LABELS.forbidden='Forbidden Reach';
+NAV_WORDS.forbidden='forbidden reach test region invitation invited';
+NAV_ICONS.forbidden=NAV_SVG('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/>');
+VIEWS_EXT.forbidden=()=>fbrView();
+/* in the menu and the page search for the invited and the admin only */
+{const base=navGroups;navGroups=function(){const g=base.apply(this,arguments);if(fbrMay())return g;return g.map(x=>({...x,items:x.items.filter(([v])=>v!=='forbidden')})).filter(x=>x.items.length);};}
+/* the invitation waits in the bell, pinned, as an alliance's does */
+notifItems=(f=>function(now){const r=f.apply(this,arguments);
+  if(fbrInvited()&&S.nation&&r&&Array.isArray(r.pin))r.pin.push({k:'fbr',txt:'You are invited to the Forbidden Reach, the private test region. It opens soon.',go:'forbidden'});
+  return r;})(notifItems);
+
+/* ── Admin portal › Forbidden Reach: the guest list ── */
+ADM_ICONS['admin-forbidden']=NAV_SVG('<circle cx="10" cy="10" r="7"/><circle cx="10" cy="10" r="3"/><path d="M10 1.5v3M10 15.5v3M1.5 10h3M15.5 10h3"/>');
+async function fbrAdmLoad(){
+  if(FBR.busy)return;FBR.busy=true;FBR.err='';if(S.view==='admin-forbidden')render();
+  try{FBR.adm=await adminRequest({op:'frList'});}catch(e){FBR.err=e.message||'The list could not be fetched.';}
+  FBR.busy=false;if(S.view==='admin-forbidden')render();
+}
+async function fbrFind(){
+  const q=FBR.q.trim();if(!q){FBR.found=null;FBR.ferr='';render();return;}
+  FBR.fbusy=true;FBR.ferr='';render();
+  try{const r=await adminRequest({op:'search',q});FBR.found=(r&&Array.isArray(r.players)?r.players:[]).slice(0,10);}
+  catch(e){FBR.found=null;FBR.ferr=e.message||'The search did not work.';}
+  FBR.fbusy=false;if(S.view==='admin-forbidden')render();
+}
+function fbrAdmView(){
+  const D=FBR.adm;if(!D&&!FBR.busy&&!FBR.err)setTimeout(fbrAdmLoad,0);
+  const rows=D&&Array.isArray(D.rows)?D.rows:[],inv=new Set(rows.map(r=>r.uid)),busy=!!FBR.act;
+  const head=`<p class="eyebrow">Admin portal</p><h1 class="display">Forbidden Reach</h1>
+    <p class="lede">A private test region where the coming update is built and tried first. Only you and the nations you invite can see it, and nothing there counts in anything real. An invited player sees the invitation at their next load: a notice in the bell and a page in their menu. Entering opens with the test accounts, in a later release; until then the page says it opens soon.</p>
+    <div class="row"><button type="button" class="btn ghost small" data-act="fbra-reload"${FBR.busy?' disabled':''}>${FBR.busy?'Fetching…':'Fetch again'}</button>${D?`<span class="hint">${rows.length} of ${D.cap} invited · checked ${esc(adminTime(D.at))}</span>`:''}</div>`;
+  const found=FBR.found;
+  const invite=`<section class="section" aria-labelledby="fbra-inv-h"><h2 class="h2" id="fbra-inv-h">Invite a nation</h2>
+    <form id="fbra-find" class="row" role="search"><label class="u-sr" for="fbra-q">Nation name</label><input class="input" id="fbra-q" maxlength="80" value="${esc(FBR.q)}" placeholder="The nation’s name" autocomplete="off">
+      <button type="submit" class="btn small"${FBR.fbusy?' disabled':''}>${FBR.fbusy?'Searching…':'Search'}</button></form>
+    ${FBR.ferr?`<p class="err" role="alert">${esc(FBR.ferr)}</p>`:''}
+    ${found?(found.length?`<ul class="fbra-found">${found.map(p=>`<li><b>${esc(p.name||'Unnamed')}</b> <span class="hint">${esc(regName(p.reg))}</span> ${inv.has(p.uid)?'<span class="chip">Invited</span>':`<button type="button" class="btn small" data-act="fbra-invite" data-id="${esc(p.uid)}"${busy?' disabled':''}>Invite</button>`}</li>`).join('')}</ul>`
+      :'<p class="hint" role="status">No nation by that name.</p>'):''}</section>`;
+  const act=r=>FBR.ask===r.uid?`<span class="adm-ask"><button type="button" class="btn small" data-act="fbra-yes" data-id="${esc(r.uid)}"${busy?' disabled':''}>Uninvite ${esc(r.name||'it')}</button> <button type="button" class="btn ghost small" data-act="fbra-no">Cancel</button></span>`
+    :`<button type="button" class="btn ghost small" data-act="fbra-ask" data-id="${esc(r.uid)}"${busy?' disabled':''}>Uninvite…</button>`;
+  const list=`<section class="section" aria-labelledby="fbra-list-h"><h2 class="h2" id="fbra-list-h">Invited nations</h2>${FBR.err?`<p class="err" role="alert">${esc(FBR.err)}</p>`:!D?'<p class="hint">Fetching the list…</p>':!rows.length?'<p class="hint">Nobody is invited yet.</p>'
+    :`<div class="tbl-wrap"><table class="tbl fbra-t"><thead><tr><th>Nation</th><th>Region</th><th>Invited</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${rows.map(r=>`<tr data-fbr="${esc(r.uid)}">
+      <td><b>${esc(r.name||'Unnamed')}</b>${r.gone?'<br><span class="hint">No nation just now</span>':''}</td><td>${esc(r.reg?regName(r.reg):'—')}</td><td>${esc(adminTime(r.t))}</td>
+      <td>${act(r)} <button type="button" class="linkish small" data-act="admin-inspect" data-id="${esc(r.uid)}">Inspect</button></td></tr>`).join('')}</tbody></table></div>`}</section>`;
+  return admShell('admin-forbidden',head+invite+list);
+}
+document.addEventListener('click',async e=>{
+  const el=e.target.closest&&e.target.closest('[data-act]');if(!el||!S.isOwner)return;const a=el.dataset.act,id=el.dataset.id||'';if(!/^fbra-/.test(a))return;
+  if(a==='fbra-reload'){fbrAdmLoad();return;}
+  if(a==='fbra-ask'){FBR.ask=id;render();return;}
+  if(a==='fbra-no'){FBR.ask='';render();return;}
+  if((a==='fbra-invite'||a==='fbra-yes')&&!FBR.act){
+    const on=a==='fbra-invite';FBR.act=id;render();
+    try{const r=await adminRequest({op:on?'frInvite':'frUninvite',uid:id});FBR.ask='';
+      toast(on?`${r&&r.name||'The nation'} is invited. Its player sees the invitation at their next load.`:`${r&&r.name||'The nation'} is no longer invited.`);}
+    catch(err){toast(err.message||'That did not work.');}
+    FBR.act='';await fbrAdmLoad();}
+});
+document.addEventListener('submit',e=>{if(e.target&&e.target.id==='fbra-find'&&S.isOwner){e.preventDefault();fbrFind();}});
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='fbra-q')FBR.q=e.target.value.slice(0,80);});
+ADM_VIEWS.push('admin-forbidden');
+shell=(f=>function(){if(S.view==='admin-forbidden'&&S.isOwner)return fbrAdmView();return f.apply(this,arguments);})(shell);
+go=(f=>function(v){if(v==='admin-forbidden'&&S.view!=='admin-forbidden')Object.assign(FBR,{adm:null,err:'',ask:'',found:null,ferr:''});return f.apply(this,arguments);})(go);
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.fbr={FBR,fbrInvited,fbrMay,fbrView,fbrAdmView};}catch(e){}
 
 /* ───────── Staff (#staff, 6 December 2026) ─────────
    The Edictum team as an organisation chart, opened from the link beside Refunds at the foot of the menu (and by

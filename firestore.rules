@@ -37,6 +37,8 @@ rules_version = '2';
 //                            carries the mark until `until`; only the server writes it (functions/ambassador.js)
 //   ambGreet/, ambNotes/,    the rest of the Ambassador's Desk: who has been greeted, what is waiting for a
 //   ambAsks/, ambCred/       moderator, the questions tallied, the week's commendations. Server only, both ways.
+//   frInvites/{uid}          {name, reg, t, by}: a nation the owner invited to the Forbidden Reach, the private test
+//                            region (functions/forbidden.js); server only, both ways
 //   staffPrefs/{uid}         {tz, t}: a staff member's own portal settings (tz: the time zone its times show in);
 //                            read by them and the admins, written by them or an admin, never seen by players
 //   fx/{reg}                 the region's currencies: value, Currency Prestige, rank and history summary
@@ -91,6 +93,8 @@ service cloud.firestore {
     function isStaff() {
       return isAdmin() || isMod();
     }
+    // Every real region. The Forbidden Reach (id 'forbidden', docs/forbidden-reach.md) is left out on purpose: no save,
+    // summary, space record or post of the real world may ever name it.
     function region(r) {
       return r in ['meridian', 'frostmarch', 'northernpale', 'driftlands', 'silentmoors', 'wildwood',
         'saffron', 'hollow', 'ashen', 'ironsteppe', 'gilded', 'verdantbasin', 'coralreach', 'emberisles',
@@ -1159,6 +1163,11 @@ service cloud.firestore {
         && request.resource.data.t is number;
       allow delete: if isAdmin() || isSelf(uid);
     }
+
+    // The Forbidden Reach's guest list (functions/forbidden.js, docs/forbidden-reach.md): frInvites/{uid} {name, reg, t, by},
+    // written and read only by the admin console's server. The invited player learns of it from the fri claim on their
+    // own sign-in token, so nobody reads this list but the server, admins included.
+    match /frInvites/{uid} { allow read, write: if false; }
 
     // Availability defaults to enabled. Only the audited staff Cloud Function changes it.
     match /regionStatus/{reg} {

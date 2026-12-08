@@ -1825,3 +1825,27 @@ test('mentors (functions/mentors.js): the list and who is on duty are public; a 
   await assertFails(as('mia').doc('rchat/mentors/chat/c2').set({ a: 'mia', nm: 'Mialand', x: 'Forged', t: 2 }));
   await assertFails(as('mia').doc('rchat/mentors/chat/c1').delete());
 });
+
+// The Forbidden Reach (docs/forbidden-reach.md, part 0 PR 1). The guest list, frInvites/{uid}, is read and written by the
+// server alone (functions/forbidden.js): the invited player learns of it from the fri claim on their token. And the
+// region's id is in no list of real regions, so no save of the real world may name it, whoever saves.
+test('the Forbidden Reach: the guest list is the server’s alone, and no save of the real world may name the region', async () => {
+  await env.withSecurityRulesDisabled(ctx => ctx.firestore().doc('frInvites/alice').set({ name: 'Aliceland', reg: 'meridian', t: 1, by: 'owner' }));
+  for (const db of [anon(), as('alice'), as('alice', { fri: true }), as('owner', { admin: true }), as('mo', { mod: true })]) {
+    await assertFails(db.doc('frInvites/alice').get());
+    await assertFails(db.collection('frInvites').limit(5).get());
+  }
+  const invite = { name: 'Aliceland', reg: 'meridian', t: Date.now(), by: 'owner' };
+  await assertFails(as('alice').doc('frInvites/alice').set(invite));                      // nobody invites themself
+  await assertFails(as('owner', { admin: true }).doc('frInvites/dave').set(invite));      // the console does it
+  await assertFails(as('alice', { fri: true }).doc('frInvites/alice').delete());
+  await assertFails(as('owner', { admin: true }).doc('frInvites/alice').delete());
+  // a nation, summary or space record in the Forbidden Reach is refused in the real database, invited or admin alike
+  await assertFails(save(as('alice', { fri: true }), 'alice', nation('Aliceland', { reg: 'forbidden' })));
+  await assertFails(save(as('owner', { admin: true }), 'owner', nation('Ownerland', { reg: 'forbidden' })));
+  const here = nation('Aliceland');
+  await assertFails(save(as('alice', { fri: true }), 'alice', here, { space: spaceOf(here, { reg: 'forbidden' }) }));
+  await assertFails(save(as('bob', { fri: true }), 'bob', nation('Bobland', { ts: AGO(60000), reg: 'forbidden' })), 'nor may a nation move there');
+  // the same founding in a real region goes through: the refusal is the region's
+  await assertSucceeds(save(as('alice', { fri: true }), 'alice', nation('Aliceland')));
+});

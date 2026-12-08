@@ -51,6 +51,9 @@ or an email address if they like), and **Firestore** holds the shared world.
   plus those saved earlier whose `e` is still within them.
 - `staff/<uid>`: `{t}`, this player is Edictum staff (an admin). Only the admin can write their own,
   and their page clears it once the right is gone.
+- `frInvites/<uid>`: `{name, reg, t, by}`, a nation the owner invited to the Forbidden Reach, the private test region
+  of the Armed Forces update ([docs/forbidden-reach.md](docs/forbidden-reach.md)), beside the claim `fri` on the
+  account. Only the admin console's server reads or writes it (`functions/forbidden.js`, Admin portal › Forbidden Reach).
 - `space/<uid>`: `{reg, name, t, j, ts}`, the nation's Moon, Mars and asteroid belt data, only for
   nations that have any. Those are shared by every region, so every player reads them.
 - `colloquium/<n>`, `colloquiumMeta/now`, `colloquiumStat/<n>`, `ccVotes/<question>~<uid>`, `ccPart/<n>~<uid>`:

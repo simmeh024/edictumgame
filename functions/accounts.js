@@ -128,6 +128,8 @@ export const accounts = onCall({ region: 'europe-west1', maxInstances: 10, memor
     await forgetShop(uid);
     // and the pacing of its posts, reports, tickets and bug reports, which players may not delete (firestore.rules)
     await Promise.all(['accountSeen/', 'recruitTrail/', 'staffNotes/', 'watch/', 'limits/', 'rlimits/', 'slimits/', 'blimits/', 'llimits/', 'cbPace/', 'rcPace/', 'gifPace/', 'rcMute/', 'rcNote/', 'rcHello/', 'ambassadors/', 'wikiAdmins/', 'ambGreet/', 'ambCred/', 'commended/', 'svy/'].map(c => db.doc(c + uid).delete()));
+    // its invitation to the Forbidden Reach, the private test region (functions/forbidden.js)
+    await db.doc('frInvites/' + uid).delete();
     // a mentor's role, duty, application, stats and letters from the team (functions/mentors.js); the help requests it
     // asked go, and those it held as a mentor go back to the queue
     await Promise.all(['mentors/', 'mentorDuty/', 'mentorApps/', 'mentorStats/'].map(c => db.doc(c + uid).delete()));

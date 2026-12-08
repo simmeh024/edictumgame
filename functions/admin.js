@@ -37,6 +37,7 @@ import { councilAdmin, WAC_ADMIN_OPS } from './council.js';
 import { mentorAdmin, MT_ADMIN_OPS } from './mentors.js';
 import { surveyAdmin } from './survey.js';
 import { FADE, DAY, fadeClock, fadeStage } from './fade-rules.js';
+import { frAdmin, FR_ADMIN_OPS } from './forbidden.js';
 import DATA from './civic-data.json' with { type: 'json' };
 
 /* every region, from the same list the save permit checks (civic-data.json): a list of its own here missed Terra */
@@ -914,6 +915,8 @@ export const adminConsole = onCall({ region: 'europe-west1', maxInstances: 5, me
   if (d.op === 'audit') return audit(db, d);
   if (d.op === 'region') return setRegion(db, actor, d);
   if (d.op === 'regionDefault') return setDefaultRegion(db, actor, d);
+  // the Forbidden Reach's guest list (functions/forbidden.js): invite an existing nation by name, or take it back
+  if (FR_ADMIN_OPS.includes(d.op)) return frAdmin(db, actor, d, q => players(db, { q }));
   if (d.op === 'moderate') return mutate(db, actor, d);
   if (d.op === 'note') return note(db, actor, d);
   if (d.op === 'letters') return lettersOp(db, actor, d);

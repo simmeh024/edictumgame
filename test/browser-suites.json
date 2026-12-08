@@ -1376,6 +1376,14 @@
   "group": 12
  },
  {
+  "suite": "forbidden",
+  "name": "The Forbidden Reach: inviting a nation from the admin portal, and the invitation in the game",
+  "script": "test:forbidden",
+  "functions": true,
+  "fx": false,
+  "group": 12
+ },
+ {
   "suite": "canals",
   "name": "Canals: digging from the water at 30 million people, the map, and the edict when a neighbour's canal stops at the border",
   "script": "test:canals",
