@@ -41,8 +41,9 @@ woke before.
 round it and its cities. Hexes go province by province, the province whose seat is farthest from the capital first.
 Within a province (or without provinces) the farthest hexes go first. From day 25, `max(1, ceil(1.5% of them))` lapse
 each day, so by the long sleep on day 50 about 38% of them (25 days' worth) have gone, and the rest goes with the sleep.
-(With the 100 days all of them were gone by about day 97; `FADE.rate` was left at 1.5% when the stages moved.) Every
-viewer works this out from the same record and clock. Nothing is written for the sleeper.
+(With the 100 days all of them were gone by about day 97.) `FADE.rate` stays at 1.5%: on 8 December 2026 the owner
+chose to keep the pace as it is rather than speed it up (issue #782), so most of a sleeper's outer land goes with the
+sleep, not before it. Every viewer works this out from the same record and clock. Nothing is written for the sleeper.
 
 **`territory()`.** Every territory call takes the lapsed hexes from `fadeLapFor`, which is memoised by each fading
 nation's count. A fading nation's own claim on a lapsed hex holds nothing. Its own conquest of one is skipped, so the
