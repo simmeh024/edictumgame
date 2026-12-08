@@ -40,8 +40,15 @@ await B.selectOption('#bg-where', 'map');
 
 // a screenshot, chosen from a file: made smaller before it goes
 const png = await B.screenshot();
-await B.setInputFiles('#bg-file', { name: 'shot.png', mimeType: 'image/png', buffer: png });
-check('the screenshot shows before sending', await until(() => B.$('.bg-shot img')) && /1280 × 900 pixels/.test(await text(B, '.bg-shot figcaption')));
+/* the page makes the screenshot smaller (nwImgPrep) before it shows it. On CI (8 December 2026) it never showed in 8 s and
+   the report went without it, which the page allows; the check could not say whether the page refused it, was still
+   busy or never heard of the file. Now it waits longer, says what the page shows, and gives the file once more */
+const shotState = () => B.evaluate(() => { const b = document.querySelector('.bg-shot'), e = document.querySelector('#bg-form .err'); return { img: !!(b && b.querySelector('img')), say: b ? b.textContent.replace(/\s+/g, ' ').trim().slice(0, 120) : 'no .bg-shot', err: e ? e.textContent : '', input: !!document.getElementById('bg-file') }; });
+const giveShot = () => B.setInputFiles('#bg-file', { name: 'shot.png', mimeType: 'image/png', buffer: png });
+await giveShot();
+let shotShown = await until(() => B.$('.bg-shot img'), 15000);
+if (!shotShown) { console.log('bugs: the screenshot did not show; giving it again', JSON.stringify(await shotState())); await giveShot(); shotShown = await until(() => B.$('.bg-shot img'), 15000); }
+check('the screenshot shows before sending', !!shotShown && /1280 × 900 pixels/.test(await text(B, '.bg-shot figcaption')), JSON.stringify(await shotState()));
 check('what was typed survives the redraw', await B.$eval('#bg-ti', i => i.value) === 'The map stays blank' && /went white/.test(await B.$eval('#bg-x', t => t.value)));
 await B.click('#bg-form button[type="submit"]');
 check('sending thanks the player', await until(async () => /Thank you\. Your report “The map stays blank” is with the team/.test(await text(B, '.bg-sent'))));
@@ -50,7 +57,7 @@ check('the report is listed under Your reports, as new', await until(async () =>
 await B.screenshot({ path: OUT + '/bugs-page.png', fullPage: true });
 let list = await bugs();
 const f = list[0] && list[0].fields;
-check('one report is stored, as the player wrote it', list.length === 1 && f.ti.stringValue === 'The map stays blank' && f.where.stringValue === 'map' && f.often.stringValue === 'sometimes' && f.st.stringValue === 'new' && f.name.stringValue === 'Bugland' && f.img.booleanValue === true);
+check('one report is stored, as the player wrote it', list.length === 1 && f.ti.stringValue === 'The map stays blank' && f.where.stringValue === 'map' && f.often.stringValue === 'sometimes' && f.st.stringValue === 'new' && f.name.stringValue === 'Bugland' && f.img?.booleanValue === true, JSON.stringify(f ? { img: f.img || 'missing' } : 'no report'));
 check('with the technical details', /Game version: /.test(f.env.stringValue) && /Test explosion/.test(f.env.stringValue));
 const shot = (await restListAdmin('bugImg')).find(d => d.id === list[0].id);
 check('and the screenshot, smaller, under the same ID', !!shot && Number(shot.fields.w.integerValue) <= 1600 && shot.fields.d.stringValue.length <= 700000 && /image\/(webp|jpeg)/.test(shot.fields.m.stringValue));

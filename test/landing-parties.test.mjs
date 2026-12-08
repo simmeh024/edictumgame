@@ -43,7 +43,7 @@ function load(over={}){
     COL_CITIES:6,MAX_CITIES:82,maxCities:()=>3,
     ...over};
   ctx.globalThis=ctx;vm.createContext(ctx);
-  vm.runInContext(SEC.replace(/^const /gm,'var ').replace(/^let /gm,'var ')+'\nthis.X={LND_RULES,LND_TY,LND_AB,LND_ISSUES,lndCleanV,lndCleanC,lndGeo,lndActive,lndSlots,lndFar,lndCost,lndUpkeepOf,lndBdfCost,lndHarbours,lndDue,lndReserved,lndSourceCol,lndLandingAt,lndBdfLv,lndAway,lndThreats,lndThreatCard,lndDigIn,lndBase,lndColBlock,lndWarPreview,lndBlockHTML,lndRtNext,lndRtCost,lndRtWhy,lndRetype,lndRtForm,lndWho,lndTargets,lndPlan,lndWhyNot,lndSeaTo,lndSouth,lndSouthTo,lndSailed,lndPath,lndSend,lndBlocked,lndCityCols,lndCityMore,maxCities};',ctx);
+  vm.runInContext(SEC.replace(/^const /gm,'var ').replace(/^let /gm,'var ')+'\nthis.X={LND_RULES,LND_TY,LND_AB,LND_ISSUES,lndCleanV,lndCleanC,lndGeo,lndActive,lndSlots,lndFar,lndCost,lndUpkeepOf,lndBdfCost,lndHarbours,lndDue,lndReserved,lndSourceCol,lndLandingAt,lndBdfLv,lndAway,lndThreats,lndThreatCard,lndDigIn,lndBase,lndColBlock,lndWarPreview,lndBlockHTML,lndRtNext,lndRtCost,lndRtWhy,lndRetype,lndRtForm,lndWho,lndTargets,lndPlan,lndWhyNot,lndSeaTo,lndSouth,lndSouthTo,lndSailed,lndPath,lndSend,lndBlocked,lndCityCols,lndCityMore,maxCities,lndProvinceTry,lndProvinceHome,LND_OVS};',ctx);
   return {ctx,X:ctx.X,W,N,cell:(q,r)=>r*W+q};
 }
 
@@ -278,24 +278,25 @@ test('the colonial edicts: nine, never drawn at random, the last added; each com
      the Office's crimson edict (office.test.mjs), the lost tribes' (south-reaches.test.mjs), Gerald's (gerald.test.mjs),
      the Academy of Music's (anthem.test.mjs), the Assembly's summons (assembly-summons.test.mjs), Bartholomew the snail's (snail.test.mjs), the Bigger Hammer's (bigger-hammer.test.mjs)
      and the canal edict (canals.test.mjs) */
-  assert.equal(pushes[pushes.length-18],code.indexOf('for(const is of LND_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of LND_ISSUES){is.fo=1;'.length,'added after every older edict');
-  assert.equal(pushes[pushes.length-17],code.indexOf('for(const is of WAC_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of WAC_ISSUES){is.fo=1;'.length,'then the Council’s');
-  assert.equal(pushes[pushes.length-16],code.indexOf('for(const is of GS_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of GS_ISSUES){is.fo=1;'.length,'then the General Staff’s');
-  assert.equal(pushes[pushes.length-15],code.indexOf('for(const is of PP_ISSUES){ISSUES.push(is)')+'for(const is of PP_ISSUES){'.length,'then the edicts about places');
-  assert.equal(pushes[pushes.length-14],code.indexOf('for(const is of TX_CRS){ISSUES.push(is)')+'for(const is of TX_CRS){'.length,'then the tax revolts');
-  assert.equal(pushes[pushes.length-13],code.indexOf('for(const is of PTY_ISSUES){ISSUES.push(is)')+'for(const is of PTY_ISSUES){'.length,'then the party names’ rebrand edict');
-  assert.equal(pushes[pushes.length-12],code.indexOf('for(const is of SX_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of SX_ISSUES){is.fo=1;'.length,'then the sanctions edicts (1 December, sanctions.test.mjs)');
-  assert.equal(pushes[pushes.length-11],code.indexOf('for(const is of GWS_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of GWS_ISSUES){is.fo=1;'.length,'then the next wonders’ edicts (3 December, wonder-vote.test.mjs)');
-  assert.equal(pushes[pushes.length-10],code.indexOf('for(const is of OFC_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of OFC_ISSUES){is.fo=1;'.length,'then the Office’s crimson edict (4 December, office.test.mjs)');
-  assert.equal(pushes[pushes.length-9],code.indexOf('for(const is of TB_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of TB_ISSUES){is.fo=1;'.length,'then the lost tribes’ first-contact edicts (4 December, south-reaches.test.mjs)');
-  assert.equal(pushes[pushes.length-8],code.indexOf('for(const is of GR_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of GR_ISSUES){is.fo=1;'.length,'then Gerald’s ten (5 December, gerald.test.mjs)');
-  assert.equal(pushes[pushes.length-7],code.indexOf('for(const is of AN_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of AN_ISSUES){is.fo=1;'.length,'then the Academy of Music’s (6 December, anthem.test.mjs)');
-  assert.equal(pushes[pushes.length-6],code.indexOf('for(const is of ASJ_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of ASJ_ISSUES){is.fo=1;'.length,'then the Assembly’s summons (assembly-summons.test.mjs)');
-  assert.equal(pushes[pushes.length-5],code.indexOf('for(const is of SN_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of SN_ISSUES){is.fo=1;'.length,'then Bartholomew the snail’s (snail.test.mjs)');
-  assert.equal(pushes[pushes.length-4],code.indexOf('for(const is of BH_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of BH_ISSUES){is.fo=1;'.length,'then the Bigger Hammer’s (bigger-hammer.test.mjs)');
-  assert.equal(pushes[pushes.length-3],code.indexOf('for(const is of CNL_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of CNL_ISSUES){is.fo=1;'.length,'then the canal edict (7 December, canals.test.mjs)');
-  assert.equal(pushes[pushes.length-2],code.indexOf('for(const is of EC_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of EC_ISSUES){is.fo=1;'.length,'then the echo of war’s (war-echo.test.mjs)');
-  assert.equal(pushes[pushes.length-1],code.indexOf('for(const is of CSG_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of CSG_ISSUES){is.fo=1;'.length,'and only the siege edicts after them (city-sieges.test.mjs)');
+  assert.equal(pushes[pushes.length-19],code.indexOf('for(const is of LND_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of LND_ISSUES){is.fo=1;'.length,'added after every older edict');
+  assert.equal(pushes[pushes.length-18],code.indexOf('for(const is of WAC_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of WAC_ISSUES){is.fo=1;'.length,'then the Council’s');
+  assert.equal(pushes[pushes.length-17],code.indexOf('for(const is of GS_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of GS_ISSUES){is.fo=1;'.length,'then the General Staff’s');
+  assert.equal(pushes[pushes.length-16],code.indexOf('for(const is of PP_ISSUES){ISSUES.push(is)')+'for(const is of PP_ISSUES){'.length,'then the edicts about places');
+  assert.equal(pushes[pushes.length-15],code.indexOf('for(const is of TX_CRS){ISSUES.push(is)')+'for(const is of TX_CRS){'.length,'then the tax revolts');
+  assert.equal(pushes[pushes.length-14],code.indexOf('for(const is of PTY_ISSUES){ISSUES.push(is)')+'for(const is of PTY_ISSUES){'.length,'then the party names’ rebrand edict');
+  assert.equal(pushes[pushes.length-13],code.indexOf('for(const is of SX_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of SX_ISSUES){is.fo=1;'.length,'then the sanctions edicts (1 December, sanctions.test.mjs)');
+  assert.equal(pushes[pushes.length-12],code.indexOf('for(const is of GWS_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of GWS_ISSUES){is.fo=1;'.length,'then the next wonders’ edicts (3 December, wonder-vote.test.mjs)');
+  assert.equal(pushes[pushes.length-11],code.indexOf('for(const is of OFC_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of OFC_ISSUES){is.fo=1;'.length,'then the Office’s crimson edict (4 December, office.test.mjs)');
+  assert.equal(pushes[pushes.length-10],code.indexOf('for(const is of TB_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of TB_ISSUES){is.fo=1;'.length,'then the lost tribes’ first-contact edicts (4 December, south-reaches.test.mjs)');
+  assert.equal(pushes[pushes.length-9],code.indexOf('for(const is of GR_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of GR_ISSUES){is.fo=1;'.length,'then Gerald’s ten (5 December, gerald.test.mjs)');
+  assert.equal(pushes[pushes.length-8],code.indexOf('for(const is of AN_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of AN_ISSUES){is.fo=1;'.length,'then the Academy of Music’s (6 December, anthem.test.mjs)');
+  assert.equal(pushes[pushes.length-7],code.indexOf('for(const is of ASJ_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of ASJ_ISSUES){is.fo=1;'.length,'then the Assembly’s summons (assembly-summons.test.mjs)');
+  assert.equal(pushes[pushes.length-6],code.indexOf('for(const is of SN_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of SN_ISSUES){is.fo=1;'.length,'then Bartholomew the snail’s (snail.test.mjs)');
+  assert.equal(pushes[pushes.length-5],code.indexOf('for(const is of BH_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of BH_ISSUES){is.fo=1;'.length,'then the Bigger Hammer’s (bigger-hammer.test.mjs)');
+  assert.equal(pushes[pushes.length-4],code.indexOf('for(const is of CNL_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of CNL_ISSUES){is.fo=1;'.length,'then the canal edict (7 December, canals.test.mjs)');
+  assert.equal(pushes[pushes.length-3],code.indexOf('for(const is of EC_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of EC_ISSUES){is.fo=1;'.length,'then the echo of war’s (war-echo.test.mjs)');
+  assert.equal(pushes[pushes.length-2],code.indexOf('for(const is of CSG_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of CSG_ISSUES){is.fo=1;'.length,'then the siege edicts (city-sieges.test.mjs)');
+  assert.equal(pushes[pushes.length-1],code.indexOf('for(const is of GRU_ISSUES){is.fo=1;ISSUES.push(is)')+'for(const is of GRU_ISSUES){is.fo=1;'.length,'and only the gold rush’s after them (gold-town.test.mjs)');
   assert.match(readFileSync(new URL('../scripts/split-content.mjs',import.meta.url),'utf8'),/'LND_ISSUES'/);
   const pinned=readFileSync(new URL('./edict-order.txt',import.meta.url),'utf8').trim().split(/\r?\n/);
   assert.deepEqual(pinned.slice(-23,-14),J(L.map(x=>x.id)),'pinned in edict-order.txt, before the Council’s twelve and the General Staff’s two');
@@ -488,6 +489,45 @@ test('a city on a nearby island remains a colony and can change its type',()=>{
   ctx.S.lndRt='l1';assert.match(X.lndRtForm(G,NOW),/Make it a Garrison/);
   for(let q=3;q<=6;q++)owner[cell(q,5)]=0;
   const connected=X.lndGeo({...T,owner:owner.slice()},0);assert.equal(connected.cols[0].joined,true);assert.equal(X.lndActive(connected).length,0);
+});
+
+/* the provinces, as far as a colony's division needs them: each division's seat is its recorded hex while it is held */
+const PRV_STUBS={prvOnRec:n=>!!(n&&n.prov&&n.prov.on&&n.prov.l&&n.prov.l.length),PRV_MAXL:88,prvOfCell:()=>null,prvCheckOld:()=>'',prvPrune:()=>{},
+  prvNew:(n,P,seat,nm)=>({id:++P.q,nm,s:seat}),prvNameIdea:(n,cell,P,from)=>from+'shire',cityLabel:(n,c)=>c.nm,prvLow:s=>String(s).toLowerCase(),prvT2:()=>'Provinces',
+  prvNatWith:(T,i,P)=>{const prov=P.l.map(q=>({id:q.id,q,nm:q.nm,dorm:T.owner[q.s]!==i,seat:T.owner[q.s]===i?q.s:-1,src:[q.s]}));return {prov,max:5,byId:new Map(prov.map(p=>[p.id,p]))};}};
+
+test('a colony\'s province (7 December 2026): only for a colony apart from the homeland; one the homeland has reached takes a homeland name, once',()=>{
+  const W=colonyWar({...PRV_STUBS,seaIsles:(T,i)=>{const id=W.ctx.landPatches(T,i),c=T.list[i].cap;return {id,main:id.has(c)?id.get(c):-1};}}),{X,ctx,cell}=W,T=W.T();
+  ctx.S.nation.prov={on:1,l:[{id:1,nm:'Greater Valdor',s:W.cap}],q:1,x:{}};
+  assert.equal(X.LND_OVS,'Overseas Territory of ');
+  /* across the sea: a division of its own, named for it */
+  assert.equal(X.lndProvinceTry(T,0),true);
+  let m=W.saved.at(-1);assert.equal(m.cln[0].pv,1);assert.deepEqual(m.prov.l.map(q=>q.nm),['Greater Valdor','Overseas Territory of Valdor']);
+  assert.equal(X.lndProvinceTry(T,0),false,'tried once');
+  assert.equal(X.lndProvinceHome(T,0),false,'still overseas: the name stays');
+  /* the homeland grows along row 5 into the colony's land: the division is overseas no more */
+  const T2={...T,owner:T.owner.slice()};for(let q=3;q<=18;q++)T2.owner[cell(q,5)]=0;
+  const k=W.saved.length;assert.equal(X.lndProvinceHome(T2,0),true);assert.equal(W.saved.length,k+1);
+  m=W.saved.at(-1);assert.deepEqual(m.prov.l.map(q=>q.nm),['Greater Valdor','East Landingsshire'],'a name from the colony\'s own');
+  assert.deepEqual(J(m.log[0]),{t:NOW,k:'lndj',a:'East Landingsshire',b:'Overseas Territory of Valdor',fx:'The Mill Country',c:W.col});
+  assert.match(W.toasts.at(-1),/^Overseas Territory of Valdor is joined to your homeland by land, so it is overseas no more: it is called East Landingsshire now\.$/);
+  assert.equal(X.lndProvinceHome(T2,0),false,'once: the new name is not overseas');
+  /* a save refused (a second tab): not tried again, nor said again, until the page loads again */
+  {const W3=colonyWar({...PRV_STUBS,seaIsles:(T,i)=>{const id=W3.ctx.landPatches(T,i),c=T.list[i].cap;return {id,main:id.has(c)?id.get(c):-1};}});
+    W3.ctx.commit=()=>{};const n3=W3.ctx.S.nation;n3.seed='s3';n3.prov={on:1,l:[{id:1,nm:'Greater Valdor',s:W3.cap},{id:2,nm:'Overseas Territory of Valdor',s:W3.col}],q:2,x:{}};
+    const T3={...W3.T(),owner:W3.T().owner.slice()};for(let q=3;q<=18;q++)T3.owner[cell(q,5)]=0;
+    assert.equal(W3.X.lndProvinceHome(T3,0),true);assert.equal(W3.X.lndProvinceHome(T3,0),false);assert.equal(W3.toasts.length,1);}
+  assert.equal(ctx.logLine({k:'lndj',a:'East Landingsshire',b:'Overseas Territory of Valdor'}),'Overseas Territory of Valdor is joined to the homeland by land, and is called East Landingsshire now.');
+  assert.equal(ctx.NOTIF_K.lndj,'Colonies');
+  /* a colony that lands on land joined to the capital's already gets no division, and is not tried again */
+  ctx.S.nation=J(m);ctx.S.nation.cln.push({id:'l2',c:cell(10,5),t:NOW,ty:'t',h:W.cap,d:4,nm:'Near Landing'});T.list[0].n=ctx.S.nation;
+  assert.equal(X.lndProvinceTry(T2,0),true);
+  m=W.saved.at(-1);assert.equal(m.cln[1].pv,1);assert.equal(m.prov.l.length,2,'no Overseas Territory on the homeland');
+  assert.equal(X.lndProvinceTry(T2,0),false);
+  /* a city at the seat names it; a division the nation named itself keeps its name */
+  const P=ctx.S.nation.prov;P.l.push({id:3,nm:'Overseas Territory of Old Valdor',s:cell(12,5)},{id:4,nm:'Our Overseas Territory',s:cell(14,5)});P.q=4;ctx.S.nation.cities=[{id:'c9',c:cell(12,5),nm:'Port Narino'}];
+  assert.equal(X.lndProvinceHome(T2,0),true);
+  m=W.saved.at(-1);assert.deepEqual(m.prov.l.map(q=>q.nm),['Greater Valdor','East Landingsshire','Port Narinoshire','Our Overseas Territory']);
 });
 
 test('in Landings mode selecting owned land opens the hex',()=>{

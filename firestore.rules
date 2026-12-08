@@ -663,6 +663,10 @@ service cloud.firestore {
           || exists(/databases/$(database)/documents/mentors/$(request.auth.uid)) || exists(/databases/$(database)/documents/ambassadors/$(request.auth.uid))));
     }
     match /rcPace/{uid} { allow read, write: if false; }
+    // GIFs in the chats (functions/gifs.js): the shared cache of GIPHY searches (gifs/cache/chat/{hash}) and each player's
+    // searches and the GIFs shown to them (gifPace/{uid}) are the server's alone; home/gifs says whether GIFs are on
+    match /gifs/{doc=**} { allow read, write: if false; }
+    match /gifPace/{uid} { allow read, write: if false; }
     // Flag Studio uploads (functions/flagup.js, docs/flag-uploads.md): a player's game reads the records of its own
     // uploads (a picture a moderator removed comes off its flag), staff read them all (the portal counts the new ones);
     // nobody writes one but the server. The pictures and the pacing are the server's alone.
