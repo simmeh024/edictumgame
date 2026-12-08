@@ -76,6 +76,15 @@ const toWeek = async (page, e) => {
   const bid = await game(page, () => { const G = window.__game, M = G.GM2(), b = M.c3MyBid(G.S.nation, M.edOf(Date.now()) + 1); return { sw: b.sw, note: (document.querySelector('#main .gm-bsw') || {}).textContent || '' }; });
   ok(bid.sw === sw.out[0] + '>' + newIn && /would swap/.test(bid.note), `the bid asks for it (${bid.sw})`);
 
+  /* the bid's mascot: twenty-six shapes and thirty-two names, a new one chosen */
+  const e1 = V3;
+  const pick0 = await game(page, e => ({ ms: document.querySelectorAll(`#gm-ms-${e} option`).length, mn: document.querySelectorAll(`#gm-mn-${e} option`).length }), e1);
+  ok(pick0.ms === 26 && pick0.mn === 32, `the mascot picker offers ${pick0.ms} shapes and ${pick0.mn} names`);
+  await page.selectOption(`#gm-ms-${e1}`, 'owl');
+  await page.selectOption(`#gm-mn-${e1}`, 'Waffle');
+  const pick1 = await game(page, e => { const G = window.__game, M = G.GM2(), b = M.c3MyBid(G.S.nation, e); return { ms: b.ms, mn: b.mn, hint: (document.querySelector('#main .gm-bidm .gm-pick .hint') || {}).textContent || '' }; }, e1);
+  ok(pick1.ms === 'owl' && pick1.mn === 'Waffle' && /Waffle the Owl/.test(pick1.hint), `the bid keeps the new mascot (${pick1.mn} the ${pick1.ms})`);
+
   /* the first week of six */
   await toWeek(page, V3);
   const wk = await game(page, inn => { const G = window.__game, M = G.GM2(), e = M.edOf(Date.now()), h = M.gamesHost(e);
@@ -86,6 +95,8 @@ const toWeek = async (page, e) => {
   ok(wk.e === V3 && wk.host && wk.evs.length === 6 && wk.rows === 6, `from round three the page holds six events (${wk.evs.join(', ')})`);
   ok(/send teams to six events/.test(wk.head), 'and says six');
   ok(wk.evs.includes(newIn) && wk.swapped, `our swap holds the new event (${newIn}) and the page says so`);
+  const masc = await game(page, () => (document.querySelector('#main .gm-masc figcaption b') || {}).textContent || '');
+  ok(masc === 'Waffle the Owl', `the opening ceremony shows the host's new mascot (${masc})`);
   ok(/at most 15/.test(wk.why) && !/undefined|NaN/.test(wk.why) && wk.hint.length > 5, `its "Why this score" counts its buildings: ${wk.why.replace(/\s+/g, ' ').slice(0, 140)}…`);
 
   const tr0 = await game(page, () => { const G = window.__game, M = G.GM2(), en = M.entryOf(G.S.nation, M.edOf(Date.now())); return en ? (en.tr || {}) : {}; });

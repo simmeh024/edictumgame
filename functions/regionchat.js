@@ -5,6 +5,7 @@ import { eligibility, refuse } from './eligibility.js';
 import { pushChatMention } from './letters.js';
 import { MT_HELP_RE, MT_OPEN_STATES, mtRole, mtStat, mtAnswered, mtChatSolved, mtWrite, mtDeskStale } from './mentors.js';
 import DATA from './civic-data.json' with { type: 'json' };
+import { gifIn, gifShown } from './gifs.js';
 
 /* Region chat: one live channel per region, where the region's nations talk in short lines. Written only here (civic
    ops rcPost, rcDelete), so every line carries the author the server knows; read only by the region's own nations and
@@ -42,6 +43,8 @@ import DATA from './civic-data.json' with { type: 'json' };
    im {s, w, h, fw, fh, k}, and the picture itself is rcimg/{reg}/chat/{id} {a, d, k, t, exp} under the line's id, read
    only when a reader opens it. rcimg's collection is a 'chat' collection too, with the author in `a` and the same `exp`,
    so the time-to-live policy, an account's deletion and an admin's removal of a nation take it with the lines.
+   Any player's line may carry a GIF from the GIF search (rcPost gf {id, w, h}, functions/gifs.js), with words or without:
+   the line keeps gf, and the game draws it from GIPHY by its id. Only a GIF the server showed the writer is taken.
    An admin also writes a system message to every region at once (rcCast): the same line, {a, nm 'Edictum team', x, t,
    exp, st 'admin', tm: true, sys: 'all'}, in each region's chat under one id, which the game draws as a notice from the
    team; rcUncast takes it out of every region again. A game from before draws it as an ordinary Edictum team line.
@@ -252,10 +255,13 @@ async function rcPost(db, who, d, regions) {
   const pic = d.pic != null ? rcPicIn(d.pic) : null;
   const cd = d.cd != null ? rcCardIn(d.cd) : null;
   if (cd && pic) throw new HttpsError('invalid-argument', 'A card goes on its own line.');
+  /* a GIF from the GIF search (functions/gifs.js), with words or without */
+  const gf = d.gf != null ? gifIn(d.gf) : null;
+  if (gf && (pic || cd)) throw new HttpsError('invalid-argument', 'A GIF goes on a line of its own, with words or without.');
   /* a question to the region: words alone, in the region's own chat, never an answer itself */
   const isQ = d.q === true;
-  if (isQ && (team || world || pic || cd || d.re)) throw new HttpsError('invalid-argument', 'A question to the region is a line of words of its own, in the region chat.');
-  if (!x && !pic) throw new HttpsError('invalid-argument', 'Write something first.');
+  if (isQ && (team || world || pic || cd || gf || d.re)) throw new HttpsError('invalid-argument', 'A question to the region is a line of words of its own, in the region chat.');
+  if (!x && !pic && !gf) throw new HttpsError('invalid-argument', 'Write something first.');
   if (team) staffOnly(who);
   if (world) ambOnly(shared, who);
   if (d.re && !re) throw new HttpsError('invalid-argument', 'Choose a line to answer.');
@@ -283,6 +289,8 @@ async function rcPost(db, who, d, regions) {
     const act = world ? null : db.doc('rchat/' + reg);
     const pace = db.doc('rcPace/' + who.uid), got0 = await tx.getAll(pace, db.doc('rcMute/' + who.uid), ...extra, ...(act ? [act] : [])), now = Date.now();
     const [ps, ms] = got0, shop = extra.length ? got0[2] : null, ally = extra.length ? got0[3] : null, actS = act ? got0[got0.length - 1] : null;
+    /* a GIF: one the GIF search showed this player */
+    if (gf) await gifShown(tx, db, who.uid, gf);
     const sil = rcSilence(ms.exists ? ms.data() : null, now);
     if (sil) throw new HttpsError('failed-precondition', `You are silenced in the ${world ? 'chats' : 'region chat'}${sil.perm ? '' : ' until ' + whenText(sil.until)}${sil.why ? ': ' + sil.why : ''}.`, { code: 'rc_silenced', until: sil.until, perm: sil.perm, why: sil.why, ...(sil.amb ? { amb: true } : {}) });
     /* a guest writes RC_GUEST_HOUR lines in any hour; a sign-in lifts it to RC_HOUR */
@@ -297,7 +305,7 @@ async function rcPost(db, who, d, regions) {
     const wLast = world && ps.exists ? Number(ps.get(pw)) || 0 : 0, slow = Math.max(wait, wLast && wLast <= now ? wLast + RC_WORLD_GAP - now : 0);
     if (slow > 0) throw new HttpsError('failed-precondition', `Slow down a little. You can write again in ${Math.ceil(slow / 1000)} ${Math.ceil(slow / 1000) === 1 ? 'second' : 'seconds'}.`, { code: 'rc_paced', wait: slow });
     /* the same words again, or the same picture with the same words (each shared chat's on their own) */
-    const h = hash(sameKey(x) + (pic ? '#' + pic.im.s.length + pic.im.s.slice(-48) : '')), last = world ? wLast : recent.length ? recent[recent.length - 1] : 0;
+    const h = hash(sameKey(x) + (pic ? '#' + pic.im.s.length + pic.im.s.slice(-48) : '') + (gf ? '#gif:' + gf.id : '')), last = world ? wLast : recent.length ? recent[recent.length - 1] : 0;
     if (ps.exists && ps.get(ph) === h && now - last < RC_SAME) refuse('rc_same', 'You just wrote that.');
     /* a question: from a nation in its first week, RC_ASK_DAY a day */
     const asked0 = isQ ? (Array.isArray(ps.exists ? ps.get('q') : null) ? ps.get('q') : []).map(Number).filter(t => t > now - 86400000 && t <= now) : [];
@@ -322,7 +330,7 @@ async function rcPost(db, who, d, regions) {
       rs = await tx.get(db.doc('rchat/' + reg + '/chat/' + re));
       if (!rs.exists) refuse('rc_gone', 'That line is no longer in the chat.');
       r = { id: re, a: line(rs.get('a'), 128), nm: rs.get('tm') === true ? 'Edictum team' : line(rs.get('nm'), 80) || 'A nation', x: line(rs.get('x'), 90),
-        ...(rs.get('tm') === true ? { tm: true } : {}), ...(rs.get('im') ? { im: true } : {}) };
+        ...(rs.get('tm') === true ? { tm: true } : {}), ...(rs.get('im') ? { im: true } : {}), ...(rs.get('gf') ? { gf: true } : {}) };
       if (rcAsks(rs) && r.a !== who.uid && rcFirstAnswer(rs, who.uid)) {
         qUp.push([rs.ref, !rs.get('qb'), rs]);
         /* its other copy: the region's line a World chat copy came from (qr), or the World chat copy of a region's line (uw) */
@@ -389,7 +397,7 @@ async function rcPost(db, who, d, regions) {
     /* a mentor's answer counts on their figures: answered, and solved for the one that closed the question */
     const qWait = qLine ? Math.max(0, now - (Number(qLine.get('t')) || now)) : 0;
     if (hmReq) {
-      const { first, r: answered } = mtAnswered(hmReq.data(), { uid: who.uid, nm: me, role: mtR }, x || '📷 A picture', now);
+      const { first, r: answered } = mtAnswered(hmReq.data(), { uid: who.uid, nm: me, role: mtR }, x || (gf ? 'A GIF' : '📷 A picture'), now);
       mtWrite(tx, hmReq.ref, Object.assign(answered, { st: 'solved', sv: now }));
       mtStat(tx, db, who.uid, { ...(first ? { ans: 1, rsum: Math.max(0, now - (Number(hmReq.get('t')) || now)), rn: 1 } : {}), solved: 1 }, now);
     } else if (qLine && mtR) mtStat(tx, db, who.uid, { ans: 1, ...(opened ? { solved: 1, rsum: qWait, rn: 1 } : {}) }, now);
@@ -397,9 +405,9 @@ async function rcPost(db, who, d, regions) {
     if (act) tx.set(act, rcActNext(actS && actS.exists ? actS.data() : null, now));
     hmTaken = hmSet || !!hmClose || !!hmReq || opened;
     tx.create(ref, { a: who.uid, nm: me, x, t: now, exp, ...marks, ...(isQ ? { q: true } : {}), ...(hq ? { hq: true } : {}),
-      ...(who.admin ? { st: 'admin' } : who.mod ? { st: 'mod' } : {}), ...(team ? { tm: true, ...(wn ? { wn } : {}) } : {}), ...(r ? { r } : {}), ...(Object.keys(mn).length ? { mn } : {}), ...(pic ? { im: pic.im } : {}), ...(cd ? { cd } : {}) });
+      ...(who.admin ? { st: 'admin' } : who.mod ? { st: 'mod' } : {}), ...(team ? { tm: true, ...(wn ? { wn } : {}) } : {}), ...(r ? { r } : {}), ...(Object.keys(mn).length ? { mn } : {}), ...(pic ? { im: pic.im } : {}), ...(gf ? { gf } : {}), ...(cd ? { cd } : {}) });
     if (pic) tx.create(db.doc('rcimg/' + reg + '/chat/' + ref.id), { a: who.uid, d: pic.d, k: pic.kind, t: now, exp });
-    for (const [u, rp] of toTell) tx.create(db.collection('mentions/' + u + '/m').doc(), { k: 'chat', by: who.uid, nm: me, reg, rc: ref.id, x: line(x, 160) || '📷 A picture', t: now, ...(rp ? { rp: true } : {}) });
+    for (const [u, rp] of toTell) tx.create(db.collection('mentions/' + u + '/m').doc(), { k: 'chat', by: who.uid, nm: me, reg, rc: ref.id, x: line(x, 160) || (gf ? 'A GIF' : '📷 A picture'), t: now, ...(rp ? { rp: true } : {}) });
     tell = [...toTell].map(([u, rp]) => ({ u, rp, nm: me }));
     return { ok: true, id: ref.id, reg, t: now, ...(isQ ? { q: true } : {}), ...(hq ? { hq: true } : {}), ...(hmSet ? { hm: true } : {}), ...(hmReq ? { hr: hmReq.id } : {}), ...(qUp.length ? { qa: true } : {}), ...(Object.keys(mn).length ? { mn } : {}), ...(guest ? { guest: true, left: Math.max(0, RC_GUEST_HOUR - recent.length - 1), gt: recent.concat(now).slice(-RC_GUEST_HOUR) } : {}) };
   });

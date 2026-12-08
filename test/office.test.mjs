@@ -96,16 +96,17 @@ test('the edict: crimson, never drawn at random, never for a computer nation, fi
   assert.match(src, /\.paper\.edict:has\(\.edict-ofc\)\{border-top:6px solid var\(--ofc-red\)\}/, 'the edict is printed in crimson');
   assert.match(src, /--ofc-red:#9b1b30/);
   const pushes = [...src.matchAll(/ISSUES\.push\(/g)].map(m => m.index), at = src.indexOf('for(const is of OFC_ISSUES){is.fo=1;ISSUES.push(is)');
-  assert.equal(pushes.at(-10), at + 'for(const is of OFC_ISSUES){is.fo=1;'.length, 'numbered after every older edict');
-  assert.equal(pushes.at(-9), src.indexOf('for(const is of TB_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of TB_ISSUES){is.fo=1;'.length, 'and only the lost tribes’ edicts of 4 December after it (south-reaches.test.mjs)');
-  assert.equal(pushes.at(-8), src.indexOf('for(const is of GR_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of GR_ISSUES){is.fo=1;'.length, 'then Gerald’s of 5 December (gerald.test.mjs)');
-  assert.equal(pushes.at(-7), src.indexOf('for(const is of AN_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of AN_ISSUES){is.fo=1;'.length, 'then the Academy of Music’s of 6 December (anthem.test.mjs)');
-  assert.equal(pushes.at(-6), src.indexOf('for(const is of ASJ_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of ASJ_ISSUES){is.fo=1;'.length, 'then the Assembly’s summons (assembly-summons.test.mjs)');
-  assert.equal(pushes.at(-5), src.indexOf('for(const is of SN_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of SN_ISSUES){is.fo=1;'.length, 'then Bartholomew the snail’s (snail.test.mjs)');
-  assert.equal(pushes.at(-4), src.indexOf('for(const is of BH_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of BH_ISSUES){is.fo=1;'.length, 'then the Bigger Hammer’s (bigger-hammer.test.mjs)');
-  assert.equal(pushes.at(-3), src.indexOf('for(const is of CNL_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of CNL_ISSUES){is.fo=1;'.length, 'then the canal edict (canals.test.mjs)');
-  assert.equal(pushes.at(-2), src.indexOf('for(const is of EC_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of EC_ISSUES){is.fo=1;'.length, 'then the echo of war’s (war-echo.test.mjs)');
-  assert.equal(pushes.at(-1), src.indexOf('for(const is of CSG_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of CSG_ISSUES){is.fo=1;'.length, 'and only the siege edicts after them (city-sieges.test.mjs)');
+  assert.equal(pushes.at(-11), at + 'for(const is of OFC_ISSUES){is.fo=1;'.length, 'numbered after every older edict');
+  assert.equal(pushes.at(-10), src.indexOf('for(const is of TB_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of TB_ISSUES){is.fo=1;'.length, 'and only the lost tribes’ edicts of 4 December after it (south-reaches.test.mjs)');
+  assert.equal(pushes.at(-9), src.indexOf('for(const is of GR_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of GR_ISSUES){is.fo=1;'.length, 'then Gerald’s of 5 December (gerald.test.mjs)');
+  assert.equal(pushes.at(-8), src.indexOf('for(const is of AN_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of AN_ISSUES){is.fo=1;'.length, 'then the Academy of Music’s of 6 December (anthem.test.mjs)');
+  assert.equal(pushes.at(-7), src.indexOf('for(const is of ASJ_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of ASJ_ISSUES){is.fo=1;'.length, 'then the Assembly’s summons (assembly-summons.test.mjs)');
+  assert.equal(pushes.at(-6), src.indexOf('for(const is of SN_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of SN_ISSUES){is.fo=1;'.length, 'then Bartholomew the snail’s (snail.test.mjs)');
+  assert.equal(pushes.at(-5), src.indexOf('for(const is of BH_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of BH_ISSUES){is.fo=1;'.length, 'then the Bigger Hammer’s (bigger-hammer.test.mjs)');
+  assert.equal(pushes.at(-4), src.indexOf('for(const is of CNL_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of CNL_ISSUES){is.fo=1;'.length, 'then the canal edict (canals.test.mjs)');
+  assert.equal(pushes.at(-3), src.indexOf('for(const is of EC_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of EC_ISSUES){is.fo=1;'.length, 'then the echo of war’s (war-echo.test.mjs)');
+  assert.equal(pushes.at(-2), src.indexOf('for(const is of CSG_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of CSG_ISSUES){is.fo=1;'.length, 'then the siege edicts (city-sieges.test.mjs)');
+  assert.equal(pushes.at(-1), src.indexOf('for(const is of GRU_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of GRU_ISSUES){is.fo=1;'.length, 'and only the gold rush’s after them (gold-town.test.mjs)');
   assert.ok(at > src.indexOf('for(const is of GWS_ISSUES){'), 'the next wonders’ edicts of 3 December included');
 });
 

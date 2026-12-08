@@ -229,14 +229,18 @@ try {
   /* a city on land the nation does not hold (occupied, lost): its waiting work cannot go ahead either, once the city has
      been out of hand for two minutes (a captured capital read as its old nation's for a moment after loading lost its
      queue so, 4 December 2026) */
-  const foreign = await page.evaluate(() => { const G = window.__game, { T } = G.NB.myCityStates(), mi = T.byId[G.myId()]; for (let c = 0; c < T.owner.length; c++) if (T.owner[c] !== mi && T.owner[c] >= 0) return c; return -1; });
+  /* the hex: another nation's capital. A nation's own city takes the hex it stands on when that is within CAP_REACH of
+     its capital (territory's cityOver), but never a capital, so on any other foreign hex the city could hold its own
+     ground after all, as it did when the nations stood near (7 December 2026, the first foreign hex by number) */
+  const foreign = await page.evaluate(() => { const G = window.__game, { T } = G.NB.myCityStates(), mi = T.byId[G.myId()];
+    const x = T.list.find((y, i) => i !== mi && y.cap >= 0 && T.owner[y.cap] === i); return x ? x.cap : -1; });
   st = await stock();
   await edit(new Function('n', 'now', `n.cities.push({ id: 'cz', c: ${foreign}, nm: 'Lostport', t: now - 9 * 864e5, b: [{ k: 'farm', s: now - 3600e3, d: now + 3600e3, p: { timber: 1 } }, { k: 'market', s: now + 3600e3, d: now + 4 * 3600e3, p: { timber: 7, goods: 3 }, q: 1 }] });`));
   await sleep(300);
   await edit(() => {});
   st2 = await stock();
   note = await page.evaluate(() => (window.__game.S.nation.bqn || [])[0]);
-  check('a work in a city out of the nation’s hands stays a moment: the map may not know yet', foreign >= 0 && (await waiting()).includes('cz:market') && !/Lostport/.test((note && note.x || []).join()) && await page.evaluate(() => window.EDICTUM_PROBE.BQ().BQ_OUT.has('cz')), JSON.stringify({ foreign, note, st, st2, cz: await page.evaluate(() => (window.__game.S.nation.cities || []).filter(c => c.id === 'cz').map(c => ({ c: c.c, b: (c.b || []).map(x => x.k) }))), out: await page.evaluate(() => [...window.EDICTUM_PROBE.BQ().BQ_OUT.keys()]), waiting: await waiting() }));
+  check('a work in a city out of the nation’s hands stays a moment: the map may not know yet', foreign >= 0 && (await waiting()).includes('cz:market') && !/Lostport/.test((note && note.x || []).join()) && await page.evaluate(() => window.EDICTUM_PROBE.BQ().BQ_OUT.has('cz')), JSON.stringify({ foreign, held: await page.evaluate(() => window.EDICTUM_PROBE.BQ().bqHeldIds().has('cz')), note, st, st2, cz: await page.evaluate(() => (window.__game.S.nation.cities || []).filter(c => c.id === 'cz').map(c => ({ c: c.c, b: (c.b || []).map(x => x.k) }))), out: await page.evaluate(() => [...window.EDICTUM_PROBE.BQ().BQ_OUT.keys()]), waiting: await waiting() }));
   await page.evaluate(() => { window.__dt += window.EDICTUM_PROBE.BQ().BQ_OUT_MS + 1000; });
   st = await stock();
   await until(() => page.evaluate(() => !window.EDICTUM_PROBE.BQ().bqWaiting(window.__game.S.nation, Date.now()).some(w => w.id === 'cz:market')), 25000);

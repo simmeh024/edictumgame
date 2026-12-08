@@ -1477,6 +1477,22 @@ test('a region chat is read by the nations of that region and by admins, and wri
   await assertFails(as('bob').doc('rcHello/bob').set({ g: 1, t: 1 }));
   await assertFails(as('bob').doc('rcHello/~meridian').get());
   await assertFails(as('bob').doc('rchat/meridian/chat/l3').set({ a: 'bob', nm: 'Bobland', x: 'Bobland has been founded', t: 3, sys: 'found' }));
+  // GIFs (functions/gifs.js): the GIPHY key, the shared cache of searches and each player's searches and GIFs shown are
+  // the server's alone; whether GIFs are on is public, and only the server writes it
+  await env.withSecurityRulesDisabled(async ctx => {
+    await ctx.firestore().doc('authConfig/giphy').set({ key: 'secretkey123', rating: 'g' });
+    await ctx.firestore().doc('gifs/cache/chat/abc').set({ k: 'trend:g:0:', r: [], t: 1 });
+    await ctx.firestore().doc('gifPace/bob').set({ p: [], s: ['abcde'] });
+    await ctx.firestore().doc('home/gifs').set({ on: true, at: 1 });
+  });
+  await assertFails(as('bob').doc('authConfig/giphy').get());
+  await assertFails(as('admin', { admin: true }).doc('authConfig/giphy').get());
+  await assertFails(as('bob').doc('gifs/cache/chat/abc').get());
+  await assertFails(as('bob').doc('gifs/cache/chat/new').set({ k: 'q:g:0:cat', r: [{ id: 'evil1', w: 1, h: 1 }], t: 9 }));
+  await assertFails(as('bob').doc('gifPace/bob').get());
+  await assertFails(as('bob').doc('gifPace/bob').set({ p: [], s: ['forged1'] }));
+  await assertSucceeds(anon().doc('home/gifs').get());
+  await assertFails(as('admin', { admin: true }).doc('home/gifs').set({ on: false, at: 2 }));
 });
 
 test('mentors, ambassadors and staff read every region’s chat and how lively each is; players read neither', async () => {

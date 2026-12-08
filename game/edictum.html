@@ -2421,6 +2421,16 @@ button.stk-i:hover,button.cx-stk:hover{background:var(--sheet-2)}button.stk-i:fo
 @media (max-width:640px){.stk-row.stk-has-r{grid-template-columns:repeat(5,minmax(0,1fr))}.stk-rare{grid-column:1/-1}.stk-sq{flex-direction:row;gap:6px;width:auto;min-height:0;padding:4px 9px}.stk-sq-ic svg{width:15px;height:15px}}
 .cx-ss-rare{display:inline-flex;align-items:center;gap:6px}.cx-ss-sq{border-color:var(--rule);background:color-mix(in srgb,var(--rc) 9%,transparent)}.cx-ss-sq:hover{border-color:var(--rc)}.cx-mn-sq{border-radius:6px;background:color-mix(in srgb,var(--rc) 9%,var(--sheet))}
 .stk-gold{--rc:#b8860b}:root[data-theme="dark"] .stk-gold{--rc:#f0c43a}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .stk-gold{--rc:#f0c43a}}.gd-sep{display:inline-block;width:1px;height:22px;margin:0 4px;background:var(--rule-2);vertical-align:middle}.gd-idle{color:var(--stamp)}
+.edict-gru{font:600 10.5px/1.4 var(--f-mono);padding:3px 6px;border-radius:9px;background:#9a7208;color:var(--sheet);letter-spacing:.06em;text-transform:uppercase;margin-left:6px}
+.issue-item:has(.edict-gru) .issue-card{border-color:#b8860b;box-shadow:inset 4px 0 0 #b8860b}.paper.edict:has(.edict-gru){border-top:5px solid #b8860b}
+.gt-panel{margin:10px 0;padding:10px 12px;border:1px solid var(--rule);border-radius:10px;background:color-mix(in srgb,#d9a514 6%,var(--sheet))}
+.gt-card{margin:8px 0;padding:8px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--sheet)}.gt-panel .gt-card{margin:0 0 8px}
+.gt-h{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 4px}.gt-h .lg-t{flex:none}.gt-of{font-size:12px;color:var(--ink-2)}
+.gt-st{margin:2px 0}.gt-sub{font-size:13px;color:var(--ink-2);margin:4px 0}.gt-row{gap:8px;margin-top:6px}
+.gt-go,.gt-mr{list-style:none;padding:0;margin:6px 0;display:grid;gap:6px}.gt-acts{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.gt-fo{display:inline-flex;gap:6px;align-items:center;font-size:13px}.gt-ren input{min-width:0;flex:1 1 160px}
+.gt-card [aria-disabled="true"],.gt-panel [aria-disabled="true"],.gt-go [aria-disabled="true"]{opacity:.6}
+.gt-cmp{margin-top:8px}.gt-cmp th,.gt-cmp td{text-align:left;padding:4px 6px;vertical-align:top}
 .stk-food{--rc:#d39b2a}.stk-timber{--rc:#9a6b3f}.stk-iron{--rc:#7d8a99}.stk-oil{--rc:#5a6bd6}.stk-goods{--rc:#c0567a}
 :root[data-theme="dark"] .stk-timber{--rc:#c08a58}:root[data-theme="dark"] .stk-iron{--rc:#a7b4c2}:root[data-theme="dark"] .stk-oil{--rc:#8a98f0}:root[data-theme="dark"] .stk-goods{--rc:#e07a9c}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .stk-timber{--rc:#c08a58}:root:not([data-theme="light"]) .stk-iron{--rc:#a7b4c2}:root:not([data-theme="light"]) .stk-oil{--rc:#8a98f0}:root:not([data-theme="light"]) .stk-goods{--rc:#e07a9c}}
@@ -12058,6 +12068,54 @@ button.rgc-pic:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .rgc-pbt.err{color:var(--down)}
 .rgc-picbar .rgc-hb{width:28px;height:28px}
 .rgc-f .rgc-picb,.rgc-f .rgc-scrb{margin-bottom:3px}
+/* GIFs in the chats (GIF block, by the chat drawer's wrappers): the GIF button, the GIPHY search above the writing box,
+   a line's GIF (a still or an empty frame to tap, by Settings › Chat › GIFs) and the admin portal's key card */
+.rgc-f .gif-b{margin-bottom:3px}
+.gif-b{font:800 10px/1 var(--f-mono);letter-spacing:.04em}
+.gif-b[aria-expanded="true"]{border-color:var(--accent);color:var(--accent)}
+.gif-pk{margin:0 0 8px;padding:8px;border:1px solid var(--rule-2);border-radius:6px;background:var(--sheet)}
+.gif-pk-h{display:flex;align-items:center;gap:6px}
+.gif-pk-h .input{flex:1;min-width:0;height:36px}
+.gif-pk-s{margin:6px 0;font-size:12.5px;line-height:1.35;color:var(--ink-2)}
+.gif-pk-s.err{color:var(--down)}
+.gif-pk-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;max-height:min(38vh,280px);margin:0;padding:0;list-style:none;overflow-y:auto;overscroll-behavior:contain}
+.gif-pk-g:empty{display:none}
+.gif-pk-g li[hidden]{display:none}
+.gif-pk-i{display:block;width:100%;height:86px;padding:0;border:1px solid var(--rule);border-radius:4px;background:var(--sheet-2);overflow:hidden;cursor:pointer}
+.gif-pk-i img{display:block;width:100%;height:100%;object-fit:cover}
+.gif-pk-i:hover{border-color:var(--accent)}
+.gif-pk-i:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.gif-pk-f{display:flex;align-items:center;gap:8px;margin-top:6px}
+.gif-by{margin-left:auto;font:700 9.5px/1.4 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.gif-tap{cursor:pointer}
+.gif-pl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:3px 9px;border-radius:12px;background:rgba(0,0,0,.62);color:#fff;font:700 11px/1.4 var(--f-mono);letter-spacing:.06em;white-space:nowrap}
+.gif-tap[aria-pressed="true"] .gif-pl{left:5px;top:auto;bottom:5px;transform:none;padding:1px 5px;border-radius:3px;font-size:9.5px;line-height:1.5}
+.gif-ph{display:block;max-width:100%;height:auto;color:var(--ink-2)}
+.gif-gone img{visibility:hidden}
+.gif-gone::after{content:'This GIF is no longer on GIPHY';position:absolute;inset:0;display:grid;place-items:center;padding:6px;font-size:12px;line-height:1.3;color:var(--ink-2);text-align:center}
+.gif-qm{padding:0 4px;border:1px solid currentColor;border-radius:3px;font:700 9px/1.5 var(--f-mono);letter-spacing:.06em;opacity:.8}
+.al-msg .gif-l{margin-top:4px}
+/* a card of its own (not .acx-cast, which the region chat test screenshots), drawn like it with the accent's border */
+.acx-gif{margin:0 0 26px;padding:14px 16px;border:1px solid var(--rule);border-left:3px solid var(--accent);border-radius:6px;background:var(--sheet)}
+.acx-gif .h3{margin:0 0 4px}
+.acx-gif-st{margin:8px 0;font-size:14px}
+.acx-gif-r{margin:10px 0;padding:0;border:0}
+.acx-gif-r .tog{display:block;margin:4px 0}
+.gif-set{margin:0;padding:0;border:0}
+.gif-set .tog{display:block;margin:4px 0}
+/* the writing box's + menu (rgcAddHTML): the script marks, a GIF, a picture; fixed, so the phone's scrolling foot does not
+   clip it, and placed above the + button (below when there is no room) as it opens */
+.rgc-addw{position:relative;flex:none;display:flex}
+.rgc-f .rgc-addw{margin-bottom:3px}
+.rgc-addb svg{transition:transform .15s ease}
+.rgc-addb[aria-expanded="true"]{border-color:var(--accent);color:var(--accent)}
+.rgc-addb[aria-expanded="true"] svg{transform:rotate(45deg)}
+.rgc-addm{position:fixed;z-index:8;width:max-content;min-width:min(240px,calc(100vw - 16px));max-width:calc(100vw - 16px);padding:6px;border:1px solid var(--rule-2,var(--rule));border-radius:8px;background:var(--sheet);box-shadow:0 12px 32px rgba(0,0,0,.2)}
+.rgc-addm[hidden]{display:none}
+.rgc-addic{flex:none;display:grid;place-items:center;width:28px;height:28px;border:1px solid var(--rule);border-radius:50%;color:var(--ink-2)}
+.rgc-addic.gif-mk{font:800 9px/1 var(--f-mono);letter-spacing:.04em}
+.rgc-addi .rgc-ci-l .hint{white-space:normal}
+@media (prefers-reduced-motion:reduce){.rgc-addb svg{transition:none}}
 .acx-x .rgc-pic{display:block;width:max-content;margin-top:4px}
 .acx-picbar{margin:4px 0 6px}
 .acx-fr .rgc-picb{margin-bottom:6px}
@@ -29065,9 +29123,14 @@ function gamesCeremony(e){
 /* The host's mascot: a shape from GM_MASC and a name from GM_NAMES, both chosen from lists (nothing typed, so nothing to
    moderate), kept on the host's bid (ms, mn); without a choice, one by the week and the host. Drawn in the host's
    colours */
-const GM_MASC={blob:{n:'Blob'},star:{n:'Star'},ball:{n:'Ball'},drop:{n:'Raindrop'},sun:{n:'Sun'},flame:{n:'Flame'},cloud:{n:'Cloud'},box:{n:'Parcel'},bowl:{n:'Dish'}};
+const GM_MASC={blob:{n:'Blob'},star:{n:'Star'},ball:{n:'Ball'},drop:{n:'Raindrop'},sun:{n:'Sun'},flame:{n:'Flame'},cloud:{n:'Cloud'},box:{n:'Parcel'},bowl:{n:'Dish'},bear:{n:'Bear'},cat:{n:'Cat'},rabbit:{n:'Rabbit'},owl:{n:'Owl'},medal:{n:'Medal'},trophy:{n:'Trophy'},planet:{n:'Planet'},heart:{n:'Heart'},acorn:{n:'Acorn'},mushroom:{n:'Mushroom'},teapot:{n:'Teapot'},cactus:{n:'Cactus'},stamp:{n:'Rubber Stamp'},pigeon:{n:'Giant Pigeon'},duck:{n:'Concrete Duck'},cabinet:{n:'Filing Cabinet'},pothole:{n:'Pothole'}};
 const gmMsOk=k=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(GM_MASC,k);
-const GM_NAMES=['Champ','Momentum','Pip','Dash','Bolt','Medley','Hopper','Laurel','Goldie','Sprint','Ziggy','Pebble','Rally','Tempo','Nimbus','Biscuit'];
+const GM_NAMES=['Champ','Momentum','Pip','Dash','Bolt','Medley','Hopper','Laurel','Goldie','Sprint','Ziggy','Pebble','Rally','Tempo','Nimbus','Biscuit','Sunny','Comet','Clover','Noodle','Waffle','Juniper','Zippy','Buttons','Fizz','Bramble','Marbles','Truffle','Jubilee','Scamper','Maple','Hurrah'];
+/* the default mascot (no choice on the bid) is drawn from every shape and name from GM_MASC_V (Mon 14 Dec 2026); before
+   it from the first nine shapes and sixteen names, as it always was, so no past week's mascot changes */
+const GM_MASC_V=49;
+const gmMsPool=e=>{const ks=Object.keys(GM_MASC);return e>=GM_MASC_V?ks:ks.slice(0,9);};
+const gmMnPool=e=>e>=GM_MASC_V?GM_NAMES:GM_NAMES.slice(0,16);
 const GM_MEDAL_SVG='<svg viewBox="0 0 24 16" aria-hidden="true"><path d="M8.5 0h3l1 6-2.6.8zM15.5 0h-3l-1 6 2.6.8z" fill="#C0392B"/><circle cx="12" cy="10" r="5.2" fill="#E4B83C" stroke="#A5821F" stroke-width=".8"/><path d="M12 7.3l.8 1.7 1.9.2-1.4 1.3.4 1.9-1.7-1-1.7 1 .4-1.9-1.4-1.3 1.9-.2z" fill="#FFF3C4"/></svg>';
 /* normalising a record's training and tactics: known events only, at most TRAIN_MAX sessions in all */
 function gmTrClean(v){if(!v||typeof v!=='object')return null;const o={};let left=TRAIN_MAX;for(const k of Object.keys(v).filter(gmEvOk)){const c=Math.min(left,Math.max(0,Math.floor(+v[k]||0)));if(c>0){o[k]=c;left-=c;}}return Object.keys(o).length?o:null;}
@@ -29075,16 +29138,16 @@ function gmTacClean(v){if(!v||typeof v!=='object')return null;const o={};for(con
 function gmDish(n){return typeof (n&&n.dish)==='string'&&n.dish.trim()?n.dish.trim().slice(0,40):'fish stew';}
 /* week e's mascot; b: the bid to read (else the winning bid, when a player hosts) */
 function gmMascOf(e,host,b){
-  const ks=Object.keys(GM_MASC),h=hash(String(host&&host.id||'')+':masc:'+e);
+  const ks=gmMsPool(e),nms=gmMnPool(e),h=hash(String(host&&host.id||'')+':masc:'+e);
   if(b===undefined&&host&&host.player){const w=gamesBids(e)[0];b=w&&w.id===host.id?w:null;}
-  const k=b&&gmMsOk(b.ms)?b.ms:ks[h%ks.length],nm=b&&GM_NAMES.includes(b.mn)?b.mn:GM_NAMES[Math.floor(h/ks.length)%GM_NAMES.length];
+  const k=b&&gmMsOk(b.ms)?b.ms:ks[h%ks.length],nm=b&&GM_NAMES.includes(b.mn)?b.mn:nms[Math.floor(h/ks.length)%nms.length];
   return {k,nm,label:k==='bowl'?`${nm}, a bowl of ${gmDish(host&&host.n)}`:`${nm} the ${GM_MASC[k].n}`};
 }
 /* the host's colours: its map colour and the first other colour of its flag */
 function gmCols(n){let a='#57A6DE';try{a=nationColor(n)||a;}catch(x){}let b='';for(const c of (n&&n.flag&&Array.isArray(n.flag.c))?n.flag.c:[]){const v=safeColor(c,'');if(v&&v!==String(a).toUpperCase()){b=v;break;}}return [a,b||'#F2C94C'];}
 function gmStar(cx,cy,r){let p='';for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.5:r;p+=(i?'L':'M')+(cx+rr*Math.cos(a)).toFixed(1)+' '+(cy+rr*Math.sin(a)).toFixed(1);}return p+'Z';}
 function gmMascotSVG(k,c1,c2,label){
-  const ink='#1D2430',ln=`stroke="${ink}" stroke-opacity=".3" stroke-width="2.2" stroke-linejoin="round"`;let b='',fy=50;
+  const ink='#1D2430',ln=`stroke="${ink}" stroke-opacity=".3" stroke-width="2.2" stroke-linejoin="round"`;let b='',fy=50,mo=1;
   if(k==='star'){b=`<path d="${gmStar(50,54,46)}" fill="${c1}" stroke="${c1}" stroke-width="10" stroke-linejoin="round"/>`;fy=56;}
   else if(k==='ball'){b=`<circle cx="50" cy="52" r="40" fill="${c1}" ${ln}/><path d="M22 24Q38 52 22 80M78 24Q62 52 78 80" fill="none" stroke="${c2}" stroke-width="5" stroke-linecap="round"/>`;fy=48;}
   else if(k==='drop'){b=`<path d="M50 6C50 6 86 46 86 63A36 36 0 0 1 14 63C14 46 50 6 50 6Z" fill="${c1}" ${ln}/><path d="M30 58Q30 46 38 38" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="4" stroke-linecap="round"/>`;fy=60;}
@@ -29093,9 +29156,26 @@ function gmMascotSVG(k,c1,c2,label){
   else if(k==='cloud'){b=`<path d="M26 82A20 20 0 0 1 22 43A24 24 0 0 1 68 30A22 22 0 0 1 80 82Z" fill="${c1}" ${ln}/>`;fy=56;}
   else if(k==='box'){b=`<rect x="14" y="24" width="72" height="66" rx="10" fill="${c1}" ${ln}/><rect x="45" y="24" width="10" height="66" fill="${c2}"/><path d="M50 24C40 8 26 14 34 24ZM50 24C60 8 74 14 66 24Z" fill="${c2}" ${ln}/>`;fy=54;}
   else if(k==='bowl'){b=`<path d="M16 52C18 26 82 26 84 52Z" fill="${c2}" ${ln}/><circle cx="36" cy="40" r="3" fill="#fff" opacity=".6"/><circle cx="58" cy="36" r="2.5" fill="#fff" opacity=".6"/><path d="M8 50H92C92 76 74 92 50 92C26 92 8 76 8 50Z" fill="${c1}" ${ln}/>`;fy=66;}
+  else if(k==='bear'){b=`<circle cx="23" cy="26" r="14" fill="${c1}" ${ln}/><circle cx="77" cy="26" r="14" fill="${c1}" ${ln}/><circle cx="23" cy="26" r="7" fill="${c2}"/><circle cx="77" cy="26" r="7" fill="${c2}"/><circle cx="50" cy="56" r="38" fill="${c1}" ${ln}/><ellipse cx="50" cy="70" rx="15" ry="11" fill="#fff" opacity=".35"/><ellipse cx="50" cy="62" rx="4.5" ry="3" fill="${ink}"/>`;fy=52;}
+  else if(k==='cat'){b=`<path d="M14 44L20 6L46 28Z" fill="${c1}" ${ln}/><path d="M86 44L80 6L54 28Z" fill="${c1}" ${ln}/><path d="M21 34L24 16L37 28Z" fill="${c2}"/><path d="M79 34L76 16L63 28Z" fill="${c2}"/><ellipse cx="50" cy="58" rx="40" ry="35" fill="${c1}" ${ln}/><path d="M20 64L4 60M20 69L4 72M80 64L96 60M80 69L96 72" stroke="${ink}" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/><path d="M46 62.5H54L50 66.5Z" fill="${c2}"/>`;fy=54;}
+  else if(k==='rabbit'){b=`<ellipse cx="35" cy="26" rx="10" ry="24" transform="rotate(-10 35 26)" fill="${c1}" ${ln}/><ellipse cx="65" cy="26" rx="10" ry="24" transform="rotate(10 65 26)" fill="${c1}" ${ln}/><ellipse cx="35" cy="28" rx="4.5" ry="16" transform="rotate(-10 35 28)" fill="${c2}"/><ellipse cx="65" cy="28" rx="4.5" ry="16" transform="rotate(10 65 28)" fill="${c2}"/><circle cx="50" cy="64" r="32" fill="${c1}" ${ln}/><path d="M46 68H54L50 71.5Z" fill="#FF9AA2"/>`;fy=60;}
+  else if(k==='owl'){b=`<path d="M22 30L18 4L40 20ZM78 30L82 4L60 20Z" fill="${c1}" ${ln}/><ellipse cx="50" cy="56" rx="38" ry="40" fill="${c1}" ${ln}/><path d="M14 52C4 64 8 82 22 88C18 76 18 64 14 52ZM86 52C96 64 92 82 78 88C82 76 82 64 86 52Z" fill="${c2}" ${ln}/><circle cx="37" cy="46" r="12" fill="${c2}"/><circle cx="63" cy="46" r="12" fill="${c2}"/><ellipse cx="50" cy="80" rx="18" ry="11" fill="#fff" opacity=".3"/><path d="M42 78l4 4 4-4 4 4 4-4" fill="none" stroke="${ink}" stroke-opacity=".3" stroke-width="2" stroke-linejoin="round"/>`;fy=46;}
+  else if(k==='medal'){b=`<path d="M26 0H44L56 34L42 40Z" fill="${c2}" ${ln}/><path d="M74 0H56L44 34L58 40Z" fill="${c2}" ${ln}/><path d="M74 0H56L44 34L58 40Z" fill="${ink}" opacity=".15"/><circle cx="50" cy="62" r="34" fill="${c1}" ${ln}/><circle cx="50" cy="62" r="30.5" fill="none" stroke="${c2}" stroke-width="2.5" stroke-opacity=".8"/>`;fy=58;}
+  else if(k==='trophy'){b=`<path d="M20 20C4 20 4 46 24 48M80 20C96 20 96 46 76 48" fill="none" stroke="${c2}" stroke-width="6" stroke-linecap="round"/><rect x="43" y="66" width="14" height="14" fill="${c2}" ${ln}/><rect x="28" y="78" width="44" height="14" rx="4" fill="${c2}" ${ln}/><path d="M14 10H86C86 50 72 72 50 72C28 72 14 50 14 10Z" fill="${c1}" ${ln}/><rect x="12" y="7" width="76" height="7" rx="3" fill="${c2}" ${ln}/>`;fy=34;}
+  else if(k==='planet'){const rg=w=>`<path d="M2 72A48 11 0 0 ${w} 98 72" fill="none" stroke="${c2}" stroke-width="6" transform="rotate(-8 50 72)"/>`;b=`${rg(1)}<circle cx="50" cy="50" r="34" fill="${c1}" ${ln}/><circle cx="62" cy="25" r="4.5" fill="#fff" opacity=".2"/><circle cx="77" cy="37" r="3" fill="#fff" opacity=".2"/>${rg(0)}`;fy=44;}
+  else if(k==='heart'){b=`<path d="M50 92C20 72 6 56 6 36C6 20 18 10 31 10C40 10 46 15 50 23C54 15 60 10 69 10C82 10 94 20 94 36C94 56 80 72 50 92Z" fill="${c1}" ${ln}/><path d="M18 30C18 24 23 19 29 19" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="4" stroke-linecap="round"/>`;fy=44;}
+  else if(k==='acorn'){b=`<path d="M16 42C16 78 36 96 50 96C64 96 84 78 84 42Z" fill="${c1}" ${ln}/><path d="M50 24C50 15 53 10 58 6" fill="none" stroke="#8A5A2B" stroke-width="4" stroke-linecap="round"/><path d="M10 46C10 18 90 18 90 46C90 50 10 50 10 46Z" fill="${c2}" ${ln}/><path d="M22 40L32 30M36 42L48 28M52 42L64 28M68 42L78 32" stroke="${ink}" stroke-opacity=".2" stroke-width="2" stroke-linecap="round"/>`;fy=62;}
+  else if(k==='mushroom'){b=`<path d="M24 46H76C78 66 82 84 72 94H28C18 84 22 66 24 46Z" fill="#F4E9D8" ${ln}/><path d="M4 52C4 22 26 6 50 6C74 6 96 22 96 52C96 56 4 56 4 52Z" fill="${c1}" ${ln}/><circle cx="28" cy="30" r="7" fill="${c2}"/><circle cx="54" cy="18" r="5.5" fill="${c2}"/><circle cx="74" cy="34" r="7.5" fill="${c2}"/><circle cx="46" cy="40" r="4.5" fill="${c2}"/>`;fy=68;}
+  else if(k==='teapot'){b=`<path d="M20 50C4 48 2 74 22 76" fill="none" stroke="${c1}" stroke-width="7" stroke-linecap="round"/><path d="M78 64C90 60 92 46 97 38L91 35C87 44 85 50 76 52Z" fill="${c1}" ${ln}/><ellipse cx="50" cy="62" rx="35" ry="30" fill="${c1}" ${ln}/><ellipse cx="50" cy="33" rx="21" ry="6.5" fill="${c2}" ${ln}/><circle cx="50" cy="24" r="5.5" fill="${c2}" ${ln}/>`;fy=60;}
+  else if(k==='cactus'){const arm='M24 64H12V40M76 54H88V30';b=`<path d="${arm}" fill="none" stroke="${ink}" stroke-opacity=".3" stroke-width="17.4" stroke-linecap="round" stroke-linejoin="round"/><path d="${arm}" fill="none" stroke="${c1}" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><rect x="22" y="14" width="56" height="84" rx="28" fill="${c1}" ${ln}/><path d="M36 26V34M64 26V34M50 18V24M30 82V88M70 82V88M50 86V92" stroke="${ink}" stroke-opacity=".3" stroke-width="2" stroke-linecap="round"/><circle cx="44" cy="12" r="5" fill="${c2}"/><circle cx="56" cy="12" r="5" fill="${c2}"/><circle cx="50" cy="7" r="5" fill="${c2}"/><circle cx="50" cy="16" r="5" fill="${c2}"/><circle cx="50" cy="11.5" r="3" fill="#FFF3C4"/>`;fy=52;}
+  else if(k==='stamp'){const ik='#B3261E';b=`<circle cx="50" cy="13" r="10.5" fill="${c2}" ${ln}/><path d="M43 21H57L61 35H39Z" fill="${c2}" ${ln}/><rect x="14" y="33" width="72" height="48" rx="8" fill="${c1}" ${ln}/><rect x="10" y="80" width="80" height="11" rx="3" fill="${ik}" ${ln}/><circle cx="6" cy="93" r="3" fill="${ik}"/><circle cx="13" cy="97.5" r="1.8" fill="${ik}"/><circle cx="94" cy="91" r="2.6" fill="${ik}"/><circle cx="87" cy="97" r="2" fill="${ik}"/><path d="M3 76L8 79M97 74L92 78" stroke="${ink}" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/>`;fy=55;}
+  else if(k==='pigeon'){b=`<path d="M16 70L2 88L24 84Z" fill="${c1}" ${ln}/><path d="M38 90L34 98M38 90L38 98M38 90L42 98M62 90L58 98M62 90L62 98M62 90L66 98" stroke="#E58A8A" stroke-width="3" stroke-linecap="round"/><ellipse cx="50" cy="56" rx="38" ry="37" fill="${c1}" ${ln}/><path d="M15 64Q50 86 85 64Q85 74 80 79Q50 96 20 79Q15 74 15 64Z" fill="${c2}" opacity=".85"/><path d="M67 60C84 62 87 78 74 87C78 77 76 69 67 60Z" fill="${ink}" opacity=".14"/><path d="M52 61L73 57L75 66L54 70Z" fill="#E2B66B" stroke="#A8772F" stroke-width="1.5" stroke-linejoin="round"/><path d="M44 56Q50 51 56 56L50 68Z" fill="#4A4A52" ${ln}/><ellipse cx="50" cy="55" rx="5" ry="2.6" fill="#EDEDED"/>`;fy=44;mo=0;}
+  else if(k==='duck'){const cc='#A9AEB4',cd='#8C9198';b=`<path d="M86 76L99 62L93 84Z" fill="${cc}" ${ln}/><ellipse cx="54" cy="81" rx="42" ry="15" fill="${cc}" ${ln}/><circle cx="50" cy="42" r="31" fill="${cc}" ${ln}/><circle cx="30" cy="27" r="1.6" fill="${cd}"/><circle cx="64" cy="20" r="1.4" fill="${cd}"/><circle cx="78" cy="88" r="1.6" fill="${cd}"/><circle cx="34" cy="90" r="1.4" fill="${cd}"/><circle cx="66" cy="31" r="1.2" fill="${cd}"/><path d="M71 22L65 30L69 36M22 85L31 81L35 87M58 76L62 82" fill="none" stroke="${ink}" stroke-opacity=".4" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="50" cy="56" rx="17" ry="6.5" fill="${cd}" ${ln}/><circle cx="45" cy="54.5" r="1.2" fill="${ink}" opacity=".5"/><circle cx="55" cy="54.5" r="1.2" fill="${ink}" opacity=".5"/><path d="M50 73L36 65V81ZM50 73L64 65V81Z" fill="${c1}" ${ln}/><circle cx="50" cy="73" r="4" fill="${c2}" ${ln}/>`;fy=40;mo=0;}
+  else if(k==='cabinet'){b=`<rect x="16" y="32" width="68" height="64" rx="6" fill="${c1}" ${ln}/><rect x="26" y="3" width="22" height="22" rx="1" transform="rotate(-9 37 14)" fill="#fff" stroke="${ink}" stroke-opacity=".3"/><rect x="47" y="1" width="24" height="23" rx="1" transform="rotate(7 59 12)" fill="#FBF6E9" stroke="${ink}" stroke-opacity=".3"/><path d="M51 7H66M51 11H64M51 15H67" stroke="${ink}" stroke-opacity=".25" stroke-width="1.4" transform="rotate(7 59 12)"/><path d="M80 40L97 46L91 61L76 54Z" fill="#fff" stroke="${ink}" stroke-opacity=".3"/><rect x="10" y="13" width="80" height="22" rx="4" fill="${c1}" ${ln}/><rect x="10" y="13" width="80" height="22" rx="4" fill="#fff" opacity=".12"/><rect x="42" y="21" width="16" height="5" rx="2" fill="${c2}"/><rect x="16" y="35" width="68" height="4" fill="${ink}" opacity=".15"/><rect x="42" y="77" width="16" height="6" rx="1" fill="#fff" opacity=".8"/><rect x="40" y="86" width="20" height="5" rx="2" fill="${c2}"/>`;fy=52;}
+  else if(k==='pothole'){b=`<rect x="6" y="22" width="88" height="72" rx="16" fill="#5B616B" ${ln}/><rect x="14" y="84" width="14" height="4" rx="1" fill="${c2}"/><rect x="43" y="84" width="14" height="4" rx="1" fill="${c2}"/><rect x="72" y="84" width="14" height="4" rx="1" fill="${c2}"/><path d="M30 60L18 56L12 60M70 64L82 68L88 63M47 77L45 83" fill="none" stroke="#2A2E35" stroke-width="1.8" stroke-linejoin="round"/><path d="M30 60C32 50 46 48 56 50C68 52 72 58 70 66C68 74 52 78 40 75C32 73 28 67 30 60Z" fill="#16191E" stroke="#3A3F47" stroke-width="2"/><ellipse cx="50" cy="69" rx="11" ry="3" fill="#3E6E9E" opacity=".75"/><path d="M24 70l3-3 3 2-1 3ZM74 54l3-2 2 3-3 1Z" fill="#7A808A"/><path d="M50 1L61 22H39Z" fill="${c1}" ${ln}/><path d="M45.6 9.5H54.4L56.6 14H43.4Z" fill="#fff"/><rect x="33" y="20" width="34" height="5" rx="2" fill="${c1}" ${ln}/>`;fy=40;mo=0;}
   else{b=`<path d="M52 10C75 8 92 28 90 52C88 77 71 92 48 91C25 90 8 73 10 49C12 27 29 12 52 10Z" fill="${c1}" ${ln}/><path d="M28 28C34 21 43 18 50 18" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="4" stroke-linecap="round"/>`;fy=48;}
   const eye=x=>`<ellipse cx="${x}" cy="${fy}" rx="6.5" ry="7.5" fill="#fff" ${ln}/><circle cx="${x+1}" cy="${fy+1}" r="3.8" fill="${ink}"/><circle cx="${x+2.4}" cy="${fy-1.2}" r="1.3" fill="#fff"/>`;
-  const face=eye(37)+eye(63)+`<path d="M40 ${fy+12}Q50 ${fy+21} 60 ${fy+12}" fill="none" stroke="${ink}" stroke-width="3.4" stroke-linecap="round"/><circle cx="27" cy="${fy+11}" r="4.2" fill="#FF7A7A" opacity=".45"/><circle cx="73" cy="${fy+11}" r="4.2" fill="#FF7A7A" opacity=".45"/>`;
+  const face=eye(37)+eye(63)+(mo?`<path d="M40 ${fy+12}Q50 ${fy+21} 60 ${fy+12}" fill="none" stroke="${ink}" stroke-width="3.4" stroke-linecap="round"/>`:'')+`<circle cx="27" cy="${fy+11}" r="4.2" fill="#FF7A7A" opacity=".45"/><circle cx="73" cy="${fy+11}" r="4.2" fill="#FF7A7A" opacity=".45"/>`;
   return `<svg viewBox="0 0 100 100" role="img" aria-label="${esc(label)}">${b}${face}</svg>`;
 }
 /* the opening ceremony that heads the Games page all week: the host's flag, motto and mascot; the host changes the mascot here */
@@ -29112,8 +29192,8 @@ function gmOpeningHTML(e,host){
 }
 function gmPickHTML(e,b,host){
   const M=gmMascOf(e,host,b),[c1,c2]=gmCols(host&&host.n);
-  return `<div class="gm-pick" role="group" aria-label="Your Games mascot"><div class="field"><label for="gm-ms-${e}">Mascot</label><select class="input" id="gm-ms-${e}" data-gm="ms" data-e="${e}">${Object.keys(GM_MASC).map(k=>`<option value="${k}"${k===M.k?' selected':''}>${esc(GM_MASC[k].n)}</option>`).join('')}</select></div>
-    <div class="field"><label for="gm-mn-${e}">Name</label><select class="input" id="gm-mn-${e}" data-gm="mn" data-e="${e}">${GM_NAMES.map(v=>`<option value="${v}"${v===M.nm?' selected':''}>${v}</option>`).join('')}</select></div>
+  return `<div class="gm-pick" role="group" aria-label="Your Games mascot"><div class="field"><label for="gm-ms-${e}">Mascot</label><select class="input" id="gm-ms-${e}" data-gm="ms" data-e="${e}">${Object.keys(GM_MASC).sort((x,y)=>GM_MASC[x].n.localeCompare(GM_MASC[y].n)).map(k=>`<option value="${k}"${k===M.k?' selected':''}>${esc(GM_MASC[k].n)}</option>`).join('')}</select></div>
+    <div class="field"><label for="gm-mn-${e}">Name</label><select class="input" id="gm-mn-${e}" data-gm="mn" data-e="${e}">${[...GM_NAMES].sort().map(v=>`<option value="${v}"${v===M.nm?' selected':''}>${v}</option>`).join('')}</select></div>
     <span class="gm-pv" aria-hidden="true">${gmMascotSVG(M.k,c1,c2,M.label)}</span><p class="hint">${esc(M.label)}. Everyone in ${esc(REG.the||REGION)} sees it at the opening ceremony.</p></div>`;
 }
 /* one event's training and tactics */
@@ -54349,6 +54429,20 @@ const FR_UI={
 "Cloud":"Nuage",
 "Parcel":"Colis",
 "Dish":"Plat",
+"Bear":"Ours",
+"Cat":"Chat",
+"Rabbit":"Lapin",
+"Owl":"Hibou",
+"Medal":"Médaille",
+"Trophy":"Trophée",
+"Planet":"Planète",
+"Mushroom":"Champignon",
+"Teapot":"Théière",
+"Rubber Stamp":"Tampon encreur",
+"Giant Pigeon":"Pigeon géant",
+"Concrete Duck":"Canard en béton",
+"Filing Cabinet":"Classeur à tiroirs",
+"Pothole":"Nid-de-poule",
 "Play safe":"Jouer la sécurité",
 "Go for broke":"Tout risquer",
 "Pick one event to focus your training on for 10 more points, and book up to 3 extra training sessions a week at +3 each, paid for in materials, each dearer than the last. On the day each event adds a roll nobody sees until the Games end: choose play safe (±1), steady (±4) or go for broke (±14). Scores shown include this week’s form, but not the day itself.":"Choisissez une épreuve sur laquelle concentrer l’entraînement pour 10 points de plus, et réservez jusqu’à 3 séances d’entraînement supplémentaires par semaine à +3 chacune, payées en matériaux, chacune plus chère que la précédente. Le jour J, chaque épreuve ajoute un tirage que personne ne voit avant la fin des Jeux : choisissez jouer la sécurité (±1), stable (±4) ou tout risquer (±14). Les scores affichés incluent la forme de la semaine, mais pas le jour J.",
@@ -63905,7 +63999,7 @@ function scsLeft(n,d){
   return `<div class="cst-ph">Where it shows</div><div class="scs-on">
     <p class="scs-al">${CZ_TICK||'✓'} Your nation page, under the Overview: always</p>
     ${Object.entries(SCR_ON).map(([k,l])=>`<label class="scs-ck"><input type="checkbox" data-scs-on="${k}"${d.on.includes(k)?' checked':''}> ${esc(l)}</label>`).join('')}
-    <p class="hint">Letters and chat lines you write can also hold words in your script: choose them and press the script button beside the box, or put them between [[ and ]].</p>
+    <p class="hint">Letters and chat lines you write can also hold words in your script: choose them and press the script button beside the box (in the chat it may be in the + menu), or put them between [[ and ]].</p>
     <p class="hint">Click a letter in the key to give it a sign from another family, or to draw it yourself.</p></div>
     <div class="cst-ph">Try a line</div><div class="cst-insp"><input class="input" id="scs-try" data-scs-in="try" maxlength="60" value="${esc(SCS.try)}" placeholder="Type anything" autocomplete="off"></div>`;
 }
@@ -76652,11 +76746,20 @@ go=(f=>function(v){
   /* coming back to the portal page: the list, unless the editor holds unsaved changes */
   if(v==='admin-news'&&S.view!=='admin-news'){if(NWE.node&&!NWE.dirty)NWE.node=null;if(!NWE.node)NWE.list=null;}
   return f.apply(this,arguments);})(go);
+/* what the next letters typed will be, with the caret alone (nothing selected): the browser keeps it only while the caret
+   stays put */
+const NWE_TYPE=['bold','italic','underline','strikeThrough'];
 render=(f=>function(){
-  /* keep the editor's element, and its caret, across the redraw */
+  /* keep the editor's element, and its caret, across the redraw; and with the caret alone, the bold, italic, underline and
+     strike set for the next letters. A redraw moves the caret, which forgets them: a word typed after Bold was turned off
+     came out bold when anything drew the page in between (CI, 8 December 2026: the rest of the post in bold) */
   const ed=NWE.node,foc=!!(ed&&ed.isConnected&&ed.contains(document.activeElement)),sel=foc?nweCaret():null;
+  let ty=null;if(sel&&sel[0]===sel[2]&&sel[1]===sel[3])ty=NWE_TYPE.map(c=>{try{return document.queryCommandState(c);}catch(e){return null;}});
   const out=f.apply(this,arguments),host=ed&&document.getElementById('nwe-host');
-  if(host){host.appendChild(ed);if(foc)try{ed.focus({preventScroll:true});nweAt(sel);}catch(e){}}
+  if(host){host.appendChild(ed);if(foc)try{ed.focus({preventScroll:true});nweAt(sel);
+    if(ty){let back=false;NWE_TYPE.forEach((c,i)=>{if(ty[i]==null)return;let now=null;try{now=document.queryCommandState(c);}catch(e){}
+      if(now!=null&&now!==ty[i]){try{document.execCommand('styleWithCSS',false,false);document.execCommand(c);back=true;}catch(e){}}});if(back)nweState();}
+  }catch(e){}}
   return out;})(render);
 document.addEventListener('input',e=>{
   const t=e.target,id=t&&t.id||'';
@@ -89260,7 +89363,7 @@ function obsChat(A){
   const C=AL.chat;if(C.aid!==A.id)return '<p class="hint" role="status">Opening the channel…</p>';
   if(C.err)return `<p class="err">${esc(C.err)}</p>`;
   if(!C.list.length)return '<p class="hint">No messages in this channel yet.</p>';
-  return `<ol class="al-chat" data-stick="alo:${esc(A.id)}">${C.list.map(m=>`<li class="al-msg"><p class="al-msg-h"><b>${nationLink(m.a,findNation(m.a)?findNation(m.a).n.name:m.nm,false)}</b>${chatDelegateBadge(m.a)}<span class="hint">${esc(rel(m.t))}</span></p><p class="al-msg-x">${esc(m.x)}</p></li>`).join('')}</ol>`;
+  return `<ol class="al-chat" data-stick="alo:${esc(A.id)}">${C.list.map(m=>`<li class="al-msg"><p class="al-msg-h"><b>${nationLink(m.a,findNation(m.a)?findNation(m.a).n.name:m.nm,false)}</b>${chatDelegateBadge(m.a)}<span class="hint">${esc(rel(m.t))}</span></p>${m.x||!m.gf?`<p class="al-msg-x">${esc(m.x)}</p>`:''}${m.gf?gifHTML(m.gf,{small:true,nm:m.nm}):''}</li>`).join('')}</ol>`;
 }
 alPageView=(f=>function(){const h=f.apply(this,arguments);if(!obsStaff())return h;const A=politics().al.get(AL.view);if(!A||!A.srv)return h;
   try{alChatConnect();}catch(e){}
@@ -99901,7 +100004,7 @@ function alChatConnect(){
   alChatBgSync();
   if(!aid||!S.db)return;
   try{C.unsub=S.db.collection('alliances/'+aid+'/chat').orderBy('t','desc').limit(60).onSnapshot(qs=>{
-    C.list=qs.docs.map(d=>{const v=d.data()||{};return {id:d.id,a:String(v.a||''),nm:String(v.nm||'A nation').slice(0,80),x:String(v.x||'').slice(0,1000),mn:v.mn||null,rv:v.rv||null,t:Number(v.t)||0};}).sort((a,b)=>a.t-b.t);C.err='';
+    C.list=qs.docs.map(d=>{const v=d.data()||{};return {id:d.id,a:String(v.a||''),nm:String(v.nm||'A nation').slice(0,80),x:String(v.x||'').slice(0,1000),mn:v.mn||null,rv:v.rv||null,gf:gifOf(v.gf),t:Number(v.t)||0};}).sort((a,b)=>a.t-b.t);C.err='';
     try{if(typeof rgcAllyHeard==='function')rgcAllyHeard();}catch(e){}
     if(OBS){if(S.view==='alliance'&&!alTyping())quietRender();return;}
     if(S.view==='diplomacy'&&AL.tab==='alliance'&&AL.sub==='channel'){alChatSeen();if(!alTyping())quietRender();}else NVX.ver++;
@@ -100309,7 +100412,7 @@ function alNextLeader(A){const D=A.doc;return Object.entries(D.mem).filter(([id]
 function alChannelHTML(A){
   const C=AL.chat,me=myId(),mod=alMay(A,me,'mod'),reg=civicRegistered(),U=AL_TY_UI[A.doc.ty]||AL_TY_UI.def,now=Date.now();
   const role=id=>{const r=alRoleOf(A,id);return r&&r!=='m'?r:'';};
-  const msg=m=>{const r=role(m.a),notice=m.id==='dhaluun-customs-v1'&&m.a==='npc-cloudspine-dhaluun';return `<li class="al-msg${notice?' dh-warning':''}${m.a===me?' me':''}${r?' al-r-'+(r==='ld'?'ld':'o'):''}${(A.doc.pin||[]).includes(m.id)?' al-pinned':''}"><p class="al-msg-h">${notice?'<span class="dh-warning-label"><span aria-hidden="true">⚠</span> Imperial customs notice</span>':''}<b>${m.a===me?'You':nationLink(m.a,findNation(m.a)?findNation(m.a).n.name:m.nm,false)}</b>${chatDelegateBadge(m.a)}${r?`<span class="al-msg-r">${r==='ld'?alGlyph('leader'):''}${esc(alTitle(A.doc,r))}</span>`:''}<span class="hint">${esc(rel(m.t))}</span>${m.a===me||mod?`<button type="button" class="linkish small" data-act="dp-chat-del" data-id="${esc(m.id)}" aria-label="Delete this message">Delete</button>`:''}${alPinBtn(A,m)}</p><p class="al-msg-x">${scrChatWith(m.a,()=>rgcText(m.x,m.mn)).replace(/\n/g,'<br>')}</p><div class="al-react" role="group" aria-label="React to this message">${RGC_RX.slice(0,8).map(([k,e,l])=>{const count=Object.values(m.rv||{}).filter(v=>v===k).length,mine=m.rv&&m.rv[me]===k;return `<button type="button" data-act="dp-react" data-id="${esc(m.id)}" data-k="${k}" aria-label="${esc(l)}" title="${esc(l)}" aria-pressed="${!!mine}">${e}${count?' '+count:''}</button>`;}).join('')}</div></li>`;};
+  const msg=m=>{const r=role(m.a),notice=m.id==='dhaluun-customs-v1'&&m.a==='npc-cloudspine-dhaluun';return `<li class="al-msg${notice?' dh-warning':''}${m.a===me?' me':''}${r?' al-r-'+(r==='ld'?'ld':'o'):''}${(A.doc.pin||[]).includes(m.id)?' al-pinned':''}"><p class="al-msg-h">${notice?'<span class="dh-warning-label"><span aria-hidden="true">⚠</span> Imperial customs notice</span>':''}<b>${m.a===me?'You':nationLink(m.a,findNation(m.a)?findNation(m.a).n.name:m.nm,false)}</b>${chatDelegateBadge(m.a)}${r?`<span class="al-msg-r">${r==='ld'?alGlyph('leader'):''}${esc(alTitle(A.doc,r))}</span>`:''}<span class="hint">${esc(rel(m.t))}</span>${m.a===me||mod?`<button type="button" class="linkish small" data-act="dp-chat-del" data-id="${esc(m.id)}" aria-label="Delete this message">Delete</button>`:''}${alPinBtn(A,m)}</p>${m.x||!m.gf?`<p class="al-msg-x">${scrChatWith(m.a,()=>rgcText(m.x,m.mn)).replace(/\n/g,'<br>')}</p>`:''}${m.gf?gifHTML(m.gf,{nm:m.nm}):''}<div class="al-react" role="group" aria-label="React to this message">${RGC_RX.slice(0,8).map(([k,e,l])=>{const count=Object.values(m.rv||{}).filter(v=>v===k).length,mine=m.rv&&m.rv[me]===k;return `<button type="button" data-act="dp-react" data-id="${esc(m.id)}" data-k="${k}" aria-label="${esc(l)}" title="${esc(l)}" aria-pressed="${!!mine}">${e}${count?' '+count:''}</button>`;}).join('')}</div></li>`;};
   const ev=alEvents(A,alEvSince(C.list,now)).map(e=>({t:e.t,e}));
   const list=C.list.map(m=>({t:m.t,m})).concat(ev).sort((a,b)=>a.t-b.t).map(o=>o.m?msg(o.m):alEvLI(o.e)).join('');
   return `${alChanHead(A)}${alPinsHTML(A)}${A.doc.ty==='def'?alHornHTML(now,'ch'):''}<p class="hint">Only members of ${esc(A.name)} can read this channel. Its events stand between the messages.</p>${C.err?`<p class="err">${esc(C.err)}</p>`:''}
@@ -106906,7 +107009,7 @@ function rgcPaint(){
       if(tab!=='ally'&&!fresh&&C.mark&&m.t>C.mark&&m.t<=C.markTop&&m.a!==me){fresh=true;h+='<li class="rgc-new" role="separator"><span>New</span></li>';prev=null;}
       h+=rgcLine(m,!!prev&&prev.a===m.a&&!prev.tm===!m.tm&&!prev.sys&&!m.sys&&!m.r&&m.t-prev.t<RGC_RUN,by,me,mod,memo);prev=m;
     }
-    if(tab!=='ally')for(const p of C.pend)h+=`<li class="rgc-l me pend"><div class="rgc-xw">${p.cd?rgcCardHTML(rgcCardOf(p.cd),p,S.nation?S.nation.name:''):p.im?`<div class="rgc-xc">${p.x?`<p class="rgc-x">${esc(p.x)}</p>`:''}${rgcPicHTML(p.im,'',S.nation?S.nation.name:'')}</div>`:`<p class="rgc-x">${esc(p.x)}</p>`}<span class="rgc-wait">Sending…</span></div></li>`;
+    if(tab!=='ally')for(const p of C.pend)h+=`<li class="rgc-l me pend"><div class="rgc-xw">${p.cd?rgcCardHTML(rgcCardOf(p.cd),p,S.nation?S.nation.name:''):p.im?`<div class="rgc-xc">${p.x?`<p class="rgc-x">${esc(p.x)}</p>`:''}${rgcPicHTML(p.im,'',S.nation?S.nation.name:'')}</div>`:p.gf?`<div class="rgc-xc">${p.x?`<p class="rgc-x">${esc(p.x)}</p>`:''}${gifHTML(p.gf)}</div>`:`<p class="rgc-x">${esc(p.x)}</p>`}<span class="rgc-wait">Sending…</span></div></li>`;
     const err=tab==='ally'?(AL.chat&&AL.chat.err)||'':C.err;
     /* the lines each game draws (the Games, the festive season) are not talk: with only those, the chat still asks for a hello */
     if(!vis0.length&&(tab==='ally'||!C.pend.length))h+=`<li class="rgc-empty">${err?esc(err):tab==='ally'?'No messages yet. Say hello to your allies.':C.ready?(W?esc(W.tx().empty):`No lines yet. Say hello to ${esc(rgcIn())}.`):'Opening the chat…'}</li>`;
@@ -106934,7 +107037,7 @@ const RGC_SCR_LBL='In your script: the chosen words, or the line, between [[ and
 function rgcScrBtn(to){return `<button type="button" class="rgc-hb rgc-scrb" data-rgc="scr" data-for="${to}" aria-label="${RGC_SCR_LBL}" title="${RGC_SCR_LBL}">${RGC_SCR_SVG}</button>`;}
 function rgcScrApply(ta){
   const r=scrFmt(ta.value,ta.selectionStart,ta.selectionEnd);
-  if(!r){toast('Write the words first, then choose them and press the script button.');return;}
+  if(!r){toast('Write the words first, then choose them and pick In your script.');return;}
   const [out,s0,s1]=r,max=ta.maxLength>0?ta.maxLength:RGC_TEXT;
   if(out.length>max){toast(`A line holds ${fmt0(max)} characters.`);return;}
   ta.value=out;ta.focus();try{ta.setSelectionRange(s0,s1);}catch(e){}
@@ -106946,9 +107049,9 @@ function rgcFoot(){
   if(tab==='haps'){if(RGC.foot!=='haps'){RGC.foot='haps';f.innerHTML='';}f.hidden=true;return;}
   f.hidden=false;
   if(tab==='ally'){
-    const A=rgcAllyOn(),reg=civicRegistered(),key='ally|'+(A?A.id:'')+'|'+reg;
+    const A=rgcAllyOn(),reg=civicRegistered(),key='ally|'+(A?A.id:'')+'|'+reg+'|'+(gifBtnHTML('ally')?'G':'');
     if(RGC.foot!==key){RGC.foot=key;
-      f.innerHTML=!A?'':reg?`<ul class="rgc-mn" id="rgc-amn" role="listbox" aria-label="Allies to mention" hidden></ul><form class="rgc-f" id="rgc-aform" novalidate><label class="sr" for="rgc-ax">Write to ${esc(A.name)}</label><textarea class="input" id="rgc-ax" rows="1" maxlength="1000" placeholder="Write to ${esc(A.name)}…" enterkeyhint="send" autocomplete="off" spellcheck="true" aria-autocomplete="list" aria-controls="rgc-amn" aria-expanded="false"></textarea>${rgcScrBtn('rgc-ax')}<button class="btn" type="submit" id="rgc-asend">Send</button></form><p class="rgc-msg" id="rgc-amsg" role="status"></p>`
+      f.innerHTML=!A?'':reg?`<ul class="rgc-mn" id="rgc-amn" role="listbox" aria-label="Allies to mention" hidden></ul><form class="rgc-f" id="rgc-aform" novalidate><label class="sr" for="rgc-ax">Write to ${esc(A.name)}</label><textarea class="input" id="rgc-ax" rows="1" maxlength="1000" placeholder="Write to ${esc(A.name)}…" enterkeyhint="send" autocomplete="off" spellcheck="true" aria-autocomplete="list" aria-controls="rgc-amn" aria-expanded="false"></textarea>${rgcAddHTML('ally',false)}<button class="btn" type="submit" id="rgc-asend">Send</button></form><p class="rgc-msg" id="rgc-amsg" role="status"></p>`
         :'<p class="rgc-ro">Writing in the alliance channel needs a Registered Nation. Link a sign-in to join in.</p>';
       const ta=f.querySelector('#rgc-ax');if(ta){ta.value=RGC.adraft[A.id]||'';rgcGrow(ta);}}
     const m=f.querySelector('#rgc-amsg');if(m){m.textContent=RGC.amsg;m.classList.toggle('err',!!RGC.amsg);}
@@ -106956,12 +107059,12 @@ function rgcFoot(){
     return;
   }
   const C=rgcCh(),W=rgsOf(tab),lbl=W?W.tx().lbl:'Write to '+rgcIn(),ph=W?W.tx().ph:`Write to ${rgcIn()}…`;
-  const w=rgcWrite(),gq=!w&&rgcGuest(),pk=!w&&rgcPicCan(),key=(w?'r:'+w.why:'w')+'|'+REGION+'|'+RGC.reg+'|'+tab+'|'+(gq?'g':'')+(pk?'p':'');
+  const w=rgcWrite(),gq=!w&&rgcGuest(),pk=!w&&rgcPicCan(),key=(w?'r:'+w.why:'w')+'|'+REGION+'|'+RGC.reg+'|'+tab+'|'+(gq?'g':'')+(pk?'p':'')+(gifBtnHTML('rgc')?'G':'');
   if(RGC.foot!==key){
     RGC.foot=key;RGC.mn=null;
     if(!pk){RGC.pic=null;RGC.picErr='';}
     f.innerHTML=w?`<p class="rgc-ro">${esc(w.why)}</p>${w.link?'<div class="row"><button type="button" class="btn small" data-act="acct-open">Link a sign-in</button><button type="button" class="linkish small" data-act="account-compare">Compare account types</button></div>':''}`
-      :`<div class="rgc-rebar" id="rgc-rebar" hidden></div>${pk?'<div class="rgc-picbar" id="rgc-picbar" hidden></div>':''}<ul class="rgc-mn" id="rgc-mn" role="listbox" aria-label="Nations to mention" hidden></ul><form class="rgc-f" id="rgc-form" novalidate><label class="sr" for="rgc-x">${esc(lbl)}</label><textarea class="input" id="rgc-x" rows="1" maxlength="${RGC_TEXT}" placeholder="${esc(ph)}" enterkeyhint="send" autocomplete="off" spellcheck="true" aria-autocomplete="list" aria-controls="rgc-mn" aria-expanded="false"></textarea>${rgcScrBtn('rgc-x')}${pk?rgcPicPicker('rgc'):''}<button class="btn" type="submit" id="rgc-send">Send</button></form><p class="rgc-msg" id="rgc-msg" role="status"></p>${gq?'<p class="rgc-gq" id="rgc-gq"></p>':''}`;
+      :`<div class="rgc-rebar" id="rgc-rebar" hidden></div>${pk?'<div class="rgc-picbar" id="rgc-picbar" hidden></div>':''}<ul class="rgc-mn" id="rgc-mn" role="listbox" aria-label="Nations to mention" hidden></ul><form class="rgc-f" id="rgc-form" novalidate><label class="sr" for="rgc-x">${esc(lbl)}</label><textarea class="input" id="rgc-x" rows="1" maxlength="${RGC_TEXT}" placeholder="${esc(ph)}" enterkeyhint="send" autocomplete="off" spellcheck="true" aria-autocomplete="list" aria-controls="rgc-mn" aria-expanded="false"></textarea>${rgcAddHTML('rgc',pk)}<button class="btn" type="submit" id="rgc-send">Send</button></form><p class="rgc-msg" id="rgc-msg" role="status"></p>${gq?'<p class="rgc-gq" id="rgc-gq"></p>':''}`;
     const ta=f.querySelector('#rgc-x');if(ta){ta.value=C.draft;rgcGrow(ta);}
   }
   const rb=f.querySelector('#rgc-rebar');
@@ -107019,19 +107122,21 @@ async function rgcCivic(d){
   const r=await api.request(d);return r&&typeof r==='object'&&r.data&&typeof r.data==='object'&&!('ok' in r)?r.data:r||{};
 }
 async function rgcSend(){
+  /* a GIF chosen in the GIF search (gifSend) goes with the words in the box, or alone */
+  const G=RGC.gfOut||null;RGC.gfOut=null;
   const ta=document.getElementById('rgc-x'),C=rgcCh(),wd=C!==RGC;if(!ta||RGC.busy||!(wd?C.on:RGC.reg))return;
   /* an admin's picture goes with the words, or alone */
   if(RGC.pic&&RGC.pic.busy){RGC.msg='The picture is still being prepared. Send it in a moment.';rgcFoot();return;}
   const P=RGC.pic&&rgcPicCan()?RGC.pic:null;
-  const x=ta.value.replace(/\s+/g,' ').trim();if(!x&&!P)return;
-  const cmd=!P?rgcCmd(x):null;if(cmd&&cmd.err){RGC.msg=cmd.err;rgcFoot();return;}
+  const x=ta.value.replace(/\s+/g,' ').trim();if(!x&&!P&&!G)return;
+  const cmd=!P&&!G?rgcCmd(x):null;if(cmd&&cmd.err){RGC.msg=cmd.err;rgcFoot();return;}
   const cd=cmd?cmd.cd:null;
   /* a newcomer's question (neighbours, below): words alone, in the region's chat, not an answer */
-  const ask=!!RGC.q&&!wd&&!(C.re&&C.re.id)&&!P&&!cmd&&qaCan();
-  const p={x:x.slice(0,RGC_TEXT),t:Date.now(),top:C.top,id:'',...(ask?{q:true}:{}),...(P?{im:{s:P.th,w:P.w,h:P.h}}:{}),...(cd?{cd:{...cd,nm:cd.k==='nation'?(allNations().find(o=>o.id===cd.id||(o.me&&cd.id===S.uid))||{n:{name:''}}).n.name:''}}:{})},reg=wd?C.reg:RGC.reg,reo=C.re,re=reo&&reo.id||'',mn=rgcMnIds(p.x);
+  const ask=!!RGC.q&&!wd&&!(C.re&&C.re.id)&&!P&&!G&&!cmd&&qaCan();
+  const p={x:x.slice(0,RGC_TEXT),t:Date.now(),top:C.top,id:'',...(ask?{q:true}:{}),...(P?{im:{s:P.th,w:P.w,h:P.h}}:{}),...(G?{gf:G}:{}),...(cd?{cd:{...cd,nm:cd.k==='nation'?(allNations().find(o=>o.id===cd.id||(o.me&&cd.id===S.uid))||{n:{name:''}}).n.name:''}}:{})},reg=wd?C.reg:RGC.reg,reo=C.re,re=reo&&reo.id||'',mn=rgcMnIds(p.x);
   RGC.busy=true;RGC.msg='';C.pend.push(p);ta.value='';C.draft='';C.re=null;RGC.pic=null;RGC.picErr='';rgcMnShow(ta);rgcGrow(ta);RGC.stick=true;rgcPaint();
   try{
-    const r=await rgcCivic({op:'rcPost',reg,x:p.x,...(ask?{q:true}:{}),...(re?{re}:{}),...(mn.length?{mn}:{}),...(P?{pic:rgcPicOut(P)}:{}),...(cd?{cd}:{}),rk:rgwRank(),rkn:RK_MARK_VER});
+    const r=await rgcCivic({op:'rcPost',reg,x:p.x,...(ask?{q:true}:{}),...(re?{re}:{}),...(mn.length?{mn}:{}),...(P?{pic:rgcPicOut(P)}:{}),...(G?{gf:G}:{}),...(cd?{cd}:{}),rk:rgwRank(),rkn:RK_MARK_VER});
     p.id=typeof r.id==='string'?r.id:'';achPend('rch');if(re)achPend('rchr');if(mn.length)achPend('mnt');
     if(ask){RGC.q=false;achPend('qask');setTimeout(qaTick,QA_WAIT+5000);}if(r.qa===true)achPend('qans');if(!wd&&mn.length)qaWelc(mn);if(ask||r.qa===true)qaKeep();
     if(r.guest===true&&Array.isArray(r.gt))RGC.gt=r.gt.map(Number).filter(t=>t>0).slice(-RGC_GUEST);
@@ -107071,7 +107176,7 @@ function rgcReport(m){
   Promise.resolve(window.claude&&typeof window.claude.use==='function'?window.claude.use('report'):null).then(r=>{
     /* a shared chat's line: rc:world:<line> or rc:fr:<line>, filed under its author's region */
     const reg=m.w&&m.rg&&REG_BY_ID[m.rg]?m.rg:RGC.reg||REG.id;
-    if(r&&typeof r.open==='function')r.open({kind:'chat',target:m.a,post:'rc:'+rgcRegOf(m)+':'+m.id,reg,name:rgcName(m),x:m.im?('(a picture) '+m.x).trim():m.x});
+    if(r&&typeof r.open==='function')r.open({kind:'chat',target:m.a,post:'rc:'+rgcRegOf(m)+':'+m.id,reg,name:rgcName(m),x:m.im?('(a picture) '+m.x).trim():m.gf?('(a GIF) '+m.x).trim():m.x});
     else toast('Reporting needs a connection to the region.');
   },()=>toast('Reporting needs a connection to the region.'));
 }
@@ -107190,7 +107295,7 @@ function rgcAllyUnread(){try{return rgcAllyOn()?alChatUnread():0;}catch(e){retur
 /* the Chat button counts the Region tab, every alliance tab, and the shared chats' lines that name the player */
 function rgcAllyAllUnread(){try{return rgcAllyOn()?rgcAllyAll().reduce((k,B)=>k+alChatUnreadOf(B),0):0;}catch(e){return 0;}}
 function rgcCount(){return rgcUnread()+rgcAllyAllUnread()+RGS.reduce((k,C)=>k+(C===RGA||C===RGK||C===RGM?rgwUnread(C):rgwNamedUnread(C)),0);}
-function rgcAllyLines(){const C=AL.chat;return (C&&C.list||[]).map(m=>({id:m.id,a:m.a,nm:m.nm,x:m.x,mn:m.mn,rv:m.rv,t:m.t,st:'',ally:true}));}
+function rgcAllyLines(){const C=AL.chat;return (C&&C.list||[]).map(m=>({id:m.id,a:m.a,nm:m.nm,x:m.x,mn:m.mn,rv:m.rv,gf:m.gf||null,t:m.t,st:'',ally:true}));}
 /* the alliance channel's listener (alChatConnect) calls this with every snapshot */
 function rgcAllyHeard(){if(RGC.open&&rgcTab()==='ally'){if(!document.hidden)try{alChatSeen();}catch(e){}rgcPaint();}rgcBadge();}
 /* the channels in categories (2026-12-05): Region; World (the world chat, Français, the Council); Staff (the
@@ -107403,7 +107508,7 @@ function rgcHapsHTML(){
 /* the line a line answers: its writer and a few of its words; a click shows it */
 function rgcQuote(r){
   const blocked=r.a&&r.a!==myId()&&dmBlocked(r.a),nm=r.tm?'Edictum team':rgcName({a:r.a,nm:r.nm});
-  return `<button type="button" class="rgc-q" data-rgc="goto" data-id="${esc(r.id)}" title="Show the line it answers"><span class="rgc-qn">${esc(nm)}</span> ${blocked?'<i>a line from a nation you blocked</i>':r.im?`📷 ${esc(r.x||'A picture')}`:esc(r.x)}</button>`;
+  return `<button type="button" class="rgc-q" data-rgc="goto" data-id="${esc(r.id)}" title="Show the line it answers"><span class="rgc-qn">${esc(nm)}</span> ${blocked?'<i>a line from a nation you blocked</i>':r.im?`📷 ${esc(r.x||'A picture')}`:r.gf?`<span class="gif-qm">GIF</span> ${esc(r.x)}`:esc(r.x)}</button>`;
 }
 function rgcRxs(m,me){
   const rv=m.rv;if(!rv)return '';const by={};
@@ -107482,10 +107587,11 @@ async function rgcReact(m,k){
   catch(e){const r={...(m.rv||{})};if(had)r[me]=had;else delete r[me];m.rv=r;if(m.ally){const orig=AL.chat.list.find(x=>x.id===m.id);if(orig)orig.rv=r;}rgcPaint();toast(alErrText(e));}
 }
 async function rgcAllySend(){
+  const G=RGC.gfOut||null;RGC.gfOut=null;
   const ta=document.getElementById('rgc-ax'),A=rgcAllyOn();if(!ta||!A||RGC.abusy)return;
-  const x=ta.value.trim();if(!x)return;
+  const x=ta.value.trim();if(!x&&!G)return;
   RGC.abusy=true;RGC.amsg='';rgcFoot();
-  try{await alReq({op:'alPost',aid:A.id,x,mn:rgcMnIds(x,A)});achPend('rch');ta.value='';delete RGC.adraft[A.id];rgcGrow(ta);RGC.stick=true;}
+  try{await alReq({op:'alPost',aid:A.id,x,mn:rgcMnIds(x,A),...(G?{gf:G}:{})});achPend('rch');ta.value='';delete RGC.adraft[A.id];rgcGrow(ta);RGC.stick=true;}
   catch(e){RGC.amsg=alErrText(e);}
   finally{RGC.abusy=false;rgcFoot();const t=document.getElementById('rgc-ax');if(t&&RGC.open)t.focus({preventScroll:true});}
 }
@@ -107534,7 +107640,7 @@ document.addEventListener('click',e=>{
     r._tgt=to;r._tgtAt=now;try{r.scrollTo({left:to,behavior:'smooth'});}catch(err){r.scrollLeft=to;}}}
   else if(a==='dock'){RGC.docked=!RGC.docked;rgcLS('edictum.rgc.dock',RGC.docked?'1':'0');rgcDockApply();}
   else if(a==='full')rgcFull(!RGC.full);
-  else if(a==='reply'&&m){RGC.menu='';rgcCh().re={id:m.id,nm:rgcName(m),x:(m.im?(m.x?'📷 '+m.x:'📷 A picture'):m.x).replace(DM_SCR,'$1').slice(0,90)};rgcPaint();const f=document.getElementById('rgc-x');if(f)f.focus({preventScroll:true});}
+  else if(a==='reply'&&m){RGC.menu='';rgcCh().re={id:m.id,nm:rgcName(m),x:(m.im?(m.x?'📷 '+m.x:'📷 A picture'):m.gf?(m.x?'GIF · '+m.x:'A GIF'):m.x).replace(DM_SCR,'$1').slice(0,90)};rgcPaint();const f=document.getElementById('rgc-x');if(f)f.focus({preventScroll:true});}
   else if(a==='re-no'){rgcCh().re=null;rgcFoot();const f=document.getElementById('rgc-x');if(f)f.focus({preventScroll:true});}
   else if(a==='scr'){const ta=document.getElementById(el.dataset.for||'rgc-x');if(ta)rgcScrApply(ta);}
   else if(a==='react'&&m){if(RGC.menu){RGC.menu='';}rgcReact(m,el.dataset.k);const b=document.querySelector(`#rgc-list .rgc-more[data-id="${CSS.escape(id)}"]`);if(b&&!document.activeElement.closest('.rgc-rxs'))b.focus({preventScroll:true});}
@@ -107993,7 +108099,7 @@ function acxLogHTML(){
     const acts=ask&&ACX.ask.all?`<button type="button" class="btn danger small" data-act="acx-uncast-yes" data-id="${esc(m.id)}">Remove everywhere</button><button type="button" class="btn ghost small" data-act="acx-ask-no">Keep</button>`
       :ask?`<button type="button" class="btn danger small" data-act="acx-del-yes" data-id="${esc(m.id)}">Remove it</button><button type="button" class="btn ghost small" data-act="acx-ask-no">Keep</button>`
       :`<button type="button" class="linkish small" data-act="acx-del" data-id="${esc(m.id)}">${all?'Remove here':'Remove'}</button>${all?`<button type="button" class="linkish small" data-act="acx-uncast" data-id="${esc(m.id)}">Remove from every region</button>`:''}${staff?'':`<button type="button" class="linkish small" data-act="acx-mute-ask" data-id="${esc(m.id)}">Silence…</button><button type="button" class="linkish small" data-act="admin-inspect" data-id="${esc(m.a)}">Inspect</button>`}`;
-    return d+`<li class="acx-l${m.tm?' tm':''}" data-id="${esc(m.id)}"><time class="acx-t" datetime="${new Date(m.t).toISOString()}" title="${esc(fmtDate(m.t)+', '+fmtTime(m.t))}">${esc(fmtTime(m.t))}</time><span class="acx-w"><b>${esc(m.nm)}</b>${m.tm?'':chatDelegateBadge(m.a)}${m.rg&&acxShared(ACX.reg)?` <span class="hint acx-rg">${esc(regName(m.rg))}</span>`:''}${pill}${sil.has(m.a)&&!staff?' <span class="chip acx-sil">Silenced</span>':''}</span><span class="acx-x">${esc(m.x)}${m.im?rgcPicHTML(m.im,`data-pic="open" data-box="acx" data-id="${esc(m.id)}"`,m.tm?'Edictum team':m.nm,true):''}</span><span class="acx-b">${acts}</span></li>`;
+    return d+`<li class="acx-l${m.tm?' tm':''}" data-id="${esc(m.id)}"><time class="acx-t" datetime="${new Date(m.t).toISOString()}" title="${esc(fmtDate(m.t)+', '+fmtTime(m.t))}">${esc(fmtTime(m.t))}</time><span class="acx-w"><b>${esc(m.nm)}</b>${m.tm?'':chatDelegateBadge(m.a)}${m.rg&&acxShared(ACX.reg)?` <span class="hint acx-rg">${esc(regName(m.rg))}</span>`:''}${pill}${sil.has(m.a)&&!staff?' <span class="chip acx-sil">Silenced</span>':''}</span><span class="acx-x">${esc(m.x)}${m.im?rgcPicHTML(m.im,`data-pic="open" data-box="acx" data-id="${esc(m.id)}"`,m.tm?'Edictum team':m.nm,true):''}${m.gf?gifHTML(m.gf,{small:true,nm:m.nm}):''}</span><span class="acx-b">${acts}</span></li>`;
   }).join('');
 }
 /* the chat and the region list again, in place */
@@ -108039,7 +108145,7 @@ function acxView(){
     ${R?(()=>{const pk=rgcPicCan(),pb=pk?rgcPicBarHTML(ACX,'acx'):'';return `<form class="acx-f" id="acx-f" novalidate><label class="lbl" for="acx-x">Write to ${esc(R.the||R.name)} as the Edictum team</label><div class="rgc-picbar acx-picbar" id="acx-picbar"${pb?'':' hidden'}>${pb}</div><div class="acx-fr"><textarea class="input" id="acx-x" rows="2" maxlength="${RGC_TEXT}" placeholder="Players see it at once, signed Edictum team.${pk?' Paste or drop a picture to add one.':''}">${esc(ACX.x)}</textarea>${pk?rgcPicPicker('acx'):''}<button class="btn" type="submit" id="acx-go"${ACX.busy?' disabled':''}>${ACX.busy?'Sending…':'Send'}</button></div>${ACX.msg?`<p class="err" role="alert">${esc(ACX.msg)}</p>`:''}</form>`;})():''}</section>`;
   const M=ACX.mutes,mutes=`<h2 class="h3 acx-mh">Silenced players</h2>${ACX.merr?`<p class="err">${esc(ACX.merr)}</p>`:!M?'<p class="hint">Fetching them…</p>':!M.length?'<p class="hint">Nobody is silenced.</p>'
     :`<div class="tbl-wrap"><table class="tbl acx-mt"><thead><tr><th>Nation</th><th>Region</th><th>Until</th><th>Reason</th><th>Since</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${M.map(x=>`<tr data-uid="${esc(x.uid)}"><td>${esc(x.nm||'A nation')}</td><td>${esc(x.reg?regName(x.reg):'—')}</td><td>${x.perm?'Until lifted':esc(fmtDate(x.until)+', '+fmtTime(x.until))}</td><td>${esc(x.why||'—')}</td><td>${esc(rel(x.t))}</td><td class="acx-mb"><button type="button" class="btn ghost small" data-act="acx-lift" data-id="${esc(x.uid)}">Lift</button><button type="button" class="linkish small" data-act="admin-inspect" data-id="${esc(x.uid)}">Inspect</button></td></tr>`).join('')}</tbody></table></div>`}`;
-  return admShell('admin-chat',head+`<div class="acx">${regs}${chat}</div>`+(S.isOwner&&!modPreview()?acxCastHTML():'')+mutes);
+  return admShell('admin-chat',head+`<div class="acx">${regs}${chat}</div>`+(S.isOwner&&!modPreview()?acxCastHTML()+gifAdminHTML():'')+mutes);
 }
 document.addEventListener('click',async e=>{
   const el=e.target.closest&&e.target.closest('[data-act]');if(!el||!portalOk('admin-chat'))return;const a=el.dataset.act,id=el.dataset.id||'';
@@ -122846,6 +122952,11 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.sk={ISSUES:
 
 function skDspSafe(l,n){try{return skDsp(l,n);}catch(e){return null;}}
 function skFkSafe(l){try{return skFkBank(l);}catch(e){return null;}}
+/* incomes into the stockpile from sections further down the script (STOCK_ADDS: n => {resource: a day} or null), laid
+   on here, so the briefings just below still come last of all. The gold towns' licence fees use it (7 December 2026). */
+const STOCK_ADDS=[];
+stockRates=(f=>function(n){const o=f.apply(this,arguments);if(!STOCK_ADDS.length||!o)return o;
+  for(const g of STOCK_ADDS){try{const d=g(n);if(d)for(const r in d)if(r in o)o[r]=Math.max(0,o[r]+d[r]);}catch(e){}}return o;})(stockRates);
 /* the cabinet briefings’ income changes (bfWrapRates, bfWrapNow, beside GV_BRIEF), laid over every other rule for the
    stockpile’s day and last of all: the state’s share, the colonies and tribute set the rate first, so a briefing’s rise or
    cut always shows, also for a nation whose income stands at the state’s share */
@@ -131551,7 +131662,7 @@ function anPaint(){
   const el=document.getElementById('an-st');if(!el||!AN.on)return;const n=S.nation;if(!n){anStClose();return;}const d=AN.d;if(AN.solo&&!(d.ins||[]).includes(AN.solo))AN.solo='';
   const sc=document.getElementById('an-sc'),left=sc?sc.scrollLeft:0,main=el.querySelector('.an-main'),top=main?main.scrollTop:0;
   const foc=document.activeElement&&el.contains(document.activeElement)?document.activeElement:null,fk=foc?anFk(foc):'';
-  el.innerHTML=`<div id="an-bar">${anBarH()}</div><div class="an-main">${anOffH(n)}<div class="an-cols"><div class="an-col">${anSetH(d)}${anInsH(d)}${anMixH(d)}${anClubH()}</div><div class="an-col">${anSeqH(d)}${anFormH(d)}${anSitsH(d)}${anLyH(d)}${anDraftsH(n)}</div></div></div>${anFootH(n,d)}`;
+  el.innerHTML=`<div id="an-bar">${anBarH()}</div><div class="an-main">${anOffH(n)}<div class="an-cols"><div class="an-col">${anSetH(d)}${anInsH(d)}${anClubH()}</div><div class="an-col">${anSeqH(d)}${anFormH(d)}${anSitsH(d)}${anLyH(d)}${anMixH(d)}${anDraftsH(n)}</div></div></div>${anFootH(n,d)}`;
   const sc2=document.getElementById('an-sc');if(sc2)sc2.scrollLeft=left;const m2=el.querySelector('.an-main');if(m2)m2.scrollTop=top;
   if(fk){const x=[...el.querySelectorAll('[id],[data-an],[data-an-in],[data-an-ins],[data-an-mx],[data-anp],[data-anp-seek]')].find(y=>anFk(y)===fk);if(x)x.focus({preventScroll:true});}
   ANP.snd='-';anMark();
@@ -132944,6 +133055,55 @@ MAP_LAYERS.push({stage:'top',kinds:['main','visit'],draw:M=>{
 }});
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.BH=()=>({BH_ISSUES,BH_N,BH_AT,BH_GAP,BH_VETO,BH_LC,BH_UL,bhDue,bhS,bhProg,bhCount,bhLand});}catch(e){}
 
+/* ───────── The gold rush: one edict when a nation founds its first gold town (7 December 2026) ─────────
+   Gold towns (their section is further down, after gold) idea 17: founding the first town brings an edict on who may
+   dig. Its choice, n.gtr {k, t}, lasts for good and works through the towns (gtMult, gtEcon):
+     Open claims         its towns dig half as much again; happiness and safety fall by 2 when it is decided
+     Chartered company   100 goods at once (never below nothing, as the dam's edicts), the economy +1% while the
+                         nation has a gold town
+     Licence fees        its towns dig a quarter less, and goods +3 a day while it has a gold town
+   Delivery (gruDue, a syncInbox wrapper inside the desk's memo, which sits just after this section): dated when the
+   first town was founded; like a story edict it lands whatever the desk holds and takes none of its room (deskN). A veto
+   puts it off for GRU_VETO, then it comes back. A commit hook keeps n.gtr up with the answer on record. The edict
+   (GRU_ISSUES) is pushed after every other edict, at the very end of the script, so no number moves. */
+const GRU_ID='gru-rush',GRU_VETO=3*DAY,GRU_CHARTER_G=100,GRU_KEYS=['open','charter','licence'];
+const GRU_ISSUES=[
+{id:GRU_ID,c:'econ',t:'The Gold Rush',q:'Word has got out. Since prospectors pitched their tents at {GTN}, the roads out of {CAP} have filled with wagons, mules and people carrying shovels they bought that morning. The banks report a run on pans. A man in a borrowed hat says he has found a nugget the size of a pear, and nobody has asked to see it. Before the first fight breaks out over a puddle, the cabinet must decide who may dig.',o:[
+ {t:'“Let anyone dig who can hold a shovel,” says Finance Minister {FIN}. “Every claim staked is a citizen with a stake. There will be brawls, and saloons, and a great deal of shouting, but there will be gold.”',e:{happy:-2,safety:-2,gtr:1},fx:'anyone may stake a claim around the gold towns of {N}, which dig half as much again amid the brawls, the saloons and the shouting'},
+ {t:'“Give it to one company under a charter,” says Works Minister {WRK}. “Proper shafts, proper ledgers, proper hats. Setting it up costs a hundred crates of goods, and it pays the economy back for as long as we dig.”',e:{gtr:2},fx:'the Chartered Gold Company of {N} works every gold town under licence from the state, with proper shafts, proper ledgers and proper hats'},
+ {t:'“Charge for every shovel,” says Interior Minister {INT}. “A licence to dig, a licence to pan, a licence to wear that hat. Fewer will dig, but every one of them will pay, and the treasury needs the goods.”',e:{gtr:3},fx:'a licence is needed to dig for gold, to pan for it and, in {GTN}, to wear a prospector’s hat'}]}];
+/* {GTN}: the name of the nation's first gold town */
+fill=(f=>function(s,n,x){
+  if(typeof s==='string'&&s.indexOf('{GTN}')>=0)try{const m=n||S.nation,L=typeof gtList==='function'?gtList(m):[];s=s.split('{GTN}').join(L.length?L[0].nm:'the gold town');}catch(e){}
+  return f.apply(this,[s,...[].slice.call(arguments,1)]);
+})(fill);
+function gruDue(n,now){
+  if(OBS||!n||n.npc||!Array.isArray(n.inbox)||n.gtr||typeof gtList!=='function')return null;
+  const L=gtList(n);if(!L.length||n.inbox.some(x=>x&&x.id===GRU_ID))return null;
+  const A=Array.isArray(n.answered)?n.answered:[];if(A.some(a=>a&&a.id===GRU_ID&&a.o>=0))return null;
+  let at=Math.min(...L.map(t=>t.f));for(const a of A)if(a&&a.id===GRU_ID&&a.o<0)at=Math.max(at,(+a.t||0)+GRU_VETO);
+  if(!(at<=now))return null;return {id:GRU_ID,at};
+}
+syncInbox=(f=>function(n,now){
+  const m=f.apply(this,arguments);let due=null;
+  try{if(m&&Array.isArray(m.inbox)&&!(typeof awayOn==='function'&&awayOn(m,now)))due=gruDue(m,now);}catch(e){console.warn('gold rush',e);}
+  if(!due)return m;const out=clone(m);out.inbox.push(due);return out;
+})(syncInbox);
+deskN=(f=>function(list){let k=f.apply(this,arguments);for(const x of list||[])if(x&&!x.cr&&x.id===GRU_ID)k--;return Math.max(0,k);})(deskN);
+edictTopicBadge=(f=>function(is){return f.apply(this,arguments)+(is&&is.gru?'<span class="edict-gru">Gold rush</span>':'');})(edictTopicBadge);
+/* the choice (e.gtr: 1 open, 2 charter, 3 licence): kept on the record; the charter's goods paid at once */
+applyEffects=(f=>function(n,e){
+  if(!(e&&typeof e==='object'&&'gtr' in e))return f.apply(this,arguments);
+  const k=GRU_KEYS[(e.gtr|0)-1],rest=Object.assign({},e);delete rest.gtr;
+  if(k==='charter'&&n&&!n.npc)try{const now=Date.now(),st=stockNow(n,now);st.goods=Math.max(0,num0(st.goods)-GRU_CHARTER_G);n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;}catch(err){}
+  const r=f.call(this,n,rest);
+  try{if(n&&!n.npc&&k)n.gtr={k,t:Date.now()};}catch(err){}
+  return r;
+})(applyEffects);
+COMMIT_HOOKS.push(n=>{
+  if(!n||n.npc||n.gtr||!Array.isArray(n.answered))return [];
+  const a=n.answered.find(x=>x&&x.id===GRU_ID&&x.o>=0&&x.o<GRU_KEYS.length);if(a)n.gtr={k:GRU_KEYS[a.o],t:+a.t||Date.now()};return [];
+});
 /* city sieges (7 December 2026; the section is at the end of the page): a siege's edict still on the desk when its siege is
    ready, or taken, is struck off unanswered (csgStale). Here, as every desk wrapper must sit inside the desk's memo below */
 syncInbox=(f=>function(n,now){
@@ -136423,6 +136583,280 @@ rgcBody=(f=>function(m,nm){const h=f.apply(this,arguments);
       :mtrMay()&&m.a!==me&&!OBS?`<p class="rgc-hqs"><button type="button" class="rgc-hqt" data-mtr="take-chat" data-rc="${esc(rc)}" data-id="${esc(m.id)}">Take it</button></p>`:'';
     return `<div class="rgc-hqw${done?' done':m.hm?' taken':''}"><span class="rgc-hq" role="img" aria-label="${done?'A question that has been answered':m.hm?'A question a mentor has taken':'Asks for help'}" title="${done?'Answered: the question is closed':m.hm?'A mentor is on it':'Asks for help: mentors see this line'}">${done?'✓':'!'}</span><div class="rgc-hqb">${h}${foot}</div></div>`;}
   catch(e){return h;}})(rgcBody);
+/* GIFs in the chats (7 December 2026: the owner asked "can we add giphy to the chat somehow?", then chose "GIPHY,
+   cached"). The GIF button beside the writing box (the region's chat, the World and Français tabs, the alliance
+   channel) opens a GIPHY search above it. The search goes through the server (functions/gifs.js, gifFind), which keeps
+   the API key and a shared cache: this page never asks GIPHY's API itself. Choosing a GIF sends it at once, with the
+   words in the box if there are any (rcPost or alPost gf {id, w, h}); the server takes only a GIF it showed this
+   player. A line's GIF is drawn from GIPHY's servers by its id (gifHTML). Settings › Chat › GIFs, kept on this device:
+   play them, show a still until tapped, or ask GIPHY for nothing until tapped (a still by default where the device asks
+   for reduced motion). home/gifs says whether an admin has switched GIFs on: Admin portal › Region chats, the owner's
+   GIF card (the key, the rating, off and on again). */
+const GIF={on:false,readAt:0,pk:null,memo:new Map(),play:new Set(),adm:{cfg:null,busy:false,err:'',msg:'',k:'',r:'',asked:false}};
+const GIF_ID_RE=/^[A-Za-z0-9]{5,40}$/,GIF_MEDIA='https://media.giphy.com/media/';
+const gifSrc=(id,k)=>GIF_MEDIA+id+'/'+k;
+function gifOf(g){
+  if(!g||typeof g!=='object'||Array.isArray(g)||typeof g.id!=='string'||!GIF_ID_RE.test(g.id))return null;
+  const w=Math.round(Number(g.w)),h=Math.round(Number(g.h));
+  return w>=1&&w<=1000&&h>=1&&h<=1000?{id:g.id,w,h}:null;
+}
+const gifReduced=()=>{try{return window.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return false;}};
+function gifShowMode(){const v=rgcLS('edictum.gif.show');return v==='play'||v==='still'||v==='tap'?v:gifReduced()?'still':'play';}
+/* a line's GIF: playing; or, by Settings, a still or an empty frame of its size, which plays when tapped and stops when
+   tapped again */
+function gifHTML(g,o){
+  o=o||{};const [w,h]=rgcPicFit(g.w,g.h,o.small?180:240,o.small?140:200),mode=gifShowMode(),from=o.nm?' from '+o.nm:'';
+  if(mode==='play')return `<span class="rgc-pic gif-l"><img class="gif-img" src="${esc(gifSrc(g.id,'200w.webp'))}" width="${w}" height="${h}" alt="${esc('A GIF'+from)}" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span class="rgc-gif" aria-hidden="true">GIF</span></span>`;
+  const on=GIF.play.has(g.id);
+  return `<button type="button" class="rgc-pic gif-l gif-tap" data-gif="play" data-id="${esc(g.id)}" data-w="${w}" data-h="${h}" aria-pressed="${on}" aria-label="${esc('Play the GIF'+from)}" title="${on?'Stop the GIF':'Play the GIF'}">${gifTapInner(g.id,w,h,on,mode)}</button>`;
+}
+function gifTapInner(id,w,h,on,mode){
+  const pic=on?`<img class="gif-img" src="${esc(gifSrc(id,'200w.webp'))}" width="${w}" height="${h}" alt="" decoding="async" referrerpolicy="no-referrer">`
+    :mode==='still'?`<img class="gif-img" src="${esc(gifSrc(id,'200w_s.gif'))}" width="${w}" height="${h}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
+    :`<svg class="gif-ph" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><rect width="${w}" height="${h}" fill="currentColor" opacity=".1"/></svg>`;
+  return pic+`<span class="gif-pl" aria-hidden="true">${on?'GIF':'▶ GIF'}</span>`;
+}
+/* the GIF button, where GIFs are on and the reader may write */
+function gifBtnHTML(to){
+  try{return GIF.on&&!OBS?`<button type="button" class="rgc-hb gif-b" data-gif="open" data-for="${to}" aria-label="Add a GIF" title="Add a GIF from GIPHY" aria-expanded="${!!GIF.pk&&GIF.pk.to===to}"><span aria-hidden="true">GIF</span></button>`:'';}catch(e){return '';}
+}
+/* whether GIFs are on: read when the drawer opens, at most once in two minutes */
+function gifFlag(force){
+  if(OBS||!S.db)return;const now=Date.now();if(!force&&GIF.readAt&&now-GIF.readAt<120000)return;GIF.readAt=now;
+  S.db.doc('home/gifs').get().then(s=>{const v=s&&s.exists?s.data()||{}:{},on=v.on===true;if(on===GIF.on)return;GIF.on=on;if(!on)gifClose(false);rgcFoot();})
+    .catch(()=>{GIF.readAt=Date.now()-60000;});
+}
+/* the search: above the writing box it belongs to, until a GIF is chosen, Escape, the tab changes or the drawer closes */
+function gifForm(to){const f=RGC.dock&&RGC.dock.querySelector('#rgc-foot');return f?f.querySelector(to==='ally'?'#rgc-aform':'#rgc-form'):null;}
+function gifOpen(to){
+  if(!GIF.on||OBS)return;
+  if(GIF.pk&&GIF.pk.to===to){gifClose(true);return;}
+  gifClose(false);
+  GIF.pk={to,tab:rgcTab(),q:'',shown:'',r:[],more:false,page:0,busy:false,moreBusy:false,err:'',seq:0,timer:0,done:false};
+  gifMount();if(!GIF.pk)return;gifLoad(false);
+  const q=document.getElementById('gif-q');if(q)q.focus({preventScroll:true});
+}
+function gifMount(){
+  const P=GIF.pk;if(!P)return;const form=gifForm(P.to);if(!form){gifClose(false);return;}
+  if(!document.getElementById('gif-pk')){
+    const el=document.createElement('div');el.className='gif-pk';el.id='gif-pk';el.setAttribute('role','group');el.setAttribute('aria-label','GIF search');
+    el.innerHTML=`<div class="gif-pk-h"><label class="sr" for="gif-q">Search GIPHY</label><input class="input" id="gif-q" type="search" maxlength="50" placeholder="Search GIPHY" autocomplete="off" spellcheck="false" enterkeyhint="search"><button type="button" class="rgc-hb" data-gif="close" aria-label="Close the GIF search" title="Close the GIF search">${RGC_X_SVG}</button></div><p class="gif-pk-s" id="gif-pk-s" role="status"></p><ul class="gif-pk-g" id="gif-pk-g" aria-label="GIFs"></ul><div class="gif-pk-f"><button type="button" class="linkish small" data-gif="more" hidden>More GIFs</button><span class="gif-by">Powered by GIPHY</span></div>`;
+    el.querySelector('#gif-q').value=P.q;form.parentNode.insertBefore(el,form);gifPaint();
+  }
+  for(const b of document.querySelectorAll('[data-gif="open"]:not([role="menuitem"])'))b.setAttribute('aria-expanded',String(b.dataset.for===P.to));
+}
+function gifClose(focus){
+  const P=GIF.pk;GIF.pk=null;if(P)clearTimeout(P.timer);
+  const el=document.getElementById('gif-pk');if(el)el.remove();
+  for(const b of document.querySelectorAll('[data-gif="open"]:not([role="menuitem"])'))b.setAttribute('aria-expanded','false');
+  if(focus&&P){const b=document.querySelector(`#rgc-foot [data-gif="open"][data-for="${P.to}"]`),w=b&&b.closest('.rgc-addw'),f=w?w.querySelector('[data-rgc="add"]'):b;if(f)f.focus({preventScroll:true});}
+}
+function gifDraft(to){const t=document.getElementById(to==='ally'?'rgc-ax':'rgc-x');return t?t.value.trim():'';}
+function gifPaint(){
+  const P=GIF.pk,el=document.getElementById('gif-pk');if(!P||!el)return;
+  const s=el.querySelector('#gif-pk-s'),g=el.querySelector('#gif-pk-g'),m=el.querySelector('[data-gif="more"]'),q=P.shown;
+  const txt=P.err||(P.busy?(P.moreBusy?'Fetching more GIFs…':P.q.trim()?'Searching GIPHY…':'Fetching what is trending on GIPHY…')
+    :P.done?(P.r.length?(q?`GIFs for “${q}”.`:'Trending on GIPHY.')+(gifDraft(P.to)?' Choose one to send it with the words in the box.':' Choose one to send it.'):q?`No GIFs for “${q}”. Try other words.`:'Nothing is trending just now.'):'');
+  if(s&&s.textContent!==txt)s.textContent=txt;if(s)s.classList.toggle('err',!!P.err);
+  if(g){const still=gifReduced(),sig=P.r.map(x=>x.id).join(',')+'|'+still;
+    if(g.dataset.sig!==sig){g.dataset.sig=sig;g.innerHTML=P.r.map((x,i)=>`<li><button type="button" class="gif-pk-i" data-gif="pick" data-i="${i}" aria-label="${esc(x.t||'A GIF')}"${x.t?` title="${esc(x.t)}"`:''}><img class="gif-pk-img" src="${esc(gifSrc(x.id,still?'200w_s.gif':'giphy-preview.webp'))}" width="${x.w}" height="${x.h}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></button></li>`).join('');}}
+  if(m){m.hidden=!P.more;m.disabled=!!P.busy;m.textContent=P.moreBusy?'Fetching more…':'More GIFs';}
+  el.setAttribute('aria-busy',String(!!P.busy));
+}
+/* a page of GIFs: the words in the search (none: trending), from this page's memory for ten minutes, else the server */
+async function gifLoad(more){
+  const P=GIF.pk;if(!P||more&&(!P.more||P.busy))return;
+  const q=P.q.replace(/\s+/g,' ').trim().slice(0,50),page=more?P.page+1:0,k=q.toLowerCase()+'|'+page,seq=++P.seq;
+  clearTimeout(P.timer);
+  const put=(r,mo)=>{if(GIF.pk!==P||seq!==P.seq)return;P.r=more?P.r.concat(r.filter(g=>!P.r.some(x=>x.id===g.id))):r;P.more=mo;P.page=page;P.busy=P.moreBusy=false;P.err='';P.done=true;P.shown=q;gifPaint();
+    if(!more){const g=document.getElementById('gif-pk-g');if(g)g.scrollTop=0;}};
+  const hit=GIF.memo.get(k);if(hit&&Date.now()-hit.at<600000){put(hit.r,hit.more);return;}
+  P.busy=true;P.moreBusy=!!more;P.err='';gifPaint();
+  try{
+    const r=await rgcCivic({op:'gifFind',...(q?{q}:{}),page});
+    if(r&&r.on===false){GIF.on=false;gifClose(false);rgcFoot();toast('GIFs are switched off for now.');return;}
+    const list=(Array.isArray(r&&r.r)?r.r:[]).map(g=>{const o=gifOf(g);return o?{...o,t:typeof g.t==='string'?g.t.slice(0,80):''}:null;}).filter(Boolean),mo=!!(r&&r.more);
+    GIF.memo.set(k,{r:list,more:mo,at:Date.now()});if(GIF.memo.size>60)GIF.memo.delete(GIF.memo.keys().next().value);
+    put(list,mo);
+  }catch(e){if(GIF.pk!==P||seq!==P.seq)return;P.busy=P.moreBusy=false;P.err=alErrText(e);gifPaint();}
+}
+/* a GIF chosen: it goes at once, to the chat whose box the search is above */
+function gifSend(g){
+  const P=GIF.pk;if(!P||!g)return;const ally=P.to==='ally';
+  if(ally?RGC.abusy:RGC.busy){toast('Your last line is still on its way. Choose the GIF again in a moment.');return;}
+  if(!ally&&RGC.pic){toast('A GIF goes on a line of its own: remove the picture first.');return;}
+  gifClose(false);RGC.gfOut={id:g.id,w:g.w,h:g.h};
+  if(ally)rgcAllySend();else rgcSend();
+}
+document.addEventListener('click',e=>{
+  const el=e.target&&e.target.closest&&e.target.closest('[data-gif]');if(!el)return;const a=el.dataset.gif;
+  if(a==='play'){e.preventDefault();const id=el.dataset.id||'';if(!GIF_ID_RE.test(id))return;const on=!GIF.play.has(id);if(on)GIF.play.add(id);else GIF.play.delete(id);
+    for(const b of document.querySelectorAll(`[data-gif="play"][data-id="${CSS.escape(id)}"]`)){b.setAttribute('aria-pressed',String(on));b.title=on?'Stop the GIF':'Play the GIF';b.innerHTML=gifTapInner(id,Number(b.dataset.w)||200,Number(b.dataset.h)||150,on,gifShowMode());}}
+  else if(a==='open')gifOpen(el.dataset.for==='ally'?'ally':'rgc');
+  else if(a==='close')gifClose(true);
+  else if(a==='more')gifLoad(true);
+  else if(a==='pick'){const P=GIF.pk;if(P)gifSend(P.r[Number(el.dataset.i)]);}
+});
+document.addEventListener('input',e=>{
+  const t=e.target,P=GIF.pk;if(!t||t.id!=='gif-q'||!P)return;P.q=t.value;clearTimeout(P.timer);
+  if(P.q.trim().length===1){P.seq++;P.busy=P.moreBusy=false;P.err='';const s=document.getElementById('gif-pk-s');if(s){s.textContent='Type at least two letters.';s.classList.remove('err');}return;}
+  P.timer=setTimeout(()=>{if(GIF.pk===P)gifLoad(false);},450);
+});
+/* keys: Escape closes the search (in it, or in the writing box under it) and not the drawer; Enter searches at once;
+   the arrows walk the GIFs, three to a row, and Up from the first row goes back to the words */
+document.addEventListener('keydown',e=>{
+  const P=GIF.pk,el=P&&document.getElementById('gif-pk'),t=e.target;if(!el||!t)return;
+  const inside=el.contains(t);
+  if(e.key==='Escape'&&(inside||t.id==='rgc-x'||t.id==='rgc-ax')&&!document.querySelector('dialog[open]')){e.preventDefault();e.stopPropagation();gifClose(inside);return;}
+  if(!inside)return;
+  if(t.id==='gif-q'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();e.stopPropagation();clearTimeout(P.timer);if(P.q.trim().length!==1)gifLoad(false);return;}
+  if(t.id==='gif-q'&&e.key==='ArrowDown'){const b=el.querySelector('.gif-pk-i');if(b){e.preventDefault();e.stopPropagation();b.focus();}return;}
+  if(t.classList&&t.classList.contains('gif-pk-i')&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key)){
+    e.preventDefault();e.stopPropagation();
+    const B=[...el.querySelectorAll('.gif-pk-i')],i=B.indexOf(t),L=B.length;
+    const j=e.key==='Home'?0:e.key==='End'?L-1:e.key==='ArrowLeft'?i-1:e.key==='ArrowRight'?i+1:e.key==='ArrowUp'?i-3:Math.min(L-1,i+3);
+    if(j<0){if(e.key==='ArrowUp'){const q=el.querySelector('#gif-q');if(q)q.focus();}return;}
+    if(B[j])B[j].focus();
+  }
+},true);
+/* a GIF GIPHY no longer has: its frame says so; in the search, it drops out */
+document.addEventListener('error',e=>{
+  const t=e.target;if(!t||t.tagName!=='IMG'||!t.classList)return;
+  if(t.classList.contains('gif-img')){const l=t.closest('.gif-l');if(l)l.classList.add('gif-gone');}
+  else if(t.classList.contains('gif-pk-img')){const li=t.closest('li');if(li)li.hidden=true;}
+},true);
+rgcFoot=(f=>function(){const r=f.apply(this,arguments);
+  try{if(!GIF.readAt)gifFlag();const P=GIF.pk;if(P){if(!RGC.open||rgcTab()!==P.tab)gifClose(false);else gifMount();}}catch(e){}
+  return r;})(rgcFoot);
+rgcOpen=(f=>function(on){const r=f.apply(this,arguments);try{if(RGC.open)gifFlag();else gifClose(false);}catch(e){}return r;})(rgcOpen);
+/* a line keeps its GIF; an answer to one says so in its quote */
+rgcLineOf=(f=>function(d,w){const o=f.apply(this,arguments);try{const v=d.data()||{},g=gifOf(v.gf);if(g)o.gf=g;if(o.r&&v.r&&v.r.gf===true)o.r.gf=true;}catch(e){}return o;})(rgcLineOf);
+rgcBody=(f=>function(m,nm){
+  if(!m||!m.gf||m.cd||m.im)return f.apply(this,arguments);
+  return `<div class="rgc-xc">${m.x?f.apply(this,arguments):''}${gifHTML(m.gf,{nm})}</div>`;})(rgcBody);
+acxLine=(f=>function(d){const o=f.apply(this,arguments);try{const g=gifOf((d.data()||{}).gf);if(g)o.gf=g;}catch(e){}return o;})(acxLine);
+/* Settings › Chat › GIFs */
+function gifSetHTML(){
+  const m=gifShowMode(),o=[['play','Play them'],['still','Show a still picture; tap a GIF to play it'],['tap','Show nothing until I tap a GIF']];
+  return `<section class="sg-card" id="set-chat-gif"><h3 class="sg-ch">GIFs</h3><fieldset class="gif-set"><legend class="sr">GIFs in the chats</legend>${o.map(([v,l])=>`<label class="tog"><input type="radio" name="gif-show" value="${v}"${m===v?' checked':''}> ${esc(l)}</label>`).join('')}</fieldset>
+    <p class="hint">GIFs come from GIPHY. Your device fetches each one from GIPHY’s servers, so GIPHY sees your IP address, as with any picture from another site; with “Show nothing until I tap a GIF”, GIPHY is asked for one only when you tap it. Your searches go through Edictum’s server, never straight to GIPHY. ${gifReduced()&&!rgcLS('edictum.gif.show')?'Your device asks for reduced motion, so GIFs start still. ':''}Kept on this device.</p></section>`;
+}
+rgcSetPane=(f=>function(n){const h=f.apply(this,arguments);try{return h+gifSetHTML();}catch(e){return h;}})(rgcSetPane);
+document.addEventListener('change',e=>{
+  const t=e.target;if(!t||t.name!=='gif-show'||!t.checked||!['play','still','tap'].includes(t.value))return;
+  rgcLS('edictum.gif.show',t.value);GIF.play.clear();try{if(RGC.open)rgcPaint();}catch(err){}
+  toast(t.value==='play'?'GIFs play in the chats.':t.value==='still'?'GIFs show still until you tap them.':'GIFs show nothing until you tap them.');
+});
+try{SG_SCOPE['set-chat-gif']='dev';SG_WORDS['set-chat-gif']='gif gifs giphy animated moving pictures play still tap reduced motion';}catch(e){}
+UX_SETTINGS.push({v:'focus:set-chat-gif',l:'GIFs',g:'Settings',words:'gif gifs giphy animated moving pictures play still tap reduced motion chat',view:'settings',target:'#set-chat-gif'});
+/* Admin portal › Region chats: the owner's GIF card (functions/admin.js, gifCfg and gifKey) */
+const gifCfgOf=r=>({on:!!(r&&r.on),has:!!(r&&r.has),tail:String(r&&r.tail||'').slice(-4),rating:r&&r.rating==='g'?'g':'pg',at:Number(r&&r.at)||0});
+async function gifAdmLoad(){
+  const A=GIF.adm;A.busy=true;A.err='';
+  try{A.cfg=gifCfgOf(await adminRequest({op:'gifCfg'}));}catch(e){A.err=alErrText(e);}
+  A.busy=false;gifAdmPaint();
+}
+function gifAdminHTML(){
+  const A=GIF.adm,c=A.cfg;if(!c&&!A.busy&&!A.asked){A.asked=true;setTimeout(gifAdmLoad,0);}
+  const r=A.r||(c?c.rating:'pg'),lock=A.busy?' disabled':'';
+  const st=!c?(A.err?'':'Fetching the GIF settings…')
+    :c.on?`GIFs are on: players see a GIF button beside the writing box. Key ending in …${esc(c.tail)}, rating ${c.rating.toUpperCase()}${c.at?`, set ${esc(fmtDate(c.at))}`:''}.`
+    :c.has?`GIFs are switched off. The key ending in …${esc(c.tail)} is kept: leave the box empty and choose Save and switch GIFs on to bring them back.`
+    :'GIFs are off: there is no GIPHY key yet.';
+  return `<section class="acx-gif" id="acx-gif" aria-labelledby="acx-gif-h"><h2 class="h3" id="acx-gif-h">GIFs in the chats</h2>
+    <p class="hint">Players search GIPHY from a GIF button beside the writing box: in every region’s chat, the World and French chats and the alliance channels. Their searches go through our server, which keeps each one for a day (what is trending, for an hour), so a free key’s 100 searches an hour go a long way; each player may search 60 times an hour. A GIF that GIPHY rates above what you choose here never shows. To get a key: sign in at developers.giphy.com, choose Create an API key, pick API (not SDK), and paste the key here. It is kept on the server, and only its last four characters show again.</p>
+    <p class="acx-gif-st" role="status">${st}</p>
+    <form class="acx-f" id="acx-gif-f" novalidate><label class="lbl" for="acx-gif-k">GIPHY API key</label><div class="acx-fr"><input class="input" id="acx-gif-k" type="text" maxlength="64" autocomplete="off" spellcheck="false" placeholder="${c&&c.has?'Paste a new key to replace the kept one':'Paste the key from your GIPHY dashboard'}" value="${esc(A.k)}"${A.busy?' readonly':''}></div>
+      <fieldset class="acx-gif-r"><legend class="lbl">Rating</legend><label class="tog"><input type="radio" name="acx-gif-r" value="g"${r==='g'?' checked':''}${lock}> G: suitable for everyone</label><label class="tog"><input type="radio" name="acx-gif-r" value="pg"${r==='pg'?' checked':''}${lock}> PG: as G, and mild language or gestures may appear</label></fieldset>
+      <div class="row"><button class="btn" type="submit"${lock}>${A.busy?'Saving…':c&&c.on?'Save':'Save and switch GIFs on'}</button>${c&&c.on?`<button type="button" class="btn ghost" data-gifadm="off"${lock}>Switch GIFs off</button>`:''}</div>
+      ${A.err?`<p class="err" role="alert">${esc(A.err)}</p>`:''}${A.msg?`<p class="hint" role="status">${esc(A.msg)}</p>`:''}</form></section>`;
+}
+function gifAdmPaint(){
+  const el=document.getElementById('acx-gif');if(!el||S.view!=='admin-chat')return;
+  const fa=document.activeElement,keep=fa&&el.contains(fa)?fa.id||(fa.dataset&&fa.dataset.gifadm?'gifadm:'+fa.dataset.gifadm:''):'';
+  el.outerHTML=gifAdminHTML();
+  if(keep){const n=keep.startsWith('gifadm:')?document.querySelector(`#acx-gif [data-gifadm="${CSS.escape(keep.slice(7))}"]`):document.getElementById(keep);if(n&&!n.disabled)n.focus({preventScroll:true});}
+}
+async function gifAdmSave(off){
+  const A=GIF.adm;if(A.busy)return;const key=off?'':A.k.trim(),rating=A.r||(A.cfg&&A.cfg.rating)||'pg';
+  A.busy=true;A.err='';A.msg='';gifAdmPaint();
+  try{A.cfg=gifCfgOf(await adminRequest({op:'gifKey',...(off?{off:true}:{}),...(key?{key}:{}),rating}));A.k='';A.r='';
+    A.msg=off?'GIFs are switched off. The key is kept for switching them on again.':key?'GIPHY accepted the key. GIFs are on in every chat.':A.cfg.on?'Saved. GIFs are on in every chat.':'Saved.';
+    GIF.on=A.cfg.on;GIF.readAt=Date.now();if(!GIF.on)gifClose(false);try{rgcFoot();}catch(e){}}
+  catch(e){A.err=alErrText(e);}
+  A.busy=false;gifAdmPaint();
+}
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='acx-gif-k')GIF.adm.k=t.value;});
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.name==='acx-gif-r'&&t.checked&&(t.value==='g'||t.value==='pg'))GIF.adm.r=t.value;});
+document.addEventListener('submit',e=>{if(e.target&&e.target.id==='acx-gif-f'){e.preventDefault();if(portalOk('admin-chat'))gifAdmSave(false);}});
+document.addEventListener('click',e=>{const el=e.target&&e.target.closest&&e.target.closest('[data-gifadm="off"]');if(el&&!el.disabled&&portalOk('admin-chat'))gifAdmSave(true);});
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.GIF=()=>({GIF,gifOf,gifHTML,gifShowMode,gifBtnHTML,gifOpen,gifClose,gifLoad,gifSend,gifFlag,gifSetHTML,gifAdminHTML,rgcBody,rgcQuote,rgcAllyLines,alChannelHTML});}catch(e){}
+/* the writing box's + menu (7 December 2026: the owner, of the script, GIF and picture buttons beside Send, "lets turn
+   this into a dropdown as well", like the chat's channel lists): one + button opens a menu of what can go on the line,
+   the script marks (rgcScrApply: the chosen words, or the line, between [[ and ]]), a GIF (the GIF search) and, for an
+   admin, a picture. Each item is the old button's own action (data-rgc="scr", data-gif="open", data-pic="pick"), so
+   their handlers stay as they were; the picture's file input stays outside the menu. With only one of them (GIFs off,
+   not an admin), that one is its own button as before. Keys: Down or Up on the + opens it, the arrows, Home and End
+   walk it, Escape closes it (and not the drawer) and gives the focus back to the +, Tab leaves it; a click elsewhere
+   closes it. It is fixed in place, above the + (below it when there is no room), so a phone's scrolling foot does not
+   clip it; it moves with the + when the window changes size or the foot scrolls (a phone's keyboard going away
+   resizes the window as the + is tapped, so closing then would shut it at once). */
+const RGC_ADD_SVG='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
+function rgcAddHTML(to,pic){
+  const box=to==='ally'?'rgc-ax':'rgc-x',gif=!!gifBtnHTML(to),file=pic?`<input type="file" class="rgc-file" id="rgc-file" data-box="rgc" accept="${RGC_PIC_ACCEPT}" tabindex="-1" aria-hidden="true" hidden>`:'';
+  if(!gif&&!pic)return rgcScrBtn(box);
+  const item=(attrs,ic,b,hint)=>`<button type="button" role="menuitem" class="rgc-ci rgc-addi" ${attrs} tabindex="-1"><span class="rgc-addic${ic==='GIF'?' gif-mk':''}" aria-hidden="true">${ic}</span><span class="rgc-ci-l"><b>${b}</b><span class="hint">${hint}</span></span></button>`;
+  const items=[item(`data-rgc="scr" data-for="${box}"`,RGC_SCR_SVG,'In your script','The chosen words, or the line, between [[ and ]]')];
+  if(gif)items.push(item(`data-gif="open" data-for="${to}"`,'GIF','GIF','Search GIPHY and send one'));
+  if(pic)items.push(item('data-pic="pick" data-box="rgc"',RGC_PIC_SVG,'Picture','PNG, JPEG, WebP or GIF; or paste one'));
+  const lbl=pic&&gif?'Add script, a GIF or a picture':gif?'Add script or a GIF':'Add script or a picture',open=RGC.add===to;
+  return `<span class="rgc-addw"><button type="button" class="rgc-hb rgc-addb" id="rgc-addb-${to}" data-rgc="add" data-for="${to}" aria-haspopup="menu" aria-expanded="${open}" aria-controls="rgc-addm-${to}" aria-label="${lbl}" title="${lbl}">${RGC_ADD_SVG}</button><div class="rgc-addm" id="rgc-addm-${to}" role="menu" aria-label="Add to your line"${open?'':' hidden'}>${items.join('')}</div></span>${file}`;
+}
+/* where the menu opens: above the +, right edges together, or below it when the room above is too small */
+function rgcAddPlace(to){
+  const b=document.getElementById('rgc-addb-'+to),m=document.getElementById('rgc-addm-'+to);if(!b||!m||m.hidden)return;
+  /* inside the drawer: at most as wide as it, and never past its left edge (its words wrap rather than spill over) */
+  const r=b.getBoundingClientRect(),vw=document.documentElement.clientWidth||window.innerWidth,d=b.closest('#rgc-dock'),dr=d?d.getBoundingClientRect():{left:0,right:vw};
+  const lo=Math.max(8,dr.left+8),hi=Math.min(vw-8,dr.right-8);m.style.maxWidth=Math.max(200,hi-lo)+'px';
+  const h=m.offsetHeight,w=m.offsetWidth;
+  m.style.left=Math.max(lo,Math.min(r.right-w,hi-w))+'px';
+  m.style.top=(r.top-h-6>=8?r.top-h-6:Math.min(r.bottom+6,Math.max(8,(window.innerHeight||0)-h-8)))+'px';
+}
+function rgcAddSet(to,focus){
+  RGC.add=to||'';
+  for(const w of document.querySelectorAll('.rgc-addw')){
+    const b=w.querySelector('[data-rgc="add"]'),m=w.querySelector('.rgc-addm'),on=!!RGC.add&&!!b&&b.dataset.for===RGC.add;
+    if(b)b.setAttribute('aria-expanded',String(on));if(m)m.hidden=!on;
+  }
+  if(RGC.add){rgcAddPlace(RGC.add);if(focus){const m=document.getElementById('rgc-addm-'+RGC.add),i=m&&m.querySelector(focus==='last'?'.rgc-addi:last-of-type':'.rgc-addi');if(i)i.focus({preventScroll:true});}}
+}
+document.addEventListener('click',e=>{
+  const t=e.target;if(!t||!t.closest)return;
+  const b=t.closest('[data-rgc="add"]');
+  if(b){const to=b.dataset.for||'rgc';rgcAddSet(RGC.add===to?'':to,RGC.add!==to);return;}
+  /* an item: its own handler has run (registered before this one); the menu closes */
+  if(t.closest('.rgc-addi')){rgcAddSet('',false);return;}
+  if(RGC.add&&!t.closest('.rgc-addw'))rgcAddSet('',false);
+});
+document.addEventListener('keydown',e=>{
+  const t=e.target;if(!t||!t.closest)return;
+  if(t.dataset&&t.dataset.rgc==='add'){
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();e.stopPropagation();rgcAddSet(t.dataset.for||'rgc',e.key==='ArrowUp'?'last':'first');}
+    else if(e.key==='Escape'&&RGC.add){e.preventDefault();e.stopPropagation();rgcAddSet('',false);}
+    return;
+  }
+  const m=t.closest('.rgc-addm');if(!m)return;
+  const B=[...m.querySelectorAll('.rgc-addi')],i=B.indexOf(t),to=m.id.replace('rgc-addm-','');
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();rgcAddSet('',false);const x=document.getElementById('rgc-addb-'+to);if(x)x.focus({preventScroll:true});}
+  else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();e.stopPropagation();const j=i<0?0:(i+(e.key==='ArrowDown'?1:B.length-1))%B.length;if(B[j])B[j].focus();}
+  else if(e.key==='Home'||e.key==='End'){e.preventDefault();e.stopPropagation();const x=B[e.key==='Home'?0:B.length-1];if(x)x.focus();}
+  else if(e.key==='Tab')rgcAddSet('',false);
+},true);
+window.addEventListener('resize',()=>{if(RGC.add)rgcAddPlace(RGC.add);});
+document.addEventListener('scroll',()=>{if(RGC.add)rgcAddPlace(RGC.add);},true);
+/* the foot drawn again: a menu that is gone is closed; one still there keeps its place */
+rgcFoot=(f=>function(){const r=f.apply(this,arguments);try{if(RGC.add){if(!document.getElementById('rgc-addm-'+RGC.add)||!RGC.open)rgcAddSet('',false);else rgcAddPlace(RGC.add);}}catch(e){}return r;})(rgcFoot);
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.ADD=()=>({rgcAddHTML,rgcAddSet,rgcAddPlace,RGC});}catch(e){}
 /* the drawer's head: "Need a mentor?" for a player; for a mentor, the questions waiting across the chats */
 rgcHead=(f=>function(){const r=f.apply(this,arguments);try{mtrChatHead();}catch(e){}return r;})(rgcHead);
 function mtrChatHead(){
@@ -136897,8 +137331,13 @@ function gdNear(cell,t){
   for(const d of goldDeposits(t)){const k=B.get(d.c);if(k!==undefined)out.push([d,k]);}
   return out.sort((x,y)=>x[1]-y[1]||x[0].k-y[0].k);
 }
-/* the deposit a Gold Mine works: the nearest within reach of its city when it was ordered */
-function gdOfMine(c,b){const t=b&&(Number.isFinite(b.s)?b.s:b.d);if(!c||!(c.c>=0)||!Number.isFinite(t))return null;const L=gdNear(c.c,t);return L.length?L[0][0]:null;}
+/* a deposit by its id ('lane.g'), as it stood at time t (null if its lane held another then) */
+function gdById(id,t){if(typeof id!=='string'||!Number.isFinite(t))return null;const p=id.split('.'),k=+p[0];if(!(Number.isInteger(k)&&k>=0&&k<GD_N))return null;const d=gdLaneAt(k,t);return d&&d.id===id?d:null;}
+/* the deposit a Gold Mine works: the nearest within reach of its city when it was ordered; or, once its shaft was re-sunk
+   (gdResink: b.rs when, b.rd the deposit), that one */
+function gdOfMine(c,b){
+  if(b&&Number.isFinite(b.rs)&&typeof b.rd==='string')return gdById(b.rd,b.rs);
+  const t=b&&(Number.isFinite(b.s)?b.s:b.d);if(!c||!(c.c>=0)||!Number.isFinite(t))return null;const L=gdNear(c.c,t);return L.length?L[0][0]:null;}
 /* where a nation stands on the map (its own record or another's, as the Warehouse finds it) */
 function gdIdx(n,T){try{if(b1Mine(n))return T.byId[myId()];const i=T.list.findIndex(x=>x.n===n||(x.n.seed===n.seed&&x.n.founded===n.founded&&x.n.name===n.name));return i<0?undefined:i;}catch(e){return undefined;}}
 /* a Gold Mine's state: 'build' (going up), 'dig' (r bars a day), 'lost' (its city or its deposit's hex not held), 'out'
@@ -136917,7 +137356,7 @@ function gdDug(n,t0,t1,T,mi){
   for(const [c,b] of gdMines(n)){
     if(!Number.isFinite(b.d))continue;const d=gdOfMine(c,b);if(!d)continue;
     if(T&&(mi===undefined||T.owner[d.c]!==mi||T.owner[c.c]!==mi))continue;
-    const a=Math.max(t0,b.d),z=Math.min(t1,d.e);if(!(z>a))continue;
+    const a=Math.max(t0,b.d,Number.isFinite(b.rs)?b.rs:0),z=Math.min(t1,d.e);if(!(z>a))continue;
     const e=cxBldExtras(b,a),cut=[a,z];if(e.uu&&e.uu.d>a&&e.uu.d<z)cut.push(e.uu.d);for(const q of e.uq||[])if(q&&q.d>a&&q.d<z)cut.push(q.d);
     cut.sort((x,y)=>x-y);for(let i=0;i+1<cut.length;i++){const s=cut[i],f=cut[i+1];if(f>s)v+=GD_RATE*(1+cxUps(b,(s+f)/2))*(f-s)/DAY;}
   }
@@ -136926,18 +137365,25 @@ function gdDug(n,t0,t1,T,mi){
 function gdHeld(n){const a=n&&n.au;return a&&Number.isFinite(a.v)&&Number.isFinite(a.t)?a:null;}
 function gdTerr(n){try{const T=territory();return {T,mi:gdIdx(n,T)};}catch(e){return {T:null,mi:undefined};}}
 /* the gold a nation holds now, and the bars a day its mines dig now */
-function goldNow(n,now){now=now||Date.now();const a=gdHeld(n);if(!a)return 0;if(n.npc)return a.v;const {T,mi}=gdTerr(n);return Math.min(GD_MAX_V,a.v+gdDug(n,a.t,now,T,mi));}
-function goldRate(n,now){now=now||Date.now();const {T,mi}=gdTerr(n);let r=0;for(const [c,b] of gdMines(n)){const s=gdState(c,b,now,T,mi);if(s.st==='dig')r+=s.r;}return r;}
+function goldNow(n,now){now=now||Date.now();const a=gdHeld(n);if(!a)return 0;if(n.npc)return a.v;const {T,mi}=gdTerr(n);return Math.min(GD_MAX_V,a.v+gdDug(n,a.t,now,T,mi)+gdTownDug(n,a.t,now,T,mi));}
+function goldRate(n,now){now=now||Date.now();const {T,mi}=gdTerr(n);let r=0;for(const [c,b] of gdMines(n)){const s=gdState(c,b,now,T,mi);if(s.st==='dig')r+=s.r;}
+  if(typeof gtRate==='function'&&T&&mi!==undefined)try{const id=T.list[mi].id;r+=gtRate(n,now,T,mi,id)+gtShareRate(id,now,T);}catch(e){}return r;}
+/* what the nation's gold towns dug between t0 and t1, and its half of what allies' towns dug on its land (gold towns) */
+function gdTownDug(n,t0,t1,T,mi){if(typeof gtDug!=='function'||!T||mi===undefined||!(t1>t0))return 0;try{const id=T.list[mi].id;return gtDug(n,t0,t1,T,mi,id)+gtShareIn(id,t0,t1,T);}catch(e){return 0;}}
 const goldShown=n=>!!n&&!n.npc&&(!!gdHeld(n)||gdMines(n).length>0);
 /* every save: the bars dug since the last, from the record as it was before (a mine dismantled in this save still dug
    until now), then what rareAdd asked of this save (a market reservation, a delivery), never below nothing; a record
    with no gold, no mine and nothing asked gets none */
 COMMIT_HOOKS.push((n,old,now)=>{
   if(!n||n.npc)return [];
-  const by=rareTake(n,'gold'),a=gdHeld(old)||gdHeld(n);if(!a&&!by&&!gdMines(n).length&&!gdMines(old).length)return [];
-  let v=a?a.v:0;if(a&&old&&now>a.t){const {T,mi}=gdTerr(old);v+=gdDug(old,a.t,now,T,mi);}
+  /* gold towns move on first (gtTick), so a move made late still counts the bars dug since it was due. A town's legs
+     are only ever added to, so the bars come from the record as it is now (gdTownDug), the mines' from the old one */
+  let notes=[];if(typeof gtTick==='function')try{notes=gtTick(n,now)||[];}catch(e){notes=[];}
+  const towns=typeof gtList==='function'&&(gtList(n).length>0||Array.isArray(n.gmr)&&n.gmr.length>0);
+  const by=rareTake(n,'gold'),a=gdHeld(old)||gdHeld(n);if(!a&&!by&&!gdMines(n).length&&!gdMines(old).length&&!towns)return notes;
+  let v=a?a.v:0;if(a&&old&&now>a.t){const {T,mi}=gdTerr(old);v+=gdDug(old,a.t,now,T,mi)+gdTownDug(n,a.t,now,T,mi);}
   v=Math.max(0,v+by);
-  n.au={v:Math.min(GD_MAX_V,Math.round(v*1e4)/1e4),t:Math.max(now,a?a.t:0)};return [];
+  n.au={v:Math.min(GD_MAX_V,Math.round(v*1e4)/1e4),t:Math.max(now,a?a.t:0)};return notes;
 });
 NORM_HOOKS.push((n,d)=>{const a=d&&d.au;if(!a||typeof a!=='object'||Array.isArray(a))return;const v=Number(a.v),t=Number(a.t);if(Number.isFinite(v)&&v>=0&&Number.isFinite(t)&&t>0)n.au={v:Math.min(v,GD_MAX_V),t:Math.min(t,Date.now()+DAY)};});
 /* rare goods at work (see RARE): what a nation holds of one now, with a change still waiting for its save; what it earns
@@ -136970,6 +137416,7 @@ function gdNeedWhy(n,ct,now){
   const [d0,k0]=near[0],o=T.owner[d0.c];
   if(o!==mi)return `The gold deposit ${k0===1?'1 hex':k0+' hexes'} from the city lies on ${o>=0?esc(T.list[o].n.name)+'’s land':'land nobody holds'}: hold its hex to mine it.`;
   for(const [c,b] of gdMines(n)){const d=gdOfMine(c,b);if(d&&now<d.e&&d.id===d0.id&&c.id!==ct.id)return {have:`The Gold Mine in ${cityLabel(n,c)} already works this deposit.`};}
+  if(typeof gtTaken==='function'){const tk=gtTaken(d0,T,now,null);if(tk&&tk.k==='town')return `The gold town ${tk.nm}${tk.x.id!==myId()?' of '+esc(tk.x.n.name):''} works the gold deposit ${k0===1?'1 hex':k0+' hexes'} from the city.`;}
   return '';
 }
 bldProblemX=(f=>function(n,ct,key){
@@ -136984,8 +137431,9 @@ function gdRowHtml(ct,now){
   const dm=mine?` <button class="linkish small" data-act="ct-demo-ask" data-id="${esc(ct.id)}" data-k="goldmine">Dismantle…</button> Nothing comes back.`:'';
   if(s.st==='dig')return `<b>+${s.r} gold ${s.r===1?'bar':'bars'}</b> a day from ${where}, which runs out in ${esc(fmtDur(s.d.e-now))}.`;
   if(s.st==='lost')return `<b class="gd-idle">Idle:</b> ${T.owner[c.c]!==mi?'the city is not held.':`${where} lies on land you no longer hold.`} It runs out in ${esc(fmtDur(s.d.e-now))}.`;
-  if(s.st==='out')return `<b class="gd-idle">Idle: ${where} has run out.</b>${dm}`;
-  return `<b class="gd-idle">Idle: no gold deposit within reach.</b>${dm}`;
+  const rs=mine?gdResinkSpot(S.nation,ct,now):null,rsb=rs?` <button class="btn sm" data-act="gd-resink" data-id="${esc(ct.id)}">Re-sink the shaft: ${esc(costText(gdResinkCost(S.nation)))}</button> It digs the deposit ${rs[1]===1?'1 hex':rs[1]+' hexes'} away and keeps its upgrades.`:'';
+  if(s.st==='out')return `<b class="gd-idle">Idle: ${where} has run out.</b>${rsb}${dm}`;
+  return `<b class="gd-idle">Idle: no gold deposit within reach.</b>${rsb}${dm}`;
 }
 bldLead=(f=>function(ct,k){if(k!=='goldmine')return f.apply(this,arguments);try{const h=gdRowHtml(ct,Date.now());if(h)return {h,d:true};}catch(e){}return f.apply(this,arguments);})(bldLead);
 bldRow=(f=>function(ct,b,mine,now){const h=f.apply(this,arguments);return (b&&(b.k||b))==='goldmine'?h.replace('>Demolish</button>','>Dismantle: nothing comes back</button>'):h;})(bldRow);
@@ -136998,10 +137446,37 @@ NOTIF_K.gold='Bureau of Mines';
 function gdBell(n,now){
   if(!n||n.npc||OBS||n!==S.nation)return [];const out=[];let T;try{T=territory();}catch(e){return out;}const mi=T.byId[myId()];if(mi===undefined)return out;
   for(const [c,b] of gdMines(n)){if(!(b.d<=now)||T.owner[c.c]!==mi)continue;const s=gdState(c,b,now,T,mi);
-    if(s.st==='out'||s.st==='none')out.push({k:'gold',kl:'Bureau of Mines',txt:`The gold deposit by ${cityLabel(n,c)} has run out, and its Gold Mine stands idle. Dismantle it to free the block; nothing comes back.`,cx:c.id,tab:'b',go:'cities'});}
+    if(s.st==='out'||s.st==='none'){let rs=null;try{rs=gdResinkSpot(n,{id:c.id,c:c.c,rec:c,tT:T},now);}catch(e){}
+      out.push({k:'gold',kl:'Bureau of Mines',txt:rs?`The gold deposit by ${cityLabel(n,c)} has run out. Another lies ${rs[1]===1?'1 hex':rs[1]+' hexes'} away: re-sink the shaft for ${costText(gdResinkCost(n))} and the Gold Mine keeps its upgrades.`:`The gold deposit by ${cityLabel(n,c)} has run out, and its Gold Mine stands idle. Dismantle it to free the block; nothing comes back.`,cx:c.id,tab:'b',go:'cities'});}}
   return out;
 }
 notifItems=(f=>function(now){const r=f.apply(this,arguments);try{if(!ntfMuted('gold'))r.pin.push(...gdBell(S.nation,now||Date.now()));}catch(e){}return r;})(notifItems);
+/* re-sinking the shaft (7 Dec 2026, gold towns idea 22): a Gold Mine whose deposit has run out may switch to another
+   free deposit within GD_REACH of its city, on land the nation holds, for GD_RESINK of its building price, keeping its
+   upgrades. b.rs is when, b.rd the deposit; gdOfMine reads them, and gdDug counts from b.rs. The save that re-sinks it
+   banks the old deposit's last bars first, from the record as it was. */
+const GD_RESINK=0.25;
+function gdResinkCost(n){const b=bCost(n,'goldmine'),o={};for(const r in b)o[r]=Math.max(1,Math.round(b[r]*GD_RESINK));return o;}
+/* the deposit a city's spent mine could re-sink to now: [deposit, hexes], or null */
+function gdResinkSpot(n,ct,now){
+  const c=ct&&ct.rec,b=c&&(c.b||[]).find(x=>x.k==='goldmine');if(!b||!(b.d<=now))return null;const s=gdState(c,b,now,null);if(s.st!=='out'&&s.st!=='none')return null;
+  const T=ct.tT||territory(),mi=T.byId[myId()];if(mi===undefined||T.owner[ct.c]!==mi)return null;
+  for(const [d,k] of gdNear(ct.c,now)){if(T.owner[d.c]!==mi)continue;if(typeof gtTaken==='function'&&gtTaken(d,T,now,null))continue;if(gdMines(n).some(([c2,b2])=>{const q=gdOfMine(c2,b2);return q&&q.id===d.id;}))continue;return [d,k];}
+  return null;
+}
+function gdResink(cid){
+  const now=Date.now(),n0=S.nation,T=territory(),ct=cityState(T).all.find(x=>x.fid===myId()&&x.id===cid),rs=ct?gdResinkSpot(n0,ct,now):null;
+  if(!rs){toast('No free gold deposit lies within reach of this city on your land.');return false;}
+  const cost=gdResinkCost(n0),miss=lacking(cost,stockNow(n0,now));if(miss.length){toast(`You need ${list(miss)} more.`);return false;}
+  const n=ensureCities(clone(n0)),c=n.cities.find(x=>x.id===cid),b=c&&(c.b||[]).find(x=>x.k==='goldmine');if(!b)return false;
+  const st=stockNow(n0,now);for(const r of RES)st[r]-=cost[r]||0;n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;b.rs=now;b.rd=rs[0].id;
+  commit(n);render();toast(`The shaft is re-sunk: the Gold Mine in ${cityLabel(n,c)} digs the deposit ${rs[1]===1?'1 hex':rs[1]+' hexes'} away, at its old rate.`);return true;
+}
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="gd-resink"]');if(!el||!S.nation)return;e.preventDefault();gdResink(el.dataset.id);});
+/* a re-sunk mine keeps b.rs and b.rd through every save */
+NORM_HOOKS.push((n,d)=>{try{const D=new Map();for(const c of (d&&Array.isArray(d.cities)?d.cities:[]))for(const b of (c&&c.b)||[])if(b&&b.k==='goldmine')D.set(c.id,b);
+  for(const c of n.cities||[])for(const b of (c&&c.b)||[]){if(!b||b.k!=='goldmine')continue;delete b.rs;delete b.rd;const o=D.get(c.id);
+    if(o&&Number.isFinite(+o.rs)&&+o.rs>0&&typeof o.rd==='string'&&/^\d{1,2}\.\d{1,5}$/.test(o.rd)){b.rs=+o.rs;b.rd=o.rd;}}}catch(e){}});
 
 /* on the map: a gold ingot on a soft glow, drawn in screen pixels under the cities (the 'screen' stage), GD_PX to 24
    pixels across however far the map is zoomed; close up it sits in the hex's lower right, so one under a city shows */
@@ -137088,9 +137563,528 @@ Object.assign(DC_GLYPH,{
 Object.assign(BLD_ICO,{goldmine:'<path d="M3.5 20.5h17"/><path d="M5.5 20.5 10 6l4.5 14.5M7.4 14.5h5.2"/><circle cx="10" cy="5.5" r="1.8"/><path d="M15 20.5l1.2-3h3.6l1.2 3"/>'});
 HELP_EXT.push({k:'gold',t:'Gold deposits and the Gold Mine',body:()=>`<p>Every region always has <b>${GD_N} gold deposits</b>, drawn on the map as a gold bar. Each one runs out after ${GD_LIFE[0]} to ${GD_LIFE[1]} days, and the moment it does a new one appears somewhere else on the map. Hills and mountains hold gold more often than flat land. Select a deposit's hex to see how long it has left and who holds it.</p>
   <p><b>The Gold Mine</b> goes up in a city with a deposit within ${GD_REACH} hexes, on land you hold, for ${esc(costText(bCost(S.nation,'goldmine')))}. It digs <b>1 gold bar a day</b>, and one more for each of its five upgrades: <b>6 a day at gold</b>. Each upgrade costs twice the one before, so the last ones need a large stockpile and Warehouses to hold it. The mine digs while you hold both its city and the deposit's hex.</p>
-  <p>When its deposit runs out, the mine stands idle and the bell tells you. Dismantle it from its row on the Cities page to free the block. Nothing comes back.</p>
+  <p>When its deposit runs out, the mine stands idle and the bell tells you. If another free deposit lies within ${GD_REACH} hexes of the city, on land you hold, you may <b>re-sink the shaft</b> for a quarter of the mine’s price: it digs the new deposit and keeps its upgrades. Otherwise dismantle it from its row on the Cities page to free the block. Nothing comes back.</p>
+  <p>No city near the gold? A <b>gold town</b> stands on the deposit itself and follows the gold from one deposit to the next (see Gold towns).</p>
   <p><b>Gold</b> has no storage limit and cannot be raided. It sits in a small square beside the five materials on every stockpile bar; tap it to see your mines. Trade it with other nations in one-time exchanges at the nation market (Trade › Market). It is kept for <b>tier III</b> buildings.</p>`});
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.GOLD={RARE,isRare,rareNow,rareRate,rareAdd,rareTake,qtyName,mkTerms,mkEntry,mkReserve,mkView,MK,c3Strip,cxStockSlim,cxMiniStock,rbdShow,goldDeposits,gdLaneAt,gdNear,gdOfMine,gdState,gdDug,goldNow,goldRate,gdBell,gdNeedWhy,gdSays,gdRowHtml,inspectFacts,cityState,territory,myId,buildProblem,cxUpQuote,cxUpList,cxUpProblem,bCost,stockNow,MAP,centerMain};}catch(e){}
+/* ── gold towns (2026-12-07, the owner: "a small gold town, cost a bit of goods/timber/food and oil, whenever a gold
+   deposit spawns within the territory and once the gold is finished the town moves on"; then "build everything as you
+   said", the ideas in gold-town-ideas.md). A Gold Mine needs a city within GD_REACH hexes of a deposit, so gold cost a
+   city: a gold town needs none. It stands on the deposit's own hex, on land the nation holds, and counts toward no city
+   limit (it is no city: no blocks, no district, no land).
+   A nation has one, two from GT_POP2 million people (gtMax). Each is a record in n.gt: {id, nm (its name), f (founded),
+   u (its upgrades: [{s, d}], the level from each d on), fo (1: "Follow the gold", it chooses on its own), w (deposits it
+   worked out before its oldest leg kept), ls (when its hex was first seen held by another), L (its legs)}. A leg is one
+   stay: {c (the hex), dp (the deposit's id, '' while it waits for a strike), s (when it set off, or was founded), a (when
+   it arrived, or was set up), z (when it left), x (1: it stayed until the deposit ran out), b (bars it dug there, once it
+   left), on (the id of the nation whose land it is, under mining rights)}. Legs are only ever added, and a closed one
+   is never changed, so the gold a town dug between two moments follows from its legs alone (gtDug), whichever save
+   counts it: every save banks from the last one's moment (n.au.t) to now, with the legs as they now stand.
+   Digging: GT_RATE[level] bars a day, GT_HAND more for each deposit the town has worked out (old hands), at most GT_MAXR;
+   times the gold rush edict's choice (gtMult); half of it under mining rights (the other half to the land's holder).
+   While it digs it eats GT_UPKEEP a day (gtEcon). When its deposit runs out it moves to the nearest free deposit it may
+   work (gtSpots), GT_HEX_H hours a hex (half along roads) and GT_OIL_HEX oil a hex; with two or more to choose from and
+   "Follow the gold" off, it waits GT_PICK hours for the player to choose. With none, it waits where it is, eating
+   nothing, and sets off the moment one appears. Taken by another nation, it stops; after GT_FLEE hours it flees. ── */
+const GT_COST={goods:150,timber:240,food:360,oil:80},GT_SETUP=6*3600e3,GT_RATE=[0.5,1,1.5],GT_HAND=0.25,GT_MAXR=2,GT_UPKEEP={food:3,oil:1};
+const GT_UP=[{cost:{goods:300,timber:120,oil:160},h:6},{cost:{goods:600,timber:240,oil:320},h:12}],GT_LV=['Camp','Town','Boomtown'];
+const GT_HEX_H=3600e3,GT_OIL_HEX=2,GT_PICK=12*3600e3,GT_FLEE=24*3600e3,GT_GHOST=7*DAY,GT_HUNCH=2*DAY,GT_HUNCH_R=2,GT_POP2=50,GT_SHARE=0.5,GT_KEEP=8,GT_NAME_MAX=30;
+/* a span of time: days and hours past two days (a deposit's life, a long road), else as everywhere else */
+const gtDur=ms=>ms>=2*DAY&&typeof fmtWait==='function'?fmtWait(ms):fmtDur(ms);
+const GT_NAMES=['Lucky Strike','Glitter Gulch','Last Chance','Shovel Hill','Nugget Flats','Fool’s Hope','Pan Hollow','Bright Creek','Sluice Bend','Dustpan','Goldfinch Rise','Pickaxe Ridge','Assayer’s Rest','Golden Fleece','Grubstake','Panhandle','Sunny Seam','Payday','Motherlode','Little Klondike','Prosper Gap','Yellowjacket','Shiny Penny','Tin Cup','Eureka Flats','Two Bits','Hopeful','Glint','Bonanza','Gilded Elbow'];
+const GT_RUSH={open:{m:1.5,t:'Open claims'},charter:{m:1,t:'Chartered company'},licence:{m:0.75,t:'Licence fees'}};
+/* a nation's towns, each well formed */
+function gtList(n){const a=n&&!n.npc&&Array.isArray(n.gt)?n.gt:[];return a.filter(t=>t&&typeof t==='object'&&Array.isArray(t.L)&&t.L.length&&t.L.every(l=>l&&l.c>=0));}
+const gtLeg=t=>t.L[t.L.length-1];
+/* a deposit by its id, as it stood at time t (null if the lane held another then) */
+const gtDep=(dp,t)=>gdById(dp,t);
+/* the deposit a leg works: as it stood when the town set off for it, or arrived */
+function gtLegDep(l){return l&&l.dp?gtDep(l.dp,l.s)||gtDep(l.dp,l.a):null;}
+/* its level at t: one for each upgrade finished by then */
+function gtLv(t,at){let v=0;for(const u of t.u||[])if(u&&u.d<=at)v++;return Math.min(v,GT_RATE.length-1);}
+/* deposits worked out before leg i (old hands) */
+function gtHands(t,i){let v=+t.w||0;for(let j=0;j<i&&j<t.L.length;j++)if(t.L[j].x)v++;return v;}
+function gtWorked(t){return gtHands(t,t.L.length);}
+/* the gold rush edict's choice, from its moment on */
+function gtRushOf(n){const r=n&&n.gtr;return r&&GT_RUSH[r.k]&&Number.isFinite(r.t)?r:null;}
+function gtMult(n,at){const r=gtRushOf(n);return r&&at>=r.t?GT_RUSH[r.k].m:1;}
+/* bars a day at t, on leg i, before any share */
+function gtRateAt(n,t,i,at){return Math.min(GT_MAXR,GT_RATE[gtLv(t,at)]+GT_HAND*gtHands(t,i))*gtMult(n,at);}
+/* whether a town may dig on its leg's hex: on its own nation's land, or on the land of a nation that grants it mining
+   rights (gtGrants), as T has the land now. oid is the town's nation's id, mi its place in T */
+function gtLandOk(l,T,mi,oid){if(!T)return true;const o=T.owner[l.c];if(o<0||o===undefined)return false;if(!l.on)return o===mi;const j=T.byId[l.on];return j!==undefined&&o===j&&gtGrants(T.list[j],oid);}
+/* whether two nations share an alliance, of any kind */
+function gtAllied(a,b){try{if(!a||!b||a===b)return false;const A=alliancesOf(a);return A.length>0&&alliancesOf(b).some(x=>A.includes(x));}catch(e){return false;}}
+/* whether nation x ({id, n}, the land's holder) lets nation oid's towns work its deposits: it named oid, and they are
+   allies */
+function gtGrants(x,oid){return !!(x&&x.n&&!x.npc&&Array.isArray(x.n.gmr)&&x.n.gmr.includes(oid)&&gtAllied(x.id,oid));}
+/* the bars town t of nation n dug on its legs between t0 and t1, for the town's nation (whole, or its share) or, with
+   forLand, for the land's holder (the other share) */
+function gtDugTown(n,t,t0,t1,T,mi,oid,forLand){
+  let v=0;if(!(t1>t0))return 0;
+  t.L.forEach((l,i)=>{
+    if(!l.dp||(forLand&&!l.on))return;const d=gtLegDep(l);if(!d)return;
+    const a=Math.max(t0,l.a),z=Math.min(t1,d.e,Number.isFinite(l.z)?l.z:Infinity);if(!(z>a))return;
+    if(!gtLandOk(l,T,mi,oid))return;
+    const sh=l.on?GT_SHARE:1,cut=[a,z];for(const u of t.u||[])if(u&&u.d>a&&u.d<z)cut.push(u.d);const r=gtRushOf(n);if(r&&r.t>a&&r.t<z)cut.push(r.t);
+    cut.sort((x,y)=>x-y);for(let k=0;k+1<cut.length;k++){const s=cut[k],f=cut[k+1];if(f>s)v+=gtRateAt(n,t,i,(s+f)/2)*sh*(f-s)/DAY;}
+  });
+  return v;
+}
+function gtDug(n,t0,t1,T,mi,oid){let v=0;for(const t of gtList(n))v+=gtDugTown(n,t,t0,t1,T,mi,oid,false);return v;}
+/* what the land's holder (nation id lid) earns from other nations' towns working its land under mining rights */
+function gtShareIn(lid,t0,t1,T){
+  let v=0;if(!T||!(t1>t0))return 0;
+  T.list.forEach((x,j)=>{if(x.npc||x.id===lid)return;for(const t of gtList(x.n))if(t.L.some(l=>l.on===lid))v+=gtDugTown(x.n,t,t0,t1,T,j,x.id,true);});
+  return v;
+}
+/* where a town stands now: {st, l (its leg), d (its deposit), r (bars a day, its own share), p (the leg before, while
+   it travels)}. st: 'setup' (being set up), 'travel', 'dig', 'lost' (its hex held by another), 'out' (its deposit has
+   run out), 'wait' (no deposit to go to) */
+function gtState(n,t,now,T,mi,oid){
+  const i=t.L.length-1,l=t.L[i],p=i>0?t.L[i-1]:null;
+  if(now<l.a)return {st:i===0?'setup':'travel',l,p,d:gtLegDep(l)};
+  if(!l.dp)return {st:'wait',l};
+  const d=gtLegDep(l);if(!d||now>=d.e)return {st:'out',l,d};
+  if(T&&!gtLandOk(l,T,mi,oid))return {st:'lost',l,d};
+  return {st:'dig',l,d,r:gtRateAt(n,t,i,now)*(l.on?GT_SHARE:1)};
+}
+/* the bars a day a nation's towns dig now, and what it is owed from towns on its land */
+function gtRate(n,now,T,mi,oid){let r=0;for(const t of gtList(n)){const s=gtState(n,t,now,T,mi,oid);if(s.st==='dig')r+=s.r;}return r;}
+function gtShareRate(lid,now,T){let r=0;if(!T)return 0;T.list.forEach((x,j)=>{if(x.npc||x.id===lid)return;for(const t of gtList(x.n)){const s=gtState(x.n,t,now,T,j,x.id);if(s.st==='dig'&&s.l.on===lid)r+=s.r;}});return r;}
+/* who works a deposit: any nation's Gold Mine (gdOfMine), or any nation's town on its way to it or digging it (but
+   skip, the town asking); null if nobody. self {id, n}: that nation's record as it is being changed, read in place of
+   the saved one (so a town that has just moved in this same tick holds its new deposit) */
+function gtTaken(d,T,now,skip,self){
+  if(!d||!T)return null;
+  for(let j=0;j<T.list.length;j++){const x=T.list[j];if(x.npc)continue;const xn=self&&self.n&&x.id===self.id?self.n:x.n;
+    for(const [c,b] of gdMines(xn)){const q=gdOfMine(c,b);if(q&&q.id===d.id)return {k:'mine',x,nm:cityLabel(xn,c)};}
+    for(const t of gtList(xn)){if(t===skip)continue;const l=gtLeg(t);if(l.dp===d.id&&!Number.isFinite(l.z))return {k:'town',x,t,nm:t.nm};}}
+  return null;
+}
+/* where a nation's town may go or be founded at time now: free deposits on its own land ('own'), on an ally's that
+   grants it mining rights ('rights', on: that nation's id), or on a hex nobody holds beside its land ('claim', a land
+   credit takes it); each with its distance from hex `from` (or 0). Nearest first. */
+function gtSpots(n,now,T,mi,oid,skip,from){
+  const out=[];if(!T||mi===undefined)return out;
+  for(const d of goldDeposits(now)){
+    if(gtTaken(d,T,now,skip,{id:oid,n}))continue;const o=T.owner[d.c];let s=null;
+    if(o===mi)s={d,how:'own'};
+    else if(o>=0){const x=T.list[o];if(x&&gtGrants(x,oid))s={d,how:'rights',on:x.id};}
+    else{for(let k=0;k<6;k++){const j=MAP.nbr[d.c*6+k];if(j>=0&&T.owner[j]===mi){s={d,how:'claim'};break;}}}
+    if(!s)continue;s.k=from>=0?hexDist(from,d.c):0;s.h=from>=0?gtTravel(from,d.c,T,mi):0;
+    if(now+s.h>=d.e)continue;out.push(s);
+  }
+  return out.sort((a,b)=>a.k-b.k||a.d.k-b.d.k);
+}
+/* hours on the road from hex a to hex b: GT_HEX_H a hex, half that when both ends lie on one network of the nation's
+   own roads, railways, bridges or tunnels (mpNets) */
+function gtTravel(a,b,T,mi){
+  const k=hexDist(a,b);let f=1;
+  try{if(T&&mi!==undefined){const N=mpNets(T,mi,Date.now());if(N.on(a)&&N.on(b)&&N.netOf(a)===N.netOf(b))f=0.5;}}catch(e){}
+  return Math.round(k*GT_HEX_H*f);
+}
+const gtOil=k=>GT_OIL_HEX*k;
+/* closing a town's last leg at z: x, it stayed until the deposit ran out; b, the bars it dug there */
+function gtClose(n,t,z,x,T,mi,oid){
+  const l=gtLeg(t);if(Number.isFinite(l.z))return;l.z=Math.max(l.s,z);if(x)l.x=1;
+  if(l.dp){const v=gtDugTown(n,t,l.a,l.z,T,mi,oid,false);l.b=Math.round(v*10)/10;}
+  while(t.L.length>GT_KEEP){const o=t.L.shift();if(o&&o.x)t.w=(+t.w||0)+1;}
+}
+/* a new leg: to spot sp (from gtSpots), setting off at s */
+function gtGoLeg(t,sp,s){const l={c:sp.d.c,dp:sp.d.id,s,a:s+sp.h};if(sp.on)l.on=sp.on;t.L.push(l);return l;}
+/* a town's place in the world, worked out each save before the gold is banked (the gold hook calls it), so that a move
+   made at a later save still counts the bars dug since it was due:
+     out    the deposit ran out at e. With "Follow the gold" on, or one place or none to go, it decides at e; otherwise at
+            e + GT_PICK, unless the player chose first (gtSend). It goes to the nearest free deposit it may work without
+            a land credit, setting off at that moment, or waits where it stands from e.
+     wait   it sets off for the nearest free deposit the moment one stands on land it may work.
+     lost   another holds its hex: after GT_FLEE it flees to the nearest free deposit, or back to the capital to wait. It
+            needs no oil to flee.
+   A move costs gtOil a hex, taken from the stockpile now; without the oil the town stays put (t.no) until it has it, and
+   then sets off from that moment. Returns the toasts. */
+function gtTick(n,now,T){
+  const out=[];if(!n||n.npc||!Array.isArray(n.gt)||!n.gt.length)return out;
+  T=T||territory();const oid=myId(),mi=T.byId[oid];if(mi===undefined)return out;
+  const oilHas=()=>num0(n.stock&&n.stock.oil),pay=k=>{if(!n.stock)return false;const v=gtOil(k);if(oilHas()+1e-6<v)return false;n.stock.oil=Math.round((oilHas()-v)*100)/100;return true;};
+  for(const t of gtList(n)){
+    const s=gtState(n,t,now,T,mi,oid),l=s.l;
+    if(s.st==='lost'){
+      if(!(t.ls>0)){t.ls=now;continue;}
+      const z=t.ls+GT_FLEE;if(now<z)continue;
+      gtClose(n,t,z,0,T,mi,oid);delete t.ls;
+      const sp=gtSpots(n,z,T,mi,oid,t,l.c).filter(x=>x.how!=='claim')[0];
+      if(sp){gtGoLeg(t,sp,z);out.push(`${t.nm} fled the land it lost and set off for a deposit ${gtHexes(sp.k)} away.`);}
+      else{const cap=cellOf(n.loc),h=cap>=0?gtTravel(l.c,cap,T,mi):0;t.L.push({c:cap>=0?cap:l.c,dp:'',s:z,a:z+h});out.push(`${t.nm} fled the land it lost and fell back to the capital, to wait for a strike.`);}
+      continue;
+    }
+    if(t.ls)delete t.ls;
+    if(s.st==='out'){
+      const e=s.d?s.d.e:l.a,sp=gtSpots(n,now,T,mi,oid,t,l.c).filter(x=>x.how!=='claim'),due=e+(t.fo||sp.length<=1?0:GT_PICK);
+      if(now<due)continue;
+      if(!sp.length){gtClose(n,t,e,s.d?1:0,T,mi,oid);t.L.push({c:l.c,dp:'',s:e,a:e});delete t.no;out.push(`${t.nm}’s deposit has run out and no other is free on your land: it waits for the next strike.`);continue;}
+      if(!pay(sp[0].k)){if(!t.no)t.no=now;continue;}
+      const go=t.no?Math.max(due,now):Math.max(due,sp[0].d.a);delete t.no;
+      gtClose(n,t,e,s.d?1:0,T,mi,oid);gtGoLeg(t,sp[0],go);
+      out.push(`${t.nm}’s deposit has run out. It packed up and set off for the deposit ${gtHexes(sp[0].k)} away, for ${gtOil(sp[0].k)} oil${go+sp[0].h>now?`; it arrives in ${gtDur(go+sp[0].h-now)}`:''}.`);
+      continue;
+    }
+    if(s.st==='wait'){
+      const sp=gtSpots(n,now,T,mi,oid,t,l.c).filter(x=>x.how!=='claim')[0];if(!sp)continue;
+      if(!pay(sp.k)){if(!t.no)t.no=now;continue;}
+      const go=t.no?now:Math.max(l.a,sp.d.a);delete t.no;
+      gtClose(n,t,go,0,T,mi,oid);gtGoLeg(t,sp,go);
+      out.push(`Gold struck ${gtHexes(sp.k)} from ${t.nm}: the town has packed up and set off for it${go+sp.h>now?`, arriving in ${gtDur(go+sp.h-now)}`:''}.`);
+    }
+  }
+  return out;
+}
+const gtHexes=k=>k===1?'1 hex':k+' hexes';
+/* whether a save would change a town now (the minute timer below saves when it would) */
+function gtWants(n,now){
+  try{if(!n||n.npc||!Array.isArray(n.gt)||!n.gt.length||OBS)return false;const T=territory(),oid=myId(),mi=T.byId[oid];if(mi===undefined)return false;
+    for(const t of gtList(n)){const s=gtState(n,t,now,T,mi,oid);
+      if(s.st==='lost'&&(!(t.ls>0)||now>=t.ls+GT_FLEE))return true;
+      if(s.st!=='lost'&&t.ls)return true;
+      if(s.st==='out'||s.st==='wait'){const sp=gtSpots(n,now,T,mi,oid,t,s.l.c).filter(x=>x.how!=='claim');if(!sp.length&&s.st==='wait')continue;
+        if(s.st==='out'){const e=s.d?s.d.e:s.l.a;if(now<e+(t.fo||sp.length<=1?0:GT_PICK))continue;if(!sp.length)return true;}
+        if(num0(stockNow(n,now).oil)+1e-6>=gtOil(sp[0].k))return true;if(!t.no)return true;}}
+  }catch(e){}
+  return false;
+}
+setInterval(()=>{try{if(!S.nation||document.hidden||OBS)return;const now=Date.now();if(gtWants(S.nation,now)){commit(clone(S.nation));render();}}catch(e){}},60000);
+/* ── what a player does with gold towns ── */
+const gtCabK=n=>{try{return cabFx(n).cost||1;}catch(e){return 1;}};
+function gtCost(n){const k=gtCabK(n),o={};for(const r in GT_COST)o[r]=Math.max(1,Math.round(GT_COST[r]*k));return o;}
+function gtUpCost(n,i){const U=GT_UP[i];if(!U)return null;const k=gtCabK(n),o={};for(const r in U.cost)o[r]=Math.max(1,Math.round(U.cost[r]*k));return o;}
+/* how many towns a nation may have: one, and a second from GT_POP2 million people */
+function gtMax(n){try{return popNow(n,Date.now())>=GT_POP2?2:1;}catch(e){return 1;}}
+function gtById(n,id){return gtList(n).find(t=>t.id===id)||null;}
+/* a name for a new town: from GT_NAMES by the hex, never one the nation already uses */
+function gtNameFor(n,cell){const used=new Set(gtList(n).map(t=>t.nm.toLowerCase()));const i=hash('gtn:'+(n.seed||n.name)+':'+cell)%GT_NAMES.length;
+  for(let k=0;k<GT_NAMES.length;k++){const v=GT_NAMES[(i+k)%GT_NAMES.length];if(!used.has(v.toLowerCase()))return v;}return 'Gold Town '+(gtList(n).length+1);}
+/* the spot on hex cell a town (or a new one, t null) may take now, with T and the nation's place in it */
+function gtSpotAt(n,t,cell,now){const T=territory(),oid=myId(),mi=T.byId[oid];if(mi===undefined)return {T,mi,oid,sp:null,s:null};
+  const s=t?gtState(n,t,now,T,mi,oid):null;return {T,mi,oid,s,sp:gtSpots(n,now,T,mi,oid,t,s?s.l.c:-1).find(x=>x.d.c===cell)||null};}
+/* why a gold town cannot be founded on hex cell now ('' if it can) */
+function gtFoundWhy(n,cell,now){
+  if(!n||!n.name||n.npc)return 'Found your nation first.';if(cellOf(n.loc)<0)return 'Settle on the map first.';
+  const have=gtList(n).length,mx=gtMax(n);if(have>=mx)return mx<2?`You have a gold town already. A second comes at ${GT_POP2} million people.`:'You have two gold towns, the most a nation may have.';
+  const d=gdAt(cell,now);if(!d)return 'There is no gold deposit here.';
+  const {T,sp}=gtSpotAt(n,null,cell,now),tk=gtTaken(d,T,now,null);
+  if(tk)return tk.k==='mine'?`The Gold Mine in ${tk.nm} already works this deposit.`:`The gold town ${tk.nm} already works this deposit.`;
+  if(!sp){const o=T.owner[cell];return o>=0?`This deposit lies on ${T.list[o].n.name}’s land, which has not granted you mining rights.`:'This deposit lies on land nobody holds, away from yours: hold its hex, or a hex beside it, first.';}
+  if(now+GT_SETUP>=d.e)return 'This deposit runs out before a town could be set up on it.';
+  if(sp.how==='claim'&&landCredits(n)<1)return 'Taking this deposit’s hex needs a land credit, and you have none.';
+  const miss=lacking(gtCost(n),stockNow(n,now));if(miss.length)return `You need ${list(miss)} more.`;
+  return '';
+}
+function gtSaved(msg){render();try{if(rbdOpen==='gold'&&document.getElementById('rbd-root'))rbdShow('gold');}catch(e){}try{updateMapPanel();redrawMaps();}catch(e){}if(msg)toast(msg);}
+/* founding: on a hex nobody holds, the land credit takes it first (writeClaims saves on its own) */
+function gtFound(cell){
+  let now=Date.now();const why=gtFoundWhy(S.nation,cell,now);if(why){toast(why);return false;}
+  {const {sp}=gtSpotAt(S.nation,null,cell,now);if(sp&&sp.how==='claim'){if(!writeClaims([cell],null))return false;now=Date.now();const w=gtFoundWhy(S.nation,cell,now);if(w){toast(w);return false;}}}
+  const {sp}=gtSpotAt(S.nation,null,cell,now);if(!sp)return false;
+  const n=clone(S.nation),st=stockNow(S.nation,now),cost=gtCost(S.nation);for(const r of RES)st[r]-=cost[r]||0;n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
+  const ids=new Set(gtList(n).map(t=>t.id));let id='1';while(ids.has(id))id=String(+id+1);
+  const t={id,nm:gtNameFor(n,cell),f:now,u:[],fo:0,w:0,L:[{c:cell,dp:sp.d.id,s:now,a:now+GT_SETUP}]};if(sp.on)t.L[0].on=sp.on;
+  n.gt=(Array.isArray(n.gt)?n.gt.filter(x=>x&&typeof x==='object'):[]).concat(t);
+  if(Array.isArray(n.log)){n.log.unshift({t:now,k:'gtfound',a:t.nm,b:landName(cell)});n.log=n.log.slice(0,60);}
+  commit(n);gtSaved(`Prospectors are setting up ${t.nm} on the deposit. It starts digging in ${gtDur(GT_SETUP)}, half a bar a day to begin with.`);return true;
+}
+/* sending a town on, to the deposit on hex cell, now: once its deposit has run out, while it waits, or once its hex is
+   lost */
+function gtSendWhy(n,t,cell,now){
+  if(!t)return 'No such town.';const {s,sp}=gtSpotAt(n,t,cell,now);if(!s)return 'Settle on the map first.';
+  if(!['out','wait','lost'].includes(s.st))return s.st==='dig'?`${t.nm} is still digging. It moves on once its deposit runs out.`:`${t.nm} is on its way already.`;
+  if(!sp)return 'That deposit is not free for this town.';
+  if(sp.how==='claim'&&landCredits(n)<1)return 'Taking that deposit’s hex needs a land credit, and you have none.';
+  if(num0(stockNow(n,now).oil)+1e-6<gtOil(sp.k))return `The wagons need ${gtOil(sp.k)} oil for ${gtHexes(sp.k)}.`;
+  return '';
+}
+function gtSend(id,cell){
+  let now=Date.now();const why=gtSendWhy(S.nation,gtById(S.nation,id),cell,now);if(why){toast(why);return false;}
+  {const {sp}=gtSpotAt(S.nation,gtById(S.nation,id),cell,now);if(sp&&sp.how==='claim'){if(!writeClaims([cell],null))return false;now=Date.now();}}
+  const n=clone(S.nation),t=gtById(n,id),{T,mi,oid,s,sp}=gtSpotAt(n,t,cell,now);if(!sp||!s)return false;
+  const st=stockNow(S.nation,now);st.oil-=gtOil(sp.k);n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
+  const ran=s.st==='out'&&s.d;gtClose(n,t,ran?s.d.e:now,ran?1:0,T,mi,oid);delete t.ls;delete t.no;gtGoLeg(t,sp,now);
+  commit(n);gtSaved(`${t.nm} has packed up and set off, ${gtHexes(sp.k)}, for ${gtOil(sp.k)} oil. It arrives in ${gtDur(sp.h)}.`);return true;
+}
+function gtUpWhy(n,t,now){
+  if(!t)return 'No such town.';if((t.u||[]).some(u=>u&&u.d>now))return 'Its upgrade is under way.';
+  const i=(t.u||[]).length;if(i>=GT_UP.length)return `${t.nm} is a ${GT_LV[GT_LV.length-1]}, as big as a gold town grows.`;
+  const miss=lacking(gtUpCost(n,i),stockNow(n,now));if(miss.length)return `You need ${list(miss)} more.`;return '';
+}
+function gtUpgrade(id){
+  const now=Date.now(),why=gtUpWhy(S.nation,gtById(S.nation,id),now);if(why){toast(why);return false;}
+  const n=clone(S.nation),t=gtById(n,id),i=(t.u||[]).length,cost=gtUpCost(S.nation,i),st=stockNow(S.nation,now);for(const r of RES)st[r]-=cost[r]||0;n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
+  t.u=(t.u||[]).concat({s:now,d:now+GT_UP[i].h*3600e3});commit(n);gtSaved(`${t.nm} is growing into a ${GT_LV[i+1]}: ready in ${gtDur(GT_UP[i].h*3600e3)}.`);return true;
+}
+function gtNameProblem(n,t,nm){
+  if(nm.length<2||!/\p{L}/u.test(nm))return 'Give the town a name of at least two characters, with a letter in it.';
+  if(gtList(n).some(o=>o.id!==t.id&&o.nm.toLowerCase()===nm.toLowerCase()))return 'You already have a gold town called '+nm+'.';return '';
+}
+function gtRename(id,raw){
+  const t0=gtById(S.nation,id);if(!t0)return false;const nm=c3CleanName(raw,GT_NAME_MAX);if(nm===t0.nm)return true;
+  const why=gtNameProblem(S.nation,t0,nm);if(why){toast(why);return false;}
+  const n=clone(S.nation),t=gtById(n,id),old=t.nm;t.nm=nm;commit(n);gtSaved(`${old} is now called ${nm}.`);return true;
+}
+function gtFollow(id,on){const n=clone(S.nation),t=gtById(n,id);if(!t)return;t.fo=on?1:0;commit(n);gtSaved(on?`${t.nm} will follow the gold on its own.`:`${t.nm} will ask where to go when its deposit runs out.`);}
+/* mining rights: the allies a nation lets work the deposits on its land (n.gmr, their ids) */
+function gtRights(aid,on){
+  const me=myId();if(!aid||aid===me||!S.nation)return;if(on&&!gtAllied(me,aid)){toast('Mining rights are for allies only.');return;}
+  const n=clone(S.nation);let g=(Array.isArray(n.gmr)?n.gmr:[]).filter(x=>typeof x==='string'&&x!==aid);if(on)g.push(aid);
+  if(g.length)n.gmr=g.slice(0,20);else delete n.gmr;const x=findNation(aid);commit(n);
+  gtSaved(on?`${x?x.n.name:'Your ally'} may now work the gold deposits on your land, and you keep half of what its towns dig there.`:`${x?x.n.name:'That nation'} may no longer work the gold deposits on your land.`);
+}
+/* every save keeps n.gt (at most two towns), n.gtr (the gold rush edict's choice) and n.gmr (mining rights) well formed */
+NORM_HOOKS.push((n,d)=>{
+  delete n.gt;delete n.gtr;delete n.gmr;if(!d)return;
+  const fin=v=>Number.isFinite(+v)&&+v>0,num=v=>+v;
+  if(Array.isArray(d.gt)){const out=[];
+    for(const t of d.gt.slice(0,2)){if(!t||typeof t!=='object'||!Array.isArray(t.L)||!fin(t.f))continue;
+      const L=[];for(const l of t.L.slice(-(GT_KEEP+1))){if(!l||typeof l!=='object'||!Number.isInteger(l.c)||l.c<0||!fin(l.s)||!fin(l.a))continue;
+        const v={c:l.c,dp:typeof l.dp==='string'&&/^\d{1,2}\.\d{1,5}$/.test(l.dp)?l.dp:'',s:num(l.s),a:Math.max(num(l.s),num(l.a))};
+        if(fin(l.z))v.z=Math.max(v.s,num(l.z));if(l.x===1)v.x=1;if(Number.isFinite(+l.b)&&+l.b>=0)v.b=Math.min(1e5,Math.round(+l.b*10)/10);if(typeof l.on==='string'&&l.on&&l.on.length<=64)v.on=l.on;L.push(v);}
+      if(!L.length)continue;
+      const v={id:typeof t.id==='string'&&/^\d{1,2}$/.test(t.id)?t.id:String(out.length+1),nm:c3CleanName(t.nm,GT_NAME_MAX)||GT_NAMES[0],f:num(t.f),
+        u:(Array.isArray(t.u)?t.u:[]).filter(u=>u&&fin(u.s)&&fin(u.d)).slice(0,GT_UP.length).map(u=>({s:num(u.s),d:Math.max(num(u.s),num(u.d))})),fo:t.fo===1?1:0,w:Number.isInteger(t.w)&&t.w>=0?Math.min(t.w,9999):0,L};
+      if(fin(t.ls))v.ls=num(t.ls);if(fin(t.no))v.no=num(t.no);if(!out.some(o=>o.id===v.id))out.push(v);}
+    if(out.length)n.gt=out;}
+  const r=d.gtr;if(r&&typeof r==='object'&&GT_RUSH[r.k]&&fin(r.t))n.gtr={k:r.k,t:num(r.t)};
+  if(Array.isArray(d.gmr)){const g=d.gmr.filter(x=>typeof x==='string'&&x&&x.length<=64).slice(0,20);if(g.length)n.gmr=g;}
+});
+
+/* upkeep while a town digs, and what the gold rush edict's choice does: the Chartered company lifts the economy
+   (GT_CHARTER), Licence fees bring goods (GT_LICENCE a day, through STOCK_ADDS, so the cabinet briefings stay last);
+   both while the nation has a gold town. Upkeep rides on the
+   city aggregate as a.upX, beside the charge for land cut off from the capital (it copies, never changes, that one's
+   object), so economy() counts it as demand; a.gtUp and a.gtN name it in the stockpile's breakdown. */
+const GT_CHARTER=0.01,GT_LICENCE=3;
+cityState=(f=>function(T){
+  const v=f.apply(this,arguments);if(!v||v._gt)return v;v._gt=1;
+  try{const now=Date.now();T.list.forEach((x,hi)=>{
+    if(x.npc)return;const a=v.agg[hi],L=gtList(x.n);if(!a||!L.length)return;
+    const r=gtRushOf(x.n);if(r&&r.k==='charter'&&now>=r.t)a.prosper=(a.prosper||0)+GT_CHARTER;
+    let k=0;for(const t of L)if(gtState(x.n,t,now,T,hi,x.id).st==='dig')k++;if(!k)return;
+    const X=a.upX?{...a.upX}:{food:0,timber:0,iron:0,oil:0,goods:0},up={};for(const q in GT_UPKEEP){up[q]=GT_UPKEEP[q]*k;X[q]=(X[q]||0)+up[q];}
+    a.upX=X;a.gtUp=up;a.gtN=k;});}catch(e){}
+  return v;
+})(cityState);
+const gtLicence=n=>{const r=gtRushOf(n);return !!r&&r.k==='licence'&&gtList(n).length>0;};
+STOCK_ADDS.push(n=>gtLicence(n)?{goods:GT_LICENCE}:null);
+rbdParts=(f=>function(n,r){
+  const P=f.apply(this,arguments);
+  try{if(!P)return P;const E=economy(),i=E.byDoc.get(n);if(i===undefined)return P;const a=cityState(E.T).agg[i],v=a&&a.gtUp&&a.gtUp[r];
+    if(v>=0.05)P.used.push([`Gold towns at work (${a.gtN===1?'one':fmt0(a.gtN)})`,-v]);
+    if(r==='goods'&&gtLicence(n)&&Array.isArray(P.stock))P.stock.push(['Licence fees from the gold towns',GT_LICENCE]);}catch(e){}
+  return P;
+})(rbdParts);
+
+/* what a town is doing, in a sentence: for its own nation (mine) or anyone else's */
+function gtSays(n,t,s,now,T,mine){
+  const where=c=>esc(landName(c));
+  if(s.st==='setup')return `Being set up on a gold deposit in ${where(s.l.c)}: it starts digging in ${gtDur(s.l.a-now)}.`;
+  if(s.st==='travel')return `On the road to ${s.d?'a gold deposit':'wait'} in ${where(s.l.c)}: it arrives in ${gtDur(s.l.a-now)}.`;
+  if(s.st==='dig'){const on=s.l.on?findNation(s.l.on):null;return `Digging ${fmtAmt(s.r)} gold ${s.r===1?'bar':'bars'} a day${on?` on ${esc(on.n.name)}’s land, which keeps as much again`:''}. Its deposit runs out in ${gtDur(s.d.e-now)}.`;}
+  if(s.st==='lost'){const o=T&&T.owner[s.l.c],x=o>=0?T.list[o]:null;return `Stopped: ${x?esc(x.n.name)+' holds':'nobody holds'} its hex.${mine&&t.ls?` It flees in ${gtDur(Math.max(0,t.ls+GT_FLEE-now))} unless the hex is retaken.`:''}`;}
+  if(s.st==='out')return mine?(t.no?`Its deposit has run out, and its wagons are short of oil to move on.`:`Its deposit has run out: it is packing up.`):'Its deposit has run out: it is packing up.';
+  return mine&&t.no?'Waiting for a strike, and short of oil to set off.':'Waiting for a strike on its nation’s land.';
+}
+const gtBars=t=>t.L.reduce((v,l)=>v+(+l.b||0),0);
+const GT_ICO='<svg class="lg-t" width="20" height="15" viewBox="0 0 20 15" aria-hidden="true"><path d="M1.5 13.5 6 4l4.5 9.5Z" fill="#f3e6c4" stroke="#5c3f05" stroke-width="1" stroke-linejoin="round"/><path d="M8.5 13.5 11.3 8l2.7 5.5Z" fill="#f3e6c4" stroke="#5c3f05" stroke-width="1" stroke-linejoin="round"/><path d="M14 13.5 16.5 3.5 19 13.5M15 9.5h3" fill="none" stroke="#5c3f05" stroke-width="1.1" stroke-linecap="round"/><circle cx="16.5" cy="3.5" r="1.4" fill="#d9a514" stroke="#5c3f05" stroke-width=".8"/></svg>';
+
+/* the bell (Bureau of Mines): a strike on the nation's land, a town to send on, short of oil, or stopped on land lost */
+function gtBell(n,now){
+  if(!n||n.npc||OBS||n!==S.nation)return [];const out=[];let T;try{T=territory();}catch(e){return out;}
+  const oid=myId(),mi=T.byId[oid];if(mi===undefined||cellOf(n.loc)<0)return out;const towns=gtList(n),room=towns.length<gtMax(n);
+  for(const t of towns){const s=gtState(n,t,now,T,mi,oid),l=s.l,it=txt=>out.push({k:'gold',kl:'Bureau of Mines',txt,go:'map',dl:'gt:'+l.c});
+    if(s.st==='lost')it(`${t.nm} stands on land another nation holds and has stopped digging. Retake the hex within ${gtDur(Math.max(0,(t.ls||now)+GT_FLEE-now))}, or the town flees.`);
+    else if((s.st==='out'||s.st==='wait')&&t.no){const sp=gtSpots(n,now,T,mi,oid,t,l.c).filter(x=>x.how!=='claim')[0];if(sp)it(`${t.nm} is ready to move on, but its wagons need ${gtOil(sp.k)} oil for the ${gtHexes(sp.k)} to the next deposit.`);}
+    else if(s.st==='out'){const sp=gtSpots(n,now,T,mi,oid,t,l.c),e=s.d?s.d.e:l.a;if(sp.length>=2&&!t.fo)it(`${t.nm}’s deposit has run out. Choose where it goes next on the map; otherwise it sets off for the nearest in ${gtDur(Math.max(0,e+GT_PICK-now))}.`);}
+    else if(s.st==='wait'&&now-l.a<DAY)it(`${t.nm}’s deposit has run out and no other is free on your land. It waits, eating nothing, and sets off the moment gold is struck.`);}
+  const CS=cityState(T).all.filter(c=>c.fid===oid&&c.active&&T.owner[c.c]===mi);
+  for(const d of goldDeposits(now)){
+    if(T.owner[d.c]!==mi||now-d.a>3*DAY||gtTaken(d,T,now,null))continue;
+    let near=null,nk=Infinity;for(const c of CS){const k=hexDist(c.c,d.c);if(k<nk){nk=k;near=c;}}
+    const reach=CS.filter(c=>gdNear(c.c,now).some(([x])=>x.id===d.id)&&!c.done.includes('goldmine')&&!c.prog.some(b=>b.k==='goldmine')).sort((a,b)=>hexDist(a.c,d.c)-hexDist(b.c,d.c))[0];
+    if(!room&&!reach)continue;
+    const opts=[room?'found a gold town on it':'',reach?`build a Gold Mine in ${reach.nm}`:''].filter(Boolean);
+    out.push({k:'gold',kl:'Bureau of Mines',txt:`Gold struck${near?` near ${near.nm}`:' on your land'}! ${cap1(opts.join(', or '))}. It lasts ${gtDur(d.e-now)}.`,go:'map',dl:'gt:'+d.c});
+  }
+  return out;
+}
+notifItems=(f=>function(now){const r=f.apply(this,arguments);try{if(!ntfMuted('gold'))r.pin.push(...gtBell(S.nation,now||Date.now()));}catch(e){}return r;})(notifItems);
+/* a notice of the Bureau's opens the map on its hex */
+function gtShow(c){if(!(c>=0&&c<MAP.N))return;let own=false;try{const T=territory();own=T.owner[c]===T.byId[myId()];}catch(e){}
+  const pick=()=>{S.mapSel=null;S.mapTarget=null;S.mapClaim=null;S.mapSite=null;if(own){S.mapCell=c;S.mapInspect=null;}else{S.mapCell=null;S.mapInspect=c;}};
+  try{rbdHide();}catch(e){}centerMain(c,NEAR_Z+1);pick();if(S.view!=='map'){go('map');pick();}updateMapPanel();redrawMaps();}
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="nt-go"][data-dl^="gt:"]');if(!el)return;const c=+el.dataset.dl.slice(3);setTimeout(()=>gtShow(c),0);},true);
+
+/* on the map, drawn for every nation: a town (tents and a headframe) on its hex; on the road, a wagon on a dotted trail;
+   a ghost town (grey tents) where one worked a deposit out in the last GT_GHOST; and, for the player's own nation with a
+   town, the prospectors' hunch: a dashed ring where a deposit will appear within GT_HUNCH, near its land */
+function gtDrawTents(g,ghost){
+  g.lineWidth=1.1;g.lineJoin='round';g.strokeStyle=ghost?'rgba(90,90,90,.75)':'#5c3f05';g.fillStyle=ghost?'rgba(205,205,205,.7)':'#f3e6c4';
+  g.beginPath();g.moveTo(-5.2,3.4);g.lineTo(-2.4,-2.8);g.lineTo(0.4,3.4);g.closePath();g.fill();g.stroke();
+  g.beginPath();g.moveTo(-0.6,3.4);g.lineTo(1.4,-0.6);g.lineTo(3.4,3.4);g.closePath();g.fill();g.stroke();
+  if(ghost)return;
+  g.beginPath();g.moveTo(3.2,3.4);g.lineTo(4.9,-4.2);g.lineTo(6.6,3.4);g.moveTo(3.9,0.4);g.lineTo(5.9,0.4);g.stroke();
+  g.beginPath();g.arc(4.9,-4.2,1.25,0,Math.PI*2);g.fillStyle='#d9a514';g.fill();g.stroke();
+}
+function gtDrawWagon(g){
+  g.lineWidth=1;g.strokeStyle='#5c3f05';g.fillStyle='#a0723c';g.beginPath();g.rect(-3.4,-0.6,6.8,2.4);g.fill();g.stroke();
+  g.beginPath();g.moveTo(-3,-0.6);g.quadraticCurveTo(0,-5,3,-0.6);g.closePath();g.fillStyle='#f3e6c4';g.fill();g.stroke();
+  g.fillStyle='#3b2a10';for(const x of [-2.1,2.1]){g.beginPath();g.arc(x,2.2,1.1,0,Math.PI*2);g.fill();}
+}
+function gtHunch(n,now,T){
+  const out=[];if(!n||!gtList(n).length||!T)return out;const mi=T.byId[myId()];if(mi===undefined)return out;
+  for(let k=0;k<GD_N;k++){const d=gdLaneAt(k,now);if(!d||d.e-now>GT_HUNCH)continue;const nx=gdLaneAt(k,d.e);if(!nx||MAP.T[nx.c]<2)continue;
+    if(fsBall(MAP.nbr,nx.c,GT_HUNCH_R).some(([c])=>T.owner[c]===mi))out.push(nx);}
+  return out;
+}
+function gtGlyphs(M){
+  const {g,s,ox,oy,w,h,T}=M;if(!T)return;const now=Date.now(),hx=HEX_W*s,W=clamp(hx*0.6,14,26),k=W/12,dx=hx>=24?-hx*0.2:0,dy=hx>=24?hx*0.14:0;
+  const at=(c,f,a)=>{const x=MAP.cx[c]*s+ox+dx,y=MAP.cy[c]*s+oy+dy;if(x<-W||y<-W||x>w+W||y>h+W)return;g.save();g.translate(x,y);g.scale(k,k);if(a)g.globalAlpha=a;f();g.restore();};
+  const here=new Set();
+  T.list.forEach(x=>{if(x.npc)return;for(const t of gtList(x.n)){const i=t.L.length-1,l=t.L[i];
+    if(now<l.a&&i>0){const p=t.L[i-1],f=clamp((now-l.s)/Math.max(1,l.a-l.s),0,1),x0=MAP.cx[p.c]*s+ox,y0=MAP.cy[p.c]*s+oy,x1=MAP.cx[l.c]*s+ox,y1=MAP.cy[l.c]*s+oy;
+      g.save();g.setLineDash([3,4]);g.lineWidth=1.6;g.strokeStyle='rgba(92,63,5,.8)';g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();g.restore();
+      const wx=x0+(x1-x0)*f,wy=y0+(y1-y0)*f;if(wx>-W&&wy>-W&&wx<w+W&&wy<h+W){g.save();g.translate(wx,wy);g.scale(k,k);gtDrawWagon(g);g.restore();}continue;}
+    here.add(l.c);at(l.c,()=>gtDrawTents(g,false),now<l.a?0.55:1);}});
+  T.list.forEach(x=>{if(x.npc)return;for(const t of gtList(x.n))for(const l of t.L)if(l.x&&Number.isFinite(l.z)&&now-l.z<GT_GHOST&&!here.has(l.c)){here.add(l.c);at(l.c,()=>gtDrawTents(g,true));}});
+  try{for(const d of gtHunch(S.nation,now,T)){const x=MAP.cx[d.c]*s+ox,y=MAP.cy[d.c]*s+oy;if(x<-W||y<-W||x>w+W||y>h+W)continue;
+    g.save();g.setLineDash([3,3]);g.lineWidth=1.8;g.strokeStyle='rgba(217,165,20,.95)';g.beginPath();g.arc(x,y,Math.max(8,hx*0.42),0,Math.PI*2);g.stroke();g.restore();}}catch(e){}
+}
+MAP_LAYERS.push({stage:'screen',kinds:['main','visit'],draw:gtGlyphs});
+MAP_LEGEND.push(()=>`<span class="lg">${GT_ICO}Gold town</span>`);
+/* where on the map: the town (any nation's) standing on, or set up on, hex c; a ghost town there; a hunch there */
+function gtAtCell(T,c,now){for(const x of T.list){if(x.npc)continue;for(const t of gtList(x.n)){const l=gtLeg(t);if(l.c===c&&!(now<l.a&&t.L.length>1))return {x,t};}}return null;}
+function gtGhostAt(T,c,now){for(const x of T.list){if(x.npc)continue;for(const t of gtList(x.n))for(let i=t.L.length-1;i>=0;i--){const l=t.L[i];if(l.c===c&&l.x&&Number.isFinite(l.z)&&now-l.z<GT_GHOST)return {x,t,l};}}return null;}
+MAP_TIP.push(({kind,cell})=>{if(cell<0||kind==='mini')return '';try{const T=territory(),now=Date.now(),h=gtAtCell(T,cell,now);
+  if(h)return `Gold town ${h.t.nm} (${GT_LV[gtLv(h.t,now)]}, ${h.x.n.name})`;const g=gtGhostAt(T,cell,now);if(g)return `Abandoned gold town (${g.t.nm})`;
+  const q=gtHunch(S.nation,now,T).find(d=>d.c===cell);if(q)return `Prospectors’ hunch: gold here in about ${gtDur(q.a-now)}`;}catch(e){}return '';});
+
+/* a town's card: on the map's side panel and in the gold card. For the player's own: upgrade, rename, "Follow the
+   gold", and where it may go next once it has to move */
+function gtCardHTML(x,t,now,T,where){
+  const mine=x.id===myId(),mi=T.byId[x.id],s=gtState(x.n,t,now,T,mi,x.id),lv=gtLv(t,now),wk=gtWorked(t),dug=gtBars(t);
+  let h=`<div class="gt-card" id="gt-${where}-${esc(x.id)}-${esc(t.id)}"><p class="gt-h">${GT_ICO}<b>${esc(t.nm)}</b> <span class="chip">${GT_LV[lv]}</span>${mine?'':` <span class="gt-of">of ${esc(x.n.name)}</span>`}</p>
+    <p class="gt-st">${gtSays(x.n,t,s,now,T,mine)}</p><p class="gt-sub">${wk?`${wk} ${wk===1?'deposit':'deposits'} worked out`:'No deposit worked out yet'}${dug?`, ${fmtStock(dug)} ${dug<2?'bar':'bars'} dug in the places it left`:''}.${wk?` Old hands: +${fmtAmt(Math.min(GT_HAND*wk,GT_MAXR))} a day.`:''}</p>`;
+  if(!mine||!S.nation)return h+'</div>';
+  const n=S.nation,i=(t.u||[]).length,up=(t.u||[]).find(u=>u&&u.d>now);
+  if(up)h+=`<p class="gt-sub">Growing into a ${GT_LV[i]}: ready in ${gtDur(up.d-now)}.</p>`;
+  else if(i<GT_UP.length){const c=gtUpCost(n,i),w=gtUpWhy(n,t,now);h+=`<div class="row gt-row"><button type="button" class="btn sm" data-act="gt-up" data-id="${esc(t.id)}"${w?' aria-disabled="true"':''}>Grow into a ${GT_LV[i+1]}: ${esc(costText(c))}</button><span class="gt-sub">${fmtAmt(GT_RATE[i+1])} ${GT_RATE[i+1]===1?'bar':'bars'} a day before old hands${w?` · ${esc(w)}`:''}</span></div>`;}
+  if(S.gtRen===t.id)h+=`<form class="gt-ren row" data-id="${esc(t.id)}"><label class="u-sr" for="gt-ren-${esc(t.id)}">New name</label><input id="gt-ren-${esc(t.id)}" name="nm" maxlength="${GT_NAME_MAX}" value="${esc(t.nm)}" autocomplete="off"><button class="btn sm" type="submit">Rename</button><button class="linkish small" type="button" data-act="gt-ren-x">Cancel</button></form>`;
+  else h+=`<div class="row gt-row"><button type="button" class="linkish small" data-act="gt-ren" data-id="${esc(t.id)}">Rename…</button><label class="gt-fo"><input type="checkbox" data-act="gt-fo" data-id="${esc(t.id)}"${t.fo?' checked':''}> Follow the gold: move on without asking</label>${where==='bd'?`<button type="button" class="linkish small" data-act="gt-show" data-c="${gtLeg(t).c}">Show on the map</button>`:''}</div>`;
+  if(['out','wait','lost'].includes(s.st)){const sp=gtSpots(n,now,T,mi,x.id,t,s.l.c);
+    if(sp.length)h+=`<p class="gt-sub">Send it on: ${GT_OIL_HEX} oil a hex.</p><ul class="gt-go">${sp.slice(0,4).map(q=>`<li><button type="button" class="btn ghost sm" data-act="gt-send" data-id="${esc(t.id)}" data-c="${q.d.c}">${esc(gtSpotName(q,now))}</button> <span class="gt-sub">${gtHexes(q.k)}, ${gtOil(q.k)} oil, ${gtDur(q.h)} on the road</span></li>`).join('')}</ul>`;}
+  return h+'</div>';
+}
+function gtSpotName(q,now){const p=cap1(landName(q.d.c));return `${p}${q.how==='rights'?` (${(findNation(q.on)||{n:{name:'an ally'}}).n.name}’s land, half to them)`:q.how==='claim'?' (takes a land credit)':''}, ${gtDur(q.d.e-now)} left`;}
+/* the map's side panel, for any hex chosen: the town there, a ghost town, the hunch, and what a deposit offers */
+function gtPanelHTML(c,now){
+  if(!S.nation||cellOf(S.nation.loc)<0)return '';const T=territory(),oid=myId(),mi=T.byId[oid];if(mi===undefined)return '';const n=S.nation,parts=[];
+  const h=gtAtCell(T,c,now);if(h)parts.push(gtCardHTML(h.x,h.t,now,T,'mp'));
+  if(!h){const g=gtGhostAt(T,c,now);if(g)parts.push(`<p class="gt-sub">An abandoned gold town: ${esc(g.t.nm)} of ${esc(g.x.n.name)} dug ${fmtStock(g.l.b||0)} ${(g.l.b||0)<2?'bar':'bars'} here, ${esc(fmtDate(g.l.a))} to ${esc(fmtDate(g.l.z))}.</p>`);}
+  const q=gtHunch(n,now,T).find(d=>d.c===c);if(q)parts.push(`<p class="gt-sub"><b>Prospectors’ hunch:</b> gold will be struck here in about ${gtDur(q.a-now)}, and last ${gtDur(q.e-q.a)}.</p>`);
+  const d=gdAt(c,now);
+  if(d&&!h){const tk=gtTaken(d,T,now,null);
+    if(tk)parts.push(`<p class="gt-sub">This deposit is worked by ${tk.k==='mine'?`the Gold Mine in ${esc(tk.nm)}`:`the gold town ${esc(tk.nm)}`}${tk.x.id!==oid?` of ${esc(tk.x.n.name)}`:''}.</p>`);
+    else{const L=[],sp=gtSpots(n,now,T,mi,oid,null,-1).find(x=>x.d.c===c);
+      if(sp&&gtList(n).length<gtMax(n)){const w=gtFoundWhy(n,c,now);L.push(`<button type="button" class="btn sm" data-act="gt-found" data-c="${c}"${w?' aria-disabled="true"':''}>Found a gold town here: ${esc(costText(gtCost(n)))}${sp.how==='claim'?' and a land credit':''}</button>${w?`<span class="gt-sub">${esc(w)}</span>`:''}`);}
+      for(const t of gtList(n)){const s=gtState(n,t,now,T,mi,oid);if(!['out','wait','lost'].includes(s.st))continue;const p=gtSpots(n,now,T,mi,oid,t,s.l.c).find(x=>x.d.c===c);
+        if(p)L.push(`<button type="button" class="btn ghost sm" data-act="gt-send" data-id="${esc(t.id)}" data-c="${c}">Send ${esc(t.nm)} here: ${gtOil(p.k)} oil, ${gtDur(p.h)}</button>`);}
+      if(T.owner[c]===mi){const ct=cityState(T).all.filter(x=>x.fid===oid&&x.active&&T.owner[x.c]===mi&&gdNear(x.c,now).some(([y])=>y.id===d.id)&&!x.done.includes('goldmine')&&!x.prog.some(b=>b.k==='goldmine')).sort((a,b)=>hexDist(a.c,c)-hexDist(b.c,c))[0];
+        if(ct)L.push(`<button type="button" class="linkish small" data-act="gt-mine" data-cid="${esc(ct.id)}">Or build a Gold Mine in ${esc(ct.nm)}</button>`);}
+      if(L.length)parts.push(`<p class="gt-sub">A gold deposit, ${gtDur(d.e-now)} left.</p><div class="gt-acts">${L.join('')}</div>`);}}
+  return parts.length?`<section class="gt-panel" aria-label="Gold towns">${parts.join('')}</section>`:'';
+}
+MAP_PANEL.push(ctx=>{const c=ctx&&ctx.cell;if(!(c>=0))return '';try{return gtPanelHTML(c,Date.now());}catch(e){return '';}});
+
+/* the gold card (the gold square beside the stockpile): the nation's towns, where one could be founded, and mining
+   rights for allies */
+function gtBdHTML(n,now){
+  let T;try{T=territory();}catch(e){return '';}const oid=myId(),mi=T.byId[oid];if(mi===undefined)return '';
+  const L=gtList(n),x=T.list[mi],room=L.length<gtMax(n);let h=`<h3 class="rbd-sec">Gold towns</h3>`;
+  if(L.length)h+=L.map(t=>gtCardHTML(x,t,now,T,'bd')).join('');
+  else h+=`<p class="rbd-note">A gold town needs no city: it stands on a gold deposit on your land, digs half a bar a day to begin with and, when the gold runs out, moves on to the next. ${esc(costText(gtCost(n)))}.</p>`;
+  if(room){const sp=gtSpots(n,now,T,mi,oid,null,-1).filter(q=>now+GT_SETUP<q.d.e);
+    h+=sp.length?`<p class="rbd-note">${L.length?'A second town':'Free deposits'} you could found ${L.length?'one':'a town'} on:</p><ul class="gt-go">${sp.slice(0,5).map(q=>`<li><button type="button" class="btn ghost sm" data-act="gt-found" data-c="${q.d.c}">Found one: ${esc(gtSpotName(q,now))}</button> <button type="button" class="linkish small" data-act="gt-show" data-c="${q.d.c}">Map</button></li>`).join('')}</ul>`
+      :`<p class="rbd-note">No free gold deposit lies on your land right now. The Bureau of Mines rings the bell when gold is struck there.</p>`;}
+  else if(gtMax(n)<2)h+=`<p class="rbd-note">A second gold town comes at ${GT_POP2} million people.</p>`;
+  const al=[];try{for(const y of T.list)if(!y.npc&&y.id!==oid&&gtAllied(oid,y.id))al.push(y);}catch(e){}
+  const g=Array.isArray(n.gmr)?n.gmr:[];
+  h+=`<h3 class="rbd-sec">Mining rights</h3>`+(al.length?`<p class="rbd-note">Let an ally’s gold towns work the deposits on your land. You keep half of every bar they dig there.</p><ul class="gt-mr">${al.slice(0,12).map(y=>`<li><label><input type="checkbox" data-act="gt-mr" data-id="${esc(y.id)}"${g.includes(y.id)?' checked':''}> ${esc(y.n.name)}</label></li>`).join('')}</ul>`
+    :`<p class="rbd-note">Join an alliance to share gold deposits: you may let an ally’s gold towns dig on your land, for half of what they dig.</p>`);
+  return h;
+}
+RARE_FN.gold.bd=(f=>function(n,now){let h='';try{h=f.apply(this,arguments);}catch(e){}try{h+=gtBdHTML(n,now||Date.now());}catch(e){}return h;})(RARE_FN.gold.bd);
+
+/* the stockpile card closes on any click on a button inside it (so its links can leave the page); the gold towns'
+   own buttons there act in place, so the card stays open for them (a flag set in the capture phase, before that listener) */
+const GT_STAY=new Set(['gt-found','gt-send','gt-up','gt-ren','gt-ren-x','gt-fo','gt-mr']);let gtKeepRbd=0;
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act]');if(el&&GT_STAY.has(el.dataset.act)&&el.closest('#rbd-root')){gtKeepRbd=1;setTimeout(()=>{gtKeepRbd=0;},0);}},true);
+rbdHide=(f=>function(){if(gtKeepRbd){gtKeepRbd=0;return;}return f.apply(this,arguments);})(rbdHide);
+/* the clicks */
+document.addEventListener('click',e=>{
+  const el=e.target.closest&&e.target.closest('[data-act^="gt-"]');if(!el||!S.nation)return;const a=el.dataset.act,c=+el.dataset.c,id=el.dataset.id;
+  if(a==='gt-found'){e.preventDefault();gtFound(c);}
+  else if(a==='gt-send'){e.preventDefault();gtSend(id,c);}
+  else if(a==='gt-up'){e.preventDefault();gtUpgrade(id);}
+  else if(a==='gt-ren'){S.gtRen=id;gtSaved('');setTimeout(()=>{const i=document.getElementById('gt-ren-'+id);if(i){i.focus();i.select();}},0);}
+  else if(a==='gt-ren-x'){S.gtRen=null;gtSaved('');}
+  else if(a==='gt-show'){gtShow(c);}
+  else if(a==='gt-mine'){const cid=el.dataset.cid;try{rbdHide();}catch(err){}uxOpen('cities',()=>{S.cxSel=cid;S.cityMsg='';S.confirmDemo=null;S.cityOpen=cid;S.cxTab='b';},caTarget(cid,'build'));}
+});
+document.addEventListener('change',e=>{const el=e.target;if(!el||!el.dataset||!S.nation)return;
+  if(el.dataset.act==='gt-fo')gtFollow(el.dataset.id,el.checked);else if(el.dataset.act==='gt-mr')gtRights(el.dataset.id,el.checked);});
+document.addEventListener('submit',e=>{const f=e.target;if(!f||!f.classList||!f.classList.contains('gt-ren'))return;e.preventDefault();const id=f.dataset.id,v=f.elements.nm?f.elements.nm.value:'';if(gtRename(id,v)){S.gtRen=null;gtSaved('');}});
+
+/* another nation's page: its gold towns, under its cities */
+vsAdd('cit',(x,now)=>{
+  if(!x||x.npc||!x.n)return '';const L=gtList(x.n);if(!L.length)return '';let T;try{T=territory();}catch(e){return '';}
+  return `<section class="section gt-vs"><h2 class="h2">Gold towns of ${esc(x.n.name||'the nation')}</h2>${L.map(t=>gtCardHTML({id:x.id,n:x.n},t,now||Date.now(),T,'vs')).join('')}</section>`;
+});
+
+/* the Daily Dispatch: a town founded (from the nation's log), and gold struck on a border, between two player nations */
+DSP_LOG.gtfound={sec:'business',w:4,kick:'Gold',go:'map',h:['Gold town {A1} goes up in {N}','{N} prospectors pitch their tents at {A1}','Gold fever in {N}: {A1} is born'],b:'Prospectors from {CAP} have set up {A1} on a gold deposit in {B}. Shovel sellers report their best week in living memory.'};
+DISPATCH_SOURCES.push(ctx=>{
+  if(!ctx||(ctx.reg&&ctx.reg!==REG.id))return [];const out=[];let T;try{T=territory();}catch(e){return out;}
+  for(let k=0;k<GD_N;k++){const d=gdLaneAt(k,Math.min(ctx.to,ctx.now)-1);if(!d||!(d.a>=ctx.from&&d.a<ctx.to)||MAP.T[d.c]<2)continue;
+    const who=[];for(const [c] of fsBall(MAP.nbr,d.c,2)){const o=T.owner[c];if(o>=0&&!T.list[o].npc&&!who.includes(o))who.push(o);}
+    if(who.length<2)continue;const [A,B]=who.slice(0,2).map(o=>T.list[o]);
+    out.push({k:'gts:'+REG.id+':'+d.id,t:d.a,sec:'business',kick:'Gold',w:6,h:`Gold struck between ${A.n.name} and ${B.n.name}`,
+      b:`Prospectors report a fresh gold deposit in ${landName(d.c)}, a short walk from both ${A.n.name} and ${B.n.name}. It should last about ${Math.round((d.e-d.a)/DAY)} days. Both governments say they had always meant to visit that part of the map.`,who:[A.id,B.id],go:'map'});}
+  return out;
+});
+
+/* Old Prospector: a gold town of the nation's has worked out 5 deposits. A gold pan for the arms, gold dust for the banner.
+   Its own charge, c-goldpan: the Pickaxe (c-pickaxe) is Flag Studio round five's, earned with the Lode and flown through tw */
+Object.assign(UNLOCKS,{'c-goldpan':{k:'charge',n:'Gold pan',src:'ach'},'p-golddust':{k:'pattern',n:'Gold Dust',src:'ach'}});
+CZ_CHB.goldpan='a prospector’s pan';
+czCharge=(f=>function(k,c,d,flat){
+  if(k!=='goldpan')return f.apply(this,arguments);
+  const L=(p,w)=>`<path d="${p}" fill="none" stroke="${d}" stroke-width="${w||1.5}" stroke-linecap="round" stroke-linejoin="round"/>`,D=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${d}"/>`;
+  return czSil([['M9,43L21,66Q50,78 79,66L91,43Z',0],[czEll(50,42,41,13,0),0]],c,d,flat)
+    +L(czEll(50,42,33,8.5,0),1.3)+L('M24,57Q50,65 76,57M29,63Q50,70 71,63',1)+D(43,42,2.6)+D(53,45,2)+D(60,39.5,2.3)+D(36,45.5,1.5);
+})(czCharge);
+czPatSVG=(f=>function(p,seed,mini){
+  if(p!=='p-golddust')return f.apply(this,arguments);
+  let o='',a=(hash('gd:'+(seed||0))>>>0)||7;const rnd=()=>{a=(a*1664525+1013904223)>>>0;return a/4294967296;};
+  for(let i=0;i<90;i++){const x=470+Math.pow(rnd(),0.7)*530,y=12+rnd()*296,r=0.8+rnd()*(x>760?3.2:2);o+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}"/>`;}
+  for(let i=0;i<9;i++){const x=620+rnd()*360,y=30+rnd()*260,s=5+rnd()*7;o+=`<path d="M${(x-s).toFixed(1)},${y.toFixed(1)}H${(x+s).toFixed(1)}M${x.toFixed(1)},${(y-s).toFixed(1)}V${(y+s).toFixed(1)}" fill="none" stroke="currentColor" stroke-width="1.2"/>`;}
+  return `<svg class="czp${mini?' mini':''}" viewBox="0 0 1000 320" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><g fill="currentColor" fill-opacity=".85">${o}</g></svg>`;
+})(czPatSVG);
+achDef('eco','eco-prospector','g','Old Prospector','Have one gold town work out 5 gold deposits, following the gold from one to the next.',5,x=>Math.max(0,...gtList(x.n).map(gtWorked)),{u:'c-goldpan',us:['p-golddust']});
+
+HELP_EXT.push({k:'goldtown',t:'Gold towns',body:()=>`<p>A <b>gold town</b> is gold without a city. It stands on a gold deposit on land you hold, counts toward no city limit and has no building blocks. Found one from the deposit’s hex on the map, from the bell when gold is struck on your land, or from the gold card: ${esc(costText(gtCost(S.nation)))}. It takes ${gtDur(GT_SETUP)} to set up.</p>
+  <p>A <b>Camp</b> digs half a bar a day. Two upgrades make it a <b>Town</b> (1 a day) and a <b>Boomtown</b> (1.5): ${esc(costText(gtUpCost(S.nation,0)))}, then ${esc(costText(gtUpCost(S.nation,1)))}. Each deposit it works out adds a quarter of a bar a day (old hands), up to ${GT_MAXR} in all. While it digs it eats ${GT_UPKEEP.food} food and ${GT_UPKEEP.oil} oil a day.</p>
+  <p>When its deposit runs out, the town <b>follows the gold</b>: it packs up and travels to the nearest free deposit on your land, keeping its level, at ${GT_OIL_HEX} oil a hex and an hour a hex (half that along your roads). With two or more to choose from it asks you first and goes to the nearest after ${gtDur(GT_PICK)}, unless you tick “Follow the gold”. With none, it waits, eating nothing, and sets off the moment gold is struck. You may also send it to a deposit just beyond your border, taking the hex with a land credit. An abandoned site stays on the map for a week.</p>
+  <p>The <b>prospectors’ hunch</b> marks, with a dashed gold ring, where a new deposit will appear on or near your land within two days. If another nation takes a town’s hex it stops digging, and after a day it flees. You may have one gold town, and a second at ${GT_POP2} million people. Your first one brings the <b>gold rush</b> edict.</p>
+  <p><b>Mining rights:</b> in the gold card, let an ally’s gold towns work deposits on your land; each side keeps half of what they dig. Work out five deposits with one town for the achievement Old Prospector.</p>
+  <table class="rbd-t gt-cmp"><tr><th></th><th>Gold Mine</th><th>Gold town</th></tr><tr><td>Needs</td><td>a city within ${GD_REACH} hexes</td><td>the deposit’s hex on your land</td></tr><tr><td>Uses a city</td><td>yes</td><td>no</td></tr><tr><td>Price</td><td>${esc(costText(bCost(S.nation,'goldmine')))}</td><td>${esc(costText(gtCost(S.nation)))}</td></tr><tr><td>Bars a day</td><td>1, up to 6 at gold</td><td>0.5, up to ${GT_MAXR}</td></tr><tr><td>Upkeep</td><td>none</td><td>${GT_UPKEEP.food} food and ${GT_UPKEEP.oil} oil a day while it digs</td></tr><tr><td>When the gold runs out</td><td>re-sink the shaft to a deposit in reach, or dismantle it</td><td>moves to the next deposit, keeping its level</td></tr></table>`});
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.GOLDTOWN={GT_COST,GT_UP,GT_RATE,gtList,gtState,gtSpots,gtTaken,gtDug,gtDugTown,gtShareIn,gtRate,gtTick,gtWants,gtFound,gtFoundWhy,gtSend,gtSendWhy,gtUpgrade,gtRename,gtFollow,gtRights,gtCost,gtUpCost,gtMax,gtBell,gtHunch,gtPanelHTML,gtBdHTML,gtAllied,gtGrants,gdById,gdResink,gdResinkSpot,gdResinkCost,goldNow,goldRate,stockNow,territory,myId,goldDeposits,gdLaneAt,economy,cityState,rbdParts,stockRates,commit,clone,hexDist,gtSpotAt,syncInbox};}catch(e){}
 /* ───────── the first steps: a new player's first edicts, guided (retention, 6 December 2026) ─────────
    Most new players left before deciding a single edict. For a new nation (ntrNew: its own, in its first three days):
      the founding edict   a card at the foot of the screen walks through it (what an edict is, the map, the motions);
@@ -137114,7 +138108,7 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.GOLD={RARE,
 const NTR_KEY='edictum.ntr',NTR_FX_KEY='edictum.fxchips',NTR_FIRST=5,NTR_DAYS=3;
 const NTR_STARTERS=['wage','smog','satire','sugar','rent','vote','fourday','arts','phones','police','army-pay','triplicate','mammoth','lonely','rocket'];
 const NTR_GOALS=[['rich','Rich','wealth','econ','A rich nation'],['free','Free','civil','pol','A free nation'],['green','Green','env','health','A green nation'],['strong','Strong','mil','safety','A strong nation']];
-const NTR={c:null,open:new Set(),chimed:-1,spotT:0};
+const NTR={c:null,open:new Set(),chimed:-1,spotT:0,spotId:'',spotTo:0};
 function ntrGet(n){const s=String(n&&n.seed);try{const o=JSON.parse(localStorage.getItem(NTR_KEY)||'null');if(o&&o.s===s)return o;}catch(e){}return {s};}
 function ntrSet(n,p){if(!n)return null;const o=Object.assign(ntrGet(n),p);try{localStorage.setItem(NTR_KEY,JSON.stringify(o));}catch(e){}return o;}
 /* the decisions that count: every edict decided but the founding one (where the capital stands) */
@@ -137235,8 +138229,11 @@ const NTR_TOUR=[
   {v:'',chat:1,sel:'#rgc-foot,#rgc-body',h:'Your neighbours',x:()=>`Every nation in ${REGION} talks here: neighbours trade, ally and now and then go to war. Say hello.`,task:()=>tutChatMine(),todo:'Say hello'}];
 function ntrSteps(c){return c&&c.k==='fd'?NTR_FD:c&&c.k==='ed'?NTR_ED:c&&c.k==='tour'?NTR_TOUR:null;}
 function ntrEl(sel){for(const s of String(sel).split(',')){const el=document.querySelector(s.trim());if(el&&el.getClientRects().length)return el;}return null;}
-function ntrSpot(el,ms){for(const x of document.querySelectorAll('[data-ntr-spot]'))if(x!==el)x.removeAttribute('data-ntr-spot');if(!el)return;el.setAttribute('data-ntr-spot','');
-  clearTimeout(NTR.spotT);if(ms)NTR.spotT=setTimeout(()=>el.removeAttribute('data-ntr-spot'),ms);}
+/* a mark for ms (See it on the census): kept by its element's id until then, so a page drawn again meanwhile, which builds
+   that element anew, has it put back (ntrPaint) */
+function ntrSpot(el,ms){for(const x of document.querySelectorAll('[data-ntr-spot]'))if(x!==el)x.removeAttribute('data-ntr-spot');NTR.spotId='';NTR.spotTo=0;if(!el)return;el.setAttribute('data-ntr-spot','');
+  clearTimeout(NTR.spotT);if(ms){if(el.id){NTR.spotId=el.id;NTR.spotTo=Date.now()+ms;}
+    NTR.spotT=setTimeout(()=>{const x=NTR.spotId?document.getElementById(NTR.spotId):null;NTR.spotId='';NTR.spotTo=0;el.removeAttribute('data-ntr-spot');if(x)x.removeAttribute('data-ntr-spot');},ms);}}
 function ntrStart(k,n){NTR.c={k,i:0,id:S.openIssue||''};if(k==='tour'){ntrSet(n,{ts:0});ntrGoStop(0);}else render();try{fdEvent(n,'tour_'+k+'_start',Date.now());}catch(e){}}
 function ntrEnd(done){
   const c=NTR.c,n=S.nation;NTR.c=null;ntrSpot(null);const el=document.getElementById('ntr-card');if(el){el.hidden=true;el.innerHTML='';}
@@ -137263,7 +138260,8 @@ function ntrPaint(){
   const c=NTR.c,n=S.nation,L=ntrSteps(c);
   if(c&&(c.k==='fd'||c.k==='ed')&&(S.view!=='issues'||S.result||S.openIssue!==c.id)){NTR.c=null;}
   const el0=document.getElementById('ntr-card');
-  if(!NTR.c||!L||!n){if(el0&&!el0.hidden){el0.hidden=true;el0.innerHTML='';}for(const x of document.querySelectorAll('[data-ntr-spot]'))if(!NTR.spotT)x.removeAttribute('data-ntr-spot');return;}
+  if(!NTR.c||!L||!n){if(el0&&!el0.hidden){el0.hidden=true;el0.innerHTML='';}for(const x of document.querySelectorAll('[data-ntr-spot]'))if(!NTR.spotT)x.removeAttribute('data-ntr-spot');
+    if(NTR.spotId&&Date.now()<NTR.spotTo){const x=document.getElementById(NTR.spotId);if(x&&!x.hasAttribute('data-ntr-spot'))x.setAttribute('data-ntr-spot','');}return;}
   const s=L[c.i];if(!s){ntrEnd(c.k==='tour');return;}
   const t=ntrEl(s.sel);ntrSpot(t);
   let el=el0;if(!el){el=document.createElement('aside');el.id='ntr-card';el.className='asj-tour ntr-card';el.setAttribute('aria-labelledby','ntr-card-h');el.setAttribute('aria-live','polite');document.body.appendChild(el);}
@@ -137917,6 +138915,8 @@ for(const is of CNL_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY
 for(const is of EC_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;is.nr=true;}
 /* the siege's edicts (7 December 2026): after every other edict, so no number moves */
 for(const is of CSG_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;is.nr=true;is.csg=1;}
+/* the gold rush (7 December 2026): its edict when the first gold town is founded, after every other edict, so no number moves */
+for(const is of GRU_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;is.nr=true;is.gru=1;}
 if(hot&&typeof hot.ready==='function')hot.ready(start);else start((hot&&hot.data)||{});
 })();
 </script>

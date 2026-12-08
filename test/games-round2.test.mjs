@@ -39,6 +39,9 @@ const COMMON = `
   ${line('const gmMsOk=')}
   ${line('const gmEvOk=')}
   ${line('const GM_NAMES=')}
+  ${line('const GM_MASC_V=')}
+  ${line('const gmMsPool=')}
+  ${line('const gmMnPool=')}
   ${fn('gmTrClean')}
   ${fn('gmTacClean')}
   ${fn('gmSwapParse')}
