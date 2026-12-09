@@ -12789,6 +12789,10 @@ span.rs-card{cursor:default}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--wac-gold:#e0b65a;--wac-gold-soft:#3a3121}}
 .wac-box{padding:20px 22px;background:var(--sheet);border:1px solid var(--rule);border-radius:4px}
 .wac-box .h2{font-size:22px}
+.wac-wonders{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px}
+.wac-wonder-region{padding:16px;border:1px solid var(--rule);border-radius:4px;background:var(--sheet)}
+.wac-wonder-region h3{margin:0 0 12px}.wac-wonder-region ul{list-style:none;margin:0;padding:0}.wac-wonder-region li+li{border-top:1px solid var(--rule)}
+.wac-wonder-region li{padding:9px 0}.wac-wonder-region li span{display:block}.wac-wonder-region progress{display:block;width:100%;height:8px;margin-top:6px;accent-color:var(--wac-gold)}
 .wac-pane>.section:first-child,.wac-pane>.wac-chair:first-child,.wac-pane>.wac-status:first-child{margin-top:0}
 .wac-chair{position:relative;padding:24px;background:var(--sheet);border:1px solid var(--rule);border-radius:4px;outline:1px solid var(--rule);outline-offset:-7px}
 .wac-chair.none{background:var(--sheet-2)}
@@ -82745,9 +82749,9 @@ const wndName=()=>regText('The Great Statue of the Meridian Reach');
 const wndMine=n=>!!(n&&n.wnd&&n.wnd.r===REG.id);
 /* the region's statue, from every player nation's gifts */
 let wndMemo={k:'',v:null};
-function wndState(){
-  const L=allNations().filter(x=>!x.npc&&x.n&&x.n.wnd&&x.n.wnd.r===REG.id);
-  const key=REG.id+'|'+L.map(x=>x.id+':'+x.n.wnd.t+':'+(x.n.wnd.ph||0)).join(',');if(wndMemo.k===key)return wndMemo.v;
+function wndState(records,region){
+  const custom=Array.isArray(records),reg=region||REG.id,L=(custom?records:allNations()).filter(x=>!x.npc&&x.n&&x.n.wnd&&x.n.wnd.r===reg);
+  const key=reg+'|'+L.map(x=>x.id+':'+x.n.wnd.t+':'+(x.n.wnd.ph||0)).join(',');if(!custom&&wndMemo.k===key)return wndMemo.v;
   const tot=Object.fromEntries(RES.map(r=>[r,0])),who=[],P=[];let floor=0,start=0;
   for(const x of L){const c=x.n.wnd.c||{};let sum=0;for(const r of RES){const v=num0(c[r]);tot[r]+=v;sum+=v;}floor=Math.max(floor,x.n.wnd.ph||0);
     const p=x.n.wnd.p;if(p&&typeof p==='object')for(const [k,o] of Object.entries(p)){const i=+k;if(!(i>=0&&i<WND_N)||!o)continue;const a=P[i]||(P[i]={});for(const r of RES)a[r]=(a[r]||0)+num0(o[r]);}
@@ -82763,7 +82767,7 @@ function wndState(){
   const need={},cur=done<WND_N?WND_PH[done][2]:{};let want=0,have=0;
   for(const r of RES){const q=cur[r]||0;if(!q)continue;const got=gotOf(done,r);need[r]=Math.round((q-got)*10)/10;want+=q;have+=got;}
   who.sort((a,b)=>b.sum-a.sum||(a.name<b.name?-1:1));
-  wndMemo={k:key,v:{tot,done,need,frac:want?have/want:1,who,start}};return wndMemo.v;
+  const result={tot,done,need,frac:want?have/want:1,who,start};if(!custom)wndMemo={k:key,v:result};return result;
 }
 const wndPhase=()=>{try{return wndState().done;}catch(e){return 0;}};
 /* give to the phase in progress, never more than it still needs */
@@ -83137,9 +83141,9 @@ const lthSum=w=>w&&w.p?Object.keys(w.p).reduce((s,k)=>s+lthGave(w,k),0):0;
 const lthRes=w=>{const c={};if(w&&w.p)for(const o of Object.values(w.p))for(const r of RES){const v=num0(o&&o[r]);if(v>0)c[r]=(c[r]||0)+v;}return c;};
 /* the region's lighthouse, from every player nation's gifts: phase by phase, as each gift is kept against its phase */
 let lthMemo={k:'',v:null};
-function lthState(){
-  const L=allNations().filter(x=>!x.npc&&x.n&&lthMine(x.n));
-  const key=REG.id+'|'+L.map(x=>x.id+':'+x.n.lth.t+':'+(x.n.lth.ph||0)).join(',');if(lthMemo.k===key)return lthMemo.v;
+function lthState(records,region){
+  const custom=Array.isArray(records),reg=region||REG.id,L=(custom?records:allNations()).filter(x=>!x.npc&&x.n&&x.n.lth&&x.n.lth.r===reg);
+  const key=reg+'|'+L.map(x=>x.id+':'+x.n.lth.t+':'+(x.n.lth.ph||0)).join(',');if(!custom&&lthMemo.k===key)return lthMemo.v;
   const P=Array.from({length:LTH_N},()=>({})),H=Array.from({length:LTH_N},()=>0),who=[];let floor=0,start=0,end=0;
   for(const x of L){const w=x.n.lth;floor=Math.max(floor,w.ph||0);let sum=0;
     for(let i=0;i<LTH_N;i++){const o=w.p&&w.p[i];if(!o)continue;let s=0;for(const r of RES){const v=num0(o[r]);if(v>0){P[i][r]=(P[i][r]||0)+v;s+=v;}}if(s>0){H[i]++;sum+=s;}}
@@ -83150,7 +83154,7 @@ function lthState(){
   const need={},cur=done<LTH_N?LTH_PH[done][2]:{};let want=0,have=0;
   for(const r of RES){const q=cur[r]||0;if(!q)continue;const got=Math.min(q,P[done][r]||0);need[r]=Math.round((q-got)*10)/10;want+=q;have+=got;}
   who.sort((a,b)=>b.sum-a.sum||a.t0-b.t0||(a.id<b.id?-1:1));
-  lthMemo={k:key,v:{done,need,frac:want?have/want:1,hands:done<LTH_N?H[done]:0,who,start,end:done>=LTH_N?end:0}};return lthMemo.v;
+  const result={done,need,frac:want?have/want:1,hands:done<LTH_N?H[done]:0,who,start,end:done>=LTH_N?end:0};if(!custom)lthMemo={k:key,v:result};return result;
 }
 /* when the statue was finished: no gift can follow the last one, so the latest gift of the region's givers */
 function wndEndAt(){try{if(wndState().done<WND_N)return 0;let t=0;for(const x of allNations())if(!x.npc&&x.n&&wndMine(x.n))t=Math.max(t,num0(x.n.wnd.t));return t;}catch(e){return 0;}}
@@ -83490,9 +83494,9 @@ const damSum=w=>w&&w.p?Object.keys(w.p).reduce((s,k)=>s+damGave(w,k),0):0;
 const damRes=w=>{const c={};if(w&&w.p)for(const o of Object.values(w.p))for(const r of RES){const v=num0(o&&o[r]);if(v>0)c[r]=(c[r]||0)+v;}return c;};
 /* the region's dam, from every player nation's gifts, phase by phase; ft: when each phase was first seen finished */
 let damMemo={k:'',v:null};
-function damState(){
-  const L=allNations().filter(x=>!x.npc&&x.n&&damMine(x.n));
-  const key=REG.id+'|'+L.map(x=>x.id+':'+x.n.dam.t+':'+(x.n.dam.ph||0)).join(',');if(damMemo.k===key)return damMemo.v;
+function damState(records,region){
+  const custom=Array.isArray(records),reg=region||REG.id,L=(custom?records:allNations()).filter(x=>!x.npc&&x.n&&x.n.dam&&x.n.dam.r===reg);
+  const key=reg+'|'+L.map(x=>x.id+':'+x.n.dam.t+':'+(x.n.dam.ph||0)).join(',');if(!custom&&damMemo.k===key)return damMemo.v;
   const P=Array.from({length:DAM_N},()=>({})),H=Array.from({length:DAM_N},()=>0),ft=Array.from({length:DAM_N},()=>0),who=[];let floor=0,start=0,end=0;
   for(const x of L){const w=x.n.dam;floor=Math.max(floor,w.ph||0);let sum=0;
     for(let i=0;i<DAM_N;i++){const o=w.p&&w.p[i];if(o){let s=0;for(const r of RES){const v=num0(o[r]);if(v>0){P[i][r]=(P[i][r]||0)+v;s+=v;}}if(s>0){H[i]++;sum+=s;}}
@@ -83505,7 +83509,7 @@ function damState(){
   who.sort((a,b)=>b.sum-a.sum||a.t0-b.t0||(a.id<b.id?-1:1));
   /* a phase finished without a recorded finishing gift (a record that left) is dated at the latest gift */
   for(let i=0;i<done;i++)if(!ft[i])ft[i]=end||start;
-  damMemo={k:key,v:{done,need,frac:want?have/want:1,hands:done<DAM_N?H[done]:0,who,start,end:done>=DAM_N?end:0,ft}};return damMemo.v;
+  const result={done,need,frac:want?have/want:1,hands:done<DAM_N?H[done]:0,who,start,end:done>=DAM_N?end:0,ft};if(!custom)damMemo={k:key,v:result};return result;
 }
 /* the dam opens once the lighthouse is lit (or someone has already given to it); once open it stays open */
 let damOpenMemo={r:'',v:false,t:0};
@@ -124444,7 +124448,7 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.lnd={RULES:
    goes to the Edictum team (admin portal › World Assembly Council). The record a nation keeps of its own service is n.wac
    {s: when it first held a seat, r: the region, c: ['YYYY-MM', …] the terms it held the chair in}. */
 const WAC_FIRST='2026-12',WAC_CUT=Date.UTC(2026,11,5,14),WAC_VOTE_DAYS=5,WAC_PAGE=60000,WAC_AWAY=600000,WAC_PINS=3;
-const WAC_TABS=[['chamber','Chamber'],['vote','Election'],['agenda','Agenda'],['motions','Motions'],['records','Records']];
+const WAC_TABS=[['chamber','Chamber'],['vote','Election'],['agenda','Agenda'],['motions','Motions'],['wonders','Wonders'],['records','Records']];
 const WAC_CAT={gov:'Government',rights:'Rights',world:'Foreign affairs',econ:'Economy',tech:'Science',society:'Home affairs',welfare:'Health and welfare',nature:'Environment',culture:'Arts and leisure',weird:'Curiosities'};
 const WAC_RX=[['up','👍','Agree'],['down','👎','Disagree'],['think','🤔','Thinking about it']];
 const WAC_IDEA_ST={waiting:'With the Edictum team',accepted:'Accepted: the team will write it',declined:'Declined',built:'In the game now'};
@@ -124531,10 +124535,18 @@ function wacCol(reg){return (typeof CHAT_DEL_COLORS==='object'&&CHAT_DEL_COLORS[
 function wacRegName(reg){const R=REG_BY_ID[reg];return R?R.name:'a distant region';}
 function wacSeatsList(st){return (st&&st.seats||[]).slice().sort((a,b)=>wacRegName(a.reg).localeCompare(wacRegName(b.reg)));}
 function wacNeed(n){return Math.max(2,Math.floor(n/2)+1);}
+function wacGuide(){return `<details class="section wac-box wac-more"><summary>How the Council works</summary>
+  <p>The Council brings the regions together. Delegates discuss shared concerns, publish statements and suggest ideas for future edicts.</p>
+  <p><b>Delegate:</b> Represent your region, raise matters, propose motions and vote. Delegates are encouraged to consider their region’s interests, listen to other regions and explain important votes.</p>
+  <p><b>Envoy:</b> Speak for your region in statements, matters, replies and Council chat, and keep your Delegate informed. Only the Delegate votes or proposes motions.</p>
+  <p><b>Chair:</b> Pin up to ${WAC_PINS} priorities, close matters and publish an address. Chairs are encouraged to welcome different views and help discussions move forward.</p>
+  <p><b>Getting started:</b> Meet the Delegates in the Chamber, discuss a matter on the Agenda, vote on a Motion, then visit Records to see what happened.</p>
+  <p><b>Discussion:</b> Raising a matter invites replies; it does not start a vote. <b>Resolution:</b> If passed, a public statement appears in every region’s Daily Dispatch. <b>Edict idea:</b> If passed, it goes to the Edictum team for review; it is not automatically added to the game.</p>
+  <p>The seat belongs to the region. When a new Delegate takes office, the seat and its existing ballots and motion votes pass to them.</p></details>`;}
 function wacView(now){
   const st=WAC.st,seated=wacSeated();
   if(!seated&&!wacAdmin()&&!(st&&st.me&&st.me.staff))return `<header class="vh"><p class="eyebrow">World Assembly Council</p><h1>The World Assembly Council</h1><p>Every region’s Delegate holds a seat at the Council, where the regions talk over the matters between them.</p></header>
-    <section class="section wac-box"><p>Only a sitting Delegate has a seat, and its Envoy speaks beside it. Become your region’s Delegate in the <button class="linkish" data-act="go" data-v="assembly">Regional Assembly</button> to take it.</p></section>`;
+    <section class="section wac-box"><p>Only a sitting Delegate has a seat, and its Envoy speaks beside it. ${wacSeats()[REG.id]?`Your region is represented by ${esc(wacSeats()[REG.id].nm)}.`:'Your region has no Delegate recorded at the Council yet.'} Visit the <button class="linkish" data-act="go" data-v="assembly">Regional Assembly</button> to learn about endorsements and becoming Delegate.</p></section>${wacGuide()}`;
   if(!st){if(!WAC.busy&&!WAC.err)setTimeout(wacLoad,0);
     return `<header class="vh"><p class="eyebrow">World Assembly Council</p><h1>The World Assembly Council</h1></header>${WAC.err?`<p class="err" role="alert">${esc(WAC.err)}</p><p><button class="btn ghost small" data-act="wac-reload">Try again</button></p>`:'<p class="hint">Taking your seat…</p>'}`;}
   if(!WAC_TABS.some(t=>t[0]===WAC.tab))WAC.tab='chamber';
@@ -124543,11 +124555,12 @@ function wacView(now){
   const badge={vote:st.vote&&st.vote.on&&me.seat&&!st.vote.mine?'<span class="rgn-tab-n">1</span>':'',motions:myVoteDue?`<span class="rgn-tab-n">${myVoteDue}</span>`:'',agenda:''};
   const tabs=WAC_TABS.map(([k,l])=>`<button type="button" role="tab" class="gv-tab${WAC.tab===k?' on':''}" id="wac-tab-${k}" data-act="wac-tab" data-v="${k}" aria-selected="${WAC.tab===k}" tabindex="${WAC.tab===k?0:-1}">${l}${badge[k]||''}</button>`).join('');
   let body='';
-  try{body=WAC.tab==='vote'?wacVoteHTML(st,now):WAC.tab==='agenda'?wacAgendaHTML(st,now):WAC.tab==='motions'?wacMotionsHTML(st,now):WAC.tab==='records'?wacRecordsHTML(st,now):wacChamberHTML(st,now);}
+  try{body=WAC.tab==='vote'?wacVoteHTML(st,now):WAC.tab==='agenda'?wacAgendaHTML(st,now):WAC.tab==='motions'?wacMotionsHTML(st,now):WAC.tab==='wonders'?wacWondersHTML():WAC.tab==='records'?wacRecordsHTML(st,now):wacChamberHTML(st,now);}
   catch(e){console.warn('council',e);body='<p class="hint">This part of the Council could not be drawn.</p>';}
   return `<header class="vh"><p class="eyebrow">World Assembly Council</p><h1>The World Assembly Council</h1>
-    <p>Every region’s Delegate holds its region’s seat. ${n===1?'One seat is':n+' of '+wacSeatTotal()+' seats are'} filled.${me.seat?` You sit for ${esc(wacRegName(me.reg))}${me.chair?', and you chair the Council':''}.`:me.envoy?` You are ${esc(wacRegName(me.reg))}’s Envoy: you speak for the region in statements, matters, replies and the Council chat, and its Delegate votes.`:me.staff?' You are reading as the Edictum team: you have no seat, so no ballot and no vote.':''}${S.isOwner&&!PV?' <button class="linkish" data-act="go" data-v="admin-council">Open it in the admin portal</button>':''}</p></header>
+    <p>The Council brings the regions together to discuss shared concerns, publish statements and suggest edict ideas. ${n===1?'One seat is':n+' of '+wacSeatTotal()+' seats are'} filled.${me.seat?` You are the Delegate for ${esc(wacRegName(me.reg))}${me.chair?', and you chair the Council':''}: you can speak, propose motions and vote for your region.`:me.envoy?` You are ${esc(wacRegName(me.reg))}’s Envoy: you speak for the region in statements, matters, replies and the Council chat; its Delegate proposes motions and votes.`:me.staff?' You are reading as the Edictum team: you have no seat, so no ballot and no vote.':''}${S.isOwner&&!PV?' <button class="linkish" data-act="go" data-v="admin-council">Open it in the admin portal</button>':''}</p></header>
     ${WAC.err?`<p class="err" role="alert">${esc(WAC.err)}</p>`:''}
+    ${wacGuide()}
     <div class="wac" id="wac"><div class="gv-tabs" role="tablist" aria-label="World Assembly Council">${tabs}</div><div class="wac-pane" role="tabpanel" aria-labelledby="wac-tab-${WAC.tab}">${body}</div></div>`;
 }
 /* ── the chamber, drawn as a hall (27 Nov, round two). Every region has a desk facing the rostrum, nine in each of three
@@ -124707,10 +124720,11 @@ function wacChairBox(st,now){
 }
 function wacChamberHTML(st,now){
   const S2=wacSeatsList(st),me=st.me||{},chReg=st.ch&&S2.some(x=>x.reg===st.ch.reg)?st.ch.reg:'',filled=new Set(S2.map(x=>x.reg));
+  const priorities=(st.agenda||[]).filter(x=>x.pin&&!x.cl&&!x.mo);
   const empty=REGIONS.filter(R=>!filled.has(R.id)).map(R=>R.name).sort();
   const rows=S2.map(x=>`<li class="wac-del${x.reg===me.reg?' me':''}${x.reg===chReg?' chair':''}${WAC_CH.sel===x.reg?' sel':''}" data-wac-reg="${esc(x.reg)}" tabindex="0" title="Find ${esc(x.nm)}’s seat in the chamber"><span class="wac-dot" style="--rc:${wacCol(x.reg)}" aria-hidden="true"></span>${wacFlag(x,x.nm)}
     <span class="wac-del-n"><span class="wac-del-h"><b>${esc(x.nm)}</b>${x.reg===chReg?`<span class="chip wac-chip">${wacGavelSVG(12)} Chair</span>`:''}${x.reg===me.reg?'<span class="chip you">You</span>':''}</span><span class="wac-del-s">${esc(wacRegName(x.reg))} · in the seat since ${esc(fmtDate(x.t))} · ${x.k} ${x.k===1?'endorsement':'endorsements'}</span></span></li>`).join('');
-  return `${wacChairBox(st,now)}<section class="section"><h2 class="h2">The chamber</h2>${wacHemi(st)}</section>
+  return `${wacChairBox(st,now)}<section class="section wac-box"><h2 class="h2">The chair’s priorities</h2>${priorities.length?`<ul>${priorities.map(x=>`<li>${esc(x.ti)}</li>`).join('')}</ul>`:'<p class="hint">No matters are pinned yet. The Chair can pin up to three matters on the Agenda.</p>'}<p class="hint">${me.chair?'Welcome discussion, pin the matters needing attention and use your address to keep the regions informed. ':''}<button class="linkish" data-act="wac-tab" data-v="agenda">See the agenda</button></p></section><section class="section"><h2 class="h2">The chamber</h2>${wacHemi(st)}</section>
     <section class="section"><h2 class="h2">The Delegates</h2>${S2.length?`<ul class="wac-dels">${rows}</ul>`:'<p class="hint">No region has a Delegate yet.</p>'}
     ${empty.length?`<details class="wac-more"><summary>${empty.length===1?'One region has':empty.length+' regions have'} no Delegate, so ${empty.length===1?'its seat is':'their seats are'} empty</summary><p class="hint">${esc(list(empty))}.</p></details>`:''}
     <p class="hint">Talk with the other Delegates in the chat’s Council tab. <button class="linkish" data-act="wac-chat">Open the Council chat</button></p></section>`;
@@ -124730,7 +124744,7 @@ function wacVoteHTML(st,now){
     <form class="wac-form" data-wacf="st"><label class="u-sr" for="wac-st">Your statement</label><input class="input" id="wac-st" maxlength="200" value="${esc(WAC.f.st!=null?WAC.f.st:(stm[me.reg]?stm[me.reg].x:''))}" placeholder="Up to 200 characters">
     <div class="row"><button class="btn small" data-act="wac-st"${WAC.act?' disabled':''}>Save the statement</button></div></form></section>`
     :`<section class="section wac-box"><h2 class="h2">The candidates</h2>${cands.length?`<ul class="wac-cands">${opts}</ul>`:'<p class="hint">No region has a Delegate yet.</p>'}</section>`;
-  return `${status}${ballot}<section class="section"><h2 class="h2">Past counts</h2>${wacHistHTML(st.hist||[])}</section>`;
+  return `${status}<p class="hint">Each region has one ballot, for another region with a Delegate. Voting runs for the last ${WAC_VOTE_DAYS} days of each month and closes at 00:00 UTC on the first. Ballots are secret until the close.</p>${ballot}<section class="section"><h2 class="h2">Past counts</h2>${wacHistHTML(st.hist||[])}</section>`;
 }
 function wacHistHTML(H){
   if(!H.length)return '<p class="hint">No vote has closed yet.</p>';
@@ -124758,7 +124772,7 @@ function wacItemHTML(it,st,now){
 }
 function wacAgendaHTML(st,now){
   const me=st.me||{},L=(st.agenda||[]).slice().sort((a,b)=>(b.pin-a.pin)||(a.cl-b.cl)||b.la-a.la);
-  const form=me.seat||me.envoy?`<section class="section wac-box"><h2 class="h2">Raise a matter</h2><p class="hint">A matter between the regions: a border, a war, a trade rule, a festival. Every seat reads it and can reply. The chair pins up to ${WAC_PINS}.</p>
+  const form=me.seat||me.envoy?`<section class="section wac-box"><h2 class="h2">Raise a matter</h2><p class="hint">A matter between the regions: a border, a war, a trade rule, a festival. Every seat can read and reply. This starts a discussion, not a vote. The chair pins up to ${WAC_PINS}.</p>
     <form class="wac-form" data-wacf="ag"><label class="lbl" for="wac-ag-ti">Title</label><input class="input" id="wac-ag-ti" maxlength="80" value="${esc(WAC.f.agTi||'')}">
     <label class="lbl" for="wac-ag-x">The matter</label><textarea class="input" id="wac-ag-x" rows="4" maxlength="1000">${esc(WAC.f.agX||'')}</textarea>
     <div class="row"><button class="btn small" data-act="wac-post"${WAC.act?' disabled':''}>Put it on the agenda</button><span class="hint">Four a day for each seat.</span></div></form></section>`:'';
@@ -124777,7 +124791,7 @@ function wacMotionHTML(m,st,now){
   return `<article class="wac-mo${open?' open':''}" id="wac-m-${esc(m.id)}"><p class="wac-item-k">${kind} ${stc}${m.k==='edict'&&m.cat?` <span class="hint">${esc(WAC_CAT[m.cat]||'')}</span>`:''}</p>
     <h3 class="wac-item-t">${esc(m.ti)}</h3><p class="hint">Tabled by ${esc(m.bn||'a nation')} of ${esc(wacRegName(m.reg))} · ${esc(fmtDate(m.t))}${open?` · closes ${esc(fmtDate(m.u))}, ${esc(fmtTime(m.u))}`:m.f?' · decided '+esc(fmtDate(m.f)):''}</p>
     ${m.cl?'<p class="hint">Removed by a moderator.</p>':`<p class="wac-item-x">${esc(m.x).replace(/\n/g,'<br>')}</p>${opts}`}
-    <p class="wac-tally"><b>${T.y}</b> for · <b>${T.n}</b> against · <b>${T.a}</b> abstaining${open?` · <span class="hint">passes at ${need} for</span>`:''}</p>${ad}
+    <p class="wac-tally"><b>${T.y}</b> for · <b>${T.n}</b> against · <b>${T.a}</b> abstaining${open?` · <span class="hint">needs ${need} for to pass</span>`:''}</p>${open?`<p class="hint">If passed: ${m.k==='edict'?'Sent to the Edictum team for review; it is not automatically added to the game.':'Published as a statement in every region’s Daily Dispatch.'}</p>`:''}${me.seat?`<p class="hint">Your region’s vote: ${mv===1?'For':mv===-1?'Against':mv===0?'Abstain':'Not yet cast'}.</p>`:''}${ad}
     ${open&&me.seat?`<div class="row" role="group" aria-label="${esc(wacRegName(me.reg))}’s vote">${vb(1,'For')}${vb(-1,'Against')}${vb(0,'Abstain')}${m.reg===me.reg?`<button type="button" class="btn ghost small" data-act="wac-withdraw" data-id="${esc(m.id)}"${WAC.act?' disabled':''}>Withdraw</button>`:''}</div>`:''}
     ${who?`<details class="wac-more"><summary>How the seats voted</summary><ul class="wac-bal">${who}</ul></details>`:''}</article>`;
 }
@@ -124800,10 +124814,40 @@ function wacMotionFormHTML(st){
 function wacMotionsHTML(st,now){
   const me=st.me||{},M=st.motions||[],open=M.filter(m=>m.st==='open'&&m.u>now).sort((a,b)=>a.u-b.u),done=M.filter(m=>!(m.st==='open'&&m.u>now)).sort((a,b)=>(b.f||b.t)-(a.f||a.t));
   const need=wacNeed((st.seats||[]).length);
-  return `<section class="section wac-box"><h2 class="h2">Put a motion</h2><p>A motion passes the moment more than half of the seats vote For: with ${(st.seats||[]).length} ${(st.seats||[]).length===1?'seat':'seats'} filled, that is ${need}. It fails if that has not happened in three days. The seat that tables it votes For at once. Each seat may have one resolution and one edict idea open at a time.</p>
+  return `<section class="section wac-box"><h2 class="h2">Put a motion</h2><p>A resolution is a public statement for every region’s Daily Dispatch. An edict idea is sent to the Edictum team for review if it passes; it is not automatically added to the game.</p><p>A motion passes the moment more than half of the filled seats, and at least two, vote For: with ${(st.seats||[]).length} ${(st.seats||[]).length===1?'seat':'seats'} filled, that is ${need}. It fails if that has not happened in three days. The seat that tables it votes For at once. Each seat may have one resolution and one edict idea open at a time.</p>
     ${me.seat?wacMotionFormHTML(st):''}</section>
     <section class="section"><h2 class="h2">Before the Council</h2>${open.length?open.map(m=>wacMotionHTML(m,st,now)).join(''):'<p class="hint">No motion is open.</p>'}</section>
     <section class="section"><h2 class="h2">Decided</h2>${done.length?done.map(m=>wacMotionHTML(m,st,now)).join(''):'<p class="hint">Nothing has been decided yet.</p>'}</section>`;
+}
+/* Read other regions only when this tab is opened; retain the comparison for ten minutes. */
+const WAC_WONDERS={rows:null,at:0,busy:false,err:''};
+function wacWonderRows(records){
+  const by=Object.fromEntries(REGIONS.map(R=>[R.id,[]]));
+  for(const x of records){const r=x&&x.n&&x.n.reg;if(by[r])by[r].push(x);}
+  return REGIONS.map(R=>{const L=by[R.id],statue=wndState(L,R.id),light=lthState(L,R.id),dam=damState(L,R.id),hall=halTally(L.filter(x=>x.n&&x.n.hal&&x.n.hal.r===R.id));
+    const plan=gwsPlanOf(L.filter(x=>x.n&&x.n.gws&&x.n.gws.r===R.id),hall.done>=HAL_N?hall.at:0,Date.now(),R.id);
+    const later=GWS_IDS.map(id=>({name:gwsShort(id),state:plan.T[id]||{done:0,frac:0,hands:0},total:GWS_N,open:!!plan.T[id],hands:GWS_HANDS,locked:hall.done>=HAL_N?'Awaiting selection or an earlier wonder':'Locked until the Hall of Edicts is complete'}));
+    return {reg:R.id,projects:[{name:'Great Statue',state:statue,total:WND_N,open:true},{name:'Great Lighthouse',state:light,total:LTH_N,open:statue.done>=WND_N||light.who.length>0,hands:LTH_HANDS},{name:'Great Dam',state:dam,total:DAM_N,open:light.done>=LTH_N||dam.who.length>0,hands:DAM_HANDS},{name:'Hall of Edicts',state:hall,total:HAL_N,open:dam.done>=DAM_N||hall.who.length>0,hands:HAL_HANDS},...later]};});
+}
+async function wacWondersLoad(force){
+  const X=WAC_WONDERS;if(X.busy||!S.db||S.mode!=='world'||!force&&X.at&&Date.now()-X.at<WAC_AWAY)return;
+  X.busy=true;X.err='';if(S.view==='council'&&WAC.tab==='wonders')render();
+  try{const qs=await S.db.collection('nations').get(),L=[];
+    if(qs.fromCache)throw new Error('Waiting for a connection.');
+    for(const d of qs.docs){const raw=d.data();if(!raw||typeof raw!=='object'||!REG_BY_ID[raw.reg])throw new Error('A nation could not be read.');
+      if(!raw.wnd&&!raw.lth&&!raw.dam&&!raw.hal&&!raw.gws)continue;if(S.mod&&S.mod[d.id]&&S.mod[d.id].hidden&&d.id!==S.uid)continue;
+      const n=normalize(raw);if(!n)throw new Error('A nation could not be read.');FADE_ID.set(n,d.id);if(isDormant(n))continue;L.push({id:d.id,n,me:d.id===S.uid});}
+    X.rows=wacWonderRows(L);X.at=Date.now();
+  }catch(e){X.err='The wonder progress could not be loaded. Try again.';}
+  finally{X.busy=false;if(S.view==='council'&&WAC.tab==='wonders')render();}
+}
+function wacWondersHTML(){
+  const X=WAC_WONDERS;if(!X.busy&&!X.err&&(!X.at||Date.now()-X.at>=WAC_AWAY))setTimeout(()=>wacWondersLoad(false),0);
+  const cards=(X.rows||[]).map(row=>`<article class="wac-wonder-region"><h3 class="h3">${esc(wacRegName(row.reg))}${row.reg===REG.id?' <span class="chip you">Your region</span>':''}</h3><ul>${row.projects.map(p=>{
+    const s=p.state,done=Math.max(0,Math.min(p.total,s.done)),pct=Math.max(0,Math.min(100,Math.floor(s.frac*100)));
+    const status=!p.open?(p.locked||'Locked until the previous wonder is complete'):done>=p.total?'Complete':`${done} of ${p.total} phases complete · phase ${done+1}: ${pct}% supplied${p.hands&&s.hands<p.hands?` · ${s.hands} of ${p.hands} contributors needed`:''}`;
+    return `<li><b>${esc(p.name)}</b><span class="hint">${esc(status)}</span>${p.open&&done<p.total?`<progress max="100" value="${pct}" aria-label="${esc(p.name)} current phase: ${pct}% supplied"></progress>`:''}</li>`;}).join('')}</ul></article>`).join('');
+  return `<section class="section"><h2 class="h2">Wonders across the world</h2><p>Compare each region’s shared wonders. The percentage shows resources supplied to the current phase; later wonders open in the order chosen by each region.</p>${X.at&&X.rows?`<p class="hint">Last checked ${esc(rel(X.at))}. <button type="button" class="linkish" data-act="wac-wonders-refresh">Refresh</button></p>`:''}${X.busy?'<p class="hint" role="status">Gathering wonder progress across the regions…</p>':''}${X.err?`<p class="err" role="alert">${esc(X.err)} <button type="button" class="linkish" data-act="wac-wonders-refresh">Try again</button></p>`:''}${!S.db&&!X.rows?'<p class="hint">Wonder progress needs an online connection.</p>':''}${cards?`<div class="wac-wonders">${cards}</div>`:''}</section>`;
 }
 function wacRecordsHTML(st,now){
   const C=st.chairs||[],SH=st.sh||[],R=st.res||[];
@@ -124829,6 +124873,7 @@ document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('[data-act^="wac-"]');if(!el)return;const a=el.dataset.act,v=el.dataset.v,id=el.dataset.id;
   if(el.tagName==='BUTTON'&&el.form)e.preventDefault();
   if(a==='wac-tab'){wacShow(v);return;}
+  if(a==='wac-wonders-refresh'){wacWondersLoad(true);return;}
   if(a==='wac-chmode'){WAC_CH.mode=v==='last'?'last':'seats';WAC_CH.sel='';WAC_CH.pin=false;render();return;}
   if(a==='wac-reload'){WAC.err='';wacLoad();render();return;}
   if(a==='wac-chat'){try{RGC.tab='wac';rgcLS('edictum.rgc.tab','wac');rgcOpen(true);}catch(err){}return;}
@@ -124933,10 +124978,10 @@ achDef('dip','wac-chair','g','Chair of the Council','Chair the World Assembly Co
 achDef('dip','wac-chair3','p','The Gavel, Thrice','Chair the World Assembly Council for three terms.',3,x=>wacTerms(x.n).length);
 
 /* ── help ── */
-HELP_EXT.push({k:'council',t:'The World Assembly Council',body:n=>`<p>Every region’s Delegate of the Regional Assembly holds that region’s seat at the World Assembly Council, where the regions talk over the matters between them. The seat belongs to the region: when endorsements make another nation Delegate, it takes the seat at once, with the seat’s ballot and votes. The Council page is in the menu only while you are your region’s Delegate.</p>
+HELP_EXT.push({k:'council',t:'The World Assembly Council',body:n=>`<p>Every region’s Delegate of the Regional Assembly holds that region’s seat at the World Assembly Council, where the regions talk over the matters between them. The seat belongs to the region: when endorsements make another nation Delegate, it takes the seat at once, with the seat’s ballot and votes. A Delegate may appoint an Envoy to speak at the Council; only the Delegate proposes motions and votes. The Council page is in the menu for Delegates and Envoys.</p>
   <p><b>The Chair of the Council.</b> The vote runs the last ${WAC_VOTE_DAYS} days of every month and closes at 00:00 UTC on the 1st, when the new chair takes office. Each seat votes for another region with a seat, never its own, and may change its ballot until the close; ballots stay secret until then. The region with the most ballots holds the chair until the next close. A tie goes to the region already in the chair, then to the one that reached its count first. The chair is whoever is that region’s Delegate, and wears a gavel in the chat. A region with no Delegate passes the chair down the count.</p>
   <p><b>Motions.</b> A seat may table a council resolution, a statement to the world printed in every region’s Daily Dispatch, or an idea for an edict. A motion passes the moment more than half of the seats, and at least two, vote For, and fails if that has not happened in three days. A passed edict idea goes to the Edictum team, who may write it into the game.</p>
-  <p><b>The agenda and the chat.</b> Any seat can raise a matter on the agenda; the chair pins up to ${WAC_PINS} and closes them. The chat’s Council tab is for the seats and the Edictum team alone.</p>`});
+  <p><b>The agenda and the chat.</b> Delegates and Envoys can raise matters and reply on the agenda; a matter starts a discussion, not a vote. The chair pins up to ${WAC_PINS} and closes them. The chat’s Council tab is for Delegates, Envoys and the Edictum team.</p>`});
 
 /* ── the Council's edicts: for a nation with a seat, and for the chair (they come after every other edict in ISSUES,
    test/edict-order.test.mjs) ── */
@@ -124995,7 +125040,7 @@ for(const is of WAC_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY
 
 /* the browser tests' window into the Council (EDICTUM_PROBE.wac) */
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.wac={WAC,win:wacWin,seated:wacSeated,seatReg:wacSeatReg,chairReg:wacChairReg,pubSet:wacPubSet,view:wacView,ISSUES:WAC_ISSUES,
-  set:(st)=>{WAC.st=st;WAC.at=Date.now();WAC.err='';},load:wacLoad,reg:()=>REG.id,obs:n=>ppObsSVG(n,ppDesign(n)),order:()=>wacOrder().map(R=>R.id),CH:WAC_CH};}catch(e){}
+  set:(st)=>{WAC.st=st;WAC.at=Date.now();WAC.err='';},load:wacLoad,reg:()=>REG.id,obs:n=>ppObsSVG(n,ppDesign(n)),order:()=>wacOrder().map(R=>R.id),CH:WAC_CH,wonderRows:wacWonderRows,wonders:WAC_WONDERS};}catch(e){}
 
 /* ───────── the World Assembly Council, in the portal (functions/council.js, councilAdmin) ─────────
    The edict ideas the Council passed wait here for the Edictum team: accept one (the team will write it), decline it with
