@@ -7301,6 +7301,7 @@ button.prv-rb{cursor:pointer}button.prv-rb:hover{border-color:var(--ink-3)}
 /* the watermark: the test nation's name, repeated faintly behind the page's own cards (frMarkPaint puts the picture
    on the root after every drawing; one switch in Settings turns it off, and it is drawn nowhere else) */
 :root[data-fr] .main{background-image:var(--fr-mark,none);background-repeat:repeat;background-position:center top}
+:root[data-fr] .shop-buy,:root[data-fr] .shop-gift{display:none}
 /* the switch between a tester's own nation and their test nation: a pill in the side bar and in the banner, a pair of
    buttons in the menu and in Settings. The side bar's wears .adm-pill too, for its shape, and takes the Reach's
    colour from the pair of classes, which the pill's own rule further down the sheet would otherwise overrule. */
@@ -139836,6 +139837,41 @@ dissolve=(f=>function(draft){
   if(FR_IN&&!again&&!OBS&&!PV&&frSeedRead()){FRF.tried=false;FRF.on=false;
     Promise.resolve(r).then(()=>{try{frFoundNow();}catch(e){}},()=>{});}
   return r;})(dissolve);
+/* ── the Shop in the Reach: everything to try, and nothing for sale (part 0, PR 8) ──
+   A tester goes in to see the game as a player who owns everything sees it, and no money comes near the place. So
+   the four questions the game asks about what this account holds all answer yes: every piece of finery is in
+   Customise, every pack counts as owned, and the Chancery Club is open. Nothing is asked of the real Shop either,
+   so no test session can touch shop/ or finery/ in the real world: the page does not ask, and the server refuses
+   op shop from a test account anyway (FR_SHUT_OPS, PR 6). What a tester cannot do in there is buy: the buy buttons
+   are gone, the Shop page says why, and a gift to a test account is refused where it is asked for, since the real
+   world holds no nation of that account's uid (functions/shop.js, giftCheck). The real Shop is untouched. */
+const FR_SHOP_UNTIL=Date.UTC(2099,0,1),FR_SHOP_SINCE=Date.UTC(2026,0,1);
+function frShopAll(){const out=[];for(const ids of Object.values(SHOP_IDS))out.push(...ids);return out;}
+/* the record the Shop would hold if everything had been bought, long ago: the game's own helpers read it, so the page
+   says Owned, with a date, wherever it would say a price */
+function frShopDoc(){return {owns:Object.fromEntries(SHOP_PRODUCTS.map(p=>[p,FR_SHOP_SINCE])),vip:{until:FR_SHOP_UNTIL,m:12},picks:{},notes:[],fr:1};}
+function frShopNote(){
+  const fr=fbrFr();
+  return `<p class="notice fr-shop" role="status" data-no-tr><b>${fr?'Confins interdits : tout est à vous.':'Forbidden Reach: everything here is yours.'}</b> ${fr
+    ?'Chaque article, chaque coffret et le Chancery Club sont ouverts pour l’essai. Rien n’est en vente ici et rien n’est facturé ; votre propre nation garde ce qu’elle a.'
+    :'Every item, every pack and The Chancery Club are open for testing. Nothing is for sale in here and nothing is charged, and your own nation keeps what it has.'}</p>`;
+}
+if(FR_IN){
+  /* no listener on shop/ or finery/, and the stand-in record in their place: shopConnect would wipe it and subscribe */
+  shopConnect=(f=>function(){
+    if(!S.uid||SHOP.uid===S.uid)return;
+    SHOP.uid=S.uid;SHOP.doc=frShopDoc();SHOP.cfg=null;czVer++;shopEnum();
+  })(shopConnect);
+  /* and every piece of the Chancery Club too, which the record would hold one picked at a time */
+  shopHeld=()=>frShopAll();
+  /* the Shop's own word is never asked for in here, so nothing of the real world's is read or written */
+  shopStatus=()=>null;
+  shopReq=async()=>{throw Object.assign(new Error('Nothing is bought or sold in the Forbidden Reach.'),{code:'fr_outside'});};
+  /* and nothing to press: where a price and a button would be, a word that it is already theirs */
+  shopCta=(f=>function(){return `<span class="shop-state">${fbrFr()?'À vous dans les Confins':'Yours in the Reach'}</span>`;})(shopCta);
+  shopView=(f=>function(){const h=f.apply(this,arguments);if(!h)return h;
+    const i=h.indexOf('</header>');return i<0?frShopNote()+h:h.slice(0,i+9)+frShopNote()+h.slice(i+9);})(shopView);
+}
 /* the page each side was left on, kept for this tab alone: the Reach and the real nation remember their own, so coming
    home lands where the player was, not on the page they were on in the Reach. What is kept here is read, and removed,
    beside FR_IN at the top of the script, before anything reads the hash. */
@@ -139891,7 +139927,7 @@ function frSetCard(){
     ${FR_IN?`<label class="tog"><input type="checkbox" data-act="sg-fr-mark"${frMarkOn()?' checked':''}> ${w('Show this test nation’s name faintly across every page','Afficher faiblement le nom de cette nation d’essai sur chaque page')}</label>
     <p class="hint">${w('The watermark marks a test session, so a picture of one cannot be taken for the real game. It is on this device only.','Le filigrane marque une session d’essai, afin qu’une image ne puisse être prise pour le vrai jeu. Uniquement sur cet appareil.')}</p>`:''}</section>`;
 }
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.fbr={FBR,fbrHolds,fbrMay,fbrView,fbrAdmView,fbrLetter,frSwap,frBar,frSetCard,frMarkUrl,frMarkPaint,frSwapMay};}catch(e){}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.fbr={FBR,fbrHolds,fbrMay,fbrView,fbrAdmView,fbrLetter,frSwap,frBar,frSetCard,frMarkUrl,frMarkPaint,frSwapMay,frShopNote,frShopAll,frShopDoc};}catch(e){}
 
 /* ───────── Staff (#staff, 6 December 2026) ─────────
    The Edictum team as an organisation chart, opened from the link beside Refunds at the foot of the menu (and by

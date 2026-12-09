@@ -52,6 +52,8 @@ function page({frIn=false,obs='',pv=null,lang='en',nation=null,seed=undefined,dr
     /* the game's own dissolving, which the Reach's founding wraps, and the Start over carry it must leave alone */
     dissolve:draft=>{ctx.dissolves.push(draft||null);ctx.S.nation=null;return Promise.resolve();},dissolves:[],
     sgCarry:()=>ctx.carry,carry:null,
+    /* the Shop, which the Reach's own section answers for in a test session (part 0, PR 8) */
+    SHOP_IDS:{},SHOP_PRODUCTS:[],SHOP:{uid:'',doc:null,cfg:null},czVer:0,shopEnum:()=>{},shopConnect:()=>{},shopOwns:()=>false,shopVip:()=>null,shopMember:()=>false,shopHeld:()=>[],shopStatus:()=>null,shopReq:async()=>({}),shopCta:()=>'',shopView:()=>'',
     foundView:()=>'the charter',
     window:{claude:{use:async()=>null}},Promise,Set,Map,Array,Object,String,Math,Date,Number,JSON};
   S.db={collection:()=>({doc:()=>({onSnapshot:()=>()=>{},merge:async()=>{}})})};
