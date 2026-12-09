@@ -138,9 +138,10 @@ await until(async () => !!(await P.$('[data-act="fbr-leave"]')), 15000);
 check('the way home takes the tester home', await press(P, '[data-act="fbr-leave"]', 'the way home'));
 await ready(P);
 check('the way home brings the player back to their own account', await until(async () => (await who(P)).uid === uidP, 25000), JSON.stringify(await who(P)));
-const home = await who(P);
-check('and their own nation, in their own region', home.nation === 'Testerland' && (await reg(P)) !== FR, home.nation + ' in ' + await reg(P));
-check('still a holder of the role, with the way in on the page again', home.role && !home.in);
+/* the page's own state comes from connect(), which asks the server for a token of its own: waited for, not read once
+   (CI group 10, 9 December 2026, where the read came first) */
+check('and their own nation, in their own region', await until(async () => (await who(P)).nation === 'Testerland', 25000) && (await reg(P)) !== FR, JSON.stringify(await who(P)) + ' in ' + await reg(P));
+check('still a holder of the role, with the way in on the page again', await until(async () => { const w = await who(P); return w.role && !w.in; }, 25000), JSON.stringify(await who(P)));
 check('and their nation on the server untouched by any of it', (await nationDoc(uidP)).name === 'Testerland');
 await P.screenshot({ path: OUT + '/forbidden-enter-home.png' });
 
