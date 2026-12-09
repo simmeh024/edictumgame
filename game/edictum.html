@@ -7283,6 +7283,33 @@ button.prv-rb{cursor:pointer}button.prv-rb:hover{border-color:var(--ink-3)}
 .obs-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 16px;padding:9px max(16px,env(safe-area-inset-right,0px)) 9px max(16px,env(safe-area-inset-left,0px));background:var(--stamp);color:var(--stamp-ink);font-size:14px;line-height:1.35;text-align:center}
 .obs-bar p{margin:0}
 .obs-bar .btn{padding:6px 12px;background:var(--stamp-ink);color:var(--stamp);border-color:var(--stamp-ink)}
+/* The Forbidden Reach's own colour (part 0 PR 7): the switch a holder sees on their own page, and the frame, banner
+   and watermark a test session wears (data-fr, set on the root at load). A tester can then tell at a glance which
+   nation a tab is playing, and a picture of a test session cannot be taken for the real game. These two variables are
+   the Reach's alone: nothing else in the sheet reads them, and every rule below is either behind data-fr or on a
+   class the Reach's code alone draws. */
+:root{--fr:#8a5a1b;--fr-ink:#fff6e8}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--fr:#d9a257;--fr-ink:#1d1403}}
+:root[data-theme="dark"]{--fr:#d9a257;--fr-ink:#1d1403}
+/* the banner, on every page: the region, the nation being played, and the way home */
+.fr-bar{background:var(--fr);color:var(--fr-ink)}
+.fr-bar .adm-pill.fr-pill{background:var(--fr-ink);color:var(--fr)}
+/* the frame: a border inside the window, over the page and never in the way of it */
+:root[data-fr] body::after{content:"";position:fixed;inset:0;border:3px solid var(--fr);pointer-events:none;z-index:40}
+:root[data-fr] .side{border-right-color:var(--fr)}
+@media (max-width:959px){:root[data-fr] .side{border-bottom-color:var(--fr)}}
+/* the watermark: the test nation's name, repeated faintly behind the page's own cards (frMarkPaint puts the picture
+   on the root after every drawing; one switch in Settings turns it off, and it is drawn nowhere else) */
+:root[data-fr] .main{background-image:var(--fr-mark,none);background-repeat:repeat;background-position:center top}
+/* the switch between a tester's own nation and their test nation: a pill in the side bar and in the banner, a pair of
+   buttons in the menu and in Settings. The side bar's wears .adm-pill too, for its shape, and takes the Reach's
+   colour from the pair of classes, which the pill's own rule further down the sheet would otherwise overrule. */
+.adm-pill.fr-pill{background:var(--fr);color:var(--fr-ink);border:0;cursor:pointer;font:600 11px/1.3 var(--f-mono)}
+.fr-pill[disabled]{opacity:.6;cursor:default}
+.fr-sw{margin:0 0 10px}
+.fr-sw .seg-b.on{background:var(--fr);color:var(--fr-ink)}
+.fr-sw-lock{display:block;padding:7px 10px;font-size:12px}
+.side-foot .fr-sw{margin-bottom:12px}
 .side-who>.side-nation{flex:1;min-width:0}
 .adm-pill.mod,.staff-pill.mod{background:#1f7a46;color:#fff}
 .staff-pill.amb{background:#1d5fa8;color:#fff}
@@ -16466,6 +16493,15 @@ const FIRST_REG=(()=>{try{if(REG_BY_ID.greywater&&!/^(127\.0\.0\.1|localhost)$/.
    world. The region is REGION_FR, which is in no list: so this tab's home region is the Reach and nothing else is. */
 const FR_IN=(()=>{try{return sessionStorage.getItem('edictum.fr')==='1'&&!sessionStorage.getItem('edictum.observe')&&!sessionStorage.getItem('edictum.pview');}catch(e){return false;}})();
 const LS_SUF=FR_IN?'.fr':'';
+/* A test session wears its own colour, frame and watermark (data-fr; the styles above, part 0 PR 7), and lands on the
+   page this side of the swap was left on: the hash is put back before anything reads it, so the page the player was on
+   in their own nation is where they come home to, whatever page they were on in the Reach. Each side keeps its own,
+   for this tab alone, and it is used once (frSwapKeep writes it as the switch is pressed). */
+if(FR_IN)try{document.documentElement.setAttribute('data-fr','1');}catch(e){}
+(()=>{try{const k='edictum.view.'+(FR_IN?'fr':'real'),v=sessionStorage.getItem(k);
+  if(v===null)return;
+  sessionStorage.removeItem(k);
+  if(/^[\w/%.-]{1,120}$/.test(v)&&(location.hash||'').slice(1)!==v)history.replaceState(null,'','#'+v);}catch(e){}})();
 /* the name the Ministry proposes for the test nation: the player's own, kept by src/shim.js when they entered */
 function frDraftName(){try{const n=sessionStorage.getItem('edictum.fr.name');return typeof n==='string'?n.trim().slice(0,80):'';}catch(e){return '';}}
 /* the region this browser's nation lives in (only its reg is read here; a nation saved before regions has none and
@@ -57132,10 +57168,10 @@ function navSheet(b){
 }
 /* the shell's pieces: the side bar's own list (wide), the tab bar (narrow), the page foot (narrow) */
 function navSide(nar,nav){return nar?'':`<nav class="nav" aria-label="Pages">${nav}</nav>
-    <div class="side-foot">${modeChip()}${langChip()}<p class="side-kbd">Press <kbd>/</kbd> to search, <kbd>?</kbd> for every key</p><p class="side-legal"><a href="/privacy" target="_blank" rel="noopener">Privacy</a> · <a href="/terms" target="_blank" rel="noopener">Terms</a> · <a href="/refunds" target="_blank" rel="noopener">Refunds</a> · <a href="#staff" data-act="go" data-v="staff">Staff</a></p></div>`;}
+    <div class="side-foot">${frSwap('seg')}${modeChip()}${langChip()}<p class="side-kbd">Press <kbd>/</kbd> to search, <kbd>?</kbd> for every key</p><p class="side-legal"><a href="/privacy" target="_blank" rel="noopener">Privacy</a> · <a href="/terms" target="_blank" rel="noopener">Terms</a> · <a href="/refunds" target="_blank" rel="noopener">Refunds</a> · <a href="#staff" data-act="go" data-v="staff">Staff</a></p></div>`;}
 function navFoot(nar,nav,b){
   if(!nar)return '';
-  return `<footer class="side-index"><p class="side-index-h" id="side-index-h">All pages</p><nav class="nav" aria-labelledby="side-index-h">${nav}</nav><div class="side-foot">${modeChip()}${langChip()}<p class="side-legal"><a href="/privacy" target="_blank" rel="noopener">Privacy</a> · <a href="/terms" target="_blank" rel="noopener">Terms</a> · <a href="/refunds" target="_blank" rel="noopener">Refunds</a> · <a href="#staff" data-act="go" data-v="staff">Staff</a></p></div></footer>${S.moreOpen&&S.moreFor===S.view?navSheet(b):''}`;
+  return `<footer class="side-index"><p class="side-index-h" id="side-index-h">All pages</p><nav class="nav" aria-labelledby="side-index-h">${nav}</nav><div class="side-foot">${frSwap('seg')}${modeChip()}${langChip()}<p class="side-legal"><a href="/privacy" target="_blank" rel="noopener">Privacy</a> · <a href="/terms" target="_blank" rel="noopener">Terms</a> · <a href="/refunds" target="_blank" rel="noopener">Refunds</a> · <a href="#staff" data-act="go" data-v="staff">Staff</a></p></div></footer>${S.moreOpen&&S.moreFor===S.view?navSheet(b):''}`;
 }
 /* render(): keep the side bar's scroll, keep the current page in view, settle focus, title and page classes */
 function navBefore(){
@@ -65387,7 +65423,7 @@ function shell(){
       ${OBS?obsWho():`<div class="side-who"><button class="side-nation" data-act="go" data-v="nation" aria-label="Your nation: ${esc(fullName(n))}">
         <span class="side-flag">${flagSVG(n.flag,'Flag of '+n.name)}</span>
         <span class="side-name"><span class="side-pre">The ${esc(n.pretitle)} of</span><span class="side-nm">${esc(n.name)}</span>${czSide(n)}</span>
-      </button>${S.isOwner&&S.mode!=='local'?'<a class="adm-pill" href="#admin" data-act="admin-open" title="Open the admin portal">Admin</a>':S.isMod&&S.mode!=='local'?'<a class="adm-pill mod" href="#admin-reports" data-act="admin-open" title="Open the moderator portal">Mod</a>':S.isAmb&&S.mode!=='local'&&!PV?'<a class="adm-pill amb" href="#mentors" data-act="go" data-v="mentors" title="Open the Mentor Desk">Ambassador</a>':typeof isMentorId==='function'&&S.mode!=='local'&&!PV&&isMentorId(myId())?'<a class="adm-pill mentor" href="#mentors" data-act="go" data-v="mentors" title="Open the Mentor Desk">Mentor</a>':''}</div>`}
+      </button>${S.isOwner&&S.mode!=='local'?'<a class="adm-pill" href="#admin" data-act="admin-open" title="Open the admin portal">Admin</a>':S.isMod&&S.mode!=='local'?'<a class="adm-pill mod" href="#admin-reports" data-act="admin-open" title="Open the moderator portal">Mod</a>':S.isAmb&&S.mode!=='local'&&!PV?'<a class="adm-pill amb" href="#mentors" data-act="go" data-v="mentors" title="Open the Mentor Desk">Ambassador</a>':typeof isMentorId==='function'&&S.mode!=='local'&&!PV&&isMentorId(myId())?'<a class="adm-pill mentor" href="#mentors" data-act="go" data-v="mentors" title="Open the Mentor Desk">Mentor</a>':''}${frSwap('pill')}</div>`}
     </div>
     ${navSide(nar,nav)}
   </aside>${nar?navTabs(nb):''}
@@ -68827,7 +68863,8 @@ function settingsView(){
       <p class="hint">The titles and designs the tutorial gave you, listed on What’s next once every task is done. Its own Hide button turns it off too.</p></section>`}`;
   const sound=`${sgHead('sound','This device only','Applies at once. Nobody else hears it.')}${sfxSection()}`;
   const account=`${sgHead('account','','')}
-    ${OBS?'':`<section class="sg-card" id="set-acct"><h3 class="sg-ch">Sign-in</h3><p class="hint fs-hint">How you sign in, the accounts linked to ${esc(n.name)}, your recovery key and signing out are in the account panel.</p><button type="button" class="btn ghost" data-act="acct-open">Open the account panel</button></section>`}
+    ${frSetCard()}
+    ${OBS?'':FR_IN?`<section class="sg-card" id="set-acct" data-no-tr><h3 class="sg-ch">Sign-in</h3><p class="hint fs-hint">This test nation is played on an account the Ministry made for you, which has no sign-in of its own. Your own sign-in belongs to your own nation: come back to it for the account panel.</p></section>`:`<section class="sg-card" id="set-acct"><h3 class="sg-ch">Sign-in</h3><p class="hint fs-hint">How you sign in, the accounts linked to ${esc(n.name)}, your recovery key and signing out are in the account panel.</p><button type="button" class="btn ghost" data-act="acct-open">Open the account panel</button></section>`}
     ${buysSection()}
     ${rcSection()}
     ${OBS?'':`<section class="sg-card" id="set-online"><h3 class="sg-ch">Online status</h3>
@@ -68847,7 +68884,7 @@ const sgDzOk=()=>!!S.nation&&nameFold(S.dzType||'')===nameFold(S.nation.name);
 function sgCarry(v){try{if(v===undefined){const o=JSON.parse(localStorage.getItem(SG_CARRY_KEY)||'null');return o&&o.name&&Date.now()-o.t<7*86400000?o:null;}
   if(v===null)localStorage.removeItem(SG_CARRY_KEY);else localStorage.setItem(SG_CARRY_KEY,JSON.stringify(v));}catch(e){}return null;}
 function sgDanger(n){
-  const k=S.confirmDissolve,ok=sgDzOk(),acct=S.mode==='world'&&!OBS&&!!S.uid;
+  const k=S.confirmDissolve,ok=sgDzOk(),acct=S.mode==='world'&&!OBS&&!FR_IN&&!!S.uid;
   const confirm=(key,ask,yes)=>`<div class="dz-acts dz-confirm" role="group" aria-labelledby="dz-${key}"><p class="dz-sure" role="alert">${ask}</p>
       <label class="dz-lbl" for="dz-type">Type <b>${esc(n.name)}</b> to confirm</label><input class="input dz-type" id="dz-type" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(S.dzType||'')}">
       <div class="dz-btns"><button class="btn danger solid" id="dz-go" data-act="${key}-confirm"${ok?'':' disabled'}>${yes}</button><button class="btn ghost" data-act="dissolve-cancel">Keep my nation</button></div></div>`;
@@ -69089,7 +69126,7 @@ function render(){if(fxRender())return;
      Translate), made the translator redo and keep track of the whole page each time, which wore a long session
      down to a crawl. The serial numbers that make SVG ids unique differ from drawing to drawing, so they are
      left out of the comparison. A jump or a reward to show always draws. */
-  const html=gamesLocal((OBS?obsBar():PV?pvBar():'')+(S.nation?shell():PV?pvWait():OWN_WAIT&&OWN_WAIT.on&&!OBS?ownWaitView():foundView())),app=document.getElementById('app'),same=renderKey(html);
+  const html=gamesLocal((OBS?obsBar():PV?pvBar():FR_IN?frBar():'')+(S.nation?shell():PV?pvWait():OWN_WAIT&&OWN_WAIT.on&&!OBS?ownWaitView():foundView())),app=document.getElementById('app'),same=renderKey(html);
   if(same===RENDER_LAST.k&&!uxPlan&&!rewardJump&&app.firstChild&&RENDER_LAST.app===app.firstChild){RENDER_LAST.skips++;return;}
   const navK=navBefore();
   const route=rpRoute();
@@ -139604,13 +139641,18 @@ function fbrView(){
    that test session. Each one reloads the tab, into the Reach or back into their own nation. */
 function fbrGo(how){
   if(FBR.goBusy||(how==='frEnter'?FR_IN||!fbrOk():!FR_IN))return;
+  frSwapKeep();
   FBR.goBusy=true;FBR.goErr='';render();
   Promise.resolve(window.claude.use('user')).then(u=>u&&typeof u[how]==='function'?u[how]():Promise.reject(new Error('this browser is not ready')))
     .then(()=>{},e=>{FBR.goBusy=false;
       FBR.goErr=(fbrFr()?'Cela n’a pas fonctionné : ':'That did not work: ')+((e&&(e.message||e.code))||'unknown error');render();});
 }
-document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="fbr-enter"],[data-act="fbr-leave"]');if(!el)return;
-  fbrGo(el.dataset.act==='fbr-enter'?'frEnter':'frLeave');});
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="fbr-enter"],[data-act="fbr-leave"],[data-act="fbr-swap"]');if(!el)return;
+  const a=el.dataset.act;
+  fbrGo(a==='fbr-enter'||a==='fbr-swap'&&el.dataset.v==='fr'?'frEnter':'frLeave');});
+/* the watermark's switch (Settings › Account, in a test session): this device only, like the other display switches */
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||t.dataset.act!=='sg-fr-mark')return;
+  try{localStorage.setItem(FR_MARK_KEY,t.checked?'1':'0');}catch(err){}render();});
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="fbr-ack"],[data-act="fbr-letter"]');if(!el||!fbrHolds())return;
   if(el.dataset.act==='fbr-ack'){fbrAck();return;}
   dmSetPeer('office-secret');go('messages');});
@@ -139706,7 +139748,69 @@ document.addEventListener('click',async e=>{
 ADM_VIEWS.push('admin-forbidden');
 shell=(f=>function(){if(S.view==='admin-forbidden'&&S.isOwner)return fbrAdmView();return f.apply(this,arguments);})(shell);
 go=(f=>function(v){if(v==='admin-forbidden'&&S.view!=='admin-forbidden')Object.assign(FBR,{adm:null,err:'',ask:''});return f.apply(this,arguments);})(go);
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.fbr={FBR,fbrHolds,fbrMay,fbrView,fbrAdmView,fbrLetter};}catch(e){}
+/* ── the switch, the banner and the watermark of a test session (part 0, PR 7) ──
+   The Ministry's letter promises a switch at the top of the screen, and here it is: in the side bar beside the nation's
+   name, in the menu, in Settings › Account and in the banner of a test session. Pressing the side you are not on is
+   PR 6's way in or way home (fbrGo, which reloads the tab), so the switch is the one control for both.
+   Who sees it: a holder of the role, and a tab in the Reach. An admin without the role sees the page (fbrMay) but no
+   switch, because there is nothing for them to switch to; a tab observing or in the player view sees none of it. */
+function frSwapMay(){return fbrHolds()||FR_IN;}
+/* the page each side was left on, kept for this tab alone: the Reach and the real nation remember their own, so coming
+   home lands where the player was, not on the page they were on in the Reach. What is kept here is read, and removed,
+   beside FR_IN at the top of the script, before anything reads the hash. */
+const FR_VIEW_KEY='edictum.view.';
+function frSwapKeep(){try{sessionStorage.setItem(FR_VIEW_KEY+(FR_IN?'fr':'real'),(location.hash||'').slice(1));}catch(e){}}
+/* shape 'pill': one press, to the other side. shape 'seg': both sides, the one it is on marked and not pressable. */
+function frSwap(shape){
+  if(!frSwapMay())return '';
+  const fr=fbrFr(),w=(en,f)=>fr?f:en,lock=!FR_IN&&!fbrOk(),busy=FBR.goBusy;
+  const mine=w('My nation','Ma nation'),reach=w('Forbidden Reach','Confins interdits');
+  if(shape==='pill')return `<button type="button" class="adm-pill fr-pill" data-act="fbr-swap" data-v="${FR_IN?'mine':'fr'}"${lock||busy?' disabled':''} data-no-tr
+    title="${lock?w('Press “I understand” under the Ministry’s letter first','Appuyez d’abord sur « J’ai compris » sous la lettre du ministère'):FR_IN?w('Back to your own nation','Retour à votre propre nation'):w('Into the Forbidden Reach','Entrer dans les Confins interdits')}">${busy?w('One moment…','Un instant…'):FR_IN?mine:reach}</button>`;
+  const b=(side,label,on)=>`<button type="button" class="seg-b${on?' on':''}" data-act="fbr-swap" data-v="${side}" aria-pressed="${on}"${on||lock||busy?' disabled':''}>${label}</button>`;
+  return `<div class="fr-sw" data-no-tr><div class="seg" role="group" aria-label="${w('My nation or the Forbidden Reach','Ma nation ou les Confins interdits')}">${b('mine',mine,!FR_IN)}${b('fr',reach,FR_IN)}</div>${lock?`<span class="hint fr-sw-lock">${w('Press “I understand” first','Appuyez d’abord sur « J’ai compris »')}</span>`:''}</div>`;
+}
+/* the banner, drawn above every page of a test session (render), the founding page included: what this tab is, which
+   nation it is playing, and the way home */
+function frBar(){
+  const fr=fbrFr(),w=(en,f)=>fr?f:en,n=S.nation,nm=n&&n.name?String(n.name):'';
+  return `<div class="obs-bar fr-bar" role="region" aria-label="${w('Forbidden Reach test session','Session d’essai des Confins interdits')}" data-no-tr>
+    <p><b>${w('Forbidden Reach: test region','Confins interdits : région d’essai')}.</b> ${nm?`${w('You are playing','Vous jouez')} ${esc(nm)}. `:''}${w('Nothing here counts anywhere, and your own nation is untouched.','Rien ici ne compte où que ce soit, et votre propre nation n’est pas touchée.')}</p>
+    ${frSwap('pill')}</div>`;
+}
+/* The watermark: the test nation's name, repeated faintly across the page behind its cards, so a picture of a test
+   session cannot be taken for the real game. It is a picture written here rather than a file, because it carries the
+   nation's name, and the page's own background takes it (--fr-mark, read by .main's rule). One switch in Settings
+   turns it off, on this device, and it is never drawn outside a test session.
+   The variable is painted on the root after every drawing rather than written into the markup, because the patcher
+   keeps #main's style attribute exactly as scripts leave it (RP_MAIN_EXTRA, which is how --sg-top survives a draw):
+   a style the markup carried would go on once and never come off again. */
+const FR_MARK_KEY='edictum.fr.mark';
+function frMarkOn(){try{return localStorage.getItem(FR_MARK_KEY)!=='0';}catch(e){return true;}}
+function frMarkUrl(n){
+  if(!FR_IN||!frMarkOn())return '';
+  const nm=n&&n.name?String(n.name).slice(0,40):'';
+  if(!nm)return '';
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="420" height="200" viewBox="0 0 420 200"><text x="210" y="112" fill="#8a7a52" fill-opacity="0.1" font-family="monospace" font-size="24" letter-spacing="2" text-anchor="middle" transform="rotate(-24 210 100)">${esc(nm)}</text></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+function frMarkPaint(){
+  const r=document.documentElement,v=frMarkUrl(S.nation);
+  if(v)r.style.setProperty('--fr-mark',v);else r.style.removeProperty('--fr-mark');
+}
+navAfter=(f=>function(){const r=f.apply(this,arguments);try{frMarkPaint();}catch(e){}return r;})(navAfter);
+/* Settings › Account: the switch, what a test session is, and the watermark's own switch */
+function frSetCard(){
+  if(!frSwapMay())return '';
+  const fr=fbrFr(),w=(en,f)=>fr?f:en;
+  return `<section class="sg-card" id="set-fr" data-no-tr><h3 class="sg-ch">${w('Forbidden Reach','Confins interdits')}</h3>
+    ${frSwap('seg')}
+    <p class="hint">${FR_IN?w('You are playing a test nation of the Reach. It is kept in the Reach’s own records, counts nowhere in the world, and your own nation is untouched and waiting for you.','Vous jouez une nation d’essai des Confins. Elle reste dans les registres des Confins, ne compte nulle part dans le monde, et votre propre nation n’est pas touchée et vous attend.')
+      :w('Your test nation in the Reach is kept apart from your own, which stays exactly as it is while you are in there.','Votre nation d’essai dans les Confins est tenue à l’écart de la vôtre, qui reste telle quelle pendant que vous y êtes.')}</p>
+    ${FR_IN?`<label class="tog"><input type="checkbox" data-act="sg-fr-mark"${frMarkOn()?' checked':''}> ${w('Show this test nation’s name faintly across every page','Afficher faiblement le nom de cette nation d’essai sur chaque page')}</label>
+    <p class="hint">${w('The watermark marks a test session, so a picture of one cannot be taken for the real game. It is on this device only.','Le filigrane marque une session d’essai, afin qu’une image ne puisse être prise pour le vrai jeu. Uniquement sur cet appareil.')}</p>`:''}</section>`;
+}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.fbr={FBR,fbrHolds,fbrMay,fbrView,fbrAdmView,fbrLetter,frSwap,frBar,frSetCard,frMarkUrl,frMarkPaint,frSwapMay};}catch(e){}
 
 /* ───────── Staff (#staff, 6 December 2026) ─────────
    The Edictum team as an organisation chart, opened from the link beside Refunds at the foot of the menu (and by

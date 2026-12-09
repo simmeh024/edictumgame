@@ -572,7 +572,7 @@ nations, and why the referee learns them in PR 6.
     section, the observer's map and computer nations, which database each tab asks, and the way home.
 - **Depends on** 4. Behind the gate.
 
-### 6. Test nations linked to the account (this PR, #766)
+### 6. Test nations linked to the account (merged, #1023)
 
 A holder goes into the Reach from their own page and plays a test nation there, on a second account the server makes for
 them. Their own session is never signed out and their own nation is never touched. See "Test identities: a second
@@ -667,20 +667,71 @@ account by custom token" under Decisions above for why it is a second account.
     apart.
 - **Depends on** 3, 4, 5. The role is the gate, so these ops are not in the ship-dark registry (see Scope).
 
-### 7. The switcher, the banner and the watermark (#767)
+### 7. The switcher, the banner and the watermark (this PR, #767)
+
+The Ministry's letter promises a switch at the top of the screen, and this is it: one control that is the way in and
+the way home. A test session also says on every page what it is, so a tester always knows which nation a tab is
+playing, and a picture of a test session cannot be taken for the real game. All of it is in the game's own Reach
+section (`game/edictum.html`); no server operation and no rule changed.
 
 - **Scope.**
-  - A small switch in the top bar beside the nation's name, "My nation / Forbidden Reach". It is also in the menu and
-    in Settings › Account. One tap swaps, and switching back returns to where you were in your real nation.
-  - Inside the Reach:
-    - a different frame colour;
-    - a banner that always shows "Forbidden Reach: test region" and which nation is being played, on phones too;
-    - a faint, repeating watermark of the tester's nation name on every page (one switch turns it off).
-  - Without the role there is no switch and no hint that the Reach exists. Before "I understand", the switch is locked.
+  - **The switch** (`frSwap(shape)`), in two shapes: a pill that goes to the other side, beside the nation's name in
+    the side bar and in the banner, and a pair of buttons that marks the side it is on, in the menu (both layouts) and
+    in Settings › Account. Pressing the side you are not on is PR 6's way in or way home (`fbrGo`), so there is one
+    control for both. It is drawn for a holder of the role and for a tab in the Reach (`frSwapMay`) and for nobody
+    else: an admin without the role has the page but nothing to switch to, and a tab observing or in the player view
+    has neither. Before "I understand" it is there and locked, with the reason beside it, exactly as the way in is
+    (`fbrOk`, which waits for the server's own stamp).
+  - **The banner** (`frBar`), drawn in `render` above every page of a test session, the founding page included: what
+    the tab is ("Forbidden Reach: test region"), which nation it is playing, that nothing in there counts anywhere,
+    and the way home. It reuses the observer bar's shape, which already wraps and keeps clear of a phone's safe area,
+    in the Reach's own colour.
+  - **The frame and the colour.** `data-fr` goes on the root at load, beside `FR_IN`, and every style that belongs to
+    a test session alone hangs on that attribute: a border inside the window, the side bar's own edge, and the page's
+    watermark. The colour itself is a pair of variables of the Reach's own (`--fr`, `--fr-ink`, written once for each
+    theme), because the switch wears it on the holder's own page as well; nothing else in the sheet reads them, and
+    no variable of the real world's changes.
+  - **The watermark** (`frMarkUrl`, `frMarkPaint`): the test nation's name, repeating and faint, as a picture made on
+    the spot and taken by the page's own background (`--fr-mark`, which `.main`'s rule reads). The name is escaped
+    before it is drawn. One switch in Settings › Account turns it off for this device (`edictum.fr.mark`, the pattern
+    the other display switches use). The picture is painted on the root after every drawing (`navAfter`, as `sgDom`
+    and `czDom` do their own work) rather than written into the markup.
+  - **The page each side was left on.** `frSwapKeep` notes this tab's page as the switch is pressed, under a key of
+    its own per side; at load, before anything reads the hash, the key for this side is read once, removed, and the
+    hash put back with `replaceState`. So coming home lands on the page the player was on in their own nation and not
+    on the page they were on in the Reach, a plain reload stays where it is, and no entry is added to the history.
+  - **The account's own deletion** is left out of Settings in a test session, because `accounts close` is refused in
+    there with `fr_outside` (PR 6) and the row would ask for something the server will not do. The sign-in card says
+    instead whose account the test nation is played on, and points home for the account panel.
+- **Decided while building it.**
+  - Two shapes, one control: a pair of buttons where there is room (the menu, Settings), a pill where there is not
+    (beside the nation's name, in the banner), and the pill says where it goes rather than where you are.
+  - The switch is a holder's, not an admin's. The page is wider than the switch (`fbrMay` against `frSwapMay`): an
+    admin may read the Reach's page without having a test nation to switch to.
+  - The watermark is drawn by the page rather than kept as a file, because it carries the nation's name; and it goes
+    off by a switch rather than by a page of its own, because a tester taking pictures of a bug wants it gone for a
+    minute, on the device they are on.
+  - The frame is `body::after`, which nothing else used, so no card, bar or dialog had to move for it.
+  - The watermark cannot be an inline style in the markup. The patcher keeps `#main`'s own `style` attribute exactly
+    as scripts leave it (`RP_MAIN_EXTRA`, which is how `--sg-top` survives a drawing), so a style the markup carried
+    went on once and never came off again: the switch turned the watermark on but not off. Painting the variable on
+    the root after each drawing is what the game's other measured styles do (the Reach's browser suite caught this).
+- **Known gaps, for the pull requests after this one.** The banner says nothing of the Reach's clock or its tallies,
+  which are still the world's (PR 8, PR 9). The watermark's switch is per device and per browser, like the other
+  display switches, so it does not follow a tester to another machine.
 - **Acceptance.**
-  - The switch, banner and watermark show on every page of a test session, on a phone too.
-  - A player without the role has no switch, and nothing changes for them.
-  - Switching back lands on the page they left.
+  - The switch, the banner and the watermark are on every page of a test session, on a phone too.
+  - A player without the role has no switch and no hint that the Reach is there, and nothing of their game changes.
+  - The switch takes a holder in and brings a test session home, and coming home lands on the page they left.
+  - Before "I understand" the switch is locked, with the reason on it.
+- **Tests.**
+  - `test/forbidden-switch.test.mjs` (in `test:fx`): who sees the switch and who does not, both shapes and the lock,
+    the banner in English and French, the watermark's own picture and its switch, the page each side keeps, the five
+    places the game hangs all of it, and the styles read for the Reach's own attribute.
+  - The browser suite `forbidden-enter` (`test/forbidden-enter-e2e.mjs`, group 10) gained this PR's acceptance: the
+    passer-by with no switch and no hint, the locked switch before the stamp and the open one after, the banner, the
+    frame, the watermark and the switch on three pages of a test session and on a phone, the watermark's switch
+    turning it off and on, and a round trip made with the switcher itself that comes back to the page it left.
 - **Depends on** 6. Behind the gate.
 
 ### 8. Kept apart: the Shop free inside, fading, and every real tally (#768, #769)
