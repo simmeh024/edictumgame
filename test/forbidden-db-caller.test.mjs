@@ -345,3 +345,25 @@ test('the page’s handle on the second database: the shim alone calls it, for a
   assert.equal(/frDb\s*\(/.test(game), false, 'the game never calls it');
   assert.doesNotMatch(game, /namedDb/, 'nor reaches past it');
 });
+
+
+test('a test nation can use its own region and world chats without reaching the real world', async () => {
+  const holder = await user(), tester = await testOf(holder), realPlayer = await user();
+  await call(tester, 'civic', saveOf(tester, 'Chat Reach'));
+  await call(realPlayer, 'civic', saveOf(realPlayer, 'Chat Real'));
+  const sent = await call(tester, 'civic', { op: 'rcPost', reg: FR_REG, x: 'Hello from the Reach' });
+  assert.equal(sent.reg, FR_REG);
+  assert.equal((await reach.doc(`rchat/${FR_REG}/chat/${sent.id}`).get()).get('x'), 'Hello from the Reach');
+  assert.equal(await has(real, `rchat/${FR_REG}/chat/${sent.id}`), false, 'the private region never writes to the real database');
+  await call(tester, 'civic', { op: 'rcReact', reg: FR_REG, id: sent.id, k: 'hear' });
+  assert.equal((await reach.doc(`rchat/${FR_REG}/chat/${sent.id}`).get()).get('rv')[tester.uid], 'hear');
+  await assert.rejects(call(realPlayer, 'civic', { op: 'rcPost', reg: FR_REG, x: 'Not my region' }), e => e.code === 'rc_region');
+  await assert.rejects(call(tester, 'civic', { op: 'rcPost', reg: REG, x: 'Not the Reach' }), e => e.code === 'rc_region');
+  await sleep(1700);
+  const world = await call(tester, 'civic', { op: 'rcPost', reg: 'world', x: 'Hello, test world' });
+  assert.equal(world.reg, 'world');
+  assert.equal((await reach.doc(`rchat/world/chat/${world.id}`).get()).get('x'), 'Hello, test world');
+  assert.equal(await has(real, `rchat/world/chat/${world.id}`), false, 'the shared chat is private to the Reach database');
+  await call(tester, 'civic', { op: 'rcDelete', reg: FR_REG, id: sent.id });
+  assert.equal(await has(reach, `rchat/${FR_REG}/chat/${sent.id}`), false);
+});

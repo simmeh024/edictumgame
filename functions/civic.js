@@ -49,6 +49,8 @@ const regions = new Set(DATA.regions.map(r => r.id));
    rules say the same thing in each database: region() in firestore.rules lists the 27 real regions and never
    forbidden, and firestore.forbidden.rules lists forbidden alone. */
 const FR_REG = (DATA.hidden && DATA.hidden.id) || '';
+// Chat must validate against the caller's own world, without adding the private region to the real world's list.
+const reachRegions = new Set(FR_REG ? [FR_REG] : []);
 const saveRegion = (db, reg) => dbName(db) === FR_DB ? !!FR_REG && reg === FR_REG : regions.has(reg);
 const statKeys = Object.keys(DATA.regions[0].npcs[0].s);
 const savedStats = n => Object.fromEntries(statKeys.map(k=>[k,Number.isFinite(n.s?.[k])?Math.max(0,Math.min(100,n.s[k])):50]));
@@ -1346,7 +1348,7 @@ export const civic = onCall({ region: 'europe-west1', maxInstances: 10, cpu: 1, 
   if (isFlagOp(d.op)) return flagOp(db, who, d);
   if (isCertamenOp(d.op)) return certamenOp(db, who, d);
   if (isFlagUpOp(d.op)) return flagUpOp(db, who, d);
-  if (isRegionChatOp(d.op)) return regionChat(db, who, d, regions);
+  if (isRegionChatOp(d.op)) return regionChat(db, who, d, dbName(db) === FR_DB ? reachRegions : regions);
   if (isGifOp(d.op)) return gifs(db, who, d);
   if (isAmbOp(d.op)) return ambassador(db, who, d, regions);
   if (isMtOp(d.op)) return mentors(db, who, d, regions);
