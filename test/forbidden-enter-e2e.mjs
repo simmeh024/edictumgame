@@ -7,13 +7,14 @@
 //   - the test nation is founded in the Reach: its documents are in the database forbidden, the tab asks the real
 //     database for nothing, and the player’s own nation and its copy in this browser are left exactly as they were;
 //   - the way home brings the player back to their own nation, in the session that was waiting on its own Firebase app;
-//   - an admin’s own test account has the Reach’s own tools in there (the claim fra) and not the real world’s.
+//   - an admin’s own test account has the Reach’s own tools in there (the claim fra) and not the real world’s;
+//   - nothing fades in the Reach, and the saves made in there keep the tester’s own nation awake (PR 8b).
 // The server’s side of all this is test/forbidden-enter-acct.test.mjs; the page’s, test/forbidden-enter.test.mjs.
 // The emulator loads firebase.json’s rules for (default) only, so this puts firestore.forbidden.rules on forbidden, as
 // Deploy does with firebase.forbidden.json.
 //   npm run test:forbidden-enter
 import { readFileSync } from 'node:fs';
-import { player, open, ready, found, nav, until, check, finish, setClaims, text, clearEmulators, nationDoc, localNation, sleep, OUT, FS_HOST, PROJECT } from './lib.mjs';
+import { player, open, ready, found, nav, until, check, finish, setClaims, text, clearEmulators, nationDoc, localNation, restGet, sleep, OUT, FS_HOST, PROJECT } from './lib.mjs';
 import { OUT as WALL } from '../tools/forbidden-rules.mjs';
 
 const OWNER = { 'content-type': 'application/json', authorization: 'Bearer owner' };
@@ -326,5 +327,52 @@ await ready(P);
 await goTo(P, 'shop');
 check('and the player’s own Shop says nothing of the Reach', await until(async () => (await view(P)) === 'shop' && !(await P.$('.fr-shop')), 25000)
   && !/Yours in the Reach/.test(await text(P, 'main')), await text(P, 'main'));
+
+/* ── 8b. nothing fades in the Reach, and the days spent in there keep the real nation awake (PR 8b) ── */
+/* 8 left the tester on their own side, so this one goes back in, as the switch does anywhere */
+check('the switch takes the tester back into the Reach', await press(P, '.side-foot .fr-sw [data-v="fr"]', 'the switch in'));
+await ready(P);
+await until(async () => (await reg(P)) === FR && (await who(P)).nation === 'Testerland', 30000);
+/* what the page's own fade clock makes of a nation nobody has touched for `days`: a record of its own, so nothing the
+   page is holding is disturbed. withId gives it this player's uid, which is how the clock finds a hold for it. */
+const fadeAt = (p, days, withId = false) => p.evaluate(([d, id]) => {
+  const F = window.EDICTUM_PROBE.FADE(), now = Date.now();
+  const n = { name: 'Fading', updatedAt: now - d * 86400000, founded: now - 400 * 86400000, ...(id ? { _civicId: G.S.uid } : {}) };
+  const c = F.fadeClock(n, now);
+  return { stage: F.fadeStage(n, now), held: !!(c && c.held), asleep: F.isDormant(n, now), hold: F.FH.u[G.S.uid] || 0 };
+}, [days, withId]);
+const holdOf = async uid => {
+  const r = await restGet('fadeHold/' + uid);
+  return r.status === 200 && r.body.fields ? r.body.fields : null;
+};
+
+await goTo(P, 'forbidden');
+await until(async () => (await view(P)) === 'forbidden', 15000);
+check('the Reach’s page tells the tester that nothing fades in there', /Nothing fades in here either/.test(await text(P, '.fbr-fade')), await text(P, '.fbr-fade'));
+const old = await fadeAt(P, 120);
+check('and the clock stands still: a test nation nobody has touched for 120 days is Active', old.stage === 'active' && old.held && !old.asleep, JSON.stringify(old));
+const reachStages = await P.evaluate(() => [14, 25, 35, 50, 250].map(d => {
+  const F = window.EDICTUM_PROBE.FADE(), now = Date.now();
+  return F.fadeStage({ name: 'F', updatedAt: now - d * 86400000 - 1000, founded: now - 400 * 86400000 }, now);
+}));
+check('no stage of the fade is reached in there at all', reachStages.every(x => x === 'active'), reachStages.join(','));
+const credit = await until(() => holdOf(uidP), 25000);
+const realReg = ((await nationDoc(uidP)) || {}).reg;
+check('the saves in the Reach wrote a hold for the tester’s own nation, in (default)', !!credit && credit.fr && credit.fr.integerValue === '1'
+  && Number(credit.u.integerValue || credit.u.doubleValue) > Date.now() - 3600000, JSON.stringify(credit));
+check('in the region their own nation is in, whose holds their own game listens to', !!credit && credit.reg.stringValue === realReg, (credit && credit.reg.stringValue) + ' / ' + realReg);
+check('and nothing of the kind in the Reach’s own database', !(await frGet('fadeHold/' + uidP)) && !(await frGet('fadeHold/' + frUid)));
+
+check('the tester goes home', await press(P, '[data-act="fbr-leave"]', 'the way home'));
+await ready(P);
+await until(async () => (await who(P)).uid === uidP, 25000);
+const ownFade = await until(async () => { const f = await fadeAt(P, 40, true); return f.hold > 0 ? f : null; }, 25000);
+check('their own game has the hold, from their own region’s holds', !!ownFade, JSON.stringify(await fadeAt(P, 40, true)));
+check('so their own nation is Active after 40 days unplayed, not fading', !!ownFade && ownFade.stage === 'active', JSON.stringify(ownFade));
+/* and outside the Reach the clock runs: what stage it has reached depends on the soft start (FADE.epoch), so the
+   check is that it has left Active at all, which in the Reach it never does */
+const stranger = await fadeAt(P, 120);
+check('and the real world fades as it always did for a nation nobody holds', stranger.stage !== 'active' && !stranger.held, JSON.stringify(stranger));
+check('the Reach’s own word is nowhere on their own page', await (async () => { await goTo(P, 'forbidden'); return await until(async () => (await view(P)) === 'forbidden', 15000) && !(await P.$('.fbr-fade')); })());
 
 await finish();

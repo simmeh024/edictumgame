@@ -139637,7 +139637,7 @@ function fbrView(){
     <ol class="fbr-list">${T.rules.map(([h,b])=>`<li><b>${esc(h)}</b> ${esc(b)}</li>`).join('')}</ol><p><b>${esc(T.ends)}</b></p>
     ${holder&&FBR.doc?fbrAckHTML():''}</section>
     <section class="section fbr-enter" aria-labelledby="fbr-enter-h" data-no-tr><h2 class="h2" id="fbr-enter-h">${FR_IN?w('Where you are','Où vous êtes'):w('The way in','L’entrée')}</h2>
-    ${FR_IN?`<p>${w('Nothing here is final: what you see may change or vanish, and all you build is wiped at the end. Report everything you find.','Rien ici n’est définitif : ce que vous voyez peut changer ou disparaître, et tout ce que vous bâtissez sera effacé à la fin. Signalez tout ce que vous trouvez.')}</p>${S.frAdmin?`<p class="hint fbr-adm">${w('Your test account is an admin’s own, so the Reach’s own tools are yours in here, and nowhere else.','Votre compte d’essai est celui d’un administrateur : les outils des Confins vous appartiennent ici, et nulle part ailleurs.')}</p>`:''}<div class="row"><button type="button" class="btn" data-act="fbr-leave"${FBR.goBusy?' disabled':''}>${FBR.goBusy?w('One moment…','Un instant…'):w('Return to my own nation','Retourner à ma propre nation')}</button><span class="hint">${w('Your own nation is waiting as you left it.','Votre propre nation vous attend telle que vous l’avez laissée.')}</span></div>`
+    ${FR_IN?`<p>${w('Nothing here is final: what you see may change or vanish, and all you build is wiped at the end. Report everything you find.','Rien ici n’est définitif : ce que vous voyez peut changer ou disparaître, et tout ce que vous bâtissez sera effacé à la fin. Signalez tout ce que vous trouvez.')}</p><p class="hint fbr-fade">${w('Nothing fades in here either: a test nation left standing is waiting for you whenever you come back to it, and the days you spend in the Reach count for your own nation as well, so it stays awake while you test.','Rien ne s’endort ici non plus : une nation d’essai laissée en place vous attend quand vous y revenez, et les jours passés dans les Confins comptent aussi pour votre propre nation, qui reste donc éveillée pendant vos essais.')}</p>${S.frAdmin?`<p class="hint fbr-adm">${w('Your test account is an admin’s own, so the Reach’s own tools are yours in here, and nowhere else.','Votre compte d’essai est celui d’un administrateur : les outils des Confins vous appartiennent ici, et nulle part ailleurs.')}</p>`:''}<div class="row"><button type="button" class="btn" data-act="fbr-leave"${FBR.goBusy?' disabled':''}>${FBR.goBusy?w('One moment…','Un instant…'):w('Return to my own nation','Retourner à ma propre nation')}</button><span class="hint">${w('Your own nation is waiting as you left it.','Votre propre nation vous attend telle que vous l’avez laissée.')}</span></div>`
     :`<p>${holder&&!ok?w('The way in opens once you press “I understand”.','L’entrée s’ouvre une fois que vous avez appuyé sur « J’ai compris ».'):holder?w('The Ministry opens the Reach to you here. Your own nation stays as it is, and you come back to it from the page in there.','Le ministère vous ouvre les Confins ici. Votre propre nation reste telle quelle, et vous y revenez depuis la page là-bas.'):w('The Forbidden Reach is entered by its testers from this page.','Les Confins interdits sont ouverts à leurs testeurs depuis cette page.')}</p>
     <div class="row"><button type="button" class="btn" data-act="fbr-enter"${holder&&ok&&!FBR.goBusy?'':' disabled'} aria-describedby="fbr-soon">${FBR.goBusy?w('One moment…','Un instant…'):w('Enter the Forbidden Reach','Entrer dans les Confins interdits')}</button><span class="hint" id="fbr-soon">${holder&&!ok?w('Press “I understand” first','Appuyez d’abord sur « J’ai compris »'):holder?w('A test nation of your own, in the Reach','Une nation d’essai à vous, dans les Confins'):'Only a holder of the role enters'}</span></div>`}
     ${FBR.goErr?`<p class="err" role="alert">${esc(FBR.goErr)}</p>`:''}
@@ -139872,6 +139872,21 @@ if(FR_IN){
   shopView=(f=>function(){const h=f.apply(this,arguments);if(!h)return h;
     const i=h.indexOf('</header>');return i<0?frShopNote()+h:h.slice(0,i+9)+frShopNote()+h.slice(i+9);})(shopView);
 }
+/* ── nothing fades in the Reach, and testing keeps the real nation awake (part 0, PR 8b) ──
+   A test nation left standing for a month is one waiting to be picked up, not one its founder has given up, so in
+   here the fade clock stands still: every nation of the Reach counts as held, as an admin's hold holds one in the
+   real world (dormant decay near the end of the script; functions/forbidden.js fadeHoldOf has the server's side).
+   Nothing in here is ever Quiet, Neglected or Unrest, no land lapses, no city breaks away and nobody falls asleep,
+   whether the page reads it from a record or from a summary.
+   The other half is the server's: a test nation's save writes that same hold for the player's own nation in the real
+   world (functions/forbidden.js frCredit), so a fortnight of testing never costs them what they left behind. This
+   page asks for nothing to make that happen: the hold lands among their own region's holds, which their own game is
+   already listening to (fadeHoldConnect). */
+const FR_FADE_HOLD=Date.UTC(2099,0,1);
+if(FR_IN){
+  fadeHoldOf=()=>FR_FADE_HOLD;
+  fadeSumAsleep=()=>false;
+}
 /* the page each side was left on, kept for this tab alone: the Reach and the real nation remember their own, so coming
    home lands where the player was, not on the page they were on in the Reach. What is kept here is read, and removed,
    beside FR_IN at the top of the script, before anything reads the hash. */
@@ -139927,7 +139942,7 @@ function frSetCard(){
     ${FR_IN?`<label class="tog"><input type="checkbox" data-act="sg-fr-mark"${frMarkOn()?' checked':''}> ${w('Show this test nation’s name faintly across every page','Afficher faiblement le nom de cette nation d’essai sur chaque page')}</label>
     <p class="hint">${w('The watermark marks a test session, so a picture of one cannot be taken for the real game. It is on this device only.','Le filigrane marque une session d’essai, afin qu’une image ne puisse être prise pour le vrai jeu. Uniquement sur cet appareil.')}</p>`:''}</section>`;
 }
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.fbr={FBR,fbrHolds,fbrMay,fbrView,fbrAdmView,fbrLetter,frSwap,frBar,frSetCard,frMarkUrl,frMarkPaint,frSwapMay,frShopNote,frShopAll,frShopDoc};}catch(e){}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.fbr={FBR,fbrHolds,fbrMay,fbrView,fbrAdmView,fbrLetter,frSwap,frBar,frSetCard,frMarkUrl,frMarkPaint,frSwapMay,frShopNote,frShopAll,frShopDoc,FR_FADE_HOLD};}catch(e){}
 
 /* ───────── Staff (#staff, 6 December 2026) ─────────
    The Edictum team as an organisation chart, opened from the link beside Refunds at the foot of the menu (and by

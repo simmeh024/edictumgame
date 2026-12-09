@@ -119,6 +119,27 @@ export function treatyEvents(docs, now) {
   }).filter(Boolean);
 }
 
+/* Dormant decay: a nation whose clock stands still counts as active however long ago it was last saved, as it does in
+   the game and in every other reckoning of the stages (functions/fade-rules.js fadeClock). The holds are few, so they
+   are read whole once a run, and each one's own summary says which region to count it in; one the region's own queries
+   count already (saved since, or away on a holiday that covers it) is not counted twice. A hold is an admin's
+   (functions/admin.js fadeHoldSet) or the credit a test nation's save gives its player's own nation
+   (functions/forbidden.js frCredit, the Forbidden Reach). → region id → how many more it has. */
+const HELD_MAX = 300;
+export async function heldSince(db, since, now) {
+  const out = new Map();
+  const qs = await db.collection('fadeHold').where('u', '>', since).select().get().catch(() => null);
+  const ids = qs ? qs.docs.map(d => d.id).slice(0, HELD_MAX) : [];
+  if (!ids.length) return out;
+  const sums = await db.getAll(...ids.map(id => db.doc('summaries/' + id)), { fieldMask: ['reg', 't', 'e'] }).catch(() => []);
+  for (const s of sums) {
+    if (!s.exists) continue;
+    const reg = str(s.get('reg'), 40), t = num(s.get('t')), e = num(s.get('e'));
+    if (!reg || (t > since && t <= now + DAY) || (t <= since && e > since)) continue;
+    out.set(reg, (out.get(reg) || 0) + 1);
+  }
+  return out;
+}
 /* One run: reads, works out, writes home/live and the memory. opts: {now, regions: [{id, npcs: [{id, name}]}], dry}.
    Returns a report. */
 export async function runHome(db, { now = Date.now(), regions, dry = false, Timestamp, efo = null } = {}) {
@@ -141,11 +162,12 @@ export async function runHome(db, { now = Date.now(), regions, dry = false, Time
     sumCol.where('f', '>', now - WEEK).orderBy('f', 'desc').limit(300).select('reg', 'f', 'name').get(),
   ]);
   const regs = {};
+  const since = dormSince(now);
+  const stood = await heldSince(db, since, now);
   const perReg = await Promise.all(regions.map(async R => {
     const Q = sumCol.where('reg', '==', R.id);
-    const since = dormSince(now);
     const [a, h] = await Promise.all([cnt(Q.where('t', '>', since).where('t', '<=', now + DAY)), cnt(Q.where('t', '<=', since).where('e', '>', since)).catch(() => 0)]);
-    return [R.id, a + h];
+    return [R.id, a + h + (stood.get(R.id) || 0)];
   }));
   for (const [id, n] of perReg) if (n > 0) regs[id] = { n, a: 0, w: 0 };
   /* The orchestrator's run, on the counts this one has just made, so it needs no aggregation of its own. It is given

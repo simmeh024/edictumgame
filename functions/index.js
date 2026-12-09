@@ -63,7 +63,7 @@ import {EXILE_ID,refreshExileNPC} from './exile-npc.js';
    regions' for every real caller, the Forbidden Reach's own for one of its test accounts, whose battles are fought in
    that region's database. A real caller is never told of the Reach's. */
 import { NPC, syncNPCTable } from './alliances.js';
-import { worldRegions } from './forbidden.js';
+import { worldRegions, fadeHoldOf } from './forbidden.js';
 export { discordDispatch } from './discord-dispatch.js';
 import { identity, eligibility, refuse, regionClosed } from './eligibility.js';
 import { nationText } from './nationtext.js';
@@ -429,8 +429,7 @@ const LND_NOTICE_MIN = 12 * 3600000 - 120000, LND_NOTICE_MAX = 24 * 3600000 + 12
 const lndLastSave = s => { const ts = s.get('ts'); return ts && typeof ts.toMillis === 'function' ? ts.toMillis() : s.updateTime ? s.updateTime.toMillis() : Date.now(); };
 /* dormant decay (functions/fade-rules.js): the fade clock of a nation from its saved record, the server's time of its last
    save and an admin's hold (fadeHold/{uid} {u}); fadeOff when it has been Neglected (FADE.neglect, 25 days) and is not yet asleep */
-const holdOf = h => (h && h.exists ? num(h.get('u')) : 0);
-function fadeOf(snap, hold, now) { return snap && snap.exists ? fadeClock(record(snap), lndLastSave(snap), holdOf(hold), now) : null; }
+function fadeOf(snap, hold, now) { return snap && snap.exists ? fadeClock(record(snap), lndLastSave(snap), fadeHoldOf(hold), now) : null; }
 function fadeOff(snap, hold, now) { const c = fadeOf(snap, hold, now); return !!c && !c.held && c.d >= FADE.neglect && now < c.dz; }
 /* the stage a nation has faded to, for the wait on a peace offer it leaves unanswered (functions/war-rules.js
    peaceWaitMs). The nation asking counts as active: it is playing this very moment. */

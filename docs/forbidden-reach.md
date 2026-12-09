@@ -111,7 +111,8 @@ not set. So new server operations go into existing callables (`accounts`, `civic
 
 **Fading.** The clock runs from the last save (`nations.ts` on the server, `updatedAt` in the game).
 `fadeHold/{uid}` `{u}` stands it still until `u` (admin op `fadeHold`), and `fadeClock` counts a hold as being seen. The
-warning letters, the admin's Fading list and the active counts read `summaries.t` instead.
+warning letters and the admin's Fading list read `summaries.t` with the hold; the front page's count of a region's
+active nations reads the holds as well since part 0, PR 8b (`functions/home.js heldSince`).
 
 ## Decisions
 
@@ -473,7 +474,10 @@ GitHub issue.
       `(default)` are not its own to delete;
     - the exiles of Haalesh as a computer nation (`refreshExileNPC` in `functions/exile-npc.js`): the computer nations
       are the whole instance's, so their event is read from `(default)`, and a call from the Reach can neither add them
-      nor miss them.
+      nor miss them;
+    - the hold a test nation's save credits its player's own nation with (`frCredit`, part 0 PR 8b):
+      `fadeHold/{holder}` in `(default)`, because it is the real nation's clock that it stands still. It is the one
+      write a test account's call makes outside the Reach, and it carries a time and a region and nothing else.
   - **Caches, kept for each database** (`perDb`, or the database's name in the key): the admin console's directory,
     online set, engagement scores and statistics count (`admin.js`); the Assembly's region views, closings and the
     Council's flags (`civic.js`); the Ambassador's desk (`ambassador.js`); Certamen's plan and its due run
@@ -770,7 +774,7 @@ section (`game/edictum.html`); no server operation and no rule changed.
 ### 8. Kept apart: the Shop free inside, fading, and every real tally (#768, #769)
 
 Too large for one pull request, so it comes in three: **8a** the Shop, **8b** fading, **8c** the tallies that are
-the real world's. 8a is done; 8b and 8c follow.
+the real world's. 8a and 8b are done; 8c follows.
 
 - **8a. The Shop in the Reach (done).**
   - **Everything is the tester's.** In a test session `shopOwns`, `shopVip`, `shopMember` and `shopHeld` all answer
@@ -790,16 +794,44 @@ the real world's. 8a is done; 8b and 8c follow.
     page in a real test session, with no price, no basket, no gift box and no buy button shown, every item marked as
     the tester's own, and the player's own Shop clean of it afterwards.
 
-- **8b. Fading, and 8c. every real tally: still to do.**
+- **8b. Fading (done).**
+  - **Nothing in the Reach fades.** The fade clock already has a way to stand still, an admin's hold
+    (`fadeHold/{uid}` `{u}`, `functions/admin.js fadeHoldSet`), which it counts as the nation having been seen. In the
+    Reach every nation has one that never runs out: `functions/forbidden.js fadeHoldOf` is the one helper every server
+    path now reads a hold through (the referee's wars and landings in `index.js`, the breakaway cities in
+    `free-cities.js`, the alliances' quiet members, the admin portal's Fading list), and it answers `FR_HELD` for a
+    caller of the Reach whatever the document says. The game's side is two lines in the Reach's own section,
+    `fadeHoldOf` and `fadeSumAsleep`, so nothing fades whether the page reads a record or a summary. A test nation
+    left standing for months is Active, no land lapses, no city breaks away and nobody falls asleep.
+  - **A test nation's save keeps the real nation awake.** `frCredit`, after the save itself and never in its way,
+    writes `fadeHold/{holder}` `{u: the time of the save, reg, fr: 1}` in `(default)`: at most once an hour for a
+    tester, and never over a hold that still stands, so an admin's hold and its note are left alone (one that has run
+    out is written over; the admin audit keeps the record of it). The region is the real nation's, read there rather
+    than taken from the save, because a game listens to the holds of its own region alone (`fadeHoldConnect`). It is
+    hung on `civic`'s two save paths, the server's save and the permit, so it does not matter which way a page saves.
+  - **The letters, the lists and the counts.** The warning letters (`jobs/mail/run.mjs`) and the admin portal's Fading
+    list already read the hold beside the summary, so a credited nation is Active there and owed no letter. The front
+    page's count of a region's active nations now reads them too (`functions/home.js heldSince`: one query for the
+    holds fresher than the window, one read of each one's summary, and nothing counted twice), which mends admin holds
+    in that count as much as the Reach's credits. The Frontier Orchestrator counts what `runHome` hands it.
+  - **The tester is told.** The Reach's own page says that nothing fades in there, and that the days spent in it count
+    for their own nation, in English and French.
+  - **Tests.** `test/forbidden-fade.test.mjs` (in `test:fx`): the game's clock held in the Reach and running outside
+    it, the helper, the counts and the source. `test/forbidden-enter-acct.test.mjs` (in `test:admin`): the credit
+    written by a real save on the emulators, the hour's rest, an admin's hold left standing, and nothing written for a
+    player with no nation. Section 8b of `test/forbidden-enter-e2e.mjs`: a real page in the Reach, the hold arriving in
+    the player's own region, and their own nation Active after 40 days unplayed.
+
+- **8c. Every real tally: still to do.**
 
 - **Scope.**
   - **The Shop.** In a test session the game's `shopOwns`, `shopVip`, `shopMember` and `shopHeld` answer yes, and
     checkout is hidden. The server's `shopStep` and `checkout` refuse a test account, and gifts to one. Nothing is
     written to the real `shop/` or `finery/`.
-  - **Fading.** Test nations never fade (`FADE` stages off in the Forbidden Reach, in the game and `fade-rules.js`). A
+  - **Fading.** Test nations never fade (every hold read through `fadeHoldOf`, and the game's own two lines). A
     test nation's save credits its real nation: the server writes `fadeHold/{realUid}` `{u: now, reg, fr: 1}` in
-    `(default)`, at most once an hour and never shortening an admin's hold. The warning letters, the admin's Fading list
-    and the active counts learn to read holds.
+    `(default)`, at most once an hour and never shortening an admin's hold. The warning letters and the admin's Fading
+    list read holds already; the active counts learn to (`functions/home.js heldSince`).
   - **Everything else real.** World and French chat, Certamen entries and votes, referrals and the Paddle webhook refuse
     or ignore test accounts.
 - **Acceptance.** There is a test per item:

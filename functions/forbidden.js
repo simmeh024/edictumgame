@@ -35,7 +35,10 @@
                               (firestore.forbidden.rules isAdmin). Never the claims admin or mod.
    Two server-only records pair the accounts, both in (default), which no client may read: frAcct/{holder} {uid, t, at}
    and frOf/{test} {uid, t}. The role taken away disables the test account and revokes its sessions; given again, it is
-   enabled. Closing the real account deletes the test account, its nation in the Reach and both records. */
+   enabled. Closing the real account deletes the test account, its nation in the Reach and both records.
+
+   Part 0, PR 8b: nothing in the Reach fades, and the days a tester spends in there count for their own nation as well
+   (fadeHoldOf and frCredit below). */
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
@@ -159,6 +162,45 @@ export async function frDropAcct(holder) {
   catch (e) { if (!e || e.code !== 'auth/user-not-found') console.error('forbidden: the test account ' + test + ' was not deleted: ' + ((e && e.message) || 'unknown')); }
   await Promise.all([ofRef(db, test).delete().catch(() => {}), acctRef(db, holder).delete().catch(() => {})]);
 }
+/* ───────── nothing fades in the Forbidden Reach (part 0, PR 8b) ───────── */
+/* A test nation left standing for a month is one waiting to be picked up, not one its founder has given up, so the
+   Reach holds the fade clock still (dormant decay, functions/fade-rules.js). The clock already has a way to stand
+   still, the admins' hold (fadeHold/{uid} {u}, functions/admin.js fadeHoldSet), which it counts as the nation having
+   been seen; in the Reach every nation has one that never runs out. Nothing in there is ever Quiet, Neglected or
+   Unrest, no land lapses, no city breaks away and nobody falls asleep. The game's own side of it is in the Reach's
+   section of game/edictum.html. */
+export const FR_HELD = Date.UTC(2099, 0, 1);
+/* the hold on a nation's fade clock, from its fadeHold/{uid} document (0 where there is none), for every server path
+   that reads one: in the Reach it is the hold that never runs out, whoever asks about whatever nation */
+export const fadeHoldOf = snap => inFr() ? FR_HELD : (snap && snap.exists ? Number(snap.get('u')) || 0 : 0);
+/* The other half: testing must not cost a player their own nation. A test nation's save credits the real one with the
+   same kind of hold, in (default), at the time of that save: fadeHold/{holder} {u: now, reg, fr: 1}. The clock counts
+   a hold as the nation having been seen, so a player who spends a fortnight in the Reach is Active in their own
+   region all the while: their land does not lapse, their cities do not break away and no warning letter goes out
+   (jobs/mail/run.mjs, functions/free-cities.js, functions/admin.js fadingList, functions/home.js).
+   The region is written with it because a game listens to the holds of its own region alone (game/edictum.html
+   fadeHoldConnect), and it is the real nation's, read here rather than taken from the save, which is the Reach's.
+   At most once an hour for each tester, and never over a hold that still stands: an admin's is longer and says why,
+   and nothing here shortens one. A hold of its own that has run out is written over; the admin audit keeps the record
+   of every hold an admin set. This and the role's own records are all a test account's call ever writes in (default). */
+const FR_CREDIT_EVERY = 3600000, FR_CREDIT_MAX = 500;
+/* when each tester was last credited by this instance, so an ordinary save in the Reach reads nothing at all */
+const credited = new Map();
+export async function frCredit(auth, now = Date.now()) {
+  if (!isTestCaller(auth)) return { ok: false, why: 'not_test' };
+  const holder = String(auth.token.frt);
+  if (now - (credited.get(holder) || 0) < FR_CREDIT_EVERY) return { ok: false, why: 'recent' };
+  if (credited.size >= FR_CREDIT_MAX) credited.clear();
+  credited.set(holder, now);
+  const db = defaultDb(), [hold, nat] = await db.getAll(db.doc('fadeHold/' + holder), db.doc('nations/' + holder));
+  /* no nation of their own to keep awake: nothing is written, and nothing is made either */
+  if (!nat.exists) return { ok: false, why: 'no_nation' };
+  const u = Number(hold.get('u')) || 0;
+  if (u > now - FR_CREDIT_EVERY) return { ok: false, why: u > now ? 'held' : 'recent' };
+  await db.doc('fadeHold/' + holder).set({ u: now, reg: text(nat.get('reg'), 40) || 'meridian', fr: 1 });
+  return { ok: true, uid: holder, u: now };
+}
+
 /* the copies made to match the holders: one for each record in (default), and none else. → {added, removed} */
 async function syncCopies(db) {
   const [held, copies] = await Promise.all([db.collection('frRole').select('t', 'name').get(), frDb().collection('frRole').select().get()]);

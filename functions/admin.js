@@ -38,7 +38,7 @@ import { councilAdmin, WAC_ADMIN_OPS } from './council.js';
 import { mentorAdmin, MT_ADMIN_OPS } from './mentors.js';
 import { surveyAdmin } from './survey.js';
 import { FADE, DAY, fadeClock, fadeStage } from './fade-rules.js';
-import { frAdmin, FR_ADMIN_OPS } from './forbidden.js';
+import { frAdmin, FR_ADMIN_OPS, fadeHoldOf } from './forbidden.js';
 import { caGateOp } from './ca-gate.js';
 import DATA from './civic-data.json' with { type: 'json' };
 
@@ -251,7 +251,7 @@ async function fadingList(db) {
   const now = Date.now(), qs = await db.collection('summaries').where('t', '<=', now - FADE.warn[0] * DAY).where('t', '>', now - FADE.old * DAY).orderBy('t', 'asc').limit(400).get();
   const ids = qs.docs.map(d => d.id), holds = ids.length ? await db.getAll(...ids.map(id => db.doc('fadeHold/' + id))) : [];
   const rows = qs.docs.map((d, i) => {
-    const x = d.data() || {}, t = Number(x.t) || 0, e = Number(x.e) || 0, hold = holds[i] && holds[i].exists ? Number(holds[i].get('u')) || 0 : 0;
+    const x = d.data() || {}, t = Number(x.t) || 0, e = Number(x.e) || 0, hold = fadeHoldOf(holds[i]);
     const c = fadeClock({ founded: Number(x.f) || 0, ...(e > t ? { away: { a: t, b: e } } : {}) }, t, hold, now);
     return c ? { uid: d.id, name: text(x.name, 80), reg: text(x.reg, 40), pop: Number(x.pop) || 0, t, real: c.real, d: c.d, dz: c.dz, drive: c.drive, hold, stage: fadeStage(c, now) } : null;
   }).filter(Boolean);

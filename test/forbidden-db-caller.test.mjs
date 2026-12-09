@@ -7,6 +7,8 @@
 //     before and after) and land in forbidden; a test account cannot use the admin console;
 //   - forgetting a test account's army takes its records from forbidden, never the same uid's in (default), and the ops
 //     that would act outside the Reach are refused to it (part 0, PR 6);
+//   - the one exception, named document by document: a test nation's save credits its holder's own nation with a hold
+//     on its fade clock, fadeHold/{holder} in (default) (part 0, PR 8b);
 //   - in one process, the real handlers called by real and test accounts at once, interleaved, keep to their own
 //     databases, and a cache filled by one kind of caller never answers the other;
 //   - the gate's switches and the exiles' computer nation are read from (default) whoever calls;
@@ -115,8 +117,8 @@ async function snapshot(db) {
   await walk(await db.listCollections());
   return out;
 }
-function unchanged(before, after, what) {
-  const diff = [...new Set([...before.keys(), ...after.keys()])].filter(p => before.get(p) !== after.get(p));
+function unchanged(before, after, what, except = []) {
+  const diff = [...new Set([...before.keys(), ...after.keys()])].filter(p => before.get(p) !== after.get(p) && !except.includes(p));
   assert.deepEqual(diff, [], what + ': nothing written, changed or deleted');
 }
 const has = async (db, path) => (await db.doc(path).get()).exists;
@@ -196,11 +198,19 @@ test('through the Functions emulator: a real account’s ops stay in (default), 
   for (const p of ['nations/', 'nationx/', 'summaries/', 'accountSeen/', 'accountIdentity/']) assert.ok(await has(real, p + R.uid), p + ' in (default)');
   assert.ok(await has(real, 'armies/' + RB.uid));
 
-  /* a test account: nothing in (default) */
+  /* A test account: nothing in (default) but the one hold its save credits its holder's own nation with, which is
+     that nation's own clock standing still while they test (part 0, PR 8b: functions/forbidden.js frCredit). It is
+     the only write of a test account's that lands outside the Reach, which is why it is named here one by one. */
   const def0 = await snapshot(real);
   fr0 = await snapshot(reach);
+  const credit = 'fadeHold/' + R.uid;
   const t = await ops(T, TB, 'Reachland ' + tag(), code.T);
-  unchanged(def0, await snapshot(real), '(default), under a test account’s ops');
+  unchanged(def0, await snapshot(real), '(default), under a test account’s ops', [credit]);
+  const hold = await real.doc(credit).get();
+  assert.ok(hold.exists, 'the save credited the holder’s own nation: ' + credit);
+  assert.deepEqual(Object.keys(hold.data()).sort(), ['fr', 'reg', 'u'], 'a time, a region and the mark, and nothing else');
+  assert.equal(hold.get('reg'), REG, 'the region their own nation is in');
+  assert.ok(!(await has(reach, credit)), 'and nothing of it in the Reach');
   assert.equal(t.save.rev, 1, 'a founding: the Reach knows nothing of the real one'); assert.equal(t.status.hasNation, true);
   assert.ok(t.state.recs.some(x => x.id === T.uid) && !t.state.recs.some(x => x.id === R.uid), 'the Reach’s Assembly sees the test nation, and not the real one');
   for (const p of ['nations/', 'nationx/', 'summaries/', 'accountSeen/', 'accountIdentity/']) {
