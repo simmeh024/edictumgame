@@ -12789,6 +12789,10 @@ span.rs-card{cursor:default}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--wac-gold:#e0b65a;--wac-gold-soft:#3a3121}}
 .wac-box{padding:20px 22px;background:var(--sheet);border:1px solid var(--rule);border-radius:4px}
 .wac-box .h2{font-size:22px}
+.wac-wonders{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px}
+.wac-wonder-region{padding:16px;border:1px solid var(--rule);border-radius:4px;background:var(--sheet)}
+.wac-wonder-region h3{margin:0 0 12px}.wac-wonder-region ul{list-style:none;margin:0;padding:0}.wac-wonder-region li+li{border-top:1px solid var(--rule)}
+.wac-wonder-region li{padding:9px 0}.wac-wonder-region li span{display:block}.wac-wonder-region progress{display:block;width:100%;height:8px;margin-top:6px;accent-color:var(--wac-gold)}
 .wac-pane>.section:first-child,.wac-pane>.wac-chair:first-child,.wac-pane>.wac-status:first-child{margin-top:0}
 .wac-chair{position:relative;padding:24px;background:var(--sheet);border:1px solid var(--rule);border-radius:4px;outline:1px solid var(--rule);outline-offset:-7px}
 .wac-chair.none{background:var(--sheet-2)}
@@ -28332,7 +28336,7 @@ function cityColHint(T,i){try{return lndHarbours(S.nation).length&&lndCityCols(T
 function maxCities(T,i){return Math.min(MAX_CITIES,mileOf(S.nation).cities+areaCities(myArea(T,i))+(cityBonusOpen(S.nation)?1:0)+(cityGoldOpen(S.nation)?1:0));}
 function nationHas(n,key){return cityList(n).some(c=>(c.b||[]).some(b=>b.k===key));}
 function buildProblem(n,ct,key,st){
-  const B=BUILDINGS[key];if(key==='warehouse'&&!pgAvailable(n,'warehouse'))return {k:'intro',t:'Warehouse plans appear when any resource reaches 280 storage.'};if(whBusy(ct))return {k:'busy',t:'Finish or cancel this city’s Warehouse upgrade before starting other construction.'};
+  const B=BUILDINGS[key];if(key==='warehouse'&&!pgAvailable(n,'warehouse'))return {k:'intro',t:'Warehouse plans appear when any resource reaches 280 storage.'};
   {const T=territory();if(ct.hi>=0&&T.list[ct.hi]&&T.list[ct.hi].id!==myId())return {k:'occ',t:'The city is occupied.'};}
   if(!bldUnlocked(n,key))return {k:'lock',t:'Unlocks at '+fmtPopShort(bldUnlockAt(key))+' people.'};{const q=bldProblemX(n,ct,key);if(q)return q;}
   if(ct.done.includes(key)||ct.prog.some(b=>b.k===key))return {k:'have',t:ct.done.includes(key)?'Already built here.':'Already under way or queued here.'};
@@ -28346,7 +28350,9 @@ function buildProblem(n,ct,key,st){
   if(miss.length)return {k:'cost',t:'You need '+list(miss)+' more.'};
   return null;
 }
-function myCityStates(){const T=territory(),CS=cityState(T);return {T,CS,mine:CS.all.filter(c=>c.fid===myId()),held:CS.all.filter(c=>c.active&&T.list[c.hi]&&T.list[c.hi].me&&c.fid!==myId())};}
+/* A city whose hex was peacefully handed away is no longer on its former holder’s desk. Keep the record: the land may
+   return, and the map still needs the city’s history. A city taken in war remains visible as occupied. */
+function myCityStates(){const T=territory(),CS=cityState(T);return {T,CS,mine:CS.all.filter(c=>c.fid===myId()&&!(c.hi>=0&&c.hi!==c.fi&&T.occ&&T.occ[c.c]===0)),held:CS.all.filter(c=>c.active&&T.list[c.hi]&&T.list[c.hi].me&&c.fid!==myId())};}
 /* where a city may stand at all: on land you hold, at least CITY_MIN_DIST from every city (the limit on how many you
    may found comes after, in cityProblem) */
 function citySpotProblem(cell,T){
@@ -28592,7 +28598,7 @@ function catalog(ct,n,st){
   const busy=ct.prog.length>0,full=ct.done.length+ct.prog.length>=slotsOf(ct),qfull=busy&&typeof bqWaiting==='function'&&bqWaiting(n,Date.now()).length>=bqCap(Date.now());
   const head=(full?blkFullHtml(ct,busy):busy?c3BusyHint(ct,qfull):'')+(qbMs(n)?`<p class="hint cx-sfb">Your ${QB_ORD[qbNth(n)-2]} building goes up in <b>${esc(fmtDur(qbMs(n)))}</b> instead of hours, whichever you choose (a wonder takes its usual time).</p>`:'');
   /* four groups: ready to build, short of materials, coming later (locked: what unlocks them) and built already; a
-     building held up only by the city (no free block, the queue, a Warehouse upgrade) counts as ready or short */
+     building held up only by the city (no free block or a full queue) counts as ready or short */
   const G={ready:[],cost:[],later:[],have:[]};
   for(const [cat] of BLD_CATS.filter(([cat])=>!S.cxCat||S.cxCat==='all'||S.cxCat===cat))for(const k of bldCatKeys(cat,n,ct)){
     const p=buildProblem(n,ct,k,st),city=p&&(p.k==='room'||p.k==='busy'||p.k==='occ'),here=ct.done.includes(k)||ct.prog.some(b=>b.k===k);
@@ -28977,9 +28983,10 @@ function ctxOf(id){
   for(const ct of CS.all){if(!ct.active||ct.hi!==i)continue;if(ct.done.includes('harbour'))z.coast=1;else if(isCoastal(ct.c))z.coast=Math.max(z.coast,0.5);if(ct.done.includes('fortress'))z.forts++;if(ct.done.includes('barracks'))z.barracks++;more(ct.done);}
   return z;
 }
-function baseScores(n,id,focus,tr){
+/* Keep the nation record itself for building bonuses; only the stats may come from history. */
+function baseScores(n,id,focus,tr,stats){
   const x=ctxOf(id),g=cabFx(n).games,p=pol(n),sc={};
-  for(const k of Object.keys(GAME_EVENTS)){const E=GAME_EVENTS[k];let v=E.f(n.s,x)+g;if(E.sport&&p.sportsAcademy)v+=8;if(k===focus)v+=FOCUS_BONUS;v+=gmTrPts(tr,k);if(p.enhancedSport)v*=1.1;sc[k]=Math.round(Math.max(0,v)*10)/10;}
+  for(const k of Object.keys(GAME_EVENTS)){const E=GAME_EVENTS[k];let v=E.f(stats||n.s,x)+g;if(E.sport&&p.sportsAcademy)v+=8;if(k===focus)v+=FOCUS_BONUS;v+=gmTrPts(tr,k);if(p.enhancedSport)v*=1.1;sc[k]=Math.round(Math.max(0,v)*10)/10;}
   return sc;
 }
 const formOf=(id,e,ev)=>(hash(id+':'+e+':'+ev)%2401)/100-12;
@@ -29003,7 +29010,7 @@ function gamesStatsAt(n,t){
 let gamesMemo={k:'',v:null};
 function gamesResults(e){
   const past=e<edOf(b1Now()),end=edStart(e+1);
-  const docs=allNations().filter(x=>!x.npc).map(x=>x.id+':'+((entryOf(x.n,e)||{}).t||0)).join('|'),k=e+(past?'p':'c')+'#'+docs+'#'+gamesBids(e).map(b=>b.id+(b.sw||'')+(b.st<edStart(e)?'':'?')).join(',');
+  const docs=allNations().filter(x=>!x.npc).map(x=>x.id+':'+((entryOf(x.n,e)||{}).t||0)+':'+(x.n.updatedAt||0)).join('|'),k=e+(past?'p':'c')+'#'+Math.floor(Date.now()/60000)+'#'+docs+'#'+gamesBids(e).map(b=>b.id+(b.sw||'')+(b.st<edStart(e)?'':'?')).join(',');
   if(gamesMemo.k===k)return gamesMemo.v;
   const host=gamesHost(e),evs=edEvents(e),parts=[],boy=[];
   for(const x of allNations()){
@@ -29011,7 +29018,7 @@ function gamesResults(e){
     const en=entryOf(x.n,e);if(!en)continue;
     /* a team that stays home (a boycott) is in no event, and is listed apart */
     if(en.bo&&x.id!==host.id){boy.push({id:x.id,n:x.n,me:!!x.me,bo:en.bo,bt:en.bt||en.t});continue;}
-    {const st=past?gamesStatsAt(x.n,end):null,mx=baseScores(st?{...x.n,s:st}:x.n,x.id,en.f||null,en.tr),sc={};for(const k of Object.keys(en.sc))sc[k]=Math.min(en.sc[k],(mx[k]||0)+3);parts.push({id:x.id,n:x.n,me:!!x.me,sc,f:en.f,m:en.m||null,tr:en.tr||null,dq:!!en.es&&dqOf(x.id,e)});}
+    {const st=past?gamesStatsAt(x.n,end):null,mx=baseScores(x.n,x.id,en.f||null,en.tr,st),sc={};for(const k of Object.keys(en.sc))sc[k]=Math.min(en.sc[k],(mx[k]||0)+3);parts.push({id:x.id,n:x.n,me:!!x.me,sc,f:en.f,m:en.m||null,tr:en.tr||null,dq:!!en.es&&dqOf(x.id,e)});}
   }
   /* b: the score before the day itself (what the page shows during the week); d: the roll on the day, once it is over */
   const res={};
@@ -74520,7 +74527,7 @@ function whQuote(n,to){const base=bCost(n,'warehouse',true);return {cost:bMateri
 function whUpgradeProblem(n,ct,st,now=Date.now()){
   if(!ct||ct.fid!==myId()||!ct.active||ct.hi!==territory().byId[myId()])return 'Only the city’s founder can upgrade a warehouse it currently holds.';
   const b=whRecord(ct);if(!b||b.d>now)return 'Complete the Warehouse first.';if(whBusy(ct,now))return 'A warehouse upgrade is already under way.';
-  const lv=whLevel(b,now);if(lv>=4)return 'This Warehouse is fully upgraded.';if(ct.prog.length)return 'Finish or cancel the city’s current building queue before upgrading.';
+  const lv=whLevel(b,now);if(lv>=4)return 'This Warehouse is fully upgraded.';
   const missing=lacking(whQuote(n,lv+1).cost,st);return missing.length?'You need '+list(missing)+' more.':'';
 }
 function whUpgrade(cid){
@@ -74546,7 +74553,7 @@ function whRow(ct,b,mine,now,html){
 }
 function whSummary(n,now){const entries=whEntries(n).filter(e=>e.b.d<=now);return `<p class="hint wh-summary">Capacity: <b>${stockCap(n,now)} of every resource</b> · ${STOCK_CAP} base${entries.length?' + '+entries.length+' working '+(entries.length===1?'Warehouse':'Warehouses'):'. Build a Warehouse in each city to expand it.'}${n.policies?.warehouseRacks?' · racking +200':''}${n.policies?.warehouseArchive?' · archive reserve −200':''}. Resources already stored are retained if capacity falls; further production pauses for any resource over its limit.</p>`;}
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||!S.nation)return;if(el.dataset.act==='wh-upgrade')whUpgrade(el.dataset.id);if(el.dataset.act==='wh-cancel')whCancel(el.dataset.id);});
-HELP_EXT.push({k:'warehouses',t:'Warehouses and resource storage',body:()=>'<p>Your nation starts with room for 400 of each resource. One Warehouse may be built in every city, using one building slot. It adds 400 storage, then four upgrades add 800, 1,200, 2,000 and 3,000 more: each warehouse contributes 400, 1,200, 2,400, 4,400 or 7,400 capacity per resource. Warehouses in cities you hold add together.</p><p>Base construction costs 36 timber, 20 iron and 15 goods and takes four hours. Each upgrade doubles that base material cost. The four upgrade durations are 8, 16, 24 and 36 hours, before cabinet modifiers. Old capacity stays usable during work, and new capacity begins only at completion. The city cannot run other construction at the same time as an upgrade. Cancelling returns half the upgrade materials. Each final-tier completion awards its builder two land credits once.</p><p>Two warehouse edicts become eligible only after you hold a completed warehouse of your own. Standardised racking adds 200 national capacity per resource; reserving room for archives removes 200. Those policy adjustments apply once nationally while you hold a working warehouse. Losing or demolishing storage keeps existing resources; production resumes when the stock falls below its current capacity.</p>'});
+HELP_EXT.push({k:'warehouses',t:'Warehouses and resource storage',body:()=>'<p>Your nation starts with room for 400 of each resource. One Warehouse may be built in every city, using one building slot. It adds 400 storage, then four upgrades add 800, 1,200, 2,000 and 3,000 more: each warehouse contributes 400, 1,200, 2,400, 4,400 or 7,400 capacity per resource. Warehouses in cities you hold add together.</p><p>Base construction costs 36 timber, 20 iron and 15 goods and takes four hours. Each upgrade doubles that base material cost. The four upgrade durations are 8, 16, 24 and 36 hours, before cabinet modifiers. Old capacity stays usable during work, and new capacity begins only at completion. Other construction can continue during the upgrade. Cancelling returns half the upgrade materials. Each final-tier completion awards its builder two land credits once.</p><p>Two warehouse edicts become eligible only after you hold a completed warehouse of your own. Standardised racking adds 200 national capacity per resource; reserving room for archives removes 200. Those policy adjustments apply once nationally while you hold a working warehouse. Losing or demolishing storage keeps existing resources; production resumes when the stock falls below its current capacity.</p>'});
 
 
 /* ── navigation memory, search, long-page sections and actionable requirements ── */
@@ -79386,9 +79393,27 @@ document.addEventListener('click',e=>{
    read them in the portal (Support › Bug reports): they mark each one confirmed, fixed or closed with a note
    the player reads, look at the screenshot, and delete them. */
 const BG={f:null,busy:false,err:'',sent:'',shot:null,shotBusy:false,list:null,lbusy:false,lerr:'',ask:'',from:''};
+const bgTicketId=id=>String(id||'').startsWith('VIT-')?String(id):'VIT-'+String(id||'');
 const BG_OFTEN={always:'Every time',sometimes:'Sometimes',once:'Once so far'};
-const BG_ST={new:'New',seen:'Confirmed',fixed:'Fixed',closed:'Closed'};
-const BG_STW={new:'Waiting for the team to look at it.',seen:'The team has found the problem and is working on it.',fixed:'Fixed. Thank you for reporting it.',closed:'Closed by the team.'};
+const BG_ST={new:'New',investigating:'Investigating',waiting:'Waiting for player',seen:'Confirmed',progress:'In progress',fixed:'Fixed',closed:'Closed'};
+const BG_STW={new:'Waiting for the team to look at it.',investigating:'The team is investigating.',waiting:'The team needs more information.',seen:'The team has confirmed the problem.',progress:'The team is working on a fix.',fixed:'Fixed. Thank you for reporting it.',closed:'Closed by the team.'};
+const BUG_THREAD={threads:{},staff:{},busy:{},errors:{}};
+function btPanel(b,staff){
+  const id=esc(b.id),thread=BUG_THREAD.threads[b.id],meta=BUG_THREAD.staff[b.id];
+  if(!thread)return `<button type="button" class="btn ghost small" data-act="bt-open" data-id="${id}" data-staff="${staff?'1':'0'}">Open ticket conversation</button>${BUG_THREAD.errors[b.id]?`<p class="err">${esc(BUG_THREAD.errors[b.id])}</p>`:''}`;
+  return `<div class="sup-more"><p><b>Ticket conversation</b></p>${thread.length?`<ul class="sup-list">${thread.map(m=>`<li class="sup-m"><p class="sup-who"><b>${m.a==='s'?'The Edictum Team':'Reporter'}</b> · ${esc(rel(m.t))}</p><p>${esc(m.x)}</p></li>`).join('')}</ul>`:'<p class="hint">No messages yet.</p>'}
+    <label class="admh-lbl" for="bt-reply-${id}">Your reply</label><textarea class="input" id="bt-reply-${id}" maxlength="2000" rows="3"></textarea><button type="button" class="btn small" data-act="bt-send" data-id="${id}" data-staff="${staff?'1':'0'}">Send reply</button>${BUG_THREAD.errors[b.id]?`<p class="err">${esc(BUG_THREAD.errors[b.id])}</p>`:''}
+    ${staff&&meta?`<details><summary>Staff organization (private)</summary><label>Priority <select class="input" id="bt-priority-${id}">${['Unspecified','Low','Normal','High','Urgent'].map(x=>`<option value="${esc(x)}"${meta.priority===x?' selected':''}>${x}</option>`).join('')}</select></label><label>Assigned to <input class="input" id="bt-assignee-${id}" maxlength="100" value="${esc(meta.assignee||'')}"></label><label>Private notes <textarea class="input" id="bt-notes-${id}" rows="4" maxlength="4000">${esc(meta.notes||'')}</textarea></label><button type="button" class="btn ghost small" data-act="bt-save" data-id="${id}">Save staff notes</button></details>`:''}</div>`;
+}
+async function btAction(action,id,staff){
+  if(BUG_THREAD.busy[id])return;BUG_THREAD.busy[id]=true;BUG_THREAD.errors[id]='';
+  try{const api=await bgApi();if(!api)throw new Error('offline');
+    if(action==='bt-send'){const box=document.getElementById('bt-reply-'+id),x=box&&box.value.trim();if(!x)throw new Error('Write a reply first.');await api.reply(id,x,staff);}
+    if(action==='bt-save'){await api.staffSave(id,{priority:document.getElementById('bt-priority-'+id).value,assignee:document.getElementById('bt-assignee-'+id).value,notes:document.getElementById('bt-notes-'+id).value});}
+    BUG_THREAD.threads[id]=await api.thread(id);if(staff){BUG_THREAD.staff[id]=await api.staffGet(id);const b=(BGA.list||[]).find(x=>x.id===id);if(b)b.staff=BUG_THREAD.staff[id];}
+  }catch(e){BUG_THREAD.errors[id]=(e&&e.message)||'The ticket could not be updated.';}
+  BUG_THREAD.busy[id]=false;render();
+}
 const BG_IMG_MAX=480000,BG_IMG_SIDE=1600,BG_ERRS=[];
 /* the last errors this page hit, which go with a report */
 function bgErr(m,at){
@@ -79445,10 +79470,11 @@ function bgView(){
   if(S.banned)return head+'<div class="info">Bug reports are unavailable while this account is banned. To appeal, create a support ticket on the Help page.</div>';
   if(!BG.list&&!BG.lbusy&&!BG.lerr)setTimeout(bgLoad,0);
   const f=bgForm(),sh=BG.shot,L=BG.list||[];
-  const mine=b=>`<li class="sup-t"><p class="sup-h"><span class="chip bg-${b.st}">${BG_ST[b.st]}</span> <b>${esc(b.ti)}</b></p>
+  const mine=b=>`<li class="sup-t"><p class="sup-h"><span class="chip bg-${b.st}">${BG_ST[b.st]}</span> <b>${esc(bgTicketId(b.id))} · ${esc(b.ti)}</b></p>
     <p class="hint">Sent ${esc(rel(b.t))} · ${esc(bgWhereLabel(b.where))} · ${esc(BG_OFTEN[b.often]||'')}${b.img?' · with a screenshot':''}</p>
     <details><summary>What you wrote</summary><blockquote class="sup-q">${esc(b.x)}</blockquote></details>
     ${b.note?`<div class="sup-a"><p class="lbl-h">The Edictum team${b.ut?' · '+esc(rel(b.ut)):''}</p><p>${esc(b.note)}</p></div>`:`<p class="hint">${BG_STW[b.st]}</p>`}
+    ${btPanel(b,false)}
     ${BG.ask===b.id?`<div class="adm-ask"><p>Delete this report? The team no longer sees it either.</p><div class="row"><button type="button" class="btn danger small" data-act="bg-del-yes" data-id="${esc(b.id)}">Yes, delete</button><button type="button" class="btn ghost small" data-act="bg-del-no">Keep it</button></div></div>`:`<p class="bg-del"><button type="button" class="linkish" data-act="bg-del" data-id="${esc(b.id)}">Delete this report</button></p>`}</li>`;
   if(!KB.list&&!KB.busy&&!KB.err)setTimeout(kbLoad,0);
   return head+`<div class="bg-cols"><div class="bg-main"><form class="bg-form" id="bg-form" novalidate>
@@ -79479,8 +79505,8 @@ function bgView(){
 }
 /* ── Known bugs: a public list the team keeps, beside the form, so players see what is already known ── */
 const KB={busy:false,err:'',list:null,f:'all',q:'',at:0};
-const KB_ST={new:'New',inv:'Being investigated',fixed:'Fixed'};
-const KB_F={all:'All',new:'New',inv:'Being investigated',fixed:'Fixed'};
+const KB_ST={new:'New',inv:'Being investigated',fixed:'Fixed',closed:'Closed'};
+const KB_F={all:'All',new:'New',inv:'Being investigated',fixed:'Fixed',closed:'Closed'};
 function kbLoad(){
   if(KB.busy)return;KB.busy=true;KB.err='';
   bgApi().then(a=>{if(!a)throw new Error('offline');return a.known();}).then(list=>{KB.list=list;KB.busy=false;KB.at=Date.now();if(S.view==='bugs'||S.view==='admin-bugs')render();},
@@ -79512,8 +79538,9 @@ function kbaSection(){
       <div class="row"><select class="input" id="kba-st" aria-label="Status">${Object.entries(KB_ST).map(([k,l])=>`<option value="${k}"${KBA.st===k?' selected':''}>${l}</option>`).join('')}</select><button type="button" class="btn small" data-act="kba-add">Add to the list</button></div></div>
     ${KBA.act?`<p class="hint" role="status">${esc(KBA.act)}</p>`:''}
     ${!KB.list?'<p class="hint">Loading…</p>':!L.length?'<p class="hint">The list is empty.</p>':`<ul class="kb-list">${L.map(k=>`<li><span class="chip kb-${k.st}">${KB_ST[k.st]}</span><b>${esc(k.ti)}</b>${k.x?`<p>${esc(k.x)}</p>`:''}
-      <div class="row">${Object.entries(KB_ST).filter(([s])=>s!==k.st).map(([s,l])=>`<button type="button" class="btn ghost small" data-act="kba-st" data-st="${s}" data-id="${esc(k.id)}">Mark ${l.toLowerCase()}</button>`).join('')}
-      <button type="button" class="btn ghost small adm-danger" data-act="kba-del" data-id="${esc(k.id)}">Remove</button></div>
+      <details><summary>Edit public summary</summary><label class="admh-lbl" for="kba-title-${esc(k.id)}">Public title</label><input class="input" id="kba-title-${esc(k.id)}" maxlength="120" value="${esc(k.ti)}"><label class="admh-lbl" for="kba-desc-${esc(k.id)}">Public description</label><textarea class="input" id="kba-desc-${esc(k.id)}" maxlength="600">${esc(k.x)}</textarea><button type="button" class="btn ghost small" data-act="kba-edit" data-id="${esc(k.id)}">Save public summary</button></details>
+      ${k.linked?`<p class="hint">Status follows the linked tickets. <button type="button" class="linkish" data-act="kba-release" data-id="${esc(k.id)}">Manage if no tickets remain</button></p>`:`<div class="row">${Object.entries(KB_ST).filter(([s])=>s!==k.st).map(([s,l])=>`<button type="button" class="btn ghost small" data-act="kba-st" data-st="${s}" data-id="${esc(k.id)}">Mark ${l.toLowerCase()}</button>`).join('')}
+      <button type="button" class="btn ghost small adm-danger" data-act="kba-del" data-id="${esc(k.id)}">Remove</button></div>`}
       ${KBA.ask===k.id?`<div class="adm-ask"><p>Remove “${esc(k.ti)}” from the public list?</p><div class="row"><button type="button" class="btn danger small" data-act="kba-del-yes" data-id="${esc(k.id)}">Yes, remove</button><button type="button" class="btn ghost small" data-act="kba-del-no">Cancel</button></div></div>`:''}</li>`).join('')}</ul>`}
   </details>`;
 }
@@ -79526,7 +79553,9 @@ async function kbaAct(a,id,st){
       await api.knownSave('',{ti,x:KBA.x,st:KBA.st});KBA.act=`“${ti}” is on the list.`;KBA.ti='';KBA.x='';KBA.st='new';
     }else{
       const k=(KB.list||[]).find(x=>x.id===id);if(!k)return;
-      if(a==='kba-st'){if(!KB_ST[st])return;await api.knownSave(id,{ti:k.ti,x:k.x,st});KBA.act=`“${k.ti}” is now ${KB_ST[st]}.`;}
+      if(a==='kba-edit'){const ti=document.getElementById('kba-title-'+id)?.value.trim(),x=document.getElementById('kba-desc-'+id)?.value.trim();if(!ti){KBA.act='Give the known bug a title.';render();return;}await api.knownSave(id,{ti,x,st:k.st});KBA.act='The public summary was saved.';}
+      else if(a==='kba-release'){await api.knownRelease(id);KBA.act='This entry can now be managed separately.';}
+      else if(a==='kba-st'){if(!KB_ST[st])return;await api.knownSave(id,{ti:k.ti,x:k.x,st});KBA.act=`“${k.ti}” is now ${KB_ST[st]}.`;}
       else if(a==='kba-del-yes'){await api.knownRemove(id);KBA.act=`“${k.ti}” was removed.`;}
       else return;
     }
@@ -79569,12 +79598,12 @@ async function bgDelete(id){
 
 /* the admin portal's Bug reports page: newest first, open ones (new and confirmed) unless another filter is
    chosen; each with its details, its screenshot on request, and a note (kept in BGA.dr while the page redraws) */
-const BGA={busy:false,err:'',list:null,f:'open',act:'',ask:'',dr:{},img:{},seen:0,n:null};
-const BGA_F={open:'Open',fixed:'Fixed',closed:'Closed',all:'All'};
-const bgaMatch=(b,f)=>f==='all'||(f==='open'?b.st==='new'||b.st==='seen':b.st===f);
-function bgaLoad(){
+const BGA={busy:false,err:'',list:null,more:false,f:'open',q:'',priority:'all',sort:'newest',act:'',ask:'',dr:{},img:{},seen:0,n:null};
+const BGA_F={open:'Open',replied:'Needs your reply',new:'New',waiting:'Waiting for player',seen:'Confirmed',progress:'In progress',fixed:'Fixed',closed:'Closed',all:'All'};
+const bgaMatch=(b,f)=>f==='all'||(f==='replied'?!!b.responseAt:f==='open'?!['fixed','closed'].includes(b.st):b.st===f);
+function bgaLoad(more){
   if(BGA.busy)return;BGA.busy=true;BGA.err='';
-  bgApi().then(a=>{if(!a)throw new Error('offline');return a.list();}).then(list=>{BGA.list=list;BGA.busy=false;if(list.length<300)BGA.n=list.filter(b=>b.st==='new').length;if(ADM_VIEWS.includes(S.view))render();},
+  bgApi().then(async a=>{if(!a)throw new Error('offline');const page=await a.list(!!more);await Promise.all(page.items.map(async b=>{b.staff=await a.staffGet(b.id);}));return page;}).then(page=>{BGA.list=more?(BGA.list||[]).concat(page.items):page.items;BGA.more=page.more;BGA.busy=false;if(!page.more)BGA.n=BGA.list.filter(b=>b.st==='new').length;if(ADM_VIEWS.includes(S.view))render();},
     ()=>{BGA.busy=false;BGA.err='The bug reports could not be loaded. Try again in a moment.';if(S.view==='admin-bugs')render();});
 }
 /* the count of new reports beside the page in the portal's menu and on its overview, counted with the rest */
@@ -79583,25 +79612,26 @@ function bgaCount(){
   S.db.count('bugs',[['st','==','new']]).then(k=>{if(k!=null&&BGA.n!==k){BGA.n=k;if(ADM_VIEWS.includes(S.view))render();}},()=>{});
 }
 function bgaView(){
-  const now0=Date.now();if(now0-BGA.seen>1e4){bgaLoad();kbLoad();}BGA.seen=now0;
-  const L=BGA.list,cnt=k=>L?L.filter(b=>bgaMatch(b,k)).length:0,show=L?L.filter(b=>bgaMatch(b,BGA.f)):[];
+  if(!BGA.list&&!BGA.busy&&!BGA.err)bgaLoad();if(!KB.list&&!KB.busy&&!KB.err)kbLoad();
+  const L=BGA.list,cnt=k=>L?L.filter(b=>bgaMatch(b,k)).length:0,show=L?L.filter(b=>bgaMatch(b,BGA.f)&&(BGA.priority==='all'||(b.staff?.priority||'Unspecified')===BGA.priority)&&(!BGA.q||(b.id+' '+b.ti+' '+b.x+' '+b.name+' '+b.where+' '+(b.staff?.assignee||'')).toLowerCase().includes(BGA.q.toLowerCase()))).sort((a,b)=>BGA.sort==='oldest'?a.t-b.t:b.t-a.t):[];
   return admShell('admin-bugs',`
     <p class="eyebrow">Admin portal</p><h1 class="display">Bug reports</h1>
-    <p class="lede">Bug and edict reports, newest first. When you mark a report fixed, your solution is sent to the player in a letter. <button type="button" class="linkish" data-act="bga-refresh"${BGA.busy?' disabled':''}>${BGA.busy?'Loading…':'Load again'}</button></p>
+    <p class="lede">Bug and edict reports, newest first. Each status change sends the player a letter. Confirming a report adds it to known bugs. <button type="button" class="linkish" data-act="bga-refresh"${BGA.busy?' disabled':''}>${BGA.busy?'Loading…':'Load again'}</button></p>
     ${BGA.err?`<p class="err">${esc(BGA.err)}</p>`:''}
     ${BGA.act?`<p class="hint" role="status">${esc(BGA.act)}</p>`:''}
     ${kbaSection()}
     ${!L?`<p class="hint">${BGA.busy?'Loading the bug reports…':''}</p>`:`
+    <form id="bga-search" class="row"><input class="input" id="bga-q" type="search" placeholder="Search tickets" value="${esc(BGA.q)}" aria-label="Search tickets"><select class="input" id="bga-priority" aria-label="Filter by priority"><option value="all">All priorities</option>${['Unspecified','Low','Normal','High','Urgent'].map(x=>`<option value="${esc(x)}"${BGA.priority===x?' selected':''}>${x}</option>`).join('')}</select><select class="input" id="bga-sort" aria-label="Sort tickets"><option value="newest"${BGA.sort==='newest'?' selected':''}>Newest first</option><option value="oldest"${BGA.sort==='oldest'?' selected':''}>Oldest first</option></select><button class="btn small" type="submit">Search</button></form>
     <div class="adme-cats" role="group" aria-label="Show">${Object.entries(BGA_F).map(([k,l])=>`<button type="button" class="btn ghost small" data-act="bga-f" data-f="${k}" aria-pressed="${BGA.f===k}">${l} <span class="chip">${cnt(k)}</span></button>`).join('')}</div>
     ${!show.length?`<p class="hint">${L.length?'No reports here.':'No bug reports yet. When a player sends one from the Report a bug page, it appears here.'}</p>`:`<ul class="adm-reps">${show.map(bgaItem).join('')}</ul>`}
-    ${L.length>=300?'<p class="hint">Showing the latest 300 reports. Delete old ones to see further back.</p>':''}`}
+    ${BGA.more?`<p class="hint">Filters and search cover the ${L.length} loaded reports. <button type="button" class="linkish" data-act="bga-more"${BGA.busy?' disabled':''}>Load older reports</button></p>`:''}`}
   `);
 }
 function bgaItem(b){
   const id=esc(b.id),note=b.id in BGA.dr?BGA.dr[b.id]:b.note,img=BGA.img[b.id];
   const to=(st,l)=>`<button type="button" class="btn ghost small" data-act="bga-st" data-st="${st}" data-id="${id}">${l}</button>`;
   return `<li class="adm-rep"><p class="adm-rep-h"><span class="chip bg-${b.st}">${BG_ST[b.st]}</span> ${esc(bgWhereLabel(b.where))} · ${esc(BG_OFTEN[b.often]||'')} · ${esc(rel(b.t))}${b.ut?` · changed ${esc(rel(b.ut))}`:''}</p>
-    <b class="bga-ti">${esc(b.ti)}</b>
+    <b class="bga-ti">${esc(bgTicketId(b.id))} · ${esc(b.ti)}</b>${b.responseAt?' <span class="chip">Player replied</span>':''} ${b.staff?.priority&&b.staff.priority!=='Unspecified'?`<span class="chip">${esc(b.staff.priority)}</span>`:''}${b.staff?.assignee?` <span class="hint">Assigned to ${esc(b.staff.assignee)}</span>`:''}
     <p class="hint">${admhWho(b)} · <button type="button" class="linkish" data-act="admin-inspect" data-id="${esc(b.by)}">Inspect</button></p>
     <blockquote class="adm-quote">${esc(b.x)}</blockquote>
     <details class="bga-env"><summary>Technical details</summary><dl>${bgEnvRows(b.env).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></details>
@@ -79610,7 +79640,9 @@ function bgaItem(b){
       :`<button type="button" class="btn ghost small" data-act="bga-shot" data-id="${id}"${img===1?' disabled':''}>${img===1?'Loading the screenshot…':'Show the screenshot'}</button>`}</div>`:''}
     <label class="admh-lbl" for="bga-n-${id}">A note to the player (required when marking fixed; sent in a system letter)</label>
     <textarea class="input admh-in bga-in" id="bga-n-${id}" data-id="${id}" rows="2" maxlength="1000">${esc(note)}</textarea>
-    <div class="row">${b.st==='new'?to('seen','Confirm'):''}${b.st!=='fixed'?to('fixed','Mark fixed'):''}${b.st!=='closed'?to('closed','Close'):''}${b.st!=='new'?to('new','Reopen as new'):''}${to(b.st,'Save the note')}<button type="button" class="btn ghost small" data-act="kba-from" data-id="${id}">Add to known bugs</button><button type="button" class="btn ghost small adm-danger" data-act="bga-del" data-id="${id}">Delete</button></div>
+    <div class="row">${Object.entries(BG_ST).filter(([st])=>st!==b.st).map(([st,label])=>to(st,label)).join('')}${to(b.st,'Save the note')}<button type="button" class="btn ghost small" data-act="kba-from" data-id="${id}">Add to known bugs</button><button type="button" class="btn ghost small adm-danger" data-act="bga-del" data-id="${id}">Delete</button></div>
+    ${b.kid?`<p class="hint">Linked to known bug: ${esc(((KB.list||[]).find(k=>k.id===b.kid)||{}).ti||b.kid)} · ${(BGA.list||[]).filter(x=>x.kid===b.kid).length} linked reports loaded</p>`:`<div class="row"><select class="input" id="bga-link-${id}" aria-label="Link to known bug"><option value="">Choose a known bug</option>${(KB.list||[]).map(k=>`<option value="${esc(k.id)}">${esc(k.ti)}</option>`).join('')}</select><button type="button" class="btn ghost small" data-act="bga-link" data-id="${id}">Link duplicate</button></div>`}
+    ${btPanel(b,true)}
     ${BGA.ask===b.id?`<div class="adm-ask"><p>Delete this report for good, with its screenshot? The player no longer sees it either.</p><div class="row"><button type="button" class="btn danger small" data-act="bga-del-yes" data-id="${id}">Yes, delete</button><button type="button" class="btn ghost small" data-act="bga-del-no">Cancel</button></div></div>`:''}</li>`;
 }
 async function bgaAct(a,id,st){
@@ -79622,15 +79654,17 @@ async function bgaAct(a,id,st){
       const note=String(id in BGA.dr?BGA.dr[id]:b.note).trim().slice(0,1000);
       if(!BG_ST[st])return;
       if(st==='fixed'&&b.st!=='fixed'&&!note){BGA.act='Write the solution in the note before marking this report fixed.';render();document.getElementById('bga-n-'+id)?.focus();return;}
-      if(st===b.st&&note===b.note){BGA.act='Nothing to save: the state and the note are as they were.';render();return;}
-      await api.set(id,st,note);
+      if(st==='waiting'&&b.st!=='waiting'&&!note){BGA.act='Explain what information you need from the player first.';render();document.getElementById('bga-n-'+id)?.focus();return;}
+      if(st===b.st&&note===b.note&&!b.kid){BGA.act='Nothing to save: the state and the note are as they were.';render();return;}
+      await api.set(id,st,note);KB.list=null;kbLoad();
       BGA.act=st===b.st?`The note on “${b.ti}” was saved.`:`“${b.ti}” is now marked ${BG_ST[st]}${note?', with your note':''}.`;
-      Object.assign(b,{st,note,ut:Date.now()});delete BGA.dr[id];
+      Object.assign(b,{st,note,ut:Date.now(),responseAt:0});delete BGA.dr[id];bgaLoad();
     }
+    else if(a==='bga-link'){const kid=document.getElementById('bga-link-'+id)?.value;if(!kid){BGA.act='Choose a known bug to link.';render();return;}await api.link(id,kid);BGA.act='The ticket was linked and the reporter was updated.';BGA.list=null;KB.list=null;bgaLoad();kbLoad();render();return;}
     else if(a==='bga-del'){BGA.ask=id;BGA.act='';render();return;}
     else if(a==='bga-del-yes'){await api.remove(id,b.img);BGA.list=BGA.list.filter(x=>x.id!==id);delete BGA.dr[id];BGA.act=`“${b.ti}” was deleted.`;}
   }catch(e){BGA.act='That did not work: '+((e&&e.code)||'unknown error')+'.';}
-  if(BGA.list.length<300)BGA.n=BGA.list.filter(x=>x.st==='new').length;
+  if(BGA.list&&!BGA.more)BGA.n=BGA.list.filter(x=>x.st==='new').length;
   render();
 }
 function bgaShot(id){
@@ -79653,7 +79687,7 @@ go=(f=>function(v){
   /* the form starts at the page the player came from */
   if((v==='bugs'||v==='admin-bugs')&&S.view!==v&&!KB.busy&&Date.now()-KB.at>6e4){KB.list=null;KB.err='';}
   if(v==='bugs'&&S.view!=='bugs'){if(!/^admin/.test(S.view))BG.from=NAV_PARENT[S.view]||S.view;const fm=bgForm();if(!fm.wset&&!fm.ti&&!fm.x)fm.where=BG.from;BG.sent='';BG.ask='';BG.lerr='';BG.list=null;}
-  if(v==='admin-bugs'&&S.view!=='admin-bugs'){BGA.act='';BGA.ask='';BGA.seen=0;}
+  if(v==='admin-bugs'&&S.view!=='admin-bugs'){BGA.act='';BGA.ask='';BGA.list=null;}
   return f.apply(this,arguments);})(go);
 document.addEventListener('input',e=>{
   const t=e.target,id=t&&t.id||'';
@@ -79671,7 +79705,7 @@ document.addEventListener('change',e=>{
   if(t.name==='bg-often'){bgForm().often=t.value in BG_OFTEN?t.value:'always';return;}
   if(t.id==='bg-file'){const f=t.files&&t.files[0];t.value='';if(f)bgShot(f);}
 });
-document.addEventListener('submit',e=>{if(e.target&&e.target.id==='bg-form'){e.preventDefault();bgSend();}});
+document.addEventListener('submit',e=>{if(e.target&&e.target.id==='bg-form'){e.preventDefault();bgSend();}else if(e.target&&e.target.id==='bga-search'){e.preventDefault();BGA.q=document.getElementById('bga-q').value.trim();BGA.sort=document.getElementById('bga-sort').value;BGA.priority=document.getElementById('bga-priority').value;render();}});
 /* a screenshot pasted anywhere on the page, unless it comes with text pasted into a field */
 document.addEventListener('paste',e=>{
   if(S.view!=='bugs'||!e.clipboardData)return;
@@ -79681,6 +79715,7 @@ document.addEventListener('paste',e=>{
 });
 document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;
+  if(a.slice(0,3)==='bt-'){btAction(a,el.dataset.id,el.dataset.staff==='1'||a==='bt-save');return;}
   if(a.slice(0,3)==='bg-'){
     if(a==='bg-shot-add'){const f=document.getElementById('bg-file');if(f)f.click();return;}
     if(a==='bg-shot-rm'){if(BG.shot)URL.revokeObjectURL(BG.shot.url);BG.shot=null;render();const b=document.querySelector('[data-act="bg-shot-add"]');if(b)b.focus();return;}
@@ -79701,10 +79736,11 @@ document.addEventListener('click',e=>{
   }
   if(a.slice(0,4)!=='bga-'||!S.isOwner)return;
   if(a==='bga-refresh'){bgaLoad();render();return;}
+  if(a==='bga-more'){bgaLoad(true);render();return;}
   if(a==='bga-f'){BGA.f=el.dataset.f in BGA_F?el.dataset.f:'open';render();return;}
   if(a==='bga-shot'){bgaShot(el.dataset.id);return;}
   if(a==='bga-del-no'){BGA.ask='';render();return;}
-  if(/^bga-(st|del|del-yes)$/.test(a))bgaAct(a,el.dataset.id,el.dataset.st);
+  if(/^bga-(st|link|del|del-yes)$/.test(a))bgaAct(a,el.dataset.id,el.dataset.st);
 });
 
 /* ───────── a hundred edicts for the newer systems and the environment ─────────
@@ -82759,9 +82795,9 @@ const wndName=()=>regText('The Great Statue of the Meridian Reach');
 const wndMine=n=>!!(n&&n.wnd&&n.wnd.r===REG.id);
 /* the region's statue, from every player nation's gifts */
 let wndMemo={k:'',v:null};
-function wndState(){
-  const L=allNations().filter(x=>!x.npc&&x.n&&x.n.wnd&&x.n.wnd.r===REG.id);
-  const key=REG.id+'|'+L.map(x=>x.id+':'+x.n.wnd.t+':'+(x.n.wnd.ph||0)).join(',');if(wndMemo.k===key)return wndMemo.v;
+function wndState(records,region){
+  const custom=Array.isArray(records),reg=region||REG.id,L=(custom?records:allNations()).filter(x=>!x.npc&&x.n&&x.n.wnd&&x.n.wnd.r===reg);
+  const key=reg+'|'+L.map(x=>x.id+':'+x.n.wnd.t+':'+(x.n.wnd.ph||0)).join(',');if(!custom&&wndMemo.k===key)return wndMemo.v;
   const tot=Object.fromEntries(RES.map(r=>[r,0])),who=[],P=[];let floor=0,start=0;
   for(const x of L){const c=x.n.wnd.c||{};let sum=0;for(const r of RES){const v=num0(c[r]);tot[r]+=v;sum+=v;}floor=Math.max(floor,x.n.wnd.ph||0);
     const p=x.n.wnd.p;if(p&&typeof p==='object')for(const [k,o] of Object.entries(p)){const i=+k;if(!(i>=0&&i<WND_N)||!o)continue;const a=P[i]||(P[i]={});for(const r of RES)a[r]=(a[r]||0)+num0(o[r]);}
@@ -82777,7 +82813,7 @@ function wndState(){
   const need={},cur=done<WND_N?WND_PH[done][2]:{};let want=0,have=0;
   for(const r of RES){const q=cur[r]||0;if(!q)continue;const got=gotOf(done,r);need[r]=Math.round((q-got)*10)/10;want+=q;have+=got;}
   who.sort((a,b)=>b.sum-a.sum||(a.name<b.name?-1:1));
-  wndMemo={k:key,v:{tot,done,need,frac:want?have/want:1,who,start}};return wndMemo.v;
+  const result={tot,done,need,frac:want?have/want:1,who,start};if(!custom)wndMemo={k:key,v:result};return result;
 }
 const wndPhase=()=>{try{return wndState().done;}catch(e){return 0;}};
 /* give to the phase in progress, never more than it still needs */
@@ -83151,9 +83187,9 @@ const lthSum=w=>w&&w.p?Object.keys(w.p).reduce((s,k)=>s+lthGave(w,k),0):0;
 const lthRes=w=>{const c={};if(w&&w.p)for(const o of Object.values(w.p))for(const r of RES){const v=num0(o&&o[r]);if(v>0)c[r]=(c[r]||0)+v;}return c;};
 /* the region's lighthouse, from every player nation's gifts: phase by phase, as each gift is kept against its phase */
 let lthMemo={k:'',v:null};
-function lthState(){
-  const L=allNations().filter(x=>!x.npc&&x.n&&lthMine(x.n));
-  const key=REG.id+'|'+L.map(x=>x.id+':'+x.n.lth.t+':'+(x.n.lth.ph||0)).join(',');if(lthMemo.k===key)return lthMemo.v;
+function lthState(records,region){
+  const custom=Array.isArray(records),reg=region||REG.id,L=(custom?records:allNations()).filter(x=>!x.npc&&x.n&&x.n.lth&&x.n.lth.r===reg);
+  const key=reg+'|'+L.map(x=>x.id+':'+x.n.lth.t+':'+(x.n.lth.ph||0)).join(',');if(!custom&&lthMemo.k===key)return lthMemo.v;
   const P=Array.from({length:LTH_N},()=>({})),H=Array.from({length:LTH_N},()=>0),who=[];let floor=0,start=0,end=0;
   for(const x of L){const w=x.n.lth;floor=Math.max(floor,w.ph||0);let sum=0;
     for(let i=0;i<LTH_N;i++){const o=w.p&&w.p[i];if(!o)continue;let s=0;for(const r of RES){const v=num0(o[r]);if(v>0){P[i][r]=(P[i][r]||0)+v;s+=v;}}if(s>0){H[i]++;sum+=s;}}
@@ -83164,7 +83200,7 @@ function lthState(){
   const need={},cur=done<LTH_N?LTH_PH[done][2]:{};let want=0,have=0;
   for(const r of RES){const q=cur[r]||0;if(!q)continue;const got=Math.min(q,P[done][r]||0);need[r]=Math.round((q-got)*10)/10;want+=q;have+=got;}
   who.sort((a,b)=>b.sum-a.sum||a.t0-b.t0||(a.id<b.id?-1:1));
-  lthMemo={k:key,v:{done,need,frac:want?have/want:1,hands:done<LTH_N?H[done]:0,who,start,end:done>=LTH_N?end:0}};return lthMemo.v;
+  const result={done,need,frac:want?have/want:1,hands:done<LTH_N?H[done]:0,who,start,end:done>=LTH_N?end:0};if(!custom)lthMemo={k:key,v:result};return result;
 }
 /* when the statue was finished: no gift can follow the last one, so the latest gift of the region's givers */
 function wndEndAt(){try{if(wndState().done<WND_N)return 0;let t=0;for(const x of allNations())if(!x.npc&&x.n&&wndMine(x.n))t=Math.max(t,num0(x.n.wnd.t));return t;}catch(e){return 0;}}
@@ -83504,9 +83540,9 @@ const damSum=w=>w&&w.p?Object.keys(w.p).reduce((s,k)=>s+damGave(w,k),0):0;
 const damRes=w=>{const c={};if(w&&w.p)for(const o of Object.values(w.p))for(const r of RES){const v=num0(o&&o[r]);if(v>0)c[r]=(c[r]||0)+v;}return c;};
 /* the region's dam, from every player nation's gifts, phase by phase; ft: when each phase was first seen finished */
 let damMemo={k:'',v:null};
-function damState(){
-  const L=allNations().filter(x=>!x.npc&&x.n&&damMine(x.n));
-  const key=REG.id+'|'+L.map(x=>x.id+':'+x.n.dam.t+':'+(x.n.dam.ph||0)).join(',');if(damMemo.k===key)return damMemo.v;
+function damState(records,region){
+  const custom=Array.isArray(records),reg=region||REG.id,L=(custom?records:allNations()).filter(x=>!x.npc&&x.n&&x.n.dam&&x.n.dam.r===reg);
+  const key=reg+'|'+L.map(x=>x.id+':'+x.n.dam.t+':'+(x.n.dam.ph||0)).join(',');if(!custom&&damMemo.k===key)return damMemo.v;
   const P=Array.from({length:DAM_N},()=>({})),H=Array.from({length:DAM_N},()=>0),ft=Array.from({length:DAM_N},()=>0),who=[];let floor=0,start=0,end=0;
   for(const x of L){const w=x.n.dam;floor=Math.max(floor,w.ph||0);let sum=0;
     for(let i=0;i<DAM_N;i++){const o=w.p&&w.p[i];if(o){let s=0;for(const r of RES){const v=num0(o[r]);if(v>0){P[i][r]=(P[i][r]||0)+v;s+=v;}}if(s>0){H[i]++;sum+=s;}}
@@ -83519,7 +83555,7 @@ function damState(){
   who.sort((a,b)=>b.sum-a.sum||a.t0-b.t0||(a.id<b.id?-1:1));
   /* a phase finished without a recorded finishing gift (a record that left) is dated at the latest gift */
   for(let i=0;i<done;i++)if(!ft[i])ft[i]=end||start;
-  damMemo={k:key,v:{done,need,frac:want?have/want:1,hands:done<DAM_N?H[done]:0,who,start,end:done>=DAM_N?end:0,ft}};return damMemo.v;
+  const result={done,need,frac:want?have/want:1,hands:done<DAM_N?H[done]:0,who,start,end:done>=DAM_N?end:0,ft};if(!custom)damMemo={k:key,v:result};return result;
 }
 /* the dam opens once the lighthouse is lit (or someone has already given to it); once open it stays open */
 let damOpenMemo={r:'',v:false,t:0};
@@ -85685,7 +85721,16 @@ function bugLettersListen(){
   if(BUG_LETTERS.stop)BUG_LETTERS.stop();BUG_LETTERS.uid=S.uid;BUG_LETTERS.list=[];
   bgApi().then(api=>{if(!api||BUG_LETTERS.uid!==S.uid)return;BUG_LETTERS.stop=api.letters(list=>{BUG_LETTERS.list=list;render();},()=>{BUG_LETTERS.uid='';});});
 }
-DM_SOURCES.push(n=>{bugLettersListen();return BUG_LETTERS.list.map(l=>({peer:'office-team',t:l.t,x:`To the government of ${n.name},\n\nThank you for reporting “${l.ti}”. We have fixed the problem.\n\n${l.x}\n\nThe Edictum Team`}));});
+const BUG_LETTER_WORDS={
+  new:'Your report has arrived safely on our desk. The team will take a look.',
+  investigating:'The team is examining the matter and attempting to reproduce the problem.',
+  waiting:'Our investigation needs a little more information from you. Please see the note below.',
+  seen:'The problem is confirmed and has been entered in the Known bugs register. Thank you for bringing it to our attention.',
+  progress:'Work on a fix is under way. The wheels of government are turning.',
+  fixed:'The problem has been fixed. Thank you for helping us keep Edictum in working order.',
+  closed:'The team has closed this report. Please see any note below for the reason.'
+};
+DM_SOURCES.push(n=>{bugLettersListen();return BUG_LETTERS.list.map(l=>({peer:'office-team',t:l.t,x:`To the government of ${n.name},\n\nRegarding ${l.report?bgTicketId(l.report):'your report'}: “${l.ti}”\n\n${l.kind==='reply'?'The team has replied to your report. The full conversation awaits on the Report a bug page.':(BUG_LETTER_WORDS[l.st]||'The problem has been fixed. Thank you for bringing it to our attention.')}${l.x?'\n\n'+l.x:''}\n\nWith thanks,\nThe Edictum Team`}));});
 /* each time a one-time sign-in link from the Edictum team signed this account in (functions/once.js, onceLog/{uid}, which
    only its player reads): a letter, so a link opened by someone else does not go unnoticed. Read once per account. */
 const ONCEL={uid:'',t:[]};
@@ -124458,7 +124503,7 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.lnd={RULES:
    goes to the Edictum team (admin portal › World Assembly Council). The record a nation keeps of its own service is n.wac
    {s: when it first held a seat, r: the region, c: ['YYYY-MM', …] the terms it held the chair in}. */
 const WAC_FIRST='2026-12',WAC_CUT=Date.UTC(2026,11,5,14),WAC_VOTE_DAYS=5,WAC_PAGE=60000,WAC_AWAY=600000,WAC_PINS=3;
-const WAC_TABS=[['chamber','Chamber'],['vote','Election'],['agenda','Agenda'],['motions','Motions'],['records','Records']];
+const WAC_TABS=[['chamber','Chamber'],['vote','Election'],['agenda','Agenda'],['motions','Motions'],['wonders','Wonders'],['records','Records']];
 const WAC_CAT={gov:'Government',rights:'Rights',world:'Foreign affairs',econ:'Economy',tech:'Science',society:'Home affairs',welfare:'Health and welfare',nature:'Environment',culture:'Arts and leisure',weird:'Curiosities'};
 const WAC_RX=[['up','👍','Agree'],['down','👎','Disagree'],['think','🤔','Thinking about it']];
 const WAC_IDEA_ST={waiting:'With the Edictum team',accepted:'Accepted: the team will write it',declined:'Declined',built:'In the game now'};
@@ -124545,10 +124590,18 @@ function wacCol(reg){return (typeof CHAT_DEL_COLORS==='object'&&CHAT_DEL_COLORS[
 function wacRegName(reg){const R=REG_BY_ID[reg];return R?R.name:'a distant region';}
 function wacSeatsList(st){return (st&&st.seats||[]).slice().sort((a,b)=>wacRegName(a.reg).localeCompare(wacRegName(b.reg)));}
 function wacNeed(n){return Math.max(2,Math.floor(n/2)+1);}
+function wacGuide(){return `<details class="section wac-box wac-more"><summary>How the Council works</summary>
+  <p>The Council brings the regions together. Delegates discuss shared concerns, publish statements and suggest ideas for future edicts.</p>
+  <p><b>Delegate:</b> Represent your region, raise matters, propose motions and vote. Delegates are encouraged to consider their region’s interests, listen to other regions and explain important votes.</p>
+  <p><b>Envoy:</b> Speak for your region in statements, matters, replies and Council chat, and keep your Delegate informed. Only the Delegate votes or proposes motions.</p>
+  <p><b>Chair:</b> Pin up to ${WAC_PINS} priorities, close matters and publish an address. Chairs are encouraged to welcome different views and help discussions move forward.</p>
+  <p><b>Getting started:</b> Meet the Delegates in the Chamber, discuss a matter on the Agenda, vote on a Motion, then visit Records to see what happened.</p>
+  <p><b>Discussion:</b> Raising a matter invites replies; it does not start a vote. <b>Resolution:</b> If passed, a public statement appears in every region’s Daily Dispatch. <b>Edict idea:</b> If passed, it goes to the Edictum team for review; it is not automatically added to the game.</p>
+  <p>The seat belongs to the region. When a new Delegate takes office, the seat and its existing ballots and motion votes pass to them.</p></details>`;}
 function wacView(now){
   const st=WAC.st,seated=wacSeated();
   if(!seated&&!wacAdmin()&&!(st&&st.me&&st.me.staff))return `<header class="vh"><p class="eyebrow">World Assembly Council</p><h1>The World Assembly Council</h1><p>Every region’s Delegate holds a seat at the Council, where the regions talk over the matters between them.</p></header>
-    <section class="section wac-box"><p>Only a sitting Delegate has a seat, and its Envoy speaks beside it. Become your region’s Delegate in the <button class="linkish" data-act="go" data-v="assembly">Regional Assembly</button> to take it.</p></section>`;
+    <section class="section wac-box"><p>Only a sitting Delegate has a seat, and its Envoy speaks beside it. ${wacSeats()[REG.id]?`Your region is represented by ${esc(wacSeats()[REG.id].nm)}.`:'Your region has no Delegate recorded at the Council yet.'} Visit the <button class="linkish" data-act="go" data-v="assembly">Regional Assembly</button> to learn about endorsements and becoming Delegate.</p></section>${wacGuide()}`;
   if(!st){if(!WAC.busy&&!WAC.err)setTimeout(wacLoad,0);
     return `<header class="vh"><p class="eyebrow">World Assembly Council</p><h1>The World Assembly Council</h1></header>${WAC.err?`<p class="err" role="alert">${esc(WAC.err)}</p><p><button class="btn ghost small" data-act="wac-reload">Try again</button></p>`:'<p class="hint">Taking your seat…</p>'}`;}
   if(!WAC_TABS.some(t=>t[0]===WAC.tab))WAC.tab='chamber';
@@ -124557,11 +124610,12 @@ function wacView(now){
   const badge={vote:st.vote&&st.vote.on&&me.seat&&!st.vote.mine?'<span class="rgn-tab-n">1</span>':'',motions:myVoteDue?`<span class="rgn-tab-n">${myVoteDue}</span>`:'',agenda:''};
   const tabs=WAC_TABS.map(([k,l])=>`<button type="button" role="tab" class="gv-tab${WAC.tab===k?' on':''}" id="wac-tab-${k}" data-act="wac-tab" data-v="${k}" aria-selected="${WAC.tab===k}" tabindex="${WAC.tab===k?0:-1}">${l}${badge[k]||''}</button>`).join('');
   let body='';
-  try{body=WAC.tab==='vote'?wacVoteHTML(st,now):WAC.tab==='agenda'?wacAgendaHTML(st,now):WAC.tab==='motions'?wacMotionsHTML(st,now):WAC.tab==='records'?wacRecordsHTML(st,now):wacChamberHTML(st,now);}
+  try{body=WAC.tab==='vote'?wacVoteHTML(st,now):WAC.tab==='agenda'?wacAgendaHTML(st,now):WAC.tab==='motions'?wacMotionsHTML(st,now):WAC.tab==='wonders'?wacWondersHTML():WAC.tab==='records'?wacRecordsHTML(st,now):wacChamberHTML(st,now);}
   catch(e){console.warn('council',e);body='<p class="hint">This part of the Council could not be drawn.</p>';}
   return `<header class="vh"><p class="eyebrow">World Assembly Council</p><h1>The World Assembly Council</h1>
-    <p>Every region’s Delegate holds its region’s seat. ${n===1?'One seat is':n+' of '+wacSeatTotal()+' seats are'} filled.${me.seat?` You sit for ${esc(wacRegName(me.reg))}${me.chair?', and you chair the Council':''}.`:me.envoy?` You are ${esc(wacRegName(me.reg))}’s Envoy: you speak for the region in statements, matters, replies and the Council chat, and its Delegate votes.`:me.staff?' You are reading as the Edictum team: you have no seat, so no ballot and no vote.':''}${S.isOwner&&!PV?' <button class="linkish" data-act="go" data-v="admin-council">Open it in the admin portal</button>':''}</p></header>
+    <p>The Council brings the regions together to discuss shared concerns, publish statements and suggest edict ideas. ${n===1?'One seat is':n+' of '+wacSeatTotal()+' seats are'} filled.${me.seat?` You are the Delegate for ${esc(wacRegName(me.reg))}${me.chair?', and you chair the Council':''}: you can speak, propose motions and vote for your region.`:me.envoy?` You are ${esc(wacRegName(me.reg))}’s Envoy: you speak for the region in statements, matters, replies and the Council chat; its Delegate proposes motions and votes.`:me.staff?' You are reading as the Edictum team: you have no seat, so no ballot and no vote.':''}${S.isOwner&&!PV?' <button class="linkish" data-act="go" data-v="admin-council">Open it in the admin portal</button>':''}</p></header>
     ${WAC.err?`<p class="err" role="alert">${esc(WAC.err)}</p>`:''}
+    ${wacGuide()}
     <div class="wac" id="wac"><div class="gv-tabs" role="tablist" aria-label="World Assembly Council">${tabs}</div><div class="wac-pane" role="tabpanel" aria-labelledby="wac-tab-${WAC.tab}">${body}</div></div>`;
 }
 /* ── the chamber, drawn as a hall (27 Nov, round two). Every region has a desk facing the rostrum, nine in each of three
@@ -124721,10 +124775,11 @@ function wacChairBox(st,now){
 }
 function wacChamberHTML(st,now){
   const S2=wacSeatsList(st),me=st.me||{},chReg=st.ch&&S2.some(x=>x.reg===st.ch.reg)?st.ch.reg:'',filled=new Set(S2.map(x=>x.reg));
+  const priorities=(st.agenda||[]).filter(x=>x.pin&&!x.cl&&!x.mo);
   const empty=REGIONS.filter(R=>!filled.has(R.id)).map(R=>R.name).sort();
   const rows=S2.map(x=>`<li class="wac-del${x.reg===me.reg?' me':''}${x.reg===chReg?' chair':''}${WAC_CH.sel===x.reg?' sel':''}" data-wac-reg="${esc(x.reg)}" tabindex="0" title="Find ${esc(x.nm)}’s seat in the chamber"><span class="wac-dot" style="--rc:${wacCol(x.reg)}" aria-hidden="true"></span>${wacFlag(x,x.nm)}
     <span class="wac-del-n"><span class="wac-del-h"><b>${esc(x.nm)}</b>${x.reg===chReg?`<span class="chip wac-chip">${wacGavelSVG(12)} Chair</span>`:''}${x.reg===me.reg?'<span class="chip you">You</span>':''}</span><span class="wac-del-s">${esc(wacRegName(x.reg))} · in the seat since ${esc(fmtDate(x.t))} · ${x.k} ${x.k===1?'endorsement':'endorsements'}</span></span></li>`).join('');
-  return `${wacChairBox(st,now)}<section class="section"><h2 class="h2">The chamber</h2>${wacHemi(st)}</section>
+  return `${wacChairBox(st,now)}<section class="section wac-box"><h2 class="h2">The chair’s priorities</h2>${priorities.length?`<ul>${priorities.map(x=>`<li>${esc(x.ti)}</li>`).join('')}</ul>`:'<p class="hint">No matters are pinned yet. The Chair can pin up to three matters on the Agenda.</p>'}<p class="hint">${me.chair?'Welcome discussion, pin the matters needing attention and use your address to keep the regions informed. ':''}<button class="linkish" data-act="wac-tab" data-v="agenda">See the agenda</button></p></section><section class="section"><h2 class="h2">The chamber</h2>${wacHemi(st)}</section>
     <section class="section"><h2 class="h2">The Delegates</h2>${S2.length?`<ul class="wac-dels">${rows}</ul>`:'<p class="hint">No region has a Delegate yet.</p>'}
     ${empty.length?`<details class="wac-more"><summary>${empty.length===1?'One region has':empty.length+' regions have'} no Delegate, so ${empty.length===1?'its seat is':'their seats are'} empty</summary><p class="hint">${esc(list(empty))}.</p></details>`:''}
     <p class="hint">Talk with the other Delegates in the chat’s Council tab. <button class="linkish" data-act="wac-chat">Open the Council chat</button></p></section>`;
@@ -124744,7 +124799,7 @@ function wacVoteHTML(st,now){
     <form class="wac-form" data-wacf="st"><label class="u-sr" for="wac-st">Your statement</label><input class="input" id="wac-st" maxlength="200" value="${esc(WAC.f.st!=null?WAC.f.st:(stm[me.reg]?stm[me.reg].x:''))}" placeholder="Up to 200 characters">
     <div class="row"><button class="btn small" data-act="wac-st"${WAC.act?' disabled':''}>Save the statement</button></div></form></section>`
     :`<section class="section wac-box"><h2 class="h2">The candidates</h2>${cands.length?`<ul class="wac-cands">${opts}</ul>`:'<p class="hint">No region has a Delegate yet.</p>'}</section>`;
-  return `${status}${ballot}<section class="section"><h2 class="h2">Past counts</h2>${wacHistHTML(st.hist||[])}</section>`;
+  return `${status}<p class="hint">Each region has one ballot, for another region with a Delegate. Voting runs for the last ${WAC_VOTE_DAYS} days of each month and closes at 00:00 UTC on the first. Ballots are secret until the close.</p>${ballot}<section class="section"><h2 class="h2">Past counts</h2>${wacHistHTML(st.hist||[])}</section>`;
 }
 function wacHistHTML(H){
   if(!H.length)return '<p class="hint">No vote has closed yet.</p>';
@@ -124772,7 +124827,7 @@ function wacItemHTML(it,st,now){
 }
 function wacAgendaHTML(st,now){
   const me=st.me||{},L=(st.agenda||[]).slice().sort((a,b)=>(b.pin-a.pin)||(a.cl-b.cl)||b.la-a.la);
-  const form=me.seat||me.envoy?`<section class="section wac-box"><h2 class="h2">Raise a matter</h2><p class="hint">A matter between the regions: a border, a war, a trade rule, a festival. Every seat reads it and can reply. The chair pins up to ${WAC_PINS}.</p>
+  const form=me.seat||me.envoy?`<section class="section wac-box"><h2 class="h2">Raise a matter</h2><p class="hint">A matter between the regions: a border, a war, a trade rule, a festival. Every seat can read and reply. This starts a discussion, not a vote. The chair pins up to ${WAC_PINS}.</p>
     <form class="wac-form" data-wacf="ag"><label class="lbl" for="wac-ag-ti">Title</label><input class="input" id="wac-ag-ti" maxlength="80" value="${esc(WAC.f.agTi||'')}">
     <label class="lbl" for="wac-ag-x">The matter</label><textarea class="input" id="wac-ag-x" rows="4" maxlength="1000">${esc(WAC.f.agX||'')}</textarea>
     <div class="row"><button class="btn small" data-act="wac-post"${WAC.act?' disabled':''}>Put it on the agenda</button><span class="hint">Four a day for each seat.</span></div></form></section>`:'';
@@ -124791,7 +124846,7 @@ function wacMotionHTML(m,st,now){
   return `<article class="wac-mo${open?' open':''}" id="wac-m-${esc(m.id)}"><p class="wac-item-k">${kind} ${stc}${m.k==='edict'&&m.cat?` <span class="hint">${esc(WAC_CAT[m.cat]||'')}</span>`:''}</p>
     <h3 class="wac-item-t">${esc(m.ti)}</h3><p class="hint">Tabled by ${esc(m.bn||'a nation')} of ${esc(wacRegName(m.reg))} · ${esc(fmtDate(m.t))}${open?` · closes ${esc(fmtDate(m.u))}, ${esc(fmtTime(m.u))}`:m.f?' · decided '+esc(fmtDate(m.f)):''}</p>
     ${m.cl?'<p class="hint">Removed by a moderator.</p>':`<p class="wac-item-x">${esc(m.x).replace(/\n/g,'<br>')}</p>${opts}`}
-    <p class="wac-tally"><b>${T.y}</b> for · <b>${T.n}</b> against · <b>${T.a}</b> abstaining${open?` · <span class="hint">passes at ${need} for</span>`:''}</p>${ad}
+    <p class="wac-tally"><b>${T.y}</b> for · <b>${T.n}</b> against · <b>${T.a}</b> abstaining${open?` · <span class="hint">needs ${need} for to pass</span>`:''}</p>${open?`<p class="hint">If passed: ${m.k==='edict'?'Sent to the Edictum team for review; it is not automatically added to the game.':'Published as a statement in every region’s Daily Dispatch.'}</p>`:''}${me.seat?`<p class="hint">Your region’s vote: ${mv===1?'For':mv===-1?'Against':mv===0?'Abstain':'Not yet cast'}.</p>`:''}${ad}
     ${open&&me.seat?`<div class="row" role="group" aria-label="${esc(wacRegName(me.reg))}’s vote">${vb(1,'For')}${vb(-1,'Against')}${vb(0,'Abstain')}${m.reg===me.reg?`<button type="button" class="btn ghost small" data-act="wac-withdraw" data-id="${esc(m.id)}"${WAC.act?' disabled':''}>Withdraw</button>`:''}</div>`:''}
     ${who?`<details class="wac-more"><summary>How the seats voted</summary><ul class="wac-bal">${who}</ul></details>`:''}</article>`;
 }
@@ -124814,10 +124869,40 @@ function wacMotionFormHTML(st){
 function wacMotionsHTML(st,now){
   const me=st.me||{},M=st.motions||[],open=M.filter(m=>m.st==='open'&&m.u>now).sort((a,b)=>a.u-b.u),done=M.filter(m=>!(m.st==='open'&&m.u>now)).sort((a,b)=>(b.f||b.t)-(a.f||a.t));
   const need=wacNeed((st.seats||[]).length);
-  return `<section class="section wac-box"><h2 class="h2">Put a motion</h2><p>A motion passes the moment more than half of the seats vote For: with ${(st.seats||[]).length} ${(st.seats||[]).length===1?'seat':'seats'} filled, that is ${need}. It fails if that has not happened in three days. The seat that tables it votes For at once. Each seat may have one resolution and one edict idea open at a time.</p>
+  return `<section class="section wac-box"><h2 class="h2">Put a motion</h2><p>A resolution is a public statement for every region’s Daily Dispatch. An edict idea is sent to the Edictum team for review if it passes; it is not automatically added to the game.</p><p>A motion passes the moment more than half of the filled seats, and at least two, vote For: with ${(st.seats||[]).length} ${(st.seats||[]).length===1?'seat':'seats'} filled, that is ${need}. It fails if that has not happened in three days. The seat that tables it votes For at once. Each seat may have one resolution and one edict idea open at a time.</p>
     ${me.seat?wacMotionFormHTML(st):''}</section>
     <section class="section"><h2 class="h2">Before the Council</h2>${open.length?open.map(m=>wacMotionHTML(m,st,now)).join(''):'<p class="hint">No motion is open.</p>'}</section>
     <section class="section"><h2 class="h2">Decided</h2>${done.length?done.map(m=>wacMotionHTML(m,st,now)).join(''):'<p class="hint">Nothing has been decided yet.</p>'}</section>`;
+}
+/* Read other regions only when this tab is opened; retain the comparison for ten minutes. */
+const WAC_WONDERS={rows:null,at:0,busy:false,err:''};
+function wacWonderRows(records){
+  const by=Object.fromEntries(REGIONS.map(R=>[R.id,[]]));
+  for(const x of records){const r=x&&x.n&&x.n.reg;if(by[r])by[r].push(x);}
+  return REGIONS.map(R=>{const L=by[R.id],statue=wndState(L,R.id),light=lthState(L,R.id),dam=damState(L,R.id),hall=halTally(L.filter(x=>x.n&&x.n.hal&&x.n.hal.r===R.id));
+    const plan=gwsPlanOf(L.filter(x=>x.n&&x.n.gws&&x.n.gws.r===R.id),hall.done>=HAL_N?hall.at:0,Date.now(),R.id);
+    const later=GWS_IDS.map(id=>({name:gwsShort(id),state:plan.T[id]||{done:0,frac:0,hands:0},total:GWS_N,open:!!plan.T[id],hands:GWS_HANDS,locked:hall.done>=HAL_N?'Awaiting selection or an earlier wonder':'Locked until the Hall of Edicts is complete'}));
+    return {reg:R.id,projects:[{name:'Great Statue',state:statue,total:WND_N,open:true},{name:'Great Lighthouse',state:light,total:LTH_N,open:statue.done>=WND_N||light.who.length>0,hands:LTH_HANDS},{name:'Great Dam',state:dam,total:DAM_N,open:light.done>=LTH_N||dam.who.length>0,hands:DAM_HANDS},{name:'Hall of Edicts',state:hall,total:HAL_N,open:dam.done>=DAM_N||hall.who.length>0,hands:HAL_HANDS},...later]};});
+}
+async function wacWondersLoad(force){
+  const X=WAC_WONDERS;if(X.busy||!S.db||S.mode!=='world'||!force&&X.at&&Date.now()-X.at<WAC_AWAY)return;
+  X.busy=true;X.err='';if(S.view==='council'&&WAC.tab==='wonders')render();
+  try{const qs=await S.db.collection('nations').get(),L=[];
+    if(qs.fromCache)throw new Error('Waiting for a connection.');
+    for(const d of qs.docs){const raw=d.data();if(!raw||typeof raw!=='object'||!REG_BY_ID[raw.reg])throw new Error('A nation could not be read.');
+      if(!raw.wnd&&!raw.lth&&!raw.dam&&!raw.hal&&!raw.gws)continue;if(S.mod&&S.mod[d.id]&&S.mod[d.id].hidden&&d.id!==S.uid)continue;
+      const n=normalize(raw);if(!n)throw new Error('A nation could not be read.');FADE_ID.set(n,d.id);if(isDormant(n))continue;L.push({id:d.id,n,me:d.id===S.uid});}
+    X.rows=wacWonderRows(L);X.at=Date.now();
+  }catch(e){X.err='The wonder progress could not be loaded. Try again.';}
+  finally{X.busy=false;if(S.view==='council'&&WAC.tab==='wonders')render();}
+}
+function wacWondersHTML(){
+  const X=WAC_WONDERS;if(!X.busy&&!X.err&&(!X.at||Date.now()-X.at>=WAC_AWAY))setTimeout(()=>wacWondersLoad(false),0);
+  const cards=(X.rows||[]).map(row=>`<article class="wac-wonder-region"><h3 class="h3">${esc(wacRegName(row.reg))}${row.reg===REG.id?' <span class="chip you">Your region</span>':''}</h3><ul>${row.projects.map(p=>{
+    const s=p.state,done=Math.max(0,Math.min(p.total,s.done)),pct=Math.max(0,Math.min(100,Math.floor(s.frac*100)));
+    const status=!p.open?(p.locked||'Locked until the previous wonder is complete'):done>=p.total?'Complete':`${done} of ${p.total} phases complete · phase ${done+1}: ${pct}% supplied${p.hands&&s.hands<p.hands?` · ${s.hands} of ${p.hands} contributors needed`:''}`;
+    return `<li><b>${esc(p.name)}</b><span class="hint">${esc(status)}</span>${p.open&&done<p.total?`<progress max="100" value="${pct}" aria-label="${esc(p.name)} current phase: ${pct}% supplied"></progress>`:''}</li>`;}).join('')}</ul></article>`).join('');
+  return `<section class="section"><h2 class="h2">Wonders across the world</h2><p>Compare each region’s shared wonders. The percentage shows resources supplied to the current phase; later wonders open in the order chosen by each region.</p>${X.at&&X.rows?`<p class="hint">Last checked ${esc(rel(X.at))}. <button type="button" class="linkish" data-act="wac-wonders-refresh">Refresh</button></p>`:''}${X.busy?'<p class="hint" role="status">Gathering wonder progress across the regions…</p>':''}${X.err?`<p class="err" role="alert">${esc(X.err)} <button type="button" class="linkish" data-act="wac-wonders-refresh">Try again</button></p>`:''}${!S.db&&!X.rows?'<p class="hint">Wonder progress needs an online connection.</p>':''}${cards?`<div class="wac-wonders">${cards}</div>`:''}</section>`;
 }
 function wacRecordsHTML(st,now){
   const C=st.chairs||[],SH=st.sh||[],R=st.res||[];
@@ -124843,6 +124928,7 @@ document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('[data-act^="wac-"]');if(!el)return;const a=el.dataset.act,v=el.dataset.v,id=el.dataset.id;
   if(el.tagName==='BUTTON'&&el.form)e.preventDefault();
   if(a==='wac-tab'){wacShow(v);return;}
+  if(a==='wac-wonders-refresh'){wacWondersLoad(true);return;}
   if(a==='wac-chmode'){WAC_CH.mode=v==='last'?'last':'seats';WAC_CH.sel='';WAC_CH.pin=false;render();return;}
   if(a==='wac-reload'){WAC.err='';wacLoad();render();return;}
   if(a==='wac-chat'){try{RGC.tab='wac';rgcLS('edictum.rgc.tab','wac');rgcOpen(true);}catch(err){}return;}
@@ -124947,10 +125033,10 @@ achDef('dip','wac-chair','g','Chair of the Council','Chair the World Assembly Co
 achDef('dip','wac-chair3','p','The Gavel, Thrice','Chair the World Assembly Council for three terms.',3,x=>wacTerms(x.n).length);
 
 /* ── help ── */
-HELP_EXT.push({k:'council',t:'The World Assembly Council',body:n=>`<p>Every region’s Delegate of the Regional Assembly holds that region’s seat at the World Assembly Council, where the regions talk over the matters between them. The seat belongs to the region: when endorsements make another nation Delegate, it takes the seat at once, with the seat’s ballot and votes. The Council page is in the menu only while you are your region’s Delegate.</p>
+HELP_EXT.push({k:'council',t:'The World Assembly Council',body:n=>`<p>Every region’s Delegate of the Regional Assembly holds that region’s seat at the World Assembly Council, where the regions talk over the matters between them. The seat belongs to the region: when endorsements make another nation Delegate, it takes the seat at once, with the seat’s ballot and votes. A Delegate may appoint an Envoy to speak at the Council; only the Delegate proposes motions and votes. The Council page is in the menu for Delegates and Envoys.</p>
   <p><b>The Chair of the Council.</b> The vote runs the last ${WAC_VOTE_DAYS} days of every month and closes at 00:00 UTC on the 1st, when the new chair takes office. Each seat votes for another region with a seat, never its own, and may change its ballot until the close; ballots stay secret until then. The region with the most ballots holds the chair until the next close. A tie goes to the region already in the chair, then to the one that reached its count first. The chair is whoever is that region’s Delegate, and wears a gavel in the chat. A region with no Delegate passes the chair down the count.</p>
   <p><b>Motions.</b> A seat may table a council resolution, a statement to the world printed in every region’s Daily Dispatch, or an idea for an edict. A motion passes the moment more than half of the seats, and at least two, vote For, and fails if that has not happened in three days. A passed edict idea goes to the Edictum team, who may write it into the game.</p>
-  <p><b>The agenda and the chat.</b> Any seat can raise a matter on the agenda; the chair pins up to ${WAC_PINS} and closes them. The chat’s Council tab is for the seats and the Edictum team alone.</p>`});
+  <p><b>The agenda and the chat.</b> Delegates and Envoys can raise matters and reply on the agenda; a matter starts a discussion, not a vote. The chair pins up to ${WAC_PINS} and closes them. The chat’s Council tab is for Delegates, Envoys and the Edictum team.</p>`});
 
 /* ── the Council's edicts: for a nation with a seat, and for the chair (they come after every other edict in ISSUES,
    test/edict-order.test.mjs) ── */
@@ -125009,7 +125095,7 @@ for(const is of WAC_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY
 
 /* the browser tests' window into the Council (EDICTUM_PROBE.wac) */
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.wac={WAC,win:wacWin,seated:wacSeated,seatReg:wacSeatReg,chairReg:wacChairReg,pubSet:wacPubSet,view:wacView,ISSUES:WAC_ISSUES,
-  set:(st)=>{WAC.st=st;WAC.at=Date.now();WAC.err='';},load:wacLoad,reg:()=>REG.id,obs:n=>ppObsSVG(n,ppDesign(n)),order:()=>wacOrder().map(R=>R.id),CH:WAC_CH};}catch(e){}
+  set:(st)=>{WAC.st=st;WAC.at=Date.now();WAC.err='';},load:wacLoad,reg:()=>REG.id,obs:n=>ppObsSVG(n,ppDesign(n)),order:()=>wacOrder().map(R=>R.id),CH:WAC_CH,wonderRows:wacWonderRows,wonders:WAC_WONDERS};}catch(e){}
 
 /* ───────── the World Assembly Council, in the portal (functions/council.js, councilAdmin) ─────────
    The edict ideas the Council passed wait here for the Edictum team: accept one (the team will write it), decline it with
@@ -132258,9 +132344,9 @@ function anAdopt(){
   if(bits.length&&!anClub()&&!keep){toast(`This composition uses the Chancery Club’s ${list(bits)}.`);return;}
   {const w=anCvWhy(c.st,n);if(w&&!keep){toast(w+'.');return;}}
   const nm=c.nm||anTitleIdea(n,c.s),ly=c.ly||'';
-  const m=clone(n),an={nm,s:c.s,v:c.v,st:c.st,mo:c.mo,k:c.k,sc:c.sc,bpm:c.bpm,du:c.du,ins:c.ins.slice(),at:keep&&a0.at&&nm===a0.nm?a0.at:Date.now()};if(c.mv&&c.mv.length)an.mv=clone(c.mv);
+  const m=clone(n),an={nm,s:c.s,v:c.v,st:c.st,mo:c.mo,k:c.k,sc:c.sc,bpm:c.bpm,du:c.du,ins:c.ins.slice(),at:keep&&a0.at&&nm===a0.nm?a0.at:Date.now()};if(c.mv&&c.mv.length)an.mv=clone(c.mv);for(const k of ['ts','fm','sx','mx'])if(c[k])an[k]=clone(c[k]);
   if(ly.trim())an.ly=1;m.anth=an;if(ly.trim())m.anthL=ly;else delete m.anthL;m.anthem=nm;
-  commit(m);if(!S.nation||anMusic(anOf(S.nation))!==anMusic(an)){toast('The anthem could not be adopted here.');return;}
+  commit(m);if(!S.nation||anMusic(anOf(S.nation))!==anMusic(c)){toast('The anthem could not be adopted here.');return;}
   try{saveSoon();}catch(e){}
   AN.d.nm=nm;AN.src=anSig(AN.d);AN.hist=[];AN.fut=[];sdrDrop('anthem');AN.ask='';
   try{sfx('stamp',0);}catch(e){}toast(`“${nm}” is now the national anthem of ${n.name}.`);anPaint();
@@ -133686,7 +133772,7 @@ function siDelta(n,v){
     const a=n[k],b=v[k];if(a===b)continue;
     if(!(k in v)){d[k]=SI_GONE;continue;}
     if(a&&b&&typeof a==='object'&&typeof b==='object'&&JSON.stringify(a)===JSON.stringify(b))continue;
-    d[k]=b;
+    d[k]=b&&typeof b==='object'?clone(b):b;
   }
   return d;
 }

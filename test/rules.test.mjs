@@ -1873,3 +1873,56 @@ test('the Forbidden Reach: the role’s record is the holder’s to read, and th
   // the same founding in a real region goes through: the refusal is the region's
   await assertSucceeds(save(holder(), 'alice', nation('Aliceland')));
 });
+
+
+test('bug conversations are private and staff notes stay staff-only', async () => {
+  await env.withSecurityRulesDisabled(ctx => ctx.firestore().doc('bugs/VIT-TEST1').set({ by: 'dave', ti: 'Map', x: 'Blank', where: '', often: 'once', env: '', t: AGO(1000), st: 'new' }));
+  const player = as('dave'), stranger = as('alice'), admin = as('mod', { admin: true });
+  const msg = (db, uid, role) => db.collection('bugThreads/VIT-TEST1/items').add({ by: uid, a: role, x: 'More details', t: NOW() });
+  await assertSucceeds(msg(player, 'dave', 'p'));
+  await assertSucceeds(msg(admin, 'mod', 's'));
+  await assertFails(msg(stranger, 'alice', 'p'));
+  await assertFails(msg(player, 'dave', 's'));
+  await assertFails(stranger.collection('bugThreads/VIT-TEST1/items').get());
+  await assertSucceeds(player.collection('bugThreads/VIT-TEST1/items').get());
+  await assertSucceeds(admin.doc('bugStaff/VIT-TEST1').set({ notes: 'Private' }));
+  await assertFails(player.doc('bugStaff/VIT-TEST1').get());
+  await assertFails(stranger.doc('bugStaff/VIT-TEST1').delete());
+  await assertSucceeds(player.doc('bugStaff/VIT-TEST1').delete());
+});
+
+
+test('bug status letters follow the report and are private', async () => {
+  await env.withSecurityRulesDisabled(ctx => ctx.firestore().doc('bugs/VIT-STAT1').set({ by: 'dave', ti: 'Map', x: 'Blank', where: '', often: 'once', env: '', t: AGO(1000), st: 'new' }));
+  const admin = as('mod', { admin: true }), batch = admin.batch();
+  batch.update(admin.doc('bugs/VIT-STAT1'), { st: 'seen', note: '', ut: NOW(), uby: 'mod' });
+  batch.set(admin.doc('bugLetters/dave/items/confirm'), { report: 'VIT-STAT1', ti: 'Map', x: '', st: 'seen', t: NOW() });
+  await assertSucceeds(batch.commit());
+  await assertSucceeds(as('dave').doc('bugLetters/dave/items/confirm').get());
+  await assertFails(as('alice').doc('bugLetters/dave/items/confirm').get());
+});
+
+
+test('a new bug can send its initial status letter atomically', async () => {
+  const db = as('dave'), b = db.batch();
+  b.set(db.doc('bugs/VIT-ABCDE'), { by: 'dave', ti: 'Map', x: 'Blank', where: '', often: 'once', env: '', t: NOW(), st: 'new' });
+  b.set(db.doc('blimits/dave'), { b: NOW() });
+  b.set(db.doc('bugTicketKeys/VIT-ABCDE'), { t: NOW() });
+  b.set(db.doc('bugLetters/dave/items/new'), { report: 'VIT-ABCDE', ti: 'Map', x: '', st: 'new', t: NOW() });
+  await assertSucceeds(b.commit());
+  await assertSucceeds(db.doc('bugLetters/dave/items/new').get());
+  await assertFails(db.doc('bugTicketKeys/VIT-ABCDE').delete());
+  await assertFails(db.doc('bugTicketKeys/VIT-ABCDE').set({ t: NOW() }));
+});
+
+
+test('bug reply indicators and letters are private to the ticket', async () => {
+  await env.withSecurityRulesDisabled(ctx => ctx.firestore().doc('bugs/VIT-REPLY').set({ by:'dave', ti:'Map', x:'Blank', where:'', often:'once', env:'', t:AGO(1000), st:'new' }));
+  const dave=as('dave'), alice=as('alice'), admin=as('mod',{admin:true});
+  await assertFails(alice.doc('bugs/VIT-REPLY').update({responseAt:NOW()}));
+  await assertSucceeds(dave.doc('bugs/VIT-REPLY').update({responseAt:NOW()}));
+  await assertFails(dave.doc('bugs/VIT-REPLY').update({responseAt:NOW(),st:'fixed'}));
+  await assertSucceeds(admin.doc('bugLetters/dave/items/reply').set({report:'VIT-REPLY',ti:'Map',x:'Please tell us more.',kind:'reply',t:NOW()}));
+  await assertFails(alice.doc('bugLetters/dave/items/reply').get());
+  await assertFails(admin.doc('bugLetters/alice/items/reply').set({report:'VIT-REPLY',ti:'Map',x:'Hello',kind:'reply',t:NOW()}));
+});

@@ -44,3 +44,57 @@ test('edict choices add or remove exactly 200 capacity and do not multiply per w
 test('warehouse credit rewards extend the bonus limit and survive normalization',()=>{const {n,c,warehouse}=fixture();n.lcb=30;warehouse(0,{wl:4});c.whSync(n,NOW);assert.equal(n.lcb,32);assert.equal(c.whCreditCap(n),32);const loaded={cities:[]};for(const hook of c.NORM_HOOKS)hook(loaded,json(n));assert.equal(loaded.whLc,2);assert.equal(c.whCreditCap(loaded),32);assert.equal(c.whCreditCap({whLc:Infinity}),30);});
 
 test('withdrawing a Games bid refunds into expanded Warehouse storage',()=>{const {n,c,warehouse}=fixture();warehouse(0);n.stock.iron=600;n.stockAt=NOW;n.games={bids:[{e:2}]};Object.assign(c,{S:{nation:n},edOf:()=>1,c3MyBid:()=>n.games.bids[0],c3Back:()=>({iron:50}),clone:json,roundStock:json,edName:()=> 'Games',commit:v=>{c.saved=v;},render(){},costText:()=> '50 iron',toast(){}});vm.runInContext(functions.get('c3Withdraw'),c);c.c3Withdraw();assert.equal(c.saved.stock.iron,650);assert.equal(c.saved.games.bids.length,0);});
+
+
+test('builders and Warehouse upgrades can work at the same time, in either order',()=>{
+  const {n,c,warehouse}=fixture();
+  const b=warehouse(0,{wl:0,wu:{l:1,s:NOW-1000,d:NOW+3600000,c:{timber:60}}});
+  const rec=n.cities[0],ct={id:rec.id,c:rec.c,fn:n,fid:'me',hi:0,active:true,rec,done:['warehouse','factory'],prog:[],dist:[]};
+  rec.b.push({k:'factory',d:NOW-DAY,tu:{d:NOW+7200000}});
+  Object.assign(c,{S:{nation:n},pgAvailable:()=>true,bldUnlocked:()=>true,bldProblemX:()=>null,nationHas:()=>false,blkProblem:()=>null,lacking:()=>[],depOf:()=>({}),isCoastal:()=>true});
+  c.BUILDINGS.farm={};
+  vm.runInContext(functions.get('buildProblem'),c);
+  assert.equal(c.buildProblem(n,ct,'farm',{}),null,'a Warehouse upgrade does not block idle builders');
+  delete b.wu;ct.prog.push({k:'farm',s:NOW,d:NOW+3600000});
+  assert.equal(c.whUpgradeProblem(n,ct,{},NOW),'','an ongoing building does not block a Warehouse upgrade');
+});
+
+
+test('idle builders start a paid building while a Warehouse upgrade and Factory retool continue',()=>{
+  const {n,c,warehouse}=fixture();
+  const wh=warehouse(0,{wl:0,wu:{l:1,s:NOW-1000,d:NOW+3600000,c:{timber:60}}});
+  const rec=n.cities[0];rec.b.push({k:'factory',s:NOW-DAY*2,d:NOW-DAY,tu:{l:2,s:NOW-1000,d:NOW+7200000}});
+  const ct={id:rec.id,c:rec.c,fn:n,fid:'me',hi:0,active:true,rec,done:['warehouse','factory'],prog:[],dist:[]};
+  n.stock={food:100,timber:100,iron:100,oil:100,goods:100};
+  Object.assign(c,{S:{nation:n},myCityStates:()=>({T:{},mine:[ct]}),slotsOf:()=>4,stockNow:x=>({...x.stock}),
+    pgAvailable:()=>true,bldUnlocked:()=>true,bldProblemX:()=>null,nationHas:()=>false,blkProblem:()=>null,lacking:()=>[],
+    ensureCities:x=>x,clone:json,qbMs:()=>0,qbNth:()=>4,cxHours:()=>2,roundStock:json,fmtDur:()=> '2 hours',render(){},toast(){},
+    commit:x=>{c.saved=x;}});
+  c.BUILDINGS.farm={n:'Farm Estates'};
+  vm.runInContext(functions.get('buildProblem')+'\n'+functions.get('startBuild'),c);
+  c.startBuild(rec.id,'farm');
+  const result=c.saved.cities[0];
+  assert.ok(result.b.find(x=>x.k==='farm'&&x.s===NOW&&x.d===NOW+7200000));
+  assert.deepEqual(json(result.b.find(x=>x.k==='warehouse').wu),json(wh.wu));
+  assert.equal(result.b.find(x=>x.k==='factory').tu.d,NOW+7200000);
+  assert.equal(c.saved.stock.timber,70);
+});
+
+
+test('a building can join its builders’ queue while a Warehouse upgrade runs',()=>{
+  const {n,c,warehouse}=fixture();
+  warehouse(0,{wl:0,wu:{l:1,s:NOW-1000,d:NOW+3600000,c:{timber:60}}});
+  const rec=n.cities[0],current={k:'market',s:NOW-1000,d:NOW+3600000};rec.b.push(current);
+  const ct={id:rec.id,c:rec.c,fn:n,fid:'me',hi:0,active:true,rec,done:['warehouse'],prog:[current],dist:[]};
+  n.stock={food:100,timber:100,iron:100,oil:100,goods:100};
+  Object.assign(c,{S:{nation:n},slotsOf:()=>4,bqRoomWhy:()=>'',stockNow:x=>({...x.stock}),pgAvailable:()=>true,
+    bldUnlocked:()=>true,bldProblemX:()=>null,nationHas:()=>false,blkProblem:()=>null,lacking:()=>[],ensureCities:x=>x,
+    clone:json,qbMs:()=>0,qbNth:()=>4,cxHours:()=>2,roundStock:json,fmtDur:()=> '1 hour',render(){},toast(){},
+    costText:()=> 'materials',ddQueueNote:()=>'',commit:x=>{c.saved=x;}});
+  c.BUILDINGS.farm={n:'Farm Estates'};
+  vm.runInContext(functions.get('buildProblem')+'\n'+functions.get('c3Queue'),c);
+  c.c3Queue(ct,'farm');
+  const building=c.saved.cities[0].b.find(x=>x.k==='farm');
+  assert.equal(building.s,current.d);assert.equal(building.d,current.d+7200000);assert.equal(building.q,1);
+  assert.equal(c.saved.stock.timber,70);
+});

@@ -545,3 +545,15 @@ test('where it is kept, and how the composer reaches the page', () => {
   assert.equal(pushes.at(-2), src.indexOf('for(const is of CSG_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of CSG_ISSUES){is.fo=1;'.length, 'then the siege edicts (city-sieges.test.mjs)');
   assert.equal(pushes.at(-1), src.indexOf('for(const is of GRU_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of GRU_ISSUES){is.fo=1;'.length, 'and only the gold rush’s after them (gold-town.test.mjs)');
 });
+
+
+test('adopting a draft preserves every arrangement field', () => {
+  const draft = { ...base, v: 2, nm: 'Test', ts: '3/4', fm: ['a', 'b'], sx: { brass: [0] }, mx: { strings: [0, 0] }, mv: [[0, 1]], ly: '' };
+  const c = vm.createContext({ S: { nation: { name: 'Testland' } }, AN: { d: draft, hist: [], fut: [] }, OBS: false, Date,
+    anWork: d => d, anOf: n => n.anth, anClubBits: () => [], anClub: () => true, anCvWhy: () => '', anMusic: JSON.stringify,
+    anTitleIdea: () => 'Test', clone: x => JSON.parse(JSON.stringify(x)), commit: n => { c.S.nation = n; },
+    saveSoon: () => {}, anSig: JSON.stringify, sdrDrop: () => {}, sfx: () => {}, toast: () => {}, anPaint: () => {} });
+  vm.runInContext(cut('function anAdopt(){', '\nfunction anRetire()'), c);
+  c.anAdopt();
+  for (const k of ['ts', 'fm', 'sx', 'mx', 'mv']) assert.deepEqual(J(c.S.nation.anth[k]), draft[k], k);
+});

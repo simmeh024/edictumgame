@@ -50,6 +50,16 @@ test('the desk is caught up once while nothing that decides it moves: three asks
   assert.equal(n.inbox.length, 0, 'the record itself is left as it was');
 });
 
+test('the first computed desk cannot mutate the cached arrivals', () => {
+  const c = desk(), n = nation();
+  const first = c.syncInbox(n, T0);
+  first.inbox.splice(0, 1);
+  first.inbox[0].id = 'changed';
+  const again = c.syncInbox(n, T0 + 1000);
+  assert.equal(c.drawn, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(again.inbox)), [{ id: 'e3', at: T0 - FREQ * MIN - 1000 }, { id: 'e4', at: T0 - 1000 }]);
+});
+
 test('what the record holds now shows in a kept answer: a save’s revision stamped on it in place, the Assembly’s copy', () => {
   const c = desk(), n = nation({ _rev: 3, _dirty: true, asm: { v: 1 } });
   const a = c.syncInbox(n, T0); assert.equal(a._rev, 3);
