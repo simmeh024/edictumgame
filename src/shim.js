@@ -762,16 +762,16 @@
     }, function () {});
   }
   /* ───────── bug reports ───────── */
-  var BUG_ST = { seen: 'Confirmed', fixed: 'Fixed', closed: 'Closed', 'new': 'New' };
+  var BUG_ST = { seen: 'Confirmed', investigating: 'Investigating', waiting: 'Waiting for player', progress: 'In progress', fixed: 'Fixed', closed: 'Closed', 'new': 'New' };
   function bugOf(s) {
     var d = s.data({ serverTimestamps: 'estimate' }) || {};
     return { id: s.id, by: str(d.by, 128), ti: str(d.ti, 120), x: str(d.x, 3000), where: str(d.where, 40), often: str(d.often, 20), env: str(d.env, 3000),
-      t: millis(d.t), st: BUG_ST[d.st] ? d.st : 'new', name: str(d.name, 160), reg: str(d.reg, 40), img: d.img === true, note: str(d.note, 1000), ut: millis(d.ut) };
+      t: millis(d.t), st: BUG_ST[d.st] ? d.st : 'new', name: str(d.name, 160), reg: str(d.reg, 40), img: d.img === true, note: str(d.note, 1000), ut: millis(d.ut), responseAt: millis(d.responseAt), kid: str(d.kid, 40) };
   }
   /* the player has seen these: remember the latest change the team made, and stop looking once none is open */
   function bugsSeen(list) {
     var last = num(Number(L.get(LS_BUG_SEEN))), open = false;
-    list.forEach(function (b) { last = Math.max(last, b.ut); if (b.st === 'new' || b.st === 'seen') open = true; });
+    list.forEach(function (b) { last = Math.max(last, b.ut); if (b.st !== 'fixed' && b.st !== 'closed') open = true; });
     L.set(LS_BUG_SEEN, last || null);
     if (!open) L.set(LS_BUG, null);
   }
@@ -1336,12 +1336,16 @@
   });
   /* bug reports (see firestore.rules): the game's Report a bug page sends one with send(report, screenshot?)
      and reads the player's own with mine(); admins list them, set(id, state, note) and remove them */
+  var bugsCursor = null;
   var bugsApi = Object.freeze({
     send: function (r, img) {
       var u = A.auth && A.auth.currentUser;
       if (A.frozen) return hang();
       if (!u || !isObj(r)) return Promise.reject(mapError({ code: 'unauthenticated' }));
-      var ref = A.fs.collection('bugs').doc(), b = A.fs.batch();
+      function attempt(tries) {
+      var random = new Uint32Array(5); crypto.getRandomValues(random);
+      var ticket = 'VIT-' + Array.from(random, function (n) { return (n % 36).toString(36).toUpperCase(); }).join('');
+      var ref = A.fs.collection('bugs').doc(ticket), b = A.fs.batch();
       var doc = { by: u.uid, ti: str(r.ti, 120), x: str(r.x, 3000), where: str(r.where, 40), often: ['always', 'sometimes', 'once'].indexOf(r.often) >= 0 ? r.often : 'once',
         env: str(r.env, 3000), t: serverTime(), st: 'new' };
       if (str(r.name, 80)) doc.name = str(r.name, 80);
@@ -1351,8 +1355,12 @@
         b.set(A.fs.doc('bugImg/' + ref.id), { d: img.d, m: str(img.m, 20), w: Math.round(num(img.w)), h: Math.round(num(img.h)), by: u.uid });
       }
       b.set(ref, doc);
+      b.set(A.fs.doc('bugTicketKeys/' + ref.id), { t: serverTime() });
+      b.set(A.fs.collection('bugLetters/' + u.uid + '/items').doc(), { report: ref.id, ti: doc.ti, x: '', st: 'new', t: serverTime() });
       b.set(A.fs.doc('blimits/' + u.uid), { b: serverTime() });
-      return b.commit().then(function () { L.set(LS_BUG, '1'); return ref.id; }, function (e) { throw mapError(e); });
+      return b.commit().then(function () { L.set(LS_BUG, '1'); return ref.id; }, function (e) { if (tries && e && e.code === 'permission-denied') return attempt(tries - 1); throw mapError(e); });
+      }
+      return attempt(3);
     },
     mine: function () {
       var u = A.auth && A.auth.currentUser;
@@ -1363,8 +1371,13 @@
         return list;
       }, function (e) { throw mapError(e); });
     },
-    list: function () {
-      return A.fs.collection('bugs').orderBy('t', 'desc').limit(300).get().then(function (qs) { return qs.docs.map(bugOf); }, function (e) { throw mapError(e); });
+    list: function (more) {
+      var q = A.fs.collection('bugs').orderBy('t', 'desc');
+      if (more && bugsCursor) q = q.startAfter(bugsCursor);
+      return q.limit(100).get().then(function (qs) {
+        bugsCursor = qs.docs.length ? qs.docs[qs.docs.length - 1] : null;
+        return { items: qs.docs.map(bugOf), more: qs.docs.length === 100 };
+      }, function (e) { throw mapError(e); });
     },
     image: function (id) {
       return A.fs.doc('bugImg/' + str(id, 40)).get().then(function (s) {
@@ -1372,54 +1385,132 @@
         return d && typeof d.d === 'string' ? { d: d.d, m: str(d.m, 20), w: num(d.w), h: num(d.h) } : null;
       }, function (e) { throw mapError(e); });
     },
-    set: function (id, st, note) {
+    set: async function (id, st, note) {
       var u = A.auth && A.auth.currentUser;
-      if (!u) return Promise.reject(mapError({ code: 'unauthenticated' }));
-      var ref = A.fs.doc('bugs/' + str(id, 40)), state = BUG_ST[st] ? st : 'new', solution = str(note, 1000).trim();
-      return A.fs.runTransaction(function (tx) { return tx.get(ref).then(function (snap) {
-        if (!snap.exists) throw new Error('Report not found');
-        var old = snap.data();
-        if (state === 'fixed' && old.st !== 'fixed') {
-          if (!solution) throw new Error('A solution is required');
-          var letter = A.fs.collection('bugLetters/' + old.by + '/items').doc();
-          tx.set(letter, { report: ref.id, ti: str(old.ti, 120), x: solution, t: serverTime() });
+      if (!u) throw mapError({ code: 'unauthenticated' });
+      var state = BUG_ST[st] ? st : 'new', solution = str(note, 1000).trim(), ref = A.fs.doc('bugs/' + str(id, 40));
+      try {
+        var first = await ref.get(); if (!first.exists) throw new Error('Report not found');
+        var group = str(first.data().kid, 40), refs = [ref];
+        if (group && ['seen', 'progress', 'fixed', 'closed'].indexOf(state) >= 0) {
+          var linked = await A.fs.collection('bugs').where('kid', '==', group).get();
+          refs = linked.docs.map(function (d) { return d.ref; });
+          if (!refs.some(function (r) { return r.id === ref.id; })) refs.push(ref);
         }
-        tx.update(ref, { st: state, note: solution, ut: serverTime(), uby: u.uid });
-      }); })
-        .then(function () {}, function (e) { throw mapError(e); });
+        for (var i = 0; i < refs.length; i++) await A.fs.runTransaction(function (tx) {
+          var r = refs[i], known = A.fs.doc('known/' + (group || r.id));
+          return Promise.all([tx.get(r), tx.get(known)]).then(function (snaps) {
+            if (!snaps[0].exists) return;
+            var old = snaps[0].data(), publicSnap = snaps[1];
+            if (group && old.kid !== group) return;
+            if (state === 'fixed' && old.st !== 'fixed' && !solution) throw new Error('A solution is required');
+            if (state !== old.st) {
+              var letter = A.fs.collection('bugLetters/' + old.by + '/items').doc();
+              tx.set(letter, { report: r.id, ti: str(old.ti, 120), x: solution, st: state, t: serverTime() });
+              tx.set(A.fs.collection('bugThreads/' + r.id + '/items').doc(), { by: u.uid, a: 's', x: 'Status: ' + BUG_ST[state] + (solution ? '. ' + solution : ''), t: serverTime() });
+            }
+            var update = { st: state, note: solution, ut: serverTime(), uby: u.uid, responseAt: null };
+            if (!group && state === 'seen') {
+              update.kid = r.id;
+              if (!publicSnap.exists) tx.set(known, { ti: 'Confirmed issue ' + (r.id.indexOf('VIT-') === 0 ? r.id : 'VIT-' + r.id), x: '', st: 'inv', linked: true, t: serverTime(), ut: serverTime() });
+            }
+            if (publicSnap.exists && ['seen', 'progress', 'fixed', 'closed'].indexOf(state) >= 0)
+              tx.update(known, { st: state === 'fixed' ? 'fixed' : state === 'closed' ? 'closed' : 'inv', linked: true, ut: serverTime() });
+            tx.update(r, update);
+          });
+        });
+      } catch (e) { throw mapError(e); }
+    },
+    link: function (id, knownId) {
+      var u = A.auth && A.auth.currentUser, r = A.fs.doc('bugs/' + str(id, 40)), k = A.fs.doc('known/' + str(knownId, 40));
+      if (!u) return Promise.reject(mapError({ code: 'unauthenticated' }));
+      return A.fs.runTransaction(function (tx) { return Promise.all([tx.get(r), tx.get(k)]).then(function (snaps) {
+        if (!snaps[0].exists || !snaps[1].exists) throw new Error('Ticket or known bug not found');
+        var d = snaps[0].data(), pub = snaps[1].data();
+        if (d.kid && d.kid !== k.id) throw new Error('This ticket is already linked to another known bug');
+        var state = pub.st === 'fixed' ? 'fixed' : pub.st === 'closed' ? 'closed' : 'seen';
+        var note = state === 'fixed' ? (str(pub.x, 600) || 'The team has fixed this issue.') : '';
+        if (state !== d.st) {
+          tx.set(A.fs.collection('bugLetters/' + d.by + '/items').doc(), { report: r.id, ti: str(d.ti, 120), x: note, st: state, t: serverTime() });
+          tx.set(A.fs.collection('bugThreads/' + r.id + '/items').doc(), { by: u.uid, a: 's', x: 'Status: ' + BUG_ST[state] + (note ? '. ' + note : ''), t: serverTime() });
+        }
+        tx.update(r, { kid: k.id, st: state, note: note, ut: serverTime(), uby: u.uid, responseAt: null });
+        tx.update(k, { linked: true, st: state === 'fixed' ? 'fixed' : state === 'closed' ? 'closed' : 'inv', ut: serverTime() });
+      }); }).then(function () {}, function (e) { throw mapError(e); });
     },
     letters: function (next, error) {
       var u = A.auth && A.auth.currentUser;
       if (!u || observing()) return null;
       return A.fs.collection('bugLetters/' + u.uid + '/items').orderBy('t', 'desc').limit(200).onSnapshot(function (qs) {
-        next(qs.docs.map(function (s) { var d = s.data(); return { t: millis(d.t), ti: str(d.ti, 120), x: str(d.x, 1000) }; }).filter(function (x) { return x.t > 0; }));
+        next(qs.docs.map(function (s) { var d = s.data(); return { t: millis(d.t), ti: str(d.ti, 120), x: str(d.x, 1000), report: str(d.report, 40), st: str(d.st, 20), kind: str(d.kind, 20) }; }).filter(function (x) { return x.t > 0; }));
       }, error);
+    },
+    thread: function (id) {
+      return A.fs.collection('bugThreads/' + str(id, 40) + '/items').orderBy('t').limit(200).get().then(function (q) {
+        return q.docs.map(function (s) { var d = s.data(); return { a: d.a, x: str(d.x, 2000), t: millis(d.t) }; });
+      }, function (e) { throw mapError(e); });
+    },
+    reply: function (id, message, staff) {
+      var u = A.auth && A.auth.currentUser, x = str(message, 2000).trim();
+      if (!u || !x) return Promise.reject(mapError({ code: 'invalid-argument' }));
+      var ref = A.fs.doc('bugs/' + str(id, 40));
+      return A.fs.runTransaction(function (tx) { return tx.get(ref).then(function (snap) {
+        if (!snap.exists) throw new Error('Report not found');
+        var d = snap.data(), msg = A.fs.collection('bugThreads/' + ref.id + '/items').doc();
+        tx.set(msg, { by: u.uid, a: staff ? 's' : 'p', x: x, t: serverTime() });
+        if (staff) {
+          var letter = A.fs.collection('bugLetters/' + d.by + '/items').doc();
+          tx.set(letter, { report: ref.id, ti: str(d.ti, 120), x: x.slice(0, 1000), kind: 'reply', t: serverTime() });
+          tx.update(ref, { st: d.st, note: str(d.note, 1000), ut: serverTime(), uby: u.uid, responseAt: null });
+        } else tx.update(ref, { responseAt: serverTime() });
+      }); }).then(function () {}, function (e) { throw mapError(e); });
+    },
+    staffGet: function (id) {
+      return A.fs.doc('bugStaff/' + str(id, 40)).get().then(function (s) { return s.exists ? s.data() : {}; }, function (e) { throw mapError(e); });
+    },
+    staffSave: function (id, d) {
+      return A.fs.doc('bugStaff/' + str(id, 40)).set({ priority: str(d.priority, 20), assignee: str(d.assignee, 100), notes: str(d.notes, 4000) }).then(function () {}, function (e) { throw mapError(e); });
     },
     /* the public Known bugs list: anyone reads it, admins add, change and remove entries */
     known: function () {
       return A.fs.collection('known').orderBy('ut', 'desc').limit(200).get().then(function (qs) {
         return qs.docs.map(function (s) {
           var d = s.data({ serverTimestamps: 'estimate' }) || {};
-          return { id: s.id, ti: str(d.ti, 120), x: str(d.x, 600), st: ['new', 'inv', 'fixed'].indexOf(d.st) >= 0 ? d.st : 'new', t: millis(d.t), ut: millis(d.ut) };
+          return { id: s.id, ti: str(d.ti, 120), x: str(d.x, 600), st: ['new', 'inv', 'fixed', 'closed'].indexOf(d.st) >= 0 ? d.st : 'new', t: millis(d.t), ut: millis(d.ut), linked: d.linked === true };
         });
       }, function (e) { throw mapError(e); });
     },
     knownSave: function (id, k) {
       if (!isObj(k) || !str(k.ti, 120).trim()) return Promise.reject(mapError({ code: 'invalid-argument' }));
       var ref = id ? A.fs.doc('known/' + str(id, 40)) : A.fs.collection('known').doc();
-      var doc = { ti: str(k.ti, 120).trim(), x: str(k.x, 600).trim(), st: ['new', 'inv', 'fixed'].indexOf(k.st) >= 0 ? k.st : 'new', ut: serverTime() };
+      var doc = { ti: str(k.ti, 120).trim(), x: str(k.x, 600).trim(), st: ['new', 'inv', 'fixed', 'closed'].indexOf(k.st) >= 0 ? k.st : 'new', ut: serverTime() };
       if (!id) doc.t = serverTime();
       return (id ? ref.update(doc) : ref.set(doc)).then(function () { return ref.id; }, function (e) { throw mapError(e); });
+    },
+    knownRelease: async function (id) {
+      id = str(id, 40);
+      try {
+        var linked = await A.fs.collection('bugs').where('kid', '==', id).limit(1).get();
+        if (!linked.empty) throw new Error('This issue still has linked tickets.');
+        await A.fs.doc('known/' + id).update({ linked: false, ut: serverTime() });
+      } catch (e) { throw mapError(e); }
     },
     knownRemove: function (id) {
       return A.fs.doc('known/' + str(id, 40)).delete().then(function () {}, function (e) { throw mapError(e); });
     },
     /* with its screenshot, when it has one (a player may not delete a screenshot that is not there) */
     remove: function (id, img) {
-      var b = A.fs.batch();
-      b.delete(A.fs.doc('bugs/' + str(id, 40)));
-      if (img) b.delete(A.fs.doc('bugImg/' + str(id, 40)));
-      return b.commit().then(function () {}, function (e) { throw mapError(e); });
+      id = str(id, 40);
+      return A.fs.collection('bugThreads/' + id + '/items').get().then(async function (q) {
+        for (var i = 0; i < q.docs.length; i += 400) {
+          var part = A.fs.batch(); q.docs.slice(i, i + 400).forEach(function (d) { part.delete(d.ref); }); await part.commit();
+        }
+        var b = A.fs.batch();
+        b.delete(A.fs.doc('bugStaff/' + id));
+        b.delete(A.fs.doc('bugs/' + id));
+        if (img) b.delete(A.fs.doc('bugImg/' + id));
+        await b.commit();
+      }).then(function () {}, function (e) { throw mapError(e); });
     }
   });
   function apiFor(online) {
@@ -2661,10 +2752,8 @@
       }
       /* bug reports, with their screenshots: a batch holds 200 of them */
       var bugs = await within(A.fs.collection('bugs').where('by', '==', u.uid).get(), 15000);
-      for (var m = 0; m < bugs.docs.length; m += 200) {
-        var bb = A.fs.batch();
-        bugs.docs.slice(m, m + 200).forEach(function (d) { bb.delete(d.ref); if (d.get('img') === true) bb.delete(A.fs.doc('bugImg/' + d.id)); });
-        await bb.commit();
+      for (var m = 0; m < bugs.docs.length; m++) {
+        await bugsApi.remove(bugs.docs[m].id, bugs.docs[m].get('img') === true);
       }
       /* a line naming the nation for the admins' Recently dissolved, with no copy of it (functions/gone.js): it never
          holds the deletion up for long, nor stops it when it fails */
