@@ -710,6 +710,13 @@ section (`game/edictum.html`); no server operation and no rule changed.
     does: the founding principles at their defaults, no capital on the map, the first edicts on the desk and the
     tutorial at its first task. Nothing of this reaches the server, which hands over the name alone, and nothing of
     the player's progress comes along.
+  - **A clean case in one step.** Settings › Danger zone › Dissolve nation, inside the Reach, erases the test nation
+    as it erases any nation, and the Ministry founds the next one from the same particulars straight away (the
+    `dissolve` wrapper), so a tester who wants to start a case over gets a new test nation without meeting the
+    charter. The row says so before it is pressed. **Start over** is the one founding a tester still does by hand:
+    it carries that nation's own answers, so its page stays as it is. The start-over carry is now kept per side
+    (`SG_CARRY_KEY` + `LS_SUF`), because a start over begun in the player's own nation is none of the Reach's
+    business, nor the other way about.
 - **Decided while building it.**
   - Two shapes, one control: a pair of buttons where there is room (the menu, Settings), a pill where there is not
     (beside the nation's name, in the banner), and the pill says where it goes rather than where you are.
@@ -737,6 +744,7 @@ section (`game/edictum.html`); no server operation and no rule changed.
 - **Acceptance.**
   - Entering the Reach the first time asks the tester for nothing: their test nation is founded with their own name,
     flag and particulars, and the tab lands on it, with its capital still to place as any new nation's is.
+  - Dissolving a test nation in the Reach gives the tester a fresh one, founded the same way, in one step.
   - The switch, the banner and the watermark are on every page of a test session, on a phone too.
   - A player without the role has no switch and no hint that the Reach is there, and nothing of their game changes.
   - The switch takes a holder in and brings a test session home, and coming home lands on the page they left.
@@ -744,8 +752,10 @@ section (`game/edictum.html`); no server operation and no rule changed.
 - **Tests.**
   - `test/forbidden-found.test.mjs` (in `test:fx`): what the switch keeps and what it leaves behind, the seed read
     back as the founding page's own fields alone, the founding from it with the defaults for the rest, the tab
-    landing on the new nation, the word on the page while it happens, and the charter with the reason on it when the
-    founding is refused.
+    landing on the new nation, the word on the page while it happens, the charter with the reason on it when the
+    founding is refused, and a dissolve in the Reach founding the next one at once while Start over keeps its page.
+    Both of this file's own wrappers (`found`, `dissolve`) run as the section loads, so every page test of the
+    Reach keeps a stub of each in its context.
   - `test/forbidden-switch.test.mjs` (in `test:fx`): who sees the switch and who does not, both shapes and the lock,
     the banner in English and French, the watermark's own picture and its switch, the page each side keeps, the five
     places the game hangs all of it, and the styles read for the Reach's own attribute.

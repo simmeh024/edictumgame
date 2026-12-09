@@ -33,7 +33,7 @@ function page({frRole=false,isOwner=false,pv=null,obs='',view='nation',lang='en'
     adminMentorRole:()=>'<div class="adp-role">Mentor</div>',ADMX:{player},
     EXT_PAGES:[],NAV_LABELS:{},NAV_WORDS:{},NAV_ICONS:{},VIEWS_EXT:{},NAV_SVG:p=>'<svg>'+p+'</svg>',ADM_ICONS:{},ADM_VIEWS:[],
     navGroups:()=>[{k:'other',l:'Other',items:[['devnews','Development news'],['forbidden','Forbidden Reach']]},{k:'x',l:'X',items:[['forbidden','Forbidden Reach']]}],
-    navAfter:()=>{},foundView:()=>'the charter',found:()=>{},shell:()=>'the game',go:v=>{went.push(v);S.view=v;},admShell:(v,body)=>`<main data-adm="${v}">${body}</main>`,render:()=>{ctx.renders++;},renders:0,
+    navAfter:()=>{},foundView:()=>'the charter',found:()=>{},dissolve:()=>Promise.resolve(),sgCarry:()=>null,shell:()=>'the game',go:v=>{went.push(v);S.view=v;},admShell:(v,body)=>`<main data-adm="${v}">${body}</main>`,render:()=>{ctx.renders++;},renders:0,
     adminRequest:async d=>{calls.push(d);const a=answers[d.op];if(a instanceof Error)throw a;return typeof a==='function'?a(d):a;},toast:m=>toasts.push(m),
     setTimeout:f=>{timers.push(f);return 0;},document:{addEventListener(){}},
     window:{claude:{use:async k=>k==='user'?{frRefresh:async()=>fresh,

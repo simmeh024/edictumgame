@@ -270,4 +270,35 @@ check('and to the page they left, not the page they were on in the Reach', await
 check('with nothing of the Reach on it: no banner, no frame, no watermark', !(await P.$('.fr-bar')) && (await frame(P)) === null && !(await mark(P)), (await frame(P)) + ' / ' + await mark(P));
 check('and the switch pointing in again', await until(async () => { const w = await sw(P); return w.control && !w.top && w.to === 'fr' && !w.off; }, 25000), JSON.stringify(await sw(P)));
 
+/* ── 7. a clean case: a test nation dissolved in the Reach is founded again at once (PR 7) ── */
+check('the switch takes the tester back in', await press(P, '.side-foot .fr-sw [data-v="fr"]', 'the switch in'));
+await ready(P);
+await until(async () => (await reg(P)) === FR && (await who(P)).nation === 'Testerland', 30000);
+const wasFounded = await P.evaluate(() => G.S.nation.founded);
+await goTo(P, 'settings');
+/* the Danger zone is in the Account pane, and Settings draws every pane: the rail has to open this one */
+await until(async () => !!(await P.$('#sg-tab-account')), 15000);
+await P.click('#sg-tab-account');
+await until(async () => !!(await P.$('#set-dissolve')), 15000);
+check('the Danger zone says what follows a dissolve in there', /A new test nation is then founded for you/.test(await text(P, '#set-dissolve')), await text(P, '#set-dissolve'));
+check('and it offers no way to delete the account itself', !(await P.$('#set-delete')) && !!(await P.$('#set-restart')));
+await P.click('[data-act="dissolve-ask"]');
+await P.fill('#dz-type', 'Testerland');
+await P.click('[data-act="dissolve-confirm"]');
+let sawCharter = false, sawWord = false;
+const again = await until(async () => {
+  if (await P.$('#d-name')) sawCharter = true;
+  if (await P.$('.fr-found')) sawWord = true;
+  const f = await P.evaluate(() => (G.S.nation && G.S.nation.founded) || 0);
+  return !!f && f !== wasFounded;
+}, 60000);
+check('the dissolved test nation is founded again at once, and the tester never meets the charter', again && !sawCharter,
+  JSON.stringify({ again, sawCharter, sawWord, nation: (await who(P)).nation }));
+check('the new one is the player’s own name, flag and particulars again', (await who(P)).nation === 'Testerland' && (await LOOK(P)) === mineLook, (await LOOK(P)).slice(0, 150));
+check('and starts as a new nation does, its capital to place', !(await P.evaluate(() => !!G.S.nation.loc)), await P.evaluate(() => JSON.stringify({ loc: G.S.nation.loc || null, founded: G.S.nation.founded })));
+const rec2 = await frGet('nations/' + frUid);
+check('the Reach holds the new one, in the Reach’s own region', !!rec2 && rec2.fields.name.stringValue === 'Testerland' && rec2.fields.reg.stringValue === FR, JSON.stringify(rec2 && rec2.fields.name));
+const mineNow = ((await nationDoc(uidP)).rec || {});
+check('and the player’s own nation never stirred', mineNow.capital === 'Ashford' && mineNow.name === 'Testerland', JSON.stringify({ capital: mineNow.capital, name: mineNow.name }));
+
 await finish();

@@ -7,7 +7,10 @@
 //     defaults for everything the seed does not carry;
 //   - a tab with no seed, a tab observing, and the real world itself found nothing;
 //   - what the founding refuses (a name the Reach already has) lands on the charter with the reason on it, so a
-//     tester can still found by hand.
+//     tester can still found by hand;
+//   - a test nation dissolved in the Reach is founded again at once, from the same particulars, so a tester who
+//     wants a clean case gets one in a single step; Start over, which carries that nation's own answers, keeps the
+//     founding page it has always had.
 // The round trip in a real game page is test/forbidden-enter-e2e.mjs; the switch itself, test/forbidden-switch.test.mjs.
 // Run with: node --test test/forbidden-found.test.mjs
 import {readFileSync} from 'node:fs';
@@ -46,6 +49,9 @@ function page({frIn=false,obs='',pv=null,lang='en',nation=null,seed=undefined,dr
     newDraft:()=>DRAFT(),demonymOf:n=>n+'ish',clone:v=>JSON.parse(JSON.stringify(v)),frDraftName:()=>draftName,
     /* the page's own founding: it sets the nation, as the game's does, unless the test says it is refused */
     found:()=>{ctx.founds++;if(ctx.foundErr){ctx.S.foundErr=ctx.foundErr;ctx.render();return;}if(!pending)ctx.S.nation=MINE();},founds:0,foundErr:'',
+    /* the game's own dissolving, which the Reach's founding wraps, and the Start over carry it must leave alone */
+    dissolve:draft=>{ctx.dissolves.push(draft||null);ctx.S.nation=null;return Promise.resolve();},dissolves:[],
+    sgCarry:()=>ctx.carry,carry:null,
     foundView:()=>'the charter',
     window:{claude:{use:async()=>null}},Promise,Set,Map,Array,Object,String,Math,Date,Number,JSON};
   S.db={collection:()=>({doc:()=>({onSnapshot:()=>()=>{},merge:async()=>{}})})};
@@ -160,6 +166,43 @@ test('the game keeps the seed as the switch is pressed and founds when the recor
   assert.ok(/ {2}S\.ownIn=true;\n(?: {5}[^\n]*\n|  \/\*[^\n]*\n)* {2}if\(FR_IN&&!S\.nation&&!OBS&&!PV\)try\{frFoundNow\(\);\}catch\(e\)\{console\.warn\([^)]*\);\}/.test(game),
     'and it is founded once the account’s own record has been read');
   assert.ok(/found=\(f=>function\(\)\{const r=f\.apply\(this,arguments\);\n {2}if\(FRF\.on&&S\.nation\)\{FRF\.on=false;/.test(game),'the tab lands on the nation it founds');
-  assert.ok(/foundView=\(f=>function\(\)\{return FR_IN&&!S\.nation&&!S\.foundErr&&!OBS&&!PV&&\(FRF\.on\|\|!FRF\.tried&&!!frSeedRead\(\)\)\?frFoundWait\(\):f\.apply\(this,arguments\);\}\)\(foundView\);/.test(game),
+  assert.ok(/foundView=\(f=>function\(\)\{return FR_IN&&!S\.nation&&!S\.foundErr&&!OBS&&!PV&&\(FRF\.on\|\|!FRF\.tried&&!sgCarry\(\)&&!!frSeedRead\(\)\)\?frFoundWait\(\):f\.apply\(this,arguments\);\}\)\(foundView\);/.test(game),
     'with a word on the page from the first paint, so no founding page is ever shown');
+});
+
+test('a test nation dissolved in the Reach is founded again at once, from the same particulars', async () => {
+  const flush=()=>new Promise(r=>setTimeout(r,0));
+  const g=page({frIn:true,nation:MINE(),seed:{name:'Testerland',pretitle:'Kingdom',flag:{bg:'bars',c1:'#123456'}}});
+  await g.dissolve();await flush();
+  assert.deepEqual(g.dissolves,[null],'the game’s own dissolving does the erasing');
+  assert.equal(g.founds,1,'and the Ministry founds the next one, with no page in between');
+  assert.equal(g.S.nation.name,'Testerland');
+  /* Start over hands over a draft: that founding is the tester's own, page and all */
+  await g.dissolve({name:'Testerland',pretitle:'Kingdom'});await flush();
+  assert.equal(g.founds,1,'Start over is left to the tester');
+  assert.equal(g.foundView(),'the charter');
+  /* and with a start over under way, the waiting page stays out of the way */
+  const over=page({frIn:true,seed:{name:'Testerland'}});
+  over.carry={name:'Testerland',t:Date.now()};
+  assert.equal(over.foundView(),'the charter','the charter, with what Start over carries');
+  over.carry=null;
+  assert.match(over.foundView(),/Setting up Testerland/,'and without one, the Ministry’s own page');
+  /* the player's own world dissolves as it always did */
+  const mine=page({nation:MINE()});
+  await mine.dissolve();await flush();
+  assert.equal(mine.founds,0,'nothing of the Reach reaches the player’s own nation');
+  /* nor does a tab with nothing kept found by itself */
+  const bare=page({frIn:true,nation:MINE()});
+  await bare.dissolve();await flush();
+  assert.equal(bare.founds,0);
+  assert.equal(bare.foundView(),'the charter');
+});
+
+test('the sources: the dissolving is wrapped, the carry is kept per side, and Start over keeps its page', () => {
+  assert.ok(/dissolve=\(f=>function\(draft\)\{\n {2}const again=!!\(draft&&draft\.name\),r=f\.apply\(this,arguments\);\n {2}if\(FR_IN&&!again&&!OBS&&!PV&&frSeedRead\(\)\)\{FRF\.tried=false;FRF\.on=false;\n {4}Promise\.resolve\(r\)\.then\(\(\)=>\{try\{frFoundNow\(\);\}catch\(e\)\{\}\},\(\)=>\{\}\);\}/.test(game),
+    'a plain dissolve in the Reach founds again, and nothing else does');
+  assert.ok(/FRF\.on\|\|!FRF\.tried&&!sgCarry\(\)&&!!frSeedRead\(\)/.test(game),'Start over keeps its own page');
+  assert.ok(/SG_CARRY_KEY='edictum\.restart'\+LS_SUF;/.test(game),'the start over carry belongs to the side it was begun on');
+  assert.ok(/FR_IN&&frSeedRead\(\)\?' A new test nation is then founded for you/.test(game),'and the Danger zone says so');
+  assert.ok(/:FR_IN&&frSeedRead\(\)\?'The test nation is dissolved\. The Ministry is founding a new one\.'/.test(game),'as does the word after it');
 });
