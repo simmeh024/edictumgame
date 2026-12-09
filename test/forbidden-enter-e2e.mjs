@@ -271,7 +271,7 @@ check('with nothing of the Reach on it: no banner, no frame, no watermark', !(aw
 check('and the switch pointing in again', await until(async () => { const w = await sw(P); return w.control && !w.top && w.to === 'fr' && !w.off; }, 25000), JSON.stringify(await sw(P)));
 
 /* ── 7. a clean case: a test nation dissolved in the Reach is founded again at once (PR 7) ── */
-check('the switch takes the tester back in', await press(P, '.side-who .fr-pill', 'the switch in'));
+check('the switch takes the tester back in', await press(P, '.side-foot .fr-sw [data-v="fr"]', 'the switch in'));
 await ready(P);
 await until(async () => (await reg(P)) === FR && (await who(P)).nation === 'Testerland', 30000);
 const wasFounded = await P.evaluate(() => G.S.nation.founded);
