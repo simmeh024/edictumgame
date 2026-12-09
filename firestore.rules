@@ -888,28 +888,70 @@ service cloud.firestore {
     }
     match /bugs/{bid} {
       allow create: if signedIn() && validBug(request.resource.data) && !banned(request.auth.uid)
-        && getAfter(/databases/$(database)/documents/blimits/$(request.auth.uid)).data.b == request.time;
+        && getAfter(/databases/$(database)/documents/blimits/$(request.auth.uid)).data.b == request.time
+        && (!bid.matches('VIT-[A-Z0-9]{5}') || getAfter(/databases/$(database)/documents/bugTicketKeys/$(bid)).data.t == request.time);
       allow read, delete: if isAdmin() || (signedIn() && resource.data.by == request.auth.uid);
       allow update: if isAdmin()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 'note', 'ut', 'uby'])
-        && request.resource.data.st in ['new', 'seen', 'fixed', 'closed']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 'note', 'ut', 'uby', 'responseAt', 'kid'])
+        && request.resource.data.st in ['new', 'seen', 'investigating', 'waiting', 'progress', 'fixed', 'closed']
         && request.resource.data.ut == request.time && request.resource.data.uby == request.auth.uid
         && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 1000));
+      allow update: if signedIn() && resource.data.by == request.auth.uid && !banned(request.auth.uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['responseAt'])
+        && request.resource.data.responseAt == request.time;
+    }
+    // A number stays reserved even when its report is deleted, so it cannot be reused.
+    match /bugTicketKeys/{bid} {
+      allow read: if isAdmin();
+      allow create: if signedIn() && bid.matches('VIT-[A-Z0-9]{5}')
+        && request.resource.data.keys().hasOnly(['t']) && request.resource.data.t == request.time
+        && !exists(/databases/$(database)/documents/bugs/$(bid))
+        && getAfter(/databases/$(database)/documents/bugs/$(bid)).data.by == request.auth.uid
+        && getAfter(/databases/$(database)/documents/bugs/$(bid)).data.t == request.time;
+      allow update, delete: if false;
+    }
+    // The ticket conversation is visible only to its reporter and the team.
+    match /bugThreads/{bid}/items/{mid} {
+      allow read: if isAdmin() || (signedIn() && get(/databases/$(database)/documents/bugs/$(bid)).data.by == request.auth.uid);
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['by', 'a', 'x', 't'])
+        && request.resource.data.keys().hasAll(['by', 'a', 'x', 't'])
+        && request.resource.data.by == request.auth.uid && request.resource.data.t == request.time
+        && request.resource.data.x is string && request.resource.data.x.size() > 0 && request.resource.data.x.size() <= 2000
+        && ((request.resource.data.a == 's' && isAdmin()) || (request.resource.data.a == 'p'
+          && get(/databases/$(database)/documents/bugs/$(bid)).data.by == request.auth.uid
+          && !banned(request.auth.uid)));
+      allow update: if false;
+      allow delete: if isAdmin() || (signedIn() && get(/databases/$(database)/documents/bugs/$(bid)).data.by == request.auth.uid);
+    }
+    // Staff-only organization: never place private notes on the player-readable report.
+    match /bugStaff/{bid} {
+      allow read, create, update: if isAdmin();
+      allow delete: if isAdmin() || (signedIn() && get(/databases/$(database)/documents/bugs/$(bid)).data.by == request.auth.uid);
     }
     // Resolution letters are written atomically with the first transition to fixed.
     match /bugLetters/{uid}/items/{id} {
       allow read: if isSelf(uid);
-      allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly(['report', 'ti', 'x', 't'])
+      allow create: if (isAdmin() || (isSelf(uid) && request.resource.data.get('st', 'fixed') == 'new'
+          && !exists(/databases/$(database)/documents/bugs/$(request.resource.data.report))))
+        && request.resource.data.keys().hasOnly(['report', 'ti', 'x', 'st', 't'])
         && request.resource.data.keys().hasAll(['report', 'ti', 'x', 't'])
         && request.resource.data.report is string
         && request.resource.data.t == request.time
-        && get(/databases/$(database)/documents/bugs/$(request.resource.data.report)).data.by == uid
-        && get(/databases/$(database)/documents/bugs/$(request.resource.data.report)).data.st != 'fixed'
-        && getAfter(/databases/$(database)/documents/bugs/$(request.resource.data.report)).data.st == 'fixed'
+        && getAfter(/databases/$(database)/documents/bugs/$(request.resource.data.report)).data.by == uid
+        && (!exists(/databases/$(database)/documents/bugs/$(request.resource.data.report))
+          || get(/databases/$(database)/documents/bugs/$(request.resource.data.report)).data.st != request.resource.data.get('st', 'fixed'))
+        && getAfter(/databases/$(database)/documents/bugs/$(request.resource.data.report)).data.st == request.resource.data.get('st', 'fixed')
         && request.resource.data.ti == getAfter(/databases/$(database)/documents/bugs/$(request.resource.data.report)).data.ti
-        && request.resource.data.x == getAfter(/databases/$(database)/documents/bugs/$(request.resource.data.report)).data.note
-        && request.resource.data.x is string && request.resource.data.x.size() > 0 && request.resource.data.x.size() <= 1000;
+        && request.resource.data.x == getAfter(/databases/$(database)/documents/bugs/$(request.resource.data.report)).data.get('note', '')
+        && request.resource.data.x is string && request.resource.data.x.size() <= 1000
+        && (request.resource.data.get('st', 'fixed') != 'fixed' || request.resource.data.x.size() > 0);
+      allow create: if isAdmin() && request.resource.data.keys().hasOnly(['report', 'ti', 'x', 'kind', 't'])
+        && request.resource.data.keys().hasAll(['report', 'ti', 'x', 'kind', 't'])
+        && request.resource.data.kind == 'reply' && request.resource.data.t == request.time
+        && request.resource.data.report is string && request.resource.data.x is string
+        && request.resource.data.x.size() > 0 && request.resource.data.x.size() <= 1000
+        && get(/databases/$(database)/documents/bugs/$(request.resource.data.report)).data.by == uid
+        && get(/databases/$(database)/documents/bugs/$(request.resource.data.report)).data.ti == request.resource.data.ti;
       allow update, delete: if false;
     }
     // the public Known bugs list beside the Report a bug page: {ti, x, st, t, ut}; only admins write it
@@ -917,10 +959,11 @@ service cloud.firestore {
       allow read: if true;
       allow delete: if isAdmin();
       allow create, update: if isAdmin()
-        && request.resource.data.keys().hasOnly(['ti', 'x', 'st', 't', 'ut'])
+        && request.resource.data.keys().hasOnly(['ti', 'x', 'st', 't', 'ut', 'linked'])
         && request.resource.data.ti is string && request.resource.data.ti.size() > 0 && request.resource.data.ti.size() <= 120
         && request.resource.data.x is string && request.resource.data.x.size() <= 600
-        && request.resource.data.st in ['new', 'inv', 'fixed']
+        && request.resource.data.st in ['new', 'inv', 'fixed', 'closed']
+        && (!('linked' in request.resource.data) || request.resource.data.linked is bool)
         && request.resource.data.t is timestamp && request.resource.data.ut == request.time;
     }
     // a report's screenshot, made smaller in the player's browser: only together with a new report of theirs

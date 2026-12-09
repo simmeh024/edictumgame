@@ -53,7 +53,7 @@ check('what was typed survives the redraw', await B.$eval('#bg-ti', i => i.value
 await B.click('#bg-form button[type="submit"]');
 check('sending thanks the player', await until(async () => /Thank you\. Your report “The map stays blank” is with the team/.test(await text(B, '.bg-sent'))));
 check('the form is empty again', await B.$eval('#bg-ti', i => i.value) === '' && !(await B.$('.bg-shot img')));
-check('the report is listed under Your reports, as new', await until(async () => /New The map stays blank/.test(await text(B, '.bg-mine')) && /with a screenshot/.test(await text(B, '.bg-mine'))));
+check('the report is listed under Your reports, as new', await until(async () => /New VIT-[A-Z0-9]{5} · The map stays blank/.test(await text(B, '.bg-mine')) && /with a screenshot/.test(await text(B, '.bg-mine'))));
 await B.screenshot({ path: OUT + '/bugs-page.png', fullPage: true });
 let list = await bugs();
 const f = list[0] && list[0].fields;
@@ -114,6 +114,34 @@ check('and its technical details', /Game version/.test(await text(A, '.adm-rep .
 await A.click('[data-act="bga-shot"]');
 check('the screenshot loads on request', await until(() => A.$eval('.bga-shot img', i => i.complete && i.naturalWidth > 0).catch(() => false)));
 await A.screenshot({ path: OUT + '/bugs-admin.png', fullPage: true });
+check('ticket has a VIT number', /^VIT-[A-Z0-9]{5}$/.test(bugId));
+await A.click(`[data-act="bga-st"][data-st="seen"][data-id="${bugId}"]`);
+check('confirmation publishes a known bug', await until(async () => (await restListAdmin('known')).some(d => d.id === bugId && d.fields.st.stringValue === 'inv')));
+check('confirmation sends a letter', await until(async () => (await restListAdmin(`bugLetters/${uidB}/items`)).some(d => d.fields.st?.stringValue === 'seen')));
+await A.click(`[data-act="bt-open"][data-id="${bugId}"]`);
+await A.waitForSelector(`#bt-reply-${bugId}`);
+await A.fill(`#bt-reply-${bugId}`, 'Could you tell us which browser you use?');
+await A.click(`[data-act="bt-send"][data-id="${bugId}"]`);
+check('a staff reply sends a private letter', await until(async () => (await restListAdmin(`bugLetters/${uidB}/items`)).some(d => d.fields.kind?.stringValue === 'reply')));
+await B.click(`[data-act="bt-open"][data-id="${bugId}"]`);
+await B.waitForSelector(`#bt-reply-${bugId}`);
+check('the reporter sees the staff reply', await until(async () => /which browser/.test(await text(B, '.bg-mine'))));
+await B.fill(`#bt-reply-${bugId}`, 'I use Firefox.');
+await B.click(`[data-act="bt-send"][data-id="${bugId}"]`);
+check('a player reply marks the ticket for staff', await until(async () => (await bugs()).find(d => d.id === bugId)?.fields.responseAt?.timestampValue));
+await A.click('[data-act="bga-refresh"]');
+check('the admin sees the reply indicator', await until(async () => /Player replied/.test(await text(A, '.adm-rep'))));
+
+// A second private report can follow the same public issue without copying its contents to the public list.
+const duplicateFields = { ...f, ti: { stringValue: 'Same blank map' } }; delete duplicateFields.img;
+await owner('bugs/VIT-DUP01', duplicateFields);
+await A.click('[data-act="bga-refresh"]');
+await A.waitForSelector('#bga-link-VIT-DUP01');
+await until(async () => A.$eval('#bga-link-VIT-DUP01', (s, id) => [...s.options].some(o => o.value === id), bugId));
+await A.selectOption('#bga-link-VIT-DUP01', bugId);
+await A.click('[data-act="bga-link"][data-id="VIT-DUP01"]');
+check('a duplicate links to the same known bug', await until(async () => (await bugs()).some(d => d.id === 'VIT-DUP01' && d.fields.kid?.stringValue === bugId && d.fields.st.stringValue === 'seen')));
+
 await A.fill(`#bga-n-${bugId}`, 'Fixed in today’s update. Thank you!');
 await A.click(`[data-act="bga-st"][data-st="fixed"][data-id="${bugId}"]`);
 check('marking it fixed says so', await until(async () => /“The map stays blank” is now marked Fixed, with your note/.test(await text(A, '.adm-main'))));
@@ -121,18 +149,20 @@ check('the report leaves the open list', await until(async () => /No reports her
 await A.click('[data-act="bga-f"][data-f="fixed"]');
 check('and shows under Fixed with the note', /Fixed/.test(await text(A, '.adm-rep .adm-rep-h')) && await A.$eval(`#bga-n-${bugId}`, t => t.value) === 'Fixed in today’s update. Thank you!');
 list = await bugs();
-check('the state, note and admin are stored', list[0].fields.st.stringValue === 'fixed' && /today’s update/.test(list[0].fields.note.stringValue) && list[0].fields.uby.stringValue === uidA);
+check('the state, note and admin are stored', list.find(d => d.id === bugId).fields.st.stringValue === 'fixed' && /today’s update/.test(list.find(d => d.id === bugId).fields.note.stringValue) && list.find(d => d.id === bugId).fields.uby.stringValue === uidA);
+check('fixing the issue updates its duplicate and sends its reporter a letter', list.some(d => d.id === 'VIT-DUP01' && d.fields.st.stringValue === 'fixed') && (await restListAdmin(`bugLetters/${uidB}/items`)).some(d => d.fields.report.stringValue === 'VIT-DUP01' && d.fields.st?.stringValue === 'fixed'));
+await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/bugs/VIT-DUP01`, { method: 'DELETE', headers: { authorization: 'Bearer owner' } });
 
 // the player is told on their next visit (one that opens on Report a bug shows it there instead), and reads the note
 await nav(B, 'nation');
 await B.reload(); await ready(B);
 check('the player is told the report is fixed', await until(async () => /Your bug report “The map stays blank” is now marked Fixed/.test(await toasts(B)), 15000));
 await nav(B, 'bugs');
-check('their page shows Fixed and the team’s note', await until(async () => /Fixed The map stays blank/.test(await text(B, '.bg-mine')) && /The Edictum team.*Fixed in today’s update/.test(await text(B, '.bg-mine'))));
+check('their page shows Fixed and the team’s note', await until(async () => /Fixed VIT-[A-Z0-9]{5} · The map stays blank/.test(await text(B, '.bg-mine')) && /The Edictum team.*Fixed in today’s update/.test(await text(B, '.bg-mine'))));
 
 // the player sees the Known bugs list beside the form, with filters and a search
 check('the Known bugs list sits beside the form', await until(async () => /The map stays blank/.test(await text(B, '.bg-known'))) && await B.evaluate(() => { const a = document.querySelector('.bg-known').getBoundingClientRect(), f = document.querySelector('#bg-form').getBoundingClientRect(); return a.left > f.right; }));
-check('the filters count each status', /All 2/.test(await text(B, '.kb-f')) && /New 0/.test(await text(B, '.kb-f')) && /Being investigated 1/.test(await text(B, '.kb-f')) && /Fixed 1/.test(await text(B, '.kb-f')));
+check('the filters count each status', /All 3/.test(await text(B, '.kb-f')) && /New 0/.test(await text(B, '.kb-f')) && /Being investigated 1/.test(await text(B, '.kb-f')) && /Fixed 2/.test(await text(B, '.kb-f')));
 await B.click('[data-act="kb-f"][data-f="fixed"]');
 check('Fixed shows only the fixed one', /Toasts overlap/.test(await text(B, '#kb-items')) && !/map stays blank/.test(await text(B, '#kb-items')));
 await B.click('[data-act="kb-f"][data-f="all"]');
@@ -151,6 +181,9 @@ await B.click(`[data-act="bg-del"][data-id="${bugId}"]`);
 await B.click(`[data-act="bg-del-yes"][data-id="${bugId}"]`);
 check('a deleted report leaves the page', await until(async () => /You have not reported a bug yet/.test(await text(B, '.bg-mine'))));
 check('and the database, with its screenshot', await until(async () => !(await bugs()).length && !(await restListAdmin('bugImg')).some(d => d.id === bugId)));
+check('deleting the report removes its conversation', (await restListAdmin(`bugThreads/${bugId}/items`)).length === 0);
+await A.click(`[data-act="kba-release"][data-id="${bugId}"]`);
+check('a known bug can be managed after its last ticket is deleted', await until(async () => (await restListAdmin('known')).find(d => d.id === bugId)?.fields.linked?.booleanValue === false));
 
 // deleting the account deletes the reports too
 await owner('blimits/' + uidB, { b: { timestampValue: new Date(Date.now() - 120000).toISOString() } });

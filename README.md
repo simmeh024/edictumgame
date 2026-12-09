@@ -1211,14 +1211,14 @@ and voting in polls count towards six achievements (never commenting). The porta
 reads, reach (reads as a share of the nations that played in the week after it came out), comments, link
 clicks, and the letters by post and notifications that carried it.
 
-**Report a bug.** Players report bugs on the **Report a bug** page under **Other**: a title, what happened,
-where in the game, how often, and a screenshot if they like (chosen or pasted; made at most 1600 pixels wide
-in the browser, `bugImg/`). The game adds technical details (the game's version, browser, screen, language,
-connection, the nation's size and the last errors the page hit) and shows them before sending, one report a
-minute (`bugs/`, `blimits/`). Admins read them in the portal under **Support › Bug reports**, which counts the
-new ones: they look at the screenshot, mark a report *Confirmed*, *Fixed* or *Closed* with a note, or delete it.
-The player sees the state and note under *Your reports*, and is told on their next visit when it changes.
-Reports stay until the player or an admin deletes them, or the player deletes their account.
+**Report a bug.** Players report bugs under **Other**, with an optional screenshot and the technical details
+shown before sending. New reports receive a reserved `VIT-` ticket number; older reports keep their original ID
+with a `VIT-` prefix in the interface. Players and the team can exchange messages on the ticket. The admin portal
+has status and priority filters, search, older pages, assignment and private notes. Staff can confirm a report,
+which adds a separately editable public summary to Known bugs, or link it to an existing known bug. A status change
+sends an in-game letter; changes to confirmed, in progress, fixed and closed propagate to linked tickets. A fix
+requires a solution note. Public summaries do not automatically include the player's report or diagnostics.
+Deleting a report removes its conversation, staff notes and screenshot; its ticket number remains reserved.
 
 **Later buildings.** The Central Bank, Courthouse, Public Baths, Recycling Works, Nature Reserve, Observatory
 and Hanging Gardens (section *seven more buildings* in `game/edictum.html`) have twenty edicts of their own,

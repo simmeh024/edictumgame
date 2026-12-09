@@ -79376,9 +79376,27 @@ document.addEventListener('click',e=>{
    read them in the portal (Support › Bug reports): they mark each one confirmed, fixed or closed with a note
    the player reads, look at the screenshot, and delete them. */
 const BG={f:null,busy:false,err:'',sent:'',shot:null,shotBusy:false,list:null,lbusy:false,lerr:'',ask:'',from:''};
+const bgTicketId=id=>String(id||'').startsWith('VIT-')?String(id):'VIT-'+String(id||'');
 const BG_OFTEN={always:'Every time',sometimes:'Sometimes',once:'Once so far'};
-const BG_ST={new:'New',seen:'Confirmed',fixed:'Fixed',closed:'Closed'};
-const BG_STW={new:'Waiting for the team to look at it.',seen:'The team has found the problem and is working on it.',fixed:'Fixed. Thank you for reporting it.',closed:'Closed by the team.'};
+const BG_ST={new:'New',investigating:'Investigating',waiting:'Waiting for player',seen:'Confirmed',progress:'In progress',fixed:'Fixed',closed:'Closed'};
+const BG_STW={new:'Waiting for the team to look at it.',investigating:'The team is investigating.',waiting:'The team needs more information.',seen:'The team has confirmed the problem.',progress:'The team is working on a fix.',fixed:'Fixed. Thank you for reporting it.',closed:'Closed by the team.'};
+const BUG_THREAD={threads:{},staff:{},busy:{},errors:{}};
+function btPanel(b,staff){
+  const id=esc(b.id),thread=BUG_THREAD.threads[b.id],meta=BUG_THREAD.staff[b.id];
+  if(!thread)return `<button type="button" class="btn ghost small" data-act="bt-open" data-id="${id}" data-staff="${staff?'1':'0'}">Open ticket conversation</button>${BUG_THREAD.errors[b.id]?`<p class="err">${esc(BUG_THREAD.errors[b.id])}</p>`:''}`;
+  return `<div class="sup-more"><p><b>Ticket conversation</b></p>${thread.length?`<ul class="sup-list">${thread.map(m=>`<li class="sup-m"><p class="sup-who"><b>${m.a==='s'?'The Edictum Team':'Reporter'}</b> · ${esc(rel(m.t))}</p><p>${esc(m.x)}</p></li>`).join('')}</ul>`:'<p class="hint">No messages yet.</p>'}
+    <label class="admh-lbl" for="bt-reply-${id}">Your reply</label><textarea class="input" id="bt-reply-${id}" maxlength="2000" rows="3"></textarea><button type="button" class="btn small" data-act="bt-send" data-id="${id}" data-staff="${staff?'1':'0'}">Send reply</button>${BUG_THREAD.errors[b.id]?`<p class="err">${esc(BUG_THREAD.errors[b.id])}</p>`:''}
+    ${staff&&meta?`<details><summary>Staff organization (private)</summary><label>Priority <select class="input" id="bt-priority-${id}">${['Unspecified','Low','Normal','High','Urgent'].map(x=>`<option${meta.priority===x?' selected':''}>${x}</option>`).join('')}</select></label><label>Assigned to <input class="input" id="bt-assignee-${id}" maxlength="100" value="${esc(meta.assignee||'')}"></label><label>Private notes <textarea class="input" id="bt-notes-${id}" rows="4" maxlength="4000">${esc(meta.notes||'')}</textarea></label><button type="button" class="btn ghost small" data-act="bt-save" data-id="${id}">Save staff notes</button></details>`:''}</div>`;
+}
+async function btAction(action,id,staff){
+  if(BUG_THREAD.busy[id])return;BUG_THREAD.busy[id]=true;BUG_THREAD.errors[id]='';
+  try{const api=await bgApi();if(!api)throw new Error('offline');
+    if(action==='bt-send'){const box=document.getElementById('bt-reply-'+id),x=box&&box.value.trim();if(!x)throw new Error('Write a reply first.');await api.reply(id,x,staff);}
+    if(action==='bt-save'){await api.staffSave(id,{priority:document.getElementById('bt-priority-'+id).value,assignee:document.getElementById('bt-assignee-'+id).value,notes:document.getElementById('bt-notes-'+id).value});}
+    BUG_THREAD.threads[id]=await api.thread(id);if(staff){BUG_THREAD.staff[id]=await api.staffGet(id);const b=(BGA.list||[]).find(x=>x.id===id);if(b)b.staff=BUG_THREAD.staff[id];}
+  }catch(e){BUG_THREAD.errors[id]=(e&&e.message)||'The ticket could not be updated.';}
+  BUG_THREAD.busy[id]=false;render();
+}
 const BG_IMG_MAX=480000,BG_IMG_SIDE=1600,BG_ERRS=[];
 /* the last errors this page hit, which go with a report */
 function bgErr(m,at){
@@ -79435,10 +79453,11 @@ function bgView(){
   if(S.banned)return head+'<div class="info">Bug reports are unavailable while this account is banned. To appeal, create a support ticket on the Help page.</div>';
   if(!BG.list&&!BG.lbusy&&!BG.lerr)setTimeout(bgLoad,0);
   const f=bgForm(),sh=BG.shot,L=BG.list||[];
-  const mine=b=>`<li class="sup-t"><p class="sup-h"><span class="chip bg-${b.st}">${BG_ST[b.st]}</span> <b>${esc(b.ti)}</b></p>
+  const mine=b=>`<li class="sup-t"><p class="sup-h"><span class="chip bg-${b.st}">${BG_ST[b.st]}</span> <b>${esc(bgTicketId(b.id))} · ${esc(b.ti)}</b></p>
     <p class="hint">Sent ${esc(rel(b.t))} · ${esc(bgWhereLabel(b.where))} · ${esc(BG_OFTEN[b.often]||'')}${b.img?' · with a screenshot':''}</p>
     <details><summary>What you wrote</summary><blockquote class="sup-q">${esc(b.x)}</blockquote></details>
     ${b.note?`<div class="sup-a"><p class="lbl-h">The Edictum team${b.ut?' · '+esc(rel(b.ut)):''}</p><p>${esc(b.note)}</p></div>`:`<p class="hint">${BG_STW[b.st]}</p>`}
+    ${btPanel(b,false)}
     ${BG.ask===b.id?`<div class="adm-ask"><p>Delete this report? The team no longer sees it either.</p><div class="row"><button type="button" class="btn danger small" data-act="bg-del-yes" data-id="${esc(b.id)}">Yes, delete</button><button type="button" class="btn ghost small" data-act="bg-del-no">Keep it</button></div></div>`:`<p class="bg-del"><button type="button" class="linkish" data-act="bg-del" data-id="${esc(b.id)}">Delete this report</button></p>`}</li>`;
   if(!KB.list&&!KB.busy&&!KB.err)setTimeout(kbLoad,0);
   return head+`<div class="bg-cols"><div class="bg-main"><form class="bg-form" id="bg-form" novalidate>
@@ -79469,8 +79488,8 @@ function bgView(){
 }
 /* ── Known bugs: a public list the team keeps, beside the form, so players see what is already known ── */
 const KB={busy:false,err:'',list:null,f:'all',q:'',at:0};
-const KB_ST={new:'New',inv:'Being investigated',fixed:'Fixed'};
-const KB_F={all:'All',new:'New',inv:'Being investigated',fixed:'Fixed'};
+const KB_ST={new:'New',inv:'Being investigated',fixed:'Fixed',closed:'Closed'};
+const KB_F={all:'All',new:'New',inv:'Being investigated',fixed:'Fixed',closed:'Closed'};
 function kbLoad(){
   if(KB.busy)return;KB.busy=true;KB.err='';
   bgApi().then(a=>{if(!a)throw new Error('offline');return a.known();}).then(list=>{KB.list=list;KB.busy=false;KB.at=Date.now();if(S.view==='bugs'||S.view==='admin-bugs')render();},
@@ -79502,8 +79521,9 @@ function kbaSection(){
       <div class="row"><select class="input" id="kba-st" aria-label="Status">${Object.entries(KB_ST).map(([k,l])=>`<option value="${k}"${KBA.st===k?' selected':''}>${l}</option>`).join('')}</select><button type="button" class="btn small" data-act="kba-add">Add to the list</button></div></div>
     ${KBA.act?`<p class="hint" role="status">${esc(KBA.act)}</p>`:''}
     ${!KB.list?'<p class="hint">Loading…</p>':!L.length?'<p class="hint">The list is empty.</p>':`<ul class="kb-list">${L.map(k=>`<li><span class="chip kb-${k.st}">${KB_ST[k.st]}</span><b>${esc(k.ti)}</b>${k.x?`<p>${esc(k.x)}</p>`:''}
-      <div class="row">${Object.entries(KB_ST).filter(([s])=>s!==k.st).map(([s,l])=>`<button type="button" class="btn ghost small" data-act="kba-st" data-st="${s}" data-id="${esc(k.id)}">Mark ${l.toLowerCase()}</button>`).join('')}
-      <button type="button" class="btn ghost small adm-danger" data-act="kba-del" data-id="${esc(k.id)}">Remove</button></div>
+      <details><summary>Edit public summary</summary><label class="admh-lbl" for="kba-title-${esc(k.id)}">Public title</label><input class="input" id="kba-title-${esc(k.id)}" maxlength="120" value="${esc(k.ti)}"><label class="admh-lbl" for="kba-desc-${esc(k.id)}">Public description</label><textarea class="input" id="kba-desc-${esc(k.id)}" maxlength="600">${esc(k.x)}</textarea><button type="button" class="btn ghost small" data-act="kba-edit" data-id="${esc(k.id)}">Save public summary</button></details>
+      ${k.linked?`<p class="hint">Status follows the linked tickets. <button type="button" class="linkish" data-act="kba-release" data-id="${esc(k.id)}">Manage if no tickets remain</button></p>`:`<div class="row">${Object.entries(KB_ST).filter(([s])=>s!==k.st).map(([s,l])=>`<button type="button" class="btn ghost small" data-act="kba-st" data-st="${s}" data-id="${esc(k.id)}">Mark ${l.toLowerCase()}</button>`).join('')}
+      <button type="button" class="btn ghost small adm-danger" data-act="kba-del" data-id="${esc(k.id)}">Remove</button></div>`}
       ${KBA.ask===k.id?`<div class="adm-ask"><p>Remove “${esc(k.ti)}” from the public list?</p><div class="row"><button type="button" class="btn danger small" data-act="kba-del-yes" data-id="${esc(k.id)}">Yes, remove</button><button type="button" class="btn ghost small" data-act="kba-del-no">Cancel</button></div></div>`:''}</li>`).join('')}</ul>`}
   </details>`;
 }
@@ -79516,7 +79536,9 @@ async function kbaAct(a,id,st){
       await api.knownSave('',{ti,x:KBA.x,st:KBA.st});KBA.act=`“${ti}” is on the list.`;KBA.ti='';KBA.x='';KBA.st='new';
     }else{
       const k=(KB.list||[]).find(x=>x.id===id);if(!k)return;
-      if(a==='kba-st'){if(!KB_ST[st])return;await api.knownSave(id,{ti:k.ti,x:k.x,st});KBA.act=`“${k.ti}” is now ${KB_ST[st]}.`;}
+      if(a==='kba-edit'){const ti=document.getElementById('kba-title-'+id)?.value.trim(),x=document.getElementById('kba-desc-'+id)?.value.trim();if(!ti){KBA.act='Give the known bug a title.';render();return;}await api.knownSave(id,{ti,x,st:k.st});KBA.act='The public summary was saved.';}
+      else if(a==='kba-release'){await api.knownRelease(id);KBA.act='This entry can now be managed separately.';}
+      else if(a==='kba-st'){if(!KB_ST[st])return;await api.knownSave(id,{ti:k.ti,x:k.x,st});KBA.act=`“${k.ti}” is now ${KB_ST[st]}.`;}
       else if(a==='kba-del-yes'){await api.knownRemove(id);KBA.act=`“${k.ti}” was removed.`;}
       else return;
     }
@@ -79559,12 +79581,12 @@ async function bgDelete(id){
 
 /* the admin portal's Bug reports page: newest first, open ones (new and confirmed) unless another filter is
    chosen; each with its details, its screenshot on request, and a note (kept in BGA.dr while the page redraws) */
-const BGA={busy:false,err:'',list:null,f:'open',act:'',ask:'',dr:{},img:{},seen:0,n:null};
-const BGA_F={open:'Open',fixed:'Fixed',closed:'Closed',all:'All'};
-const bgaMatch=(b,f)=>f==='all'||(f==='open'?b.st==='new'||b.st==='seen':b.st===f);
-function bgaLoad(){
+const BGA={busy:false,err:'',list:null,more:false,f:'open',q:'',priority:'all',sort:'newest',act:'',ask:'',dr:{},img:{},seen:0,n:null};
+const BGA_F={open:'Open',replied:'Needs your reply',new:'New',waiting:'Waiting for player',seen:'Confirmed',progress:'In progress',fixed:'Fixed',closed:'Closed',all:'All'};
+const bgaMatch=(b,f)=>f==='all'||(f==='replied'?!!b.responseAt:f==='open'?!['fixed','closed'].includes(b.st):b.st===f);
+function bgaLoad(more){
   if(BGA.busy)return;BGA.busy=true;BGA.err='';
-  bgApi().then(a=>{if(!a)throw new Error('offline');return a.list();}).then(list=>{BGA.list=list;BGA.busy=false;if(list.length<300)BGA.n=list.filter(b=>b.st==='new').length;if(ADM_VIEWS.includes(S.view))render();},
+  bgApi().then(async a=>{if(!a)throw new Error('offline');const page=await a.list(!!more);await Promise.all(page.items.map(async b=>{b.staff=await a.staffGet(b.id);}));return page;}).then(page=>{BGA.list=more?(BGA.list||[]).concat(page.items):page.items;BGA.more=page.more;BGA.busy=false;if(!page.more)BGA.n=BGA.list.filter(b=>b.st==='new').length;if(ADM_VIEWS.includes(S.view))render();},
     ()=>{BGA.busy=false;BGA.err='The bug reports could not be loaded. Try again in a moment.';if(S.view==='admin-bugs')render();});
 }
 /* the count of new reports beside the page in the portal's menu and on its overview, counted with the rest */
@@ -79573,25 +79595,26 @@ function bgaCount(){
   S.db.count('bugs',[['st','==','new']]).then(k=>{if(k!=null&&BGA.n!==k){BGA.n=k;if(ADM_VIEWS.includes(S.view))render();}},()=>{});
 }
 function bgaView(){
-  const now0=Date.now();if(now0-BGA.seen>1e4){bgaLoad();kbLoad();}BGA.seen=now0;
-  const L=BGA.list,cnt=k=>L?L.filter(b=>bgaMatch(b,k)).length:0,show=L?L.filter(b=>bgaMatch(b,BGA.f)):[];
+  if(!BGA.list&&!BGA.busy&&!BGA.err)bgaLoad();if(!KB.list&&!KB.busy&&!KB.err)kbLoad();
+  const L=BGA.list,cnt=k=>L?L.filter(b=>bgaMatch(b,k)).length:0,show=L?L.filter(b=>bgaMatch(b,BGA.f)&&(BGA.priority==='all'||(b.staff?.priority||'Unspecified')===BGA.priority)&&(!BGA.q||(b.id+' '+b.ti+' '+b.x+' '+b.name+' '+b.where+' '+(b.staff?.assignee||'')).toLowerCase().includes(BGA.q.toLowerCase()))).sort((a,b)=>BGA.sort==='oldest'?a.t-b.t:b.t-a.t):[];
   return admShell('admin-bugs',`
     <p class="eyebrow">Admin portal</p><h1 class="display">Bug reports</h1>
-    <p class="lede">Bug and edict reports, newest first. When you mark a report fixed, your solution is sent to the player in a letter. <button type="button" class="linkish" data-act="bga-refresh"${BGA.busy?' disabled':''}>${BGA.busy?'Loading…':'Load again'}</button></p>
+    <p class="lede">Bug and edict reports, newest first. Each status change sends the player a letter. Confirming a report adds it to known bugs. <button type="button" class="linkish" data-act="bga-refresh"${BGA.busy?' disabled':''}>${BGA.busy?'Loading…':'Load again'}</button></p>
     ${BGA.err?`<p class="err">${esc(BGA.err)}</p>`:''}
     ${BGA.act?`<p class="hint" role="status">${esc(BGA.act)}</p>`:''}
     ${kbaSection()}
     ${!L?`<p class="hint">${BGA.busy?'Loading the bug reports…':''}</p>`:`
+    <form id="bga-search" class="row"><input class="input" id="bga-q" type="search" placeholder="Search tickets" value="${esc(BGA.q)}" aria-label="Search tickets"><select class="input" id="bga-priority" aria-label="Filter by priority"><option value="all">All priorities</option>${['Unspecified','Low','Normal','High','Urgent'].map(x=>`<option${BGA.priority===x?' selected':''}>${x}</option>`).join('')}</select><select class="input" id="bga-sort" aria-label="Sort tickets"><option value="newest"${BGA.sort==='newest'?' selected':''}>Newest first</option><option value="oldest"${BGA.sort==='oldest'?' selected':''}>Oldest first</option></select><button class="btn small" type="submit">Search</button></form>
     <div class="adme-cats" role="group" aria-label="Show">${Object.entries(BGA_F).map(([k,l])=>`<button type="button" class="btn ghost small" data-act="bga-f" data-f="${k}" aria-pressed="${BGA.f===k}">${l} <span class="chip">${cnt(k)}</span></button>`).join('')}</div>
     ${!show.length?`<p class="hint">${L.length?'No reports here.':'No bug reports yet. When a player sends one from the Report a bug page, it appears here.'}</p>`:`<ul class="adm-reps">${show.map(bgaItem).join('')}</ul>`}
-    ${L.length>=300?'<p class="hint">Showing the latest 300 reports. Delete old ones to see further back.</p>':''}`}
+    ${BGA.more?`<p class="hint">Filters and search cover the ${L.length} loaded reports. <button type="button" class="linkish" data-act="bga-more"${BGA.busy?' disabled':''}>Load older reports</button></p>`:''}`}
   `);
 }
 function bgaItem(b){
   const id=esc(b.id),note=b.id in BGA.dr?BGA.dr[b.id]:b.note,img=BGA.img[b.id];
   const to=(st,l)=>`<button type="button" class="btn ghost small" data-act="bga-st" data-st="${st}" data-id="${id}">${l}</button>`;
   return `<li class="adm-rep"><p class="adm-rep-h"><span class="chip bg-${b.st}">${BG_ST[b.st]}</span> ${esc(bgWhereLabel(b.where))} · ${esc(BG_OFTEN[b.often]||'')} · ${esc(rel(b.t))}${b.ut?` · changed ${esc(rel(b.ut))}`:''}</p>
-    <b class="bga-ti">${esc(b.ti)}</b>
+    <b class="bga-ti">${esc(bgTicketId(b.id))} · ${esc(b.ti)}</b>${b.responseAt?' <span class="chip">Player replied</span>':''} ${b.staff?.priority&&b.staff.priority!=='Unspecified'?`<span class="chip">${esc(b.staff.priority)}</span>`:''}${b.staff?.assignee?` <span class="hint">Assigned to ${esc(b.staff.assignee)}</span>`:''}
     <p class="hint">${admhWho(b)} · <button type="button" class="linkish" data-act="admin-inspect" data-id="${esc(b.by)}">Inspect</button></p>
     <blockquote class="adm-quote">${esc(b.x)}</blockquote>
     <details class="bga-env"><summary>Technical details</summary><dl>${bgEnvRows(b.env).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></details>
@@ -79600,7 +79623,9 @@ function bgaItem(b){
       :`<button type="button" class="btn ghost small" data-act="bga-shot" data-id="${id}"${img===1?' disabled':''}>${img===1?'Loading the screenshot…':'Show the screenshot'}</button>`}</div>`:''}
     <label class="admh-lbl" for="bga-n-${id}">A note to the player (required when marking fixed; sent in a system letter)</label>
     <textarea class="input admh-in bga-in" id="bga-n-${id}" data-id="${id}" rows="2" maxlength="1000">${esc(note)}</textarea>
-    <div class="row">${b.st==='new'?to('seen','Confirm'):''}${b.st!=='fixed'?to('fixed','Mark fixed'):''}${b.st!=='closed'?to('closed','Close'):''}${b.st!=='new'?to('new','Reopen as new'):''}${to(b.st,'Save the note')}<button type="button" class="btn ghost small" data-act="kba-from" data-id="${id}">Add to known bugs</button><button type="button" class="btn ghost small adm-danger" data-act="bga-del" data-id="${id}">Delete</button></div>
+    <div class="row">${Object.entries(BG_ST).filter(([st])=>st!==b.st).map(([st,label])=>to(st,label)).join('')}${to(b.st,'Save the note')}<button type="button" class="btn ghost small" data-act="kba-from" data-id="${id}">Add to known bugs</button><button type="button" class="btn ghost small adm-danger" data-act="bga-del" data-id="${id}">Delete</button></div>
+    ${b.kid?`<p class="hint">Linked to known bug: ${esc(((KB.list||[]).find(k=>k.id===b.kid)||{}).ti||b.kid)} · ${(BGA.list||[]).filter(x=>x.kid===b.kid).length} linked reports loaded</p>`:`<div class="row"><select class="input" id="bga-link-${id}" aria-label="Link to known bug"><option value="">Choose a known bug</option>${(KB.list||[]).map(k=>`<option value="${esc(k.id)}">${esc(k.ti)}</option>`).join('')}</select><button type="button" class="btn ghost small" data-act="bga-link" data-id="${id}">Link duplicate</button></div>`}
+    ${btPanel(b,true)}
     ${BGA.ask===b.id?`<div class="adm-ask"><p>Delete this report for good, with its screenshot? The player no longer sees it either.</p><div class="row"><button type="button" class="btn danger small" data-act="bga-del-yes" data-id="${id}">Yes, delete</button><button type="button" class="btn ghost small" data-act="bga-del-no">Cancel</button></div></div>`:''}</li>`;
 }
 async function bgaAct(a,id,st){
@@ -79612,15 +79637,17 @@ async function bgaAct(a,id,st){
       const note=String(id in BGA.dr?BGA.dr[id]:b.note).trim().slice(0,1000);
       if(!BG_ST[st])return;
       if(st==='fixed'&&b.st!=='fixed'&&!note){BGA.act='Write the solution in the note before marking this report fixed.';render();document.getElementById('bga-n-'+id)?.focus();return;}
-      if(st===b.st&&note===b.note){BGA.act='Nothing to save: the state and the note are as they were.';render();return;}
-      await api.set(id,st,note);
+      if(st==='waiting'&&b.st!=='waiting'&&!note){BGA.act='Explain what information you need from the player first.';render();document.getElementById('bga-n-'+id)?.focus();return;}
+      if(st===b.st&&note===b.note&&!b.kid){BGA.act='Nothing to save: the state and the note are as they were.';render();return;}
+      await api.set(id,st,note);KB.list=null;kbLoad();
       BGA.act=st===b.st?`The note on “${b.ti}” was saved.`:`“${b.ti}” is now marked ${BG_ST[st]}${note?', with your note':''}.`;
-      Object.assign(b,{st,note,ut:Date.now()});delete BGA.dr[id];
+      Object.assign(b,{st,note,ut:Date.now(),responseAt:0});delete BGA.dr[id];bgaLoad();
     }
+    else if(a==='bga-link'){const kid=document.getElementById('bga-link-'+id)?.value;if(!kid){BGA.act='Choose a known bug to link.';render();return;}await api.link(id,kid);BGA.act='The ticket was linked and the reporter was updated.';BGA.list=null;KB.list=null;bgaLoad();kbLoad();render();return;}
     else if(a==='bga-del'){BGA.ask=id;BGA.act='';render();return;}
     else if(a==='bga-del-yes'){await api.remove(id,b.img);BGA.list=BGA.list.filter(x=>x.id!==id);delete BGA.dr[id];BGA.act=`“${b.ti}” was deleted.`;}
   }catch(e){BGA.act='That did not work: '+((e&&e.code)||'unknown error')+'.';}
-  if(BGA.list.length<300)BGA.n=BGA.list.filter(x=>x.st==='new').length;
+  if(BGA.list&&!BGA.more)BGA.n=BGA.list.filter(x=>x.st==='new').length;
   render();
 }
 function bgaShot(id){
@@ -79643,7 +79670,7 @@ go=(f=>function(v){
   /* the form starts at the page the player came from */
   if((v==='bugs'||v==='admin-bugs')&&S.view!==v&&!KB.busy&&Date.now()-KB.at>6e4){KB.list=null;KB.err='';}
   if(v==='bugs'&&S.view!=='bugs'){if(!/^admin/.test(S.view))BG.from=NAV_PARENT[S.view]||S.view;const fm=bgForm();if(!fm.wset&&!fm.ti&&!fm.x)fm.where=BG.from;BG.sent='';BG.ask='';BG.lerr='';BG.list=null;}
-  if(v==='admin-bugs'&&S.view!=='admin-bugs'){BGA.act='';BGA.ask='';BGA.seen=0;}
+  if(v==='admin-bugs'&&S.view!=='admin-bugs'){BGA.act='';BGA.ask='';BGA.list=null;}
   return f.apply(this,arguments);})(go);
 document.addEventListener('input',e=>{
   const t=e.target,id=t&&t.id||'';
@@ -79661,7 +79688,7 @@ document.addEventListener('change',e=>{
   if(t.name==='bg-often'){bgForm().often=t.value in BG_OFTEN?t.value:'always';return;}
   if(t.id==='bg-file'){const f=t.files&&t.files[0];t.value='';if(f)bgShot(f);}
 });
-document.addEventListener('submit',e=>{if(e.target&&e.target.id==='bg-form'){e.preventDefault();bgSend();}});
+document.addEventListener('submit',e=>{if(e.target&&e.target.id==='bg-form'){e.preventDefault();bgSend();}else if(e.target&&e.target.id==='bga-search'){e.preventDefault();BGA.q=document.getElementById('bga-q').value.trim();BGA.sort=document.getElementById('bga-sort').value;BGA.priority=document.getElementById('bga-priority').value;render();}});
 /* a screenshot pasted anywhere on the page, unless it comes with text pasted into a field */
 document.addEventListener('paste',e=>{
   if(S.view!=='bugs'||!e.clipboardData)return;
@@ -79671,6 +79698,7 @@ document.addEventListener('paste',e=>{
 });
 document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;
+  if(a.slice(0,3)==='bt-'){btAction(a,el.dataset.id,el.dataset.staff==='1'||a==='bt-save');return;}
   if(a.slice(0,3)==='bg-'){
     if(a==='bg-shot-add'){const f=document.getElementById('bg-file');if(f)f.click();return;}
     if(a==='bg-shot-rm'){if(BG.shot)URL.revokeObjectURL(BG.shot.url);BG.shot=null;render();const b=document.querySelector('[data-act="bg-shot-add"]');if(b)b.focus();return;}
@@ -79691,10 +79719,11 @@ document.addEventListener('click',e=>{
   }
   if(a.slice(0,4)!=='bga-'||!S.isOwner)return;
   if(a==='bga-refresh'){bgaLoad();render();return;}
+  if(a==='bga-more'){bgaLoad(true);render();return;}
   if(a==='bga-f'){BGA.f=el.dataset.f in BGA_F?el.dataset.f:'open';render();return;}
   if(a==='bga-shot'){bgaShot(el.dataset.id);return;}
   if(a==='bga-del-no'){BGA.ask='';render();return;}
-  if(/^bga-(st|del|del-yes)$/.test(a))bgaAct(a,el.dataset.id,el.dataset.st);
+  if(/^bga-(st|link|del|del-yes)$/.test(a))bgaAct(a,el.dataset.id,el.dataset.st);
 });
 
 /* ───────── a hundred edicts for the newer systems and the environment ─────────
@@ -85675,7 +85704,16 @@ function bugLettersListen(){
   if(BUG_LETTERS.stop)BUG_LETTERS.stop();BUG_LETTERS.uid=S.uid;BUG_LETTERS.list=[];
   bgApi().then(api=>{if(!api||BUG_LETTERS.uid!==S.uid)return;BUG_LETTERS.stop=api.letters(list=>{BUG_LETTERS.list=list;render();},()=>{BUG_LETTERS.uid='';});});
 }
-DM_SOURCES.push(n=>{bugLettersListen();return BUG_LETTERS.list.map(l=>({peer:'office-team',t:l.t,x:`To the government of ${n.name},\n\nThank you for reporting “${l.ti}”. We have fixed the problem.\n\n${l.x}\n\nThe Edictum Team`}));});
+const BUG_LETTER_WORDS={
+  new:'Your report has arrived safely on our desk. The team will take a look.',
+  investigating:'The team is examining the matter and attempting to reproduce the problem.',
+  waiting:'Our investigation needs a little more information from you. Please see the note below.',
+  seen:'The problem is confirmed and has been entered in the Known bugs register. Thank you for bringing it to our attention.',
+  progress:'Work on a fix is under way. The wheels of government are turning.',
+  fixed:'The problem has been fixed. Thank you for helping us keep Edictum in working order.',
+  closed:'The team has closed this report. Please see any note below for the reason.'
+};
+DM_SOURCES.push(n=>{bugLettersListen();return BUG_LETTERS.list.map(l=>({peer:'office-team',t:l.t,x:`To the government of ${n.name},\n\nRegarding ${l.report?bgTicketId(l.report):'your report'}: “${l.ti}”\n\n${l.kind==='reply'?'The team has replied to your report. The full conversation awaits on the Report a bug page.':(BUG_LETTER_WORDS[l.st]||'The problem has been fixed. Thank you for bringing it to our attention.')}${l.x?'\n\n'+l.x:''}\n\nWith thanks,\nThe Edictum Team`}));});
 /* each time a one-time sign-in link from the Edictum team signed this account in (functions/once.js, onceLog/{uid}, which
    only its player reads): a letter, so a link opened by someone else does not go unnoticed. Read once per account. */
 const ONCEL={uid:'',t:[]};
