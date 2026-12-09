@@ -703,6 +703,15 @@ section (`game/edictum.html`); no server operation and no rule changed.
   - **The account's own deletion** is left out of Settings in a test session, because `accounts close` is refused in
     there with `fr_outside` (PR 6) and the row would ask for something the server will not do. The sign-in card says
     instead whose account the test nation is played on, and points home for the account panel.
+  - **No founding page** (`frSeedKeep`, `frSeedRead`, `frFoundNow`). A tester goes in to try the game, not to fill in
+    the charter again, so the Ministry founds the test nation for them. The switch, pressed on the way in, keeps the
+    player's own name, flag and particulars in this tab (`edictum.fr.seed`: exactly the fields the founding page
+    asks for, and nothing else), and the Reach's page founds from them through the page's own `found` as soon as it
+    knows there is no test nation yet. The tab lands on the new nation, and from the first paint it shows a word
+    about what is happening rather than the front page. Everything the seed does not carry starts as a new nation's
+    does: the founding principles at their defaults, no capital on the map, the first edicts on the desk and the
+    tutorial at its first task. Nothing of this reaches the server, which hands over the name alone, and nothing of
+    the player's progress comes along.
 - **Decided while building it.**
   - Two shapes, one control: a pair of buttons where there is room (the menu, Settings), a pill where there is not
     (beside the nation's name, in the banner), and the pill says where it goes rather than where you are.
@@ -712,19 +721,33 @@ section (`game/edictum.html`); no server operation and no rule changed.
     off by a switch rather than by a page of its own, because a tester taking pictures of a bug wants it gone for a
     minute, on the device they are on.
   - The frame is `body::after`, which nothing else used, so no card, bar or dialog had to move for it.
+  - The test nation is the player's own name, flag and particulars, and nothing more. A true copy cannot work: a
+    nation's capital, provinces and borders are places on its own region's map, and the Reach is a region of its own,
+    so they would land in open water. Its progress is not copied either, because a tester wants the case they choose
+    rather than whatever their nation happens to be: that is what the tester tools of PR 12 are for.
+  - The seed is taken in the game, not on the server. The switch is pressed on the player's own page, where their
+    nation is already in hand, so nothing new crosses the wall between the two databases and `frEnter` is unchanged.
   - The watermark cannot be an inline style in the markup. The patcher keeps `#main`'s own `style` attribute exactly
     as scripts leave it (`RP_MAIN_EXTRA`, which is how `--sg-top` survives a drawing), so a style the markup carried
     went on once and never came off again: the switch turned the watermark on but not off. Painting the variable on
     the root after each drawing is what the game's other measured styles do (the Reach's browser suite caught this).
 - **Known gaps, for the pull requests after this one.** The banner says nothing of the Reach's clock or its tallies,
   which are still the world's (PR 8, PR 9). The watermark's switch is per device and per browser, like the other
-  display switches, so it does not follow a tester to another machine.
+  display switches, so it does not follow a tester to another machine. A test nation founded in a browser that had
+  no copy of the player's nation (another machine, the same account) still meets the founding page, with the name
+  filled in; so does one whose name the Reach already has.
 - **Acceptance.**
+  - Entering the Reach the first time asks the tester for nothing: their test nation is founded with their own name,
+    flag and particulars, and the tab lands on it, with its capital still to place as any new nation's is.
   - The switch, the banner and the watermark are on every page of a test session, on a phone too.
   - A player without the role has no switch and no hint that the Reach is there, and nothing of their game changes.
   - The switch takes a holder in and brings a test session home, and coming home lands on the page they left.
   - Before "I understand" the switch is locked, with the reason on it.
 - **Tests.**
+  - `test/forbidden-found.test.mjs` (in `test:fx`): what the switch keeps and what it leaves behind, the seed read
+    back as the founding page's own fields alone, the founding from it with the defaults for the rest, the tab
+    landing on the new nation, the word on the page while it happens, and the charter with the reason on it when the
+    founding is refused.
   - `test/forbidden-switch.test.mjs` (in `test:fx`): who sees the switch and who does not, both shapes and the lock,
     the banner in English and French, the watermark's own picture and its switch, the page each side keeps, the five
     places the game hangs all of it, and the styles read for the Reach's own attribute.

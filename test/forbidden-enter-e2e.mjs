@@ -76,6 +76,14 @@ async function press(p, sel, what) {
 
 const uidO = await open(O); await found(O, 'Ownerland');
 const uidP = await open(P); await found(P, 'Testerland');
+/* the particulars that must come along into the Reach (the founding page's own fields, nothing else) */
+await P.evaluate(() => { const n = G.clone(G.S.nation); Object.assign(n, { pretitle: 'Kingdom', capital: 'Ashford', leader: 'Chancellor', currency: 'mark', animal: 'heron', motto: 'By the Book' }); G.commit(n); });
+check('the tester’s own nation has particulars and a flag of its own', await until(async () => (((await nationDoc(uidP)) || {}).rec || {}).capital === 'Ashford', 25000),
+  JSON.stringify(((await nationDoc(uidP)) || {}).rec || null).slice(0, 120));
+/* the look that must come along, as the player's own page has it (the record on the server is packed, so it is read
+   here rather than out of its fields) */
+const LOOK = p => p.evaluate(() => { const n = G.S.nation; return JSON.stringify({ flag: n.flag, pretitle: n.pretitle, capital: n.capital, leader: n.leader, currency: n.currency, animal: n.animal, motto: n.motto }); });
+const mineLook = await LOOK(P);
 const uidQ = await open(Q); await found(Q, 'Passerland');
 check('an admin, a tester and a passer-by, each with a nation', !!uidO && !!uidP && !!uidQ);
 await setClaims(uidO, { admin: true, dc: 'e2e-owner', dcn: 'Owner' }); await O.reload(); await ready(O);
@@ -117,14 +125,19 @@ const frUid = await P.evaluate(() => G.S.uid);
 check('as an account of its own, which the player was never asked to sign in to', !!frUid && frUid !== uidP, frUid + ' / ' + uidP);
 check('no sign-in was asked for', !(await P.$('dialog.ed-dialog[open] .ed-signin')));
 
-/* the founding page, with the name the Ministry proposes */
-check('the Ministry proposes the player’s own name for the test nation', await until(async () => (await P.$eval('#d-name', i => i.value).catch(() => '')) === 'Testerland', 20000),
-  await P.$eval('#d-name', i => i.value).catch(() => 'no founding form'));
-await found(P, 'Testerland of the Reach', { newPlayer: true });
+/* no founding page: the Ministry founds the test nation itself, from the particulars the switch kept (PR 7) */
+let sawForm = false;
+const mine = await until(async () => { if (await P.$('#d-name')) sawForm = true; return (await who(P)).nation === 'Testerland'; }, 40000);
+check('the test nation founds itself, with the player’s own name, and the tester is never asked to found it', mine && !sawForm,
+  JSON.stringify(await who(P)) + (sawForm ? ' (the founding page appeared)' : ''));
 check('the test nation is founded in the Reach', await until(async () => !!(await frGet('nations/' + frUid)), 25000));
 const rec = await frGet('nations/' + frUid);
 check('with the Reach as its region', rec.fields.reg.stringValue === FR, rec.fields.reg.stringValue);
-check('and its name', rec.fields.name.stringValue === 'Testerland of the Reach', rec.fields.name.stringValue);
+check('and its name', rec.fields.name.stringValue === 'Testerland', rec.fields.name.stringValue);
+const frLook = await LOOK(P);
+check('with the flag and the particulars of the player’s own nation, and no more', frLook === mineLook, frLook.slice(0, 150) + ' | ' + mineLook.slice(0, 150));
+check('and nothing of its progress: it starts as a new nation does, its capital still to place', !(await P.evaluate(() => !!G.S.nation.loc)) && !!(await P.$('.fd-card')),
+  await P.evaluate(() => JSON.stringify({ loc: G.S.nation.loc || null, pop: G.S.nation.pop, inbox: (G.S.nation.inbox || []).length })));
 check('its summary is in the Reach’s database too', !!(await frGet('summaries/' + frUid)));
 check('and nothing of it in the real world’s', (await nationDoc(frUid)) === null);
 
@@ -142,7 +155,8 @@ check('the tab reads the Reach’s database', count('P', FR, inDoc) > 0);
 check('and asks the real database for nothing while it is in there', count('P', '(default)', inDoc) === 0, asked('P', '(default)', inDoc));
 check('the player’s own nation is as they left it', (await nationDoc(uidP)).name === 'Testerland');
 const copies = await P.evaluate(() => ({ real: localStorage.getItem('statehood.nation.v1'), fr: localStorage.getItem('statehood.nation.v1.fr'), uid: localStorage.getItem('edictum.uid'), fruid: localStorage.getItem('edictum.uid.fr') }));
-check('this browser keeps the two nations apart', JSON.parse(copies.real).name === 'Testerland' && JSON.parse(copies.fr).name === 'Testerland of the Reach', copies.real && copies.real.slice(0, 80));
+check('this browser keeps the two nations apart', JSON.parse(copies.real).founded !== JSON.parse(copies.fr).founded && JSON.parse(copies.fr).reg === FR && JSON.parse(copies.real).reg !== FR,
+  (copies.real && copies.real.slice(0, 60)) + ' | ' + (copies.fr && copies.fr.slice(0, 60)));
 check('and the two accounts apart', copies.uid === uidP && copies.fruid === frUid, copies.uid + ' / ' + copies.fruid);
 await nav(P, 'region');
 check('the region’s own computer nations are its neighbours', await until(async () => /Nullmark|Errata|Palimpsest/.test(await text(P, '.main')), 20000), (await text(P, '.main')).slice(0, 200));
@@ -154,10 +168,10 @@ for (const v of ['nation', 'region', 'settings']) {
   await goTo(P, v);
   check('the ' + v + ' page of a test session carries the banner, with the nation it is playing and the way home',
     await until(async () => (await view(P)) === v && /Forbidden Reach: test region/.test(await bar(P)), 15000)
-    && /You are playing Testerland of the Reach\./.test(await bar(P)) && (await sw(P)).bar === 1, (await bar(P)).slice(0, 170));
+    && /You are playing Testerland\./.test(await bar(P)) && (await sw(P)).bar === 1, (await bar(P)).slice(0, 170));
   const s = await sw(P);
   check('and the switch beside the nation’s name and in the menu, both pointing home', s.pill && s.to === 'mine' && !s.off && s.menu >= 1, JSON.stringify(s));
-  check('and the test nation’s name faint across it', /^url\(/.test(await mark(P)) && /Testerland%20of%20the%20Reach/.test(await mark(P)), (await mark(P)).slice(0, 140));
+  check('and the test nation’s name faint across it', /^url\(/.test(await mark(P)) && /Testerland/.test(await mark(P)), (await mark(P)).slice(0, 140));
 }
 /* Settings › Account: the switch again, and the watermark’s own switch, for this device */
 await goTo(P, 'settings');
@@ -204,7 +218,7 @@ await until(async () => !(await O.$eval('.fbr-enter [data-act="fbr-enter"]', b =
 check('the way in takes the admin in', await press(O, '.fbr-enter [data-act="fbr-enter"]', 'the admin’s way in'));
 await ready(O);
 check('the admin’s tab is in the Reach, on an account of its own', await until(async () => (await reg(O)) === FR, 25000) && (await O.evaluate(() => G.S.uid)) !== uidO, await reg(O));
-await found(O, 'Ownerland of the Reach', { newPlayer: true });
+check('and founds the admin’s test nation for them too', await until(async () => (await who(O)).nation === 'Ownerland', 40000), JSON.stringify(await who(O)));
 check('an admin’s own test account has the Reach’s tools in there', await until(async () => (await who(O)).adm, 30000), JSON.stringify(await who(O)));
 await goTo(O, 'forbidden');
 check('and the page says so', await until(async () => /Your test account is an admin’s own/.test(await text(O, '.fbr-adm')), 15000), await text(O, 'main'));
@@ -227,7 +241,7 @@ await goTo(P, 'trade');
 await until(async () => (await view(P)) === 'trade', 15000);
 check('the switch takes the tester into the Reach', await press(P, '.side-who .fr-pill', 'the switch in'));
 await ready(P);
-check('to the test nation they founded, not a new one', await until(async () => (await reg(P)) === FR && (await who(P)).nation === 'Testerland of the Reach', 30000), JSON.stringify(await who(P)));
+check('to the test nation that is already there, not a new one', await until(async () => (await reg(P)) === FR && (await who(P)).nation === 'Testerland', 30000) && (await who(P)).uid === frUid, JSON.stringify(await who(P)));
 await goTo(P, 'region');
 await until(async () => (await view(P)) === 'region' && !!(await P.$('.fr-bar .fr-pill')), 15000);
 check('the banner’s own pill takes them home', await press(P, '.fr-bar .fr-pill', 'the switch home'));
