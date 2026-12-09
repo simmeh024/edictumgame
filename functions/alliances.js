@@ -10,7 +10,7 @@ import { cabinetAffinity } from './affinity.js';
 import { RS_AL_PROJ, RS_AL_SCALE, rsAlNeed, rsAlCost } from './research-rules.js';
 import DATA from './civic-data.json' with { type: 'json' };
 import { inFr } from './db.js';
-import { FR_DATA } from './forbidden.js';
+import { FR_DATA, fadeHoldOf } from './forbidden.js';
 import { FADE, fadeClock } from './fade-rules.js';
 import { AL_TYPES, AL_ACCESS, AL_RES, AL_PROJECTS, AL_LEVELS, AL_XP, AL_ALLY_MIN, AL_FOUND_POP, AL_REL_MAX, AL_REL_NOTICE, alLevel, alPlaces, alRelLive,
   AL_TY_PJ, alSeats, AL_SEAT_POP, AL_CLASH, AL_VOTE, AL_TYPE_WAIT, AL_XP_TY, AL_STUDIES, AL_STUDY_DAYS, AL_CT_LEVELS,
@@ -978,7 +978,7 @@ async function alTally(db, who, d) {
     ids.forEach((id, i) => {
       if (!recs.has(id) || id === who.uid || !A.mem[id]) return;
       const s = snaps[i], ts = s.get('ts'), last = ts && typeof ts.toMillis === 'function' ? ts.toMillis() : at.get(id) || 0;
-      const F = fadeClock(recs.get(id), last, holds[i] && holds[i].exists ? Number(holds[i].get('u')) || 0 : 0, now);
+      const F = fadeClock(recs.get(id), last, fadeHoldOf(holds[i]), now);
       if (F && !F.held && F.d >= FADE.neglect) { delete A.mem[id]; out(id); logged(A, { k: 'leave', a: id, x: 'quiet' }); }
     });
     /* a clash: settled once the member holds this alliance's seat (it left the other one), or ended by the member

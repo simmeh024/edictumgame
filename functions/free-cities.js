@@ -34,6 +34,7 @@
    → {ok: true, doc, ...} or {ok: false, why} */
 import { popOf, ppRound } from './people-rules.js';
 import { FADE, DAY as FADE_DAY, fadeClock, revoltsDue, revoltTitle, revoltFlag } from './fade-rules.js';
+import { fadeHoldOf } from './forbidden.js';
 import DATA from './civic-data.json' with { type: 'json' };
 
 export const FC_COURT = 10, FC_COURT_MS = 20 * 3600000, FC_BUY = 40, FC_VOTE = 60, FC_VOTE_MS = 3 * 86400000, FC_VOTE_LOSS = 25;
@@ -170,7 +171,7 @@ async function fadeCity(db, uid, data, reg, now, record, regOf) {
   const [foe, mod, hold] = await db.getAll(db.doc('nations/' + d), db.doc('mod/' + d), db.doc('fadeHold/' + d));
   if (!foe.exists || regOf(foe) !== reg) return { ok: false, why: 'gone' };
   if (mod.exists && mod.get('hidden') === true) return { ok: false, why: 'hidden' };
-  const rec = record(foe), F = fadeClock(rec, lastSave(foe), hold.exists ? num(hold.get('u')) : 0, now);
+  const rec = record(foe), F = fadeClock(rec, lastSave(foe), fadeHoldOf(hold), now);
   if (!F || F.held) return { ok: false, why: 'active' };
   /* a saved record keeps its capital as its first city (the game's normCities) */
   const cities = (Array.isArray(rec.cities) ? rec.cities : []).filter(x => x && Number.isInteger(x.c) && x.c >= 0 && x.c <= 1e6), cap = cities.length ? cities[0].c : -1;

@@ -5,6 +5,8 @@
 //     that holds the two accounts together is in (default), where no client reads it;
 //   - its custom token signs in and founds a nation in forbidden, and a save of its naming a real region is refused;
 //   - the ops that act outside the Reach are shut to it, and frLeave ends its session;
+//   - its save keeps the player's own nation awake (part 0, PR 8b): fadeHold/{holder} in (default), at the time of the
+//     save, at most once an hour and never over a hold an admin set;
 //   - the role taken away disables it and revokes its sessions; given again, it is enabled;
 //   - closing the real account deletes it, its nation in the Reach and the pair.
 // The page's side is test/forbidden-enter.test.mjs and the browser suite test/forbidden-enter-e2e.mjs; the rules of the
@@ -13,6 +15,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { webcrypto } from 'node:crypto';
+import { DAY, fadeClock, fadeStage, warnDue } from '../functions/fade-rules.js';
 
 const PROJECT = process.env.GCLOUD_PROJECT || 'demo-edictum';
 const AUTH = 'http://' + (process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099');
@@ -162,6 +165,50 @@ test('the token founds a nation in the Reach, and that account saves nowhere els
   await fails(call(t, 'accounts', { op: 'close' }), 'fr_outside');
   assert.deepEqual(await call(t, 'accounts', { op: 'frLeave' }), { ok: true, had: true });
   assert.ok((await real.doc('frAcct/' + u.uid).get()).get('left') > 0, 'and it is noted');
+});
+
+/* Fading (part 0, PR 8b): a test nation's save credits its player's own nation with a hold on its fade clock, in
+   (default), so a fortnight in the Reach never costs them the nation they left behind (functions/forbidden.js
+   frCredit). The hold stands in for a save: the clock counts one as the nation having been seen. */
+test('a test nation’s save keeps the player’s own nation awake', async () => {
+  const u = await holder(), r = await call(u, 'accounts', { op: 'frEnter' });
+  const t = await signInWith(r.token), before = Date.now();
+  const saved = await call(t, 'civic', saveOf(FR_REG, 'Awake ' + tag()));
+  const hold = await real.doc('fadeHold/' + u.uid).get(), now = Date.now();
+  assert.equal(hold.exists, true, 'the hold is written for the player’s own nation');
+  assert.equal(hold.get('fr'), 1, 'marked as the Reach’s own credit');
+  assert.equal(hold.get('reg'), REAL_REG, 'in the region their nation is in, whose holds their own game listens to');
+  assert.ok(hold.get('u') >= before && hold.get('u') <= now, 'at the time of the save: ' + hold.get('u'));
+  assert.equal(await has(reach, 'fadeHold/' + u.uid), false, 'and nothing of it in the Reach’s own database');
+  /* so a nation nobody has saved for 40 days is Active all the while, and owed no warning letter */
+  const c = fadeClock({}, now - 40 * DAY, hold.get('u'), now);
+  assert.equal(fadeStage(c, now), 'active');
+  assert.equal(warnDue(c, now), 0);
+  /* the next save of the same hour writes nothing: one write an hour is all a clock in days needs (a second apart,
+     which is as often as the rules let a nation be saved at all) */
+  await real.doc('fadeHold/' + u.uid).set({ u: hold.get('u'), reg: REAL_REG, fr: 1, mark: 'untouched' });
+  await new Promise(r => setTimeout(r, 1200));
+  await call(t, 'civic', { ...saveOf(FR_REG, 'Awake again ' + tag()), rev: saved.rev });
+  assert.equal((await real.doc('fadeHold/' + u.uid).get()).get('mark'), 'untouched', 'the hold is left as it was');
+});
+
+test('and never over a hold an admin set, nor for a player with no nation of their own', async () => {
+  /* an admin's hold is longer and says why: nothing here shortens it or takes its note away */
+  const u = await holder(), until = Date.now() + 5 * DAY;
+  const set = { u: until, reg: REAL_REG, name: u.nation, note: 'Looking into a report', by: 'an-admin', t: Date.now() };
+  await real.doc('fadeHold/' + u.uid).set(set);
+  const r = await call(u, 'accounts', { op: 'frEnter' }), t = await signInWith(r.token);
+  await call(t, 'civic', saveOf(FR_REG, 'Held ' + tag()));
+  const after = (await real.doc('fadeHold/' + u.uid).get()).data();
+  assert.equal(after.u, until, 'the admin’s hold stands');
+  assert.equal(after.note, set.note, 'with its note');
+  assert.equal(after.fr, undefined, 'and is not turned into a credit');
+  /* and a player whose own nation is gone has nothing to keep awake */
+  const v = await holder(), vr = await call(v, 'accounts', { op: 'frEnter' });
+  await real.doc('nations/' + v.uid).delete();
+  await call(await signInWith(vr.token), 'civic', saveOf(FR_REG, 'Nobody ' + tag()));
+  assert.equal(await has(real, 'fadeHold/' + v.uid), false, 'no hold is written, and no nation is made');
+  assert.equal(await has(real, 'nations/' + v.uid), false);
 });
 
 test('the role taken away disables the test account; given again, it is enabled with its nation still there', async () => {

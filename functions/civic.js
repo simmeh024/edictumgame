@@ -40,6 +40,7 @@ import { bqSettle, bqCapAt, bqClubAt, bqWaitingCount, BQ_BASE } from './build-ru
 import { anSettle, anNeedsClub, anRecSettle } from './anthem-rules.js';
 import { efoCfg, efoRoom, efoFound, efoRefuseFull, efoSalt } from './efo.js';
 import { caGateOp } from './ca-gate.js';
+import { frCredit } from './forbidden.js';
 
 const regions = new Set(DATA.regions.map(r => r.id));
 /* The region a save may name (docs/forbidden-reach.md; part 0, PR 5). The real world's regions for a real caller; the
@@ -416,6 +417,16 @@ export async function serverSave(db, whoP, uid, d, ctx = {}) {
     /* up: this server takes the lighter upload (deflated text, fingerprints of unchanged halves) */
     return { rev: result.rev, pop: result.pop, xm: s.xmKept, rs: s.rsKept, ...(s.bqKept && s.bqKept.ok === false ? { bq: s.bqKept } : {}), sv: 1, up: 1 };
   });
+}
+
+/* A test nation's save keeps its player's own nation awake (functions/forbidden.js frCredit, part 0, PR 8b):
+   whichever way the page saves, once the save itself has landed and never in its way. It is at most one write an hour
+   for a tester and nothing at all for every other caller, and a failure here is logged and no more: a credit missed
+   is a day on a clock that runs in days. */
+async function frKept(out, req) {
+  try { await frCredit(req && req.auth); }
+  catch (e) { console.error('forbidden: the fade credit was not written: ' + ((e && e.message) || 'unknown')); }
+  return out;
 }
 
 /* a guest's carry key, noted before it switches to another account (src/shim.js, otherAccount), should none of its saves
@@ -1311,7 +1322,7 @@ export const civic = onCall({ region: 'europe-west1', maxInstances: 10, cpu: 1, 
   const db = getFirestore(), whoP = identity(uid);
   whoP.catch(() => {});
   await exileSync(db, d);
-  if (d.op === 'save') return serverSave(db, whoP, uid, d, { ip: ipOf(req) });
+  if (d.op === 'save') return frKept(await serverSave(db, whoP, uid, d, { ip: ipOf(req) }), req);
   const who = await whoP;
   if (d.op === 'chatDelegates') {
     await mayObserve(db, who);
@@ -1321,7 +1332,7 @@ export const civic = onCall({ region: 'europe-west1', maxInstances: 10, cpu: 1, 
       return assemblyEngine(reg, base.records, base.locks, base.haalesh, { dh: meta.get('dh') || [] }).delegate(base.records, now).D?.id || '';
     });
   }
-  if (d.op === 'authorizeSave') return permit(db, who, d, { ip: ipOf(req) });
+  if (d.op === 'authorizeSave') return frKept(await permit(db, who, d, { ip: ipOf(req) }), req);
   if (d.op === 'carryKey') return noteCarryKey(db, who, d);
   if (d.op === 'newsComment') return newsComment(db, who, d);
   if (d.op === 'newsModerate') return newsModerate(db, who, d);

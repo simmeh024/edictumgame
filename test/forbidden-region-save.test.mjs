@@ -110,6 +110,8 @@ test('a test account’s save naming the Forbidden Reach founds a nation there, 
   const T = await testOf(await user()), name = 'Reachland ' + tag();
   const def0 = await snapshot(real);
   assert.equal((await call(T, 'civic', saveOf(FR_REG, name))).rev, 1, 'a founding');
+  /* this holder has no nation of their own, so the save has nothing to keep awake either: the hold a test save
+     credits a real nation with is in test/forbidden-db-caller.test.mjs (part 0, PR 8b) */
   unchanged(def0, await snapshot(real), '(default), under a test account’s save naming the Reach');
   const n = await reach.doc('nations/' + T.uid).get();
   assert.equal(n.get('reg'), FR_REG);
