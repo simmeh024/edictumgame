@@ -8,7 +8,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { wall, allows, current, HEADER, FR_IN, REGION, OUT } from '../tools/forbidden-rules.mjs';
+import { wall, allows, current, HEADER, FR_IN, REGION, ADMIN, OUT } from '../tools/forbidden-rules.mjs';
 import { verdict, howTo, DB, LOCATION } from '../scripts/forbidden-db.mjs';
 import { FR_DB, FR_REGION } from '../functions/forbidden.js';
 import DATA from '../functions/civic-data.json' with { type: 'json' };
@@ -24,7 +24,7 @@ test('firestore.forbidden.rules is what firestore.rules makes, and firestore.rul
   assert.equal(FR_DB, 'forbidden'); assert.equal(FR_REGION, 'forbidden'); assert.equal(DB, FR_DB);
 });
 
-test('every allow is behind the wall, and nothing else changes but region()', () => {
+test('every allow is behind the wall, and nothing else changes but region() and isAdmin()', () => {
   const R = allows(real), W = allows(walled);
   assert.ok(R.length > 250, R.length + ' allow statements');
   assert.equal(W.length, R.length, 'the same allow statements');
@@ -36,6 +36,10 @@ test('every allow is behind the wall, and nothing else changes but region()', ()
   let back = walled.slice(HEADER.length);
   for (const a of allows(back).reverse()) back = back.slice(0, a.from) + a.cond.slice('frIn() && ('.length, -1) + back.slice(a.end);
   back = back.replace(REGION + FR_IN, '');
+  /* and isAdmin(), which behind the wall counts an admin's own test account as an admin as well (PR 6) */
+  const a0 = real.indexOf('    function isAdmin() {\n'), a1 = real.indexOf('\n    }\n', a0) + '\n    }\n'.length;
+  assert.ok(back.includes(ADMIN), 'the wall writes its own isAdmin()');
+  back = back.replace(ADMIN, real.slice(a0, a1));
   const r0 = real.indexOf('    function region(r) {\n'), r1 = real.indexOf('\n    }\n', r0) + '\n    }\n'.length;
   assert.equal(back, real.slice(0, r0) + real.slice(r1), 'nothing else is changed');
   /* region(): the Forbidden Reach alone; the real rules name the 27 real regions and not it */
@@ -47,6 +51,11 @@ test('every allow is behind the wall, and nothing else changes but region()', ()
   assert.equal((walled.match(/function frIn\(\)/g) || []).length, 1);
   assert.match(FR_IN, /request\.auth\.token\.get\('admin', false\) == true/);
   assert.match(FR_IN, /exists\(\/databases\/\$\(database\)\/documents\/frRole\/\$\(request\.auth\.token\.frt\)\)/);
+  /* and the Reach's own admin tools: an admin's own test account (the claim fra), in this database alone (PR 6) */
+  assert.equal((walled.match(/function isAdmin\(\)/g) || []).length, 1);
+  assert.match(ADMIN, /request\.auth\.token\.get\('fra', 0\) == 1/);
+  assert.doesNotMatch(real.slice(a0, a1), /fra/, 'the real rules know nothing of it');
+  assert.doesNotMatch(real, /'fra'/, 'nor anywhere else in them');
   assert.ok(walled.length < 250000, 'well inside the rules’ size limit: ' + walled.length);
 });
 
@@ -55,6 +64,9 @@ test('the wall stands in front of strings and comments as it should', () => {
 service cloud.firestore {
   match /databases/{database}/documents {
     // allow read: if true;  (a comment, not a rule)
+    function isAdmin() {
+      return signedIn() && request.auth.token.get('admin', false) == true;
+    }
     function region(r) {
       return r in ['a', 'b'];
     }

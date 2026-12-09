@@ -7,7 +7,9 @@ import assert from 'node:assert/strict';
 
 const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
 test('the founding form waits for a returning account’s first read, 10 seconds at most', () => {
-  assert.match(src, /var OWN_WAIT=\{on:\(\(\)=>\{try\{const u=localStorage\.getItem\('edictum\.uid'\);return !!u&&u!=='-'&&!localStorage\.getItem\('statehood\.nation\.v1'\)/);
+  /* both keys carry this tab's own suffix (LS_SUF, part 0 PR 6): in the Forbidden Reach the copy to wait for is the
+     test nation's, never the player's own, which that tab must not read or write at all */
+  assert.match(src, /var OWN_WAIT=\{on:\(\(\)=>\{try\{const u=localStorage\.getItem\('edictum\.uid'\+LS_SUF\);return !!u&&u!=='-'&&!localStorage\.getItem\('statehood\.nation\.v1'\+LS_SUF\)/);
   assert.match(src, /if\(OWN_WAIT\.on\)setTimeout\(ownWaitEnd,10000\);/);
   assert.match(src, /const quit=\(\)=>\{ownWaitEnd\(\);/, 'a tab that cannot connect shows the form');
   assert.match(src, /queueRemote\(\);\}\}\n  ownWaitEnd\(\);\n  publishSync\(\);/, 'ends after the own read, read or failed');

@@ -11,8 +11,10 @@ export const DAY = 86400000;
 const SOON = new Set(DATA.regions.filter(r => r.soon).map(r => r.id));
 export const regionClosed = (control, region) => control.exists ? control.get('enabled') === false : SOON.has(region);
 export const regionMessage = control => !control.exists || control.get('mode') === 'coming_soon' ? 'This region is coming soon. Please check back later.' : 'Current region is disabled and undergoing maintainance, check back soon.';
-// A linked Discord account is a custom claim (functions/discord.js), not a provider Firebase knows.
-export const registered = user => !!user.customClaims?.dc || user.providerData.some(p => p.providerId !== 'password' || user.emailVerified);
+// A linked Discord account is a custom claim (functions/discord.js), not a provider Firebase knows. So is frr, which
+// only a Forbidden Reach test account carries (functions/forbidden.js, part 0, PR 6): it signs in by a custom token and
+// has no sign-in of its own, yet it belongs to a holder of the role, who is registered, as every holder must be.
+export const registered = user => user.customClaims?.frr === 1 || !!user.customClaims?.dc || user.providerData.some(p => p.providerId !== 'password' || user.emailVerified);
 export const nationJSON = snap => { try { return snap.exists ? JSON.parse(nationText(snap)) : {}; } catch { return {}; } };
 export function refuse(code, message) { throw new HttpsError('failed-precondition', message, { code }); }
 /* The sign-ins an account is known by, as one-way hashes (banIds/<hash> {u, t}): a ban notes them (functions/admin.js),

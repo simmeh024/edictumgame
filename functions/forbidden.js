@@ -21,16 +21,44 @@
    the copies up to date: holders given the role before this PR get theirs, and a copy whose role has gone is taken away.
 
    Part 0, PR 4: the server reads and writes the caller's database (functions/db.js). The role's record, its claim and the
-   audit are the real world's, in (default) whoever calls; the copy is always in the Reach's database. */
+   audit are the real world's, in (default) whoever calls; the copy is always in the Reach's database.
+
+   Part 0, PR 6: the test nation, on an account of its own. A holder enters from their own page (#forbidden): their real
+   account calls accounts frEnter, which makes or finds their test account and hands back a custom token for it. The page
+   signs that token in on a second Firebase app, so the real session is never signed out (src/shim.js). The test account
+   is an ordinary account, which is the whole point: every rule and every path that keys by the caller's uid works
+   unchanged. It carries claims of its own, and no sign-in anybody could use:
+     frt: <the holder's uid>  its calls read and write the Reach's database (functions/db.js), and its save may name the
+                              Forbidden Reach alone (functions/civic.js saveRegion);
+     frr: 1                   registered, as every holder of the role is (functions/eligibility.js);
+     fra: 1                   an admin's own test account alone: the Reach's admin tools, in the Reach and nowhere else
+                              (firestore.forbidden.rules isAdmin). Never the claims admin or mod.
+   Two server-only records pair the accounts, both in (default), which no client may read: frAcct/{holder} {uid, t, at}
+   and frOf/{test} {uid, t}. The role taken away disables the test account and revokes its sessions; given again, it is
+   enabled. Closing the real account deletes the test account, its nation in the Reach and both records. */
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { registered } from './eligibility.js';
-import { defaultDb, frDb, FR_DB } from './db.js';
+import { defaultDb, frDb, FR_DB, isTestCaller, inFr } from './db.js';
+import DATA from './civic-data.json' with { type: 'json' };
 
 /* the region's id, kept out of every list of real regions (firestore.rules region(), civic-data.json) */
 export const FR_REGION = 'forbidden';
+/* The region itself as the server's data has it: civic-data.json keeps it apart, as hidden, so that DATA.regions is
+   exactly the real world's (tools/build-civic.mjs; part 0, PR 5). Only code that asks for the Reach by name finds it. */
+export const FR_DATA = DATA.hidden && DATA.hidden.id === FR_REGION ? DATA.hidden : null;
+/* the regions of the caller's world: the real ones for every real caller, the Forbidden Reach alone for one of its test
+   accounts, whose every call reads and writes that region's database (functions/db.js). So nothing of the real world
+   ever walks the Reach, and a test account never walks the real regions. */
+export const worldRegions = () => inFr() && FR_DATA ? [FR_DATA] : DATA.regions;
 export const FR_ADMIN_OPS = ['frRoles', 'setFr'];
+/* the account ops of the Reach (functions/accounts.js) */
+export const FR_OPS = ['frEnter', 'frLeave'];
+/* The account ops a test account may not call: each acts outside the Reach, on the real world's accounts, addresses,
+   payments or invitations, and a test account has none of those. The ops its game does ask for on every load (status,
+   seen, letters, support, gone, banExpired, survey) are left to it, and frLeave is its way home. */
+export const FR_SHUT_OPS = ['close', 'recover', 'once', 'discord', 'shop', 'mail', 'signinMail', 'recoveryMail', 'issue', 'regenerate', 'recruit', 'recruitOpen', 'recruitNote', 'joinLink', 'joinCard', 'frEnter'];
 /* the Forbidden Reach's own database (firebase.forbidden.json, docs/forbidden-reach.md), from functions/db.js */
 export { FR_DB, frDb };
 /* the holder's copy of the role there, which its rules check (frIn) */
@@ -40,6 +68,96 @@ const dbDown = () => new HttpsError('unavailable', 'The Forbidden Reach’s data
    holder's test account goes too, PR 6), and the next listing of the holders takes it away */
 export async function frForget(uid) {
   try { await copyRef(uid).delete(); } catch (e) { console.error('forbidden: the copy of ' + uid + ' was not deleted: ' + (e && e.message)); }
+}
+
+/* ───────── the holder's test account (part 0, PR 6) ───────── */
+/* the pair, both in (default) and read by no client: the holder's test account, and whose it is */
+const acctRef = (db, holder) => db.doc('frAcct/' + holder);
+const ofRef = (db, test) => db.doc('frOf/' + test);
+/* what it is called in the Firebase console, so that the owner knows one when they see it */
+const FR_ACCT_NAME = 'Forbidden Reach test account';
+/* the nation's own documents in the Reach's database, which go with the account */
+const FR_OWN = ['nations/', 'nationx/', 'nationp/', 'summaries/', 'space/'];
+/* the claims a test account carries, and none besides (never admin or mod): an admin's own also gets the Reach's own
+   admin tools, there and nowhere else */
+const testClaims = (holder, admin) => admin ? { frt: holder, frr: 1, fra: 1 } : { frt: holder, frr: 1 };
+const sameClaims = (a, b) => JSON.stringify(Object.entries(a || {}).sort()) === JSON.stringify(Object.entries(b || {}).sort());
+const noFr = (code, message) => new HttpsError('failed-precondition', message, { code });
+/* the test account of a holder, as the pair has it: uid '' when they have none */
+async function testOf(db, holder) {
+  const s = await acctRef(db, holder).get();
+  return { had: s.exists, t: +s.get('t') || 0, uid: s.exists ? text(s.get('uid')) : '' };
+}
+/* Entering the Reach. The role, its record and "I understand" are all asked for again here, so a token that still
+   carries the claim opens nothing once the role has gone. → {token, uid, name, admin}: a custom token for the test
+   account, the uid it signs in as, and the name proposed for the test nation. That name is the player's own, because in the
+   Reach's own database no real nation's name is in the way (the founding page asks for another if it is taken there). */
+export async function frEnter(auth, holder) {
+  if (isTestCaller(auth)) throw noFr('fr_inside', 'You are in the Forbidden Reach already.');
+  const db = defaultDb(), u = await userOf(holder);
+  if (!u) throw new HttpsError('not-found', 'No such player.');
+  if (u.disabled) throw noFr('fr_disabled', 'This account is disabled. Contact support.');
+  const [role, ban, nat] = await db.getAll(db.doc('frRole/' + holder), db.doc('bans/' + holder), db.doc('nations/' + holder));
+  if (u.customClaims?.fr !== true || !role.exists) throw noFr('fr_none', 'You do not hold the Forbidden Reach role.');
+  if (!ms(role.get('ok'))) throw noFr('fr_ack', 'Press “I understand” under the Ministry’s letter first.');
+  if (ban.exists) throw noFr('fr_banned', 'This account is banned. You can contact support.');
+  if (!registered(u)) throw noFr('fr_guest', 'Only a registered nation enters the Forbidden Reach.');
+  const have = await testOf(db, holder);
+  let test = have.uid, was = test ? await userOf(test) : null;
+  if (test && !was) { test = ''; was = null; } /* the account is gone (the console, a reset): another is made */
+  if (!test) test = (await getAuth().createUser({ displayName: FR_ACCT_NAME })).uid;
+  else if (was.disabled) await getAuth().updateUser(test, { disabled: false });
+  const want = testClaims(holder, u.customClaims?.admin === true);
+  if (!was || !sameClaims(was.customClaims, want)) await getAuth().setCustomUserClaims(test, want);
+  const now = Date.now();
+  await Promise.all([acctRef(db, holder).set({ uid: test, t: have.t || now, at: now }), ofRef(db, test).set({ uid: holder, t: now })]);
+  return { token: await getAuth().createCustomToken(test), uid: test, name: text(nat.get('name'), 80), admin: want.fra === 1, made: !have.uid };
+}
+/* Leaving. The way home is the page's own (the real session was never signed out: it waits on its own Firebase app),
+   and this ends the test session behind it, so none outlives a visit. Either account may ask: the test account on its
+   way out, or its holder. */
+export async function frLeave(auth, uid) {
+  const db = defaultDb(), holder = isTestCaller(auth) ? String(auth.token.frt) : uid;
+  const have = await testOf(db, holder), test = isTestCaller(auth) ? uid : have.uid;
+  if (!test) return { ok: true, had: false };
+  try { await getAuth().revokeRefreshTokens(test); }
+  catch (e) { console.error('forbidden: the sessions of ' + test + ' were not revoked: ' + (e && e.message)); }
+  if (have.had && have.uid === test) await acctRef(db, holder).set({ left: Date.now() }, { merge: true });
+  return { ok: true, had: true };
+}
+/* The role taken away: the test account is disabled and its sessions revoked, so its calls are refused at once
+   (identity() refuses a disabled account everywhere) and its game stops at the next token. Its holder's copy of the
+   role has already gone from the Reach's database, which closes that database to it in the same moment. */
+async function frShut(db, holder) {
+  const { uid: test } = await testOf(db, holder);
+  if (!test) return;
+  try { await getAuth().updateUser(test, { disabled: true }); await getAuth().revokeRefreshTokens(test); }
+  catch (e) { console.error('forbidden: the test account ' + test + ' was not disabled: ' + (e && e.message)); }
+}
+/* and given again: enabled, with its claims as they are now (an admin who has become one since gets the Reach's tools) */
+async function frOpen(db, holder, admin) {
+  try {
+    const { uid: test } = await testOf(db, holder);
+    if (!test) return;
+    const u = await userOf(test);
+    if (!u) return;
+    if (u.disabled) await getAuth().updateUser(test, { disabled: false });
+    const want = testClaims(holder, admin);
+    if (!sameClaims(u.customClaims, want)) await getAuth().setCustomUserClaims(test, want);
+  } catch (e) { console.error('forbidden: the test account of ' + holder + ' was not opened again: ' + (e && e.message)); }
+}
+/* Closing the real account (functions/accounts.js): the test account goes with it: its nation's own documents in the
+   Reach's database, the account itself, and the pair. What it left elsewhere in the Reach (a post, a place in an
+   alliance) stays until the Reach is reset, as nothing there counts anywhere. */
+export async function frDropAcct(holder) {
+  const db = defaultDb();
+  let test = '';
+  try { test = (await testOf(db, holder)).uid; } catch (e) { return; }
+  if (!test) return;
+  await Promise.all(FR_OWN.map(c => frDb().doc(c + test).delete().catch(() => {})));
+  try { await getAuth().deleteUser(test); }
+  catch (e) { if (!e || e.code !== 'auth/user-not-found') console.error('forbidden: the test account ' + test + ' was not deleted: ' + ((e && e.message) || 'unknown')); }
+  await Promise.all([ofRef(db, test).delete().catch(() => {}), acctRef(db, holder).delete().catch(() => {})]);
 }
 /* the copies made to match the holders: one for each record in (default), and none else. → {added, removed} */
 async function syncCopies(db) {
@@ -101,6 +219,9 @@ async function setFr(db, actor, data) {
     /* then the record: the holder's open game listens to it, and closes the Reach the moment it goes */
     if (was.exists) await ref.delete();
     if (had) await setClaim(u, false);
+    /* and their test account with it (PR 6): disabled, its sessions revoked. It is kept, not deleted, so that giving
+       the role back brings their test nation back with it */
+    await frShut(db, uid);
     if (!was.exists && !had) return { uid, name, fr: false, already: true };
     await audit(db, actor, 'fr_removed', uid, name, 'No longer holds the Forbidden Reach role');
     return { uid, name, fr: false };
@@ -114,6 +235,7 @@ async function setFr(db, actor, data) {
   if (was.exists && had) {
     const c = await copyRef(uid).get().catch(() => null);
     if (c && !c.exists) await copyRef(uid).set({ t: +was.get('t') || Date.now(), name }).catch(() => {});
+    await frOpen(db, uid, u.customClaims?.admin === true);
     return { uid, name, fr: true, already: true };
   }
   /* a record left without its claim keeps its date (and the "I understand"): only a new grant writes a new letter */
@@ -128,6 +250,8 @@ async function setFr(db, actor, data) {
     if (!was.exists) await ref.delete().catch(() => {});
     throw dbDown();
   }
+  /* a test account from an earlier grant is theirs again, and so is the test nation on it (PR 6) */
+  await frOpen(db, uid, u.customClaims?.admin === true);
   await audit(db, actor, 'fr_granted', uid, name, 'Given the Forbidden Reach role');
   return { uid, name, fr: true };
 }

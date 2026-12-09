@@ -59,6 +59,11 @@ export { paddle } from './shop.js';
 export { homeLive } from './home-live.js';
 export {haaleshExileClock} from './haalesh-exile-clock.js';
 import {EXILE_ID,refreshExileNPC} from './exile-npc.js';
+/* The computer nations of the caller's world (functions/alliances.js; docs/forbidden-reach.md, part 0, PR 6): the real
+   regions' for every real caller, the Forbidden Reach's own for one of its test accounts, whose battles are fought in
+   that region's database. A real caller is never told of the Reach's. */
+import { NPC, syncNPCTable } from './alliances.js';
+import { worldRegions } from './forbidden.js';
 export { discordDispatch } from './discord-dispatch.js';
 import { identity, eligibility, refuse, regionClosed } from './eligibility.js';
 import { nationText } from './nationtext.js';
@@ -141,8 +146,8 @@ async function battle(uid, data) {
   const c = data.c, d = data.d, w = isId(data.w) ? data.w : '';
   if (!Number.isInteger(c) || c < 0 || c > 1e6 || !isId(d) || d === uid || typeof data.p !== 'number' || !isFinite(data.p))
     throw new HttpsError('invalid-argument', 'A battle needs a hex, a nation and the odds.');
-  if(d===EXILE_ID)await refreshExileNPC();
-  const npc = DATA.regions.some(r => r.npcs.some(n => n.id === d));
+  if(d===EXILE_ID&&await refreshExileNPC())syncNPCTable();
+  const npc = NPC.has(d);
   const help = [...new Set(Array.isArray(data.h) ? data.h.filter(isId) : [])].filter(id => id !== uid && id !== d && !id.startsWith('npc-')).slice(0, 8);
   /* k: the attack's own id (game/edictum.html, attack), its log entry's: asked again after the answer was lost on the way,
      the battle already fought is the answer, not another roll (bug report, 4 Dec 2026). Without one, a new entry as before */
@@ -196,7 +201,7 @@ async function battle(uid, data) {
     /* the defender is a nation of the attacker's own region: one of its computer nations, or a player whose nation
        is saved there (an id made up, or one from elsewhere, would have no army to hold the odds to) */
     const myReg = me.get('reg') || 'meridian';
-    if (npc ? !DATA.regions.some(r => r.id === myReg && r.npcs.some(n => n.id === d)) : !foe.exists || (foe.get('reg') || 'meridian') !== myReg)
+    if (npc ? NPC.get(d).reg !== myReg : !foe.exists || (foe.get('reg') || 'meridian') !== myReg)
       return { ok: false, why: 'gone' };
     const regions = [...new Set([me.get('reg'), foe?.get('reg')].filter(Boolean))];
     const availability = regions.length ? await tx.getAll(...regions.map(r => db.doc('regionStatus/' + r))) : [];
@@ -361,8 +366,8 @@ async function csiege(uid, data) {
   const d = data.d, c = data.c, p = data.p;
   if (!isId(d) || d === uid || !Number.isInteger(c) || c < 0 || c > 1e6 || typeof p !== 'number' || !isFinite(p) || p < 0 || p > 1e5)
     throw new HttpsError('invalid-argument', 'A siege needs a nation, a city and its people.');
-  if (d === EXILE_ID) await refreshExileNPC();
-  const npc = DATA.regions.some(r => r.npcs.some(n => n.id === d)), other = npc ? uid : d;
+  if (d === EXILE_ID && await refreshExileNPC()) syncNPCTable();
+  const npc = NPC.has(d), other = npc ? uid : d;
   return db.runTransaction(async tx => {
     const [me, ban, modMe, foe, modFoe, holdFoe] = await tx.getAll(db.doc('nations/' + uid), db.doc('bans/' + uid), db.doc('mod/' + uid),
       db.doc('nations/' + other), db.doc('mod/' + other), db.doc('fadeHold/' + other));
@@ -371,7 +376,7 @@ async function csiege(uid, data) {
     if (!me.exists) return { ok: false, why: 'nation' };
     if (modMe.get('hidden') === true || (!npc && modFoe.get('hidden') === true)) return { ok: false, why: 'hidden' };
     const myReg = me.get('reg') || 'meridian';
-    if (npc ? !DATA.regions.some(r => r.id === myReg && r.npcs.some(n => n.id === d)) : !foe.exists || (foe.get('reg') || 'meridian') !== myReg)
+    if (npc ? NPC.get(d).reg !== myReg : !foe.exists || (foe.get('reg') || 'meridian') !== myReg)
       return { ok: false, why: 'gone' };
     const rs = await tx.get(db.doc('regionStatus/' + myReg));
     if (regionClosed(rs, myReg)) return { ok: false, why: !rs.exists || rs.get('mode') === 'coming_soon' ? 'coming_soon' : 'maintenance' };
@@ -496,9 +501,9 @@ async function forget(uid) {
   await db.recursiveDelete(db.doc('nationPermits/' + uid));
   const [proposals, votes] = await Promise.all(['proposals','votes'].map(c => db.collectionGroup(c).where('uid','==',uid).get()));
   /* the Book of Resolutions keeps each member's vote and reason (functions/civic.js, bookEntry): this account's go */
-  const books = await Promise.all(DATA.regions.map(r => db.collection('assemblyRegions/' + r.id + '/asmBook').where('vu', 'array-contains', uid).get()));
+  const books = await Promise.all(worldRegions().map(r => db.collection('assemblyRegions/' + r.id + '/asmBook').where('vu', 'array-contains', uid).get()));
   const writer = db.bulkWriter();
-  DATA.regions.forEach(r => writer.delete(db.doc('assemblyRegions/' + r.id + '/actors/' + uid)));
+  worldRegions().forEach(r => writer.delete(db.doc('assemblyRegions/' + r.id + '/actors/' + uid)));
   proposals.docs.concat(votes.docs).forEach(s => writer.delete(s.ref));
   for (const q of books) for (const s of q.docs) writer.update(s.ref, new FieldPath('vm', uid), FieldValue.delete(), new FieldPath('vx', uid), FieldValue.delete(), new FieldPath('vb', uid), FieldValue.delete(), 'vu', FieldValue.arrayRemove(uid));
   await writer.close();

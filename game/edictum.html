@@ -16458,9 +16458,19 @@ const REG_BY_ID=Object.fromEntries(REGIONS.concat([REGION_FR]).map(r=>[r.id,r]))
    the Sunken Kingdoms rather than the crowded Meridian Reach; 17 Nov the Saffron Coast; 19 Nov Greywater); Meridian on
    local test hosts, where the browser suites expect it, and wherever there is no location (the map bake) */
 const FIRST_REG=(()=>{try{if(REG_BY_ID.greywater&&!/^(127\.0\.0\.1|localhost)$/.test(location.hostname))return 'greywater';}catch(e){}return 'meridian';})();
+/* In the Forbidden Reach (docs/forbidden-reach.md; part 0, PR 6): this tab is signed in as the holder's test account
+   (src/shim.js sets the key when they enter, and signs the token in on a second Firebase app) and plays the test nation
+   in the Reach. Its own copy of the nation, and the account it belongs to, are under keys of their own (the suffix
+   below, which the adapter uses too), so the player's real nation in this browser is never read or written from here.
+   Never at the same time as observing a region or a player's view, which are an admin's read-only tabs of the real
+   world. The region is REGION_FR, which is in no list: so this tab's home region is the Reach and nothing else is. */
+const FR_IN=(()=>{try{return sessionStorage.getItem('edictum.fr')==='1'&&!sessionStorage.getItem('edictum.observe')&&!sessionStorage.getItem('edictum.pview');}catch(e){return false;}})();
+const LS_SUF=FR_IN?'.fr':'';
+/* the name the Ministry proposes for the test nation: the player's own, kept by src/shim.js when they entered */
+function frDraftName(){try{const n=sessionStorage.getItem('edictum.fr.name');return typeof n==='string'?n.trim().slice(0,80):'';}catch(e){return '';}}
 /* the region this browser's nation lives in (only its reg is read here; a nation saved before regions has none and
-   lives in Meridian), or the one chosen for founding, or FIRST_REG */
-const HOME_REG=(()=>{let id='meridian';try{const raw=localStorage.getItem('statehood.nation.v1'),d=raw&&JSON.parse(raw);
+   lives in Meridian), or the one chosen for founding, or FIRST_REG; in the Forbidden Reach, the Reach itself */
+const HOME_REG=FR_IN?REGION_FR:(()=>{let id='meridian';try{const raw=localStorage.getItem('statehood.nation.v1'+LS_SUF),d=raw&&JSON.parse(raw);
   if(d&&typeof d==='object'&&d.name){if(typeof d.reg==='string'&&REG_BY_ID[d.reg])id=d.reg;}
   else{let r=localStorage.getItem('statehood.region');
     /* a recruiting link names the recruiter's region (section "recruiting"): the visitor starts there, beside them */
@@ -60524,12 +60534,13 @@ function foundLocHTML(){
 }
 
 /* ───────── state & storage ───────── */
-const LS_KEY='statehood.nation.v1';
+const LS_KEY='statehood.nation.v1'+LS_SUF;
 const S={edictTopic:'all',edictState:'all',statsTab:'overview',statsFor:null,statsKeep:false,loreEdit:false,loreDraft:null,notifOpen:false,notifPrev:0,msgPeer:null,msgDraft:'',msgErr:'',mapClaim:null,cabPick:null,cabMsg:'',gamesMsg:'',cityMsg:'',cityOpen:null,cityName:'',citySite:null,confirmDemo:null,mapCell:null,nation:null,view:'nation',openIssue:null,result:null,visit:null,censusKey:'happy',draft:null,settings:null,confirmDissolve:false,rmbDraft:'',foundErr:'',
   db:null,uid:null,isOwner:false,mode:'local',world:{},rmb:{},lastCount:-1,mapViews:{},mapSel:null,mapPick:null,mapMsg:'',mapTarget:null,confirmWar:null,warMsg:'',spyTarget:null,spyShow:null,spyRolling:false,alName:'',alMsg:'',confirmLeave:false,tradeMsg:'',trade:{w:'',gr:'food',ga:'5',rr:'iron',ra:'4'}};
 
 function newDraft(){
-  const nm=nameIdea('');
+  /* in the Forbidden Reach, the test nation's name is proposed from the player's own (functions/forbidden.js frEnter) */
+  const nm=FR_IN&&frDraftName()||nameIdea('');
   return {name:nm,pretitle:'Republic',motto:'Strength Through Paperwork',capital:'Port Alder',leader:'President',currency:'crown',animal:'otter',demonym:demonymOf(nm),demonymTouched:false,nmAuto:true,flag:clone(DEF_FLAG),answers:QUESTIONS.map(()=>1),loc:null,fa:'',fs:0,fx:{},fxd:{}};
 }
 function normGames(d){
@@ -64962,7 +64973,7 @@ setInterval(quietCheck,20000);
 /* A returning account with no copy of its nation in this browser (site data partly cleared, another browser on the
    same sign-in): its saved nation comes with connect's first read. Until then, or 10 seconds at most, the page says
    so instead of showing the founding form, which the nation would replace a moment later (staging, 2026-11-16) */
-var OWN_WAIT={on:(()=>{try{const u=localStorage.getItem('edictum.uid');return !!u&&u!=='-'&&!localStorage.getItem('statehood.nation.v1');}catch(e){return false;}})()};
+var OWN_WAIT={on:(()=>{try{const u=localStorage.getItem('edictum.uid'+LS_SUF);return !!u&&u!=='-'&&!localStorage.getItem('statehood.nation.v1'+LS_SUF);}catch(e){return false;}})()};
 function ownWaitEnd(){if(!OWN_WAIT||!OWN_WAIT.on)return;OWN_WAIT.on=false;if(!S.nation)render();}
 if(OWN_WAIT.on)setTimeout(ownWaitEnd,10000);
 function ownWaitView(){return `<div class="found own-wait" role="status" aria-live="polite"><header class="found-head"><span class="wordmark">Edictum</span><span class="brand-sub">A nation simulator · Region of ${esc(REGION)}</span></header><p class="eyebrow">One moment</p><h1 class="display">Opening your nation…</h1><p class="lede">Fetching your nation’s latest save.</p></div>`;}
@@ -64996,6 +65007,10 @@ async function connect(){
   S.isAmb=!S.isOwner&&!S.isMod&&typeof user.isAmb==='function'&&await user.isAmb();
   /* the Forbidden Reach role (the claim fr on the same token: no read here; the Forbidden Reach section) */
   S.frRole=!PV&&typeof user.frRole==='function'&&await user.frRole();
+  /* and in the Reach itself: whether this tab is the holder's test account there (the claim frt), and whether that
+     account is an admin's own, which has the Reach's own tools there and nowhere else (fra; part 0, PR 6) */
+  S.frIn=FR_IN&&typeof user.frIn==='function'&&await user.frIn();
+  S.frAdmin=!!S.frIn&&typeof user.frAdmin==='function'&&await user.frAdmin();
   if(PV&&!S.isOwner)return quit();
   if(PV){S.uid=PV.uid;try{if(!(await pvLoad(db)))return;}catch(e){S.pvErr=e&&e.message||'unknown';render();return;}}
   await regionControls(early.rs);
@@ -67948,6 +67963,8 @@ function hmChosen(){try{if(localStorage.getItem('statehood.region'))return true;
 function hmDef(){const d=Object.keys(RCTRL.states).find(id=>RCTRL.states[id]&&RCTRL.states[id].def===true&&REG_BY_ID[id]&&regMode(id)==='enabled');return d||(HM.live&&HM.live.def&&regMode(HM.live.def)==='enabled'?HM.live.def:'');}
 /* the region on show and founded in: the chosen one, else the default, else this page's */
 function hmSel(){
+  /* in the Forbidden Reach there is one region to found in, and it is in no list (part 0, PR 6) */
+  if(FR_IN)return REGION_FR.id;
   if(HM.sel&&REG_BY_ID[HM.sel])return HM.sel;
   if(hmChosen())return REG.id;
   /* the orchestrator's recommendation first, then the default an admin set, then this page's own region */
@@ -139445,13 +139462,18 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.echo={ecCoh
    page and its first computer nations, and the way an admin observes it from this page (fbrObsSection). */
 /* the region's id, as functions/forbidden.js FR_REGION and functions/ca-gate.js CA_REG have it */
 const FBR_REG='forbidden';
-const FBR={uid:'',live:null,doc:null,ackBusy:false,ackErr:'',adm:null,busy:false,err:'',ask:'',act:'',roleBusy:false,roleMsg:'',roleFor:''};
+const FBR={uid:'',live:null,doc:null,ackBusy:false,ackErr:'',adm:null,busy:false,err:'',ask:'',act:'',roleBusy:false,roleMsg:'',roleFor:'',goBusy:false,goErr:''};
 const fbrFr=()=>uiLang()==='fr';
 /* the holder: the claim on this load's token, and their record still there once read; never while an admin views
    another player's game, or a tab observes another region */
 function fbrHolds(){return !!S.frRole&&FBR.live!==false&&!PV&&!OBS;}
-function fbrMay(){return fbrHolds()||!!S.isOwner&&!PV;}
-const fbrOk=()=>fbrHolds()&&!!(FBR.doc&&FBR.doc.ok);
+/* the page: the holder, an admin, and this tab while it is in the Reach itself (the test account holds no role) */
+function fbrMay(){return fbrHolds()||FR_IN||!!S.isOwner&&!PV;}
+/* “I understand”, as the server has it. Not while the press is still on its way there (ackBusy): this browser's
+   own copy of the record carries an estimated time for it the moment the button is pressed (src/shim.js, snapshots
+   read with serverTimestamps: 'estimate'), and the way in asks the server again, which refuses until the record is
+   really stamped. */
+const fbrOk=()=>fbrHolds()&&!FBR.ackBusy&&!!(FBR.doc&&FBR.doc.ok);
 /* the rules, in the letter and on the page (the owner's draft, 8 December 2026) */
 const FBR_TX={
   en:{rules:[['No screenshots.','The only pictures that leave the Reach are the ones sent with the Report a bug button, and they come only to us.'],
@@ -139560,7 +139582,9 @@ function fbrView(){
     return '<div class="empty fbr-none" aria-busy="true"></div>';
   }
   const fr=fbrFr(),T=FBR_TX[fr?'fr':'en'],holder=fbrHolds(),ok=fbrOk(),w=(en,f)=>fr?f:en;
-  const intro=holder?w('A region that appears on no map, where Operation Citadel Ares, with Pax Aeterna and Doctrina Imperii, is tried before the world hears of it. You hold the Forbidden Reach role, and the Ministry of Secret Development has written to you.',
+  const intro=FR_IN?w('You are in the Forbidden Reach, a region that appears on no map, where Operation Citadel Ares, with Pax Aeterna and Doctrina Imperii, is tried before the world hears of it. The nation you play here is a test nation of the Reach: it is kept in the Reach’s own records, counts nowhere in the world, and your own nation is untouched and waiting for you.',
+      'Vous êtes dans les Confins interdits, une région qui ne figure sur aucune carte, où l’opération Citadel Ares, avec Pax Aeterna et Doctrina Imperii, est mise à l’épreuve avant que le monde n’en entende parler. La nation que vous jouez ici est une nation d’essai des Confins : elle reste dans les registres des Confins, ne compte nulle part dans le monde, et votre propre nation n’est pas touchée et vous attend.')
+    :holder?w('A region that appears on no map, where Operation Citadel Ares, with Pax Aeterna and Doctrina Imperii, is tried before the world hears of it. You hold the Forbidden Reach role, and the Ministry of Secret Development has written to you.',
       'Une région qui ne figure sur aucune carte, où l’opération Citadel Ares, avec Pax Aeterna et Doctrina Imperii, est mise à l’épreuve avant que le monde n’en entende parler. Vous détenez le rôle des Confins interdits, et le ministère du Développement secret vous a écrit.')
     :'The private test region of Operation Citadel Ares, with Pax Aeterna and Doctrina Imperii. Players who hold the Forbidden Reach role see this page, with the rules and the way in, and get the Ministry of Secret Development’s letter.';
   return `<header class="vh" data-no-tr><p class="eyebrow">${w('Classified','Classifié')}</p><h1>${w('The Forbidden Reach','Les Confins interdits')}</h1>
@@ -139568,11 +139592,25 @@ function fbrView(){
     <section class="section fbr-rules" aria-labelledby="fbr-rules-h" data-no-tr><h2 class="h2" id="fbr-rules-h">${w('The rules of the Reach','Les règles des Confins')}</h2>
     <ol class="fbr-list">${T.rules.map(([h,b])=>`<li><b>${esc(h)}</b> ${esc(b)}</li>`).join('')}</ol><p><b>${esc(T.ends)}</b></p>
     ${holder&&FBR.doc?fbrAckHTML():''}</section>
-    <section class="section fbr-enter" aria-labelledby="fbr-enter-h" data-no-tr><h2 class="h2" id="fbr-enter-h">${w('The way in','L’entrée')}</h2>
-    <p>${holder&&!ok?w('The way in opens once you press “I understand”.','L’entrée s’ouvre une fois que vous avez appuyé sur « J’ai compris ».'):w('The Forbidden Reach is being built. This page will say when you can enter.','Les Confins interdits sont en construction. Cette page dira quand vous pourrez entrer.')}</p>
-    <div class="row"><button type="button" class="btn" disabled aria-describedby="fbr-soon">${w('Enter the Forbidden Reach','Entrer dans les Confins interdits')}</button><span class="hint" id="fbr-soon">${holder&&!ok?w('Press “I understand” first','Appuyez d’abord sur « J’ai compris »'):w('Opens soon','Ouverture prochaine')}</span></div>
-    ${!holder?`<p class="hint">You see this page as an admin. <button type="button" class="linkish" data-act="go" data-v="admin-forbidden">The holders, in the admin portal</button>.</p>`:''}</section>`;
+    <section class="section fbr-enter" aria-labelledby="fbr-enter-h" data-no-tr><h2 class="h2" id="fbr-enter-h">${FR_IN?w('Where you are','Où vous êtes'):w('The way in','L’entrée')}</h2>
+    ${FR_IN?`<p>${w('Nothing here is final: what you see may change or vanish, and all you build is wiped at the end. Report everything you find.','Rien ici n’est définitif : ce que vous voyez peut changer ou disparaître, et tout ce que vous bâtissez sera effacé à la fin. Signalez tout ce que vous trouvez.')}</p>${S.frAdmin?`<p class="hint fbr-adm">${w('Your test account is an admin’s own, so the Reach’s own tools are yours in here, and nowhere else.','Votre compte d’essai est celui d’un administrateur : les outils des Confins vous appartiennent ici, et nulle part ailleurs.')}</p>`:''}<div class="row"><button type="button" class="btn" data-act="fbr-leave"${FBR.goBusy?' disabled':''}>${FBR.goBusy?w('One moment…','Un instant…'):w('Return to my own nation','Retourner à ma propre nation')}</button><span class="hint">${w('Your own nation is waiting as you left it.','Votre propre nation vous attend telle que vous l’avez laissée.')}</span></div>`
+    :`<p>${holder&&!ok?w('The way in opens once you press “I understand”.','L’entrée s’ouvre une fois que vous avez appuyé sur « J’ai compris ».'):holder?w('The Ministry opens the Reach to you here. Your own nation stays as it is, and you come back to it from the page in there.','Le ministère vous ouvre les Confins ici. Votre propre nation reste telle quelle, et vous y revenez depuis la page là-bas.'):w('The Forbidden Reach is entered by its testers from this page.','Les Confins interdits sont ouverts à leurs testeurs depuis cette page.')}</p>
+    <div class="row"><button type="button" class="btn" data-act="fbr-enter"${holder&&ok&&!FBR.goBusy?'':' disabled'} aria-describedby="fbr-soon">${FBR.goBusy?w('One moment…','Un instant…'):w('Enter the Forbidden Reach','Entrer dans les Confins interdits')}</button><span class="hint" id="fbr-soon">${holder&&!ok?w('Press “I understand” first','Appuyez d’abord sur « J’ai compris »'):holder?w('A test nation of your own, in the Reach','Une nation d’essai à vous, dans les Confins'):'Only a holder of the role enters'}</span></div>`}
+    ${FBR.goErr?`<p class="err" role="alert">${esc(FBR.goErr)}</p>`:''}
+    ${!holder&&!FR_IN?`<p class="hint">You see this page as an admin. <button type="button" class="linkish" data-act="go" data-v="admin-forbidden">The holders, in the admin portal</button>.</p>`:''}</section>`;
 }
+/* The way in and the way home (part 0, PR 6). Entering asks the server for a token for this player's test account and
+   signs it in on a second Firebase app, so their own session is never signed out (src/shim.js frEnterGo); leaving ends
+   that test session. Each one reloads the tab, into the Reach or back into their own nation. */
+function fbrGo(how){
+  if(FBR.goBusy||(how==='frEnter'?FR_IN||!fbrOk():!FR_IN))return;
+  FBR.goBusy=true;FBR.goErr='';render();
+  Promise.resolve(window.claude.use('user')).then(u=>u&&typeof u[how]==='function'?u[how]():Promise.reject(new Error('this browser is not ready')))
+    .then(()=>{},e=>{FBR.goBusy=false;
+      FBR.goErr=(fbrFr()?'Cela n’a pas fonctionné : ':'That did not work: ')+((e&&(e.message||e.code))||'unknown error');render();});
+}
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="fbr-enter"],[data-act="fbr-leave"]');if(!el)return;
+  fbrGo(el.dataset.act==='fbr-enter'?'frEnter':'frLeave');});
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="fbr-ack"],[data-act="fbr-letter"]');if(!el||!fbrHolds())return;
   if(el.dataset.act==='fbr-ack'){fbrAck();return;}
   dmSetPeer('office-secret');go('messages');});

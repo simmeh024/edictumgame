@@ -110,6 +110,16 @@
   var SS_PVIEW = 'edictum.pview';
   function pviewing() { return !!SS.get(SS_PVIEW); }
   function observing() { return !!SS.get(SS_OBSERVE) || pviewing(); }
+  /* In the Forbidden Reach (docs/forbidden-reach.md; part 0, PR 6). While this tab's key is set it is signed in as the
+     holder's test account, on a second Firebase app of its own (frApp, boot), and plays the test nation in the Reach's
+     own database. The player's own session is never signed out: it waits on the app it was always on. The game's copy
+     of the nation, and the account it belongs to, are under keys of their own here, so the real nation in this browser
+     is never read, written or carried over; the game uses the same ones (game/edictum.html, FR_IN). Never at the same
+     time as observing a region or a player's view: entering clears neither, and both of those are an admin's read-only
+     tab of the real world. */
+  var SS_FR = 'edictum.fr', SS_FR_NAME = 'edictum.fr.name', FR_APP = 'forbidden';
+  function inFr() { return SS.get(SS_FR) === '1' && !SS.get(SS_OBSERVE) && !SS.get(SS_PVIEW); }
+  if (inFr()) { LS_NATION += '.fr'; LS_UID += '.fr'; LS_PARK += '.fr'; LS_OUT += '.fr'; LS_CARRY += '.fr'; LS_CK += '.fr'; }
   function readOnly() { return mapError({ code: 'read_only', message: 'Nothing is saved while observing a region.' }); }
   function parse(s) { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } }
   function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
@@ -963,6 +973,17 @@
       if (!u) return Promise.resolve(false);
       return u.getIdTokenResult(true).then(function (r) { keepClaims(u, r); return !!(r && r.claims && r.claims.fr === true); });
     },
+    /* The Forbidden Reach's test nation (docs/forbidden-reach.md; part 0, PR 6): frIn() is whether this tab is in the
+       Reach, signed in as the holder's test account (the claim frt names them); frAdmin() whether that account is an
+       admin's own, which has the Reach's own admin tools there and nowhere else (the claim fra, and never admin or
+       mod). frEnter() goes in from the holder's page and frLeave() comes home; each ends in a reload. */
+    frIn: function () { return Promise.resolve(frHere()); },
+    frAdmin: function () {
+      var u = A.auth && A.auth.currentUser;
+      return Promise.resolve(frHere() && !!(u && A.claimsUid === u.uid && A.claims && A.claims.fra === 1));
+    },
+    frEnter: function () { return frEnterGo(); },
+    frLeave: function () { return frLeaveGo(); },
     can: function (what) { return Promise.resolve(what === 'data.write' ? !!(A.auth && A.auth.currentUser) : false); }
   });
   /* the game opens the report dialog: open({kind:'post'|'letter'|'chat'|'nation', target:<uid>, post, reg, name, x}); a region
@@ -1723,6 +1744,10 @@
       if (A.leaving) return;
       if (navigator.onLine === false) { signInLater(n + 1); return; }
       var u = A.auth.currentUser;
+      /* in the Forbidden Reach there is no account to make: that app's session is the test account's, signed in by a
+         token (frEnterGo), and a guest made here would be refused by the Reach's database in any case. The tab waits
+         for its own session, and goes home at the next load if it has gone (boot) */
+      if (!u && inFr()) { signInLater(n + 1); return; }
       within(u ? Promise.resolve(u) : A.auth.signInAnonymously().then(function (r) { return r && r.user; }), 15000)
         .then(function (user) { if (user) lateOnline(); else signInLater(n + 1); }, function () { signInLater(n + 1); });
     }, 20000 * Math.min(6, n + 1));
@@ -1839,6 +1864,58 @@
     return (NAMED_DB[k] = db);
   }
   E.frDb = function (app) { app = app || A.app; return A.fb && app ? namedDb(app, 'forbidden') : null; };
+  /* ── the Forbidden Reach's own session (docs/forbidden-reach.md; part 0, PR 6) ──
+     A second Firebase app, named forbidden. Firebase keeps each app's sign-in under its own name, so the test account
+     signed in here leaves the player's own session alone, and both survive a reload without asking for a token again. */
+  function frApp() {
+    var fb = A.fb || window.firebase, cfg = A.cfg, emu = A.emu;
+    if (!fb || !isObj(cfg)) return null;
+    try {
+      var all = fb.apps || [], app = null, i;
+      for (i = 0; i < all.length; i++) if (all[i].name === FR_APP) app = all[i];
+      if (app) return { app: app, auth: app.auth(), made: false };
+      app = fb.initializeApp(cfg, FR_APP);
+      var auth = app.auth();
+      if (emu && emu.auth) auth.useEmulator(String(emu.auth), { disableWarnings: true });
+      return { app: app, auth: auth, made: true };
+    } catch (e) { return null; }
+  }
+  /* this tab, in the Reach and signed in there (never an observing tab, which is the admin's read-only one) */
+  function frHere() { return inFr() && A.dbPath === FR_REGION; }
+  /* out of the Reach: the key goes and the tab reloads, which starts again on the player's own app and their own nation */
+  function frHome(why) {
+    SS.set(SS_FR, null); SS.set(SS_FR_NAME, null);
+    if (why) SS.set(SS_FLASH, why);
+    A.leaving = true;
+    try { location.reload(); } catch (e) {}
+    return hang();
+  }
+  /* Entering, from the holder's own page: the server makes or finds their test account and hands back a custom token
+     for it (functions/forbidden.js frEnter, which asks for the role, its record and "I understand" again). It is signed
+     in on the second app, and the tab reloads into the Reach. The name proposed for the test nation waits in this tab's
+     storage for the founding page (game/edictum.html, newDraft). */
+  async function frEnterGo() {
+    if (frHere()) return { ok: true, already: true };
+    if (observing()) throw readOnly();
+    var r = await call('accounts', { op: 'frEnter' });
+    var fr = typeof (r && r.token) === 'string' && r.token ? frApp() : null;
+    if (!fr) throw mapError({ code: 'unavailable', message: 'The Forbidden Reach could not be opened just now. Try again.' });
+    await within(fr.auth.signInWithCustomToken(r.token), 15000);
+    SS.set(SS_FR, '1'); SS.set(SS_FR_NAME, str(r.name, 80) || null);
+    A.leaving = true;
+    try { location.reload(); } catch (e) {}
+    return { ok: true, uid: str(r.uid, 128) };
+  }
+  /* The way home. The test session ends behind the tab: the server revokes it and this app signs out, so none outlives
+     a visit. Then the tab reloads into the player's own nation. Leaving is never blocked: if the server cannot be
+     reached, the key goes all the same. */
+  async function frLeaveGo() {
+    if (!inFr()) return { ok: true, already: true };
+    try { await within(call('accounts', { op: 'frLeave' }), 8000); } catch (e) { /* home anyway */ }
+    A.leaving = true;
+    try { var fr = frApp(); if (fr) await within(fr.auth.signOut(), 5000); } catch (e) { /* home anyway */ }
+    return frHome('');
+  }
   async function boot() {
     var fb = window.firebase, t0 = performance.now();
     if (!fb || typeof fb.initializeApp !== 'function' || typeof fb.auth !== 'function' || typeof fb.firestore !== 'function') return goOffline('the Firebase scripts did not load');
@@ -1854,12 +1931,14 @@
     var emu = window.EDICTUM_EMULATORS || autoEmulators(cfg), auth, fs;
     try {
       var app = fb.apps && fb.apps.length ? fb.app() : fb.initializeApp(cfg);
+      var mainApp = app; /* the player's own app, whatever this tab goes on to use (the Reach's, below) */
       auth = app.auth(); fs = app.firestore();
       if (emu && emu.auth) auth.useEmulator(String(emu.auth), { disableWarnings: true });
       if (emu && emu.firestore) { var hp = String(emu.firestore), i = hp.lastIndexOf(':'); fs.useEmulator(hp.slice(0, i), Number(hp.slice(i + 1))); }
     } catch (e) { return goOffline('Firebase did not start', e); }
     A.fb = fb; A.auth = auth; A.fs = fs; A.projectId = String(cfg.projectId);
     A.app = app; A.emuFs = emu && emu.firestore ? String(emu.firestore) : ''; /* for the Reach's database (namedDb) */
+    A.cfg = cfg; A.emu = emu; /* for the Reach's own app (frApp), which this tab may start later */
     A.dbPath = '(default)'; /* the database the REST reads below name: the same one A.fs is */
     /* Observing the Forbidden Reach (docs/forbidden-reach.md; part 0, PR 5). An admin opens the region read-only from
        Admin › Forbidden Reach, and this tab then reads the region's own database, forbidden, through PR 4's handle,
@@ -1870,6 +1949,15 @@
     if (observingFr()) {
       var frFs = E.frDb(app);
       if (frFs) { A.fs = fs = frFs; A.dbPath = FR_REGION; }
+    }
+    /* In the Forbidden Reach (part 0, PR 6): this tab plays the test nation, so from here on it is the test account's
+       second app: its sign-in, its database (the Reach's) and its token on every call. The player's own session stays
+       on the app above, signed in and untouched; going home is a reload with the key gone (frLeaveGo). Entering signed
+       the custom token in before that reload, so nothing is asked for here. */
+    if (inFr()) {
+      var frOwn = frApp(), frMine = frOwn ? E.frDb(frOwn.app) : null;
+      if (!frMine) return frHome('The Forbidden Reach could not be opened, so you are back in your own nation.');
+      app = frOwn.app; auth = frOwn.auth; A.auth = auth; A.fs = fs = frMine; A.app = app; A.dbPath = FR_REGION;
     }
     if (window.EDICTUM_PERSISTENCE !== false && A.dbPath === '(default)') {
       /* Offline cache shared by every open tab; a browser without IndexedDB simply goes without. Never in a tab
@@ -1891,6 +1979,9 @@
     var user = null;
     try {
       user = await within(firstUser(auth), 10000);
+      /* in the Forbidden Reach, a tab with no session has lost the test account's (storage cleared, or its sessions
+         revoked with the role): it goes home to the player's own game rather than make an account here */
+      if (!user && inFr()) return frHome('The Forbidden Reach has closed this session, so you are back in your own nation.');
       if (!user) { fresh = true; user = (await within(auth.signInAnonymously(), 15000)).user; }
     } catch (e) { return goOffline('anonymous sign-in failed', e); }
     if (!user) return goOffline('anonymous sign-in failed');
@@ -1912,7 +2003,7 @@
       readClaims(u).then(paint, paint);
     });
     mount();
-    PF.app = app; perfApply(); /* after start-up, which its download would only slow */
+    PF.app = mainApp; perfApply(); /* after start-up, which its download would only slow (never the Reach's app) */
     if (emailLink) finishEmailLink(emailLink);
     else if (onceLink) onceOpen(onceLink);
     else { setTimeout(googleReturn, 0); setTimeout(onceGuideStart, 0); }
@@ -2263,7 +2354,13 @@
     }, true);
     return d;
   }
+  /* In the Forbidden Reach the account panel opens for a bug report or a support ticket, which is what a tester is
+     there for, and for nothing else. The test account signs in by a token alone: it has no sign-in to link, switch,
+     recover or sign out of, and one linked to it would belong to the Reach rather than to the player. Their own
+     account is theirs to change in their own nation, where this panel is as it always was. */
+  var FR_PANEL = ['report', 'support'];
   function open(view, report) {
+    if (inFr() && FR_PANEL.indexOf(view || 'main') < 0) { toast('Your account is your own nation’s. Return to it from the Forbidden Reach to change anything about it.'); return; }
     var d = ensureDialog();
     ui.view = view || 'main';
     ui.direct = view === 'signout'; /* opened by the Sign out button: Cancel closes, rather than going back to the account */

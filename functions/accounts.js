@@ -4,7 +4,7 @@ import { Timestamp, FieldValue } from 'firebase-admin/firestore';
 import { getFirestore, defaultDb, isTestCaller, inCaller } from './db.js';
 import { getAuth } from 'firebase-admin/auth';
 import { identity, eligibility, refuse, registered, nationJSON, banMarks, DAY } from './eligibility.js';
-import { frForget } from './forbidden.js';
+import { frForget, frDropAcct, frEnter, frLeave, FR_SHUT_OPS } from './forbidden.js';
 import { liftBan } from './bans.js';
 import { forgetDiscord, discordStep } from './discord.js';
 import { shopStep, forgetShop } from './shop.js';
@@ -64,6 +64,14 @@ export const accounts = onCall({ region: 'europe-west1', maxInstances: 10, memor
   // the ship-dark gate (functions/ca-gate.js): an op of Operation Citadel Ares is refused outside the Forbidden Reach while
   // its part is off; any other op reads nothing here
   await caGateOp(db, req.auth, d.op);
+  /* The Forbidden Reach (docs/forbidden-reach.md; part 0, PR 6): a holder's way in, and the way home. frEnter hands
+     back a custom token for their test account, which the page signs in on a second Firebase app, so the real session
+     is never signed out; frLeave ends that test session behind it. */
+  if (d.op === 'frEnter') return frEnter(req.auth, uid);
+  if (d.op === 'frLeave') return frLeave(req.auth, uid);
+  /* and what a test account may not ask for here: every op that acts outside the Reach, on the real world's accounts,
+     addresses, payments or invitations. Its own game asks for none of them */
+  if (isTestCaller(req.auth) && FR_SHUT_OPS.includes(d.op)) throw new HttpsError('failed-precondition', 'That is not done from the Forbidden Reach.', { code: 'fr_outside' });
   if (d.op === 'recover') {
     // Both a caller and IP budget: creating fresh anonymous accounts does not bypass guessing limits.
     const ip = digest(String(req.rawRequest.ip || 'unknown'));
@@ -142,6 +150,8 @@ export const accounts = onCall({ region: 'europe-west1', maxInstances: 10, memor
     if (!isTestCaller(req.auth)) {
       await defaultDb().doc('frRole/' + uid).delete();
       await frForget(uid);
+      /* and the test account the Reach made for it, with its nation there (PR 6) */
+      await frDropAcct(uid);
     }
     // a mentor's role, duty, application, stats and letters from the team (functions/mentors.js); the help requests it
     // asked go, and those it held as a mentor go back to the queue

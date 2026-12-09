@@ -80,7 +80,9 @@ check('the page has the rules, and the way in locked until “I understand”', 
   && (await text(P, '#fbr-soon')) === 'Press “I understand” first', await text(P, '.fbr-enter'));
 await P.click('.fbr-rules [data-act="fbr-ack"]');
 check('“I understand” is recorded on the server', await until(async () => !!(await record())?.fields?.ok?.timestampValue, 15000));
-check('and the page says the Reach opens soon', await until(async () => (await text(P, '#fbr-soon')) === 'Opens soon' && /You pressed “I understand” on/.test(await text(P, '.fbr-rules')), 10000), await text(P, '.fbr-enter'));
+/* the way in itself is PR 6's (test/forbidden-enter-e2e.mjs): here, that pressing it opens the button and is recorded */
+check('and the page opens the way in', await until(async () => (await text(P, '#fbr-soon')) === 'A test nation of your own, in the Reach' && /You pressed “I understand” on/.test(await text(P, '.fbr-rules')), 10000), await text(P, '.fbr-enter'));
+check('with its button no longer shut', !(await P.$eval('.fbr-enter [data-act="fbr-enter"]', b => b.disabled)));
 await P.evaluate(() => { const b = document.querySelector('[data-ed="recovery-saved"]'); if (b && b.offsetParent) b.click(); }); await sleep(400);
 await P.screenshot({ path: OUT + '/forbidden-page.png', fullPage: true });
 

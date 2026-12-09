@@ -1408,6 +1408,14 @@
   "group": 11
  },
  {
+  "suite": "forbidden-enter",
+  "name": "Test nations in the Forbidden Reach: a holder enters with no new sign-in, founds in the Reach's own database and comes home to their own nation untouched",
+  "script": "test:forbidden-enter",
+  "functions": true,
+  "fx": false,
+  "group": 10
+ },
+ {
   "suite": "canals",
   "name": "Canals: digging from the water at 30 million people, the map, and the edict when a neighbour's canal stops at the border",
   "script": "test:canals",
