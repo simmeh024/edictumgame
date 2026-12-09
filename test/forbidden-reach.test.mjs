@@ -1,7 +1,7 @@
 // The Forbidden Reach, part 0 PR 1 (docs/forbidden-reach.md): the role and the Ministry's letter, in the game. A player who
 // holds the role (the claim fr on their token, S.frRole, and their record frRole/{uid}, which their game listens to) finds
 // the page #forbidden in their menu and a letter from The Ministry of Secret Development, in English or French, with the
-// rules and "I understand"; the way in stays locked. Nobody else sees any of it, and taking the role away closes it in an
+// rules and "I understand", which opens the way in (PR 6). Nobody else sees any of it, and taking the role away closes it in an
 // open tab. The admin gives the role on a player's page and lists the holders (functions/forbidden.js,
 // test/forbidden-role.test.mjs). The region is in no list of real regions. In a browser: test/forbidden-e2e.mjs.
 // Run with: node --test test/forbidden-reach.test.mjs
@@ -20,12 +20,13 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const flush=()=>new Promise(r=>setImmediate(r));
 
 /* the section's own code, with the game around it stood in for */
-function page({frRole=false,isOwner=false,pv=null,obs='',view='nation',lang='en',answers={},fresh=false,player=null}={}){
+function page({frRole=false,isOwner=false,pv=null,obs='',view='nation',lang='en',answers={},fresh=false,player=null,frIn=false,frAdmin=false}={}){
   const calls=[],toasts=[],snaps=[],merges=[],timers=[],went=[];
-  const S={uid:'me',view,frRole,isOwner,nation:{name:'Testland'},msgPeer:null};
+  const S={uid:'me',view,frRole,isOwner,frIn,frAdmin,nation:{name:'Testland'},msgPeer:null};
   /* the region itself (PR 5): REG_BY_ID alone knows it, and the admin page's "The region" section reads it */
   const FR_R={id:'forbidden',name:'the Forbidden Reach',short:'A region that appears on no map',geo:{lat:[34,-22]},npcs:[{name:'Nullmark'},{name:'Errata'}]};
-  const ctx={S,PV:pv,OBS:obs,esc,regName:id=>({greywater:'Greywater',terra:'Terra'})[id]||'a distant region',adminTime:t=>'T'+t,fmtDate:t=>'D'+t,
+  /* FR_IN: this tab is in the Reach itself, as the holder's test account (PR 6) */
+  const ctx={S,PV:pv,OBS:obs,FR_IN:frIn,esc,regName:id=>({greywater:'Greywater',terra:'Terra'})[id]||'a distant region',adminTime:t=>'T'+t,fmtDate:t=>'D'+t,
     REG_BY_ID:{forbidden:FR_R},regClimate:()=>'Warm to subtropical',regCap:()=>350,fmt0:v=>String(v),cap1:x=>String(x).charAt(0).toUpperCase()+String(x).slice(1),obsEnter:()=>{},
     uiLang:()=>lang,FR_UI:{},OFFICES:{},DM_SOURCES:[],dmSeal:(b,i,p)=>`<svg data-b="${b}">${p}</svg>`,dmSetPeer:id=>{S.msgPeer=id;},
     messagesView:()=>'<ol class="bubs">letters</ol><p class="hint dm-note">Offices write…</p>',
@@ -35,7 +36,9 @@ function page({frRole=false,isOwner=false,pv=null,obs='',view='nation',lang='en'
     shell:()=>'the game',go:v=>{went.push(v);S.view=v;},admShell:(v,body)=>`<main data-adm="${v}">${body}</main>`,render:()=>{ctx.renders++;},renders:0,
     adminRequest:async d=>{calls.push(d);const a=answers[d.op];if(a instanceof Error)throw a;return typeof a==='function'?a(d):a;},toast:m=>toasts.push(m),
     setTimeout:f=>{timers.push(f);return 0;},document:{addEventListener(){}},
-    window:{claude:{use:async k=>k==='user'?{frRefresh:async()=>fresh}:null}},Promise,Set,Array,Object,String,Math,Date,Number};
+    window:{claude:{use:async k=>k==='user'?{frRefresh:async()=>fresh,
+      frEnter:async()=>{ctx.enters++;if(answers.frEnter instanceof Error)throw answers.frEnter;return {ok:true};},
+      frLeave:async()=>{ctx.leaves++;if(answers.frLeave instanceof Error)throw answers.frLeave;return {ok:true};}}:null}},enters:0,leaves:0,Promise,Set,Array,Object,String,Math,Date,Number};
   S.db={collection:c=>({doc:id=>({onSnapshot:(fn,err)=>{snaps.push({c,id,fn,err});return ()=>{};},
     merge:async d=>{merges.push({c,id,d});if(answers.merge instanceof Error)throw answers.merge;}})})};
   vm.runInNewContext(SEC,ctx);
@@ -111,13 +114,14 @@ test('a holder gets the Ministry’s letter, in English, with the codename and t
   assert.equal((html.match(/<li><b>/g)||[]).length,4,'the four rules');
   assert.match(html,/data-act="fbr-letter">Read the Ministry’s letter</);
   assert.match(html,/data-act="fbr-ack">I understand</);
-  assert.match(html,/<button type="button" class="btn" disabled aria-describedby="fbr-soon">Enter the Forbidden Reach<\/button><span class="hint" id="fbr-soon">Press “I understand” first<\/span>/);
+  // the way in, shut until "I understand" (PR 6 opens it: test/forbidden-enter.test.mjs)
+  assert.match(html,/<button type="button" class="btn" data-act="fbr-enter" disabled aria-describedby="fbr-soon">Enter the Forbidden Reach<\/button><span class="hint" id="fbr-soon">Press “I understand” first<\/span>/);
   assert.doesNotMatch(html,/admin portal/,'no admin link for a player');
   assert.equal(g.NAV_LABELS.forbidden,'Forbidden Reach');
   assert.equal(g.FR_UI['Forbidden Reach'],'Confins interdits');
 });
 
-test('“I understand” stamps the record once; after it the page says the Reach opens soon',async()=>{
+test('“I understand” stamps the record once, and opens the way in',async()=>{
   const g=page({frRole:true});
   g.navGroups();record(g,{t:1000,ok:0});
   await g.fbrAck();
@@ -128,8 +132,8 @@ test('“I understand” stamps the record once; after it the page says the Reac
   g.S.msgPeer='office-secret';
   assert.match(g.messagesView(),/You pressed “I understand” on D2000\./);
   const html=g.VIEWS_EXT.forbidden();
-  assert.match(html,/id="fbr-soon">Opens soon</);
-  assert.match(html,/The Forbidden Reach is being built\. This page will say when you can enter\./);
+  assert.match(html,/<button type="button" class="btn" data-act="fbr-enter" aria-describedby="fbr-soon">Enter the Forbidden Reach</,'the way in is open once they have pressed it');
+  assert.match(html,/The Ministry opens the Reach to you here\./);
   assert.doesNotMatch(html,/data-act="fbr-ack"/);
   // refused, it says so
   const h=page({frRole:true,answers:{merge:Object.assign(new Error('Missing or insufficient permissions.'),{code:'permission-denied'})}});
@@ -262,4 +266,64 @@ test('the game reads the role from the token it already fetches, and the shim an
   assert.ok(shim.includes("if (col === 'frRole') return { ok: serverTime() };"),'"I understand" is always the server’s time');
   assert.ok(game.includes("tab('admin-regions','Region control')+tab('admin-forbidden','Forbidden Reach')+"),'in the portal’s World group, after Region control');
   assert.ok(!/frInvit|\bfri\b|S\.frInv/.test(game+shim),'nothing of the guest list is left');
+});
+
+/* ── part 0, PR 6: the way in, and the way home from inside (test/forbidden-enter.test.mjs has the rest) ── */
+const settle=async()=>{for(let i=0;i<6;i++)await flush();};
+
+test('the way in asks the adapter once “I understand” is pressed, and says so if it will not open',async()=>{
+  const g=page({frRole:true,view:'forbidden'});
+  g.navGroups();record(g,{t:1000,ok:0});
+  g.fbrGo('frEnter');await settle();
+  assert.equal(g.enters,0,'nothing before “I understand”');
+  /* pressed, and still on its way to the server: this browser's copy of the record carries an estimated stamp from the
+     moment of the press (src/shim.js reads snapshots with serverTimestamps: 'estimate'), and the server asks for the
+     real one, so the way in waits for the write to land rather than being refused (CI, the Reach's browser suite) */
+  record(g,{t:1000,ok:2000});g.FBR.ackBusy=true;
+  assert.match(g.VIEWS_EXT.forbidden(),/data-act="fbr-enter" disabled aria-describedby="fbr-soon">Enter the Forbidden Reach<\/button><span class="hint" id="fbr-soon">Press “I understand” first</);
+  g.fbrGo('frEnter');await settle();
+  assert.equal(g.enters,0,'and the server is asked nothing meanwhile');
+  g.FBR.ackBusy=false;
+  record(g,{t:1000,ok:2000});
+  g.fbrGo('frEnter');await settle();
+  assert.equal(g.enters,1,'and then the adapter is asked');
+  assert.equal(g.FBR.goBusy,true,'the button stays shut while the tab is on its way');
+  const html=g.VIEWS_EXT.forbidden();
+  assert.match(html,/data-act="fbr-enter" disabled aria-describedby="fbr-soon">One moment…</);
+  /* refused (the role gone since, a server that cannot be reached): the page says so and the button comes back */
+  const h=page({frRole:true,view:'forbidden',answers:{frEnter:new Error('You do not hold the Forbidden Reach role.')}});
+  h.navGroups();record(h,{t:1000,ok:2000});
+  h.fbrGo('frEnter');await settle();
+  assert.equal(h.FBR.goBusy,false);
+  assert.match(h.VIEWS_EXT.forbidden(),/<p class="err" role="alert">That did not work: You do not hold the Forbidden Reach role\.<\/p>/);
+});
+
+test('in the Reach, the page says where the tab is and offers the way home',async()=>{
+  const g=page({frIn:true,view:'forbidden'});
+  assert.equal(navHas(g),true,'the page is in the menu of a tab that is in there, which holds no role');
+  assert.deepEqual(g.snaps,[],'and it listens to no record of its own: the role is its holder’s');
+  const html=g.VIEWS_EXT.forbidden();
+  assert.match(html,/<h1>The Forbidden Reach<\/h1>/);
+  assert.match(html,/You are in the Forbidden Reach, a region that appears on no map/);
+  assert.match(html,/your own nation is untouched and waiting for you/);
+  assert.match(html,/<h2 class="h2" id="fbr-enter-h">Where you are<\/h2>/);
+  assert.match(html,/data-act="fbr-leave">Return to my own nation<\/button>/);
+  assert.doesNotMatch(html,/data-act="fbr-enter"/,'no way in from inside');
+  assert.doesNotMatch(html,/fbr-adm/,'and no word of an admin’s tools without the claim');
+  assert.doesNotMatch(html,/admin portal/);
+  g.fbrGo('frLeave');await settle();
+  assert.equal(g.leaves,1);
+  assert.equal(g.enters,0,'the way in is never asked for from inside');
+  /* an admin's own test account is told that the Reach's tools are its own in there */
+  const a=page({frIn:true,frAdmin:true,view:'forbidden'});
+  assert.match(a.VIEWS_EXT.forbidden(),/<p class="hint fbr-adm">Your test account is an admin’s own, so the Reach’s own tools are yours in here, and nowhere else\.<\/p>/);
+});
+
+test('in French, the way in and the way home are in French',()=>{
+  const g=page({frRole:true,view:'forbidden',lang:'fr'});
+  g.navGroups();record(g,{t:1000,ok:2000});
+  assert.match(g.VIEWS_EXT.forbidden(),/data-act="fbr-enter" aria-describedby="fbr-soon">Entrer dans les Confins interdits<\/button><span class="hint" id="fbr-soon">Une nation d’essai à vous, dans les Confins</);
+  const h=page({frIn:true,view:'forbidden',lang:'fr'});
+  assert.match(h.VIEWS_EXT.forbidden(),/Vous êtes dans les Confins interdits/);
+  assert.match(h.VIEWS_EXT.forbidden(),/data-act="fbr-leave">Retourner à ma propre nation<\/button>/);
 });

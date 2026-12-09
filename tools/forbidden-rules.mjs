@@ -31,6 +31,17 @@ export const REGION = `    function region(r) {
       return r in ['forbidden'];
     }
 `;
+/* isAdmin(), behind the wall: an admin, or an admin's own Forbidden Reach test account (the claim fra, set by
+   functions/forbidden.js frEnter for a holder who is an admin). That account carries neither admin nor mod, so the
+   claim reaches no further than this database: the real world's rules, the admin portal and its callable know nothing
+   of it. It is how an admin has the Reach's own tools in the Reach and nowhere else (part 0, PR 6). */
+export const ADMIN = `    // An admin, or an admin's own Forbidden Reach test account (the claim fra, part 0, PR 6): in this database alone.
+    // That account carries neither admin nor mod, so the claim reaches no further than the Reach: the real world's
+    // rules, the admin portal and its callable know nothing of it.
+    function isAdmin() {
+      return signedIn() && (request.auth.token.get('admin', false) == true || request.auth.token.get('fra', 0) == 1);
+    }
+`;
 
 /* where the code is: each character's state, so that strings and comments are never taken for code */
 function codeMask(s) {
@@ -81,6 +92,13 @@ export function wall(src) {
   if (r1 < 0) throw new Error('firestore.rules: the end of region(r) is missing');
   out = out.slice(0, r0) + REGION + FR_IN + out.slice(r1 + '\n    }\n'.length);
   if ((out.match(/function frIn\(\)/g) || []).length !== 1) throw new Error('firestore.rules: frIn() must come in once');
+  /* isAdmin(): an admin's own test account counts as one in this database alone (part 0, PR 6) */
+  const a0 = out.indexOf('    function isAdmin() {\n');
+  if (a0 < 0) throw new Error('firestore.rules: function isAdmin(r) is missing');
+  const a1 = out.indexOf('\n    }\n', a0);
+  if (a1 < 0) throw new Error('firestore.rules: the end of isAdmin() is missing');
+  out = out.slice(0, a0) + ADMIN + out.slice(a1 + '\n    }\n'.length);
+  if ((out.match(/function isAdmin\(\)/g) || []).length !== 1) throw new Error('firestore.rules: isAdmin() must come in once');
   return HEADER + out;
 }
 

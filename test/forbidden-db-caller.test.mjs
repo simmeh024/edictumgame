@@ -316,9 +316,11 @@ test('the page’s handle on the second database: the shim alone calls it, for a
   const shim = read('src/shim.js'), game = read('game/edictum.html');
   assert.match(shim, /E\.frDb = function \(app\)/, 'src/shim.js has it');
   assert.match(shim, /app\.container\.getProvider\('firestore'\)\.getImmediate\(\{ identifier: id \}\)/, 'through the compat SDK’s provider');
-  /* PR 5: boot points an admin's tab observing the Forbidden Reach at that database; nothing else in the page uses it */
-  assert.equal((shim.match(/\bfrDb\(/g) || []).length, 1, 'the shim calls it once');
-  assert.match(shim, /if \(observingFr\(\)\) \{/, 'for a tab observing the Reach, and nowhere else');
+  /* PR 5: boot points an admin's tab observing the Forbidden Reach at that database. PR 6: a tab in the Reach itself
+     reads it too, as the holder's test account on the Reach's own Firebase app. Nothing else in the page uses it */
+  assert.equal((shim.match(/\bfrDb\(/g) || []).length, 2, 'the shim calls it twice, and only in boot');
+  assert.match(shim, /if \(observingFr\(\)\) \{/, 'for a tab observing the Reach');
+  assert.match(shim, /if \(inFr\(\)\) \{\n      var frOwn = frApp\(\)/, 'and for a tab in the Reach, on its own app');
   assert.equal((shim.match(/namedDb\(/g) || []).length, 2, 'its helper is called by frDb alone');
   assert.equal(/frDb\s*\(/.test(game), false, 'the game never calls it');
   assert.doesNotMatch(game, /namedDb/, 'nor reaches past it');

@@ -1,6 +1,6 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
-import { getFirestore, inCaller, perDb, dbName, FR_DB } from './db.js';
+import { getFirestore, inCaller, perDb, dbName, FR_DB, inFr } from './db.js';
 import { getAuth } from 'firebase-admin/auth';
 import { createHash } from 'node:crypto';
 import { inflateRawSync } from 'node:zlib';
@@ -52,7 +52,15 @@ const FR_REG = (DATA.hidden && DATA.hidden.id) || '';
 const saveRegion = (db, reg) => dbName(db) === FR_DB ? !!FR_REG && reg === FR_REG : regions.has(reg);
 const statKeys = Object.keys(DATA.regions[0].npcs[0].s);
 const savedStats = n => Object.fromEntries(statKeys.map(k=>[k,Number.isFinite(n.s?.[k])?Math.max(0,Math.min(100,n.s[k])):50]));
-const npcIds = new Set(DATA.regions.flatMap(r => r.npcs.map(n => n.id)));
+/* The computer nations of the caller's world (part 0, PR 6). Two tables, as functions/alliances.js has: the real
+   regions', which every real call sees, and the Forbidden Reach's own. A test account of the Reach reads and writes that
+   region's database (functions/db.js, inFr), and only such a caller is ever told of its computer nations. add() is the
+   exiles of Haalesh, settled in Cloudspine while the server runs (refreshExileNPC): the real world's alone. */
+const FR_NPCS = DATA.hidden && DATA.hidden.id === FR_REG ? DATA.hidden.npcs : [];
+const NPC_IDS = { real: new Set(DATA.regions.flatMap(r => r.npcs.map(n => n.id))), fr: new Set(FR_NPCS.map(n => n.id)) };
+const npcIds = { has: id => (inFr() ? NPC_IDS.fr : NPC_IDS.real).has(id), add: id => NPC_IDS.real.add(id) };
+/* the region as the server's data has it, the Forbidden Reach included (by name, never in a list) */
+const regData = reg => DATA.regions.find(r => r.id === reg) || (reg && reg === FR_REG ? DATA.hidden : null);
 const text = (x, max) => typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '';
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o || {}, k);
 const politicalKeys = new Set(['r','e','s','v','p','a','m','o','j','ox','pw']);
@@ -435,7 +443,9 @@ const fold = s => String(s || '').normalize('NFKD').replace(/\p{M}/gu, '').repla
    account's own records and the guest a save carries a nation from (d.from) are no clash. Nations that already
    share a name keep it: only a change is asked about. */
 const NAME_HOLD = 10 * 60000;
-const npcNameSets = new Map(DATA.regions.map(r => [r.id, new Set(r.npcs.map(x => fold(x.name)))]));
+/* no nation may take a computer nation's name in its own region: the caller's world again (PR 6) */
+const NAME_SETS = { real: new Map(DATA.regions.map(r => [r.id, new Set(r.npcs.map(x => fold(x.name)))])), fr: new Map(FR_NPCS.length ? [[FR_REG, new Set(FR_NPCS.map(x => fold(x.name)))]] : []) };
+const npcNameSets = { get: reg => (inFr() ? NAME_SETS.fr : NAME_SETS.real).get(reg) };
 export const nameKey = (reg, name) => reg + '~' + createHash('sha1').update(fold(name)).digest('hex');
 async function nameFree(tx, db, who, p, d) {
   const f = fold(p.name);
@@ -600,7 +610,7 @@ const DECIDE = {
   regday: L => L.dy && MONTHS[L.dy.m - 1] ? `It would make ${L.dy.d} ${MONTHS[L.dy.m - 1]} the region’s day, a holiday in every member nation.` : ''
 };
 function debateTopic(reg, L, t1, now) {
-  const R = DATA.regions.find(r => r.id === reg), name = 'The ' + (R ? R.name : reg) + ' Assembly';
+  const R = regData(reg), name = 'The ' + (R ? R.name : reg) + ' Assembly';
   const when = new Date(t1).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
   const how = L.w === 'd' ? ', at the Delegate’s choosing' : L.w === 's' ? ', as the proposal with the most support' : '';
   const first = L.w === 'n' ? `No member tabled a proposal in time, so ${L.bn} has put one of its own to the vote: “${L.ti}”.` : `${L.bn} has put “${L.ti}” to the vote${how}.`;

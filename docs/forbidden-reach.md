@@ -509,7 +509,7 @@ GitHub issue.
 - **Known gap, for PR 11:** a write in `forbidden` fires no trigger (see "Triggers" above).
 - **Depends on** 3. Behind the gate.
 
-### 5. The region itself, hidden (this PR, #764)
+### 5. The region itself, hidden (merged, #1022)
 
 The region and its map, its computer nations, the server's view of it and the admin's way in. Nothing of it is in any
 list, so no real player meets it. See "The region itself" under Decisions above for the geography and the computer
@@ -572,21 +572,100 @@ nations, and why the referee learns them in PR 6.
     section, the observer's map and computer nations, which database each tab asks, and the way home.
 - **Depends on** 4. Behind the gate.
 
-### 6. Test nations linked to the account (#766)
+### 6. Test nations linked to the account (this PR, #766)
+
+A holder goes into the Reach from their own page and plays a test nation there, on a second account the server makes for
+them. Their own session is never signed out and their own nation is never touched. See "Test identities: a second
+account by custom token" under Decisions above for why it is a second account.
 
 - **Scope.**
-  - `accounts` ops `frEnter` and `frLeave`, and the second app instance in `src/shim.js`.
-  - Founding the test nation, its name proposed from the real one.
-  - The page's Enter button opens once "I understand" is pressed.
-  - Taking the role away disables the test account; closing the real account deletes it.
-  - An admin's test account gets the Forbidden Reach's admin tools (decision 37).
-- **Acceptance.** A browser suite checks:
-  - a holder enters with no new sign-in, founds, plays and comes back;
-  - the real nation is untouched, and a registered session survives the round trip;
-  - a player without the role, or before "I understand", cannot enter (server refusal);
-  - a test account cannot save into `(default)` or a real region;
-  - an admin's test account has the tools there and nowhere else.
-- **Depends on** 3, 4, 5. Behind the gate.
+  - **The way in and the way home** (`functions/forbidden.js`, reached by the `accounts` ops `frEnter` and `frLeave`).
+    `frEnter` asks, in this order: not already inside (`fr_inside`), the account exists and is not disabled, the role
+    (the claim `fr` and the record `frRole/{uid}`, `fr_none`), "I understand" stamped on that record (`fr_ack`), not
+    banned (`fr_banned`), and registered (`fr_guest`). Then it makes or finds the test account and returns a custom
+    token, the test account's uid, the name it proposes, whether that account is an admin's own, and whether it was
+    made just now. `frLeave` revokes the test account's sessions and notes the time on the pair.
+  - **The test account.** A uid of its own, display name "Forbidden Reach test account", claims `frt` (its holder) and
+    `frr: 1`, plus `fra: 1` for an admin's own (decision 37). The two are held together by `frAcct/{holder}` and
+    `frOf/{test}`, both in `(default)` and both server only: no client rule names them, and nothing of the pair is
+    written in `forbidden`. Entering again finds the same account and the same test nation.
+  - **The second app** (`src/shim.js`). `frApp()` finds or starts a second Firebase app named `forbidden`; Firebase
+    keeps each app's sign-in under its own name, so the test account signs in beside the player's own session instead
+    of replacing it, and both survive a reload. `frEnterGo` asks the server, signs the token in there and reloads;
+    `frLeaveGo` asks the server, signs that app out and reloads with the session key gone. `boot()` then puts this tab
+    on that app and on the Reach's database (`A.dbPath`), and `frHere()` is what the page asks about. A tab in the
+    Reach keeps its own copies in this browser: `LS_NATION`, `LS_UID`, `LS_PARK`, `LS_OUT`, `LS_CARRY` and `LS_CK` all
+    gain `.fr`, so the player's own nation, uid and parked work are read and written by nobody but their own tab.
+  - **The page** (`game/edictum.html`). `FR_IN` is read from this tab's storage at load, before anything else: with it,
+    `HOME_REG` is the Reach, the local keys gain `.fr` (`LS_SUF`), the founding page proposes the name the Ministry sent
+    (`frDraftName`, from the player's own nation) and `hmSel()` founds in the Reach. `S.frIn` and `S.frAdmin` come from
+    the adapter. The Forbidden Reach page has two faces: outside, the rules and the way in, which opens once the server
+    has the stamp; inside, where the tab is, the way home, and for an admin's own test account the line that says the
+    Reach's own tools are theirs in here and nowhere else.
+  - **The computer nations and the referee** (`functions/alliances.js`, `functions/civic.js`, `functions/index.js`),
+    the promise PR 5 made. `NPC` is now a small frozen table that answers from the caller's own world (`inFr()`, PR 4's
+    `functions/db.js`): the real regions' computer nations for a real caller, the Reach's six for a test account, and
+    never both. The referee, the names a nation may not take, the region a debate belongs to and the sweep over the
+    world's regions (`worldRegions()`) all go through it, so no call site changed.
+  - **registered()** (`functions/eligibility.js`) honours `frr`, so a test account is registered exactly as its holder
+    is, and the ops that ask for a registered nation work in the Reach.
+  - **The wall's `isAdmin()`** (`tools/forbidden-rules.mjs`, so `firestore.forbidden.rules`) honours `fra` beside
+    `admin`. That claim reaches no further: `firestore.rules` never names it, and neither does the admin portal or its
+    callable, so an admin's own test account is an ordinary player everywhere but in the Reach's own database.
+  - **The role taken away, and the account closed** (`functions/forbidden.js`). `setFr(off)` disables the test account
+    and revokes its sessions, so a tab in the Reach is refused at once and comes home; `setFr(on)` enables it again and
+    refreshes its claims, with its test nation as it was. `close` deletes the test account, its nation, its private
+    half, its summaries and its space records in the Reach, and the pair.
+  - **Shut to a test account** (`functions/accounts.js`): the ops that act in the real world (closing the account,
+    recovery, linking, the Shop, the holder's own role) are refused inside with `fr_outside`, and the page's own
+    account panel is shut there too (`FR_PANEL`), because a sign-in linked in the Reach would belong to the test
+    account. The Reach's test account can never start the way in again from inside, nor sign in anonymously: both are
+    guarded in `src/shim.js`.
+  - **Not in the gate's registry.** `frEnter` and `frLeave` are deliberately out of `CA_OPS`: the registry is for ops
+    that must be dark before a feature ships, and these two are how the Reach is reached at all. The role, its record
+    and "I understand" are the gate, and they are checked on the server on every entry.
+- **Decided while building it.**
+  - The way in opens on the server's stamp, not on this browser's estimate of it. A press of "I understand" shows up at
+    once in the holder's own copy of the record (the shim reads snapshots with `serverTimestamps: 'estimate'`), and
+    `frEnter` asks the server again, so the button waits for the write to land. Without that wait, a press straight
+    after "I understand" was refused (the Reach's browser suite, 9 December 2026).
+  - An admin sees the page as an admin, but enters only as a holder: the button is shut for an admin who has not been
+    given the role and pressed "I understand", exactly as the server has it.
+  - `frLeave` leaves the pair and the test nation where they are. Coming back is the same account and the same nation,
+    which is what a tester wants between sittings; the reset (PR 17) is what clears the Reach.
+- **Known gaps, for the pull requests after this one.** Nothing yet says on every page that this is a test session (the
+  switcher, banner and watermark, PR 7); the Shop, fading and the real tallies are not yet kept apart (PR 8); the
+  Reach's clock is still the world's (PR 9); writes in `forbidden` fire no trigger (PR 4, PR 11); and a test nation is
+  cleared by the reset (PR 17), not by leaving.
+- **Acceptance.**
+  - A holder enters from their own page with no new sign-in, founds the test nation in the Reach, plays there and comes
+    home to their own nation, which is as they left it, on the server and in this browser.
+  - A registered session survives the round trip: the holder's own account is still signed in and still a holder when
+    the tab comes home, and the test account is registered while it is in there.
+  - A player without the role, and a holder before "I understand", are refused by the server.
+  - A test account's save naming a real region, or anything of its naming `(default)`, is refused; its tab asks the
+    real database for nothing at all while it is in the Reach.
+  - An admin's own test account has the Reach's own tools in there (the claim `fra`, which only that database's rules
+    honour) and nothing of the real world's: the admin portal and its callable are shut to it.
+  - The role taken away disables the test account and revokes its sessions; given again, it opens with its nation
+    still there. Closing the real account takes the test account and its nation in the Reach with it.
+- **Tests.**
+  - `test/forbidden-enter.test.mjs` (in `test:fx`): the caller-aware computer nations through `asCaller`, `registered`
+    with `frr`, why the two ops stay out of the gate's registry, the order of `frEnter`'s checks, the wiring of shut,
+    open and delete, the page's `FR_IN`, `LS_SUF`, `HOME_REG` and proposed name run in a `vm` against four states of
+    this browser's storage, the second app and the two anonymous-sign-in guards with `FR_PANEL`, and the order of
+    operations in `frEnterGo` and `frLeaveGo`.
+  - `test/forbidden-reach.test.mjs` (in `test:fx`): the page's two faces, the button shut before the stamp and while
+    the stamp is on its way, the refusal shown on the page, and the French of all of it.
+  - `test/forbidden-enter-acct.test.mjs` (in `test:admin`): the server's side through the Functions emulator. Every
+    refusal, the claims as the test account's own token carries them, the pair in `(default)` and nowhere else, the
+    custom token signing in and founding in `forbidden`, a save naming a real region refused, the ops shut inside, the
+    role off and on, and `close` taking the test account, its nation and the pair.
+  - `test/forbidden-db.test.mjs` (in `test:fx`): `fra` in the wall's `isAdmin()`, and nowhere in `firestore.rules`.
+  - The browser suite `forbidden-enter` (`test/forbidden-enter-e2e.mjs`, group 10): the whole round trip in a real game
+    page, with every request counted against the database it names and the two nations' copies in this browser read
+    apart.
+- **Depends on** 3, 4, 5. The role is the gate, so these ops are not in the ship-dark registry (see Scope).
 
 ### 7. The switcher, the banner and the watermark (#767)
 

@@ -9,6 +9,8 @@ const closed = (N, k) => !!(N && N.rch && typeof N.rch === 'object' && N.rch[k] 
 import { cabinetAffinity } from './affinity.js';
 import { RS_AL_PROJ, RS_AL_SCALE, rsAlNeed, rsAlCost } from './research-rules.js';
 import DATA from './civic-data.json' with { type: 'json' };
+import { inFr } from './db.js';
+import { FR_DATA } from './forbidden.js';
 import { FADE, fadeClock } from './fade-rules.js';
 import { AL_TYPES, AL_ACCESS, AL_RES, AL_PROJECTS, AL_LEVELS, AL_XP, AL_ALLY_MIN, AL_FOUND_POP, AL_REL_MAX, AL_REL_NOTICE, alLevel, alPlaces, alRelLive,
   AL_TY_PJ, alSeats, AL_SEAT_POP, AL_CLASH, AL_VOTE, AL_TYPE_WAIT, AL_XP_TY, AL_STUDIES, AL_STUDY_DAYS, AL_CT_LEVELS,
@@ -66,8 +68,24 @@ import { SC_KEEP, SC_AL_MAX, SC_MSG, scDay, scContents, scTotal } from './supply
      alliances/{aid}/priv/plan  a defence pact's war planner {tg, tn, at, end, by, t, nt, p {uid: t}}, read by members
      alMarks/{uid}          {l: [{aid, an, t, q}]}: the alliances a nation left within AL_GRANT.left of a grant, read by
                             all (the Gate sees it on a request to join) */
-export const NPC = new Map(DATA.regions.flatMap(r => r.npcs.map(n => [n.id, { ...n, reg: r.id }])));
-export function syncNPCTable(){for(const r of DATA.regions)for(const n of r.npcs)if(!NPC.has(n.id))NPC.set(n.id,{...n,reg:r.id});}
+/* The computer nations of the caller's world (docs/forbidden-reach.md; part 0, PR 6). There are two tables: the real
+   regions', which every real call sees, and the Forbidden Reach's own (civic-data.json keeps the region apart, as
+   hidden, so DATA.regions is exactly the real world's). NPC answers from the caller's: a Forbidden Reach test account
+   reads and writes that region's database (functions/db.js), and only such a caller is ever told of its computer
+   nations; a real caller never learns them, from here or anywhere else. Nothing else changes: every use below asks
+   NPC.get or NPC.has, as it always did. */
+const REAL_NPC = new Map(DATA.regions.flatMap(r => r.npcs.map(n => [n.id, { ...n, reg: r.id }])));
+const FR_NPC = new Map(FR_DATA ? FR_DATA.npcs.map(n => [n.id, { ...n, reg: FR_DATA.id }]) : []);
+const npcTable = () => inFr() ? FR_NPC : REAL_NPC;
+export const NPC = Object.freeze({
+  get: id => npcTable().get(id),
+  has: id => npcTable().has(id),
+  /* for the tests and the jobs: the caller's table as it stands */
+  table: npcTable
+});
+/* the exiles of Haalesh, settled as a computer nation of Cloudspine while the server runs (functions/exile-npc.js):
+   the real world's table alone, which is the only one DATA.regions makes */
+export function syncNPCTable(){for(const r of DATA.regions)for(const n of r.npcs)if(!REAL_NPC.has(n.id))REAL_NPC.set(n.id,{...n,reg:r.id});}
 /* the computer nations' own alliances (NPC_BLOCS in the game): their members cannot be invited */
 const BLOC = new Set(['npc-vellmark', 'npc-karvesk', 'npc-lucanto', 'npc-ilsund', 'npc-marrowmere']);
 const line = (x, max) => typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '';

@@ -119,10 +119,11 @@ test('its computer nations are in no real region’s list, on the page or on the
   const server = new Set(DATA.regions.flatMap(R => R.npcs.map(n => n.id)));
   for (const id of ids) assert.equal(server.has(id), false, id + ' is not among the server’s computer nations');
   assert.deepEqual(DATA.hidden.npcs.map(n => n.id), ids, 'they are carried apart, with the region');
-  /* the referee (functions/alliances.js NPC, filled from DATA.regions) keeps one table for the whole instance, so it
-     learns the Reach's nations in PR 6 with the test accounts that can fight them, and never for a real caller */
-  assert.match(read('functions/alliances.js'), /DATA\.regions\.flatMap/, 'the referee’s table is built from the real regions alone');
-  assert.doesNotMatch(read('functions/alliances.js'), /DATA\.hidden/, 'and never from the hidden one');
+  /* the referee (functions/alliances.js NPC) kept one table for the whole instance until PR 6, which made it the
+     caller's: the real regions' for every real caller, the Reach's own for one of its test accounts, who are the first
+     callers that can fight them (test/forbidden-enter.test.mjs puts both tables to the test) */
+  assert.match(read('functions/alliances.js'), /const REAL_NPC = new Map\(DATA\.regions\.flatMap/, 'the real caller’s table is built from the real regions alone');
+  assert.match(read('functions/alliances.js'), /const npcTable = \(\) => inFr\(\) \? FR_NPC : REAL_NPC;/, 'and the Reach’s is reached only from inside it');
 });
 
 test('loadWorld returns the region apart, and civic-data.json carries it apart in the same way', () => {
@@ -182,7 +183,8 @@ test('the way in is the admin’s alone, and the observing tab reads the Reach�
 test('the shim sends an observing tab to the Reach’s database, and only that tab', () => {
   assert.match(shim, /function observingFr\(\) \{ return SS\.get\(SS_OBSERVE\) === FR_REGION && !pviewing\(\); \}/, 'it knows the tab is observing the Reach');
   assert.match(shim, /if \(observingFr\(\)\) \{\n      var frFs = E\.frDb\(app\);\n      if \(frFs\) \{ A\.fs = fs = frFs; A\.dbPath = FR_REGION; \}\n    \}/, 'and then reads it through PR 4’s handle');
-  assert.equal((shim.match(/E\.frDb\(/g) || []).length, 1, 'the one call');
+  /* PR 6 adds the second: a tab in the Reach itself, on the test account's own Firebase app (test/forbidden-enter.test.mjs) */
+  assert.equal((shim.match(/E\.frDb\(/g) || []).length, 2, 'the two calls, both in boot');
   /* the REST reads name the same database, so a count never answers from the real world while the rest of the tab
      reads the Reach */
   assert.doesNotMatch(shim, /databases\/\(default\)\/documents/, 'no read is pinned to (default) any more');
