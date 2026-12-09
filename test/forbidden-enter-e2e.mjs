@@ -140,6 +140,26 @@ check('and nothing of its progress: it starts as a new nation does, its capital 
 check('its summary is in the Reach’s database too', !!(await frGet('summaries/' + frUid)));
 check('and nothing of it in the real world’s', (await nationDoc(frUid)) === null);
 
+/* Region and world chat belong to the Reach's database, and the test nation can actually speak there. */
+await P.click('.rgc-btn');
+await P.waitForSelector('#rgc-dock:not([hidden])');
+await P.fill('#rgc-x', 'Greetings from the test region.');
+await P.press('#rgc-x', 'Enter');
+check('the test nation can send a line in the Reach region chat', await until(async () => await P.$$eval('#rgc-list .rgc-l[data-id]', list => list.some(li => li.querySelector('.rgc-x')?.textContent === 'Greetings from the test region.')) && !(await text(P, '#rgc-msg')), 15000), await text(P, '#rgc-msg'));
+const reachChatId = await P.$$eval('#rgc-list .rgc-l', list => list.find(li => li.querySelector('.rgc-x')?.textContent === 'Greetings from the test region.')?.dataset.id || '');
+check('the line is stored only in the Reach database', !!reachChatId && !!(await frGet('rchat/forbidden/chat/' + reachChatId))
+  && (await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/rchat/forbidden/chat/${reachChatId}`, { headers: OWNER })).status === 404);
+await P.click('#rgc-tab-world');
+await sleep(1700);
+await P.fill('#rgc-x', 'Greetings to the test world.');
+await P.press('#rgc-x', 'Enter');
+check('the test nation can also send to the Reach world chat', await until(async () => await P.$$eval('#rgc-list .rgc-l[data-id]', list => list.some(li => li.querySelector('.rgc-x')?.textContent === 'Greetings to the test world.')) && !(await text(P, '#rgc-msg')), 15000), await text(P, '#rgc-msg'));
+const reachWorldId = await P.$$eval('#rgc-list .rgc-l', list => list.find(li => li.querySelector('.rgc-x')?.textContent === 'Greetings to the test world.')?.dataset.id || '');
+check('the world line stays in the Reach database', !!reachWorldId && !!(await frGet('rchat/world/chat/' + reachWorldId))
+  && (await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/rchat/world/chat/${reachWorldId}`, { headers: OWNER })).status === 404);
+await P.click('[data-rgc="close"]');
+
+
 /* the page, now that the test nation has one */
 check('the page knows it is in there, and that it holds no role of its own', await until(async () => (await who(P)).in, 25000) && !(await who(P)).role, JSON.stringify(await who(P)));
 check('the Reach’s page is in the menu', await until(() => menuHas(P), 15000));
