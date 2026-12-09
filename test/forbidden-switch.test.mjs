@@ -35,8 +35,9 @@ function page({frRole=false,frIn=false,isOwner=false,obs='',pv=null,lang='en',ac
     adminMentorRole:()=>'',ADMX:{player:null},EXT_PAGES:[],NAV_LABELS:{},NAV_WORDS:{},NAV_ICONS:{},VIEWS_EXT:{},
     NAV_SVG:p=>'<svg>'+p+'</svg>',ADM_ICONS:{},ADM_VIEWS:[],navGroups:()=>[{k:'x',l:'X',items:[['forbidden','Forbidden Reach']]}],
     shell:()=>'the game',go:()=>{},admShell:(v,b)=>b,adminRequest:async()=>({}),toast:()=>{},render:()=>{ctx.renders++;},renders:0,
-    /* the game's own after-every-drawing hook, which the watermark's painter wraps */
-    navAfter:()=>{},
+    /* the game's own after-every-drawing hook, which the watermark's painter wraps, and the founding page, which
+       the Reach's own founding wraps */
+    navAfter:()=>{},foundView:()=>'the charter',
     setTimeout:f=>{ctx.timers.push(f);return 0;},timers:[],document:{addEventListener(){},documentElement:{setAttribute(){}}},
     localStorage:store(mark===null?null:{'edictum.fr.mark':mark}),sessionStorage:store(),
     location:{hash:'#'+hash},history:{replaceState(){}},

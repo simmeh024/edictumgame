@@ -65094,6 +65094,9 @@ async function connect(){
   publishSync();
   /* the nation's own save is read (or could not be): what waits for it may be put in now (ppvApply) */
   S.ownIn=true;
+  /* in the Reach with no test nation yet: the Ministry founds it from the particulars this tab carried in, and no
+     founding page is shown (the Forbidden Reach section, frFoundNow; part 0, PR 7) */
+  if(FR_IN&&!S.nation&&!OBS&&!PV)try{frFoundNow();}catch(e){console.warn('the Reach could not found the test nation',e);}
   civicRefresh();
   /* Three listeners: this region's nations in full; every region's Moon, Mars and belt data (space/,
      only nations that have any); this region's board. Nothing else of other regions is downloaded:
@@ -139642,6 +139645,7 @@ function fbrView(){
 function fbrGo(how){
   if(FBR.goBusy||(how==='frEnter'?FR_IN||!fbrOk():!FR_IN))return;
   frSwapKeep();
+  if(how==='frEnter')frSeedKeep();
   FBR.goBusy=true;FBR.goErr='';render();
   Promise.resolve(window.claude.use('user')).then(u=>u&&typeof u[how]==='function'?u[how]():Promise.reject(new Error('this browser is not ready')))
     .then(()=>{},e=>{FBR.goBusy=false;
@@ -139755,6 +139759,70 @@ go=(f=>function(v){if(v==='admin-forbidden'&&S.view!=='admin-forbidden')Object.a
    Who sees it: a holder of the role, and a tab in the Reach. An admin without the role sees the page (fbrMay) but no
    switch, because there is nothing for them to switch to; a tab observing or in the player view sees none of it. */
 function frSwapMay(){return fbrHolds()||FR_IN;}
+/* ── the test nation, founded with no founding page (part 0, PR 7) ──
+   A tester goes into the Reach to try the game, not to fill in the charter again. So the Ministry founds their test
+   nation for them: the name, flag and particulars of their own nation are kept in this tab as the switch is pressed
+   (frSeedKeep, beside frSwapKeep), and the Reach's page uses them the moment it knows there is no test nation yet
+   (connect, where the account's own record has been read). Nothing else comes along: the founding principles keep
+   their own defaults, and the nation starts as any new one does, with no capital on the map, the first edicts on the
+   desk and the tutorial at its first task. Nothing of this reaches the server, which hands over the name alone.
+   If the seed is not there (a tab that went in before this build, or a browser with no copy of the player's nation)
+   or the founding is refused (a name the Reach already has), the founding page appears as it did, with the name in
+   it, and the tester founds by hand. */
+const FR_SEED_KEY='edictum.fr.seed';
+/* what the founding page itself asks for, and nothing more: no progress, and nothing written later in Settings */
+const FR_SEED=['name','pretitle','motto','capital','leader','currency','animal','demonym','flag'];
+const FRF={tried:false,on:false};
+function frSeedKeep(){
+  if(FR_IN)return;
+  try{const n=S.nation;
+    if(!n||!n.name)return;
+    const o={};
+    for(const k of FR_SEED)if(n[k]!==undefined&&n[k]!==null)o[k]=clone(n[k]);
+    sessionStorage.setItem(FR_SEED_KEY,JSON.stringify(o));}catch(e){}
+}
+function frSeedRead(){
+  try{const o=JSON.parse(sessionStorage.getItem(FR_SEED_KEY)||'null');
+    if(!o||typeof o!=='object'||typeof o.name!=='string'||!o.name.trim())return null;
+    const d={};
+    for(const k of FR_SEED){const v=o[k];
+      if(k==='flag'){if(v&&typeof v==='object')d.flag=v;}
+      else if(typeof v==='string'&&v.trim())d[k]=v.slice(0,80);}
+    return d.name?d:null;}catch(e){return null;}
+}
+function frFoundNow(){
+  if(!FR_IN||S.nation||FRF.tried||OBS||PV)return false;
+  const seed=frSeedRead();
+  if(!seed)return false;
+  FRF.tried=true;
+  const d=newDraft();
+  for(const k of FR_SEED)if(seed[k]!==undefined)d[k]=clone(seed[k]);
+  d.demonym=seed.demonym||demonymOf(d.name);d.demonymTouched=true;d.nmAuto=false;
+  S.draft=d;S.foundFull=true;S.foundErr='';FRF.on=true;
+  render();
+  /* the founding the page itself does, region and all: it waits for the Reach's records and tries again on its own,
+     and anything it refuses lands on the charter with the reason on it (found) */
+  try{found();}catch(e){FRF.on=false;S.foundErr=(e&&e.message)||'The test nation could not be founded just now.';render();}
+  return true;
+}
+/* while it happens: a word, not the charter */
+function frFoundWait(){
+  const fr=fbrFr(),w=(en,f)=>fr?f:en,nm=(S.draft&&S.draft.name)||frDraftName();
+  return `<div class="found fr-found" data-no-tr>
+    <header class="found-head"><span class="wordmark">Edictum</span><span class="brand-sub">${w('Region of the Forbidden Reach','Région des Confins interdits')}</span></header>
+    <h1 class="h1">${w('Setting up','Mise en place de')} ${esc(nm)}</h1>
+    <p class="lede">${w('The Ministry is founding your test nation, with the name, flag and particulars of your own. A moment.','Le ministère fonde votre nation d’essai, avec le nom, le drapeau et les particularités de la vôtre. Un instant.')}</p></div>`;
+}
+/* The tab goes in on the page the switch was pressed on, and the Reach's own page is where the way in is: the hash
+   would pull the new nation's first page straight back to it. The founding the Ministry does lands on the nation,
+   as founding by hand does, and the tester's first sight of the Reach is their own test nation. */
+found=(f=>function(){const r=f.apply(this,arguments);
+  if(FRF.on&&S.nation){FRF.on=false;try{if((location.hash||'')!=='#nation')history.replaceState(null,'','#nation');}catch(e){}S.view='nation';render();}
+  return r;})(found);
+/* and from the first paint, not only once the founding starts: a tab on its way into the Reach has nothing to found
+   yet (the account's own record is still being read), and the front page in the meantime is not what a tester came
+   for. With no seed kept, or once the founding has been refused, the page is the game's own again. */
+foundView=(f=>function(){return FR_IN&&!S.nation&&!S.foundErr&&!OBS&&!PV&&(FRF.on||!FRF.tried&&!!frSeedRead())?frFoundWait():f.apply(this,arguments);})(foundView);
 /* the page each side was left on, kept for this tab alone: the Reach and the real nation remember their own, so coming
    home lands where the player was, not on the page they were on in the Reach. What is kept here is read, and removed,
    beside FR_IN at the top of the script, before anything reads the hash. */
