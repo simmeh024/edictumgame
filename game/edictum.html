@@ -28322,7 +28322,7 @@ function cityColHint(T,i){try{return lndHarbours(S.nation).length&&lndCityCols(T
 function maxCities(T,i){return Math.min(MAX_CITIES,mileOf(S.nation).cities+areaCities(myArea(T,i))+(cityBonusOpen(S.nation)?1:0)+(cityGoldOpen(S.nation)?1:0));}
 function nationHas(n,key){return cityList(n).some(c=>(c.b||[]).some(b=>b.k===key));}
 function buildProblem(n,ct,key,st){
-  const B=BUILDINGS[key];if(key==='warehouse'&&!pgAvailable(n,'warehouse'))return {k:'intro',t:'Warehouse plans appear when any resource reaches 280 storage.'};if(whBusy(ct))return {k:'busy',t:'Finish or cancel this city’s Warehouse upgrade before starting other construction.'};
+  const B=BUILDINGS[key];if(key==='warehouse'&&!pgAvailable(n,'warehouse'))return {k:'intro',t:'Warehouse plans appear when any resource reaches 280 storage.'};
   {const T=territory();if(ct.hi>=0&&T.list[ct.hi]&&T.list[ct.hi].id!==myId())return {k:'occ',t:'The city is occupied.'};}
   if(!bldUnlocked(n,key))return {k:'lock',t:'Unlocks at '+fmtPopShort(bldUnlockAt(key))+' people.'};{const q=bldProblemX(n,ct,key);if(q)return q;}
   if(ct.done.includes(key)||ct.prog.some(b=>b.k===key))return {k:'have',t:ct.done.includes(key)?'Already built here.':'Already under way or queued here.'};
@@ -28336,7 +28336,9 @@ function buildProblem(n,ct,key,st){
   if(miss.length)return {k:'cost',t:'You need '+list(miss)+' more.'};
   return null;
 }
-function myCityStates(){const T=territory(),CS=cityState(T);return {T,CS,mine:CS.all.filter(c=>c.fid===myId()),held:CS.all.filter(c=>c.active&&T.list[c.hi]&&T.list[c.hi].me&&c.fid!==myId())};}
+/* A city whose hex was peacefully handed away is no longer on its former holder’s desk. Keep the record: the land may
+   return, and the map still needs the city’s history. A city taken in war remains visible as occupied. */
+function myCityStates(){const T=territory(),CS=cityState(T);return {T,CS,mine:CS.all.filter(c=>c.fid===myId()&&!(c.hi>=0&&c.hi!==c.fi&&T.occ&&T.occ[c.c]===0)),held:CS.all.filter(c=>c.active&&T.list[c.hi]&&T.list[c.hi].me&&c.fid!==myId())};}
 /* where a city may stand at all: on land you hold, at least CITY_MIN_DIST from every city (the limit on how many you
    may found comes after, in cityProblem) */
 function citySpotProblem(cell,T){
@@ -28582,7 +28584,7 @@ function catalog(ct,n,st){
   const busy=ct.prog.length>0,full=ct.done.length+ct.prog.length>=slotsOf(ct),qfull=busy&&typeof bqWaiting==='function'&&bqWaiting(n,Date.now()).length>=bqCap(Date.now());
   const head=(full?blkFullHtml(ct,busy):busy?c3BusyHint(ct,qfull):'')+(qbMs(n)?`<p class="hint cx-sfb">Your ${QB_ORD[qbNth(n)-2]} building goes up in <b>${esc(fmtDur(qbMs(n)))}</b> instead of hours, whichever you choose (a wonder takes its usual time).</p>`:'');
   /* four groups: ready to build, short of materials, coming later (locked: what unlocks them) and built already; a
-     building held up only by the city (no free block, the queue, a Warehouse upgrade) counts as ready or short */
+     building held up only by the city (no free block or a full queue) counts as ready or short */
   const G={ready:[],cost:[],later:[],have:[]};
   for(const [cat] of BLD_CATS.filter(([cat])=>!S.cxCat||S.cxCat==='all'||S.cxCat===cat))for(const k of bldCatKeys(cat,n,ct)){
     const p=buildProblem(n,ct,k,st),city=p&&(p.k==='room'||p.k==='busy'||p.k==='occ'),here=ct.done.includes(k)||ct.prog.some(b=>b.k===k);
@@ -28967,9 +28969,10 @@ function ctxOf(id){
   for(const ct of CS.all){if(!ct.active||ct.hi!==i)continue;if(ct.done.includes('harbour'))z.coast=1;else if(isCoastal(ct.c))z.coast=Math.max(z.coast,0.5);if(ct.done.includes('fortress'))z.forts++;if(ct.done.includes('barracks'))z.barracks++;more(ct.done);}
   return z;
 }
-function baseScores(n,id,focus,tr){
+/* Keep the nation record itself for building bonuses; only the stats may come from history. */
+function baseScores(n,id,focus,tr,stats){
   const x=ctxOf(id),g=cabFx(n).games,p=pol(n),sc={};
-  for(const k of Object.keys(GAME_EVENTS)){const E=GAME_EVENTS[k];let v=E.f(n.s,x)+g;if(E.sport&&p.sportsAcademy)v+=8;if(k===focus)v+=FOCUS_BONUS;v+=gmTrPts(tr,k);if(p.enhancedSport)v*=1.1;sc[k]=Math.round(Math.max(0,v)*10)/10;}
+  for(const k of Object.keys(GAME_EVENTS)){const E=GAME_EVENTS[k];let v=E.f(stats||n.s,x)+g;if(E.sport&&p.sportsAcademy)v+=8;if(k===focus)v+=FOCUS_BONUS;v+=gmTrPts(tr,k);if(p.enhancedSport)v*=1.1;sc[k]=Math.round(Math.max(0,v)*10)/10;}
   return sc;
 }
 const formOf=(id,e,ev)=>(hash(id+':'+e+':'+ev)%2401)/100-12;
@@ -28993,7 +28996,7 @@ function gamesStatsAt(n,t){
 let gamesMemo={k:'',v:null};
 function gamesResults(e){
   const past=e<edOf(b1Now()),end=edStart(e+1);
-  const docs=allNations().filter(x=>!x.npc).map(x=>x.id+':'+((entryOf(x.n,e)||{}).t||0)).join('|'),k=e+(past?'p':'c')+'#'+docs+'#'+gamesBids(e).map(b=>b.id+(b.sw||'')+(b.st<edStart(e)?'':'?')).join(',');
+  const docs=allNations().filter(x=>!x.npc).map(x=>x.id+':'+((entryOf(x.n,e)||{}).t||0)+':'+(x.n.updatedAt||0)).join('|'),k=e+(past?'p':'c')+'#'+Math.floor(Date.now()/60000)+'#'+docs+'#'+gamesBids(e).map(b=>b.id+(b.sw||'')+(b.st<edStart(e)?'':'?')).join(',');
   if(gamesMemo.k===k)return gamesMemo.v;
   const host=gamesHost(e),evs=edEvents(e),parts=[],boy=[];
   for(const x of allNations()){
@@ -29001,7 +29004,7 @@ function gamesResults(e){
     const en=entryOf(x.n,e);if(!en)continue;
     /* a team that stays home (a boycott) is in no event, and is listed apart */
     if(en.bo&&x.id!==host.id){boy.push({id:x.id,n:x.n,me:!!x.me,bo:en.bo,bt:en.bt||en.t});continue;}
-    {const st=past?gamesStatsAt(x.n,end):null,mx=baseScores(st?{...x.n,s:st}:x.n,x.id,en.f||null,en.tr),sc={};for(const k of Object.keys(en.sc))sc[k]=Math.min(en.sc[k],(mx[k]||0)+3);parts.push({id:x.id,n:x.n,me:!!x.me,sc,f:en.f,m:en.m||null,tr:en.tr||null,dq:!!en.es&&dqOf(x.id,e)});}
+    {const st=past?gamesStatsAt(x.n,end):null,mx=baseScores(x.n,x.id,en.f||null,en.tr,st),sc={};for(const k of Object.keys(en.sc))sc[k]=Math.min(en.sc[k],(mx[k]||0)+3);parts.push({id:x.id,n:x.n,me:!!x.me,sc,f:en.f,m:en.m||null,tr:en.tr||null,dq:!!en.es&&dqOf(x.id,e)});}
   }
   /* b: the score before the day itself (what the page shows during the week); d: the roll on the day, once it is over */
   const res={};
@@ -74503,7 +74506,7 @@ function whQuote(n,to){const base=bCost(n,'warehouse',true);return {cost:bMateri
 function whUpgradeProblem(n,ct,st,now=Date.now()){
   if(!ct||ct.fid!==myId()||!ct.active||ct.hi!==territory().byId[myId()])return 'Only the city’s founder can upgrade a warehouse it currently holds.';
   const b=whRecord(ct);if(!b||b.d>now)return 'Complete the Warehouse first.';if(whBusy(ct,now))return 'A warehouse upgrade is already under way.';
-  const lv=whLevel(b,now);if(lv>=4)return 'This Warehouse is fully upgraded.';if(ct.prog.length)return 'Finish or cancel the city’s current building queue before upgrading.';
+  const lv=whLevel(b,now);if(lv>=4)return 'This Warehouse is fully upgraded.';
   const missing=lacking(whQuote(n,lv+1).cost,st);return missing.length?'You need '+list(missing)+' more.':'';
 }
 function whUpgrade(cid){
@@ -74529,7 +74532,7 @@ function whRow(ct,b,mine,now,html){
 }
 function whSummary(n,now){const entries=whEntries(n).filter(e=>e.b.d<=now);return `<p class="hint wh-summary">Capacity: <b>${stockCap(n,now)} of every resource</b> · ${STOCK_CAP} base${entries.length?' + '+entries.length+' working '+(entries.length===1?'Warehouse':'Warehouses'):'. Build a Warehouse in each city to expand it.'}${n.policies?.warehouseRacks?' · racking +200':''}${n.policies?.warehouseArchive?' · archive reserve −200':''}. Resources already stored are retained if capacity falls; further production pauses for any resource over its limit.</p>`;}
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||!S.nation)return;if(el.dataset.act==='wh-upgrade')whUpgrade(el.dataset.id);if(el.dataset.act==='wh-cancel')whCancel(el.dataset.id);});
-HELP_EXT.push({k:'warehouses',t:'Warehouses and resource storage',body:()=>'<p>Your nation starts with room for 400 of each resource. One Warehouse may be built in every city, using one building slot. It adds 400 storage, then four upgrades add 800, 1,200, 2,000 and 3,000 more: each warehouse contributes 400, 1,200, 2,400, 4,400 or 7,400 capacity per resource. Warehouses in cities you hold add together.</p><p>Base construction costs 36 timber, 20 iron and 15 goods and takes four hours. Each upgrade doubles that base material cost. The four upgrade durations are 8, 16, 24 and 36 hours, before cabinet modifiers. Old capacity stays usable during work, and new capacity begins only at completion. The city cannot run other construction at the same time as an upgrade. Cancelling returns half the upgrade materials. Each final-tier completion awards its builder two land credits once.</p><p>Two warehouse edicts become eligible only after you hold a completed warehouse of your own. Standardised racking adds 200 national capacity per resource; reserving room for archives removes 200. Those policy adjustments apply once nationally while you hold a working warehouse. Losing or demolishing storage keeps existing resources; production resumes when the stock falls below its current capacity.</p>'});
+HELP_EXT.push({k:'warehouses',t:'Warehouses and resource storage',body:()=>'<p>Your nation starts with room for 400 of each resource. One Warehouse may be built in every city, using one building slot. It adds 400 storage, then four upgrades add 800, 1,200, 2,000 and 3,000 more: each warehouse contributes 400, 1,200, 2,400, 4,400 or 7,400 capacity per resource. Warehouses in cities you hold add together.</p><p>Base construction costs 36 timber, 20 iron and 15 goods and takes four hours. Each upgrade doubles that base material cost. The four upgrade durations are 8, 16, 24 and 36 hours, before cabinet modifiers. Old capacity stays usable during work, and new capacity begins only at completion. Other construction can continue during the upgrade. Cancelling returns half the upgrade materials. Each final-tier completion awards its builder two land credits once.</p><p>Two warehouse edicts become eligible only after you hold a completed warehouse of your own. Standardised racking adds 200 national capacity per resource; reserving room for archives removes 200. Those policy adjustments apply once nationally while you hold a working warehouse. Losing or demolishing storage keeps existing resources; production resumes when the stock falls below its current capacity.</p>'});
 
 
 /* ── navigation memory, search, long-page sections and actionable requirements ── */
@@ -132241,9 +132244,9 @@ function anAdopt(){
   if(bits.length&&!anClub()&&!keep){toast(`This composition uses the Chancery Club’s ${list(bits)}.`);return;}
   {const w=anCvWhy(c.st,n);if(w&&!keep){toast(w+'.');return;}}
   const nm=c.nm||anTitleIdea(n,c.s),ly=c.ly||'';
-  const m=clone(n),an={nm,s:c.s,v:c.v,st:c.st,mo:c.mo,k:c.k,sc:c.sc,bpm:c.bpm,du:c.du,ins:c.ins.slice(),at:keep&&a0.at&&nm===a0.nm?a0.at:Date.now()};if(c.mv&&c.mv.length)an.mv=clone(c.mv);
+  const m=clone(n),an={nm,s:c.s,v:c.v,st:c.st,mo:c.mo,k:c.k,sc:c.sc,bpm:c.bpm,du:c.du,ins:c.ins.slice(),at:keep&&a0.at&&nm===a0.nm?a0.at:Date.now()};if(c.mv&&c.mv.length)an.mv=clone(c.mv);for(const k of ['ts','fm','sx','mx'])if(c[k])an[k]=clone(c[k]);
   if(ly.trim())an.ly=1;m.anth=an;if(ly.trim())m.anthL=ly;else delete m.anthL;m.anthem=nm;
-  commit(m);if(!S.nation||anMusic(anOf(S.nation))!==anMusic(an)){toast('The anthem could not be adopted here.');return;}
+  commit(m);if(!S.nation||anMusic(anOf(S.nation))!==anMusic(c)){toast('The anthem could not be adopted here.');return;}
   try{saveSoon();}catch(e){}
   AN.d.nm=nm;AN.src=anSig(AN.d);AN.hist=[];AN.fut=[];sdrDrop('anthem');AN.ask='';
   try{sfx('stamp',0);}catch(e){}toast(`“${nm}” is now the national anthem of ${n.name}.`);anPaint();
@@ -133669,7 +133672,7 @@ function siDelta(n,v){
     const a=n[k],b=v[k];if(a===b)continue;
     if(!(k in v)){d[k]=SI_GONE;continue;}
     if(a&&b&&typeof a==='object'&&typeof b==='object'&&JSON.stringify(a)===JSON.stringify(b))continue;
-    d[k]=b;
+    d[k]=b&&typeof b==='object'?clone(b):b;
   }
   return d;
 }
