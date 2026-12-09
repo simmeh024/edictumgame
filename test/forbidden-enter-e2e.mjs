@@ -257,7 +257,10 @@ await ready(P);
 await until(async () => (await reg(P)) === FR && (await who(P)).nation === 'Testerland', 30000);
 const wasFounded = await P.evaluate(() => G.S.nation.founded);
 await goTo(P, 'settings');
-await until(async () => !!(await P.$('[data-act="dissolve-ask"]')), 15000);
+/* the Danger zone is in the Account pane, and Settings draws every pane: the rail has to open this one */
+await until(async () => !!(await P.$('#sg-tab-account')), 15000);
+await P.click('#sg-tab-account');
+await until(async () => !!(await P.$('#set-dissolve')), 15000);
 check('the Danger zone says what follows a dissolve in there', /A new test nation is then founded for you/.test(await text(P, '#set-dissolve')), await text(P, '#set-dissolve'));
 check('and it offers no way to delete the account itself', !(await P.$('#set-delete')) && !!(await P.$('#set-restart')));
 await P.click('[data-act="dissolve-ask"]');
