@@ -31,7 +31,7 @@ await A.click(`[data-act="wh-upgrade"][data-id="${cid}"]`);let s1=await stock();
 check('the first upgrade charges double the base material cost',Object.entries(quote.cost).every(([r,v])=>Math.abs(s0[r]-s1[r]-v)<.3));
 check('capacity stays at the old tier while upgrading',await cap()===800&&(await record(cid)).wu?.l===1);
 if(await A.locator(`[data-act="ct-open"][data-id="${cid}"]`).getAttribute('aria-expanded')!=='true')await A.click(`[data-act="ct-open"][data-id="${cid}"]`);
-check('the city cannot run other construction during its upgrade',await A.locator(`#city-${cid} [data-act="ct-build"]`).count()>0&&await A.locator(`#city-${cid} [data-act="ct-build"]:not([disabled])`).count()===0);
+check('builders can start other construction during the Warehouse upgrade',await A.locator(`#city-${cid} [data-act="ct-build"]:not([disabled])`).count()>0);
 /* Cancel asks first (it loses half the materials); Stop work goes ahead */
 if(await A.locator('#cx-drw').count())await A.click('#cx-drw .cx-drw-x');await A.click(`[data-act="wh-cancel"][data-id="${cid}"]`);await A.click('.stop-ask [data-stop-ok="1"]');const cancelled=await stock();
 check('cancelling preserves the old Warehouse and refunds half the paid materials',!(await record(cid)).wu&&await cap()===800&&Object.entries(quote.cost).every(([r,v])=>Math.abs(cancelled[r]-s1[r]-Math.floor(v/2))<.3));
