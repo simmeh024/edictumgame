@@ -667,7 +667,7 @@ account by custom token" under Decisions above for why it is a second account.
     apart.
 - **Depends on** 3, 4, 5. The role is the gate, so these ops are not in the ship-dark registry (see Scope).
 
-### 7. The switcher, the banner and the watermark (this PR, #767)
+### 7. The switcher, the banner and the watermark (merged, #1027, #1028, #1030; issue #767 closed)
 
 The menu switch is the way in and the way home. A test session also says on every page what it is, so a tester always knows which nation a tab is
 playing, and a picture of a test session cannot be taken for the real game. All of it is in the game's own Reach
@@ -755,7 +755,9 @@ section (`game/edictum.html`); no server operation and no rule changed.
     landing on the new nation, the word on the page while it happens, the charter with the reason on it when the
     founding is refused, and a dissolve in the Reach founding the next one at once while Start over keeps its page.
     Both of this file's own wrappers (`found`, `dissolve`) run as the section loads, so every page test of the
-    Reach keeps a stub of each in its context.
+    Reach keeps a stub of each in its context. The same holds for the Shop's four questions of PR 8: a new wrapper
+    in the Reach's section means a new stub in each of the three page harnesses, and the full `test:fx` list is the
+    only thing that says so.
   - `test/forbidden-switch.test.mjs` (in `test:fx`): who sees the switch and who does not, both shapes and the lock,
     the banner in English and French, the watermark's own picture and its switch, the page each side keeps, the five
     places the game hangs all of it, and the styles read for the Reach's own attribute.
@@ -766,6 +768,29 @@ section (`game/edictum.html`); no server operation and no rule changed.
 - **Depends on** 6. Behind the gate.
 
 ### 8. Kept apart: the Shop free inside, fading, and every real tally (#768, #769)
+
+Too large for one pull request, so it comes in three: **8a** the Shop, **8b** fading, **8c** the tallies that are
+the real world's. 8a is done; 8b and 8c follow.
+
+- **8a. The Shop in the Reach (done).**
+  - **Everything is the tester's.** In a test session `shopOwns`, `shopVip`, `shopMember` and `shopHeld` all answer
+    yes, from one block in the Reach's own section: every piece of finery is in Customise, every pack counts as
+    owned, and The Chancery Club is open until 2099. The membership carries no `status`, so nothing offers to manage
+    a subscription that does not exist.
+  - **Nothing is for sale.** `shopCta` gives a word instead of a price and a button, the Shop page carries a line
+    under its heading saying everything there is theirs and nothing is charged, and a test session's stylesheet
+    hides every `.shop-buy` and the gift box, whatever path drew them.
+  - **Nothing is asked of the real Shop.** `shopStatus` does nothing and `shopReq` refuses in the tab, so no call
+    leaves a test session. The server was already shut: `op: 'shop'` is in `FR_SHUT_OPS` from PR 6, which is what
+    keeps the real `shop/` and `finery/` untouched whatever a page does.
+  - **Gifts to a test account** are refused where they are asked for: `giftCheck` reads `nations/{to}` in the
+    caller's own database, and the real world holds no nation of a test account's uid. No new code, and a test says
+    so.
+  - **Tests.** `test/forbidden-shop.test.mjs` (in `test:fx`) and section 8 of `test/forbidden-enter-e2e.mjs`: the
+    page in a real test session, with no price, no basket, no gift box and no buy button shown, every item marked as
+    the tester's own, and the player's own Shop clean of it afterwards.
+
+- **8b. Fading, and 8c. every real tally: still to do.**
 
 - **Scope.**
   - **The Shop.** In a test session the game's `shopOwns`, `shopVip`, `shopMember` and `shopHeld` answer yes, and

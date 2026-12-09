@@ -296,9 +296,35 @@ check('the dissolved test nation is founded again at once, and the tester never 
   JSON.stringify({ again, sawCharter, sawWord, nation: (await who(P)).nation }));
 check('the new one is the player’s own name, flag and particulars again', (await who(P)).nation === 'Testerland' && (await LOOK(P)) === mineLook, (await LOOK(P)).slice(0, 150));
 check('and starts as a new nation does, its capital to place', !(await P.evaluate(() => !!G.S.nation.loc)), await P.evaluate(() => JSON.stringify({ loc: G.S.nation.loc || null, founded: G.S.nation.founded })));
-const rec2 = await frGet('nations/' + frUid);
-check('the Reach holds the new one, in the Reach’s own region', !!rec2 && rec2.fields.name.stringValue === 'Testerland' && rec2.fields.reg.stringValue === FR, JSON.stringify(rec2 && rec2.fields.name));
+/* the record follows the page by a moment: the new nation saves as any new one does */
+check('the Reach holds the new one, in the Reach’s own region', await until(async () => {
+  const r = await frGet('nations/' + frUid);
+  return !!r && r.fields.name.stringValue === 'Testerland' && r.fields.reg.stringValue === FR;
+}, 30000), JSON.stringify((await frGet('nations/' + frUid) || {}).fields ? 'written' : null));
 const mineNow = ((await nationDoc(uidP)).rec || {});
 check('and the player’s own nation never stirred', mineNow.capital === 'Ashford' && mineNow.name === 'Testerland', JSON.stringify({ capital: mineNow.capital, name: mineNow.name }));
+
+/* ── 8. the Shop in there: everything to try, nothing to buy (PR 8) ── */
+await goTo(P, 'shop');
+await until(async () => (await view(P)) === 'shop' && !!(await P.$('.fr-shop')), 20000);
+check('the Shop page in a test session says everything there is the tester’s', /Forbidden Reach: everything here is yours/.test(await text(P, '.fr-shop'))
+  && /Nothing is for sale in here/.test(await text(P, '.fr-shop')), await text(P, '.fr-shop'));
+/* a card's picture and its name open its drawer, which is browsing, not buying: what buys is the checkout button,
+   the basket's and the gift box's */
+const buys = p => p.evaluate(() => {
+  const shown = s => [...document.querySelectorAll(s)].filter(x => x.offsetParent !== null).length;
+  return { buy: shown('.shop-buy'), gift: shown('.shop-gift'), giftbuy: shown('[data-act="shop-gift-buy"]') };
+});
+check('with nothing to buy on it', Object.values(await buys(P)).every(n => n === 0), JSON.stringify(await buys(P)));
+check('and no price on it either', (await P.$$eval('.shop-price', b => b.filter(x => x.offsetParent !== null).length)) === 0,
+  await P.$$eval('.shop-price', b => b.length + ' prices in the page, none of them shown'));
+check('and every item in the tester’s wardrobe', await P.evaluate(() => document.querySelectorAll('.shop-cd-own').length > 5 && /Owned/.test(document.body.textContent)),
+  await P.evaluate(() => document.querySelectorAll('.shop-cd-own').length + ' items in the wardrobe'));
+await until(async () => !!(await P.$('.fr-bar .fr-pill')), 15000);
+check('the way home from the Shop', await press(P, '.fr-bar .fr-pill', 'the switch home'));
+await ready(P);
+await goTo(P, 'shop');
+check('and the player’s own Shop says nothing of the Reach', await until(async () => (await view(P)) === 'shop' && !(await P.$('.fr-shop')), 25000)
+  && !/Yours in the Reach/.test(await text(P, 'main')), await text(P, 'main'));
 
 await finish();

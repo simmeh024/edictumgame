@@ -38,6 +38,8 @@ function page({frRole=false,frIn=false,isOwner=false,obs='',pv=null,lang='en',ac
     /* the game's own after-every-drawing hook, which the watermark's painter wraps, and the founding page, which
        the Reach's own founding wraps */
     navAfter:()=>{},foundView:()=>'the charter',found:()=>{},dissolve:()=>Promise.resolve(),sgCarry:()=>null,
+    /* the Shop, which the Reach's own section answers for in a test session (part 0, PR 8) */
+    SHOP_IDS:{},SHOP_PRODUCTS:[],SHOP:{uid:'',doc:null,cfg:null},czVer:0,shopEnum:()=>{},shopConnect:()=>{},shopOwns:()=>false,shopVip:()=>null,shopMember:()=>false,shopHeld:()=>[],shopStatus:()=>null,shopReq:async()=>({}),shopCta:()=>'',shopView:()=>'',
     setTimeout:f=>{ctx.timers.push(f);return 0;},timers:[],document:{addEventListener(){},documentElement:{setAttribute(){}}},
     localStorage:store(mark===null?null:{'edictum.fr.mark':mark}),sessionStorage:store(),
     location:{hash:'#'+hash},history:{replaceState(){}},
