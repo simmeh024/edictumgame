@@ -2,13 +2,13 @@
 // 7. The switcher, the banner and the watermark), in the game's own code:
 //   - who sees the switch: a holder of the role and a tab in the Reach, nobody else, and it is shut until the server
 //     has the holder's "I understand" (PR 6's fbrOk);
-//   - its two shapes: the pill beside the nation's name and in the banner, the pair of buttons in the menu and in
+//   - its two shapes: the pill in the banner, the pair of buttons in the menu and in
 //     Settings › Account, with the side it is on marked and not pressable;
 //   - the banner of a test session: the region, the nation being played and the way home, in English and French;
 //   - the watermark: the test nation's name, written into the page's own background, off by one switch, and never
 //     drawn outside a test session;
 //   - the page each side was left on, kept for this tab so the swap back lands there;
-//   - and where the game hangs all of it: the banner above every page, the pill in the side bar, the switch in both
+//   - and where the game hangs all of it: the banner above every page, the switch in both
 //     menus, the card in Settings, and the account's own deletion left out of a test session.
 // The way in and the way home themselves are PR 6 (test/forbidden-enter.test.mjs); the whole thing in a real game page
 // is test/forbidden-enter-e2e.mjs.
@@ -184,8 +184,9 @@ test('each side remembers the page it was left on, for this tab, and the swap as
 test('the game hangs the switch, the banner and the watermark where they belong', () => {
   /* the banner, above every page of a test session, the founding page included (render) */
   assert.match(game,/const html=gamesLocal\(\(OBS\?obsBar\(\):PV\?pvBar\(\):FR_IN\?frBar\(\):''\)\+\(S\.nation\?shell\(\)/,'the banner is drawn before the page itself');
-  /* the pill beside the nation's name, after the staff pills (shell) */
-  assert.match(game,/>Mentor<\/a>':''\}\$\{frSwap\('pill'\)\}<\/div>`\}/,'the pill is in the side bar');
+  /* the nation header keeps its staff badge without a duplicate Reach switch */
+  const who=upto('<div class="side-who"><button class="side-nation"','${navSide(nar,nav)}');
+  assert.doesNotMatch(who,/frSwap\('pill'\)/,'no duplicate switch beside the nation name');
   /* the watermark behind the page */
   assert.ok(/navAfter=\(f=>function\(\)\{const r=f\.apply\(this,arguments\);try\{frMarkPaint\(\);\}catch\(e\)\{\}return r;\}\)\(navAfter\);/.test(game),'the watermark is painted after every drawing');
   assert.ok(!/id="main"\$\{fr/.test(game),'and not written into the page column’s own style, which the patcher keeps');

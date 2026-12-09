@@ -669,14 +669,12 @@ account by custom token" under Decisions above for why it is a second account.
 
 ### 7. The switcher, the banner and the watermark (this PR, #767)
 
-The Ministry's letter promises a switch at the top of the screen, and this is it: one control that is the way in and
-the way home. A test session also says on every page what it is, so a tester always knows which nation a tab is
+The menu switch is the way in and the way home. A test session also says on every page what it is, so a tester always knows which nation a tab is
 playing, and a picture of a test session cannot be taken for the real game. All of it is in the game's own Reach
 section (`game/edictum.html`); no server operation and no rule changed.
 
 - **Scope.**
-  - **The switch** (`frSwap(shape)`), in two shapes: a pill that goes to the other side, beside the nation's name in
-    the side bar and in the banner, and a pair of buttons that marks the side it is on, in the menu (both layouts) and
+  - **The switch** (`frSwap(shape)`), in two shapes: a pill that goes home in the test-session banner, and a pair of buttons that marks the side it is on, in the menu (both layouts) and
     in Settings › Account. Pressing the side you are not on is PR 6's way in or way home (`fbrGo`), so there is one
     control for both. It is drawn for a holder of the role and for a tab in the Reach (`frSwapMay`) and for nobody
     else: an admin without the role has the page but nothing to switch to, and a tab observing or in the player view

@@ -49,11 +49,10 @@ const goTo = (p, v) => p.evaluate(v => { location.hash = '#' + v; }, v);
 const setFr = (uid, on) => O.evaluate(([uid, on]) => window.claude.use('admin').then(a => a.request({ op: 'setFr', uid, on })), [uid, on]);
 /* the way in, asked for by the page itself: what the server says when it refuses */
 const tryEnter = p => p.evaluate(() => window.claude.use('user').then(u => u.frEnter()).then(() => 'in', e => String((e && e.message) || e)));
-/* the switch, the banner and the watermark of a test session (PR 7): the pill beside the nation’s name, the pair of
-   buttons in the menu, the banner’s own pill, the frame the page wears, and the name written faintly behind it */
+/* the switch, the banner and the watermark of a test session: the pair of buttons in the menu, the banner’s own pill, the frame the page wears, and the name written faintly behind it */
 const sw = p => p.evaluate(() => {
-  const q = s => document.querySelectorAll(s).length, pill = document.querySelector('.side-who .fr-pill');
-  return { pill: !!pill, to: pill ? pill.dataset.v : '', off: !!(pill && pill.disabled), menu: q('.side-foot .fr-sw'),
+  const q = s => document.querySelectorAll(s).length, control = document.querySelector('.side-foot .fr-sw [aria-pressed="false"]');
+  return { control: !!control, top: q('.side-who .fr-pill'), to: control ? control.dataset.v : '', off: !!(control && control.disabled), menu: q('.side-foot .fr-sw'),
     lock: q('.fr-sw-lock'), bar: q('.fr-bar .fr-pill'), any: q('.fr-pill') + q('.fr-sw') };
 });
 const bar = p => text(p, '.fr-bar');
@@ -105,13 +104,13 @@ check('and the page’s own button is shut', await until(async () => { await goT
   && await P.$eval('.fbr-enter [data-act="fbr-enter"]', b => b.disabled) && (await text(P, '#fbr-soon')) === 'Press “I understand” first', await text(P, '.fbr-enter'));
 /* the switch is a holder’s from the moment they hold the role, and shut until the server has their "I understand" */
 const shut = await sw(P);
-check('the switch is on their page, beside their nation’s name and in the menu, and locked', shut.pill && shut.to === 'fr' && shut.off && shut.menu >= 1 && shut.lock >= 1, JSON.stringify(shut));
+check('the menu switch is locked, with no duplicate beside the nation’s name', shut.control && !shut.top && shut.to === 'fr' && shut.off && shut.menu >= 1 && shut.lock >= 1, JSON.stringify(shut));
 
 /* ── 2. “I understand” opens it ── */
 await P.click('.fbr-rules [data-act="fbr-ack"]');
 check('pressing it opens the way in', await until(async () => !(await P.$eval('.fbr-enter [data-act="fbr-enter"]', b => b.disabled)), 15000)
   && (await text(P, '#fbr-soon')) === 'A test nation of your own, in the Reach', await text(P, '.fbr-enter'));
-check('and unlocks the switch with it', await until(async () => { const s = await sw(P); return s.pill && !s.off && s.lock === 0; }, 15000), JSON.stringify(await sw(P)));
+check('and unlocks the switch with it', await until(async () => { const s = await sw(P); return s.control && !s.top && !s.off && s.lock === 0; }, 15000), JSON.stringify(await sw(P)));
 await P.locator('.fbr-enter').scrollIntoViewIfNeeded();
 await P.screenshot({ path: OUT + '/forbidden-enter-way-in.png' });
 check('the tester’s game has asked the database forbidden for nothing so far', count('P', FR) === 0, asked('P', FR));
@@ -140,6 +139,26 @@ check('and nothing of its progress: it starts as a new nation does, its capital 
   await P.evaluate(() => JSON.stringify({ loc: G.S.nation.loc || null, pop: G.S.nation.pop, inbox: (G.S.nation.inbox || []).length })));
 check('its summary is in the Reach’s database too', !!(await frGet('summaries/' + frUid)));
 check('and nothing of it in the real world’s', (await nationDoc(frUid)) === null);
+
+/* Region and world chat belong to the Reach's database, and the test nation can actually speak there. */
+await P.click('.rgc-btn');
+await P.waitForSelector('#rgc-dock:not([hidden])');
+await P.fill('#rgc-x', 'Greetings from the test region.');
+await P.press('#rgc-x', 'Enter');
+check('the test nation can send a line in the Reach region chat', await until(async () => await P.$$eval('#rgc-list .rgc-l[data-id]', list => list.some(li => li.querySelector('.rgc-x')?.textContent === 'Greetings from the test region.')) && !(await text(P, '#rgc-msg')), 15000), await text(P, '#rgc-msg'));
+const reachChatId = await P.$$eval('#rgc-list .rgc-l', list => list.find(li => li.querySelector('.rgc-x')?.textContent === 'Greetings from the test region.')?.dataset.id || '');
+check('the line is stored only in the Reach database', !!reachChatId && !!(await frGet('rchat/forbidden/chat/' + reachChatId))
+  && (await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/rchat/forbidden/chat/${reachChatId}`, { headers: OWNER })).status === 404);
+await P.click('#rgc-tab-world');
+await sleep(1700);
+await P.fill('#rgc-x', 'Greetings to the test world.');
+await P.press('#rgc-x', 'Enter');
+check('the test nation can also send to the Reach world chat', await until(async () => await P.$$eval('#rgc-list .rgc-l[data-id]', list => list.some(li => li.querySelector('.rgc-x')?.textContent === 'Greetings to the test world.')) && !(await text(P, '#rgc-msg')), 15000), await text(P, '#rgc-msg'));
+const reachWorldId = await P.$$eval('#rgc-list .rgc-l', list => list.find(li => li.querySelector('.rgc-x')?.textContent === 'Greetings to the test world.')?.dataset.id || '');
+check('the world line stays in the Reach database', !!reachWorldId && !!(await frGet('rchat/world/chat/' + reachWorldId))
+  && (await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/rchat/world/chat/${reachWorldId}`, { headers: OWNER })).status === 404);
+await P.click('[data-rgc="close"]');
+
 
 /* the page, now that the test nation has one */
 check('the page knows it is in there, and that it holds no role of its own', await until(async () => (await who(P)).in, 25000) && !(await who(P)).role, JSON.stringify(await who(P)));
@@ -170,7 +189,7 @@ for (const v of ['nation', 'region', 'settings']) {
     await until(async () => (await view(P)) === v && /Forbidden Reach: test region/.test(await bar(P)), 15000)
     && /You are playing Testerland\./.test(await bar(P)) && (await sw(P)).bar === 1, (await bar(P)).slice(0, 170));
   const s = await sw(P);
-  check('and the switch beside the nation’s name and in the menu, both pointing home', s.pill && s.to === 'mine' && !s.off && s.menu >= 1, JSON.stringify(s));
+  check('and the menu switch points home without a duplicate beside the nation’s name', s.control && !s.top && s.to === 'mine' && !s.off && s.menu >= 1, JSON.stringify(s));
   check('and the test nation’s name faint across it', /^url\(/.test(await mark(P)) && /Testerland/.test(await mark(P)), (await mark(P)).slice(0, 140));
 }
 /* Settings › Account: the switch again, and the watermark’s own switch, for this device */
@@ -239,7 +258,7 @@ check('on their own page the switch points into the Reach', await until(async ()
 check('and Settings › Account has it there too', await until(async () => { await goTo(P, 'settings'); return !!(await P.$('#set-fr .fr-sw')); }, 15000));
 await goTo(P, 'trade');
 await until(async () => (await view(P)) === 'trade', 15000);
-check('the switch takes the tester into the Reach', await press(P, '.side-who .fr-pill', 'the switch in'));
+check('the switch takes the tester into the Reach', await press(P, '.side-foot .fr-sw [data-v="fr"]', 'the switch in'));
 await ready(P);
 check('to the test nation that is already there, not a new one', await until(async () => (await reg(P)) === FR && (await who(P)).nation === 'Testerland', 30000) && (await who(P)).uid === frUid, JSON.stringify(await who(P)));
 await goTo(P, 'region');
@@ -249,7 +268,7 @@ await ready(P);
 check('to their own nation', await until(async () => { const w = await who(P); return w.uid === uidP && w.nation === 'Testerland'; }, 25000), JSON.stringify(await who(P)));
 check('and to the page they left, not the page they were on in the Reach', await until(async () => (await hash(P)) === '#trade' && (await view(P)) === 'trade', 20000), (await hash(P)) + ' / ' + await view(P));
 check('with nothing of the Reach on it: no banner, no frame, no watermark', !(await P.$('.fr-bar')) && (await frame(P)) === null && !(await mark(P)), (await frame(P)) + ' / ' + await mark(P));
-check('and the switch pointing in again', await until(async () => { const w = await sw(P); return w.pill && w.to === 'fr' && !w.off; }, 25000), JSON.stringify(await sw(P)));
+check('and the switch pointing in again', await until(async () => { const w = await sw(P); return w.control && !w.top && w.to === 'fr' && !w.off; }, 25000), JSON.stringify(await sw(P)));
 
 /* ── 7. a clean case: a test nation dissolved in the Reach is founded again at once (PR 7) ── */
 check('the switch takes the tester back in', await press(P, '.side-who .fr-pill', 'the switch in'));
