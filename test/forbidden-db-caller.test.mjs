@@ -5,7 +5,8 @@
 //   - through the Functions emulator, ops of civic, accounts and the referee called by a real account change nothing in
 //     forbidden, and the same ops called by a test account change nothing in (default) (both databases are snapshot
 //     before and after) and land in forbidden; a test account cannot use the admin console;
-//   - closing a test account and forgetting its army take its records from forbidden, never the same uid's in (default);
+//   - forgetting a test account's army takes its records from forbidden, never the same uid's in (default), and the ops
+//     that would act outside the Reach are refused to it (part 0, PR 6);
 //   - in one process, the real handlers called by real and test accounts at once, interleaved, keep to their own
 //     databases, and a cache filled by one kind of caller never answers the other;
 //   - the gate's switches and the exiles' computer nation are read from (default) whoever calls;
@@ -24,6 +25,12 @@ const AUTH = 'http://' + (process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:
 const FN = `http://${process.env.FUNCTIONS_EMULATOR_HOST || '127.0.0.1:5001'}/${PROJECT}/europe-west1/`;
 const OWNER = { 'content-type': 'application/json', authorization: 'Bearer owner' };
 const REG = 'mistral', NPC = 'npc-mistral-calvessa';
+/* The referee and the rest of the server answer from the caller's own world (part 0, PR 6): the real regions' computer
+   nations for a real account, the Forbidden Reach's own for a test account, and never the other's. So each kind of
+   caller fights its own neighbour here, and its nation is of its own region. */
+const FR_NPC = 'npc-forbidden-nullmark';
+const isTest = u => !!(u.claims && u.claims.frt);
+const npcOf = u => isTest(u) ? FR_NPC : NPC;
 /* the region a save may name: a real one for a real account, the Forbidden Reach for a test account (functions/civic.js,
    saveRegion; part 0, PR 5). Which region a battle's nation is of is the referee's business, not the save's. */
 const FR_REG = 'forbidden';
@@ -79,9 +86,9 @@ function saveOf(u, name, reg = u.claims && u.claims.frt ? FR_REG : REG) {
 }
 const recoveryCode = () => 'EDC' + Array.from(webcrypto.getRandomValues(new Uint8Array(20)), v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
 /* a nation as the referee's own test writes it, ready to fight */
-async function fighter(db, uid) {
-  const j = JSON.stringify({ name: 'Fighter ' + uid.slice(0, 5), reg: REG, pop: 12, policies: {} });
-  await db.doc('nations/' + uid).set({ v: 1, j, reg: REG, name: 'Fighter ' + uid.slice(0, 5), updatedAt: Date.now(), ts: new Date(), pop: 12, army: 5, cl: 0 });
+async function fighter(db, uid, reg = REG) {
+  const j = JSON.stringify({ name: 'Fighter ' + uid.slice(0, 5), reg, pop: 12, policies: {} });
+  await db.doc('nations/' + uid).set({ v: 1, j, reg, name: 'Fighter ' + uid.slice(0, 5), updatedAt: Date.now(), ts: new Date(), pop: 12, army: 5, cl: 0 });
 }
 /* a won battle (95% odds, readiness for 14): its seals */
 async function victory(fight) {
@@ -162,17 +169,20 @@ test('db.js: (default) with no caller and for a real one, forbidden only for a t
 test('through the Functions emulator: a real account’s ops stay in (default), a test account’s land in forbidden alone', async () => {
   const R = await user(), T = await testOf(R), RB = await user(), TB = await testOf(RB);
   /* the battles' nations, written first, so the snapshots below see only what the ops do */
-  await fighter(real, RB.uid); await fighter(reach, TB.uid);
+  await fighter(real, RB.uid); await fighter(reach, TB.uid, FR_REG);
   const code = { R: recoveryCode(), T: recoveryCode() };
   const ops = async (u, b, name, c) => {
     const out = {};
     out.seen = await call(u, 'accounts', { op: 'seen' });
     out.save = await call(u, 'civic', saveOf(u, name));
     out.status = await call(u, 'accounts', { op: 'status' });
-    out.issue = await call(u, 'accounts', { op: 'issue', code: c });
+    /* a recovery code is a sign-in of its own, and a test account is to have none (part 0, PR 6): it is refused one,
+       while a real account's lands in its own database. Its holder's real account has theirs. */
+    if (isTest(u)) await assert.rejects(call(u, 'accounts', { op: 'issue', code: c }), e => e.code === 'fr_outside', 'a test account is issued no recovery code');
+    else out.issue = await call(u, 'accounts', { op: 'issue', code: c });
     out.online = await call(u, 'civic', { op: 'online', reg: REG });
     out.state = await call(u, 'civic', { op: 'state' });
-    out.won = await victory(c2 => call(b, 'referee', { op: 'battle', d: NPC, c: c2, p: 0.95 }).then(r => ({ ...r, c: c2 })));
+    out.won = await victory(c2 => call(b, 'referee', { op: 'battle', d: npcOf(b), c: c2, p: 0.95 }).then(r => ({ ...r, c: c2 })));
     await assert.rejects(call(u, 'adminConsole', { op: 'frRoles' }), e => e.status === 'PERMISSION_DENIED', 'the admin console is for admins');
     return out;
   };
@@ -191,7 +201,7 @@ test('through the Functions emulator: a real account’s ops stay in (default), 
   fr0 = await snapshot(reach);
   const t = await ops(T, TB, 'Reachland ' + tag(), code.T);
   unchanged(def0, await snapshot(real), '(default), under a test account’s ops');
-  assert.equal(t.save.rev, 1, 'a founding: the Reach knows nothing of the real one'); assert.equal(t.status.hasNation, true); assert.deepEqual(t.issue, { ok: true });
+  assert.equal(t.save.rev, 1, 'a founding: the Reach knows nothing of the real one'); assert.equal(t.status.hasNation, true);
   assert.ok(t.state.recs.some(x => x.id === T.uid) && !t.state.recs.some(x => x.id === R.uid), 'the Reach’s Assembly sees the test nation, and not the real one');
   for (const p of ['nations/', 'nationx/', 'summaries/', 'accountSeen/', 'accountIdentity/']) {
     assert.ok(await has(reach, p + T.uid), p + ' in forbidden');
@@ -215,7 +225,7 @@ test('through the Functions emulator: a real account’s ops stay in (default), 
   assert.equal(await sealedBy(real, RB.uid, await victory(c2 => call(RB, 'referee', { op: 'battle', d: NPC, c: c2, p: 0.95 }).then(x => ({ ...x, c: c2 })))), true);
 });
 
-test('closing a test account and forgetting its army take its records from forbidden, never the same uid’s in (default)', async () => {
+test('forgetting a test account’s army takes its records from forbidden, never the same uid’s in (default), and closing the account is not its to ask', async () => {
   const H = await user(), T = await testOf(H), uid = T.uid;
   const mine = ['accountSeen/', 'recruitTrail/', 'limits/', 'svy/', 'fadeHold/', 'armies/'];
   for (const db of [real, reach]) {
@@ -225,10 +235,20 @@ test('closing a test account and forgetting its army take its records from forbi
   }
   const def0 = await snapshot(real);
   assert.deepEqual(await call(T, 'referee', { op: 'forget' }), { ok: true });
-  assert.deepEqual(await call(T, 'accounts', { op: 'close' }), { ok: true });
-  unchanged(def0, await snapshot(real), '(default), under a test account’s forget and close');
-  for (const p of mine) assert.ok(!(await has(reach, p + uid)), p + ' gone from forbidden');
-  assert.ok(!(await has(reach, 'armies/' + uid + '/log/x')) && !(await has(reach, 'mentions/' + uid + '/m/x')));
+  /* The account itself is the server's to make and unmake (part 0, PR 6). A test account closing itself would delete
+     the account the pair in (default) names and leave that pair pointing at nothing, and the page offers it nowhere
+     (its account panel is shut in there), so the op is refused to it. */
+  await assert.rejects(call(T, 'accounts', { op: 'close' }), e => e.code === 'fr_outside', 'a test account does not close itself');
+  unchanged(def0, await snapshot(real), '(default), under a test account’s forget and the close it is refused');
+  assert.ok(!(await has(reach, 'armies/' + uid)), 'armies/ gone from forbidden');
+  assert.ok(!(await has(reach, 'armies/' + uid + '/log/x')), 'and the army’s log with it');
+  assert.equal((await real.doc('armies/' + uid + '/log/x').get()).exists, true, 'while the same uid’s log in (default) is untouched');
+  /* what a close would have taken is still in the Reach: its holder closing their real account takes the account, its
+     nation and the pair (functions/forbidden.js frDropAcct, test/forbidden-enter-acct.test.mjs), and the Reach's reset
+     clears whatever a test nation left behind, because nothing there counts anywhere */
+  assert.ok(!(await has(reach, 'fadeHold/' + uid)), 'the hold on its fading clock goes with the army (forget)');
+  for (const p of ['accountSeen/', 'recruitTrail/', 'limits/', 'svy/']) assert.equal((await reach.doc(p + uid).get()).get('seeded'), 'reach', p + ' left in forbidden');
+  assert.ok(await has(reach, 'mentions/' + uid + '/m/x'), 'the mentions a close would have taken as well');
   for (const p of mine) assert.equal((await real.doc(p + uid).get()).get('seeded'), 'real', p + ' kept in (default)');
 });
 
@@ -236,15 +256,15 @@ test('in one process: real and test accounts’ calls at once, interleaved, each
   resetPace();
   const N = 6, R = [], T = [];
   for (let i = 0; i < N; i++) { const h = await user(); R.push(h); T.push(await testOf(h)); }
-  for (let i = 0; i < N; i++) { await fighter(real, R[i].uid); await fighter(reach, T[i].uid); }
+  for (let i = 0; i < N; i++) { await fighter(real, R[i].uid); await fighter(reach, T[i].uid, FR_REG); }
   const all = [...R.map(u => [u, 'real']), ...T.map(u => [u, 'test'])].sort(() => Math.random() - 0.5);
   /* every caller's calls started together, so the handlers' awaits interleave across callers and callables */
   const results = await Promise.all(all.flatMap(([u, kind]) => [
     run(u, 'accounts', { op: 'seen' }),
     run(u, 'accounts', { op: 'status' }),
-    run(u, 'referee', { op: 'battle', d: NPC, c: 300, p: 0.95 }),
+    run(u, 'referee', { op: 'battle', d: npcOf(u), c: 300, p: 0.95 }),
     run(u, 'civic', { op: 'online', reg: REG }),
-    run(u, 'referee', { op: 'battle', d: NPC, c: 301, p: 0.95 })
+    run(u, 'referee', { op: 'battle', d: npcOf(u), c: 301, p: 0.95 })
   ]));
   assert.equal(results.length, all.length * 5);
   for (const [u, kind] of all) {
@@ -275,9 +295,9 @@ test('in one process: a cache filled by one kind of caller never answers the oth
   assert.ok(b.includes(T.uid) && !b.includes(R.uid), 'a test caller, straight after, sees forbidden: not the real answer kept');
   assert.deepEqual(c.sort(), a.sort(), 'and the real answer is still the real one');
   /* the referee's key, kept by the instance: one for each database */
-  await fighter(real, R.uid); await fighter(reach, T.uid);
-  const rw = await victory(c2 => run(R, 'referee', { op: 'battle', d: NPC, c: c2, p: 0.95 }).then(x => ({ ...x, c: c2 })));
-  const tw = await victory(c2 => run(T, 'referee', { op: 'battle', d: NPC, c: c2, p: 0.95 }).then(x => ({ ...x, c: c2 })));
+  await fighter(real, R.uid); await fighter(reach, T.uid, FR_REG);
+  const rw = await victory(c2 => run(R, 'referee', { op: 'battle', d: npcOf(R), c: c2, p: 0.95 }).then(x => ({ ...x, c: c2 })));
+  const tw = await victory(c2 => run(T, 'referee', { op: 'battle', d: npcOf(T), c: c2, p: 0.95 }).then(x => ({ ...x, c: c2 })));
   assert.equal(await sealedBy(real, R.uid, rw), true);
   assert.equal(await sealedBy(reach, T.uid, tw), true, 'not the real key, kept from the call before');
   assert.equal(await sealedBy(real, T.uid, tw), false);
