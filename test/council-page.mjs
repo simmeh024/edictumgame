@@ -129,6 +129,21 @@ async function run(theme, viewport, tag) {
   check(`${tag}: no sideways scrolling on the motions`, !await wide());
   await page.screenshot({ path: path.join(OUT, `council-motions-${tag}.png`), fullPage: true });
 
+  const other = await page.evaluate(() => window.EDICTUM_PROBE.wac.order().find(r => r !== window.EDICTUM_PROBE.wac.reg()));
+  await page.evaluate(([reg, other]) => { const W = window.EDICTUM_PROBE.wac;
+    W.wonders.rows = W.wonderRows([{ id: 'builder', n: { name: 'Builder', reg, wnd: { r: reg, ph: 10, c: {}, t: 1 }, lth: { r: reg, ph: 0, p: { 0: { timber: 100 } }, t: 2 } } },
+      { id: 'other', n: { name: 'Other', reg: other, wnd: { r: other, ph: 0, c: { timber: 60 }, t: 3 }, hal: { r: other, ph: 25, p: { 0: { timber: 1 } }, t: 3 }, gws: { r: other, t: 4, w: { arena: { s: 1, ph: 1, p: { 1: { food: 100 } }, t: 4 } } } } }]); W.wonders.at = Date.now(); }, [R, other]);
+  await page.click('#wac-tab-wonders');
+  check(`${tag}: wonders compare every region, completed and locked projects, and current phase progress`, await page.evaluate(() => {
+    const cards = [...document.querySelectorAll('.wac-wonder-region')], mine = cards.find(c => c.textContent.includes('Your region'));
+    return cards.length === window.EDICTUM_PROBE.wac.order().length && !!mine && /Great Statue\s*Complete/.test(mine.textContent) && /Great Lighthouse\s*0 of 12 phases complete.*29% supplied.*1 of 3 contributors needed/.test(mine.textContent) && /Great Dam\s*Locked/.test(mine.textContent) && !!mine.querySelector('progress[value="29"]');
+  }));
+  check(`${tag}: wonder comparison fits the screen`, !await wide());
+  check(`${tag}: later wonders use the region’s selected order and progress`, await page.evaluate(other => {
+    const rows = window.EDICTUM_PROBE.wac.wonders.rows, r = rows.find(x => x.reg === other), arena = r.projects.find(p => /arena/i.test(p.name));
+    return r.projects.length === 7 && arena && arena.open && arena.state.done === 1 && r.projects.filter(p => p.locked === 'Awaiting selection or an earlier wonder').length === 2;
+  }, other));
+  await page.screenshot({ path: path.join(OUT, `council-wonders-${tag}.png`), fullPage: true });
   await page.click('#wac-tab-records');
   check(`${tag}: the records: the roll of chairs, the resolutions, the seats`, !!await until(() => page.evaluate(() => document.querySelectorAll('.wac-roll tbody tr').length === 2 && /On the Matter of Rivers/.test(document.querySelector('.wac-pane').textContent) && document.querySelectorAll('.wac-sh li').length === 2)));
   await page.screenshot({ path: path.join(OUT, `council-records-${tag}.png`), fullPage: true });
