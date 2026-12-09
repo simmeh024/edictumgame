@@ -141,7 +141,7 @@ async function run(theme, viewport, tag) {
   check(`${tag}: wonder comparison fits the screen`, !await wide());
   check(`${tag}: later wonders use the region’s selected order and progress`, await page.evaluate(other => {
     const rows = window.EDICTUM_PROBE.wac.wonders.rows, r = rows.find(x => x.reg === other), arena = r.projects.find(p => /arena/i.test(p.name));
-    return r.projects.length === 7 && arena && arena.open && arena.state.done === 1 && r.projects.filter(p => p.locked === 'Awaiting selection or an earlier wonder').length === 2;
+    return r.projects.length === 7 && arena && arena.open && arena.state.done === 1 && r.projects.filter(p => !p.open && p.locked === 'Awaiting selection or an earlier wonder').length === 2;
   }, other));
   await page.screenshot({ path: path.join(OUT, `council-wonders-${tag}.png`), fullPage: true });
   await page.click('#wac-tab-records');
