@@ -3,13 +3,13 @@
 // account the server makes for them, with no new sign-in:
 //   - a player without the role, and a holder who has not pressed "I understand", are refused by the server;
 //   - pressing it opens the way in; entering reloads the tab into the Reach, as an account of its own, and the Ministry
-//     proposes the name of the player's own nation for the test nation;
+//     proposes the name of the player’s own nation for the test nation;
 //   - the test nation is founded in the Reach: its documents are in the database forbidden, the tab asks the real
-//     database for nothing, and the player's own nation and its copy in this browser are left exactly as they were;
+//     database for nothing, and the player’s own nation and its copy in this browser are left exactly as they were;
 //   - the way home brings the player back to their own nation, in the session that was waiting on its own Firebase app;
-//   - an admin's own test account has the Reach's own tools in there (the claim fra) and not the real world's.
-// The server's side of all this is test/forbidden-enter-acct.test.mjs; the page's, test/forbidden-enter.test.mjs.
-// The emulator loads firebase.json's rules for (default) only, so this puts firestore.forbidden.rules on forbidden, as
+//   - an admin’s own test account has the Reach’s own tools in there (the claim fra) and not the real world’s.
+// The server’s side of all this is test/forbidden-enter-acct.test.mjs; the page’s, test/forbidden-enter.test.mjs.
+// The emulator loads firebase.json’s rules for (default) only, so this puts firestore.forbidden.rules on forbidden, as
 // Deploy does with firebase.forbidden.json.
 //   npm run test:forbidden-enter
 import { readFileSync } from 'node:fs';
@@ -38,17 +38,28 @@ watch(O, 'O'); watch(P, 'P');
 const asks = (k, db, d) => seen[k].filter(x => x.db === db && (d === undefined || x.doc === d));
 const count = (k, db, d) => asks(k, db, d).length;
 const asked = (k, db, d) => asks(k, db, d).map(x => x.url).join(' | ');
-/* a document of the Reach's own database, past its wall */
+/* a document of the Reach’s own database, past its wall */
 const frGet = path => fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/forbidden/documents/${path}`, { headers: OWNER }).then(r => r.status === 200 ? r.json() : null);
 const view = p => p.evaluate(() => G.S.view);
 const reg = p => p.evaluate(() => G.WAKE().REG.id);
 const who = p => p.evaluate(() => ({ uid: G.S.uid, nation: G.S.nation && G.S.nation.name, owner: G.S.isOwner === true, role: G.S.frRole === true, in: G.S.frIn === true, adm: G.S.frAdmin === true }));
 const menuHas = p => p.evaluate(() => !!document.querySelector('.nav [data-v="forbidden"]'));
 const goTo = (p, v) => p.evaluate(v => { location.hash = '#' + v; }, v);
-/* the admin portal's own op, as the owner's page calls it (the player's page has the same switch: PR 1's suite) */
+/* the admin portal’s own op, as the owner’s page calls it (the player’s page has the same switch: PR 1's suite) */
 const setFr = (uid, on) => O.evaluate(([uid, on]) => window.claude.use('admin').then(a => a.request({ op: 'setFr', uid, on })), [uid, on]);
 /* the way in, asked for by the page itself: what the server says when it refuses */
 const tryEnter = p => p.evaluate(() => window.claude.use('user').then(u => u.frEnter()).then(() => 'in', e => String((e && e.message) || e)));
+/* the switch, the banner and the watermark of a test session (PR 7): the pill beside the nation’s name, the pair of
+   buttons in the menu, the banner’s own pill, the frame the page wears, and the name written faintly behind it */
+const sw = p => p.evaluate(() => {
+  const q = s => document.querySelectorAll(s).length, pill = document.querySelector('.side-who .fr-pill');
+  return { pill: !!pill, to: pill ? pill.dataset.v : '', off: !!(pill && pill.disabled), menu: q('.side-foot .fr-sw'),
+    lock: q('.fr-sw-lock'), bar: q('.fr-bar .fr-pill'), any: q('.fr-pill') + q('.fr-sw') };
+});
+const bar = p => text(p, '.fr-bar');
+const mark = p => p.evaluate(() => (getComputedStyle(document.documentElement).getPropertyValue('--fr-mark') || '').trim());
+const frame = p => p.evaluate(() => document.documentElement.getAttribute('data-fr'));
+const hash = p => p.evaluate(() => location.hash);
 
 /* the way in, the way home: a click that ends in a reload. The page does the asking, the signing in and the reload
    itself (src/shim.js frEnterGo), so a press that does not take leaves a word on the page: say what it was, and press
@@ -76,6 +87,7 @@ await setClaims(uidP, { dc: 'e2e-enter', dcn: 'Tester' });
 const noRole = await tryEnter(Q);
 check('a player without the role is refused the way in', /do not hold the Forbidden Reach role/.test(noRole), noRole);
 check('and has nothing of the Reach in their menu', !(await menuHas(Q)));
+check('nor a switch to it anywhere on their page, nor a hint that it is there', (await sw(Q)).any === 0 && !/Forbidden Reach|test region|Ministry of Secret/.test(await text(Q, 'body')), JSON.stringify(await sw(Q)));
 check('the admin gives the tester the role', (await setFr(uidP, true)).fr === true);
 await P.reload(); await ready(P);
 check('the tester holds it at their next load', await until(async () => (await who(P)).role, 15000));
@@ -83,11 +95,15 @@ const noAck = await tryEnter(P);
 check('but is refused the way in before “I understand”', /Press “I understand” under the Ministry’s letter first/.test(noAck), noAck);
 check('and the page’s own button is shut', await until(async () => { await goTo(P, 'forbidden'); return (await view(P)) === 'forbidden'; }, 15000)
   && await P.$eval('.fbr-enter [data-act="fbr-enter"]', b => b.disabled) && (await text(P, '#fbr-soon')) === 'Press “I understand” first', await text(P, '.fbr-enter'));
+/* the switch is a holder’s from the moment they hold the role, and shut until the server has their "I understand" */
+const shut = await sw(P);
+check('the switch is on their page, beside their nation’s name and in the menu, and locked', shut.pill && shut.to === 'fr' && shut.off && shut.menu >= 1 && shut.lock >= 1, JSON.stringify(shut));
 
 /* ── 2. “I understand” opens it ── */
 await P.click('.fbr-rules [data-act="fbr-ack"]');
 check('pressing it opens the way in', await until(async () => !(await P.$eval('.fbr-enter [data-act="fbr-enter"]', b => b.disabled)), 15000)
   && (await text(P, '#fbr-soon')) === 'A test nation of your own, in the Reach', await text(P, '.fbr-enter'));
+check('and unlocks the switch with it', await until(async () => { const s = await sw(P); return s.pill && !s.off && s.lock === 0; }, 15000), JSON.stringify(await sw(P)));
 await P.locator('.fbr-enter').scrollIntoViewIfNeeded();
 await P.screenshot({ path: OUT + '/forbidden-enter-way-in.png' });
 check('the tester’s game has asked the database forbidden for nothing so far', count('P', FR) === 0, asked('P', FR));
@@ -132,13 +148,45 @@ await nav(P, 'region');
 check('the region’s own computer nations are its neighbours', await until(async () => /Nullmark|Errata|Palimpsest/.test(await text(P, '.main')), 20000), (await text(P, '.main')).slice(0, 200));
 await P.screenshot({ path: OUT + '/forbidden-enter-inside.png' });
 
+/* ── 3b. what a test session looks like on every page of it (PR 7) ── */
+check('a test session wears the Reach’s own frame', (await frame(P)) === '1', String(await frame(P)));
+for (const v of ['nation', 'region', 'settings']) {
+  await goTo(P, v);
+  check('the ' + v + ' page of a test session carries the banner, with the nation it is playing and the way home',
+    await until(async () => (await view(P)) === v && /Forbidden Reach: test region/.test(await bar(P)), 15000)
+    && /You are playing Testerland of the Reach\./.test(await bar(P)) && (await sw(P)).bar === 1, (await bar(P)).slice(0, 170));
+  const s = await sw(P);
+  check('and the switch beside the nation’s name and in the menu, both pointing home', s.pill && s.to === 'mine' && !s.off && s.menu >= 1, JSON.stringify(s));
+  check('and the test nation’s name faint across it', /^url\(/.test(await mark(P)) && /Testerland%20of%20the%20Reach/.test(await mark(P)), (await mark(P)).slice(0, 140));
+}
+/* Settings › Account: the switch again, and the watermark’s own switch, for this device */
+await goTo(P, 'settings');
+await until(async () => !!(await P.$('#set-fr')), 15000);
+check('Settings › Account carries the switch and the watermark’s own switch', !!(await P.$('#set-fr .fr-sw')) && !!(await P.$('#set-fr [data-act="sg-fr-mark"]')), await text(P, '#set-fr'));
+await P.click('.sg-rail [data-act="sg-tab"][data-v="account"]');
+await P.click('#set-fr [data-act="sg-fr-mark"]');
+check('turning the watermark off takes it off the page, and leaves the banner and the frame', await until(async () => !(await mark(P)), 10000)
+  && /Forbidden Reach: test region/.test(await bar(P)) && (await frame(P)) === '1', await mark(P));
+await P.click('#set-fr [data-act="sg-fr-mark"]');
+check('and turning it on again puts it back', await until(async () => /^url\(/.test(await mark(P)), 10000));
+/* on a phone, where the banner must show as well */
+await P.setViewportSize({ width: 390, height: 844 });
+await sleep(800);
+check('on a phone the banner is there with the way home on it', await P.locator('.fr-bar').isVisible() && await P.locator('.fr-bar .fr-pill').isVisible(), await bar(P));
+await P.screenshot({ path: OUT + '/forbidden-switch-phone.png' });
+await P.setViewportSize({ width: 1280, height: 900 });
+await sleep(500);
+await goTo(P, 'nation');
+await until(async () => (await view(P)) === 'nation', 15000);
+await P.screenshot({ path: OUT + '/forbidden-switch-inside.png' });
+
 /* ── 4. the way home, to the session that was waiting ── */
 await goTo(P, 'forbidden');
 await until(async () => !!(await P.$('[data-act="fbr-leave"]')), 15000);
 check('the way home takes the tester home', await press(P, '[data-act="fbr-leave"]', 'the way home'));
 await ready(P);
 check('the way home brings the player back to their own account', await until(async () => (await who(P)).uid === uidP, 25000), JSON.stringify(await who(P)));
-/* the page's own state comes from connect(), which asks the server for a token of its own: waited for, not read once
+/* the page’s own state comes from connect(), which asks the server for a token of its own: waited for, not read once
    (CI group 10, 9 December 2026, where the read came first) */
 check('and their own nation, in their own region', await until(async () => (await who(P)).nation === 'Testerland', 25000) && (await reg(P)) !== FR, JSON.stringify(await who(P)) + ' in ' + await reg(P));
 check('still a holder of the role, with the way in on the page again', await until(async () => { const w = await who(P); return w.role && !w.in; }, 25000), JSON.stringify(await who(P)));
@@ -169,5 +217,24 @@ await until(async () => !!(await O.$('[data-act="fbr-leave"]')), 15000);
 check('the way home takes the admin home', await press(O, '[data-act="fbr-leave"]', 'the admin’s way home'));
 await ready(O);
 check('and the way home gives the admin their own account and its portal back', await until(async () => { const w = await who(O); return w.uid === uidO && w.owner; }, 25000), JSON.stringify(await who(O)));
+
+/* ── 6. the switcher in anger: in from the tester’s own page, and home to the page they left (PR 7) ── */
+await goTo(P, 'trade');
+check('on their own page the switch points into the Reach', await until(async () => (await view(P)) === 'trade' && (await sw(P)).to === 'fr', 15000)
+  && !(await sw(P)).off && (await sw(P)).menu >= 1 && !(await P.$('.fr-bar')), JSON.stringify(await sw(P)));
+check('and Settings › Account has it there too', await until(async () => { await goTo(P, 'settings'); return !!(await P.$('#set-fr .fr-sw')); }, 15000));
+await goTo(P, 'trade');
+await until(async () => (await view(P)) === 'trade', 15000);
+check('the switch takes the tester into the Reach', await press(P, '.side-who .fr-pill', 'the switch in'));
+await ready(P);
+check('to the test nation they founded, not a new one', await until(async () => (await reg(P)) === FR && (await who(P)).nation === 'Testerland of the Reach', 30000), JSON.stringify(await who(P)));
+await goTo(P, 'region');
+await until(async () => (await view(P)) === 'region' && !!(await P.$('.fr-bar .fr-pill')), 15000);
+check('the banner’s own pill takes them home', await press(P, '.fr-bar .fr-pill', 'the switch home'));
+await ready(P);
+check('to their own nation', await until(async () => { const w = await who(P); return w.uid === uidP && w.nation === 'Testerland'; }, 25000), JSON.stringify(await who(P)));
+check('and to the page they left, not the page they were on in the Reach', await until(async () => (await hash(P)) === '#trade' && (await view(P)) === 'trade', 20000), (await hash(P)) + ' / ' + await view(P));
+check('with nothing of the Reach on it: no banner, no frame, no watermark', !(await P.$('.fr-bar')) && (await frame(P)) === null && !(await mark(P)), (await frame(P)) + ' / ' + await mark(P));
+check('and the switch pointing in again', await until(async () => { const w = await sw(P); return w.pill && w.to === 'fr' && !w.off; }, 25000), JSON.stringify(await sw(P)));
 
 await finish();
