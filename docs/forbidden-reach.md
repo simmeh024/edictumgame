@@ -878,7 +878,7 @@ real world's. All three are done.
 ### 9. The region clock: 4× in the Forbidden Reach, 1× everywhere else (#770, #771, #772, #773)
 
 Too large for one pull request, so it comes in three: **9a** the clock itself and the server's own timers, **9b**
-edicts, growth and building, **9c** research, the Moon and gold. 9a is done.
+edicts, growth and building, **9c** research, the Moon and gold. 9a and 9b are done.
 
 - **9a. The clock, and the sieges on it (done).**
   - **The clock.** `regionMs(reg, ms)` is how long a span of a region's own time takes in real milliseconds, and
@@ -916,6 +916,31 @@ edicts, growth and building, **9c** research, the Moon and gold. 9a is done.
     referee itself on the emulators: a siege laid in the Reach is stamped with real time and stands ready in six real
     hours, the same siege laid in a real region waits its full day, and a city siege the same, seven and a half
     minutes against half an hour.
+- **9b. The game's own three: building, the edict desk and growth (done).**
+  - **Building.** Every work's length is a span of its region's own time, asked for in real milliseconds where the work
+    is started: city buildings and their upgrades, walls and Economic Defence, the protection works, the bureau and the
+    outfitters, bridges, roads, rails and crossings (laid and planned alike), the free factory, the monuments, and the
+    blocks the build queue projects ahead of the one in hand. In the Reach a work quoted at eight hours is finished in
+    two. The quote still says eight, because eight hours of the region's own time is what it costs; the countdown
+    beside it is real, and runs from two. The floor the server holds a new waiting work to (`bqMinMs`, a tenth of
+    its building's hours) is a span of the caller's own region's time as well, so the game's quarter lengths are
+    not retimed as too short.
+  - **The edict desk.** The gap between edicts is the region's own time, so a desk set to half-hourly brings one every
+    seven and a half minutes in the Reach, with the head start after founding shortened to match, and a works an edict
+    opened opens a quarter as soon. Nothing about the desk's own record changes: `issueClock` is a real stamp, as
+    every stamp is, and only the gap it is stepped by is the region's.
+  - **Growth.** What a nation's Productivity and Density have grown through is the days of its region's own time, so
+    six real hours in the Reach are a day of growing. A computer nation grows with the world instead, whose age is
+    real. The allowance the save permit keeps for a population follows the same clock, so a test session's growth is
+    not refused as a save from the future.
+  - **Left for 9c:** research, the Moon programme and the gold towns, and with the war timers the spans a record keeps
+    for a truce, a tribute, a grace or a joint exercise. `test/region-clock.json` names them.
+  - **Tests.** `test/region-clock.test.mjs` (in `test:fx`) runs the game's own growth clock at both rates (six real
+    hours are a quarter of a day in a real region and a whole day in the Reach, and a computer nation is unmoved), and
+    lists every site that writes a length, so none can go back to the wall clock; it also holds the save permit's
+    allowance and the queue's floor to the region's clock. `test/forbidden-enter-e2e.mjs` (browser group 10) asks a real test session in the
+    browser: a work of eight hours takes two in there, a real region asked from inside is untouched, the desk's pace is
+    seven and a half minutes, and at home a work of eight hours takes eight again.
 - **Scope.**
   - One helper in the game and one on the server, `regionNow(reg)` and `regionMs(reg, ms)`: 4× for `forbidden`
     (`FR_SPEED`) and 1× elsewhere.
@@ -923,7 +948,7 @@ edicts, growth and building, **9c** research, the Moon and gold. 9a is done.
     built.
   - Too large for one PR, so it comes in three:
     - 9a: the helpers, the server, and a lint test listing every raw `Date.now()` that feeds a timer (done);
-    - 9b: edicts, growth and building;
+    - 9b: edicts, growth and building (done);
     - 9c: research, the Moon and gold.
   - The daily jobs read only `(default)`, so they never run the Forbidden Reach.
 - **Acceptance.**

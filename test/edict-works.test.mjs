@@ -35,7 +35,7 @@ function sandbox(extra={}){
     sec,
     'this.X={EDW_OPTS,EDW_KINDS,EDW_JOBS,EDW_LAW_JOBS,EDW_OPEN,EDW_MAX,unempNow,jbNow,unHappyRate,edwPeople,edwCity,edwOutText,optWho,edwForecast,edwLetter,edwRows,unempOf,cxCityAgg,geoAfter,answer,resultView,cityCard,almanac,migAppeal};'].join('\n');
   const S={nation:null,result:null,now:0};
-  const ctx=vm.createContext(Object.assign({DAY,S,ISSUE_BY_ID:{},OFFICES:{},DM_SOURCES:[],HELP_EXT:[],COMMIT_HOOKS:[],NORM_HOOKS:[],
+  const ctx=vm.createContext(Object.assign({DAY,S,regMs:ms=>ms,ISSUE_BY_ID:{},OFFICES:{},DM_SOURCES:[],HELP_EXT:[],COMMIT_HOOKS:[],NORM_HOOKS:[],
     fill:(t,n)=>String(t).replace(/\{CAP\}/g,n.capital||'Capital').replace(/\{A\}/g,'Otter').replace(/\{D\}/g,'Pellish').replace(/\{DISH\}/g,'Stew'),
     fmt0:v=>Math.round(v).toLocaleString('en-US'),popNow:n=>n.pop,pol:n=>(n&&n.policies)||{},cityList:n=>n.cities||[],cellOf:v=>Number.isInteger(v)?v:-1,
     isCoastal:c=>c>=100,cityLabel:(n,c)=>c.nm||n.capital,fmtDate:t=>new Date(t).toISOString().slice(0,10),esc:s=>String(s),cap1:s=>s[0].toUpperCase()+s.slice(1),

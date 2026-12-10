@@ -22,7 +22,7 @@ const STAT_KEYS=JSON.parse(literal('STAT_KEYS').replace(/'/g,'"'));
 const FAMS=['rep','crn','imp','sul','the','peo','col','bor'],OLD=40,MIN=60000,DAY=864e5;
 
 function game(){
-  const ctx=vm.createContext({console});
+  const ctx=vm.createContext({console,regMs:ms=>ms});
   vm.runInContext(`
     const SP_POP_PREP=0.02;let spLandBonus=()=>null;
     const CAP_BASE=5,CAP_VIP=10,EDICT_KEEP=CAP_VIP,DAY=864e5,STAT_KEYS=${JSON.stringify(STAT_KEYS)};const MONARCH_PRE=${literal('MONARCH_PRE')};const MONARCH_LEADER=${literal('MONARCH_LEADER')};

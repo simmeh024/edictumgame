@@ -17,7 +17,7 @@ const cut=(a,b)=>{const i=source.indexOf(a),j=source.indexOf(b,i+a.length);asser
 const section=()=>{const a=source.indexOf(START);return source.slice(a,source.indexOf(END,a+START.length));};
 
 function content(){
-  const ctx={ISSUES:new Array(OLDER).fill(null).map((x,i)=>({id:'old'+i})),ISSUE_BY_ID:{},ISSUES_RANDOM:[],document:{addEventListener(){}},NOTIF_SOURCES:[],NORM_HOOKS:[],DAY};
+  const ctx={ISSUES:new Array(OLDER).fill(null).map((x,i)=>({id:'old'+i})),ISSUE_BY_ID:{},ISSUES_RANDOM:[],document:{addEventListener(){}},NOTIF_SOURCES:[],NORM_HOOKS:[],DAY,regMs:ms=>ms};
   vm.createContext(ctx);
   const s=section();
   vm.runInContext(s.slice(0,s.indexOf('const CRS_MS='))+'\nthis.J=JSON.stringify({C:CRS_ISSUES,G:GMB_ISSUES,R:ISSUES_RANDOM.map(i=>i.id)});',ctx);
@@ -91,6 +91,7 @@ function desk(){
   const ctx=vm.createContext({});
   vm.runInContext(`
     const CAP_BASE=5,CAP_VIP=10,EDICT_KEEP=CAP_VIP,CRS_KEEP=3,DAY=864e5,window={},document={addEventListener(){}},NORM_HOOKS=[],NOTIF_SOURCES=[],S={},OBS=false;let VIP_RUNS=[];
+    const regMs=ms=>ms;  /* a span of the region's own time, the span itself in a real region (part 0, PR 9b) */
     ${source.match(/function edictCapAt\(t\) \{[^\n]*\}/)[0]}${cut('function hash(','\n')}\n${cut('function rng(','\n')}\n
     const clone=o=>JSON.parse(JSON.stringify(o)),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));function incomingShared(){return [];}function sharedInto(){}
     function b1Draw(m){return {id:'e'+m.issueSeq,at:m.issueClock};}

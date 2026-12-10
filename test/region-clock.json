@@ -2,6 +2,87 @@
  "note": "Every raw read of the wall clock that feeds a timer, by file: the work the region clock still has to take over (docs/forbidden-reach.md, part 0 section 9, and functions/forbidden.js regionNow). A read counts when it is compared with a stamp or subtracted from one, which is what a timer does with the clock; a stamp written for the record, a cache key or a line of pacing does not count. test/region-clock.test.mjs holds each file to the figure here, so the list can only shrink: PR 9b takes the game's edicts, growth and building, PR 9c its research, the Moon and gold. A timer added to a region's own time reads regionNow(reg) and is not in this list at all.",
  "rule": "Date.now() either side of < <= > >=, or in a subtraction",
  "jobs": "The daily jobs read (default) alone, so they never run the Forbidden Reach and their reads stay as they are (jobs/fx/engine.mjs, jobs/stats/home-maps.mjs, jobs/stats/world-rank.mjs).",
+ "families": "The timers themselves, family by family: a span of a region's own time goes through regionMs (callerMs on the server, regMs in the game) and what accrues through regionNow, so the ones below that are done cannot go back to the wall clock without the test saying so. The list of those still waiting only shrinks.",
+ "done": {
+  "the sieges (9a)": [
+   [
+    "functions/index.js",
+    "siegeReady(x, callerMs)"
+   ],
+   [
+    "functions/index.js",
+    "csgLive(x, now, callerMs)"
+   ],
+   [
+    "game/edictum.html",
+    "regMs(SIEGE_MS+"
+   ],
+   [
+    "game/edictum.html",
+    "regMs(CSG_HOLD)"
+   ]
+  ],
+  "building (9b)": [
+   [
+    "game/edictum.html",
+    "d:now+regMs(ms),p:cost"
+   ],
+   [
+    "game/edictum.html",
+    "d:now+regMs(q.hours*3600e3)"
+   ],
+   [
+    "game/edictum.html",
+    "ms=regMs(q.hours*3600e3)"
+   ],
+   [
+    "game/edictum.html",
+    "d:now+regMs(p.ms)"
+   ],
+   [
+    "game/edictum.html",
+    "d:s+regMs(ms),p:cost"
+   ],
+   [
+    "functions/build-rules.js",
+    "bqMinMs(x, quick, span)"
+   ],
+   [
+    "functions/civic.js",
+    "cap, callerMs)"
+   ]
+  ],
+  "the edict desk (9b)": [
+   [
+    "game/edictum.html",
+    "const f=regMs(n.freq*60000)"
+   ],
+   [
+    "game/edictum.html",
+    "regMs(EDICT_NEXT*60000)"
+   ],
+   [
+    "game/edictum.html",
+    "d:now+regMs(EDW_OPEN)"
+   ]
+  ],
+  "growth (9b)": [
+   [
+    "game/edictum.html",
+    "return Math.max(0,(regNow(t)-regNow(f))/DAY)"
+   ],
+   [
+    "functions/civic.js",
+    "(callerNow(now) - callerNow(at)) / DAY"
+   ]
+  ]
+ },
+ "left": {
+  "research": "9c",
+  "the Moon": "9c",
+  "gold": "9c",
+  "the war and diplomacy spans a record keeps": "with the war timers"
+ },
  "files": {
   "functions/admin.js": 13,
   "functions/affinity.js": 2,

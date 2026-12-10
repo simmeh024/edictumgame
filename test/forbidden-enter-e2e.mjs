@@ -375,4 +375,32 @@ const stranger = await fadeAt(P, 120);
 check('and the real world fades as it always did for a nation nobody holds', stranger.stage !== 'active' && !stranger.held, JSON.stringify(stranger));
 check('the Reach’s own word is nowhere on their own page', await (async () => { await goTo(P, 'forbidden'); return await until(async () => (await view(P)) === 'forbidden', 15000) && !(await P.$('.fbr-fade')); })());
 
+/* ───────── 9b: the region clock, on the page (part 0, PR 9b) ─────────
+   The tester is home again after 8b, so this one goes back in. In the Reach a span of the region's own time takes a
+   quarter of the real time, which is what the page draws its countdowns from: the next edict of a half-hourly desk is
+   under eight minutes away, and a building of eight hours would be two. Outside, nothing is scaled at all. */
+check('the switch takes the tester back into the Reach', await press(P, '.side-foot .fr-sw [data-v="fr"]', 'the switch in'));
+await ready(P);
+await until(async () => (await reg(P)) === FR && (await who(P)).in === true, 30000);
+const clock = p => p.evaluate(() => { const f = window.EDICTUM_PROBE.fbr; const H = 3600000;
+  return { speed: f.regionSpeed(G.WAKE().REG.id), work: f.regMs(8 * H), real: f.regionMs('meridian', 8 * H), gap: f.regMs(30 * 60000), freq: G.S.nation && G.S.nation.freq }; });
+const fast = await clock(P);
+check('in the Reach a work of eight hours takes two', fast.speed === 4 && fast.work === 2 * 3600000, JSON.stringify(fast));
+check('and a real region is untouched, asked from in there', fast.real === 8 * 3600000, JSON.stringify(fast));
+check('the edict desk keeps the same pace: a half-hourly desk every seven and a half minutes', fast.gap === 450000, JSON.stringify(fast));
+/* the desk of a test session really is filling at that pace: it is at its cap within the run, and the game's own
+   clock for it is the region's (the edicts page draws its countdown from the same regMs) */
+await goTo(P, 'issues');
+await until(async () => (await view(P)) === 'issues', 15000);
+const deskNow = await P.evaluate(() => ({ dn: (G.S.nation.inbox || []).length, gap: window.EDICTUM_PROBE.fbr.regMs((G.S.nation.freq || 30) * 60000) }));
+check('the desk of a test session fills at the region\'s pace, not the world\'s', deskNow.dn > 0 && deskNow.gap === Math.round((fast.freq || 30) * 60000 / 4), JSON.stringify(deskNow));
+/* the way home is on the Reach's own page, where the tester came in */
+await goTo(P, 'forbidden');
+await until(async () => (await view(P)) === 'forbidden' && !!(await P.$('[data-act="fbr-leave"]')), 15000);
+check('the tester goes home again', await press(P, '[data-act="fbr-leave"]', 'the way home'));
+await ready(P);
+await until(async () => (await who(P)).uid === uidP, 25000);
+const outside = await clock(P);
+check('and at home a work of eight hours takes eight', outside.speed === 1 && outside.work === 8 * 3600000, JSON.stringify(outside));
+
 await finish();

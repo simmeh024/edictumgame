@@ -388,7 +388,7 @@ test('gifts: what was given belongs to the nation it went to; a gifted month sta
 /* ── the desk: the game's own syncInbox, holidays and all ── */
 function desk() {
   const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.ok(i >= 0 && j > i, a); return src.slice(i, j); };
-  const ctx = vm.createContext({});
+  const ctx = vm.createContext({ regMs: ms => ms });
   vm.runInContext(`
     const CAP_BASE=5,CAP_VIP=10,EDICT_KEEP=CAP_VIP,DAY=864e5,window={},document={addEventListener(){}},NORM_HOOKS=[],S={};let VIP_RUNS=[];${src.match(/function edictCapAt\(t\) \{[^\n]*\}/)[0]}
     const clone=o=>JSON.parse(JSON.stringify(o));function incomingShared(){return [];}function sharedInto(){}

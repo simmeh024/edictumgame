@@ -41,7 +41,7 @@ import { bqSettle, bqCapAt, bqClubAt, bqWaitingCount, BQ_BASE } from './build-ru
 import { anSettle, anNeedsClub, anRecSettle } from './anthem-rules.js';
 import { efoCfg, efoRoom, efoFound, efoRefuseFull, efoSalt } from './efo.js';
 import { caGateOp } from './ca-gate.js';
-import { frCredit } from './forbidden.js';
+import { frCredit, callerNow, callerMs } from './forbidden.js';
 
 const regions = new Set(DATA.regions.map(r => r.id));
 /* The region a save may name (docs/forbidden-reach.md; part 0, PR 5). The real world's regions for a real caller; the
@@ -85,7 +85,9 @@ const isId = v => typeof v === 'string' && /^[\w-]{1,128}$/.test(v);
    browser holds, whose hash its own saves note beside hw (d.ck, hw.k), so nobody can start a nation from another
    player's population by naming their account. Never from a banned account. */
 const FOUND_POP = 20, HW_STEP = 1.05, HW_EVERY = 6 * 3600000, CARRY_MS = 7 * DAY;
-const grown = (pop, at, now) => { const days = Math.max(0, (now - at) / DAY); return pop * Math.pow(1.35, days) + 3 * days; };
+/* the days that have passed are its region's own: four for each real one in the Forbidden Reach, where the game's
+   growth runs as fast (docs/forbidden-reach.md, part 0 PR 9b; callerNow is the caller's own region) */
+const grown = (pop, at, now) => { const days = Math.max(0, (callerNow(now) - callerNow(at)) / DAY); return pop * Math.pow(1.35, days) + 3 * days; };
 /* An update's headline population, for a client that asks (d.cap): held to what the rules (grows) will allow by the
    server's clock since the last save, which only grows by the time the save lands. The game counts growth by the
    device's clock: one running ahead of the last device's sends a population "from the future". Held only within what
@@ -239,7 +241,7 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
     if (bqWaitingCount(n, now) > BQ_BASE) { const shop = await shopRead(); cap = bqCapAt(shop.exists ? shop.get('vip') : null, now); }
     /* a record these rules cannot read is saved as it came: the queue's checks never stand between a player and a save */
     const was = JSON.stringify({ c: n.cities, s: n.stock });
-    try { bqKept = bqSettle(n, before, now, e.saved.get('ts')?.toMillis ? e.saved.get('ts').toMillis() : 0, cap); }
+    try { bqKept = bqSettle(n, before, now, e.saved.get('ts')?.toMillis ? e.saved.get('ts').toMillis() : 0, cap, callerMs); }
     catch (x) { console.error('build-rules', who.uid, x && x.message); const w = JSON.parse(was); n.cities = w.c; if (w.s === undefined) delete n.stock; else n.stock = w.s; bqKept = { ok: true }; }
   }
   /* the adopted anthem (functions/anthem-rules.js): adopted at this clock, and new Chancery Club music only in the Club,

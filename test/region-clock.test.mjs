@@ -11,13 +11,17 @@
 //   - test/region-clock.json lists every raw read of the wall clock still feeding a timer, by file, and the list can
 //     only shrink: PRs 9b and 9c take the game's timers over.
 //
-// The Reach's sieges are run through the referee on the emulators in test/forbidden-clock.test.mjs.
+// PR 9b adds the game's own three: a work's length, the edict desk's pace and the days growth counts.
+//
+// The Reach's sieges are run through the referee on the emulators in test/forbidden-clock.test.mjs, and the desk's
+// pace in a real test session in test/forbidden-enter-e2e.mjs.
 // Run with: node --test test/region-clock.test.mjs
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FR_SPEED, FR_CLOCK, FR_REGION, regionSpeed, regionNow, regionMs, callerMs, callerNow } from '../functions/forbidden.js';
 import { SIEGE_MS, siegeReady, csgReady, csgLive, CSG_HOLD } from '../functions/war-rules.js';
+import { bqMinMs, BQ_QUICK_MS } from '../functions/build-rules.js';
 import { asCaller } from '../functions/db.js';
 
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
@@ -75,6 +79,14 @@ test('the server\'s own timers take their spans from the caller\'s world', async
   assert.equal(csgReady(siege, span) - T, 7.5 * 60000, 'seven and a half minutes in the Reach');
   assert.equal(csgLive(siege, T + 30 * 60000 + CSG_HOLD, span), false, 'and its hold is a quarter too');
   assert.equal(csgLive(siege, T + 30 * 60000 + CSG_HOLD), true);
+  /* and the build queue's floor, the least a new waiting work may take, is a span of that same world's time, so the
+     game's own quarter lengths are not held short of it (part 0, PR 9b) */
+  const work = { w: 'b', k: 'market' };
+  assert.equal(bqMinMs(work, false, span) * FR_SPEED, bqMinMs(work, false), 'a quarter of the floor in the Reach');
+  assert.equal(await asCaller(test1, () => bqMinMs(work, false, callerMs)), bqMinMs(work, false) / FR_SPEED, 'asked as a test account');
+  assert.equal(await asCaller(real, () => bqMinMs(work, false, callerMs)), bqMinMs(work, false), 'and whole for a real one');
+  assert.equal(bqMinMs(work, true, span), Math.round(BQ_QUICK_MS / FR_SPEED), 'one of the first three buildings with it');
+  assert.match(read('functions/civic.js'), /cap, callerMs\)/, 'the save asks the queue with the caller\'s own span');
 });
 
 test('the game keeps the server\'s clock, to the number', () => {
@@ -121,6 +133,51 @@ test('the waits the referee keeps are spans of the region\'s own time', () => {
   assert.match(game, /function regMs\(ms\)\{return regionMs\(REG&&REG\.id,ms\);\}/, 'the tab\'s own region');
 });
 
+/* ── PR 9b: the game's own three ── */
+test('the game\'s growth counts the region\'s own days: six real hours are a day in the Reach', () => {
+  /* the clock, and the two lines the growth clock is kept by, run as the page runs them */
+  const cut = (a, b) => { const i = game.indexOf(a); assert.ok(i > 0, a); const j = game.indexOf(b, i); assert.ok(j > i, b); return game.slice(i, j); };
+  const code = cut('const FR_SPEED=', '/* the region this tab') + cut('function regMs(ms)', '/* the page each side')
+    + cut('function gcFrom(n)', 'function pdNow')
+    + 'return {gcDays,gcFrom,regMs,regNow,setReg:r=>{REG={id:r};}};';
+  const made = new Function('REGION_FR', 'DAY', 'GC_EPOCH', 'let REG={id:"meridian"};' + code)({ id: FR_REGION }, DAY, Date.UTC(2026, 9, 1));
+  const founded = T - 6 * HOUR, n = { founded };
+  assert.equal(made.gcDays(n, T), 0.25, 'a real region: six hours are a quarter of a day');
+  made.setReg(FR_REGION);
+  assert.equal(made.gcDays(n, T), 1, 'the Reach: six hours of growing are a day of it');
+  assert.equal(made.gcDays({ founded, gcAt: T - 3 * HOUR }, T), 0.5, 'and it counts from where the clock was left');
+  assert.equal(made.gcDays({ npc: 1 }, T), (T - Date.UTC(2026, 9, 1)) / DAY, 'a computer nation grows with the world, whose age is real');
+  /* and a span of the region's own time, which is what every work's length is */
+  assert.equal(made.regMs(8 * HOUR), 2 * HOUR, 'a building of eight hours takes two');
+  made.setReg('meridian');
+  assert.equal(made.regMs(8 * HOUR), 8 * HOUR, 'and eight anywhere real');
+});
+
+test('the game\'s works, desk and roads ask their region for every length', () => {
+  /* each site that writes a length: PR 9b's work, listed so it cannot quietly go back to the wall clock */
+  for (const re of [
+    /c\.b\.push\(\{k:key,s:now,d:now\+regMs\(ms\),p:cost\}\)/,                       // a city building
+    /c\.b\.push\(\{k:key,s,d:s\+regMs\(ms\),p:cost\}\)/,                           // and one joining the queue
+    /n\.buw=\{k,u:L\+1,s:now,d:now\+regMs\(h\*3600e3\),p:cost\}/,                     // the bureau
+    /n\.xuw=\{k,u:L\+1,s:now,d:now\+regMs\(h\*3600e3\),p:cost\}/,                     // the outfitters
+    /b\.wu=\{l:to,s:now,d:now\+regMs\(q\.hours\*3600000\),c:q\.cost\}/,              // a wall
+    /b\.eu=\{l:to,s:now,d:now\+regMs\(q\.hours\*3600e3\),p:q\.cost\}/,               // economic defence
+    /cxUgPut\(b,\{ug:to-1,uu:\{u:to,s:now,d:now\+regMs\(q\.hours\*3600e3\),p:q\.cost\}\}\)/, // an upgrade
+    /c\[k\+'Work'\]=\{l:lv\+1,s:now,d:now\+regMs\(CX_PROTECT_HOURS\[lv\+1\]\*3600000\)\}/,  // protection
+    /\.concat\(\{c,r:REG\.id,s:now,d:now\+regMs\(ms\)\}\)/,                          // a bridge
+    /q=cxUpQuote\(n,ct,k,u,tier\),ms=regMs\(q\.hours\*3600e3\)/,                        // the queue's own blocks
+    /q=cxWallQuote\(n,ct,l\),ms=regMs\(q\.hours\*3600e3\)/,
+    /const f=regMs\(n\.freq\*60000\),away=awayOn\(n,now\)/,                             // the desk's pace
+    /Math\.max\(0,f-regMs\(EDICT_NEXT\*60000\)\)/,                                      // and its head start
+    /awayAdd\(v,v\.issueClock,regMs\(\(v\.freq\|\|FREQ_DEF\)\*60000\)\)/,          // what the page says is coming
+    /L\.push\(\{k,nm,c,t:now,d:now\+regMs\(EDW_OPEN\)\}\)/,                           // a works an edict opened
+  ]) assert.match(game, re, String(re));
+  assert.equal((game.match(/d:now\+regMs\(p\.ms\)/g) || []).length, 6, 'every road, rail and crossing laid or planned');
+  /* the save permit's own allowance follows the same clock, so a test session's growth is not refused */
+  assert.match(read('functions/civic.js'), /const days = Math\.max\(0, \(callerNow\(now\) - callerNow\(at\)\) \/ DAY\);/);
+  assert.match(read('functions/civic.js'), /import \{ frCredit, callerNow, callerMs \} from '\.\/forbidden\.js';/);
+});
+
 test('the list of raw clock reads left in the timers only shrinks', () => {
   const SHAPE = /(?:[<>]=?\s*Date\.now\(\)|Date\.now\(\)\s*(?:[<>]=?|-)|-\s*Date\.now\(\))/g;
   const scan = [
@@ -139,5 +196,10 @@ test('the list of raw clock reads left in the timers only shrinks', () => {
     if (n < was) assert.fail(`${f} is down to ${n} raw reads from ${was}: take the figure down in test/region-clock.json.`);
   }
   assert.deepEqual(held, {}, 'every file in the list is scanned');
-  assert.equal(Object.values(LIST.files).reduce((a, b) => a + b, 0), 303, 'the whole list, which PRs 9b and 9c take down');
+  assert.equal(Object.values(LIST.files).reduce((a, b) => a + b, 0), 303, 'the whole list, which PR 9c takes down further');
+  /* the families already across keep their scaler, and the list of those still waiting only shrinks */
+  for (const [family, proofs] of Object.entries(LIST.done))
+    for (const [file, needle] of proofs)
+      assert.ok(read(file).includes(needle), `${family} is marked done in test/region-clock.json, but ${file} no longer has ${needle}`);
+  assert.ok(Object.keys(LIST.left).length <= 4, 'nothing is added to what is left: ' + Object.keys(LIST.left));
 });
