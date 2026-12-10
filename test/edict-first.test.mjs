@@ -12,7 +12,8 @@ const J = o => JSON.parse(JSON.stringify(o));
 const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.ok(i >= 0 && j > i, a); return src.slice(i, j); };
 
 function game() {
-  const ctx = vm.createContext({});
+  /* regMs: a span of the region's own time in real time, the span itself in a real region (part 0, PR 9b) */
+  const ctx = vm.createContext({ regMs: ms => ms });
   const found = cut('  for(let i=0;i<2;i++){n.inbox.push({id:pickIssue(n),at:now});n.issueSeq++;}', '  /* Start over');
   vm.runInContext(`
     const CAP_BASE=5,CAP_VIP=10,EDICT_KEEP=CAP_VIP,DAY=864e5,window={},document={addEventListener(){}},NORM_HOOKS=[],S={};let VIP_RUNS=[];${src.match(/function edictCapAt\(t\) \{[^\n]*\}/)[0]}

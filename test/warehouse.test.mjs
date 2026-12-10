@@ -14,7 +14,7 @@ function fixture(){
  const n={name:'Storeland',seed:'one',founded:1,loc:0,stock:Object.fromEntries(RES.map(r=>[r,0])),stockAt:NOW-DAY,cities:[],policies:{},s:{econ:50,safety:50,culture:50,sci:50,tax:50,weird:50},log:[],lcb:0},other={name:'Otherland',seed:'two',founded:2,cities:[],policies:{}};
  const world={list:[{id:'me',n},{id:'other',n:other}],byId:{me:0,other:1},owner:new Int16Array(30).fill(0),occ:new Uint8Array(30)};
  class FixedDate extends Date{static now(){return NOW;}}
- const c=vm.createContext({Date:FixedDate,DAY,RES,MAX_CITIES:14,STOCK_CAP:400,START_STOCK:n.stock,BUILDINGS:{},POLICIES:{},NORM_HOOKS:[],COMMIT_HOOKS:[],HELP_EXT:[],document:{addEventListener(){}},
+ const c=vm.createContext({Date:FixedDate,DAY,RES,MAX_CITIES:14,STOCK_CAP:400,regMs:ms=>ms,START_STOCK:n.stock,BUILDINGS:{},POLICIES:{},NORM_HOOKS:[],COMMIT_HOOKS:[],HELP_EXT:[],document:{addEventListener(){}},
   num0:v=>typeof v==='number'&&Number.isFinite(v)?v:0,clamp:(v,a,b)=>Math.min(b,Math.max(a,v)),cityList:n=>n.cities||[],territory:()=>world,b1Mine:x=>x.seed===n.seed,myId:()=> 'me',b1Now:()=>NOW,
   bCost:()=>({timber:30,iron:20,goods:15}),cabFx:()=>({build:1}),cityLabel:(n,c)=>c.nm||'Capital',conflictsOf:()=>[],setMonarchy(){},gcAdvance(){},wbOf:()=>0,pdAdd(){},pdBoost(){},STATS:{},PD_OVER:0,stockRates:()=>Object.fromEntries(RES.map(r=>[r,400]))});
  const start=source.indexOf('const WH_BONUS='),end=source.indexOf('/* ── navigation memory,',start);assert(start>0&&end>start);

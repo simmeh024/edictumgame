@@ -25893,9 +25893,10 @@ function deskN(list){let k=0;for(const x of list||[])if(!(x&&x.cr))k++;return k;
    one after keeps the pace. A fourth that comes later (a full desk, a holiday, a clock moved by hand) keeps the pace.
    Kept here, inside the clock's own section, so every test that loads the desk has it. */
 const EDICT_NEXT=10;
-function edictHead(m,t,f){const f0=+m.founded||0;return m.issueSeq===3&&f0>0&&t>=f0&&t<f0+f?Math.max(0,f-EDICT_NEXT*60000):0;}
+function edictHead(m,t,f){const f0=+m.founded||0;return m.issueSeq===3&&f0>0&&t>=f0&&t<f0+f?Math.max(0,f-regMs(EDICT_NEXT*60000)):0;}
 function syncInbox(n,now){
-  const f=n.freq*60000,away=awayOn(n,now);
+  /* the gap between edicts is the region's own time, so the Reach's desk fills four times as fast (part 0, PR 9b) */
+  const f=regMs(n.freq*60000),away=awayOn(n,now);
   let k=Math.floor((now-n.issueClock-awayIn(n,n.issueClock,now))/f);
   const inc=away?[]:incomingShared(n),crs=typeof crsDue==='function'?crsDue(n,now):null;
   if(k<=0&&!inc.length&&!crs)return n;
@@ -28641,7 +28642,7 @@ function startBuild(cid,key){
   const cost=bCost(S.nation,key),quick=qbMs(S.nation,key),nth=qbNth(S.nation),ms=quick||cxHours(S.nation,ct,key)*3600e3;
   for(const r of RES)st[r]-=cost[r]||0;
   n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
-  c.b.push({k:key,s:now,d:now+ms,p:cost});if(quick)n.qb=nth-1;
+  c.b.push({k:key,s:now,d:now+regMs(ms),p:cost});if(quick)n.qb=nth-1;
   commit(n);S.cityMsg='';render();
   toast(`Work has started on ${B.w?'the ':'a '}${B.n} in ${ct.nm}. It will be ready in ${fmtDur(ms)}${quick?`, as your ${QB_ORD[nth-2]} building`:''}.`);
 }
@@ -32564,7 +32565,9 @@ function dnRateOf(s){return s?gcRate(((+s.sci||0)+(+s.health||0))/2,DN_FROM,DN_D
 /* x after dt days at rate a, slowing by 1/(1+b·x): x + b·x²/2 grows by a·dt */
 function gcStep(x,a,b,dt){x=Math.max(0,+x||0);if(!(a>0)||!(dt>0))return x;return (Math.sqrt((1+b*x)*(1+b*x)+2*b*a*dt)-1)/b;}
 function gcFrom(n){return n&&+n.gcAt>0?+n.gcAt:Math.max(GC_EPOCH,(n&&+n.founded)||0);}
-function gcDays(n,now){return Math.max(0,((now||Date.now())-(n&&n.npc?GC_EPOCH:gcFrom(n)))/DAY);}
+/* the days of its region's own time a nation has grown through: four of them for each real day in the Forbidden
+   Reach (part 0, PR 9b; regNow). A computer nation grows with the world, whose age is real. */
+function gcDays(n,now){const t=now||Date.now();if(n&&n.npc)return Math.max(0,(t-GC_EPOCH)/DAY);const f=gcFrom(n);return Math.max(0,(regNow(t)-regNow(f))/DAY);}
 function pdNow(n,now){if(!n)return 0;return gcStep(n.npc?0:n.pd,pdRateOf(n.s),PD_DAMP,gcDays(n,now));}
 function dnNow(n,now){if(!n||n.npc)return 0;return gcStep(n.dn,dnRateOf(n.s),DN_DAMP,gcDays(n,now));}
 function prodOf(n,now){return Math.exp(pdNow(n,now));}
@@ -33492,7 +33495,7 @@ function c3Queue(ct,key){
   const cost=bCost(S.nation,key),quick=qbMs(S.nation,key),nth=qbNth(S.nation),ms=quick||cxHours(S.nation,ct,key)*3600e3,s=c.b.reduce((m,b)=>Math.max(m,b.d||0),now);
   for(const r of RES)st[r]-=cost[r]||0;
   n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
-  c.b.push({k:key,s,d:s+ms,p:cost});c.b[c.b.length-1].q=1;if(quick)n.qb=nth-1;
+  c.b.push({k:key,s,d:s+regMs(ms),p:cost});c.b[c.b.length-1].q=1;if(quick)n.qb=nth-1;
   if(typeof bqStat==='function'){bqStat(n,'a',1);bqPeak(n,now);}
   commit(n);S.cityMsg='';render();
   toast(`${B.w?'The ':'A '}${B.n} joins the construction queue in ${ct.nm}. Work starts in ${fmtDur(s-now)} and takes ${fmtDur(ms)}. ${costText(cost)} reserved.${ddQueueNote(n,key,now)}`);
@@ -41592,7 +41595,7 @@ function buStart(k){
   const n=clone(n0),L=buLv(n0,k,now),cost=buCost(k,L),st=stockNow(n0,now),h=XU_H[L];
   buSettle(n,now);
   for(const r of RES)st[r]-=cost[r]||0;n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
-  n.buw={k,u:L+1,s:now,d:now+h*3600e3,p:cost};commit(n);render();
+  n.buw={k,u:L+1,s:now,d:now+regMs(h*3600e3),p:cost};commit(n);render();
   toast(`The bureau has started on ${BU[k].n}, ${XU_COL[L]}. Ready in ${fmtDur(h*3600e3)}.`);
 }
 function buCancel(){
@@ -41708,7 +41711,7 @@ function bu2Start(k,ln){
   const why=bu2Why(n0,k,now);if(why){toast(why);return;}
   const n=clone(n0),b=bu2Lv(n0,k,now),i=ln?-1:b,cost=bu2Cost(k,i),h=bu2Hours(k,i),st=stockNow(n0,now);
   buSettle(n,now);for(const r of RES)st[r]-=cost[r]||0;n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
-  n.buw={k,u:ln?0:b+1,s:now,d:now+h*3600e3,p:cost,x:2};if(ln)n.buw.ln=ln;S.ibPick=null;commit(n);render();
+  n.buw={k,u:ln?0:b+1,s:now,d:now+regMs(h*3600e3),p:cost,x:2};if(ln)n.buw.ln=ln;S.ibPick=null;commit(n);render();
   toast(ln?`The bureau has started refitting ${BU[k].n} as ${BU2[k].lines[ln].n}. Ready in ${fmtDur(h*3600e3)}.`:`The bureau has started on ${BU2[k].lines[cur].n}, ${XU_COL[b]} II. Ready in ${fmtDur(h*3600e3)}.`);
 }
 /* the effects the rest of the Bureau asks for */
@@ -44039,7 +44042,7 @@ function rvBuildBridge(c){
   if(p){S.rvMsg=p;updateMapPanel();return false;}
   const n=clone(n0),cost=rvBridgeCost(n0),ms=rvBridgeHours(n0)*3600e3,mi=T.byId[myId()];
   for(const r of RES)st[r]-=cost[r]||0;n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
-  n.brg=(n.brg||[]).filter(b=>b.r===REG.id&&T.owner[b.c]===mi).concat({c,r:REG.id,s:now,d:now+ms}).slice(-BRIDGE_MAX);
+  n.brg=(n.brg||[]).filter(b=>b.r===REG.id&&T.owner[b.c]===mi).concat({c,r:REG.id,s:now,d:now+regMs(ms)}).slice(-BRIDGE_MAX);
   commit(n);S.rvMsg='';const rv=RV.list[RV.E6[c*6+rvBridgeEdge(c)]-1];
   render();toast(`Work has started on a bridge over ${rvLabelAt(rv,c)}. It will be ready in ${fmtDur(ms)}.`);return true;
 }
@@ -50531,7 +50534,7 @@ function xuStart(k){
   const n=clone(n0),L=xuLv(n0,k,now),cost=xuCost(k,L),st=stockNow(n0,now),h=xuHours(k,L);
   xuSettle(n,now);
   for(const r of RES)st[r]-=cost[r]||0;n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
-  n.xuw={k,u:L+1,s:now,d:now+h*3600e3,p:cost};commit(n);render();
+  n.xuw={k,u:L+1,s:now,d:now+regMs(h*3600e3),p:cost};commit(n);render();
   toast(`The outfitters have started on ${XU[k].n}, ${XU_COL[L]}. Ready in ${fmtDur(h*3600e3)}.`);
 }
 function xuCancel(){
@@ -50797,7 +50800,7 @@ function xu2Start(k,ln){
   const why=xu2Why(n0,k,now);if(why){toast(why);return;}
   const n=clone(n0),b=xu2Lv(n0,k,now),i=ln?-1:b,cost=xu2Cost(k,i),h=xu2Hours(k,i),st=stockNow(n0,now);
   xuSettle(n,now);for(const r of RES)st[r]-=cost[r]||0;n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
-  n.xuw={k,u:ln?0:b+1,s:now,d:now+h*3600e3,p:cost,x:2};if(ln)n.xuw.ln=ln;S.xuPick=null;commit(n);render();
+  n.xuw={k,u:ln?0:b+1,s:now,d:now+regMs(h*3600e3),p:cost,x:2};if(ln)n.xuw.ln=ln;S.xuPick=null;commit(n);render();
   toast(ln?`The outfitters have started refitting ${XU[k].n} as ${XU2[k].lines[ln].n}. Ready in ${fmtDur(h*3600e3)}.`:`The outfitters have started on ${XU2[k].lines[cur].n}, ${XU_COL[b]} II. Ready in ${fmtDur(h*3600e3)}.`);
 }
 
@@ -51051,7 +51054,7 @@ function xu3Start(k,ln){
   const n=clone(n0),i=k==='team'?0:ln?-1:xu3Lv(n0,k,now),cost=xu3Cost(k,i),g=xu3Gold(k,i),h=xu3Hours(k,i),st=stockNow(n0,now);
   xuSettle(n,now);for(const r of RES)st[r]-=cost[r]||0;n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
   if(g>0)rareAdd(n,'gold',-g);
-  n.xuw={k,u:k==='team'?1:ln?0:i+1,s:now,d:now+h*3600e3,p:cost,x:3,g};if(ln)n.xuw.ln=ln;S.xuPick3=null;commit(n);render();
+  n.xuw={k,u:k==='team'?1:ln?0:i+1,s:now,d:now+regMs(h*3600e3),p:cost,x:3,g};if(ln)n.xuw.ln=ln;S.xuPick3=null;commit(n);render();
   const ready=` Ready in ${fmtDur(h*3600e3)}.`,paid=` It took ${g} gold ${g===1?'bar':'bars'}.`;
   toast(k==='team'?`The outfitters have started raising a third team.${paid}${ready}`:ln?`The outfitters have started refitting ${xu2Name(n0,k)} as ${XU3[k].lines[ln].n}, tier III.${paid}${ready}`:`The outfitters have started on ${XU3[k].lines[cur].n}, ${XU_COL[i]} III.${paid}${ready}`);
 }
@@ -56375,7 +56378,7 @@ function tutNow(n){
   try{const v=syncInbox(n,now),k=deskN(v.inbox);
     if(k)it.push({ic:'scroll',t:k===1?'An edict waits on your desk':`${k} edicts wait on your desk`,d:'Every answer moves your census.',go:['issues','','Open edicts']});
     else if(awayOn(n,now))it.push({ic:'clock',t:'On holiday',d:`No new edicts until ${awayWhen(n.away.b)}.`});
-    else it.push({ic:'clock',t:'The next edict',d:`arrives in <b data-live="next">${esc(fmtDur(awayAdd(v,v.issueClock,(v.freq||FREQ_DEF)*60000)-now))}</b>`,raw:1});}catch(e){}
+    else it.push({ic:'clock',t:'The next edict',d:`arrives in <b data-live="next">${esc(fmtDur(awayAdd(v,v.issueClock,regMs((v.freq||FREQ_DEF)*60000))-now))}</b>`,raw:1});}catch(e){}
   try{if(ddOn()){const day=ddDay(now),D=n.dd&&!ddLater(day,n.dd.d)?n.dd:ddFresh(n,day),done=D.q.filter((q,i)=>D.p[i]).length,cr=ddWeek(n,now)?2:1,at=ddNextAt(now,D);
     it.push(D.w?{ic:'check',t:'Today’s desk is clear',d:`new tasks in <b data-live="ddnext" data-t="${at}">${esc(fmtWait(at-now))}</b>`,raw:1}
       :{ic:'check',t:'Today’s desk',d:`${done} of ${D.q.length} done · clear ${D.q.length===3?'all three':'them'} for ${cr} land ${cr===1?'credit':'credits'}`,go:['issues','dd-h','Open the desk']});}}catch(e){}
@@ -65963,7 +65966,7 @@ function edictPin(id,at){
   (b||document.querySelector('[data-act="edict-filter"][aria-pressed="true"]'))?.focus({preventScroll:true});
 }
 function issuesView(v,now){
-  const n=S.nation,f=n.freq*60000,cap=edictCapAt(now),dn=deskN(v.inbox),full=dn>=cap;
+  const n=S.nation,f=regMs(n.freq*60000),cap=edictCapAt(now),dn=deskN(v.inbox),full=dn>=cap;
   const freqL=freqLabel(n.freq).toLowerCase(),made=decisions(n),topic=S.edictTopic||'all',state=S.edictState||'all';
   const next=full?'':awayOn(n,now)?`Holiday mode: no new edicts until ${esc(awayWhen(n.away.b))}.`:`The next edict arrives in <b data-live="next">${fmtDur(awayAdd(v,v.issueClock,f)-now)}</b>.`;
   const shown=edictVisible(v.inbox,topic,state),unread=shown.find(x=>!x.read),count=k=>v.inbox.filter(x=>k==='all'||k==='unread'&&!x.read||k==='opened'&&x.read||k==='pinned'&&x.pin).length;
@@ -65984,7 +65987,7 @@ function deskHint(n,v,now,cap,full){
   if(!full||cap!==CAP_BASE||dn>CAP_BASE||S.mode!=='world'||!S.uid||OBS||awayOn(n,now))return '';
   /* the Shop's status (is it open?) is asked for once, if this session has not yet; the page draws again within seconds */
   try{if(!SHOP.cfg)shopStatus();if(shopMember()||!(SHOP.cfg&&SHOP.cfg.on))return '';}catch(e){return '';}
-  const f=n.freq*60000,slots=Math.floor((now-n.issueClock-awayIn(n,n.issueClock,now))/f),lost=slots-Math.max(0,dn-deskN(n.inbox));
+  const f=regMs(n.freq*60000),slots=Math.floor((now-n.issueClock-awayIn(n,n.issueClock,now))/f),lost=slots-Math.max(0,dn-deskN(n.inbox));
   if(lost<1)return '';
   let until=0;try{until=+localStorage.getItem(DESK_HINT_KEY+S.uid)||0;}catch(e){}if(until>now)return '';
   return `<div class="notice desk-hint" role="note"><p>${lost===1?'An edict':lost+' edicts'} could not arrive because your desk was full. A desk in the Chancery Club holds ten, at the same pace.</p><div class="row"><button type="button" class="btn ghost sm" data-act="go" data-v="shop">About the Chancery Club</button><button type="button" class="linkish small" data-act="desk-hint-off">Not now</button></div></div>`;
@@ -69696,7 +69699,7 @@ function tick(){
     document.querySelectorAll('[data-live="buildbar"]').forEach(el=>{const a=+el.dataset.s,b=+el.dataset.d;el.style.width=clamp((now-a)/(b-a)*100,0,100).toFixed(1)+'%';});
   }
   document.querySelectorAll('[data-live="pop"]').forEach(el=>{el.textContent=fmtPop(popNow(S.nation,now));});
-  const f=S.nation.freq*60000;
+  const f=regMs(S.nation.freq*60000);
   document.querySelectorAll('[data-live="next"]').forEach(el=>{el.textContent=fmtDur(awayAdd(v,v.issueClock,f)-now);});
   if(S.view==='map'&&S.mpMode&&document.activeElement?.id!=='mp-net-kind'&&document.activeElement?.id!=='mp-net-from'&&document.activeElement?.id!=='mp-net-to')updateMapPanel();
   /* the maps follow the clock (computer nations growing, convoys, the sea, explorers, the time-zone clocks) once a
@@ -74402,7 +74405,7 @@ function mpBuildRoute(){if(!pgAvailable(S.nation,'map'))return;
   if(p.why){no(p.why);return;}if(mpNetFull(n)){no(MP_FULL_TXT);return;}
   const stock=stockNow(n,now),short=lacking(p.cost,stock);if(short.length){no('You need '+list(short)+'.');return;}
   const next=clone(n);for(const r of RES)stock[r]-=p.cost[r]||0;next.stock=roundStock(stock);next.stockAt=now;next._stockSet=true;
-  const r={id:'net-'+now.toString(36)+'-'+(n.infra||[]).length,k,a:S.mpFrom,b:S.mpTo,path:p.path,t:now,d:now+p.ms,reg:REG.id};next.infra=(next.infra||[]).concat(r);
+  const r={id:'net-'+now.toString(36)+'-'+(n.infra||[]).length,k,a:S.mpFrom,b:S.mpTo,path:p.path,t:now,d:now+regMs(p.ms),reg:REG.id};next.infra=(next.infra||[]).concat(r);
   commit(next);saveSoon();S.mpFrom=null;S.mpTo=null;S.mpMsg=p.type.n+' construction started.';render();
 }
 function mpRemoveRoute(id){const n=clone(S.nation);n.infra=(n.infra||[]).filter(r=>r.id!==id);if(!n.infra.length)delete n.infra;commit(n);saveSoon();S.mpMsg='Connection removed. Spent construction materials are not refunded.';render();}
@@ -74691,7 +74694,7 @@ function whUpgrade(cid){
   const {mine}=myCityStates(),ct=mine.find(c=>c.id===cid),now=Date.now(),st=stockNow(S.nation,now),why=whUpgradeProblem(S.nation,ct,st,now);
   if(why){S.cityMsg=why;render();return;}const n=ensureCities(clone(S.nation)),c=n.cities.find(c=>c.id===cid),b=c.b.find(b=>b.k==='warehouse');
   const to=whLevel(b,now)+1,q=whQuote(n,to);for(const r of RES)st[r]-=q.cost[r]||0;n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
-  b.wl=to-1;b.wu={l:to,s:now,d:now+q.hours*3600000,c:q.cost};commit(n);saveSoon();S.cityMsg='';render();toast(`Warehouse upgrade started in ${ct.nm}. Tier ${to+1} takes ${fmtDur(q.hours*3600000)}.`);
+  b.wl=to-1;b.wu={l:to,s:now,d:now+regMs(q.hours*3600000),c:q.cost};commit(n);saveSoon();S.cityMsg='';render();toast(`Warehouse upgrade started in ${ct.nm}. Tier ${to+1} takes ${fmtDur(q.hours*3600000)}.`);
 }
 function whCancel(cid){
   const now=Date.now(),{mine}=myCityStates(),ct=mine.find(c=>c.id===cid);if(!ct||ct.hi!==territory().byId[myId()]||!whBusy(ct,now))return;
@@ -76094,7 +76097,7 @@ function ffbStart(key){
   if(!opt||opt.why){toast(opt&&opt.why?opt.why:'The quick first building is no longer on offer.');render();return;}
   const now=Date.now(),st=stockNow(n0,now),m=ensureCities(clone(n0)),c=m.cities.find(x=>x.id===o.ct.id);if(!c)return;
   const cost=bCost(n0,key);for(const r of RES)st[r]-=cost[r]||0;m.stock=roundStock(st);m.stockAt=now;m._stockSet=true;
-  c.b.push({k:key,s:now,d:now+FFB_MS,p:cost});m.ffb={k:key,c:c.id,s:now,d:now+FFB_MS};
+  c.b.push({k:key,s:now,d:now+regMs(FFB_MS),p:cost});m.ffb={k:key,c:c.id,s:now,d:now+regMs(FFB_MS)};
   commit(m);saveSoon();render();toast(`Builders are on site: the ${BUILDINGS[key].n} in ${cityLabel(m,c)} will be ready in ${fmtDur(FFB_MS)}.`);
 }
 function ffbCard(){
@@ -90525,7 +90528,7 @@ function cxUpgrade(cid,k){
   if(p){S.cityMsg=p;render();return;}
   const b0=ct.rec.b.find(x=>x.k===k),tq=cxTier(b0,now),to=cxUps(b0,now)+1,q=cxUpQuote(S.nation,ct,k,to,tq.t);
   const n=ensureCities(clone(S.nation)),c=n.cities.find(x=>x.id===cid),b=c&&c.b.find(x=>x.k===k);if(!b)return;tierSettle(b,now);
-  cxPay(n,st,q.cost,now);cxUgPut(b,{ug:to-1,uu:{u:to,s:now,d:now+q.hours*3600e3,p:q.cost}});if(typeof bqChain==='function')bqChain(c,now,'u');
+  cxPay(n,st,q.cost,now);cxUgPut(b,{ug:to-1,uu:{u:to,s:now,d:now+regMs(q.hours*3600e3),p:q.cost}});if(typeof bqChain==='function')bqChain(c,now,'u');
   commit(n);S.cityMsg='';render();toast(`Work has started on the ${CX_UG[to-1].c} upgrade of the ${bEff(k,tq.t,tq.ln).n} in ${ct.nm}, ${to} of ${CX_UG_MAX}. It will be ready in ${fmtDur(q.hours*3600e3)}.`);
 }
 function cxUpCancel(cid,k){
@@ -90550,7 +90553,7 @@ function cxProtect(cid,k){
   const st=stockNow(S.nation,now),cost=cxProtectCost(k,lv+1),miss=lacking(cost,st);
   if(miss.length){S.cityMsg='You need '+list(miss)+' more.';render();return;}
   const n=ensureCities(clone(S.nation)),c=n.cities.find(x=>x.id===cid);if(!c)return;
-  cxPay(n,st,cost,now);if(lv)c[k]=lv;else delete c[k];c[k+'Work']={l:lv+1,s:now,d:now+CX_PROTECT_HOURS[lv+1]*3600000};commit(n);S.cityMsg='';render();toast(`${CX_PROTECTION[k].name} in ${ct.nm} begins level ${lv+1}: ready in ${CX_PROTECT_HOURS[lv+1]} ${CX_PROTECT_HOURS[lv+1]===1?'hour':'hours'}.`);
+  cxPay(n,st,cost,now);if(lv)c[k]=lv;else delete c[k];c[k+'Work']={l:lv+1,s:now,d:now+regMs(CX_PROTECT_HOURS[lv+1]*3600000)};commit(n);S.cityMsg='';render();toast(`${CX_PROTECTION[k].name} in ${ct.nm} begins level ${lv+1}: ready in ${CX_PROTECT_HOURS[lv+1]} ${CX_PROTECT_HOURS[lv+1]===1?'hour':'hours'}.`);
 }
 function cxProtectCard(ct,k,st,ok,now){
   const e=cxCityExtras(ct.rec,true),w=e[k+'Work'],working=w&&w.d>now,lv=cxProtectLevel(ct.rec,k,now),cost=lv<3?cxProtectCost(k,lv+1):null,miss=cost?lacking(cost,st):[];
@@ -90567,7 +90570,7 @@ function cxWall(cid){
   const ct=cxHeld(cid);if(!ct)return;const now=Date.now(),st=stockNow(S.nation,now),p=cxWallProblem(S.nation,ct,st,now);
   if(p){S.cityMsg=p;render();return;}
   const to=cxWallLv(ct.rec,now)+1,q=cxWallQuote(S.nation,ct,to),n=ensureCities(clone(S.nation)),c=n.cities.find(x=>x.id===cid);if(!c)return;
-  cxPay(n,st,q.cost,now);if(to>1)c.wl=to-1;c.wu={l:to,s:now,d:now+q.hours*3600e3,p:q.cost};if(typeof bqChain==='function')bqChain(c,now,'w');
+  cxPay(n,st,q.cost,now);if(to>1)c.wl=to-1;c.wu={l:to,s:now,d:now+regMs(q.hours*3600e3),p:q.cost};if(typeof bqChain==='function')bqChain(c,now,'w');
   commit(n);S.cityMsg='';render();toast(`The masons start on level ${to} of the walls of ${ct.nm}. Ready in ${fmtDur(q.hours*3600e3)}.`);
 }
 function cxWallCancel(cid){
@@ -90937,7 +90940,7 @@ function cxBuildRoad(a,b,k='road'){
   if(mpNetFull(n)){no(MP_FULL_TXT);return;}
   const st=stockNow(n,now),miss=lacking(p.cost,st);if(miss.length){no('You need '+list(miss)+' more.');return;}
   const next=clone(n);cxPay(next,st,p.cost,now);
-  next.infra=(next.infra||[]).concat({id:'net-'+now.toString(36)+'-'+(n.infra||[]).length,k,a,b,path:p.path,t:now,d:now+p.ms,reg:REG.id});
+  next.infra=(next.infra||[]).concat({id:'net-'+now.toString(36)+'-'+(n.infra||[]).length,k,a,b,path:p.path,t:now,d:now+regMs(p.ms),reg:REG.id});
   commit(next);saveSoon();S.cityMsg='';render();toast(`${k==='tunnel'?'Boring the sea tunnel':k==='bridge'?'Bridge building':'Road building'} has started. It will be finished in ${fmtDur(p.ms)}.`);
 }
 function cxQueueUp(cid,k){
@@ -91130,7 +91133,7 @@ function bqUpPlan(n,ct,rec,k,now,count,tell){
   if(top>=CX_UG_MAX){out.why='All five upgrades are done or ordered.';return out;}
   count=clamp(Math.floor(count||1),1,CX_UG_MAX-top);
   const tier=cxTier(b,now).t;let t=Math.max(now,bqUpEnd(rec,now),b.d||0);
-  for(let i=0;i<count;i++){const u=top+1+i,q=cxUpQuote(n,ct,k,u,tier),ms=q.hours*3600e3;out.blocks.push({u,s:t,d:t+ms,p:q.cost,h:q.hours});if(t>now)out.wait++;t+=ms;bqCostAdd(out.cost,q.cost);}
+  for(let i=0;i<count;i++){const u=top+1+i,q=cxUpQuote(n,ct,k,u,tier),ms=regMs(q.hours*3600e3);out.blocks.push({u,s:t,d:t+ms,p:q.cost,h:q.hours});if(t>now)out.wait++;t+=ms;bqCostAdd(out.cost,q.cost);}
   const room=bqRoomWhy(n,now,out.wait,tell);if(room){out.why=room;out.full=1;return out;}
   const miss=lacking(out.cost,stockNow(n,now));if(miss.length){out.why='You need '+list(miss)+' more.';out.short=1;}
   return out;
@@ -91154,7 +91157,7 @@ function bqWallPlan(n,ct,rec,now,count,tell){
   if(top>=3){out.why='The walls are as high as they go, or will be once the masons finish.';return out;}
   count=clamp(Math.floor(count||1),1,3-top);
   let t=Math.max(now,L.length?L[L.length-1].d:now);
-  for(let i=0;i<count;i++){const l=top+1+i,q=cxWallQuote(n,ct,l),ms=q.hours*3600e3;out.levels.push({l,s:t,d:t+ms,p:q.cost,h:q.hours});if(t>now)out.wait++;t+=ms;bqCostAdd(out.cost,q.cost);}
+  for(let i=0;i<count;i++){const l=top+1+i,q=cxWallQuote(n,ct,l),ms=regMs(q.hours*3600e3);out.levels.push({l,s:t,d:t+ms,p:q.cost,h:q.hours});if(t>now)out.wait++;t+=ms;bqCostAdd(out.cost,q.cost);}
   const room=bqRoomWhy(n,now,out.wait,tell);if(room){out.why=room;out.full=1;return out;}
   const miss=lacking(out.cost,stockNow(n,now));if(miss.length){out.why='You need '+list(miss)+' more.';out.short=1;}
   return out;
@@ -91704,7 +91707,7 @@ function elRaise(cid,k){
   if(p){S.cityMsg=p;render();return;}
   const to=elLv(ct.rec.b.find(x=>x.k===k),now)+1,q=elQuote(S.nation,ct,k,to);
   const n=ensureCities(clone(S.nation)),c=n.cities.find(x=>x.id===cid),b=c&&c.b.find(x=>x.k===k);if(!b)return;
-  cxPay(n,st,q.cost,now);if(to>1)b.el=to-1;else delete b.el;b.eu={l:to,s:now,d:now+q.hours*3600e3,p:q.cost};
+  cxPay(n,st,q.cost,now);if(to>1)b.el=to-1;else delete b.el;b.eu={l:to,s:now,d:now+regMs(q.hours*3600e3),p:q.cost};
   commit(n);S.cityMsg='';render();toast(`Work has started on economy level ${to} of the ${BUILDINGS[k].n} in ${ct.nm}. It will be ready in ${fmtDur(q.hours*3600e3)}.`);
 }
 function elCancel(cid,k){
@@ -91751,7 +91754,7 @@ function tierStart(cid,k,ln){
   if(p){S.cityMsg=p;render();return;}
   const b0=ct.rec.b.find(x=>x.k===k),to=bTierNext(k,cxTier(b0,now).t),T=bTier(k,to);if(!T||!Object.hasOwn(T.lines,ln))return;
   const q=tierQuote(S.nation,ct,k,to),n=ensureCities(clone(S.nation)),c=n.cities.find(x=>x.id===cid),b=c&&c.b.find(x=>x.k===k);if(!b)return;
-  cxPay(n,st,q.cost,now);b.tu={l:to,ln,s:now,d:now+q.hours*3600e3,p:q.cost};if(typeof bqChain==='function')bqChain(c,now,'u');
+  cxPay(n,st,q.cost,now);b.tu={l:to,ln,s:now,d:now+regMs(q.hours*3600e3),p:q.cost};if(typeof bqChain==='function')bqChain(c,now,'u');
   S.tierPick=null;commit(n);S.cityMsg='';render();
   toast(`Retooling has started: the ${BUILDINGS[k].n} in ${ct.nm} becomes ${tierA(T.lines[ln].n)}, tier ${TIER_ROMAN[to]}, in ${fmtDur(q.hours*3600e3)}. It keeps working meanwhile, and then its five upgrades start again.`);
 }
@@ -109908,7 +109911,7 @@ geoAfter=(f=>function(n,opt,ent,now,prior){
   const notes=f.apply(this,arguments)||[];
   try{const is=prior&&ISSUE_BY_ID[prior.id],o=is?is.o.indexOf(opt):-1;if(o<0||!n||n.npc)return notes;const k=prior.id+':'+o,W=EDW_OPTS[k];
     if(W){const L=Array.isArray(n.ew)?n.ew.slice():[];if(L.length<EDW_MAX){const c=edwCity(n,W[2]),nm=String(fill(W[1],n,ent)).slice(0,60);
-      L.push({k,nm,c,t:now,d:now+EDW_OPEN});n.ew=L;notes.push(['Works',`${nm} opens near ${edwCityName(n,c)} on ${fmtDate(now+EDW_OPEN)}`]);}}
+      L.push({k,nm,c,t:now,d:now+regMs(EDW_OPEN)});n.ew=L;notes.push(['Works',`${nm} opens near ${edwCityName(n,c)} on ${fmtDate(now+EDW_OPEN)}`]);}}
     const j=EDW_JOBS[k];if(j)n.jb={v:Math.round((jbNow(n,now)+j)*1000)/1000,t:now};
   }catch(e){}
   return notes;
@@ -117540,7 +117543,7 @@ function staGo(){
   const k=Object.hasOwn(STA_SUB,S.staK)?S.staK:'founder',f=Object.hasOwn(STA_FIN,S.staF)?S.staF:'bronze',cost=staCost(L.length,f),st=stockNow(n0,now),miss=lacking(cost,st);
   if(miss.length){toast('You need '+list(miss)+' more.');return;}
   const n=clone(n0);for(const r of RES)st[r]-=cost[r]||0;n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
-  const s={k,f,t:now,d:now+Math.round(staHours(L.length,f)*36e5)},l=staClean(n0.leader);if(l)s.l=l;
+  const s={k,f,t:now,d:now+regMs(Math.round(staHours(L.length,f)*36e5))},l=staClean(n0.leader);if(l)s.l=l;
   n.sta=L.map(x=>({...x})).concat(s);commit(n);saveSoon();
   toast(`The foundry has begun ${staName(s,n)}, in ${STA_FIN[f].n.toLowerCase()}. It is unveiled ${snkAt(s.d)}.`);render();
 }
@@ -117580,7 +117583,7 @@ function mpRailUp(id){
   if(mpRouteStatus(r,T,T.byId[myId()],CS.byCell,now)!=='Active'){S.mpMsg='Only a finished road that is not cut can be relaid.';updateMapPanel();return;}
   const st=stockNow(n0,now),short=lacking(p.cost,st);if(short.length){S.mpMsg='You need '+list(short)+'.';updateMapPanel();return;}
   const n=clone(n0);for(const k of RES)st[k]-=p.cost[k]||0;n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
-  n.infra=(n.infra||[]).map(x=>x&&x.id===id?{...x,k:'rail',a:p.a,b:p.b,path:p.path,t:now,d:now+p.ms}:x);
+  n.infra=(n.infra||[]).map(x=>x&&x.id===id?{...x,k:'rail',a:p.a,b:p.b,path:p.path,t:now,d:now+regMs(p.ms)}:x);
   commit(n);saveSoon();const A=CS.byCell.get(p.a),B=CS.byCell.get(p.b);
   S.mpMsg=`The road from ${A?A.nm:'the city'} to ${B?B.nm:terrName(p.b)} is being relaid as a railway, ready in ${fmtDur(p.ms)}.`;render();
 }
@@ -135266,7 +135269,7 @@ function mpApproach(T,hi,CS,r,now=Date.now()){
   for(const e of [r.a,r.b]){
     if(targets.has(e))continue;const path=mpNearPath(T,hi,e,targets);if(!path)continue;
     const to=path[path.length-1],p=mpRoutePreview(T,'road',e,to,new Set([r.a,r.b]));if(p.why)continue;
-    const road={id:'plan-road',k:'road',a:e,b:to,path:p.path,t:now,d:now+p.ms,reg:REG.id};
+    const road={id:'plan-road',k:'road',a:e,b:to,path:p.path,t:now,d:now+regMs(p.ms),reg:REG.id};
     const Z=mpNets(T,hi,now,{skip:r.id,add:[r,road]});
     const links=(CS.all||[]).filter(ct=>ct.active&&ct.hi===hi&&ct.c!==x.cap&&Z.linked(ct.c)&&!A.linked(ct.c));
     if(links.length&&(!best||p.steps<best.p.steps))best={e,to,p,links};
@@ -135300,7 +135303,7 @@ function mpCrossing(T,hi,CS,from,now=Date.now()){
   for(const k of hexDist(a,b)<=MP_BRIDGE?['bridge','tunnel']:['tunnel']){const p=mpRoutePreview(T,k,a,b);if(!p.why)opts.push({k,p});else if(!why)why=p.why;}
   if(!opts.length)return {why:why||'No crossing can be built here.',a,b,water};
   opts.sort((p,q)=>mpVal(p.p.cost)-mpVal(q.p.cost));
-  const {k,p}=opts[0],r={id:'plan-cross',k,a,b,path:p.path,t:now,d:now+p.ms,reg:REG.id};
+  const {k,p}=opts[0],r={id:'plan-cross',k,a,b,path:p.path,t:now,d:now+regMs(p.ms),reg:REG.id};
   return {k,a,b,p,r,water};
 }
 /* what a crossing costs, saves and gains, and how long it takes to pay for itself at the Bureau's rates */
@@ -135316,12 +135319,12 @@ function mpBuildPair(k,a,b){
   const n=S.nation,T=territory(),hi=T.byId[myId()],CS=cityState(T),now=Date.now(),p=mpRoutePreview(T,k,a,b);
   if(hi===undefined)return 'Settle on the map first.';if(p.why)return p.why;
   if((Array.isArray(n.infra)?n.infra.length:0)+2>MP_NET_MAX)return MP_FULL_TXT;
-  const r={id:'net-'+now.toString(36)+'-'+(n.infra||[]).length,k,a,b,path:p.path,t:now,d:now+p.ms,reg:REG.id};
+  const r={id:'net-'+now.toString(36)+'-'+(n.infra||[]).length,k,a,b,path:p.path,t:now,d:now+regMs(p.ms),reg:REG.id};
   const ap=mpApproach(T,hi,CS,r,now);if(!ap)return 'No approach road is needed for this crossing, or none can be built from its ends.';
   const cost={};for(const q of [p.cost,ap.p.cost])for(const res in q)cost[res]=(cost[res]||0)+q[res];
   const st=stockNow(n,now),short=lacking(cost,st);if(short.length)return 'You need '+list(short)+'.';
   const next=clone(n);for(const res of RES)st[res]-=cost[res]||0;next.stock=roundStock(st);next.stockAt=now;next._stockSet=true;
-  const road={id:'net-'+now.toString(36)+'-'+((n.infra||[]).length+1),k:'road',a:ap.e,b:ap.to,path:ap.p.path,t:now,d:now+ap.p.ms,reg:REG.id};
+  const road={id:'net-'+now.toString(36)+'-'+((n.infra||[]).length+1),k:'road',a:ap.e,b:ap.to,path:ap.p.path,t:now,d:now+regMs(ap.p.ms),reg:REG.id};
   next.infra=(next.infra||[]).concat(r,road);commit(next);saveSoon();
   return {ms:Math.max(p.ms,ap.p.ms),type:p.type};
 }
@@ -135333,7 +135336,7 @@ function mpApproachHTML(T,hi,CS,r,cost,stock,act){
   return `<div class="mp-approach"><p><b>Approach road.</b> The ${ap.e===r.a?'start':'far end'}, ${esc(mpHexName(ap.e))}, is off ${esc(cap)}'s network. A road from there to ${esc(dest&&dest.hi===hi?dest.nm:'the nearest point of that network')} (${ap.p.steps} ${ap.p.steps===1?'hex':'hexes'}, ${esc(costText(ap.p.cost))}, ${fmtDur(ap.p.ms)}) would link ${esc(mpNames(ap.links))} to ${esc(cap)} as well.</p><div class="row"><button class="btn small-btn${miss.length?' ghost':''}" data-act="${act}" data-k="${r.k}" data-a="${r.a}" data-b="${r.b}"${miss.length?` disabled title="You need ${esc(list(miss))} more"`:''}>Build both (${esc(costText(tot))})</button></div>${miss.length?dlShortHTML(tot,stock):''}</div>`;
 }
 /* the preview's account under Transport (1, 2), and the approach road offered under its button (6) */
-const mpPlanRoute=(k,preview,now=Date.now())=>({id:'plan',k,a:S.mpFrom,b:S.mpTo,path:preview.path,t:now,d:now+preview.ms,reg:REG.id});
+const mpPlanRoute=(k,preview,now=Date.now())=>({id:'plan',k,a:S.mpFrom,b:S.mpTo,path:preview.path,t:now,d:now+regMs(preview.ms),reg:REG.id});
 function mpPlanGainsHTML(T,hi,CS,k,preview){
   if(!preview||preview.why||S.mpFrom==null||S.mpTo==null)return '';const r=mpPlanRoute(k,preview);
   let g;try{g=mpRouteGains(T,hi,CS,r,r.t);}catch(e){return '';}
@@ -140049,7 +140052,7 @@ const NTR_ED=[
   {sel:'.paper.edict .opts',h:'The motions',x:n=>{const G=ntrGoal(n);return 'Each speaker argues for one motion. Under each, the figures it mainly moves: ▲ up, ▼ down; green is good for your people, red is not.'+(G?` The one marked ★ suits ${G[4].toLowerCase()}.`:'');}},
   {sel:'.paper.edict [data-act="answer"]',h:'Your decision',x:()=>'Choose one. It cannot be undone, but the next edict is never far away, and every decision moves your nation a little further.'}];
 const NTR_TOUR=[
-  {v:'issues',sel:'.nav [data-v="issues"],.vh',h:'Your desk',x:n=>{let t='';try{const v=syncInbox(n,Date.now()),at=awayAdd(v,v.issueClock,(v.freq||FREQ_DEF)*60000)-Date.now();if(at>0)t=` The next arrives in ${fmtDur(at)}.`;}catch(e){}
+  {v:'issues',sel:'.nav [data-v="issues"],.vh',h:'Your desk',x:n=>{let t='';try{const v=syncInbox(n,Date.now()),at=awayAdd(v,v.issueClock,regMs((v.freq||FREQ_DEF)*60000))-Date.now();if(at>0)t=` The next arrives in ${fmtDur(at)}.`;}catch(e){}
     return `New edicts land here, ${freqLabel(n.freq).toLowerCase()} (sooner at first). Up to ${CAP_BASE} wait for you; when the desk is full, no more come until you decide one.${t}`;}},
   {v:'census',sel:'.cen-group',h:'Your census',x:n=>`Every edict moves these figures, and each puts ${n.name} somewhere among its neighbours. Tap one to see who leads it.`},
   {v:'map',sel:'canvas[data-map="main"],.map-wrap',h:'Your land',x:n=>{const c=landCredits(n);return c?`You have ${c} land credit${c===1?'':'s'}. Tap a free hex beside your border, then Claim. More credits come as your people multiply.`:'Land credits come as your people multiply. Each one claims a free hex beside your border.';},

@@ -55,17 +55,19 @@ export function bqWorks(n) {
   }
   return out;
 }
-/* the least time a new work may take */
-export function bqMinMs(x, quick) {
+/* the least time a new work may take. The floor is a span of the region's own time, like the work it measures: span
+   says how long such a span takes in real time, the span itself anywhere but the Forbidden Reach, where a work takes a
+   quarter of it (docs/forbidden-reach.md, part 0 PR 9b). */
+export function bqMinMs(x, quick, span = ms => ms) {
   if (x.w === 'b') {
-    if (!Object.hasOwn(BQ_B, x.k)) return BQ_QUICK_MS;
+    if (!Object.hasOwn(BQ_B, x.k)) return span(BQ_QUICK_MS);
     const h = BQ_B[x.k];
     if (h == null) return 0;
-    if (quick && !BQ_W.includes(x.k)) return BQ_QUICK_MS;
-    return h * 3600000 * BQ_MIN_K;
+    if (quick && !BQ_W.includes(x.k)) return span(BQ_QUICK_MS);
+    return span(h * 3600000 * BQ_MIN_K);
   }
-  if (x.w === 'u') { const h = BQ_B[x.k]; return h ? h * BQ_UG_H[Math.min(4, Math.max(0, x.u - 1))] * 3600000 * BQ_MIN_K : BQ_QUICK_MS; }
-  if (x.w === 'w') return (BQ_WALL_H[x.l] || 4) * 3600000 * BQ_MIN_K;
+  if (x.w === 'u') { const h = BQ_B[x.k]; return span(h ? h * BQ_UG_H[Math.min(4, Math.max(0, x.u - 1))] * 3600000 * BQ_MIN_K : BQ_QUICK_MS); }
+  if (x.w === 'w') return span((BQ_WALL_H[x.l] || 4) * 3600000 * BQ_MIN_K);
   return 0;
 }
 const lane = w => w === 't' ? 'u' : w;
@@ -90,8 +92,9 @@ function takeOut(n, x, all, gone) {
 }
 
 /* n: the record this save asks for (changed in place); before: the saved record; now: the server's time; savedAt: when the
-   saved record was written (its ts); cap: the room now (bqCapAt, read by the caller only when more than BQ_BASE wait) */
-export function bqSettle(n, before, now, savedAt, cap = BQ_BASE) {
+   saved record was written (its ts); cap: the room now (bqCapAt, read by the caller only when more than BQ_BASE wait);
+   span: how long a span of the caller's own region's time takes in real time (bqMinMs) */
+export function bqSettle(n, before, now, savedAt, cap = BQ_BASE, span = ms => ms) {
   const kept = { ok: true };
   if (!isObj(n) || !isObj(before) || !Array.isArray(n.cities)) return kept;
   const had = new Map(bqWorks(before).map(x => [x.id, x]));
@@ -105,7 +108,7 @@ export function bqSettle(n, before, now, savedAt, cap = BQ_BASE) {
   const waitsNow = x => x.w !== 't' && x.s > now + BQ_SLACK;
   for (const x of all) {
     if (gone.has(x.id) || !isNew(x) || !waitsNow(x)) continue;
-    const short = x.d - x.s < bqMinMs(x, quick) - BQ_SLACK;
+    const short = x.d - x.s < bqMinMs(x, quick, span) - BQ_SLACK;
     const orphan = x.w === 'u' && x.u > 1 && !all.some(y => y.w === 'u' && y.cid === x.cid && y.k === x.k && y.u === x.u - 1) && !(Number.isInteger(x.b.ug) ? x.b.ug >= x.u - 1 : false)
       || x.w === 'w' && x.l > 1 && !all.some(y => y.w === 'w' && y.cid === x.cid && y.l === x.l - 1) && !((x.c.wl || 0) >= x.l - 1)
       || x.w === 'u' && (x.u < 1 || x.u > 5) || x.w === 'w' && (x.l < 1 || x.l > 3);

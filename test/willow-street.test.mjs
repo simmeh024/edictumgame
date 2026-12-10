@@ -23,7 +23,7 @@ const FAMS=['rep','crn','imp','sul','the','peo','col','bor'],OLD=40,MIN=60000,N=
 
 /* the section in a small game: real clock, real follow-ups, real holidays, real veto; answer() as the game's does it */
 function game(){
-  const ctx=vm.createContext({console});
+  const ctx=vm.createContext({console,regMs:ms=>ms});
   vm.runInContext(`
     const CAP_BASE=5,CAP_VIP=10,EDICT_KEEP=CAP_VIP,DAY=864e5,STAT_KEYS=${JSON.stringify(STAT_KEYS)};const MONARCH_PRE=${literal('MONARCH_PRE')};const MONARCH_LEADER=${literal('MONARCH_LEADER')};
     const LVL=v=>v<36?0:v>64?2:1,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),clone=o=>JSON.parse(JSON.stringify(o));

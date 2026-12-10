@@ -23,7 +23,7 @@ const slice = (from, to) => { const a = code.indexOf(from); assert.ok(a >= 0, 't
 const DAY = 864e5;
 
 function sandbox(extra = {}) {
-  const ctx = vm.createContext({clamp: (v, a, b) => Math.min(b, Math.max(a, v)), DAY, Date, Math, ...extra});
+  const ctx = vm.createContext({clamp: (v, a, b) => Math.min(b, Math.max(a, v)), DAY, Date, Math, regNow: t => t, ...extra});
   vm.runInContext([slice('const PD_DAY=', ';'), slice('const STATS = {', '};'),
     ...['gcRate', 'pdRateOf', 'dnRateOf', 'gcStep', 'gcFrom', 'gcDays', 'pdNow', 'dnNow', 'prodOf', 'densOf', 'wbOf', 'wealthW', 'gcAdvance', 'pdAdd', 'pdBoost',
       'applyEffects', 'income', 'incomeW'].map(f => functions.get(f))].join('\n') +
