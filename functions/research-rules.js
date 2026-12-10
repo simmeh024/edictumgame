@@ -223,7 +223,11 @@ export const RS_ORDER = (() => { const o = []; for (let t = 1; t <= RS_TIERS; t+
 /* the save's research held to the rules (see the top of this file). n is the record being saved (changed in place),
    before the saved one ({} for none), now the server's time, savedAt the saved record's server time. Returns what
    was kept: {ok (nothing taken back), k, re, rs, l, now}, or null when the record has no research. */
-export function rsSettle(n, before, now, savedAt) {
+/* span: how long a span of the caller's own region's time takes in real time, and clock: that region's own clock,
+   for what accrues (callerMs and callerNow in functions/forbidden.js; the span itself and real time anywhere but the
+   Forbidden Reach, where a study is finished in a quarter of its hours and the credits come in four times as fast:
+   docs/forbidden-reach.md, part 0 PR 9c) */
+export function rsSettle(n, before, now, savedAt, span = ms => ms, clock = t => t) {
   if (!n || typeof n !== 'object') return null;
   const same = before && before.nrp && num(before.founded) === num(n.founded) && num(n.founded) > 0;
   const B = same ? rsClean(before.nrp) : null;
@@ -254,13 +258,13 @@ export function rsSettle(n, before, now, savedAt) {
   for (const e of N.q) {
     const old = qB.find(o => sameQ(o, e));
     if (old) {
-      const full = rsHours(old[0]) * HOUR, lo = Math.min(old[2], old[1] + full * RS_Q_MIN), hi = Math.max(old[2], old[1] + full * RS_Q_MAX);
+      const full = span(rsHours(old[0]) * HOUR), lo = Math.min(old[2], old[1] + full * RS_Q_MIN), hi = Math.max(old[2], old[1] + full * RS_Q_MAX);
       const u = Math.min(hi, Math.max(lo, e[2]));
       qN.push([old[0], old[1], u, old[3], old[4] || (e[4] ? 1 : 0)]);
       if (Math.abs(u - e[2]) > 1) ok = false;
       continue;
     }
-    const i = e[0], full = rsHours(i) * HOUR;
+    const i = e[0], full = span(rsHours(i) * HOUR);
     if (full <= 0 || e[1] < t0 - RS_SKEW || e[1] > now + RS_SKEW || e[2] - e[1] < full * RS_Q_MIN - RS_SKEW || e[3] + RS_EPS < rsMinPay(i) || qN.some(o => rsTrack(o[0]) === rsTrack(i)) || !rsOpen(i, known, Math.max(lab, lB), null)) { ok = false; continue; }
     if (e[2] - e[1] > full * RS_Q_MAX + RS_SKEW) { qN.push([e[0], e[1], e[1] + full * RS_Q_MAX, e[3], e[4]]); ok = false; } else qN.push(e);
     need += e[3];
@@ -303,7 +307,7 @@ export function rsSettle(n, before, now, savedAt) {
   if (i0 > now + RS_SKEW) i0 = 0;
   const ra = Math.min(Math.max(N.ra, B ? B.ra : 0), now + RS_SKEW);
   const from = B && B.ra > 0 && B.i > 0 ? B.ra : i0;
-  const most = (B ? B.re : 0) + grant + (i0 > 0 ? cap * Math.max(0, Math.min(ra, now) - Math.min(from, now)) / DAY : 0) + RS_EPS;
+  const most = (B ? B.re : 0) + grant + (i0 > 0 ? cap * Math.max(0, clock(Math.min(ra, now)) - clock(Math.min(from, now))) / DAY : 0) + RS_EPS;
   let re = Math.max(N.re, B ? B.re : 0);
   if (re > most) { re = Math.max(B ? B.re : 0, most - RS_EPS); ok = false; }
   /* what was new and cannot be paid for is taken back whole: the saved research, its studies and pledges, and the

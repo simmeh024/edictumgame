@@ -75,13 +75,75 @@
     "functions/civic.js",
     "(callerNow(now) - callerNow(at)) / DAY"
    ]
+  ],
+  "research (9c)": [
+   [
+    "game/edictum.html",
+    "return regMs(S0.v?Math.round(clamp(ms*(1-S0.v)"
+   ],
+   [
+    "game/edictum.html",
+    "rsRate(n,b)*(regNow(b)-regNow(a))/DAY"
+   ],
+   [
+    "functions/research-rules.js",
+    "span(rsHours(i) * HOUR)"
+   ],
+   [
+    "functions/research-rules.js",
+    "clock(Math.min(ra, now)) - clock(Math.min(from, now))"
+   ],
+   [
+    "functions/civic.js",
+    "callerMs, callerNow)"
+   ]
+  ],
+  "the Moon (9c)": [
+   [
+    "game/edictum.html",
+    "d:s+regMs(Math.round(mcHours(n0,k,v)*3600e3))"
+   ],
+   [
+    "game/edictum.html",
+    "d:now+regMs(MC_DISH.h*3600e3)"
+   ],
+   [
+    "game/edictum.html",
+    "s:t+regMs(sm*SP_MIN),d:t+regMs((sm+dm)*SP_MIN)"
+   ],
+   [
+    "game/edictum.html",
+    "Math.floor((regNow(now)-regNow(o.t))/SP_MIN)"
+   ]
+  ],
+  "the gold towns (9c)": [
+   [
+    "game/edictum.html",
+    "return regMs(Math.round(k*GT_HEX_H*f));"
+   ],
+   [
+    "game/edictum.html",
+    "*sh*(regNow(f)-regNow(s))/DAY"
+   ],
+   [
+    "game/edictum.html",
+    "a:now+regMs(GT_SETUP)"
+   ],
+   [
+    "game/edictum.html",
+    "d:now+regMs(GT_UP[i].h*3600e3)"
+   ],
+   [
+    "game/edictum.html",
+    "t.ls+regMs(GT_FLEE)"
+   ]
   ]
  },
  "left": {
-  "research": "9c",
-  "the Moon": "9c",
-  "gold": "9c",
-  "the war and diplomacy spans a record keeps": "with the war timers"
+  "the war and diplomacy spans a record keeps": "with the war timers: a truce, a tribute, a grace, a joint exercise",
+  "the world's own gold deposit calendar": "when a deposit appears and runs out (gdLaneAt) is the world's, shared by every nation in the region; putting it on the region's clock needs the clock's inverse",
+  "the stockpile's own day": "what the economy makes and eats a day, which growth and building now outrun in the Reach",
+  "the windows that only show a thing for a while": "a notice, a bell, a fresh mark: nothing waits on them"
  },
  "files": {
   "functions/admin.js": 13,

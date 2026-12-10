@@ -231,7 +231,7 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
   const xmKept = xmSettle(n, before, xmNowMs());
   const now = Date.now();
   /* the National Research Programme (functions/research-rules.js): research held to the rules and this clock */
-  const rsKept = rsSettle(n, before, now, e.saved.exists && e.saved.get('ts')?.toMillis ? e.saved.get('ts').toMillis() : 0);
+  const rsKept = rsSettle(n, before, now, e.saved.exists && e.saved.get('ts')?.toMillis ? e.saved.get('ts').toMillis() : 0, callerMs, callerNow);
   /* the construction queue (functions/build-rules.js): its room and its works' times, by this clock. The Club's runs are
      read only when more than the base room's works wait */
   let bqKept = { ok: true }, shopDoc = null;

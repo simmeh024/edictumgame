@@ -45,7 +45,9 @@ function load(){
     lacking:(cost,st)=>Object.keys(cost).filter(r=>cost[r]&&st[r]+1e-6<cost[r]).map(r=>Math.ceil(cost[r]-st[r])+' '+r),
     roundStock:st=>Object.fromEntries(['food','timber','iron','oil','goods'].map(r=>[r,Math.round((st[r]||0)*100)/100])),stockNow:n=>({...(n.stock||{})}),clone:o=>JSON.parse(JSON.stringify(o)),
     commit:n=>{ctx.SAVED.push(n);ctx.S.nation=n;},SAVED:[],render:()=>{},toast:m=>{ctx.TOASTS.push(m);},TOASTS:[],updateMapPanel:()=>{},redrawMaps:()=>{},rbdHide:()=>{},centerMain:()=>{},NEAR_Z:6,
-    writeClaims:cells=>{ctx.CLAIMED.push(...cells);for(const c of cells)ctx.TERR.owner[c]=ctx.TERR.byId.me;return true;},CLAIMED:[]};
+    writeClaims:cells=>{ctx.CLAIMED.push(...cells);for(const c of cells)ctx.TERR.owner[c]=ctx.TERR.byId.me;return true;},CLAIMED:[],
+    /* the region's own clock and span, both real outside the Forbidden Reach (part 0, PR 9c) */
+    regNow:t=>t,regMs:ms=>ms};
   ctx.resName=r=>r;ctx.territory=()=>ctx.TERR;
   vm.createContext(ctx);
   vm.runInContext([line('const RARE='),line('const RARE_INFO='),line('const RARE_FN='),line('const isRare='),line('RES_INFO.gold='),line('const qtyName='),line('function hash('),line('function hexDist('),line('function fsBall('),line('function bMaterialCost('),line('function bCost('),

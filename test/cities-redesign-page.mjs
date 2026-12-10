@@ -112,9 +112,13 @@ try {
   check('its buildings are tiles: the farm at blue offers purple', await page.locator(`#bld-${cid}-farm.cx-tile .ugb i.on`).count() === 3 && /Next: purple/.test(await txt(`#bld-${cid}-farm .cx-ts`)) && await page.locator(`#bld-${cid}-farm [data-act="cx-up"]`).count() === 1);
   check('the harbour going up shows its time', /Going up/.test(await txt(`#bld-${cid}-harbour`) || ''));
   check('the Market Hall at gold says so', /All five upgrades/.test(await txt(`#bld-${cid}-market .cx-ts`) || ''), await txt(`#bld-${cid}-market .cx-ts`));
+  /* room below the page, so how far it happens to scroll is not what decides this: without it the bar's own place in
+     the document is the furthest the page goes, and a few pixels either way settle the check */
+  await page.evaluate(() => { document.body.style.paddingBottom = '1400px'; });
   await page.evaluate(() => window.scrollTo(0, 700)); await sleep(300);
-  const bar = await page.evaluate(id => { const b = document.querySelector(`#city-${id} .cx-bar`), r = b.getBoundingClientRect(); return { top: Math.round(r.top), pos: getComputedStyle(b).position }; }, cid);
-  check('scrolling down, the name bar and tabs stay at the top', bar.pos === 'sticky' && bar.top >= -1 && bar.top <= 2, JSON.stringify(bar));
+  const bar = await page.evaluate(id => { const b = document.querySelector(`#city-${id} .cx-bar`), r = b.getBoundingClientRect(); return { top: Math.round(r.top), pos: getComputedStyle(b).position, y: Math.round(window.scrollY) }; }, cid);
+  check('scrolling down, the name bar and tabs stay at the top', bar.pos === 'sticky' && bar.y >= 700 && bar.top >= -1 && bar.top <= 2, JSON.stringify(bar));
+  await page.evaluate(() => { document.body.style.paddingBottom = ''; });
   await page.evaluate(() => window.scrollTo(0, 0)); await sleep(200);
   await page.screenshot({ path: path.join(OUT, 'cities-redesign-city.png') });
 
