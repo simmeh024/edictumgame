@@ -16,6 +16,7 @@ import { setComp, setGrant, packState, founderDays } from './shop.js';
 import { cbDelete, rmbForget, cbForget } from './board.js';
 import { rcForget, rcShared } from './regionchat.js';
 import { alDrop, alForgetReactions } from './alliances.js';
+import { faAdmin, faModDelete, faForget } from './diplomacy.js';
 import { trDrop } from './treaties.js';
 import { bdDrop } from './borders.js';
 import { jvDrop } from './ventures.js';
@@ -676,6 +677,7 @@ async function mutate(db, actor, data) {
       await rmbForget(db, target, REGIONS);
       await cbForget(db, target);
       await alForgetReactions(db, target);
+      await faForget(db, target);
     await rcForget(db, target, REGIONS);
       await fcForget(db, target);
       await ctForget(db, target).catch(() => {});
@@ -691,6 +693,11 @@ async function mutate(db, actor, data) {
     // a line of a region chat is rc:<region>:<line> (functions/regionchat.js), of a shared chat rc:world:<line> or
     // rc:fr:<line>, with the picture it may carry; the audit entry below keeps who removed it
     const rc = action === 'delete_post' && /^rc:([a-z]{2,40}):([A-Za-z0-9]{20})$/.exec(target);
+    // a post of two alliances' diplomatic relations (functions/diplomacy.js): a line of their shared channel
+    // fa:<relationship>:<line>, a forum topic fat:<relationship>:<topic>, a reply far:<relationship>:<topic>:<reply>, a
+    // joint communique facq:<communique> (hidden from their pages, kept for the record)
+    const fa = action === 'delete_post' && /^(fa|fat|far|facq):/.test(target);
+    if (fa) await faModDelete(db, actor, target, reason, false);
     if (rc) {
       if (!REGIONS.has(rc[1]) && !rcShared(rc[1])) throw new HttpsError('invalid-argument', 'Choose a region.');
       const b = db.batch();
@@ -709,7 +716,7 @@ async function mutate(db, actor, data) {
     } else if (flk) {
       if (!REGIONS.has(text(data.reg))) throw new HttpsError('invalid-argument', 'Choose a region.');
       await adOff(db, text(data.reg), flk[1] + '_' + flk[2], now, 'fk', FLK_KEEP);
-    } else if (action === 'delete_post' && !news && !cb && !rc) { if (!REGIONS.has(text(data.reg))) throw new HttpsError('invalid-argument', 'Choose a region.'); await db.doc('boards/' + data.reg + '/posts/' + target).delete(); }
+    } else if (action === 'delete_post' && !news && !cb && !rc && !fa) { if (!REGIONS.has(text(data.reg))) throw new HttpsError('invalid-argument', 'Choose a region.'); await db.doc('boards/' + data.reg + '/posts/' + target).delete(); }
     if (action === 'close_report') await db.doc('reports/' + target).delete();
     // the newspaper's name and motto as a Delegate chose them (functions/civic.js, paper): back to the paper's own
     if (action === 'press_reset') {
@@ -902,6 +909,9 @@ export const adminConsole = onCall({ region: 'europe-west1', maxInstances: 5, me
   if (d.op === 'ambNote') return ambNoteAct(db, actor, d);
   if (WAC_ADMIN_OPS.includes(d.op)) return councilAdmin(db, actor, d, 'admin');
   if (FU_ADMIN_OPS.includes(d.op)) return flagUpAdmin(db, actor, d);
+  /* Diplomatic Relations (functions/diplomacy.js): the dashboard, a relationship inspected, suspended, restored or ended,
+     the audit, the consistency check and its repair, the analytics and the switch */
+  if (d.op === 'faAdmin') return faAdmin(db, actor, d);
   if (d.op === 'search') return players(db, d);
   if (d.op === 'player') { const uid = id(d.uid), [p, lcg, rc] = await Promise.all([player(db, uid), grantsOf(db, uid), recruitInfo(db, uid).catch(() => null)]); return { ...p, lcg, rc }; }
   if (d.op === 'landCredits') return landCredits(db, actor, d);

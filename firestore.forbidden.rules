@@ -619,6 +619,31 @@ service cloud.firestore {
       }
     }
     match /allyOf/{id} { allow read: if frIn() && (true); }
+    // Diplomatic Relations (functions/diplomacy.js, docs/diplomatic-relations.md): written only by the server. The
+    // switch (faCfg), a relationship's public record (faRel), its published joint communiques (faCq) and the public
+    // diplomatic history (faHist) are read by everyone; what the two alliances share (the channel, the forum, the pins,
+    // the communiques being drafted) only by the members of either, and by admins. Requests (faReq), the pair index
+    // (faPair), the private audit (faAudit), hidden communiques (faCqHid) and pacing (faPace) are the server's alone,
+    // read through civic ops; a player's own record for the diplomatic achievements (faCred) by that player.
+    function faMember(rid) {
+      let al = get(/databases/$(database)/documents/faRel/$(rid)).data.al;
+      return signedIn() && (request.auth.uid in get(/databases/$(database)/documents/alliances/$(al[0])).data.mem
+        || request.auth.uid in get(/databases/$(database)/documents/alliances/$(al[1])).data.mem);
+    }
+    match /faCfg/{doc} { allow read: if frIn() && (true); }
+    match /faRel/{rid} {
+      allow read: if frIn() && (true);
+      match /priv/{doc} { allow read: if frIn() && (isAdmin() || faMember(rid)); }
+      match /chat/{id} { allow read: if frIn() && (isAdmin() || faMember(rid)); }
+      match /cq/{cid} { allow read: if frIn() && (isAdmin() || faMember(rid)); }
+      match /topics/{tid} {
+        allow read: if frIn() && (isAdmin() || faMember(rid));
+        match /replies/{id} { allow read: if frIn() && (isAdmin() || faMember(rid)); }
+      }
+    }
+    match /faCq/{cid} { allow read: if frIn() && (true); }
+    match /faHist/{id} { allow read: if frIn() && (true); }
+    match /faCred/{uid} { allow read: if frIn() && (isSelf(uid)); }
     // the alliances a nation left soon after it was given supplies (functions/alliances.js alLeave): written only by the
     // server, read by everyone (an alliance's gate sees them on a request to join)
     match /alMarks/{uid} { allow read: if frIn() && (true); }

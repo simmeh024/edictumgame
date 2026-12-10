@@ -10,6 +10,7 @@ import { cabinetAffinity } from './affinity.js';
 import { RS_AL_PROJ, RS_AL_SCALE, rsAlNeed, rsAlCost } from './research-rules.js';
 import DATA from './civic-data.json' with { type: 'json' };
 import { inFr } from './db.js';
+import { faTypeRead, faTypeApply, faGone, faOfficer } from './diplomacy.js';
 import { FR_DATA, fadeHoldOf } from './forbidden.js';
 import { FADE, fadeClock } from './fade-rules.js';
 import { AL_TYPES, AL_ACCESS, AL_RES, AL_PROJECTS, AL_LEVELS, AL_XP, AL_ALLY_MIN, AL_FOUND_POP, AL_REL_MAX, AL_REL_NOTICE, alLevel, alPlaces, alRelLive,
@@ -145,12 +146,12 @@ function need(A, uid, min) {
 /* each type's titles: its leader, the Second, each office, and an officer from before; the leader may name the offices
    (ot), as the game shows them (AL_TY_UI) */
 const TITLES = {
-  def: { ld: 'Marshal', s: 'Lieutenant Marshal', p: 'Quartermaster', g: 'Recruiting Sergeant', w: 'Master of Fortifications', x: 'Herald of War', o: 'Commander' },
-  trade: { ld: 'Steward', s: 'Deputy Steward', p: 'Treasurer', g: 'Registrar', w: 'Master Builder', x: 'Customs Master', o: 'Factor' },
-  culture: { ld: 'Patron', s: 'Vice-Patron', p: 'Almoner', g: 'Envoy', w: 'Architect', x: 'Master of Revels', o: 'Curator' },
-  research: { ld: 'Chancellor', s: 'Vice-Chancellor', p: 'Bursar', g: 'Provost', w: 'Clerk of Works', x: 'Dean of Studies', o: 'Fellow' }
+  def: { ld: 'Marshal', s: 'Lieutenant Marshal', p: 'Quartermaster', g: 'Recruiting Sergeant', w: 'Master of Fortifications', x: 'Herald of War', d: 'Legate', o: 'Commander' },
+  trade: { ld: 'Steward', s: 'Deputy Steward', p: 'Treasurer', g: 'Registrar', w: 'Master Builder', x: 'Customs Master', d: 'Consul', o: 'Factor' },
+  culture: { ld: 'Patron', s: 'Vice-Patron', p: 'Almoner', g: 'Envoy', w: 'Architect', x: 'Master of Revels', d: 'Emissary', o: 'Curator' },
+  research: { ld: 'Chancellor', s: 'Vice-Chancellor', p: 'Bursar', g: 'Provost', w: 'Clerk of Works', x: 'Dean of Studies', d: 'Attaché', o: 'Fellow' }
 };
-const titleOf = (A, r) => (A.ot && typeof A.ot === 'object' && typeof A.ot[r] === 'string' && A.ot[r]) || (TITLES[seatTy(A.ty)] || TITLES.def)[r] || '';
+export const titleOf = (A, r) => (A.ot && typeof A.ot === 'object' && typeof A.ot[r] === 'string' && A.ot[r]) || (TITLES[seatTy(A.ty)] || TITLES.def)[r] || '';
 /* the offices that hold a duty in an alliance of this type: those AL_DUTY names, the type office only for the duty its
    type gives it (and pinning orders, which every type office does) */
 function dutyRoles(A, duty) {
@@ -432,13 +433,16 @@ async function alEdit(db, who, d) {
     }
     if (!Object.keys(ch).length && !want) return { ok: true };
     const list = want && Object.keys(A.mem).length <= 1 ? await seatsMany(tx, db, everyone(A)) : null;
+    /* diplomatic relations with alliances of the old type end with the change (functions/diplomacy.js) */
+    const fp = list ? await faTypeRead(tx, db, ref.id, ref, A) : null;
     Object.assign(A, ch);
     if (Object.keys(ch).length) logged(A, { k: 'edit', a: who.uid, x: '' });
     let out = { ok: true };
     if (list) {
       const clash = applyType(tx, db, ref.id, A, want, list, who.uid, now);
-      Object.assign(ch, { ty: A.ty, tyAt: A.tyAt, cl: A.cl, npc: A.npc, tv: null });
-      out = { ok: true, ty: A.ty, clash };
+      const ended = faTypeApply(tx, db, fp, A, A.ty, now);
+      Object.assign(ch, { ty: A.ty, tyAt: A.tyAt, cl: A.cl, npc: A.npc, tv: null, dp: A.dp || {} });
+      out = { ok: true, ty: A.ty, clash, ...(ended ? { faEnded: ended } : {}) };
     } else if (want) {
       ch.tv = A.tv = { ty: want, t: now, end: now + AL_VOTE, by: who.uid, y: { [who.uid]: now }, n: {} };
       logged(A, { k: 'vote', a: who.uid, x: want });
@@ -494,9 +498,11 @@ async function alVote(db, who, d) {
     const out = voteOutcome(A, V, now);
     if (out === 'pass') {
       const list = await seatsMany(tx, db, everyone(A));
+      const fp = await faTypeRead(tx, db, aid, ref, A);
       const clash = applyType(tx, db, aid, A, V.ty, list, V.by || who.uid, now);
-      tx.update(ref, { ty: A.ty, tyAt: A.tyAt, cl: A.cl, npc: A.npc, tv: null, log: A.log });
-      return { ok: true, passed: true, ty: A.ty, clash };
+      const ended = faTypeApply(tx, db, fp, A, A.ty, now);
+      tx.update(ref, { ty: A.ty, tyAt: A.tyAt, cl: A.cl, npc: A.npc, tv: null, log: A.log, dp: A.dp || {} });
+      return { ok: true, passed: true, ty: A.ty, clash, ...(ended ? { faEnded: ended } : {}) };
     }
     if (out === 'fail') { logged(A, { k: 'votefail', a: who.uid, x: V.ty }); tx.update(ref, { tv: null, log: A.log }); return { ok: true, failed: true }; }
     tx.update(ref, { tv: V });
@@ -750,7 +756,7 @@ async function alLeave(db, who, d) {
     tx.update(ref, { mem: A.mem, ld: A.ld, log: A.log, ...extra, ...(A.cl && typeof A.cl === 'object' ? { cl: A.cl } : {}) });
     return { ok: true, ...(marked ? { marked: true } : {}) };
   });
-  if (gone) await dropPosts(db, gone);
+  if (gone) { await dropPosts(db, gone); await faGone(db, gone, 'disband'); }
   return r;
 }
 async function alRemove(db, who, d) {
@@ -788,6 +794,8 @@ async function alRole(db, who, d) {
     await eligibility(tx, who);
     const { ref, A } = await load(tx, db, d); need(A, who.uid, 'ld');
     if (!A.mem[id] || id === who.uid) refuse('al_no_member', 'That nation is not a member.');
+    /* a new Diplomatic Officer goes into the alliance's diplomatic history (functions/diplomacy.js) */
+    const dpo = r === 'd' && A.mem[id].r !== 'd' ? await tx.get(db.doc('nations/' + id)) : null;
     if (r === 'ld') {
       delete A.mem[id].r; A.ld = id;
       if (Object.entries(A.mem).some(([k, m]) => k !== who.uid && m.r === 's')) delete A.mem[who.uid].r; else A.mem[who.uid].r = 's';
@@ -797,6 +805,7 @@ async function alRole(db, who, d) {
       const max = alOfficeSeats(r, A.xp), taken = Object.entries(A.mem).filter(([k, m]) => k !== id && k !== A.ld && m.r === r).length;
       if (taken >= max) refuse('al_office_full', `The alliance has ${max === 1 ? 'one seat' : max + ' seats'} for its ${titleOf(A, r)} at level ${alLevel(A.xp)}, and ${max === 1 ? 'it is' : 'all are'} taken.${max < alOfficeSeats(r, AL_LEVELS[AL_LEVELS.length - 1]) ? ' More open as it gains renown.' : ''}`);
       A.mem[id].r = r; logged(A, { k: 'role', a: id, x: r });
+      if (dpo) faOfficer(tx, db, ref.id, A, nameOf(dpo), Date.now());
     }
     tx.update(ref, { mem: A.mem, ld: A.ld, log: A.log });
     return { ok: true };
@@ -907,7 +916,8 @@ async function alReact(db, who, d) {
 export async function alForgetReactions(db, uid) {
   const rows = await db.collection('alReactions/' + uid + '/items').get();
   if (rows.empty) return;
-  const lines = await Promise.all(rows.docs.map(row => { const aid = row.get('aid'); return isAid(aid) ? db.doc('alliances/' + aid + '/chat/' + row.id).get() : null; }));
+  /* a line of an alliance's channel (aid), or of a diplomatic channel two alliances share (rid, functions/diplomacy.js) */
+  const lines = await Promise.all(rows.docs.map(row => { const aid = row.get('aid'), rid = row.get('rid'); return isAid(aid) ? db.doc('alliances/' + aid + '/chat/' + row.id).get() : typeof rid === 'string' && /^[A-Za-z0-9]{20}$/.test(rid) ? db.doc('faRel/' + rid + '/chat/' + row.id).get() : null; }));
   const w = db.bulkWriter(), writes = [];
   rows.docs.forEach((row, i) => { if (lines[i] && lines[i].exists) writes.push(w.update(lines[i].ref, new FieldPath('rv', uid), FieldValue.delete())); writes.push(w.delete(row.ref)); });
   await Promise.all([Promise.all(writes), w.close()]);
@@ -934,7 +944,7 @@ async function alPostDel(db, who, d) {
    computer nations whose values have drifted from the leader's leave, and a leader away for 7 days hands over to the
    longest-serving officer or member who has played in that time. A Hall of Chronicles adds a tenth a level. */
 async function alTally(db, who, d) {
-  return db.runTransaction(async tx => {
+  const r = await db.runTransaction(async tx => {
     await eligibility(tx, who, { linked: false });
     const { aid, ref, A } = await load(tx, db, d);need(A, who.uid, 'm');
     const now = Date.now();
@@ -952,6 +962,9 @@ async function alTally(db, who, d) {
     /* every member's seats, read before any write: members who are gone, computer nations that walk out and members
        still holding the same type elsewhere a week after the type changed give theirs up here */
     const list = await seatsMany(tx, db, everyone(A)), byId = new Map(list.map(S => [S.id, S]));
+    /* a vote on the type that closed: what it would end in diplomacy, read before any write (functions/diplomacy.js) */
+    const V0 = A.tv && typeof A.tv === 'object' ? A.tv : null;
+    const fp = V0 && AL_TYPES.includes(V0.ty) && now >= (Number(V0.end) || 0) ? await faTypeRead(tx, db, aid, ref, A) : null;
     const out = id => { const S = byId.get(id); if (S) { unseat(tx, db, S, aid); putSeats(tx, S, A.reg, now); byId.delete(id); } };
     const w0 = Math.max(A.tt || A.t || 0, now - TALLY_WINDOW), inWin = t => Number.isFinite(t) && t > w0 && t <= now;
     const mem = new Set(recs.keys()), all = new Set([...mem, ...Object.keys(A.npc)]);
@@ -1003,7 +1016,7 @@ async function alTally(db, who, d) {
     let voted = '';
     if (V && AL_TYPES.includes(V.ty) && now >= (Number(V.end) || 0)) {
       voted = voteOutcome(A, V, now);
-      if (voted === 'pass') applyType(tx, db, aid, A, V.ty, [...byId.values()], V.by || '', now);
+      if (voted === 'pass') { applyType(tx, db, aid, A, V.ty, [...byId.values()], V.by || '', now); faTypeApply(tx, db, fp, A, A.ty, now); }
       else { A.tv = null; logged(A, { k: 'votefail', x: V.ty }); }
     }
     /* entries from before: written again in the new shape */
@@ -1021,9 +1034,11 @@ async function alTally(db, who, d) {
     if (chron > 0) { xp += chron; parts.chron = chron; }
     A.xp = (A.xp || 0) + xp; A.tt = now;
     if (xp) logged(A, { k: 'tally', x: String(xp), b: JSON.stringify(parts) });
-    tx.update(ref, { mem: A.mem, npc: A.npc, ld: A.ld, xp: A.xp, tt: A.tt, log: A.log, cl: A.cl, rs: A.rs, bar: A.bar, sr: A.sr, ...(voted ? { tv: null, ty: A.ty, tyAt: A.tyAt || 0 } : {}) });
+    tx.update(ref, { mem: A.mem, npc: A.npc, ld: A.ld, xp: A.xp, tt: A.tt, log: A.log, cl: A.cl, rs: A.rs, bar: A.bar, sr: A.sr, ...(voted ? { tv: null, ty: A.ty, tyAt: A.tyAt || 0 } : {}), ...(fp ? { dp: A.dp || {} } : {}) });
     return { ok: true, xp, parts, ...(voted ? { voted } : {}) };
   });
+  if (r.dissolved) await faGone(db, d.aid, 'disband');
+  return r;
 }
 
 /* ── relations between alliances ──
@@ -1197,7 +1212,7 @@ export async function alDrop(db, uid) {
         if (A.ld === uid) { A.ld = successor(A); if (A.mem[A.ld]) delete A.mem[A.ld].r; }
         tx.update(ref, { mem: A.mem, ld: A.ld, log: A.log, ...(A.cl && typeof A.cl === 'object' ? { cl: A.cl } : {}) });
       });
-      if (gone) await dropPosts(db, gone);
+      if (gone) { await dropPosts(db, gone); await faGone(db, gone, 'disband'); }
     }
     await db.doc('allyOf/' + uid).delete();
   } catch (e) { console.warn('alDrop', uid, e && e.message); }
@@ -1527,7 +1542,7 @@ async function alMergeVote(db, who, d) {
     gone = G.aid;
     return { ok: true, merged: true, aid: K.aid };
   });
-  if (gone) { await dropPosts(db, gone); await db.doc('alliances/' + gone + '/priv/plan').delete().catch(() => 0); }
+  if (gone) { await dropPosts(db, gone); await db.doc('alliances/' + gone + '/priv/plan').delete().catch(() => 0); await faGone(db, gone, 'merge'); }
   return out;
 }
 async function mergeInto(tx, db, K, G, now) {

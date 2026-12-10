@@ -1,6 +1,78 @@
 {
   "indexes": [
     {
+      "collectionGroup": "faReq",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "to", "order": "ASCENDING" },
+        { "fieldPath": "t", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "faReq",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "f", "order": "ASCENDING" },
+        { "fieldPath": "t", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "faAudit",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "al", "arrayConfig": "CONTAINS" },
+        { "fieldPath": "t", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "faAudit",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "rid", "order": "ASCENDING" },
+        { "fieldPath": "t", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "faAudit",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "r", "order": "ASCENDING" },
+        { "fieldPath": "t", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "faHist",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "al", "arrayConfig": "CONTAINS" },
+        { "fieldPath": "t", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "faHist",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "rid", "order": "ASCENDING" },
+        { "fieldPath": "t", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "faCq",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "al", "arrayConfig": "CONTAINS" },
+        { "fieldPath": "t", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "faCq",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "rid", "order": "ASCENDING" },
+        { "fieldPath": "t", "order": "DESCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "nationMarket",
       "queryScope": "COLLECTION",
       "fields": [
@@ -338,6 +410,26 @@
     }
   ],
   "fieldOverrides": [
+    {
+      "collectionGroup": "topics",
+      "fieldPath": "a",
+      "indexes": [
+        { "order": "ASCENDING", "queryScope": "COLLECTION" },
+        { "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }
+      ]
+    },
+    {
+      "collectionGroup": "replies",
+      "fieldPath": "a",
+      "indexes": [
+        { "order": "ASCENDING", "queryScope": "COLLECTION" },
+        { "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }
+      ]
+    },
+    { "collectionGroup": "topics", "fieldPath": "x", "indexes": [] },
+    { "collectionGroup": "replies", "fieldPath": "x", "indexes": [] },
+    { "collectionGroup": "cq", "fieldPath": "x", "indexes": [] },
+    { "collectionGroup": "faCq", "fieldPath": "x", "indexes": [] },
     {
       "collectionGroup": "flagImg",
       "fieldPath": "d",
