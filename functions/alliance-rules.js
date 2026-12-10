@@ -72,19 +72,23 @@ export const AL_ALLY_MIN = 65;
    a leader away AL_SECOND_ACTS), 'p' the Purse (gives out the treasury), 'g' the Gate (invites, admits and removes
    members), 'w' the Works (builds projects and begins research projects), 'x' the type's own office (a defence pact's
    Herald of War, a trade bloc's Customs Master, a cultural union's Master of Revels, a research accord's Dean of
-   Studies). 'o' is an officer from before, who keeps what officers could do (gate, works, studies, the channel) until
-   the leader gives it an office. */
-export const AL_OFFICES = ['s', 'p', 'g', 'w', 'x'];
+   Studies), 'd' the Diplomatic Officer (Diplomatic Relations, functions/diplomacy.js: requests to and from alliances of
+   any region, the relationships, their channels, forums and joint communiques; a defence pact's Legate, a trade bloc's
+   Consul, a cultural union's Emissary, a research accord's Attaché). 'o' is an officer from before, who keeps what
+   officers could do (gate, works, studies, the channel) until the leader gives it an office. */
+export const AL_OFFICES = ['s', 'p', 'g', 'w', 'x', 'd'];
 /* how many may hold each office at alliance level 1, from level 4 and from level 7 (seats grow with the level) */
-export const AL_OFFICE_SEATS = { s: [1, 1, 1], p: [1, 1, 2], g: [1, 2, 3], w: [1, 2, 2], x: [1, 1, 2] };
+export const AL_OFFICE_SEATS = { s: [1, 1, 1], p: [1, 1, 2], g: [1, 2, 3], w: [1, 2, 2], x: [1, 1, 2], d: [1, 1, 1] };
 export const alOfficeSeats = (k, xp) => { const s = AL_OFFICE_SEATS[k]; if (!s) return 0; const l = alLevel(xp); return s[l >= 7 ? 2 : l >= 4 ? 1 : 0]; };
 /* what each duty needs: the offices that hold it (the leader holds every duty). gate: invitations, requests, removing
    plain members; works: projects and research projects; study: a research accord's joint studies (and research
    projects); purse: grants and supply requests; mod: deleting others' lines in the channel; pin: pinned orders; plan:
-   a defence pact's war planner; tariff: a trade bloc's common tariff; revels: a cultural union's festival host */
+   a defence pact's war planner; tariff: a trade bloc's common tariff; revels: a cultural union's festival host; dip:
+   diplomatic relations with other alliances (the Diplomatic Officer; the Second only while it acts for a leader away,
+   which functions/diplomacy.js checks) */
 export const AL_DUTY = {
   gate: ['s', 'g', 'o'], works: ['s', 'w', 'o'], study: ['s', 'x', 'o'], purse: ['s', 'p'], mod: ['s', 'g', 'x', 'o'],
-  pin: ['s', 'x'], plan: ['s', 'x'], tariff: ['s', 'x'], revels: ['s', 'x']
+  pin: ['s', 'x'], plan: ['s', 'x'], tariff: ['s', 'x'], revels: ['s', 'x'], dip: ['d']
 };
 /* the type office's own duty, and the research accord's Dean, who also begins research projects */
 export const AL_TY_DUTY = { def: 'plan', trade: 'tariff', culture: 'revels', research: 'study' };

@@ -13,6 +13,7 @@ import { noteGone, forgetGone } from './gone.js';
 import { onceUse, forgetOnce } from './once.js';
 import { lettersStep, forgetLetters } from './letters.js';
 import { alDrop, alForgetReactions } from './alliances.js';
+import { faForget } from './diplomacy.js';
 import { trDrop } from './treaties.js';
 import { bdDrop } from './borders.js';
 import { ldDrop } from './land.js';
@@ -195,6 +196,9 @@ export const accounts = onCall({ region: 'europe-west1', maxInstances: 10, memor
     await cbForget(db, uid);
     // and in the region chats (functions/regionchat.js)
     await alForgetReactions(db, uid);
+    // its diplomatic forum posts, its record for the diplomatic achievements and its pacing (functions/diplomacy.js);
+    // its lines in a diplomatic channel went with the chat lines above
+    await faForget(db, uid);
     await rcForget(db, uid, DATA.regions.map(r => r.id));
     // its flag in an open competition, its ratings, and its name in the halls (functions/flagcomp.js)
     await fcForget(db, uid);

@@ -148,7 +148,9 @@ test('alliance roles: the game and the server name each type’s offices alike, 
   const objAt = (s, name) => { const at = s.indexOf(name); assert.ok(at >= 0, name); let i = s.indexOf('{', at), d = 0, j = i; for (; j < s.length; j++) { if (s[j] === '{') d++; else if (s[j] === '}' && --d === 0) break; } return JSON.parse(JSON.stringify(vm.runInNewContext('(' + s.slice(i, j + 1) + ')'))); };
   const T = objAt(srv, 'const TITLES = {'), GT = objAt(html, 'const AL_TITLES={');
   assert.deepEqual(GT, T);
-  for (const ty of R.AL_TYPES) assert.deepEqual(Object.keys(T[ty]).sort(), ['g', 'ld', 'o', 'p', 's', 'w', 'x'], ty);
+  for (const ty of R.AL_TYPES) assert.deepEqual(Object.keys(T[ty]).sort(), ['d', 'g', 'ld', 'o', 'p', 's', 'w', 'x'], ty);
+  /* the Diplomatic Officer (Diplomatic Relations, 10 December 2026) */
+  assert.deepEqual(R.AL_TYPES.map(ty => T[ty].d), ['Legate', 'Consul', 'Emissary', 'Attaché']);
   assert.equal(T.def.p, 'Quartermaster'); assert.equal(T.trade.x, 'Customs Master'); assert.equal(T.culture.x, 'Master of Revels'); assert.equal(T.research.s, 'Vice-Chancellor');
   /* the game's alDutyRoles is the server's dutyRoles: the type office holds its type's duty (and pins) only */
   const dutyRoles = (ty, duty) => (R.AL_DUTY[duty] || []).filter(k => k !== 'x' || duty === 'pin' || R.AL_TY_DUTY[ty] === duty);

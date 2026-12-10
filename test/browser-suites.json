@@ -1430,5 +1430,13 @@
   "functions": false,
   "fx": false,
   "group": 7
+ },
+ {
+  "suite": "foreign-affairs",
+  "name": "Diplomatic relations: the directory, a request accepted, the shared channel on the page and in the chat drawer, the forum, a joint communique published, the admin page, a phone, severing",
+  "script": "test:foreign-affairs",
+  "functions": true,
+  "fx": false,
+  "group": 14
  }
 ]

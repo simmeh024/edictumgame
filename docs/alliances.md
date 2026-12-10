@@ -151,11 +151,13 @@ The officer (`r: 'o'`) gave way to **offices that fit the type**. `alRole {aid, 
 | The gate | `g` | Recruiting Sergeant | Registrar | Envoy | Provost | 1 / 2 / 3 |
 | The works | `w` | Master of Fortifications | Master Builder | Architect | Clerk of Works | 1 / 2 / 2 |
 | The type office | `x` | Herald of War | Customs Master | Master of Revels | Dean of Studies | 1 / 1 / 2 |
+| Diplomatic Officer | `d` | Legate | Consul | Emissary | Attaché | 1 / 1 / 1 |
 
 - **Duties** (`AL_DUTY`, the leader holds all of them): gate (invitations, requests, removing plain members), works
   (projects and research projects), study (joint studies), purse (grants, requests), mod (deleting channel lines), pin
   (pinned orders), and each type office's own: plan (a defence pact's war planner), tariff (a trade bloc's common
-  tariff), revels (a cultural union's festival host), study (a research accord). `dutyRoles` (server) and
+  tariff), revels (a cultural union's festival host), study (a research accord), and dip (diplomatic relations with
+  other alliances, the Diplomatic Officer's: see docs/diplomatic-relations.md). `dutyRoles` (server) and
   `alDutyRoles` (game) agree; refusals name who may (`Only the Steward, Deputy Steward or the Treasurer can do that.`).
 - **The Second** is the heir: first in line when the leader leaves or is replaced, and acts as leader (charter, purse
   rules, member of the week) once the leader has not played for 3 days (`AL_SECOND_ACTS`, read from the leader's
@@ -229,6 +231,10 @@ The game then clears `alli`/`allyOf` from its own record. The referee accepts ei
 Five tabs (`AL.tab`, `#diplomacy/<tab>`): Overview, Alliance, Relations, Wars, Gifts. Above them, a strip lists what waits
 for the player, each with its own buttons. An alliance's public page is `#alliance/<aid>`. The spy die moved to the
 Intelligence page only. Two map lenses were added: Diplomacy and Alliances. The Region page ranks the region's alliances.
+
+Since 10 December 2026 a **Foreign Affairs** tab follows Alliance: the alliance's diplomatic relations with alliances
+of the same type in every region, their shared channels (also in the chat's Diplomacy category), forums and joint
+communiques. See docs/diplomatic-relations.md.
 
 ## Deploying
 
