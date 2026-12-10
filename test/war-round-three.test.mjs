@@ -134,7 +134,8 @@ test('veterans and memorials: two edicts after a war with battles fought, the se
 });
 
 test('the map layer: sieges, ruins, fortified hexes, today\'s battles, raids and memorials', () => {
-  const now = Date.now(), ctx = vm.createContext({ DAY, Date, Math, MAP: { N: 6 }, SIEGE_MS: 24 * H, SIEGE_MAX: 72 * H, S: { mode: 'world' }, polMemo: { k: 'x' },
+  /* regMs: a span of the region's own time in real time, the span itself in a real region (part 0, PR 9a) */
+  const now = Date.now(), ctx = vm.createContext({ DAY, Date, Math, MAP: { N: 6 }, SIEGE_MS: 24 * H, SIEGE_MAX: 72 * H, regMs: ms => ms, S: { mode: 'world' }, polMemo: { k: 'x' },
     WR: { rev: 1, docs: new Map([['s1', { a: 'me', d: 'v', st: 'on', t: now - H, an: 'Axe' }]]) }, wrSiege: (a, d) => [...ctx.WR.docs.values()][0], wrFallsAt: () => [{ c: 4, cn: 'Adler', dn: 'Vesad' }], wrEndsAt: () => [{ c: 4, cn: 'Adler', dn: 'Vesad' }],
     wrForts: n => n.fort || {}, wrRaided: () => new Set([2]) });
   vm.runInContext(vars(cut('let wr3MapMemo=', '\n')) + '\n' + fn('wrSiegeReady') + '\n' + fn('wr3MapData'), ctx);

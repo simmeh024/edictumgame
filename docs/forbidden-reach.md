@@ -877,13 +877,52 @@ real world's. All three are done.
 
 ### 9. The region clock: 4× in the Forbidden Reach, 1× everywhere else (#770, #771, #772, #773)
 
+Too large for one pull request, so it comes in three: **9a** the clock itself and the server's own timers, **9b**
+edicts, growth and building, **9c** research, the Moon and gold. 9a is done.
+
+- **9a. The clock, and the sieges on it (done).**
+  - **The clock.** `regionMs(reg, ms)` is how long a span of a region's own time takes in real milliseconds, and
+    `regionNow(reg)` is the region's own clock; `regionSpeed(reg)` is the rate, 4 for `forbidden` and 1 for every other
+    region. The rate is the server's (`functions/forbidden.js`, with `FR_SPEED` and `FR_CLOCK`), and the Reach's
+    section of the game keeps a mirror of the same three, held to the server's by a test that runs both and compares
+    their answers. The rate is read from the region's own id and from nothing else, so neither the gate's switch nor
+    anything else can move a real region.
+  - **Every stamp is real time; the waiting is what scales.** A stamp is read by the server, by every game of the
+    region and by the jobs, so one clock for all of them is the only safe rule: a siege stamped in the region's own
+    time would read to the game as a siege laid days from now, and it would ignore it. So nothing is stored on the
+    region's clock. What a timer does instead is ask for its span in real milliseconds before it compares it with the
+    clock: `SIEGE_MS` is a day of the region's own day, which is six hours in the Reach. The server asks through
+    `callerMs` (a test account's call is the Reach's, every other caller's the real world's) and the game through its
+    own `regMs`, which is the region the tab is playing in. A span kept in a record or a document, like a city siege's
+    `ms` or a building's length, is a span of its region's time too, and is scaled where it is read.
+  - **What accrues.** `regionNow` is for the other kind of timer, where the question is not a deadline but how much of
+    the region's own time has passed between two real stamps: `regionNow(reg, b) - regionNow(reg, a)`, four times the
+    real span in the Reach. The game's growth is of that kind (9b).
+  - **The sieges.** Every wait the referee keeps for a siege is a span of the region the siege is in: the day before
+    the final assault, the three days it may still come in, the city siege the people of the hex time, the hold after
+    it is ready, and the hours an Economic Defence took to build. In the Reach a siege of a day stands ready in six
+    hours and a city of under a million falls in seven and a half minutes instead of half an hour. The game reads the
+    same sieges and scales the same waits through `regMs`, so what it draws and what the referee allows agree. The
+    fade is on no region's clock at all: it is the real world's own, and nothing in the Reach fades (PR 8b).
+  - **The lint list.** `test/region-clock.json` lists, by file, every raw read of the wall clock that still feeds a
+    timer: 303 of them, 279 in the game. A read counts when it is compared with a stamp or subtracted from one, which
+    is what a timer does with a clock; a stamp kept for the record, a cache key or a line of pacing does not.
+    `test/region-clock.test.mjs` holds every file to its figure, so the list can only shrink. The daily jobs read
+    `(default)` alone, so they never run the Reach and their own reads stay as they are.
+  - **Tests.** `test/region-clock.test.mjs` (in `test:fx`): real time for all 27 real regions and for an id of no
+    region at all, whatever the switch says; four times as fast in the Reach, so a week of it passes in 42 hours; the
+    two helpers each other's inverse; the game's copy answering exactly as the server's, region by region; the war
+    rules shortening every wait and no stamp; and the list. `test/forbidden-clock.test.mjs` (in `test:admin`) asks the
+    referee itself on the emulators: a siege laid in the Reach is stamped with real time and stands ready in six real
+    hours, the same siege laid in a real region waits its full day, and a city siege the same, seven and a half
+    minutes against half an hour.
 - **Scope.**
   - One helper in the game and one on the server, `regionNow(reg)` and `regionMs(reg, ms)`: 4× for `forbidden`
     (`FR_SPEED`) and 1× elsewhere.
   - Every timer goes through it: edicts, growth, building, research, the Moon, gold, and the war timers as they are
     built.
   - Too large for one PR, so it comes in three:
-    - 9a: the helpers, the server, and a lint test listing every raw `Date.now()` that feeds a timer;
+    - 9a: the helpers, the server, and a lint test listing every raw `Date.now()` that feeds a timer (done);
     - 9b: edicts, growth and building;
     - 9c: research, the Moon and gold.
   - The daily jobs read only `(default)`, so they never run the Forbidden Reach.

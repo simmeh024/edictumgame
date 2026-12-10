@@ -1,0 +1,143 @@
+// The Forbidden Reach, part 0 PR 9a (docs/forbidden-reach.md > "9. The region clock"): the clock itself.
+//
+//   - a region's rate is read from its own id and from nothing else, so every one of the 27 real regions keeps real
+//     time whatever the gate's switch says, and only the Reach runs at FR_SPEED;
+//   - four times as fast: a week of the Reach passes in 42 hours, a siege of a day in six, a building of eight hours
+//     in two, and the two helpers are each other's inverse;
+//   - every stamp stays real time: what a region changes is the waiting, so a span is asked for in real milliseconds
+//     (regionMs, callerMs on the server, regMs in the game) before it is compared with the clock;
+//   - the game's own copy of the clock (game/edictum.html, the Reach's section) answers exactly as the server's;
+//   - the waits the referee keeps for a siege are spans of the region's own time (functions/index.js);
+//   - test/region-clock.json lists every raw read of the wall clock still feeding a timer, by file, and the list can
+//     only shrink: PRs 9b and 9c take the game's timers over.
+//
+// The Reach's sieges are run through the referee on the emulators in test/forbidden-clock.test.mjs.
+// Run with: node --test test/region-clock.test.mjs
+import { readFileSync, readdirSync } from 'node:fs';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { FR_SPEED, FR_CLOCK, FR_REGION, regionSpeed, regionNow, regionMs, callerMs, callerNow } from '../functions/forbidden.js';
+import { SIEGE_MS, siegeReady, csgReady, csgLive, CSG_HOLD } from '../functions/war-rules.js';
+import { asCaller } from '../functions/db.js';
+
+const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
+const game = read('game/edictum.html');
+const REAL = JSON.parse(read('test/region-ids.json')).regions;
+const LIST = JSON.parse(read('test/region-clock.json'));
+const HOUR = 3600000, DAY = 86400000, T = Date.UTC(2027, 2, 14, 9, 30);
+
+test('a region keeps real time unless it is the Forbidden Reach, whatever the gate says', () => {
+  assert.equal(REAL.length, 27, 'the real world has 27 regions');
+  assert.ok(!REAL.includes(FR_REGION), 'and the Reach is none of them');
+  for (const reg of REAL) {
+    assert.equal(regionSpeed(reg), 1, reg + ' runs at real time');
+    assert.equal(regionNow(reg, T), T, reg + ' reads the real clock');
+    assert.equal(regionMs(reg, 8 * HOUR), 8 * HOUR, 'eight hours in ' + reg + ' take eight hours');
+  }
+  /* an id of no region at all, and one that merely begins like the Reach's, are real time too */
+  for (const reg of ['', 'forbidden2', 'Forbidden', 'meridian2', undefined, null]) assert.equal(regionNow(reg, T), T, String(reg));
+  /* the gate's switch (the Reach open to everyone, functions/ca-gate.js) cannot move a clock: the rate is read from
+     the region's id, and the three helpers name nothing else */
+  const src = read('functions/forbidden.js');
+  const clock = src.slice(src.indexOf('export const FR_SPEED'), src.indexOf('export const callerMs'));
+  assert.ok(clock.length > 100 && clock.length < 1200, 'the clock is these few lines');
+  for (const word of ['caOpen', 'caParts', 'regionStatus', 'frShut', 'FR_SHUT', 'getFirestore', 'await'])
+    assert.ok(!clock.includes(word), 'the clock reads no ' + word);
+});
+
+test('the Forbidden Reach runs four times as fast: a week of it passes in 42 hours', () => {
+  assert.equal(FR_SPEED, 4);
+  assert.equal(regionSpeed(FR_REGION), 4);
+  assert.equal(regionMs(FR_REGION, 7 * DAY), 42 * HOUR, 'a week in 42 hours');
+  assert.equal(regionMs(FR_REGION, DAY) / HOUR, 6, 'a siege of a day in six hours');
+  assert.equal(regionMs(FR_REGION, 8 * HOUR) / HOUR, 2, 'a building of eight hours in two');
+  /* the clock left real time at FR_CLOCK and has run four times as fast since */
+  assert.equal(regionNow(FR_REGION, FR_CLOCK), FR_CLOCK, 'at FR_CLOCK the two clocks agree');
+  assert.equal(regionNow(FR_REGION, FR_CLOCK + DAY) - FR_CLOCK, 4 * DAY, 'a real day is four of the Reach\'s');
+  assert.ok(regionNow(FR_REGION) - Date.now() > 2 * DAY, 'and by now it is days ahead of real time');
+  /* each helper undoes the other: a span of the region's own time is what passes in the real time it takes */
+  for (const span of [60000, 30 * 60000, 2.5 * HOUR, 8 * HOUR, DAY, 7 * DAY])
+    assert.equal(regionNow(FR_REGION, T + regionMs(FR_REGION, span)) - regionNow(FR_REGION, T), span, span + 'ms');
+});
+
+test('the server\'s own timers take their spans from the caller\'s world', async () => {
+  const test1 = { uid: 'u1', token: { frt: 'holder1' } }, real = { uid: 'u2', token: {} };
+  assert.equal(await asCaller(real, () => callerMs(DAY)), DAY, 'a real caller waits a real day');
+  assert.equal(await asCaller(test1, () => callerMs(DAY)), 6 * HOUR, 'a test account six hours');
+  assert.equal(callerMs(DAY), DAY, 'and a call with no caller at all is real time');
+  assert.equal(await asCaller(real, () => callerNow(T)), T, 'the clock likewise');
+  assert.equal(await asCaller(test1, () => callerNow(T)), regionNow(FR_REGION, T), 'a test account keeps the Reach\'s');
+  /* the war rules take the span, and leave every stamp alone: a siege stamped now stands ready a quarter as soon */
+  const span = ms => regionMs(FR_REGION, ms), siege = { t: T, st: 'on', ms: 30 * 60000 };
+  assert.equal(siegeReady(siege) - T, SIEGE_MS, 'a real region: a day');
+  assert.equal(siegeReady(siege, span) - T, 6 * HOUR, 'the Reach: six hours');
+  assert.equal(csgReady(siege) - T, 30 * 60000, 'a city siege of half an hour');
+  assert.equal(csgReady(siege, span) - T, 7.5 * 60000, 'seven and a half minutes in the Reach');
+  assert.equal(csgLive(siege, T + 30 * 60000 + CSG_HOLD, span), false, 'and its hold is a quarter too');
+  assert.equal(csgLive(siege, T + 30 * 60000 + CSG_HOLD), true);
+});
+
+test('the game keeps the server\'s clock, to the number', () => {
+  const at = game.indexOf('const FR_SPEED=');
+  assert.ok(at > 0, 'the game has the clock');
+  const line = game.slice(at, game.indexOf('\n', at));
+  assert.equal(line, 'const FR_SPEED=' + FR_SPEED + ',FR_CLOCK=Date.UTC(2026,11,8);', 'the same two numbers: ' + line);
+  assert.equal(FR_CLOCK, Date.UTC(2026, 11, 8));
+  /* the game's three, run as the page runs them, against the server's */
+  const cut = name => {
+    const i = game.indexOf('\nfunction ' + name + '(');
+    assert.ok(i > 0, name + ' is in the game');
+    let j = game.indexOf('{', i), depth = 0;
+    for (; j < game.length; j++) { const ch = game[j]; if (ch === '{') depth++; else if (ch === '}' && --depth === 0) break; }
+    return game.slice(i + 1, j + 1);
+  };
+  const made = new Function('REGION_FR', 'FR_SPEED', 'FR_CLOCK',
+    cut('regionSpeed') + cut('regionNow') + cut('regionMs') + 'return {regionSpeed,regionNow,regionMs};')({ id: FR_REGION }, FR_SPEED, FR_CLOCK);
+  for (const reg of [...REAL, FR_REGION, '', 'forbidden2']) {
+    assert.equal(made.regionSpeed(reg), regionSpeed(reg), 'regionSpeed ' + reg);
+    assert.equal(made.regionNow(reg, T), regionNow(reg, T), 'regionNow ' + reg);
+    for (const ms of [60000, 2.5 * HOUR, DAY]) assert.equal(made.regionMs(reg, ms), regionMs(reg, ms), 'regionMs ' + reg);
+  }
+});
+
+test('the waits the referee keeps are spans of the region\'s own time', () => {
+  const src = read('functions/index.js');
+  assert.match(src, /import \{ worldRegions, fadeHoldOf, callerMs \} from '\.\/forbidden\.js';/);
+  assert.equal(src.match(/callerMs/g).length, 12, 'the import, and every wait a siege keeps');
+  /* the stamps stay real time, as every stamp in both databases is */
+  assert.match(src, /const id = `\$\{uid\}_\$\{d\}_\$\{now\}`, doc = \{ reg: myReg, a: uid, d, c, t: now,/, 'a siege');
+  assert.match(src, /const doc = \{ reg: myReg, a: uid, d, c, t: now, ms: csgMs\(p\),/, 'a city siege');
+  assert.doesNotMatch(src, /t: rnow|callerNow/, 'nothing is stamped on a region clock');
+  /* and every wait read against them is asked for in real milliseconds */
+  assert.match(src, /now >= siegeReady\(x, callerMs\) && now - num\(x\.t\) <= callerMs\(SIEGE_MAX\)/, 'the final assault');
+  assert.match(src, /csgLive\(x, now, callerMs\) && now >= csgReady\(x, callerMs\)/, 'the assault on a city');
+  assert.match(src, /ed: siegeDefence\(them, c, now, callerMs\)/, 'the economic defence built in the region\'s own hours');
+  /* the fade is the real world's own clock, and nothing in the Reach fades at all (PR 8b) */
+  assert.match(src, /if \(fadeOff\(foe, holdFoe, Date\.now\(\)\)\) return \{ ok: false, why: 'fade' \};/);
+  /* the game reads the same sieges and scales the same waits, through its own region (regMs) */
+  assert.match(game, /function wrSiegeReady\(s\)\{return \(s\.t\|\|0\)\+regMs\(SIEGE_MS/);
+  assert.match(game, /function csgReady\(s\)\{return \(\+\(s&&s\.t\)\|\|0\)\+regMs\(/);
+  assert.match(game, /function csgLive\(s,now\)\{return !!s&&s\.st==='on'&&now<=csgReady\(s\)\+regMs\(CSG_HOLD\);\}/);
+  assert.match(game, /function regMs\(ms\)\{return regionMs\(REG&&REG\.id,ms\);\}/, 'the tab\'s own region');
+});
+
+test('the list of raw clock reads left in the timers only shrinks', () => {
+  const SHAPE = /(?:[<>]=?\s*Date\.now\(\)|Date\.now\(\)\s*(?:[<>]=?|-)|-\s*Date\.now\(\))/g;
+  const scan = [
+    ...readdirSync(new URL('../functions/', import.meta.url)).filter(f => f.endsWith('.js')).map(f => 'functions/' + f),
+    ...readdirSync(new URL('../jobs/', import.meta.url), { withFileTypes: true }).filter(d => d.isDirectory())
+      .flatMap(d => readdirSync(new URL('../jobs/' + d.name + '/', import.meta.url)).filter(f => f.endsWith('.mjs')).map(f => 'jobs/' + d.name + '/' + f)),
+    'game/edictum.html',
+  ];
+  const held = { ...LIST.files };
+  for (const f of scan) {
+    const n = (read(f).match(SHAPE) || []).length, was = held[f] || 0;
+    delete held[f];
+    assert.ok(n <= was, `${f} reads the wall clock in ${n} timers, ${was} in test/region-clock.json. A timer of a region's own `
+      + 'time reads regionNow(reg) (functions/forbidden.js, or the Reach\'s section of the game). If this read is not a timer, '
+      + 'put the new figure in test/region-clock.json with a word about why.');
+    if (n < was) assert.fail(`${f} is down to ${n} raw reads from ${was}: take the figure down in test/region-clock.json.`);
+  }
+  assert.deepEqual(held, {}, 'every file in the list is scanned');
+  assert.equal(Object.values(LIST.files).reduce((a, b) => a + b, 0), 303, 'the whole list, which PRs 9b and 9c take down');
+});

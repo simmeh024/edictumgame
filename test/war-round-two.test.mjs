@@ -361,7 +361,8 @@ test('the referee: sieges and the final assault ride on the existing callable, a
   const ref = readFileSync(new URL('../functions/index.js', import.meta.url), 'utf8');
   assert.match(ref, /if \(data\.op === 'siege'\) \{ pace\(\[\['rs:' \+ uid, 10, 1 \/ 60\]\]\); return siege\(uid, data\); \}/);
   assert.match(ref, /if \(win && sg\) \{/, 'a won final assault marks the fall');
-  assert.match(ref, /now >= siegeReady\(x\) && now - num\(x\.t\) <= SIEGE_MAX/, 'between a day and three days into the siege');
+  /* each wait is a span of the region's own time, a quarter as long in the Forbidden Reach (part 0, PR 9a) */
+  assert.match(ref, /now >= siegeReady\(x, callerMs\) && now - num\(x\.t\) <= callerMs\(SIEGE_MAX\)/, 'between a day and three days into the siege');
   assert.match(readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8'), /match \/sieges\/\{sid\} \{ allow read: if true; \}/, 'read by every game, written by nobody but the server');
   assert.match(readFileSync(new URL('../src/shim.js', import.meta.url), 'utf8'), /siege: function \(d\) \{ return A\.frozen \? hang\(\) : call\('referee', Object\.assign\(\{\}, isObj\(d\) \? d : \{\}, \{ op: 'siege' \}\)\); \}/);
   const cfg = { site: 'https://edictumgame.com' };

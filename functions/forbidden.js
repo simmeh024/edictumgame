@@ -201,6 +201,44 @@ export async function frCredit(auth, now = Date.now()) {
   return { ok: true, uid: holder, u: now };
 }
 
+/* ───────── the region clock: four times in the Forbidden Reach (part 0, PR 9a) ───────── */
+/* A tester has an afternoon, not a fortnight, so time in the Reach runs at FR_SPEED: a week of it passes in 42 hours,
+   a siege of a day in six, a building of eight hours in two. Every real region runs at real time, now and whatever the
+   gate's switch says, because the rate is read from the region's own id and from nothing else.
+
+   The rate is the server's, and the game's own copy of these two in the Reach's section of game/edictum.html is a
+   mirror of it, as the fade's numbers are (test/region-clock.test.mjs holds the two to each other).
+
+   **Every stamp, everywhere, is real time; a span of a region's own time is what scales.** A stamp is read by the
+   server, by every game of the region and by the jobs, so one clock for all of them is the only safe rule: a siege
+   stamped in the region's own time would read as a siege laid days from now.
+   regionMs(reg, ms) is the span: how long a span of the region's own time takes in real milliseconds. SIEGE_MS is a
+   day of the Reach's day, which is six hours of the tester's afternoon, so whoever compares a span with the wall clock
+   asks for it in real milliseconds first (the referee below, through callerMs; the game through its own regMs). A span
+   kept in a document, like a city siege's ms, is the region's own time too, and is scaled where it is read.
+   regionNow(reg) is the region's own clock, for the other kind of timer: what accrues as time passes, where the
+   question is how much of the region's own time two real stamps are apart. That is
+   regionNow(reg, b) - regionNow(reg, a), which is the real span four times over in the Reach (the game's growth, PR
+   9b). Nothing is stored on that clock.
+   The fade is on no region's clock: it is the real world's own, and nothing in the Reach fades at all (PR 8b).
+   test/region-clock.json lists the timers still waiting for PRs 9b and 9c. */
+export const FR_SPEED = 4;
+/* when the Reach's clock left real time: the day its plan was written, before the region had a nation in it. It has
+   run four times as fast since, so the Reach's clock is always ahead of real time, and a stamp from one is never
+   mistaken for a stamp from the other. A reset of the region (after go-live it is reset, not wiped) may move it on. */
+export const FR_CLOCK = Date.UTC(2026, 11, 8);
+/* how fast a region runs: the Reach four times, every real region once */
+export const regionSpeed = reg => reg === FR_REGION ? FR_SPEED : 1;
+/* the region's own clock now */
+export const regionNow = (reg, now = Date.now()) => reg === FR_REGION ? FR_CLOCK + (now - FR_CLOCK) * FR_SPEED : now;
+/* the real milliseconds a span of the region's own time takes */
+export const regionMs = (reg, ms) => reg === FR_REGION ? Math.round(ms / FR_SPEED) : ms;
+/* the caller's own world, for the server's own timers: a test account reads and writes the Reach alone
+   (functions/db.js) and every other caller the real world, so the call itself says whose time a span is in.
+   callerMs is a span of it in real milliseconds; callerNow its clock, for what accrues. */
+export const callerMs = ms => regionMs(inFr() ? FR_REGION : '', ms);
+export const callerNow = (now = Date.now()) => regionNow(inFr() ? FR_REGION : '', now);
+
 /* the copies made to match the holders: one for each record in (default), and none else. → {added, removed} */
 async function syncCopies(db) {
   const [held, copies] = await Promise.all([db.collection('frRole').select('t', 'name').get(), frDb().collection('frRole').select().get()]);
