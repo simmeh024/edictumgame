@@ -96,7 +96,7 @@ test('the game and the server hold research to the same bounds', () => {
     if (e.rqn) assert.ok(e.rqn / 100 <= 1 - R.RS_Q_MIN, is.id);
   }
   /* emergency funding never asks the server for less than RS_Q_MIN of a study's time */
-  assert.match(src, /const half=Math\.max\(e\[1\]\+\(e\[2\]-e\[1\]\)\/2,e\[1\]\+RS\[e\[0\]\]\.h\*3600e3\*RS_RULES\.qMin\);/);
+  assert.match(src, /const half=Math\.max\(e\[1\]\+\(e\[2\]-e\[1\]\)\/2,e\[1\]\+regMs\(RS\[e\[0\]\]\.h\*3600e3\*RS_RULES\.qMin\)\);/);
   /* a study begun takes the time the edicts and laws give it */
   assert.match(src, /const ms=rsStudyMs\(n,i,now\);p\.q=\(p\.q\|\|\[\]\)\.concat\(\[\[i,now,now\+ms,price,0,/);
 });
@@ -167,7 +167,9 @@ function engine(laws = {}) {
     rsOf: n => n && n.nrp, rsNow: () => ctx.NOW, NOW: 0, list: a => a.join(', '), cap1: s => s && s[0].toUpperCase() + s.slice(1), fmtAmt: x => String(Math.round(x * 10) / 10),
     fmtDur: ms => Math.round(ms / HOUR) + ' h', fmtTime: () => '12:00', dayTail: () => '', rsLog: () => {},
     rsRateV: (base, m) => Math.max(0, Math.round(base * (1 + m) * R.RS_RC_K * 100) / 100),
-    rsStudyMs: (n, i) => RS[i].h * HOUR, rsRateParts: () => ({ v: 10, base: 10, intl: { v: 0 }, dom: { v: 0 }, parts: [] }), rsDisc: () => ({ v: 0, parts: [] }), rsBal: () => 0, rsAccrue: () => 0
+    rsStudyMs: (n, i) => RS[i].h * HOUR, rsRateParts: () => ({ v: 10, base: 10, intl: { v: 0 }, dom: { v: 0 }, parts: [] }), rsDisc: () => ({ v: 0, parts: [] }), rsBal: () => 0, rsAccrue: () => 0,
+    /* the region's own clock and span, both real here (docs/forbidden-reach.md, part 0 PR 9c) */
+    regNow: t => t, regMs: ms => ms
   };
   vm.createContext(ctx);
   const code = cut('const RSE_FLOOR=', '\ngeoAfter=(f=>function(n,opt,ent,now,prior){');

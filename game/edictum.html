@@ -47171,7 +47171,7 @@ const SP_DB=new Map();
 function spDecB(B,t,s){
   const key=B.id+t+'|'+s,hit=SP_DB.get(key);if(hit!==undefined)return hit;let res=[];
   if(s)for(const e of s.split(',')){const m=/^([a-z]{2})([0-9a-z]{1,5})\.([0-9a-z]{1,5})\.([0-9a-z]{1,4})$/.exec(e);if(!m||!SP_BLDS[B.id][m[1]]){res=null;break;}
-    const c=parseInt(m[2],36),sm=parseInt(m[3],36),dm=parseInt(m[4],36);if(!(c<B.N)||dm<1){res=null;break;}res.push({k:m[1],c,sm,dm,s:t+sm*SP_MIN,d:t+(sm+dm)*SP_MIN});if(res.length>SP_BLD){res=null;break;}}
+    const c=parseInt(m[2],36),sm=parseInt(m[3],36),dm=parseInt(m[4],36);if(!(c<B.N)||dm<1){res=null;break;}res.push({k:m[1],c,sm,dm,s:t+regMs(sm*SP_MIN),d:t+regMs((sm+dm)*SP_MIN)});if(res.length>SP_BLD){res=null;break;}}
   if(SP_DB.size>8000)SP_DB.clear();SP_DB.set(key,res);return res;
 }
 /* the outpost's building kinds; a colony's buildings send home a share of their output that grows with its people:
@@ -47211,7 +47211,7 @@ const SP_CM=new Map();
 function spColony(B,o,tf){
   if(!o)return null;tf=B.id==='mars'&&tf>0?tf:0;const key=B.id+o.t+'|'+o.c+'|'+o.k+'|'+o.b+'|'+o.p+'|'+o.pa+'|'+o.e+'|'+tf+(o.op?'|op':''),hit=SP_CM.get(key);if(hit)return hit;
   const K=spDecK(B,o.c,o.k),bl=spDecB(B,o.t,o.b);if(!K||!bl)return null;
-  const col={B,o,t:o.t,c:o.c,cells:[o.c].concat(K.cells),ct:[o.t].concat(K.mins.map(m=>o.t+m*SP_MIN)),blds:bl,p:o.p,pa:o.pa,e:o.e,tf,nm:o.nm||'',op:!!o.op};
+  const col={B,o,t:o.t,c:o.c,cells:[o.c].concat(K.cells),ct:[o.t].concat(K.mins.map(m=>o.t+regMs(m*SP_MIN))),blds:bl,p:o.p,pa:o.pa,e:o.e,tf,nm:o.nm||'',op:!!o.op};
   if(SP_CM.size>6000)SP_CM.clear();SP_CM.set(key,col);return col;
 }
 /* capacity, growth and expansion-point rate at time t, from the record alone (every viewer agrees) */
@@ -47707,7 +47707,7 @@ function spWhere(B,c){const X=(spX(B,c)-HEX_W/2)/HEX_W,Y=(spY(B,c)-HEX_R)/HEX_W;
   if(!best)return 'in the wilderness';return bd<1?(/^(Mare|Oceanus|Sinus|Lacus|Palus|Planitia|Vastitas|Profundum|Terra|Planum|Tharsis|Syrtis)/.test(best.nm)?'in ':'on ')+best.nm:'near '+best.nm;}
 /* append claims to a record's body data as one group */
 function spAppendK(B,o,cells,now){
-  const K=spDecK(B,o.c,o.k),lastC=K.cells.length?K.cells[K.cells.length-1]:o.c,lastM=K.mins.length?K.mins[K.mins.length-1]:0,m=Math.max(lastM,Math.floor((now-o.t)/SP_MIN));
+  const K=spDecK(B,o.c,o.k),lastC=K.cells.length?K.cells[K.cells.length-1]:o.c,lastM=K.mins.length?K.mins[K.mins.length-1]:0,m=Math.max(lastM,Math.floor((regNow(now)-regNow(o.t))/SP_MIN));
   const g=spEncK(B,lastC,[{m:m-lastM,cells}]);return {k:o.k?o.k+'.'+g:g};
 }
 function spClaim(B,cells){
@@ -47748,8 +47748,8 @@ function spBuildProblem(B,c,key,col,now){
 function spBuild(B,c,key){
   const col=spMyCol(B),p=spBuildProblem(B,c,key,col);if(p){S.spMsg=p;spRefreshPanel();return false;}
   const n=clone(S.nation),now=Date.now(),st=stockNow(S.nation,now),cost=spCost(B,key,col);for(const r of RES)st[r]-=cost[r]||0;n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
-  const o=n.sp[B.id],list0=spDecB(B,o.t,o.b).map(b=>({k:b.k,c:b.c,sm:b.sm,dm:b.dm}));list0.push({k:key,c,sm:Math.max(0,Math.floor((now-o.t)/SP_MIN)),dm:Math.max(1,Math.ceil(spHours(B,key,col)*60))});o.b=spEncB(list0);
-  S.spMsg='';commit(n);toast(`${SP_BLDS[B.id][key].n} ordered on ${B.nm}. Ready in ${fmtDur(spHours(B,key,col)*3600e3)}.`);return true;
+  const o=n.sp[B.id],list0=spDecB(B,o.t,o.b).map(b=>({k:b.k,c:b.c,sm:b.sm,dm:b.dm}));list0.push({k:key,c,sm:Math.max(0,Math.floor((regNow(now)-regNow(o.t))/SP_MIN)),dm:Math.max(1,Math.ceil(spHours(B,key,col)*60))});o.b=spEncB(list0);
+  S.spMsg='';commit(n);toast(`${SP_BLDS[B.id][key].n} ordered on ${B.nm}. Ready in ${fmtDur(regMs(spHours(B,key,col)*3600e3))}.`);return true;
 }
 function spRename(B,nm){const n=clone(S.nation);if(!n.sp||!n.sp[B.id])return;const v=String(nm||'').replace(/\s+/g,' ').trim().slice(0,32);if(v)n.sp[B.id].nm=v;else delete n.sp[B.id].nm;commit(n);}
 
@@ -94135,7 +94135,8 @@ function mcStart(k){
   const w=mcFold(n.mc,now),rk=mcRepKind(k),lane=rk==='sc'&&mcDish(n0,now),v=k==='relay'?(w.x.rl==='partner'?'partner':'dom'):k==='orb'?(w.x.p3||''):lane?'dish':'';
   /* in the tracking station's lane a survey starts when the last one in the queue ends */
   const q=lane?mcLane(n0,now):[],s=q.length?Math.max(now,q[q.length-1].d):now;
-  const o={s,d:s+Math.round(mcHours(n0,k,v)*3600e3)};if(v)o.v=v;if(k==='cargo')o.g=mcPrefSec(n0);
+  /* a mission takes its region's own hours, a quarter of the real time in the Reach (part 0, PR 9c) */
+  const o={s,d:s+regMs(Math.round(mcHours(n0,k,v)*3600e3))};if(v)o.v=v;if(k==='cargo')o.g=mcPrefSec(n0);
   w.ms={...w.ms,[k]:o};S.mcMsg='';commit(n);render();
   const D=mcDef(k),secs=mcRepSecs(k),what=rk?cap1(D.n.replace(/^An? /,''))+' ('+(secs.length===1?mcSecName(secs[0]):secs.length+' sectors')+')':D.n;
   toast(s>now?`${mcSecName(secs[0])} is queued at the tracking station: ready in ${fmtDur(o.d-now)}.`:`${what} under way: ready in ${fmtDur(o.d-now)}.`);return true;
@@ -94157,7 +94158,7 @@ function mcDishProblem(n,now){
 function mcDishBuild(){
   const n0=S.nation,now=mcNow(),p=mcDishProblem(n0,now);if(p){S.mcMsg=p;render();return false;}
   const n=clone(n0),st=stockNow(n0,now);for(const r of RES)st[r]-=MC_DISH.cost[r]||0;n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
-  n.mc.dh={s:now,d:now+MC_DISH.h*3600e3};S.mcMsg='';commit(n);render();toast(`The second dish goes up beside the tracking station: ready in ${fmtDur(MC_DISH.h*3600e3)}.`);return true;
+  n.mc.dh={s:now,d:now+regMs(MC_DISH.h*3600e3)};S.mcMsg='';commit(n);render();toast(`The second dish goes up beside the tracking station: ready in ${fmtDur(regMs(MC_DISH.h*3600e3))}.`);return true;
 }
 /* bring finds home: their resources go into the stockpile, and each is marked as brought home */
 function mcBringHome(secs){
@@ -94181,7 +94182,7 @@ function mcMdState(n,k,now){
   if(k==='mcStaff'){if(!used&&mcHas(n,'mctrl',now))return null;
     const bt=mcBldAt(n,'mctrl'),eta=bt>now?bt:0;return {used,ord:eta?`A second slot when Mission Control is finished, in ${fmtDur(eta-now)}.`:'A second slot once Mission Control is built in one of your cities.',fast:'A second slot from now.'};}
   const mk=k==='mcRelay'?'relay':'prep';if(!used&&(mcDone(n,mk,now)||!mcDone(n,k==='mcRelay'?'orb':'plan',now)))return null;
-  const m=w.ms[mk],base=mcHours(n,mk,m&&m.v)*3600e3*(used?1/MC_MD_SAVE:1),save=base*MC_MD_SAVE;
+  const m=w.ms[mk],base=regMs(mcHours(n,mk,m&&m.v)*3600e3*(used?1/MC_MD_SAVE:1)),save=base*MC_MD_SAVE;
   if(m){const left=Math.max(0,m.d-now),fast=Math.max(0,m.d-save-now);return {used,ord:`Ready in ${fmtDur(left)}.`,fast:`Ready in ${fmtDur(fast)}: ${fmtDur(left-fast)} sooner.`};}
   return {used,ord:`${fmtDur(base)} once it starts.`,fast:`${fmtDur(base-save)} once it starts: ${fmtDur(save)} sooner.`};
 }
@@ -94191,7 +94192,7 @@ function mcSpend(k){
   const n=clone(n0),w=n.mc,key=k==='mcStaff'?'c1':k==='mcRelay'?'c4':'c11';
   gvDecree(n);mdSpend(n,k,now);w.md={...w.md,[key]:now};
   const mk=k==='mcRelay'?'relay':k==='mcReview'?'prep':'';
-  if(mk&&w.ms[mk]&&w.ms[mk].d>now){const base=mcHours(n0,mk,w.ms[mk].v)*3600e3;w.ms={...w.ms,[mk]:{...w.ms[mk],d:Math.max(now,Math.round(w.ms[mk].d-base*MC_MD_SAVE))}};}
+  if(mk&&w.ms[mk]&&w.ms[mk].d>now){const base=regMs(mcHours(n0,mk,w.ms[mk].v)*3600e3);w.ms={...w.ms,[mk]:{...w.ms[mk],d:Math.max(now,Math.round(w.ms[mk].d-base*MC_MD_SAVE))}};}
   S.mcMsg='';S.mcAsk=null;commit(n);render();toast(`${MC_MD_WHAT[k][0]}: done, for ${mdCost(n0,k)} mandate.`);
 }
 /* the Government page's mandate card lists the space agency's spends beside the decrees */
@@ -94885,7 +94886,7 @@ function spOpBuild(k){
   const n0=S.nation,now=Date.now(),p=spOpBuildProblem(n0,k,now);if(p){S.mcMsg=p;render();return false;}
   const B=SPB.moon,n=clone(n0),st=stockNow(n0,now),cost=spCost(B,k,null);for(const r of RES)st[r]-=cost[r]||0;n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
   const op=n.sp.op;op.b=spEncB([{k,c:op.c,sm:Math.max(0,Math.floor((now-op.t)/SP_MIN)),dm:Math.max(1,Math.ceil(spHours(B,k,null)*60))}]);
-  S.mcMsg='';commit(n);render();toast(`${SP_BLDS.moon[k].n} ordered for your outpost. Ready in ${fmtDur(spHours(B,k,null)*3600e3)}.`);return true;
+  S.mcMsg='';commit(n);render();toast(`${SP_BLDS.moon[k].n} ordered for your outpost. Ready in ${fmtDur(regMs(spHours(B,k,null)*3600e3))}.`);return true;
 }
 const spOpInc=k=>Object.entries(SP_BLDS.moon[k].inc).map(([r,v])=>`${fmt1(v*SP_INC_MIN)} ${resName(r)}`).join(', ');
 function spOpBody(n,now){
@@ -118780,11 +118781,11 @@ function rsRateParts(n,now){
 }
 const rsRate=(n,now)=>rsRateParts(n,now).v;
 /* the balance now, without changing the record */
-function rsBal(n,now){const p=rsOf(n);if(!p||!p.i)return 0;const t=Math.max(p.ra||p.i,Math.min(now||rsNow(),rsNow()));return Math.max(0,p.re-p.rs+rsRate(n,t)*Math.max(0,t-(p.ra||p.i))/DAY);}
+function rsBal(n,now){const p=rsOf(n);if(!p||!p.i)return 0;const t=Math.max(p.ra||p.i,Math.min(now||rsNow(),rsNow()));return Math.max(0,p.re-p.rs+rsRate(n,t)*Math.max(0,regNow(t)-regNow(p.ra||p.i))/DAY);}
 /* counted into the record: earned up to now (idempotent: counting twice adds nothing the second time) */
 function rsAccrue(n,now){
   const p=rsOf(n);if(!p||!p.i)return 0;const t=Math.min(now||rsNow(),rsNow()),from=p.ra||p.i;if(!(t>from))return 0;
-  const add=rsRate(n,t)*(t-from)/DAY;p.re=Math.round((p.re+add)*100)/100;p.ra=t;return add;
+  const add=rsRate(n,t)*(regNow(t)-regNow(from))/DAY;p.re=Math.round((p.re+add)*100)/100;p.ra=t;return add;
 }
 /* ── the land office: land credits for Research Credits ── */
 /* The land office signs land credits over to the laboratory, RS_RULES.lcPer of them for one Research Credit. Land
@@ -119006,20 +119007,20 @@ mdCard=(f=>function(n,now){
   const rows=Object.entries(RS_MD).map(([k,[c,nm]])=>`<li><span>${esc(nm)}</span><button type="button" class="linkish small" data-act="go" data-v="research">Research</button><b>${mdCost(n,k)}</b></li>`).join('');
   return h.replace(/(<ul class="gv-md-c">[\s\S]*?<\/ul>)/,m=>`${m}<p class="hint gv-md-sp">The laboratory’s scientific initiatives spend from the same mandate:</p><ul class="gv-md-c rs-md-list">${rows}</ul>`);
 })(mdCard);
-function rsMdWait(n,k,now){const x=n.nrx&&n.nrx.md&&n.nrx.md[k],w=RS_MD[k][3];return w&&x&&now-x<w?x+w-now:0;}
+function rsMdWait(n,k,now){const x=n.nrx&&n.nrx.md&&n.nrx.md[k],w=regMs(RS_MD[k][3]);return w&&x&&now-x<w?x+w-now:0;}
 function rsMandate(k,arg){
   const n0=S.nation;if(!n0||OBS||PV||!RS_MD[k]||!rsOf(n0))return;const now=Date.now();
   if(!mdOk(n0,k,now)){toast(`${RS_MD[k][1]} needs ${mdCost(n0,k)} mandate; you have ${Math.floor(mdNow(n0,now))}.`);return;}
   const w=rsMdWait(n0,k,now);if(w){toast(`${RS_MD[k][1]} can be ordered again in ${fmtDur(w)}.`);return;}
   const n=clone(n0),p=n.nrp;let msg='';
-  if(k==='rsFund'){const e=(p.q||[]).find(q=>q[0]===arg);if(!e||e[4]){toast('That study cannot be hurried any more.');return;}const half=Math.max(e[1]+(e[2]-e[1])/2,e[1]+RS[e[0]].h*3600e3*RS_RULES.qMin);e[2]=Math.max(Math.min(e[2],now+(e[2]-now)/2),Math.min(e[2],half));e[4]=1;msg=`Emergency funding: the study of ${RS[e[0]].n} will finish ${fmtDur(Math.max(0,e[2]-now))} from now.`;}
+  if(k==='rsFund'){const e=(p.q||[]).find(q=>q[0]===arg);if(!e||e[4]){toast('That study cannot be hurried any more.');return;}const half=Math.max(e[1]+(e[2]-e[1])/2,e[1]+regMs(RS[e[0]].h*3600e3*RS_RULES.qMin));e[2]=Math.max(Math.min(e[2],now+(e[2]-now)/2),Math.min(e[2],half));e[4]=1;msg=`Emergency funding: the study of ${RS[e[0]].n} will finish ${fmtDur(Math.max(0,e[2]-now))} from now.`;}
   else if(k==='rsSpeed'){
     if(arg==='lab'&&p.su&&!p.sh&&p.su>now){p.su=now+(p.su-now)/2;p.sh=1;msg='The builders work double shifts on the laboratory.';}
     else if(arg==='inst'&&p.xu&&!p.xh&&p.xu>now){p.xu=now+(p.xu-now)/2;p.xh=1;msg='The builders work double shifts on the expansion.';}
     else if(RS_CH[arg]&&p.ch&&p.ch[arg]&&p.ch[arg].u>now&&!p.ch[arg].h){const c=p.ch[arg];c.u=now+(c.u-now)/2;c.h=1;msg=`The builders of ${RS_CH[arg].n} work double shifts.`;}
     else{toast('There are no works to hurry, or they have been hurried already.');return;}}
-  else if(k==='rsReport'){p.rp=now+3*DAY;rsAccrue(n,now);msg='A scientific report is commissioned: Research Credits +10% for three days.';}
-  else if(k==='rsCommittee'){if(!['t','g','w'].includes(arg)){toast('Choose a track.');return;}p.dc={k:arg,u:now+7*DAY};msg=`A research committee on ${RS_TRACKS.find(T=>T.k===arg).n} sits for a week: its technologies cost 5% less.`;}
+  else if(k==='rsReport'){p.rp=now+regMs(3*DAY);rsAccrue(n,now);msg='A scientific report is commissioned: Research Credits +10% for three days.';}
+  else if(k==='rsCommittee'){if(!['t','g','w'].includes(arg)){toast('Choose a track.');return;}p.dc={k:arg,u:now+regMs(7*DAY)};msg=`A research committee on ${RS_TRACKS.find(T=>T.k===arg).n} sits for a week: its technologies cost 5% less.`;}
   else if(k==='rsInnov'){applyEffects(n,{sci:1});msg='The government backs national innovation: Science & Technology +1.';}
   rsAccrue(n,now);mdSpend(n,k,now);n.nrx=rsCleanX(n.nrx)||{h:[]};n.nrx.md=Object.assign({},n.nrx.md,{[k]:now});rsLog(n,'m',k,arg==null?0:String(arg),now);
   commit(n);toast(msg);render();
@@ -119120,7 +119121,7 @@ function rsDirSave(){
   const dn=rsName(RSF.dn);if(dn)p.dn=dn;if(RSF.dl)p.dl=ptLookNorm(RSF.dl);commit(n);toast('The scientific director’s portrait has been hung in the entrance hall.');render();
 }
 /* the works of a stage: hours, less the nation's construction research, halved once by emergency funding */
-function rsWorksMs(n,h){return Math.round(h*3600e3*(1-rsFxN(n).build));}
+function rsWorksMs(n,h){return regMs(Math.round(h*3600e3*(1-rsFxN(n).build)));}
 /* give to the stage in progress (kind 'lab', 'inst' or a Grand Challenge), never more than it still needs; the works
    begin once nothing more is needed */
 function rsGive(kind,r,amt){
@@ -120963,9 +120964,12 @@ function rseStudyShare(n,i,now){
   for(const [k,L] of Object.entries(RSE_LAW))if(L.q&&rseLawOn(n,k))parts.push([POLICIES[k][0],L.q]);
   return {v:Math.round(clamp(parts.reduce((s,x)=>s+x[1],0),1-RS_RULES.qMax,1-RS_RULES.qMin)*1000)/1000,parts};
 }
+/* the hours a study takes are its region's own, so in the Forbidden Reach it is finished in a quarter of the real
+   time (docs/forbidden-reach.md, part 0 PR 9c). The effects have their say in the region's own hours first, and regMs
+   turns the result into the real wait the queue is stamped with. */
 rsStudyMs=(f=>function(n,i,now){
   const ms=f.apply(this,arguments),full=RS[i].h*3600e3,S0=rseStudyShare(n,i,now||Date.now());
-  return S0.v?Math.round(clamp(ms*(1-S0.v),full*RS_RULES.qMin,full*RS_RULES.qMax)):ms;})(rsStudyMs);
+  return regMs(S0.v?Math.round(clamp(ms*(1-S0.v),full*RS_RULES.qMin,full*RS_RULES.qMax)):ms);})(rsStudyMs);
 /* the credits a day: the edicts' and laws' share on top of cooperation's and the nation's own */
 rsRateParts=(f=>function(n,now){
   const R=f.apply(this,arguments),p=rsOf(n);if(!p||!p.i||R.idle||!(R.base>0))return R;
@@ -120985,8 +120989,9 @@ function rseEarn(n,a,b){
   if(!(b>a))return 0;const p=rsOf(n),cut=new Set([a,b]),at=t=>{if(typeof t==='number'&&t>a&&t<b)cut.add(t);},ed=((p&&Array.isArray(p.ed))?p.ed:[]).filter(e=>e&&e.k==='c');
   for(const e of ed){at(e.a);at(e.u);}
   if(p&&p.rp)at(p.rp);
-  if(cut.size===2&&!ed.length)return rsRate(n,b)*(b-a)/DAY;
-  const ts=[...cut].sort((x,y)=>x-y);let s=0;for(let j=1;j<ts.length;j++)s+=rsRate(n,ts[j]-1)*(ts[j]-ts[j-1])/DAY;return s;
+  /* the days are the region's own: four for each real one in the Reach, where the credits come in as fast (PR 9c) */
+  if(cut.size===2&&!ed.length)return rsRate(n,b)*(regNow(b)-regNow(a))/DAY;
+  const ts=[...cut].sort((x,y)=>x-y);let s=0;for(let j=1;j<ts.length;j++)s+=rsRate(n,ts[j]-1)*(regNow(ts[j])-regNow(ts[j-1]))/DAY;return s;
 }
 rsBal=function(n,now){const p=rsOf(n);if(!p||!p.i)return 0;const from=p.ra||p.i,t=Math.max(from,Math.min(now||rsNow(),rsNow()));return Math.max(0,p.re-p.rs+rseEarn(n,from,t));};
 rsAccrue=function(n,now){const p=rsOf(n);if(!p||!p.i)return 0;const t=Math.min(now||rsNow(),rsNow()),from=p.ra||p.i;if(!(t>from))return 0;const add=rseEarn(n,from,t);p.re=Math.round((p.re+add)*100)/100;p.ra=t;return add;};
@@ -121002,7 +121007,7 @@ NORM_HOOKS.push((n,d)=>{if(n&&n.nrp&&d&&d.nrp&&typeof d.nrp==='object'){const ed
 function rseApply(n,e,id,now){
   const p=rsOf(n),out=[];if(!p||!p.i)return out;const t0=Math.min(now,rsNow());
   rsAccrue(n,t0);p.ed=rseClean(p.ed,p.ra,t0);
-  const put=(k,v,days,t)=>{const x={k,v:Math.round(v*1000)/1000,a:t0,u:t0+days*DAY,id:String(id||'').slice(0,40)};if(t&&RSE_TRK[t])x.t=t;p.ed=p.ed.concat([x]).slice(-RSE_KEEP);return x;};
+  const put=(k,v,days,t)=>{const x={k,v:Math.round(v*1000)/1000,a:t0,u:t0+regMs(days*DAY),id:String(id||'').slice(0,40)};if(t&&RSE_TRK[t])x.t=t;p.ed=p.ed.concat([x]).slice(-RSE_KEEP);return x;};
   const until=u=>`until ${fmtTime(u)}${dayTail(u,t0)}`;
   if(Array.isArray(e.rcb)){const [v,d]=e.rcb,was=rsRate(n,t0);const x=put('c',v/100,d);const E=rseRateParts(n,t0+1),is=rsRate(n,t0+1),pos=E.parts.reduce((s,q)=>s+Math.max(0,q[1]),0);
     out.push(['Research',`Research Credits ${v>0?'+':'−'}${Math.abs(v)}% ${until(x.u)}: ${fmtAmt(was)} → ${fmtAmt(is)} a day${pos>RS_RULES.edMax+1e-9?` (research edicts and laws add ${Math.round(RS_RULES.edMax*100)}% at most, together)`:''}.`]);}
@@ -121010,7 +121015,7 @@ function rseApply(n,e,id,now){
   if(Array.isArray(e.rqs)){const [v,d,k]=e.rqs,x=put('q',v/100,d,k);out.push(['Research',`${k?RSE_TRK[k]+' studies':'Studies'} begun ${until(x.u)} take ${Math.abs(v)}% ${v>0?'less time':'longer'}.`]);}
   if(typeof e.rqn==='number'&&e.rqn){
     const v=e.rqn/100,moved=[];let held=0;
-    for(const q of p.q||[]){if(!(q[2]>t0))continue;const r=RS[q[0]],full=r.h*3600e3,left=q[2]-t0;
+    for(const q of p.q||[]){if(!(q[2]>t0))continue;const r=RS[q[0]],full=regMs(r.h*3600e3),left=q[2]-t0;
       const ne=v>0?Math.max(t0+left*(1-v),Math.min(q[2],q[1]+full*RS_RULES.qMin)):Math.min(q[2]+left*-v,Math.max(q[2],q[1]+full*RS_RULES.qMax));
       if(Math.abs(ne-q[2])<6e4){held++;continue;}q[2]=Math.round(ne);moved.push(`${r.n} ${fmtDur(q[2]-t0)} from now (was ${fmtDur(left)})`);}
     out.push(['Research',moved.length?`${v>0?'Hurried':'Held up'}: ${list(moved)}.`:held?(v>0?'Your studies were already as quick as a study can be.':'Your studies were already as slow as they can be made.'):`No study was under way, so nothing was ${v>0?'hurried':'held up'}.`]);
@@ -139461,7 +139466,7 @@ function gtDugTown(n,t,t0,t1,T,mi,oid,forLand){
     const a=Math.max(t0,l.a),z=Math.min(t1,d.e,Number.isFinite(l.z)?l.z:Infinity);if(!(z>a))return;
     if(!gtLandOk(l,T,mi,oid))return;
     const sh=l.on?GT_SHARE:1,cut=[a,z];for(const u of t.u||[])if(u&&u.d>a&&u.d<z)cut.push(u.d);const r=gtRushOf(n);if(r&&r.t>a&&r.t<z)cut.push(r.t);
-    cut.sort((x,y)=>x-y);for(let k=0;k+1<cut.length;k++){const s=cut[k],f=cut[k+1];if(f>s)v+=gtRateAt(n,t,i,(s+f)/2)*sh*(f-s)/DAY;}
+    cut.sort((x,y)=>x-y);for(let k=0;k+1<cut.length;k++){const s=cut[k],f=cut[k+1];if(f>s)v+=gtRateAt(n,t,i,(s+f)/2)*sh*(regNow(f)-regNow(s))/DAY;}
   });
   return v;
 }
@@ -139513,10 +139518,12 @@ function gtSpots(n,now,T,mi,oid,skip,from){
 }
 /* hours on the road from hex a to hex b: GT_HEX_H a hex, half that when both ends lie on one network of the nation's
    own roads, railways, bridges or tunnels (mpNets) */
+/* the road, and every other span a gold town waits out, is its region's own time: a quarter of the real time in the
+   Forbidden Reach (docs/forbidden-reach.md, part 0 PR 9c) */
 function gtTravel(a,b,T,mi){
   const k=hexDist(a,b);let f=1;
   try{if(T&&mi!==undefined){const N=mpNets(T,mi,Date.now());if(N.on(a)&&N.on(b)&&N.netOf(a)===N.netOf(b))f=0.5;}}catch(e){}
-  return Math.round(k*GT_HEX_H*f);
+  return regMs(Math.round(k*GT_HEX_H*f));
 }
 const gtOil=k=>GT_OIL_HEX*k;
 /* closing a town's last leg at z: x, it stayed until the deposit ran out; b, the bars it dug there */
@@ -139545,7 +139552,7 @@ function gtTick(n,now,T){
     const s=gtState(n,t,now,T,mi,oid),l=s.l;
     if(s.st==='lost'){
       if(!(t.ls>0)){t.ls=now;continue;}
-      const z=t.ls+GT_FLEE;if(now<z)continue;
+      const z=t.ls+regMs(GT_FLEE);if(now<z)continue;
       gtClose(n,t,z,0,T,mi,oid);delete t.ls;
       const sp=gtSpots(n,z,T,mi,oid,t,l.c).filter(x=>x.how!=='claim')[0];
       if(sp){gtGoLeg(t,sp,z);out.push(`${t.nm} fled the land it lost and set off for a deposit ${gtHexes(sp.k)} away.`);}
@@ -139554,7 +139561,7 @@ function gtTick(n,now,T){
     }
     if(t.ls)delete t.ls;
     if(s.st==='out'){
-      const e=s.d?s.d.e:l.a,sp=gtSpots(n,now,T,mi,oid,t,l.c).filter(x=>x.how!=='claim'),due=e+(t.fo||sp.length<=1?0:GT_PICK);
+      const e=s.d?s.d.e:l.a,sp=gtSpots(n,now,T,mi,oid,t,l.c).filter(x=>x.how!=='claim'),due=e+(t.fo||sp.length<=1?0:regMs(GT_PICK));
       if(now<due)continue;
       if(!sp.length){gtClose(n,t,e,s.d?1:0,T,mi,oid);t.L.push({c:l.c,dp:'',s:e,a:e});delete t.no;out.push(`${t.nm}’s deposit has run out and no other is free on your land: it waits for the next strike.`);continue;}
       if(!pay(sp[0].k)){if(!t.no)t.no=now;continue;}
@@ -139578,10 +139585,10 @@ const gtHexes=k=>k===1?'1 hex':k+' hexes';
 function gtWants(n,now){
   try{if(!n||n.npc||!Array.isArray(n.gt)||!n.gt.length||OBS)return false;const T=territory(),oid=myId(),mi=T.byId[oid];if(mi===undefined)return false;
     for(const t of gtList(n)){const s=gtState(n,t,now,T,mi,oid);
-      if(s.st==='lost'&&(!(t.ls>0)||now>=t.ls+GT_FLEE))return true;
+      if(s.st==='lost'&&(!(t.ls>0)||now>=t.ls+regMs(GT_FLEE)))return true;
       if(s.st!=='lost'&&t.ls)return true;
       if(s.st==='out'||s.st==='wait'){const sp=gtSpots(n,now,T,mi,oid,t,s.l.c).filter(x=>x.how!=='claim');if(!sp.length&&s.st==='wait')continue;
-        if(s.st==='out'){const e=s.d?s.d.e:s.l.a;if(now<e+(t.fo||sp.length<=1?0:GT_PICK))continue;if(!sp.length)return true;}
+        if(s.st==='out'){const e=s.d?s.d.e:s.l.a;if(now<e+(t.fo||sp.length<=1?0:regMs(GT_PICK)))continue;if(!sp.length)return true;}
         if(num0(stockNow(n,now).oil)+1e-6>=gtOil(sp[0].k))return true;if(!t.no)return true;}}
   }catch(e){}
   return false;
@@ -139608,7 +139615,7 @@ function gtFoundWhy(n,cell,now){
   const {T,sp}=gtSpotAt(n,null,cell,now),tk=gtTaken(d,T,now,null);
   if(tk)return tk.k==='mine'?`The Gold Mine in ${tk.nm} already works this deposit.`:`The gold town ${tk.nm} already works this deposit.`;
   if(!sp){const o=T.owner[cell];return o>=0?`This deposit lies on ${T.list[o].n.name}’s land, which has not granted you mining rights.`:'This deposit lies on land nobody holds, away from yours: hold its hex, or a hex beside it, first.';}
-  if(now+GT_SETUP>=d.e)return 'This deposit runs out before a town could be set up on it.';
+  if(now+regMs(GT_SETUP)>=d.e)return 'This deposit runs out before a town could be set up on it.';
   if(sp.how==='claim'&&landCredits(n)<1)return 'Taking this deposit’s hex needs a land credit, and you have none.';
   const miss=lacking(gtCost(n),stockNow(n,now));if(miss.length)return `You need ${list(miss)} more.`;
   return '';
@@ -139621,10 +139628,10 @@ function gtFound(cell){
   const {sp}=gtSpotAt(S.nation,null,cell,now);if(!sp)return false;
   const n=clone(S.nation),st=stockNow(S.nation,now),cost=gtCost(S.nation);for(const r of RES)st[r]-=cost[r]||0;n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
   const ids=new Set(gtList(n).map(t=>t.id));let id='1';while(ids.has(id))id=String(+id+1);
-  const t={id,nm:gtNameFor(n,cell),f:now,u:[],fo:0,w:0,L:[{c:cell,dp:sp.d.id,s:now,a:now+GT_SETUP}]};if(sp.on)t.L[0].on=sp.on;
+  const t={id,nm:gtNameFor(n,cell),f:now,u:[],fo:0,w:0,L:[{c:cell,dp:sp.d.id,s:now,a:now+regMs(GT_SETUP)}]};if(sp.on)t.L[0].on=sp.on;
   n.gt=(Array.isArray(n.gt)?n.gt.filter(x=>x&&typeof x==='object'):[]).concat(t);
   if(Array.isArray(n.log)){n.log.unshift({t:now,k:'gtfound',a:t.nm,b:landName(cell)});n.log=n.log.slice(0,60);}
-  commit(n);gtSaved(`Prospectors are setting up ${t.nm} on the deposit. It starts digging in ${gtDur(GT_SETUP)}, half a bar a day to begin with.`);return true;
+  commit(n);gtSaved(`Prospectors are setting up ${t.nm} on the deposit. It starts digging in ${gtDur(regMs(GT_SETUP))}, half a bar a day to begin with.`);return true;
 }
 /* sending a town on, to the deposit on hex cell, now: once its deposit has run out, while it waits, or once its hex is
    lost */
@@ -139652,7 +139659,7 @@ function gtUpWhy(n,t,now){
 function gtUpgrade(id){
   const now=Date.now(),why=gtUpWhy(S.nation,gtById(S.nation,id),now);if(why){toast(why);return false;}
   const n=clone(S.nation),t=gtById(n,id),i=(t.u||[]).length,cost=gtUpCost(S.nation,i),st=stockNow(S.nation,now);for(const r of RES)st[r]-=cost[r]||0;n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
-  t.u=(t.u||[]).concat({s:now,d:now+GT_UP[i].h*3600e3});commit(n);gtSaved(`${t.nm} is growing into a ${GT_LV[i+1]}: ready in ${gtDur(GT_UP[i].h*3600e3)}.`);return true;
+  t.u=(t.u||[]).concat({s:now,d:now+regMs(GT_UP[i].h*3600e3)});commit(n);gtSaved(`${t.nm} is growing into a ${GT_LV[i+1]}: ready in ${gtDur(regMs(GT_UP[i].h*3600e3))}.`);return true;
 }
 function gtNameProblem(n,t,nm){
   if(nm.length<2||!/\p{L}/u.test(nm))return 'Give the town a name of at least two characters, with a letter in it.';
@@ -139721,7 +139728,7 @@ function gtSays(n,t,s,now,T,mine){
   if(s.st==='setup')return `Being set up on a gold deposit in ${where(s.l.c)}: it starts digging in ${gtDur(s.l.a-now)}.`;
   if(s.st==='travel')return `On the road to ${s.d?'a gold deposit':'wait'} in ${where(s.l.c)}: it arrives in ${gtDur(s.l.a-now)}.`;
   if(s.st==='dig'){const on=s.l.on?findNation(s.l.on):null;return `Digging ${fmtAmt(s.r)} gold ${s.r===1?'bar':'bars'} a day${on?` on ${esc(on.n.name)}’s land, which keeps as much again`:''}. Its deposit runs out in ${gtDur(s.d.e-now)}.`;}
-  if(s.st==='lost'){const o=T&&T.owner[s.l.c],x=o>=0?T.list[o]:null;return `Stopped: ${x?esc(x.n.name)+' holds':'nobody holds'} its hex.${mine&&t.ls?` It flees in ${gtDur(Math.max(0,t.ls+GT_FLEE-now))} unless the hex is retaken.`:''}`;}
+  if(s.st==='lost'){const o=T&&T.owner[s.l.c],x=o>=0?T.list[o]:null;return `Stopped: ${x?esc(x.n.name)+' holds':'nobody holds'} its hex.${mine&&t.ls?` It flees in ${gtDur(Math.max(0,t.ls+regMs(GT_FLEE)-now))} unless the hex is retaken.`:''}`;}
   if(s.st==='out')return mine?(t.no?`Its deposit has run out, and its wagons are short of oil to move on.`:`Its deposit has run out: it is packing up.`):'Its deposit has run out: it is packing up.';
   return mine&&t.no?'Waiting for a strike, and short of oil to set off.':'Waiting for a strike on its nation’s land.';
 }
@@ -139733,13 +139740,13 @@ function gtBell(n,now){
   if(!n||n.npc||OBS||n!==S.nation)return [];const out=[];let T;try{T=territory();}catch(e){return out;}
   const oid=myId(),mi=T.byId[oid];if(mi===undefined||cellOf(n.loc)<0)return out;const towns=gtList(n),room=towns.length<gtMax(n);
   for(const t of towns){const s=gtState(n,t,now,T,mi,oid),l=s.l,it=txt=>out.push({k:'gold',kl:'Bureau of Mines',txt,go:'map',dl:'gt:'+l.c});
-    if(s.st==='lost')it(`${t.nm} stands on land another nation holds and has stopped digging. Retake the hex within ${gtDur(Math.max(0,(t.ls||now)+GT_FLEE-now))}, or the town flees.`);
+    if(s.st==='lost')it(`${t.nm} stands on land another nation holds and has stopped digging. Retake the hex within ${gtDur(Math.max(0,(t.ls||now)+regMs(GT_FLEE)-now))}, or the town flees.`);
     else if((s.st==='out'||s.st==='wait')&&t.no){const sp=gtSpots(n,now,T,mi,oid,t,l.c).filter(x=>x.how!=='claim')[0];if(sp)it(`${t.nm} is ready to move on, but its wagons need ${gtOil(sp.k)} oil for the ${gtHexes(sp.k)} to the next deposit.`);}
     else if(s.st==='out'){const sp=gtSpots(n,now,T,mi,oid,t,l.c),e=s.d?s.d.e:l.a;if(sp.length>=2&&!t.fo)it(`${t.nm}’s deposit has run out. Choose where it goes next on the map; otherwise it sets off for the nearest in ${gtDur(Math.max(0,e+GT_PICK-now))}.`);}
     else if(s.st==='wait'&&now-l.a<DAY)it(`${t.nm}’s deposit has run out and no other is free on your land. It waits, eating nothing, and sets off the moment gold is struck.`);}
   const CS=cityState(T).all.filter(c=>c.fid===oid&&c.active&&T.owner[c.c]===mi);
   for(const d of goldDeposits(now)){
-    if(T.owner[d.c]!==mi||now-d.a>3*DAY||gtTaken(d,T,now,null))continue;
+    if(T.owner[d.c]!==mi||now-d.a>regMs(3*DAY)||gtTaken(d,T,now,null))continue;
     let near=null,nk=Infinity;for(const c of CS){const k=hexDist(c.c,d.c);if(k<nk){nk=k;near=c;}}
     const reach=CS.filter(c=>gdNear(c.c,now).some(([x])=>x.id===d.id)&&!c.done.includes('goldmine')&&!c.prog.some(b=>b.k==='goldmine')).sort((a,b)=>hexDist(a.c,d.c)-hexDist(b.c,d.c))[0];
     if(!room&&!reach)continue;
@@ -139773,7 +139780,7 @@ function gtDrawWagon(g){
 }
 function gtHunch(n,now,T){
   const out=[];if(!n||!gtList(n).length||!T)return out;const mi=T.byId[myId()];if(mi===undefined)return out;
-  for(let k=0;k<GD_N;k++){const d=gdLaneAt(k,now);if(!d||d.e-now>GT_HUNCH)continue;const nx=gdLaneAt(k,d.e);if(!nx||MAP.T[nx.c]<2)continue;
+  for(let k=0;k<GD_N;k++){const d=gdLaneAt(k,now);if(!d||d.e-now>regMs(GT_HUNCH))continue;const nx=gdLaneAt(k,d.e);if(!nx||MAP.T[nx.c]<2)continue;
     if(fsBall(MAP.nbr,nx.c,GT_HUNCH_R).some(([c])=>T.owner[c]===mi))out.push(nx);}
   return out;
 }
@@ -139786,7 +139793,7 @@ function gtGlyphs(M){
       g.save();g.setLineDash([3,4]);g.lineWidth=1.6;g.strokeStyle='rgba(92,63,5,.8)';g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();g.restore();
       const wx=x0+(x1-x0)*f,wy=y0+(y1-y0)*f;if(wx>-W&&wy>-W&&wx<w+W&&wy<h+W){g.save();g.translate(wx,wy);g.scale(k,k);gtDrawWagon(g);g.restore();}continue;}
     here.add(l.c);at(l.c,()=>gtDrawTents(g,false),now<l.a?0.55:1);}});
-  T.list.forEach(x=>{if(x.npc)return;for(const t of gtList(x.n))for(const l of t.L)if(l.x&&Number.isFinite(l.z)&&now-l.z<GT_GHOST&&!here.has(l.c)){here.add(l.c);at(l.c,()=>gtDrawTents(g,true));}});
+  T.list.forEach(x=>{if(x.npc)return;for(const t of gtList(x.n))for(const l of t.L)if(l.x&&Number.isFinite(l.z)&&now-l.z<regMs(GT_GHOST)&&!here.has(l.c)){here.add(l.c);at(l.c,()=>gtDrawTents(g,true));}});
   try{for(const d of gtHunch(S.nation,now,T)){const x=MAP.cx[d.c]*s+ox,y=MAP.cy[d.c]*s+oy;if(x<-W||y<-W||x>w+W||y>h+W)continue;
     g.save();g.setLineDash([3,3]);g.lineWidth=1.8;g.strokeStyle='rgba(217,165,20,.95)';g.beginPath();g.arc(x,y,Math.max(8,hx*0.42),0,Math.PI*2);g.stroke();g.restore();}}catch(e){}
 }
@@ -139794,7 +139801,7 @@ MAP_LAYERS.push({stage:'screen',kinds:['main','visit'],draw:gtGlyphs});
 MAP_LEGEND.push(()=>`<span class="lg">${GT_ICO}Gold town</span>`);
 /* where on the map: the town (any nation's) standing on, or set up on, hex c; a ghost town there; a hunch there */
 function gtAtCell(T,c,now){for(const x of T.list){if(x.npc)continue;for(const t of gtList(x.n)){const l=gtLeg(t);if(l.c===c&&!(now<l.a&&t.L.length>1))return {x,t};}}return null;}
-function gtGhostAt(T,c,now){for(const x of T.list){if(x.npc)continue;for(const t of gtList(x.n))for(let i=t.L.length-1;i>=0;i--){const l=t.L[i];if(l.c===c&&l.x&&Number.isFinite(l.z)&&now-l.z<GT_GHOST)return {x,t,l};}}return null;}
+function gtGhostAt(T,c,now){for(const x of T.list){if(x.npc)continue;for(const t of gtList(x.n))for(let i=t.L.length-1;i>=0;i--){const l=t.L[i];if(l.c===c&&l.x&&Number.isFinite(l.z)&&now-l.z<regMs(GT_GHOST))return {x,t,l};}}return null;}
 MAP_TIP.push(({kind,cell})=>{if(cell<0||kind==='mini')return '';try{const T=territory(),now=Date.now(),h=gtAtCell(T,cell,now);
   if(h)return `Gold town ${h.t.nm} (${GT_LV[gtLv(h.t,now)]}, ${h.x.n.name})`;const g=gtGhostAt(T,cell,now);if(g)return `Abandoned gold town (${g.t.nm})`;
   const q=gtHunch(S.nation,now,T).find(d=>d.c===cell);if(q)return `Prospectors’ hunch: gold here in about ${gtDur(q.a-now)}`;}catch(e){}return '';});
@@ -139843,7 +139850,7 @@ function gtBdHTML(n,now){
   const L=gtList(n),x=T.list[mi],room=L.length<gtMax(n);let h=`<h3 class="rbd-sec">Gold towns</h3>`;
   if(L.length)h+=L.map(t=>gtCardHTML(x,t,now,T,'bd')).join('');
   else h+=`<p class="rbd-note">A gold town needs no city: it stands on a gold deposit on your land, digs half a bar a day to begin with and, when the gold runs out, moves on to the next. ${esc(costText(gtCost(n)))}.</p>`;
-  if(room){const sp=gtSpots(n,now,T,mi,oid,null,-1).filter(q=>now+GT_SETUP<q.d.e);
+  if(room){const sp=gtSpots(n,now,T,mi,oid,null,-1).filter(q=>now+regMs(GT_SETUP)<q.d.e);
     h+=sp.length?`<p class="rbd-note">${L.length?'A second town':'Free deposits'} you could found ${L.length?'one':'a town'} on:</p><ul class="gt-go">${sp.slice(0,5).map(q=>`<li><button type="button" class="btn ghost sm" data-act="gt-found" data-c="${q.d.c}">Found one: ${esc(gtSpotName(q,now))}</button> <button type="button" class="linkish small" data-act="gt-show" data-c="${q.d.c}">Map</button></li>`).join('')}</ul>`
       :`<p class="rbd-note">No free gold deposit lies on your land right now. The Bureau of Mines rings the bell when gold is struck there.</p>`;}
   else if(gtMax(n)<2)h+=`<p class="rbd-note">A second gold town comes at ${GT_POP2} million people.</p>`;

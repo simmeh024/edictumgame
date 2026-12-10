@@ -12,6 +12,7 @@
 //     only shrink: PRs 9b and 9c take the game's timers over.
 //
 // PR 9b adds the game's own three: a work's length, the edict desk's pace and the days growth counts.
+// PR 9c adds research, the Moon programme with its outposts, and the gold towns.
 //
 // The Reach's sieges are run through the referee on the emulators in test/forbidden-clock.test.mjs, and the desk's
 // pace in a real test session in test/forbidden-enter-e2e.mjs.
@@ -22,6 +23,7 @@ import assert from 'node:assert/strict';
 import { FR_SPEED, FR_CLOCK, FR_REGION, regionSpeed, regionNow, regionMs, callerMs, callerNow } from '../functions/forbidden.js';
 import { SIEGE_MS, siegeReady, csgReady, csgLive, CSG_HOLD } from '../functions/war-rules.js';
 import { bqMinMs, BQ_QUICK_MS } from '../functions/build-rules.js';
+import { rsSettle, rsHours, rsEnc, rsRateMax } from '../functions/research-rules.js';
 import { asCaller } from '../functions/db.js';
 
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
@@ -176,6 +178,63 @@ test('the game\'s works, desk and roads ask their region for every length', () =
   /* the save permit's own allowance follows the same clock, so a test session's growth is not refused */
   assert.match(read('functions/civic.js'), /const days = Math\.max\(0, \(callerNow\(now\) - callerNow\(at\)\) \/ DAY\);/);
   assert.match(read('functions/civic.js'), /import \{ frCredit, callerNow, callerMs \} from '\.\/forbidden\.js';/);
+});
+
+/* ── PR 9c: research, the Moon and gold ── */
+test('the server\'s research permit measures a study and its credits in the caller\'s own region', async () => {
+  const T0 = Date.UTC(2026, 10, 22, 12), IX = 40, full = rsHours(IX) * 3600000, bits = new Uint8Array(45);
+  assert.ok(full > 0, 'a technology with a study to it');
+  const rec = (q, o = {}) => ({ founded: T0 - 30 * DAY, s: { sci: 50 }, nrp: { v: 1, a: T0 - 9 * DAY, i: T0 - 8 * DAY, ra: T0 - DAY, re: 200, rs: 90, l: 9, st: 5, k: rsEnc(bits), q, ap: [], gr: 'f', ...o } });
+  const at = T0 - 1000, held = [[IX, at, at + full, 90, 0]], asked = () => rec([[IX, at, at + Math.round(full / FR_SPEED), 90, 0]]);
+  const fr = { uid: 'u1', token: { frt: 'holder1' } }, now = T0;
+  /* a study in hand, asked to finish in a quarter of its hours: too quick for a real region */
+  const real = asked();
+  const k1 = rsSettle(real, rec(held), now, T0 - DAY);
+  assert.equal(k1.ok, false, 'a real region holds a study to half its hours at least');
+  assert.equal(real.nrp.q[0][2], at + full * 0.5, 'and puts its end back');
+  /* the same save from a test session in the Reach, where those hours are the region's own */
+  const inFr = asked();
+  const k2 = await asCaller(fr, () => rsSettle(inFr, rec(held), now, T0 - DAY, callerMs, callerNow));
+  assert.equal(k2.ok, true, 'the Reach takes it as it is');
+  assert.equal(inFr.nrp.q[0][2], at + Math.round(full / FR_SPEED), 'its end is not moved');
+  /* the credits: a day's worth counted in six hours, which is a day of the Reach's own time */
+  const cap = rsRateMax(50, 9, 0), before = rec([], { re: 200, ra: T0 - DAY });
+  const earned = () => rec([], { re: 200 + cap * 0.9, ra: T0 - DAY + 6 * HOUR });
+  const fast = earned();
+  assert.equal(rsSettle(fast, before, now, T0 - DAY).ok, false, 'six real hours are a quarter of a day outside');
+  const fastFr = earned();
+  const k3 = await asCaller(fr, () => rsSettle(fastFr, before, now, T0 - DAY, callerMs, callerNow));
+  assert.equal(k3.ok, true, 'and a whole day of the Reach\'s own');
+  assert.ok(Math.abs(fastFr.nrp.re - (200 + cap * 0.9)) < 0.01, fastFr.nrp.re);
+});
+
+test('the game\'s research, Moon and gold ask their region for every length', () => {
+  for (const re of [
+    /return regMs\(S0\.v\?Math\.round\(clamp\(ms\*\(1-S0\.v\),full\*RS_RULES\.qMin,full\*RS_RULES\.qMax\)\):ms\);/, // a study
+    /function rsWorksMs\(n,h\)\{return regMs\(Math\.round\(h\*3600e3\*\(1-rsFxN\(n\)\.build\)\)\);\}/,              // its works
+    /e\[1\]\+regMs\(RS\[e\[0\]\]\.h\*3600e3\*RS_RULES\.qMin\)/,                                   // emergency funding's floor
+    /rsRate\(n,b\)\*\(regNow\(b\)-regNow\(a\)\)\/DAY/,                                               // the credits a day
+    /u:t0\+regMs\(days\*DAY\)/,                                                                           // a research effect's window
+    /const o=\{s,d:s\+regMs\(Math\.round\(mcHours\(n0,k,v\)\*3600e3\)\)\}/,                          // a Moon mission
+    /n\.mc\.dh=\{s:now,d:now\+regMs\(MC_DISH\.h\*3600e3\)\}/,                                         // the second dish
+    /s:t\+regMs\(sm\*SP_MIN\),d:t\+regMs\(\(sm\+dm\)\*SP_MIN\)/,                                    // an outpost's works, in its own minutes
+    /Math\.floor\(\(regNow\(now\)-regNow\(o\.t\)\)\/SP_MIN\)/,                                      // and when they were ordered
+    /return regMs\(Math\.round\(k\*GT_HEX_H\*f\)\);/,                                                   // a gold town's road
+    /\*sh\*\(regNow\(f\)-regNow\(s\)\)\/DAY/,                                                         // the bars a day it digs
+    /a:now\+regMs\(GT_SETUP\)/,                                                                            // setting it up
+    /d:now\+regMs\(GT_UP\[i\]\.h\*3600e3\)/,                                                            // growing it
+    /const z=t\.ls\+regMs\(GT_FLEE\);/,                                                                   // fleeing land it lost
+    /regMs\(GT_PICK\)/,                                                                                     // making up its mind
+    /now-l\.z<regMs\(GT_GHOST\)/,                                                                          // the tents it leaves
+    /d\.e-now>regMs\(GT_HUNCH\)/,                                                                          // the prospectors' hunch
+  ]) assert.match(game, re, String(re));
+  /* what a wait is said to be is the real one, so the Reach never promises a wait it does not keep */
+  assert.match(game, /ready in \$\{fmtDur\(regMs\(MC_DISH\.h\*3600e3\)\)\}/);
+  assert.match(game, /ready in \$\{gtDur\(regMs\(GT_UP\[i\]\.h\*3600e3\)\)\}/);
+  assert.equal((game.match(/Ready in \$\{fmtDur\(regMs\(spHours/g) || []).length, 2, 'both outposts');
+  /* and the server's permit takes the caller's own span and clock */
+  assert.match(read('functions/research-rules.js'), /export function rsSettle\(n, before, now, savedAt, span = ms => ms, clock = t => t\) \{/);
+  assert.match(read('functions/civic.js'), /rsSettle\(n, before, now, .*, callerMs, callerNow\);/);
 });
 
 test('the list of raw clock reads left in the timers only shrinks', () => {

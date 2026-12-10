@@ -42,7 +42,9 @@ test('the Lunar Colony opens with the habitat test and 100 million people, and a
 /* the outpost record: kept when sound, dropped when not */
 const NORM = (() => {
   const ctx = vm.createContext({ Date, Math, DAY, clamp: (v, a, b) => Math.max(a, Math.min(b, v)), SP_POP0: 0.005, SP_MILES: [1, 10, 100], SP_MIN: MIN, SP_BLD: 40,
-    SPB: { moon: { id: 'moon', N: 1000 }, mars: { id: 'mars', N: 1000 } }, spDecK: () => ({ cells: [], mins: [] }) });
+    SPB: { moon: { id: 'moon', N: 1000 }, mars: { id: 'mars', N: 1000 } }, spDecK: () => ({ cells: [], mins: [] }),
+    /* a span of the region's own time, the span itself outside the Forbidden Reach (part 0, PR 9c) */
+    regMs: ms => ms });
   vm.runInContext(cut('const SP_BLDS=', '\nconst SP_CAP=') + '\n' + line('const SP_DB=') + '\n' + fn('spDecB') + '\n' + line('const SP_OP_K=') + '\n' + fn('spNorm') + '\nthis.spNorm=spNorm;', ctx);
   return ctx.spNorm;
 })();

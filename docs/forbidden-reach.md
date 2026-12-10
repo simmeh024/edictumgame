@@ -878,7 +878,7 @@ real world's. All three are done.
 ### 9. The region clock: 4× in the Forbidden Reach, 1× everywhere else (#770, #771, #772, #773)
 
 Too large for one pull request, so it comes in three: **9a** the clock itself and the server's own timers, **9b**
-edicts, growth and building, **9c** research, the Moon and gold. 9a and 9b are done.
+edicts, growth and building, **9c** research, the Moon and gold. All three are done.
 
 - **9a. The clock, and the sieges on it (done).**
   - **The clock.** `regionMs(reg, ms)` is how long a span of a region's own time takes in real milliseconds, and
@@ -933,14 +933,42 @@ edicts, growth and building, **9c** research, the Moon and gold. 9a and 9b are d
     six real hours in the Reach are a day of growing. A computer nation grows with the world instead, whose age is
     real. The allowance the save permit keeps for a population follows the same clock, so a test session's growth is
     not refused as a save from the future.
-  - **Left for 9c:** research, the Moon programme and the gold towns, and with the war timers the spans a record keeps
-    for a truce, a tribute, a grace or a joint exercise. `test/region-clock.json` names them.
+  - **Left after 9b:** research, the Moon programme and the gold towns, which 9c took.
   - **Tests.** `test/region-clock.test.mjs` (in `test:fx`) runs the game's own growth clock at both rates (six real
     hours are a quarter of a day in a real region and a whole day in the Reach, and a computer nation is unmoved), and
     lists every site that writes a length, so none can go back to the wall clock; it also holds the save permit's
-    allowance and the queue's floor to the region's clock. `test/forbidden-enter-e2e.mjs` (browser group 10) asks a real test session in the
-    browser: a work of eight hours takes two in there, a real region asked from inside is untouched, the desk's pace is
-    seven and a half minutes, and at home a work of eight hours takes eight again.
+    allowance and the queue's floor to the region's clock. `test/forbidden-enter-e2e.mjs` (browser group 10) asks a
+    real test session in the browser: a work of eight hours takes two in there, a real region asked from inside is
+    untouched, the desk's pace is seven and a half minutes, and at home a work of eight hours takes eight again.
+- **9c. Research, the Moon and the gold towns (done).**
+  - **Research.** A study takes its region's own hours, so in the Reach it is finished in a quarter of the real time:
+    the research edicts and laws have their say in those hours first, and the clock turns the result into the real wait
+    the queue is stamped with. The works a laboratory or an institute builds go the same way, as do the floor
+    emergency funding may not pass, the bounds an edict moves a study inside, the window a research effect runs for and
+    the wait before a mandate may be ordered again. Research Credits come in over the days of the region's own time,
+    four for each real day in there.
+  - **The server's permit.** `rsSettle` takes the caller's own span and clock (`callerMs`, `callerNow`), so a study
+    stamped for a quarter of its hours is not put back as too quick, and the credits counted since the last save are
+    allowed at the region's own rate. Nothing else on the server knows these timers: the Moon and the gold towns are
+    the game's to keep, as the stockpile is.
+  - **The Moon.** A mission takes its region's own hours, and so do the second dish and what a mandate takes off a
+    mission under way. An outpost's record already keeps its works in minutes since the landing, which are now read as
+    the region's own minutes: the clock turns them into real time on the way out, and real time back into them on the
+    way in. A colony's landing stays a real stamp, as every stamp does, so who reached the Moon first is unchanged.
+  - **The gold towns.** Setting one up, growing it into a Town or a Boomtown, the hour a hex on the road, the wait
+    before it picks its next deposit, the day before it flees land it has lost, the tents a worked-out deposit leaves
+    and the prospectors' hunch are all spans of the region's own time. The bars a day it digs are counted over the
+    region's own days, upgrade by upgrade and rush by rush, as they always were.
+  - **What a wait says.** A sentence that says when something will be ready now gives the real wait, in the Reach as
+    anywhere: the second dish, an outpost's works, a town setting up or growing. A price still reads in the region's
+    own hours, because that is what it costs.
+  - **Left over**, in `test/region-clock.json`: the spans a record keeps for a truce, a tribute, a grace or a joint
+    exercise (with the war timers); the world's own gold deposit calendar, which is shared by every nation in the
+    region and would need the clock's inverse to scale; what the stockpile makes and eats a day, which growth and
+    building now outrun in the Reach; and the windows that only show a thing for a while, which nothing waits on.
+  - **Tests.** `test/region-clock.test.mjs` runs the server's permit both ways: a study stamped for a quarter of its
+    hours is put back in a real region and kept in the Reach, and a day's credits counted in six hours are refused
+    outside and allowed in there. It also lists every site in the game that writes one of these lengths.
 - **Scope.**
   - One helper in the game and one on the server, `regionNow(reg)` and `regionMs(reg, ms)`: 4× for `forbidden`
     (`FR_SPEED`) and 1× elsewhere.
@@ -949,7 +977,7 @@ edicts, growth and building, **9c** research, the Moon and gold. 9a and 9b are d
   - Too large for one PR, so it comes in three:
     - 9a: the helpers, the server, and a lint test listing every raw `Date.now()` that feeds a timer (done);
     - 9b: edicts, growth and building (done);
-    - 9c: research, the Moon and gold.
+    - 9c: research, the Moon and gold (done).
   - The daily jobs read only `(default)`, so they never run the Forbidden Reach.
 - **Acceptance.**
   - A test proves every helper returns real time for all 27 real regions (and with the switch on).
