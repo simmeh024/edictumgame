@@ -2,7 +2,7 @@
 // four type tabs, each type's mark and look; a defence pact's war room and standing guard; a cultural union's festival;
 // a seat refused when the people allow no more; a type put to the vote, passed, and the clash it makes, settled both
 // ways (the member leaving the one that changed, the leader leaving the other); the code worn in chat; the map layers.
-import { check, finish, until, player, open, found, nav, text, errors, clearEmulators, register, nationDoc, chatTab, chatMenu, FS_HOST, PROJECT, OUT } from './lib.mjs';
+import { check, finish, until, player, open, found, nav, text, errors, clearEmulators, register, nationDoc, chatTab, chatMenu, FS_HOST, PROJECT, OUT, dpTab } from './lib.mjs';
 const shot = (p, name) => p.screenshot({ path: OUT + '/altypes-' + name + '.png', fullPage: true }).catch(() => {});
 await clearEmulators();
 const owner = { authorization: 'Bearer owner', 'content-type': 'application/json' };
@@ -40,7 +40,7 @@ check('the first nation reaches 30 million (three seats)', await grow(A, ua, 30)
 check('the second reaches 12 million (two seats)', await grow(B, ub, 12));
 
 // the Alliance tab: four type tabs, each with its mark
-await nav(A, 'diplomacy'); await A.click('#dp-tab-alliance');
+await nav(A, 'diplomacy'); await dpTab(A, 'alliance');
 await A.waitForSelector('.al-tyt');
 check('four type tabs', JSON.stringify(await A.$$eval('.al-tyb .al-tyb-t b', b => b.map(x => x.textContent))) === JSON.stringify(['Defence pact', 'Trade bloc', 'Cultural union', 'Research accord']));
 check('each tab carries its type’s mark', (await A.$$eval('.al-tyb svg.al-tym', s => s.map(x => [...x.classList].find(c => /^al-tym-/.test(c))))).join() === 'al-tym-def,al-tym-trade,al-tym-culture,al-tym-research');
@@ -52,7 +52,7 @@ check('a defence pact is founded from its tab', await foundAl(A, 'def', 'The Iro
 const D = await mine(A, 'def');
 check('its leader is its Marshal, and it wears the steel look', /Your defence pact · Marshal/.test(await text(A, '.al-head')) && await shown(A, '.al-th-def > .al-head'));
 check('the index holds the seat of its type', seatOf(await ix(ua), 'def') === D);
-await nav(B, 'diplomacy'); await B.click('#dp-tab-alliance'); await B.waitForSelector('.al-tyt');
+await nav(B, 'diplomacy'); await dpTab(B, 'alliance'); await B.waitForSelector('.al-tyt');
 check('the other player finds it under Defence pact', await until(async () => /The Iron Shield/.test(await text(B, '.al-cards2'))));
 await B.click(`.al-cards2 [data-act="dp-join"][data-id="${D}"]`);
 check('and joins it', await until(async () => seatOf(await ix(ub), 'def') === D, 12000));

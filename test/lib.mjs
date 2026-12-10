@@ -124,6 +124,12 @@ export async function settle(p){
 // Founding opens the map to claim the first land; these suites start from the Nation page, as before.
 export async function establish(p){await p.evaluate(()=>{if(!G.S.nation?.onb)return;const n=G.clone(G.S.nation);delete n.onb;G.commit(n);G.PG.saveSoon();G.render();});if(await p.evaluate(()=>G.S.view==='map'))await nav(p,'nation');}
 export const nav = async (p, v) => { await p.evaluate(v => document.querySelector(`.nav [data-v="${v}"]`).click(), v); await sleep(250); };
+/* a page of the Diplomacy page: its group in the top row, then its own tab in the row under it (a group of one page has
+   none). The tab ids (#dp-tab-<k>) stay, but only the open group's row shows */
+export async function dpTab(p, k) {
+  if (!(await p.locator('#dp-tab-' + k).isVisible().catch(() => false))) await p.click(`.dp-grps [data-tabs~="${k}"]`);
+  if (await p.$('#dp-tab-' + k)) await p.click('#dp-tab-' + k);
+}
 /* the Region page opens on its Overview: a test that clicks a nation in the table, or posts on the board, opens that tab
    first (from anywhere: it opens the Region page when it is not open) */
 export const regionTab = async (p, t = 'nations') => { if (!(await p.$('#rgn-tab-' + t))) await nav(p, 'region'); await p.click('#rgn-tab-' + t); await sleep(120); };

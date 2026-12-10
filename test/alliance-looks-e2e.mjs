@@ -4,7 +4,7 @@
 // second colour and the arms saved from the charter, the web of rivalries, an invitation as a sealed letter, the channel
 // dressed with its events, the call to arms as a war horn, the war table, the bloc's flows, the festival's bunting, the
 // study's blueprint ring, and the public page; at desktop and phone widths.
-import { check, finish, until, player, open, found, nav, text, errors, clearEmulators, register, nationDoc, sleep, FS_HOST, PROJECT, OUT } from './lib.mjs';
+import { check, finish, until, player, open, found, nav, text, errors, clearEmulators, register, nationDoc, sleep, FS_HOST, PROJECT, OUT, dpTab } from './lib.mjs';
 const shot = (p, name) => p.screenshot({ path: OUT + '/allooks-' + name + '.png', fullPage: true }).catch(() => {});
 await clearEmulators();
 const owner = { authorization: 'Bearer owner', 'content-type': 'application/json' };
@@ -53,14 +53,14 @@ check('the first nation reaches 55 million (four seats)', await grow(A, ua, 55))
 check('the second reaches 12 million (two seats)', await grow(B, ub, 12));
 
 // a defence pact: its seat, its livery and arms, no frame yet
-await nav(A, 'diplomacy'); await A.click('#dp-tab-alliance'); await A.waitForSelector('.al-tyt');
+await nav(A, 'diplomacy'); await dpTab(A, 'alliance'); await A.waitForSelector('.al-tyt');
 check('a defence pact is founded', await foundAl(A, 'def', 'The Iron Shield', 'open'));
 const D = await mine(A, 'def');
 check('its seat is drawn over the tab: a fortress', await shown(A, '.al-seat-w svg.al-seat') && /fortress/.test(await A.getAttribute('.al-seat', 'aria-label')));
 check('the head wears the livery in its two colours', await shown(A, '.al-head .al-livery') && await A.$eval('.al-head', el => !!el.style.getPropertyValue('--alc2')));
 check('and the arms, with the type’s lions beside the shield', await shown(A, '.al-head-ar svg.cz-arms') && await A.evaluate(() => { const D = G.ALX().politics().al.get(G.ALX().seatsOf(G.myId()).def.id).doc; return G.ALX().alArmsSVG(D, { label: 'x' }).length > 500; }));
 check('at level 1 the banner has no frame', !(await A.$('.al-head .al-bf')));
-await nav(B, 'diplomacy'); await B.click('#dp-tab-alliance'); await B.waitForSelector('.al-tyt');
+await nav(B, 'diplomacy'); await dpTab(B, 'alliance'); await B.waitForSelector('.al-tyt');
 await until(async () => !!(await B.$(`.al-cards2 [data-act="dp-join"][data-id="${D}"]`)), 10000);
 await B.click(`.al-cards2 [data-act="dp-join"][data-id="${D}"]`);
 check('the other nation joins it', await until(async () => (await mine(B, 'def')) === D, 12000));
@@ -169,7 +169,7 @@ await shot(A, 'web');
 await tabTo(A, 'trade'); await subTo(A, 'invite');
 await until(async () => !!(await A.$(`.al-cand [data-act="al-invite"][data-id="${ub}"]`)), 8000);
 await A.click(`.al-cand [data-act="al-invite"][data-id="${ub}"]`);
-await nav(B, 'diplomacy'); await B.click('#dp-tab-alliance'); await tabTo(B, 'trade');
+await nav(B, 'diplomacy'); await dpTab(B, 'alliance'); await tabTo(B, 'trade');
 check('the invitation waits in its envelope under the seal', await until(async () => await shown(B, '.al-ltr:not(.open) .al-ltr-wax') && /From The Amber Road/.test(await text(B, '.al-ltr')), 12000));
 check('the strip carries the seal too', await shown(B, '.dp-wait .k-inv .al-seal'));
 await shot(B, 'letter-sealed');
@@ -199,7 +199,7 @@ check('the war horn sounds over the Diplomacy page', await until(async () => awa
 check('with the time under attack and an empty flag for each ally', /Under attack for/.test(await text(A, '.al-horn')) && await count(A, '.al-horn .al-hn-f:not(.on)') === 1);
 check('and the land they fight over', await shown(A, '.al-horn svg.al-mm'));
 await shot(A, 'horn');
-await A.click('#dp-tab-alliance'); await tabTo(A, 'def'); await subTo(A, 'war');
+await dpTab(A, 'alliance'); await tabTo(A, 'def'); await subTo(A, 'war');
 check('the war table: a token for each member’s army', await until(async () => await count(A, '.al-wtable .al-wt-tk') === 2, 8000));
 await shot(A, 'wartable');
 
@@ -210,7 +210,7 @@ check('and the plaza of what it has built', await shown(B, '.alp .al-plaza .al-p
 await shot(B, 'public');
 
 // the phone
-await A.setViewportSize({ width: 390, height: 844 }); await nav(A, 'diplomacy'); await A.click('#dp-tab-alliance'); await tabTo(A, 'def'); await subTo(A, 'members');
+await A.setViewportSize({ width: 390, height: 844 }); await nav(A, 'diplomacy'); await dpTab(A, 'alliance'); await tabTo(A, 'def'); await subTo(A, 'members');
 check('on a phone nothing runs off the side', await A.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
 await shot(A, 'phone');
 

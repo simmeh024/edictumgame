@@ -5,7 +5,7 @@
 // from the form and a passed one's laurel; an absent member, who keeps its seat but not the chair; and a member's
 // Chancery seal beside its name at the vote, in the Book, among the endorsements and on a treaty.
 import { createRequire } from 'node:module';
-import { check, finish, until, sleep, player, open, ready, found, nav, text, clearEmulators, register, OUT, PROJECT } from './lib.mjs';
+import { check, finish, until, sleep, player, open, ready, found, nav, text, clearEmulators, register, OUT, PROJECT, dpTab } from './lib.mjs';
 const require = createRequire(new URL('../functions/package.json', import.meta.url));
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore, Timestamp } = require('firebase-admin/firestore');
@@ -252,7 +252,7 @@ await shot(A, 'members');
 /* ── 8b. a treaty in force names the other side with its seal ── */
 const tyId = 'nap_' + [ua, ub].sort().join('_');
 await db.doc('treaties/' + tyId).set({ reg, k: 'nap', p: [ua, ub], a: ua, b: ub, st: 'active', t: Date.now() - DAY, at: Date.now() - DAY });
-await nav(A, 'diplomacy'); await A.click('#dp-tab-treaties');
+await nav(A, 'diplomacy'); await dpTab(A, 'treaties');
 check('a treaty in force shows the other side’s seal', await until(() => sealAt(A, '.dpt-l .dpt-n', 'Brackwater'), 15000));
 await shot(A, 'treaty-seal');
 await nav(A, 'assembly'); await A.waitForSelector('#asmx');

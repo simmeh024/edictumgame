@@ -4,7 +4,7 @@
 // Assembly's register and as a card in the region chat. A hex swap is offered and accepted, and each side cedes its own
 // hex. Then a claim on the other's side asks first and, claimed anyway, breaks the agreement, costing goodwill. Last, a
 // second proposal is found from the Diplomacy page's waiting list and declined, and its sender is told.
-import { OUT, check, finish, until, player, open, found, nav, text, register, establish, clearEmulators, restListAdmin, errors } from './lib.mjs';
+import { OUT, check, finish, until, player, open, found, nav, text, register, establish, clearEmulators, restListAdmin, errors, dpTab } from './lib.mjs';
 await clearEmulators();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const A = await player('bd-a', { vp: { width: 1280, height: 900 } }), B = await player('bd-b', { vp: { width: 1280, height: 900 } });
@@ -21,7 +21,7 @@ const one = async () => (await borders())[0] || null;
 const stOf = async () => field(await one(), 'st')?.stringValue || '';
 
 // drawing: the Treaties tab opens the painter on the map
-const openTreaties = async p => { await nav(p, 'diplomacy'); await p.click('#dp-tab-treaties'); await sleep(200); };
+const openTreaties = async p => { await nav(p, 'diplomacy'); await dpTab(p, 'treaties'); await sleep(200); };
 await openTreaties(A);
 check('the Treaties tab has a Border agreements section', await until(async () => /Border agreements/.test(await text(A, '.bd-sec')), 10000));
 await A.click(`input[name="bd-pick"][value="${ub}"]`);

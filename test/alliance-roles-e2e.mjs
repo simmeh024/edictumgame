@@ -3,7 +3,7 @@
 // that the member opens, paid by the treasury and written in the open ledger; a member's request for supplies, seen in
 // the leader's strip and declined; pinned orders in the channel; the member of the week; the tithe; a defence pact's war
 // planner, which only its members read; leaving soon after a grant: warned, marked and barred for 30 days.
-import { check, finish, until, player, open, found, nav, text, clearEmulators, register, nationDoc, restListAdmin, FS_HOST, PROJECT, OUT } from './lib.mjs';
+import { check, finish, until, player, open, found, nav, text, clearEmulators, register, nationDoc, restListAdmin, FS_HOST, PROJECT, OUT, dpTab } from './lib.mjs';
 const shot = (p, name) => p.screenshot({ path: OUT + '/alroles-' + name + '.png', fullPage: true }).catch(() => {});
 await clearEmulators();
 const DAY = 86400000;
@@ -51,11 +51,11 @@ await register(A, { old: true }); await register(B, { old: true });
 check('the leader’s nation reaches 12 million (two seats)', await grow(A, ua, 12));
 
 // a trade bloc, founded and joined
-await nav(A, 'diplomacy'); await A.click('#dp-tab-alliance'); await A.waitForSelector('.al-tyt');
+await nav(A, 'diplomacy'); await dpTab(A, 'alliance'); await A.waitForSelector('.al-tyt');
 check('a trade bloc is founded', await foundAl(A, 'trade', 'The Copper Purse', 'open'));
 const T = await mine(A, 'trade');
 check('its leader is its Steward', /Your trade bloc · Steward/.test(await text(A, '.al-head')));
-await nav(B, 'diplomacy'); await B.click('#dp-tab-alliance'); await B.waitForSelector('.al-tyt'); await tabTo(B, 'trade');
+await nav(B, 'diplomacy'); await dpTab(B, 'alliance'); await B.waitForSelector('.al-tyt'); await tabTo(B, 'trade');
 check('the other player finds it', await until(async () => /The Copper Purse/.test(await text(B, '.al-cards2')), 15000));
 await B.click(`.al-cards2 [data-act="dp-join"][data-id="${T}"]`);
 check('and joins it', await until(async () => !!(await al(T))?.mem?.[ub], 12000));
@@ -95,7 +95,7 @@ await shot(A, 'purse');
 
 // the member opens it
 check('the cache reaches the member', await until(() => B.evaluate(() => G.SC().scWaiting(Date.now()).length === 1), 30000));
-await B.click('#dp-tab-gifts'); await B.waitForSelector('#sc-sec');
+await dpTab(B, 'gifts'); await B.waitForSelector('#sc-sec');
 await B.click('[data-act="sc-crate"]'); await B.waitForSelector('#sc-crate #scc-box');
 check('a crate from the alliance', /The Copper Purse/.test(await text(B, '#scc-h')));
 await B.click('#scc-box');
@@ -105,7 +105,7 @@ check('the record is paid for it once', await until(() => B.evaluate(id => (G.S.
 await B.click('#scc-ok');
 
 // a request for supplies, seen by the leader and declined
-await B.click('#dp-tab-alliance'); await tabTo(B, 'trade'); await subTo(B, 'treasury');
+await dpTab(B, 'alliance'); await tabTo(B, 'trade'); await subTo(B, 'treasury');
 await B.waitForSelector('.al-askd summary'); await B.click('.al-askd summary');
 await B.fill('#al-ask-q-iron', '120'); await B.selectOption('#al-ask-why', 'rebuild');
 await B.click('#al-ask button[type="submit"]');

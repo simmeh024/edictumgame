@@ -5,7 +5,7 @@
 // land market and bought there, one goes up for auction and is bid on (and the bid raised), a hex is swapped for one of
 // the other's with no border agreement, one is given as a gift, and one is bought on instalments whose buyer stops
 // paying, so the land goes back. The Statistics page's Land prices tab counts the deals.
-import { OUT, check, finish, until, player, open, found, nav, text, register, establish, clearEmulators, errors, FS_HOST, PROJECT } from './lib.mjs';
+import { OUT, check, finish, until, player, open, found, nav, text, register, establish, clearEmulators, errors, FS_HOST, PROJECT, dpTab } from './lib.mjs';
 await clearEmulators();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const A = await player('ld-a', { vp: { width: 1280, height: 900 } }), B = await player('ld-b', { vp: { width: 1280, height: 900 } });
@@ -45,7 +45,7 @@ for (let i = 0; i < 16 && !(await touching()); i++) { const c = await B.evaluate
 check('both nations are in one region and share a border', await until(async () => (await borderA()).length >= 1, 30000), JSON.stringify({ border: await borderA(), spot }));
 await A.screenshot({ path: OUT + '/land-neighbours.png' });
 
-const openLand = async p => { await nav(p, 'diplomacy'); await p.click('#dp-tab-land'); await sleep(250); await p.waitForSelector('#dp-p-land', { state: 'visible', timeout: 8000 }); };
+const openLand = async p => { await nav(p, 'diplomacy'); await dpTab(p, 'land'); await sleep(250); await p.waitForSelector('#dp-p-land', { state: 'visible', timeout: 8000 }); };
 const editorOn = async c => {
   await nav(A, 'map');
   await A.evaluate(c => { G.S.mapCell = c; G.LDX().ui(); }, c);

@@ -10,8 +10,12 @@ resources, no bonuses and no shared treasury, and they change none of your pacts
 
 ## Where to find it
 
-Open **Diplomacy** and choose the **Foreign Affairs** tab. If you belong to more than one alliance, pick which one at
-the top. Your shared channels are also in the chat, under the **Diplomacy** category.
+Open **Diplomacy**, choose **Alliance** in the top row of tabs, then **Foreign Affairs** under it. If you belong to more
+than one alliance, pick which one at the top. Your shared channels are also in the chat, under the **Diplomacy**
+category.
+
+If you speak for your alliance, requests for relations and communiques waiting for your approval are counted on the
+Diplomacy button in the menu and listed under **Waiting for you**.
 
 ## The rules in short
 

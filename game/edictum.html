@@ -10845,6 +10845,17 @@ p.pty-was{margin:4px 0 0}
 .nav-rail .nav .nav-btn .badge.dot{min-width:0;width:8px;height:8px;padding:0;top:4px;right:10px}
 /* the Diplomacy page in five tabs, and alliances (AL) */
 .dp-pane{display:none}
+.dp-nav{margin:-6px 0 28px}.dp-nav>.dp-grps{margin:0}
+.dp-subt{display:flex;flex-wrap:wrap;gap:8px;padding:14px 0 0}
+.dp-subt .dp-tab{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border:1px solid var(--rule);border-radius:18px;background:none;color:var(--ink-2);font:600 14px/1 var(--f-body);cursor:pointer}
+.dp-subt .dp-tab:hover{border-color:var(--rule-2);color:var(--ink)}
+.dp-subt .dp-tab.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--ink)}
+/* a tab with the menu's ball on it shows the ball, not the grey figure too */
+.dp-nav .gv-tab:has(> .nvx-tb) > .gv-tab-n,.dp-subt .dp-tab:has(> .nvx-tb) > .gv-tab-n{display:none}
+.dp-nav .nvx-tb{margin-left:0}
+@media(max-width:600px){.dp-grps{gap:0}.dp-grps .dp-grp{padding:0 5px;gap:4px;font-size:13px}.dp-subt{gap:6px}.dp-subt .dp-tab{padding:0 12px}}
+@media(max-width:380px){.dp-grps .dp-grp{padding:0 4px;font-size:12.5px}}
+@media(forced-colors:active){.dp-subt .dp-tab.on{border-width:2px}}
 .dp[data-tab="overview"]>#dp-p-overview,.dp[data-tab="alliance"]>#dp-p-alliance,.dp[data-tab="relations"]>#dp-p-relations,.dp[data-tab="treaties"]>#dp-p-treaties,.dp[data-tab="ventures"]>#dp-p-ventures,.dp[data-tab="land"]>#dp-p-land,.dp[data-tab="wars"]>#dp-p-wars,.dp[data-tab="sanctions"]>#dp-p-sanctions,.dp[data-tab="gifts"]>#dp-p-gifts{display:block}
 .dp-wait{margin:0 0 26px;padding:14px 16px;border:1px solid var(--rule);border-left:3px solid var(--stamp);border-radius:4px;background:var(--sheet)}
 .dp-wait.none{border-left-color:var(--rule-2);background:none;padding:10px 14px}
@@ -84931,7 +84942,7 @@ function scSection(now){
 dpGifts=(f=>function(now){const h=f.apply(this,arguments);now=now||Date.now();let s='';try{s=scSection(now);}catch(e){}return scWaiting(now).length||scUnpaid(now).length?s+h:h+s;})(dpGifts);
 /* on the menu, and in the bell (both open the Gifts tab) */
 nvxCompute=(f=>function(n,now){const out=f.apply(this,arguments);try{
-  const add=(k,w)=>{if(k<1)return;const x=out.diplomacy||(out.diplomacy={k:0,w:[],at:[],e:0,d:0});x.k+=k;x.w.push(w);x.at.push({sel:'.dp-tabs [data-v="gifts"]',k,w});};
+  const add=(k,w)=>{if(k<1)return;const x=out.diplomacy||(out.diplomacy={k:0,w:[],at:[],e:0,d:0});x.k+=k;x.w.push(w);x.at.push({sel:dpAt('gifts'),k,w});};
   const k=scWaiting(now).length,u=scUnpaid(now,true).length;
   add(k,k===1?'a Supply Cache to open':k+' Supply Caches to open');add(u,u===1?'a Supply Cache to collect':u+' Supply Caches to collect');}catch(e){}return out;})(nvxCompute);
 NOTIF_SOURCES.push((n,now)=>{if(!S.nation||n!==S.nation)return [];const out=[];
@@ -100452,14 +100463,19 @@ function nvxCompute(n,now){
   const add=(v,k,w,sel,all)=>{if(k>0){const x=o(v);x.k+=k;x.w.push(w);if(sel)x.at.push({sel,k,w,all:!!all});}},each=f=>{try{f();}catch(e){}};
   each(()=>{const k=(n.dig||[]).filter(d=>d.t1<=now).length;add('museum',k,k===1?'diggers back with crates to open':k+' digs back with crates to open','.mu-tabs [data-h="digs"]');});
   each(()=>{const w=alWaitCount();
-    add('diplomacy',w.inv,w.inv===1?'an alliance invitation':w.inv+' alliance invitations');
-    add('diplomacy',w.req,w.req===1?'a nation asking to join your alliance':w.req+' nations asking to join your alliance');
-    add('diplomacy',w.calls,w.calls===1?'a call to arms':w.calls+' calls to arms');
-    add('diplomacy',w.chat,w.chat===1?'a message in your alliance’s channel':w.chat+' messages in your alliance’s channel');
-    add('diplomacy',w.tr,w.tr===1?'a treaty offered to you':w.tr+' treaties offered to you');
-    add('diplomacy',w.jv,w.jv===1?'a joint venture proposed to you':w.jv+' joint ventures proposed to you','.dp-tabs [data-v="ventures"]');
-    add('diplomacy',w.pact,w.pact===1?'a pact offered to your alliance':w.pact+' pacts offered to your alliance');});
-  each(()=>{const k=gfIncoming().filter(g=>!g.reply).length;add('diplomacy',k,k===1?'a gift to answer':k+' gifts to answer');});
+    add('diplomacy',w.inv,w.inv===1?'an alliance invitation':w.inv+' alliance invitations',dpAt('alliance'));
+    add('diplomacy',w.req,w.req===1?'a nation asking to join your alliance':w.req+' nations asking to join your alliance',dpAt('alliance'));
+    add('diplomacy',w.calls,w.calls===1?'a call to arms':w.calls+' calls to arms',dpAt('wars'));
+    add('diplomacy',w.chat,w.chat===1?'a message in your alliance’s channel':w.chat+' messages in your alliance’s channel',dpAt('alliance'));
+    add('diplomacy',w.tr,w.tr===1?'a treaty offered to you':w.tr+' treaties offered to you',dpAt('treaties'));
+    add('diplomacy',w.jv,w.jv===1?'a joint venture proposed to you':w.jv+' joint ventures proposed to you',dpAt('ventures'));
+    add('diplomacy',w.pact,w.pact===1?'a pact offered to your alliance':w.pact+' pacts offered to your alliance',dpAt('alliance'));});
+  each(()=>{const k=gfIncoming().filter(g=>!g.reply).length;add('diplomacy',k,k===1?'a gift to answer':k+' gifts to answer',dpAt('gifts'));});
+  /* abroad (Foreign Affairs): requests for relations to answer, and joint communiques waiting for your approval */
+  each(()=>{const f=faWaitCount();add('diplomacy',f.q,f.q===1?'an alliance asking for diplomatic relations':f.q+' alliances asking for diplomatic relations',dpAt('foreign'));
+    add('diplomacy',f.cq,f.cq===1?'a joint communique to approve':f.cq+' joint communiques to approve',dpAt('foreign'));});
+  /* the Embassies: a stage waiting for materials (its works not begun) */
+  each(()=>{const k=emWaiting(n,now).length;add('diplomacy',k,k===1?'an embassy waiting for materials':k+' embassies waiting for materials',dpAt('embassies'));});
   each(()=>{const k=economy().pending.filter(p=>p.to===me&&!p.declined&&!(n.dealNo||[]).includes(p.id)).length;add('trade',k,k===1?'a trade offer':k+' trade offers','.tr-in-h');});
   each(()=>{const k=enemies().filter(x=>{const w=warWith(x.id);return w.direct&&w.theyOffered&&!w.iOffered;}).length;add('map',k,k===1?'an offer of peace':k+' offers of peace','.map-tabs [data-v="map"]');});
   each(()=>{if(cellOf(n.loc)<0)return;const t=flNow(),k=(n.fl||[]).filter(p=>p.a<=t&&t-p.a<=3*DAY&&!p.h).length;add('map',k,k===1?'an explorers’ report to hear':k+' explorers’ reports to hear','.map-tabs [data-v="explore"]');});
@@ -100525,6 +100541,9 @@ function nvxMark(){
   }
 }
 render=(f=>function(){const r=f.apply(this,arguments);try{nvxMark();}catch(e){}return r;})(render);
+/* the Diplomacy page drawn: its open group in view in the row of groups (on a phone the row may scroll) */
+render=(f=>function(){const r=f.apply(this,arguments);try{if(S.view==='diplomacy'){const w=document.querySelector('.dp-grps'),b=w&&w.querySelector('.dp-grp.on');
+  if(b&&w.scrollWidth>w.clientWidth+1&&(b.offsetLeft<w.scrollLeft||b.offsetLeft+b.offsetWidth>w.scrollLeft+w.clientWidth))w.scrollLeft=Math.max(0,b.offsetLeft-(w.clientWidth-b.offsetWidth)/2);}}catch(e){}return r;})(render);
 /* ───────── alliances rebuilt, and the Diplomacy page in five tabs (AL) ─────────
    An alliance is a server record (alliances/{aid}, functions/alliances.js) with a leader, up to five officers and its
    members, a banner, a motto and a map colour, a type with its own bonus, renown that levels it up, a treasury the
@@ -100943,6 +100962,33 @@ function alWarHelp(w,e,since){
 /* ── the Diplomacy page ── */
 const DP_TABS=[['overview','Overview'],['alliance','Alliance'],['relations','Relations'],['treaties','Treaties'],['ventures','Ventures'],['land','Land'],['wars','Wars'],['sanctions','Sanctions'],['gifts','Gifts']];
 const DP_SUBS=[['members','Members'],['channel','Channel'],['treasury','Treasury'],['invite','Invite'],['charter','Charter'],['relations','Relations'],['history','History']];
+/* the tabs in five groups (11 December 2026): eleven tabs no longer fitted in a row. The groups make the row, and under
+   it the pages of the group open, as pills (each group's row is drawn, the others hidden, so turning a page only
+   switches what shows); a group opens on the page last open in it (AL.gp). A tab a later part adds
+   to DP_TABS without a place here goes to a group of its own, More. The pages keep their tab ids (#dp-tab-<k>) and
+   panes, so a link (#diplomacy/<tab>) or the bell opens the page itself, its group with it. The figures on the tabs
+   (dpBadges): a page's own, and a group's the sum of its pages'; later parts add theirs to DP_BADGES */
+const DP_GROUPS=[['overview','Overview',['overview']],['alliance','Alliance',['alliance','foreign']],['nations','Nations',['relations','embassies','gifts']],['agree','Agreements',['treaties','ventures','land']],['conflict','Conflict',['wars','sanctions']]];
+const DP_BADGES=[];
+for(const [k,v] of Object.entries({'Agreements':'Accords','Conflict':'Conflits'}))if(!(k in FR_UI))FR_UI[k]=v;
+function dpGroups(){const have=DP_TABS.map(x=>x[0]),seen=new Set(),out=[];
+  for(const [g,l,ks] of DP_GROUPS){const t=ks.filter(k=>have.includes(k));t.forEach(k=>seen.add(k));if(t.length)out.push([g,l,t]);}
+  const rest=have.filter(k=>!seen.has(k));if(rest.length)out.push(['more','More',rest]);return out;}
+function dpGroupOf(k){const G=dpGroups();return G.find(g=>g[2].includes(k))||G[0];}
+/* the page a group opens on: the one last open in it, else its first */
+function dpGroupPage(g){const gp=AL.gp||{};return g[2].includes(gp[g[0]])?gp[g[0]]:g[2][0];}
+/* what labels a page's pane: its tab, or its group's when the group is that page alone */
+function dpLbl(k){const g=dpGroupOf(k);return g[2].length>1?'dp-tab-'+k:'dp-grp-'+g[0];}
+/* where a page's badge from the nav goes on the page (nvxMark): its own tab while its group is open, else its group */
+function dpAt(k){return `.dp-grp:not(.on)[data-tabs~="${k}"],.dp-subt [data-v="${k}"]`;}
+function dpBadges(now){const b=dpBadgeBase(now);for(const h of DP_BADGES){try{const o=h(now)||{};for(const k in o)if(o[k]>0)b[k]=(b[k]||0)+o[k];}catch(e){}}return b;}
+function dpNavHTML(t,b){
+  const G=dpGroups(),cur=dpGroupOf(t),n=v=>v?` <span class="gv-tab-n">${v}</span>`:'',lab=k=>(DP_TABS.find(x=>x[0]===k)||[k,k])[1];
+  const top=`<div class="gv-tabs dp-tabs dp-grps" role="tablist" aria-label="Diplomacy">${G.map(([g,l,ks])=>{const on=g===cur[0];
+    return `<button type="button" role="tab" id="dp-grp-${g}" class="gv-tab dp-grp${on?' on':''}" data-act="dp-grp" data-v="${g}" data-tabs="${ks.join(' ')}" aria-selected="${on}" aria-controls="${ks.length>1?'dp-subt-'+g:'dp-p-'+ks[0]}" tabindex="${on?0:-1}">${l}${n(ks.reduce((a,k)=>a+(b[k]||0),0))}</button>`;}).join('')}</div>`;
+  const sub=G.filter(g=>g[2].length>1).map(([g,l,ks])=>`<div class="dp-subt" id="dp-subt-${g}" data-g="${g}" role="tablist" aria-label="${esc(l)}"${g===cur[0]?'':' hidden'}>${ks.map(k=>`<button type="button" role="tab" id="dp-tab-${k}" class="dp-tab${k===t?' on':''}" data-act="dp-tab" data-v="${k}" aria-selected="${k===t}" aria-controls="dp-p-${k}" tabindex="${k===t?0:-1}">${lab(k)}${n(b[k])}</button>`).join('')}</div>`).join('');
+  return `<div class="dp-nav">${top}${sub}</div>`;
+}
 const alBusy=op=>AL.busy===op?' disabled aria-busy="true"':AL.busy?' disabled':'';
 const alFlag=x=>`<span class="mflag">${flagSVG(x.n.flag,'Flag of '+x.n.name)}</span>`;
 const alAgo=t=>{if(!t)return 'never';const d=Date.now()-t;return d<3600e3?'in the last hour':d<DAY?'today':d<2*DAY?'yesterday':Math.floor(d/DAY)+' days ago';};
@@ -101747,13 +101793,15 @@ document.addEventListener('submit',e=>{
   else if(id==='al-revels'){const h=val('al-revels-id');if(h)alAct('alRevels',{aid:A.id,id:h},()=>toast(`${nameOf(h)} hosts next month’s festival.`));}
 },true);
 
+/* the figures on the tabs: what waits on each page (dpBadges adds the later parts') */
+function dpBadgeBase(now){now=now||Date.now();const me=myId();return {alliance:(()=>{let k=0;const P=politics();for(const B of P.al.values())if(B.srv&&B.invited.includes(me)&&!B.members.includes(me))k++;for(const A of alMineAll())if(A.srv)k+=alTyBadge(A);return k+alClashes().length;})(),
+    wars:enemies().length+alCalls(now).filter(c=>!c.ans).length,gifts:gfIncoming().filter(g=>!g.reply).length+scWaiting(now).length+scUnpaid(now,true).length,treaties:tyIncoming().length+bdWaiting(me,now).length,ventures:jvIncoming(now).length,land:ldBadge(now)};}
 /* the page itself */
 function dpView(now){
   now=now||Date.now();const t=DP_TABS.some(x=>x[0]===AL.tab)?AL.tab:'overview',me=myId();
-  const badge={alliance:(()=>{let k=0;const P=politics();for(const B of P.al.values())if(B.srv&&B.invited.includes(me)&&!B.members.includes(me))k++;for(const A of alMineAll())if(A.srv)k+=alTyBadge(A);return k+alClashes().length;})(),
-    wars:enemies().length+alCalls(now).filter(c=>!c.ans).length,gifts:gfIncoming().filter(g=>!g.reply).length+scWaiting(now).length+scUnpaid(now,true).length,treaties:tyIncoming().length+bdWaiting(me,now).length,ventures:jvIncoming(now).length,land:ldBadge(now)};
-  const tabs=`<div class="gv-tabs dp-tabs" role="tablist" aria-label="Diplomacy">${DP_TABS.map(([k,l])=>`<button type="button" role="tab" id="dp-tab-${k}" class="gv-tab dp-tab${k===t?' on':''}" data-act="dp-tab" data-v="${k}" aria-selected="${k===t}" aria-controls="dp-p-${k}" tabindex="${k===t?0:-1}">${l}${badge[k]?` <span class="gv-tab-n">${badge[k]}</span>`:''}</button>`).join('')}</div>`;
-  const pane=(k,h)=>`<section class="dp-pane" id="dp-p-${k}" role="tabpanel" aria-labelledby="dp-tab-${k}" data-dp="${k}">${h}</section>`;
+  const badge=dpBadges(now);
+  const tabs=dpNavHTML(t,badge);
+  const pane=(k,h)=>`<section class="dp-pane" id="dp-p-${k}" role="tabpanel" aria-labelledby="${dpLbl(k)}" data-dp="${k}">${h}</section>`;
   const safe=f=>{try{return f();}catch(e){return `<div class="empty"><p class="empty-h">This part could not be drawn</p><p>${esc(e.message)}</p></div>`;}};
   return `<header class="vh"><p class="eyebrow">Foreign office</p><h1>Diplomacy</h1><p>Your alliances, your relations and treaties with every nation, your wars and your gifts.</p></header>
     ${safe(()=>alHornHTML(now,'dp'))}${safe(()=>dpWaitingHTML(now))}
@@ -102320,8 +102368,14 @@ allianceNotice=function(){
 function dpShow(t){
   if(!DP_TABS.some(x=>x[0]===t))return;if(AL.tab!==t&&AL.msg){AL.msg='';const m=document.querySelector('#dp-p-alliance > .war-msg');if(m)m.remove();}AL.tab=t;
   const w=document.getElementById('dp');
-  if(w){w.dataset.tab=t;for(const b of w.querySelectorAll('.dp-tab')){const on=b.dataset.v===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;}
-    const r=w.querySelector('.dp-tabs'),b=document.getElementById('dp-tab-'+t);if(r&&b&&r.scrollWidth>r.clientWidth+1)r.scrollLeft=Math.max(0,b.offsetLeft-(r.clientWidth-b.offsetWidth)/2);}
+  (AL.gp||(AL.gp={}))[dpGroupOf(t)[0]]=t;
+  /* the group of the page lit, its row of pages shown; the open group's ball from the nav goes (its page carries it) */
+  if(w){w.dataset.tab=t;const g=dpGroupOf(t)[0];
+    for(const b of w.querySelectorAll('.dp-grp')){const on=b.dataset.v===g;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;}
+    for(const r of w.querySelectorAll('.dp-subt'))r.hidden=r.dataset.g!==g;
+    for(const b of w.querySelectorAll('.dp-tab')){const on=b.dataset.v===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;}
+    w.querySelectorAll('.dp-grp.on > .nvx-tb,.dp-grp.on > .nvx-sr').forEach(e=>e.remove());try{nvxMark();}catch(e){}
+    const r=w.querySelector('.dp-tabs'),b=document.getElementById('dp-grp-'+dpGroupOf(t)[0]);if(r&&b&&r.scrollWidth>r.clientWidth+1)r.scrollLeft=Math.max(0,b.offsetLeft-(r.clientWidth-b.offsetWidth)/2);}
   dpHash();
   if(t==='alliance'&&AL.sub==='channel')alChatSeen();
 }
@@ -102329,7 +102383,7 @@ function dpHash(){if(S.view!=='diplomacy')return;const h='#diplomacy'+(AL.tab===
 function dpSetTab(t,focus){
   dpShow(t);const w=document.getElementById('dp');
   if(w){const y=w.getBoundingClientRect().top+window.scrollY-(navNarrow()?70:24);if(window.scrollY>y)window.scrollTo({top:Math.max(0,y),left:0,behavior:'instant'});}
-  if(focus){const b=document.getElementById('dp-tab-'+t);if(b)b.focus({preventScroll:true});}
+  if(focus){const b=document.getElementById('dp-tab-'+t)||document.getElementById('dp-grp-'+dpGroupOf(t)[0]);if(b)b.focus({preventScroll:true});}
 }
 function dpForm(pre){return pre==='f'||pre==='al-f'?S.alForm:pre==='ed'||pre==='al-ed'?AL.edit:null;}
 document.addEventListener('click',e=>{
@@ -102341,6 +102395,7 @@ document.addEventListener('click',e=>{
   if(a==='al-ltr-open'){const B=politics().al.get(el.dataset.id);if(B&&B.srv){alLtrMark(B);AL.ltrJust=B.id;render();setTimeout(()=>{if(AL.ltrJust===B.id)AL.ltrJust='';},1600);const b=document.querySelector('.al-ltr.just [data-act="dp-join"]');if(b)try{b.focus({preventScroll:true});}catch(err){}}return;}
   if(!a.startsWith('dp-')||!S.nation)return;const id=el.dataset.id||'';
   if(a==='dp-tab'){if(S.view!=='diplomacy'){AL.tab=el.dataset.v;go('diplomacy');}else dpSetTab(el.dataset.v,!el.closest('.dp-pane'));if(el.dataset.v==='alliance'&&el.closest('.dp-wait'))render();}
+  else if(a==='dp-grp'){const g=dpGroups().find(x=>x[0]===el.dataset.v);if(g){const k=dpGroupPage(g);if(S.view!=='diplomacy'){AL.tab=k;go('diplomacy');}else{dpSetTab(k,false);const b=document.getElementById('dp-grp-'+g[0]);if(b)b.focus({preventScroll:true});}}}
   else if(a==='dp-sub'){if(el.dataset.ty&&AL_TY_KEYS.includes(el.dataset.ty)){AL.ty=AL.cty=el.dataset.ty;alChatConnect();}AL.sub=el.dataset.v;AL.tab='alliance';if(AL.sub==='channel')alChatSeen();if(S.view!=='diplomacy')go('diplomacy');else render();}
   /* alliance types: the type tab, a vote, the code worn in chat, a study, the common tariff, standing guard, a clash */
   else if(a==='dp-alty'){const t=el.dataset.v;if(!AL_TY_KEYS.includes(t))return;AL.ty=AL.cty=t;AL.tyAid='';AL.msg='';S.confirmLeave=false;if(!alSubsFor(t).some(x=>x[0]===AL.sub))AL.sub='members';alChatConnect();AL.tab='alliance';if(S.view!=='diplomacy')go('diplomacy');else{render();const b=document.getElementById('al-tyt-'+t);if(b&&el.closest('.al-tyt'))b.focus({preventScroll:true});}}
@@ -102414,8 +102469,10 @@ document.addEventListener('submit',e=>{
 document.addEventListener('keydown',e=>{
   const t=e.target;if(!t||!t.classList)return;
   if(t.id==='al-chat-x'&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();const f=document.getElementById('al-chat-form');if(f)f.requestSubmit();return;}
-  if(!t.classList.contains('dp-tab'))return;const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d&&e.key!=='Home'&&e.key!=='End')return;e.preventDefault();
-  const i=DP_TABS.findIndex(x=>x[0]===AL.tab),j=e.key==='Home'?0:e.key==='End'?DP_TABS.length-1:(i+d+DP_TABS.length)%DP_TABS.length;dpSetTab(DP_TABS[j][0],true);
+  const grp=t.classList.contains('dp-grp');if(!grp&&!t.classList.contains('dp-tab'))return;const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d&&e.key!=='Home'&&e.key!=='End')return;e.preventDefault();
+  const L=grp?dpGroups():dpGroupOf(AL.tab)[2],i=grp?L.findIndex(g=>g[0]===t.dataset.v):L.indexOf(AL.tab),j=e.key==='Home'?0:e.key==='End'?L.length-1:(i+d+L.length)%L.length;
+  if(!grp){dpSetTab(L[j],true);return;}
+  dpSetTab(dpGroupPage(L[j]),false);const b=document.getElementById('dp-grp-'+L[j][0]);if(b)b.focus({preventScroll:true});
 });
 try{AL.how=localStorage.getItem('edictum.dp.how')==='1';}catch(e){}
 
@@ -104902,7 +104959,8 @@ function cuShowProbe(){return {cuCoinAt,cuCoinScale,cuBkAt,cuSgnOk,cuSgnParse,cu
    The record (the shared half, so the host and every viewer can read it):
      n.ems = {<host id>: {l: levels finished 0–3, s: stages finished of the next level, g: materials given to the
               stage in progress, u: when its works end, us: when they began, o: opened, dt: goodwill counted to,
-              ap/apt: the host's army and when it was noted (Foreign Office and up)}}
+              ap/apt: the host's army and when it was noted (Foreign Office and up), f: when the last works ended
+              (a stage done, or a level opened: the bell says so)}}
      n.emh: the highest level any mission of this nation has reached (kept when a mission closes)
      n.em3: the most Embassies it has kept open at once (the Corps Diplomatique)
      n.emx = {<opener id>: when}: the missions this nation has expelled (players only)
@@ -104945,7 +105003,7 @@ function emNorm(n,d){
   const ok=v=>!!v&&typeof v==='object'&&!Array.isArray(v),tm=v=>typeof v==='number'&&isFinite(v)&&v>0,idOk=k=>k.length>0&&k.length<=128;
   if(ok(d.ems)){const E={};
     for(const [id,m] of Object.entries(d.ems).slice(0,12)){if(!idOk(id)||!ok(m))continue;const o={l:clamp(m.l|0,0,3),s:Math.max(0,m.s|0)};
-      for(const k of ['o','u','us','dt','apt'])if(tm(m[k]))o[k]=m[k];if(typeof m.ap==='number'&&isFinite(m.ap))o.ap=m.ap;
+      for(const k of ['o','u','us','dt','apt','f'])if(tm(m[k]))o[k]=m[k];if(typeof m.ap==='number'&&isFinite(m.ap))o.ap=m.ap;
       if(ok(m.g)){const g={};for(const r of RES)if(tm(m.g[r]))g[r]=m.g[r];if(Object.keys(g).length)o.g=g;}E[id]=o;}
     if(Object.keys(E).length)n.ems=E;}
   if(Number.isInteger(d.emh)&&d.emh>0)n.emh=clamp(d.emh,1,3);
@@ -104970,7 +105028,7 @@ function emNeed(m,g){const o={};for(const r of RES){const v=Math.max(0,(m[r]||0)
 /* works whose time is up: the stage is done, and after the last stage the level; returns what was finished */
 function emAdvance(m,now){
   const B=emStage(m);if(!B||!B.u||B.u>now)return null;
-  m.s=(m.s|0)+1;delete m.u;delete m.us;delete m.g;
+  m.s=(m.s|0)+1;m.f=B.u;delete m.u;delete m.us;delete m.g;
   if(m.s>=B.N){m.l=B.L;m.s=0;return {stage:B,level:B.L};}
   return {stage:B,level:0};
 }
@@ -105015,6 +105073,19 @@ function emStatusOf(n,id){
   if(!x.npc&&x.n&&x.n.emx&&typeof x.n.emx==='object'&&x.n.emx[myId()])return 'expelled';
   return emLv(m)>=1?'open':'building';
 }
+/* the missions whose builders wait for materials (the nav and the tab count them, as something waiting for you): a
+   stage to give to, its works not begun, in a level under way (the outpost being set up, a stage of the next level
+   done or given to). An open mission whose next level is not begun waits on no one: going up is the player's choice */
+function emWaiting(n,now){if(!n||n.npc)return [];const out=[];
+  for(const id of Object.keys(emOf(n))){const m=emMission(n,id),st=emStatusOf(n,id);if(st!=='open'&&st!=='building')continue;
+    const B=emStage(m);if(!B||B.u||!Object.keys(emNeed(B.m,B.g)).length)continue;
+    if(emLv(m)===0||(m.s|0)>0||Object.keys(B.g).length)out.push(id);}
+  return out;}
+/* the last works ended at a mission (m.f), as the bell says it: a level open, or a stage of the next done */
+function emDone(n,id){const m=emMission(n,id);if(!m||!m.f)return null;const x=findNation(id),nm=x?x.n.name:'abroad',L=emLv(m),s=m.s|0;
+  if(!s&&L>=1)return {t:m.f,txt:L===1?`Your outpost in ${nm} is open.`:`Your ${EM_LV[L].n} in ${nm} is open.`};
+  const V=EM_LV[L+1];if(!V||!V.st[s-1])return null;
+  return {t:m.f,txt:`${V.st[s-1][0]} is finished at your mission in ${nm} (${s} of ${V.st.length}). The next stage waits for materials.`};}
 /* the host keeps an open mission of its own with this nation */
 function emRecip(id){const x=findNation(id);if(!x||x.npc||x.me)return false;const m=emMission(x.n,myId());return emLv(m)>=1&&!(S.nation&&S.nation.emx&&S.nation.emx[id]);}
 /* ── em: the page ── */
@@ -105260,11 +105331,11 @@ setInterval(()=>{const n=S.nation;if(!n||OBS||PV||tabPassive||S.mode==='readonly
 /* the Diplomacy page: an Embassies tab after Treaties, a card on the Overview, a chip and a button on Relations, the
    war warnings in Waiting for you and on the bell */
 DP_TABS.splice(DP_TABS.findIndex(t=>t[0]==='treaties')+1,0,['embassies','Embassies']);
+DP_BADGES.push(now=>({embassies:emCables(S.nation,now).length+emWaiting(S.nation,now).length}));
 dpView=(f=>function(now){
   const h=f.apply(this,arguments);now=now||Date.now();let pane='',k=0;
-  try{pane=emTab(now);k=emCables(S.nation,now).length;}catch(e){pane=`<div class="empty"><p class="empty-h">This part could not be drawn</p><p>${esc(e.message)}</p></div>`;}
-  return h.replace(/(id="dp-tab-embassies"[^>]*>Embassies)/,m=>m+(k?` <span class="gv-tab-n">${k}</span>`:''))
-    .replace(/<\/div>\s*$/,`<section class="dp-pane" id="dp-p-embassies" role="tabpanel" aria-labelledby="dp-tab-embassies" data-dp="embassies">${pane}</section></div>`);
+  try{pane=emTab(now);}catch(e){pane=`<div class="empty"><p class="empty-h">This part could not be drawn</p><p>${esc(e.message)}</p></div>`;}
+  return h.replace(/<\/div>\s*$/,`<section class="dp-pane" id="dp-p-embassies" role="tabpanel" aria-labelledby="dp-tab-embassies" data-dp="embassies">${pane}</section></div>`);
 })(dpView);
 dpOverview=(f=>function(now){
   const h=f.apply(this,arguments);try{const n=S.nation;now=now||Date.now();const ids=emIds(n),seats=emSeatsFor(popNow(n,now)),c=emCables(n,now),open=ids.filter(id=>emLv(emMission(n,id))>=1).length;
@@ -105273,8 +105344,11 @@ dpOverview=(f=>function(now){
 })(dpOverview);
 dpRelations=(f=>function(){return f.apply(this,arguments).replace(/(<button type="button" class="btn ghost sm" data-act="spy-go" data-id="([^"]+)">Spy<\/button>)/g,(m,a,id)=>`<button type="button" class="btn ghost sm" data-act="em-go" data-id="${id}">Embassy</button>${a}`);})(dpRelations);
 tyChips=(f=>function(id){const h=f.apply(this,arguments);try{const m=emMission(S.nation,id);return m?h+`<span class="chip em-chip" title="Your mission there">${EM_ICO}${esc(emWord(emLv(m)))}</span>`:h;}catch(e){return h;}})(tyChips);
-dpWaiting=(f=>function(now){const items=f.apply(this,arguments);try{for(const c of emCables(S.nation,now||Date.now()))if(c.k==='war')items.push({k:'emb',h:`<span>${c.txt}</span>`,b:c.act||''});}catch(e){}return items;})(dpWaiting);
+dpWaiting=(f=>function(now){const items=f.apply(this,arguments);try{now=now||Date.now();for(const c of emCables(S.nation,now))if(c.k==='war')items.push({k:'emb',h:`<span>${c.txt}</span>`,b:c.act||''});
+  const w=emWaiting(S.nation,now);if(w.length){const x=findNation(w[0]);items.push({k:'emw',h:`<span>${w.length===1?`The builders at your mission in <span data-no-tr="">${esc(x?x.n.name:'abroad')}</span> wait for materials.`:`The builders at ${w.length} of your missions wait for materials.`}</span>`,b:`<button type="button" class="btn sm" data-act="em-go" data-id="${esc(w[0])}">Send materials</button>`});}}catch(e){}return items;})(dpWaiting);
 NOTIF_SOURCES.push((n,now)=>{try{return emCables(n,now).filter(c=>c.bell).map(c=>({t:c.t,k:'emb',kl:'Embassies',txt:c.txt.replace(/<[^>]+>/g,''),go:'diplomacy'}));}catch(e){return [];}});
+/* works ended at a mission, in the two weeks past: the bell has it (and the nav its dot) */
+NOTIF_SOURCES.push((n,now)=>{try{if(!n||n.npc)return [];const out=[];for(const id of Object.keys(emOf(n))){const d=emDone(n,id);if(d&&d.t<=now&&now-d.t<14*DAY)out.push({t:d.t,k:'emb',kl:'Embassies',txt:d.txt,go:'diplomacy'});}return out;}catch(e){return [];}});
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="nt-go"][data-v="diplomacy"]');if(!el)return;const k=el.querySelector('.nt-k');if(k&&/^Embassies/.test(k.textContent))AL.tab='embassies';},true);
 document.addEventListener('change',e=>{const t=e.target;if(t&&t.id==='em-to'){EMU.to=t.value;render();}});
 document.addEventListener('click',e=>{
@@ -105327,7 +105401,7 @@ HELP_EXT.push({k:'embassies',t:'Embassies',body:()=>`<p>On the Diplomacy page’
   <p>An open mission raises your goodwill with its host every day, up to a ceiling that grows with the level. It warns you of a computer nation’s declaration of war before it comes (6, 12 or 24 hours ahead), and of a player’s record with you turning cold. From a Foreign Office it measures their army against yours, warns when it grows, and makes your gifts to them count more. Each level unlocks letter paper, seals, signatures and finery for good. Your people decide how many missions you may keep: ${EM_SEATS.map((p,i)=>`${i+1} at ${p?fmtPopShort(p):'any size'}`).join(', ')}.</p>
   <p>A war with the host closes the mission until peace. A player may expel a mission from their country (it costs them ${EM_EXPEL_GW} goodwill with you), and let it return later.</p>`});
 /* the browser tests' window (EDICTUM_PROBE, EMX) */
-function emProbe(){return {EM_LV,EM_SEATS,EM_UNL,EMU,emOf,emMission,emStage,emTotals,emAdvance,emDrift,emGiftGw,emWarCast,emWarCtx,emCables,emStatusOf,emHi,emCorps,emSeatsFor,emOpen,emGive,emClose,emExpel,emReadmit,emTab,npcWarP};}
+function emProbe(){return {emWaiting,emDone,EM_LV,EM_SEATS,EM_UNL,EMU,emOf,emMission,emStage,emTotals,emAdvance,emDrift,emGiftGw,emWarCast,emWarCtx,emCables,emStatusOf,emHi,emCorps,emSeatsFor,emOpen,emGive,emClose,emExpel,emReadmit,emTab,npcWarP};}
 
 /* ───────── the riddle of the week (17 November 2026) ─────────
    Every Monday at 08:00 UTC (weekStart) the riddle job (jobs/fx/riddle.mjs) sets each region a riddle: a few lines that
@@ -137974,6 +138048,14 @@ const faLiveOf=aid=>faRelsOf(aid).filter(faLive).sort((a,b)=>a.t-b.t);
 function faSeenN(rid){try{return Number(localStorage.getItem('edictum.fachat.'+rid))||0;}catch(e){return 0;}}
 function faSeenSet(rid,n){try{if(n>faSeenN(rid))localStorage.setItem('edictum.fachat.'+rid,String(n));}catch(e){}}
 function faUnread(rid){const P=FA.priv.get(rid);if(!P)return 0;const n=Number(P.mc)||0,s=faSeenN(rid);return s?Math.max(0,n-s):0;}
+/* what waits on a representative abroad, for the nav and the tab: requests for relations to answer (for the alliance
+   shown, as the server lists them: asked again at most once a minute from here) and joint communiques waiting for the
+   approval of an alliance it speaks for (the shared record's aw, kept by the server) */
+function faWaitCount(){const o={q:0,cq:0};try{
+  const A=faCur();if(A&&faRep(A)){if(Date.now()-(FA.reqTry||0)>60000){FA.reqTry=Date.now();faReqFresh();}if(FA.reqAid===A.id)o.q=(FA.req||[]).filter(r=>r.dir==='in'&&r.st==='open').length;}
+  const mine=faMine().filter(B=>faRep(B)).map(B=>B.id);
+  if(mine.length)for(const [rid,P] of FA.priv){const R=FA.rels.get(rid);if(!R||!faLive(R))continue;for(const x of P.aw||[])if(mine.includes(x.a)&&R.al.includes(x.a))o.cq++;}
+}catch(e){}return o;}
 function faUnreadAll(){let k=0;for(const R of FA.rels.values())if(faLive(R)&&R.al.some(a=>faMine().some(A=>A.id===a)))k+=faUnread(R.id);return k;}
 
 /* ── listening: the switch, each of the player's alliances' relationships (public, small), and for each one in force
@@ -137997,7 +138079,8 @@ function faPrivSync(){
   for(const rid of want){if(FA.privOff.has(rid))continue;
     try{FA.privOff.set(rid,S.db.doc('faRel/'+rid+'/priv/s').onSnapshot(s=>{const v=s.exists?s.data()||{}:{};
       FA.priv.set(rid,{mc:Number(v.mc)||0,lc:Number(v.lc)||0,pin:Array.isArray(v.pin)?v.pin.filter(p=>p&&typeof p.id==='string').slice(0,FA_RULES.limits.pins):[],
-        cats:Array.isArray(v.cats)&&v.cats.length?v.cats.filter(c=>c&&typeof c.k==='string').map(c=>[c.k,faS(c.n,40)]):FA_RULES.cats,qx:faS(v.qx,600),why:faS(v.why,300)});
+        cats:Array.isArray(v.cats)&&v.cats.length?v.cats.filter(c=>c&&typeof c.k==='string').map(c=>[c.k,faS(c.n,40)]):FA_RULES.cats,qx:faS(v.qx,600),why:faS(v.why,300),
+        aw:Array.isArray(v.aw)?v.aw.filter(x=>x&&typeof x.a==='string'&&typeof x.c==='string').slice(0,40):[]});
       /* a browser that never read this channel starts from what is there now */
       if(!faSeenN(rid))faSeenSet(rid,Math.max(1,Number(v.mc)||0));
       if(FA.chat.rid===rid&&faChatShown())faSeenSet(rid,Number(v.mc)||0);
@@ -138467,14 +138550,20 @@ function faReport(m,post,kind){
 
 /* ── the Diplomacy page: a Foreign Affairs tab after Alliance, and incoming requests among what waits ── */
 DP_TABS.splice(DP_TABS.findIndex(t=>t[0]==='alliance')+1,0,['foreign','Foreign Affairs']);
+/* the tab's figure: requests to answer and communiques to approve (faWaitCount), and lines not yet read */
+DP_BADGES.push(()=>{const w=faWaitCount();return {foreign:w.q+w.cq+faUnreadAll()};});
 dpView=(f=>function(now){
   const h=f.apply(this,arguments);now=now||Date.now();let pane='',k=0;
-  try{faReqFresh();pane=faTab(now);const A=faCur();if(A&&FA.reqAid===A.id)k=(FA.req||[]).filter(r=>r.dir==='in'&&r.st==='open').length;k+=faUnreadAll();}catch(e){pane=`<div class="empty"><p class="empty-h">This part could not be drawn</p><p>${esc(e.message)}</p></div>`;}
-  return h.replace(/(id="dp-tab-foreign"[^>]*>Foreign Affairs)/,m=>m+(k?` <span class="gv-tab-n">${k}</span>`:''))
-    .replace(/<\/div>\s*$/,`<section class="dp-pane" id="dp-p-foreign" role="tabpanel" aria-labelledby="dp-tab-foreign" data-dp="foreign">${pane}</section></div>`);
+  try{faReqFresh();pane=faTab(now);}catch(e){pane=`<div class="empty"><p class="empty-h">This part could not be drawn</p><p>${esc(e.message)}</p></div>`;}
+  return h.replace(/<\/div>\s*$/,`<section class="dp-pane" id="dp-p-foreign" role="tabpanel" aria-labelledby="dp-tab-foreign" data-dp="foreign">${pane}</section></div>`);
 })(dpView);
 dpWaiting=(f=>function(now){const items=f.apply(this,arguments);try{const A=faCur();if(A&&faRep(A)&&FA.reqAid===A.id){const n=(FA.req||[]).filter(r=>r.dir==='in'&&r.st==='open').length;
-  if(n)items.push({k:'fa',h:`<span>${n===1?'An alliance asks':n+' alliances ask'} for diplomatic relations with <span data-no-tr="">${esc(A.name)}</span>.</span>`,b:`<button type="button" class="btn sm" data-act="fa-goto" data-v="incoming">Answer</button>`});}}catch(e){}return items;})(dpWaiting);
+  if(n)items.push({k:'fa',h:`<span>${n===1?'An alliance asks':n+' alliances ask'} for diplomatic relations with <span data-no-tr="">${esc(A.name)}</span>.</span>`,b:`<button type="button" class="btn sm" data-act="fa-goto" data-v="incoming">Answer</button>`});}}catch(e){}
+  /* joint communiques waiting for the approval of an alliance you speak for: the first one's relationship opens on them */
+  try{const c=faWaitCount().cq;if(c){const mine=faMine().filter(B=>faRep(B)).map(B=>B.id);let rid='';for(const [r,P] of FA.priv){const R=FA.rels.get(r);if(R&&faLive(R)&&(P.aw||[]).some(x=>mine.includes(x.a)&&R.al.includes(x.a))){rid=r;break;}}
+    items.push({k:'facq',h:`<span>${c===1?'A joint communique waits':c+' joint communiques wait'} for your alliance’s approval.</span>`,b:rid?`<button type="button" class="btn sm" data-act="fa-goto-cq" data-id="${esc(rid)}">Read it</button>`:''});}}catch(e){}
+  return items;})(dpWaiting);
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="fa-goto-cq"]');if(!el)return;FA.rid=el.dataset.id||'';FA.rsub='cq';FA.tid='';FA.msg='';FA.stick=true;AL.tab='foreign';if(S.view!=='diplomacy')go('diplomacy');else render();});
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="fa-goto"]');if(!el)return;FA.sub=el.dataset.v||'overview';FA.rid='';AL.tab='foreign';if(S.view!=='diplomacy')go('diplomacy');else render();});
 /* turning to the tab draws it (it was a placeholder while hidden), and leaving it lets its channel go */
 dpShow=(f=>function(t){const was=AL.tab,r=f.apply(this,arguments);try{if(t==='foreign'&&was!=='foreign')render();else if(was==='foreign'&&t!=='foreign'){faChatSync();faForumSync();}}catch(e){}return r;})(dpShow);

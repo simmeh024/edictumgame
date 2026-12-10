@@ -4,7 +4,7 @@
 // hexes of water from a shore of one to land of the other, so the two need not share a border, and each side pays more
 // than for the longest tunnel of its own.
 //   npm run test:sea-tunnel
-import { player, open, found, until, check, finish, text, nav, restListAdmin, clearEmulators, sleep, register, establish, errors, OUT, FS_HOST, PROJECT } from './lib.mjs';
+import { player, open, found, until, check, finish, text, nav, restListAdmin, clearEmulators, sleep, register, establish, errors, OUT, FS_HOST, PROJECT, dpTab } from './lib.mjs';
 import path from 'node:path';
 await clearEmulators();
 
@@ -22,7 +22,7 @@ async function adminPatch(doc, data) {
   const r = await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/${doc}?` + Object.keys(data).map(k => 'updateMask.fieldPaths=' + k).join('&'), { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields }) });
   if (!r.ok) throw new Error('admin write ' + doc + ': ' + r.status + ' ' + await r.text());
 }
-const tab = async p => { await nav(p, 'diplomacy'); await p.click('#dp-tab-ventures'); await sleep(250); };
+const tab = async p => { await nav(p, 'diplomacy'); await dpTab(p, 'ventures'); await sleep(250); };
 
 const A = await player('tunneller', { vp: { width: 1280, height: 950 } });
 const uidA = await open(A);

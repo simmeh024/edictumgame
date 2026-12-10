@@ -42,6 +42,8 @@ const edit = fn => page.evaluate(src => { const G = window.__game, n = G.clone(G
 const go = async v => { await page.evaluate(v => { location.hash = '#' + v; }, v); await until(() => page.evaluate(v => window.__game.S.view === v, v)); await sleep(300); };
 const txt = sel => page.evaluate(sel => { const e = document.querySelector(sel); return e ? e.textContent.replace(/\s+/g, ' ').trim() : null; }, sel);
 const nat = () => page.evaluate(() => window.__game.S.nation);
+/* a page of the Diplomacy page: its group, then its own tab under it (as test/lib.mjs's dpTab) */
+const dpTab = async (p, k) => { if (!(await p.locator('#dp-tab-' + k).isVisible().catch(() => false))) await p.click(`.dp-grps [data-tabs~="${k}"]`); if (await p.$('#dp-tab-' + k)) await p.click('#dp-tab-' + k); };
 const D = 864e5;
 
 try {
@@ -64,7 +66,7 @@ try {
 
   /* the tab */
   await go('diplomacy');
-  await page.click('#dp-tab-sanctions'); await sleep(300);
+  await dpTab(page, 'sanctions'); await sleep(300);
   check('the Diplomacy page has a Sanctions tab with its own pane', await page.locator('#dp-p-sanctions').isVisible() && /Sanctions are economic weapons/.test(await txt('#dp-p-sanctions') || ''));
   check('nothing yet: no sanctions laid, none on you', /You have laid no sanctions/.test(await txt('#dp-p-sanctions')) && /No nation has sanctioned you/.test(await txt('#dp-p-sanctions')));
   await page.selectOption('#sx-pick', foe.id); await sleep(300);
@@ -82,7 +84,7 @@ try {
   await go('trade');
   check('they are greyed out among the partners on the Trade page', await page.evaluate(id => { const o = document.querySelector(`#tr-w option[value="${CSS.escape(id)}"]`); return !!o && o.disabled; }, foe.id));
   /* an export ban */
-  await go('diplomacy'); await page.click('#dp-tab-sanctions'); await sleep(200);
+  await go('diplomacy'); await dpTab(page, 'sanctions'); await sleep(200);
   await page.selectOption('#sx-pick', other.id); await sleep(300);
   await page.click(`[data-act="sx-ban"][data-r="iron"]`); await sleep(400);
   const n2 = await nat(), act2 = await active();
@@ -96,7 +98,7 @@ try {
 
   /* the peace pledge: at war with the nation you ban iron to, the peace offer can carry it */
   await page.evaluate(id => window.EDICTUM_PROBE.FADE().declareWar(id), other.id); await sleep(400);
-  await page.click('#dp-tab-wars'); await sleep(300);
+  await dpTab(page, 'wars'); await sleep(300);
   check('the peace offer offers to lift your sanctions with it, ticked', await page.locator(`.sx-peace input[data-id="${other.id}"]`).isChecked().catch(() => false));
   /* the covert operation */
   await go('intel'); await sleep(400);
@@ -104,7 +106,7 @@ try {
   check('the Intelligence page offers the ratings downgrade beside counterfeiting', kinds.includes('r') && kinds.includes('c'), kinds);
 
   /* a phone */
-  await page.setViewportSize({ width: 390, height: 844 }); await go('diplomacy'); await page.click('#dp-tab-sanctions'); await sleep(300);
+  await page.setViewportSize({ width: 390, height: 844 }); await go('diplomacy'); await dpTab(page, 'sanctions'); await sleep(300);
   check('on a phone the tab fits without scrolling sideways', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   check('no page errors', errors.length === 0, JSON.stringify(errors.slice(0, 3)));
 } catch (e) { console.log('FAIL', e.stack || e.message); failed++; await page.screenshot({ path: path.join(OUT, 'sanctions-error.png'), fullPage: true }).catch(() => {}); }

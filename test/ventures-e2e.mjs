@@ -5,7 +5,7 @@
 // more output in the cities at its ends and draws on the map; ending it takes notice and costs goodwill. A half the
 // server refuses for good comes back; an offer from another player is accepted with this nation's own half.
 //   npm run test:ventures
-import { player, open, found, until, check, finish, text, nav, restListAdmin, clearEmulators, sleep, register, establish, errors, OUT, FS_HOST, PROJECT } from './lib.mjs';
+import { player, open, found, until, check, finish, text, nav, restListAdmin, clearEmulators, sleep, register, establish, errors, OUT, FS_HOST, PROJECT, dpTab } from './lib.mjs';
 import path from 'node:path';
 await clearEmulators();
 
@@ -23,7 +23,7 @@ async function adminWrite(doc, data, mask) {
 }
 const watch = p => p.ctx.addInitScript(() => { window.__toasts = []; addEventListener('DOMContentLoaded', () => new MutationObserver(() => { const t = document.getElementById('toast'); if (t && !t.hidden) window.__toasts.push(t.textContent); }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true })); });
 const toastHas = (p, re) => until(() => p.evaluate(src => (window.__toasts || []).some(t => new RegExp(src).test(t)), re.source), 60000);
-const tab = async p => { await nav(p, 'diplomacy'); await p.click('#dp-tab-ventures'); await sleep(200); };
+const tab = async p => { await nav(p, 'diplomacy'); await dpTab(p, 'ventures'); await sleep(200); };
 
 const A = await player('venturer');
 await watch(A);

@@ -224,14 +224,21 @@ test('a joint communique: drafted, approved by both for the same words, publishe
   const words = { tpl: 'friend', ti: 'A Declaration of Friendship', x: 'Our peoples declare a lasting friendship in matters of art.' };
   const { cid } = await call(a, { op: 'faCq', rid, act: 'draft', ...words });
   await rejects(call(b, { op: 'faCq', rid, cid, act: 'approve', v: 1 }), 'fa_cq_draft');
+  /* what waits on whom, on the shared record (aw): nothing for a draft, the other side once submitted */
+  const aw = async () => ((await db.doc(`faRel/${rid}/priv/s`).get()).get('aw') || []).filter(w => w.c === cid).map(w => w.a).sort();
+  assert.deepEqual(await aw(), []);
   await call(a, { op: 'faCq', rid, cid, act: 'submit' });
+  assert.deepEqual(await aw(), [B]);
   await rejects(call(a, { op: 'faCq', rid, cid, act: 'publish' }), 'fa_cq_unapproved');
-  /* the other side edits: every approval goes */
+  /* the other side edits: every approval goes, and the new words wait on both */
   const { v } = await call(b, { op: 'faCq', rid, cid, act: 'edit', ...words, x: words.x + ' And in music.' });
   assert.equal(v, 2);
+  assert.deepEqual(await aw(), [A, B].sort());
   await rejects(call(a, { op: 'faCq', rid, cid, act: 'approve', v: 1 }), 'fa_cq_changed');
   await call(a, { op: 'faCq', rid, cid, act: 'approve', v: 2 });
+  assert.deepEqual(await aw(), [B]);
   assert.equal((await call(b, { op: 'faCq', rid, cid, act: 'approve', v: 2 })).approved, true);
+  assert.deepEqual(await aw(), []);
   assert.equal((await call(b, { op: 'faCq', rid, cid, act: 'publish' })).published, cid);
   const P = (await db.doc('faCq/' + cid).get()).data();
   assert.equal(P.ti, words.ti); assert.ok(P.x.endsWith('And in music.')); assert.equal(P.sg.length, 2); assert.deepEqual(P.al, [A, B].sort());
@@ -243,6 +250,12 @@ test('a joint communique: drafted, approved by both for the same words, publishe
   await call(a, { op: 'faCq', rid, cid: c2, act: 'submit' });
   await call(b, { op: 'faCq', rid, cid: c2, act: 'approve', v: 1 });
   await rejects(call(a, { op: 'faCq', rid, cid: c2, act: 'publish' }), 'fa_cq_dup');
+  /* withdrawn, a communique waits on no one */
+  const { cid: c3 } = await call(a, { op: 'faCq', rid, act: 'draft', tpl: 'friend', ti: 'A Third Word', x: 'A third communique, submitted and then withdrawn.' });
+  await call(a, { op: 'faCq', rid, cid: c3, act: 'submit' });
+  assert.ok(((await db.doc(`faRel/${rid}/priv/s`).get()).get('aw') || []).some(w => w.c === c3 && w.a === B));
+  await call(a, { op: 'faCq', rid, cid: c3, act: 'withdraw' });
+  assert.ok(!((await db.doc(`faRel/${rid}/priv/s`).get()).get('aw') || []).some(w => w.c === c3));
   assert.ok((await db.doc('faCred/' + a.uid).get()).get('p').includes(cid));
 });
 

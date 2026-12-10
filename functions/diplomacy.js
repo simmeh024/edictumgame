@@ -738,6 +738,15 @@ async function faCats(db, who, d) {
    either side publishes it once both approved this very version (published: public, on both alliances' pages), and
    the drafting side withdraws it. Any change to the words invalidates the approvals already given. At publication the
    approvers must still speak for their alliances and the relationship must be in force. */
+/* the communiques waiting for each alliance's approval, kept on the relationship's shared record (aw: [{a: alliance,
+   c: communique}]), so its representatives' games count them among what waits without reading the drafts. Called with
+   the communique's state after the step: one awaiting approval waits on each alliance that has not approved its words. */
+function awNext(pv, cid, R, st, ap, v) {
+  const was = pv.exists && Array.isArray(pv.get('aw')) ? pv.get('aw') : [];
+  const keep = was.filter(w => w && typeof w === 'object' && isDoc(w.c) && w.c !== cid && R.al.includes(w.a));
+  const need = st === 'await' ? R.al.filter(a => !(ap[a] && ap[a].v === v)).map(a => ({ a, c: cid })) : [];
+  return [...keep, ...need].slice(-40);
+}
 async function faCq(db, who, d) {
   const act = typeof d.act === 'string' ? d.act : '';
   if (!['draft', 'edit', 'submit', 'approve', 'reject', 'withdraw', 'publish'].includes(act)) throw new HttpsError('invalid-argument', 'Choose what to do.');
@@ -765,7 +774,7 @@ async function faCq(db, who, d) {
     if (!cs || !cs.exists) refuse('fa_no_cq', 'That communique is no longer there.');
     const Q = cs.data(), ap = obj(Q.ap), ours = Q.al === mine.aid;
     if (!FA_CQ_OPEN.includes(Q.st)) refuse('fa_cq_closed', 'That communique is closed.');
-    const pv = act === 'publish' ? await tx.get(privRef(db, rref.id)) : null;
+    const pv = await tx.get(privRef(db, rref.id)), waits = (st, ap2, v) => tx.set(pv.ref, { aw: awNext(pv, cid, R, st, ap2, v) }, { merge: true });
     if (act === 'edit') {
       const w = words();
       if (!ours && Q.st === 'draft') throw new HttpsError('permission-denied', 'The other alliance is still drafting this communique.');
@@ -773,6 +782,7 @@ async function faCq(db, who, d) {
       if (same && d.pin === undefined) return { ok: true };
       /* new words: every approval given goes, and a submitted text waits for approval again */
       tx.update(cref, { ...w, ...(same ? {} : { v: (Number(Q.v) || 1) + 1, ap: {}, st: Q.st === 'draft' ? 'draft' : 'await' }), ...(d.pin !== undefined ? { pin: !!d.pin } : {}), u: now, eb: who.uid, ebn: me });
+      if (!same && Q.st !== 'draft') waits('await', {}, (Number(Q.v) || 1) + 1);
       audit(tx, db, { al: R.al, rid: rref.id, k: 'cq:edit', by: who.uid, bn: me, r: role, cid }, now);
       if (!same && Q.st !== 'draft') tell(tx, db, repsOf(mine.A).concat(other && other.A ? repsOf(other.A) : []).filter(u => u !== who.uid), { e: 'cqedit', rid: rref.id, cid, oa: mine.aid, on: nmOf(mine.A), ti: Q.ti, nm: me }, now);
       return { ok: true, v: same ? Q.v : (Number(Q.v) || 1) + 1 };
@@ -781,6 +791,7 @@ async function faCq(db, who, d) {
       if (!ours) throw new HttpsError('permission-denied', 'Only the drafting alliance submits its communique.');
       if (Q.st !== 'draft') return { ok: true };
       tx.update(cref, { st: 'await', ap: { [mine.aid]: { u: who.uid, nm: me, v: Q.v, t: now } }, u: now });
+      waits('await', { [mine.aid]: { v: Q.v } }, Q.v);
       audit(tx, db, { al: R.al, rid: rref.id, k: 'cq:submit', by: who.uid, bn: me, r: role, cid }, now);
       if (other && other.A) tell(tx, db, repsOf(other.A), { e: 'cqask', rid: rref.id, cid, aid: other.aid, oa: mine.aid, on: nmOf(mine.A), ti: Q.ti, nm: me }, now);
       return { ok: true };
@@ -791,12 +802,14 @@ async function faCq(db, who, d) {
       const ap2 = { ...ap, [mine.aid]: { u: who.uid, nm: me, v: Q.v, t: now } };
       const both = R.al.every(a => ap2[a] && ap2[a].v === Q.v);
       tx.update(cref, { ap: ap2, st: both ? 'approved' : 'await', u: now });
+      waits(both ? 'approved' : 'await', ap2, Q.v);
       audit(tx, db, { al: R.al, rid: rref.id, k: 'cq:approve', by: who.uid, bn: me, r: role, cid, v: Q.v }, now);
       return { ok: true, approved: both };
     }
     if (act === 'reject') {
       if (ours) throw new HttpsError('permission-denied', 'The drafting alliance withdraws its communique instead.');
       tx.update(cref, { st: 'rejected', rj: { u: who.uid, nm: me, t: now, why: line(d.why, L.reason) }, u: now });
+      waits('rejected');
       audit(tx, db, { al: R.al, rid: rref.id, k: 'cq:reject', by: who.uid, bn: me, r: role, cid }, now);
       if (other && other.A) tell(tx, db, repsOf(other.A), { e: 'cqno', rid: rref.id, cid, aid: other.aid, oa: mine.aid, on: nmOf(mine.A), ti: Q.ti, nm: me }, now);
       return { ok: true };
@@ -804,6 +817,7 @@ async function faCq(db, who, d) {
     if (act === 'withdraw') {
       if (!ours) throw new HttpsError('permission-denied', 'Only the drafting alliance withdraws its communique.');
       tx.update(cref, { st: 'withdrawn', u: now });
+      waits('withdrawn');
       audit(tx, db, { al: R.al, rid: rref.id, k: 'cq:withdraw', by: who.uid, bn: me, r: role, cid }, now);
       return { ok: true };
     }
@@ -823,7 +837,7 @@ async function faCq(db, who, d) {
     if (supOk) tx.update(db.doc('faCq/' + Q.sup), { sb: cid });
     tx.update(cref, { st: 'published', pt: now, u: now });
     tx.update(rref, { pc: FieldValue.increment(1), tu: now });
-    tx.set(pv.ref, { cqh: [...cqh, hx].slice(-100) }, { merge: true });
+    tx.set(pv.ref, { cqh: [...cqh, hx].slice(-100), aw: awNext(pv, cid, R, 'published') }, { merge: true });
     const line2 = rref.collection('chat').doc();
     tx.create(line2, { a: who.uid, nm: me, al: mine.aid, x: `Joint communique published: ${Q.ti}`, t: now, sys: 'cq', cq: cid });
     if (Q.pin) pinLine = { rid: rref.id, id: line2.id, x: 'Joint communique: ' + line(Q.ti, 200), a: who.uid, nm: me, al: mine.aid, mt: now, by: who.uid, bn: me, bal: mine.aid, at: now };

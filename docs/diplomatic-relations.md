@@ -75,6 +75,12 @@ line in the new channel, the public history, the audit and both signers' achieve
   one version; any edit asks for both again), published. A published communique is public for good (`faCq/{cid}`), on
   both alliances' pages and in their news; it may supersede an earlier one. The same words cannot be published twice
   between the same alliances. Roleplay only: nothing else in the game reads them.
+- **What waits**: since 11 December 2026 each step of a communique keeps, on the shared record, which alliance's
+  approval it waits for (`priv/s.aw`, a list of `{a: alliance, c: communique}`, forty at most). A submitted
+  communique waits on the alliances that have not approved its present words; a draft, an approved one and a closed
+  one wait on no one. A representative's game counts those of the alliances it speaks for (`faWaitCount`), with the
+  requests for relations it has to answer, on the menu's Diplomacy ball, on the Foreign Affairs tab and its Alliance
+  group, and in **Waiting for you**, whose button opens the first relationship's communiques.
 
 ## The record
 
