@@ -288,7 +288,7 @@ function seatFor(S, A, aid, pop, self) {
   }
   if (pop != null && held(S).filter(x => x !== aid).length >= alSeats(pop)) {
     const next = AL_SEAT_POP[alSeats(pop)];
-    refuse('al_seats', `${self ? 'Your nation is' : 'That nation is'} in as many alliances as ${self ? 'its' : 'its'} people allow. ${next ? `Another opens at ${next} million people.` : ''}`.trim());
+    refuse('al_seats', `${self ? 'Your nation has' : 'That nation has'} no free alliance slot. ${next ? `The next slot opens at ${next} million people. Grow your population or leave an alliance first.` : 'Leave an alliance first.'}`);
   }
 }
 /* by: the member who let the nation in (who approved its request, or who sent the invitation it accepted), kept on the

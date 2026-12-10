@@ -50,7 +50,7 @@ Asked by the owner: four alliances at once, one of each type, a clear mark for e
 after a leader changes it asked to leave one, and each type to feel and look different. All 22 ideas were built.
 
 - **Seats.** A nation belongs to at most one alliance of each type (`def`, `trade`, `culture`, `research`), and to as
-  many as its people allow (`AL_SEAT_POP`: any size, 10, 25 and 50 million, the saved `pop`). `alFound`, `alRequest`,
+  many as its people allow (`AL_SEAT_POP`: any size, any size, 7.5 and 10 million, the saved `pop`). `alFound`, `alRequest`,
   `alAnswer` and `alInvite` refuse a second of a type (`al_member`, `al_taken`) and one more than the people allow
   (`al_seats`; `alAnswer` returns `why: 'seats'`).
 - **Only defence pacts fight together.** The referee counts the defence pact's members as allies in a battle, and the
