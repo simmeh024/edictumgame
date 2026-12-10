@@ -3,7 +3,7 @@
 // it on the Diplomacy page's Gifts tab: a crate whose contents go into its stockpile once, with the message. Only a Registered
 // Nation (a linked sign-in) sends, and any nation, guests too, receives; three a day; a nation sends from a day after its founding; a cache the server
 // refuses comes back. An opening whose answer is lost on the way back pays when it is opened again, or later with Collect.
-import { BASE, player, open, found, until, check, finish, text, nav, restListAdmin, clearEmulators, sleep, register, OUT } from './lib.mjs';
+import { BASE, player, open, found, until, check, finish, text, nav, restListAdmin, clearEmulators, sleep, register, OUT, dpTab } from './lib.mjs';
 import path from 'node:path';
 await clearEmulators();
 const RES = ['food', 'timber', 'iron', 'oil', 'goods'];
@@ -80,7 +80,7 @@ check('Special Delivery is earned', await until(() => A.evaluate(() => !!(G.S.na
 check('the cache reaches the recipient', await until(() => B.evaluate(() => G.SC().scWaiting(Date.now()).length === 1), 30000));
 check('a notice says who sent it', await toastHas(B, /Cachemark sent you a Supply Cache of \d+ materials/));
 check('the bell tells of it', await B.evaluate(() => G.NEWS.bell().ev.some(x => x.k === 'supply' && /Cachemark sent you a Supply Cache/.test(x.txt))));
-await nav(B, 'diplomacy'); await B.click('#dp-tab-gifts');
+await nav(B, 'diplomacy'); await dpTab(B, 'gifts');
 await B.waitForSelector('#sc-sec');
 check('the Gifts tab counts it and lists it first', /1 to open/.test(await text(B, '#dp-tab-gifts') + ' ' + await text(B, '#sc-h2')) && /Waiting to be opened/.test(await text(B, '#sc-sec')) && /and a message/.test(await text(B, '#sc-sec')));
 check('the message stays sealed until it is opened', !/neighbour/.test(await text(B, '#sc-sec')));
@@ -110,7 +110,7 @@ await B.evaluate(id => { G.SC().SC.crate = id; }, id);
 check('a second opening is not the first, and pays nothing', again.first === false && await B.evaluate(() => G.SC().scWaiting(Date.now()).length === 0) && (await stock(B)).goods - b2.goods <= 1);
 
 // the sender sees it opened
-await nav(A, 'diplomacy'); await A.click('#dp-tab-gifts');
+await nav(A, 'diplomacy'); await dpTab(A, 'gifts');
 check('the sender’s Gifts tab shows it opened', await until(async () => /Sent/.test(await text(A, '#sc-sec')) && /opened/.test(await text(A, '#sc-sec')), 20000), await text(A, '#sc-sec'));
 
 // three a day
@@ -129,7 +129,7 @@ const lose = () => B.evaluate(() => { window.__scDrop = 1; if (window.__scFetch)
 const paid = id => B.evaluate(id => G.SC().scPaid(G.S.nation).includes(id), id);
 const opened = () => B.evaluate(() => (G.S.nation.tly || {}).sco || 0);
 const [lost1, lost2] = await B.evaluate(() => G.SC().scWaiting(Date.now()).map(c => c.id));
-await nav(B, 'diplomacy'); await B.click('#dp-tab-gifts'); await B.waitForSelector('#sc-sec');
+await nav(B, 'diplomacy'); await dpTab(B, 'gifts'); await B.waitForSelector('#sc-sec');
 const t0 = await opened();
 await lose();
 await B.click(`[data-act="sc-crate"][data-id="${lost1}"]`); await B.waitForSelector('#sc-crate #scc-box');

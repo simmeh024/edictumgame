@@ -5,7 +5,7 @@
 // signed by a computer nation and broken; the charter edited and the alliance's relations; the Diplomacy
 // and Alliances map lenses; the public alliance page and the Region's ranking; a call to arms answered and shown in
 // the war room; the leader leaving and the office holder taking over; tabs that live in the address.
-import { check, finish, sleep, until, player, open, found, nav, text, errors, clearEmulators, ready, register, nationDoc, restGet, FS_HOST, PROJECT, OUT } from './lib.mjs';
+import { check, finish, sleep, until, player, open, found, nav, text, errors, clearEmulators, ready, register, nationDoc, restGet, FS_HOST, PROJECT, OUT, dpTab } from './lib.mjs';
 const shot = (p, name) => p.screenshot({ path: OUT + '/diplomacy-' + name + '.png', fullPage: true }).catch(() => {});
 await clearEmulators();
 const shown = (p, sel) => p.locator(sel).first().isVisible().catch(() => false);
@@ -35,7 +35,10 @@ check('the first nation reaches 12 million', await grow(A, ua));
 
 // the page: six tabs, the Overview first, nothing waiting, the spy die gone to Intelligence
 await nav(A, 'diplomacy'); await A.waitForSelector('#dp');
-check('Diplomacy has eleven tabs, Foreign Affairs after Alliance', JSON.stringify(await A.$$eval('.dp-tab', b => b.map(x => x.childNodes[0].textContent.trim()))) === JSON.stringify(['Overview', 'Alliance', 'Foreign Affairs', 'Relations', 'Treaties', 'Embassies', 'Ventures', 'Land', 'Wars', 'Sanctions', 'Gifts']));
+/* eleven pages in five groups: the groups make the row, each group's pages a row of their own under it */
+const dpRows = await A.evaluate(() => [...document.querySelectorAll('.dp-grp')].map(g => g.childNodes[0].textContent.trim() + ': ' + g.dataset.tabs.split(' ').map(k => { const b = document.getElementById('dp-tab-' + k); return b ? b.childNodes[0].textContent.trim() : k; }).join(', ')));
+check('Diplomacy has five groups of its eleven pages, Foreign Affairs after Alliance', JSON.stringify(dpRows) === JSON.stringify(['Overview: overview', 'Alliance: Alliance, Foreign Affairs', 'Nations: Relations, Embassies, Gifts', 'Agreements: Treaties, Ventures, Land', 'Conflict: Wars, Sanctions']), JSON.stringify(dpRows));
+check('only the open group shows its pages, and a group of one page has no row of its own', await A.evaluate(() => { const open = document.querySelector('.dp-grp.on').dataset.v; return [...document.querySelectorAll('.dp-subt')].every(r => r.hidden === (r.dataset.g !== open)) && !document.getElementById('dp-subt-overview'); }));
 check('it opens on the Overview, one pane at a time', await tab(A) === 'overview' && await shown(A, '#dp-p-overview .dp-cards') && !await shown(A, '#dp-p-relations .dp-rel-top'));
 check('the strip says nothing is waiting', /Nothing is waiting for you/.test(await text(A, '.dp-wait')));
 check('the spy die is no longer on this page', !await A.$('#dp #spy-form'));
@@ -43,7 +46,7 @@ await shot(A, 'overview');
 check('the how-alliances-work box opens and closes', await (async () => { await clickAct(A, 'dp-how'); const o = /longest-serving/.test(await text(A, '.dp-how')); await clickAct(A, 'dp-how'); return o && !/longest-serving/.test(await text(A, '.dp-how')); })());
 
 // founding: a name, a motto, a type, who may join, a banner and a map colour
-await A.click('#dp-tab-alliance');
+await dpTab(A, 'alliance');
 check('the Alliance tab shows its pane and the address says so', await tab(A) === 'alliance' && await A.evaluate(() => location.hash) === '#diplomacy/alliance');
 await A.fill('#al-f-name', 'The Test Concord'); await A.fill('#al-f-mo', 'Strength in numbers');
 /* alliance types: a trade bloc is founded from its own type tab */
@@ -62,7 +65,7 @@ check('the leader’s record marks the alliance, and its log the founding', awai
 check('the head shows the level, the renown and the places', /Level 1/.test(await text(A, '.al-head')) && /of 15 places/.test(await text(A, '.al-head')));
 
 // a request with a note, from the other nation's Alliance tab
-await nav(B, 'diplomacy'); await B.click('#dp-tab-alliance'); await B.click('.al-tyt [data-act="dp-alty"][data-v="trade"]');
+await nav(B, 'diplomacy'); await dpTab(B, 'alliance'); await B.click('.al-tyt [data-act="dp-alty"][data-v="trade"]');
 check('the other player sees the alliance in the list', await until(async () => /The Test Concord/.test(await text(B, '.al-cards2'))));
 await B.click(`[data-act="dp-ask"][data-id="${aid}"]`); await B.fill(`#al-note-${aid}`, 'We share a river.');
 await B.click(`.al-ask [data-act="dp-join"][data-id="${aid}"]`);
@@ -109,7 +112,7 @@ check('a trade bloc lists its own projects and every alliance’s, each waiting 
   && await A.evaluate(() => ['exchange', 'chronicle'].every(k => document.querySelector(`[data-act="dp-build"][data-v="${k}"]`)?.disabled)));
 
 // relations: the ally, with the reasons goodwill moved; a gift from the Relations tab
-await A.click('#dp-tab-relations');
+await dpTab(A, 'relations');
 check('the Relations tab lists the ally', await until(async () => /Bramblemoor/.test(await text(A, '.dp-rels')) && /Ally/.test(await text(A, '.dp-rels'))));
 await A.click(`[data-act="dp-relf"][data-v="allies"]`);
 check('the Allies filter keeps it', /Bramblemoor/.test(await text(A, '.dp-rels')));
@@ -117,14 +120,14 @@ await A.click(`[data-act="dp-gift"][data-id="${ub}"]`);
 check('Gift opens the Gifts tab with the form for that nation', await until(async () => await tab(A) === 'gifts' && await shown(A, '.gf-send')));
 await A.click('[data-act="gf-send"]');
 check('the gift is sent', await until(() => A.evaluate(ub => (G.S.nation.gft || []).some(g => g.to === ub), ub)));
-await A.click('#dp-tab-relations'); await A.click(`[data-act="dp-why"][data-id="${ub}"]`);
+await dpTab(A, 'relations'); await A.click(`[data-act="dp-why"][data-id="${ub}"]`);
 check('Why? says the gift raised goodwill', await until(async () => /\+3\s*You sent them a gift/.test(await text(A, '.dp-rel.open'))));
 await shot(A, 'relations');
 check('the other player is asked to answer the gift', await until(async () => /sent you/.test(await text(B, '.dp-wait')), 10000));
 
 // treaties: one offered to a player from the Relations tab and accepted from the strip; a computer nation signs at once;
 // a non-aggression pact bars war until it is broken, which costs goodwill and goes on the record
-await A.click('#dp-tab-relations'); await A.click(`[data-act="dp-relf"][data-v="all"]`);
+await dpTab(A, 'relations'); await A.click(`[data-act="dp-relf"][data-v="all"]`);
 await A.click(`[data-act="dp-ty-go"][data-id="${ub}"]`);
 check('Treaty opens the Treaties tab with that nation chosen', await until(async () => await tab(A) === 'treaties' && await A.inputValue('#dpt-to') === ub));
 await A.click('[data-act="dp-ty-offer"]');
@@ -134,12 +137,12 @@ await nav(B, 'diplomacy');
 check('the other player sees it waiting, with its buttons', await until(async () => /offers you a non-aggression pact/.test(await text(B, '.dp-wait')), 10000));
 await B.click(`.dp-wait [data-act="dp-ty-yes"][data-id="${tidAB}"]`);
 check('accepted, it is in force for both', await until(async () => await tst(tidAB) === 'active', 10000) && await until(() => A.evaluate(ub => !!G.TYX().tyOf(G.myId(), ub, 'nap'), ub), 10000));
-check('the Relations tab marks it', await until(async () => { await A.click('#dp-tab-relations'); return /Non-aggression/.test(await text(A, '.dp-rels')); }, 8000));
+check('the Relations tab marks it', await until(async () => { await dpTab(A, 'relations'); return /Non-aggression/.test(await text(A, '.dp-rels')); }, 8000));
 
 // joint military training between the two players: offered with its kind chosen, idle while neither holds a Barracks,
 // then at work once A finishes one: A's army grows (half of it in an attack), the save declares it, the Treaties tab and
 // the war panel say so, it bars war like a non-aggression pact, and B's page on A shows A's army in full
-await A.click('#dp-tab-treaties'); await A.selectOption('#dpt-to', ub);
+await dpTab(A, 'treaties'); await A.selectOption('#dpt-to', ub);
 await A.check('input[name="dpt-k"][value="drill"]');
 check('the form names the kind and warns that neither has a Barracks', await until(async () => /Neither of you has a Barracks yet/.test(await text(A, '.dpt-note')) && /Joint military training/.test(await text(A, '.dpt-kinds'))));
 await A.click('[data-act="dp-ty-offer"]');
@@ -149,7 +152,7 @@ await nav(B, 'diplomacy');
 check('B sees a joint military training pact offered', await until(async () => /offers you a joint military training pact/.test(await text(B, '.dp-wait')), 10000));
 await B.click(`.dp-wait [data-act="dp-ty-yes"][data-id="${tidD}"]`);
 check('joint training is in force for both', await until(async () => await tst(tidD) === 'active', 10000) && await until(() => A.evaluate(ub => !!G.TYX().tyOf(G.myId(), ub, 'drill'), ub), 10000));
-check('idle without a Barracks', await until(async () => { await A.click('#dp-tab-treaties'); return /idle until one of you has a Barracks/.test(await text(A, '#dp-p-treaties')); }, 8000) && await A.evaluate(() => !(G.TYX().econOf(G.S.nation) || {}).drill));
+check('idle without a Barracks', await until(async () => { await dpTab(A, 'treaties'); return /idle until one of you has a Barracks/.test(await text(A, '#dp-p-treaties')); }, 8000) && await A.evaluate(() => !(G.TYX().econOf(G.S.nation) || {}).drill));
 await A.evaluate(() => { const n = structuredClone(G.S.nation), now = Date.now(); n.cities[0].b.push({ k: 'barracks', s: now - 2e6, d: now - 1e6 }); G.commit(n); });
 const dr = await until(async () => { const e = await A.evaluate(() => { const e = G.TYX().econOf(G.S.nation) || {}; return { drill: e.drill || 0, n: e.drillN || 0, s: e.drillS || 0, host: !!(e.drillL && e.drillL[0] && e.drillL[0].host) }; }); return e.drill > 0 ? e : null; }, 10000);
 check('with A’s Barracks the training works: base and host, as supply allows', dr && dr.n === 1 && dr.host && dr.drill >= 0.03 * dr.s - 1e-9 && dr.drill <= 0.07 + 1e-9, JSON.stringify(dr));
@@ -159,18 +162,18 @@ check('the army grows by it, an attack by half of it', await A.evaluate(() => { 
 check('readiness comes 5% sooner', await A.evaluate(() => G.TYX().readyMs(G.S.nation) === Math.round(((G.S.nation.policies || {}).rapidMobilisation ? 10 : 15) * 60000 * 0.95)));
 await A.evaluate(() => G.commit(structuredClone(G.S.nation)));
 check('the save declares the trained army', await until(() => A.evaluate(() => { const T = G.TYX(), n = G.S.nation, d = (T.econOf(n) || {}).drill || 0, want = T.armyRaw(n, T.econOf(n)) * (1 + d); return d > 0 && Math.abs(n.apw - want) <= 0.01 * want + 0.002; }), 8000));
-check('the Treaties tab says what it adds', await until(async () => { await A.click('#dp-tab-treaties'); return /to your army, with your Barracks/.test(await text(A, '#dp-p-treaties')) && /⚔️/.test(await text(A, '#dp-p-treaties')); }, 8000));
+check('the Treaties tab says what it adds', await until(async () => { await dpTab(A, 'treaties'); return /to your army, with your Barracks/.test(await text(A, '#dp-p-treaties')) && /⚔️/.test(await text(A, '#dp-p-treaties')); }, 8000));
 check('war on a training partner is refused, and says why', /joint military training pact/.test(await A.evaluate(id => G.TYX().tyWarBlock(id), ub)) || /non-aggression pact with/.test(await A.evaluate(id => G.TYX().tyWarBlock(id), ub)));
 let lastSeen = null;
 const seen = await until(async () => { const r = await B.evaluate(id => { try { const x = G.allNations().find(y => y.id === id), h = G.TYX().relationCard(x); return { ok: /Their army, from joint training/.test(h), ty: !!G.TYX().tyOf(G.myId(), id, 'drill'), x: !!x, len: h.length }; } catch (e) { return { ok: false, err: String(e && e.message) }; } }, ua); return r.ok ? r : (lastSeen = r, null); }, 10000);
 check('B’s page on A shows A’s army, from the training', !!seen, JSON.stringify(seen || lastSeen));
 /* the form goes back to a non-aggression pact for the computer nation below */
-await A.click('#dp-tab-treaties'); await A.check('input[name="dpt-k"][value="nap"]');
+await dpTab(A, 'treaties'); await A.check('input[name="dpt-k"][value="nap"]');
 /* a computer nation with values close to ours (not the one that will attack later): signed at once */
 const tnpc = await A.evaluate(() => { const P = G.ALX().politics(), skip = G.allNations().find(x => x.npc && !P.of.get(x.id))?.id;
   return G.allNations().filter(x => x.npc && x.id !== skip).map(x => ({ id: x.id, nm: x.n.name, af: G.TYX().affinity(x.n, G.S.nation) })).sort((a, b) => b.af - a.af)[0]; });
 check('a computer nation would sign a non-aggression pact', tnpc && tnpc.af >= 35, JSON.stringify(tnpc));
-await A.click('#dp-tab-treaties'); await A.selectOption('#dpt-to', tnpc.id);
+await dpTab(A, 'treaties'); await A.selectOption('#dpt-to', tnpc.id);
 check('the form says it would sign', await until(async () => /would sign/.test(await text(A, '.dpt-note'))));
 await A.click('[data-act="dp-ty-offer"]');
 const tidN = 'nap_' + [ua, tnpc.id].sort().join('_');
@@ -188,7 +191,7 @@ check('the record says so', await until(async () => /Your record/.test(await tex
 check('and war may be declared again', await A.evaluate(id => G.TYX().tyWarBlock(id), tnpc.id) === '');
 
 // the charter: a new motto, a new type
-await A.click('#dp-tab-alliance'); await A.click('[data-act="dp-sub"][data-v="charter"]');
+await dpTab(A, 'alliance'); await A.click('[data-act="dp-sub"][data-v="charter"]');
 check('the short code starts empty, the initials as its placeholder and badge', await A.inputValue('#al-ed-tg') === '' && await A.getAttribute('#al-ed-tg', 'placeholder') === 'TC' && (await text(A, '#al-ed-tg-pv')).trim() === 'TC');
 await A.fill('#al-ed-tg', 'od-1');
 check('a short code keeps to capitals and digits as it is typed, and its badge follows', await A.inputValue('#al-ed-tg') === 'OD1' && (await text(A, '#al-ed-tg-pv')).trim() === 'OD1');
@@ -208,7 +211,7 @@ await A.click('[data-act="dp-sub"][data-v="relations"]');
 check('the alliance’s Relations say there is no other alliance yet, and what pacts and rivals do', await until(async () => /No other alliance in this region yet/.test(await text(A, '#al-pane-relations')) && /A pact: no member/.test(await text(A, '#al-pane-relations'))));
 
 // the map lenses
-await A.click('#dp-tab-relations'); await A.click('#dp-p-relations [data-act="dp-lens"][data-v="dip"]');
+await dpTab(A, 'relations'); await A.click('#dp-p-relations [data-act="dp-lens"][data-v="dip"]');
 check('Show on the map opens the Diplomacy lens with its key', await until(async () => (await A.evaluate(() => G.S.view)) === 'map' && /Your allies/.test(await text(A, '#ml-sheet'))));
 await sleep(800); await shot(A, 'lens');
 await A.selectOption('select[data-lens]', 'ally').catch(() => {});
@@ -216,7 +219,7 @@ check('the Alliances lens names the alliance in its key', await until(async () =
 await A.selectOption('select[data-lens]', 'pol').catch(() => {});
 
 // the public page and the Region's ranking
-await nav(B, 'diplomacy'); await B.click('#dp-tab-alliance'); await B.click(`.al-links [data-act="al-page"]`);
+await nav(B, 'diplomacy'); await dpTab(B, 'alliance'); await B.click(`.al-links [data-act="al-page"]`);
 check('the public page opens at its own address', await until(async () => (await B.evaluate(() => location.hash)) === '#alliance/' + aid && /Concordia/.test(await text(B, '.alp'))));
 await shot(B, 'public');
 check('with its members and its history', /Bramblemoor/.test(await text(B, '.alp')) && /founded The Test Concord/.test(await text(B, '.al-log')));
@@ -230,55 +233,61 @@ await nav(A, 'diplomacy');
 check('the leader gets a call to arms in the strip', await until(async () => /Call to arms\./.test(await text(A, '.dp-wait')), 20000));
 await A.click('.dp-wait [data-act="dp-cta"]');
 check('answering opens the war map and goes on record', await until(async () => (await A.evaluate(() => G.S.view)) === 'map') && await A.evaluate(ub => (G.S.nation.cta || []).some(c => c.w === ub) && G.S.nation.log.some(l => l.k === 'cta'), ub));
-await nav(A, 'diplomacy'); await A.click('#dp-tab-wars');
+await nav(A, 'diplomacy'); await dpTab(A, 'wars');
 await shot(A, 'warroom');
 check('the war room says who answered', await until(async () => /attacked Bramblemoor/.test(await text(A, '.dp-wr')) && /You answered/.test(await text(A, '.dp-wr'))));
 check('Stood Together is earned', await until(() => A.evaluate(() => !!(G.S.nation.ach && G.S.nation.ach['dip-cta'])), 15000));
 await B.evaluate(id => { const n = G.clone(G.S.nation); n.peace = { ...(n.peace || {}), [id]: Date.now() }; G.commit(n); }, npc);
 
 // the leader leaves; the office holder leads
-await A.click('#dp-tab-alliance'); await A.click('[data-act="dp-sub"][data-v="members"]');
+await dpTab(A, 'alliance'); await A.click('[data-act="dp-sub"][data-v="members"]');
 await A.click('[data-act="al-leave-ask"]');
 check('leaving names who takes over', /Bramblemoor takes over/.test(await text(A, '.war-box')));
 await A.click('[data-act="al-leave"]');
 check('the office holder becomes the leader', await until(async () => (await alDoc(aid))?.ld?.stringValue === ub, 10000));
 check('the old leader is no longer a member, on the page or in the index', await until(async () => /Found a defence pact/.test(await text(A, '#dp-p-alliance'))) && !(await adminGet('allyOf/' + ua)));
-check('the new leader sees the role', await until(async () => { await nav(B, 'diplomacy'); await B.click('#dp-tab-alliance'); return /Your defence pact · Marshal/.test(await text(B, '.al-head')); }, 10000));
+check('the new leader sees the role', await until(async () => { await nav(B, 'diplomacy'); await dpTab(B, 'alliance'); return /Your defence pact · Marshal/.test(await text(B, '.al-head')); }, 10000));
 
 // embassies: an outpost in another player's nation, built in stages from the stock; goodwill each day; the host
 // sees it and may expel it, and let it return
-await nav(A, 'diplomacy'); await A.click('#dp-tab-embassies');
+await nav(A, 'diplomacy'); await dpTab(A, 'embassies');
 check('the Embassies tab offers an outpost', await until(async () => /Open a mission/.test(await text(A, '#dp-p-embassies'))));
 await A.selectOption('#em-to', ub); await A.click('[data-act="em-open"]');
 check('the outpost is being set up, stage 1 of 3', await until(async () => /Outpost in Bramblemoor/.test(await text(A, '#dp-p-embassies')) && /stage 1 of 3/.test(await text(A, '#dp-p-embassies'))));
+/* its builders wait for materials: something waiting, on the menu's Diplomacy ball, the Embassies tab and its group */
+check('a stage waiting for materials lights the menu, the Embassies tab and the Nations group', await until(async () => await A.evaluate(ub => G.EMX().emWaiting(G.S.nation, Date.now()).includes(ub), ub)
+  && /embassy waiting for materials/.test(await A.evaluate(() => document.querySelector('.nav [data-v="diplomacy"]').outerHTML))
+  && Number(await text(A, '#dp-tab-embassies .gv-tab-n')) >= 1 && Number(await text(A, '#dp-grp-nations .gv-tab-n')) >= 1));
 await A.evaluate(() => { const n = G.clone(G.S.nation); n.stock = { food: 400, timber: 400, iron: 400, oil: 400, goods: 400 }; n.stockAt = Date.now(); n._stockSet = true; G.commit(n); G.render(); });
 for (const r of ['food', 'goods']) await A.click(`#dp-p-embassies [data-act="em-give"][data-r="${r}"][data-v="max"]`);
 /* the first stage asks 15 food and 20 goods, a fifth less of each from a player in the Delegate's chair (emStage) */
 check('the stage delivered, its works begin and the stock pays', await until(() => A.evaluate(ub => { const m = G.S.nation.ems[ub], B = G.EMX().emStage(m), del = window.EDICTUM_PROBE.DLG().asmIamDel(), f = del ? 12 : 15, g = del ? 16 : 20; return !!m.u && B.m.food === f && B.m.goods === g && m.g.food === f && m.g.goods === g && G.S.nation.stock.food <= 400 - f + 0.5; }, ub)), JSON.stringify(await A.evaluate(ub => { const m = G.S.nation.ems[ub]; return { m, need: G.EMX().emStage(m)?.m, del: window.EDICTUM_PROBE.DLG().asmIamDel(), food: G.S.nation.stock.food }; }, ub)));
+check('works begun, the stage no longer waits on you', await A.evaluate(ub => !G.EMX().emWaiting(G.S.nation, Date.now()).includes(ub), ub));
 await A.evaluate(ub => { const n = G.clone(G.S.nation), now = Date.now(); n.ems[ub] = { ...n.ems[ub], s: 2, g: { food: 30, goods: 25 }, u: now - 1000, us: now - 4 * 36e5 }; G.commit(n); }, ub);
 check('the last stage finishes by itself and the outpost opens', await until(() => A.evaluate(ub => G.S.nation.ems[ub].l === 1 && G.S.nation.emh === 1, ub), 15000) && await until(async () => /OPEN|Open/.test(await text(A, '#dp-p-embassies .em-card'))));
+check('the outpost opening is on the bell, and no stage waits any more', await A.evaluate(ub => { const now = Date.now(); return G.RGNX().notifItems(now).ev.some(e => e.k === 'emb' && /Your outpost in Bramblemoor is open/.test(e.txt)) && !G.EMX().emWaiting(G.S.nation, now).length; }, ub));
 check('A Flag Abroad comes in the same save that opens the outpost', await A.evaluate(ub => { const n = G.S.nation; return n.ems[ub].l === 1 && !!(n.ach && n.ach['dip-emb1']); }, ub));
 await A.evaluate(ub => { const n = G.clone(G.S.nation); n.gw = { ...(n.gw || {}), [ub]: 0 }; n.ems[ub] = { ...n.ems[ub], dt: Date.now() - 2 * 864e5 - 60e3 }; G.commit(n); }, ub);
 await A.evaluate(() => { G.commit(G.clone(G.S.nation)); });
 /* an outpost warms by 1 a day, by 2 for a player in the Delegate's chair (as if the host kept a mission too: emDrift) */
 check('two days at an outpost: +2 goodwill, with its reason', await until(() => A.evaluate(ub => { const d = window.EDICTUM_PROBE.DLG().asmIamDel() ? 4 : 2; return (G.S.nation.gw || {})[ub] === d && (G.S.nation.gwl || []).some(e => e.i === ub && e.d === d && /Your outpost in Bramblemoor/.test(e.w)); }, ub)));
-check('the Relations tab marks the mission', await until(async () => { await A.click('#dp-tab-relations'); return /Outpost/.test(await text(A, '.dp-rels')); }));
-await nav(B, 'diplomacy'); await B.click('#dp-tab-embassies');
-check('the host sees the foreign mission', await until(async () => { await B.click('#dp-tab-embassies'); return /Foreign missions in Bramblemoor/.test(await text(B, '#dp-p-embassies')) && /Concordia/.test(await text(B, '.em-host')); }, 20000));
+check('the Relations tab marks the mission', await until(async () => { await dpTab(A, 'relations'); return /Outpost/.test(await text(A, '.dp-rels')); }));
+await nav(B, 'diplomacy'); await dpTab(B, 'embassies');
+check('the host sees the foreign mission', await until(async () => { await dpTab(B, 'embassies'); return /Foreign missions in Bramblemoor/.test(await text(B, '#dp-p-embassies')) && /Concordia/.test(await text(B, '.em-host')); }, 20000));
 await B.click(`.em-host [data-act="em-expel"][data-id="${ua}"]`);
 check('expelling costs the host 5 goodwill, with its reason', await until(() => B.evaluate(ua => !!(G.S.nation.emx && G.S.nation.emx[ua]) && (G.S.nation.gwl || []).some(e => e.i === ua && e.d === -5 && e.w === 'You expelled their mission'), ua)));
-check('the opener sees its mission expelled', await until(async () => { await A.click('#dp-tab-embassies'); return /Expelled|EXPELLED/.test(await text(A, '#dp-p-embassies .em-card')); }, 20000));
+check('the opener sees its mission expelled', await until(async () => { await dpTab(A, 'embassies'); return /Expelled|EXPELLED/.test(await text(A, '#dp-p-embassies .em-card')); }, 20000));
 await B.click(`.em-host [data-act="em-readmit"][data-id="${ua}"]`);
-check('let back, the mission opens again', await until(async () => { await A.click('#dp-tab-embassies'); return /OPEN|Open/.test(await text(A, '#dp-p-embassies .em-card .chip')); }, 20000));
+check('let back, the mission opens again', await until(async () => { await dpTab(A, 'embassies'); return /OPEN|Open/.test(await text(A, '#dp-p-embassies .em-card .chip')); }, 20000));
 await shot(A, 'embassies');
 
 // reputation: your own on the Overview, every player's on Relations and on its page, as the rules name it
 const repName = id => A.evaluate(id => { const X = G.REPX(), r = X.repNation(id); return r ? X.REP_NAME[r.k] : ''; }, id);
-await nav(A, 'diplomacy'); await A.click('#dp-tab-overview');
+await nav(A, 'diplomacy'); await dpTab(A, 'overview');
 const myRep = await repName(ua);
 check('the Overview shows your reputation', !!myRep && await until(async () => (await text(A, '#dp-p-overview .rep-card')).includes(myRep)), myRep);
 const bRep = await repName(ub);
-await A.click('#dp-tab-relations'); await A.click('[data-act="dp-relf"][data-v="all"]');
+await dpTab(A, 'relations'); await A.click('[data-act="dp-relf"][data-v="all"]');
 check('Relations shows each player’s reputation', !!bRep && await until(() => A.evaluate(([ub, name]) => [...document.querySelectorAll('.dp-rel')].some(li => li.querySelector(`[data-act="visit"][data-id="${ub}"]`) && [...li.querySelectorAll('.rep-chip')].some(c => c.textContent.trim() === name)), [ub, bRep])), bRep);
 await A.click(`#dp-p-relations [data-act="visit"][data-id="${ub}"]`);
 check('and so does its page', await until(async () => (await text(A, '.rep-visit')).includes(bRep)));

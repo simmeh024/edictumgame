@@ -22,11 +22,24 @@ come from the player's seed. The chance of one roll is `npcWarP`, shared by the 
 goodwill of −5 or better would stop it, and a non-aggression pact always does. Warnings show in the tab's cables,
 in **Waiting for you** and on the bell (`NOTIF_SOURCES`, label "Embassies").
 
+## What waits, and the bell
+
+A mission whose builders wait for materials counts as something waiting (`emWaiting`): a stage to give to, its works
+not begun, in a level under way. That is the outpost being set up, or a later level once one of its stages is done or
+given to. An open mission whose next level is not begun waits on no one, because going up is the player's choice. Each one
+counts on the menu's Diplomacy ball, on the Embassies tab and its Nations group, and as a line in **Waiting for you**
+with a button that opens the mission.
+
+When works end (`emAdvance`), the mission keeps when (`f`). For two weeks the bell says what they finished (`emDone`):
+a level open ("Your outpost in … is open."), or a stage done and the next one waiting for materials. As every bell
+entry does, it lights the menu's news dot until it is read.
+
 ## The record (the shared half)
 
-- `n.ems = {<host id>: {l, s, g, u, us, o, dt, ap, apt}}`: levels finished (0–3), stages finished of the next level,
-  materials given to the stage in progress, when its works end and began, opened, goodwill counted to, and the host's
-  army as last measured (Foreign Office and up, every two days).
+- `n.ems = {<host id>: {l, s, g, u, us, o, dt, ap, apt, f}}`: levels finished (0–3), stages finished of the next
+  level, materials given to the stage in progress, when its works end and began, opened, goodwill counted to, the
+  host's army as last measured (Foreign Office and up, every two days), and when the last works ended (since
+  11 December 2026, for the bell). Loading keeps only these fields (`emNorm`).
 - `n.emh`: the highest level reached (keeps the unlocks when a mission closes); `n.em3`: the most Embassies at once.
 - `n.emx = {<opener id>: when}`: missions this nation has expelled. Expelling costs the host 5 goodwill with the
   opener (`EM_EXPEL_GW`); the opener's mission does nothing until it is let back.

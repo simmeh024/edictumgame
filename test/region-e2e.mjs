@@ -3,7 +3,7 @@
 // arrow keys; the Nations tab's search, filters, paging and quick look; a welcome letter begun from the Overview;
 // the message board's replies and reactions, kept by the server, and the bell's notice of a reply; the Alliances
 // tab's joining column, and joining an open alliance from it.
-import { check, finish, sleep, until, player, open, ready, found, nav, text, errors, clearEmulators, register, restGet, restList, regionTab, FS_HOST, PROJECT, OUT, nationDoc } from './lib.mjs';
+import { check, finish, sleep, until, player, open, ready, found, nav, text, errors, clearEmulators, register, restGet, restList, regionTab, FS_HOST, PROJECT, OUT, nationDoc, dpTab } from './lib.mjs';
 const shot = (p, name) => p.screenshot({ path: OUT + '/region-' + name + '.png', fullPage: true }).catch(() => {});
 await clearEmulators();
 const shown = (p, sel) => p.locator(sel).first().isVisible().catch(() => false);
@@ -138,7 +138,7 @@ check('a second click takes it back', await until(async () => await rvOf(pidA, u
 await regionTab(B, 'alliances');
 check('with no alliance yet, the tab says so', /No player has founded an alliance/.test(await text(B, '#rgn-p-alliances')));
 check('A grows to 12 million', await grow(A, ua));
-await nav(A, 'diplomacy'); await A.click('#dp-tab-alliance');
+await nav(A, 'diplomacy'); await dpTab(A, 'alliance');
 await A.fill('#al-f-name', 'The Open Hand');
 await A.click('[data-act="dp-acc"][data-pre="f"][data-v="open"]');
 await A.click('#al-form button[type="submit"]');

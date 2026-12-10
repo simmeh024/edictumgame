@@ -236,6 +236,28 @@ Since 10 December 2026 a **Foreign Affairs** tab follows Alliance: the alliance'
 of the same type in every region, their shared channels (also in the chat's Diplomacy category), forums and joint
 communiques. See docs/diplomatic-relations.md.
 
+Since 11 December 2026 the eleven tabs sit in five groups (`DP_GROUPS`), because one row of them no longer fitted:
+
+| Group | Pages |
+| --- | --- |
+| Overview | Overview |
+| Alliance | Alliance, Foreign Affairs |
+| Nations | Relations, Embassies, Gifts |
+| Agreements | Treaties, Ventures, Land |
+| Conflict | Wars, Sanctions |
+
+The groups make the top row (`#dp-grp-<group>`, underlined like any tab bar). Under it, the open group's pages show as
+pills (`#dp-tab-<page>`); a group of one page has no second row. Every group's row is drawn and the others are hidden,
+so turning a page only switches what shows. A group opens on the page last open in it (`AL.gp`), else its first.
+Links (`#diplomacy/<page>`), the bell and the buttons on the page still name a page; its group opens with it. A tab
+that a later part adds to `DP_TABS` without a place in `DP_GROUPS` goes to a group of its own, More.
+
+A page's figure is `dpBadges`: the page's own (`dpBadgeBase`) plus what later parts add through `DP_BADGES`
+(Embassies, Foreign Affairs). A group's figure is the sum of its pages'. Each Diplomacy entry of the menu's ball
+(`nvxCompute`) points at its page with `dpAt(page)`: the ball shows on the page's group while another group is open,
+and on the page's own pill once it is. Where the ball shows, the grey figure beside it is hidden. In tests,
+`dpTab(page, k)` in `test/lib.mjs` clicks the group and then the page.
+
 ## Deploying
 
 Nothing to set up by hand. Merging deploys the changed functions (`civic`, `referee`, `accounts`, `admin`), the rules and

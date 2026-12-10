@@ -3,7 +3,7 @@
 // by the other from the waiting strip, shown on both lists, in the Region's ranking and on the public page, and
 // barring war between their members; the pact under notice, then broken at a cost in renown, in both histories; a
 // rivalry named by one and seen by the other, who may name it back.
-import { OUT, FS_HOST, PROJECT, check, finish, until, player, open, found, nav, text, register, regionTab, clearEmulators, errors } from './lib.mjs';
+import { OUT, FS_HOST, PROJECT, check, finish, until, player, open, found, nav, text, register, regionTab, clearEmulators, errors, dpTab } from './lib.mjs';
 await clearEmulators();
 const owner = { authorization: 'Bearer owner', 'content-type': 'application/json' };
 const docUrl = path => `http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/${path}`;
@@ -25,7 +25,7 @@ await put('alliances/al-south', al(ub, 'The Southern Accord', '#C8102E'));
 await put('allyOf/' + ua, { a: 'al-north', reg, t: now }); await put('allyOf/' + ub, { a: 'al-south', reg, t: now });
 
 // a pact: offered by one leader
-await nav(A, 'diplomacy'); await A.click('#dp-tab-alliance');
+await nav(A, 'diplomacy'); await dpTab(A, 'alliance');
 check('the leader sees its alliance', await until(async () => /The Northern League/.test(await text(A, '.al-head')), 15000));
 await A.click('[data-act="dp-sub"][data-v="relations"]');
 check('Relations lists the other alliance, with a pact and a rivalry to offer', await until(async () => /The Southern Accord/.test(await text(A, '#al-pane-relations')), 10000)
@@ -55,7 +55,7 @@ await A.click('[data-act="dp-ar-brk"][data-id="al-south"]');
 check('broken: gone from both, and the breaker lost renown', await until(async () => !(await relOf('al-north', 'al-south')) && !(await relOf('al-south', 'al-north')) && Number((await get('alliances/al-north'))?.xp?.integerValue) === 50, 10000));
 await A.click('[data-act="dp-sub"][data-v="history"]');
 check('its history says who broke it', await until(async () => /The pact with The Southern Accord was broken by Northmark/.test(await text(A, '.al-log')), 8000));
-await nav(B, 'diplomacy'); await B.click('#dp-tab-alliance'); await B.click('[data-act="dp-sub"][data-v="history"]');
+await nav(B, 'diplomacy'); await dpTab(B, 'alliance'); await B.click('[data-act="dp-sub"][data-v="history"]');
 check('and so does the other’s', await until(async () => /The pact with The Northern League was broken by Northmark/.test(await text(B, '.al-log')), 8000));
 // a rivalry: named by one, seen by the other
 await A.click('[data-act="dp-sub"][data-v="relations"]');

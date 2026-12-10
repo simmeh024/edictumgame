@@ -3,7 +3,7 @@
 // under the lines (a long draft, the answer bar, a taller writing box) keeps the newest line in sight; only the reader's
 // own scrolling lets go of the bottom, a new line then waits behind Latest lines, and writing goes back down.
 //   npm run test:chat-scroll
-import { player, open, found, register, until, check, finish, text, clearEmulators, sleep, nav, nationDoc, FS_HOST, PROJECT } from './lib.mjs';
+import { player, open, found, register, until, check, finish, text, clearEmulators, sleep, nav, nationDoc, FS_HOST, PROJECT, dpTab } from './lib.mjs';
 await clearEmulators();
 const B = await player('writer'), C = await player('reader');
 /* Mobile browsers can resize the visual viewport without resizing the layout viewport. Keep a controllable
@@ -106,7 +106,7 @@ check('and the reader joins it', joined.ok, JSON.stringify(joined));
 const alLine = (x, t, a = uidB, nm = 'Chatterly') => ({ a: s(a), nm: s(nm), x: s(x), t: n(t) });
 await Promise.all(Array.from({ length: 50 }, (_, i) => put(`alliances/${aid}/chat/aseed${String(i).padStart(3, '0')}`, alLine('Ally ' + words(i), T0 + i * 60000))));
 check('the reader is a member', await until(() => C.evaluate(() => !!G.ALX().alMine()), 20000));
-await nav(C, 'diplomacy'); await C.click('#dp-tab-alliance');
+await nav(C, 'diplomacy'); await dpTab(C, 'alliance');
 await C.waitForSelector('[data-act="dp-sub"][data-v="channel"]', { timeout: 20000 }); await C.click('[data-act="dp-sub"][data-v="channel"]');
 check('the channel opens with its messages', await until(async () => /Ally Line 49/.test(await text(C, '#al-chat')), 20000));
 check('on its newest message', await until(() => atEnd(C, '#al-chat')), String(await gap(C, '#al-chat')));
@@ -115,7 +115,7 @@ check('a new message follows at once', await until(async () => /Allies, the grai
 await C.evaluate(() => G.render());
 check('the page drawn anew keeps the newest message in sight', await until(() => atEnd(C, '#al-chat')), String(await gap(C, '#al-chat')));
 await nav(C, 'cities'); await nav(C, 'diplomacy');
-if (!(await C.$('#al-chat'))) { await C.click('#dp-tab-alliance'); await C.click('[data-act="dp-sub"][data-v="channel"]'); }
+if (!(await C.$('#al-chat'))) { await dpTab(C, 'alliance'); await C.click('[data-act="dp-sub"][data-v="channel"]'); }
 check('opened again from another page, the newest message', await until(async () => !!(await C.$('#al-chat')) && await atEnd(C, '#al-chat')), String(await gap(C, '#al-chat')));
 /* the reader scrolls up. The channel is brought into view first: the Alliance tab above it (its looks, plaza and chronicle)
    can leave the box's middle below the fold, where the wheel turns the page and not the box. Then wait for the box to

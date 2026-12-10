@@ -3,7 +3,7 @@
 // shared channel on the relationship's page and in the chat drawer's Diplomacy category; a forum topic and its reply; a
 // joint communique drafted, approved by both and published on the public page; the admin page lists it and finds the
 // record sound; the leader severs, and both slots are free; Foreign Affairs fits a phone. No page errors.
-import { check, finish, until, player, open, found, nav, text, clearEmulators, register, setClaims, ready, nationDoc, FS_HOST, PROJECT, OUT } from './lib.mjs';
+import { check, finish, until, player, open, found, nav, text, clearEmulators, register, setClaims, ready, nationDoc, FS_HOST, PROJECT, OUT, dpTab } from './lib.mjs';
 const shot = (p, name) => p.screenshot({ path: OUT + '/fa-' + name + '.png', fullPage: false }).catch(() => {});
 await clearEmulators();
 const owner = { authorization: 'Bearer owner', 'content-type': 'application/json' };
@@ -23,13 +23,13 @@ async function grow(p, uid, pop) {
 }
 const tabTo = async (p, ty) => { await p.click(`.al-tyt [data-act="dp-alty"][data-v="${ty}"]`); await until(async () => (await p.evaluate(() => G.ALX().AL.ty)) === ty, 4000); };
 async function foundAl(p, ty, name) {
-  await nav(p, 'diplomacy'); await p.click('#dp-tab-alliance'); await p.waitForSelector('.al-tyt');
+  await nav(p, 'diplomacy'); await dpTab(p, 'alliance'); await p.waitForSelector('.al-tyt');
   await tabTo(p, ty); await p.fill('#al-f-name', name);
   await p.click('#al-form button[type="submit"]');
   return until(async () => (await text(p, '.al-head')).includes(name), 15000);
 }
 const mine = (p, ty) => p.evaluate(ty => { const A = G.ALX().seatsOf(G.myId())[ty]; return A ? A.id : ''; }, ty);
-const foreign = async (p, sub) => { await nav(p, 'diplomacy'); await p.click('#dp-tab-foreign'); await p.waitForSelector('#dp-p-foreign .fa-nav', { timeout: 15000 }); if (!sub) return; if (await p.$('#dp-p-foreign [data-act="fa-back"]')) await p.click('#dp-p-foreign [data-act="fa-back"]'); await p.click(`#dp-p-foreign [data-act="fa-sub"][data-v="${sub}"]`); };
+const foreign = async (p, sub) => { await nav(p, 'diplomacy'); await dpTab(p, 'foreign'); await p.waitForSelector('#dp-p-foreign .fa-nav', { timeout: 15000 }); if (!sub) return; if (await p.$('#dp-p-foreign [data-act="fa-back"]')) await p.click('#dp-p-foreign [data-act="fa-back"]'); await p.click(`#dp-p-foreign [data-act="fa-sub"][data-v="${sub}"]`); };
 const pane = p => text(p, '#dp-p-foreign');
 const openChat = async p => { if (!(await p.$('#rgc-dock:not([hidden])'))) await p.click('.rgc-btn'); await p.waitForSelector('#rgc-dock:not([hidden])'); };
 
@@ -45,7 +45,7 @@ const aA = await mine(A, 'culture'), aB = await mine(B, 'culture'), aC = await m
 
 // Foreign Affairs, live with no switch
 await foreign(A);
-check('Foreign Affairs follows Alliance on the Diplomacy page', await A.evaluate(() => [...document.querySelectorAll('.dp-tabs [role="tab"], .dp-tabs button')].map(b => b.id).join(' ')).then(s => /dp-tab-alliance dp-tab-foreign/.test(s)));
+check('Foreign Affairs follows Alliance on the Diplomacy page, in the Alliance group', await A.evaluate(() => document.getElementById('dp-grp-alliance').dataset.tabs + ' | ' + [...document.querySelectorAll('#dp-subt-alliance [role="tab"]')].map(b => b.id).join(' ')).then(s => s === 'alliance foreign | dp-tab-alliance dp-tab-foreign'));
 check('its overview speaks for the leader’s alliance, with the Patron’s title', await until(async () => /The Lantern Circle/.test(await pane(A)) && /Patron/.test(await pane(A)), 10000));
 await shot(A, 'overview');
 
