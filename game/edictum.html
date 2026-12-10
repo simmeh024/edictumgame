@@ -91453,7 +91453,7 @@ function cxTerrainHTML(ct){
   icons.Forest='<path d="M8 1 3 9h3l-2 3h8l-2-3h3L8 1ZM8 12v3"/>';icons.Desert='<circle cx="12" cy="4" r="2"/><path d="M1 12c3-3 5-3 8 0s4 2 6 0M2 14h12"/>';
   const colors={Forest:'#387d52',Desert:'#b88642',Coastal:'#3b8992',Mountain:'#7b758a',Hills:'#8a8057',Plains:'#77965b'};
   const labels=cxTerrain(ct),a=colors[labels[0]],b=colors[labels[1]||labels[0]];
-  return labels.length?`<span class="cx-terrain" style="--terrain-a:color-mix(in srgb,${a} 28%,var(--sheet));--terrain-b:color-mix(in srgb,${b} 28%,var(--sheet))">${labels.map(label=>`<span class="cx-terrain-tag"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[label]}</svg>${label}</span>`).join('')}</span>`:'';
+  return labels.length?`<span class="cx-terrain" style="--terrain-a:color-mix(in srgb,${a} 48%,var(--sheet));--terrain-b:color-mix(in srgb,${b} 48%,var(--sheet))">${labels.map(label=>`<span class="cx-terrain-tag"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[label]}</svg>${label}</span>`).join('')}</span>`:'';
 }
 function cxItem(ct,T,now,on){
   const b=blkOf(ct,T),u=blkUsed(ct),cur=ct.prog.find(x=>x.s<=now)||ct.prog[0],band=ct.mood!=null&&ct.active?cxBand(ct.mood):null,ev=cxEvDue(ct,now);
