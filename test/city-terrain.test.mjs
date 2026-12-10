@@ -21,7 +21,11 @@ test('city labels show coast independently of the city hex terrain',()=>{
   assert.deepEqual(terrain(undefined),[]);
 });
 test('the labels are readable in city navigation, overview cards and details',()=>{
-  assert.match(context.cxTerrainHTML({c:2}),/>Coastal<\/span>.*>Mountain<\/span>/);
+  const mixed=context.cxTerrainHTML({c:2});
+  assert.match(mixed,/>Coastal<\/span>.*>Mountain<\/span>/);
+  assert.equal((mixed.match(/<svg/g)||[]).length,1);
+  assert.equal((mixed.match(/<g transform/g)||[]).length,2);
+  assert.equal((context.cxTerrainHTML({c:1}).match(/<svg/g)||[]).length,1);
   assert.match(html,/function cxItem\([\s\S]*?\$\{cxTerrainHTML\(ct\)\}/);
   assert.match(html,/function cxCardHTML\([\s\S]*?\$\{cxTerrainHTML\(ct\)\}/);
   assert.match(html,/<div class="cx-terrain-title"><h3 class="city-n">\$\{esc\(ct\.nm\)\}<\/h3>\$\{cxTerrainHTML\(ct\)\}/);
