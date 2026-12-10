@@ -9990,7 +9990,9 @@ body:has(.shop-bagbar) .toast{top:calc(64px + env(safe-area-inset-top,0px));bott
 .cx-more{margin:10px 0 18px;font-size:14px}
 .cx-more summary{cursor:pointer;color:var(--ink-2);padding:6px 0;min-height:32px}
 .cx-more[open] summary{margin-bottom:6px}
-.cx-wrap{display:grid;grid-template-columns:250px minmax(0,1fr);gap:18px;align-items:start}
+/* A little more room for city names and their terrain badges, without widening other pages. */
+.wrap:has(.cx-v-city){max-width:1100px}
+.cx-wrap{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;align-items:start}
 .cx-main,.cx-list,.cx-detail{min-width:0}
 .cx-list{display:flex;flex-direction:column;gap:6px;position:sticky;top:12px}
 .cx-list-h{margin:10px 0 2px}
