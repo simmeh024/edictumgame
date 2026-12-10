@@ -36,8 +36,8 @@ test('alliance types: the game and the server share the projects of each type, t
   assert.deepEqual(G.xpTy, R.AL_XP_TY);
   assert.deepEqual(G.studies, R.AL_STUDIES); assert.equal(G.studyDays, R.AL_STUDY_DAYS);
   assert.deepEqual(G.ctLevels, R.AL_CT_LEVELS, 'the customs union’s tariff levels');
-  /* seats: one at any size, the fourth at 50 million */
-  assert.deepEqual([0, 9.9, 10, 24, 25, 49, 50, 900].map(R.alSeats), [1, 1, 2, 2, 3, 3, 4, 4]);
+  /* seats: two at any size, then 7.5 and 10 million */
+  assert.deepEqual([0, 7.49, 7.5, 9.99, 10, 900].map(R.alSeats), [2, 2, 3, 3, 4, 4]);
   /* every study the game describes is one the server runs, and the other way round */
   const ui = vm.runInNewContext('(' + html.match(/const AL_STUDY_UI=(\{[\s\S]*?\});/)[1] + ')');
   assert.deepEqual(Object.keys(ui).sort(), Object.keys(R.AL_STUDIES).sort());

@@ -37,7 +37,7 @@ const ua = await open(A); await found(A, 'Quorvale');
 const ub = await open(B); await found(B, 'Thessily');
 await register(A, { old: true }); await register(B, { old: true });
 check('the first nation reaches 30 million (three seats)', await grow(A, ua, 30));
-check('the second reaches 12 million (two seats)', await grow(B, ub, 12));
+check('the second reaches 6 million (two seats)', await grow(B, ub, 6));
 
 // the Alliance tab: four type tabs, each with its mark
 await nav(A, 'diplomacy'); await dpTab(A, 'alliance');
@@ -78,7 +78,7 @@ await subTo(A, 'festival');
 check('its festival names the host in turn', await until(async () => /hosts it/.test(await text(A, '#al-pane-festival')) && /Hosts in turn/.test(await text(A, '#al-pane-festival')), 6000));
 await shot(A, 'festival');
 await tabTo(B, 'culture');
-check('12 million people allow no third seat', /alliances its people allow/.test(await text(B, '#dp-p-alliance')) && !await B.$(`.al-cards2 [data-act="dp-join"][data-id="${C}"]`));
+check('6 million people allow no third seat', /next slot opens at 7\.5 million/.test(await text(B, '#dp-p-alliance')) && !await B.$(`.al-cards2 [data-act="dp-join"][data-id="${C}"]`));
 
 // the chat: the Alliance tab's list has each alliance's channel, each with its type's mark and its own count
 const tabWords = p => chatMenu(p, 'ally');

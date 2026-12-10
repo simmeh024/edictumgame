@@ -1008,15 +1008,23 @@ test('Alliance types: one alliance of each type, as many as the people allow; a 
   await db.doc('nations/' + f.uid).update({ pop: 50 });
   const D = (await civic(f, { op: 'alFound', name: 'Shield ' + id(), ty: 'def', acc: 'open' })).aid;
   const T = (await civic(g, { op: 'alFound', name: 'Ledger ' + id(), ty: 'trade', acc: 'open' })).aid;
-  /* b joins both: a defence pact and a trade bloc (10 million people allow two) */
+  await db.doc('nations/' + b.uid).update({ pop: 1 });
+  /* b joins both: two alliances are available at any population */
   assert.equal((await civic(b, { op: 'alRequest', aid: D })).joined, true);
   assert.equal((await civic(b, { op: 'alRequest', aid: T })).joined, true);
   let X = await ix(b); assert.equal(X.v, 2); assert.equal(X.s.def, D); assert.equal(X.s.trade, T); assert.equal(X.a, D, 'the first alliance is the one worn');
-  /* a third needs 25 million people */
+  /* a third needs 7.5 million people */
   const C = (await civic(f, { op: 'alFound', name: 'Muse ' + id(), ty: 'culture', acc: 'open' })).aid;
   await rejects(civic(b, { op: 'alRequest', aid: C }), 'al_seats');
-  await db.doc('nations/' + b.uid).update({ pop: 25 });
+  await db.doc('nations/' + b.uid).update({ pop: 7.5 });
   assert.equal((await civic(b, { op: 'alRequest', aid: C })).joined, true);
+  /* accepting an invitation for a fourth alliance requires 10 million */
+  const R = (await civic(f, { op: 'alFound', name: 'Study ' + id(), ty: 'research', acc: 'invite' })).aid;
+  await civic(f, { op: 'alInvite', aid: R, id: b.uid });
+  await assert.rejects(civic(b, { op: 'alRequest', aid: R }), e => e.code === 'al_seats' && /10 million/.test(e.message));
+  await db.doc('nations/' + b.uid).update({ pop: 10 });
+  assert.equal((await civic(b, { op: 'alRequest', aid: R })).joined, true);
+  await civic(f, { op: 'alLeave', aid: R, disband: true });
   /* the code worn in chat: one of its alliances, never another's */
   assert.equal((await civic(b, { op: 'alWear', aid: T })).a, T);
   assert.equal((await ix(b)).a, T);

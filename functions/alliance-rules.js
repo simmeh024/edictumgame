@@ -30,8 +30,8 @@ export const AL_PROJECTS = {
 export const AL_TY_PJ = { hall: '', chronicle: '', arsenal: 'def', beacon: 'def', fleet: 'def', market: 'trade', granary: 'trade', exchange: 'trade',
   embassy: 'culture', theatre: 'culture', academy: 'research', observatory: 'research', cipher: 'research' };
 /* seats: a nation belongs to at most one alliance of each type, and to as many alliances as its people allow: the
-   first at any size, the second at 10 million, the third at 25 and the fourth at 50 (the saved pop) */
-export const AL_SEAT_POP = [0, 10, 25, 50];
+   first two at any size, the third at 7.5 million and the fourth at 10 million (the saved pop) */
+export const AL_SEAT_POP = [0, 0, 7.5, 10];
 export const alSeats = pop => AL_SEAT_POP.filter(p => (Number(pop) || 0) >= p - 1e-6).length;
 /* an alliance that takes a type some members already hold elsewhere: each of them leaves one of the two within a
    week (the seat stays with the alliance they were in first), or leaves the one that changed. A type changes at most

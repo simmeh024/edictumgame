@@ -27246,7 +27246,7 @@ function joinAlliance(aid,note){
   if(A.members.some(m=>warWith(m).war)){AL.msg=`You are at war with a member of ${A.name}. Make peace first.`;alPaint();return;}
   const ty=A.ty||'def',have=alMine(null,ty);
   if(have&&have!==A){AL.msg=`You are already in a ${AL_TY_UI[ty].n.toLowerCase()}, ${have.name}. A nation belongs to one alliance of each type: leave it first, or join an alliance of another type.`;alPaint();return;}
-  if(alSeatsHeld(myId())>=alSeatsFor(popNow(S.nation))){AL.msg=alSeatsMsg();alPaint();return;}
+  if(alSeatsHeld(myId())>=alSeatsFor(popNow(S.nation))){AL.msg=alSeatsMsg();toast(AL.msg);alPaint();return;}
   if(A.legacy){alMigrateNow(A);AL.msg=`${A.name} is moving to the new alliance office. Try again in a moment.`;alPaint();return;}
   return alAct('alRequest',{aid,x:String(note||'').slice(0,200)},r=>{
     if(r.joined){alLog('aljoin',aid,A.name);AL.tab='alliance';AL.ty=ty;AL.sub='members';toast(`${S.nation.name} has joined ${A.name}.`);}
@@ -27256,7 +27256,7 @@ function alDecline(aid){return alAct('alCancel',{aid,decline:true});}
 function alCancelRequest(aid){return alAct('alCancel',{aid});}
 function alAnswerRequest(id,yes,aid){const A=alById(aid)||alMine();if(!A||!A.srv)return;return alAct('alAnswer',{aid:A.id,id,yes:!!yes},r=>{/* the admission is noted from its membership (alAdmitSync) */if(yes&&r.why==='seats')toast(`${nameOf(id)} is in as many alliances as its people allow.`);else if(yes&&r.why==='gone')toast(`${nameOf(id)} has joined another ${AL_TY_UI[A.ty]?AL_TY_UI[A.ty].n.toLowerCase():'alliance'} or left the region.`);});}
 /* how many alliances the player's people allow, and when the next opens */
-function alSeatsMsg(){const pop=popNow(S.nation),k=alSeatsFor(pop),nx=alSeatNext(pop);return `Your nation is in ${k===1?'the one alliance':'the '+k+' alliances'} its people allow.${nx?` Another opens at ${fmtPopShort(nx)} people.`:''}`;}
+function alSeatsMsg(){const nx=alSeatNext(popNow(S.nation));return `Your nation has no free alliance slot.${nx?` The next slot opens at ${fmtPopShort(nx)} people. Grow your population or leave an alliance first.`:' Leave an alliance first.'}`;}
 function leaveAlliance(aid){
   const A=alById(aid)||alMine();S.confirmLeave=false;
   if(!A){render();return;}
@@ -100582,7 +100582,7 @@ const AL_RULES={levels:[0,100,250,500,900,1500,2400,3600,5200,7500],officers:5,
   /* alliance types (21 November 2026): the type each project belongs to, the people each seat needs, a clash's week,
      the vote's two days and the week between changes, each type's own renown, and a research accord's studies */
   tyPj:{hall:'',chronicle:'',arsenal:'def',beacon:'def',fleet:'def',market:'trade',granary:'trade',exchange:'trade',embassy:'culture',theatre:'culture',academy:'research',observatory:'research',cipher:'research'},
-  seatPop:[0,10,25,50],clash:604800000,vote:172800000,typeWait:604800000,ctLevels:[10,20,30],
+  seatPop:[0,0,7.5,10],clash:604800000,vote:172800000,typeWait:604800000,ctLevels:[10,20,30],
   xpTy:{def:{battle:2,call:2},trade:{deal:2},culture:{gift:2},research:{active:2}},
   studies:{agri:{cost:{food:120,goods:40}},eng:{cost:{goods:100,timber:60}},war:{cost:{iron:90,oil:40}},logi:{cost:{goods:80,food:60}},crypt:{cost:{goods:70,oil:50}}},studyDays:7,
   /* alliance roles (4 December 2026): the offices and their seats at levels 1, 4 and 7, each duty's offices, the type
@@ -101124,7 +101124,7 @@ function dpOverview(now){
       <li><b>Trade.</b> A deal swaps what you have spare for what you lack, and counts as friendship.<button type="button" class="btn ghost sm" data-act="go" data-v="trade">Trade</button></li>
       <li><b>Grow.</b> Edicts that help the economy and your people bring the milestone closer.<button type="button" class="btn ghost sm" data-act="go" data-v="issues">Edicts</button></li></ul></section>`:'';
   const how=`<section class="dp-how${AL.how?' open':''}"><button type="button" class="dp-how-b" data-act="dp-how" aria-expanded="${!!AL.how}"><span class="h2">How alliances work</span><span class="hint">${AL.how?'Hide':'Show'}</span></button>${AL.how?`<div class="dp-how-x">
-    <p><b>One of each type.</b> A nation belongs to at most one alliance of each type: a defence pact, a trade bloc, a cultural union and a research accord. Its people decide how many: the first at any size, the second at ${fmtPopShort(AL_RULES.seatPop[1])}, the third at ${fmtPopShort(AL_RULES.seatPop[2])} and the fourth at ${fmtPopShort(AL_RULES.seatPop[3])} people.</p>
+    <p><b>One of each type.</b> A nation belongs to at most one alliance of each type: a defence pact, a trade bloc, a cultural union and a research accord. Its people decide how many: the first two at any size, the third at ${fmtPopShort(AL_RULES.seatPop[2])} and the fourth at ${fmtPopShort(AL_RULES.seatPop[3])} people.</p>
     <p><b>Only a defence pact fights together.</b> Attack one of its members and you are at war with all of them: their armies join each other’s attacks and defend each other’s land, and a member attacked sends the others a call to arms. Trade blocs, cultural unions and research accords share their bonuses, never their wars.</p>
     <p><b>Types.</b> ${AL_TY_KEYS.map(t=>`${alTyMark(t,'',true)}<b>${esc(AL_TYPES[t].n)}:</b> ${esc(AL_TYPES[t].d)}`).join(' ')}</p>
     <p><b>Changing the type.</b> The leader puts a new type to the members’ vote, which runs two days (an alliance of one player changes at once), and a type changes at most once a week. A member already in an alliance of the new type has a week to leave one of the two; until then only the first counts, and after that it leaves the one that changed.</p>
@@ -101395,7 +101395,7 @@ function alJoinHTML(ty,now){
   const pop=popNow(S.nation,now),room=alSeatsHeld(me)<alSeatsFor(pop);
   const card=B=>{const D=B.doc,isInv=inv.includes(B),isAsk=asked.includes(B),full=alFull(B),flags=B.members.slice(0,8).map(id=>{const x=findNation(id);return x?`<span class="mflag sm" title="${esc(x.n.name)}">${flagSVG(x.n.flag,'')}</span>`:'';}).join('');
     let act;
-    if(isInv)act=`<button type="button" class="btn sm" data-act="dp-join" data-id="${esc(B.id)}"${alBusy('alRequest')}${full||!room?' disabled':''}>Join</button><button type="button" class="btn ghost sm" data-act="dp-decline" data-id="${esc(B.id)}">Decline</button>`;
+    if(isInv)act=`<button type="button" class="btn sm" data-act="dp-join" data-id="${esc(B.id)}"${alBusy('alRequest')}${full?' disabled':''}>Join</button><button type="button" class="btn ghost sm" data-act="dp-decline" data-id="${esc(B.id)}">Decline</button>`;
     else if(isAsk)act=`<span class="chip">Request sent</span><button type="button" class="linkish small" data-act="dp-cancel" data-id="${esc(B.id)}">Cancel</button>`;
     else if(full)act=`<span class="hint">No place left</span>`;
     else if(!room)act='';
@@ -102143,8 +102143,8 @@ function alLetterHTML(B,now){
     ${open?'':`<button type="button" class="btn sm al-ltr-btn" data-act="al-ltr-open" data-id="${esc(B.id)}">Break the seal</button>`}</div>`;
   const sheet=open?`<div class="al-ltr-sheet">${alBanner(D)}<div class="al-ltr-b"><p class="eyebrow">${alTyMark(B.ty,'',true)}An invitation</p><h3 class="al-ltr-h">${esc(B.name)}</h3>${D.mo?`<p class="al-motto">“${esc(D.mo)}”</p>`:''}
     <p>${esc(U.lead)} ${L?esc(L.n.name):'of the alliance'} invites ${esc(S.nation.name)} to join ${esc(B.name)}: ${B.members.length} ${B.members.length===1?'member':'members'}, ${alPlaces(D)} places, level ${alLevel(D.xp)}.</p>
-    <p class="hint">${esc(AL_TYPES[B.ty].d)}</p><p class="al-card2-f">${flags}</p>
-    <div class="row"><button type="button" class="btn sm" data-act="dp-join" data-id="${esc(B.id)}"${alBusy('alRequest')}${full||!room?' disabled':''}>Join</button><button type="button" class="btn ghost sm" data-act="dp-decline" data-id="${esc(B.id)}">Decline</button><button type="button" class="linkish small" data-act="al-page" data-id="${esc(B.id)}">See the alliance</button></div>
+    <p class="hint">${esc(AL_TYPES[B.ty].d)}</p>${room?'':`<p class="info" role="status">${esc(alSeatsMsg())}</p>`}<p class="al-card2-f">${flags}</p>
+    <div class="row"><button type="button" class="btn sm" data-act="dp-join" data-id="${esc(B.id)}"${alBusy('alRequest')}${full?' disabled':''}>Join</button><button type="button" class="btn ghost sm" data-act="dp-decline" data-id="${esc(B.id)}">Decline</button><button type="button" class="linkish small" data-act="al-page" data-id="${esc(B.id)}">See the alliance</button></div>
     <p class="al-ltr-sig">${alSealSVG(B,'sm')}<span>${esc(alCode(B.name,D.tg))}</span></p></div></div>`:'';
   return `<li class="al-ltr al-th-${esc(B.ty)}${open?' open':''}${AL.ltrJust===B.id?' just':''}" style="${alVars(D)}">${env}${sheet}</li>`;
 }
