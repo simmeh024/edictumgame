@@ -10013,6 +10013,9 @@ body:has(.shop-bagbar) .toast{top:calc(64px + env(safe-area-inset-top,0px));bott
 .cc-ctl .sw-l{margin:12px 0 6px}
 @media (max-width:640px){.cc-wrap{grid-template-columns:1fr}.cc-fig{position:static}.cc-big{width:96px}}
 .cx-it-h b{font-size:15px}
+.cx-terrain{display:inline-flex;align-items:center;flex-wrap:nowrap;margin-left:auto;border:1px solid var(--rule-2);border-radius:4px;background:linear-gradient(105deg,var(--terrain-a),var(--terrain-b));color:var(--ink);font-size:10px;font-weight:700;line-height:1.35;white-space:nowrap}.cx-terrain-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.cx-card-t .cx-terrain{margin-left:auto}
+.cx-terrain-tag{display:inline-flex;align-items:center;gap:3px;padding:2px 4px}.cx-terrain-tag+.cx-terrain-tag{border-left:1px solid var(--rule-2)}
+.cx-terrain-icon{width:15px;height:15px;flex:none;margin-left:4px}
 .cx-it-s,.cx-it-b{font-size:12.5px;color:var(--ink-3)}
 .cx-it-b{color:var(--ink-2)}
 .cx-add{border-style:dashed;background:none}
@@ -91437,6 +91440,23 @@ function cxTodo(T,mine,now,canFound){
   if(!it.length)return '';
   return `<section class="cx-todo" aria-labelledby="cx-todo-h"><p class="lbl-h" id="cx-todo-h">Needs your attention</p><div class="cx-todo-l">${it.slice(0,6).map(([t,tab,id,k])=>`<button class="chip-btn" data-act="cx-go" data-id="${esc(id)}" data-tab="${tab}" data-k="${k||''}">${esc(t)} →</button>`).join('')}${it.length>6?`<span class="hint">and ${it.length-6} more</span>`:''}</div></section>`;
 }
+/* The city hex supplies its land terrain; a coast is an independent attribute, so both can be shown. */
+function cxTerrain(ct){
+  const c=ct&&ct.c,t=Number.isInteger(c)&&c>=0&&c<MAP.T.length?MAP.T[c]:-1;
+  if(t<2||t>4)return [];
+  const out=[],bi=BIOME[c];if(bi===2)out.push('Forest');else if(bi===4)out.push('Desert');
+  if(isCoastal(c))out.push('Coastal');
+  out.push(t===4?'Mountain':t===3?'Hills':'Plains');return out.slice(0,2);
+}
+function cxTerrainHTML(ct){
+  const icons={Coastal:'<path d="M2 8c2-2 3 2 5 0s3 2 5 0M2 12c2-2 3 2 5 0s3 2 5 0"/>',Mountain:'<path d="M1 13 5.5 4l2.3 4L10 4l5 9H1Z"/>',Hills:'<path d="M1 13 5 7l3 4 2-3 5 5H1Z"/>',Plains:'<path d="M1 8c3-2 5-2 7 0s4 2 7 0M1 12h14"/>'};
+  icons.Forest='<path d="M8 1 3 9h3l-2 3h8l-2-3h3L8 1ZM8 12v3"/>';icons.Desert='<circle cx="12" cy="4" r="2"/><path d="M1 12c3-3 5-3 8 0s4 2 6 0M2 14h12"/>';
+  const colors={Forest:'#387d52',Desert:'#b88642',Coastal:'#3b8992',Mountain:'#7b758a',Hills:'#8a8057',Plains:'#77965b'};
+  const labels=cxTerrain(ct),a=colors[labels[0]],b=colors[labels[1]||labels[0]];
+  if(!labels.length)return '';
+  const icon=labels.length===1?icons[labels[0]]:`<g transform="translate(0 2) scale(.66)">${icons[labels[0]]}</g><g transform="translate(6 4) scale(.62)">${icons[labels[1]]}</g>`;
+  return `<span class="cx-terrain" style="--terrain-a:color-mix(in srgb,${a} 48%,var(--sheet));--terrain-b:color-mix(in srgb,${b} 48%,var(--sheet))"><svg class="cx-terrain-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>${labels.map(label=>`<span class="cx-terrain-tag">${label}</span>`).join('')}</span>`;
+}
 function cxItem(ct,T,now,on){
   const b=blkOf(ct,T),u=blkUsed(ct),cur=ct.prog.find(x=>x.s<=now)||ct.prog[0],band=ct.mood!=null&&ct.active?cxBand(ct.mood):null,ev=cxEvDue(ct,now);
   const occ=!ct.active||!cxOk(ct,T)&&ct.fid===myId(),idle=!occ&&ct.fid===myId()&&!ct.prog.length&&u<b.n;
@@ -91445,7 +91465,7 @@ function cxItem(ct,T,now,on){
   /* its blocks in their upgrade colours, and a bar for the building under way (or else for the upgrade) */
   const run=!occ&&cur&&cur.s<=now&&cur.d>now,pct=run?clamp((now-cur.s)/Math.max(1,cur.d-cur.s)*100,0,100):0;
   const blks=cxBlks(ct,b.n,up),upBar=!run&&up?`<span class="bar cx-it-bar cx-it-ubar ugb-${up.c}"><i data-live="buildbar" data-s="${up.s}" data-d="${up.d}" style="width:${clamp((now-up.s)/Math.max(1,up.d-up.s)*100,0,100).toFixed(1)}%"></i></span>`:'';
-  return `<button class="cx-item${on?' on':''}${idle?' idle':''}" data-act="cx-sel" data-id="${esc(ct.id)}" aria-current="${on?'true':'false'}"><span class="cx-it-h">${ct.rec&&ct.fn?ccSVG(ct,'cc-s'):''}<b>${esc(ct.nm)}</b>${ct.cap?'<span class="chip">Capital</span>':''}${ct.rec&&ct.rec.cq?`<span class="chip" title="Taken from ${esc(ct.rec.cq)}; it does not count against your cities">Captured</span>`:''}${ct.strike?'<span class="chip war">On strike</span>':''}${ev?'<span class="cx-dot" title="A matter waits for you" aria-label="A matter waits for you">!</span>':''}</span><span class="cx-it-s">${ct.active?cpFmt(b.pop)+' people · ':''}${u}/${b.n} blocks${band?` · <span class="cx-mood-t ${band[3]}">${band[1]}</span>`:''}</span>${b.n&&ct.active?`<span class="cx-blks" aria-hidden="true">${blks}</span>`:''}${st||idle?`<span class="cx-it-b">${cur&&!occ?bldIco(cur.k,'b-ic-xs'):''}${st?`<span class="cx-it-st">${esc(st)}</span>`:''}${idle?'<span class="cx-it-idle">Builders idle</span>':''}</span>`:''}${up?`<span class="cx-it-b cx-it-up">${cxUpLine(up,now,true)}</span>`:''}${run?`<span class="bar cx-it-bar"><i data-live="buildbar" data-s="${cur.s}" data-d="${cur.d}" style="width:${pct.toFixed(1)}%"></i></span>`:upBar}</button>`;
+  return `<button class="cx-item${on?' on':''}${idle?' idle':''}" data-act="cx-sel" data-id="${esc(ct.id)}" aria-current="${on?'true':'false'}"><span class="cx-it-h">${ct.rec&&ct.fn?ccSVG(ct,'cc-s'):''}<b>${esc(ct.nm)}</b>${ct.cap?'<span class="chip">Capital</span>':''}${ct.rec&&ct.rec.cq?`<span class="chip" title="Taken from ${esc(ct.rec.cq)}; it does not count against your cities">Captured</span>`:''}${ct.strike?'<span class="chip war">On strike</span>':''}${ev?'<span class="cx-dot" title="A matter waits for you" aria-label="A matter waits for you">!</span>':''}${cxTerrainHTML(ct)}</span><span class="cx-it-s">${ct.active?cpFmt(b.pop)+' people · ':''}${u}/${b.n} blocks${band?` · <span class="cx-mood-t ${band[3]}">${band[1]}</span>`:''}</span>${b.n&&ct.active?`<span class="cx-blks" aria-hidden="true">${blks}</span>`:''}${st||idle?`<span class="cx-it-b">${cur&&!occ?bldIco(cur.k,'b-ic-xs'):''}${st?`<span class="cx-it-st">${esc(st)}</span>`:''}${idle?'<span class="cx-it-idle">Builders idle</span>':''}</span>`:''}${up?`<span class="cx-it-b cx-it-up">${cxUpLine(up,now,true)}</span>`:''}${run?`<span class="bar cx-it-bar"><i data-live="buildbar" data-s="${cur.s}" data-d="${cur.d}" style="width:${pct.toFixed(1)}%"></i></span>`:upBar}</button>`;
 }
 /* the upgrade, retool or economy level under way in one of the player's cities (each city works on one at a time),
    for the list of cities and the table: its building, start, end, the colour being fitted and its words */
@@ -91550,7 +91570,7 @@ function cityCard(ct,T,n,st,now){
   const all=cxOrder(),i=all.findIndex(c=>c.id===ct.id&&c.fid===ct.fid),nb=d=>all[((i<0?0:i)+d+all.length)%all.length];
   const tabBtn=([k,l],j)=>`<button class="stab${tab===k?' on':''}" role="tab" aria-selected="${tab===k}" data-act="cx-tab" data-k="${k}">${l}${k==='ppl'&&ev?' <span class="cx-dot" aria-label="A matter waits">!</span>':''}<span class="cx-k" aria-hidden="true">${j+1}</span></button>`;
   const sw=all.length>1?`<div class="cx-sw"><button type="button" class="cx-pg" data-act="cx-step" data-d="-1" aria-label="The city before: ${esc(nb(-1).nm)}" title="The city before ([)">‹</button><label class="u-sr" for="cx-sw-s">Open a city</label><select class="input cx-sw-s" id="cx-sw-s" data-act="cx-sw">${all.map(c=>`<option value="${esc(c.id)}"${c.id===ct.id?' selected':''}>${esc(c.nm)}${c.fid===myId()&&cxEvDue(c,now)?' •':''}</option>`).join('')}</select><button type="button" class="cx-pg" data-act="cx-step" data-d="1" aria-label="The city after: ${esc(nb(1).nm)}" title="The city after (])">›</button></div>`:'';
-  const bar=`<div class="cx-bar"><div class="city-h"><div class="cc-head">${ct.rec&&ct.fn?ccSVG(ct,'cc-h'):''}<div><p class="eyebrow">${ct.cap?'Capital':'City'} · ${esc(cap1(placePhrase(ct.c).replace(/^in the |^on /,'')))}</p><h3 class="city-n">${esc(ct.nm)}</h3>${cpCardPop(ct,T)}<p class="cx-bar-s">${ct.active&&cpPop(ct,T)>0?`<span><b>${cpFmt(cpPop(ct,T))}</b> people</span>`:''}${band?`<span class="cx-mood-t ${band[3]}" title="Mood ${ct.mood} of 100">${band[1]} · ${ct.mood}</span>`:''}${my?`<span>Mayor ${esc(my.nm)}</span>`:''}${cxPrvChip(ct)}${!mine?`<span>From ${esc(ct.fn.name)}</span>`:''}</p></div></div>${sw}</div><div class="cx-tabrow"><div class="stabs cx-tabs" role="tablist" aria-label="${esc(ct.nm)}">${tabs.map(tabBtn).join('')}</div>${ok?`<button type="button" class="btn small-btn" id="cx-build-b" data-act="ct-open" data-id="${esc(ct.id)}" aria-haspopup="dialog" aria-expanded="${S.cityOpen===ct.id}" title="Build in ${esc(ct.nm)} (B)">Build…</button>`:''}</div></div>`;
+  const bar=`<div class="cx-bar"><div class="city-h"><div class="cc-head">${ct.rec&&ct.fn?ccSVG(ct,'cc-h'):''}<div><p class="eyebrow">${ct.cap?'Capital':'City'} · ${esc(cap1(placePhrase(ct.c).replace(/^in the |^on /,'')))}</p><div class="cx-terrain-title"><h3 class="city-n">${esc(ct.nm)}</h3>${cxTerrainHTML(ct)}</div>${cpCardPop(ct,T)}<p class="cx-bar-s">${ct.active&&cpPop(ct,T)>0?`<span><b>${cpFmt(cpPop(ct,T))}</b> people</span>`:''}${band?`<span class="cx-mood-t ${band[3]}" title="Mood ${ct.mood} of 100">${band[1]} · ${ct.mood}</span>`:''}${my?`<span>Mayor ${esc(my.nm)}</span>`:''}${cxPrvChip(ct)}${!mine?`<span>From ${esc(ct.fn.name)}</span>`:''}</p></div></div>${sw}</div><div class="cx-tabrow"><div class="stabs cx-tabs" role="tablist" aria-label="${esc(ct.nm)}">${tabs.map(tabBtn).join('')}</div>${ok?`<button type="button" class="btn small-btn" id="cx-build-b" data-act="ct-open" data-id="${esc(ct.id)}" aria-haspopup="dialog" aria-expanded="${S.cityOpen===ct.id}" title="Build in ${esc(ct.nm)} (B)">Build…</button>`:''}</div></div>`;
   let body;
   if(tab==='ppl')body=cxPeople(ct,T,n,st,now,ok);
   else if(tab==='def')body=cxDefence(ct,T,n,st,now,ok);
@@ -129809,8 +129829,8 @@ function cxCrews(ct,T,now){
 }
 function cxCardHTML(r,T,now){
   const ct=r.ct,nd=cxNeedsOf(r),cr=cxCrews(ct,T,now);
-  return `<button type="button" class="cx-card${r.occ?' occ':''}" data-act="cx-sel" data-id="${esc(ct.id)}" aria-label="${esc(ct.nm)}${nd.length?': '+esc(list(nd)):''}"><span class="cx-sky cx-card-sky" aria-hidden="true"><canvas class="cx-sky-cv" data-cx-sky="${esc(ct.fid+'|'+ct.id)}" width="1" height="1"></canvas></span>${nd.length?`<span class="cx-card-n" title="${esc(cap1(list(nd)))}" aria-hidden="true">${nd.length}</span>`:''}
-    <span class="cx-card-t">${ct.rec&&ct.fn?ccSVG(ct,'cc-s'):''}<b>${esc(ct.nm)}</b>${ct.cap?'<span class="chip">Capital</span>':''}${ct.rec&&ct.rec.cq?'<span class="chip">Captured</span>':''}${r.occ?'<span class="chip war">Occupied</span>':''}</span>
+  return `<button type="button" class="cx-card${r.occ?' occ':''}" data-act="cx-sel" data-id="${esc(ct.id)}" aria-label="${esc(ct.nm)}${cxTerrain(ct).length?', '+esc(cxTerrain(ct).join(', ')):''}${nd.length?': '+esc(list(nd)):''}"><span class="cx-sky cx-card-sky" aria-hidden="true"><canvas class="cx-sky-cv" data-cx-sky="${esc(ct.fid+'|'+ct.id)}" width="1" height="1"></canvas></span>${nd.length?`<span class="cx-card-n" title="${esc(cap1(list(nd)))}" aria-hidden="true">${nd.length}</span>`:''}
+    <span class="cx-card-t">${ct.rec&&ct.fn?ccSVG(ct,'cc-s'):''}<b>${esc(ct.nm)}</b>${ct.cap?'<span class="chip">Capital</span>':''}${ct.rec&&ct.rec.cq?'<span class="chip">Captured</span>':''}${r.occ?'<span class="chip war">Occupied</span>':''}${cxTerrainHTML(ct)}</span>
     <span class="cx-card-s">${r.pop?`<span>${cpFmt(r.pop)} people</span>`:''}${r.band?`<span class="cx-mood-t ${r.band[3]}">${r.band[1]}</span>`:''}<span>${r.u}/${r.n} blocks</span></span>
     ${r.n&&ct.active?`<span class="cx-blks" aria-hidden="true">${cxBlks(ct,r.n,r.up)}</span>`:''}
     <span class="cx-crews">${cr.map(([k,l,s,t])=>`<span class="cx-crew" title="${esc(l)}: ${esc(t)}"><i class="cx-cd${s?' '+s:''}" aria-hidden="true"></i>${esc(l.split(' ')[0])}</span>`).join('')}</span></button>`;
