@@ -54,6 +54,10 @@ const FR_REG = (DATA.hidden && DATA.hidden.id) || '';
 // Chat must validate against the caller's own world, without adding the private region to the real world's list.
 const reachRegions = new Set(FR_REG ? [FR_REG] : []);
 const saveRegion = (db, reg) => dbName(db) === FR_DB ? !!FR_REG && reg === FR_REG : regions.has(reg);
+/* The region a call may name, from the caller's own world (part 0, PR 8c): the real ones for a real caller, the
+   Forbidden Reach alone for one of its test accounts, whose every call reads and writes that region's database. The
+   same rule as saveRegion above, which has a database in hand to tell by rather than the call's own context. */
+const ownRegion = reg => inFr() ? !!FR_REG && reg === FR_REG : regions.has(reg);
 const statKeys = Object.keys(DATA.regions[0].npcs[0].s);
 const savedStats = n => Object.fromEntries(statKeys.map(k=>[k,Number.isFinite(n.s?.[k])?Math.max(0,Math.min(100,n.s[k])):50]));
 /* The computer nations of the caller's world (part 0, PR 6). Two tables, as functions/alliances.js has: the real
@@ -1317,7 +1321,7 @@ export const civic = onCall({ region: 'europe-west1', maxInstances: 10, cpu: 1, 
   if (op === 'xmClock') return { now: xmNowMs() };
   /* read-only and public (the green dot on the Region page), so asked before the account is looked up */
   if (op === 'online') {
-    if (typeof d.reg !== 'string' || !regions.has(d.reg)) throw new HttpsError('invalid-argument', 'Choose a region.');
+    if (typeof d.reg !== 'string' || !ownRegion(d.reg)) throw new HttpsError('invalid-argument', 'Choose a region.');
     try { return await regionOnline(getFirestore(), d.reg); }
     catch { throw new HttpsError('unavailable', 'Who is online cannot be told just now.'); }
   }

@@ -11,6 +11,8 @@
 //     on its fade clock, fadeHold/{holder} in (default) (part 0, PR 8b);
 //   - in one process, the real handlers called by real and test accounts at once, interleaved, keep to their own
 //     databases, and a cache filled by one kind of caller never answers the other;
+//   - a call names a region of its caller's own world, so who is online is asked of the Reach by a test account and
+//     of a real region by everyone else, and never the other way about (part 0, PR 8c);
 //   - the gate's switches and the exiles' computer nation are read from (default) whoever calls;
 //   - nothing in the game calls the page's prototype of the second database (src/shim.js, window.__edictum.frDb).
 // The Functions emulator runs one request at a time in a worker and keeps the worker for the next, so calls made one
@@ -33,6 +35,9 @@ const REG = 'mistral', NPC = 'npc-mistral-calvessa';
 const FR_NPC = 'npc-forbidden-nullmark';
 const isTest = u => !!(u.claims && u.claims.frt);
 const npcOf = u => isTest(u) ? FR_NPC : NPC;
+/* the region a call may name: a real one for a real account, the Forbidden Reach for a test account, whose game is in
+   that region and no other (ownRegion in functions/civic.js; part 0, PR 8c) */
+const regOf = u => isTest(u) ? FR_REG : REG;
 /* the region a save may name: a real one for a real account, the Forbidden Reach for a test account (functions/civic.js,
    saveRegion; part 0, PR 5). Which region a battle's nation is of is the referee's business, not the save's. */
 const FR_REG = 'forbidden';
@@ -46,7 +51,7 @@ const DB = await import('../functions/db.js');
 const { caParts, caForget, CA_DOC } = await import('../functions/ca-gate.js');
 const { refreshExileNPC, EXILE_ID, EXILE_EVENT } = await import('../functions/exile-npc.js');
 const { resetPace } = await import('../functions/pace.js');
-const { resetOnline } = await import('../functions/presence.js');
+const { resetOnline, regionOnline } = await import('../functions/presence.js');
 const real = DB.defaultDb(), reach = DB.frDb();
 
 /* ── accounts on the Auth emulator ── */
@@ -182,7 +187,7 @@ test('through the Functions emulator: a real account’s ops stay in (default), 
        while a real account's lands in its own database. Its holder's real account has theirs. */
     if (isTest(u)) await assert.rejects(call(u, 'accounts', { op: 'issue', code: c }), e => e.code === 'fr_outside', 'a test account is issued no recovery code');
     else out.issue = await call(u, 'accounts', { op: 'issue', code: c });
-    out.online = await call(u, 'civic', { op: 'online', reg: REG });
+    out.online = await call(u, 'civic', { op: 'online', reg: regOf(u) });
     out.state = await call(u, 'civic', { op: 'state' });
     out.won = await victory(c2 => call(b, 'referee', { op: 'battle', d: npcOf(b), c: c2, p: 0.95 }).then(r => ({ ...r, c: c2 })));
     await assert.rejects(call(u, 'adminConsole', { op: 'frRoles' }), e => e.status === 'PERMISSION_DENIED', 'the admin console is for admins');
@@ -212,6 +217,9 @@ test('through the Functions emulator: a real account’s ops stay in (default), 
   assert.equal(hold.get('reg'), REG, 'the region their own nation is in');
   assert.ok(!(await has(reach, credit)), 'and nothing of it in the Reach');
   assert.equal(t.save.rev, 1, 'a founding: the Reach knows nothing of the real one'); assert.equal(t.status.hasNation, true);
+  assert.equal(t.online.reg, FR_REG, 'who is online, asked of the Reach and answered by it');
+  await assert.rejects(call(T, 'civic', { op: 'online', reg: REG }), e => /Choose a region/.test(e.message), 'a test account cannot ask after a real region');
+  await assert.rejects(call(R, 'civic', { op: 'online', reg: FR_REG }), e => /Choose a region/.test(e.message), 'nor a real account after the Reach');
   assert.ok(t.state.recs.some(x => x.id === T.uid) && !t.state.recs.some(x => x.id === R.uid), 'the Reach’s Assembly sees the test nation, and not the real one');
   for (const p of ['nations/', 'nationx/', 'summaries/', 'accountSeen/', 'accountIdentity/']) {
     assert.ok(await has(reach, p + T.uid), p + ' in forbidden');
@@ -273,7 +281,7 @@ test('in one process: real and test accounts’ calls at once, interleaved, each
     run(u, 'accounts', { op: 'seen' }),
     run(u, 'accounts', { op: 'status' }),
     run(u, 'referee', { op: 'battle', d: npcOf(u), c: 300, p: 0.95 }),
-    run(u, 'civic', { op: 'online', reg: REG }),
+    run(u, 'civic', { op: 'online', reg: regOf(u) }),
     run(u, 'referee', { op: 'battle', d: npcOf(u), c: 301, p: 0.95 })
   ]));
   assert.equal(results.length, all.length * 5);
@@ -299,11 +307,19 @@ test('in one process: a cache filled by one kind of caller never answers the oth
   /* who is online (functions/presence.js): kept a minute for a region (outside the Functions emulator), here for each database */
   await real.doc('saveHealth/fr4-' + R.uid).set({ uid: R.uid, reg: REG, t: new Date(now) });
   await reach.doc('saveHealth/fr4-' + T.uid).set({ uid: T.uid, reg: REG, t: new Date(now) });
-  const on = async u => Object.keys((await run(u, 'civic', { op: 'online', reg: REG })).u);
+  /* the op names the caller's own region now (part 0, PR 8c), so the two databases are asked for one and the same
+     region here through the module itself, which is where the answer is kept: that is the answer that must not be
+     shared. The op's own path follows below. */
+  const on = async u => Object.keys((await DB.asCaller({ uid: u.uid, token: { ...u.claims } }, () => regionOnline(DB.getFirestore(), REG))).u);
   const a = await on(R), b = await on(T), c = await on(R);
   assert.ok(a.includes(R.uid) && !a.includes(T.uid), 'a real caller sees (default)');
   assert.ok(b.includes(T.uid) && !b.includes(R.uid), 'a test caller, straight after, sees forbidden: not the real answer kept');
   assert.deepEqual(c.sort(), a.sort(), 'and the real answer is still the real one');
+  /* and through the op, each caller in its own region */
+  resetOnline();
+  await reach.doc('saveHealth/fr4b-' + T.uid).set({ uid: T.uid, reg: FR_REG, t: new Date(now) });
+  assert.ok(Object.keys((await run(R, 'civic', { op: 'online', reg: REG })).u).includes(R.uid), 'a real caller, of a real region');
+  assert.ok(Object.keys((await run(T, 'civic', { op: 'online', reg: FR_REG })).u).includes(T.uid), 'a test caller, of the Reach');
   /* the referee's key, kept by the instance: one for each database */
   await fighter(real, R.uid); await fighter(reach, T.uid, FR_REG);
   const rw = await victory(c2 => run(R, 'referee', { op: 'battle', d: npcOf(R), c: c2, p: 0.95 }).then(x => ({ ...x, c: c2 })));
