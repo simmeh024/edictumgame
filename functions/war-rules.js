@@ -9,16 +9,20 @@ export const SIEGE_MS = 24 * 3600000, SIEGE_MAX = 72 * 3600000, PEACE_AUTO_MS = 
    PEACE_AUTO_MS is the wait for a nation still being played; the game and jobs/fx/engine.mjs hold the same figures. */
 export const PEACE_WAIT_H = { active: 24, quiet: 16, neglect: 8, unrest: 1, dormant: 0 };
 export function peaceWaitMs(stage) { const h = PEACE_WAIT_H[stage]; return (typeof h === 'number' ? h : PEACE_WAIT_H.active) * 3600000; }
-/* Economic defence is fixed when a siege begins, so later upgrades cannot move its deadline. */
-export function siegeDefence(n, cell, now = Date.now()) {
+/* Economic defence is fixed when a siege begins, so later upgrades cannot move its deadline. The work's own length is
+   a span of its region's time (span: functions/forbidden.js callerMs, part 0 PR 9a), which is what the game built it
+   in: four times shorter in the Forbidden Reach. */
+export function siegeDefence(n, cell, now = Date.now(), span = ms => ms) {
   const c = Array.isArray(n?.cities) ? n.cities.find(x => x && x.c === cell) : null;
   const level = Number.isInteger(c?.econDef) ? Math.max(0, Math.min(3, c.econDef)) : 0;
   const w = c?.econDefWork, durations = [0, 3600000, 7200000, 14400000];
-  return w && Number.isInteger(w.l) && w.l === level + 1 && w.l <= 3 && Number.isFinite(w.s) && Number.isFinite(w.d) && w.d - w.s === durations[w.l] && w.d <= now ? w.l : level;
+  return w && Number.isInteger(w.l) && w.l === level + 1 && w.l <= 3 && Number.isFinite(w.s) && Number.isFinite(w.d) && w.d - w.s === span(durations[w.l]) && w.d <= now ? w.l : level;
 }
-export function siegeReady(s) {
+/* when a siege stands ready: its own stamp, real time as every stamp is, and the wait in real milliseconds. span turns
+   a span of the region's own time into real time (part 0, PR 9a): a day of the Forbidden Reach's is six hours. */
+export function siegeReady(s, span = ms => ms) {
   const level = Number.isInteger(s?.ed) ? Math.max(0, Math.min(3, s.ed)) : 0;
-  return (Number(s?.t) || 0) + SIEGE_MS + level * 3 * 3600000;
+  return (Number(s?.t) || 0) + span(SIEGE_MS + level * 3 * 3600000);
 }
 /* City sieges (7 December 2026; game/edictum.html "city sieges"). Every city but a capital is besieged before the battle
    that takes it, for as long as its people say: under a million 30 minutes, one to three million an hour, more than
@@ -27,8 +31,9 @@ export function siegeReady(s) {
    CSG_HOLD after it is ready; then the army lays it again. A nation keeps no more than CSG_MAX_ON standing at once. */
 export const CSG_HOLD = 24 * 3600000, CSG_MULTS = [0.5, 1.5], CSG_MAX_ON = 8;
 export function csgMs(p) { const v = typeof p === 'number' && isFinite(p) ? p : 0; return v < 1 ? 30 * 60000 : v <= 3 ? 3600000 : 2.5 * 3600000; }
-export function csgReady(s) { return (Number(s?.t) || 0) + (Number(s?.ms) || 0) * (CSG_MULTS.includes(s?.m) ? s.m : 1); }
-export function csgLive(s, now) { return !!s && s.st === 'on' && now <= csgReady(s) + CSG_HOLD; }
+/* ms is the siege's own length, a span of its region's time, so it is scaled where it is read (part 0, PR 9a) */
+export function csgReady(s, span = ms => ms) { return (Number(s?.t) || 0) + span((Number(s?.ms) || 0) * (CSG_MULTS.includes(s?.m) ? s.m : 1)); }
+export function csgLive(s, now, span = ms => ms) { return !!s && s.st === 'on' && now <= csgReady(s, span) + span(CSG_HOLD); }
 /* a city of a player's record on hex c (its capital is besieged the old way: the battle says cap: 1) */
 export function csgCityAt(n, c) { return Array.isArray(n?.cities) && n.cities.some(x => x && x.c === c); }
 const GRACE_MS = 3 * 86400000, SHIELD_MS = 7 * 86400000;

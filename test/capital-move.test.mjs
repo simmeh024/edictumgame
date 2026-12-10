@@ -47,7 +47,7 @@ test('the final assault: a move marks the siege fallen with the new capital, a l
   assert.match(ref, /const occ = Array\.isArray\(data\.occ\) \? data\.occ\.filter\(x => typeof x === 'string' && x\.length <= 16\)\.slice\(0, 40\) : \[\];/);
   /* a siege: a capital it lost before is no bar to another, and only the same capital's siege stands for it */
   assert.match(ref, /if \(x\.st === 'fell'\) \{ if \(typeof x\.ni !== 'string'\) return \{ ok: false, why: 'gone' \};/);
-  assert.match(ref, /if \(x\.a === uid && x\.st === 'on' && x\.c === c && now - num\(x\.t\) <= SIEGE_MAX\)/);
+  assert.match(ref, /if \(x\.a === uid && x\.st === 'on' && x\.c === c && now - num\(x\.t\) <= callerMs\(SIEGE_MAX\)\)/);
   assert.match(ref, /const cn = str\(\(moved && moved\.nn\) \|\| them\.capital\);/, 'named after the city it moved to');
 });
 test('the letter: the capital has fallen, the government moved, the war goes on', () => {

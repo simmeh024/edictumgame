@@ -5,7 +5,8 @@ import vm from 'node:vm';
 import { siegeDefence, siegeReady, SIEGE_MS } from '../functions/war-rules.js';
 const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
 const line = name => src.split(/\r?\n/).find(s => s.startsWith(`function ${name}(`));
-const ctx = vm.createContext({ SIEGE_MS });
+/* a real region's span is the span itself; the Forbidden Reach's quarter of it is test/region-clock.test.mjs */
+const ctx = vm.createContext({ SIEGE_MS, regMs: ms => ms });
 for (const name of ['cxCyberCut', 'cxRaidLoot', 'wrSiegeReady']) vm.runInContext(line(name), ctx);
 test('cyber defence softens sabotage only by its stated share', () => {
   assert.deepEqual([0, 1, 2, 3].map(ctx.cxCyberCut), [25, 20, 15, 10]);

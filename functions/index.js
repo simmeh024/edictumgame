@@ -63,7 +63,7 @@ import {EXILE_ID,refreshExileNPC} from './exile-npc.js';
    regions' for every real caller, the Forbidden Reach's own for one of its test accounts, whose battles are fought in
    that region's database. A real caller is never told of the Reach's. */
 import { NPC, syncNPCTable } from './alliances.js';
-import { worldRegions, fadeHoldOf } from './forbidden.js';
+import { worldRegions, fadeHoldOf, callerMs } from './forbidden.js';
 export { discordDispatch } from './discord-dispatch.js';
 import { identity, eligibility, refuse, regionClosed } from './eligibility.js';
 import { nationText } from './nationtext.js';
@@ -198,6 +198,9 @@ async function battle(uid, data) {
     const [modMe, modFoe, holdFoe] = await tx.getAll(db.doc('mod/' + uid), db.doc('mod/' + (npc ? uid : d)), db.doc('fadeHold/' + (npc ? uid : d)));
     if (modMe.get('hidden') === true || (!npc && modFoe.get('hidden') === true)) return { ok: false, why: 'hidden' };
     const foe = npc ? null : rest.shift(), mine = record(me), now = Date.now();
+    /* every stamp here is real time; what the Forbidden Reach shortens is the waiting (functions/forbidden.js, part 0
+       PR 9a), so each span below is asked for in real milliseconds: a day of the region's own time, four times over in
+       there. callerMs is the caller's own region: real time for every real caller. */
     /* the defender is a nation of the attacker's own region: one of its computer nations, or a player whose nation
        is saved there (an id made up, or one from elsewhere, would have no army to hold the odds to) */
     const myReg = me.get('reg') || 'meridian';
@@ -220,13 +223,13 @@ async function battle(uid, data) {
       if (w.surr) return { ok: false, why: 'surr' };
       if (w.g !== 'c' || w.offA) return { ok: false, why: 'war' };
       if (shielded(them, now)) return { ok: false, why: 'grace' };
-      sg = sieges.docs.find(s => { const x = s.data(); return x.st === 'on' && x.c === c && num(x.df) === num(them.founded) && now >= siegeReady(x) && now - num(x.t) <= SIEGE_MAX; }) || null;
+      sg = sieges.docs.find(s => { const x = s.data(); return x.st === 'on' && x.c === c && num(x.df) === num(them.founded) && now >= siegeReady(x, callerMs) && now - num(x.t) <= callerMs(SIEGE_MAX); }) || null;
       if (!sg) return { ok: false, why: 'siege' };
     }
     /* a raid takes no land, so it needs no siege */
     let cs = null;
     if (ctHit && (npc || !raidOf(mine, uid, record(foe), d, now, { foe: fadeStageOf(foe, holdFoe, now) }))) {
-      cs = csq.docs.find(s => { const x = s.data(); return x.c === c && csgLive(x, now) && now >= csgReady(x); }) || null;
+      cs = csq.docs.find(s => { const x = s.data(); return x.c === c && csgLive(x, now, callerMs) && now >= csgReady(x, callerMs); }) || null;
       if (!cs) return { ok: false, why: 'csiege' };
     }
     const drills = mineTr.docs.filter(s => { const T = s.data(); return T.k === 'drill' && trLive(T, now) && !trVoid(T, { [uid]: mine }); }).length;
@@ -329,6 +332,7 @@ async function siege(uid, data) {
     if (fadeOff(foe, holdFoe, Date.now())) return { ok: false, why: 'fade' };
     await eligibility(tx, who, { linked: false });
     const mine = record(me), them = record(foe), now = Date.now(), w = warOf(mine, uid, them, d, now, { foe: fadeStageOf(foe, holdFoe, now) });
+    /* the siege stands a day of its region's own time, which is six hours of the Forbidden Reach's (part 0, PR 9a) */
     if (!who.registered && !them.wars?.[uid]) refuse('registration_required', 'A Registered Nation is required for offensive wars against players.');
     if (!w || w.surr || w.g !== 'c' || w.offA) return { ok: false, why: 'war' };
     if (shielded(them, now)) return { ok: false, why: 'grace' };
@@ -340,13 +344,13 @@ async function siege(uid, data) {
       /* fallen with its last capital: gone; a capital it lost before (ni: where the government moved) is no bar */
       if (x.st === 'fell') { if (typeof x.ni !== 'string') return { ok: false, why: 'gone' }; if (!moved || num(x.ft) > num(moved.ft)) moved = x; continue; }
       /* this nation's siege of the same capital, still standing */
-      if (x.a === uid && x.st === 'on' && x.c === c && now - num(x.t) <= SIEGE_MAX) return { ok: true, t: x.t, id: s.id, doc: x, again: true };
+      if (x.a === uid && x.st === 'on' && x.c === c && now - num(x.t) <= callerMs(SIEGE_MAX)) return { ok: true, t: x.t, id: s.id, doc: x, again: true };
     }
     /* the capital's name: the city the government last moved to, while its record still names the old one */
     const cn = str((moved && moved.nn) || them.capital);
-    const id = `${uid}_${d}_${now}`, doc = { reg: myReg, a: uid, d, c, t: now, st: 'on', an: str(mine.name), dn: str(them.name), df, cn, ed: siegeDefence(them, c, now) };
+    const id = `${uid}_${d}_${now}`, doc = { reg: myReg, a: uid, d, c, t: now, st: 'on', an: str(mine.name), dn: str(them.name), df, cn, ed: siegeDefence(them, c, now, callerMs) };
     tx.set(db.doc('sieges/' + id), doc);
-    return { ok: true, t: now, id, doc, _word: { to: d, by: doc.an, nation: doc.dn, capital: doc.cn, at: siegeReady(doc) } };
+    return { ok: true, t: now, id, doc, _word: { to: d, by: doc.an, nation: doc.dn, capital: doc.cn, at: siegeReady(doc, callerMs) } };
   });
   if (r && r._word) { const w = r._word; delete r._word; try { await warWord(db, w.to, 'siege', w); } catch (e) { /* the game shows it anyway */ } }
   return r;
@@ -392,12 +396,13 @@ async function csiege(uid, data) {
     let on = 0;
     for (const s of q.docs) {
       const x = s.data();
-      if (csgLive(x, now)) { if (x.d === d && x.c === c) return { ok: true, id: s.id, doc: x, again: true }; on++; }
-      else if (now - num(x.t) > 3 * 86400000) tx.delete(s.ref);
+      if (csgLive(x, now, callerMs)) { if (x.d === d && x.c === c) return { ok: true, id: s.id, doc: x, again: true }; on++; }
+      else if (now - num(x.t) > callerMs(3 * 86400000)) tx.delete(s.ref);
     }
     if (on >= CSG_MAX_ON) return { ok: false, why: 'many' };
     const rc = Array.isArray(them.cities) ? them.cities.find(x => x && x.c === c) : null;
     const id = `${uid}_${d}_${c}_${now}`;
+    /* ms is the siege's own length, a span of this region's time: the Reach waits a quarter of it (part 0, PR 9a) */
     const doc = { reg: myReg, a: uid, d, c, t: now, ms: csgMs(p), p: Math.round(p * 1e4) / 1e4, st: 'on', an: str(mine.name), dn: str(npc ? data.dn : them.name), cn: str(data.cn) || str(rc && rc.nm) };
     tx.set(db.doc('csieges/' + id), doc);
     return { ok: true, id, doc };
@@ -412,7 +417,7 @@ async function csiegeAdj(uid, data) {
     if (!s.exists || s.get('a') !== uid) return { ok: false, why: 'gone' };
     const x = s.data(), now = Date.now();
     if (CSG_MULTS.includes(x.m)) return { ok: true, id, doc: x, again: true };
-    if (x.st !== 'on' || now >= csgReady(x)) return { ok: false, why: 'late' };
+    if (x.st !== 'on' || now >= csgReady(x, callerMs)) return { ok: false, why: 'late' };
     const doc = { ...x, m, mt: now };
     tx.set(s.ref, doc);
     return { ok: true, id, doc };

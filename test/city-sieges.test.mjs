@@ -28,7 +28,7 @@ function page({ people = 0.5, db = null, raid = false } = {}) {
   class FixedDate extends Date { static now() { return ctx.now; } }
   const ctx = vm.createContext({
     now: NOW, Date: FixedDate, Math, JSON, Map, Set, Number, String, Array, Object, Promise, isFinite, console,
-    S, DAY, REG: { id: 'meridian' }, OBS: '', FADE: { neglect: 30 }, COMING_SOON: 'soon', MAINTENANCE: 'maint', HID_WAR: 'hidden',
+    S, DAY, REG: { id: 'meridian' }, regMs: ms => ms, OBS: '', FADE: { neglect: 30 }, COMING_SOON: 'soon', MAINTENANCE: 'maint', HID_WAR: 'hidden',
     clamp: (x, a, b) => Math.max(a, Math.min(b, x)), clone: x => JSON.parse(JSON.stringify(x)), esc: s => String(s),
     myId: () => 'me', territory: () => T, frontier: () => new Map([[TOWN, {}], [CAP, {}], [FIELD, {}]]), cityState: () => CS,
     ppHex: (T, c) => c === TOWN ? people : 0.01, cpFmt: v => v + ' million', fmtTime: t => new Date(t).toISOString().slice(11, 16), dayTail: () => '',

@@ -1,0 +1,27 @@
+{
+ "note": "Every raw read of the wall clock that feeds a timer, by file: the work the region clock still has to take over (docs/forbidden-reach.md, part 0 section 9, and functions/forbidden.js regionNow). A read counts when it is compared with a stamp or subtracted from one, which is what a timer does with the clock; a stamp written for the record, a cache key or a line of pacing does not count. test/region-clock.test.mjs holds each file to the figure here, so the list can only shrink: PR 9b takes the game's edicts, growth and building, PR 9c its research, the Moon and gold. A timer added to a region's own time reads regionNow(reg) and is not in this list at all.",
+ "rule": "Date.now() either side of < <= > >=, or in a subtraction",
+ "jobs": "The daily jobs read (default) alone, so they never run the Forbidden Reach and their reads stay as they are (jobs/fx/engine.mjs, jobs/stats/home-maps.mjs, jobs/stats/world-rank.mjs).",
+ "files": {
+  "functions/admin.js": 13,
+  "functions/affinity.js": 2,
+  "functions/alliances.js": 1,
+  "functions/board.js": 1,
+  "functions/certamen.js": 2,
+  "functions/civic.js": 6,
+  "functions/colloquium.js": 2,
+  "functions/discord-dispatch.js": 1,
+  "functions/efo.js": 1,
+  "functions/eligibility.js": 1,
+  "functions/gifs.js": 1,
+  "functions/gone.js": 1,
+  "functions/index.js": 1,
+  "functions/letters.js": 2,
+  "functions/recruit.js": 1,
+  "functions/shop.js": 1,
+  "functions/xmas-rules.js": 1,
+  "jobs/stats/home-maps.mjs": 1,
+  "jobs/stats/world-rank.mjs": 3,
+  "game/edictum.html": 261
+ }
+}

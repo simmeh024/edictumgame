@@ -114066,8 +114066,8 @@ const CSG_HOLD=24*3600000,CSG_MULTS=[0.5,1.5],CSG_MAX_ON=8,CSG_LS='edictum-csg';
 const CSG_IC='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 21V9h2.5V6h2v3h1.5V6h2v3h1.5V6h2v3H19v12z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M10 21v-4.5a2 2 0 0 1 4 0V21" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>';
 function csgMsFor(p){p=+p||0;return p<1?30*60000:p<=3?3600000:2.5*3600000;}
 function csgDurWord(ms){return ms<=30*60000?'30 minutes':ms<=3600000?'an hour':'two and a half hours';}
-function csgReady(s){return (+(s&&s.t)||0)+(+(s&&s.ms)||0)*(s&&CSG_MULTS.includes(s.m)?s.m:1);}
-function csgLive(s,now){return !!s&&s.st==='on'&&now<=csgReady(s)+CSG_HOLD;}
+function csgReady(s){return (+(s&&s.t)||0)+regMs((+(s&&s.ms)||0)*(s&&CSG_MULTS.includes(s.m)?s.m:1));}
+function csgLive(s,now){return !!s&&s.st==='on'&&now<=csgReady(s)+regMs(CSG_HOLD);}
 const CSG={docs:new Map(),rev:0,unsub:null,reg:'',busy:-1,timer:0,loaded:false,key:''};
 function csgNorm(id,d){
   if(typeof id!=='string'||!id||!d||typeof d.a!=='string'||typeof d.d!=='string'||!Number.isInteger(d.c))return null;
@@ -115088,12 +115088,12 @@ protectedNow=(f=>function(id){if(f.apply(this,arguments))return true;const x=fin
 /* ── sieges ── */
 /* the siege nation a lays to nation d's capital while it stands: begun against d as founded now, not fallen, within
    SIEGE_MAX, and the war between them still on (a peace or a surrender lifts it) */
-function wrSiegeReady(s){return (s.t||0)+SIEGE_MS+Math.max(0,Math.min(3,Number.isInteger(s.ed)?s.ed:0))*3*3600000;}
+function wrSiegeReady(s){return (s.t||0)+regMs(SIEGE_MS+Math.max(0,Math.min(3,Number.isInteger(s.ed)?s.ed:0))*3*3600000);}
 function wrSiege(a,d,now){
   now=now||Date.now();if(S.mode!=='world'||!WR.docs.size)return null;const D=docOf(d);if(!D)return null;
   /* of the capital d has now: a siege of a capital it lost since, its government gone elsewhere, has nothing to take */
   const cap=cellOf(D.loc);
-  let best=null;for(const x of WR.docs.values()){if(x.a!==a||x.d!==d||x.st!=='on')continue;if(x.df&&x.df!==(D.founded||0))continue;if(cap>=0&&x.c!==cap)continue;if(now-x.t>SIEGE_MAX||x.t>now+60000)continue;if(!best||x.t>best.t)best=x;}
+  let best=null;for(const x of WR.docs.values()){if(x.a!==a||x.d!==d||x.st!=='on')continue;if(x.df&&x.df!==(D.founded||0))continue;if(cap>=0&&x.c!==cap)continue;if(now-x.t>regMs(SIEGE_MAX)||x.t>now+60000)continue;if(!best||x.t>best.t)best=x;}
   if(!best)return null;
   /* the war still on: a siege never outlasts its war, since it ends SIEGE_MAX after it began and a truce lasts as long */
   const w=pairWar(a,d);if(!w.war)return null;
@@ -126390,7 +126390,7 @@ function ppFold(n,P,now){
 function ppUrbanAt(n,target,now){const u=n&&Array.isArray(n.ppu)?n.ppu:null;if(!u||!(u[0]>0)||!(u[1]>0))return target;return target+(u[0]-target)*Math.exp(-PP_K*Math.max(0,now-u[1])/DAY);}
 /* the share of capital x's people that has fled a siege of it: PP_FLEE at most, a day after the siege began */
 function ppFleeOf(id,now){
-  let f=0;try{for(const s of WR.docs.values())if(s.st==='on'&&s.d===id&&now-s.t<=SIEGE_MAX&&now>=s.t)f=Math.max(f,PP_FLEE*Math.min(1,(now-s.t)/SIEGE_MS));}catch(e){}
+  let f=0;try{for(const s of WR.docs.values())if(s.st==='on'&&s.d===id&&now-s.t<=regMs(SIEGE_MAX)&&now>=s.t)f=Math.max(f,PP_FLEE*Math.min(1,(now-s.t)/regMs(SIEGE_MS)));}catch(e){}
   return f;
 }
 let ppSM={M:null,b:-1,k:null,v:null};
@@ -141035,6 +141035,29 @@ if(FR_IN){
   fadeHoldOf=()=>FR_FADE_HOLD;
   fadeSumAsleep=()=>false;
 }
+/* ── the region clock: four times in the Forbidden Reach (part 0, PR 9a) ──
+   A tester has an afternoon, not a fortnight, so time in the Reach runs at FR_SPEED: a week of it passes in 42 real
+   hours, a siege of a day in six, a building of eight hours in two. Every real region runs at real time, now and
+   whatever the gate's switch says, because the rate is read from the region's own id and nothing else. The rate is the
+   server's: functions/forbidden.js has the same three numbers, and test/region-clock.test.mjs runs both copies and
+   compares their answers.
+   Every stamp, here and on the server and in both databases, is real time. What a region changes is the waiting:
+   regionMs(reg, ms) is how long a span of the region's own time takes in real milliseconds, so a timer asks for its
+   span in real time before it compares it with the clock (regMs below, the tab's own region). A span kept in a record
+   or a document, like a city siege's ms or a building's length, is a span of its region's time too, and is scaled
+   where it is read.
+   regionNow(reg) is the region's own clock, for the other kind of timer: what accrues as time passes, where the
+   question is how much of the region's own time two real stamps are apart, regNow(b) - regNow(a). Nothing is stored
+   on it.
+   The server's own timers are across (the sieges, PR 9a); the game's follow in PRs 9b (edicts, growth, building) and
+   9c (research, the Moon, gold), and test/region-clock.json keeps the list. */
+const FR_SPEED=4,FR_CLOCK=Date.UTC(2026,11,8);
+function regionSpeed(reg){return reg===REGION_FR.id?FR_SPEED:1;}
+function regionNow(reg,now=Date.now()){return reg===REGION_FR.id?FR_CLOCK+(now-FR_CLOCK)*FR_SPEED:now;}
+function regionMs(reg,ms){return reg===REGION_FR.id?Math.round(ms/FR_SPEED):ms;}
+/* the region this tab is playing in: a span of its own time in real milliseconds, and its clock for what accrues */
+function regMs(ms){return regionMs(REG&&REG.id,ms);}
+function regNow(now=Date.now()){return regionNow(REG&&REG.id,now);}
 /* the page each side was left on, kept for this tab alone: the Reach and the real nation remember their own, so coming
    home lands where the player was, not on the page they were on in the Reach. What is kept here is read, and removed,
    beside FR_IN at the top of the script, before anything reads the hash. */
@@ -141090,7 +141113,7 @@ function frSetCard(){
     ${FR_IN?`<label class="tog"><input type="checkbox" data-act="sg-fr-mark"${frMarkOn()?' checked':''}> ${w('Show this test nation’s name faintly across every page','Afficher faiblement le nom de cette nation d’essai sur chaque page')}</label>
     <p class="hint">${w('The watermark marks a test session, so a picture of one cannot be taken for the real game. It is on this device only.','Le filigrane marque une session d’essai, afin qu’une image ne puisse être prise pour le vrai jeu. Uniquement sur cet appareil.')}</p>`:''}</section>`;
 }
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.fbr={FBR,fbrHolds,fbrMay,fbrView,fbrAdmView,fbrLetter,frSwap,frBar,frSetCard,frMarkUrl,frMarkPaint,frSwapMay,frShopNote,frShopAll,frShopDoc,FR_FADE_HOLD};}catch(e){}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.fbr={FBR,fbrHolds,fbrMay,fbrView,fbrAdmView,fbrLetter,frSwap,frBar,frSetCard,frMarkUrl,frMarkPaint,frSwapMay,frShopNote,frShopAll,frShopDoc,FR_FADE_HOLD,FR_SPEED,FR_CLOCK,regionSpeed,regionNow,regionMs,regMs,regNow};}catch(e){}
 
 /* ───────── Staff (#staff, 6 December 2026) ─────────
    The Edictum team as an organisation chart, opened from the link beside Refunds at the foot of the menu (and by
