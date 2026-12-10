@@ -6,6 +6,7 @@
 // programme, nearest the petition and waiting), and they are public in the game anyway.
 // Pure: it is handed a Firestore instance and a way to list accounts, so the job and the tests can use it as well.
 import { nationText } from './nationtext.js';
+import { isTestAccount } from './db.js';
 import { rowMore } from './stats-more.js';
 import { rowActs, actSummary, actDay } from './stats-acts.js';
 import { rowResearch, researchSummary } from './stats-research.js';
@@ -142,7 +143,10 @@ export async function gather(db, listUsers, { regions = [], now = Date.now(), pa
   let limited = false;
   for (let token; ;) {
     const res = await listUsers(1000, token);
-    for (const u of res.users) accts.push(accountRow(u));
+    /* A Forbidden Reach test account is an Auth account like any other, and Auth is one for both databases, so it would
+       be counted here with the world's players. It is left out: nothing of the Reach counts in anything real
+       (docs/forbidden-reach.md; part 0, PR 8c). Its holder's own account is a real player's and counts. */
+    for (const u of res.users) if (!isTestAccount(u)) accts.push(accountRow(u));
     token = res.pageToken;
     if (!token) break;
     if (accts.length >= maxAccounts) { limited = true; break; }

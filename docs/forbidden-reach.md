@@ -493,7 +493,11 @@ GitHub issue.
     address, so a tester's real and test accounts share the address's.
   - **Configuration is read from the caller's database.** `authConfig/…` and `adminCfg/…` are not in `forbidden`, so
     for a test account the features they switch on (Paddle checkout, GIPHY, push, Discord linking, the mail settings)
-    are off, and the founding checks use their defaults. PR 8 decides which of these the Reach gets.
+    are off, and the founding checks use their defaults. PR 8 kept it that way: each of those reaches the real world
+    outside Firestore, where a test session has no business, and the Shop needs none of it to be free in there (8a).
+  - **Firebase Auth is one for both databases.** A test account is an account like any other to it, so anything that
+    reads accounts rather than nations has to know one: the figures that count the world's players leave them out
+    (`isTestAccount`, 8c). An admin looking up one account by uid is left alone.
   - **The page's prototype** of the second database (see "The page" above).
   - Nothing joins the gate's registry (`CA_OPS`, `CA_FIELDS`): players see no change.
 - **Acceptance.**
@@ -773,8 +777,8 @@ section (`game/edictum.html`); no server operation and no rule changed.
 
 ### 8. Kept apart: the Shop free inside, fading, and every real tally (#768, #769)
 
-Too large for one pull request, so it comes in three: **8a** the Shop, **8b** fading, **8c** the tallies that are
-the real world's. 8a and 8b are done; 8c follows.
+Too large for one pull request, so it came in three: **8a** the Shop, **8b** fading, **8c** the tallies that are the
+real world's. All three are done.
 
 - **8a. The Shop in the Reach (done).**
   - **Everything is the tester's.** In a test session `shopOwns`, `shopVip`, `shopMember` and `shopHeld` all answer
@@ -822,7 +826,35 @@ the real world's. 8a and 8b are done; 8c follows.
     player with no nation. Section 8b of `test/forbidden-enter-e2e.mjs`: a real page in the Reach, the hold arriving in
     the player's own region, and their own nation Active after 40 days unplayed.
 
-- **8c. Every real tally: still to do.**
+- **8c. Every real tally (done).**
+  - **The figures are the region's own, by construction.** Every job and trigger that writes a real figure runs with no
+    caller at all, so the Admin SDK answers it with `(default)` and a test nation is not there to count: the front
+    page's figures and the Frontier Orchestrator (`home-live.js`), the World Ranking, the currencies, the statistics
+    record, the warning letters, and the Discord trigger, which watches `devnews` in `(default)` and so posts no
+    Dispatch of the Reach. The region itself is in no list either (`DATA.hidden`, PR 5). A test names each of them.
+  - **Accounts were the one real gap, and it is closed.** Firebase Auth is one for both databases, so a test account is
+    an account like any other wherever accounts are listed. `functions/stats.js gather` now leaves them out
+    (`isTestAccount` in `functions/db.js`, the claim `frt` on Auth's own record of the account), which mends both of its
+    callers at once: the nightly statistics record (`statsDays/{date}`, and so the Statistics page's whole history of
+    accounts, visitors and registrations) and the admin console's Statistics page. A holder's own account is a real
+    player's and still counts.
+  - **Chat, the Certamen, referrals and payment.** A test session's lines in the world chat and the French chat, and
+    its Certamen entries and votes, are written in the Reach's own database, so the real ones never hold them and no
+    tally of them counts a test nation. Nothing scores the Certamen in there, since the tick runs with no caller.
+    Referrals and payment are shut to a test account rather than contained: `op: 'shop'`, `mail`, `discord`, `recruit`,
+    `recruitOpen`, `recruitNote`, `joinLink` and `joinCard` are all in `FR_SHUT_OPS` (PR 6), so no checkout opens, no
+    referral is filed and the Paddle webhook, which runs with no caller and reads only what a real checkout wrote, can
+    never be about a test account.
+  - **A call's region is its own world's.** Who is online asked the real world's list of regions, so the green dots
+    never came up inside the Reach. It asks `ownRegion` now, as a save asks `saveRegion`: the real regions for a real
+    caller, the Forbidden Reach alone for a test account.
+  - **Tests.** `test/forbidden-real.test.mjs` (in `test:fx`): the account rule, `gather` leaving test accounts out of
+    the day's record, and the source of every job, the trigger and the region check.
+    `test/forbidden-tallies.test.mjs` (in `test:admin`): on both databases, every figure the real world keeps is taken
+    with the Reach empty and again with a test session as busy as a tester can make it (a founding, two saves, lines in
+    its own chat and in the world's and the French one, the Certamen, the survey, going online) and comes out
+    identical, down to the front page's whole live document; the only thing written in `(default)` is PR 8b's hold,
+    which moves no figure; and the Reach's own database holds all of the session.
 
 - **Scope.**
   - **The Shop.** In a test session the game's `shopOwns`, `shopVip`, `shopMember` and `shopHeld` answer yes, and
@@ -832,8 +864,9 @@ the real world's. 8a and 8b are done; 8c follows.
     test nation's save credits its real nation: the server writes `fadeHold/{realUid}` `{u: now, reg, fr: 1}` in
     `(default)`, at most once an hour and never shortening an admin's hold. The warning letters and the admin's Fading
     list read holds already; the active counts learn to (`functions/home.js heldSince`).
-  - **Everything else real.** World and French chat, Certamen entries and votes, referrals and the Paddle webhook refuse
-    or ignore test accounts.
+  - **Everything else real.** World and French chat, Certamen entries and votes stay in the Reach's own database;
+    referrals and payment are refused to a test account outright; the account listings that count the world's players
+    leave test accounts out, Auth being one for both databases.
 - **Acceptance.** There is a test per item:
   - free unlocks in the Forbidden Reach, and none outside; no checkout possible;
   - a real nation idle for 40 days whose test nation saved yesterday is Active;

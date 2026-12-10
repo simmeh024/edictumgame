@@ -28,6 +28,9 @@ const caller = new AsyncLocalStorage();
 
 /* a Forbidden Reach test account: frt on its verified token, a non-empty string */
 export const isTestCaller = auth => !!(auth && auth.token && typeof auth.token.frt === 'string' && auth.token.frt.length > 0);
+/* the same account as Auth lists it, by its claims rather than a token: Auth is one for both databases, so the figures
+   that count the world's players read these too unless they leave them out (functions/stats.js gather; part 0, PR 8c) */
+export const isTestAccount = u => !!(u && u.customClaims && typeof u.customClaims.frt === 'string' && u.customClaims.frt.length > 0);
 /* whether the call under way is one of theirs, from its context alone: what getFirestore() answers with, for the code
    that has no db at hand (the computer nations of the caller's world, functions/alliances.js; part 0, PR 6) */
 export const inFr = () => caller.getStore()?.fr === true;
