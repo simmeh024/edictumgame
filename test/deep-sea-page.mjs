@@ -165,8 +165,10 @@ try {
     delete n.shp; G.commit(n); G.render();
     return P.harbours(G.S.nation).map(h => ({ c: h.c, nm: h.nm, hm: h.hm, band: h.band })); }, port2[0]);
   check('two harbours: the gold one and a grey one', two.length === 2 && two[0].hm === 200 && two[1].hm === 110, two);
+  /* searched a month ahead: finds both ports reach are rare, and on some days the first is more than a week away (10 Dec
+     2026, 04:40 UTC: 7.06 days, past the six this searched before) */
   const both = await S(page, () => { const G = window.__game, P = G.DS(), n = G.S.nation, t0 = P.flNow();
-    for (let t = t0 + 3 * 3600e3; t < t0 + 6 * 86400e3; t += 1800e3) for (const s of P.alive(t)) { const p = P.plan(n, s, t, null); if (p.opts.length === 2 && !p.why && s.e - t > 3 * 3600e3) return { t, key: s.key, hb: p.hb.c, how: p.how, sh: p.sh }; }
+    for (let t = t0 + 3 * 3600e3; t < t0 + 30 * 86400e3; t += 1800e3) for (const s of P.alive(t)) { const p = P.plan(n, s, t, null); if (p.opts.length === 2 && !p.why && s.e - t > 3 * 3600e3) return { t, key: s.key, hb: p.hb.c, how: p.how, sh: p.sh }; }
     return null; });
   check('a find both ports can go to: the rule picks the best haul, the gold Harbour', !!both && both.how === 'rule' && both.hb === two[0].c && both.sh === 0, both);
   const rule = await S(page, () => { const P = window.__game.DS(), t = Date.now(), s = { e: t + 10 * 3600e3 }, fit = [{ c: 1, d: 60, reach: 80, hm: 200 }, { c: 2, d: 10, reach: 64, hm: 110 }];
