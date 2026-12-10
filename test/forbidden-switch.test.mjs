@@ -222,11 +222,11 @@ test('the styles of a test session are the Reach’s own, and the real world’s
   assert.match(css,/:root\[data-fr\] \.side\{border-right-color:var\(--fr\)\}/);
   assert.match(css,/:root\[data-fr\] \.main\{background-image:var\(--fr-mark,none\)/,'the watermark');
   /* nothing of it reaches a page that is not a test session: the colour is written once a theme and read nowhere else,
-     and every rule that reads it is either behind the root's own attribute or on one of the three classes the Reach's
-     code alone draws */
-  const mine=css.split('\n').filter(l=>/^[.:@]/.test(l)&&/--fr\b|--fr-ink|--fr-mark|\.fr-(bar|pill|sw)/.test(l));
+     and every rule that reads it is either behind the root's own attribute or on one of the classes the Reach's code
+     alone draws (the switch's own, and the Report a bug button and sheet of part 0 PR 14) */
+  const mine=css.split('\n').filter(l=>/^[.:@]/.test(l)&&/--fr\b|--fr-ink|--fr-mark|\.fr-(bar|pill|sw|bug)/.test(l));
   assert.ok(mine.length>=10,'every rule of it is here: '+mine.length);
   const def=mine.filter(l=>/\{--fr:/.test(l));
   assert.equal(def.length,3,'the colour is written once a theme: '+def.join(' | '));
-  for(const l of mine)if(!def.includes(l))assert.ok(/\[data-fr\]|\.fr-(bar|pill|sw)/.test(l),l);
+  for(const l of mine)if(!def.includes(l))assert.ok(/\[data-fr\]|\.fr-(bar|pill|sw|bug)/.test(l),l);
 });

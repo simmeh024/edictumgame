@@ -182,3 +182,29 @@ test('the two databases are apart, and taking the holder’s copy away shuts the
   await seed('(default)', { 'frRole/h1': { t: 2, name: 'Holderland' } });
   await assertFails(getDoc(doc(C.test.fr, 'nations/only-reach')));
 });
+
+/* A tester's bug report (docs/forbidden-reach.md, part 0 PR 14a): the Reach's own, written by the test account in
+   the Reach's own database with a number that says where it came from, and wiped with the region at the end. */
+test('a tester’s bug report is the Reach’s own, numbered FR-VIT and its number reserved as any other', async () => {
+  const db = C.test.fr, now = serverTimestamp();
+  const report = (extra = {}) => ({ by: 't1', ti: 'Nation: the map stayed blank', x: 'What happened:\nIt stayed blank.',
+    where: 'nation', often: 'once', env: 'Report: The Forbidden Reach', t: now, st: 'new', name: 'Testerland', reg: FR_REGION, img: true, ...extra });
+  const send = (as, id, { key = true, ...extra } = {}) => {
+    const b = writeBatch(as);
+    b.set(doc(as, 'bugs/' + id), report(extra));
+    b.set(doc(as, 'bugImg/' + id), { d: 'AAAA', m: 'image/webp', w: 800, h: 600, by: 't1' });
+    b.set(doc(as, 'blimits/t1'), { b: now });
+    if (key) b.set(doc(as, 'bugTicketKeys/' + id), { t: now });
+    return b.commit();
+  };
+  await assertFails(send(db, 'FR-VIT-8X1A', { key: false }), 'a number of the Reach is reserved like any other');
+  await assertFails(send(db, 'FR-VIT-9ZZ2', { reg: 'meridian' }), 'and a report of the Reach names no real region');
+  await assertSucceeds(send(db, 'FR-VIT-7Q2M'));
+  const mine = await assertSucceeds(getDoc(doc(db, 'bugs/FR-VIT-7Q2M')));
+  assert.equal(mine.get('reg'), FR_REGION);
+  await assertSucceeds(getDoc(doc(C.admin.fr, 'bugs/FR-VIT-7Q2M')), 'the team reads it');
+  await assertFails(getDoc(doc(C.holderTest.fr, 'bugs/FR-VIT-7Q2M')), 'another tester does not');
+  /* the same report is nobody's business in the real world's database, whoever asks */
+  for (const who of ['player', 'test', 'admin']) await assertFails(send(C[who].def, 'FR-VIT-5K3P'), 'not in (default): ' + who);
+  assert.equal((await fetch(rest('(default)', 'bugs/FR-VIT-5K3P'), { headers: OWNER })).status, 404);
+});

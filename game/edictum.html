@@ -7302,6 +7302,24 @@ button.prv-rb{cursor:pointer}button.prv-rb:hover{border-color:var(--ink-3)}
    on the root after every drawing; one switch in Settings turns it off, and it is drawn nowhere else) */
 :root[data-fr] .main{background-image:var(--fr-mark,none);background-repeat:repeat;background-position:center top}
 :root[data-fr] .shop-buy,:root[data-fr] .shop-gift{display:none}
+/* the Report a bug button of a test session (part 0 PR 14): the same corner of every page, over every popup, and
+   the sheet it opens. Both live outside the game's own root, so a drawing never takes them away, and neither is in
+   the picture the button takes. */
+.fr-bug-b{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:3500;display:inline-flex;align-items:center;gap:7px;padding:10px 15px;border:0;border-radius:999px;background:var(--fr);color:var(--fr-ink);font:600 12px/1.2 var(--f-mono);letter-spacing:.04em;cursor:pointer;box-shadow:var(--shadow)}
+.fr-bug-b[disabled]{opacity:.7;cursor:progress}
+.fr-bug-wrap{position:fixed;inset:0;z-index:9400;display:grid;place-items:center;padding:16px;background:rgba(8,12,12,.62)}
+.fr-bug-card{width:min(720px,96vw);max-height:92vh;overflow:auto;padding:20px;background:var(--sheet);color:var(--ink);border:3px solid var(--fr);border-radius:4px}
+.fr-bug-card h2{margin:0 0 2px}
+.fr-bug-shot{margin:10px 0;border:1px solid var(--rule);background:var(--paper)}
+.fr-bug-shot img{display:block;width:100%;height:auto}
+.fr-bug-sev{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;padding:0}
+.fr-bug-sev .seg-b.on{background:var(--fr);color:var(--fr-ink)}
+.fr-bug-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 0}
+.fr-bug-send{background:var(--fr);color:var(--fr-ink);border:0}
+.fr-bug-env{margin:12px 0 0}
+.fr-bug-env dl{margin:6px 0 0}
+.fr-bug-env dt{font:600 12px/1.3 var(--f-mono);color:var(--ink-2)}
+.fr-bug-env dd{margin:0 0 7px;font-size:13px;overflow-wrap:anywhere;white-space:pre-wrap}
 /* the switch between a tester's own nation and their test nation: a pill in the side bar and in the banner, a pair of
    buttons in the menu and in Settings. The side bar's wears .adm-pill too, for its shape, and takes the Reach's
    colour from the pair of classes, which the pill's own rule further down the sheet would otherwise overrule. */
@@ -79555,7 +79573,7 @@ document.addEventListener('click',e=>{
    read them in the portal (Support › Bug reports): they mark each one confirmed, fixed or closed with a note
    the player reads, look at the screenshot, and delete them. */
 const BG={f:null,busy:false,err:'',sent:'',shot:null,shotBusy:false,list:null,lbusy:false,lerr:'',ask:'',from:''};
-const bgTicketId=id=>String(id||'').startsWith('VIT-')?String(id):'VIT-'+String(id||'');
+const bgTicketId=id=>/^(FR-)?VIT-/.test(String(id||''))?String(id):'VIT-'+String(id||'');
 const BG_OFTEN={always:'Every time',sometimes:'Sometimes',once:'Once so far'};
 const BG_ST={new:'New',investigating:'Investigating',waiting:'Waiting for player',seen:'Confirmed',progress:'In progress',fixed:'Fixed',closed:'Closed'};
 const BG_STW={new:'Waiting for the team to look at it.',investigating:'The team is investigating.',waiting:'The team needs more information.',seen:'The team has confirmed the problem.',progress:'The team is working on a fix.',fixed:'Fixed. Thank you for reporting it.',closed:'Closed by the team.'};
@@ -141125,7 +141143,265 @@ function frSetCard(){
     ${FR_IN?`<label class="tog"><input type="checkbox" data-act="sg-fr-mark"${frMarkOn()?' checked':''}> ${w('Show this test nation’s name faintly across every page','Afficher faiblement le nom de cette nation d’essai sur chaque page')}</label>
     <p class="hint">${w('The watermark marks a test session, so a picture of one cannot be taken for the real game. It is on this device only.','Le filigrane marque une session d’essai, afin qu’une image ne puisse être prise pour le vrai jeu. Uniquement sur cet appareil.')}</p>`:''}</section>`;
 }
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.fbr={FBR,fbrHolds,fbrMay,fbrView,fbrAdmView,fbrLetter,frSwap,frBar,frSetCard,frMarkUrl,frMarkPaint,frSwapMay,frShopNote,frShopAll,frShopDoc,FR_FADE_HOLD,FR_SPEED,FR_CLOCK,regionSpeed,regionNow,regionMs,regMs,regNow};}catch(e){}
+/* ── the Report a bug button, on every page and in every popup (part 0, PR 14) ──
+   The tester's side of the bug report. In a test session one button sits in the same corner of every page and over
+   every popup, and the game itself is not touched to make room for it: the button and the sheet it opens live
+   outside the game's own root, so a drawing never takes them away and neither of them is in the picture.
+   Pressing it takes a picture of the screen as it was before the sheet opened, and the report cannot be sent
+   without one; a tester whose picture came out wrong swaps in their own, chosen or pasted.
+   The report is the Reach's own: the test account writes it where the rest of the Reach is written, in the
+   forbidden database, through the game's own bug report (src/shim.js, bugsApi.send), so it is wiped with the region
+   at the end and nothing of it is in the real world's records. Its number says where it came from, FR-VIT-XXXX
+   beside the VIT-XXXXX of a real region's. The team reads them in the admin portal (part 0, PR 14b).
+   What goes with it: the page and any popup that was open, the device, the Reach's clock, the errors and warnings
+   this tab hit, the calls that failed and why, the last things the tester did, and the nation in a line. Never a
+   password, a token, a letter or a line of chat: none of that is gathered, the sheet shows the whole of what is
+   sent before it goes, and the picture blanks every password box. The trail of what was done is kept in this tab's
+   memory alone, under no key, and leaves only inside a report. */
+const FR_BUG={open:false,busy:false,shotBusy:false,err:'',what:'',exp:'',sev:'wrong',show:false,shot:null,own:false,sent:''};
+const FR_BUG_SEV=[['blocked','I can’t go on','Je suis bloqué'],['wrong','Something is wrong','Quelque chose ne va pas'],
+  ['looks','It looks wrong','L’affichage est incorrect'],['idea','An idea','Une idée']];
+const frBugMay=()=>FR_IN&&!OBS&&!PV;
+/* the last thirty things done in this tab, for the report alone: the tab's own memory, no storage key anywhere */
+const FR_TRAIL=[],FR_WARNS=[];
+function frTrail(x){
+  if(!FR_IN)return;
+  const s=String(x||'').replace(/\s+/g,' ').trim().slice(0,60);if(!s)return;
+  const last=FR_TRAIL[FR_TRAIL.length-1];
+  if(last&&last.x===s){last.n=(last.n||1)+1;last.t=Date.now();return;}
+  FR_TRAIL.push({x:s,t:Date.now()});while(FR_TRAIL.length>30)FR_TRAIL.shift();
+}
+if(FR_IN){
+  document.addEventListener('click',e=>{
+    const b=e.target&&e.target.closest&&e.target.closest('button,a[href],[data-act]');
+    if(!b||b.closest('#fr-bug-root'))return;
+    const act=b.getAttribute('data-act')||'';
+    /* what a button says, but never from a letter or a chat: there the trail keeps the press and not the words */
+    if(b.closest('[data-no-trail],[class*="chat"],[class^="lt-"],[class*=" lt-"]')){frTrail(act||'a button');return;}
+    const t=(b.getAttribute('aria-label')||b.textContent||'').replace(/\s+/g,' ').trim().slice(0,40);
+    frTrail(t?'“'+t+'”'+(act?' ('+act+')':''):act||'a button');
+  },true);
+  /* the warnings this tab wrote, beside the errors the page already keeps (bgErr) */
+  try{const warn=console.warn;console.warn=function(){try{FR_WARNS.push({x:Array.from(arguments).map(a=>String(a&&a.message||a)).join(' ').replace(/\s+/g,' ').slice(0,140),t:Date.now()});while(FR_WARNS.length>5)FR_WARNS.shift();}catch(e){}return warn.apply(console,arguments);};}catch(e){}
+}
+/* the popup the tester is looking at, if any: the last dialog on the page that is really showing */
+function frBugPopup(){
+  try{
+    const ds=[...document.querySelectorAll('[role="dialog"],dialog[open]')].filter(d=>!d.closest('#fr-bug-root')&&d.getClientRects().length);
+    const d=ds[ds.length-1];if(!d)return '';
+    const lab=d.getAttribute('aria-label')||(d.querySelector('h1,h2,h3')||{}).textContent||d.className||'a popup';
+    return String(lab).replace(/\s+/g,' ').trim().slice(0,60);
+  }catch(e){return '';}
+}
+/* the nation in a line: what it is now, not what it did. Marches come with the armies of part 1. */
+function frBugNation(){
+  const n=S.nation;if(!n||!n.name)return 'none yet in this session';
+  let wars=0;try{wars=allNations().filter(x=>!x.me&&warWith(x.id).war).length;}catch(e){wars=-1;}
+  const k=(n.cities||[]).length;
+  return `${n.name} · ${fmtPop(n.pop||0)} people · ${k} ${k===1?'city':'cities'} · founded ${fmtDate(n.founded||Date.now())}${wars>=0?` · ${wars} ${wars===1?'war':'wars'} under way`:''}`;
+}
+/* everything that goes with a report, as [label, value] rows. The sheet shows these same rows, and the text the
+   server is given is these same rows (bgEnvText), so what the tester reads is what is sent. */
+function frBugEnv(){
+  const sc=window.screen||{},rows=[],add=(a,b)=>{const v=String(b==null?'':b).replace(/\s+/g,' ').trim();if(v)rows.push([a,v.slice(0,600)]);};
+  /* how long ago a thing happened is the real world's, as every stamp is, and the page's own words for it */
+  const when=t=>rel(t);
+  add('Report','The Forbidden Reach');
+  add('Game build',bgVersion());
+  add('Server',(window.EDICTUM_FIREBASE_CONFIG&&window.EDICTUM_FIREBASE_CONFIG.projectId||'unknown')+' (the server does not tell the game its own build)');
+  add('Region',(typeof REG==='object'&&REG&&REG.id)||FBR_REG);
+  add('Page',bgWhereLabel(S.view)+(frBugPopup()?' · popup: '+frBugPopup():''));
+  add('Browser',navigator.userAgent||'unknown');
+  add('Screen',`${innerWidth}×${innerHeight} window, ${sc.width||0}×${sc.height||0} screen, scale ${Math.round((devicePixelRatio||1)*100)/100}, ${matchMedia('(pointer:coarse)').matches?'touch':'mouse'}`);
+  add('Language',navigator.language||'unknown');
+  try{add('Time zone',Intl.DateTimeFormat().resolvedOptions().timeZone);}catch(e){}
+  add('The Reach’s clock',`${FR_SPEED}× real time · the region’s own time is now ${new Date(regNow(Date.now())).toUTCString()}`);
+  add('Nation',frBugNation());
+  try{const nav=performance.getEntriesByType('navigation')[0];add('Load',`${Math.round(nav?nav.loadEventEnd||nav.duration:0)} ms to load, ${Math.round(performance.now()/1000)}s in this session`);}catch(e){}
+  try{const m=performance.memory;if(m&&m.usedJSHeapSize)add('Memory',`${Math.round(m.usedJSHeapSize/1048576)} MB of ${Math.round(m.jsHeapSizeLimit/1048576)} MB`);}catch(e){}
+  add('Errors',BG_ERRS.length?BG_ERRS.join(' · '):'none');
+  add('Warnings',FR_WARNS.length?FR_WARNS.map(w=>w.x+' ('+when(w.t)+')').join(' · '):'none');
+  let calls=[];try{const E=window.__edictum;calls=(E&&typeof E.frCalls==='function'?E.frCalls():[])||[];}catch(e){}
+  add('Calls that failed',calls.length?calls.map(c=>c.n+': '+c.c+' ('+when(c.t)+')').join(' · '):'none');
+  add('The last things done',FR_TRAIL.length?FR_TRAIL.map(a=>a.x+(a.n>1?' ×'+a.n:'')+' ('+when(a.t)+')').reverse().join(' · '):'nothing yet');
+  return rows;
+}
+/* ── the picture ──
+   The page is drawn again inside an SVG, which the browser paints onto a canvas: no permission is asked for and no
+   second window opens, so pressing the button is the whole of it. The page's own styles come along, every canvas
+   and every picture of our own is baked in, scripts are left out, and every password box is blanked. */
+const FR_SHOT={css:''};
+async function frShotCss(){
+  if(FR_SHOT.css)return FR_SHOT.css;
+  let css='';
+  for(const el of document.querySelectorAll('style'))css+=el.textContent+'\n';
+  for(const l of document.querySelectorAll('link[rel="stylesheet"]')){
+    const h=l.href||'';if(!h||h.indexOf(location.origin)!==0)continue;
+    try{css+=await (await fetch(h)).text()+'\n';}catch(e){}
+  }
+  /* the sheet is drawn in a div of its own, so the rules the page hangs on its root hang on that div instead */
+  FR_SHOT.css=css.split(':root').join('.fr-shot-r');
+  return FR_SHOT.css;
+}
+async function frShotTake(){
+  const W=Math.min(innerWidth||1024,1600),H=Math.min(innerHeight||768,1200),css=await frShotCss();
+  const cs=getComputedStyle(document.documentElement),bs=getComputedStyle(document.body);
+  let vars='';for(const p of cs)if(p.indexOf('--')===0)vars+=p+':'+cs.getPropertyValue(p)+';';
+  const root=document.createElement('div');root.className='fr-shot-r';
+  for(const a of document.documentElement.attributes)if(a.name.indexOf('data-')===0)root.setAttribute(a.name,a.value);
+  root.setAttribute('style',vars+`width:${W}px;height:${H}px;overflow:hidden;position:relative;background:${bs.backgroundColor||'#fff'}`);
+  const body=document.createElement('div');
+  body.setAttribute('style',`position:absolute;left:0;top:${-(window.scrollY||0)}px;width:${W}px;font:${bs.font};color:${bs.color}`);
+  for(const ch of document.body.children){
+    if(ch.tagName==='SCRIPT'||ch.tagName==='LINK'||ch.id==='fr-bug-root')continue;
+    body.appendChild(ch.cloneNode(true));
+  }
+  const live=[...document.body.querySelectorAll('canvas')],copies=[...body.querySelectorAll('canvas')];
+  copies.forEach((c,i)=>{try{const im=document.createElement('img');im.setAttribute('src',live[i].toDataURL());im.setAttribute('width',live[i].clientWidth);im.setAttribute('height',live[i].clientHeight);c.replaceWith(im);}catch(e){c.remove();}});
+  for(const im of [...body.querySelectorAll('img')]){
+    const src=im.getAttribute('src')||'';
+    if(src.indexOf('data:')===0)continue;
+    try{const u=new URL(src,location.href);
+      if(u.origin!==location.origin){im.remove();continue;}
+      const n=new Image();n.src=u.href;await n.decode();
+      const cv=document.createElement('canvas');cv.width=n.naturalWidth;cv.height=n.naturalHeight;
+      cv.getContext('2d').drawImage(n,0,0);im.setAttribute('src',cv.toDataURL('image/webp',.7));
+    }catch(e){im.remove();}
+  }
+  /* a password is never in a picture either */
+  for(const i of [...body.querySelectorAll('input')]){
+    if((i.getAttribute('type')||'').toLowerCase()==='password')i.setAttribute('value','');
+  }
+  for(const x of [...body.querySelectorAll('script,iframe,noscript,link')])x.remove();
+  root.appendChild(body);
+  const st=document.createElement('style');st.textContent=css;
+  const hold=document.createElement('div');hold.appendChild(st);hold.appendChild(root);
+  const xml=new XMLSerializer().serializeToString(hold);
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml">${xml}</div></foreignObject></svg>`;
+  const img=new Image();
+  try{img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await img.decode();}
+  catch(e){img.src=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));await img.decode();}
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  const g=cv.getContext('2d');g.fillStyle=bs.backgroundColor||'#ffffff';g.fillRect(0,0,W,H);g.drawImage(img,0,0);
+  const blob=await new Promise(r=>cv.toBlob(r,'image/webp',.85));
+  if(!blob)throw new Error('the picture could not be drawn');
+  const file=new File([blob],'screen.webp',{type:blob.type||'image/webp'});
+  const x=await nwImgPrep(file,BG_IMG_MAX,BG_IMG_SIDE),d=await nwB64(x.blob);
+  return {d,m:x.m,w:x.w,h:x.h,url:URL.createObjectURL(x.blob),own:false};
+}
+function frBugDrop(){if(FR_BUG.shot&&FR_BUG.shot.url)try{URL.revokeObjectURL(FR_BUG.shot.url);}catch(e){}FR_BUG.shot=null;}
+async function frBugOpen(){
+  if(!frBugMay()||FR_BUG.open||FR_BUG.shotBusy)return;
+  FR_BUG.shotBusy=true;FR_BUG.err='';FR_BUG.sent='';frBugPaint();
+  let shot=null,err='';
+  try{shot=await frShotTake();}catch(e){err=(e&&e.message)||'the picture could not be taken';}
+  frBugDrop();FR_BUG.shot=shot;FR_BUG.own=false;FR_BUG.shotBusy=false;FR_BUG.open=true;
+  FR_BUG.err=err?(fbrFr()?'L’image n’a pas pu être prise. Choisissez la vôtre.':'The picture could not be taken. Choose your own below.'):'';
+  frBugPaint();
+  const t=document.getElementById('fr-bug-what');if(t)t.focus();
+}
+function frBugClose(){FR_BUG.open=false;FR_BUG.show=false;FR_BUG.err='';frBugDrop();frBugPaint();}
+async function frBugOwn(file){
+  if(!file||FR_BUG.shotBusy)return;
+  FR_BUG.shotBusy=true;FR_BUG.err='';frBugPaint();
+  try{
+    const x=await nwImgPrep(file,BG_IMG_MAX,BG_IMG_SIDE),d=await nwB64(x.blob);
+    frBugDrop();FR_BUG.shot={d,m:x.m,w:x.w,h:x.h,url:URL.createObjectURL(x.blob),own:true};FR_BUG.own=true;
+  }catch(e){FR_BUG.err=(e&&e.message)||'That picture could not be read.';}
+  FR_BUG.shotBusy=false;frBugPaint();
+}
+async function frBugSend(){
+  if(FR_BUG.busy)return;
+  const fr=fbrFr(),what=FR_BUG.what.trim(),sev=(FR_BUG_SEV.find(s=>s[0]===FR_BUG.sev)||FR_BUG_SEV[1]);
+  if(!what){FR_BUG.err=fr?'Dites d’abord ce qui s’est passé.':'Say what happened first.';frBugPaint();document.getElementById('fr-bug-what')?.focus();return;}
+  if(!FR_BUG.shot){FR_BUG.err=fr?'Un rapport part avec une image. Choisissez la vôtre.':'A report goes with a picture. Choose your own below.';frBugPaint();return;}
+  FR_BUG.busy=true;FR_BUG.err='';frBugPaint();
+  const page=bgWhereLabel(S.view),pop=frBugPopup();
+  const x=`What happened:\n${what}\n\nWhat I expected:\n${FR_BUG.exp.trim()||'Not given'}\n\nHow bad: ${sev[1]}\nWhere: ${page}${pop?' · '+pop:''}`;
+  try{
+    const api=await bgApi();if(!api)throw Object.assign(new Error('offline'),{code:'unavailable'});
+    const sh=FR_BUG.shot,n=S.nation;
+    const id=await api.send({ti:(page+': '+what).slice(0,120),x:x.slice(0,3000),where:String(S.view||'').slice(0,40),often:'once',
+      env:bgEnvText(frBugEnv()),name:n&&n.name?n.name:'',reg:(typeof REG==='object'&&REG&&REG.id)||FBR_REG},{d:sh.d,m:sh.m,w:sh.w,h:sh.h});
+    FR_BUG.sent=String(id||'');FR_BUG.what='';FR_BUG.exp='';FR_BUG.sev='wrong';FR_BUG.show=false;
+    frBugDrop();FR_BUG.open=false;BG.list=null;
+    toast(fr?`Merci. Votre rapport est parti : ${FR_BUG.sent}`:`Thank you. Your report is on its way: ${FR_BUG.sent}`);
+  }catch(e){
+    FR_BUG.err=e&&e.code==='not_granted'?(fr?'Un rapport par minute. Réessayez dans un instant.':'One report a minute. Try again in a moment.')
+      :(fr?'Le rapport n’est pas parti. Réessayez dans un instant.':'The report could not be sent. Try again in a moment.');
+  }
+  FR_BUG.busy=false;frBugPaint();
+}
+function frBugBtn(){
+  const fr=fbrFr();
+  return `<button type="button" class="fr-bug-b" data-act="fr-bug-open"${FR_BUG.shotBusy?' disabled':''} title="${fr?'Signaler un bug':'Report a bug'}">
+    <span aria-hidden="true">◉</span> ${FR_BUG.shotBusy?(fr?'Image…':'Picture…'):(fr?'Signaler un bug':'Report a bug')}</button>`;
+}
+function frBugSheet(){
+  const fr=fbrFr(),w=(en,f)=>fr?f:en,sh=FR_BUG.shot,rows=frBugEnv();
+  return `<div class="fr-bug-wrap"><div class="fr-bug-card" role="dialog" aria-modal="true" aria-labelledby="fr-bug-h">
+    <p class="eyebrow">${w('The Forbidden Reach','Les Confins interdits')}</p>
+    <h2 id="fr-bug-h">${w('Report a bug','Signaler un bug')}</h2>
+    <p class="hint">${w('The picture below is the screen as it was when you pressed the button. Everything the team is sent is listed at the bottom, and nothing else goes with it.','L’image ci-dessous montre l’écran tel qu’il était au moment où vous avez appuyé. Tout ce qui est envoyé à l’équipe est listé en bas, et rien d’autre ne part avec.')}</p>
+    <div class="fr-bug-shot">${sh?`<img src="data:${esc(sh.m)};base64,${esc(sh.d)}" alt="${w('The screen as it was','L’écran tel qu’il était')}" width="${sh.w}" height="${sh.h}">`
+      :`<p class="hint" style="padding:12px">${FR_BUG.shotBusy?w('Taking the picture…','Prise de l’image…'):w('There is no picture yet.','Aucune image pour l’instant.')}</p>`}</div>
+    <div class="fr-bug-row">
+      <label class="btn ghost small" for="fr-bug-file">${w('Use my own picture','Utiliser ma propre image')}</label>
+      <input type="file" id="fr-bug-file" accept="image/*" hidden>
+      <span class="hint">${sh&&sh.own?w('Your own picture.','Votre image.'):w('Paste one with Ctrl+V to swap it.','Collez-en une avec Ctrl+V pour la remplacer.')}</span>
+    </div>
+    <label class="admh-lbl" for="fr-bug-what">${w('What happened?','Que s’est-il passé ?')}</label>
+    <textarea class="input" id="fr-bug-what" rows="3" maxlength="1500" required>${esc(FR_BUG.what)}</textarea>
+    <label class="admh-lbl" for="fr-bug-exp">${w('What did you expect?','À quoi vous attendiez-vous ?')}</label>
+    <textarea class="input" id="fr-bug-exp" rows="2" maxlength="1000">${esc(FR_BUG.exp)}</textarea>
+    <p class="admh-lbl">${w('How bad is it?','C’est grave à quel point ?')}</p>
+    <div class="fr-bug-sev" role="group">${FR_BUG_SEV.map(([k,en,f])=>`<button type="button" class="seg-b${FR_BUG.sev===k?' on':''}" data-act="fr-bug-sev" data-v="${k}" aria-pressed="${FR_BUG.sev===k}">${w(en,f)}</button>`).join('')}</div>
+    ${FR_BUG.err?`<p class="err">${esc(FR_BUG.err)}</p>`:''}
+    <details class="fr-bug-env"${FR_BUG.show?' open':''}><summary data-act="fr-bug-show">${w('What we send','Ce que nous envoyons')}</summary>
+      <p class="hint">${w('This, the picture above, your words and nothing more. No password, no sign-in token, no letter and no line of chat is ever gathered.','Ceci, l’image ci-dessus, vos mots et rien de plus. Aucun mot de passe, aucun jeton de connexion, aucune lettre et aucune ligne de discussion n’est recueilli.')}</p>
+      <dl id="fr-bug-env">${rows.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></details>
+    <div class="fr-bug-row">
+      <button type="button" class="btn fr-bug-send" data-act="fr-bug-send"${FR_BUG.busy||FR_BUG.shotBusy?' disabled':''}>${FR_BUG.busy?w('Sending…','Envoi…'):w('Send the report','Envoyer le rapport')}</button>
+      <button type="button" class="btn ghost" data-act="fr-bug-close">${w('Cancel','Annuler')}</button>
+    </div></div></div>`;
+}
+function frBugPaint(){
+  if(!frBugMay())return;
+  let r=document.getElementById('fr-bug-root');
+  if(!r){r=document.createElement('div');r.id='fr-bug-root';r.setAttribute('data-no-tr','');document.body.appendChild(r);}
+  const was=document.activeElement&&document.activeElement.id;
+  r.innerHTML=FR_BUG.open?frBugSheet():frBugBtn();
+  if(was&&r.querySelector('#'+was)){const el=r.querySelector('#'+was);el.focus();if(el.setSelectionRange&&el.value)el.setSelectionRange(el.value.length,el.value.length);}
+}
+if(frBugMay()){
+  document.addEventListener('click',e=>{
+    const b=e.target&&e.target.closest&&e.target.closest('#fr-bug-root [data-act]');if(!b)return;
+    const a=b.getAttribute('data-act');
+    if(a==='fr-bug-open')frBugOpen();
+    else if(a==='fr-bug-close')frBugClose();
+    else if(a==='fr-bug-send')frBugSend();
+    else if(a==='fr-bug-sev'){FR_BUG.sev=b.getAttribute('data-v')||'wrong';frBugPaint();}
+    else if(a==='fr-bug-show')FR_BUG.show=!FR_BUG.show;
+  });
+  document.addEventListener('input',e=>{
+    const t=e.target;if(!t||!t.id||!t.closest||!t.closest('#fr-bug-root'))return;
+    if(t.id==='fr-bug-what')FR_BUG.what=t.value;else if(t.id==='fr-bug-exp')FR_BUG.exp=t.value;
+  });
+  document.addEventListener('change',e=>{
+    const t=e.target;if(t&&t.id==='fr-bug-file'&&t.files&&t.files[0])frBugOwn(t.files[0]);
+  });
+  document.addEventListener('paste',e=>{
+    if(!FR_BUG.open)return;
+    const it=[...((e.clipboardData&&e.clipboardData.items)||[])].find(i=>i.type&&i.type.indexOf('image/')===0);
+    if(!it)return;const f=it.getAsFile();if(f){e.preventDefault();frBugOwn(f);}
+  });
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&FR_BUG.open){frBugClose();}});
+  navAfter=(f=>function(){const r=f.apply(this,arguments);try{frTrail('page '+(S.view||'main'));frBugPaint();}catch(e){}return r;})(navAfter);
+  if(document.readyState!=='loading')setTimeout(()=>{try{frBugPaint();}catch(e){}},0);
+  else document.addEventListener('DOMContentLoaded',()=>{try{frBugPaint();}catch(e){}});
+}
+
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.fbr={FBR,fbrHolds,fbrMay,fbrView,fbrAdmView,fbrLetter,frSwap,frBar,frSetCard,frMarkUrl,frMarkPaint,frSwapMay,frShopNote,frShopAll,frShopDoc,FR_FADE_HOLD,FR_SPEED,FR_CLOCK,regionSpeed,regionNow,regionMs,regMs,regNow,FR_BUG,FR_TRAIL,frBugMay,frBugEnv,frBugPopup,frBugNation,frBugOpen,frBugClose,frBugSend,frBugPaint,frShotTake,frTrail};}catch(e){}
 
 /* ───────── Staff (#staff, 6 December 2026) ─────────
    The Edictum team as an organisation chart, opened from the link beside Refunds at the foot of the menu (and by

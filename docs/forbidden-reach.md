@@ -1024,6 +1024,47 @@ edicts, growth and building, **9c** research, the Moon and gold. All three are d
 
 ### 14. Report a bug on every page (#929)
 
+Too large for one pull request, so it comes in two: **14a** the tester's side, the button, the picture, the form and
+the report itself, and **14b** the team's side, the Reach's reports on the admin portal's own bug page with their
+tag, their filter and their statuses. 14a is done.
+
+- **14a. The button, the picture and the report (done).**
+  - **The button.** In a test session one button sits in the same corner of every page and above every popup. It is
+    painted into a root of its own outside the game's (`fr-bug-root`), so a drawing never takes it away and the game
+    itself did not have to make room for it, and it is in no real region at all.
+  - **The picture.** Pressing the button draws the page again inside an SVG and paints it onto a canvas, so the
+    picture is the screen as it was before the sheet opened, with no permission asked and no second window. The
+    page's own styles come along, every canvas and every picture of our own is baked in, scripts are left out, the
+    button's own root is left out, and every password box is blanked. A tester whose picture came out wrong swaps in
+    their own, chosen or pasted, and no report is sent without one.
+  - **The form.** What happened (required), what they expected, and how bad it is: "I can't go on", "Something is
+    wrong", "It looks wrong" or "An idea".
+  - **What goes with it**, listed in the sheet before it is sent and nowhere else: the game's build and the server it
+    is talking to, the region, the page and any popup that was open, the browser, the screen, the language, the time
+    zone, the Reach's clock, the nation in a line, the load time and the memory, the errors and warnings this tab
+    hit, the calls that failed and why, and the last thirty things the tester did. What the sheet lists is what the
+    report carries, line for line, which a test holds it to.
+  - **Never sent.** No password, no sign-in token, no letter and no line of chat is gathered at all. The trail of
+    what was done keeps a button's own words, but inside a letter or a chat it keeps only the press. It is held in
+    the tab's memory alone, under no key anywhere.
+  - **Where it goes.** The report is the Reach's own: the test account writes it in the Reach's own database, beside
+    everything else of the region, so it is wiped with the region at the end and the real world's records never hold
+    it. Its number says where it came from: `FR-VIT-XXXX`, beside the `VIT-XXXXX` of a report from a real region, and
+    the number is reserved as any other number is (`bugTicketKeys`, in the rules of both databases). The tester reads
+    their own reports, and the team's answers, on the Reach's own Report a bug page as they would at home.
+  - **Tests.** `test/forbidden-bug.test.mjs` (in `test:fx`): the button is a test session's alone, the picture comes
+    before the sheet, no words and no picture are each refused, the report carries the page, the words, the severity
+    and the picture, what the sheet shows is what is sent, and the trail is thirty long and in no store.
+    `test/forbidden-db-rules.test.mjs` (in `test:rules`): a tester's report is written in the Reach's database with
+    its number reserved, names no real region, is read by its tester and the team and by nobody else, and is refused
+    in `(default)` to everyone. Section 14a of `test/forbidden-enter-e2e.mjs` does the whole of it in a browser on the
+    emulators: no button at home, the button in the corner of every page in there, the picture, the refusals, the
+    `FR-VIT` number, the report and its picture in the Reach's database and nothing of it in the real world's, the
+    sheet's own lines against what was sent, and a token and a typed line in neither.
+  - **Left for 14b:** the admin portal's bug page showing the Reach's reports beside the real ones, tagged and
+    filtered, with their statuses and the letter that tells a tester theirs is fixed; drawing a box or an arrow on
+    the picture; and the server's own build in the technical details, which the game is not told today.
+
 - **Scope.**
   - **The button.** In the Forbidden Reach, a "Report a bug" button sits on every page and in every popup, always in the
     same corner.
