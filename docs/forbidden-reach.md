@@ -1026,7 +1026,7 @@ edicts, growth and building, **9c** research, the Moon and gold. All three are d
 
 Too large for one pull request, so it comes in two: **14a** the tester's side, the button, the picture, the form and
 the report itself, and **14b** the team's side, the Reach's reports on the admin portal's own bug page with their
-tag, their filter and their statuses. 14a is done.
+tag, their filter and their statuses. Both are done.
 
 - **14a. The button, the picture and the report (done).**
   - **The button.** In a test session one button sits in the same corner of every page and above every popup. It is
@@ -1064,6 +1064,47 @@ tag, their filter and their statuses. 14a is done.
   - **Left for 14b:** the admin portal's bug page showing the Reach's reports beside the real ones, tagged and
     filtered, with their statuses and the letter that tells a tester theirs is fixed; drawing a box or an arrow on
     the picture; and the server's own build in the technical details, which the game is not told today.
+
+- **14b. The team's side, the marks on the picture and the server's build (done).**
+  - **On the portal's Bug reports page.** The Reach's reports are listed beside the real ones, newest first, each
+    wearing a "Forbidden Reach" tag in the Reach's colour, and a second row of filters, Everywhere, Real regions and
+    The Forbidden Reach, picks them out (it shows only once a report of the Reach is there, so the page is otherwise
+    as it was). The count beside the page in the menu and on the overview counts the Reach's new ones too, once the
+    page (or Needs attention) has listed them in that tab: the admin's own game asks the Reach's database for nothing
+    until then, as it asks it for nothing before observing (PR 5). Every status
+    is theirs too (New, Investigating, Waiting for player, Confirmed, In progress, Fixed, Closed), with the note, the
+    conversation, the staff's own notes and the picture on request. A test account has no real nation to inspect and
+    the public known bugs are the real world's, so a Reach report offers neither Inspect nor Add to known bugs nor
+    Link duplicate.
+  - **Answered in the Reach.** The admin's own tab reads and writes a Reach report in the Reach's own database
+    (`src/shim.js`, `bugFs`: PR 4's handle, signed in as the admin, whom the wall lets in), never in `(default)`:
+    its status and note, the letter that tells the tester, its conversation, its staff notes and its deletion.
+    Confirming one lists it on the Reach's own known bugs, which its testers read beside their form, never on the
+    public list. A Reach that cannot be read leaves the real reports listed, with a line saying so.
+  - **The tester is told** by the game's own letter, written in the Reach under the test account, and by the game's
+    own notice at their next load in the Reach; their Report a bug page shows the status and the team's note.
+  - **A box or an arrow.** Under the picture the tester chooses a box or an arrow and drags across it; Undo and Clear
+    take marks away. The marks are kept in the picture's own pixels, drawn over it in the sheet, and drawn into it
+    only when the report is sent, so the team gets what the sheet showed. A new picture starts with none.
+  - **What we send, taken at the press.** The rows under What we send are worked out once, when the button is
+    pressed, as the picture is taken, and the report sends those same rows. 14a worked them out again at sending, so
+    the seconds in the session and every "ago" in them had moved on by then for a tester who took their time.
+  - **The server's build.** The server works out its own build from its own source (`functions/build-id.js`: a hash
+    of every `.js` and `.json` at the top of `functions/`, read once per instance), the way the game's build is the
+    hash in its file name. Deploy writes nothing into it, so a deploy still skips the functions that did not change.
+    The test account asks once a tab, when the button is pressed (`accounts` op `frBuild`, a test account's or an
+    admin's question alone), and the report says `Server: <project> · build <hash>`, or that it could not be had.
+    `node tools/server-build.mjs` gives the build of a checkout, to match a report against a commit.
+  - **Tests.** `test/forbidden-bug.test.mjs`: the marks over the picture and drawn into what is sent, the server's
+    build asked once, its hash and who may ask, the portal's tag, filter and missing Inspect and known-bug buttons,
+    both pages loaded and counted (the count never asking the Reach), and every answer to a Reach report routed to
+    the Reach's database.
+    `test/forbidden-db-rules.test.mjs`: the admin answers a tester's report in the Reach, the tester reads the
+    letters, nobody else does, and the real world's records hold none of it. `test/forbidden-enter-acct.test.mjs`: the
+    server tells a test account and an admin its build, and nobody else. Section 14b of
+    `test/forbidden-enter-e2e.mjs` does it in a browser: a box and an arrow drawn and found in the picture sent, the
+    server's build named, the portal's tag and filter beside a real report, Confirmed and Fixed with a note written in
+    the Reach, the tester told and their page showing the note, and nothing of it in `(default)`.
 
 - **Scope.**
   - **The button.** In the Forbidden Reach, a "Report a bug" button sits on every page and in every popup, always in the
