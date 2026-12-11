@@ -610,7 +610,10 @@ check('the real world’s records hold none of it: no report, no letter, no conv
   && (await defList(`bugLetters/${frUid}/items`)).length === 0 && (await defList(`bugThreads/${tid}/items`)).length === 0);
 check('and the real report is untouched', (await defGet('bugs/' + realId))?.fields?.st?.stringValue === 'new');
 /* the tester, still in the Reach, is told at their next load and reads the team's note on their own page */
-const toasts = p => p.evaluate(() => [...document.querySelectorAll('.toast')].map(t => t.textContent).join(' | '));
+/* the notice comes 7 s after the load and stays about 11 s (src/shim.js bugsCheck): on a slow runner the Reach can take
+   longer than that to say the tester is in, so every notice since the load is kept, not only those still showing */
+const toasts = p => p.evaluate(() => [...(window.__toastsSeen || []), ...[...document.querySelectorAll('.toast')].map(t => t.textContent)].join(' | '));
+await P.addInitScript(() => { window.__toastsSeen = []; new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.classList && n.classList.contains('toast')) window.__toastsSeen.push(n.textContent); }).observe(document, { childList: true, subtree: true }); });
 await goTo(P, 'nation');
 await P.reload(); await ready(P);
 await until(async () => (await reg(P)) === FR && (await who(P)).in === true, 30000);
