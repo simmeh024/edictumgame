@@ -1524,7 +1524,7 @@
     },
     thread: function (id) {
       return bugFs(id).collection('bugThreads/' + str(id, 40) + '/items').orderBy('t').limit(200).get().then(function (q) {
-        return q.docs.map(function (s) { var d = s.data(); return { a: d.a, x: str(d.x, 2000), t: millis(d.t) }; });
+        return q.docs.map(function (s) { var d = s.data(); return { a: d.a, x: str(d.x, 2000), t: millis(d.t), by: str(d.by, 128) }; });
       }, function (e) { throw mapError(e); });
     },
     reply: function (id, message, staff) {
@@ -1545,16 +1545,25 @@
     staffGet: function (id) {
       return bugFs(id).doc('bugStaff/' + str(id, 40)).get().then(function (s) { return s.exists ? s.data() : {}; }, function (e) { throw mapError(e); });
     },
-    /* the staff's own fields, merged: only those given change (the bug desk saves the owner, the priority or the
-       private notes one at a time). own is the staff member's uid. */
-    staffSave: function (id, d) {
-      var doc = {};
+    /* the staff's own fields, merged: only those given change (the bug desk saves the owner, the priority, the
+       resolution or the private notes one at a time). own is the staff member's uid. entry, when given, goes on the
+       ticket's staff-only log {k: 'n' a private note | 'e' an event, by, x, t}, the newest 300 kept, in the same write. */
+    staffSave: function (id, d, entry) {
+      var doc = {}, db = bugFs(id), ref = db.doc('bugStaff/' + str(id, 40));
       if (!isObj(d)) return Promise.reject(mapError({ code: 'invalid-argument' }));
       if ('priority' in d) doc.priority = str(d.priority, 20);
       if ('assignee' in d) doc.assignee = str(d.assignee, 100);
       if ('notes' in d) doc.notes = str(d.notes, 4000);
       if ('own' in d) doc.own = str(d.own, 128);
-      return bugFs(id).doc('bugStaff/' + str(id, 40)).set(doc, { merge: true }).then(function () {}, function (e) { throw mapError(e); });
+      if ('res' in d) doc.res = str(d.res, 20);
+      if (!isObj(entry)) return ref.set(doc, { merge: true }).then(function () {}, function (e) { throw mapError(e); });
+      var u = A.auth && A.auth.currentUser;
+      var item = { k: entry.k === 'n' ? 'n' : 'e', by: u ? u.uid : '', x: str(entry.x, 4000), t: Date.now() };
+      return db.runTransaction(function (tx) { return tx.get(ref).then(function (snap) {
+        var old = snap.exists && Array.isArray(snap.data().log) ? snap.data().log : [];
+        doc.log = old.concat([item]).slice(-300);
+        tx.set(ref, doc, { merge: true });
+      }); }).then(function () { return item; }, function (e) { throw mapError(e); });
     },
     /* the public Known bugs list: anyone reads it, admins add, change and remove entries */
     known: function () {

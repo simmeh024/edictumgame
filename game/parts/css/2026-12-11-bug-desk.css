@@ -84,20 +84,12 @@
 .dk-props .input{width:100%;min-height:34px;padding-top:4px;padding-bottom:4px}
 .dk-h3{margin:16px 0 6px;font-size:14px;font-weight:700}
 .dk-side .dk-h3{margin-top:14px}
-.dk-notes{width:100%}
 .dk-shot{margin:10px 0}
 .dk-shot-b{display:block;padding:0;border:1px solid var(--rule-2);border-radius:4px;background:var(--paper);cursor:zoom-in;max-width:100%}
 .dk-shot-b img{display:block;max-width:100%;max-height:220px;height:auto}
 .dk-shot.big .dk-shot-b{cursor:zoom-out}
 .dk-shot.big .dk-shot-b img{max-height:none}
 .dk-conv .input{width:100%}
-.dk-msgs{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px}
-.dk-msg{padding:8px 10px;border-left:3px solid var(--rule-2);background:var(--sheet-2);border-radius:0}
-.dk-msg.staff{border-left-color:var(--accent)}
-.dk-msg-h{margin:0 0 2px;font-size:12.5px;color:var(--ink-2)}
-.dk-msg-x{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
-.dk-status .row,.dk-conv .row{gap:8px;margin-top:6px}
-.dk-status textarea{width:100%}
 .dk-keys{margin:0 0 12px;padding:10px 14px;border:1px solid var(--rule-2);border-radius:6px;background:var(--sheet)}
 .dk-keys p{margin:0 0 6px}
 .dk-keys dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:14px}
@@ -109,3 +101,31 @@
 @container dk (max-width:760px){.dk{grid-template-columns:minmax(0,1fr)}.dk-views{position:static;flex-direction:row;overflow-x:auto;padding-bottom:4px}.dk-v{width:auto;flex:none}}
 @container dk (max-width:900px){.dk.has-tk{grid-template-columns:minmax(0,1fr)}.dk.has-tk .dk-list,.dk.has-tk .dk-views{display:none}.dk.has-tk .dk-pane{position:static;max-height:none;overflow:visible}.dk.has-tk .dk-back{display:inline-flex}}
 @container dk (max-width:560px){.dk-t thead{display:none}.dk-t,.dk-t tbody,.dk-t tr,.dk-t td{display:block}.dk-r{display:grid!important;grid-template-columns:auto 1fr;gap:2px 8px;padding:8px 10px;border-bottom:1px solid var(--rule)}.dk-t td{padding:0;border:0}.dk-r .dk-c-ti{grid-column:1/-1;order:-1}.dk-r td:empty{display:none}}
+
+/* part 2: the timeline and the composer */
+.dk-tl-l{list-style:none;margin:0 0 10px;padding:0 0 0 14px;display:grid;gap:8px;border-left:2px solid var(--rule)}
+.dk-e{position:relative;padding:6px 10px;background:var(--sheet-2);border-left:3px solid var(--rule-2)}
+.dk-e::before{content:"";position:absolute;left:-21px;top:11px;width:10px;height:10px;border-radius:50%;background:var(--sheet);border:2px solid var(--rule-2)}
+.dk-e.ev{background:none;border-left-color:transparent;padding:2px 10px}
+.dk-e.ev .dk-e-h{color:var(--ink-2)}
+.dk-e.staff{border-left-color:var(--accent)}.dk-e.staff::before{border-color:var(--accent)}
+.dk-e.player::before{background:var(--ink-2);border-color:var(--ink-2)}
+.dk-e.note{background:color-mix(in srgb,#d4a514 14%,var(--sheet));border-left-color:#d4a514}.dk-e.note::before{border-color:#d4a514}
+.dk-e-h{margin:0;font-size:12.5px;color:var(--ink-2)}
+.dk-e-x{margin:3px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+.dk-sent{font-size:11px;padding:0 5px;border:1px solid var(--rule-2);border-radius:8px;white-space:nowrap}
+.dk-comp{border:1px solid var(--rule-2);padding:10px;margin:10px 0;background:var(--sheet)}
+.dk-comp .row{gap:8px;margin-top:6px;align-items:center;flex-wrap:wrap}
+.dk-cx{width:100%;margin-top:6px}
+.dk-cx.is-note{background:color-mix(in srgb,#d4a514 8%,var(--sheet));border-color:#d4a514}
+.dk-seg{display:inline-flex;border:1px solid var(--rule-2)}
+.dk-seg-b{border:0;background:none;padding:5px 12px;font:inherit;font-size:13px;color:var(--ink-2);cursor:pointer}
+.dk-seg-b[aria-checked="true"]{background:var(--accent-soft);color:var(--ink);font-weight:600}
+.dk-seg-b+.dk-seg-b{border-left:1px solid var(--rule-2)}
+.dk-can{max-width:100%}
+.dk-can-mgr{margin-top:8px;font-size:13px}
+.dk-can-mgr summary{cursor:pointer;color:var(--ink-2)}
+.dk-can-mgr .input{width:100%}
+.dk-can-l{margin:6px 0;padding-left:18px}
+.dk-st-q{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.dk-pnote{white-space:pre-wrap;overflow-wrap:anywhere}

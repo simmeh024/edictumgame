@@ -5,8 +5,14 @@
    to the player work as before (0590: BGA, bgaLoad, bgaAct, btAction, kbaSection; src/shim.js bugsApi).
    Part 1 of 5, the look: each ticket has an owner taken from the staff list (bugStaff/<id>.own) beside its priority;
    each admin's view, sort and columns are kept in deskPrefs/<uid>; the search understands fields (is:new pri:high
-   area:map owner:me from:reach has:shot has:reply); j/k, r, n, a, 1-4, e, / and ? work from the keyboard. */
-const DESK={open:'',view:'open',q:'',sort:'pri',dir:1,cols:null,help:false,big:'',rows:[],prefsAt:0,touched:false,saveT:0,seen:null,rd:{},nd:{}};
+   area:map owner:me from:reach has:shot has:reply); j/k, r, n, a, 1-4, e, / and ? work from the keyboard.
+   Part 2 of 5, the timeline: everything that happened to a ticket in one list (the report, the conversation with the
+   player, status changes and the letters they sent, private notes, and the staff's own changes, each with who and
+   when), one composer (a reply to the player or a private note, and a status in the same send), saved replies with
+   {player}, {ticket} and {title} filled in (built in, and the staff's own in deskCanned/), and a resolution code when a
+   ticket is resolved or closed (bugStaff/<id>.res). Private notes and the staff's changes are the ticket's staff-only
+   log (bugStaff/<id>.log, src/shim.js staffSave). */
+const DESK={open:'',view:'open',q:'',sort:'pri',dir:1,cols:null,help:false,big:'',rows:[],prefsAt:0,touched:false,saveT:0,seen:null,rd:{},nd:{},cm:{},cst:{},cres:{},busy:{},canned:null,cannedAt:0,canErr:'',canTi:'',canX:''};
 
 /* ── the desk's sums (test/bug-desk.test.mjs runs this part as written) ── */
 const DK_PRI=['Urgent','High','Normal','Low'];
@@ -132,7 +138,7 @@ function dkViewsHtml(L,c){
   return `<nav class="dk-views" aria-label="Ticket views">${DK_VIEWS.map(v=>{const n=v.page?(v.n?v.n():''):L.filter(b=>v.f(b,c)).length;
     return `<button type="button" class="dk-v${v.warn&&n?' warn':''}" data-act="dk-view" data-v="${v.k}" aria-pressed="${DESK.view===v.k}"><span class="dk-v-l">${esc(v.l)}</span>${n===''?'':`<span class="dk-v-n">${n}</span>`}</button>`;}).join('')}</nav>`;
 }
-const DK_KEYS=[['j / k','Next or previous ticket'],['/','Search'],['r','Reply to the player'],['n','Private note'],['a','Take the ticket'],['1 to 4','Priority: Urgent, High, Normal, Low'],['e','Resolve (marks it fixed; the note to the player comes first)'],['Esc','Back to the list'],['?','Show or hide these keys']];
+const DK_KEYS=[['j / k','Next or previous ticket'],['/','Search'],['r','Reply to the player'],['n','Private note'],['a','Take the ticket'],['1 to 4','Priority: Urgent, High, Normal, Low'],['e','Resolve: the reply box, with Fixed and a resolution to choose'],['Esc','Back to the list'],['?','Show or hide these keys']];
 const dkHelp=()=>`<aside class="dk-keys" aria-label="Keyboard shortcuts"><p><b>Keyboard</b> (not while typing in a box)</p><dl>${DK_KEYS.map(([k,l])=>`<dt><kbd>${esc(k)}</kbd></dt><dd>${esc(l)}</dd>`).join('')}</dl></aside>`;
 
 function bgaView(){
@@ -156,15 +162,62 @@ function bgaView(){
     ${BGA.more?`<p class="hint">Views and search cover the ${L.length} loaded reports. <button type="button" class="linkish" data-act="bga-more"${BGA.busy?' disabled':''}>Load older reports</button></p>`:''}`);
 }
 
-/* the conversation with the player, loaded when the ticket opens */
-function dkThread(b){
-  const id=esc(b.id),th=BUG_THREAD.threads[b.id],err=BUG_THREAD.errors[b.id];
-  if(!th){if(!BUG_THREAD.busy[b.id]&&!err)setTimeout(()=>{if(!BUG_THREAD.threads[b.id]&&!BUG_THREAD.busy[b.id])btAction('bt-open',b.id,true);},0);
-    return `<section class="dk-conv"><h3 class="dk-h3">Conversation with the player</h3><p class="hint">${err?`${esc(err)} <button type="button" class="linkish" data-act="bt-open" data-id="${id}" data-staff="1">Try again</button>`:'Loading the conversation…'}</p></section>`;}
-  return `<section class="dk-conv"><h3 class="dk-h3">Conversation with the player</h3>
-    ${th.length?`<ol class="dk-msgs">${th.map(m=>`<li class="dk-msg ${m.a==='s'?'staff':'player'}"><p class="dk-msg-h"><b>${m.a==='s'?'The Edictum Team':'Player'}</b> · <span title="${esc(adminTime(m.t))}">${esc(rel(m.t))}</span></p><p class="dk-msg-x">${esc(m.x)}</p></li>`).join('')}</ol>`:'<p class="hint">No messages yet.</p>'}
-    <label class="admh-lbl" for="bt-reply-${id}">Reply to the player (they get it as a letter)</label><textarea class="input dk-rd" id="bt-reply-${id}" data-id="${id}" maxlength="2000" rows="3">${esc(DESK.rd[b.id]||'')}</textarea>
-    <div class="row"><button type="button" class="btn small" data-act="bt-send" data-id="${id}" data-staff="1">Send reply</button></div>${err?`<p class="err">${esc(err)}</p>`:''}</section>`;
+/* the resolutions a resolved or closed ticket can have, for the staff and the dashboard (bugStaff/<id>.res) */
+const DK_RES={fixed:'Fixed',dup:'Duplicate',norepro:'Can’t reproduce',wai:'Works as intended',wontfix:'Won’t fix',player:'Player side'};
+/* saved replies: these, and the staff's own (deskCanned/<id> {ti, x, by, t}) */
+const DK_CANNED=[
+  ['Ask for a screenshot','Thank you for the report, {player}. Could you send a new report with a screenshot of what you see, and mention {ticket} in it?'],
+  ['Ask for the steps','Thank you. Could you tell us which page you were on, what you clicked just before, and what you expected to happen?'],
+  ['Please reload','Thank you, {player}. A newer version of the game is out: please reload the page and tell us here if it still happens.'],
+  ['Known issue','Thank you for the report. This is a known issue and the team is working on it. We will tell you here when it is fixed.'],
+  ['Fixed in today’s update','Fixed in today’s update. Thank you for reporting it, {player}!'],
+  ['Can’t reproduce','We tried, but could not make this happen ourselves. If you see it again, could you tell us exactly what you did just before, and at what time?']];
+const dkFill=(x,b)=>String(x||'').replace(/\{player\}/g,b.name||'there').replace(/\{ticket\}/g,bgTicketId(b.id)).replace(/\{title\}/g,b.ti||'your report');
+function dkCannedLoad(){
+  if(DESK.cannedAt||!S.db||typeof S.db.collection!=='function')return;DESK.cannedAt=Date.now();
+  Promise.resolve().then(()=>S.db.collection('deskCanned').get()).then(q=>{DESK.canned=(q&&q.docs||[]).map(d=>{const v=d.data()||{};return {id:d.id,ti:String(v.ti||'').slice(0,60),x:String(v.x||'').slice(0,2000),by:String(v.by||''),t:+v.t||0};}).filter(c=>c.ti&&c.x).sort((a,b)=>a.ti.localeCompare(b.ti));DESK.canErr='';if(S.view==='admin-bugs')render();},
+    ()=>{DESK.canned=[];DESK.canErr='Your saved replies could not be loaded.';if(S.view==='admin-bugs')render();});
+}
+/* everything that happened to the ticket, oldest first: the report, the conversation (the staff's status messages
+   shown as the changes they were, each of which sent the player a letter), the private notes and the staff's changes */
+function dkTimeline(b){
+  const th=BUG_THREAD.threads[b.id],err=BUG_THREAD.errors[b.id],log=(b.staff&&Array.isArray(b.staff.log))?b.staff.log:[];
+  if(!th&&!BUG_THREAD.busy[b.id]&&!err)setTimeout(()=>{if(!BUG_THREAD.threads[b.id]&&!BUG_THREAD.busy[b.id])btAction('bt-open',b.id,true);},0);
+  const who=id=>id&&id!=='train'?dkWho(id):'The release train';
+  const items=[{t:b.t||0,h:`<b>${esc(b.name||'The player')}</b> sent the report`,c:'ev'}];
+  for(const m of th||[]){
+    const st=m.a==='s'&&/^Status: /.test(m.x)?m.x.slice(8):'';
+    if(st)items.push({t:m.t,c:'ev',h:`<b>${esc(m.by?who(m.by):'The team')}</b> set the status: ${esc(st.split('. ')[0])} <span class="dk-sent">letter sent</span>`,x:st.includes('. ')?st.slice(st.indexOf('. ')+2):''});
+    else if(m.a==='s')items.push({t:m.t,c:'msg staff',h:`<b>${esc(m.by?who(m.by):'The Edictum Team')}</b> replied <span class="dk-sent">letter sent</span>`,x:m.x});
+    else items.push({t:m.t,c:'msg player',h:`<b>${esc(b.name||'The player')}</b> wrote`,x:m.x});
+  }
+  for(const e of log)items.push(e.k==='n'?{t:+e.t||0,c:'note',h:`<span aria-hidden="true">🔒</span> <b>${esc(who(e.by))}</b> · private note`,x:e.x}:{t:+e.t||0,c:'ev',h:`<b>${esc(who(e.by))}</b> ${esc(e.x)}`});
+  items.sort((x,y)=>x.t-y.t);
+  const old=b.staff&&b.staff.notes&&!log.some(e=>e.k==='n')?`<li class="dk-e note"><p class="dk-e-h"><span aria-hidden="true">🔒</span> <b>Private notes from before</b></p><p class="dk-e-x">${esc(b.staff.notes)}</p></li>`:'';
+  return `<section class="dk-tl dk-conv" aria-label="Timeline"><h3 class="dk-h3">Timeline</h3>
+    <ol class="dk-tl-l">${old}${items.map(e=>`<li class="dk-e ${e.c}"><p class="dk-e-h">${e.h} · <span title="${esc(adminTime(e.t))}">${esc(rel(e.t))}</span></p>${e.x?`<p class="dk-e-x">${esc(e.x)}</p>`:''}</li>`).join('')}</ol>
+    ${!th?`<p class="hint">${err?`${esc(err)} <button type="button" class="linkish" data-act="bt-open" data-id="${esc(b.id)}" data-staff="1">Try again</button>`:'Loading the conversation…'}</p>`:th.length?'':'<p class="hint">No messages yet.</p>'}</section>`;
+}
+/* one box for both: a reply the player gets as a letter, or a note only the staff read; and a status with it */
+function dkComposer(b){
+  const id=esc(b.id),mode=DESK.cm[b.id]||'reply',st=DESK.cst[b.id]||'',res=DESK.cres[b.id]||'fixed',fr=bgaFr(b);
+  dkCannedLoad();
+  const own=(DESK.canned||[]).map(c=>`<option value="c:${esc(c.id)}">${esc(c.ti)}</option>`).join('');
+  return `<section class="dk-comp" aria-label="Write">
+    <div class="dk-seg" role="radiogroup" aria-label="What to write">${[['reply',fr?'Reply to the tester':'Reply to the player'],['note','Private note']].map(([k,l])=>`<button type="button" role="radio" class="dk-seg-b" data-act="dk-mode" data-m="${k}" data-id="${id}" aria-checked="${mode===k}">${l}</button>`).join('')}</div>
+    <div class="row dk-comp-tools"><label class="sr-only" for="dk-can-${id}">Insert a saved reply</label><select class="input dk-can" id="dk-can-${id}" data-id="${id}"><option value="">Insert a saved reply…</option><optgroup label="Built in">${DK_CANNED.map((c,i)=>`<option value="b:${i}">${esc(c[0])}</option>`).join('')}</optgroup>${own?`<optgroup label="The team’s own">${own}</optgroup>`:''}</select></div>
+    <label class="sr-only" for="dk-cx-${id}">${mode==='note'?'Private note':'Reply'}</label>
+    <textarea class="input dk-cx${mode==='note'?' is-note':''}" id="dk-cx-${id}" data-id="${id}" rows="4" maxlength="${mode==='note'?4000:2000}" placeholder="${mode==='note'?'Only the staff read this.':'The player gets this as a letter, and reads it on their Report a bug page.'}">${esc(DESK.rd[b.id]||'')}</textarea>
+    <div class="row dk-comp-st"><label for="dk-cst-${id}">and set the status to</label><select class="input dk-cst" id="dk-cst-${id}" data-id="${id}"><option value="">${esc(BG_ST[b.st]||b.st)} (as it is)</option>${Object.entries(BG_ST).filter(([k])=>k!==b.st).map(([k,l])=>`<option value="${k}"${st===k?' selected':''}>${esc(l)}</option>`).join('')}</select>
+      ${st==='fixed'||st==='closed'?`<label for="dk-res-${id}">Resolution</label><select class="input dk-res" id="dk-res-${id}" data-id="${id}">${Object.entries(DK_RES).map(([k,l])=>`<option value="${k}"${res===k?' selected':''}>${esc(l)}</option>`).join('')}</select>`:''}</div>
+    ${st==='fixed'&&mode==='note'?'<p class="hint">A fixed ticket tells the player what was done: write it as a reply, or the note already on their page goes with it.</p>':''}
+    <div class="row"><button type="button" class="btn small" data-act="dk-send" data-id="${id}"${DESK.busy[b.id]?' disabled':''}>${DESK.busy[b.id]?'Sending…':mode==='note'?(st?'Save the note and set the status':'Save the note'):(st?'Send and set the status':'Send the reply')}</button></div>
+    <details class="dk-can-mgr"><summary>The team’s saved replies</summary>${DESK.canErr?`<p class="err">${esc(DESK.canErr)}</p>`:''}
+      ${(DESK.canned||[]).length?`<ul class="dk-can-l">${DESK.canned.map(c=>`<li><b>${esc(c.ti)}</b> <span class="hint">${esc(c.x.slice(0,120))}</span> <button type="button" class="linkish adm-danger" data-act="dk-can-del" data-cid="${esc(c.id)}">Remove</button></li>`).join('')}</ul>`:'<p class="hint">None yet. {player}, {ticket} and {title} are filled in when one is used.</p>'}
+      <label class="admh-lbl" for="dk-can-ti">Name</label><input class="input" id="dk-can-ti" maxlength="60" value="${esc(DESK.canTi)}" autocomplete="off">
+      <label class="admh-lbl" for="dk-can-x">Text</label><textarea class="input" id="dk-can-x" rows="3" maxlength="2000">${esc(DESK.canX)}</textarea>
+      <div class="row"><button type="button" class="btn ghost small" data-act="dk-can-add">Save for the team</button></div></details>
+  </section>`;
 }
 function dkShot(b){
   if(!b.img)return '';const id=esc(b.id),img=BGA.img[b.id];
@@ -176,20 +229,19 @@ function dkShot(b){
 /* the open ticket: a header bar with its number, title, status, priority and owner, one row of actions, then the
    report, its screenshot, its technical details and the conversation, with its properties at the side */
 function bgaItem(b){
-  const id=esc(b.id),fr=bgaFr(b),c=dkCtx(),own=dkOwn(b),note=b.id in BGA.dr?BGA.dr[b.id]:b.note,rows=DESK.rows||[],i=rows.findIndex(x=>x.id===b.id);
+  const id=esc(b.id),fr=bgaFr(b),c=dkCtx(),own=dkOwn(b),rows=DESK.rows||[],i=rows.findIndex(x=>x.id===b.id);
   const staffOpts=dkStaffIds().map(u=>`<option value="${esc(u)}"${u===own?' selected':''}>${esc(u===S.uid?'You ('+(dkWho2(u))+')':dkWho(u))}</option>`).join('');
-  const notes=b.id in DESK.nd?DESK.nd[b.id]:(b.staff&&b.staff.notes)||'';
   return `<article class="dk-tk adm-rep${fr?' fr-bug-rep':''}">
     <div class="dk-tk-nav"><button type="button" class="btn ghost small dk-back" data-act="dk-close">← All tickets</button>${i>=0?`<span class="hint">${i+1} of ${rows.length}</span><button type="button" class="btn ghost small" data-act="dk-step" data-d="-1" aria-label="Previous ticket"${i<=0?' disabled':''}>↑</button><button type="button" class="btn ghost small" data-act="dk-step" data-d="1" aria-label="Next ticket"${i>=rows.length-1?' disabled':''}>↓</button>`:''}</div>
     <header class="dk-tk-h"><p class="dk-tk-id"><span class="dk-id">${esc(bgTicketId(b.id))}</span>${fr?' <span class="chip fr-bug-tag">Forbidden Reach</span>':''}</p>
       <h2 class="bga-ti" id="dk-tk-ti" tabindex="-1">${esc(b.ti||'(no title)')}</h2>
       <p class="dk-pills adm-rep-h">${dkStPill(b)} ${dkPriPill(b,true)} <span class="dk-own-l">${own?'Owner: <b>'+esc(dkWho(own))+'</b>':'No owner yet'}</span>${b.responseAt?' <span class="dk-tag">Player replied</span>':''}</p></header>
     <div class="dk-acts" role="toolbar" aria-label="Ticket actions">
-      <button type="button" class="btn small" data-act="dk-go" data-to="bt-reply-${id}">Reply</button>
-      <button type="button" class="btn ghost small" data-act="dk-go" data-to="dk-notes-${id}">Private note</button>
+      <button type="button" class="btn small" data-act="dk-write" data-m="reply" data-id="${id}">Reply</button>
+      <button type="button" class="btn ghost small" data-act="dk-write" data-m="note" data-id="${id}">Private note</button>
       ${own===S.uid?'':`<button type="button" class="btn ghost small" data-act="dk-take" data-id="${id}">Take it</button>`}
-      ${b.st==='fixed'?'':`<button type="button" class="btn ghost small" data-act="bga-st" data-st="fixed" data-id="${id}">Resolve</button>`}
-      ${b.st==='closed'?'':`<button type="button" class="btn ghost small" data-act="bga-st" data-st="closed" data-id="${id}">Close</button>`}
+      ${b.st==='fixed'?'':`<button type="button" class="btn ghost small" data-act="dk-write" data-m="reply" data-st="fixed" data-id="${id}">Resolve</button>`}
+      ${b.st==='closed'?'':`<button type="button" class="btn ghost small" data-act="dk-write" data-m="reply" data-st="closed" data-id="${id}">Close</button>`}
       <details class="dk-more"><summary class="btn ghost small">More</summary><div class="dk-more-b">
         ${fr?'':`<button type="button" class="btn ghost small" data-act="admin-inspect" data-id="${esc(b.by)}">Inspect the player</button><button type="button" class="btn ghost small" data-act="kba-from" data-id="${id}">Add to known bugs</button>`}
         <button type="button" class="btn ghost small adm-danger" data-act="bga-del" data-id="${id}">Delete the ticket</button></div></details></div>
@@ -199,27 +251,23 @@ function bgaItem(b){
       <blockquote class="adm-quote">${esc(b.x)}</blockquote>
       ${dkShot(b)}
       <details class="bga-env"><summary>Technical details</summary><dl>${bgEnvRows(b.env).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></details>
-      ${dkThread(b)}
-      <section class="dk-status"><h3 class="dk-h3">Status, and the note the player reads</h3>
-        <label class="admh-lbl" for="bga-n-${id}">${fr?'A note to the tester (required when marking fixed; sent in a system letter inside the Reach)':'A note to the player (required when marking fixed; sent in a system letter)'}</label>
-        <textarea class="input admh-in bga-in" id="bga-n-${id}" data-id="${id}" rows="2" maxlength="1000">${esc(note)}</textarea>
-        <div class="row"><label class="sr-only" for="dk-st-${id}">Status</label><select class="input dk-st-sel" id="dk-st-${id}">${Object.entries(BG_ST).map(([k,l])=>`<option value="${k}"${k===b.st?' selected':''}>${esc(l)}</option>`).join('')}</select><button type="button" class="btn small" data-act="dk-st-set" data-id="${id}">Set status</button></div>
-        ${fr?`<p class="hint">${b.kid?'On the Reach’s own known bugs, which its testers see beside their form.':'Answered in the Reach’s own records. Confirming it lists it on the Reach’s own known bugs, never on the public list.'}</p>`:''}</section>
+      ${dkTimeline(b)}
+      ${dkComposer(b)}
     </div>
     <aside class="dk-side" aria-label="Ticket details"><dl class="dk-props">
-      <dt>Status</dt><dd>${dkStPill(b)}</dd>
+      <dt><label for="dk-st-${id}">Status</label></dt><dd><div class="dk-st-q"><select class="input dk-st-sel" id="dk-st-${id}">${Object.entries(BG_ST).map(([k,l])=>`<option value="${k}"${k===b.st?' selected':''}>${esc(l)}</option>`).join('')}</select><button type="button" class="btn ghost small" data-act="dk-st-set" data-id="${id}">Set</button></div></dd>
+      ${b.staff&&DK_RES[b.staff.res]&&(b.st==='fixed'||b.st==='closed')?`<dt>Resolution</dt><dd>${esc(DK_RES[b.staff.res])}</dd>`:''}
       <dt><label for="dk-pri-${id}">Priority</label></dt><dd><select class="input dk-pri" id="dk-pri-${id}" data-id="${id}">${['Unspecified',...DK_PRI].map(p=>`<option value="${p}"${dkPri(b)===p?' selected':''}>${p==='Unspecified'?'None':p}</option>`).join('')}</select></dd>
       <dt><label for="dk-own-${id}">Owner</label></dt><dd><select class="input dk-own" id="dk-own-${id}" data-id="${id}"><option value="">Nobody yet</option>${staffOpts}</select>${!own&&b.staff&&b.staff.assignee?`<p class="hint">Earlier noted as: ${esc(b.staff.assignee)}</p>`:''}</dd>
       <dt>Area</dt><dd>${esc(c.area(b.where))}</dd>
       <dt>How often</dt><dd>${esc(BG_OFTEN[b.often]||'Not given')}</dd>
       <dt>Reported</dt><dd>${esc(adminTime(b.t))}</dd>
       <dt>Last change</dt><dd>${esc(rel(dkLast(b)))}</dd></dl>
+      <h3 class="dk-h3">${fr?'On the tester’s page':'On the player’s page'}</h3><p class="hint dk-pnote">${b.note?esc(b.note):'No note from the team yet.'}</p>
+      ${fr?`<p class="hint">${b.kid?'On the Reach’s own known bugs, which its testers see beside their form.':'Replies and status changes are sent in a system letter inside the Reach. Confirming it lists it on the Reach’s own known bugs, never on the public list.'}</p>`:''}
       <h3 class="dk-h3">Reporter</h3>${fr?`<p class="hint"><b>${esc(b.name||'No test nation yet')}</b> · a test nation of the Forbidden Reach · test account <code>${esc(String(b.by||'').slice(0,8))}…</code></p>`:`<p class="hint">${admhWho(b)}</p>`}
       ${fr?'':`<h3 class="dk-h3">Known bug</h3>${b.kid?`<p class="hint">Linked to: ${esc(((KB.list||[]).find(k=>k.id===b.kid)||{}).ti||b.kid)} · ${(BGA.list||[]).filter(x=>x.kid===b.kid).length} linked tickets loaded</p>`
         :`<div class="row"><label class="sr-only" for="bga-link-${id}">Link to a known bug</label><select class="input" id="bga-link-${id}"><option value="">Choose a known bug</option>${(KB.list||[]).map(k=>`<option value="${esc(k.id)}">${esc(k.ti)}</option>`).join('')}</select><button type="button" class="btn ghost small" data-act="bga-link" data-id="${id}">Link duplicate</button></div>`}`}
-      <h3 class="dk-h3"><label for="dk-notes-${id}">Private notes</label></h3><p class="hint">Only the staff read these.</p>
-      <textarea class="input dk-notes" id="dk-notes-${id}" data-id="${id}" rows="4" maxlength="4000">${esc(notes)}</textarea>
-      <div class="row"><button type="button" class="btn ghost small" data-act="dk-notes-save" data-id="${id}">Save private notes</button></div>
     </aside></div></article>`;
 }
 function dkWho2(u){const w=typeof stfWho==='function'?stfWho(u):null;return w&&w.name?w.name:'this account';}
@@ -238,13 +286,63 @@ function dkStep(d){
   if(rows[n]&&rows[n].id!==DESK.open)dkOpenTk(rows[n].id);
 }
 function dkClose(){const id=DESK.open;DESK.open='';DESK.big='';render();const r=id&&document.querySelector(`.dk-r[data-id="${CSS.escape(id)}"] .dk-ti`);if(r)r.focus({preventScroll:false});}
-/* the owner, priority and private notes (bugStaff/<id>, staff only) */
-async function dkStaff(id,patch,msg){
+/* the owner, priority and resolution (bugStaff/<id>, staff only); ev, when given, goes on the ticket's log */
+const dkLogAdd=(b,it)=>{if(!it||typeof it!=='object')return;const log=(b.staff&&Array.isArray(b.staff.log))?b.staff.log:[];b.staff=Object.assign({},b.staff,{log:log.concat([it]).slice(-300)});BUG_THREAD.staff[b.id]=b.staff;};
+async function dkStaff(id,patch,msg,ev){
   const b=(BGA.list||[]).find(x=>x.id===id);if(!b)return;
-  try{const api=await bgApi();if(!api)throw new Error('offline');await api.staffSave(id,patch);
-    b.staff=Object.assign({},b.staff,patch);BUG_THREAD.staff[id]=b.staff;if('notes' in patch)delete DESK.nd[id];BGA.act=msg||'Saved.';}
+  try{const api=await bgApi();if(!api)throw new Error('offline');const it=await api.staffSave(id,patch,ev?{k:'e',x:ev}:null);
+    b.staff=Object.assign({},b.staff,patch);BUG_THREAD.staff[id]=b.staff;dkLogAdd(b,it);BGA.act=msg||'Saved.';}
   catch(e){BGA.act='That did not work: '+((e&&(e.code||e.message))||'unknown error')+'.';}
   render();
+}
+const dkPriEv=p=>p==='Unspecified'?'took the priority off':'set the priority to '+p;
+const dkOwnEv=u=>!u?'took the owner off':u===S.uid?'took the ticket':'gave the ticket to '+dkWho(u);
+/* the composer's send: a reply (a letter to the player), a private note, and a status with either. A reply with a
+   status is the status's note, so the player gets one letter, not two. */
+async function dkSend(id){
+  const b=(BGA.list||[]).find(x=>x.id===id);if(!b||DESK.busy[id])return;
+  const mode=DESK.cm[id]||'reply',st=BG_ST[DESK.cst[id]]?DESK.cst[id]:'',res=DK_RES[DESK.cres[id]]?DESK.cres[id]:'fixed';
+  const box=document.getElementById('dk-cx-'+id),x=String(box?box.value:DESK.rd[id]||'').trim();
+  const ask=(m,toReply)=>{BGA.act=m;if(toReply)DESK.cm[id]='reply';render();dkFocus('dk-cx-'+id);};
+  if(!x&&!st)return ask(mode==='note'?'Write the note first.':'Write the reply first.');
+  const note=mode==='reply'&&x?x:String(b.note||'').trim();
+  if(st&&mode==='reply'&&x.length>1000)return ask('With a status the reply is the player’s note too, so it can be 1,000 characters at most.');
+  if(st==='fixed'&&b.st!=='fixed'&&!note)return ask('Tell the player what was done: write it as a reply, which goes with the Fixed status.',true);
+  if(st==='waiting'&&b.st!=='waiting'&&!note)return ask('Tell the player what you need from them: write it as a reply, which goes with the status.',true);
+  DESK.busy[id]=true;BGA.act='';render();
+  try{const api=await bgApi();if(!api)throw new Error('offline');
+    if(mode==='note'&&x)dkLogAdd(b,await api.staffSave(id,{},{k:'n',x}));
+    if(st){
+      await api.set(id,st,note);
+      if(st==='fixed'||st==='closed'){const it=await api.staffSave(id,{res},{k:'e',x:'set the resolution: '+DK_RES[res]});b.staff=Object.assign({},b.staff,{res});dkLogAdd(b,it);}
+      Object.assign(b,{st,note,ut:Date.now(),responseAt:0});KB.list=null;kbLoad();
+      BGA.act=`“${b.ti}” is now marked ${BG_ST[st]}${mode==='reply'&&x?', with your reply':''}${mode==='note'&&x?', and your note was saved':''}.`;
+    }else if(mode==='reply'){await api.reply(id,x,true);b.responseAt=0;b.ut=Date.now();BGA.act=`Your reply was sent: ${b.name||'the player'} gets it as a letter.`;}
+    else BGA.act='The private note was saved.';
+    delete DESK.rd[id];delete DESK.cst[id];delete DESK.cres[id];if(box)box.value='';
+    try{BUG_THREAD.threads[id]=await api.thread(id);}catch(e){}
+    if(st)bgaLoad();
+  }catch(e){BGA.act='That did not work: '+((e&&(e.code||e.message))||'unknown error')+'.';}
+  DESK.busy[id]=false;if(BGA.list&&!BGA.more)BGA.n=BGA.list.filter(x=>x.st==='new').length;render();
+}
+/* Reply, Private note, Resolve and Close: the composer, set for it */
+function dkWrite(id,m,st){
+  DESK.cm[id]=m==='note'?'note':'reply';if(st&&BG_ST[st])DESK.cst[id]=st;
+  render();dkFocus('dk-cx-'+id);
+}
+async function dkCanAdd(){
+  const ti=document.getElementById('dk-can-ti'),x=document.getElementById('dk-can-x');
+  const t=String(ti?ti.value:'').trim().slice(0,60),v=String(x?x.value:'').trim().slice(0,2000);
+  if(!t||!v){DESK.canTi=t;DESK.canX=v;DESK.canErr='Give the saved reply a name and a text.';render();return;}
+  const id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  try{await S.db.doc('deskCanned/'+id).set({ti:t,x:v,by:S.uid,t:Date.now()});DESK.canTi='';DESK.canX='';DESK.canErr='';DESK.cannedAt=0;BGA.act=`“${t}” was saved for the team.`;}
+  catch(e){DESK.canTi=t;DESK.canX=v;DESK.canErr='It could not be saved: '+((e&&e.code)||'unknown error')+'.';}
+  render();const d=document.querySelector('.dk-can-mgr');if(d)d.open=true;
+}
+async function dkCanDel(cid){
+  try{await S.db.doc('deskCanned/'+cid).delete();DESK.canned=(DESK.canned||[]).filter(c=>c.id!==cid);BGA.act='The saved reply was removed.';}
+  catch(e){DESK.canErr='It could not be removed: '+((e&&e.code)||'unknown error')+'.';}
+  render();const d=document.querySelector('.dk-can-mgr');if(d)d.open=true;
 }
 const dkFocus=id=>{const el=document.getElementById(id);if(el){el.focus();if(el.scrollIntoView)el.scrollIntoView({block:'center'});}};
 
@@ -259,23 +357,34 @@ document.addEventListener('click',e=>{
   if(a==='dk-step'){dkStep(+el.dataset.d||1);return;}
   if(a==='dk-help'){DESK.help=!DESK.help;render();return;}
   if(a==='dk-go'){dkFocus(el.dataset.to);return;}
-  if(a==='dk-take'){dkStaff(el.dataset.id,{own:S.uid},'You own this ticket now.');return;}
-  if(a==='dk-notes-save'){const t=document.getElementById('dk-notes-'+el.dataset.id);dkStaff(el.dataset.id,{notes:t?t.value.slice(0,4000):''},'The private notes were saved.');return;}
-  if(a==='dk-st-set'){const s=document.getElementById('dk-st-'+el.dataset.id);if(s)bgaAct('bga-st',el.dataset.id,s.value);return;}
+  if(a==='dk-take'){dkStaff(el.dataset.id,{own:S.uid},'You own this ticket now.',dkOwnEv(S.uid));return;}
+  if(a==='dk-write'){dkWrite(el.dataset.id,el.dataset.m,el.dataset.st);return;}
+  if(a==='dk-mode'){const t=document.getElementById('dk-cx-'+el.dataset.id);if(t)DESK.rd[el.dataset.id]=t.value;DESK.cm[el.dataset.id]=el.dataset.m==='note'?'note':'reply';render();dkFocus('dk-cx-'+el.dataset.id);return;}
+  if(a==='dk-send'){dkSend(el.dataset.id);return;}
+  if(a==='dk-can-add'){dkCanAdd();return;}
+  if(a==='dk-can-del'){dkCanDel(el.dataset.cid);return;}
+  if(a==='dk-st-set'){const id=el.dataset.id,s=document.getElementById('dk-st-'+id),b=(BGA.list||[]).find(x=>x.id===id);if(!s||!b||s.value===b.st)return;
+    /* Fixed, Closed and Waiting go through the composer (a reply or a resolution with them); the rest at once */
+    if(['fixed','closed','waiting'].includes(s.value)){dkWrite(id,'reply',s.value);BGA.act=s.value==='waiting'?'Write the player what you need, then send.':'Choose the resolution, write the player a word if you like, then send.';render();dkFocus('dk-cx-'+id);return;}
+    bgaAct('bga-st',id,s.value);return;}
   if(a==='dk-shot-big'){DESK.big=DESK.big===el.dataset.id?'':el.dataset.id;render();return;}
   if(a==='kba-from'){DESK.view='known';DESK.open='';render();const i=document.getElementById('kba-ti');if(i){i.focus();if(i.scrollIntoView)i.scrollIntoView({block:'center'});}}
 });
 document.addEventListener('change',e=>{
   const t=e.target;if(!t||S.view!=='admin-bugs'||!S.isOwner)return;
-  if(t.classList.contains('dk-pri')){dkStaff(t.dataset.id,{priority:t.value},t.value==='Unspecified'?'The priority was taken off.':'Priority: '+t.value+'.');return;}
-  if(t.classList.contains('dk-own')){dkStaff(t.dataset.id,{own:t.value},t.value?(t.value===S.uid?'You own this ticket now.':dkWho(t.value)+' owns this ticket now.'):'The ticket has no owner now.');return;}
+  if(t.classList.contains('dk-pri')){dkStaff(t.dataset.id,{priority:t.value},t.value==='Unspecified'?'The priority was taken off.':'Priority: '+t.value+'.',dkPriEv(t.value));return;}
+  if(t.classList.contains('dk-own')){dkStaff(t.dataset.id,{own:t.value},t.value?(t.value===S.uid?'You own this ticket now.':dkWho(t.value)+' owns this ticket now.'):'The ticket has no owner now.',dkOwnEv(t.value));return;}
+  if(t.classList.contains('dk-cst')){DESK.cst[t.dataset.id]=t.value;const x=document.getElementById('dk-cx-'+t.dataset.id);if(x)DESK.rd[t.dataset.id]=x.value;render();document.getElementById('dk-cst-'+t.dataset.id)?.focus();return;}
+  if(t.classList.contains('dk-res')){DESK.cres[t.dataset.id]=t.value;return;}
+  if(t.classList.contains('dk-can')){const id=t.dataset.id,v=t.value,b=(BGA.list||[]).find(x=>x.id===id);t.value='';if(!v||!b)return;
+    const c=v[0]==='b'?DK_CANNED[+v.slice(2)]:null,own=v[0]==='c'?(DESK.canned||[]).find(x=>x.id===v.slice(2)):null,text=c?c[1]:own?own.x:'';if(!text)return;
+    const x=document.getElementById('dk-cx-'+id);if(!x)return;const add=dkFill(text,b);x.value=x.value.trim()?x.value.replace(/\s+$/,'')+'\n\n'+add:add;DESK.rd[id]=x.value;x.focus();return;}
   if(t.classList.contains('dk-colck')){const on=[...document.querySelectorAll('.dk-colck')].filter(x=>x.checked).map(x=>x.value);DESK.cols=DK_COLS.filter(x=>!x.fixed&&on.includes(x.k)).map(x=>x.k);dkPrefsSave();render();const d=document.querySelector('.dk-colpick');if(d)d.open=true;}
 });
 document.addEventListener('input',e=>{
   const t=e.target;if(!t||S.view!=='admin-bugs')return;
   if(t.id==='dk-q'){DESK.q=t.value.slice(0,200);const L=BGA.list||[],c=dkCtx(),rows=dkRows(L,c);DESK.rows=rows;const tb=document.getElementById('dk-rows');if(tb)tb.innerHTML=dkRowsHtml(rows,c);const n=document.getElementById('dk-count');if(n)n.textContent=dkCountText(rows.length);return;}
-  if(t.classList.contains('dk-rd'))DESK.rd[t.dataset.id]=t.value;
-  if(t.classList.contains('dk-notes'))DESK.nd[t.dataset.id]=t.value;
+  if(t.classList.contains('dk-cx'))DESK.rd[t.dataset.id]=t.value;
 });
 document.addEventListener('submit',e=>{if(e.target&&e.target.id==='dk-search'){e.preventDefault();const r=document.querySelector('#dk-rows .dk-r');if(r)dkOpenTk(r.dataset.id);}});
 document.addEventListener('keydown',e=>{
@@ -289,14 +398,14 @@ document.addEventListener('keydown',e=>{
   else if(k==='?'){DESK.help=!DESK.help;render();}
   else if(k==='Escape'&&id)dkClose();
   else if(!id)used=false;
-  else if(k==='r')dkFocus('bt-reply-'+id);
-  else if(k==='n')dkFocus('dk-notes-'+id);
-  else if(k==='a')dkStaff(id,{own:S.uid},'You own this ticket now.');
-  else if(/^[1-4]$/.test(k))dkStaff(id,{priority:DK_PRI[+k-1]},'Priority: '+DK_PRI[+k-1]+'.');
-  else if(k==='e')bgaAct('bga-st',id,'fixed');
+  else if(k==='r')dkWrite(id,'reply');
+  else if(k==='n')dkWrite(id,'note');
+  else if(k==='a')dkStaff(id,{own:S.uid},'You own this ticket now.',dkOwnEv(S.uid));
+  else if(/^[1-4]$/.test(k))dkStaff(id,{priority:DK_PRI[+k-1]},'Priority: '+DK_PRI[+k-1]+'.',dkPriEv(DK_PRI[+k-1]));
+  else if(k==='e')dkWrite(id,'reply','fixed');
   else used=false;
   if(used)e.preventDefault();
 });
 /* Needs attention opens the ticket it lists */
 triOpen=(f=>function(r){if(r&&r.k==='bug'&&r.id)DESK.open=r.id;return f.apply(this,arguments);})(triOpen);
-go=(f=>function(v){if(v==='admin-bugs'&&S.view!=='admin-bugs'){DESK.rd={};DESK.nd={};}return f.apply(this,arguments);})(go);
+go=(f=>function(v){if(v==='admin-bugs'&&S.view!=='admin-bugs'){DESK.rd={};DESK.nd={};DESK.cst={};DESK.cres={};}return f.apply(this,arguments);})(go);
