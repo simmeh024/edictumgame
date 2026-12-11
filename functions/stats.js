@@ -123,7 +123,7 @@ export async function loadEngage(db) {
 export function accountRow(u) {
   const c = u.customClaims || {}, p = (u.providerData || []).map(x => x.providerId);
   return { id: u.uid, created: Date.parse(u.metadata?.creationTime || '') || 0, registered: !!c.dc || p.some(x => x !== 'password' || u.emailVerified),
-    google: p.includes('google.com'), email: p.includes('password') && !!u.emailVerified, discord: !!c.dc };
+    google: p.includes('google.com'), microsoft: p.includes('microsoft.com'), email: p.includes('password') && !!u.emailVerified, discord: !!c.dc };
 }
 
 /* everything the page counts, read once: every nation in pages of `page`, every account, the devices that reported
@@ -275,7 +275,8 @@ export function summarize(g, reg = '', now = g.at) {
     tut: tally(R, x => x.tut.concat(x.glk ? ['google'] : [])), lists: tally(R, x => [...x.lists]),
     features: tally(active30, x => x.f), active30: active30.length,
     accounts: { total: A.length, withNation: withNation.length, registered: withNation.filter(a => a.registered).length,
-      google: withNation.filter(a => a.google).length, email: withNation.filter(a => a.email).length, discord: withNation.filter(a => a.discord).length,
+      google: withNation.filter(a => a.google).length, microsoft: withNation.filter(a => a.microsoft).length, email: withNation.filter(a => a.email).length,
+      discord: withNation.filter(a => a.discord).length,
       new1: reg ? null : A.filter(a => a.created > since(1)).length, new7: reg ? null : A.filter(a => a.created > since(7)).length,
       new30: reg ? null : fresh30.length, new30Founded: reg ? null : fresh30.filter(a => nationIds.has(a.id)).length, limited: g.limited },
     devices, finery: g.finery.filter(r => !reg || r === reg).length,

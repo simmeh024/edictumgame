@@ -39,6 +39,7 @@ const digest = value => crypto.createHash('sha256').update(value).digest('hex');
 /* How a Registered Nation signs in, in the words of the game's sign-in buttons (src/shim.js, LINK_OPTIONS), for the
    recovery code of a nation that has linked a sign-in since: the ways, never the address */
 const SIGN_INS = [['Google', u => u.providerData.some(p => p.providerId === 'google.com')], ['Discord', u => !!u.customClaims?.dc],
+  ['Microsoft', u => u.providerData.some(p => p.providerId === 'microsoft.com')],
   ['email', u => u.emailVerified && u.providerData.some(p => p.providerId === 'password')]];
 const orList = list => list.length > 1 ? list.slice(0, -1).join(', ') + ' or ' + list.at(-1) : list[0] || '';
 export const signInWays = u => orList(SIGN_INS.filter(([, has]) => has(u)).map(([w]) => w === 'email' ? 'your email address' : w)) || 'its linked sign-in';
