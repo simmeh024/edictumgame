@@ -33,7 +33,7 @@ function load(over={}){
     MAP:{N,nbr,T:new Uint8Array(N).fill(2),comp:new Int32Array(N).fill(-1),comps:[],cx:new Float64Array(N),cy:new Float64Array(N)},DAY,RES:['food','timber','iron','oil','goods'],
     CELL_RES:{food:new Float64Array(N).fill(2),timber:new Float64Array(N).fill(1),iron:new Float64Array(N).fill(.5),oil:new Float64Array(N)},
     clamp:(v,a,b)=>Math.min(b,Math.max(a,v)),num0:v=>Number(v)||0,hexDist,ringCells,landPatches,cityList:n=>(n&&n.cities)||[],esc:s=>String(s),
-    NORM_HOOKS:[],inReach:()=>false,landCredits:()=>5,frontier:T=>T._fr||new Map(),conqCap:()=>'',BATTLE_MODS:[],FIX_EPOCH:0,fmtDur:ms=>Math.round(ms/60000)+' min',
+    NORM_HOOKS:[],inReach:()=>false,landCredits:()=>5,claimRoom:()=>7000,claimShortWhy:(c,cr,r)=>`room for ${r}`,frontier:T=>T._fr||new Map(),conqCap:()=>'',BATTLE_MODS:[],FIX_EPOCH:0,fmtDur:ms=>Math.round(ms/60000)+' min',
     BUILDINGS:{},MILESTONES:[{p:10,b:['dockyard']}],DC_GLYPH:{},DC_GEO:{},BLD_ICO:{},NOTIF_SOURCES:[],NOTIF_K:{},warNotice:()=>'',mpMapToolbar:()=>'',
     MAP_PANEL_TOP:[],MAP_PANEL:[],MAP_CLICK:[],MAP_TIP:[],MAP_CONTROLS:[],MAP_LEGEND:[],MAP_LAYERS:[],document:{addEventListener:stub},tick:stub,
     ISSUES:[],ISSUE_BY_ID:{},fill:(t)=>t,syncInbox:n=>n,edictTopicBadge:()=>'',logLine:()=>'',ST_LOG:{},DSP_LOG:{},ACH:[],achDef(...a){ctx.ACH.push(a);},aT:()=>0,HELP_EXT:[],stDeep:()=>'',window:{},

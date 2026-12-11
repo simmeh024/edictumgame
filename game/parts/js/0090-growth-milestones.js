@@ -138,9 +138,12 @@ function rdCredits(n){
 /* land credits signed over to the National Research Laboratory (the Research page's land office: RS_RULES.lcPer of
    them for one Research Credit). The running total lives in the shared half, as n.nrp.lx, so the land office and the
    laboratory never disagree and the server can allow the Research Credits it paid for (functions/research-rules.js,
-   rsLandMax). Read here without any help from the research section, as land credits are counted long before it runs. */
+   rsLandMax). Read here without any help from the research section, as land credits are counted long before it runs.
+   Those signed over once the nation holds the most land a nation may (HEX_MAX, below) go at the cap's own rate
+   (RS_RULES.lzPer) and are counted apart, as n.nrp.lz (rsLandGivenCap), so the server knows which rate each was paid at. */
 function rsLandGiven(n){const p=n&&!n.npc&&n.nrp,v=p&&typeof p==='object'?+p.lx:0;return typeof v==='number'&&isFinite(v)&&v>0?Math.floor(v):0;}
-function landEarned(n){const p=popNow(n);return Math.max(0,Math.max(0,budgetOf(p)-CORE_HEXES)+mileOf(n).bonus+(n&&n.npc?0:popMarkCredits(p))+(n.lcb||0)+achRankCredits(n)+achTierCredits(n)+prvCredits(n)+rdCredits(n)+xuCredits(n)+buCredits(n)-(n.mvl||0)-rsLandGiven(n));}
+function rsLandGivenCap(n){const p=n&&!n.npc&&n.nrp,v=p&&typeof p==='object'?+p.lz:0;return typeof v==='number'&&isFinite(v)&&v>0?Math.floor(v):0;}
+function landEarned(n){const p=popNow(n);return Math.max(0,Math.max(0,budgetOf(p)-CORE_HEXES)+mileOf(n).bonus+(n&&n.npc?0:popMarkCredits(p))+(n.lcb||0)+achRankCredits(n)+achTierCredits(n)+prvCredits(n)+rdCredits(n)+xuCredits(n)+buCredits(n)-(n.mvl||0)-rsLandGiven(n)-rsLandGivenCap(n));}
 function landCredits(n){
   if(!n||!Array.isArray(n.claims)||cellOf(n.loc)<0)return 0;
   const T=territory(),i=T.byId[myId()];if(i===undefined)return 0;
@@ -199,12 +202,25 @@ function writeClaims(cells,msg,auto,plan){
 }
 /* the land record: the most claims one nation's record keeps (normNation keeps the latest CLAIM_MAX, so a claim past
    it would push out an old one and lose that land). It was 600 until the rank ladder, tier achievements and province
-   credits let a nation earn more: all of them together come to about 1,500, and a claim lost in war stays on record.
-   firestore.rules bounds the headline cl (claims.length) at CLAIM_MAX or more, so a full record still saves. */
-const CLAIM_MAX=3000;
-const claimRoom=n=>Math.max(0,CLAIM_MAX-((n&&n.claims)||[]).length);
+   credits let a nation earn more, then 3,000, and since 11 December 2026 7,000, as many as the hexes a nation may hold
+   (HEX_MAX). A claim lost in war stays on record. firestore.rules bounds the headline cl (claims.length) at CLAIM_MAX or
+   more, so a full record still saves. */
+const CLAIM_MAX=7000;
+/* the most land a nation may hold (the owner, 11 December 2026: 7,000 hexes): every hex it holds on the map counts
+   (the territory's count: its core, its claims, what it won in war or bought, its colonies). The land office claims
+   nothing past it and says why; the land credits left over can go to the laboratory instead, at the cap's own rate
+   (game/parts/js/2026-12-11-hex-cap.js: rsLandPer, landCapLine, landCapHTML). War may still take a nation past it. */
+const HEX_MAX=7000;
+function hexesHeld(){try{const T=territory(),i=T.byId[myId()];return i===undefined||!T.count?0:T.count[i]|0;}catch(e){return 0;}}
+/* the room a claim has: in the land record and under HEX_MAX, whichever is less (hex: HEX_MAX is the one that binds) */
+function claimLimit(n){const rec=Math.max(0,CLAIM_MAX-((n&&n.claims)||[]).length),held=hexesHeld(),hex=Math.max(0,HEX_MAX-held);return {room:Math.min(rec,hex),hex:hex<=rec,held};}
+const claimRoom=n=>claimLimit(n).room;
 function claimShortWhy(cost,cr,room){
-  if(cost>room)return room?`Your land record has room for ${room} more ${room===1?'hex':'hexes'}: a nation keeps at most ${CLAIM_MAX.toLocaleString('en-US')} claims.`:`Your land record is full: a nation keeps at most ${CLAIM_MAX.toLocaleString('en-US')} claims.`;
+  if(cost>room){
+    const n=S.nation,L=claimLimit(n),nm=n&&n.name||'Your nation',cap=!room&&typeof landCapLine==='function'?landCapLine(n,cr):'';
+    if(L.hex)return `A nation may hold at most ${HEX_MAX.toLocaleString('en-US')} hexes, and ${nm} holds ${L.held.toLocaleString('en-US')}: `+(room?`there is room for ${room} more ${room===1?'hex':'hexes'}.`:'it can claim no more land.'+cap);
+    return room?`Your land record has room for ${room} more ${room===1?'hex':'hexes'}: a nation keeps at most ${CLAIM_MAX.toLocaleString('en-US')} claims.`:`Your land record is full: a nation keeps at most ${CLAIM_MAX.toLocaleString('en-US')} claims.`+cap;
+  }
   return `This claim takes ${cost} land ${cost===1?'credit':'credits'}, and you have ${cr}.`;
 }
 function claimBlock(one){
@@ -239,10 +255,11 @@ function blockFacts(cells){
 function claimPanel(T){
   const cl=S.mapClaim,n=S.nation,cr=landCredits(n),plan=blockPlan(T,cl.b,cl.c);
   if(!plan.length||cr<1){S.mapClaim=null;return '';}
-  /* what the claim can take: the credits, and no more than the land record has room for */
+  /* what the claim can take: the credits, and no more than the land record and HEX_MAX have room for. At the limit
+     the panel says so, and offers the credits to the laboratory (landCapHTML) */
   const room=claimRoom(n),can=Math.min(cr,room);
   if(can<1)return `<p class="eyebrow">Land office</p><h2 class="mp-h">${isLake(cl.c)?`A free lake in ${esc(lakeShore(cl.c))}`:`Free land on ${esc(landName(cl.c))}`}</h2>
-    <p class="err" style="margin-top:12px">${esc(claimShortWhy(1,cr,0))}</p><div class="row" style="margin-top:16px"><button class="btn ghost" data-act="lc-cancel">Cancel</button></div>`;
+    <p class="err" style="margin-top:12px">${esc(claimShortWhy(1,0,0))}</p>${typeof landCapHTML==='function'?landCapHTML(n,cr):''}<div class="row" style="margin-top:16px"><button class="btn ghost" data-act="lc-cancel">Cancel</button></div>`;
   const take=plan.slice(0,can),f=blockFacts(take),adj=claimFrontier(T).has(cl.c),reach=plan.indexOf(cl.c)+1;
   return `<p class="eyebrow">Land office</p><h2 class="mp-h">${isLake(cl.c)?`A free lake in ${esc(lakeShore(cl.c))}`:`Free land on ${esc(landName(cl.c))}`}</h2>
     <dl class="mp-dl"><div><dt>Free hexes in this block</dt><dd>${plan.length}</dd></div><div><dt>Terrain</dt><dd>${esc(list(f.terr))}</dd></div><div><dt>Yields a day</dt><dd>${esc(list(f.y))||'Little'}</dd></div><div><dt>Your land credits</dt><dd><b>${cr}</b></dd></div></dl>
@@ -252,6 +269,8 @@ function claimPanel(T){
 }
 function landBox(n){
   const cr=landCredits(n);
+  if(cr&&claimRoom(n)<1)return `<div class="lc-box has lc-full"><div class="lc-top"><span class="lbl">Land credits</span><span class="lc-v">${cr}</span></div>
+    <p class="err">${esc(claimShortWhy(1,0,0))}</p>${typeof landCapHTML==='function'?landCapHTML(n,cr):''}${landExtras(n)}</div>`;
   return `<div class="lc-box${cr?' has':''}"><div class="lc-top"><span class="lbl">Land credits</span><span class="lc-v">${cr}</span></div>
     <p>${cr?`Choose where ${esc(n.name)} grows: select any highlighted block next to your borders, or a dotted shore your harbours reach across the water.`:(()=>{const np=nextCreditPop(n);return (np?`Your next land credit arrives at <b>${fmtPop(np)}</b> people.`:'You have used every land credit your population allows.')+hrLandSoon(n);})()}${landDeficitNote(n)}</p>
     ${cr?`<div class="row"><button class="btn small-btn" data-act="lc-auto">Spend ${cr===1?'it':'them'} for me</button></div>`:''}
@@ -259,6 +278,7 @@ function landBox(n){
 }
 function landNotice(){
   const n=S.nation,cr=landCredits(n);if(!cr)return '';
+  if(claimRoom(n)<1){const per=typeof rsLandPer==='function'?rsLandPer(n):25;return `<button class="notice land" data-act="go" data-v="research"><span class="notice-k">Land office</span><span>${esc(n.name)} can claim no more land: a nation may hold at most ${HEX_MAX.toLocaleString('en-US')} hexes. The laboratory takes its <b>${cr}</b> land ${cr===1?'credit':'credits'} instead, ${per} for one Research Credit.</span><span class="notice-go">The land office →</span></button>`;}
   return `<button class="notice land" data-act="go" data-v="map"><span class="notice-k">Land office</span><span>You have <b>${cr}</b> land ${cr===1?'credit':'credits'} to spend. Choose where ${esc(n.name)} grows next.</span><span class="notice-go">Open the map →</span></button>`;
 }
 
