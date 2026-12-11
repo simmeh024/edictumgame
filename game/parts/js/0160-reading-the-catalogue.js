@@ -129,9 +129,9 @@ UNLOCK_SOURCES.push({
 /* the Meridian Games' medal cabinet (see gamesCabinetHTML) */
 Object.assign(UNLOCKS,{'a-bronze':{k:'accent',n:'Bronze',src:'games'},'a-silver':{k:'accent',n:'Silver',src:'games'},
   't-sporting':{k:'title',n:'the Sporting',src:'games'},'t-golden':{k:'title',n:'the Golden',src:'games'},'t-unbeatable':{k:'title',n:'the Unbeatable',src:'games'}});
-function gamesCount(n,w){const m=(n&&n.games&&n.games.med)||{};return w==='g'?(m.g||0):(m.g||0)+(m.s||0)+(m.b||0);}
+function gamesCount(n,w){if(w==='sp'||w==='nw'){const g=n&&n.games;return (g&&+g[w])||0;}const m=(n&&n.games&&n.games.med)||{};return w==='g'?(m.g||0):(m.g||0)+(m.s||0)+(m.b||0);}
 UNLOCK_SOURCES.push({earned:n=>GAMES_KEEP.filter(([,w,t])=>gamesCount(n,w)>=t).map(r=>r[0]),
-  how:id=>{const r=GAMES_KEEP.find(q=>q[0]===id);return r?`Win ${r[2]} ${r[1]==='g'?'gold medal':'medal'}${r[2]===1?'':'s'} at the Meridian Games.`:null;}});
+  how:id=>{const r=GAMES_KEEP.find(q=>q[0]===id);return !r?null:r[1]==='sp'?`Come last in an event at the Meridian Games ${r[2]} times: the wooden spoon.`:r[1]==='nw'?`Win the Novelty Cup at the Meridian Games ${r[2]} times.`:`Win ${r[2]} ${r[1]==='g'?'gold medal':'medal'}${r[2]===1?'':'s'} at the Meridian Games.`;}});
 
 /* ───────── drawing ───────── */
 const achIco=(k,cls)=>`<span class="${cls||'ach-ico'} ai-${k}" aria-hidden="true"></span>`;
