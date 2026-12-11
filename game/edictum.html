@@ -65959,11 +65959,11 @@ async function connect(){
   const shared=()=>{
     if(S.nation&&!engaged)setTimeout(hmEngage,0);
     if(!regQS||!spQS)return;
-    if(S.nation||S.view==='map'||OBS||!sharedAt){sharedAt=Date.now();if(sharedT){clearTimeout(sharedT);sharedT=0;}sharedNow();return;}
-    if(!sharedT)sharedT=setTimeout(()=>{sharedT=0;sharedAt=Date.now();sharedNow();},Math.max(0,SHARED_FRONT-(Date.now()-sharedAt)));
+    if(S.nation||S.view==='map'||OBS||!sharedAt){sharedAt=Date.now();if(sharedT){clearTimeout(sharedT);sharedT=0;}sharedTimed();return;}
+    if(!sharedT)sharedT=setTimeout(()=>{sharedT=0;sharedAt=Date.now();sharedTimed();},Math.max(0,SHARED_FRONT-(Date.now()-sharedAt)));
   };
   /* anything the visitor does (a key, a tap) catches up at once, so founding and naming check the latest region */
-  for(const t of ['pointerdown','keydown'])window.addEventListener(t,()=>{if(sharedT){clearTimeout(sharedT);sharedT=0;sharedAt=Date.now();sharedNow();}},{capture:true,passive:true});
+  for(const t of ['pointerdown','keydown'])window.addEventListener(t,()=>{if(sharedT){clearTimeout(sharedT);sharedT=0;sharedAt=Date.now();sharedTimed();}},{capture:true,passive:true});
   const sharedNow=()=>{
     if(S.nation&&!engaged)setTimeout(hmEngage,0);
     const w={},all={},now0=Date.now(),seen=new Set(),spSeen=new Set();rcBegin(now0);
@@ -66009,6 +66009,8 @@ async function connect(){
     if(!S.nation||S.view==='map')quietRender(()=>{updateMapPanel();redrawMaps();if(!S.nation)updateFoundLife();});
     else if((['region','census','visit','nation','diplomacy','trade'].includes(S.view)||S.view==='exchange'&&cuWorldMoved()||S.view==='community'&&cbOfferLive())&&!S.spyRolling)quietRender();
   };
+  /* how long a rebuild of the region takes on players' devices, sampled (Initium Maxima idea 2; src/shim.js, regionTrace) */
+  const sharedTimed=()=>{const t0=performance.now();sharedNow();try{const E=window.__edictum;if(E&&typeof E.regionTrace==='function')E.regionTrace(t0,performance.now()-t0,regQS&&regQS.docs?regQS.docs.length:0,FR_IN?'test':'real');}catch(e){}};
   reshare=shared;
   const none={docs:[]};
   listen(db.collection('nations').where('reg','==',REG.id),qs=>{regQS=qs;if(!qs.fromCache)regionHeardAt=Date.now();shared();},()=>{regQS=regQS||none;shared();});
