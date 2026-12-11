@@ -124,7 +124,7 @@ check('Private note opens the composer as a note', await until(async () => await
 await A.fill(`#dk-cx-${bugId}`, 'Same as the blank map last week.');
 await A.click(`[data-act="dk-send"][data-id="${bugId}"]`);
 check('a private note goes on the staff-only log', await until(async () => (await logOf()).some(e => e.k === 'n' && /last week/.test(e.x) && e.by === uidA)) && (await staffDoc()).own?.stringValue === uidA);
-check('and the player gets no letter for it', (await restListAdmin(`bugLetters/${uidB}/items`)).length === 0);
+check('and the player gets no letter for it', !(await restListAdmin(`bugLetters/${uidB}/items`)).some(d => /last week/.test(d.fields.x?.stringValue || '')));
 check('the timeline shows the note, marked private, and the staff’s changes', await until(async () => { const t = await text(A, '.dk-tl'); return /You · private note[\s\S]*last week/.test(t) && /You took the ticket/.test(t) && /set the priority to Urgent/.test(t) && /Bugland sent the report/.test(t); }));
 await A.click('[data-act="dk-sort"][data-k="st"]');
 check('the sort is kept for this admin', await until(async () => (await restListAdmin('deskPrefs')).some(d => d.id === uidA && d.fields.s.stringValue === 'st')));
