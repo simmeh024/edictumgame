@@ -101,6 +101,7 @@ jobs:
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           DISCORD_DISPATCH_CHANNEL_ID: ${{ vars.DISCORD_DISPATCH_CHANNEL_ID }}
+          WARM_INSTANCES: ${{ vars.WARM_INSTANCES }}
         run: |
           key="$RUNNER_TEMP/service-account.json"
           trap 'rm -f "$key"' EXIT
@@ -109,6 +110,11 @@ jobs:
           if [ -n "$DISCORD_DISPATCH_CHANNEL_ID" ]; then
             [[ "$DISCORD_DISPATCH_CHANNEL_ID" =~ ^[0-9]{15,22}$ ]] || { echo 'Invalid Discord channel ID'; exit 1; }
             printf 'EDICTUM_DISCORD_ENABLED=true\nEDICTUM_DISCORD_CHANNEL_ID=%s\n' "$DISCORD_DISPATCH_CHANNEL_ID" >> "functions/.env.$PROJECT_ID"
+          fi
+          # warm instances for civic, accounts and the referee (functions/warm.js, about $23 a month); the repository
+          # variable WARM_INSTANCES=off turns them off at the next deploy
+          if [ "$WARM_INSTANCES" != "off" ]; then
+            printf 'EDICTUM_WARM=1\n' >> "functions/.env.$PROJECT_ID"
           fi
           GOOGLE_APPLICATION_CREDENTIALS="$key" npx firebase deploy --only functions --project "$PROJECT_ID" --non-interactive --force
 
