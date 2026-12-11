@@ -4,4 +4,4 @@
 .frt-mats{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:4px 0 10px}
 .frt-m{display:flex;flex-direction:column;gap:4px;font-size:.92em}
 .frt-ask{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center}
-.fr-bar .fr-tools-b{margin-left:8px}
+.fr-bar .fr-tools-b{margin-right:8px}

@@ -443,11 +443,11 @@ function frBar(){
   let bug='';try{if(frBugMay())bug=frBugBtn();}catch(e){}
   return `<div class="obs-bar fr-bar" role="region" aria-label="${w('Forbidden Reach test session','Session d’essai des Confins interdits')}" data-no-tr>
     <p><b>${w('Forbidden Reach: test region','Confins interdits : région d’essai')}.</b> ${nm?`${w('You are playing','Vous jouez')} ${esc(nm)}. `:''}${w('Nothing here counts anywhere, and your own nation is untouched.','Rien ici ne compte où que ce soit, et votre propre nation n’est pas touchée.')}</p>
-    ${frSwap('pill')}${typeof frtBarBtn==='function'?frtBarBtn():''}${bug}</div>`;
+    ${typeof frtBarBtn==='function'?frtBarBtn():''}${frSwap('pill')}${bug}</div>`;
 }
 /* a tester tools grant, in the test nation's record (game/parts/js/2026-12-11-reach-tester-tools.js; part 0, PR 12):
    wrapped here, as nothing is wrapped after the pass's questions */
-logLine=(f=>function(l,n,id){if(l&&l.k==='frgift')return `An admin granted ${l.a}${l.fx?': '+l.fx:''}.`;return f.apply(this,arguments);})(logLine);
+if(typeof logLine==='function')logLine=(f=>function(l,n,id){if(l&&l.k==='frgift')return `An admin granted ${l.a}${l.fx?': '+l.fx:''}.`;return f.apply(this,arguments);})(logLine);
 /* The watermark: the test nation's name, repeated faintly across the page behind its cards, so a picture of a test
    session cannot be taken for the real game. It is a picture written here rather than a file, because it carries the
    nation's name, and the page's own background takes it (--fr-mark, read by .main's rule). One switch in Settings
