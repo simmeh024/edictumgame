@@ -54,6 +54,7 @@ function dkSortKey(b,k,c){
   if(k==='area')return String(c.area(b.where)||'~').toLowerCase();
   if(k==='src')return b.fr?1:0;
   if(k==='age')return b.t||0;
+  if(k==='due')return dkDueKey(b,c.now);
   return dkLast(b);
 }
 /* dir 1 is A to Z, Urgent first, oldest first; -1 the other way. Ties go to the one waiting longest. */
@@ -89,7 +90,10 @@ const DK_COLS=[
 const dkCols=()=>DK_COLS.filter(x=>x.fixed||(DESK.cols?DESK.cols.includes(x.k):x.on));
 /* a ticket's age in the real world's time (tickets are real reports, the Reach's too), from the table's one now */
 function dkAge(t,now){const d=now-(t||0);return d<3600e3?Math.max(1,Math.round(d/60e3))+' min':d<DAY?Math.round(d/3600e3)+' h':Math.round(d/DAY)+' d';}
-const dkStPill=b=>`<span class="dk-pill dk-st-${esc(b.st)}">${esc(BG_ST[b.st]||b.st)}</span>`;
+/* On train with a failed deploy: Error, not deployed, which only the staff see (part 4) */
+const dkStPill=b=>`<span class="dk-pill dk-st-${esc(b.st)}">${esc(BG_ST[b.st]||b.st)}</span>${b.st==='train'&&b.staff&&b.staff.dep==='err'?' <span class="dk-pill dk-dep-err">Error, not deployed</span>':''}`;
+/* the statuses the team sets by hand: On train comes from Resolve with a merged pull request, Reopened from the player */
+const dkStHand=(k,cur)=>k===cur||!['train','reopened'].includes(k);
 const dkPriPill=(b,all)=>{const p=dkPri(b);return p==='Unspecified'?(all?'<span class="dk-pill dk-pr-none">No priority</span>':'<span class="hint">–</span>'):`<span class="dk-pill dk-pr-${p.toLowerCase()}">${p}</span>`;};
 /* the staff who can own a ticket: the admins (a staff/ mark without m), and this admin */
 function dkStaffIds(){const ids=new Set();for(const id of S.staff||[])if(typeof id==='string'&&id&&!(typeof isModId==='function'&&isModId(id)))ids.add(id);if(S.uid)ids.add(S.uid);return [...ids];}
@@ -209,9 +213,10 @@ function dkComposer(b){
     <div class="row dk-comp-tools"><label class="sr-only" for="dk-can-${id}">Insert a saved reply</label><select class="input dk-can" id="dk-can-${id}" data-id="${id}"><option value="">Insert a saved reply…</option><optgroup label="Built in">${DK_CANNED.map((c,i)=>`<option value="b:${i}">${esc(c[0])}</option>`).join('')}</optgroup>${own?`<optgroup label="The team’s own">${own}</optgroup>`:''}</select></div>
     <label class="sr-only" for="dk-cx-${id}">${mode==='note'?'Private note':'Reply'}</label>
     <textarea class="input dk-cx${mode==='note'?' is-note':''}" id="dk-cx-${id}" data-id="${id}" rows="4" maxlength="${mode==='note'?4000:2000}" placeholder="${mode==='note'?'Only the staff read this.':'The player gets this as a letter, and reads it on their Report a bug page.'}">${esc(DESK.rd[b.id]||'')}</textarea>
-    <div class="row dk-comp-st"><label for="dk-cst-${id}">and set the status to</label><select class="input dk-cst" id="dk-cst-${id}" data-id="${id}"><option value="">${esc(BG_ST[b.st]||b.st)} (as it is)</option>${Object.entries(BG_ST).filter(([k])=>k!==b.st).map(([k,l])=>`<option value="${k}"${st===k?' selected':''}>${esc(l)}</option>`).join('')}</select>
+    <div class="row dk-comp-st"><label for="dk-cst-${id}">and set the status to</label><select class="input dk-cst" id="dk-cst-${id}" data-id="${id}"><option value="">${esc(BG_ST[b.st]||b.st)} (as it is)</option>${Object.entries(BG_ST).filter(([k])=>k!==b.st&&dkStHand(k,'')).map(([k,l])=>`<option value="${k}"${st===k?' selected':''}>${esc(l)}</option>`).join('')}</select>
       ${st==='fixed'||st==='closed'?`<label for="dk-res-${id}">Resolution</label><select class="input dk-res" id="dk-res-${id}" data-id="${id}">${Object.entries(DK_RES).map(([k,l])=>`<option value="${k}"${res===k?' selected':''}>${esc(l)}</option>`).join('')}</select>`:''}</div>
     ${st==='fixed'&&mode==='note'?'<p class="hint">A fixed ticket tells the player what was done: write it as a reply, or the note already on their page goes with it.</p>':''}
+    ${st==='fixed'?(dkPrOf(b)?`<p class="hint dk-train-h">Fixed by pull request #${dkPrOf(b)}: sending checks with GitHub that it is merged. Then the ticket goes On train and the player is told when the fix reaches the game (the next train: ${esc(adminTime(dkNextSlot(Date.now())))}); after that deploy it becomes Resolved by itself.</p>`:'<p class="hint dk-train-h">No pull request linked (Fixed by, at the side): the ticket is Resolved at once.</p>'):''}
     <div class="row"><button type="button" class="btn small" data-act="dk-send" data-id="${id}"${DESK.busy[b.id]?' disabled':''}>${DESK.busy[b.id]?'Sending…':mode==='note'?(st?'Save the note and set the status':'Save the note'):(st?'Send and set the status':'Send the reply')}</button></div>
     <details class="dk-can-mgr"><summary>The team’s saved replies</summary>${DESK.canErr?`<p class="err">${esc(DESK.canErr)}</p>`:''}
       ${(DESK.canned||[]).length?`<ul class="dk-can-l">${DESK.canned.map(c=>`<li><b>${esc(c.ti)}</b> <span class="hint">${esc(c.x.slice(0,120))}</span> <button type="button" class="linkish adm-danger" data-act="dk-can-del" data-cid="${esc(c.id)}">Remove</button></li>`).join('')}</ul>`:'<p class="hint">None yet. {player}, {ticket} and {title} are filled in when one is used.</p>'}
@@ -241,7 +246,7 @@ function bgaItem(b){
       <button type="button" class="btn small" data-act="dk-write" data-m="reply" data-id="${id}">Reply</button>
       <button type="button" class="btn ghost small" data-act="dk-write" data-m="note" data-id="${id}">Private note</button>
       ${own===S.uid?'':`<button type="button" class="btn ghost small" data-act="dk-take" data-id="${id}">Take it</button>`}
-      ${b.st==='fixed'?'':`<button type="button" class="btn ghost small" data-act="dk-write" data-m="reply" data-st="fixed" data-id="${id}">Resolve</button>`}
+      ${b.st==='fixed'||b.st==='train'?'':`<button type="button" class="btn ghost small" data-act="dk-write" data-m="reply" data-st="fixed" data-id="${id}">Resolve</button>`}
       ${b.st==='closed'?'':`<button type="button" class="btn ghost small" data-act="dk-write" data-m="reply" data-st="closed" data-id="${id}">Close</button>`}
       <details class="dk-more"><summary class="btn ghost small">More</summary><div class="dk-more-b">
         ${fr?'':`<button type="button" class="btn ghost small" data-act="admin-inspect" data-id="${esc(b.by)}">Inspect the player</button><button type="button" class="btn ghost small" data-act="kba-from" data-id="${id}">Add to known bugs</button>`}
@@ -256,14 +261,17 @@ function bgaItem(b){
       ${dkComposer(b)}
     </div>
     <aside class="dk-side" aria-label="Ticket details"><dl class="dk-props">
-      <dt><label for="dk-st-${id}">Status</label></dt><dd><div class="dk-st-q"><select class="input dk-st-sel dk-keep" id="dk-st-${id}">${Object.entries(BG_ST).map(([k,l])=>`<option value="${k}"${k===(DESK.sel['dk-st-'+b.id]||b.st)?' selected':''}>${esc(l)}</option>`).join('')}</select><button type="button" class="btn ghost small" data-act="dk-st-set" data-id="${id}">Set</button></div></dd>
-      ${b.staff&&DK_RES[b.staff.res]&&(b.st==='fixed'||b.st==='closed')?`<dt>Resolution</dt><dd>${esc(DK_RES[b.staff.res])}</dd>`:''}
+      <dt><label for="dk-st-${id}">Status</label></dt><dd><div class="dk-st-q"><select class="input dk-st-sel dk-keep" id="dk-st-${id}">${Object.entries(BG_ST).filter(([k])=>dkStHand(k,b.st)).map(([k,l])=>`<option value="${k}"${k===(DESK.sel['dk-st-'+b.id]||b.st)?' selected':''}>${esc(l)}</option>`).join('')}</select><button type="button" class="btn ghost small" data-act="dk-st-set" data-id="${id}">Set</button></div></dd>
+      ${b.staff&&DK_RES[b.staff.res]&&(b.st==='fixed'||b.st==='closed'||b.st==='train')?`<dt>Resolution</dt><dd>${esc(DK_RES[b.staff.res])}</dd>`:''}
+      ${dkTrainProps(b)}
       <dt><label for="dk-pri-${id}">Priority</label></dt><dd><select class="input dk-pri" id="dk-pri-${id}" data-id="${id}">${['Unspecified',...DK_PRI].map(p=>`<option value="${p}"${dkPri(b)===p?' selected':''}>${p==='Unspecified'?'None':p}</option>`).join('')}</select></dd>
+      ${dkImpUrg(b)}
       <dt><label for="dk-own-${id}">Owner</label></dt><dd><select class="input dk-own" id="dk-own-${id}" data-id="${id}"><option value="">Nobody yet</option>${staffOpts}</select>${!own&&b.staff&&b.staff.assignee?`<p class="hint">Earlier noted as: ${esc(b.staff.assignee)}</p>`:''}</dd>
       <dt>Area</dt><dd>${esc(c.area(b.where))}</dd>
       <dt>How often</dt><dd>${esc(BG_OFTEN[b.often]||'Not given')}</dd>
       <dt>Reported</dt><dd>${esc(adminTime(b.t))}</dd>
-      <dt>Last change</dt><dd>${esc(rel(dkLast(b)))}</dd></dl>
+      <dt>Last change</dt><dd>${esc(rel(dkLast(b)))}</dd>
+      ${dkClockProps(b,c.now)}</dl>
       <h3 class="dk-h3">${fr?'On the tester’s page':'On the player’s page'}</h3><p class="hint dk-pnote">${b.note?esc(b.note):'No note from the team yet.'}</p>
       ${fr?`<p class="hint">${b.kid?'On the Reach’s own known bugs, which its testers see beside their form.':'Replies and status changes are sent in a system letter inside the Reach. Confirming it lists it on the Reach’s own known bugs, never on the public list.'}</p>`:''}
       <h3 class="dk-h3">Reporter</h3>${fr?`<p class="hint"><b>${esc(b.name||'No test nation yet')}</b> · a test nation of the Forbidden Reach · test account <code>${esc(String(b.by||'').slice(0,8))}…</code></p>`:`<p class="hint">${admhWho(b)}</p>`}
@@ -309,7 +317,16 @@ async function dkSend(id){
   if(!x&&!st)return ask(mode==='note'?'Write the note first.':'Write the reply first.');
   const note=mode==='reply'&&x?x:String(b.note||'').trim();
   if(st&&mode==='reply'&&x.length>1000)return ask('With a status the reply is the player’s note too, so it can be 1,000 characters at most.');
-  if(st==='fixed'&&b.st!=='fixed'&&!note)return ask('Tell the player what was done: write it as a reply, which goes with the Fixed status.',true);
+  /* part 4: with a pull request linked, Resolve asks GitHub first. Not merged: refused. Merged: On train, with the time
+     the fix reaches the game; already in the game: Resolved */
+  let train=null,go=st;
+  if(st==='fixed'&&b.st!=='fixed'&&b.st!=='train'&&dkPrOf(b)){
+    DESK.busy[id]=true;BGA.act=`Asking GitHub whether pull request #${dkPrOf(b)} is merged…`;render();
+    train=await dkTrainCheck(b,Date.now());DESK.busy[id]=false;
+    if(train.err)return ask(train.err);
+    if(!train.live)go='train';
+  }
+  if(st==='fixed'&&b.st!=='fixed'&&!note&&!train)return ask('Tell the player what was done: write it as a reply, which goes with the Resolved status.',true);
   if(st==='waiting'&&b.st!=='waiting'&&!note)return ask('Tell the player what you need from them: write it as a reply, which goes with the status.',true);
   DESK.busy[id]=true;BGA.act='';render();
   try{const api=await bgApi();if(!api)throw new Error('offline');
@@ -317,10 +334,13 @@ async function dkSend(id){
     /* answering a ticket nobody owns makes it yours */
     if(!dkOwn(b)&&(mode==='reply'||st)){const it=await api.staffSave(id,{own:S.uid},{k:'e',x:'took the ticket by answering it'});b.staff=Object.assign({},b.staff,{own:S.uid});dkLogAdd(b,it);}
     if(st){
-      await api.set(id,st,note);
-      if(st==='fixed'||st==='closed'){const it=await api.staffSave(id,{res},{k:'e',x:'set the resolution: '+DK_RES[res]});b.staff=Object.assign({},b.staff,{res});dkLogAdd(b,it);}
-      Object.assign(b,{st,note,ut:Date.now(),responseAt:0});KB.list=null;kbLoad();
-      BGA.act=`“${b.ti}” is now marked ${BG_ST[st]}${mode==='reply'&&x?', with your reply':''}${mode==='note'&&x?', and your note was saved':''}.`;
+      const sn=go==='fixed'&&train&&!note?'The fix is in the game now.':note;
+      await api.set(id,go,sn,go==='train'?{eta:train.eta,pm:train.pm}:null);
+      if(go==='train'){const it=await api.staffSave(id,{res,dep:''},{k:'e',x:`put it on the train: pull request #${dkPrOf(b)} is merged, in the game ${adminTime(train.eta)}; resolution ${DK_RES[res]}`});b.staff=Object.assign({},b.staff,{res,dep:''});dkLogAdd(b,it);}
+      else if(go==='fixed'||go==='closed'){const it=await api.staffSave(id,{res},{k:'e',x:'set the resolution: '+DK_RES[res]});b.staff=Object.assign({},b.staff,{res});dkLogAdd(b,it);}
+      Object.assign(b,{st:go,note:sn,ut:Date.now(),responseAt:0},go==='train'?{eta:train.eta,pm:train.pm}:{});KB.list=null;kbLoad();
+      BGA.act=go==='train'?`“${b.ti}” is now On train: the fix reaches the game ${adminTime(train.eta)}, and ${b.name||'the player'} was told${train.soon?' (a hotfix or [deploy now]: within minutes)':''}.`
+        :`“${b.ti}” is now marked ${BG_ST[go]}${mode==='reply'&&x?', with your reply':''}${mode==='note'&&x?', and your note was saved':''}${train&&train.live?' (its pull request is already in the game)':''}.`;
     }else if(mode==='reply'){await api.reply(id,x,true);b.responseAt=0;b.ut=Date.now();BGA.act=`Your reply was sent: ${b.name||'the player'} gets it as a letter.`;}
     else BGA.act='The private note was saved.';
     delete DESK.rd[id];delete DESK.cst[id];delete DESK.cres[id];if(box)box.value='';

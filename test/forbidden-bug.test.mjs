@@ -298,13 +298,15 @@ const BGA_SEC=cut("/* the admin portal's Bug reports page","/* ── hooks ─�
 const DESK_SEC=(()=>{const a=game.indexOf('const DESK={'),b=game.indexOf('/* ── hooks ── */',a);assert.ok(a>0&&b>a,'the bug desk');return game.slice(a,b);})();
 /* the desk's team part (2026-12-11-desk-team.js): who may work it, who is looking, the inbox, several at once */
 const TEAM_SEC=(()=>{const a=game.indexOf('const DKT={'),b=game.indexOf('/* ── hooks ── */',a);assert.ok(a>0&&b>a,'the desk’s team');return game.slice(a,b);})();
+/* part 4 (2026-12-11-desk-train.js): the clocks, impact × urgency, Fixed by and the train */
+const TRAIN_SEC=(()=>{const a=game.indexOf('const DKX={'),b=game.indexOf('/* ── hooks ── */',a);assert.ok(a>0&&b>a,'the desk’s clocks and train');return game.slice(a,b);})();
 function portal(list){
   const ctx={esc:s=>String(s),rel:()=>'just now',adminTime:()=>'today',DAY:864e5,bgTicketId:id=>id,bgEnvRows:()=>[],bgWhereLabel:k=>k||'Not given',
-    BG_ST:{new:'New',investigating:'Investigating',waiting:'Waiting for player',seen:'Confirmed',progress:'In progress',fixed:'Fixed',closed:'Closed'},BG_OFTEN:{once:'Once so far'},
+    BG_ST:{new:'New',investigating:'Investigating',waiting:'Waiting for player',seen:'Confirmed',progress:'In progress',train:'On train',fixed:'Resolved',closed:'Closed',reopened:'Reopened'},BG_OFTEN:{once:'Once so far'},
     admhWho:b=>`<b>${b.name}</b> · <button type="button" class="linkish" data-act="admin-inspect" data-id="${b.by}">player</button>`,
     btPanel:()=>'',btAction(){},BUG_THREAD:{threads:{},staff:{},busy:{},errors:{}},KB:{list:[],busy:false,err:''},kbLoad(){},kbaSection:()=>'',admShell:(v,h)=>h,render(){},S:{view:'admin-bugs'},ADM_VIEWS:['admin-bugs'],
     bgApi:async()=>null,document:{getElementById:()=>null},URL:{createObjectURL:()=>'blob:x'},setTimeout:()=>0,localStorage:{getItem:()=>null,setItem(){}}};
-  vm.createContext(ctx);vm.runInContext(BGA_SEC,ctx,{filename:'bug-portal.js'});vm.runInContext(DESK_SEC,ctx,{filename:'bug-desk.js'});vm.runInContext(TEAM_SEC,ctx,{filename:'desk-team.js'});
+  vm.createContext(ctx);vm.runInContext(BGA_SEC,ctx,{filename:'bug-portal.js'});vm.runInContext(DESK_SEC,ctx,{filename:'bug-desk.js'});vm.runInContext(TEAM_SEC,ctx,{filename:'desk-team.js'});vm.runInContext(TRAIN_SEC,ctx,{filename:'desk-train.js'});
   const run=e=>vm.runInContext(e,ctx),BGA=run('BGA');
   BGA.list=list;
   return {ctx,run,BGA};
@@ -434,4 +436,49 @@ test('what goes with a report is taken at the press, so the sheet shows and the 
   await run('frBugSend()');
   assert.equal(sent[0].r.env,taken,'and the report sends what it showed, line for line');
   assert.equal(BUG.env,null,'and the next report takes its own');
+});
+
+test('the desk’s clocks: a reply and a fix target per priority, stopped while waiting or on the train; Due and Overdue (bug desk, part 4)', () => {
+  const {run}=portal([]),H=36e5,D=864e5,now=Date.UTC(2026,11,11,17,30);
+  const clocks=b=>JSON.parse(JSON.stringify(run('dkClocks')(b,now)));
+  const urgent={...REAL,t:now-5*H,staff:{priority:'Urgent'}};
+  assert.deepEqual(clocks(urgent),{r:{due:now-H,late:true},f:{due:now+19*H,late:false}},'Urgent: reply in 4 h, fix in a day');
+  assert.deepEqual(clocks({...urgent,ut:now-4*H}).r,null,'answered: the reply clock stops');
+  assert.deepEqual(clocks({...urgent,ut:now-4*H,responseAt:now-H}).r,{due:now+3*H,late:false},'the player wrote since: it runs again from then');
+  assert.deepEqual(clocks({...REAL,t:now-H,staff:{}}).f,{due:now-H+336*H,late:false},'no priority counts as Normal: 14 days to fix');
+  for(const st of ['waiting','train','fixed','closed'])assert.deepEqual(clocks({...urgent,st}),{r:null,f:null},st+' stops the clocks');
+  assert.equal(run('dkLate')(urgent,now),true);
+  assert.match(run('dkDueHtml')(urgent,now),/class="dk-due late"[^>]*>Reply 1 h late</);
+  assert.match(run('dkDueHtml')({...urgent,ut:now-H},now),/Fix in 19 h/);
+  assert.match(run('dkDueHtml')({...urgent,st:'train'},now),/On the train/);
+  assert.ok(run('dkDueKey')(urgent,now)<run('dkDueKey')({...urgent,ut:now-H},now),'sorting by Due puts the nearer first');
+  run('DKX').sla={Urgent:[1,2],High:[24,72],Normal:'x',Low:[168,720],w:3};
+  assert.deepEqual(JSON.parse(JSON.stringify(run('dkSla')())),{Urgent:[1,2],High:[24,72],Normal:[72,336],Low:[168,720],w:3},'the admins’ clocks; anything odd is the default');
+  run('DKX').sla=null;
+  assert.match(run('dkClockProps')({...REAL,st:'waiting',ut:now-D},now),/Closes itself .* unless the player answers/);
+  assert.match(run('dkClockProps')({...REAL,st:'fixed',ut:now-D},now),/Closes itself .*a new report/);
+});
+
+test('impact × urgency set the priority; the next train; Fixed by and Error, not deployed (bug desk, part 4)', () => {
+  const {run}=portal([]);
+  const m=run('dkMatrix');
+  assert.equal(m('all','now'),'Urgent');assert.equal(m('many','soon'),'High');assert.equal(m('some','soon'),'Normal');assert.equal(m('one','wait'),'Low');assert.equal(m('one',''),'');
+  const slot=run('dkNextSlot');
+  assert.equal(slot(Date.UTC(2026,11,11,17,30)),Date.UTC(2026,11,11,18));
+  assert.equal(slot(Date.UTC(2026,11,11,18)),Date.UTC(2026,11,12,0),'at the slot itself: the one after');
+  assert.equal(slot(Date.UTC(2026,11,11,23,59)),Date.UTC(2026,11,12,0));
+  const tk={...REAL,st:'train',eta:Date.UTC(2026,11,11,18),staff:{pr:1068,dep:'err',depRun:'https://github.com/x/actions/runs/1'}};
+  const p=run('dkTrainProps')(tk);
+  assert.match(p,/<a href="https:\/\/github\.com\/simmeh024\/edictumgame\/pull\/1068"/);
+  assert.match(p,/Error, not deployed\.<\/b>.*the next train tries again/);
+  assert.match(run('dkStPill')(tk),/On train<\/span> <span class="dk-pill dk-dep-err">Error, not deployed/);
+  assert.doesNotMatch(run('dkStPill')({...tk,staff:{pr:1068}}),/dk-dep-err/,'no error, no pill');
+  assert.equal(run('dkPrOf')({staff:{pr:'12'}}),12);assert.equal(run('dkPrOf')({staff:{pr:-3}}),0);
+  /* the team sets neither On train nor Reopened by hand */
+  const h=run('bgaItem')({...REAL,st:'progress',staff:{pr:1068}});
+  assert.doesNotMatch(h.match(/<select class="input dk-st-sel[^]*?<\/select>/)[0],/value="(train|reopened)"/);
+  assert.match(h,/id="dk-imp-VIT-AB12C"/);assert.match(h,/id="dk-pr-VIT-AB12C"[^>]*value="1068"/);
+  run('DESK').cst['VIT-AB12C']='fixed';
+  assert.match(run('bgaItem')({...REAL,st:'progress',staff:{pr:1068}}),/Fixed by pull request #1068: sending checks with GitHub that it is merged/);
+  assert.match(run('bgaItem')({...REAL,st:'progress',staff:{}}),/No pull request linked .*Resolved at once/);
 });

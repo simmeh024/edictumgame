@@ -383,14 +383,15 @@ document.addEventListener('click',e=>{
 const BG={f:null,busy:false,err:'',sent:'',shot:null,shotBusy:false,list:null,lbusy:false,lerr:'',ask:'',from:''};
 const bgTicketId=id=>/^(FR-)?VIT-/.test(String(id||''))?String(id):'VIT-'+String(id||'');
 const BG_OFTEN={always:'Every time',sometimes:'Sometimes',once:'Once so far'};
-const BG_ST={new:'New',investigating:'Investigating',waiting:'Waiting for player',seen:'Confirmed',progress:'In progress',fixed:'Fixed',closed:'Closed'};
-const BG_STW={new:'Waiting for the team to look at it.',investigating:'The team is investigating.',waiting:'The team needs more information.',seen:'The team has confirmed the problem.',progress:'The team is working on a fix.',fixed:'Fixed. Thank you for reporting it.',closed:'Closed by the team.'};
+/* train, fixed as Resolved and reopened: the bug desk's train (docs/bug-desk.md part 4) */
+const BG_ST={new:'New',investigating:'Investigating',waiting:'Waiting for player',seen:'Confirmed',progress:'In progress',train:'On train',fixed:'Resolved',closed:'Closed',reopened:'Reopened'};
+const BG_STW={new:'Waiting for the team to look at it.',investigating:'The team is investigating.',waiting:'The team needs more information.',seen:'The team has confirmed the problem.',progress:'The team is working on a fix.',train:'The fix is finished and on its way to the game.',fixed:'Resolved: the fix is in the game. Thank you for reporting it.',closed:'Closed by the team.',reopened:'You told the team it is not fixed yet. They will look again.'};
 const BUG_THREAD={threads:{},staff:{},busy:{},errors:{}};
 function btPanel(b,staff){
   const id=esc(b.id),thread=BUG_THREAD.threads[b.id],meta=BUG_THREAD.staff[b.id];
   if(!thread)return `<button type="button" class="btn ghost small" data-act="bt-open" data-id="${id}" data-staff="${staff?'1':'0'}">Open ticket conversation</button>${BUG_THREAD.errors[b.id]?`<p class="err">${esc(BUG_THREAD.errors[b.id])}</p>`:''}`;
   return `<div class="sup-more"><p><b>Ticket conversation</b></p>${thread.length?`<ul class="sup-list">${thread.map(m=>`<li class="sup-m"><p class="sup-who"><b>${m.a==='s'?'The Edictum Team':'Reporter'}</b> · ${esc(rel(m.t))}</p><p>${esc(m.x)}</p></li>`).join('')}</ul>`:'<p class="hint">No messages yet.</p>'}
-    <label class="admh-lbl" for="bt-reply-${id}">Your reply</label><textarea class="input" id="bt-reply-${id}" maxlength="2000" rows="3"></textarea><button type="button" class="btn small" data-act="bt-send" data-id="${id}" data-staff="${staff?'1':'0'}">Send reply</button>${BUG_THREAD.errors[b.id]?`<p class="err">${esc(BUG_THREAD.errors[b.id])}</p>`:''}
+    ${!staff&&b.st==='closed'?bgAgainHtml(b):`${!staff&&(b.st==='train'||b.st==='fixed')?`<p class="hint" id="bt-reh-${id}">Still not fixed? Your reply reopens the report.</p>`:''}<label class="admh-lbl" for="bt-reply-${id}">Your reply</label><textarea class="input" id="bt-reply-${id}" maxlength="2000" rows="3"></textarea><button type="button" class="btn small" data-act="bt-send" data-id="${id}" data-staff="${staff?'1':'0'}">Send reply</button>`}${BUG_THREAD.errors[b.id]?`<p class="err">${esc(BUG_THREAD.errors[b.id])}</p>`:''}
     ${staff&&meta?`<details><summary>Staff organization (private)</summary><label>Priority <select class="input" id="bt-priority-${id}">${['Unspecified','Low','Normal','High','Urgent'].map(x=>`<option value="${esc(x)}"${meta.priority===x?' selected':''}>${x}</option>`).join('')}</select></label><label>Assigned to <input class="input" id="bt-assignee-${id}" maxlength="100" value="${esc(meta.assignee||'')}"></label><label>Private notes <textarea class="input" id="bt-notes-${id}" rows="4" maxlength="4000">${esc(meta.notes||'')}</textarea></label><button type="button" class="btn ghost small" data-act="bt-save" data-id="${id}">Save staff notes</button></details>`:''}</div>`;
 }
 async function btAction(action,id,staff){
@@ -465,11 +466,13 @@ function bgView(){
     <p class="hint">Sent ${esc(rel(b.t))} · ${esc(bgWhereLabel(b.where))} · ${esc(BG_OFTEN[b.often]||'')}${b.img?' · with a screenshot':''}</p>
     <details><summary>What you wrote</summary><blockquote class="sup-q">${esc(b.x)}</blockquote></details>
     ${b.note?`<div class="sup-a"><p class="lbl-h">The Edictum team${b.ut?' · '+esc(rel(b.ut)):''}</p><p>${esc(b.note)}</p></div>`:`<p class="hint">${BG_STW[b.st]}</p>`}
+    ${bgTrainHtml(b)}
     ${btPanel(b,false)}
     ${BG.ask===b.id?`<div class="adm-ask"><p>Delete this report? The team no longer sees it either.</p><div class="row"><button type="button" class="btn danger small" data-act="bg-del-yes" data-id="${esc(b.id)}">Yes, delete</button><button type="button" class="btn ghost small" data-act="bg-del-no">Keep it</button></div></div>`:`<p class="bg-del"><button type="button" class="linkish" data-act="bg-del" data-id="${esc(b.id)}">Delete this report</button></p>`}</li>`;
   if(!KB.list&&!KB.busy&&!KB.err)setTimeout(kbLoad,0);
   return head+`<div class="bg-cols"><div class="bg-main"><form class="bg-form" id="bg-form" novalidate>
     ${BG.sent?`<div class="bg-sent" role="status"><p><b>Thank you.</b> Your report “${esc(BG.sent)}” is with the team. You can follow it under Your reports.</p></div>`:''}
+    ${f.prev?`<p class="bg-prev chip-line">This report follows <b>${esc(bgTicketId(f.prev))}</b>, which the team closed. <button type="button" class="linkish small" data-act="bg-prev-rm">Not a follow-up</button></p>`:''}
     <div class="field"><label class="lbl" for="bg-ti">What went wrong, in a few words</label>
       <input class="input" id="bg-ti" maxlength="120" autocomplete="off" value="${esc(f.ti)}" placeholder="For example: the map stays blank after I claim land"></div>
     <div class="field"><label class="lbl" for="bg-x">What happened?</label>
@@ -574,7 +577,7 @@ async function bgSend(){
   try{
     const api=await bgApi();if(!api)throw Object.assign(new Error('offline'),{code:'unavailable'});
     const n=S.nation,sh=BG.shot;
-    await api.send({ti,x,where:f.where||'',often:f.often,env:bgEnvText(bgEnv()),name:n?n.name:'',reg:n?REG.id:''},sh?{d:sh.d,m:sh.m,w:sh.w,h:sh.h}:null);
+    await api.send({ti,x,where:f.where||'',often:f.often,env:bgEnvText(bgEnv()),name:n?n.name:'',reg:n?REG.id:'',prev:f.prev||''},sh?{d:sh.d,m:sh.m,w:sh.w,h:sh.h}:null);
     BG.sent=ti;if(sh)URL.revokeObjectURL(sh.url);BG.shot=null;BG.f=null;BG.list=null;bgLoad();
   }catch(e){BG.err=e&&e.code==='not_granted'?'You can send one report a minute. Try again in a moment.':'The report could not be sent. Check your connection and try again.';}
   BG.busy=false;render();

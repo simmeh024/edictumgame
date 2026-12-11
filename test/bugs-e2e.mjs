@@ -1,7 +1,9 @@
 // Report a bug: a player reports one from its own page under Other, with a screenshot and the game's technical
 // details; the report shows on the admin portal's Bug reports page, an admin marks it fixed with a note, and the
 // player is told and reads the note. Pacing, pasting a screenshot, deleting a report and deleting the account.
+import { execFileSync } from 'node:child_process';
 import { OUT, FS_HOST, PROJECT, player, open, ready, found, register, until, check, finish, setClaims, text, nav, openAccount, restListAdmin, clearEmulators, sleep } from './lib.mjs';
+import { nextSlot } from '../scripts/release-train.mjs';
 await clearEmulators();
 const A = await player('admin'), B = await player('player');
 const uidA = await open(A); await found(A, 'Adminland');
@@ -259,11 +261,11 @@ check('without a word to the player, it asks for one', await until(async () => /
 await A.fill(`#dk-cx-${bugId}`, 'Fixed in today’s update. Thank you!');
 await A.selectOption(`#dk-res-${bugId}`, 'fixed');
 await A.click(`[data-act="dk-send"][data-id="${bugId}"]`);
-check('marking it fixed says so', await until(async () => /“The map stays blank” is now marked Fixed, with your reply/.test(await text(A, '.adm-main'))));
+check('marking it fixed says so', await until(async () => /“The map stays blank” is now marked Resolved, with your reply/.test(await text(A, '.adm-main'))));
 check('with its resolution kept for the staff', await until(async () => (await staffDoc()).res?.stringValue === 'fixed' && (await logOf()).some(e => e.x === 'set the resolution: Fixed')));
 check('the report leaves the open list', await until(async () => !(await A.$(rowSel))) && /Bug reports(?! 1)/.test(await text(A, '.adm-nav-group[aria-label="World"]')));
 await A.click('[data-act="dk-view"][data-v="fixed"]');
-check('and shows under Recently fixed with the note', await until(async () => !!(await A.$(rowSel))) && /Fixed/.test(await text(A, '.dk-tk .dk-pills')) && (await text(A, '.dk-pnote')) === 'Fixed in today’s update. Thank you!');
+check('and shows under Recently resolved with the note', await until(async () => !!(await A.$(rowSel))) && /Resolved/.test(await text(A, '.dk-tk .dk-pills')) && (await text(A, '.dk-pnote')) === 'Fixed in today’s update. Thank you!');
 list = await bugs();
 check('the state, note and admin are stored', list.find(d => d.id === bugId).fields.st.stringValue === 'fixed' && /today’s update/.test(list.find(d => d.id === bugId).fields.note.stringValue) && list.find(d => d.id === bugId).fields.uby.stringValue === uidA);
 check('fixing the issue updates its duplicate and sends its reporter a letter', list.some(d => d.id === 'VIT-DUP01' && d.fields.st.stringValue === 'fixed') && (await restListAdmin(`bugLetters/${uidB}/items`)).some(d => d.fields.report.stringValue === 'VIT-DUP01' && d.fields.st?.stringValue === 'fixed'));
@@ -279,9 +281,9 @@ await A.setViewportSize({ width: 1280, height: 900 });
 // the player is told on their next visit (one that opens on Report a bug shows it there instead), and reads the note
 await nav(B, 'nation');
 await B.reload(); await ready(B);
-check('the player is told the report is fixed', await until(async () => /Your bug report “The map stays blank” is now marked Fixed/.test(await toasts(B)), 15000));
+check('the player is told the report is fixed', await until(async () => /Your bug report “The map stays blank” is now marked Resolved/.test(await toasts(B)), 15000));
 await nav(B, 'bugs');
-check('their page shows Fixed and the team’s note', await until(async () => /Fixed VIT-[A-Z0-9]{5} · The map stays blank/.test(await text(B, '.bg-mine')) && /The Edictum team.*Fixed in today’s update/.test(await text(B, '.bg-mine'))));
+check('their page shows Resolved and the team’s note', await until(async () => /Resolved VIT-[A-Z0-9]{5} · The map stays blank/.test(await text(B, '.bg-mine')) && /The Edictum team.*Fixed in today’s update/.test(await text(B, '.bg-mine'))));
 
 // the player sees the Known bugs list beside the form, with filters and a search
 check('the Known bugs list sits beside the form', await until(async () => /The map stays blank/.test(await text(B, '.bg-known'))) && await B.evaluate(() => { const a = document.querySelector('.bg-known').getBoundingClientRect(), f = document.querySelector('#bg-form').getBoundingClientRect(); return a.left > f.right; }));
@@ -298,6 +300,97 @@ await B.screenshot({ path: OUT + '/bugs-known.png', fullPage: true });
 await nav(B, 'help');
 await B.click('#sup-box [data-act="go"][data-v="bugs"]');
 check('the Help page links to Report a bug', await until(() => B.evaluate(() => G.S.view === 'bugs')));
+
+// part 4, the train: a ticket linked to its pull request is resolved only once GitHub says it is merged; it goes On train
+// with the time the fix reaches the game, and the deploy's script (scripts/bug-train.mjs) makes it Resolved, or Error, not
+// deployed for the staff alone. The player answers "Did this fix it?"; a closed report is followed by a new one.
+const TR = 'VIT-TRAIN', H = 36e5, trSel = `#dk-rows .dk-r[data-id="${TR}"]`;
+const tGet = async id => (await restListAdmin('bugs')).find(d => d.id === id)?.fields || {};
+const tStaff = async id => (await restListAdmin('bugStaff')).find(d => d.id === id)?.fields || {};
+const lettersOf = async id => (await restListAdmin(`bugLetters/${uidB}/items`)).filter(d => d.fields.report?.stringValue === id).map(d => d.fields);
+const trainRun = (...a) => JSON.parse(execFileSync(process.execPath, ['scripts/bug-train.mjs', '--project', PROJECT, ...a], { encoding: 'utf8', env: { ...process.env, FIRESTORE_EMULATOR_HOST: FS_HOST } }));
+const S_ = v => ({ stringValue: v }), T_ = ms => ({ timestampValue: new Date(ms).toISOString() });
+const report = (id, ti, st, more = {}) => owner('bugs/' + id, { by: S_(uidB), ti: S_(ti), x: S_('It happens after a reload.'), where: S_('map'), often: S_('always'), env: S_(''), t: T_(Date.now() - 2 * H), st: S_(st), name: S_('Bugland'), ...more });
+await report(TR, 'Harbours vanish', 'progress');
+if (await A.$('[data-act="dk-close"]')) await A.click('[data-act="dk-close"]');
+await A.click('[data-act="dk-view"][data-v="open"]'); await A.click('[data-act="bga-refresh"]');
+await A.waitForSelector(trSel);
+check('the Due column runs the reply clock of a ticket nobody answered', /Reply in \d+ (d|h)/.test(await text(A, trSel)), await text(A, trSel));
+await A.click(trSel + ' .dk-ti'); await A.waitForSelector('.dk-tk');
+await A.selectOption(`#dk-imp-${TR}`, 'many'); await A.selectOption(`#dk-urg-${TR}`, 'now');
+check('impact × urgency set the priority', await until(async () => { const s = await tStaff(TR); return s.priority?.stringValue === 'Urgent' && s.imp?.stringValue === 'many' && s.urg?.stringValue === 'now'; }));
+check('and the clocks follow it: Urgent, unanswered for two hours, is due a reply in 2 h', await until(async () => /First reply by .*in 2 h/.test(await text(A, '.dk-clocks'))), await text(A, '.dk-clocks').catch(() => ''));
+await A.fill(`#dk-pr-${TR}`, '4242'); await A.click(`[data-act="dk-pr-save"][data-id="${TR}"]`);
+check('Fixed by links the pull request', await until(async () => Number((await tStaff(TR)).pr?.integerValue) === 4242) && await until(() => A.$('.dk-tk a[href$="/pull/4242"]')));
+let pull = { number: 4242, state: 'open', merged_at: null, title: 'Keep the harbours', labels: [] };
+await A.route('https://api.github.com/repos/simmeh024/edictumgame/pulls/4242', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(pull) }));
+await A.click(`.dk-acts [data-act="dk-write"][data-st="fixed"][data-id="${TR}"]`);
+check('Resolve says GitHub is asked first', await until(async () => /Fixed by pull request #4242: sending checks with GitHub/.test(await text(A, '.dk-comp'))));
+await A.click(`[data-act="dk-send"][data-id="${TR}"]`);
+check('a pull request not merged yet is refused, and nothing changes', await until(async () => /Pull request #4242 is not merged yet/.test(await text(A, '.adm-main'))) && (await tGet(TR)).st?.stringValue === 'progress');
+const merged = Date.now() - 60e3, slotThen = nextSlot(Date.now());
+pull = { ...pull, state: 'closed', merged_at: new Date(merged).toISOString() };
+await A.click(`[data-act="dk-send"][data-id="${TR}"]`);
+check('merged: the ticket goes On train, with the next train’s time', await until(async () => { const f = await tGet(TR); return f.st?.stringValue === 'train' && [slotThen, nextSlot(Date.now())].includes(Number(f.eta?.integerValue)) && Math.abs(Number(f.pm?.integerValue) - merged) < 1000; }), JSON.stringify(await tGet(TR)));
+const eta = Number((await tGet(TR)).eta?.integerValue);
+check('the desk says so', /is now On train: the fix reaches the game/.test(await text(A, '.adm-main')));
+check('the player gets a letter with the same time', !!(await until(async () => (await lettersOf(TR)).find(l => l.st?.stringValue === 'train' && Number(l.eta?.integerValue) === eta), 15000)));
+check('the resolution and the train go on the staff log', await until(async () => { const s = await tStaff(TR); return s.res?.stringValue === 'fixed' && (s.log?.arrayValue?.values || []).some(v => /put it on the train: pull request #4242 is merged/.test(v.mapValue.fields.x.stringValue)); }));
+check('the ticket has no Resolve while it is on the train, nor On train among the statuses to set', !(await A.$(`.dk-acts [data-act="dk-write"][data-st="fixed"]`)) && !(await A.$(`#dk-st-${TR} option[value="train"]:not([selected])`)));
+await A.click('[data-act="dk-close"]');
+await A.click('[data-act="dk-view"][data-v="train"]');
+check('On the train is a view of its own', await until(() => A.$(trSel)));
+const teamLetters = () => B.evaluate(() => (G.LTR().dmThreads(Date.now()).get('office-team') || []).map(m => m.x).join(' | '));
+check('the letter: the fix is finished, when it reaches the game, nothing to do, reply if it is not fixed', await until(async () => /The fix is finished\. It moves to the game (at \d\d:\d\d (today|tomorrow).*\(your time\)|in the next few minutes)\. You do not need to do anything: if the game is open, your browser refreshes itself\. If it is still not fixed after that, let us know by replying to this letter\./.test(await teamLetters()), 20000), await teamLetters());
+await nav(B, 'messages'); await B.click('.conv-list [data-id="office-team"]');
+check('with a button to reply about the report', await until(() => B.$(`[data-act="bg-letter-reply"][data-id="${TR}"]`)));
+await B.click(`[data-act="bg-letter-reply"][data-id="${TR}"]`);
+check('which opens the report’s conversation on Report a bug', await until(async () => await B.evaluate(() => G.S.view) === 'bugs' && !!(await B.$(`#bt-reply-${TR}`))));
+check('the page says the fix is on its way', await until(async () => /On train VIT-TRAIN · Harbours vanish/.test(await text(B, '.bg-mine')) && /The fix is finished\. It moves to the game/.test(await text(B, '.bg-mine'))));
+/* the deploy fails: the staff see it, the player hears only of the new time */
+const failed = trainRun('--outcome', 'failure', '--head-time', String(merged + 1000), '--now', String(eta + 5 * 60e3));
+check('a failed deploy: Error, not deployed, for the staff alone; the player keeps On train', failed[0].errors.includes(TR) && (await tStaff(TR)).dep?.stringValue === 'err' && (await tGet(TR)).st?.stringValue === 'train', JSON.stringify(failed));
+check('and the player gets the new time: the next train', (await lettersOf(TR)).some(l => l.kind?.stringValue === 'eta' && Number(l.eta?.integerValue) === eta + 6 * H));
+await A.click('[data-act="bga-refresh"]');
+check('the desk shows the error on the ticket', await until(async () => /Error, not deployed/.test(await text(A, trSel).catch(() => ''))));
+/* the deploy goes live: Resolved, the player told */
+const live = trainRun('--outcome', 'success', '--head-time', String(merged + 1000), '--run', 'https://github.com/simmeh024/edictumgame/actions/runs/1');
+check('the deploy that went live: Resolved, the error gone', live[0].resolved.includes(TR) && (await tGet(TR)).st?.stringValue === 'fixed' && (await tStaff(TR)).dep?.stringValue === '', JSON.stringify(live));
+check('the player is told the fix is in the game', (await lettersOf(TR)).some(l => l.kind?.stringValue === 'live') && /The fix is now in the game/.test(await teamLetters()));
+check('the newest deploy is kept for the desk', (await restListAdmin('deskTrain')).some(d => d.id === 'last' && d.fields.ok?.booleanValue === true));
+/* "Did this fix it?" No: the reply reopens it */
+await B.reload(); await ready(B); await nav(B, 'bugs');
+check('a Resolved report asks: did this fix it?', await until(async () => /Did this fix it\?/.test(await text(B, '.bg-mine'))));
+await B.click(`[data-act="bg-notok"][data-id="${TR}"]`);
+await B.waitForSelector(`#bt-reply-${TR}`);
+check('no: the reply box, saying a reply reopens the report', /Your reply reopens the report/.test(await text(B, '.bg-mine')));
+await B.fill(`#bt-reply-${TR}`, 'The harbours still vanish after a reload.');
+await B.click(`[data-act="bt-send"][data-id="${TR}"]`);
+check('the reply reopens it', await until(async () => (await tGet(TR)).st?.stringValue === 'reopened'));
+await A.click('[data-act="dk-view"][data-v="reply"]'); await A.click('[data-act="bga-refresh"]');
+check('the desk shows it Reopened, needing a reply', await until(async () => /Reopened/.test(await text(A, trSel).catch(() => ''))));
+/* resolved again: its pull request is already in the game, so it is Resolved at once */
+await A.click(trSel + ' .dk-ti'); await A.waitForSelector('.dk-tk');
+await A.click(`.dk-acts [data-act="dk-write"][data-st="fixed"][data-id="${TR}"]`);
+await A.fill(`#dk-cx-${TR}`, 'That was a second bug, fixed in the same update. Reload once more.');
+await A.click(`[data-act="dk-send"][data-id="${TR}"]`);
+check('a pull request already in the game resolves the ticket at once', await until(async () => /is now marked Resolved.*already in the game/.test(await text(A, '.adm-main'))) && (await tGet(TR)).st?.stringValue === 'fixed', await text(A, '.adm-main'));
+/* Yes: closed, and a closed report is followed by a new one */
+await B.reload(); await ready(B); await nav(B, 'bugs');
+await B.waitForSelector(`[data-act="bg-ok"][data-id="${TR}"]`);
+await B.click(`[data-act="bg-ok"][data-id="${TR}"]`);
+check('yes closes it, with their word on the conversation', await until(async () => (await tGet(TR)).st?.stringValue === 'closed') && (await restListAdmin(`bugThreads/${TR}/items`)).some(d => /Yes, it is fixed/.test(d.fields.x.stringValue)));
+await until(() => B.$(`[data-act="bt-open"][data-id="${TR}"]`)); await B.click(`[data-act="bt-open"][data-id="${TR}"]`);
+check('a closed report takes no reply: report it again instead', await until(() => B.$(`[data-act="bg-again"][data-id="${TR}"]`)) && !(await B.$(`#bt-reply-${TR}`)));
+await B.click(`[data-act="bg-again"][data-id="${TR}"]`);
+check('which starts a new report that names the old one', await until(async () => /This report follows VIT-TRAIN/.test(await text(B, '#bg-form'))) && await B.$eval('#bg-ti', i => i.value) === 'Harbours vanish');
+await B.click('[data-act="bg-prev-rm"]'); await B.fill('#bg-ti', '');
+/* the tidying: Waiting for player closes itself after seven days unanswered */
+await report('VIT-WAIT1', 'Which browser?', 'waiting', { ut: T_(Date.now() - 8 * 864e5), note: S_('Which browser do you use?') });
+trainRun('--house');
+check('a ticket Waiting for player closes itself after seven days without an answer, with a letter', (await tGet('VIT-WAIT1')).st?.stringValue === 'closed' && (await lettersOf('VIT-WAIT1')).some(l => /did not hear back from you in seven days/.test(l.x?.stringValue || '')));
+for (const id of [TR, 'VIT-WAIT1']) await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/bugs/${id}`, { method: 'DELETE', headers: { authorization: 'Bearer owner' } });
+await B.reload(); await ready(B); await nav(B, 'bugs');
 
 // the player deletes a report, screenshot and all
 await B.click(`[data-act="bg-del"][data-id="${bugId}"]`);

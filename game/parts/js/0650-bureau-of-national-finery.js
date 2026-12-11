@@ -264,9 +264,25 @@ const BUG_LETTER_WORDS={
   seen:'The problem is confirmed and has been entered in the Known bugs register. Thank you for bringing it to our attention.',
   progress:'Work on a fix is under way. The wheels of government are turning.',
   fixed:'The problem has been fixed. Thank you for helping us keep Edictum in working order.',
-  closed:'The team has closed this report. Please see any note below for the reason.'
+  closed:'The team has closed this report. Please see any note below for the reason.',
+  reopened:'You told us it is not fixed yet. The team will look again.'
 };
-DM_SOURCES.push(n=>{bugLettersListen();return BUG_LETTERS.list.map(l=>({peer:'office-team',t:l.t,x:`To the government of ${n.name},\n\nRegarding ${l.report?bgTicketId(l.report):'your report'}: “${l.ti}”\n\n${l.kind==='reply'?'The team has replied to your report. The full conversation awaits on the Report a bug page.':(BUG_LETTER_WORDS[l.st]||'The problem has been fixed. Thank you for bringing it to our attention.')}${l.x?'\n\n'+l.x:''}\n\nWith thanks,\nThe Edictum Team`}));});
+/* the bug desk's train (docs/bug-desk.md part 4): when a fix reaches the game, in the player's own time */
+function bgEtaWords(eta,from){
+  if(!(eta>0))return 'with the next update';
+  if(eta-(from||0)<=30*60e3)return 'in the next few minutes';
+  const d=new Date(eta),now=new Date(from||eta),day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime();
+  const dd=Math.round((day(d)-day(now))/864e5),hm=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  return `at ${hm} ${dd===0?'today':dd===1?'tomorrow':'on '+d.toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'})} (your time)`;
+}
+function bgLetterWords(l){
+  if(l.kind==='reply')return 'The team has replied to your report. The full conversation awaits on the Report a bug page.';
+  if(l.kind==='live')return 'The fix is now in the game. If the game was open, your browser has refreshed itself. If the problem is still there, let us know by replying to this letter within five days; after that, please send a new report.';
+  if(l.kind==='eta')return `The update that carries the fix was delayed. The fix now moves to the game ${bgEtaWords(l.eta,l.t)}. You do not need to do anything.`;
+  if(l.st==='train')return `The fix is finished. It moves to the game ${bgEtaWords(l.eta,l.t)}. You do not need to do anything: if the game is open, your browser refreshes itself. If it is still not fixed after that, let us know by replying to this letter.`;
+  return BUG_LETTER_WORDS[l.st]||'The problem has been fixed. Thank you for bringing it to our attention.';
+}
+DM_SOURCES.push(n=>{bugLettersListen();return BUG_LETTERS.list.map(l=>({peer:'office-team',t:l.t,x:`To the government of ${n.name},\n\nRegarding ${l.report?bgTicketId(l.report):'your report'}: “${l.ti}”\n\n${bgLetterWords(l)}${l.x?'\n\n'+l.x:''}\n\nWith thanks,\nThe Edictum Team`,bug:l.report||''}));});
 /* each time a one-time sign-in link from the Edictum team signed this account in (functions/once.js, onceLog/{uid}, which
    only its player reads): a letter, so a link opened by someone else does not go unnoticed. Read once per account. */
 const ONCEL={uid:'',t:[]};

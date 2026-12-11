@@ -181,3 +181,21 @@ jobs:
           projectId: ${{ vars.FIREBASE_PROJECT_ID }}
           channelId: live
           firebaseToolsVersion: 15.33.0
+
+      # The bug desk's train (scripts/bug-train.mjs, docs/bug-desk.md part 4), after the deploy whether it went through
+      # or not (always()): tickets On train whose pull request went live are Resolved and their players told; when the
+      # deploy failed, the staff see Error, not deployed, and players get a letter only if the fix's time moved. Never
+      # fails the deploy (continue-on-error): the tickets wait for the next train.
+      - name: Move the bug desk's tickets on the train
+        if: always() && steps.settings.outputs.ready == 'true' && steps.newest.outputs.go == 'true' && steps.train.outputs.go == 'true'
+        continue-on-error: true
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          OUTCOME: ${{ job.status }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          DEPLOY_SLOTS: ${{ vars.DEPLOY_SLOTS }}
+        run: |
+          key="$RUNNER_TEMP/service-account.json"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$key"
+          GOOGLE_APPLICATION_CREDENTIALS="$key" node scripts/bug-train.mjs --project "$PROJECT_ID" --outcome "$OUTCOME"
