@@ -32,6 +32,7 @@ import { supportStep } from './support.js';
 import { recruit, recruitOpen, recruitStep, recruitMine, recruitNote, joinLink, joinCard, recruitForget } from './recruit.js';
 import { surveyStep } from './survey.js';
 import { caGateOp } from './ca-gate.js';
+import { serverBuild } from './build-id.js';
 
 const clean = value => typeof value === 'string' ? value.toUpperCase().replace(/[\s-]/g, '') : '';
 /* Recruiting: functions/recruit.js (the ops below pass through) */
@@ -70,6 +71,12 @@ export const accounts = onCall({ region: 'europe-west1', maxInstances: 10, memor
      is never signed out; frLeave ends that test session behind it. */
   if (d.op === 'frEnter') return frEnter(req.auth, uid);
   if (d.op === 'frLeave') return frLeave(req.auth, uid);
+  /* the server's own build, for a Forbidden Reach bug report's technical details (part 0, PR 14b): a test account's
+     question, or an admin's, and nobody else's. It reads nothing. */
+  if (d.op === 'frBuild') {
+    if (!isTestCaller(req.auth) && req.auth.token.admin !== true) throw new HttpsError('permission-denied', 'That is asked from the Forbidden Reach.', { code: 'fr_only' });
+    return { build: serverBuild() };
+  }
   /* and what a test account may not ask for here: every op that acts outside the Reach, on the real world's accounts,
      addresses, payments or invitations. Its own game asks for none of them */
   if (isTestCaller(req.auth) && FR_SHUT_OPS.includes(d.op)) throw new HttpsError('failed-precondition', 'That is not done from the Forbidden Reach.', { code: 'fr_outside' });

@@ -7312,6 +7312,12 @@ button.prv-rb{cursor:pointer}button.prv-rb:hover{border-color:var(--ink-3)}
 .fr-bug-card h2{margin:0 0 2px}
 .fr-bug-shot{margin:10px 0;border:1px solid var(--rule);background:var(--paper)}
 .fr-bug-shot img{display:block;width:100%;height:auto}
+/* the marks a tester draws on the picture (PR 14b): an SVG over it, in the picture's own pixels, that takes the
+   pointer only while a tool is chosen, so a picture with no tool chosen scrolls as any other on a phone */
+.fr-bug-pic{position:relative}
+.fr-bug-marks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.fr-bug-marks.on{pointer-events:auto;cursor:crosshair;touch-action:none}
+.fr-bug-tools .seg-b.on{background:var(--fr);color:var(--fr-ink)}
 .fr-bug-sev{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;padding:0}
 .fr-bug-sev .seg-b.on{background:var(--fr);color:var(--fr-ink)}
 .fr-bug-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 0}
@@ -9069,6 +9075,9 @@ span.nw-tag{cursor:default}
 .chip.bg-new{border-color:var(--stamp);color:var(--stamp)}
 .chip.bg-seen{border-color:var(--accent);color:var(--accent)}
 .chip.bg-fixed{border-color:var(--up);color:var(--up)}
+/* a report of the Forbidden Reach on the portal's Bug reports page (part 0, PR 14b): the Reach's own colour */
+.chip.fr-bug-tag{border-color:var(--fr);background:var(--fr);color:var(--fr-ink)}
+.adm-rep.fr-bug-rep{border-left:3px solid var(--fr)}
 .bga-env{margin:0 0 8px;font-size:13.5px}
 .bga-env summary{cursor:pointer;color:var(--ink-2)}
 .bga-shot{margin:0 0 8px}
@@ -79777,31 +79786,52 @@ async function bgDelete(id){
 }
 
 /* the admin portal's Bug reports page: newest first, open ones (new and confirmed) unless another filter is
-   chosen; each with its details, its screenshot on request, and a note (kept in BGA.dr while the page redraws) */
-const BGA={busy:false,err:'',list:null,more:false,f:'open',q:'',priority:'all',sort:'newest',act:'',ask:'',dr:{},img:{},seen:0,n:null};
+   chosen; each with its details, its screenshot on request, and a note (kept in BGA.dr while the page redraws).
+   The Forbidden Reach's reports (FR-VIT-XXXX; part 0, PR 14b) are listed beside the real ones, tagged with the
+   Reach's colour and filtered by where they came from (BGA.src). They are read and answered in the Reach's own
+   database (src/shim.js, bugFs): their status, the note, the letter that tells the tester, the conversation and
+   the picture all stay in there, and confirming one lists it on the Reach's own known bugs, never the public one. */
+const BGA={busy:false,err:'',frErr:'',list:null,more:false,moreReal:false,moreFr:false,f:'open',src:'all',q:'',priority:'all',sort:'newest',act:'',ask:'',dr:{},img:{},seen:0,n:null};
 const BGA_F={open:'Open',replied:'Needs your reply',new:'New',waiting:'Waiting for player',seen:'Confirmed',progress:'In progress',fixed:'Fixed',closed:'Closed',all:'All'};
+const BGA_SRC={all:'Everywhere',real:'Real regions',fr:'The Forbidden Reach'};
+const bgaFr=b=>!!(b&&(b.fr||/^FR-VIT-/.test(String(b.id||''))));
 const bgaMatch=(b,f)=>f==='all'||(f==='replied'?!!b.responseAt:f==='open'?!['fixed','closed'].includes(b.st):b.st===f);
+const bgaFrom=(b,src)=>src==='all'||(src==='fr')===bgaFr(b);
 function bgaLoad(more){
   if(BGA.busy)return;BGA.busy=true;BGA.err='';
-  bgApi().then(async a=>{if(!a)throw new Error('offline');const page=await a.list(!!more);await Promise.all(page.items.map(async b=>{b.staff=await a.staffGet(b.id);}));return page;}).then(page=>{BGA.list=more?(BGA.list||[]).concat(page.items):page.items;BGA.more=page.more;BGA.busy=false;if(!page.more)BGA.n=BGA.list.filter(b=>b.st==='new').length;if(ADM_VIEWS.includes(S.view))render();},
+  const none={items:[],more:false};
+  bgApi().then(async a=>{if(!a)throw new Error('offline');
+    /* the Reach's own page of reports beside the real one: a Reach that cannot be read leaves the real ones listed */
+    const [real,fr]=await Promise.all([more&&!BGA.moreReal?none:a.list(!!more),
+      more&&!BGA.moreFr?none:Promise.resolve(a.list(!!more,'fr')).catch(()=>({items:[],more:BGA.moreFr,err:true}))]);
+    const items=real.items.concat(fr.items);
+    await Promise.all(items.map(async b=>{try{b.staff=await a.staffGet(b.id);}catch(e){if(!bgaFr(b))throw e;b.staff={};}}));
+    return {items,moreReal:real.more,moreFr:fr.more,frErr:!!fr.err};
+  }).then(page=>{BGA.list=more?(BGA.list||[]).concat(page.items):page.items;BGA.moreReal=page.moreReal;BGA.moreFr=page.moreFr;BGA.more=page.moreReal||page.moreFr;
+    BGA.frErr=page.frErr?'The Forbidden Reach’s reports could not be loaded just now.':'';BGA.busy=false;if(!BGA.more&&!page.frErr)BGA.n=BGA.list.filter(b=>b.st==='new').length;if(ADM_VIEWS.includes(S.view))render();},
     ()=>{BGA.busy=false;BGA.err='The bug reports could not be loaded. Try again in a moment.';if(S.view==='admin-bugs')render();});
 }
-/* the count of new reports beside the page in the portal's menu and on its overview, counted with the rest */
+/* the count of new reports beside the page in the portal's menu and on its overview, counted with the rest. The
+   Forbidden Reach's new ones are counted too once this tab has listed them: the admin's own game asks the Reach's
+   database for nothing until the Bug reports page (or Needs attention) is opened, as it asks it for nothing before
+   observing (PR 5) */
 function bgaCount(){
   if(!S.db||typeof S.db.count!=='function')return;
-  S.db.count('bugs',[['st','==','new']]).then(k=>{if(k!=null&&BGA.n!==k){BGA.n=k;if(ADM_VIEWS.includes(S.view))render();}},()=>{});
+  S.db.count('bugs',[['st','==','new']]).then(k=>{if(k==null)return;const n=k+(BGA.list||[]).filter(b=>bgaFr(b)&&b.st==='new').length;if(BGA.n!==n){BGA.n=n;if(ADM_VIEWS.includes(S.view))render();}},()=>{});
 }
 function bgaView(){
   if(!BGA.list&&!BGA.busy&&!BGA.err)bgaLoad();if(!KB.list&&!KB.busy&&!KB.err)kbLoad();
-  const L=BGA.list,cnt=k=>L?L.filter(b=>bgaMatch(b,k)).length:0,show=L?L.filter(b=>bgaMatch(b,BGA.f)&&(BGA.priority==='all'||(b.staff?.priority||'Unspecified')===BGA.priority)&&(!BGA.q||(b.id+' '+b.ti+' '+b.x+' '+b.name+' '+b.where+' '+(b.staff?.assignee||'')).toLowerCase().includes(BGA.q.toLowerCase()))).sort((a,b)=>BGA.sort==='oldest'?a.t-b.t:b.t-a.t):[];
+  const L=BGA.list,cnt=k=>L?L.filter(b=>bgaFrom(b,BGA.src)&&bgaMatch(b,k)).length:0,show=L?L.filter(b=>bgaFrom(b,BGA.src)&&bgaMatch(b,BGA.f)&&(BGA.priority==='all'||(b.staff?.priority||'Unspecified')===BGA.priority)&&(!BGA.q||(b.id+' '+b.ti+' '+b.x+' '+b.name+' '+b.where+' '+(b.staff?.assignee||'')).toLowerCase().includes(BGA.q.toLowerCase()))).sort((a,b)=>BGA.sort==='oldest'?a.t-b.t:b.t-a.t):[];
   return admShell('admin-bugs',`
     <p class="eyebrow">Admin portal</p><h1 class="display">Bug reports</h1>
     <p class="lede">Bug and edict reports, newest first. Each status change sends the player a letter. Confirming a report adds it to known bugs. <button type="button" class="linkish" data-act="bga-refresh"${BGA.busy?' disabled':''}>${BGA.busy?'Loading…':'Load again'}</button></p>
     ${BGA.err?`<p class="err">${esc(BGA.err)}</p>`:''}
+    ${BGA.frErr?`<p class="err">${esc(BGA.frErr)}</p>`:''}
     ${BGA.act?`<p class="hint" role="status">${esc(BGA.act)}</p>`:''}
     ${kbaSection()}
     ${!L?`<p class="hint">${BGA.busy?'Loading the bug reports…':''}</p>`:`
     <form id="bga-search" class="row"><input class="input" id="bga-q" type="search" placeholder="Search tickets" value="${esc(BGA.q)}" aria-label="Search tickets"><select class="input" id="bga-priority" aria-label="Filter by priority"><option value="all">All priorities</option>${['Unspecified','Low','Normal','High','Urgent'].map(x=>`<option value="${esc(x)}"${BGA.priority===x?' selected':''}>${x}</option>`).join('')}</select><select class="input" id="bga-sort" aria-label="Sort tickets"><option value="newest"${BGA.sort==='newest'?' selected':''}>Newest first</option><option value="oldest"${BGA.sort==='oldest'?' selected':''}>Oldest first</option></select><button class="btn small" type="submit">Search</button></form>
+    ${L.some(bgaFr)||BGA.src!=='all'?`<div class="adme-cats bga-src" role="group" aria-label="From">${Object.entries(BGA_SRC).map(([k,l])=>`<button type="button" class="btn ghost small" data-act="bga-src" data-src="${k}" aria-pressed="${BGA.src===k}">${l} <span class="chip">${L.filter(b=>bgaFrom(b,k)).length}</span></button>`).join('')}</div>`:''}
     <div class="adme-cats" role="group" aria-label="Show">${Object.entries(BGA_F).map(([k,l])=>`<button type="button" class="btn ghost small" data-act="bga-f" data-f="${k}" aria-pressed="${BGA.f===k}">${l} <span class="chip">${cnt(k)}</span></button>`).join('')}</div>
     ${!show.length?`<p class="hint">${L.length?'No reports here.':'No bug reports yet. When a player sends one from the Report a bug page, it appears here.'}</p>`:`<ul class="adm-reps">${show.map(bgaItem).join('')}</ul>`}
     ${BGA.more?`<p class="hint">Filters and search cover the ${L.length} loaded reports. <button type="button" class="linkish" data-act="bga-more"${BGA.busy?' disabled':''}>Load older reports</button></p>`:''}`}
@@ -79810,18 +79840,21 @@ function bgaView(){
 function bgaItem(b){
   const id=esc(b.id),note=b.id in BGA.dr?BGA.dr[b.id]:b.note,img=BGA.img[b.id];
   const to=(st,l)=>`<button type="button" class="btn ghost small" data-act="bga-st" data-st="${st}" data-id="${id}">${l}</button>`;
-  return `<li class="adm-rep"><p class="adm-rep-h"><span class="chip bg-${b.st}">${BG_ST[b.st]}</span> ${esc(bgWhereLabel(b.where))} · ${esc(BG_OFTEN[b.often]||'')} · ${esc(rel(b.t))}${b.ut?` · changed ${esc(rel(b.ut))}`:''}</p>
+  const fr=bgaFr(b);
+  return `<li class="adm-rep${fr?' fr-bug-rep':''}"><p class="adm-rep-h"><span class="chip bg-${b.st}">${BG_ST[b.st]}</span>${fr?' <span class="chip fr-bug-tag">Forbidden Reach</span>':''} ${esc(bgWhereLabel(b.where))} · ${esc(BG_OFTEN[b.often]||'')} · ${esc(rel(b.t))}${b.ut?` · changed ${esc(rel(b.ut))}`:''}</p>
     <b class="bga-ti">${esc(bgTicketId(b.id))} · ${esc(b.ti)}</b>${b.responseAt?' <span class="chip">Player replied</span>':''} ${b.staff?.priority&&b.staff.priority!=='Unspecified'?`<span class="chip">${esc(b.staff.priority)}</span>`:''}${b.staff?.assignee?` <span class="hint">Assigned to ${esc(b.staff.assignee)}</span>`:''}
-    <p class="hint">${admhWho(b)} · <button type="button" class="linkish" data-act="admin-inspect" data-id="${esc(b.by)}">Inspect</button></p>
+    ${fr?`<p class="hint"><b>${esc(b.name||'No test nation yet')}</b> · a test nation of the Forbidden Reach · test account <code>${esc(String(b.by||'').slice(0,8))}…</code></p>`
+      :`<p class="hint">${admhWho(b)} · <button type="button" class="linkish" data-act="admin-inspect" data-id="${esc(b.by)}">Inspect</button></p>`}
     <blockquote class="adm-quote">${esc(b.x)}</blockquote>
     <details class="bga-env"><summary>Technical details</summary><dl>${bgEnvRows(b.env).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></details>
     ${b.img?`<div class="bga-shot">${typeof img==='string'?`<a href="${esc(img)}" target="_blank" rel="noopener"><img src="${esc(img)}" alt="The player’s screenshot"></a>`
       :img===0?`<p class="hint">The screenshot could not be loaded. <button type="button" class="linkish" data-act="bga-shot" data-id="${id}">Try again</button></p>`
       :`<button type="button" class="btn ghost small" data-act="bga-shot" data-id="${id}"${img===1?' disabled':''}>${img===1?'Loading the screenshot…':'Show the screenshot'}</button>`}</div>`:''}
-    <label class="admh-lbl" for="bga-n-${id}">A note to the player (required when marking fixed; sent in a system letter)</label>
+    <label class="admh-lbl" for="bga-n-${id}">${fr?'A note to the tester (required when marking fixed; sent in a system letter inside the Reach)':'A note to the player (required when marking fixed; sent in a system letter)'}</label>
     <textarea class="input admh-in bga-in" id="bga-n-${id}" data-id="${id}" rows="2" maxlength="1000">${esc(note)}</textarea>
-    <div class="row">${Object.entries(BG_ST).filter(([st])=>st!==b.st).map(([st,label])=>to(st,label)).join('')}${to(b.st,'Save the note')}<button type="button" class="btn ghost small" data-act="kba-from" data-id="${id}">Add to known bugs</button><button type="button" class="btn ghost small adm-danger" data-act="bga-del" data-id="${id}">Delete</button></div>
-    ${b.kid?`<p class="hint">Linked to known bug: ${esc(((KB.list||[]).find(k=>k.id===b.kid)||{}).ti||b.kid)} · ${(BGA.list||[]).filter(x=>x.kid===b.kid).length} linked reports loaded</p>`:`<div class="row"><select class="input" id="bga-link-${id}" aria-label="Link to known bug"><option value="">Choose a known bug</option>${(KB.list||[]).map(k=>`<option value="${esc(k.id)}">${esc(k.ti)}</option>`).join('')}</select><button type="button" class="btn ghost small" data-act="bga-link" data-id="${id}">Link duplicate</button></div>`}
+    <div class="row">${Object.entries(BG_ST).filter(([st])=>st!==b.st).map(([st,label])=>to(st,label)).join('')}${to(b.st,'Save the note')}${fr?'':`<button type="button" class="btn ghost small" data-act="kba-from" data-id="${id}">Add to known bugs</button>`}<button type="button" class="btn ghost small adm-danger" data-act="bga-del" data-id="${id}">Delete</button></div>
+    ${fr?`<p class="hint">${b.kid?'On the Reach’s own known bugs, which its testers see beside their form.':'Answered in the Reach’s own records. Confirming it lists it on the Reach’s own known bugs, never on the public list.'}</p>`
+    :b.kid?`<p class="hint">Linked to known bug: ${esc(((KB.list||[]).find(k=>k.id===b.kid)||{}).ti||b.kid)} · ${(BGA.list||[]).filter(x=>x.kid===b.kid).length} linked reports loaded</p>`:`<div class="row"><select class="input" id="bga-link-${id}" aria-label="Link to known bug"><option value="">Choose a known bug</option>${(KB.list||[]).map(k=>`<option value="${esc(k.id)}">${esc(k.ti)}</option>`).join('')}</select><button type="button" class="btn ghost small" data-act="bga-link" data-id="${id}">Link duplicate</button></div>`}
     ${btPanel(b,true)}
     ${BGA.ask===b.id?`<div class="adm-ask"><p>Delete this report for good, with its screenshot? The player no longer sees it either.</p><div class="row"><button type="button" class="btn danger small" data-act="bga-del-yes" data-id="${id}">Yes, delete</button><button type="button" class="btn ghost small" data-act="bga-del-no">Cancel</button></div></div>`:''}</li>`;
 }
@@ -79918,6 +79951,7 @@ document.addEventListener('click',e=>{
   if(a==='bga-refresh'){bgaLoad();render();return;}
   if(a==='bga-more'){bgaLoad(true);render();return;}
   if(a==='bga-f'){BGA.f=el.dataset.f in BGA_F?el.dataset.f:'open';render();return;}
+  if(a==='bga-src'){BGA.src=el.dataset.src in BGA_SRC?el.dataset.src:'all';render();return;}
   if(a==='bga-shot'){bgaShot(el.dataset.id);return;}
   if(a==='bga-del-no'){BGA.ask='';render();return;}
   if(/^bga-(st|link|del|del-yes)$/.test(a))bgaAct(a,el.dataset.id,el.dataset.st);
@@ -141158,7 +141192,8 @@ function frSetCard(){
    password, a token, a letter or a line of chat: none of that is gathered, the sheet shows the whole of what is
    sent before it goes, and the picture blanks every password box. The trail of what was done is kept in this tab's
    memory alone, under no key, and leaves only inside a report. */
-const FR_BUG={open:false,busy:false,shotBusy:false,err:'',what:'',exp:'',sev:'wrong',show:false,shot:null,own:false,sent:''};
+const FR_BUG={open:false,busy:false,shotBusy:false,err:'',what:'',exp:'',sev:'wrong',show:false,shot:null,own:false,sent:'',
+  marks:[],tool:'',draft:null,srv:'',env:null};
 const FR_BUG_SEV=[['blocked','I can’t go on','Je suis bloqué'],['wrong','Something is wrong','Quelque chose ne va pas'],
   ['looks','It looks wrong','L’affichage est incorrect'],['idea','An idea','Une idée']];
 const frBugMay=()=>FR_IN&&!OBS&&!PV;
@@ -141208,7 +141243,8 @@ function frBugEnv(){
   const when=t=>rel(t);
   add('Report','The Forbidden Reach');
   add('Game build',bgVersion());
-  add('Server',(window.EDICTUM_FIREBASE_CONFIG&&window.EDICTUM_FIREBASE_CONFIG.projectId||'unknown')+' (the server does not tell the game its own build)');
+  /* the server's own build is asked for once, when the button is pressed (functions/build-id.js; PR 14b) */
+  add('Server',(window.EDICTUM_FIREBASE_CONFIG&&window.EDICTUM_FIREBASE_CONFIG.projectId||'unknown')+(FR_BUG.srv?' · build '+FR_BUG.srv:' · its build could not be had'));
   add('Region',(typeof REG==='object'&&REG&&REG.id)||FBR_REG);
   add('Page',bgWhereLabel(S.view)+(frBugPopup()?' · popup: '+frBugPopup():''));
   add('Browser',navigator.userAgent||'unknown');
@@ -141289,18 +141325,70 @@ async function frShotTake(){
   const x=await nwImgPrep(file,BG_IMG_MAX,BG_IMG_SIDE),d=await nwB64(x.blob);
   return {d,m:x.m,w:x.w,h:x.h,url:URL.createObjectURL(x.blob),own:false};
 }
-function frBugDrop(){if(FR_BUG.shot&&FR_BUG.shot.url)try{URL.revokeObjectURL(FR_BUG.shot.url);}catch(e){}FR_BUG.shot=null;}
+function frBugDrop(){if(FR_BUG.shot&&FR_BUG.shot.url)try{URL.revokeObjectURL(FR_BUG.shot.url);}catch(e){}FR_BUG.shot=null;FR_BUG.marks=[];FR_BUG.draft=null;}
+/* ── a box or an arrow on the picture (PR 14b) ──
+   The tester chooses a box or an arrow and drags across the picture. The marks are kept in the picture's own pixels,
+   drawn over it in the sheet, and baked into it only when the report is sent, so what the team sees is what the sheet
+   showed. A new picture starts with none. */
+const FR_MARK='#e8175d';
+const frMarkW=sh=>Math.max(3,Math.round(Math.max(sh.w,sh.h)/240));
+function frArrowHead(m,wd){
+  const a=Math.atan2(m.y2-m.y1,m.x2-m.x1),L=wd*5,s=Math.PI/7;
+  return [[m.x2,m.y2],[m.x2-L*Math.cos(a-s),m.y2-L*Math.sin(a-s)],[m.x2-L*Math.cos(a+s),m.y2-L*Math.sin(a+s)]].map(q=>q.map(v=>Math.round(v)));
+}
+function frMarkSvg(m,wd){
+  if(m.k==='box')return `<rect x="${Math.min(m.x1,m.x2)}" y="${Math.min(m.y1,m.y2)}" width="${Math.abs(m.x2-m.x1)}" height="${Math.abs(m.y2-m.y1)}" fill="none" stroke="${FR_MARK}" stroke-width="${wd}"/>`;
+  return `<line x1="${m.x1}" y1="${m.y1}" x2="${m.x2}" y2="${m.y2}" stroke="${FR_MARK}" stroke-width="${wd}" stroke-linecap="round"/><polygon points="${frArrowHead(m,wd).map(q=>q.join(',')).join(' ')}" fill="${FR_MARK}"/>`;
+}
+function frBugMarksSvg(){
+  const sh=FR_BUG.shot;if(!sh)return '';
+  const wd=frMarkW(sh);
+  return FR_BUG.marks.concat(FR_BUG.draft?[FR_BUG.draft]:[]).map(m=>frMarkSvg(m,wd)).join('');
+}
+/* where on the picture the pointer is, in the picture's own pixels */
+function frMarkAt(sv,e){
+  const r=sv.getBoundingClientRect(),sh=FR_BUG.shot,c=(v,max)=>Math.round(Math.max(0,Math.min(max,v)));
+  return [c((e.clientX-r.left)*sh.w/(r.width||1),sh.w),c((e.clientY-r.top)*sh.h/(r.height||1),sh.h)];
+}
+/* the picture with its marks drawn in, as the report sends it; with no marks, the picture as it was */
+async function frBugBake(sh,marks){
+  if(!sh||!marks||!marks.length)return sh;
+  const im=new Image();im.src=`data:${sh.m};base64,${sh.d}`;await im.decode();
+  const cv=document.createElement('canvas');cv.width=sh.w;cv.height=sh.h;
+  const g=cv.getContext('2d'),wd=frMarkW(sh);
+  g.drawImage(im,0,0,sh.w,sh.h);
+  g.strokeStyle=FR_MARK;g.fillStyle=FR_MARK;g.lineWidth=wd;g.lineCap='round';g.lineJoin='round';
+  for(const m of marks){
+    if(m.k==='box'){g.strokeRect(Math.min(m.x1,m.x2),Math.min(m.y1,m.y2),Math.abs(m.x2-m.x1),Math.abs(m.y2-m.y1));continue;}
+    g.beginPath();g.moveTo(m.x1,m.y1);g.lineTo(m.x2,m.y2);g.stroke();
+    const h=frArrowHead(m,wd);g.beginPath();g.moveTo(h[0][0],h[0][1]);g.lineTo(h[1][0],h[1][1]);g.lineTo(h[2][0],h[2][1]);g.closePath();g.fill();
+  }
+  const blob=await new Promise(r=>cv.toBlob(r,'image/webp',.85));
+  if(!blob)throw new Error('the marks could not be drawn');
+  const x=await nwImgPrep(new File([blob],'marked.webp',{type:blob.type||'image/webp'}),BG_IMG_MAX,BG_IMG_SIDE),d=await nwB64(x.blob);
+  return {d,m:x.m,w:x.w,h:x.h};
+}
+/* the server's own build, asked for once (src/shim.js, frBuild): '' when it cannot be had */
+function frBugSrv(){
+  return Promise.resolve(window.claude&&window.claude.use('user')).then(u=>u&&typeof u.frBuild==='function'?u.frBuild():'').then(v=>String(v||''),()=>'');
+}
 async function frBugOpen(){
   if(!frBugMay()||FR_BUG.open||FR_BUG.shotBusy)return;
   FR_BUG.shotBusy=true;FR_BUG.err='';FR_BUG.sent='';frBugPaint();
   let shot=null,err='';
+  const srv=FR_BUG.srv?Promise.resolve(FR_BUG.srv):frBugSrv();
   try{shot=await frShotTake();}catch(e){err=(e&&e.message)||'the picture could not be taken';}
+  FR_BUG.srv=await srv;
+  /* what goes with the report is taken at the press, as the picture is, so the sheet shows and the report sends the
+     same rows however long the tester spends on it (PR 14b; the seconds in the session and every "ago" in them would
+     otherwise have moved on by the time it is sent) */
+  FR_BUG.env=frBugEnv();
   frBugDrop();FR_BUG.shot=shot;FR_BUG.own=false;FR_BUG.shotBusy=false;FR_BUG.open=true;
   FR_BUG.err=err?(fbrFr()?'L’image n’a pas pu être prise. Choisissez la vôtre.':'The picture could not be taken. Choose your own below.'):'';
   frBugPaint();
   const t=document.getElementById('fr-bug-what');if(t)t.focus();
 }
-function frBugClose(){FR_BUG.open=false;FR_BUG.show=false;FR_BUG.err='';frBugDrop();frBugPaint();}
+function frBugClose(){FR_BUG.open=false;FR_BUG.show=false;FR_BUG.err='';FR_BUG.tool='';FR_BUG.env=null;frBugDrop();frBugPaint();}
 async function frBugOwn(file){
   if(!file||FR_BUG.shotBusy)return;
   FR_BUG.shotBusy=true;FR_BUG.err='';frBugPaint();
@@ -141320,10 +141408,10 @@ async function frBugSend(){
   const x=`What happened:\n${what}\n\nWhat I expected:\n${FR_BUG.exp.trim()||'Not given'}\n\nHow bad: ${sev[1]}\nWhere: ${page}${pop?' · '+pop:''}`;
   try{
     const api=await bgApi();if(!api)throw Object.assign(new Error('offline'),{code:'unavailable'});
-    const sh=FR_BUG.shot,n=S.nation;
+    const sh=await frBugBake(FR_BUG.shot,FR_BUG.marks),n=S.nation;
     const id=await api.send({ti:(page+': '+what).slice(0,120),x:x.slice(0,3000),where:String(S.view||'').slice(0,40),often:'once',
-      env:bgEnvText(frBugEnv()),name:n&&n.name?n.name:'',reg:(typeof REG==='object'&&REG&&REG.id)||FBR_REG},{d:sh.d,m:sh.m,w:sh.w,h:sh.h});
-    FR_BUG.sent=String(id||'');FR_BUG.what='';FR_BUG.exp='';FR_BUG.sev='wrong';FR_BUG.show=false;
+      env:bgEnvText(FR_BUG.env||frBugEnv()),name:n&&n.name?n.name:'',reg:(typeof REG==='object'&&REG&&REG.id)||FBR_REG},{d:sh.d,m:sh.m,w:sh.w,h:sh.h});
+    FR_BUG.sent=String(id||'');FR_BUG.what='';FR_BUG.exp='';FR_BUG.sev='wrong';FR_BUG.show=false;FR_BUG.tool='';FR_BUG.env=null;
     frBugDrop();FR_BUG.open=false;BG.list=null;
     toast(fr?`Merci. Votre rapport est parti : ${FR_BUG.sent}`:`Thank you. Your report is on its way: ${FR_BUG.sent}`);
   }catch(e){
@@ -141338,13 +141426,21 @@ function frBugBtn(){
     <span aria-hidden="true">◉</span> ${FR_BUG.shotBusy?(fr?'Image…':'Picture…'):(fr?'Signaler un bug':'Report a bug')}</button>`;
 }
 function frBugSheet(){
-  const fr=fbrFr(),w=(en,f)=>fr?f:en,sh=FR_BUG.shot,rows=frBugEnv();
+  const fr=fbrFr(),w=(en,f)=>fr?f:en,sh=FR_BUG.shot,rows=FR_BUG.env||frBugEnv();
   return `<div class="fr-bug-wrap"><div class="fr-bug-card" role="dialog" aria-modal="true" aria-labelledby="fr-bug-h">
     <p class="eyebrow">${w('The Forbidden Reach','Les Confins interdits')}</p>
     <h2 id="fr-bug-h">${w('Report a bug','Signaler un bug')}</h2>
     <p class="hint">${w('The picture below is the screen as it was when you pressed the button. Everything the team is sent is listed at the bottom, and nothing else goes with it.','L’image ci-dessous montre l’écran tel qu’il était au moment où vous avez appuyé. Tout ce qui est envoyé à l’équipe est listé en bas, et rien d’autre ne part avec.')}</p>
-    <div class="fr-bug-shot">${sh?`<img src="data:${esc(sh.m)};base64,${esc(sh.d)}" alt="${w('The screen as it was','L’écran tel qu’il était')}" width="${sh.w}" height="${sh.h}">`
+    <div class="fr-bug-shot">${sh?`<div class="fr-bug-pic"><img src="data:${esc(sh.m)};base64,${esc(sh.d)}" alt="${w('The screen as it was','L’écran tel qu’il était')}" width="${sh.w}" height="${sh.h}">
+      <svg class="fr-bug-marks${FR_BUG.tool?' on':''}" viewBox="0 0 ${sh.w} ${sh.h}" preserveAspectRatio="none" aria-hidden="true">${frBugMarksSvg()}</svg></div>`
       :`<p class="hint" style="padding:12px">${FR_BUG.shotBusy?w('Taking the picture…','Prise de l’image…'):w('There is no picture yet.','Aucune image pour l’instant.')}</p>`}</div>
+    ${sh?`<div class="fr-bug-row fr-bug-tools" role="group" aria-label="${w('Mark the picture','Marquer l’image')}">
+      <span class="hint">${w('Mark it:','Marquer :')}</span>
+      ${[['box',w('A box','Un cadre')],['arrow',w('An arrow','Une flèche')]].map(([k,l])=>`<button type="button" class="seg-b${FR_BUG.tool===k?' on':''}" data-act="fr-bug-tool" data-v="${k}" aria-pressed="${FR_BUG.tool===k}">${l}</button>`).join('')}
+      <button type="button" class="btn ghost small" data-act="fr-bug-undo"${FR_BUG.marks.length?'':' disabled'}>${w('Undo','Annuler le dernier')}</button>
+      <button type="button" class="btn ghost small" data-act="fr-bug-clear"${FR_BUG.marks.length?'':' disabled'}>${w('Clear','Tout effacer')}</button>
+      <span class="hint">${FR_BUG.tool?w('Drag across the picture.','Faites glisser sur l’image.'):FR_BUG.marks.length?'':w('Choose one, then drag across the picture.','Choisissez-en un, puis faites glisser sur l’image.')}</span>
+    </div>`:''}
     <div class="fr-bug-row">
       <label class="btn ghost small" for="fr-bug-file">${w('Use my own picture','Utiliser ma propre image')}</label>
       <input type="file" id="fr-bug-file" accept="image/*" hidden>
@@ -141381,6 +141477,9 @@ if(frBugMay()){
     else if(a==='fr-bug-close')frBugClose();
     else if(a==='fr-bug-send')frBugSend();
     else if(a==='fr-bug-sev'){FR_BUG.sev=b.getAttribute('data-v')||'wrong';frBugPaint();}
+    else if(a==='fr-bug-tool'){const v=b.getAttribute('data-v');FR_BUG.tool=FR_BUG.tool===v?'':(v==='arrow'?'arrow':'box');frBugPaint();}
+    else if(a==='fr-bug-undo'){FR_BUG.marks.pop();frBugPaint();}
+    else if(a==='fr-bug-clear'){FR_BUG.marks=[];frBugPaint();}
     else if(a==='fr-bug-show')FR_BUG.show=!FR_BUG.show;
   });
   document.addEventListener('input',e=>{
@@ -141396,12 +141495,31 @@ if(frBugMay()){
     if(!it)return;const f=it.getAsFile();if(f){e.preventDefault();frBugOwn(f);}
   });
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&FR_BUG.open){frBugClose();}});
+  /* drawing a mark: pressed on the picture with a tool chosen, dragged, let go; a press that hardly moved draws nothing */
+  document.addEventListener('pointerdown',e=>{
+    const sv=e.target&&e.target.closest&&e.target.closest('#fr-bug-root .fr-bug-marks');
+    if(!sv||!FR_BUG.tool||!FR_BUG.shot)return;
+    e.preventDefault();
+    const q=frMarkAt(sv,e);FR_BUG.draft={k:FR_BUG.tool,x1:q[0],y1:q[1],x2:q[0],y2:q[1]};
+    try{sv.setPointerCapture(e.pointerId);}catch(err){}
+  });
+  document.addEventListener('pointermove',e=>{
+    if(!FR_BUG.draft)return;
+    const sv=document.querySelector('#fr-bug-root .fr-bug-marks');if(!sv)return;
+    const q=frMarkAt(sv,e);FR_BUG.draft.x2=q[0];FR_BUG.draft.y2=q[1];sv.innerHTML=frBugMarksSvg();
+  });
+  document.addEventListener('pointerup',()=>{
+    const m=FR_BUG.draft;if(!m)return;FR_BUG.draft=null;
+    if(Math.hypot(m.x2-m.x1,m.y2-m.y1)>=6)FR_BUG.marks.push(m);
+    frBugPaint();
+  });
+  document.addEventListener('pointercancel',()=>{if(FR_BUG.draft){FR_BUG.draft=null;frBugPaint();}});
   navAfter=(f=>function(){const r=f.apply(this,arguments);try{frTrail('page '+(S.view||'main'));frBugPaint();}catch(e){}return r;})(navAfter);
   if(document.readyState!=='loading')setTimeout(()=>{try{frBugPaint();}catch(e){}},0);
   else document.addEventListener('DOMContentLoaded',()=>{try{frBugPaint();}catch(e){}});
 }
 
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.fbr={FBR,fbrHolds,fbrMay,fbrView,fbrAdmView,fbrLetter,frSwap,frBar,frSetCard,frMarkUrl,frMarkPaint,frSwapMay,frShopNote,frShopAll,frShopDoc,FR_FADE_HOLD,FR_SPEED,FR_CLOCK,regionSpeed,regionNow,regionMs,regMs,regNow,FR_BUG,FR_TRAIL,frBugMay,frBugEnv,frBugPopup,frBugNation,frBugOpen,frBugClose,frBugSend,frBugPaint,frShotTake,frTrail};}catch(e){}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.fbr={FBR,fbrHolds,fbrMay,fbrView,fbrAdmView,fbrLetter,frSwap,frBar,frSetCard,frMarkUrl,frMarkPaint,frSwapMay,frShopNote,frShopAll,frShopDoc,FR_FADE_HOLD,FR_SPEED,FR_CLOCK,regionSpeed,regionNow,regionMs,regMs,regNow,FR_BUG,FR_TRAIL,frBugMay,frBugEnv,frBugPopup,frBugNation,frBugOpen,frBugClose,frBugSend,frBugPaint,frShotTake,frTrail,frBugBake,frBugMarksSvg,frMarkAt,frArrowHead};}catch(e){}
 
 /* ───────── Staff (#staff, 6 December 2026) ─────────
    The Edictum team as an organisation chart, opened from the link beside Refunds at the foot of the menu (and by
