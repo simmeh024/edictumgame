@@ -116,7 +116,7 @@ async function connect(){
     const oldDirty=!!(remote&&!ownRead&&localOld&&S.nation&&S.nation._dirty);
     if(remote&&!ownRead&&(oldDirty||!S.nation||savedAfter(remote,S.nation)||saveRev(remote)===saveRev(S.nation)&&!S.nation._dirty&&remote.updatedAt>=S.nation.updatedAt)){
       if(S.nation&&S.nation._dirty){keepUnsaved(S.nation);toast(oldDirty?'Edictum was updated before your last changes were saved, so your nation is as it was last saved. Your unsaved copy is in your account menu.':'Another device saved your nation while you were away. The latest save has been loaded. Your unsaved copy is in your account menu.');}
-      S.nation=remote;saveLocal(remote);}
+      S.nation=remote;saveLocal(remote);carried=false;}
     else if(S.nation&&S.mode==='world'){carried=!!S.nation._dirty;queueRemote();}
   }catch(e){saveFailed=true;
     /* the first read failed: an earlier visit's unsent changes still go, and a newer save read later does not

@@ -481,6 +481,12 @@ function start(data){
   applyTheme(themePref());
   tabClaim();
   S.nation=OBS?obsNation():PV?null:loadLocal();
+  /* a copy this browser kept with changes no save has carried (an earlier visit's, left unsaved) is carried from the
+     start, not only once the first read has failed: a read that comes before the first read's answer (syncOwnNation,
+     from the region's listener or the page coming into focus) found no actions of this page to replay and loaded the
+     other device's save over the change, with no copy and no word (sync-e2e 20, CI 11 Dec 2026, once the first read
+     took three server reads: Operation Initium Maxima, idea 9). It is kept as a copy and the player told instead. */
+  carried=!!(S.nation&&S.nation._dirty);
   S.draft=data.draft||(!S.nation&&draftRestore())||newDraft();
   if(data.view){
     S.view=VIEW_MOVED[data.view]||data.view;S.openIssue=data.openIssue||null;S.result=data.result||null;S.visit=data.visit||null;
