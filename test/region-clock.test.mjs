@@ -27,7 +27,8 @@ import { rsSettle, rsHours, rsEnc, rsRateMax } from '../functions/research-rules
 import { asCaller } from '../functions/db.js';
 import { gameSource } from '../game/source.mjs';
 
-const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
+/* test/region-clock.json names the game as game/edictum.html: it is joined from its parts (game/source.mjs) */
+const read = p => (p === 'game/edictum.html' ? gameSource() : readFileSync(new URL('../' + p, import.meta.url), 'utf8'));
 const game = gameSource();
 const REAL = JSON.parse(read('test/region-ids.json')).regions;
 const LIST = JSON.parse(read('test/region-clock.json'));
@@ -248,7 +249,7 @@ test('the list of raw clock reads left in the timers only shrinks', () => {
   ];
   const held = { ...LIST.files };
   for (const f of scan) {
-    const n = ((f === 'game/edictum.html' ? gameSource() : read(f)).match(SHAPE) || []).length, was = held[f] || 0;
+    const n = (read(f).match(SHAPE) || []).length, was = held[f] || 0;
     delete held[f];
     assert.ok(n <= was, `${f} reads the wall clock in ${n} timers, ${was} in test/region-clock.json. A timer of a region's own `
       + 'time reads regionNow(reg) (functions/forbidden.js, or the Reach\'s section of the game). If this read is not a timer, '
