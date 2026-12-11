@@ -43,6 +43,7 @@ import { anSettle, anNeedsClub, anRecSettle } from './anthem-rules.js';
 import { efoCfg, efoRoom, efoFound, efoRefuseFull, efoSalt } from './efo.js';
 import { caGateOp } from './ca-gate.js';
 import { frCredit, callerNow, callerMs } from './forbidden.js';
+import { frGiven } from './forbidden-tools.js';
 
 const regions = new Set(DATA.regions.map(r => r.id));
 /* The region a save may name (docs/forbidden-reach.md; part 0, PR 5). The real world's regions for a real caller; the
@@ -231,8 +232,15 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
   /* the Christmas answers (functions/xmas-rules.js): each new one held to its letter's date and order by this clock */
   const xmKept = xmSettle(n, before, xmNowMs());
   const now = Date.now();
+  /* a Forbidden Reach tester's grants (functions/forbidden-tools.js; part 0, PR 12): what an admin's research era grant
+     gives is let in. Read for a test account alone, and only when its research has changed */
+  let given = null;
+  if (inFr() && n.nrp && typeof n.nrp === 'object' && (!before || !before.nrp || n.nrp.k !== before.nrp.k || n.nrp.l !== before.nrp.l)) {
+    const g = await read('frGrant/' + who.uid);
+    given = frGiven(g.exists ? g.get('g') : [], n.founded);
+  }
   /* the National Research Programme (functions/research-rules.js): research held to the rules and this clock */
-  const rsKept = rsSettle(n, before, now, e.saved.exists && e.saved.get('ts')?.toMillis ? e.saved.get('ts').toMillis() : 0, callerMs, callerNow);
+  const rsKept = rsSettle(n, before, now, e.saved.exists && e.saved.get('ts')?.toMillis ? e.saved.get('ts').toMillis() : 0, callerMs, callerNow, given);
   /* the construction queue (functions/build-rules.js): its room and its works' times, by this clock. The Club's runs are
      read only when more than the base room's works wait */
   let bqKept = { ok: true }, shopDoc = null;

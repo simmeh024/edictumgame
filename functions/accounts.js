@@ -6,6 +6,7 @@ import { getFirestore, defaultDb, isTestCaller, inCaller } from './db.js';
 import { getAuth } from 'firebase-admin/auth';
 import { identity, eligibility, refuse, registered, nationJSON, banMarks, DAY } from './eligibility.js';
 import { frForget, frDropAcct, frEnter, frLeave, FR_SHUT_OPS } from './forbidden.js';
+import { frToolReach } from './forbidden-tools.js';
 import { liftBan } from './bans.js';
 import { forgetDiscord, discordStep } from './discord.js';
 import { shopStep, forgetShop } from './shop.js';
@@ -73,6 +74,8 @@ export const accounts = onCall({ region: 'europe-west1', minInstances: WARM, max
      is never signed out; frLeave ends that test session behind it. */
   if (d.op === 'frEnter') return frEnter(req.auth, uid);
   if (d.op === 'frLeave') return frLeave(req.auth, uid);
+  /* tester tools (functions/forbidden-tools.js; part 0, PR 12), from inside the Reach: an admin's own test account */
+  if (d.op === 'frTool') return frToolReach(req.auth, d);
   /* the server's own build, for a Forbidden Reach bug report's technical details (part 0, PR 14b): a test account's
      question, or an admin's, and nobody else's. It reads nothing. */
   if (d.op === 'frBuild') {

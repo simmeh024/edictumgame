@@ -1088,12 +1088,57 @@ edicts, growth and building, **9c** research, the Moon and gold. All three are d
 - **Acceptance.** The tick touches only the `forbidden` database, and with no test nation it costs one read.
 - **Depends on** 4, 9. Behind the gate.
 
-### 12. Tester tools (#775)
+### 12. Tester tools (#775, done)
 
-- **Scope.** Admin tools for the Forbidden Reach, in the portal and for an admin's test account: move a tester to any
-  era and tier, grant materials, rare materials and units, and reset a nation.
-- **Acceptance.** Each tool acts in the `forbidden` database only, and is refused for a real account and a real region.
-- **Depends on** 6. Behind the gate.
+- **Built (11 December 2026).** The owner: "add the testers today". An admin grants a test nation materials, gold bars
+  or a research era, or resets it:
+  - **in the admin portal**, Forbidden Reach › Testers: each holder's row has **Tester tools** once they have a test
+    nation, and opens the form under the table;
+  - **inside the Reach**, from an admin's own test account (the claim `fra`, PR 6): **Tester tools** in the banner opens
+    a page of its own, with any test nation of the region to choose, its own first.
+- **The tools** (`FR_TOOLS` in `functions/forbidden-tools.js`):
+  - **Materials:** up to 100,000 of any of the five, added to the stockpile as far as its storage allows.
+  - **Gold:** 1 to 1,000 bars (gold has no storage limit).
+  - **Research era:** eras 2 to 6. Every technology of the eras before it, on all three tracks, and the institution's
+    level those allow (era 3: tiers I–VIII, 120 technologies, level 2). Research is never taken away, so an earlier era
+    gives nothing; to go back, reset. It waits until the nation has founded its National Laboratory, and the tester is
+    told so.
+  - **Reset:** the test nation is dissolved and the Ministry founds it again at once from the same particulars, as
+    Settings › Dissolve nation does in the Reach (PR 7).
+  - An optional note goes in the audit log and in the tester's record.
+- **How a tool reaches the game.** The test nation's record is its own game's to save, so the server never writes
+  it. A tool writes a grant: `frGrant/{test account}` `{g: [{id, k, …, t, by, why}]}` in the Reach's database, the last
+  40 kept, written by the server alone and read by that test account's game alone (`firestore.rules`). The game
+  listens to it, applies each grant once to the nation that held the account when it was given (founded before `t`),
+  remembers it (`n.frgd`) and writes a line in its record (`frgift`). A game open at the time takes a grant at once,
+  and a closed one when it is next opened. A grant given before a reset never reaches the new nation.
+- **The save permit.** The research rules take back technologies nobody paid for, so a research era would not
+  survive a save. For a test account whose research has changed, the permit reads its grants (one read, in the Reach
+  only) and lets in exactly what its era grants give (`frGiven`, `rsSettle`'s `given`): those technologies count as
+  held, and the institution may jump to their level. Anything beyond them is still taken back.
+- **Checks.** Every tool is refused unless its target is a Forbidden Reach test account (`frOf/{uid}` in `(default)`)
+  with a nation in the Reach, so a real account and a real region are never touched. The portal's way in is an
+  admin's (the console's own check); the Reach's is a test account with the claim `fra` whose holder is still an admin.
+  Every tool is written to the audit log (`adminAudit`, action `fr_tool`, with the tool, the way in, the holder and a
+  line saying what was given).
+- **The hook for later grants.** A later part adds its own kind of grant (a design tier, units) as an entry of
+  `FR_TOOLS` on the server (what it takes, and its line in the audit log) and of `FRG_APPLY` in the game
+  (`game/parts/js/2026-12-11-reach-tester-tools.js`: how it changes the record, or `null` while it cannot yet be
+  applied), and, if the save permit would take it back, lets it in there as the research era is. A game that does not
+  know a kind leaves it waiting.
+- **Tests.**
+  - `test/forbidden-tools.test.mjs` (at the front of `test:admin`): what each tool takes; the technologies and level
+    each era gives; the research rules keeping an era's research with a grant, taking it back without one, and
+    taking back whatever lies beyond the grant; on the emulators, every tool refused for a real account, for a test
+    account with no nation and for a bad amount, with both databases unchanged; each tool writing one grant in the
+    Reach's database and one audit entry, and nothing else; the last 40 kept; the portal's list naming each test
+    nation; the Reach's way in for an admin's own test account and for nobody else; and the save permit, through
+    the Functions emulator.
+  - `test/forbidden-enter-e2e.mjs`: the admin's test account opens the tools from the banner, grants its own nation gold
+    and materials (taken at once, with a line in its record), sees a research era wait for the laboratory, grants the
+    other tester gold (taken when they next come in), and resets its own nation, whose new founding takes none of the
+    old grants.
+- **Depends on** 6. Behind the gate: the tools act in the Reach alone, and no player sees them.
 
 ### 13. Scenario buttons (#776)
 
