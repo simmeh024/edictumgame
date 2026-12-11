@@ -1830,6 +1830,8 @@
     try {
       var e = performance.getEntriesByType('resource').filter(function (x) { return re.test(x.name); })[0];
       if (!e || typeof e.transferSize !== 'number' || !(e.decodedBodySize > 0)) return 'unknown';
+      /* through the service worker (src/push-sw.js): from its cache, or from the network by way of it */
+      if (e.workerStart > 0) return 'worker';
       if (e.transferSize === 0) return 'cache';
       return e.encodedBodySize > 0 && e.transferSize < Math.min(4096, e.encodedBodySize) ? 'revalidated' : 'network';
     } catch (err) { return 'unknown'; }
@@ -2206,7 +2208,7 @@
   var VERSION_EVERY = Math.max(1000, msOr(window.EDICTUM_VERSION_EVERY, 3 * 60000));
   var VERSION_SHOW = msOr(window.EDICTUM_VERSION_SHOW, 8000);
   var SS_BUILD_TRIES = 'edictum.buildReloads', BUILD_TRIES = 2, BUILD_WINDOW = 10 * 60000;
-  var V = { build: '', at: 0, hiddenAt: 0, busy: false, next: '', told: '', asked: 0, said: 0, wait: 0, due: 0, away: false };
+  var V = { build: '', at: 0, hiddenAt: 0, busy: false, next: '', told: '', asked: 0, said: 0, wait: 0, due: 0, away: false, prepFor: '' };
   /* a field the player has typed into since the page drew it, or is typing in now */
   function typing() {
     var plain = /^(button|submit|reset|image|checkbox|radio|range|color|file|hidden)$/;
@@ -2235,6 +2237,13 @@
         if (v && typeof v.b === 'string' && /^[0-9a-f]{6,64}$/.test(v.b)) { V.said = Date.now(); if (v.b !== V.build) V.next = v.b; }
       } catch (e) { /* asked again next time */ } finally { V.busy = false; }
       if (!V.next) return;
+    }
+    /* the new build's files first, while the player plays on: its service worker installed, which downloads them into
+       its cache, so the reload comes from there (idea 17). Nothing is said meanwhile; at most SW_PREP, then as before */
+    if (SWC.want && V.prepFor !== V.next) {
+      V.prepFor = V.next; V.busy = true;
+      try { SWC.prep = await within(swPrep(), SW_PREP); } catch (e) { SWC.prep = 'timeout'; } finally { V.busy = false; }
+      if (A.leaving || A.frozen) return;
     }
     if (buildTries().length >= BUILD_TRIES) {
       versionTell('A new version of Edictum is out, but this page keeps loading the old one. Close it and open Edictum again in a moment.');
@@ -2275,6 +2284,46 @@
     });
     setInterval(function () { versionCheck(false); }, VERSION_EVERY);
   }
+  /* ───────── the service worker's cache (Operation Initium Maxima, idea 17) ───────── */
+  /* The worker (src/push-sw.js) keeps the build's files and serves them from there; each deploy installs it anew with
+     the new build's files. The page registers it once start-up is over, SW_AFTER after the load event, so its first
+     download (from the browser's own cache, mostly) never competes with the game's. The page's meta edictum-sw says
+     whether this build has the cache (0 with SW_CACHE=off at deploy, the kill switch: the page then registers nothing
+     new, and a worker already there is replaced by one without a cache at the next build check). A browser driven by
+     a test (navigator.webdriver) registers none, so every suite loads the game as before and its routes see every
+     request; the cache's own suite (test/sw-cache-e2e.mjs) and the start-up harness turn it on with
+     window.EDICTUM_SW_CACHE = 1 (0 turns it off anywhere). */
+  var SW_AFTER = msOr(window.EDICTUM_SW_AFTER, 15000), SW_PREP = Math.max(1000, msOr(window.EDICTUM_SW_PREP, 120000));
+  var SWC = { want: false, reg: false, prep: '' };
+  function swStart() {
+    var m = document.querySelector('meta[name="edictum-sw"]');
+    var asked = window.EDICTUM_SW_CACHE;
+    SWC.want = !!m && m.getAttribute('content') === '1' && asked !== 0 && (asked === 1 || !navigator.webdriver) && 'serviceWorker' in navigator && window.isSecureContext !== false;
+    if (!SWC.want) return;
+    var go = function () {
+      setTimeout(function () { navigator.serviceWorker.register('/push-sw.js', { scope: '/' }).then(function () { SWC.reg = true; }, function () {}); }, SW_AFTER);
+    };
+    if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true });
+  }
+  /* the new build's worker, installed: 'activated' it is in (its files downloaded), 'redundant' its install failed,
+     'same' the server has no newer worker yet, 'none' this browser has no worker */
+  function swPrep() {
+    return navigator.serviceWorker.getRegistration('/').then(function (reg) {
+      if (!reg) return 'none';
+      return reg.update().then(function () {
+        var w = reg.installing || reg.waiting;
+        if (!w) return 'same';
+        return new Promise(function (res) {
+          var seen = function () { if (w.state === 'activated' || w.state === 'redundant') res(w.state); };
+          w.addEventListener('statechange', seen); seen();
+        });
+      });
+    });
+  }
+  E.sw = function () {
+    var c = navigator.serviceWorker && navigator.serviceWorker.controller;
+    return { want: SWC.want, registered: SWC.reg, controlled: !!c, prep: SWC.prep };
+  };
   /* the game met another nation's record from a newer map (game/edictum.html, the region's listener): ask now, at most
      once a minute, whether a new build is out, and if so reload as on coming back. The server's version.json decides,
      not the record: a player cannot reload the region by writing a high map version into their own. */
@@ -2514,6 +2563,7 @@
   }
   function mount() {
     if (ui.box) { paint(); return; }
+    swStart(); /* the service worker's cache, online or not (idea 17) */
     var box = document.createElement('div'), btn = document.createElement('button');
     box.className = 'ed-acct';
     btn.type = 'button'; btn.className = 'ed-acct-b'; btn.setAttribute('aria-haspopup', 'dialog');
