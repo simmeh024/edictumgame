@@ -1008,7 +1008,7 @@ function drawMap(cv,P){
     if(lcr>0){const CC=claimCells(T),set=CC.set,cells=CC.list.filter(c=>{const x=MAP.cx[c],y=MAP.cy[c];return x>=x0&&x<=x1&&y>=y0&&y<=y1;});
       g.globalAlpha=0.16;fillCells(cells,col.accent);g.globalAlpha=1;
       g.beginPath();edgeList(g,cells,(i,j)=>j<0||!set.has(j)||BLOCKS.of[j]!==BLOCKS.of[i]);g.setLineDash([3/s,2.2/s]);g.strokeStyle=col.accent;g.lineWidth=1.3/s;g.stroke();g.setLineDash([]);
-      if(S.mapClaim){const plan=blockPlan(T,S.mapClaim.b,S.mapClaim.c).slice(0,lcr),ps=new Set(plan);g.globalAlpha=0.5;fillCells(plan,col.accent);g.globalAlpha=1;g.beginPath();edgeList(g,plan,(i,j)=>j<0||!ps.has(j));g.strokeStyle=col.accent;g.lineWidth=2.4/s;g.stroke();
+      if(S.mapClaim){const plan=blockPlan(T,S.mapClaim.b,S.mapClaim.c).slice(0,Math.min(lcr,claimRoom(S.nation))),ps=new Set(plan);g.globalAlpha=0.5;fillCells(plan,col.accent);g.globalAlpha=1;g.beginPath();edgeList(g,plan,(i,j)=>j<0||!ps.has(j));g.strokeStyle=col.accent;g.lineWidth=2.4/s;g.stroke();
         /* and a ring on the hex chosen, so it is plain which one the claim is about */
         if(S.mapClaim.c>=0){g.beginPath();hexPath(g,S.mapClaim.c,HEX_R-1);g.strokeStyle=col.ink;g.lineWidth=2.6/s;g.stroke();}}}
     if(S.mapCell!=null&&!S.mpMode)siteDistDraw(g,T,S.mapCell,col,s);

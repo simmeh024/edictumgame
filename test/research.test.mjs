@@ -155,10 +155,10 @@ test('the land office: land credits for Research Credits at RS_LC_PER to one, he
   }
   assert.equal(R.rsLandMax(100), land.budgetOf(100) + land.popMarkCredits(100) + R.RS_LC_FREE);
   /* the game gives whole multiples of the rate, and takes them off the land credits earned */
-  assert.match(SEC, /const rsLandMost=n=>Math\.floor\(landCredits\(n\)\/RS_RULES\.lcPer\)/);
-  assert.match(SEC, /p\.lx=rsLandGiven\(n0\)\+cost;p\.re=Math\.round\(\(p\.re\+k\)\*100\)\/100/);
-  assert.ok(cut('function landEarned(n)', '\nfunction landCredits').includes('-rsLandGiven(n)'), 'landEarned takes the credits signed over off those earned');
-  assert.ok(cut('function earnedAt(n,p)', '\n').includes('-rsLandGiven(n)'), 'so does the next credit\u2019s arrival');
+  assert.match(SEC, /const rsLandMost=n=>Math\.floor\(landCredits\(n\)\/rsLandPer\(n\)\)/);
+  assert.match(SEC, /if\(cap\)p\.lz=rsLandGivenCap\(n0\)\+cost;else p\.lx=rsLandGiven\(n0\)\+cost;p\.re=Math\.round\(\(p\.re\+k\)\*100\)\/100/);
+  assert.ok(cut('function landEarned(n)', '\nfunction landCredits').includes('-rsLandGiven(n)-rsLandGivenCap(n)'), 'landEarned takes the credits signed over off those earned, at either rate');
+  assert.ok(cut('function earnedAt(n,p)', '\n').includes('-rsLandGiven(n)-rsLandGivenCap(n)'), 'so does the next credit\u2019s arrival');
 });
 
 /* a saved record with research, and the save that follows */
@@ -296,6 +296,48 @@ test('the server: land credits signed over never fall, stay within a nation\u201
   const early = next(shut, p => { p.lx = 250; p.re = 10; });
   R.rsSettle(early, shut, now, now - 60000);
   assert.equal(early.nrp.lx, 0);assert.ok(early.nrp.re < 1, early.nrp);
+});
+
+test('the server: land credits signed over at the land limit (lz) buy credits at RS_LZ_PER, for a record of that size', () => {
+  assert.equal(R.RS_LZ_PER, 10, '10 land credits for one Research Credit once no more land can be claimed');
+  assert.equal(G.RS_RULES.lzPer, R.RS_LZ_PER, 'the rate: the same in the game and on the server');
+  assert.equal(G.RS_RULES.lzMin, R.RS_LZ_MIN, 'the size of record it needs: the same in the game and on the server');
+  assert.ok(R.RS_LZ_MIN <= 7000 && R.RS_LZ_MIN >= 5000, 'a little below the limit, for land the record does not show');
+  const now = T0, big = rec({ re: 100, rs: 80, ra: now, lx: 50 });
+  big.pop = 40;big.claims = Array.from({ length: R.RS_LZ_MIN - 20 }, (_, i) => ({ c: i, t: 1 }));big.conq = [{ c: 1e5 }, { c: 1e5 + 1 }, { c: 1e5 + 2 }, { c: 1e5 + 3 }, { c: 1e5 + 4, n: 1 }];
+  assert.equal(R.rsRecordHexes(big), R.RS_LZ_MIN, 'its core, its claims and its conquests (not the computer nations\u2019)');
+  /* 100 land credits at the limit: 10 Research Credits; lx is left as it was */
+  const paid = next(big, p => { p.lz = 100; p.re = 110; });
+  const k = R.rsSettle(paid, big, now + 1000, now);
+  assert.equal(k.ok, true);assert.equal(k.lz, 100);
+  assert.equal(paid.nrp.lz, 100);assert.equal(paid.nrp.re, 110);assert.equal(paid.nrp.lx, 50);
+  /* at the usual rate the same 100 would have bought 4 */
+  const dear = next(big, p => { p.lx = 150; p.re = 110; });
+  assert.equal(R.rsSettle(dear, big, now + 1000, now).ok, false);assert.ok(dear.nrp.re <= 104 + 0.5, dear.nrp);
+  /* never falls, and pays once */
+  const back = next(paid, p => { delete p.lz; p.re = 120; });
+  const kb = R.rsSettle(back, paid, now + 2000, now + 1000);
+  assert.equal(back.nrp.lz, 100);assert.equal(kb.lz, 100);assert.ok(back.nrp.re < 111, back.nrp);
+  /* a record one hex short: the limit's rate is refused, and the permit says what it kept */
+  const small = JSON.parse(JSON.stringify(big));small.claims.pop();
+  const short = next(small, p => { p.lz = 100; p.re = 110; });
+  const ks = R.rsSettle(short, small, now + 1000, now);
+  assert.equal(ks.ok, false);assert.equal(ks.lz, 0);assert.equal(short.nrp.lz, undefined);assert.ok(short.nrp.re < 101, short.nrp);
+  assert.match(SEC, /if\(typeof k\.lz==='number'&&k\.lz>=0\)/, 'the game takes back what the server would not');
+  /* lx and lz together stay within what a nation of that size could have earned: lz gives way first */
+  const max = Math.floor(R.rsLandMax(40));
+  const greedy = next(big, p => { p.lz = max; p.re = 100 + max / 10; });
+  const kg = R.rsSettle(greedy, big, now + 1000, now);
+  assert.equal(kg.ok, false);assert.equal(greedy.nrp.lz, max - 50);assert.equal(greedy.nrp.lx, 50);
+  assert.ok(greedy.nrp.re <= 100 + (max - 50) / R.RS_LZ_PER + 1, greedy.nrp);
+  /* nothing is signed over before the laboratory opens */
+  const shut = JSON.parse(JSON.stringify(big));delete shut.nrp.i;shut.nrp.st = 4;shut.nrp.re = 0;shut.nrp.rs = 0;
+  const early = next(shut, p => { p.lz = 100; p.re = 10; });
+  R.rsSettle(early, shut, now, now - 60000);
+  assert.equal(early.nrp.lz, undefined);assert.ok(early.nrp.re < 1, early.nrp);
+  /* a record without lz keeps none */
+  const plain = next(big, p => { p.re = 100; });
+  R.rsSettle(plain, big, now + 1000, now);assert.equal('lz' in plain.nrp, false);
 });
 
 test('the save permit settles research on every save, and the game takes back what the server did not keep', () => {
