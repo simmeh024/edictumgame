@@ -65934,7 +65934,7 @@ async function connect(){
   if(FR_IN&&!S.nation&&!OBS&&!PV)try{frFoundNow();}catch(e){console.warn('the Reach could not found the test nation',e);}
   civicRefresh();
   /* Three listeners: this region's nations in full; every region's Moon, Mars and belt data (space/,
-     only nations that have any); this region's board. Nothing else of other regions is downloaded:
+     only nations that have any; live only in a tab that plays there, see the space feed below); this region's board. Nothing else of other regions is downloaded:
      the World page counts and lists them on demand (RSTAT). With moderation and staff they go quiet in a
      tab in the background or left alone (quietListen); their redraws wait for the player (quietRender). */
   /* A visitor who has not founded yet, and has not touched the page, only looks at the front page: most never go
@@ -65944,11 +65944,11 @@ async function connect(){
   /* Since the front page has figures of its own (home/live, 20 Nov 2026), such a visitor reads none of these at all: the
      feeds wait, and start at the first click or focus outside the front page's showcase (hmEngage), which founding
      itself makes; founding then waits for the region (found, below). */
-  const lazyFeeds=[];let engaged=!!S.nation||!!OBS||connectEngaged||hmEngaged;if(engaged){hmEngaged=true;rctrlListen();}
+  const lazyFeeds=[],lazyOnce=[];let engaged=!!S.nation||!!OBS||connectEngaged||hmEngaged;if(engaged){hmEngaged=true;rctrlListen();}
   const listen=(q,next,err)=>{if(engaged)return quietListen(q,next,err);lazyFeeds.push([q,next,err]);};
   /* and the region read once at the same moment, straight from the server (landKick): a live feed's first news can be
      slow or stall (the core suite, 13 Nov 2026), and the region must be known for founding, settling and its pages */
-  const engage=()=>{connectEngaged=true;if(engaged)return;engaged=true;for(const [q,nx,er] of lazyFeeds.splice(0))quietListen(q,nx,er);setTimeout(()=>{try{if(typeof landKick==='function'){landKickAt=Date.now();landKick();}}catch(e){}},0);};
+  const engage=()=>{connectEngaged=true;if(engaged)return;engaged=true;for(const [q,nx,er] of lazyFeeds.splice(0))quietListen(q,nx,er);for(const f of lazyOnce.splice(0))f();setTimeout(()=>{try{if(typeof landKick==='function'){landKickAt=Date.now();landKick();}}catch(e){}},0);};
   engageNow=engage;
   let regQS=null,spQS=null,hadMine=false;S.mod=S.mod||{};
   const hidden=id=>!!(S.mod[id]&&S.mod[id].hidden)&&id!==S.uid;
@@ -66003,7 +66003,16 @@ async function connect(){
   reshare=shared;
   const none={docs:[]};
   listen(db.collection('nations').where('reg','==',REG.id),qs=>{regQS=qs;if(!qs.fromCache)regionHeardAt=Date.now();shared();},()=>{regQS=regQS||none;shared();});
-  listen(db.collection('space'),qs=>{spQS=qs;shared();},()=>{spQS=spQS||none;shared();});
+  /* The space feed (Operation Initium Maxima, 11 December 2026). The Moon, Mars and the belt are one world for every
+     region, so a tab that plays there listens to every space record, as before. Any other tab (no colony, outpost or
+     voyage, the Space page not open to it, not on it, not observing: spaceNeed) reads them once, without making its
+     region wait for them: the Dispatch's firsts and the like still have them, but a save in space anywhere in the
+     world no longer sends every such tab an update and a rebuild of its region. It goes live the moment it needs the
+     space world (spaceFeedCheck, at a redraw or the clock). */
+  let spLive=false;spaceFeed=null;
+  const spaceLive=()=>{if(spLive)return;spLive=true;listen(db.collection('space'),qs=>{spQS=qs;shared();},()=>{spQS=spQS||none;shared();});};
+  if(spaceNeed())spaceLive();
+  else{spaceFeed=spaceLive;spQS=none;const once=()=>db.collection('space').get().then(qs=>{if(!spLive&&qs&&qs.docs){spQS=qs;shared();}},()=>{});if(engaged)once();else lazyOnce.push(once);}
   /* the region read once more, straight from the server, for settling and claiming (landWait) when its feed has not
      delivered a while after start: a feed that stalls (seen in the core suite on 13 Nov 2026) left a new nation's
      capital waiting for good. The space feed, if it has not come either, counts as empty until it does. */
@@ -68767,6 +68776,13 @@ const HM={live:null,at:0,busy:false,fail:0,maps:{},mapBusy:{},geo:new Map(),sel:
    and at once for a player with a nation, an admin observing or in player view. hmQuiet() says the feeds still wait;
    each of them returns early while it does (connect, regionControls, scConnect, rgcConnect, ...). */
 var hmEngaged=false,engageNow=null;
+/* the space feed (connect): spaceFeed starts the live listener while a tab reads the space records only once; the tab
+   needs it live once it plays in space or looks at it. Checked at every redraw and at the clock, until it is live. */
+let spaceFeed=null;
+function spaceNeed(){const n=S.nation;return !!(OBS||S.view==='space'||n&&!n.npc&&(n.sp||n.belt||spOpen(n)));}
+function spaceFeedCheck(){if(!spaceFeed)return;try{if(spaceNeed()){const f=spaceFeed;spaceFeed=null;f();}}catch(e){}}
+render=(f=>function(){if(spaceFeed)spaceFeedCheck();return f.apply(this,arguments);})(render);
+tick=(f=>function(){if(spaceFeed)spaceFeedCheck();return f.apply(this,arguments);})(tick);
 function hmQuiet(){try{return !hmEngaged&&!S.nation&&!OBS&&!PV;}catch(e){return false;}}
 function hmEngage(){
   if(hmEngaged)return;hmEngaged=true;
