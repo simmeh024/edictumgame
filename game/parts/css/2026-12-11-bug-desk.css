@@ -77,7 +77,7 @@
 .dk-more summary::-webkit-details-marker{display:none}
 .dk-more-b{position:absolute;left:0;top:calc(100% + 4px);z-index:20;display:grid;gap:6px;min-width:200px;padding:8px;border:1px solid var(--rule-2);border-radius:6px;background:var(--sheet);box-shadow:0 6px 18px rgba(0,0,0,.12)}
 .dk-tk-b{display:grid;gap:16px}
-.dk-side{order:-1;padding:10px 12px;border:1px solid var(--rule);border-radius:6px;background:var(--sheet-2)}
+.dk-side{padding:10px 12px;border:1px solid var(--rule);border-radius:6px;background:var(--sheet-2)}
 .dk-props{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:center;margin:0}
 .dk-props dt{font-size:12.5px;font-weight:600;color:var(--ink-2)}
 .dk-props dd{margin:0;font-size:14px;min-width:0}
@@ -103,7 +103,7 @@
 .dk-keys dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:14px}
 .dk-keys dd{margin:0}
 .dk-keys kbd{font:12px var(--f-mono);padding:1px 6px;border:1px solid var(--rule-2);border-radius:4px;background:var(--sheet-2)}
-@container dkp (min-width:640px){.dk-tk-b{grid-template-columns:minmax(0,1fr) 230px}.dk-side{order:0;align-self:start;position:sticky;top:0}}
+@container dkp (min-width:640px){.dk-tk-b{grid-template-columns:minmax(0,1fr) 230px}.dk-side{align-self:start;position:sticky;top:0}}
 /* narrower: the views go above in a row; narrower still, an open ticket takes the table's place */
 @container dk (max-width:1240px){.dk.has-tk{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}.dk.has-tk .dk-views{grid-column:1/-1;position:static;flex-direction:row;overflow-x:auto;padding-bottom:4px}.dk.has-tk .dk-v{width:auto;flex:none}}
 @container dk (max-width:760px){.dk{grid-template-columns:minmax(0,1fr)}.dk-views{position:static;flex-direction:row;overflow-x:auto;padding-bottom:4px}.dk-v{width:auto;flex:none}}
