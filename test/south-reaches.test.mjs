@@ -202,7 +202,7 @@ test('the game keeps nations off a tribe\'s village and adds the tribes\' edicts
   const boot = src.indexOf("if(hot&&typeof hot.ready==='function')hot.ready(start);");
   const push = src.indexOf('for(const is of TB_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;');
   assert.ok(push > 0 && push < boot, 'the first-contact edicts are pushed');
-  /* Gerald's ten (5 December, gerald.test.mjs) came after them, then the Academy of Music's (6 December, anthem.test.mjs), then the Assembly's summons, then Bartholomew the snail's, then the Bigger Hammer's, then the canal edict (7 December, canals.test.mjs), the echo of war's, the siege edicts, then the gold rush's (gold-town.test.mjs), and nothing after those */
+  /* Gerald's ten (5 December, gerald.test.mjs) came after them, then the Academy of Music's (6 December, anthem.test.mjs), then the Assembly's summons, then Bartholomew the snail's, then the Bigger Hammer's, then the canal edict (7 December, canals.test.mjs), the echo of war's, the siege edicts, then the gold rush's (gold-town.test.mjs), the provincial titles' (11 December, province-titles.test.mjs), and nothing after those */
   const gr = src.indexOf('for(const is of GR_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;');
   assert.equal(src.indexOf('ISSUES.push(', push + 40), gr + 'for(const is of GR_ISSUES){is.fo=1;'.length, 'the next edicts pushed are Gerald’s');
   const an = src.indexOf('for(const is of AN_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;');
@@ -221,6 +221,8 @@ test('the game keeps nations off a tribe\'s village and adds the tribes\' edicts
   assert.equal(src.indexOf('ISSUES.push(', ec + 60), csg + 'for(const is of CSG_ISSUES){is.fo=1;'.length, 'then the siege edicts (city-sieges.test.mjs)');
   const gru = src.indexOf('for(const is of GRU_ISSUES){is.fo=1;ISSUES.push(is)');
   assert.equal(src.indexOf('ISSUES.push(', csg + 60), gru + 'for(const is of GRU_ISSUES){is.fo=1;'.length, 'then the gold rush’s (gold-town.test.mjs)');
-  assert.equal(src.indexOf('ISSUES.push(', gru + 60) > boot || src.indexOf('ISSUES.push(', gru + 60) < 0, true, 'and none after it, so no edict number moves');
+  const plt = src.indexOf('for(const is of PLT_ISSUES){ISSUES.push(is)');
+  assert.equal(src.indexOf('ISSUES.push(', gru + 60), plt + 'for(const is of PLT_ISSUES){'.length, 'then the provincial titles’ (province-titles.test.mjs)');
+  assert.equal(src.indexOf('ISSUES.push(', plt + 40) > boot || src.indexOf('ISSUES.push(', plt + 40) < 0, true, 'and none after them, so no edict number moves');
   assert.match(src, /const SOUTH=MAP\.N>FRONT_N,[^\n]*SOUTH_AT=Date\.UTC\(2026,11,8\);/, 'finds dealt by time come on the new land from 8 Dec 2026 00:00 UTC: not before the release');
 });

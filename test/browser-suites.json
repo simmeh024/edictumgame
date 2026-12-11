@@ -616,6 +616,14 @@
   "group": 4
  },
  {
+  "suite": "province-titles",
+  "name": "What provincial leaders are called: dukes and duchesses, titles of your own, heirs and titles for life",
+  "script": "test:province-titles",
+  "functions": false,
+  "fx": false,
+  "group": 8
+ },
+ {
   "suite": "river-names",
   "name": "Naming the rivers a nation holds",
   "script": "test:river-names",

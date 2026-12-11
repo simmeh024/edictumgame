@@ -76,10 +76,11 @@ test('the page builds them all, numbered after every older edict', () => {
      Gerald's (5 December, gerald.test.mjs), then the Academy of Music's (6 December, anthem.test.mjs), the Assembly's
      summons (assembly-summons.test.mjs), Bartholomew the snail's (6 December, snail.test.mjs), the Bigger Hammer's
      (bigger-hammer.test.mjs), the canal edict (7 December, canals.test.mjs), the siege edicts (7 December,
-     city-sieges.test.mjs) and the gold rush's (7 December, gold-town.test.mjs) */
+     city-sieges.test.mjs), the gold rush's (7 December, gold-town.test.mjs) and the provincial titles' (11 December,
+     province-titles.test.mjs) */
   const after = ids.slice(k + SK.length + GEN.length);
   assert.deepEqual(ids.slice(k, k + SK.length + GEN.length), SK.concat(GEN).map(i => i.id), 'the sacking edicts, then the generic follow-ups');
-  assert.ok(after.every(id => /^(lnd|wac|gs|pp|crs-tax|pty|sx|arena|mint|exch|ofc|tb|gr|an|asj|sn|bh|cnl|ec|csg|gru)-/.test(id)), 'then only the colonial, Council, General Staff, place, tax revolt, party, sanctions, next-wonder, Office, lost-tribe, Gerald, Academy of Music, summons, snail, hammer, canal, echo of war, siege and gold rush edicts: ' + after.filter(id => !/^(lnd|wac|gs|pp|crs-tax|pty|sx|arena|mint|exch|ofc|tb|gr|an|asj|sn|bh|cnl|ec|csg|gru)-/.test(id)).join(', '));
+  assert.ok(after.every(id => /^(lnd|wac|gs|pp|crs-tax|pty|sx|arena|mint|exch|ofc|tb|gr|an|asj|sn|bh|cnl|ec|csg|gru|prv-title)-/.test(id)), 'then only the colonial, Council, General Staff, place, tax revolt, party, sanctions, next-wonder, Office, lost-tribe, Gerald, Academy of Music, summons, snail, hammer, canal, echo of war, siege, gold rush and title edicts: ' + after.filter(id => !/^(lnd|wac|gs|pp|crs-tax|pty|sx|arena|mint|exch|ofc|tb|gr|an|asj|sn|bh|cnl|ec|csg|gru|prv-title)-/.test(id)).join(', '));
   assert.equal(run('ISSUES_RANDOM.filter(i=>i.skx).length'), base.length, 'only the base edicts are drawn at random');
 });
 
@@ -138,7 +139,7 @@ test('the fate texts: a name, a line for the shelf, a result, four stages, two p
 });
 
 test('typographic quotes only, no he or she for an official, no unknown placeholders', () => {
-  const PH = new Set('SK SKT SKP N D CAP C Cs L A As SPORT DISH LANG FIN DEF FOR INT WRK HEA CUL NB NBD NBCAP NBL NAME ROLE TAG'.split(' '));
+  const PH = new Set('SK SKT SKTL SKTPL SKTO SKP N D CAP C Cs L A As SPORT DISH LANG FIN DEF FOR INT WRK HEA CUL NB NBD NBCAP NBL NAME ROLE TAG'.split(' '));
   const walk = (v, where) => {
     if (typeof v === 'string') { assert.ok(!/['"]/.test(v), where + ': straight quote'); for (const m of v.matchAll(/\{([^}]*)\}/g)) assert.ok(PH.has(m[1]), where + ': {' + m[1] + '}'); }
     else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, where + '.' + k);
