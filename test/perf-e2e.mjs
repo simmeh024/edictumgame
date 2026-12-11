@@ -55,6 +55,13 @@ await B.evaluate(id=>{location.hash='#visit/'+id;},uid);
 await until(()=>{const n=traces(B).map(t=>t.name);return n.includes('game_start')&&n.includes('nation_save');},30000,500);
 const t=traces(B),start=t.find(x=>x.name==='game_start'),save=t.find(x=>x.name==='nation_save'),load=t.find(x=>x.name==='nation_load');
 check('start-up is recorded in steps, as a first visit of a guest',start&&['script_ms','config_ms','firebase_ms','sign_in_ms','account_ms'].every(k=>k in (start.counters||{}))&&start.custom_attributes?.account==='guest'&&start.custom_attributes?.visit==='first'&&start.duration_us>0,JSON.stringify(start));
+// field traces (Initium Maxima idea 2): where the game's scripts came from and the device, in fixed words; the region's
+// rebuild, sampled, with the number of records in a bucket
+const words=v=>['cache','revalidated','network','unknown'].includes(v);
+check('start-up says where the game and content scripts came from, and the device class',start&&words(start.custom_attributes?.game)&&words(start.custom_attributes?.content)&&['low','mid','high','unknown'].includes(start.custom_attributes?.device)&&Object.keys(start.custom_attributes).length===5,JSON.stringify(start&&start.custom_attributes));
+await until(()=>traces(B).some(x=>x.name==='region_apply'),30000,500);
+const ra=traces(B).find(x=>x.name==='region_apply');
+check('the region’s first rebuild is recorded with its size in words',ra&&ra.custom_attributes?.first==='yes'&&ra.custom_attributes?.region==='real'&&['under-25','25-99','100-249','250-plus'].includes(ra.custom_attributes?.records)&&Object.keys(ra.custom_attributes).length===3&&'records' in (ra.counters||{}),JSON.stringify(ra));
 check('the first read of the nation is recorded',load&&load.custom_attributes?.found==='no',JSON.stringify(load));
 check('saves are recorded with their result',save&&save.custom_attributes?.result==='saved'&&save.duration_us>0,JSON.stringify(save));
 // a page chosen in the menu (page_switch): from the click to the first frame drawn after it, with the page and the

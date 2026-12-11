@@ -1725,6 +1725,38 @@
     };
     if (PF.perf) go(); else if (PF.queue.length < 20) PF.queue.push(go);
   }
+  /* Field traces (Operation Initium Maxima, idea 2, 11 December 2026): fixed words only, sent only with the player's
+     Allow, like every trace here. cacheState: whether a script of the page came from this browser's cache ('cache'),
+     was checked again (304, 'revalidated') or downloaded ('network'), from its resource timing ('unknown' where the
+     browser does not say). The release train (deploy.yml) is meant to turn returning visits' 'network' into 'cache'. */
+  function cacheState(re) {
+    try {
+      var e = performance.getEntriesByType('resource').filter(function (x) { return re.test(x.name); })[0];
+      if (!e || typeof e.transferSize !== 'number' || !(e.decodedBodySize > 0)) return 'unknown';
+      if (e.transferSize === 0) return 'cache';
+      return e.encodedBodySize > 0 && e.transferSize < Math.min(4096, e.encodedBodySize) ? 'revalidated' : 'network';
+    } catch (err) { return 'unknown'; }
+  }
+  /* the device in three words, by memory (Chrome) and cores: 'low' (2 GB or 4 cores or fewer), 'mid', 'high' */
+  function deviceClass() {
+    var m = Number(navigator.deviceMemory) || 0, c = Number(navigator.hardwareConcurrency) || 0;
+    if (!m && !c) return 'unknown';
+    if ((m && m <= 2) || (c && c <= 4)) return 'low';
+    if ((m && m <= 4) || (c && c <= 6)) return 'mid';
+    return 'high';
+  }
+  /* a rebuild of the region from its records (game/edictum.html, sharedTimed, region_apply): how long it took, with the
+     number of records, the region's kind and whether it was the visit's first. The first of a visit, then one in ten,
+     at most 12 a visit. How busy regions feel on players' phones, and what rebuilding only the changed records saves. */
+  var REGION_SIZES = [[25, 'under-25'], [100, '25-99'], [250, '100-249'], [Infinity, '250-plus']];
+  E.regionTrace = function (start, ms, n, kind) {
+    if (!(ms >= 0 && ms < 60000) || !(start >= 0) || !(n >= 0)) return;
+    PF.regions = (PF.regions || 0) + 1;
+    if ((PF.regions > 1 && PF.regions % 10) || (PF.regionsSent || 0) >= 12) return;
+    PF.regionsSent = (PF.regionsSent || 0) + 1;
+    var size = REGION_SIZES.filter(function (b) { return n < b[0]; })[0][1];
+    perfTrace('region_apply', start, ms, { records: n }, { records: size, region: kind === 'test' ? 'test' : 'real', first: PF.regions === 1 ? 'yes' : 'no' });
+  };
   /* a page change in the game (game/edictum.html, page_switch): from the click in the menu to the first frame drawn
      after it, by page and by the size of the nation (fixed words only). A large nation's took 0.3-1.1 s on a laptop
      (28 Nov 2026); this tells what they take on players' phones. At most 30 a visit. */
@@ -2035,7 +2067,8 @@
        waiting for the page, Firebase's configuration, starting Firebase, sign-in, and the account's checks */
     var t4 = performance.now();
     perfTrace('game_start', 0, t4, { script_ms: PF.shim, wait_ms: t0 - PF.shim, config_ms: t1 - t0, firebase_ms: t2 - t1, sign_in_ms: t3 - t2, account_ms: t4 - t3 },
-      { account: linkedUser(user) ? 'linked' : 'guest', visit: fresh ? 'first' : 'returning' });
+      { account: linkedUser(user) ? 'linked' : 'guest', visit: fresh ? 'first' : 'returning',
+        game: cacheState(/\/assets\/game\.[0-9a-f]+\.js$/), content: cacheState(/\/assets\/content\.[0-9a-f]+\.js$/), device: deviceClass() });
     auth.onIdTokenChanged(function (u) {
       if (A.leaving) return;
       if (!u || u.uid !== A.uid) { leave({}); return; } /* signed in or out in another tab */
