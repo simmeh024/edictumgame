@@ -45,6 +45,7 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import { registered } from './eligibility.js';
 import { defaultDb, frDb, FR_DB, isTestCaller, inFr } from './db.js';
 import DATA from './civic-data.json' with { type: 'json' };
+import { frToolAdmin } from './forbidden-tools.js';
 
 /* the region's id, kept out of every list of real regions (firestore.rules region(), civic-data.json) */
 export const FR_REGION = 'forbidden';
@@ -55,7 +56,7 @@ export const FR_DATA = DATA.hidden && DATA.hidden.id === FR_REGION ? DATA.hidden
    accounts, whose every call reads and writes that region's database (functions/db.js). So nothing of the real world
    ever walks the Reach, and a test account never walks the real regions. */
 export const worldRegions = () => inFr() && FR_DATA ? [FR_DATA] : DATA.regions;
-export const FR_ADMIN_OPS = ['frRoles', 'setFr'];
+export const FR_ADMIN_OPS = ['frRoles', 'setFr', 'frTool'];
 /* the account ops of the Reach (functions/accounts.js) */
 export const FR_OPS = ['frEnter', 'frLeave'];
 /* The account ops a test account may not call: each acts outside the Reach, on the real world's accounts, addresses,
@@ -283,6 +284,17 @@ async function frRoles(db) {
     const x = now[d.id];
     return { uid: d.id, name: x ? x.name : text(d.get('name'), 80), reg: x ? x.reg : '', t: +d.get('t') || 0, ok: ms(d.get('ok')), gone: !x };
   });
+  /* and each holder's test nation in the Reach, for the tester tools (part 0, PR 12): its account, name and size */
+  try {
+    const accts = new Map();
+    for (let i = 0; i < ids.length; i += 100)
+      for (const a of await db.getAll(...ids.slice(i, i + 100).map(u => acctRef(db, u)))) if (a.exists && text(a.get('uid'))) accts.set(a.id, text(a.get('uid')));
+    const tests = [...accts.values()], tn = new Map();
+    for (let i = 0; i < tests.length; i += 100)
+      for (const n of await frDb().getAll(...tests.slice(i, i + 100).map(u => frDb().doc('nations/' + u)), { fieldMask: ['name', 'reg', 'pop'] }))
+        if (n.exists && n.get('reg') === FR_REGION) tn.set(n.id, { name: text(n.get('name'), 80), pop: Number(n.get('pop')) || 0 });
+    for (const r of rows) { const tu = accts.get(r.uid), x = tu && tn.get(tu); r.test = tu ? { uid: tu, ...(x ? { name: x.name, pop: x.pop } : { none: true }) } : null; }
+  } catch (e) { for (const r of rows) r.test = null; }
   return { at: Date.now(), count: all.data().count, rows, synced };
 }
 
@@ -341,5 +353,7 @@ export function frAdmin(actor, data) {
   const db = defaultDb();
   if (data.op === 'frRoles') return frRoles(db);
   if (data.op === 'setFr') return setFr(db, actor, data);
+  /* tester tools (functions/forbidden-tools.js; part 0, PR 12): a grant to a test nation, or its reset */
+  if (data.op === 'frTool') return frToolAdmin(actor, data);
   throw new HttpsError('invalid-argument', 'Unknown console request.');
 }

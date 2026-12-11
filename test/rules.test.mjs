@@ -1690,6 +1690,15 @@ test('a staff grant of land credits is read by its player alone and written by n
   for (const db of [as('alice'), as('bob'), as('mod', { admin: true })]) await assertFails(db.doc('lcGrant/alice').set({ g: [{ id: 'y', k: 20, t: 2, why: 'mine' }] }));
 });
 
+/* tester tools' grants (functions/forbidden-tools.js; Forbidden Reach part 0, PR 12): read by their test account alone, written by nobody */
+test('a tester tools grant is read by its account alone and written by nobody', async () => {
+  await env.withSecurityRulesDisabled(ctx => ctx.firestore().doc('frGrant/alice').set({ g: [{ id: 'x', k: 'gold', n: 3, t: 1, by: 'mod' }] }));
+  await assertSucceeds(as('alice').doc('frGrant/alice').get());
+  await assertFails(as('bob').doc('frGrant/alice').get());
+  await assertFails(anon().doc('frGrant/alice').get());
+  for (const db of [as('alice'), as('bob'), as('mod', { admin: true })]) await assertFails(db.doc('frGrant/alice').set({ g: [{ id: 'y', k: 'gold', n: 999, t: 2 }] }));
+});
+
 test('Colloquium Conditorum: drafts are the admins’, public sessions and the notice everyone’s, votes their own, nothing written from a browser', async () => {
   await env.withSecurityRulesDisabled(async ctx => {
     const d = ctx.firestore();
