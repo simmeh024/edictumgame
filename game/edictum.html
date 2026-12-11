@@ -120002,13 +120002,19 @@ fill=(f=>function(t,n,x){
   return f.call(this,t,n,x);})(fill);
 /* the next letter due: the first not yet answered or vetoed whose moment has come, none while another is on the desk */
 function rsLetterDue(n){
-  if(!rsOn(n))return null;const lt=(n.nrx&&n.nrx.lt)||{};if((n.inbox||[]).some(x=>/^rsl-/.test(x.id)))return null;
-  for(const L of RS_LETTERS){if(L.id in lt)continue;if((n.answered||[]).some(a=>a.id===L.id))continue;try{if(L.w(n))return L;}catch(e){}return null;}
+  if(!rsOn(n))return null;const lt=(n.nrx&&n.nrx.lt)||{},seen=seenIds(n);if((n.inbox||[]).some(x=>/^rsl-/.test(x.id)))return null;
+  /* The edict seen ledger also survives when a private research record or the last 80 answers are missing. */
+  for(const L of RS_LETTERS){if(L.id in lt||seen.has(L.id))continue;try{if(L.w(n))return L;}catch(e){}return null;}
   return null;
 }
 syncInbox=(f=>function(n,now){
-  const m=f.apply(this,arguments);
-  try{if(!islMine(m)||!Array.isArray(m.inbox)||deskN(m.inbox)>=EDICT_KEEP)return m;const L=rsLetterDue(m);if(!L)return m;
+  let m=f.apply(this,arguments);
+  try{if(!islMine(m)||!Array.isArray(m.inbox))return m;
+    /* Clear a previously answered letter already stuck on the desk, without touching unaddressed letters. */
+    const seen=seenIds(m),lt=(m.nrx&&m.nrx.lt)||{},known=new Set(RS_LETTERS.map(L=>L.id));
+    const inbox=m.inbox.filter(x=>!x||!known.has(x.id)||!(seen.has(x.id)||Object.prototype.hasOwnProperty.call(lt,x.id)));
+    if(inbox.length!==m.inbox.length){if(m===n)m=clone(m);m.inbox=inbox;}
+    if(deskN(m.inbox)>=EDICT_KEEP)return m;const L=rsLetterDue(m);if(!L)return m;
     const out=m===n?clone(m):m;out.inbox.push({id:L.id,at:now});return out;}catch(e){console.warn('research letters',e);return m;}
 })(syncInbox);
 /* answered or vetoed: kept, with its grant once */
