@@ -150,3 +150,7 @@
 .dk-pb h3{font-size:15px;margin:16px 0 4px}
 .dk-pb ol,.dk-pb ul{margin:0;padding-left:20px;display:grid;gap:4px}
 .dk-role{margin-top:10px}
+/* on a wide screen the list stays beside the ticket: a × closes it (Esc too); narrow, ← All tickets does */
+.dk-x{font-size:17px;line-height:1;padding:2px 9px}
+.dk-tk-nav .dk-back+.dk-x{margin-left:auto}
+@container dk (max-width:900px){.dk.has-tk .dk-x{display:none}}
