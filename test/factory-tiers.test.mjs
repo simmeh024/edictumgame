@@ -170,7 +170,7 @@ test('the Cities page offers the retool at gold, and What’s next, Help and the
   const rows=cut('function cxLvBits(','function cxCatBar(');
   assert.match(rows,/const tb=tierBits\(ct,k,b,e,now\);if\(tb\)return tb;/);
   const bits=cut('function tierBits(','/* What\'s next suggests the first retool');
-  assert.match(bits,/Retool to tier \$\{TIER_ROMAN\[to\]\}/);
+  assert.match(bits,/Choose tier \$\{TIER_ROMAN\[to\]\} retool/);
   assert.match(bits,/data-act="tier-go"/);assert.match(bits,/data-act="tier-stop"/);
   assert.match(cut('function tutComing(','if(!it.length)return'),/tierReady\(n\)/);
   assert.match(source,/<p>\$\{tierHelp\(\)\}<\/p>/);

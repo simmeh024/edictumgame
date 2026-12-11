@@ -88,7 +88,7 @@ try {
   await edit(n => { n.name = n.name; }); await sleep(200);
   check('nothing more at the next save', (await figs()).s.tour === f1.s.tour);
   r = await row('theatre');
-  check('at gold the Theatre offers its tier II, the Theatre District', /All five upgrades done: the city’s mood \+5, and Tourism \+1 for each new one\./.test(r) && /Retool to tier II/.test(r) && r.includes('Theatre District'), r);
+  check('at gold the Theatre offers its tier II, the Theatre District', /All five upgrades done: the city’s mood \+5, and Tourism \+1 for each new one\./.test(r) && /Choose tier II retool/.test(r) && r.includes('Theatre District'), r);
 
   /* the Theatre's lines; an Opera House */
   await page.click('[data-act="tier-pick"][data-k="theatre"]'); await sleep(300);
