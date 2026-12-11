@@ -1,5 +1,13 @@
 [
  {
+  "suite": "terrain-specialties",
+  "name": "Terrain specialties and retool choices",
+  "script": "test:terrain-specialties-page",
+  "functions": false,
+  "fx": false,
+  "group": 10
+ },
+ {
   "suite": "nation-market",
   "name": "Nation market exchanges, search and flags",
   "script": "test:market-e2e",
@@ -1246,6 +1254,14 @@
   "functions": false,
   "fx": false,
   "group": 12
+ },
+ {
+  "suite": "colony-end",
+  "name": "Giving up a colony",
+  "script": "test:colony-end",
+  "functions": true,
+  "fx": false,
+  "group": 1
  },
  {
   "suite": "landing",

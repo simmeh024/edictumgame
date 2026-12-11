@@ -152,3 +152,193 @@ test('the calls that failed are the tab’s own memory, in a test session only',
   assert.match(shim,/E\.frCalls = function \(\) \{ return frHere\(\) \? FR_CALLS\.slice\(\) : \[\]; \};/);
   assert.ok(!/localStorage\.setItem\('edictum\.fr\.calls/.test(shim),'and no key holds them');
 });
+
+/* ───────── 14b: the team's side, the marks on the picture and the server's own build ───────── */
+
+test('a box or an arrow drawn on the picture is shown over it, in the picture’s own pixels (14b)', () => {
+  const {run,BUG}=page();
+  BUG.shot={d:'AAAA',m:'image/webp',w:800,h:600,url:'blob:x',own:false};
+  BUG.marks.push({k:'box',x1:110,y1:70,x2:10,y2:20},{k:'arrow',x1:300,y1:300,x2:200,y2:200});
+  const svg=run('frBugMarksSvg()');
+  assert.match(svg,/<rect x="10" y="20" width="100" height="50" fill="none" stroke="#e8175d" stroke-width="3"\/>/,'a box, whichever way it was dragged');
+  assert.match(svg,/<line x1="300" y1="300" x2="200" y2="200" stroke="#e8175d" stroke-width="3"/,'an arrow');
+  assert.match(svg,/<polygon points="200,200 [\d,\s-]+" fill="#e8175d"\/>/,'with its head where it was let go');
+  /* where the pointer is, in the picture's pixels, whatever size the sheet draws it at, and never off its edge */
+  const sv={getBoundingClientRect:()=>({left:100,top:50,width:400,height:300})};
+  assert.deepEqual([...run('frMarkAt')(sv,{clientX:300,clientY:200})],[400,300]);
+  assert.deepEqual([...run('frMarkAt')(sv,{clientX:900,clientY:0})],[800,0]);
+  /* the sheet has the tools, and the marks over the picture */
+  BUG.open=true;
+  const sheet=run('frBugSheet()');
+  assert.ok(sheet.includes('data-act="fr-bug-tool" data-v="box"')&&sheet.includes('data-act="fr-bug-tool" data-v="arrow"'),'a box and an arrow to choose');
+  assert.ok(sheet.includes('class="fr-bug-marks"')&&sheet.includes('viewBox="0 0 800 600"'),'drawn over the picture');
+  assert.ok(sheet.includes('data-act="fr-bug-undo"')&&sheet.includes('data-act="fr-bug-clear"'));
+  /* a new picture starts with none */
+  run('frBugDrop()');
+  assert.equal(BUG.marks.length,0);
+});
+
+test('the marks go with the report, drawn into the picture; with none, the picture goes as it was taken (14b)', async () => {
+  const {ctx,sent,run,BUG}=page();
+  const ops=[];
+  const g2d={drawImage:(...a)=>ops.push(['image',a.slice(1)]),strokeRect:(...a)=>ops.push(['box',a]),beginPath(){},
+    moveTo:(...a)=>ops.push(['move',a]),lineTo:(...a)=>ops.push(['line',a]),stroke:()=>ops.push(['stroke']),closePath(){},fill:()=>ops.push(['fill'])};
+  const make=ctx.document.createElement;
+  ctx.document.createElement=k=>k==='canvas'?{width:0,height:0,getContext:()=>g2d,toBlob:cb=>cb({type:'image/webp',size:9})}:make(k);
+  ctx.Image=class{decode(){return Promise.resolve();}};
+  ctx.nwB64=async()=>'BAKED';
+  BUG.shot={d:'AAAA',m:'image/webp',w:800,h:600,url:'blob:x',own:false};
+  BUG.marks.push({k:'box',x1:10,y1:20,x2:110,y2:70},{k:'arrow',x1:300,y1:300,x2:200,y2:200});
+  BUG.what='The button hides behind the map.';
+  await run('frBugSend()');
+  assert.equal(sent.length,1);
+  assert.equal(sent[0].img.d,'BAKED','the marked picture goes, not the one taken');
+  assert.deepEqual(ops.find(o=>o[0]==='image')[1],[0,0,800,600],'the picture first, at its own size');
+  assert.deepEqual(ops.find(o=>o[0]==='box')[1],[10,20,100,50],'then the box');
+  assert.deepEqual(ops.find(o=>o[0]==='move')[1],[300,300],'and the arrow, from where it was pressed');
+  assert.deepEqual(ops.find(o=>o[0]==='line')[1],[200,200]);
+  assert.ok(ops.some(o=>o[0]==='fill'),'with its head');
+  /* the next report, with no marks, sends its picture untouched */
+  const two=page();
+  two.BUG.shot={d:'CCCC',m:'image/webp',w:8,h:6,url:'blob:x',own:false};two.BUG.what='Again.';
+  await two.run('frBugSend()');
+  assert.equal(two.sent[0].img.d,'CCCC');
+});
+
+test('the server tells the report its own build, asked for once a tab when the button is pressed (14b)', async () => {
+  const {ctx,run,BUG}=page();
+  let asked=0;
+  ctx.window.claude={use:n=>n==='user'?{frBuild:async()=>{asked++;return 'a914e80f17';}}:null};
+  ctx.frShotTake=async()=>({d:'AAAA',m:'image/webp',w:8,h:6,url:'blob:x',own:false});
+  await run('frBugOpen()');
+  assert.equal(BUG.srv,'a914e80f17');
+  assert.equal(run('frBugEnv()').find(r=>r[0]==='Server')[1],'edictum-staging · build a914e80f17');
+  run('frBugClose()');await run('frBugOpen()');
+  assert.equal(asked,1,'once a tab');
+  /* and a server that cannot be asked is said to be so, not guessed at */
+  const other=page();
+  other.ctx.frShotTake=ctx.frShotTake;
+  await other.run('frBugOpen()');
+  assert.match(other.run('frBugEnv()').find(r=>r[0]==='Server')[1],/^edictum-staging · its build could not be had$/);
+});
+
+test('the server’s build is a hash of its own source, the same wherever it runs, and asked by the Reach alone (14b)', async () => {
+  const {mkdtempSync,writeFileSync}=await import('node:fs'),{tmpdir}=await import('node:os'),{join}=await import('node:path'),{fileURLToPath}=await import('node:url');
+  const {serverBuildOf,serverBuild}=await import('../functions/build-id.js');
+  const dir=mkdtempSync(join(tmpdir(),'edictum-build-'));
+  writeFileSync(join(dir,'a.js'),'one');writeFileSync(join(dir,'b.json'),'{}');writeFileSync(join(dir,'.env.p'),'K=1');writeFileSync(join(dir,'world.gz'),'zz');
+  const one=serverBuildOf(dir);
+  assert.match(one,/^[0-9a-f]{10}$/);
+  writeFileSync(join(dir,'.env.p'),'K=2');writeFileSync(join(dir,'world.gz'),'yy');
+  assert.equal(serverBuildOf(dir),one,'what Deploy writes beside the code changes nothing');
+  writeFileSync(join(dir,'a.js'),'two');
+  assert.notEqual(serverBuildOf(dir),one,'the code does');
+  assert.equal(serverBuild(),serverBuildOf(fileURLToPath(new URL('../functions/',import.meta.url))),'and the server reads its own');
+  const accounts=read('functions/accounts.js');
+  assert.match(accounts,/if \(d\.op === 'frBuild'\) \{\n\s*if \(!isTestCaller\(req\.auth\) && req\.auth\.token\.admin !== true\) throw new HttpsError\('permission-denied'/,'a test account’s question, or an admin’s');
+  assert.match(shim,/frBuild: function \(\) \{\n\s*if \(!frHere\(\)\) return Promise\.resolve\(''\);/,'and the game asks it only in a test session');
+});
+
+/* the Bug reports page of the admin portal, on its own, with the portal around it stubbed */
+const BGA_SEC=cut("/* the admin portal's Bug reports page","/* ── hooks ── */");
+function portal(list){
+  const ctx={esc:s=>String(s),rel:()=>'just now',bgTicketId:id=>id,bgEnvRows:()=>[],bgWhereLabel:k=>k||'Not given',
+    BG_ST:{new:'New',investigating:'Investigating',waiting:'Waiting for player',seen:'Confirmed',progress:'In progress',fixed:'Fixed',closed:'Closed'},BG_OFTEN:{once:'Once so far'},
+    admhWho:b=>`<b>${b.name}</b> · <button type="button" class="linkish" data-act="admin-inspect" data-id="${b.by}">player</button>`,
+    btPanel:()=>'',KB:{list:[],busy:false,err:''},kbLoad(){},kbaSection:()=>'',admShell:(v,h)=>h,render(){},S:{view:'admin-bugs'},ADM_VIEWS:['admin-bugs'],
+    bgApi:async()=>null,document:{getElementById:()=>null},URL:{createObjectURL:()=>'blob:x'}};
+  vm.createContext(ctx);vm.runInContext(BGA_SEC,ctx,{filename:'bug-portal.js'});
+  const run=e=>vm.runInContext(e,ctx),BGA=run('BGA');
+  BGA.list=list;
+  return {ctx,run,BGA};
+}
+const REAL={id:'VIT-AB12C',by:'p1',ti:'The map stays blank',x:'It went white.',where:'map',often:'once',t:2,st:'new',name:'Bugland',reg:'meridian',img:false,note:'',fr:false,staff:{}};
+const REACH={id:'FR-VIT-7Q2M',by:'t1',ti:'Nation: the desk drew nothing',x:'What happened:\nNothing.',where:'issues',often:'once',t:1,st:'new',name:'Testerland',reg:'forbidden',img:true,note:'',fr:true,staff:{}};
+
+test('the portal lists the Reach’s reports beside the real ones, tagged, and filters them by where they came from (14b)', () => {
+  const {run,BGA}=portal([REAL,REACH]);
+  let html=run('bgaView()');
+  assert.ok(html.includes('VIT-AB12C')&&html.includes('FR-VIT-7Q2M'),'both, on one page');
+  assert.ok(html.includes('data-act="bga-src" data-src="fr"'),'with a filter by where they came from');
+  assert.match(html,/Everywhere <span class="chip">2<\/span>/);
+  assert.match(html,/Real regions <span class="chip">1<\/span>/);
+  assert.match(html,/The Forbidden Reach <span class="chip">1<\/span>/);
+  const reach=run('bgaItem')(REACH),real=run('bgaItem')(REAL);
+  assert.ok(reach.includes('<span class="chip fr-bug-tag">Forbidden Reach</span>')&&reach.includes('fr-bug-rep'),'the Reach’s report wears its tag');
+  assert.ok(!real.includes('fr-bug-tag'),'a real one does not');
+  /* a test account has no real nation to inspect, and the public known bugs are the real world's: neither is offered */
+  for(const act of ['admin-inspect','kba-from','bga-link'])assert.ok(!reach.includes(`data-act="${act}"`),'no '+act+' on a report of the Reach');
+  for(const act of ['admin-inspect','kba-from','bga-link'])assert.ok(real.includes(`data-act="${act}"`),act+' on a real one, as before');
+  assert.match(reach,/a test nation of the Forbidden Reach/);
+  assert.match(reach,/never on the public list/);
+  /* every status is the Reach's report's too, and a note goes in a letter inside the Reach */
+  for(const st of ['seen','fixed','closed'])assert.ok(reach.includes(`data-act="bga-st" data-st="${st}" data-id="FR-VIT-7Q2M"`),st);
+  assert.match(reach,/sent in a system letter inside the Reach/);
+  BGA.src='fr';html=run('bgaView()');
+  assert.ok(html.includes('FR-VIT-7Q2M')&&!html.includes('VIT-AB12C ·'),'the Reach’s alone');
+  BGA.src='real';html=run('bgaView()');
+  assert.ok(!html.includes('FR-VIT-7Q2M')&&html.includes('VIT-AB12C'),'the real world’s alone');
+  /* with no report of the Reach the page is as it was: no filter by place at all */
+  const plain=portal([REAL]);
+  assert.ok(!plain.run('bgaView()').includes('data-act="bga-src"'));
+});
+
+test('the portal loads both pages of reports, counts both, and a Reach that cannot be read leaves the real ones listed (14b)', async () => {
+  const settle=()=>new Promise(r=>setTimeout(r,20));
+  const {ctx,run,BGA}=portal(null);
+  const asked=[];
+  ctx.bgApi=async()=>({list:async(more,where)=>{asked.push(where||'real');return where==='fr'?{items:[{...REACH}],more:false}:{items:[{...REAL}],more:false};},
+    staffGet:async id=>({priority:id.startsWith('FR-')?'High':'Low'})});
+  run('bgaLoad()');await settle();
+  assert.deepEqual(asked.sort(),['fr','real']);
+  assert.deepEqual(BGA.list.map(b=>b.id),['VIT-AB12C','FR-VIT-7Q2M']);
+  assert.equal(BGA.list[1].staff.priority,'High','the Reach’s report has its staff notes from the Reach');
+  assert.equal(BGA.n,2,'and both new ones are counted');
+  ctx.bgApi=async()=>({list:async(more,where)=>{if(where==='fr')throw new Error('permission-denied');return {items:[{...REAL}],more:false};},staffGet:async()=>({})});
+  run('bgaLoad()');await settle();
+  assert.deepEqual(BGA.list.map(b=>b.id),['VIT-AB12C'],'the real ones stay listed');
+  assert.match(BGA.frErr,/Forbidden Reach’s reports could not be loaded/);
+  assert.equal(BGA.err,'');
+  /* the count beside the page in the menu: the real world's new reports, counted, and the Reach's new ones once listed;
+     the count itself never asks the Reach (the admin's own game asks it nothing until the page is opened) */
+  BGA.list=[{...REAL},{...REACH},{...REACH,id:'FR-VIT-9ZZ2',st:'fixed'}];
+  ctx.S.db={count:async()=>2};ctx.bgApi=async()=>{throw new Error('the count asked the Reach');};
+  run('bgaCount()');await settle();
+  assert.equal(BGA.n,3);
+  BGA.list=null;run('bgaCount()');await settle();
+  assert.equal(BGA.n,2,'and before the page is opened, the real ones alone');
+  assert.ok(!/frNew|databases\/forbidden/.test(shim),'the shim has no count of the Reach’s own');
+});
+
+test('every answer to a report of the Reach is written in the Reach’s own database, and the tab’s own letters stay its own (14b)', () => {
+  assert.match(shim,/function frBugId\(id\) \{ return \/\^FR-VIT-\/\.test\(String\(id \|\| ''\)\); \}/);
+  assert.match(shim,/function bugFs\(id\) \{ return \(frBugId\(id\) && A\.dbPath === '\(default\)' && E\.frDb\(A\.app\)\) \|\| A\.fs; \}/);
+  /* each call about one report, on its own: none of them names the tab's own database */
+  const a=shim.indexOf('  var bugsApi = Object.freeze({'),b=shim.indexOf('  function apiFor(online) {',a),api=shim.slice(a,b);
+  const method=name=>{const i=api.indexOf('\n    '+name+': ');assert.ok(i>0,name);const j=api.slice(i+1).search(/\n    [a-zA-Z]+: /);return api.slice(i,j<0?undefined:i+1+j);};
+  for(const m of ['image','set','link','thread','reply','staffGet','staffSave','remove']){
+    const body=method(m);
+    assert.ok(/bugFs\(id\)/.test(body),m+' asks the report’s own database');
+    assert.ok(!/A\.fs\./.test(body),m+' never the tab’s own');
+  }
+  assert.match(method('letters'),/A\.fs\.collection\('bugLetters\/' \+ u\.uid/,'the tab’s own letters, read where the tab is');
+  assert.match(method('list'),/db = fr \? \(A\.dbPath === '\(default\)' && E\.frDb\(A\.app\)\) : A\.fs;/,'the Reach’s page, from an admin’s own tab alone');
+  assert.match(method('set'),/'Confirmed issue ' \+ \(\/\^\(FR-\)\?VIT-\/\.test\(r\.id\)/,'and the Reach’s known bug names its number once');
+});
+
+test('what goes with a report is taken at the press, so the sheet shows and the report sends the same rows however long it takes (14b)', async () => {
+  const {ctx,sent,run,BUG}=page();
+  let now=1234;ctx.performance.now=()=>now;
+  ctx.frShotTake=async()=>({d:'AAAA',m:'image/webp',w:8,h:6,url:'blob:x',own:false});
+  await run('frBugOpen()');
+  const taken=BUG.env.map(r=>r.join(': ')).join('\n');
+  assert.match(taken,/Load: 800 ms to load, 1s in this session/);
+  /* a minute and a half spent writing it */
+  now+=90000;
+  const sheet=run('frBugSheet()');
+  assert.ok(sheet.includes('<dd>800 ms to load, 1s in this session</dd>'),'the sheet still shows the press');
+  BUG.what='It stayed blank.';
+  await run('frBugSend()');
+  assert.equal(sent[0].r.env,taken,'and the report sends what it showed, line for line');
+  assert.equal(BUG.env,null,'and the next report takes its own');
+});

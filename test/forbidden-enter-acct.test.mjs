@@ -16,6 +16,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { webcrypto } from 'node:crypto';
 import { DAY, fadeClock, fadeStage, warnDue } from '../functions/fade-rules.js';
+import { fileURLToPath } from 'node:url';
+import { serverBuildOf } from '../functions/build-id.js';
 
 const PROJECT = process.env.GCLOUD_PROJECT || 'demo-edictum';
 const AUTH = 'http://' + (process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099');
@@ -247,4 +249,14 @@ test('closing the real account takes the test account, its nation in the Reach a
   assert.equal(await has(reach, 'summaries/' + r.uid), false);
   assert.equal(await has(real, 'frRole/' + u.uid), false, 'and the role’s record, as PR 1 had it');
   assert.equal(await has(reach, 'frRole/' + u.uid), false);
+});
+
+/* the server's own build, for a Reach bug report's technical details (part 0, PR 14b): a hash of its own source, told to
+   a test account and to an admin, and to nobody else */
+test('the server tells a test account its own build, and an admin, and nobody else', async () => {
+  const want = serverBuildOf(fileURLToPath(new URL('../functions/', import.meta.url)));
+  const u = await holder(), t = await signInWith((await call(u, 'accounts', { op: 'frEnter' })).token);
+  assert.deepEqual(await call(t, 'accounts', { op: 'frBuild' }), { build: want });
+  assert.deepEqual(await call(ADMIN, 'accounts', { op: 'frBuild' }), { build: want });
+  await fails(call(u, 'accounts', { op: 'frBuild' }), 'fr_only');
 });

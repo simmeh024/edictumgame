@@ -223,7 +223,8 @@ test('the styles of a test session are the Reach’s own, and the real world’s
   assert.match(css,/:root\[data-fr\] \.main\{background-image:var\(--fr-mark,none\)/,'the watermark');
   /* nothing of it reaches a page that is not a test session: the colour is written once a theme and read nowhere else,
      and every rule that reads it is either behind the root's own attribute or on one of the classes the Reach's code
-     alone draws (the switch's own, and the Report a bug button and sheet of part 0 PR 14) */
+     alone draws (the switch's own, the Report a bug button and sheet of part 0 PR 14a, and the tag a Reach report wears
+     on the admin portal's Bug reports page, PR 14b) */
   const mine=css.split('\n').filter(l=>/^[.:@]/.test(l)&&/--fr\b|--fr-ink|--fr-mark|\.fr-(bar|pill|sw|bug)/.test(l));
   assert.ok(mine.length>=10,'every rule of it is here: '+mine.length);
   const def=mine.filter(l=>/\{--fr:/.test(l));
