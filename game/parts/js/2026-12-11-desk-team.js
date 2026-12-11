@@ -35,7 +35,7 @@ function dkPresence(force){
 }
 function dkPeersListen(){
   if(DKT.peerOff||!S.db||typeof S.db.collection!=='function')return;
-  try{DKT.peerOff=S.db.collection('deskView').onSnapshot(q=>{
+  try{DKT.peerOff=S.db.collection('deskView').as('desk.peers').onSnapshot(q=>{
     const p={};for(const d of q.docs||[]){if(d.id===S.uid)continue;const v=d.data()||{};if(v.id)p[d.id]={id:String(v.id).slice(0,40),w:!!v.w,t:+v.t||0};}
     DKT.peers=p;dkPeersPaint();},()=>{DKT.peerOff=null;});}catch(e){DKT.peerOff=null;}
 }
@@ -61,7 +61,7 @@ function dkInboxListen(){
   if(DKT.inOff&&DKT.inUid===S.uid)return;
   if(typeof DKT.inOff==='function')try{DKT.inOff();}catch(e){}
   DKT.inUid=S.uid;
-  try{DKT.inOff=S.db.collection('deskInbox/'+S.uid+'/items').orderBy('t','desc').limit(50).onSnapshot(q=>{
+  try{DKT.inOff=S.db.collection('deskInbox/'+S.uid+'/items').orderBy('t','desc').limit(50).as('desk.inbox').onSnapshot(q=>{
     const list=(q.docs||[]).map(d=>{const v=d.data()||{};return {id:d.id,k:v.k==='at'?'at':'own',tk:String(v.tk||''),ti:String(v.ti||''),x:String(v.x||''),by:String(v.by||''),t:+v.t||0};});
     const fresh=DKT.seenIn?list.filter(i=>!DKT.seenIn.has(i.id)):[];DKT.seenIn=new Set(list.map(i=>i.id));DKT.inbox=list;
     for(const i of fresh.slice(0,3))if(i.tk!==DESK.open||S.view!=='admin-bugs')toast({m:i.k==='own'?`${dkWho(i.by)} gave you a bug ticket: ${i.ti||i.tk}.`:`${dkWho(i.by)} named you in a note on ${i.tk}: ${i.x}`,go:{v:'admin-bugs',l:'Open the bug desk'}});
