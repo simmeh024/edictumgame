@@ -327,7 +327,8 @@ test('the portal lists the Reach’s reports beside the real ones, tagged, and a
   assert.match(reach,/never on the public list/);
   /* every status is the Reach's report's too, and a note goes in a letter inside the Reach */
   for(const st of ['seen','fixed','closed'])assert.match(reach,new RegExp(`id="dk-st-FR-VIT-7Q2M">[^]*<option value="${st}"`),st);
-  assert.ok(reach.includes('data-act="bga-st" data-st="fixed" data-id="FR-VIT-7Q2M"'),'and Resolve');
+  assert.ok(reach.includes('data-act="dk-write" data-m="reply" data-st="fixed" data-id="FR-VIT-7Q2M"'),'and Resolve');
+  assert.match(reach,/Reply to the tester/,'a reply goes to the tester');
   assert.match(reach,/sent in a system letter inside the Reach/);
   run('DESK.view="reach"');html=run('bgaView()');
   assert.deepEqual(listed(html),['FR-VIT-7Q2M'],'the Reach’s alone');
@@ -337,6 +338,40 @@ test('the portal lists the Reach’s reports beside the real ones, tagged, and a
   /* with no report of the Reach its view says none */
   const plain=portal([REAL]);
   assert.match(plain.run('bgaView()'),/Forbidden Reach<\/span><span class="dk-v-n">0<\/span>/);
+});
+
+test('the bug desk’s timeline: the report, the conversation, status letters, private notes and changes, oldest first (desk part 2)', () => {
+  const {ctx,run}=portal([REAL]);
+  run('S.staff=new Set(["adm1"]);S.uid="adm1";stfWho=id=>({name:id==="adm1"?"Pascal":"Yal"})');
+  ctx.BUG_THREAD.threads[REAL.id]=[
+    {a:'s',x:'Status: Confirmed. We see it too.',t:10,by:'adm1'},
+    {a:'s',x:'Could you tell us which browser you use?',t:20,by:'adm1'},
+    {a:'p',x:'I use Firefox.',t:30,by:'p1'}];
+  const b={...REAL,staff:{own:'adm1',log:[{k:'e',by:'adm1',x:'set the priority to Urgent',t:5},{k:'n',by:'adm2',x:'Same as last week.',t:25}]}};
+  const h=run('bgaItem')(b),tl=h.slice(h.indexOf('dk-tl-l'),h.indexOf('</ol>',h.indexOf('dk-tl-l')));
+  const order=['sent the report','set the priority to Urgent','set the status: Confirmed','We see it too.','which browser','Same as last week.','I use Firefox.'];
+  const at=order.map(x=>tl.indexOf(x));
+  assert.ok(at.every(i=>i>=0),'every entry is there: '+at);
+  assert.deepEqual([...at].sort((x,y)=>x-y),at,'oldest first');
+  assert.match(tl,/<li class="dk-e note">[^]*Yal<\/b> · private note[^]*Same as last week/,'a private note says so, and who wrote it');
+  assert.match(tl,/class="dk-e msg staff">[^]*You<\/b> replied <span class="dk-sent">letter sent/,'a reply says the player got a letter');
+  assert.match(tl,/class="dk-e msg player">[^]*Bugland<\/b> wrote/);
+  /* one composer: a reply or a private note, a saved reply, and a status with it */
+  assert.match(h,/data-act="dk-mode" data-m="reply"[^>]*aria-checked="true">Reply to the player/);
+  assert.match(h,/data-act="dk-mode" data-m="note"[^>]*aria-checked="false">Private note/);
+  assert.match(h,/<option value="b:0">Ask for a screenshot<\/option>/);
+  assert.match(h,/id="dk-cst-VIT-AB12C"[^>]*><option value="">New \(as it is\)/);
+  assert.ok(!/id="dk-res-/.test(h),'no resolution until Fixed or Closed is chosen');
+  run('DESK.cst["VIT-AB12C"]="closed";DESK.cres["VIT-AB12C"]="dup"');
+  const c=run('bgaItem')(b);
+  assert.match(c,/id="dk-res-VIT-AB12C"[^>]*>[^]*<option value="dup" selected>Duplicate/,'Closed asks for a resolution');
+  assert.match(c,/Send and set the status/);
+  run('DESK.cm["VIT-AB12C"]="note"');
+  assert.match(run('bgaItem')(b),/Save the note and set the status/);
+  /* the old free-text notes still show, until the first note on the timeline */
+  assert.match(run('bgaItem')({...REAL,staff:{notes:'An old note.'}}),/Private notes from before[^]*An old note\./);
+  assert.equal(run('dkFill')('Hi {player}, about {ticket}: {title}.',REAL),'Hi Bugland, about VIT-AB12C: The map stays blank.');
+  assert.equal(run('dkFill')('Hi {player}.',{...REAL,name:''}),'Hi there.');
 });
 
 test('the portal loads both pages of reports, counts both, and a Reach that cannot be read leaves the real ones listed (14b)', async () => {

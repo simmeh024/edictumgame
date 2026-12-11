@@ -707,6 +707,20 @@ test("the bug desk as each admin left it: their own, and only the view, sort and
   await assertSucceeds(adm.doc('deskPrefs/adm').delete());
 });
 
+test("the bug desk's saved replies: the admins' own, named, with who saved them", async () => {
+  const adm = as('adm', { admin: true }), mo = as('mo', { mod: true }), c = o => ({ ti: 'Please reload', x: 'Thank you, {player}. Please reload.', by: 'adm', t: Date.now(), ...o });
+  await assertSucceeds(adm.doc('deskCanned/c1').set(c()));
+  await assertSucceeds(as('yal', { admin: true }).collection('deskCanned').get());           // the whole team's
+  await assertFails(mo.collection('deskCanned').get());
+  await assertFails(mo.doc('deskCanned/c2').set(c({ by: 'mo' })));
+  await assertFails(as('bob').doc('deskCanned/c2').get());
+  await assertFails(adm.doc('deskCanned/c2').set(c({ by: 'yal' })));                          // signed as another
+  await assertFails(adm.doc('deskCanned/c2').set(c({ ti: '' })));
+  await assertFails(adm.doc('deskCanned/c2').set(c({ x: 'x'.repeat(2001) })));
+  await assertFails(adm.doc('deskCanned/c2').set(c({ extra: 1 })));
+  await assertSucceeds(as('yal', { admin: true }).doc('deskCanned/c1').delete());
+});
+
 test('a summary may count a holiday after the save (e), up to 32 days past it and never before', async () => {
   const day = 864e5, tryE = (uid, e) => { const n = nation('Holiday ' + uid); return save(as(uid), uid, n, { summary: summaryOf(n, { e: typeof e === 'function' ? e(n.updatedAt) : e }) }); };
   await assertSucceeds(tryE('h1', t => t + 20 * day));
