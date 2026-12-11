@@ -183,6 +183,26 @@ try {
   await page.selectOption('#cx-us', 'city'); await sleep(300);
   check('By city groups them under each city', await page.locator('.cx-upl .cx-ug').count() >= 3);
   await page.screenshot({ path: path.join(OUT, 'cities-redesign-upgrades.png'), fullPage: true });
+  /* more orders, and one colour at a time (the owner, 11 December 2026): every shown row looked up in cxUpRows */
+  const upOpts = await page.evaluate(() => [...document.querySelectorAll('#cx-us option')].map(o => o.value + '=' + o.textContent));
+  check('the sort offers most expensive, highest colour and each colour alone', ['dear=Most expensive first', 'high=Highest colour first', 'c1=Only grey', 'c2=Only green', 'c3=Only blue', 'c4=Only purple', 'c5=Only gold (and retools)'].every(v => upOpts.includes(v)), upOpts.join(' | '));
+  const shown = () => page.evaluate(() => { const R = window.EDICTUM_PROBE.CXV().cxUpRows(window.__game.S.nation, Date.now());
+    return [...document.querySelectorAll('.cx-upl .cx-ur [data-act="cx-bpgo"]')].map(b => { const r = R.find(x => x.ct.id === b.dataset.id && x.k === b.dataset.k); return r ? { kind: r.kind, u: r.u || 9, tot: r.tot } : null; }); });
+  const all = (await shown()).length;
+  await page.selectOption('#cx-us', 'dear'); await sleep(300);
+  const dear = await shown();
+  check('Most expensive first puts the dearest on top', dear.length === all && dear.every(r => r) && dear.every((r, i) => !i || dear[i - 1].tot >= r.tot), dear.map(r => r && r.tot).join(','));
+  await page.selectOption('#cx-us', 'high'); await sleep(300);
+  const high = await shown();
+  check('Highest colour first puts the retools, then gold, on top', high.length === all && high.every(r => r) && high.every((r, i) => !i || high[i - 1].u >= r.u), high.map(r => r && r.u).join(','));
+  let parts = 0;
+  for (let lv = 1; lv <= 5; lv++) {
+    await page.selectOption('#cx-us', 'c' + lv); await sleep(250);
+    const only = await shown(); parts += only.length;
+    check(`Only ${['grey', 'green', 'blue', 'purple', 'gold'][lv - 1]} shows that colour alone${lv === 5 ? ', with the retools' : ''}`, only.every(r => r && (r.kind === 'up' ? r.u === lv : lv === 5)) && only.every((r, i) => !i || only[i - 1].tot <= r.tot), only.map(r => r && r.kind + r.u).join(','));
+  }
+  check('the five colours together are every row', all > 0 && parts === all, `${parts} of ${all}`);
+  await page.selectOption('#cx-us', 'city'); await sleep(300);
   /* two chosen, ordered together */
   const pick = await page.evaluate(() => [...document.querySelectorAll('.cx-ur-x:not([disabled])')].slice(0, 2).map(x => x.dataset.id));
   for (const id of pick) await page.click(`.cx-ur-x[data-id="${id}"]`);
