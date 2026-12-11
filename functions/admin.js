@@ -514,15 +514,35 @@ async function setMod(db, actor, data) {
   const claims = { ...(u.customClaims || {}) };
   if (on && claims.admin === true) throw new HttpsError('failed-precondition', 'That player is already an admin.');
   const wasAmb = on && claims.amb === true;
-  if (on) { claims.mod = true; delete claims.amb; } else delete claims.mod;
+  if (on) { claims.mod = true; delete claims.amb; } else { delete claims.mod; delete claims.desk; }
   await getAuth().setCustomUserClaims(uid, claims);
   if (on) await db.doc('staff/' + uid).set({ t: Date.now(), m: true });
   else if (claims.admin !== true) await db.doc('staff/' + uid).delete();
+  if (!on) await Promise.all([db.doc('deskStaff/' + uid).delete(), db.doc('deskView/' + uid).delete()]);
   if (wasAmb) await db.doc('ambassadors/' + uid).delete();
   const nation = await db.doc('nations/' + uid).get();
   await db.collection('adminAudit').doc().set({ actor, action: on ? 'mod_appointed' : 'mod_removed', target: uid, ...(nation.exists ? { name: text(nation.get('name'), 80) } : {}),
     reason: on ? 'Appointed as moderator' : 'No longer a moderator', outcome: 'completed', at: FieldValue.serverTimestamp() });
   return { uid, mod: on };
+}
+/* an admin gives a moderator the bug desk (docs/bug-desk.md, part 3), or takes it away: the custom claim desk beside
+   mod (firestore.rules isDesk; their game sees it at the next load) and deskStaff/<uid> {t, by}, which lists them among
+   the desk's staff (its owner picker). Standing down as a moderator takes the desk too (setMod). */
+async function setDesk(db, actor, data) {
+  const uid = id(data.uid), on = data.on === true;
+  if (!uid) throw new HttpsError('invalid-argument', 'Choose a moderator.');
+  let u;
+  try { u = await getAuth().getUser(uid); } catch (e) { throw new HttpsError('not-found', 'No such player.'); }
+  const claims = { ...(u.customClaims || {}) };
+  if (on && claims.mod !== true) throw new HttpsError('failed-precondition', claims.admin === true ? 'Admins have the bug desk already.' : 'Only a moderator can be given the bug desk.');
+  if (on) claims.desk = true; else delete claims.desk;
+  await getAuth().setCustomUserClaims(uid, claims);
+  if (on) await db.doc('deskStaff/' + uid).set({ t: Date.now(), by: actor });
+  else await Promise.all([db.doc('deskStaff/' + uid).delete(), db.doc('deskView/' + uid).delete()]);
+  const nation = await db.doc('nations/' + uid).get();
+  await db.collection('adminAudit').doc().set({ actor, action: on ? 'desk_given' : 'desk_taken', target: uid, ...(nation.exists ? { name: text(nation.get('name'), 80) } : {}),
+    reason: on ? 'Given the bug desk' : 'The bug desk taken away', outcome: 'completed', at: FieldValue.serverTimestamp() });
+  return { uid, desk: on };
 }
 /* an admin appoints an Edictum Ambassador, or stands one down: the custom claim amb (their game sees it at the next load)
    and ambassadors/<uid> {t}, which shows every player the blue Ambassador pill at once. An ambassador may only silence
@@ -620,8 +640,9 @@ async function ambNoteAct(db, actor, data) {
   return { id, state };
 }
 async function modsList(db) {
-  const qs = await db.collection('staff').where('m', '==', true).get();
-  const rows = await Promise.all(qs.docs.map(async d => { const n = await db.doc('nations/' + d.id).get(); return { uid: d.id, name: text(n.get('name'), 80), reg: text(n.get('reg'), 40), t: +d.get('t') || 0 }; }));
+  const [qs, desk] = await Promise.all([db.collection('staff').where('m', '==', true).get(), db.collection('deskStaff').get()]);
+  const onDesk = new Set(desk.docs.map(d => d.id));
+  const rows = await Promise.all(qs.docs.map(async d => { const n = await db.doc('nations/' + d.id).get(); return { uid: d.id, name: text(n.get('name'), 80), reg: text(n.get('reg'), 40), t: +d.get('t') || 0, desk: onDesk.has(d.id) }; }));
   return { mods: rows };
 }
 async function mutate(db, actor, data) {
@@ -897,6 +918,7 @@ export const adminConsole = onCall({ region: 'europe-west1', maxInstances: 5, me
     throw new HttpsError('permission-denied', 'The moderator preview is read-only.');
   }
   if (d.op === 'setMod') return setMod(db, actor, d);
+  if (d.op === 'setDesk') return setDesk(db, actor, d);
   if (d.op === 'setAmb') return setAmb(db, actor, d);
   if (d.op === 'setWiki') return setWiki(db, actor, d);
   if (d.op === 'gifCfg') return gifCfgRead(db);

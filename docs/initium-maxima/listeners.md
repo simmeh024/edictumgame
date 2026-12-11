@@ -105,6 +105,9 @@ Operation Initium Maxima, idea 10 (11 December 2026). Each listener the game kee
 | relations.replies | relations | One topic's replies | while it is shown | when it is no longer shown |
 | relations.queue | relations | One relation's queue | while it is shown | when it is no longer shown |
 | reach.role | reach | The player's Forbidden Reach role | role | never |
+| reach.grants | reach | Tester tools' grants to a test nation (the Reach alone) | load, in a test session | account |
 | letters.inbox | letters | Letters to the player (src/shim.js) | engage, plus 1.5 s | account |
 | letters.seen | letters | Read receipts (src/shim.js) | the read-receipts setting | when the setting is switched off |
 | bugs.letters | bugs | Staff answers to the player's bug reports (src/shim.js) | load, for the messages list | account |
+| desk.peers | desk | Which ticket each of the bug desk's staff has open (deskView/, docs/bug-desk.md part 3) | page (Bug reports) | leaving the page |
+| desk.inbox | desk | Tickets given to the staff member and notes that name them (deskInbox/<uid>/items) | load, for an admin or desk moderator | account |

@@ -8,6 +8,8 @@
 //     database for nothing, and the player’s own nation and its copy in this browser are left exactly as they were;
 //   - the way home brings the player back to their own nation, in the session that was waiting on its own Firebase app;
 //   - an admin’s own test account has the Reach’s own tools in there (the claim fra) and not the real world’s;
+//   - its tester tools (PR 12): gold, materials and a research era granted from the banner's page, taken by the game at
+//     once or the next time it opens, and a reset that founds the nation again;
 //   - nothing fades in the Reach, and the saves made in there keep the tester’s own nation awake (PR 8b).
 // The server’s side of all this is test/forbidden-enter-acct.test.mjs; the page’s, test/forbidden-enter.test.mjs.
 // The emulator loads firebase.json’s rules for (default) only, so this puts firestore.forbidden.rules on forbidden, as
@@ -248,6 +250,49 @@ check('and it is no admin of the real world: the portal is not its own', !(await
 await goTo(O, 'admin-forbidden');
 await sleep(600);
 check('the admin portal, typed in, is not theirs in there', !(await O.$('.fbra-t')) && !/Testers/.test(await text(O, 'main')), await view(O));
+
+/* ── 5b. tester tools (part 0, PR 12): from the admin's own test account, to its own nation and to the tester's ── */
+const toastsOf = p => p.evaluate(() => [...document.querySelectorAll('.toast')].map(t => t.textContent).join(' | '));
+const logOf = p => p.evaluate(() => (G.S.nation && G.S.nation.log || []).filter(l => l.k === 'frgift').map(l => l.a));
+const ownFr = await O.evaluate(() => G.S.uid);
+await goTo(O, 'nation');
+await until(async () => (await view(O)) === 'nation', 15000);
+check('the banner offers an admin’s own test account the tester tools', await until(async () => !!(await O.$('.fr-bar [data-act="frt-go"]')), 15000));
+await O.click('.fr-bar [data-act="frt-go"]');
+check('on a page of their own', await until(async () => (await view(O)) === 'frtools' && !!(await O.$('.frt')), 15000), await view(O));
+const picks = await O.$$eval('#frt-pick option', os => os.map(o => [o.value, o.textContent]));
+check('with every test nation of the Reach to choose, their own first', picks[0] && picks[0][1] === 'Ownerland (yours)' && picks.some(x => x[0] === frUid && x[1] === 'Testerland'), JSON.stringify(picks));
+await O.fill('#frt-gold', '12');
+await O.click('[data-act="frt-gold"]');
+check('a grant of gold is sent', await until(async () => /12 gold bars granted for Ownerland/.test(await text(O, '.frt')), 20000), await text(O, '.frt'));
+check('and their own game takes it at once, with a line in its record', await until(async () => (await logOf(O)).some(a => /12 gold bars/.test(a)), 20000), JSON.stringify(await logOf(O)));
+check('the bars are in its treasury', await until(() => O.evaluate(() => ((G.S.nation.au || {}).v || 0) >= 12), 10000), JSON.stringify(await O.evaluate(() => G.S.nation.au)));
+/* (the game shows one toast at a time: this one may wait behind others) */
+check('and the tester is told', await until(async () => /An admin granted Ownerland 12 gold bars/.test(await toastsOf(O)), 25000), await toastsOf(O));
+await O.fill('#frt-food', '300'); await O.fill('#frt-iron', '40');
+await O.click('[data-act="frt-mat"]');
+check('materials too, as far as the stockpile takes them', await until(async () => (await logOf(O)).length >= 2, 20000), JSON.stringify(await logOf(O)));
+await O.selectOption('#frt-era', '3');
+await O.click('[data-act="frt-era"]');
+check('a research era waits for the National Laboratory, and says so', await until(async () => /applied once your National Laboratory is founded/.test(await toastsOf(O)), 30000), await toastsOf(O));
+check('and is not taken yet', await O.evaluate(() => (G.S.nation.frgd || []).length === 2), JSON.stringify(await O.evaluate(() => G.S.nation.frgd)));
+const ownG = ((await frGet('frGrant/' + ownFr)) || {}).fields;
+check('the grants are in the Reach’s database', !!ownG && ownG.g.arrayValue.values.map(v => v.mapValue.fields.k.stringValue).join() === 'gold,mat,era', JSON.stringify(ownG || null).slice(0, 300));
+check('and none in the real world’s', (await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/frGrant/${ownFr}`, { headers: OWNER })).status === 404);
+/* the tester's game is closed: the grant waits for it (checked when they come back in, part 6) */
+await O.selectOption('#frt-pick', frUid);
+await O.fill('#frt-gold', '5');
+await O.click('[data-act="frt-gold"]');
+check('a grant to the other tester is sent too', await until(async () => /5 gold bars granted for Testerland/.test(await text(O, '.frt')), 20000), await text(O, '.frt'));
+/* a reset of the admin's own test nation: dissolved, and founded again at once */
+await O.selectOption('#frt-pick', ownFr);
+const foundedWas = await O.evaluate(() => G.S.nation.founded);
+await O.click('[data-act="frt-reset-ask"]');
+await O.click('[data-act="frt-reset"]');
+check('a reset dissolves the admin’s test nation, and the Ministry founds it again', await until(async () => { const f = await O.evaluate(() => G.S.nation && G.S.nation.founded); return f > foundedWas && (await who(O)).nation === 'Ownerland'; }, 45000), JSON.stringify(await who(O)));
+check('and the new nation takes none of the old one’s grants', await until(() => O.evaluate(() => !(G.S.nation.log || []).some(l => l.k === 'frgift') && !((G.S.nation.au || {}).v >= 12)
+  /* the four grants before the reset, carried over as taken */ && (G.S.nation.frgd || []).length >= 4), 15000), JSON.stringify(await O.evaluate(() => ({ frgd: G.S.nation.frgd, au: G.S.nation.au }))));
+await O.screenshot({ path: OUT + '/forbidden-tester-tools.png', fullPage: true });
 await goTo(O, 'forbidden');
 await until(async () => !!(await O.$('[data-act="fbr-leave"]')), 15000);
 check('the way home takes the admin home', await press(O, '[data-act="fbr-leave"]', 'the admin’s way home'));
@@ -264,6 +309,8 @@ await until(async () => (await view(P)) === 'trade', 15000);
 check('the switch takes the tester into the Reach', await press(P, '.side-foot .fr-sw [data-v="fr"]', 'the switch in'));
 await ready(P);
 check('to the test nation that is already there, not a new one', await until(async () => (await reg(P)) === FR && (await who(P)).nation === 'Testerland', 30000) && (await who(P)).uid === frUid, JSON.stringify(await who(P)));
+check('where the admin’s grant waiting for it is taken at once, with a line in its record', await until(() => P.evaluate(() => (G.S.nation.log || []).some(l => l.k === 'frgift' && /5 gold bars/.test(l.a))), 25000));
+check('and a tester’s banner has no tester tools', !(await P.$('.fr-bar [data-act="frt-go"]')));
 await goTo(P, 'region');
 await until(async () => (await view(P)) === 'region' && !!(await P.$('.fr-bar .fr-pill')), 15000);
 check('the banner’s own pill takes them home', await press(P, '.fr-bar .fr-pill', 'the switch home'));
@@ -563,7 +610,10 @@ check('the real world’s records hold none of it: no report, no letter, no conv
   && (await defList(`bugLetters/${frUid}/items`)).length === 0 && (await defList(`bugThreads/${tid}/items`)).length === 0);
 check('and the real report is untouched', (await defGet('bugs/' + realId))?.fields?.st?.stringValue === 'new');
 /* the tester, still in the Reach, is told at their next load and reads the team's note on their own page */
-const toasts = p => p.evaluate(() => [...document.querySelectorAll('.toast')].map(t => t.textContent).join(' | '));
+/* the notice comes 7 s after the load and stays about 11 s (src/shim.js bugsCheck): on a slow runner the Reach can take
+   longer than that to say the tester is in, so every notice since the load is kept, not only those still showing */
+const toasts = p => p.evaluate(() => [...(window.__toastsSeen || []), ...[...document.querySelectorAll('.toast')].map(t => t.textContent)].join(' | '));
+await P.addInitScript(() => { window.__toastsSeen = []; new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.classList && n.classList.contains('toast')) window.__toastsSeen.push(n.textContent); }).observe(document, { childList: true, subtree: true }); });
 await goTo(P, 'nation');
 await P.reload(); await ready(P);
 await until(async () => (await reg(P)) === FR && (await who(P)).in === true, 30000);

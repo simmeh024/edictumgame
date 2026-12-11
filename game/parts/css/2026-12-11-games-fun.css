@@ -1,0 +1,229 @@
+/* the Games, round four: skill drills, the novelty event and its vote, friends and rivals, the wooden spoon */
+.g4-sk{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px}
+.g4-sk .chip{margin-left:0}
+.g4-skc{border-color:var(--accent);color:var(--ink)}
+.g4-nv .h2,.g4-cnv h3,.g4-nvc .lbl-h{display:flex;align-items:center;gap:8px}
+.g4-cup{width:22px;height:22px;flex:none}
+.g4-nv-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;margin:10px 0}
+.g4-nv-row .num{font-size:18px}
+.g4-vl{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.g4-vb{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;min-height:96px;padding:12px 14px;text-align:left;border:1px solid var(--rule-2);border-radius:6px;background:var(--sheet);color:var(--ink);cursor:pointer;font:inherit}
+.g4-vb:hover{border-color:var(--accent)}
+.g4-vb.on{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.g4-vb .g4-vc{margin-top:auto;font-size:12.5px;color:var(--ink-2)}
+.g4-fr .g4-box{margin-top:12px;padding:14px 16px;border:1px solid var(--rule);border-radius:6px;background:var(--sheet)}
+.g4-fr .h3{margin:0 0 6px;font-size:16px}
+.g4-form{flex-wrap:wrap;align-items:flex-end;gap:10px 12px;margin-top:10px}
+.g4-form .field{min-width:150px;flex:1 1 150px;margin:0}
+.g4-ul{margin:8px 0 0;padding-left:18px;font-size:14px}
+.g4-got{margin:12px 0 0;font-size:14px}
+.g4-dt{border-style:dashed}
+.g4-spoon{display:flex;align-items:center;gap:6px;margin:8px 0 0;padding-top:8px;border-top:1px dashed var(--rule-2);font-size:13px;color:var(--ink-2)}
+.g4-spoon>span:not(.num){flex:1;min-width:0}
+.g4-spoon .num{margin-left:auto;white-space:nowrap}
+.g4-spi{width:18px;height:18px;flex:none}
+.g4-cday li .g4-spi{vertical-align:-4px;margin-right:4px}
+.g4-cw{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0 0}
+/* the novelty sits beside the podiums, not among them (the ceremony and last week's cards are counted by event) */
+.g4-cnv{opacity:0;animation:gcIn .5s ease-out forwards;animation-delay:calc(var(--d)*.55s + .15s)}
+.g4-cnv h3{justify-content:center;font-size:14px;margin:0 0 8px;text-align:center}
+.g4-nvc{padding:14px 16px;background:var(--sheet);border:1px solid var(--rule);border-radius:4px}
+@media (prefers-reduced-motion:reduce){.g4-cnv{animation:none;opacity:1;transform:none}}
+.g4-cw svg{width:36px;height:24px;flex:none}
+.g4-nvc{border-color:#9B6CC9}
+/* the drill: a coloured header badge, a stage tinted in the event's colour (--g4c), and four kinds of play */
+.g4-dr{--g4c:#2E86AB;--g4ok:#3FA46A;--g4bad:#D0644A}
+.g4-dr .gc-in>p{margin:8px 0}
+.g4-dh{display:flex;align-items:center;gap:14px}
+.g4-dht{flex:1;min-width:0}
+.g4-dht h2{margin:2px 0 0}
+.g4-badge{display:grid;place-items:center;flex:none;width:50px;height:50px;border-radius:50%;background:var(--g4c);color:#fff;box-shadow:0 0 0 4px color-mix(in srgb,var(--g4c) 22%,transparent),0 6px 14px color-mix(in srgb,var(--g4c) 35%,transparent)}
+.g4-badge .g4-ico{width:28px;height:28px}
+.g4-runs{flex:none}
+.g4-pips{display:inline-flex;gap:5px;vertical-align:middle}
+.g4-pips i{width:10px;height:10px;border-radius:50%;border:2px solid color-mix(in srgb,var(--g4c) 55%,var(--rule-2));background:transparent}
+.g4-pips i.on{background:var(--g4c);border-color:var(--g4c)}
+.g4-stage{position:relative;margin:16px 0 6px;padding:16px;border:1px solid color-mix(in srgb,var(--g4c) 28%,var(--rule));border-radius:14px;overflow:hidden;
+  background:radial-gradient(120% 80% at 50% 115%,color-mix(in srgb,var(--g4c) 24%,transparent),transparent 70%),repeating-linear-gradient(135deg,transparent 0 14px,color-mix(in srgb,var(--g4c) 5%,transparent) 14px 15px),color-mix(in srgb,var(--g4c) 6%,var(--sheet))}
+.g4-stage.g4-idle{opacity:.85}
+.g4-how{font-weight:550}
+.g4-dr .btn.g4-go,.g4-dr .btn.g4-big,.g4-dr .btn.g4-go:hover,.g4-dr .btn.g4-big:hover,.g4-dr .btn.g4-go:focus,.g4-dr .btn.g4-big:focus{background:var(--g4c);border-color:var(--g4c);color:#fff}
+.g4-dr .btn.g4-go:hover,.g4-dr .btn.g4-big:hover{filter:brightness(1.1)}
+.g4-big{min-width:170px;min-height:54px;font-size:18px;border-radius:27px;box-shadow:0 6px 16px color-mix(in srgb,var(--g4c) 35%,transparent);transition:transform .06s}
+.g4-big:active{transform:scale(.96)}
+.g4-pop{position:absolute;left:50%;top:14px;transform:translateX(-50%);font:800 22px/1 var(--f-body);letter-spacing:.01em;color:var(--g4c);opacity:0;pointer-events:none;white-space:nowrap;text-shadow:0 2px 0 var(--sheet)}
+.g4-pick .g4-pop{top:30px}
+.g4-pop.good{color:var(--g4ok)}.g4-pop.bad{color:var(--g4bad)}
+.g4-pop.show{animation:g4Pop .75s ease-out}
+@keyframes g4Pop{0%{opacity:0;transform:translate(-50%,8px) scale(.7)}25%{opacity:1;transform:translate(-50%,0) scale(1.12)}70%{opacity:1;transform:translate(-50%,-4px) scale(1)}100%{opacity:0;transform:translate(-50%,-14px) scale(1)}}
+/* the needle: a gauge with a green arc */
+.g4-gauge{display:block;width:100%;max-width:420px;margin:0 auto;overflow:visible}
+.g4-g-track{fill:none;stroke:color-mix(in srgb,var(--ink) 10%,transparent);stroke-width:20;stroke-linecap:round}
+.g4-g-zone{fill:none;stroke:var(--g4ok);stroke-width:20;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--g4ok) 60%,transparent))}
+.g4-g-ticks line{stroke:color-mix(in srgb,var(--ink) 35%,transparent);stroke-width:2;stroke-linecap:round}
+.g4-g-ic{color:var(--g4c);opacity:.55}
+.g4-g-needle path{fill:var(--ink);filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
+.g4-g-hub{fill:var(--g4c);stroke:var(--sheet);stroke-width:3}
+.g4-gauge.hit .g4-g-zone{animation:g4Glow .6s ease-out}
+.g4-gauge.miss .g4-g-needle path{fill:var(--g4bad)}
+.g4-gauge.miss{animation:g4Shake .35s}
+@keyframes g4Glow{0%{stroke-width:20}40%{stroke-width:30;filter:drop-shadow(0 0 14px var(--g4ok))}100%{stroke-width:20}}
+@keyframes g4Shake{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+/* the beat: rings close on the target, a light for every beat */
+.g4-bt{position:relative;display:grid;place-items:center;height:170px}
+.g4-rings{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.g4-ring-a{grid-area:1/1;width:76px;height:76px;border-radius:50%;border:4px solid var(--g4c);opacity:0;animation:g4Close linear forwards}
+.g4-ring-a.lead{border-style:dashed;border-color:color-mix(in srgb,var(--ink) 40%,transparent)}
+@keyframes g4Close{0%{transform:scale(2.4);opacity:0}25%{opacity:.5}92%{opacity:1}100%{transform:scale(1);opacity:0}}
+.g4-target{position:relative;display:grid;place-items:center;width:76px;height:76px;border-radius:50%;background:var(--sheet);border:4px solid var(--g4c);color:var(--g4c);box-shadow:0 4px 14px color-mix(in srgb,var(--g4c) 30%,transparent)}
+.g4-tc .g4-ico{width:34px;height:34px;display:block}
+.g4-cnt{position:absolute;inset:0;display:grid;place-items:center;font:800 30px/1 var(--f-body);color:var(--ink);background:transparent}
+.g4-cnt:empty{display:none}
+.g4-cnt:not(:empty)~.g4-tc,.g4-target:has(.g4-cnt:not(:empty)) .g4-tc{opacity:0}
+.g4-target.on{animation:g4Thump .28s ease-out}
+.g4-target.tap{background:color-mix(in srgb,var(--g4c) 22%,var(--sheet))}
+@keyframes g4Thump{0%{transform:scale(1.16)}100%{transform:scale(1)}}
+.g4-dots{display:flex;justify-content:center;gap:8px;margin-top:6px}
+.g4-dots i{width:14px;height:14px;border-radius:50%;background:color-mix(in srgb,var(--ink) 12%,transparent);transition:background .15s,transform .15s}
+.g4-dots i.p{background:var(--g4ok);transform:scale(1.15)}
+.g4-dots i.g{background:#E4B83C}
+.g4-dots i.m{background:var(--g4bad)}
+/* the pick: cards pop up with a fuse */
+.g4-pk{position:relative}
+.g4-tbar{height:6px;border-radius:3px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden;margin-bottom:10px}
+.g4-tbar i{display:block;height:100%;width:100%;background:var(--g4c);border-radius:3px;transform-origin:left}
+.g4-tbar i.run{animation:g4Drain linear forwards}
+@keyframes g4Drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.g4-tally{display:flex;justify-content:flex-end;gap:14px;margin:-2px 0 8px;font:600 13px/1 var(--f-mono)}
+.g4-ok{color:var(--g4ok)}.g4-no{color:var(--g4bad)}
+.g4-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.g4-cell{position:relative;min-height:70px;padding:8px 6px;border:1px dashed color-mix(in srgb,var(--g4c) 30%,var(--rule));border-radius:10px;background:color-mix(in srgb,var(--sheet) 60%,transparent);color:var(--ink);font:650 15px/1.2 var(--f-body);cursor:pointer;overflow:hidden}
+.g4-cell:disabled{cursor:default}
+.g4-cell.up{border:1px solid color-mix(in srgb,var(--g4c) 45%,var(--rule-2));background:var(--sheet);box-shadow:0 6px 14px rgba(0,0,0,.12),inset 0 3px 0 var(--g4c);animation:g4In .22s cubic-bezier(.3,1.6,.6,1)}
+.g4-wd{display:block;text-align:center}
+.g4-fuse{position:absolute;left:0;bottom:0;height:4px;width:100%;background:var(--g4c);transform-origin:left;transform:scaleX(0)}
+.g4-cell.up .g4-fuse{animation:g4Drain var(--life,1150ms) linear forwards}
+.g4-cell.ok{background:color-mix(in srgb,var(--g4ok) 18%,var(--sheet));border-color:var(--g4ok)}
+.g4-cell.ok::after,.g4-cell.no::after{position:absolute;top:4px;right:7px;font-weight:800}
+.g4-cell.ok::after{content:'✓';color:var(--g4ok)}
+.g4-cell.no{background:color-mix(in srgb,var(--g4bad) 16%,var(--sheet));border-color:var(--g4bad);animation:g4Shake .3s}
+.g4-cell.no::after{content:'✗';color:var(--g4bad)}
+.g4-cell.ok .g4-fuse,.g4-cell.no .g4-fuse{animation:none;transform:scaleX(0)}
+@keyframes g4In{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+/* the memory: a card shows each step, four coloured tiles to repeat it */
+.g4-show{display:grid;place-items:center;min-height:86px}
+.g4-card{display:inline-flex;align-items:center;gap:10px;min-width:160px;min-height:60px;justify-content:center;padding:10px 18px;border-radius:12px;background:var(--sheet);box-shadow:0 6px 16px rgba(0,0,0,.12);font:700 20px/1.1 var(--f-body)}
+.g4-card:empty{visibility:hidden}
+.g4-card.flip{animation:g4Flip .3s ease-out}
+.g4-cg svg{width:26px;height:26px;display:block}
+@keyframes g4Flip{from{transform:rotateX(90deg)}to{transform:none}}
+.g4-prog{display:flex;justify-content:center;gap:6px;min-height:10px;margin:2px 0 12px}
+.g4-prog i{width:10px;height:10px;border-radius:50%;background:color-mix(in srgb,var(--ink) 12%,transparent)}
+.g4-prog i.p{background:var(--g4ok)}.g4-prog i.m{background:var(--g4bad)}
+.g4-keys{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.g4-key{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:84px;padding:8px 4px;border:0;border-radius:12px;background:var(--k);color:#fff;font:650 13.5px/1.15 var(--f-body);cursor:pointer;
+  box-shadow:inset 0 -4px 0 rgba(0,0,0,.18);filter:saturate(.55) brightness(.92);transition:filter .12s,transform .12s,box-shadow .12s}
+.g4-key .g4-kg svg{width:26px;height:26px;display:block;color:rgba(255,255,255,.92)}
+.g4-mm.ask .g4-key,.g4-stage.ask .g4-key{filter:none}
+.g4-key:disabled{cursor:default}
+.g4-key.lit{filter:saturate(1.15) brightness(1.15);transform:scale(1.07);box-shadow:0 0 0 4px color-mix(in srgb,var(--k) 35%,transparent),0 0 22px var(--k)}
+.g4-key.good{animation:g4Thump .25s ease-out}
+.g4-key.bad{animation:g4Shake .3s}
+/* Build the machine: a blueprint beside a pegboard; parts fly from one to the other */
+.g4-mk{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px;align-items:start}
+.g4-mk .g4-tbar{grid-column:1/-1;margin-bottom:0}
+.g4-mach{position:relative;padding:8px 10px 10px;border-radius:10px;color:#fff;overflow:hidden;
+  background:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px) 0 0/12px 12px,linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px) 0 0/12px 12px,
+  linear-gradient(rgba(255,255,255,.12) 1px,transparent 1px) 0 0/60px 60px,linear-gradient(90deg,rgba(255,255,255,.12) 1px,transparent 1px) 0 0/60px 60px,#1D4F7C;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),inset 0 0 40px rgba(0,0,0,.25)}
+.g4-mhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font:600 12px/1.2 var(--f-mono);letter-spacing:.04em;text-transform:uppercase;color:rgba(255,255,255,.75)}
+.g4-mcount b{font-size:16px;color:#fff}
+.g4-mach .g4-tally{margin:0}
+.g4-mach .g4-ok{color:#9BE3B4}.g4-mach .g4-no{color:#FFB4A2}
+.g4-msvg{display:block;width:100%;height:auto;margin-top:4px;overflow:visible}
+.g4-bp *{fill:none;stroke:rgba(255,255,255,.82);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.g4-bp .g4-bench{stroke-width:2.5}
+.g4-bp .g4-plate,.g4-bp .g4-boiler{fill:rgba(255,255,255,.07)}
+.g4-bp .g4-pipe{stroke-width:5;stroke:rgba(255,255,255,.55)}
+.g4-bp .g4-gface{fill:rgba(255,255,255,.1)}
+.g4-bp .g4-gscale{stroke:#9BE3B4;stroke-width:2.5}
+.g4-bp .g4-axle{stroke-dasharray:3 3;stroke:rgba(255,255,255,.5)}
+.g4-bp .g4-bulb{fill:rgba(255,255,255,.08);transition:fill .3s}
+.g4-gneedle{transform-box:view-box;transform-origin:205px 93px;transform:rotate(-120deg);transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
+.g4-gneedle path{stroke:#FF8A65;stroke-width:2.5;stroke-linecap:round;fill:none}.g4-gneedle circle{fill:#FF8A65}
+.g4-slot:not(.on) .g4-sa *{fill:none!important;stroke:rgba(255,255,255,.5)!important;stroke-width:1.1!important;stroke-dasharray:2.5 2}
+.g4-slot:not(.on) .g4-sa{opacity:.85}
+.g4-slot.coming .g4-sa *{stroke:#fff!important}
+.g4-cl,.g4-sa{transform-box:fill-box;transform-origin:center}
+.g4-slot.on .g4-cl{filter:drop-shadow(0 0 1.2px rgba(255,255,255,.95))}
+.g4-rkeep{margin:10px auto 0;max-width:380px}
+.g4-rkeep .g4-mhead .g4-tally{display:none}
+.g4-slot.on .g4-cl{animation:g4Clunk .4s cubic-bezier(.3,1.8,.5,1)}
+@keyframes g4Clunk{0%{transform:scale(1.35)}100%{transform:none}}
+.g4-slot.on .g4-spin{animation:g4Spin 5s linear infinite}
+.g4-slot.on .g4-spin.g4-r{animation-name:g4SpinR;animation-duration:3.3s}
+.g4-slot.on .g4-boing{animation:g4Boing 1.1s ease-in-out infinite;transform-origin:50% 100%}
+.g4-slot.on .g4-wheel{animation:g4Wheel 2.4s ease-in-out infinite}
+.g4-slot.on .g4-rock{animation:g4Rock 1.8s ease-in-out infinite;transform-origin:25% 90%}
+.g4-mach.done .g4-slot.on .g4-sa{animation-duration:1.1s}
+.g4-mach.done .g4-slot.on .g4-boing{animation-duration:.45s}
+.g4-mach.done .g4-slot.on .g4-rock{animation-duration:.6s}
+@keyframes g4Spin{to{transform:rotate(360deg)}}
+@keyframes g4SpinR{to{transform:rotate(-360deg)}}
+@keyframes g4Boing{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.78)}}
+@keyframes g4Wheel{0%,100%{transform:rotate(-25deg)}50%{transform:rotate(25deg)}}
+@keyframes g4Rock{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(9deg)}}
+.g4-mach.done .g4-bp .g4-bulb{fill:#FFE27A;stroke:#FFF3C4;filter:drop-shadow(0 0 10px #FFD54F) drop-shadow(0 0 22px rgba(255,213,79,.7))}
+.g4-mach.done .g4-bp .g4-fil{stroke:#B26A00}
+.g4-mach.wheeze .g4-bp .g4-bulb{animation:g4Flicker 1s steps(2) infinite}
+@keyframes g4Flicker{0%{fill:rgba(255,226,122,.75)}50%{fill:rgba(255,255,255,.08)}}
+.g4-mach.done{animation:g4Hum .12s linear 8}
+@keyframes g4Hum{50%{transform:translate(.6px,-.6px)}}
+.g4-mach.sputter{animation:g4Shake .35s}
+.g4-mach.dead .g4-msvg{filter:grayscale(.6) brightness(.85)}
+.g4-puff{fill:rgba(255,255,255,.75);transform-box:fill-box;transform-origin:center;animation:g4Puff 1.2s ease-out forwards}
+.g4-puff.soot{fill:rgba(40,40,40,.8)}
+@keyframes g4Puff{0%{transform:translate(0,0) scale(.4);opacity:.9}100%{transform:translate(var(--dx),-24px) scale(2);opacity:0}}
+/* the pegboard, and part tags hung on it */
+.g4-peg{gap:8px;padding:8px;border-radius:10px;background:radial-gradient(circle,rgba(60,35,10,.35) 1.6px,transparent 2.2px) 7px 7px/14px 14px,linear-gradient(#D8B98A,#C9A670);box-shadow:inset 0 0 0 1px rgba(90,60,20,.35),inset 0 -12px 24px rgba(90,60,20,.18)}
+.g4-peg .g4-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:78px;padding:10px 4px 8px;border:1px dashed rgba(90,60,20,.3);background:transparent;font-size:13px}
+.g4-peg .g4-cell.up{background:#FBF7EE;color:#2B2116;border:1px solid rgba(90,60,20,.35);box-shadow:0 5px 10px rgba(60,35,10,.3),inset 0 3px 0 var(--g4c)}
+.g4-peg .g4-cell.up::before{content:'';position:absolute;top:4px;left:50%;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:#C9A670;box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}
+.g4-pa{display:block;width:40px;height:40px}
+.g4-pa:empty{display:none}
+.g4-pa svg{display:block;width:100%;height:100%}
+.g4-peg .g4-cell.up .g4-pa{animation:g4Swing .6s ease-out;transform-origin:50% -6px}
+@keyframes g4Swing{0%{transform:rotate(14deg)}40%{transform:rotate(-8deg)}70%{transform:rotate(3deg)}100%{transform:none}}
+.g4-peg .g4-cell.ok .g4-pa{visibility:hidden}
+.g4-peg .g4-cell.ok{background:color-mix(in srgb,var(--g4ok) 22%,#FBF7EE)}
+.g4-peg .g4-cell.no{background:color-mix(in srgb,var(--g4bad) 20%,#FBF7EE)}
+.g4-fly{position:absolute;z-index:6;pointer-events:none;transform-origin:center;transition:transform .45s cubic-bezier(.45,-0.25,.35,1.15);filter:drop-shadow(0 6px 6px rgba(0,0,0,.35))}
+.g4-fly svg{display:block;width:100%;height:100%}
+.g4-idle .g4-slot .g4-sa{animation:none!important}
+@media (max-width:560px){.g4-mk{grid-template-columns:1fr}.g4-peg .g4-cell{min-height:66px}.g4-pa{width:32px;height:32px}}
+@media (prefers-reduced-motion:reduce){.g4-slot.on .g4-cl,.g4-slot.on .g4-sa,.g4-mach.done,.g4-mach.sputter,.g4-mach.wheeze .g4-bp .g4-bulb,.g4-peg .g4-cell.up .g4-pa{animation:none!important}.g4-gneedle{transition:none}}
+/* the result: a ring fills, the number counts up, stars */
+.g4-result{display:flex;align-items:center;gap:20px;margin:16px 0 4px;padding:16px;border-radius:14px;background:color-mix(in srgb,var(--g4c) 7%,var(--sheet))}
+.g4-ringw{position:relative;flex:none;width:124px;height:124px}
+.g4-ringw .toast-cf{top:50%}
+.g4-ring{width:124px;height:124px;transform:rotate(-90deg)}
+.g4-ring-bg{fill:none;stroke:color-mix(in srgb,var(--ink) 10%,transparent);stroke-width:11}
+.g4-ring-fg{fill:none;stroke:var(--g4c);stroke-width:11;stroke-linecap:round;animation:g4Fill .85s cubic-bezier(.3,.7,.3,1)}
+@keyframes g4Fill{from{stroke-dashoffset:var(--c0)}}
+.g4-ring-n{position:absolute;inset:0;display:grid;place-items:center;grid-auto-flow:column;align-content:center;justify-content:center;font:700 16px/1 var(--f-body);color:var(--ink-2)}
+.g4-ring-n b{font:800 36px/1 var(--f-body);color:var(--ink)}
+.g4-rx{flex:1;min-width:0}
+.g4-stars{display:flex;gap:6px;margin-bottom:6px}
+.g4-star svg{width:30px;height:30px;display:block;fill:color-mix(in srgb,var(--ink) 12%,transparent)}
+.g4-star.on svg{fill:#E4B83C;filter:drop-shadow(0 2px 3px rgba(165,130,31,.45))}
+.g4-star.on{animation:g4Star .45s cubic-bezier(.3,1.7,.5,1) backwards;animation-delay:calc(.55s + var(--i)*.18s)}
+@keyframes g4Star{from{transform:scale(0) rotate(-40deg)}to{transform:none}}
+.g4-res{font-size:18px;margin:0 0 6px}
+.g4-best{margin:0;font-size:14px;line-height:1.6}
+.g4-bb{display:block;height:6px;margin:6px 0 8px;border-radius:3px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden}
+.g4-bb i{display:block;height:100%;background:var(--g4c);border-radius:3px}
+.g4-best .g4-pips{margin-right:6px}
+/* the Games page's skill button carries the event's icon */
+.g4-bi{width:16px;height:16px;margin:-3px 6px -3px -2px;vertical-align:middle;color:var(--g4c,var(--accent))}
+@media (prefers-reduced-motion:reduce){.g4-pop.show,.g4-gauge.hit .g4-g-zone,.g4-gauge.miss,.g4-target.on,.g4-cell.up,.g4-cell.no,.g4-card.flip,.g4-key.good,.g4-key.bad,.g4-star.on,.g4-ring-fg{animation:none}.g4-ring-a{animation-timing-function:steps(4)}}
+@media (max-width:560px){.g4-keys{grid-template-columns:repeat(2,1fr)}.g4-form .field{flex-basis:100%}.g4-vb{min-height:0}.g4-result{flex-direction:column;text-align:center}.g4-stars{justify-content:center}.g4-dh{gap:10px}.g4-badge{width:42px;height:42px}.g4-cell{min-height:62px;font-size:14px}}

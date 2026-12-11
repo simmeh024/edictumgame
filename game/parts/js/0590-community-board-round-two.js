@@ -653,7 +653,7 @@ EXT_PAGES.push('bugs');NAV_LABELS.bugs='Report a bug';
 NAV_WORDS.bugs='bug report problem broken error glitch crash wrong screenshot feedback';
 VIEWS_EXT.bugs=()=>bgView();
 ADM_VIEWS.push('admin-bugs');
-shell=(f=>function(){if(S.view==='admin-bugs'&&S.isOwner)return bgaView();return f.apply(this,arguments);})(shell);
+shell=(f=>function(){if(S.view==='admin-bugs'&&dkCan())return bgaView();return f.apply(this,arguments);})(shell);
 admLoad=(f=>function(){const was=ADM.busy,r=f.apply(this,arguments);if(!was&&ADM.busy)bgaCount();return r;})(admLoad);
 go=(f=>function(v){
   /* the form starts at the page the player came from */
@@ -700,13 +700,13 @@ document.addEventListener('click',e=>{
   if(a==='kb-f'){KB.f=el.dataset.f in KB_F?el.dataset.f:'all';render();return;}
   if(a==='kb-retry'){KB.err='';KB.list=null;kbLoad();render();return;}
   if(a.slice(0,4)==='kba-'){
-    if(!S.isOwner)return;
+    if(!dkCan()||(/^kba-del/.test(a)&&!S.isOwner))return;
     if(a==='kba-from'){const b=(BGA.list||[]).find(x=>x.id===el.dataset.id);if(b){KBA.ti=b.ti;KBA.x='';KBA.st='inv';KBA.act='';render();const i=document.getElementById('kba-ti');if(i){i.focus();if(i.scrollIntoView)i.scrollIntoView({block:'center'});}}return;}
     if(a==='kba-del'){KBA.ask=el.dataset.id;render();return;}
     if(a==='kba-del-no'){KBA.ask='';render();return;}
     kbaAct(a,el.dataset.id,el.dataset.st);return;
   }
-  if(a.slice(0,4)!=='bga-'||!S.isOwner)return;
+  if(a.slice(0,4)!=='bga-'||!dkCan()||(/^bga-del/.test(a)&&!S.isOwner))return;
   if(a==='bga-refresh'){bgaLoad();render();return;}
   if(a==='bga-more'){bgaLoad(true);render();return;}
   if(a==='bga-shot'){bgaShot(el.dataset.id);return;}

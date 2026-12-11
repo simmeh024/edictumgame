@@ -215,5 +215,6 @@ test('Admin › Forbidden Reach lists the switches, read only', () => {
   h = c.X.caAdmSection();
   assert.match(h, /On in the real regions: 1 of 14/);
   assert.match(h, /<tr data-ca-part="pa1">[\s\S]*?<b>On<\/b>/);
-  assert.match(src, /admShell\('admin-forbidden',head\+list\+\(typeof caAdmSection==='function'\?caAdmSection\(\):''\)\)/);
+  /* (the tester tools' panel, part 0 PR 12, sits between the testers and the switches) */
+  assert.match(src, /admShell\('admin-forbidden',head\+list\+\(typeof frtPortal==='function'\?frtPortal\(rows\):''\)\+\(typeof caAdmSection==='function'\?caAdmSection\(\):''\)\)/);
 });

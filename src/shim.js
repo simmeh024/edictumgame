@@ -1063,6 +1063,11 @@
       var u = A.auth && A.auth.currentUser;
       return Promise.resolve(!!(u && A.claimsUid === u.uid && A.claims && A.claims.mod === true));
     },
+    /* a moderator an admin has given the bug desk (claim desk, functions/admin.js setDesk): answers bug reports */
+    isDesk: function () {
+      var u = A.auth && A.auth.currentUser;
+      return Promise.resolve(!!(u && A.claimsUid === u.uid && A.claims && A.claims.mod === true && A.claims.desk === true));
+    },
     /* an Edictum Ambassador (custom claim amb, appointed in the admin portal): silences players in the chats, nothing
        more; read from the token isOwner() fetched */
     isAmb: function () {
@@ -1091,6 +1096,11 @@
       return Promise.resolve(frHere() && !!(u && A.claimsUid === u.uid && A.claims && A.claims.fra === 1));
     },
     frEnter: function () { return frEnterGo(); },
+    /* tester tools (functions/forbidden-tools.js; part 0, PR 12): from an admin's own test account, in the Reach alone */
+    frTool: function (d) {
+      if (!frHere()) return Promise.reject(new Error('Tester tools are used from inside the Forbidden Reach.'));
+      return call('accounts', Object.assign({}, d || {}, { op: 'frTool' }));
+    },
     frLeave: function () { return frLeaveGo(); },
     /* the server's own build (functions/build-id.js), for the Reach's bug report (part 0, PR 14b): asked once per tab,
        in a test session only, and '' when it cannot be had */
