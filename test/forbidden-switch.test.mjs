@@ -47,7 +47,7 @@ function page({frRole=false,frIn=false,isOwner=false,obs='',pv=null,lang='en',ac
     window:{claude:{use:async k=>k==='user'?{frRefresh:async()=>false,
       frEnter:async()=>{ctx.enters++;return {ok:true};},frLeave:async()=>{ctx.leaves++;return {ok:true};}}:null}},enters:0,leaves:0,
     Promise,Set,Map,Array,Object,String,Math,Date,Number,JSON};
-  S.db={collection:c=>({doc:id=>({onSnapshot:(fn,err)=>{ctx.snaps.push({c,id,fn,err});return ()=>{};},merge:async()=>{}})})};
+  S.db={collection:c=>({doc:id=>({as(){return this;},onSnapshot:(fn,err)=>{ctx.snaps.push({c,id,fn,err});return ()=>{};},merge:async()=>{}})})};
   ctx.snaps=[];
   vm.runInNewContext(SEC,ctx);
   const g=Object.assign(ctx,{FBR:vm.runInContext('FBR',ctx)});

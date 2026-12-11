@@ -716,7 +716,7 @@ tick=(f=>function(){const r=f.apply(this,arguments);try{if(S.mode==='world'){set
 function fadeHoldConnect(){
   if(!S.db||S.mode!=='world'&&!(OBS&&S.obsOn))return;const reg=REG.id;if(FH.reg===reg&&FH.unsub)return;
   if(FH.unsub)try{FH.unsub();}catch(e){}FH.reg=reg;
-  try{FH.unsub=S.db.collection('fadeHold').where('reg','==',reg).onSnapshot(qs=>{const u={};for(const d of qs.docs){const v=d.data()||{};if(Number.isFinite(+v.u))u[d.id]=+v.u;}FH.u=u;FH.ready=true;try{passForget();}catch(e){}},()=>{FH.ready=true;});}catch(e){FH.ready=true;}
+  try{FH.unsub=S.db.collection('fadeHold').where('reg','==',reg).as('region.fadehold').onSnapshot(qs=>{const u={};for(const d of qs.docs){const v=d.data()||{};if(Number.isFinite(+v.u))u[d.id]=+v.u;}FH.u=u;FH.ready=true;try{passForget();}catch(e){}},()=>{FH.ready=true;});}catch(e){FH.ready=true;}
 }
 
 /* ── coming back before the long sleep ── */

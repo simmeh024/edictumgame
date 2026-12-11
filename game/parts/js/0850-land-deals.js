@@ -56,7 +56,7 @@ function ldConnect(){if(hmQuiet())return;
   const reg=REG.id;if(LD.reg===reg&&LD.unsub)return;
   if(LD.unsub)try{LD.unsub();}catch(e){}
   LD.reg=reg;LD.ready=false;ldIdx=null;
-  try{LD.unsub=S.db.collection('land').where('reg','==',reg).onSnapshot(qs=>{
+  try{LD.unsub=S.db.collection('land').where('reg','==',reg).as('land.deals').onSnapshot(qs=>{
     const m=new Map();for(const d of qs.docs){try{const D=ldNorm(d.id,d.data()||{});if(D)m.set(d.id,D);}catch(e){}}
     LD.docs=m;LD.rev++;LD.ready=true;LD.err='';ldIdx=null;NVX.ver++;
     setTimeout(()=>{try{ldStep();}catch(e){}},0);

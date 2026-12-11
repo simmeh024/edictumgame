@@ -45,7 +45,7 @@ function page({frIn=false,lang='en'}={}){
     shopCta:(p,label)=>`<button class="btn shop-buy" data-act="shop-buy" data-p="${p}">${label}</button>`,
     shopView:()=>'<header class="vh shop-vh"><h1>Bureau of National Finery</h1></header><div class="shop-grid">cards</div>',
     window:{claude:{use:async()=>null}},Promise,Set,Map,Array,Object,String,Math,Date,Number,JSON};
-  S.db={collection:()=>({doc:()=>({onSnapshot:()=>()=>{},merge:async()=>{}})})};
+  S.db={collection:()=>({doc:()=>({as(){return this;},onSnapshot:()=>()=>{},merge:async()=>{}})})};
   vm.runInNewContext(SEC,ctx);
   return ctx;
 }

@@ -261,7 +261,7 @@ function csgConnect(){
   const reg=REG.id;if(CSG.reg===reg&&CSG.unsub)return;
   if(CSG.unsub)try{CSG.unsub();}catch(e){}
   CSG.reg=reg;CSG.loaded=true;
-  try{CSG.unsub=S.db.collection('csieges').where('reg','==',reg).onSnapshot(qs=>{
+  try{CSG.unsub=S.db.collection('csieges').where('reg','==',reg).as('war.citysieges').onSnapshot(qs=>{
     const m=new Map();for(const d of qs.docs){try{const x=csgNorm(d.id,d.data()||{});if(x)m.set(d.id,x);}catch(e){}}
     CSG.docs=m;CSG.rev++;csgArm();
     /* the page is drawn again only when a siege of this nation's, either way, changed */

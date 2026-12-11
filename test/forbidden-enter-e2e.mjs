@@ -527,7 +527,7 @@ check('the portal lists the tester’s report beside the real one, wearing the R
   const r = await O.$('[data-act="bga-refresh"]'); if (r && !(await r.isDisabled())) await r.click();
   return false;
 }, 30000), JSON.stringify(await listed()));
-check('and the menu counts the new ones of both', await until(async () => /Bug reports 2/.test(await text(O, '.adm-nav-group[aria-label="Support"]')), 15000), await text(O, '.adm-nav-group[aria-label="Support"]'));
+check('and the menu counts the new ones of both', await until(async () => /Bug reports 2/.test(await text(O, '.adm-nav-group[aria-label="World"]')), 15000), await text(O, '.adm-nav-group[aria-label="Support"]'));
 await O.click('[data-act="dk-view"][data-v="reach"]');
 check('the Forbidden Reach view: the tester’s report alone', await until(async () => { const l = await listed(); return l.length === 1 && l[0].t.startsWith(tid); }, 10000), JSON.stringify(await listed()));
 await O.click('[data-act="dk-view"][data-v="open"]');
@@ -550,9 +550,12 @@ await O.click(`[data-act="dk-st-set"][data-id="${tid}"]`);
 check('confirming it is written in the Reach, with the letter that tells the tester', await until(async () => (await frGet('bugs/' + tid))?.fields?.st?.stringValue === 'seen'
   && (await frList(`bugLetters/${frUid}/items`)).some(d => d.fields.st?.stringValue === 'seen'), 20000));
 check('and lists it on the Reach’s own known bugs, never the public list', !!(await frGet('known/' + tid)) && !(await defGet('known/' + tid)));
-await O.fill(`#bga-n-${tid}`, 'Fixed in the next build. Thank you!');
-await O.click(`[data-act="bga-st"][data-st="fixed"][data-id="${tid}"]`);
-check('marking it fixed says so on the page', await until(async () => /is now marked Fixed, with your note/.test(await text(O, '.adm-main')), 20000), await text(O, '.adm-main'));
+await O.click(`.dk-acts [data-act="dk-write"][data-st="fixed"][data-id="${tid}"]`);
+check('Resolve opens the reply to the tester with Fixed chosen', await until(async () => await O.$eval(`#dk-cst-${tid}`, s => s.value).catch(() => '') === 'fixed' && /Reply to the tester/.test(await text(O, '.dk-comp'))));
+await O.fill(`#dk-cx-${tid}`, 'Fixed in the next build. Thank you!');
+await O.click(`[data-act="dk-send"][data-id="${tid}"]`);
+check('marking it fixed says so on the page', await until(async () => /is now marked Fixed, with your reply/.test(await text(O, '.adm-main')), 20000), await text(O, '.adm-main'));
+check('its resolution and the change are kept in the Reach’s own staff record', await until(async () => (await frGet('bugStaff/' + tid))?.fields?.res?.stringValue === 'fixed', 20000) && !(await defGet('bugStaff/' + tid)));
 const fixed14 = await until(async () => { const f = (await frGet('bugs/' + tid))?.fields; return f?.st?.stringValue === 'fixed' ? f : null; }, 20000);
 check('the report is fixed in the Reach, with the note and the admin who did it', !!fixed14 && /next build/.test(fixed14.note.stringValue) && fixed14.uby.stringValue === uidO);
 check('and the letter that tells the tester carries the note', (await frList(`bugLetters/${frUid}/items`)).some(d => d.fields.st?.stringValue === 'fixed' && /next build/.test(d.fields.x?.stringValue || '')));

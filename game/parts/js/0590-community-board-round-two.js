@@ -436,6 +436,9 @@ function bgEnv(){
     ['Connection',S.mode==='local'?'Offline':navigator.onLine===false?'Online, but the browser reports no network':'Online']];
   if(n)rows.push(['Nation',`${fmtPop(n.pop||0)} people, ${k} ${k===1?'city':'cities'}, founded ${fmtDate(n.founded||Date.now())}`]);
   rows.push(['Recent errors',BG_ERRS.length?BG_ERRS.join(' · '):'None']);
+  /* the live listeners by feature (src/shim.js, the listener registry): counts only */
+  try{const L=window.__edictum.listeners(),by={};for(const x of L.list){const k=x.name.split('.')[0];by[k]=(by[k]||0)+1;}
+    rows.push(['Listeners',`${L.live} live, ${L.refused} refused${L.unnamed?`, ${L.unnamed} unnamed`:''}: ${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,n])=>k+' '+n).join(', ')||'none'}`]);}catch(e){}
   return rows.map(([a,b])=>[a,String(b).replace(/\s+/g,' ').slice(0,600)]);
 }
 const bgEnvText=rows=>rows.map(r=>r[0]+': '+r[1]).join('\n').slice(0,3000);

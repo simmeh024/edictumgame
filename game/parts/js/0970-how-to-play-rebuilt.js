@@ -550,7 +550,7 @@ function wrConnect(){if(hmQuiet())return;
   const reg=REG.id;if(WR.reg===reg&&WR.unsub)return;
   if(WR.unsub)try{WR.unsub();}catch(e){}
   WR.reg=reg;WR.ready=false;WR.live=false;WR.at=0;
-  try{WR.unsub=S.db.collection('sieges').where('reg','==',reg).onSnapshot(qs=>{
+  try{WR.unsub=S.db.collection('sieges').where('reg','==',reg).as('war.sieges').onSnapshot(qs=>{
     const m=new Map();for(const d of qs.docs){try{const x=wrNorm(d.id,d.data()||{});if(x)m.set(d.id,x);}catch(e){}}
     WR.docs=m;WR.rev++;WR.ready=true;WR.err='';if(!WR.at)WR.at=Date.now();if(!(qs.metadata&&qs.metadata.fromCache))WR.live=true;
     /* a capital moved: the records as every page reads them, and this nation's own (the capital moves, below) */

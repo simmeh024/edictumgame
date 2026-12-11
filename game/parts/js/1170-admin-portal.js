@@ -147,7 +147,7 @@ COMMIT_HOOKS.push((n,old,now)=>{
   return [];
 });
 function mkConnect(){if(hmQuiet()||!S.db||S.mode!=='world'||OBS)return;const reg=REG.id;if(MK.reg===reg&&MK.unsub)return;if(MK.unsub)try{MK.unsub();}catch(e){}MK.reg=reg;MK.ready=false;
-  try{MK.unsub=S.db.collection('nationMarket').where('region','==',reg).where('status','==','open').onSnapshot(q=>{MK.docs=new Map(q.docs.map(d=>[d.id,{...d.data(),id:d.id}]));MK.ready=true;if(S.view==='trade'&&TRV.tab==='market'&&!mkTyping())quietRender();},()=>{MK.ready=false;});}catch(e){MK.ready=false;}}
+  try{MK.unsub=S.db.collection('nationMarket').where('region','==',reg).where('status','==','open').as('market.open').onSnapshot(q=>{MK.docs=new Map(q.docs.map(d=>[d.id,{...d.data(),id:d.id}]));MK.ready=true;if(S.view==='trade'&&TRV.tab==='market'&&!mkTyping())quietRender();},()=>{MK.ready=false;});}catch(e){MK.ready=false;}}
 connect=(f=>async function(){const r=await f.apply(this,arguments);try{mkConnect();}catch(e){}return r;})(connect);
 window.addEventListener('edictum:saved',()=>{try{mkConnect();}catch(e){}});
 function mkList(){const now=Date.now(),s=MK.search.trim().toLowerCase();return [...MK.docs.values()].filter(o=>o.expiresAt>now&&mkTerms(o)&&(MK.filter==='all'||MK.filter==='mine'?MK.filter==='all'||o.owner===myId():o.owner!==myId()&&o.kind===MK.filter)&&(!MK.resource||o.giveResource===MK.resource||o.wantResource===MK.resource)&&[o.ownerName,o.giveResource,o.wantResource].some(x=>String(x||'').toLowerCase().includes(s))).sort((a,b)=>b.createdAt-a.createdAt);}

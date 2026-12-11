@@ -356,8 +356,15 @@ function spLandProblem(B,c){
   const op=B.id==='moon'&&n.sp&&n.sp.op;if(op&&c!==op.c)return `Your colony opens at your outpost, ${spWhere(B,op.c)}. Select it on the map.`;
   const t=spT(B,c),W=spWorld(B),o=W.own[c],me=W.byId[myId()],mi=me&&me.ok?me.i:-2;
   if(spNoLand(B,t))return B.id==='moon'?(t===3?'A crater rim is no place to land. Try the floor, or the plains beyond.':'The mountains are too steep for a lander.'):(t===3?'A canyon wall is a cliff. Land on the floor or the rim of the plateau.':t===8?'A crater rim is no place to land.':'The slopes of a volcano are no place to land. You may claim them later.');
-  if(o>=0&&o!==mi)return `That tile belongs to the ${W.cols[o].op?'outpost':'colony'} of ${W.cols[o].name}.`;
-  for(const x of spRing(B,c,SP_GAP)){const i=W.own[x];if(i>=0&&i!==mi)return `That is too close to the ${W.cols[i].op?'outpost':'colony'} of ${W.cols[i].name}. Land more than ${SP_GAP} tiles from any other colony.`;}
+  /* a colony that opens at its outpost keeps the outpost's time, so it holds the tile exactly as the outpost does in the
+     replay. The four-tile gap is for landings only: a neighbour may claim land right up to an outpost, and that land
+     must not keep the colony from opening (Guatapanal, 11 Dec 2026: every try said too close to Zatra's colony). An
+     outpost that lost its tile is packed up at the next save, so it never gets here holding nothing. */
+  const atOp=!!op&&!!me&&me.op&&me.ok&&o===mi;
+  if(!atOp){
+    if(o>=0&&o!==mi)return `That tile belongs to the ${W.cols[o].op?'outpost':'colony'} of ${W.cols[o].name}.`;
+    for(const x of spRing(B,c,SP_GAP)){const i=W.own[x];if(i>=0&&i!==mi)return `That is too close to the ${W.cols[i].op?'outpost':'colony'} of ${W.cols[i].name}. Land more than ${SP_GAP} tiles from any other colony.`;}
+  }
   const miss=lacking(SP_LANDC[B.id],stockNow(n));if(miss.length)return 'Your stockpile is short of '+list(miss)+'.';
   return '';
 }

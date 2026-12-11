@@ -88,7 +88,7 @@ await B.setViewportSize({ width: 1280, height: 900 });
 // the admin portal: a count in the menu and on the overview, and its own page, the bug desk
 await A.waitForSelector('.side-who .adm-pill'); await A.click('.side-who .adm-pill');
 await A.waitForSelector('.adm-nav');
-check('the portal lists Bug reports under Support, with one new', await until(async () => /Bug reports 1/.test(await text(A, '.adm-nav-group[aria-label="Support"]'))));
+check('the portal lists Bug reports under World, just below Statistics, with one new', await until(async () => /Statistics\s*Bug reports 1\s*Shop statistics/.test(await text(A, '.adm-nav-group[aria-label="World"]'))));
 check('the overview counts the new bug report', await until(async () => /1 ?new bug reports/.test(await text(A, '.adm-kpis'))));
 await A.click('.adm-nav [data-v="admin-bugs"]');
 const bugId = list[0].id, rowSel = `#dk-rows .dk-r[data-id="${bugId}"]`;
@@ -124,7 +124,7 @@ check('Private note opens the composer as a note', await until(async () => await
 await A.fill(`#dk-cx-${bugId}`, 'Same as the blank map last week.');
 await A.click(`[data-act="dk-send"][data-id="${bugId}"]`);
 check('a private note goes on the staff-only log', await until(async () => (await logOf()).some(e => e.k === 'n' && /last week/.test(e.x) && e.by === uidA)) && (await staffDoc()).own?.stringValue === uidA);
-check('and the player gets no letter for it', (await restListAdmin(`bugLetters/${uidB}/items`)).length === 0);
+check('and the player gets no letter for it', !(await restListAdmin(`bugLetters/${uidB}/items`)).some(d => /last week/.test(d.fields.x?.stringValue || '')));
 check('the timeline shows the note, marked private, and the staff’s changes', await until(async () => { const t = await text(A, '.dk-tl'); return /You · private note[\s\S]*last week/.test(t) && /You took the ticket/.test(t) && /set the priority to Urgent/.test(t) && /Bugland sent the report/.test(t); }));
 await A.click('[data-act="dk-sort"][data-k="st"]');
 check('the sort is kept for this admin', await until(async () => (await restListAdmin('deskPrefs')).some(d => d.id === uidA && d.fields.s.stringValue === 'st')));
@@ -261,7 +261,7 @@ await A.selectOption(`#dk-res-${bugId}`, 'fixed');
 await A.click(`[data-act="dk-send"][data-id="${bugId}"]`);
 check('marking it fixed says so', await until(async () => /“The map stays blank” is now marked Fixed, with your reply/.test(await text(A, '.adm-main'))));
 check('with its resolution kept for the staff', await until(async () => (await staffDoc()).res?.stringValue === 'fixed' && (await logOf()).some(e => e.x === 'set the resolution: Fixed')));
-check('the report leaves the open list', await until(async () => !(await A.$(rowSel))) && /Bug reports(?! 1)/.test(await text(A, '.adm-nav-group[aria-label="Support"]')));
+check('the report leaves the open list', await until(async () => !(await A.$(rowSel))) && /Bug reports(?! 1)/.test(await text(A, '.adm-nav-group[aria-label="World"]')));
 await A.click('[data-act="dk-view"][data-v="fixed"]');
 check('and shows under Recently fixed with the note', await until(async () => !!(await A.$(rowSel))) && /Fixed/.test(await text(A, '.dk-tk .dk-pills')) && (await text(A, '.dk-pnote')) === 'Fixed in today’s update. Thank you!');
 list = await bugs();

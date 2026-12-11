@@ -33,9 +33,10 @@ test('the questions a pass keeps are wrapped last, round every other hook, and t
   const tail=cut('/* The questions a pass keeps (see passRun)','\nif(hot&&typeof hot.snapshot===');
   assert.ok(game.indexOf(tail)>game.indexOf('\nconst hot=window.claude&&window.claude.hot;\n'),'after const hot: the tests that run the script up to it leave the wrappers out');
   const at=game.indexOf(tail);
+  /* the pass's own wrappers are the outermost of these: no hook of them comes after (a dated part, which runs after
+     every numbered one, may wrap go, shell and the other hooks the usual way, docs/game-source.md, but never these) */
   for(const f of ['territory','politics','atWar','warWith','protectedNow','frontier','cityState','mpHarbours','landCredits','render','updateMapPanel','drawMap'])
-    for(const m of game.matchAll(new RegExp('\\n'+f+'=\\(f=>','g')))assert.ok(m.index<at||m.index<at+tail.length,`${f}: every other hook comes before the pass's (${m.index})`);
-  assert.equal(game.indexOf('=(f=>',at+tail.length),-1,'nothing is wrapped after them');
+    for(const m of game.matchAll(new RegExp('\\n'+f+'=\\(\\w+=>','g')))assert.ok(m.index<at+tail.length,`${f}: every other hook comes before the pass's (${m.index})`);
   for(const f of ['territory','politics','atWar','warWith','protectedNow','frontier','cityState','mpHarbours','landCredits'])assert.match(tail,new RegExp('\\n'+f+'=\\(f=>function\\([^)]*\\)\\{return [^\\n]*passGet\\('),f);
   for(const f of ['render','updateMapPanel','drawMap'])assert.match(tail,new RegExp('\\n'+f+'=\\(f=>function\\([^)]*\\)\\{return PASS\\.m\\?f\\.apply\\(this,arguments\\):passRun\\(f,this,arguments\\);\\}\\)\\('+f+'\\);'),f);
   assert.match(tail,/territory=\(f=>function\(extra\)\{return extra\|\|!PASS\.m\?f\.apply\(this,arguments\):passGet\('terr',TERR_AT==null\?'':TERR_AT,/,'the land as it was at another moment is its own answer');

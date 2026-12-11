@@ -120,7 +120,7 @@ function tyConnect(){if(hmQuiet())return;
   const reg=REG.id;if(TY.reg===reg&&TY.unsub)return;
   if(TY.unsub)try{TY.unsub();}catch(e){}
   TY.reg=reg;TY.ready=false;
-  try{TY.unsub=S.db.collection('treaties').where('reg','==',reg).onSnapshot(qs=>{
+  try{TY.unsub=S.db.collection('treaties').where('reg','==',reg).as('diplomacy.treaties').onSnapshot(qs=>{
     const m=new Map();for(const d of qs.docs){try{const T=tyNorm(d.id,d.data()||{});if(T)m.set(d.id,T);}catch(e){}}
     TY.docs=m;TY.rev++;TY.ready=true;TY.err='';polMemo.k='';NVX.ver++;
     if(['diplomacy','visit','alliance'].includes(S.view)&&!alTyping())quietRender();else if(S.view==='map')redrawMaps();
@@ -439,7 +439,7 @@ function bdConnect(){if(hmQuiet())return;
   const reg=REG.id;if(BD.reg===reg&&BD.unsub)return;
   if(BD.unsub)try{BD.unsub();}catch(e){}
   BD.reg=reg;BD.ready=false;bdIdx=null;
-  try{BD.unsub=S.db.collection('borders').where('reg','==',reg).onSnapshot(qs=>{
+  try{BD.unsub=S.db.collection('borders').where('reg','==',reg).as('diplomacy.borders').onSnapshot(qs=>{
     const m=new Map();for(const d of qs.docs){try{const B=bdNorm(d.id,d.data()||{});if(B)m.set(d.id,B);}catch(e){}}
     BD.docs=m;BD.rev++;BD.ready=true;BD.err='';bdIdx=null;NVX.ver++;
     setTimeout(()=>{try{bdSettle();}catch(e){}},0);

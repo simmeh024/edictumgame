@@ -88,7 +88,7 @@ const SAVE_GAP=Math.max(1500,Number(window.EDICTUM_SAVE_GAP)||60000),SAVE_MIN=15
 /* No save has been sent in this page yet. performance.now() starts near zero, so a zero last-save
    time would incorrectly make the first write wait the entire background-save interval. */
 let remoteBusy=false,remoteDirty=false,remoteTimer=0,remoteLast=-SAVE_GAP,remoteSoon=false,commitNo=0;
-let ownSyncBusy=false,ownLatest=null,conflictPending=false;
+let ownSyncBusy=false,ownLatest=null,conflictPending=false,ownRevSet=0;
 /* carried: this page's copy holds changes from an earlier visit that no save has carried yet, which rebaseActs cannot
    replay (they are not in ownActs); conflictCopy: the time of the copy keepUnsaved set aside for the conflict being
    settled; goneFounded: the founding time of a nation dissolved here, whose record a read may still return */
@@ -406,7 +406,7 @@ if(window.__edictum)window.__edictum.useUnsaved=async()=>{
   unsavedDrop(c.at);S.nation=n;S.openIssue=null;S.result=null;saveLocal(n);render();queueRemote(true);publishSync();
   return true;
 };
-if(window.__edictum)window.__edictum.reviseOwn=rev=>{if(OBS||PV||tabPassive||!S.nation||!Number.isSafeInteger(rev)||rev<0)return;S.nation._rev=rev;S.nation._dirty=true;ownActs=[];ownActsBroken=0;conflictPending=false;carried=false;saveLocal(S.nation);queueRemote(true);};
+if(window.__edictum)window.__edictum.reviseOwn=rev=>{if(OBS||PV||tabPassive||!S.nation||!Number.isSafeInteger(rev)||rev<0)return;ownRevSet++;S.nation._rev=rev;S.nation._dirty=true;ownActs=[];ownActsBroken=0;conflictPending=false;carried=false;saveLocal(S.nation);queueRemote(true);};
 /* a reload for a newer build (src/shim.js, versionCheck) first sends the latest changes, and leaves alone a page that
    holds something the player is writing that lives only here: a message, a resolution, a notice, a post, a history */
 /* a tab that let another play (tabYield) is never reloaded by itself: that would take the nation back from the tab in use */
@@ -449,7 +449,13 @@ function popFresh(n,now){
 }
 async function writeRemote(){
   if(OBS||PV||tabPassive||!S.nation)return;
-  const ref=S.db.doc('nations/'+S.uid),sent=popFresh(clone(S.nation),Date.now()),sentC=commitNo;
+  const ref=S.db.doc('nations/'+S.uid),sent=popFresh(clone(S.nation),Date.now()),sentC=commitNo,sentRev=ownRevSet;
+  /* the revision this save was made from was set anew while it was on its way (reviseOwn: a switch that failed after
+     the guest's region copy went). Its answer says nothing about the nation, and it is never sent again: the record it
+     was made from is gone, so the server takes it for another device's save (save_conflict), and the game for a nation
+     dissolved elsewhere (ownGone). The nation goes again from the new revision (signin-e2e 14: a save the switch held
+     until the sign-in had failed, CI 11 Dec 2026) */
+  const stale=()=>{if(ownRevSet===sentRev)return false;saveFailed=false;saveError='';saveStreak=0;saveBusy=false;remoteDirty=true;publishSync();return true;};
   sentLog.push({t:sent.updatedAt,c:sentC});if(sentLog.length>20)sentLog.shift();
   /* a save past SAVE_LIMIT is given up on here, yet may still land: its revision is then taken up as below, and a
      later save it races is refused and replayed onto it (rebaseActs, sentLog) */
@@ -462,11 +468,12 @@ async function writeRemote(){
     if(result&&Number.isSafeInteger(result.rev)&&S.nation&&saveRev(S.nation)===saveRev(sent)){S.nation._rev=result.rev;S.nation._dirty=remoteDirty;saveLocal(S.nation);}};
   try{await send();}
   catch(e){
+    if(stale())return;
     saveFailed=true;saveError=String(e&&e.code||'unknown').slice(0,64);saveBusy=!!e&&e.code==='quota_exceeded';publishSync();
     if(e&&e.code==='region_disabled'){remoteDirty=true;regionControls();return;}
     /* the server found the name taken in the region (functions/civic.js, nameFree): kept here until the player renames */
     if(e&&e.code==='name_taken'){remoteDirty=true;nameClash(e.message);return;}
-    if(e&&e.code==='unavailable'){await sleep(1500+Math.random()*900);try{await send();return;}catch(e2){e=e2;saveBusy=!!e&&e.code==='quota_exceeded';}}
+    if(e&&e.code==='unavailable'){await sleep(1500+Math.random()*900);if(stale())return;try{await send();return;}catch(e2){if(stale())return;e=e2;saveBusy=!!e&&e.code==='quota_exceeded';}}
     if(e&&e.code==='save_conflict'){saveConflicts++;saveFailed=false;conflictCopy=keepUnsaved(S.nation);conflictPending=true;remoteDirty=false;return;}
     saveFailed=true;
     const code=e&&e.code;

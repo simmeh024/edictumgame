@@ -594,7 +594,7 @@ function nwSeen(){
 }
 function nwListen(){
   if(NW.metaOn||!S.db||!S.nation)return;NW.metaOn=true;
-  S.db.doc('devnewsMeta/latest').onSnapshot(s=>{
+  S.db.doc('devnewsMeta/latest').as('news.latest').onSnapshot(s=>{
     const d=s.exists?s.data():null,before=nwUnread(),was=NW.meta,top=was&&was[0]?was[0].t:0;
     NW.meta=(d&&Array.isArray(d.p)?d.p:[]).filter(x=>x&&typeof x.i==='string'&&Number.isFinite(x.t)).map(x=>({i:x.i,t:x.t,ti:typeof x.ti==='string'?x.ti.slice(0,140):'',ip:x.ip===true})).sort((a,b)=>b.t-a.t);
     NW.pin=d&&NW_ID.test(d.pin||'')?d.pin:'';
@@ -871,7 +871,7 @@ function nwCard(p){
 function nwOpen(pid){
   if(NW.cm[pid]||!S.db)return;
   const c=NW.cm[pid]={list:null,err:'',off:null};
-  c.off=S.db.collection('devnews/'+pid+'/posts').orderBy('t','desc').limit(100).onSnapshot(qs=>{
+  c.off=S.db.collection('devnews/'+pid+'/posts').orderBy('t','desc').limit(100).as('news.posts').onSnapshot(qs=>{
     c.list=qs.docs.map(d=>nwComment(d.id,d.data())).filter(Boolean).reverse();
     if(c.list.length<100)NW.cnt[pid]=c.list.length;
     if(S.view==='devnews')render();
