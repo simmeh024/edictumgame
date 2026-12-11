@@ -1,36 +1,52 @@
-// The release train (scripts/release-train.mjs, .github/workflows/deploy.yml): main goes live at most every
-// DEPLOY_EVERY_HOURS hours (6 when unset, 0 = every merge), at once for the hotfix label, [deploy now] or Run workflow,
-// and the train holds the whole deploy (functions, rules and site together), never only Hosting.
+// The release train (scripts/release-train.mjs, .github/workflows/deploy.yml, functions/train-bell.js): main goes live
+// at the slots 00:00, 06:00, 12:00 and 18:00 UTC (DEPLOY_SLOTS; off = every merge), one deploy per slot, at once for the
+// hotfix label, [deploy now] or Run workflow, and the train holds the whole deploy (functions, rules and site together).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { decide, train, lastDeploy, hasHotfix, hoursOf, clock, HOSTING_STEP, DEPLOY_STEPS } from '../scripts/release-train.mjs';
+import { decide, train, lastDeploy, hasHotfix, slotsOf, slotStart, nextSlot, clock, HOSTING_STEP, DEPLOY_STEPS } from '../scripts/release-train.mjs';
+import { ringBell, BELL_SCHEDULE } from '../functions/train-bell.js';
 
 const A = 'a'.repeat(40), B = 'b'.repeat(40), C = 'c'.repeat(40);
-const H = 3600e3, NOW = Date.parse('2026-12-11T12:00:00Z');
-const last = (hoursAgo, sha = B) => ({ sha, at: NOW - hoursAgo * H, run: 900, url: 'u' });
+const H = 3600e3, NOW = Date.parse('2026-12-11T14:30:00Z');
+const at = iso => Date.parse(iso);
+const last = (when, sha = B) => ({ sha, at: typeof when === 'number' ? NOW - when * H : at(when), run: 900, url: 'u' });
 const push = more => decide({ event: 'push', now: NOW, sha: A, message: 'Merge pull request #1 from o/x\n\nA change', hotfix: false, last: last(1), halfDone: null, ...more });
 const sched = more => decide({ event: 'schedule', now: NOW, sha: A, last: last(3), halfDone: null, ...more });
+const bell = more => decide({ event: 'workflow_dispatch', bell: true, now: NOW, sha: A, last: last(3), halfDone: null, ...more });
 
-test('Run workflow always deploys', () => {
-  const v = decide({ event: 'workflow_dispatch', now: NOW, sha: A });
-  assert.equal(v.go, true); assert.equal(v.reason, 'dispatch');
-  assert.equal(decide({ event: 'workflow_dispatch', every: '24', now: NOW, sha: A, last: last(0) }).go, true);
+test('the slots: 00, 06, 12 and 18 UTC unless DEPLOY_SLOTS says otherwise; off turns the train off', () => {
+  assert.deepEqual(slotsOf(''), { slots: [0, 6, 12, 18], note: '' });
+  assert.deepEqual(slotsOf(undefined).slots, [0, 6, 12, 18]);
+  assert.deepEqual(slotsOf('18, 6').slots, [6, 18], 'sorted');
+  assert.deepEqual(slotsOf(' OFF ').slots, []);
+  for (const odd of ['soon', '24', '6.5', '-1']) { const v = slotsOf(odd); assert.deepEqual(v.slots, [0, 6, 12, 18], odd); assert.match(v.note, /not hours of the day/); }
+  assert.match(push({ slots: 'soon', last: last(1) }).msg, /DEPLOY_SLOTS is "soon"/, 'and the run says so');
+  const S = [0, 6, 12, 18];
+  assert.equal(slotStart(NOW, S), at('2026-12-11T12:00:00Z'));
+  assert.equal(nextSlot(NOW, S), at('2026-12-11T18:00:00Z'));
+  assert.equal(slotStart(at('2026-12-11T12:00:00Z'), S), at('2026-12-11T12:00:00Z'), 'a slot starts at its time');
+  assert.equal(slotStart(at('2026-12-11T05:59:00Z'), [6, 18]), at('2026-12-10T18:00:00Z'), 'before the first slot: yesterday\'s last');
+  assert.equal(nextSlot(at('2026-12-11T19:00:00Z'), S), at('2026-12-12T00:00:00Z'), 'after the last: midnight');
+  assert.equal(nextSlot(at('2026-12-11T23:59:59Z'), S), at('2026-12-12T00:00:00Z'));
 });
 
-test('DEPLOY_EVERY_HOURS 0 or off turns the train off: every push deploys, as before, and schedules do nothing', () => {
-  for (const every of ['0', 'off', 'OFF', ' 0 ']) {
-    const v = push({ every, last: last(0.1) });
-    assert.equal(v.go, true, every); assert.equal(v.reason, 'off');
-    const s = sched({ every });
-    assert.equal(s.go, false); assert.equal(s.quiet, true);
-  }
-  assert.deepEqual(hoursOf(''), { hours: 6, note: '' }, 'unset: every 6 hours');
-  assert.deepEqual(hoursOf(undefined), { hours: 6, note: '' });
-  assert.equal(hoursOf('3').hours, 3); assert.equal(hoursOf('1.5').hours, 1.5);
-  const odd = hoursOf('soon');
-  assert.equal(odd.hours, 6); assert.match(odd.note, /not a number of hours/);
-  assert.match(push({ every: 'soon', last: last(1) }).msg, /DEPLOY_EVERY_HOURS is "soon"/, 'and the run says so');
+test('Run workflow always deploys; the bell (a Run workflow with bell = true) only when the slot has not had its deploy', () => {
+  const v = decide({ event: 'workflow_dispatch', now: NOW, sha: A });
+  assert.equal(v.go, true); assert.equal(v.reason, 'dispatch');
+  assert.equal(decide({ event: 'workflow_dispatch', now: NOW, sha: A, last: last(0) }).go, true);
+  assert.equal(decide({ event: 'workflow_dispatch', bell: true, now: NOW, sha: A }), null, 'the bell asks for the last deploy');
+  const due = bell({ last: last('2026-12-11T09:00:00Z') });
+  assert.equal(due.go, true); assert.equal(due.reason, 'slot'); assert.match(due.msg, /for the 12:00 UTC slot/);
+  const done = bell({ last: last('2026-12-11T12:00:40Z') });
+  assert.equal(done.go, false); assert.equal(done.quiet, true); assert.equal(done.reason, 'slot-done');
+  assert.equal(bell({ last: last(5, A) }).reason, 'nothing-new');
+});
+
+test('DEPLOY_SLOTS off turns the train off: every push deploys, as before, and schedules and the bell do nothing', () => {
+  const v = push({ slots: 'off', last: last(0.1) });
+  assert.equal(v.go, true); assert.equal(v.reason, 'off');
+  for (const r of [sched({ slots: 'off' }), bell({ slots: 'off' })]) { assert.equal(r.go, false); assert.equal(r.quiet, true); }
 });
 
 test('a pull request labelled hotfix deploys at once', () => {
@@ -40,28 +56,30 @@ test('a pull request labelled hotfix deploys at once', () => {
 
 test('[deploy now] in the commit message deploys at once, without asking GitHub', () => {
   for (const message of ['Merge pull request #2 from o/fix\n\nFix the map [deploy now]', 'x [Deploy Now]']) {
-    const v = decide({ event: 'push', every: '6', now: NOW, sha: A, message });
+    const v = decide({ event: 'push', now: NOW, sha: A, message });
     assert.equal(v.go, true); assert.equal(v.reason, 'deploy-now');
   }
   assert.equal(decide({ event: 'schedule', now: NOW, sha: A, message: '[deploy now]' }), null, 'only for a push');
 });
 
-test('a push within the window is held, green, with a notice that says when and how to go now', () => {
-  const v = push({ last: last(1) });
+test('a push after the slot\'s deploy is held, green, with a notice that says when and how to go now', () => {
+  const v = push({ last: last('2026-12-11T12:03:00Z') });
   assert.equal(v.go, false); assert.equal(v.reason, 'held'); assert.notEqual(v.quiet, true, 'held pushes are announced');
-  assert.match(v.msg, /^Held for the release train: main goes live with the first merge after 17:00 UTC/);
-  assert.match(v.msg, /bbbbbbb \(run #900\), went live at 11:00 UTC/);
+  assert.match(v.msg, /^Held for the release train: main goes live at the next slot, 18:00 UTC \(slots 00:00, 06:00, 12:00, 18:00 UTC;/);
+  assert.match(v.msg, /bbbbbbb \(run #900\), went live at 12:03 UTC/);
   assert.match(v.msg, /Run workflow/); assert.match(v.msg, /gh workflow run deploy\.yml/); assert.match(v.msg, /hotfix label/); assert.match(v.msg, /\[deploy now\]/);
-  assert.equal(push({ every: '3', last: last(2.9) }).go, false);
-  assert.match(push({ last: last(1), every: '24' }).msg, /after 11:00 UTC on 12 Dec/, 'tomorrow says the day');
-  assert.match(push({ last: last(23), every: '24' }).msg, /went live at 13:00 UTC on 10 Dec/);
+  const late = decide({ event: 'push', now: at('2026-12-11T19:00:00Z'), sha: A, message: 'm', hotfix: false, last: last('2026-12-11T18:01:00Z'), halfDone: null });
+  assert.match(late.msg, /next slot, 00:00 UTC on 12 Dec/, 'tomorrow says the day');
+  assert.match(push({ slots: '6', last: last('2026-12-11T06:30:00Z') }).msg, /next slot, 06:00 UTC on 12 Dec/);
 });
 
-test('a push once the window has passed deploys', () => {
-  for (const [h, every] of [[6, ''], [7.5, '6'], [3, '3'], [0.5, '0.5']]) {
-    const v = push({ every, last: last(h) });
-    assert.equal(v.go, true, `${h} h, every ${every || 6}`); assert.equal(v.reason, 'window');
+test('the first push or check after a slot\'s time deploys, when nothing has gone live since that time', () => {
+  for (const when of ['2026-12-11T11:59:00Z', '2026-12-11T06:00:00Z', '2026-12-10T20:00:00Z']) {
+    const v = push({ last: last(when) });
+    assert.equal(v.go, true, when); assert.equal(v.reason, 'slot'); assert.match(v.msg, /for the 12:00 UTC slot/);
   }
+  assert.equal(push({ last: last('2026-12-11T12:00:00Z') }).go, false, 'a deploy at the slot\'s very time counts for it');
+  assert.equal(push({ slots: '0,18', last: last('2026-12-11T01:00:00Z') }).go, false, 'slots of its own: 00:00 had its deploy');
 });
 
 test('no deploy among the runs looked at: it deploys', () => {
@@ -75,15 +93,30 @@ test('a deploy that stopped half-way is finished at once, functions and page tog
   assert.equal(sched({ last: last(0.5), halfDone: { sha: C, run: 950 } }).go, true);
 });
 
-test('a scheduled run with nothing new holds quietly; with held merges it waits for the same window as a push', () => {
+test('a scheduled run with nothing new holds quietly; with held merges it deploys once per slot', () => {
   const same = sched({ last: last(10, A) });
   assert.equal(same.go, false); assert.equal(same.quiet, true); assert.equal(same.reason, 'nothing-new');
-  const soon = sched({ last: last(5.5) });
-  assert.equal(soon.go, false); assert.equal(soon.quiet, true); assert.equal(soon.reason, 'too-soon');
-  assert.equal(sched({ last: last(2.5), every: '2' }).go, true, 'the window follows DEPLOY_EVERY_HOURS');
-  const v = sched({ last: last(6) });
-  assert.equal(v.go, true); assert.equal(v.reason, 'catch-up');
+  const done = sched({ last: last('2026-12-11T12:05:00Z') });
+  assert.equal(done.go, false); assert.equal(done.quiet, true); assert.equal(done.reason, 'slot-done');
+  const v = sched({ last: last('2026-12-11T10:00:00Z') });
+  assert.equal(v.go, true); assert.equal(v.reason, 'slot');
   assert.equal(sched({ last: null }).go, true, 'no deploy found: it deploys');
+});
+
+test('the bell starts Deploy on main with bell = true, and throws when GitHub does not take it', async () => {
+  assert.equal(BELL_SCHEDULE, '0 0,6,12,18 * * *', 'the same slots as the train');
+  const seen = [];
+  const ok = async (url, o) => { seen.push({ url, o }); return { status: 204 }; };
+  assert.equal(await ringBell({ token: 't', fetchImpl: ok }), true);
+  assert.equal(seen[0].url, 'https://api.github.com/repos/simmeh024/edictumgame/actions/workflows/deploy.yml/dispatches');
+  assert.equal(seen[0].o.method, 'POST'); assert.equal(seen[0].o.headers.authorization, 'Bearer t');
+  assert.deepEqual(JSON.parse(seen[0].o.body), { ref: 'main', inputs: { bell: 'true' } });
+  await assert.rejects(ringBell({ token: 't', fetchImpl: async () => ({ status: 403 }) }), /403/);
+  await assert.rejects(ringBell({ token: '', fetchImpl: ok }), /empty/);
+  const fns = readFileSync(new URL('../functions/index.js', import.meta.url), 'utf8');
+  assert.match(fns, /export \{ trainBell \} from '\.\/train-bell\.js';/);
+  const src = readFileSync(new URL('../functions/train-bell.js', import.meta.url), 'utf8');
+  assert.match(src, /BELL_ON \? defineSecret\('GITHUB_TRAIN_TOKEN'\) : null/, 'the secret is asked for only where the bell is on');
 });
 
 test('when GitHub cannot be asked, it deploys as before and says why', () => {
@@ -97,7 +130,7 @@ test('it asks for what it needs only: a fact not yet asked gives null', () => {
   assert.equal(decide({ event: 'push', now: NOW, sha: A, message: 'm', hotfix: false }), null, 'then the last deploy');
   assert.equal(decide({ event: 'schedule', now: NOW, sha: A }), null);
   assert.equal(decide({ event: 'repository_dispatch', now: NOW }).go, true, 'an event it does not know deploys');
-  assert.equal(clock(NOW, NOW), '12:00 UTC');
+  assert.equal(clock(NOW, NOW), '14:30 UTC');
 });
 
 /* GitHub, faked: a run list and each run's jobs */
@@ -137,11 +170,11 @@ test('the last deploy is the newest finished run whose Hosting step succeeded; h
 });
 
 test('train asks GitHub only as far as it must, and fails open', async () => {
-  const facts = { event: 'push', sha: A, repo: 'o/r', token: 't', every: '6', message: 'm', now: NOW, wait: 1 };
+  const facts = { event: 'push', sha: A, repo: 'o/r', token: 't', message: 'm', now: NOW, wait: 1 };
   const hot = github({ runs: [], prs: [{ merge_commit_sha: A, merged_at: 'x', labels: [{ name: 'Hotfix' }] }] });
   assert.equal((await train({ ...facts, fetchImpl: hot.fetchImpl })).reason, 'hotfix');
   assert.equal(hot.urls.length, 1); assert.equal(hot.urls[0], `https://api.github.com/repos/o/r/commits/${A}/pulls?per_page=100`);
-  const held = github({ runs: [run(1, B)], jobs: { 1: deployed('2026-12-11T10:00:00Z') }, prs: [{ merge_commit_sha: A, labels: [{ name: 'bug' }] }] });
+  const held = github({ runs: [run(1, B)], jobs: { 1: deployed('2026-12-11T12:10:00Z') }, prs: [{ merge_commit_sha: A, labels: [{ name: 'bug' }] }] });
   assert.equal((await train({ ...facts, fetchImpl: held.fetchImpl })).reason, 'held');
   const down = github({ runs: [], fail: '/actions/' });
   const v = await train({ ...facts, fetchImpl: down.fetchImpl });
@@ -161,14 +194,17 @@ test('the workflow runs the train after the newest-commit check, and every later
   assert.match(steps[t].b, /\n {8}if: steps\.settings\.outputs\.ready == 'true' && steps\.newest\.outputs\.go == 'true'\n/);
   assert.match(steps[t].b, /\n {8}run: node scripts\/release-train\.mjs\n/);
   assert.match(steps[t].b, /\n {10}GH_TOKEN: \$\{\{ github\.token \}\}\n/);
-  assert.match(steps[t].b, /\n {10}DEPLOY_EVERY_HOURS: \$\{\{ vars\.DEPLOY_EVERY_HOURS \}\}\n/);
+  assert.match(steps[t].b, /\n {10}DEPLOY_SLOTS: \$\{\{ vars\.DEPLOY_SLOTS \}\}\n/);
+  assert.match(steps[t].b, /\n {10}TRAIN_BELL: \$\{\{ inputs\.bell \}\}\n/);
   const after = steps.slice(t + 1);
   for (const s of after) assert.match(s.b, /\n {8}if: steps\.settings\.outputs\.ready == 'true' && steps\.newest\.outputs\.go == 'true' && steps\.train\.outputs\.go == 'true'\n/, `${s.name} waits for the train`);
   const names = after.map(s => s.name);
   for (const n of DEPLOY_STEPS) assert.ok(names.includes(n), `${n}: the step the train looks for is still called that`);
   assert.deepEqual(names.filter(n => DEPLOY_STEPS.includes(n)), DEPLOY_STEPS, 'functions, then rules, then Hosting, all behind the one train');
   assert.match(wf, /\non:\n {2}push:\n {4}branches: \[main\]\n {2}workflow_dispatch:\n/);
-  assert.match(wf, /\n {2}schedule:\n {4}- cron: '[^']+'\n/, 'a scheduled catch-up');
+  assert.match(wf, /\n {2}schedule:\n {4}- cron: '4 0,6,12,18 \* \* \*'\n {4}- cron: '34 0,6,12,18 \* \* \*'\n/, 'back-up crons at the slots');
+  assert.match(wf, /\n {2}workflow_dispatch:\n {4}inputs:\n {6}bell:\n[^]*?type: boolean\n {8}default: false\n/, 'the bell\'s input');
+  assert.match(wf, /printf 'EDICTUM_TRAIN_BELL=true\\n' >> "functions\/\.env\.\$PROJECT_ID"/, 'the bell only where TRAIN_BELL is on');
   assert.match(wf, /\npermissions:\n {2}contents: read\n {2}actions: read\b[^\n]*\n {2}pull-requests: read\b/);
   assert.match(wf, /\nconcurrency:\n {2}group: deploy-live\n {2}cancel-in-progress: false\n/);
 });

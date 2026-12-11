@@ -58,6 +58,7 @@ export { civic } from './civic.js';
 export { paddle } from './shop.js';
 export { homeLive } from './home-live.js';
 export {haaleshExileClock} from './haalesh-exile-clock.js';
+export { trainBell } from './train-bell.js';
 import {EXILE_ID,refreshExileNPC} from './exile-npc.js';
 /* The computer nations of the caller's world (functions/alliances.js; docs/forbidden-reach.md, part 0, PR 6): the real
    regions' for every real caller, the Forbidden Reach's own for one of its test accounts, whose battles are fought in
