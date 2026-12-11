@@ -103,6 +103,11 @@ service cloud.firestore {
     function isStaff() {
       return isAdmin() || isMod();
     }
+    // the bug desk's staff (docs/bug-desk.md, part 3): the admins, and moderators an admin has given the desk (claim
+    // desk beside mod, functions/admin.js setDesk), who answer bug reports without the rest of the admin portal
+    function isDesk() {
+      return isAdmin() || (isMod() && request.auth.token.get('desk', false) == true);
+    }
     // Every real region. The Forbidden Reach (id 'forbidden', docs/forbidden-reach.md) is left out on purpose: no save,
     // summary, space record or post of the real world may ever name it.
     function region(r) {
@@ -930,8 +935,9 @@ service cloud.firestore {
       allow create: if frIn() && (signedIn() && validBug(request.resource.data) && !banned(request.auth.uid)
         && getAfter(/databases/$(database)/documents/blimits/$(request.auth.uid)).data.b == request.time
         && (!bid.matches('VIT-[A-Z0-9]{5}|FR-VIT-[A-Z0-9]{4}') || getAfter(/databases/$(database)/documents/bugTicketKeys/$(bid)).data.t == request.time));
-      allow read, delete: if frIn() && (isAdmin() || (signedIn() && resource.data.by == request.auth.uid));
-      allow update: if frIn() && (isAdmin()
+      allow read: if frIn() && (isDesk() || (signedIn() && resource.data.by == request.auth.uid));
+      allow delete: if frIn() && (isAdmin() || (signedIn() && resource.data.by == request.auth.uid));
+      allow update: if frIn() && (isDesk()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 'note', 'ut', 'uby', 'responseAt', 'kid'])
         && request.resource.data.st in ['new', 'seen', 'investigating', 'waiting', 'progress', 'fixed', 'closed']
         && request.resource.data.ut == request.time && request.resource.data.uby == request.auth.uid
@@ -943,7 +949,7 @@ service cloud.firestore {
     // A number stays reserved even when its report is deleted, so it cannot be reused. A report from the Forbidden
     // Reach carries FR-VIT-XXXX instead, in the Reach's own database (docs/forbidden-reach.md, part 0 PR 14).
     match /bugTicketKeys/{bid} {
-      allow read: if frIn() && (isAdmin());
+      allow read: if frIn() && (isDesk());
       allow create: if frIn() && (signedIn() && bid.matches('VIT-[A-Z0-9]{5}|FR-VIT-[A-Z0-9]{4}')
         && request.resource.data.keys().hasOnly(['t']) && request.resource.data.t == request.time
         && !exists(/databases/$(database)/documents/bugs/$(bid))
@@ -953,12 +959,12 @@ service cloud.firestore {
     }
     // The ticket conversation is visible only to its reporter and the team.
     match /bugThreads/{bid}/items/{mid} {
-      allow read: if frIn() && (isAdmin() || (signedIn() && get(/databases/$(database)/documents/bugs/$(bid)).data.by == request.auth.uid));
+      allow read: if frIn() && (isDesk() || (signedIn() && get(/databases/$(database)/documents/bugs/$(bid)).data.by == request.auth.uid));
       allow create: if frIn() && (signedIn() && request.resource.data.keys().hasOnly(['by', 'a', 'x', 't'])
         && request.resource.data.keys().hasAll(['by', 'a', 'x', 't'])
         && request.resource.data.by == request.auth.uid && request.resource.data.t == request.time
         && request.resource.data.x is string && request.resource.data.x.size() > 0 && request.resource.data.x.size() <= 2000
-        && ((request.resource.data.a == 's' && isAdmin()) || (request.resource.data.a == 'p'
+        && ((request.resource.data.a == 's' && isDesk()) || (request.resource.data.a == 'p'
           && get(/databases/$(database)/documents/bugs/$(bid)).data.by == request.auth.uid
           && !banned(request.auth.uid))));
       allow update: if frIn() && (false);
@@ -966,13 +972,13 @@ service cloud.firestore {
     }
     // Staff-only organization: never place private notes on the player-readable report.
     match /bugStaff/{bid} {
-      allow read, create, update: if frIn() && (isAdmin());
+      allow read, create, update: if frIn() && (isDesk());
       allow delete: if frIn() && (isAdmin() || (signedIn() && get(/databases/$(database)/documents/bugs/$(bid)).data.by == request.auth.uid));
     }
     // Resolution letters are written atomically with the first transition to fixed.
     match /bugLetters/{uid}/items/{id} {
       allow read: if frIn() && (isSelf(uid));
-      allow create: if frIn() && ((isAdmin() || (isSelf(uid) && request.resource.data.get('st', 'fixed') == 'new'
+      allow create: if frIn() && ((isDesk() || (isSelf(uid) && request.resource.data.get('st', 'fixed') == 'new'
           && !exists(/databases/$(database)/documents/bugs/$(request.resource.data.report))))
         && request.resource.data.keys().hasOnly(['report', 'ti', 'x', 'st', 't'])
         && request.resource.data.keys().hasAll(['report', 'ti', 'x', 't'])
@@ -986,7 +992,7 @@ service cloud.firestore {
         && request.resource.data.x == getAfter(/databases/$(database)/documents/bugs/$(request.resource.data.report)).data.get('note', '')
         && request.resource.data.x is string && request.resource.data.x.size() <= 1000
         && (request.resource.data.get('st', 'fixed') != 'fixed' || request.resource.data.x.size() > 0));
-      allow create: if frIn() && (isAdmin() && request.resource.data.keys().hasOnly(['report', 'ti', 'x', 'kind', 't'])
+      allow create: if frIn() && (isDesk() && request.resource.data.keys().hasOnly(['report', 'ti', 'x', 'kind', 't'])
         && request.resource.data.keys().hasAll(['report', 'ti', 'x', 'kind', 't'])
         && request.resource.data.kind == 'reply' && request.resource.data.t == request.time
         && request.resource.data.report is string && request.resource.data.x is string
@@ -995,11 +1001,12 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/bugs/$(request.resource.data.report)).data.ti == request.resource.data.ti);
       allow update, delete: if frIn() && (false);
     }
-    // the public Known bugs list beside the Report a bug page: {ti, x, st, t, ut}; only admins write it
+    // the public Known bugs list beside the Report a bug page: {ti, x, st, t, ut}; only the desk's staff write it, and
+    // only admins delete
     match /known/{kid} {
       allow read: if frIn() && (true);
       allow delete: if frIn() && (isAdmin());
-      allow create, update: if frIn() && (isAdmin()
+      allow create, update: if frIn() && (isDesk()
         && request.resource.data.keys().hasOnly(['ti', 'x', 'st', 't', 'ut', 'linked'])
         && request.resource.data.ti is string && request.resource.data.ti.size() > 0 && request.resource.data.ti.size() <= 120
         && request.resource.data.x is string && request.resource.data.x.size() <= 600
@@ -1018,7 +1025,8 @@ service cloud.firestore {
         && !exists(/databases/$(database)/documents/bugs/$(bid))
         && getAfter(/databases/$(database)/documents/bugs/$(bid)).data.by == request.auth.uid
         && getAfter(/databases/$(database)/documents/bugs/$(bid)).data.get('img', false) == true);
-      allow read, delete: if frIn() && (isAdmin() || (signedIn() && resource.data.by == request.auth.uid));
+      allow read: if frIn() && (isDesk() || (signedIn() && resource.data.by == request.auth.uid));
+      allow delete: if frIn() && (isAdmin() || (signedIn() && resource.data.by == request.auth.uid));
     }
     // paces bug reports: one a minute
     match /blimits/{uid} {
@@ -1261,8 +1269,8 @@ service cloud.firestore {
     // the bug desk as each admin left it (game: 2026-12-11-bug-desk.js): the view v, the sort s and its way d, the
     // table's columns c
     match /deskPrefs/{uid} {
-      allow read, delete: if frIn() && (isSelf(uid) && isAdmin());
-      allow create, update: if frIn() && (isSelf(uid) && isAdmin()
+      allow read, delete: if frIn() && (isSelf(uid) && isDesk());
+      allow create, update: if frIn() && (isSelf(uid) && isDesk()
         && request.resource.data.keys().hasOnly(['v', 's', 'd', 'c', 't'])
         && request.resource.data.v is string && request.resource.data.v.size() <= 20
         && request.resource.data.s is string && request.resource.data.s.size() <= 20
@@ -1273,13 +1281,43 @@ service cloud.firestore {
     // the bug desk's saved replies the staff share (game: 2026-12-11-bug-desk.js): a name ti and a text x, {player},
     // {ticket} and {title} filled in when one is used; by is who saved it
     match /deskCanned/{id} {
-      allow read, delete: if frIn() && (isAdmin());
-      allow create, update: if frIn() && (isAdmin()
+      allow read: if frIn() && (isDesk());
+      allow delete: if frIn() && (isAdmin() || (isDesk() && resource.data.by == request.auth.uid));
+      allow create, update: if frIn() && (isDesk()
         && request.resource.data.keys().hasOnly(['ti', 'x', 'by', 't'])
         && request.resource.data.ti is string && request.resource.data.ti.size() > 0 && request.resource.data.ti.size() <= 60
         && request.resource.data.x is string && request.resource.data.x.size() > 0 && request.resource.data.x.size() <= 2000
         && request.resource.data.by == request.auth.uid
         && request.resource.data.t is number);
+    }
+    // the moderators an admin has given the bug desk (functions/admin.js setDesk, beside the claim desk): {t, by}
+    match /deskStaff/{uid} {
+      allow read: if frIn() && (isDesk());
+      allow write: if frIn() && (false);
+    }
+    // who on the desk has which ticket open (part 3): {id the ticket or '', w writing a reply, t}; the staff read them
+    // all, so two never answer one player at once
+    match /deskView/{uid} {
+      allow read: if frIn() && (isDesk());
+      allow delete: if frIn() && (isSelf(uid) || isAdmin());
+      allow create, update: if frIn() && (isSelf(uid) && isDesk()
+        && request.resource.data.keys().hasOnly(['id', 'w', 't'])
+        && request.resource.data.id is string && request.resource.data.id.size() <= 40
+        && request.resource.data.w is bool && request.resource.data.t is number);
+    }
+    // a staff member's desk inbox (part 3): a ticket given to them, or their name in a private note {k 'own' | 'at',
+    // tk the ticket, ti its title, x a few words, by who, t}; written by another of the desk's staff, read and cleared
+    // by its owner
+    match /deskInbox/{uid}/items/{id} {
+      allow read, delete: if frIn() && (isSelf(uid) && isDesk());
+      allow create: if frIn() && (isDesk() && !isSelf(uid)
+        && request.resource.data.keys().hasOnly(['k', 'tk', 'ti', 'x', 'by', 't'])
+        && request.resource.data.k in ['own', 'at']
+        && request.resource.data.tk is string && request.resource.data.tk.size() <= 40
+        && request.resource.data.ti is string && request.resource.data.ti.size() <= 120
+        && request.resource.data.x is string && request.resource.data.x.size() <= 300
+        && request.resource.data.by == request.auth.uid && request.resource.data.t is number);
+      allow update: if frIn() && (false);
     }
 
     // The Forbidden Reach role (functions/forbidden.js, docs/forbidden-reach.md): frRole/{uid} {t, name}, written by the

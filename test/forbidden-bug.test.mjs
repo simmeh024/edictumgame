@@ -296,13 +296,15 @@ test('the server’s build is a hash of its own source, the same wherever it run
    bug desk that shows them (2026-12-11-bug-desk.js, up to its hooks) */
 const BGA_SEC=cut("/* the admin portal's Bug reports page","/* ── hooks ── */");
 const DESK_SEC=(()=>{const a=game.indexOf('const DESK={'),b=game.indexOf('/* ── hooks ── */',a);assert.ok(a>0&&b>a,'the bug desk');return game.slice(a,b);})();
+/* the desk's team part (2026-12-11-desk-team.js): who may work it, who is looking, the inbox, several at once */
+const TEAM_SEC=(()=>{const a=game.indexOf('const DKT={'),b=game.indexOf('/* ── hooks ── */',a);assert.ok(a>0&&b>a,'the desk’s team');return game.slice(a,b);})();
 function portal(list){
   const ctx={esc:s=>String(s),rel:()=>'just now',adminTime:()=>'today',DAY:864e5,bgTicketId:id=>id,bgEnvRows:()=>[],bgWhereLabel:k=>k||'Not given',
     BG_ST:{new:'New',investigating:'Investigating',waiting:'Waiting for player',seen:'Confirmed',progress:'In progress',fixed:'Fixed',closed:'Closed'},BG_OFTEN:{once:'Once so far'},
     admhWho:b=>`<b>${b.name}</b> · <button type="button" class="linkish" data-act="admin-inspect" data-id="${b.by}">player</button>`,
     btPanel:()=>'',btAction(){},BUG_THREAD:{threads:{},staff:{},busy:{},errors:{}},KB:{list:[],busy:false,err:''},kbLoad(){},kbaSection:()=>'',admShell:(v,h)=>h,render(){},S:{view:'admin-bugs'},ADM_VIEWS:['admin-bugs'],
     bgApi:async()=>null,document:{getElementById:()=>null},URL:{createObjectURL:()=>'blob:x'},setTimeout:()=>0,localStorage:{getItem:()=>null,setItem(){}}};
-  vm.createContext(ctx);vm.runInContext(BGA_SEC,ctx,{filename:'bug-portal.js'});vm.runInContext(DESK_SEC,ctx,{filename:'bug-desk.js'});
+  vm.createContext(ctx);vm.runInContext(BGA_SEC,ctx,{filename:'bug-portal.js'});vm.runInContext(DESK_SEC,ctx,{filename:'bug-desk.js'});vm.runInContext(TEAM_SEC,ctx,{filename:'desk-team.js'});
   const run=e=>vm.runInContext(e,ctx),BGA=run('BGA');
   BGA.list=list;
   return {ctx,run,BGA};

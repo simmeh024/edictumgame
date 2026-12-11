@@ -117,3 +117,60 @@ adds its own under *The team's saved replies* (`deskCanned/<id>` `{ti, x, by, t}
 
 Fixed and Closed ask for a resolution: Fixed, Duplicate, Can't reproduce, Works as intended, Won't fix or Player side.
 It is kept in `bugStaff/<id>.res`, shown in the side panel, and goes on the timeline.
+
+## Part 3: the team
+
+### The Support role: moderators on the desk
+
+An admin gives a moderator the desk on the moderator's player page (Inspect › roles › **Bug desk**). That sets the claim
+`desk` beside `mod` (functions/admin.js `setDesk`, audited as `desk_given` / `desk_taken`) and `deskStaff/<uid>` `{t, by}`,
+which lists them in the owner picker. Standing down as a moderator takes the desk too. The moderator sees the change
+after reloading the game.
+
+A desk moderator's portal shows **Bug reports** under Support, beside their moderation pages, and nothing else of the
+admin's. They reply, set statuses, priorities, owners and resolutions, write private notes and keep the known bugs.
+Deleting a ticket, a screenshot or a known bug stays the admins'. In firestore.rules this is `isDesk()` (an admin, or a
+moderator with `desk`), used for `bugs` (read, update), `bugStaff`, `bugThreads` (staff messages), `bugLetters`, `bugImg`
+(read), `known` (write), `bugTicketKeys` (read) and the desk's own collections. The Reach's rules are generated from them
+as usual.
+
+### Who is looking
+
+Each of the desk's staff writes `deskView/<uid>` `{id, w, t}`: the ticket they have open, and whether they are writing a
+reply (refreshed every 50 seconds while open, cleared when they leave). The desk shows an eye on the row and, on the
+ticket, "Yal is looking at this ticket" or "Yal is writing a reply". Only those changes are redrawn, never what you are
+typing. An entry older than two minutes is ignored.
+
+### The inbox
+
+`deskInbox/<uid>/items` `{k, tk, ti, x, by, t}` holds:
+
+- `own`: a ticket someone else gave you (the owner picker, or several at once);
+- `at`: a private note that names you: `@` followed by your nation's name.
+
+The count shows beside Bug reports in the portal menu and as the **Your inbox** view. A notice comes up anywhere in the
+game when a new one arrives (the inbox listens from the start for admins and desk moderators). Opening the ticket
+clears its lines; *Clear them all* clears the rest.
+
+### Urgent tickets reach the staff Discord
+
+The staff alerts job (functions/alerts.js, `bugAlerts`) files each open ticket marked **Urgent** once as
+`adminAlerts/bugurg~<id>` (Watchlist & alerts, kind *Urgent bug tickets*), and posts the new ones to the staff Discord
+channel when `STAFF_ALERT_WEBHOOK` is set. The job runs when GitHub starts it, so this can take a few hours: the
+desk's own counts are the quick way.
+
+### Several at once
+
+Tick tickets in the table (or all shown, with the box in the heading) and set a status (Investigating, Confirmed, In
+progress or Closed with a resolution), a priority or an owner for all of them. A status asks first, saying how many
+players get a letter. Fixed and Waiting for player need a word to each player, so they are set one ticket at a time.
+
+### Answering takes the ticket
+
+Replying to, or setting the status of, a ticket nobody owns makes you its owner ("took the ticket by answering it" on
+the timeline).
+
+### The playbook
+
+The **Playbook** view: how the team works the desk (first look the same day, priorities, answering, notes and @names,
+duplicates, resolving, the Reach, keys).

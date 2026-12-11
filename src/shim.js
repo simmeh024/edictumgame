@@ -1063,6 +1063,11 @@
       var u = A.auth && A.auth.currentUser;
       return Promise.resolve(!!(u && A.claimsUid === u.uid && A.claims && A.claims.mod === true));
     },
+    /* a moderator an admin has given the bug desk (claim desk, functions/admin.js setDesk): answers bug reports */
+    isDesk: function () {
+      var u = A.auth && A.auth.currentUser;
+      return Promise.resolve(!!(u && A.claimsUid === u.uid && A.claims && A.claims.mod === true && A.claims.desk === true));
+    },
     /* an Edictum Ambassador (custom claim amb, appointed in the admin portal): silences players in the chats, nothing
        more; read from the token isOwner() fetched */
     isAmb: function () {
