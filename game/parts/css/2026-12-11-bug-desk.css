@@ -129,3 +129,24 @@
 .dk-can-l{margin:6px 0;padding-left:18px}
 .dk-st-q{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .dk-pnote{white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* part 3: the team */
+.dk-c-pick{width:28px;padding-right:0}
+.dk-c-pick input{width:16px;height:16px;margin:0;vertical-align:middle;cursor:pointer}
+.dk-r.picked{background:color-mix(in srgb,var(--accent) 10%,var(--sheet))}
+.dk-eye-i{margin-left:6px;font-size:12px;cursor:help}
+.dk-peers{margin:4px 0 0;font-size:13px;color:var(--ink-2)}
+.dk-peers:empty{display:none}
+.dk-peers b{color:var(--ink)}
+.dk-bulk{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding:8px 10px;margin:0 0 8px;border:1px solid var(--accent);background:var(--accent-soft)}
+.dk-bulk .input{width:auto;min-width:0;max-width:100%;padding-top:4px;padding-bottom:4px}
+.dk-bulk-n,.dk-bulk-ask{margin:0}
+.dk-bulk-hint{flex-basis:100%;margin:0;font-size:12px}
+.dk-in-l{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px}
+.dk-in-l li{padding:8px 10px;border:1px solid var(--rule);background:var(--sheet-2)}
+.dk-in-l p{margin:0}
+.dk-in-x{margin-top:3px!important;white-space:pre-wrap;overflow-wrap:anywhere}
+.dk-pb{max-width:72ch}
+.dk-pb h3{font-size:15px;margin:16px 0 4px}
+.dk-pb ol,.dk-pb ul{margin:0;padding-left:20px;display:grid;gap:4px}
+.dk-role{margin-top:10px}

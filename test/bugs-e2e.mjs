@@ -170,6 +170,73 @@ check('a player reply marks the ticket for staff', await until(async () => (awai
 await A.click('[data-act="bga-refresh"]');
 check('the admin sees the reply indicator, and Needs your reply counts it', await until(async () => /Player replied/.test(await text(A, rowSel).catch(() => '')) && /Needs your reply\s*1/.test(await text(A, '.dk-views'))));
 
+// part 3: a moderator an admin has given the bug desk answers reports from their own portal, and sees who else is looking
+const C = await player('desk');
+const uidC = await open(C); await found(C, 'Deskland');
+await register(C);
+await setClaims(uidC, { mod: true, desk: true });
+await owner('staff/' + uidC, { t: { integerValue: String(Date.now()) }, m: { booleanValue: true } });
+await owner('deskStaff/' + uidC, { t: { integerValue: String(Date.now()) }, by: { stringValue: uidA } });
+await C.reload(); await ready(C);
+await C.waitForSelector('.side-who .adm-pill'); await C.click('.side-who .adm-pill');
+await C.waitForSelector('.adm-nav');
+check('the desk’s moderator has Bug reports in their portal, and none of the admin’s other pages', await until(async () => /Bug reports/.test(await text(C, '.adm-nav-group[aria-label="Support"]').catch(() => '')))
+  && !(await C.$('.adm-nav [data-v="admin-stats"]')) && !(await C.$('.adm-nav [data-v="admin-help"]')));
+await C.click('.adm-nav [data-v="admin-bugs"]');
+await C.waitForSelector(rowSel);
+check('they see the admin has the ticket open', await until(async () => !!(await C.$(rowSel + ' .dk-eye-i')), 20000));
+await C.click(rowSel + ' .dk-ti');
+await C.waitForSelector('.dk-tk');
+check('and on the ticket, by name', await until(async () => /Adminland is looking at this ticket/.test(await text(C, '#dk-peers')), 20000));
+check('the admin sees them looking too', await until(async () => /Deskland is looking at this ticket/.test(await text(A, '#dk-peers')), 20000));
+await C.click('.dk-tk .dk-more summary');
+check('their More menu has no Delete', !(await C.$('.dk-tk [data-act="bga-del"]')) && !!(await C.$('.dk-tk [data-act="kba-from"]')));
+await C.click(`[data-act="dk-mode"][data-m="reply"][data-id="${bugId}"]`);
+await C.fill(`#dk-cx-${bugId}`, 'Thanks, Firefox it is. We are on it.');
+check('while they write, the admin is told', await until(async () => /Deskland is writing a reply/.test(await text(A, '#dk-peers')), 20000));
+await C.click(`[data-act="dk-send"][data-id="${bugId}"]`);
+check('their reply goes to the player as a letter, like an admin’s', await until(async () => (await restListAdmin(`bugLetters/${uidB}/items`)).some(d => /Firefox it is/.test(d.fields.x?.stringValue || ''))));
+// the admin gives the moderator a ticket: it lands in their inbox, with a notice
+await A.selectOption(`#dk-own-${bugId}`, uidC);
+check('the owner picker lists the desk’s moderator, and the ticket is theirs', await until(async () => (await staffDoc()).own?.stringValue === uidC));
+await C.click('[data-act="dk-close"]');
+check('it lands in their inbox, counted in the menu', await until(async () => /Your inbox\s*1/.test(await text(C, '.dk-views')) && /Bug reports\s*\d/.test(await text(C, '.adm-nav-group[aria-label="Support"]')), 20000));
+check('with a notice', /gave you a bug ticket/.test(await toasts(C)), await toasts(C));
+await C.click('[data-act="dk-view"][data-v="inbox"]');
+check('the inbox says who gave it', /Adminland gave you/.test(await text(C, '.dk-inbox')));
+await C.click(`.dk-inbox [data-act="dk-in-open"][data-id="${bugId}"]`);
+check('opening it clears it', await until(async () => (await restListAdmin(`deskInbox/${uidC}/items`)).length === 0 && /Your inbox\s*0/.test(await text(C, '.dk-views'))));
+await C.click('[data-act="dk-close"]');
+check('closing the ticket tells the others', await until(async () => !/Deskland/.test(await text(A, '#dk-peers').catch(() => '')), 20000));
+await A.selectOption(`#dk-own-${bugId}`, uidA);
+await until(async () => (await staffDoc()).own?.stringValue === uidA);
+// several at once: two tickets, one priority
+await owner('bugs/VIT-BULK1', { ...f, ti: { stringValue: 'Bulk one' } });
+await owner('bugs/VIT-BULK2', { ...f, ti: { stringValue: 'Bulk two' } });
+await A.click('[data-act="dk-close"]');
+await A.click('[data-act="bga-refresh"]');
+await A.click('[data-act="dk-view"][data-v="new"]');
+await A.waitForSelector('#dk-rows .dk-r[data-id="VIT-BULK2"]');
+await A.check('.dk-pick[data-id="VIT-BULK1"]'); await A.check('.dk-pick[data-id="VIT-BULK2"]');
+check('ticking tickets shows what can be done to them all', await until(async () => /2 tickets ticked/.test(await text(A, '.dk-bulk'))));
+await A.selectOption('#dk-b-pri', 'Low');
+await A.selectOption('#dk-b-st', 'closed');
+await A.selectOption('#dk-b-res', 'dup');
+await A.click('[data-act="dk-bulk-apply"]');
+check('a status for several asks first, saying the players get letters', await until(async () => /2 players get a letter/.test(await text(A, '.dk-bulk'))));
+await A.click('[data-act="dk-bulk-go"]');
+check('then sets them all: closed as duplicates, priority Low', await until(async () => { const L = await restListAdmin('bugs'), S2 = await restListAdmin('bugStaff');
+  return ['VIT-BULK1', 'VIT-BULK2'].every(id => L.find(d => d.id === id)?.fields.st.stringValue === 'closed' && S2.find(d => d.id === id)?.fields.priority?.stringValue === 'Low' && S2.find(d => d.id === id)?.fields.res?.stringValue === 'dup'); }, 30000));
+check('and says so', /2 tickets were changed/.test(await text(A, '.adm-main')));
+for (const id of ['VIT-BULK1', 'VIT-BULK2']) await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/bugs/${id}`, { method: 'DELETE', headers: { authorization: 'Bearer owner' } });
+await A.click('[data-act="dk-view"][data-v="playbook"]');
+check('the playbook is a view of its own', /The desk’s playbook/.test(await text(A, '.dk-pb')));
+await A.click('[data-act="dk-view"][data-v="open"]');
+await A.click('[data-act="bga-refresh"]');
+await A.waitForSelector(rowSel);
+await A.click(rowSel + ' .dk-ti');
+await A.waitForSelector('.dk-tk');
+
 // A second private report can follow the same public issue without copying its contents to the public list.
 const duplicateFields = { ...f, ti: { stringValue: 'Same blank map' } }; delete duplicateFields.img;
 await owner('bugs/VIT-DUP01', duplicateFields);

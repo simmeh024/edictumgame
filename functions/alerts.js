@@ -12,6 +12,7 @@
 //   spike    `spike` times the week's hourly average of nations founded in the last hour, and `spikeMin` or more
 //   buys     every purchase (when on)
 //   watch    a watched player (watch/<uid>) back after an hour away, renamed, moved, reported or gone (when on)
+//   bug      a bug ticket the desk's staff marked Urgent that is still open (docs/bug-desk.md, part 3): once a ticket
 // The id of each finding says what it is and when, so a finding is filed once however often the job runs.
 import { nationText } from './nationtext.js';
 import { sweepBans } from './bans.js';
@@ -115,6 +116,13 @@ export function watchAlerts(watched, cur, before, reports, cfg, now) {
   return { alerts: out, seen };
 }
 
+/* Urgent bug tickets still open: tickets [{id, ti, st, own, name}] whose staff priority is Urgent (bugStaff/<id>), filed
+   once a ticket, so the staff Discord hears of each when it is first marked Urgent */
+export const BUG_DONE = ['fixed', 'closed', 'train', 'resolved'];
+export function bugAlerts(tickets, now) {
+  return tickets.filter(b => b && b.id && !BUG_DONE.includes(b.st)).map(b => ({ id: `bugurg~${b.id}`, k: 'bug', lvl: 'alert',
+    ti: `Urgent bug ticket ${b.id}: ${txt(b.ti, 120) || 'no title'}`, x: [b.own ? 'Owner: ' + txt(b.own, 60) : 'Nobody owns it yet', b.name ? 'from ' + txt(b.name, 60) : ''].filter(Boolean).join(', ') }));
+}
 /* the text of a Discord message for the new alerts (Discord takes 2000 characters at most) */
 const ICON = { alert: '🚨', warn: '⚠️', info: 'ℹ️' };
 export function discordText(alerts, site) {
@@ -133,7 +141,7 @@ export async function runAlerts(db, { now = Date.now(), webhook = '', site = 'ht
   const cfg = alertConfig(cfgS.exists ? cfgS.data() : null), st = stS.exists ? stS.data() : {};
   const since = Math.max(now - 2 * HOUR, num(st.at) ? num(st.at) - 2 * MIN : now - 20 * MIN);
   const count = q => q.count().get().then(s => s.data().count, () => 0);
-  const [reps, changed, health, hour, week, txs, paddle, watch] = await Promise.all([
+  const [reps, changed, health, hour, week, txs, paddle, watch, urgent] = await Promise.all([
     db.collection('reports').orderBy('t', 'desc').limit(300).get(),
     db.collection('summaries').where('t', '>', since).limit(1000).select('name').get(),
     db.collection('saveHealth').where('t', '>', Timestamp.fromMillis(now - HOUR)).select('uid', 'status', 'error').get(),
@@ -142,7 +150,16 @@ export async function runAlerts(db, { now = Date.now(), webhook = '', site = 'ht
     db.collection('shopTx').orderBy('paid', 'desc').limit(50).get(),
     db.doc('authConfig/paddle').get(),
     db.collection('watch').limit(500).get(),
+    db.collection('bugStaff').where('priority', '==', 'Urgent').limit(100).get().catch(() => ({ docs: [] })),
   ]);
+  /* the Urgent tickets' reports and their owners' nation names */
+  const urgentBugs = [];
+  if (urgent.docs.length) {
+    const reps2 = await db.getAll(...urgent.docs.map(d => db.doc('bugs/' + d.id)));
+    const owners = [...new Set(urgent.docs.map(d => d.get('own')).filter(u => typeof u === 'string' && u && !u.includes('/')))];
+    const ownNames = new Map(owners.length ? (await db.getAll(...owners.map(u => db.doc('summaries/' + u)))).map(d => [d.id, d.exists ? d.get('name') : '']) : []);
+    reps2.forEach((d, i) => { if (d.exists) urgentBugs.push({ id: d.id, ti: d.get('ti'), st: d.get('st'), name: d.get('name'), own: ownNames.get(urgent.docs[i].get('own')) || '' }); });
+  }
   const reports = reps.docs.map(d => ({ id: d.id, target: String(d.get('target') || ''), name: txt(d.get('name'), 60), reason: txt(d.get('reason'), 20), note: d.get('note') || '', t: ms(d.get('t')) }));
   /* the nations saved since the last run, with their history (the shared half keeps it) */
   const nations = [];
@@ -171,6 +188,7 @@ export async function runAlerts(db, { now = Date.now(), webhook = '', site = 'ht
     ...buyAlerts(fresh.map(d => ({ id: d.id, uid: d.get('uid'), payer: d.get('payer'), product: d.get('product') === 'basket' ? [].concat(d.get('products') || []).join(' + ') : d.get('product'), gift: !!d.get('gift'),
       name: sums.get(d.get('uid'))?.name, payerName: sums.get(d.get('payer'))?.name })), cfg),
     ...w.alerts,
+    ...bugAlerts(urgentBugs, now),
   ];
   /* file each once: create() refuses an id already filed */
   const filed = [];
@@ -194,6 +212,6 @@ export async function runAlerts(db, { now = Date.now(), webhook = '', site = 'ht
   const lifted = await sweepBans(db, now);
   await db.doc('alertState/run').set({ at: now, w: w.seen, discord, filed: filed.length });
   const by = {}; for (const a of filed) by[a.k] = (by[a.k] || 0) + 1;
-  return { at: now, since, checked: { reports: reports.length, nations: nations.length, sessions: health.size, foundedHour: hour, foundedWeek: week, purchases: fresh.length, watched: watched.length },
+  return { at: now, since, checked: { urgentBugs: urgentBugs.length, reports: reports.length, nations: nations.length, sessions: health.size, foundedHour: hour, foundedWeek: week, purchases: fresh.length, watched: watched.length },
     filed: filed.length, by, discord, removed: old.size, bansLifted: lifted.length };
 }

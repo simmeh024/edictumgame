@@ -1920,6 +1920,59 @@ test('bug conversations are private and staff notes stay staff-only', async () =
 });
 
 
+test('the bug desk’s moderators answer reports like an admin, but delete nothing (bug desk, part 3)', async () => {
+  await env.withSecurityRulesDisabled(ctx => Promise.all([
+    ctx.firestore().doc('bugs/VIT-DESK1').set({ by: 'dave', ti: 'Map', x: 'Blank', where: '', often: 'once', env: '', t: AGO(1000), st: 'new' }),
+    ctx.firestore().doc('bugImg/VIT-DESK1').set({ d: 'x', m: 'image/png', w: 1, h: 1, by: 'dave' })]));
+  const desk = as('sue', { mod: true, desk: true }), mod = as('tom', { mod: true }), ghost = as('gus', { desk: true });
+  for (const db of [mod, ghost]) {                                                              // a plain moderator, or desk without mod
+    await assertFails(db.doc('bugs/VIT-DESK1').get());
+    await assertFails(db.collection('bugs').get());
+    await assertFails(db.doc('bugStaff/VIT-DESK1').set({ priority: 'High' }));
+    await assertFails(db.collection('bugThreads/VIT-DESK1/items').add({ by: db === mod ? 'tom' : 'gus', a: 's', x: 'Hi', t: NOW() }));
+  }
+  await assertSucceeds(desk.collection('bugs').get());
+  await assertSucceeds(desk.doc('bugImg/VIT-DESK1').get());
+  await assertSucceeds(desk.doc('bugStaff/VIT-DESK1').set({ priority: 'High', own: 'sue', log: [{ k: 'e', by: 'sue', x: 'took the ticket', t: 1 }] }));
+  await assertSucceeds(desk.collection('bugThreads/VIT-DESK1/items').add({ by: 'sue', a: 's', x: 'Which browser?', t: NOW() }));
+  const b = desk.batch();
+  b.update(desk.doc('bugs/VIT-DESK1'), { st: 'seen', note: '', ut: NOW(), uby: 'sue' });
+  b.set(desk.doc('bugLetters/dave/items/l1'), { report: 'VIT-DESK1', ti: 'Map', x: '', st: 'seen', t: NOW() });
+  await assertSucceeds(b.commit());
+  await assertSucceeds(desk.doc('known/VIT-DESK1').set({ ti: 'Blank map', x: '', st: 'inv', t: NOW(), ut: NOW() }));
+  await assertFails(desk.doc('known/VIT-DESK1').delete());                                     // deleting stays the admins'
+  await assertFails(desk.doc('bugs/VIT-DESK1').delete());
+  await assertFails(desk.doc('bugImg/VIT-DESK1').delete());
+  await assertSucceeds(desk.doc('deskPrefs/sue').set({ v: 'open', s: 'pri', d: 1, c: ['id'], t: 1 }));
+  await assertSucceeds(desk.doc('deskCanned/c9').set({ ti: 'Mine', x: 'Hello {player}', by: 'sue', t: 1 }));
+  await assertSucceeds(desk.doc('deskCanned/c9').delete());                                     // their own saved reply
+  // the list of the desk's moderators is the server's to write
+  await assertSucceeds(desk.collection('deskStaff').get());
+  await assertFails(desk.doc('deskStaff/sue').set({ t: 1, by: 'sue' }));
+  await assertFails(mod.collection('deskStaff').get());
+});
+
+test('who is looking at which ticket, and the desk inbox (bug desk, part 3)', async () => {
+  const desk = as('sue', { mod: true, desk: true }), adm = as('adm', { admin: true }), mod = as('tom', { mod: true });
+  await assertSucceeds(desk.doc('deskView/sue').set({ id: 'VIT-DESK1', w: false, t: 1 }));
+  await assertSucceeds(adm.collection('deskView').get());
+  await assertFails(desk.doc('deskView/adm').set({ id: 'VIT-DESK1', w: false, t: 1 }));      // only their own
+  await assertFails(desk.doc('deskView/sue').set({ id: 'VIT-DESK1', w: 'yes', t: 1 }));
+  await assertFails(desk.doc('deskView/sue').set({ id: 'VIT-DESK1', w: false, t: 1, x: 1 }));
+  await assertFails(mod.collection('deskView').get());
+  const item = o => ({ k: 'own', tk: 'VIT-DESK1', ti: 'Map', x: '', by: 'adm', t: 1, ...o });
+  await assertSucceeds(adm.doc('deskInbox/sue/items/i1').set(item()));
+  await assertSucceeds(adm.doc('deskInbox/sue/items/i2').set(item({ k: 'at', x: '@Sueland can you look?' })));
+  await assertFails(adm.doc('deskInbox/sue/items/i3').set(item({ by: 'sue' })));               // signed as another
+  await assertFails(adm.doc('deskInbox/adm/items/i4').set(item()));                              // not to oneself
+  await assertFails(adm.doc('deskInbox/sue/items/i5').set(item({ k: 'other' })));
+  await assertFails(mod.doc('deskInbox/sue/items/i6').set(item({ by: 'tom' })));
+  await assertFails(adm.doc('deskInbox/sue/items/i1').get());                                    // read by its owner alone
+  await assertSucceeds(desk.collection('deskInbox/sue/items').get());
+  await assertFails(desk.doc('deskInbox/sue/items/i1').update({ x: 'changed' }));
+  await assertSucceeds(desk.doc('deskInbox/sue/items/i1').delete());
+});
+
 test('bug status letters follow the report and are private', async () => {
   await env.withSecurityRulesDisabled(ctx => ctx.firestore().doc('bugs/VIT-STAT1').set({ by: 'dave', ti: 'Map', x: 'Blank', where: '', often: 'once', env: '', t: AGO(1000), st: 'new' }));
   const admin = as('mod', { admin: true }), batch = admin.batch();

@@ -114,15 +114,15 @@ function dkPrefsSave(){
 }
 
 function dkRows(L,c){
-  const V=DK_VIEWS.find(v=>v.k===DESK.view)||DK_VIEWS[7],P=dkParse(DESK.q);
+  const V=DK_VIEWS.find(v=>v.k===DESK.view)||DK_VIEWS.find(v=>v.k==='open'),P=dkParse(DESK.q);
   return V.page?[]:dkSorted(L.filter(b=>V.f(b,c)&&dkMatch(b,P,c)),DESK.sort,DESK.dir,c);
 }
 function dkRowsHtml(rows,c){
   const cols=dkCols();
-  if(!rows.length)return `<tr><td colspan="${cols.length}" class="hint dk-none">${(BGA.list||[]).length?'No tickets here.':'No bug reports yet. When a player sends one from the Report a bug page, it appears here.'}</td></tr>`;
+  if(!rows.length)return `<tr><td colspan="${cols.length+1}" class="hint dk-none">${(BGA.list||[]).length?'No tickets here.':'No bug reports yet. When a player sends one from the Report a bug page, it appears here.'}</td></tr>`;
   return rows.map(b=>{const id=esc(b.id),on=b.id===DESK.open;
-    return `<tr class="dk-r${on?' on':''}${dkUnread(b)?' unread':''}${b.fr?' fr':''}" data-act="dk-open" data-id="${id}">${cols.map(x=>`<td class="dk-c-${x.k}">${x.k==='ti'
-      ?`<button type="button" class="linkish dk-ti" data-act="dk-open" data-id="${id}"${on?' aria-current="true"':''}>${esc(b.ti||'(no title)')}</button>${b.responseAt?' <span class="dk-tag">Player replied</span>':''}${b.fr?' <span class="chip fr-bug-tag">Reach</span>':''}`
+    return `<tr class="dk-r${on?' on':''}${dkUnread(b)?' unread':''}${b.fr?' fr':''}${DKT.pick.has(b.id)?' picked':''}" data-act="dk-open" data-id="${id}"><td class="dk-c-pick"><input type="checkbox" class="dk-pick" data-id="${id}" aria-label="Select ${esc(bgTicketId(b.id))}"${DKT.pick.has(b.id)?' checked':''}></td>${cols.map(x=>`<td class="dk-c-${x.k}">${x.k==='ti'
+      ?`<button type="button" class="linkish dk-ti" data-act="dk-open" data-id="${id}"${on?' aria-current="true"':''}>${esc(b.ti||'(no title)')}</button>${b.responseAt?' <span class="dk-tag">Player replied</span>':''}${b.fr?' <span class="chip fr-bug-tag">Reach</span>':''}<span class="dk-eye" data-eye="${id}">${dkEye(b.id)}</span>`
       :x.v(b,c)}</td>`).join('')}</tr>`;}).join('');
 }
 const dkCountText=n=>`${n} ${n===1?'ticket':'tickets'}${DESK.q?' match the search':''}`;
@@ -130,8 +130,8 @@ function dkListHtml(rows,c){
   const cols=dkCols();
   return `<form class="dk-bar" id="dk-search" role="search"><label class="sr-only" for="dk-q">Search tickets</label><input class="input" id="dk-q" type="search" placeholder="Search: words, VIT-…, is:new pri:high area:map owner:me" value="${esc(DESK.q)}" autocomplete="off" spellcheck="false">
     <details class="dk-colpick"><summary class="btn ghost small">Columns</summary><div class="dk-colpick-b">${DK_COLS.filter(x=>!x.fixed).map(x=>`<label><input type="checkbox" class="dk-colck" value="${x.k}"${cols.includes(x)?' checked':''}> ${esc(x.l)}</label>`).join('')}</div></details></form>
-    <p class="hint dk-count" id="dk-count" aria-live="polite">${dkCountText(rows.length)}</p>
-    <div class="dk-tw"><table class="dk-t"><thead><tr>${cols.map(x=>`<th scope="col" class="dk-c-${x.k}"${DESK.sort===x.k?` aria-sort="${DESK.dir>0?'ascending':'descending'}"`:''}><button type="button" class="dk-sort" data-act="dk-sort" data-k="${x.k}">${esc(x.l)}${DESK.sort===x.k?`<span aria-hidden="true">${DESK.dir>0?' ▲':' ▼'}</span>`:''}</button></th>`).join('')}</tr></thead>
+    <p class="hint dk-count" id="dk-count" aria-live="polite">${dkCountText(rows.length)}</p>${dkBulkHtml(rows)}
+    <div class="dk-tw"><table class="dk-t"><thead><tr><th scope="col" class="dk-c-pick"><input type="checkbox" class="dk-pick-all" aria-label="Select every ticket shown"${rows.length&&rows.every(b=>DKT.pick.has(b.id))?' checked':''}></th>${cols.map(x=>`<th scope="col" class="dk-c-${x.k}"${DESK.sort===x.k?` aria-sort="${DESK.dir>0?'ascending':'descending'}"`:''}><button type="button" class="dk-sort" data-act="dk-sort" data-k="${x.k}">${esc(x.l)}${DESK.sort===x.k?`<span aria-hidden="true">${DESK.dir>0?' ▲':' ▼'}</span>`:''}</button></th>`).join('')}</tr></thead>
     <tbody id="dk-rows">${dkRowsHtml(rows,c)}</tbody></table></div>`;
 }
 function dkViewsHtml(L,c){
@@ -235,7 +235,7 @@ function bgaItem(b){
     <div class="dk-tk-nav"><button type="button" class="btn ghost small dk-back" data-act="dk-close">← All tickets</button>${i>=0?`<span class="hint">${i+1} of ${rows.length}</span><button type="button" class="btn ghost small" data-act="dk-step" data-d="-1" aria-label="Previous ticket"${i<=0?' disabled':''}>↑</button><button type="button" class="btn ghost small" data-act="dk-step" data-d="1" aria-label="Next ticket"${i>=rows.length-1?' disabled':''}>↓</button>`:''}</div>
     <header class="dk-tk-h"><p class="dk-tk-id"><span class="dk-id">${esc(bgTicketId(b.id))}</span>${fr?' <span class="chip fr-bug-tag">Forbidden Reach</span>':''}</p>
       <h2 class="bga-ti" id="dk-tk-ti" tabindex="-1">${esc(b.ti||'(no title)')}</h2>
-      <p class="dk-pills adm-rep-h">${dkStPill(b)} ${dkPriPill(b,true)} <span class="dk-own-l">${own?'Owner: <b>'+esc(dkWho(own))+'</b>':'No owner yet'}</span>${b.responseAt?' <span class="dk-tag">Player replied</span>':''}</p></header>
+      <p class="dk-pills adm-rep-h">${dkStPill(b)} ${dkPriPill(b,true)} <span class="dk-own-l">${own?'Owner: <b>'+esc(dkWho(own))+'</b>':'No owner yet'}</span>${b.responseAt?' <span class="dk-tag">Player replied</span>':''}</p><p class="dk-peers" id="dk-peers" aria-live="polite">${dkPeersHtml(b.id)}</p></header>
     <div class="dk-acts" role="toolbar" aria-label="Ticket actions">
       <button type="button" class="btn small" data-act="dk-write" data-m="reply" data-id="${id}">Reply</button>
       <button type="button" class="btn ghost small" data-act="dk-write" data-m="note" data-id="${id}">Private note</button>
@@ -244,7 +244,7 @@ function bgaItem(b){
       ${b.st==='closed'?'':`<button type="button" class="btn ghost small" data-act="dk-write" data-m="reply" data-st="closed" data-id="${id}">Close</button>`}
       <details class="dk-more"><summary class="btn ghost small">More</summary><div class="dk-more-b">
         ${fr?'':`<button type="button" class="btn ghost small" data-act="admin-inspect" data-id="${esc(b.by)}">Inspect the player</button><button type="button" class="btn ghost small" data-act="kba-from" data-id="${id}">Add to known bugs</button>`}
-        <button type="button" class="btn ghost small adm-danger" data-act="bga-del" data-id="${id}">Delete the ticket</button></div></details></div>
+        ${S.isOwner?`<button type="button" class="btn ghost small adm-danger" data-act="bga-del" data-id="${id}">Delete the ticket</button>`:''}</div></details></div>
     ${BGA.ask===b.id?`<div class="adm-ask"><p>Delete this report for good, with its screenshot? The player no longer sees it either.</p><div class="row"><button type="button" class="btn danger small" data-act="bga-del-yes" data-id="${id}">Yes, delete</button><button type="button" class="btn ghost small" data-act="bga-del-no">Cancel</button></div></div>`:''}
     <div class="dk-tk-b"><div class="dk-tk-main">
       <p class="hint">${esc(bgWhereLabel(b.where))} · ${esc(BG_OFTEN[b.often]||'')} · reported ${esc(rel(b.t))}${b.ut?` · changed ${esc(rel(b.ut))}`:''}</p>
@@ -275,7 +275,7 @@ function dkWho2(u){const w=typeof stfWho==='function'?stfWho(u):null;return w&&w
 /* opening, moving between and closing tickets */
 function dkOpenTk(id,focus){
   const b=(BGA.list||[]).find(x=>x.id===id);if(!b)return;
-  if(DESK.open!==id)DESK.sel={};DESK.open=id;BGA.act='';BGA.ask='';dkMarkSeen(b);render();
+  if(DESK.open!==id)DESK.sel={};DESK.open=id;dkInboxDone(id);BGA.act='';BGA.ask='';dkMarkSeen(b);render();
   const h=document.getElementById('dk-tk-ti');if(h&&focus!==false)h.focus({preventScroll:true});
   const p=document.querySelector('.dk-pane');if(p){p.scrollTop=0;const r=p.getBoundingClientRect();if(r.top<0||r.top>innerHeight)p.scrollIntoView({block:'start'});}
   const row=document.querySelector(`.dk-r[data-id="${CSS.escape(id)}"]`);if(row&&row.scrollIntoView)row.scrollIntoView({block:'nearest'});
@@ -291,7 +291,8 @@ const dkLogAdd=(b,it)=>{if(!it||typeof it!=='object')return;const log=(b.staff&&
 async function dkStaff(id,patch,msg,ev){
   const b=(BGA.list||[]).find(x=>x.id===id);if(!b)return;
   try{const api=await bgApi();if(!api)throw new Error('offline');const it=await api.staffSave(id,patch,ev?{k:'e',x:ev}:null);
-    b.staff=Object.assign({},b.staff,patch);BUG_THREAD.staff[id]=b.staff;dkLogAdd(b,it);BGA.act=msg||'Saved.';}
+    b.staff=Object.assign({},b.staff,patch);BUG_THREAD.staff[id]=b.staff;dkLogAdd(b,it);BGA.act=msg||'Saved.';
+    if(patch.own&&patch.own!==S.uid)dkInboxSend(patch.own,{k:'own',tk:id,ti:b.ti||'',x:''});}
   catch(e){BGA.act='That did not work: '+((e&&(e.code||e.message))||'unknown error')+'.';}
   render();
 }
@@ -311,7 +312,9 @@ async function dkSend(id){
   if(st==='waiting'&&b.st!=='waiting'&&!note)return ask('Tell the player what you need from them: write it as a reply, which goes with the status.',true);
   DESK.busy[id]=true;BGA.act='';render();
   try{const api=await bgApi();if(!api)throw new Error('offline');
-    if(mode==='note'&&x)dkLogAdd(b,await api.staffSave(id,{},{k:'n',x}));
+    if(mode==='note'&&x){dkLogAdd(b,await api.staffSave(id,{},{k:'n',x}));dkMention(b,x);}
+    /* answering a ticket nobody owns makes it yours */
+    if(!dkOwn(b)&&(mode==='reply'||st)){const it=await api.staffSave(id,{own:S.uid},{k:'e',x:'took the ticket by answering it'});b.staff=Object.assign({},b.staff,{own:S.uid});dkLogAdd(b,it);}
     if(st){
       await api.set(id,st,note);
       if(st==='fixed'||st==='closed'){const it=await api.staffSave(id,{res},{k:'e',x:'set the resolution: '+DK_RES[res]});b.staff=Object.assign({},b.staff,{res});dkLogAdd(b,it);}
@@ -348,7 +351,7 @@ const dkFocus=id=>{const el=document.getElementById(id);if(el){el.focus();if(el.
 
 /* ── hooks ── */
 document.addEventListener('click',e=>{
-  if(S.view!=='admin-bugs'||!S.isOwner)return;
+  if(S.view!=='admin-bugs'||!dkCan())return;
   const el=e.target.closest&&e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;
   if(a==='dk-open'){if(e.target.closest('input,select,textarea,a,details'))return;dkOpenTk(el.dataset.id);return;}
   if(a==='dk-view'){DESK.view=DK_VIEWS.some(v=>v.k===el.dataset.v)?el.dataset.v:'open';dkPrefsSave();render();return;}
@@ -371,7 +374,7 @@ document.addEventListener('click',e=>{
   if(a==='kba-from'){DESK.view='known';DESK.open='';render();const i=document.getElementById('kba-ti');if(i){i.focus();if(i.scrollIntoView)i.scrollIntoView({block:'center'});}}
 });
 document.addEventListener('change',e=>{
-  const t=e.target;if(!t||S.view!=='admin-bugs'||!S.isOwner)return;
+  const t=e.target;if(!t||S.view!=='admin-bugs'||!dkCan())return;
   if(t.classList.contains('dk-pri')){dkStaff(t.dataset.id,{priority:t.value},t.value==='Unspecified'?'The priority was taken off.':'Priority: '+t.value+'.',dkPriEv(t.value));return;}
   if(t.classList.contains('dk-own')){dkStaff(t.dataset.id,{own:t.value},t.value?(t.value===S.uid?'You own this ticket now.':dkWho(t.value)+' owns this ticket now.'):'The ticket has no owner now.',dkOwnEv(t.value));return;}
   if(t.classList.contains('dk-cst')){DESK.cst[t.dataset.id]=t.value;const x=document.getElementById('dk-cx-'+t.dataset.id);if(x)DESK.rd[t.dataset.id]=x.value;render();document.getElementById('dk-cst-'+t.dataset.id)?.focus();return;}
@@ -385,11 +388,11 @@ document.addEventListener('change',e=>{
 document.addEventListener('input',e=>{
   const t=e.target;if(!t||S.view!=='admin-bugs')return;
   if(t.id==='dk-q'){DESK.q=t.value.slice(0,200);const L=BGA.list||[],c=dkCtx(),rows=dkRows(L,c);DESK.rows=rows;const tb=document.getElementById('dk-rows');if(tb)tb.innerHTML=dkRowsHtml(rows,c);const n=document.getElementById('dk-count');if(n)n.textContent=dkCountText(rows.length);return;}
-  if(t.classList.contains('dk-cx'))DESK.rd[t.dataset.id]=t.value;
+  if(t.classList.contains('dk-cx')){DESK.rd[t.dataset.id]=t.value;dkPresence();}
 });
 document.addEventListener('submit',e=>{if(e.target&&e.target.id==='dk-search'){e.preventDefault();const r=document.querySelector('#dk-rows .dk-r');if(r)dkOpenTk(r.dataset.id);}});
 document.addEventListener('keydown',e=>{
-  if(S.view!=='admin-bugs'||!S.isOwner||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(S.view!=='admin-bugs'||!dkCan()||e.ctrlKey||e.metaKey||e.altKey)return;
   const t=e.target,typing=t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable);
   if(typing){if(e.key==='Escape'&&t.id==='dk-q'){t.blur();e.preventDefault();}return;}
   if(document.querySelector('dialog[open]:not(.adm-sidebar)'))return;
