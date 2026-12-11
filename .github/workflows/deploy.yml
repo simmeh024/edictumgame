@@ -1,10 +1,19 @@
-# Every push to main builds the site and deploys it to Firebase: the Firestore rules and
-# indexes first, then the referee (functions/), then Hosting (the live channel).
+# Pushes to main build the site and deploy it to Firebase: the referee (functions/) first, then the Firestore rules
+# and indexes, then Hosting (the live channel). Always all three together, in that order.
+#
+# The release train (scripts/release-train.mjs): main goes live at most every 6 hours, not at every merge, so returning
+# players keep the game script in their browser cache. A push within the 6 hours deploys nothing and ends green with a
+# notice that says when main goes live; a scheduled run (GitHub starts them only a few times a day) catches up merges
+# that no later merge took live. Three ways to deploy at once: the hotfix label on the pull request, [deploy now] in the
+# merge commit message (the pull request's title is in it), or Actions > Deploy > Run workflow (gh workflow run
+# deploy.yml). The train holds the functions and the rules too, never only the site: the referee refuses saves from a
+# page built on an older map (newer_map), so functions live hours before their page would stop every open game.
 #
 # Needs, under Settings > Secrets and variables > Actions:
 #   secret   FIREBASE_SERVICE_ACCOUNT  the service account key JSON (see README.md, Owner setup)
 #   variable FIREBASE_PROJECT_ID       the Firebase project id
 #   variable SITE_URL                  optional: the address people use, such as https://edictum.example
+#   variable DEPLOY_EVERY_HOURS        optional: the train's hours (6 when unset); 0 turns the train off, every merge deploys
 # Without the first two, the workflow says so and skips the deploy, so the run stays green.
 # Only main's newest commit deploys (scripts/deploy-newest.mjs): an older commit's run, such as a re-run of an earlier
 # failed deploy, is skipped with a warning, so it cannot put an older build live over a newer one.
@@ -14,9 +23,14 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # only a catch-up for held merges: GitHub starts this repository's schedules about three times a day, whenever it likes
+  schedule:
+    - cron: '23 */4 * * *'
 
 permissions:
   contents: read
+  actions: read          # the release train reads the earlier Deploy runs
+  pull-requests: read    # and the merged pull request's labels (hotfix)
 
 concurrency:
   group: deploy-live
@@ -60,8 +74,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/deploy-newest.mjs
 
-      - name: Set up Node.js
+      # The release train (scripts/release-train.mjs): go when the last deploy is DEPLOY_EVERY_HOURS old (6 when unset; 0
+      # = every push), at once for the hotfix label, [deploy now] or Run workflow; else nothing below runs and the run
+      # ends green with a notice. It holds the whole deploy, so the functions, rules and site still go live together.
+      - name: Check the release train
+        id: train
         if: steps.settings.outputs.ready == 'true' && steps.newest.outputs.go == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOY_EVERY_HOURS: ${{ vars.DEPLOY_EVERY_HOURS }}
+        run: node scripts/release-train.mjs
+
+      - name: Set up Node.js
+        if: steps.settings.outputs.ready == 'true' && steps.newest.outputs.go == 'true' && steps.train.outputs.go == 'true'
         uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -71,18 +96,18 @@ jobs:
             functions/package-lock.json
 
       - name: Install the pinned packages
-        if: steps.settings.outputs.ready == 'true' && steps.newest.outputs.go == 'true'
+        if: steps.settings.outputs.ready == 'true' && steps.newest.outputs.go == 'true' && steps.train.outputs.go == 'true'
         run: npm ci && npm ci --prefix functions
 
       - name: Build public/
-        if: steps.settings.outputs.ready == 'true' && steps.newest.outputs.go == 'true'
+        if: steps.settings.outputs.ready == 'true' && steps.newest.outputs.go == 'true' && steps.train.outputs.go == 'true'
         run: python3 build.py --site-url "${SITE_URL:-https://$PROJECT_ID.web.app}"
 
       # The Forbidden Reach's own Firestore database, forbidden (docs/forbidden-reach.md, PR 3): its rules go out with the
       # others below, so a project without it stops here, before anything is deployed, with an error that says what to
       # create (scripts/forbidden-db.mjs). Nothing creates the database here.
       - name: Check the Forbidden Reach database
-        if: steps.settings.outputs.ready == 'true' && steps.newest.outputs.go == 'true'
+        if: steps.settings.outputs.ready == 'true' && steps.newest.outputs.go == 'true' && steps.train.outputs.go == 'true'
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
@@ -97,7 +122,7 @@ jobs:
       # scripts/schedule-ready.mjs first: a project without the Cloud Scheduler API or roles (step 5.2) gets the
       # functions without the schedule (homeLive) and a warning, instead of a failed deploy
       - name: Deploy the referee
-        if: steps.settings.outputs.ready == 'true' && steps.newest.outputs.go == 'true'
+        if: steps.settings.outputs.ready == 'true' && steps.newest.outputs.go == 'true' && steps.train.outputs.go == 'true'
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           DISCORD_DISPATCH_CHANNEL_ID: ${{ vars.DISCORD_DISPATCH_CHANNEL_ID }}
@@ -113,7 +138,7 @@ jobs:
           GOOGLE_APPLICATION_CREDENTIALS="$key" npx firebase deploy --only functions --project "$PROJECT_ID" --non-interactive --force
 
       - name: Deploy the Firestore rules and indexes
-        if: steps.settings.outputs.ready == 'true' && steps.newest.outputs.go == 'true'
+        if: steps.settings.outputs.ready == 'true' && steps.newest.outputs.go == 'true' && steps.train.outputs.go == 'true'
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
@@ -126,7 +151,7 @@ jobs:
           GOOGLE_APPLICATION_CREDENTIALS="$key" npx firebase deploy --config firebase.forbidden.json --only firestore:forbidden --project "$PROJECT_ID" --non-interactive
 
       - name: Deploy the site to Firebase Hosting
-        if: steps.settings.outputs.ready == 'true' && steps.newest.outputs.go == 'true'
+        if: steps.settings.outputs.ready == 'true' && steps.newest.outputs.go == 'true' && steps.train.outputs.go == 'true'
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
