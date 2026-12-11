@@ -24,7 +24,7 @@ check('A gets an anonymous account at once', typeof uidA === 'string' && uidA.le
 await found(A, 'Aldoria');
 await until(()=>nationDoc(uidA));await register(A,{old:true});
 const docA = await until(() => nationDoc(uidA));
-check('A’s nation is saved to nations/<uid> in the stored shape, deflated (v 2, z), with the headline numbers the rules bound', docA && docA.v === 2 && docA.name === 'Aldoria' && docA.rec && docA.rec.name === 'Aldoria' && docA.keys.join() === 'army,cl,mv,name,permit,pop,reg,rev,ts,updatedAt,v,z', docA && docA.keys.join());
+check('A’s nation is saved to nations/<uid> in the stored shape, deflated (v 2, z), with the headline numbers the rules bound and the save stamps of its private halves (xt, pt)', docA && docA.v === 2 && docA.name === 'Aldoria' && docA.rec && docA.rec.name === 'Aldoria' && docA.keys.join() === 'army,cl,mv,name,permit,pop,pt,reg,rev,ts,updatedAt,v,xt,z', docA && docA.keys.join());
 const xA = await until(async () => { const r = await restGet('nationx/' + uidA); return r.status === 200 ? r.body.fields : null; });
 const xrec = xA && xA.j ? JSON.parse(xA.j.stringValue) : {};
 check('its private half is saved to nationx/<uid>, and the shared half leaves it out', xA && Object.keys(xA).sort().join() === 'j,t,ts' && Array.isArray(xrec.inbox) && typeof xrec.issueClock === 'number'
@@ -1198,6 +1198,19 @@ const nowHW = Date.now(), sinceHW = nowHW - 250 * 864e5;
 await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/summaries/${uidHW}?updateMask.fieldPaths=t&updateMask.fieldPaths=e`, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields: { t: { integerValue: String(nowHW - 260 * 864e5) }, e: { integerValue: String(nowHW - 240 * 864e5) } } }) });
 const cnt = w => B.evaluate(async w => (await window.claude.use('db')).count('summaries', w), w);
 check('other regions count it as awake: saved before the cut-off, kept awake by its holiday', (await cnt([['reg', '==', 'meridian'], ['t', '<=', sinceHW], ['e', '>', sinceHW]])) === 1);
+
+/* ── 10b. start-up truth and the listener registry (Operation Initium Maxima, ideas 8 and 10) ── */
+// after the long session above: every listener named, none refused as a duplicate (src/shim.js, lstOpen)
+const lsLong = await A.evaluate(() => window.__edictum.listeners());
+check('a long session’s listeners are all named, and none was refused as a duplicate', lsLong.unnamed === 0 && lsLong.refused === 0 && lsLong.list.every(x => /^[a-z]+\.[a-z0-9-]+$/.test(x.name)),
+  JSON.stringify({ live: lsLong.live, started: lsLong.started, refused: lsLong.refused, unnamed: lsLong.unnamed, names: lsLong.list.map(x => x.name) }));
+await A.goto(BASE + '/#nation'); await A.reload(); await ready(A);
+await until(async () => await text(A, '.ed-sync') === 'Synced', 20000);
+const bootA = await A.evaluate(() => ({ boot: window.__edictum.boot, ms: window.__edictum.bootMs, dim: document.documentElement.classList.contains('ed-syncing'),
+  keep: localStorage.getItem('edictum.navKeep'), ls: window.__edictum.listeners() }));
+check('a reload paints from this browser’s copy, and the first read settles it: nothing is left dimmed', bootA.boot === 'ready' && bootA.ms > 0 && !bootA.dim, JSON.stringify({ boot: bootA.boot, ms: bootA.ms, dim: bootA.dim }));
+check('the menu is kept for the next start', !!bootA.keep && JSON.parse(bootA.keep).g.length > 0);
+check('after a reload too, every listener is named and none refused', bootA.ls.live >= 5 && bootA.ls.unnamed === 0 && bootA.ls.refused === 0, JSON.stringify({ live: bootA.ls.live, refused: bootA.ls.refused, names: bootA.ls.list.map(x => x.name) }));
 
 /* ── 11. how it looks ───────────────────────────────────────────────────── */
 for (const [vp, dark] of [[{ width: 1280, height: 900 }, false], [{ width: 390, height: 844 }, true]]) {

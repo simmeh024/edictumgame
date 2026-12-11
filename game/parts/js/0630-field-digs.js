@@ -702,8 +702,8 @@ function scStop(){for(const k of ['unIn','unOut'])if(SC[k]){try{SC[k]();}catch(e
 function scConnect(){if(hmQuiet())return;
   if(!S.db||S.mode!=='world'||OBS||!S.uid)return;const me=S.uid;if(SC.uid===me&&SC.unIn)return;
   scStop();SC.uid=me;const now=Date.now(),take=qs=>{const m=new Map();for(const d of qs.docs){try{const c=scNorm(d.id,d.data()||{});if(c)m.set(d.id,c);}catch(e){}}return m;};
-  try{SC.unIn=S.db.collection('supply').where('to','==',me).where('x','>',now).onSnapshot(qs=>{SC.in=take(qs);SC.inReady=true;scArrived();scPaint();},()=>{SC.inReady=true;});}catch(e){}
-  try{SC.unOut=S.db.collection('supply').where('f','==',me).where('x','>',now).onSnapshot(qs=>{SC.out=take(qs);scPaint();},()=>{});}catch(e){}
+  try{SC.unIn=S.db.collection('supply').where('to','==',me).where('x','>',now).as('supply.in').onSnapshot(qs=>{SC.in=take(qs);SC.inReady=true;scArrived();scPaint();},()=>{SC.inReady=true;});}catch(e){}
+  try{SC.unOut=S.db.collection('supply').where('f','==',me).where('x','>',now).as('supply.out').onSnapshot(qs=>{SC.out=take(qs);scPaint();},()=>{});}catch(e){}
 }
 connect=(f=>async function(){const r=await f.apply(this,arguments);try{scConnect();}catch(e){}return r;})(connect);
 /* and after a save, in case the account changed or the first connect came before it was known */

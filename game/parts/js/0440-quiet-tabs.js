@@ -49,7 +49,7 @@ let connectEngaged=false;
 async function connect(){
   /* observing needs the region's data and a sign-in (the player view an admin's account): without them, this tab goes
      back to its own nation */
-  const quit=()=>{ownWaitEnd();if(OBS)obsExit();if(PV)pvExit();};
+  const quit=()=>{ownWaitEnd();bootDone('none');if(OBS)obsExit();if(PV)pvExit();};
   if(!window.claude||typeof window.claude.use!=='function')return quit();
   let db,user;
   try{[db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);}catch(e){return quit();}
@@ -124,7 +124,7 @@ async function connect(){
     if(S.nation&&S.nation._dirty){carried=true;if(S.mode==='world')queueRemote();}}
   ownWaitEnd();
   publishSync();
-  /* the nation's own save is read (or could not be): what waits for it may be put in now (ppvApply) */
+  /* the nation's own save is read (or could not be): what waits for it may be put in now (ppvApply), and its figures are drawn plainly from the render at the end of connect, in the same turn (start-up truth) */bootDone('ready');
   S.ownIn=true;
   /* in the Reach with no test nation yet: the Ministry founds it from the particulars this tab carried in, and no
      founding page is shown (the Forbidden Reach section, frFoundNow; part 0, PR 7) */
@@ -210,7 +210,7 @@ async function connect(){
   const sharedTimed=()=>{const t0=performance.now();sharedNow();try{const E=window.__edictum;if(E&&typeof E.regionTrace==='function')E.regionTrace(t0,performance.now()-t0,regQS&&regQS.docs?regQS.docs.length:0,FR_IN?'test':'real');}catch(e){}};
   reshare=shared;
   const none={docs:[]};
-  listen(db.collection('nations').where('reg','==',REG.id),qs=>{regQS=qs;if(!qs.fromCache)regionHeardAt=Date.now();shared();},()=>{regQS=regQS||none;shared();});
+  listen(db.collection('nations').where('reg','==',REG.id).as('region.nations'),qs=>{regQS=qs;if(!qs.fromCache)regionHeardAt=Date.now();shared();},()=>{regQS=regQS||none;shared();});
   /* The space feed (Operation Initium Maxima, 11 December 2026). The Moon, Mars and the belt are one world for every
      region, so a tab that plays there listens to every space record, as before. Any other tab (no colony, outpost or
      voyage, the Space page not open to it, not on it, not observing: spaceNeed) reads them once, without making its
@@ -218,7 +218,7 @@ async function connect(){
      world no longer sends every such tab an update and a rebuild of its region. It goes live the moment it needs the
      space world (spaceFeedCheck, at a redraw or the clock). */
   let spLive=false;spaceFeed=null;
-  const spaceLive=()=>{if(spLive)return;spLive=true;listen(db.collection('space'),qs=>{spQS=qs;shared();},()=>{spQS=spQS||none;shared();});};
+  const spaceLive=()=>{if(spLive)return;spLive=true;listen(db.collection('space').as('space.records'),qs=>{spQS=qs;shared();},()=>{spQS=spQS||none;shared();});};
   if(spaceNeed())spaceLive();
   else{spaceFeed=spaceLive;spQS=none;const once=()=>db.collection('space').get().then(qs=>{if(!spLive&&qs&&qs.docs){spQS=qs;shared();}},()=>{});if(engaged)once();else lazyOnce.push(once);}
   /* the region read once more, straight from the server, for settling and claiming (landWait) when its feed has not
@@ -233,8 +233,8 @@ async function connect(){
     S.rmb=r;
     if(S.view==='region')quietRender();
   };
-  listen(db.collection('boards/'+REG.id+'/posts').orderBy('t','desc').limit(60),qs=>{boardQS=qs;board();},()=>{});
-  listen(db.collection('mod'),qs=>{
+  listen(db.collection('boards/'+REG.id+'/posts').orderBy('t','desc').limit(60).as('board.region'),qs=>{boardQS=qs;board();},()=>{});
+  listen(db.collection('mod').as('staff.mods'),qs=>{
     const m={};for(const d of qs.docs){const v=d.data();if(v&&(v.hidden||v.removed))m[d.id]={hidden:!!v.hidden,rename:!!v.rename,removed:Number(v.removed)||0,note:String(v.note||'').slice(0,300),name:String(v.name||'').slice(0,80),t:Number(v.t)||0};}
     S.mod=m;modNotice();shared();board();
     if(S.isOwner&&['admin','admin-hidden'].includes(S.view))quietRender();
@@ -242,7 +242,7 @@ async function connect(){
   if(S.google)setTimeout(glCheck,3000);
   /* Edictum staff: an admin's page marks its player in staff/ (the rules let only an admin write their own),
      and clears the mark once the right is gone */
-  listen(db.collection('staff'),qs=>{
+  listen(db.collection('staff').as('staff.roles'),qs=>{
     const st=new Set(qs.docs.map(d=>d.id));S.staff=st;S.staffMod=new Set(qs.docs.filter(d=>(d.data()||{}).m===true).map(d=>d.id));
     if(S.isOwner&&!st.has(uid))db.doc('staff/'+uid).set({t:Date.now()}).catch(()=>{});
     else if(S.isMod&&!S.staffMod.has(uid))db.doc('staff/'+uid).set({t:Date.now(),m:true}).catch(()=>{});
@@ -251,21 +251,21 @@ async function connect(){
   },()=>{});
   /* Edictum Ambassadors (functions/admin.js, setAmb): only the server writes the list, and every player reads it for
      the blue Ambassador pill on the nation card and in the chats */
-  listen(db.collection('ambassadors'),qs=>{
+  listen(db.collection('ambassadors').as('staff.ambassadors'),qs=>{
     S.ambs=new Set(qs.docs.map(d=>d.id));
     if(['nation','visit','region','messages','admin-players','community','staff'].includes(S.view))quietRender();
     try{rgcPaint();}catch(e){}
   },()=>{});
   /* Wiki Administrators (functions/admin.js, setWiki): a title with no power, read by every player for the silver
      Wiki Administrator pill on the nation card, in the chats and on the Community Board */
-  listen(db.collection('wikiAdmins'),qs=>{
+  listen(db.collection('wikiAdmins').as('staff.wiki'),qs=>{
     S.wikis=new Set(qs.docs.map(d=>d.id));
     if(['nation','visit','region','messages','admin-players','community','staff'].includes(S.view))quietRender();
     try{rgcPaint();}catch(e){}
   },()=>{});
   /* commended nations (functions/ambassador.js, ambCommend): an ambassador named them, and the mark stays on the
      card until `until`. Only the server writes the list, and every player reads it. */
-  listen(db.collection('commended'),qs=>{
+  listen(db.collection('commended').as('region.commended'),qs=>{
     const now=Date.now(),m=new Map();
     for(const d of qs.docs){const v=d.data()||{};if(Number(v.until)>now)m.set(d.id,{x:String(v.x||'').slice(0,200),nm:String(v.nm||'').slice(0,80),until:Number(v.until)||0});}
     S.cred=m;

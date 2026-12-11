@@ -53,7 +53,7 @@ function page({frIn=false,now=FADE.epoch+200*DAY,nation=null,holds={}}={}){
     DAY,awayIn:()=>0,isFinite,WeakMap,
     Date:class extends Date{constructor(...a){super(...(a.length?a:[now]));}static now(){return now;}static UTC(...a){return Date.UTC(...a);}},
     window:{claude:{use:async()=>null}},Promise,Set,Map,Array,Object,String,Math,Number,JSON};
-  S.db={collection:()=>({doc:()=>({onSnapshot:()=>()=>{},merge:async()=>{}})})};
+  S.db={collection:()=>({doc:()=>({as(){return this;},onSnapshot:()=>()=>{},merge:async()=>{}})})};
   vm.runInNewContext(CORE+SEC,ctx);
   ctx.FH.u=holds;
   ctx.now=now;

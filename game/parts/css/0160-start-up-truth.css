@@ -1,0 +1,4 @@
+/* Start-up truth (game/parts/js/1225-start-up-truth.js): until the saved nation is read, the figures only the server
+   settles are dimmed, so a number from this browser's copy is not taken for the saved one. */
+html.ed-syncing :is(.badge,.nav-dot,.tab-dot,.bell-n,.lc-v,.notice.land b,.mp-dl dd b,[data-live="pop"],[data-live="stk3"],.factbook dd,.gv-figs .fig-v){opacity:.42}
+html.ed-syncing .lc-box .btn{opacity:.6}

@@ -57,7 +57,7 @@ function page({frIn=false,obs='',pv=null,lang='en',nation=null,seed=undefined,dr
     SHOP_IDS:{},SHOP_PRODUCTS:[],SHOP:{uid:'',doc:null,cfg:null},czVer:0,shopEnum:()=>{},shopConnect:()=>{},shopOwns:()=>false,shopVip:()=>null,shopMember:()=>false,shopHeld:()=>[],shopStatus:()=>null,shopReq:async()=>({}),shopCta:()=>'',shopView:()=>'',
     foundView:()=>'the charter',
     window:{claude:{use:async()=>null}},Promise,Set,Map,Array,Object,String,Math,Date,Number,JSON};
-  S.db={collection:()=>({doc:()=>({onSnapshot:()=>()=>{},merge:async()=>{}})})};
+  S.db={collection:()=>({doc:()=>({as(){return this;},onSnapshot:()=>()=>{},merge:async()=>{}})})};
   vm.runInNewContext(SEC,ctx);
   return ctx;
 }

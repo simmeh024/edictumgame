@@ -57,7 +57,7 @@ function mtrOnDuty(){const d=MTR.duty.get(myId());return !!(d&&d.on);}
 /* ── listening ── */
 function mtrSub(k,ref,fn){if(MTR.L[k]||(MTR.retry[k]||0)>mtrNow())return;MTR.L[k]=true;
   const grp=k.split(':')[0];
-  try{const off=ref.onSnapshot(fn,()=>{MTR.L[k]=false;MTR.retry[k]=mtrNow()+60e3;});(MTR.U[grp]=MTR.U[grp]||[]).push(off);}catch(e){MTR.L[k]=false;MTR.retry[k]=mtrNow()+60e3;}}
+  try{const off=ref.as('mentor.'+k.replace(':','-')).onSnapshot(fn,()=>{MTR.L[k]=false;MTR.retry[k]=mtrNow()+60e3;});(MTR.U[grp]=MTR.U[grp]||[]).push(off);}catch(e){MTR.L[k]=false;MTR.retry[k]=mtrNow()+60e3;}}
 function mtrStop(grp){for(const off of MTR.U[grp]||[])try{off();}catch(e){}MTR.U[grp]=[];for(const k of Object.keys(MTR.L))if(k.split(':')[0]===grp)delete MTR.L[k];}
 const mtrReq=d=>{const v=d.data()||{};return {id:d.id,by:String(v.by||''),nm:String(v.nm||'A nation').slice(0,80),reg:String(v.reg||''),lang:v.lang==='fr'?'fr':'en',topic:MT_TOPIC[v.topic]?v.topic:'other',
   x:String(v.x||'').slice(0,MT_X),t:Number(v.t)||0,la:Number(v.la)||Number(v.t)||0,st:MT_ST[v.st]?v.st:'open',aw:v.aw==='p'?'p':'m',m:typeof v.m==='string'?v.m:'',mnm:String(v.mnm||'').slice(0,80),
@@ -72,7 +72,10 @@ function mtrListen(){
   mtrSub('pub:mentors',S.db.collection('mentors'),qs=>{
     const m=new Map();for(const d of qs.docs){const v=d.data()||{};m.set(d.id,{nm:String(v.nm||'').slice(0,80),reg:String(v.reg||''),lang:mtrLangs(v.lang),t:Number(v.t)||0});}
     MTR.mentors=m;S.mentors=new Set(m.keys());mtrRepaint(['nation','visit','region','messages','community','gethelp','mentors','admin-players','admin-mentors','staff']);try{rgcPaint();}catch(e){}});
-  mtrSub('pub:duty',S.db.collection('mentorDuty'),qs=>{
+  /* who is on duty, and one's own application: read on the Get help page and at the Mentor Desk only, so they start
+     there (or at once for a mentor), not for every player at load (Initium Maxima idea 10, lazy listeners) */
+  const page=S.view==='gethelp'||S.view==='mentors'||mtrMay();
+  if(page)mtrSub('pub:duty',S.db.collection('mentorDuty'),qs=>{
     const m=new Map();for(const d of qs.docs){const v=d.data()||{};m.set(d.id,{on:v.on===true,t:Number(v.t)||0});}MTR.duty=m;mtrRepaint(['gethelp','mentors']);});
   mtrSub('pub:month',S.db.doc('mentorMonth/current'),s=>{const v=s.exists?s.data()||{}:null;
     MTR.month=v&&typeof v.uid==='string'?{uid:v.uid,nm:String(v.nm||'').slice(0,80),m:String(v.m||''),th:Number(v.th)||0,s:Number(v.s)||0}:null;mtrRepaint(['gethelp','mentors','nation','visit']);});
@@ -81,7 +84,7 @@ function mtrListen(){
     const was=new Map(MTR.mine.map(r=>[r.id,r]));MTR.mine=qs.docs.map(mtrReq).sort((a,b)=>b.la-a.la);
     for(const r of MTR.mine){const o=was.get(r.id);if(o&&o.msgs.length<r.msgs.length&&r.msgs[r.msgs.length-1].a==='m'&&S.view!=='gethelp')toast(`${r.mnm||'A mentor'} answered your question.`);}
     mtrRepaint(['gethelp']);});
-  mtrSub('mine:app',S.db.doc('mentorApps/'+uid),s=>{const v=s.exists?s.data()||{}:null;MTR.appRead=true;
+  if(page)mtrSub('mine:app',S.db.doc('mentorApps/'+uid),s=>{const v=s.exists?s.data()||{}:null;MTR.appRead=true;
     MTR.app=v?{t:Number(v.t)||0,st:['new','accepted','declined','withdrawn'].includes(v.st)?v.st:'new',dt:Number(v.dt)||0,reason:String(v.reason||'').slice(0,600),why:String(v.why||''),when:String(v.when||''),exp:String(v.exp||''),lang:mtrLangs(v.lang)}:null;mtrRepaint(['gethelp']);});
   mtrSub('mine:mail',S.db.collection('mentorMail/'+uid+'/items').orderBy('t','desc').limit(40),qs=>{
     MTR.mail=qs.docs.map(d=>{const v=d.data()||{};return {id:d.id,k:String(v.k||''),x:String(v.x||'').slice(0,2000),t:Number(v.t)||0,nm:String(v.nm||'').slice(0,80)};}).filter(l=>MT_MAIL[l.k]&&l.t>0);

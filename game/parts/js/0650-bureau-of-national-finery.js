@@ -297,8 +297,8 @@ function shopConnect(){if(hmQuiet())return;
   const first=!SHOP.uid;
   Object.assign(SHOP,{uid:S.uid,doc:null,sig:'{}',unsub:null,finUnsub:null},first?{}:{cfg:null,statusAt:0});VIP_RUNS=[];czVer++;shopEnum();
   try{const c=JSON.parse(localStorage.getItem(SHOP_KEY+S.uid)||'null');if(c&&typeof c==='object')shopTake(c,true);}catch(e){}
-  try{SHOP.unsub=S.db.doc('shop/'+S.uid).onSnapshot(s=>shopTake(s.exists?s.data():{},false),()=>{});}catch(e){}
-  try{SHOP.finUnsub=S.db.collection('finery').where('reg','==',REG.id).onSnapshot(qs=>{
+  try{SHOP.unsub=S.db.doc('shop/'+S.uid).as('shop.own').onSnapshot(s=>shopTake(s.exists?s.data():{},false),()=>{});}catch(e){}
+  try{SHOP.finUnsub=S.db.collection('finery').where('reg','==',REG.id).as('shop.finery').onSnapshot(qs=>{
     const m=new Map(),cm=new Map(),bx=new Map(),fn=new Map();for(const d of qs.docs){const x=d.data()||{},c=x.c;if(Number.isInteger(x.fno)&&x.fno>0)fn.set(d.id,x.fno);if(Array.isArray(c))m.set(d.id,new Set(c.filter(id=>typeof id==='string'&&shopIs(id))));
       const cl=x.cl;if(cl&&typeof cl==='object'&&typeof cl.s==='string')cm.set(d.id,{s:cl.s,u:+cl.u||0,m:+cl.m||0,f:Array.isArray(cl.f)?cl.f.filter(v=>typeof v==='number'):[],d:cl.d===1});
       /* boxed newspaper advertisements: until when the server vouches for them (functions/shop.js, adbox) */
