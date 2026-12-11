@@ -8,7 +8,7 @@ renamed it **the Forbidden Reach** the same day. (The **Test Range** is somethin
 The design is in the owner's `armed-forces-design.md`:
 
 - section AR (ideas 334–345): the test region and the one switch;
-- AT (349–352): every timer at 4×, about 40 computer nations, scenario buttons;
+- AT (349–352): every timer at 4×, about 40 computer nations (31 since PR 10), scenario buttons;
 - AV (356–359): one switch between real and test, the go-live switch, two ways back, the cleanup;
 - BF (697–703, round eleven): the role, the switcher, the Ministry's letter and the bug report.
 
@@ -350,7 +350,7 @@ the Corrected Commonwealth), `-palimpsest` (Palimpsest, the Twice-Written Kingdo
 Cities of the Margin), `-keyline` (Keyline, the Surveyors' Directorate) and `-overleaf` (Overleaf, the Archipelagic
 Union) — two coastal, two inland, two island, so a tester has every kind of neighbour to try a feature against. Their
 ids are prefixed `npc-forbidden-`, they are in `REGION_FR.npcs` alone, and they appear in no real region's list on the
-page or on the server. PR 10 brings the region to about 40.
+page or on the server. PR 10 added 25 more, 31 in all (below, "10. A crowded region").
 
 **The referee learns them in PR 6, not now (decided).** `functions/alliances.js` builds its table of computer nations
 from `DATA.regions.flatMap(...)` into a Map that belongs to the whole instance: one table serves real and test callers
@@ -990,11 +990,41 @@ edicts, growth and building, **9c** research, the Moon and gold. All three are d
   - The lint list only shrinks.
 - **Depends on** 5. Behind the gate.
 
-### 10. A crowded region: about 40 computer nations (#774)
+### 10. A crowded region: 31 computer nations (#774)
 
-- **Scope.** Computer nations of every size and every tier from I to X, seeded into the `forbidden` database by an
-  admin op. The bases, divisions, designs, pacts, stalls and wars of idea 350 are added by the parts that build them.
-- **Acceptance.** Seeding twice gives the same region, and nothing is written to `(default)`.
+- **Built (11 December 2026).** The owner asked for 25 more, named as the first six are, of every size: some medium,
+  some with several cities, roads and bridges, small ones, and two of 200 hexes. They are records in `REGION_FR.npcs`
+  like the first six (`game/parts/js/0020-forbidden-reach.js`), not documents seeded into `forbidden`: a computer
+  nation is worked out by every page from its record, so the region is the same everywhere with nothing to seed and
+  nothing written to either database.
+  - **Who.** Two great powers of 200 hexes, Graticule (the Gridded Dominion) and Mappa Mundi (the Illuminated Empire);
+    six of 50 to 64 hexes with three or four cities each, Cartouche, Portolan, Cadastre, Rhumbline, Incunabula and
+    Imprimatur; eight middling ones of 17 to 24 hexes, Neatline, Hachure, Isobar, Colophon, Stipple, Toponymy, Rubric
+    and Azimuth; and nine small ones of a town, Inset, Stet, Ibidem, Obelus, Deckle, Trap Street, Lacuna, Watermark and
+    Kerning.
+  - **Where (`placeNpcs`).** `wave: 2` places them after the first six, which keep their capitals. `on` stands a nation
+    named like a landmass on it (Cartouche, Watermark, Colophon, Stet, Obelus, Ibidem, Deckle on the Deckle Edge). A
+    nation with `land` stands far enough from the others to hold it, and on a landmass big enough. A nation that builds
+    bridges stands on a strait, where land of another landmass is one or two water hexes away (a great power within 4
+    hexes of one). Real regions' records carry none of these fields, and every real capital is where it was.
+  - **Land (`npcLandOf`).** `land` gives a nation its hexes outright; without it a nation holds what its people give it,
+    as before. The territory and the cities both honour it.
+  - **Cities (`npcCities`).** A nation with more than two city names (only these eight) has one city for every 16 hexes,
+    as far as its names go, 4 hexes apart and up to 13 from the capital: Graticule 7, Mappa Mundi 6, the six 4 each.
+    Every other nation keeps the old rule.
+  - **Roads and bridges (`frNpcRoutes`, `game/parts/js/2026-12-11-reach-nations.js`).** `roads: true` joins each city
+    to the nearest one on the network over the nation's own land; `bridges: n` lays up to n bridges across one or two
+    water hexes between parts of its land that are far apart over land or not joined at all, each with a road on to the
+    nearest city. They are routes of the kind a player's record holds (`n.infra`, `mpRouteShape`), worked out once on
+    the land the computer nations hold with no players around, finished long ago, and carried as a getter that is never
+    saved. So the map draws them and a hex a player takes cuts them as it would a player's own. 32 roads and 5 bridges
+    (Graticule, Mappa Mundi, Portolan 2, Rhumbline). `mpRouteStatus` counts a computer nation's routes in the region it
+    is in.
+  - **Tests.** `test/forbidden-nations.test.mjs` (in `test:fx`) runs the game's own placement, land, cities and routes on
+    the Reach's generated map. `test/forbidden-region-e2e.mjs` checks the same in a browser: 31 nations, 200 hexes each
+    for the great powers, every route whole and open.
+- **Still open.** Tiers I to X, and the bases, divisions, designs, pacts, stalls and wars of idea 350, come with the
+  parts that build them.
 - **Depends on** 5, 9. Behind the gate.
 
 ### 11. The Forbidden Reach's own tick (#772)

@@ -34,7 +34,7 @@ function run(MAP, nations, events) {
     MAP, TERR_AT: null, atlasCache: new Map(), S: { db: null, mode: 'local', uid: 'me' }, RECL: { owner: new Map(), time: new Map() },
     FIX_EPOCH: 1000, SEAL2_AT: 1000, DAY: 86400000, CAP_REACH: 68, NPC_SET: new Set(nations.filter(x => x.npc).map(x => x.id)),
     syncReclaims() {}, allNations: () => nations, cellOf: v => (Number.isInteger(v) ? v : -1), popNow: n => n.pop,
-    budgetOf: p => Math.floor(p), weightOf: () => 1, npcLand: p => Math.floor(p), npcWeight: () => 1, nationColor: n => n.col || '#888',
+    budgetOf: p => Math.floor(p), weightOf: () => 1, npcLand: p => Math.floor(p), npcLandOf: (n, p) => Math.floor(p), npcWeight: () => 1, nationColor: n => n.col || '#888',
     collectConquests: () => ({ list: events, sig: events.length + ':' + JSON.stringify(events) }), capWrong: () => new Map(),
     claimLand: c => MAP.T[c] >= 2, inReach: () => true, warCovers: () => true, wrFallsAt: () => [], wrEndsAt: () => [], wrFellOf: () => null, wrSpoilOf: () => null, wrShielded: () => false,
   });

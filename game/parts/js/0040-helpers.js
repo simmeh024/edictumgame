@@ -38,7 +38,7 @@ const NPC_NATIONS = NPCS.map(d=>{
   const s = Object.fromEntries(STAT_KEYS.map((k,i)=>[k,d.s[i]]));
   return {id:d.id,npc:true,name:d.name,pretitle:d.pretitle,motto:d.motto,capital:d.capital,leader:d.leader,currency:d.currency,animal:d.animal,demonym:d.demonym,flag:d.flag,
     s,budget:npcBudget(s),policies:Object.fromEntries(d.pol.map(p=>[p,true])),pop:d.pop*NPC_POP,popAt:0,founded:0,
-    answered:d.fx.map(fx=>({id:'npc',o:0,t:0,fx})),inbox:[],log:[]};
+    answered:d.fx.map(fx=>({id:'npc',o:0,t:0,fx})),inbox:[],log:[],...(Number.isInteger(d.land)&&d.land>0?{land:d.land}:{})};
 });
 function npcBudget(s){
   return {admin:4+s.corrupt/12,defence:2+s.mil/6,edu:2+s.edu/8,env:1+s.env/10,health:2+s.health/8,commerce:2+s.econ/12,aid:1+(100-s.mil)/30,law:2+s.safety/12,transport:2+s.env/20+s.equal/20,equality:1+s.equal/10,spirit:0.5+s.relig/10,welfare:1+s.equal/10+s.tax/20};
@@ -556,6 +556,9 @@ const budgetOf=p=>p>1000?Math.floor(4+5.5*Math.sqrt(1000)+10*Math.log(p/1000)):M
 /* computer-run nations hold half the land their founding population would give a player, leaving room for players
    (their population is halved too, so the land is worked out from twice the population they have) */
 const npcLand=p=>Math.max(7,Math.round(budgetOf(p/NPC_POP)/2)),npcWeight=p=>weightOf(p/NPC_POP);
+/* a computer nation's land: the hexes its record gives it (land, the Forbidden Reach's larger ones), or else what its
+   people would give it */
+const npcLandOf=(n,p)=>n&&Number.isInteger(n.land)&&n.land>0?n.land:npcLand(p);
 const weightOf=p=>1+0.25*Math.log2(Math.max(0,p)/5+1);
 const popForHexes=k=>k>4+5.5*Math.sqrt(1000)?1000*Math.exp((k-4-5.5*Math.sqrt(1000)+1e-9)/10):Math.pow(Math.max(0,k-4)/5.5,2);
 const fmtArea=cnt=>(cnt*AREA_PER_HEX).toLocaleString('en-US')+' km²';

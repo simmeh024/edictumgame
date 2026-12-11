@@ -342,7 +342,8 @@ function mpRouteShape(r){
 }
 function mpRouteStatus(r,T,hi,byCell,now=Date.now()){
   if(!r||hi===undefined)return 'Unavailable';const own=T.list[hi],a=byCell.get(r.a);
-  if(r.reg!==REG.id||r.reg!==own.n.reg)return 'In another region';
+  /* a computer nation's routes are in the region it is (frNpcRoutes, the Forbidden Reach's) */
+  if(r.reg!==REG.id||r.reg!==(own.npc?REG.id:own.n.reg))return 'In another region';
   if(!MP_HEXEND(r.k)&&r.k!=='canal'&&(!a||!a.active||a.hi!==hi)&&!(r.k==='road'&&!a&&mpMouth(own.n,r.a)))return 'Origin city lost';
   if(r.k==='rail'&&!a.done.includes('rail'))return 'Needs its railway station';
   if(r.k==='sea'&&!a.done.includes('harbour'))return 'Needs its harbour';
