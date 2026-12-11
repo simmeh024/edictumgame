@@ -10,7 +10,10 @@ const uidA = await open(A); await found(A, 'Adminland');
 const uidB = await open(B); await found(B, 'Bugland');
 await register(A);
 await setClaims(uidA, { admin: true }); await A.reload(); await ready(A);
-const toasts = p => p.evaluate(() => [...document.querySelectorAll('.toast')].map(t => t.textContent).join(' | '));
+const toasts = p => p.evaluate(() => [...(window.__toastsSeen || []), ...[...document.querySelectorAll('.toast')].map(t => t.textContent)].join(' | '));
+/* a notice can come and go between two looks: from here on, this page keeps every notice it showed (one #toast is reused) */
+const watchToasts = p => p.evaluate(() => { if (window.__toastsSeen) return; window.__toastsSeen = []; let last = '';
+  new MutationObserver(() => { for (const t of document.querySelectorAll('.toast')) { const x = t.textContent; if (x && x !== last) { last = x; window.__toastsSeen.push(x); } } }).observe(document.body, { childList: true, subtree: true, characterData: true }); });
 const bugs = async () => (await restListAdmin('bugs')).filter(d => d.fields.by.stringValue === uidB);
 const owner = (path, fields) => fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/${path}`, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields }) });
 
@@ -198,24 +201,25 @@ await C.fill(`#dk-cx-${bugId}`, 'Thanks, Firefox it is. We are on it.');
 check('while they write, the admin is told', await until(async () => /Deskland is writing a reply/.test(await text(A, '#dk-peers')), 20000));
 await C.click(`[data-act="dk-send"][data-id="${bugId}"]`);
 check('their reply goes to the player as a letter, like an admin’s', await until(async () => (await restListAdmin(`bugLetters/${uidB}/items`)).some(d => /Firefox it is/.test(d.fields.x?.stringValue || ''))));
-// the admin gives the moderator a ticket: it lands in their inbox, with a notice
+// the admin gives the moderator a ticket: it lands in their inbox, with a notice (none while they have it open)
+await C.click('[data-act="dk-close"]:visible');
+await watchToasts(C);
 await A.selectOption(`#dk-own-${bugId}`, uidC);
 check('the owner picker lists the desk’s moderator, and the ticket is theirs', await until(async () => (await staffDoc()).own?.stringValue === uidC));
-await C.click('[data-act="dk-close"]');
 check('it lands in their inbox, counted in the menu', await until(async () => /Your inbox\s*1/.test(await text(C, '.dk-views')) && /Bug reports\s*\d/.test(await text(C, '.adm-nav-group[aria-label="Support"]')), 20000));
-check('with a notice', /gave you a bug ticket/.test(await toasts(C)), await toasts(C));
+check('with a notice', await until(async () => /gave you a bug ticket/.test(await toasts(C)), 15000), await toasts(C));
 await C.click('[data-act="dk-view"][data-v="inbox"]');
 check('the inbox says who gave it', /Adminland gave you/.test(await text(C, '.dk-inbox')));
 await C.click(`.dk-inbox [data-act="dk-in-open"][data-id="${bugId}"]`);
 check('opening it clears it', await until(async () => (await restListAdmin(`deskInbox/${uidC}/items`)).length === 0 && /Your inbox\s*0/.test(await text(C, '.dk-views'))));
-await C.click('[data-act="dk-close"]');
+await C.click('[data-act="dk-close"]:visible');
 check('closing the ticket tells the others', await until(async () => !/Deskland/.test(await text(A, '#dk-peers').catch(() => '')), 20000));
 await A.selectOption(`#dk-own-${bugId}`, uidA);
 await until(async () => (await staffDoc()).own?.stringValue === uidA);
 // several at once: two tickets, one priority
 await owner('bugs/VIT-BULK1', { ...f, ti: { stringValue: 'Bulk one' } });
 await owner('bugs/VIT-BULK2', { ...f, ti: { stringValue: 'Bulk two' } });
-await A.click('[data-act="dk-close"]');
+await A.click('[data-act="dk-close"]:visible');
 await A.click('[data-act="bga-refresh"]');
 await A.click('[data-act="dk-view"][data-v="new"]');
 await A.waitForSelector('#dk-rows .dk-r[data-id="VIT-BULK2"]');
