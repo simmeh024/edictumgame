@@ -688,7 +688,7 @@ the real browser cache across a simulated code update, saved themes, phones and 
 
 **Sign-in.** A new visitor is signed in as an anonymous guest straight away and can play at once.
 The account control (at the foot of the side bar, or at the top of the founding screen) offers
-**Keep your nation on every device**, which links the guest account to Google, Discord or an email
+**Keep your nation on every device**, which links the guest account to Google, Discord, Microsoft or an email
 address so the same nation loads anywhere; a Registered Nation can add the others. If that sign-in
 already has a nation, a guest can switch to it (asked first while it has a nation of its own). A
 linked player also has **Sign out** under the control in the side bar (it asks first; a guest gets
@@ -703,6 +703,8 @@ because only a Registered Nation may post there: a message or a reply pays 6 lan
 a thirteenth map colour (`mapc` on the task), which Settings shows locked until then.
 
 - **Google** is Firebase's own provider (`linkWithPopup`).
+- **Microsoft** is Firebase's own `microsoft.com` provider too, the same way (`oauthLink` in `src/shim.js`), with an
+  app registered in the game's own Microsoft Entra tenant: [docs/microsoft-login.md](docs/microsoft-login.md).
 - **Email** sends a one-time sign-in link (Firebase's email-link sign-in, a `password` provider without
   a password). Opened in the same browser it finishes at once; in another browser the page asks which
   address the link went to. Firebase counts a failed attempt to link an address that already has an
@@ -967,6 +969,12 @@ Discord does not go through Firebase's provider list (no OpenID Connect provider
    Creator** on itself (**Recovery runtime setup**, above), as guest recovery does.
 
 Until then, "Continue with Discord" says that Discord sign-in is not set up yet.
+
+### 3c. Microsoft sign-in
+
+A Microsoft Entra tenant of the game's own, an app registration with three redirect URIs and a client
+secret, and the **Microsoft** provider switched on in both Firebase projects: step by step in
+[docs/microsoft-login.md](docs/microsoft-login.md). The secret expires (24 months at most): renew it in time.
 
 ### 4. Hosting
 

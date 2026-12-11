@@ -1,10 +1,10 @@
-// Signing in with an email link or with Discord, on the emulators: linking keeps a guest's uid and makes it a
+// Signing in with an email link, with Discord or with Microsoft, on the emulators: linking keeps a guest's uid and makes it a
 // Registered Nation with the first-link gift, another browser signs in to that account, a guest with a nation
 // switches to it, and deleting the account frees its Discord account. Email links come from the Auth emulator's
 // outbox; Discord is functions/discord.js's emulator stand-in (window.EDICTUM_DISCORD_EMU).
 import path from 'node:path';
 import { BASE, OUT, AUTH_HOST, PROJECT, check, finish, until, player, open, ready, found, openAccount, text, sideName, localNation, nationDoc, restGet,
-  restList, restListAdmin, accountExists, clearEmulators, nav } from './lib.mjs';
+  restList, restListAdmin, accountExists, clearEmulators, nav, googlePopup } from './lib.mjs';
 
 await clearEmulators();
 const toasts = p => p.evaluate(() => [...document.querySelectorAll('.toast')].map(t => t.textContent).join(' | '));
@@ -376,5 +376,38 @@ const letterV = await until(async () => (await restListAdmin('mailOutbox')).map(
 check('and the letter holds that code, naming no nation', !!letterV && /^EDC-/.test(shownV) && letterV.text.stringValue.includes(shownV) && !/Velmora/.test(letterV.html.stringValue));
 check('the dialog still asks the player to confirm they saved it', await V.isVisible('[data-ed="recovery-saved"]'));
 await V.click('[data-ed="recovery-saved"]');
+
+/* ── 18. Microsoft: a guest links it, and another browser switches to that account ── */
+// The Auth emulator stands in for Microsoft's window as it does for Google's (lib.mjs googlePopup works for both).
+const MS = 'mira@example.com';
+const W = await player('W');
+const uidW = await open(W);
+await founded(W, 'Wendmark');
+await openAccount(W);
+check('a guest is offered Microsoft too', await W.isVisible('[data-ed="microsoft"]'));
+await googlePopup(W, '[data-ed="microsoft"]', MS);
+check('linking Microsoft keeps the guest’s uid', (await ready(W)) === uidW);
+check('the control shows the Microsoft address', await until(async () => /mira@example\.com/.test(await text(W, '.ed-acct-b')), 15000));
+check('and the nation is now a Registered Nation', await registered(W));
+const linkedW = await W.evaluate(() => firebase.auth().currentUser.providerData.map(p => p.providerId));
+check('as a microsoft.com sign-in', linkedW.includes('microsoft.com'), JSON.stringify(linkedW));
+if (!(await W.isVisible('dialog.ed-dlg[open]'))) await openAccount(W);
+check('a Registered Nation no longer sees the Microsoft button', !(await W.isVisible('[data-ed="microsoft"]')) && /Microsoft \(mira@example\.com\)/.test(await text(W, 'dialog.ed-dlg')));
+await W.keyboard.press('Escape');
+const X = await player('X');
+await open(X);
+await openAccount(X);
+const switchedX = X.waitForNavigation({ timeout: 20000 }).then(() => true, () => false);
+await googlePopup(X, '[data-ed="microsoft"]', MS);
+/* with the credential the error carries, a guest without a nation switches at once; without one it asks, and the
+   switch opens Microsoft's window again */
+if (!(await until(async () => (await ready(X).catch(() => null)) === uidW, 8000))) {
+  await X.waitForSelector('[data-ed="switch"]', { timeout: 15000 });
+  check('the switch question names Microsoft', /Switch to that Microsoft account/.test(await heading(X)));
+  await googlePopup(X, '[data-ed="switch"]', MS);
+}
+await switchedX;
+check('another browser signs in to the Microsoft-linked nation', await until(async () => (await ready(X).catch(() => null)) === uidW, 20000) && await until(async () => (await sideName(X)) === 'Wendmark', 15000));
+check('and remembers Microsoft as the sign-in it last used', await X.evaluate(() => localStorage.getItem('edictum.lastSignIn')) === 'microsoft');
 
 await finish();

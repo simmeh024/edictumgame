@@ -212,7 +212,8 @@ test('both privacy notices say where GIFs come from and what GIPHY sees', () => 
   const en = read('../src/privacy.html'), es = read('../src/privacidad.html');
   assert.match(en, /<li id="gifs"><strong>GIFs in the chats\.<\/strong>/); assert.match(en, /GIPHY sees|see your IP address/); assert.match(en, /href="#gifs"/);
   assert.match(es, /<li id="gifs"><strong>GIF en los chats\.<\/strong>/); assert.match(es, /dirección IP/); assert.match(es, /href="#gifs"/);
-  assert.match(en, /Last updated 7 December 2026/); assert.match(es, /7 de diciembre de 2026/);
+  /* updated on or after 7 December 2026, when GIFs came in (later changes move the date on) */
+  assert.match(en, /Last updated (?:[7-9]|[123]\d) December 2026/); assert.match(es, /(?:[7-9]|[123]\d) de diciembre de 2026/);
 });
 test('the game sends a chosen GIF with the words in the box, and draws one wherever lines are drawn', () => {
   assert.match(src, /<\/textarea>\$\{rgcAddHTML\('rgc',pk\)\}<button class="btn" type="submit" id="rgc-send">/, "the region's writing box: one + menu beside Send");
