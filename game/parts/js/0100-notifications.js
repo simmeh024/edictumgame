@@ -504,10 +504,12 @@ function regionFreeShare(T){
 }
 function recwCount(n){return ((n&&n.rec)||[]).filter(e=>e&&e.w===1).length;}
 function recwCost(n){const k=recwCount(n),m=1+RECW_STEP*k,f=cabFx(n).cost,o={};for(const r in RECW_COST)o[r]=Math.max(1,Math.ceil(RECW_COST[r]*m*f));return o;}
-/* why the engineers may not start, or null: no land yet, free land still to claim, a full allowance, no shallows */
+/* why the engineers may not start, or null: no land yet, free land still to claim, a full allowance, the most land a
+   nation may hold (HEX_MAX), no shallows */
 function recwWhy(n,T){
   T=T||territory();const i=T.byId[myId()];if(i===undefined||n!==S.nation)return 'Settle on the map first.';
   if(recwCount(n)>=RECW_MAX)return `${n.name} has reclaimed all the sea its engineers will allow.`;
+  if(T.count&&T.count[i]>=HEX_MAX)return `A nation may hold at most ${HEX_MAX.toLocaleString('en-US')} hexes, and ${n.name} holds ${T.count[i].toLocaleString('en-US')}: the engineers reclaim no more.`;
   const near=[...claimFrontier(T)].filter(c=>MAP.T[c]>=2).length,share=regionFreeShare(T);
   if(near>=RECW_NEAR&&share>=RECW_FREE)return `While there is free land to claim (${near} hexes on your border, ${Math.round(share*100)}% of ${REGION} unclaimed), the engineers wait. They start when fewer than ${RECW_NEAR} free hexes border your land, or less than ${Math.round(RECW_FREE*100)}% of the region is left.`;
   if(!reclaimCandidates(T,i,1).length)return 'There is no shallow sea that touches only your coast.';

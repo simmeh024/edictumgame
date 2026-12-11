@@ -312,7 +312,7 @@ export function spaceLayout(j) {
 }
 /* the bounds firestore.rules (headline) puts on the numbers beside the record */
 export const headlineOk = (pop, army, cl) => pop >= 0 && pop <= 1e9 && army >= 0 && army <= 60 * Math.sqrt(pop + 0.1) + 1
-  && Number.isInteger(cl) && cl >= 0 && cl <= 3000 + 6 * Math.sqrt(pop) + pop / 100;
+  && Number.isInteger(cl) && cl >= 0 && cl <= 7000 + 6 * Math.sqrt(pop) + pop / 100;
 /* what the space record should do at this save (src/shim.js, as the game's transaction decided it): 'set', 'delete' or '' */
 export function spaceStep(sj, space, reg, name, now) {
   if (typeof sj !== 'string' || !sj) return space ? 'delete' : '';
