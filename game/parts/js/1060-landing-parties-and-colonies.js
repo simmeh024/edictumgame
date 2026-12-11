@@ -292,6 +292,8 @@ async function lndSend(cell){
   const mi=T.byId[myId()];
   if(P.kind!=='h'&&!lndSouth(cell)){const who=lndWho(T,mi);if(!who.ok)return say(who.why);}
   if(P.kind==='p'&&landCredits(S.nation)<P.credits)return say(`This landing claims ${P.credits} ${P.credits===1?'hex':'hexes'} and needs as many land credits; you have ${landCredits(S.nation)}.`);
+  /* and room for its hexes under the most land a nation may hold (HEX_MAX), less what the parties at sea will claim */
+  if(P.kind==='p'){const room=Math.max(0,claimRoom(S.nation)-lndReserved(S.nation));if(room<P.credits)return say(claimShortWhy(P.credits,landCredits(S.nation),room));}
   let now=Date.now();const st=stockNow(S.nation,now),miss=lacking(P.cost,st);
   if(miss.length)return say(`The landing party needs ${costText(P.cost)}. You need ${list(miss)} more.`);
   const x=P.j!=null?T.list[P.j]:null;

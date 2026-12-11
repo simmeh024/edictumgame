@@ -35,6 +35,7 @@ function game(used){
     ${line('function prvCredits(n){')}
     ${block('function rdCredits(n){','\n}')}
     ${line('function rsLandGiven(n){')}
+    ${line('function rsLandGivenCap(n){')}
     ${line('function earnedAt(n,p){')}
     ${block('function nextCreditPop(n){','\n}')}
     function achRankCredits(){return 0;}function achTierCredits(){return 0;}function xuCredits(){return 0;}function buCredits(){return 0;}
