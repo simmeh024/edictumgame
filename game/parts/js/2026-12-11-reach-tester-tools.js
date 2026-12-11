@@ -18,7 +18,7 @@ function frgConnect(){if(typeof hmQuiet==='function'&&hmQuiet())return;
 /* no wrapper here (nothing is wrapped after the pass's questions, test/map-speed.test.mjs): the game says when its save
    is read and when it changes ('edictum:sync'), and when it is saved. Its log line and the banner's button are in
    1230-forbidden-reach.js, for the same reason */
-for(const ev of ['edictum:sync','edictum:saved'])window.addEventListener(ev,()=>{try{frgConnect();frgApply();}catch(e){}});
+for(const ev of ['edictum:sync','edictum:saved'])window.addEventListener(ev,()=>{if(!FR_IN)return;try{frgConnect();frgApply();}catch(e){}});
 /* The grants given before a reset never reach the nation founded after it. Its founding is this browser's clock and a
    grant's time the server's, so a clock running slow could make the new nation look older than the reset and reset it
    again: the ids of every grant there at the reset are carried over in this browser, and written into the new
@@ -123,7 +123,9 @@ function frtPortal(rows){
     ${frtForm({uid:r.test.uid,name:r.test.name})}</section>`;
 }
 /* inside the Reach: a page of its own, for an admin's own test account, with any test nation of the region to choose */
-EXT_PAGES.push('frtools');
+/* a menu page (EXT_PAGES), which the menu shows only to an admin's own test account in the Reach (navGroups, 1230) */
+EXT_PAGES.push('frtools');NAV_LABELS.frtools='Tester tools';
+NAV_ICONS.frtools=NAV_SVG('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L3.8 16.9a1.6 1.6 0 0 0 2.3 2.3l5.5-5.5a4 4 0 0 0 5.1-5.4l-2.6 2.6-2.1-.4-.4-2.1Z"/><path d="M17.5 14.5v6M14.5 17.5h6"/>');
 VIEWS_EXT.frtools=()=>{
   if(!FR_IN||!frtMay())return `<div class="empty"><p class="empty-h">Tester tools</p><p>These are for admins, inside the Forbidden Reach.</p></div>`;
   const mine=S.nation?[{uid:S.uid,name:S.nation.name+' (yours)'}]:[];

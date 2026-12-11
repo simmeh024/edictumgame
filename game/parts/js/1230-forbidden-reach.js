@@ -181,7 +181,8 @@ NAV_ICONS.forbidden=NAV_SVG('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="
 VIEWS_EXT.forbidden=()=>fbrView();
 for(const [k,v] of Object.entries({'Forbidden Reach':'Confins interdits','The Ministry of Secret Development':'Le ministère du Développement secret','Classified':'Classifié','Open the Forbidden Reach':'Ouvrir les Confins interdits'}))if(!(k in FR_UI))FR_UI[k]=v;
 /* in the menu and the page search for the holder and the admin only */
-{const base=navGroups;navGroups=function(){fbrListen();fbrOffice();const g=base.apply(this,arguments);if(fbrMay())return g;return g.map(x=>({...x,items:x.items.filter(([v])=>v!=='forbidden')})).filter(x=>x.items.length);};}
+/* and the tester tools' page (game/parts/js/2026-12-11-reach-tester-tools.js; PR 12) is in it only for an admin's own test account, in the Reach */
+{const base=navGroups;navGroups=function(){fbrListen();fbrOffice();const g=base.apply(this,arguments),fr=fbrMay(),tl=typeof frtMay==='function'&&FR_IN&&frtMay();if(fr&&tl)return g;return g.map(x=>({...x,items:x.items.filter(([v])=>(fr||v!=='forbidden')&&(tl||v!=='frtools'))})).filter(x=>x.items.length);};}
 
 /* ── the player's page in the admin portal: the role, beside the others (Staff tools › Roles) ── */
 function fbrRoleTile(p){
