@@ -3,7 +3,8 @@ import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { eligibility, refuse } from './eligibility.js';
 import { CT, CT_KEYS, CT_REPORT, ctHas, ctOffice, ctOk, ctEd, ctTimes, ctClock, ctPhase, ctPlanFill, ctWhere, ctPlanCheck, ctSnap, ctMask, ctOpt, ctAllow, ctBallot, ctRank, ctSuspect, CT_ANN, ctAnnId, ctAnnText } from './certamen-core.js';
 import { RC_KEEP } from './regionchat.js';
-import { perDb, dbName } from './db.js';
+import { perDb, dbName, inFr } from './db.js';
+import { FR_REGION } from './forbidden.js';
 import DATA from './civic-data.json' with { type: 'json' };
 
 /* Certamen: the weekly competition of every region together (functions/certamen-core.js has the calendar and the
@@ -106,20 +107,24 @@ async function dueRun(db, now) {
    category's icon and a link to the page; a game from before draws an Edictum team line with the words. The emulators
    announce only when a test asks (ctTest/clock {ann: 1}), so other suites' chats stay as they expect them. ── */
 const REGIONS = (DATA.regions || []).map(R => R.id);
+/* the regions of the world under way: the real ones, or the Forbidden Reach's own chat alone when its tick (or a test
+   account's call) moves the Reach's Certamen on, in the Reach's database (part 0, PR 11) */
+const annRegions = () => inFr() ? [FR_REGION] : REGIONS;
 async function annOn(db) {
   if (process.env.FUNCTIONS_EMULATOR !== 'true') return true;
   const s = await db.doc('ctTest/clock').get();
   return s.exists && s.get('ann') === 1;
 }
 async function announce(db, e) {
-  if (!REGIONS.length || !(await annOn(db))) return false;
+  const regs = annRegions();
+  if (!regs.length || !(await annOn(db))) return false;
   const ref = db.doc(root(e)), id = ctAnnId(e);
   return db.runTransaction(async tx => {
     const s = await tx.get(ref), c = s.exists ? s.get('c') : '';
     if (!s.exists || s.get('ann') || s.get('st') === 'cancelled' || !CT_ANN[c]) return false;
     const now = Date.now(), x = ctAnnText(e, c), exp = Timestamp.fromMillis(now + RC_KEEP);
     tx.set(ref, { ann: now }, { merge: true });
-    for (const reg of REGIONS) tx.set(db.doc('rchat/' + reg + '/chat/' + id), { a: 'certamen', nm: 'Certamen', x, t: now, exp, st: 'admin', tm: true, sys: 'ct', c, e });
+    for (const reg of regs) tx.set(db.doc('rchat/' + reg + '/chat/' + id), { a: 'certamen', nm: 'Certamen', x, t: now, exp, st: 'admin', tm: true, sys: 'ct', c, e });
     return true;
   });
 }
