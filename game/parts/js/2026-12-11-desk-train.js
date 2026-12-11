@@ -90,11 +90,13 @@ function dkImpUrg(b){
 }
 async function dkIuSet(id,k,v){
   const b=(BGA.list||[]).find(x=>x.id===id);if(!b)return;
-  const st=Object.assign({},b.staff,{[k]:v}),p=dkMatrix(st.imp,st.urg),d={[k]:v};if(p)d.priority=p;
+  const st=Object.assign({},b.staff,{[k]:v}),p=dkMatrix(st.imp,st.urg),d={[k]:v},was=b.staff&&b.staff[k];if(p)d.priority=p;
+  /* kept at once, so the other picker, chosen before this one is saved, sees it */
+  b.staff=Object.assign({},b.staff,{[k]:v});
   const L=a=>(DK_IMP.concat(DK_URG).find(x=>x[0]===a)||['',''])[1];
   try{const api=await bgApi();const it=await api.staffSave(id,d,p?{k:'e',x:`set impact × urgency: ${L(st.imp)} × ${L(st.urg)}, so the priority is ${p}`}:null);b.staff=Object.assign({},b.staff,d);if(it)dkLogAdd(b,it);
     BGA.act=p?`Priority ${p}, from ${L(st.imp)} × ${L(st.urg)}.`:'';}
-  catch(e){BGA.act='That did not work: '+((e&&(e.code||e.message))||'unknown error')+'.';}
+  catch(e){b.staff=Object.assign({},b.staff,{[k]:was});BGA.act='That did not work: '+((e&&(e.code||e.message))||'unknown error')+'.';}
   render();
 }
 async function dkPrSave(id){
