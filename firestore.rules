@@ -907,7 +907,7 @@ service cloud.firestore {
     // reports; admins read all of them, set each one's state with a note the player reads, and delete them.
     function validBug(d) {
       return d.keys().hasAll(['by', 'ti', 'x', 'where', 'often', 'env', 't', 'st'])
-        && d.keys().hasOnly(['by', 'ti', 'x', 'where', 'often', 'env', 't', 'st', 'name', 'reg', 'img'])
+        && d.keys().hasOnly(['by', 'ti', 'x', 'where', 'often', 'env', 't', 'st', 'name', 'reg', 'img', 'prev'])
         && d.by == request.auth.uid && d.t == request.time && d.st == 'new'
         && d.ti is string && d.ti.size() > 0 && d.ti.size() <= 120
         && d.x is string && d.x.size() > 0 && d.x.size() <= 3000
@@ -916,7 +916,8 @@ service cloud.firestore {
         && d.env is string && d.env.size() <= 3000
         && (!('name' in d) || label(d.name))
         && (!('reg' in d) || region(d.reg))
-        && (!('img' in d) || d.img == true);
+        && (!('img' in d) || d.img == true)
+        && (!('prev' in d) || (d.prev is string && d.prev.matches('(FR-)?VIT-[A-Z0-9]{4,5}')));
     }
     match /bugs/{bid} {
       allow create: if signedIn() && validBug(request.resource.data) && !banned(request.auth.uid)
@@ -925,13 +926,25 @@ service cloud.firestore {
       allow read: if isDesk() || (signedIn() && resource.data.by == request.auth.uid);
       allow delete: if isAdmin() || (signedIn() && resource.data.by == request.auth.uid);
       allow update: if isDesk()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 'note', 'ut', 'uby', 'responseAt', 'kid'])
-        && request.resource.data.st in ['new', 'seen', 'investigating', 'waiting', 'progress', 'fixed', 'closed']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 'note', 'ut', 'uby', 'responseAt', 'kid', 'eta', 'pm'])
+        && request.resource.data.st in ['new', 'seen', 'investigating', 'waiting', 'progress', 'train', 'fixed', 'closed', 'reopened']
+        && (!('eta' in request.resource.data) || request.resource.data.eta is number)
+        && (!('pm' in request.resource.data) || request.resource.data.pm is number)
         && request.resource.data.ut == request.time && request.resource.data.uby == request.auth.uid
         && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 1000));
       allow update: if signedIn() && resource.data.by == request.auth.uid && !banned(request.auth.uid)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['responseAt'])
         && request.resource.data.responseAt == request.time;
+      // the bug desk's train (docs/bug-desk.md part 4): a player who writes on a report On train or Resolved reopens it;
+      // one who answers "Did this fix it?" with yes closes it
+      allow update: if signedIn() && resource.data.by == request.auth.uid && !banned(request.auth.uid)
+        && resource.data.st in ['train', 'fixed']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 'responseAt'])
+        && request.resource.data.st == 'reopened' && request.resource.data.responseAt == request.time;
+      allow update: if signedIn() && resource.data.by == request.auth.uid && !banned(request.auth.uid)
+        && resource.data.st == 'fixed'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st'])
+        && request.resource.data.st == 'closed';
     }
     // A number stays reserved even when its report is deleted, so it cannot be reused. A report from the Forbidden
     // Reach carries FR-VIT-XXXX instead, in the Reach's own database (docs/forbidden-reach.md, part 0 PR 14).
@@ -953,6 +966,7 @@ service cloud.firestore {
         && request.resource.data.x is string && request.resource.data.x.size() > 0 && request.resource.data.x.size() <= 2000
         && ((request.resource.data.a == 's' && isDesk()) || (request.resource.data.a == 'p'
           && get(/databases/$(database)/documents/bugs/$(bid)).data.by == request.auth.uid
+          && get(/databases/$(database)/documents/bugs/$(bid)).data.st != 'closed'
           && !banned(request.auth.uid)));
       allow update: if false;
       allow delete: if isAdmin() || (signedIn() && get(/databases/$(database)/documents/bugs/$(bid)).data.by == request.auth.uid);
@@ -967,10 +981,11 @@ service cloud.firestore {
       allow read: if isSelf(uid);
       allow create: if (isDesk() || (isSelf(uid) && request.resource.data.get('st', 'fixed') == 'new'
           && !exists(/databases/$(database)/documents/bugs/$(request.resource.data.report))))
-        && request.resource.data.keys().hasOnly(['report', 'ti', 'x', 'st', 't'])
+        && request.resource.data.keys().hasOnly(['report', 'ti', 'x', 'st', 't', 'eta'])
         && request.resource.data.keys().hasAll(['report', 'ti', 'x', 't'])
         && request.resource.data.report is string
         && request.resource.data.t == request.time
+        && (!('eta' in request.resource.data) || (isDesk() && request.resource.data.eta == getAfter(/databases/$(database)/documents/bugs/$(request.resource.data.report)).data.eta))
         && getAfter(/databases/$(database)/documents/bugs/$(request.resource.data.report)).data.by == uid
         && (!exists(/databases/$(database)/documents/bugs/$(request.resource.data.report))
           || get(/databases/$(database)/documents/bugs/$(request.resource.data.report)).data.st != request.resource.data.get('st', 'fixed'))
@@ -1276,6 +1291,26 @@ service cloud.firestore {
         && request.resource.data.x is string && request.resource.data.x.size() > 0 && request.resource.data.x.size() <= 2000
         && request.resource.data.by == request.auth.uid
         && request.resource.data.t is number;
+    }
+    // the desk's clocks (part 4): deskConfig/sla, hours to the first reply and to the fix per priority [r, f], and w,
+    // the days a ticket waits for its player before it closes itself; the admins set them
+    match /deskConfig/{id} {
+      allow read: if isDesk();
+      allow delete: if isAdmin();
+      allow create, update: if isAdmin() && id == 'sla'
+        && request.resource.data.keys().hasOnly(['Urgent', 'High', 'Normal', 'Low', 'w', 'by', 't'])
+        && slaPair(request.resource.data.Urgent) && slaPair(request.resource.data.High)
+        && slaPair(request.resource.data.Normal) && slaPair(request.resource.data.Low)
+        && request.resource.data.w is int && request.resource.data.w >= 1 && request.resource.data.w <= 60
+        && request.resource.data.by == request.auth.uid && request.resource.data.t is number;
+    }
+    function slaPair(p) {
+      return p is list && p.size() == 2 && p[0] is number && p[1] is number && p[0] > 0 && p[1] > 0 && p[0] <= 2000 && p[1] <= 9000;
+    }
+    // the newest deploy that went live (part 4: scripts/bug-train.mjs, from the deploy): {ok, headT, sha, run, t}
+    match /deskTrain/{id} {
+      allow read: if isDesk();
+      allow write: if false;
     }
     // the moderators an admin has given the bug desk (functions/admin.js setDesk, beside the claim desk): {t, by}
     match /deskStaff/{uid} {

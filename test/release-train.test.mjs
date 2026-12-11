@@ -197,7 +197,12 @@ test('the workflow runs the train after the newest-commit check, and every later
   assert.match(steps[t].b, /\n {10}DEPLOY_SLOTS: \$\{\{ vars\.DEPLOY_SLOTS \}\}\n/);
   assert.match(steps[t].b, /\n {10}TRAIN_BELL: \$\{\{ inputs\.bell \}\}\n/);
   const after = steps.slice(t + 1);
-  for (const s of after) assert.match(s.b, /\n {8}if: steps\.settings\.outputs\.ready == 'true' && steps\.newest\.outputs\.go == 'true' && steps\.train\.outputs\.go == 'true'\n/, `${s.name} waits for the train`);
+  for (const s of after) assert.match(s.b, /\n {8}if: (always\(\) && )?steps\.settings\.outputs\.ready == 'true' && steps\.newest\.outputs\.go == 'true' && steps\.train\.outputs\.go == 'true'\n/, `${s.name} waits for the train`);
+  /* only the bug desk's train runs after a failed deploy (always()), last, and never fails the run (bug desk, part 4) */
+  assert.deepEqual(after.filter(s => /if: always\(\)/.test(s.b)).map(s => s.name), ["Move the bug desk's tickets on the train"]);
+  assert.equal(after[after.length - 1].name, "Move the bug desk's tickets on the train");
+  assert.match(after[after.length - 1].b, /\n {8}continue-on-error: true\n/);
+  assert.match(after[after.length - 1].b, /\n {10}OUTCOME: \$\{\{ job\.status \}\}\n/);
   const names = after.map(s => s.name);
   for (const n of DEPLOY_STEPS) assert.ok(names.includes(n), `${n}: the step the train looks for is still called that`);
   assert.deepEqual(names.filter(n => DEPLOY_STEPS.includes(n)), DEPLOY_STEPS, 'functions, then rules, then Hosting, all behind the one train');

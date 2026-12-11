@@ -861,12 +861,14 @@
     }, function () {});
   }
   /* ───────── bug reports ───────── */
-  var BUG_ST = { seen: 'Confirmed', investigating: 'Investigating', waiting: 'Waiting for player', progress: 'In progress', fixed: 'Fixed', closed: 'Closed', 'new': 'New' };
+  /* train: resolved with a merged pull request, on its way to the game (the bug desk's train, docs/bug-desk.md part 4);
+     fixed shows as Resolved: the fix is in the game; reopened: the player said it is not fixed yet */
+  var BUG_ST = { seen: 'Confirmed', investigating: 'Investigating', waiting: 'Waiting for player', progress: 'In progress', train: 'On train', fixed: 'Resolved', closed: 'Closed', reopened: 'Reopened', 'new': 'New' };
   function bugOf(s) {
     var d = s.data({ serverTimestamps: 'estimate' }) || {};
     return { id: s.id, by: str(d.by, 128), ti: str(d.ti, 120), x: str(d.x, 3000), where: str(d.where, 40), often: str(d.often, 20), env: str(d.env, 3000),
       t: millis(d.t), st: BUG_ST[d.st] ? d.st : 'new', name: str(d.name, 160), reg: str(d.reg, 40), img: d.img === true, note: str(d.note, 1000), ut: millis(d.ut), responseAt: millis(d.responseAt), kid: str(d.kid, 40),
-      fr: frBugId(s.id) };
+      eta: num(d.eta), pm: num(d.pm), prev: str(d.prev, 40), fr: frBugId(s.id) };
   }
   /* A report of the Forbidden Reach (FR-VIT-XXXX) lives in the Reach's own database, where its tester wrote it (part 0,
      PR 14a). The team's side (PR 14b) reads and answers it there: in an admin's own tab, whose A.fs is (default), every
@@ -878,7 +880,7 @@
   /* the player has seen these: remember the latest change the team made, and stop looking once none is open */
   function bugsSeen(list) {
     var last = num(Number(L.get(LS_BUG_SEEN))), open = false;
-    list.forEach(function (b) { last = Math.max(last, b.ut); if (b.st !== 'fixed' && b.st !== 'closed') open = true; });
+    list.forEach(function (b) { last = Math.max(last, b.ut); if (b.st !== 'fixed' && b.st !== 'closed') open = true;   /* (On train stays open: its Resolved is still to come) */ });
     L.set(LS_BUG_SEEN, last || null);
     if (!open) L.set(LS_BUG, null);
   }
@@ -1505,6 +1507,8 @@
         env: str(r.env, 3000), t: serverTime(), st: 'new' };
       if (str(r.name, 80)) doc.name = str(r.name, 80);
       if (str(r.reg, 40)) doc.reg = str(r.reg, 40);
+      /* a report that follows one the team closed: a closed report is never reopened (docs/bug-desk.md part 4) */
+      if (/^(FR-)?VIT-[A-Z0-9]{4,5}$/.test(str(r.prev, 40))) doc.prev = str(r.prev, 40);
       if (isObj(img) && typeof img.d === 'string') {
         doc.img = true;
         b.set(A.fs.doc('bugImg/' + ref.id), { d: img.d, m: str(img.m, 20), w: Math.round(num(img.w)), h: Math.round(num(img.h)), by: u.uid });
@@ -1546,7 +1550,9 @@
         return d && typeof d.d === 'string' ? { d: d.d, m: str(d.m, 20), w: num(d.w), h: num(d.h) } : null;
       }, function (e) { throw mapError(e); });
     },
-    set: async function (id, st, note) {
+    /* train: {eta, pm} for a report resolved with a merged pull request: when its fix reaches the game and when the
+       pull request was merged (ms); the letter carries eta, so the player's page shows the time in their own zone */
+    set: async function (id, st, note, train) {
       var u = A.auth && A.auth.currentUser;
       if (!u) throw mapError({ code: 'unauthenticated' });
       /* a report of the Reach is answered in the Reach's own database, the letter, the conversation and the Reach's own
@@ -1555,7 +1561,9 @@
       try {
         var first = await ref.get(); if (!first.exists) throw new Error('Report not found');
         var group = str(first.data().kid, 40), refs = [ref];
-        if (group && ['seen', 'progress', 'fixed', 'closed'].indexOf(state) >= 0) {
+        var tr = state === 'train' && isObj(train) && num(train.eta) > 0 ? { eta: Math.round(num(train.eta)), pm: Math.round(num(train.pm)) } : null;
+        if (state === 'train' && !tr) throw new Error('A report goes on the train with the time its fix reaches the game');
+        if (group && ['seen', 'progress', 'train', 'fixed', 'closed'].indexOf(state) >= 0) {
           var linked = await db.collection('bugs').where('kid', '==', group).get();
           refs = linked.docs.map(function (d) { return d.ref; });
           if (!refs.some(function (r) { return r.id === ref.id; })) refs.push(ref);
@@ -1569,10 +1577,13 @@
             if (state === 'fixed' && old.st !== 'fixed' && !solution) throw new Error('A solution is required');
             if (state !== old.st) {
               var letter = db.collection('bugLetters/' + old.by + '/items').doc();
-              tx.set(letter, { report: r.id, ti: str(old.ti, 120), x: solution, st: state, t: serverTime() });
+              var lt = { report: r.id, ti: str(old.ti, 120), x: solution, st: state, t: serverTime() };
+              if (tr) lt.eta = tr.eta;
+              tx.set(letter, lt);
               tx.set(db.collection('bugThreads/' + r.id + '/items').doc(), { by: u.uid, a: 's', x: 'Status: ' + BUG_ST[state] + (solution ? '. ' + solution : ''), t: serverTime() });
             }
             var update = { st: state, note: solution, ut: serverTime(), uby: u.uid, responseAt: null };
+            if (tr) { update.eta = tr.eta; update.pm = tr.pm; }
             if (!group && state === 'seen') {
               update.kid = r.id;
               if (!publicSnap.exists) tx.set(known, { ti: 'Confirmed issue ' + (/^(FR-)?VIT-/.test(r.id) ? r.id : 'VIT-' + r.id), x: '', st: 'inv', linked: true, t: serverTime(), ut: serverTime() });
@@ -1607,7 +1618,7 @@
       if (!u || observing()) return null;
       return lstOpen('bugs.letters', 'bugLetters mine', function (seen, failed) {
         return A.fs.collection('bugLetters/' + u.uid + '/items').orderBy('t', 'desc').limit(200).onSnapshot(function (qs) {
-        seen(); next(qs.docs.map(function (s) { var d = s.data(); return { t: millis(d.t), ti: str(d.ti, 120), x: str(d.x, 1000), report: str(d.report, 40), st: str(d.st, 20), kind: str(d.kind, 20) }; }).filter(function (x) { return x.t > 0; }));
+        seen(); next(qs.docs.map(function (s) { var d = s.data(); return { t: millis(d.t), ti: str(d.ti, 120), x: str(d.x, 1000), report: str(d.report, 40), st: str(d.st, 20), kind: str(d.kind, 20), eta: num(d.eta) }; }).filter(function (x) { return x.t > 0; }));
       }, function (e) { failed(); if (typeof error === 'function') error(e); });
       });
     },
@@ -1623,12 +1634,26 @@
       return db.runTransaction(function (tx) { return tx.get(ref).then(function (snap) {
         if (!snap.exists) throw new Error('Report not found');
         var d = snap.data(), msg = db.collection('bugThreads/' + ref.id + '/items').doc();
+        if (!staff && d.st === 'closed') throw new Error('This report is closed. Send a new report instead');
         tx.set(msg, { by: u.uid, a: staff ? 's' : 'p', x: x, t: serverTime() });
         if (staff) {
           var letter = db.collection('bugLetters/' + d.by + '/items').doc();
           tx.set(letter, { report: ref.id, ti: str(d.ti, 120), x: x.slice(0, 1000), kind: 'reply', t: serverTime() });
           tx.update(ref, { st: d.st, note: str(d.note, 1000), ut: serverTime(), uby: u.uid, responseAt: null });
-        } else tx.update(ref, { responseAt: serverTime() });
+        } else if (d.st === 'train' || d.st === 'fixed') tx.update(ref, { st: 'reopened', responseAt: serverTime() });   /* still not fixed */
+        else tx.update(ref, { responseAt: serverTime() });
+      }); }).then(function () {}, function (e) { throw mapError(e); });
+    },
+    /* the player's answer to "Did this fix it?" on a Resolved report: yes closes it, with their word on the conversation
+       (no is a reply, which reopens it) */
+    fixedOk: function (id) {
+      var u = A.auth && A.auth.currentUser, db = bugFs(id), ref = db.doc('bugs/' + str(id, 40));
+      if (!u) return Promise.reject(mapError({ code: 'unauthenticated' }));
+      return db.runTransaction(function (tx) { return tx.get(ref).then(function (snap) {
+        if (!snap.exists || snap.data().by !== u.uid) throw new Error('Report not found');
+        if (snap.data().st !== 'fixed') return;
+        tx.set(db.collection('bugThreads/' + ref.id + '/items').doc(), { by: u.uid, a: 'p', x: 'Yes, it is fixed. Thank you!', t: serverTime() });
+        tx.update(ref, { st: 'closed' });
       }); }).then(function () {}, function (e) { throw mapError(e); });
     },
     staffGet: function (id) {
@@ -1645,6 +1670,11 @@
       if ('notes' in d) doc.notes = str(d.notes, 4000);
       if ('own' in d) doc.own = str(d.own, 128);
       if ('res' in d) doc.res = str(d.res, 20);
+      /* part 4: the pull request that fixes it, and impact × urgency, which set the priority */
+      if ('pr' in d) doc.pr = Math.max(0, Math.min(999999, Math.round(num(d.pr))));
+      if ('imp' in d) doc.imp = str(d.imp, 10);
+      if ('urg' in d) doc.urg = str(d.urg, 10);
+      if ('dep' in d) doc.dep = d.dep === 'err' ? 'err' : '';
       if (!isObj(entry)) return ref.set(doc, { merge: true }).then(function () {}, function (e) { throw mapError(e); });
       var u = A.auth && A.auth.currentUser;
       var item = { k: entry.k === 'n' ? 'n' : 'e', by: u ? u.uid : '', x: str(entry.x, 4000), t: Date.now() };

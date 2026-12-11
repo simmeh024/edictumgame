@@ -174,3 +174,88 @@ the timeline).
 
 The **Playbook** view: how the team works the desk (first look the same day, priorities, answering, notes and @names,
 duplicates, resolving, the Reach, keys).
+
+## Part 4: the clocks and the train
+
+### The clocks
+
+Each priority has two targets: the first reply and the fix. The owner's defaults (11 Dec 2026):
+
+| Priority | First reply | Fix |
+|---|---|---|
+| Urgent | 4 h | 1 d |
+| High | 1 d | 3 d |
+| Normal (and no priority) | 3 d | 14 d |
+| Low | 7 d | 30 d |
+
+The reply clock runs from the report until someone on the team answers (a reply or a status), and again from each
+message the player writes after that. The fix clock runs from the report while the ticket is open. Waiting for player
+and On train stop both. The table's **Due** column shows the nearer one ("Reply in 3 h", "Fix 2 d late"; amber within
+six hours, red when late) and sorts by it; the **Overdue** view lists the late ones; the side panel shows both clocks,
+when the ticket closes itself, and the targets that apply.
+
+The admins change the targets in **Playbook › The clocks** (`deskConfig/sla`: `{Urgent: [reply h, fix h], High, Normal,
+Low, w, by, t}`); the desk's moderators read them. `w` is the days a ticket Waiting for player stays open without an
+answer (7).
+
+### Impact × urgency
+
+Two pickers beside the priority (`bugStaff.imp`, `.urg`); both chosen set the priority:
+
+| Impact \ Urgency | Can wait | Soon | Now |
+|---|---|---|---|
+| One player | Low | Low | Normal |
+| Some players | Low | Normal | High |
+| Many players | Normal | High | Urgent |
+| Everyone | Normal | High | Urgent |
+
+### Fixed by: the train
+
+**Fixed by** (side panel) links the pull request that fixes the ticket (`bugStaff.pr`). With one linked, **Resolve**
+first asks GitHub (`api.github.com/repos/simmeh024/edictumgame/pulls/<n>`, public, no token):
+
+- **not merged**: refused, nothing changes ("Resolve the ticket once it is merged");
+- **merged, and already in the game** (merged before the commit of the newest deploy that went live, `deskTrain/last`):
+  **Resolved** at once;
+- **merged, not live yet**: **On train** (`st: 'train'`, `eta` when the fix reaches the game, `pm` when the pull request
+  was merged). `eta` is the next slot of the release train (00:00, 06:00, 12:00, 18:00 UTC), or a quarter of an hour
+  after the merge for a pull request with the hotfix label or [deploy now] in its title. The player gets a letter:
+
+  > The fix is finished. It moves to the game at 18:00 today (your time). You do not need to do anything: if the game
+  > is open, your browser refreshes itself. If it is still not fixed after that, let us know by replying to this letter.
+
+  The time is shown in the player's own time zone (the letter carries `eta`). The letter has a **Reply about this
+  report** button, which opens the report's conversation.
+
+Without a pull request linked, Resolve is Resolved at once, as before. The team cannot set On train or Reopened by
+hand. The status Fixed is shown as **Resolved** everywhere (the stored value is still `fixed`).
+
+### After each deploy
+
+`.github/workflows/deploy.yml` › *Move the bug desk's tickets on the train* runs `scripts/bug-train.mjs` after the
+deploy, also when it failed (`if: always()`, `continue-on-error`: it never fails the deploy), in both databases:
+
+- **the deploy went live**: each ticket On train whose pull request was merged at or before the deployed commit becomes
+  **Resolved** (`uby: 'train'`), its player gets a letter ("The fix is now in the game…"), the conversation and the staff
+  log say so, a linked known bug is marked fixed, and `deskTrain/last` `{ok, headT, sha, run, t}` is written;
+- **the deploy failed**: the staff see **Error, not deployed** on the ticket (`bugStaff.dep: 'err'`, `depT`, `depRun`
+  the run's link), only they; the player keeps On train. The next slot of the train deploys again by itself. The ticket
+  gets the next slot's time, and the player a letter with it, only when the time moved.
+
+### Closing by itself; after Closed, a new report
+
+`scripts/bug-train.mjs` also tidies, after each deploy (both databases) and from the staff alerts job
+(`jobs/stats/alerts.mjs`, a few times a day; the real world's tickets only, as no job reads the Reach's database):
+
+- a **Resolved** ticket closes after 5 days (quietly: the conversation and the staff log say so);
+- a ticket **Waiting for player** closes after 7 days (`deskConfig/sla.w`) without an answer, with a letter saying so;
+- a ticket still On train whose pull request is already live (`deskTrain/last`) is Resolved.
+
+On the player's page:
+
+- **On train**: when the fix reaches the game;
+- **Resolved**: *Did this fix it?* **Yes** closes the report (with "Yes, it is fixed" on the conversation); **No** opens
+  the reply box: a reply to a report On train or Resolved **reopens** it (`st: 'reopened'`, which the desk shows as
+  Reopened under Needs your reply);
+- **Closed**: no more replies (firestore.rules refuses them too). **Report it again** starts a new report with the old
+  title, which names the old one (`bugs.prev`, shown on the form as "This report follows VIT-…").

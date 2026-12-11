@@ -50,6 +50,7 @@ test('the workflow checks right after checking out, and every deploying step wai
   const after = steps.slice(i + 1);
   assert.ok(after.length >= 5);
   /* (and, after the release train's step, for its go too: test/release-train.test.mjs) */
-  for (const s of after) assert.match(s.b, /\n {8}if: steps\.settings\.outputs\.ready == 'true' && steps\.newest\.outputs\.go == 'true'( && steps\.train\.outputs\.go == 'true')?\n/, `${s.name} waits for the go`);
+  /* (the bug desk's train runs after a failed deploy too, always() first: test/release-train.test.mjs) */
+  for (const s of after) assert.match(s.b, /\n {8}if: (always\(\) && )?steps\.settings\.outputs\.ready == 'true' && steps\.newest\.outputs\.go == 'true'( && steps\.train\.outputs\.go == 'true')?\n/, `${s.name} waits for the go`);
   assert.match(wf, /\nconcurrency:\n {2}group: deploy-live\n {2}cancel-in-progress: false\n/, 'a deploy under way is never cut off');
 });
