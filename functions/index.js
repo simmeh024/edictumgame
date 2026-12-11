@@ -51,6 +51,7 @@ import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { initializeApp } from 'firebase-admin/app';
 import { FieldValue, FieldPath } from 'firebase-admin/firestore';
 import { getFirestore, dbName, inCaller } from './db.js';
+import { WARM } from './warm.js';
 import crypto from 'node:crypto';
 export { adminConsole } from './admin.js';
 export { accounts } from './accounts.js';
@@ -518,7 +519,7 @@ async function forget(uid) {
 
 /* one vCPU serves up to 80 battles at once (a smaller share of one serves a single request); KEY, the only state
    kept between requests, is the same key for all of them in one database. Run in its caller's context (functions/db.js) */
-export const referee = onCall({ region: REGION, maxInstances: 20, cpu: 1, memory: '512MiB', concurrency: 80, timeoutSeconds: 20 }, inCaller(async req => {
+export const referee = onCall({ region: REGION, minInstances: WARM, maxInstances: 20, cpu: 1, memory: '512MiB', concurrency: 80, timeoutSeconds: 20 }, inCaller(async req => {
   const uid = req.auth && req.auth.uid;
   if (!uid) throw new HttpsError('unauthenticated', 'Sign in first.');
   const db = getFirestore(), data = req.data && typeof req.data === 'object' ? req.data : {};

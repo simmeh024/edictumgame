@@ -1531,6 +1531,12 @@ for current figures; at the time of writing:
   two writes each, and Cloud Functions' free allowance (two million calls a month) covers far more
   battles than readiness allows. Building it on each deploy stores a container image in Artifact
   Registry; the clean-up policy (Owner setup, step 5) keeps that to a few cents a month.
+- **Warm instances** (`functions/warm.js`, since 11 December 2026). Deploy keeps one instance each of `civic`,
+  `accounts` and the referee running on the live project, so the first call after a quiet spell or a deploy does not
+  wait for a new instance to start. At Cloud Run's idle rate that is about $10 a month each for `civic` and the referee
+  and about $3 for `accounts`: about $23 a month in all. Set the repository variable `WARM_INSTANCES` to `off` (Settings ›
+  Secrets and variables › Actions › Variables) and the next deploy turns them off. Previews and the emulators never
+  keep one.
 - **The front page's figures** (`homeLive`, 9c2d) run 288 times a day. With 126 nations (20 Nov 2026) a run reads
   about 250–300 documents (the summaries of the past day and week, the week's treaties, a count per region, the
   records saved since the last run), some 80,000 reads a day, about €1 a month beyond the free quota. Cloud
