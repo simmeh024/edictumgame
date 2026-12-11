@@ -1,0 +1,7 @@
+/* Forbidden Reach: tester tools (game/parts/js/2026-12-11-reach-tester-tools.js; part 0, PR 12) */
+.frt-set{border:1px solid var(--rule);border-radius:10px;padding:10px 14px 12px;margin:12px 0}
+.frt-set legend{font-weight:600;padding:0 6px}
+.frt-mats{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:4px 0 10px}
+.frt-m{display:flex;flex-direction:column;gap:4px;font-size:.92em}
+.frt-ask{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fr-bar .fr-tools-b{margin-right:8px}

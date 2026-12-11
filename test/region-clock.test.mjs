@@ -235,8 +235,9 @@ test('the game\'s research, Moon and gold ask their region for every length', ()
   assert.match(game, /ready in \$\{gtDur\(regMs\(GT_UP\[i\]\.h\*3600e3\)\)\}/);
   assert.equal((game.match(/Ready in \$\{fmtDur\(regMs\(spHours/g) || []).length, 2, 'both outposts');
   /* and the server's permit takes the caller's own span and clock */
-  assert.match(read('functions/research-rules.js'), /export function rsSettle\(n, before, now, savedAt, span = ms => ms, clock = t => t\) \{/);
-  assert.match(read('functions/civic.js'), /rsSettle\(n, before, now, .*, callerMs, callerNow\);/);
+  /* (and, since the tester tools, a test nation's research era grants: functions/forbidden-tools.js frGiven) */
+  assert.match(read('functions/research-rules.js'), /export function rsSettle\(n, before, now, savedAt, span = ms => ms, clock = t => t, given = null\) \{/);
+  assert.match(read('functions/civic.js'), /rsSettle\(n, before, now, .*, callerMs, callerNow, given\);/);
 });
 
 test('the list of raw clock reads left in the timers only shrinks', () => {
