@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pingEvent, postEvent, buyEvent, mergeEvents, countGroups, GROUP } from '../functions/feed.js';
-import { alertConfig, ALERT_DEFAULTS, reportAlerts, dayAgo, popAlerts, errorAlerts, spikeAlerts, buyAlerts, watchAlerts, discordText, HOUR, DAY } from '../functions/alerts.js';
+import { alertConfig, ALERT_DEFAULTS, reportAlerts, dayAgo, popAlerts, errorAlerts, spikeAlerts, buyAlerts, watchAlerts, bugAlerts, discordText, HOUR, DAY } from '../functions/alerts.js';
 
 const NOW = Date.parse('2026-11-06T12:00:00Z');
 const stamp = t => ({ toMillis: () => t });
@@ -90,6 +90,19 @@ test('watched players: back after an hour away, renamed, moved, reported or gone
   assert.equal(alerts.find(a => a.id.startsWith('won')).x, 'Watched: alt?');
   assert.deepEqual(seen.a, { t: NOW - 60000, name: 'Aldoria Nova', reg: 'frostmarch' }); assert.equal(seen.c, null);
   assert.equal(watchAlerts(watched, cur, before, [], alertConfig({ watch: false }), NOW).alerts.length, 0);
+});
+
+test('an Urgent bug ticket still open is one alert, filed once a ticket; a fixed one is none (bug desk, part 3)', () => {
+  const now = Date.UTC(2026, 11, 11, 12);
+  const out = bugAlerts([{ id: 'VIT-AB12C', ti: 'The map stays blank', st: 'new', own: '', name: 'Bugland' },
+    { id: 'VIT-ZZ999', ti: 'Saves fail', st: 'investigating', own: 'Adminland' }, { id: 'VIT-DONE1', ti: 'Old', st: 'fixed' },
+    { id: 'VIT-TRAIN', ti: 'On its way', st: 'train' }], now);
+  assert.deepEqual(out.map(a => a.id), ['bugurg~VIT-AB12C', 'bugurg~VIT-ZZ999'], 'the same id however often the job runs');
+  assert.equal(out[0].k, 'bug'); assert.equal(out[0].lvl, 'alert');
+  assert.match(out[0].ti, /^Urgent bug ticket VIT-AB12C: The map stays blank$/);
+  assert.equal(out[0].x, 'Nobody owns it yet, from Bugland');
+  assert.equal(out[1].x, 'Owner: Adminland');
+  assert.deepEqual(bugAlerts([], now), []);
 });
 
 test('the Discord message: one line per alert, no formatting from player names, a link to the page, under 2000 characters', () => {

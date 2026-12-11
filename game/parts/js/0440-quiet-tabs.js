@@ -72,6 +72,8 @@ async function connect(){
   const early=(ask=>({rs:PV?null:ask(()=>db.collection('regionStatus').get()),ban:PV?null:ask(()=>db.doc('bans/'+uid).get()),
     mod:OBS||PV?null:ask(()=>db.doc('mod/'+uid).get()),me:OBS||PV?null:ask(()=>db.doc('nations/'+uid).get())}))(f=>{const q=Promise.resolve().then(f);q.catch(()=>{});return q;});
   S.isMod=!S.isOwner&&typeof user.isMod==='function'&&await user.isMod();
+  /* a moderator an admin has given the bug desk (docs/bug-desk.md, part 3) */
+  S.isDesk=!!S.isMod&&typeof user.isDesk==='function'&&await user.isDesk();
   S.isAmb=!S.isOwner&&!S.isMod&&typeof user.isAmb==='function'&&await user.isAmb();
   /* the Forbidden Reach role (the claim fr on the same token: no read here; the Forbidden Reach section) */
   S.frRole=!PV&&typeof user.frRole==='function'&&await user.frRole();
