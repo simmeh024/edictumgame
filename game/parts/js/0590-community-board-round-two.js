@@ -399,7 +399,10 @@ async function btAction(action,id,staff){
   try{const api=await bgApi();if(!api)throw new Error('offline');
     if(action==='bt-send'){const box=document.getElementById('bt-reply-'+id),x=box&&box.value.trim();if(!x)throw new Error('Write a reply first.');await api.reply(id,x,staff);}
     if(action==='bt-save'){await api.staffSave(id,{priority:document.getElementById('bt-priority-'+id).value,assignee:document.getElementById('bt-assignee-'+id).value,notes:document.getElementById('bt-notes-'+id).value});}
-    BUG_THREAD.threads[id]=await api.thread(id);if(staff){BUG_THREAD.staff[id]=await api.staffGet(id);const b=(BGA.list||[]).find(x=>x.id===id);if(b)b.staff=BUG_THREAD.staff[id];}
+    /* the staff's record read again: a change the desk saved while it was on its way (a quick pick after opening the
+       ticket) is newer than what it brings, and is kept */
+    BUG_THREAD.threads[id]=await api.thread(id);if(staff){const b0=(BGA.list||[]).find(x=>x.id===id),was=b0&&b0.staff,fresh=await api.staffGet(id),b=(BGA.list||[]).find(x=>x.id===id);
+      BUG_THREAD.staff[id]=b&&b.staff&&b.staff!==was?Object.assign({},fresh,b.staff):fresh;if(b)b.staff=BUG_THREAD.staff[id];}
   }catch(e){BUG_THREAD.errors[id]=(e&&e.message)||'The ticket could not be updated.';}
   BUG_THREAD.busy[id]=false;render();
 }
