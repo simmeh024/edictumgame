@@ -104,7 +104,7 @@ async function players(db, data) {
 }
 // Who is behind a nation, from Firebase Authentication itself, never from the nation's shared record.
 // Email link sign-in is Firebase's 'password' provider; Discord is a custom claim (functions/discord.js).
-const SIGN_INS = { 'google.com': 'google', password: 'email' };
+const SIGN_INS = { 'google.com': 'google', 'microsoft.com': 'microsoft', password: 'email' };
 // Firebase keeps no IP address: the last one is recorded by functions/accounts.js ('seen') and expires on its own.
 async function account(db, uid) {
   const [u, s] = await Promise.all([getAuth().getUser(uid).catch(e => { if (e.code === 'auth/user-not-found') return null; throw e; }), db.doc('accountSeen/' + uid).get()]);

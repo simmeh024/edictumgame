@@ -14,6 +14,7 @@ function game({paused=false,view='nation'}={}){
   const ctx=vm.createContext({});
   vm.runInContext(`
     ${line('function list(a){')}
+    ${line('const BLK_TI=[')}
     ${line('const blkTi=rec=>')}
     const CX_UG_MAX=5,NORM_HOOKS=[],COMMIT_HOOKS=[],S={view:${JSON.stringify(view)}};
     function cxUpgradable(k){return k!=='warehouse'&&k!=='wonder';}
@@ -35,16 +36,17 @@ test('back pay: what a record already shows is paid once, in one toast, and coun
   const G=game();
   const n=nation({crd:3,gmb:{w:4,l:2},tly:{crs:2,'gmb:crs':1,'gmb:w:25':1,'gmb:w:50':3,'log:trade':55},
     cities:[{ti:1,b:[bld('farm',5),bld('mine',5),bld('warehouse',5),bld('mill',4)]},{ti:2,b:[bld('port',5),{k:'farm',d:NOW+5000,ug:5}]}]});
-  assert.deepEqual({...G.dlCount(n,NOW)},{c:3,b:1,g:4,l:1,t:3,u:3,r:2},'crises 3 (n.crd beats the tally), gold 3 (no warehouse, no unfinished building)');
+  /* titles 8: a Town of before is three steps of the ladder (Village, Small Town, Town), a Great City five (11 Dec 2026) */
+  assert.deepEqual({...G.dlCount(n,NOW)},{c:3,b:1,g:4,l:1,t:8,u:3,r:2},'crises 3 (n.crd beats the tally), gold 3 (no warehouse, no unfinished building)');
   const out=G.hook(n,NOW);
   assert.equal(out.length,1);
-  assert.equal(out[0].m,'Back pay for deeds done before they earned land: 27 land credits for 2 crises decided in time, a crisis decided in time with a gamble that came off at one in four, 3 gambles won, 3 city titles, 3 buildings upgraded to gold, and 50 trade deals signed. Spend them on the map.');
+  assert.equal(out[0].m,'Back pay for deeds done before they earned land: 37 land credits for 2 crises decided in time, a crisis decided in time with a gamble that came off at one in four, 3 gambles won, 8 city titles, 3 buildings upgraded to gold, and 50 trade deals signed. Spend them on the map.');
   assert.equal(out[0].k,'land');assert.deepEqual({...out[0].go},{v:'map',l:'Open the map'});
-  assert.deepEqual({...n.dlc},{c:3,b:1,g:4,l:1,t:3,u:3,r:2});
-  assert.equal(G.deedCredits(n),3+1+4+2+6+6+5,'1 a crisis, 1 a crisis gamble, 1 a win, 2 more at one in four, 2 a title, 2 a gold building, 2+3 for 50 deals');
-  assert.equal(G.landEarned(n),7+27);assert.equal(G.earnedAt(n,1),7+27);
+  assert.deepEqual({...n.dlc},{c:3,b:1,g:4,l:1,t:8,u:3,r:2});
+  assert.equal(G.deedCredits(n),3+1+4+2+16+6+5,'1 a crisis, 1 a crisis gamble, 1 a win, 2 more at one in four, 2 a title, 2 a gold building, 2+3 for 50 deals');
+  assert.equal(G.landEarned(n),7+37);assert.equal(G.earnedAt(n,1),7+37);
   assert.equal(G.hook(n,NOW).length,0,'nothing new: no toast');
-  assert.equal(G.deedCredits(n),27);
+  assert.equal(G.deedCredits(n),37);
 });
 
 test('a new nation starts with an empty ledger and no back pay toast',()=>{
@@ -78,13 +80,13 @@ test('a crisis left to the cabinet pays nothing (n.crd and the tally count only 
 
 test('city titles and gold buildings: lost ones are kept, and only a new peak pays',()=>{
   const G=game(),n=nation({cities:[{ti:2,b:[bld('farm',5),bld('mine',5)]},{ti:1,b:[bld('port',5)]}]});
-  G.hook(n,NOW);assert.equal(G.deedCredits(n),3*2+3*2);
+  G.hook(n,NOW);assert.equal(G.deedCredits(n),8*2+3*2,'a Great City and a Town of before: 5 + 3 steps');
   n.cities=[{ti:2,b:[bld('farm',5)]}];
   assert.equal(G.hook(n,NOW).length,0,'a city lost and a building pulled down: no toast');
-  assert.equal(G.deedCredits(n),12,'and nothing taken back');
+  assert.equal(G.deedCredits(n),22,'and nothing taken back');
   n.cities=[{ti:2,b:[bld('farm',5),bld('mine',5)]},{ti:1,b:[bld('port',5)]}];
   assert.equal(G.hook(n,NOW).length,0,'built back up to the old peak: still nothing new');
-  n.cities.push({ti:1,b:[bld('mill',5)]});
+  n.cities.push({tl:1,b:[bld('mill',5)]});
   assert.equal(G.hook(n,NOW)[0].m,'4 land credits for a new city title and a building upgraded to gold. Spend them on the map.');
 });
 

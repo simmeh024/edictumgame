@@ -282,6 +282,11 @@ test('A linked or deleted nation cannot be recovered by a former Guest code; a l
   await assert.rejects(account(visitor,{op:'recover',code:secret}),e=>{said=e.message;return e.code==='recovery_linked';});
   assert.ok(said.includes('now signs in with Google, Discord or your email address'),said);
   assert.ok(said.includes('with “Continue with Google”, “Continue with Discord” or “Continue with email”'),said);
+  /* and Microsoft, after Discord as on the buttons */
+  await auth.updateUser(g.uid,{providerToLink:{providerId:'microsoft.com',uid:'m-'+g.uid,email}});
+  await assert.rejects(account(visitor,{op:'recover',code:secret}),e=>{said=e.message;return e.code==='recovery_linked';});
+  assert.ok(said.includes('now signs in with Google, Discord, Microsoft or your email address'),said);
+  assert.ok(said.includes('“Continue with Discord”, “Continue with Microsoft” or “Continue with email”'),said);
   /* a guessed code still reads as invalid */
   await rejects(account(visitor,{op:'recover',code:code()}),'invalid_recovery');
   const h=await player(), next=code();await account(h,{op:'issue',code:next});await db.doc('nations/'+h.uid).delete();await rejects(account(visitor,{op:'recover',code:next}),'invalid_recovery');

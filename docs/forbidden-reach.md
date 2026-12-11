@@ -1029,9 +1029,13 @@ the report itself, and **14b** the team's side, the Reach's reports on the admin
 tag, their filter and their statuses. Both are done.
 
 - **14a. The button, the picture and the report (done).**
-  - **The button.** In a test session one button sits in the same corner of every page and above every popup. It is
-    painted into a root of its own outside the game's (`fr-bug-root`), so a drawing never takes it away and the game
-    itself did not have to make room for it, and it is in no real region at all.
+  - **The button.** In a test session one button sits in the banner's top right corner on every page, above every
+    popup, and it is in no real region at all. The banner keeps room for it, so its words never run under it, and on
+    a phone it says "Bug" alone. (Until 11 December 2026 it sat in a corner of the screen, in a root of its own, where
+    it covered the toasts and the phone's menu; the owner asked for it in the banner.) The sheet it opens still has a
+    root of its own outside the game's (`fr-bug-root`), so a drawing never takes it away. The picture leaves the
+    button out, and pressing it is no step of the trail. While the tutorial's guide is open the whole page waits for
+    it, the banner too, so the button is pressed once the guide is closed.
   - **The picture.** Pressing the button draws the page again inside an SVG and paints it onto a canvas, so the
     picture is the screen as it was before the sheet opened, with no permission asked and no second window. The
     page's own styles come along, every canvas and every picture of our own is baked in, scripts are left out, the
@@ -1058,7 +1062,8 @@ tag, their filter and their statuses. Both are done.
     `test/forbidden-db-rules.test.mjs` (in `test:rules`): a tester's report is written in the Reach's database with
     its number reserved, names no real region, is read by its tester and the team and by nobody else, and is refused
     in `(default)` to everyone. Section 14a of `test/forbidden-enter-e2e.mjs` does the whole of it in a browser on the
-    emulators: no button at home, the button in the corner of every page in there, the picture, the refusals, the
+    emulators: no button at home, the button in the banner's top right corner of every page in there (and on a
+    phone), the picture, the refusals, the
     `FR-VIT` number, the report and its picture in the Reach's database and nothing of it in the real world's, the
     sheet's own lines against what was sent, and a token and a typed line in neither.
   - **Left for 14b:** the admin portal's bug page showing the Reach's reports beside the real ones, tagged and
@@ -1107,8 +1112,8 @@ tag, their filter and their statuses. Both are done.
     the Reach, the tester told and their page showing the note, and nothing of it in `(default)`.
 
 - **Scope.**
-  - **The button.** In the Forbidden Reach, a "Report a bug" button sits on every page and in every popup, always in the
-    same corner.
+  - **The button.** In the Forbidden Reach, a "Report a bug" button sits on every page and above every popup, always in
+    the banner's top right corner.
   - **The screenshot is mandatory.** Pressing the button takes a picture of the screen as it is, before the form opens,
     and the report cannot be sent without one. The tester may draw a box or an arrow on it, or swap in their own
     picture.

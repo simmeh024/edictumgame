@@ -1,5 +1,5 @@
 // The Report a bug button of the Forbidden Reach (docs/forbidden-reach.md › The pull requests of part 0, 14a).
-// In a test session one button sits in the same corner of every page and over every popup; pressing it takes a
+// In a test session one button sits in the banner's top right corner on every page, above every popup; pressing it takes a
 // picture of the screen as it was, before the sheet opens, and no report goes without one. What goes with a report
 // is listed in the sheet before it is sent, word for word, and a password, a token, a letter or a line of chat is
 // in none of it. The report is the Reach's own, written where the rest of the Reach is, and its number says so:
@@ -49,11 +49,63 @@ function page({frIn=true,lang='en',nation={name:'Testerland',pop:4200000,cities:
 test('the button is a test session’s alone, and nothing of it is drawn anywhere else', () => {
   assert.equal(page({frIn:true}).run('frBugMay()'),true);
   assert.equal(page({frIn:false}).run('frBugMay()'),false);
-  /* the sheet and the button are painted into a root of their own, outside the game's, so a drawing never takes
-     them away, and the picture leaves that root out */
+  /* the sheet is painted into a root of its own, outside the game's, so a drawing never takes it away, and the
+     picture leaves that root out */
   assert.match(SEC,/r\.id='fr-bug-root'/,'a root of its own');
+  assert.match(SEC,/r\.innerHTML=FR_BUG\.open\?frBugSheet\(\):'';/,'which holds the sheet alone');
   assert.match(SEC,/ch\.id==='fr-bug-root'\)continue;/,'which the picture leaves out');
   assert.match(SEC,/if\(frBugMay\(\)\)\{/,'and none of it is set up outside a test session');
+});
+
+test('the button is in the banner’s top right corner, above every popup, and the banner keeps room for it', () => {
+  /* the banner draws it at its end, and only in a test session; the button's code may come after the first drawing */
+  const bar=cut('function frBar(){','\n}\n');
+  assert.match(bar,/let bug='';try\{if\(frBugMay\(\)\)bug=frBugBtn\(\);\}catch\(e\)\{\}/);
+  assert.match(bar,/\$\{frSwap\('pill'\)\}\$\{bug\}<\/div>`;/,'after the way home, at the banner’s end');
+  /* in the corner of the banner, never of the screen, and above a popup as it always was */
+  const css=game.slice(game.indexOf('.fr-bar{position:relative'),game.indexOf('.fr-bug-wrap{'));
+  assert.match(css,/^\.fr-bar\{position:relative;padding-right:calc\(164px \+ /,'the banner keeps room for it');
+  assert.match(css,/\.fr-bug-b\{position:absolute;top:7px;right:max\(12px,env\(safe-area-inset-right,0px\)\);z-index:3500;/);
+  assert.doesNotMatch(css,/\.fr-bug-b\{[^}]*position:fixed/,'no longer a corner of the screen');
+  assert.match(css,/@media \(max-width:640px\)\{\.fr-bar\{padding-right:calc\(76px \+ [^}]*\}\.fr-bug-b \.fr-bug-l\{display:none\}\.fr-bug-b \.fr-bug-s\{display:inline\}\}/,'and on a phone it says Bug');
+  /* the picture is of the page, not of the press: the copy it is taken from drops the button */
+  assert.match(SEC,/for\(const b of \[\.\.\.body\.querySelectorAll\('\[data-act="fr-bug-open"\]'\)\]\)b\.remove\(\);/);
+  /* the sheet's click handler hears the banner's button too */
+  assert.match(SEC,/closest\('#fr-bug-root \[data-act\],\.fr-bar \[data-act="fr-bug-open"\]'\)/);
+});
+
+test('the button says what it does in both languages, and "Bug" on a phone', () => {
+  const {run,BUG}=page();
+  const b=run('frBugBtn()');
+  assert.match(b,/data-act="fr-bug-open" title="Report a bug" aria-label="Report a bug">/);
+  assert.match(b,/<span class="fr-bug-l" aria-hidden="true">Report a bug<\/span><span class="fr-bug-s" aria-hidden="true">Bug<\/span>/);
+  BUG.shotBusy=true;
+  assert.match(run('frBugBtn()'),/ disabled title="Report a bug" aria-label="Taking the picture…">.*>Picture…<.*>…</);
+  BUG.shotBusy=false;
+  assert.match(page({lang:'fr'}).run('frBugBtn()'),/title="Signaler un bug" aria-label="Signaler un bug">.*>Signaler un bug<.*>Bug</);
+});
+
+test('while the picture is taken the banner’s button says so, in place, and pressing it is no step of the trail', async () => {
+  const {ctx,run,BUG,TRAIL,listeners}=page();
+  /* the banner's button as the page has it, and a div that parses what frBugBtn draws */
+  const btn={disabled:false,innerHTML:'old',attrs:{},setAttribute(k,v){this.attrs[k]=v;}};
+  ctx.document.querySelectorAll=sel=>sel==='.fr-bar [data-act="fr-bug-open"]'?[btn]:[];
+  ctx.document.createElement=()=>({set innerHTML(h){this.h=h;},get firstElementChild(){const h=this.h;return {disabled:/ disabled /.test(h),getAttribute:k=>(new RegExp(k+'="([^"]*)"').exec(h)||[])[1],innerHTML:/^<button[^>]*>([\s\S]*)<\/button>$/.exec(h)[1]};},setAttribute(){},querySelector:()=>null});
+  let mid=null;
+  ctx.frShotTake=async()=>{mid={disabled:btn.disabled,label:btn.attrs['aria-label'],html:btn.innerHTML};return {d:'AAAA',m:'image/webp',w:8,h:6,url:'blob:x',own:false};};
+  ctx.document.getElementById=()=>({innerHTML:'',querySelector:()=>null,focus(){}});
+  await run('frBugOpen()');
+  assert.deepEqual({disabled:mid.disabled,label:mid.label},{disabled:true,label:'Taking the picture…'});
+  assert.match(mid.html,/Picture…/);
+  assert.equal(btn.disabled,false,'and once it is taken, the button is itself again');
+  assert.match(btn.innerHTML,/Report a bug/);
+  assert.equal(BUG.open,true);
+  /* the trail keeps what the tester did in the game, and the press of the button is not one of those */
+  const press=(act,text)=>{const b={closest:()=>null,getAttribute:k=>k==='data-act'?act:null,textContent:text};listeners.click[0]({target:{closest:()=>b}});};
+  press('fr-bug-open','Report a bug');
+  assert.equal(TRAIL.length,0);
+  press('go','Edicts');
+  assert.equal(TRAIL.length,1,'while any other press is');
 });
 
 test('pressing it takes the picture before the sheet opens, and no report goes without one', async () => {

@@ -101,6 +101,39 @@ try {
   const overH = await page.evaluate(() => document.documentElement.scrollHeight);
   check('every city fits on a short page', overH < 2600, overH);
 
+  /* city titles, Village to World City (11 December 2026): a border in the title's colour, its chip, the sort by title
+     and the table's Title column; the titles are taken off again afterwards. The capital stays untitled. */
+  const TL = [0, 8, 1, 7, 2, 4, 3];
+  await edit((n, now, G, tl = [0, 8, 1, 7, 2, 4, 3]) => { n.cities.forEach((c, i) => { if (tl[i % 7]) c.tl = tl[i % 7]; }); });
+  await sleep(400);
+  const tiCard = () => page.evaluate(() => [...document.querySelectorAll('.cx-cards .cx-card:not(.cx-card-add)')].map(c => ({ id: c.dataset.id,
+    col: ([...c.classList].find(k => /^ti-/.test(k)) || '').slice(3), chip: (c.querySelector('.cx-card-t .blk-ti') || {}).textContent || '', bc: getComputedStyle(c).borderTopColor })));
+  const want = (await nat()).cities.map((c, i) => [c.id, TL[i % 7]]);
+  const NAMES = ['', 'Village', 'Small Town', 'Town', 'City', 'Great City', 'Metropolis', 'Megalopolis', 'World City'], COLS = ['', 'white', 'grey', 'bronze', 'green', 'teal', 'cyan', 'blue', 'purple'];
+  const RGB = { white: 'rgb(255, 255, 255)', grey: 'rgb(138, 150, 147)', bronze: 'rgb(168, 104, 46)', green: 'rgb(46, 154, 82)', blue: 'rgb(47, 111, 208)', purple: 'rgb(138, 76, 208)' };
+  const got = await tiCard();
+  const bad = want.filter(([id, l]) => { const c = got.find(x => x.id === id); return !c || c.col !== COLS[l] || c.chip !== NAMES[l] || (RGB[COLS[l]] && c.bc !== RGB[COLS[l]]); });
+  check('each city’s card has its title’s border colour and chip (white Village, grey Small Town, green City, blue Megalopolis, purple World City)', !bad.length, JSON.stringify(got));
+  await page.selectOption('#cx-csort', 'ti'); await sleep(300);
+  const hi = (await tiCard()).map(c => c.chip);
+  check('Title, biggest first puts the World City first and the untitled capital last', hi[0] === 'World City' && hi[1] === 'Megalopolis' && hi[hi.length - 1] === '', hi.join(','));
+  await page.selectOption('#cx-csort', 'til'); await sleep(300);
+  const lo = (await tiCard()).map(c => c.chip);
+  check('Title, smallest first the other way', lo[0] === '' && lo[lo.length - 1] === 'World City', lo.join(','));
+  await page.screenshot({ path: path.join(OUT, 'cities-titles.png'), fullPage: true });
+  const darkPrev = await page.evaluate(() => { const r = document.documentElement, v = r.getAttribute('data-theme'); r.setAttribute('data-theme', 'dark'); return v; });
+  await sleep(200);
+  const darkBc = (await tiCard()).map(c => c.bc);
+  check('in the dark each title keeps a colour of its own', new Set(darkBc.slice(1)).size === darkBc.length - 1, darkBc.join(' | '));
+  await page.screenshot({ path: path.join(OUT, 'cities-titles-dark.png'), fullPage: true });
+  await page.evaluate(v => { const r = document.documentElement; if (v == null) r.removeAttribute('data-theme'); else r.setAttribute('data-theme', v); }, darkPrev);
+  await page.click('[data-act="cx-cards"][data-v="table"]'); await sleep(300);
+  check('the table has a Title column, each titled city’s chip in it', /Title/.test(await txt('#cx-ovw thead th.cx-ov-ti') || '') && await page.locator('#cx-ovw tbody td.cx-ov-ti .blk-ti').count() === want.filter(([, l]) => l).length);
+  await page.click('[data-act="cx-cards"][data-v="cards"]'); await sleep(200);
+  await page.selectOption('#cx-csort', 'name');
+  await edit(n => { n.cities.forEach(c => { delete c.tl; delete c.ti; }); });
+  await sleep(300);
+
   /* one city: its scene, the name bar that stays, the switcher, four tabs, the glance, the tiles */
   const cid = (await nat()).cities[0].id;
   await page.click(`.cx-card[data-id="${cid}"]`); await sleep(400);

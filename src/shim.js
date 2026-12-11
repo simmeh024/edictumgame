@@ -961,12 +961,12 @@
       return u.getIdTokenResult(true).catch(function () { return u.getIdTokenResult(); })
         .then(function (r) { keepClaims(u, r); A.admin = !!(r && r.claims && r.claims.admin === true); return A.admin; }, function () { A.admin = false; return false; });
     },
-    /* linked through a sign-in the player chose: Google, Discord or an email link (the game's first steps
+    /* linked through a sign-in the player chose: Google, Microsoft, Discord or an email link (the game's first steps
        reward it); the page hears 'edictum:linked' when it links. The name is the game's, from when Google was
        the only one. A password account (only the tests make them) does not count. */
     google: function () {
       var u = A.auth && A.auth.currentUser;
-      return Promise.resolve(!!(u && (hasProvider(u, 'google.com') || discordOf(u) || hasProvider(u, 'password') && u.emailVerified && L.get('edictum.emailLinked.' + u.uid))));
+      return Promise.resolve(!!(u && (hasProvider(u, 'google.com') || hasProvider(u, 'microsoft.com') || discordOf(u) || hasProvider(u, 'password') && u.emailVerified && L.get('edictum.emailLinked.' + u.uid))));
     },
     /* a moderator (custom claim mod, tools/admin/set-admin.mjs --mod) removes development news comments;
        read from the token isOwner() fetched */
@@ -2179,19 +2179,22 @@
   /* the sign-ins a guest can link, and a Registered Nation can add: Discord is a custom claim, not a provider
      Firebase knows (functions/discord.js), and an email link is Firebase's 'password' provider without a password */
   var LINK_OPTIONS = [{ provider: 'google.com', name: 'Google', action: 'google' }, { provider: 'discord', name: 'Discord', action: 'discord' },
+    { provider: 'microsoft.com', name: 'Microsoft', action: 'microsoft' },
     { provider: 'password', name: 'email', action: 'email' }];
   /* each sign-in's mark, on a small round seal like the game's stamps (shim.css, .ed-mark): Google's G and
-     Discord's logo as their brand rules ask (the G in its own colours, on white), and for email a letter
+     Discord's logo as their brand rules ask (the G in its own colours, on white; Microsoft's four squares, on white),
+     and for email a letter
      under a wax seal, on the game's stamp purple */
   var MARKS = {
     google: '<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>',
     discord: '<svg viewBox="0 0 127.14 96.36" aria-hidden="true" focusable="false"><path fill="#fff" d="M107.7 8.07A105.15 105.15 0 0 0 81.47 0a72.06 72.06 0 0 0-3.36 6.83 97.68 97.68 0 0 0-29.11 0A72.37 72.37 0 0 0 45.64 0a105.89 105.89 0 0 0-26.25 8.09C2.79 32.65-1.71 56.6.54 80.21a105.73 105.73 0 0 0 32.17 16.15 77.7 77.7 0 0 0 6.89-11.11 68.42 68.42 0 0 1-10.85-5.18c.91-.66 1.8-1.34 2.66-2a75.57 75.57 0 0 0 64.32 0c.87.71 1.76 1.39 2.66 2a68.68 68.68 0 0 1-10.87 5.19 77 77 0 0 0 6.89 11.1 105.25 105.25 0 0 0 32.19-16.14c2.64-27.38-4.51-51.11-18.9-72.15ZM42.45 65.69C36.18 65.69 31 60 31 53s5-12.74 11.43-12.74S54 46 53.89 53s-5.05 12.69-11.44 12.69Zm42.24 0C78.41 65.69 73.25 60 73.25 53s5-12.74 11.44-12.74S96.23 46 96.12 53s-5.04 12.69-11.43 12.69Z"/></svg>',
+    microsoft: '<svg viewBox="0 0 21 21" aria-hidden="true" focusable="false"><path fill="#f25022" d="M1 1h9v9H1z"/><path fill="#7fba00" d="M11 1h9v9h-9z"/><path fill="#00a4ef" d="M1 11h9v9H1z"/><path fill="#ffb900" d="M11 11h9v9h-9z"/></svg>',
     email: '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="2.8" y="4.6" width="14.4" height="10.8" rx="1.4" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M3.4 5.4 10 10.6l6.6-5.2" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/><circle cx="10" cy="11" r="2.3" fill="#fff"/><circle cx="10" cy="11" r="1" fill="#6a3db3"/></svg>'
   };
-  /* the sign-in this browser last used (LS_LAST: 'google' | 'discord' | 'email'): a returning guest sees it first */
+  /* the sign-in this browser last used (LS_LAST: 'google' | 'microsoft' | 'discord' | 'email'): a returning guest sees it first */
   var LS_LAST = 'edictum.lastSignIn';
-  function lastSignIn() { var v = L.get(LS_LAST); return v === 'google' || v === 'discord' || v === 'email' ? v : ''; }
-  function noteSignIn(what) { var a = /google/i.test(what) ? 'google' : /discord/i.test(what) ? 'discord' : /email/i.test(what) ? 'email' : ''; if (a) L.set(LS_LAST, a); }
+  function lastSignIn() { var v = L.get(LS_LAST); return v === 'google' || v === 'microsoft' || v === 'discord' || v === 'email' ? v : ''; }
+  function noteSignIn(what) { var a = /google/i.test(what) ? 'google' : /microsoft/i.test(what) ? 'microsoft' : /discord/i.test(what) ? 'discord' : /email/i.test(what) ? 'email' : ''; if (a) L.set(LS_LAST, a); }
   function linkingButtons(u) {
     var guest = !linkedUser(u), last = guest ? lastSignIn() : '';
     var opts = LINK_OPTIONS.filter(function (o) { return !hasProvider(u, o.provider); });
@@ -2206,7 +2209,7 @@
   function webview() { return /FBAN|FBAV|Instagram|Discord|Twitter|TikTok|musical_ly|Snapchat|Line\/|; wv\)|GSA\//i.test(navigator.userAgent || ''); }
   function phoneLike() { return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent || '')); }
   function webviewNote() {
-    return webview() ? '<div class="ed-web" role="note"><p><b>You are in an in-app browser.</b> Google and Discord often refuse to sign in here. Open Edictum in Safari or Chrome instead: use the app\'s menu (⋯) and choose Open in browser, or copy the link.</p><div class="ed-row"><button type="button" class="btn ghost small" data-ed="copy-url">Copy the link</button></div></div>' : '';
+    return webview() ? '<div class="ed-web" role="note"><p><b>You are in an in-app browser.</b> Google, Microsoft and Discord often refuse to sign in here. Open Edictum in Safari or Chrome instead: use the app\'s menu (⋯) and choose Open in browser, or copy the link.</p><div class="ed-row"><button type="button" class="btn ghost small" data-ed="copy-url">Copy the link</button></div></div>' : '';
   }
   /* what linking gives, and what it never does: said beside the buttons */
   var PERKS = '<ul class="ed-perks"><li>Play the same nation on your phone and computer</li><li>Keep it safe if this browser is cleared</li><li>Vote in the Assembly, post on the boards and found alliances</li></ul>';
@@ -2222,12 +2225,15 @@
     if (!u) return { kind: 'local' };
     if (!linkedUser(u)) return { kind: 'guest', uid: u.uid };
     var pick = function (id) { return (u.providerData || []).filter(function (x) { return x && x.providerId === id; })[0] || null; };
-    var g = pick('google.com'), m = pick('password'), dc = discordOf(u), via = [];
+    var g = pick('google.com'), ms = pick('microsoft.com'), m = pick('password'), dc = discordOf(u), via = [];
     if (g) via.push('Google' + (g.email ? ' (' + g.email + ')' : ''));
+    if (ms) via.push('Microsoft' + (ms.email ? ' (' + ms.email + ')' : ''));
     if (dc) via.push('Discord (' + (dc.name || 'linked') + ')');
     if (m && m.email) via.push('email (' + m.email + ')');
-    return { kind: 'linked', uid: u.uid, email: (g && g.email) || (m && m.email) || u.email || '', name: u.displayName || (g && g.displayName) || '',
-      discord: dc ? dc.name || 'Discord' : '', google: !!g, via: via };
+    return { kind: 'linked', uid: u.uid, email: (g && g.email) || (ms && ms.email) || (m && m.email) || u.email || '', name: u.displayName || (g && g.displayName) || (ms && ms.displayName) || '',
+      discord: dc ? dc.name || 'Discord' : '', google: !!g, microsoft: !!ms, via: via,
+      /* the sign-in that may ask for a fresh confirmation before the account is deleted (doDelete) */
+      reauth: g ? 'Google' : ms ? 'Microsoft' : '' };
   }
   /* The two versions of a nation after a save conflict, side by side, so the player sees what each holds before
      choosing (Account menu › Keep this copy instead): the save now loaded, and this device's copy set aside. */
@@ -2466,8 +2472,9 @@
         : oc.err ? row('<button type="button" class="btn ghost" data-ed="back" data-autofocus>Other ways to sign in</button>') : '');
     } else if (ui.view === 'secure') {
       /* after a one-time link: how this player gets back in on their own next time, each way checked or added here */
-      var su = A.auth && A.auth.currentUser, sg = googleOf(su), sm = su && hasProvider(su, 'password') && su.email, sd = su && discordOf(su), checked = su && L.get(LS_GCHECK + su.uid);
+      var su = A.auth && A.auth.currentUser, sg = googleOf(su), sx = providerEmail(su, 'microsoft.com'), sm = su && hasProvider(su, 'password') && su.email, sd = su && discordOf(su), checked = su && L.get(LS_GCHECK + su.uid);
       var ways = (sg ? '<li><b>Google</b> (' + esc(sg) + '): tap <b>Sign in</b>, then “Continue with Google”. ' + (checked ? '<span class="ed-ok">✓ Checked on this device</span>' : '<button type="button" class="btn ghost small-btn" data-ed="gcheck">Check it now</button>') + '</li>' : '') +
+        (sx ? '<li><b>Microsoft</b> (' + esc(sx) + '): tap <b>Sign in</b>, then “Continue with Microsoft”.</li>' : '') +
         (sm ? '<li><b>Email</b> (' + esc(sm) + '): tap <b>Sign in</b>, then “Continue with email”, and open the link the Herald sends you.</li>' : '') +
         (sd ? '<li><b>Discord</b> (' + esc(sd.name || 'linked') + '): tap <b>Sign in</b>, then “Continue with Discord”.</li>' : '');
       h = '<p class="eyebrow">Your account</p><h2 class="ed-h" id="ed-dlg-h">Make sure you can get back in</h2>' +
@@ -2534,9 +2541,9 @@
         row('<button type="button" class="btn" data-ed="support-yes">Send ticket</button><button type="button" class="btn ghost" data-ed="close">Cancel</button>');
     } else if (ui.view === 'delete') {
       h = '<p class="eyebrow">Your account</p><h2 class="ed-h" id="ed-dlg-h">Delete your nation and account?</h2>' +
-        '<p>This deletes ' + (n ? nm + ', with its land, cities and history,' : 'your nation') + ' every post you wrote on the region boards, and your account' + (w.kind === 'linked' ? ' (its links to your sign-ins; your Google or Discord account itself stays)' : '') + '. Other players will no longer see any of it.</p>' +
+        '<p>This deletes ' + (n ? nm + ', with its land, cities and history,' : 'your nation') + ' every post you wrote on the region boards, and your account' + (w.kind === 'linked' ? ' (its links to your sign-ins; your Google, Microsoft or Discord account itself stays)' : '') + '. Other players will no longer see any of it.</p>' +
         '<p><b>It cannot be undone.</b> Copies in the game\'s backups are gone within 14 days.</p>' +
-        (w.google ? '<p class="ed-fine">Google may ask you to confirm it is you first.</p>' : '') +
+        (w.reauth ? '<p class="ed-fine">' + w.reauth + ' may ask you to confirm it is you first.</p>' : '') +
         row('<button type="button" class="btn danger" data-ed="delete-yes">Delete everything</button><button type="button" class="btn ghost" data-ed="back" data-autofocus>Keep my nation</button>');
     } else if (ui.view === 'signout') {
       var guestOut = w.kind === 'guest' && !!n, pendingCode = guestOut && pendingRecoveryCode();
@@ -2552,7 +2559,7 @@
       if (w.kind === 'guest') {
         h = '<p class="eyebrow">' + (n ? 'Guest Nation' : 'Your account') + '</p><h2 class="ed-h" id="ed-dlg-h">' + (n ? 'Keep your nation on every device' : 'Sign in to your nation') + '</h2>' +
           (n ? '<p>' + nm + ' is a Guest Nation, tied to this browser: <b>if its data is cleared, the nation can be lost</b>. Link a sign-in to become a Registered Nation.</p>' + PERKS + '<p class="ed-fine">Assembly voting also needs a nation at least 24 hours old.</p>'
-             : '<p>If your nation is linked to Google, Discord or an email address, sign in with it to carry on here. New to Edictum? Close this and found a nation on this page; you can link a sign-in whenever you like.</p>') +
+             : '<p>If your nation is linked to Google, Microsoft, Discord or an email address, sign in with it to carry on here. New to Edictum? Close this and found a nation on this page; you can link a sign-in whenever you like.</p>') +
           webviewNote() + row(linkingButtons(A.auth.currentUser)) + TRUST +
           (n && ui.fromCode && pendingRecoveryCode() ? row('<button type="button" class="btn ghost" data-ed="recovery-code-back">Back to my recovery code</button>') : '') +
           (n ? row('<button type="button" class="btn ghost" data-ed="recovery-regenerate">Regenerate recovery key</button><button type="button" class="btn ghost" data-ed="signout">Sign out</button>') + '<p class="ed-fine">A saved code cannot be displayed again. Regenerating replaces it and stops the previous key from working. After linking, use your linked sign-in to recover this nation.</p>' :
@@ -2616,6 +2623,7 @@
     if (a === 'close') { if (!ui.busy) ui.dlg.close(); return; }
     if (a === 'back') { ui.view = 'main'; setMsg(''); draw(); return; }
     if (a === 'google') { google(); return; }
+    if (a === 'microsoft') { oauthLink('microsoft'); return; }
     if (a === 'discord') { discord(); return; }
     if (a === 'email') { ui.emailMode = ''; ui.view = 'email'; setMsg(''); draw(); return; }
     if (a === 'email-send') { sendEmailLink(); return; }
@@ -2854,12 +2862,12 @@
   async function doDelete() {
     var u = A.auth && A.auth.currentUser;
     if (!u || ui.busy) return;
-    var google = (u.providerData || []).some(function(p){return p.providerId === 'google.com';}), last = Date.parse((u.metadata && u.metadata.lastSignInTime) || '') || 0;
+    var oa = ['google', 'microsoft'].filter(function (k) { return hasProvider(u, OAUTH[k].id); })[0], last = Date.parse((u.metadata && u.metadata.lastSignInTime) || '') || 0;
     setBusy('Deleting…');
     try {
-      /* Google asks for a recent sign-in before an account is deleted: confirm first, while the click
+      /* Google or Microsoft asks for a recent sign-in before an account is deleted: confirm first, while the click
          still counts as the player's (a pop-up opened later would be blocked) */
-      if (google && Date.now() - last > 4 * 60000) await u.reauthenticateWithPopup(provider());
+      if (oa && Date.now() - last > 4 * 60000) { ui.reauth = oa; await u.reauthenticateWithPopup(provider(oa)); }
       /* a Chancery Club membership is cancelled before anything is deleted, so none goes on billing a lost account */
       await call('accounts', { op: 'shop', step: 'closing' });
       A.frozen = true; A.leaving = true;
@@ -2914,12 +2922,12 @@
     leave({ nation: null, uid: '-' }, 'Your nation and account have been deleted. This browser starts again as a new guest.');
   }
 
-  /* ───────── linking a sign-in: Google, Discord, an email link ───────── */
+  /* ───────── linking a sign-in: Google, Microsoft, Discord, an email link ───────── */
   function authMessage(e) {
     var c = String((e && e.code) || '');
     if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request' || c === 'auth/user-cancelled') return 'Sign-in was cancelled.';
     if (c === 'auth/popup-blocked') return webview() ? 'This in-app browser blocked the sign-in window. Open Edictum in Safari or Chrome and sign in there.' : 'Your browser blocked the sign-in window. Tap the button again, or allow pop-ups for this site.';
-    if (c === 'auth/account-exists-with-different-credential') return 'That email address already belongs to an Edictum nation that signs in another way. Sign in the way you used before' + (lastSignIn() ? ' (this browser last used ' + ({ google: 'Google', discord: 'Discord', email: 'an email link' })[lastSignIn()] + ')' : '') + '.';
+    if (c === 'auth/account-exists-with-different-credential') return 'That email address already belongs to an Edictum nation that signs in another way. Sign in the way you used before' + (lastSignIn() ? ' (this browser last used ' + ({ google: 'Google', microsoft: 'Microsoft', discord: 'Discord', email: 'an email link' })[lastSignIn()] + ')' : '') + '.';
     if (c === 'auth/timeout') return 'The sign-in took too long. Try again.';
     if (c === 'auth/internal-error') return webview() ? 'Sign-in does not work in this in-app browser. Open Edictum in Safari or Chrome.' : 'Something went wrong on the sign-in side. Try again in a moment.';
     if (c === 'auth/requires-recent-login') return 'For your safety, sign in again first, then try once more.';
@@ -2933,12 +2941,12 @@
     if (c === 'auth/invalid-action-code' || c === 'auth/expired-action-code') return 'That sign-in link has expired or was already used. Ask for a new one.';
     if (c === 'auth/quota-exceeded' || c === 'auth/too-many-requests') return 'Too many sign-in emails just now. Try again in a while.';
     if (c === 'auth/user-disabled') return 'That account is disabled. Contact support.';
-    if (c === 'auth/user-mismatch') return 'That is a different Google account from the one this nation uses. Choose ' + (googleOf(A.auth && A.auth.currentUser) || 'its own Google account') + ' in Google’s window.';
+    if (c === 'auth/user-mismatch') { var rk = oauthOf(ui.reauth); return 'That is a different ' + rk.name + ' account from the one this nation uses. Choose ' + (providerEmail(A.auth && A.auth.currentUser, rk.id) || 'its own ' + rk.name + ' account') + ' in ' + rk.name + '’s window.'; }
     /* a one-time sign-in link (functions/once.js) says itself what is wrong with it */
     if ((c.indexOf('once_') === 0 || c === 'resource-exhausted') && e.message) return e.message;
     return 'Sign-in did not work (' + (c || 'unknown error') + '). Try again in a moment.';
   }
-  /* this account now has another sign-in (what: 'Google account', 'Discord account', 'email address') */
+  /* this account now has another sign-in (what: 'Google account', 'Microsoft account', 'Discord account', 'email address') */
   function linkedNow(u, what, label) {
     noteSignIn(what);
     clearRecovery(u.uid);
@@ -2962,49 +2970,80 @@
     ui.view = 'switch'; setMsg(''); draw();
   }
 
-  function provider() { var p = new A.fb.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); return p; }
-  function google() {
-    var u = A.auth && A.auth.currentUser;
-    if (!u || hasProvider(u, 'google.com')) return;
-    setBusy('Waiting for Google…');
-    /* a phone (where pop-ups open as tabs that often lose their way back) goes to Google and back instead */
-    if (phoneLike() && !webview()) { googleRedirect(u); return; }
-    u.linkWithPopup(provider()).then(function () {
-      var g = (u.providerData || []).filter(function (p) { return p.providerId === 'google.com'; })[0];
-      linkedNow(u, 'Google account', g && g.email);
-    }, function (e) {
-      if (e && e.code === 'auth/credential-already-in-use') {
-        var cred = e.credential || googleCredOf(e);
-        otherAccount({ what: 'Google account', ready: !!cred, signIn: function () { return cred ? A.auth.signInWithCredential(cred) : A.auth.signInWithPopup(provider()); } });
-        return;
-      }
-      if (e && e.code === 'auth/popup-blocked' && !webview()) { googleRedirect(u); return; }
+  /* the sign-ins Firebase runs itself, in their own window (on a phone, by going there and back): Google and
+     Microsoft. Microsoft's app is registered in the game's own Microsoft Entra tenant (docs/microsoft-login.md), for
+     personal Microsoft accounts (Outlook, Hotmail, Xbox) and work or school ones alike: Firebase asks its 'common'
+     tenant. kind: 'google' | 'microsoft' */
+  var OAUTH = {
+    google: { id: 'google.com', name: 'Google' },
+    microsoft: { id: 'microsoft.com', name: 'Microsoft' }
+  };
+  function oauthOf(kind) { return OAUTH[kind] || OAUTH.google; }
+  function provider(kind) {
+    var o = oauthOf(kind), F = A.fb.auth, p = o.id === 'google.com' ? new F.GoogleAuthProvider() : new F.OAuthProvider(o.id);
+    /* Microsoft: the address and name too (OpenID's own scopes, nothing from the mailbox), for the account panel */
+    if (o.id !== 'google.com') { p.addScope('email'); p.addScope('profile'); }
+    p.setCustomParameters({ prompt: 'select_account' });
+    return p;
+  }
+  function google() { oauthLink('google'); }
+  function oauthLink(kind) {
+    var u = A.auth && A.auth.currentUser, o = oauthOf(kind);
+    if (!u || hasProvider(u, o.id)) return;
+    setBusy('Waiting for ' + o.name + '…');
+    /* a phone (where pop-ups open as tabs that often lose their way back) goes there and back instead */
+    if (phoneLike() && !webview()) { oauthRedirect(u, kind); return; }
+    u.linkWithPopup(provider(kind)).then(function () { oauthLinked(u, kind); }, function (e) {
+      if (e && e.code === 'auth/credential-already-in-use') { oauthOther(kind, e); return; }
+      if (e && e.code === 'auth/popup-blocked' && !webview()) { oauthRedirect(u, kind); return; }
       setBusy('');
       setMsg(authMessage(e), true);
     });
   }
-  /* SS_GREDIR marks a redirect under way; googleReturn() finishes it once the page is back */
-  var SS_GREDIR = 'edictum.gredir';
-  /* the Google credential an auth error carries in its response (credential-already-in-use), or null */
-  function googleCredOf(e) {
-    try { var P = A.fb && A.fb.auth && A.fb.auth.GoogleAuthProvider; return P && typeof P.credentialFromError === 'function' ? P.credentialFromError(e) || null : null; } catch (x) { return null; }
+  function oauthLinked(u, kind) {
+    var o = oauthOf(kind), g = (u.providerData || []).filter(function (p) { return p.providerId === o.id; })[0];
+    linkedNow(u, o.name + ' account', g && g.email);
   }
-  function googleRedirect(u) {
+  /* that Google or Microsoft account already has an Edictum account: switch to it with the credential the error
+     carries, so no second window is needed. Firebase cannot sign in with a Microsoft token itself (it cannot check
+     whom the token was for), only with the pending token it issued for this sign-in, so a Microsoft credential
+     without one is no use: the switch question then opens Microsoft's window again. Should Firebase refuse a
+     credential, the next try does the same */
+  function oauthOther(kind, e) {
+    var o = oauthOf(kind), cred = o.noCred ? null : e.credential || credOf(kind, e);
+    if (cred && o.id !== 'google.com' && !pendingOf(cred)) cred = null;
+    var sw = { what: o.name + ' account', ready: !!cred, signIn: function () {
+      if (!cred) return A.auth.signInWithPopup(provider(kind));
+      return A.auth.signInWithCredential(cred).catch(function (x) { o.noCred = true; cred = null; sw.ready = false; throw x; });
+    } };
+    otherAccount(sw);
+  }
+  /* SS_GREDIR marks a redirect under way ('1' Google, 'microsoft'); googleReturn() finishes it once the page is back */
+  var SS_GREDIR = 'edictum.gredir';
+  /* the credential an auth error carries in its response (credential-already-in-use), or null */
+  function credOf(kind, e) {
+    try {
+      var F = A.fb && A.fb.auth, P = F && (oauthOf(kind).id === 'google.com' ? F.GoogleAuthProvider : F.OAuthProvider);
+      return P && typeof P.credentialFromError === 'function' ? P.credentialFromError(e) || null : null;
+    } catch (x) { return null; }
+  }
+  function pendingOf(cred) { try { return typeof cred.toJSON === 'function' ? (cred.toJSON() || {}).pendingToken || '' : cred.pendingToken || ''; } catch (x) { return ''; } }
+  function oauthRedirect(u, kind) {
     var flush = E.flushSaves;
     Promise.resolve(typeof flush === 'function' ? flush() : null).catch(function () {}).then(function () {
-      SS.set(SS_GREDIR, '1');
-      return u.linkWithRedirect(provider());
+      SS.set(SS_GREDIR, kind === 'microsoft' ? 'microsoft' : '1');
+      return u.linkWithRedirect(provider(kind));
     }).catch(function (e) { SS.set(SS_GREDIR, null); setBusy(''); setMsg(authMessage(e), true); });
   }
   function googleReturn() {
-    if (!SS.get(SS_GREDIR)) return;
+    var mark = SS.get(SS_GREDIR), kind = mark === 'microsoft' ? 'microsoft' : 'google';
+    if (!mark) return;
     SS.set(SS_GREDIR, null);
     A.auth.getRedirectResult().then(function (res) {
       var u = res && res.user;
       if (!u) return;
       open('main');
-      var g = (u.providerData || []).filter(function (p) { return p.providerId === 'google.com'; })[0];
-      linkedNow(u, 'Google account', g && g.email);
+      oauthLinked(u, kind);
     }, function (e) {
       open('main');
       if (e && e.code === 'auth/credential-already-in-use') {
@@ -3012,8 +3051,7 @@
            e.credential off this error (auth-compat 0.6: no attachExtraErrorFields), so it is read from the error's own
            response. Without it, a phone with no nation of its own asked to switch and then opened a pop-up after all,
            and stayed a guest (a player on Android Chrome, 15 Nov 2026) */
-        var cred = e.credential || googleCredOf(e);
-        otherAccount({ what: 'Google account', ready: !!cred, signIn: function () { return cred ? A.auth.signInWithCredential(cred) : A.auth.signInWithPopup(provider()); } });
+        oauthOther(kind, e);
         return;
       }
       setMsg(authMessage(e), true);
@@ -3026,7 +3064,9 @@
      the custom token it gives, once, and then guides the player through LS_ONCE: the 'secure' view at each start until
      they have checked or added a way back in on this device, or chosen Done. */
   var LS_ONCE = 'edictum.onceGuide', LS_GCHECK = 'edictum.gcheck.', SS_GCHECK = 'edictum.gcheck';
-  function googleOf(u) { var g = u && (u.providerData || []).filter(function (p) { return p && p.providerId === 'google.com'; })[0]; return g ? g.email || 'Google' : ''; }
+  function googleOf(u) { return providerEmail(u, 'google.com'); }
+  /* the address a linked Google or Microsoft account shows (or its name, without one); '' when there is none */
+  function providerEmail(u, id) { var g = u && (u.providerData || []).filter(function (p) { return p && p.providerId === id; })[0]; return g ? g.email || (id === 'microsoft.com' ? 'Microsoft' : 'Google') : ''; }
   function onceOpen(code) {
     ui.once = { code: code };
     open('once'); setBusy('Checking your sign-in link…');
@@ -3057,7 +3097,7 @@
   function googleCheck() {
     var u = A.auth && A.auth.currentUser;
     if (!u || !hasProvider(u, 'google.com') || ui.busy) return;
-    setBusy('Waiting for Google…');
+    setBusy('Waiting for Google…'); ui.reauth = 'google';
     if (phoneLike() && !webview()) {
       SS.set(SS_GCHECK, '1');
       u.reauthenticateWithRedirect(provider()).catch(function (e) { SS.set(SS_GCHECK, null); setBusy(''); setMsg(authMessage(e), true); });
