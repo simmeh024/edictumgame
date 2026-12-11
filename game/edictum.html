@@ -9151,6 +9151,18 @@ span.nw-tag{cursor:default}
 .cz-asw[data-a="crust"]{background:#8a4422}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .cz-asw[data-a="crust"]{background:#e3a07a}}
 :root[data-theme="dark"] .cz-asw[data-a="crust"]{background:#e3a07a}
+:root[data-accent="platinum"]{--accent:#5d6b7c;--accent-hi:#4b5868;--accent-ink:#f7f9fb;--accent-soft:#e4e9ef;--guill:#5d6b7c}
+@media (prefers-color-scheme: dark){:root[data-accent="platinum"]:not([data-theme="light"]){--accent:#c3ccd8;--accent-hi:#d5dce5;--accent-ink:#14191f;--accent-soft:#262d36;--guill:#c3ccd8}}
+:root[data-accent="platinum"][data-theme="dark"]{--accent:#c3ccd8;--accent-hi:#d5dce5;--accent-ink:#14191f;--accent-soft:#262d36;--guill:#c3ccd8}
+.cz-asw[data-a="platinum"]{background:#5d6b7c}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .cz-asw[data-a="platinum"]{background:#c3ccd8}}
+:root[data-theme="dark"] .cz-asw[data-a="platinum"]{background:#c3ccd8}
+:root[data-accent="citylights"]{--accent:#b02a78;--accent-hi:#93205f;--accent-ink:#fff5fa;--accent-soft:#f7e0ec;--guill:#b02a78}
+@media (prefers-color-scheme: dark){:root[data-accent="citylights"]:not([data-theme="light"]){--accent:#ff7cc6;--accent-hi:#ff9fd4;--accent-ink:#2b0619;--accent-soft:#3a1a2c;--guill:#ff7cc6}}
+:root[data-accent="citylights"][data-theme="dark"]{--accent:#ff7cc6;--accent-hi:#ff9fd4;--accent-ink:#2b0619;--accent-soft:#3a1a2c;--guill:#ff7cc6}
+.cz-asw[data-a="citylights"]{background:#b02a78}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .cz-asw[data-a="citylights"]{background:#ff7cc6}}
+:root[data-theme="dark"] .cz-asw[data-a="citylights"]{background:#ff7cc6}
 .hero-motto.mf-quote::before,.hero-motto.mf-quote::after,.cz-mf.mf-quote::before,.cz-mf.mf-quote::after{font:italic 600 1.5em/0 var(--f-display);color:var(--accent);vertical-align:-.3em}
 .hero-motto.mf-quote::before,.cz-mf.mf-quote::before{content:"“";margin-right:.1em}
 .hero-motto.mf-quote::after,.cz-mf.mf-quote::after{content:"”";margin-left:.06em}
@@ -13464,6 +13476,18 @@ svg:hover .cu-sheen,.cu-tilting .cu-sheen{opacity:.62}
 .cx-card{position:relative;display:flex;flex-direction:column;gap:5px;min-width:0;padding:0 12px 10px;border:1px solid var(--rule);border-radius:4px;background:var(--sheet);color:var(--ink);font:inherit;text-align:left;cursor:pointer;overflow:hidden}
 .cx-card:hover{border-color:var(--ink-3)}.cx-card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .cx-card.occ{border-color:var(--down)}
+/* a city's title colours its border and its chip (BLK_TI c): white, grey, bronze, green, teal, cyan, blue and purple */
+.ti-white{--ti-c:#ffffff}.ti-grey{--ti-c:#8a9693}.ti-bronze{--ti-c:#a8682e}.ti-green{--ti-c:#2e9a52}.ti-teal{--ti-c:#12897d}.ti-cyan{--ti-c:#1592b8}.ti-blue{--ti-c:#2f6fd0}.ti-purple{--ti-c:#8a4cd0}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .ti-white{--ti-c:#f2f5f4}:root:not([data-theme="light"]) .ti-grey{--ti-c:#a3aeab}:root:not([data-theme="light"]) .ti-bronze{--ti-c:#d79457}:root:not([data-theme="light"]) .ti-green{--ti-c:#5cc882}:root:not([data-theme="light"]) .ti-teal{--ti-c:#3fc2b2}:root:not([data-theme="light"]) .ti-cyan{--ti-c:#4fc3e6}:root:not([data-theme="light"]) .ti-blue{--ti-c:#6aa5f0}:root:not([data-theme="light"]) .ti-purple{--ti-c:#b38cf2}}
+:root[data-theme="dark"] .ti-white{--ti-c:#f2f5f4}:root[data-theme="dark"] .ti-grey{--ti-c:#a3aeab}:root[data-theme="dark"] .ti-bronze{--ti-c:#d79457}:root[data-theme="dark"] .ti-green{--ti-c:#5cc882}:root[data-theme="dark"] .ti-teal{--ti-c:#3fc2b2}:root[data-theme="dark"] .ti-cyan{--ti-c:#4fc3e6}:root[data-theme="dark"] .ti-blue{--ti-c:#6aa5f0}:root[data-theme="dark"] .ti-purple{--ti-c:#b38cf2}
+.cx-card.ti,.cx-item.ti{border-color:var(--ti-c);box-shadow:0 0 0 1px var(--ti-c)}
+.cx-card.ti:hover,.cx-item.ti:hover{border-color:var(--ti-c)}
+.cx-item.ti.on{border-color:var(--ti-c);box-shadow:inset 3px 0 0 var(--accent),0 0 0 1px var(--ti-c)}
+.cx-item.ti.idle:not(.on){border-color:var(--ti-c);box-shadow:inset 3px 0 0 var(--stamp),0 0 0 1px var(--ti-c)}
+.cx-card.ti-white,.cx-item.ti-white:not(.on):not(.idle){box-shadow:0 0 0 1px var(--ti-c),0 0 0 2px var(--rule-2)}
+.cx-card.ti.occ{border-color:var(--down);box-shadow:none}
+.chip.blk-ti[class*="ti-"]{border-color:var(--ti-c);box-shadow:inset 0 0 0 1px var(--ti-c);color:var(--ink)}
+.chip.blk-ti.ti-white{box-shadow:inset 0 0 0 1px var(--ti-c),0 0 0 1px var(--rule-2)}
 .cx-card-sky{display:block;height:56px;margin:0 -12px 2px;border-bottom:1px solid var(--rule);background:var(--sheet-2);overflow:hidden}
 .cx-card-n{position:absolute;top:6px;right:6px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--stamp);color:#fff;font:700 12px/22px var(--f-body);text-align:center}
 .cx-card-t{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}.cx-card-t b{font-family:var(--f-display);font-size:17px;font-weight:650}
@@ -29789,9 +29813,9 @@ const ACH_RANK_CREDITS=10;
 function achRankCredits(n){try{return n&&!n.npc&&n.ach?ACH_RANK_CREDITS*achRankOf(n).i:0;}catch(e){return 0;}}
 /* and every Platinum, Prismatic or Obsidian achievement pays land credits of its own (ACH_TIER_LC), on top of the ranks':
    counted from the achievements on record, so those earned before this rule are paid at once (the back pay; n.atl marks
-   that the nation has been told) */
-const ACH_TIER_LC={p:10,x:15,o:20};
-function achTierCredits(n){try{if(!n||n.npc||!n.ach)return 0;let k=0;for(const id of achEarnedIds(n))k+=ACH_TIER_LC[ACH_BY_ID[id].t]||0;return k;}catch(e){return 0;}}
+   that the nation has been told). An achievement with lc of its own pays that instead (achLc: the World Cities, 11 Dec) */
+const ACH_TIER_LC={p:10,x:15,o:20};const achLc=a=>!a?0:Number.isInteger(a.lc)&&a.lc>=0?a.lc:ACH_TIER_LC[a.t]||0;
+function achTierCredits(n){try{if(!n||n.npc||!n.ach)return 0;let k=0;for(const id of achEarnedIds(n))k+=achLc(ACH_BY_ID[id]);return k;}catch(e){return 0;}}
 /* every province (state, county…) a nation adds beyond its first is worth PRV_CREDITS land credits, counted on the most it has ever held (n.prpk) so merging and re-adding earns nothing more. Beyond PRV_CR_FULL provinces each further one pays PRV_CREDITS_LATE instead (26 November 2026, with the cap raised to 88): the first 40 are worth 3 apiece, the 41st and up 2 */
 const PRV_CREDITS=3;
 const PRV_CR_FULL=40,PRV_CREDITS_LATE=2;
@@ -34258,7 +34282,10 @@ const UNLOCKS={
   'm-quote':{k:'motto',n:'Quotation marks',src:'ws'},'p-cobble':{k:'pattern',n:'Cobblestones',src:'ws'},'f-crayon':{k:'frame',n:'Crayon',src:'ws'},'pn-lamp':{k:'pin',n:'Street lamp',src:'ws'},
   /* and from Act II, letters 9 to 16 */
   'e-nib':{k:'emblem',n:'Pen nib',src:'ws'},'p-lamprow':{k:'pattern',n:'Lamplit streets',src:'ws'},'a-rye':{k:'accent',n:'Rye',src:'ws'},'s-border':{k:'stamp',n:'Passed at the border',src:'ws'},
-  'm-ribbon':{k:'motto',n:'Ribbon banner',src:'ws'},'f-willow':{k:'frame',n:'Willow',src:'ws'},'t-answering':{k:'title',n:'the Answering',src:'ws'},'pn-willow':{k:'pin',n:'Willow tree',src:'ws'}
+  'm-ribbon':{k:'motto',n:'Ribbon banner',src:'ws'},'f-willow':{k:'frame',n:'Willow',src:'ws'},'t-answering':{k:'title',n:'the Answering',src:'ws'},'pn-willow':{k:'pin',n:'Willow tree',src:'ws'},
+  /* the World City achievements (11 December 2026): five World Cities, ten, and fifty (the skyline, an epithet and an accent) */
+  't-cosmo':{k:'title',n:'the Cosmopolitan',src:'ach'},'a-platinum':{k:'accent',n:'Platinum',src:'ach'},
+  'c-skyline':{k:'charge',n:'Skyline',src:'ach',tw:'e-skyline'},'e-skyline':{k:'emblem',n:'Skyline',src:'ach'},'t-spires':{k:'title',n:'the Thousand-Spired',src:'ach'},'a-citylights':{k:'accent',n:'City Lights',src:'ach'}
 };
 const UNLOCK_SOURCES=[];
 function unlocksOf(n){
@@ -35420,7 +35447,7 @@ COMMIT_HOOKS.push((n,old,now)=>{
   const best=got.slice().sort((a,b)=>ACH_TIER[b.t].p-ACH_TIER[a.t].p);
   let txt=got.length===1?`Achievement earned: ${achQ(got[0].n)} (${achTierWord(got[0].t)}, ${pts} prestige).`:got.length<=3?`${got.length} achievements earned: ${list(got.map(a=>achQ(a.n)))} (+${pts} prestige).`:`${got.length} achievements earned, among them ${list(best.slice(0,2).map(a=>achQ(a.n)))} (+${fmt0(pts)} prestige).`;
   if(ul.length)txt+=` Unlocked: ${ul.length<=3?list(ul):ul.slice(0,2).join(', ')+' and '+(ul.length-2)+' more'}.`;
-  {const lc=got.reduce((s,a)=>s+(ACH_TIER_LC[a.t]||0),0);if(lc)txt+=got.length===1?` It pays ${lc} land credits.`:` Between them they pay ${lc} land credits.`;}
+  {const lc=got.reduce((s,a)=>s+achLc(a),0);if(lc)txt+=got.length===1?` It pays ${lc} land credits.`:` Between them they pay ${lc} land credits.`;}
   if(r1.i>r0.i){const k=r1.i-r0.i;try{const st=stockNow(n,now);for(const r in RANK_GIFT)st[r]=stockLimit(n,r,num0(st[r])+RANK_GIFT[r]*k,st[r]);n.stock=roundStock(st);n.stockAt=now;}catch(e){}
     txt+=` Your rank is now ${r1.name}, worth ${k*ACH_RANK_CREDITS} land credits, ${k*RANK_GIFT.iron} iron and ${k*RANK_GIFT.goods} goods.`;}
   /* and the next step, every time (5 Dec 2026): Bronze to Gold toasts said only the prestige, never what it leads to */
@@ -35545,7 +35572,7 @@ const HR_KW={paper:'letter paper',seal:'wax seal for letters',sign:'signature fo
 function hrChips(items,cls,label){const it=(items||[]).filter(Boolean);if(!it.length)return '';
   return `<ul class="hr-chips${cls?' '+cls:''}"${label?` aria-label="${esc(label)}"`:''}>${it.map(([k,t])=>`<li class="hr-c hr-${k}">${hrIco(k)}<span>${esc(t)}</span></li>`).join('')}</ul>`;}
 /* what one achievement pays */
-function hrAchGives(a){const T=ACH_TIER[a.t],lc=ACH_TIER_LC[a.t]||0,o=[['pr',`${fmt0(T.p)} prestige`]];if(lc)o.push(['land',hrLand(lc)]);return o;}
+function hrAchGives(a){const T=ACH_TIER[a.t],lc=achLc(a),o=[['pr',`${fmt0(T.p)} prestige`]];if(lc)o.push(['land',hrLand(lc)]);return o;}
 /* designs reached on the way to rank i: those of ACH_PRESTIGE (borders apart) and HR_EXTRA, at more prestige than the
    rank below needs and no more than rank i needs */
 const HR_EXTRA={'p-aurora':1000};
@@ -35593,7 +35620,7 @@ function hrLandSoon(n){
     if(!n||n.npc||!n.name)return '';
     const st=achState({id:myId(),n,me:true}),rk=st.rank,bits=[];
     if(rk.next&&rk.next.at>st.pts)bits.push(`<b>${fmt0(rk.next.at-st.pts)}</b> prestige to the rank of <a href="#achievements">${esc(rk.next.name)}</a> (${hrLand(ACH_RANK_CREDITS)})`);
-    let best=null;for(const q of st.rows){const lc=ACH_TIER_LC[q.a.t];if(!lc||q.on||q.a.sec)continue;const p=q.due?100:achPct(q.a,q.r);if(p>0&&(!best||p>best.p))best={q,p,lc};}
+    let best=null;for(const q of st.rows){const lc=achLc(q.a);if(!lc||q.on||q.a.sec)continue;const p=q.due?100:achPct(q.a,q.r);if(p>0&&(!best||p>best.p))best={q,p,lc};}
     if(best)bits.push(`the ${ACH_TIER[best.q.a.t].n} achievement <a href="#achievements/${esc(best.q.a.id)}">${esc(achQ(best.q.a.n))}</a> (${hrLand(best.lc)}, ${best.q.due?'done, recorded at your next decision':Math.floor(best.p)+'% done'})`);
     return bits.length?` <span class="hr-soon">Honours pay land credits too: ${bits.join(', or ')}.</span>`:'';
   }catch(e){return '';}
@@ -35690,7 +35717,7 @@ VIEWS_EXT.achievements=now=>{
   const kindOf=q=>q.on?'earned':(q.a.sec||achPct(q.a,q.r)<=0)?'locked':'prog';
   /* two filters by reward (5 Dec 2026): the achievements that pay land credits, and those that unlock a design (never a
      secret one not yet earned, whose reward stays hidden) */
-  const payLand=q=>!!ACH_TIER_LC[q.a.t],payDes=q=>hrDesign(q.a)&&!(q.a.sec&&!q.on);
+  const payLand=q=>!!achLc(q.a),payDes=q=>hrDesign(q.a)&&!(q.a.sec&&!q.on);
   const inCat=rows.filter(q=>cat==='all'||q.a.c===cat),cnt={all:inCat.length,earned:0,prog:0,locked:0,land:0,design:0};for(const q of inCat){cnt[kindOf(q)]++;if(payLand(q))cnt.land++;if(payDes(q))cnt.design++;}
   const shown=inCat.filter(q=>F==='all'||(F==='land'?payLand(q):F==='design'?payDes(q):kindOf(q)===F));
   const tiers=['b','s','g','p','x','o'].map(t=>{const all=rows.filter(q=>q.a.t===t);return `<li>${achMedal(t)}<span>${ACH_TIER[t].n}</span><b class="num">${all.filter(q=>q.on).length}<span> / ${all.length}</span></b></li>`;}).join('');
@@ -35860,7 +35887,7 @@ const CZ_ORD={chief:'a chief',fessb:'a fess',paleb:'a pale',bendb:'a bend',cross
 const CZ_CHB={lion:'a lion rampant',eagle:'an eagle displayed',tower:'a tower',sheaf:'a garb',star:'a mullet',sun:'a sun in splendour',tree:'an oak tree',rose:'a rose',crown:'a crown',book:'a book open',hammer:'a hammer',key:'a key',owl:'an owl',ship:'a ship',anchor:'an anchor',fish:'a fish naiant',stag:'a stag’s head caboshed',bee:'a bee volant',moon:'a crescent',fleur:'a fleur-de-lis',mount:'a trimount',sword:'a sword erect',bell:'a bell',harp:'a harp',acorn:'an acorn slipped',torch:'a torch inflamed',scales:'a pair of scales',hourglass:'an hourglass',quill:'a quill pen',helm:'a ship’s wheel',grapes:'a bunch of grapes',lighthouse:'a lighthouse',dove:'a dove volant',pine:'a pine tree',horseshoe:'a horseshoe',heart:'a heart',compass:'a compass rose',axe:'an axe erect',
   spyglass:'a spyglass bendwise',letter:'a letter sealed',candle:'a candle in a chamberstick',lantern:'a lantern',signpost:'a signpost',spade:'a spade erect',mace:'a mace of office',
   portcullis:'a portcullis chained',escallop:'an escallop',cornucopia:'a cornucopia',windmill:'a windmill',elephant:'an elephant',
-  motorbike:'a motorbike',volcano:'a volcano in eruption'};
+  skyline:'a city skyline',motorbike:'a motorbike',volcano:'a volcano in eruption'};
 const CZ_SYM=[['hol','National holiday',40,'Founding Day'],['flower','National flower',30,'Edelweiss'],['tree','National tree',30,'Silver birch'],['bird','National bird',30,'Kingfisher'],['inst','National instrument',30,'Hurdy-gurdy'],['col','National colours',40,'Green and gold'],['nick','Capital nickname',40,'The Old Lady']];
 /* National symbols open as the population grows (the holiday and its date from the start). Each opens once,
    with a notice and a gift of timber and iron; n.syu keeps the ones given, so a nation that shrinks keeps
@@ -36174,6 +36201,10 @@ function czCharge(k,c,d,flat){
       return S([...W(21,71),...W(78,71),['M3.2,64.5A19,19 0 0 1 37.5,61.5',2.6],['M62,57A19,19 0 0 1 94,60',2.6],['M36,38L21,71',4.4],['M58,61L78,71',4.4],['M37,40L45,62',4],
         ['M36,38L33,28L43,24.5',3.2],['M31,36A7,7 0 0 0 31,50Z',0],['M80,46L72,66',3.2],['M38,45C40,36 52,31 63,37L62,50H41Z',0],['M60,39Q66,34.5 73,38.5Q81,41 91,39.5L89,47H61Z',0],['M42,49H63L61,66H46Z',0]],
         L('M42,43Q50,37 60,39.5',1.2)+L('M63,43.5H87',1.1)+L('M45,54H62M45.5,58H61.5M46,62H61',1)+D(21,71,1.6)+D(78,71,1.6)+L('M28,39A4.5,4.5 0 0 0 28,47',1.1));}
+    /* the World City achievements' skyline (11 December 2026), a flag emblem too */
+    case 'skyline':return S([['M6,90V56H18V40H24V34H28V40H32V58H40V26H44L46,10L48,26H52V48H58V18H62V8H64V18H68V44H76V36H84V62H94V90Z',0],['M2,90H98V95H2Z',0]],
+      L('M9,62H15M9,70H15M9,78H15M21,46H29M21,54H29M21,62H29M21,70H29M21,78H29M43,32H49M43,40H49M43,48H49M43,56H49M43,64H49M43,72H49M43,80H49M54,54H56M54,62H56M54,70H56M54,78H56',2.2)
+      +L('M61,24H65M61,32H65M61,40H65M61,48H65M61,56H65M61,64H65M61,72H65M61,80H65M78,42H82M78,50H82M78,58H82M78,66H82M78,74H82M78,82H82M87,68H91M87,76H91M87,84H91',2.2));
     case 'volcano':return S([['M5,93L37,51Q50,57 63,51L95,93Z',0],['M42,53Q45,43 41,32H59Q55,43 58,53Z',0],
         [czCirc(50,23,12),0],[czCirc(36,27,9),0],[czCirc(64,27,9),0],[czCirc(42,13,8.5),0],[czCirc(58,13,8.5),0],[czCirc(26,19,6),0],[czCirc(74,19,6),0],
         ['M36,48L27,40L31,47Z',0],['M64,48L73,40L69,47Z',0],[czCirc(20,37,3),0],[czCirc(80,37,3),0],[czCirc(13,49,2.2),0],[czCirc(87,49,2.2),0]],
@@ -36193,7 +36224,7 @@ function czCharge(k,c,d,flat){
 }
 /* the unlockable emblems on a flag, sized like the base ones (radius r round x,y) */
 function czEmblemSVG(e,x,y,r,col){
-  const k={'e-sankofa':'sankofa','e-tulip':'tulip','e-kraken':'kraken','e-aquila':'aquila','e-nowl':'nowl','e-crown':'royal','e-eagle':'eagle','e-gear':'gear','e-anchor':'fouled','e-tree':'tree','e-wave':'wave','e-acorn':'acorn','e-torch':'torch','e-scales':'scales','e-hourglass':'hourglass','e-quill':'quill','e-helm':'helm','e-grapes':'grapes','e-lighthouse':'lighthouse','e-dove':'dove','e-pine':'pine','e-spyglass':'spyglass','e-letter':'letter','e-candle':'candle','e-lantern':'lantern','e-signpost':'signpost','e-spade':'spade','e-mace':'mace','e-portcullis':'portcullis','e-escallop':'escallop','e-cornucopia':'cornucopia','e-windmill':'windmill','e-elephant':'elephant','e-motorbike':'motorbike','e-volcano':'volcano'}[e];if(!k)return '';
+  const k={'e-sankofa':'sankofa','e-tulip':'tulip','e-kraken':'kraken','e-aquila':'aquila','e-nowl':'nowl','e-crown':'royal','e-eagle':'eagle','e-gear':'gear','e-anchor':'fouled','e-tree':'tree','e-wave':'wave','e-acorn':'acorn','e-torch':'torch','e-scales':'scales','e-hourglass':'hourglass','e-quill':'quill','e-helm':'helm','e-grapes':'grapes','e-lighthouse':'lighthouse','e-dove':'dove','e-pine':'pine','e-spyglass':'spyglass','e-letter':'letter','e-candle':'candle','e-lantern':'lantern','e-signpost':'signpost','e-spade':'spade','e-mace':'mace','e-portcullis':'portcullis','e-escallop':'escallop','e-cornucopia':'cornucopia','e-windmill':'windmill','e-elephant':'elephant','e-skyline':'skyline','e-motorbike':'motorbike','e-volcano':'volcano'}[e];if(!k)return '';
   const s=r/40;return `<g transform="translate(${(x-50*s).toFixed(2)},${(y-50*s).toFixed(2)}) scale(${s.toFixed(4)})">${czCharge(k,col,'rgba(0,0,0,.28)',1)}</g>`;
 }
 
@@ -51314,14 +51345,30 @@ function blkBonus(n){const b=n&&n.blk,v=k=>b&&typeof b==='object'?clamp(Math.rou
    - age: +1 when a city has stood 5, 15 and 45 years (10, 30 and 90 days); a capital counts from its nation's founding
    - gold: +1 for every 3 of its buildings upgraded to gold, at most +2
    - high-rise flats: +1 while its Housing Estates are upgraded to gold
-   - titles: Town, Great City and Metropolis, +1 each, earned by a save that finds a finished building on every block,
-     and at least 6, 10 or 15 of them (blkTiDue and the commit hook after it)
+   - titles: Village, Small Town, Town, City, Great City, Metropolis, Megalopolis and World City, +1 each but the last (a
+     World City has all 25 blocks built already), earned by a save that finds a finished building on every block, and at
+     least 4, 5, 6, 8, 10, 15, 20 or 25 of them (blkTiDue and the commit hook after it)
    - edicts, for the capital only: +1 at 250, 500, 1,000 and 2,000 edicts decided
    Computer-run cities, which have no records, get none. ── */
 const BLK_AGE=[5,15,45],BLK_GOLD=3,BLK_GOLD_MAX=2,BLK_DEC=[250,500,1000,2000];
-const BLK_TI=[{n:'Town',at:6},{n:'Great City',at:10},{n:'Metropolis',at:15}];
-/* a city record's title, 0 (none) to 3 */
-const blkTi=rec=>rec&&Number.isInteger(rec.ti)&&rec.ti>0?Math.min(3,rec.ti):0;
+/* the titles, smallest first. Village, Small Town, City, Megalopolis and World City joined Town, Great City and Metropolis
+   on 11 December 2026 (the owner: "white for village, grey for small town, green for city, blue for megalopolis and purple
+   for World city"; bronze, teal and cyan for the three between are this build's). at: the buildings it needs; b: the
+   blocks it gives (a World City has all 25 already); c: the colour of the city's border and title chip (.ti-<c>).
+   A record keeps its step on this ladder as tl (1 to 8). Records from before keep ti (1 to 3: Town, Great City,
+   Metropolis), which every title still writes for pages on an older build, and which blkTi reads as the step it stands
+   for: a Town of before is a Village and a Small Town too. An older page drops tl, and keeps ti, so a city loses only
+   the new steps there, and earns them again, one a save, as its buildings still stand on every block. */
+const BLK_TI=[{n:'Village',at:4,b:1,c:'white'},{n:'Small Town',at:5,b:1,c:'grey'},{n:'Town',at:6,b:1,c:'bronze'},{n:'City',at:8,b:1,c:'green'},{n:'Great City',at:10,b:1,c:'teal'},{n:'Metropolis',at:15,b:1,c:'cyan'},{n:'Megalopolis',at:20,b:1,c:'blue'},{n:'World City',at:25,b:0,c:'purple'}];
+/* a city record's title: its step on the ladder, 0 (none) to 8, the higher of tl and what ti stands for (literals, so
+   this reads a record before BLK_TI is set) */
+const blkTi=rec=>{if(!rec)return 0;const l=Number.isInteger(rec.tl)&&rec.tl>0?Math.min(8,rec.tl):0,o=Number.isInteger(rec.ti)&&rec.ti>0?[0,3,5,6][Math.min(3,rec.ti)]:0;return Math.max(l,o);};
+/* the old field for a step: how many of Town, Great City and Metropolis it holds */
+const blkTiOld=l=>l>=6?3:l>=5?2:l>=3?1:0;
+/* the blocks the titles up to step l give */
+const blkTiB=l=>BLK_TI.slice(0,l).reduce((s,t)=>s+t.b,0);
+/* a title's step, by its name: the achievements and the tests read the ladder this way */
+const blkTiAt=nm=>BLK_TI.findIndex(t=>t.n===nm)+1;
 /* when a city was founded: its record's t, or its nation's founding for a capital and for a record without one */
 function blkBorn(ct){
   const r=ct&&ct.rec,f=ct&&ct.fn&&Number.isFinite(ct.fn.founded)?ct.fn.founded:0;if(!r)return 0;
@@ -51337,7 +51384,7 @@ function blkMs(ct,doc,now){
   o.gold={g:gg,have:gold,nx:gg<BLK_GOLD_MAX?(gg+1)*BLK_GOLD:null};
   const hs=done.includes('housing'),hq=!!(ct.tr&&ct.tr.housing),tw=hq&&typeof ct2LineOf==='function'&&ct2LineOf(ct,'housing')==='tower'?1:0;
   o.high={g:hs&&(hq||ug.housing>=5)?1+(tw?(ug.housing>=5?2:1):0):0,have:hs?(hq?5:ug.housing||0):-1};if(tw){o.high.tw=1;o.high.g2=ug.housing||0;}
-  const ti=blkTi(ct.rec);o.ti={g:ti,have:ti,nx:ti<BLK_TI.length?BLK_TI[ti]:null};
+  const ti=blkTi(ct.rec);o.ti={g:blkTiB(ti),have:ti,nx:ti<BLK_TI.length?BLK_TI[ti]:null};
   if(ct.cap){const d=doc?decisions(doc):0,g=BLK_DEC.filter(a=>d>=a).length;o.dec={g,have:d,nx:g<BLK_DEC.length?BLK_DEC[g]:null};}
   for(const k of ['age','gold','high','ti','dec'])if(o[k])o.v+=o[k].g;
   return o;
@@ -51348,7 +51395,7 @@ function blkMsGot(ms){
   if(ms.age&&ms.age.g)out.push(`${BLK_AGE[ms.age.g-1]} years standing`);
   if(ms.gold&&ms.gold.g)out.push(`${ms.gold.g*BLK_GOLD} buildings in gold`);
   if(ms.high&&ms.high.g)out.push(ms.high.tw?'towers':'high-rise flats');
-  if(ms.ti&&ms.ti.g)out.push(ms.ti.g===1?'the title Town':`the titles ${list(BLK_TI.slice(0,ms.ti.g).map(t=>t.n))}`);
+  if(ms.ti&&ms.ti.g)out.push(ms.ti.have===1?`the title ${BLK_TI[0].n}`:`the titles up to ${BLK_TI[ms.ti.have-1].n}`);
   if(ms.dec&&ms.dec.g)out.push(`${fmt0(BLK_DEC[ms.dec.g-1])} edicts decided`);
   return out;
 }
@@ -51359,7 +51406,7 @@ function blkMsRows(ct,ms){
   if(ms.age){const a=ms.age,y=Math.floor(a.have);rows.push([`Age: +1 at ${list(BLK_AGE.map(String))} years (${list(BLK_AGE.map(v=>String(blkYrDays(v))))} days). ${nm} is ${y} ${y===1?'year':'years'} old${a.nx?`; the next block comes on ${fmtDate(a.nx)}`:''}.`,a.g,BLK_AGE.length]);}
   if(ms.gold){const g=ms.gold;rows.push([`Buildings in gold: +1 for every ${BLK_GOLD} upgraded to gold, up to +${BLK_GOLD_MAX}. ${g.have?`${cap1(n(g.have))} so far`:'None yet'}${g.nx?`; the next block comes at ${g.nx} in gold`:''}.`,g.g,BLK_GOLD_MAX]);}
   if(ms.high){const h=ms.high;rows.push(h.tw?[`High-rise flats and towers: +1 for the Housing Estates upgraded to gold, +1 for the Tower Estate, and +1 more when it reaches gold II. ${h.g>=3?'Done.':`${h.g2} of 5 tier II upgrades so far.`}`,h.g,3]:[`High-rise flats: +1 while the Housing Estates here are upgraded to gold. ${h.have<0?'No Housing Estates yet.':h.g?'Done.':`${h.have?`${h.have} of 5 upgrades so far`:'Not upgraded yet'}.`}`,h.g,1]);}
-  if(ms.ti){const t=ms.ti;rows.push([`Titles: ${list(BLK_TI.map(q=>q.n))}, +1 each. A city earns the next when a finished building stands on every block, with at least ${list(BLK_TI.map(q=>String(q.at)))} buildings. ${t.nx?`Next: ${t.nx.n}, with at least ${t.nx.at} buildings.`:`${nm} holds every title.`}`,t.g,BLK_TI.length]);}
+  if(ms.ti){const t=ms.ti,L=BLK_TI[BLK_TI.length-1];rows.push([`Titles: ${list(BLK_TI.map(q=>q.n))}, +1 each but ${L.n}, which needs all ${BLK_MAX} blocks built. A city earns the next when a finished building stands on every block, with at least ${list(BLK_TI.map(q=>String(q.at)))} buildings. ${t.have?`${nm} is a ${BLK_TI[t.have-1].n}. `:''}${t.nx?`Next: ${t.nx.n}, with at least ${t.nx.at} buildings.`:`${nm} holds every title.`}`,t.g,blkTiB(BLK_TI.length)]);}
   if(ms.dec){const d=ms.dec;rows.push([`Edicts decided, for the capital: +1 at ${list(BLK_DEC.map(v=>fmt0(v)))}. ${fmt0(d.have)} so far.`,d.g,BLK_DEC.length]);}
   return rows;
 }
@@ -51557,8 +51604,8 @@ NORM_HOOKS.push((n,d)=>{
 });
 
 /* city titles: a save that finds a finished building on every block of one of the player's own cities, held by them,
-   with at least as many buildings as the next title asks for, gives the city that title (record field ti, kept by
-   cxCityExtras). One step a save, so the block a title adds has to be filled before the next. */
+   with at least as many buildings as the next title asks for, gives the city that title (record field tl, and ti for
+   older pages, kept by cxCityExtras). One step a save, so the block a title adds has to be filled before the next. */
 function blkTiDue(n,T,now){
   const out=[];if(!n||n.npc||!n.name||!Array.isArray(n.cities)||cellOf(n.loc)<0)return out;
   const me=myId(),hi=T.byId[me];if(hi===undefined)return out;const CS=cityState(T);
@@ -51572,10 +51619,13 @@ function blkTiDue(n,T,now){
 }
 COMMIT_HOOKS.push((n,old,now)=>{
   let due=[];try{due=blkTiDue(n,territory(),now);}catch(e){return [];}
-  return due.map(({c,ti})=>{c.ti=ti;return `${cityLabel(n,c)} is now a ${BLK_TI[ti-1].n}: a finished building stands on every block, and the title adds one more.`;});
+  return due.map(({c,ti})=>{c.tl=ti;const o=blkTiOld(ti);if(o)c.ti=o;const T=BLK_TI[ti-1];
+    return T.b?`${cityLabel(n,c)} is now a ${T.n}: a finished building stands on every block, and the title adds one more.`:`${cityLabel(n,c)} is now a ${T.n}: a finished building stands on every one of its ${BLK_MAX} blocks, the most a city can have.`;});
 });
 /* a city's title as a chip, for its card and the Nation page's list of cities */
-function blkTiChip(rec){const ti=blkTi(rec);return ti?`<span class="chip blk-ti" title="A city title: one more building block">${BLK_TI[ti-1].n}</span>`:'';}
+function blkTiChip(rec){const ti=blkTi(rec);if(!ti)return '';const T=BLK_TI[ti-1];return `<span class="chip blk-ti ti-${T.c}" title="${T.b?'A city title: one more building block':`A city title: all ${BLK_MAX} blocks built`}">${T.n}</span>`;}
+/* the classes that colour a city's border by its title, ' ti ti-<colour>', or '' without one */
+function blkTiCls(rec){const ti=blkTi(rec);return ti?` ti ti-${BLK_TI[ti-1].c}`:'';}
 
 /* the achievement No Vacancies: every block of the capital in use, whatever the capital's size */
 function blkAchParts(x){
@@ -51590,7 +51640,7 @@ function blkHelp(){
   const at=b=>cpFmt(BLK_NEED[b]),iss=ISSUES.filter(i=>!i.fo&&!/\{/.test(i.t)&&i.o.some(o=>o.e&&o.e.blk)).map(i=>'‘'+i.t+'’').slice(0,3);
   return `Every city has its own population: your cities hold the share of your people that lives in towns and cities, the capital the largest part and the others by the land and yields around them, their buildings (housing, a harbour, a market or a university draw people most), a coast or a river, and their age. The rest live in the countryside.</p>
       <p>A city has a building block for each building, and its blocks grow with its own population: a capital always has at least ${BLK_CAP0} and a new city ${BLK_CITY0}, and each block beyond needs about ${BLK_R} times as many people as the one before: ${BLK_CAP0+1} blocks at ${at(BLK_CAP0+1)} people, 10 at ${at(10)}, 14 at ${at(14)}, 20 at ${at(20)}, and the most a city can have, ${BLK_MAX}, at ${at(BLK_MAX)}. Some rare edicts add or take away blocks for good${iss.length?`, such as ${list(iss)}`:''}, either for every city (new ones included) or for the capital alone, up to +${BLK_HI} or down to −${-BLK_LO} each. A city with more buildings than blocks, after its people leave or a decision takes blocks away, keeps every building but can’t start another until it has room again.</p>
-      <p>Cities earn more blocks with milestones too: +1 when a city has stood ${list(BLK_AGE.map(String))} years (${list(BLK_AGE.map(v=>String(blkYrDays(v))))} days; a capital counts from your founding); +1 for every ${BLK_GOLD} of its buildings upgraded to gold, up to +${BLK_GOLD_MAX}; +1 while its Housing Estates are upgraded to gold, for their high-rise flats; the titles ${list(BLK_TI.map(t=>t.n))}, +1 each, which a city earns when a finished building stands on every block, with at least ${list(BLK_TI.map(t=>String(t.at)))} buildings; and for the capital, +1 at ${list(BLK_DEC.map(v=>fmt0(v)))} edicts decided. Under each city’s blocks, “More blocks” shows how far it has come.</p>
+      <p>Cities earn more blocks with milestones too: +1 when a city has stood ${list(BLK_AGE.map(String))} years (${list(BLK_AGE.map(v=>String(blkYrDays(v))))} days; a capital counts from your founding); +1 for every ${BLK_GOLD} of its buildings upgraded to gold, up to +${BLK_GOLD_MAX}; +1 while its Housing Estates are upgraded to gold, for their high-rise flats; the titles ${list(BLK_TI.map(t=>t.n))}, +1 each but the last (a ${BLK_TI[BLK_TI.length-1].n} has every block built), which a city earns when a finished building stands on every block, with at least ${list(BLK_TI.map(t=>String(t.at)))} buildings, and which colour its border from white to purple; and for the capital, +1 at ${list(BLK_DEC.map(v=>fmt0(v)))} edicts decided. Under each city’s blocks, “More blocks” shows how far it has come.</p>
       <details class="blk-help"><summary>Blocks by population</summary><div class="blk-tbl">${Array.from({length:BLK_MAX-BLK_CITY0},(_,j)=>j+BLK_CITY0+1).map(b=>`<span><b>${b}</b> ${at(b)}</span>`).join('')}</div></details><p>`;
 }
 
@@ -90509,6 +90559,8 @@ function cxCityExtras(c,at){
   if(typeof cxChClean==='function'){const ch=cxChClean(c.ch,10);if(ch.length)o.ch=ch;const sq=cxSqClean(c.sq);if(sq.length)o.sq=sq;}
   /* ti: the city's title (Town, Great City, Metropolis), 1–3; a literal 3, as normCities may run before BLK_TI is set */
   if(Number.isInteger(c.ti)&&c.ti>0)o.ti=Math.min(3,c.ti);
+  /* tl: its step on the titles' ladder (BLK_TI, Village to World City), 1–8, a literal 8 likewise */
+  if(Number.isInteger(c.tl)&&c.tl>0)o.tl=Math.min(8,c.tl);
   return o;
 }
 function cxUps(b,now){const e=cxBldExtras(b,now);if(e.tu&&e.tu.d<=now)return 0;return e.uu&&e.uu.d<=now?e.uu.u:e.ug||0;}
@@ -91566,7 +91618,7 @@ function cxItem(ct,T,now,on){
   /* its blocks in their upgrade colours, and a bar for the building under way (or else for the upgrade) */
   const run=!occ&&cur&&cur.s<=now&&cur.d>now,pct=run?clamp((now-cur.s)/Math.max(1,cur.d-cur.s)*100,0,100):0;
   const blks=cxBlks(ct,b.n,up),upBar=!run&&up?`<span class="bar cx-it-bar cx-it-ubar ugb-${up.c}"><i data-live="buildbar" data-s="${up.s}" data-d="${up.d}" style="width:${clamp((now-up.s)/Math.max(1,up.d-up.s)*100,0,100).toFixed(1)}%"></i></span>`:'';
-  return `<button class="cx-item${on?' on':''}${idle?' idle':''}" data-act="cx-sel" data-id="${esc(ct.id)}" aria-current="${on?'true':'false'}"><span class="cx-it-h">${ct.rec&&ct.fn?ccSVG(ct,'cc-s'):''}<b>${esc(ct.nm)}</b>${ct.cap?'<span class="chip">Capital</span>':''}${ct.rec&&ct.rec.cq?`<span class="chip" title="Taken from ${esc(ct.rec.cq)}; it does not count against your cities">Captured</span>`:''}${ct.strike?'<span class="chip war">On strike</span>':''}${ev?'<span class="cx-dot" title="A matter waits for you" aria-label="A matter waits for you">!</span>':''}${cxTerrainHTML(ct)}</span><span class="cx-it-s">${ct.active?cpFmt(b.pop)+' people · ':''}${u}/${b.n} blocks${band?` · <span class="cx-mood-t ${band[3]}">${band[1]}</span>`:''}</span>${b.n&&ct.active?`<span class="cx-blks" aria-hidden="true">${blks}</span>`:''}${st||idle?`<span class="cx-it-b">${cur&&!occ?bldIco(cur.k,'b-ic-xs'):''}${st?`<span class="cx-it-st">${esc(st)}</span>`:''}${idle?'<span class="cx-it-idle">Builders idle</span>':''}</span>`:''}${up?`<span class="cx-it-b cx-it-up">${cxUpLine(up,now,true)}</span>`:''}${run?`<span class="bar cx-it-bar"><i data-live="buildbar" data-s="${cur.s}" data-d="${cur.d}" style="width:${pct.toFixed(1)}%"></i></span>`:upBar}</button>`;
+  return `<button class="cx-item${on?' on':''}${idle?' idle':''}${ct.rec?blkTiCls(ct.rec):''}" data-act="cx-sel" data-id="${esc(ct.id)}" aria-current="${on?'true':'false'}"><span class="cx-it-h">${ct.rec&&ct.fn?ccSVG(ct,'cc-s'):''}<b>${esc(ct.nm)}</b>${ct.rec&&blkTi(ct.rec)?`<span class="u-sr">, ${esc(BLK_TI[blkTi(ct.rec)-1].n)}</span>`:''}${ct.cap?'<span class="chip">Capital</span>':''}${ct.rec&&ct.rec.cq?`<span class="chip" title="Taken from ${esc(ct.rec.cq)}; it does not count against your cities">Captured</span>`:''}${ct.strike?'<span class="chip war">On strike</span>':''}${ev?'<span class="cx-dot" title="A matter waits for you" aria-label="A matter waits for you">!</span>':''}${cxTerrainHTML(ct)}</span><span class="cx-it-s">${ct.active?cpFmt(b.pop)+' people · ':''}${u}/${b.n} blocks${band?` · <span class="cx-mood-t ${band[3]}">${band[1]}</span>`:''}</span>${b.n&&ct.active?`<span class="cx-blks" aria-hidden="true">${blks}</span>`:''}${st||idle?`<span class="cx-it-b">${cur&&!occ?bldIco(cur.k,'b-ic-xs'):''}${st?`<span class="cx-it-st">${esc(st)}</span>`:''}${idle?'<span class="cx-it-idle">Builders idle</span>':''}</span>`:''}${up?`<span class="cx-it-b cx-it-up">${cxUpLine(up,now,true)}</span>`:''}${run?`<span class="bar cx-it-bar"><i data-live="buildbar" data-s="${cur.s}" data-d="${cur.d}" style="width:${pct.toFixed(1)}%"></i></span>`:upBar}</button>`;
 }
 /* the upgrade, retool or economy level under way in one of the player's cities (each city works on one at a time),
    for the list of cities and the table: its building, start, end, the colour being fitted and its words */
@@ -106027,13 +106079,14 @@ navAfter=(f=>function(){const r=f.apply(this,arguments);try{dspDom();}catch(e){}
    - a crisis the player decides in time (not one the cabinet signs): DL_CRS, and DL_CRS_BEST more when a gamble
      in the crisis came off (the gamble is also a gamble won, below);
    - a gamble won: DL_GMB, and DL_LONG more when its odds were one in four;
-   - a city title (Town, Great City, Metropolis; see "Round 11, K"): DL_TITLE each;
+   - a city title (Town, Great City, Metropolis; see "Round 11, K"; and since 11 December 2026 every step of BLK_TI,
+     Village to World City): DL_TITLE each;
    - a building upgraded to gold, its fifth upgrade: DL_GOLD each, for up to DL_GOLD_MAX buildings. The Warehouse has
      its own track and its own two credits (whLc), and cxUpgradable leaves it out;
    - trade deals signed: DL_TRADE pays at 10, 50, 100 and 250.
    The counts come from what the record already keeps for life (dlCount): crises from n.crd and the tally's crs,
    gambles won from n.gmb.w and the tally's gmb:w:*, crisis gambles won from gmb:crs, wins at one in four from
-   gmb:w:25, signed deals from log:trade; titles from every city's ti and gold from cxUps. n.dlc {c,b,g,l,t,u,r}
+   gmb:w:25, signed deals from log:trade; titles from every city's step (blkTi) and gold from cxUps. n.dlc {c,b,g,l,t,u,r}
    keeps the most ever paid of each, so a city lost in war, a building pulled down or a tally that runs out of room
    takes nothing back, and nothing pays twice. A commit hook raises n.dlc and tells of it in one toast; the first time
    it runs on a record (no n.dlc yet), it pays for everything done before this build, as back pay. */
@@ -106081,7 +106134,7 @@ COMMIT_HOOKS.push((n,old,now)=>{
 });
 /* Help: the deeds, beside the other ways to earn land */
 function dlHelp(){
-  return `<p><b>Deeds.</b> A crisis you decide in time earns ${DL_CRS} land credit, and ${DL_CRS_BEST} more when a gamble in it comes off. A gamble won earns ${DL_GMB}, or ${DL_GMB+DL_LONG} at odds of one in four. Every city title (Town, Great City, Metropolis) earns ${DL_TITLE}, and every building upgraded to gold earns ${DL_GOLD}, for up to ${DL_GOLD_MAX} buildings. Signing trade deals earns ${list(DL_TRADE.map(([at,k])=>`${k} at ${at}`))}. A city lost or a building pulled down takes none of these back.</p>`;
+  return `<p><b>Deeds.</b> A crisis you decide in time earns ${DL_CRS} land credit, and ${DL_CRS_BEST} more when a gamble in it comes off. A gamble won earns ${DL_GMB}, or ${DL_GMB+DL_LONG} at odds of one in four. Every city title (${list(BLK_TI.map(t=>t.n))}) earns ${DL_TITLE}, and every building upgraded to gold earns ${DL_GOLD}, for up to ${DL_GOLD_MAX} buildings. Signing trade deals earns ${list(DL_TRADE.map(([at,k])=>`${k} at ${at}`))}. A city lost or a building pulled down takes none of these back.</p>`;
 }
 landHelp=(f=>function(n){const h=f.apply(this,arguments),i=h.indexOf('<p><b>Lakes.</b>');return i<0?h:h.slice(0,i)+dlHelp()+'\n    '+h.slice(i);})(landHelp);
 
@@ -111373,12 +111426,12 @@ function cxMiniStock(n){
 }
 
 /* ── every city at a glance (two or more): a table to sort, a row to open ── */
-const CX_OVW_COLS=[['nm','City'],['pop','People'],['blk','Blocks'],['mood','Mood'],['bld','Builders'],['my','Mayor']];
+const CX_OVW_COLS=[['nm','City'],['pop','People'],['ti','Title'],['blk','Blocks'],['mood','Mood'],['bld','Builders'],['my','Mayor']];
 function cxOvwRow(ct,T,now){
   const b=blkOf(ct,T),u=blkUsed(ct),mine=ct.fid===myId(),occ=!ct.active||(mine&&!cxOk(ct,T)),cur=ct.prog.find(x=>x.s<=now)||ct.prog[0],band=ct.mood!=null&&ct.active?cxBand(ct.mood):null;
   const my=ct.rec&&cxCityExtras(ct.rec).my,idle=!occ&&mine&&!ct.prog.length&&u<b.n,ev=mine&&!occ&&cxEvDue(ct,now);
   const pv=cxPrvOf(ct),up=!occ&&mine?cxUpNow(ct,now):null;
-  return {ct,nm:ct.nm,pop:ct.active?b.pop:0,blk:b.n?u/b.n:1,u,n:b.n,mood:band?ct.mood:-1,band,bld:occ?3:idle?0:cur||up?1:2,cur,up,idle,occ,my,ev,prv:pv?pv.nm:'',pid:pv?pv.id:0,seat:!!pv&&pv.seat===ct.c};
+  return {ct,nm:ct.nm,ti:ct.rec?blkTi(ct.rec):0,pop:ct.active?b.pop:0,blk:b.n?u/b.n:1,u,n:b.n,mood:band?ct.mood:-1,band,bld:occ?3:idle?0:cur||up?1:2,cur,up,idle,occ,my,ev,prv:pv?pv.nm:'',pid:pv?pv.id:0,seat:!!pv&&pv.seat===ct.c};
 }
 function cxOverview(T,all,sel,now){
   if(all.length<2)return '';
@@ -111389,6 +111442,7 @@ function cxOverview(T,all,sel,now){
   const row=r=>`<tr class="${r.ct.id===sel?'on':''}${r.idle?' idle':''}"><th scope="row" class="cx-ov-nm"><button type="button" class="cx-ov-go" data-act="cx-sel" data-id="${esc(r.ct.id)}" aria-current="${r.ct.id===sel}">${r.ct.rec&&r.ct.fn?ccSVG(r.ct,'cc-s'):''}<b>${esc(r.nm)}</b>${r.ct.rec&&r.ct.rec.cq?` <span class="chip" title="Taken from ${esc(r.ct.rec.cq)}; it does not count against your cities">Captured</span>`:''}${r.ct.cap?' <span class="chip">Capital</span>':''}${r.ev?'<span class="cx-dot" title="A matter waits for you" aria-label="A matter waits for you">!</span>':''}</button></th>${pc?`
     <td class="cx-ov-prv">${r.pid?`<button type="button" class="linkish cx-ov-pl" data-act="prv-go" data-id="${r.pid}">${esc(r.prv)}</button>${r.seat?' <span class="cx-ov-n">seat</span>':''}`:'—'}</td>`:''}
     <td class="cx-ov-pop">${r.pop?cpFmt(r.pop):'—'}</td>
+    <td class="cx-ov-ti">${r.ti?blkTiChip(r.ct.rec):'—'}</td>
     <td class="cx-ov-blk"><span class="cx-ov-b">${r.u}/${r.n}</span><span class="cx-blks" aria-hidden="true">${bl(r)}</span></td>
     <td class="cx-ov-mood">${r.band?`<span class="cx-mood-t ${r.band[3]}">${r.band[1]}</span> <span class="cx-ov-n">${r.ct.mood}</span>`:'—'}</td>
     <td class="cx-ov-bld">${r.occ?'<span class="cx-ov-occ">Occupied</span>':r.cur?`${bldIco(r.cur.k,'b-ic-xs')}${esc(BUILDINGS[r.cur.k].n)} · ${fmtDur(Math.max(0,r.cur.d-now))}${upL(r)}`:r.idle?`<span class="cx-ov-idle">Idle · ${r.n-r.u===1?'one empty block':(r.n-r.u)+' empty blocks'}</span>${upL(r)}`:r.ct.fid!==myId()?'Captured':r.up?cxUpLine(r.up,now):'Every block in use'}</td>
@@ -114051,7 +114105,7 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.mn={ISSUES:
 /* ───────── achievements, round five (14 November 2026): treaties, alliance pacts and projects, diplomatic gifts,
    letters and goodwill, city titles and walls, war, portraits, Mars and the belt, field digs, and moving region ─────────
    54 achievements for parts of the game that had few or none. Most read what the record or the region already holds:
-   treaties and alliance relations as the server keeps them (TY.docs, the alliance's rel and pj), a city's title (c.ti)
+   treaties and alliance relations as the server keeps them (TY.docs, the alliance's rel and pj), a city's title (blkTi)
    and walls, the portrait records (rpt, cpt, cdc, ptu), the colonies in space and the dig collections. Two things leave
    no lasting trace, so the tally keeps them, in a hook that runs before the honours office looks (as the tally itself
    does): diplomatic gifts sent (gft, gft:k:<kind>, gft:to:<nation>) and answered (gfr), whose lists keep only the last
@@ -114102,12 +114156,16 @@ achDef('dip','dip-dm100','g','Prolific Correspondent','Send 100 letters.',100,x=
 achDef('dip','dip-gw40','s','Thick as Thieves',`Build goodwill of ${GW_MAX} with another nation, the most there is.`,GW_MAX,x=>Math.max(0,...Object.values(x.n.gw||{}).filter(v=>typeof v==='number'&&isFinite(v))));
 /* city titles (BLK_TI: a finished building on every block, and at least so many blocks) */
 const aTitles=x=>(x.n.cities||[]).map(c=>{try{return blkTi(c);}catch(e){return 0;}});
-const tiWords=i=>`a finished building on every block, and at least ${BLK_TI[i].at} blocks`;
-achDef('land','land-ti1','b','Town Charter',`Have a city earn the title of ${BLK_TI[0].n}: ${tiWords(0)}.`,1,x=>aTitles(x).filter(t=>t>=1).length);
-achDef('land','land-ti2','s','Civic Ambition',`Have a city earn the title of ${BLK_TI[1].n}: ${tiWords(1)}.`,1,x=>aTitles(x).filter(t=>t>=2).length);
-achDef('land','land-ti3','g','The Big Smoke',`Have a city earn the title of ${BLK_TI[2].n}: ${tiWords(2)}.`,1,x=>aTitles(x).filter(t=>t>=3).length);
-achDef('land','land-ti3x3','p','Bright Lights',`Have three cities with the title of ${BLK_TI[2].n}.`,3,x=>aTitles(x).filter(t=>t>=3).length);
-achDef('land','land-tiall','g','Chartered Realm','Have at least five cities, every one of them with a title.',1,x=>{const t=aTitles(x);return achYes(t.length>=5&&t.every(v=>v>0));},{fm:'bool'});
+/* a title's step by its name (the ladder grew below Town and above Metropolis on 11 December 2026), its words, and how
+   many cities hold it or more */
+const tiStep=nm=>BLK_TI.findIndex(t=>t.n===nm)+1;
+const tiWords=nm=>`a finished building on every block, and at least ${BLK_TI[tiStep(nm)-1].at} blocks`;
+const aTiN=(x,nm)=>aTitles(x).filter(t=>t>=tiStep(nm)).length;
+achDef('land','land-ti1','b','Town Charter',`Have a city earn the title of Town: ${tiWords('Town')}.`,1,x=>aTiN(x,'Town'));
+achDef('land','land-ti2','s','Civic Ambition',`Have a city earn the title of Great City: ${tiWords('Great City')}.`,1,x=>aTiN(x,'Great City'));
+achDef('land','land-ti3','g','The Big Smoke',`Have a city earn the title of Metropolis: ${tiWords('Metropolis')}.`,1,x=>aTiN(x,'Metropolis'));
+achDef('land','land-ti3x3','p','Bright Lights','Have three cities with the title of Metropolis.',3,x=>aTiN(x,'Metropolis'));
+achDef('land','land-tiall','g','Chartered Realm','Have at least five cities, every one of them a Town or more.',1,x=>{const t=aTitles(x);return achYes(t.length>=5&&t.every(v=>v>=tiStep('Town')));},{fm:'bool'});
 /* city walls */
 const aWalls=x=>(x.n.cities||[]).map(c=>{try{return cxWallLv(c,x.now);}catch(e){return 0;}});
 const WALL_TOP=CX_WALL.length-1;
@@ -114153,6 +114211,21 @@ achDef('mus','mus-digall','g','Down to Bedrock','Complete both field dig collect
 achDef('odd','odd-move','b','New Horizons','Move your nation to another region.',1,x=>Math.max(aT(x,'log:move'),x.npc?0:num0(x.n.mvN)));
 
 const hot=window.claude&&window.claude.hot;
+/* ───────── achievements: the new city titles and World Cities (11 December 2026) ─────────
+   The owner: "add achievements, 1 world city, 5 land credits and an achievement, 3 world cities, achievement + 10 land
+   credits, 5 world cities, unique customization, 10 world cities, 20, unique customization and platinum achievement, 50
+   world cities = obsidian achievement and 3 unique customization". The land credits are the achievements' own (lc, in
+   place of the tier's: achLc); the Obsidian one is a secret until it is earned, as every Obsidian is. The new steps
+   below Town and between the old ones have one each, as Town, Great City and Metropolis have (round five). */
+achDef('land','land-tivil','b','Parish Pump',`Have a city earn the title of Village: ${tiWords('Village')}.`,1,x=>aTiN(x,'Village'));
+achDef('land','land-tismall','b','Main Street',`Have a city earn the title of Small Town: ${tiWords('Small Town')}.`,1,x=>aTiN(x,'Small Town'));
+achDef('land','land-ticity','s','City Limits',`Have a city earn the title of City: ${tiWords('City')}.`,1,x=>aTiN(x,'City'));
+achDef('land','land-timega','g','Concrete Horizon',`Have a city earn the title of Megalopolis: ${tiWords('Megalopolis')}.`,1,x=>aTiN(x,'Megalopolis'));
+achDef('land','land-wc1','g','Centre of the World',`Have a city earn the title of World City: ${tiWords('World City')}.`,1,x=>aTiN(x,'World City'),{lc:5});
+achDef('land','land-wc3','g','Global Village','Have three World Cities.',3,x=>aTiN(x,'World City'),{lc:10});
+achDef('land','land-wc5','g','Skyline Collector','Have five World Cities.',5,x=>aTiN(x,'World City'),{u:'t-cosmo'});
+achDef('land','land-wc10','p','A World of Cities','Have ten World Cities.',10,x=>aTiN(x,'World City'),{lc:20,u:'a-platinum'});
+achDef('land','land-wc50','o','Ecumenopolis','Have fifty World Cities: one city from end to end of the world.',50,x=>aTiN(x,'World City'),{u:'c-skyline',us:['t-spires','a-citylights'],sec:OBS_HINT});
 /* ───────── city sieges (7 December 2026) ─────────
    The owner: "each city to take over needs a siege, but base this on the population of the city, <1m only 30m, between
    1 and 3m 1hr, above 3m 2,5 hours. Force push an edict that can add or delay the timer with 50%, write 50 different
@@ -130058,7 +130131,7 @@ function cxvInit(){
   if(!S.cxv)S.cxv=['all','city','up'].includes(p.v)?p.v:'all';
   if(!S.cxvLanded){if(typeof p.sel==='string'&&!S.cityOpen)S.cxSel=p.sel;if(CXV_TABS.some(t=>t[0]===p.tab))S.cxTab=p.tab;}
   if(!S.cxBv)S.cxBv=p.bv==='list'?'list':'tiles';if(!S.cxCards)S.cxCards=p.cards==='table'?'table':'cards';
-  if(!S.cxCsort)S.cxCsort=['need','pop','mood','blocks','name'].includes(p.sort)?p.sort:'need';if(!S.cxCf)S.cxCf=['all','need','idle','empty','mayor'].includes(p.f)?p.f:'all';
+  if(!S.cxCsort)S.cxCsort=['need','pop','mood','blocks','ti','til','name'].includes(p.sort)?p.sort:'need';if(!S.cxCf)S.cxCf=['all','need','idle','empty','mayor'].includes(p.f)?p.f:'all';
   if(S.bqOpen==null)S.bqOpen=p.q===1;
 }
 /* a landing from elsewhere (a link, the search, a notice) on one city's building, plan, roads, walls or form opens
@@ -130150,8 +130223,8 @@ function cxCrews(ct,T,now){
 }
 function cxCardHTML(r,T,now){
   const ct=r.ct,nd=cxNeedsOf(r),cr=cxCrews(ct,T,now);
-  return `<button type="button" class="cx-card${r.occ?' occ':''}" data-act="cx-sel" data-id="${esc(ct.id)}" aria-label="${esc(ct.nm)}${cxTerrain(ct).length?', '+esc(cxTerrain(ct).join(', ')):''}${nd.length?': '+esc(list(nd)):''}"><span class="cx-sky cx-card-sky" aria-hidden="true"><canvas class="cx-sky-cv" data-cx-sky="${esc(ct.fid+'|'+ct.id)}" width="1" height="1"></canvas></span>${nd.length?`<span class="cx-card-n" title="${esc(cap1(list(nd)))}" aria-hidden="true">${nd.length}</span>`:''}
-    <span class="cx-card-t">${ct.rec&&ct.fn?ccSVG(ct,'cc-s'):''}<b>${esc(ct.nm)}</b>${ct.cap?'<span class="chip">Capital</span>':''}${ct.rec&&ct.rec.cq?'<span class="chip">Captured</span>':''}${r.occ?'<span class="chip war">Occupied</span>':''}${cxTerrainHTML(ct)}</span>
+  return `<button type="button" class="cx-card${r.occ?' occ':''}${ct.rec?blkTiCls(ct.rec):''}" data-act="cx-sel" data-id="${esc(ct.id)}" aria-label="${esc(ct.nm)}${cxTerrain(ct).length?', '+esc(cxTerrain(ct).join(', ')):''}${nd.length?': '+esc(list(nd)):''}"><span class="cx-sky cx-card-sky" aria-hidden="true"><canvas class="cx-sky-cv" data-cx-sky="${esc(ct.fid+'|'+ct.id)}" width="1" height="1"></canvas></span>${nd.length?`<span class="cx-card-n" title="${esc(cap1(list(nd)))}" aria-hidden="true">${nd.length}</span>`:''}
+    <span class="cx-card-t">${ct.rec&&ct.fn?ccSVG(ct,'cc-s'):''}<b>${esc(ct.nm)}</b>${ct.cap?'<span class="chip">Capital</span>':''}${ct.rec?blkTiChip(ct.rec):''}${ct.rec&&ct.rec.cq?'<span class="chip">Captured</span>':''}${r.occ?'<span class="chip war">Occupied</span>':''}${cxTerrainHTML(ct)}</span>
     <span class="cx-card-s">${r.pop?`<span>${cpFmt(r.pop)} people</span>`:''}${r.band?`<span class="cx-mood-t ${r.band[3]}">${r.band[1]}</span>`:''}<span>${r.u}/${r.n} blocks</span></span>
     ${r.n&&ct.active?`<span class="cx-blks" aria-hidden="true">${cxBlks(ct,r.n,r.up)}</span>`:''}
     <span class="cx-crews">${cr.map(([k,l,s,t])=>`<span class="cx-crew" title="${esc(l)}: ${esc(t)}"><i class="cx-cd${s?' '+s:''}" aria-hidden="true"></i>${esc(l.split(' ')[0])}</span>`).join('')}</span></button>`;
@@ -130170,9 +130243,9 @@ function cxOverviewPage(T,all,own,n,st,now,a,lim,have,canFound,room,mine){
   const tot=cxTotHTML(T,all,own,n,now,a,lim);
   let rows=all.map(ct=>cxOvwRow(ct,T,now));const f=S.cxCf||'all';
   if(f==='need')rows=rows.filter(r=>cxNeedsOf(r).length);else if(f==='idle')rows=rows.filter(r=>r.idle);else if(f==='empty')rows=rows.filter(r=>!r.occ&&r.u<r.n);else if(f==='mayor')rows=rows.filter(r=>r.ct.fid===myId()&&!r.occ&&r.ct.rec&&!r.my);
-  const by={need:(x,y)=>cxNeedsOf(y).length-cxNeedsOf(x).length||y.pop-x.pop,pop:(x,y)=>y.pop-x.pop,mood:(x,y)=>(x.band?x.ct.mood:999)-(y.band?y.ct.mood:999),blocks:(x,y)=>(y.n-y.u)-(x.n-x.u),name:(x,y)=>x.nm.localeCompare(y.nm)}[S.cxCsort]||null;if(by)rows.sort(by);
+  const by={need:(x,y)=>cxNeedsOf(y).length-cxNeedsOf(x).length||y.pop-x.pop,pop:(x,y)=>y.pop-x.pop,mood:(x,y)=>(x.band?x.ct.mood:999)-(y.band?y.ct.mood:999),blocks:(x,y)=>(y.n-y.u)-(x.n-x.u),ti:(x,y)=>y.ti-x.ti||y.pop-x.pop,til:(x,y)=>x.ti-y.ti||x.pop-y.pop,name:(x,y)=>x.nm.localeCompare(y.nm)}[S.cxCsort]||null;if(by)rows.sort(by);
   const fl=[['all','All'],['need','Needs you'],['idle','Idle builders'],['empty','Empty blocks'],['mayor','No mayor']].filter(([k])=>k==='all'||k==='need'||k===f);
-  const sortSel=`<label class="u-sr" for="cx-csort">Sort the cities</label><select class="input cx-sel-s" id="cx-csort" data-act="cx-csort">${[['need','Needs you first'],['pop','Population'],['mood','Mood, lowest first'],['blocks','Most empty blocks'],['name','Name']].map(([k,l])=>`<option value="${k}"${S.cxCsort===k?' selected':''}>${l}</option>`).join('')}</select>`;
+  const sortSel=`<label class="u-sr" for="cx-csort">Sort the cities</label><select class="input cx-sel-s" id="cx-csort" data-act="cx-csort">${[['need','Needs you first'],['pop','Population'],['mood','Mood, lowest first'],['blocks','Most empty blocks'],['ti','Title, biggest first'],['til','Title, smallest first'],['name','Name']].map(([k,l])=>`<option value="${k}"${S.cxCsort===k?' selected':''}>${l}</option>`).join('')}</select>`;
   const seg=`<span class="cx-seg" role="group" aria-label="Show the cities as">${[['cards','Cards'],['table','Table']].map(([k,l])=>`<button type="button" data-act="cx-cards" data-v="${k}" aria-pressed="${S.cxCards===k}">${l}</button>`).join('')}</span>`;
   const add=`<button type="button" class="cx-card cx-card-add" data-act="cx-sel" data-id="new"><b>+ Found a city</b><span class="hint">${canFound?`${lim-have} more allowed`:have>=MAX_CITIES?'Every city founded':room?'No free site: grow your land':cityBonusHint(n)?'After your first building':nextCityWhen(n,myArea(T,T.byId[myId()]),true)?`Next at ${esc(nextCityWhen(n,myArea(T,T.byId[myId()]),true))}`:'No room for another'}</span></button>`;
   const body=S.cxCards==='table'?cxOverview(T,all,S.cxSel,now):`<div class="cx-cards">${rows.map(r=>cxCardHTML(r,T,now)).join('')||`<p class="hint">No city matches. <button type="button" class="linkish small" data-act="cx-cf" data-v="all">Show all</button></p>`}${f==='all'?add:''}</div>`;
@@ -130402,6 +130475,7 @@ helpPage=(f=>function(n,body,secs){
   return f.apply(this,arguments);
 })(helpPage);
 for(const [k,v] of Object.entries({'Needs you':'À faire','Nothing needs you':'Rien à faire','Idle builders':'Bâtisseurs inactifs','Empty blocks':'Blocs vides','No mayor':'Sans maire','Queue full':'File pleine','Found a city':'Fonder une ville','Your cities':'Vos villes','Cards':'Cartes','Table':'Tableau','All':'Toutes','Upgrades':'Améliorations','Tiles':'Tuiles','List':'Liste','Build…':'Construire…','Best here':'Le mieux ici','Sort':'Trier','By kind':'Par type','Quickest':'Le plus rapide','Cheapest':'Le moins cher','More':'Plus','Let the councils decide':'Laisser décider les conseils','Not now':'Pas maintenant','What they give you':'Ce qu’ils vous apportent','Makes a day':'Produit par jour','Matter':'Affaire','None waiting':'Aucune en attente','Upgrade crew':'Équipe des améliorations','Masons':'Maçons','Builders':'Bâtisseurs','Retools':'Rééquipements','City':'Ville','All cities':'Toutes les villes','Cheapest first':'Le moins cher d’abord','Quickest first':'Le plus rapide d’abord','Lowest colour first':'Couleur la plus basse d’abord','By city':'Par ville','Most expensive first':'Le plus cher d’abord','Highest colour first':'Couleur la plus haute d’abord','Only grey':'Seulement le gris','Only green':'Seulement le vert','Only blue':'Seulement le bleu','Only purple':'Seulement le violet','Only gold (and retools)':'Seulement l’or (et les rééquipements)','Only what I can afford':'Seulement ce que je peux payer','← All cities':'← Toutes les villes'}))if(typeof FR_UI==='object'&&!(k in FR_UI))FR_UI[k]=v;
+for(const [k,v] of Object.entries({'Village':'Village','Small Town':'Petit bourg','Great City':'Grande ville','Megalopolis':'Mégalopole','World City':'Ville-monde','Title':'Titre','Title, biggest first':'Titre, le plus grand d’abord','Title, smallest first':'Titre, le plus petit d’abord'}))if(typeof FR_UI==='object'&&!(k in FR_UI))FR_UI[k]=v;
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.CXV=()=>({CXV_KEY,CXV_TABS,cxvInit,cxvLand,cxvSave,cxvPrefs,cxUpRows,cxUpPage,cxUpBulk,cxUpFill,cxQNext,cxTile,cxGlance,cxBestHere,cxCouncilAll,cxNeedsLine,cxQLine,cxStockSlim,cxCostIco,cxGainSum,cxPaceK,cxPaceOf,cxPaceAt,cxPaceClean,cxPaceWords,CX_PACE_N});}catch(e){}
 /* ───────── economic sanctions (1 December 2026) ─────────
    The owner picked eight ideas for financial warfare (1, 3, 5, 6, 8, 12, 14, 24 of the list):

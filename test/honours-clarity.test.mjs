@@ -12,6 +12,8 @@ import assert from 'node:assert/strict';
 const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
 const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.ok(i >= 0 && j > i, `source has ${a} … ${b}`); return src.slice(i, j); };
 const vars = s => s.replace(/^const /gm, 'var ').replace(/^let /gm, 'var ');
+/* an achievement's land credits: its own lc, or its tier's (the World Cities, 11 December 2026), the game's line */
+const achLcSrc = (() => { const i = src.indexOf('const achLc=a=>'); assert.ok(i >= 0, 'achLc'); return src.slice(i, src.indexOf(';', src.indexOf('||0', i)) + 1); })();
 
 /* a ladder of six ranks, a border for each, and a design at 1,000 prestige (as the Aurora pattern really is) */
 const ACH_RANKS = [[0, 'Unregistered', ''], [50, 'Clerk', ''], [100, 'Envoy', ''], [500, 'Consul', ''], [1000, 'Elder', ''], [1500, 'Sage', '']];
@@ -30,6 +32,7 @@ const ctx = vm.createContext({
   achMedal: t => `<span class="ach-medal at-${t}"></span>`, achQ: s => '‘' + s + '’', myId: () => 'me',
   achRankOf: (n, p) => rankOf(p), achPct: (a, r) => Math.min(100, r.v / r.g * 100), achState: null
 });
+vm.runInContext(achLcSrc.replace(/^const /, 'var '), ctx);
 vm.runInContext(vars(cut('/* ───────── what an honour pays: one set of reward chips', 'function achCard(q,ctx){')), ctx);
 const C = ctx;
 /* arrays made in the sandbox are of another realm: compare them as plain data */
@@ -120,6 +123,7 @@ test('the toast names the next rank and what it brings', () => {
     achTierWord: t => C.ACH_TIER[t].n.toLowerCase(), list: a => a.join(' and '), achUnlockWords: () => '', achUs: a => (a.u ? [a.u] : []).concat(Array.isArray(a.us) ? a.us : []), fmt0: C.fmt0, hrRankWords: C.hrRankWords,
     stockNow: () => ({}), stockLimit: (n, r, v) => v, num0: v => +v || 0, roundStock: s => s
   });
+  vm.runInContext(achLcSrc.replace(/^const /, 'var '), H);
   vm.runInContext(hook, H);
   const run = (pts, got) => H.COMMIT_HOOKS[0]({ name: 'T', ach: { old: 1 }, pts, got }, { name: 'T' }, 5)[0].m;
   assert.match(run(20, [{ id: 'b', t: 'b', n: 'Small' }]), /\(bronze, 10 prestige\)\. 20 more prestige to Clerk, which brings 10 land credits, 15 iron, 15 goods and a new card border\.$/);
