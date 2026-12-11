@@ -11,11 +11,14 @@ function newDraft(){
 function normGames(d){
   const g=d.games&&typeof d.games==='object'?d.games:{},nm=(v,def)=>typeof v==='number'&&isFinite(v)?v:def,ints=a=>Array.isArray(a)?a.filter(Number.isInteger).slice(-20):[];
   const en=Array.isArray(g.en)?g.en.filter(x=>x&&Number.isInteger(x.e)&&x.sc&&typeof x.sc==='object').slice(-12).map(x=>{const sc={};for(const k of Object.keys(GAME_EVENTS))sc[k]=clamp(nm(x.sc[k],0),0,250);const o={e:x.e,t:nm(x.t,0),f:GAME_EVENTS[x.f]?x.f:'',sc,es:x.es?1:0};
-    const tr=gmTrClean(x.tr),m=gmTacClean(x.m);if(tr)o.tr=tr;if(m)o.m=m;if(x.bo===1||x.bo===2){o.bo=x.bo;o.bt=nm(x.bt,0);}if(x.bg)o.bg=1;return o;}):[];
+    const tr=gmTrClean(x.tr),m=gmTacClean(x.m);if(tr)o.tr=tr;if(m)o.m=m;if(x.bo===1||x.bo===2){o.bo=x.bo;o.bt=nm(x.bt,0);}if(x.bg)o.bg=1;if(typeof g4EnClean==='function')g4EnClean(x,o);return o;}):[];
   const bids=Array.isArray(g.bids)?g.bids.filter(b=>b&&Number.isInteger(b.e)).slice(-6).map(b=>{const o={e:b.e,t:nm(b.t,0),s:clamp(Math.round(nm(b.s,0)),0,600)};
     if(gmSwapParse(b.sw)){o.sw=b.sw;o.st=nm(b.st,0);}if(gmMsOk(b.ms))o.ms=b.ms;if(typeof b.mn==='string'&&GM_NAMES.includes(b.mn))o.mn=b.mn;return o;}):[];
   const md=g.med||{},cnt=v=>Math.max(0,Math.floor(nm(v,0)));
-  return {en,bids,ref:ints(g.ref),cl:ints(g.cl),hc:ints(g.hc),med:{g:cnt(md.g),s:cnt(md.s),b:cnt(md.b)}};
+  const out={en,bids,ref:ints(g.ref),cl:ints(g.cl),hc:ints(g.hc),med:{g:cnt(md.g),s:cnt(md.s),b:cnt(md.b)}};
+  /* the Games, round four: wooden spoons, Novelty Cups and votes (2026-12-11-games-fun.js) */
+  if(typeof g4GamesClean==='function')g4GamesClean(g,out);
+  return out;
 }
 function normCities(d){
   if(d.cv!==undefined&&d.cv!==MAP_VER)return [];

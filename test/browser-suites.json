@@ -544,6 +544,14 @@
   "group": 8
  },
  {
+  "suite": "games-round4",
+  "name": "Games round four: skill drills, cheers, dirty tricks, the wooden spoon, the novelty event and its vote",
+  "script": "test:games-round4",
+  "functions": false,
+  "fx": false,
+  "group": 8
+ },
+ {
   "suite": "museum-plus",
   "name": "Museum floors, cases, takings and loans",
   "script": "test:museum-plus",
