@@ -37,7 +37,7 @@ function load(){
     line('function achDef('),line('function achUs('),line('function achTwin('),
     cut('function czSil(','function czCharge('),
     cut('/* ── tier II for Farm Estates','/* ── gold (2026-12-06')
-  ].join('\n')+'\nthis.BUILDINGS=BUILDINGS;this.BTIER=BTIER;this.CX_LV=CX_LV;this.NPC_TR=NPC_TR;this.CT2_WW_MAX=CT2_WW_MAX;',ctx);
+  ].join('\n')+'\nthis.BUILDINGS=BUILDINGS;this.BTIER=BTIER;this.TS_TYPES=TS_TYPES;this.CX_LV=CX_LV;this.NPC_TR=NPC_TR;this.CT2_WW_MAX=CT2_WW_MAX;',ctx);
   return ctx;
 }
 const G=load();vm.runInContext('Date.now=()=>'+NOW,G);
@@ -152,8 +152,8 @@ test('the Theatre’s upgrades in words, and computer-run capitals at tier II',(
   for(const [id,m] of Object.entries(G.NPC_TR))for(const k in m)assert.ok(Object.hasOwn(G.BTIER[k][2].lines,m[k]),id+' '+k);
 });
 
-test('Master of Works: one of every retoolable building at tier II at once, a title, a charge and a banner pattern',()=>{
-  const a=G.ACH_BY_ID['bld-works'],K=Object.keys(G.BTIER).filter(k=>G.BUILDINGS[k]);
+test('Master of Works: its original retoolable buildings at tier II, a title, a charge and a banner pattern',()=>{
+  const a=G.ACH_BY_ID['bld-works'],K=Object.keys(G.BTIER).filter(k=>G.BUILDINGS[k]&&!Object.hasOwn(G.TS_TYPES,k));
   deq([a.c,a.t,a.n,a.g],['bld','p','Master of Works',K.length]);
   deq(G.achUs(a),['t-works','c-keyarch','p-scaffold']);for(const u of G.achUs(a))assert.equal(G.ACH_BY_U[u],a,u);
   deq(['t-works','c-keyarch','p-scaffold'].map(u=>G.UNLOCKS[u].k),['title','charge','pattern']);

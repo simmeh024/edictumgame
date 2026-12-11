@@ -1,5 +1,13 @@
 [
  {
+  "suite": "terrain-specialties",
+  "name": "Terrain specialties and retool choices",
+  "script": "test:terrain-specialties-page",
+  "functions": false,
+  "fx": false,
+  "group": 10
+ },
+ {
   "suite": "nation-market",
   "name": "Nation market exchanges, search and flags",
   "script": "test:market-e2e",

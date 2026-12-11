@@ -27583,7 +27583,7 @@ const FOOD_SPOIL=0.1;
    five upgrades (grey to gold), so a gold Granary stops it */
 const GRANARY_LEFT=[0.6,0.5,0.4,0.3,0.2,0];
 /* the share of food that spoils for the nation at index i of territory T: the best Granary it holds sets it */
-function foodSpoilAt(T,i){let g=-1;try{const a=cityState(T).agg[i];if(a&&a.gran>=0)g=a.gran;}catch(e){}return FOOD_SPOIL*(g>=0?GRANARY_LEFT[Math.min(GRANARY_LEFT.length-1,g)]:1);}
+function foodSpoilAt(T,i){let g=-1,cut=0;try{const a=cityState(T).agg[i];if(a&&a.gran>=0)g=a.gran;cut=Math.min(0.1,a&&a.tsFoodCut||0);}catch(e){}return FOOD_SPOIL*(g>=0?GRANARY_LEFT[Math.min(GRANARY_LEFT.length-1,g)]:1)*(1-cut);}
 const spoilPct=f=>Math.round(f*1000)/10;
 /* people eat the land they live on (2026-11-15, the owner: "people eat but 1.4 per hex"). On top of what a nation's
    natural size eats (DEMAND.food for every hex of econSize), every hex of land it holds beyond that size eats FOOD_EAT a
@@ -27778,6 +27778,7 @@ function economy(){
   let lnd=null;try{lnd=lndEcon(T,CSt,prod,dem,L);}catch(e){lnd=null;}
   /* joint military training at work, and the food and iron it uses ("treaties between nations", near the end) */
   let dr=null,drUp=null;try{dr=drPairs(T,CSt);if(dr.length)drUp=drUpkeep(dr,dem,L);}catch(e){dr=null;}
+  for(let i=0;i<L;i++)dem.oil[i]*=1-Math.min(0.1,CSt.agg[i]?.tsOilCut||0);
   /* import tariffs: the nation's own policy, or its trade bloc's common tariff (alliance types: imports from fellow
      members stay free of it, through impF) */
   const tariff=T.list.map(x=>Math.max((x.n.policies||{}).importTariffs?0.2:0,typeof alFx==='function'&&alFx(x.id).ct?(alFx(x.id).ctr||0.2):0)),reserve=T.list.map(x=>!!(x.n.policies||{}).strategicReserves);
@@ -28264,7 +28265,13 @@ const BUILDINGS={
   library:{n:'Great Library',c:'won',w:1,d:'Education +6 and Science +6 when completed, then goods +3 a day.',cost:{timber:50,goods:70},h:24,res:{goods:[0,3]},once:{edu:6,sci:6}},
   colossus:{n:'Colossus',c:'won',w:1,d:'Tourism +8 and Culture +3 when completed. Your economy +5%.',cost:{iron:50,timber:30,goods:40},h:24,need:'coast',prosper:0.05,once:{tour:8,culture:3}},
   wall:{n:'Great Wall',c:'won',w:1,d:'Every hex you hold is 12% harder to take.',cost:{timber:40,iron:60,food:30},h:24,wall:0.12},
-  spaceport:{n:'Space Port',c:'won',w:1,d:'Science +8 and Weirdness +3 when completed, then goods +4 a day.',cost:{iron:60,oil:30,goods:60},h:24,res:{goods:[0,4]},need:'sci',once:{sci:8,weird:3}}
+  spaceport:{n:'Space Port',c:'won',w:1,d:'Science +8 and Weirdness +3 when completed, then goods +4 a day.',cost:{iron:60,oil:30,goods:60},h:24,res:{goods:[0,4]},need:'sci',once:{sci:8,weird:3}},
+  tslodge:{n:'Forester’s Lodge',c:'prod',late:1,d:'Timber +3 a day. Only available in Forest cities. One terrain specialty per city.',cost:{timber:20,goods:12},h:4,res:{timber:[0,3]},icon:'sawmill'},
+  tsoasis:{n:'Oasis Gardens',c:'prod',late:1,d:'Food +2 a day and city mood +1. Only available in Desert cities. One terrain specialty per city.',cost:{timber:20,goods:12},h:4,res:{food:[0,2]},icon:'farm'},
+  tsbeacon:{n:'Lighthouse',c:'prod',late:1,d:'Goods +2 a day. Only available in Coastal cities. One terrain specialty per city.',cost:{timber:20,iron:12},h:4,res:{goods:[0,2]},icon:'tower'},
+  tsobserv:{n:'Mountain Observatory',c:'prod',late:1,d:'Science +2 when completed. Only available in Mountain cities. One terrain specialty per city.',cost:{timber:20,goods:15},h:4,ugx:1,once:{sci:2},icon:'observatory'},
+  tsmason:{n:'Stoneworkers’ Guild',c:'prod',late:1,d:'Iron +2 a day and building construction 5% faster here. Only available in Hills cities. One terrain specialty per city.',cost:{timber:20,goods:12},h:4,res:{iron:[0,2]},icon:'mine'},
+  tsgrain:{n:'Grain Exchange',c:'prod',late:1,d:'Food +3 a day. Only available in Plains cities. One terrain specialty per city.',cost:{timber:20,goods:12},h:4,res:{food:[0,3]},icon:'farm'}
 };
 /* ── building tiers (2026-11-16): a building with all five upgrades can be retooled to its next tier, after which its five
    upgrade blocks start again. The Factory has one (tier II, Industrial Works, in one of three lines chosen when it is
@@ -28299,6 +28306,17 @@ const BTIER={
     merchant:{n:'Merchant Port',s:'food +3 and goods +9 a day, doubling again by gold II',d:'Food +3 and goods +9 a day from shipping. Its salvage ship hauls ×2.',res:{food:[0,3],goods:[0,9]}},
     salvage:{n:'Salvage Port',s:'food +4 and goods +4 a day, and salvage ships that haul ×2.5 rising to ×3, sail further, come two at a time and see deep finds half an hour early',d:'Food +4 and goods +4 a day. Its salvage ships haul ×2.5, rising to ×3 at gold II, sail 3 hexes further for each block, and two can be at sea at once; its lookouts see deep-sea finds half an hour before they appear.',res:{food:[0,4],goods:[0,4]}}}}}
 };
+/* Terrain specialties: one per city, each with two permanent Tier II paths. */
+Object.assign(BTIER,{
+ tslodge:{2:{n:'Forest Lodge',cost:{timber:80,goods:40,iron:20},h:12,ug:2,uh:1.5,lines:{managed:{n:'Managed Forest',s:'timber +6 a day and city upgrades 5% faster',d:'Timber +6 a day; building upgrades in this city are 5% faster.',res:{timber:[0,6]}},sanctuary:{n:'Forest Sanctuary',s:'timber +3 a day, city mood +2 and eco-friendliness +2 on opening',d:'Timber +3 a day; city mood +2 and eco-friendliness +2 on opening.',res:{timber:[0,3]},once:{env:2},ow:'eco-friendliness +2'}}}},
+ tsoasis:{2:{n:'Oasis',cost:{timber:80,goods:40,iron:20},h:12,ug:2,uh:1.5,lines:{garden:{n:'Oasis Conservatory',s:'food +5 a day and city mood +2',d:'Food +5 a day and city mood +2.',res:{food:[0,5]}},solar:{n:'Solar Caravanserai',s:'goods +3 a day and national oil upkeep 2% lower',d:'Goods +3 a day; national oil upkeep 2% lower, up to 10% in all.',res:{goods:[0,3]}}}}},
+ tsbeacon:{2:{n:'Coastal Beacon',cost:{timber:80,goods:40,iron:20},h:12,ug:2,uh:1.5,lines:{harbour:{n:'Harbour Beacon',s:'goods +4 a day and salvage voyages from here 5% faster',d:'Goods +4 a day; salvage voyages from this city are 5% faster.',res:{goods:[0,4]}},fishery:{n:'Coastal Fishery',s:'food +5 a day and one more per nearby fishing ground',d:'Food +5 a day and one more per fishing ground within three hexes.',res:{food:[0,5]}}}}},
+ tsobserv:{2:{n:'Mountain Observatory',cost:{timber:80,goods:40,iron:20},h:12,ug:2,uh:1.5,lines:{institute:{n:'Highland Institute',s:'science +1 on opening (three with the observatory) and city mood +1',d:'Science +1 on opening, three with the observatory, and city mood +1.',once:{sci:1},ow:'science +1'},redoubt:{n:'Mountain Redoubt',s:'iron +2 a day and city defence +5%',d:'Iron +2 a day and this city’s defence +5%.',res:{iron:[0,2]}}}}},
+ tsmason:{2:{n:'Stoneworkers’ Guild',cost:{timber:80,goods:40,iron:20},h:12,ug:2,uh:1.5,lines:{masons:{n:'Master Masons’ Guild',s:'iron +3 a day and city construction 10% faster',d:'Iron +3 a day; building construction in this city is 10% faster.',res:{iron:[0,3]}},workshops:{n:'Hillside Workshops',s:'goods +3 a day and city upgrades 5% faster',d:'Goods +3 a day; building upgrades in this city are 5% faster.',res:{goods:[0,3]}}}}},
+ tsgrain:{2:{n:'Grain Exchange',cost:{timber:80,goods:40,iron:20},h:12,ug:2,uh:1.5,lines:{harvest:{n:'Harvest Exchange',s:'food +6 a day and food spoilage 2% lower',d:'Food +6 a day; food spoilage 2% lower, up to 10% in all.',res:{food:[0,6]}},market:{n:'Plains Market',s:'goods +4 a day and city mood +1',d:'Goods +4 a day and city mood +1.',res:{goods:[0,4]}}}}}
+});
+const TS_TYPES={tslodge:'Forest',tsoasis:'Desert',tsbeacon:'Coastal',tsobserv:'Mountain',tsmason:'Hills',tsgrain:'Plains'};
+function tsLine(ct,k){const t=ct&&ct.tr&&ct.tr[k];return ct&&ct.done&&ct.done.includes(k)&&t&&t.t>=2?bTierLineKey(k,t.t,t.ln):'';}
 const TIER_ROMAN=['','I','II','III','IV','V'];
 function bTier(k,t){const T=Object.hasOwn(BTIER,k)?BTIER[k]:null;return T&&Object.hasOwn(T,t)?T[t]:null;}
 /* a tier's line: the one named, or else the tier's first */
@@ -28424,6 +28442,10 @@ function cityState(T){
       if(B.up)for(const r in B.up){if(free&&r==='oil')continue;a.up[r]+=B.up[r]*(B.upFlat?1:lm);}
       if(B.prosper)a.prosper+=B.prosper*lm;if(B.army)a.army+=B.army*lm;if(B.growth)a.growth+=B.growth*lm;
       if(B.fort)a.forts.push(ct.c);if(B.wall)a.wall=true;
+      if(key==='tsoasis'&&tsLine(ct,key)==='solar')a.tsOilCut=(a.tsOilCut||0)+0.02;
+      if(key==='tsgrain'&&tsLine(ct,key)==='harvest')a.tsFoodCut=(a.tsFoodCut||0)+0.02;
+      if(key==='tsbeacon'&&tsLine(ct,key)==='fishery')a.add.food+=fsNear(ct.c).f.length;
+
     }
     nbCity(a,ct,T.list[ct.hi],yieldOf);cxCityAgg(a,ct);a.el=(a.el||0)+elCityAdd(ct,T.list[ct.hi]);
     ct.buildOutput=Object.fromEntries(RES.map(r=>[r,a.add[r]-beforeOutput[r]]));
@@ -28508,7 +28530,10 @@ function cityColHint(T,i){try{return lndHarbours(S.nation).length&&lndCityCols(T
 function maxCities(T,i){return Math.min(MAX_CITIES,mileOf(S.nation).cities+areaCities(myArea(T,i))+(cityBonusOpen(S.nation)?1:0)+(cityGoldOpen(S.nation)?1:0));}
 function nationHas(n,key){return cityList(n).some(c=>(c.b||[]).some(b=>b.k===key));}
 function buildProblem(n,ct,key,st){
-  const B=BUILDINGS[key];if(key==='warehouse'&&!pgAvailable(n,'warehouse'))return {k:'intro',t:'Warehouse plans appear when any resource reaches 280 storage.'};
+  const B=BUILDINGS[key];if(typeof TS_TYPES!=='undefined'&&Object.hasOwn(TS_TYPES,key)){
+    if(!cxTerrain(ct).includes(TS_TYPES[key]))return {k:'need',t:`Only available in ${TS_TYPES[key]} cities.`};
+    if((ct.rec?.b||[]).some(b=>Object.hasOwn(TS_TYPES,b.k)&&b.k!==key))return {k:'have',t:'Only one terrain specialty may be built in each city.'};
+  }if(key==='warehouse'&&!pgAvailable(n,'warehouse'))return {k:'intro',t:'Warehouse plans appear when any resource reaches 280 storage.'};
   {const T=territory();if(ct.hi>=0&&T.list[ct.hi]&&T.list[ct.hi].id!==myId())return {k:'occ',t:'The city is occupied.'};}
   if(!bldUnlocked(n,key))return {k:'lock',t:'Unlocks at '+fmtPopShort(bldUnlockAt(key))+' people.'};{const q=bldProblemX(n,ct,key);if(q)return q;}
   if(ct.done.includes(key)||ct.prog.some(b=>b.k===key))return {k:'have',t:ct.done.includes(key)?'Already built here.':'Already under way or queued here.'};
@@ -29691,7 +29716,7 @@ function mileOf(n){
   const pop=n?popNow(n):5,r=milesReached(pop),next=MILESTONES.find(m=>pop<m.p-1e-9)||null;
   return {pop,reached:r,next,bonus:r.reduce((s,m,i)=>s+mileCredit(n,i),0),cities:1+CITY_POP_AT.filter(p=>pop>=p-1e-9).length,title:([...r].reverse().find(m=>m.t)||MILESTONES[0]).t};
 }
-function bldUnlockAt(key){const m=MILESTONES.find(m=>(m.b||[]).includes(key));return m?m.p:5;}
+function bldUnlockAt(key){if(typeof TS_TYPES!=='undefined'&&Object.hasOwn(TS_TYPES,key))return 10;const m=MILESTONES.find(m=>(m.b||[]).includes(key));return m?m.p:5;}
 function bldUnlocked(n,key){if(key==='warehouse'&&!pgAvailable(n,'warehouse'))return false;return popNow(n)>=bldUnlockAt(key)-1e-9||cvBlueOk(n,key);}
 function featureAt(f){if(FEATURE_AT[f])return FEATURE_AT[f];return (MILESTONES.find(m=>m[f])||MILESTONES[0]).p;}
 function canFeature(n,f){return !!n&&popNow(n)>=featureAt(f)-1e-9;}
@@ -50118,7 +50143,7 @@ function dsHarbours(n){
 }
 function dsHbInfo(ct,navy){
   const u=Math.min(CX_UG_MAX,Math.max(0,(ct.ug&&ct.ug.harbour)|0)),tq=ct.tr&&ct.tr.harbour,t2=!!(tq&&tq.t>=2),ln=t2?bTierLineKey('harbour',tq.t,tq.ln):'',sv=ln==='salvage';
-  return {c:ct.c,nm:ct.nm,u,t2,ln,sv,hl:sv?7:t2?6:u,hm:Math.round((sv?2.5+0.1*u:t2?2:CX_LV[u])*100),
+  return {c:ct.c,nm:ct.nm,u,t2,ln,sv,fast:typeof tsLine==='function'&&tsLine(ct,'tsbeacon')==='harbour',hl:sv?7:t2?6:u,hm:Math.round((sv?2.5+0.1*u:t2?2:CX_LV[u])*100),
     reach:DS_REACH+(t2?DS_BLOCK_R*CX_UG_MAX+(sv?3*u:0):DS_BLOCK_R*u)+(navy?DS_NAVY_R:0),roll:t2||u>=5?2:u>=3?1:0,band:t2||u>=5?2:u>=3?1:0};
 }
 /* “blue Harbour”, “Grand Port”, “Salvage Port”; and with the city, “Portwick’s blue Harbour” */
@@ -50165,7 +50190,7 @@ function dsFreeAt(n,t){if(dsFreeShips(n,t).length)return 0;const B=dsVoyages(n).
    how the port is chosen when no home port can go (r: h the best haul, f the fastest voyage, c the cheapest) */
 const DS_RULES=[['h','the best haul'],['f','the fastest voyage'],['c','the cheapest voyage']];
 function dsPrefs(n){const d=n&&n.shp&&typeof n.shp==='object'?n.shp:{},p=Array.isArray(d.p)?d.p:[];return {p:[0,1].map(i=>Number.isInteger(p[i])&&p[i]>=0?p[i]:null),r:DS_RULES.some(x=>x[0]===d.r)?d.r:'h'};}
-const dsMins=o=>Math.max(12,Math.min(90,Math.round(15+75*Math.min(1,o.d/Math.max(1,o.reach)))));
+const dsMins=o=>Math.max(1,Math.round(Math.max(12,Math.min(90,15+75*Math.min(1,o.d/Math.max(1,o.reach))))*(o.fast?0.95:1)));
 const dsCostSum=o=>{const c=flCost(o.d);return RES.reduce((a,r)=>a+(c[r]||0),0);};
 /* the harbours that can go, the rule's choice first; any that would arrive after the find is gone come last */
 function dsByRule(fit,r,s,t){
@@ -88572,7 +88597,7 @@ function rbdParts(n,r){
   try{let b=0;for(const q of [btTrickle(n),btProvision(n)])b+=q[r]||0;if(b){const nv=Math.max(0,got+b);add('The asteroid belt',nv-got);}}catch(e){}
   try{const id=flIdOf(n);if(id)add('Fading bonuses',flResRate(n,flFx(id,n))[r]||0);}catch(e){}
   const share=GB.SHARE*Math.max(0,E.prod[r][i]-E.exp[r][i]);if(share>got)add(`Top-up to the state’s share (${Math.round(GB.SHARE*100)}% of what you make)`,share-got);
-  if(r==='food'&&got>0){const f=foodSpoilAt(T,i),sp=got*f;if(sp>=0.05)stock.push([f<FOOD_SPOIL?`Spoils on the way (${spoilPct(f)}%, down from ${spoilPct(FOOD_SPOIL)}% with your Granary)`:`Spoils on the way (${spoilPct(f)}%; a Granary cuts it)`,-sp]);got-=sp;}
+  if(r==='food'&&got>0){const f=foodSpoilAt(T,i),sp=got*f;if(sp>=0.05)stock.push([f<FOOD_SPOIL?`Spoils on the way (${spoilPct(f)}%, down from ${spoilPct(FOOD_SPOIL)}% with your buildings)`:`Spoils on the way (${spoilPct(f)}%; a Granary cuts it)`,-sp]);got-=sp;}
   if(r==='goods'&&!n.npc)add('Your population’s own goods',gbPopGoods(n));
   const st0=n.stock||START_STOCK;if(!n.npc&&isFinite(GB_MIN[r])&&num0(st0[r])<GB_MIN[r]&&got<GB.TRICKLE)add('State top-up while it is low',GB.TRICKLE-got);
   if(!n.npc&&a&&CITY_BASE_INCOME[r])add(`City base income (${a.cities} active ${a.cities===1?'city':'cities'})`,a.cities*CITY_BASE_INCOME[r]);
@@ -90460,6 +90485,9 @@ function cxMood(ct,now){
   const rec=ct.rec,parts=[];let v=55;const add=(d,t)=>{if(d){v+=d;parts.push([d,t]);}};
   if(ct.cap)add(5,'Seat of government');
   for(const k of ct.done){const tq=ct.tr&&ct.tr[k],B=tq?bEff(k,tq.t,tq.ln):BUILDINGS[k];if(!B)continue;let d=B.mood??CX_MOOD_B[k]??(B.w?5:B.c==='soc'?3:0);const u=ct.ug&&ct.ug[k];if(d>0&&u)d+=u;add(d,B.n+(u?` (${u} ${u===1?'upgrade':'upgrades'})`:''));}
+  const oasis=tsLine(ct,'tsoasis'),bonus=ct.done.includes('tsoasis')?(oasis==='garden'?2:oasis?0:1):0;
+  const more=(tsLine(ct,'tslodge')==='sanctuary'?2:0)+(tsLine(ct,'tsobserv')==='institute'?1:0)+(tsLine(ct,'tsgrain')==='market'?1:0);
+  if(bonus||more)add(bonus+more,'Terrain specialty');
   const my=rec&&cxCityExtras(rec).my;if(my){add(3,'Has a mayor');if(my.tr==='populist')add(12,'A crowd-pleasing mayor');}
   if(cxRoadAt(ct.fn,ct.c,now,ct.tT))add(5,'On a road or other route');
   try{const L=typeof mpLinkedLine==='function'?mpLinkedLine(ct,now):null;if(L)add(L[0],L[1]);}catch(e){}
@@ -90477,13 +90505,14 @@ function cxCityAgg(a,ct){const my=ct.rec&&cxCityExtras(ct.rec).my;if(!my)return;
 function cxBuildK(ct){if(!ct)return 1;const my=ct.rec&&cxCityExtras(ct.rec).my;let k=1;if(my&&my.tr==='builder')k*=0.85;if(cxRoadAt(ct.fn,ct.c,Date.now(),ct.tT))k*=0.9;
   /* an answer to one of its matters (round two): ±10% for a while */
   try{const b=ct.rec&&!ct.npc?cxRipples(ct,Date.now()).fx.bld:0;if(b)k*=1-clamp(b,-20,20)/100;}catch(e){}return k;}
-function cxHours(n,ct,key){return Math.round(bHours(n,key)*cxBuildK(ct)*10)/10;}
+function cxHours(n,ct,key){const m=ct&&ct.done&&ct.done.includes('tsmason')?(tsLine(ct,'tsmason')==='masons'?0.9:tsLine(ct,'tsmason')?1:0.95):1;return Math.round(bHours(n,key)*cxBuildK(ct)*m*10)/10;}
 
 /* defence: walls, an old soldier, and a restless city */
 function cxDefAt(T,bi,cell){
   const CS=cityState(T),now=Date.now(),notes=[];let m=1;
   const ct=CS.byCell.get(cell);
   if(ct&&ct.hi===bi){
+    if(tsLine(ct,'tsobserv')==='redoubt'){m*=1.05;notes.push('Mountain Redoubt, +5%');}
     const w=cxWallLv(ct.rec,now);if(w){m*=1+CX_WALL_CITY*w;notes.push(`walls at level ${w}, +${Math.round(CX_WALL_CITY*w*100)}%`);}
     const my=ct.rec&&cxCityExtras(ct.rec).my;if(my&&my.tr==='marshal'){m*=1.15;notes.push('an old soldier as mayor, +15%');}
     {let d=0;try{d=ct.rec&&!ct.npc?cxRipples(ct,now).fx.def:0;}catch(e){}if(d){m*=1+d/100;notes.push(`how a matter was answered, ${d>0?'+':'−'}${Math.abs(d)}%`);}}
@@ -90533,7 +90562,8 @@ function cxRefund(n,st,cost,now){for(const r of RES)st[r]=stockLimit(n,r,st[r]+M
    kept on cxUpList's line so the tests that lift that line get it too */
 function cxUpList(k,to,m,tr){const U=CX_UG[to-1];m=m||(U&&U.cost);if(!BUILDINGS[k]||!m)return null;const T=tr>=2?bTier(k,tr):null,base=bCost(null,k,true),c={};for(const r in base)c[r]=Math.max(1,Math.ceil(base[r]*m*(T?T.ug:1)-1e-9));return bMaterialCost(ugIron(c));}function ugIron(c){const t=c.timber||0;if(t<2)return c;const x=Math.round(t*0.3);c.timber=t-x;c.iron=(c.iron||0)+x;return c;}
 function cxWallList(to){const W=CX_WALL[to];if(!W)return null;const c={};for(const r in W.cost)c[r]=Math.max(1,Math.round(W.cost[r]));return bMaterialCost(c);}
-function cxUpQuote(n,ct,k,to,tr){const U=CX_UG[to-1],T=tr>=2?bTier(k,tr):null,base=bCost(n,k,true),c={};for(const r in base)c[r]=Math.max(1,Math.ceil(base[r]*U.cost*(T?T.ug:1)-1e-9));return {cost:bMaterialCost(ugIron(c)),hours:Math.max(0.1,Math.round(bHours(n,k)*U.h*(T?T.uh:1)*cxBuildK(ct)*10)/10)};}
+function tsUpgradeK(ct){return tsLine(ct,'tslodge')==='managed'||tsLine(ct,'tsmason')==='workshops'?0.95:1;}
+function cxUpQuote(n,ct,k,to,tr){const U=CX_UG[to-1],T=tr>=2?bTier(k,tr):null,base=bCost(n,k,true),c={};for(const r in base)c[r]=Math.max(1,Math.ceil(base[r]*U.cost*(T?T.ug:1)-1e-9));return {cost:bMaterialCost(ugIron(c)),hours:Math.max(0.1,Math.round(bHours(n,k)*U.h*(T?T.uh:1)*cxBuildK(ct)*(typeof tsUpgradeK==='function'?tsUpgradeK(ct):1)*10)/10)};}
 function cxBusyLeft(b,now){const e=cxBldExtras(b,now),d=e.tu&&e.tu.d>now?e.tu.d:e.uu?e.uu.d:now;return fmtDur(Math.max(0,d-now));}
 function cxUpBusy(rec,now){return ((rec&&rec.b)||[]).find(b=>{if(!b||!cxUpgradable(b.k))return false;const e=cxBldExtras(b,now);return e.uu&&e.uu.d>now||e.tu&&e.tu.d>now;})||null;}
 function cxUpProblem(n,ct,k,st,now){
@@ -91761,7 +91791,7 @@ const tierA=s=>(/^[AEIOU]/i.test(s)&&!/^(uni|use|eu|one)/i.test(s)?'an ':'a ')+s
 /* "each costing twice as much and taking half as long again", from a tier's ug and uh */
 const tierUgWords=T=>`each costing ${T.ug===2?'twice':T.ug+' times'} as much and taking ${T.uh===1.5?'half as long again':T.uh+' times as long'}`;
 function tierBadge(k,tq){const L=bTierLine(k,tq.t,tq.ln);return `<span class="tier-b" role="img" aria-label="Tier ${TIER_ROMAN[tq.t]}" title="Tier ${TIER_ROMAN[tq.t]}${L?': '+esc(L.n)+', '+esc(tierA(BUILDINGS[k].n))+' retooled':''}">${TIER_ROMAN[tq.t]}</span>`;}
-function tierQuote(n,ct,k,to){const T=bTier(k,to),f=cabFx(n),c={};for(const r in T.cost)c[r]=Math.max(1,Math.round(T.cost[r]*f.cost));return {cost:bMaterialCost(c),hours:Math.max(0.1,Math.round(T.h*f.build*cxBuildK(ct)*10)/10)};}
+function tierQuote(n,ct,k,to){const T=bTier(k,to),f=cabFx(n),c={};for(const r in T.cost)c[r]=Math.max(1,Math.round(T.cost[r]*f.cost));return {cost:bMaterialCost(c),hours:Math.max(0.1,Math.round(T.h*f.build*cxBuildK(ct)*(typeof tsUpgradeK==='function'?tsUpgradeK(ct):1)*10)/10)};}
 function tierProblem(n,ct,k,st,now){
   const b=ct.rec&&ct.rec.b.find(x=>x.k===k);if(!b||b.d>now)return 'Finish the building first.';
   const to=bTierNext(k,cxTier(b,now).t);if(!to)return 'It is at its highest tier.';
@@ -91791,9 +91821,9 @@ function tierBits(ct,k,b,e,now){
   const T=bTier(k,to),q=tierQuote(S.nation,ct,k,to),st=stockNow(S.nation,now),p=tierProblem(S.nation,ct,k,st,now),open=S.tierPick===ct.id+':'+k;
   const missing=lacking(q.cost,st),reasons=[p];if(missing.length&&(!p||!/^You need /.test(p)))reasons.push('You need '+list(missing)+' more.');
   const why=reasons.filter(Boolean).join(' '),whyId='tier-why-'+ct.id+'-'+k;
-  const head=`<span class="cx-lv">All five upgrades done: ${esc((typeof nbUgLine==='function'&&nbUgLine(k,CX_UG_MAX,S.nation.policies))||'it works at double strength')}. <button class="linkish small" data-act="tier-pick" data-id="${esc(ct.id)}" data-k="${k}" aria-expanded="${open}">${open?'Not now':`Retool to tier ${TIER_ROMAN[to]}`}</button> <span class="cx-lv-c">${esc(T.n)} · ${esc(costText(q.cost))} · ${q.hours} h · its five upgrades start again</span>${why?` <span class="tier-why" id="${esc(whyId)}">${esc(why)}</span>`:''}</span>`;
+  const head=`<span class="cx-lv">All five upgrades done: ${esc((typeof nbUgLine==='function'&&nbUgLine(k,CX_UG_MAX,S.nation.policies))||'it works at double strength')}. <button class="btn small-btn tier-choose" data-act="tier-pick" data-id="${esc(ct.id)}" data-k="${k}" aria-expanded="${open}">${open?'Close choices':`Choose tier ${TIER_ROMAN[to]} retool · ${Object.keys(T.lines).length} choices`}</button> <span class="cx-lv-c">${esc(T.n)} · ${esc(costText(q.cost))} · ${q.hours} h · its five upgrades start again</span>${why?` <span class="tier-why" id="${esc(whyId)}">${esc(why)}</span>`:''}</span>`;
   if(!open)return head;
-  return head+`<div class="tier-pick" id="tier-${esc(ct.id)}-${k}" role="group" aria-label="What the ${esc(BUILDINGS[k].n)} becomes"><p class="hint">Choose what it becomes; the choice is for good. Its five upgrades then start again, ${tierUgWords(T)}, and its upkeep stays the same however many it has.</p><ul class="tier-l">${Object.entries(T.lines).map(([ln,L])=>`<li><b>${esc(L.n)}</b><span class="hint">${esc(L.d)}</span><button type="button" class="btn small-btn" data-act="tier-go" data-id="${esc(ct.id)}" data-k="${k}" data-ln="${ln}"${why?` aria-disabled="true" aria-describedby="${esc(whyId)}" title="${esc(why)}"`:''}>Retool as ${esc(tierA(L.n))}</button></li>`).join('')}</ul></div>`;
+  return head+`<div class="tier-pick" id="tier-${esc(ct.id)}-${k}" role="group" aria-label="What the ${esc(BUILDINGS[k].n)} becomes"><p class="hint">Choose a retool below; the choice is for good. The cost and time appear above. Its five upgrades then start again, ${tierUgWords(T)}, and its upkeep stays the same however many it has.</p><ul class="tier-l">${Object.entries(T.lines).map(([ln,L])=>`<li><b>${esc(L.n)}</b><span class="hint">${esc(L.d)}</span><button type="button" class="btn small-btn" data-act="tier-go" data-id="${esc(ct.id)}" data-k="${k}" data-ln="${ln}"${why?` aria-disabled="true" aria-describedby="${esc(whyId)}" title="${esc(why)}"`:''}>Retool as ${esc(tierA(L.n))}</button></li>`).join('')}</ul></div>`;
 }
 /* What's next suggests the first retool: the first building at gold with a next tier, while none has been retooled */
 function tierReady(n){
@@ -111184,6 +111214,12 @@ ${ptHelpShop()}
    building's Details, the overview) carry ids, so the page's own fold memory (uxDetails) keeps them as the player left
    them. The ⋯ menu on a building row is state (S.cxMenu), not a fold, so it never reopens on its own. */
 const BLD_ICO={
+  tslodge:'<path d="M3 20.5h18M4 20.5v-6l4-3 4 3v6M6.5 20.5v-3h3v3"/><path d="M16.5 20.5v-5M13 15.5l3.5-6 3.5 6ZM14 11l2.5-4 2.5 4"/>',
+  tsoasis:'<path d="M3 20.5c3-2 6-2 9 0s6 2 9 0M12 18V7M12 8C9 4 6 5 5 7c3-1 5 0 7 2M12 8c3-4 6-3 7-1-3-1-5 0-7 2"/><circle cx="19" cy="4" r="1.5"/>',
+  tsbeacon:'<path d="M3 20.5h18M8 20.5l1-11h6l1 11M8 9.5h8M10 9.5V6h4v3.5M9 6h6l-3-3Z"/><path d="M3 8l3 1M21 8l-3 1M11 16h2"/>',
+  tsobserv:'<path d="M3 20.5h18M5 20.5v-6a7 7 0 0 1 14 0v6M5 14.5h14M12 7.5l4-4"/><path d="M4 5l1 1M20 4v2M19 5h2"/>',
+  tsmason:'<path d="M3 20.5h18M5 20.5v-9h14v9M5 15h14M10 11.5V15M14 15v5.5"/><path d="M8 8l3-3 2 2-3 3M13 7l3-3 2 2-3 3"/>',
+  tsgrain:'<path d="M3 20.5h18M5 20.5v-9l7-4 7 4v9M9 20.5v-5h6v5"/><path d="M12 7V3M12 5C10 5 9 4 9 3M12 5c2 0 3-1 3-2"/>',
   farm:'<path d="M3.5 20.5h17"/><path d="M5 20.5V11l7-5 7 5v9.5"/><path d="M9.5 20.5v-6h5v6M9.5 14.5l5 6M14.5 14.5l-5 6"/>',
   sawmill:'<circle cx="12" cy="9" r="5.5"/><circle cx="12" cy="9" r="1.4"/><path d="M12 2.5v1M17.6 5.8l-.8.6M18.5 9h-1M6.4 5.8l.8.6M5.5 9h1"/><rect x="3.5" y="16" width="17" height="4.5" rx="2.2"/><path d="M8 16v4.5"/>',
   mine:'<path d="M4.5 9.8C8 6.2 14.5 5.2 19.5 7.6"/><path d="M12 6.6 7.5 20.5"/><path d="M3.5 20.5h17"/>',
@@ -129983,7 +130019,8 @@ function cxTile(ct,k,b,ok,now,st,T){
   let stt='',act='';
   if(tu)stt=`Retooling · <span data-live="build" data-d="${tu.d}">${fmtDur(tu.d-now)}</span> left`;
   else if(wip)stt=`Fitting ${CX_UG[wip-1].c} · <span data-live="build" data-d="${e.uu.d}">${fmtDur(e.uu.d-now)}</span>${e.uq&&e.uq.length?` · then ${e.uq.length} more`:''}`;
-  else if(upg&&g>=CX_UG_MAX)stt=bTierNext(k,tq.t)?'All five upgrades · ready to retool':'All five upgrades';
+  else if(upg&&g>=CX_UG_MAX){const to=bTierNext(k,tq.t);stt=to?'All five upgrades · ready to retool':'All five upgrades';
+    if(ok&&to)act=`<button type="button" class="cx-ta tier-choose" data-act="cx-bp" data-retool="1" data-id="${esc(ct.id)}" data-k="${k}" aria-label="Choose tier ${TIER_ROMAN[to]} retool for ${esc(BN.n)}">Choose tier ${TIER_ROMAN[to]} retool →</button>`;}
   else if(upg){const P=bqUpPlan(S.nation,ct,ct.rec,k,now,1);
     if(P.top>=CX_UG_MAX)stt=`${e.uq&&e.uq.length?e.uq.length+' queued, ':''}up to gold`;
     else{const x=P.blocks[0],U=CX_UG[P.top];stt=`Next: ${U.c} ${x?cxCostIco(x.p,st):''}`;
@@ -130035,7 +130072,7 @@ document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('[data-act]');if(!el||S.view!=='cities')return;const a=el.dataset.act,id=el.dataset.id;
   if(a==='cx-view'){const v=el.dataset.v;S.cxv=v==='up'||v==='city'?v:'all';S.cityOpen=null;S.cxBp=null;S.tierPick=null;S.cityMsg='';cxvSave();render();cxvTop();if(S.cxv==='city')cxRailCenter();return;}
   if(a==='cx-tip'){const k=el.dataset.k;S.cxTips=Object.assign({},S.cxTips,{[k]:!cxTipOn(k)});render();requestAnimationFrame(()=>{const b=document.querySelector(`[data-act="cx-tip"][data-k="${k}"]`);if(b)try{b.focus({preventScroll:true});}catch(x){}});return;}
-  if(a==='cx-bp'){const key=id+':'+el.dataset.k;S.cxBp=S.cxBp===key?null:key;S.cityOpen=null;S.cxMenu=null;S.confirmDemo=null;S.cityMsg='';S.cxRet=`[data-act="cx-bp"][data-id="${CSS.escape(id)}"][data-k="${CSS.escape(el.dataset.k)}"]`;render();cxDrwFocus();return;}
+  if(a==='cx-bp'){const key=id+':'+el.dataset.k;S.cxBp=S.cxBp===key?null:key;S.tierPick=el.dataset.retool&&S.cxBp?key:null;S.cityOpen=null;S.cxMenu=null;S.confirmDemo=null;S.cityMsg='';S.cxRet=`[data-act="cx-bp"][data-id="${CSS.escape(id)}"][data-k="${CSS.escape(el.dataset.k)}"]`;render();cxDrwFocus();return;}
   if(a==='cx-bpgo'){S.cxv='city';S.cxSel=id;S.cxTab='b';S.cityOpen=null;S.cxBp=id+':'+el.dataset.k;S.cxRailC=1;S.cxRet=null;cxvSave();render();cxvTop();cxRailCenter();cxDrwFocus();return;}
   if(a==='cx-drw-x'){cxDrwClose();return;}
   if(a==='cx-best'){startBuild(id,el.dataset.k);return;}
@@ -139143,7 +139180,7 @@ czPatSVG=(f=>function(p,seed,mini){
   o+='<path d="M560,28H490"/><circle cx="498" cy="35" r="7"/><path d="M498,42V150"/><rect x="484" y="150" width="28" height="20"/><path d="M470,316H1000" stroke-opacity=".5"/>';
   return `<svg class="czp${mini?' mini':''}" viewBox="0 0 1000 320" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.2">${o}</g></svg>`;
 })(czPatSVG);
-{const K=Object.keys(BTIER).filter(k=>BUILDINGS[k]&&bTier(k,2));
+{const K=Object.keys(BTIER).filter(k=>BUILDINGS[k]&&bTier(k,2)&&!Object.hasOwn(TS_TYPES,k));
   achDef('bld','bld-works','p','Master of Works',`Have one of every building that can be retooled standing at tier II at the same time: ${list(K.map(k=>BUILDINGS[k].n))}.`,K.length,
     x=>achM(x,'tierKinds',()=>{const s=new Set();for(const c of x.n.cities||[])for(const b of (c&&c.b)||[]){try{if(b&&b.d<=x.now&&K.includes(b.k)&&cxTier(b,x.now).t>=2)s.add(b.k);}catch(e){}}return s.size;}),
     {u:'t-works',us:['c-keyarch','p-scaffold']});}
@@ -141521,6 +141558,7 @@ for(const is of EC_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_
 for(const is of CSG_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;is.nr=true;is.csg=1;}
 /* the gold rush (7 December 2026): its edict when the first gold town is founded, after every other edict, so no number moves */
 for(const is of GRU_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;is.nr=true;is.gru=1;}
+HELP_EXT.push({k:'terrain-specialties',t:'City terrain specialties',body:()=>`<p>At 10 million people a city can build one terrain specialty that matches one of its terrain badges: a Forester’s Lodge in Forest, Oasis Gardens in Desert, a Lighthouse in Coastal, a Mountain Observatory in Mountain, a Stoneworkers’ Guild in Hills, or a Grain Exchange in Plains. A city with two badges may choose either, but may hold only one specialty including one in the construction queue.</p><p>Each specialty has five upgrades. At gold, choose one of its two Tier II retools: the building keeps working while it is retooled, then its upgrade blocks start again. The choice is permanent. Resource amounts are base output before upgrades and city mood; science and eco-friendliness awards are paid once on completion. Solar Caravanserais reduce national oil upkeep by 2% each, up to 10%; Harvest Exchanges reduce food spoilage by 2% each, up to 10% of the remaining spoilage.</p>`});
 if(hot&&typeof hot.ready==='function')hot.ready(start);else start((hot&&hot.data)||{});
 })();
 </script>
