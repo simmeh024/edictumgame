@@ -60,7 +60,7 @@ test('the chats and the Community Board use the same order and show every pill',
 });
 
 test('every player reads the list; only the server writes it, an admin decides, and it goes with a deleted account',()=>{
-  assert.ok(game.includes("listen(db.collection('wikiAdmins'),qs=>{"),'the game reads the list');
+  assert.ok(game.includes("listen(db.collection('wikiAdmins').as('staff.wiki'),qs=>{"),'the game reads the list');
   assert.ok(game.includes("sw('admin-wikirole',wiki,'Appoint as wiki administrator','Stand down as wiki administrator',ADMX.wikiRoleBusy)"),'Inspect has its switch, in the Roles row');
   assert.ok(game.includes("if(a==='admin-wikirole'){adminWikiRoleSet(id,el.dataset.v==='on');return;}"));
   assert.ok(game.includes("await adminRequest({op:'setWiki',uid,on})"));

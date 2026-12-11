@@ -305,7 +305,7 @@ const cbDay=()=>new Date().toISOString().slice(0,10);
 /* the counts for every board */
 function cbListen(){
   if(CB.metaOn||!S.db)return;CB.metaOn=true;
-  try{S.db.collection('cb').onSnapshot(qs=>{const m={};for(const d of qs.docs)m[d.id]=d.data()||{};CB.meta=m;if(S.view==='community'||S.view==='admin-board')quietRender();},()=>{CB.metaOn=false;});}catch(e){CB.metaOn=false;}
+  try{S.db.collection('cb').as('board.counts').onSnapshot(qs=>{const m={};for(const d of qs.docs)m[d.id]=d.data()||{};CB.meta=m;if(S.view==='community'||S.view==='admin-board')quietRender();},()=>{CB.metaOn=false;});}catch(e){CB.metaOn=false;}
 }
 /* one region's topics, newest activity first, with its pinned ones whatever their age */
 function cbLoad(reg){
@@ -313,8 +313,8 @@ function cbLoad(reg){
   const L=CB.lists[reg]={list:null,pins:[],err:'',off:[],n:CB_PAGE,more:false};
   const up=()=>{if(S.view==='community'||S.view==='region')quietRender();};
   L.reload=()=>{L.off.forEach(f=>{try{f();}catch(e){}});L.off=[
-    S.db.collection('cb/'+reg+'/posts').orderBy('la','desc').limit(L.n).onSnapshot(qs=>{L.list=qs.docs.map(d=>cbPost(d.id,d.data())).filter(Boolean);L.more=qs.size>=L.n;cbPresence(L.list);up();},()=>{L.err='The board could not be loaded.';up();}),
-    S.db.collection('cb/'+reg+'/posts').where('pn','==',true).onSnapshot(qs=>{L.pins=qs.docs.map(d=>cbPost(d.id,d.data())).filter(Boolean);cbPresence(L.pins);up();},()=>{})];};
+    S.db.collection('cb/'+reg+'/posts').orderBy('la','desc').limit(L.n).as('board.topics').onSnapshot(qs=>{L.list=qs.docs.map(d=>cbPost(d.id,d.data())).filter(Boolean);L.more=qs.size>=L.n;cbPresence(L.list);up();},()=>{L.err='The board could not be loaded.';up();}),
+    S.db.collection('cb/'+reg+'/posts').where('pn','==',true).as('board.pins').onSnapshot(qs=>{L.pins=qs.docs.map(d=>cbPost(d.id,d.data())).filter(Boolean);cbPresence(L.pins);up();},()=>{})];};
   L.reload();
 }
 function cbDrop(reg){const L=CB.lists[reg];if(!L)return;L.off.forEach(f=>{try{f();}catch(e){}});delete CB.lists[reg];}
@@ -325,8 +325,8 @@ function cbOpenTopic(reg,id){
   const T=CB.topic={reg,id,p:null,err:'',off:[],since:Math.max(seen?Number(seen[1])||0:0,w?w.s||0:0),jumped:false},R=CB.reps={list:null,err:''};
   CB.rq=null;CB.rxPick='';CB.rx=cbDraftReply(id);
   const up=()=>{if(S.view==='community'||S.view==='colloquium')quietRender();};
-  T.off=[S.db.doc('cb/'+reg+'/posts/'+id).onSnapshot(s=>{T.p=s.exists?cbPost(id,s.data()):null;T.err=s.exists?'':'This topic is no longer here. It may have been deleted or moved.';if(T.p){cbPresence([T.p]);cbUserWant([T.p.a]);cbMarkRead(T);}up();},()=>{T.err='The topic could not be loaded.';up();}),
-    S.db.collection('cb/'+reg+'/posts/'+id+'/posts').orderBy('t','asc').limit(500).onSnapshot(qs=>{const first=R.list==null;R.list=qs.docs.map(d=>cbPost(d.id,d.data())).filter(Boolean);cbPresence(R.list);cbUserWant(R.list.map(x=>x.a));up();if(first)cbJumpNew(T);},()=>{R.err='The replies could not be loaded.';up();})];
+  T.off=[S.db.doc('cb/'+reg+'/posts/'+id).as('board.topic').onSnapshot(s=>{T.p=s.exists?cbPost(id,s.data()):null;T.err=s.exists?'':'This topic is no longer here. It may have been deleted or moved.';if(T.p){cbPresence([T.p]);cbUserWant([T.p.a]);cbMarkRead(T);}up();},()=>{T.err='The topic could not be loaded.';up();}),
+    S.db.collection('cb/'+reg+'/posts/'+id+'/posts').orderBy('t','asc').limit(500).as('board.replies').onSnapshot(qs=>{const first=R.list==null;R.list=qs.docs.map(d=>cbPost(d.id,d.data())).filter(Boolean);cbPresence(R.list);cbUserWant(R.list.map(x=>x.a));up();if(first)cbJumpNew(T);},()=>{R.err='The replies could not be loaded.';up();})];
   try{history.replaceState(null,'','#community/'+reg+'/'+id);}catch(e){}
 }
 function cbCloseTopic(){const T=CB.topic;if(T){clearTimeout(cbDraftT);cbDraftSaveNow();}if(T)T.off.forEach(f=>{try{f&&f();}catch(e){}});CB.topic=null;CB.reps=null;CB.edit=null;CB.ask=null;}
@@ -546,7 +546,7 @@ function cbMnListen(){
   if(!S.db||!S.uid||CB.mnUid===S.uid)return;
   if(CB.mnOff)try{CB.mnOff();}catch(e){}
   CB.mnUid=S.uid;CB.mns=[];
-  CB.mnOff=S.db.collection('mentions/'+S.uid+'/m').orderBy('t','desc').limit(20).onSnapshot(qs=>{
+  CB.mnOff=S.db.collection('mentions/'+S.uid+'/m').orderBy('t','desc').limit(20).as('notices.mentions').onSnapshot(qs=>{
     const old=Date.now()-30*DAY;
     const all=qs.docs.map(d=>({id:d.id,...d.data()})).filter(m=>typeof m.t==='number'&&(typeof m.reg==='string'||m.k==='allianceChat'||/^fa/.test(m.k||'')));
     /* the board's (a topic) and the region chat's (k chat, a line rc) */
@@ -650,7 +650,7 @@ function cbWatchListen(){
   if(!S.db||!S.uid||OBS||CB.wUid===S.uid)return;
   if(CB.wOff)try{CB.wOff();}catch(e){}
   CB.wUid=S.uid;CB.watch=new Map();
-  CB.wOff=S.db.collection('cbWatch/'+S.uid+'/t').orderBy('t','desc').limit(100).onSnapshot(qs=>{
+  CB.wOff=S.db.collection('cbWatch/'+S.uid+'/t').orderBy('t','desc').limit(100).as('notices.watched').onSnapshot(qs=>{
     const before=cbWatchNews();
     CB.watch=new Map(qs.docs.map(d=>{const v=d.data()||{};return [d.id,{id:d.id,reg:String(v.reg||''),ti:String(v.ti||'').slice(0,120),f:v.f===1?1:0,n:Math.max(0,Math.floor(Number(v.n)||0)),
       t:Number(v.t)||0,nt:Number(v.nt)||0,nm:String(v.nm||'').slice(0,80),s:Number(v.s)||0}];}).filter(([id,w])=>CB_ID.test(id)&&/^[a-z]{2,40}$/.test(w.reg)));

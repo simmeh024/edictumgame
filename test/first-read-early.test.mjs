@@ -37,7 +37,7 @@ function page({ OBS = null, PV = null, nation = null } = {}) {
     window: { claude: { use: async k => (k === 'db' ? db : user) } },
     S, OBS, PV, mapStale: false, REG: { id: 'meridian' }, REG_BY_ID: { meridian: {} }, RCTRL: {},
     remoteBusy: false, sentLog: [], hmEngaged: true, saveChecked: false, saveFailed: false, carried: false,
-    ownWaitEnd() {}, obsExit() {}, pvExit() {}, pvLoad: async () => true, publishSync() {}, render() {}, obsConnected() {},
+    ownWaitEnd() {}, bootDone() {}, obsExit() {}, pvExit() {}, pvLoad: async () => true, publishSync() {}, render() {}, obsConnected() {},
     regBlocked: () => false, resumeNation() {}, rctrlListen() {}, hmEngage() {}, mapAhead: () => false, mapStaleStop() {},
     banNotice() { log.push('ban'); }, modRemoved() { log.push('mod'); S.nation = null; },
     saveRev: n => (n && n._rev) || 0, savedAfter: (a, b) => (a._rev || 0) > (b._rev || 0), normalize: n => n,

@@ -156,11 +156,11 @@ function faUnreadAll(){let k=0;for(const R of FA.rels.values())if(faLive(R)&&R.a
    its shared record (lines counted, pins, categories); one channel's lines at a time, only while it is shown ── */
 function faSync(){
   if(!S.db||OBS||S.mode!=='world'){return;}
-  if(!FA.cfgOff)try{FA.cfgOff=S.db.doc('faCfg/main').onSnapshot(s=>{FA.cfg=s.exists?s.data()||{}:{};FA.cfgOk=true;faRepaint();},()=>{FA.cfgOk=true;});}catch(e){}
+  if(!FA.cfgOff)try{FA.cfgOff=S.db.doc('faCfg/main').as('relations.config').onSnapshot(s=>{FA.cfg=s.exists?s.data()||{}:{};FA.cfgOk=true;faRepaint();},()=>{FA.cfgOk=true;});}catch(e){}
   const want=new Set(faMine().map(A=>A.id));
   for(const [aid,off] of FA.relOff)if(!want.has(aid)){try{off();}catch(e){}FA.relOff.delete(aid);FA.byAl.delete(aid);}
   for(const aid of want){if(FA.relOff.has(aid))continue;
-    try{FA.relOff.set(aid,S.db.collection('faRel').where('al','array-contains',aid).onSnapshot(qs=>{
+    try{FA.relOff.set(aid,S.db.collection('faRel').where('al','array-contains',aid).as('relations.list').onSnapshot(qs=>{
       const ids=new Set();for(const d of qs.docs){try{const R=faNorm(d.id,d.data()||{});FA.rels.set(d.id,R);ids.add(d.id);}catch(e){}}
       FA.byAl.set(aid,ids);faPrivSync();faRepaint();try{rgcBadge();}catch(e){}},()=>{}));}catch(e){}}
   faPrivSync();
@@ -171,7 +171,7 @@ function faPrivSync(){
   if(FA.rid&&FA.rels.has(FA.rid))want.add(FA.rid);
   for(const [rid,off] of FA.privOff)if(!want.has(rid)){try{off();}catch(e){}FA.privOff.delete(rid);}
   for(const rid of want){if(FA.privOff.has(rid))continue;
-    try{FA.privOff.set(rid,S.db.doc('faRel/'+rid+'/priv/s').onSnapshot(s=>{const v=s.exists?s.data()||{}:{};
+    try{FA.privOff.set(rid,S.db.doc('faRel/'+rid+'/priv/s').as('relations.private').onSnapshot(s=>{const v=s.exists?s.data()||{}:{};
       FA.priv.set(rid,{mc:Number(v.mc)||0,lc:Number(v.lc)||0,pin:Array.isArray(v.pin)?v.pin.filter(p=>p&&typeof p.id==='string').slice(0,FA_RULES.limits.pins):[],
         cats:Array.isArray(v.cats)&&v.cats.length?v.cats.filter(c=>c&&typeof c.k==='string').map(c=>[c.k,faS(c.n,40)]):FA_RULES.cats,qx:faS(v.qx,600),why:faS(v.why,300),
         aw:Array.isArray(v.aw)?v.aw.filter(x=>x&&typeof x.a==='string'&&typeof x.c==='string').slice(0,40):[]});
@@ -209,7 +209,7 @@ function faChatSync(){
   if(C.unsub)try{C.unsub();}catch(e){}
   Object.assign(C,{rid,list:[],unsub:null,err:'',ready:false});
   if(!rid||!S.db)return;
-  try{C.unsub=S.db.collection('faRel/'+rid+'/chat').orderBy('t','desc').limit(60).onSnapshot(qs=>{
+  try{C.unsub=S.db.collection('faRel/'+rid+'/chat').orderBy('t','desc').limit(60).as('relations.chat').onSnapshot(qs=>{
     const R=FA.rels.get(rid);C.list=qs.docs.map(d=>faLineOf(d,R)).sort((a,b)=>a.t-b.t);C.err='';C.ready=true;
     if(faChatShown()){const P=FA.priv.get(rid);if(P)faSeenSet(rid,P.mc);}
     faRepaint();try{rgcBadge();}catch(e){}
@@ -219,16 +219,16 @@ function faChatSync(){
 function faForumSync(){
   const rid=S.view==='diplomacy'&&AL.tab==='foreign'&&FA.rid&&FA.rsub==='forum'?FA.rid:'',T=FA.topics;
   if(T.rid!==rid){if(T.unsub)try{T.unsub();}catch(e){}Object.assign(T,{rid,list:null,unsub:null});
-    if(rid&&S.db)try{T.unsub=S.db.collection('faRel/'+rid+'/topics').orderBy('u','desc').limit(80).onSnapshot(qs=>{T.list=qs.docs.map(d=>{const v=d.data()||{};
+    if(rid&&S.db)try{T.unsub=S.db.collection('faRel/'+rid+'/topics').orderBy('u','desc').limit(80).as('relations.topics').onSnapshot(qs=>{T.list=qs.docs.map(d=>{const v=d.data()||{};
       return {id:d.id,a:faS(v.a,128),nm:faS(v.nm,80),al:faS(v.al,128),ro:faS(v.ro,2),ti:faS(v.ti,100),x:faS(v.x,5000),c:faS(v.c,12),t:Number(v.t)||0,u:Number(v.u)||0,n:Number(v.n)||0,lr:v.lr&&typeof v.lr==='object'?{nm:faS(v.lr.nm,80),t:Number(v.lr.t)||0}:null,pin:v.pin===true,lk:v.lk===true,rv:faO(v.rv),fw:faO(v.fw)};});faRepaint();},()=>{T.list=[];faRepaint();});}catch(e){}}
   const tid=rid&&FA.tid?FA.tid:'';
   if(FA.repTid!==tid){if(FA.repOff)try{FA.repOff();}catch(e){}FA.repOff=null;FA.repTid=tid;FA.replies=null;
-    if(tid&&S.db)try{FA.repOff=S.db.collection('faRel/'+rid+'/topics/'+tid+'/replies').orderBy('t').limit(300).onSnapshot(qs=>{FA.replies=qs.docs.map(d=>{const v=d.data()||{};
+    if(tid&&S.db)try{FA.repOff=S.db.collection('faRel/'+rid+'/topics/'+tid+'/replies').orderBy('t').limit(300).as('relations.replies').onSnapshot(qs=>{FA.replies=qs.docs.map(d=>{const v=d.data()||{};
       return {id:d.id,a:faS(v.a,128),nm:faS(v.nm,80),al:faS(v.al,128),ro:faS(v.ro,2),x:faS(v.x,3000),t:Number(v.t)||0,q:faS(v.q,20),rv:faO(v.rv)};});faRepaint();},()=>{FA.replies=[];faRepaint();});}catch(e){}}
   /* the communiques being drafted between the two */
   const crid=S.view==='diplomacy'&&AL.tab==='foreign'&&FA.rid&&FA.rsub==='cq'?FA.rid:'',Dr=FA.drafts;
   if(Dr.rid!==crid){if(Dr.unsub)try{Dr.unsub();}catch(e){}Object.assign(Dr,{rid:crid,list:[],unsub:null});
-    if(crid&&S.db)try{Dr.unsub=S.db.collection('faRel/'+crid+'/cq').orderBy('u','desc').limit(40).onSnapshot(qs=>{Dr.list=qs.docs.map(d=>{const v=d.data()||{};
+    if(crid&&S.db)try{Dr.unsub=S.db.collection('faRel/'+crid+'/cq').orderBy('u','desc').limit(40).as('relations.queue').onSnapshot(qs=>{Dr.list=qs.docs.map(d=>{const v=d.data()||{};
       return {id:d.id,tpl:FA_TPL[v.tpl]?v.tpl:'custom',ti:faS(v.ti,120),x:faS(v.x,6000),st:faS(v.st,12),al:faS(v.al,128),bn:faS(v.bn,80),t:Number(v.t)||0,u:Number(v.u)||0,v:Number(v.v)||1,ap:faO(v.ap),pin:v.pin===true,sup:faS(v.sup,20),rj:v.rj&&typeof v.rj==='object'?{nm:faS(v.rj.nm,80),why:faS(v.rj.why,300)}:null,ebn:faS(v.ebn,80)};});faRepaint();},()=>{});}catch(e){}}
 }
 /* what is read on demand: the requests (through the server), the directory (the server's, cached a few minutes there),

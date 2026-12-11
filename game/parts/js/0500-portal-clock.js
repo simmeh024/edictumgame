@@ -35,7 +35,7 @@ function admTzUse(z){
 }
 /* one's own choice, as the server has it: on signing in, and live, so a change made on another device or by an admin lands */
 function admTzListen(db,uid){
-  quietListen(db.doc('staffPrefs/'+uid),d=>{const v=d&&d.exists?d.data()||{}:{};if(admTzUse(v.tz)&&typeof S.view==='string'&&S.view.slice(0,5)==='admin')render();},()=>{});
+  quietListen(db.doc('staffPrefs/'+uid).as('portal.prefs'),d=>{const v=d&&d.exists?d.data()||{}:{};if(admTzUse(v.tz)&&typeof S.view==='string'&&S.view.slice(0,5)==='admin')render();},()=>{});
 }
 /* a staff member's choice, written by themself or by an admin; '' clears it (back to the device's clock) */
 async function admTzSave(uid,z){

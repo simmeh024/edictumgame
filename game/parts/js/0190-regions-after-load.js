@@ -138,7 +138,7 @@ const RCTRL={ready:false,states:{},err:'',off:null,apply:null};
 /* a region marked soon (Terra) is closed, as coming soon, until an admin opens it: no status reads as closed */
 /* the region's availability, followed live: for a player, an admin, or a visitor who has started founding (hmQuiet);
    a visitor who only looks has it read once (regionControls) */
-function rctrlListen(){if(RCTRL.off||!S.db||!RCTRL.apply||hmQuiet())return;RCTRL.off=S.db.collection('regionStatus').onSnapshot(RCTRL.apply,()=>{RCTRL.err='Region availability could not be refreshed.';});}
+function rctrlListen(){if(RCTRL.off||!S.db||!RCTRL.apply||hmQuiet())return;RCTRL.off=S.db.collection('regionStatus').as('region.status').onSnapshot(RCTRL.apply,()=>{RCTRL.err='Region availability could not be refreshed.';});}
 function regDisabled(id){const s=RCTRL.states[id];return s?s.enabled===false:!!(REG_BY_ID[id]&&REG_BY_ID[id].soon);}
 function regMode(id){if(!regDisabled(id))return 'enabled';const s=RCTRL.states[id];return !s||s.mode==='coming_soon'?'coming_soon':'maintenance';}
 /* the regions in the order players see them: open first, then those under maintenance, then those coming soon */

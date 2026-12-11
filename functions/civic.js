@@ -398,12 +398,17 @@ export async function serverSave(db, whoP, uid, d, ctx = {}) {
     const doc = { v: zip ? 2 : 1, ...(zip ? { z } : { j: result.j }), reg: p.reg, name: p.name, updatedAt: p.updatedAt, ts, pop: result.pop, army: p.army, cl: p.cl, rev: result.rev,
       permit: sid || 'sv-' + db.collection('nations').doc().id };
     if (mv) doc.mv = mv;
+    /* which save of each private half this record goes with (the half's t, 0 for none): a page reads its own three
+       documents at once outside a transaction and keeps them only when these agree (src/shim.js ownRead) */
+    const xNew = xs.t !== undefined && xNow !== xs.t, oNew = os.t !== undefined && oNow !== os.t;
+    doc.xt = xNew ? p.updatedAt : x.exists ? Number(x.get('t')) || 0 : 0;
+    doc.pt = oNew ? p.updatedAt : o.exists ? Number(o.get('t')) || 0 : 0;
     /* once there, these stay (the rules): expanded storage, and a desk that has held more than five edicts */
     if (p.storageV === 1 || saved.get('storageV') === 1) doc.storageV = 1;
     if (p.iq === 1 || saved.get('iq') === 1) doc.iq = 1;
     tx.set(refs.n, doc);
-    if (xs.t !== undefined && xNow !== xs.t) tx.set(refs.x, { j: xs.t, t: p.updatedAt, ts });
-    if (os.t !== undefined && oNow !== os.t) tx.set(refs.o, { j: os.t, t: p.updatedAt, ts });
+    if (xNew) tx.set(refs.x, { j: xs.t, t: p.updatedAt, ts });
+    if (oNew) tx.set(refs.o, { j: os.t, t: p.updatedAt, ts });
     /* the summary, which says the same as the record; e (holiday mode) at most 32 days past t, f the founding time */
     const sm = isPlain(d.sum) ? d.sum : {}, sum = { reg: p.reg, name: p.name, pop: result.pop, t: p.updatedAt };
     if (Number.isFinite(sm.e) && sm.e > sum.t && sm.e <= sum.t + ACTIVE_MAX) sum.e = sm.e;
