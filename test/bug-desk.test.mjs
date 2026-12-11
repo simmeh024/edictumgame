@@ -1,0 +1,74 @@
+// The bug desk (game/parts/js/2026-12-11-bug-desk.js, 11 December 2026): its search, its views' sums and its sort,
+// run here as written against made-up tickets.
+//   node --test test/bug-desk.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import { gameSource } from '../game/source.mjs';
+
+const game = gameSource();
+const START = '/* ── the desk\'s sums', END = '/* ── end of the desk\'s sums ── */';
+const at = game.indexOf(START), end = game.indexOf(END, at);
+assert.ok(at > 0 && end > at, 'the desk’s sums');
+const ctx = vm.createContext({});
+vm.runInContext(game.slice(at, end) + '\nthis.X={dkParse,dkMatch,dkSorted,dkPri,dkOwn,dkOpen,dkLast};', ctx);
+const { dkParse, dkMatch, dkSorted, dkPri, dkOpen } = ctx.X;
+const plain = o => JSON.parse(JSON.stringify(o));
+
+const names = { u1: 'Pascal', u2: 'Yalchen' };
+const c = { me: 'u1', who: id => (id ? names[id] || '' : ''), area: k => ({ map: 'Map', war: 'War', shop: 'Shop' }[k] || 'Not given'), now: 10 * 864e5 };
+const T = [
+  { id: 'VIT-AAAA1', ti: 'The map stays blank', x: 'It went white after a war.', where: 'map', st: 'new', t: 5, img: true, staff: { priority: 'Urgent', own: 'u1' } },
+  { id: 'VIT-BBBB2', ti: 'Basket shows twice', x: 'Two baskets.', where: 'shop', st: 'investigating', t: 3, responseAt: 9, staff: { priority: 'High' } },
+  { id: 'FR-VIT-CC3', ti: 'Tank stuck', x: 'At 99%.', where: 'war', st: 'waiting', t: 4, fr: true, staff: { own: 'u2', notes: 'see VIT-AAAA1' } },
+  { id: 'VIT-DDDD4', ti: 'Old toast', x: 'Overlap.', where: 'map', st: 'fixed', t: 1, ut: 2, staff: {} },
+  { id: 'VIT-EEEE5', ti: 'Closed one', x: '', where: '', st: 'closed', t: 2, kid: 'VIT-AAAA1', staff: { priority: 'Low' } }];
+const find = q => { const P = dkParse(q); return T.filter(b => dkMatch(b, P, c)).map(b => b.id); };
+
+test('the search reads words and fields, and quotes keep words together', () => {
+  assert.deepEqual(plain(dkParse('Map is:new pri:high "stays blank" owner:me')), { w: ['map', 'stays blank'], is: ['new'], pri: ['high'], area: [], owner: ['me'], from: [], has: [] });
+  assert.deepEqual(plain(dkParse('status:waiting priority:urgent area: from:reach')), { w: ['area:'], is: ['waiting'], pri: ['urgent'], area: [], owner: [], from: ['reach'], has: [] });
+  assert.deepEqual(plain(dkParse('')), { w: [], is: [], pri: [], area: [], owner: [], from: [], has: [] });
+});
+
+test('each field narrows the tickets', () => {
+  assert.deepEqual(find('white'), ['VIT-AAAA1'], 'a word in the description');
+  assert.deepEqual(find('vit-bbbb2'), ['VIT-BBBB2'], 'a ticket number, any capitals');
+  assert.deepEqual(find('is:open'), ['VIT-AAAA1', 'VIT-BBBB2', 'FR-VIT-CC3']);
+  assert.deepEqual(find('is:confirmed'), []);
+  assert.deepEqual(find('is:fixed'), ['VIT-DDDD4']);
+  assert.deepEqual(find('is:replied'), ['VIT-BBBB2']);
+  assert.deepEqual(find('is:unassigned is:open'), ['VIT-BBBB2']);
+  assert.deepEqual(find('pri:urgent'), ['VIT-AAAA1']);
+  assert.deepEqual(find('pri:none'), ['FR-VIT-CC3', 'VIT-DDDD4']);
+  assert.deepEqual(find('pri:urgent pri:high'), ['VIT-AAAA1', 'VIT-BBBB2'], 'two of one field: either');
+  assert.deepEqual(find('area:map'), ['VIT-AAAA1', 'VIT-DDDD4']);
+  assert.deepEqual(find('owner:me'), ['VIT-AAAA1']);
+  assert.deepEqual(find('owner:yal'), ['FR-VIT-CC3'], 'part of a staff member’s name');
+  assert.deepEqual(find('owner:none'), ['VIT-BBBB2', 'VIT-DDDD4', 'VIT-EEEE5']);
+  assert.deepEqual(find('from:reach'), ['FR-VIT-CC3']);
+  assert.deepEqual(find('from:real is:open'), ['VIT-AAAA1', 'VIT-BBBB2']);
+  assert.deepEqual(find('has:shot'), ['VIT-AAAA1']);
+  assert.deepEqual(find('has:note'), ['FR-VIT-CC3']);
+  assert.deepEqual(find('has:known'), ['VIT-EEEE5']);
+  assert.deepEqual(find('has:nonsense'), [], 'an unknown has: matches nothing');
+  assert.deepEqual(find('pascal'), ['VIT-AAAA1'], 'the owner’s name is searched too');
+  assert.deepEqual(find('map white is:new pri:urgent owner:me'), ['VIT-AAAA1'], 'all of them at once');
+});
+
+test('open means neither fixed nor closed, and priority falls back to Unspecified', () => {
+  assert.deepEqual(T.map(dkOpen), [true, true, true, false, false]);
+  assert.equal(dkPri({ staff: { priority: 'Whatever' } }), 'Unspecified');
+  assert.equal(dkPri({}), 'Unspecified');
+});
+
+test('the sort: Urgent first, then by the oldest waiting; any column both ways', () => {
+  const ids = (k, d) => dkSorted(T, k, d, c).map(b => b.id);
+  assert.deepEqual(ids('pri', 1), ['VIT-AAAA1', 'VIT-BBBB2', 'VIT-EEEE5', 'VIT-DDDD4', 'FR-VIT-CC3']);
+  assert.deepEqual(ids('pri', -1), ['VIT-DDDD4', 'FR-VIT-CC3', 'VIT-EEEE5', 'VIT-BBBB2', 'VIT-AAAA1']);
+  assert.deepEqual(ids('age', 1), ['VIT-DDDD4', 'VIT-EEEE5', 'VIT-BBBB2', 'FR-VIT-CC3', 'VIT-AAAA1'], 'oldest first');
+  assert.deepEqual(ids('st', 1), ['VIT-AAAA1', 'VIT-BBBB2', 'FR-VIT-CC3', 'VIT-DDDD4', 'VIT-EEEE5']);
+  assert.deepEqual(ids('own', 1).slice(0, 2), ['VIT-AAAA1', 'FR-VIT-CC3'], 'named owners A to Z, then nobody');
+  assert.deepEqual(ids('ut', -1)[0], 'VIT-BBBB2', 'last change: the player’s reply counts');
+  assert.deepEqual(ids('src', -1)[0], 'FR-VIT-CC3');
+});
