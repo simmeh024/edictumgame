@@ -411,7 +411,7 @@ check('and Ask them to reload writes that reply', await until(async () => /pleas
 check('similar tickets: the one with the same first error', /Similar tickets\s*VIT-SIM02 · Harbour list empty.*the same error/.test(await text(A, '.dk-side')), await text(A, '.dk-side'));
 const side = await text(A, '.dk-side');
 check('the reporter: their nation, how long they had played, their other report', /Nation\s*1\.2M people, 2 cities/.test(side) && /Playing\s*\d+ days when they reported/.test(side) && /1 more:\s*VIT-SIM02/.test(side), side);
-const areaTo = await A.$eval(`#dk-area-${SIM[0]}`, s => [...s.options].map(o => o.value).find(v => v && v !== 'map'));
+const areaTo = await A.$eval(`#dk-area-${SIM[0]}`, s => [...s.options].find(o => o.value && !/map/i.test(o.value + ' ' + o.textContent))?.value);
 await A.selectOption(`#dk-area-${SIM[0]}`, areaTo);
 check('the staff change the area, and the player’s choice is still said', await until(async () => (await tStaff(SIM[0])).area?.stringValue === areaTo) && await until(async () => /The player chose: /.test(await text(A, '.dk-side'))));
 await A.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
