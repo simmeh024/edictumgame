@@ -601,7 +601,7 @@ await O.click(`.dk-acts [data-act="dk-write"][data-st="fixed"][data-id="${tid}"]
 check('Resolve opens the reply to the tester with Fixed chosen', await until(async () => await O.$eval(`#dk-cst-${tid}`, s => s.value).catch(() => '') === 'fixed' && /Reply to the tester/.test(await text(O, '.dk-comp'))));
 await O.fill(`#dk-cx-${tid}`, 'Fixed in the next build. Thank you!');
 await O.click(`[data-act="dk-send"][data-id="${tid}"]`);
-check('marking it fixed says so on the page', await until(async () => /is now marked Fixed, with your reply/.test(await text(O, '.adm-main')), 20000), await text(O, '.adm-main'));
+check('marking it fixed says so on the page', await until(async () => /is now marked Resolved, with your reply/.test(await text(O, '.adm-main')), 20000), await text(O, '.adm-main'));
 check('its resolution and the change are kept in the Reach’s own staff record', await until(async () => (await frGet('bugStaff/' + tid))?.fields?.res?.stringValue === 'fixed', 20000) && !(await defGet('bugStaff/' + tid)));
 const fixed14 = await until(async () => { const f = (await frGet('bugs/' + tid))?.fields; return f?.st?.stringValue === 'fixed' ? f : null; }, 20000);
 check('the report is fixed in the Reach, with the note and the admin who did it', !!fixed14 && /next build/.test(fixed14.note.stringValue) && fixed14.uby.stringValue === uidO);
@@ -617,10 +617,10 @@ await P.addInitScript(() => { window.__toastsSeen = []; new MutationObserver(ms 
 await goTo(P, 'nation');
 await P.reload(); await ready(P);
 await until(async () => (await reg(P)) === FR && (await who(P)).in === true, 30000);
-check('the tester is told theirs is fixed', await until(async () => /Your bug report “.+” is now marked Fixed/.test(await toasts(P)), 25000), await toasts(P));
+check('the tester is told theirs is fixed', await until(async () => /Your bug report “.+” is now marked Resolved/.test(await toasts(P)), 25000), await toasts(P));
 await goTo(P, 'bugs');
 await until(async () => (await view(P)) === 'bugs', 15000);
-check('and their own page shows it Fixed, with the team’s note', await until(async () => { const t = await text(P, '.bg-mine'); return t.includes('Fixed ' + tid) && /The Edictum team.*Fixed in the next build/s.test(t); }, 20000), await text(P, '.bg-mine'));
+check('and their own page shows it Fixed, with the team’s note', await until(async () => { const t = await text(P, '.bg-mine'); return t.includes('Resolved ' + tid) && /The Edictum team.*Fixed in the next build/s.test(t); }, 20000), await text(P, '.bg-mine'));
 await P.screenshot({ path: OUT + '/forbidden-bug-fixed.png', fullPage: true });
 
 /* home again, and the button goes with the session */
