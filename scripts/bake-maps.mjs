@@ -39,7 +39,7 @@ export function mapKit(source,region,win={},tables=false){
   const gen='genMap()';
   const code=PARTS.map(([a,b])=>cut(source,a,b)).join('\n')+'\n'+hash[0]+'\n'+
     (tables?'const MAP='+gen+';\n'+key[0]+'\n'+TABLES.map(([a,b])=>cut(source,a,b)).join('\n')+'\n':'')+
-    'return {REG,REG_MER,MAP_COLS,MAP_ROWS,CHART_COLS,CHART_ROWS,ids:REGIONS.map(r=>r.id),generate:()=>'+(tables?'MAP':gen)+
+    'return {REG,REG_MER,MAP_COLS,MAP_ROWS,CHART_COLS,CHART_ROWS,ids:REGIONS.map(r=>r.id),fr:REGION_FR.id,generate:()=>'+(tables?'MAP':gen)+
     ',chartOf:()=>REG_MER?embedLegacy(legacyMap()):genChartMap(REG),frontOf:()=>genFrontMap(),FRONT_ROWS,FRONT_N'+
     ',bakedMap,mapLevels,mapUnpack,mapSum,genGeom,mapBiomes,bakedTab'+(tables?',BIOME,IRON_DEP':'')+'};';
   const store={'statehood.nation.v1':JSON.stringify({name:'Baker',reg:region})};
@@ -102,9 +102,12 @@ function bakeRegion(source,kit,m){
 }
 // The deposits' hexes in order, from an IRON_DEP table.
 const depList=a=>{const out=[];for(let i=0;i<a.length;i++)if(a[i])out.push(i);return out;};
-// only: the regions to bake (the server's game model needs Cloudspine's alone: tools/exile-source.mjs); all by default
+// only: the regions to bake (the server's game model needs Cloudspine's alone: tools/exile-source.mjs); every region in
+// REGIONS by default. The Forbidden Reach (kit.fr) is in no list and never in the default: its map is baked only when
+// asked for by name, into a file of its own that only a page in the Reach loads (reachScript, build.py's maps-reach).
 export function bakeMaps(source,only=null){
-  const ids=mapKit(source,'meridian').ids.filter(id=>!only||only.includes(id)),r={};
+  const kit0=mapKit(source,'meridian'),all=kit0.fr?kit0.ids.concat([kit0.fr]):kit0.ids;
+  const ids=only?all.filter(id=>only.includes(id)):kit0.ids,r={};
   for(const id of ids){
     const kit=mapKit(source,id,{},true);
     if(kit.REG.id!==id)throw new Error(`bake-maps: could not set up region ${id}`);
@@ -121,8 +124,17 @@ export function bakeMaps(source,only=null){
   return {v:1,r};
 }
 export function mapsScript(data){return 'window.__edictum&&(window.__edictum.maps='+JSON.stringify(data)+');\n';}
+// The Forbidden Reach's map (Operation Initium Maxima, 11 December 2026). Its page used to generate the whole map on every
+// load (about half a second on a laptop, two on a phone at 4x). It is baked like the others but into its own file, which
+// the page loader fetches only in a tab that is in the Reach (build.py, game_loader's '@reach'): it runs after maps.js and
+// adds its entry there. The real maps file stays exactly as it was, and the Reach's shape is still not sent to every player.
+export function reachScript(source){
+  const id=mapKit(source,'meridian').fr,data=bakeMaps(source,[id]);
+  if(!data.r[id])throw new Error('bake-maps: the Forbidden Reach was not baked');
+  return 'window.__edictum&&(function(E){var M=E.maps;if(!M||M.v!==1||!M.r)M=E.maps={v:1,r:{}};M.r['+JSON.stringify(id)+']='+JSON.stringify(data.r[id])+';})(window.__edictum);\n';
+}
 if(process.argv[1]===fileURLToPath(import.meta.url)){
   process.stdin.setEncoding('utf8');
   let source='';for await(const chunk of process.stdin)source+=chunk;
-  process.stdout.write(mapsScript(bakeMaps(source)));
+  process.stdout.write(process.argv.includes('--reach')?reachScript(source):mapsScript(bakeMaps(source)));
 }
