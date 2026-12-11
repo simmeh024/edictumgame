@@ -244,8 +244,8 @@ deploy, also when it failed (`if: always()`, `continue-on-error`: it never fails
 
 ### Closing by itself; after Closed, a new report
 
-`scripts/bug-train.mjs` also tidies, after each deploy and from the staff alerts job (`jobs/stats/alerts.mjs`, a few
-times a day):
+`scripts/bug-train.mjs` also tidies, after each deploy (both databases) and from the staff alerts job
+(`jobs/stats/alerts.mjs`, a few times a day; the real world's tickets only, as no job reads the Reach's database):
 
 - a **Resolved** ticket closes after 5 days (quietly: the conversation and the staff log say so);
 - a ticket **Waiting for player** closes after 7 days (`deskConfig/sla.w`) without an answer, with a letter saying so;

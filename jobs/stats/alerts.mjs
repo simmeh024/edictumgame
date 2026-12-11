@@ -25,10 +25,9 @@ const now = Number(opt('--now')) || Date.now();
 const report = await runAlerts(getFirestore(), { now, webhook: process.env.STAFF_ALERT_WEBHOOK || '',
   site: process.env.SITE_URL || 'https://edictumgame.com', Timestamp });
 /* and the bug desk's tidying (scripts/bug-train.mjs, docs/bug-desk.md part 4): Resolved tickets close after five days,
-   unanswered Waiting for player after seven, tickets On train whose fix is already live are Resolved; in both databases */
-report.bugDesk = [];
-for (const [label, db] of [['(default)', getFirestore()], ['forbidden', getFirestore('forbidden')]]) {
-  try { report.bugDesk.push(await runBugTrain(db, { now, house: true, Timestamp, label })); }
-  catch (e) { report.bugDesk.push({ db: label, failed: String((e && e.message) || e).slice(0, 300) }); }
-}
+   unanswered Waiting for player after seven, tickets On train whose fix is already live are Resolved. The real world's
+   tickets only: a job never reads the Reach's database (test/forbidden-real.test.mjs), whose tickets the deploy's own
+   step tidies */
+try { report.bugDesk = await runBugTrain(getFirestore(), { now, house: true, Timestamp, label: '(default)' }); }
+catch (e) { report.bugDesk = { failed: String((e && e.message) || e).slice(0, 300) }; }
 console.log(JSON.stringify(report, null, 1));
