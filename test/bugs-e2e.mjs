@@ -392,6 +392,49 @@ check('a ticket Waiting for player closes itself after seven days without an ans
 for (const id of [TR, 'VIT-WAIT1']) await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/bugs/${id}`, { method: 'DELETE', headers: { authorization: 'Bearer owner' } });
 await B.reload(); await ready(B); await nav(B, 'bugs');
 
+// part 5, context and overview: an old build, similar tickets, the reporter, the area, Copy for Claude, the dashboard,
+// the board and one queue
+const SIM = ['VIT-SIM01', 'VIT-SIM02'], numOf = f => Number(f?.integerValue ?? f?.doubleValue ?? 0);
+const envOf = n => `Game version: 0123456789\nBrowser: Chrome\nNation: 1.2M people, 2 cities, founded 1 Dec 2026\nRecent errors: TypeError: harbour is undefined at game.js:${120 + n}:7`;
+for (const [i, id] of SIM.entries()) await owner('bugs/' + id, { by: S_('p-sim'), ti: S_(i ? 'Harbour list empty' : 'Harbours vanish on the map'), x: S_('After a reload.'), where: S_('map'), often: S_('always'), env: S_(envOf(i)), t: T_(Date.now() - (3 - i) * H), st: S_('new'), name: S_('Simland') });
+if (await A.$('[data-act="dk-close"]:visible')) await A.click('[data-act="dk-close"]:visible');
+await A.click('[data-act="dk-view"][data-v="all"]'); await A.click('[data-act="bga-refresh"]');
+const sim1 = `#dk-rows .dk-r[data-id="${SIM[0]}"]`;
+await A.waitForSelector(sim1); await A.click(sim1 + ' .dk-ti'); await A.waitForSelector('.dk-tk');
+check('a report sent from an older build says so', /Old build Sent from build 0123456789; the game is now on [0-9a-f]{6,}/.test(await text(A, '.dk-tk')), await text(A, '.dk-old'));
+await A.click(`[data-act="dk-reload-ask"][data-id="${SIM[0]}"]`);
+check('and Ask them to reload writes that reply', await until(async () => /please reload the page/.test(await A.$eval(`#dk-cx-${SIM[0]}`, t => t.value))));
+check('similar tickets: the one with the same first error', /Similar tickets\s*VIT-SIM02 · Harbour list empty.*the same error/.test(await text(A, '.dk-side')), await text(A, '.dk-side'));
+const side = await text(A, '.dk-side');
+check('the reporter: their nation, how long they had played, their other report', /Nation\s*1\.2M people, 2 cities/.test(side) && /Playing\s*\d+ days when they reported/.test(side) && /1 more:\s*VIT-SIM02/.test(side), side);
+const areaTo = await A.$eval(`#dk-area-${SIM[0]}`, s => [...s.options].map(o => o.value).find(v => v && v !== 'map'));
+await A.selectOption(`#dk-area-${SIM[0]}`, areaTo);
+check('the staff change the area, and the player’s choice is still said', await until(async () => (await tStaff(SIM[0])).area?.stringValue === areaTo) && await until(async () => /The player chose: /.test(await text(A, '.dk-side'))));
+await A.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
+await A.click('.dk-more summary'); await A.click(`[data-act="dk-copy"][data-id="${SIM[0]}"]`);
+let brief = '';
+await until(async () => { brief = (await A.evaluate(() => navigator.clipboard.readText()).catch(() => '')) || await A.$eval(`#dk-copy-${SIM[0]}`, x => x.value).catch(() => ''); return /Edictum bug report VIT-SIM01/.test(brief); });
+check('Copy for Claude: the ticket as a brief, without the player’s account or nation', /^Edictum bug report VIT-SIM01: Harbours vanish on the map/.test(brief) && /- Recent errors: TypeError: harbour is undefined/.test(brief) && !/p-sim|Simland|1\.2M people/.test(brief), brief.slice(0, 400));
+await A.click('[data-act="dk-close"]:visible');
+await A.click('[data-act="dk-view"][data-v="dash"]'); await A.waitForSelector('.dk-dash');
+check('the dashboard: the figures, and a day a column', /Open\s*\d+/.test(await text(A, '.dk-tiles')) && /First reply, median/.test(await text(A, '.dk-tiles')) && (await A.$$('.dk-ch-hit')).length === 30, await text(A, '.dk-tiles'));
+await A.hover('.dk-ch-hit[data-d="Today"]');
+check('pointing at today shows its numbers', await until(async () => /Today\s*\d+ new\s*\d+ resolved or closed/.test(await text(A, '.dk-tip'))), await text(A, '.dk-tip'));
+await A.screenshot({ path: OUT + '/bug-desk-dashboard.png', fullPage: true });
+await A.click('[data-act="dk-dash-area"][data-k="map"]');
+check('Open by area lists those tickets, by the area the staff chose', await until(async () => !!(await A.$(`#dk-rows .dk-r[data-id="${SIM[1]}"]`)) && !(await A.$(`#dk-rows .dk-r[data-id="${SIM[0]}"]`))));
+await A.fill('#dk-q', '');
+await A.click('[data-act="dk-view"][data-v="board"]');
+await A.waitForSelector(`.dk-col[data-st="new"] .dk-card[data-id="${SIM[1]}"]`);
+await A.dragAndDrop(`.dk-card[data-id="${SIM[1]}"]`, '.dk-col[data-st="investigating"]');
+check('the board: a card dragged to Investigating is set so', await until(async () => (await tGet(SIM[1])).st?.stringValue === 'investigating') && !!(await until(() => A.$(`.dk-col[data-st="investigating"] .dk-card[data-id="${SIM[1]}"]`))));
+await A.screenshot({ path: OUT + '/bug-desk-board.png', fullPage: true });
+check('and the team’s first answer is timed, for the dashboard', await until(async () => numOf((await tStaff(SIM[1])).fa) > 0), JSON.stringify(await tStaff(SIM[1])));
+await A.click('[data-act="dk-view"][data-v="queue"]');
+check('one queue: the bug reports with the help queries, emails and player reports', await until(async () => /Bug report\s*Harbours vanish on the map/.test(await text(A, '.dk-q')) && /Everything \d+/.test(await text(A, '.dk-qt'))), await text(A, '.dk-q'));
+for (const id of SIM) for (const c of ['bugs', 'bugStaff']) await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/${c}/${id}`, { method: 'DELETE', headers: { authorization: 'Bearer owner' } });
+await A.click('[data-act="dk-view"][data-v="open"]'); await A.click('[data-act="bga-refresh"]');
+
 // the player deletes a report, screenshot and all
 await B.click(`[data-act="bg-del"][data-id="${bugId}"]`);
 await B.click(`[data-act="bg-del-yes"][data-id="${bugId}"]`);

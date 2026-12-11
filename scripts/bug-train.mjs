@@ -96,7 +96,7 @@ export async function runBugTrain(db, { now = Date.now(), deploy = null, house =
       batch.update(ref, { st: 'fixed', ut: ts(now), uby: BY, responseAt: null });
       letter({ x: '', st: 'fixed', kind: 'live' });
       said('Status: Resolved. The fix is in the game.');
-      batch.set(db.doc('bugStaff/' + p.id), { dep: '', log: logged(staff, 'the fix went live with the update: resolved', now) }, { merge: true });
+      batch.set(db.doc('bugStaff/' + p.id), { dep: '', rs: now, log: logged(staff, 'the fix went live with the update: resolved', now) }, { merge: true });
       if (t.kid && !known.has(t.kid)) { known.add(t.kid); batch.set(db.doc('known/' + t.kid), { st: 'fixed', ut: ts(now) }, { merge: true }); }
       report.resolved.push(p.id); n += 4;
     } else if (p.do === 'error') {

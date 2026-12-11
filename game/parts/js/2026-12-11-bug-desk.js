@@ -23,6 +23,8 @@ const dkPri=b=>{const p=b&&b.staff&&b.staff.priority;return DK_PRI.includes(p)?p
 const dkOwn=b=>String((b&&b.staff&&b.staff.own)||'');
 const dkOpen=b=>!!b&&!['fixed','closed','resolved'].includes(b.st);
 const dkLast=b=>Math.max(b.t||0,b.ut||0,b.responseAt||0);
+/* the ticket's area: the staff's choice (bugStaff.area, part 5) over the page the player named */
+const dkWhere=b=>String((b&&b.staff&&b.staff.area)||(b&&b.where)||'');
 /* the search box: plain words must all appear somewhere in the ticket; field:value narrows it (is:, pri:, area:,
    owner:, from:, has:; status: and priority: are the long names). Quotes keep words together. */
 function dkParse(q){
@@ -38,11 +40,11 @@ function dkParse(q){
 function dkMatch(b,P,c){
   for(const s of P.is)if(s==='open'?!dkOpen(b):/^repl/.test(s)?!b.responseAt:s==='unassigned'?!!dkOwn(b):(DK_IS[s]||s)!==b.st)return false;
   if(P.pri.length&&!P.pri.some(p=>dkPri(b)===DK_PRI_WORD[p]))return false;
-  if(P.area.length){const a=(String(b.where||'')+' '+String(c.area(b.where)||'')).toLowerCase();if(!P.area.some(x=>a.includes(x)))return false;}
+  if(P.area.length){const a=(dkWhere(b)+' '+String(c.area(dkWhere(b))||'')).toLowerCase();if(!P.area.some(x=>a.includes(x)))return false;}
   if(P.owner.length){const o=dkOwn(b);if(!P.owner.some(x=>x==='me'?!!o&&o===c.me:x==='none'||x==='nobody'?!o:!!o&&String(c.who(o)||'').toLowerCase().includes(x)))return false;}
   if(P.from.length&&!P.from.some(x=>/^(reach|fr|forbidden)/.test(x)?!!b.fr:/^real/.test(x)?!b.fr:false))return false;
   for(const h of P.has)if(/^(shot|screenshot|picture|img|image)$/.test(h)?!b.img:/^repl/.test(h)?!b.responseAt:/^note/.test(h)?!(b.staff&&b.staff.notes):/^known/.test(h)?!b.kid:true)return false;
-  if(P.w.length){const hay=[b.id,b.ti,b.x,b.name,b.where,c.area(b.where),c.who(dkOwn(b)),b.staff&&b.staff.assignee].join(' ').toLowerCase();if(!P.w.every(w=>hay.includes(w)))return false;}
+  if(P.w.length){const hay=[b.id,b.ti,b.x,b.name,b.where,c.area(dkWhere(b)),c.who(dkOwn(b)),b.staff&&b.staff.assignee].join(' ').toLowerCase();if(!P.w.every(w=>hay.includes(w)))return false;}
   return true;
 }
 function dkSortKey(b,k,c){
@@ -51,7 +53,7 @@ function dkSortKey(b,k,c){
   if(k==='st')return DK_ST_ORDER.indexOf(b.st);
   if(k==='pri'){const i=DK_PRI.indexOf(dkPri(b));return i<0?9:i;}
   if(k==='own')return String(c.who(dkOwn(b))||'~').toLowerCase();
-  if(k==='area')return String(c.area(b.where)||'~').toLowerCase();
+  if(k==='area')return String(c.area(dkWhere(b))||'~').toLowerCase();
   if(k==='src')return b.fr?1:0;
   if(k==='age')return b.t||0;
   if(k==='due')return dkDueKey(b,c.now);
@@ -83,7 +85,7 @@ const DK_COLS=[
   {k:'st',l:'Status',on:true,v:b=>dkStPill(b)},
   {k:'pri',l:'Priority',on:true,v:b=>dkPriPill(b)},
   {k:'own',l:'Owner',on:true,v:(b,c)=>{const o=dkOwn(b);return o?esc(c.who(o)):'<span class="hint">None</span>';}},
-  {k:'area',l:'Area',on:true,v:(b,c)=>esc(c.area(b.where))},
+  {k:'area',l:'Area',on:true,v:(b,c)=>esc(c.area(dkWhere(b)))},
   {k:'src',l:'From',on:false,v:b=>b.fr?'Forbidden Reach':'Real regions'},
   {k:'age',l:'Age',on:true,v:(b,c)=>`<span title="${esc(adminTime(b.t))}">${esc(dkAge(b.t,c.now))}</span>`},
   {k:'ut',l:'Last change',on:false,v:b=>esc(rel(dkLast(b)))}];
@@ -249,11 +251,14 @@ function bgaItem(b){
       ${b.st==='fixed'||b.st==='train'?'':`<button type="button" class="btn ghost small" data-act="dk-write" data-m="reply" data-st="fixed" data-id="${id}">Resolve</button>`}
       ${b.st==='closed'?'':`<button type="button" class="btn ghost small" data-act="dk-write" data-m="reply" data-st="closed" data-id="${id}">Close</button>`}
       <details class="dk-more"><summary class="btn ghost small">More</summary><div class="dk-more-b">
+        <button type="button" class="btn ghost small" data-act="dk-copy" data-id="${id}">Copy for Claude</button>
         ${fr?'':`<button type="button" class="btn ghost small" data-act="admin-inspect" data-id="${esc(b.by)}">Inspect the player</button><button type="button" class="btn ghost small" data-act="kba-from" data-id="${id}">Add to known bugs</button>`}
         ${S.isOwner?`<button type="button" class="btn ghost small adm-danger" data-act="bga-del" data-id="${id}">Delete the ticket</button>`:''}</div></details></div>
     ${BGA.ask===b.id?`<div class="adm-ask"><p>Delete this report for good, with its screenshot? The player no longer sees it either.</p><div class="row"><button type="button" class="btn danger small" data-act="bga-del-yes" data-id="${id}">Yes, delete</button><button type="button" class="btn ghost small" data-act="bga-del-no">Cancel</button></div></div>`:''}
+    ${dkCopyBox(b)}
     <div class="dk-tk-b"><div class="dk-tk-main">
       <p class="hint">${esc(bgWhereLabel(b.where))} · ${esc(BG_OFTEN[b.often]||'')} · reported ${esc(rel(b.t))}${b.ut?` · changed ${esc(rel(b.ut))}`:''}</p>
+      ${dkOldHtml(b)}
       <blockquote class="adm-quote">${esc(b.x)}</blockquote>
       ${dkShot(b)}
       <details class="bga-env"><summary>Technical details</summary><dl>${bgEnvRows(b.env).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></details>
@@ -267,16 +272,17 @@ function bgaItem(b){
       <dt><label for="dk-pri-${id}">Priority</label></dt><dd><select class="input dk-pri" id="dk-pri-${id}" data-id="${id}">${['Unspecified',...DK_PRI].map(p=>`<option value="${p}"${dkPri(b)===p?' selected':''}>${p==='Unspecified'?'None':p}</option>`).join('')}</select></dd>
       ${dkImpUrg(b)}
       <dt><label for="dk-own-${id}">Owner</label></dt><dd><select class="input dk-own" id="dk-own-${id}" data-id="${id}"><option value="">Nobody yet</option>${staffOpts}</select>${!own&&b.staff&&b.staff.assignee?`<p class="hint">Earlier noted as: ${esc(b.staff.assignee)}</p>`:''}</dd>
-      <dt>Area</dt><dd>${esc(c.area(b.where))}</dd>
+      ${dkAreaProp(b,c)}
       <dt>How often</dt><dd>${esc(BG_OFTEN[b.often]||'Not given')}</dd>
       <dt>Reported</dt><dd>${esc(adminTime(b.t))}</dd>
       <dt>Last change</dt><dd>${esc(rel(dkLast(b)))}</dd>
       ${dkClockProps(b,c.now)}</dl>
       <h3 class="dk-h3">${fr?'On the tester’s page':'On the player’s page'}</h3><p class="hint dk-pnote">${b.note?esc(b.note):'No note from the team yet.'}</p>
       ${fr?`<p class="hint">${b.kid?'On the Reach’s own known bugs, which its testers see beside their form.':'Replies and status changes are sent in a system letter inside the Reach. Confirming it lists it on the Reach’s own known bugs, never on the public list.'}</p>`:''}
-      <h3 class="dk-h3">Reporter</h3>${fr?`<p class="hint"><b>${esc(b.name||'No test nation yet')}</b> · a test nation of the Forbidden Reach · test account <code>${esc(String(b.by||'').slice(0,8))}…</code></p>`:`<p class="hint">${admhWho(b)}</p>`}
+      <h3 class="dk-h3">Reporter</h3>${fr?`<p class="hint"><b>${esc(b.name||'No test nation yet')}</b> · a test nation of the Forbidden Reach · test account <code>${esc(String(b.by||'').slice(0,8))}…</code></p>`:`<p class="hint">${admhWho(b)}</p>`}${dkReporter(b,BGA.list||[])}
       ${fr?'':`<h3 class="dk-h3">Known bug</h3>${b.kid?`<p class="hint">Linked to: ${esc(((KB.list||[]).find(k=>k.id===b.kid)||{}).ti||b.kid)} · ${(BGA.list||[]).filter(x=>x.kid===b.kid).length} linked tickets loaded</p>`
         :`<div class="row"><label class="sr-only" for="bga-link-${id}">Link to a known bug</label><select class="input dk-keep" id="bga-link-${id}"><option value="">Choose a known bug</option>${(KB.list||[]).map(k=>`<option value="${esc(k.id)}"${DESK.sel['bga-link-'+b.id]===k.id?' selected':''}>${esc(k.ti)}</option>`).join('')}</select><button type="button" class="btn ghost small" data-act="bga-link" data-id="${id}">Link duplicate</button></div>`}`}
+      ${dkSimHtml(b)}
     </aside></div></article>`;
 }
 function dkWho2(u){const w=typeof stfWho==='function'?stfWho(u):null;return w&&w.name?w.name:'this account';}
