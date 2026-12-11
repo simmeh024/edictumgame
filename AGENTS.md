@@ -37,7 +37,9 @@ reload; a tab where the player is typing waits until they are done.
   (`scripts/deploy-newest.mjs`).
 - Repository variables: `DEPLOY_SLOTS` (hours of the day in UTC, default `0,6,12,18`; `off` = every merge deploys, as
   before; if you change the hours, change `BELL_SCHEDULE` in `functions/train-bell.js` too), `TRAIN_BELL` (`on` creates
-  `trainBell`; it needs the Firebase secret `GITHUB_TRAIN_TOKEN`), `WARM_INSTANCES` (`off` drops the kept instances).
+  `trainBell`; it needs the Firebase secret `GITHUB_TRAIN_TOKEN`, readable by the deploy's service account, or the whole
+  deploy stops with "Permission 'secretmanager.secrets.get' denied": then set `TRAIN_BELL` to `off`, run Deploy again
+  and tell the owner, README.md "Switching the bell on" step 3), `WARM_INSTANCES` (`off` drops the kept instances).
 
 ## Editing the game: `game/parts`, not `game/edictum.html`
 

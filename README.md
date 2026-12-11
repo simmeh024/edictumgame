@@ -1060,9 +1060,16 @@ Switching the bell on, once:
 1. Make a fine-grained token on GitHub (**Settings** → **Developer settings** → **Fine-grained tokens** →
    **Generate new token**): repository access only `simmeh024/edictumgame`, permission **Actions: Read and write**,
    nothing else. It can start and read workflows but cannot change code.
-2. Store it in Firebase: `npx firebase functions:secrets:set GITHUB_TRAIN_TOKEN --project edictum-b30de`, and paste the
-   token when asked.
-3. Add the repository variable `TRAIN_BELL` with the value `on` (step 6). The next deploy creates `trainBell`.
+2. Store it in Firebase from a folder of this repository with its packages installed (`npm ci`; elsewhere `npx` finds
+   no `firebase`): `npx firebase functions:secrets:set GITHUB_TRAIN_TOKEN --project edictum-b30de`. Type the name as it
+   is and paste the token when it asks for the value, never on the command line.
+3. Let the deploy's service account use that secret. Without it the whole deploy stops with "Permission
+   'secretmanager.secrets.get' denied" (11 December 2026). In the Google Cloud console: **Security** → **Secret
+   Manager** → `GITHUB_TRAIN_TOKEN` → **Permissions** → **Grant access**; principal
+   `firebase-adminsdk-…@edictum-b30de.iam.gserviceaccount.com` (the account of step 5), role **Secret Manager
+   Admin**. That holds for this one secret only, and lets the deploy read it and give the functions access to it.
+4. Add the repository variable `TRAIN_BELL` with the value `on` (step 6). The next deploy creates `trainBell`. If a
+   deploy fails over the secret, set `TRAIN_BELL` to `off` and run Deploy again: the rest goes live without the bell.
 
 Until then the back-up crons and merges start the slots' deploys, later than the slot's time when GitHub skips its
 cron and nobody merges. To use other times, add the repository variable `DEPLOY_SLOTS` with the hours of the day in UTC
