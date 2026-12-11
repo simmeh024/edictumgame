@@ -54,6 +54,13 @@ save to); `functions/civic.js` (the save permit calls `rsSettle`); `functions/al
    land credits earned (`landEarned`), so the map, the land office on the map and Settings › Land all agree at once.
    Gains paused in Settings › Land hold the stored credits back here too; with automatic spending on, new credits may
    be claimed on the map before they can be signed over, and the box says so. The laboratory must be at work.
+   **At the land limit** (since 11 Dec 2026: a nation may hold at most 7,000 hexes, `HEX_MAX`, and keeps at most 7,000
+   claims, `CLAIM_MAX`) the land office pays **10 land credits for 1 RC** (`RS_RULES.lzPer`), counted apart in
+   `n.nrp.lz`. A claim, a landing party or the engineers' reclamation past the limit is refused with the reason, and the
+   refusal on the map (the claim panel, the land box, the Nation page's notice) offers the swap with a button
+   (`game/parts/js/2026-12-11-hex-cap.js`: `rsCapRate`, `rsLandPer`, `landCapHTML`). The limit's rate needs a record that
+   shows at least `RS_RULES.lzMin` (6,000) hexes, its core, claims and conquests (`rsRecHexes`), as the server checks;
+   a nation that holds its land without it on record (bought from others) gets the usual 25.
 4. **The research tree.** Three tracks (Trade, Growth, War), each 24 tiers in six eras (Foundations I–IV,
    Industrialisation V–VIII, Modernisation IX–XII, National Excellence XIII–XVI, International Leadership XVII–XX,
    Golden Age XXI–XXIV), five technologies a tier: the tier's milestone (from the design's table) and four
@@ -315,6 +322,7 @@ owner plays (`rsLoDue`): it is as of the owner's last save. Tests: `test/stats-r
 | `q` | studies `[index, start, end, paid, halved, saved]` |
 | `gr` | grants received (`f` the founding grant, `a`–`d` letters') |
 | `lx` | land credits signed over to the laboratory in all (the land office, 25 to 1 RC) |
+| `lz` | land credits signed over at the land limit (the land office, 10 to 1 RC) |
 | `ch` | Grand Challenges `{id: {s, g, u, h, d}}` |
 | `ap` | RC pledged to alliance projects `[{t, a, q}]` |
 | `lc`, `dc`, `rp` | licences taken, a research committee, a science report |
@@ -342,6 +350,9 @@ server's clock before it signs the save:
   `budgetOf` and `popMarkCredits`, plus `RS_LC_FREE`, 4,000, for milestones, cities, achievements, provinces, riddles,
   the outfitters and the bureau); what is new buys credits earned at `RS_LC_PER` (25) land credits to one. Land credits
   themselves live in the private half, which the server never sees, so this bound is what keeps the exchange honest;
+- land credits signed over at the land limit (`lz`) never fall either, and buy credits earned at `RS_LZ_PER` (10) to
+  one; what is new needs a record of at least `RS_LZ_MIN` (6,000) hexes by `rsRecordHexes` (16, its claims and its
+  conquests), and `lx` and `lz` together stay within `rsLandMax` (what is new in `lz` gives way first);
 - a new technology must follow its prerequisites and gates and be paid for (spent grows by at least its price less
   25%); one of Tier V or above must come from a study the saved record already held, finished by the server's time;
 - a study must start after the saved record, last at least half its full time (`RS_Q_MIN`: emergency funding and the

@@ -805,9 +805,10 @@ w:[
 ]};
 /* the rules the server holds the research to (functions/research-rules.js; test/research.test.mjs checks they agree).
    rk: the share of the credits a day a nation keeps; the rest goes on the laboratory's running costs (the owner,
-   24 Nov 2026: "it needs a bit of a nerf", a fifth off everything) */
+   24 Nov 2026: "it needs a bit of a nerf", a fifth off everything). lcPer: land credits the land office takes for one
+   Research Credit; lzPer: the same once nothing more can be claimed (HEX_MAX), for a record of lzMin hexes or more */
 const RS_RULES={rk:0.8,avg:[5,8,12,18,25,35,48,65,85,110,140,175,220,275,340,420,480,550,630,720,820,930,1050,1200],t1:[10,2,3,4,6],mul:[0,0.7,0.85,1,1.05],
-  eraHours:[0,2,6,12,24,36],discMax:0.25,intlMax:0.3,domMax:0.15,edMax:0.3,qMin:0.5,qMax:3,inst:[0,10,20,35,50,75,110,155,230],grants:{f:12},skew:120000,lcPer:25,lcFree:4000};
+  eraHours:[0,2,6,12,24,36],discMax:0.25,intlMax:0.3,domMax:0.15,edMax:0.3,qMin:0.5,qMax:3,inst:[0,10,20,35,50,75,110,155,230],grants:{f:12},skew:120000,lcPer:25,lcFree:4000,lzPer:10,lzMin:6000};
 const RS_TRACKS=[{k:'t',n:'Trade',ico:'scales',al:'trade'},{k:'g',n:'Growth',ico:'leaf',al:'culture'},{k:'w',n:'War',ico:'swords',al:'def'}];
 const RS_ERAS=[['Foundations',1,4],['Industrialisation',5,8],['Modernisation',9,12],['National Excellence',13,16],['International Leadership',17,20],['Golden Age',21,24]];
 const RS_N=360,RS_TIERS=24,RS_PER=5,RS_TN=120;
@@ -917,6 +918,8 @@ function rsCleanP(d){
   o.re=Math.round(rsNum(d.re,0,1e9)*100)/100;o.rs=Math.round(rsNum(d.rs,0,1e9)*100)/100;
   /* lx: land credits signed over to the laboratory in all (landEarned takes them off the land credits earned) */
   {const lx=Math.floor(rsNum(d.lx,0,1e9));if(lx>0)o.lx=lx;}
+  /* lz: those signed over at the land limit's own rate (RS_RULES.lzPer; game/parts/js/2026-12-11-hex-cap.js) */
+  {const lz=Math.floor(rsNum(d.lz,0,1e9));if(lz>0)o.lz=lz;}
   o.q=(Array.isArray(d.q)?d.q:[]).filter(e=>Array.isArray(e)&&Number.isInteger(e[0])&&e[0]>=0&&e[0]<RS_N&&rsNum(e[1],0,9e15)>0&&rsNum(e[2],0,9e15)>=e[1]&&rsNum(e[3],0,1e6)>=0)
     .slice(0,3).map(e=>[e[0],e[1],e[2],e[3],e[4]?1:0,e[5]?1:0]);
   if(typeof d.gr==='string'&&/^[a-z]{0,20}$/.test(d.gr))o.gr=d.gr;
@@ -992,15 +995,16 @@ function rsAccrue(n,now){
    already claimed stays where it is: only credits still to be spent are given up, and the running total (p.lx) comes
    off the land credits earned (landEarned). Gains paused in Settings, Land hold the stored credits back, as they hold
    back the map. The server allows the Research Credits a save buys this way and holds the total to what a nation of
-   that size could ever have earned (functions/research-rules.js, rsLandMax). */
-const rsLandMost=n=>Math.floor(landCredits(n)/RS_RULES.lcPer);
+   that size could ever have earned (functions/research-rules.js, rsLandMax). A nation that can claim no more land
+   (HEX_MAX) gets the limit's own rate, RS_RULES.lzPer, counted apart in p.lz (rsCapRate, rsLandPer). */
+const rsLandMost=n=>Math.floor(landCredits(n)/rsLandPer(n));
 function rsLand(k){
   const n0=S.nation;if(!n0||OBS||PV||!rsOn(n0))return;
   if(!rsActive(n0)){toast(rsIdleWhy(n0)||'The laboratory is not at work.');return;}
-  const per=RS_RULES.lcPer,cr=landCredits(n0);k=Math.floor(Math.min(num0(k),rsLandMost(n0)));
+  const cap=rsCapRate(n0),per=cap?RS_RULES.lzPer:RS_RULES.lcPer,cr=landCredits(n0);k=Math.floor(Math.min(num0(k),Math.floor(cr/per)));
   if(k<1){toast(lcPaused(n0)?`Land credit gains are paused, so the ${fmt0(lcStored(n0))} stored cannot be signed over.`:`The land office needs ${per} land credits for one Research Credit, and ${n0.name} has ${fmt0(cr)}.`);return;}
   const cost=k*per,now=rsNow(),n=clone(n0),p=n.nrp;
-  rsAccrue(n,now);p.lx=rsLandGiven(n0)+cost;p.re=Math.round((p.re+k)*100)/100;
+  rsAccrue(n,now);if(cap)p.lz=rsLandGivenCap(n0)+cost;else p.lx=rsLandGiven(n0)+cost;p.re=Math.round((p.re+k)*100)/100;
   rsLog(n,'lx',cost,k,now);commit(n);
   toast(`${fmt0(cost)} land credits signed over to the laboratory: ${fmt0(k)} Research ${k===1?'Credit':'Credits'}.`);render();
 }
@@ -1190,6 +1194,7 @@ window.addEventListener('edictum:saved',e=>{
     p.k=k.k;if(typeof k.re==='number')p.re=k.re;if(typeof k.rs==='number')p.rs=k.rs;if(typeof k.l==='number')p.l=k.l;
     /* land credits the server would not take: signed over again, so the land office has them back */
     if(typeof k.lx==='number'&&k.lx>=0){if(k.lx>0)p.lx=Math.floor(k.lx);else delete p.lx;}
+    if(typeof k.lz==='number'&&k.lz>=0){if(k.lz>0)p.lz=Math.floor(k.lz);else delete p.lz;}
     p.q=(p.q||[]).filter(q=>!rsHas(kept,q[0]));
     RSV.kept=lost;setTimeout(()=>toast(lost.length?`The Ministry of Science’s auditors could not confirm ${list(lost.map(i=>RS[i].n))} by the server’s clock: it is not researched yet, and its credits are back.`:'The Ministry of Science’s auditors counted your Research Credits by the server’s clock, and corrected them.'),0);
   }
@@ -1797,13 +1802,13 @@ function rsChSVG(id,s,N){
 /* ── Overview ── */
 /* the Overview's land office: what the nation's unspent land credits are worth to the laboratory */
 function rsLandHTML(n,now){
-  const per=RS_RULES.lcPer,cr=landCredits(n),most=rsLandMost(n),given=rsLandGiven(n),work=rsActive(n);
+  const per=rsLandPer(n),cr=landCredits(n),most=rsLandMost(n),given=rsLandGiven(n)+rsLandGivenCap(n),work=rsActive(n),full=rsCapRate(n);
   const opts=[...new Set([1,4,most].filter(q=>q>=1&&q<=most))].sort((a,b)=>a-b);
   const btn=q=>`<button type="button" class="btn ${q===most?'':'ghost '}sm" data-act="rs-land" data-v="${q}"${work?'':' disabled'}>Sign over ${fmt0(q*per)} · ${fmt0(q)} RC</button>`;
   const none=lcPaused(n)?`Land credit gains are paused, so the ${fmt0(lcStored(n))} stored cannot be signed over. ${lhLink('Land settings')}`
     :`${fmt0(cr)} of the ${per} the land office needs for one Research Credit.`;
   return `<section class="section rs-box"><h2 class="h2">The land office</h2>
-    <p class="hint">Land credits your nation would rather not spend on the map can be signed over to the laboratory: ${per} land credits for one Research Credit. The land you already hold stays yours.</p>
+    <p class="hint">${full?`${esc(n.name)} can claim no more land (a nation may hold at most ${HEX_MAX.toLocaleString('en-US')} hexes), so the land office pays more for its land credits: ${per} for one Research Credit, instead of ${RS_RULES.lcPer}. The land you hold stays yours.`:`Land credits your nation would rather not spend on the map can be signed over to the laboratory: ${per} land credits for one Research Credit. The land you already hold stays yours.`}</p>
     <dl class="rs-rate"><div><dt>Land credits to spend</dt><dd class="num">${fmt0(cr)}</dd></div><div class="rs-tot"><dt>Worth to the laboratory</dt><dd class="num">${fmt0(most)} RC</dd></div>${given?`<div class="sub"><dt>Signed over so far</dt><dd class="num">${fmt0(given)}</dd></div>`:''}</dl>
     ${opts.length?`<div class="row">${opts.map(btn).join('')}</div>`:`<p class="hint">${none}</p>`}
     ${work?(opts.length&&n.autoLand?'<p class="hint">New credits are spent on the map automatically, so they may be claimed before you sign them over. '+lhLink('Land settings')+'</p>':''):`<p class="hint">${esc(rsIdleWhy(n)||'The laboratory is not at work.')}</p>`}</section>`;
