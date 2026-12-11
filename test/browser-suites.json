@@ -624,6 +624,14 @@
   "group": 8
  },
  {
+  "suite": "province-borders",
+  "name": "Provinces: Suggest borders, Use these, and the bell's room for one more",
+  "script": "test:province-borders",
+  "functions": false,
+  "fx": false,
+  "group": 3
+ },
+ {
   "suite": "river-names",
   "name": "Naming the rivers a nation holds",
   "script": "test:river-names",

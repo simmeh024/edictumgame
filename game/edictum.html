@@ -6612,6 +6612,21 @@ html.u-lock{overflow:hidden}
 .prv-kh{font-size:12.5px}
 .prv-msg{min-height:1.4em;font-size:13.5px;font-weight:600;color:var(--ink)}
 .prv-msg:empty{min-height:0}
+.prv-mapc.sg{position:static}
+.prv-plan{display:flex;flex-direction:column;gap:9px;padding:14px 16px;background:var(--sheet);border:1px solid var(--rule);border-left:4px solid var(--stamp,var(--accent));border-radius:4px;min-width:0}
+.prv-plan .prv-h3{margin:0}
+.prv-pr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.prv-pl{min-width:84px;font-size:13px;font-weight:600;color:var(--ink-2)}
+.prv-pr .seg-b{padding:7px 10px;font-size:13px}
+.prv-step{display:inline-flex;align-items:center;gap:6px}
+.prv-step .btn{min-width:38px;justify-content:center}
+.prv-sgk{min-width:2ch;text-align:center;font:650 20px/1 var(--f-display)}
+.prv-sgh{font-size:12.5px;margin:0}
+.prv-sgv{display:flex;flex-direction:column;gap:5px;font-size:13.5px}
+.prv-sgv p{margin:0}
+.prv-sgl{list-style:none;margin:2px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px 12px}
+.prv-sgl li{display:flex;flex-direction:column;padding-left:9px;border-left:4px solid var(--pc);font-size:13px;line-height:1.3}
+.prv-sgn{font-weight:650;overflow-wrap:anywhere}
 .prv-side{display:flex;flex-direction:column;gap:10px;padding:16px;background:var(--sheet);border:1px solid var(--rule);border-top:4px solid var(--pc,var(--accent));border-radius:4px;min-width:0}
 .prv-sh{display:flex;align-items:center;gap:14px}
 .prv-sn{font-family:var(--f-display);font-weight:650;font-size:26px;line-height:1.1;margin:2px 0 0;overflow-wrap:anywhere}
@@ -57665,7 +57680,7 @@ const prvProfile=(role,id)=>PRV_CP[role]&&PRV_CP[role].find(x=>x.id===id);
 const PRV_FA={cost:0.06,crime:2,happy:2,civil:2,corrupt:2,edu:2,sci:2,env:2,tour:2,culture:2,mil:2,relig:2,cons:2,safety:2,pr:0.04,ar:0.05,bu:0.12,fd:40};
 const PRV_FAK=Object.keys(PRV_FA);
 const PRV_FXN={pr:'economy',ar:'army',bu:'build times',cost:'construction costs',fd:'food'};
-const PRV={iss:null,notes:[],fd:null,ui:{sel:null,edit:false,tool:'move',msg:'',cur:-1,open:'',pick:'',ren:'',fix:null},memo:{T:null,k:'',v:null},side:new Map(),pop:{k:'',v:null},tpl:null,tplN:-1,cz:''};
+const PRV={iss:null,notes:[],fd:null,ui:{sel:null,edit:false,tool:'move',msg:'',cur:-1,open:'',pick:'',ren:'',fix:null,sg:null},sgMemo:null,memo:{T:null,k:'',v:null},side:new Map(),pop:{k:'',v:null},tpl:null,tplN:-1,cz:''};
 
 /* ── the words ── */
 function prvTermOf(n){const t=n&&n.prov&&PRV_TERMS[n.prov.term];return t||PRV_TERMS.p;}
@@ -58336,13 +58351,13 @@ function prvView(now){
   <div class="figs prv-figs"><div class="fig"><span class="lbl">${esc(T2)}</span><span class="fig-v">${live.length} <span class="prv-of">of ${N.max}</span></span><span class="fig-s">one for every ${PRV_PER} hexes you hold (${N.held})</span></div>
     <div class="fig"><span class="lbl">Largest</span><span class="fig-v prv-fv">${esc(big?big.nm:'')}</span><span class="fig-s">${big?esc(cpFmt(big.pop))+' people, '+prvPct(big.share):''}</span></div>
     <div class="fig"><span class="lbl">Together they do</span><span class="fig-v prv-fv prv-fxs">${fx.length?esc(fx.slice(0,2).join(', ')):'Nothing yet'}</span><span class="fig-s">${fx.length>2?esc(fx.slice(2).join(', ')):dis.length?`${dis.length} disloyal ${esc(prvLow(dis.length===1?prvLtAny(n):prvLtAll(n)))}`:'no figure moves more than 2 points'}</span></div></div>
-  <section class="prv-lay"><div class="prv-mapc">
-    <div class="prv-bar"><button type="button" class="btn${ed?'':' ghost'} small-btn" id="prv-edit" data-act="prv-edit" aria-pressed="${ed}">${ed?'Done editing':'Edit borders'}</button>
+  <section class="prv-lay"><div class="prv-mapc${PRV.ui.sg?' sg':''}">
+    <div class="prv-bar"><button type="button" class="btn${ed?'':' ghost'} small-btn" id="prv-edit" data-act="prv-edit" aria-pressed="${ed}">${ed?'Done editing':'Edit borders'}</button><button type="button" class="btn${PRV.ui.sg?'':' ghost'} small-btn" id="prv-sg" data-act="prv-sg" aria-pressed="${!!PRV.ui.sg}">Suggest borders</button>
       ${ed?`<div class="seg" role="group" aria-label="Editing tool">${[['move','Move hexes'],...(prvHasIsles(T)?[['isle','Move islands']]:[]),['add','New '+t1],['seat','Move seat']].map(([k,l])=>`<button type="button" class="seg-b${tool===k?' on':''}" id="prv-tool-${k}" data-act="prv-tool" data-v="${k}" aria-pressed="${tool===k}">${esc(l)}</button>`).join('')}</div>`:''}
       <label class="prv-selw"><span class="u-sr">Selected ${esc(t1)}</span><select class="input" id="prv-selp">${N.prov.map(x=>`<option value="${x.id}"${x.id===p.id?' selected':''}>${esc(x.nm)}${x.dorm?' (dormant)':''}</option>`).join('')}</select></label></div>
     ${mapBox('prov',ed?' pick':'').replace('<canvas class="map-cv" data-map="prov"',`<canvas class="map-cv" id="prv-cv" tabindex="0" data-map="prov" aria-describedby="prv-kbd"`).replace(/aria-label="Map of [^"]*"/,`aria-label="Map of ${esc(n.name)} by ${esc(t1)}"`)}
-    <p class="hint prv-kh" id="prv-kbd">${ed?toolHint+(olds?` Small dots are old seats, kept from merged ${esc(t2)}.`:''):`Click a hex to select its ${esc(t1)}.`} With the map focused, arrow keys move a cursor and Enter acts on its hex.</p>
-    <p class="u-sr" id="prv-kbd-live" aria-live="polite"></p><p class="prv-msg" id="prv-msg" role="status" aria-live="polite">${esc(PRV.ui.msg)}${fixK?` <button type="button" class="linkish" id="prv-old-fix" data-act="prv-old" data-id="${fixP.id}">Remove ${esc(fixP.nm)}’s old seat${fixK===1?'':'s'}</button>`:''}</p></div>
+    <p class="hint prv-kh" id="prv-kbd">${ed?toolHint+(olds?` Small dots are old seats, kept from merged ${esc(t2)}.`:''):PRV.ui.sg?`The map shows the suggested borders, with each seat as a dot (new ones filled). Click a hex to select its ${esc(t1)} as it is now.`:`Click a hex to select its ${esc(t1)}.`} With the map focused, arrow keys move a cursor and Enter acts on its hex.</p>
+    <p class="u-sr" id="prv-kbd-live" aria-live="polite"></p><p class="prv-msg" id="prv-msg" role="status" aria-live="polite">${esc(PRV.ui.msg)}${fixK?` <button type="button" class="linkish" id="prv-old-fix" data-act="prv-old" data-id="${fixP.id}">Remove ${esc(fixP.nm)}’s old seat${fixK===1?'':'s'}</button>`:''}</p>${PRV.ui.sg?prvSgHTML(n,N):''}</div>
     ${prvSide(n,N,p,now,T)}</section>
   <section class="section"><h2 class="h2">${esc(T2)}</h2><div class="prv-cards">${N.prov.map(x=>prvCard(n,N,x,now,true,T)).join('')}</div></section>
   <section class="section"><h2 class="h2">By population</h2><div class="tbl-wrap"><table class="tbl prv-tbl"><thead><tr><th>${esc(T1)}</th><th class="c-pop">People</th><th class="c-pop">Share</th><th class="c-pop">Area</th><th>Cities</th><th>${esc(prvLtHead(n))}</th><th>Loyalty</th><th>Autonomy</th></tr></thead>
@@ -58350,6 +58365,7 @@ function prvView(now){
     <p class="hint prv-sum">${live.length} ${esc(live.length===1?t1:t2)}, ${esc(cpFmt(N.pop))} people in all: each ${esc(t1)} counts the people of its cities and its share of the countryside, by hexes and what they yield, so together they add up to the nation.</p></section>
   <section class="section prv-how"><h2 class="h2">How ${esc(t2)} work</h2>
     <p><b>Borders.</b> A ${esc(t1)} holds the hexes nearest its seat through your own land. Move single hexes across a border, found a new ${esc(t1)} on any hex, move a seat, or merge two that touch. A merger moves no border: the ${esc(t1)} that remains keeps the other’s seat as an old seat (a small dot while editing) until you remove it from its panel. You may have one ${esc(t1)} for every ${PRV_PER} hexes, up to ${PRV_MAXL}, and each keeps at least ${PRV_MIN} hexes (an island of one hex may be a ${esc(t1)} on its own). A move that would cut a ${esc(t1)} in two is refused: they stay in one piece. Land you gain joins the nearest one; land you lose leaves. If a seat falls in war, it moves to the nearest hex you still hold.</p>
+    <p><b>Suggest borders</b> draws a plan for as many ${esc(t2)} as you choose, and changes nothing until you press Use these. <b>Add to my map</b> keeps every seat and border you have and places only new seats, each in your largest ${esc(t1)}. <b>Redraw everything</b> places every seat again: each ${esc(t1)} you have keeps its name, leader, council, flag and autonomy on the new one it overlaps most, and hexes moved by hand and old seats are cleared. Balance by land or by people evens them out; by cities puts seats on your cities, largest first. A plan’s borders follow hills, mountains, rivers and coasts, and islands of ${PRV_SG_ISLE} hexes or more get a ${esc(t1)} of their own. When your land grows enough for one more, the bell says so.</p>
     <p><b>Across the sea.</b> A strait of up to ${SEA_LINK} sea hexes does not cut a ${esc(t1)}, and neither does a finished shipping connection between two of your cities or a sea tunnel of yours: hexes on either side count as touching, so you can move them across and merge the ${esc(t2)} on both shores. Whole islands are free to belong to any ${esc(t1)}, however far away: use <b>Move islands</b> while editing to move one in a single step.</p>
     <p><b>${esc(prvLtAll(n))}.</b> Each has two traits. A trait works in proportion to its ${esc(t1)}’s share of your people, so ${esc(prvA(prvLow(prvLtAny(n))))} of a third of the nation has a third of the full effect (a Farmer’s food comes from the ${esc(t1)}’s own land). Replacing one in office costs the others 4 loyalty. Loyalty drifts towards a level set by autonomy, their traits, national happiness and whether the ${esc(t1)} is richer than average. Below 25 they are disloyal: their traits count half, and the bell will tell you. What they are called is yours to choose in Customise.</p>
     <p><b>Councils</b> are optional: a ${prvCouncil(n)[0][0]} adds revenue, a ${prvCouncil(n)[1][0]} fights crime, a ${prvCouncil(n)[2][0]} speeds building, each by their skill. Dismissing one costs the ${esc(prvLow(prvLtAny(n)))} 3 loyalty.</p>
@@ -58455,16 +58471,17 @@ const PRV_ZB=7,PRV_ZL=12;
 const prvLensOn=kind=>(kind==='main'||kind==='visit')&&lensKey()==='prov';
 MAP_LAYERS.push({stage:'land',kinds:['main','visit','prov'],draw:M=>{
   const st=prvState(M.T);if(!st.nats.size)return;
-  const g=M.g,T=M.T,hw=M.s*HEX_W,mine=M.kind==='prov',lens=prvLensOn(M.kind);
+  const g=M.g,T=M.T,hw=M.s*HEX_W,mine=M.kind==='prov',lens=prvLensOn(M.kind),PL=mine?prvSgDraw(T):null;
   if(lens||mine){
     const by=new Map();
-    for(const [o,cells] of M.byO){if(!st.nats.has(o)||(mine&&!T.list[o].me))continue;for(const c of cells){const k=st.pv[c];if(k<0)continue;const col=prvTintOf(T,st.all[k]);let a=by.get(col);if(!a)by.set(col,a=[]);a.push(c);}}
+    for(const [o,cells] of M.byO){if(!st.nats.has(o)||(mine&&!T.list[o].me))continue;const pl=PL&&o===PL.i?PL.N:null;for(const c of cells){const p=pl?pl.prov[pl.pv[c]]:st.all[st.pv[c]];if(!p)continue;const col=prvTintOf(T,p);let a=by.get(col);if(!a)by.set(col,a=[]);a.push(c);}}
     g.globalAlpha=mine?0.6:0.78;for(const [col,cells] of by)fillHeld(g,cells,col,HEX_R+0.5);g.globalAlpha=1;
   }
   if(!mine&&hw<PRV_ZB)return;
   const dk=rlfDark(M.col);g.setLineDash([4/M.s,2.6/M.s]);g.lineCap='butt';
   for(const [i,N] of st.nats){
-    const sg=N.seg;if(!sg.length||(mine&&!T.list[i].me&&hw<PRV_ZB))continue;
+    const pl=PL&&i===PL.i,sg=pl?PL.N.seg:N.seg;if(!sg.length||(mine&&!T.list[i].me&&hw<PRV_ZB))continue;
+    if(pl){g.beginPath();for(let k=0;k<sg.length;k+=4){g.moveTo(sg[k],sg[k+1]);g.lineTo(sg[k+2],sg[k+3]);}g.setLineDash([6/M.s,3.4/M.s]);g.strokeStyle=M.col.stamp||M.col.ink;g.lineWidth=2.4/M.s;g.globalAlpha=0.95;g.stroke();g.setLineDash([4/M.s,2.6/M.s]);continue;}
     g.beginPath();let any=false;for(let k=0;k<sg.length;k+=4){const x=sg[k]+sg[k+2],y=sg[k+1]+sg[k+3];if(x<2*M.x0||x>2*M.x1||y<2*M.y0||y>2*M.y1)continue;g.moveTo(sg[k],sg[k+1]);g.lineTo(sg[k+2],sg[k+3]);any=true;}
     if(!any)continue;
     g.strokeStyle=prvMix(T.list[i].col,dk?0.3:-0.52);g.lineWidth=(mine&&T.list[i].me?1.5:1.05)/M.s;g.globalAlpha=mine&&T.list[i].me?0.95:clamp(0.5+(hw-PRV_ZB)*0.05,0.5,0.85);g.stroke();
@@ -58473,16 +58490,17 @@ MAP_LAYERS.push({stage:'land',kinds:['main','visit','prov'],draw:M=>{
 }});
 /* the page's own map: the selected division outlined, seats marked while editing, and the keyboard cursor */
 MAP_LAYERS.push({stage:'over',kinds:['prov'],draw:M=>{
-  const st=prvState(M.T),i=M.T.byId[myId()],N=i===undefined?null:st.nats.get(i);if(!N)return;const g=M.g,p=N.byId.get(PRV.ui.sel);
-  if(p&&p.cells.length){g.beginPath();edgeList(g,p.cells,(a,b)=>b<0||st.pv[b]!==p.gi);g.strokeStyle=M.col.ink;g.lineWidth=2.6/M.s;g.stroke();}
-  if(PRV.ui.edit){for(const q of N.prov){if(q.dorm)continue;q.src.forEach((c,k)=>{g.beginPath();g.arc(MAP.cx[c],MAP.cy[c],k?2.2:3.4,0,Math.PI*2);g.fillStyle=M.col.sheet;g.fill();g.lineWidth=1.3/M.s;g.strokeStyle=M.col.ink;g.stroke();});}}
+  const st=prvState(M.T),i=M.T.byId[myId()],N=i===undefined?null:st.nats.get(i);if(!N)return;const g=M.g,p=N.byId.get(PRV.ui.sel),PL=prvSgDraw(M.T);
+  if(PL){const nw=new Set(PL.info.added.map(x=>x.id));for(const q of PL.N.prov){if(q.dorm||!(q.seat>=0))continue;const k=nw.has(q.id);g.beginPath();g.arc(MAP.cx[q.seat],MAP.cy[q.seat],k?4.2:3.2,0,Math.PI*2);g.fillStyle=k?(M.col.stamp||M.col.ink):M.col.sheet;g.fill();g.lineWidth=1.3/M.s;g.strokeStyle=M.col.ink;g.stroke();}}
+  else if(p&&p.cells.length){g.beginPath();edgeList(g,p.cells,(a,b)=>b<0||st.pv[b]!==p.gi);g.strokeStyle=M.col.ink;g.lineWidth=2.6/M.s;g.stroke();}
+  if(PRV.ui.edit&&!PL){for(const q of N.prov){if(q.dorm)continue;q.src.forEach((c,k)=>{g.beginPath();g.arc(MAP.cx[c],MAP.cy[c],k?2.2:3.4,0,Math.PI*2);g.fillStyle=M.col.sheet;g.fill();g.lineWidth=1.3/M.s;g.strokeStyle=M.col.ink;g.stroke();});}}
   const c=PRV.ui.cur;if(c>=0&&document.activeElement===M.cv){g.beginPath();hexPath(g,c,HEX_R-1.2);g.setLineDash([3/M.s,2/M.s]);g.strokeStyle=M.col.stamp;g.lineWidth=2.4/M.s;g.stroke();g.setLineDash([]);}
 }});
 MAP_LAYERS.push({stage:'top',kinds:['main','visit','prov'],draw:M=>{
   const st=prvState(M.T);if(!st.nats.size)return;const hw=M.s*HEX_W,mine=M.kind==='prov';if(!mine&&hw<PRV_ZL)return;
   const g=M.g,boxes=M.boxes||[],fs=mine?clamp(9+hw*0.08,10,12.5):clamp(8.5+(hw-PRV_ZL)*0.08,9,11.5);
   g.font=`600 ${fs.toFixed(1)}px ${MAP_FONT}`;g.textAlign='center';g.textBaseline='alphabetic';try{g.letterSpacing='0.9px';}catch(e){}
-  const list=[];for(const [i,N] of st.nats){if(mine&&!M.T.list[i].me)continue;for(const p of N.prov)if(!p.dorm&&p.label>=0&&p.cells.length>=(mine?1:3))list.push(p);}
+  const PL=mine?prvSgDraw(M.T):null,list=[];for(const [i,N] of st.nats){if(mine&&!M.T.list[i].me)continue;for(const p of (PL&&i===PL.i?PL.N.prov:N.prov))if(!p.dorm&&p.label>=0&&p.cells.length>=(mine?1:3))list.push(p);}
   list.sort((a,b)=>b.cells.length-a.cells.length);
   for(const p of list){
     const [px,py0]=M.scr(p.label);if(M.off(px,py0))continue;const t=p.nm.toUpperCase(),tw=mapTW(g,t);let b=null,py=0;
@@ -58849,7 +58867,7 @@ document.addEventListener('click',e=>{
   if(a==='prv-city'){prvOpenCity(el.dataset.c);return;}
   if(a==='prv-seat-c'){prvSeat(id,+el.dataset.c);return;}
   if(a==='prv-sel'){PRV.ui.sel=id;PRV.ui.pick='';PRV.ui.ren='';PRV.ui.msg='';render();const h=document.getElementById('prv-side-h');if(h&&el.closest('.prv-cards,.prv-tbl')){h.scrollIntoView({block:'start',behavior:mfxRM()?'auto':'smooth'});try{h.focus({preventScroll:true});}catch(err){}}return;}
-  if(a==='prv-edit'){PRV.ui.edit=!PRV.ui.edit;PRV.ui.msg=PRV.ui.edit?'Editing borders. Choose a tool, then click the map.':'';render();return;}
+  if(a==='prv-edit'){PRV.ui.edit=!PRV.ui.edit;if(PRV.ui.edit)PRV.ui.sg=null;PRV.ui.msg=PRV.ui.edit?'Editing borders. Choose a tool, then click the map.':'';render();return;}
   if(a==='prv-tool'){PRV.ui.tool=['add','seat','isle'].includes(el.dataset.v)?el.dataset.v:'move';PRV.ui.msg='';render();return;}
   if(a==='prv-pick'){const r=el.dataset.r;PRV.ui.pick=PRV.ui.pick===r?'':r;render();return;}
   if(a==='prv-person-rename'){PRV.ui.ren=el.dataset.r;PRV.ui.msg='';render();const input=document.getElementById('prv-person-'+PRV.ui.ren);if(input){input.focus();input.select();}return;}
@@ -58865,6 +58883,361 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{const el=e.target;if(el&&el.id==='prv-selp'){PRV.ui.sel=+el.value;PRV.ui.pick='';PRV.ui.ren='';PRV.ui.msg='';render();}});
 document.addEventListener('submit',e=>{const f=e.target;if(!f)return;if(f.dataset.prvPerson!==undefined){e.preventDefault();const role=f.dataset.prvPerson,i=document.getElementById('prv-person-'+role);prvRenamePerson(+f.dataset.id,role,i?i.value:'');return;}if(f.id!=='prv-ren-form')return;e.preventDefault();const i=document.getElementById('prv-ren');prvRename(+f.dataset.id,i?i.value:'');});
+
+/* ───────── provinces: suggested borders (11 December 2026) ─────────
+   Suggest borders, on the Provinces page, draws a plan for as many divisions as the player asks (up to one for every
+   PRV_PER hexes), shows it on the page's own map and saves nothing until Use these (prvSgUse, through prvEdit, so the
+   checks, prvPrune, the land credits by peak and the save apply as to any other edit).
+   - Add to my map (mode 'add') keeps every seat, old seat and hand-moved hex and only places new seats. Each goes into
+     the largest division (by land, or by people not counting its largest city, which a split cannot share) and takes the part of it nearer to the new seat than to its own seats,
+     evened out to about half; balanced by cities it goes on the largest city that is no seat yet. No other border
+     moves. Fewer than now merges the smallest into a neighbour as Merge does (old seats kept, governor steps down).
+   - Redraw everything ('redraw') places every seat again: the capital, then each island of PRV_SG_ISLE hexes or more,
+     largest first, then the largest city of whichever division is largest, then plain land; by land or by people the
+     borders are evened out (offsets on the distance, prvSgBalance). Each division you have goes to the new one it
+     overlaps most (the capital's to the capital's) and keeps its id, name, governor, council, flag and autonomy; the
+     rest are new; one left without a match ends and its governor steps down. Hexes moved by hand and old seats are
+     cleared. A count that does not fit is tried with one and two fewer (the panel says how many fit).
+   - Borders follow the land: a step into hills or mountains, over a river or across a strait costs more
+     (prvSgGraph), so lines bend along ranges, rivers and coasts. The record keeps only seats, so a plan's borders are
+     saved as hand-moved hexes (P.x) wherever they differ from the nearest seat. A plan needing more than PRV_MAXX of
+     them is drawn plainer: first without the evening out, then by the nearest seat alone (plan.plain says which).
+   - Try another draws again with a new seed: other cities, hosts and seats among the near-best.
+   Every plan passes prvCheck before it is offered.
+   Growing (idea 21): n.prm {s,t} (the private half: src/shim.js NX_KEYS) keeps the most divisions the land has ever had
+   room for (s) and when that last grew (t). The bell tells of a new step once, for PRV_SG_AGE, while there is still room;
+   the first step a record meets (provinces just switched on, or this build's first save) is kept without a word. */
+const PRV_SG_ISLE=6,PRV_SG_AGE=14*DAY,PRV_SG_IT=24,PRV_SG_BAL=0.04;
+const PRV_SG_BY=[['land','Land'],['people','People'],['cities','Cities']],PRV_SG_MODE=[['add','Add to my map'],['redraw','Redraw everything']];
+/* the cost of a step between two adjacent hexes of the nation: hills and mountains, and a river between them, cost more */
+function prvSgCost(a,b,R){
+  let w=1;const t=MAP.T[b];if(t===3)w+=0.6;else if(t===4)w+=2.2;
+  if(R)try{if(R.crossing(a,b)!=null)w+=3;else if(R.stream&&R.stream(a,b)!=null)w+=0.6;}catch(e){}
+  return w;
+}
+/* the nation's land as a graph: cells, their index (ix), and for each a flat list [index, cost, …] of its neighbours,
+   edge to edge and across the straits that join two divisions (seaLinks), which cost more again */
+function prvSgGraph(T,i,cells){
+  const ix=new Map();cells.forEach((c,k)=>ix.set(c,k));let R=null;try{R=typeof RIVERS==='function'?RIVERS():null;}catch(e){R=null;}
+  const L=seaLinks(T,i),adj=cells.map(()=>[]);
+  cells.forEach((c,k)=>{const A=adj[k];
+    for(let d=0;d<6;d++){const v=MAP.nbr[c*6+d],j=v>=0?ix.get(v):undefined;if(j!==undefined)A.push(j,prvSgCost(c,v,R));}
+    const ls=L.get(c);if(ls)for(const v of ls){const j=ix.get(v);if(j!==undefined)A.push(j,4+0.5*hexDist(c,v));}});
+  return {cells,ix,adj};
+}
+/* grow regions from their seeds over the graph, cheapest first: seeds[r] the seed cells of region r (never taken by
+   another), off[r] what region r starts at (a higher start gives it less land); allow, when given, the cells it may
+   use. lab: the region of each cell (-1 unreached), dist: its cost from its seed */
+function prvSgGrow(G,seeds,off,allow){
+  const n=G.cells.length,lab=new Int32Array(n).fill(-1),dist=new Float64Array(n).fill(Infinity),fix=new Int32Array(n).fill(-1),done=new Uint8Array(n),H=[];
+  const less=(a,b)=>a[0]<b[0]||(a[0]===b[0]&&(a[1]<b[1]||(a[1]===b[1]&&a[2]<b[2])));
+  const push=e=>{H.push(e);let j=H.length-1;while(j){const p=(j-1)>>1;if(!less(H[j],H[p]))break;const t=H[j];H[j]=H[p];H[p]=t;j=p;}};
+  const pop=()=>{const top=H[0],last=H.pop();if(H.length){H[0]=last;let j=0;for(;;){const a=2*j+1,b=a+1;let m=j;if(a<H.length&&less(H[a],H[m]))m=a;if(b<H.length&&less(H[b],H[m]))m=b;if(m===j)break;const t=H[j];H[j]=H[m];H[m]=t;j=m;}}return top;};
+  seeds.forEach((s,r)=>{for(const k of s)if(k>=0&&fix[k]<0){fix[k]=r;push([off[r]||0,r,k]);}});
+  while(H.length){const [d,r,k]=pop();if(done[k])continue;done[k]=1;lab[k]=r;dist[k]=d;
+    const A=G.adj[k];for(let q=0;q<A.length;q+=2){const j=A[q];if(done[j]||fix[j]>=0||(allow&&!allow[j]))continue;const nd=d+A[q+1];if(nd<dist[j]-1e-9||(Math.abs(nd-dist[j])<=1e-9&&r<lab[j])){dist[j]=nd;lab[j]=r;push([nd,r,j]);}}}
+  /* what the graph does not reach (an island past every strait) goes by straight distance, as prvSplit does */
+  for(let k=0;k<n;k++){if(done[k]||(allow&&!allow[k]))continue;let best=-1,bd=Infinity;
+    seeds.forEach((s,r)=>{for(const q of s){if(q<0)continue;const d=hexDist(G.cells[k],G.cells[q])+(off[r]||0);if(d<bd){bd=d;best=r;}}});lab[k]=best;dist[k]=bd;}
+  return {lab,dist};
+}
+/* what each cell weighs: one each by land; by people its share of the countryside (as prvPops shares it) and its city */
+function prvSgWeights(T,N,cells,by){
+  const w=new Float64Array(cells.length).fill(1);if(by!=='people')return w;
+  try{const NP=prvPops(T,N),pop=NP&&isFinite(NP.pop)?NP.pop:0;if(!(pop>0))return w;
+    const at=new Map();let cs=0;for(const p of NP.prov)for(const x of p.cities||[]){at.set(x.ct.c,(at.get(x.ct.c)||0)+x.pop);cs+=x.pop;}
+    const cw=c=>typeof prvCellW==='function'?prvCellW(c):1;let W=0;for(const c of cells)W+=cw(c);const rural=Math.max(0,pop-cs);
+    cells.forEach((c,k)=>{w[k]=(W>0?rural*cw(c)/W:0)+(at.get(c)||0);});
+    let s=0;for(const v of w)s+=v;if(!(s>0))w.fill(1);else for(let k=0;k<w.length;k++)w[k]=w[k]/s*cells.length;}catch(e){w.fill(1);}
+  return w;
+}
+/* the nation's cities on its own land, largest first: {k (cell index), c, nm, pop} */
+function prvSgCities(T,N,G){
+  const out=[];try{const NP=prvPops(T,N);for(const p of NP.prov)for(const x of p.cities||[]){const k=G.ix.get(x.ct.c);if(k!==undefined)out.push({k,c:x.ct.c,nm:x.ct.nm||'',pop:x.pop||0});}}catch(e){}
+  return out.sort((a,b)=>b.pop-a.pop||a.c-b.c);
+}
+/* a random pick among the first few of a sorted list (Try another); the first when there is no seed */
+function prvSgPick(a,rand,top){if(!a.length)return null;if(!rand)return a[0];const m=Math.min(a.length,top||3);return a[Math.floor(rand()*m)];}
+/* the cell of a region nearest its middle (fewest steps to a sample of its cells) */
+function prvSgMid(G,ks){
+  if(ks.length<3)return ks[0];const st=Math.max(1,Math.floor(ks.length/48)),smp=ks.filter((_,j)=>j%st===0);let best=ks[0],bd=Infinity;
+  for(const k of ks){let d=0;for(const q of smp)d+=hexDist(G.cells[k],G.cells[q]);if(d<bd){bd=d;best=k;}}return best;
+}
+/* is every region big enough (PRV_MIN hexes, or an island of one) and, with the straits, in one piece? */
+function prvSgOk(C,lab,m){
+  const by=Array.from({length:m},()=>[]);lab.forEach((r,k)=>{if(r>=0)by[r].push(C.G.cells[k]);});
+  for(const cs of by){if(cs.length<PRV_MIN&&!(cs.length===1&&prvIslet(C.T,C.i,cs[0])))return false;if(prvPieces(cs,C.T,C.i)>1)return false;}
+  return true;
+}
+/* even out the regions grown from these seeds: offsets move each region's start until each holds about its share of
+   its landmass (regions whose seeds stand on one island share it; one alone on its island is left as it is). Seeds
+   not on a city (mv) move to the middle of their region in the first rounds. The best plan that passes prvSgOk. */
+function prvSgBalance(C,seeds,mv,bal){
+  const G=C.G,m=seeds.length,off=new Float64Array(m),I=seaIsles(C.T,C.i),isl=seeds.map(s=>I.id.get(G.cells[s[0]]));
+  const grp=new Map();isl.forEach((v,r)=>{if(!grp.has(v))grp.set(v,[]);grp.get(v).push(r);});
+  let best=null;
+  for(let it=0;it<(bal?PRV_SG_IT:1);it++){
+    const g=prvSgGrow(G,seeds,off,null),W=new Float64Array(m),K=new Int32Array(m);g.lab.forEach((r,k)=>{if(r>=0){W[r]+=C.w[k];K[r]++;}});
+    let dev=0;const tg=new Float64Array(m);
+    /* how uneven: the mean gap from each region's share, a gap counted at most whole (one city of most of the people
+       can never be shared out, and must not hide how even the rest are) */
+    let nd=0;for(const rs of grp.values()){if(rs.length<2)continue;let s=0,kk=0;for(const r of rs){s+=W[r];kk+=K[r];}const t=s/rs.length;for(const r of rs){tg[r]=t;dev+=Math.min(1,Math.abs(W[r]/(t||1)-1));nd++;}rs.k=kk;}
+    dev=nd?dev/nd:0;
+    const ok=prvSgOk(C,g.lab,m);
+    if(ok&&(!best||dev<best.dev-1e-9))best={lab:g.lab,dev,seeds:seeds.map(s=>s.slice())};
+    if(!bal||(ok&&dev<PRV_SG_BAL))break;
+    for(const rs of grp.values()){if(rs.length<2)continue;const rad=Math.sqrt((rs.k||rs.length)/rs.length),gain=0.7*rad,lim=2.5*rad;
+      /* a region down to its last hexes is never squeezed further, and one below the least is helped to grow */
+      for(const r of rs){let d=gain*Math.log(Math.max(W[r],1e-6)/(tg[r]||1));if(K[r]<=PRV_MIN+1&&d>0)d=0;if(K[r]<PRV_MIN)d=Math.min(d,-0.5*gain);off[r]=clamp(off[r]+d,-lim,lim);}}
+    if(it<6)for(let r=0;r<m;r++){if(!mv[r])continue;const ks=[];g.lab.forEach((v,k)=>{if(v===r)ks.push(k);});const c=prvSgMid(G,ks);if(c!=null&&!seeds.some((s,q)=>q!==r&&s[0]===c))seeds[r]=[c];}
+  }
+  return best;
+}
+/* the plan's record: give every cell the id it should have, as a hand-moved hex wherever the nearest seat would put it
+   elsewhere (keep: the hand-moved hexes kept from before). False when more than PRV_MAXX would be needed */
+function prvSgFix(C,P2,want,keep){
+  P2.x=Object.assign({},keep||{});const D=prvNatWith(C.T,C.i,P2);
+  C.G.cells.forEach((c,k)=>{const w=want[k];if(!(w>0))return;const p=prvOfCell(D,c);if(!p||p.id===w||p.src.includes(c))return;const q=D.byId.get(w);if(!q||q.dorm)return;P2.x[c]=w;});
+  for(const key of Object.keys(P2.x)){const c=+key,k=C.G.ix.get(c);if(k===undefined||want[k]===P2.x[key])continue;if(keep&&keep[key]===P2.x[key])continue;delete P2.x[key];}
+  return Object.keys(P2.x).length<=PRV_MAXX;
+}
+/* a name for a new division: from the city at its seat, if any */
+function prvSgName(C,P2,c){const ct=C.cities.find(x=>x.c===c);return prvNameIdea(C.n,c,P2,ct?ct.nm:'');}
+
+/* Redraw everything: k seats from scratch */
+function prvSgRedraw(C,k,rand){
+  const {G,N,T,i}=C,cap=T.list[i].cap,I=seaIsles(T,i),used=new Set(),seeds=[],mv=[],city=new Set(C.cities.map(x=>x.k));
+  const add=(kk,move)=>{seeds.push([kk]);mv.push(!!move);used.add(kk);};
+  let ck=G.ix.get(cap);if(ck===undefined){const p=N.capP||N.prov.find(p=>!p.dorm);ck=p?G.ix.get(p.seat):0;}if(ck===undefined)ck=0;add(ck,false);
+  /* islands of PRV_SG_ISLE hexes or more, largest first */
+  const isles=[...I.size.entries()].filter(([v,s])=>v!==I.id.get(cap)&&s>=PRV_SG_ISLE).sort((a,b)=>b[1]-a[1]||a[0]-b[0]);
+  for(const [v] of isles){if(seeds.length>=k)break;const ks=[];G.cells.forEach((c,q)=>{if(I.id.get(c)===v)ks.push(q);});if(!ks.length)continue;
+    const ct=C.cities.find(x=>I.id.get(x.c)===v&&!used.has(x.k));if(ct)add(ct.k,false);else add(prvSgMid(G,ks),true);}
+  /* then the largest city of the largest region, or the far side of it */
+  const tried=new Set();
+  while(seeds.length<k){
+    const g=prvSgGrow(G,seeds,new Float64Array(seeds.length),null),W=new Float64Array(seeds.length),K=new Int32Array(seeds.length),X=new Float64Array(seeds.length);g.lab.forEach((r,q)=>{if(r>=0){W[r]+=C.w[q];K[r]++;if(C.w[q]>X[r])X[r]=C.w[q];}});
+    /* largest by what a split can share out: a big city stays whole on one side, so its weight does not count */
+    const order=[...seeds.keys()].filter(r=>!tried.has(r)&&K[r]>=2*PRV_MIN).sort((a,b)=>(W[b]-X[b])-(W[a]-X[a])||a-b);if(!order.length)break;
+    const r=rand&&order.length>1&&rand()<0.35?order[1]:order[0];
+    const cs=C.cities.filter(x=>g.lab[x.k]===r&&!used.has(x.k)&&g.dist[x.k]>=2);
+    const ct=C.by==='cities'||cs.length?prvSgPick(cs,rand,3):null;
+    if(ct){add(ct.k,false);continue;}
+    /* no city left there (or none far enough from the seat): plain land */
+    const far=[];g.lab.forEach((v,q)=>{if(v===r&&!used.has(q)&&g.dist[q]>=2)far.push(q);});far.sort((a,b)=>g.dist[b]-g.dist[a]||a-b);
+    const f=prvSgPick(far,rand,5);if(f==null){tried.add(r);continue;}add(f,true);
+  }
+  return {seeds,mv:mv.map((v,r)=>v&&!city.has(seeds[r][0]))};
+}
+/* the record for a redraw: existing divisions matched to the new regions by overlap */
+function prvSgRedrawRec(C,seeds,lab,plain){
+  const {n,P,T,i,N,G}=C,P2=clone(P),m=seeds.length,act=N.prov.filter(p=>!p.dorm),ov=[];
+  act.forEach((p,a)=>{const cnt=new Map();for(const c of p.cells){const k=G.ix.get(c);if(k===undefined)continue;const r=lab[k];if(r>=0)cnt.set(r,(cnt.get(r)||0)+1);}for(const [r,v] of cnt)ov.push([v,a,r]);});
+  ov.sort((x,y)=>y[0]-x[0]||act[x[1]].id-act[y[1]].id||x[2]-y[2]);
+  /* the capital's division stays with the capital, whatever else overlaps it more */
+  const toR=new Map(),ofR=new Array(m).fill(null),ck=G.ix.get(T.list[i].cap),ca=act.findIndex(p=>p.cap);
+  if(ck!==undefined&&ca>=0&&lab[ck]>=0){toR.set(ca,lab[ck]);ofR[lab[ck]]=act[ca];}
+  for(const [,a,r] of ov){if(toR.has(a)||ofR[r])continue;toR.set(a,r);ofR[r]=act[a];}
+  const info={kept:[],added:[],ended:[],hand:Object.keys(P.x||{}).length,old:act.reduce((s,p)=>s+prvOld(p),0)},ids=new Array(m).fill(0);
+  for(let a=0;a<act.length;a++){const p=act[a],q=P2.l.find(v=>v.id===p.id);if(!q)continue;
+    if(!toR.has(a)){P2.l=P2.l.filter(v=>v.id!==p.id);info.ended.push({id:p.id,nm:p.nm,g:q.g&&!q.g.ac?q.g.nm:''});continue;}
+    const r=toR.get(a),c=G.cells[seeds[r][0]];info.kept.push({id:p.id,nm:p.nm,moved:q.s!==c});q.s=c;delete q.m;ids[r]=q.id;}
+  const now=Date.now();
+  for(let r=0;r<m;r++){if(ids[r])continue;const c=G.cells[seeds[r][0]],q=prvNew(n,P2,c,prvSgName(C,P2,c),now);P2.l.push(q);ids[r]=q.id;info.added.push({id:q.id,nm:q.nm,c,g:q.g?q.g.nm:''});}
+  if(P2.l.length>PRV_MAXL)return null;
+  const want=Int32Array.from(lab,r=>r>=0?ids[r]:0);
+  if(plain)P2.x={};else if(!prvSgFix(C,P2,want,null))return null;
+  return {P:P2,info};
+}
+/* Add to my map: new seats in the largest divisions, or on the largest cities; fewer merges the smallest */
+function prvSgAdd(C,k,rand){
+  const {n,P,T,i,N,G}=C,P2=clone(P),act=N.prov.filter(p=>!p.dorm),info={kept:act.map(p=>({id:p.id,nm:p.nm})),added:[],ended:[],merged:[],hand:0,old:0};
+  if(k<act.length){
+    let cur=N;
+    for(let t=act.length;t>k;t--){
+      const live=cur.prov.filter(p=>!p.dorm),wt=p=>{let s=0;for(const c of p.cells){const q=G.ix.get(c);s+=q===undefined?1:C.w[q];}return s;};
+      const order=live.filter(p=>!p.cap).sort((a,b)=>wt(a)-wt(b)||a.id-b.id);if(rand&&order.length>1&&rand()<0.35){const x=order[0];order[0]=order[1];order[1]=x;}
+      let done=false;
+      for(const b of order){const nbs=live.filter(a=>a!==b&&prvCanJoin(T,i,a,b)).sort((x,y)=>wt(x)-wt(y)||x.id-y.id);
+        for(const a of nbs){const A=P2.l.find(v=>v.id===a.id),m=(A.m||[]).concat(b.src.map((c,j)=>[c,b.srcK[j]]));if(m.length>PRV_MAXM)continue;
+          if(m.length)A.m=m;for(const key of Object.keys(P2.x||{}))if(P2.x[key]===b.id)P2.x[key]=a.id;const B=P2.l.find(v=>v.id===b.id);
+          P2.l=P2.l.filter(v=>v.id!==b.id);info.merged.push({id:b.id,nm:b.nm,into:a.nm,intoId:a.id,g:B&&B.g&&!B.g.ac?B.g.nm:''});info.kept=info.kept.filter(x=>x.id!==b.id);done=true;break;}
+        if(done)break;}
+      if(!done)break;cur=prvNatWith(T,i,P2);
+    }
+    return {P:P2,info};
+  }
+  const regs=act.map(p=>({id:p.id,src:p.src.map(c=>G.ix.get(c)).filter(v=>v!==undefined),nm:p.nm})),lab=new Int32Array(G.cells.length).fill(-1);
+  G.cells.forEach((c,q)=>{const p=prvOfCell(N,c);lab[q]=p?act.indexOf(p):-1;});
+  const srcAll=()=>new Set(regs.flatMap(r=>r.src));
+  for(let t=act.length;t<k&&P2.l.length+(regs.length-act.length)<PRV_MAXL;t++){
+    const W=new Float64Array(regs.length),K=new Int32Array(regs.length),X=new Float64Array(regs.length);lab.forEach((r,q)=>{if(r>=0){W[r]+=C.w[q];K[r]++;if(C.w[q]>X[r])X[r]=C.w[q];}});
+    const src=srcAll(),tries=[];
+    if(C.by==='cities'){
+      const cs=C.cities.filter(x=>!src.has(x.k)&&lab[x.k]>=0);const g=prvSgGrow(G,regs.map(r=>r.src),new Float64Array(regs.length),null);
+      for(const x of cs)if(g.dist[x.k]>=2)tries.push([lab[x.k],x.k,true]);
+      if(rand&&tries.length>1){const j=Math.floor(rand()*Math.min(3,tries.length));const x=tries.splice(j,1)[0];tries.unshift(x);}
+    }
+    const hosts=[...regs.keys()].filter(r=>K[r]>=2*PRV_MIN).sort((a,b)=>(W[b]-X[b])-(W[a]-X[a])||regs[a].id-regs[b].id);
+    if(rand&&hosts.length>1&&rand()<0.35){const x=hosts[0];hosts[0]=hosts[1];hosts[1]=x;}
+    for(const h of hosts.slice(0,4)){
+      const allow=new Uint8Array(G.cells.length);lab.forEach((r,q)=>{if(r===h)allow[q]=1;});
+      const g=prvSgGrow(G,[regs[h].src],[0],allow),cs=C.cities.filter(x=>lab[x.k]===h&&!src.has(x.k)&&g.dist[x.k]>=2);
+      const far=[];lab.forEach((r,q)=>{if(r===h&&!src.has(q)&&g.dist[q]>=2)far.push(q);});far.sort((a,b)=>g.dist[b]-g.dist[a]||a-b);
+      const pick=[];for(let j=0;j<3&&cs.length;j++){const x=prvSgPick(cs,rand,3);cs.splice(cs.indexOf(x),1);pick.push([h,x.k,true]);}
+      for(let j=0;j<3&&far.length;j++){const x=prvSgPick(far,rand,5);far.splice(far.indexOf(x),1);pick.push([h,x,false]);}
+      tries.push(...(C.by==='cities'?pick.filter(x=>!x[2]):pick));
+    }
+    let got=null;
+    for(const [h,s,isCity] of tries.slice(0,10)){
+      const allow=new Uint8Array(G.cells.length),hc=[];let Wh=0;lab.forEach((r,q)=>{if(r===h){allow[q]=1;Wh+=C.w[q];hc.push(G.cells[q]);}});
+      const rad=Math.sqrt(K[h]/2),run=o=>prvSgGrow(G,[regs[h].src,[s]],[0,o],allow),p0=prvPieces(hc,T,i);
+      const fits=g=>{const a=[],b=[];g.lab.forEach((r,q)=>{if(!allow[q])return;(r===1?b:a).push(G.cells[q]);});
+        const ok=x=>x.length>=PRV_MIN||(x.length===1&&prvIslet(T,i,x[0]));
+        return ok(a)&&ok(b)&&prvPieces(a,T,i)<=Math.max(1,p0)&&prvPieces(b,T,i)<=1;};
+      const share=g=>{let s1=0;g.lab.forEach((r,q)=>{if(allow[q]&&r===1)s1+=C.w[q];});return Wh>0?s1/Wh:0;};
+      let best=null;
+      if(C.by==='cities'){const g=run(0);if(fits(g))best=g;}
+      else{let lo=-2.5*rad,hi=2.5*rad;for(let it=0;it<14;it++){const o=(lo+hi)/2,g=run(o),f=share(g),d=Math.abs(f-0.5);if(fits(g)&&(!best||d<best.d))best={lab:g.lab,d};if(f>0.5)lo=o;else hi=o;}}
+      if(!best)continue;got={h,s,isCity,lab:best.lab};break;
+    }
+    if(!got)break;
+    const r=regs.length;regs.push({id:0,src:[got.s],isCity:got.isCity,nm:'',host:regs[got.h].nm});got.lab.forEach((v,q)=>{if(v===1&&lab[q]===got.h)lab[q]=r;});
+  }
+  const now=Date.now();
+  for(const r of regs.slice(act.length)){const c=G.cells[r.src[0]],q=prvNew(n,P2,c,prvSgName(C,P2,c),now);P2.l.push(q);r.id=q.id;r.nm=q.nm;info.added.push({id:q.id,nm:q.nm,c,g:q.g?q.g.nm:'',from:r.host||''});}
+  const want=Int32Array.from(lab,r=>r>=0?regs[r].id:0);
+  return {P:P2,info,want};
+}
+/* the whole plan for the record in hand: {P, info, k, got, same, plain, err} */
+function prvSgMake(n,P,T,i,o){
+  const N=prvNatWith(T,i,P),t1=prvLow(prvT1(n)),t2=prvLow(prvT2(n));if(!N||!N.cells.length)return {err:`Settle your nation on the map first.`};
+  const act=N.prov.filter(p=>!p.dorm).length,k=clamp(Math.round(o.k)||1,1,N.max),G=prvSgGraph(T,i,N.cells),rand=o.seed?rng(hash(String(n.seed||'')+':prv-sg:'+o.seed+':'+k+':'+o.mode+':'+o.by)):null;
+  const C={n,P,T,i,N,G,by:o.by,w:prvSgWeights(T,N,N.cells,o.by)};C.cities=prvSgCities(T,N,G);
+  const base={k,mode:o.mode,by:o.by,act};
+  if(o.mode!=='redraw'){
+    if(k===act)return Object.assign(base,{same:1,got:act,P:clone(P),info:{kept:[],added:[],ended:[],merged:[]}});
+    const R=prvSgAdd(C,k,rand);if(!R)return Object.assign(base,{err:`No plan for ${k} ${k===1?t1:t2} fits your land.`});
+    const keep=P.x||{};let plain=0;
+    if(R.want){if(!prvSgFix(C,R.P,R.want,keep)){R.P.x=Object.assign({},keep);plain=2;}}
+    let why=prvCheck(T,i,R.P,P);if(why&&R.want&&!plain){R.P.x=Object.assign({},keep);plain=2;why=prvCheck(T,i,R.P,P);}
+    if(why)return Object.assign(base,{err:why});
+    const got=R.P.l.length-N.prov.filter(p=>p.dorm).length;
+    return Object.assign(base,{P:R.P,info:R.info,got,plain});
+  }
+  let out=null;
+  for(let kk=k;kk>=Math.max(1,k-2)&&!out;kk--){const S0=prvSgRedraw(C,kk,rand),onC=C.by==='cities'&&!S0.mv.some(Boolean);
+  /* by cities, with a seat on every city, the borders are not evened out; seats beyond the cities are, as by land */
+  for(const v of onC?[1,2]:[0,1,2]){
+    const sd=S0.seeds.map(s=>s.slice());let lab=null;
+    if(v<2){const B=prvSgBalance(C,sd,v===0?S0.mv:S0.mv.map(()=>false),v===0);if(!B)continue;lab=B.lab;sd.splice(0,sd.length,...B.seeds);}
+    else lab=prvSgGrow(C.G,sd,new Float64Array(sd.length),null).lab;
+    const R=prvSgRedrawRec(C,sd,lab,v===2);if(!R)continue;
+    if(prvCheck(T,i,R.P,P))continue;
+    out=Object.assign(base,{P:R.P,info:R.info,got:sd.length,plain:onC?Math.max(0,v-1)*2:v});break;
+  }}
+  return out||Object.assign(base,{err:`No plan for ${k} ${k===1?t1:t2} fits your land: each needs at least ${PRV_MIN} hexes in one piece. Try fewer.`});
+}
+
+/* ── the page: the panel, the preview on the map, and Use these ── */
+function prvSgDefault(N){const act=N.prov.filter(p=>!p.dorm).length;return {k:Math.min(N.max,act+1),mode:'add',by:'land',seed:0};}
+function prvSgOpen(){const M=prvMine();if(!M||!M.N)return;PRV.ui.sg=prvSgDefault(M.N);PRV.ui.edit=false;PRV.ui.msg='';}
+/* the plan for the panel as it stands, worked out once for each record, land and choice */
+function prvSgCur(){
+  const sg=PRV.ui.sg,n=S.nation;if(!sg||!n||!prvOnRec(n))return null;const M=prvMine();if(!M||!M.N)return null;
+  const {T,i,N}=M;let h=N.cells.length;for(const c of N.cells)h=(Math.imul(h,31)+c)|0;
+  const key=prvSigOf(n.prov)+'|'+n.prov.l.map(q=>q.nm).join(',')+'|'+h+'|'+sg.k+'|'+sg.mode+'|'+sg.by+'|'+sg.seed;
+  if(PRV.sgMemo&&PRV.sgMemo.key===key)return PRV.sgMemo.v;
+  let v;try{v=prvSgMake(n,n.prov,T,i,sg);}catch(e){v={err:'No plan could be drawn. Try again, or edit the borders by hand.'};}
+  if(v&&v.P&&!v.err)try{v.N=prvPops(T,prvBuild(T,i,v.P,N.cells.slice(),new Int16Array(MAP.N).fill(-1),0));v.i=i;}catch(e){v.N=null;}
+  PRV.sgMemo={key,v};return v;
+}
+/* the plan the page's map draws in place of the borders you have */
+function prvSgDraw(T){if(!PRV.ui.sg||S.view!=='provinces')return null;const v=prvSgCur();return v&&v.N&&!v.err&&!v.same&&v.i===T.byId[myId()]?v:null;}
+const PRV_SG_ORD=['','first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth','eleventh','twelfth'];
+function prvSgNth(k){const w=PRV_SG_ORD[k]||ordinal(k);return (/^[aeiou]/.test(w)||/^(8|11|18)/.test(w)?'an ':'a ')+w;}
+function prvSgHTML(n,N){
+  const sg=PRV.ui.sg;if(sg.k>N.max)sg.k=N.max;if(sg.k<1)sg.k=1;const v=prvSgCur(),t1=prvLow(prvT1(n)),t2=prvLow(prvT2(n)),T1=prvT1(n),act=N.prov.filter(p=>!p.dorm).length,word=k=>k===1?t1:t2;
+  const seg=(lab,id,act0,list,cur)=>`<div class="prv-pr"><span class="prv-pl" id="${id}">${lab}</span><div class="seg" role="group" aria-labelledby="${id}">${list.map(([k,l])=>`<button type="button" class="seg-b${cur===k?' on':''}" id="prv-sg-${act0}-${k}" data-act="prv-sg-${act0}" data-v="${k}" aria-pressed="${cur===k}">${esc(l)}</button>`).join('')}</div></div>`;
+  const lines=[];let ok=false;
+  if(!v)lines.push('No plan yet.');
+  else if(v.err)lines.push(v.err);
+  else if(v.same)lines.push(`You have ${act===1?'one '+esc(t1):act+' '+esc(t2)} already. Choose more to add one, or Redraw everything to place every seat again.`);
+  else{
+    ok=true;const I=v.info,nm=x=>`<b>${esc(x.nm)}</b>`;
+    if(v.got<v.k)lines.push(`Only ${v.got} fit: each ${esc(t1)} needs at least ${PRV_MIN} hexes in one piece.`);
+    if(I.added.length)lines.push(`New: ${list(I.added.map(x=>{const b=[x.from?'from '+esc(x.from):'',x.g?esc(prvLtOf(n,null,{nm:x.g})+' '+x.g):''].filter(Boolean);return nm(x)+(b.length?` (${b.join(', ')})`:'');}))}.`);
+    if(v.mode==='redraw'&&I.kept.length)lines.push(`Kept, with their names, leaders and flags: ${list(I.kept.map(nm))}. Their borders move${I.kept.some(x=>x.moved)?' and some seats move':''}.`);
+    if(v.mode==='add'&&I.added.length)lines.push('No other border moves.');
+    for(const x of I.merged||[])lines.push(`${nm(x)} merges into ${esc(x.into)}${x.g?`; its ${esc(prvLow(prvLtOf(n,(n.prov.l||[]).find(v=>v.id===x.id))))}, ${esc(x.g)}, steps down`:''}.`);
+    if(I.ended.length)lines.push(`${list(I.ended.map(nm))} ${I.ended.length===1?'ends':'end'}${I.ended.some(x=>x.g)?`; ${list(I.ended.filter(x=>x.g).map(x=>esc(x.g)))} ${I.ended.filter(x=>x.g).length===1?'steps':'step'} down`:''}.`);
+    if(v.mode==='redraw'&&(I.hand||I.old))lines.push(`This clears ${[I.hand?(I.hand===1?'one hex':I.hand+' hexes')+' placed by hand or by an earlier plan':'',I.old?(I.old===1?'one old seat':I.old+' old seats'):''].filter(Boolean).join(' and ')}.`);
+    if(v.plain)lines.push(v.plain>=2?`Here the borders follow the nearest seat: following hills and rivers would need more than ${PRV_MAXX} hexes moved by hand.`:`The sizes are left uneven here: evening them out would need more than ${PRV_MAXX} hexes moved by hand.`);
+    try{const pk=Math.max(n.prpk||0,n.prov.l.length),gain=prvCredits({prpk:Math.max(pk,v.P.l.length),prov:{on:1,l:[]}})-prvCredits({prpk:pk,prov:{on:1,l:[]}});if(gain>0)lines.push(`${gain} land credits come with ${I.added.length===1?'it':'them'}.`);}catch(e){}
+  }
+  const rows=ok&&v.N?v.N.prov.filter(p=>!p.dorm).sort((a,b)=>b.pop-a.pop):[];
+  return `<section class="prv-plan" id="prv-plan" aria-labelledby="prv-plan-h"><h3 class="prv-h3" id="prv-plan-h">Suggest borders</h3>
+    <div class="prv-pr"><span class="prv-pl" id="prv-sg-kl">How many</span><div class="prv-step" role="group" aria-labelledby="prv-sg-kl"><button type="button" class="btn ghost small-btn" id="prv-sg-less" data-act="prv-sg-k" data-v="-1" aria-label="One fewer"${sg.k<=1?' disabled':''}>−</button><output class="prv-sgk" id="prv-sg-k" aria-live="polite">${sg.k}</output><button type="button" class="btn ghost small-btn" id="prv-sg-more" data-act="prv-sg-k" data-v="1" aria-label="One more"${sg.k>=N.max?' disabled':''}>+</button></div><span class="hint">${esc(word(sg.k))}, of ${N.max} your land has room for</span></div>
+    ${seg('Way','prv-sg-ml','mode',PRV_SG_MODE,sg.mode)}${seg('Balance by','prv-sg-bl','by',PRV_SG_BY,sg.by)}
+    <p class="hint prv-sgh">${sg.mode==='redraw'?`Places every seat again. Each ${esc(t1)} you have keeps its name, leader, council, flag and autonomy, on the new ${esc(t1)} it overlaps most.`:`Keeps every seat and border you have, and places only new seats.`} ${sg.by==='people'?'Evens out how many people each holds.':sg.by==='cities'?'Seats go on your cities, largest first.':'Evens out how much land each holds.'} Borders follow hills, mountains, rivers and coasts.</p>
+    <div class="prv-sgv" id="prv-sg-v" role="status" aria-live="polite">${lines.map(l=>`<p>${l}</p>`).join('')}
+      ${rows.length?`<ul class="prv-sgl">${rows.map(p=>`<li style="--pc:${esc(prvTintOf(territory(),p))}"><span class="prv-sgn">${esc(p.nm)}</span><span class="muted">${prvHexes(p.cells.length)}, ${prvPct(p.share)} of the people</span></li>`).join('')}</ul>`:''}</div>
+    <div class="row prv-crb"><button type="button" class="btn small-btn" id="prv-sg-use" data-act="prv-sg-use"${ok?'':' disabled'}>Use these</button><button type="button" class="btn ghost small-btn" id="prv-sg-again" data-act="prv-sg-again"${v&&!v.same?'':' disabled'}>Try another</button><button type="button" class="linkish small" id="prv-sg-cancel" data-act="prv-sg-cancel">Cancel</button></div>
+    <p class="hint">Nothing changes until you press Use these. The dashed lines on the map show the plan.</p></section>`;
+}
+function prvSgUse(){
+  const sg=PRV.ui.sg;if(!sg)return false;const pk0=prvPeak(S.nation),cr0=prvCredits(S.nation);let R=null;
+  const ok=prvEdit((n,P,T,i)=>{
+    R=prvSgMake(n,P,T,i,sg);if(!R||R.err)return R?R.err:'No plan could be drawn.';if(R.same)return 'That is how many you have already.';
+    P.l=R.P.l;P.x=R.P.x;P.q=R.P.q;const now=Date.now();
+    for(const x of R.info.merged||[])n.log.unshift({t:now,k:'provmrg',a:x.into,b:x.nm});
+    n.log.unshift({t:now,k:'provdraw',a:String(R.got),b:prvLow(R.got===1?prvT1(n):prvT2(n))});n.log=n.log.slice(0,60);
+    return prvCheck(T,i,P,S.nation.prov);
+  },'');
+  if(!ok)return false;
+  const n=S.nation,t1=prvLow(prvT1(n)),t2=prvLow(prvT2(n)),I=R.info,gain=prvPeak(n)>pk0&&pk0>0?prvCredits(n)-cr0:0;
+  PRV.ui.sg=null;PRV.sgMemo=null;if(I.added.length)PRV.ui.sel=I.added[0].id;
+  PRV.ui.msg=[`${n.name} now has ${R.got===1?'one '+t1:R.got+' '+t2}.`,I.added.length?`New: ${list(I.added.map(x=>x.nm+(x.g?' ('+prvLtOf(n,null,{nm:x.g})+' '+x.g+')':'')))}.`:'',
+    (I.merged||[]).length?`Merged: ${list(I.merged.map(x=>x.nm+' into '+x.into))}.`:'',I.ended.length?`Ended: ${list(I.ended.map(x=>x.nm))}.`:'',gain>0?`${gain} land credits come with ${I.added.length===1?'it':'them'}.`:''].filter(Boolean).join(' ');
+  render();return true;
+}
+document.addEventListener('click',e=>{
+  const el=e.target&&e.target.closest&&e.target.closest('[data-act^="prv-sg"]');if(!el||el.disabled)return;const a=el.dataset.act,v=el.dataset.v;
+  if(a==='prv-sg'){if(PRV.ui.sg){PRV.ui.sg=null;PRV.ui.msg='';}else prvSgOpen();render();return;}
+  const sg=PRV.ui.sg;if(!sg)return;
+  if(a==='prv-sg-k'){const M=prvMine(),mx=M&&M.N?M.N.max:1;sg.k=clamp(sg.k+(+v||0),1,mx);sg.seed=0;}
+  else if(a==='prv-sg-mode'){if(!PRV_SG_MODE.some(x=>x[0]===v))return;sg.mode=v;sg.seed=0;}
+  else if(a==='prv-sg-by'){if(!PRV_SG_BY.some(x=>x[0]===v))return;sg.by=v;sg.seed=0;}
+  else if(a==='prv-sg-again')sg.seed++;
+  else if(a==='prv-sg-cancel'){PRV.ui.sg=null;PRV.ui.msg='';render();const b=document.getElementById('prv-sg');if(b)b.focus();return;}
+  else if(a==='prv-sg-use'){prvSgUse();return;}
+  else return;
+  render();
+});
+/* the bell's notice opens the panel (deep link 'prvplan') */
+dlPlan=(f=>function(spec){
+  if(spec==='prvplan'){const n=S.nation;if(!n||n.npc||!prvOnRec(n))return null;return {view:'provinces',setup:()=>{prvSgOpen();},target:'#prv-plan'};}
+  return f.apply(this,arguments);})(dlPlan);
+
+/* ── growing: room for one more ── */
+function prvSgRoom(n){
+  if(!n||n.npc||!prvOnRec(n))return null;
+  try{const T=territory(),i=T.byId[myId()];if(i===undefined)return null;const N=prvNatWith(T,i,n.prov);if(!N)return null;return {max:N.max,act:N.prov.filter(p=>!p.dorm).length};}catch(e){return null;}
+}
+/* the step the land has reached, kept at each save: a new one is told once */
+function prvSgStep(n,now,R){
+  if(!n||n.npc||!prvOnRec(n)||!R)return;const m=n.prm,s=m&&m.s>0?m.s:0;if(R.max<=s)return;
+  n.prm={s:R.max,t:s>0&&R.max>R.act?now:(m&&m.t>0?m.t:0)};
+}
+COMMIT_HOOKS.push((n,old,now)=>{if(n&&!n.npc&&old===S.nation)prvSgStep(n,now,prvSgRoom(n));});
+NORM_HOOKS.push((n,d)=>{const m=d&&d.prm;if(m&&typeof m==='object'&&!Array.isArray(m)&&Number.isInteger(m.s)&&m.s>0&&m.s<=PRV_MAXL)n.prm={s:m.s,t:typeof m.t==='number'&&isFinite(m.t)&&m.t>0?Math.round(m.t):0};});
+NOTIF_SOURCES.push((n,now)=>{
+  if(!n||n.npc||n!==S.nation)return [];const m=n.prm;if(!m||!(m.t>0)||m.t>now||now-m.t>=PRV_SG_AGE)return [];
+  const R=prvSgRoom(n);if(!R||R.max<=R.act)return [];
+  return [{t:m.t,k:'provroom',kl:'Home Office',txt:`${n.name} has room for ${prvSgNth(R.act+1)} ${prvLow(prvT1(n))}. Suggest borders?`,go:'provinces',dl:'prvplan'}];
+});
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.PSG={prvSgMake,prvSgCur,prvSgUse,prvSgOpen,prvSgStep,prvSgRoom,prvSgNth,PRV};}catch(e){}
+/* ── suggested borders: end */
 
 /* ───────── Round 12 (F): more variety in the flag designer ───────── */
 /* New patterns and emblems join PATTERNS and EMBLEMS, so every picker sees them (province flags too).
@@ -71312,7 +71685,7 @@ const ST_LOG_G={war:'War and spies',dip:'Diplomacy and trade',land:'Land and cit
 const ST_LOG={found:['land','Was founded'],war:['war','Declared war on {b}'],npcwar:['war','{b} declared war on it'],conq:['war','Took a hex of {fx} from {b}'],lost:['war','Lost a hex of {fx} to {b}'],peace:['war','Made peace with {b}'],hand:['war','Handed a hex on {fx} taken in war to {b}'],caught:['war','Had a spy caught by {b}'],incident:['war','Had an expedition stray onto {b}’s land'],cta:['war','Called {b} to arms against {fx}'],
   trade:['dip','Signed a trade deal with {b}'],tradeend:['dip','Saw a trade deal with {b} end'],tradeno:['dip','Declined a trade offer from {b}'],shared:['dip','Shared an edict with {b}'],reply:['dip','Answered an edict {b} shared'],cede:['dip','Ceded a border hex on {fx} to {b}'],take:['dip','Annexed a border hex on {fx} from {b}'],lswap:['dip','Gave up a hex on {a} for free land on {fx}'],
   alfound:['dip','Founded the alliance {b}'],aljoin:['dip','Joined {b}'],aladmit:['dip','Admitted {b} to its alliance'],alremove:['dip','Removed {b} from its alliance'],alleave:['dip','Left {b}'],aldisband:['dip','Dissolved {b}'],npcleft:['dip','Was left by {b}'],
-  settle:['land','Settled on {a}'],city:['land','Founded the city of {a} on {fx}'],cityren:['land','Renamed the city of {b} {a}'],cityab:['land','Abandoned the city of {a}'],move:['land','Moved to {fx}'],wake:['land','Woke after {a} days asleep'],autoland:['land','Took {a} hexes of land on its own'],rec:['land','Reclaimed land off {fx} from the sea'],provon:['land','Drew {a} provinces'],provmrg:['land','Merged the provinces {a} and {b}'],rvren:['land','Named a river {a}'],wtren:['land','Named a lake or sea {a}'],mrren:['land','Named a mountain range {a}'],warehouse:['land','Fitted {fx} in {a}'],mile:['land','Passed {a} people'],
+  settle:['land','Settled on {a}'],city:['land','Founded the city of {a} on {fx}'],cityren:['land','Renamed the city of {b} {a}'],cityab:['land','Abandoned the city of {a}'],move:['land','Moved to {fx}'],wake:['land','Woke after {a} days asleep'],autoland:['land','Took {a} hexes of land on its own'],rec:['land','Reclaimed land off {fx} from the sea'],provon:['land','Drew {a} provinces'],provmrg:['land','Merged the provinces {a} and {b}'],provdraw:['land','Drew suggested borders: {a} {b}'],rvren:['land','Named a river {a}'],wtren:['land','Named a lake or sea {a}'],mrren:['land','Named a mountain range {a}'],warehouse:['land','Fitted {fx} in {a}'],mile:['land','Passed {a} people'],
   govnew:['gov','Made {b} Governor of {a}'],govsack:['gov','Sacked {b}, Governor of {a}'],sack:['gov','Sacked the {a}, {b}'],leader:['gov','Saw {a} {b} take office'],resign:['gov','Saw its leader resign'],retire:['gov','Saw its leader retire'],repeal:['gov','Repealed a law'],restore:['gov','Restored {b}'],cur:['gov','Renamed its currency the {b}'],fxm:['gov','Passed a currency milestone'],flag:['gov','Adopted a new flag'],sym:['gov','Could choose a new national symbol'],cat:['gov','Was reclassified as {b}'],
   wonder:['cult','Finished the {b} in {a}'],wndr:['cult','Earned a region wonder reward'],damr:['cult','Took a share of the Great Dam'],games:['cult','Won {fx} at {a}'],gres:['cult','Took part in {a}'],host:['cult','Hosted {a}'],hostwin:['cult','Won the right to host {a}'],bid:['cult','Bid to host {a}'],bidoff:['cult','Withdrew a bid to host the Games'],disc:['cult','Made a discovery']};
 function stLogText(e){
@@ -71324,7 +71697,7 @@ const stStyleChip=s=>s&&ST_STYLE[s]?`<span class="adst-style s-${esc(s)}" data-t
 const stActWord=(k,n)=>`${stN(n)} ${ST_ACT[k]?ST_ACT[k][0].toLowerCase():k}`;
 const stNatBtn=(id,name)=>`<button type="button" class="linkish" data-act="st-nat" data-id="${esc(id)}">${esc(name||'A nation')}</button>`;
 const ST_LAST={found:'Was founded',war:'Declared war',conq:'Took a hex in war',peace:'Made peace',hand:'Handed over a hex',cta:'Called an ally to arms',trade:'Signed a trade deal',tradeend:'A trade deal ended',tradeno:'Declined a trade offer',shared:'Shared an edict',reply:'Answered a shared edict',cede:'Ceded a hex',take:'Annexed a hex',lswap:'Swapped a hex',
-  alfound:'Founded an alliance',aljoin:'Joined an alliance',aladmit:'Admitted an ally',alremove:'Removed an ally',alleave:'Left an alliance',aldisband:'Dissolved an alliance',settle:'Settled',city:'Founded a city',cityren:'Renamed a city',cityab:'Abandoned a city',move:'Moved region',autoland:'Took land',rec:'Reclaimed land',provon:'Drew provinces',provmrg:'Merged provinces',rvren:'Named a river',wtren:'Named a lake or sea',mrren:'Named a mountain range',warehouse:'Upgraded a warehouse',
+  alfound:'Founded an alliance',aljoin:'Joined an alliance',aladmit:'Admitted an ally',alremove:'Removed an ally',alleave:'Left an alliance',aldisband:'Dissolved an alliance',settle:'Settled',city:'Founded a city',cityren:'Renamed a city',cityab:'Abandoned a city',move:'Moved region',autoland:'Took land',rec:'Reclaimed land',provon:'Drew provinces',provmrg:'Merged provinces',provdraw:'Drew suggested borders',rvren:'Named a river',wtren:'Named a lake or sea',mrren:'Named a mountain range',warehouse:'Upgraded a warehouse',
   govnew:'Appointed a governor',govsack:'Sacked a governor',sack:'Sacked a minister',leader:'Changed leader',resign:'Leader resigned',retire:'Leader retired',repeal:'Repealed a law',cur:'Renamed the currency',flag:'Adopted a flag',wonder:'Finished a wonder',wndr:'Earned a wonder reward',damr:'Shared in the Great Dam',games:'Won a medal',gres:'Took part in the Games',host:'Hosted the Games',hostwin:'Won a bid to host',bid:'Bid to host the Games',bidoff:'Withdrew a bid',disc:'Made a discovery'};
 /* the latest thing a nation did: [time, kind] with a kind of ACT or 'log:<kind>' (functions/stats-acts.js) */
 function stLast(l){
@@ -88771,7 +89144,7 @@ VIEWS_EXT.chronicle=now=>chrView(now);
 const NTF_KEY='statehood.notif';
 const NTF_GROUPS=[['ach','Achievements and rank',['ach']],['museum','Museum finds and digs',['museum','dig']],['build','Finished buildings',['build']],['city','City reminders: empty blocks, mayors, room for a city',['cxtodo']],['mile','Population milestones',['mile','mile0']],
   ['games','The Games',['games','gres','host','hostwin']],['news','The Dispatch and Flock',['dispatch','flock']],['space','Space and the belt',['space','belt']],['gift','Gifts',['gift']],
-  ['wnd','The Great Statue, the Great Lighthouse and the Great Dam',['wnd','lth','dam']],['sym','National symbols',['sym']],['alli','Alliance news',['aljoin','alleave','aladmit']],['rmbre','Replies to your messages on the region board',['rmbre']],['cbre','Replies on Community Board topics you follow',['cbre']],['devnews','Results of development news polls you voted in',['nwpoll']],['research','Research: discoveries and finished works',['rsd','rsw','rsi','rsx','rsc']]];
+  ['wnd','The Great Statue, the Great Lighthouse and the Great Dam',['wnd','lth','dam']],['sym','National symbols',['sym']],['alli','Alliance news',['aljoin','alleave','aladmit']],['rmbre','Replies to your messages on the region board',['rmbre']],['cbre','Replies on Community Board topics you follow',['cbre']],['devnews','Results of development news polls you voted in',['nwpoll']],['prv','Room for another province, state or county',['provroom']],['research','Research: discoveries and finished works',['rsd','rsw','rsi','rsx','rsc']]];
 const BELL_ACT=new Set(['msg','war','npcwar','conq','cede','hand','alremove','caught','cov','blockade','dig','gift','exp','land','trade','alli']);
 const NTF=(()=>{let d={};try{d=JSON.parse(localStorage.getItem(NTF_KEY)||'{}')||{};}catch(e){d={};}
   return {rw:['auto','on','off'].includes(d.rw)?d.rw:'auto',tut:d.tut===0?0:1,badge:d.badge==='all'?'all':'act',nws:d.nws==='off'?'off':'on',nwc:d.nwc===0?0:1,nvd:d.nvd===0?0:1,mute:Array.isArray(d.mute)?d.mute.filter(k=>NTF_GROUPS.some(g=>g[0]===k)):[]};})();
