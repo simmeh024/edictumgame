@@ -88,7 +88,7 @@ attached. The player writes it under the rules' limits. The admin portal's bug p
 **The server's clock and jobs.** `homeLive` (every 5 minutes, `functions/home-live.js`) runs the Colloquium, Certamen,
 citizens and front-page ticks. `homeRegions()` walks `DATA.regions`, but `runHome` (`functions/home.js`) also reads whole
 collections: nations saved since the last run, and counts and foundings over all summaries. `haaleshExileClock` runs
-every minute. GitHub workflows run:
+every minute, and carries the Forbidden Reach's own tick (every 75 seconds, PR 11). GitHub workflows run:
 
 - the staff alerts (every 15 minutes) and letters by post (hourly);
 - the currency job (daily, over `loadWorld`) and statistics (daily, every nation and account);
@@ -170,7 +170,8 @@ accounts without changing a line of the real rules.
   database (`perDb`), so what the Reach's calls read never answers a real one, nor the other way round.
 - **Triggers.** A trigger listens to one database, and every trigger here listens to `(default)`. So a write in
   `forbidden` fires none: the Reach posts nothing to Discord (`discordDispatch` follows `(default)`'s `devnews/` only).
-  A known gap, left to PR 11 if the Reach needs it.
+  None is added: the Reach's own tick (PR 11) does what the Reach needs of the server's jobs, and the Reach posts
+  nothing to the real Discord.
 - **The rules.** `tools/forbidden-rules.mjs` generates `firestore.forbidden.rules` from `firestore.rules`: every `allow`
   gains `frIn() &&`, and `region()` names `forbidden` alone. `frIn()` lets in an admin, or a test account (the claim
   `frt`, naming its holder) whose holder's copy of the role, `frRole/{holder}`, is in that database. Rules read only
@@ -518,7 +519,8 @@ GitHub issue.
     process (the Functions emulator gives calls made at once workers of their own, so they share no cache); the pins.
   - The browser suite `forbidden-db-page` (`test/forbidden-db-page-e2e.mjs`, group 13): the page's prototype behind the
     wall, and a player's game that never asks `forbidden` for anything.
-- **Known gap, for PR 11:** a write in `forbidden` fires no trigger (see "Triggers" above).
+- **Known gap, for PR 11:** a write in `forbidden` fires no trigger (see "Triggers" above). PR 11 decided none is
+  needed.
 - **Depends on** 3. Behind the gate.
 
 ### 5. The region itself, hidden (merged, #1022)
@@ -845,7 +847,7 @@ real world's. All three are done.
     player's and still counts.
   - **Chat, the Certamen, referrals and payment.** A test session's lines in the world chat and the French chat, and
     its Certamen entries and votes, are written in the Reach's own database, so the real ones never hold them and no
-    tally of them counts a test nation. Nothing scores the Certamen in there, since the tick runs with no caller.
+    tally of them counts a test nation. The Reach's own tick (PR 11) moves its Certamen on and scores it there.
     Referrals and payment are shut to a test account rather than contained: `op: 'shop'`, `mail`, `discord`, `recruit`,
     `recruitOpen`, `recruitNote`, `joinLink` and `joinCard` are all in `FR_SHUT_OPS` (PR 6), so no checkout opens, no
     referral is filed and the Paddle webhook, which runs with no caller and reads only what a real checkout wrote, can
@@ -1027,14 +1029,62 @@ edicts, growth and building, **9c** research, the Moon and gold. All three are d
   parts that build them.
 - **Depends on** 5, 9. Behind the gate.
 
-### 11. The Forbidden Reach's own tick (#772)
+### 11. The Forbidden Reach's own tick (#772, done)
 
-- **Scope.**
-  - The server work the region needs at 4× (every 75 s instead of every 5 minutes), run from the existing every-minute
-    `haaleshExileClock`, so no new scheduled function is needed.
-  - Computer nations acting (idea 351), as their systems land.
-  - Writes in `forbidden` fire no trigger (PR 4): whatever the Reach needs of `discordDispatch` and any later
-    trigger, the tick does itself, or the trigger is added on `forbidden`.
+- **Built (11 December 2026).** `functions/forbidden-tick.js`, run by the every-minute `haaleshExileClock`, so no new
+  scheduled function is deployed.
+  - **The rate.** The server's five-minute work runs every 75 seconds in the Reach (`FR_TICK_MS`, 300 s / `FR_SPEED`).
+    The clock fires every minute, and a minute that starts a 75-second slot runs the tick (`frTickDue`): four minutes in
+    five, so every slot runs once, 1,152 times a day. The minute is the one the scheduler meant (`scheduleTime`), so a
+    late start keeps its slot.
+  - **The cost.** Between slots it reads nothing. In a slot its first read asks the Reach's database for one test nation
+    (`nations`, one document, no fields); with none, it stops there. So while nobody tests, it costs one read every 75
+    seconds.
+  - **The context.** The jobs run as the Reach (`asReach` in `functions/db.js`): the context a test account's call has,
+    with no caller. Every helper they call reads and writes the Reach's database and keeps its clock, including the
+    helpers that pick their database by context (the Certamen's Club week, `grantPrizeWeek`), so nothing reaches
+    `(default)`. A job's failure is reported and stops no other job; the tick's own failure is logged and never stops
+    the exile timer or the Greywater tide that share the clock.
+  - **What it runs: the Certamen.** The Reach's edition opens, its gallery opens, its results are published and its
+    winner's Club week is granted on time, whether or not a tester has the page open (until now only a tester's call
+    moved it on). It keeps the world's calendar, because the page draws its dates from the same one. Its line goes to
+    the Reach's own chat alone (`annRegions` in `functions/certamen.js`): before, a test account's call wrote it under
+    the 27 real regions' ids in the Reach's database, where nobody read it.
+  - **What it will run.** `FR_TICK_JOBS` is the list. The computer nations' own turns (idea 351) join it as part 1
+    builds their systems, and so does whatever a later trigger would have done in the Reach.
+- **Every job, and the Reach.** Each of the server's jobs either runs the Reach at its rate or skips it:
+
+  | Job | Runs | The Reach | Why |
+  | --- | --- | --- | --- |
+  | Certamen (`ctTick`) | `homeLive`, 5 min | runs, every 75 s | a test session's entries and votes are in the Reach's database |
+  | Colloquium (`ccTick`) | `homeLive` | skips | staff hold a session from their own accounts, so it is always in `(default)` |
+  | Citizens (`citizensTick`) | `homeLive` | skips | the gamewide count leaves test nations out (PR 8c) |
+  | New-edict reminders (`edictPushTick`) | `homeLive` | skips | a phone reminder for new players; a tester sees the edicts in the game |
+  | Front page, Frontier Orchestrator (`runHome`, `efoRun`) | `homeLive` | skips | the Reach is never on the front page or a frontier |
+  | The exile's computer nation (`refreshExileNPC`) | `homeLive` | skips | Cloudspine's own |
+  | Haalesh exile timer, Greywater tide | every minute | skips | events of two real regions |
+  | Staff alerts | GitHub, 15 min | skips | real reports, payments and saves; the Reach's bug reports are on the portal's Bug reports page (PR 14b) |
+  | Letters by post | GitHub, hourly | skips | mail is shut to a test account (`FR_SHUT_OPS`) |
+  | Currency | GitHub, daily | skips, for now | see below |
+  | Statistics | GitHub, daily | skips | real figures only (PR 8c) |
+  | Region maps, World Ranking | GitHub, nightly and weekly | skip | the Reach is on neither the front page's maps nor the ranking |
+  | Riddle | GitHub, weekly | skips | one riddle a week for each real region; the Reach has none |
+  | Discord (`discordDispatch`, a trigger on `devnews/`) | on a write | no trigger added | the Reach posts nothing to the real Discord |
+
+- **Left over.**
+  - **Currency rates.** The currency engine (`jobs/fx`) values one day of a region at the world's date, so the Reach's
+    currencies show no rates. Running it at 4× means four of the Reach's days for every real day, caught up by each
+    run of the job (GitHub starts it about three times a day here), in the Reach's database. It is its own pull
+    request, if testers need rates.
+  - **The Certamen's calendar** stays the world's: a week of it in 42 hours would need the page's calendar on the
+    Reach's clock as well.
+- **Tests.** `test/forbidden-tick.test.mjs` (at the front of `test:admin`): the rate (every slot of a day once, four
+  minutes in five); the cost (no read between slots, one read and no job with no test nation); the context (every job
+  as the Reach, its database and clock, a failing job stopping no other, nothing left on the caller's context); on the
+  emulators, the Reach's Certamen moved by the tick alone from its announcement (in the Reach's chat only) to its
+  results and its winner's Club week, all in the Reach's database, with `(default)` snapshot whole before and after and
+  unchanged; and the wiring (the clock runs the tick on the scheduler's minute, and `homeLive`, the Discord trigger and
+  every GitHub job never open the Reach's database).
 - **Acceptance.** The tick touches only the `forbidden` database, and with no test nation it costs one read.
 - **Depends on** 4, 9. Behind the gate.
 
