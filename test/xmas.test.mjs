@@ -8,8 +8,9 @@ import vm from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from '../functions/xmas-rules.js';
+import { gameSource } from '../game/source.mjs';
 
-const html=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8'),src=html.match(/<script>([\s\S]*)<\/script>\s*$/)[1];
+const html=gameSource(),src=html.match(/<script>([\s\S]*)<\/script>\s*$/)[1];
 const i0=src.indexOf('/* ───────── Christmas on Willow Street: The Twenty-Five Lights'),i1=src.indexOf('\n/* ───────── ',i0+10);
 assert.ok(i0>0&&i1>i0&&src.indexOf('\nconst hot=window.claude&&window.claude.hot;')>i1,'the section is found, before the game starts');
 const SECTION=src.slice(i0,i1);

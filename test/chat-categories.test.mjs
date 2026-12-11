@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { rcActNext, rcActDay, RC_ACT_HOURS, rcRoams, rcAsks, rcAnswerers, rcFirstAnswer, RC_QA_MAX } from '../functions/regionchat.js';
 import { mtChatSolved } from '../functions/mentors.js';
+import { gameSource } from '../game/source.mjs';
 
 const HR = 3600000, NOW = 1_800_000_000_000, H = Math.floor(NOW / HR);
 const snap = o => ({ get: k => o[k] });
@@ -50,7 +51,7 @@ test('another’s answer in the chat closes the request a mentor took from it, a
   assert.match(JSON.stringify(mtChatSolved({ st: 'open', msgs: [] }, '', NOW).msgs), /Someone answered/);
 });
 
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 const j = v => JSON.parse(JSON.stringify(v)); /* the page's arrays are of another realm */
 const slice = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i + 1); assert.ok(i >= 0 && j > i, 'the page has ' + a.slice(0, 40)); return html.slice(i, j); };
 const cats = slice('\nconst RGC_CATS=', '\n/* may this player read');

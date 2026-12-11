@@ -8,8 +8,9 @@ import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from '../functions/supply-rules.js';
+import { gameSource } from '../game/source.mjs';
 
-const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 const shim = readFileSync(new URL('../src/shim.js', import.meta.url), 'utf8');
 const rules = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
 const civic = readFileSync(new URL('../functions/civic.js', import.meta.url), 'utf8');

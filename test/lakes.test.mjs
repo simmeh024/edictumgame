@@ -7,8 +7,9 @@ import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mapKit } from '../scripts/bake-maps.mjs';
+import { gameSource } from '../game/source.mjs';
 
-const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.ok(i >= 0 && j > i, `source has ${a} … ${b}`); return src.slice(i, j); };
 const LAKES = cut('/* ── lakes ──', '\nconst BIOME=');
 const WRAP = cut('MAP.nbrFlat=MAP.nbr.slice();', '/* the shortest way across x');

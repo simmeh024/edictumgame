@@ -20,8 +20,9 @@ import {FADE, DAY} from '../functions/fade-rules.js';
 import {asCaller} from '../functions/db.js';
 import {FR_HELD, fadeHoldOf, frCredit} from '../functions/forbidden.js';
 import {heldSince} from '../functions/home.js';
+import { gameSource } from '../game/source.mjs';
 
-const game=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+const game=gameSource();
 const cut=(start,end)=>{const a=game.indexOf(start);assert.ok(a>0,`the game still has ${start.slice(0,50)}`);const b=game.indexOf(end,a);assert.ok(b>a,`${end.slice(0,40)} still follows it`);return game.slice(a,b);};
 /* the game's own fade clock, and the Reach's section that holds it still */
 const CORE=cut('/* Dormant decay (29 November 2026): a nation now fades','function dormSift(');

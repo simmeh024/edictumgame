@@ -49,6 +49,7 @@ test('the workflow checks right after checking out, and every deploying step wai
   assert.match(wf, /\npermissions:\n {2}contents: read\n/, 'reading main needs no more than the workflow has');
   const after = steps.slice(i + 1);
   assert.ok(after.length >= 5);
-  for (const s of after) assert.match(s.b, /\n {8}if: steps\.settings\.outputs\.ready == 'true' && steps\.newest\.outputs\.go == 'true'\n/, `${s.name} waits for the go`);
+  /* (and, after the release train's step, for its go too: test/release-train.test.mjs) */
+  for (const s of after) assert.match(s.b, /\n {8}if: steps\.settings\.outputs\.ready == 'true' && steps\.newest\.outputs\.go == 'true'( && steps\.train\.outputs\.go == 'true')?\n/, `${s.name} waits for the go`);
   assert.match(wf, /\nconcurrency:\n {2}group: deploy-live\n {2}cancel-in-progress: false\n/, 'a deploy under way is never cut off');
 });

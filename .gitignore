@@ -21,3 +21,6 @@ functions/exile-world-source.gz
 
 # generated previews (tools/mockups/render-desk.mjs)
 tools/mockups/built/
+
+# the game joined from game/parts (node scripts/game-join.mjs --out …): never the source
+game/edictum.html

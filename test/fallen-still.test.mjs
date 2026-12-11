@@ -8,8 +8,9 @@ import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fellAt, atFall } from '../jobs/fx/daily.mjs';
+import { gameSource } from '../game/source.mjs';
 
-const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 const code = src.slice(src.indexOf('<script>') + 8, src.lastIndexOf('</script>'));
 const cut = (a, b) => { const i = code.indexOf(a), j = code.indexOf(b, i + a.length); assert.ok(i >= 0 && j > i, `source has ${a.slice(0, 50)} … ${b.slice(0, 30)}`); return code.slice(i, j); };
 const vars = s => s.replace(/^const /gm, 'var ').replace(/^let /gm, 'var ');

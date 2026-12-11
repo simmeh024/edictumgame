@@ -3,8 +3,9 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import { gameSource } from '../game/source.mjs';
 
-const source=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+const source=gameSource();
 function section(o={}){
   const start=source.indexOf('/* ───────── stamps that mean something'),end=source.indexOf("/* the cover's glint runs",start);
   assert.ok(start>0&&end>start);

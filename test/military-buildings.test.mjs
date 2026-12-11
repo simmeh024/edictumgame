@@ -8,8 +8,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { milReady, milMs, milBlocks } from '../functions/war-rules.js';
 import * as E from '../jobs/fx/engine.mjs';
+import { gameSource } from '../game/source.mjs';
 
-const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.ok(i >= 0 && j > i, `source has ${a} … ${b}`); return src.slice(i, j); };
 const SEC = cut('/* ───────── military buildings (22 November 2026) ─────────', '\n/* ───────── research edicts (23 November 2026)');
 const UG = cut('/* the five upgrade blocks', 'const CX_WALL=');

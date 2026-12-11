@@ -11,9 +11,10 @@ import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { heldPop, SKEW_MS } from '../functions/civic.js';
+import { gameSource } from '../game/source.mjs';
 
 const DAY = 864e5, MIN = 60000;
-const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 const piece = (from, to) => { const i = src.indexOf(from), j = src.indexOf(to, i + from.length); assert.ok(i > 0 && j > i, from); return src.slice(i, j); };
 
 /* the growth curve and popFresh, as the game has them */

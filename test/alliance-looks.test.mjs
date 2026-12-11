@@ -6,8 +6,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { gameSource } from '../game/source.mjs';
 
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 const server = fs.readFileSync(new URL('../functions/alliances.js', import.meta.url), 'utf8');
 /* a top-level function: its first line, and its indented body down to the closing brace at the start of a line */
 const fn = (name, src = html) => {

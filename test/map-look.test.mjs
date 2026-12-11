@@ -7,8 +7,9 @@
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import { gameSource } from '../game/source.mjs';
 
-const game=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+const game=gameSource();
 const has=(s,why)=>assert.ok(game.includes(s),why||s);
 
 test('every hex background the game has is in the card’s list, Plain aside',()=>{

@@ -12,14 +12,13 @@
 // and adds what it must until exactly one hex fits: how many neighbours are of some ground, a seam of iron. Only what
 // the map keeps for good is used (no borders, no coast, which reclaimed land can move). The direction is read
 // generously: the answer lies within 12° of the line it names, and no other hex within 34° fits every line.
-import { readFileSync } from 'node:fs';
+import { gameSource } from '../../game/source.mjs';
 import { randomInt } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { mapKit } from '../../scripts/bake-maps.mjs';
 import { loadWorld } from './world.mjs';
 import { RD_DIRS, RD_TRIES, RD_TOP, RD_WEEK, rdWeek, rdId } from '../../functions/riddle-rules.js';
 
-const GAME = new URL('../../game/edictum.html', import.meta.url);
 const line = (src, re, what) => { const m = src.match(re); if (!m) throw new Error('jobs/fx/riddle.mjs: the game no longer has ' + what); return m[0]; };
 const RING = [3, 8], NEAR = 12, WIDE = 34;
 
@@ -136,7 +135,7 @@ async function rdCredit(db, id, c, now) {
 }
 
 /* this week's riddle for each region that has none yet, and last week's answer for each that has not been told */
-export async function publish(db, { now = Date.now(), regions, src = readFileSync(GAME, 'utf8'), rng } = {}) {
+export async function publish(db, { now = Date.now(), regions, src = gameSource(), rng } = {}) {
   const { Timestamp } = await import('firebase-admin/firestore');
   const W = loadWorld(src), want = regions && regions.length ? new Set(regions) : null, wk = rdWeek(now), reports = [];
   for (const R of W.regions) {

@@ -6,8 +6,9 @@ import { readFileSync, existsSync } from 'node:fs';
 import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { gameSource } from '../game/source.mjs';
 
-const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 const dir = new URL('../src/office/', import.meta.url);
 const J0 = JSON.parse(readFileSync(new URL('decor.json', dir), 'utf8'));
 const has = f => existsSync(new URL(f, dir));

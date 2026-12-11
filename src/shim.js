@@ -340,7 +340,22 @@
     return d;
   }
   function snapOf(s) {
-    return { id: s.id, exists: !!s.exists, data: function () { return s.exists ? decode(s.ref.path, s.data({ serverTimestamps: 'estimate' })) : undefined; } };
+    var snap = { id: s.id, exists: !!s.exists, data: function () { return s.exists ? decode(s.ref.path, s.data({ serverTimestamps: 'estimate' })) : undefined; } };
+    var col = s.exists && s.ref && typeof s.ref.path === 'string' ? s.ref.path.split('/')[0] : '';
+    if (col === 'nations' || col === 'space') snap.ver = function () { return verOf(col, s); };
+    return snap;
+  }
+  /* A record's version without decoding it: the region's listener hands over every nation at every change, and the
+     game rebuilds only those whose version moved (sharedNow, rcDoc). A nation is written only with a new revision,
+     save time and server time (functions/civic.js; the rules ask ts == request.time); a space record with its
+     nation's save time. '' when it cannot tell: the game then decodes it, as before. */
+  function verOf(col, s) {
+    try {
+      var p = s.metadata && s.metadata.hasPendingWrites ? ':p' : '';
+      if (col === 'nations') return num(s.get('rev')) + ':' + num(s.get('updatedAt')) + ':' + millis(s.get('ts', { serverTimestamps: 'estimate' })) + p;
+      var j = s.get('j');
+      return num(s.get('t')) + ':' + (typeof j === 'string' ? j.length : 0) + ':' + str(s.get('reg'), 40) + ':' + str(s.get('name'), 80) + p;
+    } catch (e) { return ''; }
   }
   /* The rules allow one nation write a second per player, and one space write every 10 seconds. A write
      queued while offline, by the tab before a reload or by the same account on another device can land
@@ -1728,6 +1743,38 @@
     };
     if (PF.perf) go(); else if (PF.queue.length < 20) PF.queue.push(go);
   }
+  /* Field traces (Operation Initium Maxima, idea 2, 11 December 2026): fixed words only, sent only with the player's
+     Allow, like every trace here. cacheState: whether a script of the page came from this browser's cache ('cache'),
+     was checked again (304, 'revalidated') or downloaded ('network'), from its resource timing ('unknown' where the
+     browser does not say). The release train (deploy.yml) is meant to turn returning visits' 'network' into 'cache'. */
+  function cacheState(re) {
+    try {
+      var e = performance.getEntriesByType('resource').filter(function (x) { return re.test(x.name); })[0];
+      if (!e || typeof e.transferSize !== 'number' || !(e.decodedBodySize > 0)) return 'unknown';
+      if (e.transferSize === 0) return 'cache';
+      return e.encodedBodySize > 0 && e.transferSize < Math.min(4096, e.encodedBodySize) ? 'revalidated' : 'network';
+    } catch (err) { return 'unknown'; }
+  }
+  /* the device in three words, by memory (Chrome) and cores: 'low' (2 GB or 4 cores or fewer), 'mid', 'high' */
+  function deviceClass() {
+    var m = Number(navigator.deviceMemory) || 0, c = Number(navigator.hardwareConcurrency) || 0;
+    if (!m && !c) return 'unknown';
+    if ((m && m <= 2) || (c && c <= 4)) return 'low';
+    if ((m && m <= 4) || (c && c <= 6)) return 'mid';
+    return 'high';
+  }
+  /* a rebuild of the region from its records (game/edictum.html, sharedTimed, region_apply): how long it took, with the
+     number of records, the region's kind and whether it was the visit's first. The first of a visit, then one in ten,
+     at most 12 a visit. How busy regions feel on players' phones, and what rebuilding only the changed records saves. */
+  var REGION_SIZES = [[25, 'under-25'], [100, '25-99'], [250, '100-249'], [Infinity, '250-plus']];
+  E.regionTrace = function (start, ms, n, kind) {
+    if (!(ms >= 0 && ms < 60000) || !(start >= 0) || !(n >= 0)) return;
+    PF.regions = (PF.regions || 0) + 1;
+    if ((PF.regions > 1 && PF.regions % 10) || (PF.regionsSent || 0) >= 12) return;
+    PF.regionsSent = (PF.regionsSent || 0) + 1;
+    var size = REGION_SIZES.filter(function (b) { return n < b[0]; })[0][1];
+    perfTrace('region_apply', start, ms, { records: n }, { records: size, region: kind === 'test' ? 'test' : 'real', first: PF.regions === 1 ? 'yes' : 'no' });
+  };
   /* a page change in the game (game/edictum.html, page_switch): from the click in the menu to the first frame drawn
      after it, by page and by the size of the nation (fixed words only). A large nation's took 0.3-1.1 s on a laptop
      (28 Nov 2026); this tells what they take on players' phones. At most 30 a visit. */
@@ -2038,7 +2085,8 @@
        waiting for the page, Firebase's configuration, starting Firebase, sign-in, and the account's checks */
     var t4 = performance.now();
     perfTrace('game_start', 0, t4, { script_ms: PF.shim, wait_ms: t0 - PF.shim, config_ms: t1 - t0, firebase_ms: t2 - t1, sign_in_ms: t3 - t2, account_ms: t4 - t3 },
-      { account: linkedUser(user) ? 'linked' : 'guest', visit: fresh ? 'first' : 'returning' });
+      { account: linkedUser(user) ? 'linked' : 'guest', visit: fresh ? 'first' : 'returning',
+        game: cacheState(/\/assets\/game\.[0-9a-f]+\.js$/), content: cacheState(/\/assets\/content\.[0-9a-f]+\.js$/), device: deviceClass() });
     auth.onIdTokenChanged(function (u) {
       if (A.leaving) return;
       if (!u || u.uid !== A.uid) { leave({}); return; } /* signed in or out in another tab */
@@ -2064,16 +2112,22 @@
   /* ───────── a newer build ───────── */
   /* An open tab keeps the build it loaded, for days on a phone, and an older build drops what it does not know
      of a newer one's records when it saves them (the tutorial's paid lists, say). build.py stamps the page with
-     its build (meta edictum-build) and writes /version.json beside it. When the page comes back to the front
-     after a while away, at most every VERSION_MIN, it asks whether that has changed; if so it sends the latest
-     changes and reloads, unless the player is writing something, who is told instead and gets the new build
-     the next time they come back. A page that stays in front asks every VERSION_EVERY and only tells. */
+     its build (meta edictum-build) and writes /version.json beside it. Every open tab loads each new build (owner,
+     11 Dec 2026: "force refresh browser tabs after each deploy"; the release train deploys at 00, 06, 12 and 18 UTC).
+     The page asks every VERSION_EVERY, in front or not, and on coming back after VERSION_AWAY, at most every
+     VERSION_MIN. When the build has changed, it sends the latest changes and reloads: a page in front says so for
+     VERSION_SHOW first, and one where the player is writing something (a field they typed in, an open dialog, a
+     message, resolution, notice, post or history in progress) is told and waits until they are done. A page that
+     keeps coming back on the old build (a copy cached on the way) stops after BUILD_TRIES reloads within BUILD_WINDOW
+     and only says so. */
   var VERSION_URL = '/version.json';
   function msOr(v, def) { v = Number(v); return v >= 0 ? v : def; } /* the tests shorten these */
   var VERSION_AWAY = msOr(window.EDICTUM_VERSION_AWAY, 30000);
   var VERSION_MIN = msOr(window.EDICTUM_VERSION_MIN, 5 * 60000);
-  var VERSION_EVERY = 30 * 60000;
-  var V = { build: '', at: 0, hiddenAt: 0, busy: false, next: '', told: '', asked: 0, said: 0 };
+  var VERSION_EVERY = Math.max(1000, msOr(window.EDICTUM_VERSION_EVERY, 3 * 60000));
+  var VERSION_SHOW = msOr(window.EDICTUM_VERSION_SHOW, 8000);
+  var SS_BUILD_TRIES = 'edictum.buildReloads', BUILD_TRIES = 2, BUILD_WINDOW = 10 * 60000;
+  var V = { build: '', at: 0, hiddenAt: 0, busy: false, next: '', told: '', asked: 0, said: 0, wait: 0, due: 0, away: false };
   /* a field the player has typed into since the page drew it, or is typing in now */
   function typing() {
     var plain = /^(button|submit|reset|image|checkbox|radio|range|color|file|hidden)$/;
@@ -2081,13 +2135,19 @@
     if (a && (a.isContentEditable || a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !plain.test(a.type)))) return true;
     return Array.prototype.some.call(document.querySelectorAll('textarea, input'), function (el) { return !plain.test(el.type) && el.value !== el.defaultValue; });
   }
-  function versionTell() {
-    if (V.told === V.next) return;
-    V.told = V.next;
-    toast('A new version of Edictum is out. It loads the next time you come back to this tab, or reload the page now.');
+  function versionTell(msg) {
+    if (V.told === V.next + msg) return;
+    V.told = V.next + msg;
+    toast(msg);
+  }
+  /* the reloads this tab made for the build that is out (sessionStorage: {b, t: [times]}) */
+  function buildTries() {
+    var seen = parse(SS.get(SS_BUILD_TRIES)), now = Date.now();
+    if (!seen || seen.b !== V.next || !Array.isArray(seen.t)) return [];
+    return seen.t.filter(function (t) { return typeof t === 'number' && now - t >= 0 && now - t < BUILD_WINDOW; });
   }
   async function versionCheck(back) {
-    if (!V.build || V.busy || A.leaving || A.frozen || navigator.onLine === false) return;
+    if (!V.build || V.busy || V.wait || A.leaving || A.frozen || navigator.onLine === false) return;
     if (!V.next) {
       if (Date.now() - V.at < VERSION_MIN) return;
       V.busy = true; V.at = Date.now();
@@ -2097,14 +2157,32 @@
       } catch (e) { /* asked again next time */ } finally { V.busy = false; }
       if (!V.next) return;
     }
-    if (!back) { versionTell(); return; }
-    /* the game's drafts (a message, a resolution, a history) live only in the page */
-    var keep = function () { return document.hidden || typing() || ui.busy || (ui.dlg && ui.dlg.open) || (typeof E.keepPage === 'function' && E.keepPage()); };
-    if (keep()) { versionTell(); return; }
+    if (buildTries().length >= BUILD_TRIES) {
+      versionTell('A new version of Edictum is out, but this page keeps loading the old one. Close it and open Edictum again in a moment.');
+      return;
+    }
+    /* a page in front says so first; one coming back, or hidden, goes as soon as it can */
+    V.due = Date.now() + (document.hidden || back ? 0 : VERSION_SHOW);
+    if (V.due > Date.now()) versionTell('Edictum was updated: the page loads the new version in a few seconds. Your nation is kept as it is.');
+    V.wait = setInterval(versionGo, 1000);
+    versionGo();
+  }
+  /* the game's drafts (a message, a resolution, a history) live only in the page */
+  function versionKeep() { return typing() || !!ui.busy || !!(ui.dlg && ui.dlg.open) || (typeof E.keepPage === 'function' && !!E.keepPage()); }
+  async function versionGo() {
+    if (V.busy || A.leaving) return;
+    if (A.frozen) { clearInterval(V.wait); V.wait = 0; return; } /* a newer map's stop has its own reload (newerMap) */
+    if (versionKeep()) { versionTell('A new version of Edictum is out. The page loads it as soon as you have finished writing.'); return; }
+    if (Date.now() < V.due) return;
     V.busy = true;
     try { if (typeof E.flushSaves === 'function') await within(E.flushSaves(), 15000); } catch (e) {} finally { V.busy = false; }
-    if (A.leaving || keep() || E.syncStatus === 'saving') { versionTell(); return; }
-    leave({}, 'Edictum was updated while you were away, so the page has loaded the new version. Your nation is as you left it.');
+    if (A.leaving || A.frozen || versionKeep() || E.syncStatus === 'saving') return; /* tried again in a second */
+    clearInterval(V.wait); V.wait = 0;
+    var tries = buildTries(); tries.push(Date.now());
+    SS.set(SS_BUILD_TRIES, JSON.stringify({ b: V.next, t: tries }));
+    leave({}, V.away || document.hidden
+      ? 'Edictum was updated while you were away, so the page has loaded the new version. Your nation is as you left it.'
+      : 'Edictum was updated, so the page has loaded the new version. Your nation is as you left it.');
   }
   function versionWatch() {
     var m = document.querySelector('meta[name="edictum-build"]'), b = m ? m.getAttribute('content') || '' : '';
@@ -2114,9 +2192,9 @@
       if (document.hidden) { V.hiddenAt = Date.now(); return; }
       var away = V.hiddenAt ? Date.now() - V.hiddenAt : 0;
       V.hiddenAt = 0;
-      if (away >= VERSION_AWAY) versionCheck(true);
+      if (away >= VERSION_AWAY) { V.away = true; versionCheck(true); }
     });
-    setInterval(function () { if (!document.hidden) versionCheck(false); }, VERSION_EVERY);
+    setInterval(function () { versionCheck(false); }, VERSION_EVERY);
   }
   /* the game met another nation's record from a newer map (game/edictum.html, the region's listener): ask now, at most
      once a minute, whether a new build is out, and if so reload as on coming back. The server's version.json decides,
@@ -2134,7 +2212,7 @@
   /* When the map grows (the game's MAP_VER), every hex of a record is numbered anew, and a page still on the build
      before cannot read a record the new build saved: it took the capital, cities and land for another map's, asked its
      player to settle again and saved that over the record (Lévice, 19 Nov 2026, a tab left in front across the frontier,
-     which versionCheck never reloads). The game stops as soon as it meets its own nation's record from a newer map
+     which versionCheck did not reload then). The game stops as soon as it meets its own nation's record from a newer map
      (game/edictum.html, mapAhead, mapStaleStop) and calls this; a save that finds the server's copy saved by a newer
      map's page stops here too (saveNation, mv), and so does a save the server refuses because the server is on a newer map
      than this page (functions/civic.js, saveInput: newer_map, 5 Dec 2026). Nothing more goes out from this page, not even what waits to be saved,

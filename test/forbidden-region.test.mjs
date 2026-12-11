@@ -7,7 +7,7 @@
 //   - REGION_FR is in REG_BY_ID and nowhere else, and nothing in the game ever walks REG_BY_ID, so none of the fifty
 //     enumerations can reach it;
 //   - its geography: land, landmasses and islands enough for about 30 testers and about 40 computer nations, drawn in
-//     the page and never baked into the real maps file;
+//     the page from its own baked file (maps-reach) and never baked into the real maps file;
 //   - its computer nations: in no real region's list, on the page or on the server;
 //   - loadWorld returns it apart as world.hidden, and civic-data.json carries it apart in the same way;
 //   - the way in: admins only, and the observing tab reads the Reach's own database (src/shim.js).
@@ -19,9 +19,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadWorld } from '../jobs/fx/world.mjs';
 import { mapKit } from '../scripts/bake-maps.mjs';
+import { gameSource } from '../game/source.mjs';
 
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
-const game = read('game/edictum.html');
+const game = gameSource();
 const shim = read('src/shim.js');
 const DATA = JSON.parse(read('functions/civic-data.json'));
 const SNAP = JSON.parse(read('test/region-ids.json'));
@@ -92,9 +93,9 @@ test('its geography: land, landmasses and islands enough for the testers and the
   assert.ok(sizes[2] > 5000, 'three large landmasses: ' + sizes.slice(0, 3).join(', '));
   assert.equal(Object.keys(M.npcLoc).length, lists.REGION_FR.npcs.length, 'every computer nation has a capital on it');
   assert.ok(M.comps.filter(c => c.name).length >= 40, 'the landmasses that matter are named');
-  /* never baked: scripts/bake-maps.mjs walks REGIONS, so the maps file the page loads has no entry for the Reach and
-     bakedMap() answers nothing for it */
-  assert.equal(mapKit(game, 'meridian').ids.includes(FR), false, 'bakeMaps never bakes it');
+  /* never in the real maps file: scripts/bake-maps.mjs walks REGIONS, so the file every player loads has no entry for the
+     Reach; its own baked file, maps-reach, only a tab in the Reach loads (test/reach-map.test.mjs) */
+  assert.equal(mapKit(game, 'meridian').ids.includes(FR), false, 'the real maps file never bakes it');
 });
 
 test('its computer nations are in no real region’s list, on the page or on the server', () => {

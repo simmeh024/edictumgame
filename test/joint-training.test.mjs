@@ -8,8 +8,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import * as T from '../functions/treaty-rules.js';
+import { gameSource } from '../game/source.mjs';
 
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 const code = html.slice(html.indexOf('<script>') + 8, html.lastIndexOf('</script>'));
 const referee = fs.readFileSync(new URL('../functions/index.js', import.meta.url), 'utf8');
 const STAT_KEYS = JSON.parse(code.match(/const STAT_KEYS = (\[[^\]]+\])/)[1].replace(/'/g, '"'));

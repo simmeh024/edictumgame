@@ -9,8 +9,9 @@ import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spyGifts, spyGave, SPY_GIFT_GAP, SPY_GIFT_AGE, SPY_GIFT_SKEW } from '../functions/war-rules.js';
+import { gameSource } from '../game/source.mjs';
 
-const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.ok(i >= 0 && j > i, `source has ${a} … ${b}`); return src.slice(i, j); };
 const SEC = cut('/* A master spy\'s gift (27 November 2026)', 'function sendSpy(id){');
 const MIN = 60000, H = 60 * MIN, NOW = Date.UTC(2026, 10, 27, 18);

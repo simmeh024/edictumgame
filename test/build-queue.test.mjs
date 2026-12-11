@@ -9,8 +9,9 @@ import { bqSettle, bqWorks, bqCapAt, bqMinMs, BQ_B, BQ_W, BQ_BASE, BQ_CLUB, BQ_U
 import { rowQueue, queueSummary, queueDetail } from '../functions/stats-queue.js';
 import { entitlement, addMonth, pickPeriod, FOUNDER_DAYS, CATALOGUE } from '../functions/shop-core.js';
 import { gameBuildings } from './lib-buildings.mjs';
+import { gameSource } from '../game/source.mjs';
 
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 const H = 3600000, DAY = 86400000, NOW = Date.UTC(2026, 11, 1, 12);
 const copy = v => JSON.parse(JSON.stringify(v));
 

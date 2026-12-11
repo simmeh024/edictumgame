@@ -23,6 +23,7 @@ import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { webcrypto } from 'node:crypto';
+import { gameSource } from '../game/source.mjs';
 
 const PROJECT = process.env.GCLOUD_PROJECT || 'demo-edictum';
 const AUTH = 'http://' + (process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099');
@@ -359,7 +360,7 @@ test('the gate’s switches and the exiles’ computer nation are the real world
 });
 
 test('the page’s handle on the second database: the shim alone calls it, for a tab observing the Reach', () => {
-  const shim = read('src/shim.js'), game = read('game/edictum.html');
+  const shim = read('src/shim.js'), game = gameSource();
   assert.match(shim, /E\.frDb = function \(app\)/, 'src/shim.js has it');
   assert.match(shim, /app\.container\.getProvider\('firestore'\)\.getImmediate\(\{ identifier: id \}\)/, 'through the compat SDK’s provider');
   /* PR 5: boot points an admin's tab observing the Forbidden Reach at that database. PR 6: a tab in the Reach itself

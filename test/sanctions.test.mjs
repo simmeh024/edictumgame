@@ -12,8 +12,9 @@ import {assemblyEngine} from '../functions/assembly-engine.js';
 import * as REP from '../functions/reputation-rules.js';
 import * as AR from '../functions/alliance-rules.js';
 import {downgradesOf, counterfeitsOf, unionsOf, UN_BONUS, UN_TOP, UN_SHOCK, UN_LEAVE} from '../jobs/fx/engine.mjs';
+import { gameSource } from '../game/source.mjs';
 
-const html=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+const html=gameSource();
 const alliances=readFileSync(new URL('../functions/alliances.js',import.meta.url),'utf8');
 const civic=readFileSync(new URL('../functions/civic.js',import.meta.url),'utf8');
 const engineSrc=readFileSync(new URL('../jobs/fx/engine.mjs',import.meta.url),'utf8');

@@ -4,8 +4,9 @@ import vm from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {parse} from 'acorn';
+import { gameSource } from '../game/source.mjs';
 
-const source=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+const source=gameSource();
 const code=source.slice(source.indexOf('<script>')+8,source.lastIndexOf('</script>'));
 const fns=new Map(),vars=new Map();
 (function walk(n){

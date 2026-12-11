@@ -6,8 +6,9 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { gameSource } from '../game/source.mjs';
 
-const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 const i = src.indexOf('function raceKnown('), j = src.indexOf('function raceSoon(', i);
 assert.ok(i > 0 && j > i, 'raceKnown … capWrong sit before raceSoon');
 const AC_EPOCH = Date.UTC(2026, 9, 28), DAY = 864e5;

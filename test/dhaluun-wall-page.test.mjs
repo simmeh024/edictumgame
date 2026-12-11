@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {HEADLINE,ARTICLE} from '../tools/admin/dhaluun-wall.mjs';
+import { gameSource } from '../game/source.mjs';
 test('the real game builds the full wall with its defence bonus and prints the sourced Dispatch article',async()=>{
   const browser=await chromium.launch();
   try{
@@ -11,7 +12,7 @@ test('the real game builds the full wall with its defence bonus and prints the s
     await page.route('**/*',r=>r.request().url()==='https://edictum.invalid/'?r.fulfill({contentType:'text/html',body:'<div id="app"></div>'}):r.abort());
     await page.goto('https://edictum.invalid/');
     await page.evaluate(()=>{localStorage.setItem('statehood.nation.v1',JSON.stringify({name:'Planner',reg:'cloudspine'}));window.EDICTUM_PROBE=g=>{window.G=g;};});
-    const html=fs.readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8'),script=html.slice(html.indexOf('<script>')+8,html.lastIndexOf('</script>'));
+    const html=gameSource(),script=html.slice(html.indexOf('<script>')+8,html.lastIndexOf('</script>'));
     await page.addScriptTag({content:script.replace("if(hot&&typeof hot.ready==='function')hot.ready(start);else start((hot&&hot.data)||{});",'/* Isolated test: no connection or saves. */')});
     const result=await page.evaluate(({headline,article})=>{
       const P=window.EDICTUM_PROBE,D=P.dhaluun,W=P.dhaluunWall;D.load([]);const event=D.plan();W.install(event);

@@ -6,8 +6,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { gameSource } from '../game/source.mjs';
 
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 const slice = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i + 1); assert.ok(i >= 0 && j > i, 'the page has ' + a.slice(0, 40)); return html.slice(i, j); };
 const DAY = 86400000;
 const head = slice('/* ───────── the Mentor Desk (5 Dec 2026)', '\n/* ── listening ── */');

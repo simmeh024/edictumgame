@@ -8,8 +8,9 @@ import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
 import {transformSync} from 'esbuild';
 import {splitContent} from '../scripts/split-content.mjs';
+import { gameSource } from '../game/source.mjs';
 
-const html=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8'),script=html.match(/<script>([\s\S]*)<\/script>\s*$/)[1];
+const html=gameSource(),script=html.match(/<script>([\s\S]*)<\/script>\s*$/)[1];
 const READER=script.match(/function reqText\(is\)\{.*\}/)[0];
 /* as build.py minifies the game */
 const minify=code=>transformSync(code,{loader:'js',minify:true,charset:'utf8',logLevel:'error'}).code;

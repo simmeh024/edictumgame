@@ -8,8 +8,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { gameSource } from '../game/source.mjs';
 
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 const FROM = 'const VL_SECS=[', TO = "/* each section's HTML by key";
 const a = html.indexOf(FROM), b = html.indexOf(TO, a);
 assert.ok(a >= 0 && b > a, 'the classified block');

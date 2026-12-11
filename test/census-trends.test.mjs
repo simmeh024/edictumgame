@@ -4,8 +4,9 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import { gameSource } from '../game/source.mjs';
 
-const source=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+const source=gameSource();
 const DAY=864e5,NOW=Date.parse('2026-11-18T12:00:00Z');
 function gameFn(name){
   const a=source.indexOf('function '+name+'(');assert(a>=0,'the game has function '+name);

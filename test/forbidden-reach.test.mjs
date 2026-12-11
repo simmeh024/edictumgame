@@ -10,8 +10,9 @@ import vm from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {loadWorld} from '../jobs/fx/world.mjs';
+import { gameSource } from '../game/source.mjs';
 
-const game=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+const game=gameSource();
 const rules=readFileSync(new URL('../firestore.rules',import.meta.url),'utf8');
 const shim=readFileSync(new URL('../src/shim.js',import.meta.url),'utf8');
 const upto=(start,end)=>{const a=game.indexOf(start);assert(a>0,`the game still has ${start}`);const b=game.indexOf(end,a);assert(b>a,`${end} still follows ${start}`);return game.slice(a,b);};

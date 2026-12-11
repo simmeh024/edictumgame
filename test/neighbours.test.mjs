@@ -7,8 +7,9 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { gameSource } from '../game/source.mjs';
 
-const GAME = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const GAME = gameSource();
 const DAY = 864e5, NOW = Date.UTC(2026, 10, 29, 12);
 const cut = (from, to) => { const a = GAME.indexOf(from), b = GAME.indexOf(to, a); assert.ok(a > 0 && b > a, `the game still has ${from}`); return GAME.slice(a, b); };
 const SEC = cut('/* ───────── neighbours (29 November 2026)', "/* the browser tests' window into it (EDICTUM_PROBE.NB) */");

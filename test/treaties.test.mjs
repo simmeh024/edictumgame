@@ -7,8 +7,9 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import * as T from '../functions/treaty-rules.js';
 import * as R from '../functions/alliance-rules.js';
+import { gameSource } from '../game/source.mjs';
 
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 function constOf(name) {
   const at = html.indexOf('const ' + name + '=');
   assert.ok(at >= 0, name + ' is found');

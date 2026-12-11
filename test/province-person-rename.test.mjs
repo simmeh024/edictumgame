@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { gameSource } from '../game/source.mjs';
 
-const html=fs.readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+const html=gameSource();
 const block=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
 function setup(){
   const P={l:[{id:1,g:{nm:'Original Governor',tr:['builder'],sk:4,lo:71,t:1},c:[0,1,2].map(i=>({nm:'Person '+i,tr:[],sk:i+1,lo:60,t:1}))}]};

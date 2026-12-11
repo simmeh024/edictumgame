@@ -6,8 +6,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { RC_SHARED, RC_FR, RC_WORLD, RC_AMB, RC_WAC, RC_MENTORS, rcShared } from '../functions/regionchat.js';
+import { gameSource } from '../game/source.mjs';
 
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 const between = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); assert.ok(i >= 0 && j > i, a + ' is in the game'); return html.slice(i, j); };
 
 test('the server knows the shared chats: the world chat, the French chat (and the ambassadors’ chat), and no other name', () => {

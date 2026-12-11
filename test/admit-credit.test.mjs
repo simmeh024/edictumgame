@@ -7,8 +7,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { gameSource } from '../game/source.mjs';
 
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 const srv = fs.readFileSync(new URL('../functions/alliances.js', import.meta.url), 'utf8');
 function fn(src, name) {
   const at = src.indexOf('\nfunction ' + name + '(');

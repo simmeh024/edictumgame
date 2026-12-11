@@ -9,8 +9,9 @@ import {createRequire} from 'node:module';
 import vm from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import { gameSource } from '../game/source.mjs';
 
-const source=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+const source=gameSource();
 const rules=readFileSync(new URL('../functions/build-rules.js',import.meta.url),'utf8');
 const E=createRequire(import.meta.url)('../src/anthem.js');
 const cut=(from,to)=>{const a=source.indexOf(from),b=source.indexOf(to,a);assert(a>0&&b>a,`the game still has ${from}`);return source.slice(a,b);};

@@ -2,8 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { gameSource } from '../game/source.mjs';
 
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 const reactAt = html.indexOf("else if(a==='react'&&m){if(RGC.menu)");
 assert.ok(reactAt > 0, 'the reaction listener exists');
 const start = html.lastIndexOf("document.addEventListener('click',e=>{", reactAt);

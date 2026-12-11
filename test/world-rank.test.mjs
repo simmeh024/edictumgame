@@ -7,9 +7,10 @@ import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { monday, rankHash, rankAll, rankDocs, writeRank, RANK_PER, FLAG_MAX } from '../jobs/stats/world-rank-core.mjs';
+import { gameSource } from '../game/source.mjs';
 
 const src = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
-const game = src('game/edictum.html'), job = src('jobs/stats/world-rank.mjs'), wf = src('.github/workflows/world-rank.yml'), rules = src('firestore.rules');
+const game = gameSource(), job = src('jobs/stats/world-rank.mjs'), wf = src('.github/workflows/world-rank.yml'), rules = src('firestore.rules');
 const DAY = 864e5;
 
 test('the count is the Monday 00:00 UTC on or before the moment', () => {

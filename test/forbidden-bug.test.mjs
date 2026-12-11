@@ -9,9 +9,10 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import { gameSource } from '../game/source.mjs';
 
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
-const game=read('game/edictum.html'),shim=read('src/shim.js'),rules=read('firestore.rules'),walled=read('firestore.forbidden.rules');
+const game=gameSource(),shim=read('src/shim.js'),rules=read('firestore.rules'),walled=read('firestore.forbidden.rules');
 const cut=(start,end)=>{const a=game.indexOf(start);assert(a>0,`the game still has ${start}`);const b=game.indexOf(end,a);assert(b>a,`${end} still follows it`);return game.slice(a,b);};
 const SEC=cut('/* ── the Report a bug button, on every page and in every popup','if(typeof window.EDICTUM_PROBE');
 

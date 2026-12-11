@@ -4,8 +4,9 @@
 // Run with: node --test test/qr.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { gameSource } from '../game/source.mjs';
 import fs from 'node:fs'; import vm from 'node:vm';
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 const a = html.indexOf('/* ── a QR code for the recruiting link'), b = html.indexOf('function rcCardSoon(', a);
 assert.ok(a > 0 && b > a, 'the QR code section');
 const ctx = { TextEncoder, Math, Array, String }; vm.createContext(ctx);

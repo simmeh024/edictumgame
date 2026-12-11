@@ -5,8 +5,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { gameSource } from '../game/source.mjs';
 
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 const fn = head => { const i = html.indexOf(head); assert.ok(i >= 0, head); return html.slice(i, html.indexOf('\n}\n', i) + 2); };
 const line = head => { const i = html.indexOf(head); assert.ok(i >= 0, head); return html.slice(i, html.indexOf('\n', i) + 1); };
 const RES = ['food', 'timber', 'iron', 'oil', 'goods'];

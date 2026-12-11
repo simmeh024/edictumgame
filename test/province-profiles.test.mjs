@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-const html=fs.readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+import { gameSource } from '../game/source.mjs';
+const html=gameSource();
 const block=(a,b)=>{const i=html.indexOf(a),j=html.indexOf(b,i);assert.ok(i>=0&&j>i);return html.slice(i,j);};
 function setup(){
   const ctx=vm.createContext({Math,Object,Array,Number,Set,isFinite,Date,DAY:86400000,REG:{id:'r'},MAP:{N:100,T:Array(100).fill(3)},PRV_GT:{},STATS:{crime:{n:'Crime'},happy:{n:'Happiness'},civil:{n:'Civil Rights'},corrupt:{n:'Corruption'},env:{n:'Environment'},safety:{n:'Safety'}},clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),czText:(v,k)=>typeof v==='string'?v.slice(0,k):'',prvFlagNorm:()=>null,prvLoy:()=>70,hash:s=>[...s].reduce((a,c)=>(a*31+c.charCodeAt(0))|0,0),prvGen:(n,id,key,gov)=>({nm:key,sk:3,tr:[]}),esc:s=>String(s),fmtAmt:String});

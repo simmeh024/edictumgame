@@ -9,8 +9,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { successor, builtKeys } from '../functions/war-rules.js';
 import { warLetter } from '../functions/mail-core.js';
+import { gameSource } from '../game/source.mjs';
 
-const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 const ref = readFileSync(new URL('../functions/index.js', import.meta.url), 'utf8');
 const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.ok(i >= 0 && j > i, `source has ${a} … ${b}`); return src.slice(i, j); };
 const vars = s => s.replace(/^const /gm, 'var ').replace(/^let /gm, 'var ');

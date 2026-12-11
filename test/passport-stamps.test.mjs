@@ -3,8 +3,9 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import { gameSource } from '../game/source.mjs';
 
-const source=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+const source=gameSource();
 const EASY=['ps-arch','ps-tag','ps-banner','ps-scroll','ps-scallop'],HARD=['ps-post','ps-laurel','ps-wings'];
 const line=name=>{const i=source.indexOf('function '+name+'(');assert.ok(i>0,name);return source.slice(i,source.indexOf('\n',i));};
 

@@ -7,8 +7,9 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { gameSource } from '../game/source.mjs';
 
-const GAME = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const GAME = gameSource();
 const plain = v => JSON.parse(JSON.stringify(v));
 const DAY = 864e5, NOW = Date.UTC(2026, 10, 29, 12);
 function gameFn(name) {

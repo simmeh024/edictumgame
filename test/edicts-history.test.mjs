@@ -6,8 +6,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { gameSource } from '../game/source.mjs';
 
-const source = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const source = gameSource();
 const code = source.slice(source.indexOf('<script>') + 8, source.lastIndexOf('</script>'));
 const STAT_KEYS = JSON.parse(code.match(/const STAT_KEYS = (\[[^\]]+\])/)[1].replace(/'/g, '"'));
 const A = code.indexOf('const HX_ERAS='), B = code.indexOf('\n/* ───────── the browser tab');

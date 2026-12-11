@@ -6,8 +6,9 @@ import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FU_MAX, FU_SIDE, FU_GAP, FU_DAY, FU_GUEST_DAY, fuId, fuPath, fuData, fuPicIn, fuWait, fuHeaders, fuRow, FU_MISS } from '../functions/flagup-rules.js';
+import { gameSource } from '../game/source.mjs';
 
-const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 const json = v => JSON.parse(JSON.stringify(v));
 /* a real 1×1 PNG, and the first bytes of a JPEG and a WebP */
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
