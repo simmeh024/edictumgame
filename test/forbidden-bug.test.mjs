@@ -581,3 +581,19 @@ test('the dashboard’s sums, the board’s columns and one queue (bug desk, par
   assert.equal(q[2].ti,'How do I trade?');assert.equal(q[1].ti,'Reported: news comment');
   assert.equal(r2('dkQCount')(),5);
 });
+
+test('the desk times replies through a copy of the reports API, which is frozen (bug desk, part 5)', async () => {
+  const {run,BGA}=portal([{...REAL,id:'VIT-W1',st:'new',staff:{}}]);
+  const calls=[],api=Object.freeze({set:async(id,st)=>{calls.push('set:'+id+':'+st);return 1;},reply:async id=>{calls.push('reply:'+id);return 2;},
+    staffSave:async(id,p)=>{calls.push('save:'+id+':'+Object.keys(p).sort().join(','));},list:async()=>'listed'});
+  run('S').isOwner=true;
+  const w=run('dkApiWrap')(api);
+  assert.ok(Object.isFrozen(w),'the copy is frozen too');
+  assert.equal(run('dkApiWrap')(api),w,'and made once');
+  assert.equal(await w.list(),'listed','the other calls are the API’s own');
+  assert.equal(await w.set('VIT-W1','fixed'),1);
+  assert.deepEqual(calls,['set:VIT-W1:fixed','save:VIT-W1:fa,rs'],'a status is timed: the first answer, and resolved');
+  assert.ok(BGA.list[0].staff.fa>0&&BGA.list[0].staff.rs>0);
+  await w.reply('VIT-W1');
+  assert.deepEqual(calls.slice(2),['reply:VIT-W1'],'a reply after the first answer times nothing more');
+});

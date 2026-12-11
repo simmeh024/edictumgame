@@ -110,9 +110,10 @@ function dkTimeMark(id,st){
 /* the reports API as the desk uses it: a reply or a status the team sends is timed (the player's page is not) */
 function dkApiWrap(a){
   if(!a)return a;if(DKO.api===a&&DKO.wrapped)return DKO.wrapped;
-  const w=Object.create(a);
-  w.set=function(id,st){return a.set.apply(a,arguments).then(r=>{if(S.view==='admin-bugs')dkTimeMark(id,st);return r;});};
-  w.reply=function(id){return a.reply.apply(a,arguments).then(r=>{if(S.view==='admin-bugs')dkTimeMark(id,'');return r;});};
+  /* a copy, not a child: the API is frozen, and a frozen parent's methods cannot be overridden on a child */
+  const w=Object.freeze(Object.assign({},a,{
+    set(id,st){return a.set.apply(a,arguments).then(r=>{if(S.view==='admin-bugs')dkTimeMark(id,st);return r;});},
+    reply(id){return a.reply.apply(a,arguments).then(r=>{if(S.view==='admin-bugs')dkTimeMark(id,'');return r;});}}));
   DKO.api=a;DKO.wrapped=w;return w;
 }
 
