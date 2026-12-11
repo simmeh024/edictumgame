@@ -78,10 +78,11 @@ const DK_COLS=[
   {k:'own',l:'Owner',on:true,v:(b,c)=>{const o=dkOwn(b);return o?esc(c.who(o)):'<span class="hint">None</span>';}},
   {k:'area',l:'Area',on:true,v:(b,c)=>esc(c.area(b.where))},
   {k:'src',l:'From',on:false,v:b=>b.fr?'Forbidden Reach':'Real regions'},
-  {k:'age',l:'Age',on:true,v:b=>`<span title="${esc(adminTime(b.t))}">${esc(dkAge(b.t))}</span>`},
+  {k:'age',l:'Age',on:true,v:(b,c)=>`<span title="${esc(adminTime(b.t))}">${esc(dkAge(b.t,c.now))}</span>`},
   {k:'ut',l:'Last change',on:false,v:b=>esc(rel(dkLast(b)))}];
 const dkCols=()=>DK_COLS.filter(x=>x.fixed||(DESK.cols?DESK.cols.includes(x.k):x.on));
-function dkAge(t){const d=Date.now()-(t||0);return d<3600e3?Math.max(1,Math.round(d/60e3))+' min':d<DAY?Math.round(d/3600e3)+' h':Math.round(d/DAY)+' d';}
+/* a ticket's age in the real world's time (tickets are real reports, the Reach's too), from the table's one now */
+function dkAge(t,now){const d=now-(t||0);return d<3600e3?Math.max(1,Math.round(d/60e3))+' min':d<DAY?Math.round(d/3600e3)+' h':Math.round(d/DAY)+' d';}
 const dkStPill=b=>`<span class="dk-pill dk-st-${esc(b.st)}">${esc(BG_ST[b.st]||b.st)}</span>`;
 const dkPriPill=(b,all)=>{const p=dkPri(b);return p==='Unspecified'?(all?'<span class="dk-pill dk-pr-none">No priority</span>':'<span class="hint">–</span>'):`<span class="dk-pill dk-pr-${p.toLowerCase()}">${p}</span>`;};
 /* the staff who can own a ticket: the admins (a staff/ mark without m), and this admin */

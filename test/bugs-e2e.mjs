@@ -88,7 +88,7 @@ await B.setViewportSize({ width: 1280, height: 900 });
 // the admin portal: a count in the menu and on the overview, and its own page, the bug desk
 await A.waitForSelector('.side-who .adm-pill'); await A.click('.side-who .adm-pill');
 await A.waitForSelector('.adm-nav');
-check('the portal lists Bug reports under Support, with one new', await until(async () => /Bug reports 1/.test(await text(A, '.adm-nav-group[aria-label="Support"]'))));
+check('the portal lists Bug reports under World, just below Statistics, with one new', await until(async () => /Statistics\s*Bug reports 1\s*Shop statistics/.test(await text(A, '.adm-nav-group[aria-label="World"]'))));
 check('the overview counts the new bug report', await until(async () => /1 ?new bug reports/.test(await text(A, '.adm-kpis'))));
 await A.click('.adm-nav [data-v="admin-bugs"]');
 const bugId = list[0].id, rowSel = `#dk-rows .dk-r[data-id="${bugId}"]`;
@@ -181,7 +181,7 @@ await A.waitForSelector(`#bga-n-${bugId}`);
 await A.fill(`#bga-n-${bugId}`, 'Fixed in today’s update. Thank you!');
 await A.click(`[data-act="bga-st"][data-st="fixed"][data-id="${bugId}"]`);
 check('marking it fixed says so', await until(async () => /“The map stays blank” is now marked Fixed, with your note/.test(await text(A, '.adm-main'))));
-check('the report leaves the open list', await until(async () => !(await A.$(rowSel))) && /Bug reports(?! 1)/.test(await text(A, '.adm-nav-group[aria-label="Support"]')));
+check('the report leaves the open list', await until(async () => !(await A.$(rowSel))) && /Bug reports(?! 1)/.test(await text(A, '.adm-nav-group[aria-label="World"]')));
 await A.click('[data-act="dk-view"][data-v="fixed"]');
 check('and shows under Recently fixed with the note', await until(async () => !!(await A.$(rowSel))) && /Fixed/.test(await text(A, '.dk-tk .dk-pills')) && await A.$eval(`#bga-n-${bugId}`, t => t.value) === 'Fixed in today’s update. Thank you!');
 list = await bugs();

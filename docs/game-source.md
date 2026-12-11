@@ -32,7 +32,9 @@ Joined in that order, with nothing added between them. `game/source.mjs` (`gameS
   `game/parts/js/2026-12-15-ares-armory.js`, and the same for styles: `game/parts/css/2026-12-15-ares-armory.css`.
   - Dated names sort after every numbered part. A dated file runs after all of the existing code and before the game
     starts, just like code added at the end of the script used to. It can use anything defined earlier and wrap
-    `render`, `tick`, `go` and the other hooks the usual way.
+    `tick`, `go`, `shell` and the other hooks the usual way. Not the functions the map's pass keeps (`render`,
+    `drawMap`, `updateMapPanel`, `territory` and the rest in test/map-speed.test.mjs): their pass wrappers must stay
+    the outermost, so a new hook of one of them goes in a numbered part before 0960.
   - Its styles come after all the existing rules.
   - Two branches adding two new files never conflict.
 - **New code that must run earlier:** give it a number between two parts, such as `0425-…` between `0420-…` and

@@ -527,7 +527,7 @@ check('the portal lists the tester’s report beside the real one, wearing the R
   const r = await O.$('[data-act="bga-refresh"]'); if (r && !(await r.isDisabled())) await r.click();
   return false;
 }, 30000), JSON.stringify(await listed()));
-check('and the menu counts the new ones of both', await until(async () => /Bug reports 2/.test(await text(O, '.adm-nav-group[aria-label="Support"]')), 15000), await text(O, '.adm-nav-group[aria-label="Support"]'));
+check('and the menu counts the new ones of both', await until(async () => /Bug reports 2/.test(await text(O, '.adm-nav-group[aria-label="World"]')), 15000), await text(O, '.adm-nav-group[aria-label="Support"]'));
 await O.click('[data-act="dk-view"][data-v="reach"]');
 check('the Forbidden Reach view: the tester’s report alone', await until(async () => { const l = await listed(); return l.length === 1 && l[0].t.startsWith(tid); }, 10000), JSON.stringify(await listed()));
 await O.click('[data-act="dk-view"][data-v="open"]');
