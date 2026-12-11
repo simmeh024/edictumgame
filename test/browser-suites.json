@@ -1470,5 +1470,13 @@
   "functions": true,
   "fx": false,
   "group": 14
+ },
+ {
+  "suite": "overview-cards",
+  "name": "The admin Overview's cards: each opens what it counts, the release-train dialog with the held pull requests and the next departure, the nations in space, a phone",
+  "script": "test:overview-cards",
+  "functions": true,
+  "fx": false,
+  "group": 9
  }
 ]

@@ -348,7 +348,7 @@ function admLoad(force){
 function adminView(v='admin'){
   /* Count afresh on entering the portal; category changes share the one-minute cache. */
   admLoad(!ADM.seen);ADM.seen=Date.now();
-  const d=ADM.d,n=v=>v==null?'–':Number(v).toLocaleString('en-GB'),kpi=(v,l)=>`<div class="adm-kpi"><b>${n(v)}</b><span>${l}</span></div>`;
+  const d=ADM.d,n=v=>v==null?'–':Number(v).toLocaleString('en-GB');
   const when=ADM.at?new Date(ADM.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'';
   const regs=d?d.regs.slice().sort((a,b)=>(b.active||0)-(a.active||0)||(a.R.name<b.R.name?-1:1)):[];
   const fill=r=>{const f=Math.min(1,(r.active||0)/regCap(r.R.id));return `<div class="adm-bar${f>=0.9?' hi':''}" role="img" aria-label="${Math.round(f*100)}% full"><i style="width:${(f*100).toFixed(1)}%"></i></div>`;};
@@ -358,17 +358,7 @@ function adminView(v='admin'){
     <p class="lede">Counted live from the database when this page opens.${when?` Last counted at ${when}.`:''} <button type="button" class="linkish" data-act="admin-refresh"${ADM.busy?' disabled':''}>${ADM.busy?'Counting…':'Count again'}</button></p>
     ${ADM.err?`<p class="err">${esc(ADM.err)}</p>`:''}
     ${!d?`<p class="hint">${ADM.busy||!ADM.err?'Counting the players…':''}</p>`:`
-    ${v==='admin'?`<div class="adm-kpis">
-      ${kpi(d.active,'players (active in the last '+DORMANT_DAYS+' days)')}
-      ${kpi(d.live,'playing now (saved in the last 15 minutes)')}
-      ${kpi(d.today,'active today')}
-      ${kpi(d.week,'active this week')}
-      ${kpi(d.all,'nations in all, dormant ones included')}
-      ${kpi(d.space,'nations in space (Moon, Mars or the belt)')}
-      ${kpi(d.reports?d.reports.length:null,'open reports')}
-      ${kpi(d.help,'help queries to answer')}
-      ${kpi(BGA.n,'new bug reports')}
-    </div>`:''}
+    ${v==='admin'?aoCards(d):''}
     ${v==='admin'||v==='admin-reports'?admReports(d.reports):''}
     ${v==='admin'||v==='admin-hidden'?admHidden():''}
     ${v==='admin'||v==='admin-bans'?admBanned(d.bans):''}

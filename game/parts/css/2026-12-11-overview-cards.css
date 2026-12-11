@@ -1,0 +1,84 @@
+/* the Overview's cards (game/parts/js/2026-12-11-overview-cards.js): three rows, every card a way in */
+.adm-kpis.akc-groups{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;margin:22px 0 10px}
+.akc-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.akc-gh{grid-column:1/-1;display:flex;align-items:center;gap:12px;margin:0;font:600 11.5px/1.2 var(--f-body);letter-spacing:.11em;text-transform:uppercase;color:var(--ink-3)}
+.akc-gh::after{content:"";flex:1;height:1px;background:var(--rule)}
+.akc{--tone:var(--accent);position:relative;display:flex;flex-direction:column;min-width:0;padding:15px 16px 14px;border:1px solid var(--rule-2);border-radius:10px;
+  background:var(--sheet);color:var(--ink);font:inherit;text-align:left;text-decoration:none;cursor:pointer;overflow:hidden;
+  transition:border-color .16s,box-shadow .16s,transform .16s}
+.akc::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--tone);opacity:0;transition:opacity .16s}
+.akc:hover{border-color:var(--tone);box-shadow:var(--shadow);transform:translateY(-2px)}
+.akc:hover::before,.akc.hot::before{opacity:1}
+.akc:active{transform:none}
+.akc:focus-visible{outline:2px solid var(--tone);outline-offset:2px}
+.akc-top{display:flex;align-items:center;gap:9px;min-height:30px}
+.akc-ic{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--accent-soft);background:color-mix(in srgb,var(--tone) 15%,transparent);color:var(--tone)}
+.akc-ic svg{width:18px;height:18px}
+.akc-k{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 11.5px/1.2 var(--f-body);letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2)}
+.akc-go{flex:none;margin-left:auto;display:grid;place-items:center;color:var(--ink-3);opacity:.5;transition:transform .16s,opacity .16s,color .16s}
+.akc:hover .akc-go,.akc:focus-visible .akc-go{opacity:1;transform:translateX(3px);color:var(--tone)}
+.akc-v{display:block;margin-top:13px;font:600 36px/1 var(--f-display);letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.akc-l{display:block;margin-top:6px;font-size:13px;line-height:1.35;color:var(--ink-2)}
+.akc-b{display:flex;flex-direction:column;gap:8px;margin-top:auto;padding-top:12px}
+.akc-bar{display:block;height:4px;border-radius:2px;background:var(--track);overflow:hidden}
+.akc-bar i{display:block;height:100%;min-width:2px;border-radius:inherit;background:var(--tone)}
+.akc-f{display:block;font-size:12.5px;line-height:1.35;color:var(--ink-3)}
+.akc-ok{color:var(--up);font-weight:600}
+/* a card of the last row: marked in its colour while something waits, quiet when nothing does */
+.akc.hot .akc-v{color:var(--tone)}
+.akc.calm .akc-v{color:var(--ink-3)}
+.akc-live{--tone:var(--online)}
+.akc-space{--tone:var(--stamp)}
+.akc-reports{--tone:var(--down)}
+.akc-help{--tone:var(--mu-gold,#9a6a08)}
+.akc-bugs{--tone:var(--stamp)}
+.akc-train{--tone:var(--accent)}
+.akc.wide{grid-column:span 2}
+/* playing now: a light that breathes */
+.akc-dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--online);animation:akc-pulse 2.2s ease-out infinite}
+@keyframes akc-pulse{0%{box-shadow:0 0 0 0 rgba(63,207,122,.55)}70%{box-shadow:0 0 0 7px rgba(63,207,122,0)}100%{box-shadow:0 0 0 0 rgba(63,207,122,0)}}
+@media (max-width:1180px){.akc-g{grid-template-columns:repeat(2,minmax(0,1fr))}.akc.wide{grid-column:span 1}}
+@media (max-width:520px){.akc-g{gap:8px}.akc{padding:12px 12px 11px}.akc-v{font-size:28px;margin-top:10px}.akc-ic{width:26px;height:26px}.akc-k{font-size:10.5px;white-space:normal;line-height:1.25}}
+@media (prefers-reduced-motion:reduce){.akc,.akc::before,.akc-go{transition:none}.akc:hover{transform:none}.akc:hover .akc-go{transform:none}.akc-dot{animation:none}}
+
+/* the dialogs: the nations in space, and the release train */
+.aod{width:min(720px,calc(100vw - 24px))}
+.aod-in h2{margin:2px 0 14px}
+.aod-in h2:focus{outline:none}
+.aod-body{max-height:min(62vh,620px);overflow:auto;margin:0 -4px;padding:0 4px}
+.aod-foot{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:18px;padding-top:14px;border-top:1px solid var(--rule)}
+.aos-list,.aot-list{list-style:none;margin:10px 0 0;padding:0}
+.aos-list li{display:grid;grid-template-columns:14px minmax(0,1fr) auto auto;gap:4px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--rule)}
+.aos-sw{width:12px;height:12px;border-radius:3px;background:var(--rule-2);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.aos-n{display:flex;flex-direction:column;min-width:0}
+.aos-n b{overflow-wrap:anywhere}
+.aos-w{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
+.aot-dep{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;padding:14px 16px;border:1px solid var(--rule-2);border-radius:10px;background:var(--sheet-2)}
+.aot-when{display:flex;flex-direction:column;gap:2px;min-width:0}
+.aot-k{font:600 11px/1.2 var(--f-body);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.aot-when b{font:600 28px/1.1 var(--f-display);font-variant-numeric:tabular-nums}
+.aot-track{grid-column:1/-1}
+.aot-bar{display:block;height:6px;border-radius:3px;background:var(--track);overflow:hidden}
+.aot-bar i{display:block;height:100%;border-radius:inherit;background:var(--accent);transition:width .6s}
+.aot-ends{display:flex;justify-content:space-between;margin-top:4px;font:500 12px/1.3 var(--f-mono);color:var(--ink-3)}
+.aot-run{display:flex;align-items:baseline;gap:10px;margin-top:14px;padding:10px 12px;border-radius:8px;background:var(--accent-soft);font-size:14px}
+.aot-run .akc-dot{position:relative;top:-1px}
+.aot-list li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:4px 10px;padding:11px 0;border-top:1px solid var(--rule)}
+.aot-list li:first-child{border-top:0}
+.aot-n{font:600 14px/1.5 var(--f-mono);color:var(--accent);text-decoration:none}
+.aot-n:hover{text-decoration:underline}
+.aot-p{display:flex;flex-direction:column;gap:3px;min-width:0}
+.aot-ti{overflow-wrap:anywhere}
+.aot-ti b{font-weight:600}
+.aot-ti .chip{margin-left:4px;vertical-align:2px}
+.aot-p code,.aot-live code{font-size:12px}
+.aot-none{margin-top:16px;padding:12px 14px;border:1px dashed var(--rule-2);border-radius:8px;color:var(--ink-2)}
+.aot-none .akc-ok{margin-right:4px}
+.aot-list+.aot-live,.aot-none+.aot-live{margin-top:14px}
+.aot-live{margin-top:14px}
+.aot-how{margin-top:14px}
+.aot-how summary{cursor:pointer;font-size:14px;color:var(--ink-2)}
+.aot-how p{margin-top:6px}
+.aod-body>.err{margin-top:14px}
+@media (max-width:560px){.aot-dep{grid-template-columns:minmax(0,1fr)}.aos-list li{grid-template-columns:14px minmax(0,1fr) auto}.aos-list li .btn{grid-column:3;grid-row:1}.aos-w{grid-column:2/-1;grid-row:2;justify-content:flex-start}}
+@media (prefers-reduced-motion:reduce){.aot-bar i{transition:none}}

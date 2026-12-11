@@ -25,7 +25,7 @@ This script turns it into a small page plus long-cached files, without changing 
   - Firebase Performance Monitoring as /assets/perf.<hash>.js, edited so it reports no player IDs (PERF_EDITS),
     which the shim loads only for a player who allowed visit statistics;
   - the build, a hash of the page, in its meta edictum-build and in /version.json, by which an open tab
-    learns that a newer one has been deployed (src/shim.js reloads it);
+    learns that a newer one has been deployed (src/shim.js reloads it), with the commit it was made from (live_commit);
   - description, theme colour, Open Graph tags, icons and schema.org data for search engines;
   - the top of the front page as plain HTML, shown while the game's script downloads (see BOOT).
 
@@ -47,6 +47,22 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
+
+
+def live_commit():
+    """The commit the build is made from, for /version.json: c, its hash, and ct, its time in ms. The admin portal's
+    release-train card (game/parts/js/2026-12-11-overview-cards.js) counts the pull requests merged into main after it,
+    the ones waiting for the next slot. Nothing when git cannot say (a copy of the files without .git)."""
+    try:
+        r = subprocess.run(['git', 'log', '-1', '--format=%H %ct'], cwd=ROOT, capture_output=True, text=True, timeout=20)
+        h = r.stdout.split()
+        if r.returncode == 0 and len(h) == 2 and re.fullmatch(r'[0-9a-f]{40}', h[0]) and h[1].isdigit():
+            return {'c': h[0], 'ct': int(h[1]) * 1000}
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return {}
+
+
 PARTS = os.path.join(ROOT, 'game', 'parts')
 SRC = os.path.join(ROOT, 'src')
 SDK = ['firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-firestore-compat.js']
@@ -635,7 +651,7 @@ def main():
     build = hashlib.sha256(page.encode('utf-8')).hexdigest()[:12]
     page = with_csp(page.replace(BUILD_MARK, build))
     write(os.path.join(out, 'index.html'), page)
-    write(os.path.join(out, 'version.json'), json.dumps({'b': build}) + '\n')
+    write(os.path.join(out, 'version.json'), json.dumps(dict({'b': build}, **live_commit())) + '\n')
     write(os.path.join(out, '404.html'), with_csp(NOT_FOUND))
     size = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(out) for f in fs)
     kb = lambda url: '%d KB, %d KB gzipped' % (os.path.getsize(os.path.join(out, url.lstrip('/'))) // 1024,
