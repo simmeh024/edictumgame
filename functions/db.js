@@ -48,6 +48,10 @@ export function getFirestore(...given) {
 export const dbName = db => (db && typeof db.databaseId === 'string' && db.databaseId) || DEFAULT_DB;
 /* fn, run in the context of the caller whose request.auth this is */
 export const asCaller = (auth, fn) => caller.run(Object.freeze({ fr: isTestCaller(auth) }), fn);
+/* fn, run as the Forbidden Reach with no caller at all: its own tick (functions/forbidden-tick.js; part 0, PR 11), so
+   every helper the tick calls reads and writes the Reach's database and keeps the Reach's clock, as a test account's
+   call does */
+export const asReach = fn => caller.run(Object.freeze({ fr: true }), fn);
 /* a callable's handler, run in its caller's context */
 export const inCaller = handler => (req, ...rest) => asCaller(req && req.auth, () => handler(req, ...rest));
 /* a process-wide cache, one for each database: of(db) is db's own (the call's database when none is given), made by
