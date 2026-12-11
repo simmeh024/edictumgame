@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { decide, train, lastDeploy, hasHotfix, hoursOf, clock, HOSTING_STEP, DEPLOY_STEPS, CATCH_UP_HOURS } from '../scripts/release-train.mjs';
+import { decide, train, lastDeploy, hasHotfix, hoursOf, clock, HOSTING_STEP, DEPLOY_STEPS } from '../scripts/release-train.mjs';
 
 const A = 'a'.repeat(40), B = 'b'.repeat(40), C = 'c'.repeat(40);
 const H = 3600e3, NOW = Date.parse('2026-12-11T12:00:00Z');
@@ -75,12 +75,13 @@ test('a deploy that stopped half-way is finished at once, functions and page tog
   assert.equal(sched({ last: last(0.5), halfDone: { sha: C, run: 950 } }).go, true);
 });
 
-test('a scheduled run with nothing new holds quietly; with held merges and 2 hours passed it deploys', () => {
+test('a scheduled run with nothing new holds quietly; with held merges it waits for the same window as a push', () => {
   const same = sched({ last: last(10, A) });
   assert.equal(same.go, false); assert.equal(same.quiet, true); assert.equal(same.reason, 'nothing-new');
-  const soon = sched({ last: last(CATCH_UP_HOURS - 0.5) });
+  const soon = sched({ last: last(5.5) });
   assert.equal(soon.go, false); assert.equal(soon.quiet, true); assert.equal(soon.reason, 'too-soon');
-  const v = sched({ last: last(CATCH_UP_HOURS) });
+  assert.equal(sched({ last: last(2.5), every: '2' }).go, true, 'the window follows DEPLOY_EVERY_HOURS');
+  const v = sched({ last: last(6) });
   assert.equal(v.go, true); assert.equal(v.reason, 'catch-up');
   assert.equal(sched({ last: null }).go, true, 'no deploy found: it deploys');
 });

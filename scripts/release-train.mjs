@@ -8,7 +8,8 @@
 //   - push: at once for a pull request labelled hotfix or "[deploy now]" in the commit message (a merge commit carries
 //     the pull request's title); otherwise when the last deploy is DEPLOY_EVERY_HOURS old, or there was none; else held.
 //   - schedule (a catch-up: GitHub starts this repository's schedules only a few times a day, whenever it likes): when
-//     main has moved since the last deploy and that deploy is at least 2 hours old; otherwise it holds quietly.
+//     main has moved since the last deploy and that deploy is DEPLOY_EVERY_HOURS old, like a push; otherwise it holds
+//     quietly. So main goes live at most every DEPLOY_EVERY_HOURS hours, except by hand, a hotfix or [deploy now].
 //   - A deploy that stopped half-way (the functions or rules out, the site not) is finished by the next run at once.
 // It holds the whole deploy, not only Hosting: the referee refuses saves from a page built on an older map
 // (newer_map, functions/civic.js), so functions live hours before their page would stop every open game.
@@ -23,7 +24,6 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const DEFAULT_HOURS = 6;
-export const CATCH_UP_HOURS = 2;          /* a scheduled run deploys only when the last deploy is at least this old */
 export const LIMIT = 40;                  /* finished Deploy runs looked at for the last deploy */
 export const HOSTING_STEP = 'Deploy the site to Firebase Hosting';
 export const DEPLOY_STEPS = ['Deploy the referee', 'Deploy the Firestore rules and indexes', HOSTING_STEP];
@@ -83,7 +83,7 @@ export function decide({ event, every, now = Date.now(), sha = '', message = '',
   }
   /* schedule: a catch-up for merges held when no merge came after the window */
   if (last.sha === sha) return hold('nothing-new', `Nothing new to deploy: main (${short(sha)}) is already live.`, true);
-  if (age < CATCH_UP_HOURS * HOUR) return hold('too-soon', `Not yet: main (${short(sha)}) is not live, but ${since}, less than ${plural(CATCH_UP_HOURS)} ago. A scheduled check after ${clock(last.at + CATCH_UP_HOURS * HOUR, now)}, or the first merge after ${next}, puts it live.`, true);
+  if (age < hours * HOUR) return hold('too-soon', `Not yet: main (${short(sha)}) is not live, but ${since}, less than ${plural(hours)} ago. The first merge or scheduled check after ${next} puts it live.`, true);
   return go('catch-up', `Deploying held merges: main (${short(sha)}) is not live yet, and ${since}.`);
 }
 

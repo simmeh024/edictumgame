@@ -1030,7 +1030,7 @@ that holds it to the service account (step 5.2).
 **The release train.** Merges go live at most every 6 hours, not one by one, so returning players keep the
 game script in their browser cache. A merge within 6 hours of the last deploy deploys nothing: its run ends green with
 a notice that says when `main` goes live, which is with the first merge after that time. A scheduled run (GitHub starts
-them a few times a day) catches up merges that no later merge took live, once the last deploy is 2 hours old. To change
+them a few times a day) catches up merges that no later merge took live, once the same 6 hours have passed. To change
 the 6, add the repository variable `DEPLOY_EVERY_HOURS` (step 6) with the number of hours; `0` turns the train off, so
 every merge deploys at once, as before. Three ways to go live at once:
 
