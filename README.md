@@ -1534,7 +1534,8 @@ for current figures; at the time of writing:
 - **Warm instances** (`functions/warm.js`, since 11 December 2026). Deploy keeps one instance each of `civic`,
   `accounts` and the referee running on the live project, so the first call after a quiet spell or a deploy does not
   wait for a new instance to start. At Cloud Run's idle rate that is about $10 a month each for `civic` and the referee
-  and about $3 for `accounts`: about $23 a month in all. Set the repository variable `WARM_INSTANCES` to `off` (Settings ›
+  and about $3 for `accounts`: about $23 a month in all, within the project's budget cap of 1,000 MXN (set 11 December
+  2026). Set the repository variable `WARM_INSTANCES` to `off` (Settings ›
   Secrets and variables › Actions › Variables) and the next deploy turns them off. Previews and the emulators never
   keep one.
 - **The front page's figures** (`homeLive`, 9c2d) run 288 times a day. With 126 nations (20 Nov 2026) a run reads
