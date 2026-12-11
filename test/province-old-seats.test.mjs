@@ -31,7 +31,7 @@ function game(prov) {
     MAP: { N, COLS, ROWS, nbr, T, cx, cy }, RECL: { sig: 'x' }, REG: { id: 'r' }, NORM_HOOKS: [], myId: () => 'me', cityList: n => n.cities || [],
     S: { nation: n }, territory: () => terr, clone: o => JSON.parse(JSON.stringify(o)), render: () => {}, toast: () => {},
     commit: m => { ctx.S.nation = m; terr.list[0].n = m; }, cityState: () => ({ byCell: new Map() }), czText: (s, k) => String(s || '').slice(0, k),
-    prvNameIdea: () => 'Gamma', prvNew: (n, P, s, nm) => ({ id: ++P.q, nm, s, g: { nm: 'Gov', tr: [] } }),
+    prvNameIdea: () => 'Gamma', prvLtOf: () => 'Governor', prvNew: (n, P, s, nm) => ({ id: ++P.q, nm, s, g: { nm: 'Gov', tr: [] } }),
     PRV_CREDITS: 3, prvPeak: n => Math.max(n.prpk || 0, n.prov.l.length), prvCredits: n => 3 * Math.max(0, Math.max(n.prpk || 0, n.prov.l.length) - 1), HEX_R: 10, HCX: [1, .5, -.5, -1, -.5, .5], HCY: [0, .8, .8, 0, -.8, -.8],
   });
   vm.runInContext([src.match(/const clamp = \(v,a,b\) => [^\n]*/)[0], src.match(/function hexDist\(a,b\)\{[^\n]*/)[0],
