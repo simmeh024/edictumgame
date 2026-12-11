@@ -876,6 +876,19 @@ failed suite, and its screenshots are kept per suite under `test/out/<suite>/` i
 The existing **Test the game end to end** check now aggregates the browser jobs and passes only when
 all twenty-two succeed. It also fails if a suite is cancelled or skipped, keeping the release gate intact.
 
+**The size check.** Players download the start-up files before they can play, so every pull request also runs
+**Bundle size** (`.github/workflows/size.yml`, a workflow of its own beside the required checks). It builds the pull
+request and the commit it merges into, measures every built file in brotli (quality 11, as Firebase Hosting serves it)
+and writes a table to the run's summary. It fails when `game.js`, `content.js`, `app.css`, `maps.js`, `shim.js` or the
+start-up total (the Firebase SDK, those five and the page) grows by more than 20 KB brotli; the repository variable
+`SIZE_BUDGET_KB` changes the budget. Shrinking always passes. When the growth is wanted, add the label `size-ok` to the
+pull request: the check runs again and passes, still showing the table. To measure locally:
+
+```sh
+python3 build.py --out /tmp/head && node scripts/bundle-size.mjs --dir /tmp/head     # one build's table
+node scripts/bundle-size.mjs --base /tmp/base --head /tmp/head [--budget-kb 20] [--allow]
+```
+
 **The cost test.** `test/load.mjs` puts 50 players in one region for five minutes: six real game
 clients (half idle, half playing) with every Firestore read and write counted inside the page, and
 Node clients that keep the game's listeners and save at the pace the real clients do. It writes
