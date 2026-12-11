@@ -345,7 +345,7 @@ await A.click('[data-act="dk-close"]:visible');
 await A.click('[data-act="dk-view"][data-v="train"]');
 check('On the train is a view of its own', await until(() => A.$(trSel)));
 const teamLetters = () => B.evaluate(() => (G.LTR().dmThreads(Date.now()).get('office-team') || []).map(m => m.x).join(' | '));
-check('the letter: the fix is finished, when it reaches the game, nothing to do, reply if it is not fixed', await until(async () => /The fix is finished\. It moves to the game (at \d\d:\d\d (today|tomorrow).*\(your time\)|in the next few minutes)\. You do not need to do anything: if the game is open, your browser refreshes itself\. If it is still not fixed after that, let us know by replying to this letter\./.test(await teamLetters()), 20000), await teamLetters());
+check('the letter: the fix is finished, when it reaches the game, nothing to do, reply if it is not fixed', await until(async () => /The fix is finished\. It moves to the game (at \d{1,2}:\d\d(\s?[AP]M)? (today|tomorrow).*\(your time\)|in the next few minutes)\. You do not need to do anything: if the game is open, your browser refreshes itself\. If it is still not fixed after that, let us know by replying to this letter\./.test(await teamLetters()), 20000), await teamLetters());
 await nav(B, 'messages'); await B.click('.conv-list [data-id="office-team"]');
 check('with a button to reply about the report', await until(() => B.$(`[data-act="bg-letter-reply"][data-id="${TR}"]`)));
 await B.click(`[data-act="bg-letter-reply"][data-id="${TR}"]`);
