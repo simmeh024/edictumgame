@@ -1545,8 +1545,16 @@
     staffGet: function (id) {
       return bugFs(id).doc('bugStaff/' + str(id, 40)).get().then(function (s) { return s.exists ? s.data() : {}; }, function (e) { throw mapError(e); });
     },
+    /* the staff's own fields, merged: only those given change (the bug desk saves the owner, the priority or the
+       private notes one at a time). own is the staff member's uid. */
     staffSave: function (id, d) {
-      return bugFs(id).doc('bugStaff/' + str(id, 40)).set({ priority: str(d.priority, 20), assignee: str(d.assignee, 100), notes: str(d.notes, 4000) }).then(function () {}, function (e) { throw mapError(e); });
+      var doc = {};
+      if (!isObj(d)) return Promise.reject(mapError({ code: 'invalid-argument' }));
+      if ('priority' in d) doc.priority = str(d.priority, 20);
+      if ('assignee' in d) doc.assignee = str(d.assignee, 100);
+      if ('notes' in d) doc.notes = str(d.notes, 4000);
+      if ('own' in d) doc.own = str(d.own, 128);
+      return bugFs(id).doc('bugStaff/' + str(id, 40)).set(doc, { merge: true }).then(function () {}, function (e) { throw mapError(e); });
     },
     /* the public Known bugs list: anyone reads it, admins add, change and remove entries */
     known: function () {

@@ -693,6 +693,20 @@ test("a staff member's portal clock: their own, or an admin's to set; players ne
   await assertSucceeds(adm.doc('staffPrefs/mo').delete());
 });
 
+test("the bug desk as each admin left it: their own, and only the view, sort and columns", async () => {
+  const adm = as('adm', { admin: true }), mo = as('mo', { mod: true }), p = o => ({ v: 'open', s: 'pri', d: 1, c: ['id', 'st'], t: Date.now(), ...o });
+  await assertSucceeds(adm.doc('deskPrefs/adm').set(p()));
+  await assertSucceeds(adm.doc('deskPrefs/adm').get());
+  await assertFails(adm.doc('deskPrefs/yal').set(p()));                                    // not another admin's
+  await assertFails(adm.doc('deskPrefs/yal').get());
+  await assertFails(mo.doc('deskPrefs/mo').set(p()));                                      // a moderator has no desk
+  await assertFails(as('bob').doc('deskPrefs/bob').set(p()));
+  await assertFails(adm.doc('deskPrefs/adm').set(p({ d: 2 })));
+  await assertFails(adm.doc('deskPrefs/adm').set(p({ v: 'x'.repeat(21) })));
+  await assertFails(adm.doc('deskPrefs/adm').set(p({ name: 'x' })));
+  await assertSucceeds(adm.doc('deskPrefs/adm').delete());
+});
+
 test('a summary may count a holiday after the save (e), up to 32 days past it and never before', async () => {
   const day = 864e5, tryE = (uid, e) => { const n = nation('Holiday ' + uid); return save(as(uid), uid, n, { summary: summaryOf(n, { e: typeof e === 'function' ? e(n.updatedAt) : e }) }); };
   await assertSucceeds(tryE('h1', t => t + 20 * day));

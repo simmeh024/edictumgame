@@ -292,15 +292,17 @@ test('the server’s build is a hash of its own source, the same wherever it run
   assert.match(shim,/frBuild: function \(\) \{\n\s*if \(!frHere\(\)\) return Promise\.resolve\(''\);/,'and the game asks it only in a test session');
 });
 
-/* the Bug reports page of the admin portal, on its own, with the portal around it stubbed */
+/* the Bug reports page of the admin portal, on its own, with the portal around it stubbed: the reports (0590) and the
+   bug desk that shows them (2026-12-11-bug-desk.js, up to its hooks) */
 const BGA_SEC=cut("/* the admin portal's Bug reports page","/* ── hooks ── */");
+const DESK_SEC=(()=>{const a=game.indexOf('const DESK={'),b=game.indexOf('/* ── hooks ── */',a);assert.ok(a>0&&b>a,'the bug desk');return game.slice(a,b);})();
 function portal(list){
-  const ctx={esc:s=>String(s),rel:()=>'just now',bgTicketId:id=>id,bgEnvRows:()=>[],bgWhereLabel:k=>k||'Not given',
+  const ctx={esc:s=>String(s),rel:()=>'just now',adminTime:()=>'today',DAY:864e5,bgTicketId:id=>id,bgEnvRows:()=>[],bgWhereLabel:k=>k||'Not given',
     BG_ST:{new:'New',investigating:'Investigating',waiting:'Waiting for player',seen:'Confirmed',progress:'In progress',fixed:'Fixed',closed:'Closed'},BG_OFTEN:{once:'Once so far'},
     admhWho:b=>`<b>${b.name}</b> · <button type="button" class="linkish" data-act="admin-inspect" data-id="${b.by}">player</button>`,
-    btPanel:()=>'',KB:{list:[],busy:false,err:''},kbLoad(){},kbaSection:()=>'',admShell:(v,h)=>h,render(){},S:{view:'admin-bugs'},ADM_VIEWS:['admin-bugs'],
-    bgApi:async()=>null,document:{getElementById:()=>null},URL:{createObjectURL:()=>'blob:x'}};
-  vm.createContext(ctx);vm.runInContext(BGA_SEC,ctx,{filename:'bug-portal.js'});
+    btPanel:()=>'',btAction(){},BUG_THREAD:{threads:{},staff:{},busy:{},errors:{}},KB:{list:[],busy:false,err:''},kbLoad(){},kbaSection:()=>'',admShell:(v,h)=>h,render(){},S:{view:'admin-bugs'},ADM_VIEWS:['admin-bugs'],
+    bgApi:async()=>null,document:{getElementById:()=>null},URL:{createObjectURL:()=>'blob:x'},setTimeout:()=>0,localStorage:{getItem:()=>null,setItem(){}}};
+  vm.createContext(ctx);vm.runInContext(BGA_SEC,ctx,{filename:'bug-portal.js'});vm.runInContext(DESK_SEC,ctx,{filename:'bug-desk.js'});
   const run=e=>vm.runInContext(e,ctx),BGA=run('BGA');
   BGA.list=list;
   return {ctx,run,BGA};
@@ -308,14 +310,13 @@ function portal(list){
 const REAL={id:'VIT-AB12C',by:'p1',ti:'The map stays blank',x:'It went white.',where:'map',often:'once',t:2,st:'new',name:'Bugland',reg:'meridian',img:false,note:'',fr:false,staff:{}};
 const REACH={id:'FR-VIT-7Q2M',by:'t1',ti:'Nation: the desk drew nothing',x:'What happened:\nNothing.',where:'issues',often:'once',t:1,st:'new',name:'Testerland',reg:'forbidden',img:true,note:'',fr:true,staff:{}};
 
-test('the portal lists the Reach’s reports beside the real ones, tagged, and filters them by where they came from (14b)', () => {
+test('the portal lists the Reach’s reports beside the real ones, tagged, and a view and the search keep them apart (14b)', () => {
   const {run,BGA}=portal([REAL,REACH]);
+  const listed=h=>[...h.matchAll(/<tr class="dk-r[^"]*" data-act="dk-open" data-id="([^"]+)"/g)].map(m=>m[1]);
   let html=run('bgaView()');
-  assert.ok(html.includes('VIT-AB12C')&&html.includes('FR-VIT-7Q2M'),'both, on one page');
-  assert.ok(html.includes('data-act="bga-src" data-src="fr"'),'with a filter by where they came from');
-  assert.match(html,/Everywhere <span class="chip">2<\/span>/);
-  assert.match(html,/Real regions <span class="chip">1<\/span>/);
-  assert.match(html,/The Forbidden Reach <span class="chip">1<\/span>/);
+  assert.deepEqual(listed(html).sort(),['FR-VIT-7Q2M','VIT-AB12C'],'both, in one table');
+  assert.match(html,/data-v="reach" aria-pressed="false"><span class="dk-v-l">Forbidden Reach<\/span><span class="dk-v-n">1<\/span>/,'with a view of the Reach’s own');
+  assert.match(html,/data-v="open" aria-pressed="true"><span class="dk-v-l">All open<\/span><span class="dk-v-n">2<\/span>/);
   const reach=run('bgaItem')(REACH),real=run('bgaItem')(REAL);
   assert.ok(reach.includes('<span class="chip fr-bug-tag">Forbidden Reach</span>')&&reach.includes('fr-bug-rep'),'the Reach’s report wears its tag');
   assert.ok(!real.includes('fr-bug-tag'),'a real one does not');
@@ -325,15 +326,17 @@ test('the portal lists the Reach’s reports beside the real ones, tagged, and f
   assert.match(reach,/a test nation of the Forbidden Reach/);
   assert.match(reach,/never on the public list/);
   /* every status is the Reach's report's too, and a note goes in a letter inside the Reach */
-  for(const st of ['seen','fixed','closed'])assert.ok(reach.includes(`data-act="bga-st" data-st="${st}" data-id="FR-VIT-7Q2M"`),st);
+  for(const st of ['seen','fixed','closed'])assert.match(reach,new RegExp(`id="dk-st-FR-VIT-7Q2M">[^]*<option value="${st}"`),st);
+  assert.ok(reach.includes('data-act="bga-st" data-st="fixed" data-id="FR-VIT-7Q2M"'),'and Resolve');
   assert.match(reach,/sent in a system letter inside the Reach/);
-  BGA.src='fr';html=run('bgaView()');
-  assert.ok(html.includes('FR-VIT-7Q2M')&&!html.includes('VIT-AB12C ·'),'the Reach’s alone');
-  BGA.src='real';html=run('bgaView()');
-  assert.ok(!html.includes('FR-VIT-7Q2M')&&html.includes('VIT-AB12C'),'the real world’s alone');
-  /* with no report of the Reach the page is as it was: no filter by place at all */
+  run('DESK.view="reach"');html=run('bgaView()');
+  assert.deepEqual(listed(html),['FR-VIT-7Q2M'],'the Reach’s alone');
+  run('DESK.view="all";DESK.q="from:real"');html=run('bgaView()');
+  assert.deepEqual(listed(html),['VIT-AB12C'],'the real world’s alone');
+  run('DESK.q=""');
+  /* with no report of the Reach its view says none */
   const plain=portal([REAL]);
-  assert.ok(!plain.run('bgaView()').includes('data-act="bga-src"'));
+  assert.match(plain.run('bgaView()'),/Forbidden Reach<\/span><span class="dk-v-n">0<\/span>/);
 });
 
 test('the portal loads both pages of reports, counts both, and a Reach that cannot be read leaves the real ones listed (14b)', async () => {
