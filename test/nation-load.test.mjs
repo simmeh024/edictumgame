@@ -23,8 +23,8 @@ function page(docs, { fail = false } = {}) {
   const c = vm.createContext({ A, PF: {}, performance, perfTrace: (n, t0, ms, m, a) => traces.push(a), isObj: v => !!v && typeof v === 'object' && !Array.isArray(v), num: v => typeof v === 'number' ? v : 0,
     snapOf: s => ({ id: s.id, exists: s.exists, data: s.data }), decode: (col, d) => JSON.parse(d.j), joinNation: (n, x, o) => ({ ...n, ...(x || {}), ...(o || {}) }),
     pviewing: () => false, SS: { get: () => '' }, SS_PVIEW: 'pv', Promise, setTimeout, Number });
-  vm.runInContext("var OWN = { via: '' };\n" + ['ownFits', 'ownRead', 'getNation'].map(n => fns.get(n)).join('\n'), c);
-  return { read: uid => c.getNation(uid), asked, sources, most: () => most, commits: () => commits, plain: () => plain, via: () => c.OWN.via, traces };
+  vm.runInContext("var OWN = { via: '', drops: 0, dropping: null };\n" + ['ownFits', 'ownRead', 'getNation'].map(n => fns.get(n)).join('\n'), c);
+  return { read: uid => c.getNation(uid), asked, sources, most: () => most, commits: () => commits, plain: () => plain, via: () => c.OWN.via, traces, OWN: c.OWN, docs };
 }
 const stamped = (xt, pt, extra = {}) => new Map([['nations/player', { name: 'Peakland', updatedAt: 9, xt, pt }], ['nationx/player', { j: '{"inbox":[1]}', t: 7, ...extra.x }], ['nationp/player', { j: '{"notes":"mine"}', t: 9, ...extra.p }]]);
 
@@ -67,4 +67,17 @@ test('a nation with no private halves yet, or none at all, reads as before', asy
   assert.equal((await none.read('player')).exists, false); assert.equal(none.via(), 'fast'); assert.equal(none.commits(), 0);
   const orphan = page(new Map([['nationx/player', { j: '{}', t: 4 }]]));
   await orphan.read('player'); assert.equal(orphan.via(), 'mixed', 'a half without its record: the transaction decides');
+});
+
+test('the page removing its own record while it is read: the read is done again once the deletion has settled', async () => {
+  const P = page(stamped(7, 9)), going = P.read('player');
+  /* dropNation (switching a guest to an account) starts while the three reads are on their way, and lands after them */
+  let settle; P.OWN.drops++; P.OWN.dropping = new Promise(r => { settle = r; });
+  await new Promise(r => setTimeout(r, 20));
+  for (const k of ['nations/player', 'nationx/player', 'nationp/player']) P.docs.delete(k);
+  settle();
+  const s = await going;
+  assert.equal(s.exists, false, 'the record from before the deletion is not taken');
+  assert.equal(P.asked.length, 6, 'read once before, once after');
+  assert.equal(P.via(), 'fast');
 });

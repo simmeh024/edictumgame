@@ -587,11 +587,14 @@
   function dropNation(uid, how) {
     var u = A.auth && A.auth.currentUser;
     var filed = u && u.uid === uid ? within(call('accounts', { op: 'gone', how: how || 'dissolve' }), 6000).catch(function () {}) : Promise.resolve();
-    return filed.then(function () {
+    var done = filed.then(function () {
       var b = A.fs.batch();
       ['nations/', 'nationx/', 'nationp/', 'summaries/', 'space/'].forEach(function (c) { b.delete(A.fs.doc(c + uid)); });
       return b.commit();
     }).then(function () { delete A.raceAt[uid]; });
+    /* a read of one's own nation under way meanwhile is read again once this has settled (ownRead) */
+    if (uid === A.uid) { OWN.drops++; OWN.dropping = done.then(function () {}, function () {}); }
+    return done;
   }
   /* One's own nation, read whole and coherent (Operation Initium Maxima, idea 9). The three documents are asked at once
      from the server, outside a transaction, and kept when the shared one names the save of each half it goes with
@@ -599,8 +602,14 @@
      there). A half that another save changed in between, or a nation saved before the stamps, or a save made by the
      game's own transaction (which writes no stamps), fails the check, and the transaction reads them again, as before.
      That skips the transaction's commit, one more trip to Europe (about 0.45 s from Mexico). OWN.via says which way the
-     read went, for the nation_load trace: fast, mixed (the stamps differed), nostamp, error (the plain reads failed). */
-  var OWN = { via: '' };
+     read went, for the nation_load trace: fast, mixed (the stamps differed), nostamp, error (the plain reads failed),
+     dropped (see below).
+     The page removing its own record meanwhile (dropNation: switching a guest to an account, as an email link does at
+     load) makes a read that began before it a reading of a record that is going: the three agree with each other but
+     not with the server a moment later. The transaction caught that when the deletion landed before its commit; these
+     reads, done sooner, would hand the game the record from before it. Such a read is done again once the deletion has
+     settled, whichever way it went (OWN.drops counts them, OWN.dropping settles with the last). */
+  var OWN = { via: '', drops: 0, dropping: null };
   function ownFits(r) {
     var n = r[0], x = r[1], p = r[2];
     if (!n.exists) return !x.exists && !p.exists ? 'fast' : 'mixed';
@@ -610,12 +619,16 @@
     return xt === d.xt && pt === d.pt ? 'fast' : 'mixed';
   }
   function ownRead(uid) {
-    var refs = ['nations/', 'nationx/', 'nationp/'].map(function (c) { return A.fs.doc(c + uid); });
+    var refs = ['nations/', 'nationx/', 'nationp/'].map(function (c) { return A.fs.doc(c + uid); }), drops = OWN.drops;
     function inTx() { return A.fs.runTransaction(function (tx) { return Promise.all(refs.map(function (r) { return tx.get(r); })); }); }
     return Promise.all(refs.map(function (r) { return r.get({ source: 'server' }); })).then(function (r) {
       OWN.via = ownFits(r);
       return OWN.via === 'fast' ? r : inTx();
-    }, function () { OWN.via = 'error'; return inTx(); });
+    }, function () { OWN.via = 'error'; return inTx(); }).then(function (r) {
+      if (OWN.drops === drops) return r;
+      OWN.via = 'dropped';
+      return OWN.dropping.then(function () { return ownRead(uid); });
+    });
   }
   /* a nation with its private half joined in */
   function getNation(uid) {
