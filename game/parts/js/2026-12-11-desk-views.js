@@ -169,7 +169,7 @@ function dkDash(){
     <section class="dk-dash-s"><h3 class="dk-h3">New and resolved tickets per day, the last 30 days</h3>
       <p class="dk-legend"><span><svg width="10" height="10" aria-hidden="true"><rect width="10" height="10" rx="2" class="dk-ch-n"/></svg> New <b>${tn}</b></span><span><svg width="10" height="10" aria-hidden="true"><rect width="10" height="10" rx="2" class="dk-ch-r"/></svg> Resolved or closed <b>${tr}</b></span></p>
       ${dkChart(d.days)}
-      <p class="hint">Resolved: the day a ticket was resolved or closed (before 12 Dec 2026, the day of its last change). Over the ${L.length} tickets loaded.</p>
+      <p class="hint">Resolved: the day a ticket was resolved or closed; for one closed before the desk kept that day, the day it last changed. Counts the ${L.length} tickets loaded.</p>
       <details class="dk-tab"><summary>Show as a table</summary><table class="dk-t"><thead><tr><th scope="col">Day</th><th scope="col">New</th><th scope="col">Resolved or closed</th></tr></thead><tbody>${d.days.map(x=>`<tr><td>${esc(dkDate(x.t))}</td><td>${x.n}</td><td>${x.r}</td></tr>`).join('')}</tbody></table></details></section>
     <div class="dk-dash-g"><section class="dk-dash-s"><h3 class="dk-h3">Open by area</h3>${dkRank(d.area,'dk-dash-area')}</section>
       <section class="dk-dash-s"><h3 class="dk-h3">Open by owner</h3>${dkRank(d.own,'')}</section>
@@ -187,7 +187,7 @@ function dkBoard(){
   const L=BGA.list;if(!L)return `<p class="hint">${BGA.busy?'Loading the bug reports…':''}</p>`;
   const c=dkCtx();
   return `<p class="hint dk-board-h">Drag a card to another column to change its status${DESK.q?` (the search “${esc(DESK.q)}” applies)`:''}. On train and Reopened change by themselves; Resolved shows the last seven days.</p>
-    <div class="dk-board">${dkBoardCols(L,c).map(col=>`<section class="dk-col" data-st="${col.k}" aria-label="${esc(col.l)}"><h3 class="dk-col-h">${esc(col.l)} <span class="hint">${col.rows.length}</span></h3>
+    <div class="dk-board" role="region" aria-label="The board, one column a status (scrolls sideways)" tabindex="0">${dkBoardCols(L,c).map(col=>`<section class="dk-col" data-st="${col.k}" aria-label="${esc(col.l)}"><h3 class="dk-col-h">${esc(col.l)} <span class="hint">${col.rows.length}</span></h3>
       <ul class="dk-col-b">${col.rows.map(b=>`<li class="dk-card${b.id===DESK.open?' on':''}" draggable="true" data-id="${esc(b.id)}"><button type="button" class="linkish dk-card-ti" data-act="dk-open" data-id="${esc(b.id)}">${esc(b.ti||'(no title)')}</button><span class="dk-card-m"><span class="dk-id">${esc(bgTicketId(b.id))}</span> ${dkPriPill(b)}${dkOwn(b)?` <span>${esc(c.who(dkOwn(b)))}</span>`:''}</span></li>`).join('')}</ul></section>`).join('')}</div>`;
 }
 function dkMove(id,st){

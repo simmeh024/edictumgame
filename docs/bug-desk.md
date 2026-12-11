@@ -292,7 +292,7 @@ The **Dashboard** view, over the tickets loaded:
   numbers as a table;
 - open by area (each opens those tickets), open by owner, and the five oldest open.
 
-The first answer and the resolution are timed from 12 Dec 2026 on: `bugStaff.fa` is written at the team's first reply
+The first answer and the resolution are timed from the day part 5 went live: `bugStaff.fa` is written at the team's first reply
 or status, `bugStaff.rs` at each Resolve or Close (by the team or by the release train). Older tickets count as resolved
 on the day of their last change, and are left out of the medians.
 
