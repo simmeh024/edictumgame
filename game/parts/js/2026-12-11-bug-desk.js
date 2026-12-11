@@ -6,7 +6,7 @@
    Part 1 of 5, the look: each ticket has an owner taken from the staff list (bugStaff/<id>.own) beside its priority;
    each admin's view, sort and columns are kept in deskPrefs/<uid>; the search understands fields (is:new pri:high
    area:map owner:me from:reach has:shot has:reply); j/k, r, n, a, 1-4, e, / and ? work from the keyboard. */
-const DESK={open:'',view:'open',q:'',sort:'pri',dir:1,cols:null,help:false,big:'',rows:[],prefsAt:0,touched:false,saveT:0,seen:null,rd:{},nd:{}};
+const DESK={open:'',view:'open',q:'',sort:'pri',dir:1,cols:null,help:false,big:'',rows:[],prefsAt:0,touched:false,saveT:0,seen:null,rd:{},nd:{},sel:{}};
 
 /* ── the desk's sums (test/bug-desk.test.mjs runs this part as written) ── */
 const DK_PRI=['Urgent','High','Normal','Low'];
@@ -203,7 +203,7 @@ function bgaItem(b){
       <section class="dk-status"><h3 class="dk-h3">Status, and the note the player reads</h3>
         <label class="admh-lbl" for="bga-n-${id}">${fr?'A note to the tester (required when marking fixed; sent in a system letter inside the Reach)':'A note to the player (required when marking fixed; sent in a system letter)'}</label>
         <textarea class="input admh-in bga-in" id="bga-n-${id}" data-id="${id}" rows="2" maxlength="1000">${esc(note)}</textarea>
-        <div class="row"><label class="sr-only" for="dk-st-${id}">Status</label><select class="input dk-st-sel" id="dk-st-${id}">${Object.entries(BG_ST).map(([k,l])=>`<option value="${k}"${k===b.st?' selected':''}>${esc(l)}</option>`).join('')}</select><button type="button" class="btn small" data-act="dk-st-set" data-id="${id}">Set status</button></div>
+        <div class="row"><label class="sr-only" for="dk-st-${id}">Status</label><select class="input dk-st-sel dk-keep" id="dk-st-${id}">${Object.entries(BG_ST).map(([k,l])=>`<option value="${k}"${k===(DESK.sel['dk-st-'+b.id]||b.st)?' selected':''}>${esc(l)}</option>`).join('')}</select><button type="button" class="btn small" data-act="dk-st-set" data-id="${id}">Set status</button></div>
         ${fr?`<p class="hint">${b.kid?'On the Reach’s own known bugs, which its testers see beside their form.':'Answered in the Reach’s own records. Confirming it lists it on the Reach’s own known bugs, never on the public list.'}</p>`:''}</section>
     </div>
     <aside class="dk-side" aria-label="Ticket details"><dl class="dk-props">
@@ -216,7 +216,7 @@ function bgaItem(b){
       <dt>Last change</dt><dd>${esc(rel(dkLast(b)))}</dd></dl>
       <h3 class="dk-h3">Reporter</h3>${fr?`<p class="hint"><b>${esc(b.name||'No test nation yet')}</b> · a test nation of the Forbidden Reach · test account <code>${esc(String(b.by||'').slice(0,8))}…</code></p>`:`<p class="hint">${admhWho(b)}</p>`}
       ${fr?'':`<h3 class="dk-h3">Known bug</h3>${b.kid?`<p class="hint">Linked to: ${esc(((KB.list||[]).find(k=>k.id===b.kid)||{}).ti||b.kid)} · ${(BGA.list||[]).filter(x=>x.kid===b.kid).length} linked tickets loaded</p>`
-        :`<div class="row"><label class="sr-only" for="bga-link-${id}">Link to a known bug</label><select class="input" id="bga-link-${id}"><option value="">Choose a known bug</option>${(KB.list||[]).map(k=>`<option value="${esc(k.id)}">${esc(k.ti)}</option>`).join('')}</select><button type="button" class="btn ghost small" data-act="bga-link" data-id="${id}">Link duplicate</button></div>`}`}
+        :`<div class="row"><label class="sr-only" for="bga-link-${id}">Link to a known bug</label><select class="input dk-keep" id="bga-link-${id}"><option value="">Choose a known bug</option>${(KB.list||[]).map(k=>`<option value="${esc(k.id)}"${DESK.sel['bga-link-'+b.id]===k.id?' selected':''}>${esc(k.ti)}</option>`).join('')}</select><button type="button" class="btn ghost small" data-act="bga-link" data-id="${id}">Link duplicate</button></div>`}`}
       <h3 class="dk-h3"><label for="dk-notes-${id}">Private notes</label></h3><p class="hint">Only the staff read these.</p>
       <textarea class="input dk-notes" id="dk-notes-${id}" data-id="${id}" rows="4" maxlength="4000">${esc(notes)}</textarea>
       <div class="row"><button type="button" class="btn ghost small" data-act="dk-notes-save" data-id="${id}">Save private notes</button></div>
@@ -227,7 +227,7 @@ function dkWho2(u){const w=typeof stfWho==='function'?stfWho(u):null;return w&&w
 /* opening, moving between and closing tickets */
 function dkOpenTk(id,focus){
   const b=(BGA.list||[]).find(x=>x.id===id);if(!b)return;
-  DESK.open=id;BGA.act='';BGA.ask='';dkMarkSeen(b);render();
+  if(DESK.open!==id)DESK.sel={};DESK.open=id;BGA.act='';BGA.ask='';dkMarkSeen(b);render();
   const h=document.getElementById('dk-tk-ti');if(h&&focus!==false)h.focus({preventScroll:true});
   const p=document.querySelector('.dk-pane');if(p){p.scrollTop=0;const r=p.getBoundingClientRect();if(r.top<0||r.top>innerHeight)p.scrollIntoView({block:'start'});}
   const row=document.querySelector(`.dk-r[data-id="${CSS.escape(id)}"]`);if(row&&row.scrollIntoView)row.scrollIntoView({block:'nearest'});
@@ -261,7 +261,7 @@ document.addEventListener('click',e=>{
   if(a==='dk-go'){dkFocus(el.dataset.to);return;}
   if(a==='dk-take'){dkStaff(el.dataset.id,{own:S.uid},'You own this ticket now.');return;}
   if(a==='dk-notes-save'){const t=document.getElementById('dk-notes-'+el.dataset.id);dkStaff(el.dataset.id,{notes:t?t.value.slice(0,4000):''},'The private notes were saved.');return;}
-  if(a==='dk-st-set'){const s=document.getElementById('dk-st-'+el.dataset.id);if(s)bgaAct('bga-st',el.dataset.id,s.value);return;}
+  if(a==='dk-st-set'){const s=document.getElementById('dk-st-'+el.dataset.id);if(s){delete DESK.sel[s.id];bgaAct('bga-st',el.dataset.id,s.value);}return;}
   if(a==='dk-shot-big'){DESK.big=DESK.big===el.dataset.id?'':el.dataset.id;render();return;}
   if(a==='kba-from'){DESK.view='known';DESK.open='';render();const i=document.getElementById('kba-ti');if(i){i.focus();if(i.scrollIntoView)i.scrollIntoView({block:'center'});}}
 });
@@ -269,6 +269,7 @@ document.addEventListener('change',e=>{
   const t=e.target;if(!t||S.view!=='admin-bugs'||!S.isOwner)return;
   if(t.classList.contains('dk-pri')){dkStaff(t.dataset.id,{priority:t.value},t.value==='Unspecified'?'The priority was taken off.':'Priority: '+t.value+'.');return;}
   if(t.classList.contains('dk-own')){dkStaff(t.dataset.id,{own:t.value},t.value?(t.value===S.uid?'You own this ticket now.':dkWho(t.value)+' owns this ticket now.'):'The ticket has no owner now.');return;}
+  if(t.classList.contains('dk-keep')){DESK.sel[t.id]=t.value;return;}
   if(t.classList.contains('dk-colck')){const on=[...document.querySelectorAll('.dk-colck')].filter(x=>x.checked).map(x=>x.value);DESK.cols=DK_COLS.filter(x=>!x.fixed&&on.includes(x.k)).map(x=>x.k);dkPrefsSave();render();const d=document.querySelector('.dk-colpick');if(d)d.open=true;}
 });
 document.addEventListener('input',e=>{

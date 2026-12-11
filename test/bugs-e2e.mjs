@@ -121,8 +121,8 @@ check('pressing 1 makes it Urgent', await until(async () => (await staffDoc()).p
 await A.fill(`#dk-notes-${bugId}`, 'Same as the blank map last week.');
 await A.click(`[data-act="dk-notes-save"][data-id="${bugId}"]`);
 check('private notes save for the staff alone', await until(async () => /last week/.test((await staffDoc()).notes?.stringValue || '')) && (await staffDoc()).own?.stringValue === uidA);
-await A.click('[data-act="dk-sort"][data-k="age"]');
-check('the sort is kept for this admin', await until(async () => (await restListAdmin('deskPrefs')).some(d => d.id === uidA && d.fields.s.stringValue === 'age')));
+await A.click('[data-act="dk-sort"][data-k="st"]');
+check('the sort is kept for this admin', await until(async () => (await restListAdmin('deskPrefs')).some(d => d.id === uidA && d.fields.s.stringValue === 'st')));
 
 // the Known bugs view: the admin adds the report to it, being investigated, and adds a second one that is fixed
 await A.click('.dk-tk .dk-more summary');
