@@ -77,7 +77,11 @@ try {
     && await pressed('#prv-sg-mode-add') === 'true' && await pressed('#prv-sg-by-land') === 'true' && await pressed('#prv-sg') === 'true', await txt('#prv-plan'));
   let p = await plan();
   check('a plan is ready and drawn on the page’s map', p && !p.err && p.drawn && p.added === 1, JSON.stringify(p));
-  check('the panel names the new one and says no other border moves', /New: .+\(.*governor .+\)\./.test(await txt('#prv-sg-v') || '') && /No other border moves\./.test(await txt('#prv-sg-v') || ''), await txt('#prv-sg-v'));
+  check('the panel names the new one and says no other border moves', /New: .+\(.*Governor .+\)\./.test(await txt('#prv-sg-v') || '') && /No other border moves\./.test(await txt('#prv-sg-v') || ''), await txt('#prv-sg-v'));
+  /* with dukes and duchesses (province-titles.mjs), the panel names the new one's title */
+  await edit(n => { n.prov.lt = 'duke'; }); await sleep(400);
+  check('the panel uses the nation’s title for the new leader', /New: .+\(.*(Duke|Duchess) .+\)\./.test(await txt('#prv-sg-v') || ''), await txt('#prv-sg-v'));
+  await edit(n => { delete n.prov.lt; }); await sleep(400);
   check('the map hint says the map shows the plan', /suggested borders/.test(await txt('#prv-kbd') || ''), await txt('#prv-kbd'));
   await page.screenshot({ path: path.join(OUT, 'province-borders-add.png'), fullPage: false });
 
@@ -114,7 +118,7 @@ try {
   while (+(await txt('#prv-sg-k')) > 2) { await page.click('#prv-sg-less'); await sleep(250); }
   p = await plan();
   const v = await txt('#prv-sg-v') || '';
-  check('Redraw everything with fewer keeps some, ends the rest, and says whose governors step down', p && !p.err && p.mode === 'redraw' && p.got === 2 && /Kept, with their names, governors and flags: /.test(v) && /(ends|end); .+ steps? down\./.test(v), v);
+  check('Redraw everything with fewer keeps some, ends the rest, and says whose governors step down', p && !p.err && p.mode === 'redraw' && p.got === 2 && /Kept, with their names, leaders and flags: /.test(v) && /(ends|end); .+ steps? down\./.test(v), v);
   await page.screenshot({ path: path.join(OUT, 'province-borders-redraw.png'), fullPage: false });
   const mid = await provs();
   await page.click('#prv-sg-use'); await sleep(500);
