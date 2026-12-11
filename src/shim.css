@@ -49,14 +49,19 @@
 .ed-mark svg{display:block}
 .ed-mark-google{background:#fff;box-shadow:0 0 0 1px rgba(9,20,19,.18)}
 .ed-mark-google svg{width:14px;height:14px}
+.ed-mark-microsoft{background:#fff;box-shadow:0 0 0 1px rgba(9,20,19,.18)}
+.ed-mark-microsoft svg{width:13px;height:13px}
 .ed-mark-discord{background:#5865f2}
 .ed-mark-discord svg{width:15px;height:12px}
 .ed-mark-email{background:#6a3db3}
 .ed-mark-email svg{width:16px;height:16px}
 .ed-fine{font-size:13px}
-/* the providers' own looks: Google white with a grey rim, Discord in its blurple; email keeps the game's colour */
+/* the providers' own looks: Google white with a grey rim, Microsoft white with its grey rim and text, Discord in its blurple;
+   email keeps the game's colour */
 .ed-row .btn.ed-signin-google:not(.ghost){background:#fff;color:#1f1f1f;border:1px solid #747775}
 .ed-row .btn.ed-signin-google:not(.ghost):hover{background:#f2f2f2}
+.ed-row .btn.ed-signin-microsoft:not(.ghost){background:#fff;color:#5e5e5e;border:1px solid #8c8c8c}
+.ed-row .btn.ed-signin-microsoft:not(.ghost):hover{background:#f2f2f2}
 .ed-row .btn.ed-signin-discord:not(.ghost){background:#5865f2;color:#fff;border-color:#5865f2}
 .ed-row .btn.ed-signin-discord:not(.ghost):hover{background:#4752c4}
 .ed-row .btn.ed-signin-discord .ed-mark-discord{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5)}

@@ -41,6 +41,8 @@ test('an account is registered with a provider other than an unverified email, o
   assert.equal(by.a.registered, true); assert.equal(by.a.google, true);
   assert.equal(by.b.registered, false); assert.equal(by.c.registered, false); assert.equal(by.c.email, false);
   assert.equal(by.v2.registered, true); assert.equal(by.v2.discord, true);
+  const ms = accountRow(user('m', { providers: ['microsoft.com'] }));
+  assert.equal(ms.registered, true); assert.equal(ms.microsoft, true); assert.equal(ms.google, false);
 });
 
 test('the whole world: activity, rulings, retention, the tutorial and accounts', () => {
@@ -60,7 +62,7 @@ test('the whole world: activity, rulings, retention, the tutorial and accounts',
   assert.equal(d.tut.settle, 2); assert.equal(d.tut.google, undefined); assert.equal(d.lists.c, 1);
   assert.equal(d.features.war, 1); assert.equal(d.active30, 3);
   assert.deepEqual(d.pace, { 30: 2, 60: 1 }); assert.deepEqual(d.waiting, { full: 1, none: 1 }); assert.equal(d.active7, 2);
-  assert.deepEqual({ ...d.accounts, limited: undefined }, { total: 5, withNation: 3, registered: 1, google: 1, email: 0, discord: 0, new1: 1, new7: 3, new30: 4, new30Founded: 2, limited: undefined });
+  assert.deepEqual({ ...d.accounts, limited: undefined }, { total: 5, withNation: 3, registered: 1, google: 1, microsoft: 0, email: 0, discord: 0, new1: 1, new7: 3, new30: 4, new30Founded: 2, limited: undefined });
   assert.deepEqual(d.devices, { Desktop: 1, Mobile: 1 }); assert.equal(d.finery, 1); assert.deepEqual(d.posts, { all: 10, week: 4 });
   assert.equal(d.regions.length, 3, 'every region with nations or a board');
   assert.deepEqual(d.regions.find(r => r.reg === 'meridian'), { reg: 'meridian', nations: 2, a1: 2, a7: 2, a30: 2, new1: 1, new7: 1, new30: 1, dec1: 3, deciders1: 2, posts: { all: 9, week: 4 } });
