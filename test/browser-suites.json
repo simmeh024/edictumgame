@@ -1256,6 +1256,14 @@
   "group": 12
  },
  {
+  "suite": "colony-end",
+  "name": "Giving up a colony",
+  "script": "test:colony-end",
+  "functions": true,
+  "fx": false,
+  "group": 1
+ },
+ {
   "suite": "landing",
   "name": "Landing parties and colonies",
   "script": "test:landing",

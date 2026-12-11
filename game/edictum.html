@@ -12849,6 +12849,11 @@ span.rs-card{cursor:default}
 .lnd-pn{margin-top:12px;padding-top:10px;border-top:1px solid var(--rule)}
 .lnd-gw{color:var(--ink-3)}
 .lnd-rt-b{display:inline-block;margin-top:2px;font-size:12.5px}
+/* giving up a colony (11 December 2026) */
+.cle-b{display:inline-block;margin:2px 0 0 12px;font-size:12.5px}
+.lnd-rt-b+.cle-b{margin-left:10px}
+.cle-way{margin:8px 0 4px;font-size:13.5px;line-height:1.45}
+.cle-form .err{margin:8px 0}
 .lnd-wn{margin:8px 0;padding:8px 10px;border-left:3px solid var(--down);background:var(--sheet);font-size:13.5px;line-height:1.45}
 .lnd-blk p:last-child{font-size:13.5px;line-height:1.45}
 .edict-lnd{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;font-size:11.5px;font-weight:650;background:#d9e8f0;color:#1d4a63}
@@ -33490,20 +33495,29 @@ function c3AbandonPlan(cid,now){
     const i2=T2.byId[myId()],o2=T2.owner[c.c];hex={keep:o2===i2&&i2!==undefined,to:o2>=0&&o2!==i2?T2.list[o2].n.name:'',before:mi===undefined?0:T.count[mi],after:i2===undefined?0:T2.count[i2]};}catch(e){hex=null;}
   return {c,back,lost,stop,queue,hex};
 }
+/* city cid of the player's record n0 abandoned in n, a copy of it about to be saved: what its work under way and its
+   queue cost comes back, its one-off bonuses are marked, its queue goes, the city goes and the record says so. The plan
+   back, with the city's name. Its own function since 11 December 2026: a colony given up (cleDo) abandons its cities in
+   the same save, one after another, so the stockpile carries on from the last (stockAt now) */
+function c3AbandonInto(n,n0,cid,now){
+  const c0=(n0.cities||[]).find(x=>x.id===cid);if(!c0)return null;
+  const nm=cityLabel(n0,c0),P=c3AbandonPlan(cid,now),st=n.stockAt===now&&n._stockSet?{...n.stock}:stockNow(n0,now);
+  for(const r of RES)st[r]=stockLimit(n,r,st[r]+(P.back[r]||0),st[r]);
+  n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
+  /* one-off bonuses already paid stay paid; a marker stops the same building paying them again in a new city */
+  n.bonce=(n.bonce||[]).map(k=>{const p=k.split(':');return p.length===2&&p[0]===cid&&BUILDINGS[p[1]]&&!BUILDINGS[p[1]].w?'x:'+k:k;});
+  if(typeof bqWorks==='function'){const g=bqWorks(n0,now).filter(w=>w.cid===cid&&w.wait);if(g.length){n._bqGone=(Array.isArray(n._bqGone)?n._bqGone:[]).concat(g.map(w=>w.id));bqStat(n,'c',g.length);}}
+  n.cities=n.cities.filter(x=>x.id!==cid);
+  n.log.unshift({t:now,k:'cityab',a:nm,fx:landName(c0.c)});n.log=n.log.slice(0,60);
+  return {...P,nm};
+}
 function c3Abandon(cid){
   const n0=S.nation,now=Date.now(),c0=(n0.cities||[]).find(x=>x.id===cid);if(!c0)return;
   const nm=cityLabel(n0,c0);
   if(c0.c===cellOf(n0.loc)){S.cityMsg='The capital cannot be abandoned.';S.c3Ab=null;render();return;}
   if(!c3Held(cid)){S.cityMsg=nm+' is occupied. Win it back before deciding its fate.';S.c3Ab=null;render();return;}
   if(enemies().length){S.cityMsg='Cities cannot be abandoned in wartime.';S.c3Ab=null;render();return;}
-  const P=c3AbandonPlan(cid,now),n=ensureCities(clone(n0)),st=stockNow(n0,now);
-  for(const r of RES)st[r]=stockLimit(n,r,st[r]+(P.back[r]||0),st[r]);
-  n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
-  /* one-off bonuses already paid stay paid; a marker stops the same building paying them again in a new city */
-  n.bonce=(n.bonce||[]).map(k=>{const p=k.split(':');return p.length===2&&p[0]===cid&&BUILDINGS[p[1]]&&!BUILDINGS[p[1]].w?'x:'+k:k;});
-  if(typeof bqWorks==='function'){const g=bqWorks(n0,now).filter(w=>w.cid===cid&&w.wait);if(g.length){n._bqGone=g.map(w=>w.id);bqStat(n,'c',g.length);}}
-  n.cities=n.cities.filter(x=>x.id!==cid);
-  n.log.unshift({t:now,k:'cityab',a:nm,fx:landName(c0.c)});n.log=n.log.slice(0,60);
+  const n=ensureCities(clone(n0)),P=c3AbandonInto(n,n0,cid,now);if(!P)return;
   commit(n);S.c3Ab=null;if(S.cityOpen===cid)S.cityOpen=null;S.confirmDemo=null;S.cityMsg='';render();
   const got=costText(P.back);toast(`${nm} has been abandoned.${got?' '+cap1(got)+' came back to your stockpile.':''}`);
 }
@@ -124597,7 +124611,7 @@ function lndColRow(K,now){
   const st=K.joined?'joined to the homeland':K.lost?'lost':`${K.cells.length} ${K.cells.length===1?'hex':'hexes'}${K.city?`, with ${esc(cityLabel(S.nation,K.city))}`:', no city yet'}`;
   const warn=C.sh&&!K.joined&&!K.lost?`<span class="lnd-warn">Short of food or goods since ${esc(fmtTime(C.sh))}: ${now-C.sh<LND_RULES.short?`the colony starts to shrink in ${esc(fmtDur(C.sh+LND_RULES.short-now))}`:'it loses a hex a day'}.</span>`:'';
   const gw=C.ty==='g'&&C.gw>now?` <span class="lnd-gw">(troops arrive ${esc(fmtTime(C.gw)+dayTail(C.gw,now))})</span>`:'';
-  const rt=!K.joined&&!K.lost&&!OBS?` <button type="button" class="linkish lnd-rt-b" data-act="lnd-rt" data-id="${esc(C.id)}">Change its type</button>`:'';
+  const rt=!K.joined&&!K.lost&&!OBS?` <button type="button" class="linkish lnd-rt-b" data-act="lnd-rt" data-id="${esc(C.id)}">Change its type</button>${typeof cleBtn==='function'?' '+cleBtn(K):''}`:'';
   return `<li class="lnd-col"><button type="button" class="linkish" data-act="lnd-see" data-c="${C.c}"><b>${esc(C.nm||'A colony')}</b></button> · ${esc(LND_TY[C.ty])}${gw} · ${st}<br><span class="hint">${esc(landName(C.c))}, ${C.d} hexes by sea${!K.joined&&!K.lost?` · keeps ${esc(up)} a day`:''}</span>${rt}${warn}</li>`;
 }
 function lndVoyRow(v,now){
@@ -124617,6 +124631,7 @@ function lndPanelHTML(T){
   const cs=G?G.cols.filter(K=>!K.lost||now-K.col.t<14*DAY):[];
   if(cs.length)h+=`<ul class="lnd-list">${cs.map(K=>lndColRow(K,now)).join('')}</ul>`;
   if(S.lndRt)h+=lndRtForm(G,now);
+  if(S.cleId&&typeof cleForm==='function')h+=cleForm(G,now);
   if(sea.length)h+=`<ul class="lnd-list">${sea.map(v=>lndVoyRow(v,now)).join('')}</ul>`;
   if(S.lndMsg)h+=`<div class="mp-alert" role="alert"><p>${esc(S.lndMsg)}</p><button class="linkish" data-act="lnd-msg-x" aria-label="Dismiss">×</button></div>`;
   const c=S.lndSel;
@@ -124646,7 +124661,7 @@ MAP_PANEL.push(ctx=>{
   if(ctx.cell==null)return '';try{const T=territory(),o=T.owner[ctx.cell];if(o<0)return '';const x=T.list[o];if(!lndCols(x.n).length)return '';
     const G=lndGeo(T,o),k=G&&G.byCell.get(ctx.cell);if(k===undefined)return '';const K=G.cols[k];
     const now=Date.now(),gw=K.col.ty==='g'&&K.col.gw>now?` Its garrison’s troops arrive ${esc(fmtTime(K.col.gw)+dayTail(K.col.gw,now))}.`:'';
-    const rt=x.me&&!OBS?`<div class="row"><button type="button" class="linkish" data-act="lnd-rt" data-id="${esc(K.col.id)}">Change its type</button></div>`:'';
+    const rt=x.me&&!OBS?`<div class="row"><button type="button" class="linkish" data-act="lnd-rt" data-id="${esc(K.col.id)}">Change its type</button>${typeof cleBtn==='function'?cleBtn(K):''}</div>`:'';
     return `<div class="lnd-pn"><p class="eyebrow">A colony</p><p><b>${esc(K.col.nm||'A colony')}</b>, ${esc(LND_TY[K.col.ty])} of ${esc(x.n.name)}: ${K.cells.length} ${K.cells.length===1?'hex':'hexes'}, ${K.col.d} hexes across the sea from home.${gw}</p>${rt}</div>`;}catch(e){return '';}
 });
 MAP_CLICK.push(ctx=>{
@@ -124830,6 +124845,208 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.lnd={RULES:
   send:c=>lndSend(c),tick:now=>lndTick(now||Date.now()),threats:now=>lndThreats(now),digIn:(id,lv)=>lndDigIn(id,lv),colBlock:(T,id)=>lndColBlock(T,id),warPreview:(T,id)=>lndWarPreview(T,id),base:(C,now)=>lndBase(C,now),sourceCol:(T,i,c)=>lndSourceCol(T,i,c,lndGeo(T,i)),warControls:x=>warControls(x),due:(n,now)=>lndDue(n,now||Date.now()),blocked:T=>lndBlocked(T),reserved:n=>lndReserved(n),
   upkeep:K=>lndUpkeepOf(K),far:d=>lndFar(d),econ:()=>{const E=economy();return E.lnd;},battery:(T,j,c)=>lndBattery(T,j,c),away:(n,now)=>lndAway(n,now),path:(h,c)=>lndPath(h,c),
   seaTo:(H,c)=>lndSeaTo(H,c),whyNot:(T,c)=>lndWhyNot(T,c),stLanding,war:id=>warWith(id),frontier:T=>frontier(T),battle:(T,c,a,b,r)=>battle(T,c,a,b,r),conqCap:(n,now)=>conqCap(n,now),attack:()=>attack(),landCredits:n=>landCredits(n),fill:(t,n,x)=>fill(t,n,x),state:()=>({sel:S.lndSel,ty:S.lndTy,msg:S.lndMsg,busy:!!S.lndBusy,LND})};}catch(e){}
+
+/* ───────── giving up a colony (11 December 2026) ─────────
+   Asked by the owner on 11 December 2026: ways to dispose of colonies, "eg give the land back" (docs/colony-end.md).
+   Until then a colony could not be given up at all: the hex where it landed holds its land (colonyLandings), so that hex
+   could be neither released, swapped nor dealt, and a colony short of food or goods only shrank to it and stayed, paying
+   its upkeep and filling a colony slot for good. This is the first part of the owner's picks (1, 3, 24 and 25):
+
+   - The colony's future (a button beside "Change its type" in the Landing parties tool, on the colony's hex and on the
+     Map's My nation tab) opens a form in the Landing parties tool: what giving the colony up does, and a button to do it.
+   - Give it back (1): a colony that holds land taken from a nation still in the region (a hostile landing's beachhead,
+     a landing on an abandoned coast, a conquest) hands that land back to it (n.bx, as a peace that returns land does),
+     with goodwill towards each nation it goes back to (CLE_RULES.gw). Land the colony claimed of its own is let go.
+   - Let the land go (3): any other colony lets every hex go, the hex where it landed too: free land again.
+   Either way a claim made in the last day returns its land credit, as a release does, and an older one does not: its
+   credit is kept off what the nation has earned (n.mvl, as the credits a move costs are), so the credits stay as they
+   were. Land taken from a nation no longer in the region is let go (the conquest is dropped). A city there is abandoned
+   as any city can be (c3AbandonInto). Roads, railways and links that touch the colony's land are taken up, half of what
+   an unfinished one cost coming back (25). The colonists sail home with a quarter of what their landing cost
+   (CLE_RULES.back). The colony's record goes (n.cln), and with it its slot, the city it opened and its upkeep; a city
+   founded meanwhile stands (24).
+   Not while the landing that took it is still ashore, not while a team sent out needs its land (xpHeld), and in wartime
+   only given back, and only without a city (a city is not abandoned in wartime). ── */
+const CLE_RULES={back:0.25,gw:8};
+const cleHrs=()=>{const h=Math.round(RELEASE_MS/3600e3);return h===1?"hour":h+" hours";};
+let CLE={busy:false};
+/* the colony's land, hex by hex: to, taken from a nation still in the region (back to it); free, claimed (let go);
+   drop, taken from a nation no longer here (the conquest dropped, so it falls free); keep, anything else (it stays) */
+function cleSplit(T,mi,n,K){
+  const to=new Map(),free=[],drop=[],keep=[],cl=new Set((Array.isArray(n&&n.claims)?n.claims:[]).filter(e=>e&&Number.isInteger(e.c)).map(e=>e.c));
+  for(const c of K.cells){
+    if(T.owner[c]!==mi)continue;
+    if(T.occ&&T.occ[c]){
+      const o=T.orig?T.orig[c]:-1,x=o>=0&&o!==mi?T.list[o]:null;
+      if(x&&x.id){let g=to.get(x.id);if(!g)to.set(x.id,g={id:x.id,nm:(x.n&&x.n.name)||'another nation',cells:[]});g.cells.push(c);continue;}
+      (cl.has(c)?free:drop).push(c);continue;
+    }
+    (cl.has(c)?free:keep).push(c);
+  }
+  return {to:[...to.values()],free,drop,keep};
+}
+/* of the hexes whose claims are let go: back, those whose land credit comes back (every claim of the hex made in the last
+   RELEASE_MS, none of them a swap's, as recentClaims allows a release); spent, the older ones. A claim paid for when
+   claiming began (n.lcgT) costs no credit, so it counts as neither */
+function cleCredits(n,cells,now){
+  const set=new Set(cells),by=new Map();let back=0,spent=0;
+  for(const e of Array.isArray(n&&n.claims)?n.claims:[]){if(!e||!set.has(e.c))continue;let L=by.get(e.c);if(!L)by.set(e.c,L=[]);L.push(e);}
+  for(const L of by.values()){
+    if(n.lcgT&&L.some(e=>e.t<=n.lcgT))continue;
+    if(L.every(e=>now-e.t<RELEASE_MS&&!(n.lswT&&e.t===n.lswT)))back++;else spent++;
+  }
+  return {back,spent};
+}
+/* why colony K cannot be given up now, or '' */
+function cleWhy(n,K,kind,cities,free){
+  if(!K||K.joined||K.lost)return 'That colony is no longer a colony.';
+  const C=K.col,nm=C.nm||'The colony';
+  if(lndList(n).some(v=>v.id===C.id&&v.st==='sea'))return `The landing that took ${nm} is still ashore. Wait until its day on the beaches is over.`;
+  let war=false;try{war=enemies().length>0;}catch(e){war=false;}
+  if(war&&kind!=='back')return `In wartime a colony can only be given back to a nation whose land it holds. Make peace first, then let ${nm} go.`;
+  if(war&&cities.length)return `A city cannot be abandoned in wartime, so ${nm}, with ${cities.length===1?'the city of '+cities[0].nm:cities.length+' cities'}, cannot be given up until there is peace.`;
+  try{const H=xpHeld(n);if(free.some(c=>H.has(c)))return `A team you sent out needed land of ${nm} to reach its site. Wait until it is home.`;}catch(e){}
+  return '';
+}
+/* what giving up colony K (of nation mi in T; n the player's record) does */
+function clePlan(T,mi,n,K,now){
+  const C=K.col,sp=cleSplit(T,mi,n,K),cr=cleCredits(n,sp.free,now),set=new Set(K.cells),capC=cellOf(n.loc);
+  const cities=cityList(n).filter(ct=>ct&&set.has(ct.c)&&ct.c!==capC).map(ct=>{let P=null;try{P=c3AbandonPlan(ct.id,now);}catch(e){P=null;}return {id:ct.id,c:ct.c,nm:cityLabel(n,ct),P};});
+  const routes=[],routeBack={};
+  for(const r of Array.isArray(n.infra)?n.infra:[]){
+    if(!r||!Array.isArray(r.path))continue;
+    if(!(set.has(r.a)||set.has(r.b)||(r.k!=='sea'&&r.path.some(c=>set.has(c)))))continue;
+    const ty=MP_TYPES[r.k],back={};
+    if(ty&&r.d>now){const steps=Math.max(1,r.path.length-1);for(const [res,v] of Object.entries(ty.cost||{})){const b=Math.floor(v*steps/2);if(b>0){back[res]=b;routeBack[res]=(routeBack[res]||0)+b;}}}
+    routes.push({id:r.id,k:r.k,nm:(ty&&ty.n)||'Connection',done:!(r.d>now),back});
+  }
+  /* what the landing cost: its voyage's record, kept 30 days, or else what a landing that far costs today */
+  const v=lndList(n).find(x=>x.id===C.id),stores={};let p=v&&v.p;
+  if(!p&&typeof lndCost==='function')try{p=lndCost(C.d,C.hs?'h':'p',C.ty);}catch(e){p=null;}
+  if(p)for(const r of RES){const b=Math.floor((p[r]||0)*CLE_RULES.back);if(b>0)stores[r]=b;}
+  const kind=sp.to.length?'back':'go';
+  return {C,cells:K.cells.slice(),kind,...sp,credits:cr.back,spent:cr.spent,cities,routes,routeBack,stores,upkeep:lndUpkeepOf(K),why:cleWhy(n,K,kind,cities,sp.free)};
+}
+/* the record after giving up colony P.C: n, a copy of the player's record (its cities there abandoned already), st the
+   stockpile now. The land claimed is let go, the land taken goes back (or falls free), the connections are taken up, the
+   stores come home, the colony's record goes and the record says so */
+function cleApply(n,P,now,me,st){
+  const C=P.C,free=new Set(P.free),drop=new Set(P.drop);
+  if(free.size){n.claims=(n.claims||[]).filter(e=>!free.has(e.c));
+    if(P.spent>0)n.mvl=(n.mvl||0)+P.spent;
+    if(P.credits>0&&n.tly&&n.tly.claim)n.tly.claim=Math.max(0,n.tly.claim-P.credits);}
+  if(drop.size)n.conq=(n.conq||[]).filter(e=>!(e&&!e.n&&drop.has(e.c)));
+  let k=0;
+  for(const g of P.to){n.bx=(Array.isArray(n.bx)?n.bx:[]).concat(g.cells.map(c=>({c,t:now+(k++),to:g.id,fr:me})));
+    n.gw={...(n.gw||{}),[g.id]:clamp(((n.gw||{})[g.id]||0)+CLE_RULES.gw,-GW_MAX,GW_MAX)};}
+  if(P.routes.length){const ids=new Set(P.routes.map(r=>r.id));n.infra=(n.infra||[]).filter(r=>!(r&&ids.has(r.id)));if(!n.infra.length)delete n.infra;}
+  const add={};for(const o of [P.routeBack,P.stores])for(const r in o)add[r]=(add[r]||0)+o[r];
+  if(Object.keys(add).length&&st){const s={...st};for(const r of RES)if(add[r])s[r]=stockLimit(n,r,num0(s[r])+add[r],num0(s[r]));n.stock=roundStock(s);n.stockAt=now;n._stockSet=true;}
+  n.cln=lndCols(n).filter(x=>x.id!==C.id);
+  n.log=Array.isArray(n.log)?n.log:[];
+  if(P.kind==='back')for(const g of P.to)n.log.unshift({t:now,k:'lndbk',a:g.id,b:lndStr(C.nm||'',30),fx:landName(C.c),c:C.c});
+  else n.log.unshift({t:now,k:'lndgo',a:lndStr(C.nm||'',30),b:String(P.free.length+P.drop.length),fx:landName(C.c),c:C.c});
+  n.log=n.log.slice(0,60);
+  return n;
+}
+function cleToast(P,gone){
+  const nm=P.C.nm||'The colony',out=[],let_=P.free.length+P.drop.length;
+  if(P.kind==='back'){const h=P.to.reduce((s,g)=>s+g.cells.length,0);
+    out.push(`${nm} is given back: ${h===1?'its hex goes':h+' hexes go'} back to ${list(P.to.map(g=>g.nm))}${let_?`, and ${let_===1?'one more is':let_+' more are'} free land again`:''}.`);}
+  else out.push(`${nm} is let go: ${let_===1?'its hex is':'its '+let_+' hexes are'} free land again.`);
+  if(gone.length)out.push(`${list(gone.map(g=>g.nm))} ${gone.length===1?'was':'were'} abandoned.`);
+  const s=costText(P.stores);if(s)out.push(`The colonists sailed home with ${s}.`);
+  if(P.credits)out.push(`${P.credits===1?'One land credit is':P.credits+' land credits are'} free to spend again.`);
+  return out.join(' ');
+}
+/* give up colony id: its cities abandoned and the rest, in one save */
+function cleDo(id){
+  if(!S.nation||OBS||(typeof PV!=='undefined'&&PV))return false;
+  const now=Date.now(),T=territory(),mi=T.byId[myId()];if(mi===undefined)return false;
+  const G=lndGeo(T,mi),K=G&&G.cols.find(x=>x.col.id===id);
+  if(!K){S.cleId=null;S.lndMsg='That colony is no longer yours.';updateMapPanel();return false;}
+  const P=clePlan(T,mi,S.nation,K,now);
+  if(P.why){S.lndMsg=P.why;updateMapPanel();toast(P.why);return false;}
+  const n0=S.nation,n=ensureCities(clone(n0)),gone=[];
+  for(const ct of P.cities){const r=c3AbandonInto(n,n0,ct.id,now);if(r)gone.push(r);}
+  const st=n.stockAt===now&&n._stockSet?{...n.stock}:stockNow(n0,now);
+  cleApply(n,P,now,myId(),st);
+  commit(n);S.cleId=null;S.lndMsg='';if(gone.some(g=>g.c&&S.cityOpen===g.c.id))S.cityOpen=null;render();
+  toast(cleToast(P,gone));
+  return true;
+}
+
+/* ── where it shows: a button beside "Change its type", and the form in the Landing parties tool ── */
+function cleBtn(K){return K&&!K.joined&&!K.lost&&!OBS?`<button type="button" class="linkish cle-b" data-act="cle-open" data-id="${esc(K.col.id)}">The colony’s future…</button>`:'';}
+function cleForm(G,now){
+  const K=G&&G.cols.find(x=>x.col.id===S.cleId);if(!K||K.joined||K.lost){S.cleId=null;return '';}
+  let P;try{const T=territory(),mi=T.byId[myId()];P=clePlan(T,mi,S.nation,K,now);}catch(e){return '';}
+  const C=K.col,cn=esc(C.nm||'This colony'),h=K.cells.length,hx=k=>k===1?'1 hex':k+' hexes',upT=o=>Object.entries(o).filter(([,v])=>v>=0.05).map(([r,v])=>fmt1(v)+' '+r).join(', ');
+  const up=upT(P.upkeep),let_=P.free.length+P.drop.length,F=[];
+  const head=`<p><b>${cn}</b>, a ${esc(LND_TY[C.ty]||'colony')} of ${hx(h)}, ${C.d} hexes across the sea${up?`, costs ${esc(up)} a day to keep`:''}.</p>`;
+  let way;
+  if(P.kind==='back'){
+    const who=esc(list(P.to.map(g=>g.nm)));
+    way=`<p class="cle-way"><b>Give it back to ${who}.</b> ${cn} holds land taken from ${P.to.length===1?who:'each of them'}: that land goes back, and your goodwill with ${P.to.length===1?'them':'each'} grows, as when a peace gives land back.</p>`;
+    for(const g of P.to)F.push(`${hx(g.cells.length)} ${g.cells.length===1?'goes':'go'} back to ${esc(g.nm)}.`);
+    if(let_)F.push(`${hx(let_)} it claimed of its own ${let_===1?'is':'are'} let go: free land again, for anyone to claim.`);
+  }else{
+    way=`<p class="cle-way"><b>Let the land go.</b> Every hex of ${cn}, the one where it landed too, is free land again, for anyone to claim.</p>`;
+    F.push(`${hx(let_)} ${let_===1?'is':'are'} let go.`);
+  }
+  if(P.keep.length)F.push(`${hx(P.keep.length)} ${P.keep.length===1?'stays':'stay'} yours as ordinary land.`);
+  if(P.credits)F.push(`${P.credits===1?'One land credit comes':P.credits+' land credits come'} back, for land claimed in the last ${cleHrs()}.`);
+  if(P.spent)F.push(`The land ${P.spent===1?'credit':'credits'} of ${hx(P.spent)} claimed before then ${P.spent===1?'is':'are'} spent, and ${P.spent===1?'does':'do'} not come back.`);
+  for(const ct of P.cities){const Q=ct.P;let t=`The city of ${esc(ct.nm)} is abandoned`;
+    if(Q){t+=Q.lost.length?`: ${Q.lost.length===1?'its building':'its '+Q.lost.length+' buildings'} (${esc(list(Q.lost))}) ${Q.lost.length===1?'is':'are'} lost`:': it has no buildings yet';const b=costText(Q.back);if(b)t+=`, and ${esc(b)} come back from work under way or waiting`;}
+    F.push(t+'.');}
+  if(P.routes.length){const b=costText(P.routeBack);F.push(`${P.routes.length===1?`The ${esc(P.routes[0].nm.toLowerCase())} that touches its land is`:P.routes.length+' roads, railways and links that touch its land are'} taken up${b?`, and half of what the unfinished work cost comes back: ${esc(b)}`:''}.`);}
+  const s=costText(P.stores);if(s)F.push(`The colonists sail home with ${esc(s)}, a quarter of what the landing cost.`);
+  F.push('Its upkeep ends, and its colony slot is free for a new landing party. It no longer opens a city for you to found; the cities you hold stay.');
+  const body=P.why?`<p class="err">${esc(P.why)}</p><div class="row"><button type="button" class="linkish" data-act="cle-x">Close</button></div>`
+    :`<ul class="lnd-facts">${F.map(t=>`<li>${t}</li>`).join('')}</ul><p class="hint">This cannot be undone.</p><div class="row"><button type="button" class="btn danger solid" data-act="cle-go" data-id="${esc(C.id)}"${CLE.busy?' disabled':''}>${P.kind==='back'?`Give ${cn} back`:`Let ${cn} go`}</button><button type="button" class="linkish" data-act="cle-x">Keep it</button></div>`;
+  return `<div class="lnd-plan cle-form" id="cle-form"><p class="eyebrow">The colony’s future</p>${head}${way}${body}</div>`;
+}
+/* open the form: the Map, its Landing parties tool, the colony in view (as lndRtOpen does for a change of type) */
+function cleOpen(id){
+  const C=lndCols(S.nation).find(x=>x.id===id);if(!C)return;
+  S.cleId=id;S.lndRt=null;S.lndSel=null;S.lndMsg='';S.mapTarget=null;S.mpMode='land';S.mprView='';S.mprTab='hex';
+  try{mprSet('mode','land');mprSet('view','');}catch(e){}
+  try{centerMain(C.c,NEAR_Z);}catch(e){}
+  if(S.view==='map')render();else go('map');
+  try{mapxSheet(true);}catch(e){}
+  try{requestAnimationFrame(()=>{const el=document.getElementById('cle-form');if(el&&el.scrollIntoView)el.scrollIntoView({block:'nearest'});});}catch(e){}
+}
+/* one form at a time: a change of type closes this one */
+lndRtOpen=(f=>function(){S.cleId=null;return f.apply(this,arguments);})(lndRtOpen);
+document.addEventListener('click',e=>{
+  const b=e.target&&e.target.closest&&e.target.closest('[data-act]');if(!b||!S.nation)return;const a=b.dataset.act;
+  if(a==='cle-open'){e.preventDefault();cleOpen(b.dataset.id);return;}
+  if(a==='cle-x'){S.cleId=null;S.lndMsg='';updateMapPanel();return;}
+  if(a==='cle-go'){if(CLE.busy)return;CLE.busy=true;try{cleDo(b.dataset.id);}finally{CLE.busy=false;}}
+});
+
+/* ── the record: log lines, the history's words, the bell of the nation the land went back to, How to play ── */
+logLine=(f=>function(l){
+  if(l&&(l.k==='lndbk'||l.k==='lndgo')){const fx=esc(l.fx||'the far coast');
+    if(l.k==='lndbk')return `${esc(l.b||'A colony')}, on ${fx}, was given back to ${esc(nameOf(l.a)||'the nation it was taken from')}.`;
+    return `${esc(l.a||'A colony')}, on ${fx}, was let go: ${l.b==='1'?'its hex is':'its '+esc(l.b||'')+' hexes are'} free land again.`;}
+  return f.apply(this,arguments);
+})(logLine);
+Object.assign(ST_LOG,{lndbk:['land','Gave back the colony of {b}'],lndgo:['land','Let the colony of {a} go']});
+Object.assign(NOTIF_K,{lndbk:'Colonies',lndgo:'Colonies'});
+/* land given back to this nation by another's colony, in the last fortnight */
+function cleBackTo(me,now){
+  const out=[];
+  for(const x of allNations()){if(!x||x.me||x.npc||!x.n||!Array.isArray(x.n.log))continue;
+    for(const l of x.n.log)if(l&&l.k==='lndbk'&&l.a===me&&l.t>now-14*DAY&&l.t<=now+60000)out.push({t:l.t,k:'lndbk',kl:'Colonies',go:'map',txt:`${x.n.name} gave back the land its colony${l.b?' '+l.b:''} held on ${l.fx||'your coast'}. It is yours again.`});}
+  return out;
+}
+NOTIF_SOURCES.push((n,now)=>{if(!n||n.npc)return [];try{return cleBackTo(myId(),now).filter(x=>x.t>=(n.founded||0));}catch(e){return [];}});
+{const H=HELP_EXT.find(h=>h&&h.k==='landing');if(H&&typeof H.body==='function'){const f=H.body;H.body=n=>f(n)+`<p><b>Giving up a colony.</b> <b>The colony’s future</b>, beside <b>Change its type</b>, gives a colony up for good. One that holds land taken from another nation gives that land back to it, and your goodwill with that nation grows; any other lets its land go, the hex where it landed too. Land it claimed in the last ${cleHrs()} returns its land credits, and older claims do not. A city there is abandoned, the roads, railways and links on its land are taken up (half of what unfinished work cost comes back), and the colonists sail home with a quarter of what the landing cost. Its upkeep ends and its colony slot is free again. In wartime a colony can only be given back, and only one without a city.</p>`;}}
+
+/* the browser tests' window into giving up a colony (EDICTUM_PROBE.cle) */
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.cle={RULES:CLE_RULES,MP:MP_TYPES,plan:id=>{const T=territory(),mi=T.byId[myId()],G=lndGeo(T,mi),K=G&&G.cols.find(x=>x.col.id===id);return K?clePlan(T,mi,S.nation,K,Date.now()):null;},open:id=>cleOpen(id),go:id=>cleDo(id),backTo:now=>cleBackTo(myId(),now||Date.now()),line:l=>logLine(l)};}catch(e){}
 
 /* ───────── the World Assembly Council (functions/council.js; 2026-11-27) ─────────
    Every region's Delegate of the Regional Assembly holds that region's seat. The seat belongs to the region, so when
@@ -125790,7 +126007,7 @@ function mprNation(){
   const colCard=K=>{const C=K.col;let up='';try{const o=lndUpkeepOf(K);up=Object.entries(o).filter(([,v])=>v>=0.05).map(([r,v])=>fmt1(v)+' '+r).join(', ');}catch(e){}
     const warn=C.sh&&!K.joined?`<p class="mpr-warn">Short of food or goods: ${now-C.sh<LND_RULES.short?'it starts to shrink in '+esc(fmtDur(C.sh+LND_RULES.short-now)):'it loses a hex a day'}.</p>`:'';
     const gw=C.ty==='g'&&C.gw>now&&!K.joined?` (troops arrive ${esc(fmtTime(C.gw)+dayTail(C.gw,now))})`:'';
-    const rt=!K.joined&&!OBS?`<button type="button" class="linkish" data-act="lnd-rt" data-id="${esc(C.id)}">Change its type</button>`:'';
+    const rt=!K.joined&&!OBS?`<button type="button" class="linkish" data-act="lnd-rt" data-id="${esc(C.id)}">Change its type</button>${typeof cleBtn==='function'?cleBtn(K):''}`:'';
     return `<div class="mpr-col${warn?' short':''}"><div class="mpr-col-h"><b>${esc(C.nm||'A colony')}</b><button type="button" class="linkish" data-act="mpr-goto" data-c="${C.c}">Go there</button></div><p class="hint">${esc(LND_TY[C.ty]||'Colony')}${gw} · ${K.joined?'joined to the homeland':K.cells.length+' '+(K.cells.length===1?'hex':'hexes')+(K.city?' · with '+esc(cityLabel(n,K.city)):'')} · ${C.d} hexes by sea</p>${up&&!K.joined?`<p class="hint">Keeps ${esc(up)} a day</p>`:''}${rt}${warn}</div>`;};
   const navy=(()=>{try{return lndNavy(n);}catch(e){return false;}})();
   return `<div class="mpr-stats"><div><span>Hexes</span><b>${T.count[mi]||0}</b></div><div><span>Land credits</span><b>${cr}</b></div><div><span>Cities</span><b>${cities}</b></div><div><span>Colonies</span><b>${act.length} of ${slots}</b></div></div>
