@@ -65373,22 +65373,29 @@ async function connect(){
   for(const t of ['pointerdown','keydown'])window.addEventListener(t,()=>{if(sharedT){clearTimeout(sharedT);sharedT=0;sharedAt=Date.now();sharedNow();}},{capture:true,passive:true});
   const sharedNow=()=>{
     if(S.nation&&!engaged)setTimeout(hmEngage,0);
-    const w={},all={};
-    for(const d of spQS.docs){const raw=d.data();if(!raw||!REG_BY_ID[raw.reg]||hidden(d.id))continue;
-      all[d.id]={reg:raw.reg,name:String(raw.name||'').slice(0,40),pop:0,t:Number(raw.updatedAt)||0};spKeep(all[d.id],raw);}
+    const w={},all={},now0=Date.now(),seen=new Set(),spSeen=new Set();rcBegin(now0);
+    for(const d of spQS.docs){if(hidden(d.id))continue;spSeen.add(d.id);
+      const e=rcSpace(d,raw=>{if(!raw||!REG_BY_ID[raw.reg])return null;const a={reg:raw.reg,name:String(raw.name||'').slice(0,40),pop:0,t:Number(raw.updatedAt)||0};spKeep(a,raw);return a;});
+      if(e)all[d.id]=e;}
     let mineHere=false;const hw={};
     /* a hidden nation leaves the region's records but keeps its land (HIDN), unless it has fallen dormant */
     /* A record saved on a newer map (mapAhead) is never read with this page's: its own nation's stops this page, which
        reloads for the new build (mapStaleStop); another nation's is left out of the map and the region until then, and
        the adapter asks at once whether a new build is out (src/shim.js, checkVersion: the server's word, not a record's) */
     let ahead=false;
-    for(const d of regQS.docs){const raw=d.data()||{};if(raw.reg!==REG.id)continue;if(hidden(d.id)){if(d.id===S.uid)mineHere=true;
-        if(mapAhead(raw)){ahead=true;continue;}
-        const x=NX[d.id],n=normalize(x&&x.d?nxJoin(raw,x.d):raw);if(n){FADE_ID.set(n,d.id);auditNation(n,raw,d.id,Date.now(),false);if(!isDormant(n))hw[d.id]=n;}continue;}
-      all[d.id]={reg:REG.id,name:String(raw.name||'').slice(0,40),pop:Number(raw.pop)||0,t:Number(raw.updatedAt)||0};spKeep(all[d.id],raw);
-      if(d.id===S.uid)mineHere=true;
-      if(mapAhead(raw)){if(d.id===S.uid&&!OBS&&!PV)mapStaleStop();else ahead=true;continue;}
-      const x=NX[d.id],n=normalize(x&&x.d?nxJoin(raw,x.d):raw);if(n){FADE_ID.set(n,d.id);auditNation(n,raw,d.id,Date.now());w[d.id]=n;}}
+    /* each record decoded, normalised and audited only when its version moved (rcDoc, Initium Maxima idea 5) */
+    for(const d of regQS.docs){const id=d.id,hid=hidden(id);seen.add(id);
+      const c=rcDoc(d,hid,(raw,xd)=>{const c={reg:raw.reg,ahead:false,n:null,a:null};if(raw.reg!==REG.id)return c;c.ahead=mapAhead(raw);
+        if(!hid)spKeep(c.a={reg:REG.id,name:String(raw.name||'').slice(0,40),pop:Number(raw.pop)||0,t:Number(raw.updatedAt)||0},raw);
+        if(!c.ahead){const n=normalize(xd?nxJoin(raw,xd):raw);if(n){FADE_ID.set(n,id);auditNation(n,raw,id,Date.now(),hid?false:undefined);c.n=n;}}
+        return c;});
+      if(c.reg!==REG.id)continue;
+      if(hid){if(id===S.uid)mineHere=true;if(c.ahead){ahead=true;continue;}if(c.n&&!isDormant(c.n))hw[id]=c.n;continue;}
+      all[id]=c.a;
+      if(id===S.uid)mineHere=true;
+      if(c.ahead){if(id===S.uid&&!OBS&&!PV)mapStaleStop();else ahead=true;continue;}
+      if(c.n)w[id]=c.n;}
+    rcEnd(seen,spSeen);
     mapPeerAhead=ahead?(mapPeerAhead||Date.now()):0;
     if(ahead&&!mapStale&&window.__edictum&&typeof window.__edictum.checkVersion==='function')window.__edictum.checkVersion();
     /* this record left the region from another device: follow it there */
@@ -65396,8 +65403,10 @@ async function connect(){
       if(raw&&typeof raw.reg==='string'&&REG_BY_ID[raw.reg]&&raw.reg!==REG.id&&savedAfter(raw,S.nation)){ownLatest=raw;syncOwnNation();}},()=>{});
     hadMine=mineHere;
     dormSift(w,all);
-    S.worldAll=all;
-    S.world=w;HIDN.w=hw;
+    /* nothing changed (a space save elsewhere, a server's confirmation, a moderation note): the same objects stay, so
+       whatever is remembered for them stays good (rcSame) */
+    S.worldAll=rcSame(all,S.worldAll)?S.worldAll:all;
+    S.world=rcSame(w,S.world)?S.world:w;HIDN.w=rcSame(hw,HIDN.w)?HIDN.w:hw;
     /* the region's nations are in (from the server, or this browser's copy of them, which Firestore only shows when it
        holds some: a listener is not told when the server merely confirms that copy), not the empty stand-in for an
        error: settling and claiming may go ahead (landWait) */
@@ -74267,6 +74276,30 @@ writeClaims=soon(writeClaims);releaseClaims=soon(releaseClaims);foundCity=soon(f
    screen: its page, museum, achievements, statistics or passport. Read again once it saved since, at
    most every NX_FRESH. */
 const NX={},NX_FRESH=120000;let reshare=null;
+/* The region's records, rebuilt only where they changed (Operation Initium Maxima, idea 5, 11 December 2026). The region's
+   listener hands over every nation at every save in the region, and each used to be decoded (JSON.parse), normalised
+   and audited again: work that grew with the square of the players online. rcDoc keeps each record's result by its
+   version (src/shim.js, verOf: revision, save time, server time) and the nationx half it was joined with; a record
+   whose version did not move is not even decoded. The player's own record is only compared with S.nation (ownLatest,
+   syncOwnNation reads its own copy), so it is kept too, but a save not yet confirmed has a version of its own. Never
+   kept: a record without a version (local play), and nothing longer than RCX_FULL (a full rebuild then, as before). */
+const RCX={m:new Map(),sp:new Map(),at:0},RCX_FULL=300000;
+function rcBegin(now){if(!(now-RCX.at<RCX_FULL)){RCX.m.clear();RCX.sp.clear();RCX.at=now;}}
+function rcDoc(d,hid,make){
+  const id=d.id,x=NX[id],xd=x&&x.d||null;let v='';try{v=typeof d.ver==='function'?d.ver():'';}catch(e){}
+  if(v){if(hid)v+=':h';const h=RCX.m.get(id);if(h&&h.v===v&&h.xd===xd){RCX.hits++;return h;}}
+  const c=make(d.data()||{},xd);c.v=v;c.xd=xd;RCX.made++;
+  if(v)RCX.m.set(id,c);else RCX.m.delete(id);return c;
+}
+function rcSpace(d,make){
+  let v='';try{v=typeof d.ver==='function'?d.ver():'';}catch(e){}
+  if(v){const h=RCX.sp.get(d.id);if(h&&h.v===v)return h.a;}
+  const a=make(d.data());if(v)RCX.sp.set(d.id,{v,a});else RCX.sp.delete(d.id);return a;
+}
+function rcEnd(seen,spSeen){for(const id of [...RCX.m.keys()])if(!seen.has(id))RCX.m.delete(id);for(const id of [...RCX.sp.keys()])if(!spSeen.has(id))RCX.sp.delete(id);}
+/* the same keys holding the same objects */
+function rcSame(a,b){if(!a||!b||a===b)return a===b;const ka=Object.keys(a);if(ka.length!==Object.keys(b).length)return false;for(const k of ka)if(a[k]!==b[k]||!Object.prototype.hasOwnProperty.call(b,k))return false;return true;}
+RCX.hits=0;RCX.made=0;
 function nxJoin(raw,x){
   if(!raw||typeof raw!=='object'||!x||typeof x!=='object')return raw;const o=Object.assign({},x,raw);
   if(x.pp&&raw.pp&&typeof x.pp==='object'&&typeof raw.pp==='object')o.pp=Object.assign({},x.pp,raw.pp);return o;

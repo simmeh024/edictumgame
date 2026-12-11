@@ -337,7 +337,22 @@
     return d;
   }
   function snapOf(s) {
-    return { id: s.id, exists: !!s.exists, data: function () { return s.exists ? decode(s.ref.path, s.data({ serverTimestamps: 'estimate' })) : undefined; } };
+    var snap = { id: s.id, exists: !!s.exists, data: function () { return s.exists ? decode(s.ref.path, s.data({ serverTimestamps: 'estimate' })) : undefined; } };
+    var col = s.exists && s.ref && typeof s.ref.path === 'string' ? s.ref.path.split('/')[0] : '';
+    if (col === 'nations' || col === 'space') snap.ver = function () { return verOf(col, s); };
+    return snap;
+  }
+  /* A record's version without decoding it: the region's listener hands over every nation at every change, and the
+     game rebuilds only those whose version moved (sharedNow, rcDoc). A nation is written only with a new revision,
+     save time and server time (functions/civic.js; the rules ask ts == request.time); a space record with its
+     nation's save time. '' when it cannot tell: the game then decodes it, as before. */
+  function verOf(col, s) {
+    try {
+      var p = s.metadata && s.metadata.hasPendingWrites ? ':p' : '';
+      if (col === 'nations') return num(s.get('rev')) + ':' + num(s.get('updatedAt')) + ':' + millis(s.get('ts', { serverTimestamps: 'estimate' })) + p;
+      var j = s.get('j');
+      return num(s.get('t')) + ':' + (typeof j === 'string' ? j.length : 0) + ':' + str(s.get('reg'), 40) + ':' + str(s.get('name'), 80) + p;
+    } catch (e) { return ''; }
   }
   /* The rules allow one nation write a second per player, and one space write every 10 seconds. A write
      queued while offline, by the tab before a reload or by the same account on another device can land
