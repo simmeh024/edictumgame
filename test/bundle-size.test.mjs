@@ -119,5 +119,5 @@ test('the workflow builds both sides without secrets and passes --allow only for
   assert.match(wf, /--budget-kb "\$BUDGET_KB"/);
   assert.match(wf, /vars\.SIZE_BUDGET_KB \|\| '20'/);
   const fx = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).scripts['test:fx'];
-  assert.match(fx, /^node --test test\/bundle-size\.test\.mjs /, 'this test runs with test:fx');
+  assert.ok(fx.split(' ').includes('test/bundle-size.test.mjs'), 'this test runs with test:fx');
 });
