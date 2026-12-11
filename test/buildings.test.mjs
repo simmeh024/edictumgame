@@ -6,8 +6,9 @@ import vm from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as E from '../jobs/fx/engine.mjs';
+import { gameSource } from '../game/source.mjs';
 
-const source=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+const source=gameSource();
 const START='/* ───────── seven more buildings',END='/* ───────── Development news';
 const KEYS=['cbank','court','baths','recycle','reserve','observ','gardens'];
 const STAT_KEYS=JSON.parse(source.match(/const STAT_KEYS = (\[[^\]]+\])/)[1].replace(/'/g,'"'));

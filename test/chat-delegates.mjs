@@ -3,8 +3,9 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { gameSource } from '../game/source.mjs';
 
-const source=fs.readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+const source=gameSource();
 const fn=name=>{
   const at=source.indexOf('\nfunction '+name+'(');assert.ok(at>=0,name);
   const first=source.slice(at+1,source.indexOf('\n',at+1));if(first.endsWith('}'))return first;

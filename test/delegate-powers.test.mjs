@@ -5,8 +5,9 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {assemblyEngine} from '../functions/assembly-engine.js';
+import { gameSource } from '../game/source.mjs';
 const now=Date.now(),DAY=86400000;
-const GAME=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+const GAME=gameSource();
 const CIVIC=readFileSync(new URL('../functions/civic.js',import.meta.url),'utf8');
 const COUNCIL=readFileSync(new URL('../functions/council.js',import.meta.url),'utf8');
 /* members nobody's computer nation backs (values far from theirs), so endorsements are only the players' */

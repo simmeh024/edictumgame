@@ -3,7 +3,8 @@ import vm from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {parse} from 'acorn';
-const source=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8'),code=source.slice(source.indexOf('<script>')+8,source.lastIndexOf('</script>'));
+import { gameSource } from '../game/source.mjs';
+const source=gameSource(),code=source.slice(source.indexOf('<script>')+8,source.lastIndexOf('</script>'));
 const tree=parse(code,{ecmaVersion:'latest'}),functions=new Map();let issues;
 function walk(node){if(!node||typeof node!=='object')return;if(node.type==='FunctionDeclaration')functions.set(node.id.name,code.slice(node.start,node.end));if(node.type==='VariableDeclarator'&&node.id?.name==='ISSUES')issues=node.init;for(const [k,v] of Object.entries(node))if(k!=='start'&&k!=='end'){if(Array.isArray(v))v.forEach(walk);else if(v&&typeof v==='object')walk(v);}}
 walk(tree);

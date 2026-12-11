@@ -2,7 +2,8 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-const src=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8'),NOW=1800000000000,DAY=864e5;
+import { gameSource } from '../game/source.mjs';
+const src=gameSource(),NOW=1800000000000,DAY=864e5;
 function fixture(){
  const W=24,H=9,N=W*H,nbr=new Int32Array(N*6).fill(-1),T=new Uint8Array(N).fill(2),comp=new Int32Array(N),dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]];
  for(let r=0;r<H;r++)for(let q=0;q<W;q++)dirs.forEach(([dq,dr],d)=>{const x=q+dq,y=r+dr;if(x>=0&&x<W&&y>=0&&y<H)nbr[(r*W+q)*6+d]=y*W+x;});

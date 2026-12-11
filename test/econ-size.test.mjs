@@ -5,8 +5,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { gameSource } from '../game/source.mjs';
 
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 const line = start => { const at = html.indexOf(start); assert.ok(at >= 0, start); return html.slice(at, html.indexOf('\n', at)); };
 const ctx = vm.createContext({});
 vm.runInContext([line('const budgetOf='), line('const CORE_HEXES='), line('function econSize('), 'this.size=econSize;this.budgetOf=budgetOf;'].join('\n'), ctx);

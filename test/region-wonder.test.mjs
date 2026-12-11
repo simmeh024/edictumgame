@@ -5,8 +5,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { gameSource } from '../game/source.mjs';
 
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 const from = html.indexOf('const WND_PH=['), to = html.indexOf('\nconst wndPhase=');
 assert.ok(from > 0 && to > from, 'the statue code is found');
 

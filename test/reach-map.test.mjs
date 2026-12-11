@@ -8,8 +8,9 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import vm from 'node:vm';
 import { mapKit, mapDiff, bakeMaps, mapsScript, reachScript } from '../scripts/bake-maps.mjs';
+import { gameSource } from '../game/source.mjs';
 
-const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 const FR = 'forbidden';
 const run = (code, win = {}) => { win.window = win; vm.runInNewContext(code, win); return win; };
 

@@ -5,8 +5,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { gameSource } from '../game/source.mjs';
 
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 function cut(a, b) { const i = html.indexOf(a), j = html.indexOf(b, i + a.length); assert.ok(i >= 0 && j > i, 'section ' + a); return html.slice(i, j); }
 const DAY = 864e5, SP_MIN = 60000, SP_EP = Date.UTC(2026, 0, 1) - 1048576 * SP_MIN;
 

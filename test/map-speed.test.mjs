@@ -7,8 +7,9 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import { gameSource } from '../game/source.mjs';
 
-const game=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+const game=gameSource();
 const cut=(a,b)=>{const i=game.indexOf(a);assert.ok(i>=0,a);const j=game.indexOf(b,i);assert.ok(j>i,b);return game.slice(i,j);};
 
 test('a pass keeps each answer once, and forgets it on a save, a new record or the end of the pass',()=>{

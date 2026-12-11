@@ -8,8 +8,9 @@ import assert from 'node:assert/strict';
 import {mapKit} from '../scripts/bake-maps.mjs';
 import {freeCity, fcPop, FC_STORM_MS, FC_STORM_LOSS, P_MIN, P_MAX, tribesOf} from '../functions/free-cities.js';
 import {ppRound} from '../functions/people-rules.js';
+import { gameSource } from '../game/source.mjs';
 
-const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 const DATA = JSON.parse(readFileSync(new URL('../functions/civic-data.json', import.meta.url), 'utf8'));
 const DAY = 86400000;
 

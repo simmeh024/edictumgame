@@ -4,8 +4,9 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import { gameSource } from '../game/source.mjs';
 
-const source=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+const source=gameSource();
 function fn(name){
   const start=source.indexOf('function '+name+'(');assert.ok(start>=0,name);
   let i=source.indexOf('{',start),depth=0;

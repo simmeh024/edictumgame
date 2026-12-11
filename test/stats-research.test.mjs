@@ -6,9 +6,10 @@ import { readFileSync } from 'node:fs';
 import { rowResearch, researchSummary, researchBrief, RS_AT, RS_AGAIN, RS_LAWS, RS_PHASES, RS_STEPS, DAY } from '../functions/stats-research.js';
 import { nationRow, summarize } from '../functions/stats.js';
 import { rsEnc, rsPut, rsIdx, RS_N } from '../functions/research-rules.js';
+import { gameSource } from '../game/source.mjs';
 
 const NOW = Date.parse('2026-11-23T12:00:00Z'), H = 3600000;
-const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 const save = rec => ({ j: JSON.stringify(rec), reg: rec.reg, name: rec.name, pop: rec.pop, updatedAt: rec.updatedAt });
 /* a bitset of the first `t` tiers of a track (all five of each), and some extra indices */
 const bits = (tiers, extra = []) => { const b = new Uint8Array(45); tiers.forEach((t, k) => { for (let x = 1; x <= t; x++) for (let s = 0; s < 5; s++) rsPut(b, rsIdx(k, x, s)); }); for (const i of extra) rsPut(b, i); return rsEnc(b); };

@@ -3,8 +3,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { gameSource } from '../game/source.mjs';
 
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 const from = html.indexOf('const ACT_SKIP='), to = html.indexOf('/* The account control lives in the Firebase adapter.');
 assert.ok(from > 0 && to > from, 'the replay code is found');
 const RES = ['goods', 'food'];

@@ -6,8 +6,9 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { gameSource } from '../game/source.mjs';
 
-const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 const shim = readFileSync(new URL('../src/shim.js', import.meta.url), 'utf8');
 const DAY = 864e5, NOW = 1.8e12, plain = x => JSON.parse(JSON.stringify(x)); // objects made in a vm context have its prototypes
 

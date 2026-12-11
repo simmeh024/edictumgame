@@ -17,9 +17,10 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {CATALOGUE, PRODUCTS, BUNDLE, bundleOff, bundleLines, checkoutDiscount, saleOff} from '../functions/shop-core.js';
 import {funnelSummary} from '../functions/shop-stats.js';
+import { gameSource } from '../game/source.mjs';
 
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
-const game=read('../game/edictum.html'),server=read('../functions/shop.js'),admin=read('../functions/admin.js'),rules=read('../firestore.rules'),shim=read('../src/shim.js');
+const game=gameSource(),server=read('../functions/shop.js'),admin=read('../functions/admin.js'),rules=read('../firestore.rules'),shim=read('../src/shim.js');
 const slice=(start,end)=>{const a=game.indexOf(start);assert(a>0,`the game still has ${start}`);const b=game.indexOf(end,a);assert(b>a,`${start} still ends with ${end}`);return game.slice(a,b+end.length);};
 const upto=(start,end)=>{const a=game.indexOf(start);assert(a>0,`the game still has ${start}`);const b=game.indexOf(end,a);assert(b>a,`${end} still follows ${start}`);return game.slice(a,b);};
 const arr=a=>Array.from(a);

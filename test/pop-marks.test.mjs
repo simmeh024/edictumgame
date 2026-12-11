@@ -1,5 +1,6 @@
+import { gameSource } from '../game/source.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';
-const src=fs.readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+const src=gameSource();
 const pick=h=>src.split('\n').find(l=>l.startsWith(h));
 const ctx={};vm.createContext(ctx);vm.runInContext(pick('function popMarkCredits(')+'\n'+pick('function popMarkNext(')+'\nthis.f=popMarkCredits;this.g=popMarkNext;',ctx);
 test('population marks',()=>{const f=ctx.f;

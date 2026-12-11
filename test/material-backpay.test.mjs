@@ -2,8 +2,9 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import { gameSource } from '../game/source.mjs';
 
-const source=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+const source=gameSource();
 const begin=source.indexOf('/* ───────── material balance: the extra starting goods paid back'),end=source.indexOf('/* ───────── twelve fun achievements',begin);
 assert.ok(begin>0&&end>begin);
 const block=source.slice(begin,end),copy=v=>JSON.parse(JSON.stringify(v));

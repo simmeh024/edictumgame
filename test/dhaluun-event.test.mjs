@@ -2,8 +2,9 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { gameSource } from '../game/source.mjs';
 
-const html=fs.readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+const html=gameSource();
 /* the section alone: later sections (the research edicts) follow it */
 const source=html.slice(html.indexOf('/* Dhaluun: a manually activated Cloudspine event */'),html.indexOf('} /* end Dhaluun event */')+'} /* end Dhaluun event */'.length);
 function game(){

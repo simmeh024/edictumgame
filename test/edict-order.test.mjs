@@ -11,9 +11,10 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { webcrypto } from 'node:crypto';
 import { parse } from 'acorn';
+import { gameSource } from '../game/source.mjs';
 
 const FIX = new URL('./edict-order.txt', import.meta.url);
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 const code = html.slice(html.indexOf('<script>') + 8, html.lastIndexOf('</script>'));
 
 function load() {

@@ -7,8 +7,9 @@ import vm from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {mapKit} from '../scripts/bake-maps.mjs';
+import { gameSource } from '../game/source.mjs';
 
-const source=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+const source=gameSource();
 const script=source.slice(source.indexOf('<script>')+8,source.lastIndexOf('</script>'));
 const section=(a,b)=>{const s=source.indexOf(a),e=source.indexOf(b,s);assert.ok(s>0&&e>s,'section '+a);return source.slice(s,e);};
 const FS=section('/* ── fishing grounds and whales (2026-11-28','\nconst fmtAmt=');

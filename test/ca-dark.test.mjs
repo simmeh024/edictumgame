@@ -12,10 +12,11 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import * as SV from '../functions/ca-gate.js';
 import { FR_REGION } from '../functions/forbidden.js';
+import { gameSource } from '../game/source.mjs';
 import DATA from '../functions/civic-data.json' with { type: 'json' };
 
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
-const src = read('game/edictum.html'), rules = read('firestore.rules');
+const src = gameSource(), rules = read('firestore.rules');
 const J = v => JSON.parse(JSON.stringify(v));
 const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.ok(i >= 0 && j > i, 'game/edictum.html has ' + a); return src.slice(i, j); };
 /* the game's gate, from its first mark to the probe: the registry, caOn, and the page's reading of the switches */

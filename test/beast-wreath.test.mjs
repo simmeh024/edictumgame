@@ -5,8 +5,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { gameSource } from '../game/source.mjs';
 
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 
 test('every laurel wreath is given its place and size', () => {
   const calls = [...html.matchAll(/cuWreath\(([^()]*)\)/g)].map(m => m[1].split(',').length);

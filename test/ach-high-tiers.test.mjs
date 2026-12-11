@@ -6,8 +6,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { gameSource } from '../game/source.mjs';
 
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 const START = '/* ───────── achievements, the high tiers:';
 const at = html.indexOf(START), end = html.indexOf('\n\n', at);
 assert.ok(at > 0 && end > at, 'the section');

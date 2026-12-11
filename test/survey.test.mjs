@@ -9,9 +9,10 @@ import zlib from 'node:zlib';
 import { SV_ID, SV_QS, SV_BY_ID, SV_MIN, SV_LATER, svCore, svPool, svPick, svDrawn, svAsked, svClean, svForPlayer, svHash } from '../functions/survey-data.js';
 import { surveyStep, surveyAdmin, svConfig, svNextDay } from '../functions/survey.js';
 import { engPart } from '../functions/stats.js';
+import { gameSource } from '../game/source.mjs';
 
 const read = p => fs.readFileSync(new URL(p, import.meta.url), 'utf8');
-const html = read('../game/edictum.html'), accounts = read('../functions/accounts.js'), admin = read('../functions/admin.js'), rules = read('../firestore.rules'), shim = read('../src/shim.js');
+const html = gameSource(), accounts = read('../functions/accounts.js'), admin = read('../functions/admin.js'), rules = read('../firestore.rules'), shim = read('../src/shim.js');
 const DAY = 864e5, NOW = Date.UTC(2026, 11, 3, 15), J = v => JSON.parse(JSON.stringify(v));
 
 test('the questions: the owner’s sixteen, eight for everyone and eight drawn from, each id and answer id once', () => {

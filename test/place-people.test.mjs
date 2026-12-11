@@ -9,8 +9,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ppText, ppHeld, popOf, ppRound, PP_CITY, PP_HEX_MIN } from '../functions/people-rules.js';
 import { freeCity, fcPop as fcPopS, fcVoteChance, fcHarsh, FC_COURT, FC_BUY, FC_VOTE, FC_RISE_MS } from '../functions/free-cities.js';
+import { gameSource } from '../game/source.mjs';
 
-const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 const ref = readFileSync(new URL('../functions/index.js', import.meta.url), 'utf8');
 const rules = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
 const shim = readFileSync(new URL('../src/shim.js', import.meta.url), 'utf8');

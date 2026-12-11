@@ -6,8 +6,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import * as R from '../functions/diplomacy-rules.js';
+import { gameSource } from '../game/source.mjs';
 
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 const objAt = (name) => { const at = html.indexOf(name); assert.ok(at >= 0, name); let i = html.indexOf('{', at), d = 0, j = i; for (; j < html.length; j++) { if (html[j] === '{') d++; else if (html[j] === '}' && --d === 0) break; } return JSON.parse(JSON.stringify(vm.runInNewContext('(' + html.slice(i, j + 1) + ')'))); };
 
 test('the game’s copy of the diplomacy tables is the server’s', () => {

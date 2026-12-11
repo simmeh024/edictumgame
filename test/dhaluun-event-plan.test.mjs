@@ -4,6 +4,7 @@ import {planEvent,runEvent,decodeNation,EVENT,MESSAGE} from '../tools/admin/dhal
 import {deflateNation} from '../functions/nationtext.js';
 import fs from 'node:fs';
 import {mapKit} from '../scripts/bake-maps.mjs';
+import { gameSource } from '../game/source.mjs';
 test('the planner decodes compressed live nations and legacy JSON with the adapter’s public metadata',()=>{
   const j=JSON.stringify({name:'Playerland',reg:'cloudspine'});
   for(const payload of [{j},{z:deflateNation(j)}]){
@@ -17,7 +18,7 @@ test('the real Cloudspine map gains exactly 120 land hexes',async()=>{
   assert.equal(p.event.by,'npc-cloudspine-dhaluun');assert.equal(p.event.reg,'cloudspine');
 });
 test('a player and a hidden nation keep their real map borders; only the visible player is targeted',async()=>{
-  const baseline=await planEvent([]),html=fs.readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+  const baseline=await planEvent([]),html=gameSource();
   const map=mapKit(html,'cloudspine').generate(),now=Date.now();
   const player=(id,cell,hidden)=>({id,hidden,n:{name:id,reg:'cloudspine',loc:{c:cell%map.COLS,r:Math.floor(cell/map.COLS),m:baseline.event.map},founded:now-10*864e5,updatedAt:now,popAt:now,pop:10,claims:[]}});
   const plan=await planEvent([player('visible-player',baseline.event.land[0],false),player('hidden-player',baseline.event.land[90],true)]);

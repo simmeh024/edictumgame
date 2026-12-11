@@ -7,8 +7,9 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import { gameSource } from '../game/source.mjs';
 
-const source=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+const source=gameSource();
 const code=source.slice(source.indexOf('<script>')+8,source.lastIndexOf('</script>'));
 const SEC=(()=>{const a=code.indexOf('/* ───────── the World map page, redesigned (27 November 2026)'),b=code.indexOf('/* Keep the moderator preview',a);assert.ok(a>0&&b>a,'the section');return code.slice(a,b);})();
 const cut=(a,b)=>{const i=SEC.indexOf(a),j=SEC.indexOf(b,i);assert.ok(i>=0&&j>i,a);return SEC.slice(i,j);};

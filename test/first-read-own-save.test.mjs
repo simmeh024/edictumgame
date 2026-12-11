@@ -7,8 +7,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { gameSource } from '../game/source.mjs';
 
-const src = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 const i = src.indexOf('async function connect(){'), body = src.slice(i, src.indexOf('\n}\n', i));
 const own = body.match(/\n    const ownRead=([^\n]+);\n/), old = body.match(/\n    const oldDirty=([^\n]+);\n/), take = body.match(/\n    if\((remote&&!ownRead&&[^\n]+)\)\{\n      if\(S\.nation&&S\.nation\._dirty\)\{keepUnsaved/);
 const saveRev = n => n && Number.isSafeInteger(n._rev) ? n._rev : 0;

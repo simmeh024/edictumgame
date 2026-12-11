@@ -5,8 +5,9 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import { gameSource } from '../game/source.mjs';
 
-const game=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8'),shim=readFileSync(new URL('../src/shim.js',import.meta.url),'utf8');
+const game=gameSource(),shim=readFileSync(new URL('../src/shim.js',import.meta.url),'utf8');
 const slice=(src,from,to)=>{const i=src.indexOf(from);assert.ok(i>=0,from);const j=src.indexOf(to,i);assert.ok(j>i,to);return src.slice(i,j);};
 const rc=slice(game,"const RCX={m:new Map()","RCX.hits=0;RCX.made=0;")+"RCX.hits=0;RCX.made=0;";
 const sharedNow=slice(game,'  const sharedNow=()=>{','  reshare=shared;');

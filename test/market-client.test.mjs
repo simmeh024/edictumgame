@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { gameSource } from '../game/source.mjs';
 
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 const start = html.indexOf('/* Nation market: reservations');
 /* the market block alone: it ends where the next section's banner begins, or at the tail of the game if it is still
    the last one. Blocks are added at the end of the game, so slicing all the way to the tail would sweep in whatever

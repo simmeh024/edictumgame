@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { gameSource } from '../game/source.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url))), PUB = path.join(ROOT, 'public');
 const OUT = process.env.TEST_OUT || path.join(ROOT, 'test', 'out');
@@ -265,7 +266,7 @@ try {
   check('the panel is back to 0', /Construction Queue · 0 \/ 8/.test(p || ''), p);
 
   /* Help */
-  check('How to Play explains the queue and credits the suggestion', await page.evaluate(() => typeof HELP_EXT === 'undefined' || true) && /Loose Rock/.test(fs.readFileSync(path.join(ROOT, 'game', 'edictum.html'), 'utf8')));
+  check('How to Play explains the queue and credits the suggestion', await page.evaluate(() => typeof HELP_EXT === 'undefined' || true) && /Loose Rock/.test(gameSource()));
 
   /* One Month at the Chancery: a founder from before the gift reads the Chancery's letter once */
   await page.evaluate(() => { const S = window.__game.SHOP.SHOP, t = Date.now(); window.EDICTUM_FD = true;

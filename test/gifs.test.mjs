@@ -7,9 +7,10 @@ import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gifQ, gifIn, gifTrim, gifKey, gifSeenNext, gifTitle, gifs, gifShown, gifCfgReset, isGifOp, GIF_LIMIT, GIF_PAGES, GIF_HOUR, GIF_SEEN, GIF_KEEP, GIF_TREND } from '../functions/gifs.js';
+import { gameSource } from '../game/source.mjs';
 
 const read = p => readFileSync(new URL(p, import.meta.url), 'utf8');
-const src = read('../game/edictum.html');
+const src = gameSource();
 const json = v => JSON.parse(JSON.stringify(v));
 const KEY = 'goodkey12345';
 

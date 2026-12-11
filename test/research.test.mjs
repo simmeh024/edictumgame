@@ -10,8 +10,9 @@ import assert from 'node:assert/strict';
 import * as R from '../functions/research-rules.js';
 import { milReady } from '../functions/war-rules.js';
 import * as E from '../jobs/fx/engine.mjs';
+import { gameSource } from '../game/source.mjs';
 
-const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 const shim = readFileSync(new URL('../src/shim.js', import.meta.url), 'utf8');
 const civic = readFileSync(new URL('../functions/civic.js', import.meta.url), 'utf8');
 const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.ok(i >= 0 && j > i, `source has ${a} … ${b}`); return src.slice(i, j); };

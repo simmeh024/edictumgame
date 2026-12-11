@@ -3,6 +3,7 @@ import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {decodeNation} from './dhaluun-event.mjs';
+import { gameSource } from '../../game/source.mjs';
 const require=createRequire(new URL('../../functions/package.json',import.meta.url));
 const {initializeApp,applicationDefault}=require('firebase-admin/app');
 const {getFirestore,FieldValue}=require('firebase-admin/firestore');
@@ -31,7 +32,7 @@ export async function planCustoms(rows,members,base,alliances,{now=Date.now()}={
     await page.route('**/*',r=>r.request().url()==='https://edictum.invalid/'?r.fulfill({contentType:'text/html',body:'<div id="app"></div>'}):r.abort());
     await page.goto('https://edictum.invalid/');
     await page.evaluate(now=>{localStorage.setItem('statehood.nation.v1',JSON.stringify({name:'Planner',reg:'cloudspine'}));window.EDICTUM_PROBE=g=>{window.G=g;};Date.now=()=>now;},now);
-    const html=fs.readFileSync(new URL('../../game/edictum.html',import.meta.url),'utf8'),script=html.slice(html.indexOf('<script>')+8,html.lastIndexOf('</script>'));
+    const html=gameSource(),script=html.slice(html.indexOf('<script>')+8,html.lastIndexOf('</script>'));
     const boot="if(hot&&typeof hot.ready==='function')hot.ready(start);else start((hot&&hot.data)||{});";
     if(!script.includes(boot))throw new Error('The game boot marker changed.');
     await page.addScriptTag({content:script.replace(boot,'/* Planning only: no connections or saves. */')});

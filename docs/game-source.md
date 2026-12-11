@@ -1,0 +1,98 @@
+# The game's source files
+
+Since December 2026 (Operation Initium Maxima) the game is kept in `game/parts` instead of one 19 MB file,
+`game/edictum.html`. Players get exactly what they got before: the game is still one page with one stylesheet and one
+script, and the build joins the parts back into it byte for byte. The first build after the split was identical to
+the last one before it (same `game.<hash>.js`, same `content.<hash>.js`, same everything).
+
+The split has two purposes:
+
+- **Fewer merge conflicts.** Branches that add to the end of the script, or near the same hooks, collided in the one
+  file. New code now goes into a new file of its own.
+- **Files that tools and people can handle.** GitHub shows and merges them, editors open them, and a diff names the
+  part that changed.
+
+## How they join
+
+```
+game/parts/page/head.html     the page up to <style>
+game/parts/css/*.css          the stylesheet, by name
+game/parts/page/mid.html      </style>, the page's body, <script> up to the game's 'use strict'
+game/parts/js/*.js            the game's code (the body of its one function), by name
+game/parts/page/tail.html     the line that starts the game, and the end of the script
+```
+
+Joined in that order, with nothing added between them. `game/source.mjs` (`gameSource()`) does it for Node and
+`build.py` (`game_source()`) for the build. A test checks they agree.
+
+## Where a change goes
+
+- **A change to existing code:** edit the part that holds it. `git grep -n 'function asmTally' game/parts` finds it.
+- **New code (a feature, an Ares issue):** a new file named by the date and a few words:
+  `game/parts/js/2026-12-15-ares-armory.js`, and the same for styles: `game/parts/css/2026-12-15-ares-armory.css`.
+  - Dated names sort after every numbered part. A dated file runs after all of the existing code and before the game
+    starts, just like code added at the end of the script used to. It can use anything defined earlier and wrap
+    `render`, `tick`, `go` and the other hooks the usual way.
+  - Its styles come after all the existing rules.
+  - Two branches adding two new files never conflict.
+- **New code that must run earlier:** give it a number between two parts, such as `0425-…` between `0420-…` and
+  `0430-…`.
+- **Rules (checked by `test/game-source.test.mjs`):**
+  - names use lowercase letters, digits, dots and dashes;
+  - a script part holds whole statements, so it parses on its own;
+  - a stylesheet part holds whole rules.
+
+## Reading the game from a script or a test
+
+```js
+import { gameSource } from '../game/source.mjs';   // the whole page, as game/edictum.html was
+const game = gameSource();
+```
+
+In Python: `import build; build.game_source()`.
+
+**Never read `game/edictum.html` itself.** `scripts/game-readers.mjs --check` (run by the test) fails on any code that
+does. `node scripts/game-readers.mjs` rewrites such readers.
+
+To have the page as one file, for a person or a tool that wants a path:
+
+```
+npm run game:join                         (writes game/edictum.html, git-ignored)
+python build.py --game game/edictum.html  (builds a page you give it instead of the parts)
+```
+
+## A branch from before the split
+
+Such a branch still changes `game/edictum.html`. Merging main then stops with
+`CONFLICT (modify/delete): game/edictum.html`. To finish the merge:
+
+```
+git merge origin/main
+node scripts/game-port.mjs
+git commit
+```
+
+`game-port.mjs` does three things:
+
+1. A three-way merge of the whole page: the common ancestor's `game/edictum.html`, the branch's own, and main's
+   parts joined.
+2. It cuts the result where main's parts are cut, moving each cut past the lines the branch changed. Main's file
+   names stay, and each change lands in the part it belongs to. Lines added just before a part's first line go to the
+   part before it, at the end of the earlier section.
+3. It removes `game/edictum.html` and stages the parts.
+
+If the merge has real conflicts, it names the parts that hold the `<<<<<<<` markers. Resolve them there, then
+`git add` and commit.
+
+## Cutting again
+
+`node scripts/game-split.mjs --from <page.html>` cuts a whole page into parts, replacing all of them. It is
+deterministic and checks that the parts join back to the page byte for byte. It cuts:
+
+- the stylesheet only between top-level rules;
+- the script only between two top-level statements, preferably at a section's heading
+  (`/* ───────── simulation ───────── */`), at roughly 600–3,000 lines a part;
+- and names each part after its first heading.
+
+Cutting again renames parts, so every open branch would have to port. Do it only when the parts have drifted far
+from a sensible size.

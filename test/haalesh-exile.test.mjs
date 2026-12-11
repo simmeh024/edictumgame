@@ -6,6 +6,7 @@ import {assemblyEngine} from '../functions/assembly-engine.js';
 import {createExileWorld,allocateExileHomeland} from '../functions/exile-world.js';
 import {EXILE_ID,exileDefinition} from '../functions/exile-npc.js';
 import {exileSource} from '../tools/exile-source.mjs';
+import { gameSource } from '../game/source.mjs';
 const now=Date.now(),E=assemblyEngine('cloudspine',[]),current=E.cycle(now),PUB='worldEvents/'+EVENT,PRIVATE='serverEvents/'+EVENT,ROOT='assemblyRegions/cloudspine';
 function database(){
  const data=new Map([['worldEvents/dhaluun-cloudspine-v1',{haalesh:{v:1,t:now-864e5}}],[ROOT,{rev:10,haalesh:{v:1,t:now-864e5}}],[ROOT+'/cycles/'+current,{c:current,k:'player-current',ti:'Current vote'}],[ROOT+'/cycles/'+(current+1),{c:current+1,k:'dhaluun-condemnation-v1',ti:'Existing condemnation'}]]),writes=[];
@@ -48,7 +49,7 @@ test('passage creates the protected NPC descriptor and Haalesh’s threat only a
  const early=database(),futureCtx=closing(early,1,{c:current,at:E.t0(current+1)});await early.runTransaction(async tx=>assert.equal(await prepareExileOutcome(tx,early,futureCtx,now,{allocate:async()=>{throw new Error('Must not allocate early.');}}),null));
 });
 /* the model as the server's package holds it (tools/exile-source.mjs): the page's script with Cloudspine's map baked beside it */
-const html=fs.readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8'),source=exileSource(html);
+const html=gameSource(),source=exileSource(html);
 test('the exact server game model creates seven hexes and a capital, keeps every existing owner and city, and creates nothing for pending or rejected requests',async()=>{
  const world=createExileWorld({rows:[],dhaluun:null},{now,source});await world.verify(null);const before=world.snapshot(),c=current-1,event={v:1,reg:'cloudspine',c,t:E.t0(c),ends:E.t0(c+1)};
  assert.equal(before.ids.includes(EXILE_ID),false);world.install({...event,phase:'published'});assert.equal(world.snapshot().ids.includes(EXILE_ID),false);world.install({...event,phase:'rejected'});assert.deepEqual(world.snapshot().owner,before.owner);

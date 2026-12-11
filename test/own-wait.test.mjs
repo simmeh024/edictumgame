@@ -4,8 +4,9 @@
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import { gameSource } from '../game/source.mjs';
 
-const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 test('the founding form waits for a returning account’s first read, 10 seconds at most', () => {
   /* both keys carry this tab's own suffix (LS_SUF, part 0 PR 6): in the Forbidden Reach the copy to wait for is the
      test nation's, never the player's own, which that tab must not read or write at all */

@@ -19,9 +19,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadWorld } from '../jobs/fx/world.mjs';
 import { mapKit } from '../scripts/bake-maps.mjs';
+import { gameSource } from '../game/source.mjs';
 
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
-const game = read('game/edictum.html');
+const game = gameSource();
 const shim = read('src/shim.js');
 const DATA = JSON.parse(read('functions/civic-data.json'));
 const SNAP = JSON.parse(read('test/region-ids.json'));

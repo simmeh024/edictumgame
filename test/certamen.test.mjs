@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { CT, CT_KEYS, CT_ANON, CT_ANN, ctAnnId, ctAnnText, CT_ROOMS, ctOffice, ctHas, CT_OFC_ACH, CT_SUS, ctOk, ctEd, ctTimes, ctClock, ctPhase, roman, ctSeasonOrder, ctSeasonOk, ctPlanFill, ctWhere, ctPlanCheck, ctSnap, ctMask, ctOpt, ctAllow, ctBallot, ctRank, ctPrize, ctSuspect } from '../functions/certamen-core.js';
 import { entitlement } from '../functions/shop-core.js';
+import { gameSource } from '../game/source.mjs';
 
 const DAY = 86400000, H = 3600000;
 const id = i => ('e' + String(i).padStart(3, '0')).padEnd(20, 'x');
@@ -194,7 +195,7 @@ test('a won week of the Chancery Club runs after any membership, like the won mo
 });
 
 test('the game’s page repeats the server’s calendar, numbers and copies', () => {
-  const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+  const html = gameSource();
   const sec = html.slice(html.indexOf('/* ───────── Certamen: the weekly competition'), html.indexOf('const CT={st:null'));
   assert.ok(sec.length > 1000, 'the page has its Certamen section');
   const sets = html.slice(html.indexOf('const OFC_SETS='), html.indexOf('\n', html.indexOf('const OFC_SETS=')));

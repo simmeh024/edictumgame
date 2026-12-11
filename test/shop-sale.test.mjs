@@ -9,8 +9,9 @@ import vm from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {CATALOGUE, SALE, saleOff, saleKey, saleDiscount} from '../functions/shop-core.js';
+import { gameSource } from '../game/source.mjs';
 
-const game=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+const game=gameSource();
 const server=readFileSync(new URL('../functions/shop.js',import.meta.url),'utf8');
 const line=start=>{const a=game.indexOf(start);assert(a>0,`the game still has ${start}`);return game.slice(a,game.indexOf('\n',a));};
 const DURING=Date.parse('2026-12-05T12:00:00Z'),BEFORE=Date.parse('2026-12-02T23:59:59Z'),END=Date.parse('2026-12-10T00:00:00Z');

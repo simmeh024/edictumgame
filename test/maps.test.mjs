@@ -5,7 +5,8 @@ import {brotliCompressSync,constants} from 'node:zlib';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {mapKit,mapDiff,bakeMaps,mapsScript} from '../scripts/bake-maps.mjs';
-const src=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+import { gameSource } from '../game/source.mjs';
+const src=gameSource();
 const data=bakeMaps(src),ids=mapKit(src,'meridian').ids;
 const page=(id,maps)=>mapKit(src,id,maps===undefined?{}:{__edictum:{maps}});
 

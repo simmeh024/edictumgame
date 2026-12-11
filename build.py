@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the site in public/ from the game in game/edictum.html.
+"""Build the site in public/ from the game in game/parts (joined in game_source(), like game/source.mjs).
 
     npm ci              # once: installs the pinned Firebase SDK, esbuild and the fonts
     python3 build.py    # writes public/
@@ -47,7 +47,7 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-GAME = os.path.join(ROOT, 'game', 'edictum.html')
+PARTS = os.path.join(ROOT, 'game', 'parts')
 SRC = os.path.join(ROOT, 'src')
 SDK = ['firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-firestore-compat.js']
 # Firebase Performance Monitoring, as /assets/perf.<hash>.js: src/shim.js loads it only for a player who allowed visit
@@ -224,6 +224,29 @@ def fail(msg):
 def read(path, mode='r'):
     with open(path, mode, **({} if 'b' in mode else {'encoding': 'utf-8'})) as f:
         return f.read()
+
+
+PART_NAME = re.compile(r'^[0-9a-z][0-9a-z.-]*$')
+
+
+def game_parts(root=PARTS):
+    """The game's source files in the order they are joined (game/source.mjs has the same rule and says why):
+    page/head.html, css/* by name, page/mid.html, js/* by name, page/tail.html."""
+    def listed(d, ext):
+        out = []
+        for f in os.listdir(os.path.join(root, d)):
+            if f.startswith('.'):
+                continue
+            if not f.endswith(ext) or not PART_NAME.match(f[:-len(ext)]):
+                fail('game/parts/%s/%s: a part\'s name is lowercase letters, digits, dots and dashes, ending in %s' % (d, f, ext))
+            out.append(d + '/' + f)
+        return sorted(out)
+    return ['page/head.html'] + listed('css', '.css') + ['page/mid.html'] + listed('js', '.js') + ['page/tail.html']
+
+
+def game_source(root=PARTS):
+    """The whole game page (what game/edictum.html was), joined from game/parts."""
+    return ''.join(read(os.path.join(root, f)) for f in game_parts(root))
 
 
 def write(path, data):
@@ -416,7 +439,7 @@ def main():
     ap.add_argument('--site-url', default=os.environ.get('SITE_URL', ''),
                     help='the live address, such as https://edictum.example (also read from SITE_URL)')
     ap.add_argument('--out', default=os.path.join(ROOT, 'public'), help='output folder (default: public)')
-    ap.add_argument('--game', default=GAME, help='the game file (default: game/edictum.html)')
+    ap.add_argument('--game', default='', help='a game page to build instead of the one joined from game/parts')
     ap.add_argument('--no-minify', action='store_true', help='keep the code as written (for debugging)')
     args = ap.parse_args()
     minify = not args.no_minify
@@ -426,7 +449,7 @@ def main():
     out = os.path.abspath(args.out)
 
     ver = firebase_version()
-    game = read(args.game)
+    game = read(args.game) if args.game else game_source()
     # The first-month event lives separately so the temporary celebration can be retired independently.
     anniversary_marker = "if(hot&&typeof hot.snapshot"
     if game.count(anniversary_marker) != 1:

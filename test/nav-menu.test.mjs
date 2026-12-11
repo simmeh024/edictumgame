@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+import { gameSource } from '../game/source.mjs';
+const src = gameSource();
 const json = v => JSON.parse(JSON.stringify(v));
 const DEF = [
   { k: 'nation', l: 'Your nation', items: [['nation', 'Nation'], ['issues', 'Edicts'], ['cities', 'Cities']] },

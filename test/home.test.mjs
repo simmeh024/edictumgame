@@ -8,9 +8,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { logEvents, decisionsSince, absorb, mergeEvents, liveDoc, treatyEvents, decided, recordOf, DAY, EV_KEEP } from '../functions/home.js';
 import { deflateNation } from '../functions/nationtext.js';
+import { gameSource } from '../game/source.mjs';
 
 const now = Date.UTC(2026, 10, 20, 12), min = 60000;
-const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 const line = k => { const i = src.indexOf('\n' + k) + 1; assert.ok(i > 0, `source has ${k}`); return src.slice(i, src.indexOf('\n', i)); };
 
 test('only the public kinds of log entry become events, each from after the last run and within a week', () => {

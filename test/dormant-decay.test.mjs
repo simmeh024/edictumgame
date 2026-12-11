@@ -9,8 +9,9 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {FADE as SFADE, DAY, fadeClock as sClock, fadeStage as sStage, revoltShift, revoltsDue, dormSince as sSince, warnDue, revoltTitle, revoltFlag} from '../functions/fade-rules.js';
 import {fadeLetter} from '../functions/mail-core.js';
+import { gameSource } from '../game/source.mjs';
 
-const source=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+const source=gameSource();
 const code=source.slice(source.indexOf('<script>')+8,source.lastIndexOf('</script>'));
 const cut=(a,b)=>{const i=code.indexOf(a);assert.ok(i>=0,'found '+a.slice(0,40));const j=code.indexOf(b,i+a.length);assert.ok(j>i,'found the end of '+a.slice(0,40));return code.slice(i,j);};
 const CORE=cut('/* Dormant decay (29 November 2026): a nation now fades','function dormSift(');

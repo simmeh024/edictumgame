@@ -5,8 +5,9 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import { gameSource } from '../game/source.mjs';
 
-const game=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+const game=gameSource();
 const fn=name=>{const i=game.indexOf('\nfunction '+name+'(');assert.ok(i>=0,name);const e=game.indexOf('\n',game.indexOf('{',i));return game.slice(i+1,e);};
 /* the block in connect() that starts the feed, run against a stand-in for Firestore */
 const block=(()=>{const a=game.indexOf('  let spLive=false;spaceFeed=null;');assert.ok(a>0,'the space feed block');const b=game.indexOf('\n',game.indexOf('  else{spaceFeed=spaceLive;',a));return game.slice(a,b);})();

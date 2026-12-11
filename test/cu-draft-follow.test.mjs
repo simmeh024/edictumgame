@@ -4,8 +4,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { gameSource } from '../game/source.mjs';
 
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 const i = html.indexOf('function cuDraftRebase(d,a,b){'), src = html.slice(i, html.indexOf('\n}\n', i) + 2);
 const rebase = vm.runInNewContext(src + '\ncuDraftRebase;', { clone: o => JSON.parse(JSON.stringify(o)) });
 const plain = v => JSON.parse(JSON.stringify(v));

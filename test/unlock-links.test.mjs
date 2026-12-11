@@ -2,7 +2,8 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-const src=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+import { gameSource } from '../game/source.mjs';
+const src=gameSource();
 const helpers=src.slice(src.indexOf('function rewardRefs('),src.indexOf('/* ───────── notifications ───────── */'));
 function context(){
  const c=vm.createContext({S:{nation:{ach:{a:1},coll:{x:1},colS:{set:1}},achFor:'visitor',museumFor:'visitor',colF:{own:'miss'}},

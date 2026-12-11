@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {chromium} from 'playwright';
 import {HEADLINE,ARTICLE} from '../tools/admin/dhaluun-north.mjs';
+import { gameSource } from '../game/source.mjs';
 test('the real map gains a connected northern corridor and city, Kesara receives one successful scandal, and Haalesh changes government and joins the existing pact',async()=>{
  const browser=await chromium.launch();
  try{
   const page=await browser.newPage({viewport:{width:1280,height:950}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',r=>r.request().url()==='https://edictum.invalid/'?r.fulfill({contentType:'text/html',body:'<div id="app"></div>'}):r.abort());await page.goto('https://edictum.invalid/');
   await page.evaluate(()=>{localStorage.setItem('statehood.nation.v1',JSON.stringify({name:'Tester',reg:'cloudspine'}));window.EDICTUM_PROBE=g=>window.G=g;window.testNow=Date.now();Date.now=()=>window.testNow;});
-  const html=fs.readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8'),script=html.slice(html.indexOf('<script>')+8,html.lastIndexOf('</script>'));
+  const html=gameSource(),script=html.slice(html.indexOf('<script>')+8,html.lastIndexOf('</script>'));
   await page.addScriptTag({content:script.replace("if(hot&&typeof hot.ready==='function')hot.ready(start);else start((hot&&hot.data)||{});",'/* Offline event integration. */')});
   const result=await page.evaluate(({h,b})=>{
    const P=window.EDICTUM_PROBE,D=P.dhaluun,W=P.dhaluunWall,N=P.dhaluunNorth,R=P.dhaluunRegime;D.load([]);const base=D.plan();base.t-=60000;W.install(base);

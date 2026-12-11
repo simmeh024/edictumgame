@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {runWall,EVENT,HEADLINE,ARTICLE} from '../tools/admin/dhaluun-wall.mjs';
-const html=fs.readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+import { gameSource } from '../game/source.mjs';
+const html=gameSource();
 /* the section alone: later sections (the research edicts) follow it */
 const section=html.slice(html.indexOf('/* Dhaluun: a manually activated Cloudspine event */'),html.indexOf('} /* end Dhaluun event */')+'} /* end Dhaluun event */'.length);
 function game(){

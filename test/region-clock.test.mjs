@@ -25,9 +25,11 @@ import { SIEGE_MS, siegeReady, csgReady, csgLive, CSG_HOLD } from '../functions/
 import { bqMinMs, BQ_QUICK_MS } from '../functions/build-rules.js';
 import { rsSettle, rsHours, rsEnc, rsRateMax } from '../functions/research-rules.js';
 import { asCaller } from '../functions/db.js';
+import { gameSource } from '../game/source.mjs';
 
-const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
-const game = read('game/edictum.html');
+/* test/region-clock.json names the game as game/edictum.html: it is joined from its parts (game/source.mjs) */
+const read = p => (p === 'game/edictum.html' ? gameSource() : readFileSync(new URL('../' + p, import.meta.url), 'utf8'));
+const game = gameSource();
 const REAL = JSON.parse(read('test/region-ids.json')).regions;
 const LIST = JSON.parse(read('test/region-clock.json'));
 const HOUR = 3600000, DAY = 86400000, T = Date.UTC(2027, 2, 14, 9, 30);

@@ -9,8 +9,9 @@ import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parse } from 'acorn';
+import { gameSource } from '../game/source.mjs';
 
-const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 const shim = readFileSync(new URL('../src/shim.js', import.meta.url), 'utf8');
 const plain = x => JSON.parse(JSON.stringify(x)); // objects made in a vm context have its prototypes
 const MAP_VER = Number(src.match(/\bMAP_VER=(\d+)/)[1]);

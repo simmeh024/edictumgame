@@ -5,8 +5,9 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import { gameSource } from '../game/source.mjs';
 
-const shim=readFileSync(new URL('../src/shim.js',import.meta.url),'utf8'),game=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+const shim=readFileSync(new URL('../src/shim.js',import.meta.url),'utf8'),game=gameSource();
 const slice=(from,to)=>{const i=shim.indexOf(from);assert.ok(i>=0,from);const j=shim.indexOf(to,i);assert.ok(j>i,to);return shim.slice(i,j);};
 const code=slice('  function cacheState(re) {','  /* a page change in the game (game/edictum.html, page_switch):');
 function kit({entries=[],nav={}}={}){
