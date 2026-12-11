@@ -4,7 +4,8 @@
 //   - a player's game has the 27 regions it always had, nothing in it names the Forbidden Reach, the World page offers
 //     neither a move to it nor a visit, and the door is not on their page;
 //   - the admin's Forbidden Reach page says what the region is, and offers the way in;
-//   - observing, the page is the Reach's: its map is generated in the page (it is in no baked maps file) and drawn, and
+//   - observing, the page is the Reach's: its map comes from its own baked file (maps-reach, which only a tab in the Reach
+//     loads; the real maps file has no entry for it) and is drawn, and
 //     its computer nations are on the map and in the region's own lists;
 //   - the Reach's data is read from the database forbidden, through src/shim.js (window.__edictum.frDb), and the tab
 //     asks the real database for nothing while it observes; a game not observing asks forbidden for nothing at all;
@@ -62,6 +63,7 @@ check('the World page lists the regions it always listed', await until(async () 
 check('and offers neither a move to the Reach nor a visit', !(await P.$(`[data-act="wr-sel"][data-id="${FR}"]`)) && !(await P.$(`[data-act="obs-go"][data-id="${FR}"]`)) && !/Forbidden Reach/.test(await says(P)));
 check('the player has no door to it', !(await P.$('[data-act="fbra-observe"]')));
 check('and a game not observing asked the database forbidden for nothing', count('P', FR) === 0, asked('P', FR));
+check('nor loaded the Reach’s map file', await P.evaluate(() => !performance.getEntriesByType('resource').some(e => /\/assets\/maps-reach\./.test(e.name)) && !(window.__edictum.maps && window.__edictum.maps.r && window.__edictum.maps.r.forbidden)));
 
 /* ── 2. the admin’s Forbidden Reach page offers the way in ── */
 await O.evaluate(() => { location.hash = '#admin-forbidden'; });
@@ -84,14 +86,19 @@ check('under its name', (await reg(O)).name === FR_NAME, (await reg(O)).name);
 check('read-only, with the way home in the banner', await until(async () => /Observing the Forbidden Reach/.test(await says(O, '.obs-bar')) && !!(await O.$('.obs-bar [data-act="obs-exit"]')), 20000), await says(O, '.obs-bar'));
 check('and the region is still in no list of regions', (await regions(O)).length === 27 && !(await regions(O)).includes(FR));
 
-/* the map: generated in the page, never baked (scripts/bake-maps.mjs bakes REGIONS alone) */
-const map = await O.evaluate(() => {
-  const B = window.__edictum && window.__edictum.maps;
+/* the map: baked into a file of its own (scripts/bake-maps.mjs reachScript, build.py maps-reach), which only a tab in the
+   Reach loads; the real maps file, which every player loads, has no entry for it */
+const map = await O.evaluate(async () => {
+  const B = window.__edictum && window.__edictum.maps, names = performance.getEntriesByType('resource').map(e => e.name);
+  const real = names.find(n => /\/assets\/maps\.[0-9a-f]+\.js$/.test(n)), reach = names.find(n => /\/assets\/maps-reach\.[0-9a-f]+\.js$/.test(n));
+  const realText = real ? await (await fetch(real)).text() : '';
   let land = 0; for (const t of G.MAP.T) if (t) land++;
-  return { land, baked: !!(B && B.r && Object.prototype.hasOwnProperty.call(B.r, 'forbidden')), real: !!(B && B.r && B.r.meridian) };
+  return { land, baked: !!(B && B.r && Object.prototype.hasOwnProperty.call(B.r, 'forbidden')), real: !!(B && B.r && B.r.meridian),
+    reachLoaded: !!reach, realHasReach: realText.includes('"forbidden"'), realLoaded: !!real };
 });
-check('the maps file the page loads has the real regions', map.real);
-check('and not the Reach, whose map is generated in the page', map.baked === false);
+check('the maps file the page loads has the real regions', map.real && map.realLoaded);
+check('and not the Reach, whose map comes from its own file', map.realHasReach === false);
+check('which the observing tab loaded, so its map is decoded, not generated', map.reachLoaded && map.baked);
 check('with land enough for a region', map.land > 40000, String(map.land));
 check('and the map is drawn', await until(() => O.evaluate(() => {
   const c = document.querySelector('canvas[data-map="main"]');

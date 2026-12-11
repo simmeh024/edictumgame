@@ -16598,7 +16598,9 @@ const REGION_FR={
      nations of some 120 hexes each. land 0.34 with isles 1.2 and 28 small cores breaks it into three large landmasses,
      a dozen lesser ones and some thirty islands rather than one continent; relief 0.38 keeps the mountains to the
      spines. The latitudes cross the equator, so a tester meets every climate the game has without leaving the region.
-     The page generates all of it in about half a second, which is why there is no baked map. */
+     Its map is baked into a file of its own that only a page in the Reach loads (scripts/bake-maps.mjs, reachScript;
+     build.py, maps-reach; 11 December 2026): such a page used to generate all of it on every load, about half a second
+     on a laptop and two on a phone. */
   geo:{land:0.34, cores:28, size:0.035, isles:1.2, relief:0.38, wet:0.45, forest:0.6, lat:[34,-22]},
   cap:350,
   /* no frontier and no Southern Reaches: the Reach is wide enough already, and a grid that never grows is one thing
