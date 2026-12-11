@@ -28530,7 +28530,7 @@ function cityColHint(T,i){try{return lndHarbours(S.nation).length&&lndCityCols(T
 function maxCities(T,i){return Math.min(MAX_CITIES,mileOf(S.nation).cities+areaCities(myArea(T,i))+(cityBonusOpen(S.nation)?1:0)+(cityGoldOpen(S.nation)?1:0));}
 function nationHas(n,key){return cityList(n).some(c=>(c.b||[]).some(b=>b.k===key));}
 function buildProblem(n,ct,key,st){
-  const B=BUILDINGS[key];if(Object.hasOwn(TS_TYPES,key)){
+  const B=BUILDINGS[key];if(typeof TS_TYPES!=='undefined'&&Object.hasOwn(TS_TYPES,key)){
     if(!cxTerrain(ct).includes(TS_TYPES[key]))return {k:'need',t:`Only available in ${TS_TYPES[key]} cities.`};
     if((ct.rec?.b||[]).some(b=>Object.hasOwn(TS_TYPES,b.k)&&b.k!==key))return {k:'have',t:'Only one terrain specialty may be built in each city.'};
   }if(key==='warehouse'&&!pgAvailable(n,'warehouse'))return {k:'intro',t:'Warehouse plans appear when any resource reaches 280 storage.'};
@@ -29716,7 +29716,7 @@ function mileOf(n){
   const pop=n?popNow(n):5,r=milesReached(pop),next=MILESTONES.find(m=>pop<m.p-1e-9)||null;
   return {pop,reached:r,next,bonus:r.reduce((s,m,i)=>s+mileCredit(n,i),0),cities:1+CITY_POP_AT.filter(p=>pop>=p-1e-9).length,title:([...r].reverse().find(m=>m.t)||MILESTONES[0]).t};
 }
-function bldUnlockAt(key){if(Object.hasOwn(TS_TYPES,key))return 10;const m=MILESTONES.find(m=>(m.b||[]).includes(key));return m?m.p:5;}
+function bldUnlockAt(key){if(typeof TS_TYPES!=='undefined'&&Object.hasOwn(TS_TYPES,key))return 10;const m=MILESTONES.find(m=>(m.b||[]).includes(key));return m?m.p:5;}
 function bldUnlocked(n,key){if(key==='warehouse'&&!pgAvailable(n,'warehouse'))return false;return popNow(n)>=bldUnlockAt(key)-1e-9||cvBlueOk(n,key);}
 function featureAt(f){if(FEATURE_AT[f])return FEATURE_AT[f];return (MILESTONES.find(m=>m[f])||MILESTONES[0]).p;}
 function canFeature(n,f){return !!n&&popNow(n)>=featureAt(f)-1e-9;}

@@ -203,7 +203,7 @@
     "test:borders": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/borders-e2e.mjs\"",
     "test:land": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/land-e2e.mjs\"",
     "test:alliance-relations": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/alliance-relations-e2e.mjs\"",
-    "test:terrain-specialties-page": "node test/terrain-specialties-page.mjs",
+    "test:terrain-specialties-page": "python3 build.py && node test/terrain-specialties-page.mjs",
     "test:alliance-types": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/alliance-types-e2e.mjs\"",
     "test:alliance-looks": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/alliance-looks-e2e.mjs\"",
     "test:foreign-affairs": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/fa-relations-e2e.mjs\"",
