@@ -100,7 +100,8 @@ test('its geography: land, landmasses and islands enough for the testers and the
 
 test('its computer nations are in no real region’s list, on the page or on the server', () => {
   const npcs = lists.REGION_FR.npcs;
-  assert.ok(npcs.length >= 5 && npcs.length <= 10, 'a handful to start: ' + npcs.length);
+  /* six to start (PR 5), and 25 more in PR 10 (test/forbidden-nations.test.mjs) */
+  assert.equal(npcs.length, 31, 'six and the second wave: ' + npcs.length);
   const ids = npcs.map(n => n.id);
   assert.equal(new Set(ids).size, ids.length);
   for (const n of npcs) {

@@ -69,7 +69,7 @@ check('nor loaded the Reach’s map file', await P.evaluate(() => !performance.g
 await O.evaluate(() => { location.hash = '#admin-forbidden'; });
 check('the page has a section for the region', await until(async () => !!(await O.$('.fbra-obs')) && /The region/.test(await says(O, '.fbra-obs h2')), 20000), await says(O, '.adm-main'));
 const facts = await says(O, '.fbra-facts');
-check('with its computer nations named', /6 computer nations/.test(facts) && /Nullmark/.test(facts) && /Overleaf/.test(facts), facts);
+check('with its computer nations named', /31 computer nations/.test(facts) && /Nullmark/.test(facts) && /Overleaf/.test(facts) && /Graticule/.test(facts) && /Kerning/.test(facts), facts);
 check('what the region is', /appears on no map/.test(facts), facts);
 check('and the room it has', /Room for 350 active nations/.test(facts), facts);
 check('the way in is a button', !!(await O.$('[data-act="fbra-observe"]')));
@@ -111,8 +111,23 @@ await O.locator('canvas[data-map="main"]').screenshot({ path: OUT + '/forbidden-
 
 /* the computer nations: the region's own, and no real region's */
 const npcs = await nations(O);
-check('the region’s computer nations are on the map', npcs.length === 6 && npcs.every(x => x.npc), JSON.stringify(npcs.map(x => x.name)));
+check('the region’s computer nations are on the map', npcs.length === 31 && npcs.every(x => x.npc), JSON.stringify(npcs.map(x => x.name)));
 check('each one the Reach’s own', npcs.every(x => /^npc-forbidden-/.test(x.id)), npcs.map(x => x.id).join(' '));
+/* the second wave (PR 10): two great powers of 200 hexes, nations of several cities joined by roads, and bridges
+   across straits, all drawn from the land as the page grows it */
+const wave = await O.evaluate(() => {
+  const P = window.EDICTUM_PROBE.frNet, T = G.territory(), CS = P.cityState(T), held = id => { const i = T.byId[id]; let k = 0; for (let c = 0; c < T.owner.length; c++) if (T.owner[c] === i) k++; return k; };
+  const routes = T.list.flatMap((x, hi) => x.npc ? (x.n.infra || []).map(r => ({ id: x.id, k: r.k, ok: !!P.mpRouteShape(r), st: P.mpRouteStatus(r, T, hi, CS.byCell) })) : []);
+  const cities = id => CS.all.filter(c => c.fid === id).length;
+  return { big: ['npc-forbidden-graticule', 'npc-forbidden-mappamundi'].map(held), cities: ['npc-forbidden-graticule', 'npc-forbidden-cartouche', 'npc-forbidden-portolan', 'npc-forbidden-kerning'].map(cities),
+    roads: routes.filter(r => r.k === 'road').length, bridges: routes.filter(r => r.k === 'bridge').length, bad: routes.filter(r => !r.ok || r.st !== 'Active'), who: [...new Set(routes.map(r => r.id))].length,
+    real: T.list.filter(x => x.npc && !/^npc-forbidden-/.test(x.id)).length };
+});
+check('the two great powers hold 200 hexes each', wave.big.every(k => k >= 195 && k <= 200), JSON.stringify(wave.big));
+check('the larger nations have several cities, the small ones one', wave.cities[0] >= 6 && wave.cities[1] >= 3 && wave.cities[2] >= 3 && wave.cities[3] === 1, JSON.stringify(wave.cities));
+check('eight of them have roads between their cities, and bridges across straits', wave.who === 8 && wave.roads >= 25 && wave.bridges >= 4, JSON.stringify(wave));
+check('every road and bridge is whole and open', wave.bad.length === 0, JSON.stringify(wave.bad.slice(0, 5)));
+check('and no real region’s nation is among them', wave.real === 0, String(wave.real));
 await nav(O, 'region');
 check('and in the region’s own lists', await until(async () => {
   const t = await says(O);

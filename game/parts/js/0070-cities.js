@@ -140,19 +140,23 @@ function ensureCities(n){
   return n;
 }
 function cityLabel(n,c){return c.nm||(n&&c.c===cellOf(n.loc)?n.capital:'Unnamed city');}
-let npcCityCache=null;
+let npcCityCache=null,npcCityLand=null;
 function npcCities(id){
   if(!npcCityCache){
     npcCityCache={};
     /* place them inside the land the computer nations would hold with no players around, so the result is the same for everyone */
-    const nl=NPC_NATIONS.map(x=>({id:x.id,n:x,cap:MAP.npcLoc[x.id],budget:npcLand(x.pop),w:npcWeight(x.pop)})).filter(x=>x.cap!=null).sort((a,b)=>a.id<b.id?-1:1);
+    const nl=NPC_NATIONS.map(x=>({id:x.id,n:x,cap:MAP.npcLoc[x.id],budget:npcLandOf(x,x.pop),w:npcWeight(x.pop)})).filter(x=>x.cap!=null).sort((a,b)=>a.id<b.id?-1:1);
     const own=grow(nl,null).owner;
+    /* that land, for the roads a computer nation lays between its cities (frNpcRoutes) */
+    npcCityLand={own,at:Object.fromEntries(nl.map((e,ei)=>[e.id,ei]))};
     nl.forEach((e,ei)=>{
       const x=e.n,cap=e.cap,def=NPC_CITY_DEF[x.id];if(!def)return;
-      /* as many cities as before the land was halved; with less room they may stand 3 hexes apart */
-      const extra=e.budget>=48?2:e.budget>=23?1:0,gap=CITY_MIN_DIST-1;
+      /* as many cities as before the land was halved; with less room they may stand 3 hexes apart. A nation with more
+         than two city names (the Forbidden Reach's larger ones) has one for every 16 hexes it holds, as far as its names
+         go, spread over its land: CITY_MIN_DIST apart and up to 13 hexes from the capital */
+      const many=def.names.length>2,extra=many?Math.min(def.names.length,Math.floor(e.budget/16)):e.budget>=48?2:e.budget>=23?1:0,gap=many?CITY_MIN_DIST:CITY_MIN_DIST-1,far=many?13:9;
       const out=[{id:'cap',c:cap,nm:x.capital,b:def.cap,cap:true}];
-      const cand=[];for(let cell=0;cell<MAP.N;cell++)if(own[cell]===ei&&hexDist(cell,cap)>=gap&&hexDist(cell,cap)<=9)cand.push(cell);
+      const cand=[];for(let cell=0;cell<MAP.N;cell++)if(own[cell]===ei&&hexDist(cell,cap)>=gap&&hexDist(cell,cap)<=far)cand.push(cell);
       for(let k=0;k<extra&&cand.length;k++){
         let best=-1,bs=-1;
         for(const cell of cand){if(out.some(o=>hexDist(o.c,cell)<gap))continue;let inside=0;for(const [c2] of ringCells(cell,1))if(own[c2]===ei)inside++;const sc=Math.min(...out.map(o=>hexDist(o.c,cell)))*10+inside*2+(MAP.T[cell]===2?3:0)+(hash(x.id+':'+(MAP.chart&&MAP.chart[cell]>=0?MAP.chart[cell]:cell))%7)/7;if(sc>bs){bs=sc;best=cell;}}

@@ -368,7 +368,7 @@ function territory(extra){
      its government (the capital moves: the records as read have it at its new city), so it does not count here */
   const FL=wrEndsAt(TERR_AT),MV=new Map();for(const F of wrFallsAt(TERR_AT))if(F.ni)MV.set(F.c,F);
   if(FL.length)for(let i=list.length-1;i>=0;i--){const x=list[i];if(!x.npc&&!x.hid&&wrFellOf(x.id,x.n,FL))list.splice(i,1);}
-  for(const x of list){x.cm=!x.npc&&(x.id==='draft'||Array.isArray(x.n.claims));x.budget=x.cm?CORE_HEXES:x.npc?npcLand(x.pop):budgetOf(x.pop);x.w=x.npc?npcWeight(x.pop):weightOf(x.pop);x.col=nationColor(x.n);}
+  for(const x of list){x.cm=!x.npc&&(x.id==='draft'||Array.isArray(x.n.claims));x.budget=x.cm?CORE_HEXES:x.npc?npcLandOf(x.n,x.pop):budgetOf(x.pop);x.w=x.npc?npcWeight(x.pop):weightOf(x.pop);x.col=nationColor(x.n);}
   const ev=collectConquests(TERR_AT);
   /* dormant decay: the outer land a fading nation has let lapse (fadePlan), hex → {id, t: when it lapsed} */
   let FL0=null;if(TERR_AT==null)try{FL0=fadeLapFor(list,now);}catch(e){FL0=null;}

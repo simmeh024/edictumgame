@@ -30,7 +30,7 @@ const upto = (start, end) => { const a = game.indexOf(start); assert.ok(a > 0, '
 
 test('the computer nations are the caller’s own world: a real caller never learns the Reach’s', () => {
   const theirs = FR_DATA.npcs.map(n => n.id), ours = DATA.regions.flatMap(r => r.npcs.map(n => n.id));
-  assert.equal(theirs.length, 6); assert.ok(ours.length > 100);
+  assert.equal(theirs.length, 31); assert.ok(ours.length > 100);
   asTest(() => {
     assert.equal(inFr(), true);
     for (const id of theirs) assert.ok(NPC.has(id) && NPC.get(id).reg === FR_REGION, id + ' is the test account’s neighbour');
