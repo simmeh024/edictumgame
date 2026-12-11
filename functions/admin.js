@@ -518,7 +518,7 @@ async function setMod(db, actor, data) {
   await getAuth().setCustomUserClaims(uid, claims);
   if (on) await db.doc('staff/' + uid).set({ t: Date.now(), m: true });
   else if (claims.admin !== true) await db.doc('staff/' + uid).delete();
-  if (!on) await db.doc('deskStaff/' + uid).delete();
+  if (!on) await Promise.all([db.doc('deskStaff/' + uid).delete(), db.doc('deskView/' + uid).delete()]);
   if (wasAmb) await db.doc('ambassadors/' + uid).delete();
   const nation = await db.doc('nations/' + uid).get();
   await db.collection('adminAudit').doc().set({ actor, action: on ? 'mod_appointed' : 'mod_removed', target: uid, ...(nation.exists ? { name: text(nation.get('name'), 80) } : {}),
@@ -538,7 +538,7 @@ async function setDesk(db, actor, data) {
   if (on) claims.desk = true; else delete claims.desk;
   await getAuth().setCustomUserClaims(uid, claims);
   if (on) await db.doc('deskStaff/' + uid).set({ t: Date.now(), by: actor });
-  else await db.doc('deskStaff/' + uid).delete();
+  else await Promise.all([db.doc('deskStaff/' + uid).delete(), db.doc('deskView/' + uid).delete()]);
   const nation = await db.doc('nations/' + uid).get();
   await db.collection('adminAudit').doc().set({ actor, action: on ? 'desk_given' : 'desk_taken', target: uid, ...(nation.exists ? { name: text(nation.get('name'), 80) } : {}),
     reason: on ? 'Given the bug desk' : 'The bug desk taken away', outcome: 'completed', at: FieldValue.serverTimestamp() });

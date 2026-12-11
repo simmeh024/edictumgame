@@ -22,7 +22,9 @@ function dkDeskLoad(force){
   if(!S.db||typeof S.db.collection!=='function')return;
   Promise.resolve().then(()=>S.db.collection('deskStaff').get()).then(q=>{DKT.deskIds=(q&&q.docs||[]).map(d=>d.id);if(String(S.view||'').startsWith('admin'))render();},()=>{DKT.deskIds=DKT.deskIds||[];});
 }
-dkStaffIds=(f=>function(){const a=f.apply(this,arguments);dkDeskLoad();for(const id of DKT.deskIds||[])if(!a.includes(id))a.push(id);return a;})(dkStaffIds);
+/* the desk's moderators, from deskStaff/ (read once, again with Refresh), and anyone on the desk's presence list (deskView/,
+   which only the desk's staff write), so one given the desk while the page was open is there without a reload */
+dkStaffIds=(f=>function(){const a=f.apply(this,arguments);dkDeskLoad();for(const id of [...(DKT.deskIds||[]),...(DKT.viewIds||[])])if(!a.includes(id))a.push(id);return a;})(dkStaffIds);
 
 /* ── who is looking ── */
 function dkPresence(force){
@@ -36,8 +38,13 @@ function dkPresence(force){
 function dkPeersListen(){
   if(DKT.peerOff||!S.db||typeof S.db.collection!=='function')return;
   try{DKT.peerOff=S.db.collection('deskView').as('desk.peers').onSnapshot(q=>{
-    const p={};for(const d of q.docs||[]){if(d.id===S.uid)continue;const v=d.data()||{};if(v.id)p[d.id]={id:String(v.id).slice(0,40),w:!!v.w,t:+v.t||0};}
-    DKT.peers=p;dkPeersPaint();},()=>{DKT.peerOff=null;});}catch(e){DKT.peerOff=null;}
+    const p={};DKT.viewIds=(q.docs||[]).map(d=>d.id);for(const d of q.docs||[]){if(d.id===S.uid)continue;const v=d.data()||{};if(v.id)p[d.id]={id:String(v.id).slice(0,40),w:!!v.w,t:+v.t||0};}
+    DKT.peers=p;dkPeersPaint();dkOwnPickAdd();},()=>{DKT.peerOff=null;});}catch(e){DKT.peerOff=null;}
+}
+/* someone new on the desk: into the open ticket's owner picker at once, without redrawing what is being typed */
+function dkOwnPickAdd(){
+  for(const sel of document.querySelectorAll('select.dk-own'))for(const id of dkStaffIds())
+    if(![...sel.options].some(o=>o.value===id)){const o=document.createElement('option');o.value=id;o.textContent=dkWho(id);sel.appendChild(o);}
 }
 function dkPeersStop(){if(typeof DKT.peerOff==='function')try{DKT.peerOff();}catch(e){}DKT.peerOff=null;DKT.peers={};}
 const dkPeersOn=(id,now=Date.now())=>Object.entries(DKT.peers).filter(([,v])=>v.id===id&&now-v.t<DK_PEER_FRESH);
@@ -181,6 +188,7 @@ document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;
   if(a==='admin-deskrole'&&S.isOwner){dkDeskRoleSet(el.dataset.id,el.dataset.v==='on');return;}
   if(S.view!=='admin-bugs'||!dkCan())return;
+  if(a==='bga-refresh'){dkDeskLoad(true);return;}
   if(a==='dk-in-open'){DESK.view='open';dkOpenTk(el.dataset.id);return;}
   if(a==='dk-in-clear'){dkInboxDone('');render();return;}
   if(a==='dk-bulk-clear'){DKT.pick.clear();DKT.bulkAsk=false;render();return;}
