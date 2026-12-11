@@ -406,27 +406,48 @@ const outside = await clock(P);
 check('and at home a work of eight hours takes eight', outside.speed === 1 && outside.work === 8 * 3600000, JSON.stringify(outside));
 
 /* ───────── 14a: the Report a bug button, on every page (part 0, PR 14a) ─────────
-   The tester is home after 9b, where the button is nowhere. Inside the Reach it is in the same corner of every page:
+   The tester is home after 9b, where the button is nowhere. Inside the Reach it is in the banner's top right corner on
+   every page, above everything else there, on a phone too:
    pressing it takes a picture of the screen before the sheet opens, no report goes without one, and what the sheet
    lists is what the team is given. The report is the Reach's own, in the Reach's own database, numbered FR-VIT, and
    the real world's records hold nothing of it. */
-const bugBtn = p => p.evaluate(() => !!document.querySelector('#fr-bug-root .fr-bug-b'));
+const bugBtn = p => p.evaluate(() => !!document.querySelector('.fr-bar .fr-bug-b'));
+/* where the button is: in the banner, at its top right, the banner's own words and pill clear of it, and nothing over it */
+const bugAt = p => p.evaluate(() => {
+  scrollTo(0, 0);
+  const bar = document.querySelector('.fr-bar'), b = bar && bar.querySelector('.fr-bug-b'); if (!b) return null;
+  const r = b.getBoundingClientRect(), br = bar.getBoundingClientRect(), s = getComputedStyle(b);
+  const clear = [...bar.children].filter(x => x !== b).every(x => x.getBoundingClientRect().right <= r.left + 0.5);
+  const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  const shown = [...b.children].filter(x => getComputedStyle(x).display !== 'none').map(x => x.textContent).join(' ');
+  return { pos: s.position, z: Number(s.zIndex), right: Math.round(br.right - r.right), top: Math.round(r.top - br.top),
+    inside: r.bottom <= br.bottom + 0.5, clear, onTop: !!top && b.contains(top), shown };
+});
+const bugOk = a => !!a && a.pos === 'absolute' && a.z >= 3000 && a.right >= 0 && a.right <= 24 && a.top >= 0 && a.top <= 12 && a.inside && a.clear && a.onTop;
 check('at home there is no Report a bug button, as there never was', (await bugBtn(P)) === false);
 check('the switch takes the tester back into the Reach', await press(P, '.side-foot .fr-sw [data-v="fr"]', 'the switch in'));
 await ready(P);
 await until(async () => (await reg(P)) === FR && (await who(P)).in === true, 30000);
 await until(async () => await bugBtn(P), 15000);
-check('in a test session the button is there, in the corner', await bugBtn(P));
+const at1 = await bugAt(P);
+check('in a test session the button is in the banner, at its top right', bugOk(at1) && at1.shown === '◉ Report a bug', JSON.stringify(at1));
+check('and no longer in a corner of the screen', await P.evaluate(() => !document.querySelector('#fr-bug-root .fr-bug-b')));
 await goTo(P, 'issues');
 await until(async () => (await view(P)) === 'issues', 15000);
-check('and on the next page too, the same corner of the screen', await P.evaluate(() => {
-  const b = document.querySelector('#fr-bug-root .fr-bug-b'); if (!b) return false;
-  const r = b.getBoundingClientRect(), s = getComputedStyle(b);
-  return s.position === 'fixed' && Number(s.zIndex) >= 3000 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1;
-}));
+const at2 = await bugAt(P);
+check('and on the next page too, in the same place', bugOk(at2), JSON.stringify(at2));
+await P.screenshot({ path: OUT + '/forbidden-bug-banner.png', clip: { x: 0, y: 0, width: 1280, height: 160 } });
+/* on a phone it says Bug, in the banner's top right corner, with the banner's words wrapped clear of it */
+await P.setViewportSize({ width: 390, height: 844 });
+await sleep(800);
+const at3 = await bugAt(P);
+check('on a phone it is there too, saying Bug', bugOk(at3) && at3.shown === '◉ Bug', JSON.stringify(at3));
+await P.screenshot({ path: OUT + '/forbidden-bug-banner-phone.png', clip: { x: 0, y: 0, width: 390, height: 260 } });
+await P.setViewportSize({ width: 1280, height: 900 });
+await sleep(500);
 /* a token in this browser and a line the tester typed: a report carries neither */
 await P.evaluate(() => { try { localStorage.setItem('edictum.test.token', 'TOKEN-SHOULD-NEVER-TRAVEL'); } catch (e) {} window.__typed = 'SECRET-TYPED-LINE'; });
-await P.click('#fr-bug-root .fr-bug-b');
+await P.click('.fr-bar .fr-bug-b');
 await until(async () => await P.evaluate(() => !!document.querySelector('.fr-bug-card')), 20000);
 const shot = await P.evaluate(() => { const i = document.querySelector('.fr-bug-shot img'); return i ? { src: (i.getAttribute('src') || '').slice(0, 24), w: i.naturalWidth || 0 } : null; });
 check('pressing it opens the sheet with a picture of the screen already taken', !!shot && shot.src.startsWith('data:image/'), JSON.stringify(shot));
@@ -467,6 +488,8 @@ const env14 = (f14 && f14.env.stringValue) || '', said = (f14 && f14.x.stringVal
 check('what the sheet listed is what was sent, line for line', env14 === shown, env14.slice(0, 120) + ' || ' + shown.slice(0, 120));
 check('the report carries the page, the words and how bad it is', /What happened:\nThe edict desk drew nothing at all\./.test(said)
   && /How bad: I can’t go on/.test(said) && f14.where.stringValue === 'issues', said.slice(0, 160));
+/* the trail is what the tester did in the game: the press of the banner's button is not one of those steps */
+check('and the press of the Report a bug button is no step of its trail', !!env14 && !/fr-bug-open|“Report a bug”/.test(env14), (env14.split('\n').find(l => /^Last|^Did|trail/i.test(l)) || '').slice(0, 200));
 /* 14b: the server's own build is in the report, and it is this checkout's server source */
 const srvBuild = (/^Server: .* · build ([0-9a-f]{10})$/m.exec(env14) || [])[1];
 check('the report names the server’s own build, which is the server source it ran', srvBuild === serverBuildOf(fileURLToPath(new URL('../functions/', import.meta.url))), env14.split('\n').find(l => l.startsWith('Server')));

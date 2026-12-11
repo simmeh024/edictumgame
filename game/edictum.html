@@ -7302,11 +7302,17 @@ button.prv-rb{cursor:pointer}button.prv-rb:hover{border-color:var(--ink-3)}
    on the root after every drawing; one switch in Settings turns it off, and it is drawn nowhere else) */
 :root[data-fr] .main{background-image:var(--fr-mark,none);background-repeat:repeat;background-position:center top}
 :root[data-fr] .shop-buy,:root[data-fr] .shop-gift{display:none}
-/* the Report a bug button of a test session (part 0 PR 14): the same corner of every page, over every popup, and
-   the sheet it opens. Both live outside the game's own root, so a drawing never takes them away, and neither is in
-   the picture the button takes. */
-.fr-bug-b{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:3500;display:inline-flex;align-items:center;gap:7px;padding:10px 15px;border:0;border-radius:999px;background:var(--fr);color:var(--fr-ink);font:600 12px/1.2 var(--f-mono);letter-spacing:.04em;cursor:pointer;box-shadow:var(--shadow)}
+/* the Report a bug button of a test session (part 0 PR 14): in the banner's top right corner on every page, the banner
+   keeping room for it so its words never run under it (it sat in a corner of the screen until 11 December 2026, over
+   the toasts and the phone's menu). It is still above every popup, as it was. On a phone it says "Bug" alone. The
+   sheet it opens lives outside the game's own root, so a drawing never takes it away, and neither the button nor the
+   sheet is in the picture the button takes. */
+.fr-bar{position:relative;padding-right:calc(164px + max(12px,env(safe-area-inset-right,0px)))}
+.fr-bug-b{position:absolute;top:7px;right:max(12px,env(safe-area-inset-right,0px));z-index:3500;display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border:0;border-radius:999px;background:var(--fr-ink);color:var(--fr);font:600 11px/1.3 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;cursor:pointer}
+.fr-bug-b:focus-visible{outline:2px solid var(--fr-ink);outline-offset:2px}
 .fr-bug-b[disabled]{opacity:.7;cursor:progress}
+.fr-bug-b .fr-bug-s{display:none}
+@media (max-width:640px){.fr-bar{padding-right:calc(76px + max(12px,env(safe-area-inset-right,0px)))}.fr-bug-b .fr-bug-l{display:none}.fr-bug-b .fr-bug-s{display:inline}}
 .fr-bug-wrap{position:fixed;inset:0;z-index:9400;display:grid;place-items:center;padding:16px;background:rgba(8,12,12,.62)}
 .fr-bug-card{width:min(720px,96vw);max-height:92vh;overflow:auto;padding:20px;background:var(--sheet);color:var(--ink);border:3px solid var(--fr);border-radius:4px}
 .fr-bug-card h2{margin:0 0 2px}
@@ -141400,12 +141406,14 @@ function frSwap(shape){
   return `<div class="fr-sw" data-no-tr><div class="seg" role="group" aria-label="${w('My nation or the Forbidden Reach','Ma nation ou les Confins interdits')}">${b('mine',mine,!FR_IN)}${b('fr',reach,FR_IN)}</div>${lock?`<span class="hint fr-sw-lock">${w('Press “I understand” first','Appuyez d’abord sur « J’ai compris »')}</span>`:''}</div>`;
 }
 /* the banner, drawn above every page of a test session (render), the founding page included: what this tab is, which
-   nation it is playing, and the way home */
+   nation it is playing, the way home, and the Report a bug button in its top right corner (part 0 PR 14; the button's
+   own code and its sheet are further down, which the first drawing of a tab may come before) */
 function frBar(){
   const fr=fbrFr(),w=(en,f)=>fr?f:en,n=S.nation,nm=n&&n.name?String(n.name):'';
+  let bug='';try{if(frBugMay())bug=frBugBtn();}catch(e){}
   return `<div class="obs-bar fr-bar" role="region" aria-label="${w('Forbidden Reach test session','Session d’essai des Confins interdits')}" data-no-tr>
     <p><b>${w('Forbidden Reach: test region','Confins interdits : région d’essai')}.</b> ${nm?`${w('You are playing','Vous jouez')} ${esc(nm)}. `:''}${w('Nothing here counts anywhere, and your own nation is untouched.','Rien ici ne compte où que ce soit, et votre propre nation n’est pas touchée.')}</p>
-    ${frSwap('pill')}</div>`;
+    ${frSwap('pill')}${bug}</div>`;
 }
 /* The watermark: the test nation's name, repeated faintly across the page behind its cards, so a picture of a test
    session cannot be taken for the real game. It is a picture written here rather than a file, because it carries the
@@ -141440,9 +141448,10 @@ function frSetCard(){
     <p class="hint">${w('The watermark marks a test session, so a picture of one cannot be taken for the real game. It is on this device only.','Le filigrane marque une session d’essai, afin qu’une image ne puisse être prise pour le vrai jeu. Uniquement sur cet appareil.')}</p>`:''}</section>`;
 }
 /* ── the Report a bug button, on every page and in every popup (part 0, PR 14) ──
-   The tester's side of the bug report. In a test session one button sits in the same corner of every page and over
-   every popup, and the game itself is not touched to make room for it: the button and the sheet it opens live
-   outside the game's own root, so a drawing never takes them away and neither of them is in the picture.
+   The tester's side of the bug report. In a test session one button sits in the banner's top right corner on every
+   page (frBar), above every popup. The sheet it opens lives outside the game's own root, so a drawing never takes it
+   away, and neither the sheet nor the button is in the picture. (While the tutorial's guide is open the whole page
+   waits for it, the banner too: the button is pressed once the guide is closed.)
    Pressing it takes a picture of the screen as it was before the sheet opened, and the report cannot be sent
    without one; a tester whose picture came out wrong swaps in their own, chosen or pasted.
    The report is the Reach's own: the test account writes it where the rest of the Reach is written, in the
@@ -141473,6 +141482,7 @@ if(FR_IN){
     const b=e.target&&e.target.closest&&e.target.closest('button,a[href],[data-act]');
     if(!b||b.closest('#fr-bug-root'))return;
     const act=b.getAttribute('data-act')||'';
+    if(act==='fr-bug-open')return;
     /* what a button says, but never from a letter or a chat: there the trail keeps the press and not the words */
     if(b.closest('[data-no-trail],[class*="chat"],[class^="lt-"],[class*=" lt-"]')){frTrail(act||'a button');return;}
     const t=(b.getAttribute('aria-label')||b.textContent||'').replace(/\s+/g,' ').trim().slice(0,40);
@@ -141554,6 +141564,8 @@ async function frShotTake(){
     if(ch.tagName==='SCRIPT'||ch.tagName==='LINK'||ch.id==='fr-bug-root')continue;
     body.appendChild(ch.cloneNode(true));
   }
+  /* the button is the banner's: the picture is of the page, not of the press */
+  for(const b of [...body.querySelectorAll('[data-act="fr-bug-open"]')])b.remove();
   const live=[...document.body.querySelectorAll('canvas')],copies=[...body.querySelectorAll('canvas')];
   copies.forEach((c,i)=>{try{const im=document.createElement('img');im.setAttribute('src',live[i].toDataURL());im.setAttribute('width',live[i].clientWidth);im.setAttribute('height',live[i].clientHeight);c.replaceWith(im);}catch(e){c.remove();}});
   for(const im of [...body.querySelectorAll('img')]){
@@ -141683,9 +141695,17 @@ async function frBugSend(){
   FR_BUG.busy=false;frBugPaint();
 }
 function frBugBtn(){
-  const fr=fbrFr();
-  return `<button type="button" class="fr-bug-b" data-act="fr-bug-open"${FR_BUG.shotBusy?' disabled':''} title="${fr?'Signaler un bug':'Report a bug'}">
-    <span aria-hidden="true">◉</span> ${FR_BUG.shotBusy?(fr?'Image…':'Picture…'):(fr?'Signaler un bug':'Report a bug')}</button>`;
+  const fr=fbrFr(),l=fr?'Signaler un bug':'Report a bug',busy=FR_BUG.shotBusy;
+  return `<button type="button" class="fr-bug-b" data-act="fr-bug-open"${busy?' disabled':''} title="${l}" aria-label="${busy?(fr?'Prise de l’image…':'Taking the picture…'):l}"><span aria-hidden="true">◉</span><span class="fr-bug-l" aria-hidden="true">${busy?(fr?'Image…':'Picture…'):l}</span><span class="fr-bug-s" aria-hidden="true">${busy?'…':'Bug'}</span></button>`;
+}
+/* the banner's button, brought up to date in place when its state changes between two drawings of the page; the next
+   drawing draws the same (frBar) */
+function frBugBtnSync(){
+  if(typeof document.querySelectorAll!=='function')return;
+  for(const b of document.querySelectorAll('.fr-bar [data-act="fr-bug-open"]')){
+    const t=document.createElement('div');t.innerHTML=frBugBtn();const n=t.firstElementChild;if(!n)continue;
+    b.disabled=!!n.disabled;b.setAttribute('aria-label',n.getAttribute('aria-label')||'');b.innerHTML=n.innerHTML;
+  }
 }
 function frBugSheet(){
   const fr=fbrFr(),w=(en,f)=>fr?f:en,sh=FR_BUG.shot,rows=FR_BUG.env||frBugEnv();
@@ -141728,12 +141748,13 @@ function frBugPaint(){
   let r=document.getElementById('fr-bug-root');
   if(!r){r=document.createElement('div');r.id='fr-bug-root';r.setAttribute('data-no-tr','');document.body.appendChild(r);}
   const was=document.activeElement&&document.activeElement.id;
-  r.innerHTML=FR_BUG.open?frBugSheet():frBugBtn();
+  r.innerHTML=FR_BUG.open?frBugSheet():'';
+  frBugBtnSync();
   if(was&&r.querySelector('#'+was)){const el=r.querySelector('#'+was);el.focus();if(el.setSelectionRange&&el.value)el.setSelectionRange(el.value.length,el.value.length);}
 }
 if(frBugMay()){
   document.addEventListener('click',e=>{
-    const b=e.target&&e.target.closest&&e.target.closest('#fr-bug-root [data-act]');if(!b)return;
+    const b=e.target&&e.target.closest&&e.target.closest('#fr-bug-root [data-act],.fr-bar [data-act="fr-bug-open"]');if(!b)return;
     const a=b.getAttribute('data-act');
     if(a==='fr-bug-open')frBugOpen();
     else if(a==='fr-bug-close')frBugClose();
