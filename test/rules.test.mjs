@@ -707,6 +707,20 @@ test("the bug desk as each admin left it: their own, and only the view, sort and
   await assertSucceeds(adm.doc('deskPrefs/adm').delete());
 });
 
+test("the bug desk's saved replies: the admins' own, named, with who saved them", async () => {
+  const adm = as('adm', { admin: true }), mo = as('mo', { mod: true }), c = o => ({ ti: 'Please reload', x: 'Thank you, {player}. Please reload.', by: 'adm', t: Date.now(), ...o });
+  await assertSucceeds(adm.doc('deskCanned/c1').set(c()));
+  await assertSucceeds(as('yal', { admin: true }).collection('deskCanned').get());           // the whole team's
+  await assertFails(mo.collection('deskCanned').get());
+  await assertFails(mo.doc('deskCanned/c2').set(c({ by: 'mo' })));
+  await assertFails(as('bob').doc('deskCanned/c2').get());
+  await assertFails(adm.doc('deskCanned/c2').set(c({ by: 'yal' })));                          // signed as another
+  await assertFails(adm.doc('deskCanned/c2').set(c({ ti: '' })));
+  await assertFails(adm.doc('deskCanned/c2').set(c({ x: 'x'.repeat(2001) })));
+  await assertFails(adm.doc('deskCanned/c2').set(c({ extra: 1 })));
+  await assertSucceeds(as('yal', { admin: true }).doc('deskCanned/c1').delete());
+});
+
 test('a summary may count a holiday after the save (e), up to 32 days past it and never before', async () => {
   const day = 864e5, tryE = (uid, e) => { const n = nation('Holiday ' + uid); return save(as(uid), uid, n, { summary: summaryOf(n, { e: typeof e === 'function' ? e(n.updatedAt) : e }) }); };
   await assertSucceeds(tryE('h1', t => t + 20 * day));
@@ -720,9 +734,9 @@ test('the headline numbers beside a nation are bounded, and grow no faster than 
   const fresh = (uid, extra) => { const n = nation('Head ' + uid, extra); return save(as(uid), uid, n); };
   await assertSucceeds(fresh('k1', {}));
   await assertFails(fresh('k2', { army: 60 * Math.sqrt(1200) + 50 }));                        // an army no population raises
-  await assertFails(fresh('k3', { cl: 4000 }));                                                // more land than any record holds
+  await assertFails(fresh('k3', { cl: 9000 }));                                                // more land than any record holds
   await assertSucceeds(fresh('k3b', { pop: 14.4273, army: 0, cl: 265 }));                      // land from rank credits beyond the population's share
-  await assertSucceeds(fresh('k3c', { pop: 20, army: 0, cl: 3000 }));                          // a full land record (CLAIM_MAX) still saves
+  await assertSucceeds(fresh('k3c', { pop: 20, army: 0, cl: 7000 }));                          // a full land record (CLAIM_MAX, 7,000) still saves
   await assertSucceeds(fresh('k4', { pop: 1e9 }));                                           // the final city milestone: 1000 trillion
   await assertFails(fresh('k4b', { pop: 1e9 + 1 }));
   await assertFails(fresh('k5', { cl: 2.5 }));

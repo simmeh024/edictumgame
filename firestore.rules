@@ -163,12 +163,12 @@ service cloud.firestore {
     // cannot read the JSON): population in millions, army strength, and land claimed. Army and land are
     // bounded by the population, far above what the game produces. Land (cl, the claims on record) also counts what is
     // earned apart from the population: rank credits (10 a rank), tier achievements, provinces, bonus credits and
-    // milestones, about 1,500 in all, and claims lost in war stay on record; the game keeps at most 3,000 (CLAIM_MAX in
-    // game/edictum.html), so a full record always saves.
+    // milestones, about 1,500 in all, and claims lost in war stay on record; the game keeps at most 7,000 (CLAIM_MAX in
+    // game/parts, as many as the hexes a nation may hold since 11 December 2026), so a full record always saves.
     function headline(d) {
       return d.pop is number && d.pop >= 0 && d.pop <= 1000000000
         && d.army is number && d.army >= 0 && d.army <= 60 * math.sqrt(d.pop + 0.1) + 1
-        && d.cl is int && d.cl >= 0 && d.cl <= 3000 + 6 * math.sqrt(d.pop) + d.pop / 100.0;
+        && d.cl is int && d.cl >= 0 && d.cl <= 7000 + 6 * math.sqrt(d.pop) + d.pop / 100.0;
     }
     // ...and the population grows no faster than the game can make it since the last save: x1.35 a day
     // (its fastest growth is about x1.1), plus 3 million a day of migrants. A record that had none yet (from
@@ -1255,6 +1255,17 @@ service cloud.firestore {
         && request.resource.data.s is string && request.resource.data.s.size() <= 20
         && request.resource.data.d in [1, -1]
         && request.resource.data.c is list && request.resource.data.c.size() <= 20
+        && request.resource.data.t is number;
+    }
+    // the bug desk's saved replies the staff share (game: 2026-12-11-bug-desk.js): a name ti and a text x, {player},
+    // {ticket} and {title} filled in when one is used; by is who saved it
+    match /deskCanned/{id} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['ti', 'x', 'by', 't'])
+        && request.resource.data.ti is string && request.resource.data.ti.size() > 0 && request.resource.data.ti.size() <= 60
+        && request.resource.data.x is string && request.resource.data.x.size() > 0 && request.resource.data.x.size() <= 2000
+        && request.resource.data.by == request.auth.uid
         && request.resource.data.t is number;
     }
 

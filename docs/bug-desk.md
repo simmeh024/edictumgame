@@ -63,8 +63,7 @@ Resolve, Close, and under More: Inspect the player, Add to known bugs, Delete); 
 panel holds the properties: priority and owner (saved as soon as you change them), area, how often, dates, the
 reporter, the known bug it is linked to, and private notes only staff read.
 
-Resolve marks the ticket Fixed and needs the note to the player first, as before. Each status change still sends the
-player a letter.
+Each status change still sends the player a letter.
 
 ### Owners
 
@@ -79,3 +78,42 @@ ticket, `1` to `4` priority (Urgent, High, Normal, Low), `e` resolve, `Esc` back
 ### Saved per admin
 
 Your view, sort and columns are kept in `deskPrefs/<uid>` `{v, s, d, c, t}` (firestore.rules: your own, admins only).
+
+## Part 2: the timeline
+
+### One timeline
+
+Everything that happened to a ticket is one list, oldest first, each entry with who and when:
+
+- the report itself;
+- the conversation with the player (`bugThreads/<id>/items`): their messages, and the staff's replies marked *letter sent*;
+- status changes, which the conversation already kept as "Status: …" (each sent the player a letter);
+- **private notes** (yellow, with a lock): only staff read them;
+- the staff's own changes: took the ticket, gave it to someone, set the priority, set the resolution.
+
+Private notes and changes are the ticket's staff-only log, `bugStaff/<id>.log` `[{k: 'n' | 'e', by, x, t}]`, the newest 300
+kept (`bugsApi.staffSave(id, fields, entry)` adds one in the same write). Free-text notes saved before the log show as
+"Private notes from before" until the first new note.
+
+### One composer
+
+Below the timeline, one box with two modes: **Reply to the player** (they get a letter and read it on their Report a
+bug page) or **Private note** (staff only). *and set the status to* sends a status with it:
+
+- a reply with a status is the status's note, so the player gets one letter, not two (at most 1,000 characters);
+- a note with a status keeps the note the player already has;
+- **Fixed** needs a word to the player (a reply now, or the note they already have); so does **Waiting for player**.
+
+Reply, Private note, Resolve and Close in the action row (and `r`, `n`, `e`) open the composer set for it. The status
+picker in the side panel sets the other statuses at once and sends Fixed, Closed and Waiting to the composer.
+
+### Saved replies
+
+*Insert a saved reply…* adds one to the box, with `{player}`, `{ticket}` and `{title}` filled in. Six are built in
+(Ask for a screenshot, Ask for the steps, Please reload, Known issue, Fixed in today's update, Can't reproduce); the team
+adds its own under *The team's saved replies* (`deskCanned/<id>` `{ti, x, by, t}`, admins only).
+
+### Resolution codes
+
+Fixed and Closed ask for a resolution: Fixed, Duplicate, Can't reproduce, Works as intended, Won't fix or Player side.
+It is kept in `bugStaff/<id>.res`, shown in the side panel, and goes on the timeline.
