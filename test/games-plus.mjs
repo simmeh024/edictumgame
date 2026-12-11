@@ -57,7 +57,7 @@ for (const [label, vp] of [['desktop', { viewport: { width: 1280, height: 900 } 
     eds: (document.querySelector('#g-records .hint') || {}).textContent || '', cab: document.querySelectorAll('.gcab').length, why: document.querySelectorAll('.gev .gw').length }));
   ok(before.call && before.pods === 0, `${label}: last week's results wait behind "See the results"`);
   ok(/begin once/.test(before.eds), `${label}: the records leave out last week until the ceremony is watched`);
-  ok(before.cab === 5 && before.why === 5, `${label}: the medal cabinet (5 keepsakes) and a breakdown per event are drawn`);
+  ok(before.cab === 7 && before.why === 5, `${label}: the medal cabinet (5 keepsakes, and round four's spoon and cup) and a breakdown per event are drawn`);
   await page.click('[data-act="g-cer"]');
   ok(await page.evaluate(() => !!document.querySelector('dialog#g-cer[open]') && document.querySelectorAll('#g-cer .gc-ev').length === 5), `${label}: the ceremony opens with five podiums`);
   ok(await page.evaluate(() => document.getElementById('g-cer').scrollTop === 0), `${label}: the ceremony opens at its top`);
