@@ -776,8 +776,16 @@
   function bugOf(s) {
     var d = s.data({ serverTimestamps: 'estimate' }) || {};
     return { id: s.id, by: str(d.by, 128), ti: str(d.ti, 120), x: str(d.x, 3000), where: str(d.where, 40), often: str(d.often, 20), env: str(d.env, 3000),
-      t: millis(d.t), st: BUG_ST[d.st] ? d.st : 'new', name: str(d.name, 160), reg: str(d.reg, 40), img: d.img === true, note: str(d.note, 1000), ut: millis(d.ut), responseAt: millis(d.responseAt), kid: str(d.kid, 40) };
+      t: millis(d.t), st: BUG_ST[d.st] ? d.st : 'new', name: str(d.name, 160), reg: str(d.reg, 40), img: d.img === true, note: str(d.note, 1000), ut: millis(d.ut), responseAt: millis(d.responseAt), kid: str(d.kid, 40),
+      fr: frBugId(s.id) };
   }
+  /* A report of the Forbidden Reach (FR-VIT-XXXX) lives in the Reach's own database, where its tester wrote it (part 0,
+     PR 14a). The team's side (PR 14b) reads and answers it there: in an admin's own tab, whose A.fs is (default), every
+     call about such a report goes to the Reach's handle (PR 4's frDb, signed in as the admin, whom the Reach's wall lets
+     in), so its status, its note, the letter that tells the tester, its conversation and its picture all stay in the
+     Reach, and none of it is ever written in the real world's records. In a tab already in the Reach, A.fs is it. */
+  function frBugId(id) { return /^FR-VIT-/.test(String(id || '')); }
+  function bugFs(id) { return (frBugId(id) && A.dbPath === '(default)' && E.frDb(A.app)) || A.fs; }
   /* the player has seen these: remember the latest change the team made, and stop looking once none is open */
   function bugsSeen(list) {
     var last = num(Number(L.get(LS_BUG_SEEN))), open = false;
@@ -995,6 +1003,13 @@
     },
     frEnter: function () { return frEnterGo(); },
     frLeave: function () { return frLeaveGo(); },
+    /* the server's own build (functions/build-id.js), for the Reach's bug report (part 0, PR 14b): asked once per tab,
+       in a test session only, and '' when it cannot be had */
+    frBuild: function () {
+      if (!frHere()) return Promise.resolve('');
+      if (!A.frBuild) A.frBuild = within(call('accounts', { op: 'frBuild' }), 6000).then(function (r) { return /^[0-9a-f]{6,20}$/.test(str(r && r.build, 20)) ? r.build : ''; }, function () { A.frBuild = null; return ''; });
+      return A.frBuild;
+    },
     can: function (what) { return Promise.resolve(what === 'data.write' ? !!(A.auth && A.auth.currentUser) : false); }
   });
   /* the game opens the report dialog: open({kind:'post'|'letter'|'chat'|'nation', target:<uid>, post, reg, name, x}); a region
@@ -1368,7 +1383,7 @@
   });
   /* bug reports (see firestore.rules): the game's Report a bug page sends one with send(report, screenshot?)
      and reads the player's own with mine(); admins list them, set(id, state, note) and remove them */
-  var bugsCursor = null;
+  var bugsCursor = null, bugsCursorFr = null;
   var bugsApi = Object.freeze({
     send: function (r, img) {
       var u = A.auth && A.auth.currentUser;
@@ -1406,16 +1421,22 @@
         return list;
       }, function (e) { throw mapError(e); });
     },
-    list: function (more) {
-      var q = A.fs.collection('bugs').orderBy('t', 'desc');
-      if (more && bugsCursor) q = q.startAfter(bugsCursor);
+    /* list(more) is this tab's own database's reports; list(more, 'fr') is the Forbidden Reach's, read from an admin's
+       own tab (PR 14b), each a page of 100 with a cursor of its own. In a tab that is not on (default) there are no
+       others to read: its own database already is the Reach's. */
+    list: function (more, where) {
+      var fr = where === 'fr', db = fr ? (A.dbPath === '(default)' && E.frDb(A.app)) : A.fs;
+      if (!db) return Promise.resolve({ items: [], more: false });
+      var q = db.collection('bugs').orderBy('t', 'desc'), at = fr ? bugsCursorFr : bugsCursor;
+      if (more && at) q = q.startAfter(at);
       return q.limit(100).get().then(function (qs) {
-        bugsCursor = qs.docs.length ? qs.docs[qs.docs.length - 1] : null;
+        var last = qs.docs.length ? qs.docs[qs.docs.length - 1] : null;
+        if (fr) bugsCursorFr = last; else bugsCursor = last;
         return { items: qs.docs.map(bugOf), more: qs.docs.length === 100 };
       }, function (e) { throw mapError(e); });
     },
     image: function (id) {
-      return A.fs.doc('bugImg/' + str(id, 40)).get().then(function (s) {
+      return bugFs(id).doc('bugImg/' + str(id, 40)).get().then(function (s) {
         var d = s.exists ? s.data() : null;
         return d && typeof d.d === 'string' ? { d: d.d, m: str(d.m, 20), w: num(d.w), h: num(d.h) } : null;
       }, function (e) { throw mapError(e); });
@@ -1423,31 +1444,33 @@
     set: async function (id, st, note) {
       var u = A.auth && A.auth.currentUser;
       if (!u) throw mapError({ code: 'unauthenticated' });
-      var state = BUG_ST[st] ? st : 'new', solution = str(note, 1000).trim(), ref = A.fs.doc('bugs/' + str(id, 40));
+      /* a report of the Reach is answered in the Reach's own database, the letter, the conversation and the Reach's own
+         list of known bugs with it (bugFs) */
+      var db = bugFs(id), state = BUG_ST[st] ? st : 'new', solution = str(note, 1000).trim(), ref = db.doc('bugs/' + str(id, 40));
       try {
         var first = await ref.get(); if (!first.exists) throw new Error('Report not found');
         var group = str(first.data().kid, 40), refs = [ref];
         if (group && ['seen', 'progress', 'fixed', 'closed'].indexOf(state) >= 0) {
-          var linked = await A.fs.collection('bugs').where('kid', '==', group).get();
+          var linked = await db.collection('bugs').where('kid', '==', group).get();
           refs = linked.docs.map(function (d) { return d.ref; });
           if (!refs.some(function (r) { return r.id === ref.id; })) refs.push(ref);
         }
-        for (var i = 0; i < refs.length; i++) await A.fs.runTransaction(function (tx) {
-          var r = refs[i], known = A.fs.doc('known/' + (group || r.id));
+        for (var i = 0; i < refs.length; i++) await db.runTransaction(function (tx) {
+          var r = refs[i], known = db.doc('known/' + (group || r.id));
           return Promise.all([tx.get(r), tx.get(known)]).then(function (snaps) {
             if (!snaps[0].exists) return;
             var old = snaps[0].data(), publicSnap = snaps[1];
             if (group && old.kid !== group) return;
             if (state === 'fixed' && old.st !== 'fixed' && !solution) throw new Error('A solution is required');
             if (state !== old.st) {
-              var letter = A.fs.collection('bugLetters/' + old.by + '/items').doc();
+              var letter = db.collection('bugLetters/' + old.by + '/items').doc();
               tx.set(letter, { report: r.id, ti: str(old.ti, 120), x: solution, st: state, t: serverTime() });
-              tx.set(A.fs.collection('bugThreads/' + r.id + '/items').doc(), { by: u.uid, a: 's', x: 'Status: ' + BUG_ST[state] + (solution ? '. ' + solution : ''), t: serverTime() });
+              tx.set(db.collection('bugThreads/' + r.id + '/items').doc(), { by: u.uid, a: 's', x: 'Status: ' + BUG_ST[state] + (solution ? '. ' + solution : ''), t: serverTime() });
             }
             var update = { st: state, note: solution, ut: serverTime(), uby: u.uid, responseAt: null };
             if (!group && state === 'seen') {
               update.kid = r.id;
-              if (!publicSnap.exists) tx.set(known, { ti: 'Confirmed issue ' + (r.id.indexOf('VIT-') === 0 ? r.id : 'VIT-' + r.id), x: '', st: 'inv', linked: true, t: serverTime(), ut: serverTime() });
+              if (!publicSnap.exists) tx.set(known, { ti: 'Confirmed issue ' + (/^(FR-)?VIT-/.test(r.id) ? r.id : 'VIT-' + r.id), x: '', st: 'inv', linked: true, t: serverTime(), ut: serverTime() });
             }
             if (publicSnap.exists && ['seen', 'progress', 'fixed', 'closed'].indexOf(state) >= 0)
               tx.update(known, { st: state === 'fixed' ? 'fixed' : state === 'closed' ? 'closed' : 'inv', linked: true, ut: serverTime() });
@@ -1457,17 +1480,18 @@
       } catch (e) { throw mapError(e); }
     },
     link: function (id, knownId) {
-      var u = A.auth && A.auth.currentUser, r = A.fs.doc('bugs/' + str(id, 40)), k = A.fs.doc('known/' + str(knownId, 40));
+      /* a report and the known bug it joins are of one database: a report of the Reach joins only the Reach's own */
+      var u = A.auth && A.auth.currentUser, db = bugFs(id), r = db.doc('bugs/' + str(id, 40)), k = db.doc('known/' + str(knownId, 40));
       if (!u) return Promise.reject(mapError({ code: 'unauthenticated' }));
-      return A.fs.runTransaction(function (tx) { return Promise.all([tx.get(r), tx.get(k)]).then(function (snaps) {
+      return db.runTransaction(function (tx) { return Promise.all([tx.get(r), tx.get(k)]).then(function (snaps) {
         if (!snaps[0].exists || !snaps[1].exists) throw new Error('Ticket or known bug not found');
         var d = snaps[0].data(), pub = snaps[1].data();
         if (d.kid && d.kid !== k.id) throw new Error('This ticket is already linked to another known bug');
         var state = pub.st === 'fixed' ? 'fixed' : pub.st === 'closed' ? 'closed' : 'seen';
         var note = state === 'fixed' ? (str(pub.x, 600) || 'The team has fixed this issue.') : '';
         if (state !== d.st) {
-          tx.set(A.fs.collection('bugLetters/' + d.by + '/items').doc(), { report: r.id, ti: str(d.ti, 120), x: note, st: state, t: serverTime() });
-          tx.set(A.fs.collection('bugThreads/' + r.id + '/items').doc(), { by: u.uid, a: 's', x: 'Status: ' + BUG_ST[state] + (note ? '. ' + note : ''), t: serverTime() });
+          tx.set(db.collection('bugLetters/' + d.by + '/items').doc(), { report: r.id, ti: str(d.ti, 120), x: note, st: state, t: serverTime() });
+          tx.set(db.collection('bugThreads/' + r.id + '/items').doc(), { by: u.uid, a: 's', x: 'Status: ' + BUG_ST[state] + (note ? '. ' + note : ''), t: serverTime() });
         }
         tx.update(r, { kid: k.id, st: state, note: note, ut: serverTime(), uby: u.uid, responseAt: null });
         tx.update(k, { linked: true, st: state === 'fixed' ? 'fixed' : state === 'closed' ? 'closed' : 'inv', ut: serverTime() });
@@ -1481,30 +1505,30 @@
       }, error);
     },
     thread: function (id) {
-      return A.fs.collection('bugThreads/' + str(id, 40) + '/items').orderBy('t').limit(200).get().then(function (q) {
+      return bugFs(id).collection('bugThreads/' + str(id, 40) + '/items').orderBy('t').limit(200).get().then(function (q) {
         return q.docs.map(function (s) { var d = s.data(); return { a: d.a, x: str(d.x, 2000), t: millis(d.t) }; });
       }, function (e) { throw mapError(e); });
     },
     reply: function (id, message, staff) {
       var u = A.auth && A.auth.currentUser, x = str(message, 2000).trim();
       if (!u || !x) return Promise.reject(mapError({ code: 'invalid-argument' }));
-      var ref = A.fs.doc('bugs/' + str(id, 40));
-      return A.fs.runTransaction(function (tx) { return tx.get(ref).then(function (snap) {
+      var db = bugFs(id), ref = db.doc('bugs/' + str(id, 40));
+      return db.runTransaction(function (tx) { return tx.get(ref).then(function (snap) {
         if (!snap.exists) throw new Error('Report not found');
-        var d = snap.data(), msg = A.fs.collection('bugThreads/' + ref.id + '/items').doc();
+        var d = snap.data(), msg = db.collection('bugThreads/' + ref.id + '/items').doc();
         tx.set(msg, { by: u.uid, a: staff ? 's' : 'p', x: x, t: serverTime() });
         if (staff) {
-          var letter = A.fs.collection('bugLetters/' + d.by + '/items').doc();
+          var letter = db.collection('bugLetters/' + d.by + '/items').doc();
           tx.set(letter, { report: ref.id, ti: str(d.ti, 120), x: x.slice(0, 1000), kind: 'reply', t: serverTime() });
           tx.update(ref, { st: d.st, note: str(d.note, 1000), ut: serverTime(), uby: u.uid, responseAt: null });
         } else tx.update(ref, { responseAt: serverTime() });
       }); }).then(function () {}, function (e) { throw mapError(e); });
     },
     staffGet: function (id) {
-      return A.fs.doc('bugStaff/' + str(id, 40)).get().then(function (s) { return s.exists ? s.data() : {}; }, function (e) { throw mapError(e); });
+      return bugFs(id).doc('bugStaff/' + str(id, 40)).get().then(function (s) { return s.exists ? s.data() : {}; }, function (e) { throw mapError(e); });
     },
     staffSave: function (id, d) {
-      return A.fs.doc('bugStaff/' + str(id, 40)).set({ priority: str(d.priority, 20), assignee: str(d.assignee, 100), notes: str(d.notes, 4000) }).then(function () {}, function (e) { throw mapError(e); });
+      return bugFs(id).doc('bugStaff/' + str(id, 40)).set({ priority: str(d.priority, 20), assignee: str(d.assignee, 100), notes: str(d.notes, 4000) }).then(function () {}, function (e) { throw mapError(e); });
     },
     /* the public Known bugs list: anyone reads it, admins add, change and remove entries */
     known: function () {
@@ -1536,14 +1560,15 @@
     /* with its screenshot, when it has one (a player may not delete a screenshot that is not there) */
     remove: function (id, img) {
       id = str(id, 40);
-      return A.fs.collection('bugThreads/' + id + '/items').get().then(async function (q) {
+      var db = bugFs(id);
+      return db.collection('bugThreads/' + id + '/items').get().then(async function (q) {
         for (var i = 0; i < q.docs.length; i += 400) {
-          var part = A.fs.batch(); q.docs.slice(i, i + 400).forEach(function (d) { part.delete(d.ref); }); await part.commit();
+          var part = db.batch(); q.docs.slice(i, i + 400).forEach(function (d) { part.delete(d.ref); }); await part.commit();
         }
-        var b = A.fs.batch();
-        b.delete(A.fs.doc('bugStaff/' + id));
-        b.delete(A.fs.doc('bugs/' + id));
-        if (img) b.delete(A.fs.doc('bugImg/' + id));
+        var b = db.batch();
+        b.delete(db.doc('bugStaff/' + id));
+        b.delete(db.doc('bugs/' + id));
+        if (img) b.delete(db.doc('bugImg/' + id));
         await b.commit();
       }).then(function () {}, function (e) { throw mapError(e); });
     }

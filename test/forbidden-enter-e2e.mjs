@@ -16,6 +16,8 @@
 import { readFileSync } from 'node:fs';
 import { player, open, ready, found, nav, until, check, finish, setClaims, text, clearEmulators, nationDoc, localNation, restGet, sleep, OUT, FS_HOST, PROJECT } from './lib.mjs';
 import { OUT as WALL } from '../tools/forbidden-rules.mjs';
+import { fileURLToPath } from 'node:url';
+import { serverBuildOf } from '../functions/build-id.js';
 
 const OWNER = { 'content-type': 'application/json', authorization: 'Bearer owner' };
 const FR = 'forbidden';
@@ -434,6 +436,20 @@ check('a report with no words is refused', await P.evaluate(() => !!document.que
 await P.fill('#fr-bug-what', 'The edict desk drew nothing at all.');
 await P.fill('#fr-bug-exp', 'An edict to decide.');
 await P.click('[data-act="fr-bug-sev"][data-v="blocked"]');
+/* 14b: a box round what is wrong and an arrow at it, dragged across the picture, which the team gets drawn in */
+const marksBox = () => P.$eval('#fr-bug-root .fr-bug-marks', e => { e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
+async function drag(tool, from, to) {
+  await P.click(`[data-act="fr-bug-tool"][data-v="${tool}"]`);
+  const b = await marksBox(), at = ([fx, fy]) => [b.x + b.w * fx, b.y + b.h * fy];
+  await P.mouse.move(...at(from)); await P.mouse.down();
+  await P.mouse.move(...at([(from[0] + to[0]) / 2, (from[1] + to[1]) / 2]), { steps: 4 }); await P.mouse.move(...at(to), { steps: 4 });
+  await P.mouse.up();
+}
+await drag('box', [0.2, 0.2], [0.6, 0.5]);
+await drag('arrow', [0.85, 0.85], [0.65, 0.58]);
+const drawn = await P.evaluate(() => ({ marks: window.EDICTUM_PROBE.fbr.FR_BUG.marks.map(m => m.k), rect: document.querySelectorAll('.fr-bug-marks rect').length, line: document.querySelectorAll('.fr-bug-marks line').length }));
+check('a box and an arrow are drawn on the picture, over it in the sheet', drawn.marks.join() === 'box,arrow' && drawn.rect === 1 && drawn.line === 1, JSON.stringify(drawn));
+await P.screenshot({ path: OUT + '/forbidden-bug-marks.png' });
 const shown = await P.evaluate(() => [...document.querySelectorAll('#fr-bug-env dt')].map(dt => dt.textContent + ': ' + dt.nextElementSibling.textContent).join('\n'));
 await P.click('[data-act="fr-bug-send"]');
 const tid = await until(async () => await P.evaluate(() => window.EDICTUM_PROBE.fbr.FR_BUG.sent || null), 25000);
@@ -451,6 +467,19 @@ const env14 = (f14 && f14.env.stringValue) || '', said = (f14 && f14.x.stringVal
 check('what the sheet listed is what was sent, line for line', env14 === shown, env14.slice(0, 120) + ' || ' + shown.slice(0, 120));
 check('the report carries the page, the words and how bad it is', /What happened:\nThe edict desk drew nothing at all\./.test(said)
   && /How bad: I can’t go on/.test(said) && f14.where.stringValue === 'issues', said.slice(0, 160));
+/* 14b: the server's own build is in the report, and it is this checkout's server source */
+const srvBuild = (/^Server: .* · build ([0-9a-f]{10})$/m.exec(env14) || [])[1];
+check('the report names the server’s own build, which is the server source it ran', srvBuild === serverBuildOf(fileURLToPath(new URL('../functions/', import.meta.url))), env14.split('\n').find(l => l.startsWith('Server')));
+const img14 = await frGet('bugImg/' + tid);
+const pink = !img14 ? -1 : await P.evaluate(async ([d, m, fx, fy]) => {
+  const im = new Image(); im.src = `data:${m};base64,${d}`; await im.decode();
+  const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+  const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+  const a = g.getImageData(Math.round(im.naturalWidth * fx) - 3, Math.round(im.naturalHeight * fy) - 3, 7, 7).data; let hit = 0;
+  for (let i = 0; i < a.length; i += 4) if (a[i] > 170 && a[i + 1] < 110 && a[i + 2] > 40 && a[i + 2] < 180) hit++;
+  return hit;
+}, [img14.fields.d.stringValue, img14.fields.m.stringValue, 0.4, 0.2]);
+check('and the box the tester drew is drawn into the picture the team is sent', pink > 0, String(pink));
 check('no token of this browser and nothing typed into the page is anywhere in it',
   !/TOKEN-SHOULD-NEVER-TRAVEL|SECRET-TYPED-LINE/.test(env14 + said + (f14.ti.stringValue || '')));
 check('the tester’s own list of reports names it by its number', await (async () => {
@@ -458,6 +487,62 @@ check('the tester’s own list of reports names it by its number', await (async 
   await until(async () => (await view(P)) === 'bugs', 15000);
   return await until(async () => (await text(P, '.bg-mine, main')).includes(String(tid)), 20000);
 })());
+
+/* ───────── 14b: the team's side, on the admin portal's Bug reports page (part 0, PR 14b) ─────────
+   A real player's report and the tester's are on one page, the Reach's tagged and filtered by where it came from.
+   The admin confirms it and marks it fixed with a note, from their own tab at home: all of it is written in the
+   Reach's own database, the letter that tells the tester with it, and the tester inside the Reach is told. The real
+   world's records hold none of it. */
+const realId = await Q.evaluate(() => window.claude.use('bugs').then(a => a.send({ ti: 'The trade page is slow', x: 'It takes a while to open.', where: 'trade', often: 'once', env: 'Game version: test', name: 'Passerland', reg: G.WAKE().REG.id }, null)));
+check('a real player reports a bug at home, as ever', /^VIT-[A-Z0-9]{5}$/.test(String(realId)) && !!(await defGet('bugs/' + realId)), String(realId));
+await goTo(O, 'admin-bugs');
+await until(async () => (await view(O)) === 'admin-bugs', 15000);
+const listed = () => O.evaluate(() => [...document.querySelectorAll('.adm-rep')].map(li => ({ t: li.querySelector('.bga-ti')?.textContent || '', fr: !!li.querySelector('.fr-bug-tag') })));
+const both = async () => { const l = await listed(); return l.some(x => x.t.startsWith(tid) && x.fr) && l.some(x => x.t.startsWith(realId) && !x.fr); };
+check('the portal lists the tester’s report beside the real one, wearing the Reach’s tag', await until(async () => {
+  if (await both()) return true;
+  const r = await O.$('[data-act="bga-refresh"]'); if (r && !(await r.isDisabled())) await r.click();
+  return false;
+}, 30000), JSON.stringify(await listed()));
+check('and the menu counts the new ones of both', await until(async () => /Bug reports 2/.test(await text(O, '.adm-nav-group[aria-label="Support"]')), 15000), await text(O, '.adm-nav-group[aria-label="Support"]'));
+await O.click('[data-act="bga-src"][data-src="fr"]');
+check('filtered to the Forbidden Reach, the tester’s report alone', await until(async () => { const l = await listed(); return l.length === 1 && l[0].t.startsWith(tid); }, 10000), JSON.stringify(await listed()));
+await O.click('[data-act="bga-src"][data-src="real"]');
+check('filtered to the real regions, the real one alone', await until(async () => { const l = await listed(); return l.length === 1 && l[0].t.startsWith(realId); }, 10000), JSON.stringify(await listed()));
+await O.click('[data-act="bga-src"][data-src="fr"]');
+await until(async () => (await listed()).length === 1, 10000);
+const card = await text(O, '.adm-rep');
+check('its card offers no Inspect and no public known bugs, and says where its answers go', !(await O.$('.adm-rep [data-act="admin-inspect"]')) && !(await O.$('.adm-rep [data-act="kba-from"]'))
+  && !(await O.$('.adm-rep [data-act="bga-link"]')) && /a test nation of the Forbidden Reach/.test(card) && /Testerland/.test(card), card.slice(0, 200));
+await O.click(`[data-act="bga-shot"][data-id="${tid}"]`);
+check('its picture loads from the Reach’s own database', await until(() => O.$eval('.bga-shot img', i => i.complete && i.naturalWidth > 0).catch(() => false), 20000));
+await O.screenshot({ path: OUT + '/forbidden-bug-portal.png', fullPage: true });
+const frList = path => fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/forbidden/documents/${path}`, { headers: OWNER }).then(r => r.json()).then(j => j.documents || []);
+const defList = path => fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/${path}`, { headers: OWNER }).then(r => r.json()).then(j => j.documents || []);
+await O.click(`[data-act="bga-st"][data-st="seen"][data-id="${tid}"]`);
+check('confirming it is written in the Reach, with the letter that tells the tester', await until(async () => (await frGet('bugs/' + tid))?.fields?.st?.stringValue === 'seen'
+  && (await frList(`bugLetters/${frUid}/items`)).some(d => d.fields.st?.stringValue === 'seen'), 20000));
+check('and lists it on the Reach’s own known bugs, never the public list', !!(await frGet('known/' + tid)) && !(await defGet('known/' + tid)));
+await O.fill(`#bga-n-${tid}`, 'Fixed in the next build. Thank you!');
+await O.click(`[data-act="bga-st"][data-st="fixed"][data-id="${tid}"]`);
+check('marking it fixed says so on the page', await until(async () => /is now marked Fixed, with your note/.test(await text(O, '.adm-main')), 20000), await text(O, '.adm-main'));
+const fixed14 = await until(async () => { const f = (await frGet('bugs/' + tid))?.fields; return f?.st?.stringValue === 'fixed' ? f : null; }, 20000);
+check('the report is fixed in the Reach, with the note and the admin who did it', !!fixed14 && /next build/.test(fixed14.note.stringValue) && fixed14.uby.stringValue === uidO);
+check('and the letter that tells the tester carries the note', (await frList(`bugLetters/${frUid}/items`)).some(d => d.fields.st?.stringValue === 'fixed' && /next build/.test(d.fields.x?.stringValue || '')));
+check('the real world’s records hold none of it: no report, no letter, no conversation, no known bug', !(await defGet('bugs/' + tid)) && !(await defGet('known/' + tid))
+  && (await defList(`bugLetters/${frUid}/items`)).length === 0 && (await defList(`bugThreads/${tid}/items`)).length === 0);
+check('and the real report is untouched', (await defGet('bugs/' + realId))?.fields?.st?.stringValue === 'new');
+/* the tester, still in the Reach, is told at their next load and reads the team's note on their own page */
+const toasts = p => p.evaluate(() => [...document.querySelectorAll('.toast')].map(t => t.textContent).join(' | '));
+await goTo(P, 'nation');
+await P.reload(); await ready(P);
+await until(async () => (await reg(P)) === FR && (await who(P)).in === true, 30000);
+check('the tester is told theirs is fixed', await until(async () => /Your bug report “.+” is now marked Fixed/.test(await toasts(P)), 25000), await toasts(P));
+await goTo(P, 'bugs');
+await until(async () => (await view(P)) === 'bugs', 15000);
+check('and their own page shows it Fixed, with the team’s note', await until(async () => { const t = await text(P, '.bg-mine'); return t.includes('Fixed ' + tid) && /The Edictum team.*Fixed in the next build/s.test(t); }, 20000), await text(P, '.bg-mine'));
+await P.screenshot({ path: OUT + '/forbidden-bug-fixed.png', fullPage: true });
+
 /* home again, and the button goes with the session */
 await goTo(P, 'forbidden');
 await until(async () => (await view(P)) === 'forbidden' && !!(await P.$('[data-act="fbr-leave"]')), 15000);

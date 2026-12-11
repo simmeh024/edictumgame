@@ -208,3 +208,42 @@ test('a tester’s bug report is the Reach’s own, numbered FR-VIT and its numb
   for (const who of ['player', 'test', 'admin']) await assertFails(send(C[who].def, 'FR-VIT-5K3P'), 'not in (default): ' + who);
   assert.equal((await fetch(rest('(default)', 'bugs/FR-VIT-5K3P'), { headers: OWNER })).status, 404);
 });
+
+/* The team's answer to it (part 0 PR 14b): an admin, from their own tab, sets its status and note in the Reach's own
+   database, with the letter that tells the tester and a line in its conversation, exactly as the portal does for a
+   real report in (default). The tester reads the letter; nobody else does, and the tester cannot answer themself. */
+test('the team answers a tester’s report in the Reach’s own database, and the letter that tells them is the Reach’s too', async () => {
+  const now = serverTimestamp(), id = 'FR-VIT-4F1X';
+  const b0 = writeBatch(C.test.fr);
+  b0.set(doc(C.test.fr, 'bugs/' + id), { by: 't1', ti: 'Nation: the desk drew nothing', x: 'What happened:\nNothing.', where: 'issues', often: 'once',
+    env: 'Report: The Forbidden Reach', t: now, st: 'new', name: 'Testerland', reg: FR_REGION, img: true });
+  b0.set(doc(C.test.fr, 'bugImg/' + id), { d: 'AAAA', m: 'image/webp', w: 800, h: 600, by: 't1' });
+  b0.set(doc(C.test.fr, 'blimits/t1'), { b: now });
+  b0.set(doc(C.test.fr, 'bugTicketKeys/' + id), { t: now });
+  await assertSucceeds(b0.commit());
+  const answer = (as, st, note, uby) => {
+    const b = writeBatch(as);
+    b.update(doc(as, 'bugs/' + id), { st, note, ut: serverTimestamp(), uby, responseAt: null });
+    b.set(doc(collection(as, 'bugLetters/t1/items')), { report: id, ti: 'Nation: the desk drew nothing', x: note, st, t: serverTimestamp() });
+    b.set(doc(collection(as, 'bugThreads/' + id + '/items')), { by: uby, a: 's', x: 'Status: ' + st + (note ? '. ' + note : ''), t: serverTimestamp() });
+    return b.commit();
+  };
+  await assertFails(answer(C.test.fr, 'fixed', 'I fixed it myself.', 't1'), 'a tester does not answer their own report');
+  await assertFails(answer(C.holderTest.fr, 'fixed', 'Fixed.', 't7'), 'nor does another tester');
+  await assertFails(answer(C.admin.fr, 'fixed', '', 'ad'), 'fixed needs a note, as at home');
+  await assertSucceeds(answer(C.admin.fr, 'seen', '', 'ad'), 'the team confirms it');
+  await assertSucceeds(answer(C.admin.fr, 'fixed', 'Fixed in the next build.', 'ad'), 'and marks it fixed, with a note');
+  const letters = await assertSucceeds(getDocs(collection(C.test.fr, 'bugLetters/t1/items')));
+  assert.deepEqual(letters.docs.map(d => d.get('st')).sort(), ['fixed', 'seen'], 'the tester reads both letters');
+  assert.ok(letters.docs.some(d => d.get('x') === 'Fixed in the next build.'), 'with the team’s note');
+  await assertSucceeds(getDocs(collection(C.test.fr, 'bugThreads/' + id + '/items')), 'and the conversation');
+  await assertFails(getDocs(collection(C.holderTest.fr, 'bugLetters/t1/items')), 'another tester reads none of it');
+  /* a reply from the team, a staff note and the Reach's own known bug: the team's, in the Reach */
+  await assertSucceeds(setDoc(doc(C.admin.fr, 'bugStaff/' + id), { priority: 'High', assignee: 'Yalchen', notes: 'Desk empties after a reload.' }));
+  await assertFails(getDoc(doc(C.test.fr, 'bugStaff/' + id)), 'which the tester never sees');
+  await assertSucceeds(setDoc(doc(C.admin.fr, 'known/' + id), { ti: 'Confirmed issue ' + id, x: '', st: 'fixed', linked: true, t: serverTimestamp(), ut: serverTimestamp() }));
+  await assertSucceeds(getDoc(doc(C.test.fr, 'known/' + id)), 'the Reach’s own known bugs, which its testers read');
+  /* none of it is in the real world's records */
+  for (const p of ['bugs/' + id, 'known/' + id, 'bugStaff/' + id]) assert.equal((await fetch(rest('(default)', p), { headers: OWNER })).status, 404, p);
+  assert.equal(((await (await fetch(rest('(default)', 'bugLetters/t1/items'), { headers: OWNER })).json()).documents || []).length, 0);
+});

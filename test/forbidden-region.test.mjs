@@ -183,8 +183,14 @@ test('the way in is the admin’s alone, and the observing tab reads the Reach�
 test('the shim sends an observing tab to the Reach’s database, and only that tab', () => {
   assert.match(shim, /function observingFr\(\) \{ return SS\.get\(SS_OBSERVE\) === FR_REGION && !pviewing\(\); \}/, 'it knows the tab is observing the Reach');
   assert.match(shim, /if \(observingFr\(\)\) \{\n      var frFs = E\.frDb\(app\);\n      if \(frFs\) \{ A\.fs = fs = frFs; A\.dbPath = FR_REGION; \}\n    \}/, 'and then reads it through PR 4’s handle');
-  /* PR 6 adds the second: a tab in the Reach itself, on the test account's own Firebase app (test/forbidden-enter.test.mjs) */
-  assert.equal((shim.match(/E\.frDb\(/g) || []).length, 2, 'the two calls, both in boot');
+  /* PR 6 adds the second: a tab in the Reach itself, on the test account's own Firebase app (test/forbidden-enter.test.mjs).
+     PR 14b adds the bug desk's two: an admin's own tab reads and answers the Reach's bug reports in the Reach's database
+     (bugFs and list(more, 'fr'); test/forbidden-bug.test.mjs), each only from a tab on (default), and only when the
+     portal's Bug reports page asks: the admin's game asks it nothing before that (test/forbidden-region-e2e.mjs) */
+  const frCalls = shim.match(/[^\n]*E\.frDb\([^\n]*/g) || [];
+  assert.equal(frCalls.length, 4, 'the two calls in boot and the bug desk’s two');
+  assert.equal(frCalls.filter(l => /A\.dbPath === '\(default\)' && E\.frDb\(A\.app\)/.test(l)).length, 2, 'the bug desk’s, each from a tab on (default) alone');
+  assert.ok(frCalls.some(l => /function bugFs\(id\)/.test(l)) && frCalls.some(l => /var fr = where === 'fr'/.test(l)), 'in bugFs and in the Reach’s page of reports');
   /* the REST reads name the same database, so a count never answers from the real world while the rest of the tab
      reads the Reach */
   assert.doesNotMatch(shim, /databases\/\(default\)\/documents/, 'no read is pinned to (default) any more');
@@ -195,6 +201,6 @@ test('the shim sends an observing tab to the Reach’s database, and only that t
   assert.ok(shim.indexOf('if (observingFr()) {') < shim.indexOf('enablePersistence('), 'the database is picked before the cache is prepared');
   assert.match(shim, /EDICTUM_PERSISTENCE !== false && A\.dbPath === '\(default\)'/, 'and the cache is the real database’s alone');
   assert.equal((shim.match(/enablePersistence\(/g) || []).length, 1, 'one offline cache, and it is never the Reach’s');
-  /* and nothing else of the game reaches for it: the admin's observer is the only reader, through the shim */
-  assert.equal(/frDb\s*\(/.test(game), false, 'the game itself never calls frDb: the shim does it once, in boot');
+  /* and nothing else of the game reaches for it: the admin's observer and the bug desk are its only readers, through the shim */
+  assert.equal(/frDb\s*\(/.test(game), false, 'the game itself never calls frDb: the shim does');
 });
