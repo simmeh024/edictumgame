@@ -249,6 +249,9 @@
   NX_KEYS.pdk = 1;
   /* the works the builders finished lately, for the bell (game/edictum.html, the section "works done") */
   NX_KEYS.wd = 1;
+  /* the most divisions (provinces, states …) the land has ever had room for, and when, for the bell's "room for one more"
+     (game/edictum.html, "provinces: suggested borders") */
+  NX_KEYS.prm = 1;
   /* the National Research Programme's scientific record, letters and mandate initiatives (nrx); its technologies,
      credits and laboratory (nrp) stay shared, since the save permit, the referee and the currency job read them */
   NX_KEYS.nrx = 1;
