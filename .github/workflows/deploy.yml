@@ -18,6 +18,8 @@
 #                                      train off, so every merge deploys
 #   variable TRAIN_BELL                optional: on starts the bell (functions/train-bell.js; needs the secret
 #                                      GITHUB_TRAIN_TOKEN in Firebase first, README.md, the release train)
+#   variable SW_CACHE                  optional: off builds the service worker without its cache (src/push-sw.js), which
+#                                      deletes the cache in every browser it reaches: the kill switch (deploy now after)
 # Without the first two, the workflow says so and skips the deploy, so the run stays green.
 # Only main's newest commit deploys (scripts/deploy-newest.mjs): an older commit's run, such as a re-run of an earlier
 # failed deploy, is skipped with a warning, so it cannot put an older build live over a newer one.
@@ -113,6 +115,8 @@ jobs:
 
       - name: Build public/
         if: steps.settings.outputs.ready == 'true' && steps.newest.outputs.go == 'true' && steps.train.outputs.go == 'true'
+        env:
+          SW_CACHE: ${{ vars.SW_CACHE }}
         run: python3 build.py --site-url "${SITE_URL:-https://$PROJECT_ID.web.app}"
 
       # The Forbidden Reach's own Firestore database, forbidden (docs/forbidden-reach.md, PR 3): its rules go out with the

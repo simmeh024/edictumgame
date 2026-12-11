@@ -221,6 +221,28 @@ def fail(msg):
     sys.exit('build.py: ' + msg)
 
 
+# the files the service worker may serve from its cache: the same rule as FIXED in src/push-sw.js (test/sw-cache.test.mjs
+# holds them together). Only files whose name settles their content: hashed assets, fonts and the versioned SDK.
+SW_FIXED = re.compile(r'^/assets/(?:fonts/)?[\w.-]+\.[0-9a-f]{10}\.(?:js|css|woff2)$|^/vendor/firebase/[0-9][\w.-]*/[\w.-]+\.js$', re.ASCII)
+
+
+def service_worker(out, build, cache, core):
+    """src/push-sw.js with this build written into its CFG: the build's id, whether it keeps a cache (SW_CACHE=off at
+    deploy: the kill switch, a worker that deletes its caches and serves nothing), the files every player loads (core)
+    and every file of the build it may cache (all), as addresses."""
+    files = sorted('/' + os.path.relpath(os.path.join(d, f), out).replace(os.sep, '/') for d, _, fs in os.walk(out) for f in fs)
+    files = [u for u in files if SW_FIXED.match(u)]
+    missing = [u for u in core if u not in files]
+    if missing:
+        fail('the service worker\'s core files are not among those it may cache: %s' % ', '.join(missing))
+    src = read(os.path.join(SRC, 'push-sw.js'))
+    m = re.search(r'/\*CFG\*/.*?/\*CFG\*/', src)
+    if not m:
+        fail('src/push-sw.js no longer marks its CFG')
+    cfg = {'b': build, 'cache': bool(cache), 'core': core if cache else [], 'all': files if cache else []}
+    return src[:m.start()] + '/*CFG*/' + json.dumps(cfg, separators=(',', ':')) + '/*CFG*/' + src[m.end():]
+
+
 def read(path, mode='r'):
     with open(path, mode, **({} if 'b' in mode else {'encoding': 'utf-8'})) as f:
         return f.read()
@@ -444,6 +466,8 @@ def main():
     args = ap.parse_args()
     minify = not args.no_minify
     site = args.site_url.strip().rstrip('/')
+    # the service worker's cache (src/push-sw.js): on unless the repository variable SW_CACHE is off at deploy
+    sw_cache = os.environ.get('SW_CACHE', '').strip().lower() != 'off'
     if site and not site.startswith(('https://', 'http://')):
         fail('--site-url must start with https://')
     out = os.path.abspath(args.out)
@@ -470,7 +494,7 @@ def main():
             elif f == name:
                 fail('node_modules/firebase/%s is missing' % f)
     for f in ('favicon.svg', 'apple-touch-icon.png', 'og.png', 'privacy.html', 'privacidad.html', 'terms.html', 'terminos.html', 'discord.html', 'mail.html',
-              'pricing.html', 'precios.html', 'refunds.html', 'reembolsos.html', 'push-sw.js'):
+              'pricing.html', 'precios.html', 'refunds.html', 'reembolsos.html'):
         # served as /privacy, /privacidad, /terms, /terminos, /discord, /mail, /pricing, /precios, /refunds, /reembolsos
         if f.endswith('.html'):
             write(os.path.join(out, f), with_csp(read(os.path.join(SRC, f))))
@@ -601,6 +625,8 @@ def main():
         '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">',
         '<!-- Edictum: built by build.py from game/edictum.html (sha256 %s) with Firebase %s -->' % (stamp, ver),
         '<meta name="edictum-build" content="%s">' % BUILD_MARK,
+        # whether the page registers the service worker for its cache (src/shim.js, swStart): off with SW_CACHE=off
+        '<meta name="edictum-sw" content="%d">' % (1 if sw_cache else 0),
         '<style>html{background:#e8eeeb;color-scheme:light}body{margin:0;background:inherit;font:14px system-ui}'
         'html[data-theme="dark"]{background:#0c1615;color-scheme:dark}'
         '@media(prefers-color-scheme:dark){html:not([data-theme="light"]){background:#0c1615;color-scheme:dark}}'
@@ -636,6 +662,11 @@ def main():
     page = with_csp(page.replace(BUILD_MARK, build))
     write(os.path.join(out, 'index.html'), page)
     write(os.path.join(out, 'version.json'), json.dumps({'b': build}) + '\n')
+    # The service worker, with this build's files written in (src/push-sw.js; Operation Initium Maxima idea 17): the
+    # ones every player loads (the Firebase SDK, maps, story text, game, adapter, stylesheet and preloaded fonts) and
+    # every file of the build it may cache. It changes with every build, so each deploy installs it anew.
+    write(os.path.join(out, 'push-sw.js'), service_worker(out, build, sw_cache,
+          [vendor + n for n in SDK] + [maps_url] + ([content_url] if content_url else []) + [js_url, shim_url, css_url] + preload))
     write(os.path.join(out, '404.html'), with_csp(NOT_FOUND))
     size = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(out) for f in fs)
     kb = lambda url: '%d KB, %d KB gzipped' % (os.path.getsize(os.path.join(out, url.lstrip('/'))) // 1024,

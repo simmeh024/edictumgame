@@ -3,7 +3,7 @@
 //
 //   node test/perf/baseline.mjs --pub <build> [--pub-b <other build>] [--runs 10] [--profiles phone,desktop]
 //        [--scenarios cold,warm,deploy] [--out file.json] [--window 15000] [--settle 5000] [--timeout 120000]
-//        [--max-busy 60] [--busy-wait 60000] [--tmp <dir>] [--keep] [--chrome <chrome-headless-shell>]
+//        [--max-busy 60] [--busy-wait 60000] [--tmp <dir>] [--keep] [--chrome <chrome-headless-shell>] [--sw]
 //   npm run perf:baseline -- --pub public
 //
 // It serves the build itself without Firebase configuration, so the game runs in its local mode (no backend; the
@@ -12,6 +12,10 @@
 // profile: cold (a first visit, empty browser: the front page), warm (a returning player, everything cached) and
 // deploy (a returning player right after a deploy: everything cached but game.js, which has a new name). With
 // --pub-b the two builds take turns run by run and the difference is printed.
+// --sw (idea 17): a build with the service worker's cache (meta edictum-sw 1) registers it at once, the warm browser
+// waits for its cache, and deploy starts from a browser where the new build's worker was installed while the old page
+// was open (as the page does before its reload, src/shim.js swPrep), so it measures that reload. Build the same commit
+// with SW_CACHE=off for --pub and without it for --pub-b to see what the cache changes.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -46,6 +50,7 @@ function parseArgs(argv) {
     else if (a === '--profiles') o.profiles = v(); else if (a === '--scenarios') o.scenarios = v(); else if (a === '--out') o.out = v();
     else if (a === '--window') o.window = Number(v()); else if (a === '--settle') o.settle = Number(v()); else if (a === '--timeout') o.timeout = Number(v());
     else if (a === '--max-busy') o.maxBusy = Number(v()); else if (a === '--busy-wait') o.busyWait = Number(v()); else if (a === '--tmp') o.tmp = v(); else if (a === '--keep') o.keep = true; else if (a === '--chrome') o.chrome = v();
+    else if (a === '--sw') o.sw = true;
     else if (a === '-h' || a === '--help') { o.help = true; } else throw new Error('unknown option ' + a);
   }
   return o;
@@ -74,6 +79,7 @@ const round = (x, d = 0) => x == null || !Number.isFinite(x) ? null : Math.round
 // script, begins) and state 'done' (start-up settled; in local mode once /__/firebase/init.json is found missing).
 // "shown" is two frames after the first render: the game's page is on screen.
 const INIT = `(() => {
+  ${opt.sw ? 'window.EDICTUM_SW_CACHE = 1; window.EDICTUM_SW_AFTER = 0;' : ''}
   if (window.top !== window || window.__im) return;
   const M = window.__im = { t: {}, s: {}, lt: [], lcp: null, lcpWhat: '', cls: 0, errs: [] };
   const now = () => Math.round(performance.now() * 10) / 10;
@@ -128,7 +134,7 @@ function buildInfo(key, dir) {
   for (const a of Object.values(assets)) a.bytes = fs.statSync(path.join(dir, a.file)).size;
   let build = '';
   try { build = JSON.parse(fs.readFileSync(path.join(dir, 'version.json'), 'utf8')).b; } catch (e) { /* an older build */ }
-  return { key, dir, build, assets };
+  return { key, dir, build, assets, sw: html.includes('<meta name="edictum-sw" content="1">') };
 }
 // "Right after a deploy": the build with game.<hash>.js under a new name, index.html pointing at it (and its
 // Content-Security-Policy hash of the loader script made again, or the browser would refuse the changed script).
@@ -147,6 +153,16 @@ function makeDeploy(b, dir) {
     out = out.split(h0).join(h1);
   });
   fs.mkdirSync(path.join(dir, 'assets'), { recursive: true });
+  /* with the service worker's cache (--sw): a new build, as a deploy makes it, in the page, version.json and the worker */
+  if (opt.sw && b.sw && b.build) {
+    const nb = sha(b.build + ':deploy').slice(0, 12), sw = fs.readFileSync(path.join(b.dir, 'push-sw.js'), 'utf8');
+    const m = sw.match(/\/\*CFG\*\/(.*?)\/\*CFG\*\//), cfg = JSON.parse(m[1]), swap = u => u === old ? fresh : u;
+    out = out.split(`<meta name="edictum-build" content="${b.build}">`).join(`<meta name="edictum-build" content="${nb}">`);
+    const next = { ...cfg, b: nb, core: cfg.core.map(swap), all: cfg.all.map(swap) };
+    fs.writeFileSync(path.join(dir, 'push-sw.js'), sw.replace(m[0], '/*CFG*/' + JSON.stringify(next) + '/*CFG*/'));
+    fs.writeFileSync(path.join(dir, 'version.json'), JSON.stringify({ b: nb }) + '\n');
+    b.deployBuild = nb;
+  }
   fs.writeFileSync(path.join(dir, 'index.html'), out);
   const to = path.join(dir, fresh);
   fs.copyFileSync(path.join(b.dir, old), to); /* a copy, never a link: the build folder stays as it is */
@@ -252,6 +268,7 @@ async function prime(srv, b, prof, ls, dir) {
       await s.send('Page.addScriptToEvaluateOnNewDocument', { source: INIT });
       const { st } = await loadAndWait(s, srv.url, { after: visit === 1 ? 1000 : 3000, timeout: 90000 });
       if (!st || st.shown == null) throw new Error(`priming ${b.key}/${prof.key}: the game was not shown on visit ${visit}`);
+      if (visit === 1 && opt.sw && b.sw) await until(s, SW_IN, 60000, 'the service worker\'s cache');
       if (visit === 1) {
         try { await until(s, `!!(localStorage.getItem('edictum.rv') && localStorage.getItem('edictum.fonts'))`, 20000, 'rivers and fonts'); }
         catch (e) { log(`  note: ${b.key}/${prof.key}: the game did not keep its rivers and fonts within 20 s`); }
@@ -260,6 +277,24 @@ async function prime(srv, b, prof, ls, dir) {
       }
     } finally { await br.close(); }
   }
+}
+/* the service worker controls the page and holds game.js (--sw) */
+const SW_IN = `(async () => !!navigator.serviceWorker.controller && (await (await caches.open('ed-assets')).keys()).some(r => /\\/assets\\/game\\./.test(r.url)))()`;
+/* The deploy browser for --sw: the warm one, after one more visit on which the old page stays open while the new build
+   goes live and its worker installs (it downloads the new game.js, and compiles it as it caches it), as an open tab
+   does before it reloads for a deploy. Nothing of the new build runs here: the measured run is its first. */
+async function primeDeploy(srv, b, prof, from, dir) {
+  fs.cpSync(from, dir, { recursive: true });
+  srv.setThrottle({}); srv.useOverlay(false);
+  const { br, s } = await open(dir, prof, { cpu: false });
+  try {
+    await s.send('Page.addScriptToEvaluateOnNewDocument', { source: INIT });
+    const { st } = await loadAndWait(s, srv.url, { after: 1000, timeout: 90000 });
+    if (!st || st.shown == null) throw new Error(`priming the deploy for ${b.key}/${prof.key}: the game was not shown`);
+    srv.useOverlay(true);
+    await s.eval(`navigator.serviceWorker.getRegistration('/').then(r => r.update()).then(() => 1)`, 60000);
+    await until(s, `(async () => { const r = await (await caches.open('ed-meta')).match('/__ed/state'); return !!r && (await r.json()).b === ${JSON.stringify(b.deployBuild)}; })()`, 120000, 'the new build\'s worker');
+  } finally { await br.close(); srv.useOverlay(false); }
 }
 function dirMB(d) { let n = 0; const w = x => { for (const e of fs.readdirSync(x, { withFileTypes: true })) { const f = path.join(x, e.name); if (e.isDirectory()) w(f); else try { n += fs.statSync(f).size; } catch (er) {} } }; try { w(d); } catch (e) {} return Math.round(n / 1048576); }
 
@@ -300,7 +335,7 @@ async function measure(b, srv, profKey, scen, round_, sessionDir) {
   const prof = PROFILES[profKey];
   const dir = path.join(sessionDir, `run-${b.key}-${profKey}-${scen}-${round_}`);
   if (scen === 'cold') fs.mkdirSync(dir, { recursive: true });
-  else fs.cpSync(templates.get(b.key + '/' + profKey), dir, { recursive: true });
+  else fs.cpSync(templates.get(b.key + '/' + profKey + (scen === 'deploy' && templates.has(b.key + '/' + profKey + '/deploy') ? '/deploy' : '')), dir, { recursive: true });
   /* the machine's load just before: up to --busy-wait ms for other work to fall below --max-busy % (0: never wait) */
   let bg = null, waited = 0;
   for (;;) { const c0 = cpuTimes(); await sleep(500); bg = busy(c0, cpuTimes()); if (!opt.maxBusy || bg <= opt.maxBusy || waited >= opt.busyWait) break; waited += 500; }
@@ -414,6 +449,11 @@ async function main() {
       const dir = path.join(sessionDir, `tpl-${b.key}-${p}`), t = Date.now();
       await prime(srv[b.key], b, { ...PROFILES[p], key: p }, ls, dir);
       templates.set(b.key + '/' + p, dir);
+      if (opt.sw && b.sw && b.deployBuild && scenarios.includes('deploy')) {
+        const dd = path.join(sessionDir, `tpl-${b.key}-${p}-deploy`);
+        await primeDeploy(srv[b.key], b, { ...PROFILES[p], key: p }, dir, dd);
+        templates.set(b.key + '/' + p + '/deploy', dd);
+      }
       log(`warm browser for ${b.key}/${p} ready (${dirMB(dir)} MB, ${((Date.now() - t) / 1000).toFixed(0)} s)`);
     }
   }
