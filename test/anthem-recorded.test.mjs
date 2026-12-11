@@ -6,8 +6,9 @@ import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { AN, anRecSettle } from '../functions/anthem-rules.js';
+import { gameSource } from '../game/source.mjs';
 
-const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 const build = readFileSync(new URL('../build.py', import.meta.url), 'utf8');
 const civic = readFileSync(new URL('../functions/civic.js', import.meta.url), 'utf8');
 const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.ok(i >= 0 && j > i, `source has ${a} … ${b}`); return src.slice(i, j); };

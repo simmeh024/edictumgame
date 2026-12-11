@@ -14,8 +14,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { gameSource } from '../game/source.mjs';
 
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 const from = (start, end) => { const at = html.indexOf(start); assert.ok(at >= 0, start); return html.slice(at, html.indexOf(end, at) + end.length); };
 const TIER = { b: 10, s: 25, g: 50, p: 100, x: 200, o: 500 };
 const ctx = vm.createContext({ clamp: (v, a, b) => Math.min(b, Math.max(a, v)), achPoints: n => (n && n.pts) || 0 });

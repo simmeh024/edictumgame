@@ -6,8 +6,9 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { gameSource } from '../game/source.mjs';
 
-const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 const i = src.indexOf("const LAND_LOCAL='there is no Firebase configuration'"), j = src.indexOf('function landWaitMsg(', i);
 assert.ok(i > 0 && j > i, 'LAND_LOCAL … landWait sit together');
 function kit({ host = 'edictumgame.com', mode = 'world', heard = 0, E } = {}) {

@@ -7,8 +7,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { RC_AMB, RC_SHARED, rcShared, rcMayUse } from '../functions/regionchat.js';
+import { gameSource } from '../game/source.mjs';
 
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 const rules = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
 const letters = fs.readFileSync(new URL('../functions/letters.js', import.meta.url), 'utf8');
 const between = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); assert.ok(i >= 0 && j > i, a + ' is in the game'); return html.slice(i, j); };

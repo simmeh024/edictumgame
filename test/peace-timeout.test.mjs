@@ -5,8 +5,9 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { gameSource } from '../game/source.mjs';
 
-const GAME = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const GAME = gameSource();
 const H = 3600000;
 const constOf = name => { const m = new RegExp('\\b' + name + '=(\\d+)\\*3600000\\b').exec(GAME); assert.ok(m, name); return Number(m[1]) * H; };
 const PEACE_AUTO_MS = constOf('PEACE_AUTO_MS'), TRUCE_MS = constOf('TRUCE_MS');

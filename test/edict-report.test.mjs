@@ -2,8 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { gameSource } from '../game/source.mjs';
 
-const src = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 const start = src.indexOf("document.addEventListener('click',async e=>{\n  const b=e.target.closest&&e.target.closest('[data-act=\"edict-report-send\"]')");
 const end = src.indexOf('function bgVersion()', start);
 assert.ok(start >= 0 && end > start);

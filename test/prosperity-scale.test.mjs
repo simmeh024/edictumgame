@@ -8,8 +8,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {parse} from 'acorn';
+import { gameSource } from '../game/source.mjs';
 
-const source = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const source = gameSource();
 const code = source.slice(source.indexOf('<script>') + 8, source.lastIndexOf('</script>'));
 const functions = new Map();
 (function walk(node) {

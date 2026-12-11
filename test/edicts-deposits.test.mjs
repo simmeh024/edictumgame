@@ -4,8 +4,9 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import { gameSource } from '../game/source.mjs';
 
-const source=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+const source=gameSource();
 /* the section runs to the next one: the hundred and fifty edicts after it, then the browser tab */
 const START='/* ───────── thirty edicts that find iron, oil or timber',END='\n/* ───────── ';
 

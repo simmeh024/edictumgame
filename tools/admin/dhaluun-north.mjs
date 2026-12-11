@@ -3,6 +3,7 @@ import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {decodeNation} from './dhaluun-event.mjs';
+import { gameSource } from '../../game/source.mjs';
 const require=createRequire(new URL('../../functions/package.json',import.meta.url));
 const {initializeApp,applicationDefault}=require('firebase-admin/app');
 const {getFirestore,FieldValue}=require('firebase-admin/firestore');
@@ -14,7 +15,7 @@ export async function planNorth(rows,base){
  try{
   const page=await browser.newPage();await page.route('**/*',r=>r.request().url()==='https://edictum.invalid/'?r.fulfill({contentType:'text/html',body:'<div id="app"></div>'}):r.abort());await page.goto('https://edictum.invalid/');
   await page.evaluate(()=>{localStorage.setItem('statehood.nation.v1',JSON.stringify({name:'Planner',reg:'cloudspine'}));window.EDICTUM_PROBE=g=>window.G=g;});
-  const html=fs.readFileSync(new URL('../../game/edictum.html',import.meta.url),'utf8'),script=html.slice(html.indexOf('<script>')+8,html.lastIndexOf('</script>'));
+  const html=gameSource(),script=html.slice(html.indexOf('<script>')+8,html.lastIndexOf('</script>'));
   await page.addScriptTag({content:script.replace("if(hot&&typeof hot.ready==='function')hot.ready(start);else start((hot&&hot.data)||{});",'/* Plan only: no connection or nation saves. */')});
   return await page.evaluate(({rows,base,h,b})=>{
    const P=window.EDICTUM_PROBE;P.dhaluun.load(rows);P.dhaluunWall.install(base);const T=G.territory(),i=T.byId[base.by],old=P.dhaluunWall.cities(base.by),north=P.dhaluunNorth.plan(),haalesh={v:1,t:north.t,h,b};

@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gameSource } from '../game/source.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url))), PUB = path.join(ROOT, 'public');
 if (!fs.existsSync(path.join(PUB, 'index.html'))) throw new Error('build the site first: python3 build.py');
@@ -23,7 +24,7 @@ const server = http.createServer((q, r) => {
 });
 await new Promise(res => server.listen(0, '127.0.0.1', res));
 const BASE = `http://127.0.0.1:${server.address().port}/`;
-const html = fs.readFileSync(path.join(ROOT, 'game', 'edictum.html'), 'utf8');
+const html = gameSource();
 const V3 = +html.match(/const GAMES_V3=(\d+)/)[1], WEEK = 7 * 864e5, EPOCH = Date.UTC(2026, 0, 5);
 const at = e => EPOCH + e * WEEK + 2 * 864e5 + 3 * 3600e3;
 

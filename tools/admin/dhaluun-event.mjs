@@ -4,6 +4,7 @@ import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {nationText} from '../../functions/nationtext.js';
+import { gameSource } from '../../game/source.mjs';
 const require=createRequire(new URL('../../functions/package.json',import.meta.url));
 const {initializeApp,applicationDefault}=require('firebase-admin/app');
 const {getFirestore,Timestamp,FieldValue}=require('firebase-admin/firestore');
@@ -22,7 +23,7 @@ export async function planEvent(rows,{now=Date.now()}={}){
     await page.route('**/*',r=>r.request().url()==='https://edictum.invalid/'?r.fulfill({contentType:'text/html',body:'<div id="app"></div>'}):r.abort());
     await page.goto('https://edictum.invalid/');
     await page.evaluate(now=>{localStorage.setItem('statehood.nation.v1',JSON.stringify({name:'Planner',reg:'cloudspine'}));window.EDICTUM_PROBE=g=>{window.G=g;};Date.now=()=>now;},now);
-    const html=fs.readFileSync(new URL('../../game/edictum.html',import.meta.url),'utf8');
+    const html=gameSource();
     const script=html.slice(html.indexOf('<script>')+8,html.lastIndexOf('</script>'));
     const boot="if(hot&&typeof hot.ready==='function')hot.ready(start);else start((hot&&hot.data)||{});";
     if(!script.includes(boot))throw new Error('The game boot marker changed; update the event planner.');

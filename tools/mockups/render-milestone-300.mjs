@@ -4,8 +4,9 @@
 //   node tools/mockups/render-milestone-300.mjs
 // Output: tools/mockups/milestone-300.html (self-contained; open it).
 import {readFileSync, writeFileSync} from 'node:fs';
+import { gameSource } from '../../game/source.mjs';
 
-const game = readFileSync(new URL('../../game/edictum.html', import.meta.url), 'utf8');
+const game = gameSource();
 
 /* one function, by name, from the game source: from "function name(" to its matching brace */
 function slice(name) {

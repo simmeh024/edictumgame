@@ -2,7 +2,8 @@
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-const src=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+import { gameSource } from '../game/source.mjs';
+const src=gameSource();
 const line=src.split('\n').find(l=>l.startsWith('const weekStart='));
 const weekStart=new Function(line+';return weekStart;')();
 const U=(y,m,d,h,mi=0)=>Date.UTC(y,m-1,d,h,mi);

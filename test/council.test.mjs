@@ -11,8 +11,9 @@ import {
   wacRefresh, wacNote, council, councilAdmin, resetCouncil, isCouncilOp
 } from '../functions/council.js';
 import { RC_WAC, rcShared, rcMayUse } from '../functions/regionchat.js';
+import { gameSource } from '../game/source.mjs';
 
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 const rules = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
 const civic = fs.readFileSync(new URL('../functions/civic.js', import.meta.url), 'utf8');
 const admin = fs.readFileSync(new URL('../functions/admin.js', import.meta.url), 'utf8');

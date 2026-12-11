@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { WARM } from './warm.js';
 import { Timestamp, FieldValue } from 'firebase-admin/firestore';
 import { getFirestore, defaultDb, isTestCaller, inCaller } from './db.js';
 import { getAuth } from 'firebase-admin/auth';
@@ -57,7 +58,7 @@ function address(raw) {
 }
 /* run in its caller's context (functions/db.js): a Forbidden Reach test account's call reads and writes the Reach's
    own database, anyone else's (default) */
-export const accounts = onCall({ region: 'europe-west1', maxInstances: 10, memory: '256MiB' }, inCaller(async req => {
+export const accounts = onCall({ region: 'europe-west1', minInstances: WARM, maxInstances: 10, memory: '256MiB' }, inCaller(async req => {
   // the stop-these-letters link in every letter (src/mail.html) works without signing in
   if (req.data && req.data.op === 'mail' && req.data.step === 'unsub') return mailUnsub(req.data);
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');

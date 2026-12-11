@@ -7,8 +7,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { gameSource } from '../game/source.mjs';
 
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 const START = '/* provinces, round two (16 November 2026)', END = '/* provinces, round two: end */';
 const at = html.indexOf(START), end = html.indexOf(END, at);
 assert.ok(at > 0 && end > at, 'the section beside the other province achievements');

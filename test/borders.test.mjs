@@ -6,8 +6,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import * as R from '../functions/border-rules.js';
+import { gameSource } from '../game/source.mjs';
 
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 function constOf(name) {
   const at = html.indexOf('const ' + name + '=');
   assert.ok(at >= 0, name + ' is found');

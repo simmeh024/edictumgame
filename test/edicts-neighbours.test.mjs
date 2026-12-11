@@ -7,8 +7,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { gameSource } from '../game/source.mjs';
 
-const source = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const source = gameSource();
 const code = source.slice(source.indexOf('<script>') + 8, source.lastIndexOf('</script>'));
 const fnSrc = name => { const i = code.indexOf('\nfunction ' + name + '('); assert.ok(i >= 0, name); let d = 0, j = code.indexOf('{', i); for (; j < code.length; j++) { if (code[j] === '{') d++; else if (code[j] === '}' && !--d) break; } return code.slice(i + 1, j + 1); };
 const STAT_KEYS = JSON.parse(code.match(/const STAT_KEYS = (\[[^\]]+\])/)[1].replace(/'/g, '"'));

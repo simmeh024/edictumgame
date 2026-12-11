@@ -8,9 +8,10 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import { gameSource } from '../game/source.mjs';
 
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
-const game=read('../game/edictum.html'),admin=read('../functions/admin.js'),accounts=read('../functions/accounts.js'),rules=read('../firestore.rules');
+const game=gameSource(),admin=read('../functions/admin.js'),accounts=read('../functions/accounts.js'),rules=read('../firestore.rules');
 const upto=(start,end)=>{const a=game.indexOf(start);assert(a>0,`the game still has ${start}`);const b=game.indexOf(end,a);assert(b>a,`${end} still follows ${start}`);return game.slice(a,b);};
 
 /* the game's role functions, with who holds what as plain sets */

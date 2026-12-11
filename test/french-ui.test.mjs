@@ -1,5 +1,6 @@
+import { gameSource } from '../game/source.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
-const src=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+const src=gameSource();
 const block=src.slice(src.indexOf('// ===== French interface'),src.indexOf("frStart();\n"));
 const store={};globalThis.localStorage={getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=v}};
 const load=(more)=>{let b=block;if(more){const a=b.indexOf('/*FR_MORE*/'),e=b.indexOf('/*FR_MORE_END*/')+15;b=b.slice(0,a)+'const FR_MORE='+JSON.stringify(more)+';'+b.slice(e);}

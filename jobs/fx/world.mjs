@@ -10,10 +10,9 @@
 // npcs carry `room`), NPC_POP (computer nations have this share of their founding population) and
 // NPC_EPOCH (when their populations started growing). Those slices are evaluated on their own in a
 // sandbox; nothing else of the game runs.
-import { readFileSync } from 'node:fs';
+import { gameSource } from '../../game/source.mjs';
 import vm from 'node:vm';
 
-const GAME = new URL('../../game/edictum.html', import.meta.url);
 
 function slice(src, start, end, what) {
   const a = src.indexOf(start);
@@ -27,7 +26,7 @@ function evaluate(code, name) {
   return ctx[name];
 }
 
-export function loadWorld(src = readFileSync(GAME, 'utf8')) {
+export function loadWorld(src = gameSource()) {
   const extra = evaluate(slice(src, 'const REGIONS_EXTRA=', 'const REGION_MER=', 'REGIONS_EXTRA'), 'REGIONS_EXTRA');
   /* the Forbidden Reach, kept out of REGIONS in the game (only REG_BY_ID knows it) and out of `regions` here */
   const fr = evaluate(slice(src, 'const REGION_FR=', 'const REGIONS=[REGION_MER]', 'REGION_FR'), 'REGION_FR');

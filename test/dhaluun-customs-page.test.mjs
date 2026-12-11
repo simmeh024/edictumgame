@@ -4,13 +4,14 @@ import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {MESSAGE,BY,EVENT,DAY,AGREEMENT} from '../tools/admin/dhaluun-customs.mjs';
+import { gameSource } from '../game/source.mjs';
 test('the real economy halves selected trade, restores it after a day, and renders the approved yellow warning in both channels',async()=>{
   const browser=await chromium.launch();
   try{
     const page=await browser.newPage({viewport:{width:1100,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.route('**/*',r=>r.request().url()==='https://edictum.invalid/'?r.fulfill({contentType:'text/html',body:'<div id="app"></div>'}):r.abort());await page.goto('https://edictum.invalid/');
     await page.evaluate(()=>{localStorage.setItem('statehood.nation.v1',JSON.stringify({name:'Tester',reg:'cloudspine'}));window.EDICTUM_PROBE=g=>{window.G=g;};window.testNow=Date.now();Date.now=()=>window.testNow;});
-    const html=fs.readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8'),script=html.slice(html.indexOf('<script>')+8,html.lastIndexOf('</script>'));
+    const html=gameSource(),script=html.slice(html.indexOf('<script>')+8,html.lastIndexOf('</script>'));
     await page.addScriptTag({content:script.replace("if(hot&&typeof hot.ready==='function')hot.ready(start);else start((hot&&hot.data)||{});",'/* Offline component test. */')});
     const result=await page.evaluate(({message,by,event,day,name})=>{
       const P=window.EDICTUM_PROBE,C=P.customs,M=G.MAP,now=Date.now(),T0=G.territory(),cells=[];

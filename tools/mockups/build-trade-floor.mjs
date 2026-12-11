@@ -6,11 +6,11 @@
    Without one it reads this checkout's own game/edictum.html. */
 import fs from 'node:fs';
 import path from 'node:path';
+import { gameSource } from '../../game/source.mjs';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(?=[A-Za-z]:)/, '')), '../..');
-const SRC = process.argv[2] || path.join(root, 'game/edictum.html');
-const SRCNOTE = process.argv[3] || path.basename(SRC);
-const src = fs.readFileSync(SRC, 'utf8');
+const SRCNOTE = process.argv[3] || (process.argv[2] ? path.basename(process.argv[2]) : 'game/parts');
+const src = process.argv[2] ? fs.readFileSync(process.argv[2], 'utf8') : gameSource();
 const css = src.slice(src.indexOf('<style>') + 7, src.indexOf('</style>'));
 
 /* ── keep only the rules the mock-up uses, so the page opens straight from disk ── */

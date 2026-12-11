@@ -6,8 +6,9 @@ import vm from 'node:vm';
 import {parse} from 'acorn';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import { gameSource } from '../game/source.mjs';
 
-const shim=readFileSync(new URL('../src/shim.js',import.meta.url),'utf8'),game=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+const shim=readFileSync(new URL('../src/shim.js',import.meta.url),'utf8'),game=gameSource();
 const fns=new Map();
 function walk(n){if(!n||typeof n!=='object')return;if(n.type==='FunctionDeclaration')fns.set(n.id.name,shim.slice(n.start,n.end));for(const [k,v] of Object.entries(n))if(k!=='start'&&k!=='end'){if(Array.isArray(v))v.forEach(walk);else if(v&&typeof v==='object')walk(v);}}
 walk(parse(shim,{ecmaVersion:'latest'}));

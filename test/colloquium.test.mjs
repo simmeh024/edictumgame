@@ -8,8 +8,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { roman, ccName, ccPhase, ccDue, ccRemindAt, ccEventId, ccKindOk, ccChats, ccLine, ccLineText, ccTransition, ccBrief, ccN, CC_FIRST, CC_DUR, CC_REMIND, CC_Q_MAX, CB_COLLOQ, CC_OPS } from '../functions/colloquium.js';
+import { gameSource } from '../game/source.mjs';
 
-const H = 3600000, src = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const H = 3600000, src = gameSource();
 const rules = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
 const server = fs.readFileSync(new URL('../functions/colloquium.js', import.meta.url), 'utf8');
 const board = fs.readFileSync(new URL('../functions/board.js', import.meta.url), 'utf8');

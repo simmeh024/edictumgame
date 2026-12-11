@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { siegeDefence, siegeReady, SIEGE_MS } from '../functions/war-rules.js';
-const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+import { gameSource } from '../game/source.mjs';
+const src = gameSource();
 const line = name => src.split(/\r?\n/).find(s => s.startsWith(`function ${name}(`));
 /* a real region's span is the span itself; the Forbidden Reach's quarter of it is test/region-clock.test.mjs */
 const ctx = vm.createContext({ SIEGE_MS, regMs: ms => ms });

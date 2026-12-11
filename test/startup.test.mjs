@@ -2,8 +2,9 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
+import { gameSource } from '../game/source.mjs';
 const stub=readFileSync(new URL('../src/stub.js',import.meta.url),'utf8');
-const game=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+const game=gameSource();
 function boot({theme,hostTheme,blocked=false,nation=true}={}){
   const attrs=new Map(hostTheme?[['data-theme',hostTheme]]:[]),classes=new Set(),timers=new Map();let id=0,time=0,writes=0;
   const stored=new Map([['statehood.theme',theme],['statehood.nation.v1',nation?'{}':null]]);

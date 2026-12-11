@@ -6,8 +6,9 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { gameSource } from '../game/source.mjs';
 
-const source = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const source = gameSource();
 const start = source.indexOf('function landPatches('), end = source.indexOf('/* ───────── how to get more land', start);
 assert.ok(start > 0 && end > start, 'releaseClaims is where the test expects it');
 

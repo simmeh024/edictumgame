@@ -9,8 +9,9 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import { gameSource } from '../game/source.mjs';
 
-const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 const cut = (from, to) => { const a = src.indexOf(from), b = src.indexOf(to, a); assert.ok(a > 0 && b > a, `the game still has ${from} … ${to}`); return src.slice(a, b); };
 const line = start => { const a = src.indexOf(start); assert.ok(a > 0, `the game still has ${start}`); return src.slice(a, src.indexOf('\n', a)); };
 const NOW = 1800000000000, DAY = 864e5, J = x => JSON.parse(JSON.stringify(x));

@@ -7,8 +7,9 @@ import vm from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from '../functions/reputation-rules.js';
+import { gameSource } from '../game/source.mjs';
 
-const source=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+const source=gameSource();
 const server=readFileSync(new URL('../functions/treaties.js',import.meta.url),'utf8');
 const cut=(from,to)=>{const a=source.indexOf(from),b=source.indexOf(to,a);assert(a>0&&b>a,`the game still has ${from}`);return source.slice(a,b);};
 const plain=v=>JSON.parse(JSON.stringify(v));

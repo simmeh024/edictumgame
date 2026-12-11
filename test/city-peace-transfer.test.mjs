@@ -3,8 +3,9 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import { gameSource } from '../game/source.mjs';
 
-const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 const start = src.indexOf('function myCityStates(){');
 const end = src.indexOf('\n/* where a city may stand', start);
 assert.ok(start >= 0 && end > start);

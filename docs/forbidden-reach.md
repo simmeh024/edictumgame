@@ -336,10 +336,14 @@ the 30 testers and the 40 computer nations of PR 10 several times over, with no 
 never grows, so there is no record to remap (`remapFront`) and no lost tribes (`tribes: []`, as Terra has). One less
 moving part behind the wall.
 
-**Generated in the page, never baked.** `scripts/bake-maps.mjs` bakes `REGIONS.map(r => r.id)`, so the maps file
-(`public/assets/maps.*.js`) has no entry for the Reach, `bakedMap()` answers nothing for it, and `genMap()` runs in the
-page (about half a second). That is deliberate twice over: the real maps file is byte-identical to what it was, and the
-Reach's shape is not shipped to every player's browser.
+**Baked into a file of its own (since 11 December 2026).** `scripts/bake-maps.mjs` bakes `REGIONS.map(r => r.id)`, so
+the real maps file (`public/assets/maps.*.js`) still has no entry for the Reach: it stays byte-identical, and the Reach's
+shape is not shipped to every player's browser. Until Operation Initium Maxima the Reach's page ran `genMap()` at every
+load (about half a second on a laptop, two on a phone). Now `reachScript` bakes its map, checked hex for hex like the
+others, into `maps-reach.*.js`, which adds its entry to `window.__edictum.maps`. The page loader fetches it only in a tab
+that is in the Reach (`build.py`, `game_loader`'s `'@reach'`): an observing tab by the region it observes, a player view
+by that player's region, otherwise a tester's tab (`edictum.fr`). Without it the page generates the map, as before.
+`test/reach-map.test.mjs` proves the decoded map and the loader's choice.
 
 **Its computer nations: six to start.** `npc-forbidden-nullmark` (Nullmark, the Unlisted Republic), `-errata` (Errata,
 the Corrected Commonwealth), `-palimpsest` (Palimpsest, the Twice-Written Kingdom), `-marginalia` (Marginalia, the Free
@@ -527,8 +531,9 @@ nations, and why the referee learns them in PR 6.
   - **The region** (`game/edictum.html`): `REGION_FR`, written next to `REGIONS` and kept **out of** it;
     `REG_BY_ID` is the only thing that knows it (`REGIONS.concat([REGION_FR])`). Id `forbidden`, name "the Forbidden
     Reach", French "les Confins interdits", 44 named landmasses, six computer nations, `cap: 350`.
-  - **Its map**, generated in the page from `REGION_FR.geo`: no frontier, no Southern Reaches, and never baked
-    (`scripts/bake-maps.mjs` walks `REGIONS`, so the maps file is unchanged).
+  - **Its map**, from `REGION_FR.geo`: no frontier, no Southern Reaches. Never in the real maps file
+    (`scripts/bake-maps.mjs` walks `REGIONS`); since 11 December 2026 baked into `maps-reach.*.js`, which only a tab in
+    the Reach loads (see "Baked into a file of its own" above).
   - **The server's view** (`jobs/fx/world.mjs`): `loadWorld` evaluates `REGION_FR` beside `REGIONS_EXTRA` and returns it
     apart, as `world.hidden`. `world.regions` is exactly what it was, and `loadWorld` throws if the Reach ever turns up
     in it. `tools/build-civic.mjs` measures and draws the Reach like any other region but writes it apart, so
@@ -568,8 +573,8 @@ nations, and why the referee learns them in PR 6.
   - `test/region-ids.json`: the nine lists of region ids, taken from `main` before anything changed, and compared with
     the live ones by `test/forbidden-region.test.mjs`.
   - `test/forbidden-region.test.mjs` (in `test:fx`): the snapshot; `REGION_FR` out of `REGIONS` and nothing walking
-    `REG_BY_ID`; the geography through `mapKit` (land, landmasses, islands, capitals, and that `bakeMaps` never bakes
-    it); the computer nations, and that the referee's table is built from `DATA.regions` alone; `loadWorld`'s `hidden`
+    `REG_BY_ID`; the geography through `mapKit` (land, landmasses, islands, capitals, and that the real maps file never
+    has it); the computer nations, and that the referee's table is built from `DATA.regions` alone; `loadWorld`'s `hidden`
     and `civic-data.json`'s; `obsEnter` run in a `vm`, which lets an admin into the Reach and nobody else; and the
     shim's boot block.
   - `test/forbidden-region-save.test.mjs` (in `test:admin`): the three save cases through the Functions emulator, with

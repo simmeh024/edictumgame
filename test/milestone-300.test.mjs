@@ -7,8 +7,9 @@
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import { gameSource } from '../game/source.mjs';
 
-const game=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+const game=gameSource();
 const has=(s,why)=>assert.ok(game.includes(s),why||s);
 const at=s=>{const i=game.indexOf(s);assert.ok(i>=0,s);return i;};
 

@@ -4,7 +4,8 @@ import vm from 'node:vm';
 import {parse} from 'acorn';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-const html=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+import { gameSource } from '../game/source.mjs';
+const html=gameSource();
 const src=html.slice(html.indexOf('function edictPriorNorm('),html.indexOf('function issuesView('));
 parse(src,{ecmaVersion:'latest'});
 function helpers(){

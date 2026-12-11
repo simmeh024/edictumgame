@@ -9,8 +9,9 @@ import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parse } from 'acorn';
+import { gameSource } from '../game/source.mjs';
 
-const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 const shim = readFileSync(new URL('../src/shim.js', import.meta.url), 'utf8');
 const plain = x => JSON.parse(JSON.stringify(x)); // objects made in a vm context have its prototypes
 const MAP_VER = Number(src.match(/\bMAP_VER=(\d+)/)[1]);
@@ -132,10 +133,13 @@ test('every read of the own record checks for a newer map before normalising', (
   assert.ok(conn.indexOf('if(mapStale)return;') > 0 && conn.indexOf('if(mapStale)return;') < first, 'a page already stopped reads nothing more');
   /* the region's listener: both branches skip a newer map's record before normalize */
   const loop = conn.slice(conn.indexOf('for(const d of regQS.docs)'), conn.indexOf('dormSift(w,all)'));
-  const norms = [...loop.matchAll(/normalize\(x&&x\.d\?nxJoin\(raw,x\.d\):raw\)/g)].map(m => m.index);
-  assert.equal(norms.length, 2, 'two places normalise a region record');
-  norms.forEach((at, i) => assert.match(loop.slice(i ? norms[i - 1] : 0, at), /if\(mapAhead\(raw\)\)\{[^}]*continue;\}/, 'a newer map\'s record is skipped before it is normalised'));
-  assert.match(loop, /if\(mapAhead\(raw\)\)\{if\(d\.id===S\.uid&&!OBS&&!PV\)mapStaleStop\(\);else ahead=true;continue;\}/, 'its own record stops the page; another\'s is left out');
+  /* one place normalises a region record (rcDoc's make, Initium Maxima idea 5), only when it is not on a newer map;
+     both branches then leave such a record out, hidden or not */
+  const norms = [...loop.matchAll(/normalize\(xd\?nxJoin\(raw,xd\):raw\)/g)].map(m => m.index);
+  assert.equal(norms.length, 1, 'one place normalises a region record');
+  assert.match(loop.slice(0, norms[0]), /c\.ahead=mapAhead\(raw\);[\s\S]*if\(!c\.ahead\)\{const n=$/, 'a newer map\'s record is never normalised');
+  assert.match(loop, /if\(hid\)\{if\(id===S\.uid\)mineHere=true;if\(c\.ahead\)\{ahead=true;continue;\}/, 'a hidden one is left out');
+  assert.match(loop, /if\(c\.ahead\)\{if\(id===S\.uid&&!OBS&&!PV\)mapStaleStop\(\);else ahead=true;continue;\}/, 'its own record stops the page; another\'s is left out');
   const unsaved = src.slice(src.indexOf('window.__edictum.useUnsaved=async()=>{'), src.indexOf('\n};', src.indexOf('window.__edictum.useUnsaved=async()=>{')));
   assert.ok(unsaved.indexOf('mapAhead(raw)||mapAhead(c.nation)') > 0 && unsaved.indexOf('mapAhead(raw)') < unsaved.indexOf('normalize('), '"Keep this copy instead"');
   const rr = body('regionReload');

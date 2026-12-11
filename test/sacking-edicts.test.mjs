@@ -12,8 +12,9 @@ import { webcrypto } from 'node:crypto';
 import { parse } from 'acorn';
 import { rowSack, sackSummary, SK_FATES as SRV_FATES } from '../functions/stats-sack.js';
 import { cabinetAffinity } from '../functions/affinity.js';
+import { gameSource } from '../game/source.mjs';
 
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 const code = html.slice(html.indexOf('<script>') + 8, html.lastIndexOf('</script>'));
 const DAY = 864e5;
 

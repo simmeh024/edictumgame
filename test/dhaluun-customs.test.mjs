@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {chooseRoutes,runCustoms,MESSAGE,BY,DAY,EVENT,AGREEMENT} from '../tools/admin/dhaluun-customs.mjs';
-const html=fs.readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+import { gameSource } from '../game/source.mjs';
+const html=gameSource();
 const end='} /* end Dhaluun customs */';
 const code=html.slice(html.indexOf('/* Dhaluun: imperial customs notice */'),html.indexOf(end)+end.length);
 function game(){

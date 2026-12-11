@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FC, FC_SUS, fcId, fcIdOk, fcTimes, fcPhase, fcPrev, fcStars, fcScore, fcNeed, fcDuty, fcRank, fcDeal, fcFlagText, fcSuspect } from '../functions/flagcomp-core.js';
 import { KINDS, fcWanted, fcLetter } from '../functions/mail-core.js';
+import { gameSource } from '../game/source.mjs';
 
 const DAY = 86400000;
 
@@ -119,7 +120,7 @@ test('a stored design is a small plain object without markup', () => {
 
 test('the game’s page repeats the server’s calendar and numbers', async () => {
   const fs = await import('node:fs'), vm = await import('node:vm');
-  const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+  const html = gameSource();
   const line = start => { const at = html.indexOf(start); assert.ok(at >= 0, start); return html.slice(at, html.indexOf('\n', at)); };
   const ctx = vm.createContext({ DAY });
   vm.runInContext(['const FLC_RULES=', 'const FLC_CAT=', 'const flcOpenAt=', 'const flcId=', 'const flcTimes=', 'const flcPhase=', 'const flcPrev='].map(line).join('\n') + '\nthis.X={FLC_RULES,FLC_CAT,flcId,flcTimes,flcPhase,flcPrev};', ctx);
@@ -138,7 +139,7 @@ test('the game’s page repeats the server’s calendar and numbers', async () =
 
 test('judging pays in land: a credit for every five flags, ten at most; and the achievements have a category of their own', async () => {
   const fs = await import('node:fs'), vm = await import('node:vm');
-  const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+  const html = gameSource();
   const from = (start, end) => { const at = html.indexOf(start); assert.ok(at >= 0, start); return html.slice(at, html.indexOf(end, at) + end.length); };
   const ctx = vm.createContext({});
   vm.runInContext([from('const FLC_RULES=', '\n'), from('const flcLand=', '\n'), from('function flcStreak(n){', 'return best;}')].join('\n') + '\nthis.X={FLC_RULES,flcLand,flcStreak};', ctx);
@@ -221,7 +222,7 @@ test('the reminder by post: who wants it, and what it says', () => {
 
 test('the page: a changed score adds nothing, a skip goes to the server, the draft follows the player, the desk task counts first scores', async () => {
   const fs = await import('node:fs'), vm = await import('node:vm');
-  const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+  const html = gameSource();
   const from = (start, end) => { const at = html.indexOf(start); assert.ok(at >= 0, start); return html.slice(at, html.indexOf(end, at) + end.length); };
   // only a flag's first score moves the tally, and so land, achievements and the desk
   const rate = from('async function flcRate(){', '\n}\n');

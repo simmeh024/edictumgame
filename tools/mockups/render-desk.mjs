@@ -3,9 +3,10 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
+import { gameSource } from '../../game/source.mjs';
 
 const root = new URL('../..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
-const html = fs.readFileSync(path.join(root, 'game/edictum.html'), 'utf8');
+const html = gameSource();
 const cssFile = fs.readdirSync(path.join(root, 'public/assets')).find(f => f.endsWith('.css'));
 const css = fs.readFileSync(path.join(root, 'public/assets', cssFile), 'utf8');
 const DAY = 86400000;

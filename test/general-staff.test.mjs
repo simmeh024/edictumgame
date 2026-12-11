@@ -9,8 +9,9 @@ import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { conqCapOf, gsTier, milReady, raidOf, CONQ_BASE, CONQ_STEP, CONQ_SLACK, GS_BLITZ, CONQ_WIN } from '../functions/war-rules.js';
+import { gameSource } from '../game/source.mjs';
 
-const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 const referee = readFileSync(new URL('../functions/index.js', import.meta.url), 'utf8');
 const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.ok(i >= 0 && j > i, `source has ${a} … ${b}`); return src.slice(i, j); };
 const SEC = cut('/* ───────── the General Staff (28 November 2026) ─────────', "/* ───────── the General Staff's edicts");

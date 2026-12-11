@@ -240,7 +240,7 @@ check('returning desktop progress syncs without a minute on Saving', returned, r
 
 // A phone's listener can go quiet without an error (a connection that died while it slept), and the SDK's own
 // reads share that connection. The page asks the server for its revision alone now and then, and loads what it missed.
-await B.addInitScript(() => { window.EDICTUM_OWN_CHECK = Number(sessionStorage.getItem('test.ownCheck')) || 2000; window.EDICTUM_VERSION_AWAY = 0; window.EDICTUM_VERSION_MIN = 0; });
+await B.addInitScript(() => { window.EDICTUM_OWN_CHECK = Number(sessionStorage.getItem('test.ownCheck')) || 2000; window.EDICTUM_VERSION_AWAY = 0; window.EDICTUM_VERSION_MIN = 0; window.EDICTUM_VERSION_EVERY = 3000; window.EDICTUM_VERSION_SHOW = 1000; });
 const stall = route => route.abort();
 let revisionAsks = 0;
 const countRevision = route => { revisionAsks++; return route.continue(); };
@@ -266,30 +266,41 @@ check('with the listener bringing news, the phone does not ask as well', heard &
 await B.ctx.unroute(/mask\.fieldPaths=rev/, countRevision);
 await B.evaluate(() => sessionStorage.removeItem('test.ownCheck'));
 
-// An open tab keeps the build it loaded. Coming back to it after a newer deploy, it saves and loads the new build,
-// unless the player is writing something there.
+// An open tab keeps the build it loaded. After a newer deploy every open tab loads the new build (src/shim.js, "a newer
+// build"): it sends what waits to be saved first, and waits while the player is writing something there.
 const VERSION = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public', 'version.json');
 const built = fs.readFileSync(VERSION, 'utf8');
 check('the page and /version.json carry the same build', await B.evaluate(async () => {
   const v = await (await fetch('/version.json', { cache: 'no-store' })).json();
   return /^[0-9a-f]{12}$/.test(v.b) && document.querySelector('meta[name="edictum-build"]').content === v.b;
 }));
+const NEWER = JSON.stringify({ b: '0123456789ab' }) + '\n';
 try {
-  fs.writeFileSync(VERSION, JSON.stringify({ b: '0123456789ab' }) + '\n');
   await B.evaluate(() => { window.__sameLoad = true; });
   await nav(B, 'settings'); await B.evaluate(() => document.getElementById('sg-tab-nation').click()); await B.fill('#s-motto', 'Half written on the phone');
-  await showing(B, false); await sleep(300); await showing(B, true); await sleep(4000);
+  fs.writeFileSync(VERSION, NEWER);
+  await showing(B, false); await sleep(300); await showing(B, true); await sleep(5000);
   check('a page with something half written is not reloaded', await B.evaluate(() => window.__sameLoad === true));
   check('it is told a new version is out instead', /new version of Edictum is out/.test((await B.locator('.ed-toast').allTextContents()).join(' ')));
-  /* leaving with the motto half written asks first; this test leaves it unsaved */
-  await nav(B, 'nation'); if (await B.$('[data-act="sg-leave-go"]')) { await B.click('[data-act="sg-leave-go"]'); await sleep(250); }
   await B.evaluate(() => { const n = G.clone(G.S.nation); n.motto = 'Sent before the reload'; G.commit(n); });
+  /* leaving with the motto half written asks first; this test leaves it unsaved, and then nothing is being written */
   const loaded = B.waitForEvent('load', { timeout: 30000 }).then(() => true, () => false);
-  await showing(B, false); await sleep(300); await showing(B, true);
-  check('coming back to an out-of-date page loads the new build', await loaded);
+  try { await nav(B, 'nation'); if (await B.$('[data-act="sg-leave-go"]')) await B.click('[data-act="sg-leave-go"]'); } catch (e) { /* the reload came first */ }
+  check('once the player has finished writing, the page loads the new build', await loaded);
+  fs.writeFileSync(VERSION, built);
   await B.waitForSelector('.layout');
   check('the change waiting to be saved was sent first', await motto() === 'Sent before the reload');
   check('and the reloaded page says why', await until(async () => /updated while you were away/.test((await B.locator('.ed-toast').allTextContents()).join(' ')), 8000));
+  /* a page left in front loads the next build by itself, after saying so for a moment */
+  await until(async () => await status(B) === 'Synced', 15000);
+  await B.evaluate(() => { window.__sameLoad = true; });
+  const again = B.waitForEvent('load', { timeout: 30000 }).then(() => true, () => false);
+  fs.writeFileSync(VERSION, NEWER);
+  check('a page left in front says a new version is coming', await until(async () => /loads the new version in a few seconds/.test((await B.locator('.ed-toast').allTextContents()).join(' ')), 10000));
+  check('and loads it by itself', await again);
+  fs.writeFileSync(VERSION, built);
+  await B.waitForSelector('.layout');
+  check('the page left in front says it was updated', await until(async () => /Edictum was updated, so the page has loaded the new version/.test((await B.locator('.ed-toast').allTextContents()).join(' ')), 8000));
 } finally { fs.writeFileSync(VERSION, built); }
 
 // A save that waited (a phone asleep or offline) goes out with the population of the moment it is sent, not of its

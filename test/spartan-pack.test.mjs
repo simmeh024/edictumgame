@@ -7,8 +7,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { saleOff } from '../functions/shop-core.js';
+import { gameSource } from '../game/source.mjs';
 
-const src = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 const CAT = JSON.parse(fs.readFileSync(new URL('../functions/shop-catalogue.json', import.meta.url), 'utf8'));
 const C = CAT.products, P = C.sparpack;
 const KINDS = { 'sh-hoplon': 'shield', 'c-lambda': 'charge', 'c-corinth': 'charge', 'e-lambda': 'emblem', 'e-corinth': 'emblem',
