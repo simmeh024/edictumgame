@@ -485,9 +485,9 @@ function rdPaint(){try{
 function rdConnect(){if(hmQuiet())return;
   if(!S.db||S.mode!=='world'&&!(OBS&&S.obsOn))return;const now=Date.now(),id=rdIdAt(now);if(RD.id===id&&RD.un.length)return;
   rdStop();RD.id=id;RD.cur=null;RD.prev=null;RD.mine=null;RD.ask=-1;const prev=rdIdAt(weekStart(now)-1);
-  try{RD.un.push(S.db.doc('riddles/'+id).onSnapshot(s=>{RD.cur=s.exists?rdNorm(id,s.data()):null;rdPaint();},()=>{}));}catch(e){}
-  try{RD.un.push(S.db.doc('riddles/'+prev).onSnapshot(s=>{RD.prev=s.exists?rdNorm(prev,s.data()):null;rdPaint();},()=>{}));}catch(e){}
-  if(S.uid&&!OBS)try{RD.un.push(S.db.doc('riddles/'+id+'/guesses/'+S.uid).onSnapshot(s=>{const d=s.exists?s.data():null;
+  try{RD.un.push(S.db.doc('riddles/'+id).as('riddle.current').onSnapshot(s=>{RD.cur=s.exists?rdNorm(id,s.data()):null;rdPaint();},()=>{}));}catch(e){}
+  try{RD.un.push(S.db.doc('riddles/'+prev).as('riddle.previous').onSnapshot(s=>{RD.prev=s.exists?rdNorm(prev,s.data()):null;rdPaint();},()=>{}));}catch(e){}
+  if(S.uid&&!OBS)try{RD.un.push(S.db.doc('riddles/'+id+'/guesses/'+S.uid).as('riddle.guess').onSnapshot(s=>{const d=s.exists?s.data():null;
     RD.mine=d?{g:Array.isArray(d.g)?d.g.filter(Number.isInteger).slice(0,RD_RULES.tries):[],ok:Number(d.ok)||0,r:Number(d.r)||0}:null;rdPaid(id,RD.mine);rdPaint();},()=>{}));}catch(e){}
 }
 /* a guess the server counted right that this nation was not paid for: one the riddle job counted later (a key set before

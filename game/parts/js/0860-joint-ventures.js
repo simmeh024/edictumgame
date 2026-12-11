@@ -242,7 +242,7 @@ function jvConnect(){if(hmQuiet())return;
   const reg=REG.id;if(JV.reg===reg&&JV.unsub)return;
   if(JV.unsub)try{JV.unsub();}catch(e){}
   JV.reg=reg;JV.ready=false;
-  try{JV.unsub=S.db.collection('ventures').where('reg','==',reg).onSnapshot(qs=>{
+  try{JV.unsub=S.db.collection('ventures').where('reg','==',reg).as('frontier.ventures').onSnapshot(qs=>{
     const m=new Map();for(const d of qs.docs){try{const V=jvNorm(d.id,d.data()||{});if(V)m.set(d.id,V);}catch(e){}}
     JV.docs=m;JV.rev++;JV.ready=true;JV.err='';polMemo.k='';cityMemo={T:null,k:'',v:null};NVX.ver++;
     if(['diplomacy','visit'].includes(S.view)&&!alTyping())quietRender();else if(S.view==='map')redrawMaps();

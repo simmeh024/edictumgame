@@ -105,7 +105,7 @@ function fbrClosed(){
 function fbrListen(){
   if(!S.frRole||PV||OBS||!S.db||!S.uid||FBR.uid===S.uid)return;
   FBR.uid=S.uid;
-  try{S.db.collection('frRole').doc(S.uid).onSnapshot(s=>{
+  try{S.db.collection('frRole').doc(S.uid).as('reach.role').onSnapshot(s=>{
     const was=FBR.live;FBR.live=!!s.exists;FBR.doc=s.exists?(s.data()||{}):null;fbrOffice();
     if(was!==false&&!FBR.live)fbrClosed();
     else if(FBR.live&&!S.frRole)fbrRefresh();

@@ -596,7 +596,7 @@ function lcgNorm(g){return (Array.isArray(g)?g:[]).filter(x=>x&&typeof x.id==='s
 function lcgConnect(){if(hmQuiet())return;
   if(!S.db||S.mode!=='world'||OBS||PV||!S.uid)return;const me=S.uid;if(LCG.uid===me&&LCG.un)return;
   if(LCG.un)try{LCG.un();}catch(e){}LCG.uid=me;LCG.g=[];LCG.ready=false;
-  try{LCG.un=S.db.doc('lcGrant/'+me).onSnapshot(s=>{LCG.g=lcgNorm(s.exists?(s.data()||{}).g:[]);LCG.ready=true;lcgApply();},()=>{LCG.ready=true;});}catch(e){LCG.ready=true;}
+  try{LCG.un=S.db.doc('lcGrant/'+me).as('land.grants').onSnapshot(s=>{LCG.g=lcgNorm(s.exists?(s.data()||{}).g:[]);LCG.ready=true;lcgApply();},()=>{LCG.ready=true;});}catch(e){LCG.ready=true;}
 }
 connect=(f=>async function(){const r=await f.apply(this,arguments);try{lcgConnect();}catch(e){}return r;})(connect);
 /* and after a save, in case the account changed or the first connect came before it was known */

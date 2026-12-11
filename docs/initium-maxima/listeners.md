@@ -1,0 +1,110 @@
+# Listeners
+
+Operation Initium Maxima, idea 10 (11 December 2026). Each listener the game keeps open on Firestore has a name, written
+`feature.purpose`. The game passes the name with `.as(name)` on the document or query, just before `onSnapshot`.
+`src/shim.js` (`lstOpen`) keeps a registry of the listeners that are open.
+
+- **Duplicates.** If a listener with the same name and target is already open, a second one is refused and counted. The
+  caller gets the first listener's stop function.
+- **Errors.** A listener that fails is closed by the database, and its slot is freed so the caller can retry.
+- **Diagnostics.**
+  - In the browser console, `__edictum.listeners()` lists the open listeners with their targets, snapshot and error
+    counts, and when each started.
+  - The bug report's details include a "Listeners" row: the counts by feature, nothing more.
+- **Checks.** `test/listener-names.test.mjs` fails when a call site has no name, when a name is used twice, or when a
+  name is missing from this table (or listed here but no longer in the code).
+
+## Starts and stops
+
+**When a listener starts:**
+- *load*: when the page connects.
+- *engage*: on the player's first click or focus, or at once for a nation that is playing (`hmEngage`, connect's `listen`).
+- *page*: when its page opens.
+- *role*: only for holders of a role.
+- *quiet*: the listener sleeps in a hidden or idle tab (`quietListen`).
+
+**When a listener stops:**
+- *region*: when the region changes.
+- *account*: when the account changes.
+- *leave*: when the player leaves its page.
+- *never*: it stays open for as long as the page is open.
+
+## The listeners
+
+| Name | Owner | Purpose | Starts | Stops |
+|---|---|---|---|---|
+| region.nations | region | This region's nations, in full | engage, quiet | quiet |
+| space.records | space | Every region's Moon, Mars and belt records | engage, once the nation plays in space or a player looks at it | quiet |
+| board.region | board | The old region board's last 60 posts | engage, quiet | quiet |
+| staff.mods | staff | Moderators | engage, quiet | quiet |
+| staff.roles | staff | Staff roles | engage, quiet | quiet |
+| staff.ambassadors | staff | Ambassadors | engage, quiet | quiet |
+| staff.wiki | staff | Wiki admins | engage, quiet | quiet |
+| region.commended | region | Commended nations | engage, quiet | quiet |
+| region.status | region | Which regions are open | engage | never |
+| region.freecities | region | Free cities | engage | region |
+| region.fadehold | region | Fading nations held back | engage | region |
+| portal.prefs | portal | A staff member's own settings, such as their time zone | role (staff), quiet | quiet |
+| portal.regionchat | portal | One region's chat, on the admin portal's Region chats page | page | leave |
+| event.dhaluun | event | Dhaluun's world event | load, in its region, quiet | quiet |
+| event.haalesh | event | Haalesh's world event | load, in Cloudspine, quiet | quiet |
+| event.dhc | event | The Cloudspine event | load, in Cloudspine, quiet | quiet |
+| news.latest | news | The newest dev news post | load | never |
+| news.posts | news | One dev news page's posts | page | leave |
+| board.counts | board | Topic counts per board | page (Community, Region) | never |
+| board.topics | board | One board's topics | page | leave |
+| board.pins | board | One board's pinned topics | page | leave |
+| board.topic | board | One topic | page | leave |
+| board.replies | board | One topic's replies | page | leave |
+| notices.mentions | notices | Mentions of the player, for the bell | load | account |
+| notices.watched | notices | Topics the player watches, for the bell | load | account |
+| supply.in | supply | Supply caches on their way to the player | engage | account |
+| supply.out | supply | Supply caches the player sent | engage | account |
+| shop.own | shop | The player's purchases | engage | account |
+| shop.finery | shop | Finery on show in the region | engage | account |
+| alliance.list | alliance | The region's alliances | engage | region |
+| alliance.chat | alliance | The open alliance channel | engage, from alliance.list | when the player changes channel |
+| alliance.badge | alliance | The last 30 lines of each other alliance the player is in, for the unread badges | engage | when the player leaves that alliance |
+| alliance.plan | alliance | The alliance's private plan | page (Diplomacy) | when the alliance changes |
+| diplomacy.treaties | diplomacy | The region's treaties | engage | region |
+| diplomacy.borders | diplomacy | Border proposals | engage | region |
+| land.deals | land | Land deals | engage | region |
+| land.grants | land | Land-credit grants for the player | engage | account |
+| frontier.ventures | frontier | Frontier ventures | engage | region |
+| war.sieges | war | Sieges | engage | region |
+| war.citysieges | war | City sieges | engage, after war.sieges | region |
+| market.open | market | Open offers on the nation market | engage | region |
+| research.licences | research | Research licences shared with the player | engage, if the nation does research | account |
+| riddle.current | riddle | This week's riddle | engage | weekly |
+| riddle.previous | riddle | Last week's riddle | engage | weekly |
+| riddle.guess | riddle | The player's own guesses | engage | weekly |
+| flagcomp.month | flagcomp | The current flag-competition months | engage | when the month changes |
+| flagcomp.past | flagcomp | Up to six past months, on the competition page | page | never |
+| flagcomp.hall | flagcomp | One month's hall | page | leave |
+| certamen.edition | certamen | The current Certamen editions | engage | when the edition changes |
+| certamen.plan | certamen | The Certamen plan | engage | when the edition changes |
+| chat.region | chat | The region's chat | engage, unless battery saver keeps it for the open dock | when the region or setting changes |
+| chat.tab | chat | The other chat tabs (world, French, ambassadors, WAC, mentors), one per tab the player can open | engage, per tab | when the player can no longer open that tab |
+| colloquium.now | colloquium | The Colloquium's current session, for the menu badge | load | never |
+| colloquium.admin | colloquium | Every session, for the owner | role (owner) | never |
+| colloquium.posts | colloquium | A live session's questions | page, while the session is live | leave |
+| mentor.pub-mentors | mentor | Who the mentors are, for badges and the Mentor pill | load (world mode) | account |
+| mentor.pub-duty | mentor | Who is on duty | page (Get help, Mentor Desk) or role (mentor) | account |
+| mentor.pub-month | mentor | The mentor of the month | load (world mode) | account |
+| mentor.mine-req | mentor | The player's own help requests | load (world mode) | account |
+| mentor.mine-app | mentor | The player's own mentor application | page (Get help, Mentor Desk) or role (mentor) | account |
+| mentor.mine-mail | mentor | Letters from the office team | load (world mode) | account |
+| mentor.desk-queue | mentor | Open help requests | role (mentor) | when the role is lost |
+| mentor.desk-held | mentor | Requests the mentor holds | role (mentor) | when the role is lost |
+| mentor.desk-stats | mentor | The mentor's own statistics | role (mentor) | when the role is lost |
+| relations.config | relations | Diplomatic relations settings | engage, with the alliance chat | never |
+| relations.list | relations | Relations of each of the player's alliances | engage | per alliance |
+| relations.private | relations | One relation's private state | engage | per relation |
+| relations.chat | relations | One relation's chat | while it is shown | when it is no longer shown |
+| relations.topics | relations | One relation's topics | while it is shown | when it is no longer shown |
+| relations.replies | relations | One topic's replies | while it is shown | when it is no longer shown |
+| relations.queue | relations | One relation's queue | while it is shown | when it is no longer shown |
+| reach.role | reach | The player's Forbidden Reach role | role | never |
+| letters.inbox | letters | Letters to the player (src/shim.js) | engage, plus 1.5 s | account |
+| letters.seen | letters | Read receipts (src/shim.js) | the read-receipts setting | when the setting is switched off |
+| bugs.letters | bugs | Staff answers to the player's bug reports (src/shim.js) | load, for the messages list | account |

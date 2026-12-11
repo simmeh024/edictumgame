@@ -152,7 +152,7 @@ function rgcConnect(){if(hmQuiet())return;
     if(!reg&&RGC.open)rgcOpen(false);
   }
   if(!reg){rgcBadge();return;}
-  try{RGC.unsub=S.db.collection('rchat/'+reg+'/chat').orderBy('t','desc').limit(RGC_SHOW).onSnapshot(qs=>rgcHear(reg,qs),()=>{
+  try{RGC.unsub=S.db.collection('rchat/'+reg+'/chat').orderBy('t','desc').limit(RGC_SHOW).as('chat.region').onSnapshot(qs=>rgcHear(reg,qs),()=>{
     /* a nation founded a moment ago is not saved yet, and the rules read its region from the saved record: tried again
        soon, then less often */
     if(RGC.reg!==reg)return;RGC.unsub=null;RGC.retry=Date.now()+Math.min(RGC_RETRY,3000*2**RGC.fails++);
@@ -221,7 +221,7 @@ function rgwConnect(C){
     if(RGC.open){RGC.menu='';RGC.ask=null;rgcPaint();}
   }
   if(!on){rgcBadge();return;}
-  try{C.unsub=S.db.collection('rchat/'+k+'/chat').orderBy('t','desc').limit(RGC_SHOW).onSnapshot(qs=>rgwHear(qs,C),()=>{
+  try{C.unsub=S.db.collection('rchat/'+k+'/chat').orderBy('t','desc').limit(RGC_SHOW).as('chat.tab').onSnapshot(qs=>rgwHear(qs,C),()=>{
     if(C.on!==k)return;C.unsub=null;C.retry=Date.now()+Math.min(RGC_RETRY,3000*2**C.fails++);
     C.err=C.ready?'The chat lost its connection. It tries again in a moment.':`${C.tx().The} could not be loaded yet. It tries again in a moment.`;rgcPaint();});}
   catch(e){C.retry=now+RGC_RETRY;}
@@ -1585,7 +1585,7 @@ function acxListen(){
   if(ACX.unsub)try{ACX.unsub();}catch(e){}
   Object.assign(ACX,{unsub:null,lsReg:reg,list:[],ready:false,err:''});
   if(!reg)return;
-  try{ACX.unsub=S.db.collection('rchat/'+reg+'/chat').orderBy('t','desc').limit(ACX_SHOW).onSnapshot(qs=>{
+  try{ACX.unsub=S.db.collection('rchat/'+reg+'/chat').orderBy('t','desc').limit(ACX_SHOW).as('portal.regionchat').onSnapshot(qs=>{
       if(ACX.lsReg!==reg)return;
       ACX.list=qs.docs.map(acxLine).sort((a,b)=>a.t-b.t||(a.id<b.id?-1:1));ACX.ready=true;ACX.err='';
       if(ACX.last)ACX.last[reg]=ACX.list.length?ACX.list[ACX.list.length-1]:null;

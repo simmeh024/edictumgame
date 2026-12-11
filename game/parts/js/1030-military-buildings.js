@@ -278,7 +278,7 @@ DISPATCH_SOURCES.push(ctx=>{const h=dhaluunHaaleshActive();return h&&ctx&&ctx.re
 if(typeof window.EDICTUM_PROBE==='function')window.EDICTUM_PROBE.dhaluunWall={active:dhaluunWallActive,geometry:dhaluunWallGeo,story:dhaluunWallStory,cities:id=>npcCities(id),cityState:T=>cityState(T),defence:(T,o,c)=>cityDefMult(T,o,c),draw:M=>dcWalls(M),install:dhaluunInstall};
 }
 connect=(f=>async function(){const r=await f.apply(this,arguments);
-  if(REG.id===DHALUUN.reg&&S.db)quietListen(S.db.doc('worldEvents/'+DHALUUN.id),s=>{
+  if(REG.id===DHALUUN.reg&&S.db)quietListen(S.db.doc('worldEvents/'+DHALUUN.id).as('event.dhaluun'),s=>{
     dhaluunInstall(s&&s.exists?s.data():null);
     quietRender(()=>{render();redrawMaps();});
   },()=>{});
@@ -334,7 +334,7 @@ function hePlan(){
   const cap=candidates[0];return {id:DH_EXILE_SPEC.id,map:MAP_NUM,cap,land:[cap,...Array.from(MAP.nbrFlat.slice(cap*6,cap*6+6))]};
 }
 DISPATCH_SOURCES.push(ctx=>{const n=heActive();return n&&ctx&&ctx.reg==='cloudspine'&&dspIn(ctx,n.t)?[{k:HE.id+':founded',t:n.t,sec:'world',kick:'Government in exile',h:'Assembly recognises Free Haalesh; Haalesh vows revenge',b:'The Assembly has recognised Haalesh’s former ministers and granted their provisional republic seven unclaimed hexes. Free Haalesh has established its capital at Refuge. Haalesh’s ruling council denounced the decision and promised a reckoning. No war has been declared.',who:[DH_EXILE_SPEC.id,'npc-cloudspine-haalesh'],w:11,go:'region'}]:[];});
-connect=(f=>async function(){const r=await f.apply(this,arguments);if(REG.id==='cloudspine'&&S.db)quietListen(S.db.doc('worldEvents/'+HE.id),s=>{heInstall(s&&s.exists?s.data():null);quietRender(()=>{render();redrawMaps();});},()=>{});return r;})(connect);
+connect=(f=>async function(){const r=await f.apply(this,arguments);if(REG.id==='cloudspine'&&S.db)quietListen(S.db.doc('worldEvents/'+HE.id).as('event.haalesh'),s=>{heInstall(s&&s.exists?s.data():null);quietRender(()=>{render();redrawMaps();});},()=>{});return r;})(connect);
 if(typeof window.EDICTUM_PROBE==='function')window.EDICTUM_PROBE.exile={spec:DH_EXILE_SPEC,install:heInstall,read:heRead,active:heActive,plan:hePlan,
   loadWorld:p=>{window.EDICTUM_PROBE.dhaluun.load(p.rows);for(const x of p.sieges||[])wrPut(x.id,x.d);for(const x of p.stamps||[])RACE.t.set(x.key,x.t);window.EDICTUM_PROBE.dhaluunWall.install(p.dhaluun);heInstall(p.exile||null);},
   claimReads:()=>{const out=[];for(const [uid,n] of Object.entries({...S.world,...HIDN.w}))for(const e of n.claims||[]){const stamp=raceCK(e);out.push({uid,stamp,key:stamp+':'+uid});}return out;},
@@ -382,7 +382,7 @@ trStatus=(f=>function(r,now){const out=f.apply(this,arguments),e=dhcDeal(r.d,now
   if(e)out.push(`Dhaluun’s customs sabotage: trade reduced by 50% until ${fmtDate(e.u)}, ${fmtTime(e.u)}`);return out;
 })(trStatus);
 connect=(f=>async function(){const r=await f.apply(this,arguments);
-  if(REG.id==='cloudspine'&&S.db)quietListen(S.db.doc('worldEvents/'+DHC.id),s=>{dhcInstall(s&&s.exists?s.data():null);quietRender(()=>{render();redrawMaps();});},()=>{});
+  if(REG.id==='cloudspine'&&S.db)quietListen(S.db.doc('worldEvents/'+DHC.id).as('event.dhc'),s=>{dhcInstall(s&&s.exists?s.data():null);quietRender(()=>{render();redrawMaps();});},()=>{});
   return r;
 })(connect);
 if(typeof window.EDICTUM_PROBE==='function')window.EDICTUM_PROBE.customs={state:DHC,read:dhcRead,install:dhcInstall,active:dhcActive,deal:dhcDeal,flow:(d,T,a)=>trFlow(d,T,a),economy:()=>economy(),stock:(n,st,at,now,rt)=>whAccrue(n,st,at,now,rt),rates:n=>stockRates(n),channel:A=>alChannelHTML(A),drawer:(m,by,me)=>rgcLine({...m,ally:true},false,by,me,false,{}),routes:E=>trRoutes(E,100),status:(r,t)=>trStatus(r,t)};

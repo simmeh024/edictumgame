@@ -587,38 +587,100 @@
   function dropNation(uid, how) {
     var u = A.auth && A.auth.currentUser;
     var filed = u && u.uid === uid ? within(call('accounts', { op: 'gone', how: how || 'dissolve' }), 6000).catch(function () {}) : Promise.resolve();
-    return filed.then(function () {
+    var done = filed.then(function () {
       var b = A.fs.batch();
       ['nations/', 'nationx/', 'nationp/', 'summaries/', 'space/'].forEach(function (c) { b.delete(A.fs.doc(c + uid)); });
       return b.commit();
     }).then(function () { delete A.raceAt[uid]; });
+    /* a read of one's own nation under way meanwhile is read again once this has settled (ownRead) */
+    if (uid === A.uid) { OWN.drops++; OWN.dropping = done.then(function () {}, function () {}); }
+    return done;
+  }
+  /* One's own nation, read whole and coherent (Operation Initium Maxima, idea 9). The three documents are asked at once
+     from the server, outside a transaction, and kept when the shared one names the save of each half it goes with
+     (xt, pt: the half's t at that save, written by the server, functions/civic.js serverSave; 0 for a half that is not
+     there). A half that another save changed in between, or a nation saved before the stamps, or a save made by the
+     game's own transaction (which writes no stamps), fails the check, and the transaction reads them again, as before.
+     That skips the transaction's commit, one more trip to Europe (about 0.45 s from Mexico). OWN.via says which way the
+     read went, for the nation_load trace: fast, mixed (the stamps differed), nostamp, error (the plain reads failed),
+     dropped (see below).
+     The page removing its own record meanwhile (dropNation: switching a guest to an account, as an email link does at
+     load) makes a read that began before it a reading of a record that is going: the three agree with each other but
+     not with the server a moment later. The transaction caught that when the deletion landed before its commit; these
+     reads, done sooner, would hand the game the record from before it. Such a read is done again once the deletion has
+     settled, whichever way it went (OWN.drops counts them, OWN.dropping settles with the last). */
+  var OWN = { via: '', drops: 0, dropping: null };
+  function ownFits(r) {
+    var n = r[0], x = r[1], p = r[2];
+    if (!n.exists) return !x.exists && !p.exists ? 'fast' : 'mixed';
+    var d = n.data() || {};
+    if (typeof d.xt !== 'number' || typeof d.pt !== 'number') return 'nostamp';
+    var xt = x.exists ? Number((x.data() || {}).t) || 0 : 0, pt = p.exists ? Number((p.data() || {}).t) || 0 : 0;
+    return xt === d.xt && pt === d.pt ? 'fast' : 'mixed';
+  }
+  function ownRead(uid) {
+    var refs = ['nations/', 'nationx/', 'nationp/'].map(function (c) { return A.fs.doc(c + uid); }), drops = OWN.drops;
+    function inTx() { return A.fs.runTransaction(function (tx) { return Promise.all(refs.map(function (r) { return tx.get(r); })); }); }
+    return Promise.all(refs.map(function (r) { return r.get({ source: 'server' }); })).then(function (r) {
+      OWN.via = ownFits(r);
+      return OWN.via === 'fast' ? r : inTx();
+    }, function () { OWN.via = 'error'; return inTx(); }).then(function (r) {
+      if (OWN.drops === drops) return r;
+      OWN.via = 'dropped';
+      return OWN.dropping.then(function () { return ownRead(uid); });
+    });
   }
   /* a nation with its private half joined in */
   function getNation(uid) {
     var t0 = performance.now(), first = uid === A.uid && !PF.read; /* the first read of one's own nation: speed statistics */
     if (first) PF.read = true;
     /* Own saves must use a coherent, server-confirmed pair. Separate gets can combine the shared half
-       before another device's save with its private half afterwards (and cached reads can be stale).
-       The three are asked at once, in the same transaction, whose commit still checks that none changed: one trip
-       to Europe instead of three one after another (Firebase Performance, 28 Nov 2026: the first read of one's own
-       nation took 4.2 s in Mexico at the 75th percentile, 2.0 s in the US). */
-    var read = uid === A.uid ? A.fs.runTransaction(function (tx) {
-      return Promise.all([tx.get(A.fs.doc('nations/' + uid)), tx.get(A.fs.doc('nationx/' + uid)), tx.get(A.fs.doc('nationp/' + uid))]);
-    }) : Promise.all([A.fs.doc('nations/' + uid).get(), A.fs.doc('nationx/' + uid).get().catch(function () { return null; }),
+       before another device's save with its private half afterwards (and cached reads can be stale), so one's own
+       three are read from the server and checked against the save stamps, or in a transaction (ownRead). They were one
+       transaction, one trip for the reads and one for its commit (Firebase Performance, 28 Nov 2026: the first read of
+       one's own nation took 4.2 s in Mexico at the 75th percentile, 2.0 s in the US). */
+    var read = uid === A.uid ? ownRead(uid) : Promise.all([A.fs.doc('nations/' + uid).get(), A.fs.doc('nationx/' + uid).get().catch(function () { return null; }),
       /* viewing as this player, the admin also reads their private half (the rules let an admin) */
       pviewing() && SS.get(SS_PVIEW).split('|')[0] === uid ? A.fs.doc('nationp/' + uid).get().catch(function () { return null; }) : null]);
     return read.then(function (r) {
       var s = snapOf(r[0]), x = r[1] && r[1].exists ? r[1].data() : null, o = r[2] && r[2].exists ? r[2].data() : null;
       /* start_ms: when the read began, from the moment the page was asked for (it waited behind four other trips until
          4 Dec 2026, game/edictum.html connect) */
-      if (first) perfTrace('nation_load', t0, performance.now() - t0, { start_ms: t0 }, { found: s.exists ? 'yes' : 'no' });
+      if (first) perfTrace('nation_load', t0, performance.now() - t0, { start_ms: t0 }, { found: s.exists ? 'yes' : 'no', via: uid === A.uid ? OWN.via || 'tx' : 'plain' });
       /* the player's own record, as saved: its claims and finds were stamped with that save */
       if (uid === A.uid && s.exists) { var own = s.data(); A.raceAt[uid] = isObj(own) ? num(own.updatedAt) : 0; }
       if (!s.exists || (!x && !o)) return s;
       return { id: s.id, exists: true, data: function () { return joinNation(s.data(), x ? decode('nationx', x) : null, o ? decode('nationp', o) : null); } };
     });
   }
-  function docApi(path) {
+  /* ── Listeners, named and counted (Operation Initium Maxima, idea 10, 11 Dec 2026) ──
+     Every listener the game keeps open has a name, feature.purpose, given by as(name) on the document or query before
+     onSnapshot (the game's own test, listener-names, holds every call to one). The registry keeps what is live: the
+     name, the target, when it started, its snapshots and errors. A second listener under the same name on the same
+     target while the first is live is refused, and counted: it gets the first one's stop (a feature that started its
+     listener twice, which ran each snapshot twice and lost the first one's stop). A listener that fails is closed by
+     the database, so its place is free again for a retry. E.listeners() says what is live, for the console and the
+     bug report's details; nothing of it is stored or sent beyond counts by feature. */
+  var LST = { live: new Map(), made: 0, refused: 0, stopped: 0, unnamed: 0 };
+  function lstOpen(name, target, attach) {
+    if (!name) { LST.unnamed++; name = 'unnamed'; }
+    var key = name + ' ' + target, cur = LST.live.get(key);
+    if (cur) { LST.refused++; cur.dup++; return cur.stop; }
+    var rec = { name: name, target: target, at: Date.now(), n: 0, err: 0, last: 0, dup: 0, stop: null }, done = false, off = null;
+    var free = function () { if (LST.live.get(key) === rec) LST.live.delete(key); };
+    rec.stop = function () { if (done) return; done = true; free(); LST.stopped++; if (off) try { off(); } catch (e) {} };
+    LST.live.set(key, rec); LST.made++;
+    try {
+      off = attach(function () { rec.n++; rec.last = Date.now(); }, function () { rec.err++; free(); });
+    } catch (e) { free(); throw e; }
+    return rec.stop;
+  }
+  E.listeners = function () {
+    var list = [];
+    LST.live.forEach(function (r) { list.push({ name: r.name, target: r.target, since: r.at, snaps: r.n, errors: r.err, refused: r.dup }); });
+    return { live: list.length, started: LST.made, stopped: LST.stopped, refused: LST.refused, unnamed: LST.unnamed, list: list };
+  };
+  function docApi(path, nm) {
     var p = String(path).split('/').filter(Boolean), col = p[0], ref = A.fs.doc(p.join('/')), nation = col === 'nations' && p.length === 2;
     var shut = function () { return pviewing() || observing() && OBS_WRITE.indexOf(col) < 0; };
     return Object.freeze({
@@ -655,8 +717,12 @@
         return (nation ? dropNation(p[1], opts && opts.how) : ref.delete()).then(function () {}, function (e) { throw mapError(e); });
       },
       onSnapshot: function (next, error) {
-        return ref.onSnapshot(function (s) { next(snapOf(s)); }, function (e) { if (typeof error === 'function') error(mapError(e)); });
+        return lstOpen(nm, ref.path, function (seen, failed) {
+          return ref.onSnapshot(function (s) { seen(); next(snapOf(s)); }, function (e) { failed(); if (typeof error === 'function') error(mapError(e)); });
+        });
       },
+      /* the listener's name, feature.purpose (lstOpen) */
+      as: function (n) { return docApi(path, String(n)); },
       /* a nation's revision and save time alone, {rev, updatedAt} or null (see revisionOf) */
       revision: function () { return nation ? revisionOf(p[1]) : Promise.reject(mapError({ code: 'invalid-argument' })); }
     });
@@ -674,22 +740,27 @@
     var f = ((await r.json()) || {}).fields || {}, val = function (x) { return x ? Number(x.integerValue != null ? x.integerValue : x.doubleValue) || 0 : 0; };
     return { rev: val(f.rev), updatedAt: val(f.updatedAt) };
   }
-  function queryApi(q) {
+  /* t: what the query asks for, as the registry shows it (lstOpen); nm: its listener's name */
+  function queryApi(q, t, nm) {
     /* fromCache: the snapshot came from this browser's copy, before the server confirmed it */
     function qsOf(qs) { return { size: qs.size, empty: qs.empty, docs: qs.docs.map(snapOf), fromCache: !!(qs.metadata && qs.metadata.fromCache) }; }
+    var val = function (v) { return Array.isArray(v) ? '[' + v.length + ']' : typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean' ? String(v).slice(0, 40) : typeof v; };
     return {
-      where: function (f, op, v) { return Object.freeze(queryApi(q.where(f, op, v))); },
-      orderBy: function (f, dir) { return Object.freeze(queryApi(q.orderBy(f, dir === 'desc' ? 'desc' : 'asc'))); },
-      limit: function (n) { return Object.freeze(queryApi(q.limit(n))); },
+      where: function (f, op, v) { return Object.freeze(queryApi(q.where(f, op, v), t + ' ' + f + op + val(v), nm)); },
+      orderBy: function (f, dir) { return Object.freeze(queryApi(q.orderBy(f, dir === 'desc' ? 'desc' : 'asc'), t + ' by ' + f + (dir === 'desc' ? ' desc' : ''), nm)); },
+      limit: function (n) { return Object.freeze(queryApi(q.limit(n), t + ' limit ' + n, nm)); },
+      as: function (n) { return Object.freeze(queryApi(q, t, String(n))); },
       get: function () { return q.get().then(qsOf, function (e) { throw mapError(e); }); },
       onSnapshot: function (next, error) {
-        return q.onSnapshot(function (qs) { next(qsOf(qs)); }, function (e) { if (typeof error === 'function') error(mapError(e)); });
+        return lstOpen(nm, t, function (seen, failed) {
+          return q.onSnapshot(function (qs) { seen(); next(qsOf(qs)); }, function (e) { failed(); if (typeof error === 'function') error(mapError(e)); });
+        });
       }
     };
   }
   function collectionApi(path) {
     var name = String(path);
-    return Object.freeze(Object.assign(queryApi(A.fs.collection(name)), { doc: function (id) { return docApi(name + '/' + id); } }));
+    return Object.freeze(Object.assign(queryApi(A.fs.collection(name), name), { doc: function (id) { return docApi(name + '/' + id); } }));
   }
   /* COUNT over REST: the compat SDK has no aggregation queries. Costs one read per 1,000 matches. */
   var OPS = { '==': 'EQUAL', '<': 'LESS_THAN', '<=': 'LESS_THAN_OR_EQUAL', '>': 'GREATER_THAN', '>=': 'GREATER_THAN_OR_EQUAL' };
@@ -726,7 +797,7 @@
     if (!u) return Promise.reject(mapError({ code: 'unauthenticated' }));
     return call('civic', Object.assign({ op: 'topic', reg: str(reg,40), text: String(text || '') }, team ? { as: 'team', nm: str(o.nm, 80), rl: str(o.rl, 60) } : {}, re ? { re: re } : {})).then(function(r) { return r.id; });
   }
-  function collectionGroupApi(name) { return Object.freeze(queryApi(A.fs.collectionGroup(String(name)))); }
+  function collectionGroupApi(name) { return Object.freeze(queryApi(A.fs.collectionGroup(String(name)), 'all ' + name)); }
   /* ───────── support tickets ─────────
      A ticket is a conversation (functions/support.js): the player's first message, then m, the replies of both
      sides. The game gets msgs, all of them oldest first; w, whose turn it is while it is open ('p' the player,
@@ -1216,21 +1287,25 @@
       if (!u || observing()) return null;
       /* only the letters newer than those the game holds; while that query's index is still being built (just after a
          deploy) the last 200 instead */
-      var unsub = null, stopped = false;
+      var unsub = null, stopped = false, seen = null, failed = null;
       function start(since) {
         var q = A.fs.collection('letters').where('to', '==', u.uid);
         q = since > 0 ? q.where('ts', '>', A.fb.firestore.Timestamp.fromMillis(since)).orderBy('ts', 'desc').limit(200) : q.orderBy('t', 'desc').limit(200);
         unsub = q.onSnapshot(function (qs) {
+          seen();
           var list = qs.docs.map(letterOf).filter(function (l) { return l.by && l.x && l.t > 0; });
           list.forEach(function (l) { delete LQ.inn[l.by]; delete LQ.out[l.by]; });
           next(list);
         }, function (e) {
           if (since > 0 && e && e.code === 'failed-precondition' && !stopped) { start(0); return; }
+          failed();
           if (typeof error === 'function') error(mapError(e));
         });
       }
-      start(num(since));
-      return function () { stopped = true; if (unsub) unsub(); };
+      return lstOpen('letters.inbox', 'letters to me', function (s, f) {
+        seen = s; failed = f; start(num(since));
+        return function () { stopped = true; if (unsub) unsub(); };
+      });
     },
     older: function (peer, before, n) {
       var u = A.auth && A.auth.currentUser;
@@ -1244,9 +1319,11 @@
     seen: function (next) {
       var u = A.auth && A.auth.currentUser;
       if (!u || observing()) return null;
-      return A.fs.collection('lseen').where('w', '==', u.uid).limit(300).onSnapshot(function (qs) {
-        var o = {}; qs.docs.forEach(function (d) { var r = str(d.get('r'), 128), t = num(d.get('t')); if (r && t > 0) o[r] = t; }); next(o);
-      }, function () {});
+      return lstOpen('letters.seen', 'lseen mine', function (seen, failed) {
+        return A.fs.collection('lseen').where('w', '==', u.uid).limit(300).onSnapshot(function (qs) {
+          seen(); var o = {}; qs.docs.forEach(function (d) { var r = str(d.get('r'), 128), t = num(d.get('t')); if (r && t > 0) o[r] = t; }); next(o);
+        }, failed);
+      });
     },
     markSeen: function (w, t) {
       var u = A.auth && A.auth.currentUser;
@@ -1518,9 +1595,11 @@
     letters: function (next, error) {
       var u = A.auth && A.auth.currentUser;
       if (!u || observing()) return null;
-      return A.fs.collection('bugLetters/' + u.uid + '/items').orderBy('t', 'desc').limit(200).onSnapshot(function (qs) {
-        next(qs.docs.map(function (s) { var d = s.data(); return { t: millis(d.t), ti: str(d.ti, 120), x: str(d.x, 1000), report: str(d.report, 40), st: str(d.st, 20), kind: str(d.kind, 20) }; }).filter(function (x) { return x.t > 0; }));
-      }, error);
+      return lstOpen('bugs.letters', 'bugLetters mine', function (seen, failed) {
+        return A.fs.collection('bugLetters/' + u.uid + '/items').orderBy('t', 'desc').limit(200).onSnapshot(function (qs) {
+        seen(); next(qs.docs.map(function (s) { var d = s.data(); return { t: millis(d.t), ti: str(d.ti, 120), x: str(d.x, 1000), report: str(d.report, 40), st: str(d.st, 20), kind: str(d.kind, 20) }; }).filter(function (x) { return x.t > 0; }));
+      }, function (e) { failed(); if (typeof error === 'function') error(e); });
+      });
     },
     thread: function (id) {
       return bugFs(id).collection('bugThreads/' + str(id, 40) + '/items').orderBy('t').limit(200).get().then(function (q) {
@@ -2349,8 +2428,11 @@
     if (!ui.sync) return;
     ui.sync.hidden = ui.box.classList.contains('ed-head') || !localNation();
     var state = observing() ? 'observing' : M.on ? 'stale' : !A.online || navigator.onLine === false ? 'offline' : E.syncStatus || 'saving';
-    var labels = { synced: 'Synced', saving: 'Saving', offline: 'Offline', observing: 'Read-only', stale: 'Read-only' };
+    /* the saved nation not read yet (the game's start-up truth, E.boot): its dimmed figures may still change */
+    if (state === 'saving' && (E.boot === 'local' || E.boot === 'late')) state = 'syncing';
+    var labels = { synced: 'Synced', saving: 'Saving', syncing: 'Syncing', offline: 'Offline', observing: 'Read-only', stale: 'Read-only' };
     var tips = { synced: 'Your latest changes are saved online.', saving: 'Your latest changes are waiting for server confirmation.',
+      syncing: 'Reading your saved nation from the server. Dimmed figures may still change.',
       offline: 'Your nation is saved in this browser. Reconnect or reload to sync.', observing: 'You are observing a region: nothing is saved in this tab.',
       stale: 'Edictum was updated: nothing is saved from this page until it loads the new version.' };
     if (ui.sync.dataset.state === state) return;
@@ -2359,6 +2441,7 @@
     ui.sync.title = tips[state];
   }
   window.addEventListener('edictum:sync', paintSync);
+  window.addEventListener('edictum:boot', paintSync);
   /* Changes that have not reached the server for a while (offline, or saves that never get an answer, as through a
      VPN that drops them) are said plainly over the page, not only by the small status label: a player who goes on
      playing elsewhere meanwhile has a second save that wins, and this device's changes are set aside (18 Nov, Tela
