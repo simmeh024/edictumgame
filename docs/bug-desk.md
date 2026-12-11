@@ -259,3 +259,53 @@ On the player's page:
   Reopened under Needs your reply);
 - **Closed**: no more replies (firestore.rules refuses them too). **Report it again** starts a new report with the old
   title, which names the old one (`bugs.prev`, shown on the form as "This report follows VIT-…").
+
+## Part 5: context and overview
+
+### On the ticket
+
+- **The reporter** (under Reporter): their nation's size and how long they had played when they reported (from the
+  report's technical details), their other bug reports among those loaded, and, for an admin, their help queries.
+  Inspect is beside their name as before.
+- **Old build**: when the report's game version (a build's hash) is not the build this tab runs, the ticket says so:
+  "Sent from build 0123456789; the game is now on …". Every deploy reloads open tabs, so this tab's build is the live one.
+  **Ask them to reload** puts a reply in the composer asking the player to reload and to answer if it still happens.
+- **Similar tickets** (side panel): up to eight of the loaded tickets of the same world (the Reach's with the Reach's):
+  the same first error in *Recent errors* (numbers and addresses left out), two words of the title in common, or the
+  same area and one word. With known bugs, **Link this one and N more** (or, on a ticket already linked, **Link the N
+  open ones**) links the open, unlinked ones to one known bug in one go; each player gets the usual letter.
+- **Area**: a picker of the game's pages, as on the report form. The staff's choice (`bugStaff.area`) wins over the
+  player's in the table, the search (`area:`) and the dashboard; the panel still says what the player chose.
+- **Copy for Claude** (More): the ticket as a brief for a Claude session or a GitHub issue: title, status, priority,
+  area, what the player wrote, the technical details, the conversation, the private notes (marked to leave out of a
+  public issue) and the linked pull request. It leaves out the player's account, nation and its size. Where the
+  browser does not let the page copy, the text is shown to select.
+
+### The dashboard
+
+The **Dashboard** view, over the tickets loaded:
+
+- figures: open (and new), needs your reply, overdue (each opens its view), the median first reply and the median time
+  to resolve over the last 30 days, each with the share within its priority's target;
+- **New and resolved tickets per day, the last 30 days**: two bars a day (New in `--series-1`, Resolved or closed in
+  `--series-2`, checked for colour blindness in light and dark), a readout on pointing or focusing a day, and the same
+  numbers as a table;
+- open by area (each opens those tickets), open by owner, and the five oldest open.
+
+The first answer and the resolution are timed from the day part 5 went live: `bugStaff.fa` is written at the team's first reply
+or status, `bugStaff.rs` at each Resolve or Close (by the team or by the release train). Older tickets count as resolved
+on the day of their last change, and are left out of the medians.
+
+### The board
+
+The **Board** view: a column per status (New, Investigating, Confirmed, In progress, Waiting for player, Reopened, On
+train, and Resolved for seven days), the search applied. Dragging a card to another column sets that status, with the
+player's letter as usual. Resolved and Waiting for player open the ticket's composer, as they need a word.
+On train and Reopened cannot be dropped on: they change by themselves.
+
+### One queue
+
+The **One queue** view lists everything waiting on the team in one table, the team's turn first and the longest waiting
+first: the open bug reports (the Reach's too) and the player reports, and for the admins the help queries and the emails
+to support. Chips narrow it to one kind. A bug report opens here. The others open on their own page (Help queries,
+Inbox, Reports), where they are answered.

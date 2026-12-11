@@ -1,0 +1,66 @@
+/* the bug desk, part 5: the reporter, an old build, similar tickets, the dashboard, the board and one queue */
+.dk-old{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:0 0 8px;font-size:13.5px;color:var(--ink-2)}
+.dk-old code{font-size:12px}
+.dk-old-p{background:var(--stamp-soft);color:var(--stamp)}
+.dk-rep{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;margin:6px 0 0;font-size:13px}
+.dk-rep dt{color:var(--ink-3)}.dk-rep dd{margin:0;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.dk-sim{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:5px;font-size:13px}
+.dk-sim li{line-height:1.35}
+.dk-sim-l{gap:6px;flex-wrap:wrap}
+.dk-copy{width:100%;font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:0 0 10px}
+
+/* the dashboard: a row of figures, the chart, then three short lists */
+.dk-dash{display:grid;gap:18px}
+.dk-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.dk-tile{display:flex;flex-direction:column;gap:2px;text-align:left;padding:10px 12px;border:1px solid var(--rule);border-radius:10px;background:var(--sheet);color:var(--ink);font:inherit}
+button.dk-tile{cursor:pointer}button.dk-tile:hover{border-color:var(--rule-2);background:var(--sheet-2)}
+.dk-tile-l{font-size:12.5px;color:var(--ink-2)}
+.dk-tile-v{font-size:22px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}
+.dk-tile-s{font-size:12px;color:var(--ink-3)}
+.dk-dash-s{min-width:0}
+.dk-dash-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
+.dk-legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 6px;font-size:13px;color:var(--ink-2)}
+.dk-legend span{display:inline-flex;align-items:center;gap:6px}.dk-legend b{color:var(--ink);font-variant-numeric:tabular-nums}
+.dk-ch{position:relative}
+.dk-ch svg{display:block;width:100%;height:auto;overflow:visible}
+.dk-ch-n{fill:var(--series-1)}.dk-ch-r{fill:var(--series-2)}
+.dk-ch-g{stroke:var(--rule);stroke-width:1;shape-rendering:crispEdges}
+.dk-ch-t{fill:var(--ink-3);font-size:10.5px;font-variant-numeric:tabular-nums}
+.dk-ch-hit{fill:transparent;outline:none}
+.dk-ch-day.on .dk-ch-b{filter:brightness(1.12)}
+.dk-ch-day.on .dk-ch-hit{fill:var(--ink);fill-opacity:.05}
+.dk-ch-hit:focus-visible{stroke:var(--accent);stroke-width:2}
+.dk-tip{position:absolute;top:-6px;transform:translateY(-100%);display:grid;gap:1px;min-width:120px;padding:6px 9px;border:1px solid var(--rule-2);border-radius:8px;background:var(--sheet);color:var(--ink-2);font-size:12.5px;box-shadow:0 4px 14px rgb(0 0 0/.12);pointer-events:none;z-index:2}
+.dk-tip b{color:var(--ink);font-weight:600}
+.dk-tip strong{color:var(--ink);font-variant-numeric:tabular-nums}
+.dk-tip span::before{content:"";display:inline-block;width:10px;height:2px;margin:0 6px 3px 0;vertical-align:middle;border-radius:1px}
+.dk-tip-n::before{background:var(--series-1)}.dk-tip-r::before{background:var(--series-2)}
+.dk-tab summary{cursor:pointer;font-size:13px;color:var(--ink-2);margin:4px 0}
+.dk-rank,.dk-old-l{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:13px}
+.dk-rank li{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(40px,1fr) 2.5em;align-items:center;gap:8px}
+.dk-rank li>span:first-child,.dk-rank li>button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.dk-rank b{text-align:right;font-variant-numeric:tabular-nums}
+.dk-rank-bar{height:8px;border-radius:4px;background:var(--track);overflow:hidden}
+.dk-rank-bar i{display:block;height:100%;width:var(--w);border-radius:4px;background:var(--series-1)}
+
+/* the board: a column per status, cards dragged between them */
+.dk-board-h{margin:0 0 8px}
+.dk-board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(165px,1fr);gap:10px;overflow-x:auto;padding-bottom:6px;align-items:start}
+.dk-col{background:var(--sheet-2);border:1px solid var(--rule);border-radius:10px;padding:8px;min-height:120px}
+.dk-col.over{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.dk-col-h{margin:0 0 8px;font-size:13px;font-weight:600;display:flex;justify-content:space-between;gap:6px}
+.dk-col-b{list-style:none;margin:0;padding:0;display:grid;gap:6px;min-height:40px}
+.dk-card{background:var(--sheet);border:1px solid var(--rule);border-radius:8px;padding:7px 9px;display:grid;gap:4px;cursor:grab;font-size:13px}
+.dk-card.on{border-color:var(--accent)}
+.dk-card.drag{opacity:.5}
+.dk-card-ti{text-align:left;font-weight:600;line-height:1.3}
+.dk-card-m{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;color:var(--ink-3);font-size:12px}
+
+/* one queue */
+.dk-qt{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.dk-qt .chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+.dk-q-bug{background:var(--accent-soft);color:var(--ink)}
+.dk-q-help{background:var(--sheet-2);color:var(--ink)}
+.dk-q-mail{background:var(--sea-2);color:var(--ink)}
+.dk-q-rep{background:var(--down-soft);color:var(--ink)}
+@media (forced-colors:active){.dk-ch-n{fill:CanvasText}.dk-ch-r{fill:GrayText}.dk-rank-bar i{background:CanvasText}}

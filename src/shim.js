@@ -1675,6 +1675,10 @@
       if ('imp' in d) doc.imp = str(d.imp, 10);
       if ('urg' in d) doc.urg = str(d.urg, 10);
       if ('dep' in d) doc.dep = d.dep === 'err' ? 'err' : '';
+      /* part 5: the area the staff chose over the player's, and when the team first answered and last resolved it */
+      if ('area' in d) doc.area = str(d.area, 40);
+      if ('fa' in d) doc.fa = Math.max(0, Math.round(num(d.fa)));
+      if ('rs' in d) doc.rs = Math.max(0, Math.round(num(d.rs)));
       if (!isObj(entry)) return ref.set(doc, { merge: true }).then(function () {}, function (e) { throw mapError(e); });
       var u = A.auth && A.auth.currentUser;
       var item = { k: entry.k === 'n' ? 'n' : 'e', by: u ? u.uid : '', x: str(entry.x, 4000), t: Date.now() };

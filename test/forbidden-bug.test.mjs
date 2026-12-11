@@ -300,13 +300,14 @@ const DESK_SEC=(()=>{const a=game.indexOf('const DESK={'),b=game.indexOf('/* ─
 const TEAM_SEC=(()=>{const a=game.indexOf('const DKT={'),b=game.indexOf('/* ── hooks ── */',a);assert.ok(a>0&&b>a,'the desk’s team');return game.slice(a,b);})();
 /* part 4 (2026-12-11-desk-train.js): the clocks, impact × urgency, Fixed by and the train */
 const TRAIN_SEC=(()=>{const a=game.indexOf('const DKX={'),b=game.indexOf('/* ── hooks ── */',a);assert.ok(a>0&&b>a,'the desk’s clocks and train');return game.slice(a,b);})();
+const VIEWS_SEC=(()=>{const a=game.indexOf('const DKO={'),b=game.indexOf('/* ── hooks ── */',a);assert.ok(a>0&&b>a,'the desk’s context and overview');return game.slice(a,b);})();
 function portal(list){
   const ctx={esc:s=>String(s),rel:()=>'just now',adminTime:()=>'today',DAY:864e5,bgTicketId:id=>id,bgEnvRows:()=>[],bgWhereLabel:k=>k||'Not given',
     BG_ST:{new:'New',investigating:'Investigating',waiting:'Waiting for player',seen:'Confirmed',progress:'In progress',train:'On train',fixed:'Resolved',closed:'Closed',reopened:'Reopened'},BG_OFTEN:{once:'Once so far'},
     admhWho:b=>`<b>${b.name}</b> · <button type="button" class="linkish" data-act="admin-inspect" data-id="${b.by}">player</button>`,
     btPanel:()=>'',btAction(){},BUG_THREAD:{threads:{},staff:{},busy:{},errors:{}},KB:{list:[],busy:false,err:''},kbLoad(){},kbaSection:()=>'',admShell:(v,h)=>h,render(){},S:{view:'admin-bugs'},ADM_VIEWS:['admin-bugs'],
     bgApi:async()=>null,document:{getElementById:()=>null},URL:{createObjectURL:()=>'blob:x'},setTimeout:()=>0,localStorage:{getItem:()=>null,setItem(){}}};
-  vm.createContext(ctx);vm.runInContext(BGA_SEC,ctx,{filename:'bug-portal.js'});vm.runInContext(DESK_SEC,ctx,{filename:'bug-desk.js'});vm.runInContext(TEAM_SEC,ctx,{filename:'desk-team.js'});vm.runInContext(TRAIN_SEC,ctx,{filename:'desk-train.js'});
+  vm.createContext(ctx);vm.runInContext(BGA_SEC,ctx,{filename:'bug-portal.js'});vm.runInContext(DESK_SEC,ctx,{filename:'bug-desk.js'});vm.runInContext(TEAM_SEC,ctx,{filename:'desk-team.js'});vm.runInContext(TRAIN_SEC,ctx,{filename:'desk-train.js'});vm.runInContext(VIEWS_SEC,ctx,{filename:'desk-views.js'});
   const run=e=>vm.runInContext(e,ctx),BGA=run('BGA');
   BGA.list=list;
   return {ctx,run,BGA};
@@ -481,4 +482,118 @@ test('impact × urgency set the priority; the next train; Fixed by and Error, no
   run('DESK').cst['VIT-AB12C']='fixed';
   assert.match(run('bgaItem')({...REAL,st:'progress',staff:{pr:1068}}),/Fixed by pull request #1068: sending checks with GitHub that it is merged/);
   assert.match(run('bgaItem')({...REAL,st:'progress',staff:{}}),/No pull request linked .*Resolved at once/);
+});
+
+/* part 5: the details of a report the way bgEnv writes them, read back as the game reads them */
+const ENV=(ver,err,nat)=>[`Game version: ${ver}`,'Browser: Chrome',nat?`Nation: ${nat}`:'',`Recent errors: ${err||'None'}`].filter(Boolean).join('\n');
+const J=x=>JSON.parse(JSON.stringify(x));
+const envRows=t=>String(t||'').split('\n').map(l=>{const i=l.indexOf(': ');return i>0?[l.slice(0,i),l.slice(i+2)]:['',l];}).filter(r=>r[1]);
+test('similar tickets, an old build, the area the staff chose, and the reporter (bug desk, part 5)', () => {
+  const err='TypeError: x is undefined at game.js:1234:56';
+  const A={...REAL,id:'VIT-AAAA1',ti:'Harbours vanish after a reload',where:'map',env:ENV('0123456789',err),t:10};
+  const L=[A,
+    {...REAL,id:'VIT-BBBB2',ti:'Something else entirely',where:'shop',env:ENV('0123456789','TypeError: x is undefined at game.js:99:1'),t:20},
+    {...REAL,id:'VIT-CCCC3',ti:'The harbours vanish',where:'map',env:ENV('0123456789',''),t:30},
+    {...REAL,id:'VIT-DDDD4',ti:'Reload makes harbours go',where:'war',env:ENV('0123456789',''),t:40},
+    {...REAL,id:'VIT-EEEE5',ti:'Nothing alike',where:'war',env:ENV('0123456789',''),t:50},
+    {...REAL,id:'FR-VIT-FFFF6',ti:'Harbours vanish after a reload',where:'map',env:ENV('0123456789',err),t:60,fr:true}];
+  const {run,ctx}=portal(L);ctx.bgEnvRows=envRows;
+  assert.equal(run('dkErrKey')(A),'typeerror: x is undefined at game.js:#:#','numbers do not count');
+  const sim=run('dkSimilar')(A,L);
+  assert.deepEqual(J(sim.map(s=>s.b.id)),['VIT-BBBB2','VIT-CCCC3','VIT-DDDD4'],'the same error first, then the most alike; never another world’s');
+  assert.deepEqual(J(sim.map(s=>run('dkSimWhy')(s))),['the same error','the same area, 2 words of the title','2 words of the title']);
+  /* an old build: two builds' hashes that differ; a development copy says nothing */
+  assert.deepEqual(J(run('dkOldBuild')(A,'fedcba9876')),{v:'0123456789',cur:'fedcba9876'});
+  assert.equal(run('dkOldBuild')(A,'0123456789'),null);assert.equal(run('dkOldBuild')(A,'a development copy'),null);
+  assert.equal(run('dkOldBuild')({...A,env:ENV('a development copy')},'fedcba9876'),null);
+  /* the staff's area over the player's: the table, the search and the dashboard follow it */
+  const moved={...A,staff:{area:'war'}};
+  assert.equal(run('dkWhere')(moved),'war');assert.equal(run('dkWhere')(A),'map');assert.equal(run('dkWhere')({...A,staff:{area:''}}),'map');
+  const c=run('dkCtx')();
+  assert.ok(run('dkMatch')(moved,run('dkParse')('area:war'),c)&&!run('dkMatch')(moved,run('dkParse')('area:map'),c));
+  ctx.bgWhereOpts=cur=>`<option value="map"${cur==='map'?' selected':''}>Map</option><option value="war"${cur==='war'?' selected':''}>War</option>`;
+  const h=run('bgaItem')(moved);
+  assert.match(h,/<select class="input dk-area" id="dk-area-VIT-AAAA1"[^>]*><option value="map">Map<\/option><option value="war" selected>/);
+  assert.match(h,/The player chose: map/);
+  assert.match(h,/<h3 class="dk-h3">Similar tickets<\/h3>.*VIT-BBBB2/s);
+  assert.match(h,/data-act="dk-copy" data-id="VIT-AAAA1">Copy for Claude/);
+  /* the reporter: the nation's size, how long they had played, their other reports */
+  const day=864e5,founded=Date.parse('1 Dec 2026'),me={...A,by:'p9',t:founded+12.5*day,env:ENV('0123456789','','2.4M people, 3 cities, founded 1 Dec 2026')};
+  const rep=run('dkReporter')(me,[me,{...REAL,id:'VIT-MINE2',by:'p9',t:5},{...REAL,id:'VIT-OTHR3',by:'p8'}]);
+  assert.match(rep,/<dt>Nation<\/dt><dd>2\.4M people, 3 cities<\/dd>/);
+  assert.match(rep,/<dt>Playing<\/dt><dd>12 days when they reported/);
+  assert.match(rep,/1 more: <button[^>]*data-id="VIT-MINE2"/);assert.doesNotMatch(rep,/VIT-OTHR3/);
+  assert.doesNotMatch(rep,/Help queries/,'no help queries loaded: nothing said');
+  assert.equal(run('dkReporter')({...me,fr:true},[]),'','a tester of the Reach has no player to look at');
+});
+test('Copy for Claude: the ticket as a brief, without the player’s account or nation (bug desk, part 5)', () => {
+  const tk={...REAL,by:'uid-secret-1',name:'Secretland',env:ENV('0123456789','TypeError: boom','5 people, 1 city, founded 1 Dec 2026'),img:true,
+    staff:{priority:'High',pr:4242,log:[{k:'n',x:'Probably the harbour cache.',by:'a1',t:3},{k:'e',x:'set the priority to High',by:'a1',t:4}]}};
+  const {run,ctx}=portal([tk]);ctx.bgEnvRows=envRows;
+  run('BUG_THREAD').threads[tk.id]=[{a:'s',x:'Which browser?',t:5},{a:'p',x:'Chrome,\n on Windows',t:6}];
+  const t=run('dkBrief')(tk);
+  assert.match(t,/^Edictum bug report VIT-AB12C: The map stays blank\nStatus: New · priority: High · area: map · how often: Once so far · from the real regions/);
+  assert.match(t,/What the player wrote:\nIt went white\./);
+  assert.match(t,/- Game version: 0123456789\n- Browser: Chrome\n- Recent errors: TypeError: boom/);
+  assert.match(t,/a screenshot/);
+  assert.match(t,/The conversation:\n- The team: Which browser\?\n- The player: Chrome, on Windows/);
+  assert.match(t,/private notes \(leave these out of a public issue\):\n- Probably the harbour cache\./);
+  assert.doesNotMatch(t,/set the priority/,'the staff’s changes are not notes');
+  assert.match(t,/Linked pull request: #4242/);
+  assert.doesNotMatch(t,/uid-secret-1|Secretland|5 people/,'no account, nation or size');
+});
+test('the dashboard’s sums, the board’s columns and one queue (bug desk, part 5)', () => {
+  const day=864e5,now=new Date(2026,11,20,15).getTime(),at=(d,h=10)=>new Date(2026,11,20-d,h).getTime();
+  const L=[
+    {...REAL,id:'VIT-N1',st:'new',t:at(0),where:'map',staff:{}},
+    {...REAL,id:'VIT-N2',st:'progress',t:at(2),where:'map',responseAt:at(1),staff:{own:'a1',priority:'Urgent',fa:at(2)+2*36e5}},
+    {...REAL,id:'VIT-F1',st:'fixed',t:at(5),ut:at(1),where:'war',staff:{fa:at(5)+30*36e5,rs:at(1)}},
+    {...REAL,id:'VIT-C1',st:'closed',t:at(40),ut:at(3),where:'war',staff:{}},
+    {...REAL,id:'VIT-W1',st:'waiting',t:at(4),where:'shop',staff:{area:'map'}},
+    {...REAL,id:'VIT-T1',st:'train',t:at(3),where:'war',staff:{fa:at(3)+1e3}}];
+  const {run}=portal(L),c={...run('dkCtx')(),now,who:id=>id==='a1'?'Ada':id};
+  const d=run('dkDashData')(L,now,c);
+  assert.equal(d.days.length,30);assert.equal(new Date(d.days[29].t).getDate(),20,'the last day is today');
+  const by=k=>d.days.find(x=>new Date(x.t).getDate()===new Date(at(k)).getDate());
+  assert.deepEqual(J([by(0).n,by(2).n,by(5).n,by(4).n,by(3).n]),[1,1,1,1,1]);
+  assert.equal(by(1).r,1,'resolved on its rs');assert.equal(by(3).r,1,'an older one closed: the day of its last change');
+  assert.deepEqual(J([d.open,d.nw,d.reply]),[4,1,1]);
+  /* first replies: 2 h (Urgent: 4 h target, in), 30 h (Normal, 72 h: in), 1 s; resolved: 4 days (Normal fix 14 d: in) */
+  assert.equal(d.faN,3);assert.equal(d.fa,2*36e5);assert.equal(d.faIn,1);
+  assert.equal(d.rsN,1);assert.equal(d.rs,4*day);assert.equal(d.rsIn,1);
+  assert.deepEqual(J(d.area.map(x=>[x.k,x.n])),[['map',3],['war',1]],'the staff’s area counts');
+  assert.deepEqual(J(d.own.map(x=>[x.l,x.n])),[['Nobody yet',3],['Ada',1]]);
+  assert.deepEqual(J(d.old.map(b=>b.id)),['VIT-W1','VIT-T1','VIT-N2','VIT-N1']);
+  assert.equal(run('dkMed')([3,1,2]),2);assert.equal(run('dkMed')([4,1,2,3]),2.5);assert.equal(run('dkMed')([]),null);
+  assert.deepEqual(J([1,4,5,9,10,23,40,99].map(run('dkNice'))),[1,1,2,5,5,10,10,50]);
+  const svg=run('dkChart')(d.days);
+  assert.equal((svg.match(/class="dk-ch-hit"/g)||[]).length,30,'a hover target a day');
+  assert.match(svg,/aria-label="Today: 1 new, 0 resolved"/);
+  /* the board: a column per status, Resolved for seven days */
+  const cols=run('dkBoardCols')(L,{...c,now});
+  assert.deepEqual(J(cols.map(x=>[x.k,x.rows.map(b=>b.id).join()])),[['new','VIT-N1'],['investigating',''],['seen',''],['progress','VIT-N2'],['waiting','VIT-W1'],['reopened',''],['train','VIT-T1'],['fixed','VIT-F1']]);
+  /* one queue: the team's turn first, the longest waiting first */
+  const {run:r2,ctx:c2}=portal(L);
+  c2.ADMH={d:{open:[{id:'s1',x:'\nHow do I trade?\nThanks',name:'Tradeland',t:at(6),lt:at(6),w:'s'},{id:'s2',x:'Ok',t:at(1),lt:at(1),w:'p'}],closed:[],mail:[{id:'m1',x:'Refund please',email:'a@b.c',st:'open',t:at(8),lt:at(8),w:'s'},{id:'m2',x:'old',st:'closed',t:at(9)}]}};
+  c2.ADM={d:{reports:[{id:'r1',name:'Rudeland',t:at(7)}]}};c2.admRepThing=()=>'news comment';
+  const q=r2('dkQItems')();
+  assert.deepEqual(J(q.map(x=>x.k+':'+x.id)),['mail:m1','rep:r1','help:s1','bug:VIT-N2','bug:VIT-N1','bug:VIT-W1','bug:VIT-T1','help:s2']);
+  assert.equal(q[2].ti,'How do I trade?');assert.equal(q[1].ti,'Reported: news comment');
+  assert.equal(r2('dkQCount')(),5);
+});
+
+test('the desk times replies through a copy of the reports API, which is frozen (bug desk, part 5)', async () => {
+  const {run,BGA}=portal([{...REAL,id:'VIT-W1',st:'new',staff:{}}]);
+  const calls=[],api=Object.freeze({set:async(id,st)=>{calls.push('set:'+id+':'+st);return 1;},reply:async id=>{calls.push('reply:'+id);return 2;},
+    staffSave:async(id,p)=>{calls.push('save:'+id+':'+Object.keys(p).sort().join(','));},list:async()=>'listed'});
+  run('S').isOwner=true;
+  const w=run('dkApiWrap')(api);
+  assert.ok(Object.isFrozen(w),'the copy is frozen too');
+  assert.equal(run('dkApiWrap')(api),w,'and made once');
+  assert.equal(await w.list(),'listed','the other calls are the API’s own');
+  assert.equal(await w.set('VIT-W1','fixed'),1);
+  assert.deepEqual(calls,['set:VIT-W1:fixed','save:VIT-W1:fa,rs'],'a status is timed: the first answer, and resolved');
+  assert.ok(BGA.list[0].staff.fa>0&&BGA.list[0].staff.rs>0);
+  await w.reply('VIT-W1');
+  assert.deepEqual(calls.slice(2),['reply:VIT-W1'],'a reply after the first answer times nothing more');
 });
