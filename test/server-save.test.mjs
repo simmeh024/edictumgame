@@ -147,6 +147,17 @@ test('the private halves are written only when they change; storage and desk mar
   const n = await get('nations/' + p.uid);
   assert.equal(n.get('storageV'), 1); assert.equal(n.get('iq'), 1);
   assert.equal((await get('nationp/' + p.uid)).exists, false, 'an empty own half is never written');
+  /* the save stamps (src/shim.js ownRead): the record names the save of each half it goes with, kept while unchanged */
+  const xd = await get('nationx/' + p.uid);
+  assert.equal(n.get('xt'), xd.get('t'), 'the unchanged private half keeps the stamp of the save that wrote it');
+  assert.ok(n.get('xt') < n.get('updatedAt'));
+  assert.equal(n.get('pt'), 0, 'no own half: 0');
+  await sleep(1100);
+  const x2 = { inbox: [{ id: 'new' }] }, d3 = saveOf(p, {}, { rev: 2, x: x2, o: { notes: 'mine' } });
+  await civic(p, d3);
+  const n3 = await get('nations/' + p.uid);
+  assert.equal(n3.get('xt'), n3.get('updatedAt')); assert.equal(n3.get('pt'), n3.get('updatedAt'));
+  assert.equal((await get('nationx/' + p.uid)).get('t'), n3.get('xt')); assert.equal((await get('nationp/' + p.uid)).get('t'), n3.get('pt'));
 });
 
 test('closed regions, bans and malformed saves are refused', async () => {

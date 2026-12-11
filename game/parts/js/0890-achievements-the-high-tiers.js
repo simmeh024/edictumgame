@@ -218,8 +218,8 @@ function ctWatch(){if(hmQuiet())return;
   if(CT.watch===want)return;
   for(const f of CT.off)try{f();}catch(x){}
   CT.off=[];CT.watch=want;
-  for(const c of ids)try{CT.off.push(S.db.doc('certamen/'+c).onSnapshot(s=>{CT.sum[c]=s&&s.exists?s.data():null;ctMark();ctDue(c);ctClaims();if(S.view==='certamen')render();},()=>{}));}catch(x){}
-  try{CT.off.push(S.db.doc('certamenPlan/main').onSnapshot(s=>{CT.plan=s&&s.exists?s.data():null;if(S.view==='certamen')render();},()=>{}));}catch(x){}
+  for(const c of ids)try{CT.off.push(S.db.doc('certamen/'+c).as('certamen.edition').onSnapshot(s=>{CT.sum[c]=s&&s.exists?s.data():null;ctMark();ctDue(c);ctClaims();if(S.view==='certamen')render();},()=>{}));}catch(x){}
+  try{CT.off.push(S.db.doc('certamenPlan/main').as('certamen.plan').onSnapshot(s=>{CT.plan=s&&s.exists?s.data():null;if(S.view==='certamen')render();},()=>{}));}catch(x){}
   ctPastLoad(4);
 }
 connect=(f=>async function(){const r=await f.apply(this,arguments);try{ctWatch();}catch(e){}return r;})(connect);

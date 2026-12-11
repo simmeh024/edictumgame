@@ -183,7 +183,7 @@ const RSL={docs:new Map(),unsub:null,uid:'',busy:''};
 function rsLicConnect(){
   if(!S.db||S.mode!=='world'||OBS||!S.uid||!rsOf(S.nation))return;if(RSL.unsub&&RSL.uid===S.uid)return;
   if(RSL.unsub)try{RSL.unsub();}catch(e){}RSL.uid=S.uid;
-  try{RSL.unsub=S.db.collection('rsLic').where('p','array-contains',S.uid).onSnapshot(qs=>{const m=new Map();for(const d of qs.docs){const v=d.data()||{};if(Number.isInteger(v.i)&&v.i>=0&&v.i<RS_N&&typeof v.f==='string'&&typeof v.to==='string')m.set(d.id,{id:d.id,f:v.f,to:v.to,i:v.i,st:String(v.st||''),t:num0(v.t),at:num0(v.at),u:num0(v.u),fee:v.fee&&typeof v.fee==='object'?v.fee:{}});}
+  try{RSL.unsub=S.db.collection('rsLic').where('p','array-contains',S.uid).as('research.licences').onSnapshot(qs=>{const m=new Map();for(const d of qs.docs){const v=d.data()||{};if(Number.isInteger(v.i)&&v.i>=0&&v.i<RS_N&&typeof v.f==='string'&&typeof v.to==='string')m.set(d.id,{id:d.id,f:v.f,to:v.to,i:v.i,st:String(v.st||''),t:num0(v.t),at:num0(v.at),u:num0(v.u),fee:v.fee&&typeof v.fee==='object'?v.fee:{}});}
     RSL.docs=m;try{rsLicPaid();}catch(e){}if(S.view==='research')quietRender();},()=>{});}catch(e){}
 }
 connect=(f=>async function(){const r=await f.apply(this,arguments);try{rsLicConnect();}catch(e){}return r;})(connect);

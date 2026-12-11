@@ -323,14 +323,14 @@ function ccProcHTML(k,I,o){
 function ccListen(){
   if(!S.db)return;
   if(!CC.nowOn){CC.nowOn=true;
-    try{S.db.doc('colloquiumMeta/now').onSnapshot(s=>{
+    try{S.db.doc('colloquiumMeta/now').as('colloquium.now').onSnapshot(s=>{
       const was=CC.now;CC.now=s.exists?ccBriefOf(s.data()||{}):null;
       if(CC.now&&(!was||was.ut!==CC.now.ut||was.n!==CC.now.n)){CC.listAt=0;if(S.view==='colloquium'){ccLoadList(true);}}
       ccNudgeLater();
       if(!was||!CC.now||was.st!==CC.now.st||was.cl!==CC.now.cl||was.op!==CC.now.op||was.la!==CC.now.la||(was.last&&was.last.id)!==(CC.now.last&&CC.now.last.id))quietRender();
     },()=>{CC.nowOn=false;});}catch(e){CC.nowOn=false;}}
   if(S.isOwner&&!CC.admOn&&!OBS){CC.admOn=true;
-    try{S.db.collection('colloquium').orderBy('n','desc').limit(60).onSnapshot(qs=>{CC.adm=qs.docs.map(d=>ccSess(d.data()||{})).filter(Boolean);if(S.view==='admin-colloquium'||S.view==='colloquium')quietRender();else refreshBell(Date.now());},()=>{CC.admOn=false;});}catch(e){CC.admOn=false;}}
+    try{S.db.collection('colloquium').orderBy('n','desc').limit(60).as('colloquium.admin').onSnapshot(qs=>{CC.adm=qs.docs.map(d=>ccSess(d.data()||{})).filter(Boolean);if(S.view==='admin-colloquium'||S.view==='colloquium')quietRender();else refreshBell(Date.now());},()=>{CC.admOn=false;});}catch(e){CC.admOn=false;}}
 }
 /* a session's time passed and the schedule has not caught up yet: one game asks the server to move it on (it decides
    by its own clock; asking twice does nothing). Spread over a minute so not every open game asks at once */
@@ -367,7 +367,7 @@ function ccQLoad(n,live){
   const set=qs=>{Z.list=qs.docs.map(d=>cbPost(d.id,d.data())).filter(Boolean);Z.err='';Z.at=Date.now();if(live)ccListSoon();if(S.view==='colloquium'||S.view==='admin-colloquium')quietRender();};
   const fail=()=>{Z.err='The questions could not be loaded.';Z.off=null;if(S.view==='colloquium')quietRender();};
   const q=S.db.collection('cb/colloquium/posts').where('cs','==',n).limit(500);
-  if(live)Z.off=q.onSnapshot(set,fail);else q.get().then(set,fail);
+  if(live)Z.off=q.as('colloquium.posts').onSnapshot(set,fail);else q.get().then(set,fail);
 }
 /* the sessions read again 20 seconds after the last reading at the earliest, once for any number of changes meanwhile */
 function ccListSoon(){if(CC.listT)return;CC.listT=setTimeout(()=>{CC.listT=0;if(S.view==='colloquium'||S.view==='admin-colloquium')ccLoadList(true);},Math.max(0,CC.listAt+20e3-Date.now()));}

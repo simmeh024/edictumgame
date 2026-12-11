@@ -84,5 +84,5 @@ test('the server: admins only, 1 to 20 credits with a reason, written by the con
   assert.match(admin, /const g = was\.concat\(\{ id: event\.id, k, t: Date\.now\(\), why: reason \}\)\.slice\(-LCG_KEEP\);/);
   assert.match(admin, /if \(d\.op === 'player'\) \{ const uid = id\(d\.uid\), \[p, lcg, rc\] = await Promise\.all\(\[player\(db, uid\), grantsOf\(db, uid\), recruitInfo\(db, uid\)\.catch\(\(\) => null\)\]\); return \{ \.\.\.p, lcg, rc \}; \}/);
   assert.match(rules, /match \/lcGrant\/\{uid\} \{ allow read: if request\.auth != null && request\.auth\.uid == uid; allow write: if false; \}/);
-  assert.match(SEC, /S\.db\.doc\('lcGrant\/'\+me\)\.onSnapshot\(/, 'the game reads only its own');
+  assert.match(SEC, /S\.db\.doc\('lcGrant\/'\+me\)\.as\('land\.grants'\)\.onSnapshot\(/, 'the game reads only its own');
 });

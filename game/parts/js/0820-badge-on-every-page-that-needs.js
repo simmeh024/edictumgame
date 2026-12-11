@@ -314,7 +314,7 @@ function alConnect(){if(hmQuiet())return;
   const reg=REG.id;if(AL.reg===reg&&AL.unsub)return;
   if(AL.unsub)try{AL.unsub();}catch(e){}
   AL.reg=reg;AL.ready=false;
-  try{AL.unsub=S.db.collection('alliances').where('reg','==',reg).onSnapshot(qs=>{
+  try{AL.unsub=S.db.collection('alliances').where('reg','==',reg).as('alliance.list').onSnapshot(qs=>{
     const m=new Map();for(const d of qs.docs){try{m.set(d.id,alNorm(d.id,d.data()||{}));}catch(e){}}
     AL.docs=m;AL.rev++;AL.ready=true;AL.err='';polMemo.k='';
     /* the menu keeps its counts (invitations, requests) for a few seconds: count again now */
@@ -337,7 +337,7 @@ function alChatConnect(){
   try{C.seen=Number(localStorage.getItem('edictum.alchat.'+aid))||0;}catch(e){C.seen=0;}
   alChatBgSync();
   if(!aid||!S.db)return;
-  try{C.unsub=S.db.collection('alliances/'+aid+'/chat').orderBy('t','desc').limit(60).onSnapshot(qs=>{
+  try{C.unsub=S.db.collection('alliances/'+aid+'/chat').orderBy('t','desc').limit(60).as('alliance.chat').onSnapshot(qs=>{
     C.list=qs.docs.map(d=>{const v=d.data()||{};return {id:d.id,a:String(v.a||''),nm:String(v.nm||'A nation').slice(0,80),x:String(v.x||'').slice(0,1000),mn:v.mn||null,rv:v.rv||null,gf:gifOf(v.gf),t:Number(v.t)||0};}).sort((a,b)=>a.t-b.t);C.err='';
     try{if(typeof rgcAllyHeard==='function')rgcAllyHeard();}catch(e){}
     if(OBS){if(S.view==='alliance'&&!alTyping())quietRender();return;}
@@ -353,7 +353,7 @@ function alChatBgSync(){
   if(!OBS&&S.nation&&S.db)try{want=alMineAll().filter(B=>B.srv&&B.id!==AL.chat.aid).map(B=>B.id);}catch(e){}
   for(const [aid,B] of M)if(!want.includes(aid)){try{if(B.unsub)B.unsub();}catch(e){}M.delete(aid);}
   for(const aid of want){if(M.has(aid))continue;const B={list:[],unsub:null};M.set(aid,B);
-    try{B.unsub=S.db.collection('alliances/'+aid+'/chat').orderBy('t','desc').limit(30).onSnapshot(qs=>{
+    try{B.unsub=S.db.collection('alliances/'+aid+'/chat').orderBy('t','desc').limit(30).as('alliance.badge').onSnapshot(qs=>{
       B.list=qs.docs.map(d=>{const v=d.data()||{};return {a:String(v.a||''),t:Number(v.t)||0};});NVX.ver++;
       try{if(typeof rgcBadge==='function'){rgcBadge();if(RGC.open)rgcTabsPaint();}}catch(e){}
     },()=>{});}catch(e){}}
@@ -1124,7 +1124,7 @@ function alPlanConnect(){
   const A=OBS||!S.nation?null:alMine(null,'def'),aid=A&&A.srv?A.id:'';if(ALP.aid===aid)return;
   if(ALP.unsub)try{ALP.unsub();}catch(e){}Object.assign(ALP,{aid,doc:null,unsub:null});
   if(!aid||!S.db)return;
-  try{ALP.unsub=S.db.doc('alliances/'+aid+'/priv/plan').onSnapshot(s=>{ALP.doc=s.exists?alPlanNorm(s.data()||{}):null;NVX.ver++;if(S.view==='diplomacy'&&!alTyping())quietRender();},()=>{});}catch(e){}
+  try{ALP.unsub=S.db.doc('alliances/'+aid+'/priv/plan').as('alliance.plan').onSnapshot(s=>{ALP.doc=s.exists?alPlanNorm(s.data()||{}):null;NVX.ver++;if(S.view==='diplomacy'&&!alTyping())quietRender();},()=>{});}catch(e){}
 }
 function alPlanHTML(A,now){
   if(ALP.aid!==A.id)try{alPlanConnect();}catch(e){}

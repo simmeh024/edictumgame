@@ -39,7 +39,7 @@ test('the check starts the live feed once, and only when it is needed',()=>{
 
 function connect({need,engaged=true}){
   const calls=[],lazyFeeds=[],lazyOnce=[],qs={docs:[{id:'x'}]};let spaceFeed='old';
-  const db={collection:name=>({name,get:()=>{calls.push('get '+name);return Promise.resolve(qs);}})};
+  const db={collection:name=>({name,as(){return this;},get:()=>{calls.push('get '+name);return Promise.resolve(qs);}})};
   const c=vm.createContext({db,calls,lazyFeeds,lazyOnce,engaged,none:{docs:[]},spQS:null,shared:()=>calls.push('shared'),spaceNeed:()=>need,
     listen:(q,next)=>{calls.push('listen '+q.name);c.next=next;}});
   Object.defineProperty(c,'spaceFeed',{get:()=>spaceFeed,set:v=>{spaceFeed=v;}});

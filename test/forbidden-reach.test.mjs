@@ -42,7 +42,7 @@ function page({frRole=false,isOwner=false,pv=null,obs='',view='nation',lang='en'
     window:{claude:{use:async k=>k==='user'?{frRefresh:async()=>fresh,
       frEnter:async()=>{ctx.enters++;if(answers.frEnter instanceof Error)throw answers.frEnter;return {ok:true};},
       frLeave:async()=>{ctx.leaves++;if(answers.frLeave instanceof Error)throw answers.frLeave;return {ok:true};}}:null}},enters:0,leaves:0,Promise,Set,Array,Object,String,Math,Date,Number};
-  S.db={collection:c=>({doc:id=>({onSnapshot:(fn,err)=>{snaps.push({c,id,fn,err});return ()=>{};},
+  S.db={collection:c=>({doc:id=>({as(){return this;},onSnapshot:(fn,err)=>{snaps.push({c,id,fn,err});return ()=>{};},
     merge:async d=>{merges.push({c,id,d});if(answers.merge instanceof Error)throw answers.merge;}})})};
   vm.runInNewContext(SEC,ctx);
   return Object.assign(ctx,{calls,toasts,snaps,merges,timers,went,FBR:vm.runInContext('FBR',ctx)});

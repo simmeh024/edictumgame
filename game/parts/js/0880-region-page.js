@@ -511,7 +511,7 @@ function flcWatch(){if(hmQuiet())return;
   if(FLC.watch===want)return;
   for(const f of FLC.off)try{f();}catch(e){}
   FLC.off=[];FLC.watch=want;
-  for(const c of ids)try{FLC.off.push(S.db.doc('flagc/'+c).onSnapshot(s=>{FLC.sum[c]=s&&s.exists?s.data():null;flcMark();flcDue(c);flcClaims();if(S.view==='flagcomp')render();},()=>{}));}catch(e){}
+  for(const c of ids)try{FLC.off.push(S.db.doc('flagc/'+c).as('flagcomp.month').onSnapshot(s=>{FLC.sum[c]=s&&s.exists?s.data():null;flcMark();flcDue(c);flcClaims();if(S.view==='flagcomp')render();},()=>{}));}catch(e){}
 }
 /* a month whose judging is over is closed by the first request after it: ask once, a little apart from everyone else */
 function flcDue(c){
@@ -754,13 +754,13 @@ document.addEventListener('keydown',e=>{
 /* the hall of a closed month: every flag with its owner and score */
 function flcHall(id){
   if(FLC.hall[id]||!S.db)return;const H=FLC.hall[id]={rows:null,off:null};
-  try{H.off=S.db.collection('flagc/'+id+'/hall').onSnapshot(qs=>{H.rows=qs.docs.map(d=>Object.assign({e:d.id},d.data())).sort((a,b)=>(a.pl||1e9)-(b.pl||1e9)||(b.s||0)-(a.s||0));if(S.view==='flagcomp')render();},()=>{H.rows=[];if(S.view==='flagcomp')render();});}
+  try{H.off=S.db.collection('flagc/'+id+'/hall').as('flagcomp.hall').onSnapshot(qs=>{H.rows=qs.docs.map(d=>Object.assign({e:d.id},d.data())).sort((a,b)=>(a.pl||1e9)-(b.pl||1e9)||(b.s||0)-(a.s||0));if(S.view==='flagcomp')render();},()=>{H.rows=[];if(S.view==='flagcomp')render();});}
   catch(e){H.rows=[];}
 }
 function flcPast(){
   if(!S.db)return [];let id=flcPrev(flcPrev(flcCur()));const ids=[];
   for(let i=0;i<6;i++){id=flcPrev(id);ids.push(id);if(!(id in FLC.sum)&&!FLC.asked['p'+id]){FLC.asked['p'+id]=1;const c=id;
-    try{FLC.pastOff=(FLC.pastOff||[]).concat(S.db.doc('flagc/'+c).onSnapshot(s=>{FLC.sum[c]=s&&s.exists?s.data():null;flcClaims();if(S.view==='flagcomp')render();},()=>{FLC.sum[c]=null;}));}catch(e){}}}
+    try{FLC.pastOff=(FLC.pastOff||[]).concat(S.db.doc('flagc/'+c).as('flagcomp.past').onSnapshot(s=>{FLC.sum[c]=s&&s.exists?s.data():null;flcClaims();if(S.view==='flagcomp')render();},()=>{FLC.sum[c]=null;}));}catch(e){}}}
   return ids;
 }
 go=(f=>function(v){
