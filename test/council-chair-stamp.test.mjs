@@ -7,8 +7,9 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { gameSource } from '../game/source.mjs';
 
-const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 const fn = name => { const i = src.indexOf('function ' + name + '('); assert.ok(i > 0, name); let d = 0, j = src.indexOf('{', i); for (; j < src.length; j++) { if (src[j] === '{') d++; else if (src[j] === '}' && !--d) break; } return src.slice(i, j + 1); };
 const line = re => { const m = src.match(re); assert.ok(m, String(re)); return m[0]; };
 

@@ -5,8 +5,9 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { gameSource } from '../game/source.mjs';
 
-const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 function fn(name) {
   const at = src.indexOf('\nfunction ' + name + '(');
   assert.ok(at >= 0, name + ' is found');

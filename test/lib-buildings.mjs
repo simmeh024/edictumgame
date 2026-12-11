@@ -5,6 +5,7 @@
 //   node test/lib-buildings.mjs
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { gameSource } from '../game/source.mjs';
 
 /* the end of the literal opening at i (a brace), skipping strings and template literals */
 function close(s, i) {
@@ -40,7 +41,7 @@ export function gameBuildings(html) {
   return out;
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const B = gameBuildings(fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8'));
+  const B = gameBuildings(gameSource());
   console.log('export const BQ_B = ' + JSON.stringify(Object.fromEntries(Object.entries(B).map(([k, v]) => [k, v.h]))) + ';');
   console.log('export const BQ_W = ' + JSON.stringify(Object.keys(B).filter(k => B[k].w)) + ';');
 }

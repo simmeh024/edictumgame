@@ -4,8 +4,9 @@
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import { gameSource } from '../game/source.mjs';
 
-const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 test('a nation just founded gets one rulebook line, not a toast a law', () => {
   assert.match(src, /newest=rec\[rec\.length-1\],fresh=now-\(n\.founded\|\|0\)<120000;/);
   assert.match(src, /else if\(fresh\)joined\+\+;else notes\.push\(/);

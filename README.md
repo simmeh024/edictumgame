@@ -15,7 +15,7 @@ or an email address if they like), and **Firestore** holds the shared world.
 
 | Path | What it is |
 | --- | --- |
-| `game/edictum.html` | The game. It grew out of the claude.ai version (Version 26) and is now developed here; the build never edits it. |
+| `game/parts/` | The game, in source files: the page's pieces, the stylesheet (`css/`) and the script (`js/`). They join into one page (`game/source.mjs`, `build.py` `game_source()`), what `game/edictum.html` was until December 2026; new code goes into a new dated file. See [docs/game-source.md](docs/game-source.md). It grew out of the claude.ai version (Version 26) and is now developed here; the build never edits it. |
 | `src/stub.js` | A few lines put at the top of the page: `window.claude.use()`, which the game calls, waits until Firebase is ready. |
 | `src/shim.js`, `src/shim.css` | The Firebase layer behind `window.claude.use('db' / 'user')`: documents, queries, counts, batched nation saves and board posts (see Data). Also the account control. |
 | `src/favicon.svg`, `src/og.png`, `src/apple-touch-icon.png` | The seal icon and the picture shown when a link is shared (`src/og.html` is its source; `tools/make-images.mjs` redraws the PNGs). |
@@ -1585,7 +1585,7 @@ Data above. What is left for later, as numbers grow:
 
 ## Changing the game
 
-Edit `game/edictum.html` on a branch, run the tests, and open a pull request (its preview runs on
+Edit the game's parts (`game/parts`, [docs/game-source.md](docs/game-source.md)) on a branch, run the tests, and open a pull request (its preview runs on
 staging); merging to `main` deploys. `build.py` checks that the file still has the shape it expects
 (one `<div id="app"></div>` followed by one inline script) and stops with a clear message if not.
 Nations saved by an older version load through the game's own normaliser.

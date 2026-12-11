@@ -4,9 +4,10 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { chatDelegates } from '../functions/chat-delegates.js';
 import { assemblyEngine } from '../functions/assembly-engine.js';
+import { gameSource } from '../game/source.mjs';
 import DATA from '../functions/civic-data.json' with { type: 'json' };
 
-const html=fs.readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+const html=gameSource();
 const source=html.slice(html.indexOf('const CHAT_DEL_COLORS='),html.indexOf('function portalOk('));
 const regions=new Set(DATA.regions.map(r=>r.id));
 function database(homes){return {doc:path=>path,getAll:async(...paths)=>paths.map(path=>{const id=path.split('/')[1];return {id,exists:id in homes,get:k=>k==='reg'?homes[id]:undefined};})};}

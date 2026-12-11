@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { ambassador, askKey, weekOf, AMB_OPS, isAmbOp, AMB_CRED, AMB_NEW, AMB_PASS_KINDS, AMB_CRED_WHY } from '../functions/ambassador.js';
+import { gameSource } from '../game/source.mjs';
 
 const DAY = 86400000;
 
@@ -83,7 +84,7 @@ test('the week’s commendations come back on a Monday', () => {
 });
 
 /* ── the round, as the page counts it ── */
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 const grab = (re, what) => { const m = re.exec(html); assert.ok(m, what + ' is in the game'); return m[0]; };
 const fnOf = name => {
   const at = html.indexOf('\nfunction ' + name + '('); assert.ok(at >= 0, name + ' is in the game');

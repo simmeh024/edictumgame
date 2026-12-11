@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { shopSummary, founderGiftSummary, grantSummary, parseEcb, DAY } from '../functions/shop-stats.js';
+import { gameSource } from '../game/source.mjs';
 
 const NOW = Date.parse('2026-11-03T12:00:00Z');
 const tx = (id, product, o = {}) => ({ id, product, uid: 'u-' + id, status: 'completed', ck: true, paid: NOW - DAY / 2, cur: 'EUR', total: 999, env: 'live', ...o });
@@ -98,7 +99,7 @@ test('the ECB’s reference rates: a day and each currency per euro, or nothing 
 
 /* the page's own money helpers (game/edictum.html), run on their own */
 function pageMoney() {
-  const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+  const src = gameSource();
   const a = src.indexOf('function shMoney('), b = src.indexOf('/* where the peso figures come from */', a);
   assert.ok(a > 0 && b > a);
   const ctx = vm.createContext({ stN: v => String(v), Intl });

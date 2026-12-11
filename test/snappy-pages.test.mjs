@@ -8,8 +8,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { gameSource } from '../game/source.mjs';
 
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 const shim = fs.readFileSync(new URL('../src/shim.js', import.meta.url), 'utf8');
 const cut = (src, from, to) => { const a = src.indexOf(from), b = src.indexOf(to, a + from.length); assert.ok(a >= 0 && b > a, from); return src.slice(a, b + to.length); };
 const PASS = cut(html, 'const PASS={d:0,m:null,n:null,w:null,h:null};', 'function passForget(){if(PASS.m)PASS.m.clear();}');

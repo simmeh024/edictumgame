@@ -25,9 +25,10 @@ import { SIEGE_MS, siegeReady, csgReady, csgLive, CSG_HOLD } from '../functions/
 import { bqMinMs, BQ_QUICK_MS } from '../functions/build-rules.js';
 import { rsSettle, rsHours, rsEnc, rsRateMax } from '../functions/research-rules.js';
 import { asCaller } from '../functions/db.js';
+import { gameSource } from '../game/source.mjs';
 
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
-const game = read('game/edictum.html');
+const game = gameSource();
 const REAL = JSON.parse(read('test/region-ids.json')).regions;
 const LIST = JSON.parse(read('test/region-clock.json'));
 const HOUR = 3600000, DAY = 86400000, T = Date.UTC(2027, 2, 14, 9, 30);
@@ -247,7 +248,7 @@ test('the list of raw clock reads left in the timers only shrinks', () => {
   ];
   const held = { ...LIST.files };
   for (const f of scan) {
-    const n = (read(f).match(SHAPE) || []).length, was = held[f] || 0;
+    const n = ((f === 'game/edictum.html' ? gameSource() : read(f)).match(SHAPE) || []).length, was = held[f] || 0;
     delete held[f];
     assert.ok(n <= was, `${f} reads the wall clock in ${n} timers, ${was} in test/region-clock.json. A timer of a region's own `
       + 'time reads regionNow(reg) (functions/forbidden.js, or the Reach\'s section of the game). If this read is not a timer, '

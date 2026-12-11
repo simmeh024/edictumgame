@@ -4,8 +4,9 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import { gameSource } from '../game/source.mjs';
 
-const source=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+const source=gameSource();
 function cut(from,to){const a=source.indexOf(from),b=source.indexOf(to,a+from.length);assert.ok(a>0&&b>a,'found '+from);return source.slice(a,b);}
 function line(from){return cut(from,'\n');}
 function check(){

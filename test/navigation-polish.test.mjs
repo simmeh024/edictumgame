@@ -2,7 +2,8 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-const src=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+import { gameSource } from '../game/source.mjs';
+const src=gameSource();
 const json=v=>JSON.parse(JSON.stringify(v));
 function fixture(){
  const storage=new Map(),n={name:'Finderland',seed:'first',founded:1,pretitle:'Republic',capital:'Port Finder'},other={name:'Otherland',seed:'second',founded:2,pretitle:'Kingdom',capital:'Old Castle'};

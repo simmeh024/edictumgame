@@ -4,8 +4,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { gameSource } from '../game/source.mjs';
 
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 /* one top-level function of the game, by name, up to its closing brace */
 function fn(name) {
   const at = html.indexOf('\nfunction ' + name + '(');

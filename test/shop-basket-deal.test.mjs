@@ -12,8 +12,9 @@ import vm from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {CATALOGUE, saleOff} from '../functions/shop-core.js';
+import { gameSource } from '../game/source.mjs';
 
-const game=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+const game=gameSource();
 const upto=(start,end)=>{const a=game.indexOf(start);assert(a>0,`the game still has ${start}`);const b=game.indexOf(end,a);assert(b>a,`${end} still follows ${start}`);return game.slice(a,b);};
 const slice=(start,end)=>{const a=game.indexOf(start);assert(a>0,`the game still has ${start}`);const b=game.indexOf(end,a);assert(b>a,`${start} still ends with ${end}`);return game.slice(a,b+end.length);};
 const P=CATALOGUE.products;

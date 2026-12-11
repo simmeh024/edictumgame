@@ -3,8 +3,9 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import { gameSource } from '../game/source.mjs';
 
-const source=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+const source=gameSource();
 const section=(a,b)=>{const s=source.indexOf(a),e=source.indexOf(b,s);assert.ok(s>0&&e>s,'section '+a);return source.slice(s,e);};
 const LAND=section('/* ───────── land credits: a toast when one arrives','/* ───────── keeping small');
 

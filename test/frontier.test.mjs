@@ -7,8 +7,9 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {mapKit} from '../scripts/bake-maps.mjs';
+import { gameSource } from '../game/source.mjs';
 
-const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 const ids = mapKit(src, 'meridian').ids;
 // the whole map of every region takes minutes to make; these four cover the kinds of frontier there are
 const SOME = ['meridian', 'greywater', 'coralreach', 'ironsteppe'];

@@ -6,8 +6,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { delegateNext } from '../functions/civic.js';
+import { gameSource } from '../game/source.mjs';
 
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 const civic = fs.readFileSync(new URL('../functions/civic.js', import.meta.url), 'utf8');
 const catalogue = fs.readFileSync(new URL('../functions/shop-catalogue.json', import.meta.url), 'utf8');
 const fnBody = (src, head) => { const i = src.indexOf(head); assert.ok(i >= 0, head); return src.slice(i, src.indexOf('\n}\n', i) + 2); };

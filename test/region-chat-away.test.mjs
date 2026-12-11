@@ -10,8 +10,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { rcFlagOf } from '../functions/regionchat.js';
+import { gameSource } from '../game/source.mjs';
 
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 const lineAt = start => { const i = html.indexOf(start); assert.ok(i >= 0, 'the page has ' + start.slice(0, 50)); return html.slice(i, html.indexOf('\n', i) + 1); };
 const block = (from, to) => { const i = html.indexOf(from), k = html.indexOf(to, i + 1); assert.ok(i >= 0 && k > i, 'the page has ' + from.slice(0, 50)); return html.slice(i, k); };
 

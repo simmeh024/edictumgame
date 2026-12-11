@@ -7,6 +7,7 @@ import {splitContent} from '../scripts/split-content.mjs';
 import {spawn} from 'node:child_process';
 import {setTimeout as delay} from 'node:timers/promises';
 import {fileURLToPath} from 'node:url';
+import { gameSource } from '../game/source.mjs';
 const LONG='A long story with accents: naïve, forêt, € and 🦁. '.repeat(4);
 const run=(source,content)=>{
   const ctx=vm.createContext({});ctx.window=ctx;ctx.__edictum={bootError:()=>{ctx.failed=true;}};
@@ -46,7 +47,7 @@ test('missing content stops safely before the game runs',()=>{
   assert.equal(ctx.failed,true);assert.equal(ctx.result,undefined);
 });
 test('all production predicates remain byte-for-byte unchanged by content extraction',()=>{
-  const html=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8'),source=html.match(/<script>([\s\S]*)<\/script>\s*$/)[1],split=splitContent(source);
+  const html=gameSource(),source=html.match(/<script>([\s\S]*)<\/script>\s*$/)[1],split=splitContent(source);
   const functions=src=>{const out=[],walk=n=>{if(['FunctionExpression','ArrowFunctionExpression','FunctionDeclaration'].includes(n.type))out.push(src.slice(n.start,n.end));for(const v of Object.values(n))if(Array.isArray(v)){for(const x of v)if(x&&typeof x.type==='string')walk(x);}else if(v&&typeof v.type==='string')walk(v);};walk(parse(src,{ecmaVersion:'latest'}));return out;};
   // The outer game function contains the edited catalogs; compare its leaf functions instead.
   const leaves=xs=>xs.filter(s=>!s.includes('const ISSUES = [')&&!s.startsWith('()=>{const __edictumTexts='));

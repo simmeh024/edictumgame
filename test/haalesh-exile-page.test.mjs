@@ -5,6 +5,7 @@ import {chromium} from 'playwright';
 import {assemblyEngine} from '../functions/assembly-engine.js';
 import {dhaluunMotion} from '../functions/dhaluun-assembly.js';
 import {EXILE_TITLE,EXILE_TEXT,EVENT} from '../functions/haalesh-exile.js';
+import { gameSource } from '../game/source.mjs';
 
 test('the exile request shares the docket, explains its consequences on mobile, and creates its native country only after passage',async()=>{
  const now=Date.now(),E=assemblyEngine('cloudspine',[]),c=E.cycle(now),L={c:c+2,k:EVENT,ti:EXILE_TITLE,tx:EXILE_TEXT,cat:'exilepetition',g:0,by:'npc-cloudspine-saaveri',bn:'Saaveri',w:'n',lt:now},old={...L,c,k:'current-player-motion',ti:'Current player motion',cat:'trade'},locks=[old,dhaluunMotion(c+1,now),L];
@@ -14,7 +15,7 @@ test('the exile request shares the docket, explains its consequences on mobile, 
   const page=await browser.newPage({viewport:{width:1100,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',r=>r.request().url()==='https://edictum.invalid/'?r.fulfill({contentType:'text/html',body:'<div id="app"></div>'}):r.abort());await page.goto('https://edictum.invalid/');
   await page.evaluate(now=>{localStorage.setItem('statehood.nation.v1',JSON.stringify({name:'Tester',reg:'cloudspine'}));window.EDICTUM_PROBE=g=>{window.G=g;};window.testNow=now;Date.now=()=>window.testNow;},now);
-  const html=fs.readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8'),script=html.slice(html.indexOf('<script>')+8,html.lastIndexOf('</script>'));
+  const html=gameSource(),script=html.slice(html.indexOf('<script>')+8,html.lastIndexOf('</script>'));
   await page.addScriptTag({content:script.replace("if(hot&&typeof hot.ready==='function')hot.ready(start);else start((hot&&hot.data)||{});",'/* Offline exile rendering. */')});
   await page.addStyleTag({content:html.slice(html.indexOf('<style>')+7,html.indexOf('</style>'))});
   assert.equal(await page.evaluate(({p,event})=>{const P=window.EDICTUM_PROBE;P.dhaluun.load([]);P.exile.install(event);P.dhaluunAssembly.install(p);document.getElementById('app').style.display='none';const main=document.createElement('main');main.id='fixture';main.style.padding='12px';main.innerHTML=P.dhaluunAssembly.queue(G.ASMX().asmState(),Date.now());document.body.append(main);return G.ASMX().asmState().cur.k;},{p:payload(now),event}),old.k);

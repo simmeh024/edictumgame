@@ -8,8 +8,9 @@ import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from '../functions/research-rules.js';
+import { gameSource } from '../game/source.mjs';
 
-const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 const HEAD = '/* ───────── research edicts (23 November 2026) ─────────';
 const cut = (a, b, from = 0) => { const i = src.indexOf(a, from), j = src.indexOf(b, i); assert.ok(i >= 0 && j > i, `source has ${a} … ${b}`); return src.slice(i, j); };
 const SEC = cut(HEAD, '\nif(hot&&typeof hot.snapshot');

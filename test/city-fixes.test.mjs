@@ -12,8 +12,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { gameSource } from '../game/source.mjs';
 
-const src = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.ok(i >= 0 && j > i, 'the game still has ' + a); return src.slice(i, j); };
 const fnSrc = n => { const at = src.indexOf('\nfunction ' + n + '('); assert.ok(at >= 0, n); let i = src.indexOf('{', at), d = 0; for (; i < src.length; i++) { if (src[i] === '{') d++; else if (src[i] === '}' && !--d) break; } return src.slice(at, i + 1); };
 const J = v => JSON.parse(JSON.stringify(v));

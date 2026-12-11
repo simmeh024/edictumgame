@@ -9,8 +9,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { gameSource } from '../game/source.mjs';
 
-const src = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 const i = src.indexOf('async function connect(){'), j = src.indexOf('\n  ownWaitEnd();\n  publishSync();\n  /* the nation', i);
 const r = src.indexOf('async function regionControls('), r2 = src.indexOf('\n}\n', r);
 /* connect up to the moment its own save is read, and the regions' check it calls, run against the names given */

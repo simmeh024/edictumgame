@@ -8,8 +8,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { assemblyEngine } from '../functions/assembly-engine.js';
+import { gameSource } from '../game/source.mjs';
 
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 const core0 = html.indexOf('/* hall-core */'), core1 = html.indexOf('/* hall-core end */');
 const from = html.indexOf('const HAL_LAND='), to = html.indexOf('\nlandEarned=(f=>function(n){return f.apply(this,arguments)+halLand(n);})(landEarned);');
 assert.ok(core0 > 0 && core1 > core0 && from > core1 && to > from, 'the hall code is found');

@@ -4,8 +4,9 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { gameSource } from '../game/source.mjs';
 
-const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 const i = src.indexOf('const CAP_REACH='), j = src.indexOf('function claimOk(', i);
 const ctx = vm.createContext({ TERR_AT: null, hexDist: (a, b) => Math.abs(a - b) });
 vm.runInContext(src.slice(i, j).replace("const CAP_REACH", "var CAP_REACH").replace("const cityReach", "var cityReach"), ctx);

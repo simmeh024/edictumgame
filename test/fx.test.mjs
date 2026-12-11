@@ -7,8 +7,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as E from '../jobs/fx/engine.mjs';
 import { loadWorld } from '../jobs/fx/world.mjs';
+import { gameSource } from '../game/source.mjs';
 
-const GAME = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const GAME = gameSource();
 const DAY = E.DAY, T0 = Date.UTC(2026, 10, 1, 0, 20), D0 = Math.floor(T0 / DAY);
 
 /* a function of the game, by name, from `function name(` to its closing brace */

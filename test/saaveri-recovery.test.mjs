@@ -2,9 +2,10 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { gameSource } from '../game/source.mjs';
 
 test('Saaveri’s recovery is dated, validated and adds one ordinary NPC city',()=>{
-  const html=fs.readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+  const html=gameSource();
   const section=html.slice(html.indexOf('/* Dhaluun: a manually activated Cloudspine event */'),html.indexOf('} /* end Dhaluun event */')+'} /* end Dhaluun event */'.length);
   const now=Date.now(),land=[23556,23893,23554,23218,23219,24229,23891,23557,23894,23220,24230,24231];
   const ctx=vm.createContext({Date,Map,Set,WeakMap,Number,Array,Error,Math,REG:{id:'cloudspine'},MAP_VER:6,TERR_AT:null,DAY:864e5,MAP:{N:25000,T:new Uint8Array(25000).fill(2)},window:{EDICTUM_PROBE:()=>{}},

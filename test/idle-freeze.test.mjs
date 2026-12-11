@@ -10,8 +10,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { gameSource } from '../game/source.mjs';
 
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 const cut = (src, from, to) => { const a = src.indexOf(from), b = src.indexOf(to, a + from.length); assert.ok(a >= 0 && b > a, from); return src.slice(a, b + to.length); };
 const MOOD = cut(html, 'let asmMoodMemo={c:null,n:null,w:null,m:-1,st:null,mem:new Map()};', 'function asmBoonMood(id,now){const b=asmBoons(id,now);return b?b.m:0;}');
 const DAY = (html.match(/\nfunction asmDayMood\(id,now\)\{[^\n]*/) || [''])[0];

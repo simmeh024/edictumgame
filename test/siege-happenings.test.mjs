@@ -2,8 +2,9 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import { gameSource } from '../game/source.mjs';
 
-const source=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8');
+const source=gameSource();
 const cut=(a,b)=>{const start=source.indexOf(a),end=source.indexOf(b,start);assert.ok(start>=0&&end>start);return source.slice(start,end);};
 const region=cut('function regionHaps(all,now){','\nfunction regionView(');
 const fallSource=cut('HAP_REGION_SOURCES.push(now=>{\n  const out=[];for(const F of wrFallsAt(null))','\n/* the region page:');

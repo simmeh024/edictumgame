@@ -5,8 +5,9 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { gameSource } from '../game/source.mjs';
 
-const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.ok(i > 0 && j > i, 'found ' + a); return src.slice(i, j); };
 const NOW = 1800000000000, S = +src.match(/const SEA_LINK=(\d+)/)[1], W = 2 * S + 14, H = 9, N = W * H;
 const F = S + 1;   // a gap one hex wider than a strait: far enough to be a separate island

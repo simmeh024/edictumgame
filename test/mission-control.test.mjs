@@ -6,8 +6,9 @@ import vm from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {splitContent} from '../scripts/split-content.mjs';
+import { gameSource } from '../game/source.mjs';
 
-const html=readFileSync(new URL('../game/edictum.html',import.meta.url),'utf8'),src=html.match(/<script>([\s\S]*)<\/script>\s*$/)[1];
+const html=gameSource(),src=html.match(/<script>([\s\S]*)<\/script>\s*$/)[1];
 const cut=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i+a.length);assert.ok(i>=0&&j>i,'section '+a);return src.slice(i,j);};
 const fn=name=>{const i=src.indexOf('function '+name+'('),j=src.indexOf('\n}\n',i);assert.ok(i>=0&&j>i,name);return src.slice(i,j+2);};
 const literal=name=>{const m=src.match(new RegExp('const '+name+'\\s*=\\s*([^;]+);'));assert.ok(m,name);return m[1];};

@@ -8,8 +8,9 @@ import vm from 'node:vm';
 import * as R from '../functions/riddle-rules.js';
 import { regionGeo, makeRiddle, solve, bearing } from '../jobs/fx/riddle.mjs';
 import { loadWorld } from '../jobs/fx/world.mjs';
+import { gameSource } from '../game/source.mjs';
 
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 const lineOf = start => { const l = html.split('\n').find(x => x.startsWith(start)); assert.ok(l, start + ' is found'); return l; };
 
 test('the game and the server share the riddle’s rules and its ids', () => {

@@ -6,8 +6,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { gameSource } from '../game/source.mjs';
 
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 const core0 = html.indexOf('/* gws-core */'), core1 = html.indexOf('/* gws-core end */');
 const from = core1, to = html.indexOf('\n/* what each design is, what it brings once open');
 assert.ok(core0 > 0 && core1 > core0 && to > core1, 'the wonder code is found');

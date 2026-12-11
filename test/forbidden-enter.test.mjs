@@ -17,10 +17,11 @@ import { NPC } from '../functions/alliances.js';
 import { FR_DATA, FR_REGION, FR_OPS, FR_SHUT_OPS, worldRegions } from '../functions/forbidden.js';
 import { registered } from '../functions/eligibility.js';
 import { CA_OPS } from '../functions/ca-gate.js';
+import { gameSource } from '../game/source.mjs';
 import DATA from '../functions/civic-data.json' with { type: 'json' };
 
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
-const game = read('game/edictum.html'), shim = read('src/shim.js');
+const game = gameSource(), shim = read('src/shim.js');
 const forbidden = read('functions/forbidden.js'), accounts = read('functions/accounts.js'), referee = read('functions/index.js');
 const asTest = fn => asCaller({ token: { frt: 'holder-uid' } }, fn);
 const asReal = fn => asCaller({ token: {} }, fn);

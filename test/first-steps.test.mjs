@@ -6,8 +6,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { gameSource } from '../game/source.mjs';
 
-const src = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 const fn = name => { const i = src.indexOf('\nfunction ' + name + '('), j = src.indexOf('\n}\n', i); assert.ok(i >= 0 && j > i, name); return src.slice(i + 1, j + 2); };
 const line = start => { const i = src.indexOf('\n' + start), j = src.indexOf('\n', i + 1); assert.ok(i >= 0, start); return src.slice(i + 1, j); };
 const J = o => JSON.parse(JSON.stringify(o));

@@ -9,8 +9,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { gameSource } from '../game/source.mjs';
 
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 const cut = (a, b, from = 0) => { const i = html.indexOf(a, from); assert.ok(i >= 0, 'missing ' + a); const j = html.indexOf(b, i + a.length); assert.ok(j > i, 'missing ' + b); return html.slice(i, j); };
 const line = a => { const i = html.indexOf(a); assert.ok(i >= 0, 'missing ' + a); return html.slice(i, html.indexOf('\n', i)); };
 const SRC = [

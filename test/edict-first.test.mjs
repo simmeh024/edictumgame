@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-const MIN = 60000, src = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const MIN = 60000, src = gameSource();
 const J = o => JSON.parse(JSON.stringify(o));
 const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.ok(i >= 0 && j > i, a); return src.slice(i, j); };
 
@@ -104,6 +104,7 @@ test('a nation that changes its pace before the fourth arrives keeps the head st
 /* "Tell me when the next edict arrives" (functions/edict-push.js): the server works the arrival times out from the saved
    record (functions/edict-arrivals.js); they must be the times the game's own syncInbox draws */
 import { edictArrivals, edictNote, DESK } from '../functions/edict-arrivals.js';
+import { gameSource } from '../game/source.mjs';
 
 test('the server sees the edicts arrive when the game draws them: 5 and 15 minutes, then the pace, up to a full desk', () => {
   const G = game(), t0 = Date.UTC(2026, 10, 15, 9), n = G.found(t0), end = t0 + 300 * MIN;

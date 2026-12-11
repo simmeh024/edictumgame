@@ -5,8 +5,9 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { gameSource } from '../game/source.mjs';
 
-const src = readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const src = gameSource();
 const grab = (re, what) => { const m = src.match(re); assert.ok(m, what); return m; };
 const ladder = name => JSON.parse(grab(new RegExp('const ' + name + '=(\\[\\[[^;]*\\]\\]);'), name)[1].replace(/'/g, '"'));
 const A = ladder('RC_UNLOCKS'), G = ladder('RC_GUNLOCKS');

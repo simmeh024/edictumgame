@@ -4,8 +4,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { gameSource } from '../game/source.mjs';
 
-const html = fs.readFileSync(new URL('../game/edictum.html', import.meta.url), 'utf8');
+const html = gameSource();
 const from = html.indexOf('const COL_RAR='), to = html.indexOf('\n', html.indexOf('for(const s of COL_SETS){COL_SET_BY_ID[s.id]=s;'));
 assert.ok(from > 0 && to > from, 'the museum sets are found');
 
