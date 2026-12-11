@@ -520,29 +520,33 @@ const realId = await Q.evaluate(() => window.claude.use('bugs').then(a => a.send
 check('a real player reports a bug at home, as ever', /^VIT-[A-Z0-9]{5}$/.test(String(realId)) && !!(await defGet('bugs/' + realId)), String(realId));
 await goTo(O, 'admin-bugs');
 await until(async () => (await view(O)) === 'admin-bugs', 15000);
-const listed = () => O.evaluate(() => [...document.querySelectorAll('.adm-rep')].map(li => ({ t: li.querySelector('.bga-ti')?.textContent || '', fr: !!li.querySelector('.fr-bug-tag') })));
+const listed = () => O.evaluate(() => [...document.querySelectorAll('#dk-rows .dk-r')].map(tr => ({ t: tr.dataset.id || '', fr: tr.classList.contains('fr') && !!tr.querySelector('.fr-bug-tag') })));
 const both = async () => { const l = await listed(); return l.some(x => x.t.startsWith(tid) && x.fr) && l.some(x => x.t.startsWith(realId) && !x.fr); };
 check('the portal lists the tester’s report beside the real one, wearing the Reach’s tag', await until(async () => {
   if (await both()) return true;
   const r = await O.$('[data-act="bga-refresh"]'); if (r && !(await r.isDisabled())) await r.click();
   return false;
 }, 30000), JSON.stringify(await listed()));
-check('and the menu counts the new ones of both', await until(async () => /Bug reports 2/.test(await text(O, '.adm-nav-group[aria-label="Support"]')), 15000), await text(O, '.adm-nav-group[aria-label="Support"]'));
-await O.click('[data-act="bga-src"][data-src="fr"]');
-check('filtered to the Forbidden Reach, the tester’s report alone', await until(async () => { const l = await listed(); return l.length === 1 && l[0].t.startsWith(tid); }, 10000), JSON.stringify(await listed()));
-await O.click('[data-act="bga-src"][data-src="real"]');
-check('filtered to the real regions, the real one alone', await until(async () => { const l = await listed(); return l.length === 1 && l[0].t.startsWith(realId); }, 10000), JSON.stringify(await listed()));
-await O.click('[data-act="bga-src"][data-src="fr"]');
+check('and the menu counts the new ones of both', await until(async () => /Bug reports 2/.test(await text(O, '.adm-nav-group[aria-label="World"]')), 15000), await text(O, '.adm-nav-group[aria-label="Support"]'));
+await O.click('[data-act="dk-view"][data-v="reach"]');
+check('the Forbidden Reach view: the tester’s report alone', await until(async () => { const l = await listed(); return l.length === 1 && l[0].t.startsWith(tid); }, 10000), JSON.stringify(await listed()));
+await O.click('[data-act="dk-view"][data-v="open"]');
+await O.fill('#dk-q', 'from:real');
+check('searched for from:real, the real one alone', await until(async () => { const l = await listed(); return l.length === 1 && l[0].t.startsWith(realId); }, 10000), JSON.stringify(await listed()));
+await O.fill('#dk-q', '');
+await O.click('[data-act="dk-view"][data-v="reach"]');
 await until(async () => (await listed()).length === 1, 10000);
-const card = await text(O, '.adm-rep');
-check('its card offers no Inspect and no public known bugs, and says where its answers go', !(await O.$('.adm-rep [data-act="admin-inspect"]')) && !(await O.$('.adm-rep [data-act="kba-from"]'))
-  && !(await O.$('.adm-rep [data-act="bga-link"]')) && /a test nation of the Forbidden Reach/.test(card) && /Testerland/.test(card), card.slice(0, 200));
-await O.click(`[data-act="bga-shot"][data-id="${tid}"]`);
-check('its picture loads from the Reach’s own database', await until(() => O.$eval('.bga-shot img', i => i.complete && i.naturalWidth > 0).catch(() => false), 20000));
+await O.click(`#dk-rows .dk-r[data-id="${tid}"] .dk-ti`);
+await O.waitForSelector('.dk-tk');
+const card = await text(O, '.dk-tk');
+check('its ticket offers no Inspect and no public known bugs, and says where its answers go', !(await O.$('.dk-tk [data-act="admin-inspect"]')) && !(await O.$('.dk-tk [data-act="kba-from"]'))
+  && !(await O.$('.dk-tk [data-act="bga-link"]')) && /a test nation of the Forbidden Reach/.test(card) && /Testerland/.test(card), card.slice(0, 200));
+check('its picture loads by itself from the Reach’s own database', await until(() => O.$eval('.bga-shot img', i => i.complete && i.naturalWidth > 0).catch(() => false), 20000));
 await O.screenshot({ path: OUT + '/forbidden-bug-portal.png', fullPage: true });
 const frList = path => fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/forbidden/documents/${path}`, { headers: OWNER }).then(r => r.json()).then(j => j.documents || []);
 const defList = path => fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/${path}`, { headers: OWNER }).then(r => r.json()).then(j => j.documents || []);
-await O.click(`[data-act="bga-st"][data-st="seen"][data-id="${tid}"]`);
+await O.selectOption(`#dk-st-${tid}`, 'seen');
+await O.click(`[data-act="dk-st-set"][data-id="${tid}"]`);
 check('confirming it is written in the Reach, with the letter that tells the tester', await until(async () => (await frGet('bugs/' + tid))?.fields?.st?.stringValue === 'seen'
   && (await frList(`bugLetters/${frUid}/items`)).some(d => d.fields.st?.stringValue === 'seen'), 20000));
 check('and lists it on the Reach’s own known bugs, never the public list', !!(await frGet('known/' + tid)) && !(await defGet('known/' + tid)));

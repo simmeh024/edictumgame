@@ -1258,6 +1258,18 @@ service cloud.firestore {
         && request.resource.data.t is number);
       allow delete: if frIn() && (isAdmin() || isSelf(uid));
     }
+    // the bug desk as each admin left it (game: 2026-12-11-bug-desk.js): the view v, the sort s and its way d, the
+    // table's columns c
+    match /deskPrefs/{uid} {
+      allow read, delete: if frIn() && (isSelf(uid) && isAdmin());
+      allow create, update: if frIn() && (isSelf(uid) && isAdmin()
+        && request.resource.data.keys().hasOnly(['v', 's', 'd', 'c', 't'])
+        && request.resource.data.v is string && request.resource.data.v.size() <= 20
+        && request.resource.data.s is string && request.resource.data.s.size() <= 20
+        && request.resource.data.d in [1, -1]
+        && request.resource.data.c is list && request.resource.data.c.size() <= 20
+        && request.resource.data.t is number);
+    }
 
     // The Forbidden Reach role (functions/forbidden.js, docs/forbidden-reach.md): frRole/{uid} {t, name}, written by the
     // admin console's server beside the claim fr, and deleted with it. The holder reads their own (their game listens, so
