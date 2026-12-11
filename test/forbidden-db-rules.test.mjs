@@ -161,6 +161,16 @@ test('a test account writes records that name the Forbidden Reach, never a real 
   await assertFails(setDoc(doc(C.player.fr, 'saveHealth/f1'), health('p1', FR_REGION)), 'the player has no way in');
 });
 
+test('tester tools’ grants: a test account reads its own in the Reach, nobody else’s, and writes none', async () => {
+  /* (seed writes flat fields; the rules never look inside a grant) */
+  await seed(FR_DB, { 'frGrant/t1': { at: 1, x: 'gold' }, 'frGrant/t7': { at: 1, x: 'era' } });
+  await assertSucceeds(getDoc(doc(C.test.fr, 'frGrant/t1')));
+  await assertFails(getDoc(doc(C.test.fr, 'frGrant/t7')), 'not another tester’s');
+  await assertFails(setDoc(doc(C.test.fr, 'frGrant/t1'), { g: [{ id: 'c', k: 'gold', n: 1000, t: 2 }] }), 'nor grants itself anything');
+  await assertFails(setDoc(doc(C.admin.fr, 'frGrant/t1'), { g: [] }), 'nor does an admin, from a browser');
+  for (const who of REFUSED) await assertFails(getDoc(doc(C[who].fr, 'frGrant/t1')), who);
+});
+
 test('the two databases are apart, and taking the holder’s copy away shuts the test account out at once', async () => {
   await seed('(default)', { 'nations/only-live': SEED });
   await seed(FR_DB, { 'nations/only-reach': SEED });

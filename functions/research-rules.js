@@ -227,7 +227,10 @@ export const RS_ORDER = (() => { const o = []; for (let t = 1; t <= RS_TIERS; t+
    for what accrues (callerMs and callerNow in functions/forbidden.js; the span itself and real time anywhere but the
    Forbidden Reach, where a study is finished in a quarter of its hours and the credits come in four times as fast:
    docs/forbidden-reach.md, part 0 PR 9c) */
-export function rsSettle(n, before, now, savedAt, span = ms => ms, clock = t => t) {
+/* given: what a Forbidden Reach tester grant gives this nation's research (functions/forbidden-tools.js frGiven, read
+   by the permit for a test account alone; part 0, PR 12): {bits, l}, technologies let in as though the saved record
+   held them, and an institution level it may jump to. null everywhere else */
+export function rsSettle(n, before, now, savedAt, span = ms => ms, clock = t => t, given = null) {
   if (!n || typeof n !== 'object') return null;
   const same = before && before.nrp && num(before.founded) === num(n.founded) && num(n.founded) > 0;
   const B = same ? rsClean(before.nrp) : null;
@@ -244,10 +247,13 @@ export function rsSettle(n, before, now, savedAt, span = ms => ms, clock = t => 
   /* research is never lost: the saved technologies stay */
   const bB = B ? rsBits(B.k) : new Uint8Array(45), bN = rsBits(N.k);
   for (let i = 0; i < RS_N; i++) if (rsHas(bB, i) && !rsHas(bN, i)) { rsPut(bN, i); ok = false; }
-  /* the institution: one level at a time, never past what the research allows */
-  const lB = B ? B.l : 0;
+  /* a tester's grant: its technologies count as held already, wherever the nation saved them */
+  const giv = given && given.bits instanceof Uint8Array ? given : null;
+  if (giv) for (let i = 0; i < RS_N; i++) if (rsHas(giv.bits, i) && rsHas(bN, i)) rsPut(bB, i);
+  /* the institution: one level at a time, never past what the research allows (a tester's grant may jump to its own) */
+  const lB = B ? B.l : 0, lG = giv ? Math.max(lB, giv.l | 0) : lB;
   let lab = N.l;
-  if (lab > lB + 1 || lab > Math.max(lB, rsLevelMax(bN))) { lab = lB; ok = false; }
+  if (lab > Math.max(lB + 1, lG) || lab > Math.max(lG, rsLevelMax(bN))) { lab = lB; ok = false; }
   if (lab < lB) { lab = lB; ok = false; }
   /* studies: those held stay (or finish), new ones start after the saved record, for their time, paid. A study's end
      may move (emergency funding, the research edicts), never to before RS_Q_MIN of its full time from its start, nor

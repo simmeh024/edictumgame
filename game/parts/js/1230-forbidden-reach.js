@@ -248,8 +248,8 @@ function fbrAdmView(){
   const list=`<section class="section" aria-labelledby="fbra-list-h"><h2 class="h2" id="fbra-list-h">Testers</h2>${fbrSyncNote(D)}${FBR.err?`<p class="err" role="alert">${esc(FBR.err)}</p>`:!D?'<p class="hint">Fetching the list…</p>':!rows.length?'<p class="hint">Nobody holds the role yet.</p>'
     :`<div class="tbl-wrap"><table class="tbl fbra-t"><thead><tr><th>Nation</th><th>Region</th><th>Since</th><th>Pressed “I understand”</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${rows.map(r=>`<tr data-fbr="${esc(r.uid)}">
       <td><b>${esc(r.name||'Unnamed')}</b>${r.gone?'<br><span class="hint">No nation just now</span>':''}</td><td>${esc(r.reg?regName(r.reg):'—')}</td><td>${esc(adminTime(r.t))}</td><td>${r.ok?esc(adminTime(r.ok)):'<span class="hint">Not yet</span>'}</td>
-      <td>${act(r)} <button type="button" class="linkish small" data-act="admin-inspect" data-id="${esc(r.uid)}">Open the player</button></td></tr>`).join('')}</tbody></table></div>`}</section>`;
-  return admShell('admin-forbidden',head+list+(typeof caAdmSection==='function'?caAdmSection():''));
+      <td>${act(r)} <button type="button" class="linkish small" data-act="admin-inspect" data-id="${esc(r.uid)}">Open the player</button>${r.test&&!r.test.none?` <button type="button" class="btn ghost small" data-act="frt-open" data-id="${esc(r.test.uid)}" aria-expanded="${typeof FRT!=='undefined'&&FRT.open===r.test.uid}">Tester tools</button>`:r.test?'<br><span class="hint">No test nation yet</span>':''}</td></tr>`).join('')}</tbody></table></div>`}</section>`;
+  return admShell('admin-forbidden',head+list+(typeof frtPortal==='function'?frtPortal(rows):'')+(typeof caAdmSection==='function'?caAdmSection():''));
 }
 document.addEventListener('click',async e=>{
   const el=e.target.closest&&e.target.closest('[data-act]');if(!el||!S.isOwner)return;const a=el.dataset.act,id=el.dataset.id||'';if(!/^fbra-/.test(a))return;
@@ -443,8 +443,11 @@ function frBar(){
   let bug='';try{if(frBugMay())bug=frBugBtn();}catch(e){}
   return `<div class="obs-bar fr-bar" role="region" aria-label="${w('Forbidden Reach test session','Session d’essai des Confins interdits')}" data-no-tr>
     <p><b>${w('Forbidden Reach: test region','Confins interdits : région d’essai')}.</b> ${nm?`${w('You are playing','Vous jouez')} ${esc(nm)}. `:''}${w('Nothing here counts anywhere, and your own nation is untouched.','Rien ici ne compte où que ce soit, et votre propre nation n’est pas touchée.')}</p>
-    ${frSwap('pill')}${bug}</div>`;
+    ${frSwap('pill')}${typeof frtBarBtn==='function'?frtBarBtn():''}${bug}</div>`;
 }
+/* a tester tools grant, in the test nation's record (game/parts/js/2026-12-11-reach-tester-tools.js; part 0, PR 12):
+   wrapped here, as nothing is wrapped after the pass's questions */
+logLine=(f=>function(l,n,id){if(l&&l.k==='frgift')return `An admin granted ${l.a}${l.fx?': '+l.fx:''}.`;return f.apply(this,arguments);})(logLine);
 /* The watermark: the test nation's name, repeated faintly across the page behind its cards, so a picture of a test
    session cannot be taken for the real game. It is a picture written here rather than a file, because it carries the
    nation's name, and the page's own background takes it (--fr-mark, read by .main's rule). One switch in Settings

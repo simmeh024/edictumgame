@@ -1315,6 +1315,9 @@ service cloud.firestore {
     match /shopGrant/{id} { allow read, write: if false; }
     // land credits the staff granted a player (functions/admin.js, landCredits): read by that player's game alone
     match /lcGrant/{uid} { allow read: if request.auth != null && request.auth.uid == uid; allow write: if false; }
+    // tester tools' grants to a Forbidden Reach test nation (functions/forbidden-tools.js; part 0, PR 12): written by the
+    // server alone, in the Reach's own database, and read by that test account's game
+    match /frGrant/{uid} { allow read: if request.auth != null && request.auth.uid == uid; allow write: if false; }
     match /shopAcct/{uid} { allow read, write: if false; }
     match /shopCustomers/{id} { allow read, write: if false; }
     match /shopEvents/{id} { allow read, write: if false; }
