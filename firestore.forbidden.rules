@@ -929,7 +929,7 @@ service cloud.firestore {
     match /bugs/{bid} {
       allow create: if frIn() && (signedIn() && validBug(request.resource.data) && !banned(request.auth.uid)
         && getAfter(/databases/$(database)/documents/blimits/$(request.auth.uid)).data.b == request.time
-        && (!bid.matches('VIT-[A-Z0-9]{5}') || getAfter(/databases/$(database)/documents/bugTicketKeys/$(bid)).data.t == request.time));
+        && (!bid.matches('VIT-[A-Z0-9]{5}|FR-VIT-[A-Z0-9]{4}') || getAfter(/databases/$(database)/documents/bugTicketKeys/$(bid)).data.t == request.time));
       allow read, delete: if frIn() && (isAdmin() || (signedIn() && resource.data.by == request.auth.uid));
       allow update: if frIn() && (isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 'note', 'ut', 'uby', 'responseAt', 'kid'])
@@ -940,10 +940,11 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['responseAt'])
         && request.resource.data.responseAt == request.time);
     }
-    // A number stays reserved even when its report is deleted, so it cannot be reused.
+    // A number stays reserved even when its report is deleted, so it cannot be reused. A report from the Forbidden
+    // Reach carries FR-VIT-XXXX instead, in the Reach's own database (docs/forbidden-reach.md, part 0 PR 14).
     match /bugTicketKeys/{bid} {
       allow read: if frIn() && (isAdmin());
-      allow create: if frIn() && (signedIn() && bid.matches('VIT-[A-Z0-9]{5}')
+      allow create: if frIn() && (signedIn() && bid.matches('VIT-[A-Z0-9]{5}|FR-VIT-[A-Z0-9]{4}')
         && request.resource.data.keys().hasOnly(['t']) && request.resource.data.t == request.time
         && !exists(/databases/$(database)/documents/bugs/$(bid))
         && getAfter(/databases/$(database)/documents/bugs/$(bid)).data.by == request.auth.uid

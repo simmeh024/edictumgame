@@ -403,4 +403,67 @@ await until(async () => (await who(P)).uid === uidP, 25000);
 const outside = await clock(P);
 check('and at home a work of eight hours takes eight', outside.speed === 1 && outside.work === 8 * 3600000, JSON.stringify(outside));
 
+/* ───────── 14a: the Report a bug button, on every page (part 0, PR 14a) ─────────
+   The tester is home after 9b, where the button is nowhere. Inside the Reach it is in the same corner of every page:
+   pressing it takes a picture of the screen before the sheet opens, no report goes without one, and what the sheet
+   lists is what the team is given. The report is the Reach's own, in the Reach's own database, numbered FR-VIT, and
+   the real world's records hold nothing of it. */
+const bugBtn = p => p.evaluate(() => !!document.querySelector('#fr-bug-root .fr-bug-b'));
+check('at home there is no Report a bug button, as there never was', (await bugBtn(P)) === false);
+check('the switch takes the tester back into the Reach', await press(P, '.side-foot .fr-sw [data-v="fr"]', 'the switch in'));
+await ready(P);
+await until(async () => (await reg(P)) === FR && (await who(P)).in === true, 30000);
+await until(async () => await bugBtn(P), 15000);
+check('in a test session the button is there, in the corner', await bugBtn(P));
+await goTo(P, 'issues');
+await until(async () => (await view(P)) === 'issues', 15000);
+check('and on the next page too, the same corner of the screen', await P.evaluate(() => {
+  const b = document.querySelector('#fr-bug-root .fr-bug-b'); if (!b) return false;
+  const r = b.getBoundingClientRect(), s = getComputedStyle(b);
+  return s.position === 'fixed' && Number(s.zIndex) >= 3000 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1;
+}));
+/* a token in this browser and a line the tester typed: a report carries neither */
+await P.evaluate(() => { try { localStorage.setItem('edictum.test.token', 'TOKEN-SHOULD-NEVER-TRAVEL'); } catch (e) {} window.__typed = 'SECRET-TYPED-LINE'; });
+await P.click('#fr-bug-root .fr-bug-b');
+await until(async () => await P.evaluate(() => !!document.querySelector('.fr-bug-card')), 20000);
+const shot = await P.evaluate(() => { const i = document.querySelector('.fr-bug-shot img'); return i ? { src: (i.getAttribute('src') || '').slice(0, 24), w: i.naturalWidth || 0 } : null; });
+check('pressing it opens the sheet with a picture of the screen already taken', !!shot && shot.src.startsWith('data:image/'), JSON.stringify(shot));
+await P.click('[data-act="fr-bug-send"]');
+check('a report with no words is refused', await P.evaluate(() => !!document.querySelector('.fr-bug-card .err') && !window.EDICTUM_PROBE.fbr.FR_BUG.sent));
+/* what the sheet lists is what goes: the rows under What we send are the report's own technical details */
+await P.fill('#fr-bug-what', 'The edict desk drew nothing at all.');
+await P.fill('#fr-bug-exp', 'An edict to decide.');
+await P.click('[data-act="fr-bug-sev"][data-v="blocked"]');
+const shown = await P.evaluate(() => [...document.querySelectorAll('#fr-bug-env dt')].map(dt => dt.textContent + ': ' + dt.nextElementSibling.textContent).join('\n'));
+await P.click('[data-act="fr-bug-send"]');
+const tid = await until(async () => await P.evaluate(() => window.EDICTUM_PROBE.fbr.FR_BUG.sent || null), 25000);
+check('the report goes, and its number says where it came from', /^FR-VIT-[A-Z0-9]{4}$/.test(String(tid)), String(tid));
+check('the sheet closes once it is away', await P.evaluate(() => !document.querySelector('.fr-bug-card') && !!document.querySelector('.fr-bug-b')));
+const doc14 = await until(async () => await frGet('bugs/' + tid), 25000);
+const f14 = doc14 && doc14.fields;
+check('it is in the Reach’s own database, with the region on it and a picture beside it', !!f14 && f14.reg.stringValue === FR
+  && f14.img.booleanValue === true && !!(await frGet('bugImg/' + tid)), JSON.stringify(f14 && Object.keys(f14)));
+/* asked of the real world's own database with the keys to it, not as a stranger the rules would refuse anyway */
+const defGet = path => fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/${path}`, { headers: OWNER }).then(r => r.status === 200 ? r.json() : null);
+check('and the real world’s records hold nothing of it', !(await defGet('bugs/' + tid)) && !(await defGet('bugImg/' + tid))
+  && !(await defGet('bugTicketKeys/' + tid)));
+const env14 = (f14 && f14.env.stringValue) || '', said = (f14 && f14.x.stringValue) || '';
+check('what the sheet listed is what was sent, line for line', env14 === shown, env14.slice(0, 120) + ' || ' + shown.slice(0, 120));
+check('the report carries the page, the words and how bad it is', /What happened:\nThe edict desk drew nothing at all\./.test(said)
+  && /How bad: I can’t go on/.test(said) && f14.where.stringValue === 'issues', said.slice(0, 160));
+check('no token of this browser and nothing typed into the page is anywhere in it',
+  !/TOKEN-SHOULD-NEVER-TRAVEL|SECRET-TYPED-LINE/.test(env14 + said + (f14.ti.stringValue || '')));
+check('the tester’s own list of reports names it by its number', await (async () => {
+  await goTo(P, 'bugs');
+  await until(async () => (await view(P)) === 'bugs', 15000);
+  return await until(async () => (await text(P, '.bg-mine, main')).includes(String(tid)), 20000);
+})());
+/* home again, and the button goes with the session */
+await goTo(P, 'forbidden');
+await until(async () => (await view(P)) === 'forbidden' && !!(await P.$('[data-act="fbr-leave"]')), 15000);
+check('the tester goes home once more', await press(P, '[data-act="fbr-leave"]', 'the way home'));
+await ready(P);
+await until(async () => (await who(P)).uid === uidP, 25000);
+check('and at home the button is gone again', (await bugBtn(P)) === false);
+
 await finish();

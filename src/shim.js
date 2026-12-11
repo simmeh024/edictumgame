@@ -799,6 +799,15 @@
   }
 
   /* ───────── the referee (functions/index.js) ───────── */
+  /* The Forbidden Reach's bug report (part 0, PR 14) tells the team which calls failed in this session and why,
+     never what was sent or what came back. Ten of them, in this tab's memory alone, and only in a test session. */
+  var FR_CALLS = [];
+  function frCallFail(name, op, code) {
+    if (!frHere()) return;
+    FR_CALLS.push({ n: str(name, 20) + (op ? ':' + str(op, 30) : ''), c: str(code, 40), t: Date.now() });
+    while (FR_CALLS.length > 10) FR_CALLS.shift();
+  }
+  E.frCalls = function () { return frHere() ? FR_CALLS.slice() : []; };
   /* a callable function, by its protocol: POST {data} with the player's ID token; {result} or {error} back */
   async function call(name, data) {
     var u = A.auth && A.auth.currentUser;
@@ -812,10 +821,12 @@
     try {
       r = await within(fetch(A.fn + '/' + name, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + await u.getIdToken() }, body: JSON.stringify({ data: data }) }), name === 'adminConsole' ? 120000 : 20000);
       b = await r.json().catch(function () { return null; });
-    } catch (e) { throw mapError({ code: 'unavailable', message: (e && e.message) || 'the referee could not be reached' }); }
+    } catch (e) { frCallFail(name, op, 'unavailable'); throw mapError({ code: 'unavailable', message: (e && e.message) || 'the referee could not be reached' }); }
     if (r.ok && b && 'result' in b) return b.result;
     var e = (b && b.error) || {};
-    throw mapError({ code: (e.details && e.details.code) || String(e.status || (r.status === 429 ? 'resource-exhausted' : 'unavailable')).toLowerCase().replace(/_/g, '-'), message: e.message || 'HTTP ' + r.status, details: e.details });
+    var code = (e.details && e.details.code) || String(e.status || (r.status === 429 ? 'resource-exhausted' : 'unavailable')).toLowerCase().replace(/_/g, '-');
+    frCallFail(name, op, code);
+    throw mapError({ code: code, message: e.message || 'HTTP ' + r.status, details: e.details });
   }
   /* battles are rolled by the referee: battle({d, c, p, w, h}) → {ok, win, t, s?, p, r} or {ok: false, why, next?} */
   var refereeApi = Object.freeze({
@@ -1364,8 +1375,11 @@
       if (A.frozen) return hang();
       if (!u || !isObj(r)) return Promise.reject(mapError({ code: 'unauthenticated' }));
       function attempt(tries) {
-      var random = new Uint32Array(5); crypto.getRandomValues(random);
-      var ticket = 'VIT-' + Array.from(random, function (n) { return (n % 36).toString(36).toUpperCase(); }).join('');
+      /* In the Forbidden Reach the report is the region's own: the test account writes it in the Reach's own
+         database, where the rest of the Reach is, and its number says so (FR-VIT-XXXX beside a real region's
+         VIT-XXXXX; docs/forbidden-reach.md, part 0 PR 14). Nothing else about a report changes. */
+      var fr = frHere(), random = new Uint32Array(fr ? 4 : 5); crypto.getRandomValues(random);
+      var ticket = (fr ? 'FR-VIT-' : 'VIT-') + Array.from(random, function (n) { return (n % 36).toString(36).toUpperCase(); }).join('');
       var ref = A.fs.collection('bugs').doc(ticket), b = A.fs.batch();
       var doc = { by: u.uid, ti: str(r.ti, 120), x: str(r.x, 3000), where: str(r.where, 40), often: ['always', 'sometimes', 'once'].indexOf(r.often) >= 0 ? r.often : 'once',
         env: str(r.env, 3000), t: serverTime(), st: 'new' };
