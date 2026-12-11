@@ -127,3 +127,42 @@ test('news and honours: the bell, the Dispatch, the Happenings, the race on the 
   /* "Before a Billion" reads the people at home saved at the landing */
   assert.match(sec, /o\.lp>0&&o\.lp<1000/);
 });
+
+/* VIT-74NPZ (Guatapanal, 11 Dec 2026): every "Open the colony here" said the outpost was too close to Zatra's colony.
+   The four-tile gap is for landings; claims keep none, so Zatra had claimed land up to three tiles from the outpost
+   after it was set up. The colony keeps the outpost's time, so the shared replay lets it open there all the same. This
+   runs the real replay: Zatra lands eight tiles off a day before the outpost and claims five tiles towards it a day
+   after. */
+test('the colony opens at its outpost when a neighbour has claimed land within four tiles of it since', () => {
+  const src = cut('const SP_CH=32', '/* ── terraforming'), now = Date.now(), T0 = now - 3 * DAY;
+  const ctx = vm.createContext({ Math, Object, Date, Map, Set, Int32Array, Float64Array, Array, JSON, String, Number, parseInt, isFinite, performance,
+    NORM_HOOKS: [], COMMIT_HOOKS: [], HEX_W: 10, HEX_R: 6, DAY, REG: { id: 'r1' }, myId: () => 'me',
+    regMs: ms => ms, regNow: (t = Date.now()) => t, nationColor: () => '#123456', safeColor: (c, d) => c || d, logistic: P => P,
+    spAccess: () => true, spWhere: () => 'in Mare Testium', SP_LANDC: { moon: {} }, lacking: () => [], stockNow: () => ({}), list: a => a.join(', '),
+    S: { mode: 'local', worldAll: {}, nation: null } });
+  vm.runInContext(src + '\n' + fn('spLandProblem') + '\nthis.X={SPB,SP,spWorld,spEncK,spT,spNoLand,spDist,spLandProblem};', ctx);
+  const { SPB, SP, spWorld, spEncK, spT, spNoLand, spDist, spLandProblem } = ctx.X, B = SPB.moon;
+  let z0 = -1;
+  for (let q = 100; q < 600 && z0 < 0; q++) { const c = 200 * B.COLS + q; if ([0, 8, 30].every(d => !spNoLand(B, spT(B, c + d)))) z0 = c; }
+  assert.ok(z0 >= 0, 'a landable row');
+  const c0 = z0 + 8, zatra = (tZ, k) => [{ id: 'zatra', name: 'Zatra', reg: 'r2', col: '#aa0000', fl: [], pt: '', sp: { moon: { t: tZ, c: z0, k, b: '', p: 1, pa: now, e: 20 } } }];
+  const tZ = T0 - DAY;
+  SP.extra = zatra(tZ, spEncK(B, z0, [{ m: Math.floor((T0 + DAY - tZ) / MIN), cells: [1, 2, 3, 4, 5].map(d => z0 + d) }]));
+  ctx.S.nation = { name: 'Guatapanal', reg: 'r1', sp: { op: { t: T0, c: c0, b: '' } } };
+  let W = spWorld(B);
+  assert.equal(W.byId.me.ok, true, 'the outpost holds its tile');
+  assert.equal(Math.min(...W.byId.zatra.held.map(c => spDist(B, c, c0))), 3, 'Zatra’s claims came within three tiles');
+  assert.equal(spLandProblem(B, c0), '', 'the colony opens at the outpost');
+  assert.match(spLandProblem(B, c0 + 30), /opens at your outpost/, 'and only there');
+  /* opened with the outpost's time, the replay keeps it, and Zatra keeps its claims */
+  ctx.S.nation = { name: 'Guatapanal', reg: 'r1', sp: { moon: { t: T0, c: c0, k: '', b: '', p: 0.005, pa: now, e: 3 } } };
+  W = spWorld(B);assert.equal(W.byId.me.ok, true);assert.equal(W.byId.zatra.held.length, 6);
+  /* a fresh landing still keeps the gap */
+  ctx.S.nation = { name: 'Guatapanal', reg: 'r1' };
+  assert.match(spLandProblem(B, c0), /too close to the colony of Zatra\. Land more than 4 tiles/);
+  /* an outpost that lost the race (Zatra's claims came before it) holds nothing, so it does not open there either */
+  SP.extra = zatra(tZ, spEncK(B, z0, [{ m: Math.floor((T0 - 60 * MIN - tZ) / MIN), cells: [1, 2, 3, 4, 5].map(d => z0 + d) }]));
+  ctx.S.nation = { name: 'Guatapanal', reg: 'r1', sp: { op: { t: T0, c: c0, b: '' } } };
+  assert.equal(spWorld(B).byId.me.ok, false);
+  assert.match(spLandProblem(B, c0), /too close to the colony of Zatra/);
+});
