@@ -363,8 +363,11 @@ test('the page’s handle on the second database: the shim alone calls it, for a
   assert.match(shim, /E\.frDb = function \(app\)/, 'src/shim.js has it');
   assert.match(shim, /app\.container\.getProvider\('firestore'\)\.getImmediate\(\{ identifier: id \}\)/, 'through the compat SDK’s provider');
   /* PR 5: boot points an admin's tab observing the Forbidden Reach at that database. PR 6: a tab in the Reach itself
-     reads it too, as the holder's test account on the Reach's own Firebase app. Nothing else in the page uses it */
-  assert.equal((shim.match(/\bfrDb\(/g) || []).length, 2, 'the shim calls it twice, and only in boot');
+     reads it too, as the holder's test account on the Reach's own Firebase app. PR 14b: the portal's Bug reports page
+     reads and answers the Reach's reports there, from an admin's own tab (bugFs, list(more, 'fr')). Nothing else in
+     the page uses it */
+  assert.equal((shim.match(/\bfrDb\(/g) || []).length, 4, 'the shim calls it four times: twice in boot, twice for the bug desk');
+  assert.equal((shim.match(/A\.dbPath === '\(default\)' && E\.frDb\(A\.app\)/g) || []).length, 2, 'the bug desk’s two, from a tab on (default) alone');
   assert.match(shim, /if \(observingFr\(\)\) \{/, 'for a tab observing the Reach');
   assert.match(shim, /if \(inFr\(\)\) \{\n      var frOwn = frApp\(\)/, 'and for a tab in the Reach, on its own app');
   assert.equal((shim.match(/namedDb\(/g) || []).length, 2, 'its helper is called by frDb alone');
