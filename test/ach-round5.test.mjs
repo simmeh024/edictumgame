@@ -94,7 +94,8 @@ test('the goals follow the game’s own rules', () => {
   assert.match(X.A['dip-alnew'].d, /Beacon Towers, an Alliance Academy and a Hall of Chronicles/);
   assert.equal(X.A['dip-gfkinds'].g, Object.keys(R.GF_KINDS).length);
   assert.equal(X.A['dip-gw40'].g, R.GW_MAX);
-  assert.match(X.A['land-ti3'].d, new RegExp(R.BLK_TI[2].n + ': .*at least ' + R.BLK_TI[2].at + ' blocks'));
+  const MET = R.BLK_TI.find(t => t.n === 'Metropolis');
+  assert.match(X.A['land-ti3'].d, new RegExp('Metropolis: .*at least ' + MET.at + ' blocks'), 'found by name since the ladder grew (11 December 2026)');
   assert.match(X.A['war-wall3'].d, new RegExp('level ' + (R.CX_WALL.length - 1)));
   assert.equal(X.A['cab-ptlock'].g, Object.keys(R.PT_LOCK).length);
   assert.equal(X.A['cab-ptcab'].g, 7);
