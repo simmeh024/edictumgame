@@ -316,7 +316,7 @@ const trainRun = (...a) => JSON.parse(execFileSync(process.execPath, ['scripts/b
 const S_ = v => ({ stringValue: v }), T_ = ms => ({ timestampValue: new Date(ms).toISOString() });
 const report = (id, ti, st, more = {}) => owner('bugs/' + id, { by: S_(uidB), ti: S_(ti), x: S_('It happens after a reload.'), where: S_('map'), often: S_('always'), env: S_(''), t: T_(Date.now() - 2 * H), st: S_(st), name: S_('Bugland'), ...more });
 await report(TR, 'Harbours vanish', 'progress');
-if (await A.$('[data-act="dk-close"]')) await A.click('[data-act="dk-close"]');
+if (await A.$('[data-act="dk-close"]:visible')) await A.click('[data-act="dk-close"]:visible');
 await A.click('[data-act="dk-view"][data-v="open"]'); await A.click('[data-act="bga-refresh"]');
 await A.waitForSelector(trSel);
 check('the Due column runs the reply clock of a ticket nobody answered', /Reply in \d+ (d|h)/.test(await text(A, trSel)), await text(A, trSel));
@@ -341,7 +341,7 @@ check('the desk says so', /is now On train: the fix reaches the game/.test(await
 check('the player gets a letter with the same time', !!(await until(async () => (await lettersOf(TR)).find(l => l.st?.stringValue === 'train' && Number(l.eta?.integerValue) === eta), 15000)));
 check('the resolution and the train go on the staff log', await until(async () => { const s = await tStaff(TR); return s.res?.stringValue === 'fixed' && (s.log?.arrayValue?.values || []).some(v => /put it on the train: pull request #4242 is merged/.test(v.mapValue.fields.x.stringValue)); }));
 check('the ticket has no Resolve while it is on the train, nor On train among the statuses to set', !(await A.$(`.dk-acts [data-act="dk-write"][data-st="fixed"]`)) && !(await A.$(`#dk-st-${TR} option[value="train"]:not([selected])`)));
-await A.click('[data-act="dk-close"]');
+await A.click('[data-act="dk-close"]:visible');
 await A.click('[data-act="dk-view"][data-v="train"]');
 check('On the train is a view of its own', await until(() => A.$(trSel)));
 const teamLetters = () => B.evaluate(() => (G.LTR().dmThreads(Date.now()).get('office-team') || []).map(m => m.x).join(' | '));
