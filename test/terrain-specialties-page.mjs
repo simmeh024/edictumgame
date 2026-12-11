@@ -61,6 +61,7 @@ try {
   await go('cities');await page.evaluate(id=>{const G=window.__game;G.S.cxv='city';G.S.cxSel=id;G.S.cxTab='b';G.render();},cid);await sleep(500);
   await page.click('#cx-build-b');await page.click('[data-act="ct-build"][data-k="tsbeacon"]');
   check('the building can be ordered through the city plans',await until(()=>page.evaluate(()=>window.__game.S.nation.cities[0].b.some(b=>b.k==='tsbeacon'))));
+  await page.click(".cx-drw-x");
   await edit((n,now)=>{const b=n.cities[0].b.find(b=>b.k==='tsbeacon');Object.assign(b,{s:now-2000,d:now-1000,a:1,ug:5});});
   const blocked=await page.evaluate(()=>{const G=window.__game,ct=G.NB.myCityStates().mine[0];return G.NB.buildProblem(G.S.nation,ct,'tsgrain',G.WH.stockNow(G.S.nation));});
   check('a second specialty is blocked in the same city',blocked&&['have','need'].includes(blocked.k),JSON.stringify(blocked));

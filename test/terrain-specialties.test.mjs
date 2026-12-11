@@ -31,6 +31,6 @@ test('specialties require the right terrain and one specialty per city including
 test('upgrade speed and food spoilage use completed lines, and the reduction caps safely',()=>{
  const city={done:['tslodge'],tr:{tslodge:{t:2,ln:'managed'}}};assert.equal(context.tsUpgradeK(city),.95);
  assert.equal(context.tsUpgradeK({done:[],tr:city.tr}),1);
- assert.ok(Math.abs(context.foodSpoilAt({agg:[{gran:-1,tsFoodCut:.04}]},0)-.06)<1e-9);
+ assert.ok(Math.abs(context.foodSpoilAt({agg:[{gran:-1,tsFoodCut:.04}]},0)-.096)<1e-9);
  assert.equal(context.foodSpoilAt({agg:[{gran:5,tsFoodCut:.1}]},0),0);
 });

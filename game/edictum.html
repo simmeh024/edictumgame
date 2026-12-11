@@ -27583,7 +27583,7 @@ const FOOD_SPOIL=0.1;
    five upgrades (grey to gold), so a gold Granary stops it */
 const GRANARY_LEFT=[0.6,0.5,0.4,0.3,0.2,0];
 /* the share of food that spoils for the nation at index i of territory T: the best Granary it holds sets it */
-function foodSpoilAt(T,i){let g=-1,cut=0;try{const a=cityState(T).agg[i];if(a&&a.gran>=0)g=a.gran;cut=Math.min(0.1,a&&a.tsFoodCut||0);}catch(e){}return Math.max(0,FOOD_SPOIL*(g>=0?GRANARY_LEFT[Math.min(GRANARY_LEFT.length-1,g)]:1)-cut);}
+function foodSpoilAt(T,i){let g=-1,cut=0;try{const a=cityState(T).agg[i];if(a&&a.gran>=0)g=a.gran;cut=Math.min(0.1,a&&a.tsFoodCut||0);}catch(e){}return FOOD_SPOIL*(g>=0?GRANARY_LEFT[Math.min(GRANARY_LEFT.length-1,g)]:1)*(1-cut);}
 const spoilPct=f=>Math.round(f*1000)/10;
 /* people eat the land they live on (2026-11-15, the owner: "people eat but 1.4 per hex"). On top of what a nation's
    natural size eats (DEMAND.food for every hex of econSize), every hex of land it holds beyond that size eats FOOD_EAT a
@@ -28313,7 +28313,7 @@ Object.assign(BTIER,{
  tsbeacon:{2:{n:'Coastal Beacon',cost:{timber:80,goods:40,iron:20},h:12,ug:2,uh:1.5,lines:{harbour:{n:'Harbour Beacon',s:'goods +4 a day and salvage voyages from here 5% faster',d:'Goods +4 a day; salvage voyages from this city are 5% faster.',res:{goods:[0,4]}},fishery:{n:'Coastal Fishery',s:'food +5 a day and one more per nearby fishing ground',d:'Food +5 a day and one more per fishing ground within three hexes.',res:{food:[0,5]}}}}},
  tsobserv:{2:{n:'Mountain Observatory',cost:{timber:80,goods:40,iron:20},h:12,ug:2,uh:1.5,lines:{institute:{n:'Highland Institute',s:'science +1 on opening (three with the observatory) and city mood +1',d:'Science +1 on opening, three with the observatory, and city mood +1.',once:{sci:1},ow:'science +1'},redoubt:{n:'Mountain Redoubt',s:'iron +2 a day and city defence +5%',d:'Iron +2 a day and this city’s defence +5%.',res:{iron:[0,2]}}}}},
  tsmason:{2:{n:'Stoneworkers’ Guild',cost:{timber:80,goods:40,iron:20},h:12,ug:2,uh:1.5,lines:{masons:{n:'Master Masons’ Guild',s:'iron +3 a day and city construction 10% faster',d:'Iron +3 a day; building construction in this city is 10% faster.',res:{iron:[0,3]}},workshops:{n:'Hillside Workshops',s:'goods +3 a day and city upgrades 5% faster',d:'Goods +3 a day; building upgrades in this city are 5% faster.',res:{goods:[0,3]}}}}},
- tsgrain:{2:{n:'Grain Exchange',cost:{timber:80,goods:40,iron:20},h:12,ug:2,uh:1.5,lines:{harvest:{n:'Harvest Exchange',s:'food +6 a day and food spoilage 2 percentage points lower',d:'Food +6 a day; food spoilage 2 percentage points lower, up to 10 points in all.',res:{food:[0,6]}},market:{n:'Plains Market',s:'goods +4 a day and city mood +1',d:'Goods +4 a day and city mood +1.',res:{goods:[0,4]}}}}}
+ tsgrain:{2:{n:'Grain Exchange',cost:{timber:80,goods:40,iron:20},h:12,ug:2,uh:1.5,lines:{harvest:{n:'Harvest Exchange',s:'food +6 a day and food spoilage 2% lower',d:'Food +6 a day; food spoilage 2% lower, up to 10% in all.',res:{food:[0,6]}},market:{n:'Plains Market',s:'goods +4 a day and city mood +1',d:'Goods +4 a day and city mood +1.',res:{goods:[0,4]}}}}}
 });
 const TS_TYPES={tslodge:'Forest',tsoasis:'Desert',tsbeacon:'Coastal',tsobserv:'Mountain',tsmason:'Hills',tsgrain:'Plains'};
 function tsLine(ct,k){const t=ct&&ct.tr&&ct.tr[k];return ct&&ct.done&&ct.done.includes(k)&&t&&t.t>=2?bTierLineKey(k,t.t,t.ln):'';}
@@ -90485,7 +90485,7 @@ function cxMood(ct,now){
   const rec=ct.rec,parts=[];let v=55;const add=(d,t)=>{if(d){v+=d;parts.push([d,t]);}};
   if(ct.cap)add(5,'Seat of government');
   for(const k of ct.done){const tq=ct.tr&&ct.tr[k],B=tq?bEff(k,tq.t,tq.ln):BUILDINGS[k];if(!B)continue;let d=B.mood??CX_MOOD_B[k]??(B.w?5:B.c==='soc'?3:0);const u=ct.ug&&ct.ug[k];if(d>0&&u)d+=u;add(d,B.n+(u?` (${u} ${u===1?'upgrade':'upgrades'})`:''));}
-  const bonus=ct.done.includes('tsoasis')?(tsLine(ct,'tsoasis')==='garden'?2:1):0;
+  const oasis=tsLine(ct,'tsoasis'),bonus=ct.done.includes('tsoasis')?(oasis==='garden'?2:oasis?0:1):0;
   const more=(tsLine(ct,'tslodge')==='sanctuary'?2:0)+(tsLine(ct,'tsobserv')==='institute'?1:0)+(tsLine(ct,'tsgrain')==='market'?1:0);
   if(bonus||more)add(bonus+more,'Terrain specialty');
   const my=rec&&cxCityExtras(rec).my;if(my){add(3,'Has a mayor');if(my.tr==='populist')add(12,'A crowd-pleasing mayor');}
@@ -139172,7 +139172,7 @@ czPatSVG=(f=>function(p,seed,mini){
   o+='<path d="M560,28H490"/><circle cx="498" cy="35" r="7"/><path d="M498,42V150"/><rect x="484" y="150" width="28" height="20"/><path d="M470,316H1000" stroke-opacity=".5"/>';
   return `<svg class="czp${mini?' mini':''}" viewBox="0 0 1000 320" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.2">${o}</g></svg>`;
 })(czPatSVG);
-{const K=Object.keys(BTIER).filter(k=>BUILDINGS[k]&&bTier(k,2));
+{const K=Object.keys(BTIER).filter(k=>BUILDINGS[k]&&bTier(k,2)&&!Object.hasOwn(TS_TYPES,k));
   achDef('bld','bld-works','p','Master of Works',`Have one of every building that can be retooled standing at tier II at the same time: ${list(K.map(k=>BUILDINGS[k].n))}.`,K.length,
     x=>achM(x,'tierKinds',()=>{const s=new Set();for(const c of x.n.cities||[])for(const b of (c&&c.b)||[]){try{if(b&&b.d<=x.now&&K.includes(b.k)&&cxTier(b,x.now).t>=2)s.add(b.k);}catch(e){}}return s.size;}),
     {u:'t-works',us:['c-keyarch','p-scaffold']});}
@@ -141550,6 +141550,7 @@ for(const is of EC_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_
 for(const is of CSG_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;is.nr=true;is.csg=1;}
 /* the gold rush (7 December 2026): its edict when the first gold town is founded, after every other edict, so no number moves */
 for(const is of GRU_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;is.nr=true;is.gru=1;}
+HELP_EXT.push({k:'terrain-specialties',t:'City terrain specialties',body:()=>`<p>At 10 million people a city can build one terrain specialty that matches one of its terrain badges: a Forester’s Lodge in Forest, Oasis Gardens in Desert, a Lighthouse in Coastal, a Mountain Observatory in Mountain, a Stoneworkers’ Guild in Hills, or a Grain Exchange in Plains. A city with two badges may choose either, but may hold only one specialty including one in the construction queue.</p><p>Each specialty has five upgrades. At gold, choose one of its two Tier II retools: the building keeps working while it is retooled, then its upgrade blocks start again. The choice is permanent. Resource amounts are base output before upgrades and city mood; science and eco-friendliness awards are paid once on completion. Solar Caravanserais reduce national oil upkeep by 2% each, up to 10%; Harvest Exchanges reduce food spoilage by 2% each, up to 10% of the remaining spoilage.</p>`});
 if(hot&&typeof hot.ready==='function')hot.ready(start);else start((hot&&hot.data)||{});
 })();
 </script>
