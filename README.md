@@ -121,10 +121,12 @@ for the nation's `rev` alone over REST (a field mask: a few bytes, one read) at 
 on changing page, and loads a save it missed. An open tab keeps the build it loaded, and an older
 build drops what it does not know of a newer one's records when it saves them, so `build.py` stamps
 every page with its build (a hash of the page, in `meta name="edictum-build"` and `/version.json`).
-Coming back to a tab after 30 seconds or more away, at most every five minutes, the shim asks whether
-the build has changed; if it has, it sends the latest changes and reloads, unless the player is writing
-something there (a field they typed in, or a message, resolution, notice, post or history in progress),
-who is told instead. A tab that stays in front checks every half hour and only tells.
+Every open tab loads each new build (owner's choice, 11 December 2026): the shim asks every three
+minutes, in front or not, and on coming back to a tab after 30 seconds or more away. When the build has
+changed, it sends the latest changes and reloads. A tab in front says so for a few seconds first, and
+one where the player is writing something (a field they typed in, an open dialog, or a message,
+resolution, notice, post or history in progress) is told and waits until they are done. A tab that keeps
+getting the old build (a copy cached on the way) stops after two reloads in ten minutes and says so.
 Anyone may read the world; each player writes only their own documents; admins may also delete any
 post. The rules also check that a save's documents agree, and pace writes: a nation at most once a
 second, a space record once every 10 seconds, a post once every 20. See `firestore.rules`.
