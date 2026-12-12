@@ -128,17 +128,19 @@ function dkRowsHtml(rows,c){
   const cols=dkCols();
   if(!rows.length)return `<tr><td colspan="${cols.length+1}" class="hint dk-none">${(BGA.list||[]).length?'No tickets here.':'No bug reports yet. When a player sends one from the Report a bug page, it appears here.'}</td></tr>`;
   return rows.map(b=>{const id=esc(b.id),on=b.id===DESK.open;
-    return `<tr class="dk-r${on?' on':''}${dkUnread(b)?' unread':''}${b.fr?' fr':''}${DKT.pick.has(b.id)?' picked':''}" data-act="dk-open" data-id="${id}"><td class="dk-c-pick"><input type="checkbox" class="dk-pick" data-id="${id}" aria-label="Select ${esc(bgTicketId(b.id))}"${DKT.pick.has(b.id)?' checked':''}></td>${cols.map(x=>`<td class="dk-c-${x.k}">${x.k==='ti'
+    return `<tr class="dk-r${b.id===(DESK.open||DESK.last)?' on':''}${b.id===DESK.flash?' flash':''}${dkUnread(b)?' unread':''}${b.fr?' fr':''}${DKT.pick.has(b.id)?' picked':''}" data-act="dk-open" data-id="${id}"><td class="dk-c-pick"><input type="checkbox" class="dk-pick" data-id="${id}" aria-label="Select ${esc(bgTicketId(b.id))}"${DKT.pick.has(b.id)?' checked':''}></td>${cols.map(x=>`<td class="dk-c-${x.k}">${x.k==='ti'
       ?`<button type="button" class="linkish dk-ti" data-act="dk-open" data-id="${id}"${on?' aria-current="true"':''}>${esc(b.ti||'(no title)')}</button>${b.responseAt?' <span class="dk-tag">Player replied</span>':''}${b.fr?' <span class="chip fr-bug-tag">Reach</span>':''}<span class="dk-eye" data-eye="${id}">${dkEye(b.id)}</span>`
       :x.v(b,c)}</td>`).join('')}</tr>`;}).join('');
 }
 const dkCountText=n=>`${n} ${n===1?'ticket':'tickets'}${DESK.q?' match the search':''}`;
 function dkListHtml(rows,c){
-  const cols=dkCols();
+  const cols=dkCols(),some=rows.some(b=>DKT.pick.has(b.id)),all=!!rows.length&&rows.every(b=>DKT.pick.has(b.id));
+  /* some ticked, not all: the box at the head shows a dash (a property, not an attribute) */
+  setTimeout(()=>{const a=document.querySelector('.dk-pick-all');if(a)a.indeterminate=some&&!all;},0);
   return `<form class="dk-bar" id="dk-search" role="search"><label class="sr-only" for="dk-q">Search tickets</label><input class="input" id="dk-q" type="search" placeholder="Search: words, VIT-…, is:new pri:high area:map owner:me" value="${esc(DESK.q)}" autocomplete="off" spellcheck="false">
     <details class="dk-colpick"><summary class="btn ghost small">Columns</summary><div class="dk-colpick-b">${DK_COLS.filter(x=>!x.fixed).map(x=>`<label><input type="checkbox" class="dk-colck" value="${x.k}"${cols.includes(x)?' checked':''}> ${esc(x.l)}</label>`).join('')}</div></details></form>
     <p class="hint dk-count" id="dk-count" aria-live="polite">${dkCountText(rows.length)}</p>${dkBulkHtml(rows)}
-    <div class="dk-tw"><table class="dk-t"><thead><tr><th scope="col" class="dk-c-pick"><input type="checkbox" class="dk-pick-all" aria-label="Select every ticket shown"${rows.length&&rows.every(b=>DKT.pick.has(b.id))?' checked':''}></th>${cols.map(x=>`<th scope="col" class="dk-c-${x.k}"${DESK.sort===x.k?` aria-sort="${DESK.dir>0?'ascending':'descending'}"`:''}><button type="button" class="dk-sort" data-act="dk-sort" data-k="${x.k}">${esc(x.l)}${DESK.sort===x.k?`<span aria-hidden="true">${DESK.dir>0?' ▲':' ▼'}</span>`:''}</button></th>`).join('')}</tr></thead>
+    <div class="dk-tw"><table class="dk-t"><thead><tr><th scope="col" class="dk-c-pick"><input type="checkbox" class="dk-pick-all" aria-label="Select every ticket shown"${all?' checked':''}${rows.length?'':' disabled'}></th>${cols.map(x=>`<th scope="col" class="dk-c-${x.k}"${DESK.sort===x.k?` aria-sort="${DESK.dir>0?'ascending':'descending'}"`:''}><button type="button" class="dk-sort" data-act="dk-sort" data-k="${x.k}">${esc(x.l)}${DESK.sort===x.k?`<span aria-hidden="true">${DESK.dir>0?' ▲':' ▼'}</span>`:''}</button></th>`).join('')}</tr></thead>
     <tbody id="dk-rows">${dkRowsHtml(rows,c)}</tbody></table></div>`;
 }
 function dkViewsHtml(L,c){
@@ -151,22 +153,34 @@ const dkHelp=()=>`<aside class="dk-keys" aria-label="Keyboard shortcuts"><p><b>K
 function bgaView(){
   if(!BGA.list&&!BGA.busy&&!BGA.err)bgaLoad();if(!KB.list&&!KB.busy&&!KB.err)kbLoad();dkPrefsLoad();
   const L=BGA.list,c=dkCtx(),V=DK_VIEWS.find(v=>v.k===DESK.view)||DK_VIEWS[7];
-  const rows=L?dkRows(L,c):[];DESK.rows=rows;
-  const tk=DESK.open&&L?L.find(b=>b.id===DESK.open):null;
+  /* while the list loads again (Load again, a link, a status), the open ticket's window stays as it was */
+  const rows=L?dkRows(L,c):DESK.rows||[];DESK.rows=rows;
+  let tk=DESK.open&&L?L.find(b=>b.id===DESK.open):null;
+  if(tk)DESK.tkWas=tk;else if(DESK.open&&!L&&DESK.tkWas&&DESK.tkWas.id===DESK.open)tk=DESK.tkWas;
   if(DESK.open&&L&&!tk&&!BGA.busy)DESK.open='';
-  return admShell('admin-bugs',`
+  /* an open ticket is a large window over the list, which waits behind it (inert) for Back */
+  return admShell('admin-bugs',`<div class="dk-page"${tk?' inert':''}>
     <div class="dk-head"><div><p class="eyebrow">Admin portal · Support</p><h1 class="display">Bug reports</h1></div>
       <div class="dk-head-b"><button type="button" class="btn ghost small" data-act="bga-refresh"${BGA.busy?' disabled':''}>${BGA.busy?'Loading…':'Load again'}</button><button type="button" class="btn ghost small" data-act="dk-help" aria-expanded="${DESK.help}">Keyboard</button></div></div>
     <p class="lede dk-lede">Every bug and edict report is a ticket here. Each status change sends the player a letter; confirming one adds it to the known bugs.</p>
     ${BGA.err?`<p class="err">${esc(BGA.err)}</p>`:''}${BGA.frErr?`<p class="err">${esc(BGA.frErr)}</p>`:''}
-    ${BGA.act?`<p class="hint dk-act" role="status">${esc(BGA.act)}</p>`:''}
-    ${DESK.help?dkHelp():''}
-    <div class="dk-wrap"><div class="dk${tk?' has-tk':''}${V.page?' is-page':''}">
+    ${BGA.act&&!tk?`<p class="hint dk-act" role="status">${esc(BGA.act)}</p>`:''}
+    ${DESK.help&&!tk?dkHelp():''}
+    <div class="dk-wrap"><div class="dk${V.page?' is-page':''}">
       ${dkViewsHtml(L||[],c)}
       <section class="dk-list" aria-label="${esc(V.l)}">${V.page?V.page():!L?`<p class="hint">${BGA.busy?'Loading the bug reports…':''}</p>`:dkListHtml(rows,c)}</section>
-      ${tk?`<section class="dk-pane" aria-label="Ticket ${esc(bgTicketId(tk.id))}">${bgaItem(tk)}</section>`:''}
     </div></div>
-    ${BGA.more?`<p class="hint">Views and search cover the ${L.length} loaded reports. <button type="button" class="linkish" data-act="bga-more"${BGA.busy?' disabled':''}>Load older reports</button></p>`:''}`);
+    ${BGA.more?`<p class="hint">Views and search cover the ${L.length} loaded reports. <button type="button" class="linkish" data-act="bga-more"${BGA.busy?' disabled':''}>Load older reports</button></p>`:''}</div>
+    ${tk?dkWin(tk):''}`);
+}
+/* the ticket's window: the ticket, then a dimmed backdrop that goes back too (after it, so a test or a screen reader
+   meets the ticket's own Back first) */
+const DK_BACK={board:'the board',dash:'the dashboard',queue:'one queue',known:'the known bugs',playbook:'the playbook',inbox:'your inbox'};
+const dkBackTo=()=>DK_BACK[DESK.view]||'the list';
+function dkWin(tk){
+  return `<div class="dk-win" role="dialog" aria-modal="true" aria-labelledby="dk-tk-ti">
+    <div class="dk-pane">${bgaItem(tk)}</div>
+    <button type="button" class="dk-scrim" data-act="dk-close" aria-label="Back to ${esc(dkBackTo())}" tabindex="-1"></button></div>`;
 }
 
 /* the resolutions a resolved or closed ticket can have, for the staff and the dashboard (bugStaff/<id>.res) */
@@ -240,7 +254,8 @@ function bgaItem(b){
   const id=esc(b.id),fr=bgaFr(b),c=dkCtx(),own=dkOwn(b),rows=DESK.rows||[],i=rows.findIndex(x=>x.id===b.id);
   const staffOpts=dkStaffIds().map(u=>`<option value="${esc(u)}"${u===own?' selected':''}>${esc(u===S.uid?'You ('+(dkWho2(u))+')':dkWho(u))}</option>`).join('');
   return `<article class="dk-tk adm-rep${fr?' fr-bug-rep':''}">
-    <div class="dk-tk-nav"><button type="button" class="btn ghost small dk-back" data-act="dk-close">← All tickets</button>${i>=0?`<span class="hint">${i+1} of ${rows.length}</span><button type="button" class="btn ghost small" data-act="dk-step" data-d="-1" aria-label="Previous ticket"${i<=0?' disabled':''}>↑</button><button type="button" class="btn ghost small" data-act="dk-step" data-d="1" aria-label="Next ticket"${i>=rows.length-1?' disabled':''}>↓</button>`:''}<button type="button" class="btn ghost small dk-x" data-act="dk-close" aria-label="Close the ticket" title="Close (Esc)">×</button></div>
+    <div class="dk-tk-nav"><button type="button" class="btn ghost small dk-back" data-act="dk-close" title="Esc"><span aria-hidden="true">←</span> Back to ${esc(dkBackTo())}</button>${i>=0?`<span class="hint dk-pos">${i+1} of ${rows.length}</span><button type="button" class="btn ghost small" data-act="dk-step" data-d="-1" aria-label="Previous ticket" title="Previous ticket (k)"${i<=0?' disabled':''}>↑</button><button type="button" class="btn ghost small" data-act="dk-step" data-d="1" aria-label="Next ticket" title="Next ticket (j)"${i>=rows.length-1?' disabled':''}>↓</button>`:''}<button type="button" class="btn ghost small dk-x" data-act="dk-close" aria-label="Close the ticket" title="Close (Esc)">×</button></div>
+    ${DESK.help?dkHelp():''}
     <header class="dk-tk-h"><p class="dk-tk-id"><span class="dk-id">${esc(bgTicketId(b.id))}</span>${fr?' <span class="chip fr-bug-tag">Forbidden Reach</span>':''}</p>
       <h2 class="bga-ti" id="dk-tk-ti" tabindex="-1">${esc(b.ti||'(no title)')}</h2>
       <p class="dk-pills adm-rep-h">${dkStPill(b)} ${dkPriPill(b,true)} <span class="dk-own-l">${own?'Owner: <b>'+esc(dkWho(own))+'</b>':'No owner yet'}</span>${b.responseAt?' <span class="dk-tag">Player replied</span>':''}</p><p class="dk-peers" id="dk-peers" aria-live="polite">${dkPeersHtml(b.id)}</p></header>
@@ -254,6 +269,7 @@ function bgaItem(b){
         <button type="button" class="btn ghost small" data-act="dk-copy" data-id="${id}">Copy for Claude</button>
         ${fr?'':`<button type="button" class="btn ghost small" data-act="admin-inspect" data-id="${esc(b.by)}">Inspect the player</button><button type="button" class="btn ghost small" data-act="kba-from" data-id="${id}">Add to known bugs</button>`}
         ${S.isOwner?`<button type="button" class="btn ghost small adm-danger" data-act="bga-del" data-id="${id}">Delete the ticket</button>`:''}</div></details></div>
+    ${BGA.act?`<p class="hint dk-act" role="status">${esc(BGA.act)}</p>`:''}
     ${BGA.ask===b.id?`<div class="adm-ask"><p>Delete this report for good, with its screenshot? The player no longer sees it either.</p><div class="row"><button type="button" class="btn danger small" data-act="bga-del-yes" data-id="${id}">Yes, delete</button><button type="button" class="btn ghost small" data-act="bga-del-no">Cancel</button></div></div>`:''}
     ${dkCopyBox(b)}
     <div class="dk-tk-b"><div class="dk-tk-main">
@@ -289,18 +305,23 @@ function dkWho2(u){const w=typeof stfWho==='function'?stfWho(u):null;return w&&w
 
 /* opening, moving between and closing tickets */
 function dkOpenTk(id,focus){
-  const b=(BGA.list||[]).find(x=>x.id===id);if(!b)return;
-  if(DESK.open!==id)DESK.sel={};DESK.open=id;dkInboxDone(id);BGA.act='';BGA.ask='';dkMarkSeen(b);render();
+  const b=(BGA.list||[]).find(x=>x.id===id);if(!b)return;const fresh=DESK.open!==id;
+  if(fresh)DESK.sel={};DESK.open=id;DESK.last=id;DESK.flash='';dkInboxDone(id);BGA.act='';BGA.ask='';dkMarkSeen(b);render();
   const h=document.getElementById('dk-tk-ti');if(h&&focus!==false)h.focus({preventScroll:true});
-  const p=document.querySelector('.dk-pane');if(p){p.scrollTop=0;const r=p.getBoundingClientRect();if(r.top<0||r.top>innerHeight)p.scrollIntoView({block:'start'});}
-  const row=document.querySelector(`.dk-r[data-id="${CSS.escape(id)}"]`);if(row&&row.scrollIntoView)row.scrollIntoView({block:'nearest'});
+  /* another ticket starts at its top; the same one keeps its place */
+  if(fresh)for(const s of document.querySelectorAll('.dk-pane,.dk-tk-main,.dk-side'))s.scrollTop=0;
 }
 function dkStep(d){
   const rows=DESK.rows||[];if(!rows.length)return;
   const i=rows.findIndex(x=>x.id===DESK.open),n=i<0?(d>0?0:rows.length-1):Math.max(0,Math.min(rows.length-1,i+d));
   if(rows[n]&&rows[n].id!==DESK.open)dkOpenTk(rows[n].id);
 }
-function dkClose(){const id=DESK.open;DESK.open='';DESK.big='';render();const r=id&&document.querySelector(`.dk-r[data-id="${CSS.escape(id)}"] .dk-ti`);if(r)r.focus({preventScroll:false});}
+/* Back: the window closes on the ticket's own row (or card), brought into view, focused and lit for a moment */
+function dkClose(){
+  const id=DESK.open;DESK.open='';DESK.big='';DESK.flash=id;clearTimeout(DESK.flashT);DESK.flashT=setTimeout(()=>{DESK.flash='';},2000);render();if(!id)return;
+  const q=CSS.escape(id),r=document.querySelector(`.dk-r[data-id="${q}"] .dk-ti,.dk-card[data-id="${q}"] .dk-card-ti`);if(!r)return;
+  r.focus({preventScroll:true});const row=r.closest('.dk-r,.dk-card');if(row&&row.scrollIntoView)row.scrollIntoView({block:'nearest'});
+}
 /* the owner, priority and resolution (bugStaff/<id>, staff only); ev, when given, goes on the ticket's log */
 const dkLogAdd=(b,it)=>{if(!it||typeof it!=='object')return;const log=(b.staff&&Array.isArray(b.staff.log))?b.staff.log:[];b.staff=Object.assign({},b.staff,{log:log.concat([it]).slice(-300)});BUG_THREAD.staff[b.id]=b.staff;};
 async function dkStaff(id,patch,msg,ev){
@@ -421,7 +442,12 @@ document.addEventListener('submit',e=>{if(e.target&&e.target.id==='dk-search'){e
 document.addEventListener('keydown',e=>{
   if(S.view!=='admin-bugs'||!dkCan()||e.ctrlKey||e.metaKey||e.altKey)return;
   const t=e.target,typing=t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable);
-  if(typing){if(e.key==='Escape'&&t.id==='dk-q'){t.blur();e.preventDefault();}return;}
+  /* the ticket's window keeps Tab inside it */
+  if(e.key==='Tab'&&DESK.open){dkTrap(e);return;}
+  if(typing){if(e.key==='Escape'&&t.id==='dk-q'){t.blur();e.preventDefault();}
+    /* in the window, Esc leaves the box first (its draft is kept), and a second Esc goes back to the list */
+    else if(e.key==='Escape'&&DESK.open&&t.closest&&t.closest('.dk-win')){const h=document.getElementById('dk-tk-ti');if(h){h.focus({preventScroll:true});e.preventDefault();}}
+    return;}
   if(document.querySelector('dialog[open]:not(.adm-sidebar)'))return;
   const k=e.key,id=DESK.open;let used=true;
   if(k==='/')dkFocus('dk-q');
@@ -437,6 +463,12 @@ document.addEventListener('keydown',e=>{
   else used=false;
   if(used)e.preventDefault();
 });
+function dkTrap(e){
+  const w=document.querySelector('.dk-win .dk-pane');if(!w)return;
+  const f=[...w.querySelectorAll('button:not([disabled]):not([tabindex="-1"]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),summary,a[href],[tabindex="0"]')].filter(x=>x.getClientRects().length);
+  const a=document.activeElement,i=f.indexOf(a);if(!f.length||(i<0&&w.contains(a)))return;
+  if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus();}else if(!e.shiftKey&&(i<0||i===f.length-1)){e.preventDefault();f[0].focus();}
+}
 /* Needs attention opens the ticket it lists */
 triOpen=(f=>function(r){if(r&&r.k==='bug'&&r.id)DESK.open=r.id;return f.apply(this,arguments);})(triOpen);
 go=(f=>function(v){if(v==='admin-bugs'&&S.view!=='admin-bugs'){DESK.rd={};DESK.nd={};DESK.cst={};DESK.cres={};}return f.apply(this,arguments);})(go);
