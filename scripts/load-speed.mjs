@@ -4,7 +4,10 @@
 // It runs the start-up harness (test/perf/baseline.mjs) on two builds side by side: the commit the pull request merges
 // into (A, the base) and the pull request (B, the head). They take turns run by run on the same machine, so a slow or
 // busy runner slows both alike, and the harness throttles a phone (CPU 4× slower, slow 4G) the same way for both. The
-// verdict compares B's median with A's, by the rules in scripts/load-budget.json (firstPaint):
+// verdict compares B with A at the quantile in scripts/load-budget.json (firstPaint.quantile, 0.25: the quicker runs),
+// not the median: noise on a shared machine only ever adds time, and a returning player's first paint on the phone
+// comes at about 0.7 s or about 1.4 s from run to run (docs/load-speed.md), so medians of a few runs flip between the
+// two. By the rules in firstPaint:
 //   - first paint (FCP) may be slower by at most `slowerPct` % of A's or `slowerMs` ms, whichever is more;
 //   - a slowdown has to show twice: when the first round is over the margin, the same runs are measured once more and
 //     the verdict is taken on both rounds together;
@@ -21,7 +24,7 @@ import { readFileSync, readdirSync, existsSync, mkdirSync, appendFileSync } from
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
-import { summary } from '../test/perf/stats.mjs';
+import { summary, quantile } from '../test/perf/stats.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 export const BUDGET_FILE = join(ROOT, 'scripts', 'load-budget.json');
@@ -32,6 +35,7 @@ export function loadBudget(file = BUDGET_FILE) {
   const b = JSON.parse(readFileSync(file, 'utf8')), f = b && b.firstPaint;
   if (!f || typeof f !== 'object') throw new Error(`${file} has no firstPaint section`);
   for (const k of ['slowerPct', 'slowerMs', 'runs', 'minRuns']) if (!(Number.isFinite(f[k]) && f[k] >= 0)) throw new Error(`${file}: firstPaint.${k} must be a number`);
+  if (!(f.quantile > 0 && f.quantile < 1)) throw new Error(`${file}: firstPaint.quantile must be between 0 and 1`);
   if (typeof f.profile !== 'string' || !Array.isArray(f.scenarios) || !f.scenarios.length) throw new Error(`${file}: firstPaint needs a profile and scenarios`);
   return b;
 }
@@ -39,22 +43,24 @@ export function loadBudget(file = BUDGET_FILE) {
 /* how much slower B's first paint may be than A's (ms) */
 export const allowance = (a, f) => Math.max(a * f.slowerPct / 100, f.slowerMs);
 
-/* the rounds' results (what baseline.mjs writes with --out), pooled run by run → the verdict */
+/* the rounds' results (what baseline.mjs writes with --out), pooled run by run → the verdict; every figure is compared
+   at the budget's quantile (a: the base's, b: the pull request's, each with its run count n and its median) */
 export function judge(results, budget, { allow = false } = {}) {
-  const f = budget.firstPaint, runs = results.flatMap(r => r.runs || []);
+  const f = budget.firstPaint, runs = results.flatMap(r => r.runs || []), q = f.quantile;
   const rows = [], over = [], short = [];
   for (const sc of f.scenarios) {
     const of = b => runs.filter(x => x.ok && x.build === b && x.profile === f.profile && x.scenario === sc);
     const A = of('A'), B = of('B');
     if (A.length < f.minRuns || B.length < f.minRuns) short.push(`${f.profile} ${sc}: ${A.length} runs of the base and ${B.length} of the pull request reached the game (at least ${f.minRuns} each are needed)`);
     for (const [k, label, judged] of FIGS) {
-      const a = summary(A.map(x => x.m && x.m[k])), b = summary(B.map(x => x.m && x.m[k]));
-      const row = { scenario: sc, key: k, label, judged, a, b, delta: a.median != null && b.median != null ? b.median - a.median : null };
-      if (judged && row.delta != null) { row.limit = allowance(a.median, f); row.over = row.delta > row.limit; if (row.over) over.push(`${f.profile} ${sc} ${label}`); }
+      const xa = A.map(x => x.m && x.m[k]), xb = B.map(x => x.m && x.m[k]);
+      const a = { ...summary(xa), at: quantile(xa, q) }, b = { ...summary(xb), at: quantile(xb, q) };
+      const row = { scenario: sc, key: k, label, judged, a, b, delta: a.at != null && b.at != null ? b.at - a.at : null };
+      if (judged && row.delta != null) { row.limit = allowance(a.at, f); row.over = row.delta > row.limit; if (row.over) over.push(`${f.profile} ${sc} ${label}`); }
       rows.push(row);
     }
   }
-  return { rows, over, short, rounds: results.length, profile: f.profile, allow, pass: !short.length && (allow || !over.length) };
+  return { rows, over, short, rounds: results.length, profile: f.profile, q, allow, pass: !short.length && (allow || !over.length) };
 }
 
 const sec = ms => ms == null ? '–' : (ms / 1000).toFixed(2) + ' s';
@@ -65,19 +71,20 @@ const kb = x => x == null ? '–' : Math.round(x).toLocaleString('en-GB') + ' KB
 export function report(j, budget) {
   const f = budget.firstPaint;
   const head = j.short.length ? `Could not judge: ${j.short.join('; ')}.`
-    : !j.over.length ? `Within the margin: first paint is no more than ${f.slowerPct}% or ${f.slowerMs} ms slower than the base's (median of ${j.rounds > 1 ? 'two rounds' : 'one round'}).`
+    : !j.over.length ? `Within the margin: first paint is no more than ${f.slowerPct}% or ${f.slowerMs} ms slower than the base's (p${Math.round(j.q * 100)} of ${j.rounds > 1 ? 'two rounds' : 'one round'}).`
       : `Slower than the margin (${f.slowerPct}% or ${f.slowerMs} ms): ${j.over.join(', ')}, in ${j.rounds > 1 ? 'both rounds together' : 'one round'}. ` +
         (j.allow ? 'Allowed: the pull request has the label `speed-ok`.' : 'If that is wanted, add the label `speed-ok` to the pull request and this check passes.');
   const line = r => {
     const fmt = r.key === 'kb' ? kb : sec, d = r.key === 'kb' ? (r.delta == null ? '–' : (r.delta > 0 ? '+' : r.delta < 0 ? '−' : '±') + kb(Math.abs(r.delta))) : signed(r.delta);
     const verdict = !r.judged ? '' : r.over ? `**over (${signed(r.limit).replace('+', '')} allowed)**` : `ok (${signed(r.limit).replace('+', '')} allowed)`;
-    return `| ${r.scenario} | ${r.label} | ${fmt(r.a.median)} (${r.a.n}) | ${fmt(r.b.median)} (${r.b.n}) | ${d} | ${verdict} |`;
+    return `| ${r.scenario} | ${r.label} | ${fmt(r.a.at)} · ${fmt(r.a.median)} (${r.a.n}) | ${fmt(r.b.at)} · ${fmt(r.b.median)} (${r.b.n}) | ${d} | ${verdict} |`;
   };
+  const p = `p${Math.round(j.q * 100)}`;
   return ['### Load speed', '', head, '',
-    `| ${j.profile} | figure | base median (runs) | pull request median (runs) | change | first paint |`, '|:--|:--|--:|--:|--:|:--|', ...j.rows.map(line), '',
+    `| ${j.profile} | figure | base ${p} · median (runs) | pull request ${p} · median (runs) | change at ${p} | first paint |`, '|:--|:--|--:|--:|--:|:--|', ...j.rows.map(line), '',
     'Lab figures from test/perf/baseline.mjs on this runner: the phone profile (CPU 4× slower, slow 4G), the game in local mode, base and pull request taking turns run by run. ' +
     'cold: a first visit (the front page). warm: a returning player with a saved nation and warm caches. ' +
-    'Only first paint is judged; time to play and game.js are shown so a change can be seen. docs/load-speed.md explains it.', ''].join('\n');
+    `Compared at ${p}, the quicker runs: noise on a shared runner only ever adds time. Only first paint is judged; time to play and game.js are shown so a change can be seen. docs/load-speed.md explains it.`, ''].join('\n');
 }
 
 /* every round the measuring wrote into a folder, in order */
