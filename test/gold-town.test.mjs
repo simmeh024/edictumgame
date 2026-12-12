@@ -38,7 +38,7 @@ function load(){
     c3Strip:()=>'<div class="stk-row"></div>',cxMiniStock:()=>'<div></div>',rbdHTML:()=>'base',rbdShow:()=>'base',
     RES_INFO:{food:['Food','']},cellOf:l=>l==null?-1:+l,cap1:s=>s[0].toUpperCase()+s.slice(1),rbdNum:v=>'+'+v,mkEntries:()=>[],MK:{},TRV:{},go:()=>{},setInterval:()=>0,document:{addEventListener(){}},
     /* what the gold towns use */
-    num0:v=>typeof v==='number'&&isFinite(v)?v:0,popNow:n=>(n&&n.pop)||1,landName:c=>'the hills at '+c,landCredits:n=>(n&&n.lc)||0,findNation:id=>({n:{name:'Nation '+id}}),
+    num0:v=>typeof v==='number'&&isFinite(v)?v:0,popNow:n=>(n&&n.pop)||1,fmtPop:p=>(Math.round(p*10)/10)+' million',landName:c=>'the hills at '+c,landCredits:n=>(n&&n.lc)||0,findNation:id=>({n:{name:'Nation '+id}}),
     alliancesOf:id=>ctx.ALLY[id]||[],mpNets:()=>({on:()=>false,netOf:()=>null}),c3CleanName:(v,max)=>String(v==null?'':v).replace(/[<>]/g,'').replace(/\s+/g,' ').trim().slice(0,max),
     cityState:()=>ctx.CS,STOCK_ADDS:[],stockRates:n=>{const o={food:0,timber:0,iron:0,oil:0,goods:0};for(const g of ctx.STOCK_ADDS){const v=g(n);if(v)for(const r in v)o[r]+=v[r];}return o;},rbdParts:()=>({made:[],used:[],trade:[],stock:[]}),economy:()=>ctx.ECON,
     vsAdd:(k,f)=>{ctx.VS.push([k,f]);return f;},VS:[],DSP_LOG:{},DISPATCH_SOURCES:[],UNLOCKS:{},CZ_CHB:{},czCharge:()=>'base',czPatSVG:()=>'base',czSil:()=>'<path/>',czEll:()=>'M0,0Z',
@@ -196,6 +196,27 @@ test('founding one: the checks, the price, a land credit for a hex beside the bo
   assert.match(G.gtFoundWhy(s,G.goldDeposits(NOW).find(q=>q.id!==d.id).c,NOW),/You have a gold town already\. A second comes at 50 million people\./);
   assert.match(G.DSP_LOG.gtfound.b,/\{A1\}/);
   G.S.nation=null;
+});
+
+/* bug report VIT-FBFXN (12 Dec 2026): with one town, choosing a second deposit's hex showed nothing at all, as the offer
+   was left out once the nation had all the towns it may have. Now it is there, greyed, with the reason */
+test('a second deposit with one town: the offer greyed, with how far the nation is from 50 million',()=>{
+  const D=G.goldDeposits(NOW).sort((a,b)=>b.e-a.e),d=D[0],e=D.find(q=>q.id!==d.id&&q.e-NOW>DAY);assert.ok(e,'a second deposit');
+  const n=nation({pop:23.4,gt:[town(d,Math.max(d.a,NOW-DAY))]}),T=terr([{id:'me',n,hexes:[n.loc,d.c,e.c]}]);
+  G.TERR=T;G.S.nation=n;G.CS={all:[],agg:[{}]};G.TOASTS.length=0;
+  const btn=(h,c=e.c)=>{const m=new RegExp(`<button[^>]*data-act="gt-found" data-c="${c}"[^>]*>`).exec(h);return m?m[0]:'';};
+  const p=G.gtPanelHTML(e.c,NOW);
+  assert.ok(btn(p),'the hex offers a gold town: '+p);assert.match(btn(p),/aria-disabled="true"/,'greyed');
+  assert.match(p,/You have a gold town already\. A second comes at 50 million people\. Aurum has 23\.4 million now\./);
+  assert.ok(!G.gtFound(e.c),'not founded');assert.match(G.TOASTS.at(-1),/A second comes at 50 million people/,'a click says why');
+  assert.equal(G.S.nation,n,'nothing saved');
+  assert.match(G.gtBdHTML(n,NOW),/A second gold town comes at 50 million people\. Aurum has 23\.4 million now\./,'the gold card says how far');
+  n.pop=50;const q=G.gtPanelHTML(e.c,NOW);
+  assert.ok(btn(q)&&!/aria-disabled/.test(btn(q)),'from 50 million people: open');assert.ok(!/Aurum has/.test(q));
+  n.pop=60;n.gt.push(town(e,NOW-H,{id:'2',nm:'Glitter Gulch'}));
+  const D3=G.goldDeposits(NOW).find(q=>q.id!==d.id&&q.id!==e.id&&q.e-NOW>DAY);T.owner[D3.c]=0;
+  const r=G.gtPanelHTML(D3.c,NOW);assert.match(btn(r,D3.c),/aria-disabled="true"/);assert.match(r,/You have two gold towns, the most a nation may have\./,'two towns: greyed, the most a nation may have');
+  G.S.nation=null;G.CS=null;
 });
 
 test('the player’s own moves: send it on, upgrade, rename, follow the gold',()=>{

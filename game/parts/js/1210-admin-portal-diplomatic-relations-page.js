@@ -741,6 +741,8 @@ function gtCost(n){const k=gtCabK(n),o={};for(const r in GT_COST)o[r]=Math.max(1
 function gtUpCost(n,i){const U=GT_UP[i];if(!U)return null;const k=gtCabK(n),o={};for(const r in U.cost)o[r]=Math.max(1,Math.round(U.cost[r]*k));return o;}
 /* how many towns a nation may have: one, and a second from GT_POP2 million people */
 function gtMax(n){try{return popNow(n,Date.now())>=GT_POP2?2:1;}catch(e){return 1;}}
+/* how far a nation with one town is from the second: " Aurum has 23.4 million now." ('' from GT_POP2 on, or unknown) */
+function gtPopSays(n){try{const p=popNow(n,Date.now());return Number.isFinite(p)&&p<GT_POP2?` ${n.name||'Your nation'} has ${fmtPop(p)} now.`:'';}catch(e){return '';}}
 function gtById(n,id){return gtList(n).find(t=>t.id===id)||null;}
 /* a name for a new town: from GT_NAMES by the hex, never one the nation already uses */
 function gtNameFor(n,cell){const used=new Set(gtList(n).map(t=>t.nm.toLowerCase()));const i=hash('gtn:'+(n.seed||n.name)+':'+cell)%GT_NAMES.length;
@@ -751,7 +753,7 @@ function gtSpotAt(n,t,cell,now){const T=territory(),oid=myId(),mi=T.byId[oid];if
 /* why a gold town cannot be founded on hex cell now ('' if it can) */
 function gtFoundWhy(n,cell,now){
   if(!n||!n.name||n.npc)return 'Found your nation first.';if(cellOf(n.loc)<0)return 'Settle on the map first.';
-  const have=gtList(n).length,mx=gtMax(n);if(have>=mx)return mx<2?`You have a gold town already. A second comes at ${GT_POP2} million people.`:'You have two gold towns, the most a nation may have.';
+  const have=gtList(n).length,mx=gtMax(n);if(have>=mx)return mx<2?`You have a gold town already. A second comes at ${GT_POP2} million people.${gtPopSays(n)}`:'You have two gold towns, the most a nation may have.';
   const d=gdAt(cell,now);if(!d)return 'There is no gold deposit here.';
   const {T,sp}=gtSpotAt(n,null,cell,now),tk=gtTaken(d,T,now,null);
   if(tk)return tk.k==='mine'?`The Gold Mine in ${tk.nm} already works this deposit.`:`The gold town ${tk.nm} already works this deposit.`;
@@ -973,12 +975,17 @@ function gtPanelHTML(c,now){
   const d=gdAt(c,now);
   if(d&&!h){const tk=gtTaken(d,T,now,null);
     if(tk)parts.push(`<p class="gt-sub">This deposit is worked by ${tk.k==='mine'?`the Gold Mine in ${esc(tk.nm)}`:`the gold town ${esc(tk.nm)}`}${tk.x.id!==oid?` of ${esc(tk.x.n.name)}`:''}.</p>`);
-    else{const L=[],sp=gtSpots(n,now,T,mi,oid,null,-1).find(x=>x.d.c===c);
-      if(sp&&gtList(n).length<gtMax(n)){const w=gtFoundWhy(n,c,now);L.push(`<button type="button" class="btn sm" data-act="gt-found" data-c="${c}"${w?' aria-disabled="true"':''}>Found a gold town here: ${esc(costText(gtCost(n)))}${sp.how==='claim'?' and a land credit':''}</button>${w?`<span class="gt-sub">${esc(w)}</span>`:''}`);}
+    else{const L=[],sp=gtSpots(n,now,T,mi,oid,null,-1).find(x=>x.d.c===c);let later='';
+      /* offered on every deposit a town could take, also when the nation has all the towns it may have: then greyed, with
+         the reason (a second at GT_POP2 million people) under it. Hiding it left a player with one town and a second
+         deposit on their land with nothing to read on the hex (bug report VIT-FBFXN, 12 Dec 2026) */
+      if(sp){const w=gtFoundWhy(n,c,now),b=`<button type="button" class="btn sm" data-act="gt-found" data-c="${c}"${w?' aria-disabled="true"':''}>Found a gold town here: ${esc(costText(gtCost(n)))}${sp.how==='claim'?' and a land credit':''}</button>${w?`<span class="gt-sub">${esc(w)}</span>`:''}`;
+        if(gtList(n).length<gtMax(n))L.push(b);else later=b;}
       for(const t of gtList(n)){const s=gtState(n,t,now,T,mi,oid);if(!['out','wait','lost'].includes(s.st))continue;const p=gtSpots(n,now,T,mi,oid,t,s.l.c).find(x=>x.d.c===c);
         if(p)L.push(`<button type="button" class="btn ghost sm" data-act="gt-send" data-id="${esc(t.id)}" data-c="${c}">Send ${esc(t.nm)} here: ${gtOil(p.k)} oil, ${gtDur(p.h)}</button>`);}
       if(T.owner[c]===mi){const ct=cityState(T).all.filter(x=>x.fid===oid&&x.active&&T.owner[x.c]===mi&&gdNear(x.c,now).some(([y])=>y.id===d.id)&&!x.done.includes('goldmine')&&!x.prog.some(b=>b.k==='goldmine')).sort((a,b)=>hexDist(a.c,c)-hexDist(b.c,c))[0];
         if(ct)L.push(`<button type="button" class="linkish small" data-act="gt-mine" data-cid="${esc(ct.id)}">Or build a Gold Mine in ${esc(ct.nm)}</button>`);}
+      if(later)L.push(later);
       if(L.length)parts.push(`<p class="gt-sub">A gold deposit, ${gtDur(d.e-now)} left.</p><div class="gt-acts">${L.join('')}</div>`);}}
   return parts.length?`<section class="gt-panel" aria-label="Gold towns">${parts.join('')}</section>`:'';
 }
@@ -994,7 +1001,7 @@ function gtBdHTML(n,now){
   if(room){const sp=gtSpots(n,now,T,mi,oid,null,-1).filter(q=>now+regMs(GT_SETUP)<q.d.e);
     h+=sp.length?`<p class="rbd-note">${L.length?'A second town':'Free deposits'} you could found ${L.length?'one':'a town'} on:</p><ul class="gt-go">${sp.slice(0,5).map(q=>`<li><button type="button" class="btn ghost sm" data-act="gt-found" data-c="${q.d.c}">Found one: ${esc(gtSpotName(q,now))}</button> <button type="button" class="linkish small" data-act="gt-show" data-c="${q.d.c}">Map</button></li>`).join('')}</ul>`
       :`<p class="rbd-note">No free gold deposit lies on your land right now. The Bureau of Mines rings the bell when gold is struck there.</p>`;}
-  else if(gtMax(n)<2)h+=`<p class="rbd-note">A second gold town comes at ${GT_POP2} million people.</p>`;
+  else if(gtMax(n)<2)h+=`<p class="rbd-note">A second gold town comes at ${GT_POP2} million people.${esc(gtPopSays(n))}</p>`;
   const al=[];try{for(const y of T.list)if(!y.npc&&y.id!==oid&&gtAllied(oid,y.id))al.push(y);}catch(e){}
   const g=Array.isArray(n.gmr)?n.gmr:[];
   h+=`<h3 class="rbd-sec">Mining rights</h3>`+(al.length?`<p class="rbd-note">Let an ally’s gold towns work the deposits on your land. You keep half of every bar they dig there.</p><ul class="gt-mr">${al.slice(0,12).map(y=>`<li><label><input type="checkbox" data-act="gt-mr" data-id="${esc(y.id)}"${g.includes(y.id)?' checked':''}> ${esc(y.n.name)}</label></li>`).join('')}</ul>`
