@@ -592,6 +592,17 @@ check('its picture loads by itself from the Reach’s own database', await until
 await O.screenshot({ path: OUT + '/forbidden-bug-portal.png', fullPage: true });
 const frList = path => fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/forbidden/documents/${path}`, { headers: OWNER }).then(r => r.json()).then(j => j.documents || []);
 const defList = path => fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/${path}`, { headers: OWNER }).then(r => r.json()).then(j => j.documents || []);
+/* from before the team answers, the tester's page keeps every notice it shows, and where the shim's mark of what the
+   player was told is written (CI 12 Dec 2026, PRs #1083 and #1089: the mark was already set before the reload) */
+const watchTester = () => { window.__toastsEarly = []; window.__bugSeenBy = [];
+  const t = () => { const e = document.getElementById('toast'); if (e && !e.hidden) window.__toastsEarly.push(e.textContent); };
+  new MutationObserver(t).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
+  const set = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (k, v) { if (/^edictum\.bugs/.test(String(k))) window.__bugSeenBy.push(k + '=' + v + ' @' + Date.now() + ' ' + String(new Error().stack || '').split('\n').slice(2, 6).map(x => x.trim()).join(' < ')); return set.apply(this, arguments); };
+  const rm = Storage.prototype.removeItem;
+  Storage.prototype.removeItem = function (k) { if (/^edictum\.bugs/.test(String(k))) window.__bugSeenBy.push(k + ' removed @' + Date.now() + ' ' + String(new Error().stack || '').split('\n').slice(2, 6).map(x => x.trim()).join(' < ')); return rm.apply(this, arguments); };
+};
+await P.evaluate(watchTester);
 await O.selectOption(`#dk-st-${tid}`, 'seen');
 await O.click(`[data-act="dk-st-set"][data-id="${tid}"]`);
 check('confirming it is written in the Reach, with the letter that tells the tester', await until(async () => (await frGet('bugs/' + tid))?.fields?.st?.stringValue === 'seen'
@@ -618,12 +629,20 @@ await P.addInitScript(() => { window.__toastsSeen = []; new MutationObserver(ms 
    than the second. CI 12 Dec 2026 (PR #1083) once saw no notice at all, so a failure says what they were */
 const bugMarks = p => p.evaluate(() => ({ bugs: localStorage.getItem('edictum.bugs'), seen: localStorage.getItem('edictum.bugs.seen') })).catch(e => String(e));
 const marksBefore = await bugMarks(P);
+/* what the tester's page showed and said before it goes: its own list of reports was open when the team answered */
+const early = await P.evaluate(() => ({ toasts: (window.__toastsEarly || []).join(' | '), by: (window.__bugSeenBy || []).slice(-6) })).catch(e => ({ toasts: '', by: [String(e)] }));
+const pageBefore = await text(P, '.bg-mine');
 await goTo(P, 'nation');
 await P.reload(); await ready(P);
 await until(async () => (await reg(P)) === FR && (await who(P)).in === true, 30000);
-const toldFixed = await until(async () => /Your bug report “.+” is now marked Resolved/.test(await toasts(P)), 25000);
-check('the tester is told theirs is fixed', toldFixed, toldFixed ? await toasts(P)
-  : JSON.stringify({ toasts: await toasts(P), before: marksBefore, after: await bugMarks(P), ut: (await frGet('bugs/' + tid))?.fields?.ut, view: await view(P) }));
+const fixedSaid = /Your bug report “.+” is now marked Resolved/;
+const toldFixed = fixedSaid.test(early.toasts) || await until(async () => fixedSaid.test(await toasts(P)), 25000);
+/* or the tester's own list, open on their page, read the change before the reload and showed it Resolved: the shim then
+   counts it as told (bugsSeen), and rightly gives no second notice at the next load */
+const utMs = Date.parse((await frGet('bugs/' + tid))?.fields?.ut?.timestampValue || '') || 0;
+const onPage = !toldFixed && marksBefore && marksBefore.bugs === null && Number(marksBefore.seen) >= utMs && utMs > 0 && pageBefore.includes('Resolved ' + tid);
+check('the tester is told theirs is fixed', toldFixed || onPage, toldFixed ? 'by a notice' : JSON.stringify({ onPage, toasts: await toasts(P), early, before: marksBefore,
+  after: await bugMarks(P), ut: utMs, page: pageBefore.slice(0, 160), view: await view(P) }).slice(0, 2400));
 await goTo(P, 'bugs');
 await until(async () => (await view(P)) === 'bugs', 15000);
 check('and their own page shows it Fixed, with the team’s note', await until(async () => { const t = await text(P, '.bg-mine'); return t.includes('Resolved ' + tid) && /The Edictum team.*Fixed in the next build/s.test(t); }, 20000), await text(P, '.bg-mine'));
