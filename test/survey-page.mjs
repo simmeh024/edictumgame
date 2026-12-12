@@ -224,7 +224,7 @@ const nextQ = page => page.click('#sv-dlg [data-act="sv-next"]');
   await until(() => S(page, () => /Player survey/.test(document.querySelector('.adm-main h1') ? document.querySelector('.adm-main h1').textContent : '')), 4000);
   const k = await S(page, () => [...document.querySelectorAll('.adm-kpi')].map(e => e.querySelector('b').textContent + ' ' + e.querySelector('span').textContent));
   check('the counts: invited, answered, the response rate, waiting, put off, said no', ['5 players invited', '3 answered', '60% response rate', '1 invited, not answered yet', '1 put it off (Ask me tomorrow)', '1 said no thanks'].every(s => k.includes(s)), k);
-  check('the sidebar has it, under World', await S(page, () => !!document.querySelector('.adm-nav a[data-v="admin-survey"][aria-current="page"]')));
+  check('the sidebar has it, under Numbers', await S(page, () => !!document.querySelector('.adm-nav a[data-v="admin-survey"][aria-current="page"]')));
   const body = await txt(page, '.adm-main');
   check('the switch, the share and the extra questions', /Open/.test(await txt(page, '.asv-st')) && /Pause the survey/.test(body) && await S(page, () => document.querySelector('select[data-asv="share"]').value === '0.25' && document.querySelector('select[data-asv="draw"]').value === '2'));
   check('the Net Promoter Score and “very disappointed”', /Net Promoter Score \+33/.test(body) && /67% would be very disappointed/.test(body), body.match(/Net Promoter Score [^ ]+/));

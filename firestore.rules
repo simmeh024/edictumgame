@@ -563,21 +563,8 @@ service cloud.firestore {
     match /cbPic/{id} { allow read: if resource.data.get('ch', false) != true || chanceryMember(); }
     match /cbPicD/{id} { allow read: if resource.data.get('ch', false) != true || chanceryMember(); }
 
-    // The flag competition (functions/flagcomp.js): a month's summary and, once judging has closed, its hall of every
-    // flag with its owner and score are public; the entries, whose they are and every rating stay with the server,
-    // so nobody sees whose flag they are scoring or a score before the end. Nothing is written from a browser.
-    match /flagc/{comp} {
-      allow read: if true;
-      allow write: if false;
-      match /hall/{eid} { allow read: if true; allow write: if false; }
-      match /flags/{eid} { allow read, write: if false; }
-      match /mine/{uid} { allow read, write: if false; }
-      match /votes/{uid} { allow read, write: if false; }
-      match /reps/{rid} { allow read, write: if false; }
-    }
-    // a design in progress, kept for the player's other devices through the civic op fcDraft
-    match /fcDraft/{uid} { allow read, write: if false; }
-    match /flagcTest/{id} { allow read, write: if false; }
+    // The monthly flag competition's records (flagc/{month}/…, fcDraft/{uid}) have been the server's alone since the
+    // competition was retired on 12 December 2026: no rule matches them, so no browser reads or writes them.
     // Certamen (functions/certamen.js): the plan of the seasons and each edition's summary are public; the gallery of
     // entries opens to everyone once voting starts (the summary's pub), without a name or anything else that says whose
     // an entry is; the hall of every entry with its owner and votes comes with the results. Whose an entry is, the
@@ -1257,14 +1244,15 @@ service cloud.firestore {
     match /councilAgenda/{id} { allow read, write: if false; }
     match /councilSeats/{uid} { allow read, write: if false; }
     match /councilPace/{uid} { allow read, write: if false; }
-    // staffPrefs: one staff member's portal clock, written by the game itself. A moderator keeps
-    // their own; an admin keeps theirs and may set another staff member's. Players never read it: where staff live
-    // is nobody else's business.
+    // staffPrefs: one staff member's portal clock (tz) and the pages they pinned to the top of the portal's menu (pin,
+    // eight at most), written by the game itself. A moderator keeps their own; an admin keeps theirs and may set
+    // another staff member's. Players never read it: where staff live is nobody else's business.
     match /staffPrefs/{uid} {
       allow read: if isAdmin() || isSelf(uid) && isMod();
       allow create, update: if (isAdmin() || isSelf(uid) && isMod())
-        && request.resource.data.keys().hasOnly(['tz', 't'])
-        && request.resource.data.tz is string && request.resource.data.tz.size() > 0 && request.resource.data.tz.size() <= 64
+        && request.resource.data.keys().hasOnly(['tz', 'pin', 't'])
+        && (!('tz' in request.resource.data) || request.resource.data.tz is string && request.resource.data.tz.size() > 0 && request.resource.data.tz.size() <= 64)
+        && (!('pin' in request.resource.data) || request.resource.data.pin is list && request.resource.data.pin.size() <= 8 && request.resource.data.pin.join(',').matches('[a-z,-]{0,400}'))
         && request.resource.data.t is number;
       allow delete: if isAdmin() || isSelf(uid);
     }

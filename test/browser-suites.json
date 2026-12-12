@@ -72,6 +72,14 @@
   "group": 11
  },
  {
+  "suite": "admin-menu",
+  "name": "The admin portal's menu: groups by job, folding, search, pins, counts, the last page",
+  "script": "test:admin-menu",
+  "functions": true,
+  "fx": false,
+  "group": 2
+ },
+ {
   "suite": "observe",
   "name": "Admin observing another region",
   "script": "test:observe",
@@ -878,14 +886,6 @@
   "functions": true,
   "fx": false,
   "group": 1
- },
- {
-  "suite": "flagcomp",
-  "name": "The flag competition, from entry to podium",
-  "script": "test:flagcomp-e2e",
-  "functions": true,
-  "fx": false,
-  "group": 10
  },
  {
   "suite": "government",

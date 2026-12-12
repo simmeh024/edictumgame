@@ -21,7 +21,7 @@ import { trDrop } from './treaties.js';
 import { bdDrop } from './borders.js';
 import { jvDrop } from './ventures.js';
 import { rdForget } from './riddles.js';
-import { fcForget } from './flagcomp.js';
+import { fcForget } from './flagcomp-forget.js';
 import { ctForget } from './certamen.js';
 import { flagUpAdmin, FU_ADMIN_OPS, fuStrike } from './flagup.js';
 import { shopSummary, founderGiftSummary, grantSummary, funnelSummary, parseEcb, ECB_URL } from './shop-stats.js';

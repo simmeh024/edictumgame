@@ -363,7 +363,7 @@ async function ctRunNow(db, who) {
 }
 
 /* a closed account, or a nation an admin removes: its entry leaves an edition still open, its ballots and reports go.
-   The halls forget its name through fcForget (functions/flagcomp.js), which clears every 'hall' with its uid. */
+   The halls forget its name through fcForget (functions/flagcomp-forget.js), which clears every 'hall' with its uid. */
 export async function ctForget(db, uid, now = Date.now()) {
   const e = ctEd(now);
   for (const x of [e, e - 1]) {

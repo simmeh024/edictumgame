@@ -32,7 +32,7 @@ function hmEngage(){
   try{connectEngaged=true;}catch(e){}
   if(typeof engageNow==='function')engageNow();
   rctrlListen();
-  for(const f of [scConnect,shopConnect,alConnect,tyConnect,bdConnect,jvConnect,rdConnect,flcWatch,rgcConnect,ltStart,cbBeat])try{f();}catch(e){}
+  for(const f of [scConnect,shopConnect,alConnect,tyConnect,bdConnect,jvConnect,rdConnect,rgcConnect,ltStart,cbBeat])try{f();}catch(e){}
 }
 for(const t of ['click','focusin'])window.addEventListener(t,e=>{
   if(hmEngaged)return;const el=e.target;
