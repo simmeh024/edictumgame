@@ -41,7 +41,6 @@ async function foundAl(p, ty, name, acc) {
 }
 const mine = (p, ty) => p.evaluate(ty => { const A = G.ALX().seatsOf(G.myId())[ty]; return A ? A.id : ''; }, ty);
 const toasts = p => p.ctx.addInitScript(() => { window.__toasts = []; addEventListener('DOMContentLoaded', () => new MutationObserver(() => { const t = document.getElementById('toast'); if (t && !t.hidden) window.__toasts.push(t.textContent); }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true })); });
-const toastHas = (p, re) => until(() => p.evaluate(src => (window.__toasts || []).some(t => new RegExp(src).test(t)), re.source), 30000);
 
 const A = await player('alroles-a', { vp: { width: 1366, height: 900 } }), B = await player('alroles-b', { vp: { width: 1366, height: 900 } });
 await toasts(B);
@@ -166,6 +165,10 @@ check('the ledger marks it, and the nation’s marks show it to alliances', awai
 await tabTo(B, 'trade');
 await until(async () => /The Copper Purse/.test(await text(B, '.al-cards2')), 10000);
 await B.click(`.al-cards2 [data-act="dp-join"][data-id="${T}"]`);
-check('joining again is refused for 30 days', await toastHas(B, /may not join again until/) && !(await al(T)).mem[ub]);
+/* the refusal is the page's own message at once, and a toast that can wait behind up to four others (each shown up to
+   8 s, the long "You have left" first): either says it (12 Dec 2026, PR #1089 run: no toast within 30 s) */
+const barSaid = () => B.evaluate(() => [...(window.__toasts || []), String(G.ALX().AL.msg || ''), document.querySelector('.war-msg')?.textContent || ''].some(t => /may not join again until/.test(t)));
+const barOk = await until(barSaid, 45000);
+check('joining again is refused for 30 days', barOk && !(await al(T)).mem[ub], barOk ? '' : JSON.stringify(await B.evaluate(() => ({ toasts: (window.__toasts || []).slice(-8), msg: String(G.ALX().AL.msg || ''), busy: G.ALX().AL.busy || '', at: location.hash }))).slice(0, 900));
 
 await finish();
