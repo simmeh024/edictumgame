@@ -343,6 +343,29 @@ const row = t => A.$$eval('.nwe-tbl tbody tr', (tr, t) => { const r = tr.find(x 
 check('reach is a share of the week’s players, and the patch post counts its link click', await until(async () => { const c = await row('Patch 1.1'); return !!c && /^\d+%$/.test(c[4]) && c[6] === '1'; }, 30000), await row('Patch 1.1'));
 check('the important post shows the notification it sent', await until(async () => { const c = await row('A word from Adminland'); return !!c && /Important/.test(c[0]) && /1 notification/.test(c[7]); }), await row('A word from Adminland'));
 await A.screenshot({ path: OUT + '/devnews-admin.png', fullPage: true });
+
+// a long post keeps its place in the box, and the page its place, when the page is drawn again, patched in place or
+// drawn afresh (12 December 2026: the box jumped back to its top every few seconds while the admin wrote)
+await A.click('[data-act="nwe-new"]'); await A.waitForSelector('#nwe-body');
+await A.fill('#nwe-ti', 'A long post'); await A.click('#nwe-body');
+await A.evaluate(() => { const ed = document.getElementById('nwe-body'); ed.innerHTML = Array.from({ length: 80 }, (_, i) => `<p>Line ${i + 1} of a long post.</p>`).join('');
+  const g = document.createRange(); g.selectNodeContents(ed.lastChild); g.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(g); });
+await A.keyboard.type(' The end.');
+const drawnAgain = whole => A.evaluate(async whole => {
+  const ed = document.getElementById('nwe-body'), app = document.getElementById('app'), wait = ms => new Promise(r => setTimeout(r, ms));
+  ed.scrollTop = Math.round((ed.scrollHeight - ed.clientHeight) / 2); window.scrollTo(0, document.documentElement.scrollHeight); await wait(100);
+  const top = ed.scrollTop, y = window.scrollY;
+  /* render leaves alone a page whose first node is the one it drew: a comment in front makes it draw again */
+  let moved = 0; const mo = new MutationObserver(l => { for (const m of l) if ([...m.removedNodes].includes(ed)) moved++; }); mo.observe(app, { childList: true, subtree: true });
+  G.RPATCH.off = whole; app.prepend(document.createComment('again')); G.render(); G.RPATCH.off = false; await wait(100); mo.disconnect();
+  const now = document.getElementById('nwe-body');
+  return { moved, same: now === ed, scrolls: ed.scrollHeight > ed.clientHeight + 100, top, nowTop: now.scrollTop, y, nowY: window.scrollY, focus: now.contains(document.activeElement), end: /The end\.$/.test(now.textContent) };
+}, whole);
+for (const [whole, how] of [[false, 'patched in place'], [true, 'drawn afresh']]) {
+  const r = await drawnAgain(whole);
+  check(`a long post keeps where the box was scrolled to, and the page where it was, when the page is ${how}`,
+    r.scrolls && r.top > 0 && Math.abs(r.nowTop - r.top) <= 1 && r.y > 0 && Math.abs(r.nowY - r.y) <= 1 && r.focus && r.end && r.same && (whole || !r.moved), JSON.stringify(r));
+}
 await B.screenshot({ path: OUT + '/devnews-page.png', fullPage: true });
 const phone = await player('phone', { vp: { width: 390, height: 844 } });
 await open(phone); await found(phone, 'Phoneland');
