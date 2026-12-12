@@ -614,10 +614,16 @@ check('and the real report is untouched', (await defGet('bugs/' + realId))?.fiel
    longer than that to say the tester is in, so every notice since the load is kept, not only those still showing */
 const toasts = p => p.evaluate(() => [...(window.__toastsSeen || []), ...[...document.querySelectorAll('.toast')].map(t => t.textContent)].join(' | '));
 await P.addInitScript(() => { window.__toastsSeen = []; new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.classList && n.classList.contains('toast')) window.__toastsSeen.push(n.textContent); }).observe(document, { childList: true, subtree: true }); });
+/* the shim's two marks (src/shim.js LS_BUG, LS_BUG_SEEN): no notice comes without the first, nor for a change no later
+   than the second. CI 12 Dec 2026 (PR #1083) once saw no notice at all, so a failure says what they were */
+const bugMarks = p => p.evaluate(() => ({ bugs: localStorage.getItem('edictum.bugs'), seen: localStorage.getItem('edictum.bugs.seen') })).catch(e => String(e));
+const marksBefore = await bugMarks(P);
 await goTo(P, 'nation');
 await P.reload(); await ready(P);
 await until(async () => (await reg(P)) === FR && (await who(P)).in === true, 30000);
-check('the tester is told theirs is fixed', await until(async () => /Your bug report “.+” is now marked Resolved/.test(await toasts(P)), 25000), await toasts(P));
+const toldFixed = await until(async () => /Your bug report “.+” is now marked Resolved/.test(await toasts(P)), 25000);
+check('the tester is told theirs is fixed', toldFixed, toldFixed ? await toasts(P)
+  : JSON.stringify({ toasts: await toasts(P), before: marksBefore, after: await bugMarks(P), ut: (await frGet('bugs/' + tid))?.fields?.ut, view: await view(P) }));
 await goTo(P, 'bugs');
 await until(async () => (await view(P)) === 'bugs', 15000);
 check('and their own page shows it Fixed, with the team’s note', await until(async () => { const t = await text(P, '.bg-mine'); return t.includes('Resolved ' + tid) && /The Edictum team.*Fixed in the next build/s.test(t); }, 20000), await text(P, '.bg-mine'));
