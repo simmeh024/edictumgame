@@ -66,8 +66,10 @@ setMapOpt=(f=>function(k,v){if(k==='lens'&&v&&v!=='pol')tutMark('l');return f.ap
    its own; to, an element to bring into view; cu, the currency designer), f(n, device marks, cheap) done, lc the land
    credits it pays (1 unless said), gift resources it pays, lock(n) why it cannot be done yet ('' once it can), when()
    whether it is in the game at all, own 1 when it pays a reward of its own (the Google step, n.glk), nu 1 for a
-   task a later version added to a group that unlocks designs (n.tut.u, under the rewards). t, h, v and b may
-   be functions of the nation. Keys are kept for ever in n.tut.lc: never reuse one for a different task. */
+   task a later version added to a group that unlocks designs (n.tut.u, under the rewards). Some pay more besides:
+   xs 1 when its gift may stand above the storage limit (xsMax), mapc a map colour (named mapcN), u designs for
+   Customise and pt a piece for the leader's portrait (PT_LOCK), each the nation's once the task is paid. t, h, v and b
+   may be functions of the nation. Keys are kept for ever in n.tut.lc: never reuse one for a different task. */
 /* the space tasks call into later sections: anything missing (a sandbox, an old record) reads as not done */
 const tutSp=f=>{try{return !!f();}catch(e){return false;}};
 const tutSpAt=n=>tutSp(()=>popNow(n)>=bldUnlockAt('spaceport')-1e-9);
@@ -92,6 +94,10 @@ function tutWndGave(n){
    the ledger, once full, unlocks the design named third in secs; and every ten tasks paid unlocks one of TUT_MILES.
    Each is read from the record (n.tut.lc, n.tut.ch), so it is the nation's on every device, and a nation that had got
    that far before Version 27 has it at once. */
+/* the ambition Invite a friend to found a nation (rec) pays REC_GIFT of every material, even above the storage limit,
+   with the Forget-me-not map colour, card pattern and crown (12 December 2026; see that section, near the end of the
+   script). It paid 20 goods before: TUT_V5 marks a nation given the rest */
+const REC_GIFT=200,TUT_V5=29;
 const TUT_V3=27,TUT_V4=28,TUT_MILES=[[10,'pi-irongall'],[20,'ls-copper'],[30,'pt-primrose'],[40,'lp-ledger'],[50,'a-inkwell']];
 const tutTxt=(v,n)=>typeof v==='function'?v(n):v;
 const tutAge=n=>Date.now()-(+n.founded||0);
@@ -325,7 +331,8 @@ const TUT_LISTS=[
     {k:'fcent',sec:'i',nu:1,t:'Take part in Certamen',h:'Every week the nations of every region compete in one art: the seat of power, the shield, the flag, the script, a banknote, a portrait or the passport. Enter your own design, or vote for the best.',
      v:'certamen',b:'Open Certamen',lc:6,gift:{goods:20},f:n=>tutTly(n,'ctin')||tutTly(n,'ctvote')||tutAch(n,'ct-enter')||tutTly(n,'fcin')||tutAch(n,'fc-enter')},
     {k:'rec',sec:'i',nu:1,t:'Invite a friend to found a nation',h:'Your recruiting link brings a friend to a nation beside yours, and you both earn rewards as theirs grows.',
-     v:'region',to:'rc-panel',b:'Your link and rewards',lc:6,gift:{goods:20},f:n=>tutSp(()=>rcPaid(n).length>0)}]}
+     v:'region',to:'rc-panel',b:'Your link and rewards',lc:6,gift:{food:REC_GIFT,timber:REC_GIFT,iron:REC_GIFT,oil:REC_GIFT,goods:REC_GIFT},xs:1,
+     mapc:'#BAB6FF',mapcN:'Forget-me-not',u:['p-forgetmenot'],pt:'w30',f:n=>tutSp(()=>rcPaid(n).length>0)}]}
 ];
 /* every task, by key, and the most land credits the tutorial pays: rebuilt whenever a list changes. A task added to a
    list later in this file (Customise your nation) was once missing from them, so it never paid, and nor did its list's

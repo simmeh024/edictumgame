@@ -38,8 +38,8 @@ function rewards(){
     reload(n){const copy=JSON.parse(JSON.stringify(n)),t=ctx.normalize(copy.tut);if(t)copy.tut=t;else delete copy.tut;return copy;}
   };
 }
-// a nation founded with the progressive reveals; b:1, b2:1 and v:28, every back pay (the Version 27 note, the Version 28 record of designs) already given: the back-pay tests below cover them on their own
-const nation=over=>{const n={name:'Togetherland',seed:'one',glk:1,onb:{v:1,u:[]},capital:'Port Alder',leader:'President',stock:{food:60,timber:45,iron:25,oil:10,goods:40},...over};n.tut={b:1,b2:1,v:28,...(n.tut||{})};return n;};
+// a nation founded with the progressive reveals; b:1, b2:1 and v:29, every back pay (the Version 27 note, the Version 28 record of designs, the rest of Invite a friend's gift) already given: the back-pay tests below cover them on their own
+const nation=over=>{const n={name:'Togetherland',seed:'one',glk:1,onb:{v:1,u:[]},capital:'Port Alder',leader:'President',stock:{food:60,timber:45,iron:25,oil:10,goods:40},...over};n.tut={b:1,b2:1,v:29,...(n.tut||{})};return n;};
 const G=(r,k)=>r.ctx.lists.find(L=>L.k===k);
 const task=(r,k)=>r.ctx.all.find(s=>s.k===k);
 
@@ -189,11 +189,11 @@ test('a veteran is paid the other half of every gift once, its credits count dou
   /* half of: settle 6 goods, land/build/issue 10 iron 10 oil each, build 80 timber, city 10 goods, four 6-goods tasks, charter 6, portrait 50/50/100, bonus 20 food 20 timber */
   assert.equal(n.stock.goods,40+3+5+12+3+25);assert.equal(n.stock.iron,25+15);assert.equal(n.stock.oil,10+15);assert.equal(n.stock.timber,45+40+50+10);assert.equal(n.stock.food,60+25+10);
   assert.ok(!m.some(x=>/complete/.test(x)),'the main path was the charter’s letter: its bonus is not paid again');
-  assert.equal(n.tut.v,28);
+  assert.equal(n.tut.v,29);
   for(let i=0;i<3;i++){n=r.reload(n);const st={...n.stock};assert.ok(!r.save(n).some(x=>/doubled/.test(x)),'never twice');assert.deepEqual(n.stock,st);}
   /* a tab still running the old version drops fields it does not know, but keeps v as it is */
-  assert.equal(r.reload(n).tut.v,28);
-  let fresh=nation({loc:3});delete fresh.tut.v;r.save(fresh);assert.equal(fresh.tut.v,28,'a new nation is marked at once');assert.equal(fresh.stock.goods,40+6,'and paid only its own step');
+  assert.equal(r.reload(n).tut.v,29);
+  let fresh=nation({loc:3});delete fresh.tut.v;r.save(fresh);assert.equal(fresh.tut.v,29,'a new nation is marked at once');assert.equal(fresh.stock.goods,40+6,'and paid only its own step');
 });
 
 test('a veteran with every list of Version 25 finished has every bonus counted, and none paid again',()=>{
@@ -217,7 +217,7 @@ test('the earlier back pays still happen once, at their own amounts, before the 
 test('a nation that finished the earlier First steps is marked once',()=>{
   const r=rewards();
   let old=nation({onb:undefined,loc:3,tut:{lc:['issue','settle','land','build','trade','exp','dm','asm']}});delete old.tut.v;old=r.reload(old);r.save(old);
-  assert.equal(old.tut.v,28);assert.equal(old.tut.p,1);old=r.reload(old);assert.equal(old.tut.p,1);
+  assert.equal(old.tut.v,29);assert.equal(old.tut.p,1);old=r.reload(old);assert.equal(old.tut.p,1);
   let fresh=nation({loc:3});delete fresh.tut.v;r.save(fresh);fresh=r.reload(fresh);assert.equal(fresh.tut.p,undefined);
 });
 
@@ -238,6 +238,41 @@ test('saying hi on the region board is an ambition: 6 land credits, its gift and
   assert.match(m[0],/^Step done: Say hi to Testland\. \+6 land credits and 10 food, 10 timber, 20 iron, 20 oil, and 10 goods\. Spend them on the map\. The Orchid map colour is yours too/);
   assert.equal(r.ctx.credits(n),before+6);for(const k of ['food','timber','iron','oil','goods'])assert.equal(n.stock[k],stock[k]+(k==='iron'||k==='oil'?20:10),k);
   assert.ok(r.ctx.mapcOk(n,'#A347C8'));r.ctx.DEVK='';n=r.reload(n);assert.deepEqual(r.save(n),[]);
+});
+
+/* the Forget-me-not set (12 Dec 2026): the pattern is the new part's; the test puts it in UNLOCKS as that part does */
+const recSetup=()=>{const r=rewards();r.ctx.UNLOCKS['p-forgetmenot']={k:'pattern',n:'Forget-me-nots',src:'tut'};r.ctx.rcPaid=n=>Array.isArray(n.rcp)?n.rcp:[];return r;};
+const RES5=['food','timber','iron','oil','goods'];
+test('inviting a friend pays 6 land credits, 200 of every material even above the storage limit, the Forget-me-not map colour and card pattern, once',()=>{
+  const r=recSetup(),s=task(r,'rec');
+  assert.equal(s.sec,'i');assert.equal(s.lc,6);assert.equal(s.xs,1);assert.equal(s.mapc,'#BAB6FF');assert.equal(s.mapcN,'Forget-me-not');assert.deepEqual([...s.u],['p-forgetmenot']);assert.equal(s.pt,'w30');
+  for(const k of RES5)assert.equal(s.gift[k],200,k);
+  /* food 350 of a 400 limit: the gift goes past it, as the milestone gifts' do */
+  let n=nation({loc:3,stock:{food:350,timber:45,iron:25,oil:10,goods:40}});r.save(n);n=r.reload(n);
+  assert.ok(!r.ctx.mapcOk(n,'#BAB6FF'));assert.deepEqual([...r.ctx.unlocks[4].earned(n)],[]);
+  const before=r.ctx.credits(n),stock={...n.stock};
+  n.rcp=['friend-uid-1'];const m=r.save(n);
+  assert.match(m[0],/^Step done: Invite a friend to found a nation\. \+6 land credits and 200 food, 200 timber, 200 iron, 200 oil, and 200 goods\. Spend them on the map\. The Forget-me-not map colour is yours too: choose it under Map colour in Settings\. So is the Forget-me-nots card pattern, in Customise\.$/,m.join(' | '));
+  assert.equal(r.ctx.credits(n),before+6);for(const k of RES5)assert.equal(n.stock[k],stock[k]+200,k);assert.equal(n.stock.food,550,'above the limit');
+  assert.ok(r.ctx.mapcOk(n,'#BAB6FF'));assert.deepEqual([...r.ctx.unlocks[4].earned(n)],['p-forgetmenot']);
+  assert.match(r.ctx.unlocks[4].how('p-forgetmenot'),/^Earned by the tutorial task “Invite a friend to found a nation” in “.+”, on your Nation page\.$/);
+  assert.equal(r.ctx.unlocks[4].how('p-ermine'),null);
+  n=r.reload(n);const st={...n.stock};assert.deepEqual(r.save(n),[],'once');assert.deepEqual(n.stock,st);
+});
+
+test('a nation that had invited a friend when it paid 20 goods is given the rest once, and a nation that had not is given nothing',()=>{
+  const r=recSetup();
+  let n=r.reload({name:'Oldland',seed:'old',glk:1,loc:3,rcp:['friend-uid-1'],stock:{food:60,timber:45,iron:25,oil:10,goods:390},tut:{v:28,b:1,b2:1,lc:['settle','rec'],u:''}});
+  const m=r.save(n),note=m.find(x=>x.startsWith('Invite a friend to found a nation pays more now'));
+  assert.ok(note,m.join(' | '));
+  assert.match(note,/^Invite a friend to found a nation pays more now: 200 of every material, the Forget-me-not map colour and the Forget-me-nots card pattern\. You had done it already, so you have been given 200 food, 200 timber, 200 iron, 200 oil, and 180 goods, and the rest is yours in Settings and Customise\.$/);
+  assert.deepEqual({...n.stock},{food:260,timber:245,iron:225,oil:210,goods:570},'the goods past the limit too');
+  assert.equal(n.tut.v,29);assert.ok(!m.some(x=>/^Step done/.test(x)),'the step itself is not paid again');
+  for(let i=0;i<3;i++){n=r.reload(n);const st={...n.stock};assert.ok(!r.save(n).some(x=>/pays more now/.test(x)),'never twice');assert.deepEqual(n.stock,st);}
+  /* a tab still running the old version keeps v as it is, so it cannot have this paid twice */
+  assert.equal(r.reload(n).tut.v,29);
+  let other=r.reload({name:'Newland',seed:'new',glk:1,loc:3,stock:{food:60,timber:45,iron:25,oil:10,goods:40},tut:{v:28,b:1,b2:1,lc:['settle']}});
+  const st={...other.stock};assert.ok(!r.save(other).some(x=>/pays more now/.test(x)));assert.deepEqual(other.stock,st);assert.equal(other.tut.v,29);
 });
 
 test('saying hello in the region chat pays 4 land credits and 10 food, timber and goods, once, and a guest may do it',()=>{
@@ -523,7 +558,7 @@ test('a nation that had got that far before Version 27 is told once which design
   let n=r.reload({name:'Oldland',seed:'old',glk:1,loc:3,stock:{food:60,timber:45,iron:25,oil:10,goods:40},tut:{v:26,b:1,b2:1,lc:['settle','land','build','issue','charter',...b],ch:'c'}});
   const m=r.save(n),note=m.find(x=>x.startsWith('The tutorial now gives designs'));
   assert.ok(note,m.join(' | '));assert.match(note,/the Charter frame for the flag/);assert.match(note,/the Blueprint letter paper/);
-  assert.equal(n.tut.v,28);n=r.reload(n);assert.ok(!r.save(n).some(x=>/now gives designs/.test(x)),'once');
+  assert.equal(n.tut.v,29);n=r.reload(n);assert.ok(!r.save(n).some(x=>/now gives designs/.test(x)),'once');
   const fresh=nation({loc:3});delete fresh.tut.v;assert.ok(!r.save(fresh).some(x=>/now gives designs/.test(x)),'a new nation is not told');
 });
 
@@ -535,7 +570,7 @@ test('a group or ledger section filled is written to the record, so the tasks Ve
   assert.deepEqual([...sec.earned(n)],['lp-blueprint'],'before the save, the tasks Version 28 added are left out of the reckoning');
   assert.deepEqual([...unl.earned(n)],['p-ermine']);
   r.save(n);
-  assert.equal(n.tut.v,28);assert.equal(n.tut.u,'ob','Make the nation your own and the ledger’s Building');
+  assert.equal(n.tut.v,29);assert.equal(n.tut.u,'ob','Make the nation your own and the ledger’s Building');
   for(let i=0;i<3;i++){n=r.reload(n);r.save(n);
     assert.equal(n.tut.u,'ob','the record is kept through a reload');
     assert.deepEqual([...sec.earned(n)],['lp-blueprint'],'the Blueprint stays its own with the new tasks unpaid');
