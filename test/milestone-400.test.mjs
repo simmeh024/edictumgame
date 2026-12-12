@@ -78,13 +78,13 @@ test('the office pack: five pieces in the catalogue with their pictures, locked 
   has("if(o&&o.m4)return 'A gift to the first 400 nations';");
   has("k.startsWith('m_')&&!c.ed&&!c.m4",'listed in their own section of More, not with the catalogue');
   has('From the 400-nation gift <span class="ofe-edn">');
-  has("const OFC_DV='4',",'the pictures beside decor.json are fetched afresh');
+  assert.ok(+(game.match(/const OFC_DV='(\d+)',/)||[])[1]>=4,'the pictures beside decor.json are fetched afresh');
   /* the section the office tests cut out runs on its own */
   assert.ok(at('const OFC_M4={')<at("\n/* ── the nation's own pieces"),'OFC_M4 sits inside the office section');
 });
 
 test('one pop-up at a time: after the gifts before it, and the founders’ gift waits for it',()=>{
   has("if(!m400Due(n)||document.getElementById('m400')||document.getElementById('m300')||document.getElementById('m200')||document.getElementById('m100')||m50Due(n)&&!m50Later||m100Due(n)&&!M100.later||m200Due(n)&&!M200.later||m300Due(n)&&!M300.later||m100Busy())return;");
-  has("document.getElementById('m300')||document.getElementById('m400')||!fgfOpen()",'the founders’ gift waits for it');
+  has("document.getElementById('m300')||document.getElementById('m400')||document.getElementById('m500')||!fgfOpen()",'the founders’ gift waits for it');
   assert.ok(at('const M400_EVERY=')>at('const M300_EVERY='),'after the 300-nation gift, whose M300 it reads');
 });

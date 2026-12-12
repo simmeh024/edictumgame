@@ -1,4 +1,4 @@
-// The admin portal's menu, sorted by job (12 December 2026; game/parts/js/2026-12-12-admin-menu.js): nine groups that
+// The admin portal's menu, sorted by job (12 December 2026; game/parts/js/2026-12-12-admin-menu.js): ten groups that
 // every role reads in the same order, Bug reports a second time under Support, groups that fold and remember it, a
 // search box (/ and Ctrl+K) with words for each page, pins kept with the account beside the portal's clock, red counts
 // for work that has waited more than a day and grey ones for figures that are not work, the top and foot of the menu
@@ -39,11 +39,11 @@ await found(A, 'Menuland');
 await setClaims(uidA, { admin: true }); await A.reload(); await ready(A);
 await A.waitForSelector('.side-who .adm-pill'); await A.click('.side-who .adm-pill');
 check('the first time, the portal opens on the Overview', await until(async () => await hash(A) === '#admin' && !!(await A.$('.adm-nav'))));
-check('nine groups, by job', (await groups(A)).join('|') === 'Today|Players|Moderation|Support|Numbers|Events|World|Publishing|System', (await groups(A)).join('|'));
+check('ten groups, by job', (await groups(A)).join('|') === 'Today|Players|Moderation|Support|Numbers|Events|World|Publishing|Health|System', (await groups(A)).join('|'));
 check('Today holds what to look at first, Bug reports among it', (await inGroup(A, 'today')).join() === 'admin-triage,admin,admin-bugs,admin-feed,admin-online', (await inGroup(A, 'today')).join());
 check('players, their nations and alliances are together', (await inGroup(A, 'players')).join() === 'admin-players,admin-watch,admin-alliances,admin-diplomacy,admin-fading,admin-gone');
 check('Support has Bug reports too, as a second way in', (await inGroup(A, 'support')).join() === 'admin-inbox,admin-help,admin-bugs,admin-mentors,admin-ambnotes');
-check('the numbers are together', (await inGroup(A, 'numbers')).join() === 'admin-stats,admin-shop,admin-letters,admin-survey,admin-balance');
+check('the numbers are together, the Citadel Ares numbers among them (#785)', (await inGroup(A, 'numbers')).join() === 'admin-stats,admin-shop,admin-letters,admin-survey,admin-balance,admin-cacfg', (await inGroup(A, 'numbers')).join());
 check('Publishing has Development news on top', (await inGroup(A, 'publish')).join() === 'admin-news,admin-edicts');
 check('the flag competition and the banknote design guide are gone', !(await A.$('.adm-nav [data-v="admin-flagc"]')) && !(await A.$('.adm-nav [data-v="admin-notes"]')) && !/Banknote|Flag competition/.test(await text(A, '.adm-nav')));
 check('the names are short', await label(A, 'admin-shop') === 'Shop' && await label(A, 'admin-letters') === 'Letters' && await label(A, 'admin-watch') === 'Watchlist'
