@@ -861,12 +861,14 @@
     }, function () {});
   }
   /* ───────── bug reports ───────── */
-  var BUG_ST = { seen: 'Confirmed', investigating: 'Investigating', waiting: 'Waiting for player', progress: 'In progress', fixed: 'Fixed', closed: 'Closed', 'new': 'New' };
+  /* train: resolved with a merged pull request, on its way to the game (the bug desk's train, docs/bug-desk.md part 4);
+     fixed shows as Resolved: the fix is in the game; reopened: the player said it is not fixed yet */
+  var BUG_ST = { seen: 'Confirmed', investigating: 'Investigating', waiting: 'Waiting for player', progress: 'In progress', train: 'On train', fixed: 'Resolved', closed: 'Closed', reopened: 'Reopened', 'new': 'New' };
   function bugOf(s) {
     var d = s.data({ serverTimestamps: 'estimate' }) || {};
     return { id: s.id, by: str(d.by, 128), ti: str(d.ti, 120), x: str(d.x, 3000), where: str(d.where, 40), often: str(d.often, 20), env: str(d.env, 3000),
       t: millis(d.t), st: BUG_ST[d.st] ? d.st : 'new', name: str(d.name, 160), reg: str(d.reg, 40), img: d.img === true, note: str(d.note, 1000), ut: millis(d.ut), responseAt: millis(d.responseAt), kid: str(d.kid, 40),
-      fr: frBugId(s.id) };
+      eta: num(d.eta), pm: num(d.pm), prev: str(d.prev, 40), fr: frBugId(s.id) };
   }
   /* A report of the Forbidden Reach (FR-VIT-XXXX) lives in the Reach's own database, where its tester wrote it (part 0,
      PR 14a). The team's side (PR 14b) reads and answers it there: in an admin's own tab, whose A.fs is (default), every
@@ -878,7 +880,7 @@
   /* the player has seen these: remember the latest change the team made, and stop looking once none is open */
   function bugsSeen(list) {
     var last = num(Number(L.get(LS_BUG_SEEN))), open = false;
-    list.forEach(function (b) { last = Math.max(last, b.ut); if (b.st !== 'fixed' && b.st !== 'closed') open = true; });
+    list.forEach(function (b) { last = Math.max(last, b.ut); if (b.st !== 'fixed' && b.st !== 'closed') open = true;   /* (On train stays open: its Resolved is still to come) */ });
     L.set(LS_BUG_SEEN, last || null);
     if (!open) L.set(LS_BUG, null);
   }
@@ -1505,6 +1507,8 @@
         env: str(r.env, 3000), t: serverTime(), st: 'new' };
       if (str(r.name, 80)) doc.name = str(r.name, 80);
       if (str(r.reg, 40)) doc.reg = str(r.reg, 40);
+      /* a report that follows one the team closed: a closed report is never reopened (docs/bug-desk.md part 4) */
+      if (/^(FR-)?VIT-[A-Z0-9]{4,5}$/.test(str(r.prev, 40))) doc.prev = str(r.prev, 40);
       if (isObj(img) && typeof img.d === 'string') {
         doc.img = true;
         b.set(A.fs.doc('bugImg/' + ref.id), { d: img.d, m: str(img.m, 20), w: Math.round(num(img.w)), h: Math.round(num(img.h)), by: u.uid });
@@ -1546,7 +1550,9 @@
         return d && typeof d.d === 'string' ? { d: d.d, m: str(d.m, 20), w: num(d.w), h: num(d.h) } : null;
       }, function (e) { throw mapError(e); });
     },
-    set: async function (id, st, note) {
+    /* train: {eta, pm} for a report resolved with a merged pull request: when its fix reaches the game and when the
+       pull request was merged (ms); the letter carries eta, so the player's page shows the time in their own zone */
+    set: async function (id, st, note, train) {
       var u = A.auth && A.auth.currentUser;
       if (!u) throw mapError({ code: 'unauthenticated' });
       /* a report of the Reach is answered in the Reach's own database, the letter, the conversation and the Reach's own
@@ -1555,7 +1561,9 @@
       try {
         var first = await ref.get(); if (!first.exists) throw new Error('Report not found');
         var group = str(first.data().kid, 40), refs = [ref];
-        if (group && ['seen', 'progress', 'fixed', 'closed'].indexOf(state) >= 0) {
+        var tr = state === 'train' && isObj(train) && num(train.eta) > 0 ? { eta: Math.round(num(train.eta)), pm: Math.round(num(train.pm)) } : null;
+        if (state === 'train' && !tr) throw new Error('A report goes on the train with the time its fix reaches the game');
+        if (group && ['seen', 'progress', 'train', 'fixed', 'closed'].indexOf(state) >= 0) {
           var linked = await db.collection('bugs').where('kid', '==', group).get();
           refs = linked.docs.map(function (d) { return d.ref; });
           if (!refs.some(function (r) { return r.id === ref.id; })) refs.push(ref);
@@ -1569,10 +1577,13 @@
             if (state === 'fixed' && old.st !== 'fixed' && !solution) throw new Error('A solution is required');
             if (state !== old.st) {
               var letter = db.collection('bugLetters/' + old.by + '/items').doc();
-              tx.set(letter, { report: r.id, ti: str(old.ti, 120), x: solution, st: state, t: serverTime() });
+              var lt = { report: r.id, ti: str(old.ti, 120), x: solution, st: state, t: serverTime() };
+              if (tr) lt.eta = tr.eta;
+              tx.set(letter, lt);
               tx.set(db.collection('bugThreads/' + r.id + '/items').doc(), { by: u.uid, a: 's', x: 'Status: ' + BUG_ST[state] + (solution ? '. ' + solution : ''), t: serverTime() });
             }
             var update = { st: state, note: solution, ut: serverTime(), uby: u.uid, responseAt: null };
+            if (tr) { update.eta = tr.eta; update.pm = tr.pm; }
             if (!group && state === 'seen') {
               update.kid = r.id;
               if (!publicSnap.exists) tx.set(known, { ti: 'Confirmed issue ' + (/^(FR-)?VIT-/.test(r.id) ? r.id : 'VIT-' + r.id), x: '', st: 'inv', linked: true, t: serverTime(), ut: serverTime() });
@@ -1607,7 +1618,7 @@
       if (!u || observing()) return null;
       return lstOpen('bugs.letters', 'bugLetters mine', function (seen, failed) {
         return A.fs.collection('bugLetters/' + u.uid + '/items').orderBy('t', 'desc').limit(200).onSnapshot(function (qs) {
-        seen(); next(qs.docs.map(function (s) { var d = s.data(); return { t: millis(d.t), ti: str(d.ti, 120), x: str(d.x, 1000), report: str(d.report, 40), st: str(d.st, 20), kind: str(d.kind, 20) }; }).filter(function (x) { return x.t > 0; }));
+        seen(); next(qs.docs.map(function (s) { var d = s.data(); return { t: millis(d.t), ti: str(d.ti, 120), x: str(d.x, 1000), report: str(d.report, 40), st: str(d.st, 20), kind: str(d.kind, 20), eta: num(d.eta) }; }).filter(function (x) { return x.t > 0; }));
       }, function (e) { failed(); if (typeof error === 'function') error(e); });
       });
     },
@@ -1623,12 +1634,26 @@
       return db.runTransaction(function (tx) { return tx.get(ref).then(function (snap) {
         if (!snap.exists) throw new Error('Report not found');
         var d = snap.data(), msg = db.collection('bugThreads/' + ref.id + '/items').doc();
+        if (!staff && d.st === 'closed') throw new Error('This report is closed. Send a new report instead');
         tx.set(msg, { by: u.uid, a: staff ? 's' : 'p', x: x, t: serverTime() });
         if (staff) {
           var letter = db.collection('bugLetters/' + d.by + '/items').doc();
           tx.set(letter, { report: ref.id, ti: str(d.ti, 120), x: x.slice(0, 1000), kind: 'reply', t: serverTime() });
           tx.update(ref, { st: d.st, note: str(d.note, 1000), ut: serverTime(), uby: u.uid, responseAt: null });
-        } else tx.update(ref, { responseAt: serverTime() });
+        } else if (d.st === 'train' || d.st === 'fixed') tx.update(ref, { st: 'reopened', responseAt: serverTime() });   /* still not fixed */
+        else tx.update(ref, { responseAt: serverTime() });
+      }); }).then(function () {}, function (e) { throw mapError(e); });
+    },
+    /* the player's answer to "Did this fix it?" on a Resolved report: yes closes it, with their word on the conversation
+       (no is a reply, which reopens it) */
+    fixedOk: function (id) {
+      var u = A.auth && A.auth.currentUser, db = bugFs(id), ref = db.doc('bugs/' + str(id, 40));
+      if (!u) return Promise.reject(mapError({ code: 'unauthenticated' }));
+      return db.runTransaction(function (tx) { return tx.get(ref).then(function (snap) {
+        if (!snap.exists || snap.data().by !== u.uid) throw new Error('Report not found');
+        if (snap.data().st !== 'fixed') return;
+        tx.set(db.collection('bugThreads/' + ref.id + '/items').doc(), { by: u.uid, a: 'p', x: 'Yes, it is fixed. Thank you!', t: serverTime() });
+        tx.update(ref, { st: 'closed' });
       }); }).then(function () {}, function (e) { throw mapError(e); });
     },
     staffGet: function (id) {
@@ -1645,6 +1670,15 @@
       if ('notes' in d) doc.notes = str(d.notes, 4000);
       if ('own' in d) doc.own = str(d.own, 128);
       if ('res' in d) doc.res = str(d.res, 20);
+      /* part 4: the pull request that fixes it, and impact × urgency, which set the priority */
+      if ('pr' in d) doc.pr = Math.max(0, Math.min(999999, Math.round(num(d.pr))));
+      if ('imp' in d) doc.imp = str(d.imp, 10);
+      if ('urg' in d) doc.urg = str(d.urg, 10);
+      if ('dep' in d) doc.dep = d.dep === 'err' ? 'err' : '';
+      /* part 5: the area the staff chose over the player's, and when the team first answered and last resolved it */
+      if ('area' in d) doc.area = str(d.area, 40);
+      if ('fa' in d) doc.fa = Math.max(0, Math.round(num(d.fa)));
+      if ('rs' in d) doc.rs = Math.max(0, Math.round(num(d.rs)));
       if (!isObj(entry)) return ref.set(doc, { merge: true }).then(function () {}, function (e) { throw mapError(e); });
       var u = A.auth && A.auth.currentUser;
       var item = { k: entry.k === 'n' ? 'n' : 'e', by: u ? u.uid : '', x: str(entry.x, 4000), t: Date.now() };
@@ -1857,6 +1891,8 @@
     try {
       var e = performance.getEntriesByType('resource').filter(function (x) { return re.test(x.name); })[0];
       if (!e || typeof e.transferSize !== 'number' || !(e.decodedBodySize > 0)) return 'unknown';
+      /* through the service worker (src/push-sw.js): from its cache, or from the network by way of it */
+      if (e.workerStart > 0) return 'worker';
       if (e.transferSize === 0) return 'cache';
       return e.encodedBodySize > 0 && e.transferSize < Math.min(4096, e.encodedBodySize) ? 'revalidated' : 'network';
     } catch (err) { return 'unknown'; }
@@ -2233,7 +2269,7 @@
   var VERSION_EVERY = Math.max(1000, msOr(window.EDICTUM_VERSION_EVERY, 3 * 60000));
   var VERSION_SHOW = msOr(window.EDICTUM_VERSION_SHOW, 8000);
   var SS_BUILD_TRIES = 'edictum.buildReloads', BUILD_TRIES = 2, BUILD_WINDOW = 10 * 60000;
-  var V = { build: '', at: 0, hiddenAt: 0, busy: false, next: '', told: '', asked: 0, said: 0, wait: 0, due: 0, away: false };
+  var V = { build: '', at: 0, hiddenAt: 0, busy: false, next: '', told: '', asked: 0, said: 0, wait: 0, due: 0, away: false, prepFor: '' };
   /* a field the player has typed into since the page drew it, or is typing in now */
   function typing() {
     var plain = /^(button|submit|reset|image|checkbox|radio|range|color|file|hidden)$/;
@@ -2262,6 +2298,13 @@
         if (v && typeof v.b === 'string' && /^[0-9a-f]{6,64}$/.test(v.b)) { V.said = Date.now(); if (v.b !== V.build) V.next = v.b; }
       } catch (e) { /* asked again next time */ } finally { V.busy = false; }
       if (!V.next) return;
+    }
+    /* the new build's files first, while the player plays on: its service worker installed, which downloads them into
+       its cache, so the reload comes from there (idea 17). Nothing is said meanwhile; at most SW_PREP, then as before */
+    if (SWC.want && V.prepFor !== V.next) {
+      V.prepFor = V.next; V.busy = true;
+      try { SWC.prep = await within(swPrep(), SW_PREP); } catch (e) { SWC.prep = 'timeout'; } finally { V.busy = false; }
+      if (A.leaving || A.frozen) return;
     }
     if (buildTries().length >= BUILD_TRIES) {
       versionTell('A new version of Edictum is out, but this page keeps loading the old one. Close it and open Edictum again in a moment.');
@@ -2302,6 +2345,46 @@
     });
     setInterval(function () { versionCheck(false); }, VERSION_EVERY);
   }
+  /* ───────── the service worker's cache (Operation Initium Maxima, idea 17) ───────── */
+  /* The worker (src/push-sw.js) keeps the build's files and serves them from there; each deploy installs it anew with
+     the new build's files. The page registers it once start-up is over, SW_AFTER after the load event, so its first
+     download (from the browser's own cache, mostly) never competes with the game's. The page's meta edictum-sw says
+     whether this build has the cache (0 with SW_CACHE=off at deploy, the kill switch: the page then registers nothing
+     new, and a worker already there is replaced by one without a cache at the next build check). A browser driven by
+     a test (navigator.webdriver) registers none, so every suite loads the game as before and its routes see every
+     request; the cache's own suite (test/sw-cache-e2e.mjs) and the start-up harness turn it on with
+     window.EDICTUM_SW_CACHE = 1 (0 turns it off anywhere). */
+  var SW_AFTER = msOr(window.EDICTUM_SW_AFTER, 15000), SW_PREP = Math.max(1000, msOr(window.EDICTUM_SW_PREP, 120000));
+  var SWC = { want: false, reg: false, prep: '' };
+  function swStart() {
+    var m = document.querySelector('meta[name="edictum-sw"]');
+    var asked = window.EDICTUM_SW_CACHE;
+    SWC.want = !!m && m.getAttribute('content') === '1' && asked !== 0 && (asked === 1 || !navigator.webdriver) && 'serviceWorker' in navigator && window.isSecureContext !== false;
+    if (!SWC.want) return;
+    var go = function () {
+      setTimeout(function () { navigator.serviceWorker.register('/push-sw.js', { scope: '/' }).then(function () { SWC.reg = true; }, function () {}); }, SW_AFTER);
+    };
+    if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true });
+  }
+  /* the new build's worker, installed: 'activated' it is in (its files downloaded), 'redundant' its install failed,
+     'same' the server has no newer worker yet, 'none' this browser has no worker */
+  function swPrep() {
+    return navigator.serviceWorker.getRegistration('/').then(function (reg) {
+      if (!reg) return 'none';
+      return reg.update().then(function () {
+        var w = reg.installing || reg.waiting;
+        if (!w) return 'same';
+        return new Promise(function (res) {
+          var seen = function () { if (w.state === 'activated' || w.state === 'redundant') res(w.state); };
+          w.addEventListener('statechange', seen); seen();
+        });
+      });
+    });
+  }
+  E.sw = function () {
+    var c = navigator.serviceWorker && navigator.serviceWorker.controller;
+    return { want: SWC.want, registered: SWC.reg, controlled: !!c, prep: SWC.prep };
+  };
   /* the game met another nation's record from a newer map (game/edictum.html, the region's listener): ask now, at most
      once a minute, whether a new build is out, and if so reload as on coming back. The server's version.json decides,
      not the record: a player cannot reload the region by writing a high map version into their own. */
@@ -2541,6 +2624,7 @@
   }
   function mount() {
     if (ui.box) { paint(); return; }
+    swStart(); /* the service worker's cache, online or not (idea 17) */
     var box = document.createElement('div'), btn = document.createElement('button');
     box.className = 'ed-acct';
     btn.type = 'button'; btn.className = 'ed-acct-b'; btn.setAttribute('aria-haspopup', 'dialog');

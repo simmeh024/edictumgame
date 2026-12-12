@@ -174,3 +174,138 @@ the timeline).
 
 The **Playbook** view: how the team works the desk (first look the same day, priorities, answering, notes and @names,
 duplicates, resolving, the Reach, keys).
+
+## Part 4: the clocks and the train
+
+### The clocks
+
+Each priority has two targets: the first reply and the fix. The owner's defaults (11 Dec 2026):
+
+| Priority | First reply | Fix |
+|---|---|---|
+| Urgent | 4 h | 1 d |
+| High | 1 d | 3 d |
+| Normal (and no priority) | 3 d | 14 d |
+| Low | 7 d | 30 d |
+
+The reply clock runs from the report until someone on the team answers (a reply or a status), and again from each
+message the player writes after that. The fix clock runs from the report while the ticket is open. Waiting for player
+and On train stop both. The table's **Due** column shows the nearer one ("Reply in 3 h", "Fix 2 d late"; amber within
+six hours, red when late) and sorts by it; the **Overdue** view lists the late ones; the side panel shows both clocks,
+when the ticket closes itself, and the targets that apply.
+
+The admins change the targets in **Playbook › The clocks** (`deskConfig/sla`: `{Urgent: [reply h, fix h], High, Normal,
+Low, w, by, t}`); the desk's moderators read them. `w` is the days a ticket Waiting for player stays open without an
+answer (7).
+
+### Impact × urgency
+
+Two pickers beside the priority (`bugStaff.imp`, `.urg`); both chosen set the priority:
+
+| Impact \ Urgency | Can wait | Soon | Now |
+|---|---|---|---|
+| One player | Low | Low | Normal |
+| Some players | Low | Normal | High |
+| Many players | Normal | High | Urgent |
+| Everyone | Normal | High | Urgent |
+
+### Fixed by: the train
+
+**Fixed by** (side panel) links the pull request that fixes the ticket (`bugStaff.pr`). With one linked, **Resolve**
+first asks GitHub (`api.github.com/repos/simmeh024/edictumgame/pulls/<n>`, public, no token):
+
+- **not merged**: refused, nothing changes ("Resolve the ticket once it is merged");
+- **merged, and already in the game** (merged before the commit of the newest deploy that went live, `deskTrain/last`):
+  **Resolved** at once;
+- **merged, not live yet**: **On train** (`st: 'train'`, `eta` when the fix reaches the game, `pm` when the pull request
+  was merged). `eta` is the next slot of the release train (00:00, 06:00, 12:00, 18:00 UTC), or a quarter of an hour
+  after the merge for a pull request with the hotfix label or [deploy now] in its title. The player gets a letter:
+
+  > The fix is finished. It moves to the game at 18:00 today (your time). You do not need to do anything: if the game
+  > is open, your browser refreshes itself. If it is still not fixed after that, let us know by replying to this letter.
+
+  The time is shown in the player's own time zone (the letter carries `eta`). The letter has a **Reply about this
+  report** button, which opens the report's conversation.
+
+Without a pull request linked, Resolve is Resolved at once, as before. The team cannot set On train or Reopened by
+hand. The status Fixed is shown as **Resolved** everywhere (the stored value is still `fixed`).
+
+### After each deploy
+
+`.github/workflows/deploy.yml` › *Move the bug desk's tickets on the train* runs `scripts/bug-train.mjs` after the
+deploy, also when it failed (`if: always()`, `continue-on-error`: it never fails the deploy), in both databases:
+
+- **the deploy went live**: each ticket On train whose pull request was merged at or before the deployed commit becomes
+  **Resolved** (`uby: 'train'`), its player gets a letter ("The fix is now in the game…"), the conversation and the staff
+  log say so, a linked known bug is marked fixed, and `deskTrain/last` `{ok, headT, sha, run, t}` is written;
+- **the deploy failed**: the staff see **Error, not deployed** on the ticket (`bugStaff.dep: 'err'`, `depT`, `depRun`
+  the run's link), only they; the player keeps On train. The next slot of the train deploys again by itself. The ticket
+  gets the next slot's time, and the player a letter with it, only when the time moved.
+
+### Closing by itself; after Closed, a new report
+
+`scripts/bug-train.mjs` also tidies, after each deploy (both databases) and from the staff alerts job
+(`jobs/stats/alerts.mjs`, a few times a day; the real world's tickets only, as no job reads the Reach's database):
+
+- a **Resolved** ticket closes after 5 days (quietly: the conversation and the staff log say so);
+- a ticket **Waiting for player** closes after 7 days (`deskConfig/sla.w`) without an answer, with a letter saying so;
+- a ticket still On train whose pull request is already live (`deskTrain/last`) is Resolved.
+
+On the player's page:
+
+- **On train**: when the fix reaches the game;
+- **Resolved**: *Did this fix it?* **Yes** closes the report (with "Yes, it is fixed" on the conversation); **No** opens
+  the reply box: a reply to a report On train or Resolved **reopens** it (`st: 'reopened'`, which the desk shows as
+  Reopened under Needs your reply);
+- **Closed**: no more replies (firestore.rules refuses them too). **Report it again** starts a new report with the old
+  title, which names the old one (`bugs.prev`, shown on the form as "This report follows VIT-…").
+
+## Part 5: context and overview
+
+### On the ticket
+
+- **The reporter** (under Reporter): their nation's size and how long they had played when they reported (from the
+  report's technical details), their other bug reports among those loaded, and, for an admin, their help queries.
+  Inspect is beside their name as before.
+- **Old build**: when the report's game version (a build's hash) is not the build this tab runs, the ticket says so:
+  "Sent from build 0123456789; the game is now on …". Every deploy reloads open tabs, so this tab's build is the live one.
+  **Ask them to reload** puts a reply in the composer asking the player to reload and to answer if it still happens.
+- **Similar tickets** (side panel): up to eight of the loaded tickets of the same world (the Reach's with the Reach's):
+  the same first error in *Recent errors* (numbers and addresses left out), two words of the title in common, or the
+  same area and one word. With known bugs, **Link this one and N more** (or, on a ticket already linked, **Link the N
+  open ones**) links the open, unlinked ones to one known bug in one go; each player gets the usual letter.
+- **Area**: a picker of the game's pages, as on the report form. The staff's choice (`bugStaff.area`) wins over the
+  player's in the table, the search (`area:`) and the dashboard; the panel still says what the player chose.
+- **Copy for Claude** (More): the ticket as a brief for a Claude session or a GitHub issue: title, status, priority,
+  area, what the player wrote, the technical details, the conversation, the private notes (marked to leave out of a
+  public issue) and the linked pull request. It leaves out the player's account, nation and its size. Where the
+  browser does not let the page copy, the text is shown to select.
+
+### The dashboard
+
+The **Dashboard** view, over the tickets loaded:
+
+- figures: open (and new), needs your reply, overdue (each opens its view), the median first reply and the median time
+  to resolve over the last 30 days, each with the share within its priority's target;
+- **New and resolved tickets per day, the last 30 days**: two bars a day (New in `--series-1`, Resolved or closed in
+  `--series-2`, checked for colour blindness in light and dark), a readout on pointing or focusing a day, and the same
+  numbers as a table;
+- open by area (each opens those tickets), open by owner, and the five oldest open.
+
+The first answer and the resolution are timed from the day part 5 went live: `bugStaff.fa` is written at the team's first reply
+or status, `bugStaff.rs` at each Resolve or Close (by the team or by the release train). Older tickets count as resolved
+on the day of their last change, and are left out of the medians.
+
+### The board
+
+The **Board** view: a column per status (New, Investigating, Confirmed, In progress, Waiting for player, Reopened, On
+train, and Resolved for seven days), the search applied. Dragging a card to another column sets that status, with the
+player's letter as usual. Resolved and Waiting for player open the ticket's composer, as they need a word.
+On train and Reopened cannot be dropped on: they change by themselves.
+
+### One queue
+
+The **One queue** view lists everything waiting on the team in one table, the team's turn first and the longest waiting
+first: the open bug reports (the Reach's too) and the player reports, and for the admins the help queries and the emails
+to support. Chips narrow it to one kind. A bug report opens here. The others open on their own page (Help queries,
+Inbox, Reports), where they are answered.

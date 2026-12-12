@@ -2006,6 +2006,62 @@ test('a new bug can send its initial status letter atomically', async () => {
 });
 
 
+test('the bug desk’s train: On train with its time, the player’s reopen and yes, no answer once closed, follow-ups (bug desk, part 4)', async () => {
+  const bug = (id, st) => env.withSecurityRulesDisabled(ctx => ctx.firestore().doc('bugs/' + id).set({ by: 'dave', ti: 'Map', x: 'Blank', where: '', often: 'once', env: '', t: AGO(1000), st }));
+  await bug('VIT-TRN01', 'progress'); await bug('VIT-TRN02', 'fixed'); await bug('VIT-TRN03', 'closed'); await bug('VIT-TRN04', 'new');
+  const admin = as('adm', { admin: true }), dave = as('dave'), eta = Date.now() + 3600e3;
+  /* On train: the status, its time and the pull request's merge time, and the letter with the same time */
+  const b = admin.batch();
+  b.update(admin.doc('bugs/VIT-TRN01'), { st: 'train', note: '', ut: NOW(), uby: 'adm', eta, pm: eta - 7200e3 });
+  b.set(admin.doc('bugLetters/dave/items/t1'), { report: 'VIT-TRN01', ti: 'Map', x: '', st: 'train', eta, t: NOW() });
+  await assertSucceeds(b.commit());
+  const bad = admin.batch();
+  bad.update(admin.doc('bugs/VIT-TRN04'), { st: 'train', note: '', ut: NOW(), uby: 'adm', eta, pm: 1 });
+  bad.set(admin.doc('bugLetters/dave/items/t2'), { report: 'VIT-TRN04', ti: 'Map', x: '', st: 'train', eta: eta + 1, t: NOW() });
+  await assertFails(bad.commit(), 'the letter’s time is the report’s');
+  await assertFails(admin.doc('bugs/VIT-TRN04').update({ st: 'train', note: '', ut: NOW(), uby: 'adm', eta: 'soon' }));
+  /* the player: a word on a report On train or Resolved reopens it; yes on a Resolved one closes it */
+  await assertFails(dave.doc('bugs/VIT-TRN04').update({ st: 'reopened', responseAt: NOW() }), 'not a report that is still open');
+  await assertFails(dave.doc('bugs/VIT-TRN01').update({ st: 'new', responseAt: NOW() }));
+  await assertFails(dave.doc('bugs/VIT-TRN01').update({ st: 'closed' }), 'yes only on a Resolved report');
+  await assertFails(as('alice').doc('bugs/VIT-TRN01').update({ st: 'reopened', responseAt: NOW() }));
+  await assertSucceeds(dave.doc('bugs/VIT-TRN01').update({ st: 'reopened', responseAt: NOW() }));
+  await assertFails(dave.doc('bugs/VIT-TRN02').update({ st: 'closed', note: 'Ha' }));
+  await assertSucceeds(dave.doc('bugs/VIT-TRN02').update({ st: 'closed' }));
+  /* a closed report takes no more words from its player: a new report follows it instead */
+  await assertFails(dave.collection('bugThreads/VIT-TRN03/items').add({ by: 'dave', a: 'p', x: 'Still broken', t: NOW() }));
+  await assertSucceeds(admin.collection('bugThreads/VIT-TRN03/items').add({ by: 'adm', a: 's', x: 'Noted', t: NOW() }));
+  const f = dave.batch(), base = { by: 'dave', ti: 'Map', x: 'Still blank', where: '', often: 'once', env: '', t: NOW(), st: 'new' };
+  f.set(dave.doc('bugs/VIT-FOLLO'), { ...base, prev: 'VIT-TRN03' });
+  f.set(dave.doc('blimits/dave'), { b: NOW() });
+  f.set(dave.doc('bugTicketKeys/VIT-FOLLO'), { t: NOW() });
+  await assertSucceeds(f.commit());
+  const erin = as('erin'), g = erin.batch();
+  g.set(erin.doc('bugs/VIT-FOLL2'), { ...base, by: 'erin', prev: 'anything at all' });
+  g.set(erin.doc('blimits/erin'), { b: NOW() });
+  g.set(erin.doc('bugTicketKeys/VIT-FOLL2'), { t: NOW() });
+  await assertFails(g.commit(), 'prev names a report');
+});
+
+test('the desk’s clocks are the admins’ to set; the newest deploy is the server’s (bug desk, part 4)', async () => {
+  const admin = as('adm', { admin: true }), desk = as('sue', { mod: true, desk: true }), dave = as('dave');
+  const sla = { Urgent: [4, 24], High: [24, 72], Normal: [72, 336], Low: [168, 720], w: 7, by: 'adm', t: 1 };
+  await assertSucceeds(admin.doc('deskConfig/sla').set(sla));
+  await assertSucceeds(desk.doc('deskConfig/sla').get());
+  await assertFails(dave.doc('deskConfig/sla').get());
+  await assertFails(desk.doc('deskConfig/sla').set({ ...sla, by: 'sue' }));
+  await assertFails(admin.doc('deskConfig/other').set(sla));
+  await assertFails(admin.doc('deskConfig/sla').set({ ...sla, Urgent: [4] }));
+  await assertFails(admin.doc('deskConfig/sla').set({ ...sla, High: [0, 72] }));
+  await assertFails(admin.doc('deskConfig/sla').set({ ...sla, w: 0 }));
+  await assertFails(admin.doc('deskConfig/sla').set({ ...sla, by: 'sue' }));
+  await assertFails(admin.doc('deskConfig/sla').set({ ...sla, extra: 1 }));
+  await env.withSecurityRulesDisabled(ctx => ctx.firestore().doc('deskTrain/last').set({ ok: true, headT: 1, sha: 'abc', run: '', t: 1 }));
+  await assertSucceeds(desk.doc('deskTrain/last').get());
+  await assertFails(dave.doc('deskTrain/last').get());
+  await assertFails(admin.doc('deskTrain/last').set({ ok: true, headT: 2, sha: 'x', run: '', t: 2 }));
+});
+
 test('bug reply indicators and letters are private to the ticket', async () => {
   await env.withSecurityRulesDisabled(ctx => ctx.firestore().doc('bugs/VIT-REPLY').set({ by:'dave', ti:'Map', x:'Blank', where:'', often:'once', env:'', t:AGO(1000), st:'new' }));
   const dave=as('dave'), alice=as('alice'), admin=as('mod',{admin:true});

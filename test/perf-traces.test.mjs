@@ -23,6 +23,8 @@ test('where the game script came from: the cache, checked again, the network, or
   assert.equal(at({transferSize:0,encodedBodySize:2730000,decodedBodySize:10340000}),'cache');
   assert.equal(at({transferSize:310,encodedBodySize:2730000,decodedBodySize:10340000}),'revalidated');
   assert.equal(at({transferSize:2730400,encodedBodySize:2730000,decodedBodySize:10340000}),'network');
+  assert.equal(at({transferSize:0,encodedBodySize:2730000,decodedBodySize:10340000,workerStart:812.4}),'worker','through the service worker (src/push-sw.js)');
+  assert.equal(at({transferSize:0,encodedBodySize:2730000,decodedBodySize:10340000,workerStart:0}),'cache','no worker in the way');
   assert.equal(at({encodedBodySize:2730000,decodedBodySize:10340000}),'unknown','a browser that gives no transfer size');
   assert.equal(at({transferSize:0,encodedBodySize:0,decodedBodySize:0}),'unknown','no sizes (another origin)');
   assert.equal(kit().c.cacheState(GAME),'unknown','not loaded');

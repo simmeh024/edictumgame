@@ -1486,5 +1486,13 @@
   "functions": true,
   "fx": false,
   "group": 9
+ },
+ {
+  "suite": "sw-cache",
+  "name": "The service worker's cache: next load, offline start, a deploy while open, the kill switch",
+  "script": "test:sw-cache-e2e",
+  "functions": true,
+  "fx": false,
+  "group": 9
  }
 ]
