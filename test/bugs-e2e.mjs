@@ -97,6 +97,8 @@ check('the portal lists Bug reports under World, just below Statistics, with one
 check('the overview counts the new bug report', await until(async () => /1 ?new bug reports/.test(await text(A, '.adm-kpis'))));
 await A.click('.adm-nav [data-v="admin-bugs"]');
 const bugId = list[0].id, rowSel = `#dk-rows .dk-r[data-id="${bugId}"]`;
+// an open ticket is a window over the list: Back closes it before the list is used again
+const back = async P => { if (await P.$('.dk-win')) { await P.click('.dk-back'); await P.waitForSelector('.dk-win', { state: 'detached' }); } };
 await A.waitForSelector(rowSel);
 const staffDoc = async () => (await restListAdmin('bugStaff')).find(d => d.id === bugId)?.fields || {};
 const row = await text(A, rowSel);
@@ -112,7 +114,10 @@ await A.click(rowSel + ' .dk-ti');
 await A.waitForSelector('.dk-tk');
 const card = await text(A, '.dk-tk');
 check('the ticket opens with its title, place, frequency, nation and text', /New/.test(card) && /The map stays blank/.test(card) && /Map/.test(card) && /Sometimes/.test(card) && /Bugland/.test(card) && /whole map went white/.test(card));
-check('beside the table, on a wide screen', await A.evaluate(() => { const l = document.querySelector('.dk-list').getBoundingClientRect(), p = document.querySelector('.dk-pane').getBoundingClientRect(); return l.width > 0 && p.left >= l.right - 1; }));
+check('in a large window over the list, which waits behind it', await A.evaluate(() => { const p = document.querySelector('.dk-win .dk-pane').getBoundingClientRect(), l = document.querySelector('.dk-list').getBoundingClientRect(); return p.width >= innerWidth * 0.9 && p.height >= innerHeight * 0.9 && l.width > 700 && document.querySelector('.dk-page').inert && document.querySelector('.dk-win').getAttribute('aria-modal') === 'true'; }));
+check('on a big screen the conversation and the details scroll on their own', await A.evaluate(() => ['.dk-tk-main', '.dk-side'].every(q => getComputedStyle(document.querySelector(q)).overflowY === 'auto')));
+await A.focus('.dk-back'); await A.keyboard.press('Shift+Tab');
+check('Tab stays inside the window', await A.evaluate(() => !!document.activeElement.closest('.dk-win .dk-pane') && !document.activeElement.classList.contains('dk-back')));
 check('opened, it is no longer bold', !(await A.$eval(rowSel, r => r.classList.contains('unread'))));
 check('the screenshot shows inline, without asking', await until(() => A.$eval('.dk-tk .bga-shot img', i => i.complete && i.naturalWidth > 0).catch(() => false)));
 check('the conversation loads by itself', await until(async () => /No messages yet/.test(await text(A, '.dk-conv'))));
@@ -131,8 +136,11 @@ await A.click(`[data-act="dk-send"][data-id="${bugId}"]`);
 check('a private note goes on the staff-only log', await until(async () => (await logOf()).some(e => e.k === 'n' && /last week/.test(e.x) && e.by === uidA)) && (await staffDoc()).own?.stringValue === uidA);
 check('and the player gets no letter for it', !(await restListAdmin(`bugLetters/${uidB}/items`)).some(d => /last week/.test(d.fields.x?.stringValue || '')));
 check('the timeline shows the note, marked private, and the staff’s changes', await until(async () => { const t = await text(A, '.dk-tl'); return /You · private note[\s\S]*last week/.test(t) && /You took the ticket/.test(t) && /set the priority to Urgent/.test(t) && /Bugland sent the report/.test(t); }));
+await A.click('.dk-back');
+check('Back closes the window on the ticket’s own row, focused and marked', await until(async () => !(await A.$('.dk-win')) && await A.evaluate(s => { const r = document.querySelector(s); return !!r && r.classList.contains('on') && !!document.activeElement.closest(s); }, rowSel)));
 await A.click('[data-act="dk-sort"][data-k="st"]');
 check('the sort is kept for this admin', await until(async () => (await restListAdmin('deskPrefs')).some(d => d.id === uidA && d.fields.s.stringValue === 'st')));
+await A.click(rowSel + ' .dk-ti'); await A.waitForSelector('.dk-tk');
 
 // the Known bugs view: the admin adds the report to it, being investigated, and adds a second one that is fixed
 await A.click('.dk-tk .dk-more summary');
@@ -153,7 +161,7 @@ await A.waitForSelector('.dk-tk');
 check('with an Inspect link to the player', await A.$eval('.dk-tk [data-act="admin-inspect"]', b => b.dataset.id) === uidB);
 await A.click('.dk-tk .bga-env summary');
 check('and its technical details', /Game version/.test(await text(A, '.dk-tk .bga-env')) && /Test explosion/.test(await text(A, '.dk-tk .bga-env')));
-await A.screenshot({ path: OUT + '/bugs-admin.png', fullPage: true });
+await A.screenshot({ path: OUT + '/bugs-admin.png' });
 check('ticket has a VIT number', /^VIT-[A-Z0-9]{5}$/.test(bugId));
 await A.selectOption(`#dk-st-${bugId}`, 'seen');
 await A.click(`[data-act="dk-st-set"][data-id="${bugId}"]`);
@@ -172,8 +180,11 @@ check('the reporter sees the staff reply', await until(async () => /which browse
 await B.fill(`#bt-reply-${bugId}`, 'I use Firefox.');
 await B.click(`[data-act="bt-send"][data-id="${bugId}"]`);
 check('a player reply marks the ticket for staff', await until(async () => (await bugs()).find(d => d.id === bugId)?.fields.responseAt?.timestampValue));
+await A.focus('#dk-tk-ti'); await A.keyboard.press('Escape');
+check('Esc goes back to the list too', await until(async () => !(await A.$('.dk-win')) && await A.evaluate(s => !!document.activeElement.closest(s), rowSel)));
 await A.click('[data-act="bga-refresh"]');
 check('the admin sees the reply indicator, and Needs your reply counts it', await until(async () => /Player replied/.test(await text(A, rowSel).catch(() => '')) && /Needs your reply\s*1/.test(await text(A, '.dk-views'))));
+await A.click(rowSel + ' .dk-ti'); await A.waitForSelector('.dk-tk');
 
 // part 3: a moderator an admin has given the bug desk answers reports from their own portal, and sees who else is looking
 const C = await player('desk');
@@ -246,6 +257,7 @@ await A.waitForSelector('.dk-tk');
 // A second private report can follow the same public issue without copying its contents to the public list.
 const duplicateFields = { ...f, ti: { stringValue: 'Same blank map' } }; delete duplicateFields.img;
 await owner('bugs/VIT-DUP01', duplicateFields);
+await back(A);
 await A.click('[data-act="bga-refresh"]');
 await A.waitForSelector('#dk-rows .dk-r[data-id="VIT-DUP01"]');
 await A.click('#dk-rows .dk-r[data-id="VIT-DUP01"] .dk-ti');
@@ -255,6 +267,7 @@ await A.selectOption('#bga-link-VIT-DUP01', bugId);
 await A.click('[data-act="bga-link"][data-id="VIT-DUP01"]');
 check('a duplicate links to the same known bug', await until(async () => (await bugs()).some(d => d.id === 'VIT-DUP01' && d.fields.kid?.stringValue === bugId && d.fields.st.stringValue === 'seen')));
 
+await back(A);
 await A.waitForSelector(rowSel);
 await A.click(rowSel + ' .dk-ti');
 await A.waitForSelector('.dk-tk');
@@ -268,14 +281,18 @@ await A.click(`[data-act="dk-send"][data-id="${bugId}"]`);
 check('marking it fixed says so', await until(async () => /“The map stays blank” is now marked Resolved, with your reply/.test(await text(A, '.adm-main'))));
 check('with its resolution kept for the staff', await until(async () => (await staffDoc()).res?.stringValue === 'fixed' && (await logOf()).some(e => e.x === 'set the resolution: Fixed')));
 check('the report leaves the open list', await until(async () => !(await A.$(rowSel))) && /Bug reports(?! 1)/.test(await text(A, '.adm-nav-group[aria-label="World"]')));
+await back(A);
 await A.click('[data-act="dk-view"][data-v="fixed"]');
-check('and shows under Recently resolved with the note', await until(async () => !!(await A.$(rowSel))) && /Resolved/.test(await text(A, '.dk-tk .dk-pills')) && (await text(A, '.dk-pnote')) === 'Fixed in today’s update. Thank you!');
+check('and shows under Recently resolved', await until(async () => !!(await A.$(rowSel))));
+await A.click(rowSel + ' .dk-ti'); await A.waitForSelector('.dk-tk');
+check('with the note', /Resolved/.test(await text(A, '.dk-tk .dk-pills')) && (await text(A, '.dk-pnote')) === 'Fixed in today’s update. Thank you!');
 list = await bugs();
 check('the state, note and admin are stored', list.find(d => d.id === bugId).fields.st.stringValue === 'fixed' && /today’s update/.test(list.find(d => d.id === bugId).fields.note.stringValue) && list.find(d => d.id === bugId).fields.uby.stringValue === uidA);
 check('fixing the issue updates its duplicate and sends its reporter a letter', list.some(d => d.id === 'VIT-DUP01' && d.fields.st.stringValue === 'fixed') && (await restListAdmin(`bugLetters/${uidB}/items`)).some(d => d.fields.report.stringValue === 'VIT-DUP01' && d.fields.st?.stringValue === 'fixed'));
 await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/bugs/VIT-DUP01`, { method: 'DELETE', headers: { authorization: 'Bearer owner' } });
 await A.setViewportSize({ width: 820, height: 900 });
-check('on a narrow screen the open ticket takes the table’s place, with a way back', await until(async () => await A.$eval('.dk-list', e => getComputedStyle(e).display === 'none') && await A.$eval('.dk-back', e => getComputedStyle(e).display !== 'none')));
+check('on a narrower screen the window still fills it, with a way back', await until(async () => await A.evaluate(() => { const p = document.querySelector('.dk-win .dk-pane').getBoundingClientRect(), b = document.querySelector('.dk-back').getBoundingClientRect(); return p.width >= innerWidth - 41 && b.width > 0 && b.top >= p.top; })));
+await A.screenshot({ path: OUT + '/bug-desk-window-narrow.png' });
 await A.click('.dk-back');
 check('and back is the table', await until(async () => !(await A.$('.dk-pane')) && await A.$eval('.dk-list', e => getComputedStyle(e).display !== 'none')));
 const wideA = await A.evaluate(() => document.documentElement.scrollWidth - innerWidth);
