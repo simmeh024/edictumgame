@@ -560,7 +560,7 @@ achDef('cert','ct-podium5','g','A Crown of Leaves','Finish in the first three of
 achDef('cert','ct-win','g','Laureatus','Win an edition of Certamen.',1,x=>achYes(ctPlaces(x).some(p=>/\/1$/.test(p))),{fm:'bool'});
 achDef('cert','ct-win3','p','Triumphator','Win three editions of Certamen.',3,x=>ctPlaces(x).filter(p=>/\/1$/.test(p)).length);
 
-/* ── the staff's page: admin portal › Game content › Certamen (view admin-certamen) ──
+/* ── the staff's page: admin portal › Events › Certamen (view admin-certamen) ──
    An edition with every entry, its nation, live votes, reports and marks (certamen-core.js ctSuspect: votes mostly from
    nations founded just before voting, or from ballots that voted for nothing else); the reports; the plan of the
    seasons, whose unopened weeks admins may reorder; cancelling an edition; running what is due. All of it comes from

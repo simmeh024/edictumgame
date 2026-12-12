@@ -1244,14 +1244,15 @@ service cloud.firestore {
     match /councilAgenda/{id} { allow read, write: if false; }
     match /councilSeats/{uid} { allow read, write: if false; }
     match /councilPace/{uid} { allow read, write: if false; }
-    // staffPrefs: one staff member's portal clock, written by the game itself. A moderator keeps
-    // their own; an admin keeps theirs and may set another staff member's. Players never read it: where staff live
-    // is nobody else's business.
+    // staffPrefs: one staff member's portal clock (tz) and the pages they pinned to the top of the portal's menu (pin,
+    // eight at most), written by the game itself. A moderator keeps their own; an admin keeps theirs and may set
+    // another staff member's. Players never read it: where staff live is nobody else's business.
     match /staffPrefs/{uid} {
       allow read: if isAdmin() || isSelf(uid) && isMod();
       allow create, update: if (isAdmin() || isSelf(uid) && isMod())
-        && request.resource.data.keys().hasOnly(['tz', 't'])
-        && request.resource.data.tz is string && request.resource.data.tz.size() > 0 && request.resource.data.tz.size() <= 64
+        && request.resource.data.keys().hasOnly(['tz', 'pin', 't'])
+        && (!('tz' in request.resource.data) || request.resource.data.tz is string && request.resource.data.tz.size() > 0 && request.resource.data.tz.size() <= 64)
+        && (!('pin' in request.resource.data) || request.resource.data.pin is list && request.resource.data.pin.size() <= 8 && request.resource.data.pin.join(',').matches('[a-z,-]{0,400}'))
         && request.resource.data.t is number;
       allow delete: if isAdmin() || isSelf(uid);
     }

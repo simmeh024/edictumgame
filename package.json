@@ -130,6 +130,7 @@
     "test:chat-categories": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/chat-categories-e2e.mjs\"",
     "test:ambassador": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/ambassador-e2e.mjs\"",
     "test:admin-e2e": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/admin-e2e.mjs\"",
+    "test:admin-menu": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/admin-menu-e2e.mjs\"",
     "test:player-view": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/player-view-e2e.mjs\"",
     "test:observe": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/observe-e2e.mjs\"",
     "test:hidden-land": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/hidden-land-e2e.mjs\"",

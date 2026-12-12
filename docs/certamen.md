@@ -90,7 +90,7 @@ The winners wear a laurel beside their flag until the next results. Every podium
 
 ## Moderation
 
-The staff page (Admin portal › Game content › Certamen) shows each edition's entries with their nations, live votes, reports and marks:
+The staff page (Admin portal › Events › Certamen) shows each edition's entries with their nations, live votes, reports and marks:
 
 - **Young voters:** half an entry's votes or more come from nations founded less than three days before voting.
 - **Lone ballots:** half its votes or more come from ballots that voted for nothing else.

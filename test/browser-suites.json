@@ -72,6 +72,14 @@
   "group": 11
  },
  {
+  "suite": "admin-menu",
+  "name": "The admin portal's menu: groups by job, folding, search, pins, counts, the last page",
+  "script": "test:admin-menu",
+  "functions": true,
+  "fx": false,
+  "group": 2
+ },
+ {
   "suite": "observe",
   "name": "Admin observing another region",
   "script": "test:observe",

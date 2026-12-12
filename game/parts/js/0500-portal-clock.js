@@ -35,13 +35,16 @@ function admTzUse(z){
 }
 /* one's own choice, as the server has it: on signing in, and live, so a change made on another device or by an admin lands */
 function admTzListen(db,uid){
-  quietListen(db.doc('staffPrefs/'+uid).as('portal.prefs'),d=>{const v=d&&d.exists?d.data()||{}:{};if(admTzUse(v.tz)&&typeof S.view==='string'&&S.view.slice(0,5)==='admin')render();},()=>{});
+  quietListen(db.doc('staffPrefs/'+uid).as('portal.prefs'),d=>{const v=d&&d.exists?d.data()||{}:{};const a=admTzUse(v.tz),b=admPinUse(v.pin);if((a||b)&&typeof S.view==='string'&&S.view.slice(0,5)==='admin')render();},()=>{});
 }
-/* a staff member's choice, written by themself or by an admin; '' clears it (back to the device's clock) */
-async function admTzSave(uid,z){
+/* a staff member's choice, written by themself or by an admin; '' clears it (back to the device's clock). The same
+   record keeps the pages they pinned to the top of the menu (pin, 2026-12-12-admin-menu.js), which go along unchanged:
+   one's own from this page, another's as their Player page read them. A record with neither is deleted */
+async function admTzSave(uid,z,pin){
   if(!admTzOk(z))throw new Error('That time zone is unknown.');
-  const ref=S.db.doc('staffPrefs/'+uid);
-  if(z)await ref.set({tz:z,t:Date.now()});else await ref.delete();
+  const ref=S.db.doc('staffPrefs/'+uid),p=admPinClean(uid===S.uid?ADMPIN.list:pin),d={t:Date.now()};
+  if(z)d.tz=z;if(p.length)d.pin=p;
+  if(z||p.length)await ref.set(d);else await ref.delete();
 }
 async function admTzPick(z){
   if(ADMTZ.busy)return;const was=ADMTZ.z;admTzUse(z);ADMTZ.busy=true;ADMTZ.msg='';render();
@@ -57,12 +60,12 @@ function adminClock(p){
   return `<div class="row"><select class="input" id="admin-tz" data-id="${esc(p.uid)}" aria-label="Their portal's times"${o.busy?' disabled':''}>${admTzOptions(o.z)}</select></div>${o.msg?`<p class="hint" aria-live="polite">${esc(o.msg)}</p>`:''}`;
 }
 async function admTzOtherLoad(uid){
-  let z=null,msg='';try{const d=await S.db.doc('staffPrefs/'+uid).get();z=d.exists?String((d.data()||{}).tz||''):'';if(!admTzOk(z))z='';}catch(e){msg='Could not read it: '+(e.message||e.code||'unknown error');}
-  const o=ADMTZ.other;if(!o||o.uid!==uid)return;Object.assign(o,{z,busy:false,msg});if(S.view==='admin-players')render();
+  let z=null,pin=[],msg='';try{const d=await S.db.doc('staffPrefs/'+uid).get(),v=d.exists?d.data()||{}:{};z=String(v.tz||'');pin=admPinClean(v.pin);if(!admTzOk(z))z='';}catch(e){msg='Could not read it: '+(e.message||e.code||'unknown error');}
+  const o=ADMTZ.other;if(!o||o.uid!==uid)return;Object.assign(o,{z,pin,busy:false,msg});if(S.view==='admin-players')render();
 }
 async function admTzOtherSet(uid,z){
   const o=ADMTZ.other;if(!o||o.uid!==uid||o.busy)return;const was=o.z;Object.assign(o,{z:admTzOk(z)?z:'',busy:true,msg:''});render();
-  try{await admTzSave(uid,o.z);o.msg=`Saved: their portal now shows ${o.z?admTzName(o.z):'their device’s clock'}.`;if(uid===S.uid)admTzUse(o.z);}
+  try{await admTzSave(uid,o.z,o.pin);o.msg=`Saved: their portal now shows ${o.z?admTzName(o.z):'their device’s clock'}.`;if(uid===S.uid)admTzUse(o.z);}
   catch(e){o.z=was;o.msg='Not saved: '+(e.message||e.code||'unknown error');}
   o.busy=false;render();
 }
@@ -114,36 +117,32 @@ const ADM_ICONS={
   'admin-news':NAV_ICONS.devnews,
   'admin-board':NAV_ICONS.community,
   'admin-health':NAV_SVG('<path d="M12 19.5S3.5 14.8 3.5 9a4.3 4.3 0 0 1 8.5-1.6A4.3 4.3 0 0 1 20.5 9c0 5.8-8.5 10.5-8.5 10.5Z"/><path d="M7 12h2.3l1.4-2.4 2.2 4.6 1.4-2.2H17"/>'),
-  'admin-notes':NAV_SVG('<rect x="3" y="6.5" width="18" height="11" rx="1.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/>'),
   'admin-audit':NAV_SVG('<rect x="5" y="4.5" width="14" height="16" rx="1.5"/><path d="M9 3.5h6v3H9Z"/><path d="M8.5 10.5h7M8.5 14h7M8.5 17.5h4"/>')};
+/* the portal's frame: the menu on the left (on a phone, a drawer), the page on the right. The menu itself, its groups,
+   who sees which page, folding, finding, pinning and the counts, is drawn by admNavHTML (2026-12-12-admin-menu.js);
+   the top (name, role, the search box) and the foot (the clock, the way back) stay put while the links scroll */
 function admShell(v,body){
-  const n=ADMH.d?admhNeeds(ADMH.d):ADM.d&&ADM.d.help;setTimeout(awCount,0);
-  const tab=(k,l,count)=>`<a href="#${k}" data-act="adm-tab" data-v="${k}"${v===k?' aria-current="page"':''}><span class="adm-nav-ic">${ADM_ICONS[k]||NAV_IC_DEF}</span><span class="adm-nav-l">${l}</span>${count?` <span class="chip">${count}</span>`:''}</a>`;
-  const group=(label,links)=>`<section class="adm-nav-group" aria-label="${label}"><h2 class="adm-nav-label">${label}</h2>${links}</section>`;
+  setTimeout(awCount,0);try{admLastKeep(v);}catch(e){}
+  /* a paint before the menu's part of the script has run (its tables are not there yet) draws the frame without it */
+  let nav='<nav class="adm-nav" aria-label="Admin portal"></nav>',find='';try{find=admFindHTML();nav=admNavHTML(v);}catch(e){}
   return `<div class="adm">
     <dialog id="adm-menu" class="adm-sidebar" role="${ADM_MOBILE.matches?'dialog':'complementary'}" aria-label="Admin navigation"${ADM_MOBILE.matches?'':' open'}>
-      <div class="adm-brand"><span class="wordmark">Edictum</span>${S.isOwner&&!modPreview()?'<span class="adm-pill">Admin</span>':'<span class="adm-pill mod">Mod</span>'}<button type="button" class="btn ghost small adm-menu-close" data-act="adm-menu-close" aria-label="Close admin menu">Close</button></div>
-      ${rolePicker()}<nav class="adm-nav" aria-label="Admin portal">
-        ${group('Today',tab('admin-triage','Needs attention',triCount()))}
-        ${(!S.isOwner||modPreview())?(S.isDesk&&!modPreview()?group('Support',tab('admin-bugs','Bug reports',dkNavCount())):'')+group('Moderation',tab('admin-reports','Reports',ADM.d&&ADM.d.reports&&ADM.d.reports.length)+tab('admin-chat','Region chats')+tab('admin-flagup','Flag uploads',fuaNew())+tab('admin-ambnotes','Ambassadors&rsquo; notes',abnWaiting())+tab('admin-council','World Assembly Council')):`${group('World',tab('admin','Overview')+tab('admin-stats','Statistics')+tab('admin-bugs','Bug reports',dkNavCount())+tab('admin-shop','Shop statistics')+tab('admin-letters','Letter statistics')+tab('admin-survey','Player survey')+tab('admin-feed','Live feed')+tab('admin-players','Player search')+tab('admin-online','Online players',ADMX.online&&ADMX.online.players.length)+tab('admin-alliances','Alliances')+tab('admin-diplomacy','Diplomatic relations',faaCount())+tab('admin-watch','Watchlist &amp; alerts',AW.unseen)+tab('admin-regions','Region control')+tab('admin-forbidden','Forbidden Reach')+tab('admin-efo','Frontier Orchestrator'))}
-        ${group('Moderation',tab('admin-reports','Reports',ADM.d&&ADM.d.reports&&ADM.d.reports.length)+tab('admin-chat','Region chats')+tab('admin-flagup','Flag uploads',fuaNew())+tab('admin-sus','Suspicious',AUDIT.size)+tab('admin-hidden','Hidden nations')+tab('admin-bans','Banned players'))}
-        ${group('Support',tab('admin-inbox','Inbox',admiNeeds(ADMH.d))+tab('admin-help','Help queries',n)+tab('admin-mentors','Mentors',typeof mtaWaiting==='function'?mtaWaiting():0)+tab('admin-ambnotes','Ambassadors&rsquo; notes',abnWaiting())+tab('admin-gone','Recently dissolved')+tab('admin-fading','Fading nations'))}
-        ${group('Game content',tab('admin-edicts','All edicts')+tab('admin-news','Development news')+tab('admin-board','Community boards')+tab('admin-colloquium','Colloquium Conditorum',typeof ccaWaiting==='function'?ccaWaiting():0)+tab('admin-certamen','Certamen',window.ctaRep||0)+tab('admin-council','World Assembly Council',wcaWaiting())+tab('admin-notes','Banknote design guide')+tab('admin-balance','Balance'))}
-        ${group('Operations',tab('admin-health','Save health')+tab('admin-audit','Admin audit log'))}`}
-      </nav>
-      ${admTzPicker()}
-      <button type="button" class="btn ghost adm-return" data-act="admin-close">← Back to the game</button>
+      <div class="adm-side-top"><div class="adm-brand"><span class="wordmark">Edictum</span>${S.isOwner&&!modPreview()?'<span class="adm-pill">Admin</span>':'<span class="adm-pill mod">Mod</span>'}<button type="button" class="btn ghost small adm-menu-close" data-act="adm-menu-close" aria-label="Close admin menu">Close</button></div>
+      ${rolePicker()}${find}</div>
+      ${nav}
+      <div class="adm-side-foot">${admTzPicker()}
+      <button type="button" class="btn ghost adm-return" data-act="admin-close">← Back to the game</button></div>
     </dialog>
     <main class="adm-main" id="adm-main" tabindex="-1"><button type="button" id="adm-menu-toggle" class="btn ghost adm-menu-toggle" data-act="adm-menu-open" aria-haspopup="dialog" aria-controls="adm-menu">☰ Admin menu</button>${roleBanner()}${admFresh(v)}${body}</main>
   </div>`;
 }
 ADM_MOBILE.addEventListener('change',()=>{admMenuOpen=false;const m=document.getElementById('adm-menu');if(!m)return;if(m.open)m.close();m.setAttribute('role',ADM_MOBILE.matches?'dialog':'complementary');if(!ADM_MOBILE.matches)m.show();});
 render=(f=>function(){const r=f.apply(this,arguments);if(admMenuOpen&&ADM_MOBILE.matches)admShowMenu();return r;})(render);
-shell=(f=>function(){if(ADM_PAGES.includes(S.view)&&portalOk(S.view))return adminView(S.view);if(ADM_EXTRA.includes(S.view)&&S.isOwner)return adminExtraView(S.view);if(S.view==='admin-help'&&S.isOwner)return adminHelpView();if(S.view==='admin-inbox'&&S.isOwner)return adminInboxView();if(S.view==='admin-sus'&&S.isOwner)return adminSusView();if(S.view==='admin-edicts'&&S.isOwner)return adminEdictsView();if(S.view==='admin-stats'&&S.isOwner)return adminStatsView();if(S.view==='admin-notes'&&S.isOwner)return admShell('admin-notes',cuGuideHTML());if(S.view==='admin-shop'&&S.isOwner)return adminShopView();if(regBlocked())return maintenanceView();return f.apply(this,arguments);})(shell);
+shell=(f=>function(){if(ADM_PAGES.includes(S.view)&&portalOk(S.view))return adminView(S.view);if(ADM_EXTRA.includes(S.view)&&S.isOwner)return adminExtraView(S.view);if(S.view==='admin-help'&&S.isOwner)return adminHelpView();if(S.view==='admin-inbox'&&S.isOwner)return adminInboxView();if(S.view==='admin-sus'&&S.isOwner)return adminSusView();if(S.view==='admin-edicts'&&S.isOwner)return adminEdictsView();if(S.view==='admin-stats'&&S.isOwner)return adminStatsView();if(S.view==='admin-shop'&&S.isOwner)return adminShopView();if(regBlocked())return maintenanceView();return f.apply(this,arguments);})(shell);
 go=(f=>function(v){if(v!==S.view){admMenuOpen=false;if(ADM_EXTRA.includes(v))ADMX.loaded[v]=false;}if(ADM_PAGES.includes(v)&&S.view!==v){if(!ADM_VIEWS.includes(S.view))ADM.seen=0;ADM.act='';ADM.ask=null;}if(v==='admin-help'&&S.view!=='admin-help'){ADMH.seen=0;ADMH.act='';ADMH.ask=null;}if(v==='admin-inbox'&&S.view!=='admin-inbox'){ADMH.seen=0;ADMI.act='';ADMI.ask=null;ADMI.st=null;}if(v==='help'&&S.view!=='help')supReset();return f.apply(this,arguments);})(go);
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;
-  if(a==='admin-open'){e.preventDefault();go(S.isOwner?'admin':'admin-reports');return;}
+  if(a==='admin-open'){e.preventDefault();go(admOpenAt());return;}
   if(a==='adm-tab'){e.preventDefault();if(el.dataset.v==='admin-players'&&S.isOwner){ADMX.player=null;ADMX.menu=false;}go(el.dataset.v);const m=document.getElementById('adm-main');if(m)m.focus({preventScroll:true});return;}
   if(a==='adm-menu-open'){admMenuOpen=true;admShowMenu();return;}
   if(a==='adm-menu-close'){admHideMenu();return;}
@@ -610,28 +609,6 @@ async function adminNoteSave(uid,drop){
   }
   catch(e){ADMX.noteMsg=(drop?'The note was not deleted: ':'The note was not saved: ')+(e.message||e.code||'unknown error');}
   ADMX.noteBusy=false;render();
-}
-/* ── admin: the banknote design guide, every part of the note system side by side (a specimen nation that has
-   opened every era) ── */
-function cuGuideHTML(){
-  const me=S.nation||{name:'Specimen',leader:'Leader',capital:'Capital',seed:1};
-  const n=Object.assign({},me,{cities:(Array.isArray(me.cities)?me.cities:[]).concat(Array(8).fill({c:-1})),sp:Object.assign({},me.sp,{moon:(me.sp&&me.sp.moon)||{}}),founded:me.founded||Date.now()-30*DAY});
-  const base=cuOf(n),W=(note,o)=>cuNoteSVG(n,Object.assign({},base,{note:Object.assign({},base.note,note)}),Object.assign({lite:1,cls:'cu-note-g'},o||{}));
-  const fig=(svg,cap)=>`<figure class="cug-f">${svg}<figcaption class="hint">${cap}</figcaption></figure>`;
-  const sec=(h,lede,body)=>`<section class="adst-sec"><h2 class="h2">${h}</h2><p class="hint">${lede}</p><div class="cug-grid">${body}</div></section>`;
-  const tok=e=>{const T=cuTok(n,{note:Object.assign({},base.note,{era:e})},base.note.den,base.note.den);return `<div class="cug-tok"><b>${esc(CU_ERAS[e])}</b> ${['c1','c2','vc','pin','rule','ink'].map(k=>`<span class="cug-sw" style="background:${T[k]}" title="${k} ${T[k]}"></span>`).join('')}<span class="hint">${esc(T.F.t.split(',')[0])} · ${esc(T.F.d.split(',')[0])}</span></div>`;};
-  const legi=['#1D6A5C','#808080','#C9961A','#7FA7C9','#F2D27A','#2D3E6B'].map(h=>{const L=cuLegible(h);return `<tr><td><span class="cug-sw" style="background:${h}"></span> ${h}</td><td class="num">${cuContrast(h,L.ink).toFixed(1)}</td><td><span class="cug-sw" style="background:${L.c1}"></span> ${L.c1}</td><td class="num">${cuContrast(L.c1,L.ink).toFixed(1)}</td></tr>`;}).join('');
-  return `<h1 class="h1">Banknote design guide</h1><p class="lede">Every part of the banknote system, drawn for ${esc(me.name||'a specimen nation')} with every era opened. Check new art here before it ships.</p>
-  ${sec('Layers','A note is built in six named layers, each drawn by one part of the kit (CU_KIT). Each picture adds one.',CU_LAYERS.map((k,i)=>fig(W({},{only:CU_LAYERS.slice(0,i+1)}),`+ ${k}`)).join(''))}
-  ${sec('Layouts','Where the parts go.',Object.entries(CU_LAYS).map(([k,l])=>fig(W({lay:k}),l)).join(''))}
-  ${sec('Eras','Inks, paper and type. Art Deco opens with three cities, Polymer with six or after two weeks, Futurist on the Moon.',Object.entries(CU_ERAS).map(([k,l])=>fig(W({era:k}),l)).join(''))}
-  ${sec('Tokens','The colours and typefaces each era gives the same design: ground, second colour, vignette paper, engraving ink, rule and text ink.',`<div class="cug-toks">${Object.keys(CU_ERAS).map(tok).join('')}</div>`)}
-  ${sec('Denominations','Colour, size and tactile marks rise with the value.',CU_DENOMS.map(v=>{const t=cuDenTier(v);return fig(W({},{den:v,mini:1}),`${v.toLocaleString('en-US')} · ${t.k} × ${t.sh}`);}).join(''))}
-  ${sec('Engravings','Every background pattern, including the nation’s own guilloché from its seed.',Object.entries(CU_PATS).map(([k,l])=>fig(W({pat:k}),esc(l))).join(''))}
-  ${sec('Presets','Style presets as the designer applies them.',Object.entries(CU_FLAV).map(([k,P])=>fig(W({c1:P.c1,c2:P.c2,pat:P.pat,lay:P.lay,era:P.era}),esc(P.nm))).join(''))}
-  ${sec('Backs','The back of each era: the register’s other half and the tactile marks.',Object.keys(CU_ERAS).map(e=>fig(cuNoteBackSVG(n,Object.assign({},base,{note:Object.assign({},base.note,{era:e})}),{lite:1,cls:'cu-note-g'}),esc(CU_ERAS[e]))).join(''))}
-  ${sec('Legibility','The ground is nudged until the value is at least 4.5 : 1 against its ink.',`<div class="tbl-wrap" style="grid-column:1/-1"><table class="tbl"><thead><tr><th>Chosen</th><th class="num">Contrast</th><th>Printed</th><th class="num">Contrast</th></tr></thead><tbody>${legi}</tbody></table></div>`)}
-  <p class="hint">Cache: ${CU_MEMO.size} of 80 drawn notes kept.</p>`;
 }
 function adminExtraView(v){
   if(!ADMX.loaded[v]&&!ADMX.busy)setTimeout(()=>adminExtraLoad(v),0);

@@ -1,6 +1,6 @@
 # The bug desk
 
-The admin portal's **Bug reports** page (World › Bug reports, just below Statistics) is a service desk for the bug and edict reports
+The admin portal's **Bug reports** page (Today › Bug reports, just below the Overview, and again under Support) is a service desk for the bug and edict reports
 players send from the Report a bug page, and for the Forbidden Reach's test reports. It is laid out the way IT service
 desks such as Halo ITSM are: saved views on the left, one compact table of tickets, and the ticket you open beside it.
 

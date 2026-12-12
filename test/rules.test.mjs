@@ -688,6 +688,17 @@ test("a staff member's portal clock: their own, or an admin's to set; players ne
   await assertFails(adm.doc('staffPrefs/adm').set({ tz: '', t: Date.now() }));
   await assertFails(adm.doc('staffPrefs/adm').set({ tz: 'x'.repeat(65), t: Date.now() }));
   await assertFails(adm.doc('staffPrefs/adm').set({ tz: 'UTC', t: 'now' }));
+  /* the pages pinned to the top of the portal's menu go in the same record, with or without a clock */
+  const pins = ['admin-stats', 'admin-bugs', 'admin-reports'];
+  await assertSucceeds(adm.doc('staffPrefs/adm').set({ tz: 'UTC', pin: pins, t: Date.now() }));
+  await assertSucceeds(mo.doc('staffPrefs/mo').set({ pin: ['admin-reports'], t: Date.now() }));  // a moderator's own, no clock
+  await assertFails(mo.doc('staffPrefs/adm').set({ pin: pins, t: Date.now() }));                // never another's
+  await assertFails(adm.doc('staffPrefs/adm').set({ pin: Array(9).fill('admin'), t: Date.now() }));  // eight at most
+  await assertFails(adm.doc('staffPrefs/adm').set({ pin: ['x'.repeat(401)], t: Date.now() }));  // short names
+  await assertFails(adm.doc('staffPrefs/adm').set({ pin: 'admin-stats', t: Date.now() }));      // a list
+  await assertFails(adm.doc('staffPrefs/adm').set({ pin: [1, 2], t: Date.now() }));            // of names
+  await assertFails(adm.doc('staffPrefs/adm').set({ pin: ['<b>Stats</b>'], t: Date.now() }));   // page names, nothing else
+  await assertFails(as('bob').doc('staffPrefs/bob').set({ pin: pins, t: Date.now() }));         // a player has no menu to pin
   await assertSucceeds(as('bob').doc('staffPrefs/bob').delete());                          // anyone clears their own
   await assertFails(as('bob').doc('staffPrefs/adm').delete());
   await assertSucceeds(adm.doc('staffPrefs/mo').delete());

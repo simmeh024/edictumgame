@@ -1,4 +1,4 @@
-/* ───────── the admin portal: Game content › Colloquium Conditorum ─────────
+/* ───────── the admin portal: Events › Colloquium (AMA) ─────────
    Create a session (the next numeral is the server's), prepare it, preview its proclamations and its notice, announce
    it for a time or open it now, extend or close it, archive it with a concluding statement; check every chat has each
    proclamation and deliver one again (the same lines, never a second); the questions waiting for an answer, and the
@@ -16,7 +16,7 @@ async function ccaCall(d,ok){
 }
 function ccaView(){
   ccListen();
-  const head=`<p class="eyebrow">Admin portal · Game content</p><h1 class="display">Colloquium Conditorum</h1>
+  const head=`<p class="eyebrow">Admin portal · Events</p><h1 class="display">Colloquium Conditorum</h1>
     <p class="lede">The official developer AMA. Prepare a session, announce it or open it, and every ruler in every region hears of it: a SYSTEM proclamation in each region’s chat, the world chat and the French chat, and a notice pinned in every player’s bell until they read it. Sessions are numbered by the server, in order.</p>
     <div class="row"><button type="button" class="btn ghost" data-act="go" data-v="colloquium">Open the Colloquium page</button></div>`;
   if(!S.db)return admShell('admin-colloquium',head+'<div class="info">This page needs a connection.</div>');
