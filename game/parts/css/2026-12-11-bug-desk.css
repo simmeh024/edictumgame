@@ -5,7 +5,6 @@
 .dk-act{margin:0 0 10px}
 .dk-wrap{container:dk/inline-size}
 .dk{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;align-items:start}
-.dk.has-tk{grid-template-columns:190px minmax(0,1fr) minmax(0,1.15fr)}
 .dk-views{display:flex;flex-direction:column;gap:2px;position:sticky;top:12px}
 .dk-v{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:36px;padding:6px 10px;border:0;border-radius:6px;background:none;color:var(--ink-2);font:inherit;font-size:14px;text-align:left;cursor:pointer}
 .dk-v:hover{background:var(--sheet-2);color:var(--ink)}
@@ -24,7 +23,6 @@
 .dk-colpick-b label{display:flex;gap:8px;align-items:center;font-size:14px}
 .dk-count{margin:0 0 6px}
 .dk-tw{border:1px solid var(--rule-2);border-radius:6px;background:var(--sheet);overflow-x:auto}
-.dk.has-tk .dk-c-area,.dk.has-tk .dk-c-age,.dk.has-tk .dk-c-ut,.dk.has-tk .dk-c-src{display:none}
 .dk-t{width:100%;border-collapse:collapse;font-size:14px}
 .dk-t th{padding:0;background:var(--sheet-2);border-bottom:1px solid var(--rule-2);text-align:left;vertical-align:bottom}
 .dk-sort{display:block;width:100%;padding:8px 10px;border:0;background:none;color:var(--ink-2);font:600 12px/1.3 var(--f-body);letter-spacing:.02em;text-align:left;white-space:nowrap;cursor:pointer}
@@ -61,12 +59,7 @@
 .dk-pr-normal{--pc:#2f6fd6}
 .dk-pr-low{--pc:#8a9590}
 .dk-pr-none{--pc:var(--rule-2);color:var(--ink-2);font-weight:400}
-/* the open ticket */
-.dk-pane{container:dkp/inline-size;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;overscroll-behavior:contain}
-.dk-tk.adm-rep{padding:14px 16px}
-.dk-tk-nav{display:flex;align-items:center;gap:6px;margin:0 0 8px}
-.dk-tk-nav .hint{margin:0 0 0 auto}
-.dk-back{display:none}
+/* the open ticket (its window: at the end) */
 .dk-tk-id{margin:0}
 .dk-tk-h h2{margin:2px 0 6px;font-size:20px;line-height:1.25;outline:none}
 .dk-pills{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0}
@@ -76,7 +69,6 @@
 .dk-more summary{list-style:none}
 .dk-more summary::-webkit-details-marker{display:none}
 .dk-more-b{position:absolute;left:0;top:calc(100% + 4px);z-index:20;display:grid;gap:6px;min-width:200px;padding:8px;border:1px solid var(--rule-2);border-radius:6px;background:var(--sheet);box-shadow:0 6px 18px rgba(0,0,0,.12)}
-.dk-tk-b{display:grid;gap:16px}
 .dk-side{padding:10px 12px;border:1px solid var(--rule);border-radius:6px;background:var(--sheet-2)}
 .dk-props{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:center;margin:0}
 .dk-props dt{font-size:12.5px;font-weight:600;color:var(--ink-2)}
@@ -95,11 +87,8 @@
 .dk-keys dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:14px}
 .dk-keys dd{margin:0}
 .dk-keys kbd{font:12px var(--f-mono);padding:1px 6px;border:1px solid var(--rule-2);border-radius:4px;background:var(--sheet-2)}
-@container dkp (min-width:640px){.dk-tk-b{grid-template-columns:minmax(0,1fr) 230px}.dk-side{align-self:start;position:sticky;top:0}}
-/* narrower: the views go above in a row; narrower still, an open ticket takes the table's place */
-@container dk (max-width:1240px){.dk.has-tk{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}.dk.has-tk .dk-views{grid-column:1/-1;position:static;flex-direction:row;overflow-x:auto;padding-bottom:4px}.dk.has-tk .dk-v{width:auto;flex:none}}
+/* narrower: the views go above in a row */
 @container dk (max-width:760px){.dk{grid-template-columns:minmax(0,1fr)}.dk-views{position:static;flex-direction:row;overflow-x:auto;padding-bottom:4px}.dk-v{width:auto;flex:none}}
-@container dk (max-width:900px){.dk.has-tk{grid-template-columns:minmax(0,1fr)}.dk.has-tk .dk-list,.dk.has-tk .dk-views{display:none}.dk.has-tk .dk-pane{position:static;max-height:none;overflow:visible}.dk.has-tk .dk-back{display:inline-flex}}
 @container dk (max-width:560px){.dk-t thead{display:none}.dk-t,.dk-t tbody,.dk-t tr,.dk-t td{display:block}.dk-r{display:grid!important;grid-template-columns:auto 1fr;gap:2px 8px;padding:8px 10px;border-bottom:1px solid var(--rule)}.dk-t td{padding:0;border:0}.dk-r .dk-c-ti{grid-column:1/-1;order:-1}.dk-r td:empty{display:none}}
 
 /* part 2: the timeline and the composer */
@@ -131,8 +120,6 @@
 .dk-pnote{white-space:pre-wrap;overflow-wrap:anywhere}
 
 /* part 3: the team */
-.dk-c-pick{width:28px;padding-right:0}
-.dk-c-pick input{width:16px;height:16px;margin:0;vertical-align:middle;cursor:pointer}
 .dk-r.picked{background:color-mix(in srgb,var(--accent) 10%,var(--sheet))}
 .dk-eye-i{margin-left:6px;font-size:12px;cursor:help}
 .dk-peers{margin:4px 0 0;font-size:13px;color:var(--ink-2)}
@@ -150,7 +137,65 @@
 .dk-pb h3{font-size:15px;margin:16px 0 4px}
 .dk-pb ol,.dk-pb ul{margin:0;padding-left:20px;display:grid;gap:4px}
 .dk-role{margin-top:10px}
-/* on a wide screen the list stays beside the ticket: a × closes it (Esc too); narrow, ← All tickets does */
-.dk-x{font-size:17px;line-height:1;padding:2px 9px}
-.dk-tk-nav .dk-back+.dk-x{margin-left:auto}
-@container dk (max-width:900px){.dk.has-tk .dk-x{display:none}}
+
+/* the open ticket in a large window over the list (2026-12-12). ← Back, ×, Esc or a click beside the window returns
+   to the list, on the ticket's own row. On a big screen the conversation and the details scroll on their own */
+html:has(.dk-win){overflow:hidden}
+.dk-win{position:fixed;inset:0;z-index:56;display:grid;place-items:center;padding:20px}
+.dk-scrim{position:absolute;inset:0;z-index:0;border:0;padding:0;background:rgb(6 14 13/.6);cursor:pointer}
+.dk-pane{position:relative;z-index:1;container:dkp/inline-size;width:min(1320px,100%);height:100%;overflow:auto;overscroll-behavior:contain;background:var(--sheet);border:1px solid var(--rule-2);border-radius:12px;box-shadow:0 24px 64px rgb(0 0 0/.38)}
+.dk-tk.adm-rep{margin:0;padding:0 22px 22px;border:0;border-radius:0;background:none}
+.dk-tk-nav{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:6px;margin:0 -22px 14px;padding:10px 22px;background:var(--sheet);border-bottom:1px solid var(--rule)}
+.dk-back{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.dk-pos{margin:0 4px 0 auto;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dk-back+.dk-x{margin-left:auto}
+.dk-x{font-size:18px;line-height:1;padding:3px 10px}
+.dk-tk .dk-keys{margin:0 0 14px}
+.dk-tk-h h2{font-size:22px}
+.dk-tk .dk-acts{margin:12px 0 0;padding:0 0 14px;border:0}
+.dk-tk .dk-act{margin:0 0 12px;padding:6px 10px;border-left:3px solid var(--accent);border-radius:4px;background:var(--accent-soft);color:var(--ink)}
+.dk-tk-b{display:grid;gap:18px;padding-top:16px;border-top:1px solid var(--rule)}
+.dk-tk-main{min-width:0}
+.dk-side{padding:14px 16px;border:1px solid var(--rule);border-radius:8px;background:var(--sheet-2)}
+@container dkp (min-width:760px){.dk-tk-b{grid-template-columns:minmax(0,1fr) 300px;align-items:start}}
+@media (min-width:1000px) and (min-height:640px){
+  .dk-pane{overflow:hidden}
+  .dk-tk.adm-rep{display:flex;flex-direction:column;height:100%;padding-bottom:0}
+  .dk-tk>*{flex:none}
+  .dk-tk-nav{position:static}
+  .dk-tk-b{flex:1 1 auto;min-height:0;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:minmax(0,1fr);gap:0;margin:0 -22px;padding:0;align-items:stretch}
+  .dk-tk-main{min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px 22px 24px}
+  .dk-side{min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px 20px 24px;border:0;border-left:1px solid var(--rule);border-radius:0}
+}
+@media (max-width:640px){
+  .dk-win{padding:0}
+  .dk-pane{border:0;border-radius:0}
+  .dk-tk.adm-rep{padding:0 14px 18px}
+  .dk-tk-nav{margin:0 -14px 12px;padding:8px 14px}
+}
+/* the details at the side: each label above its field, so the fields have the panel's width */
+.dk-side .dk-props{grid-template-columns:minmax(0,1fr);gap:0;align-items:stretch}
+.dk-side .dk-props dt{margin:14px 0 5px;font-size:12px;letter-spacing:.02em}
+.dk-side .dk-props dt:first-child{margin-top:0}
+.dk-side .dk-props dd .hint{margin:5px 0 0;font-size:12.5px;line-height:1.45}
+.dk-side .dk-h3{margin:18px 0 8px;padding-top:14px;border-top:1px solid var(--rule)}
+.dk-st-q{flex-wrap:nowrap}
+.dk-props .dk-st-q .input,.dk-props .dk-pr .input{flex:1 1 auto;width:auto;min-width:0}
+.dk-st-q .btn,.dk-pr .btn{flex:none}
+/* back on the list: the ticket's row keeps a mark, and lights up as the window closes */
+.dk-r.flash td,.dk-card.flash{animation:dk-flash 1.8s ease-out}
+@keyframes dk-flash{0%,35%{background-color:color-mix(in srgb,var(--accent) 32%,var(--sheet))}}
+@media (prefers-reduced-motion:reduce){.dk-r.flash td,.dk-card.flash{animation:none}}
+
+/* tick boxes drawn in the desk's own colours, light or dark, lined up in the head and the rows */
+.dk-c-pick{width:38px;padding-right:0}
+.dk-t th.dk-c-pick{padding:0 0 0 10px;vertical-align:middle}
+.dk-pick,.dk-pick-all,.dk-colck{appearance:none;-webkit-appearance:none;flex:none;display:inline-grid;place-content:center;width:18px;height:18px;margin:0;border:1.5px solid var(--ink-3);border-radius:4px;background:var(--sheet);vertical-align:middle;cursor:pointer;transition:background-color .12s,border-color .12s}
+.dk-pick::before,.dk-pick-all::before,.dk-colck::before{content:"";width:9px;height:5px;border:solid var(--accent-ink);border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg) scale(0);transition:transform .12s}
+.dk-pick:hover:not(:disabled),.dk-pick-all:hover:not(:disabled),.dk-colck:hover{border-color:var(--ink-2)}
+.dk-pick:checked,.dk-pick-all:checked,.dk-pick-all:indeterminate,.dk-colck:checked{border-color:var(--accent);background:var(--accent)}
+.dk-pick:checked::before,.dk-pick-all:checked::before,.dk-colck:checked::before{transform:translateY(-1px) rotate(-45deg) scale(1)}
+.dk-pick-all:indeterminate::before{width:8px;height:0;border-width:0 0 2px;transform:none}
+.dk-pick:focus-visible,.dk-pick-all:focus-visible,.dk-colck:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.dk-pick-all:disabled{opacity:.4;cursor:default}
+@media (prefers-reduced-motion:reduce){.dk-pick,.dk-pick-all,.dk-colck,.dk-pick::before,.dk-pick-all::before,.dk-colck::before{transition:none}}

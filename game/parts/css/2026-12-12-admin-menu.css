@@ -1,0 +1,60 @@
+/* the admin portal's menu, sorted by job (game/parts/js/2026-12-12-admin-menu.js): the top (name, role, the search box)
+   and the foot (the clock, the way back) stay put while the links scroll between them; rows a little tighter on a
+   desktop (a phone keeps its 44px touch targets); groups that fold; a star to pin a page; grey and red counts */
+.adm-sidebar[open]{display:flex;flex-direction:column;overflow:hidden}
+@media (min-width:901px){.adm-sidebar{height:calc(100dvh - 40px);padding:18px 10px 12px}}
+.adm-side-top,.adm-side-foot{flex:none}
+.adm-side-top .adm-brand{margin:0 4px 14px}
+.adm-side-foot{margin-top:6px;padding-top:12px;border-top:1px solid var(--rule)}
+.adm-side-foot .adm-tz{margin:0 6px}
+.adm-side-foot .adm-return{margin-top:12px}
+.adm-sidebar .adm-nav{flex:1 1 auto;min-height:120px;align-content:start;overflow-y:auto;overscroll-behavior:contain;gap:14px;margin:0 -4px;padding:2px 4px 10px;scrollbar-width:thin}
+.adm-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* finding a page */
+.adm-find{position:relative;margin:0 2px 14px}
+.adm-find .input{width:100%;min-height:36px;padding:6px 32px 6px 10px;font-size:14px;box-sizing:border-box}
+.adm-find kbd{position:absolute;right:8px;top:50%;transform:translateY(-50%);min-width:18px;padding:0 5px;border:1px solid var(--rule);border-radius:3px;color:var(--ink-3);font:600 11px/18px var(--f-mono);text-align:center;pointer-events:none}
+.adm-find .input:focus+kbd,.adm-find .input:not(:placeholder-shown)+kbd{display:none}
+.adm-nav-none{margin:4px 8px}
+
+/* groups and their headings */
+.adm-nav-group{gap:0;align-content:start}
+.adm-nav-group[hidden],.adm-nav-row[hidden]{display:none}
+.adm-nav-links{display:grid;gap:1px;align-content:start}
+.adm-nav-label{margin:0 4px 4px}
+.adm-nav-gh{display:flex;align-items:center;gap:8px;width:100%;min-height:24px;margin:0;padding:2px 6px;border:0;border-radius:4px;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;text-align:left;cursor:pointer}
+.adm-nav-gh:hover{background:var(--sheet-2);color:var(--ink)}
+.adm-nav-gh:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.adm-nav-gl{flex:1;min-width:0}
+.adm-nav-gh .chip{margin:0;font-size:10px;letter-spacing:0}
+.adm-nav-chev{flex:none;width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.adm-nav-group.shut .adm-nav-chev{transform:rotate(-90deg)}
+.adm-nav-group:not([data-g="pinned"]):not(:first-child) .adm-nav-label{padding-top:2px}
+.adm-nav-pinned{padding-bottom:12px;border-bottom:1px dashed var(--rule)}
+.adm-nav-label:not(:has(button)){padding:2px 6px;margin-left:4px}
+
+/* the rows: the link, and a star over its right end */
+.adm-nav-row{position:relative;display:flex;align-items:center}
+.adm-nav-row>a{flex:1;min-width:0;padding-right:32px}
+@media (min-width:901px){
+  .adm-nav-row>a{min-height:34px;padding-top:5px;padding-bottom:5px;gap:9px}
+  .adm-nav .adm-nav-ic svg{width:18px;height:18px}
+}
+.adm-pin{position:absolute;right:3px;top:50%;display:grid;place-items:center;width:26px;height:26px;margin:0;padding:0;transform:translateY(-50%);border:0;border-radius:4px;background:none;color:var(--ink-3);cursor:pointer;opacity:0}
+.adm-pin svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linejoin:round}
+.adm-pin[aria-pressed="true"] svg{fill:currentColor}
+.adm-nav-row:hover .adm-pin,.adm-pin:focus-visible{opacity:1}
+.adm-pin:hover{background:var(--sheet-2);color:var(--ink)}
+.adm-pin:focus-visible{outline:2px solid var(--accent);outline-offset:0}
+.adm-nav-row>a[aria-current="page"]+.adm-pin{color:var(--paper)}
+.adm-nav-row>a[aria-current="page"]+.adm-pin:hover{background:none;color:var(--paper)}
+.adm-nav-row:has(>a:hover) .adm-pin{opacity:1}
+.adm-nav-pinned .adm-pin{opacity:.55}
+@media (hover:none){.adm-pin{opacity:.5}.adm-find kbd{display:none}}
+
+/* counts: grey for a figure that is not work, red for work that has waited more than a day */
+.adm-nav .chip.adm-c-info{border-color:var(--rule);color:var(--ink-3)}
+.adm-nav .chip.adm-c-late{border-color:var(--down);color:var(--down);background:color-mix(in srgb,var(--down) 12%,transparent)}
+.adm-nav a[aria-current="page"] .chip.adm-c-late{border-color:currentColor;color:inherit;background:none}
+@media (prefers-reduced-motion:reduce){.adm-nav-chev{transition:none}}

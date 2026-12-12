@@ -1,6 +1,6 @@
 # The bug desk
 
-The admin portal's **Bug reports** page (World › Bug reports, just below Statistics) is a service desk for the bug and edict reports
+The admin portal's **Bug reports** page (Today › Bug reports, just below the Overview, and again under Support) is a service desk for the bug and edict reports
 players send from the Report a bug page, and for the Forbidden Reach's test reports. It is laid out the way IT service
 desks such as Halo ITSM are: saved views on the left, one compact table of tickets, and the ticket you open beside it.
 
@@ -29,8 +29,7 @@ The left column lists views, each with the number of tickets in it:
 | Closed, All tickets | as named |
 | Known bugs | the public Known bugs list (add, edit, link), which used to sit above the queue |
 
-On a narrower screen the views move into a row above the table, and an open ticket takes the table's place, with
-**← All tickets** to go back.
+On a narrower screen the views move into a row above the table.
 
 ### The table
 
@@ -56,6 +55,14 @@ Two values of one field mean either (`pri:urgent pri:high`). Quotes keep words t
 opens the first ticket found.
 
 ### The ticket
+
+A ticket opens in a large window over the list (since 12 Dec 2026; it used to sit beside the table). The list
+waits behind it, dimmed and out of reach (`inert`), and Tab stays inside the window. **← Back to the list** (or to
+the board, the dashboard…), **×**, **Esc** or a click beside the window closes it on the ticket's own row: brought into
+view, focused, lit for a moment and marked as the last one opened. In a box, the first **Esc** leaves the box (the draft
+is kept) and the second goes back. ↑ ↓ (or j / k) move to the next ticket of the list without closing the window. On a
+screen at least 1000 × 640 the conversation and the side panel scroll on their own; smaller, the whole window scrolls,
+and on a phone it fills the screen. The side panel puts each label above its field.
 
 A header bar with the number, title, status, priority and owner; one row of actions (Reply, Private note, Take it,
 Resolve, Close, and under More: Inspect the player, Add to known bugs, Delete); then the report, its screenshot

@@ -105,12 +105,15 @@ try {
 
   /* an heir among the candidates */
   const gname = (await prov()).l.find(q => q.id === id1).g.nm, sur = gname.split(' ').slice(1).join(' ');
+  /* an heir given the same first name is 'the Younger' (0390-provinces.js), after the surname: CI group 8, 12 Dec 2026,
+     'Duke Zoltan Nakamura the Younger' failed endsWith('Nakamura') */
+  const line = nm => String(nm || '').replace(/ the Younger$/, '').endsWith(sur);
   await page.click('#prv-pk-g'); await sleep(300);
   const c0 = await txt('#prv-cands-g .cand b');
-  check('the first candidate is the heir, with the same surname', !!c0 && c0.endsWith(sur) && /Heir of/.test(await txt('#prv-cands-g .cand') || ''), c0);
+  check('the first candidate is the heir, with the same surname', !!c0 && line(c0) && /Heir of/.test(await txt('#prv-cands-g .cand') || ''), c0);
   await page.click('#prv-ap-g-0'); await sleep(300);
   const g1 = (await prov()).l.find(q => q.id === id1);
-  check('appointing the heir keeps the line, and remembers the last one', g1.g.h === gname && g1.pg === gname && g1.g.nm.endsWith(sur), JSON.stringify({ g: g1.g.nm, h: g1.g.h, pg: g1.pg }));
+  check('appointing the heir keeps the line, and remembers the last one', g1.g.h === gname && g1.pg === gname && line(g1.g.nm), JSON.stringify({ g: g1.g.nm, h: g1.g.h, pg: g1.pg }));
 
   /* one duchy of its own: a principality in all but name */
   await page.selectOption('#prv-ltq', 'prince'); await sleep(300);
