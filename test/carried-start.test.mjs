@@ -13,7 +13,8 @@ import { gameSource } from '../game/source.mjs';
 
 const src = gameSource();
 const piece = (from, to) => { const i = src.indexOf(from), j = src.indexOf(to, i + from.length); assert.ok(i > 0 && j > i, from); return src.slice(i, j); };
-const START = piece('  S.nation=OBS?obsNation():PV?null:loadLocal();', '\n  S.draft=');
+/* up to the founding form's draft (made later for a returning player since 12 Dec 2026, draftLater) */
+const START = piece('  S.nation=OBS?obsNation():PV?null:loadLocal();', '\n  const draft0=');
 const SYNC = piece('async function syncOwnNation(', '\n/* A save was refused and the server holds no record');
 const REBASE = piece('function rebaseActs(remote){', '\n  const m=clone(remote)');
 
