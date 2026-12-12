@@ -539,7 +539,7 @@ function xpTeam2(n,now,b,t){
   else if(e){txt=`is bound for ${esc(xpThe(e.s))}, back in <b data-live="exp" data-t="${e.t1}">${fmtDur(e.t1-now)}</b>.`;bar=`<span class="bar exp-bar"><i data-live="expbar" data-s="${e.t0}" data-d="${e.t1}" style="width:${clamp((now-e.t0)/Math.max(1,e.t1-e.t0)*100,0,100).toFixed(1)}%"></i></span>`;}
   else if(expFree(n)===t){txt=b?`is at base camp. Best odds nearby: ${esc(xpThe(b.si))}, <b>${b.o.find}% to find it</b>.`:'is at base camp, with nowhere within reach to go.';act=b?xpSendTo(b):'';}
   else txt=`is at base camp, and sets out once the ${t===3?'other teams have':'first team has'} gone.`;
-  return `<div class="xp-t2"><p class="xp-t2-x"><b>The ${nm} team</b> ${txt}</p>${bar}${act?`<div class="xp-acts">${act}</div>`:''}</div>`;
+  return `<div class="xp-team"><p class="xp-t2-x"><b>The ${nm} team</b> ${txt}</p>${bar}${act?`<div class="xp-acts">${act}</div>`:''}</div>`;
 }
 /* the die's faces as a strip, coloured by outcome, with a pin on the face that came up */
 function xpTrack(runs,cls,face,eff,lab){

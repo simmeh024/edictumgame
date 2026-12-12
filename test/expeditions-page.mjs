@@ -211,15 +211,20 @@ try {
   await S(op, () => { window.__game.S.xpMore = false; window.__game.render(); });
   /* a second team, and supply depots at gold, so that wherever the test nation settled there are two places to go */
   await o.edit(n => { n.xu = Object.assign({}, n.xu, { team: 1, depots: 5 }); });
-  check('second team: the card names both teams', await S(op, () => /Your expeditions/.test(document.querySelector('.xp-exp .xp-hd').textContent) && !!document.querySelector('.xp-t2')));
+  check('second team: the card names both teams', await S(op, () => /Your expeditions/.test(document.querySelector('.xp-exp .xp-hd').textContent) && !!document.querySelector('.xp-team')));
   await op.click('.xp-exp .xp-acts [data-act="exp-send"]'); await sleep(300);
-  check('second team: the first sets out, the second offers the next best', await S(op, () => !!window.__game.S.nation.exp && !!document.querySelector('.xp-t2 [data-act="exp-send"]')));
-  await op.click('.xp-t2 [data-act="exp-send"]'); await sleep(300);
+  check('second team: the first sets out, the second offers the next best', await S(op, () => !!window.__game.S.nation.exp && !!document.querySelector('.xp-team [data-act="exp-send"]')));
+  await op.click('.xp-team [data-act="exp-send"]'); await sleep(300);
   check('second team: both out at once, to different places, and the shared half names both', await S(op, () => { const n = window.__game.S.nation; return !!n.exp && !!n.exp2 && n.exp.s !== n.exp2.s && Array.isArray(n.xb) && n.xb.length === 2; }));
+  /* VIT-E0I5Q: the line once shared its class with the fleeting odds colour (.xp-t2) and sat on a solid green band */
+  check('second team: its line sits on the plain card, with its bar showing', await S(op, () => {
+    const t = document.querySelector('.xp-team'), bar = t && t.querySelector('.exp-bar'), fill = bar && bar.querySelector('i');
+    const clear = c => c === 'transparent' || /^rgba\(.*,\s*0\)$/.test(c);
+    return !!fill && clear(getComputedStyle(t).backgroundColor) && getComputedStyle(fill).backgroundColor !== getComputedStyle(bar).backgroundColor; }));
   check('second team: with both out, the rumours say so', await S(op, () => /Both your teams are out/.test(document.querySelector('.xp-list').textContent)));
   await o.edit(n => { n.exp2.t0 -= 7200e3; n.exp2.t1 = Date.now() - 1000; });
-  check('second team: home first, with its own button', await S(op, () => !!document.querySelector('.xp-t2 [data-act="exp-report"][data-t="2"]')));
-  await op.click('.xp-t2 [data-act="exp-report"]');
+  check('second team: home first, with its own button', await S(op, () => !!document.querySelector('.xp-team [data-act="exp-report"][data-t="2"]')));
+  await op.click('.xp-team [data-act="exp-report"]');
   await until(() => S(op, () => !window.__game.S.expRolling && !!document.querySelector('.xp-stamp')), 6000);
   check('second team: its report says whose it is, and the first team is still out', await S(op, () => /The second team’s report/.test(document.querySelector('.xp-exp').textContent) && !!window.__game.S.nation.exp && !window.__game.S.nation.exp2));
   await op.evaluate(() => document.querySelector('.xu').scrollIntoView({ block: 'start' }));
