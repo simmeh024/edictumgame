@@ -880,14 +880,6 @@
   "group": 1
  },
  {
-  "suite": "flagcomp",
-  "name": "The flag competition, from entry to podium",
-  "script": "test:flagcomp-e2e",
-  "functions": true,
-  "fx": false,
-  "group": 10
- },
- {
   "suite": "government",
   "name": "Government page tabs",
   "script": "test:government",

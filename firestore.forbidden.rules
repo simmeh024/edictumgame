@@ -576,21 +576,8 @@ service cloud.firestore {
     match /cbPic/{id} { allow read: if frIn() && (resource.data.get('ch', false) != true || chanceryMember()); }
     match /cbPicD/{id} { allow read: if frIn() && (resource.data.get('ch', false) != true || chanceryMember()); }
 
-    // The flag competition (functions/flagcomp.js): a month's summary and, once judging has closed, its hall of every
-    // flag with its owner and score are public; the entries, whose they are and every rating stay with the server,
-    // so nobody sees whose flag they are scoring or a score before the end. Nothing is written from a browser.
-    match /flagc/{comp} {
-      allow read: if frIn() && (true);
-      allow write: if frIn() && (false);
-      match /hall/{eid} { allow read: if frIn() && (true); allow write: if frIn() && (false); }
-      match /flags/{eid} { allow read, write: if frIn() && (false); }
-      match /mine/{uid} { allow read, write: if frIn() && (false); }
-      match /votes/{uid} { allow read, write: if frIn() && (false); }
-      match /reps/{rid} { allow read, write: if frIn() && (false); }
-    }
-    // a design in progress, kept for the player's other devices through the civic op fcDraft
-    match /fcDraft/{uid} { allow read, write: if frIn() && (false); }
-    match /flagcTest/{id} { allow read, write: if frIn() && (false); }
+    // The monthly flag competition's records (flagc/{month}/…, fcDraft/{uid}) have been the server's alone since the
+    // competition was retired on 12 December 2026: no rule matches them, so no browser reads or writes them.
     // Certamen (functions/certamen.js): the plan of the seasons and each edition's summary are public; the gallery of
     // entries opens to everyone once voting starts (the summary's pub), without a name or anything else that says whose
     // an entry is; the hall of every entry with its owner and votes comes with the results. Whose an entry is, the

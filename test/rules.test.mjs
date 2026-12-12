@@ -1394,44 +1394,31 @@ test('the newspaper: press/ is read by everyone and written only by the server; 
   await assertSucceeds(as('mod', { admin: true }).doc(id).delete());
 });
 
-test('the flag competition: a month’s summary and its hall are public; the entries, whose they are and every rating are the server’s; nothing is written from a browser', async () => {
+test('the retired flag competition: its records and the Club months it gave are the server’s alone; nothing is read or written from a browser', async () => {
   await env.withSecurityRulesDisabled(async ctx => {
     const db = ctx.firestore();
-    await db.doc('flagc/2031-01').set({ n: 2, st: 'done', res: { top: [] } });
-    await db.doc('flagc/2031-01/hall/e1').set({ u: 'alice', nm: 'Aliceland', pl: 1 });
-    await db.doc('flagc/2031-01/flags/e1').set({ u: 'alice', fl: '{}', n: 0 });
-    await db.doc('flagc/2031-01/mine/alice').set({ e: 'e1' });
-    await db.doc('flagc/2031-01/votes/alice').set({ v: {} });
-    await db.doc('shopPrize/alice').set({ m: { 'fc-2031-01': 1 } });
-    await db.doc('flagcTest/clock').set({ skew: 0 });
+    await db.doc('flagc/2026-11').set({ n: 2, st: 'done', res: { top: [] } });
+    await db.doc('flagc/2026-11/hall/e1').set({ u: 'alice', nm: 'Aliceland', pl: 1 });
+    await db.doc('flagc/2026-11/flags/e1').set({ u: 'alice', fl: '{}', n: 0 });
+    await db.doc('flagc/2026-11/votes/alice').set({ v: {} });
+    await db.doc('fcDraft/alice').set({ fl: '{}', t: 1 });
+    await db.doc('shopPrize/alice').set({ m: { 'fc-2026-11': 1 } });
   });
-  await assertSucceeds(anon().doc('flagc/2031-01').get());
-  await assertSucceeds(anon().collection('flagc/2031-01/hall').get());
-  await assertSucceeds(as('bob').doc('flagc/2031-01/hall/e1').get());
   for (const who of [anon(), as('alice'), as('bob'), as('mod', { admin: true })]) {
-    await assertFails(who.doc('flagc/2031-01/flags/e1').get());
-    await assertFails(who.collection('flagc/2031-01/flags').get());
-    await assertFails(who.doc('flagc/2031-01/mine/alice').get());
-    await assertFails(who.doc('flagc/2031-01/votes/alice').get());
-    await assertFails(who.doc('shopPrize/alice').get());
-    await assertFails(who.doc('flagcTest/clock').get());
-    await assertFails(who.doc('flagc/2031-01/reps/e1~bob').get());
-    await assertFails(who.collection('flagc/2031-01/reps').get());
+    await assertFails(who.doc('flagc/2026-11').get());
+    await assertFails(who.collection('flagc/2026-11/hall').get());
+    await assertFails(who.doc('flagc/2026-11/hall/e1').get());
+    await assertFails(who.doc('flagc/2026-11/flags/e1').get());
+    await assertFails(who.doc('flagc/2026-11/votes/alice').get());
     await assertFails(who.doc('fcDraft/alice').get());
+    await assertFails(who.doc('shopPrize/alice').get());
   }
-  /* reports and drafts go through the civic ops only, even one's own */
-  await assertFails(as('alice').doc('fcDraft/alice').set({ fl: '{}', t: 1 }));
-  await assertFails(as('bob').doc('flagc/2031-01/reps/e1~bob').set({ e: 'e1', by: 'bob', why: 'hate' }));
   for (const who of [as('alice'), as('mod', { admin: true })]) {
-    await assertFails(who.doc('flagc/2031-01').set({ n: 99 }, { merge: true }));
-    await assertFails(who.doc('flagc/2031-02').set({ n: 1 }));
-    await assertFails(who.doc('flagc/2031-01/hall/e1').set({ pl: 1 }, { merge: true }));
-    await assertFails(who.doc('flagc/2031-01/hall/e1').delete());
-    await assertFails(who.doc('flagc/2031-01/flags/e2').set({ u: 'alice', fl: '{}', n: 0 }));
-    await assertFails(who.doc('flagc/2031-01/votes/alice').set({ v: { e1: '55555' } }));
-    await assertFails(who.doc('flagc/2031-01/mine/alice').delete());
+    await assertFails(who.doc('flagc/2026-11').set({ n: 99 }, { merge: true }));
+    await assertFails(who.doc('flagc/2026-12').set({ n: 1 }));
+    await assertFails(who.doc('flagc/2026-11/hall/e1').delete());
+    await assertFails(who.doc('fcDraft/alice').set({ fl: '{}', t: 2 }));
     await assertFails(who.doc('shopPrize/alice').set({ m: { x: 1 } }));
-    await assertFails(who.doc('flagcTest/clock').set({ skew: 1 }));
   }
 });
 

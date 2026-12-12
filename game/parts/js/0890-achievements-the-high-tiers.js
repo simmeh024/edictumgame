@@ -2,9 +2,9 @@
    Long hauls on counts the game already keeps, a step or two above their Gold: chat lines and board posts (aTP,
    aCbPosts, from round four), the Assembly, the museum, expeditions, trade, spies and covert operations (one at most
    every CV_GAP, eight hours, so 1,500 is more than a year's work), gold medals, Flock, the passport, the flag
-   competition, briefings, land claims and rare desk tasks. Here, after the alliance and flag sections, so alDays and
-   flcPlaces exist. Each pays land credits of its own (ACH_TIER_LC) as well as prestige; the Obsidian ones are secret
-   until earned (OBS_HINT), as every Obsidian is. */
+   competition (retired since: old, shown only to holders), briefings, land claims and rare desk tasks. Here, after the
+   alliance and flag sections, so alDays and flcPlaces exist. Each pays land credits of its own (ACH_TIER_LC) as well
+   as prestige; the Obsidian ones are secret until earned (OBS_HINT), as every Obsidian is. */
 /* Platinum */
 achDef('dip','dip-ch5000','p','Voice of the Region','Send 5,000 lines in the chat. People know your typing from the next room.',5000,x=>aTP(x,'rch'));
 achDef('dip','dip-cbp500','p','Leader Writer','Write 500 posts on the Community Board, topics and replies together.',500,aCbPosts);
@@ -21,8 +21,8 @@ achDef('spy','cov-200','p','Station Director','Carry out 200 covert operations.'
 achDef('games','games-g40','p','Golden Generation','Win 40 gold medals.',40,aGolds);
 achDef('soc','flk-1000','p','Thought Leader','Post 1,000 peeps on Flock. Your followers have followers.',1000,x=>aT(x,'flk'));
 achDef('pass','pass-days100','p','A Hundred Days Abroad','Collect new entry stamps on 100 different days.',100,x=>ppStats(x.n).dd);
-achDef('flag','fc-judge300','p','Flag Connoisseur','Score 300 flags in the flag competition.',300,x=>aT(x,'fcj'));
-achDef('flag','fc-podium10','p','Podium Furniture','Finish in the first three of ten flag competitions.',10,x=>flcPlaces(x).length);
+achDef('flag','fc-judge300','p','Flag Connoisseur','Score 300 flags in the flag competition.',300,x=>aT(x,'fcj'),{old:1});
+achDef('flag','fc-podium10','p','Podium Furniture','Finish in the first three of ten flag competitions.',10,x=>flcPlaces(x).length,{old:1});
 achDef('gov','brf-250','p','Briefed to the Eyeballs','Answer 250 daily briefings.',250,x=>aT(x,'brf'));
 achDef('land','land-claim150','p','Claims Commissioner','Claim 150 hexes with land credits.',150,aClaims);
 achDef('found','desk-rare200','p','Rarer Than Rare','Finish 200 rare desk tasks.',200,x=>ddrOf(x.n));
@@ -41,69 +41,6 @@ achDef('eco','eco-trade300','x','Merchant Republic','Sign 300 trade deals.',300,
 achDef('mus','obs-mus','o','The Eternal Exhibition','Lead your region’s museums on 730 days. The guidebooks have stopped listing anyone else.',730,x=>aMw(x)?aMw(x).yr:0,{sec:OBS_HINT});
 achDef('spy','obs-cov','o','The Shadow State','Carry out 1,500 covert operations. Nobody can prove any of them.',1500,x=>aT(x,'cov'),{sec:OBS_HINT});
 
-/* ── the staff's page: admin portal › Game content › Flag competition (view admin-flagc) ──
-   Every entry of a month with its nation, live score and reports; every judge with what looks odd about their scores
-   (functions/flagcomp-core.js fcSuspect: a drive-by visit to lift one flag, one flag far above the judge's others, the
-   same score for everything); the reports judges sent. Staff take a flag out (audited, with a reason) or dismiss its
-   reports, and may run a close that is due. All of it comes from the civic ops fcAdmin, fcRemove, fcDismiss, fcCloseNow. */
-const FCA={d:null,busy:false,err:'',id:'',ask:'',why:'',msg:'',seq:0};
-const FCA_NOTE={drive:['Drive-by','Scored at most two flags and gave one of them 4.6 or more'],fav:['Lifts one flag','Gave a flag two stars or more above what the other judges gave it'],flat:['Same for all','Five or more flags, every one within 0.4 stars of the same score']};
-const FCA_WHY={hate:'A symbol of hate or extremism',copy:'A copy of another nation’s flag',other:'Something else'};
-async function fcaLoad(){
-  const q=++FCA.seq;FCA.busy=true;FCA.err='';if(S.view==='admin-flagc')render();
-  try{const d=await cbCall({op:'fcAdmin',...(FCA.id?{id:FCA.id}:{})});if(q!==FCA.seq)return;FCA.d=d;FCA.id=d.id;if(d.id===d.cur)window.fcaRep=new Set((d.reports||[]).map(r=>r.e)).size;}
-  catch(e){if(q!==FCA.seq)return;FCA.err=e&&e.message?e.message:'The competition could not be loaded.';}
-  FCA.busy=false;if(S.view==='admin-flagc')render();
-}
-async function fcaAct(op,e){
-  if(FCA.busy)return;FCA.busy=true;FCA.msg='';render();
-  try{const r=await cbCall({op,e,id:FCA.id,...(op==='fcRemove'?{why:String(FCA.why||'').trim().slice(0,300)}:{})});
-    FCA.msg=op==='fcRemove'?(r&&r.ok?'The flag is out of the competition.':'That flag was already gone.'):op==='fcDismiss'?'Its reports are dismissed.':'The close has run.';FCA.ask='';FCA.why='';}
-  catch(err){FCA.msg=err&&err.message?err.message:'That did not go through.';}
-  FCA.busy=false;await fcaLoad();
-}
-const fcaMonths=()=>{const out=[];let id=flcCur();for(let i=0;i<7;i++){out.push(id);id=flcPrev(id);}return out;};
-const fcaFlag=(fl,label)=>{const f=flcFlag(fl);return `<span class="adm-oflag">${f?flagSVG(f,label||''):''}</span>`;};
-const fcaWho=(nm,uid,rg)=>`<b>${esc(nm||'A former nation')}</b>${rg?`<br><span class="hint">${esc(regName(rg))}</span>`:''}${uid?`<br><button type="button" class="linkish small" data-act="admin-inspect" data-id="${esc(uid)}">Inspect player</button>`:''}`;
-function fcaView(){
-  const head=`<p class="eyebrow">Admin portal</p><h1 class="display">Flag competition</h1>
-    <p class="lede">Every flag entered this month with its nation and its score so far, the judges and anything odd in their scores, and the flags judges reported. Players never see names before the results; you do.</p>`;
-  if(!S.db)return admShell('admin-flagc',head+'<div class="info">The competition needs a connection. This page works once the game is connected.</div>');
-  if(!FCA.d&&!FCA.busy&&!FCA.err)setTimeout(fcaLoad,0);
-  const d=FCA.d,months=fcaMonths();
-  const bar=`<div class="row fca-bar"><div class="field"><label for="fca-month">Competition</label><select class="input" id="fca-month">${months.map(m=>`<option value="${m}"${(FCA.id||months[0])===m?' selected':''}>${esc(flcMonth(m))}</option>`).join('')}</select></div>
-    <button type="button" class="btn ghost" data-act="fca-refresh"${FCA.busy?' disabled':''}>${FCA.busy?'Loading…':'Refresh'}</button>
-    ${d&&d.phase==='done'&&d.st!=='done'&&d.entries.length?`<button type="button" class="btn" data-act="fca-close"${FCA.busy?' disabled':''}>Run the close now</button>`:''}</div>`;
-  if(FCA.err)return admShell('admin-flagc',head+bar+`<div class="info">${esc(FCA.err)}</div>`);
-  if(!d)return admShell('admin-flagc',head+bar+'<p class="hint">Loading the competition…</p>');
-  const ph={soon:'Not open yet',enter:'Entries open',judge:'Judging',done:d.st==='done'?'Results published':'Judging over, not yet closed'}[d.phase]||d.phase;
-  const open=d.id===d.cur&&d.phase!=='done',ratings=d.entries.reduce((s,e)=>s+(e.n||0),0),repFlags=new Set(d.reports.map(r=>r.e));
-  const kpis=`<div class="adm-kpis">${[[ph,'Phase'],[d.entries.length,'Flags entered'],[d.judges.length,'Judges'],[ratings,'Ratings'],[repFlags.size,'Flags reported'],[d.judges.filter(j=>j.notes.length).length,'Judges marked']].map(([v,l])=>`<div class="adm-kpi"><b>${esc(String(v))}</b><span>${l}</span></div>`).join('')}</div>
-    <p class="hint">Entries ${esc(flcDay(d.t.open))} to ${esc(flcDay(d.t.judge))} · judging to ${esc(flcWhen(d.t.close))} · an entrant must score ${d.duty} ${d.duty===1?'flag':'flags'}${d.res?` · ${d.res.all} placed, ${d.res.need} ratings needed`:''}.</p>
-    ${FCA.msg?`<p class="info" role="status">${esc(FCA.msg)}</p>`:''}`;
-  const byE=new Map(d.entries.map(e=>[e.e,e])),owner=u=>(d.owners&&d.owners[u])||{};
-  const removeBox=e=>!open?'':FCA.ask===e.e?`<div class="fca-ask"><label class="u-sr" for="fca-why">Why the flag is taken out</label><input class="input" id="fca-why" maxlength="300" placeholder="Reason (kept in the audit log)" value="${esc(FCA.why)}"><div class="row"><button type="button" class="btn small adm-danger" data-act="fca-remove" data-e="${esc(e.e)}"${FCA.busy?' disabled':''}>Take it out</button><button type="button" class="btn ghost small" data-act="fca-ask" data-e="">Cancel</button></div></div>`
-    :`<button type="button" class="btn ghost small" data-act="fca-ask" data-e="${esc(e.e)}">Take it out…</button>`;
-  /* the reports, a flag at a time */
-  const reps=repFlags.size?`<h2 class="h2">Reported flags</h2><ul class="fca-reps">${[...repFlags].map(eid=>{const e=byE.get(eid),rs=d.reports.filter(r=>r.e===eid);
-    return `<li class="fca-rep">${e?fcaFlag(e.fl,'The reported flag'):'<span class="hint">The flag is gone</span>'}<div class="fca-rep-x"><p>${e?`Entered by ${fcaWho(e.nm,e.u,e.rg)}`:''}</p>
-      <ul class="fca-rep-l">${rs.map(r=>`<li><span class="chip">${esc(FCA_WHY[r.why]||r.why)}</span> from <b>${esc(r.byNm||'a nation')}</b> · ${esc(rel(r.t))}${r.note?`<br><q>${esc(r.note)}</q>`:''}</li>`).join('')}</ul>
-      <div class="row">${e?removeBox(e):''}<button type="button" class="btn ghost small" data-act="fca-dismiss" data-e="${esc(eid)}"${FCA.busy?' disabled':''}>Dismiss the reports</button></div></div></li>`;}).join('')}</ul>`:'';
-  /* every entry */
-  const entries=`<h2 class="h2">Entries (${d.entries.length})</h2>${d.entries.length?`<div class="tbl-wrap"><table class="tbl fca-tbl"><thead><tr><th>Flag</th><th>Nation</th><th>Entered</th><th class="num">Ratings</th><th class="num">Score</th><th>Entrant scored</th><th>Notes</th>${open?'<th>Actions</th>':''}</tr></thead><tbody>${d.entries.map(e=>`<tr${e.rp?' class="fca-hot"':''}><td>${fcaFlag(e.fl,'Flag of '+(e.nm||'a nation'))}</td><td>${fcaWho(e.nm,e.u,e.rg)}</td><td>${esc(rel(e.t))}</td><td class="num">${e.n}</td>
-      <td class="num">${e.n?(+e.s).toFixed(2):'–'}${e.sus?`<br><span class="hint" title="Without the ${e.sus} marked ${e.sus===1?'rating':'ratings'}">${e.cn?(+e.clean).toFixed(2):'–'} without ${e.sus} marked</span>`:''}</td>
-      <td>${e.judged>=d.duty?`${e.judged} ✓`:`<span class="fca-warn">${e.judged} of ${d.duty}</span>`}</td><td>${e.rp?`<span class="chip">${e.rp} ${e.rp===1?'report':'reports'}</span> `:''}${e.sus?`<span class="chip">${e.sus} marked ${e.sus===1?'rating':'ratings'}</span>`:''}</td>${open?`<td>${removeBox(e)}</td>`:''}</tr>`).join('')}</tbody></table></div>`:'<p class="hint">No flag entered.</p>'}`;
-  /* every judge */
-  const judges=`<h2 class="h2">Judges (${d.judges.length})</h2><p class="hint">${Object.values(FCA_NOTE).map(([l,h])=>`<b>${l}</b>: ${h.toLowerCase()}.`).join(' ')} Marks are for a look, not proof: nothing is taken out by itself.</p>
-    ${d.judges.length?`<div class="tbl-wrap"><table class="tbl fca-tbl"><thead><tr><th>Judge</th><th class="num">Flags scored</th><th class="num">Mean</th><th>Nation founded</th><th>Entered</th><th>Marks</th></tr></thead><tbody>${d.judges.map(j=>{const fv=j.fav&&byE.get(j.fav);
-      return `<tr${j.notes.length?' class="fca-hot"':''}><td>${fcaWho(j.nm,j.uid,j.rg)}</td><td class="num">${j.n}</td><td class="num">${(+j.mean).toFixed(2)}</td><td>${j.f?esc(rel(j.f)):'<span class="hint">unknown</span>'}</td><td>${j.entered?'Yes':'No'}</td>
-        <td>${j.notes.map(k=>`<span class="chip" title="${esc(FCA_NOTE[k][1])}">${esc(FCA_NOTE[k][0])}</span>`).join(' ')}${fv?`<span class="fca-fav">${fcaFlag(fv.fl,'The flag they favour')} ${esc(fv.nm||'')}</span>`:''}</td></tr>`;}).join('')}</tbody></table></div>`:'<p class="hint">Nobody has scored a flag.</p>'}`;
-  return admShell('admin-flagc',head+bar+kpis+reps+entries+judges);
-}
-ADM_VIEWS.push('admin-flagc');ADM_ICONS['admin-flagc']=NAV_ICONS.flagcomp;
-shell=(f=>function(){if(S.view==='admin-flagc'&&S.isOwner)return fcaView();return f.apply(this,arguments);})(shell);
-go=(f=>function(v){if(v==='admin-flagc'&&S.view!=='admin-flagc'){FCA.d=null;FCA.err='';FCA.msg='';FCA.ask='';FCA.why='';}return f.apply(this,arguments);})(go);
-
 /* ───────── Certamen: the weekly competition of every region together ─────────
    One edition a week, in seasons of seven, a category a week: Sedes Potestatis (the seat of power), Scutum (the arms),
    Vexillum (the flag), Scriptura (the script), Moneta (a banknote), Persona (a portrait) and Diploma (the passport).
@@ -120,6 +57,8 @@ go=(f=>function(v){if(v==='admin-flagc'&&S.view!=='admin-flagc'){FCA.d=null;FCA.
    them together). The goods are added here, once, from the public podium (n.ctp: 'E/place'); each first place's week
    of the Chancery Club is the server's to give. n.cte lists the editions entered ('E:category'), n.ctv those voted
    in, n.cts the last edition whose results the bell announced. */
+/* a region's name from its id, or nothing */
+const ctRegName=rg=>{try{const R=REGIONS.find(R=>R.id===rg);return R?R.name:'';}catch(e){return '';}};
 const CT_RULES={START:Date.UTC(2026,11,5,12),WEEK:7*DAY,ENTER_MS:3.5*DAY,VOTE_MS:3*DAY,CATS:['sedes','scutum','vexillum','scriptura','moneta','persona','diploma'],VOTES:3,PRIZES:[300,150,75],CLUB_DAYS:7,PAGE:24,VOTE_AGE:DAY};
 const CT_KEYS={sedes:['ofc','flag','cz','rpt','ruler','seed','name','founded','la','ach','ofu'],scutum:['cz','motto','scr','seed','name','animal'],vexillum:['flag'],scriptura:['scr','seed','name'],
   moneta:['cur','cuF','cuI','scr','name','seed','leader','ruler','capital','animal','motto','flag','founded','sport','cz','rpt','cab','la','cities','sp'],persona:['rpt','cpt','cdc','cz','ruler','seed','name','founded','la','flag','cab'],diploma:['pp','name','pretitle','flag','cz','founded','demonym','capital','seed']};
@@ -486,7 +425,7 @@ function ctReportBox(eid){
 }
 function ctPodium(d,e,me){
   const top=(d.res&&d.res.top)||[];if(!top.length)return `<div class="empty"><p class="empty-h">No podium this week</p><p>${d.n?'No entry received a vote.':'Nobody entered.'}</p></div>`;
-  const step=r=>{const mine=!!me&&r.u===me,nm=r.nm||'A former nation',rg=flcRegName(r.rg);
+  const step=r=>{const mine=!!me&&r.u===me,nm=r.nm||'A former nation',rg=ctRegName(r.rg);
     return `<li class="flc-pod ct-pod flc-pod${Math.min(3,r.pl)}${mine?' me':''}"><span class="flc-pl"><span class="medal m${r.pl-1}">${r.pl}</span></span>${ctArtBox(d.c,r.d,e,'h:'+e+':'+r.e,false)}<b class="flc-nm">${esc(nm)}</b>${rg?`<span class="hint">${esc(rg)}</span>`:''}<span class="flc-sc num">${r.v}<small> ${r.v===1?'vote':'votes'}</small></span><span class="flc-pz">${CT_RULES.PRIZES[r.pl-1]} goods${r.pl===1?` · ${CT_RULES.CLUB_DAYS} Club days`:''}</span></li>`;};
   const ord=[...top].sort((a,b)=>{const w=p=>p===2?0:p===1?1:2;return w(a.pl)-w(b.pl);});
   return `<ol class="flc-podium ct-podium">${(top.length<=3?ord:top).map(step).join('')}</ol>`;
@@ -514,11 +453,10 @@ const CT_PH={scheduled:'Scheduled',entries:'Accepting entries',voting:'Voting',f
 function ctHallBody(){
   const e=ctCur();ctPastLoad(18);
   const done=[];for(let c=e;c>=1&&done.length<18;c--){const d=CT.sum[c];if(d&&(d.st==='results'||d.st==='archived')&&d.res&&d.res.top&&d.res.top.length&&(c<e||ctRevealed(c)))done.push(c);}
-  const flags=typeof flcGone==='function'&&flcGone()?'':`<p class="hint">The monthly flag competition that ran before Certamen keeps its podiums in the <button type="button" class="linkish small" data-act="ct-flags">Hall of Flags</button>.</p>`;
-  if(!done.length)return `<section class="flc-box ct-box"><h2 class="h2">The Hall of Champions</h2><div class="empty"><p class="empty-h">No champions yet</p><p>Each edition’s podium hangs here once its results are in.</p></div>${flags}</section>`;
+  if(!done.length)return `<section class="flc-box ct-box"><h2 class="h2">The Hall of Champions</h2><div class="empty"><p class="empty-h">No champions yet</p><p>Each edition’s podium hangs here once its results are in.</p></div></section>`;
   const me=myId();
   return `<section class="flc-box ct-box"><h2 class="h2">The Hall of Champions</h2><p>The podium of every edition, the latest first.</p>${done.map(c=>{const d=CT.sum[c];
-    return `<article class="flc-month"><h3 class="h3">${esc(ctTitle(c,{s:d.s},d.c))}<span class="hint"> · ${d.res.all} ${d.res.all===1?'entry':'entries'}</span></h3><ol class="ct-row">${d.res.top.map(r=>`<li${r.u===me?' class="me"':''}><span class="medal m${r.pl-1}">${r.pl}</span>${ctArtBox(d.c,r.d,c,'h:'+c+':'+r.e,false)}<span class="flc-nm"><b>${esc(r.nm||'A former nation')}</b><span class="hint num">${r.v} ${r.v===1?'vote':'votes'}</span></span></li>`).join('')}</ol></article>`;}).join('')}${flags}</section>`;
+    return `<article class="flc-month"><h3 class="h3">${esc(ctTitle(c,{s:d.s},d.c))}<span class="hint"> · ${d.res.all} ${d.res.all===1?'entry':'entries'}</span></h3><ol class="ct-row">${d.res.top.map(r=>`<li${r.u===me?' class="me"':''}><span class="medal m${r.pl-1}">${r.pl}</span>${ctArtBox(d.c,r.d,c,'h:'+c+':'+r.e,false)}<span class="flc-nm"><b>${esc(r.nm||'A former nation')}</b><span class="hint num">${r.v} ${r.v===1?'vote':'votes'}</span></span></li>`).join('')}</ol></article>`;}).join('')}</section>`;
 }
 function ctRulesBody(){
   return `<section class="flc-box ct-box ct-rules"><h2 class="h2">How Certamen works</h2>
@@ -573,7 +511,6 @@ document.addEventListener('click',e=>{
   if(a==='ct-retry'){CT.err='';ctLoad(true);render();return;}
   if(a==='ct-reveal'){ctReveal(+el.dataset.e);ctMark();render();const h=document.getElementById('ct-res-h');if(h)try{h.focus({preventScroll:true});}catch(err){}return;}
   if(a==='ct-hall-more'){ctHallMore(+el.dataset.e);return;}
-  if(a==='ct-flags'){try{FLC.tab='hall';}catch(err){}go('flagcomp');return;}
 });
 document.addEventListener('change',e=>{const t=e.target;if(!t)return;
   if(t.id==='ct-opt-persona'){CT.opt.persona=String(t.value);render();}
@@ -583,7 +520,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t)return;
 document.addEventListener('input',e=>{const t=e.target;if(!t)return;if(t.id==='ct-rep-note')CT.repNote=String(t.value||'').slice(0,300);
   if(t.name==='ct-rep'&&t.checked){CT.repWhy=t.value;const b=document.getElementById('ct-rep-send');if(b)b.disabled=!!CT.busy;}});
 EXT_PAGES.push('certamen');NAV_LABELS.certamen='Certamen (Contest)';
-(()=>{const g=NAV_GROUPS.find(x=>x.k==='abroad');if(g&&!g.v.includes('certamen')){const i=g.v.indexOf('flagcomp')>=0?g.v.indexOf('flagcomp'):g.v.indexOf('games');g.v.splice(i+1,0,'certamen');}})();
+(()=>{const g=NAV_GROUPS.find(x=>x.k==='abroad');if(g&&!g.v.includes('certamen')){const i=g.v.indexOf('games');g.v.splice(i+1,0,'certamen');}})();
 NAV_WORDS.certamen='certamen competition contest flag competition weekly enter vote ballot gallery podium laurel winner prize season edition office seat of power shield arms flag vexillum script banknote portrait passport hall of champions';
 NAV_ICONS.certamen=NAV_SVG('<path d="M12 20.5c-4.6-1.3-7.1-5.1-6.8-10.4"/><path d="M12 20.5c4.6-1.3 7.1-5.1 6.8-10.4"/><path d="M5.6 13.7c-1.5-.3-2.4-1.3-2.5-2.6 1.5-.1 2.5.5 3 1.8M5.4 10c-1.4-.6-1.9-1.9-1.6-3 1.3.4 2 1.3 2.1 2.5M18.4 13.7c1.5-.3 2.4-1.3 2.5-2.6-1.5-.1-2.5.5-3 1.8M18.6 10c1.4-.6 1.9-1.9 1.6-3-1.3.4-2 1.3-2.1 2.5"/><path d="m12 4.2 1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2L8.8 6.5 11 6.2Z"/>');
 VIEWS_EXT.certamen=()=>ctView();
@@ -704,14 +641,4 @@ document.addEventListener('change',e=>{const t=e.target;if(t&&t.id==='cta-ed'){C
 document.addEventListener('input',e=>{const t=e.target;if(t&&(t.id==='cta-why'||t.id==='cta-cx'))CTA.why=String(t.value||'');});
 
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.ct=()=>({CT,CT_RULES,CT_KEYS,CT_CAT,CTA,ctEd,ctTimes,ctClock,ctPhaseOf,ctRoman,ctWhere,ctSnapLocal,ctMaskLocal,ctSame,ctStub,ctDraw,ctArtOf,ctLoad,ctView,ctTodo,ctLaureates,ctClaims,ctaLoad,commit,render,clone,stockNow,go});}catch(e){}
-document.addEventListener('click',e=>{
-  const el=e.target.closest&&e.target.closest('[data-act^="fca-"]');if(!el||!S.isOwner)return;const a=el.dataset.act;
-  if(a==='fca-refresh'){fcaLoad();return;}
-  if(a==='fca-close'){fcaAct('fcCloseNow');return;}
-  if(a==='fca-ask'){FCA.ask=el.dataset.e||'';FCA.why='';render();const i=document.getElementById('fca-why');if(i)try{i.focus();}catch(err){}return;}
-  if(a==='fca-remove'){fcaAct('fcRemove',el.dataset.e);return;}
-  if(a==='fca-dismiss'){fcaAct('fcDismiss',el.dataset.e);return;}
-});
-document.addEventListener('change',e=>{if(e.target&&e.target.id==='fca-month'&&S.isOwner){FCA.id=e.target.value;FCA.d=null;FCA.ask='';FCA.msg='';fcaLoad();}});
-document.addEventListener('input',e=>{if(e.target&&e.target.id==='fca-why')FCA.why=String(e.target.value||'').slice(0,300);});
 
